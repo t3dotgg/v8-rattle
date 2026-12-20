@@ -10,7 +10,9 @@
 // From third_party/libc++/src/include/__filesystem/directory_entry.h
 
 use crate::imports::__status;
-use crate::lib::__chrono::time_point::time_point__FilesystemClock_b2ca;
+use crate::lib::__chrono::duration::duration_i128_nano;
+use crate::lib::__chrono::file_clock::_FilesystemClock;
+use crate::lib::__chrono::time_point::time_point;
 use crate::lib::__filesystem::file_status::file_status;
 use crate::lib::__filesystem::file_type::{file_type, file_type_};
 use crate::lib::__filesystem::operations::exists_file_status;
@@ -62,7 +64,7 @@ impl directory_entry {
 pub struct directory_entry___cached_data {
     pub __size_: usize,
     pub __nlink_: usize,
-    pub __write_time_: time_point__FilesystemClock_b2ca,
+    pub __write_time_: time_point<_FilesystemClock, duration_i128_nano>,
     pub __sym_perms_: perms,
     pub __non_sym_perms_: perms,
     pub __type_: file_type,

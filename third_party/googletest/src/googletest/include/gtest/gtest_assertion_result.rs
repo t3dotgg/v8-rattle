@@ -29,13 +29,19 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-assertion-result.h
 
+use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
+use crate::include::cppgc::internal::member_storage::CompressedPointer;
+use crate::include::cppgc::internal::pointer_policies::DisabledCheckingPolicy;
+use crate::include::cppgc::member::BasicMember;
+use crate::include::cppgc::persistent::BasicPersistent;
+use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, op_eq, unique_ptr_string};
 use crate::lib::string::{string, wstring};
-use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    make_unique_string_0, op_eq_string_default_delete_string, unique_ptr_string,
-};
+use crate::test_::common::copies::lib::__memory::unique_ptr::make_unique_string_0;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
-use crate::third_party::wasm_api::wasm::Name;
+use crate::third_party::wasm_api::wasm::vec;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::member_unittest::GCed;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -56,7 +62,7 @@ impl rt::Destroy for AssertionResult {
 
 impl AssertionResult {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_string::dtor(&raw mut (*this).message_); }
+    pub unsafe fn dtor(this: *mut Self) { unique_ptr_string::__Cr_dtor_d8c1c(&raw mut (*this).message_); }
 
     // Used in the EXPECT_TRUE/FALSE(bool_expression).
     //
@@ -66,15 +72,67 @@ impl AssertionResult {
     // the argument is implicitly convertible to AssertionResult. In that case
     // we want AssertionResult's copy constructor to be used.
     #[inline]
-    pub unsafe fn new_Name_ref_0(success: *mut Name) -> Self {
-        Self { success_: Name::to_bool(success), message_: unique_ptr_string::new_default_delete_string_0() }
+    pub unsafe fn testing_new_T_161_bfa59<T: Copy, U: Copy>(success: *mut BasicCrossThreadPersistent<T, U>) -> Self {
+        Self { success_: BasicCrossThreadPersistent::<T, U>::to_bool(success), message_: unique_ptr_string::new_157() }
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn testing_new_T_161_c0949<T: Copy, U: Copy>(
+        success: *mut BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>,
+    ) -> Self {
+        Self {
+            success_: BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::to_bool(success),
+            message_: unique_ptr_string::new_157(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_T_161_f3a39<T: Copy, U: Copy>(success: *mut BasicPersistent<T, U>) -> Self {
+        Self {
+            success_: BasicPersistent::<T, U>::internal_to_bool_const_1d4f7(success),
+            message_: unique_ptr_string::new_157(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_T_161_ac0b3<T: Copy>(
+        success: __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
+    ) -> Self {
+        Self { success_: success.to_bool(), message_: unique_ptr_string::new_157() }
     }
 
     // Similar to the mutable overload, but for cases where mutability is
     // unnecessary or problematic (e.g., bitfields).
     #[inline]
+    pub unsafe fn testing_new_T_168_6fdf1<T: Copy>(success: *mut T) -> Self {
+        Self { success_: !success.is_null(), message_: unique_ptr_string::new_157() }
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_T_168_14993<T: Copy>(success: *const T) -> Self {
+        Self { success_: !success.is_null(), message_: unique_ptr_string::new_157() }
+    }
+
+    // Streams a custom failure message into this object.
+    #[inline]
+    pub unsafe fn op_shl<const N: usize>(this: *mut Self, value: *const [i8; N]) -> *mut Self {
+        {
+            rt::temp!(t_1, Message);
+            Message::ctor(t_1.p());
+            Self::AppendMessage(this, Message::op_shl_i8_array_ref::<N>(t_1.live(), value));
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_Name_ref_0(success: *mut vec<i8>) -> Self {
+        Self { success_: vec::<i8>::to_bool(success), message_: unique_ptr_string::new_157() }
+    }
+
+    #[inline]
     pub unsafe fn new_bool_0(success: bool) -> Self {
-        Self { success_: success, message_: unique_ptr_string::new_default_delete_string_0() }
+        Self { success_: success, message_: unique_ptr_string::new_157() }
     }
 
     // Returns true if and only if the assertion succeeded.
@@ -87,8 +145,8 @@ impl AssertionResult {
     // object, returns an empty string.
     #[inline]
     pub unsafe fn message(this: *const Self) -> *const i8 {
-        if !op_eq_string_default_delete_string((*this).message_, std::ptr::null_mut::<rt::c_void>()) {
-            string::c_str((*this).message_.op_arrow())
+        if !op_eq::<string, __Cr_default_delete_b7b17<string>>((*this).message_, std::ptr::null_mut::<rt::c_void>()) {
+            string::__Cr_c_str_const_e0295((*this).message_.op_arrow())
         } else {
             rt::EMPTY.as_ptr()
         }
@@ -97,193 +155,6 @@ impl AssertionResult {
     // Deprecated; please use message() instead.
     #[inline]
     pub unsafe fn failure_message(this: *const Self) -> *const i8 { Self::message(this) }
-
-    // Streams a custom failure message into this object.
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_c91ee(
-        this: *mut Self,
-        value: *const [i8; 100],
-    ) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_f0531(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_84865(
-        this: *mut Self,
-        value: *const [i8; 106],
-    ) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_78583(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_1e040(this: *mut Self, value: *const [i8; 11]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_a9bf2(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_4d33f(this: *mut Self, value: *const [i8; 12]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_cf70c(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_f8928(this: *mut Self, value: *const [i8; 13]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_3d45f(this: *mut Self, value: *const [i8; 14]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_2df3b(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_a1d23(this: *mut Self, value: *const [i8; 15]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_0e737(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_4483d(this: *mut Self, value: *const [i8; 16]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_a49dc(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_28ba0(this: *mut Self, value: *const [i8; 17]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_7b53c(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_88e0c(this: *mut Self, value: *const [i8; 24]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_2a6c2(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_d2212(this: *mut Self, value: *const [i8; 27]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_ac3b6(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_bb788(this: *mut Self, value: *const [i8; 29]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_ecfaa(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_75d3c(this: *mut Self, value: *const [i8; 2]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_5b967(this: *mut Self, value: *const [i8; 3]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_54ed0(this: *mut Self, value: *const [i8; 5]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_06302(this: *mut Self, value: *const [i8; 6]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_75f1a(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_d9a99(this: *mut Self, value: *const [i8; 7]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17(t_1.live(), value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_196_323c1(this: *mut Self, value: *const [i8; 9]) -> *mut Self {
-        {
-            rt::temp!(t_1, Message);
-            Message::ctor(t_1.p());
-            Self::AppendMessage(this, Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(t_1.live(), value));
-        }
-        this
-    }
 
     #[inline]
     pub unsafe fn op_shl_const_i8_ptr(this: *mut Self, value: *const *const i8) -> *mut Self {
@@ -358,14 +229,17 @@ impl AssertionResult {
     // Appends the contents of message to message_.
     #[inline]
     pub unsafe fn AppendMessage(this: *mut Self, a_message: *const Message) {
-        if op_eq_string_default_delete_string((*this).message_, std::ptr::null_mut::<rt::c_void>()) {
-            unique_ptr_string::op_assign(&raw mut (*this).message_, &mut rt::scoped(make_unique_string_0()).0);
+        if op_eq::<string, __Cr_default_delete_b7b17<string>>((*this).message_, std::ptr::null_mut::<rt::c_void>()) {
+            unique_ptr_string::op_assign_unique_ptr_string_ref(
+                &raw mut (*this).message_,
+                &mut rt::scoped(make_unique_string_0()).0,
+            );
         }
         {
             rt::temp!(t_1, string);
             string::append(
                 (*this).message_.op_arrow(),
-                string::c_str({
+                string::__Cr_c_str_const_e0295({
                     Message::GetString(t_1.p(), a_message);
                     t_1.live()
                 }),

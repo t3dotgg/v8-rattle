@@ -4,7 +4,7 @@
 //
 // From src/base/atomicops.h
 
-use crate::lib::__atomic::atomic_ref::{atomic_ref_i32, atomic_ref_isize};
+use crate::lib::__atomic::atomic_ref::atomic_ref;
 use crate::lib::__atomic::fence::atomic_thread_fence;
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
 use crate::src::base::logging::V8_Fatal;
@@ -49,17 +49,17 @@ pub unsafe fn Release_CompareAndSwap_isize(ptr: *mut isize, old_value: isize, ne
 
 #[inline]
 pub unsafe fn Relaxed_FetchOr_isize(ptr: *mut isize, bits: isize) -> isize {
-    atomic_ref_isize::new(ptr).fetch_or(bits, memory_order_relaxed)
+    atomic_ref::<isize>::new_isize_ref(ptr).fetch_or(bits, memory_order_relaxed)
 }
 
 #[inline]
 pub unsafe fn Relaxed_AtomicIncrement_i32(ptr: *mut i32, increment: i32) -> i32 {
-    increment.wrapping_add(atomic_ref_i32::new(ptr).fetch_add(increment, memory_order_relaxed))
+    increment.wrapping_add(atomic_ref::<i32>::new_i32_ref(ptr).fetch_add(increment, memory_order_relaxed))
 }
 
 #[inline]
 pub unsafe fn Relaxed_AtomicIncrement_isize(ptr: *mut isize, increment: isize) -> isize {
-    increment.wrapping_add(atomic_ref_isize::new(ptr).fetch_add(increment, memory_order_relaxed))
+    increment.wrapping_add(atomic_ref::<isize>::new_isize_ref(ptr).fetch_add_isize(increment, memory_order_relaxed))
 }
 
 #[inline(always)]

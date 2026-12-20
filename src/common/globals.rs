@@ -4,25 +4,27 @@
 //
 // From src/common/globals.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_internal::{
     GB, Internals, KB, MB, kHeapObjectTag, kPtrComprCageBaseAlignment, kSmiShiftSize, kSmiTagSize, kSmiValueSize,
     kWasmCodePointerTableReservationSize,
 };
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::opaque::{AdaptArgumentsTag, GCEpochTag, JSDispatchHandleAliasTag, SharedFlagTag};
+use crate::src::base::flags::{Flags, base_op_or_T_T_62dcf};
 use crate::src::base::logging::V8_Fatal;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::numbers::double::uint64_to_double;
 #[cfg(feature = "v8")]
-use crate::src::base::bit_field::{BitField_u32_0_32_usize, BitField_u32_32_20_usize, BitField_u32_52_11_usize};
+use crate::src::base::bit_field::{
+    BitField_u32_0_32_usize, BitField_u32_32_20_usize, BitField_u32_52_11_usize, base_kShift_07636, base_kShift_185f4,
+    base_kShift_615b6,
+};
 #[cfg(feature = "v8")]
 use crate::src::base::build_config::kPageSizeBits;
 #[cfg(feature = "v8")]
-use crate::src::base::enum_set::EnumSet_CodeFlushMode;
+use crate::src::base::enum_set::EnumSet;
 #[cfg(feature = "v8")]
-use crate::src::base::strong_alias::{AdaptArguments, GCEpoch, JSDispatchHandle, SharedFlag};
-#[cfg(feature = "v8")]
-use crate::src::copies::base::flags::{IsolateMarkingFlags, op_or_IsolateMarkingFlags_ref_IsolateMarkingFlag};
-#[cfg(feature = "v8")]
-use crate::src::copies::base::macros::{bit_cast_u32_ConvertReceiverMode, bit_cast_u8_CreateArgumentsType};
+use crate::src::base::strong_alias::StrongAlias;
 
 // Minimum stack size in KB required by compilers.
 pub const kStackSpaceRequiredForCompilation: i32 = 40;
@@ -38,8 +40,6 @@ pub const kStackLimitSlackForDeoptimizationInBytes: i32 = 256;
 pub const kShortBuiltinCallsOldSpaceSizeThreshold: usize = 2 * GB as usize;
 
 pub const kMaxInt: i32 = 0x7FFFFFFF;
-
-pub static kMaxInt_: rt::Const<i32> = rt::Const::new(kMaxInt);
 
 pub const kMinInt: i32 = i32::MIN;
 
@@ -180,10 +180,12 @@ pub const kTaggedSizeLog2: i32 = 2;
 pub static kPointerTableAddressSpaceName: rt::Global<*const i8> = rt::Global::new(c"v8-pointer-table".as_ptr());
 
 #[cfg(feature = "v8")]
-pub const kNullJSDispatchHandle: JSDispatchHandle = JSDispatchHandle { value_: 0 };
+pub const kNullJSDispatchHandle: StrongAlias<JSDispatchHandleAliasTag, u32> =
+    StrongAlias::<JSDispatchHandleAliasTag, u32> { value_: 0, _of: std::marker::PhantomData };
 
 #[cfg(feature = "v8")]
-pub static kNullJSDispatchHandle_: rt::Const<JSDispatchHandle> = rt::Const::new(kNullJSDispatchHandle);
+pub static kNullJSDispatchHandle_: rt::Const<StrongAlias<JSDispatchHandleAliasTag, u32>> =
+    rt::Const::new(kNullJSDispatchHandle);
 
 pub const kJSDispatchTableEntrySize: i32 = 32;
 
@@ -213,7 +215,7 @@ pub const kTrustedPointerSize: i32 = size_of::<u32>() as i32;
 pub const kProtectedPointerSize: i32 = kTaggedSize;
 
 #[cfg(feature = "v8")]
-pub const kJSDispatchHandleSize: i32 = size_of::<JSDispatchHandle>() as i32;
+pub const kJSDispatchHandleSize: i32 = size_of::<StrongAlias<JSDispatchHandleAliasTag, u32>>() as i32;
 
 // Dispatch handle constant used as a placeholder. This is currently used by
 // compilers when generating JS calls. In that case, the actual dispatch handle
@@ -224,19 +226,26 @@ pub const kJSDispatchHandleSize: i32 = size_of::<JSDispatchHandle>() as i32;
 // dispatch handle directly. We just need to be sure that no GC can happen
 // between the load of the dispatch handle and the use.
 #[cfg(feature = "v8")]
-pub const kPlaceholderDispatchHandle: JSDispatchHandle = JSDispatchHandle { value_: 0 };
+pub const kPlaceholderDispatchHandle: StrongAlias<JSDispatchHandleAliasTag, u32> =
+    StrongAlias::<JSDispatchHandleAliasTag, u32> { value_: 0, _of: std::marker::PhantomData };
 
 #[cfg(feature = "v8")]
-pub static kPlaceholderDispatchHandle_: rt::Const<JSDispatchHandle> = rt::Const::new(kPlaceholderDispatchHandle);
+pub static kPlaceholderDispatchHandle_: rt::Const<StrongAlias<JSDispatchHandleAliasTag, u32>> =
+    rt::Const::new(kPlaceholderDispatchHandle);
 
 // Dispatch handle constant that can be used for direct calls when it is known
 // that the callee doesn't use the dispatch handle. This is for example the
 // case when performing direct calls to JS builtins.
 #[cfg(feature = "v8")]
-pub const kInvalidDispatchHandle: JSDispatchHandle = JSDispatchHandle { value_: 0xffffffff << kJSDispatchHandleShift };
+pub const kInvalidDispatchHandle: StrongAlias<JSDispatchHandleAliasTag, u32> =
+    StrongAlias::<JSDispatchHandleAliasTag, u32> {
+        value_: 0xffffffff << kJSDispatchHandleShift,
+        _of: std::marker::PhantomData,
+    };
 
 #[cfg(feature = "v8")]
-pub static kInvalidDispatchHandle_: rt::Const<JSDispatchHandle> = rt::Const::new(kInvalidDispatchHandle);
+pub static kInvalidDispatchHandle_: rt::Const<StrongAlias<JSDispatchHandleAliasTag, u32>> =
+    rt::Const::new(kInvalidDispatchHandle);
 
 pub const kEmbedderDataSlotSize: i32 = 2 * kTaggedSize;
 
@@ -432,8 +441,6 @@ pub unsafe fn op_shl_ExtendedMapKind(os: *mut ostream, kind: ExtendedMapKind) ->
 
 // This constant is used as an undefined value when passing source positions.
 pub const kNoSourcePosition: i32 = -1;
-
-pub static kNoSourcePosition_: rt::Const<i32> = rt::Const::new(kNoSourcePosition);
 
 // This constant is used to signal the function entry implicit stack check
 // bytecode offset.
@@ -792,7 +799,8 @@ pub const kDoubleAligned: AllocationAlignment = 1;
 pub const kDoubleUnaligned: AllocationAlignment = 2;
 
 #[cfg(feature = "v8")]
-pub const kInitialGCEpoch: GCEpoch = GCEpoch { value_: 0 };
+pub const kInitialGCEpoch: StrongAlias<GCEpochTag, u32> =
+    StrongAlias::<GCEpochTag, u32> { value_: 0, _of: std::marker::PhantomData };
 
 pub type AccessMode = i32;
 pub mod access_mode {
@@ -861,25 +869,25 @@ pub mod new_js_object_type {
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn IsBaselineCodeFlushingEnabled(mode: EnumSet_CodeFlushMode) -> bool {
-    mode.contains(code_flush_mode::kFlushBaselineCode)
+pub unsafe fn IsBaselineCodeFlushingEnabled(mode: EnumSet<i32, i32>) -> bool {
+    mode.base_contains_T_const_d2321(code_flush_mode::kFlushBaselineCode)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn IsByteCodeFlushingEnabled(mode: EnumSet_CodeFlushMode) -> bool {
-    mode.contains(code_flush_mode::kFlushBytecode)
+pub unsafe fn IsByteCodeFlushingEnabled(mode: EnumSet<i32, i32>) -> bool {
+    mode.base_contains_T_const_d2321(code_flush_mode::kFlushBytecode)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn IsForceFlushingEnabled(mode: EnumSet_CodeFlushMode) -> bool {
-    mode.contains(code_flush_mode::kForceFlush)
+pub unsafe fn IsForceFlushingEnabled(mode: EnumSet<i32, i32>) -> bool {
+    mode.base_contains_T_const_d2321(code_flush_mode::kForceFlush)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn IsFlushingDisabled(mode: EnumSet_CodeFlushMode) -> bool { mode.empty() }
+pub unsafe fn IsFlushingDisabled(mode: EnumSet<i32, i32>) -> bool { mode.base_empty_const_4c3c9() }
 
 // Indicates whether a script should be parsed and compiled in REPL mode.
 pub type REPLMode = i32;
@@ -986,15 +994,30 @@ impl IeeeDoubleLittleEndianArchType {
 impl IeeeDoubleLittleEndianArchType {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn man_low(mut self) -> u32 { BitField_u32_0_32_usize::decode(*self.bits()) }
+    pub unsafe fn man_low(mut self) -> u32 {
+        BitField_u32_0_32_usize::base_decode_usize_aee8f::<
+            { BitField_u32_0_32_usize::base_kMask_e29d0 },
+            { base_kShift_185f4 },
+        >(*self.bits())
+    }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn man_high(mut self) -> u32 { BitField_u32_32_20_usize::decode(*self.bits()) }
+    pub unsafe fn man_high(mut self) -> u32 {
+        BitField_u32_32_20_usize::base_decode_usize_aee8f::<
+            { BitField_u32_32_20_usize::base_kMask_ff71a },
+            { base_kShift_07636 },
+        >(*self.bits())
+    }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn exp(mut self) -> u32 { BitField_u32_52_11_usize::decode(*self.bits()) }
+    pub unsafe fn exp(mut self) -> u32 {
+        BitField_u32_52_11_usize::base_decode_usize_aee8f::<
+            { BitField_u32_52_11_usize::base_kMask_b2b37 },
+            { base_kShift_615b6 },
+        >(*self.bits())
+    }
 }
 
 pub const kIeeeDoubleMantissaWordOffset: i32 = 0;
@@ -1029,7 +1052,7 @@ pub mod convert_receiver_mode {
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn hash_value_ConvertReceiverMode(mode: ConvertReceiverMode) -> usize {
-    bit_cast_u32_ConvertReceiverMode(&raw const mode) as usize
+    base_bit_cast_T_144_2b5b3::<ConvertReceiverMode, u32>(&raw const mode) as usize
 }
 
 #[inline]
@@ -1075,7 +1098,7 @@ pub mod create_arguments_type {
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn hash_value_CreateArgumentsType(type_: CreateArgumentsType) -> usize {
-    bit_cast_u8_CreateArgumentsType(&raw const type_) as usize
+    base_bit_cast_T_144_2b5b3::<CreateArgumentsType, u8>(&raw const type_) as usize
 }
 
 #[inline]
@@ -1336,6 +1359,11 @@ pub mod binary_operation_feedback_type_index {
 }
 
 impl BinaryOperationFeedback {
+    pub const kNumTypeIndices: u32 = binary_operation_feedback_type_index::kLastTypeIndex as u32 + 1;
+
+    // round up to 2^x for better memory access
+    pub const kTransitionMapStride: u32 = 16;
+
     #[inline]
     pub unsafe fn DecodeTypeIndex(index: BinaryOperationFeedback_TypeIndex) -> BinaryOperationFeedback_Type {
         match index {
@@ -1383,7 +1411,7 @@ impl BinaryOperationFeedback {
     ) -> BinaryOperationFeedback_TypeIndex {
         let type_a = Self::DecodeTypeIndex(a);
         let type_b = Self::DecodeTypeIndex(b);
-        let combined_feedback_value: u32 = type_a | type_b;
+        let combined_feedback_value = type_a | type_b;
         Self::CalculateTypeIndex(combined_feedback_value)
     }
 
@@ -1432,13 +1460,14 @@ impl BinaryOperationFeedback {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BinaryOperationFeedback_TransitionMap {
-    pub map: [[u8; 16]; 12],
+    pub map: [[u8; BinaryOperationFeedback::kTransitionMapStride as usize];
+        BinaryOperationFeedback::kNumTypeIndices as usize],
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BinaryOperationFeedback_FeedbackEncodeTable {
-    pub lut: [u8; 512],
+    pub lut: [u8; (BinaryOperationFeedback::kAny + 1) as usize],
 }
 
 #[repr(C)]
@@ -1570,6 +1599,11 @@ impl CompareOperationFeedback {
         c"Unknown".as_ptr()
     }
 
+    pub const kNumTypeIndices: u32 = compare_operation_feedback_type_index::kLastTypeIndex as u32 + 1;
+
+    // round up to 2^x for better memory access
+    pub const kTransitionMapStride: u32 = 32;
+
     #[inline]
     pub unsafe fn CombineTypeIndex(
         a: CompareOperationFeedback_TypeIndex,
@@ -1577,7 +1611,7 @@ impl CompareOperationFeedback {
     ) -> CompareOperationFeedback_TypeIndex {
         let type_a = Self::DecodeTypeIndex(a);
         let type_b = Self::DecodeTypeIndex(b);
-        let combined_feedback_value: u32 = type_a | type_b;
+        let combined_feedback_value = type_a | type_b;
         Self::CalculateTypeIndex(combined_feedback_value)
     }
 
@@ -1641,13 +1675,14 @@ impl CompareOperationFeedback {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompareOperationFeedback_TransitionMap {
-    pub map: [[u8; 32]; 17],
+    pub map: [[u8; CompareOperationFeedback::kTransitionMapStride as usize];
+        CompareOperationFeedback::kNumTypeIndices as usize],
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompareOperationFeedback_FeedbackEncodeTable {
-    pub lut: [u8; 1024],
+    pub lut: [u8; (CompareOperationFeedback::kAny + 1) as usize],
 }
 
 #[repr(C)]
@@ -1739,8 +1774,8 @@ pub mod isolate_marking_flag {
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn op_or(lhs: IsolateMarkingFlag, rhs: IsolateMarkingFlag) -> IsolateMarkingFlags {
-    op_or_IsolateMarkingFlags_ref_IsolateMarkingFlag(IsolateMarkingFlags::new_IsolateMarkingFlag(lhs), rhs)
+pub unsafe fn op_or(lhs: IsolateMarkingFlag, rhs: IsolateMarkingFlag) -> Flags<u8, u8> {
+    base_op_or_T_T_62dcf(Flags::<u8, u8>::base_new_T_a7beb(lhs), rhs)
 }
 
 // Flags for the runtime function kDefineKeyedOwnPropertyInLiteral.
@@ -1863,10 +1898,14 @@ pub unsafe fn ToString_ConcurrencyMode(mode: ConcurrencyMode) -> *const i8 {
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn op_shl(os: *mut ostream, shared: SharedFlag) -> *mut ostream {
+pub unsafe fn op_shl(os: *mut ostream, shared: StrongAlias<SharedFlagTag, bool>) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(
         os,
-        if *SharedFlag::to_bool_ref(&raw const shared) { c"shared".as_ptr() } else { c"non-shared".as_ptr() },
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
+            c"shared".as_ptr()
+        } else {
+            c"non-shared".as_ptr()
+        },
     )
 }
 
@@ -1988,8 +2027,6 @@ pub const kInvalidInfoId: i32 = -1;
 
 pub const kFunctionLiteralIdTopLevel: i32 = 0;
 
-pub static kFunctionLiteralIdTopLevel_: rt::Const<i32> = rt::Const::new(kFunctionLiteralIdTopLevel);
-
 pub const kSwissNameDictionaryInitialCapacity: u32 = 4;
 
 pub const kSmallOrderedHashSetMinCapacity: i32 = 4;
@@ -1997,10 +2034,12 @@ pub const kSmallOrderedHashSetMinCapacity: i32 = 4;
 pub const kSmallOrderedHashMapMinCapacity: i32 = 4;
 
 #[cfg(feature = "v8")]
-pub const kAdapt: AdaptArguments = AdaptArguments { value_: true };
+pub const kAdapt: StrongAlias<AdaptArgumentsTag, bool> =
+    StrongAlias::<AdaptArgumentsTag, bool> { value_: true, _of: std::marker::PhantomData };
 
 #[cfg(feature = "v8")]
-pub const kDontAdapt: AdaptArguments = AdaptArguments { value_: false };
+pub const kDontAdapt: StrongAlias<AdaptArgumentsTag, bool> =
+    StrongAlias::<AdaptArgumentsTag, bool> { value_: false, _of: std::marker::PhantomData };
 
 pub const kJSArgcReceiverSlots: i32 = 1;
 
@@ -2119,8 +2158,6 @@ impl WasmCodePointer {
 }
 
 pub const kInvalidWasmSignatureHash: usize = !0;
-
-pub static kInvalidWasmSignatureHash_: rt::Const<usize> = rt::Const::new(kInvalidWasmSignatureHash);
 
 pub type CallJumpMode = i32;
 pub mod call_jump_mode {

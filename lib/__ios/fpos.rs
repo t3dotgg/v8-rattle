@@ -21,4 +21,7 @@ pub struct streampos {
 impl streampos {
     #[inline]
     pub unsafe fn new(__off: i64) -> Self { Self { __st_: rt::zeroed!(__mbstate_t), __off_: __off } }
+
+    #[inline]
+    pub unsafe fn to_i64(self) -> i64 { self.__off_ }
 }

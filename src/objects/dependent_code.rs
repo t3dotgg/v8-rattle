@@ -5,34 +5,26 @@
 // From src/objects/dependent-code-inl.h, src/objects/dependent-code.cc, src/objects/dependent-code.h
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::bits::CountTrailingZeros32;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::{SafeHeapObjectSize, op_eq_SafeHeapObjectSize_ref};
-use crate::src::copies::base::bits::CountTrailingZeros_u32_32;
-use crate::src::copies::base::flags::{Flags_DependencyGroup_u32, op_and_Flags_DependencyGroup_u32_ref};
-use crate::src::copies::lib::__ostream::basic_ostream::{
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_431bd,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_5d8c8,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3, op_shl_StdoutStream_1480,
-    op_shl_StdoutStream_Handle_Code_0, op_shl_StdoutStream_const_i8_ptr_0,
+use crate::lib::__ostream::basic_ostream::{
+    __Cr_op_shl_StdoutStream_ref_T_570_3bde1, op_shl_StdoutStream_1480, op_shl_i8_array_ref, op_shl_i8_ptr_ref,
 };
+use crate::opaque::HeapObjectSizeTag;
+use crate::src::base::bits::CountTrailingZeros32;
+use crate::src::base::flags::{Flags, base_op_and_T_T_4be21};
+use crate::src::base::logging::V8_Fatal;
+use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_53011};
+use crate::src::copies::base::bits::CountTrailingZeros_u32_32;
 use crate::src::deoptimizer::deoptimize_reason::{LazyDeoptimizeReason, lazy_deoptimize_reason};
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle_Code, DirectHandle_DependentCode, DirectHandle_bff9, Handle_7125, Handle_Code, Handle_DependentCode,
-    Handle_WeakArrayList,
-};
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeObjectDirectHandle;
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::casting::{
-    Cast_AllocationSite_080b, Cast_AllocationSite_997c, Cast_CodeWrapper_HeapObject_Tagged, Cast_ContextCell_6728,
-    Cast_ContextCell_9adf, Cast_DependentCode_2500, Cast_DependentCode_365a, Cast_Map_5821, Cast_Map_7e60,
-    Cast_PropertyCell_08d8, Cast_PropertyCell_af90, Cast_ScopeInfo_a080, Cast_ScopeInfo_f0fd,
-    Cast_Smi_MaybeObject_Tagged,
+    internal_Cast_T_SourceLocation_520_31341, internal_Cast_T_SourceLocation_520_c6a5f,
+    internal_Cast_T_SourceLocation_520_ccf65, internal_Cast_T_SourceLocation_520_cef79,
+    internal_Cast_T_SourceLocation_520_d4b93, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
 };
 use crate::src::objects::code::{Code, CodeWrapper};
 use crate::src::objects::contexts::ContextCell;
@@ -46,10 +38,9 @@ use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{
-    MakeWeak_CodeWrapper, Tagged_211f, Tagged_AllocationSite, Tagged_Code, Tagged_ContextCell, Tagged_DependentCode,
-    Tagged_Map, Tagged_PropertyCell, Tagged_ScopeInfo,
-};
+use crate::src::objects::tagged::{MakeWeak, Tagged_HeapObject, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::{MaybeObject, Union_Map_PropertyCell_1f90};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, root_index};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::ostreams::StdoutStream;
@@ -58,94 +49,150 @@ impl DependentCode {
     // static
     pub unsafe fn DeoptimizeDependencyGroups_AllocationSite(
         isolate: *mut Isolate,
-        object: Tagged_AllocationSite,
-        groups: Flags_DependencyGroup_u32,
+        object: internal_Tagged_c3d49<AllocationSite, Tagged_HeapObject>,
+        groups: Flags<u32, u32>,
     ) {
         Self::DeoptimizeDependencyGroups(AllocationSite::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
     }
 
     pub unsafe fn DeoptimizeDependencyGroups_ContextCell(
         isolate: *mut Isolate,
-        object: Tagged_ContextCell,
-        groups: Flags_DependencyGroup_u32,
+        object: internal_Tagged_c3d49<ContextCell, Tagged_HeapObject>,
+        groups: Flags<u32, u32>,
     ) {
         Self::DeoptimizeDependencyGroups(ContextCell::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
     }
 
     pub unsafe fn DeoptimizeDependencyGroups_Map(
         isolate: *mut Isolate,
-        object: Tagged_Map,
-        groups: Flags_DependencyGroup_u32,
+        object: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        groups: Flags<u32, u32>,
     ) {
         Self::DeoptimizeDependencyGroups(Map::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
     }
 
     pub unsafe fn DeoptimizeDependencyGroups_PropertyCell(
         isolate: *mut Isolate,
-        object: Tagged_PropertyCell,
-        groups: Flags_DependencyGroup_u32,
+        object: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+        groups: Flags<u32, u32>,
     ) {
         Self::DeoptimizeDependencyGroups(PropertyCell::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
     }
 
     pub unsafe fn DeoptimizeDependencyGroups_ScopeInfo(
         isolate: *mut Isolate,
-        object: Tagged_ScopeInfo,
-        groups: Flags_DependencyGroup_u32,
+        object: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
+        groups: Flags<u32, u32>,
     ) {
         Self::DeoptimizeDependencyGroups(ScopeInfo::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
     }
 
-    pub unsafe fn GetDependentCode(object: Tagged_211f) -> Tagged_DependentCode {
+    pub unsafe fn GetDependentCode(
+        object: internal_Tagged_351e1<Union_Map_PropertyCell_1f90, Tagged_HeapObject>,
+    ) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         if IsMap_Tagged_HeapObject(object.base) {
-            return Map::dependent_code(Cast_Map_7e60(object, SourceLocation::CurrentIfDebug()).op_arrow());
+            return Map::dependent_code(
+                internal_Cast_T_SourceLocation_520_31341::<Union_Map_PropertyCell_1f90, Map>(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
+            );
         } else if IsPropertyCell_Tagged_HeapObject(object.base) {
             return PropertyCell::dependent_code(
-                Cast_PropertyCell_af90(object, SourceLocation::CurrentIfDebug()).op_arrow(),
+                internal_Cast_T_SourceLocation_520_31341::<Union_Map_PropertyCell_1f90, PropertyCell>(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
             );
         } else if IsAllocationSite_Tagged_HeapObject(object.base) {
             return AllocationSite::dependent_code(
-                Cast_AllocationSite_997c(object, SourceLocation::CurrentIfDebug()).op_arrow(),
+                internal_Cast_T_SourceLocation_520_31341::<Union_Map_PropertyCell_1f90, AllocationSite>(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
             );
         } else if IsContextCell_Tagged_HeapObject(object.base) {
             return ContextCell::dependent_code(
-                Cast_ContextCell_9adf(object, SourceLocation::CurrentIfDebug()).op_arrow(),
+                internal_Cast_T_SourceLocation_520_31341::<Union_Map_PropertyCell_1f90, ContextCell>(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
             );
         } else if IsScopeInfo_Tagged_HeapObject(object.base) {
-            return ScopeInfo::dependent_code(Cast_ScopeInfo_f0fd(object, SourceLocation::CurrentIfDebug()).op_arrow());
+            return ScopeInfo::dependent_code(
+                internal_Cast_T_SourceLocation_520_31341::<Union_Map_PropertyCell_1f90, ScopeInfo>(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
+            );
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn SetDependentCode(object: DirectHandle_bff9, dep: DirectHandle_DependentCode) {
-        if IsMap_Tagged_HeapObject(object.op_deref().base) {
+    pub unsafe fn SetDependentCode(object: DirectHandle<Union_Map_PropertyCell_1f90>, dep: DirectHandle<Self>) {
+        if IsMap_Tagged_HeapObject(object.internal_op_deref_const_5a375().base) {
             Map::set_dependent_code(
-                Cast_Map_5821(object, SourceLocation::CurrentIfDebug()).op_arrow().op_arrow().op_arrow(),
-                dep.op_deref(),
+                internal_Cast_T_SourceLocation_520_cef79::<Union_Map_PropertyCell_1f90, Map>(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow()
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
+                dep.internal_op_deref_const_6bcd5(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if IsPropertyCell_Tagged_HeapObject(object.op_deref().base) {
+        } else if IsPropertyCell_Tagged_HeapObject(object.internal_op_deref_const_5a375().base) {
             PropertyCell::set_dependent_code(
-                Cast_PropertyCell_08d8(object, SourceLocation::CurrentIfDebug()).op_arrow().op_arrow().op_arrow(),
-                dep.op_deref(),
+                internal_Cast_T_SourceLocation_520_cef79::<Union_Map_PropertyCell_1f90, PropertyCell>(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow()
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
+                dep.internal_op_deref_const_6bcd5(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if IsAllocationSite_Tagged_HeapObject(object.op_deref().base) {
+        } else if IsAllocationSite_Tagged_HeapObject(object.internal_op_deref_const_5a375().base) {
             AllocationSite::set_dependent_code(
-                Cast_AllocationSite_080b(object, SourceLocation::CurrentIfDebug()).op_arrow().op_arrow().op_arrow(),
-                dep.op_deref(),
+                internal_Cast_T_SourceLocation_520_cef79::<Union_Map_PropertyCell_1f90, AllocationSite>(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow()
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
+                dep.internal_op_deref_const_6bcd5(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if IsContextCell_Tagged_HeapObject(object.op_deref().base) {
+        } else if IsContextCell_Tagged_HeapObject(object.internal_op_deref_const_5a375().base) {
             ContextCell::set_dependent_code(
-                Cast_ContextCell_6728(object, SourceLocation::CurrentIfDebug()).op_arrow().op_arrow().op_arrow(),
-                dep.op_deref(),
+                internal_Cast_T_SourceLocation_520_cef79::<Union_Map_PropertyCell_1f90, ContextCell>(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow()
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
+                dep.internal_op_deref_const_6bcd5(),
                 UPDATE_WRITE_BARRIER,
             );
-        } else if IsScopeInfo_Tagged_HeapObject(object.op_deref().base) {
+        } else if IsScopeInfo_Tagged_HeapObject(object.internal_op_deref_const_5a375().base) {
             ScopeInfo::set_dependent_code(
-                Cast_ScopeInfo_a080(object, SourceLocation::CurrentIfDebug()).op_arrow().op_arrow().op_arrow(),
-                dep.op_deref(),
+                internal_Cast_T_SourceLocation_520_cef79::<Union_Map_PropertyCell_1f90, ScopeInfo>(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow()
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
+                dep.internal_op_deref_const_6bcd5(),
                 UPDATE_WRITE_BARRIER,
             );
         } else {
@@ -154,23 +201,20 @@ impl DependentCode {
     }
 }
 
-pub unsafe fn PrintDependencyGroups(mut groups: Flags_DependencyGroup_u32) {
+pub unsafe fn PrintDependencyGroups(mut groups: Flags<u32, u32>) {
     while groups.to_u32() != 0 {
         let group = 1i32.wrapping_shl(CountTrailingZeros_u32_32(groups.to_u32())) as DependentCode_DependencyGroup;
         {
             rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_const_i8_ptr_0(t_1.live(), DependentCode::DependencyGroupName(group));
+            op_shl_i8_ptr_ref::<StdoutStream>(t_1.live(), DependentCode::DependencyGroupName(group));
         }
-        Flags_DependencyGroup_u32::op_and_assign(&raw mut groups, op_not(group));
+        Flags::<u32, u32>::base_op_and_assign_T_6de1b(&raw mut groups, op_not(group));
         if groups.to_u32() != 0 {
             {
                 rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
-                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
-                    t_2.live(),
-                    c",".as_ptr() as *const [i8; 2],
-                );
+                op_shl_i8_array_ref::<StdoutStream, 2>(t_2.live(), c",".as_ptr() as *const [i8; 2]);
             }
         }
     }
@@ -179,19 +223,19 @@ pub unsafe fn PrintDependencyGroups(mut groups: Flags_DependencyGroup_u32) {
 impl DependentCode {
     pub unsafe fn InstallDependency(
         isolate: *mut Isolate,
-        code: Handle_Code,
-        object: Handle_7125,
-        groups: Flags_DependencyGroup_u32,
+        code: Handle<Code>,
+        object: Handle<Union_Map_PropertyCell_1f90>,
+        groups: Flags<u32, u32>,
     ) {
         if (*v8_flags.p()).trace_compilation_dependencies.to_bool() {
             {
                 rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
-                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_5d8c8(
+                op_shl_i8_array_ref::<StdoutStream, 14>(
                     op_shl_StdoutStream_1480(
-                        __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(
-                            op_shl_StdoutStream_Handle_Code_0(
-                                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_431bd(
+                        op_shl_i8_array_ref::<StdoutStream, 7>(
+                            __Cr_op_shl_StdoutStream_ref_T_570_3bde1::<Code>(
+                                op_shl_i8_array_ref::<StdoutStream, 27>(
                                     t_1.live(),
                                     c"Installing dependency of [".as_ptr() as *const [i8; 27],
                                 ),
@@ -208,34 +252,37 @@ impl DependentCode {
             {
                 rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
-                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(
-                    t_2.live(),
-                    c"]\n".as_ptr() as *const [i8; 3],
-                );
+                op_shl_i8_array_ref::<StdoutStream, 3>(t_2.live(), c"]\n".as_ptr() as *const [i8; 3]);
             }
         }
-        let old_deps =
-            Handle_DependentCode::new_Tagged_DependentCode(Self::GetDependentCode(object.op_deref()), isolate);
-        let new_deps = Self::InsertWeakCode(isolate, old_deps, groups, DirectHandle_Code::new_Code(code));
+        let old_deps = Handle::<Self>::internal_new_T_Isolate_ptr_8d6f3(
+            Self::GetDependentCode(object.internal_op_deref_const_693fd()),
+            isolate,
+        );
+        let new_deps =
+            Self::InsertWeakCode(isolate, old_deps, groups, DirectHandle::<Code>::internal_new_T_674_f08ef(code));
         // Update the list head if necessary.
-        if !new_deps.is_identical_to_DependentCode(old_deps) {
-            Self::SetDependentCode(DirectHandle_bff9::new_62b9(object), new_deps);
+        if !new_deps.is_identical_to::<Self>(old_deps) {
+            Self::SetDependentCode(
+                DirectHandle::<Union_Map_PropertyCell_1f90>::internal_new_T_674_f08ef(object),
+                new_deps,
+            );
         }
     }
 
     pub unsafe fn InsertWeakCode(
         isolate: *mut Isolate,
-        mut entries: Handle_DependentCode,
-        groups: Flags_DependencyGroup_u32,
-        code: DirectHandle_Code,
-    ) -> DirectHandle_DependentCode {
-        if op_eq_SafeHeapObjectSize_ref(
-            WeakArrayList::length(entries.op_arrow().op_arrow() as *const WeakArrayList),
-            WeakArrayList::capacity(entries.op_arrow().op_arrow() as *const WeakArrayList),
+        mut entries: Handle<Self>,
+        groups: Flags<u32, u32>,
+        code: DirectHandle<Code>,
+    ) -> DirectHandle<Self> {
+        if base_op_eq_T_T_53011::<HeapObjectSizeTag>(
+            WeakArrayList::length(entries.internal_op_arrow_const_e867b().op_arrow() as *const WeakArrayList),
+            WeakArrayList::capacity(entries.internal_op_arrow_const_e867b().op_arrow() as *const WeakArrayList),
         ) {
             // We'd have to grow - try to compact first.
             Self::internal_IterateAndCompact_Lambda_IsolateForSandbox_Lambda_ref_103_494b7(
-                entries.op_arrow().op_arrow(),
+                entries.internal_op_arrow_const_e867b().op_arrow(),
                 IsolateForSandbox::new_Isolate(isolate),
                 &DependentCode_InsertWeakCode_Lambda { _empty: 0 },
             );
@@ -243,19 +290,19 @@ impl DependentCode {
         // As the Code object lives outside of the sandbox in trusted space, we need
         // to use its in-sandbox wrapper object here.
         let code_slot = MaybeObjectDirectHandle::new_Weak_CodeWrapper(
-            MakeWeak_CodeWrapper(Code::wrapper(code.op_arrow().op_arrow().op_arrow())),
+            MakeWeak::<CodeWrapper>(Code::wrapper(code.op_arrow().internal_op_arrow_const_e867b().op_arrow())),
             isolate,
         );
-        entries = Cast_DependentCode_2500(
+        entries = internal_Cast_T_SourceLocation_520_d4b93::<WeakArrayList, Self>(
             WeakArrayList::AddToEnd_Tagged_Smi(
                 isolate,
-                Handle_WeakArrayList::new_DependentCode(entries),
+                Handle::<WeakArrayList>::new_T_172::<Self>(entries),
                 code_slot,
                 Smi::FromInt(groups.to_u32() as i32),
             ),
             SourceLocation::CurrentIfDebug(),
         );
-        DirectHandle_DependentCode::new_DependentCode(entries)
+        DirectHandle::<Self>::internal_new_T_674_f08ef(entries)
     }
 }
 
@@ -267,7 +314,13 @@ pub struct DependentCode_InsertWeakCode_Lambda {
 
 impl DependentCode_InsertWeakCode_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: Tagged_Code, p2: Flags_DependencyGroup_u32) -> bool { false }
+    pub unsafe fn call(
+        this: *const Self,
+        p1: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        p2: Flags<u32, u32>,
+    ) -> bool {
+        false
+    }
 }
 
 impl DependentCode {
@@ -276,7 +329,9 @@ impl DependentCode {
         isolate: IsolateForSandbox,
         fn_: *const DependentCode_MarkCodeForDeoptimization_Lambda,
     ) {
-        let mut len = *SafeHeapObjectSize::base_value_a903e(&mut WeakArrayList::length(this as *const WeakArrayList));
+        let mut len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::length(
+            this as *const WeakArrayList,
+        ));
         if len == 0 {
             return;
         }
@@ -286,10 +341,10 @@ impl DependentCode {
         //   the back of the list.
         // - Any cleared slots are filled from the back of the list.
         // TODO(375937549): Convert to uint32_t.
-        let mut i: i32 = (len as i32).wrapping_sub(Self::kSlotsPerEntry);
+        let mut i = (len as i32).wrapping_sub(Self::kSlotsPerEntry);
         while i >= 0 {
             let obj = WeakArrayList::Get(this as *const WeakArrayList, i.wrapping_add(Self::kCodeSlotOffset) as u32);
-            if obj.base.IsCleared() {
+            if obj.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                 len = Self::FillEntryFromBack(this, i, len as i32) as u32;
                 i = i.wrapping_sub(Self::kSlotsPerEntry);
                 continue;
@@ -297,14 +352,14 @@ impl DependentCode {
             if DependentCode_MarkCodeForDeoptimization_Lambda::call(
                 fn_,
                 CodeWrapper::code(
-                    Cast_CodeWrapper_HeapObject_Tagged(
+                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<CodeWrapper>(
                         obj.base.GetHeapObjectAssumeWeak(),
                         SourceLocation::CurrentIfDebug(),
                     )
                     .op_arrow(),
                     isolate,
                 ),
-                Flags_DependencyGroup_u32::new_u32(
+                Flags::<u32, u32>::base_new_T_8f479(
                     WeakArrayList::Get(this as *const WeakArrayList, i.wrapping_add(Self::kGroupsSlotOffset) as u32)
                         .base
                         .ToSmi()
@@ -323,7 +378,9 @@ impl DependentCode {
         isolate: IsolateForSandbox,
         fn_: *const DependentCode_InsertWeakCode_Lambda,
     ) {
-        let mut len = *SafeHeapObjectSize::base_value_a903e(&mut WeakArrayList::length(this as *const WeakArrayList));
+        let mut len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::length(
+            this as *const WeakArrayList,
+        ));
         if len == 0 {
             return;
         }
@@ -333,10 +390,10 @@ impl DependentCode {
         //   the back of the list.
         // - Any cleared slots are filled from the back of the list.
         // TODO(375937549): Convert to uint32_t.
-        let mut i: i32 = (len as i32).wrapping_sub(Self::kSlotsPerEntry);
+        let mut i = (len as i32).wrapping_sub(Self::kSlotsPerEntry);
         while i >= 0 {
             let obj = WeakArrayList::Get(this as *const WeakArrayList, i.wrapping_add(Self::kCodeSlotOffset) as u32);
-            if obj.base.IsCleared() {
+            if obj.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                 len = Self::FillEntryFromBack(this, i, len as i32) as u32;
                 i = i.wrapping_sub(Self::kSlotsPerEntry);
                 continue;
@@ -344,14 +401,14 @@ impl DependentCode {
             if DependentCode_InsertWeakCode_Lambda::call(
                 fn_,
                 CodeWrapper::code(
-                    Cast_CodeWrapper_HeapObject_Tagged(
+                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<CodeWrapper>(
                         obj.base.GetHeapObjectAssumeWeak(),
                         SourceLocation::CurrentIfDebug(),
                     )
                     .op_arrow(),
                     isolate,
                 ),
-                Flags_DependencyGroup_u32::new_u32(
+                Flags::<u32, u32>::base_new_T_8f479(
                     WeakArrayList::Get(this as *const WeakArrayList, i.wrapping_add(Self::kGroupsSlotOffset) as u32)
                         .base
                         .ToSmi()
@@ -368,9 +425,9 @@ impl DependentCode {
     pub unsafe fn MarkCodeForDeoptimization(
         this: *mut Self,
         mut isolate: *mut Isolate,
-        mut deopt_groups: Flags_DependencyGroup_u32,
+        mut deopt_groups: Flags<u32, u32>,
     ) -> bool {
-        let mut marked_something: bool = false;
+        let mut marked_something = false;
         Self::internal_IterateAndCompact_Lambda_IsolateForSandbox_Lambda_ref_103_db0d9(
             this,
             IsolateForSandbox::new_Isolate(isolate),
@@ -387,23 +444,27 @@ impl DependentCode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DependentCode_MarkCodeForDeoptimization_Lambda {
-    pub deopt_groups: *mut Flags_DependencyGroup_u32,
+    pub deopt_groups: *mut Flags<u32, u32>,
     pub isolate: *mut *mut Isolate,
     pub marked_something: *mut bool,
 }
 
 impl DependentCode_MarkCodeForDeoptimization_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, code: Tagged_Code, groups: Flags_DependencyGroup_u32) -> bool {
-        if op_and_Flags_DependencyGroup_u32_ref(groups, *(*this).deopt_groups).to_u32() == 0 {
+    pub unsafe fn call(
+        this: *const Self,
+        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        groups: Flags<u32, u32>,
+    ) -> bool {
+        if base_op_and_T_T_4be21(groups, *(*this).deopt_groups).to_u32() == 0 {
             return false;
         }
         if !Code::marked_for_deoptimization(code.op_arrow()) {
             // Pick a single group out of the applicable deopt groups, to use as the
             // deopt reason. Only one group is reported to avoid string concatenation.
-            let first_group = 1i32.wrapping_shl(CountTrailingZeros32(
-                op_and_Flags_DependencyGroup_u32_ref(groups, *(*this).deopt_groups).to_u32(),
-            )) as DependentCode_DependencyGroup;
+            let first_group = 1i32
+                .wrapping_shl(CountTrailingZeros32(base_op_and_T_T_4be21(groups, *(*this).deopt_groups).to_u32()))
+                as DependentCode_DependencyGroup;
             Code::SetMarkedForDeoptimization(
                 code.op_arrow(),
                 *(*this).isolate,
@@ -417,12 +478,12 @@ impl DependentCode_MarkCodeForDeoptimization_Lambda {
 
 impl DependentCode {
     pub unsafe fn FillEntryFromBack(this: *mut Self, index: i32, length: i32) -> i32 {
-        let mut i: i32 = length.wrapping_sub(Self::kSlotsPerEntry);
+        let mut i = length.wrapping_sub(Self::kSlotsPerEntry);
         while i > index {
             'next: {
                 let obj =
                     WeakArrayList::Get(this as *const WeakArrayList, i.wrapping_add(Self::kCodeSlotOffset) as u32);
-                if obj.base.IsCleared() {
+                if obj.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                     break 'next;
                 }
                 WeakArrayList::Set_Tagged_MaybeObject(
@@ -434,7 +495,7 @@ impl DependentCode {
                 WeakArrayList::Set(
                     this as *mut WeakArrayList,
                     index.wrapping_add(Self::kGroupsSlotOffset) as u32,
-                    Cast_Smi_MaybeObject_Tagged(
+                    internal_Cast_T_SourceLocation_520_c6a5f::<MaybeObject>(
                         WeakArrayList::Get(
                             this as *const WeakArrayList,
                             i.wrapping_add(Self::kGroupsSlotOffset) as u32,
@@ -449,11 +510,7 @@ impl DependentCode {
         index
     }
 
-    pub unsafe fn DeoptimizeDependencyGroups(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        groups: Flags_DependencyGroup_u32,
-    ) {
+    pub unsafe fn DeoptimizeDependencyGroups(this: *mut Self, isolate: *mut Isolate, groups: Flags<u32, u32>) {
         let marked_something = Self::MarkCodeForDeoptimization(this, isolate, groups);
         if marked_something {
             Deoptimizer::DeoptimizeMarkedCode(isolate);
@@ -461,8 +518,11 @@ impl DependentCode {
     }
 
     // static
-    pub unsafe fn empty_dependent_code(roots: *const ReadOnlyRoots) -> Tagged_DependentCode {
-        Cast_DependentCode_365a((*roots).empty_weak_array_list(), SourceLocation::CurrentIfDebug())
+    pub unsafe fn empty_dependent_code(roots: *const ReadOnlyRoots) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+        internal_Cast_T_SourceLocation_520_ccf65::<WeakArrayList, Self>(
+            (*roots).empty_weak_array_list(),
+            SourceLocation::CurrentIfDebug(),
+        )
     }
 
     pub unsafe fn DependencyGroupName(group: DependentCode_DependencyGroup) -> *const i8 {
@@ -543,6 +603,6 @@ impl DependentCode {
 }
 
 #[inline]
-pub unsafe fn op_not(val: DependentCode_DependencyGroup) -> Flags_DependencyGroup_u32 {
-    Flags_DependencyGroup_u32::new_DependencyGroup(val).op_not()
+pub unsafe fn op_not(val: DependentCode_DependencyGroup) -> Flags<u32, u32> {
+    Flags::<u32, u32>::base_new_T_a7beb(val).base_op_not_const_0d4b9()
 }

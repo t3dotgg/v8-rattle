@@ -42,46 +42,14 @@ use crate::include::cppgc::visitor::Visitor;
 // \endcode
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GarbageCollected_MicrotaskQueue {
+pub struct GarbageCollected<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GarbageCollected_Wrappable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GarbageCollected_V8Console {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GarbageCollected_ManagedChannel {
-    pub _empty: u8,
-}
-
-impl GarbageCollected_MicrotaskQueue {
+impl<T: Copy> GarbageCollected<T> {
     // The garbage collector is taking care of reclaiming the object. Also,
     // virtual destructor requires an unambiguous, accessible 'operator delete'.
-    #[inline]
-    pub unsafe fn op_delete(p1: *mut rt::c_void) {}
-}
-
-impl GarbageCollected_Wrappable {
-    #[inline]
-    pub unsafe fn op_delete(p1: *mut rt::c_void) {}
-}
-
-impl GarbageCollected_V8Console {
-    #[inline]
-    pub unsafe fn op_delete(p1: *mut rt::c_void) {}
-}
-
-impl GarbageCollected_ManagedChannel {
     #[inline]
     pub unsafe fn op_delete(p1: *mut rt::c_void) {}
 }

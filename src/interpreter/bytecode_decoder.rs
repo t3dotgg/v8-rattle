@@ -4,7 +4,7 @@
 //
 // From src/interpreter/bytecode-decoder.cc, src/interpreter/bytecode-decoder.h
 
-use crate::lib::__ostream::basic_ostream::{
+use crate::copies::lib::__ostream::basic_ostream::{
     op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
 };
 use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setw};
@@ -12,7 +12,7 @@ use crate::lib::ios::{dec, hex, ios, ios_base};
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::memory::{ReadUnalignedValue_u16, ReadUnalignedValue_u32};
+use crate::src::base::memory::base_ReadUnalignedValue_usize_28_77a81;
 use crate::src::codegen::bailout_reason::{AbortReason, GetAbortReason};
 use crate::src::common::globals::{BinaryOperationFeedback, CompareOperationFeedback};
 use crate::src::interpreter::bytecode_operands::{OperandScale, OperandType, operand_scale, operand_size, operand_type};
@@ -21,10 +21,10 @@ use crate::src::interpreter::bytecodes::Bytecodes;
 use crate::src::interpreter::interpreter_intrinsics::{IntrinsicsHelper, IntrinsicsHelper_IntrinsicId};
 use crate::src::objects::casting::TryCast_String__Object_Tagged;
 use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::TaggedArrayBase_bb52;
+use crate::src::objects::fixed_array::{TaggedArrayBase_bb52, TrustedFixedArray};
 use crate::src::objects::objects::{Brief, op_shl};
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_String_, Tagged_TrustedFixedArray};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 
 impl BytecodeDecoder {
@@ -57,8 +57,8 @@ impl BytecodeDecoder {
     ) -> i32 {
         match Bytecodes::SizeOfOperand(operand_type, operand_scale) {
             operand_size::kByte => return *(operand_start as *const i8) as i32,
-            operand_size::kShort => return ReadUnalignedValue_u16(operand_start) as i16 as i32,
-            operand_size::kQuad => return ReadUnalignedValue_u32(operand_start) as i32,
+            operand_size::kShort => return base_ReadUnalignedValue_usize_28_77a81::<u16>(operand_start) as i16 as i32,
+            operand_size::kQuad => return base_ReadUnalignedValue_usize_28_77a81::<u32>(operand_start) as i32,
             operand_size::kNone => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
@@ -75,8 +75,8 @@ impl BytecodeDecoder {
     ) -> u32 {
         match Bytecodes::SizeOfOperand(operand_type, operand_scale) {
             operand_size::kByte => return *(operand_start as *const u8) as u32,
-            operand_size::kShort => return ReadUnalignedValue_u16(operand_start) as u32,
-            operand_size::kQuad => return ReadUnalignedValue_u32(operand_start),
+            operand_size::kShort => return base_ReadUnalignedValue_usize_28_77a81::<u16>(operand_start) as u32,
+            operand_size::kQuad => return base_ReadUnalignedValue_usize_28_77a81::<u32>(operand_start),
             operand_size::kNone => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
@@ -402,12 +402,12 @@ impl BytecodeDecoder {
     pub unsafe fn Decode(
         os: *mut ostream,
         bytecode_start: *const u8,
-        constant_pool: Tagged_TrustedFixedArray,
+        constant_pool: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
         with_hex: bool,
     ) -> *mut ostream {
         let mut bytecode = Bytecodes::FromByte(*bytecode_start.add(0));
         let mut prefix_offset: i32 = 0;
-        let mut operand_scale: OperandScale = operand_scale::kSingle;
+        let mut operand_scale = operand_scale::kSingle;
         if Bytecodes::IsPrefixScalingBytecode(bytecode) {
             prefix_offset = 1;
             operand_scale = Bytecodes::PrefixBytecodeToOperandScale(bytecode);
@@ -432,7 +432,7 @@ impl BytecodeDecoder {
                 );
             }
             ios::copyfmt(rt::virtual_base::<ostream, ios>(os, -3), saved_format);
-            let kBytecodeColumnSize: i32 = Bytecodes::kMaxOperands + 1;
+            let kBytecodeColumnSize = Bytecodes::kMaxOperands + 1;
             for _ in prefix_offset.wrapping_add(bytecode_size)..kBytecodeColumnSize {
                 op_shl_char_traits_i8_i8_ptr(os, c"   ".as_ptr());
             }
@@ -458,12 +458,15 @@ impl BytecodeDecoder {
             match op_type {
                 operand_type::kConstantPoolIndex => {
                     let idx = Self::DecodeUnsignedOperand(operand_start, op_type, operand_scale);
-                    let obj = TaggedArrayBase_bb52::get(constant_pool.op_arrow() as *const TaggedArrayBase_bb52, idx);
+                    let obj = TaggedArrayBase_bb52::internal_get_u32_const_83419(
+                        constant_pool.op_arrow() as *const TaggedArrayBase_bb52,
+                        idx,
+                    );
                     op_shl_char_traits_i8_i8_ptr(
                         ostream::op_shl_u32(op_shl_char_traits_i8_i8_ptr(os, c"[".as_ptr()), idx),
                         c":".as_ptr(),
                     );
-                    let mut string = Tagged_String_::new();
+                    let mut string = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
                     if TryCast_String__Object_Tagged(obj, &raw mut string) {
                         op_shl_char_traits_i8(os, b'"' as i8);
                         if String_::length(string.op_arrow()) > String_::kMaxShortPrintLength {
@@ -474,7 +477,7 @@ impl BytecodeDecoder {
                         }
                         op_shl_char_traits_i8(os, b'"' as i8);
                     } else {
-                        op_shl(os, &Brief::new_1(obj.base));
+                        op_shl(os, &Brief::new::<1>(obj.base));
                     }
                     op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
                 }

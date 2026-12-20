@@ -9,19 +9,20 @@ use crate::imports::{
     open64_a3272, pipe, stderr, stdout, strcmp, waitpid, write,
 };
 use crate::include::v8_initialization::V8;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_i8_ptr;
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::poll2::poll;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
 use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::page_allocator::PageAllocator;
 use crate::src::copies::base::logging::{CmpGEImpl_i32_i32, CmpNEImpl_i32_i32};
-use crate::src::copies::lib::__vector::vector::vector_i8_ptr;
 use crate::src::heap::cppgc_internal::platform::{InitializeProcess, ShutdownProcess};
 use crate::third_party::fuzztest::src::fuzztest::init_fuzztest::InitFuzzTest;
 use crate::third_party::googletest::src::googlemock::src::gmock::InitGoogleMock_i32_ptr_i8_ptr_ptr;
@@ -92,7 +93,7 @@ pub unsafe fn ExtractForkServerFlag(argc: *mut i32, argv: *mut *mut i8) -> bool 
     if *argc <= 1 {
         return false;
     }
-    let mut found: bool = false;
+    let mut found = false;
     let mut write_idx: i32 = 1;
     let mut read_idx: i32 = 1;
     while read_idx < *argc {
@@ -221,14 +222,14 @@ pub unsafe fn RunForkServer() -> i32 {
     string::ctor(test_filter);
     let _test_filter = rt::guard(test_filter);
     while ReadLine(ctrl_in_fd, test_filter) {
-        if string::empty(test_filter) {
+        if string::__Cr_empty_const_672c8(test_filter) {
             continue;
         }
         let mut out_pipe = rt::room!([i32; 2]);
         let mut err_pipe = rt::room!([i32; 2]);
-        let _cmp = CmpEQImpl_i32_i32(pipe(&raw mut out_pipe as *mut i32), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(pipe(&raw mut out_pipe as *mut i32), 0);
         rt::check!(_cmp, V8_Fatal, c"pipe(out_pipe) == 0");
-        let _cmp = CmpEQImpl_i32_i32(pipe(&raw mut err_pipe as *mut i32), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(pipe(&raw mut err_pipe as *mut i32), 0);
         rt::check!(_cmp, V8_Fatal, c"pipe(err_pipe) == 0");
         let pid = fork();
         let _cmp = CmpGEImpl_i32_i32(pid, 0);
@@ -323,7 +324,7 @@ pub unsafe fn RunForkServer() -> i32 {
                                     t_4.live()
                                 },
                                 {
-                                    to_string_usize(t_7.p(), string::size(stdout_data));
+                                    to_string_usize(t_7.p(), string::__Cr_size_const_a6eef(stdout_data));
                                     t_7.live()
                                 },
                             );
@@ -334,17 +335,26 @@ pub unsafe fn RunForkServer() -> i32 {
                     t_2.live()
                 },
                 {
-                    to_string_usize(t_8.p(), string::size(stderr_data));
+                    to_string_usize(t_8.p(), string::__Cr_size_const_a6eef(stderr_data));
                     t_8.live()
                 },
             );
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut header, t_1.live(), c"\n".as_ptr());
         }
         let _header = rt::guard(&raw mut header);
-        if !WriteAll(ctrl_out_fd, string::data(&raw mut header) as *const rt::c_void, string::size(&raw const header))
-            || !WriteAll(ctrl_out_fd, string::data(stdout_data) as *const rt::c_void, string::size(stdout_data))
-            || !WriteAll(ctrl_out_fd, string::data(stderr_data) as *const rt::c_void, string::size(stderr_data))
-        {
+        if !WriteAll(
+            ctrl_out_fd,
+            string::__Cr_data_2ff9e(&raw mut header) as *const rt::c_void,
+            string::__Cr_size_const_a6eef(&raw const header),
+        ) || !WriteAll(
+            ctrl_out_fd,
+            string::__Cr_data_2ff9e(stdout_data) as *const rt::c_void,
+            string::__Cr_size_const_a6eef(stdout_data),
+        ) || !WriteAll(
+            ctrl_out_fd,
+            string::__Cr_data_2ff9e(stderr_data) as *const rt::c_void,
+            string::__Cr_size_const_a6eef(stderr_data),
+        ) {
             break;
         }
     }
@@ -378,7 +388,7 @@ pub unsafe fn main_(mut argc: i32, mut argv: *mut *mut i8) -> i32 {
         ParseCommandLine(t_2.p(), argc, argv);
         t_2.live();
     }
-    InitFuzzTest(&raw mut argc, &raw mut argv, string_view::__Cr_new_41bb1());
+    InitFuzzTest(&raw mut argc, &raw mut argv, basic_string_view::<i8, char_traits_i8>::new());
     if use_fork_server {
         return RunForkServer();
     }

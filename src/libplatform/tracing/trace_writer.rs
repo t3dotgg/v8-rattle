@@ -4,13 +4,13 @@
 //
 // From src/libplatform/tracing/trace-writer.cc, src/libplatform/tracing/trace-writer.h
 
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::include::libplatform::v8_tracing::{TraceObject, TraceObject_ArgValue, TraceWriter, TracingController};
 use crate::include::v8_platform::{ConvertableToTraceFormat, ConvertableToTraceFormat_vtable};
 use crate::lib::__math::traits::{isfinite_f64, isnan_f64};
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{
-    op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
-};
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::ios::{dec, hex};
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
@@ -138,7 +138,7 @@ impl JSONTraceWriter {
     pub unsafe fn ctor(this: *mut Self, stream: *mut ostream) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"traceEvents".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"traceEvents".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::ctor_string_ref(this, stream, t_1.live());
         }
     }
@@ -236,14 +236,14 @@ impl JSONTraceWriter {
                 ),
                 Some(dec),
             );
-            if (TraceObject::flags(trace_event) & (1i32 << 7) as u32) != 0 {
+            if (TraceObject::flags(trace_event) & (1 << 7)) != 0 {
                 op_shl_char_traits_i8_i8_ptr((*this).stream_, c",\"flow_in\":true".as_ptr());
             }
-            if (TraceObject::flags(trace_event) & (1i32 << 8) as u32) != 0 {
+            if (TraceObject::flags(trace_event) & (1 << 8)) != 0 {
                 op_shl_char_traits_i8_i8_ptr((*this).stream_, c",\"flow_out\":true".as_ptr());
             }
         }
-        if (TraceObject::flags(trace_event) & (1i32 << 1) as u32) != 0 {
+        if (TraceObject::flags(trace_event) & (1 << 1)) != 0 {
             if !TraceObject::scope(trace_event).is_null() {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(

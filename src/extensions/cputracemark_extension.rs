@@ -4,30 +4,31 @@
 //
 // From src/extensions/cputracemark-extension.cc, src/extensions/cputracemark-extension.h
 
+use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
 use crate::include::v8_fast_api_calls::CFunction;
-use crate::include::v8_function_callback::FunctionCallbackInfo_Value;
+use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_Data, Local_FunctionTemplate, Local_Signature, Local_String_, Local_Value};
-use crate::include::v8_maybe::Maybe_u32;
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::side_effect_type;
-use crate::include::v8_primitive::String__ExternalOneByteStringResource;
-use crate::include::v8_template::{FunctionTemplate, constructor_behavior};
+use crate::include::v8_primitive::{String_, String__ExternalOneByteStringResource};
+use crate::include::v8_template::{FunctionTemplate, Signature, constructor_behavior};
 use crate::include::v8_value::Value;
-use crate::lib::span::span_i8;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::src::base::strings::SNPrintF;
 
 impl CpuTraceMarkExtension {
     pub unsafe fn GetNativeFunctionTemplate(
         this: *mut Self,
         isolate: *mut Isolate,
-        str_: Local_String_,
-    ) -> Local_FunctionTemplate {
+        str_: Local<String_>,
+    ) -> Local<FunctionTemplate> {
         FunctionTemplate::New(
             isolate,
             Some(Self::Mark),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -38,23 +39,33 @@ impl CpuTraceMarkExtension {
         )
     }
 
-    pub unsafe fn Mark(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) < 1
-            || !Value::IsUint32(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+    pub unsafe fn Mark(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) < 1
+            || !Value::IsUint32(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
-            Isolate::ThrowError_60(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<60, 60>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"First parameter to cputracemark() must be a unsigned int32.".as_ptr() as *const [i8; 60],
             );
             return;
         }
         // for non msvc build
-        let param = Maybe_u32::ToChecked(&Value::Uint32Value(
-            Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
-            Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info)),
+        let param = Maybe::<u32>::v8_ToChecked_const_dd023(&Value::Uint32Value(
+            Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)),
+            Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info)),
         ));
         let registers1 = rt::cpuid(0x4711 | (param << 16), 0u32);
-        let magic_dummy: i32 = registers1[0] as i32;
+        let magic_dummy = registers1[0] as i32;
     }
 }
 
@@ -63,7 +74,8 @@ impl CpuTraceMarkExtension {
 pub struct CpuTraceMarkExtension_vtable {
     pub destroy: unsafe fn(*mut CpuTraceMarkExtension),
     pub delete: unsafe fn(*mut CpuTraceMarkExtension),
-    pub GetNativeFunctionTemplate: unsafe fn(*mut CpuTraceMarkExtension, *mut Isolate, usize) -> Local_FunctionTemplate,
+    pub GetNativeFunctionTemplate:
+        unsafe fn(*mut CpuTraceMarkExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
 }
 
 #[repr(C)]
@@ -114,7 +126,11 @@ impl CpuTraceMarkExtension {
 
     #[inline]
     pub unsafe fn BuildSource(buf: *mut i8, size: usize, fun_name: *const i8) -> *const i8 {
-        SNPrintF(span_i8::new_i8_ptr(buf, size), c"native function %s();".as_ptr(), rt::va!(fun_name));
+        SNPrintF(
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_usize_439_06eeb(buf, size),
+            c"native function %s();".as_ptr(),
+            rt::va!(fun_name),
+        );
         buf
     }
 }

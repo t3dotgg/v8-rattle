@@ -10,8 +10,8 @@ use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_cppgc::JSVisitor;
 use crate::include::v8_traced_handle::TracedReferenceBase;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_Visitor};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::lib::__memory::unique_ptr::{make_unique_d34a, unique_ptr_Visitor};
 use crate::src::handles::traced_handles::TracedHandles;
 use crate::src::heap::base::stack::StackVisitor_vtable;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
@@ -194,7 +194,12 @@ impl UnifiedHeapMarkingVerifier {
             heap_base,
             collection_type,
             &raw mut (*this).state_.base,
-            unique_ptr_Visitor::new_be5c(&mut rt::scoped(make_unique_d34a(&raw mut (*this).state_)).0),
+            unique_ptr_Visitor::new_be5c(
+                &mut rt::scoped(make_unique_T_712::<UnifiedHeapVerificationVisitor>(
+                    UnifiedHeapVerificationVisitor::new(&raw mut (*this).state_),
+                ))
+                .0,
+            ),
         );
         (*this).base.base_ConservativeTracingVisitor.vptr =
             &raw const UnifiedHeapMarkingVerifier_VTABLE.0.0.slots as *const rt::Table;

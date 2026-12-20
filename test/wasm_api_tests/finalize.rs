@@ -4,31 +4,33 @@
 //
 // From test/wasm-api-tests/finalize.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_3dab3, __Cr_unique_ptr_7f51_07f51, __Cr_unique_ptr_f541_cf541, make_unique_T_712,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::vector::Vector_const_u8;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::wasm::wasm_module_builder::{WasmModuleBuilder, wasm_module_builder_import_encoding};
 use crate::src::wasm::wasm_opcodes::{kExprLocalGet, kExprReturn};
-use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    make_unique_4b03, make_unique_f127, unique_ptr_7f51, unique_ptr_FuncType_destroyer, unique_ptr_Func_destroyer,
-    unique_ptr_Instance_destroyer, unique_ptr_Trap_destroyer, unique_ptr_ValType_destroyer, unique_ptr_f541,
-};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCapiTest;
 use crate::test_::wasm_api_tests::wasm_api_test::WasmCapiTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, CmpHelperNE_6542, CmpHelperNE_mutrtcvoid_Instance_ptr, EqHelper, Test, TestInfo,
-    Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_87b83,
+    internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_080c5,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_WasmCapiTest, SuiteApiResolver_WasmCapiTest, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 use crate::third_party::wasm_api::wasm::{
-    Extern, Foreign, Func, FuncType, Instance, Module, Name, Ref, Store, Val, ValType, val_kind, vec_Extern_ptr,
-    vec_Val, vec_unique_ptr_Extern_destroyer, vec_unique_ptr_ValType_destroyer,
+    Extern, Foreign, Func, FuncType, Instance, Module, Ref, Store, Trap, Val, ValType, destroyer, val_kind, vec,
+    vec_unique_ptr_Extern_destroyer, vec_unique_ptr_ValType_destroyer,
 };
 
 pub static g_instances_finalized: rt::Global<i32> = rt::Global::new(0);
@@ -60,9 +62,9 @@ pub unsafe fn FinalizeModule(data: *mut rt::c_void) {
     *g_modules_finalized.p() = (*g_modules_finalized.p()).wrapping_add(data as usize as i32);
 }
 
-pub unsafe fn RunInStore(store: *mut Store, wire_bytes: Vector_const_u8, iterations: i32) {
-    let mut binary = rt::room!(Name);
-    Name::make_usize(&raw mut binary, wire_bytes.size(), wire_bytes.begin() as *mut i8);
+pub unsafe fn RunInStore(store: *mut Store, wire_bytes: base_Vector_d161b<u8>, iterations: i32) {
+    let mut binary = rt::room!(vec<i8>);
+    vec::<i8>::make_usize_T(&raw mut binary, wire_bytes.size(), wire_bytes.begin() as *mut i8);
     let _binary = rt::guard(&raw mut binary);
     let mut module = Module::make(store, &raw const binary);
     let _module = rt::guard(&raw mut module);
@@ -71,19 +73,19 @@ pub unsafe fn RunInStore(store: *mut Store, wire_bytes: Vector_const_u8, iterati
     while iteration < iterations {
         {
             let finalizer_data = iteration as usize as *mut rt::c_void;
-            let mut imports = rt::room!(vec_Extern_ptr);
-            vec_Extern_ptr::make_uninitialized(&raw mut imports, 0);
+            let mut imports = rt::room!(vec<*mut Extern>);
+            vec::<*mut Extern>::wasm_make_uninitialized_usize_5e58d(&raw mut imports, 0);
             let _imports = rt::guard(&raw mut imports);
             let mut instance = Instance::make(
                 store,
                 module.get(),
                 &raw const imports,
-                std::ptr::null_mut::<unique_ptr_Trap_destroyer>(),
+                std::ptr::null_mut::<__Cr_unique_ptr_3dab3<Trap, destroyer>>(),
             );
             let _instance = rt::guard(&raw mut instance);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperNE_mutrtcvoid_Instance_ptr(
+                internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_080c5::<Instance>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"instance.get()".as_ptr(),
@@ -109,15 +111,17 @@ pub unsafe fn RunInStore(store: *mut Store, wire_bytes: Vector_const_u8, iterati
                 }
             }
             Ref::set_host_info(instance.op_arrow() as *mut Ref, finalizer_data, Some(FinalizeInstance));
-            let mut func: unique_ptr_Func_destroyer = {
+            let mut func: __Cr_unique_ptr_3dab3<Func, destroyer> = {
                 rt::temp!(t_4, vec_unique_ptr_Extern_destroyer);
                 Instance::exports(t_4.p(), instance.op_arrow());
-                Func::copy(Extern::func((*vec_unique_ptr_Extern_destroyer::op_index(t_4.live(), 0)).op_arrow()))
+                Func::copy(Extern::func(
+                    (*vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_9cb95(t_4.live(), 0)).op_arrow(),
+                ))
             };
             let _func = rt::guard(&raw mut func);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperNE_6542(
+                internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_87b83::<Func>(
                     &raw mut gtest_ar,
                     c"func".as_ptr(),
                     c"nullptr".as_ptr(),
@@ -144,18 +148,18 @@ pub unsafe fn RunInStore(store: *mut Store, wire_bytes: Vector_const_u8, iterati
                 }
             }
             Ref::set_host_info(func.op_arrow() as *mut Ref, finalizer_data, Some(FinalizeFunction));
-            let mut args = rt::room!(vec_Val);
+            let mut args = rt::room!(vec<Val>);
             {
                 rt::temp!(t_8, Val);
                 Val::i32_(t_8.p(), iteration);
-                vec_Val::make_Val(&raw mut args, t_8.live());
+                vec::<Val>::make_Val(&raw mut args, t_8.live());
             }
             let _args = rt::guard(&raw mut args);
-            let mut results = rt::room!(vec_Val);
-            vec_Val::make_uninitialized(&raw mut results, 1);
+            let mut results = rt::room!(vec<Val>);
+            vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut results, 1);
             let _results = rt::guard(&raw mut results);
             &mut rt::scoped(Func::call(func.op_arrow(), &raw const args, &raw mut results)).0
-                as *mut unique_ptr_Trap_destroyer;
+                as *mut __Cr_unique_ptr_3dab3<Trap, destroyer>;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -163,7 +167,7 @@ pub unsafe fn RunInStore(store: *mut Store, wire_bytes: Vector_const_u8, iterati
                     c"iteration".as_ptr(),
                     c"results[0].i32()".as_ptr(),
                     &raw const iteration,
-                    &Val::i32__const(vec_Val::op_index(&raw mut results, 0)),
+                    &Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -232,7 +236,11 @@ impl WasmCapiTest_InstanceFinalization_Test {
         let mut code: [u8; 3] = [kExprLocalGet as u8, 0, kExprReturn as u8];
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view { __data_: c"f".as_ptr(), __size_: 1 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"f".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
             &raw mut code as *mut u8,
             size_of::<[u8; 3]>(),
             WasmCapiTest::wasm_i_i_sig(this as *mut WasmCapiTest),
@@ -391,44 +399,50 @@ impl WasmCapiTest_InstanceFinalization_Test {
 pub static WasmCapiTest_InstanceFinalization_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_WasmCapiTest_InstanceFinalization_Test_test_info_() {
-    *WasmCapiTest_InstanceFinalization_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f541);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InstanceFinalization".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/wasm-api-tests/finalize.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *WasmCapiTest_InstanceFinalization_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_f541_cf541);
+            string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"InstanceFinalization".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/wasm-api-tests/finalize.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        69,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_WasmCapiTest(),
+                SuiteApiResolver::<WasmCapiTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/wasm-api-tests/finalize.cc".as_ptr(),
                     69,
-                );
-                t_2.live()
-            },
-            GetTypeId_WasmCapiTest(),
-            SuiteApiResolver_WasmCapiTest::GetSetUpCaseOrSuite(c"../../test/wasm-api-tests/finalize.cc".as_ptr(), 69),
-            SuiteApiResolver_WasmCapiTest::GetTearDownCaseOrSuite(
-                c"../../test/wasm-api-tests/finalize.cc".as_ptr(),
-                69,
-            ),
-            unique_ptr_f541::release({
-                *t_4.p() = make_unique_4b03();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<WasmCapiTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/wasm-api-tests/finalize.cc".as_ptr(),
+                    69,
+                ),
+                __Cr_unique_ptr_f541_cf541::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCapiTest_InstanceFinalization_Test>>(
+                        TestFactoryImpl::<WasmCapiTest_InstanceFinalization_Test>::internal_new_1f2eb(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl WasmCapiTest_InstanceFinalization_Test {
@@ -452,17 +466,17 @@ pub static WasmCapiTest_InstanceFinalization_Test_TestBody_kExpected_: rt::Const
 
 pub unsafe fn CapiFunction(
     env: *mut rt::c_void,
-    args: *const vec_Val,
-    results: *mut vec_Val,
-) -> unique_ptr_Trap_destroyer {
+    args: *const vec<Val>,
+    results: *mut vec<Val>,
+) -> __Cr_unique_ptr_3dab3<Trap, destroyer> {
     let offset = env as usize as i32;
     {
         rt::temp!(t_1, Val);
-        Val::i32_(t_1.p(), offset.wrapping_add(Val::i32__const(vec_Val::op_index_const(args, 0))));
+        Val::i32_(t_1.p(), offset.wrapping_add(Val::i32__const(vec::<Val>::wasm_op_index_usize_const_964e9(args, 0))));
         let a_2 = t_1.live();
-        Val::op_assign(vec_Val::op_index(results, 0), a_2);
+        Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(results, 0), a_2);
     }
-    unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    __Cr_unique_ptr_3dab3::<Trap, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
 pub static g_host_data_finalized: rt::Global<i32> = rt::Global::new(0);
@@ -517,29 +531,37 @@ impl WasmCapiTest_CapiFunctionLifetimes_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let func_index = WasmModuleBuilder::AddImport_FunctionSig_ptr(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            string_view { __data_: c"f".as_ptr(), __size_: 1 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"f".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
             WasmCapiTest::wasm_i_i_sig(this as *mut WasmCapiTest),
-            string_view::__Cr_new_41bb1(),
+            basic_string_view::<i8, char_traits_i8>::new(),
             false,
             wasm_module_builder_import_encoding::kRegular,
         );
         WasmModuleBuilder::ExportImportedFunction(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            string_view { __data_: c"f".as_ptr(), __size_: 1 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"f".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
             func_index as i32,
         );
         WasmCapiTest::Compile(this as *mut WasmCapiTest);
-        let mut instance = unique_ptr_Instance_destroyer::new_destroyer_0();
+        let mut instance = __Cr_unique_ptr_3dab3::<Instance, destroyer>::new_157();
         let _instance = rt::guard(&raw mut instance);
         let kHostData = 1234usize as *mut rt::c_void;
         let mut base_summand: i32 = 1000;
         {
             // Test that the own<> pointers for Func and FuncType can go out of scope
             // without affecting the ability of the Func to be called later.
-            let mut capi_func_type: unique_ptr_FuncType_destroyer = {
-                rt::temp!(t_3, unique_ptr_ValType_destroyer);
+            let mut capi_func_type: __Cr_unique_ptr_3dab3<FuncType, destroyer> = {
+                rt::temp!(t_3, __Cr_unique_ptr_3dab3<ValType, destroyer>);
                 rt::temp!(t_1, vec_unique_ptr_ValType_destroyer);
-                rt::temp!(t_4, unique_ptr_ValType_destroyer);
+                rt::temp!(t_4, __Cr_unique_ptr_3dab3<ValType, destroyer>);
                 rt::temp!(t_2, vec_unique_ptr_ValType_destroyer);
                 vec_unique_ptr_ValType_destroyer::make_unique_ptr_ValType_destroyer(t_1.p(), {
                     *t_3.p() = ValType::make(val_kind::I32);
@@ -562,16 +584,16 @@ impl WasmCapiTest_CapiFunctionLifetimes_Test {
                 None,
             );
             let _capi_func = rt::guard(&raw mut capi_func);
-            let mut imports = rt::room!(vec_Extern_ptr);
-            vec_Extern_ptr::make_Func_ptr(&raw mut imports, capi_func.get());
+            let mut imports = rt::room!(vec<*mut Extern>);
+            vec::<*mut Extern>::make_Func_ptr(&raw mut imports, capi_func.get());
             let _imports = rt::guard(&raw mut imports);
-            unique_ptr_Instance_destroyer::op_assign(
+            __Cr_unique_ptr_3dab3::<Instance, destroyer>::op_assign_unique_ptr_Instance_destroyer_ref(
                 &raw mut instance,
                 &mut rt::scoped(Instance::make(
                     WasmCapiTest::store(this as *mut WasmCapiTest),
                     WasmCapiTest::module(this as *mut WasmCapiTest),
                     &raw const imports,
-                    std::ptr::null_mut::<unique_ptr_Trap_destroyer>(),
+                    std::ptr::null_mut::<__Cr_unique_ptr_3dab3<Trap, destroyer>>(),
                 ))
                 .0,
             );
@@ -580,20 +602,21 @@ impl WasmCapiTest_CapiFunctionLifetimes_Test {
             rt::local!(exports, vec_unique_ptr_Extern_destroyer);
             Instance::exports(exports, instance.op_arrow());
             let _exports = rt::guard(exports);
-            let exported_func = Extern::func((*vec_unique_ptr_Extern_destroyer::op_index(exports, 0)).op_arrow());
+            let exported_func =
+                Extern::func((*vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_9cb95(exports, 0)).op_arrow());
             let kArg: i32 = 123;
-            let mut args = rt::room!(vec_Val);
+            let mut args = rt::room!(vec<Val>);
             {
                 rt::temp!(t_5, Val);
                 Val::i32_(t_5.p(), kArg);
-                vec_Val::make_Val(&raw mut args, t_5.live());
+                vec::<Val>::make_Val(&raw mut args, t_5.live());
             }
             let _args = rt::guard(&raw mut args);
-            let mut results = rt::room!(vec_Val);
-            vec_Val::make_uninitialized(&raw mut results, 1);
+            let mut results = rt::room!(vec<Val>);
+            vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut results, 1);
             let _results = rt::guard(&raw mut results);
             &mut rt::scoped(Func::call(exported_func, &raw const args, &raw mut results)).0
-                as *mut unique_ptr_Trap_destroyer;
+                as *mut __Cr_unique_ptr_3dab3<Trap, destroyer>;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -601,7 +624,7 @@ impl WasmCapiTest_CapiFunctionLifetimes_Test {
                     c"base_summand + kArg".as_ptr(),
                     c"results[0].i32()".as_ptr(),
                     &base_summand.wrapping_add(kArg),
-                    &Val::i32__const(vec_Val::op_index(&raw mut results, 0)),
+                    &Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -628,7 +651,8 @@ impl WasmCapiTest_CapiFunctionLifetimes_Test {
             rt::local!(exports, vec_unique_ptr_Extern_destroyer);
             Instance::exports(exports, instance.op_arrow());
             let _exports_2 = rt::guard(exports);
-            let exported_func = Extern::func((*vec_unique_ptr_Extern_destroyer::op_index(exports, 0)).op_arrow());
+            let exported_func =
+                Extern::func((*vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_9cb95(exports, 0)).op_arrow());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_void_ptr_void_ptr(
@@ -664,10 +688,10 @@ impl WasmCapiTest_CapiFunctionLifetimes_Test {
         base_summand = 23;
         let kFinalizerData: i32 = 345;
         {
-            let mut capi_func_type: unique_ptr_FuncType_destroyer = {
-                rt::temp!(t_14, unique_ptr_ValType_destroyer);
+            let mut capi_func_type: __Cr_unique_ptr_3dab3<FuncType, destroyer> = {
+                rt::temp!(t_14, __Cr_unique_ptr_3dab3<ValType, destroyer>);
                 rt::temp!(t_12, vec_unique_ptr_ValType_destroyer);
-                rt::temp!(t_15, unique_ptr_ValType_destroyer);
+                rt::temp!(t_15, __Cr_unique_ptr_3dab3<ValType, destroyer>);
                 rt::temp!(t_13, vec_unique_ptr_ValType_destroyer);
                 vec_unique_ptr_ValType_destroyer::make_unique_ptr_ValType_destroyer(t_12.p(), {
                     *t_14.p() = ValType::make(val_kind::I32);
@@ -696,18 +720,18 @@ impl WasmCapiTest_CapiFunctionLifetimes_Test {
                 Some(FinalizeHostData),
             );
             let kArg: i32 = 19;
-            let mut args = rt::room!(vec_Val);
+            let mut args = rt::room!(vec<Val>);
             {
                 rt::temp!(t_16, Val);
                 Val::i32_(t_16.p(), kArg);
-                vec_Val::make_Val(&raw mut args, t_16.live());
+                vec::<Val>::make_Val(&raw mut args, t_16.live());
             }
             let _args_2 = rt::guard(&raw mut args);
-            let mut results = rt::room!(vec_Val);
-            vec_Val::make_uninitialized(&raw mut results, 1);
+            let mut results = rt::room!(vec<Val>);
+            vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut results, 1);
             let _results_2 = rt::guard(&raw mut results);
             &mut rt::scoped(Func::call(capi_func.op_arrow(), &raw const args, &raw mut results)).0
-                as *mut unique_ptr_Trap_destroyer;
+                as *mut __Cr_unique_ptr_3dab3<Trap, destroyer>;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -715,7 +739,7 @@ impl WasmCapiTest_CapiFunctionLifetimes_Test {
                     c"base_summand + kArg".as_ptr(),
                     c"results[0].i32()".as_ptr(),
                     &base_summand.wrapping_add(kArg),
-                    &Val::i32__const(vec_Val::op_index(&raw mut results, 0)),
+                    &Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -736,7 +760,10 @@ impl WasmCapiTest_CapiFunctionLifetimes_Test {
                 }
             }
         }
-        unique_ptr_Instance_destroyer::reset(&raw mut instance, std::ptr::null_mut::<Instance>());
+        __Cr_unique_ptr_3dab3::<Instance, destroyer>::reset_Instance_ptr(
+            &raw mut instance,
+            std::ptr::null_mut::<Instance>(),
+        );
         WasmCapiTest::Shutdown(this as *mut WasmCapiTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -805,44 +832,50 @@ impl WasmCapiTest_CapiFunctionLifetimes_Test {
 pub static WasmCapiTest_CapiFunctionLifetimes_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_WasmCapiTest_CapiFunctionLifetimes_Test_test_info_() {
-    *WasmCapiTest_CapiFunctionLifetimes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7f51);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CapiFunctionLifetimes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/wasm-api-tests/finalize.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *WasmCapiTest_CapiFunctionLifetimes_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_7f51_07f51);
+            string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"CapiFunctionLifetimes".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/wasm-api-tests/finalize.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        122,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_WasmCapiTest(),
+                SuiteApiResolver::<WasmCapiTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/wasm-api-tests/finalize.cc".as_ptr(),
                     122,
-                );
-                t_2.live()
-            },
-            GetTypeId_WasmCapiTest(),
-            SuiteApiResolver_WasmCapiTest::GetSetUpCaseOrSuite(c"../../test/wasm-api-tests/finalize.cc".as_ptr(), 122),
-            SuiteApiResolver_WasmCapiTest::GetTearDownCaseOrSuite(
-                c"../../test/wasm-api-tests/finalize.cc".as_ptr(),
-                122,
-            ),
-            unique_ptr_7f51::release({
-                *t_4.p() = make_unique_f127();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<WasmCapiTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/wasm-api-tests/finalize.cc".as_ptr(),
+                    122,
+                ),
+                __Cr_unique_ptr_7f51_07f51::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCapiTest_CapiFunctionLifetimes_Test>>(
+                        TestFactoryImpl::<WasmCapiTest_CapiFunctionLifetimes_Test>::internal_new_86faf(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl WasmCapiTest_CapiFunctionLifetimes_Test {

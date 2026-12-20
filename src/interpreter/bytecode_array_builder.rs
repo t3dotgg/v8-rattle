@@ -4,14 +4,16 @@
 //
 // From src/interpreter/bytecode-array-builder.cc, src/interpreter/bytecode-array-builder.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::ast::ast::{AstNode, BinaryOperation, Expression, NaryOperation, Statement};
 use crate::src::ast::ast_value_factory::{AstBigInt, AstConsString, AstRawString};
 use crate::src::ast::scopes::Scope;
 use crate::src::ast::variables::Variable;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::{CmpLEImpl_i32_i32, V8_Fatal};
-use crate::src::base::numerics::safe_conversions::checked_cast_u16_CheckOnFailure_i32;
+use crate::src::base::numerics::safe_conversions::checked_cast;
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::handler_table::HandlerTable_CatchPrediction;
 use crate::src::codegen::source_position_table::SourcePositionTableBuilder_RecordingMode;
@@ -20,12 +22,10 @@ use crate::src::common::globals::{
     TypeofMode, context_mode, create_arguments_type, kNoSourcePosition, kNotAssigned, kUninitializedEmbeddedFeedback,
     language_mode, typeof_mode,
 };
-use crate::src::copies::base::flags::{DefineKeyedOwnPropertyFlags, DefineKeyedOwnPropertyInLiteralFlags};
-use crate::src::copies::lib::__optional::optional::{__Cr_optional_Bytecode_7300e, optional_BytecodeSourceInfo};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{DirectHandle_TrustedByteArray, Handle_BytecodeArray, Handle_Object};
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::interpreter::bytecode_array_writer::BytecodeArrayWriter;
 use crate::src::interpreter::bytecode_flags_and_tokens::{
     StoreLookupSlotFlags, TestTypeOfFlags, TestTypeOfFlags_LiteralFlag,
@@ -44,8 +44,11 @@ use crate::src::interpreter::constant_array_builder::ConstantArrayBuilder;
 use crate::src::interpreter::handler_table_builder::HandlerTableBuilder;
 use crate::src::interpreter::interpreter_intrinsics::IntrinsicsHelper;
 use crate::src::numbers::conversions::DoubleToSmiInteger;
+use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::code::Code;
 use crate::src::objects::feedback_vector::FeedbackVectorSpec;
+use crate::src::objects::fixed_primitive_array::TrustedByteArray;
+use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::Tagged_Smi;
 use crate::src::parsing::token::{Token, Token_Value};
@@ -119,8 +122,8 @@ impl RegisterTransferWriter {
 impl BytecodeArrayBuilder {
     pub unsafe fn ctor(
         this: *mut Self,
-        mut zone: *mut Zone,
-        mut parameter_count: i32,
+        zone: *mut Zone,
+        parameter_count: i32,
         locals_count: i32,
         feedback_vector_spec: *mut FeedbackVectorSpec,
         source_position_mode: SourcePositionTableBuilder_RecordingMode,
@@ -130,7 +133,7 @@ impl BytecodeArrayBuilder {
         (*this).bytecode_generated_ = false;
         ConstantArrayBuilder::ctor(&raw mut (*this).constant_array_builder_, zone);
         HandlerTableBuilder::ctor(&raw mut (*this).handler_table_builder_, zone);
-        (*this).parameter_count_ = checked_cast_u16_CheckOnFailure_i32(parameter_count);
+        (*this).parameter_count_ = checked_cast(parameter_count);
         (*this).max_arguments_ = 0;
         (*this).local_register_count_ = locals_count;
         (*this).register_allocator_ = BytecodeRegisterAllocator::new(Self::fixed_register_count(this));
@@ -145,13 +148,15 @@ impl BytecodeArrayBuilder {
         (*this).deferred_source_info_ = BytecodeSourceInfo::new();
         (*this).potentially_throwing_bytecode_count_ = 0;
         if (*v8_flags.p()).ignition_reo.to_bool() {
-            (*this).register_optimizer_ = Zone::New_2ec6(
+            let a_1 = Self::fixed_register_count(this);
+            let a_2 = Zone::internal_New_T_102_41a51::<RegisterTransferWriter>(zone, RegisterTransferWriter::new(this));
+            (*this).register_optimizer_ = Zone::New_BytecodeRegisterOptimizer(
                 zone,
-                &raw mut zone,
-                &mut &raw mut (*this).register_allocator_,
-                &mut Self::fixed_register_count(this),
-                &raw mut parameter_count,
-                &mut Zone::New_ed74(zone, &mut { this }),
+                zone,
+                &raw mut (*this).register_allocator_,
+                a_1,
+                parameter_count,
+                a_2 as *mut BytecodeRegisterOptimizer_BytecodeWriter,
             );
         }
     }
@@ -166,7 +171,7 @@ impl BytecodeArrayBuilder {
 
     pub unsafe fn Local(this: *const Self, index: i32) -> Register { Register::new(index) }
 
-    pub unsafe fn ToBytecodeArray_Isolate(this: *mut Self, isolate: *mut Isolate) -> Handle_BytecodeArray {
+    pub unsafe fn ToBytecodeArray_Isolate(this: *mut Self, isolate: *mut Isolate) -> Handle<BytecodeArray> {
         (*this).bytecode_generated_ = true;
         let mut register_count = Self::total_register_count(this);
         if !(*this).register_optimizer_.is_null() {
@@ -185,7 +190,7 @@ impl BytecodeArrayBuilder {
         )
     }
 
-    pub unsafe fn ToBytecodeArray_LocalIsolate(this: *mut Self, isolate: *mut LocalIsolate) -> Handle_BytecodeArray {
+    pub unsafe fn ToBytecodeArray_LocalIsolate(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<BytecodeArray> {
         (*this).bytecode_generated_ = true;
         let mut register_count = Self::total_register_count(this);
         if !(*this).register_optimizer_.is_null() {
@@ -208,14 +213,14 @@ impl BytecodeArrayBuilder {
     pub unsafe fn ToSourcePositionTable_Isolate(
         this: *mut Self,
         isolate: *mut Isolate,
-    ) -> DirectHandle_TrustedByteArray {
+    ) -> DirectHandle<TrustedByteArray> {
         BytecodeArrayWriter::ToSourcePositionTable_Isolate(&raw mut (*this).bytecode_array_writer_, isolate)
     }
 
     pub unsafe fn ToSourcePositionTable_LocalIsolate(
         this: *mut Self,
         isolate: *mut LocalIsolate,
-    ) -> DirectHandle_TrustedByteArray {
+    ) -> DirectHandle<TrustedByteArray> {
         BytecodeArrayWriter::ToSourcePositionTable_LocalIsolate(&raw mut (*this).bytecode_array_writer_, isolate)
     }
 
@@ -297,9 +302,12 @@ impl BytecodeArrayBuilder {
 
     pub unsafe fn OutputStarRaw(this: *mut Self, reg: Register) {
         let operand = reg.ToOperand() as u32;
-        let mut short_code: __Cr_optional_Bytecode_7300e = reg.TryToShortStar();
-        let mut node: BytecodeNode = if short_code.to_bool() {
-            BytecodeNode::new(*__Cr_optional_Bytecode_7300e::op_deref(&raw mut short_code), BytecodeSourceInfo::new())
+        let mut short_code = reg.TryToShortStar();
+        let mut node: BytecodeNode = if short_code.__Cr_to_bool_const_b2e93() {
+            BytecodeNode::new(
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut short_code),
+                BytecodeSourceInfo::new(),
+            )
         } else {
             BytecodeNode::Star_u32(BytecodeSourceInfo::new(), operand)
         };
@@ -316,52 +324,14 @@ impl BytecodeArrayBuilder {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnsignedOperandHelper_3 {
+pub struct UnsignedOperandHelper<const type_info: u8> {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnsignedOperandHelper_4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnsignedOperandHelper_2 {
-    pub _empty: u8,
-}
-
-impl UnsignedOperandHelper_3 {
+impl<const type_info: u8> UnsignedOperandHelper<type_info> {
     #[inline(always)]
     pub unsafe fn Convert_usize(builder: *mut BytecodeArrayBuilder, value: usize) -> u32 { value as u32 }
-}
 
-impl UnsignedOperandHelper_4 {
-    #[inline(always)]
-    pub unsafe fn Convert_usize(builder: *mut BytecodeArrayBuilder, value: usize) -> u32 { value as u32 }
-}
-
-impl UnsignedOperandHelper_2 {
-    #[inline(always)]
-    pub unsafe fn Convert_usize(builder: *mut BytecodeArrayBuilder, value: usize) -> u32 { value as u32 }
-}
-
-impl UnsignedOperandHelper_3 {
-    #[inline(always)]
-    pub unsafe fn Convert(builder: *mut BytecodeArrayBuilder, value: i32) -> u32 {
-        Self::Convert_usize(builder, value as usize)
-    }
-}
-
-impl UnsignedOperandHelper_4 {
-    #[inline(always)]
-    pub unsafe fn Convert(builder: *mut BytecodeArrayBuilder, value: i32) -> u32 {
-        Self::Convert_usize(builder, value as usize)
-    }
-}
-
-impl UnsignedOperandHelper_2 {
     #[inline(always)]
     pub unsafe fn Convert(builder: *mut BytecodeArrayBuilder, value: i32) -> u32 {
         Self::Convert_usize(builder, value as usize)
@@ -485,1064 +455,371 @@ impl OperandHelper_22 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_199_0_6 {
+pub struct interpreter_BytecodeNodeBuilder_211bf<
+    const bytecode: u8,
+    const implicit_register_use: u8,
+    const operand_types0: u8,
+> {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_68_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_199_0_6 = interpreter_BytecodeNodeBuilder_211bf<199, 0, 6>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_81_3_14_7 {
+pub struct interpreter_BytecodeNodeBuilder_d6385<
+    const bytecode: u8,
+    const implicit_register_use: u8,
+    const operand_types0: u8,
+    const operand_types1: u8,
+> {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_80_3_15_9_1 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_68_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<68, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_196_5_19_13 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_81_3_14_7 = interpreter_BytecodeNodeBuilder_d6385<81, 3, 14, 7>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_76_3_15_7 {
+pub struct interpreter_BytecodeNodeBuilder_a3ea9<
+    const bytecode: u8,
+    const implicit_register_use: u8,
+    const operand_types0: u8,
+    const operand_types1: u8,
+    const operand_types2: u8,
+> {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_89_3_14_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_80_3_15_9_1 = interpreter_BytecodeNodeBuilder_a3ea9<80, 3, 15, 9, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_96_3_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_196_5_19_13 = interpreter_BytecodeNodeBuilder_d6385<196, 5, 19, 13>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_74_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_76_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<76, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_87_3_14_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_89_3_14_7 = interpreter_BytecodeNodeBuilder_d6385<89, 3, 14, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_75_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_96_3_7 = interpreter_BytecodeNodeBuilder_211bf<96, 3, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_88_3_14_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_74_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<74, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_104_2_15_16_13_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_87_3_14_7 = interpreter_BytecodeNodeBuilder_d6385<87, 3, 14, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_116_2_5_16_13 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_75_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<75, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_105_2_15_16_13_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_88_3_14_7 = interpreter_BytecodeNodeBuilder_d6385<88, 3, 14, 7>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_106_2_15_15_9 {
+pub struct interpreter_BytecodeNodeBuilder_3a01d<
+    const bytecode: u8,
+    const implicit_register_use: u8,
+    const operand_types0: u8,
+    const operand_types1: u8,
+    const operand_types2: u8,
+    const operand_types3: u8,
+> {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_107_2_15_15_15_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_104_2_15_16_13_9 = interpreter_BytecodeNodeBuilder_3a01d<104, 2, 15, 16, 13, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_108_2_15_15_15_15_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_116_2_5_16_13 = interpreter_BytecodeNodeBuilder_a3ea9<116, 2, 5, 16, 13>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_114_2_4_16_13 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_105_2_15_16_13_9 = interpreter_BytecodeNodeBuilder_3a01d<105, 2, 15, 16, 13, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_115_4_4_16_13_20 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_106_2_15_15_9 = interpreter_BytecodeNodeBuilder_a3ea9<106, 2, 15, 15, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_109_2_15_16_13_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_107_2_15_15_15_9 = interpreter_BytecodeNodeBuilder_3a01d<107, 2, 15, 15, 15, 9>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_110_2_15_9 {
+pub struct interpreter_BytecodeNodeBuilder_2ceeb<
+    const bytecode: u8,
+    const implicit_register_use: u8,
+    const operand_types1: u8,
+    const operand_types2: u8,
+> {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_111_2_15_15_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_108_2_15_15_15_15_9 = interpreter_BytecodeNodeBuilder_2ceeb<108, 2, 15, 15>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_112_2_15_15_15_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_114_2_4_16_13 = interpreter_BytecodeNodeBuilder_a3ea9<114, 2, 4, 16, 13>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_113_2_15_16_13_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_115_4_4_16_13_20 = interpreter_BytecodeNodeBuilder_3a01d<115, 4, 4, 16, 13, 20>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_141_2_15_1_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_109_2_15_16_13_9 = interpreter_BytecodeNodeBuilder_3a01d<109, 2, 15, 16, 13, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_118_3_15_16_13_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_110_2_15_9 = interpreter_BytecodeNodeBuilder_d6385<110, 2, 15, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_120_3_15_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_111_2_15_15_9 = interpreter_BytecodeNodeBuilder_a3ea9<111, 2, 15, 15, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_119_3_15_16_13_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_112_2_15_15_15_9 = interpreter_BytecodeNodeBuilder_3a01d<112, 2, 15, 15, 15, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_137_3 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_113_2_15_16_13_9 = interpreter_BytecodeNodeBuilder_3a01d<113, 2, 15, 16, 13, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_136_2_8_9_1 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_141_2_15_1_9 = interpreter_BytecodeNodeBuilder_a3ea9<141, 2, 15, 1, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_144_2_8 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_118_3_15_16_13_9 = interpreter_BytecodeNodeBuilder_3a01d<118, 3, 15, 16, 13, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_145_2_15_8 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_120_3_15_9 = interpreter_BytecodeNodeBuilder_d6385<120, 3, 15, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_143_2_8_9_1 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_119_3_15_16_13_9 = interpreter_BytecodeNodeBuilder_3a01d<119, 3, 15, 16, 13, 9>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_138_2_9 {
+pub struct interpreter_BytecodeNodeBuilder_bdea3<const bytecode: u8, const implicit_register_use: u8> {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_140_2 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_136_2_8_9_1 = interpreter_BytecodeNodeBuilder_a3ea9<136, 2, 8, 9, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_148_2_8_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_144_2_8 = interpreter_BytecodeNodeBuilder_211bf<144, 2, 8>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_146_2_8_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_145_2_15_8 = interpreter_BytecodeNodeBuilder_d6385<145, 2, 15, 8>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_147_2_8_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_143_2_8_9_1 = interpreter_BytecodeNodeBuilder_a3ea9<143, 2, 8, 9, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_150_2 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_138_2_9 = interpreter_BytecodeNodeBuilder_211bf<138, 2, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_139_2_8_9_1 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_148_2_8_12 = interpreter_BytecodeNodeBuilder_d6385<148, 2, 8, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_135_2_8_9_2 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_146_2_8_12 = interpreter_BytecodeNodeBuilder_d6385<146, 2, 8, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_152_2 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_147_2_8_12 = interpreter_BytecodeNodeBuilder_d6385<147, 2, 8, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_151_2 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_139_2_8_9_1 = interpreter_BytecodeNodeBuilder_a3ea9<139, 2, 8, 9, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_149_2_15_8 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_135_2_8_9_2 = interpreter_BytecodeNodeBuilder_a3ea9<135, 2, 8, 9, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_197_4 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_149_2_15_8 = interpreter_BytecodeNodeBuilder_d6385<149, 2, 15, 8>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_94_3_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_94_3_7 = interpreter_BytecodeNodeBuilder_211bf<94, 3, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_63_5_15_15_1_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_63_5_15_15_1_9 = interpreter_BytecodeNodeBuilder_3a01d<63, 5, 15, 15, 1, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_65_1_15_15_1_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_65_1_15_15_1_9 = interpreter_BytecodeNodeBuilder_3a01d<65, 1, 15, 15, 1, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_60_5_15_8_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_60_5_15_8_9 = interpreter_BytecodeNodeBuilder_a3ea9<60, 5, 15, 8, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_61_5_15_8_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_61_5_15_8_9 = interpreter_BytecodeNodeBuilder_a3ea9<61, 5, 15, 8, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_101_3_15 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_101_3_15 = interpreter_BytecodeNodeBuilder_211bf<101, 3, 15>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_100_3_15 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_100_3_15 = interpreter_BytecodeNodeBuilder_211bf<100, 3, 15>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_71_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_71_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<71, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_84_3_14_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_84_3_14_7 = interpreter_BytecodeNodeBuilder_d6385<84, 3, 14, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_73_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_73_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<73, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_86_3_14_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_86_3_14_7 = interpreter_BytecodeNodeBuilder_d6385<86, 3, 14, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_103_0_15_15_20 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_103_0_15_15_20 = interpreter_BytecodeNodeBuilder_a3ea9<103, 0, 15, 15, 20>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_179_2_15 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_179_2_15 = interpreter_BytecodeNodeBuilder_211bf<179, 2, 15>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_181_2_15_15_17_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_181_2_15_15_17_9 = interpreter_BytecodeNodeBuilder_3a01d<181, 2, 15, 15, 17, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_180_5_21_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_180_5_21_9 = interpreter_BytecodeNodeBuilder_d6385<180, 5, 21, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_182_0_22 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_182_0_22 = interpreter_BytecodeNodeBuilder_211bf<182, 0, 22>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_183_2_15_15_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_183_2_15_15_9 = interpreter_BytecodeNodeBuilder_a3ea9<183, 2, 15, 15, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_55_3_15_15_15_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_55_3_15_15_15_9 = interpreter_BytecodeNodeBuilder_3a01d<55, 3, 15, 15, 15, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_195_2_15_9_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_195_2_15_9_9 = interpreter_BytecodeNodeBuilder_a3ea9<195, 2, 15, 9, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_54_3_15_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_54_3_15_9 = interpreter_BytecodeNodeBuilder_d6385<54, 3, 15, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_52_2_15_8_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_52_2_15_8_9 = interpreter_BytecodeNodeBuilder_a3ea9<52, 2, 15, 8, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_53_3_15_8_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_53_3_15_8_9 = interpreter_BytecodeNodeBuilder_a3ea9<53, 3, 15, 8, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_56_2_15_10_12_15_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_56_2_15_10_12_15_9 = interpreter_BytecodeNodeBuilder_2ceeb<56, 2, 10, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_102_1_18 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_102_1_18 = interpreter_BytecodeNodeBuilder_211bf<102, 1, 18>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_142_2_8_9 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_93_3_7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_198_0_11 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_117_2_3_16_13 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_154_0_12 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_170_1_12 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_177_0_12_15_15 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_176_1_12 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_172_1_12 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_174_1_12 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_171_1_12 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_168_1_12 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_167_1_12 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_169_1_12 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_173_1_12 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_175_1_12 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_153_4_12_14_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_142_2_8_9 = interpreter_BytecodeNodeBuilder_d6385<142, 2, 8, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_20_2_8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_22_2_15_10_12 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_21_2_15_10_12 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_25_2_10 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_24_2_10 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_19_2 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_93_3_7 = interpreter_BytecodeNodeBuilder_211bf<93, 3, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_36_2_8_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_198_0_11 = interpreter_BytecodeNodeBuilder_211bf<198, 0, 11>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_37_2_8_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_117_2_3_16_13 = interpreter_BytecodeNodeBuilder_a3ea9<117, 2, 3, 16, 13>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_23_2_15_10_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_154_0_12 = interpreter_BytecodeNodeBuilder_211bf<154, 0, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_26_2_10 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_170_1_12 = interpreter_BytecodeNodeBuilder_211bf<170, 1, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_45_2_8_10_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_177_0_12_15_15 = interpreter_BytecodeNodeBuilder_a3ea9<177, 0, 12, 15, 15>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_49_2_8_10_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_176_1_12 = interpreter_BytecodeNodeBuilder_211bf<176, 1, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_44_2_8_10_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_172_1_12 = interpreter_BytecodeNodeBuilder_211bf<172, 1, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_48_2_8_10_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_174_1_12 = interpreter_BytecodeNodeBuilder_211bf<174, 1, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_46_2_8_9_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_171_1_12 = interpreter_BytecodeNodeBuilder_211bf<171, 1, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_50_2_8_9_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_168_1_12 = interpreter_BytecodeNodeBuilder_211bf<168, 1, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_43_2_8 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_167_1_12 = interpreter_BytecodeNodeBuilder_211bf<167, 1, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_47_2_8 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_169_1_12 = interpreter_BytecodeNodeBuilder_211bf<169, 1, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_57_2_14_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_173_1_12 = interpreter_BytecodeNodeBuilder_211bf<173, 1, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_15_2 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_175_1_12 = interpreter_BytecodeNodeBuilder_211bf<175, 1, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_13_2_14 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_153_4_12_14_9 = interpreter_BytecodeNodeBuilder_a3ea9<153, 4, 12, 14, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_17_2 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_20_2_8 = interpreter_BytecodeNodeBuilder_211bf<20, 2, 8>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_16_2 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_22_2_15_10_12 = interpreter_BytecodeNodeBuilder_a3ea9<22, 2, 15, 10, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_18_2 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_21_2_15_10_12 = interpreter_BytecodeNodeBuilder_a3ea9<21, 2, 15, 10, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_14_2 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_25_2_10 = interpreter_BytecodeNodeBuilder_211bf<25, 2, 10>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_12_2 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_24_2_10 = interpreter_BytecodeNodeBuilder_211bf<24, 2, 10>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_11_2_15 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_36_2_8_9 = interpreter_BytecodeNodeBuilder_d6385<36, 2, 8, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_98_3 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_37_2_8_9 = interpreter_BytecodeNodeBuilder_d6385<37, 2, 8, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_72_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_23_2_15_10_12 = interpreter_BytecodeNodeBuilder_a3ea9<23, 2, 15, 10, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_85_3_14_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_26_2_10 = interpreter_BytecodeNodeBuilder_211bf<26, 2, 10>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_28_0_15_18 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_45_2_8_10_12 = interpreter_BytecodeNodeBuilder_a3ea9<45, 2, 8, 10, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_70_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_49_2_8_10_12 = interpreter_BytecodeNodeBuilder_a3ea9<49, 2, 8, 10, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_83_3_14_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_44_2_8_10_12 = interpreter_BytecodeNodeBuilder_a3ea9<44, 2, 8, 10, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_95_3_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_48_2_8_10_12 = interpreter_BytecodeNodeBuilder_a3ea9<48, 2, 8, 10, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_30_0_15 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_46_2_8_9_12 = interpreter_BytecodeNodeBuilder_a3ea9<46, 2, 8, 9, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_29_1_18 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_50_2_8_9_12 = interpreter_BytecodeNodeBuilder_a3ea9<50, 2, 8, 9, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_186_1 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_43_2_8 = interpreter_BytecodeNodeBuilder_211bf<43, 2, 8>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_194_2_15_19_13 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_47_2_8 = interpreter_BytecodeNodeBuilder_211bf<47, 2, 8>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_187_1 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_57_2_14_12 = interpreter_BytecodeNodeBuilder_d6385<57, 2, 14, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_62_5_15_15_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_13_2_14 = interpreter_BytecodeNodeBuilder_211bf<13, 2, 14>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_59_5_15_8_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_11_2_15 = interpreter_BytecodeNodeBuilder_211bf<11, 2, 15>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_184_3 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_72_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<72, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_67_5_15_10_12_15_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_85_3_14_7 = interpreter_BytecodeNodeBuilder_d6385<85, 3, 14, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_66_5_8_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_28_0_15_18 = interpreter_BytecodeNodeBuilder_d6385<28, 0, 15, 18>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_77_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_70_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<70, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_90_3_14_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_83_3_14_7 = interpreter_BytecodeNodeBuilder_d6385<83, 3, 14, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_78_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_95_3_7 = interpreter_BytecodeNodeBuilder_211bf<95, 3, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_79_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_30_0_15 = interpreter_BytecodeNodeBuilder_211bf<30, 0, 15>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_92_3_14_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_29_1_18 = interpreter_BytecodeNodeBuilder_211bf<29, 1, 18>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_91_3_14_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_194_2_15_19_13 = interpreter_BytecodeNodeBuilder_a3ea9<194, 2, 15, 19, 13>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_41_1_15_10_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_62_5_15_15_9 = interpreter_BytecodeNodeBuilder_a3ea9<62, 5, 15, 15, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_39_1_15_10_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_59_5_15_8_9 = interpreter_BytecodeNodeBuilder_a3ea9<59, 5, 15, 8, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_42_1_10 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_67_5_15_10_12_15_9 = interpreter_BytecodeNodeBuilder_2ceeb<67, 5, 10, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_40_1_10 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_66_5_8_9 = interpreter_BytecodeNodeBuilder_d6385<66, 5, 8, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_38_5_8_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_77_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<77, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_64_5_15_15_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_90_3_14_7 = interpreter_BytecodeNodeBuilder_d6385<90, 3, 14, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_51_3_8_1 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_78_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<78, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_58_1_14_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_79_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<79, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_69_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_92_3_14_7 = interpreter_BytecodeNodeBuilder_d6385<92, 3, 14, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_82_3_14_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_91_3_14_7 = interpreter_BytecodeNodeBuilder_d6385<91, 3, 14, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_193_1_15_16_13_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_41_1_15_10_12 = interpreter_BytecodeNodeBuilder_a3ea9<41, 1, 15, 10, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_192_0_15_8_12 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_39_1_15_10_12 = interpreter_BytecodeNodeBuilder_a3ea9<39, 1, 15, 10, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_178_1_8_12_14 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_42_1_10 = interpreter_BytecodeNodeBuilder_211bf<42, 1, 10>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_121_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_40_1_10 = interpreter_BytecodeNodeBuilder_211bf<40, 1, 10>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_122_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_38_5_8_9 = interpreter_BytecodeNodeBuilder_d6385<38, 5, 8, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_124_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_64_5_15_15_9 = interpreter_BytecodeNodeBuilder_a3ea9<64, 5, 15, 15, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_126_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_51_3_8_1 = interpreter_BytecodeNodeBuilder_d6385<51, 3, 8, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_128_3_15_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_58_1_14_12 = interpreter_BytecodeNodeBuilder_d6385<58, 1, 14, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_127_3_15_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_69_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<69, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_123_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_82_3_14_7 = interpreter_BytecodeNodeBuilder_d6385<82, 3, 14, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_125_3_15_7 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_193_1_15_16_13_12 = interpreter_BytecodeNodeBuilder_3a01d<193, 1, 15, 16, 13, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_33_3 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_192_0_15_8_12 = interpreter_BytecodeNodeBuilder_a3ea9<192, 0, 15, 8, 12>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_31_3_15 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_178_1_8_12_14 = interpreter_BytecodeNodeBuilder_a3ea9<178, 1, 8, 12, 14>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_35_3_1 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_121_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<121, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_34_3 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_122_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<122, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_32_3 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_124_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<124, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_185_1 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_126_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<126, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_191_0_15 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_128_3_15_9 = interpreter_BytecodeNodeBuilder_d6385<128, 3, 15, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_188_1_8 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_127_3_15_9 = interpreter_BytecodeNodeBuilder_d6385<127, 3, 15, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_190_1 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_123_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<123, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_189_1 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_125_3_15_7 = interpreter_BytecodeNodeBuilder_d6385<125, 3, 15, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_134_3 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_31_3_15 = interpreter_BytecodeNodeBuilder_211bf<31, 3, 15>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_97_3 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_35_3_1 = interpreter_BytecodeNodeBuilder_211bf<35, 3, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_129_3 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_191_0_15 = interpreter_BytecodeNodeBuilder_211bf<191, 0, 15>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_130_3_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_188_1_8 = interpreter_BytecodeNodeBuilder_211bf<188, 1, 8>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_131_3_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_130_3_9 = interpreter_BytecodeNodeBuilder_211bf<130, 3, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_132_1_18 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_131_3_9 = interpreter_BytecodeNodeBuilder_211bf<131, 3, 9>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_133_3 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_132_1_18 = interpreter_BytecodeNodeBuilder_211bf<132, 1, 18>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeNodeBuilder_99_3_9 {
-    pub _empty: u8,
-}
+pub type BytecodeNodeBuilder_99_3_9 = interpreter_BytecodeNodeBuilder_211bf<99, 3, 9>;
 
-impl BytecodeNodeBuilder_199_0_6 {
+impl<const bytecode: u8, const implicit_register_use: u8, const operand_types0: u8>
+    interpreter_BytecodeNodeBuilder_211bf<bytecode, implicit_register_use, operand_types0>
+{
     #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_199_0(builder);
+    pub unsafe fn Make<const N: u8>(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1550,21 +827,23 @@ impl BytecodeNodeBuilder_199_0_6 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_199_0_6(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 199),
-            UnsignedOperandHelper_3::Convert(builder, operands),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<bytecode, operand_types0>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+            UnsignedOperandHelper::<N>::Convert(builder, operands),
         )
     }
 }
 
-impl BytecodeNodeBuilder_68_3_15_7 {
+impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: u8>
+    interpreter_BytecodeNodeBuilder_d6385<bytecode, implicit_register_use, 15, operand_types1>
+{
     #[inline(always)]
-    pub unsafe fn Make_Register_i32(
+    pub unsafe fn Make_BytecodeArrayBuilder_ptr_Register_i32_362<const N: u8>(
         builder: *mut BytecodeArrayBuilder,
         operands: Register,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_68_3(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1572,18 +851,24 @@ impl BytecodeNodeBuilder_68_3_15_7 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_68_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 68),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<bytecode, 15, operand_types1>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
             OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
+            UnsignedOperandHelper::<N>::Convert(builder, operands_3),
         )
     }
 }
 
-impl BytecodeNodeBuilder_81_3_14_7 {
+impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: u8>
+    interpreter_BytecodeNodeBuilder_d6385<bytecode, implicit_register_use, 14, operand_types1>
+{
     #[inline(always)]
-    pub unsafe fn Make_i32_i32(builder: *mut BytecodeArrayBuilder, operands: i32, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_81_3(builder);
+    pub unsafe fn Make<const N: u8>(
+        builder: *mut BytecodeArrayBuilder,
+        operands: i32,
+        operands_3: i32,
+    ) -> BytecodeNode {
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1591,10 +876,10 @@ impl BytecodeNodeBuilder_81_3_14_7 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_81_3_14_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 81),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<bytecode, 14, operand_types1>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
             OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
+            UnsignedOperandHelper::<N>::Convert(builder, operands_3),
         )
     }
 }
@@ -1607,7 +892,7 @@ impl BytecodeNodeBuilder_80_3_15_9_1 {
         operands_3: i32,
         operands_4: u8,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_80_3(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<80, 3>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1615,23 +900,23 @@ impl BytecodeNodeBuilder_80_3_15_9_1 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_80_3_15_9_1(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<80, 15, 9, 1>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 80),
             OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_3::Convert(builder, operands_4 as i32),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_3),
+            UnsignedOperandHelper::<3>::Convert(builder, operands_4 as i32),
         )
     }
 }
 
 impl BytecodeNodeBuilder_196_5_19_13 {
     #[inline(always)]
-    pub unsafe fn Make_RegisterList_i32(
+    pub unsafe fn interpreter_Make_RegisterList_i32_BytecodeArrayBuilder_ptr_RegisterList_i32_362_167d1(
         builder: *mut BytecodeArrayBuilder,
         operands: RegisterList,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_196_5(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<196, 5>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1639,168 +924,26 @@ impl BytecodeNodeBuilder_196_5_19_13 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_196_5_19_13(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<196, 19, 13>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 196),
             OperandHelper_19::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_3),
         )
     }
 }
 
-impl BytecodeNodeBuilder_76_3_15_7 {
+impl<const bytecode: u8, const implicit_register_use: u8, const operand_types3: u8>
+    interpreter_BytecodeNodeBuilder_3a01d<bytecode, implicit_register_use, 15, 16, 13, operand_types3>
+{
     #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_76_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_76_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 76),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_89_3_14_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_i32(builder: *mut BytecodeArrayBuilder, operands: i32, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_89_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_89_3_14_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 89),
-            OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_96_3_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_96_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_96_3_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 96),
-            UnsignedOperandHelper_3::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_74_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_74_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_74_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 74),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_87_3_14_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_i32(builder: *mut BytecodeArrayBuilder, operands: i32, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_87_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_87_3_14_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 87),
-            OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_75_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_75_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_75_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 75),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_88_3_14_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_i32(builder: *mut BytecodeArrayBuilder, operands: i32, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_88_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_88_3_14_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 88),
-            OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_104_2_15_16_13_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_RegisterList_i32_i32(
+    pub unsafe fn Make_RegisterList(
         builder: *mut BytecodeArrayBuilder,
         operands: Register,
         operands_3: RegisterList,
         operands_4: i32,
         operands_5: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_104_2(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1808,25 +951,27 @@ impl BytecodeNodeBuilder_104_2_15_16_13_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_104_2_15_16_13_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 104),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<bytecode, 15, 16, 13, operand_types3>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
             OperandHelper_15::Convert(builder, operands),
             OperandHelper_16::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-            UnsignedOperandHelper_2::Convert(builder, operands_5),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_5),
         )
     }
 }
 
-impl BytecodeNodeBuilder_116_2_5_16_13 {
+impl<const bytecode: u8, const operand_types0: u8>
+    interpreter_BytecodeNodeBuilder_a3ea9<bytecode, 2, operand_types0, 16, 13>
+{
     #[inline(always)]
-    pub unsafe fn Make_i32_RegisterList_i32(
+    pub unsafe fn Make_i32<const N: u8>(
         builder: *mut BytecodeArrayBuilder,
         operands: i32,
         operands_3: RegisterList,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_116_2(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, 2>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1834,51 +979,26 @@ impl BytecodeNodeBuilder_116_2_5_16_13 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_116_2_5_16_13(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 116),
-            UnsignedOperandHelper_3::Convert(builder, operands),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<bytecode, operand_types0, 16, 13>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+            UnsignedOperandHelper::<N>::Convert(builder, operands),
             OperandHelper_16::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
         )
     }
 }
 
-impl BytecodeNodeBuilder_105_2_15_16_13_9 {
+impl<const bytecode: u8, const implicit_register_use: u8>
+    interpreter_BytecodeNodeBuilder_a3ea9<bytecode, implicit_register_use, 15, 15, 9>
+{
     #[inline(always)]
-    pub unsafe fn Make_Register_RegisterList_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: RegisterList,
-        operands_4: i32,
-        operands_5: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_105_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_105_2_15_16_13_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 105),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_16::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-            UnsignedOperandHelper_2::Convert(builder, operands_5),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_106_2_15_15_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_Register_i32(
+    pub unsafe fn Make_BytecodeArrayBuilder_ptr_Register_Register_i32_(
         builder: *mut BytecodeArrayBuilder,
         operands: Register,
         operands_3: Register,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_106_2(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1886,25 +1006,27 @@ impl BytecodeNodeBuilder_106_2_15_15_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_106_2_15_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 106),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<bytecode, 15, 15, 9>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
             OperandHelper_15::Convert(builder, operands),
             OperandHelper_15::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
         )
     }
 }
 
-impl BytecodeNodeBuilder_107_2_15_15_15_9 {
+impl<const bytecode: u8, const implicit_register_use: u8>
+    interpreter_BytecodeNodeBuilder_3a01d<bytecode, implicit_register_use, 15, 15, 15, 9>
+{
     #[inline(always)]
-    pub unsafe fn Make_Register_Register_Register_i32(
+    pub unsafe fn Make_Register(
         builder: *mut BytecodeArrayBuilder,
         operands: Register,
         operands_3: Register,
         operands_4: Register,
         operands_5: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_107_2(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1912,12 +1034,12 @@ impl BytecodeNodeBuilder_107_2_15_15_15_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_107_2_15_15_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 107),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<bytecode, 15, 15, 15, 9>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
             OperandHelper_15::Convert(builder, operands),
             OperandHelper_15::Convert(builder, operands_3),
             OperandHelper_15::Convert(builder, operands_4),
-            UnsignedOperandHelper_2::Convert(builder, operands_5),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_5),
         )
     }
 }
@@ -1932,7 +1054,7 @@ impl BytecodeNodeBuilder_108_2_15_15_15_15_9 {
         operands_5: Register,
         operands_6: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_108_2(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<108, 2>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1940,38 +1062,13 @@ impl BytecodeNodeBuilder_108_2_15_15_15_15_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_108_2_15_15_15_15_9(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_u32_217::<108, 15, 15>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 108),
             OperandHelper_15::Convert(builder, operands),
             OperandHelper_15::Convert(builder, operands_3),
             OperandHelper_15::Convert(builder, operands_4),
             OperandHelper_15::Convert(builder, operands_5),
-            UnsignedOperandHelper_2::Convert(builder, operands_6),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_114_2_4_16_13 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_RegisterList_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: i32,
-        operands_3: RegisterList,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_114_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_114_2_4_16_13(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 114),
-            UnsignedOperandHelper_4::Convert(builder, operands),
-            OperandHelper_16::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_6),
         )
     }
 }
@@ -1985,7 +1082,7 @@ impl BytecodeNodeBuilder_115_4_4_16_13_20 {
         operands_4: i32,
         operands_5: RegisterList,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_115_4(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<115, 4>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1993,154 +1090,27 @@ impl BytecodeNodeBuilder_115_4_4_16_13_20 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_115_4_4_16_13_20(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<115, 4, 16, 13, 20>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 115),
-            UnsignedOperandHelper_4::Convert(builder, operands as i32),
+            UnsignedOperandHelper::<4>::Convert(builder, operands as i32),
             OperandHelper_16::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
             OperandHelper_20::Convert(builder, operands_5),
         )
     }
 }
 
-impl BytecodeNodeBuilder_109_2_15_16_13_9 {
+impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: u8, const operand_types2: u8>
+    interpreter_BytecodeNodeBuilder_a3ea9<bytecode, implicit_register_use, 15, operand_types1, operand_types2>
+{
     #[inline(always)]
-    pub unsafe fn Make_Register_RegisterList_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: RegisterList,
-        operands_4: i32,
-        operands_5: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_109_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_109_2_15_16_13_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 109),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_16::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-            UnsignedOperandHelper_2::Convert(builder, operands_5),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_110_2_15_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_110_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_110_2_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 110),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_111_2_15_15_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: Register,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_111_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_111_2_15_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 111),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_15::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_112_2_15_15_15_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_Register_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: Register,
-        operands_4: Register,
-        operands_5: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_112_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_112_2_15_15_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 112),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_15::Convert(builder, operands_3),
-            OperandHelper_15::Convert(builder, operands_4),
-            UnsignedOperandHelper_2::Convert(builder, operands_5),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_113_2_15_16_13_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_RegisterList_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: RegisterList,
-        operands_4: i32,
-        operands_5: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_113_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_113_2_15_16_13_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 113),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_16::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-            UnsignedOperandHelper_2::Convert(builder, operands_5),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_141_2_15_1_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32_i32(
+    pub unsafe fn Make_BytecodeArrayBuilder_ptr_Register_i32_i32_362<const N: u8>(
         builder: *mut BytecodeArrayBuilder,
         operands: Register,
         operands_3: i32,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_141_2(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -2148,96 +1118,21 @@ impl BytecodeNodeBuilder_141_2_15_1_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_141_2_15_1_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 141),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<bytecode, 15, operand_types1, operand_types2>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
             OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
+            UnsignedOperandHelper::<N>::Convert(builder, operands_3),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
         )
     }
 }
 
-impl BytecodeNodeBuilder_118_3_15_16_13_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_RegisterList_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: RegisterList,
-        operands_4: i32,
-        operands_5: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_118_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_118_3_15_16_13_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 118),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_16::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-            UnsignedOperandHelper_2::Convert(builder, operands_5),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_120_3_15_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_120_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_120_3_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 120),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_119_3_15_16_13_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_RegisterList_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: RegisterList,
-        operands_4: i32,
-        operands_5: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_119_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_119_3_15_16_13_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 119),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_16::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-            UnsignedOperandHelper_2::Convert(builder, operands_5),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_137_3 {
+impl<const bytecode: u8, const implicit_register_use: u8>
+    interpreter_BytecodeNodeBuilder_bdea3<bytecode, implicit_register_use>
+{
     #[inline(always)]
     pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_137_3(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -2245,19 +1140,21 @@ impl BytecodeNodeBuilder_137_3 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_137_3(BytecodeArrayBuilder::CurrentSourcePosition(builder, 137))
+        BytecodeNode::Create::<bytecode>(BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode))
     }
 }
 
-impl BytecodeNodeBuilder_136_2_8_9_1 {
+impl<const bytecode: u8, const operand_types1: u8, const operand_types2: u8>
+    interpreter_BytecodeNodeBuilder_a3ea9<bytecode, 2, 8, operand_types1, operand_types2>
+{
     #[inline(always)]
-    pub unsafe fn Make_usize_i32_i32(
+    pub unsafe fn Make<const N: u8>(
         builder: *mut BytecodeArrayBuilder,
         operands: usize,
         operands_3: i32,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_136_2(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, 2>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -2265,19 +1162,21 @@ impl BytecodeNodeBuilder_136_2_8_9_1 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_136_2_8_9_1(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 136),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_3::Convert(builder, operands_4),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<bytecode, 8, operand_types1, operand_types2>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+            UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_3),
+            UnsignedOperandHelper::<N>::Convert(builder, operands_4),
         )
     }
 }
 
-impl BytecodeNodeBuilder_144_2_8 {
+impl<const bytecode: u8, const implicit_register_use: u8>
+    interpreter_BytecodeNodeBuilder_211bf<bytecode, implicit_register_use, 8>
+{
     #[inline(always)]
     pub unsafe fn Make_usize(builder: *mut BytecodeArrayBuilder, operands: usize) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_144_2(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -2285,21 +1184,21 @@ impl BytecodeNodeBuilder_144_2_8 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_144_2_8(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 144),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<bytecode, 8>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+            UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
         )
     }
 }
 
-impl BytecodeNodeBuilder_145_2_15_8 {
+impl<const bytecode: u8> interpreter_BytecodeNodeBuilder_d6385<bytecode, 2, 15, 8> {
     #[inline(always)]
-    pub unsafe fn Make_Register_usize(
+    pub unsafe fn Make_BytecodeArrayBuilder_ptr_Register_usize_362(
         builder: *mut BytecodeArrayBuilder,
         operands: Register,
         operands_3: usize,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_145_2(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, 2>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -2307,23 +1206,20 @@ impl BytecodeNodeBuilder_145_2_15_8 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_145_2_15_8(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 145),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<bytecode, 15, 8>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
             OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands_3),
+            UnsignedOperandHelper::<2>::Convert_usize(builder, operands_3),
         )
     }
 }
 
-impl BytecodeNodeBuilder_143_2_8_9_1 {
+impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: u8>
+    interpreter_BytecodeNodeBuilder_d6385<bytecode, implicit_register_use, 8, operand_types1>
+{
     #[inline(always)]
-    pub unsafe fn Make_usize_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: usize,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_143_2(builder);
+    pub unsafe fn Make_usize(builder: *mut BytecodeArrayBuilder, operands: usize, operands_3: i32) -> BytecodeNode {
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -2331,266 +1227,26 @@ impl BytecodeNodeBuilder_143_2_8_9_1 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_143_2_8_9_1(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 143),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_3::Convert(builder, operands_4),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<bytecode, 8, operand_types1>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+            UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_3),
         )
     }
 }
 
-impl BytecodeNodeBuilder_138_2_9 {
+impl<const bytecode: u8, const implicit_register_use: u8>
+    interpreter_BytecodeNodeBuilder_3a01d<bytecode, implicit_register_use, 15, 15, 1, 9>
+{
     #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_138_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_138_2_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 138),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_140_2 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_140_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_140_2(BytecodeArrayBuilder::CurrentSourcePosition(builder, 140))
-    }
-}
-
-impl BytecodeNodeBuilder_148_2_8_12 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32(builder: *mut BytecodeArrayBuilder, operands: usize, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_148_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_148_2_8_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 148),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_146_2_8_12 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32(builder: *mut BytecodeArrayBuilder, operands: usize, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_146_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_146_2_8_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 146),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_147_2_8_12 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32(builder: *mut BytecodeArrayBuilder, operands: usize, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_147_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_147_2_8_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 147),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_150_2 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_150_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_150_2(BytecodeArrayBuilder::CurrentSourcePosition(builder, 150))
-    }
-}
-
-impl BytecodeNodeBuilder_139_2_8_9_1 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: usize,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_139_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_139_2_8_9_1(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 139),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_3::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_135_2_8_9_2 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: usize,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_135_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_135_2_8_9_2(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 135),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_4::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_152_2 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_152_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_152_2(BytecodeArrayBuilder::CurrentSourcePosition(builder, 152))
-    }
-}
-
-impl BytecodeNodeBuilder_151_2 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_151_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_151_2(BytecodeArrayBuilder::CurrentSourcePosition(builder, 151))
-    }
-}
-
-impl BytecodeNodeBuilder_149_2_15_8 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_usize(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: usize,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_149_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_149_2_15_8(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 149),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_197_4 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_197_4(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_197_4(BytecodeArrayBuilder::CurrentSourcePosition(builder, 197))
-    }
-}
-
-impl BytecodeNodeBuilder_94_3_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_94_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_94_3_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 94),
-            UnsignedOperandHelper_3::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_63_5_15_15_1_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_d26f(
+    pub unsafe fn Make(
         builder: *mut BytecodeArrayBuilder,
         operands: Register,
         operands_3: Register,
-        operands_4: DefineKeyedOwnPropertyFlags,
+        operands_4: Flags<i32, i32>,
         operands_5: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_63_5(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -2598,52 +1254,27 @@ impl BytecodeNodeBuilder_63_5_15_15_1_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_63_5_15_15_1_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 63),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<bytecode, 15, 15, 1, 9>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
             OperandHelper_15::Convert(builder, operands),
             OperandHelper_15::Convert(builder, operands_3),
-            UnsignedOperandHelper_3::Convert(builder, operands_4.to_i32()),
-            UnsignedOperandHelper_2::Convert(builder, operands_5),
+            UnsignedOperandHelper::<3>::Convert(builder, operands_4.to_i32()),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_5),
         )
     }
 }
 
-impl BytecodeNodeBuilder_65_1_15_15_1_9 {
+impl<const bytecode: u8, const implicit_register_use: u8, const operand_types2: u8>
+    interpreter_BytecodeNodeBuilder_a3ea9<bytecode, implicit_register_use, 15, 8, operand_types2>
+{
     #[inline(always)]
-    pub unsafe fn Make_Register_8f4e(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: Register,
-        operands_4: DefineKeyedOwnPropertyInLiteralFlags,
-        operands_5: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_65_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_65_1_15_15_1_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 65),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_15::Convert(builder, operands_3),
-            UnsignedOperandHelper_3::Convert(builder, operands_4.to_i32()),
-            UnsignedOperandHelper_2::Convert(builder, operands_5),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_60_5_15_8_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_usize_i32(
+    pub unsafe fn Make_BytecodeArrayBuilder_ptr_Register_usize_i32_362(
         builder: *mut BytecodeArrayBuilder,
         operands: Register,
         operands_3: usize,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_60_5(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -2651,24 +1282,24 @@ impl BytecodeNodeBuilder_60_5_15_8_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_60_5_15_8_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 60),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<bytecode, 15, 8, operand_types2>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
             OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
+            UnsignedOperandHelper::<2>::Convert_usize(builder, operands_3),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
         )
     }
 }
 
-impl BytecodeNodeBuilder_61_5_15_8_9 {
+impl<const bytecode: u8, const implicit_register_use: u8>
+    interpreter_BytecodeNodeBuilder_211bf<bytecode, implicit_register_use, 15>
+{
     #[inline(always)]
-    pub unsafe fn Make_Register_usize_i32(
+    pub unsafe fn interpreter_Make_BytecodeArrayBuilder_ptr_Register_362_5fe89(
         builder: *mut BytecodeArrayBuilder,
         operands: Register,
-        operands_3: usize,
-        operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_61_5(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -2676,131 +1307,9 @@ impl BytecodeNodeBuilder_61_5_15_8_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_61_5_15_8_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 61),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<bytecode, 15>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
             OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_101_3_15 {
-    #[inline(always)]
-    pub unsafe fn Make_Register(builder: *mut BytecodeArrayBuilder, operands: Register) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_101_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_101_3_15(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 101),
-            OperandHelper_15::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_100_3_15 {
-    #[inline(always)]
-    pub unsafe fn Make_Register(builder: *mut BytecodeArrayBuilder, operands: Register) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_100_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_100_3_15(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 100),
-            OperandHelper_15::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_71_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_71_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_71_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 71),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_84_3_14_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_i32(builder: *mut BytecodeArrayBuilder, operands: i32, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_84_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_84_3_14_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 84),
-            OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_73_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_73_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_73_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 73),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_86_3_14_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_i32(builder: *mut BytecodeArrayBuilder, operands: i32, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_86_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_86_3_14_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 86),
-            OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
         )
     }
 }
@@ -2813,7 +1322,7 @@ impl BytecodeNodeBuilder_103_0_15_15_20 {
         operands_3: Register,
         operands_4: RegisterList,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_103_0(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<103, 0>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -2821,29 +1330,11 @@ impl BytecodeNodeBuilder_103_0_15_15_20 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_103_0_15_15_20(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<103, 15, 15, 20>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 103),
             OperandHelper_15::Convert(builder, operands),
             OperandHelper_15::Convert(builder, operands_3),
             OperandHelper_20::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_179_2_15 {
-    #[inline(always)]
-    pub unsafe fn Make_Register(builder: *mut BytecodeArrayBuilder, operands: Register) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_179_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_179_2_15(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 179),
-            OperandHelper_15::Convert(builder, operands),
         )
     }
 }
@@ -2857,7 +1348,7 @@ impl BytecodeNodeBuilder_181_2_15_15_17_9 {
         operands_4: RegisterList,
         operands_5: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_181_2(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<181, 2>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -2865,24 +1356,24 @@ impl BytecodeNodeBuilder_181_2_15_15_17_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_181_2_15_15_17_9(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<181, 15, 15, 17, 9>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 181),
             OperandHelper_15::Convert(builder, operands),
             OperandHelper_15::Convert(builder, operands_3),
             OperandHelper_17::Convert(builder, operands_4),
-            UnsignedOperandHelper_2::Convert(builder, operands_5),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_5),
         )
     }
 }
 
 impl BytecodeNodeBuilder_180_5_21_9 {
     #[inline(always)]
-    pub unsafe fn Make_RegisterList_i32(
+    pub unsafe fn interpreter_Make_RegisterList_i32_BytecodeArrayBuilder_ptr_RegisterList_i32_362_7b617(
         builder: *mut BytecodeArrayBuilder,
         operands: RegisterList,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_180_5(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<180, 5>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -2890,18 +1381,21 @@ impl BytecodeNodeBuilder_180_5_21_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_180_5_21_9(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<180, 21, 9>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 180),
             OperandHelper_21::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_3),
         )
     }
 }
 
 impl BytecodeNodeBuilder_182_0_22 {
     #[inline(always)]
-    pub unsafe fn Make_Register(builder: *mut BytecodeArrayBuilder, operands: Register) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_182_0(builder);
+    pub unsafe fn Make_Register_BytecodeArrayBuilder_ptr_Register_362(
+        builder: *mut BytecodeArrayBuilder,
+        operands: Register,
+    ) -> BytecodeNode {
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<182, 0>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -2909,166 +1403,18 @@ impl BytecodeNodeBuilder_182_0_22 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_182_0_22(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<182, 22>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 182),
             OperandHelper_22::Convert(builder, operands),
         )
     }
 }
 
-impl BytecodeNodeBuilder_183_2_15_15_9 {
+impl<const bytecode: u8, const implicit_register_use: u8>
+    interpreter_BytecodeNodeBuilder_2ceeb<bytecode, implicit_register_use, 10, 12>
+{
     #[inline(always)]
-    pub unsafe fn Make_Register_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: Register,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_183_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_183_2_15_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 183),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_15::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_55_3_15_15_15_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_Register_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: Register,
-        operands_4: Register,
-        operands_5: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_55_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_55_3_15_15_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 55),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_15::Convert(builder, operands_3),
-            OperandHelper_15::Convert(builder, operands_4),
-            UnsignedOperandHelper_2::Convert(builder, operands_5),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_195_2_15_9_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_195_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_195_2_15_9_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 195),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_54_3_15_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_54_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_54_3_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 54),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_52_2_15_8_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_usize_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: usize,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_52_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_52_2_15_8_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 52),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_53_3_15_8_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_usize_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: usize,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_53_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_53_3_15_8_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 53),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_56_2_15_10_12_15_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32_i32_Register_i32(
+    pub unsafe fn Make(
         builder: *mut BytecodeArrayBuilder,
         operands: Register,
         operands_3: i32,
@@ -3076,7 +1422,7 @@ impl BytecodeNodeBuilder_56_2_15_10_12_15_9 {
         operands_5: Register,
         operands_6: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_56_2(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -3084,99 +1430,24 @@ impl BytecodeNodeBuilder_56_2_15_10_12_15_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_56_2_15_10_12_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 56),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_u32_217::<bytecode, 10, 12>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
             OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_3),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
             OperandHelper_15::Convert(builder, operands_5),
-            UnsignedOperandHelper_2::Convert(builder, operands_6),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_6),
         )
     }
 }
 
-impl BytecodeNodeBuilder_102_1_18 {
+impl<const bytecode: u8> interpreter_BytecodeNodeBuilder_211bf<bytecode, 1, 18> {
     #[inline(always)]
-    pub unsafe fn Make_Register(builder: *mut BytecodeArrayBuilder, operands: Register) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_102_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_102_1_18(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 102),
-            OperandHelper_18::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_142_2_8_9 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32(builder: *mut BytecodeArrayBuilder, operands: usize, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_142_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_142_2_8_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 142),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_93_3_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_93_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_93_3_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 93),
-            UnsignedOperandHelper_3::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_198_0_11 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_198_0(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_198_0_11(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 198),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_117_2_3_16_13 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_RegisterList_i32(
+    pub unsafe fn interpreter_Make_BytecodeArrayBuilder_ptr_Register_362_be195(
         builder: *mut BytecodeArrayBuilder,
-        operands: i32,
-        operands_3: RegisterList,
-        operands_4: i32,
+        operands: Register,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_117_2(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, 1>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -3184,47 +1455,9 @@ impl BytecodeNodeBuilder_117_2_3_16_13 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_117_2_3_16_13(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 117),
-            UnsignedOperandHelper_3::Convert(builder, operands),
-            OperandHelper_16::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_154_0_12 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_154_0(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_154_0_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 154),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_170_1_12 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_170_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_170_1_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 170),
-            UnsignedOperandHelper_2::Convert(builder, operands),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<bytecode, 18>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+            OperandHelper_18::Convert(builder, operands),
         )
     }
 }
@@ -3237,7 +1470,7 @@ impl BytecodeNodeBuilder_177_0_12_15_15 {
         operands_3: Register,
         operands_4: Register,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_177_0(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<177, 0>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -3245,173 +1478,11 @@ impl BytecodeNodeBuilder_177_0_12_15_15 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_177_0_12_15_15(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<177, 12, 15, 15>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 177),
-            UnsignedOperandHelper_2::Convert(builder, operands),
+            UnsignedOperandHelper::<2>::Convert(builder, operands),
             OperandHelper_15::Convert(builder, operands_3),
             OperandHelper_15::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_176_1_12 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_176_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_176_1_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 176),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_172_1_12 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_172_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_172_1_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 172),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_174_1_12 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_174_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_174_1_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 174),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_171_1_12 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_171_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_171_1_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 171),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_168_1_12 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_168_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_168_1_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 168),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_167_1_12 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_167_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_167_1_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 167),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_169_1_12 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_169_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_169_1_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 169),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_173_1_12 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_173_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_173_1_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 173),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_175_1_12 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_175_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_175_1_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 175),
-            UnsignedOperandHelper_2::Convert(builder, operands),
         )
     }
 }
@@ -3424,7 +1495,7 @@ impl BytecodeNodeBuilder_153_4_12_14_9 {
         operands_3: i32,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_153_4(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<153, 4>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -3432,439 +1503,19 @@ impl BytecodeNodeBuilder_153_4_12_14_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_153_4_12_14_9(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<153, 12, 14, 9>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 153),
-            UnsignedOperandHelper_2::Convert(builder, operands),
+            UnsignedOperandHelper::<2>::Convert(builder, operands),
             OperandHelper_14::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
         )
-    }
-}
-
-impl BytecodeNodeBuilder_20_2_8 {
-    #[inline(always)]
-    pub unsafe fn Make_usize(builder: *mut BytecodeArrayBuilder, operands: usize) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_20_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_20_2_8(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 20),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_22_2_15_10_12 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_22_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_22_2_15_10_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 22),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_21_2_15_10_12 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_21_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_21_2_15_10_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 21),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_25_2_10 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_25_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_25_2_10(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 25),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_24_2_10 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_24_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_24_2_10(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 24),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_19_2 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_19_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_19_2(BytecodeArrayBuilder::CurrentSourcePosition(builder, 19))
-    }
-}
-
-impl BytecodeNodeBuilder_36_2_8_9 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32(builder: *mut BytecodeArrayBuilder, operands: usize, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_36_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_36_2_8_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 36),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_37_2_8_9 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32(builder: *mut BytecodeArrayBuilder, operands: usize, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_37_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_37_2_8_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 37),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_23_2_15_10_12 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_23_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_23_2_15_10_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 23),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_26_2_10 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_26_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_26_2_10(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 26),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_45_2_8_10_12 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: usize,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_45_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_45_2_8_10_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 45),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_49_2_8_10_12 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: usize,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_49_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_49_2_8_10_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 49),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_44_2_8_10_12 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: usize,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_44_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_44_2_8_10_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 44),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_48_2_8_10_12 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: usize,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_48_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_48_2_8_10_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 48),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_46_2_8_9_12 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: usize,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_46_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_46_2_8_9_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 46),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_50_2_8_9_12 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: usize,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_50_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_50_2_8_9_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 50),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_43_2_8 {
-    #[inline(always)]
-    pub unsafe fn Make_usize(builder: *mut BytecodeArrayBuilder, operands: usize) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_43_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_43_2_8(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 43),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_47_2_8 {
-    #[inline(always)]
-    pub unsafe fn Make_usize(builder: *mut BytecodeArrayBuilder, operands: usize) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_47_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_47_2_8(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 47),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_57_2_14_12 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_i32(builder: *mut BytecodeArrayBuilder, operands: i32, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_57_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_57_2_14_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 57),
-            OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_15_2 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_15_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_15_2(BytecodeArrayBuilder::CurrentSourcePosition(builder, 15))
     }
 }
 
 impl BytecodeNodeBuilder_13_2_14 {
     #[inline(always)]
     pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_13_2(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<13, 2>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -3872,159 +1523,9 @@ impl BytecodeNodeBuilder_13_2_14 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_13_2_14(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<13, 14>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 13),
             OperandHelper_14::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_17_2 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_17_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_17_2(BytecodeArrayBuilder::CurrentSourcePosition(builder, 17))
-    }
-}
-
-impl BytecodeNodeBuilder_16_2 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_16_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_16_2(BytecodeArrayBuilder::CurrentSourcePosition(builder, 16))
-    }
-}
-
-impl BytecodeNodeBuilder_18_2 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_18_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_18_2(BytecodeArrayBuilder::CurrentSourcePosition(builder, 18))
-    }
-}
-
-impl BytecodeNodeBuilder_14_2 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_14_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_14_2(BytecodeArrayBuilder::CurrentSourcePosition(builder, 14))
-    }
-}
-
-impl BytecodeNodeBuilder_12_2 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_12_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_12_2(BytecodeArrayBuilder::CurrentSourcePosition(builder, 12))
-    }
-}
-
-impl BytecodeNodeBuilder_11_2_15 {
-    #[inline(always)]
-    pub unsafe fn Make_Register(builder: *mut BytecodeArrayBuilder, operands: Register) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_11_2(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_11_2_15(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 11),
-            OperandHelper_15::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_98_3 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_98_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_98_3(BytecodeArrayBuilder::CurrentSourcePosition(builder, 98))
-    }
-}
-
-impl BytecodeNodeBuilder_72_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_72_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_72_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 72),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_85_3_14_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_i32(builder: *mut BytecodeArrayBuilder, operands: i32, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_85_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_85_3_14_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 85),
-            OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
         )
     }
 }
@@ -4036,7 +1537,7 @@ impl BytecodeNodeBuilder_28_0_15_18 {
         operands: Register,
         operands_3: Register,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_28_0(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<28, 0>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -4044,122 +1545,11 @@ impl BytecodeNodeBuilder_28_0_15_18 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_28_0_15_18(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<28, 15, 18>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 28),
             OperandHelper_15::Convert(builder, operands),
             OperandHelper_18::Convert(builder, operands_3),
         )
-    }
-}
-
-impl BytecodeNodeBuilder_70_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_70_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_70_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 70),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_83_3_14_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_i32(builder: *mut BytecodeArrayBuilder, operands: i32, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_83_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_83_3_14_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 83),
-            OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_95_3_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_95_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_95_3_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 95),
-            UnsignedOperandHelper_3::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_30_0_15 {
-    #[inline(always)]
-    pub unsafe fn Make_Register(builder: *mut BytecodeArrayBuilder, operands: Register) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_30_0(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_30_0_15(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 30),
-            OperandHelper_15::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_29_1_18 {
-    #[inline(always)]
-    pub unsafe fn Make_Register(builder: *mut BytecodeArrayBuilder, operands: Register) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_29_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_29_1_18(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 29),
-            OperandHelper_18::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_186_1 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_186_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_186_1(BytecodeArrayBuilder::CurrentSourcePosition(builder, 186))
     }
 }
 
@@ -4171,7 +1561,7 @@ impl BytecodeNodeBuilder_194_2_15_19_13 {
         operands_3: RegisterList,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_194_2(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<194, 2>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -4179,120 +1569,11 @@ impl BytecodeNodeBuilder_194_2_15_19_13 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_194_2_15_19_13(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<194, 15, 19, 13>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 194),
             OperandHelper_15::Convert(builder, operands),
             OperandHelper_19::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_187_1 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_187_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_187_1(BytecodeArrayBuilder::CurrentSourcePosition(builder, 187))
-    }
-}
-
-impl BytecodeNodeBuilder_62_5_15_15_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: Register,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_62_5(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_62_5_15_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 62),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_15::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_59_5_15_8_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_usize_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: usize,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_59_5(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_59_5_15_8_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 59),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_184_3 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_184_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_184_3(BytecodeArrayBuilder::CurrentSourcePosition(builder, 184))
-    }
-}
-
-impl BytecodeNodeBuilder_67_5_15_10_12_15_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32_i32_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-        operands_4: i32,
-        operands_5: Register,
-        operands_6: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_67_5(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_67_5_15_10_12_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 67),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-            OperandHelper_15::Convert(builder, operands_5),
-            UnsignedOperandHelper_2::Convert(builder, operands_6),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
         )
     }
 }
@@ -4304,7 +1585,7 @@ impl BytecodeNodeBuilder_66_5_8_9 {
         operands: usize,
         operands_3: usize,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_66_5(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<66, 5>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -4312,266 +1593,10 @@ impl BytecodeNodeBuilder_66_5_8_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_66_5_8_9(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<66, 8, 9>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 66),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_77_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_77_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_77_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 77),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_90_3_14_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_i32(builder: *mut BytecodeArrayBuilder, operands: i32, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_90_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_90_3_14_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 90),
-            OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_78_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_78_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_78_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 78),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_79_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_79_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_79_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 79),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_92_3_14_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_i32(builder: *mut BytecodeArrayBuilder, operands: i32, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_92_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_92_3_14_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 92),
-            OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_91_3_14_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_i32(builder: *mut BytecodeArrayBuilder, operands: i32, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_91_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_91_3_14_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 91),
-            OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_41_1_15_10_12 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_41_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_41_1_15_10_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 41),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_39_1_15_10_12 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_39_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_39_1_15_10_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 39),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_42_1_10 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_42_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_42_1_10(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 42),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_40_1_10 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_40_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_40_1_10(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 40),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_38_5_8_9 {
-    #[inline(always)]
-    pub unsafe fn Make_usize_i32(builder: *mut BytecodeArrayBuilder, operands: usize, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_38_5(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_38_5_8_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 38),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_64_5_15_15_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: Register,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_64_5(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_64_5_15_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 64),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_15::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
+            UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
+            UnsignedOperandHelper::<2>::Convert_usize(builder, operands_3),
         )
     }
 }
@@ -4579,7 +1604,7 @@ impl BytecodeNodeBuilder_64_5_15_15_9 {
 impl BytecodeNodeBuilder_51_3_8_1 {
     #[inline(always)]
     pub unsafe fn Make_usize_u8(builder: *mut BytecodeArrayBuilder, operands: usize, operands_3: u8) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_51_3(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<51, 3>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -4587,123 +1612,10 @@ impl BytecodeNodeBuilder_51_3_8_1 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_51_3_8_1(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<51, 8, 1>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 51),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3 as i32),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_58_1_14_12 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_i32(builder: *mut BytecodeArrayBuilder, operands: i32, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_58_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_58_1_14_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 58),
-            OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_69_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_69_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_69_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 69),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_82_3_14_7 {
-    #[inline(always)]
-    pub unsafe fn Make_i32_i32(builder: *mut BytecodeArrayBuilder, operands: i32, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_82_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_82_3_14_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 82),
-            OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_193_1_15_16_13_12 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_RegisterList_i32_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: RegisterList,
-        operands_4: i32,
-        operands_5: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_193_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_193_1_15_16_13_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 193),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_16::Convert(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
-            UnsignedOperandHelper_2::Convert(builder, operands_5),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_192_0_15_8_12 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_usize_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: usize,
-        operands_4: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_192_0(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_192_0_15_8_12(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 192),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands_3),
-            UnsignedOperandHelper_2::Convert(builder, operands_4),
+            UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
+            UnsignedOperandHelper::<3>::Convert(builder, operands_3 as i32),
         )
     }
 }
@@ -4716,7 +1628,7 @@ impl BytecodeNodeBuilder_178_1_8_12_14 {
         operands_3: i32,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_178_1(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<178, 1>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -4724,228 +1636,11 @@ impl BytecodeNodeBuilder_178_1_8_12_14 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_178_1_8_12_14(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<178, 8, 12, 14>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 178),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
+            UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
+            UnsignedOperandHelper::<2>::Convert(builder, operands_3),
             OperandHelper_14::Convert(builder, operands_4),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_121_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_121_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_121_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 121),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_122_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_122_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_122_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 122),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_124_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_124_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_124_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 124),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_126_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_126_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_126_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 126),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_128_3_15_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_128_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_128_3_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 128),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_127_3_15_9 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_127_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_127_3_15_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 127),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_2::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_123_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_123_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_123_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 123),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_125_3_15_7 {
-    #[inline(always)]
-    pub unsafe fn Make_Register_i32(
-        builder: *mut BytecodeArrayBuilder,
-        operands: Register,
-        operands_3: i32,
-    ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_125_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_125_3_15_7(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 125),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper_3::Convert(builder, operands_3),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_33_3 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_33_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_33_3(BytecodeArrayBuilder::CurrentSourcePosition(builder, 33))
-    }
-}
-
-impl BytecodeNodeBuilder_31_3_15 {
-    #[inline(always)]
-    pub unsafe fn Make_Register(builder: *mut BytecodeArrayBuilder, operands: Register) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_31_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_31_3_15(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 31),
-            OperandHelper_15::Convert(builder, operands),
         )
     }
 }
@@ -4953,7 +1648,7 @@ impl BytecodeNodeBuilder_31_3_15 {
 impl BytecodeNodeBuilder_35_3_1 {
     #[inline(always)]
     pub unsafe fn Make_u8(builder: *mut BytecodeArrayBuilder, operands: u8) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_35_3(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<35, 3>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -4961,252 +1656,9 @@ impl BytecodeNodeBuilder_35_3_1 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_35_3_1(
+        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<35, 1>(
             BytecodeArrayBuilder::CurrentSourcePosition(builder, 35),
-            UnsignedOperandHelper_3::Convert(builder, operands as i32),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_34_3 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_34_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_34_3(BytecodeArrayBuilder::CurrentSourcePosition(builder, 34))
-    }
-}
-
-impl BytecodeNodeBuilder_32_3 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_32_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_32_3(BytecodeArrayBuilder::CurrentSourcePosition(builder, 32))
-    }
-}
-
-impl BytecodeNodeBuilder_185_1 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_185_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_185_1(BytecodeArrayBuilder::CurrentSourcePosition(builder, 185))
-    }
-}
-
-impl BytecodeNodeBuilder_191_0_15 {
-    #[inline(always)]
-    pub unsafe fn Make_Register(builder: *mut BytecodeArrayBuilder, operands: Register) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_191_0(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_191_0_15(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 191),
-            OperandHelper_15::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_188_1_8 {
-    #[inline(always)]
-    pub unsafe fn Make_usize(builder: *mut BytecodeArrayBuilder, operands: usize) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_188_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_188_1_8(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 188),
-            UnsignedOperandHelper_2::Convert_usize(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_190_1 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_190_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_190_1(BytecodeArrayBuilder::CurrentSourcePosition(builder, 190))
-    }
-}
-
-impl BytecodeNodeBuilder_189_1 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_189_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_189_1(BytecodeArrayBuilder::CurrentSourcePosition(builder, 189))
-    }
-}
-
-impl BytecodeNodeBuilder_134_3 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_134_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_134_3(BytecodeArrayBuilder::CurrentSourcePosition(builder, 134))
-    }
-}
-
-impl BytecodeNodeBuilder_97_3 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_97_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_97_3(BytecodeArrayBuilder::CurrentSourcePosition(builder, 97))
-    }
-}
-
-impl BytecodeNodeBuilder_129_3 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_129_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_129_3(BytecodeArrayBuilder::CurrentSourcePosition(builder, 129))
-    }
-}
-
-impl BytecodeNodeBuilder_130_3_9 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_130_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_130_3_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 130),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_131_3_9 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_131_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_131_3_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 131),
-            UnsignedOperandHelper_2::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_132_1_18 {
-    #[inline(always)]
-    pub unsafe fn Make_Register(builder: *mut BytecodeArrayBuilder, operands: Register) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_132_1(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_132_1_18(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 132),
-            OperandHelper_18::Convert(builder, operands),
-        )
-    }
-}
-
-impl BytecodeNodeBuilder_133_3 {
-    #[inline(always)]
-    pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_133_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_133_3(BytecodeArrayBuilder::CurrentSourcePosition(builder, 133))
-    }
-}
-
-impl BytecodeNodeBuilder_99_3_9 {
-    #[inline(always)]
-    pub unsafe fn Make_i32(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode_99_3(builder);
-        // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
-        // expand both the OperandType... and Operands... parameter packs e.g. for:
-        //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
-        //       Register, int>(..., Register reg, int immediate)
-        // the code will expand into:
-        //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
-        //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_99_3_9(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 99),
-            UnsignedOperandHelper_2::Convert(builder, operands),
+            UnsignedOperandHelper::<3>::Convert(builder, operands as i32),
         )
     }
 }
@@ -5214,17 +1666,17 @@ impl BytecodeNodeBuilder_99_3_9 {
 impl BytecodeArrayBuilder {
     #[inline(always)]
     pub unsafe fn CreateAbortNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_199_0_6::Make_i32(this, operands)
+        BytecodeNodeBuilder_199_0_6::Make::<3>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateAddNode_Register_i32(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_68_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_68_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateAddSmiNode_i32_i32(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_81_3_14_7::Make_i32_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_81_3_14_7::Make::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -5243,7 +1695,7 @@ impl BytecodeArrayBuilder {
         operands: RegisterList,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_196_5_19_13::Make_RegisterList_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_196_5_19_13::interpreter_Make_RegisterList_i32_BytecodeArrayBuilder_ptr_RegisterList_i32_362_167d1(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -5252,17 +1704,17 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_76_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_76_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateBitwiseAndSmiNode_i32_i32(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_89_3_14_7::Make_i32_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_89_3_14_7::Make::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateBitwiseNotNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_96_3_7::Make_i32(this, operands)
+        BytecodeNodeBuilder_96_3_7::Make::<3>(this, operands)
     }
 
     #[inline(always)]
@@ -5271,12 +1723,12 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_74_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_74_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateBitwiseOrSmiNode_i32_i32(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_87_3_14_7::Make_i32_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_87_3_14_7::Make::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -5285,12 +1737,12 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_75_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_75_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateBitwiseXorSmiNode_i32_i32(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_88_3_14_7::Make_i32_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_88_3_14_7::Make::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -5301,9 +1753,7 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_104_2_15_16_13_9::Make_Register_RegisterList_i32_i32(
-            this, operands, operands_2, operands_3, operands_4,
-        )
+        BytecodeNodeBuilder_104_2_15_16_13_9::Make_RegisterList(this, operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
@@ -5313,7 +1763,7 @@ impl BytecodeArrayBuilder {
         operands_2: RegisterList,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_116_2_5_16_13::Make_i32_RegisterList_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_116_2_5_16_13::Make_i32::<3>(this, operands, operands_2, operands_3)
     }
 
     #[inline(always)]
@@ -5323,7 +1773,9 @@ impl BytecodeArrayBuilder {
         operands_2: Register,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_106_2_15_15_9::Make_Register_Register_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_106_2_15_15_9::Make_BytecodeArrayBuilder_ptr_Register_Register_i32_(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
@@ -5334,9 +1786,7 @@ impl BytecodeArrayBuilder {
         operands_3: Register,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_107_2_15_15_15_9::Make_Register_Register_Register_i32(
-            this, operands, operands_2, operands_3, operands_4,
-        )
+        BytecodeNodeBuilder_107_2_15_15_15_9::Make_Register(this, operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
@@ -5361,9 +1811,7 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_105_2_15_16_13_9::Make_Register_RegisterList_i32_i32(
-            this, operands, operands_2, operands_3, operands_4,
-        )
+        BytecodeNodeBuilder_105_2_15_16_13_9::Make_RegisterList(this, operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
@@ -5386,7 +1834,7 @@ impl BytecodeArrayBuilder {
         operands_2: RegisterList,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_114_2_4_16_13::Make_i32_RegisterList_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_114_2_4_16_13::Make_i32::<4>(this, operands, operands_2, operands_3)
     }
 
     #[inline(always)]
@@ -5395,7 +1843,7 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_110_2_15_9::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_110_2_15_9::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<2>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -5405,7 +1853,9 @@ impl BytecodeArrayBuilder {
         operands_2: Register,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_111_2_15_15_9::Make_Register_Register_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_111_2_15_15_9::Make_BytecodeArrayBuilder_ptr_Register_Register_i32_(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
@@ -5416,9 +1866,7 @@ impl BytecodeArrayBuilder {
         operands_3: Register,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_112_2_15_15_15_9::Make_Register_Register_Register_i32(
-            this, operands, operands_2, operands_3, operands_4,
-        )
+        BytecodeNodeBuilder_112_2_15_15_15_9::Make_Register(this, operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
@@ -5429,9 +1877,7 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_109_2_15_16_13_9::Make_Register_RegisterList_i32_i32(
-            this, operands, operands_2, operands_3, operands_4,
-        )
+        BytecodeNodeBuilder_109_2_15_16_13_9::Make_RegisterList(this, operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
@@ -5442,9 +1888,7 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_113_2_15_16_13_9::Make_Register_RegisterList_i32_i32(
-            this, operands, operands_2, operands_3, operands_4,
-        )
+        BytecodeNodeBuilder_113_2_15_16_13_9::Make_RegisterList(this, operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
@@ -5454,7 +1898,9 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_141_2_15_1_9::Make_Register_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_141_2_15_1_9::Make_BytecodeArrayBuilder_ptr_Register_i32_i32_362::<3>(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
@@ -5463,7 +1909,7 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_120_3_15_9::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_120_3_15_9::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<2>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -5474,9 +1920,7 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_118_3_15_16_13_9::Make_Register_RegisterList_i32_i32(
-            this, operands, operands_2, operands_3, operands_4,
-        )
+        BytecodeNodeBuilder_118_3_15_16_13_9::Make_RegisterList(this, operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
@@ -5487,14 +1931,12 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_119_3_15_16_13_9::Make_Register_RegisterList_i32_i32(
-            this, operands, operands_2, operands_3, operands_4,
-        )
+        BytecodeNodeBuilder_119_3_15_16_13_9::Make_RegisterList(this, operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
     pub unsafe fn CreateCreateArrayFromIterableNode(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder_137_3::Make(this)
+        interpreter_BytecodeNodeBuilder_bdea3::<137, 3>::Make(this)
     }
 
     #[inline(always)]
@@ -5504,7 +1946,7 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_136_2_8_9_1::Make_usize_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_136_2_8_9_1::Make::<3>(this, operands, operands_2, operands_3)
     }
 
     #[inline(always)]
@@ -5518,7 +1960,7 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: usize,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_145_2_15_8::Make_Register_usize(this, operands, operands_2)
+        BytecodeNodeBuilder_145_2_15_8::Make_BytecodeArrayBuilder_ptr_Register_usize_362(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -5528,17 +1970,17 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_143_2_8_9_1::Make_usize_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_143_2_8_9_1::Make::<3>(this, operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn CreateCreateEmptyArrayLiteralNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_138_2_9::Make_i32(this, operands)
+        BytecodeNodeBuilder_138_2_9::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateCreateEmptyObjectLiteralNode(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder_140_2::Make(this)
+        interpreter_BytecodeNodeBuilder_bdea3::<140, 2>::Make(this)
     }
 
     #[inline(always)]
@@ -5547,7 +1989,7 @@ impl BytecodeArrayBuilder {
         operands: usize,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_148_2_8_12::Make_usize_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_148_2_8_12::Make_usize(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -5556,7 +1998,7 @@ impl BytecodeArrayBuilder {
         operands: usize,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_146_2_8_12::Make_usize_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_146_2_8_12::Make_usize(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -5565,12 +2007,12 @@ impl BytecodeArrayBuilder {
         operands: usize,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_147_2_8_12::Make_usize_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_147_2_8_12::Make_usize(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateCreateMappedArgumentsNode(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder_150_2::Make(this)
+        interpreter_BytecodeNodeBuilder_bdea3::<150, 2>::Make(this)
     }
 
     #[inline(always)]
@@ -5580,7 +2022,7 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_139_2_8_9_1::Make_usize_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_139_2_8_9_1::Make::<3>(this, operands, operands_2, operands_3)
     }
 
     #[inline(always)]
@@ -5590,17 +2032,17 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_135_2_8_9_2::Make_usize_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_135_2_8_9_2::Make::<4>(this, operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn CreateCreateRestParameterNode(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder_152_2::Make(this)
+        interpreter_BytecodeNodeBuilder_bdea3::<152, 2>::Make(this)
     }
 
     #[inline(always)]
     pub unsafe fn CreateCreateUnmappedArgumentsNode(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder_151_2::Make(this)
+        interpreter_BytecodeNodeBuilder_bdea3::<151, 2>::Make(this)
     }
 
     #[inline(always)]
@@ -5609,15 +2051,17 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: usize,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_149_2_15_8::Make_Register_usize(this, operands, operands_2)
+        BytecodeNodeBuilder_149_2_15_8::Make_BytecodeArrayBuilder_ptr_Register_usize_362(this, operands, operands_2)
     }
 
     #[inline(always)]
-    pub unsafe fn CreateDebuggerNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_197_4::Make(this) }
+    pub unsafe fn CreateDebuggerNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<197, 4>::Make(this)
+    }
 
     #[inline(always)]
     pub unsafe fn CreateDecNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_94_3_7::Make_i32(this, operands)
+        BytecodeNodeBuilder_94_3_7::Make::<3>(this, operands)
     }
 
     #[inline(always)]
@@ -5625,10 +2069,10 @@ impl BytecodeArrayBuilder {
         this: *mut Self,
         operands: Register,
         operands_2: Register,
-        operands_3: DefineKeyedOwnPropertyInLiteralFlags,
+        operands_3: Flags<i32, i32>,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_65_1_15_15_1_9::Make_Register_8f4e(this, operands, operands_2, operands_3, operands_4)
+        BytecodeNodeBuilder_65_1_15_15_1_9::Make(this, operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
@@ -5636,10 +2080,10 @@ impl BytecodeArrayBuilder {
         this: *mut Self,
         operands: Register,
         operands_2: Register,
-        operands_3: DefineKeyedOwnPropertyFlags,
+        operands_3: Flags<i32, i32>,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_63_5_15_15_1_9::Make_Register_d26f(this, operands, operands_2, operands_3, operands_4)
+        BytecodeNodeBuilder_63_5_15_15_1_9::Make(this, operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
@@ -5649,7 +2093,9 @@ impl BytecodeArrayBuilder {
         operands_2: usize,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_61_5_15_8_9::Make_Register_usize_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_61_5_15_8_9::Make_BytecodeArrayBuilder_ptr_Register_usize_i32_362(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
@@ -5659,37 +2105,39 @@ impl BytecodeArrayBuilder {
         operands_2: usize,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_60_5_15_8_9::Make_Register_usize_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_60_5_15_8_9::Make_BytecodeArrayBuilder_ptr_Register_usize_i32_362(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
     pub unsafe fn CreateDeletePropertySloppyNode_Register(this: *mut Self, operands: Register) -> BytecodeNode {
-        BytecodeNodeBuilder_101_3_15::Make_Register(this, operands)
+        BytecodeNodeBuilder_101_3_15::interpreter_Make_BytecodeArrayBuilder_ptr_Register_362_5fe89(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateDeletePropertyStrictNode_Register(this: *mut Self, operands: Register) -> BytecodeNode {
-        BytecodeNodeBuilder_100_3_15::Make_Register(this, operands)
+        BytecodeNodeBuilder_100_3_15::interpreter_Make_BytecodeArrayBuilder_ptr_Register_362_5fe89(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateDivNode_Register_i32(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_71_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_71_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateDivSmiNode_i32_i32(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_84_3_14_7::Make_i32_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_84_3_14_7::Make::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateExpNode_Register_i32(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_73_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_73_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateExpSmiNode_i32_i32(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_86_3_14_7::Make_i32_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_86_3_14_7::Make::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -5704,7 +2152,7 @@ impl BytecodeArrayBuilder {
 
     #[inline(always)]
     pub unsafe fn CreateForInEnumerateNode_Register(this: *mut Self, operands: Register) -> BytecodeNode {
-        BytecodeNodeBuilder_179_2_15::Make_Register(this, operands)
+        BytecodeNodeBuilder_179_2_15::interpreter_Make_BytecodeArrayBuilder_ptr_Register_362_5fe89(this, operands)
     }
 
     #[inline(always)]
@@ -5724,12 +2172,12 @@ impl BytecodeArrayBuilder {
         operands: RegisterList,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_180_5_21_9::Make_RegisterList_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_180_5_21_9::interpreter_Make_RegisterList_i32_BytecodeArrayBuilder_ptr_RegisterList_i32_362_7b617(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateForInStepNode_Register(this: *mut Self, operands: Register) -> BytecodeNode {
-        BytecodeNodeBuilder_182_0_22::Make_Register(this, operands)
+        BytecodeNodeBuilder_182_0_22::Make_Register_BytecodeArrayBuilder_ptr_Register_362(this, operands)
     }
 
     #[inline(always)]
@@ -5739,7 +2187,9 @@ impl BytecodeArrayBuilder {
         operands_2: Register,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_183_2_15_15_9::Make_Register_Register_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_183_2_15_15_9::Make_BytecodeArrayBuilder_ptr_Register_Register_i32_(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
@@ -5750,9 +2200,7 @@ impl BytecodeArrayBuilder {
         operands_3: Register,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_55_3_15_15_15_9::Make_Register_Register_Register_i32(
-            this, operands, operands_2, operands_3, operands_4,
-        )
+        BytecodeNodeBuilder_55_3_15_15_15_9::Make_Register(this, operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
@@ -5762,7 +2210,9 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_195_2_15_9_9::Make_Register_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_195_2_15_9_9::Make_BytecodeArrayBuilder_ptr_Register_i32_i32_362::<2>(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
@@ -5771,7 +2221,7 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_54_3_15_9::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_54_3_15_9::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<2>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -5781,7 +2231,9 @@ impl BytecodeArrayBuilder {
         operands_2: usize,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_53_3_15_8_9::Make_Register_usize_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_53_3_15_8_9::Make_BytecodeArrayBuilder_ptr_Register_usize_i32_362(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
@@ -5791,7 +2243,9 @@ impl BytecodeArrayBuilder {
         operands_2: usize,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_52_2_15_8_9::Make_Register_usize_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_52_2_15_8_9::Make_BytecodeArrayBuilder_ptr_Register_usize_i32_362(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
@@ -5803,14 +2257,12 @@ impl BytecodeArrayBuilder {
         operands_4: Register,
         operands_5: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_56_2_15_10_12_15_9::Make_Register_i32_i32_Register_i32(
-            this, operands, operands_2, operands_3, operands_4, operands_5,
-        )
+        BytecodeNodeBuilder_56_2_15_10_12_15_9::Make(this, operands, operands_2, operands_3, operands_4, operands_5)
     }
 
     #[inline(always)]
     pub unsafe fn CreateGetSuperConstructorNode_Register(this: *mut Self, operands: Register) -> BytecodeNode {
-        BytecodeNodeBuilder_102_1_18::Make_Register(this, operands)
+        BytecodeNodeBuilder_102_1_18::interpreter_Make_BytecodeArrayBuilder_ptr_Register_362_be195(this, operands)
     }
 
     #[inline(always)]
@@ -5819,17 +2271,17 @@ impl BytecodeArrayBuilder {
         operands: usize,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_142_2_8_9::Make_usize_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_142_2_8_9::Make_usize(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateIncBlockCounterNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_198_0_11::Make_i32(this, operands)
+        BytecodeNodeBuilder_198_0_11::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateIncNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_93_3_7::Make_i32(this, operands)
+        BytecodeNodeBuilder_93_3_7::Make::<3>(this, operands)
     }
 
     #[inline(always)]
@@ -5839,12 +2291,12 @@ impl BytecodeArrayBuilder {
         operands_2: RegisterList,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_117_2_3_16_13::Make_i32_RegisterList_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_117_2_3_16_13::Make_i32::<3>(this, operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn CreateJumpIfFalseNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_170_1_12::Make_i32(this, operands)
+        BytecodeNodeBuilder_170_1_12::Make::<2>(this, operands)
     }
 
     #[inline(always)]
@@ -5859,47 +2311,47 @@ impl BytecodeArrayBuilder {
 
     #[inline(always)]
     pub unsafe fn CreateJumpIfJSReceiverNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_176_1_12::Make_i32(this, operands)
+        BytecodeNodeBuilder_176_1_12::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateJumpIfNotNullNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_172_1_12::Make_i32(this, operands)
+        BytecodeNodeBuilder_172_1_12::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateJumpIfNotUndefinedNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_174_1_12::Make_i32(this, operands)
+        BytecodeNodeBuilder_174_1_12::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateJumpIfNullNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_171_1_12::Make_i32(this, operands)
+        BytecodeNodeBuilder_171_1_12::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateJumpIfToBooleanFalseNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_168_1_12::Make_i32(this, operands)
+        BytecodeNodeBuilder_168_1_12::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateJumpIfToBooleanTrueNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_167_1_12::Make_i32(this, operands)
+        BytecodeNodeBuilder_167_1_12::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateJumpIfTrueNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_169_1_12::Make_i32(this, operands)
+        BytecodeNodeBuilder_169_1_12::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateJumpIfUndefinedNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_173_1_12::Make_i32(this, operands)
+        BytecodeNodeBuilder_173_1_12::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateJumpIfUndefinedOrNullNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_175_1_12::Make_i32(this, operands)
+        BytecodeNodeBuilder_175_1_12::Make::<2>(this, operands)
     }
 
     #[inline(always)]
@@ -5914,7 +2366,7 @@ impl BytecodeArrayBuilder {
 
     #[inline(always)]
     pub unsafe fn CreateJumpNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_154_0_12::Make_i32(this, operands)
+        BytecodeNodeBuilder_154_0_12::Make::<2>(this, operands)
     }
 
     #[inline(always)]
@@ -5929,7 +2381,9 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_21_2_15_10_12::Make_Register_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_21_2_15_10_12::Make_BytecodeArrayBuilder_ptr_Register_i32_i32_362::<2>(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
@@ -5939,21 +2393,25 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_22_2_15_10_12::Make_Register_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_22_2_15_10_12::Make_BytecodeArrayBuilder_ptr_Register_i32_i32_362::<2>(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
     pub unsafe fn CreateLdaCurrentContextSlotNoCellNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_24_2_10::Make_i32(this, operands)
+        BytecodeNodeBuilder_24_2_10::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateLdaCurrentContextSlotNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_25_2_10::Make_i32(this, operands)
+        BytecodeNodeBuilder_25_2_10::Make::<2>(this, operands)
     }
 
     #[inline(always)]
-    pub unsafe fn CreateLdaFalseNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_19_2::Make(this) }
+    pub unsafe fn CreateLdaFalseNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<19, 2>::Make(this)
+    }
 
     #[inline(always)]
     pub unsafe fn CreateLdaGlobalInsideTypeofNode_usize_i32(
@@ -5961,12 +2419,12 @@ impl BytecodeArrayBuilder {
         operands: usize,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_37_2_8_9::Make_usize_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_37_2_8_9::Make_usize(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateLdaGlobalNode_usize_i32(this: *mut Self, operands: usize, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_36_2_8_9::Make_usize_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_36_2_8_9::Make_usize(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -5976,12 +2434,14 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_23_2_15_10_12::Make_Register_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_23_2_15_10_12::Make_BytecodeArrayBuilder_ptr_Register_i32_i32_362::<2>(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
     pub unsafe fn CreateLdaImmutableCurrentContextSlotNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_26_2_10::Make_i32(this, operands)
+        BytecodeNodeBuilder_26_2_10::Make::<2>(this, operands)
     }
 
     #[inline(always)]
@@ -5991,7 +2451,7 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_49_2_8_10_12::Make_usize_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_49_2_8_10_12::Make::<2>(this, operands, operands_2, operands_3)
     }
 
     #[inline(always)]
@@ -6001,7 +2461,7 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_48_2_8_10_12::Make_usize_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_48_2_8_10_12::Make::<2>(this, operands, operands_2, operands_3)
     }
 
     #[inline(always)]
@@ -6011,7 +2471,7 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_44_2_8_10_12::Make_usize_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_44_2_8_10_12::Make::<2>(this, operands, operands_2, operands_3)
     }
 
     #[inline(always)]
@@ -6021,7 +2481,7 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_45_2_8_10_12::Make_usize_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_45_2_8_10_12::Make::<2>(this, operands, operands_2, operands_3)
     }
 
     #[inline(always)]
@@ -6031,7 +2491,7 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_50_2_8_9_12::Make_usize_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_50_2_8_9_12::Make::<2>(this, operands, operands_2, operands_3)
     }
 
     #[inline(always)]
@@ -6041,7 +2501,7 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_46_2_8_9_12::Make_usize_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_46_2_8_9_12::Make::<2>(this, operands, operands_2, operands_3)
     }
 
     #[inline(always)]
@@ -6056,11 +2516,13 @@ impl BytecodeArrayBuilder {
 
     #[inline(always)]
     pub unsafe fn CreateLdaModuleVariableNode_i32_i32(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_57_2_14_12::Make_i32_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_57_2_14_12::Make::<2>(this, operands, operands_2)
     }
 
     #[inline(always)]
-    pub unsafe fn CreateLdaNullNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_15_2::Make(this) }
+    pub unsafe fn CreateLdaNullNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<15, 2>::Make(this)
+    }
 
     #[inline(always)]
     pub unsafe fn CreateLdaSmiNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
@@ -6068,36 +2530,48 @@ impl BytecodeArrayBuilder {
     }
 
     #[inline(always)]
-    pub unsafe fn CreateLdaTdzHoleNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_17_2::Make(this) }
-
-    #[inline(always)]
-    pub unsafe fn CreateLdaTheHoleNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_16_2::Make(this) }
-
-    #[inline(always)]
-    pub unsafe fn CreateLdaTrueNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_18_2::Make(this) }
-
-    #[inline(always)]
-    pub unsafe fn CreateLdaUndefinedNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_14_2::Make(this) }
-
-    #[inline(always)]
-    pub unsafe fn CreateLdaZeroNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_12_2::Make(this) }
-
-    #[inline(always)]
-    pub unsafe fn CreateLdarNode_Register(this: *mut Self, operands: Register) -> BytecodeNode {
-        BytecodeNodeBuilder_11_2_15::Make_Register(this, operands)
+    pub unsafe fn CreateLdaTdzHoleNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<17, 2>::Make(this)
     }
 
     #[inline(always)]
-    pub unsafe fn CreateLogicalNotNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_98_3::Make(this) }
+    pub unsafe fn CreateLdaTheHoleNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<16, 2>::Make(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn CreateLdaTrueNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<18, 2>::Make(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn CreateLdaUndefinedNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<14, 2>::Make(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn CreateLdaZeroNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<12, 2>::Make(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn CreateLdarNode_Register(this: *mut Self, operands: Register) -> BytecodeNode {
+        BytecodeNodeBuilder_11_2_15::interpreter_Make_BytecodeArrayBuilder_ptr_Register_362_5fe89(this, operands)
+    }
+
+    #[inline(always)]
+    pub unsafe fn CreateLogicalNotNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<98, 3>::Make(this)
+    }
 
     #[inline(always)]
     pub unsafe fn CreateModNode_Register_i32(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_72_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_72_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateModSmiNode_i32_i32(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_85_3_14_7::Make_i32_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_85_3_14_7::Make::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -6111,31 +2585,33 @@ impl BytecodeArrayBuilder {
 
     #[inline(always)]
     pub unsafe fn CreateMulNode_Register_i32(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_70_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_70_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateMulSmiNode_i32_i32(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_83_3_14_7::Make_i32_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_83_3_14_7::Make::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateNegateNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_95_3_7::Make_i32(this, operands)
+        BytecodeNodeBuilder_95_3_7::Make::<3>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreatePopContextNode_Register(this: *mut Self, operands: Register) -> BytecodeNode {
-        BytecodeNodeBuilder_30_0_15::Make_Register(this, operands)
+        BytecodeNodeBuilder_30_0_15::interpreter_Make_BytecodeArrayBuilder_ptr_Register_362_5fe89(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreatePushContextNode_Register(this: *mut Self, operands: Register) -> BytecodeNode {
-        BytecodeNodeBuilder_29_1_18::Make_Register(this, operands)
+        BytecodeNodeBuilder_29_1_18::interpreter_Make_BytecodeArrayBuilder_ptr_Register_362_be195(this, operands)
     }
 
     #[inline(always)]
-    pub unsafe fn CreateReThrowNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_186_1::Make(this) }
+    pub unsafe fn CreateReThrowNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<186, 1>::Make(this)
+    }
 
     #[inline(always)]
     pub unsafe fn CreateResumeGeneratorNode_Register_RegisterList_i32(
@@ -6148,7 +2624,9 @@ impl BytecodeArrayBuilder {
     }
 
     #[inline(always)]
-    pub unsafe fn CreateReturnNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_187_1::Make(this) }
+    pub unsafe fn CreateReturnNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<187, 1>::Make(this)
+    }
 
     #[inline(always)]
     pub unsafe fn CreateSetKeyedPropertyNode_Register_Register_i32(
@@ -6157,7 +2635,9 @@ impl BytecodeArrayBuilder {
         operands_2: Register,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_62_5_15_15_9::Make_Register_Register_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_62_5_15_15_9::Make_BytecodeArrayBuilder_ptr_Register_Register_i32_(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
@@ -6167,11 +2647,15 @@ impl BytecodeArrayBuilder {
         operands_2: usize,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_59_5_15_8_9::Make_Register_usize_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_59_5_15_8_9::Make_BytecodeArrayBuilder_ptr_Register_usize_i32_362(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
-    pub unsafe fn CreateSetPendingMessageNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_184_3::Make(this) }
+    pub unsafe fn CreateSetPendingMessageNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<184, 3>::Make(this)
+    }
 
     #[inline(always)]
     pub unsafe fn CreateSetPrivateFieldNode_Register_i32_i32_Register_i32(
@@ -6182,9 +2666,7 @@ impl BytecodeArrayBuilder {
         operands_4: Register,
         operands_5: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_67_5_15_10_12_15_9::Make_Register_i32_i32_Register_i32(
-            this, operands, operands_2, operands_3, operands_4, operands_5,
-        )
+        BytecodeNodeBuilder_67_5_15_10_12_15_9::Make(this, operands, operands_2, operands_3, operands_4, operands_5)
     }
 
     #[inline(always)]
@@ -6202,12 +2684,12 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_77_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_77_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateShiftLeftSmiNode_i32_i32(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_90_3_14_7::Make_i32_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_90_3_14_7::Make::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -6216,7 +2698,7 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_79_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_79_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -6225,7 +2707,7 @@ impl BytecodeArrayBuilder {
         operands: i32,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_92_3_14_7::Make_i32_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_92_3_14_7::Make::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -6234,12 +2716,12 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_78_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_78_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateShiftRightSmiNode_i32_i32(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_91_3_14_7::Make_i32_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_91_3_14_7::Make::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -6249,7 +2731,9 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_39_1_15_10_12::Make_Register_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_39_1_15_10_12::Make_BytecodeArrayBuilder_ptr_Register_i32_i32_362::<2>(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
@@ -6259,22 +2743,24 @@ impl BytecodeArrayBuilder {
         operands_2: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_41_1_15_10_12::Make_Register_i32_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_41_1_15_10_12::Make_BytecodeArrayBuilder_ptr_Register_i32_i32_362::<2>(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
     pub unsafe fn CreateStaCurrentContextSlotNoCellNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_40_1_10::Make_i32(this, operands)
+        BytecodeNodeBuilder_40_1_10::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateStaCurrentContextSlotNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_42_1_10::Make_i32(this, operands)
+        BytecodeNodeBuilder_42_1_10::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateStaGlobalNode_usize_i32(this: *mut Self, operands: usize, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_38_5_8_9::Make_usize_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_38_5_8_9::Make_usize(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -6284,7 +2770,9 @@ impl BytecodeArrayBuilder {
         operands_2: Register,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_64_5_15_15_9::Make_Register_Register_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_64_5_15_15_9::Make_BytecodeArrayBuilder_ptr_Register_Register_i32_(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
@@ -6294,17 +2782,17 @@ impl BytecodeArrayBuilder {
 
     #[inline(always)]
     pub unsafe fn CreateStaModuleVariableNode_i32_i32(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_58_1_14_12::Make_i32_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_58_1_14_12::Make::<2>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateSubNode_Register_i32(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_69_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_69_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateSubSmiNode_i32_i32(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_82_3_14_7::Make_i32_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_82_3_14_7::Make::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -6315,9 +2803,7 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_193_1_15_16_13_12::Make_Register_RegisterList_i32_i32(
-            this, operands, operands_2, operands_3, operands_4,
-        )
+        BytecodeNodeBuilder_193_1_15_16_13_12::Make_RegisterList(this, operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
@@ -6327,7 +2813,9 @@ impl BytecodeArrayBuilder {
         operands_2: usize,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_192_0_15_8_12::Make_Register_usize_i32(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilder_192_0_15_8_12::Make_BytecodeArrayBuilder_ptr_Register_usize_i32_362(
+            this, operands, operands_2, operands_3,
+        )
     }
 
     #[inline(always)]
@@ -6346,7 +2834,7 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_121_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_121_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -6355,7 +2843,7 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_122_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_122_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -6364,7 +2852,7 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_124_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_124_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -6373,12 +2861,12 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_126_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_126_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn CreateTestInNode_Register_i32(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_128_3_15_9::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_128_3_15_9::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<2>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -6387,7 +2875,7 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_127_3_15_9::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_127_3_15_9::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<2>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -6396,7 +2884,7 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_123_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_123_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -6405,15 +2893,17 @@ impl BytecodeArrayBuilder {
         operands: Register,
         operands_2: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilder_125_3_15_7::Make_Register_i32(this, operands, operands_2)
+        BytecodeNodeBuilder_125_3_15_7::Make_BytecodeArrayBuilder_ptr_Register_i32_362::<3>(this, operands, operands_2)
     }
 
     #[inline(always)]
-    pub unsafe fn CreateTestNullNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_33_3::Make(this) }
+    pub unsafe fn CreateTestNullNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<33, 3>::Make(this)
+    }
 
     #[inline(always)]
     pub unsafe fn CreateTestReferenceEqualNode_Register(this: *mut Self, operands: Register) -> BytecodeNode {
-        BytecodeNodeBuilder_31_3_15::Make_Register(this, operands)
+        BytecodeNodeBuilder_31_3_15::interpreter_Make_BytecodeArrayBuilder_ptr_Register_362_5fe89(this, operands)
     }
 
     #[inline(always)]
@@ -6422,18 +2912,24 @@ impl BytecodeArrayBuilder {
     }
 
     #[inline(always)]
-    pub unsafe fn CreateTestUndefinedNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_34_3::Make(this) }
-
-    #[inline(always)]
-    pub unsafe fn CreateTestUndetectableNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_32_3::Make(this) }
-
-    #[inline(always)]
-    pub unsafe fn CreateThrowIfNotSuperConstructorNode_Register(this: *mut Self, operands: Register) -> BytecodeNode {
-        BytecodeNodeBuilder_191_0_15::Make_Register(this, operands)
+    pub unsafe fn CreateTestUndefinedNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<34, 3>::Make(this)
     }
 
     #[inline(always)]
-    pub unsafe fn CreateThrowNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_185_1::Make(this) }
+    pub unsafe fn CreateTestUndetectableNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<32, 3>::Make(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn CreateThrowIfNotSuperConstructorNode_Register(this: *mut Self, operands: Register) -> BytecodeNode {
+        BytecodeNodeBuilder_191_0_15::interpreter_Make_BytecodeArrayBuilder_ptr_Register_362_5fe89(this, operands)
+    }
+
+    #[inline(always)]
+    pub unsafe fn CreateThrowNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<185, 1>::Make(this)
+    }
 
     #[inline(always)]
     pub unsafe fn CreateThrowReferenceErrorIfTdzHoleNode_usize(this: *mut Self, operands: usize) -> BytecodeNode {
@@ -6442,46 +2938,52 @@ impl BytecodeArrayBuilder {
 
     #[inline(always)]
     pub unsafe fn CreateThrowSuperAlreadyCalledIfNotTdzHoleNode(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder_190_1::Make(this)
+        interpreter_BytecodeNodeBuilder_bdea3::<190, 1>::Make(this)
     }
 
     #[inline(always)]
     pub unsafe fn CreateThrowSuperNotCalledIfTdzHoleNode(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder_189_1::Make(this)
+        interpreter_BytecodeNodeBuilder_bdea3::<189, 1>::Make(this)
     }
 
     #[inline(always)]
     pub unsafe fn CreateToBooleanLogicalNotNode(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder_97_3::Make(this)
+        interpreter_BytecodeNodeBuilder_bdea3::<97, 3>::Make(this)
     }
 
     #[inline(always)]
-    pub unsafe fn CreateToBooleanNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_134_3::Make(this) }
+    pub unsafe fn CreateToBooleanNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<134, 3>::Make(this)
+    }
 
     #[inline(always)]
-    pub unsafe fn CreateToNameNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_129_3::Make(this) }
+    pub unsafe fn CreateToNameNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<129, 3>::Make(this)
+    }
 
     #[inline(always)]
     pub unsafe fn CreateToNumberNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_130_3_9::Make_i32(this, operands)
+        BytecodeNodeBuilder_130_3_9::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateToNumericNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_131_3_9::Make_i32(this, operands)
+        BytecodeNodeBuilder_131_3_9::Make::<2>(this, operands)
     }
 
     #[inline(always)]
     pub unsafe fn CreateToObjectNode_Register(this: *mut Self, operands: Register) -> BytecodeNode {
-        BytecodeNodeBuilder_132_1_18::Make_Register(this, operands)
+        BytecodeNodeBuilder_132_1_18::interpreter_Make_BytecodeArrayBuilder_ptr_Register_362_be195(this, operands)
     }
 
     #[inline(always)]
-    pub unsafe fn CreateToStringNode(this: *mut Self) -> BytecodeNode { BytecodeNodeBuilder_133_3::Make(this) }
+    pub unsafe fn CreateToStringNode(this: *mut Self) -> BytecodeNode {
+        interpreter_BytecodeNodeBuilder_bdea3::<133, 3>::Make(this)
+    }
 
     #[inline(always)]
     pub unsafe fn CreateTypeOfNode_i32(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder_99_3_9::Make_i32(this, operands)
+        BytecodeNodeBuilder_99_3_9::Make::<2>(this, operands)
     }
 
     #[inline(always)]
@@ -6902,7 +3404,7 @@ impl BytecodeArrayBuilder {
         this: *mut Self,
         operands: Register,
         operands_2: Register,
-        operands_3: DefineKeyedOwnPropertyFlags,
+        operands_3: Flags<i32, i32>,
         operands_4: i32,
     ) {
         let mut node =
@@ -6915,7 +3417,7 @@ impl BytecodeArrayBuilder {
         this: *mut Self,
         operands: Register,
         operands_2: Register,
-        operands_3: DefineKeyedOwnPropertyInLiteralFlags,
+        operands_3: Flags<i32, i32>,
         operands_4: i32,
     ) {
         let mut node = Self::CreateDefineKeyedOwnPropertyInLiteralNode_Register_b2d3(
@@ -8099,7 +4601,7 @@ impl BytecodeArrayBuilder {
     }
 
     pub unsafe fn LoadLiteral_Tagged_Smi(this: *mut Self, smi: Tagged_Smi) -> *mut Self {
-        let raw_smi: i32 = smi.value();
+        let raw_smi = smi.value();
         if raw_smi == 0 {
             Self::OutputLdaZero(this);
         } else {
@@ -8487,7 +4989,7 @@ impl BytecodeArrayBuilder {
         this: *mut Self,
         object: Register,
         name: Register,
-        flags: DefineKeyedOwnPropertyInLiteralFlags,
+        flags: Flags<i32, i32>,
         feedback_slot: i32,
     ) -> *mut Self {
         Self::OutputDefineKeyedOwnPropertyInLiteral_Register_2f5a(this, object, name, flags, feedback_slot);
@@ -8553,7 +5055,7 @@ impl BytecodeArrayBuilder {
         this: *mut Self,
         object: Register,
         key: Register,
-        flags: DefineKeyedOwnPropertyFlags,
+        flags: Flags<i32, i32>,
         feedback_slot: i32,
     ) -> *mut Self {
         Self::OutputDefineKeyedOwnProperty_Register_be77(this, object, key, flags, feedback_slot);
@@ -9352,19 +5854,12 @@ impl BytecodeArrayBuilder {
         ConstantArrayBuilder::InsertNaN(Self::constant_array_builder(this))
     }
 
-    pub unsafe fn AllocateJumpTable(
-        this: *mut Self,
-        mut size: i32,
-        mut case_value_base: i32,
-    ) -> *mut BytecodeJumpTable {
-        let mut constant_pool_index =
+    pub unsafe fn AllocateJumpTable(this: *mut Self, size: i32, case_value_base: i32) -> *mut BytecodeJumpTable {
+        let constant_pool_index =
             ConstantArrayBuilder::InsertJumpTable(Self::constant_array_builder(this), size as usize);
-        Zone::New_2db0(
+        Zone::internal_New_T_102_41a51::<BytecodeJumpTable>(
             Self::zone(this),
-            &raw mut constant_pool_index,
-            &raw mut size,
-            &raw mut case_value_base,
-            &mut Self::zone(this),
+            BytecodeJumpTable::new(constant_pool_index, size, case_value_base, Self::zone(this)),
         )
     }
 
@@ -9379,7 +5874,7 @@ impl BytecodeArrayBuilder {
         ConstantArrayBuilder::InsertDeferred(Self::constant_array_builder(this))
     }
 
-    pub unsafe fn SetDeferredConstantPoolEntry(this: *mut Self, entry: usize, object: Handle_Object) {
+    pub unsafe fn SetDeferredConstantPoolEntry(this: *mut Self, entry: usize, object: Handle<Object>) {
         ConstantArrayBuilder::SetDeferredAt(Self::constant_array_builder(this), entry, object);
     }
 
@@ -9390,7 +5885,7 @@ impl BytecodeArrayBuilder {
         if reg.is_current_context() || reg.is_function_closure() {
             true
         } else if reg.is_parameter() {
-            let parameter_index: i32 = reg.ToParameterIndex();
+            let parameter_index = reg.ToParameterIndex();
             parameter_index >= 0 && parameter_index < Self::parameter_count(this) as i32
         } else if reg.index() < Self::fixed_register_count(this) {
             true
@@ -9403,7 +5898,7 @@ impl BytecodeArrayBuilder {
         if reg_list.register_count() == 0 {
             reg_list.first_register().op_eq(Register::new(0))
         } else {
-            let first_reg_index: i32 = reg_list.first_register().index();
+            let first_reg_index = reg_list.first_register().index();
             for i in 0..reg_list.register_count() {
                 if !Self::RegisterIsValid(this, Register::new(first_reg_index.wrapping_add(i))) {
                     return false;
@@ -9413,1059 +5908,11 @@ impl BytecodeArrayBuilder {
         }
     }
 
-    pub unsafe fn PrepareToOutputBytecode_199_0(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_199_0((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_68_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_68_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_81_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_81_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_80_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_80_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_196_5(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_196_5((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_76_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_76_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_89_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_89_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_96_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_96_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_74_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_74_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_87_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_87_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_75_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_75_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_88_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_88_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_104_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_104_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_116_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_116_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_105_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_105_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_106_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_106_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_107_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_107_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_108_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_108_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_114_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_114_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_115_4(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_115_4((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_109_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_109_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_110_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_110_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_111_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_111_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_112_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_112_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_113_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_113_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_141_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_141_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_118_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_118_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_120_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_120_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_119_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_119_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_137_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_137_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_136_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_136_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_144_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_144_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_145_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_145_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_143_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_143_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_138_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_138_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_140_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_140_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_148_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_148_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_146_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_146_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_147_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_147_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_150_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_150_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_139_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_139_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_135_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_135_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_152_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_152_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_151_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_151_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_149_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_149_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_197_4(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_197_4((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_94_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_94_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_63_5(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_63_5((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_65_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_65_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_60_5(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_60_5((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_61_5(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_61_5((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_101_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_101_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_100_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_100_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_71_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_71_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_84_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_84_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_73_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_73_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_86_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_86_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_103_0(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_103_0((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_179_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_179_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_181_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_181_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_180_5(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_180_5((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_182_0(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_182_0((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_183_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_183_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_55_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_55_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_195_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_195_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_54_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_54_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_52_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_52_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_53_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_53_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_56_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_56_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_102_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_102_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_142_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_142_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_93_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_93_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_198_0(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_198_0((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_117_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_117_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_154_0(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_154_0((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_170_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_170_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_177_0(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_177_0((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_176_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_176_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_172_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_172_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_174_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_174_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_171_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_171_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_168_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_168_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_167_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_167_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_169_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_169_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_173_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_173_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_175_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_175_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_153_4(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_153_4((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_20_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_20_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_22_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_22_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_21_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_21_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_25_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_25_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_24_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_24_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_19_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_19_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_36_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_36_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_37_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_37_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_23_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_23_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_26_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_26_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_45_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_45_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_49_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_49_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_44_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_44_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_48_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_48_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_46_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_46_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_50_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_50_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_43_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_43_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_47_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_47_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_57_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_57_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_15_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_15_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_13_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_13_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_17_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_17_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_16_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_16_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_18_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_18_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_14_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_14_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_12_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_12_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_11_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_11_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_98_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_98_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_72_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_72_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_85_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_85_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_28_0(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_28_0((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_70_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_70_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_83_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_83_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_95_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_95_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_30_0(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_30_0((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_29_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_29_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_186_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_186_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_194_2(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_194_2((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_187_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_187_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_62_5(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_62_5((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_59_5(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_59_5((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_184_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_184_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_67_5(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_67_5((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_66_5(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_66_5((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_77_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_77_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_90_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_90_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_78_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_78_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_79_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_79_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_92_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_92_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_91_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_91_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_41_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_41_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_39_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_39_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_42_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_42_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_40_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_40_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_38_5(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_38_5((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_64_5(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_64_5((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_51_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_51_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_58_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_58_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_69_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_69_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_82_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_82_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_193_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_193_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_192_0(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_192_0((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_178_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_178_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_121_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_121_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_122_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_122_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_124_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_124_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_126_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_126_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_128_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_128_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_127_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_127_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_123_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_123_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_125_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_125_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_33_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_33_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_31_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_31_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_35_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_35_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_34_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_34_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_32_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_32_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_185_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_185_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_191_0(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_191_0((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_188_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_188_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_190_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_190_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_189_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_189_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_134_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_134_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_97_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_97_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_129_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_129_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_130_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_130_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_131_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_131_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_132_1(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_132_1((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_133_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_133_3((*this).register_optimizer_);
-        }
-    }
-
-    pub unsafe fn PrepareToOutputBytecode_99_3(this: *mut Self) {
-        if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode_99_3((*this).register_optimizer_);
+    pub unsafe fn PrepareToOutputBytecode<const bytecode: u8, const implicit_register_use: u8>(this: *mut Self) {
+        if !(*this).register_optimizer_.is_null() {
+            BytecodeRegisterOptimizer::PrepareForBytecode::<bytecode, implicit_register_use>(
+                (*this).register_optimizer_,
+            );
         }
     }
 
@@ -10618,13 +6065,13 @@ impl BytecodeArrayBuilder {
     }
 
     #[inline]
-    pub unsafe fn MaybePopSourcePosition(this: *mut Self, scope_start: i32) -> optional_BytecodeSourceInfo {
+    pub unsafe fn MaybePopSourcePosition(this: *mut Self, scope_start: i32) -> __Cr_optional_15d95<BytecodeSourceInfo> {
         if !(*this).latest_source_info_.is_valid() || (*this).latest_source_info_.source_position() < scope_start {
-            return optional_BytecodeSourceInfo::new(nullopt);
+            return __Cr_optional_15d95::<BytecodeSourceInfo>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         let source_info = (*this).latest_source_info_;
         BytecodeSourceInfo::set_invalid(&raw mut (*this).latest_source_info_);
-        optional_BytecodeSourceInfo::new_BytecodeSourceInfo_0(source_info)
+        __Cr_optional_15d95::<BytecodeSourceInfo>::__Cr_new_T_389_124fd(source_info)
     }
 
     #[inline]

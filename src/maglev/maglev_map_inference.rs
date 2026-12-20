@@ -5,10 +5,10 @@
 // From src/maglev/maglev-map-inference.h
 
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::src::base::small_vector::SmallVector_MapRef_8_ZoneAllocator_MapRef;
-use crate::src::base::vector::VectorOf_SmallZoneVector_MapRef_8_ref;
-use crate::src::compiler::heap_refs::MapRef;
-use crate::src::copies::lib::__optional::optional::{optional_ValueNode_ptr, optional_ZoneCompactSet_MapRef};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::src::base::small_vector::{SmallVector_MapRef_8_ZoneAllocator_MapRef, base_kInlineSize_ff5f3};
+use crate::src::base::vector::base_VectorOf_T_256_6f4f1;
+use crate::src::compiler::heap_refs::{MapRef, ObjectData};
 use crate::src::flags::flags::v8_flags;
 use crate::src::maglev::maglev_graph_builder::MaglevGraphBuilder;
 use crate::src::maglev::maglev_graph_labeller::PrintNodeLabel;
@@ -19,95 +19,39 @@ use crate::src::maglev::maglev_reducer::{
 };
 use crate::src::maglev::maglev_tracer::{TraceLogger, Tracer, trace_color};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_compact_set::{ZoneCompactSet_MapRef, ZoneCompactSet_MapRef_const_iterator};
+use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSet_MapRef_const_iterator};
 use crate::src::zone::zone_containers::SmallZoneVector_MapRef_8;
 
 // This class is a thin wrapper around fetching and using maps known for
 // `object`.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MapInference_MaglevGraphBuilder {
-    pub reducer_: *mut MaglevGraphBuilder,
+pub struct MapInference<ReducerT> {
+    pub reducer_: *mut ReducerT,
     pub object_: *mut ValueNode,
     pub node_info_: *const NodeInfo,
-    pub variant_: MapInference_MaglevGraphBuilder_Variant,
+    pub variant_: MapInference_Variant,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MapInference_MaglevReducer_MaglevGraphBuilder {
-    pub reducer_: *mut MaglevReducer_MaglevGraphBuilder,
-    pub object_: *mut ValueNode,
-    pub node_info_: *const NodeInfo,
-    pub variant_: MapInference_MaglevReducer_MaglevGraphBuilder_Variant,
-}
+pub type MapInference_Variant = u32;
+pub const kOnlyFresh: MapInference_Variant = 0;
+pub const kAll: MapInference_Variant = 1;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MapInference_0366 {
-    pub reducer_: *mut MaglevReducer_MaglevGraphOptimizer,
-    pub object_: *mut ValueNode,
-    pub node_info_: *const NodeInfo,
-    pub variant_: MapInference_0366_Variant,
-}
-
-pub type MapInference_MaglevGraphBuilder_Variant = u32;
-impl MapInference_MaglevGraphBuilder {
-    pub const kOnlyFresh: MapInference_MaglevGraphBuilder_Variant = 0;
-    pub const kAll: MapInference_MaglevGraphBuilder_Variant = 1;
-}
-
-pub type MapInference_MaglevReducer_MaglevGraphBuilder_Variant = u32;
-impl MapInference_MaglevReducer_MaglevGraphBuilder {
-    pub const kOnlyFresh: MapInference_MaglevReducer_MaglevGraphBuilder_Variant = 0;
-    pub const kAll: MapInference_MaglevReducer_MaglevGraphBuilder_Variant = 1;
-}
-
-pub type MapInference_0366_Variant = u32;
-impl MapInference_0366 {
-    pub const kOnlyFresh: MapInference_0366_Variant = 0;
-    pub const kAll: MapInference_0366_Variant = 1;
-}
-
-impl MapInference_MaglevGraphBuilder {
+impl MapInference<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn new(reducer: *mut MaglevGraphBuilder, object: *mut ValueNode) -> Self {
         Self::new_Variant(
             reducer,
             object,
-            if (*v8_flags.p()).maglev_use_unreliable_maps.to_bool() { Self::kAll } else { Self::kOnlyFresh },
+            if (*v8_flags.p()).maglev_use_unreliable_maps.to_bool() { kAll } else { kOnlyFresh },
         )
     }
-}
 
-impl MapInference_MaglevReducer_MaglevGraphBuilder {
-    #[inline]
-    pub unsafe fn new(reducer: *mut MaglevReducer_MaglevGraphBuilder, object: *mut ValueNode) -> Self {
-        Self::new_Variant(
-            reducer,
-            object,
-            if (*v8_flags.p()).maglev_use_unreliable_maps.to_bool() { Self::kAll } else { Self::kOnlyFresh },
-        )
-    }
-}
-
-impl MapInference_0366 {
-    #[inline]
-    pub unsafe fn new(reducer: *mut MaglevReducer_MaglevGraphOptimizer, object: *mut ValueNode) -> Self {
-        Self::new_Variant(
-            reducer,
-            object,
-            if (*v8_flags.p()).maglev_use_unreliable_maps.to_bool() { Self::kAll } else { Self::kOnlyFresh },
-        )
-    }
-}
-
-impl MapInference_MaglevGraphBuilder {
     #[inline]
     pub unsafe fn new_Variant(
         reducer: *mut MaglevGraphBuilder,
         object: *mut ValueNode,
-        variant: MapInference_MaglevGraphBuilder_Variant,
+        variant: MapInference_Variant,
     ) -> Self {
         Self {
             reducer_: reducer,
@@ -116,101 +60,10 @@ impl MapInference_MaglevGraphBuilder {
             variant_: variant,
         }
     }
-}
 
-impl MapInference_MaglevReducer_MaglevGraphBuilder {
     #[inline]
-    pub unsafe fn new_Variant(
-        reducer: *mut MaglevReducer_MaglevGraphBuilder,
-        object: *mut ValueNode,
-        variant: MapInference_MaglevReducer_MaglevGraphBuilder_Variant,
-    ) -> Self {
-        Self {
-            reducer_: reducer,
-            object_: object,
-            node_info_: KnownNodeAspects::TryGetInfoFor(
-                MaglevReducer_MaglevGraphBuilder::known_node_aspects(reducer),
-                object,
-            ),
-            variant_: variant,
-        }
-    }
-}
-
-impl MapInference_0366 {
-    #[inline]
-    pub unsafe fn new_Variant(
-        reducer: *mut MaglevReducer_MaglevGraphOptimizer,
-        object: *mut ValueNode,
-        variant: MapInference_0366_Variant,
-    ) -> Self {
-        Self {
-            reducer_: reducer,
-            object_: object,
-            node_info_: KnownNodeAspects::TryGetInfoFor(
-                MaglevReducer_MaglevGraphOptimizer::known_node_aspects(reducer),
-                object,
-            ),
-            variant_: variant,
-        }
-    }
-}
-
-impl MapInference_MaglevGraphBuilder {
-    #[inline]
-    pub unsafe fn HaveMaps(this: *const Self) -> bool {
-        if (*this).node_info_.is_null() {
-            return false;
-        }
-        NodeInfo::possible_maps_are_known((*this).node_info_)
-    }
-}
-
-impl MapInference_MaglevReducer_MaglevGraphBuilder {
-    #[inline]
-    pub unsafe fn HaveMaps(this: *const Self) -> bool {
-        if (*this).node_info_.is_null() {
-            return false;
-        }
-        NodeInfo::possible_maps_are_known((*this).node_info_)
-    }
-}
-
-impl MapInference_0366 {
-    #[inline]
-    pub unsafe fn HaveMaps(this: *const Self) -> bool {
-        if (*this).node_info_.is_null() {
-            return false;
-        }
-        NodeInfo::possible_maps_are_known((*this).node_info_)
-    }
-}
-
-impl MapInference_MaglevGraphBuilder {
-    #[inline]
-    pub unsafe fn all_maps_are_fresh(this: *const Self) -> bool {
-        Self::HaveMaps(this) && !NodeInfo::maps_are_stale((*this).node_info_)
-    }
-}
-
-impl MapInference_MaglevReducer_MaglevGraphBuilder {
-    #[inline]
-    pub unsafe fn all_maps_are_fresh(this: *const Self) -> bool {
-        Self::HaveMaps(this) && !NodeInfo::maps_are_stale((*this).node_info_)
-    }
-}
-
-impl MapInference_0366 {
-    #[inline]
-    pub unsafe fn all_maps_are_fresh(this: *const Self) -> bool {
-        Self::HaveMaps(this) && !NodeInfo::maps_are_stale((*this).node_info_)
-    }
-}
-
-impl MapInference_MaglevGraphBuilder {
-    #[inline]
-    pub unsafe fn InsertMapChecks(this: *mut Self, zone: *mut Zone) -> ReduceResult {
-        if (*this).variant_ == Self::kOnlyFresh {
+    pub unsafe fn maglev_InsertMapChecks_Zone_ptr_35219(this: *mut Self, zone: *mut Zone) -> ReduceResult {
+        if (*this).variant_ == kOnlyFresh {
             return ReduceResult::Done();
         }
         if (*this).node_info_.is_null() {
@@ -220,7 +73,7 @@ impl MapInference_MaglevGraphBuilder {
             return ReduceResult::Done();
         }
         // We've recorded stale unstable maps. Insert map checks.
-        let maps: *const ZoneCompactSet_MapRef = NodeInfo::possible_maps((*this).node_info_);
+        let maps = NodeInfo::possible_maps((*this).node_info_);
         if !(*maps).is_empty() {
             if MaglevGraphBuilder::is_tracing((*this).reducer_) {
                 {
@@ -231,7 +84,7 @@ impl MapInference_MaglevGraphBuilder {
                         t_2.live()
                     });
                     TraceLogger::op_shl_PrintNodeLabel(
-                        TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_ce7c8(
+                        TraceLogger::op_shl_i8_array_ref::<42>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kInfo),
                             c"  * MapInference emitting map checks for ".as_ptr() as *const [i8; 42],
                         ),
@@ -243,15 +96,15 @@ impl MapInference_MaglevGraphBuilder {
             // easily for BuildCheckMaps since it stores ObjectData underneath, which
             // needs to be converted to MapRefs first.
             rt::local!(maps_vector, SmallZoneVector_MapRef_8);
-            SmallZoneVector_MapRef_8::ctor(maps_vector, zone);
+            SmallZoneVector_MapRef_8::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
             SmallVector_MapRef_8_ZoneAllocator_MapRef::reserve(
                 maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,
-                (*maps).size(),
+                (*maps).size::<ObjectData>(),
             );
-            let mut begin_1 = ZoneCompactSet_MapRef::begin(maps);
-            let end_1 = ZoneCompactSet_MapRef::end(maps);
+            let mut begin_1 = ZoneCompactSet::<MapRef>::begin(maps);
+            let end_1 = ZoneCompactSet::<MapRef>::end(maps);
             while begin_1.op_ne(end_1) {
-                let m: MapRef = begin_1.op_deref();
+                let m = begin_1.op_deref();
                 SmallVector_MapRef_8_ZoneAllocator_MapRef::push_back(
                     maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,
                     m,
@@ -261,8 +114,8 @@ impl MapInference_MaglevGraphBuilder {
             if MaglevGraphBuilder::BuildCheckMaps(
                 (*this).reducer_,
                 (*this).object_,
-                VectorOf_SmallZoneVector_MapRef_8_ref(maps_vector).to_Vector_const_MapRef_MapRef(),
-                optional_ValueNode_ptr::new(),
+                base_VectorOf_T_256_6f4f1::<MapRef, 8, 64>(maps_vector).to_Vector_const_MapRef_MapRef(),
+                __Cr_optional_15d95::<*mut ValueNode>::__Cr_new_192e9(),
                 false,
                 false,
             )
@@ -287,10 +140,39 @@ impl MapInference_MaglevGraphBuilder {
     }
 }
 
-impl MapInference_MaglevReducer_MaglevGraphBuilder {
+impl MapInference<MaglevReducer_MaglevGraphBuilder> {
     #[inline]
-    pub unsafe fn InsertMapChecks(this: *mut Self, zone: *mut Zone) -> ReduceResult {
-        if (*this).variant_ == Self::kOnlyFresh {
+    pub unsafe fn maglev_new_MaglevReducer_MaglevGraphBuilder_ptr_ValueNode__138d6(
+        reducer: *mut MaglevReducer_MaglevGraphBuilder,
+        object: *mut ValueNode,
+    ) -> Self {
+        Self::maglev_new_MaglevReducer_MaglevGraphBuilder_ptr_ValueNode__34ab3(
+            reducer,
+            object,
+            if (*v8_flags.p()).maglev_use_unreliable_maps.to_bool() { kAll } else { kOnlyFresh },
+        )
+    }
+
+    #[inline]
+    pub unsafe fn maglev_new_MaglevReducer_MaglevGraphBuilder_ptr_ValueNode__34ab3(
+        reducer: *mut MaglevReducer_MaglevGraphBuilder,
+        object: *mut ValueNode,
+        variant: MapInference_Variant,
+    ) -> Self {
+        Self {
+            reducer_: reducer,
+            object_: object,
+            node_info_: KnownNodeAspects::TryGetInfoFor(
+                MaglevReducer_MaglevGraphBuilder::maglev_known_node_aspects_eb0be(reducer),
+                object,
+            ),
+            variant_: variant,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn maglev_InsertMapChecks_Zone_ptr_99718(this: *mut Self, zone: *mut Zone) -> ReduceResult {
+        if (*this).variant_ == kOnlyFresh {
             return ReduceResult::Done();
         }
         if (*this).node_info_.is_null() {
@@ -300,9 +182,9 @@ impl MapInference_MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::Done();
         }
         // We've recorded stale unstable maps. Insert map checks.
-        let maps: *const ZoneCompactSet_MapRef = NodeInfo::possible_maps((*this).node_info_);
+        let maps = NodeInfo::possible_maps((*this).node_info_);
         if !(*maps).is_empty() {
-            if MaglevReducer_MaglevGraphBuilder::is_tracing((*this).reducer_) {
+            if MaglevReducer_MaglevGraphBuilder::maglev_is_tracing_const_4407b((*this).reducer_) {
                 {
                     rt::temp!(t_2, Tracer);
                     rt::temp!(t_1, TraceLogger);
@@ -311,7 +193,7 @@ impl MapInference_MaglevReducer_MaglevGraphBuilder {
                         t_2.live()
                     });
                     TraceLogger::op_shl_PrintNodeLabel(
-                        TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_ce7c8(
+                        TraceLogger::op_shl_i8_array_ref::<42>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kInfo),
                             c"  * MapInference emitting map checks for ".as_ptr() as *const [i8; 42],
                         ),
@@ -323,32 +205,22 @@ impl MapInference_MaglevReducer_MaglevGraphBuilder {
             // easily for BuildCheckMaps since it stores ObjectData underneath, which
             // needs to be converted to MapRefs first.
             rt::local!(maps_vector, SmallZoneVector_MapRef_8);
-            SmallZoneVector_MapRef_8::ctor(maps_vector, zone);
+            SmallZoneVector_MapRef_8::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
             SmallVector_MapRef_8_ZoneAllocator_MapRef::reserve(
                 maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,
-                (*maps).size(),
+                (*maps).size::<ObjectData>(),
             );
-            let mut begin_1 = ZoneCompactSet_MapRef::begin(maps);
-            let end_1 = ZoneCompactSet_MapRef::end(maps);
+            let mut begin_1 = ZoneCompactSet::<MapRef>::begin(maps);
+            let end_1 = ZoneCompactSet::<MapRef>::end(maps);
             while begin_1.op_ne(end_1) {
-                let m: MapRef = begin_1.op_deref();
+                let m = begin_1.op_deref();
                 SmallVector_MapRef_8_ZoneAllocator_MapRef::push_back(
                     maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,
                     m,
                 );
                 ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
             }
-            if MaglevReducer_MaglevGraphBuilder::BuildCheckMaps(
-                (*this).reducer_,
-                (*this).object_,
-                VectorOf_SmallZoneVector_MapRef_8_ref(maps_vector).to_Vector_const_MapRef_MapRef(),
-                optional_ValueNode_ptr::new_nullopt_t(nullopt),
-                false,
-                false,
-            )
-            .base
-            .IsDoneWithAbort()
-            {
+            if MaglevReducer_MaglevGraphBuilder::maglev_BuildCheckMaps_ValueNode_ptr_Vector_const_MapRef_optional_Valu_899aa((*this).reducer_, (*this).object_, base_VectorOf_T_256_6f4f1::<MapRef, 8, 64>(maps_vector).to_Vector_const_MapRef_MapRef(), __Cr_optional_15d95::<*mut ValueNode>::__Cr_new_nullopt_t_f4201(nullopt), false, false).base.IsDoneWithAbort() {
                 return ReduceResult::DoneWithAbort();
             }
         }
@@ -356,23 +228,52 @@ impl MapInference_MaglevReducer_MaglevGraphBuilder {
         // the leaf on write and because `BuildCheckMaps` may have cloned or mutated
         // `known_node_aspects()`.
         let mutable_info = KnownNodeAspects::TryGetMutableInfoFor(
-            MaglevReducer_MaglevGraphBuilder::known_node_aspects((*this).reducer_),
+            MaglevReducer_MaglevGraphBuilder::maglev_known_node_aspects_eb0be((*this).reducer_),
             (*this).object_,
         );
         NodeInfo::MarkFresh(mutable_info);
         (*this).node_info_ = mutable_info;
         // We have unstable maps and must re-enable invalidation tracking.
-        KnownNodeAspects::MarkSideEffectsRequireInvalidation(MaglevReducer_MaglevGraphBuilder::known_node_aspects(
-            (*this).reducer_,
-        ));
+        KnownNodeAspects::MarkSideEffectsRequireInvalidation(
+            MaglevReducer_MaglevGraphBuilder::maglev_known_node_aspects_eb0be((*this).reducer_),
+        );
         ReduceResult::Done()
     }
 }
 
-impl MapInference_0366 {
+impl MapInference<MaglevReducer_MaglevGraphOptimizer> {
     #[inline]
-    pub unsafe fn InsertMapChecks(this: *mut Self, zone: *mut Zone) -> ReduceResult {
-        if (*this).variant_ == Self::kOnlyFresh {
+    pub unsafe fn maglev_new_MaglevReducer_MaglevGraphOptimizer_ptr_ValueNod_139ee(
+        reducer: *mut MaglevReducer_MaglevGraphOptimizer,
+        object: *mut ValueNode,
+    ) -> Self {
+        Self::maglev_new_MaglevReducer_MaglevGraphOptimizer_ptr_ValueNod_0a435(
+            reducer,
+            object,
+            if (*v8_flags.p()).maglev_use_unreliable_maps.to_bool() { kAll } else { kOnlyFresh },
+        )
+    }
+
+    #[inline]
+    pub unsafe fn maglev_new_MaglevReducer_MaglevGraphOptimizer_ptr_ValueNod_0a435(
+        reducer: *mut MaglevReducer_MaglevGraphOptimizer,
+        object: *mut ValueNode,
+        variant: MapInference_Variant,
+    ) -> Self {
+        Self {
+            reducer_: reducer,
+            object_: object,
+            node_info_: KnownNodeAspects::TryGetInfoFor(
+                MaglevReducer_MaglevGraphOptimizer::maglev_known_node_aspects_feed5(reducer),
+                object,
+            ),
+            variant_: variant,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn maglev_InsertMapChecks_Zone_ptr_54398(this: *mut Self, zone: *mut Zone) -> ReduceResult {
+        if (*this).variant_ == kOnlyFresh {
             return ReduceResult::Done();
         }
         if (*this).node_info_.is_null() {
@@ -382,9 +283,9 @@ impl MapInference_0366 {
             return ReduceResult::Done();
         }
         // We've recorded stale unstable maps. Insert map checks.
-        let maps: *const ZoneCompactSet_MapRef = NodeInfo::possible_maps((*this).node_info_);
+        let maps = NodeInfo::possible_maps((*this).node_info_);
         if !(*maps).is_empty() {
-            if MaglevReducer_MaglevGraphOptimizer::is_tracing((*this).reducer_) {
+            if MaglevReducer_MaglevGraphOptimizer::maglev_is_tracing_const_8b45d((*this).reducer_) {
                 {
                     rt::temp!(t_2, Tracer);
                     rt::temp!(t_1, TraceLogger);
@@ -393,7 +294,7 @@ impl MapInference_0366 {
                         t_2.live()
                     });
                     TraceLogger::op_shl_PrintNodeLabel(
-                        TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_ce7c8(
+                        TraceLogger::op_shl_i8_array_ref::<42>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kInfo),
                             c"  * MapInference emitting map checks for ".as_ptr() as *const [i8; 42],
                         ),
@@ -405,32 +306,22 @@ impl MapInference_0366 {
             // easily for BuildCheckMaps since it stores ObjectData underneath, which
             // needs to be converted to MapRefs first.
             rt::local!(maps_vector, SmallZoneVector_MapRef_8);
-            SmallZoneVector_MapRef_8::ctor(maps_vector, zone);
+            SmallZoneVector_MapRef_8::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
             SmallVector_MapRef_8_ZoneAllocator_MapRef::reserve(
                 maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,
-                (*maps).size(),
+                (*maps).size::<ObjectData>(),
             );
-            let mut begin_1 = ZoneCompactSet_MapRef::begin(maps);
-            let end_1 = ZoneCompactSet_MapRef::end(maps);
+            let mut begin_1 = ZoneCompactSet::<MapRef>::begin(maps);
+            let end_1 = ZoneCompactSet::<MapRef>::end(maps);
             while begin_1.op_ne(end_1) {
-                let m: MapRef = begin_1.op_deref();
+                let m = begin_1.op_deref();
                 SmallVector_MapRef_8_ZoneAllocator_MapRef::push_back(
                     maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,
                     m,
                 );
                 ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
             }
-            if MaglevReducer_MaglevGraphOptimizer::BuildCheckMaps(
-                (*this).reducer_,
-                (*this).object_,
-                VectorOf_SmallZoneVector_MapRef_8_ref(maps_vector).to_Vector_const_MapRef_MapRef(),
-                optional_ValueNode_ptr::new_nullopt_t(nullopt),
-                false,
-                false,
-            )
-            .base
-            .IsDoneWithAbort()
-            {
+            if MaglevReducer_MaglevGraphOptimizer::maglev_BuildCheckMaps_ValueNode_ptr_Vector_const_MapRef_optional_Valu_6d450((*this).reducer_, (*this).object_, base_VectorOf_T_256_6f4f1::<MapRef, 8, 64>(maps_vector).to_Vector_const_MapRef_MapRef(), __Cr_optional_15d95::<*mut ValueNode>::__Cr_new_nullopt_t_f4201(nullopt), false, false).base.IsDoneWithAbort() {
                 return ReduceResult::DoneWithAbort();
             }
         }
@@ -438,63 +329,46 @@ impl MapInference_0366 {
         // the leaf on write and because `BuildCheckMaps` may have cloned or mutated
         // `known_node_aspects()`.
         let mutable_info = KnownNodeAspects::TryGetMutableInfoFor(
-            MaglevReducer_MaglevGraphOptimizer::known_node_aspects((*this).reducer_),
+            MaglevReducer_MaglevGraphOptimizer::maglev_known_node_aspects_feed5((*this).reducer_),
             (*this).object_,
         );
         NodeInfo::MarkFresh(mutable_info);
         (*this).node_info_ = mutable_info;
         // We have unstable maps and must re-enable invalidation tracking.
-        KnownNodeAspects::MarkSideEffectsRequireInvalidation(MaglevReducer_MaglevGraphOptimizer::known_node_aspects(
-            (*this).reducer_,
-        ));
+        KnownNodeAspects::MarkSideEffectsRequireInvalidation(
+            MaglevReducer_MaglevGraphOptimizer::maglev_known_node_aspects_feed5((*this).reducer_),
+        );
         ReduceResult::Done()
     }
 }
 
-impl MapInference_MaglevGraphBuilder {
+impl<ReducerT: Copy> MapInference<ReducerT> {
     #[inline]
-    pub unsafe fn TryGetPossibleMaps(this: *const Self) -> optional_ZoneCompactSet_MapRef {
+    pub unsafe fn HaveMaps(this: *const Self) -> bool {
         if (*this).node_info_.is_null() {
-            return optional_ZoneCompactSet_MapRef::new();
+            return false;
         }
-        if !NodeInfo::possible_maps_are_known((*this).node_info_) {
-            return optional_ZoneCompactSet_MapRef::new();
-        }
-        if (*this).variant_ == Self::kOnlyFresh && NodeInfo::maps_are_stale((*this).node_info_) {
-            return optional_ZoneCompactSet_MapRef::new();
-        }
-        optional_ZoneCompactSet_MapRef::new_ZoneCompactSet_MapRef_ref_0(*NodeInfo::possible_maps((*this).node_info_))
+        NodeInfo::possible_maps_are_known((*this).node_info_)
     }
-}
 
-impl MapInference_MaglevReducer_MaglevGraphBuilder {
     #[inline]
-    pub unsafe fn TryGetPossibleMaps(this: *const Self) -> optional_ZoneCompactSet_MapRef {
-        if (*this).node_info_.is_null() {
-            return optional_ZoneCompactSet_MapRef::new();
-        }
-        if !NodeInfo::possible_maps_are_known((*this).node_info_) {
-            return optional_ZoneCompactSet_MapRef::new();
-        }
-        if (*this).variant_ == Self::kOnlyFresh && NodeInfo::maps_are_stale((*this).node_info_) {
-            return optional_ZoneCompactSet_MapRef::new();
-        }
-        optional_ZoneCompactSet_MapRef::new_ZoneCompactSet_MapRef_ref_0(*NodeInfo::possible_maps((*this).node_info_))
+    pub unsafe fn all_maps_are_fresh(this: *const Self) -> bool {
+        Self::HaveMaps(this) && !NodeInfo::maps_are_stale((*this).node_info_)
     }
-}
 
-impl MapInference_0366 {
     #[inline]
-    pub unsafe fn TryGetPossibleMaps(this: *const Self) -> optional_ZoneCompactSet_MapRef {
+    pub unsafe fn TryGetPossibleMaps(this: *const Self) -> __Cr_optional_15d95<ZoneCompactSet<MapRef>> {
         if (*this).node_info_.is_null() {
-            return optional_ZoneCompactSet_MapRef::new();
+            return __Cr_optional_15d95::<ZoneCompactSet<MapRef>>::__Cr_new_0c043();
         }
         if !NodeInfo::possible_maps_are_known((*this).node_info_) {
-            return optional_ZoneCompactSet_MapRef::new();
+            return __Cr_optional_15d95::<ZoneCompactSet<MapRef>>::__Cr_new_0c043();
         }
-        if (*this).variant_ == Self::kOnlyFresh && NodeInfo::maps_are_stale((*this).node_info_) {
-            return optional_ZoneCompactSet_MapRef::new();
+        if (*this).variant_ == kOnlyFresh && NodeInfo::maps_are_stale((*this).node_info_) {
+            return __Cr_optional_15d95::<ZoneCompactSet<MapRef>>::__Cr_new_0c043();
         }
-        optional_ZoneCompactSet_MapRef::new_ZoneCompactSet_MapRef_ref_0(*NodeInfo::possible_maps((*this).node_info_))
+        __Cr_optional_15d95::<ZoneCompactSet<MapRef>>::__Cr_new_T_389_124fd(*NodeInfo::possible_maps(
+            (*this).node_info_,
+        ))
     }
 }

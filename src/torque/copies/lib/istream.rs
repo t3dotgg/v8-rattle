@@ -15,9 +15,9 @@ use crate::lib::streambuf::streambuf;
 
 impl istream {
     pub unsafe fn read(this: *mut Self, __s: *mut i8, __n: isize) -> *mut Self {
-        let mut state: u32 = ios_base::goodbit;
+        let mut state = ios_base::goodbit;
         (*this).__gc_ = 0;
-        let sen = istream_sentry::new(this, true);
+        let sen: istream_sentry = istream_sentry::new(this, true);
         if istream_sentry::to_bool(&raw const sen) {
             'tried: {
                 'caught: {

@@ -4,10 +4,10 @@
 //
 // From src/heap/cppgc-internal/heap-space.cc, src/heap/cppgc-internal/heap-space.h
 
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__vector::vector::vector_BasePage_ptr;
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::copies::lib::__algorithm::find::find_cf8d;
-use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_BasePage_ptr_ptr, __wrap_iter_const_BasePage_ptr_ptr};
-use crate::src::copies::lib::__vector::vector::vector_BasePage_ptr;
 use crate::src::heap::cppgc_internal::free_list::FreeList;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
@@ -32,29 +32,29 @@ impl BaseSpace {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const BaseSpace_VTABLE.0.0.slots as *const rt::Table;
         Mutex::dtor(&raw mut (*this).pages_mutex_);
-        vector_BasePage_ptr::dtor(&raw mut (*this).pages_);
+        vector_BasePage_ptr::__Cr_dtor_6810b(&raw mut (*this).pages_);
     }
 
     pub unsafe fn AddPage(this: *mut Self, page: *mut BasePage) {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).pages_mutex_));
-        vector_BasePage_ptr::__Cr_push_back_BasePage_ptr_ref_b64c4(&raw mut (*this).pages_, &raw const page);
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).pages_mutex_));
+        vector_BasePage_ptr::__Cr_push_back_T_7444b(&raw mut (*this).pages_, page);
     }
 
     pub unsafe fn RemovePage(this: *mut Self, page: *mut BasePage) {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).pages_mutex_));
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).pages_mutex_));
         let it = find_cf8d(
             vector_BasePage_ptr::cbegin(&raw const (*this).pages_),
             vector_BasePage_ptr::cend(&raw const (*this).pages_),
             &raw const page,
         );
-        vector_BasePage_ptr::erase(&raw mut (*this).pages_, it);
+        vector_BasePage_ptr::__Cr_erase_T_95407(&raw mut (*this).pages_, it);
     }
 
     pub unsafe fn RemoveAllPages(ret: *mut vector_BasePage_ptr, this: *mut Self) {
-        *ret = vector_BasePage_ptr::new_vector_BasePage_ptr_ref(&raw mut (*this).pages_);
+        *ret = vector_BasePage_ptr::__Cr_new_T_8c437(&raw mut (*this).pages_);
         let _pages = rt::guard(ret);
-        vector_BasePage_ptr::clear(&raw mut (*this).pages_);
-        _pages.forget();
+        vector_BasePage_ptr::__Cr_clear_b473f(&raw mut (*this).pages_);
+        core::mem::forget(_pages);
     }
 }
 
@@ -108,22 +108,22 @@ pub static BaseSpace_VTABLE: rt::Const<(rt::VTable<BaseSpace_vtable>,)> = rt::Co
 
 impl BaseSpace {
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> __wrap_iter_BasePage_ptr_ptr {
+    pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut *mut BasePage> {
         vector_BasePage_ptr::begin(&raw mut (*this).pages_)
     }
 
     #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> __wrap_iter_const_BasePage_ptr_ptr {
+    pub unsafe fn begin_const(this: *const Self) -> __wrap_iter<*const *mut BasePage> {
         vector_BasePage_ptr::begin_const(&raw const (*this).pages_)
     }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> __wrap_iter_BasePage_ptr_ptr {
+    pub unsafe fn end(this: *mut Self) -> __wrap_iter<*mut *mut BasePage> {
         vector_BasePage_ptr::end(&raw mut (*this).pages_)
     }
 
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> __wrap_iter_const_BasePage_ptr_ptr {
+    pub unsafe fn end_const(this: *const Self) -> __wrap_iter<*const *mut BasePage> {
         vector_BasePage_ptr::end_const(&raw const (*this).pages_)
     }
 

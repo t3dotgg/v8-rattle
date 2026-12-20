@@ -4,18 +4,18 @@
 //
 // From test/unittests/base/growing-circular-queue-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_0372, unique_ptr_0a8e, unique_ptr_b3b3, unique_ptr_cfb6, unique_ptr_fb4c,
+    unique_ptr_i32,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__memory::allocator::allocator_i32;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_14ee, make_unique_3915, make_unique_787a, make_unique_cfe9, make_unique_ea0a, make_unique_i32_i32_0,
-    make_unique_i32_i32_ref_0, unique_ptr_0372, unique_ptr_0a8e, unique_ptr_b3b3, unique_ptr_cfb6, unique_ptr_fb4c,
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::growing_circular_queue::{
+    base_GrowingCircularQueue_213cd, base_GrowingCircularQueue_a8fd5, kInitialCapacity,
 };
-use crate::test_::unittests::copies::src::base::growing_circular_queue::{
-    GrowingCircularQueue_i32, GrowingCircularQueue_i32_CountingAllocator_i32,
-    GrowingCircularQueue_i32_kInitialCapacity_, GrowingCircularQueue_unique_ptr_i32,
-};
+use crate::test_::unittests::copies::src::base::growing_circular_queue::GrowingCircularQueue_i32_kInitialCapacity_;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperGE_usize_u32, CmpHelperNE_mutrtcvoid_unique_ptr_i32,
 };
@@ -28,7 +28,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -79,11 +79,13 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut queue = GrowingCircularQueue_i32::new();
+        let mut queue = base_GrowingCircularQueue_213cd::<i32>::new();
         let _queue = rt::guard(&raw mut queue);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(GrowingCircularQueue_i32::empty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(base_GrowingCircularQueue_213cd::<i32>::empty(
+                    &raw const queue,
+                )),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -97,9 +99,10 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         15,
                         string::to_string_view({
@@ -124,7 +127,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                 c"0u".as_ptr(),
                 c"queue.size()".as_ptr(),
                 &0,
-                &GrowingCircularQueue_i32::size(&raw const queue),
+                &base_GrowingCircularQueue_213cd::<i32>::size(&raw const queue),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -151,7 +154,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                 c"0u".as_ptr(),
                 c"queue.capacity()".as_ptr(),
                 &0,
-                &GrowingCircularQueue_i32::capacity(&raw const queue),
+                &base_GrowingCircularQueue_213cd::<i32>::capacity(&raw const queue),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -171,10 +174,12 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                 }
             }
         }
-        GrowingCircularQueue_i32::Enqueue(&raw mut queue, 10);
+        base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, 10);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(GrowingCircularQueue_i32::empty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(base_GrowingCircularQueue_213cd::<i32>::empty(
+                    &raw const queue,
+                )),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -188,9 +193,10 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         20,
                         string::to_string_view({
@@ -215,7 +221,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                 c"1u".as_ptr(),
                 c"queue.size()".as_ptr(),
                 &1,
-                &GrowingCircularQueue_i32::size(&raw const queue),
+                &base_GrowingCircularQueue_213cd::<i32>::size(&raw const queue),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -242,7 +248,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                 c"GrowingCircularQueue<int>::kInitialCapacity".as_ptr(),
                 c"queue.capacity()".as_ptr(),
                 GrowingCircularQueue_i32_kInitialCapacity_.p(),
-                &GrowingCircularQueue_i32::capacity(&raw const queue),
+                &base_GrowingCircularQueue_213cd::<i32>::capacity(&raw const queue),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -269,7 +275,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                 c"10".as_ptr(),
                 c"queue.Dequeue()".as_ptr(),
                 &10,
-                &GrowingCircularQueue_i32::Dequeue(&raw mut queue),
+                &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -291,7 +297,9 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(GrowingCircularQueue_i32::empty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(base_GrowingCircularQueue_213cd::<i32>::empty(
+                    &raw const queue,
+                )),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -305,9 +313,10 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                     AssertHelper::ctor_string_view(
                         t_26.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         24,
                         string::to_string_view({
@@ -332,7 +341,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                 c"0u".as_ptr(),
                 c"queue.size()".as_ptr(),
                 &0,
-                &GrowingCircularQueue_i32::size(&raw const queue),
+                &base_GrowingCircularQueue_213cd::<i32>::size(&raw const queue),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -359,7 +368,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                 c"GrowingCircularQueue<int>::kInitialCapacity".as_ptr(),
                 c"queue.capacity()".as_ptr(),
                 GrowingCircularQueue_i32_kInitialCapacity_.p(),
-                &GrowingCircularQueue_i32::capacity(&raw const queue),
+                &base_GrowingCircularQueue_213cd::<i32>::capacity(&raw const queue),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -380,8 +389,8 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
             }
         }
         // Enqueuing again reuses the existing buffer without growing.
-        GrowingCircularQueue_i32::Enqueue(&raw mut queue, 20);
-        GrowingCircularQueue_i32::Enqueue(&raw mut queue, 30);
+        base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, 20);
+        base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, 30);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -389,7 +398,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                 c"2u".as_ptr(),
                 c"queue.size()".as_ptr(),
                 &2,
-                &GrowingCircularQueue_i32::size(&raw const queue),
+                &base_GrowingCircularQueue_213cd::<i32>::size(&raw const queue),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -416,7 +425,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                 c"GrowingCircularQueue<int>::kInitialCapacity".as_ptr(),
                 c"queue.capacity()".as_ptr(),
                 GrowingCircularQueue_i32_kInitialCapacity_.p(),
-                &GrowingCircularQueue_i32::capacity(&raw const queue),
+                &base_GrowingCircularQueue_213cd::<i32>::capacity(&raw const queue),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -443,7 +452,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                 c"20".as_ptr(),
                 c"queue.Dequeue()".as_ptr(),
                 &20,
-                &GrowingCircularQueue_i32::Dequeue(&raw mut queue),
+                &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -470,7 +479,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                 c"30".as_ptr(),
                 c"queue.Dequeue()".as_ptr(),
                 &30,
-                &GrowingCircularQueue_i32::Dequeue(&raw mut queue),
+                &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -492,7 +501,9 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(GrowingCircularQueue_i32::empty(&raw const queue)),
+                assertion_result: AssertionResult::new_bool_0(base_GrowingCircularQueue_213cd::<i32>::empty(
+                    &raw const queue,
+                )),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -506,9 +517,10 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                     AssertHelper::ctor_string_view(
                         t_48.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         36,
                         string::to_string_view({
@@ -538,7 +550,7 @@ pub unsafe fn start_GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cfb6);
-        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyAndEnqueueDequeue".as_ptr(),
@@ -551,7 +563,7 @@ pub unsafe fn start_GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -560,16 +572,18 @@ pub unsafe fn start_GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test_test_in
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                 13,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                 13,
             ),
             unique_ptr_cfb6::release({
-                *t_4.p() = make_unique_ea0a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test>>(
+                    TestFactoryImpl::<GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test>::internal_new_98bd2(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -627,13 +641,16 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut queue = GrowingCircularQueue_i32::new();
+        let mut queue = base_GrowingCircularQueue_213cd::<i32>::new();
         let _queue = rt::guard(&raw mut queue);
-        let kCap: usize = GrowingCircularQueue_i32::kInitialCapacity;
+        let kCap = kInitialCapacity;
         // Fill to full capacity and drain repeatedly to exercise wrap-around.
         for round in 0..5i32 {
             for i in 0..kCap {
-                GrowingCircularQueue_i32::Enqueue(&raw mut queue, round.wrapping_mul(100).wrapping_add(i as i32));
+                base_GrowingCircularQueue_213cd::<i32>::Enqueue(
+                    &raw mut queue,
+                    round.wrapping_mul(100).wrapping_add(i as i32),
+                );
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -642,7 +659,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     c"kCap".as_ptr(),
                     c"queue.size()".as_ptr(),
                     &raw const kCap,
-                    &GrowingCircularQueue_i32::size(&raw const queue),
+                    &base_GrowingCircularQueue_213cd::<i32>::size(&raw const queue),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -669,7 +686,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     c"kCap".as_ptr(),
                     c"queue.capacity()".as_ptr(),
                     &raw const kCap,
-                    &GrowingCircularQueue_i32::capacity(&raw const queue),
+                    &base_GrowingCircularQueue_213cd::<i32>::capacity(&raw const queue),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -696,7 +713,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     c"round * 100 + 0".as_ptr(),
                     c"queue.Dequeue()".as_ptr(),
                     &round.wrapping_mul(100),
-                    &GrowingCircularQueue_i32::Dequeue(&raw mut queue),
+                    &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -723,7 +740,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     c"round * 100 + 1".as_ptr(),
                     c"queue.Dequeue()".as_ptr(),
                     &round.wrapping_mul(100).wrapping_add(1),
-                    &GrowingCircularQueue_i32::Dequeue(&raw mut queue),
+                    &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -749,8 +766,8 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     &raw mut gtest_ar,
                     c"kCap - 2".as_ptr(),
                     c"queue.size()".as_ptr(),
-                    &kCap.wrapping_sub(2),
-                    &GrowingCircularQueue_i32::size(&raw const queue),
+                    &(kInitialCapacity - 2),
+                    &base_GrowingCircularQueue_213cd::<i32>::size(&raw const queue),
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -770,8 +787,8 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     }
                 }
             }
-            GrowingCircularQueue_i32::Enqueue(&raw mut queue, round.wrapping_mul(100).wrapping_add(50));
-            GrowingCircularQueue_i32::Enqueue(&raw mut queue, round.wrapping_mul(100).wrapping_add(51));
+            base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, round.wrapping_mul(100).wrapping_add(50));
+            base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, round.wrapping_mul(100).wrapping_add(51));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
@@ -779,7 +796,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     c"kCap".as_ptr(),
                     c"queue.size()".as_ptr(),
                     &raw const kCap,
-                    &GrowingCircularQueue_i32::size(&raw const queue),
+                    &base_GrowingCircularQueue_213cd::<i32>::size(&raw const queue),
                 );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -806,7 +823,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     c"kCap".as_ptr(),
                     c"queue.capacity()".as_ptr(),
                     &raw const kCap,
-                    &GrowingCircularQueue_i32::capacity(&raw const queue),
+                    &base_GrowingCircularQueue_213cd::<i32>::capacity(&raw const queue),
                 );
                 let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -834,7 +851,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                         c"static_cast<int>(round * 100 + i)".as_ptr(),
                         c"queue.Dequeue()".as_ptr(),
                         &round.wrapping_mul(100).wrapping_add(i as i32),
-                        &GrowingCircularQueue_i32::Dequeue(&raw mut queue),
+                        &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
                     );
                     let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -862,7 +879,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     c"round * 100 + 50".as_ptr(),
                     c"queue.Dequeue()".as_ptr(),
                     &round.wrapping_mul(100).wrapping_add(50),
-                    &GrowingCircularQueue_i32::Dequeue(&raw mut queue),
+                    &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
                 );
                 let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -889,7 +906,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     c"round * 100 + 51".as_ptr(),
                     c"queue.Dequeue()".as_ptr(),
                     &round.wrapping_mul(100).wrapping_add(51),
-                    &GrowingCircularQueue_i32::Dequeue(&raw mut queue),
+                    &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
                 );
                 let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -911,7 +928,9 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(GrowingCircularQueue_i32::empty(&raw const queue)),
+                    assertion_result: AssertionResult::new_bool_0(base_GrowingCircularQueue_213cd::<i32>::empty(
+                        &raw const queue,
+                    )),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -925,9 +944,10 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                         AssertHelper::ctor_string_view(
                             t_33.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                                 __size_: 60,
+                                _of: std::marker::PhantomData,
                             },
                             66,
                             string::to_string_view({
@@ -952,7 +972,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     c"kCap".as_ptr(),
                     c"queue.capacity()".as_ptr(),
                     &raw const kCap,
-                    &GrowingCircularQueue_i32::capacity(&raw const queue),
+                    &base_GrowingCircularQueue_213cd::<i32>::capacity(&raw const queue),
                 );
                 let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -985,7 +1005,7 @@ pub unsafe fn start_GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0372);
-        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WrapAroundWithoutGrowing".as_ptr(),
@@ -998,7 +1018,7 @@ pub unsafe fn start_GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1007,16 +1027,18 @@ pub unsafe fn start_GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test_test_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                 39,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                 39,
             ),
             unique_ptr_0372::release({
-                *t_4.p() = make_unique_cfe9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test>>(
+                    TestFactoryImpl::<GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test>::internal_new_2d7fd(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1076,10 +1098,10 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // 1. Grow when head_ is at buffer_.begin() (contiguous).
         {
-            let mut queue = GrowingCircularQueue_i32::new();
+            let mut queue = base_GrowingCircularQueue_213cd::<i32>::new();
             let _queue = rt::guard(&raw mut queue);
             for i in 0..20i32 {
-                GrowingCircularQueue_i32::Enqueue(&raw mut queue, i);
+                base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, i);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_usize_usize(
@@ -1087,7 +1109,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                         c"static_cast<size_t>(i + 1)".as_ptr(),
                         c"queue.size()".as_ptr(),
                         &(i.wrapping_add(1) as usize),
-                        &GrowingCircularQueue_i32::size(&raw const queue),
+                        &base_GrowingCircularQueue_213cd::<i32>::size(&raw const queue),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1114,7 +1136,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                     &raw mut gtest_ar,
                     c"queue.capacity()".as_ptr(),
                     c"20u".as_ptr(),
-                    &GrowingCircularQueue_i32::capacity(&raw const queue),
+                    &base_GrowingCircularQueue_213cd::<i32>::capacity(&raw const queue),
                     &20,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1144,7 +1166,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                         c"i".as_ptr(),
                         c"queue.Dequeue()".as_ptr(),
                         &raw const i,
-                        &GrowingCircularQueue_i32::Dequeue(&raw mut queue),
+                        &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
                     );
                     let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1168,7 +1190,9 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(GrowingCircularQueue_i32::empty(&raw const queue)),
+                    assertion_result: AssertionResult::new_bool_0(base_GrowingCircularQueue_213cd::<i32>::empty(
+                        &raw const queue,
+                    )),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1182,9 +1206,10 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                         AssertHelper::ctor_string_view(
                             t_12.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                                 __size_: 60,
+                                _of: std::marker::PhantomData,
                             },
                             83,
                             string::to_string_view({
@@ -1205,13 +1230,12 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
         }
         // 2. Grow when head_ > tail_ (wrapped around).
         {
-            let mut queue = GrowingCircularQueue_i32::new();
+            let mut queue = base_GrowingCircularQueue_213cd::<i32>::new();
             let _queue_2 = rt::guard(&raw mut queue);
-            let kCap = GrowingCircularQueue_i32::kInitialCapacity as i32;
             // Enqueue kCap - 1 elements and dequeue them so head_ advances to index
             // kCap - 1.
-            for _ in 0..kCap.wrapping_sub(1) {
-                GrowingCircularQueue_i32::Enqueue(&raw mut queue, -1);
+            for _ in 0..kInitialCapacity as i32 - 1 {
+                base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, -1);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_i32_i32(
@@ -1219,7 +1243,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                         c"-1".as_ptr(),
                         c"queue.Dequeue()".as_ptr(),
                         &-1,
-                        &GrowingCircularQueue_i32::Dequeue(&raw mut queue),
+                        &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
                     );
                     let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1242,7 +1266,9 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(GrowingCircularQueue_i32::empty(&raw const queue)),
+                    assertion_result: AssertionResult::new_bool_0(base_GrowingCircularQueue_213cd::<i32>::empty(
+                        &raw const queue,
+                    )),
                     expected_result: true,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1256,9 +1282,10 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                         AssertHelper::ctor_string_view(
                             t_19.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                                 __size_: 60,
+                                _of: std::marker::PhantomData,
                             },
                             97,
                             string::to_string_view({
@@ -1278,7 +1305,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
             }
             // Now enqueue 20 elements; the first growth happens while wrapped around.
             for i in 0..20i32 {
-                GrowingCircularQueue_i32::Enqueue(&raw mut queue, 100i32.wrapping_add(i));
+                base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, 100i32.wrapping_add(i));
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_usize_usize(
@@ -1286,7 +1313,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                         c"static_cast<size_t>(i + 1)".as_ptr(),
                         c"queue.size()".as_ptr(),
                         &(i.wrapping_add(1) as usize),
-                        &GrowingCircularQueue_i32::size(&raw const queue),
+                        &base_GrowingCircularQueue_213cd::<i32>::size(&raw const queue),
                     );
                     let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1315,7 +1342,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                         c"100 + i".as_ptr(),
                         c"queue.Dequeue()".as_ptr(),
                         &100i32.wrapping_add(i),
-                        &GrowingCircularQueue_i32::Dequeue(&raw mut queue),
+                        &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
                     );
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1338,7 +1365,9 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(GrowingCircularQueue_i32::empty(&raw const queue)),
+                    assertion_result: AssertionResult::new_bool_0(base_GrowingCircularQueue_213cd::<i32>::empty(
+                        &raw const queue,
+                    )),
                     expected_result: true,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1352,9 +1381,10 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                         AssertHelper::ctor_string_view(
                             t_29.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                                 __size_: 60,
+                                _of: std::marker::PhantomData,
                             },
                             107,
                             string::to_string_view({
@@ -1385,7 +1415,7 @@ pub unsafe fn start_GrowingCircularQueueTest_GrowContiguousAndWrapped_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fb4c);
-        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GrowContiguousAndWrapped".as_ptr(),
@@ -1398,7 +1428,7 @@ pub unsafe fn start_GrowingCircularQueueTest_GrowContiguousAndWrapped_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1407,16 +1437,18 @@ pub unsafe fn start_GrowingCircularQueueTest_GrowContiguousAndWrapped_Test_test_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                 71,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                 71,
             ),
             unique_ptr_fb4c::release({
-                *t_4.p() = make_unique_14ee();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GrowingCircularQueueTest_GrowContiguousAndWrapped_Test>>(
+                    TestFactoryImpl::<GrowingCircularQueueTest_GrowContiguousAndWrapped_Test>::internal_new_030d1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1474,11 +1506,14 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut queue = GrowingCircularQueue_unique_ptr_i32::new();
+        let mut queue = base_GrowingCircularQueue_213cd::<unique_ptr_i32>::new();
         let _queue = rt::guard(&raw mut queue);
         let mut i: i32 = 0;
         while i < 10 {
-            GrowingCircularQueue_unique_ptr_i32::Enqueue(&raw mut queue, make_unique_i32_i32_ref_0(i));
+            base_GrowingCircularQueue_213cd::<unique_ptr_i32>::Enqueue_unique_ptr_i32(
+                &raw mut queue,
+                make_unique_T_712::<i32>(i),
+            );
             i = i.wrapping_add(1);
         }
         {
@@ -1488,7 +1523,7 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                 c"10u".as_ptr(),
                 c"queue.size()".as_ptr(),
                 &10,
-                &GrowingCircularQueue_unique_ptr_i32::size(&raw const queue),
+                &base_GrowingCircularQueue_213cd::<unique_ptr_i32>::size(&raw const queue),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1509,13 +1544,15 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
             }
         }
         let mut moved_queue =
-            GrowingCircularQueue_unique_ptr_i32::new_GrowingCircularQueue_unique_ptr_i32_ref(&raw mut queue);
+            base_GrowingCircularQueue_213cd::<unique_ptr_i32>::new_GrowingCircularQueue_unique_ptr_i32_ref(
+                &raw mut queue,
+            );
         let _moved_queue = rt::guard(&raw mut moved_queue);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(GrowingCircularQueue_unique_ptr_i32::empty(
-                    &raw const queue,
-                )),
+                assertion_result: AssertionResult::new_bool_0(
+                    base_GrowingCircularQueue_213cd::<unique_ptr_i32>::empty(&raw const queue),
+                ),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1529,9 +1566,10 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         119,
                         string::to_string_view({
@@ -1556,7 +1594,7 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                 c"0u".as_ptr(),
                 c"queue.size()".as_ptr(),
                 &0,
-                &GrowingCircularQueue_unique_ptr_i32::size(&raw const queue),
+                &base_GrowingCircularQueue_213cd::<unique_ptr_i32>::size(&raw const queue),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1583,7 +1621,7 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                 c"0u".as_ptr(),
                 c"queue.capacity()".as_ptr(),
                 &0,
-                &GrowingCircularQueue_unique_ptr_i32::capacity(&raw const queue),
+                &base_GrowingCircularQueue_213cd::<unique_ptr_i32>::capacity(&raw const queue),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1610,7 +1648,7 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                 c"10u".as_ptr(),
                 c"moved_queue.size()".as_ptr(),
                 &10,
-                &GrowingCircularQueue_unique_ptr_i32::size(&raw const moved_queue),
+                &base_GrowingCircularQueue_213cd::<unique_ptr_i32>::size(&raw const moved_queue),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1633,7 +1671,8 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
         let mut i: i32 = 0;
         while i < 5 {
             {
-                let mut val = GrowingCircularQueue_unique_ptr_i32::Dequeue(&raw mut moved_queue);
+                let mut val =
+                    base_GrowingCircularQueue_213cd::<unique_ptr_i32>::base_Dequeue_5139a(&raw mut moved_queue);
                 let _val = rt::guard(&raw mut val);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -1670,7 +1709,7 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                         c"i".as_ptr(),
                         c"*val".as_ptr(),
                         &raw const i,
-                        val.op_deref_i32_ptr_0(),
+                        val.op_deref(),
                     );
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1700,7 +1739,7 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                 c"5u".as_ptr(),
                 c"moved_queue.size()".as_ptr(),
                 &5,
-                &GrowingCircularQueue_unique_ptr_i32::size(&raw const moved_queue),
+                &base_GrowingCircularQueue_213cd::<unique_ptr_i32>::size(&raw const moved_queue),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1720,12 +1759,12 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                 }
             }
         }
-        GrowingCircularQueue_unique_ptr_i32::Clear(&raw mut moved_queue);
+        base_GrowingCircularQueue_213cd::<unique_ptr_i32>::Clear(&raw mut moved_queue);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(GrowingCircularQueue_unique_ptr_i32::empty(
-                    &raw const moved_queue,
-                )),
+                assertion_result: AssertionResult::new_bool_0(
+                    base_GrowingCircularQueue_213cd::<unique_ptr_i32>::empty(&raw const moved_queue),
+                ),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1739,9 +1778,10 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                     AssertHelper::ctor_string_view(
                         t_28.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         132,
                         string::to_string_view({
@@ -1766,7 +1806,7 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                 c"0u".as_ptr(),
                 c"moved_queue.size()".as_ptr(),
                 &0,
-                &GrowingCircularQueue_unique_ptr_i32::size(&raw const moved_queue),
+                &base_GrowingCircularQueue_213cd::<unique_ptr_i32>::size(&raw const moved_queue),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1787,7 +1827,10 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
             }
         }
         // Reusable after Clear().
-        GrowingCircularQueue_unique_ptr_i32::Enqueue(&raw mut moved_queue, make_unique_i32_i32_0(42));
+        base_GrowingCircularQueue_213cd::<unique_ptr_i32>::Enqueue_unique_ptr_i32(
+            &raw mut moved_queue,
+            make_unique_T_712::<i32>(42),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1795,7 +1838,7 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                 c"1u".as_ptr(),
                 c"moved_queue.size()".as_ptr(),
                 &1,
-                &GrowingCircularQueue_unique_ptr_i32::size(&raw const moved_queue),
+                &base_GrowingCircularQueue_213cd::<unique_ptr_i32>::size(&raw const moved_queue),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1822,7 +1865,9 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                 c"42".as_ptr(),
                 c"*moved_queue.Dequeue()".as_ptr(),
                 &42,
-                rt::scoped(GrowingCircularQueue_unique_ptr_i32::Dequeue(&raw mut moved_queue)).0.op_deref_i32_ptr_0(),
+                rt::scoped(base_GrowingCircularQueue_213cd::<unique_ptr_i32>::base_Dequeue_5139a(&raw mut moved_queue))
+                    .0
+                    .op_deref(),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1844,9 +1889,9 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(GrowingCircularQueue_unique_ptr_i32::empty(
-                    &raw const moved_queue,
-                )),
+                assertion_result: AssertionResult::new_bool_0(
+                    base_GrowingCircularQueue_213cd::<unique_ptr_i32>::empty(&raw const moved_queue),
+                ),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1860,9 +1905,10 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                     AssertHelper::ctor_string_view(
                         t_41.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         139,
                         string::to_string_view({
@@ -1892,7 +1938,7 @@ pub unsafe fn start_GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b3b3);
-        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoveOnlyElementsAndClear".as_ptr(),
@@ -1905,7 +1951,7 @@ pub unsafe fn start_GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1914,16 +1960,18 @@ pub unsafe fn start_GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test_test_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                 111,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                 111,
             ),
             unique_ptr_b3b3::release({
-                *t_4.p() = make_unique_787a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test>>(
+                    TestFactoryImpl::<GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test>::internal_new_8103c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1948,13 +1996,13 @@ impl CountingAllocator_i32 {
     #[inline]
     pub unsafe fn allocate(this: *mut Self, n: usize) -> *mut i32 {
         *(*this).active_bytes_ = (*(*this).active_bytes_).wrapping_add(n.wrapping_mul(size_of::<i32>()));
-        allocator_i32::allocate(&mut rt::zeroed!(allocator_i32), n)
+        allocator::<i32>::__Cr_allocate_usize_4c8a3(&mut rt::zeroed!(allocator<i32>), n)
     }
 
     #[inline]
     pub unsafe fn deallocate(this: *mut Self, p: *mut i32, n: usize) {
         *(*this).active_bytes_ = (*(*this).active_bytes_).wrapping_sub(n.wrapping_mul(size_of::<i32>()));
-        allocator_i32::deallocate(&mut rt::zeroed!(allocator_i32), p, n);
+        allocator::<i32>::__Cr_deallocate_T_usize_9d1a1(&mut rt::zeroed!(allocator<i32>), p, n);
     }
 }
 
@@ -2004,8 +2052,9 @@ impl GrowingCircularQueueTest_CustomAllocator_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut active_bytes: usize = 0;
         {
-            let mut queue =
-                GrowingCircularQueue_i32_CountingAllocator_i32::new(CountingAllocator_i32::new(&raw mut active_bytes));
+            let mut queue = base_GrowingCircularQueue_a8fd5::<i32, CountingAllocator_i32>::new(
+                CountingAllocator_i32::new(&raw mut active_bytes),
+            );
             let _queue = rt::guard(&raw mut queue);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -2035,7 +2084,7 @@ impl GrowingCircularQueueTest_CustomAllocator_Test {
                 }
             }
             for i in 0..10i32 {
-                GrowingCircularQueue_i32_CountingAllocator_i32::Enqueue(&raw mut queue, i);
+                base_GrowingCircularQueue_a8fd5::<i32, CountingAllocator_i32>::Enqueue(&raw mut queue, i);
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -2043,7 +2092,7 @@ impl GrowingCircularQueueTest_CustomAllocator_Test {
                     &raw mut gtest_ar,
                     c"queue.capacity() * sizeof(int)".as_ptr(),
                     c"active_bytes".as_ptr(),
-                    &GrowingCircularQueue_i32_CountingAllocator_i32::capacity(&raw const queue)
+                    &base_GrowingCircularQueue_a8fd5::<i32, CountingAllocator_i32>::capacity(&raw const queue)
                         .wrapping_mul(size_of::<i32>()),
                     &raw const active_bytes,
                 );
@@ -2074,7 +2123,7 @@ impl GrowingCircularQueueTest_CustomAllocator_Test {
                         c"i".as_ptr(),
                         c"queue.Dequeue()".as_ptr(),
                         &raw const i,
-                        &GrowingCircularQueue_i32_CountingAllocator_i32::Dequeue(&raw mut queue),
+                        &base_GrowingCircularQueue_a8fd5::<i32, CountingAllocator_i32>::Dequeue(&raw mut queue),
                     );
                     let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2135,7 +2184,7 @@ pub unsafe fn start_GrowingCircularQueueTest_CustomAllocator_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a8e);
-        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomAllocator".as_ptr(),
@@ -2148,7 +2197,7 @@ pub unsafe fn start_GrowingCircularQueueTest_CustomAllocator_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2157,16 +2206,18 @@ pub unsafe fn start_GrowingCircularQueueTest_CustomAllocator_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                 168,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                 168,
             ),
             unique_ptr_0a8e::release({
-                *t_4.p() = make_unique_3915();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GrowingCircularQueueTest_CustomAllocator_Test>>(
+                    TestFactoryImpl::<GrowingCircularQueueTest_CustomAllocator_Test>::internal_new_b44ec(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

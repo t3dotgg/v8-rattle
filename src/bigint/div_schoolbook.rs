@@ -11,7 +11,7 @@
 //
 // [1] https://golang.org/LICENSE
 //
-// From src/bigint/div-schoolbook.cc, src/bigint/div-schoolbook.rs
+// From src/bigint/div-schoolbook.cc
 
 use crate::src::bigint::bigint::{Digits, Processor, RWDigits, digit_add2, digit_add3, digit_div, digit_mul};
 use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits};
@@ -59,7 +59,7 @@ impl MultiplicativeDigitDiv {
         // 3. q1 ← (q1 + 1) mod β
         q1 = q1.wrapping_add(1);
         // 4. r ← (u0 − q1*d) mod β
-        let mut r: usize = low.wrapping_sub(q1.wrapping_mul((*this).divisor_));
+        let mut r = low.wrapping_sub(q1.wrapping_mul((*this).divisor_));
         // 5. if r > q0:  // Unpredictable condition
         if r > q0 {
             // 6. q1 ← (q1 − 1) mod β
@@ -81,7 +81,7 @@ impl MultiplicativeDigitDiv {
 
     #[inline]
     pub unsafe fn ComputeInverse(divisor: usize) -> usize {
-        let high: usize = !divisor;
+        let high = !divisor;
         let low: usize = !0;
         // Single {div} machine instruction via inline assembly.
         let mut remainder: usize = 0;

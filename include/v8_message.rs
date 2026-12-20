@@ -4,7 +4,9 @@
 //
 // From include/v8-message.h
 
-use crate::include::v8_local_handle::{Local_Data, Local_Value};
+use crate::include::v8_data::Data;
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_value::Value;
 
 // *
 // The optional attributes of ScriptOrigin.
@@ -65,29 +67,29 @@ impl ScriptOriginOptions {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptOrigin {
-    pub resource_name_: Local_Value,
+    pub resource_name_: Local<Value>,
     pub resource_line_offset_: i32,
     pub resource_column_offset_: i32,
     pub options_: ScriptOriginOptions,
     pub script_id_: i32,
-    pub source_map_url_: Local_Value,
-    pub host_defined_options_: Local_Data,
+    pub source_map_url_: Local<Value>,
+    pub host_defined_options_: Local<Data>,
 }
 
 impl ScriptOrigin {
     #[inline(always)]
     pub unsafe fn ctor(
         this: *mut Self,
-        resource_name: Local_Value,
+        resource_name: Local<Value>,
         resource_line_offset: i32,
         resource_column_offset: i32,
         resource_is_shared_cross_origin: bool,
         script_id: i32,
-        source_map_url: Local_Value,
+        source_map_url: Local<Value>,
         resource_is_opaque: bool,
         is_wasm: bool,
         is_module: bool,
-        host_defined_options: Local_Data,
+        host_defined_options: Local<Data>,
     ) {
         (*this).resource_name_ = resource_name;
         (*this).resource_line_offset_ = resource_line_offset;
@@ -124,10 +126,10 @@ impl Message {
 
 impl ScriptOrigin {
     #[inline(always)]
-    pub unsafe fn ResourceName(this: *const Self) -> Local_Value { (*this).resource_name_ }
+    pub unsafe fn ResourceName(this: *const Self) -> Local<Value> { (*this).resource_name_ }
 
     #[inline(always)]
-    pub unsafe fn GetHostDefinedOptions(this: *const Self) -> Local_Data { (*this).host_defined_options_ }
+    pub unsafe fn GetHostDefinedOptions(this: *const Self) -> Local<Data> { (*this).host_defined_options_ }
 
     #[inline(always)]
     pub unsafe fn LineOffset(this: *const Self) -> i32 { (*this).resource_line_offset_ }
@@ -139,5 +141,5 @@ impl ScriptOrigin {
     pub unsafe fn ScriptId(this: *const Self) -> i32 { (*this).script_id_ }
 
     #[inline(always)]
-    pub unsafe fn SourceMapUrl(this: *const Self) -> Local_Value { (*this).source_map_url_ }
+    pub unsafe fn SourceMapUrl(this: *const Self) -> Local<Value> { (*this).source_map_url_ }
 }

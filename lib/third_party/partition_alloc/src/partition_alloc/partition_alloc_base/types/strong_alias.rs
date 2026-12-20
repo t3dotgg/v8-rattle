@@ -4,6 +4,8 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/partition_alloc_base/types/strong_alias.h
 
+use crate::opaque::EnableMemoryTaggingTag;
+
 // A type-safe alternative for a typedef or a 'using' directive.
 //
 // C++ currently does not support type-safe typedefs, despite multiple proposals
@@ -65,49 +67,17 @@
 //   used as a wrapper of base::UnguessableToken.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EnableBrp {
+pub struct StrongAlias<TagType> {
     pub value_: bool,
+    pub _of: std::marker::PhantomData<TagType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EnableMemoryTagging {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EnableTighterAlignedAllocBound {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EventuallyZeroFreedMemory {
-    pub value_: bool,
-}
-
-impl EnableBrp {
+impl<TagType: Copy> StrongAlias<TagType> {
     #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
+    pub unsafe fn new(v: bool) -> Self { Self { value_: v, _of: std::marker::PhantomData } }
 }
 
-impl EnableMemoryTagging {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl EnableTighterAlignedAllocBound {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl EventuallyZeroFreedMemory {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl EnableMemoryTagging {
+impl StrongAlias<EnableMemoryTaggingTag> {
     #[inline]
     pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
 }

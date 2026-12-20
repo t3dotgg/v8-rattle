@@ -4,13 +4,17 @@
 //
 // From src/heap/cppgc-internal/process-heap-statistics.cc, src/heap/cppgc-internal/process-heap-statistics.h
 
-use crate::lib::__atomic::atomic::{__atomic_base_usize_1, atomic_usize};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector_AllocationObserver;
 
-pub static ProcessHeapStatistics_total_allocated_space_: rt::Global<atomic_usize> = rt::Global::zeroed();
+pub static ProcessHeapStatistics_total_allocated_space_: rt::Global<
+    __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+> = rt::Global::zeroed();
 
-pub static ProcessHeapStatistics_total_allocated_object_size_: rt::Global<atomic_usize> = rt::Global::zeroed();
+pub static ProcessHeapStatistics_total_allocated_object_size_: rt::Global<
+    __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+> = rt::Global::zeroed();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -98,8 +102,8 @@ impl ProcessHeapStatisticsUpdater {
     // For cppgc::ProcessHeapStatistics
     #[inline]
     pub unsafe fn IncreaseTotalAllocatedObjectSize(delta: usize) {
-        __atomic_base_usize_1::fetch_add(
-            ProcessHeapStatistics_total_allocated_object_size_.p() as *mut __atomic_base_usize_1,
+        __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+            ProcessHeapStatistics_total_allocated_object_size_.p() as *mut __Cr___atomic_base_b8bb1<usize>,
             delta,
             memory_order_relaxed,
         );
@@ -107,8 +111,8 @@ impl ProcessHeapStatisticsUpdater {
 
     #[inline]
     pub unsafe fn DecreaseTotalAllocatedObjectSize(delta: usize) {
-        __atomic_base_usize_1::fetch_sub(
-            ProcessHeapStatistics_total_allocated_object_size_.p() as *mut __atomic_base_usize_1,
+        __Cr___atomic_base_b8bb1::<usize>::fetch_sub_usize(
+            ProcessHeapStatistics_total_allocated_object_size_.p() as *mut __Cr___atomic_base_b8bb1<usize>,
             delta,
             memory_order_relaxed,
         );
@@ -116,8 +120,8 @@ impl ProcessHeapStatisticsUpdater {
 
     #[inline]
     pub unsafe fn IncreaseTotalAllocatedSpace(delta: usize) {
-        __atomic_base_usize_1::fetch_add(
-            ProcessHeapStatistics_total_allocated_space_.p() as *mut __atomic_base_usize_1,
+        __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+            ProcessHeapStatistics_total_allocated_space_.p() as *mut __Cr___atomic_base_b8bb1<usize>,
             delta,
             memory_order_relaxed,
         );
@@ -125,8 +129,8 @@ impl ProcessHeapStatisticsUpdater {
 
     #[inline]
     pub unsafe fn DecreaseTotalAllocatedSpace(delta: usize) {
-        __atomic_base_usize_1::fetch_sub(
-            ProcessHeapStatistics_total_allocated_space_.p() as *mut __atomic_base_usize_1,
+        __Cr___atomic_base_b8bb1::<usize>::fetch_sub_usize(
+            ProcessHeapStatistics_total_allocated_space_.p() as *mut __Cr___atomic_base_b8bb1<usize>,
             delta,
             memory_order_relaxed,
         );

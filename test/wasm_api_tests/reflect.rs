@@ -5,18 +5,20 @@
 // From test/wasm-api-tests/reflect.cc
 
 use crate::imports::strncmp;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_de2d};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::codegen::signature::FunctionSig;
+use crate::src::codegen::signature::Signature;
 use crate::src::wasm::value_type::{ValueType, kWasmExternRef, kWasmF32, kWasmF64, kWasmFuncRef, kWasmI32, kWasmI64};
 use crate::src::wasm::wasm_constants::{kExternalMemory, kExternalTable};
 use crate::src::wasm::wasm_init_expr::WasmInitExpr;
 use crate::src::wasm::wasm_module::address_type;
 use crate::src::wasm::wasm_module_builder::WasmModuleBuilder;
 use crate::src::wasm::wasm_opcodes::kExprUnreachable;
-use crate::test_::common::copies::lib::__memory::unique_ptr::{make_unique_a8ad, unique_ptr_de2d};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCapiTest;
 use crate::test_::wasm_api_tests::wasm_api_test::WasmCapiTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -25,13 +27,13 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_WasmCapiTest, SuiteApiResolver_WasmCapiTest, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 use crate::third_party::wasm_api::wasm::{
-    ExportType, Extern, ExternType, Func, FuncType, GlobalType, MemoryType, Module, Name, TableType, ValType,
-    extern_kind, mutability, val_kind, vec_Extern_ptr, vec_unique_ptr_ExportType_destroyer,
-    vec_unique_ptr_Extern_destroyer, vec_unique_ptr_ValType_destroyer,
+    ExportType, Extern, ExternType, Func, FuncType, GlobalType, MemoryType, Module, TableType, ValType, extern_kind,
+    mutability, val_kind, vec, vec_unique_ptr_ExportType_destroyer, vec_unique_ptr_Extern_destroyer,
+    vec_unique_ptr_ValType_destroyer,
 };
 
 pub static kFuncName: rt::Global<*const i8> = rt::Global::new(c"func1".as_ptr());
@@ -42,7 +44,7 @@ pub static kTableName: rt::Global<*const i8> = rt::Global::new(c"table3".as_ptr(
 
 pub static kMemoryName: rt::Global<*const i8> = rt::Global::new(c"memory4".as_ptr());
 
-pub unsafe fn ExpectName(expected: *const i8, name: *const Name) {
+pub unsafe fn ExpectName(expected: *const i8, name: *const vec<i8>) {
     let len: usize = rt::strlen(expected);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -51,7 +53,7 @@ pub unsafe fn ExpectName(expected: *const i8, name: *const Name) {
             c"len".as_ptr(),
             c"name.size()".as_ptr(),
             &raw const len,
-            &Name::size(name),
+            &vec::<i8>::size(name),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -78,7 +80,7 @@ pub unsafe fn ExpectName(expected: *const i8, name: *const Name) {
             c"0".as_ptr(),
             c"strncmp(expected, name.get(), len)".as_ptr(),
             &0,
-            &strncmp(expected, Name::get_const(name), len),
+            &strncmp(expected, vec::<i8>::get_const(name), len),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -146,10 +148,10 @@ impl WasmCapiTest_Reflect_Test {
             kWasmF32.to_ValueType(),
             kWasmF64.to_ValueType(),
         ];
-        let mut sig = FunctionSig::new(2, 4, &raw mut types as *const ValueType);
+        let mut sig = Signature::<ValueType>::new(2, 4, &raw mut types as *const ValueType);
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view::__Cr_new_i8_ptr_1bb49(*kFuncName.p()),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*kFuncName.p()),
             &raw mut code as *mut u8,
             size_of::<[u8; 1]>(),
             &raw mut sig,
@@ -159,7 +161,7 @@ impl WasmCapiTest_Reflect_Test {
             kWasmF64.to_ValueType(),
             false,
             WasmInitExpr::new_f64(0.0),
-            string_view::__Cr_new_i8_ptr_1bb49(*kGlobalName.p()),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*kGlobalName.p()),
         );
         WasmModuleBuilder::AddTable_ValueType_u32_u32_AddressType(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
@@ -170,25 +172,25 @@ impl WasmCapiTest_Reflect_Test {
         );
         WasmModuleBuilder::AddExport_ImportExportKindCode(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            string_view::__Cr_new_i8_ptr_1bb49(*kTableName.p()),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*kTableName.p()),
             kExternalTable,
             0,
         );
         WasmModuleBuilder::AddMemory(WasmCapiTest::builder(this as *mut WasmCapiTest), 1);
         WasmModuleBuilder::AddExport_ImportExportKindCode(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            string_view::__Cr_new_i8_ptr_1bb49(*kMemoryName.p()),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*kMemoryName.p()),
             kExternalMemory,
             0,
         );
-        let mut imports = rt::room!(vec_Extern_ptr);
-        vec_Extern_ptr::make_uninitialized(&raw mut imports, 0);
+        let mut imports = rt::room!(vec<*mut Extern>);
+        vec::<*mut Extern>::wasm_make_uninitialized_usize_5e58d(&raw mut imports, 0);
         let _imports = rt::guard(&raw mut imports);
         WasmCapiTest::Instantiate(this as *mut WasmCapiTest, &raw mut imports);
         rt::local!(export_types, vec_unique_ptr_ExportType_destroyer);
         Module::exports(export_types, WasmCapiTest::module(this as *mut WasmCapiTest));
         let _export_types = rt::guard(export_types);
-        let exports: *const vec_unique_ptr_Extern_destroyer = WasmCapiTest::exports(this as *mut WasmCapiTest);
+        let exports = WasmCapiTest::exports(this as *mut WasmCapiTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -245,12 +247,15 @@ impl WasmCapiTest_Reflect_Test {
         }
         let mut i: usize = 0;
         while i < vec_unique_ptr_Extern_destroyer::size(exports) {
-            let kind = Extern::kind((*vec_unique_ptr_Extern_destroyer::op_index_const(exports, i)).op_arrow());
-            let extern_type =
-                ExportType::type_((*vec_unique_ptr_ExportType_destroyer::op_index(export_types, i)).op_arrow());
+            let kind = Extern::kind(
+                (*vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_const_964e9(exports, i)).op_arrow(),
+            );
+            let extern_type = ExportType::type_(
+                (*vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(export_types, i)).op_arrow(),
+            );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_ExternKind_ExternKind(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                     &raw mut gtest_ar,
                     c"kind".as_ptr(),
                     c"extern_type->kind()".as_ptr(),
@@ -278,10 +283,12 @@ impl WasmCapiTest_Reflect_Test {
             if kind == extern_kind::FUNC {
                 ExpectName(
                     *kFuncName.p(),
-                    ExportType::name((*vec_unique_ptr_ExportType_destroyer::op_index(export_types, i)).op_arrow()),
+                    ExportType::name(
+                        (*vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(export_types, i)).op_arrow(),
+                    ),
                 );
                 let type_ = ExternType::func_const(extern_type);
-                let params: *const vec_unique_ptr_ValType_destroyer = FuncType::params(type_);
+                let params = FuncType::params(type_);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_usize(
@@ -311,12 +318,14 @@ impl WasmCapiTest_Reflect_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_ValKind_ValKind(
+                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::I32".as_ptr(),
                         c"params[0]->kind()".as_ptr(),
                         &val_kind::I32,
-                        &ValType::kind((*vec_unique_ptr_ValType_destroyer::op_index_const(params, 0)).op_arrow()),
+                        &ValType::kind(
+                            (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(params, 0)).op_arrow(),
+                        ),
                     );
                     let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -338,12 +347,14 @@ impl WasmCapiTest_Reflect_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_ValKind_ValKind(
+                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::I64".as_ptr(),
                         c"params[1]->kind()".as_ptr(),
                         &val_kind::I64,
-                        &ValType::kind((*vec_unique_ptr_ValType_destroyer::op_index_const(params, 1)).op_arrow()),
+                        &ValType::kind(
+                            (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(params, 1)).op_arrow(),
+                        ),
                     );
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -365,12 +376,14 @@ impl WasmCapiTest_Reflect_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_ValKind_ValKind(
+                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::F32".as_ptr(),
                         c"params[2]->kind()".as_ptr(),
                         &val_kind::F32,
-                        &ValType::kind((*vec_unique_ptr_ValType_destroyer::op_index_const(params, 2)).op_arrow()),
+                        &ValType::kind(
+                            (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(params, 2)).op_arrow(),
+                        ),
                     );
                     let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -392,12 +405,14 @@ impl WasmCapiTest_Reflect_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_ValKind_ValKind(
+                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::F64".as_ptr(),
                         c"params[3]->kind()".as_ptr(),
                         &val_kind::F64,
-                        &ValType::kind((*vec_unique_ptr_ValType_destroyer::op_index_const(params, 3)).op_arrow()),
+                        &ValType::kind(
+                            (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(params, 3)).op_arrow(),
+                        ),
                     );
                     let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -417,7 +432,7 @@ impl WasmCapiTest_Reflect_Test {
                         }
                     }
                 }
-                let results: *const vec_unique_ptr_ValType_destroyer = FuncType::results(type_);
+                let results = FuncType::results(type_);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_usize(
@@ -447,12 +462,14 @@ impl WasmCapiTest_Reflect_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_ValKind_ValKind(
+                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::I32".as_ptr(),
                         c"results[0]->kind()".as_ptr(),
                         &val_kind::I32,
-                        &ValType::kind((*vec_unique_ptr_ValType_destroyer::op_index_const(results, 0)).op_arrow()),
+                        &ValType::kind(
+                            (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(results, 0)).op_arrow(),
+                        ),
                     );
                     let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -474,12 +491,14 @@ impl WasmCapiTest_Reflect_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_ValKind_ValKind(
+                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::EXTERNREF".as_ptr(),
                         c"results[1]->kind()".as_ptr(),
                         &val_kind::EXTERNREF,
-                        &ValType::kind((*vec_unique_ptr_ValType_destroyer::op_index_const(results, 1)).op_arrow()),
+                        &ValType::kind(
+                            (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(results, 1)).op_arrow(),
+                        ),
                     );
                     let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -499,8 +518,9 @@ impl WasmCapiTest_Reflect_Test {
                         }
                     }
                 }
-                let func = Extern::func((*vec_unique_ptr_Extern_destroyer::op_index_const(exports, i)).op_arrow())
-                    as *const Func;
+                let func = Extern::func(
+                    (*vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_const_964e9(exports, i)).op_arrow(),
+                ) as *const Func;
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_usize(
@@ -558,12 +578,14 @@ impl WasmCapiTest_Reflect_Test {
             } else if kind == extern_kind::GLOBAL {
                 ExpectName(
                     *kGlobalName.p(),
-                    ExportType::name((*vec_unique_ptr_ExportType_destroyer::op_index(export_types, i)).op_arrow()),
+                    ExportType::name(
+                        (*vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(export_types, i)).op_arrow(),
+                    ),
                 );
                 let type_ = ExternType::global_const(extern_type);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_ValKind_ValKind(
+                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::F64".as_ptr(),
                         c"type->content()->kind()".as_ptr(),
@@ -590,7 +612,7 @@ impl WasmCapiTest_Reflect_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_Mutability_Mutability(
+                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                         &raw mut gtest_ar,
                         c"::wasm::Mutability::CONST".as_ptr(),
                         c"type->mutability()".as_ptr(),
@@ -618,12 +640,14 @@ impl WasmCapiTest_Reflect_Test {
             } else if kind == extern_kind::TABLE {
                 ExpectName(
                     *kTableName.p(),
-                    ExportType::name((*vec_unique_ptr_ExportType_destroyer::op_index(export_types, i)).op_arrow()),
+                    ExportType::name(
+                        (*vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(export_types, i)).op_arrow(),
+                    ),
                 );
                 let type_ = ExternType::table_const(extern_type);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_ValKind_ValKind(
+                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::FUNCREF".as_ptr(),
                         c"type->element()->kind()".as_ptr(),
@@ -706,7 +730,9 @@ impl WasmCapiTest_Reflect_Test {
             } else if kind == extern_kind::MEMORY {
                 ExpectName(
                     *kMemoryName.p(),
-                    ExportType::name((*vec_unique_ptr_ExportType_destroyer::op_index(export_types, i)).op_arrow()),
+                    ExportType::name(
+                        (*vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(export_types, i)).op_arrow(),
+                    ),
                 );
                 let type_ = ExternType::memory_const(extern_type);
                 let limits = *MemoryType::limits(type_);
@@ -786,7 +812,7 @@ pub unsafe fn start_WasmCapiTest_Reflect_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de2d);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Reflect".as_ptr(),
@@ -799,7 +825,7 @@ pub unsafe fn start_WasmCapiTest_Reflect_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -808,10 +834,19 @@ pub unsafe fn start_WasmCapiTest_Reflect_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmCapiTest(),
-            SuiteApiResolver_WasmCapiTest::GetSetUpCaseOrSuite(c"../../test/wasm-api-tests/reflect.cc".as_ptr(), 36),
-            SuiteApiResolver_WasmCapiTest::GetTearDownCaseOrSuite(c"../../test/wasm-api-tests/reflect.cc".as_ptr(), 36),
+            SuiteApiResolver::<WasmCapiTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
+                36,
+            ),
+            SuiteApiResolver::<WasmCapiTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
+                36,
+            ),
             unique_ptr_de2d::release({
-                *t_4.p() = make_unique_a8ad();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCapiTest_Reflect_Test>>(TestFactoryImpl::<
+                    WasmCapiTest_Reflect_Test,
+                >::internal_new_3dfe0(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -6,14 +6,18 @@
 
 use crate::include::v8_internal::{KB, MB, kNullAddress};
 use crate::include::v8_platform::PageAllocator;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__vector::vector::vector_usize;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_491f};
+use crate::lib::__vector::vector::{vector_8ec1, vector_ElementOfImplCorpusType};
+use crate::lib::bitset::bitset_16383;
+use crate::lib::list::{__Cr_op_ne_T_T_62e59, __list_iterator, list_JumpTablePatcher, list_JumpTableRunner};
 use crate::lib::string::string;
 use crate::lib::variant::variant_Zone_ptr_AccountingAllocator_ptr;
+use crate::opaque::CodeObjectRequiredTag;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::{Thread, Thread_Options};
-use crate::src::base::strong_alias::CodeObjectRequired;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::codegen::assembler::{AssemblerOptions, ExternalAssemblerBuffer, builtin_call_jump_mode};
 use crate::src::codegen::flush_instruction_cache::FlushInstructionCache;
@@ -21,34 +25,24 @@ use crate::src::codegen::label::Label;
 use crate::src::codegen::reloc_info::RelocInfo;
 use crate::src::codegen::x64::assembler_x64::{Assembler, Immediate, Operand, not_zero};
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
-use crate::src::codegen::x64::register_x64::{Register, kReturnRegister0};
+use crate::src::codegen::x64::register_x64::kReturnRegister0;
 use crate::src::common::code_memory_access::{RwxMemoryWriteScopeForTesting, WritableJumpTablePair};
 use crate::src::common::globals::kDefaultMaxWasmCodeSpaceSizeMb;
 use crate::src::execution::isolate::Isolate;
+use crate::src::execution::simulator::internal_GeneratedCode_f6563;
 use crate::src::flags::flags::FlagValues;
 use crate::src::utils::allocation::{GetPlatformPageAllocator, SetPermissions, jit_permission};
 use crate::src::utils::utils::ZapCode;
 use crate::src::wasm::jump_table_assembler::JumpTableAssembler;
 use crate::test_::common::assembler_tester::{AllocateAssemblerBuffer, TestingAssemblerBuffer};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_0eee, unique_ptr_491f};
-use crate::test_::unittests::copies::lib::__vector::vector::vector_8ec1;
-use crate::test_::unittests::copies::lib::bitset::bitset_16383;
-use crate::test_::unittests::copies::lib::list::{
-    __list_iterator_JumpTablePatcher_void_ptr, __list_iterator_JumpTableRunner_void_ptr, list_JumpTablePatcher,
-    list_JumpTableRunner, op_ne___list_iterator_JumpTablePatcher_void_ptr_ref,
-    op_ne___list_iterator_JumpTableRunner_void_ptr_ref,
-};
-use crate::test_::unittests::copies::src::execution::simulator::GeneratedCode_void;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_29ef, SuiteApiResolver_5e54,
-};
-use crate::test_::unittests::test_utils::v8_TestWithIsolate;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_29ef;
+use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::test_::unittests::wasm::wasm_runner::WithWasmTrapHandlerMixin_TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -95,7 +89,7 @@ pub unsafe fn AllocateJumpTableThunk(
             break;
         }
     }
-    bitset_16383::set(used_slots, buffer_index as usize, true);
+    bitset_16383::set_usize(used_slots, buffer_index as usize, true);
     thunk_slot_buffer.add((buffer_index as usize).wrapping_mul(kThunkBufferSize)) as usize
 }
 
@@ -106,7 +100,7 @@ pub unsafe fn CompileJumpTableThunk(isolate: *mut Isolate, thunk: usize, jump_ta
     rt::local!(masm, MacroAssembler);
     MacroAssembler::ctor_variant_Zone_ptr_AccountingAllocator_ptr_Assemb(
         masm,
-        variant_Zone_ptr_AccountingAllocator_ptr::new_2c4c(Isolate::allocator(isolate)),
+        variant_Zone_ptr_AccountingAllocator_ptr::__Cr_new_T_1199_7e8d7(Isolate::allocator(isolate)),
         AssemblerOptions {
             record_reloc_info_for_serialization: true,
             enable_root_relative_access: false,
@@ -120,12 +114,12 @@ pub unsafe fn CompileJumpTableThunk(isolate: *mut Isolate, thunk: usize, jump_ta
             emit_code_comments: FlagValues::code_comments.to_bool(),
             is_wasm: false,
         },
-        CodeObjectRequired::new(false),
+        StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(false),
         ExternalAssemblerBuffer(thunk as *mut rt::c_void, kThunkBufferSize as i32),
     );
     let _masm = rt::guard(masm);
     let mut exit = Label::new();
-    let scratch: Register = kReturnRegister0;
+    let scratch = kReturnRegister0;
     let stop_bit_address = global_stop_bit.p() as usize;
     MacroAssembler::Move_Register_usize_Mode(masm, scratch, stop_bit_address, RelocInfo::NO_INFO);
     Assembler::testl_Operand_Immediate(
@@ -198,7 +192,12 @@ impl JumpTableRunner {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        GeneratedCode_void::Call(&mut GeneratedCode_void::FromAddress((*this).isolate_, (*this).slot_address_));
+        internal_GeneratedCode_f6563::<(), unsafe fn()>::internal_Call_b2755(
+            &mut internal_GeneratedCode_f6563::<(), unsafe fn()>::internal_FromAddress_Isolate_ptr_usize_d2185(
+                (*this).isolate_,
+                (*this).slot_address_,
+            ),
+        );
     }
 }
 
@@ -263,7 +262,7 @@ impl JumpTablePatcher {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let slot_address: usize =
+        let slot_address =
             (*this).slot_start_.wrapping_add(JumpTableAssembler::JumpSlotIndexToOffset((*this).slot_index_) as usize);
         // First, emit code to the two thunks.
         for thunk in rt::values_in(&raw const (*this).thunks_) {
@@ -281,8 +280,8 @@ impl JumpTablePatcher {
         let _jump_table_pair = rt::guard(jump_table_pair);
         let kNumberOfPatchIterations: i32 = 64;
         for i in 0..kNumberOfPatchIterations {
-            let _jump_table_guard = rt::scoped(MutexGuard::new((*this).jump_table_mutex_));
-            let slot_addr: usize = (*this)
+            let _jump_table_guard = rt::scoped(LockGuard::<Mutex>::new((*this).jump_table_mutex_));
+            let slot_addr = (*this)
                 .slot_start_
                 .wrapping_add(JumpTableAssembler::JumpSlotIndexToOffset((*this).slot_index_) as usize);
             JumpTableAssembler::PatchJumpTableSlot(
@@ -334,7 +333,9 @@ pub static JumpTableAssemblerTest_JumpTablePatchingStress_Test_VTABLE: rt::Const
 impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithWasmTrapHandlerMixin_TestWithIsolate::ctor(this as *mut WithWasmTrapHandlerMixin_TestWithIsolate);
+        WithWasmTrapHandlerMixin_TestWithIsolate::wasm_ctor_d0668(
+            this as *mut WithWasmTrapHandlerMixin_TestWithIsolate,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpTableAssemblerTest_JumpTablePatchingStress_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -351,7 +352,7 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
         let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
         let thunk_slot_buffer: *mut u8 = TestingAssemblerBuffer::start(this_1).offset(kBufferSlotStartOffset as isize);
         rt::local!(used_thunk_slots, bitset_16383);
-        bitset_16383::ctor(used_thunk_slots);
+        bitset_16383::__Cr_ctor_3823c(used_thunk_slots);
         TestingAssemblerBuffer::MakeWritableAndExecutable(buffer.op_arrow());
         // Iterate through jump-table slots to hammer at different alignments within
         // the jump-table, thereby increasing stress for variable-length ISAs.
@@ -363,7 +364,7 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
                 let slot_offset = JumpTableAssembler::JumpSlotIndexToOffset(slot as u32);
                 let mut thunk_buffers = vector_8ec1::new();
                 let _thunk_buffers = rt::guard(&raw mut thunk_buffers);
-                let mut patcher_thunks = vector_usize::__Cr_new_ed013();
+                let mut patcher_thunks = vector_ElementOfImplCorpusType::new();
                 let _patcher_thunks = rt::guard(&raw mut patcher_thunks);
                 {
                     let this_3 = buffer.op_arrow() as *const TestingAssemblerBuffer;
@@ -383,15 +384,17 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
                     let _jump_table_pair = rt::guard(jump_table_pair);
                     // Patch the jump table slot to jump to itself. This will later be patched
                     // by the patchers.
-                    let slot_addr: usize =
+                    let slot_addr =
                         slot_start.wrapping_add(JumpTableAssembler::JumpSlotIndexToOffset(slot as u32) as usize);
                     JumpTableAssembler::PatchJumpTableSlot(jump_table_pair, slot_addr, kNullAddress, slot_addr);
                 }
                 // For each patcher, generate two thunks where this patcher can emit code
                 // which finally jumps back to {slot} in the jump table.
-                for _ in 0..2i32.wrapping_mul(kNumberOfPatcherThreads) {
+                for _ in 0..2i32 * 3 {
                     let thunk = AllocateJumpTableThunk(
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         slot_start.wrapping_add(slot_offset as usize),
                         thunk_slot_buffer,
                         used_thunk_slots,
@@ -403,7 +406,7 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
                         let _write_scope = rt::guard(write_scope);
                         ZapCode(thunk, kThunkBufferSize);
                     }
-                    vector_usize::__Cr_push_back_usize_ref_dd770(&raw mut patcher_thunks, &raw const thunk);
+                    vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dd770(&raw mut patcher_thunks, thunk);
                 }
                 // Start multiple runner threads that execute the jump table slot
                 // concurrently.
@@ -414,7 +417,9 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
                 while runner < kNumberOfRunnerThreads {
                     list_JumpTableRunner::emplace_back_Isolate_ptr_usize_i32_ref(
                         runners,
-                        &mut v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        &mut WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         &mut slot_start.wrapping_add(slot_offset as usize),
                         &raw mut runner,
                     );
@@ -432,11 +437,16 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
                 for i in 0..kNumberOfPatcherThreads {
                     list_JumpTablePatcher::emplace_back_Isolate_ptr_7b2c(
                         patchers,
-                        &mut v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        &mut WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         &raw mut slot_start,
                         &raw mut slot,
-                        vector_usize::__Cr_op_index_usize_9ebea(&raw mut patcher_thunks, 2i32.wrapping_mul(i) as usize),
-                        vector_usize::__Cr_op_index_usize_9ebea(
+                        vector_ElementOfImplCorpusType::op_index(
+                            &raw mut patcher_thunks,
+                            2i32.wrapping_mul(i) as usize,
+                        ),
+                        vector_ElementOfImplCorpusType::op_index(
                             &raw mut patcher_thunks,
                             2i32.wrapping_mul(i).wrapping_add(1) as usize,
                         ),
@@ -446,32 +456,32 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
                 rt::store_volatile(global_stop_bit.p(), 0i32);
                 let mut begin_1 = list_JumpTableRunner::begin(runners);
                 let end_1 = list_JumpTableRunner::end(runners);
-                while op_ne___list_iterator_JumpTableRunner_void_ptr_ref(begin_1, end_1) {
-                    let mut runner: *mut JumpTableRunner = begin_1.op_deref();
+                while __Cr_op_ne_T_T_62e59::<JumpTableRunner>(begin_1, end_1) {
+                    let mut runner = begin_1.op_deref();
                     rt::check!(Thread::Start(runner as *mut Thread), V8_Fatal, c"runner.Start()");
-                    __list_iterator_JumpTableRunner_void_ptr::op_inc(&raw mut begin_1);
+                    __list_iterator::<JumpTableRunner>::op_inc(&raw mut begin_1);
                 }
                 let mut begin_2 = list_JumpTablePatcher::begin(patchers);
                 let end_2 = list_JumpTablePatcher::end(patchers);
-                while op_ne___list_iterator_JumpTablePatcher_void_ptr_ref(begin_2, end_2) {
-                    let patcher: *mut JumpTablePatcher = begin_2.op_deref();
+                while __Cr_op_ne_T_T_62e59::<JumpTablePatcher>(begin_2, end_2) {
+                    let patcher = begin_2.op_deref();
                     rt::check!(Thread::Start(patcher as *mut Thread), V8_Fatal, c"patcher.Start()");
-                    __list_iterator_JumpTablePatcher_void_ptr::op_inc(&raw mut begin_2);
+                    __list_iterator::<JumpTablePatcher>::op_inc(&raw mut begin_2);
                 }
                 let mut begin_3 = list_JumpTablePatcher::begin(patchers);
                 let end_3 = list_JumpTablePatcher::end(patchers);
-                while op_ne___list_iterator_JumpTablePatcher_void_ptr_ref(begin_3, end_3) {
-                    let patcher: *mut JumpTablePatcher = begin_3.op_deref();
+                while __Cr_op_ne_T_T_62e59::<JumpTablePatcher>(begin_3, end_3) {
+                    let patcher = begin_3.op_deref();
                     Thread::Join(patcher as *mut Thread);
-                    __list_iterator_JumpTablePatcher_void_ptr::op_inc(&raw mut begin_3);
+                    __list_iterator::<JumpTablePatcher>::op_inc(&raw mut begin_3);
                 }
                 rt::store_volatile(global_stop_bit.p(), -1i32);
                 let mut begin_4 = list_JumpTableRunner::begin(runners);
                 let end_4 = list_JumpTableRunner::end(runners);
-                while op_ne___list_iterator_JumpTableRunner_void_ptr_ref(begin_4, end_4) {
-                    let mut runner: *mut JumpTableRunner = begin_4.op_deref();
+                while __Cr_op_ne_T_T_62e59::<JumpTableRunner>(begin_4, end_4) {
+                    let mut runner = begin_4.op_deref();
                     Thread::Join(runner as *mut Thread);
-                    __list_iterator_JumpTableRunner_void_ptr::op_inc(&raw mut begin_4);
+                    __list_iterator::<JumpTableRunner>::op_inc(&raw mut begin_4);
                 }
             }
             slot = slot.wrapping_add(1);
@@ -487,47 +497,25 @@ pub unsafe fn start_JumpTableAssemblerTest_JumpTablePatchingStress_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_491f);
-        string::ctor_0(t_1.p(), c"JumpTableAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"JumpTablePatchingStress".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/jump-table-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    267,
-                );
-                t_2.live()
-            },
-            GetTypeId_29ef(),
-            SuiteApiResolver_5e54::GetSetUpCaseOrSuite(
-                c"../../test/unittests/wasm/jump-table-assembler-unittest.cc".as_ptr(),
-                267,
-            ),
-            SuiteApiResolver_5e54::GetTearDownCaseOrSuite(
-                c"../../test/unittests/wasm/jump-table-assembler-unittest.cc".as_ptr(),
-                267,
-            ),
-            unique_ptr_491f::release({
-                *t_4.p() = make_unique_0eee();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"JumpTableAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"JumpTablePatchingStress".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/wasm/jump-table-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 267);
+            t_2.live()
+        }, GetTypeId_29ef(), SuiteApiResolver::<WithWasmTrapHandlerMixin_TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/wasm/jump-table-assembler-unittest.cc".as_ptr(), 267), SuiteApiResolver::<WithWasmTrapHandlerMixin_TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/wasm/jump-table-assembler-unittest.cc".as_ptr(), 267), unique_ptr_491f::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<JumpTableAssemblerTest_JumpTablePatchingStress_Test>>(TestFactoryImpl::<JumpTableAssemblerTest_JumpTablePatchingStress_Test>::internal_new_b0fbd());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithWasmTrapHandlerMixin_TestWithIsolate::dtor(this as *mut WithWasmTrapHandlerMixin_TestWithIsolate);
+        WithWasmTrapHandlerMixin_TestWithIsolate::wasm_dtor_0e9ae(
+            this as *mut WithWasmTrapHandlerMixin_TestWithIsolate,
+        );
     }
 }

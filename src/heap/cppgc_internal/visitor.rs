@@ -14,7 +14,7 @@ use crate::src::heap::cppgc_internal::gc_info_table::GlobalGCInfoTable;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
-use crate::src::heap::cppgc_internal::object_view::ObjectView_0;
+use crate::src::heap::cppgc_internal::object_view::ObjectView;
 use crate::src::heap::cppgc_internal::page_memory::PageBackend;
 
 impl ConservativeTracingVisitor {
@@ -26,11 +26,11 @@ impl ConservativeTracingVisitor {
     }
 
     pub unsafe fn TraceConservatively(this: *mut Self, header: *const HeapObjectHeader) {
-        let mut object_view = rt::room!(ObjectView_0);
-        ObjectView_0::ctor(&raw mut object_view, header);
-        let word = ObjectView_0::Start(&raw const object_view) as *mut usize;
+        let mut object_view = rt::room!(ObjectView<0>);
+        ObjectView::<0>::internal_ctor_HeapObjectHeader_ref_f0515(&raw mut object_view, header);
+        let word = ObjectView::<0>::Start(&raw const object_view) as *mut usize;
         let mut i: usize = 0;
-        while i < ObjectView_0::Size(&raw const object_view) / size_of::<usize>() {
+        while i < ObjectView::<0>::internal_Size_const_e5911(&raw const object_view) / size_of::<usize>() {
             'next: {
                 let maybe_full_ptr = *word.add(i);
                 // Neither first OS page, nor first cage page contain Oilpan objects.

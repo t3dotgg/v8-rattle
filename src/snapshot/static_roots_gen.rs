@@ -6,25 +6,22 @@
 // From src/snapshot/static-roots-gen.cc, src/snapshot/static-roots-gen.h
 
 use crate::instance_types;
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__tree::{__tree_const_iterator_e7b7, __tree_node_8a31};
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417};
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::{dec, hex, ios_base};
+use crate::lib::list::{__Cr_op_ne_T_T_7f2bb, __list_const_iterator, list_RootIndex};
+use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_u32_list_RootIndex};
 use crate::src::base::build_config::kRegularPageSize;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::common::ptr_compr::V8HeapCompressionScheme;
+use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::casting::Cast_HeapObject_Object_Tagged;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
 use crate::src::roots::roots::{RootIndex, op_inc, root_index};
-use crate::src::snapshot::copies::lib::__utility::pair::{
-    get_0_const_u32_list_RootIndex, get_1_const_u32_list_RootIndex, pair_const_u32_list_RootIndex,
-};
-use crate::src::snapshot::copies::lib::list::{__list_const_iterator_RootIndex_void_ptr, list_RootIndex, op_ne};
-use crate::src::snapshot::copies::lib::map::{
-    __map_const_iterator_fd23, map_u32_list_RootIndex, op_ne___map_const_iterator_fd23_ref,
-};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -39,18 +36,18 @@ impl rt::Destroy for StaticRootsTableGenImpl {
 
 impl StaticRootsTableGenImpl {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { map_u32_list_RootIndex::dtor(&raw mut (*this).sorted_roots_); }
+    pub unsafe fn dtor(this: *mut Self) { map_u32_list_RootIndex::__Cr_dtor_74958(&raw mut (*this).sorted_roots_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         map_u32_list_RootIndex::ctor(&raw mut (*this).sorted_roots_);
         // Collect all roots, from where they are and not from where the list of
         // static roots has them, which can be out of date.
-        let mut pos: RootIndex = root_index::kFirstReadOnlyRoot;
+        let mut pos = root_index::kFirstReadOnlyRoot;
         while pos <= root_index::kLastReadOnlyRoot {
-            let ptr = V8HeapCompressionScheme::CompressObject(Isolate::root(isolate, pos).base.ptr());
-            list_RootIndex::push_back(
-                map_u32_list_RootIndex::op_index(&raw mut (*this).sorted_roots_, &raw const ptr),
+            let ptr = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(Isolate::root(isolate, pos).base.ptr());
+            list_RootIndex::push_back_RootIndex_ref(
+                map_u32_list_RootIndex::__Cr_op_index_u32_ref_b831b(&raw mut (*this).sorted_roots_, &raw const ptr),
                 &raw const pos,
             );
             op_inc(&raw mut pos);
@@ -1120,16 +1117,17 @@ impl StaticRootsTableGen {
         rt::local!(gen_, StaticRootsTableGenImpl);
         StaticRootsTableGenImpl::ctor(gen_, isolate);
         let _gen = rt::guard(gen_);
-        let range_1: *const map_u32_list_RootIndex = StaticRootsTableGenImpl::sorted_roots(gen_);
-        let mut begin_1 = map_u32_list_RootIndex::begin(range_1);
-        let end_1 = map_u32_list_RootIndex::end(range_1);
-        while op_ne___map_const_iterator_fd23_ref(begin_1, end_1) {
-            let entry: *const pair_const_u32_list_RootIndex = __map_const_iterator_fd23::op_deref(&raw const begin_1);
+        let range_1 = StaticRootsTableGenImpl::sorted_roots(gen_);
+        let mut begin_1 = map_u32_list_RootIndex::begin_const::<__tree_node_8a31>(range_1);
+        let end_1 = map_u32_list_RootIndex::end_const::<__tree_node_8a31>(range_1);
+        while __Cr_op_ne_T_T_02a41::<u32, list_RootIndex, __tree_node_8a31>(begin_1, end_1) {
+            let entry =
+                __map_const_iterator::<__tree_const_iterator_e7b7>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
             let ptr = (*entry).first;
-            let roots: *const list_RootIndex = &raw const (*entry).second;
-            let mut begin_2 = list_RootIndex::begin(roots);
-            let end_2 = list_RootIndex::end(roots);
-            while op_ne(begin_2, end_2) {
+            let roots = &raw const (*entry).second;
+            let mut begin_2 = list_RootIndex::begin_const(roots);
+            let end_2 = list_RootIndex::end_const(roots);
+            while __Cr_op_ne_T_T_7f2bb::<RootIndex>(begin_2, end_2) {
                 let root = *begin_2.op_deref();
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
@@ -1150,9 +1148,9 @@ impl StaticRootsTableGen {
                     ),
                     c"\n".as_ptr(),
                 );
-                __list_const_iterator_RootIndex_void_ptr::op_inc(&raw mut begin_2);
+                __list_const_iterator::<RootIndex>::op_inc(&raw mut begin_2);
             }
-            __map_const_iterator_fd23::op_inc(&raw mut begin_1);
+            __map_const_iterator::<__tree_const_iterator_e7b7>::op_inc(&raw mut begin_1);
         }
     }
 
@@ -1168,17 +1166,17 @@ impl StaticRootsTableGen {
         let mut first_hole: *const i8 = std::ptr::null::<i8>();
         let mut last_hole: *const i8 = std::ptr::null::<i8>();
         let mut prev_ptr: u32 = 0;
-        let range_1: *const map_u32_list_RootIndex = StaticRootsTableGenImpl::sorted_roots(gen_);
-        let mut begin_1 = map_u32_list_RootIndex::begin(range_1);
-        let end_1 = map_u32_list_RootIndex::end(range_1);
-        while op_ne___map_const_iterator_fd23_ref(begin_1, end_1) {
-            let parts: *const pair_const_u32_list_RootIndex = __map_const_iterator_fd23::op_deref(&raw const begin_1);
-            let ptr: *const u32 = get_0_const_u32_list_RootIndex(parts);
-            let roots: *const list_RootIndex = get_1_const_u32_list_RootIndex(parts);
-            let range_2: *const list_RootIndex = roots;
-            let mut begin_2 = list_RootIndex::begin(range_2);
-            let end_2 = list_RootIndex::end(range_2);
-            while op_ne(begin_2, end_2) {
+        let range_1 = StaticRootsTableGenImpl::sorted_roots(gen_);
+        let mut begin_1 = map_u32_list_RootIndex::begin_const::<__tree_node_8a31>(range_1);
+        let end_1 = map_u32_list_RootIndex::end_const::<__tree_node_8a31>(range_1);
+        while __Cr_op_ne_T_T_02a41::<u32, list_RootIndex, __tree_node_8a31>(begin_1, end_1) {
+            let parts =
+                __map_const_iterator::<__tree_const_iterator_e7b7>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
+            let ptr = __Cr_get_T_604_b0417::<u32, list_RootIndex>(parts);
+            let roots = __Cr_get_T_604_94f2d::<u32, list_RootIndex>(parts);
+            let mut begin_2 = list_RootIndex::begin_const(roots);
+            let end_2 = list_RootIndex::end_const(roots);
+            while __Cr_op_ne_T_T_7f2bb::<RootIndex>(begin_2, end_2) {
                 'next: {
                     let mut root = *begin_2.op_deref();
                     if *ptr / kRegularPageSize as u32 != prev_ptr / kRegularPageSize as u32 {
@@ -1249,12 +1247,12 @@ impl StaticRootsTableGen {
                         }
                     }
                 }
-                __list_const_iterator_RootIndex_void_ptr::op_inc(&raw mut begin_2);
+                __list_const_iterator::<RootIndex>::op_inc(&raw mut begin_2);
             }
-            __map_const_iterator_fd23::op_inc(&raw mut begin_1);
+            __map_const_iterator::<__tree_const_iterator_e7b7>::op_inc(&raw mut begin_1);
         }
-        op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"\n".as_ptr()), c"pub const FirstAllocatedRoot: u32 = ".as_ptr()), StaticRootsTableGenImpl::camel_name(gen_, *list_RootIndex::front(&raw const (*__map_const_iterator_fd23::op_arrow(&map_u32_list_RootIndex::cbegin(StaticRootsTableGenImpl::sorted_roots(gen_)))).second))), c";\n".as_ptr()), c"pub const LastAllocatedRoot: u32 = ".as_ptr()), prev_name), c";\n".as_ptr()), c"/// All holes lie between these two.\n".as_ptr()), c"pub const FirstHole: u32 = ".as_ptr()), first_hole), c";\n".as_ptr()), c"pub const LastHole: u32 = ".as_ptr()), last_hole), c";\n".as_ptr()), c"/// The maps of JavaScript's objects lie behind this address, all other maps before it. An immediate of arm64.\n".as_ptr()), c"pub const NonJsReceiverMapLimit: u32 = ".as_ptr()), StaticRootsTableGenImpl::camel_name(gen_, root_index::kFirstJSReceiverMapRoot)), c" & !0xfff;\n".as_ptr()), c"\n".as_ptr()), c"static TABLE: [u32; ".as_ptr()), root_index::kReadOnlyRootsCount as i32), c"] = [\n".as_ptr());
-        let mut root: RootIndex = root_index::kFirstReadOnlyRoot;
+        op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"\n".as_ptr()), c"pub const FirstAllocatedRoot: u32 = ".as_ptr()), StaticRootsTableGenImpl::camel_name(gen_, *list_RootIndex::front_const(&raw const (*__map_const_iterator::<__tree_const_iterator_e7b7>::__Cr_op_arrow_const_d574b(&map_u32_list_RootIndex::cbegin::<__tree_node_8a31>(StaticRootsTableGenImpl::sorted_roots(gen_)))).second))), c";\n".as_ptr()), c"pub const LastAllocatedRoot: u32 = ".as_ptr()), prev_name), c";\n".as_ptr()), c"/// All holes lie between these two.\n".as_ptr()), c"pub const FirstHole: u32 = ".as_ptr()), first_hole), c";\n".as_ptr()), c"pub const LastHole: u32 = ".as_ptr()), last_hole), c";\n".as_ptr()), c"/// The maps of JavaScript's objects lie behind this address, all other maps before it. An immediate of arm64.\n".as_ptr()), c"pub const NonJsReceiverMapLimit: u32 = ".as_ptr()), StaticRootsTableGenImpl::camel_name(gen_, root_index::kFirstJSReceiverMapRoot)), c" & !0xfff;\n".as_ptr()), c"\n".as_ptr()), c"static TABLE: [u32; ".as_ptr()), root_index::kReadOnlyRootsCount as i32), c"] = [\n".as_ptr());
+        let mut root = root_index::kFirstReadOnlyRoot;
         while root <= root_index::kLastReadOnlyRoot {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(

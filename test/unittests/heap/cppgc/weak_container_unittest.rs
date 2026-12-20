@@ -7,36 +7,32 @@
 use crate::include::cppgc::common::{EmbedderStackState, embedder_stack_state};
 use crate::include::cppgc::heap::{heap_marking_type, heap_sweeping_type};
 use crate::include::cppgc::liveness_broker::LivenessBroker;
-use crate::include::cppgc::trace_trait::TraceDescriptor;
+use crate::include::cppgc::trace_trait::{TraceDescriptor, TraceTraitBase};
 use crate::include::cppgc::visitor::Visitor;
-use crate::lib::__atomic::atomic::__atomic_base_usize_1;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_b8bb1;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_04f0_f04f0, __Cr_unique_ptr_34b5_a34b5, __Cr_unique_ptr_4cfd_d4cfd, make_unique_T_712,
+    unique_ptr_114e, unique_ptr_5b88, unique_ptr_5d4c, unique_ptr_9a8e, unique_ptr_Marker, unique_ptr_MarkerBase,
+};
 use crate::lib::string::string;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::base::logging::CmpEQImpl_u32_usize;
+use crate::src::base::logging::{CmpEQImpl_usize, V8_Fatal};
 use crate::src::copies::base::macros::RoundUp_8_usize;
-use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_Marker, unique_ptr_MarkerBase};
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_Marker_0;
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::{MarkingConfig, collection_type, marking_config_is_forced_gc};
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
-use crate::src::heap::cppgc_internal::marker::MarkerBase;
+use crate::src::heap::cppgc_internal::marker::{Marker, MarkerBase};
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
-use crate::test_::shared::copies::lib::__memory::shared_ptr::shared_ptr_TestPlatform;
 use crate::test_::unittests::copies::include::cppgc::allocation::{
     MakeGarbageCollected_NonTraceableGCed, MakeGarbageCollected_TraceableGCed,
 };
-use crate::test_::unittests::copies::include::cppgc::trace_trait::TraceTraitBase_TraceableGCed;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_04f0_f04f0, __Cr_unique_ptr_34b5_a34b5, __Cr_unique_ptr_4cfd_d4cfd, make_unique_21dd,
-    make_unique_3c4d, make_unique_88f1, make_unique_Marker_ded5, make_unique_b84d, make_unique_cf99, make_unique_d3e6,
-    make_unique_dca6, unique_ptr_114e, unique_ptr_5b88, unique_ptr_5d4c, unique_ptr_9a8e,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_u32_usize;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WeakContainerTest, SuiteApiResolver_WeakContainerTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WeakContainerTest;
+use crate::test_::unittests::heap::cppgc::test_platform::TestPlatform;
 use crate::test_::unittests::heap::cppgc::tests::{TestWithHeap, TestWithPlatform};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -45,7 +41,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -97,7 +93,7 @@ impl WeakContainerTest {
 
     #[inline]
     pub unsafe fn StartMarking(this: *mut Self) {
-        let _cmp = CmpEQImpl_u32_usize(
+        let _cmp = CmpEQImpl_usize(
             0,
             StatsCollector::marked_bytes(HeapBase::stats_collector(Heap::AsBase(Heap::internal_From_Heap_ptr_ec67b(
                 TestWithHeap::GetHeap(this as *const TestWithHeap),
@@ -111,19 +107,18 @@ impl WeakContainerTest {
             is_forced_gc: marking_config_is_forced_gc::kNotForced,
         };
         {
-            rt::temp!(t_2, shared_ptr_TestPlatform);
-            rt::temp!(t_3, unique_ptr_Marker);
-            *t_3.p() = make_unique_Marker_ded5(
-                Heap::AsBase(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(this as *const TestWithHeap))),
-                (*{
-                    *t_2.p() = TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base);
-                    t_2.live()
-                })
-                .get(),
-                config,
+            rt::temp!(t_4, shared_ptr<TestPlatform, *mut TestPlatform>);
+            rt::temp!(t_5, unique_ptr_Marker);
+            let p_1 =
+                Heap::AsBase(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(this as *const TestWithHeap)));
+            *t_4.p() = TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base);
+            let a_2 = (*t_4.live()).get();
+            *t_5.p() = make_unique_Marker_0(p_1, &raw mut (*a_2).base.base, config);
+            let a_3 = t_5.live();
+            unique_ptr_MarkerBase::__Cr_op_assign_T_213_8bd7d::<Marker>(
+                TestWithHeap::GetMarkerRef(this as *mut TestWithHeap),
+                a_3,
             );
-            let a_1 = t_3.live();
-            unique_ptr_MarkerBase::op_assign_Marker_6346(TestWithHeap::GetMarkerRef(this as *mut TestWithHeap), a_1);
         }
         MarkerBase::StartMarking((*TestWithHeap::GetMarkerRef(this as *mut TestWithHeap)).op_arrow());
     }
@@ -134,7 +129,7 @@ impl WeakContainerTest {
         (*this).marked_bytes_ = StatsCollector::marked_bytes(HeapBase::stats_collector(Heap::AsBase(
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(this as *const TestWithHeap)),
         )));
-        unique_ptr_MarkerBase::reset(
+        unique_ptr_MarkerBase::reset_MarkerBase_ptr(
             TestWithHeap::GetMarkerRef(this as *mut TestWithHeap),
             std::ptr::null_mut::<MarkerBase>(),
         );
@@ -151,14 +146,7 @@ impl WeakContainerTest {
 }
 
 #[inline]
-pub unsafe fn SizeOf_NonTraceableGCed() -> usize {
-    RoundUp_8_usize(size_of::<NonTraceableGCed>() + size_of::<HeapObjectHeader>())
-}
-
-#[inline]
-pub unsafe fn SizeOf_TraceableGCed() -> usize {
-    RoundUp_8_usize(size_of::<TraceableGCed>() + size_of::<HeapObjectHeader>())
-}
+pub unsafe fn SizeOf<T: Copy>() -> usize { RoundUp_8_usize(size_of::<T>() + size_of::<HeapObjectHeader>()) }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -172,8 +160,8 @@ impl TraceableGCed {
 
     #[inline]
     pub unsafe fn Trace(this: *const Self, p1: *mut Visitor) {
-        __atomic_base_usize_1::fetch_add(
-            &raw mut (*(this as *mut Self)).n_trace_calls as *mut __atomic_base_usize_1,
+        __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+            &raw mut (*(this as *mut Self)).n_trace_calls as *mut __Cr___atomic_base_b8bb1<usize>,
             1,
             memory_order_relaxed,
         );
@@ -209,7 +197,10 @@ pub struct TraceTrait_TraceableGCed {
 impl TraceTrait_TraceableGCed {
     #[inline]
     pub unsafe fn GetWeakTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_TraceableGCed::Trace) }
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<TraceableGCed>::internal_Trace_Visitor_ptr_void_ptr_c8ecc),
+        }
     }
 }
 
@@ -306,7 +297,7 @@ impl WeakContainerTest_TraceableGCedTraced_Test {
                 &raw mut gtest_ar,
                 c"SizeOf<TraceableGCed>()".as_ptr(),
                 c"GetMarkedBytes()".as_ptr(),
-                &SizeOf_TraceableGCed(),
+                &SizeOf::<TraceableGCed>(),
                 &WeakContainerTest::GetMarkedBytes(this as *const WeakContainerTest),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -345,7 +336,7 @@ pub unsafe fn start_WeakContainerTest_TraceableGCedTraced_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4cfd_d4cfd);
-        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraceableGCedTraced".as_ptr(),
@@ -358,7 +349,7 @@ pub unsafe fn start_WeakContainerTest_TraceableGCedTraced_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -367,16 +358,18 @@ pub unsafe fn start_WeakContainerTest_TraceableGCedTraced_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WeakContainerTest(),
-            SuiteApiResolver_WeakContainerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WeakContainerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                 90,
             ),
-            SuiteApiResolver_WeakContainerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WeakContainerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                 90,
             ),
             __Cr_unique_ptr_4cfd_d4cfd::release({
-                *t_4.p() = make_unique_cf99();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WeakContainerTest_TraceableGCedTraced_Test>>(
+                    TestFactoryImpl::<WeakContainerTest_TraceableGCedTraced_Test>::internal_new_b8109(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -470,7 +463,7 @@ impl WeakContainerTest_NonTraceableGCedNotTraced_Test {
                 &raw mut gtest_ar,
                 c"SizeOf<NonTraceableGCed>()".as_ptr(),
                 c"GetMarkedBytes()".as_ptr(),
-                &SizeOf_NonTraceableGCed(),
+                &SizeOf::<NonTraceableGCed>(),
                 &WeakContainerTest::GetMarkedBytes(this as *const WeakContainerTest),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -509,7 +502,7 @@ pub unsafe fn start_WeakContainerTest_NonTraceableGCedNotTraced_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5d4c);
-        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonTraceableGCedNotTraced".as_ptr(),
@@ -522,7 +515,7 @@ pub unsafe fn start_WeakContainerTest_NonTraceableGCedNotTraced_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -531,16 +524,18 @@ pub unsafe fn start_WeakContainerTest_NonTraceableGCedNotTraced_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WeakContainerTest(),
-            SuiteApiResolver_WeakContainerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WeakContainerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                 101,
             ),
-            SuiteApiResolver_WeakContainerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WeakContainerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                 101,
             ),
             unique_ptr_5d4c::release({
-                *t_4.p() = make_unique_d3e6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WeakContainerTest_NonTraceableGCedNotTraced_Test>>(
+                    TestFactoryImpl::<WeakContainerTest_NonTraceableGCedNotTraced_Test>::internal_new_dcf06(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -635,7 +630,7 @@ impl WeakContainerTest_NonTraceableGCedNotTracedConservatively_Test {
                 &raw mut gtest_ar,
                 c"SizeOf<NonTraceableGCed>()".as_ptr(),
                 c"GetMarkedBytes()".as_ptr(),
-                &SizeOf_NonTraceableGCed(),
+                &SizeOf::<NonTraceableGCed>(),
                 &WeakContainerTest::GetMarkedBytes(this as *const WeakContainerTest),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -676,7 +671,7 @@ pub unsafe fn start_WeakContainerTest_NonTraceableGCedNotTracedConservatively_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a8e);
-        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonTraceableGCedNotTracedConservatively".as_ptr(),
@@ -689,7 +684,7 @@ pub unsafe fn start_WeakContainerTest_NonTraceableGCedNotTracedConservatively_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -698,16 +693,20 @@ pub unsafe fn start_WeakContainerTest_NonTraceableGCedNotTracedConservatively_Te
                 t_2.live()
             },
             GetTypeId_WeakContainerTest(),
-            SuiteApiResolver_WeakContainerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WeakContainerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                 112,
             ),
-            SuiteApiResolver_WeakContainerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WeakContainerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                 112,
             ),
             unique_ptr_9a8e::release({
-                *t_4.p() = make_unique_88f1();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<WeakContainerTest_NonTraceableGCedNotTracedConservatively_Test>,
+                >(TestFactoryImpl::<
+                    WeakContainerTest_NonTraceableGCedNotTracedConservatively_Test,
+                >::internal_new_b3c41());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -801,7 +800,7 @@ impl WeakContainerTest_PreciseGCTracesWeakContainerWhenTraced_Test {
                 &raw mut gtest_ar,
                 c"SizeOf<TraceableGCed>()".as_ptr(),
                 c"GetMarkedBytes()".as_ptr(),
-                &SizeOf_TraceableGCed(),
+                &SizeOf::<TraceableGCed>(),
                 &WeakContainerTest::GetMarkedBytes(this as *const WeakContainerTest),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -842,7 +841,7 @@ pub unsafe fn start_WeakContainerTest_PreciseGCTracesWeakContainerWhenTraced_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_114e);
-        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PreciseGCTracesWeakContainerWhenTraced".as_ptr(),
@@ -855,7 +854,7 @@ pub unsafe fn start_WeakContainerTest_PreciseGCTracesWeakContainerWhenTraced_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -864,16 +863,20 @@ pub unsafe fn start_WeakContainerTest_PreciseGCTracesWeakContainerWhenTraced_Tes
                 t_2.live()
             },
             GetTypeId_WeakContainerTest(),
-            SuiteApiResolver_WeakContainerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WeakContainerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                 123,
             ),
-            SuiteApiResolver_WeakContainerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WeakContainerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                 123,
             ),
             unique_ptr_114e::release({
-                *t_4.p() = make_unique_3c4d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<WeakContainerTest_PreciseGCTracesWeakContainerWhenTraced_Test>,
+                >(TestFactoryImpl::<
+                    WeakContainerTest_PreciseGCTracesWeakContainerWhenTraced_Test,
+                >::internal_new_5e3ba());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -967,7 +970,7 @@ impl WeakContainerTest_ConservativeGCTracesWeakContainer_Test {
                 &raw mut gtest_ar,
                 c"SizeOf<TraceableGCed>()".as_ptr(),
                 c"GetMarkedBytes()".as_ptr(),
-                &SizeOf_TraceableGCed(),
+                &SizeOf::<TraceableGCed>(),
                 &WeakContainerTest::GetMarkedBytes(this as *const WeakContainerTest),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1007,7 +1010,7 @@ pub unsafe fn start_WeakContainerTest_ConservativeGCTracesWeakContainer_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b88);
-        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConservativeGCTracesWeakContainer".as_ptr(),
@@ -1020,7 +1023,7 @@ pub unsafe fn start_WeakContainerTest_ConservativeGCTracesWeakContainer_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1029,16 +1032,18 @@ pub unsafe fn start_WeakContainerTest_ConservativeGCTracesWeakContainer_Test_tes
                 t_2.live()
             },
             GetTypeId_WeakContainerTest(),
-            SuiteApiResolver_WeakContainerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WeakContainerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                 134,
             ),
-            SuiteApiResolver_WeakContainerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WeakContainerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                 134,
             ),
             unique_ptr_5b88::release({
-                *t_4.p() = make_unique_b84d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WeakContainerTest_ConservativeGCTracesWeakContainer_Test>>(
+                    TestFactoryImpl::<WeakContainerTest_ConservativeGCTracesWeakContainer_Test>::internal_new_f206c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1133,7 +1138,7 @@ impl WeakContainerTest_ConservativeGCTracesWeakContainerOnce_Test {
                 &raw mut gtest_ar,
                 c"SizeOf<NonTraceableGCed>()".as_ptr(),
                 c"GetMarkedBytes()".as_ptr(),
-                &SizeOf_NonTraceableGCed(),
+                &SizeOf::<NonTraceableGCed>(),
                 &WeakContainerTest::GetMarkedBytes(this as *const WeakContainerTest),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1174,7 +1179,7 @@ pub unsafe fn start_WeakContainerTest_ConservativeGCTracesWeakContainerOnce_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_34b5_a34b5);
-        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConservativeGCTracesWeakContainerOnce".as_ptr(),
@@ -1187,7 +1192,7 @@ pub unsafe fn start_WeakContainerTest_ConservativeGCTracesWeakContainerOnce_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1196,16 +1201,20 @@ pub unsafe fn start_WeakContainerTest_ConservativeGCTracesWeakContainerOnce_Test
                 t_2.live()
             },
             GetTypeId_WeakContainerTest(),
-            SuiteApiResolver_WeakContainerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WeakContainerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                 145,
             ),
-            SuiteApiResolver_WeakContainerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WeakContainerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                 145,
             ),
             __Cr_unique_ptr_34b5_a34b5::release({
-                *t_4.p() = make_unique_21dd();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<WeakContainerTest_ConservativeGCTracesWeakContainerOnce_Test>,
+                >(TestFactoryImpl::<
+                    WeakContainerTest_ConservativeGCTracesWeakContainerOnce_Test,
+                >::internal_new_0fbcf());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1320,7 +1329,7 @@ impl WeakContainerTest_WeakContainerWeakCallbackCalled_Test {
                 &raw mut gtest_ar,
                 c"SizeOf<TraceableGCed>()".as_ptr(),
                 c"GetMarkedBytes()".as_ptr(),
-                &SizeOf_TraceableGCed(),
+                &SizeOf::<TraceableGCed>(),
                 &WeakContainerTest::GetMarkedBytes(this as *const WeakContainerTest),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1343,7 +1352,7 @@ impl WeakContainerTest_WeakContainerWeakCallbackCalled_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TraceableGCed_ptr_const_void_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_void_ptr_ref_1415_3f9ad::<TraceableGCed>(
                 &raw mut gtest_ar,
                 c"obj".as_ptr(),
                 c"WeakCallback::obj".as_ptr(),
@@ -1387,7 +1396,7 @@ pub unsafe fn start_WeakContainerTest_WeakContainerWeakCallbackCalled_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_04f0_f04f0);
-        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakContainerWeakCallbackCalled".as_ptr(),
@@ -1400,7 +1409,7 @@ pub unsafe fn start_WeakContainerTest_WeakContainerWeakCallbackCalled_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1409,16 +1418,18 @@ pub unsafe fn start_WeakContainerTest_WeakContainerWeakCallbackCalled_Test_test_
                 t_2.live()
             },
             GetTypeId_WeakContainerTest(),
-            SuiteApiResolver_WeakContainerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WeakContainerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                 175,
             ),
-            SuiteApiResolver_WeakContainerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WeakContainerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                 175,
             ),
             __Cr_unique_ptr_04f0_f04f0::release({
-                *t_4.p() = make_unique_dca6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WeakContainerTest_WeakContainerWeakCallbackCalled_Test>>(
+                    TestFactoryImpl::<WeakContainerTest_WeakContainerWeakCallbackCalled_Test>::internal_new_7d440(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

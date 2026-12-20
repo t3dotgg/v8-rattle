@@ -4,31 +4,19 @@
 //
 // From src/wasm/wasm-result.h
 
-use crate::src::copies::lib::__utility::pair::pair_968c;
-use crate::src::wasm::wasm_result::{Result__3ab2, WasmError};
+use crate::lib::__utility::pair::pair_968c;
+use crate::src::wasm::wasm_result::{Result_, WasmError};
 
 // Either a result of type T, or a WasmError.
-impl rt::Destroy for Result__3ab2 {
+impl rt::Destroy for Result_<pair_968c> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Result__3ab2) { Result__3ab2::dtor(this) }
+    unsafe fn destroy(this: *mut Result_<pair_968c>) { Result_::<pair_968c>::wasm_dtor_4d20c(this) }
 }
 
-impl Result__3ab2 {
+impl Result_<pair_968c> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn wasm_dtor_4d20c(this: *mut Self) {
         WasmError::dtor(&raw mut (*this).error_);
-        pair_968c::dtor(&raw mut (*this).value_);
+        pair_968c::__Cr_dtor_e003a(&raw mut (*this).value_);
     }
-
-    #[inline]
-    pub unsafe fn ok(this: *const Self) -> bool { !Self::failed(this) }
-
-    #[inline]
-    pub unsafe fn failed(this: *const Self) -> bool { WasmError::has_error(&raw const (*this).error_) }
-
-    #[inline]
-    pub unsafe fn error(this: *const Self) -> *const WasmError { &raw const (*this).error_ }
-
-    #[inline]
-    pub unsafe fn value(this: *mut Self) -> *mut pair_968c { &raw mut (*this).value_ }
 }

@@ -6,11 +6,11 @@
 
 use crate::builtin::__va_list_tag;
 use crate::imports::{abort, fflush, gettimeofday, localtime_r, stderr, strftime};
-use crate::lib::__atomic::atomic::{__atomic_base_i32_0, __atomic_base_i32_1, atomic_i32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __atomic_base_i32_0, atomic_i32};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__atomic::support::__cxx_atomic_impl_i32;
-use crate::lib::__atomic::support::c11::__cxx_atomic_base_impl_i32;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__mutex::mutex::mutex;
 use crate::lib::mutex::scoped_lock_mutex;
 use crate::lib::string::string;
@@ -19,9 +19,16 @@ use crate::lib::x86_64_linux_gnu::bits::types::struct_timeval::timeval;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_tm::tm;
 
 pub static g_log_level: rt::Global<atomic_i32> = rt::Global::new(atomic_i32 {
-    base: __atomic_base_i32_1 {
-        base: __atomic_base_i32_0 { __a_: __cxx_atomic_impl_i32 { base: __cxx_atomic_base_impl_i32 { __a_value: 1 } } },
+    base: __Cr___atomic_base_b8bb1::<i32> {
+        base: __atomic_base_i32_0 {
+            __a_: __cxx_atomic_impl_i32 {
+                base: __Cr___cxx_atomic_base_impl_4cd1b::<i32> { __a_value: 1 },
+                _of: std::marker::PhantomData,
+            },
+            _of: std::marker::PhantomData,
+        },
     },
+    _of: std::marker::PhantomData,
 });
 
 pub unsafe fn LogMutex() -> *mut mutex {
@@ -61,11 +68,19 @@ pub unsafe fn SetLogLevel(level_: LogLevel) {
 }
 
 pub unsafe fn GetLogLevel() -> LogLevel {
-    __atomic_base_i32_0::load(&raw const (*g_log_level.p()).base.base, memory_order_relaxed)
+    __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*g_log_level.p()).base.base,
+        memory_order_relaxed,
+    )
 }
 
 pub unsafe fn LogV(level_: LogLevel, component: *const i8, format: *const i8, args: *mut __va_list_tag) {
-    if level_ < __atomic_base_i32_0::load(&raw const (*g_log_level.p()).base.base, memory_order_relaxed) {
+    if level_
+        < __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*g_log_level.p()).base.base,
+            memory_order_relaxed,
+        )
+    {
         return;
     }
     rt::local!(message, string);
@@ -79,7 +94,7 @@ pub unsafe fn LogV(level_: LogLevel, component: *const i8, format: *const i8, ar
     rt::fprintf(
         *stderr.p(),
         c"[%s %s] [%s] %s\n".as_ptr(),
-        rt::va!(timestamp as *mut i8, LevelTag(level_), component, string::c_str(message)),
+        rt::va!(timestamp as *mut i8, LevelTag(level_), component, string::__Cr_c_str_const_e0295(message)),
     );
     fflush(*stderr.p());
 }
@@ -100,7 +115,7 @@ pub unsafe fn Fatal(format: *const i8, va_: rt::Varargs) -> ! {
         rt::local!(guard, scoped_lock_mutex);
         scoped_lock_mutex::ctor(guard, LogMutex());
         let _guard = rt::guard(guard);
-        rt::fprintf(*stderr.p(), c"[FATAL] %s\n".as_ptr(), rt::va!(string::c_str(message)));
+        rt::fprintf(*stderr.p(), c"[FATAL] %s\n".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(message)));
         fflush(*stderr.p());
     }
     abort()
@@ -117,14 +132,19 @@ pub unsafe fn StringPrintfV(ret: *mut string, format: *const i8, args: *mut __va
         return;
     }
     if (needed as usize) < size_of::<[i8; 512]>() {
-        string::ctor_i8_ptr(ret, stack_buffer as *const i8, needed as usize, rt::zeroed!(allocator_i8));
+        string::ctor_i8_ptr(ret, stack_buffer as *const i8, needed as usize, rt::zeroed!(allocator<i8>));
         return;
     }
-    string::ctor_0_usize(ret, (needed as usize).wrapping_add(1), 0, rt::zeroed!(allocator_i8));
+    string::ctor_0_usize_i8_allocator_i8_ref_1051(
+        ret,
+        (needed as usize).wrapping_add(1),
+        0,
+        rt::zeroed!(allocator<i8>),
+    );
     let _result = rt::guard(ret);
-    vsnprintf(string::data(ret), string::size(ret), format, args);
-    string::resize(ret, needed as usize);
-    _result.forget();
+    vsnprintf(string::__Cr_data_2ff9e(ret), string::__Cr_size_const_a6eef(ret), format, args);
+    string::__Cr_resize_usize_e5ae4(ret, needed as usize);
+    core::mem::forget(_result);
 }
 
 pub unsafe fn StringPrintf(ret: *mut string, format: *const i8, va_: rt::Varargs) {
@@ -132,7 +152,7 @@ pub unsafe fn StringPrintf(ret: *mut string, format: *const i8, va_: rt::Varargs
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
     StringPrintfV(ret, format, &raw mut args as *mut __va_list_tag);
     let _result = rt::guard(ret);
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 pub type LogLevel = i32;

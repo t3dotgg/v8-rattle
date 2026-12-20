@@ -1,5 +1,3 @@
-// From <built-in>
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __va_list_tag {

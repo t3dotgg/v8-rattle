@@ -13,7 +13,7 @@ use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185};
 use crate::lib::__format::format_arg::{
     __Cr___visit_format_arg_Lambda_format_context_Lambda_ref_basic_format_arg_format_context_104_064b5,
-    basic_format_arg_format_context, basic_format_arg_format_context_handle,
+    basic_format_arg_format_context,
 };
 use crate::lib::__format::format_context::format_context;
 use crate::lib::__format::format_error::__throw_format_error;
@@ -27,12 +27,14 @@ use crate::lib::__format::parser_std_format_spec_data::{
 };
 use crate::lib::__format::unicode::{__code_point_view_i8, __consume_result, __extended_grapheme_cluster_view_i8};
 use crate::lib::__format::width_estimation_table::__estimated_width;
-use crate::lib::__iterator::wrap_iter::{__wrap_iter_const_i8_ptr, op_eq___wrap_iter_const_i8_ptr_ref};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::wrap_iter::{
+    __Cr_op_cmp_T_T_200_6820b, __Cr_op_eq_T_T_1f82b, __Cr_op_sub_T_T_218_d2053, __wrap_iter,
+};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__variant::monostate::monostate;
 use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string};
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__iterator::wrap_iter::{op_cmp_const_i8_ptr, op_sub_const_i8_ptr};
+use crate::lib::string_view::basic_string_view;
 use crate::test_::shared::copies::lib::__algorithm::copy_n::copy_n_7aba;
 
 #[inline]
@@ -57,7 +59,7 @@ pub unsafe fn __throw_invalid_option_format_error(__id: *const i8, __option: *co
                                     string::ctor_0(
                                         t_5.p(),
                                         c"The format specifier for ".as_ptr(),
-                                        rt::zeroed!(allocator_i8),
+                                        rt::zeroed!(allocator<i8>),
                                     );
                                     t_5.live()
                                 },
@@ -75,7 +77,7 @@ pub unsafe fn __throw_invalid_option_format_error(__id: *const i8, __option: *co
         },
         c" option".as_ptr(),
     );
-    __throw_format_error(string::c_str(t_1.live()))
+    __throw_format_error(string::__Cr_c_str_const_e0295(t_1.live()))
 }
 
 #[inline]
@@ -92,7 +94,7 @@ pub unsafe fn __throw_invalid_type_format_error(__id: *const i8) -> ! {
                     string::ctor_0(
                         t_3.p(),
                         c"The type option contains an invalid value for ".as_ptr(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_3.live()
                 },
@@ -102,25 +104,25 @@ pub unsafe fn __throw_invalid_type_format_error(__id: *const i8) -> ! {
         },
         c" formatting argument".as_ptr(),
     );
-    __throw_format_error(string::c_str(t_1.live()))
+    __throw_format_error(string::__Cr_c_str_const_e0295(t_1.live()))
 }
 
 #[inline]
 pub unsafe fn __parse_arg_id_6673(
-    __begin: __wrap_iter_const_i8_ptr,
-    __end: __wrap_iter_const_i8_ptr,
+    __begin: __wrap_iter<*const i8>,
+    __end: __wrap_iter<*const i8>,
     __ctx: *mut format_parse_context,
 ) -> __parse_number_result___wrap_iter_const_i8_ptr {
     // This function is a wrapper to call the real parser. But it does the
     // validation for the pre-conditions and post-conditions.
-    if op_eq___wrap_iter_const_i8_ptr_ref(__begin, __end) {
+    if __Cr_op_eq_T_T_1f82b::<i8>(__begin, __end) {
         __throw_format_error(c"End of input while parsing an argument index".as_ptr());
     }
     let mut r = __parse_arg_id_044b(__begin, __end, __ctx);
-    if op_eq___wrap_iter_const_i8_ptr_ref(r.__last, __end) || *r.__last.__Cr_op_deref_const_ec9da() as u8 != b'}' {
+    if __Cr_op_eq_T_T_1f82b::<i8>(r.__last, __end) || *r.__last.op_deref() as u8 != b'}' {
         __throw_format_error(c"The argument index is invalid".as_ptr());
     }
-    __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut r.__last);
+    __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut r.__last);
     r
 }
 
@@ -148,97 +150,7 @@ pub struct __substitute_arg_id_format_context_Lambda {
 
 impl __substitute_arg_id_format_context_Lambda {
     #[inline]
-    pub unsafe fn call_i128(this: *const Self, __arg: i128) -> u32 {
-        // [format.string.std]/8
-        // If { arg-idopt } is used in a width or precision, the value of the
-        // corresponding formatting argument is used in its place. If the
-        // corresponding formatting argument is not of standard signed or unsigned
-        // integer type, or its value is negative for precision or non-positive for
-        // width, an exception of type format_error is thrown.
-        //
-        // When an integral is used in a format function, it is stored as one of
-        // the types checked below. Other integral types are promoted. For example,
-        // a signed char is stored as an int.
-        __throw_format_error(c"Replacement argument isn't a standard signed or unsigned integer type".as_ptr())
-    }
-
-    #[inline]
-    pub unsafe fn call_bool(this: *const Self, __arg: bool) -> u32 {
-        // [format.string.std]/8
-        // If { arg-idopt } is used in a width or precision, the value of the
-        // corresponding formatting argument is used in its place. If the
-        // corresponding formatting argument is not of standard signed or unsigned
-        // integer type, or its value is negative for precision or non-positive for
-        // width, an exception of type format_error is thrown.
-        //
-        // When an integral is used in a format function, it is stored as one of
-        // the types checked below. Other integral types are promoted. For example,
-        // a signed char is stored as an int.
-        __throw_format_error(c"Replacement argument isn't a standard signed or unsigned integer type".as_ptr())
-    }
-
-    #[inline]
-    pub unsafe fn call_i8(this: *const Self, __arg: i8) -> u32 {
-        // [format.string.std]/8
-        // If { arg-idopt } is used in a width or precision, the value of the
-        // corresponding formatting argument is used in its place. If the
-        // corresponding formatting argument is not of standard signed or unsigned
-        // integer type, or its value is negative for precision or non-positive for
-        // width, an exception of type format_error is thrown.
-        //
-        // When an integral is used in a format function, it is stored as one of
-        // the types checked below. Other integral types are promoted. For example,
-        // a signed char is stored as an int.
-        __throw_format_error(c"Replacement argument isn't a standard signed or unsigned integer type".as_ptr())
-    }
-
-    #[inline]
-    pub unsafe fn call_const_i8_ptr(this: *const Self, __arg: *const i8) -> u32 {
-        // [format.string.std]/8
-        // If { arg-idopt } is used in a width or precision, the value of the
-        // corresponding formatting argument is used in its place. If the
-        // corresponding formatting argument is not of standard signed or unsigned
-        // integer type, or its value is negative for precision or non-positive for
-        // width, an exception of type format_error is thrown.
-        //
-        // When an integral is used in a format function, it is stored as one of
-        // the types checked below. Other integral types are promoted. For example,
-        // a signed char is stored as an int.
-        __throw_format_error(c"Replacement argument isn't a standard signed or unsigned integer type".as_ptr())
-    }
-
-    #[inline]
-    pub unsafe fn call_const_void_ptr(this: *const Self, __arg: *const rt::c_void) -> u32 {
-        // [format.string.std]/8
-        // If { arg-idopt } is used in a width or precision, the value of the
-        // corresponding formatting argument is used in its place. If the
-        // corresponding formatting argument is not of standard signed or unsigned
-        // integer type, or its value is negative for precision or non-positive for
-        // width, an exception of type format_error is thrown.
-        //
-        // When an integral is used in a format function, it is stored as one of
-        // the types checked below. Other integral types are promoted. For example,
-        // a signed char is stored as an int.
-        __throw_format_error(c"Replacement argument isn't a standard signed or unsigned integer type".as_ptr())
-    }
-
-    #[inline]
-    pub unsafe fn call_f64(this: *const Self, __arg: f64) -> u32 {
-        // [format.string.std]/8
-        // If { arg-idopt } is used in a width or precision, the value of the
-        // corresponding formatting argument is used in its place. If the
-        // corresponding formatting argument is not of standard signed or unsigned
-        // integer type, or its value is negative for precision or non-positive for
-        // width, an exception of type format_error is thrown.
-        //
-        // When an integral is used in a format function, it is stored as one of
-        // the types checked below. Other integral types are promoted. For example,
-        // a signed char is stored as an int.
-        __throw_format_error(c"Replacement argument isn't a standard signed or unsigned integer type".as_ptr())
-    }
-
-    #[inline]
-    pub unsafe fn call_f32(this: *const Self, __arg: f32) -> u32 {
+    pub unsafe fn call<__arg_auto: Copy>(this: *const Self, __arg: __arg_auto) -> u32 {
         // [format.string.std]/8
         // If { arg-idopt } is used in a width or precision, the value of the
         // corresponding formatting argument is used in its place. If the
@@ -274,21 +186,6 @@ impl __substitute_arg_id_format_context_Lambda {
     }
 
     #[inline]
-    pub unsafe fn call_rtf80(this: *const Self, __arg: rt::f80) -> u32 {
-        // [format.string.std]/8
-        // If { arg-idopt } is used in a width or precision, the value of the
-        // corresponding formatting argument is used in its place. If the
-        // corresponding formatting argument is not of standard signed or unsigned
-        // integer type, or its value is negative for precision or non-positive for
-        // width, an exception of type format_error is thrown.
-        //
-        // When an integral is used in a format function, it is stored as one of
-        // the types checked below. Other integral types are promoted. For example,
-        // a signed char is stored as an int.
-        __throw_format_error(c"Replacement argument isn't a standard signed or unsigned integer type".as_ptr())
-    }
-
-    #[inline]
     pub unsafe fn call_i64(this: *const Self, __arg: i64) -> u32 {
         // [format.string.std]/8
         // If { arg-idopt } is used in a width or precision, the value of the
@@ -310,53 +207,8 @@ impl __substitute_arg_id_format_context_Lambda {
     }
 
     #[inline]
-    pub unsafe fn call_handle(this: *const Self, __arg: basic_format_arg_format_context_handle) -> u32 {
-        // [format.string.std]/8
-        // If { arg-idopt } is used in a width or precision, the value of the
-        // corresponding formatting argument is used in its place. If the
-        // corresponding formatting argument is not of standard signed or unsigned
-        // integer type, or its value is negative for precision or non-positive for
-        // width, an exception of type format_error is thrown.
-        //
-        // When an integral is used in a format function, it is stored as one of
-        // the types checked below. Other integral types are promoted. For example,
-        // a signed char is stored as an int.
-        __throw_format_error(c"Replacement argument isn't a standard signed or unsigned integer type".as_ptr())
-    }
-
-    #[inline]
     pub unsafe fn call_monostate(this: *const Self, __arg: monostate) -> u32 {
         __throw_format_error(c"The argument index value is too large for the number of arguments supplied".as_ptr())
-    }
-
-    #[inline]
-    pub unsafe fn call_string_view(this: *const Self, __arg: string_view) -> u32 {
-        // [format.string.std]/8
-        // If { arg-idopt } is used in a width or precision, the value of the
-        // corresponding formatting argument is used in its place. If the
-        // corresponding formatting argument is not of standard signed or unsigned
-        // integer type, or its value is negative for precision or non-positive for
-        // width, an exception of type format_error is thrown.
-        //
-        // When an integral is used in a format function, it is stored as one of
-        // the types checked below. Other integral types are promoted. For example,
-        // a signed char is stored as an int.
-        __throw_format_error(c"Replacement argument isn't a standard signed or unsigned integer type".as_ptr())
-    }
-
-    #[inline]
-    pub unsafe fn call_u128(this: *const Self, __arg: u128) -> u32 {
-        // [format.string.std]/8
-        // If { arg-idopt } is used in a width or precision, the value of the
-        // corresponding formatting argument is used in its place. If the
-        // corresponding formatting argument is not of standard signed or unsigned
-        // integer type, or its value is negative for precision or non-positive for
-        // width, an exception of type format_error is thrown.
-        //
-        // When an integral is used in a format function, it is stored as one of
-        // the types checked below. Other integral types are promoted. For example,
-        // a signed char is stored as an int.
-        __throw_format_error(c"Replacement argument isn't a standard signed or unsigned integer type".as_ptr())
     }
 
     #[inline]
@@ -687,62 +539,60 @@ impl __parser_i8 {
         this: *mut Self,
         __ctx: *mut format_parse_context,
         __fields: __fields,
-    ) -> __wrap_iter_const_i8_ptr {
+    ) -> __wrap_iter<*const i8> {
         let mut begin = format_parse_context::begin(__ctx);
         let end = format_parse_context::end(__ctx);
-        if op_eq___wrap_iter_const_i8_ptr_ref(begin, end)
-            || *begin.__Cr_op_deref_const_ec9da() as u8 == b'}'
-            || (__fields.__use_range_fill_() != 0 && *begin.__Cr_op_deref_const_ec9da() as u8 == b':')
+        if __Cr_op_eq_T_T_1f82b::<i8>(begin, end)
+            || *begin.op_deref() as u8 == b'}'
+            || (__fields.__use_range_fill_() != 0 && *begin.op_deref() as u8 == b':')
         {
             return begin;
         }
         if Self::__parse_fill_align___wrap_iter_const_i8_ptr(this, &raw mut begin, end)
-            && op_eq___wrap_iter_const_i8_ptr_ref(begin, end)
+            && __Cr_op_eq_T_T_1f82b::<i8>(begin, end)
         {
             return begin;
         }
         if __fields.__sign_() != 0 {
             if Self::__parse_sign___wrap_iter_const_i8_ptr(this, &raw mut begin)
-                && op_eq___wrap_iter_const_i8_ptr_ref(begin, end)
+                && __Cr_op_eq_T_T_1f82b::<i8>(begin, end)
             {
                 return begin;
             }
         }
         if __fields.__alternate_form_() != 0 {
             if Self::__parse_alternate_form___wrap_iter_const_i8_ptr(this, &raw mut begin)
-                && op_eq___wrap_iter_const_i8_ptr_ref(begin, end)
+                && __Cr_op_eq_T_T_1f82b::<i8>(begin, end)
             {
                 return begin;
             }
         }
         if __fields.__zero_padding_() != 0 {
             if Self::__parse_zero_padding___wrap_iter_const_i8_ptr(this, &raw mut begin)
-                && op_eq___wrap_iter_const_i8_ptr_ref(begin, end)
+                && __Cr_op_eq_T_T_1f82b::<i8>(begin, end)
             {
                 return begin;
             }
         }
-        if Self::__parse_width_73a5(this, &raw mut begin, end, __ctx) && op_eq___wrap_iter_const_i8_ptr_ref(begin, end)
-        {
+        if Self::__parse_width_73a5(this, &raw mut begin, end, __ctx) && __Cr_op_eq_T_T_1f82b::<i8>(begin, end) {
             return begin;
         }
         if __fields.__precision_() != 0 {
-            if Self::__parse_precision_992e(this, &raw mut begin, end, __ctx)
-                && op_eq___wrap_iter_const_i8_ptr_ref(begin, end)
+            if Self::__parse_precision_992e(this, &raw mut begin, end, __ctx) && __Cr_op_eq_T_T_1f82b::<i8>(begin, end)
             {
                 return begin;
             }
         }
         if __fields.__locale_specific_form_() != 0 {
             if Self::__parse_locale_specific_form___wrap_iter_const_i8_ptr(this, &raw mut begin)
-                && op_eq___wrap_iter_const_i8_ptr_ref(begin, end)
+                && __Cr_op_eq_T_T_1f82b::<i8>(begin, end)
             {
                 return begin;
             }
         }
         if __fields.__clear_brackets_() != 0 {
             if Self::__parse_clear_brackets___wrap_iter_const_i8_ptr(this, &raw mut begin)
-                && op_eq___wrap_iter_const_i8_ptr_ref(begin, end)
+                && __Cr_op_eq_T_T_1f82b::<i8>(begin, end)
             {
                 return begin;
             }
@@ -753,7 +603,7 @@ impl __parser_i8 {
         if __fields.__consume_all_() == 0 {
             return begin;
         }
-        if !op_eq___wrap_iter_const_i8_ptr_ref(begin, end) && *begin.__Cr_op_deref_const_ec9da() as u8 != b'}' {
+        if !__Cr_op_eq_T_T_1f82b::<i8>(begin, end) && *begin.op_deref() as u8 != b'}' {
             __throw_format_error(c"The format specifier should consume the input or end with a '}'".as_ptr());
         }
         begin
@@ -836,44 +686,41 @@ impl __parser_i8 {
     #[inline]
     pub unsafe fn __parse_fill_align___wrap_iter_const_i8_ptr(
         this: *mut Self,
-        __begin: *mut __wrap_iter_const_i8_ptr,
-        __end: __wrap_iter_const_i8_ptr,
+        __begin: *mut __wrap_iter<*const i8>,
+        __end: __wrap_iter<*const i8>,
     ) -> bool {
-        rt::check!(!op_eq___wrap_iter_const_i8_ptr_ref(*__begin, __end), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"parser_std_format_spec.h:521: libc++ Hardening assertion __begin != __end failed: when called with an empty input the function will cause undefined behavior by evaluating data not in the input\n".as_ptr()));
+        rt::check!(!__Cr_op_eq_T_T_1f82b::<i8>(*__begin, __end), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"parser_std_format_spec.h:521: libc++ Hardening assertion __begin != __end failed: when called with an empty input the function will cause undefined behavior by evaluating data not in the input\n".as_ptr()));
         let mut view = __code_point_view_i8::new(*__begin, __end);
         let consumed = __code_point_view_i8::__consume(&raw mut view);
         if consumed.__status() != __consume_result::__ok {
             __throw_format_error(c"The format specifier contains malformed Unicode characters".as_ptr());
         }
         if __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
-            op_cmp_const_i8_ptr(view.__position(), __end),
+            __Cr_op_cmp_T_T_200_6820b::<i8>(view.__position(), __end),
             _CmpUnspecifiedParam { _empty: 0 },
-        ) && Self::__parse_alignment(this, *view.__position().__Cr_op_deref_const_ec9da())
+        ) && Self::__parse_alignment(this, *view.__position().op_deref())
         {
-            let code_units = op_sub_const_i8_ptr(view.__position(), *__begin);
+            let code_units = __Cr_op_sub_T_T_218_d2053::<i8>(view.__position(), *__begin);
             if code_units == 1 {
                 // The forbidden fill characters all are code points encoded
                 // in one code unit, thus the check can be omitted when more
                 // code units are used.
-                Self::__validate_fill_character(this, *(*__begin).__Cr_op_deref_const_ec9da());
+                Self::__validate_fill_character(this, *(*__begin).op_deref());
             }
             copy_n_7aba(*__begin, code_units, &raw mut (*this).base.__fill_.__data[0]);
-            __wrap_iter_const_i8_ptr::op_add_assign(__begin, code_units.wrapping_add(1));
+            __wrap_iter::<*const i8>::__Cr_op_add_assign_isize_3d393(__begin, code_units.wrapping_add(1));
             return true;
         }
-        if !Self::__parse_alignment(this, *(*__begin).__Cr_op_deref_const_ec9da()) {
+        if !Self::__parse_alignment(this, *(*__begin).op_deref()) {
             return false;
         }
-        __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(__begin);
+        __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(__begin);
         true
     }
 
     #[inline]
-    pub unsafe fn __parse_sign___wrap_iter_const_i8_ptr(
-        this: *mut Self,
-        __begin: *mut __wrap_iter_const_i8_ptr,
-    ) -> bool {
-        match *(*__begin).__Cr_op_deref_const_ec9da() {
+    pub unsafe fn __parse_sign___wrap_iter_const_i8_ptr(this: *mut Self, __begin: *mut __wrap_iter<*const i8>) -> bool {
+        match *(*__begin).op_deref() {
             45 => {
                 (*this).base.set___sign_(__sign_::__minus);
             }
@@ -885,57 +732,56 @@ impl __parser_i8 {
             }
             _ => return false,
         }
-        __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(__begin);
+        __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(__begin);
         true
     }
 
     #[inline]
     pub unsafe fn __parse_alternate_form___wrap_iter_const_i8_ptr(
         this: *mut Self,
-        __begin: *mut __wrap_iter_const_i8_ptr,
+        __begin: *mut __wrap_iter<*const i8>,
     ) -> bool {
-        if *(*__begin).__Cr_op_deref_const_ec9da() as u8 != b'#' {
+        if *(*__begin).op_deref() as u8 != b'#' {
             return false;
         }
         (*this).base.set___alternate_form_(true);
-        __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(__begin);
+        __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(__begin);
         true
     }
 
     #[inline]
     pub unsafe fn __parse_zero_padding___wrap_iter_const_i8_ptr(
         this: *mut Self,
-        __begin: *mut __wrap_iter_const_i8_ptr,
+        __begin: *mut __wrap_iter<*const i8>,
     ) -> bool {
-        if *(*__begin).__Cr_op_deref_const_ec9da() as u8 != b'0' {
+        if *(*__begin).op_deref() as u8 != b'0' {
             return false;
         }
         if (*this).base.__alignment_() == __alignment_::__default {
             (*this).base.set___alignment_(__alignment_::__zero_padding);
         }
-        __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(__begin);
+        __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(__begin);
         true
     }
 
     #[inline]
     pub unsafe fn __parse_width_73a5(
         this: *mut Self,
-        __begin: *mut __wrap_iter_const_i8_ptr,
-        __end: __wrap_iter_const_i8_ptr,
+        __begin: *mut __wrap_iter<*const i8>,
+        __end: __wrap_iter<*const i8>,
         __ctx: *mut format_parse_context,
     ) -> bool {
-        if *(*__begin).__Cr_op_deref_const_ec9da() as u8 == b'0' {
+        if *(*__begin).op_deref() as u8 == b'0' {
             __throw_format_error(c"The width option should not have a leading zero".as_ptr());
         }
-        if *(*__begin).__Cr_op_deref_const_ec9da() as u8 == b'{' {
-            let r = __parse_arg_id_6673(*__wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(__begin), __end, __ctx);
+        if *(*__begin).op_deref() as u8 == b'{' {
+            let r = __parse_arg_id_6673(*__wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(__begin), __end, __ctx);
             (*this).base.set___width_as_arg_(true);
             (*this).base.__width_ = r.__value as i32;
             *__begin = r.__last;
             return true;
         }
-        if *(*__begin).__Cr_op_deref_const_ec9da() < b'0' as i8 || *(*__begin).__Cr_op_deref_const_ec9da() > b'9' as i8
-        {
+        if *(*__begin).op_deref() < b'0' as i8 || *(*__begin).op_deref() > b'9' as i8 {
             return false;
         }
         let r_2 = __parse_number___wrap_iter_const_i8_ptr(*__begin, __end);
@@ -947,26 +793,25 @@ impl __parser_i8 {
     #[inline]
     pub unsafe fn __parse_precision_992e(
         this: *mut Self,
-        __begin: *mut __wrap_iter_const_i8_ptr,
-        __end: __wrap_iter_const_i8_ptr,
+        __begin: *mut __wrap_iter<*const i8>,
+        __end: __wrap_iter<*const i8>,
         __ctx: *mut format_parse_context,
     ) -> bool {
-        if *(*__begin).__Cr_op_deref_const_ec9da() as u8 != b'.' {
+        if *(*__begin).op_deref() as u8 != b'.' {
             return false;
         }
-        __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(__begin);
-        if op_eq___wrap_iter_const_i8_ptr_ref(*__begin, __end) {
+        __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(__begin);
+        if __Cr_op_eq_T_T_1f82b::<i8>(*__begin, __end) {
             __throw_format_error(c"End of input while parsing format specifier precision".as_ptr());
         }
-        if *(*__begin).__Cr_op_deref_const_ec9da() as u8 == b'{' {
-            let arg_id = __parse_arg_id_6673(*__wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(__begin), __end, __ctx);
+        if *(*__begin).op_deref() as u8 == b'{' {
+            let arg_id = __parse_arg_id_6673(*__wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(__begin), __end, __ctx);
             (*this).base.set___precision_as_arg_(true);
             (*this).base.__precision_ = arg_id.__value as i32;
             *__begin = arg_id.__last;
             return true;
         }
-        if *(*__begin).__Cr_op_deref_const_ec9da() < b'0' as i8 || *(*__begin).__Cr_op_deref_const_ec9da() > b'9' as i8
-        {
+        if *(*__begin).op_deref() < b'0' as i8 || *(*__begin).op_deref() > b'9' as i8 {
             __throw_format_error(c"The precision option does not contain a value or an argument index".as_ptr());
         }
         let r = __parse_number___wrap_iter_const_i8_ptr(*__begin, __end);
@@ -979,37 +824,37 @@ impl __parser_i8 {
     #[inline]
     pub unsafe fn __parse_locale_specific_form___wrap_iter_const_i8_ptr(
         this: *mut Self,
-        __begin: *mut __wrap_iter_const_i8_ptr,
+        __begin: *mut __wrap_iter<*const i8>,
     ) -> bool {
-        if *(*__begin).__Cr_op_deref_const_ec9da() as u8 != b'L' {
+        if *(*__begin).op_deref() as u8 != b'L' {
             return false;
         }
         (*this).base.set___locale_specific_form_(true);
-        __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(__begin);
+        __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(__begin);
         true
     }
 
     #[inline]
     pub unsafe fn __parse_clear_brackets___wrap_iter_const_i8_ptr(
         this: *mut Self,
-        __begin: *mut __wrap_iter_const_i8_ptr,
+        __begin: *mut __wrap_iter<*const i8>,
     ) -> bool {
-        if *(*__begin).__Cr_op_deref_const_ec9da() as u8 != b'n' {
+        if *(*__begin).op_deref() as u8 != b'n' {
             return false;
         }
         (*this).base.set___clear_brackets_(true);
-        __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(__begin);
+        __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(__begin);
         true
     }
 
     #[inline]
-    pub unsafe fn __parse_type___wrap_iter_const_i8_ptr(this: *mut Self, __begin: *mut __wrap_iter_const_i8_ptr) {
+    pub unsafe fn __parse_type___wrap_iter_const_i8_ptr(this: *mut Self, __begin: *mut __wrap_iter<*const i8>) {
         // Determines the type. It does not validate whether the selected type is
         // valid. Most formatters have optional fields that are only allowed for
         // certain types. These parsers need to do validation after the type has
         // been parsed. So its easier to implement the validation for all types in
         // the specific parse function.
-        match *(*__begin).__Cr_op_deref_const_ec9da() as u8 {
+        match *(*__begin).op_deref() as u8 {
             b'A' => {
                 (*this).base.__type_ = __type_::__hexfloat_upper_case;
             }
@@ -1066,7 +911,7 @@ impl __parser_i8 {
             }
             _ => return,
         }
-        __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(__begin);
+        __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(__begin);
     }
 
     #[inline]
@@ -1207,7 +1052,7 @@ pub struct __column_width_result___wrap_iter_const_i8_ptr {
     // One beyond the last code unit used in the estimation.
     //
     // This limits the original output to fit in the wanted number of columns.
-    pub __last_: __wrap_iter_const_i8_ptr,
+    pub __last_: __wrap_iter<*const i8>,
 }
 
 // Since a column width can be two it's possible that the requested column
@@ -1227,15 +1072,15 @@ pub mod __column_width_rounding_ {
 
 #[inline]
 pub unsafe fn __estimate_column_width_grapheme_clustering___wrap_iter_const_i8_ptr(
-    __first: __wrap_iter_const_i8_ptr,
-    __last: __wrap_iter_const_i8_ptr,
+    __first: __wrap_iter<*const i8>,
+    __last: __wrap_iter<*const i8>,
     __maximum: usize,
     __rounding: __column_width_rounding,
 ) -> __column_width_result___wrap_iter_const_i8_ptr {
     rt::local!(view, __extended_grapheme_cluster_view_i8);
     __extended_grapheme_cluster_view_i8::ctor(view, __first, __last);
     let mut result = __column_width_result___wrap_iter_const_i8_ptr { __width_: 0, __last_: __first };
-    while !op_eq___wrap_iter_const_i8_ptr_ref(result.__last_, __last) && result.__width_ <= __maximum {
+    while !__Cr_op_eq_T_T_1f82b::<i8>(result.__last_, __last) && result.__width_ <= __maximum {
         let cluster = __extended_grapheme_cluster_view_i8::__consume(view);
         let width = __estimated_width(cluster.__code_point_);
         // When the next entry would exceed the maximum width the previous width
@@ -1271,12 +1116,12 @@ pub unsafe fn __is_ascii(__c: u32) -> bool { __c < 0x80 }
 //                   \c __up result.__width_ <= __maximum + 1
 #[inline]
 pub unsafe fn __estimate_column_width_i8___wrap_iter_const_i8_ptr(
-    __str: string_view,
+    __str: basic_string_view<i8, char_traits_i8>,
     mut __maximum: usize,
     __rounding: __column_width_rounding,
 ) -> __column_width_result___wrap_iter_const_i8_ptr {
-    if __str.__Cr_empty_const_13357() || __maximum == 0 {
-        return __column_width_result___wrap_iter_const_i8_ptr { __width_: 0, __last_: __str.__Cr_begin_const_61e5c() };
+    if __str.empty() || __maximum == 0 {
+        return __column_width_result___wrap_iter_const_i8_ptr { __width_: 0, __last_: __str.begin() };
     }
     // ASCII has one caveat; when an ASCII character is followed by a non-ASCII
     // character they might be part of an extended grapheme cluster. For example:
@@ -1285,40 +1130,33 @@ pub unsafe fn __estimate_column_width_i8___wrap_iter_const_i8_ptr(
     // need to scan one code unit beyond the requested precision. When this code
     // unit is non-ASCII we omit the current code unit and let the Grapheme
     // clustering algorithm do its work.
-    let mut it: __wrap_iter_const_i8_ptr = __str.__Cr_begin_const_61e5c();
-    if __is_ascii(*it.__Cr_op_deref_const_ec9da() as u32) {
+    let mut it = __str.begin();
+    if __is_ascii(*it.op_deref() as u32) {
         loop {
             __maximum = __maximum.wrapping_sub(1);
-            __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut it);
-            if op_eq___wrap_iter_const_i8_ptr_ref(it, __str.__Cr_end_const_25be7()) {
-                return __column_width_result___wrap_iter_const_i8_ptr {
-                    __width_: __str.__Cr_size_const_ed89c(),
-                    __last_: __str.__Cr_end_const_25be7(),
-                };
+            __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut it);
+            if __Cr_op_eq_T_T_1f82b::<i8>(it, __str.end()) {
+                return __column_width_result___wrap_iter_const_i8_ptr { __width_: __str.size(), __last_: __str.end() };
             }
             if __maximum == 0 {
-                if __is_ascii(*it.__Cr_op_deref_const_ec9da() as u32) {
+                if __is_ascii(*it.op_deref() as u32) {
                     return __column_width_result___wrap_iter_const_i8_ptr {
-                        __width_: op_sub_const_i8_ptr(it, __str.__Cr_begin_const_61e5c()) as usize,
+                        __width_: __Cr_op_sub_T_T_218_d2053::<i8>(it, __str.begin()) as usize,
                         __last_: it,
                     };
                 }
                 break;
             }
-            if !__is_ascii(*it.__Cr_op_deref_const_ec9da() as u32) {
+            if !__is_ascii(*it.op_deref() as u32) {
                 break;
             }
         }
-        __wrap_iter_const_i8_ptr::op_dec(&raw mut it);
+        __wrap_iter::<*const i8>::__Cr_op_dec_48fad(&raw mut it);
         __maximum = __maximum.wrapping_add(1);
     }
-    let ascii_size = op_sub_const_i8_ptr(it, __str.__Cr_begin_const_61e5c());
-    let mut result = __estimate_column_width_grapheme_clustering___wrap_iter_const_i8_ptr(
-        it,
-        __str.__Cr_end_const_25be7(),
-        __maximum,
-        __rounding,
-    );
+    let ascii_size = __Cr_op_sub_T_T_218_d2053::<i8>(it, __str.begin());
+    let mut result =
+        __estimate_column_width_grapheme_clustering___wrap_iter_const_i8_ptr(it, __str.end(), __maximum, __rounding);
     result.__width_ = result.__width_.wrapping_add(ascii_size as usize);
     result
 }

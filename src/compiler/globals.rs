@@ -4,9 +4,10 @@
 //
 // From src/compiler/globals.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::opaque::LazyDeoptOnThrowTag;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::LazyDeoptOnThrow;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{
     ExternalArrayType, kExternalBigInt64Array, kExternalBigUint64Array, kExternalFloat16Array, kExternalFloat32Array,
     kExternalFloat64Array, kExternalInt16Array, kExternalInt32Array, kExternalInt8Array, kExternalUint16Array,
@@ -31,10 +32,13 @@ pub mod stack_check_kind {
 }
 
 #[inline]
-pub unsafe fn op_shl_LazyDeoptOnThrow(os: *mut ostream, lazy_deopt_on_throw: LazyDeoptOnThrow) -> *mut ostream {
+pub unsafe fn op_shl_LazyDeoptOnThrow(
+    os: *mut ostream,
+    lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(
         os,
-        if *LazyDeoptOnThrow::to_bool_ref(&raw const lazy_deopt_on_throw) {
+        if *StrongAlias::<LazyDeoptOnThrowTag, bool>::to_bool_ref(&raw const lazy_deopt_on_throw) {
             c"LazyDeoptOnThrow".as_ptr()
         } else {
             c"DoNOTLazyDeoptOnThrow".as_ptr()

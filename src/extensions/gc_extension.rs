@@ -6,40 +6,38 @@
 
 use crate::include::cppgc::common::embedder_stack_state;
 use crate::include::v8_callbacks::kGCCallbackFlagForced;
+use crate::include::v8_context::Context;
+use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_extension::Extension;
 use crate::include::v8_fast_api_calls::CFunction;
-use crate::include::v8_function_callback::{FunctionCallbackInfo_Value, ReturnValue_Value};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{
-    HandleScope, Local_Context, Local_Data, Local_FunctionTemplate, Local_Object, Local_Resolver, Local_Signature,
-    Local_String_, Local_Value, MaybeLocal_Resolver, MaybeLocal_String_, MaybeLocal_Value,
-};
-use crate::include::v8_maybe::{Just_GCOptions, Just_GCOptions_148, Maybe_GCOptions, Maybe_bool, Nothing_GCOptions};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::{Just_GCOptions, Just_GCOptions_148, Maybe, Nothing_GCOptions};
 use crate::include::v8_microtask_queue::MicrotasksScope;
 use crate::include::v8_object::{Object, side_effect_type};
-use crate::include::v8_persistent_handle::{
-    PersistentBase_Context, PersistentBase_Resolver, Persistent_Context, Persistent_Resolver,
-};
+use crate::include::v8_persistent_handle::{Persistent, PersistentBase};
 use crate::include::v8_platform::{Platform, TaskRunner, TaskRunner_vtable, Task_vtable};
 use crate::include::v8_primitive::{
-    String_, String__ExternalOneByteStringResource, String__WriteFlags, Undefined, new_string_type,
+    Primitive, String_, String__ExternalOneByteStringResource, String__WriteFlags, Undefined, new_string_type,
 };
-use crate::include::v8_promise::Promise_Resolver;
+use crate::include::v8_promise::{Promise, Promise_Resolver};
 use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_template::{FunctionTemplate, constructor_behavior};
+use crate::include::v8_template::{FunctionTemplate, Signature, constructor_behavior};
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, unique_ptr_i8_array};
 use crate::lib::source_location::{__Cr_source_location___impl_value_ad48a, source_location};
-use crate::lib::span::span_i8;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::string;
+use crate::opaque::{PerformHeapLimitCheckTag, PerformIneffectiveMarkCompactCheckTag};
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strings::SNPrintF;
-use crate::src::base::strong_alias::{PerformHeapLimitCheck, PerformIneffectiveMarkCompactCheck};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{NEW_SPACE, garbage_collection_reason};
-use crate::src::copies::base::flags::GCFlags;
-use crate::src::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, make_unique_AsyncGC_54d8};
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_AsyncGC_54d8;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::heap::{EmbedderStackStateScope, Heap, embedder_stack_state_origin, gc_flag};
 use crate::src::init::v8::V8;
@@ -108,7 +106,7 @@ impl GCOptions {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).filename); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).filename); }
 
     #[inline]
     pub unsafe fn GetDefault(ret: *mut Self) {
@@ -119,7 +117,7 @@ impl GCOptions {
         };
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), filename, rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), filename, rt::zeroed!(allocator<i8>));
             Self::ctor_GCType(ret, gc_type::kMajor, execution_type::kSync, flavor::kRegular, t_1.live());
         }
     }
@@ -133,7 +131,7 @@ impl GCOptions {
         };
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), filename, rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), filename, rt::zeroed!(allocator<i8>));
             Self::ctor_GCType(ret, gc_type::kMinor, execution_type::kSync, flavor::kRegular, t_1.live());
         }
     }
@@ -159,38 +157,39 @@ impl GCOptions {
 
 pub unsafe fn ReadProperty(
     isolate: *mut Isolate,
-    ctx: Local_Context,
-    object: Local_Object,
+    ctx: Local<Context>,
+    object: Local<Object>,
     key: *const i8,
-) -> MaybeLocal_String_ {
-    let k = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(isolate, key, new_string_type::kNormal, -1));
+) -> MaybeLocal<String_> {
+    let k =
+        MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, key, new_string_type::kNormal, -1));
     let maybe_property = Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&raw const object),
+        Local::<Object>::op_arrow(&raw const object),
         ctx,
-        Local_Value::new_String_(k),
+        Local::<Value>::new_T_373::<String_>(k),
     );
-    let mut property = Local_Value::new();
-    if !MaybeLocal_Value::ToLocal_Value(&raw const maybe_property, &raw mut property)
-        || !Value::IsString(Local_Value::op_arrow(&raw const property))
+    let mut property = Local::<Value>::new();
+    if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(&raw const maybe_property, &raw mut property)
+        || !Value::IsString(Local::<Value>::op_arrow(&raw const property))
     {
-        return MaybeLocal_String_::new();
+        return MaybeLocal::<String_>::new();
     }
-    MaybeLocal_String_::new_String_(property.As_String_())
+    MaybeLocal::<String_>::v8_new_T_741_65e77(property.v8_As_const_432_fa655::<String_>())
 }
 
 pub unsafe fn ParseType(
     isolate: *mut Isolate,
-    mut maybe_type: MaybeLocal_String_,
+    mut maybe_type: MaybeLocal<String_>,
     options: *mut GCOptions,
     found_options_object: *mut bool,
 ) {
     if maybe_type.IsEmpty() {
         return;
     }
-    let type_ = MaybeLocal_String_::ToLocalChecked(&raw mut maybe_type);
+    let type_ = MaybeLocal::<String_>::ToLocalChecked(&raw mut maybe_type);
     if Value::StrictEquals(
-        Local_String_::op_arrow(&raw const type_) as *const Value,
-        Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        Local::<String_>::op_arrow(&raw const type_) as *const Value,
+        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
             c"minor".as_ptr(),
             new_string_type::kNormal,
@@ -200,8 +199,8 @@ pub unsafe fn ParseType(
         *found_options_object = true;
         (*options).type_ = gc_type::kMinor;
     } else if Value::StrictEquals(
-        Local_String_::op_arrow(&raw const type_) as *const Value,
-        Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        Local::<String_>::op_arrow(&raw const type_) as *const Value,
+        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
             c"major".as_ptr(),
             new_string_type::kNormal,
@@ -211,8 +210,8 @@ pub unsafe fn ParseType(
         *found_options_object = true;
         (*options).type_ = gc_type::kMajor;
     } else if Value::StrictEquals(
-        Local_String_::op_arrow(&raw const type_) as *const Value,
-        Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        Local::<String_>::op_arrow(&raw const type_) as *const Value,
+        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
             c"major-snapshot".as_ptr(),
             new_string_type::kNormal,
@@ -226,17 +225,17 @@ pub unsafe fn ParseType(
 
 pub unsafe fn ParseExecution(
     isolate: *mut Isolate,
-    mut maybe_execution: MaybeLocal_String_,
+    mut maybe_execution: MaybeLocal<String_>,
     options: *mut GCOptions,
     found_options_object: *mut bool,
 ) {
     if maybe_execution.IsEmpty() {
         return;
     }
-    let type_ = MaybeLocal_String_::ToLocalChecked(&raw mut maybe_execution);
+    let type_ = MaybeLocal::<String_>::ToLocalChecked(&raw mut maybe_execution);
     if Value::StrictEquals(
-        Local_String_::op_arrow(&raw const type_) as *const Value,
-        Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        Local::<String_>::op_arrow(&raw const type_) as *const Value,
+        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
             c"async".as_ptr(),
             new_string_type::kNormal,
@@ -246,8 +245,8 @@ pub unsafe fn ParseExecution(
         *found_options_object = true;
         (*options).execution = execution_type::kAsync;
     } else if Value::StrictEquals(
-        Local_String_::op_arrow(&raw const type_) as *const Value,
-        Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        Local::<String_>::op_arrow(&raw const type_) as *const Value,
+        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
             c"sync".as_ptr(),
             new_string_type::kNormal,
@@ -261,17 +260,17 @@ pub unsafe fn ParseExecution(
 
 pub unsafe fn ParseFlavor(
     isolate: *mut Isolate,
-    mut maybe_execution: MaybeLocal_String_,
+    mut maybe_execution: MaybeLocal<String_>,
     options: *mut GCOptions,
     found_options_object: *mut bool,
 ) {
     if maybe_execution.IsEmpty() {
         return;
     }
-    let type_ = MaybeLocal_String_::ToLocalChecked(&raw mut maybe_execution);
+    let type_ = MaybeLocal::<String_>::ToLocalChecked(&raw mut maybe_execution);
     if Value::StrictEquals(
-        Local_String_::op_arrow(&raw const type_) as *const Value,
-        Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        Local::<String_>::op_arrow(&raw const type_) as *const Value,
+        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
             c"regular".as_ptr(),
             new_string_type::kNormal,
@@ -281,8 +280,8 @@ pub unsafe fn ParseFlavor(
         *found_options_object = true;
         (*options).flavor = flavor::kRegular;
     } else if Value::StrictEquals(
-        Local_String_::op_arrow(&raw const type_) as *const Value,
-        Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        Local::<String_>::op_arrow(&raw const type_) as *const Value,
+        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
             c"last-resort".as_ptr(),
             new_string_type::kNormal,
@@ -294,18 +293,25 @@ pub unsafe fn ParseFlavor(
     }
 }
 
-pub unsafe fn Parse(ret: *mut Maybe_GCOptions, isolate: *mut Isolate, info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn Parse(ret: *mut Maybe<GCOptions>, isolate: *mut Isolate, info: *const FunctionCallbackInfo<Value>) {
     // Default values.
     let mut options = rt::room!(GCOptions);
     GCOptions::GetDefault(&raw mut options);
     let _options = rt::guard(&raw mut options);
     // This will only ever transition to true if one property is found. It will
     // never toggle.
-    let mut found_options_object: bool = false;
-    if Value::IsObject(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0))) {
+    let mut found_options_object = false;
+    if Value::IsObject(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info, 0)))
+    {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let ctx = Isolate::GetCurrentContext(isolate);
-        let param = Local_Object::Cast_Value(FunctionCallbackInfo_Value::op_index(info, 0));
+        let param = Local::<Object>::v8_Cast_T_416_d5435::<Value>(FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0));
         rt::local!(catch_block, TryCatch);
         TryCatch::ctor(catch_block, isolate);
         let _catch_block = rt::guard(catch_block);
@@ -349,17 +355,15 @@ pub unsafe fn Parse(ret: *mut Maybe_GCOptions, isolate: *mut Isolate, info: *con
                 Nothing_GCOptions(ret);
                 return;
             }
-            let mut filename = Local_String_::new();
-            if MaybeLocal_String_::ToLocal_String_(&raw const maybe_filename, &raw mut filename) {
-                let buffer_size: usize =
-                    String_::Utf8Length(Local_String_::op_arrow(&raw const filename), isolate).wrapping_add(1);
-                let mut buffer = unique_ptr_i8_array::new_i8_ptr_496f(rt::operator_new(rt::array_size::<i8>(
-                    buffer_size,
-                    0,
-                )) as *mut i8);
+            let mut filename = Local::<String_>::new();
+            if MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(&raw const maybe_filename, &raw mut filename) {
+                let buffer_size =
+                    String_::Utf8Length(Local::<String_>::op_arrow(&raw const filename), isolate).wrapping_add(1);
+                let mut buffer =
+                    unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(buffer_size, 0)) as *mut i8);
                 let _buffer = rt::guard(&raw mut buffer);
                 String_::WriteUtf8(
-                    Local_String_::op_arrow(&raw const filename),
+                    Local::<String_>::op_arrow(&raw const filename),
                     isolate,
                     buffer.get(),
                     buffer_size,
@@ -368,7 +372,7 @@ pub unsafe fn Parse(ret: *mut Maybe_GCOptions, isolate: *mut Isolate, info: *con
                 );
                 {
                     rt::temp!(t_2, string);
-                    string::ctor_0(t_2.p(), buffer.get(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), buffer.get(), rt::zeroed!(allocator<i8>));
                     string::__Cr_op_assign_string_ref_7549b(&raw mut options.filename, t_2.live());
                 }
                 rt::check!(found_options_object, V8_Fatal, c"found_options_object");
@@ -413,15 +417,15 @@ pub unsafe fn InvokeGC(isolate: *mut Isolate, gc_options: *mut GCOptions) {
                 NEW_SPACE,
                 garbage_collection_reason::kTesting,
                 kGCCallbackFlagForced,
-                PerformHeapLimitCheck::new(true),
-                PerformIneffectiveMarkCompactCheck::new(true),
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+                StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
             );
         }
         gc_type::kMajor => match (*gc_options).flavor {
             flavor::kRegular => {
                 Heap::PreciseCollectAllGarbage(
                     heap,
-                    GCFlags::new_GCFlag(gc_flag::kNoFlags),
+                    Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
                     garbage_collection_reason::kTesting,
                     kGCCallbackFlagForced,
                 );
@@ -434,7 +438,7 @@ pub unsafe fn InvokeGC(isolate: *mut Isolate, gc_options: *mut GCOptions) {
         gc_type::kMajorWithSnapshot => {
             Heap::PreciseCollectAllGarbage(
                 heap,
-                GCFlags::new_GCFlag(gc_flag::kNoFlags),
+                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
                 garbage_collection_reason::kTesting,
                 kGCCallbackFlagForced,
             );
@@ -463,8 +467,8 @@ pub struct AsyncGC {
     // We use Persistent and not Global here because d8 can terminate the main
     // thread prematurely (with `d8.terminate()`) while an AsyncGC task is still
     // scheduled. In such a case we must not destroy the Persistent below.
-    pub ctx_: Persistent_Context,
-    pub resolver_: Persistent_Resolver,
+    pub ctx_: Persistent<Context>,
+    pub resolver_: Persistent<Promise_Resolver>,
     pub options_: GCOptions,
 }
 
@@ -507,13 +511,18 @@ pub static AsyncGC_VTABLE: rt::Const<(rt::VTable<AsyncGC_vtable>, rt::VTable<Tas
 
 impl AsyncGC {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, resolver: Local_Resolver, options: *mut GCOptions) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        resolver: Local<Promise_Resolver>,
+        options: *mut GCOptions,
+    ) {
         CancelableTask::ctor(this as *mut CancelableTask, isolate as *mut crate::src::execution::isolate::Isolate);
         (*this).base.base_Cancelable.vptr = &raw const AsyncGC_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_Task.vptr = &raw const AsyncGC_VTABLE.0.1.slots as *const rt::Table;
         (*this).isolate_ = isolate;
-        (*this).ctx_ = Persistent_Context::new_Context(isolate, Isolate::GetCurrentContext(isolate));
-        (*this).resolver_ = Persistent_Resolver::new_Resolver(isolate, resolver);
+        (*this).ctx_ = Persistent::<Context>::new_Isolate_ptr(isolate, Isolate::GetCurrentContext(isolate));
+        (*this).resolver_ = Persistent::<Promise_Resolver>::new_Isolate_ptr(isolate, resolver);
         GCOptions::local_ctor_GCOptions_ref_336c7(&raw mut (*this).options_, options);
     }
 
@@ -522,12 +531,12 @@ impl AsyncGC {
         // Check if the task was running and not cancelled.
         let mut previous: Cancelable_Status = 0;
         if Cancelable::TryRun(this as *mut Cancelable, &raw mut previous) || previous == Cancelable::kRunning {
-            PersistentBase_Context::Reset(&raw mut (*this).ctx_.base);
-            PersistentBase_Resolver::Reset(&raw mut (*this).resolver_.base);
+            PersistentBase::<Context>::Reset(&raw mut (*this).ctx_.base);
+            PersistentBase::<Promise_Resolver>::Reset(&raw mut (*this).resolver_.base);
         }
         GCOptions::dtor(&raw mut (*this).options_);
-        Persistent_Resolver::dtor(&raw mut (*this).resolver_);
-        Persistent_Context::dtor(&raw mut (*this).ctx_);
+        Persistent::<Promise_Resolver>::dtor(&raw mut (*this).resolver_);
+        Persistent::<Context>::dtor(&raw mut (*this).ctx_);
         CancelableTask::dtor(this as *mut CancelableTask);
     }
 
@@ -542,15 +551,15 @@ impl AsyncGC {
             });
         }
         let resolver =
-            Local_Resolver::New_PersistentBase_Resolver_ref((*this).isolate_, &raw const (*this).resolver_.base);
-        let ctx = Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).ctx_.base);
+            Local::<Promise_Resolver>::v8_New_Isolate_ptr_T_4951b((*this).isolate_, &raw const (*this).resolver_.base);
+        let ctx = Local::<Context>::v8_New_Isolate_ptr_T_4951b((*this).isolate_, &raw const (*this).ctx_.base);
         rt::local!(microtasks_scope, MicrotasksScope);
         MicrotasksScope::ctor(microtasks_scope, ctx, MicrotasksScope::kDoNotRunMicrotasks);
         let _microtasks_scope = rt::guard(microtasks_scope);
-        Maybe_bool::ToChecked(&Promise_Resolver::Resolve(
-            Local_Resolver::op_arrow(&raw const resolver),
+        Maybe::<bool>::v8_ToChecked_const_dd023(&Promise_Resolver::Resolve(
+            Local::<Promise_Resolver>::op_arrow(&raw const resolver),
             ctx,
-            Local_Value::new_Primitive(Undefined((*this).isolate_)),
+            Local::<Value>::new_T_373::<Primitive>(Undefined((*this).isolate_)),
         ));
     }
 }
@@ -559,13 +568,13 @@ impl GCExtension {
     pub unsafe fn GetNativeFunctionTemplate(
         this: *mut Self,
         isolate: *mut Isolate,
-        str_: Local_String_,
-    ) -> Local_FunctionTemplate {
+        str_: Local<String_>,
+    ) -> Local<FunctionTemplate> {
         FunctionTemplate::New(
             isolate,
             Some(Self::GC),
-            Local_Data::new_Value(Local_Value::new()),
-            Local_Signature::new(),
+            Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kThrow,
             side_effect_type::kHasSideEffect,
@@ -576,10 +585,12 @@ impl GCExtension {
         )
     }
 
-    pub unsafe fn GC(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
+    pub unsafe fn GC(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
         // Immediate bailout if no arguments are provided.
-        if FunctionCallbackInfo_Value::Length(info) == 0 {
+        if FunctionCallbackInfo::<Value>::Length(info) == 0 {
             {
                 rt::temp!(t_1, GCOptions);
                 GCOptions::GetDefault(t_1.p());
@@ -591,9 +602,9 @@ impl GCExtension {
         GCOptions::ctor(options);
         let _options = rt::guard(options);
         if {
-            rt::temp!(t_2, Maybe_GCOptions);
+            rt::temp!(t_2, Maybe<GCOptions>);
             Parse(t_2.p(), isolate, info);
-            !Maybe_GCOptions::To(t_2.live(), options)
+            !Maybe::<GCOptions>::To_GCOptions_ptr(t_2.live(), options)
         } {
             // Parsing ran into an exception. Just bail out without GC in this case.
             return;
@@ -606,12 +617,14 @@ impl GCExtension {
             }
             execution_type::kAsync => {
                 let _scope = rt::scoped(HandleScope::new(isolate));
-                let resolver = MaybeLocal_Resolver::ToLocalChecked(&mut Promise_Resolver::New(
+                let resolver = MaybeLocal::<Promise_Resolver>::ToLocalChecked(&mut Promise_Resolver::New(
                     Isolate::GetCurrentContext(isolate),
                 ));
-                ReturnValue_Value::Set_Promise(
-                    &mut FunctionCallbackInfo_Value::GetReturnValue(info),
-                    Promise_Resolver::GetPromise(Local_Resolver::op_arrow(&raw const resolver)),
+                ReturnValue::<Value>::Set_T::<Promise>(
+                    &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                    >(info),
+                    Promise_Resolver::GetPromise(Local::<Promise_Resolver>::op_arrow(&raw const resolver)),
                 );
                 let mut task_runner = Platform::GetForegroundTaskRunner(V8::GetCurrentPlatform(), isolate);
                 let _task_runner = rt::guard(&raw mut task_runner);
@@ -673,7 +686,7 @@ impl GCExtension {
 pub struct GCExtension_vtable {
     pub destroy: unsafe fn(*mut GCExtension),
     pub delete: unsafe fn(*mut GCExtension),
-    pub GetNativeFunctionTemplate: unsafe fn(*mut GCExtension, *mut Isolate, usize) -> Local_FunctionTemplate,
+    pub GetNativeFunctionTemplate: unsafe fn(*mut GCExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
 }
 
 #[repr(C)]
@@ -723,7 +736,11 @@ impl GCExtension {
 
     #[inline]
     pub unsafe fn BuildSource(buf: *mut i8, size: usize, fun_name: *const i8) -> *const i8 {
-        SNPrintF(span_i8::new_i8_ptr(buf, size), c"native function %s();".as_ptr(), rt::va!(fun_name));
+        SNPrintF(
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_usize_439_06eeb(buf, size),
+            c"native function %s();".as_ptr(),
+            rt::va!(fun_name),
+        );
         buf
     }
 }

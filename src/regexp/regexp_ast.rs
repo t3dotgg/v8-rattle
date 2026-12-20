@@ -6,17 +6,20 @@
 
 use crate::lib::__algorithm::max::max_i32;
 use crate::lib::__algorithm::min::min_i32;
-use crate::src::base::vector::{Vector_const_u16, Vector_const_u32};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_8fad};
+use crate::lib::__utility::pair::pair_const_Vector_const_u32_Tree_ptr;
+use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_Vector_const_u32_40d0};
+use crate::opaque::__value_type_Vector_const_u32_Tree_ptr;
+use crate::src::base::flags::{Flags, base_op_and_T_T_26ac5};
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::common::globals::kMaxInt;
-use crate::src::copies::base::flags::{Flags, base_Flags_Flag_u32_2f761, base_op_and_Flags_Flag_u32_ref_Flag_4c8d7};
-use crate::src::copies::lib::__optional::optional::optional_StandardCharacterSet;
-use crate::src::copies::lib::map::{__map_iterator_3db5, map_Vector_const_u32_40d0, op_ne___map_iterator_3db5_ref};
 use crate::src::execution::isolate::{Isolate, StackLimitCheck};
 use crate::src::regexp::regexp_compiler::Compiler;
 use crate::src::regexp::regexp_nodes::Node;
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::{CharacterClassStrings, ZoneVector_u16};
-use crate::src::zone::zone_list::{ZoneList_Capture_ptr, ZoneList_CharacterRange, ZoneList_TextElement, ZoneList_Tree_ptr};
+use crate::src::zone::zone_containers::{CharacterClassStrings, ZoneVector};
+use crate::src::zone::zone_list::ZoneList;
 
 impl Alternative {
     pub unsafe fn Accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
@@ -272,16 +275,16 @@ impl Group {
     }
 }
 
-pub unsafe fn ListCaptureRegisters(limiter: *mut StackLimiter, children: *mut ZoneList_Tree_ptr) -> Interval {
+pub unsafe fn ListCaptureRegisters(limiter: *mut StackLimiter, children: *mut ZoneList<*mut Tree>) -> Interval {
     if StackLimiter::IsOverflowed(limiter) {
         return Interval::Invalid();
     }
     let mut result = Interval::Empty();
     let mut i: i32 = 0;
-    while i < ZoneList_Tree_ptr::length(children) {
+    while i < ZoneList::<*mut Tree>::length(children) {
         {
             let mut t_2 = rt::room!(StackLimiter);
-            let this_1 = *ZoneList_Tree_ptr::at(children, i);
+            let this_1 = *ZoneList::<*mut Tree>::at(children, i);
             result = Interval::Union(
                 &raw mut result,
                 ((**(this_1 as *const *const Tree_vtable)).CaptureRegisters)(this_1, {
@@ -380,8 +383,8 @@ impl Alternative {
         }
         let nodes = Self::nodes(this);
         let mut i: i32 = 0;
-        while i < ZoneList_Tree_ptr::length(nodes) {
-            let node = *ZoneList_Tree_ptr::at(nodes, i);
+        while i < ZoneList::<*mut Tree>::length(nodes) {
+            let node = *ZoneList::<*mut Tree>::at(nodes, i);
             if ((**(node as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(node, budget.wrapping_sub(1)) {
                 return true;
             }
@@ -398,9 +401,9 @@ impl Alternative {
             return false;
         }
         let nodes = Self::nodes(this);
-        let mut i: i32 = ZoneList_Tree_ptr::length(nodes).wrapping_sub(1);
+        let mut i = ZoneList::<*mut Tree>::length(nodes).wrapping_sub(1);
         while i >= 0 {
-            let node = *ZoneList_Tree_ptr::at(nodes, i);
+            let node = *ZoneList::<*mut Tree>::at(nodes, i);
             if ((**(node as *const *const Tree_vtable)).IsCertainlyAnchoredAtEnd)(node, budget.wrapping_sub(1)) {
                 return true;
             }
@@ -420,8 +423,8 @@ impl Disjunction {
         }
         let alternatives = Self::alternatives(this);
         let mut i: i32 = 0;
-        while i < ZoneList_Tree_ptr::length(alternatives) {
-            let this_1 = *ZoneList_Tree_ptr::at(alternatives, i);
+        while i < ZoneList::<*mut Tree>::length(alternatives) {
+            let this_1 = *ZoneList::<*mut Tree>::at(alternatives, i);
             if !((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(this_1, budget.wrapping_sub(1)) {
                 return false;
             }
@@ -436,8 +439,8 @@ impl Disjunction {
         }
         let alternatives = Self::alternatives(this);
         let mut i: i32 = 0;
-        while i < ZoneList_Tree_ptr::length(alternatives) {
-            let this_1 = *ZoneList_Tree_ptr::at(alternatives, i);
+        while i < ZoneList::<*mut Tree>::length(alternatives) {
+            let this_1 = *ZoneList::<*mut Tree>::at(alternatives, i);
             if !((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtEnd)(this_1, budget.wrapping_sub(1)) {
                 return false;
             }
@@ -478,16 +481,16 @@ impl Capture {
 }
 
 impl Disjunction {
-    pub unsafe fn ctor(this: *mut Self, alternatives: *mut ZoneList_Tree_ptr) {
+    pub unsafe fn ctor(this: *mut Self, alternatives: *mut ZoneList<*mut Tree>) {
         *(this as *mut Tree) = Tree::new();
         (*this).base.vptr = &raw const Disjunction_VTABLE.0.0.slots as *const rt::Table;
         (*this).alternatives_ = alternatives;
-        let first_alternative = *ZoneList_Tree_ptr::at(alternatives, 0);
+        let first_alternative = *ZoneList::<*mut Tree>::at(alternatives, 0);
         (*this).min_match_ = ((**(first_alternative as *const *const Tree_vtable)).min_match)(first_alternative);
         (*this).max_match_ = ((**(first_alternative as *const *const Tree_vtable)).max_match)(first_alternative);
         let mut i: i32 = 1;
-        while i < ZoneList_Tree_ptr::length(alternatives) {
-            let alternative = *ZoneList_Tree_ptr::at(alternatives, i);
+        while i < ZoneList::<*mut Tree>::length(alternatives) {
+            let alternative = *ZoneList::<*mut Tree>::at(alternatives, i);
             (*this).min_match_ = *min_i32(
                 &raw const (*this).min_match_,
                 &((**(alternative as *const *const Tree_vtable)).min_match)(alternative),
@@ -506,15 +509,15 @@ pub unsafe fn IncreaseBy(previous: i32, increase: i32) -> i32 {
 }
 
 impl Alternative {
-    pub unsafe fn ctor(this: *mut Self, nodes: *mut ZoneList_Tree_ptr) {
+    pub unsafe fn ctor(this: *mut Self, nodes: *mut ZoneList<*mut Tree>) {
         *(this as *mut Tree) = Tree::new();
         (*this).base.vptr = &raw const Alternative_VTABLE.0.0.slots as *const rt::Table;
         (*this).nodes_ = nodes;
         (*this).min_match_ = 0;
         (*this).max_match_ = 0;
         let mut i: i32 = 0;
-        while i < ZoneList_Tree_ptr::length(nodes) {
-            let node = *ZoneList_Tree_ptr::at(nodes, i);
+        while i < ZoneList::<*mut Tree>::length(nodes) {
+            let node = *ZoneList::<*mut Tree>::at(nodes, i);
             let node_min_match: i32 = ((**(node as *const *const Tree_vtable)).min_match)(node);
             (*this).min_match_ = IncreaseBy((*this).min_match_, node_min_match);
             let node_max_match: i32 = ((**(node as *const *const Tree_vtable)).max_match)(node);
@@ -525,23 +528,27 @@ impl Alternative {
 }
 
 impl ClassSetOperand {
-    pub unsafe fn ctor(this: *mut Self, ranges: *mut ZoneList_CharacterRange, strings: *mut CharacterClassStrings) {
+    pub unsafe fn ctor(this: *mut Self, ranges: *mut ZoneList<CharacterRange>, strings: *mut CharacterClassStrings) {
         *(this as *mut Tree) = Tree::new();
         (*this).base.vptr = &raw const ClassSetOperand_VTABLE.0.0.slots as *const rt::Table;
         (*this).ranges_ = ranges;
         (*this).strings_ = strings;
         (*this).min_match_ = 0;
         (*this).max_match_ = 0;
-        if !ZoneList_CharacterRange::is_empty(ranges) {
+        if !ZoneList::<CharacterRange>::is_empty(ranges) {
             (*this).min_match_ = 1;
             (*this).max_match_ = 2;
         }
         if Self::has_strings(this) {
-            let range_1: *mut CharacterClassStrings = strings;
-            let mut begin_1 = map_Vector_const_u32_40d0::begin(range_1 as *mut map_Vector_const_u32_40d0);
-            let end_1 = map_Vector_const_u32_40d0::end(range_1 as *mut map_Vector_const_u32_40d0);
-            while op_ne___map_iterator_3db5_ref(begin_1, end_1) {
-                let string = *__map_iterator_3db5::op_deref(&raw const begin_1);
+            let mut begin_1 = map_Vector_const_u32_40d0::begin(strings as *mut map_Vector_const_u32_40d0);
+            let end_1 = map_Vector_const_u32_40d0::end(strings as *mut map_Vector_const_u32_40d0);
+            while __Cr_op_ne_T_T_c0603::<
+                base_Vector_d161b<u32>,
+                *mut Tree,
+                __Cr___tree_node_c55ed<__value_type_Vector_const_u32_Tree_ptr, pair_const_Vector_const_u32_Tree_ptr>,
+            >(begin_1, end_1)
+            {
+                let string = *__map_iterator::<__tree_iterator_8fad>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
                 (*this).min_match_ = *min_i32(
                     &raw const (*this).min_match_,
                     &((**(string.second as *const *const Tree_vtable)).min_match)(string.second),
@@ -550,7 +557,7 @@ impl ClassSetOperand {
                     &raw const (*this).max_match_,
                     &((**(string.second as *const *const Tree_vtable)).max_match)(string.second),
                 );
-                __map_iterator_3db5::op_inc(&raw mut begin_1);
+                __map_iterator::<__tree_iterator_8fad>::op_inc(&raw mut begin_1);
             }
         }
     }
@@ -562,7 +569,7 @@ impl ClassSetExpression {
         op: ClassSetExpression_OperationType,
         is_negated: bool,
         may_contain_strings: bool,
-        operands: *mut ZoneList_Tree_ptr,
+        operands: *mut ZoneList<*mut Tree>,
     ) {
         *(this as *mut Tree) = Tree::new();
         (*this).base.vptr = &raw const ClassSetExpression_VTABLE.0.0.slots as *const rt::Table;
@@ -577,8 +584,7 @@ impl ClassSetExpression {
             (*this).max_match_ = 2;
         } else {
             (*this).max_match_ = 0;
-            let range_1: *mut ZoneList_Tree_ptr = operands;
-            for operand in rt::values(ZoneList_Tree_ptr::begin(range_1), ZoneList_Tree_ptr::end(range_1)) {
+            for operand in rt::values(ZoneList::<*mut Tree>::begin(operands), ZoneList::<*mut Tree>::end(operands)) {
                 (*this).max_match_ = *max_i32(
                     &raw const (*this).max_match_,
                     &((**(operand as *const *const Tree_vtable)).max_match)(operand),
@@ -588,31 +594,29 @@ impl ClassSetExpression {
     }
 
     // static
-    pub unsafe fn Empty(mut zone: *mut Zone, mut is_negated: bool) -> *mut Self {
-        let mut ranges = Zone::New_706b(zone, &mut 0, &raw mut zone);
-        let op = Zone::New_ClassSetOperand_dcde(zone, &raw mut ranges, &mut std::ptr::null_mut::<rt::c_void>());
-        let mut operands = Zone::New_31e4(zone, &mut 1, &raw mut zone);
-        ZoneList_Tree_ptr::Add(operands, op as *mut Tree, zone);
-        Zone::New_3fe0(
+    pub unsafe fn Empty(zone: *mut Zone, is_negated: bool) -> *mut Self {
+        let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             zone,
-            &mut class_set_expression_operation_type::kUnion,
-            &raw mut is_negated,
-            &mut false,
-            &raw mut operands,
-        )
+            ZoneList::<CharacterRange>::new_i32(0, zone),
+        );
+        let op = Zone::New_ClassSetOperand(zone, ranges, std::ptr::null_mut::<CharacterClassStrings>());
+        let operands =
+            Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(zone, ZoneList::<*mut Tree>::new_i32(1, zone));
+        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(operands, op as *mut Tree, zone);
+        Zone::New_ClassSetExpression(zone, class_set_expression_operation_type::kUnion, is_negated, false, operands)
     }
 }
 
 impl Text {
     pub unsafe fn StartsWithAtom(this: *const Self) -> bool {
-        if ZoneList_TextElement::length(&raw const (*this).elements_) == 0 {
+        if ZoneList::<TextElement>::length(&raw const (*this).elements_) == 0 {
             return false;
         }
-        (*ZoneList_TextElement::at(&raw const (*this).elements_, 0)).text_type() == TextElement::ATOM
+        (*ZoneList::<TextElement>::at(&raw const (*this).elements_, 0)).text_type() == TextElement::ATOM
     }
 
     pub unsafe fn FirstAtom(this: *const Self) -> *mut Atom {
-        (*ZoneList_TextElement::at(&raw const (*this).elements_, 0)).atom()
+        (*ZoneList::<TextElement>::at(&raw const (*this).elements_, 0)).atom()
     }
 }
 
@@ -620,29 +624,29 @@ impl ClassRanges {
     pub unsafe fn ctor(
         this: *mut Self,
         zone: *mut Zone,
-        ranges: *mut ZoneList_CharacterRange,
-        class_ranges_flags: base_Flags_Flag_u32_2f761,
+        ranges: *mut ZoneList<CharacterRange>,
+        class_ranges_flags: Flags<u32, u32>,
     ) {
         *(this as *mut Tree) = Tree::new();
         (*this).base.vptr = &raw const ClassRanges_VTABLE.0.0.slots as *const rt::Table;
         (*this).set_ = CharacterSet::new_ZoneList_CharacterRange_ptr(ranges);
         (*this).class_ranges_flags_ = class_ranges_flags;
         // Convert the empty set of ranges to the negated Everything() range.
-        if ZoneList_CharacterRange::is_empty(ranges) {
-            ZoneList_CharacterRange::Add(ranges, &CharacterRange::Everything(), zone);
-            base_Flags_Flag_u32_2f761::op_xor_assign(&raw mut (*this).class_ranges_flags_, Self::NEGATED);
+        if ZoneList::<CharacterRange>::is_empty(ranges) {
+            ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(ranges, &CharacterRange::Everything(), zone);
+            Flags::<u32, u32>::base_op_xor_assign_T_8c923(&raw mut (*this).class_ranges_flags_, Self::NEGATED);
         }
         if !Self::is_negated(this) && !Self::is_certainly_two_code_points(this) && Self::no_case_folding_needed(this) {
             // Perhaps we can detect that it is always two code points.
-            let mut found_basic_plane: bool = false;
-            for i in 0..ZoneList_CharacterRange::length(ranges) {
-                if (*ZoneList_CharacterRange::at(ranges, i)).from() < 0x10000 {
+            let mut found_basic_plane = false;
+            for i in 0..ZoneList::<CharacterRange>::length(ranges) {
+                if (*ZoneList::<CharacterRange>::at(ranges, i)).from() < 0x10000 {
                     found_basic_plane = true;
                     break;
                 }
             }
             if !found_basic_plane {
-                base_Flags_Flag_u32_2f761::op_or_assign(
+                Flags::<u32, u32>::base_op_or_assign_T_1775b(
                     &raw mut (*this).class_ranges_flags_,
                     Self::IS_CERTAINLY_TWO_CODE_POINTS,
                 );
@@ -810,9 +814,9 @@ impl CharacterRange {
     pub unsafe fn Everything() -> Self { Self::new_u32(0, Self::kMaxCodePoint as u32) }
 
     #[inline]
-    pub unsafe fn List(mut zone: *mut Zone, range: Self) -> *mut ZoneList_CharacterRange {
-        let list = Zone::New_706b(zone, &mut 1, &raw mut zone);
-        ZoneList_CharacterRange::Add(list, &raw const range, zone);
+    pub unsafe fn List(zone: *mut Zone, range: Self) -> *mut ZoneList<Self> {
+        let list = Zone::internal_New_T_102_41a51::<ZoneList<Self>>(zone, ZoneList::<Self>::new_i32(1, zone));
+        ZoneList::<Self>::internal_Add_T_Zone_ptr_a1ac3(list, &raw const range, zone);
         list
     }
 
@@ -985,7 +989,7 @@ impl Tree {
 #[derive(Clone, Copy)]
 pub struct Disjunction {
     pub base: Tree,
-    pub alternatives_: *mut ZoneList_Tree_ptr,
+    pub alternatives_: *mut ZoneList<*mut Tree>,
     pub min_match_: i32,
     pub max_match_: i32,
 }
@@ -1094,14 +1098,14 @@ impl Disjunction {
     pub unsafe fn max_match(this: *mut Self) -> i32 { (*this).max_match_ }
 
     #[inline]
-    pub unsafe fn alternatives(this: *const Self) -> *mut ZoneList_Tree_ptr { (*this).alternatives_ }
+    pub unsafe fn alternatives(this: *const Self) -> *mut ZoneList<*mut Tree> { (*this).alternatives_ }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Alternative {
     pub base: Tree,
-    pub nodes_: *mut ZoneList_Tree_ptr,
+    pub nodes_: *mut ZoneList<*mut Tree>,
     pub min_match_: i32,
     pub max_match_: i32,
 }
@@ -1210,7 +1214,7 @@ impl Alternative {
     pub unsafe fn max_match(this: *mut Self) -> i32 { (*this).max_match_ }
 
     #[inline]
-    pub unsafe fn nodes(this: *const Self) -> *mut ZoneList_Tree_ptr { (*this).nodes_ }
+    pub unsafe fn nodes(this: *const Self) -> *mut ZoneList<*mut Tree> { (*this).nodes_ }
 }
 
 #[repr(C)]
@@ -1351,36 +1355,38 @@ impl Assertion {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CharacterSet {
-    pub ranges_: *mut ZoneList_CharacterRange,
-    pub standard_set_type_: optional_StandardCharacterSet,
+    pub ranges_: *mut ZoneList<CharacterRange>,
+    pub standard_set_type_: __Cr_optional_15d95<i8>,
 }
 
 impl CharacterSet {
     #[inline]
     pub unsafe fn new(standard_set_type: StandardCharacterSet) -> Self {
         Self {
-            ranges_: std::ptr::null_mut::<ZoneList_CharacterRange>(),
-            standard_set_type_: optional_StandardCharacterSet::new_StandardCharacterSet_ref_0(standard_set_type),
+            ranges_: std::ptr::null_mut::<ZoneList<CharacterRange>>(),
+            standard_set_type_: __Cr_optional_15d95::<i8>::__Cr_new_T_389_124fd(standard_set_type),
         }
     }
 
     #[inline]
-    pub unsafe fn new_ZoneList_CharacterRange_ptr(ranges: *mut ZoneList_CharacterRange) -> Self {
-        Self { ranges_: ranges, standard_set_type_: optional_StandardCharacterSet::new() }
+    pub unsafe fn new_ZoneList_CharacterRange_ptr(ranges: *mut ZoneList<CharacterRange>) -> Self {
+        Self { ranges_: ranges, standard_set_type_: __Cr_optional_15d95::<i8>::__Cr_new_4e537() }
     }
 
     #[inline]
     pub unsafe fn standard_set_type(this: *const Self) -> StandardCharacterSet {
-        *optional_StandardCharacterSet::value_const(&raw const (*this).standard_set_type_)
+        *__Cr_optional_15d95::<i8>::__Cr_value_const_f94f7(&raw const (*this).standard_set_type_)
     }
 
     #[inline]
     pub unsafe fn set_standard_set_type(this: *mut Self, standard_set_type: StandardCharacterSet) {
-        (*this).standard_set_type_ = optional_StandardCharacterSet::new_StandardCharacterSet_ref_0(standard_set_type);
+        (*this).standard_set_type_ = __Cr_optional_15d95::<i8>::__Cr_new_T_389_124fd(standard_set_type);
     }
 
     #[inline]
-    pub unsafe fn is_standard(self) -> bool { self.standard_set_type_.base.base.base.base.base.has_value() }
+    pub unsafe fn is_standard(self) -> bool {
+        self.standard_set_type_.base.base.base.base.base.__Cr_has_value_const_bef97()
+    }
 }
 
 #[repr(C)]
@@ -1388,7 +1394,7 @@ impl CharacterSet {
 pub struct ClassRanges {
     pub base: Tree,
     pub set_: CharacterSet,
-    pub class_ranges_flags_: base_Flags_Flag_u32_2f761,
+    pub class_ranges_flags_: Flags<u32, u32>,
 }
 
 #[repr(C)]
@@ -1508,7 +1514,7 @@ impl ClassRanges {
         let mut this = Self {
             base: Tree::new(),
             set_: CharacterSet::new(standard_set_type),
-            class_ranges_flags_: base_Flags_Flag_u32_2f761::new(),
+            class_ranges_flags_: Flags::<u32, u32>::base_new_fa6b1(),
         };
         this.base.vptr = &raw const ClassRanges_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -1544,39 +1550,33 @@ impl ClassRanges {
     }
 
     #[inline]
-    pub unsafe fn ranges(this: *mut Self, zone: *mut Zone) -> *mut ZoneList_CharacterRange {
+    pub unsafe fn ranges(this: *mut Self, zone: *mut Zone) -> *mut ZoneList<CharacterRange> {
         CharacterSet::ranges(&raw mut (*this).set_, zone)
     }
 
     #[inline]
     pub unsafe fn is_negated(this: *const Self) -> bool {
-        base_op_and_Flags_Flag_u32_ref_Flag_4c8d7((*this).class_ranges_flags_, Self::NEGATED).to_u32() != 0
+        base_op_and_T_T_26ac5((*this).class_ranges_flags_, Self::NEGATED).to_u32() != 0
     }
 
     #[inline]
     pub unsafe fn contains_split_surrogate(this: *const Self) -> bool {
-        base_op_and_Flags_Flag_u32_ref_Flag_4c8d7((*this).class_ranges_flags_, Self::CONTAINS_SPLIT_SURROGATE).to_u32()
-            != 0
+        base_op_and_T_T_26ac5((*this).class_ranges_flags_, Self::CONTAINS_SPLIT_SURROGATE).to_u32() != 0
     }
 
     #[inline]
     pub unsafe fn no_case_folding_needed(this: *const Self) -> bool {
-        base_op_and_Flags_Flag_u32_ref_Flag_4c8d7((*this).class_ranges_flags_, Self::NO_CASE_FOLDING_NEEDED).to_u32()
-            != 0
+        base_op_and_T_T_26ac5((*this).class_ranges_flags_, Self::NO_CASE_FOLDING_NEEDED).to_u32() != 0
     }
 
     #[inline]
     pub unsafe fn is_certainly_one_code_point(this: *const Self) -> bool {
-        base_op_and_Flags_Flag_u32_ref_Flag_4c8d7((*this).class_ranges_flags_, Self::IS_CERTAINLY_ONE_CODE_POINT)
-            .to_u32()
-            != 0
+        base_op_and_T_T_26ac5((*this).class_ranges_flags_, Self::IS_CERTAINLY_ONE_CODE_POINT).to_u32() != 0
     }
 
     #[inline]
     pub unsafe fn is_certainly_two_code_points(this: *const Self) -> bool {
-        base_op_and_Flags_Flag_u32_ref_Flag_4c8d7((*this).class_ranges_flags_, Self::IS_CERTAINLY_TWO_CODE_POINTS)
-            .to_u32()
-            != 0
+        base_op_and_T_T_26ac5((*this).class_ranges_flags_, Self::IS_CERTAINLY_TWO_CODE_POINTS).to_u32() != 0
     }
 }
 
@@ -1588,7 +1588,7 @@ pub struct CharacterClassStringLess {
 
 impl CharacterClassStringLess {
     #[inline]
-    pub unsafe fn call(self, lhs: Vector_const_u32, rhs: Vector_const_u32) -> bool {
+    pub unsafe fn call(self, lhs: base_Vector_d161b<u32>, rhs: base_Vector_d161b<u32>) -> bool {
         // Longer strings first so we generate matches for the largest string
         // possible.
         if lhs.length() != rhs.length() {
@@ -1609,7 +1609,7 @@ impl CharacterClassStringLess {
 #[derive(Clone, Copy)]
 pub struct ClassSetOperand {
     pub base: Tree,
-    pub ranges_: *mut ZoneList_CharacterRange,
+    pub ranges_: *mut ZoneList<CharacterRange>,
     pub strings_: *mut CharacterClassStrings,
     pub min_match_: i32,
     pub max_match_: i32,
@@ -1728,7 +1728,7 @@ impl ClassSetOperand {
     }
 
     #[inline]
-    pub unsafe fn ranges(this: *mut Self) -> *mut ZoneList_CharacterRange { (*this).ranges_ }
+    pub unsafe fn ranges(this: *mut Self) -> *mut ZoneList<CharacterRange> { (*this).ranges_ }
 
     #[inline]
     pub unsafe fn strings(this: *mut Self) -> *mut CharacterClassStrings { (*this).strings_ }
@@ -1741,7 +1741,7 @@ pub struct ClassSetExpression {
     pub operation_: ClassSetExpression_OperationType,
     pub is_negated_: bool,
     pub may_contain_strings_: bool,
-    pub operands_: *mut ZoneList_Tree_ptr,
+    pub operands_: *mut ZoneList<*mut Tree>,
     pub max_match_: i32,
 }
 
@@ -1868,14 +1868,14 @@ impl ClassSetExpression {
     pub unsafe fn is_negated(this: *const Self) -> bool { (*this).is_negated_ }
 
     #[inline]
-    pub unsafe fn operands(this: *mut Self) -> *mut ZoneList_Tree_ptr { (*this).operands_ }
+    pub unsafe fn operands(this: *mut Self) -> *mut ZoneList<*mut Tree> { (*this).operands_ }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Atom {
     pub base: Tree,
-    pub data_: Vector_const_u16,
+    pub data_: base_Vector_d161b<u16>,
 }
 
 #[repr(C)]
@@ -1976,7 +1976,7 @@ impl Atom {
     pub unsafe fn dtor(this: *mut Self) { Tree::dtor(this as *mut Tree); }
 
     #[inline]
-    pub unsafe fn new(data: Vector_const_u16) -> Self {
+    pub unsafe fn new(data: base_Vector_d161b<u16>) -> Self {
         let mut this = Self { base: Tree::new(), data_: data };
         this.base.vptr = &raw const Atom_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -1992,7 +1992,7 @@ impl Atom {
     pub unsafe fn max_match(this: *mut Self) -> i32 { (*this).data_.length() }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> Vector_const_u16 { (*this).data_ }
+    pub unsafe fn data(this: *const Self) -> base_Vector_d161b<u16> { (*this).data_ }
 
     #[inline]
     pub unsafe fn length(this: *const Self) -> i32 { (*this).data_.length() }
@@ -2039,7 +2039,7 @@ impl TextElement {
 #[derive(Clone, Copy)]
 pub struct Text {
     pub base: Tree,
-    pub elements_: ZoneList_TextElement,
+    pub elements_: ZoneList<TextElement>,
     pub length_: i32,
 }
 
@@ -2142,7 +2142,7 @@ impl Text {
 
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
-        let mut this = Self { base: Tree::new(), elements_: ZoneList_TextElement::new(2, zone), length_: 0 };
+        let mut this = Self { base: Tree::new(), elements_: ZoneList::<TextElement>::new_i32(2, zone), length_: 0 };
         this.base.vptr = &raw const Text_VTABLE.0.0.slots as *const rt::Table;
         this
     }
@@ -2158,13 +2158,13 @@ impl Text {
 
     #[inline]
     pub unsafe fn AddElement(this: *mut Self, elm: TextElement, zone: *mut Zone) {
-        ZoneList_TextElement::Add(&raw mut (*this).elements_, &raw const elm, zone);
+        ZoneList::<TextElement>::internal_Add_T_Zone_ptr_a1ac3(&raw mut (*this).elements_, &raw const elm, zone);
         let v_1 = TextElement::length(&raw const elm);
         (*this).length_ = (*this).length_.wrapping_add(v_1);
     }
 
     #[inline]
-    pub unsafe fn elements(this: *mut Self) -> *mut ZoneList_TextElement { &raw mut (*this).elements_ }
+    pub unsafe fn elements(this: *mut Self) -> *mut ZoneList<TextElement> { &raw mut (*this).elements_ }
 }
 
 #[repr(C)]
@@ -2343,7 +2343,7 @@ pub struct Capture {
     pub index_: i32,
     pub min_match_: i32,
     pub max_match_: i32,
-    pub name_: *const ZoneVector_u16,
+    pub name_: *const ZoneVector<u16>,
     // Set during backreference lowering; queried after lowering is complete.
     pub is_backreferenced_: bool,
 }
@@ -2453,7 +2453,7 @@ impl Capture {
             index_: index,
             min_match_: 0,
             max_match_: 0,
-            name_: std::ptr::null::<ZoneVector_u16>(),
+            name_: std::ptr::null::<ZoneVector<u16>>(),
             is_backreferenced_: false,
         };
         this.base.vptr = &raw const Capture_VTABLE.0.0.slots as *const rt::Table;
@@ -2486,10 +2486,10 @@ impl Capture {
     pub unsafe fn set_is_backreferenced(this: *mut Self) { (*this).is_backreferenced_ = true; }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const ZoneVector_u16 { (*this).name_ }
+    pub unsafe fn name(this: *const Self) -> *const ZoneVector<u16> { (*this).name_ }
 
     #[inline]
-    pub unsafe fn set_name(this: *mut Self, name: *const ZoneVector_u16) { (*this).name_ = name; }
+    pub unsafe fn set_name(this: *mut Self, name: *const ZoneVector<u16>) { (*this).name_ = name; }
 
     #[inline]
     pub unsafe fn StartRegister(index: i32) -> i32 { index.wrapping_mul(2) }
@@ -2503,7 +2503,7 @@ impl Capture {
 pub struct Group {
     pub base: Tree,
     pub body_: *mut Tree,
-    pub flags_: Flags,
+    pub flags_: Flags<i32, i32>,
     pub min_match_: i32,
     pub max_match_: i32,
 }
@@ -2606,7 +2606,7 @@ impl Group {
     pub unsafe fn dtor(this: *mut Self) { Tree::dtor(this as *mut Tree); }
 
     #[inline]
-    pub unsafe fn new(body: *mut Tree, flags: Flags) -> Self {
+    pub unsafe fn new(body: *mut Tree, flags: Flags<i32, i32>) -> Self {
         let mut this = Self {
             base: Tree::new(),
             body_: body,
@@ -2650,7 +2650,7 @@ impl Group {
     pub unsafe fn body(this: *const Self) -> *mut Tree { (*this).body_ }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<i32, i32> { (*this).flags_ }
 }
 
 #[repr(C)]
@@ -2831,8 +2831,8 @@ impl Lookaround_Builder {
 #[derive(Clone, Copy)]
 pub struct BackReference {
     pub base: Tree,
-    pub captures_: ZoneList_Capture_ptr,
-    pub name_: *const ZoneVector_u16,
+    pub captures_: ZoneList<*mut Capture>,
+    pub name_: *const ZoneVector<u16>,
 }
 
 #[repr(C)]
@@ -2936,8 +2936,8 @@ impl BackReference {
     pub unsafe fn new(zone: *mut Zone) -> Self {
         let mut this = Self {
             base: Tree::new(),
-            captures_: ZoneList_Capture_ptr::new(1, zone),
-            name_: std::ptr::null::<ZoneVector_u16>(),
+            captures_: ZoneList::<*mut Capture>::new_i32(1, zone),
+            name_: std::ptr::null::<ZoneVector<u16>>(),
         };
         this.base.vptr = &raw const BackReference_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -2947,11 +2947,11 @@ impl BackReference {
     pub unsafe fn new_Capture_ptr(capture: *mut Capture, zone: *mut Zone) -> Self {
         let mut this = Self {
             base: Tree::new(),
-            captures_: ZoneList_Capture_ptr::new(1, zone),
-            name_: std::ptr::null::<ZoneVector_u16>(),
+            captures_: ZoneList::<*mut Capture>::new_i32(1, zone),
+            name_: std::ptr::null::<ZoneVector<u16>>(),
         };
         this.base.vptr = &raw const BackReference_VTABLE.0.0.slots as *const rt::Table;
-        ZoneList_Capture_ptr::Add(&raw mut this.captures_, capture, zone);
+        ZoneList::<*mut Capture>::internal_Add_T_Zone_ptr_6ae47(&raw mut this.captures_, capture, zone);
         this
     }
 
@@ -2964,18 +2964,18 @@ impl BackReference {
     pub unsafe fn max_match(this: *mut Self) -> i32 { Tree::kInfinity }
 
     #[inline]
-    pub unsafe fn captures(this: *const Self) -> *const ZoneList_Capture_ptr { &raw const (*this).captures_ }
+    pub unsafe fn captures(this: *const Self) -> *const ZoneList<*mut Capture> { &raw const (*this).captures_ }
 
     #[inline]
     pub unsafe fn add_capture(this: *mut Self, capture: *mut Capture, zone: *mut Zone) {
-        ZoneList_Capture_ptr::Add(&raw mut (*this).captures_, capture, zone);
+        ZoneList::<*mut Capture>::internal_Add_T_Zone_ptr_6ae47(&raw mut (*this).captures_, capture, zone);
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const ZoneVector_u16 { (*this).name_ }
+    pub unsafe fn name(this: *const Self) -> *const ZoneVector<u16> { (*this).name_ }
 
     #[inline]
-    pub unsafe fn set_name(this: *mut Self, name: *const ZoneVector_u16) { (*this).name_ = name; }
+    pub unsafe fn set_name(this: *mut Self, name: *const ZoneVector<u16>) { (*this).name_ = name; }
 }
 
 #[repr(C)]

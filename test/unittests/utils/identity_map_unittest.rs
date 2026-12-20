@@ -7,77 +7,66 @@
 use crate::include::v8_array_buffer::ArrayBuffer_Allocator;
 use crate::include::v8_internal::Internals;
 use crate::include::v8_isolate::{Isolate_CreateParams, Isolate_Scope};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_07a6_bfea3650c3bb07a6, __Cr_unique_ptr_6213_c6213, __Cr_unique_ptr_76c9_776c9,
+    __Cr_unique_ptr_cabf_7cabf, __Cr_unique_ptr_f5aa_10870d1ab6b5f5aa, __Cr_unique_ptr_f997_2f997, make_unique_T_712,
+    unique_ptr_00f2, unique_ptr_0cdf, unique_ptr_1a56, unique_ptr_1bd5, unique_ptr_1e1a, unique_ptr_1e48,
+    unique_ptr_2208, unique_ptr_2291, unique_ptr_23fc, unique_ptr_2fbc, unique_ptr_30f5, unique_ptr_3c8d,
+    unique_ptr_436d, unique_ptr_499c, unique_ptr_519d, unique_ptr_5599, unique_ptr_6b03, unique_ptr_7bf4,
+    unique_ptr_80ea, unique_ptr_81bf, unique_ptr_Allocator, unique_ptr_a04b, unique_ptr_a14c, unique_ptr_a826,
+    unique_ptr_b30d, unique_ptr_b430, unique_ptr_b613, unique_ptr_c5d1, unique_ptr_c999, unique_ptr_cc7b,
+    unique_ptr_d678, unique_ptr_da14, unique_ptr_e482, unique_ptr_f636,
+};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_eq_T_T_750d1, __Cr_op_ne_T_T_76893};
+use crate::lib::__vector::vector::vector_1b15;
+use crate::lib::set::set_isize;
 use crate::lib::string::string;
 use crate::src::base::logging::{
-    CmpEQImpl_i32_i32, CmpEQImpl_void_ptr_void_ptr, CmpGTImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal,
+    CmpEQImpl_void_ptr_void_ptr, CmpGTImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf,
+    base_CmpEQImpl_T_T_424_77f3f, base_CmpEQImpl_T_T_424_a67a9,
 };
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::common::globals::{allocation_type, garbage_collection_reason};
 use crate::src::copies::base::logging::CmpGEImpl_i32_i32;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_Allocator;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::flags::flags::{FlagValue_bool, FlagValues, v8_flags};
-use crate::src::handles::handles::{
-    DirectHandle_Object, DirectHandle_Smi, DirectHandle_String_, HandleScope, Handle_Object, Handle_String_,
-    indirect_handle_String__Isolate_ptr,
-};
+use crate::src::flags::flags::{FlagValue, FlagValues, v8_flags};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, indirect_handle_Isolate_ptr};
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, Heap};
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::paged_spaces::PagedSpace;
 use crate::src::heap::parked_scope::{ParkingSemaphore, ParkingThread};
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::sandbox::sandboxable_thread::SandboxableThread;
-use crate::src::utils::identity_map::IdentityMapBase;
+use crate::src::utils::identity_map::{
+    IdentityMapBase, IdentityMap_void_ptr_ZoneAllocationPolicy_IteratableScope,
+    IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_, internal_IdentityMap_77165,
+};
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_82f5_712_a82f5, __Cr_make_unique_ad44_712_aad44, __Cr_make_unique_b022_712_1b022,
-    __Cr_make_unique_e50c_712_3e50c, __Cr_make_unique_ef33_712_6ef33, __Cr_unique_ptr_07a6_bfea3650c3bb07a6,
-    __Cr_unique_ptr_76c9_776c9, __Cr_unique_ptr_cabf_7cabf, __Cr_unique_ptr_f5aa_10870d1ab6b5f5aa,
-    __Cr_unique_ptr_f997_2f997, make_unique_02c1, make_unique_0413, make_unique_0820, make_unique_0be0,
-    make_unique_0f4b, make_unique_1944, make_unique_264b, make_unique_2f3e, make_unique_2fa7, make_unique_45ac,
-    make_unique_48aa, make_unique_4bb0, make_unique_526c, make_unique_5a38, make_unique_6008, make_unique_6ea9,
-    make_unique_73d8, make_unique_79bc, make_unique_7c57, make_unique_8ef4, make_unique_932b,
-    make_unique_9bef_Handle_String__ref, make_unique_9d7e, make_unique_9f50, make_unique_a4e7, make_unique_a661,
-    make_unique_a888, make_unique_b3cd, make_unique_c128, make_unique_c675, make_unique_d52b, make_unique_e013,
-    make_unique_e397, make_unique_e95d, make_unique_f211, unique_ptr_00f2, unique_ptr_0cdf, unique_ptr_1a56,
-    unique_ptr_1bd5, unique_ptr_1e1a, unique_ptr_1e48, unique_ptr_2208, unique_ptr_2291, unique_ptr_23fc,
-    unique_ptr_2fbc, unique_ptr_30f5, unique_ptr_3c8d, unique_ptr_436d, unique_ptr_499c, unique_ptr_519d,
-    unique_ptr_5599, unique_ptr_6213, unique_ptr_6b03, unique_ptr_7bf4, unique_ptr_80ea, unique_ptr_81bf,
-    unique_ptr_a04b, unique_ptr_a14c, unique_ptr_a826, unique_ptr_b30d, unique_ptr_b430, unique_ptr_b613,
-    unique_ptr_c5d1, unique_ptr_c999, unique_ptr_cc7b, unique_ptr_d678, unique_ptr_da14, unique_ptr_e482,
-    unique_ptr_f636,
-};
-use crate::test_::unittests::copies::lib::__tree::{
-    op_eq___tree_const_iterator_isize_503c_ref, op_ne___tree_const_iterator_isize_503c_ref,
-};
-use crate::test_::unittests::copies::lib::__vector::vector::vector_1b15;
-use crate::test_::unittests::copies::lib::set::set_isize;
-use crate::test_::unittests::copies::src::base::logging::{
-    CmpEQImpl_IdentityMapTester_ptr_void_ptr, CmpEQImpl_void_ptr_ptr_void_ptr_ptr,
-};
-use crate::test_::unittests::copies::src::utils::identity_map::{
-    IdentityMap_i32_ZoneAllocationPolicy, IdentityMap_void_ptr_ZoneAllocationPolicy,
-    IdentityMap_void_ptr_ZoneAllocationPolicy_IteratableScope, IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_,
-};
+use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_IdentityMapOnClientThread_0;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_IdentityMapTest, GetTypeId_cf03, SuiteApiResolver_IdentityMapTest, SuiteApiResolver_f313,
+    GetTypeId_IdentityMapTest, GetTypeId_cf03,
 };
 use crate::test_::unittests::heap::heap_utils::{ManualGCScope, WithHeapInternals_TestJSSharedMemoryWithIsolate};
 use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithIsolateScopeMixin_d3d0, internal_TestWithIsolate, v8_TestWithIsolate,
+    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+    WithIsolateMixin_TestJSSharedMemoryWithPlatform, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -86,7 +75,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IdentityMapTester {
-    pub map: IdentityMap_void_ptr_ZoneAllocationPolicy,
+    pub map: internal_IdentityMap_77165<*mut rt::c_void>,
 }
 
 impl rt::Destroy for IdentityMapTester {
@@ -96,59 +85,70 @@ impl rt::Destroy for IdentityMapTester {
 
 impl IdentityMapTester {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { IdentityMap_void_ptr_ZoneAllocationPolicy::dtor(&raw mut (*this).map); }
+    pub unsafe fn dtor(this: *mut Self) {
+        internal_IdentityMap_77165::<*mut rt::c_void>::internal_dtor_ef133(&raw mut (*this).map);
+    }
 
     #[inline]
     pub unsafe fn new(heap: *mut Heap, zone: *mut Zone) -> Self {
-        Self { map: IdentityMap_void_ptr_ZoneAllocationPolicy::new(heap, ZoneAllocationPolicy::new_Zone_ptr(zone)) }
+        Self {
+            map: internal_IdentityMap_77165::<*mut rt::c_void>::internal_new_Heap_ptr_ZoneAllocationPolicy_3ab29(
+                heap,
+                ZoneAllocationPolicy::new_Zone_ptr(zone),
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn TestInsertFind(
         this: *mut Self,
-        key1: DirectHandle_Object,
+        key1: DirectHandle<Object>,
         val1: *mut rt::c_void,
-        key2: DirectHandle_Object,
+        key2: DirectHandle<Object>,
         val2: *mut rt::c_void,
     ) {
         rt::check!(
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key1).is_null(),
+            internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key1)
+                .is_null(),
             V8_Fatal,
             c"(map.Find(key1)) == nullptr"
         );
         rt::check!(
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key2).is_null(),
+            internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key2)
+                .is_null(),
             V8_Fatal,
             c"(map.Find(key2)) == nullptr"
         );
         // Set {key1} the first time.
         let find_result =
-            IdentityMap_void_ptr_ZoneAllocationPolicy::FindOrInsert_DirectHandle_Object(&raw mut (*this).map, key1);
+            internal_IdentityMap_77165::<*mut rt::c_void>::FindOrInsert_DirectHandle_Object(&raw mut (*this).map, key1);
         rt::check!(!find_result.entry.is_null(), V8_Fatal, c"(find_result.entry) != nullptr");
         rt::check!(!find_result.already_exists, V8_Fatal, c"!find_result.already_exists");
         *find_result.entry = val1;
         for _ in 0..3i32 {
-            let new_find_result =
-                IdentityMap_void_ptr_ZoneAllocationPolicy::FindOrInsert_DirectHandle_Object(&raw mut (*this).map, key1);
+            let new_find_result = internal_IdentityMap_77165::<*mut rt::c_void>::FindOrInsert_DirectHandle_Object(
+                &raw mut (*this).map,
+                key1,
+            );
             rt::check!(new_find_result.already_exists, V8_Fatal, c"new_find_result.already_exists");
-            let _cmp = CmpEQImpl_void_ptr_ptr_void_ptr_ptr(find_result.entry, new_find_result.entry);
+            let _cmp = base_CmpEQImpl_T_T_424_a67a9::<*mut rt::c_void>(find_result.entry, new_find_result.entry);
             rt::check!(_cmp, V8_Fatal, c"find_result.entry == new_find_result.entry");
             let _cmp = CmpEQImpl_void_ptr_void_ptr(val1, *new_find_result.entry);
             rt::check!(_cmp, V8_Fatal, c"val1 == *new_find_result.entry");
             rt::check!(
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key2)
+                internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key2)
                     .is_null(),
                 V8_Fatal,
                 c"(map.Find(key2)) == nullptr"
             );
             let nentry =
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key1);
-            let _cmp = CmpEQImpl_void_ptr_ptr_void_ptr_ptr(find_result.entry, nentry);
+                internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key1);
+            let _cmp = base_CmpEQImpl_T_T_424_a67a9::<*mut rt::c_void>(find_result.entry, nentry);
             rt::check!(_cmp, V8_Fatal, c"find_result.entry == nentry");
             let _cmp = CmpEQImpl_void_ptr_void_ptr(val1, *nentry);
             rt::check!(_cmp, V8_Fatal, c"val1 == *nentry");
             rt::check!(
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key2)
+                internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key2)
                     .is_null(),
                 V8_Fatal,
                 c"(map.Find(key2)) == nullptr"
@@ -156,25 +156,27 @@ impl IdentityMapTester {
         }
         // Set {key2} the first time.
         let find_result2 =
-            IdentityMap_void_ptr_ZoneAllocationPolicy::FindOrInsert_DirectHandle_Object(&raw mut (*this).map, key2);
+            internal_IdentityMap_77165::<*mut rt::c_void>::FindOrInsert_DirectHandle_Object(&raw mut (*this).map, key2);
         rt::check!(!find_result2.entry.is_null(), V8_Fatal, c"(find_result2.entry) != nullptr");
         rt::check!(!find_result2.already_exists, V8_Fatal, c"!find_result2.already_exists");
         *find_result2.entry = val2;
         for _ in 0..3i32 {
-            let new_find_result =
-                IdentityMap_void_ptr_ZoneAllocationPolicy::FindOrInsert_DirectHandle_Object(&raw mut (*this).map, key2);
-            let _cmp = CmpEQImpl_void_ptr_ptr_void_ptr_ptr(find_result2.entry, new_find_result.entry);
+            let new_find_result = internal_IdentityMap_77165::<*mut rt::c_void>::FindOrInsert_DirectHandle_Object(
+                &raw mut (*this).map,
+                key2,
+            );
+            let _cmp = base_CmpEQImpl_T_T_424_a67a9::<*mut rt::c_void>(find_result2.entry, new_find_result.entry);
             rt::check!(_cmp, V8_Fatal, c"find_result2.entry == new_find_result.entry");
             let _cmp = CmpEQImpl_void_ptr_void_ptr(val2, *new_find_result.entry);
             rt::check!(_cmp, V8_Fatal, c"val2 == *new_find_result.entry");
             let nentry =
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key2);
-            let _cmp = CmpEQImpl_void_ptr_ptr_void_ptr_ptr(find_result2.entry, nentry);
+                internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key2);
+            let _cmp = base_CmpEQImpl_T_T_424_a67a9::<*mut rt::c_void>(find_result2.entry, nentry);
             rt::check!(_cmp, V8_Fatal, c"find_result2.entry == nentry");
             let _cmp = CmpEQImpl_void_ptr_void_ptr(val2, *nentry);
             rt::check!(_cmp, V8_Fatal, c"val2 == *nentry");
             let nentry =
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key1);
+                internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key1);
             let _cmp = CmpEQImpl_void_ptr_void_ptr(val1, *nentry);
             rt::check!(_cmp, V8_Fatal, c"val1 == *nentry");
         }
@@ -183,46 +185,48 @@ impl IdentityMapTester {
     #[inline]
     pub unsafe fn TestFindDelete(
         this: *mut Self,
-        key1: DirectHandle_Object,
+        key1: DirectHandle<Object>,
         val1: *mut rt::c_void,
-        key2: DirectHandle_Object,
+        key2: DirectHandle<Object>,
         val2: *mut rt::c_void,
     ) {
         rt::check!(
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key1).is_null(),
+            internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key1)
+                .is_null(),
             V8_Fatal,
             c"(map.Find(key1)) == nullptr"
         );
         rt::check!(
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key2).is_null(),
+            internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key2)
+                .is_null(),
             V8_Fatal,
             c"(map.Find(key2)) == nullptr"
         );
         // Set {key1} and {key2} for the first time.
         let find_result1 =
-            IdentityMap_void_ptr_ZoneAllocationPolicy::FindOrInsert_DirectHandle_Object(&raw mut (*this).map, key1);
+            internal_IdentityMap_77165::<*mut rt::c_void>::FindOrInsert_DirectHandle_Object(&raw mut (*this).map, key1);
         rt::check!(!find_result1.already_exists, V8_Fatal, c"!find_result1.already_exists");
         rt::check!(!find_result1.entry.is_null(), V8_Fatal, c"(find_result1.entry) != nullptr");
         *find_result1.entry = val1;
         let find_result2 =
-            IdentityMap_void_ptr_ZoneAllocationPolicy::FindOrInsert_DirectHandle_Object(&raw mut (*this).map, key2);
+            internal_IdentityMap_77165::<*mut rt::c_void>::FindOrInsert_DirectHandle_Object(&raw mut (*this).map, key2);
         rt::check!(!find_result1.already_exists, V8_Fatal, c"!find_result1.already_exists");
         rt::check!(!find_result2.entry.is_null(), V8_Fatal, c"(find_result2.entry) != nullptr");
         *find_result2.entry = val2;
         for _ in 0..3i32 {
             let nentry =
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key2);
+                internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key2);
             let _cmp = CmpEQImpl_void_ptr_void_ptr(val2, *nentry);
             rt::check!(_cmp, V8_Fatal, c"val2 == *nentry");
             let nentry =
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key1);
+                internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key1);
             let _cmp = CmpEQImpl_void_ptr_void_ptr(val1, *nentry);
             rt::check!(_cmp, V8_Fatal, c"val1 == *nentry");
         }
         // Delete {key1}
         let mut deleted_entry_1 = std::ptr::null_mut::<rt::c_void>();
         rt::check!(
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Delete_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Delete_DirectHandle_Object(
                 &raw mut (*this).map,
                 key1,
                 &raw mut deleted_entry_1
@@ -234,17 +238,17 @@ impl IdentityMapTester {
         deleted_entry_1 = val1;
         for _ in 0..3i32 {
             let nentry =
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key1);
+                internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key1);
             rt::check!(nentry.is_null(), V8_Fatal, c"(nentry) == nullptr");
             let nentry =
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key2);
+                internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key2);
             let _cmp = CmpEQImpl_void_ptr_void_ptr(val2, *nentry);
             rt::check!(_cmp, V8_Fatal, c"val2 == *nentry");
         }
         // Delete {key2}
         let mut deleted_entry_2 = std::ptr::null_mut::<rt::c_void>();
         rt::check!(
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Delete_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Delete_DirectHandle_Object(
                 &raw mut (*this).map,
                 key2,
                 &raw mut deleted_entry_2
@@ -256,10 +260,10 @@ impl IdentityMapTester {
         deleted_entry_2 = val2;
         for _ in 0..3i32 {
             let nentry =
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key1);
+                internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key1);
             rt::check!(nentry.is_null(), V8_Fatal, c"(nentry) == nullptr");
             let nentry =
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key2);
+                internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key2);
             rt::check!(nentry.is_null(), V8_Fatal, c"(nentry) == nullptr");
         }
     }
@@ -279,17 +283,18 @@ impl IdentityMapTester {
     }
 
     #[inline]
-    pub unsafe fn CheckFind(this: *mut Self, key: DirectHandle_Object, value: *mut rt::c_void) {
-        let entry = IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(&raw const (*this).map, key);
+    pub unsafe fn CheckFind(this: *mut Self, key: DirectHandle<Object>, value: *mut rt::c_void) {
+        let entry =
+            internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key);
         rt::check!(!entry.is_null(), V8_Fatal, c"(entry) != nullptr");
         let _cmp = CmpEQImpl_void_ptr_void_ptr(value, *entry);
         rt::check!(_cmp, V8_Fatal, c"value == *entry");
     }
 
     #[inline]
-    pub unsafe fn CheckFindOrInsert(this: *mut Self, key: DirectHandle_Object, value: *mut rt::c_void) {
+    pub unsafe fn CheckFindOrInsert(this: *mut Self, key: DirectHandle<Object>, value: *mut rt::c_void) {
         let find_result =
-            IdentityMap_void_ptr_ZoneAllocationPolicy::FindOrInsert_DirectHandle_Object(&raw mut (*this).map, key);
+            internal_IdentityMap_77165::<*mut rt::c_void>::FindOrInsert_DirectHandle_Object(&raw mut (*this).map, key);
         rt::check!(find_result.already_exists, V8_Fatal, c"find_result.already_exists");
         rt::check!(!find_result.entry.is_null(), V8_Fatal, c"(find_result.entry) != nullptr");
         let _cmp = CmpEQImpl_void_ptr_void_ptr(value, *find_result.entry);
@@ -297,10 +302,10 @@ impl IdentityMapTester {
     }
 
     #[inline]
-    pub unsafe fn CheckDelete(this: *mut Self, key: DirectHandle_Object, value: *mut rt::c_void) {
+    pub unsafe fn CheckDelete(this: *mut Self, key: DirectHandle<Object>, value: *mut rt::c_void) {
         let mut entry = std::ptr::null_mut::<rt::c_void>();
         rt::check!(
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Delete_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Delete_DirectHandle_Object(
                 &raw mut (*this).map,
                 key,
                 &raw mut entry
@@ -358,26 +363,39 @@ pub static IdentityMapTest_VTABLE: rt::Const<(rt::VTable<IdentityMapTest_vtable>
 impl IdentityMapTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) = &raw const IdentityMapTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 
     #[inline]
-    pub unsafe fn smi(this: *mut Self, value: i32) -> DirectHandle_Smi {
-        DirectHandle_Smi::new_Tagged_Smi_Isolate_ptr(
+    pub unsafe fn smi(this: *mut Self, value: i32) -> DirectHandle<Smi> {
+        DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(value),
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
         )
     }
 
     #[inline]
-    pub unsafe fn num(this: *mut Self, value: f64) -> Handle_Object {
-        Handle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-            Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))
-                as *mut FactoryBase_Factory,
+    pub unsafe fn num(this: *mut Self, value: f64) -> Handle<Object> {
+        Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(
+            Isolate::factory(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ) as *mut FactoryBase<Factory>,
             value,
         ))
     }
@@ -387,25 +405,36 @@ impl IdentityMapTest {
         let mut load: i32 = 15;
         while load <= 120 {
             {
-                let mut t = IdentityMapTester::new(
-                    Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                );
+                let mut t =
+                    IdentityMapTester::new(
+                        Isolate::heap(WithInternalIsolateMixin::<
+                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                            this as *const WithInternalIsolateMixin<
+                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            >,
+                        )),
+                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    );
                 let _t = rt::guard(&raw mut t);
                 {
-                    let _scope = rt::scoped(HandleScope::new(internal_TestWithIsolate::isolate(
-                        this as *const internal_TestWithIsolate,
+                    let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
+                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<
+                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        >,
                     )));
                     let mut next: i32 = 1;
                     for _ in 0..load {
-                        IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+                        internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                             &raw mut t.map,
-                            DirectHandle_Object::new_Smi_DirectHandle_Smi(Self::smi(this, next)),
+                            DirectHandle::<Object>::new_T_669::<Smi>(Self::smi(this, next)),
                             next as usize as *mut rt::c_void,
                         );
                         IdentityMapTester::CheckFind(
                             &raw mut t,
-                            DirectHandle_Object::new_Smi_DirectHandle_Smi(Self::smi(this, next)),
+                            DirectHandle::<Object>::new_T_669::<Smi>(Self::smi(this, next)),
                             next as usize as *mut rt::c_void,
                         );
                         next = next.wrapping_add(stride);
@@ -421,13 +450,13 @@ impl IdentityMapTest {
                     let mut it = IdentityMap_void_ptr_ZoneAllocationPolicy_IteratableScope::begin(&raw mut it_scope);
                     while it.op_ne(IdentityMap_void_ptr_ZoneAllocationPolicy_IteratableScope::end(&raw mut it_scope)) {
                         rt::check!(
-                            op_eq___tree_const_iterator_isize_503c_ref(
-                                set_isize::find(
+                            __Cr_op_eq_T_T_750d1::<isize, __Cr___tree_node_c55ed<isize, isize>>(
+                                set_isize::find_isize_ref(
                                     seen,
                                     &(*IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_::op_deref(&raw mut it)
                                         as usize as isize)
                                 ),
-                                set_isize::end(seen)
+                                set_isize::__Cr_end_f4c17::<__Cr___tree_node_c55ed<isize, isize>>(seen)
                             ),
                             V8_Fatal,
                             c"seen.find(reinterpret_cast<intptr_t>(**it)) == seen.end()"
@@ -442,27 +471,31 @@ impl IdentityMapTest {
                 }
                 // Check get and find on map.
                 {
-                    let _scope_2 = rt::scoped(HandleScope::new(internal_TestWithIsolate::isolate(
-                        this as *const internal_TestWithIsolate,
+                    let _scope_2 = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
+                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<
+                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        >,
                     )));
                     let mut next: i32 = 1;
                     for _ in 0..load {
                         rt::check!(
-                            op_ne___tree_const_iterator_isize_503c_ref(
-                                set_isize::find(seen, &(next as isize)),
-                                set_isize::end(seen)
+                            __Cr_op_ne_T_T_76893::<isize, __Cr___tree_node_c55ed<isize, isize>>(
+                                set_isize::find_isize_ref(seen, &(next as isize)),
+                                set_isize::__Cr_end_f4c17::<__Cr___tree_node_c55ed<isize, isize>>(seen)
                             ),
                             V8_Fatal,
                             c"seen.find(next) != seen.end()"
                         );
                         IdentityMapTester::CheckFind(
                             &raw mut t,
-                            DirectHandle_Object::new_Smi_DirectHandle_Smi(Self::smi(this, next)),
+                            DirectHandle::<Object>::new_T_669::<Smi>(Self::smi(this, next)),
                             next as usize as *mut rt::c_void,
                         );
                         IdentityMapTester::CheckFindOrInsert(
                             &raw mut t,
-                            DirectHandle_Object::new_Smi_DirectHandle_Smi(Self::smi(this, next)),
+                            DirectHandle::<Object>::new_T_669::<Smi>(Self::smi(this, next)),
                             next as usize as *mut rt::c_void,
                         );
                         next = next.wrapping_add(stride);
@@ -478,25 +511,36 @@ impl IdentityMapTest {
         let mut load: i32 = 15;
         while load <= 120 {
             {
-                let mut t = IdentityMapTester::new(
-                    Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                );
+                let mut t =
+                    IdentityMapTester::new(
+                        Isolate::heap(WithInternalIsolateMixin::<
+                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                            this as *const WithInternalIsolateMixin<
+                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            >,
+                        )),
+                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    );
                 let _t = rt::guard(&raw mut t);
                 {
-                    let _scope = rt::scoped(HandleScope::new(internal_TestWithIsolate::isolate(
-                        this as *const internal_TestWithIsolate,
+                    let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
+                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<
+                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        >,
                     )));
                     let mut next: i32 = 1;
                     for _ in 0..load {
-                        IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+                        internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                             &raw mut t.map,
-                            DirectHandle_Object::new_Smi_DirectHandle_Smi(Self::smi(this, next)),
+                            DirectHandle::<Object>::new_T_669::<Smi>(Self::smi(this, next)),
                             next as usize as *mut rt::c_void,
                         );
                         IdentityMapTester::CheckFind(
                             &raw mut t,
-                            DirectHandle_Object::new_Smi_DirectHandle_Smi(Self::smi(this, next)),
+                            DirectHandle::<Object>::new_T_669::<Smi>(Self::smi(this, next)),
                             next as usize as *mut rt::c_void,
                         );
                         next = next.wrapping_add(stride);
@@ -509,19 +553,23 @@ impl IdentityMapTest {
                     IdentityMapTester::Rehash(&raw mut t);
                 }
                 {
-                    let _scope_2 = rt::scoped(HandleScope::new(internal_TestWithIsolate::isolate(
-                        this as *const internal_TestWithIsolate,
+                    let _scope_2 = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
+                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<
+                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        >,
                     )));
                     let mut next: i32 = 1;
                     for _ in 0..load {
                         IdentityMapTester::CheckFind(
                             &raw mut t,
-                            DirectHandle_Object::new_Smi_DirectHandle_Smi(Self::smi(this, next)),
+                            DirectHandle::<Object>::new_T_669::<Smi>(Self::smi(this, next)),
                             next as usize as *mut rt::c_void,
                         );
                         IdentityMapTester::CheckFindOrInsert(
                             &raw mut t,
-                            DirectHandle_Object::new_Smi_DirectHandle_Smi(Self::smi(this, next)),
+                            DirectHandle::<Object>::new_T_669::<Smi>(Self::smi(this, next)),
                             next as usize as *mut rt::c_void,
                         );
                         next = next.wrapping_add(stride);
@@ -578,18 +626,22 @@ impl IdentityMapTest_Find_smi_not_found_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         for i in 0..100i32 {
             rt::check!(
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(
+                internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(
                     &raw const t.map,
-                    DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
-                        this as *mut IdentityMapTest,
-                        i
-                    ))
+                    DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i))
                 )
                 .is_null(),
                 V8_Fatal,
@@ -602,47 +654,50 @@ impl IdentityMapTest_Find_smi_not_found_Test {
 pub static IdentityMapTest_Find_smi_not_found_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_IdentityMapTest_Find_smi_not_found_Test_test_info_() {
-    *IdentityMapTest_Find_smi_not_found_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1e1a);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Find_smi_not_found".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *IdentityMapTest_Find_smi_not_found_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_1e1a);
+            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Find_smi_not_found".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        266,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_IdentityMapTest(),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                     266,
-                );
-                t_2.live()
-            },
-            GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                266,
-            ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                266,
-            ),
-            unique_ptr_1e1a::release({
-                *t_4.p() = make_unique_0820();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                    266,
+                ),
+                unique_ptr_1e1a::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Find_smi_not_found_Test>>(
+                        TestFactoryImpl::<IdentityMapTest_Find_smi_not_found_Test>::internal_new_ddc78(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl IdentityMapTest_Find_smi_not_found_Test {
@@ -695,15 +750,25 @@ impl IdentityMapTest_Find_num_not_found_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         for i in 0..100i32 {
             rt::check!(
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(
+                internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(
                     &raw const t.map,
-                    DirectHandle_Object::new_Object(IdentityMapTest::num(this as *mut IdentityMapTest, i as f64 + 0.2))
+                    DirectHandle::<Object>::internal_new_T_674_f08ef(IdentityMapTest::num(
+                        this as *mut IdentityMapTest,
+                        i as f64 + 0.2
+                    ))
                 )
                 .is_null(),
                 V8_Fatal,
@@ -716,47 +781,50 @@ impl IdentityMapTest_Find_num_not_found_Test {
 pub static IdentityMapTest_Find_num_not_found_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_IdentityMapTest_Find_num_not_found_Test_test_info_() {
-    *IdentityMapTest_Find_num_not_found_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e482);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Find_num_not_found".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *IdentityMapTest_Find_num_not_found_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_e482);
+            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Find_num_not_found".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        273,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_IdentityMapTest(),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                     273,
-                );
-                t_2.live()
-            },
-            GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                273,
-            ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                273,
-            ),
-            unique_ptr_e482::release({
-                *t_4.p() = __Cr_make_unique_b022_712_1b022();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                    273,
+                ),
+                unique_ptr_e482::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Find_num_not_found_Test>>(
+                        TestFactoryImpl::<IdentityMapTest_Find_num_not_found_Test>::internal_new_ec1a7(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl IdentityMapTest_Find_num_not_found_Test {
@@ -809,25 +877,29 @@ impl IdentityMapTest_Delete_smi_not_found_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         for i in 0..100i32 {
             let mut deleted_value = &raw mut t as *mut rt::c_void;
             rt::check!(
-                !IdentityMap_void_ptr_ZoneAllocationPolicy::Delete_DirectHandle_Object(
+                !internal_IdentityMap_77165::<*mut rt::c_void>::Delete_DirectHandle_Object(
                     &raw mut t.map,
-                    DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
-                        this as *mut IdentityMapTest,
-                        i
-                    )),
+                    DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
                     &raw mut deleted_value
                 ),
                 V8_Fatal,
                 c"!t.map.Delete(smi(i), &deleted_value)"
             );
-            let _cmp = CmpEQImpl_IdentityMapTester_ptr_void_ptr(&raw mut t, deleted_value);
+            let _cmp = base_CmpEQImpl_T_T_424_77f3f::<IdentityMapTester, rt::c_void>(&raw mut t, deleted_value);
             rt::check!(_cmp, V8_Fatal, c"&t == deleted_value");
         }
     }
@@ -836,47 +908,50 @@ impl IdentityMapTest_Delete_smi_not_found_Test {
 pub static IdentityMapTest_Delete_smi_not_found_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_IdentityMapTest_Delete_smi_not_found_Test_test_info_() {
-    *IdentityMapTest_Delete_smi_not_found_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_23fc);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Delete_smi_not_found".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *IdentityMapTest_Delete_smi_not_found_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_23fc);
+            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Delete_smi_not_found".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        280,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_IdentityMapTest(),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                     280,
-                );
-                t_2.live()
-            },
-            GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                280,
-            ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                280,
-            ),
-            unique_ptr_23fc::release({
-                *t_4.p() = make_unique_6ea9();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                    280,
+                ),
+                unique_ptr_23fc::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Delete_smi_not_found_Test>>(
+                        TestFactoryImpl::<IdentityMapTest_Delete_smi_not_found_Test>::internal_new_9d804(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl IdentityMapTest_Delete_smi_not_found_Test {
@@ -929,22 +1004,32 @@ impl IdentityMapTest_Delete_num_not_found_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         for i in 0..100i32 {
             let mut deleted_value = &raw mut t as *mut rt::c_void;
             rt::check!(
-                !IdentityMap_void_ptr_ZoneAllocationPolicy::Delete_DirectHandle_Object(
+                !internal_IdentityMap_77165::<*mut rt::c_void>::Delete_DirectHandle_Object(
                     &raw mut t.map,
-                    DirectHandle_Object::new_Object(IdentityMapTest::num(this as *mut IdentityMapTest, i as f64 + 0.2)),
+                    DirectHandle::<Object>::internal_new_T_674_f08ef(IdentityMapTest::num(
+                        this as *mut IdentityMapTest,
+                        i as f64 + 0.2
+                    )),
                     &raw mut deleted_value
                 ),
                 V8_Fatal,
                 c"!t.map.Delete(num(i + 0.2), &deleted_value)"
             );
-            let _cmp = CmpEQImpl_IdentityMapTester_ptr_void_ptr(&raw mut t, deleted_value);
+            let _cmp = base_CmpEQImpl_T_T_424_77f3f::<IdentityMapTester, rt::c_void>(&raw mut t, deleted_value);
             rt::check!(_cmp, V8_Fatal, c"&t == deleted_value");
         }
     }
@@ -953,47 +1038,50 @@ impl IdentityMapTest_Delete_num_not_found_Test {
 pub static IdentityMapTest_Delete_num_not_found_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_IdentityMapTest_Delete_num_not_found_Test_test_info_() {
-    *IdentityMapTest_Delete_num_not_found_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0cdf);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Delete_num_not_found".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *IdentityMapTest_Delete_num_not_found_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_0cdf);
+            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Delete_num_not_found".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        289,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_IdentityMapTest(),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                     289,
-                );
-                t_2.live()
-            },
-            GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                289,
-            ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                289,
-            ),
-            unique_ptr_0cdf::release({
-                *t_4.p() = make_unique_79bc();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                    289,
+                ),
+                unique_ptr_0cdf::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Delete_num_not_found_Test>>(
+                        TestFactoryImpl::<IdentityMapTest_Delete_num_not_found_Test>::internal_new_707e5(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl IdentityMapTest_Delete_num_not_found_Test {
@@ -1046,17 +1134,35 @@ impl IdentityMapTest_GetFind_smi_0_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         IdentityMapTester::TestInsertFind(
             &raw mut t,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, 0)),
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate) as *mut rt::c_void,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, 1)),
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))
-                as *mut rt::c_void,
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, 0)),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ) as *mut rt::c_void,
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, 1)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ) as *mut rt::c_void,
         );
     }
 }
@@ -1069,7 +1175,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_0_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c8d);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_smi_0".as_ptr(),
@@ -1082,7 +1188,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_0_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1091,16 +1197,19 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_0_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 298,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 298,
             ),
             unique_ptr_3c8d::release({
-                *t_4.p() = make_unique_264b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_GetFind_smi_0_Test>>(TestFactoryImpl::<
+                    IdentityMapTest_GetFind_smi_0_Test,
+                >::internal_new_c0f91(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1157,17 +1266,35 @@ impl IdentityMapTest_GetFind_smi_13_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         IdentityMapTester::TestInsertFind(
             &raw mut t,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, 13)),
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate) as *mut rt::c_void,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, 17)),
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))
-                as *mut rt::c_void,
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, 13)),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ) as *mut rt::c_void,
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, 17)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ) as *mut rt::c_void,
         );
     }
 }
@@ -1180,7 +1307,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_13_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_00f2);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_smi_13".as_ptr(),
@@ -1193,7 +1320,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_13_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1202,16 +1329,20 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_13_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 303,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 303,
             ),
             unique_ptr_00f2::release({
-                *t_4.p() = make_unique_e95d();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<IdentityMapTest_GetFind_smi_13_Test>>(TestFactoryImpl::<
+                        IdentityMapTest_GetFind_smi_13_Test,
+                    >::internal_new_bc011(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1268,17 +1399,35 @@ impl IdentityMapTest_GetFind_num_13_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         IdentityMapTester::TestInsertFind(
             &raw mut t,
-            DirectHandle_Object::new_Object(IdentityMapTest::num(this as *mut IdentityMapTest, 13.1)),
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate) as *mut rt::c_void,
-            DirectHandle_Object::new_Object(IdentityMapTest::num(this as *mut IdentityMapTest, 17.1)),
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))
-                as *mut rt::c_void,
+            DirectHandle::<Object>::internal_new_T_674_f08ef(IdentityMapTest::num(this as *mut IdentityMapTest, 13.1)),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ) as *mut rt::c_void,
+            DirectHandle::<Object>::internal_new_T_674_f08ef(IdentityMapTest::num(this as *mut IdentityMapTest, 17.1)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ) as *mut rt::c_void,
         );
     }
 }
@@ -1291,7 +1440,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_num_13_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2fbc);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_num_13".as_ptr(),
@@ -1304,7 +1453,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_num_13_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1313,16 +1462,20 @@ pub unsafe fn start_IdentityMapTest_GetFind_num_13_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 308,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 308,
             ),
             unique_ptr_2fbc::release({
-                *t_4.p() = __Cr_make_unique_82f5_712_a82f5();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<IdentityMapTest_GetFind_num_13_Test>>(TestFactoryImpl::<
+                        IdentityMapTest_GetFind_num_13_Test,
+                    >::internal_new_e32da(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1379,17 +1532,35 @@ impl IdentityMapTest_Delete_smi_13_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         IdentityMapTester::TestFindDelete(
             &raw mut t,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, 13)),
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate) as *mut rt::c_void,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, 17)),
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))
-                as *mut rt::c_void,
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, 13)),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ) as *mut rt::c_void,
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, 17)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ) as *mut rt::c_void,
         );
         rt::check!(IdentityMapBase::empty(&raw const t.map.base), V8_Fatal, c"t.map.empty()");
     }
@@ -1403,7 +1574,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_13_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c5d1);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Delete_smi_13".as_ptr(),
@@ -1416,7 +1587,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_13_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1425,16 +1596,19 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_13_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 313,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 313,
             ),
             unique_ptr_c5d1::release({
-                *t_4.p() = make_unique_7c57();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Delete_smi_13_Test>>(TestFactoryImpl::<
+                    IdentityMapTest_Delete_smi_13_Test,
+                >::internal_new_90185(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1491,17 +1665,35 @@ impl IdentityMapTest_Delete_num_13_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         IdentityMapTester::TestFindDelete(
             &raw mut t,
-            DirectHandle_Object::new_Object(IdentityMapTest::num(this as *mut IdentityMapTest, 13.1)),
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate) as *mut rt::c_void,
-            DirectHandle_Object::new_Object(IdentityMapTest::num(this as *mut IdentityMapTest, 17.1)),
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))
-                as *mut rt::c_void,
+            DirectHandle::<Object>::internal_new_T_674_f08ef(IdentityMapTest::num(this as *mut IdentityMapTest, 13.1)),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ) as *mut rt::c_void,
+            DirectHandle::<Object>::internal_new_T_674_f08ef(IdentityMapTest::num(this as *mut IdentityMapTest, 17.1)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ) as *mut rt::c_void,
         );
         rt::check!(IdentityMapBase::empty(&raw const t.map.base), V8_Fatal, c"t.map.empty()");
     }
@@ -1515,7 +1707,7 @@ pub unsafe fn start_IdentityMapTest_Delete_num_13_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a826);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Delete_num_13".as_ptr(),
@@ -1528,7 +1720,7 @@ pub unsafe fn start_IdentityMapTest_Delete_num_13_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1537,16 +1729,19 @@ pub unsafe fn start_IdentityMapTest_Delete_num_13_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 319,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 319,
             ),
             unique_ptr_a826::release({
-                *t_4.p() = make_unique_c128();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Delete_num_13_Test>>(TestFactoryImpl::<
+                    IdentityMapTest_Delete_num_13_Test,
+                >::internal_new_1bece(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1605,15 +1800,22 @@ impl IdentityMapTest_GetFind_smi_17m_Test {
         let kInterval: i32 = 17;
         let kShift: i32 = 1099;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut i: i32 = 1;
         while i < 100 {
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
                 i.wrapping_add(kShift) as usize as *mut rt::c_void,
             );
             i = i.wrapping_add(kInterval);
@@ -1622,7 +1824,7 @@ impl IdentityMapTest_GetFind_smi_17m_Test {
         while i < 100 {
             IdentityMapTester::CheckFind(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
                 i.wrapping_add(kShift) as usize as *mut rt::c_void,
             );
             i = i.wrapping_add(kInterval);
@@ -1631,15 +1833,15 @@ impl IdentityMapTest_GetFind_smi_17m_Test {
         while i < 100 {
             IdentityMapTester::CheckFindOrInsert(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
                 i.wrapping_add(kShift) as usize as *mut rt::c_void,
             );
             i = i.wrapping_add(kInterval);
         }
         for i in 1..100i32 {
-            let entry = IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(
+            let entry = internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(
                 &raw const t.map,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
             );
             if i % kInterval != 1 {
                 rt::check!(entry.is_null(), V8_Fatal, c"(entry) == nullptr");
@@ -1660,7 +1862,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_17m_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da14);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_smi_17m".as_ptr(),
@@ -1673,7 +1875,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_17m_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1682,16 +1884,20 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_17m_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 325,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 325,
             ),
             unique_ptr_da14::release({
-                *t_4.p() = make_unique_48aa();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<IdentityMapTest_GetFind_smi_17m_Test>>(TestFactoryImpl::<
+                        IdentityMapTest_GetFind_smi_17m_Test,
+                    >::internal_new_a46c1(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1750,15 +1956,22 @@ impl IdentityMapTest_Delete_smi_17m_Test {
         let kInterval: i32 = 17;
         let kShift: i32 = 1099;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut i: i32 = 1;
         while i < 100 {
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
                 i.wrapping_add(kShift) as usize as *mut rt::c_void,
             );
             i = i.wrapping_add(kInterval);
@@ -1767,7 +1980,7 @@ impl IdentityMapTest_Delete_smi_17m_Test {
         while i < 100 {
             IdentityMapTester::CheckFind(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
                 i.wrapping_add(kShift) as usize as *mut rt::c_void,
             );
             i = i.wrapping_add(kInterval);
@@ -1776,17 +1989,14 @@ impl IdentityMapTest_Delete_smi_17m_Test {
         while i < 100 {
             IdentityMapTester::CheckDelete(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
                 i.wrapping_add(kShift) as usize as *mut rt::c_void,
             );
             let mut j: i32 = 1;
             while j < 100 {
-                let entry = IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(
+                let entry = internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(
                     &raw const t.map,
-                    DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
-                        this as *mut IdentityMapTest,
-                        j,
-                    )),
+                    DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, j)),
                 );
                 if j <= i {
                     rt::check!(entry.is_null(), V8_Fatal, c"(entry) == nullptr");
@@ -1810,7 +2020,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_17m_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5599);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Delete_smi_17m".as_ptr(),
@@ -1823,7 +2033,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_17m_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1832,16 +2042,20 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_17m_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 353,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 353,
             ),
             unique_ptr_5599::release({
-                *t_4.p() = make_unique_a888();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Delete_smi_17m_Test>>(TestFactoryImpl::<
+                        IdentityMapTest_Delete_smi_17m_Test,
+                    >::internal_new_424ff(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1899,7 +2113,14 @@ impl IdentityMapTest_GetFind_num_1000_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPrime: i32 = 137;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
@@ -1908,12 +2129,12 @@ impl IdentityMapTest_GetFind_num_1000_Test {
         for i in 0..1000i32 {
             IdentityMapTester::TestInsertFind(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     i.wrapping_mul(kPrime),
                 )),
                 &raw mut val1 as *mut rt::c_void,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     i.wrapping_mul(kPrime).wrapping_add(1),
                 )),
@@ -1931,7 +2152,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_num_1000_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_436d);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_num_1000".as_ptr(),
@@ -1944,7 +2165,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_num_1000_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1953,16 +2174,20 @@ pub unsafe fn start_IdentityMapTest_GetFind_num_1000_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 380,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 380,
             ),
             unique_ptr_436d::release({
-                *t_4.p() = make_unique_73d8();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<IdentityMapTest_GetFind_num_1000_Test>>(TestFactoryImpl::<
+                        IdentityMapTest_GetFind_num_1000_Test,
+                    >::internal_new_e176e(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2020,14 +2245,21 @@ impl IdentityMapTest_Delete_num_1000_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPrime: i32 = 137;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         for i in 0..1000i32 {
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     i.wrapping_mul(kPrime),
                 )),
@@ -2039,9 +2271,9 @@ impl IdentityMapTest_Delete_num_1000_Test {
         while i >= 0 {
             let mut entry = std::ptr::null_mut::<rt::c_void>();
             rt::check!(
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Delete_DirectHandle_Object(
+                internal_IdentityMap_77165::<*mut rt::c_void>::Delete_DirectHandle_Object(
                     &raw mut t.map,
-                    DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                    DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                         this as *mut IdentityMapTest,
                         i.wrapping_mul(kPrime)
                     )),
@@ -2055,9 +2287,9 @@ impl IdentityMapTest_Delete_num_1000_Test {
             i = i.wrapping_sub(2);
         }
         for i in 0..1000i32 {
-            let mut entry = IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(
+            let mut entry = internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(
                 &raw const t.map,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     i.wrapping_mul(kPrime),
                 )),
@@ -2075,9 +2307,9 @@ impl IdentityMapTest_Delete_num_1000_Test {
         while i < 1000 {
             let mut entry = std::ptr::null_mut::<rt::c_void>();
             rt::check!(
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Delete_DirectHandle_Object(
+                internal_IdentityMap_77165::<*mut rt::c_void>::Delete_DirectHandle_Object(
                     &raw mut t.map,
-                    DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                    DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                         this as *mut IdentityMapTest,
                         i.wrapping_mul(kPrime)
                     )),
@@ -2091,9 +2323,9 @@ impl IdentityMapTest_Delete_num_1000_Test {
             i = i.wrapping_add(2);
         }
         for i in 0..1000i32 {
-            let mut entry = IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(
+            let mut entry = internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(
                 &raw const t.map,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     i.wrapping_mul(kPrime),
                 )),
@@ -2111,7 +2343,7 @@ pub unsafe fn start_IdentityMapTest_Delete_num_1000_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_519d);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Delete_num_1000".as_ptr(),
@@ -2124,7 +2356,7 @@ pub unsafe fn start_IdentityMapTest_Delete_num_1000_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2133,16 +2365,20 @@ pub unsafe fn start_IdentityMapTest_Delete_num_1000_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 391,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 391,
             ),
             unique_ptr_519d::release({
-                *t_4.p() = make_unique_0f4b();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Delete_num_1000_Test>>(TestFactoryImpl::<
+                        IdentityMapTest_Delete_num_1000_Test,
+                    >::internal_new_04831(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2201,19 +2437,26 @@ impl IdentityMapTest_GetFind_smi_gc_Test {
         let kKey: i32 = 33;
         let kShift: i32 = 1211;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
-        IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+        internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
             &raw mut t.map,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey)),
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey)),
             &raw mut t as *mut rt::c_void,
         );
         IdentityMapTester::SimulateGCByIncrementingSmisBy(&raw mut t, kShift);
         IdentityMapTester::CheckFind(
             &raw mut t,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                 this as *mut IdentityMapTest,
                 kKey.wrapping_add(kShift),
             )),
@@ -2221,7 +2464,7 @@ impl IdentityMapTest_GetFind_smi_gc_Test {
         );
         IdentityMapTester::CheckFindOrInsert(
             &raw mut t,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                 this as *mut IdentityMapTest,
                 kKey.wrapping_add(kShift),
             )),
@@ -2238,7 +2481,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_gc_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f997_2f997);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_smi_gc".as_ptr(),
@@ -2251,7 +2494,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_gc_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2260,16 +2503,20 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_gc_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 429,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 429,
             ),
             __Cr_unique_ptr_f997_2f997::release({
-                *t_4.p() = make_unique_6008();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<IdentityMapTest_GetFind_smi_gc_Test>>(TestFactoryImpl::<
+                        IdentityMapTest_GetFind_smi_gc_Test,
+                    >::internal_new_35816(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2328,19 +2575,26 @@ impl IdentityMapTest_Delete_smi_gc_Test {
         let kKey: i32 = 33;
         let kShift: i32 = 1211;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
-        IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+        internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
             &raw mut t.map,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey)),
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey)),
             &raw mut t as *mut rt::c_void,
         );
         IdentityMapTester::SimulateGCByIncrementingSmisBy(&raw mut t, kShift);
         IdentityMapTester::CheckDelete(
             &raw mut t,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                 this as *mut IdentityMapTest,
                 kKey.wrapping_add(kShift),
             )),
@@ -2357,7 +2611,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_gc_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b30d);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Delete_smi_gc".as_ptr(),
@@ -2370,7 +2624,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_gc_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2379,16 +2633,19 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_gc_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 440,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 440,
             ),
             unique_ptr_b30d::release({
-                *t_4.p() = make_unique_e013();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Delete_smi_gc_Test>>(TestFactoryImpl::<
+                    IdentityMapTest_Delete_smi_gc_Test,
+                >::internal_new_69aaa(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2448,24 +2705,31 @@ impl IdentityMapTest_GetFind_smi_gc2_Test {
         let mut kKey2: i32 = 33;
         let kShift: i32 = 1211;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
-        IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+        internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
             &raw mut t.map,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey1)),
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey1)),
             &raw mut kKey1 as *mut rt::c_void,
         );
-        IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+        internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
             &raw mut t.map,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey2)),
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey2)),
             &raw mut kKey2 as *mut rt::c_void,
         );
         IdentityMapTester::SimulateGCByIncrementingSmisBy(&raw mut t, kShift);
         IdentityMapTester::CheckFind(
             &raw mut t,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                 this as *mut IdentityMapTest,
                 kKey1.wrapping_add(kShift),
             )),
@@ -2473,7 +2737,7 @@ impl IdentityMapTest_GetFind_smi_gc2_Test {
         );
         IdentityMapTester::CheckFindOrInsert(
             &raw mut t,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                 this as *mut IdentityMapTest,
                 kKey1.wrapping_add(kShift),
             )),
@@ -2481,7 +2745,7 @@ impl IdentityMapTest_GetFind_smi_gc2_Test {
         );
         IdentityMapTester::CheckFind(
             &raw mut t,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                 this as *mut IdentityMapTest,
                 kKey2.wrapping_add(kShift),
             )),
@@ -2489,7 +2753,7 @@ impl IdentityMapTest_GetFind_smi_gc2_Test {
         );
         IdentityMapTester::CheckFindOrInsert(
             &raw mut t,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                 this as *mut IdentityMapTest,
                 kKey2.wrapping_add(kShift),
             )),
@@ -2506,7 +2770,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_gc2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_499c);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_smi_gc2".as_ptr(),
@@ -2519,7 +2783,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_gc2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2528,16 +2792,20 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_gc2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 450,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 450,
             ),
             unique_ptr_499c::release({
-                *t_4.p() = make_unique_1944();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<IdentityMapTest_GetFind_smi_gc2_Test>>(TestFactoryImpl::<
+                        IdentityMapTest_GetFind_smi_gc2_Test,
+                    >::internal_new_79098(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2597,24 +2865,31 @@ impl IdentityMapTest_Delete_smi_gc2_Test {
         let mut kKey2: i32 = 33;
         let kShift: i32 = 1211;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
-        IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+        internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
             &raw mut t.map,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey1)),
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey1)),
             &raw mut kKey1 as *mut rt::c_void,
         );
-        IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+        internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
             &raw mut t.map,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey2)),
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey2)),
             &raw mut kKey2 as *mut rt::c_void,
         );
         IdentityMapTester::SimulateGCByIncrementingSmisBy(&raw mut t, kShift);
         IdentityMapTester::CheckDelete(
             &raw mut t,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                 this as *mut IdentityMapTest,
                 kKey1.wrapping_add(kShift),
             )),
@@ -2622,7 +2897,7 @@ impl IdentityMapTest_Delete_smi_gc2_Test {
         );
         IdentityMapTester::CheckDelete(
             &raw mut t,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                 this as *mut IdentityMapTest,
                 kKey2.wrapping_add(kShift),
             )),
@@ -2639,7 +2914,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_gc2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a04b);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Delete_smi_gc2".as_ptr(),
@@ -2652,7 +2927,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_gc2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2661,16 +2936,20 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_gc2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 465,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 465,
             ),
             unique_ptr_a04b::release({
-                *t_4.p() = make_unique_f211();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Delete_smi_gc2_Test>>(TestFactoryImpl::<
+                        IdentityMapTest_Delete_smi_gc2_Test,
+                    >::internal_new_c4e98(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2728,7 +3007,14 @@ impl IdentityMapTest_GetFind_smi_gc_n_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kShift: i32 = 12011;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
@@ -2738,12 +3024,12 @@ impl IdentityMapTest_GetFind_smi_gc_n_Test {
         while i < size_of::<[i8; 12]>() {
             IdentityMapTester::TestInsertFind(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     *(&raw mut keys as *mut i32).add(i),
                 )),
                 (&raw mut keys as *mut i32).add(i) as *mut rt::c_void,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     *(&raw mut keys as *mut i32).add(i.wrapping_add(1)),
                 )),
@@ -2756,7 +3042,7 @@ impl IdentityMapTest_GetFind_smi_gc_n_Test {
         while i < size_of::<[i8; 12]>() {
             IdentityMapTester::CheckFind(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     *(&raw mut keys as *mut i32).add(i),
                 )),
@@ -2771,7 +3057,7 @@ impl IdentityMapTest_GetFind_smi_gc_n_Test {
         while i < size_of::<[i8; 12]>() {
             IdentityMapTester::CheckFind(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     (*(&raw mut keys as *mut i32).add(i)).wrapping_add(kShift),
                 )),
@@ -2784,7 +3070,7 @@ impl IdentityMapTest_GetFind_smi_gc_n_Test {
         while i < size_of::<[i8; 12]>() {
             IdentityMapTester::CheckFindOrInsert(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     (*(&raw mut keys as *mut i32).add(i)).wrapping_add(kShift),
                 )),
@@ -2803,7 +3089,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_gc_n_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_81bf);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_smi_gc_n".as_ptr(),
@@ -2816,7 +3102,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_gc_n_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2825,16 +3111,20 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_gc_n_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 478,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 478,
             ),
             unique_ptr_81bf::release({
-                *t_4.p() = make_unique_02c1();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<IdentityMapTest_GetFind_smi_gc_n_Test>>(TestFactoryImpl::<
+                        IdentityMapTest_GetFind_smi_gc_n_Test,
+                    >::internal_new_72f3f(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2892,7 +3182,14 @@ impl IdentityMapTest_Delete_smi_gc_n_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kShift: i32 = 12011;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
@@ -2900,9 +3197,9 @@ impl IdentityMapTest_Delete_smi_gc_n_Test {
         // Initialize the map first.
         let mut i: usize = 0;
         while i < size_of::<[i8; 12]>() {
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     *(&raw mut keys as *mut i32).add(i),
                 )),
@@ -2917,7 +3214,7 @@ impl IdentityMapTest_Delete_smi_gc_n_Test {
         while i < size_of::<[i8; 12]>() {
             IdentityMapTester::CheckDelete(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     (*(&raw mut keys as *mut i32).add(i)).wrapping_add(kShift),
                 )),
@@ -2936,7 +3233,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_gc_n_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a14c);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Delete_smi_gc_n".as_ptr(),
@@ -2949,7 +3246,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_gc_n_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2958,16 +3255,20 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_gc_n_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 503,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 503,
             ),
             unique_ptr_a14c::release({
-                *t_4.p() = make_unique_9d7e();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Delete_smi_gc_n_Test>>(TestFactoryImpl::<
+                        IdentityMapTest_Delete_smi_gc_n_Test,
+                    >::internal_new_63627(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3025,12 +3326,19 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kShift: i32 = 12019;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut smi_keys: [i32; 5] = [1, 2, 7, 15, 23];
-        let mut num_keys: [Handle_Object; 10] = [
+        let mut num_keys: [Handle<Object>; 10] = [
             IdentityMapTest::num(this as *mut IdentityMapTest, 1.1),
             IdentityMapTest::num(this as *mut IdentityMapTest, 2.2),
             IdentityMapTest::num(this as *mut IdentityMapTest, 3.3),
@@ -3045,9 +3353,9 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
         // Initialize the map first.
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     *(&raw mut smi_keys as *mut i32).add(i),
                 )),
@@ -3057,10 +3365,10 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
         }
         let mut i: usize = 0;
         while i < size_of::<[i8; 10]>() {
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_Object(*(&raw mut num_keys as *mut Handle_Object).add(i)),
-                (&raw mut num_keys as *mut Handle_Object).add(i) as *mut rt::c_void,
+                DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
+                (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
             i = i.wrapping_add(1);
         }
@@ -3069,7 +3377,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
         while i < size_of::<[i8; 5]>() {
             IdentityMapTester::CheckFind(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     *(&raw mut smi_keys as *mut i32).add(i),
                 )),
@@ -3081,8 +3389,8 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
         while i < size_of::<[i8; 10]>() {
             IdentityMapTester::CheckFind(
                 &raw mut t,
-                DirectHandle_Object::new_Object(*(&raw mut num_keys as *mut Handle_Object).add(i)),
-                (&raw mut num_keys as *mut Handle_Object).add(i) as *mut rt::c_void,
+                DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
+                (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
             i = i.wrapping_add(1);
         }
@@ -3094,7 +3402,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
         while i < size_of::<[i8; 5]>() {
             IdentityMapTester::CheckFind(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     (*(&raw mut smi_keys as *mut i32).add(i)).wrapping_add(kShift),
                 )),
@@ -3102,7 +3410,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
             );
             IdentityMapTester::CheckFindOrInsert(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     (*(&raw mut smi_keys as *mut i32).add(i)).wrapping_add(kShift),
                 )),
@@ -3115,13 +3423,13 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
         while i < size_of::<[i8; 10]>() {
             IdentityMapTester::CheckFind(
                 &raw mut t,
-                DirectHandle_Object::new_Object(*(&raw mut num_keys as *mut Handle_Object).add(i)),
-                (&raw mut num_keys as *mut Handle_Object).add(i) as *mut rt::c_void,
+                DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
+                (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
             IdentityMapTester::CheckFindOrInsert(
                 &raw mut t,
-                DirectHandle_Object::new_Object(*(&raw mut num_keys as *mut Handle_Object).add(i)),
-                (&raw mut num_keys as *mut Handle_Object).add(i) as *mut rt::c_void,
+                DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
+                (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
             i = i.wrapping_add(1);
         }
@@ -3131,47 +3439,50 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
 pub static IdentityMapTest_GetFind_smi_num_gc_n_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_IdentityMapTest_GetFind_smi_num_gc_n_Test_test_info_() {
-    *IdentityMapTest_GetFind_smi_num_gc_n_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b613);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GetFind_smi_num_gc_n".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *IdentityMapTest_GetFind_smi_num_gc_n_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_b613);
+            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"GetFind_smi_num_gc_n".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        520,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_IdentityMapTest(),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                     520,
-                );
-                t_2.live()
-            },
-            GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                520,
-            ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                520,
-            ),
-            unique_ptr_b613::release({
-                *t_4.p() = make_unique_45ac();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                    520,
+                ),
+                unique_ptr_b613::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_GetFind_smi_num_gc_n_Test>>(
+                        TestFactoryImpl::<IdentityMapTest_GetFind_smi_num_gc_n_Test>::internal_new_5d291(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
@@ -3225,12 +3536,19 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kShift: i32 = 12019;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut smi_keys: [i32; 5] = [1, 2, 7, 15, 23];
-        let mut num_keys: [Handle_Object; 10] = [
+        let mut num_keys: [Handle<Object>; 10] = [
             IdentityMapTest::num(this as *mut IdentityMapTest, 1.1),
             IdentityMapTest::num(this as *mut IdentityMapTest, 2.2),
             IdentityMapTest::num(this as *mut IdentityMapTest, 3.3),
@@ -3245,9 +3563,9 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
         // Initialize the map first.
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     *(&raw mut smi_keys as *mut i32).add(i),
                 )),
@@ -3257,10 +3575,10 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
         }
         let mut i: usize = 0;
         while i < size_of::<[i8; 10]>() {
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_Object(*(&raw mut num_keys as *mut Handle_Object).add(i)),
-                (&raw mut num_keys as *mut Handle_Object).add(i) as *mut rt::c_void,
+                DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
+                (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
             i = i.wrapping_add(1);
         }
@@ -3272,7 +3590,7 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
         while i < size_of::<[i8; 5]>() {
             IdentityMapTester::CheckDelete(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     (*(&raw mut smi_keys as *mut i32).add(i)).wrapping_add(kShift),
                 )),
@@ -3285,8 +3603,8 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
         while i < size_of::<[i8; 10]>() {
             IdentityMapTester::CheckDelete(
                 &raw mut t,
-                DirectHandle_Object::new_Object(*(&raw mut num_keys as *mut Handle_Object).add(i)),
-                (&raw mut num_keys as *mut Handle_Object).add(i) as *mut rt::c_void,
+                DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
+                (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
             i = i.wrapping_add(1);
         }
@@ -3296,47 +3614,50 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
 pub static IdentityMapTest_Delete_smi_num_gc_n_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_IdentityMapTest_Delete_smi_num_gc_n_Test_test_info_() {
-    *IdentityMapTest_Delete_smi_num_gc_n_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_30f5);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Delete_smi_num_gc_n".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *IdentityMapTest_Delete_smi_num_gc_n_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_30f5);
+            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Delete_smi_num_gc_n".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        559,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_IdentityMapTest(),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                     559,
-                );
-                t_2.live()
-            },
-            GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                559,
-            ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                559,
-            ),
-            unique_ptr_30f5::release({
-                *t_4.p() = make_unique_2fa7();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                    559,
+                ),
+                unique_ptr_30f5::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Delete_smi_num_gc_n_Test>>(
+                        TestFactoryImpl::<IdentityMapTest_Delete_smi_num_gc_n_Test>::internal_new_785d7(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl IdentityMapTest_Delete_smi_num_gc_n_Test {
@@ -3391,14 +3712,21 @@ impl IdentityMapTest_Delete_smi_resizes_Test {
         let kKeyCount: i32 = 1024;
         let kValueOffset: i32 = 27;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         // Insert one element to initialize map.
-        IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+        internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
             &raw mut t.map,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, 0)),
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, 0)),
             kValueOffset as usize as *mut rt::c_void,
         );
         let initial_capacity = IdentityMapBase::capacity(&raw const t.map.base);
@@ -3406,9 +3734,9 @@ impl IdentityMapTest_Delete_smi_resizes_Test {
         rt::check!(_cmp, V8_Fatal, c"initial_capacity < kKeyCount");
         // Insert another kKeyCount - 1 keys.
         for i in 1..kKeyCount {
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
                 i.wrapping_add(kValueOffset) as usize as *mut rt::c_void,
             );
         }
@@ -3420,11 +3748,11 @@ impl IdentityMapTest_Delete_smi_resizes_Test {
         for i in 0..kKeyCount {
             IdentityMapTester::CheckDelete(
                 &raw mut t,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
                 i.wrapping_add(kValueOffset) as usize as *mut rt::c_void,
             );
         }
-        let _cmp = CmpEQImpl_i32_i32(IdentityMapBase::capacity(&raw const t.map.base), initial_capacity);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(IdentityMapBase::capacity(&raw const t.map.base), initial_capacity);
         rt::check!(_cmp, V8_Fatal, c"t.map.capacity() == initial_capacity");
     }
 }
@@ -3432,47 +3760,50 @@ impl IdentityMapTest_Delete_smi_resizes_Test {
 pub static IdentityMapTest_Delete_smi_resizes_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_IdentityMapTest_Delete_smi_resizes_Test_test_info_() {
-    *IdentityMapTest_Delete_smi_resizes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6b03);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Delete_smi_resizes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *IdentityMapTest_Delete_smi_resizes_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_6b03);
+            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Delete_smi_resizes".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        589,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_IdentityMapTest(),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                     589,
-                );
-                t_2.live()
-            },
-            GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                589,
-            ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                589,
-            ),
-            unique_ptr_6b03::release({
-                *t_4.p() = make_unique_a4e7();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                    589,
+                ),
+                unique_ptr_6b03::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Delete_smi_resizes_Test>>(
+                        TestFactoryImpl::<IdentityMapTest_Delete_smi_resizes_Test>::internal_new_7b807(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl IdentityMapTest_Delete_smi_resizes_Test {
@@ -3525,12 +3856,19 @@ impl IdentityMapTest_Iterator_smi_num_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut smi_keys: [i32; 5] = [1, 2, 7, 15, 23];
-        let mut num_keys: [Handle_Object; 10] = [
+        let mut num_keys: [Handle<Object>; 10] = [
             IdentityMapTest::num(this as *mut IdentityMapTest, 1.1),
             IdentityMapTest::num(this as *mut IdentityMapTest, 2.2),
             IdentityMapTest::num(this as *mut IdentityMapTest, 3.3),
@@ -3545,9 +3883,9 @@ impl IdentityMapTest_Iterator_smi_num_Test {
         // Initialize the map.
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     *(&raw mut smi_keys as *mut i32).add(i),
                 )),
@@ -3557,9 +3895,9 @@ impl IdentityMapTest_Iterator_smi_num_Test {
         }
         let mut i: usize = 0;
         while i < size_of::<[i8; 10]>() {
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_Object(*(&raw mut num_keys as *mut Handle_Object).add(i)),
+                DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
                 i.wrapping_add(5) as *mut rt::c_void,
             );
             i = i.wrapping_add(1);
@@ -3574,13 +3912,13 @@ impl IdentityMapTest_Iterator_smi_num_Test {
             let mut it = IdentityMap_void_ptr_ZoneAllocationPolicy_IteratableScope::begin(&raw mut it_scope);
             while it.op_ne(IdentityMap_void_ptr_ZoneAllocationPolicy_IteratableScope::end(&raw mut it_scope)) {
                 rt::check!(
-                    op_eq___tree_const_iterator_isize_503c_ref(
-                        set_isize::find(
+                    __Cr_op_eq_T_T_750d1::<isize, __Cr___tree_node_c55ed<isize, isize>>(
+                        set_isize::find_isize_ref(
                             seen,
                             &(*IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_::op_deref(&raw mut it) as usize
                                 as isize)
                         ),
-                        set_isize::end(seen)
+                        set_isize::__Cr_end_f4c17::<__Cr___tree_node_c55ed<isize, isize>>(seen)
                     ),
                     V8_Fatal,
                     c"seen.find(reinterpret_cast<intptr_t>(**it)) == seen.end()"
@@ -3596,7 +3934,10 @@ impl IdentityMapTest_Iterator_smi_num_Test {
         let mut i: isize = 0;
         while i < 15 {
             rt::check!(
-                op_ne___tree_const_iterator_isize_503c_ref(set_isize::find(seen, &raw const i), set_isize::end(seen)),
+                __Cr_op_ne_T_T_76893::<isize, __Cr___tree_node_c55ed<isize, isize>>(
+                    set_isize::find_isize_ref(seen, &raw const i),
+                    set_isize::__Cr_end_f4c17::<__Cr___tree_node_c55ed<isize, isize>>(seen)
+                ),
                 V8_Fatal,
                 c"seen.find(i) != seen.end()"
             );
@@ -3613,7 +3954,7 @@ pub unsafe fn start_IdentityMapTest_Iterator_smi_num_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_80ea);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Iterator_smi_num".as_ptr(),
@@ -3626,7 +3967,7 @@ pub unsafe fn start_IdentityMapTest_Iterator_smi_num_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3635,16 +3976,20 @@ pub unsafe fn start_IdentityMapTest_Iterator_smi_num_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 618,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 618,
             ),
             unique_ptr_80ea::release({
-                *t_4.p() = make_unique_9f50();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Iterator_smi_num_Test>>(TestFactoryImpl::<
+                        IdentityMapTest_Iterator_smi_num_Test,
+                    >::internal_new_0c91e(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3702,12 +4047,19 @@ impl IdentityMapTest_Iterator_smi_num_gc_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kShift: i32 = 16039;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut smi_keys: [i32; 5] = [1, 2, 7, 15, 23];
-        let mut num_keys: [Handle_Object; 10] = [
+        let mut num_keys: [Handle<Object>; 10] = [
             IdentityMapTest::num(this as *mut IdentityMapTest, 1.1),
             IdentityMapTest::num(this as *mut IdentityMapTest, 2.2),
             IdentityMapTest::num(this as *mut IdentityMapTest, 3.3),
@@ -3722,9 +4074,9 @@ impl IdentityMapTest_Iterator_smi_num_gc_Test {
         // Initialize the map.
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
                     *(&raw mut smi_keys as *mut i32).add(i),
                 )),
@@ -3734,9 +4086,9 @@ impl IdentityMapTest_Iterator_smi_num_gc_Test {
         }
         let mut i: usize = 0;
         while i < size_of::<[i8; 10]>() {
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_Object(*(&raw mut num_keys as *mut Handle_Object).add(i)),
+                DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
                 i.wrapping_add(5) as *mut rt::c_void,
             );
             i = i.wrapping_add(1);
@@ -3753,13 +4105,13 @@ impl IdentityMapTest_Iterator_smi_num_gc_Test {
             let mut it = IdentityMap_void_ptr_ZoneAllocationPolicy_IteratableScope::begin(&raw mut it_scope);
             while it.op_ne(IdentityMap_void_ptr_ZoneAllocationPolicy_IteratableScope::end(&raw mut it_scope)) {
                 rt::check!(
-                    op_eq___tree_const_iterator_isize_503c_ref(
-                        set_isize::find(
+                    __Cr_op_eq_T_T_750d1::<isize, __Cr___tree_node_c55ed<isize, isize>>(
+                        set_isize::find_isize_ref(
                             seen,
                             &(*IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_::op_deref(&raw mut it) as usize
                                 as isize)
                         ),
-                        set_isize::end(seen)
+                        set_isize::__Cr_end_f4c17::<__Cr___tree_node_c55ed<isize, isize>>(seen)
                     ),
                     V8_Fatal,
                     c"seen.find(reinterpret_cast<intptr_t>(**it)) == seen.end()"
@@ -3775,7 +4127,10 @@ impl IdentityMapTest_Iterator_smi_num_gc_Test {
         let mut i: isize = 0;
         while i < 15 {
             rt::check!(
-                op_ne___tree_const_iterator_isize_503c_ref(set_isize::find(seen, &raw const i), set_isize::end(seen)),
+                __Cr_op_ne_T_T_76893::<isize, __Cr___tree_node_c55ed<isize, isize>>(
+                    set_isize::find_isize_ref(seen, &raw const i),
+                    set_isize::__Cr_end_f4c17::<__Cr___tree_node_c55ed<isize, isize>>(seen)
+                ),
                 V8_Fatal,
                 c"seen.find(i) != seen.end()"
             );
@@ -3787,47 +4142,50 @@ impl IdentityMapTest_Iterator_smi_num_gc_Test {
 pub static IdentityMapTest_Iterator_smi_num_gc_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_IdentityMapTest_Iterator_smi_num_gc_Test_test_info_() {
-    *IdentityMapTest_Iterator_smi_num_gc_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2208);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Iterator_smi_num_gc".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *IdentityMapTest_Iterator_smi_num_gc_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_2208);
+            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Iterator_smi_num_gc".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        646,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_IdentityMapTest(),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                     646,
-                );
-                t_2.live()
-            },
-            GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                646,
-            ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                646,
-            ),
-            unique_ptr_2208::release({
-                *t_4.p() = __Cr_make_unique_ef33_712_6ef33();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                    646,
+                ),
+                unique_ptr_2208::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Iterator_smi_num_gc_Test>>(
+                        TestFactoryImpl::<IdentityMapTest_Iterator_smi_num_gc_Test>::internal_new_0d573(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl IdentityMapTest_Iterator_smi_num_gc_Test {
@@ -3884,47 +4242,50 @@ impl IdentityMapTest_IterateCollisions_1_Test {
 pub static IdentityMapTest_IterateCollisions_1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_IdentityMapTest_IterateCollisions_1_Test_test_info_() {
-    *IdentityMapTest_IterateCollisions_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1bd5);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"IterateCollisions_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *IdentityMapTest_IterateCollisions_1_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_1bd5);
+            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"IterateCollisions_1".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        678,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_IdentityMapTest(),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                     678,
-                );
-                t_2.live()
-            },
-            GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                678,
-            ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                678,
-            ),
-            unique_ptr_1bd5::release({
-                *t_4.p() = make_unique_5a38();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                    678,
+                ),
+                unique_ptr_1bd5::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_IterateCollisions_1_Test>>(
+                        TestFactoryImpl::<IdentityMapTest_IterateCollisions_1_Test>::internal_new_1dda1(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl IdentityMapTest_IterateCollisions_1_Test {
@@ -3981,47 +4342,50 @@ impl IdentityMapTest_IterateCollisions_2_Test {
 pub static IdentityMapTest_IterateCollisions_2_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_IdentityMapTest_IterateCollisions_2_Test_test_info_() {
-    *IdentityMapTest_IterateCollisions_2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_76c9_776c9);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"IterateCollisions_2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *IdentityMapTest_IterateCollisions_2_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_76c9_776c9);
+            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"IterateCollisions_2".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        679,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_IdentityMapTest(),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                     679,
-                );
-                t_2.live()
-            },
-            GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                679,
-            ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                679,
-            ),
-            __Cr_unique_ptr_76c9_776c9::release({
-                *t_4.p() = make_unique_0413();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                    679,
+                ),
+                __Cr_unique_ptr_76c9_776c9::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_IterateCollisions_2_Test>>(
+                        TestFactoryImpl::<IdentityMapTest_IterateCollisions_2_Test>::internal_new_7469e(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl IdentityMapTest_IterateCollisions_2_Test {
@@ -4078,47 +4442,50 @@ impl IdentityMapTest_IterateCollisions_3_Test {
 pub static IdentityMapTest_IterateCollisions_3_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_IdentityMapTest_IterateCollisions_3_Test_test_info_() {
-    *IdentityMapTest_IterateCollisions_3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f636);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"IterateCollisions_3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *IdentityMapTest_IterateCollisions_3_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_f636);
+            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"IterateCollisions_3".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        680,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_IdentityMapTest(),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                     680,
-                );
-                t_2.live()
-            },
-            GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                680,
-            ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                680,
-            ),
-            unique_ptr_f636::release({
-                *t_4.p() = make_unique_8ef4();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                    680,
+                ),
+                unique_ptr_f636::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_IterateCollisions_3_Test>>(
+                        TestFactoryImpl::<IdentityMapTest_IterateCollisions_3_Test>::internal_new_71ba9(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl IdentityMapTest_IterateCollisions_3_Test {
@@ -4175,47 +4542,50 @@ impl IdentityMapTest_IterateCollisions_5_Test {
 pub static IdentityMapTest_IterateCollisions_5_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_IdentityMapTest_IterateCollisions_5_Test_test_info_() {
-    *IdentityMapTest_IterateCollisions_5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2291);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"IterateCollisions_5".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *IdentityMapTest_IterateCollisions_5_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_2291);
+            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"IterateCollisions_5".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        681,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_IdentityMapTest(),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                     681,
-                );
-                t_2.live()
-            },
-            GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                681,
-            ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                681,
-            ),
-            unique_ptr_2291::release({
-                *t_4.p() = __Cr_make_unique_e50c_712_3e50c();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                    681,
+                ),
+                unique_ptr_2291::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_IterateCollisions_5_Test>>(
+                        TestFactoryImpl::<IdentityMapTest_IterateCollisions_5_Test>::internal_new_6c769(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl IdentityMapTest_IterateCollisions_5_Test {
@@ -4272,47 +4642,50 @@ impl IdentityMapTest_IterateCollisions_7_Test {
 pub static IdentityMapTest_IterateCollisions_7_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_IdentityMapTest_IterateCollisions_7_Test_test_info_() {
-    *IdentityMapTest_IterateCollisions_7_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7bf4);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"IterateCollisions_7".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *IdentityMapTest_IterateCollisions_7_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_7bf4);
+            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"IterateCollisions_7".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        682,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_IdentityMapTest(),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                     682,
-                );
-                t_2.live()
-            },
-            GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                682,
-            ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                682,
-            ),
-            unique_ptr_7bf4::release({
-                *t_4.p() = __Cr_make_unique_ad44_712_aad44();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                    682,
+                ),
+                unique_ptr_7bf4::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_IterateCollisions_7_Test>>(
+                        TestFactoryImpl::<IdentityMapTest_IterateCollisions_7_Test>::internal_new_f989e(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl IdentityMapTest_IterateCollisions_7_Test {
@@ -4376,7 +4749,7 @@ pub unsafe fn start_IdentityMapTest_Collisions_1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f5aa_10870d1ab6b5f5aa);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Collisions_1".as_ptr(),
@@ -4389,7 +4762,7 @@ pub unsafe fn start_IdentityMapTest_Collisions_1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4398,16 +4771,19 @@ pub unsafe fn start_IdentityMapTest_Collisions_1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 684,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 684,
             ),
             __Cr_unique_ptr_f5aa_10870d1ab6b5f5aa::release({
-                *t_4.p() = make_unique_d52b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Collisions_1_Test>>(TestFactoryImpl::<
+                    IdentityMapTest_Collisions_1_Test,
+                >::internal_new_f1d0c(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4475,7 +4851,7 @@ pub unsafe fn start_IdentityMapTest_Collisions_2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1e48);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Collisions_2".as_ptr(),
@@ -4488,7 +4864,7 @@ pub unsafe fn start_IdentityMapTest_Collisions_2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4497,16 +4873,19 @@ pub unsafe fn start_IdentityMapTest_Collisions_2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 685,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 685,
             ),
             unique_ptr_1e48::release({
-                *t_4.p() = make_unique_0be0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Collisions_2_Test>>(TestFactoryImpl::<
+                    IdentityMapTest_Collisions_2_Test,
+                >::internal_new_5526b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4574,7 +4953,7 @@ pub unsafe fn start_IdentityMapTest_Collisions_3_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c999);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Collisions_3".as_ptr(),
@@ -4587,7 +4966,7 @@ pub unsafe fn start_IdentityMapTest_Collisions_3_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4596,16 +4975,19 @@ pub unsafe fn start_IdentityMapTest_Collisions_3_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 686,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 686,
             ),
             unique_ptr_c999::release({
-                *t_4.p() = make_unique_526c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Collisions_3_Test>>(TestFactoryImpl::<
+                    IdentityMapTest_Collisions_3_Test,
+                >::internal_new_5d5cf(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4672,8 +5054,8 @@ pub unsafe fn start_IdentityMapTest_Collisions_5_Test_test_info_() {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6213);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_6213_c6213);
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Collisions_5".as_ptr(),
@@ -4686,7 +5068,7 @@ pub unsafe fn start_IdentityMapTest_Collisions_5_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4695,16 +5077,19 @@ pub unsafe fn start_IdentityMapTest_Collisions_5_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 687,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 687,
             ),
-            unique_ptr_6213::release({
-                *t_4.p() = make_unique_2f3e();
+            __Cr_unique_ptr_6213_c6213::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Collisions_5_Test>>(TestFactoryImpl::<
+                    IdentityMapTest_Collisions_5_Test,
+                >::internal_new_06a98(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4772,7 +5157,7 @@ pub unsafe fn start_IdentityMapTest_Collisions_7_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cabf_7cabf);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Collisions_7".as_ptr(),
@@ -4785,7 +5170,7 @@ pub unsafe fn start_IdentityMapTest_Collisions_7_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4794,16 +5179,19 @@ pub unsafe fn start_IdentityMapTest_Collisions_7_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 688,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 688,
             ),
             __Cr_unique_ptr_cabf_7cabf::release({
-                *t_4.p() = make_unique_e397();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Collisions_7_Test>>(TestFactoryImpl::<
+                    IdentityMapTest_Collisions_7_Test,
+                >::internal_new_d7224(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4869,7 +5257,7 @@ pub unsafe fn start_IdentityMapTest_Resize_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc7b);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Resize".as_ptr(),
@@ -4882,7 +5270,7 @@ pub unsafe fn start_IdentityMapTest_Resize_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4891,16 +5279,19 @@ pub unsafe fn start_IdentityMapTest_Resize_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 689,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 689,
             ),
             unique_ptr_cc7b::release({
-                *t_4.p() = make_unique_b3cd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Resize_Test>>(TestFactoryImpl::<
+                    IdentityMapTest_Resize_Test,
+                >::internal_new_04440(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4966,7 +5357,7 @@ pub unsafe fn start_IdentityMapTest_Rehash_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_07a6_bfea3650c3bb07a6);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Rehash".as_ptr(),
@@ -4979,7 +5370,7 @@ pub unsafe fn start_IdentityMapTest_Rehash_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4988,16 +5379,19 @@ pub unsafe fn start_IdentityMapTest_Rehash_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 690,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 690,
             ),
             __Cr_unique_ptr_07a6_bfea3650c3bb07a6::release({
-                *t_4.p() = make_unique_4bb0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_Rehash_Test>>(TestFactoryImpl::<
+                    IdentityMapTest_Rehash_Test,
+                >::internal_new_c6950(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5053,11 +5447,18 @@ impl IdentityMapTest_ExplicitGC_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
-        let mut num_keys: [Handle_Object; 10] = [
+        let mut num_keys: [Handle<Object>; 10] = [
             IdentityMapTest::num(this as *mut IdentityMapTest, 2.1),
             IdentityMapTest::num(this as *mut IdentityMapTest, 2.4),
             IdentityMapTest::num(this as *mut IdentityMapTest, 3.3),
@@ -5072,27 +5473,30 @@ impl IdentityMapTest_ExplicitGC_Test {
         // Insert some objects that should be in new space.
         let mut i: usize = 0;
         while i < size_of::<[i8; 10]>() {
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_Object(*(&raw mut num_keys as *mut Handle_Object).add(i)),
-                (&raw mut num_keys as *mut Handle_Object).add(i) as *mut rt::c_void,
+                DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
+                (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
             i = i.wrapping_add(1);
         }
         // Do an explicit, real GC.
-        v8_TestWithIsolate::InvokeMinorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            std::ptr::null_mut::<Isolate>(),
+        );
         // Check that searching for the numbers finds the same values.
         let mut i: usize = 0;
         while i < size_of::<[i8; 10]>() {
             IdentityMapTester::CheckFind(
                 &raw mut t,
-                DirectHandle_Object::new_Object(*(&raw mut num_keys as *mut Handle_Object).add(i)),
-                (&raw mut num_keys as *mut Handle_Object).add(i) as *mut rt::c_void,
+                DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
+                (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
             IdentityMapTester::CheckFindOrInsert(
                 &raw mut t,
-                DirectHandle_Object::new_Object(*(&raw mut num_keys as *mut Handle_Object).add(i)),
-                (&raw mut num_keys as *mut Handle_Object).add(i) as *mut rt::c_void,
+                DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
+                (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
             i = i.wrapping_add(1);
         }
@@ -5107,7 +5511,7 @@ pub unsafe fn start_IdentityMapTest_ExplicitGC_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d678);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExplicitGC".as_ptr(),
@@ -5120,7 +5524,7 @@ pub unsafe fn start_IdentityMapTest_ExplicitGC_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5129,16 +5533,19 @@ pub unsafe fn start_IdentityMapTest_ExplicitGC_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 692,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 692,
             ),
             unique_ptr_d678::release({
-                *t_4.p() = make_unique_932b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTest_ExplicitGC_Test>>(TestFactoryImpl::<
+                    IdentityMapTest_ExplicitGC_Test,
+                >::internal_new_1e825(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5201,20 +5608,36 @@ impl IdentityMapTest_GCShortCutting_Test {
         if FlagValues::always_use_string_forwarding_table.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).shortcut_strings_with_stack, true);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).shortcut_strings_with_stack, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, false);
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
         );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
         let mut t = IdentityMapTester::new(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
-        let factory = Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate));
+        let factory = Isolate::factory(WithInternalIsolateMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        ));
         let kDummyValue: i32 = 0;
         for i in 0..16i32 {
             // Insert a varying number of Smis as padding to ensure some tests straddle
@@ -5222,30 +5645,28 @@ impl IdentityMapTest_GCShortCutting_Test {
             // greater to capacity_ if not corrected by IdentityMap
             // (see crbug.com/704132).
             for j in 0..i {
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+                internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                     &raw mut t.map,
-                    DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
-                        this as *mut IdentityMapTest,
-                        j,
-                    )),
+                    DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, j)),
                     kDummyValue as usize as *mut rt::c_void,
                 );
             }
-            let mut thin_string = FactoryBase_Factory::NewStringFromAsciiChecked(
-                factory as *mut FactoryBase_Factory,
-                c"thin_string".as_ptr(),
-                allocation_type::kYoung,
-            );
+            let mut thin_string =
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    factory as *mut FactoryBase<Factory>,
+                    c"thin_string".as_ptr(),
+                    allocation_type::kYoung,
+                );
             let mut internalized_string = Factory::InternalizeString_String_(factory, thin_string);
             // Insert both keys into the map.
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_String_(thin_string),
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(thin_string),
                 &raw mut thin_string as *mut rt::c_void,
             );
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+            internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
-                DirectHandle_Object::new_String_(internalized_string),
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(internalized_string),
                 &raw mut internalized_string as *mut rt::c_void,
             );
             // Do an explicit, real GC, this should short-cut the thin string to point
@@ -5256,15 +5677,27 @@ impl IdentityMapTest_GCShortCutting_Test {
                 rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
                     no_stack_scanning,
-                    Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+                    Isolate::heap(
+                        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<
+                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            >,
+                        ),
+                    ),
                 );
                 let _no_stack_scanning = rt::guard(no_stack_scanning);
-                v8_TestWithIsolate::InvokeMinorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
+                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    std::ptr::null_mut::<Isolate>(),
+                );
             }
             // Check that getting the object points to one of the handles.
-            let thin_string_entry = IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(
+            let thin_string_entry = internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(
                 &raw const t.map,
-                DirectHandle_Object::new_String_(thin_string),
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(thin_string),
             );
             rt::check!(
                 *thin_string_entry == &raw mut thin_string as *mut rt::c_void
@@ -5272,9 +5705,9 @@ impl IdentityMapTest_GCShortCutting_Test {
                 V8_Fatal,
                 c"*thin_string_entry == &thin_string || *thin_string_entry == &internalized_string"
             );
-            let internalized_string_entry = IdentityMap_void_ptr_ZoneAllocationPolicy::Find_DirectHandle_Object(
+            let internalized_string_entry = internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(
                 &raw const t.map,
-                DirectHandle_Object::new_String_(internalized_string),
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(internalized_string),
             );
             rt::check!(
                 *internalized_string_entry == &raw mut thin_string as *mut rt::c_void
@@ -5284,16 +5717,16 @@ impl IdentityMapTest_GCShortCutting_Test {
             );
             // Trigger resize.
             for j in 0..16i32 {
-                IdentityMap_void_ptr_ZoneAllocationPolicy::Insert_DirectHandle_Object(
+                internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                     &raw mut t.map,
-                    DirectHandle_Object::new_Smi_DirectHandle_Smi(IdentityMapTest::smi(
+                    DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                         this as *mut IdentityMapTest,
                         j.wrapping_add(16),
                     )),
                     kDummyValue as usize as *mut rt::c_void,
                 );
             }
-            IdentityMap_void_ptr_ZoneAllocationPolicy::Clear(&raw mut t.map);
+            internal_IdentityMap_77165::<*mut rt::c_void>::Clear(&raw mut t.map);
         }
     }
 }
@@ -5306,7 +5739,7 @@ pub unsafe fn start_IdentityMapTest_GCShortCutting_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b430);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GCShortCutting".as_ptr(),
@@ -5319,7 +5752,7 @@ pub unsafe fn start_IdentityMapTest_GCShortCutting_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5328,16 +5761,20 @@ pub unsafe fn start_IdentityMapTest_GCShortCutting_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_IdentityMapTest(),
-            SuiteApiResolver_IdentityMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 713,
             ),
-            SuiteApiResolver_IdentityMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IdentityMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                 713,
             ),
             unique_ptr_b430::release({
-                *t_4.p() = make_unique_a661();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<IdentityMapTest_GCShortCutting_Test>>(TestFactoryImpl::<
+                        IdentityMapTest_GCShortCutting_Test,
+                    >::internal_new_584c8(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5369,9 +5806,7 @@ impl IsolateWrapper {
 }
 
 pub unsafe fn NewClientIsolate() -> *mut crate::include::v8_isolate::Isolate {
-    let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
-        ArrayBuffer_Allocator::NewDefaultAllocator(),
-    );
+    let mut allocator = unique_ptr_Allocator::new_165(ArrayBuffer_Allocator::NewDefaultAllocator());
     let _allocator = rt::guard(&raw mut allocator);
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
@@ -5384,7 +5819,7 @@ pub unsafe fn NewClientIsolate() -> *mut crate::include::v8_isolate::Isolate {
 #[derive(Clone, Copy)]
 pub struct IdentityMapOnClientThread {
     pub base: ParkingThread,
-    pub shared_string_: Handle_String_,
+    pub shared_string_: Handle<String_>,
     pub sema_ready_: *mut ParkingSemaphore,
     pub sema_gc_done_: *mut ParkingSemaphore,
 }
@@ -5422,7 +5857,7 @@ impl IdentityMapOnClientThread {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        shared_string: Handle_String_,
+        shared_string: Handle<String_>,
         sema_ready: *mut ParkingSemaphore,
         sema_gc_done: *mut ParkingSemaphore,
     ) {
@@ -5447,24 +5882,24 @@ impl IdentityMapOnClientThread {
             rt::local!(zone, Zone);
             Zone::ctor(zone, Isolate::allocator(i_client), c"identity-map-test".as_ptr());
             let _zone = rt::guard(zone);
-            let mut map = IdentityMap_i32_ZoneAllocationPolicy::new(
+            let mut map = internal_IdentityMap_77165::<i32>::internal_new_Heap_ptr_ZoneAllocationPolicy_a6b14(
                 Isolate::heap(i_client),
                 ZoneAllocationPolicy::new_Zone_ptr(zone),
             );
             let _map = rt::guard(&raw mut map);
             // Insert the shared string into the IdentityMap.
-            IdentityMap_i32_ZoneAllocationPolicy::Insert(
+            internal_IdentityMap_77165::<i32>::Insert(
                 &raw mut map,
-                Tagged_Object::new_TaggedImpl_1_usize((*this).shared_string_.op_deref().base.base),
+                Tagged_Object::new_TaggedImpl_1_usize((*this).shared_string_.internal_op_deref_const_a21ff().base.base),
                 42,
             );
             // Verify it can be found before GC.
-            let mut entry = IdentityMap_i32_ZoneAllocationPolicy::Find(
+            let mut entry = internal_IdentityMap_77165::<i32>::Find(
                 &raw const map,
-                Tagged_Object::new_TaggedImpl_1_usize((*this).shared_string_.op_deref().base.base),
+                Tagged_Object::new_TaggedImpl_1_usize((*this).shared_string_.internal_op_deref_const_a21ff().base.base),
             );
             rt::check!(!entry.is_null(), V8_Fatal, c"(entry) != nullptr");
-            let _cmp = CmpEQImpl_i32_i32(42, *entry);
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(42, *entry);
             rt::check!(_cmp, V8_Fatal, c"42 == *entry");
             // Signal the main thread that we're ready.
             Semaphore::Signal((*this).sema_ready_ as *mut Semaphore);
@@ -5475,14 +5910,14 @@ impl IdentityMapOnClientThread {
             );
             // Verify the string is still in the IdentityMap after GC.
             // Note: Find() triggers rehash and clears the invalidated flag.
-            entry = IdentityMap_i32_ZoneAllocationPolicy::Find(
+            entry = internal_IdentityMap_77165::<i32>::Find(
                 &raw const map,
-                Tagged_Object::new_TaggedImpl_1_usize((*this).shared_string_.op_deref().base.base),
+                Tagged_Object::new_TaggedImpl_1_usize((*this).shared_string_.internal_op_deref_const_a21ff().base.base),
             );
             rt::check!(!entry.is_null(), V8_Fatal, c"(entry) != nullptr");
-            let _cmp = CmpEQImpl_i32_i32(42, *entry);
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(42, *entry);
             rt::check!(_cmp, V8_Fatal, c"42 == *entry");
-            IdentityMap_i32_ZoneAllocationPolicy::Clear(&raw mut map);
+            internal_IdentityMap_77165::<i32>::Clear(&raw mut map);
         }
     }
 }
@@ -5527,7 +5962,7 @@ pub static IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test_VTABLE:
 impl IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithHeapInternals_TestJSSharedMemoryWithIsolate::ctor(
+        WithHeapInternals_TestJSSharedMemoryWithIsolate::internal_ctor_447a8(
             this as *mut WithHeapInternals_TestJSSharedMemoryWithIsolate,
         );
         *(this as *mut *const rt::Table) =
@@ -5539,27 +5974,36 @@ impl IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test {
         if !FlagValues::shared_string_table.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).manual_evacuation_candidates_selection, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).manual_evacuation_candidates_selection, true);
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
-            WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+            ),
         );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin_d3d0::i_isolate(
-            this as *const WithIsolateScopeMixin_d3d0,
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
+            WithIsolateMixin_TestJSSharedMemoryWithPlatform,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
         )));
         // Ensure that shared space allocation doesn't land on never_evacuate() page.
         WithHeapInternals_TestJSSharedMemoryWithIsolate::SimulateFullSpace(Heap::shared_space(Isolate::heap(
-            WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+            ),
         )) as *mut PagedSpace);
         // Create a shared string.
-        let shared_string = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-            Isolate::factory(WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0))
-                as *mut FactoryBase_Factory,
-            IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test_TestBody_raw_one_byte.p() as *const i8,
-            allocation_type::kSharedOld,
-        ));
+        let shared_string = DirectHandle::<String_>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+                )) as *mut FactoryBase<Factory>,
+                IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test_TestBody_raw_one_byte.p() as *const i8,
+                allocation_type::kSharedOld,
+            ),
+        );
         rt::local!(sema_ready, ParkingSemaphore);
         ParkingSemaphore::ctor(sema_ready, 0);
         let _sema_ready = rt::guard(sema_ready);
@@ -5568,33 +6012,41 @@ impl IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test {
         let _sema_gc_done = rt::guard(sema_gc_done);
         let mut threads = vector_1b15::new();
         let _threads = rt::guard(&raw mut threads);
-        let mut thread = make_unique_9bef_Handle_String__ref(
-            indirect_handle_String__Isolate_ptr(
+        let mut thread = make_unique_IdentityMapOnClientThread_0(
+            indirect_handle_Isolate_ptr::<String_>(
                 shared_string,
-                WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+                ),
             ),
             sema_ready,
             sema_gc_done,
         );
         let _thread = rt::guard(&raw mut thread);
         rt::check!(Thread::Start(thread.op_arrow() as *mut Thread), V8_Fatal, c"thread->Start()");
-        vector_1b15::push_back(&raw mut threads, &raw mut thread);
+        vector_1b15::__Cr_push_back_T_73067(&raw mut threads, &raw mut thread);
         // Wait for the client isolate thread to set up its IdentityMap.
-        let local_isolate = Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-            this as *const WithIsolateScopeMixin_d3d0,
+        let local_isolate = Isolate::main_thread_local_isolate(WithIsolateScopeMixin::<
+            WithIsolateMixin_TestJSSharedMemoryWithPlatform,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
         ));
         ParkingSemaphore::ParkedWait_LocalIsolate_ptr(sema_ready, local_isolate);
         // Mark the page containing the shared string for compaction.
         BasePage::set_forced_evacuation_candidate_for_testing(
             MutablePage::FromHeapObject(
-                WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0),
-                shared_string.op_deref().base,
+                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+                ),
+                shared_string.internal_op_deref_const_6bcd5().base,
             ) as *mut BasePage,
             true,
         );
         // Perform a shared GC to relocate the shared string.
         Heap::CollectGarbageShared(
-            Isolate::heap(WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0)),
+            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+            )),
             LocalIsolate::heap(local_isolate),
             garbage_collection_reason::kTesting,
         );
@@ -5613,48 +6065,24 @@ pub unsafe fn start_IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a56);
-        string::ctor_0(t_1.p(), c"IdentityMapTestWithSharedHeap".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"IdentityMapOnClientIsolate".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    855,
-                );
-                t_2.live()
-            },
-            GetTypeId_cf03(),
-            SuiteApiResolver_f313::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                855,
-            ),
-            SuiteApiResolver_f313::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
-                855,
-            ),
-            unique_ptr_1a56::release({
-                *t_4.p() = make_unique_c675();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"IdentityMapTestWithSharedHeap".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"IdentityMapOnClientIsolate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 855);
+            t_2.live()
+        }, GetTypeId_cf03(), SuiteApiResolver::<WithHeapInternals_TestJSSharedMemoryWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(), 855), SuiteApiResolver::<WithHeapInternals_TestJSSharedMemoryWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(), 855), unique_ptr_1a56::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test>>(TestFactoryImpl::<IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test>::internal_new_26769());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithHeapInternals_TestJSSharedMemoryWithIsolate::dtor(
+        WithHeapInternals_TestJSSharedMemoryWithIsolate::internal_dtor_61e9f(
             this as *mut WithHeapInternals_TestJSSharedMemoryWithIsolate,
         );
     }

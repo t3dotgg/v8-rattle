@@ -23,7 +23,7 @@
 // From third_party/abseil-cpp/absl/base/internal/hardening.h
 
 use crate::lib::third_party::abseil_cpp::absl::base::macros::HardeningAbort;
-use crate::third_party::abseil_cpp::absl::container::internal::btree::btree_node_c0b6;
+use crate::third_party::abseil_cpp::absl::status::internal::status_internal::Payload;
 
 // `HardeningAssert` performs runtime checks when Abseil Hardening is enabled,
 // even if `NDEBUG` is defined.
@@ -42,29 +42,36 @@ pub unsafe fn HardeningAssert(cond: bool) {
 }
 
 #[inline]
-pub unsafe fn HardeningAssertGE_i32_i32(val1: i32, val2: i32) {
+pub unsafe fn HardeningAssertGE<T: Copy>(val1: *const T, val2: *const T) {
     if val1 < val2 {
         HardeningAbort();
     }
 }
 
 #[inline]
-pub unsafe fn HardeningAssertLT_i32_i32(val1: i32, val2: i32) {
+pub unsafe fn HardeningAssertLT_3802(val1: *const Payload, val2: *const Payload) {
     if val1 >= val2 {
         HardeningAbort();
     }
 }
 
 #[inline]
-pub unsafe fn HardeningAssertNonNull_8208(ptr: *mut btree_node_c0b6) {
-    if ptr.is_null() {
+pub unsafe fn HardeningAssertLT_usize_usize(val1: usize, val2: usize) {
+    if val1 >= val2 {
         HardeningAbort();
     }
 }
 
 #[inline]
-pub unsafe fn HardeningAssertNonNull_6a61(ptr: *const btree_node_c0b6) {
-    if ptr.is_null() {
+pub unsafe fn HardeningAssertLE<T: Copy>(val1: *const T, val2: *const T) {
+    if val1 > val2 {
+        HardeningAbort();
+    }
+}
+
+#[inline]
+pub unsafe fn HardeningAssertLE_usize_usize(val1: usize, val2: usize) {
+    if val1 > val2 {
         HardeningAbort();
     }
 }

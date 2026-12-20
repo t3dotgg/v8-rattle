@@ -124,7 +124,7 @@ fn instruction(code: &[u8], at: usize) -> Option<Instruction> {
     if i > code.len() { None } else { Some(Instruction { len: i - at, flow, distance, data }) }
 }
 
-/// How a block goes on. One that falls or branches may go on to the next.
+/// How a block goes on. One that falls or branches may go on to `Block::after`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Next {
     Falls,
@@ -140,6 +140,10 @@ pub struct Block {
     /// Where the jump at its end starts, if it has one within the function.
     pub end: u32,
     pub next: Next,
+    /// The block to which it falls, if `next` says that it may fall.
+    pub after: u32,
+    /// If it goes on to two others and neither comes next: whether the condition is for `after`, which is the likelier one.
+    pub is_turned: bool,
     /// The table by which it goes on, counted from 1.
     pub table: u32,
     pub instructions: u32,
@@ -441,7 +445,8 @@ pub fn study<'a>(code: &'a [u8], relocations: &'a [Relocation]) -> Option<Functi
         }
         if marks[at] == LEADER {
             numbers[at] = blocks.len() as u32;
-            blocks.push(Block { start: at as u32, end: limit as u32, next: Next::Falls, table: 0, instructions: 0, branches: 0 });
+            let after = blocks.len() as u32 + 1;
+            blocks.push(Block { start: at as u32, end: limit as u32, next: Next::Falls, after, is_turned: false, table: 0, instructions: 0, branches: 0 });
         }
         blocks.last_mut()?.instructions += 1;
     }
@@ -494,6 +499,11 @@ pub fn study<'a>(code: &'a [u8], relocations: &'a [Relocation]) -> Option<Functi
     }
     Some(Function { code: code.to_vec(), relocations: relocations.to_vec(), blocks, references, tables: rows, pool: &code[pool..] })
 }
+
+/// In an order's list of blocks: the number, whether it is a copy for the block before it, and `Block::is_turned`.
+pub const NUMBER: u32 = (1 << 30) - 1;
+pub const COPY: u32 = 1 << 30;
+pub const TURNED: u32 = 1 << 31;
 
 /// The parts of a function: the blocks that run often, the tables and constants, the blocks that run now and then, and those that never do.
 pub const PARTS: usize = 4;
@@ -710,6 +720,32 @@ impl<'a> Function<'a> {
         (hash >> 32) as u32
     }
 
+    /// Makes the copies that an order wants. A copy is for the block before it there, which falls into it where it jumped. Returns the order with
+    /// numbers of blocks alone. No other change of the blocks may follow, as a copy shares its code with the first one.
+    pub fn copy_blocks(&mut self, order: &[u32]) -> Vec<u32> {
+        let mut plain: Vec<u32> = Vec::with_capacity(order.len());
+        let originals = self.blocks.clone();
+        for it in order {
+            let number = it & NUMBER;
+            if it & COPY == 0 {
+                self.blocks[number as usize].is_turned = it & TURNED != 0;
+                plain.push(number);
+                continue;
+            }
+            let copy = self.blocks.len() as u32;
+            self.blocks.push(Block { is_turned: it & TURNED != 0, ..originals[number as usize] });
+            let before = &mut self.blocks[*plain.last().unwrap() as usize];
+            match &mut before.next {
+                Next::Jump(to) if *to == number => *to = copy,
+                Next::Branch(_, to) if *to == number && before.is_turned => *to = copy,
+                Next::Falls | Next::Branch(_, _) if before.after == number => before.after = copy,
+                other => panic!("a copy of {number} after {}, which goes on to {other:?} or {}", plain.last().unwrap(), before.after),
+            }
+            plain.push(copy);
+        }
+        plain
+    }
+
     /// Writes the function with its blocks in this order, for each part. The first part with blocks starts with the entry. The tables
     /// and the constants go into the part `data`, which is `DATA`, or `HOT` if they stay behind the code.
     pub fn arrange(&self, orders: [&[u32]; PARTS], data: usize, counters: Option<Counters>) -> Parts {
@@ -801,27 +837,29 @@ impl<'a> Function<'a> {
     /// The jumps that take the block to where it goes on, if this one comes after it.
     fn jumps(&self, number: u32, next: Option<u32>, part: usize, places: &[(usize, u32)], is_counted: bool) -> [Option<Jump>; 2] {
         let jump = |condition: u8, to: u32| Some(Jump { condition, to, is_long: places[to as usize].0 != part, counter: 0 });
+        let after = self.blocks[number as usize].after;
         match self.blocks[number as usize].next {
             Next::Stops => [None, None],
-            Next::Falls if next == Some(number + 1) => [None, None],
-            Next::Falls => [jump(ALWAYS, number + 1), None],
+            Next::Falls if next == Some(after) => [None, None],
+            Next::Falls => [jump(ALWAYS, after), None],
             Next::Jump(to) if next == Some(to) => [None, None],
             Next::Jump(to) => [jump(ALWAYS, to), None],
             Next::Branch(condition, to) => {
                 if is_counted {
                     let counter = self.blocks.len() as u32 + self.blocks[number as usize].branches + 1;
                     let first = jump(condition, to).map(|it| Jump { counter, ..it });
-                    return [first, if next == Some(number + 1) { None } else { jump(ALWAYS, number + 1) }];
+                    return [first, if next == Some(after) { None } else { jump(ALWAYS, after) }];
                 }
                 let is_here = |block: u32| places[block as usize].0 == part;
-                if next == Some(number + 1) {
+                let is_turned = self.blocks[number as usize].is_turned || !is_here(to);
+                if next == Some(after) {
                     [jump(condition, to), None]
                 } else if next == Some(to) {
-                    [jump(condition ^ 1, number + 1), None]
-                } else if is_here(number + 1) && !is_here(to) {
-                    [jump(condition ^ 1, number + 1), jump(ALWAYS, to)]
+                    [jump(condition ^ 1, after), None]
+                } else if is_here(after) && is_turned {
+                    [jump(condition ^ 1, after), jump(ALWAYS, to)]
                 } else {
-                    [jump(condition, to), jump(ALWAYS, number + 1)]
+                    [jump(condition, to), jump(ALWAYS, after)]
                 }
             }
         }

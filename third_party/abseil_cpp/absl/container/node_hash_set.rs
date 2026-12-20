@@ -36,17 +36,20 @@
 //
 // From third_party/abseil-cpp/absl/container/node_hash_set.h
 
-use crate::src::torque::copies::lib::__memory::allocator::allocator_Item;
-use crate::src::torque::copies::lib::__memory::allocator_traits::allocator_traits_allocator_Item;
-use crate::src::torque::copies::lib::__utility::pair::__Cr_pair_iterator_bool_9a942;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__utility::pair::pair;
 use crate::src::torque::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
     DecomposeValue_1f2d, DecomposeValue_EmplaceDecomposable_const_Item, DecomposeValue_d311,
-    EqualElement_Item_equal_to_Item, HashElement_hash_Item_0_8,
-};
-use crate::src::torque::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    raw_hash_set_NodeHashSetPolicy_Item_hash_Item, raw_hash_set_NodeHashSetPolicy_Item_hash_Item_EmplaceDecomposable,
 };
 use crate::src::torque::earley_parser::Item;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    EqualElement_Item_equal_to_Item, HashElement_hash_Item_0_8,
+};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    raw_hash_set_NodeHashSetPolicy_Item_hash_Item, raw_hash_set_NodeHashSetPolicy_Item_hash_Item_EmplaceDecomposable,
+    raw_hash_set_NodeHashSetPolicy_Item_hash_Item_iterator,
+};
 
 // -----------------------------------------------------------------------------
 // absl::node_hash_set
@@ -123,7 +126,9 @@ impl rt::Destroy for node_hash_set_Item_hash_Item_3d6d {
 impl node_hash_set_Item_hash_Item_3d6d {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        raw_hash_set_NodeHashSetPolicy_Item_hash_Item::dtor(this as *mut raw_hash_set_NodeHashSetPolicy_Item_hash_Item);
+        raw_hash_set_NodeHashSetPolicy_Item_hash_Item::container_internal_dtor_962dc(
+            this as *mut raw_hash_set_NodeHashSetPolicy_Item_hash_Item,
+        );
     }
 
     // Constructors and Assignment Operators
@@ -179,7 +184,9 @@ impl node_hash_set_Item_hash_Item_3d6d {
     //   std::vector<std::string> v = {"a", "b"};
     //   absl::node_hash_set<std::string> set8(std::from_range, v);
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: raw_hash_set_NodeHashSetPolicy_Item_hash_Item::new() } }
+    pub unsafe fn new() -> Self {
+        Self { base: raw_hash_set_NodeHashSetPolicy_Item_hash_Item::container_internal_new_53b1d() }
+    }
 }
 
 #[repr(C)]
@@ -190,17 +197,17 @@ pub struct NodeHashSetPolicy_Item {
 
 impl NodeHashSetPolicy_Item {
     #[inline]
-    pub unsafe fn new_element_allocator_Item_const_Item(alloc_: *mut allocator_Item, args: *const Item) -> *mut Item {
+    pub unsafe fn new_element_allocator_Item_const_Item(alloc_: *mut allocator<Item>, args: *const Item) -> *mut Item {
         let mut value_alloc = *alloc_;
-        let res = allocator_traits_allocator_Item::allocate(&raw mut value_alloc, 1);
-        allocator_traits_allocator_Item::construct_Item_const_Item_0(value_alloc, res, args);
+        let res: *mut Item = allocator_traits::<allocator<Item>>::__Cr_allocate_T_usize_3aed9(&raw mut value_alloc, 1);
+        allocator_traits::<allocator<Item>>::__Cr_construct_T_T_T_361_f5341(value_alloc, res, args);
         res
     }
 
     #[inline]
-    pub unsafe fn delete_element_allocator_Item(alloc_: *mut allocator_Item, elem: *mut Item) {
+    pub unsafe fn delete_element_allocator_Item(alloc_: *mut allocator<Item>, elem: *mut Item) {
         let mut value_alloc = *alloc_;
-        allocator_traits_allocator_Item::deallocate(&raw mut value_alloc, elem, 1);
+        allocator_traits::<allocator<Item>>::__Cr_deallocate_T_T_usize_80f13(&raw mut value_alloc, elem, 1);
     }
 
     #[inline]
@@ -217,7 +224,7 @@ impl NodeHashSetPolicy_Item {
     pub unsafe fn apply_EmplaceDecomposable_const_Item(
         f: *mut raw_hash_set_NodeHashSetPolicy_Item_hash_Item_EmplaceDecomposable,
         args: *const Item,
-    ) -> __Cr_pair_iterator_bool_9a942 {
+    ) -> pair<raw_hash_set_NodeHashSetPolicy_Item_hash_Item_iterator, bool> {
         DecomposeValue_EmplaceDecomposable_const_Item(f, args)
     }
 }

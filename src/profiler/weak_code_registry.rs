@@ -4,10 +4,11 @@
 //
 // From src/profiler/weak-code-registry.cc, src/profiler/weak-code-registry.h
 
-use crate::src::copies::lib::__vector::vector::vector_CodeEntry_ptr;
+use crate::lib::__vector::vector::vector_CodeEntry_ptr;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::global_handles::GlobalHandles;
-use crate::src::handles::handles::DirectHandle_AbstractCode;
+use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::profiler::profile_generator::CodeEntry;
 
 pub unsafe fn Untrack(entry: *mut CodeEntry) {
@@ -19,12 +20,15 @@ pub unsafe fn Untrack(entry: *mut CodeEntry) {
 }
 
 impl WeakCodeRegistry {
-    pub unsafe fn Track(this: *mut Self, entry: *mut CodeEntry, code: DirectHandle_AbstractCode) {
-        let handle = GlobalHandles::Create_AbstractCode(Isolate::global_handles((*this).isolate_), code.op_deref());
+    pub unsafe fn Track(this: *mut Self, entry: *mut CodeEntry, code: DirectHandle<AbstractCode>) {
+        let handle = GlobalHandles::internal_Create_T_19_50ebd::<AbstractCode>(
+            Isolate::global_handles((*this).isolate_),
+            code.internal_op_deref_const_6bcd5(),
+        );
         let heap_object_location_address = CodeEntry::heap_object_location_address(entry);
         *heap_object_location_address = handle.base.location();
         GlobalHandles::MakeWeak(heap_object_location_address);
-        vector_CodeEntry_ptr::push_back(&raw mut (*this).entries_, &raw const entry);
+        vector_CodeEntry_ptr::__Cr_push_back_T_7444b(&raw mut (*this).entries_, entry);
     }
 
     pub unsafe fn Sweep(this: *mut Self, listener: *mut WeakCodeRegistry_Listener) {
@@ -43,10 +47,10 @@ impl WeakCodeRegistry {
                     );
                 }
             } else {
-                vector_CodeEntry_ptr::push_back(&raw mut alive_entries, &raw const entry);
+                vector_CodeEntry_ptr::__Cr_push_back_T_7444b(&raw mut alive_entries, entry);
             }
         }
-        vector_CodeEntry_ptr::op_assign(&raw mut (*this).entries_, &raw mut alive_entries);
+        vector_CodeEntry_ptr::__Cr_op_assign_T_3184f(&raw mut (*this).entries_, &raw mut alive_entries);
     }
 
     pub unsafe fn Clear(this: *mut Self) {
@@ -56,7 +60,7 @@ impl WeakCodeRegistry {
         ) {
             Untrack(entry);
         }
-        vector_CodeEntry_ptr::clear(&raw mut (*this).entries_);
+        vector_CodeEntry_ptr::__Cr_clear_b473f(&raw mut (*this).entries_);
     }
 }
 
@@ -105,6 +109,6 @@ impl WeakCodeRegistry {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::Clear(this);
-        vector_CodeEntry_ptr::dtor(&raw mut (*this).entries_);
+        vector_CodeEntry_ptr::__Cr_dtor_6810b(&raw mut (*this).entries_);
     }
 }

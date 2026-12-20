@@ -9,26 +9,25 @@ use crate::experimental::redline::base::flags::Flags;
 use crate::experimental::redline::base::log::{Log, StringPrintf, log_level};
 use crate::experimental::redline::base::time_util::Stopwatch;
 use crate::experimental::redline::commands::command::{Command, kExitFailure, kExitOk, kExitUsage};
-use crate::experimental::redline::copies::lib::__vector::vector::{
-    vector_Binding_ptr, vector_Identifier_ptr, vector_Scope_ptr,
-};
 use crate::experimental::redline::fast::ast::{CountNodes, Node};
 use crate::experimental::redline::fast::parser::{ComputeLineColumn, ParseError, ParseOptions, Parser};
 use crate::experimental::redline::fast::printer::{Print, PrintOptions};
 use crate::experimental::redline::fast::scope::{RenameAllBindings, RenameScope, ScopeAnalysis, rename_scope};
 use crate::experimental::redline::fast::tree::Tree;
 use crate::imports::{fputc, fputs, fwrite, stderr, stdout};
-use crate::lib::__iterator::wrap_iter::__wrap_iter_pair_string_string_ptr;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__utility::pair::pair_string_string;
-use crate::lib::__vector::vector::{vector_pair_string_string, vector_string};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter_pair_string_string_ptr};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__vector::vector::{
+    __Cr_vector_Identifier_ptr_0287e, __Cr_vector_Scope_ptr_89828, vector_Binding_ptr, vector_pair_string_string,
+    vector_string,
+};
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_3740, op_eq_i8_char_traits_i8_allocator_i8,
     op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
 };
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__iterator::wrap_iter::op_eq___wrap_iter_pair_string_string_ptr_ref;
-use crate::src::copies::lib::__utility::pair::{get_0_string_string, get_1_string_string};
+use crate::lib::string_view::basic_string_view;
 
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"parse".as_ptr());
 
@@ -62,7 +61,7 @@ impl Outcome {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).message); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message); }
 }
 
 #[repr(C)]
@@ -103,7 +102,7 @@ pub unsafe fn ProcessOne(
             ParseError::ToString(t_1.p(), error);
             string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message, t_1.live());
         }
-        _outcome.forget();
+        core::mem::forget(_outcome);
         return;
     }
     (*ret).parsed = true;
@@ -112,18 +111,23 @@ pub unsafe fn ProcessOne(
         Stopwatch::Restart(&raw mut stopwatch);
         let mut analysis = ScopeAnalysis::Analyze(tree.get());
         let _analysis = rt::guard(&raw mut analysis);
-        let scope_ms: f64 = Stopwatch::ElapsedUs(&raw const stopwatch) as f64 / 1000.0;
+        let scope_ms = Stopwatch::ElapsedUs(&raw const stopwatch) as f64 / 1000.0;
         if (*scope_flags).dump {
             rt::local!(dump, string);
             ScopeAnalysis::Dump(dump, analysis.op_arrow());
             let _dump = rt::guard(dump);
-            fwrite(string::data(dump) as *const rt::c_void, 1, string::size(dump), *stdout.p());
+            fwrite(
+                string::__Cr_data_2ff9e(dump) as *const rt::c_void,
+                1,
+                string::__Cr_size_const_a6eef(dump),
+                *stdout.p(),
+            );
             rt::printf(
                 c"%zu scopes, %zu bindings, %zu unresolved, %.2f ms\n".as_ptr(),
                 rt::va!(
-                    vector_Scope_ptr::size(ScopeAnalysis::scopes(analysis.op_arrow())),
+                    __Cr_vector_Scope_ptr_89828::size(ScopeAnalysis::scopes(analysis.op_arrow())),
                     vector_Binding_ptr::size(ScopeAnalysis::bindings(analysis.op_arrow())),
-                    vector_Identifier_ptr::size(ScopeAnalysis::unresolved(analysis.op_arrow())),
+                    __Cr_vector_Identifier_ptr_0287e::size(ScopeAnalysis::unresolved(analysis.op_arrow())),
                     scope_ms
                 ),
             );
@@ -132,19 +136,23 @@ pub unsafe fn ProcessOne(
             let renamed = RenameAllBindings(
                 tree.get(),
                 analysis.get(),
-                string_view { __data_: c"v".as_ptr(), __size_: 1 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"v".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
                 (*scope_flags).rename_scope,
             );
             Log(
                 log_level::kVerbose,
                 *kLog.p(),
                 c"%s: renamed %zu bindings".as_ptr(),
-                rt::va!(string::c_str(name), renamed),
+                rt::va!(string::__Cr_c_str_const_e0295(name), renamed),
             );
         }
     }
     if !do_print && !do_fixpoint {
-        _outcome.forget();
+        core::mem::forget(_outcome);
         return;
     }
     Stopwatch::Restart(&raw mut stopwatch);
@@ -153,8 +161,13 @@ pub unsafe fn ProcessOne(
     let _printed = rt::guard(printed);
     (*ret).print_ms = Stopwatch::ElapsedUs(&raw const stopwatch) as f64 / 1000.0;
     if do_print {
-        fwrite(string::data(printed) as *const rt::c_void, 1, string::size(printed), *stdout.p());
-        if string::empty(printed) || *string::back(printed) as u8 != b'\n' {
+        fwrite(
+            string::__Cr_data_2ff9e(printed) as *const rt::c_void,
+            1,
+            string::__Cr_size_const_a6eef(printed),
+            *stdout.p(),
+        );
+        if string::__Cr_empty_const_672c8(printed) || *string::back(printed) as u8 != b'\n' {
             fputc(b'\n' as i32, *stdout.p());
         }
     }
@@ -185,7 +198,7 @@ pub unsafe fn ProcessOne(
                 });
                 string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message, t_2.live());
             }
-            _outcome.forget();
+            core::mem::forget(_outcome);
             return;
         }
         rt::local!(again, string);
@@ -195,8 +208,11 @@ pub unsafe fn ProcessOne(
             (*ret).fixpoint = false;
             // Find the first differing line for the report.
             let mut pos: usize = 0;
-            let limit: usize = string::size(&raw const first).min(string::size(again));
-            while pos < limit && *string::op_index(&raw mut first, pos) == *string::op_index(again, pos) {
+            let limit = string::__Cr_size_const_a6eef(&raw const first).min(string::__Cr_size_const_a6eef(again));
+            while pos < limit
+                && *string::__Cr_op_index_usize_7901d(&raw mut first, pos)
+                    == *string::__Cr_op_index_usize_7901d(again, pos)
+            {
                 pos = pos.wrapping_add(1);
             }
             let mut line: i32 = 0;
@@ -217,12 +233,22 @@ pub unsafe fn ProcessOne(
                     rt::va!(
                         line,
                         column,
-                        string::c_str({
-                            string::substr(t_5.p(), &raw const first, line_start, line_end.wrapping_sub(line_start));
+                        string::__Cr_c_str_const_e0295({
+                            string::__Cr_substr_usize_usize_const_bd081(
+                                t_5.p(),
+                                &raw const first,
+                                line_start,
+                                line_end.wrapping_sub(line_start),
+                            );
                             t_5.live()
                         }),
-                        string::c_str({
-                            string::substr(t_6.p(), again, line_start, line_end2.wrapping_sub(line_start));
+                        string::__Cr_c_str_const_e0295({
+                            string::__Cr_substr_usize_usize_const_bd081(
+                                t_6.p(),
+                                again,
+                                line_start,
+                                line_end2.wrapping_sub(line_start),
+                            );
                             t_6.live()
                         })
                     ),
@@ -235,37 +261,123 @@ pub unsafe fn ProcessOne(
                 log_level::kVerbose,
                 *kLog.p(),
                 c"%s: node count changed on reparse: %zu -> %zu".as_ptr(),
-                rt::va!(string::c_str(name), (*ret).nodes, CountNodes(Tree::root(second.op_arrow()) as *const Node)),
+                rt::va!(
+                    string::__Cr_c_str_const_e0295(name),
+                    (*ret).nodes,
+                    CountNodes(Tree::root(second.op_arrow()) as *const Node)
+                ),
             );
         }
     }
-    _outcome.forget();
+    core::mem::forget(_outcome);
 }
 
 pub unsafe fn RunParse(flags: *const Flags) -> i32 {
     let mut parse_options = ParseOptions::new();
-    parse_options.allow_natives_syntax =
-        !Flags::GetBool(flags, string_view { __data_: c"no-natives".as_ptr(), __size_: 10 }, false);
-    parse_options.strict = Flags::GetBool(flags, string_view { __data_: c"strict".as_ptr(), __size_: 6 }, false);
+    parse_options.allow_natives_syntax = !Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"no-natives".as_ptr(),
+            __size_: 10,
+            _of: std::marker::PhantomData,
+        },
+        false,
+    );
+    parse_options.strict = Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"strict".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
+        false,
+    );
     let mut print_options = PrintOptions::new();
-    print_options.pretty = !Flags::GetBool(flags, string_view { __data_: c"compact".as_ptr(), __size_: 7 }, false);
-    print_options.node_ids = Flags::GetBool(flags, string_view { __data_: c"ids".as_ptr(), __size_: 3 }, false);
-    let mut do_print: bool =
-        Flags::GetBool(flags, string_view { __data_: c"print".as_ptr(), __size_: 5 }, false) || print_options.node_ids;
-    let do_fixpoint = Flags::GetBool(flags, string_view { __data_: c"fixpoint".as_ptr(), __size_: 8 }, true);
-    let stats = Flags::GetBool(flags, string_view { __data_: c"stats".as_ptr(), __size_: 5 }, false);
-    let quiet = Flags::GetBool(flags, string_view { __data_: c"quiet".as_ptr(), __size_: 5 }, false);
+    print_options.pretty = !Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"compact".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
+        false,
+    );
+    print_options.node_ids = Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> { __data_: c"ids".as_ptr(), __size_: 3, _of: std::marker::PhantomData },
+        false,
+    );
+    let mut do_print = Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"print".as_ptr(),
+            __size_: 5,
+            _of: std::marker::PhantomData,
+        },
+        false,
+    ) || print_options.node_ids;
+    let do_fixpoint = Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"fixpoint".as_ptr(),
+            __size_: 8,
+            _of: std::marker::PhantomData,
+        },
+        true,
+    );
+    let stats = Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"stats".as_ptr(),
+            __size_: 5,
+            _of: std::marker::PhantomData,
+        },
+        false,
+    );
+    let quiet = Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"quiet".as_ptr(),
+            __size_: 5,
+            _of: std::marker::PhantomData,
+        },
+        false,
+    );
     let mut scope_flags = ScopeFlags::new();
-    scope_flags.dump = Flags::GetBool(flags, string_view { __data_: c"scopes".as_ptr(), __size_: 6 }, false);
-    if Flags::Has(flags, string_view { __data_: c"rename".as_ptr(), __size_: 6 }) {
+    scope_flags.dump = Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"scopes".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
+        false,
+    );
+    if Flags::Has(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"rename".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
+    ) {
         scope_flags.rename = true;
         rt::local!(which, string);
         {
             rt::temp!(t_1, string);
-            Flags::GetString(which, flags, string_view { __data_: c"rename".as_ptr(), __size_: 6 }, {
-                string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-                t_1.live()
-            });
+            Flags::GetString(
+                which,
+                flags,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"rename".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
+                {
+                    string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                },
+            );
         }
         let _which = rt::guard(which);
         scope_flags.rename_scope = if op_eq_i8_char_traits_i8_allocator_i8(which, c"all".as_ptr()) {
@@ -278,25 +390,39 @@ pub unsafe fn RunParse(flags: *const Flags) -> i32 {
     rt::local!(inline_source, string);
     {
         rt::temp!(t_2, string);
-        Flags::GetString(inline_source, flags, string_view { __data_: c"source".as_ptr(), __size_: 6 }, {
-            string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            t_2.live()
-        });
+        Flags::GetString(
+            inline_source,
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"source".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                t_2.live()
+            },
+        );
     }
     let _inline_source = rt::guard(inline_source);
     let mut inputs = vector_pair_string_string::new();
     let _inputs = rt::guard(&raw mut inputs);
-    if Flags::Has(flags, string_view { __data_: c"source".as_ptr(), __size_: 6 }) {
-        vector_pair_string_string::__Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1084_e1ee8(
+    if Flags::Has(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"source".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
+    ) {
+        vector_pair_string_string::__Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1088_e1ee8(
             &raw mut inputs,
             c"<source>".as_ptr() as *const [i8; 9],
             inline_source,
         );
     }
-    let range_1: *const vector_string = Flags::positional(flags);
-    for path in
-        rt::each(vector_string::__Cr_begin_const_912fb(range_1).__i_, vector_string::__Cr_end_const_a4519(range_1).__i_)
-    {
+    let range_1 = Flags::positional(flags);
+    for path in rt::each(vector_string::begin_const(range_1).__i_, vector_string::end_const(range_1).__i_) {
         rt::local!(contents, string);
         string::ctor(contents);
         let _contents = rt::guard(contents);
@@ -304,25 +430,25 @@ pub unsafe fn RunParse(flags: *const Flags) -> i32 {
         string::ctor(error);
         let _error = rt::guard(error);
         if !ReadFileToString(path, contents, error) {
-            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
+            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
             return kExitFailure;
         }
         vector_pair_string_string::emplace_back_string_ref_string(&raw mut inputs, path, contents);
     }
-    if vector_pair_string_string::__Cr_empty_const_7a811(&raw const inputs) {
+    if vector_pair_string_string::empty(&raw const inputs) {
         fputs(kUsage.p() as *const i8, *stderr.p());
         return kExitUsage;
     }
     let mut failures: i32 = 0;
     let mut total_nodes: usize = 0;
     let mut total_parse_ms: f64 = 0.0;
-    let mut begin_2 = vector_pair_string_string::__Cr_begin_5f106(&raw mut inputs);
-    let end_2 = vector_pair_string_string::__Cr_end_7b29e(&raw mut inputs);
-    while !op_eq___wrap_iter_pair_string_string_ptr_ref(begin_2, end_2) {
+    let mut begin_2 = vector_pair_string_string::begin(&raw mut inputs);
+    let end_2 = vector_pair_string_string::end(&raw mut inputs);
+    while !__Cr_op_eq_T_T_bc68b::<pair<string, string>>(begin_2, end_2) {
         'next: {
-            let parts: *const pair_string_string = begin_2.op_deref();
-            let name: *const string = get_0_string_string(parts);
-            let source: *const string = get_1_string_string(parts);
+            let parts = begin_2.op_deref() as *const pair<string, string>;
+            let name = __Cr_get_T_604_b0417::<string, string>(parts);
+            let source = __Cr_get_T_604_94f2d::<string, string>(parts);
             rt::local!(outcome, Outcome);
             ProcessOne(
                 outcome,
@@ -341,7 +467,10 @@ pub unsafe fn RunParse(flags: *const Flags) -> i32 {
                 failures = failures.wrapping_add(1);
                 rt::printf(
                     c"FAIL %s: %s\n".as_ptr(),
-                    rt::va!(string::c_str(name), string::c_str(&raw const (*outcome).message)),
+                    rt::va!(
+                        string::__Cr_c_str_const_e0295(name),
+                        string::__Cr_c_str_const_e0295(&raw const (*outcome).message)
+                    ),
                 );
                 break 'next;
             }
@@ -349,22 +478,28 @@ pub unsafe fn RunParse(flags: *const Flags) -> i32 {
                 failures = failures.wrapping_add(1);
                 rt::printf(
                     c"FAIL %s: %s\n".as_ptr(),
-                    rt::va!(string::c_str(name), string::c_str(&raw const (*outcome).message)),
+                    rt::va!(
+                        string::__Cr_c_str_const_e0295(name),
+                        string::__Cr_c_str_const_e0295(&raw const (*outcome).message)
+                    ),
                 );
                 break 'next;
             }
             if !quiet && !do_print {
-                rt::printf(c"OK   %s: %zu nodes\n".as_ptr(), rt::va!(string::c_str(name), (*outcome).nodes));
+                rt::printf(
+                    c"OK   %s: %zu nodes\n".as_ptr(),
+                    rt::va!(string::__Cr_c_str_const_e0295(name), (*outcome).nodes),
+                );
             }
             if stats {
                 rt::printf(
                     c"     %s: parse %.2f ms, print %.2f ms, %.1f MB/s\n".as_ptr(),
                     rt::va!(
-                        string::c_str(name),
+                        string::__Cr_c_str_const_e0295(name),
                         (*outcome).parse_ms,
                         (*outcome).print_ms,
                         if (*outcome).parse_ms > 0.0 {
-                            string::size(source) as f64 / 1e6 / ((*outcome).parse_ms / 1000.0)
+                            string::__Cr_size_const_a6eef(source) as f64 / 1e6 / ((*outcome).parse_ms / 1000.0)
                         } else {
                             0.0f64
                         }
@@ -372,17 +507,12 @@ pub unsafe fn RunParse(flags: *const Flags) -> i32 {
                 );
             }
         }
-        __wrap_iter_pair_string_string_ptr::op_inc(&raw mut begin_2);
+        __wrap_iter_pair_string_string_ptr::__Cr_op_inc_0be8d(&raw mut begin_2);
     }
-    if vector_pair_string_string::__Cr_size_const_14178(&raw const inputs) > 1 || stats {
+    if vector_pair_string_string::size(&raw const inputs) > 1 || stats {
         rt::printf(
             c"%zu inputs, %d failed, %llu nodes, parse %.1f ms total\n".as_ptr(),
-            rt::va!(
-                vector_pair_string_string::__Cr_size_const_14178(&raw const inputs),
-                failures,
-                total_nodes as u64,
-                total_parse_ms
-            ),
+            rt::va!(vector_pair_string_string::size(&raw const inputs), failures, total_nodes as u64, total_parse_ms),
         );
     }
     if failures == 0 { kExitOk } else { kExitFailure }

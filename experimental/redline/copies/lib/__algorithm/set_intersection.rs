@@ -9,31 +9,14 @@
 // From third_party/libc++/src/include/__algorithm/set_intersection.h
 
 use crate::experimental::redline::copies::lib::__algorithm::lower_bound::__lower_bound_onesided_0276;
-use crate::experimental::redline::copies::lib::__utility::swap::swap___wrap_iter_u32_ptr;
-use crate::lib::__algorithm::comp::__less;
+use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::__iterator::iterator_traits::{forward_iterator_tag, random_access_iterator_tag};
-use crate::src::copies::lib::__iterator::back_insert_iterator::back_insert_iterator_vector_u32;
-use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_u32_ptr, op_eq___wrap_iter_u32_ptr_ref};
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __set_intersection_result_d2c9 {
-    pub __in1_: __wrap_iter_u32_ptr,
-    pub __in2_: __wrap_iter_u32_ptr,
-    pub __out_: back_insert_iterator_vector_u32,
-}
-
-impl __set_intersection_result_d2c9 {
-    #[inline]
-    pub unsafe fn new(
-        __in_iter1: __wrap_iter_u32_ptr,
-        __in_iter2: __wrap_iter_u32_ptr,
-        __out_iter: back_insert_iterator_vector_u32,
-    ) -> Self {
-        Self { __in1_: __in_iter1, __in2_: __in_iter2, __out_: __out_iter }
-    }
-}
+use crate::lib::__algorithm::set_intersection::__set_intersection_result_d2c9;
+use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
+use crate::lib::__iterator::iterator_traits::forward_iterator_tag;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::vector_BigO;
 
 // Helper for __set_intersection() with one-sided binary search: populate result and advance input iterators if they
 // are found to potentially contain the same value in two consecutive calls. This function is very intimately related to
@@ -42,18 +25,18 @@ impl __set_intersection_result_d2c9 {
 #[inline]
 pub unsafe fn __set_intersection_add_output_if_equal_bfdc(
     __may_be_equal: bool,
-    __first1: *mut __wrap_iter_u32_ptr,
-    __first2: *mut __wrap_iter_u32_ptr,
-    __result: *mut back_insert_iterator_vector_u32,
+    __first1: *mut __wrap_iter<*mut u32>,
+    __first2: *mut __wrap_iter<*mut u32>,
+    __result: *mut back_insert_iterator<vector_BigO>,
     __prev_may_be_equal: *mut bool,
 ) {
     if __may_be_equal && *__prev_may_be_equal {
-        back_insert_iterator_vector_u32::op_assign(
-            back_insert_iterator_vector_u32::op_deref(__result),
-            (*__first1).op_deref(),
+        back_insert_iterator::<vector_BigO>::op_assign(
+            back_insert_iterator::<vector_BigO>::op_deref(__result),
+            *(*__first1).op_deref(),
         );
-        __wrap_iter_u32_ptr::op_inc(__first1);
-        __wrap_iter_u32_ptr::op_inc(__first2);
+        __wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(__first1);
+        __wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(__first2);
         *__prev_may_be_equal = false;
     } else {
         *__prev_may_be_equal = __may_be_equal;
@@ -74,35 +57,35 @@ pub unsafe fn __set_intersection_add_output_if_equal_bfdc(
 // standard.
 #[inline]
 pub unsafe fn __set_intersection_f806(
-    mut __first1: __wrap_iter_u32_ptr,
-    __last1: __wrap_iter_u32_ptr,
-    mut __first2: __wrap_iter_u32_ptr,
-    __last2: __wrap_iter_u32_ptr,
-    mut __result: back_insert_iterator_vector_u32,
-    __comp: *mut __less,
+    mut __first1: __wrap_iter<*mut u32>,
+    __last1: __wrap_iter<*mut u32>,
+    mut __first2: __wrap_iter<*mut u32>,
+    __last2: __wrap_iter<*mut u32>,
+    mut __result: back_insert_iterator<vector_BigO>,
+    __comp: *mut __Cr___less_9257e,
     p7: forward_iterator_tag,
     p8: forward_iterator_tag,
 ) -> __set_intersection_result_d2c9 {
-    let mut prev_may_be_equal: bool = false;
-    while !op_eq___wrap_iter_u32_ptr_ref(__first2, __last2) {
+    let mut prev_may_be_equal = false;
+    while !__Cr_op_eq_T_T_bc68b::<u32>(__first2, __last2) {
         let mut first1_next = __lower_bound_onesided_0276(__first1, __last1, __first2.op_deref(), __comp);
-        swap___wrap_iter_u32_ptr(&raw mut first1_next, &raw mut __first1);
+        __Cr_swap_T_T_41_4e003::<__wrap_iter<*mut u32>>(&raw mut first1_next, &raw mut __first1);
         // keeping in mind that a==b iff !(a<b) && !(b<a):
         // if we can't advance __first1, that means !(*__first1 < *_first2), therefore __may_be_equal==true
         __set_intersection_add_output_if_equal_bfdc(
-            op_eq___wrap_iter_u32_ptr_ref(__first1, first1_next),
+            __Cr_op_eq_T_T_bc68b::<u32>(__first1, first1_next),
             &raw mut __first1,
             &raw mut __first2,
             &raw mut __result,
             &raw mut prev_may_be_equal,
         );
-        if op_eq___wrap_iter_u32_ptr_ref(__first1, __last1) {
+        if __Cr_op_eq_T_T_bc68b::<u32>(__first1, __last1) {
             break;
         }
         let mut first2_next = __lower_bound_onesided_0276(__first2, __last2, __first1.op_deref(), __comp);
-        swap___wrap_iter_u32_ptr(&raw mut first2_next, &raw mut __first2);
+        __Cr_swap_T_T_41_4e003::<__wrap_iter<*mut u32>>(&raw mut first2_next, &raw mut __first2);
         __set_intersection_add_output_if_equal_bfdc(
-            op_eq___wrap_iter_u32_ptr_ref(__first2, first2_next),
+            __Cr_op_eq_T_T_bc68b::<u32>(__first2, first2_next),
             &raw mut __first1,
             &raw mut __first2,
             &raw mut __result,
@@ -110,20 +93,20 @@ pub unsafe fn __set_intersection_f806(
         );
     }
     __set_intersection_result_d2c9::new(
-        _IterOps__ClassicAlgPolicy::next___wrap_iter_u32_ptr(__first1, __last1),
-        _IterOps__ClassicAlgPolicy::next___wrap_iter_u32_ptr(__first2, __last2),
+        _IterOps__ClassicAlgPolicy::next::<__wrap_iter<*mut u32>>(__first1, __last1),
+        _IterOps__ClassicAlgPolicy::next::<__wrap_iter<*mut u32>>(__first2, __last2),
         __result,
     )
 }
 
 #[inline]
 pub unsafe fn __set_intersection_5811(
-    __first1: __wrap_iter_u32_ptr,
-    __last1: __wrap_iter_u32_ptr,
-    __first2: __wrap_iter_u32_ptr,
-    __last2: __wrap_iter_u32_ptr,
-    __result: back_insert_iterator_vector_u32,
-    __comp: *mut __less,
+    __first1: __wrap_iter<*mut u32>,
+    __last1: __wrap_iter<*mut u32>,
+    __first2: __wrap_iter<*mut u32>,
+    __last2: __wrap_iter<*mut u32>,
+    __result: back_insert_iterator<vector_BigO>,
+    __comp: *mut __Cr___less_9257e,
 ) -> __set_intersection_result_d2c9 {
     __set_intersection_f806(
         __first1,
@@ -132,18 +115,18 @@ pub unsafe fn __set_intersection_5811(
         __last2,
         __result,
         __comp,
-        *(&mut rt::zeroed!(random_access_iterator_tag) as *mut random_access_iterator_tag as *mut forward_iterator_tag),
-        *(&mut rt::zeroed!(random_access_iterator_tag) as *mut random_access_iterator_tag as *mut forward_iterator_tag),
+        forward_iterator_tag { _empty: 0 },
+        forward_iterator_tag { _empty: 0 },
     )
 }
 
 #[inline]
 pub unsafe fn set_intersection_8470(
-    __first1: __wrap_iter_u32_ptr,
-    __last1: __wrap_iter_u32_ptr,
-    __first2: __wrap_iter_u32_ptr,
-    __last2: __wrap_iter_u32_ptr,
-    __result: back_insert_iterator_vector_u32,
-) -> back_insert_iterator_vector_u32 {
-    __set_intersection_5811(__first1, __last1, __first2, __last2, __result, &mut rt::zeroed!(__less)).__out_
+    __first1: __wrap_iter<*mut u32>,
+    __last1: __wrap_iter<*mut u32>,
+    __first2: __wrap_iter<*mut u32>,
+    __last2: __wrap_iter<*mut u32>,
+    __result: back_insert_iterator<vector_BigO>,
+) -> back_insert_iterator<vector_BigO> {
+    __set_intersection_5811(__first1, __last1, __first2, __last2, __result, &mut rt::zeroed!(__Cr___less_9257e)).__out_
 }

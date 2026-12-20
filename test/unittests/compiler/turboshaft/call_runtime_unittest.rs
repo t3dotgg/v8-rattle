@@ -4,39 +4,44 @@
 //
 // From test/unittests/compiler/turboshaft/call-runtime-unittest.cc
 
-use crate::include::v8_local_handle::{Local_Message, Local_Value};
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_message::Message;
-use crate::include::v8_primitive::String__Utf8Value;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_primitive::{String_, String__Utf8Value};
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_914f};
 use crate::lib::string::{lits, string};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{allocation_type, branch_hint, kJSArgcReceiverSlots};
 use crate::src::common::message_template::message_template;
-use crate::src::compiler::turboshaft::assembler::ConditionWithHint;
-use crate::src::compiler::turboshaft::index::{ConstOrV_Smi_Tagged_Smi, V_Smi};
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, ConditionWithHint, GraphEmitter_c6a5,
+    ReducerBase,
+};
+use crate::src::compiler::turboshaft::index::{ConstOrV, OptionalV, V};
 use crate::src::compiler::turboshaft::runtime_call_descriptors::runtime_ThrowTypeError_Arguments;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_Code, DirectHandle_Object, handle_Smi};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::{DirectHandle, handle_Smi};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::bigint::BigInt;
+use crate::src::objects::code::Code;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::smi::Smi;
+use crate::src::objects::tagged::Tagged_Smi;
 use crate::test_::shared::copies::src::base::logging::CmpEQImpl_string_ref_string_ref;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::compiler::turboshaft::reducer_test::{ReducerTest, TestInstance};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_e651, unique_ptr_914f};
-use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface_ad9f, AssemblerOpInterface_ad9f_ControlFlowHelper_IfState,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_CallRuntimeTest;
+use crate::test_::unittests::test_utils::{
+    TestWithNativeContext, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform,
 };
-use crate::test_::unittests::copies::src::compiler::turboshaft::index::OptionalV_Object;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_CallRuntimeTest, SuiteApiResolver_CallRuntimeTest,
-};
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithIsolateMixin_TestWithPlatform};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -134,7 +139,9 @@ impl CallRuntimeTest_OptionalArguments_Test {
             this as *mut ReducerTest,
             2,
             &CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda {
-                isolate: TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                isolate: TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const TestWithNativeContext,
+                ),
             },
         );
         let _test = rt::guard(test);
@@ -142,20 +149,27 @@ impl CallRuntimeTest_OptionalArguments_Test {
         rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
             ft,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            DirectHandle_Code::new_Code(code),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            DirectHandle::<Code>::internal_new_T_674_f08ef(code),
             TestInstance::GetParameterCount(test).wrapping_sub(kJSArgcReceiverSlots),
         );
         // 0 Arguments
         {
-            let argc =
-                handle_Smi(Smi::FromInt(0), TestWithNativeContext::isolate(this as *const TestWithNativeContext));
-            let output = FunctionTester::CheckThrowsReturnMessage(ft, DirectHandle_Object::new_Smi(argc));
+            let argc = handle_Smi(
+                Smi::FromInt(0),
+                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const TestWithNativeContext,
+                ),
+            );
+            let output = FunctionTester::CheckThrowsReturnMessage(
+                ft,
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(argc),
+            );
             rt::local!(message, String__Utf8Value);
             String__Utf8Value::ctor(
                 message,
                 WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
-                Local_Value::new_String_(Message::Get(Local_Message::op_arrow(&raw const output))),
+                Local::<Value>::new_T_373::<String_>(Message::Get(Local::<Message>::op_arrow(&raw const output))),
             );
             let _message = rt::guard(message);
             let _cmp: bool = {
@@ -163,7 +177,7 @@ impl CallRuntimeTest_OptionalArguments_Test {
                 rt::temp!(t_2, string);
                 lits(t_1.p(), c"Uncaught TypeError: Error loading debugger".as_ptr(), 42);
                 CmpEQImpl_string_ref_string_ref(t_1.live(), {
-                    string::ctor_0(t_2.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 })
             };
@@ -171,14 +185,21 @@ impl CallRuntimeTest_OptionalArguments_Test {
         }
         // 1 Argument
         {
-            let argc =
-                handle_Smi(Smi::FromInt(1), TestWithNativeContext::isolate(this as *const TestWithNativeContext));
-            let output = FunctionTester::CheckThrowsReturnMessage(ft, DirectHandle_Object::new_Smi(argc));
+            let argc = handle_Smi(
+                Smi::FromInt(1),
+                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const TestWithNativeContext,
+                ),
+            );
+            let output = FunctionTester::CheckThrowsReturnMessage(
+                ft,
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(argc),
+            );
             rt::local!(message, String__Utf8Value);
             String__Utf8Value::ctor(
                 message,
                 WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
-                Local_Value::new_String_(Message::Get(Local_Message::op_arrow(&raw const output))),
+                Local::<Value>::new_T_373::<String_>(Message::Get(Local::<Message>::op_arrow(&raw const output))),
             );
             let _message_2 = rt::guard(message);
             let _cmp: bool = {
@@ -186,7 +207,7 @@ impl CallRuntimeTest_OptionalArguments_Test {
                 rt::temp!(t_4, string);
                 lits(t_3.p(), c"Uncaught TypeError: 42 is not a function".as_ptr(), 40);
                 CmpEQImpl_string_ref_string_ref(t_3.live(), {
-                    string::ctor_0(t_4.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 })
             };
@@ -194,14 +215,21 @@ impl CallRuntimeTest_OptionalArguments_Test {
         }
         // 2 Arguments
         {
-            let argc =
-                handle_Smi(Smi::FromInt(2), TestWithNativeContext::isolate(this as *const TestWithNativeContext));
-            let output = FunctionTester::CheckThrowsReturnMessage(ft, DirectHandle_Object::new_Smi(argc));
+            let argc = handle_Smi(
+                Smi::FromInt(2),
+                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const TestWithNativeContext,
+                ),
+            );
+            let output = FunctionTester::CheckThrowsReturnMessage(
+                ft,
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(argc),
+            );
             rt::local!(message, String__Utf8Value);
             String__Utf8Value::ctor(
                 message,
                 WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
-                Local_Value::new_String_(Message::Get(Local_Message::op_arrow(&raw const output))),
+                Local::<Value>::new_T_373::<String_>(Message::Get(Local::<Message>::op_arrow(&raw const output))),
             );
             let _message_3 = rt::guard(message);
             let _cmp: bool = {
@@ -209,7 +237,7 @@ impl CallRuntimeTest_OptionalArguments_Test {
                 rt::temp!(t_6, string);
                 lits(t_5.p(), c"Uncaught TypeError: Cannot use 'in' operator to search for '8' in 9".as_ptr(), 67);
                 CmpEQImpl_string_ref_string_ref(t_5.live(), {
-                    string::ctor_0(t_6.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_6.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 })
             };
@@ -221,14 +249,21 @@ impl CallRuntimeTest_OptionalArguments_Test {
         }
         // 3 Arguments
         {
-            let argc =
-                handle_Smi(Smi::FromInt(3), TestWithNativeContext::isolate(this as *const TestWithNativeContext));
-            let output = FunctionTester::CheckThrowsReturnMessage(ft, DirectHandle_Object::new_Smi(argc));
+            let argc = handle_Smi(
+                Smi::FromInt(3),
+                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const TestWithNativeContext,
+                ),
+            );
+            let output = FunctionTester::CheckThrowsReturnMessage(
+                ft,
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(argc),
+            );
             rt::local!(message, String__Utf8Value);
             String__Utf8Value::ctor(
                 message,
                 WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
-                Local_Value::new_String_(Message::Get(Local_Message::op_arrow(&raw const output))),
+                Local::<Value>::new_T_373::<String_>(Message::Get(Local::<Message>::op_arrow(&raw const output))),
             );
             let _message_4 = rt::guard(message);
             let _cmp: bool = {
@@ -240,7 +275,7 @@ impl CallRuntimeTest_OptionalArguments_Test {
                     87,
                 );
                 CmpEQImpl_string_ref_string_ref(t_7.live(), {
-                    string::ctor_0(t_8.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_8.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator<i8>));
                     t_8.live()
                 })
             };
@@ -252,47 +287,50 @@ impl CallRuntimeTest_OptionalArguments_Test {
 pub static CallRuntimeTest_OptionalArguments_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_CallRuntimeTest_OptionalArguments_Test_test_info_() {
-    *CallRuntimeTest_OptionalArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_914f);
-        string::ctor_0(t_1.p(), c"CallRuntimeTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"OptionalArguments".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/call-runtime-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *CallRuntimeTest_OptionalArguments_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_914f);
+            string::ctor_0(t_1.p(), c"CallRuntimeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"OptionalArguments".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/turboshaft/call-runtime-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        20,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_CallRuntimeTest(),
+                SuiteApiResolver::<CallRuntimeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/turboshaft/call-runtime-unittest.cc".as_ptr(),
                     20,
-                );
-                t_2.live()
-            },
-            GetTypeId_CallRuntimeTest(),
-            SuiteApiResolver_CallRuntimeTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/turboshaft/call-runtime-unittest.cc".as_ptr(),
-                20,
-            ),
-            SuiteApiResolver_CallRuntimeTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/turboshaft/call-runtime-unittest.cc".as_ptr(),
-                20,
-            ),
-            unique_ptr_914f::release({
-                *t_4.p() = make_unique_e651();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<CallRuntimeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/turboshaft/call-runtime-unittest.cc".as_ptr(),
+                    20,
+                ),
+                unique_ptr_914f::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<CallRuntimeTest_OptionalArguments_Test>>(
+                        TestFactoryImpl::<CallRuntimeTest_OptionalArguments_Test>::internal_new_0d9c9(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl CallRuntimeTest_OptionalArguments_Test {
@@ -309,326 +347,104 @@ pub struct CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda {
 impl CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, Asm: *mut TestInstance) {
-        let arg = V_Smi::Cast_Object(TestInstance::GetParameter_Object(Asm, 1));
+        let arg = V::<Smi>::Cast_T::<Object>(TestInstance::GetParameter::<Object>(Asm, 1));
         {
-            let mut state = rt::room!(AssemblerOpInterface_ad9f_ControlFlowHelper_IfState);
+            let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_c6a5>>);
             let mut iteration: i32 = 0;
             let mut bound = false as i32;
             while iteration < 3 {
                 if iteration == 2 {
-                    AssemblerOpInterface_ad9f::ControlFlowHelper_EndIf(
-                        &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterface_ad9f::ControlFlowHelper_BindIf(
-                        &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-                        ConditionWithHint::new(
-                            AssemblerOpInterface_ad9f::SmiEqual(
-                                &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-                                ConstOrV_Smi_Tagged_Smi::new_Smi(arg),
-                                ConstOrV_Smi_Tagged_Smi::new(Smi::FromInt(0)),
-                            ),
-                            branch_hint::kNone,
-                        ),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_1a5eb(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
+                } else if iteration == 0
+                    && {
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_9fa57(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_SmiEqual_ConstOrV_Smi_Tagged_Smi_ConstOrV_Smi_Tagged_Smi_9d298(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV::<Smi, Tagged_Smi>::new_Smi(arg), ConstOrV::<Smi, Tagged_Smi>::new(Smi::FromInt(0))), branch_hint::kNone), &raw mut state) as i32;
+                        bound
+                    } != 0
                 {
-                    AssemblerOpInterface_ad9f::CallRuntime_ThrowTypeError(
-                        &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-                        TestInstance::context(Asm),
-                        &runtime_ThrowTypeError_Arguments {
-                            template_index: AssemblerOpInterface_ad9f::SmiConstant(
-                                &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-                                Smi::FromEnum_MessageTemplate(message_template::kDebuggerLoading),
-                            ),
-                            arg0: OptionalV_Object::new(),
-                            arg1: OptionalV_Object::new(),
-                            arg2: OptionalV_Object::new(),
-                        },
-                    );
-                } else if iteration == 1 && {
-                    bound = AssemblerOpInterface_ad9f::ControlFlowHelper_BindElse(
-                        &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::CallRuntime_ThrowTypeError(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, TestInstance::context(Asm), &runtime_ThrowTypeError_Arguments { template_index: AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_SmiConstant_Tagged_Smi_56834(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, Smi::internal_FromEnum_T_92_7a213(message_template::kDebuggerLoading)), arg0: OptionalV::<Object>::new(), arg1: OptionalV::<Object>::new(), arg2: OptionalV::<Object>::new() });
+                } else if iteration == 1
+                    && {
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_f2bbc(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state) as i32;
+                        bound
+                    } != 0
                 {
                     {
-                        let mut state = rt::room!(AssemblerOpInterface_ad9f_ControlFlowHelper_IfState);
+                        let mut state =
+                            rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_c6a5>>);
                         let mut iteration: i32 = 0;
                         let mut bound = false as i32;
                         while iteration < 3 {
                             if iteration == 2 {
-                                AssemblerOpInterface_ad9f::ControlFlowHelper_EndIf(
-                                    &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-                                    &raw mut state,
-                                );
-                            } else if iteration == 0 && {
-                                bound = AssemblerOpInterface_ad9f::ControlFlowHelper_BindIf(
-                                    &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-                                    ConditionWithHint::new(
-                                        AssemblerOpInterface_ad9f::SmiEqual(
-                                            &raw mut (*TestInstance::call(Asm))
-                                                .base_VariableReducer_c677
-                                                .base
-                                                .base
-                                                .base
-                                                .base,
-                                            ConstOrV_Smi_Tagged_Smi::new_Smi(arg),
-                                            ConstOrV_Smi_Tagged_Smi::new(Smi::FromInt(1)),
-                                        ),
-                                        branch_hint::kNone,
-                                    ),
-                                    &raw mut state,
-                                ) as i32;
-                                bound
-                            } != 0
+                                AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_1a5eb(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
+                            } else if iteration == 0
+                                && {
+                                    bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_9fa57(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_SmiEqual_ConstOrV_Smi_Tagged_Smi_ConstOrV_Smi_Tagged_Smi_9d298(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV::<Smi, Tagged_Smi>::new_Smi(arg), ConstOrV::<Smi, Tagged_Smi>::new(Smi::FromInt(1))), branch_hint::kNone), &raw mut state) as i32;
+                                    bound
+                                } != 0
                             {
-                                AssemblerOpInterface_ad9f::CallRuntime_ThrowTypeError(
-                                    &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-                                    TestInstance::context(Asm),
-                                    &runtime_ThrowTypeError_Arguments {
-                                        template_index: AssemblerOpInterface_ad9f::SmiConstant(
-                                            &raw mut (*TestInstance::call(Asm))
-                                                .base_VariableReducer_c677
-                                                .base
-                                                .base
-                                                .base
-                                                .base,
-                                            Smi::FromEnum_MessageTemplate(message_template::kNotCallable),
-                                        ),
-                                        arg0: OptionalV_Object::new_BigInt(
-                                            AssemblerOpInterface_ad9f::HeapConstantNoHole_BigInt(
-                                                &raw mut (*TestInstance::call(Asm))
-                                                    .base_VariableReducer_c677
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                BigInt::FromInt64_Isolate((*this).isolate, 42, allocation_type::kYoung),
-                                            ),
-                                        ),
-                                        arg1: OptionalV_Object::new(),
-                                        arg2: OptionalV_Object::new(),
-                                    },
-                                );
-                            } else if iteration == 1 && {
-                                bound = AssemblerOpInterface_ad9f::ControlFlowHelper_BindElse(
-                                    &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-                                    &raw mut state,
-                                ) as i32;
-                                bound
-                            } != 0
+                                AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::CallRuntime_ThrowTypeError(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, TestInstance::context(Asm), &runtime_ThrowTypeError_Arguments { template_index: AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_SmiConstant_Tagged_Smi_56834(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, Smi::internal_FromEnum_T_92_7a213(message_template::kNotCallable)), arg0: OptionalV::<Object>::new_T::<BigInt>(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::HeapConstantNoHole::<BigInt>(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, BigInt::FromInt64_Isolate((*this).isolate, 42, allocation_type::kYoung))), arg1: OptionalV::<Object>::new(), arg2: OptionalV::<Object>::new() });
+                            } else if iteration == 1
+                                && {
+                                    bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_f2bbc(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state) as i32;
+                                    bound
+                                } != 0
                             {
                                 {
-                                    let mut state = rt::room!(AssemblerOpInterface_ad9f_ControlFlowHelper_IfState);
+                                    let mut state = rt::room!(
+                                        AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_c6a5>>
+                                    );
                                     let mut iteration: i32 = 0;
                                     let mut bound = false as i32;
                                     while iteration < 3 {
                                         if iteration == 2 {
-                                            AssemblerOpInterface_ad9f::ControlFlowHelper_EndIf(
-                                                &raw mut (*TestInstance::call(Asm))
-                                                    .base_VariableReducer_c677
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                &raw mut state,
-                                            );
-                                        } else if iteration == 0 && {
-                                            bound = AssemblerOpInterface_ad9f::ControlFlowHelper_BindIf(
-                                                &raw mut (*TestInstance::call(Asm))
-                                                    .base_VariableReducer_c677
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConditionWithHint::new(
-                                                    AssemblerOpInterface_ad9f::SmiEqual(
-                                                        &raw mut (*TestInstance::call(Asm))
-                                                            .base_VariableReducer_c677
-                                                            .base
-                                                            .base
-                                                            .base
-                                                            .base,
-                                                        ConstOrV_Smi_Tagged_Smi::new_Smi(arg),
-                                                        ConstOrV_Smi_Tagged_Smi::new(Smi::FromInt(2)),
-                                                    ),
-                                                    branch_hint::kNone,
-                                                ),
-                                                &raw mut state,
-                                            ) as i32;
-                                            bound
-                                        } != 0
+                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_1a5eb(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
+                                        } else if iteration == 0
+                                            && {
+                                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_9fa57(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_SmiEqual_ConstOrV_Smi_Tagged_Smi_ConstOrV_Smi_Tagged_Smi_9d298(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV::<Smi, Tagged_Smi>::new_Smi(arg), ConstOrV::<Smi, Tagged_Smi>::new(Smi::FromInt(2))), branch_hint::kNone), &raw mut state) as i32;
+                                                bound
+                                            } != 0
                                         {
-                                            AssemblerOpInterface_ad9f::CallRuntime_ThrowTypeError(
-                                                &raw mut (*TestInstance::call(Asm))
-                                                    .base_VariableReducer_c677
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                TestInstance::context(Asm),
-                                                &runtime_ThrowTypeError_Arguments {
-                                                    template_index: AssemblerOpInterface_ad9f::SmiConstant(
-                                                        &raw mut (*TestInstance::call(Asm))
-                                                            .base_VariableReducer_c677
-                                                            .base
-                                                            .base
-                                                            .base
-                                                            .base,
-                                                        Smi::FromEnum_MessageTemplate(
-                                                            message_template::kInvalidInOperatorUse,
-                                                        ),
-                                                    ),
-                                                    arg0: OptionalV_Object::new_Smi(
-                                                        AssemblerOpInterface_ad9f::SmiConstant(
-                                                            &raw mut (*TestInstance::call(Asm))
-                                                                .base_VariableReducer_c677
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base,
-                                                            Smi::FromInt(8),
-                                                        ),
-                                                    ),
-                                                    arg1: OptionalV_Object::new_BigInt(
-                                                        AssemblerOpInterface_ad9f::HeapConstantNoHole_BigInt(
-                                                            &raw mut (*TestInstance::call(Asm))
-                                                                .base_VariableReducer_c677
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base,
-                                                            BigInt::FromInt64_Isolate(
-                                                                (*this).isolate,
-                                                                9,
-                                                                allocation_type::kYoung,
-                                                            ),
-                                                        ),
-                                                    ),
-                                                    arg2: OptionalV_Object::new(),
-                                                },
-                                            );
-                                        } else if iteration == 1 && {
-                                            bound = AssemblerOpInterface_ad9f::ControlFlowHelper_BindElse(
-                                                &raw mut (*TestInstance::call(Asm))
-                                                    .base_VariableReducer_c677
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                &raw mut state,
-                                            ) as i32;
-                                            bound
-                                        } != 0
+                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::CallRuntime_ThrowTypeError(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, TestInstance::context(Asm), &runtime_ThrowTypeError_Arguments { template_index: AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_SmiConstant_Tagged_Smi_56834(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, Smi::internal_FromEnum_T_92_7a213(message_template::kInvalidInOperatorUse)), arg0: OptionalV::<Object>::new_T::<Smi>(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_SmiConstant_Tagged_Smi_56834(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, Smi::FromInt(8))), arg1: OptionalV::<Object>::new_T::<BigInt>(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::HeapConstantNoHole::<BigInt>(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, BigInt::FromInt64_Isolate((*this).isolate, 9, allocation_type::kYoung))), arg2: OptionalV::<Object>::new() });
+                                        } else if iteration == 1
+                                            && {
+                                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_f2bbc(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state) as i32;
+                                                bound
+                                            } != 0
                                         {
                                             {
-                                                let mut state =
-                                                    rt::room!(AssemblerOpInterface_ad9f_ControlFlowHelper_IfState);
+                                                let mut state = rt::room!(
+                                                    AssemblerOpInterface_ControlFlowHelper_IfState<
+                                                        ReducerBase<GraphEmitter_c6a5>,
+                                                    >
+                                                );
                                                 let mut iteration: i32 = 0;
                                                 let mut bound = false as i32;
                                                 while iteration < 3 {
                                                     if iteration == 2 {
-                                                        AssemblerOpInterface_ad9f::ControlFlowHelper_EndIf(
-                                                            &raw mut (*TestInstance::call(Asm))
-                                                                .base_VariableReducer_c677
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base,
-                                                            &raw mut state,
-                                                        );
-                                                    } else if iteration == 0 && {
-                                                        bound = AssemblerOpInterface_ad9f::ControlFlowHelper_BindIf(
-                                                            &raw mut (*TestInstance::call(Asm))
-                                                                .base_VariableReducer_c677
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base,
-                                                            ConditionWithHint::new(
-                                                                AssemblerOpInterface_ad9f::SmiEqual(
-                                                                    &raw mut (*TestInstance::call(Asm))
-                                                                        .base_VariableReducer_c677
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base,
-                                                                    ConstOrV_Smi_Tagged_Smi::new_Smi(arg),
-                                                                    ConstOrV_Smi_Tagged_Smi::new(Smi::FromInt(3)),
-                                                                ),
-                                                                branch_hint::kNone,
-                                                            ),
-                                                            &raw mut state,
-                                                        )
-                                                            as i32;
-                                                        bound
-                                                    } != 0
+                                                        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_1a5eb(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
+                                                    } else if iteration == 0
+                                                        && {
+                                                            bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_9fa57(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_SmiEqual_ConstOrV_Smi_Tagged_Smi_ConstOrV_Smi_Tagged_Smi_9d298(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV::<Smi, Tagged_Smi>::new_Smi(arg), ConstOrV::<Smi, Tagged_Smi>::new(Smi::FromInt(3))), branch_hint::kNone), &raw mut state) as i32;
+                                                            bound
+                                                        } != 0
                                                     {
-                                                        let undefined =
-                                                            AssemblerOpInterface_ad9f::HeapConstantNoHole_Undefined(
-                                                                &raw mut (*TestInstance::call(Asm))
-                                                                    .base_VariableReducer_c677
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base,
-                                                                FactoryBase_Factory::undefined_value(
-                                                                    TestInstance::factory(Asm)
-                                                                        as *mut FactoryBase_Factory,
-                                                                ),
-                                                            );
-                                                        AssemblerOpInterface_ad9f::CallRuntime_ThrowTypeError(
+                                                        let undefined = AssemblerOpInterface::<
+                                                            ReducerBase<GraphEmitter_c6a5>,
+                                                        >::HeapConstantNoHole::<Undefined>(
                                                             &raw mut (*TestInstance::call(Asm))
                                                                 .base_VariableReducer_c677
                                                                 .base
                                                                 .base
                                                                 .base
                                                                 .base,
-                                                            TestInstance::context(Asm),
-                                                            &runtime_ThrowTypeError_Arguments {
-                                                                template_index: AssemblerOpInterface_ad9f::SmiConstant(
-                                                                    &raw mut (*TestInstance::call(Asm))
-                                                                        .base_VariableReducer_c677
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base,
-                                                                    Smi::FromEnum_MessageTemplate(
-                                                                        message_template::kTargetNonFunction,
-                                                                    ),
-                                                                ),
-                                                                arg0: OptionalV_Object::new_Undefined(undefined),
-                                                                arg1: OptionalV_Object::new_Undefined(undefined),
-                                                                arg2: OptionalV_Object::new_Smi(
-                                                                    AssemblerOpInterface_ad9f::SmiConstant(
-                                                                        &raw mut (*TestInstance::call(Asm))
-                                                                            .base_VariableReducer_c677
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base,
-                                                                        Smi::FromInt(1337),
-                                                                    ),
-                                                                ),
-                                                            },
+                                                            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                                                                TestInstance::factory(Asm) as *mut FactoryBase<Factory>,
+                                                            ),
                                                         );
+                                                        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::CallRuntime_ThrowTypeError(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, TestInstance::context(Asm), &runtime_ThrowTypeError_Arguments { template_index: AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_SmiConstant_Tagged_Smi_56834(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, Smi::internal_FromEnum_T_92_7a213(message_template::kTargetNonFunction)), arg0: OptionalV::<Object>::new_T::<Undefined>(undefined), arg1: OptionalV::<Object>::new_T::<Undefined>(undefined), arg2: OptionalV::<Object>::new_T::<Smi>(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_SmiConstant_Tagged_Smi_56834(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, Smi::FromInt(1337))) });
                                                     }
                                                     if bound != 0 {
-                                                        AssemblerOpInterface_ad9f::ControlFlowHelper_FinishIfBlock(
-                                                            &raw mut (*TestInstance::call(Asm))
-                                                                .base_VariableReducer_c677
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base,
-                                                            &raw mut state,
-                                                        );
+                                                        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                                                     }
                                                     bound = false as i32;
                                                     iteration = iteration.wrapping_add(1);
@@ -636,15 +452,7 @@ impl CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda {
                                             }
                                         }
                                         if bound != 0 {
-                                            AssemblerOpInterface_ad9f::ControlFlowHelper_FinishIfBlock(
-                                                &raw mut (*TestInstance::call(Asm))
-                                                    .base_VariableReducer_c677
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                &raw mut state,
-                                            );
+                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                                         }
                                         bound = false as i32;
                                         iteration = iteration.wrapping_add(1);
@@ -652,10 +460,7 @@ impl CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda {
                                 }
                             }
                             if bound != 0 {
-                                AssemblerOpInterface_ad9f::ControlFlowHelper_FinishIfBlock(
-                                    &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-                                    &raw mut state,
-                                );
+                                AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
                             iteration = iteration.wrapping_add(1);
@@ -663,16 +468,13 @@ impl CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda {
                     }
                 }
                 if bound != 0 {
-                    AssemblerOpInterface_ad9f::ControlFlowHelper_FinishIfBlock(
-                        &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-                        &raw mut state,
-                    );
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
                 iteration = iteration.wrapping_add(1);
             }
         }
-        AssemblerOpInterface_ad9f::Unreachable(
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Unreachable_69d17(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
         );
     }

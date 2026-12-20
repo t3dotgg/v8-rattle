@@ -12,8 +12,9 @@ use crate::imports::{
     temporal_rs_PlainYearMonth_to_plain_date, temporal_rs_PlainYearMonth_try_new_with_overflow,
     temporal_rs_PlainYearMonth_until, temporal_rs_PlainYearMonth_with, temporal_rs_PlainYearMonth_year,
 };
+use crate::lib::__memory::unique_ptr::{unique_ptr_Duration, unique_ptr_PlainDate, unique_ptr_PlainYearMonth};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_i32;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_PartialDate};
 use crate::lib::string::string;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::temporal_rs_AnyCalendarKind;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ArithmeticOverflow::{ArithmeticOverflow_option,
@@ -28,13 +29,8 @@ capi_PartialDate, temporal_rs_PartialDate};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::{capi_TemporalError,
 temporal_rs_TemporalError};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatStringView,
-    Err__TemporalError, Ok__isize, Ok__unique_ptr_Duration, Ok__unique_ptr_PlainDate, Ok__unique_ptr_PlainYearMonth, OptionI32,
-OptionU8, WriteFromString, result_6482, result_ad16, result_c981, result_isize_TemporalError};
+Err_, Ok_, OptionI32, OptionU8, WriteFromString, result_6482, result_ad16, result_c981, result_isize_TemporalError};
 use crate::opaque::PlainDate;
-use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_Duration, unique_ptr_PlainDate, unique_ptr_PlainYearMonth};
-use crate::src::copies::lib::__optional::optional::{
-    __optional_storage_base_PartialDate, optional_ArithmeticOverflow, optional_PartialDate, optional_u8,
-};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -235,15 +231,15 @@ impl PlainYearMonth {
         ret: *mut result_6482,
         year: i32,
         month: u8,
-        mut reference_day: optional_u8,
+        mut reference_day: __Cr_optional_15d95<u8>,
         calendar: temporal_rs_AnyCalendarKind,
         overflow: temporal_rs_ArithmeticOverflow,
     ) {
         let mut result = temporal_rs_PlainYearMonth_try_new_with_overflow(
             year,
             month,
-            rt::same_bytes::<OptionU8, u16>(if reference_day.base.base.base.base.base.has_value() {
-                OptionU8 { ok: *optional_u8::value(&raw mut reference_day), is_ok: true }
+            rt::same_bytes::<OptionU8, u16>(if reference_day.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionU8 { ok: *__Cr_optional_15d95::<u8>::__Cr_value_f7c19(&raw mut reference_day), is_ok: true }
             } else {
                 OptionU8 { ok: 0, is_ok: false }
             }),
@@ -252,19 +248,16 @@ impl PlainYearMonth {
         );
         *ret = {
             if result.is_ok {
-                result_6482::new_Ok__unique_ptr_PlainYearMonth_ref(
-                    &mut rt::scoped(Ok__unique_ptr_PlainYearMonth::new(
-                        &mut rt::scoped(
-                            unique_ptr_PlainYearMonth::new_default_delete_PlainYearMonth_0_PlainYearMonth_ptr(
-                                Self::FromFFI(*result.ok()),
-                            ),
-                        )
-                        .0,
+                result_6482::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_PlainYearMonth>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_PlainYearMonth::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_6482::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_6482::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -273,34 +266,36 @@ impl PlainYearMonth {
     pub unsafe fn from_partial(
         ret: *mut result_6482,
         partial: temporal_rs_PartialDate,
-        mut overflow: optional_ArithmeticOverflow,
+        mut overflow: __Cr_optional_15d95<temporal_rs_ArithmeticOverflow>,
     ) {
         let mut result = temporal_rs_PlainYearMonth_from_partial(
             temporal_rs_PartialDate::AsFFI(&raw const partial),
-            rt::same_bytes::<ArithmeticOverflow_option, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflow_option {
-                    ok: (*optional_ArithmeticOverflow::value(&raw mut overflow)).AsFFI(),
-                    is_ok: true,
-                }
-            } else {
-                ArithmeticOverflow_option { ok: 0, is_ok: false }
-            }),
+            rt::same_bytes::<ArithmeticOverflow_option, usize>(
+                if overflow.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                    ArithmeticOverflow_option {
+                        ok: (*__Cr_optional_15d95::<temporal_rs_ArithmeticOverflow>::__Cr_value_f7c19(
+                            &raw mut overflow,
+                        ))
+                        .AsFFI(),
+                        is_ok: true,
+                    }
+                } else {
+                    ArithmeticOverflow_option { ok: 0, is_ok: false }
+                },
+            ),
         );
         *ret = {
             if result.is_ok {
-                result_6482::new_Ok__unique_ptr_PlainYearMonth_ref(
-                    &mut rt::scoped(Ok__unique_ptr_PlainYearMonth::new(
-                        &mut rt::scoped(
-                            unique_ptr_PlainYearMonth::new_default_delete_PlainYearMonth_0_PlainYearMonth_ptr(
-                                Self::FromFFI(*result.ok()),
-                            ),
-                        )
-                        .0,
+                result_6482::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_PlainYearMonth>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_PlainYearMonth::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_6482::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_6482::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -310,19 +305,16 @@ impl PlainYearMonth {
         let mut result = temporal_rs_PlainYearMonth_from_parsed(ParsedDate::AsFFI(parsed));
         *ret = {
             if result.is_ok {
-                result_6482::new_Ok__unique_ptr_PlainYearMonth_ref(
-                    &mut rt::scoped(Ok__unique_ptr_PlainYearMonth::new(
-                        &mut rt::scoped(
-                            unique_ptr_PlainYearMonth::new_default_delete_PlainYearMonth_0_PlainYearMonth_ptr(
-                                Self::FromFFI(*result.ok()),
-                            ),
-                        )
-                        .0,
+                result_6482::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_PlainYearMonth>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_PlainYearMonth::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_6482::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_6482::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -332,35 +324,37 @@ impl PlainYearMonth {
         ret: *mut result_6482,
         this: *const Self,
         partial: temporal_rs_PartialDate,
-        mut overflow: optional_ArithmeticOverflow,
+        mut overflow: __Cr_optional_15d95<temporal_rs_ArithmeticOverflow>,
     ) {
         let mut result = temporal_rs_PlainYearMonth_with(
             Self::AsFFI(this),
             temporal_rs_PartialDate::AsFFI(&raw const partial),
-            rt::same_bytes::<ArithmeticOverflow_option, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflow_option {
-                    ok: (*optional_ArithmeticOverflow::value(&raw mut overflow)).AsFFI(),
-                    is_ok: true,
-                }
-            } else {
-                ArithmeticOverflow_option { ok: 0, is_ok: false }
-            }),
+            rt::same_bytes::<ArithmeticOverflow_option, usize>(
+                if overflow.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                    ArithmeticOverflow_option {
+                        ok: (*__Cr_optional_15d95::<temporal_rs_ArithmeticOverflow>::__Cr_value_f7c19(
+                            &raw mut overflow,
+                        ))
+                        .AsFFI(),
+                        is_ok: true,
+                    }
+                } else {
+                    ArithmeticOverflow_option { ok: 0, is_ok: false }
+                },
+            ),
         );
         *ret = {
             if result.is_ok {
-                result_6482::new_Ok__unique_ptr_PlainYearMonth_ref(
-                    &mut rt::scoped(Ok__unique_ptr_PlainYearMonth::new(
-                        &mut rt::scoped(
-                            unique_ptr_PlainYearMonth::new_default_delete_PlainYearMonth_0_PlainYearMonth_ptr(
-                                Self::FromFFI(*result.ok()),
-                            ),
-                        )
-                        .0,
+                result_6482::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_PlainYearMonth>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_PlainYearMonth::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_6482::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_6482::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -383,7 +377,7 @@ impl PlainYearMonth {
         let _output = rt::guard(ret);
         let mut write = WriteFromString(ret);
         temporal_rs_PlainYearMonth_month_code(Self::AsFFI(this), &raw mut write);
-        _output.forget();
+        core::mem::forget(_output);
     }
 
     #[inline]
@@ -416,17 +410,17 @@ impl PlainYearMonth {
         let _output = rt::guard(ret);
         let mut write = WriteFromString(ret);
         temporal_rs_PlainYearMonth_era(Self::AsFFI(this), &raw mut write);
-        _output.forget();
+        core::mem::forget(_output);
     }
 
     #[inline]
-    pub unsafe fn era_year(this: *const Self) -> optional_i32 {
+    pub unsafe fn era_year(this: *const Self) -> __Cr_optional_15d95<i32> {
         let result: temporal_rs_PlainYearMonth_era_year_result =
             rt::same_bytes(temporal_rs_PlainYearMonth_era_year(Self::AsFFI(this)));
         if result.is_ok {
-            optional_i32::__Cr_new_i32_ref_0_i32_ref_389_b1f9e(result.ok)
+            __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(result.ok)
         } else {
-            optional_i32::__Cr_new_nullopt_t_c84d6(nullopt)
+            __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt)
         }
     }
 
@@ -446,19 +440,16 @@ impl PlainYearMonth {
         let mut result = temporal_rs_PlainYearMonth_add(Self::AsFFI(this), Duration::AsFFI(duration), overflow.AsFFI());
         *ret = {
             if result.is_ok {
-                result_6482::new_Ok__unique_ptr_PlainYearMonth_ref(
-                    &mut rt::scoped(Ok__unique_ptr_PlainYearMonth::new(
-                        &mut rt::scoped(
-                            unique_ptr_PlainYearMonth::new_default_delete_PlainYearMonth_0_PlainYearMonth_ptr(
-                                Self::FromFFI(*result.ok()),
-                            ),
-                        )
-                        .0,
+                result_6482::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_PlainYearMonth>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_PlainYearMonth::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_6482::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_6482::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -474,19 +465,16 @@ impl PlainYearMonth {
             temporal_rs_PlainYearMonth_subtract(Self::AsFFI(this), Duration::AsFFI(duration), overflow.AsFFI());
         *ret = {
             if result.is_ok {
-                result_6482::new_Ok__unique_ptr_PlainYearMonth_ref(
-                    &mut rt::scoped(Ok__unique_ptr_PlainYearMonth::new(
-                        &mut rt::scoped(
-                            unique_ptr_PlainYearMonth::new_default_delete_PlainYearMonth_0_PlainYearMonth_ptr(
-                                Self::FromFFI(*result.ok()),
-                            ),
-                        )
-                        .0,
+                result_6482::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_PlainYearMonth>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_PlainYearMonth::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_6482::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_6482::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -505,17 +493,16 @@ impl PlainYearMonth {
         );
         *ret = {
             if result.is_ok {
-                result_c981::new_Ok__unique_ptr_Duration_ref(
-                    &mut rt::scoped(Ok__unique_ptr_Duration::new(
-                        &mut rt::scoped(unique_ptr_Duration::new_default_delete_Duration_0_Duration_ptr(
-                            Duration::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_c981::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_Duration>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_Duration::new_165(Duration::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_c981::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_c981::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -534,17 +521,16 @@ impl PlainYearMonth {
         );
         *ret = {
             if result.is_ok {
-                result_c981::new_Ok__unique_ptr_Duration_ref(
-                    &mut rt::scoped(Ok__unique_ptr_Duration::new(
-                        &mut rt::scoped(unique_ptr_Duration::new_default_delete_Duration_0_Duration_ptr(
-                            Duration::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_c981::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_Duration>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_Duration::new_165(Duration::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_c981::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_c981::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -562,12 +548,19 @@ impl PlainYearMonth {
     }
 
     #[inline]
-    pub unsafe fn to_plain_date(ret: *mut result_ad16, this: *const Self, mut day: optional_PartialDate) {
+    pub unsafe fn to_plain_date(
+        ret: *mut result_ad16,
+        this: *const Self,
+        mut day: __Cr_optional_15d95<temporal_rs_PartialDate>,
+    ) {
         let mut result = temporal_rs_PlainYearMonth_to_plain_date(
             Self::AsFFI(this),
-            if __optional_storage_base_PartialDate::has_value(&raw const day.base.base.base.base.base) {
+            if __optional_storage_base_PartialDate::__Cr_has_value_const_8f61d(&raw const day.base.base.base.base.base)
+            {
                 PartialDate_option {
-                    ok: temporal_rs_PartialDate::AsFFI(optional_PartialDate::value(&raw mut day)),
+                    ok: temporal_rs_PartialDate::AsFFI(
+                        __Cr_optional_15d95::<temporal_rs_PartialDate>::__Cr_value_a8d99(&raw mut day),
+                    ),
                     is_ok: true,
                 }
             } else {
@@ -587,9 +580,11 @@ impl PlainYearMonth {
         );
         *ret = {
             if result.is_ok {
-                result_ad16::new_Ok__unique_ptr_PlainDate_ref(&mut rt::scoped(Ok__unique_ptr_PlainDate::new(&mut rt::scoped(unique_ptr_PlainDate::new_default_delete_PlainDate_0_PlainDate_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::FromFFI(*result.ok()))).0)).0)
+                result_ad16::diplomat_new_T_640c7(&mut rt::scoped(Ok_::<unique_ptr_PlainDate>::diplomat_new_T_45ef5(&mut rt::scoped(unique_ptr_PlainDate::new_165(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::FromFFI(*result.ok()))).0)).0)
             } else {
-                result_ad16::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_ad16::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -598,11 +593,11 @@ impl PlainYearMonth {
     pub unsafe fn epoch_ms_for_utc(this: *const Self) -> result_isize_TemporalError {
         let mut result = temporal_rs_PlainYearMonth_epoch_ms_for_utc(Self::AsFFI(this));
         if result.is_ok {
-            result_isize_TemporalError::new(Ok__isize::new_isize_void(*result.ok()))
+            result_isize_TemporalError::diplomat_new_T_863f9(Ok_::<isize>::new_154(*result.ok()))
         } else {
-            result_isize_TemporalError::new_Err__TemporalError_ref(&mut Err__TemporalError::new(
-                &mut temporal_rs_TemporalError::FromFFI(*result.err()),
-            ))
+            result_isize_TemporalError::diplomat_new_Err__TemporalError_ref_96df9(
+                &mut Err_::<temporal_rs_TemporalError>::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())),
+            )
         }
     }
 
@@ -612,13 +607,13 @@ impl PlainYearMonth {
         let _output = rt::guard(ret);
         let mut write = WriteFromString(ret);
         temporal_rs_PlainYearMonth_to_ixdtf_string(Self::AsFFI(this), display_calendar.AsFFI(), &raw mut write);
-        _output.forget();
+        core::mem::forget(_output);
     }
 
     #[inline]
     pub unsafe fn clone(this: *const Self) -> unique_ptr_PlainYearMonth {
         let result = temporal_rs_PlainYearMonth_clone(Self::AsFFI(this));
-        unique_ptr_PlainYearMonth::new_default_delete_PlainYearMonth_0_PlainYearMonth_ptr(Self::FromFFI(result))
+        unique_ptr_PlainYearMonth::new_165(Self::FromFFI(result))
     }
 
     #[inline]

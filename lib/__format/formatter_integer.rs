@@ -9,6 +9,7 @@
 //
 // From third_party/libc++/src/include/__format/formatter_integer.h
 
+use crate::lib::__format::buffer::__output_buffer_i8;
 use crate::lib::__format::format_context::format_context;
 use crate::lib::__format::format_parse_context::format_parse_context;
 use crate::lib::__format::formatter_integral::{
@@ -18,12 +19,10 @@ use crate::lib::__format::formatter_integral::{
     __format_integer_u128_i8_format_context, __format_integer_u32_i8_format_context,
     __format_integer_usize_i8_format_context,
 };
-use crate::lib::__format::parser_std_format_spec::{
-    __fields_integral, __parsed_specifications_i8, __parser_i8, __process_parsed_integer_i8,
-};
+use crate::lib::__format::parser_std_format_spec::{__fields_integral, __parser_i8, __process_parsed_integer_i8};
 use crate::lib::__format::parser_std_format_spec_data::__type_;
-use crate::lib::__iterator::wrap_iter::__wrap_iter_const_i8_ptr;
-use crate::test_::shared::copies::lib::__iterator::back_insert_iterator::back_insert_iterator___output_buffer_i8;
+use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -39,7 +38,7 @@ impl __formatter_integer_i8 {
     pub unsafe fn parse_format_parse_context(
         this: *mut Self,
         __ctx: *mut format_parse_context,
-    ) -> __wrap_iter_const_i8_ptr {
+    ) -> __wrap_iter<*const i8> {
         let result = __parser_i8::__parse_format_parse_context(&raw mut (*this).__parser_, __ctx, __fields_integral);
         __process_parsed_integer_i8(&raw mut (*this).__parser_, c"an integer".as_ptr());
         result
@@ -50,8 +49,8 @@ impl __formatter_integer_i8 {
         self,
         __value: i128,
         __ctx: *mut format_context,
-    ) -> back_insert_iterator___output_buffer_i8 {
-        let specs: __parsed_specifications_i8 = self.__parser_.__get_parsed_std_specifications_format_context(__ctx);
+    ) -> back_insert_iterator<__output_buffer_i8> {
+        let specs = self.__parser_.__get_parsed_std_specifications_format_context(__ctx);
         if specs.__std_.__type_ == __type_::__char {
             return __format_char_i8_i128_dbb0(__value, format_context::out(__ctx), specs);
         }
@@ -64,8 +63,8 @@ impl __formatter_integer_i8 {
         self,
         __value: i32,
         __ctx: *mut format_context,
-    ) -> back_insert_iterator___output_buffer_i8 {
-        let specs: __parsed_specifications_i8 = self.__parser_.__get_parsed_std_specifications_format_context(__ctx);
+    ) -> back_insert_iterator<__output_buffer_i8> {
+        let specs = self.__parser_.__get_parsed_std_specifications_format_context(__ctx);
         if specs.__std_.__type_ == __type_::__char {
             return __format_char_i8_i32_8d47(__value, format_context::out(__ctx), specs);
         }
@@ -78,8 +77,8 @@ impl __formatter_integer_i8 {
         self,
         __value: i64,
         __ctx: *mut format_context,
-    ) -> back_insert_iterator___output_buffer_i8 {
-        let specs: __parsed_specifications_i8 = self.__parser_.__get_parsed_std_specifications_format_context(__ctx);
+    ) -> back_insert_iterator<__output_buffer_i8> {
+        let specs = self.__parser_.__get_parsed_std_specifications_format_context(__ctx);
         if specs.__std_.__type_ == __type_::__char {
             return __format_char_i8_i64_0e89(__value, format_context::out(__ctx), specs);
         }
@@ -92,8 +91,8 @@ impl __formatter_integer_i8 {
         self,
         __value: u128,
         __ctx: *mut format_context,
-    ) -> back_insert_iterator___output_buffer_i8 {
-        let specs: __parsed_specifications_i8 = self.__parser_.__get_parsed_std_specifications_format_context(__ctx);
+    ) -> back_insert_iterator<__output_buffer_i8> {
+        let specs = self.__parser_.__get_parsed_std_specifications_format_context(__ctx);
         if specs.__std_.__type_ == __type_::__char {
             return __format_char_i8_u128_7b56(__value, format_context::out(__ctx), specs);
         }
@@ -106,8 +105,8 @@ impl __formatter_integer_i8 {
         self,
         __value: u32,
         __ctx: *mut format_context,
-    ) -> back_insert_iterator___output_buffer_i8 {
-        let specs: __parsed_specifications_i8 = self.__parser_.__get_parsed_std_specifications_format_context(__ctx);
+    ) -> back_insert_iterator<__output_buffer_i8> {
+        let specs = self.__parser_.__get_parsed_std_specifications_format_context(__ctx);
         if specs.__std_.__type_ == __type_::__char {
             return __format_char_i8_u32_3e71(__value, format_context::out(__ctx), specs);
         }
@@ -120,8 +119,8 @@ impl __formatter_integer_i8 {
         self,
         __value: u64,
         __ctx: *mut format_context,
-    ) -> back_insert_iterator___output_buffer_i8 {
-        let specs: __parsed_specifications_i8 = self.__parser_.__get_parsed_std_specifications_format_context(__ctx);
+    ) -> back_insert_iterator<__output_buffer_i8> {
+        let specs = self.__parser_.__get_parsed_std_specifications_format_context(__ctx);
         if specs.__std_.__type_ == __type_::__char {
             return __format_char_i8_u64_17dd(__value, format_context::out(__ctx), specs);
         }

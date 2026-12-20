@@ -5,13 +5,20 @@
 // From test/unittests/base/region-allocator-unittest.cc
 
 use crate::include::v8_internal::{KB, MB};
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__tree::__tree_const_iterator_Region_ptr_f53d;
-use crate::lib::set::set_Region_ptr_AddressEndOrder;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_f0b4_ff0b4, make_unique_T_712, unique_ptr_2aeb, unique_ptr_4619, unique_ptr_4b1d, unique_ptr_5495,
+    unique_ptr_5707, unique_ptr_5732, unique_ptr_6366, unique_ptr_646a, unique_ptr_7ca4, unique_ptr_b7af,
+    unique_ptr_b905, unique_ptr_bb98, unique_ptr_d3c7, unique_ptr_d4b7, unique_ptr_e824, unique_ptr_ea1a,
+    unique_ptr_f5a2,
+};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_Region_ptr_f53d};
+use crate::lib::set::{set_Region_ptr_AddressEndOrder, set_usize};
 use crate::lib::string::string;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::{
     CmpEQImpl_usize_usize, CmpLEImpl_usize_usize, CmpLTImpl_usize_usize, CmpNEImpl_usize_usize, V8_Fatal,
+    base_CmpEQImpl_T_T_424_cac85,
 };
 use crate::src::base::macros::{IsAligned_usize_usize, RoundDown_usize};
 use crate::src::base::region_allocator::{
@@ -19,22 +26,12 @@ use crate::src::base::region_allocator::{
 };
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::copies::base::logging::{CmpEQImpl_d0a9, CmpEQImpl_usize_i32};
-use crate::src::copies::lib::set::set_usize;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_938b_712_9938b, __Cr_unique_ptr_f0b4_ff0b4, make_unique_0a62, make_unique_131f, make_unique_22c7,
-    make_unique_2b47, make_unique_2ca9, make_unique_33f5, make_unique_36df, make_unique_3b1d, make_unique_4201,
-    make_unique_48c0, make_unique_5f4f, make_unique_6e45, make_unique_9fb0, make_unique_ae04, make_unique_b165,
-    make_unique_bb1a, make_unique_c0bb, unique_ptr_2aeb, unique_ptr_4619, unique_ptr_4b1d, unique_ptr_5495,
-    unique_ptr_5707, unique_ptr_5732, unique_ptr_6366, unique_ptr_646a, unique_ptr_7ca4, unique_ptr_b7af,
-    unique_ptr_b905, unique_ptr_bb98, unique_ptr_d3c7, unique_ptr_d4b7, unique_ptr_e824, unique_ptr_ea1a,
-    unique_ptr_f5a2,
-};
-use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_3854, CmpEQImpl_50fb, CmpNEImpl_8ba2};
+use crate::test_::unittests::copies::src::base::logging::CmpNEImpl_8ba2;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     FLAGS_gtest_random_seed, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -87,9 +84,9 @@ impl RegionAllocatorTest_SimpleAllocateRegionAt_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 16;
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
-        let kEnd: usize = kBegin.wrapping_add(kSize);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
+        let kEnd = kBegin.wrapping_add(kSize);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -152,7 +149,7 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateRegionAt_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b905);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleAllocateRegionAt".as_ptr(),
@@ -165,7 +162,7 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateRegionAt_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -174,16 +171,18 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateRegionAt_Test_test_info_()
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 20,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 20,
             ),
             unique_ptr_b905::release({
-                *t_4.p() = make_unique_ae04();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_SimpleAllocateRegionAt_Test>>(
+                    TestFactoryImpl::<RegionAllocatorTest_SimpleAllocateRegionAt_Test>::internal_new_bb6ac(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -241,9 +240,9 @@ impl RegionAllocatorTest_SimpleAllocateRegion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 16;
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
-        let kEnd: usize = kBegin.wrapping_add(kSize);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
+        let kEnd = kBegin.wrapping_add(kSize);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -294,7 +293,7 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateRegion_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d3c7);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleAllocateRegion".as_ptr(),
@@ -307,7 +306,7 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateRegion_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -316,16 +315,18 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateRegion_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 54,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 54,
             ),
             unique_ptr_d3c7::release({
-                *t_4.p() = make_unique_c0bb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_SimpleAllocateRegion_Test>>(
+                    TestFactoryImpl::<RegionAllocatorTest_SimpleAllocateRegion_Test>::internal_new_21e00(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -384,8 +385,8 @@ impl RegionAllocatorTest_SimpleAllocateAlignedRegion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 16;
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -411,7 +412,7 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e824);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleAllocateAlignedRegion".as_ptr(),
@@ -424,7 +425,7 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -433,16 +434,18 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_test_in
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 83,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 83,
             ),
             unique_ptr_e824::release({
-                *t_4.p() = make_unique_bb1a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_SimpleAllocateAlignedRegion_Test>>(
+                    TestFactoryImpl::<RegionAllocatorTest_SimpleAllocateAlignedRegion_Test>::internal_new_0e5fe(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -506,9 +509,9 @@ impl RegionAllocatorTest_AllocateRegionRandom_Test {
         let kPageSize = (8 * KB) as usize;
         let kPageCountLog: usize = 16;
         let kPageCount: usize = 1usize.wrapping_shl(kPageCountLog as u32);
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
         let kBegin = (153 * MB) as usize;
-        let kEnd: usize = kBegin.wrapping_add(kSize);
+        let kEnd = kBegin.wrapping_add(kSize);
         rt::local!(rng, RandomNumberGenerator);
         RandomNumberGenerator::ctor_isize(rng, *FLAGS_gtest_random_seed.p() as isize);
         rt::local!(ra, RegionAllocator);
@@ -518,11 +521,11 @@ impl RegionAllocatorTest_AllocateRegionRandom_Test {
         set_usize::ctor(allocated_pages);
         let _allocated_pages = rt::guard(allocated_pages);
         // The page addresses must be randomized this number of allocated pages.
-        let kRandomizationLimit: usize = (*ra).max_load_for_randomization_ / kPageSize;
+        let kRandomizationLimit = (*ra).max_load_for_randomization_ / kPageSize;
         let _cmp = CmpLTImpl_usize_usize(kRandomizationLimit, kPageCount);
         rt::check!(_cmp, V8_Fatal, c"kRandomizationLimit < kPageCount");
         let mut last_address = kBegin;
-        let mut saw_randomized_pages: bool = false;
+        let mut saw_randomized_pages = false;
         for i in 0..kPageCount {
             let address = RegionAllocator::AllocateRegion_RandomNumberGenerator_ptr(ra, rng, kPageSize);
             let _cmp = CmpNEImpl_usize_usize(address, RegionAllocator::kAllocationFailure);
@@ -532,8 +535,10 @@ impl RegionAllocatorTest_AllocateRegionRandom_Test {
             rt::check!(_cmp, V8_Fatal, c"kBegin <= address");
             let _cmp = CmpLTImpl_usize_usize(address, kEnd);
             rt::check!(_cmp, V8_Fatal, c"address < kEnd");
-            let _cmp =
-                CmpEQImpl_3854(set_usize::find(allocated_pages, &raw const address), set_usize::end(allocated_pages));
+            let _cmp = base_CmpEQImpl_T_T_424_cac85::<usize>(
+                set_usize::find_usize_ref(allocated_pages, &raw const address),
+                set_usize::__Cr_end_f4c17::<__Cr___tree_node_c55ed<usize, usize>>(allocated_pages),
+            );
             rt::check!(_cmp, V8_Fatal, c"allocated_pages.find(address) == allocated_pages.end()");
             set_usize::__Cr_insert_usize_ref_aaf95(allocated_pages, &raw const address);
             saw_randomized_pages |= address < last_address;
@@ -560,7 +565,7 @@ pub unsafe fn start_RegionAllocatorTest_AllocateRegionRandom_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb98);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateRegionRandom".as_ptr(),
@@ -573,7 +578,7 @@ pub unsafe fn start_RegionAllocatorTest_AllocateRegionRandom_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -582,16 +587,18 @@ pub unsafe fn start_RegionAllocatorTest_AllocateRegionRandom_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 104,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 104,
             ),
             unique_ptr_bb98::release({
-                *t_4.p() = make_unique_6e45();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_AllocateRegionRandom_Test>>(
+                    TestFactoryImpl::<RegionAllocatorTest_AllocateRegionRandom_Test>::internal_new_b8643(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -649,8 +656,8 @@ impl RegionAllocatorTest_AllocateBigRegions_Test {
         let kPageSize = (4 * KB) as usize;
         let kPageCountLog: usize = 10;
         let kPageCount: usize = 1usize.wrapping_shl(kPageCountLog as u32).wrapping_sub(1);
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -678,9 +685,8 @@ impl RegionAllocatorTest_AllocateBigRegions_Test {
         rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure");
         // Try to free one page and ensure that we are able to allocate it again.
         for i in 0..kPageCountLog {
-            let size: usize = kPageSize.wrapping_mul(1usize.wrapping_shl(i as u32));
-            let address: usize =
-                kBegin.wrapping_add(kPageSize.wrapping_mul(1usize.wrapping_shl(i as u32).wrapping_sub(1)));
+            let size = kPageSize.wrapping_mul(1usize.wrapping_shl(i as u32));
+            let address = kBegin.wrapping_add(kPageSize.wrapping_mul(1usize.wrapping_shl(i as u32).wrapping_sub(1)));
             let _cmp = CmpEQImpl_usize_usize(
                 RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
                 size,
@@ -705,7 +711,7 @@ pub unsafe fn start_RegionAllocatorTest_AllocateBigRegions_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ca4);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateBigRegions".as_ptr(),
@@ -718,7 +724,7 @@ pub unsafe fn start_RegionAllocatorTest_AllocateBigRegions_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -727,16 +733,18 @@ pub unsafe fn start_RegionAllocatorTest_AllocateBigRegions_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 148,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 148,
             ),
             unique_ptr_7ca4::release({
-                *t_4.p() = make_unique_131f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_AllocateBigRegions_Test>>(
+                    TestFactoryImpl::<RegionAllocatorTest_AllocateBigRegions_Test>::internal_new_e4524(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -797,8 +805,8 @@ impl RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test {
         let kPageSize = (4 * KB) as usize;
         let kPageCountLog: usize = 10;
         let kPageCount: usize = 1usize.wrapping_shl(kPageCountLog as u32);
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -867,7 +875,7 @@ pub unsafe fn start_RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d4b7);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeLeftToRightCoalecsingRegions".as_ptr(),
@@ -880,7 +888,7 @@ pub unsafe fn start_RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -889,16 +897,20 @@ pub unsafe fn start_RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_t
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 178,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 178,
             ),
             unique_ptr_d4b7::release({
-                *t_4.p() = make_unique_36df();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test>,
+                >(TestFactoryImpl::<
+                    RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test,
+                >::internal_new_ed7c0());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -961,8 +973,8 @@ impl RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test {
         let kPageSize = (4 * KB) as usize;
         let kPageCountLog: usize = 10;
         let kPageCount: usize = 1usize.wrapping_shl(kPageCountLog as u32);
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -985,7 +997,7 @@ impl RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test {
         // Free pages with even indices left-to-right.
         let mut i: usize = 0;
         while i < kPageCount {
-            let address: usize = kBegin.wrapping_add(kPageSize.wrapping_mul(i));
+            let address = kBegin.wrapping_add(kPageSize.wrapping_mul(i));
             let _cmp = CmpEQImpl_usize_usize(
                 RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
                 kPageSize,
@@ -996,7 +1008,7 @@ impl RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test {
         // Free pages with odd indices right-to-left.
         let mut i: usize = 1;
         while i < kPageCount {
-            let address: usize = kBegin.wrapping_add(kPageSize.wrapping_mul(kPageCount.wrapping_sub(i)));
+            let address = kBegin.wrapping_add(kPageSize.wrapping_mul(kPageCount.wrapping_sub(i)));
             let _cmp = CmpEQImpl_usize_usize(
                 RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
                 kPageSize,
@@ -1025,7 +1037,7 @@ impl RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test {
         // Free all the double-sized pages.
         let mut i: usize = 0;
         while i < kPageCount {
-            let address: usize = kBegin.wrapping_add(kPageSize.wrapping_mul(i));
+            let address = kBegin.wrapping_add(kPageSize.wrapping_mul(i));
             let _cmp = CmpEQImpl_usize_usize(
                 RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
                 kPageSize.wrapping_mul(2),
@@ -1052,7 +1064,7 @@ pub unsafe fn start_RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ea1a);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeRightToLeftCoalecsingRegions".as_ptr(),
@@ -1065,7 +1077,7 @@ pub unsafe fn start_RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1074,16 +1086,20 @@ pub unsafe fn start_RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_t
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 212,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 212,
             ),
             unique_ptr_ea1a::release({
-                *t_4.p() = make_unique_2b47();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test>,
+                >(TestFactoryImpl::<
+                    RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test,
+                >::internal_new_d4df9());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1140,8 +1156,8 @@ impl RegionAllocatorTest_Fragmentation_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (64 * KB) as usize;
         let kPageCount: usize = 9;
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -1175,11 +1191,13 @@ impl RegionAllocatorTest_Fragmentation_Test {
         ];
         let _cmp = CmpEQImpl_usize_usize(kPageCount, size_of::<[i8; 9]>());
         rt::check!(_cmp, V8_Fatal, c"kPageCount == (sizeof(ArraySizeHelper(testcase)))");
-        let _cmp =
-            CmpEQImpl_usize_usize(set_Region_ptr_AddressEndOrder::size(&raw const (*ra).all_regions_), kPageCount);
+        let _cmp = CmpEQImpl_usize_usize(
+            set_Region_ptr_AddressEndOrder::__Cr_size_const_35003(&raw const (*ra).all_regions_),
+            kPageCount,
+        );
         rt::check!(_cmp, V8_Fatal, c"ra.all_regions_.size() == kPageCount");
         for i in 0..kPageCount {
-            let address: usize = kBegin.wrapping_add(
+            let address = kBegin.wrapping_add(
                 kPageSize.wrapping_mul(
                     (*(&raw mut testcase as *mut RegionAllocatorTest_Fragmentation_Test_TestBody_Struct).add(i))
                         .page_index_to_free,
@@ -1191,7 +1209,7 @@ impl RegionAllocatorTest_Fragmentation_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == kPageSize");
             let _cmp = CmpEQImpl_usize_usize(
-                set_Region_ptr_AddressEndOrder::size(&raw const (*ra).all_regions_),
+                set_Region_ptr_AddressEndOrder::__Cr_size_const_35003(&raw const (*ra).all_regions_),
                 (*(&raw mut testcase as *mut RegionAllocatorTest_Fragmentation_Test_TestBody_Struct).add(i))
                     .expected_page_count,
             );
@@ -1210,47 +1228,50 @@ impl RegionAllocatorTest_Fragmentation_Test {
 pub static RegionAllocatorTest_Fragmentation_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RegionAllocatorTest_Fragmentation_Test_test_info_() {
-    *RegionAllocatorTest_Fragmentation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6366);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Fragmentation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *RegionAllocatorTest_Fragmentation_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_6366);
+            string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Fragmentation".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        261,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                     261,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                261,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                261,
-            ),
-            unique_ptr_6366::release({
-                *t_4.p() = make_unique_b165();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                    261,
+                ),
+                unique_ptr_6366::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_Fragmentation_Test>>(
+                        TestFactoryImpl::<RegionAllocatorTest_Fragmentation_Test>::internal_new_d16bf(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl RegionAllocatorTest_Fragmentation_Test {
@@ -1311,9 +1332,9 @@ impl RegionAllocatorTest_FindRegion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 16;
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
-        let kEnd: usize = kBegin.wrapping_add(kSize);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
+        let kEnd = kBegin.wrapping_add(kSize);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -1336,42 +1357,59 @@ impl RegionAllocatorTest_FindRegion_Test {
             RegionAllocator::kAllocationFailure,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure");
-        let _cmp = CmpEQImpl_50fb(
+        let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
             RegionAllocator::FindRegion(ra, kBegin.wrapping_sub(1)),
-            set_Region_ptr_AddressEndOrder::end(&raw mut (*ra).all_regions_),
+            set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
+                __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
+            >(&raw mut (*ra).all_regions_),
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kBegin - 1) == ra.all_regions_.end()");
-        let _cmp = CmpEQImpl_50fb(
+        let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
             RegionAllocator::FindRegion(ra, kBegin.wrapping_sub(kPageSize)),
-            set_Region_ptr_AddressEndOrder::end(&raw mut (*ra).all_regions_),
+            set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
+                __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
+            >(&raw mut (*ra).all_regions_),
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kBegin - kPageSize) == ra.all_regions_.end()");
-        let _cmp = CmpEQImpl_50fb(
+        let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
             RegionAllocator::FindRegion(ra, kBegin / 2),
-            set_Region_ptr_AddressEndOrder::end(&raw mut (*ra).all_regions_),
+            set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
+                __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
+            >(&raw mut (*ra).all_regions_),
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kBegin / 2) == ra.all_regions_.end()");
-        let _cmp = CmpEQImpl_50fb(
+        let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
             RegionAllocator::FindRegion(ra, kEnd),
-            set_Region_ptr_AddressEndOrder::end(&raw mut (*ra).all_regions_),
+            set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
+                __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
+            >(&raw mut (*ra).all_regions_),
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kEnd) == ra.all_regions_.end()");
-        let _cmp = CmpEQImpl_50fb(
+        let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
             RegionAllocator::FindRegion(ra, kEnd.wrapping_add(kPageSize)),
-            set_Region_ptr_AddressEndOrder::end(&raw mut (*ra).all_regions_),
+            set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
+                __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
+            >(&raw mut (*ra).all_regions_),
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kEnd + kPageSize) == ra.all_regions_.end()");
-        let _cmp = CmpEQImpl_50fb(
+        let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
             RegionAllocator::FindRegion(ra, kEnd.wrapping_mul(2)),
-            set_Region_ptr_AddressEndOrder::end(&raw mut (*ra).all_regions_),
+            set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
+                __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
+            >(&raw mut (*ra).all_regions_),
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kEnd * 2) == ra.all_regions_.end()");
         let mut address = kBegin;
         while address < kEnd {
             let region_iter = RegionAllocator::FindRegion(ra, address);
-            let _cmp = CmpNEImpl_8ba2(region_iter, set_Region_ptr_AddressEndOrder::end(&raw mut (*ra).all_regions_));
+            let _cmp = CmpNEImpl_8ba2(
+                region_iter,
+                set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
+                    __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
+                >(&raw mut (*ra).all_regions_),
+            );
             rt::check!(_cmp, V8_Fatal, c"region_iter != ra.all_regions_.end()");
-            let region = *__tree_const_iterator_Region_ptr_f53d::op_deref(&raw const region_iter);
+            let region = *__tree_const_iterator_Region_ptr_f53d::__Cr_op_deref_const_5e1ef(&raw const region_iter);
             let region_start = RoundDown_usize(address, kPageSize as isize);
             let _cmp = CmpEQImpl_usize_usize((*region).base.begin(), region_start);
             rt::check!(_cmp, V8_Fatal, c"region->begin() == region_start");
@@ -1392,7 +1430,7 @@ pub unsafe fn start_RegionAllocatorTest_FindRegion_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4619);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FindRegion".as_ptr(),
@@ -1405,7 +1443,7 @@ pub unsafe fn start_RegionAllocatorTest_FindRegion_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1414,16 +1452,20 @@ pub unsafe fn start_RegionAllocatorTest_FindRegion_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 308,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 308,
             ),
             unique_ptr_4619::release({
-                *t_4.p() = make_unique_22c7();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_FindRegion_Test>>(TestFactoryImpl::<
+                        RegionAllocatorTest_FindRegion_Test,
+                    >::internal_new_cc57d(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1480,14 +1522,14 @@ impl RegionAllocatorTest_TrimRegion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 64;
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
-        let address: usize = kBegin.wrapping_add(13usize.wrapping_mul(kPageSize));
+        let address = kBegin.wrapping_add(13usize.wrapping_mul(kPageSize));
         let mut size: usize = 37usize.wrapping_mul(kPageSize);
-        let mut free_size: usize = kSize.wrapping_sub(size);
+        let mut free_size = kSize.wrapping_sub(size);
         rt::check!(
             RegionAllocator::AllocateRegionAt(ra, address, size, region_allocator_region_state::kAllocated),
             V8_Fatal,
@@ -1530,7 +1572,7 @@ pub unsafe fn start_RegionAllocatorTest_TrimRegion_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b7af);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TrimRegion".as_ptr(),
@@ -1543,7 +1585,7 @@ pub unsafe fn start_RegionAllocatorTest_TrimRegion_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1552,16 +1594,20 @@ pub unsafe fn start_RegionAllocatorTest_TrimRegion_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 347,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 347,
             ),
             unique_ptr_b7af::release({
-                *t_4.p() = make_unique_3b1d();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_TrimRegion_Test>>(TestFactoryImpl::<
+                        RegionAllocatorTest_TrimRegion_Test,
+                    >::internal_new_5a893(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1621,8 +1667,8 @@ impl RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 8;
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -1720,7 +1766,7 @@ pub unsafe fn start_RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4b1d);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreeRegionReportsMergedFreeRegion".as_ptr(),
@@ -1733,7 +1779,7 @@ pub unsafe fn start_RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1742,16 +1788,20 @@ pub unsafe fn start_RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_t
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 377,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 377,
             ),
             unique_ptr_4b1d::release({
-                *t_4.p() = __Cr_make_unique_938b_712_9938b();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test>,
+                >(TestFactoryImpl::<
+                    RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test,
+                >::internal_new_95464());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1808,13 +1858,13 @@ impl RegionAllocatorTest_TryGrowRegion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 60;
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the main region in the middle of the reservation initially.
-        let address: usize = kBegin.wrapping_add(10usize.wrapping_mul(kPageSize));
+        let address = kBegin.wrapping_add(10usize.wrapping_mul(kPageSize));
         let size: usize = 10usize.wrapping_mul(kPageSize);
         rt::check!(
             RegionAllocator::AllocateRegionAt(ra, address, size, region_allocator_region_state::kAllocated),
@@ -1878,47 +1928,50 @@ impl RegionAllocatorTest_TryGrowRegion_Test {
 pub static RegionAllocatorTest_TryGrowRegion_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RegionAllocatorTest_TryGrowRegion_Test_test_info_() {
-    *RegionAllocatorTest_TryGrowRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2aeb);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TryGrowRegion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *RegionAllocatorTest_TryGrowRegion_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_2aeb);
+            string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"TryGrowRegion".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        412,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                     412,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                412,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                412,
-            ),
-            unique_ptr_2aeb::release({
-                *t_4.p() = make_unique_48c0();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                    412,
+                ),
+                unique_ptr_2aeb::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_TryGrowRegion_Test>>(
+                        TestFactoryImpl::<RegionAllocatorTest_TryGrowRegion_Test>::internal_new_4e34c(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl RegionAllocatorTest_TryGrowRegion_Test {
@@ -1974,13 +2027,13 @@ impl RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 60;
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the main region in the middle of the reservation initially.
-        let address: usize = kBegin.wrapping_add(10usize.wrapping_mul(kPageSize));
+        let address = kBegin.wrapping_add(10usize.wrapping_mul(kPageSize));
         let size: usize = 10usize.wrapping_mul(kPageSize);
         rt::check!(
             RegionAllocator::AllocateRegionAt(ra, address, size, region_allocator_region_state::kAllocated),
@@ -2026,7 +2079,7 @@ pub unsafe fn start_RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5732);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryGrowRegionLimitedByOtherRegion".as_ptr(),
@@ -2039,7 +2092,7 @@ pub unsafe fn start_RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2048,16 +2101,20 @@ pub unsafe fn start_RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_t
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 446,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 446,
             ),
             unique_ptr_5732::release({
-                *t_4.p() = make_unique_9fb0();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test>,
+                >(TestFactoryImpl::<
+                    RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test,
+                >::internal_new_cc8d3());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2117,8 +2174,8 @@ impl RegionAllocatorTest_AllocatRegionWithGrowingHint_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 80;
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -2195,7 +2252,7 @@ pub unsafe fn start_RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f5a2);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocatRegionWithGrowingHint".as_ptr(),
@@ -2208,7 +2265,7 @@ pub unsafe fn start_RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2217,16 +2274,18 @@ pub unsafe fn start_RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_test_i
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 472,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 472,
             ),
             unique_ptr_f5a2::release({
-                *t_4.p() = make_unique_4201();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_AllocatRegionWithGrowingHint_Test>>(
+                    TestFactoryImpl::<RegionAllocatorTest_AllocatRegionWithGrowingHint_Test>::internal_new_5b10f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2283,12 +2342,12 @@ impl RegionAllocatorTest_AllocateExcluded_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 64;
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
-        let address: usize = kBegin.wrapping_add(13usize.wrapping_mul(kPageSize));
+        let address = kBegin.wrapping_add(13usize.wrapping_mul(kPageSize));
         let size: usize = 37usize.wrapping_mul(kPageSize);
         rt::check!(
             RegionAllocator::AllocateRegionAt(ra, address, size, region_allocator_region_state::kExcluded),
@@ -2303,7 +2362,7 @@ impl RegionAllocatorTest_AllocateExcluded_Test {
         );
         let region_iter = RegionAllocator::FindRegion(ra, address);
         rt::check!(
-            RegionAllocator_Region::is_excluded(*__tree_const_iterator_Region_ptr_f53d::op_deref(
+            RegionAllocator_Region::is_excluded(*__tree_const_iterator_Region_ptr_f53d::__Cr_op_deref_const_5e1ef(
                 &raw const region_iter
             )),
             V8_Fatal,
@@ -2323,47 +2382,50 @@ impl RegionAllocatorTest_AllocateExcluded_Test {
 pub static RegionAllocatorTest_AllocateExcluded_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RegionAllocatorTest_AllocateExcluded_Test_test_info_() {
-    *RegionAllocatorTest_AllocateExcluded_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5495);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AllocateExcluded".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *RegionAllocatorTest_AllocateExcluded_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_5495);
+            string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AllocateExcluded".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        498,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                     498,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                498,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                498,
-            ),
-            unique_ptr_5495::release({
-                *t_4.p() = make_unique_0a62();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                    498,
+                ),
+                unique_ptr_5495::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_AllocateExcluded_Test>>(
+                        TestFactoryImpl::<RegionAllocatorTest_AllocateExcluded_Test>::internal_new_3be2f(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl RegionAllocatorTest_AllocateExcluded_Test {
@@ -2418,7 +2480,7 @@ impl RegionAllocatorTest_GetLargestFreeRegionSize_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 10;
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
         let kBegin: usize = 0;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
@@ -2464,7 +2526,7 @@ pub unsafe fn start_RegionAllocatorTest_GetLargestFreeRegionSize_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5707);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetLargestFreeRegionSize".as_ptr(),
@@ -2477,7 +2539,7 @@ pub unsafe fn start_RegionAllocatorTest_GetLargestFreeRegionSize_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2486,16 +2548,18 @@ pub unsafe fn start_RegionAllocatorTest_GetLargestFreeRegionSize_Test_test_info_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 522,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 522,
             ),
             unique_ptr_5707::release({
-                *t_4.p() = make_unique_2ca9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_GetLargestFreeRegionSize_Test>>(
+                    TestFactoryImpl::<RegionAllocatorTest_GetLargestFreeRegionSize_Test>::internal_new_905b9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2554,8 +2618,8 @@ impl RegionAllocatorTest_InvalidAllocationSizes_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 16;
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -2617,7 +2681,7 @@ pub unsafe fn start_RegionAllocatorTest_InvalidAllocationSizes_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_646a);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidAllocationSizes".as_ptr(),
@@ -2630,7 +2694,7 @@ pub unsafe fn start_RegionAllocatorTest_InvalidAllocationSizes_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2639,16 +2703,18 @@ pub unsafe fn start_RegionAllocatorTest_InvalidAllocationSizes_Test_test_info_()
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 544,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 544,
             ),
             unique_ptr_646a::release({
-                *t_4.p() = make_unique_5f4f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_InvalidAllocationSizes_Test>>(
+                    TestFactoryImpl::<RegionAllocatorTest_InvalidAllocationSizes_Test>::internal_new_06c37(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2708,8 +2774,8 @@ impl RegionAllocatorTest_InvalidTrimAndGrow_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 16;
-        let kSize: usize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin: usize = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kBegin = kPageSize.wrapping_mul(153);
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -2804,7 +2870,7 @@ pub unsafe fn start_RegionAllocatorTest_InvalidTrimAndGrow_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f0b4_ff0b4);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidTrimAndGrow".as_ptr(),
@@ -2817,7 +2883,7 @@ pub unsafe fn start_RegionAllocatorTest_InvalidTrimAndGrow_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2826,16 +2892,18 @@ pub unsafe fn start_RegionAllocatorTest_InvalidTrimAndGrow_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 576,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 576,
             ),
             __Cr_unique_ptr_f0b4_ff0b4::release({
-                *t_4.p() = make_unique_33f5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_InvalidTrimAndGrow_Test>>(
+                    TestFactoryImpl::<RegionAllocatorTest_InvalidTrimAndGrow_Test>::internal_new_11e0b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

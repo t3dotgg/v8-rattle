@@ -30,7 +30,7 @@ pub unsafe fn RoundUpLen(len: u32) -> u32 {
         return RoundUp(len as i32, 2) as u32;
     }
     // Keep the 4 or 5 most significant non-zero bits.
-    let mut shift: i32 = BitLength(len as i32).wrapping_sub(5);
+    let mut shift = BitLength(len as i32).wrapping_sub(5);
     if len.wrapping_shr(shift as u32) >= 0x18 {
         shift = shift.wrapping_add(1);
     }
@@ -177,7 +177,7 @@ impl ProcessorImpl {
             Self::AddWorkEstimate(this, Digits::len(&raw mut X).wrapping_mul(Digits::len(&raw mut Y)) as usize);
             return;
         }
-        let n2: u32 = n >> 1;
+        let n2 = n >> 1;
         let X0 = Digits::new_Digits(X, 0, n2);
         let X1 = Digits::new_Digits(X, n2, n2);
         let Y0 = Digits::new_Digits(Y, 0, n2);
@@ -194,7 +194,7 @@ impl ProcessorImpl {
         let mut P2 = RWDigits::new_RWDigits(scratch, n, n);
         Self::KaratsubaMain(this, P2, X1, Y1, scratch_for_recursion, n2);
         let mut Z2 = RWDigits::op_add(&raw mut Z, n);
-        let end: u32 = Digits::len(&raw mut Z2.base).min(Digits::len(&raw mut P2.base));
+        let end = Digits::len(&raw mut Z2.base).min(Digits::len(&raw mut P2.base));
         for i in 0..end {
             RWDigits_WritableDigitReference::op_assign_WritableDigitReference_ref(
                 &mut RWDigits::op_index(&raw mut Z2, i),

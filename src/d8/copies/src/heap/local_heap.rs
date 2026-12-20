@@ -10,7 +10,7 @@ use crate::src::d8::d8::{
 };
 use crate::src::heap::base::stack::Stack;
 use crate::src::heap::heap::Heap;
-use crate::src::heap::local_heap::LocalHeap;
+use crate::src::heap::local_heap::{LocalHeap, LocalHeap_ExecuteMainThreadWhileParked_Lambda};
 use crate::src::heap::parked_scope::ParkedScope;
 
 impl LocalHeap {
@@ -75,7 +75,7 @@ impl LocalHeap {
         let _callback = rt::guard(&raw mut callback);
         Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_2a4d8(
             Heap::stack(Self::heap(this)),
-            internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_159f7 {
+            LocalHeap_ExecuteMainThreadWhileParked_Lambda::<Shell_WorkerTerminateAndWait_Lambda> {
                 this_: this,
                 callback: Shell_WorkerTerminateAndWait_Lambda::new(&raw mut callback),
             },
@@ -89,7 +89,7 @@ impl LocalHeap {
     ) {
         Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_f34fb(
             Heap::stack(Self::heap(this)),
-            internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_72d29 { this_: this, callback },
+            LocalHeap_ExecuteMainThreadWhileParked_Lambda::<Shell_QuitOnce_Lambda> { this_: this, callback },
         );
     }
 
@@ -100,7 +100,10 @@ impl LocalHeap {
     ) {
         Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_7d9c8(
             Heap::stack(Self::heap(this)),
-            internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_bdc04 { this_: this, callback },
+            LocalHeap_ExecuteMainThreadWhileParked_Lambda::<WaitForAllWorkerAndIsolateThreads_Lambda> {
+                this_: this,
+                callback,
+            },
         );
     }
 
@@ -111,7 +114,10 @@ impl LocalHeap {
     ) {
         Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_c2f05(
             Heap::stack(Self::heap(this)),
-            internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_ad24c { this_: this, callback },
+            LocalHeap_ExecuteMainThreadWhileParked_Lambda::<JoinAllWorkerAndIsolateThreads_Lambda> {
+                this_: this,
+                callback,
+            },
         );
     }
 
@@ -122,56 +128,21 @@ impl LocalHeap {
     ) {
         Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_944a6(
             Heap::stack(Self::heap(this)),
-            internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_05db6 { this_: this, callback },
+            LocalHeap_ExecuteMainThreadWhileParked_Lambda::<Shell_Main_Lambda> { this_: this, callback },
         );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_bdc04 {
-    pub this_: *mut LocalHeap,
-    pub callback: WaitForAllWorkerAndIsolateThreads_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_05db6 {
-    pub this_: *mut LocalHeap,
-    pub callback: Shell_Main_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_159f7 {
-    pub this_: *mut LocalHeap,
-    pub callback: Shell_WorkerTerminateAndWait_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_72d29 {
-    pub this_: *mut LocalHeap,
-    pub callback: Shell_QuitOnce_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_ad24c {
-    pub this_: *mut LocalHeap,
-    pub callback: JoinAllWorkerAndIsolateThreads_Lambda,
-}
-
-impl rt::Destroy for internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_159f7 {
+impl rt::Destroy for LocalHeap_ExecuteMainThreadWhileParked_Lambda<Shell_WorkerTerminateAndWait_Lambda> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_159f7) {
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_159f7::dtor(this)
+    unsafe fn destroy(this: *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<Shell_WorkerTerminateAndWait_Lambda>) {
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<Shell_WorkerTerminateAndWait_Lambda>::dtor(this)
     }
 }
 
-impl internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_159f7 {
+impl LocalHeap_ExecuteMainThreadWhileParked_Lambda<Shell_WorkerTerminateAndWait_Lambda> {
     #[inline]
-    pub unsafe fn call(this: *mut Self) {
+    pub unsafe fn internal_call_ea55d(this: *mut Self) {
         LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_07e83(
             (*this).this_,
             Shell_WorkerTerminateAndWait_Lambda::new(&raw mut (*this).callback),
@@ -182,30 +153,30 @@ impl internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_159f7 {
     pub unsafe fn dtor(this: *mut Self) { Shell_WorkerTerminateAndWait_Lambda::dtor(&raw mut (*this).callback); }
 }
 
-impl internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_72d29 {
+impl LocalHeap_ExecuteMainThreadWhileParked_Lambda<Shell_QuitOnce_Lambda> {
     #[inline]
-    pub unsafe fn call(this: *mut Self) {
+    pub unsafe fn internal_call_ef0d9(this: *mut Self) {
         LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_f9019((*this).this_, (*this).callback);
     }
 }
 
-impl internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_bdc04 {
+impl LocalHeap_ExecuteMainThreadWhileParked_Lambda<WaitForAllWorkerAndIsolateThreads_Lambda> {
     #[inline]
-    pub unsafe fn call(this: *mut Self) {
+    pub unsafe fn internal_call_6f5b4(this: *mut Self) {
         LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_d0cfe((*this).this_, (*this).callback);
     }
 }
 
-impl internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_ad24c {
+impl LocalHeap_ExecuteMainThreadWhileParked_Lambda<JoinAllWorkerAndIsolateThreads_Lambda> {
     #[inline]
-    pub unsafe fn call(this: *mut Self) {
+    pub unsafe fn internal_call_26c23(this: *mut Self) {
         LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_b8a1c((*this).this_, (*this).callback);
     }
 }
 
-impl internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_05db6 {
+impl LocalHeap_ExecuteMainThreadWhileParked_Lambda<Shell_Main_Lambda> {
     #[inline]
-    pub unsafe fn call(this: *mut Self) {
+    pub unsafe fn internal_call_76971(this: *mut Self) {
         LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_fc1e5((*this).this_, (*this).callback);
     }
 }

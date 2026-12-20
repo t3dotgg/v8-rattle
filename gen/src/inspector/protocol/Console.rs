@@ -4,17 +4,15 @@
 //
 // From gen/src/inspector/protocol/Console.cpp, gen/src/inspector/protocol/Console.h
 
-use crate::lib::__optional::optional::optional_i32;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_577e, unique_ptr_ConsoleMessage, unique_ptr_DomainDispatcher, unique_ptr_Serializable,
+use crate::lib::__memory::unique_ptr::{unique_ptr_ConsoleMessage, unique_ptr_DomainDispatcher, unique_ptr_Serializable};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_String16_0};
+use crate::lib::__utility::pair::pair_span_const_u8_member;
+use crate::lib::__vector::vector::{
+    vector_JsType, vector_pair_span_const_u8_member, vector_pair_span_const_u8_span_const_u8,
 };
-use crate::src::copies::lib::__optional::optional::optional_String16;
-use crate::src::copies::lib::__utility::pair::__Cr_pair_span_const_u8_member_5423f;
-use crate::src::copies::lib::__vector::vector::{
-    __Cr_vector_pair_span_const_u8_member_cad76, vector_pair_span_const_u8_span_const_u8, vector_u8,
-};
-use crate::src::copies::lib::initializer_list::std__initializer_list_pair_span_const_u8_member_d52b5;
-use crate::src::copies::lib::span::{span_const_i8, span_const_u8};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::span::__Cr_span_af3c9;
+use crate::src::copies::lib::__memory::unique_ptr::__Cr_make_unique_DomainDispatcherImpl_0_FrontendChannel_ptr_Backend_ptr_712_b6910;
 use crate::src::inspector::string_16::String16;
 use crate::src::inspector::string_util::ProtocolTypeTraits_String16;
 use crate::src::inspector::v8_console_agent_impl::V8ConsoleAgentImpl;
@@ -22,15 +20,13 @@ use crate::third_party::inspector_protocol::crdtp::cbor::EncodeIndefiniteLengthM
 use crate::third_party::inspector_protocol::crdtp::dispatch::{
     CreateNotification, DispatchResponse, Dispatchable, DomainDispatcher, DomainDispatcher_WeakPtr, UberDispatcher,
 };
-use crate::third_party::inspector_protocol::crdtp::find_by_first::v8_crdtp_FindByFirst_member_vector_pair_span_const_u8_member_ref_span_const_11d5d;
+use crate::third_party::inspector_protocol::crdtp::find_by_first::FindByFirst_T;
 use crate::third_party::inspector_protocol::crdtp::frontend_channel::{FrontendChannel, FrontendChannel_vtable};
 use crate::third_party::inspector_protocol::crdtp::protocol_core::{
     ContainerSerializer, DeserializerDescriptor, DeserializerDescriptor_Field, DeserializerState, ObjectSerializer,
-    ProtocolObject_ConsoleMessage, ProtocolTypeTraits_optional_String16, ProtocolTypeTraits_optional_i32,
+    ProtocolObject, ProtocolTypeTraits_optional_String16, v8_crdtp_ProtocolTypeTraits_2f2eb,
 };
-use crate::third_party::inspector_protocol::crdtp::span::{
-    MakeSpan_4, MakeSpan_5, MakeSpan_6, MakeSpan_7, MakeSpan_8, SpanFrom,
-};
+use crate::third_party::inspector_protocol::crdtp::span::{MakeSpan, SpanFrom};
 
 pub static Metainfo_domainName: rt::Const<[i8; 8]> = rt::Const::new(rt::chars(b"Console"));
 
@@ -73,32 +69,56 @@ pub static ConsoleMessage_LevelEnum_Info: rt::Global<*const i8> = rt::Global::ne
 pub static ConsoleMessage_deserializer_descriptor_fields: rt::Const<[DeserializerDescriptor_Field; 6]> =
     rt::Const::new([
         DeserializerDescriptor_Field {
-            name: span_const_i8 { __data_: c"column".as_ptr(), __size_: 6 },
+            name: __Cr_span_af3c9::<i8, *const i8> {
+                __data_: c"column".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             is_optional: true,
             deserializer: Some(ConsoleMessage_deserializer_descriptor_Lambda_48::__invoke),
         },
         DeserializerDescriptor_Field {
-            name: span_const_i8 { __data_: c"level".as_ptr(), __size_: 5 },
+            name: __Cr_span_af3c9::<i8, *const i8> {
+                __data_: c"level".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
             is_optional: false,
             deserializer: Some(ConsoleMessage_deserializer_descriptor_Lambda_49::__invoke),
         },
         DeserializerDescriptor_Field {
-            name: span_const_i8 { __data_: c"line".as_ptr(), __size_: 4 },
+            name: __Cr_span_af3c9::<i8, *const i8> {
+                __data_: c"line".as_ptr(),
+                __size_: 4,
+                _of: std::marker::PhantomData,
+            },
             is_optional: true,
             deserializer: Some(ConsoleMessage_deserializer_descriptor_Lambda_50::__invoke),
         },
         DeserializerDescriptor_Field {
-            name: span_const_i8 { __data_: c"source".as_ptr(), __size_: 6 },
+            name: __Cr_span_af3c9::<i8, *const i8> {
+                __data_: c"source".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             is_optional: false,
             deserializer: Some(ConsoleMessage_deserializer_descriptor_Lambda_51::__invoke),
         },
         DeserializerDescriptor_Field {
-            name: span_const_i8 { __data_: c"text".as_ptr(), __size_: 4 },
+            name: __Cr_span_af3c9::<i8, *const i8> {
+                __data_: c"text".as_ptr(),
+                __size_: 4,
+                _of: std::marker::PhantomData,
+            },
             is_optional: false,
             deserializer: Some(ConsoleMessage_deserializer_descriptor_Lambda_52::__invoke),
         },
         DeserializerDescriptor_Field {
-            name: span_const_i8 { __data_: c"url".as_ptr(), __size_: 3 },
+            name: __Cr_span_af3c9::<i8, *const i8> {
+                __data_: c"url".as_ptr(),
+                __size_: 3,
+                _of: std::marker::PhantomData,
+            },
             is_optional: true,
             deserializer: Some(ConsoleMessage_deserializer_descriptor_Lambda_53::__invoke),
         },
@@ -132,7 +152,10 @@ impl ConsoleMessage_deserializer_descriptor_Lambda_48 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraits_optional_i32::Deserialize(__state, &raw mut (*(__obj as *mut ConsoleMessage)).m_column)
+        v8_crdtp_ProtocolTypeTraits_2f2eb::<__Cr_optional_15d95<i32>>::Deserialize_optional_i32_ptr(
+            __state,
+            &raw mut (*(__obj as *mut ConsoleMessage)).m_column,
+        )
     }
 }
 
@@ -168,7 +191,10 @@ impl ConsoleMessage_deserializer_descriptor_Lambda_50 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraits_optional_i32::Deserialize(__state, &raw mut (*(__obj as *mut ConsoleMessage)).m_line)
+        v8_crdtp_ProtocolTypeTraits_2f2eb::<__Cr_optional_15d95<i32>>::Deserialize_optional_i32_ptr(
+            __state,
+            &raw mut (*(__obj as *mut ConsoleMessage)).m_line,
+        )
     }
 }
 
@@ -222,7 +248,10 @@ impl ConsoleMessage_deserializer_descriptor_Lambda_53 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraits_optional_String16::Deserialize(__state, &raw mut (*(__obj as *mut ConsoleMessage)).m_url)
+        ProtocolTypeTraits_optional_String16::Deserialize_optional_String16_ptr(
+            __state,
+            &raw mut (*(__obj as *mut ConsoleMessage)).m_url,
+        )
     }
 }
 
@@ -231,37 +260,37 @@ pub static ConsoleMessage_deserializer_descriptor_s_desc: rt::Late<DeserializerD
 pub static ConsoleMessage_deserializer_descriptor_s_desc_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl ConsoleMessage {
-    pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
+    pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_JsType) {
         rt::local!(serializer, ContainerSerializer);
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan_7(c"source".as_ptr() as *const [i8; 7]),
+            MakeSpan::<7>(c"source".as_ptr() as *const [i8; 7]),
             &raw const (*this).m_source,
         );
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan_6(c"level".as_ptr() as *const [i8; 6]),
+            MakeSpan::<6>(c"level".as_ptr() as *const [i8; 6]),
             &raw const (*this).m_level,
         );
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan_5(c"text".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(c"text".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_text,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan_4(c"url".as_ptr() as *const [i8; 4]),
+            MakeSpan::<4>(c"url".as_ptr() as *const [i8; 4]),
             &raw const (*this).m_url,
         );
         ContainerSerializer::AddField_i32_optional_i32_ref(
             serializer,
-            MakeSpan_5(c"line".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(c"line".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_line,
         );
         ContainerSerializer::AddField_i32_optional_i32_ref(
             serializer,
-            MakeSpan_7(c"column".as_ptr() as *const [i8; 7]),
+            MakeSpan::<7>(c"column".as_ptr() as *const [i8; 7]),
             &raw const (*this).m_column,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -279,7 +308,7 @@ impl Frontend {
         let _serializer = rt::guard(serializer);
         ObjectSerializer::AddField_unique_ptr_ConsoleMessage(
             serializer,
-            MakeSpan_8(c"message".as_ptr() as *const [i8; 8]),
+            MakeSpan::<8>(c"message".as_ptr() as *const [i8; 8]),
             message,
         );
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
@@ -315,7 +344,7 @@ pub struct DomainDispatcherImpl {
 pub struct DomainDispatcherImpl_vtable {
     pub destroy: unsafe fn(*mut DomainDispatcherImpl),
     pub delete: unsafe fn(*mut DomainDispatcherImpl),
-    pub Dispatch: unsafe fn(*mut DomainDispatcherImpl, span_const_u8, *mut Dispatchable) -> bool,
+    pub Dispatch: unsafe fn(*mut DomainDispatcherImpl, __Cr_span_af3c9<u8, *const u8>, *mut Dispatchable) -> bool,
 }
 
 pub static DomainDispatcherImpl_VTABLE: rt::Const<(rt::VTable<DomainDispatcherImpl_vtable>,)> =
@@ -347,16 +376,12 @@ impl DomainDispatcherImpl {
 // This helper method with a static map of command methods (instance methods
 // of DomainDispatcherImpl declared just above) by their name is used immediately below,
 // in the DomainDispatcherImpl::Dispatch method.
-pub unsafe fn CommandByName(command_name: span_const_u8) -> rt::MemberFn {
+pub unsafe fn CommandByName(command_name: __Cr_span_af3c9<u8, *const u8>) -> rt::MemberFn {
     if CommandByName_commands_guard.begin() {
         *CommandByName_commands.p() = CommandByName_Lambda::call(&CommandByName_Lambda { _empty: 0 });
         CommandByName_commands_guard.end();
     }
-    v8_crdtp_FindByFirst_member_vector_pair_span_const_u8_member_ref_span_const_11d5d(
-        *CommandByName_commands.p(),
-        command_name,
-        rt::zeroed!(rt::MemberFn),
-    )
+    FindByFirst_T::<rt::MemberFn>(*CommandByName_commands.p(), command_name, rt::zeroed!(rt::MemberFn))
 }
 
 #[repr(C)]
@@ -365,47 +390,43 @@ pub struct CommandByName_Lambda {
     pub _empty: u8,
 }
 
-pub static CommandByName_commands: rt::Global<*mut __Cr_vector_pair_span_const_u8_member_cad76> = rt::Global::zeroed();
+pub static CommandByName_commands: rt::Global<*mut vector_pair_span_const_u8_member> = rt::Global::zeroed();
 
 pub static CommandByName_commands_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CommandByName_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> *mut __Cr_vector_pair_span_const_u8_member_cad76 {
-        let commands: *mut __Cr_vector_pair_span_const_u8_member_cad76 = {
+    pub unsafe fn call(this: *const Self) -> *mut vector_pair_span_const_u8_member {
+        let commands: *mut vector_pair_span_const_u8_member = {
             let mut t_2 = rt::room!(rt::MemberFn);
             let mut t_3 = rt::room!(rt::MemberFn);
             let mut t_4 = rt::room!(rt::MemberFn);
-            let p_1 = rt::operator_new(size_of::<__Cr_vector_pair_span_const_u8_member_cad76>())
-                as *mut __Cr_vector_pair_span_const_u8_member_cad76;
-            let t_5: [__Cr_pair_span_const_u8_member_5423f; 3] = [
-                __Cr_pair_span_const_u8_member_5423f::new_span_const_u8_member_0(
-                    SpanFrom(c"clearMessages".as_ptr()),
-                    {
-                        t_2 = rt::MemberFn::new(
-                            DomainDispatcherImpl::clearMessages
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        );
-                        &raw mut t_2
-                    },
-                ),
-                __Cr_pair_span_const_u8_member_5423f::new_span_const_u8_member_0(SpanFrom(c"disable".as_ptr()), {
+            let p_1 = rt::operator_new(size_of::<vector_pair_span_const_u8_member>())
+                as *mut vector_pair_span_const_u8_member;
+            let t_5: [pair_span_const_u8_member; 3] = [
+                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"clearMessages".as_ptr()), {
+                    t_2 = rt::MemberFn::new(
+                        DomainDispatcherImpl::clearMessages as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    );
+                    &raw mut t_2
+                }),
+                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"disable".as_ptr()), {
                     t_3 = rt::MemberFn::new(
                         DomainDispatcherImpl::disable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
                     );
                     &raw mut t_3
                 }),
-                __Cr_pair_span_const_u8_member_5423f::new_span_const_u8_member_0(SpanFrom(c"enable".as_ptr()), {
+                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"enable".as_ptr()), {
                     t_4 = rt::MemberFn::new(
                         DomainDispatcherImpl::enable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
                     );
                     &raw mut t_4
                 }),
             ];
-            __Cr_vector_pair_span_const_u8_member_cad76::ctor(
+            vector_pair_span_const_u8_member::__Cr_ctor_T_05a4d(
                 p_1,
-                std__initializer_list_pair_span_const_u8_member_d52b5 {
-                    __begin_: &raw const t_5 as *const __Cr_pair_span_const_u8_member_5423f,
+                initializer_list::<pair_span_const_u8_member> {
+                    __begin_: &raw const t_5 as *const pair_span_const_u8_member,
                     __size_: 3,
                 },
             );
@@ -416,7 +437,11 @@ impl CommandByName_Lambda {
 }
 
 impl DomainDispatcherImpl {
-    pub unsafe fn Dispatch(this: *mut Self, command_name: span_const_u8, dispatchable: *mut Dispatchable) -> bool {
+    pub unsafe fn Dispatch(
+        this: *mut Self,
+        command_name: __Cr_span_af3c9<u8, *const u8>,
+        dispatchable: *mut Dispatchable,
+    ) -> bool {
         let handler = CommandByName(command_name);
         if !handler.is_some() {
             return false;
@@ -440,9 +465,7 @@ impl DomainDispatcherImpl {
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
                 response,
-                unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+                unique_ptr_Serializable::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
             );
         }
     }
@@ -462,9 +485,7 @@ impl DomainDispatcherImpl {
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
                 response,
-                unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+                unique_ptr_Serializable::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
             );
         }
     }
@@ -484,9 +505,7 @@ impl DomainDispatcherImpl {
                 DomainDispatcher_WeakPtr::get(weak.op_arrow()),
                 Dispatchable::CallId(dispatchable),
                 response,
-                unique_ptr_Serializable::new_default_delete_Serializable_0_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+                unique_ptr_Serializable::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
             );
         }
     }
@@ -515,7 +534,7 @@ pub static SortedRedirects_redirects_guard: rt::StaticGuard = rt::StaticGuard::n
 impl SortedRedirects_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> *mut vector_pair_span_const_u8_span_const_u8 {
-        let redirects: *mut vector_pair_span_const_u8_span_const_u8 = rt::new_at(
+        let redirects = rt::new_at(
             rt::operator_new(size_of::<vector_pair_span_const_u8_span_const_u8>())
                 as *mut vector_pair_span_const_u8_span_const_u8,
             vector_pair_span_const_u8_span_const_u8::new(),
@@ -527,13 +546,16 @@ impl SortedRedirects_Lambda {
 impl Dispatcher {
     // static
     pub unsafe fn wire(uber: *mut UberDispatcher, backend: *mut Backend) {
-        let mut dispatcher = make_unique_577e(UberDispatcher::channel(uber), backend);
+        let mut dispatcher = __Cr_make_unique_DomainDispatcherImpl_0_FrontendChannel_ptr_Backend_ptr_712_b6910(
+            UberDispatcher::channel(uber),
+            backend,
+        );
         let _dispatcher = rt::guard(&raw mut dispatcher);
         UberDispatcher::WireBackend(
             uber,
             SpanFrom(c"Console".as_ptr()),
             SortedRedirects(),
-            unique_ptr_DomainDispatcher::new_bcf5(&raw mut dispatcher),
+            unique_ptr_DomainDispatcher::__Cr_new_T_192_5224d::<DomainDispatcherImpl>(&raw mut dispatcher),
         );
     }
 }
@@ -541,7 +563,7 @@ impl Dispatcher {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConsoleMessage_vtable {
-    pub AppendSerialized: unsafe fn(*const ConsoleMessage, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const ConsoleMessage, *mut vector_JsType),
     pub destroy: unsafe fn(*mut ConsoleMessage),
     pub delete: unsafe fn(*mut ConsoleMessage),
 }
@@ -549,13 +571,13 @@ pub struct ConsoleMessage_vtable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConsoleMessage {
-    pub base: ProtocolObject_ConsoleMessage,
+    pub base: ProtocolObject<ConsoleMessage>,
     pub m_source: String16,
     pub m_level: String16,
     pub m_text: String16,
-    pub m_url: optional_String16,
-    pub m_line: optional_i32,
-    pub m_column: optional_i32,
+    pub m_url: __Cr_optional_695cf<String16, __optional_move_base_String16_0>,
+    pub m_line: __Cr_optional_15d95<i32>,
+    pub m_column: __Cr_optional_15d95<i32>,
 }
 
 pub static ConsoleMessage_VTABLE: rt::Const<(rt::VTable<ConsoleMessage_vtable>,)> = rt::Const::new((rt::VTable {
@@ -573,78 +595,54 @@ pub static ConsoleMessage_VTABLE: rt::Const<(rt::VTable<ConsoleMessage_vtable>,)
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConsoleMessage_ConsoleMessageBuilder_0 {
+pub struct ConsoleMessage_ConsoleMessageBuilder<const STATE: i32> {
     pub m_result: unique_ptr_ConsoleMessage,
 }
 
-impl rt::Destroy for ConsoleMessage_ConsoleMessageBuilder_0 {
+impl rt::Destroy for ConsoleMessage_ConsoleMessageBuilder<0> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ConsoleMessage_ConsoleMessageBuilder_0) {
-        ConsoleMessage_ConsoleMessageBuilder_0::dtor(this)
+    unsafe fn destroy(this: *mut ConsoleMessage_ConsoleMessageBuilder<0>) {
+        ConsoleMessage_ConsoleMessageBuilder::<0>::dtor(this)
     }
 }
 
-impl ConsoleMessage_ConsoleMessageBuilder_0 {
+impl ConsoleMessage_ConsoleMessageBuilder<0> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_ConsoleMessage::dtor(&raw mut (*this).m_result); }
+    pub unsafe fn dtor(this: *mut Self) { unique_ptr_ConsoleMessage::__Cr_dtor_16c9a(&raw mut (*this).m_result); }
+
+    #[inline]
+    pub unsafe fn new() -> Self {
+        let p_1 = rt::operator_new(size_of::<ConsoleMessage>()) as *mut ConsoleMessage;
+        ConsoleMessage::ctor(p_1);
+        Self { m_result: unique_ptr_ConsoleMessage::new_165(p_1) }
+    }
+
+    #[inline]
+    pub unsafe fn setSource(this: *mut Self, value: *const String16) -> *mut ConsoleMessage_ConsoleMessageBuilder<2> {
+        ConsoleMessage::setSource((*this).m_result.op_arrow(), value);
+        Self::castState::<2>(this)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConsoleMessage_ConsoleMessageBuilder_14 {
-    pub m_result: unique_ptr_ConsoleMessage,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConsoleMessage_ConsoleMessageBuilder_2 {
-    pub m_result: unique_ptr_ConsoleMessage,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConsoleMessage_ConsoleMessageBuilder_6 {
-    pub m_result: unique_ptr_ConsoleMessage,
-}
-
-impl ConsoleMessage_ConsoleMessageBuilder_14 {
+impl ConsoleMessage_ConsoleMessageBuilder<14> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr_ConsoleMessage {
         unique_ptr_ConsoleMessage::new(&raw mut (*this).m_result)
     }
 }
 
-impl ConsoleMessage_ConsoleMessageBuilder_0 {
+impl<const STATE: i32> ConsoleMessage_ConsoleMessageBuilder<STATE> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let p_1 = rt::operator_new(size_of::<ConsoleMessage>()) as *mut ConsoleMessage;
-        ConsoleMessage::ctor(p_1);
-        Self { m_result: unique_ptr_ConsoleMessage::new_default_delete_ConsoleMessage_0(p_1) }
-    }
-
-    #[inline]
-    pub unsafe fn castState_2(this: *mut Self) -> *mut ConsoleMessage_ConsoleMessageBuilder_2 {
-        this as *mut ConsoleMessage_ConsoleMessageBuilder_2
-    }
-}
-
-impl ConsoleMessage_ConsoleMessageBuilder_2 {
-    #[inline]
-    pub unsafe fn castState_4(this: *mut Self) -> *mut ConsoleMessage_ConsoleMessageBuilder_6 {
-        this as *mut ConsoleMessage_ConsoleMessageBuilder_6
-    }
-}
-
-impl ConsoleMessage_ConsoleMessageBuilder_6 {
-    #[inline]
-    pub unsafe fn castState_8(this: *mut Self) -> *mut ConsoleMessage_ConsoleMessageBuilder_14 {
-        this as *mut ConsoleMessage_ConsoleMessageBuilder_14
+    pub unsafe fn castState<const N: i32>(this: *mut Self) -> *mut ConsoleMessage_ConsoleMessageBuilder<N> {
+        this as *mut ConsoleMessage_ConsoleMessageBuilder<N>
     }
 }
 
 impl ConsoleMessage {
     #[inline]
-    pub unsafe fn create() -> ConsoleMessage_ConsoleMessageBuilder_0 { ConsoleMessage_ConsoleMessageBuilder_0::new() }
+    pub unsafe fn create() -> ConsoleMessage_ConsoleMessageBuilder<0> {
+        ConsoleMessage_ConsoleMessageBuilder::<0>::new()
+    }
 
     // ------------- Type and builder method definitions.
     //
@@ -654,11 +652,11 @@ impl ConsoleMessage {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const ConsoleMessage_VTABLE.0.0.slots as *const rt::Table;
-        optional_String16::dtor(&raw mut (*this).m_url);
+        __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_dtor_62a34(&raw mut (*this).m_url);
         String16::dtor(&raw mut (*this).m_text);
         String16::dtor(&raw mut (*this).m_level);
         String16::dtor(&raw mut (*this).m_source);
-        ProtocolObject_ConsoleMessage::dtor(this as *mut ProtocolObject_ConsoleMessage);
+        ProtocolObject::<Self>::v8_crdtp_dtor_4bfa3(this as *mut ProtocolObject<Self>);
     }
 
     #[inline]
@@ -678,55 +676,47 @@ impl ConsoleMessage {
 
     #[inline]
     pub unsafe fn setUrl(this: *mut Self, value: *const String16) {
-        optional_String16::__Cr_op_assign_String16_ref_0_String16_ref_444_cf981(&raw mut (*this).m_url, value);
+        __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_op_assign_String16_ref_0_String16_ref_444_cf981(&raw mut (*this).m_url, value);
     }
 
     #[inline]
     pub unsafe fn setLine(this: *mut Self, value: i32) {
-        (*this).m_line = optional_i32::__Cr_new_i32_ref_0_i32_ref_389_b1f9e(value);
+        (*this).m_line = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(value);
     }
 
     #[inline]
     pub unsafe fn setColumn(this: *mut Self, value: i32) {
-        (*this).m_column = optional_i32::__Cr_new_i32_ref_0_i32_ref_389_b1f9e(value);
+        (*this).m_column = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(value);
     }
 }
 
-impl ConsoleMessage_ConsoleMessageBuilder_0 {
+impl ConsoleMessage_ConsoleMessageBuilder<2> {
     #[inline]
-    pub unsafe fn setSource(this: *mut Self, value: *const String16) -> *mut ConsoleMessage_ConsoleMessageBuilder_2 {
-        ConsoleMessage::setSource((*this).m_result.op_arrow(), value);
-        Self::castState_2(this)
-    }
-}
-
-impl ConsoleMessage_ConsoleMessageBuilder_2 {
-    #[inline]
-    pub unsafe fn setLevel(this: *mut Self, value: *const String16) -> *mut ConsoleMessage_ConsoleMessageBuilder_6 {
+    pub unsafe fn setLevel(this: *mut Self, value: *const String16) -> *mut ConsoleMessage_ConsoleMessageBuilder<6> {
         ConsoleMessage::setLevel((*this).m_result.op_arrow(), value);
-        Self::castState_4(this)
+        Self::castState::<6>(this)
     }
 }
 
-impl ConsoleMessage_ConsoleMessageBuilder_6 {
+impl ConsoleMessage_ConsoleMessageBuilder<6> {
     #[inline]
-    pub unsafe fn setText(this: *mut Self, value: *const String16) -> *mut ConsoleMessage_ConsoleMessageBuilder_14 {
+    pub unsafe fn setText(this: *mut Self, value: *const String16) -> *mut ConsoleMessage_ConsoleMessageBuilder<14> {
         ConsoleMessage::setText((*this).m_result.op_arrow(), value);
-        Self::castState_8(this)
+        Self::castState::<14>(this)
     }
 }
 
 impl ConsoleMessage {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        *(this as *mut ProtocolObject_ConsoleMessage) = ProtocolObject_ConsoleMessage::new();
+        *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::v8_crdtp_new_dd6cf();
         (*this).base.base.vptr = &raw const ConsoleMessage_VTABLE.0.0.slots as *const rt::Table;
         String16::ctor(&raw mut (*this).m_source);
         String16::ctor(&raw mut (*this).m_level);
         String16::ctor(&raw mut (*this).m_text);
-        (*this).m_url = optional_String16::new();
-        (*this).m_line = optional_i32::__Cr_new_c1160();
-        (*this).m_column = optional_i32::__Cr_new_c1160();
+        (*this).m_url = __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_new_5e35f();
+        (*this).m_line = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
+        (*this).m_column = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
     }
 }
 

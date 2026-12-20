@@ -1,19 +1,44 @@
+// Copyright 2026 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
 // From src/torque/rust-generator.cc, src/torque/rust-generator.h
 
-use crate::lib::__iterator::wrap_iter::__wrap_iter_const_string_ptr;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
+use crate::lib::__algorithm::replace::replace;
+use crate::lib::__hash_table::{__hash_const_iterator, __hash_node_459f};
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_92fb3, reverse_iterator};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_string;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
-use crate::lib::__utility::pair::{pair_36a0, pair_const_string_string, pair_string_string};
-use crate::lib::__vector::vector::{vector_pair_string_string, vector_string};
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0, optional_Stack_string,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{
+    __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_CppInclude_d6fb, __tree_iterator_34c1,
+    __tree_iterator_af2b, __tree_node_0a9b, __tree_node_1f21,
+};
+use crate::lib::__utility::pair::{
+    __Cr_get_T_598_adfe9, __Cr_get_T_598_ee0ff, __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_04e97,
+    __Cr_get_T_610_8d36b, pair, pair_b505, pair_string_view_const_i8_ptr,
+};
+use crate::lib::__vector::vector::{
+    LabelDeclarationVector, __Cr_vector_Block_ptr_27b0a, __Cr_vector_Identifier_ptr_91199, vector_Field,
+    vector_Instruction, vector_const_ExternMacro_ptr, vector_const_Type_ptr, vector_pair_string_string, vector_string,
+    vector_unique_ptr_Declarable, vector_vector_string,
+};
 use crate::lib::ctype::{isalnum, isdigit};
-use crate::lib::initializer_list::{initializer_list_const_i8_ptr, initializer_list_string};
-use crate::lib::iomanip::__Cr_setprecision_i32_5d1db;
+use crate::lib::initializer_list::{initializer_list, initializer_list_pair_const_string_string};
+use crate::lib::iomanip::{__Cr_setprecision_i32_5d1db, op_shl___iom_t5_ref};
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8_i8, istream};
-use crate::lib::map::{__map_iterator_5ad6, map_string_string};
-use crate::lib::set::set_string;
+use crate::lib::map::{
+    __Cr_op_ne_T_T_c0603, __map_iterator, map_const_ExternMacro_ptr_string, map_string_a747, map_string_string,
+};
+use crate::lib::set::{set_CppInclude, set_string};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
@@ -24,58 +49,20 @@ use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
     op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
 };
-use crate::lib::string_view::string_view;
-use crate::lib::unordered_map::unordered_map_string_string;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, __hash_map_const_iterator, unordered_map_string_string};
 use crate::lib::unordered_set::unordered_set_string;
+use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
+use crate::src::base::iterator::{base_Reversed_T_104_62a3b, iterator_range_51f0, iterator_range_6e64};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::numbers::integer_literal::IntegerLiteral;
 use crate::src::torque::cfg::{Block, ControlFlowGraph};
 use crate::src::torque::copies::lib::__algorithm::count_if::count_if_151f;
 use crate::src::torque::copies::lib::__algorithm::none_of::none_of_da6b;
-use crate::src::torque::copies::lib::__algorithm::replace::replace___wrap_iter_i8_ptr_i8;
 use crate::src::torque::copies::lib::__algorithm::reverse::reverse___wrap_iter_string_ptr;
 use crate::src::torque::copies::lib::__algorithm::stable_sort::stable_sort_c919;
-use crate::src::torque::copies::lib::__iterator::reverse_iterator::{
-    op_ne_97f9, op_ne_a143, reverse_iterator___wrap_iter_const_Type_ptr_ptr,
-    reverse_iterator___wrap_iter_const_string_ptr,
-};
-use crate::src::torque::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_Block_ptr_ptr, op_eq___wrap_iter_const_Block_ptr_ptr_ref,
-};
-use crate::src::torque::copies::lib::__optional::optional::{
-    optional_Block_ptr, optional_DefinitionLocation, optional_Kind, optional_Stack_string,
-    optional_const_StructType_ptr, optional_const_Type_ptr,
-};
-use crate::src::torque::copies::lib::__tree::{
-    __tree_const_iterator_CppInclude_d6fb, op_ne___tree_const_iterator_CppInclude_d6fb_ref,
-};
-use crate::src::torque::copies::lib::__utility::pair::{
-    get_0_5a54, get_0_const_string_9f06, get_0_const_string_string, get_0_string_view_const_i8_ptr, get_1_ce82,
-    get_1_const_string_8d76, get_1_const_string_string, get_1_string_view_const_i8_ptr, pair_const_string_7ce9,
-    pair_string_view_const_i8_ptr,
-};
 use crate::src::torque::copies::lib::__vector::comparison::op_eq_const_Type_ptr_2185;
-use crate::src::torque::copies::lib::__vector::vector::{
-    LabelDeclarationVector, vector_Block_ptr, vector_Field, vector_Identifier_ptr, vector_Instruction,
-    vector_const_ExternMacro_ptr, vector_const_Type_ptr, vector_unique_ptr_Declarable, vector_vector_string,
-};
-use crate::src::torque::copies::lib::initializer_list::{
-    initializer_list_pair_const_string_string, initializer_list_pair_string_string,
-};
-use crate::src::torque::copies::lib::iomanip::op_shl_i8_char_traits_i8;
-use crate::src::torque::copies::lib::map::{
-    __map_iterator_f29f, map_const_ExternMacro_ptr_string, map_string_a747, op_ne___map_iterator_5ad6_ref,
-    op_ne___map_iterator_f29f_ref,
-};
-use crate::src::torque::copies::lib::set::set_CppInclude;
 use crate::src::torque::copies::lib::string_view::op_eq_i8_char_traits_i8_1;
-use crate::src::torque::copies::lib::unordered_map::{
-    __hash_map_const_iterator_a900, op_eq___hash_map_const_iterator_a900_ref,
-};
-use crate::src::torque::copies::src::base::contextual::{
-    ContextualVariable_RustBorder_RustBorder, ContextualVariable_e4cb_Scope,
-};
-use crate::src::torque::copies::src::base::iterator::{Reversed_const_vector_const_Type_ptr, Reversed_const_vector_string};
 use crate::src::torque::declarable::{
     Builtin, Callable, Declarable, ExternMacro, Macro, NamespaceConstant, TorqueMacro, Value,
 };
@@ -88,20 +75,18 @@ use crate::src::torque::instructions::{
     PushBuiltinPointerInstruction, PushUninitializedInstruction, ReturnInstruction, StoreBitFieldInstruction,
     StoreReferenceInstruction, UnsafeCastInstruction, abort_instruction_kind,
 };
-use crate::src::torque::source_positions::{SourceFileMap, SourceId, SourcePosition};
+use crate::src::torque::source_positions::{CurrentSourcePosition, SourceFileMap, SourceId, SourcePosition};
 use crate::src::torque::torque_code_generator::{TorqueCodeGenerator, TorqueCodeGenerator_TYPE_INFO};
 use crate::src::torque::type_oracle::TypeOracle;
 use crate::src::torque::types::{
     AggregateType, BitField, BuiltinPointerType, ClassType, IsPointerSizeIntegralType, LowerType, LoweredSlotCount,
-    Signature, Type, TypeBase, Type_vtable, VisitResult,
+    Signature, StructType, Type, TypeBase, Type_vtable, VisitResult,
 };
 use crate::src::torque::utils::{
     BottomOffset, CamelifyString, IncludeGuardScope, NamespaceScope,
     PrintCommaSeparatedList_Lambda_vector_pair_string_string, PrintCommaSeparatedList_Lambda_vector_string,
-    PrintCommaSeparatedList_vector_string, ReportError_i8_array_ref_53c1, ReportError_string, Stack_DefinitionLocation,
-    Stack_const_Type_ptr, Stack_string, StringLiteralQuote,
-    torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_23373,
-    torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_29a04,
+    PrintCommaSeparatedList_vector_string, ReportError_i8_array_ref_Type_ref_95,
+    ReportError_i8_array_ref_Type_ref_i8_array_ref_95, ReportError_string, Stack, StringLiteralQuote,
 };
 use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_usize};
 
@@ -146,7 +131,7 @@ pub unsafe fn KindOf(type_: *const Type) -> ConstexprKind {
     constexpr_kind::kInteger
 }
 
-pub unsafe fn MatchLazy(type_: *const Type) -> optional_const_Type_ptr {
+pub unsafe fn MatchLazy(type_: *const Type) -> __Cr_optional_15d95<*const Type> {
     Type::MatchUnaryGeneric(type_, rt::ok!(TypeOracle::GetLazyGeneric()))
 }
 
@@ -155,7 +140,7 @@ pub unsafe fn SplitTypes(ret: *mut vector_string, list: *const string) {
     vector_string::__Cr_ctor_usize_18c1d(ret, 1);
     let _parts = rt::guard(ret);
     let mut depth: i32 = 0;
-    for c in rt::values(string::begin_const(list).__i_, string::end_const(list).__i_) {
+    for c in rt::values(string::__Cr_begin_const_a7072(list).__i_, string::__Cr_end_const_83253(list).__i_) {
         if c as u8 == b'<' {
             depth = depth.wrapping_add(1);
         }
@@ -163,18 +148,18 @@ pub unsafe fn SplitTypes(ret: *mut vector_string, list: *const string) {
             depth = depth.wrapping_sub(1);
         }
         if c as u8 == b',' && depth == 0 {
-            vector_string::__Cr_emplace_back_1084_c1e1a(ret);
-        } else if c as u8 != b' ' || !string::empty(vector_string::__Cr_back_1f0c5(ret)) {
-            string::op_add_assign(vector_string::__Cr_back_1f0c5(ret), c);
+            vector_string::__Cr_emplace_back_1088_c1e1a(ret);
+        } else if c as u8 != b' ' || !string::__Cr_empty_const_672c8(vector_string::back(ret)) {
+            string::op_add_assign(vector_string::back(ret), c);
         }
     }
-    _parts.forget();
+    core::mem::forget(_parts);
 }
 
 // C++'s PhiMachineRepresentationOf<T>, without the `k`.
 pub unsafe fn RepresentationOf_string_ref(ret: *mut string, type_: *const string) {
     if string::starts_with(type_, c"Weak<".as_ptr()) {
-        string::ctor_0(ret, c"Tagged".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, c"Tagged".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     if string::starts_with(type_, c"Union<".as_ptr()) {
@@ -183,14 +168,17 @@ pub unsafe fn RepresentationOf_string_ref(ret: *mut string, type_: *const string
             {
                 rt::temp!(t_1, string);
                 SplitTypes(range_1, {
-                    string::substr(t_1.p(), type_, 6, string::size(type_).wrapping_sub(7));
+                    string::__Cr_substr_usize_usize_const_bd081(
+                        t_1.p(),
+                        type_,
+                        6,
+                        string::__Cr_size_const_a6eef(type_).wrapping_sub(7),
+                    );
                     t_1.live()
                 });
             }
             let ___range4 = rt::guard(range_1);
-            for part in
-                rt::each(vector_string::__Cr_begin_723fd(range_1).__i_, vector_string::__Cr_end_98c2f(range_1).__i_)
-            {
+            for part in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                 if {
                     rt::temp!(t_2, string);
                     !op_eq_i8_char_traits_i8_allocator_i8(
@@ -201,150 +189,276 @@ pub unsafe fn RepresentationOf_string_ref(ret: *mut string, type_: *const string
                         c"TaggedPointer".as_ptr(),
                     )
                 } {
-                    string::ctor_0(ret, c"Tagged".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(ret, c"Tagged".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
             }
         }
-        string::ctor_0(ret, c"TaggedPointer".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, c"TaggedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     for at_2 in rt::each_in(RepresentationOf_kRepresentations.p()) {
-        let parts: *const pair_string_view_const_i8_ptr = at_2;
-        let name: *const string_view = get_0_string_view_const_i8_ptr(parts);
-        let representation: *const *const i8 = get_1_string_view_const_i8_ptr(parts);
+        let parts = at_2;
+        let name: *const basic_string_view<i8, char_traits_i8> =
+            __Cr_get_T_604_b0417::<basic_string_view<i8, char_traits_i8>, *const i8>(parts);
+        let representation: *const *const i8 =
+            __Cr_get_T_604_94f2d::<basic_string_view<i8, char_traits_i8>, *const i8>(parts);
         if op_eq_i8_char_traits_i8_1(*name, string::to_string_view(type_)) {
-            string::ctor_0(ret, *representation, rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, *representation, rt::zeroed!(allocator<i8>));
             return;
         }
     }
     // All others are heap objects.
-    string::ctor_0(ret, c"TaggedPointer".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(ret, c"TaggedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
 }
 
 pub static RepresentationOf_kRepresentations: rt::Const<[pair_string_view_const_i8_ptr; 31]> = rt::Const::new([
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"BInt".as_ptr(), __size_: 4 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"BInt".as_ptr(),
+            __size_: 4,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word64".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"BoolT".as_ptr(), __size_: 5 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"BoolT".as_ptr(),
+            __size_: 5,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"BuiltinPtr".as_ptr(), __size_: 10 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"BuiltinPtr".as_ptr(),
+            __size_: 10,
+            _of: std::marker::PhantomData,
+        },
         second: c"TaggedSigned".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"CppHeapPointerT".as_ptr(), __size_: 15 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"CppHeapPointerT".as_ptr(),
+            __size_: 15,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"ExternalPointerT".as_ptr(), __size_: 16 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"ExternalPointerT".as_ptr(),
+            __size_: 16,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Float16RawBitsT".as_ptr(), __size_: 15 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Float16RawBitsT".as_ptr(),
+            __size_: 15,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Float32T".as_ptr(), __size_: 8 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Float32T".as_ptr(),
+            __size_: 8,
+            _of: std::marker::PhantomData,
+        },
         second: c"Float32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Float64T".as_ptr(), __size_: 8 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Float64T".as_ptr(),
+            __size_: 8,
+            _of: std::marker::PhantomData,
+        },
         second: c"Float64".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"I8x16T".as_ptr(), __size_: 6 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"I8x16T".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
         second: c"Simd128".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Int16T".as_ptr(), __size_: 6 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Int16T".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Int32T".as_ptr(), __size_: 6 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Int32T".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Int64T".as_ptr(), __size_: 6 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Int64T".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word64".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Int8T".as_ptr(), __size_: 5 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Int8T".as_ptr(),
+            __size_: 5,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"IntPtrT".as_ptr(), __size_: 7 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"IntPtrT".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word64".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"JSAny".as_ptr(), __size_: 5 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"JSAny".as_ptr(),
+            __size_: 5,
+            _of: std::marker::PhantomData,
+        },
         second: c"Tagged".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"JSDispatchHandleT".as_ptr(), __size_: 17 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"JSDispatchHandleT".as_ptr(),
+            __size_: 17,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"JSPrimitive".as_ptr(), __size_: 11 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"JSPrimitive".as_ptr(),
+            __size_: 11,
+            _of: std::marker::PhantomData,
+        },
         second: c"Tagged".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"MaybeObject".as_ptr(), __size_: 11 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"MaybeObject".as_ptr(),
+            __size_: 11,
+            _of: std::marker::PhantomData,
+        },
         second: c"Tagged".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Number".as_ptr(), __size_: 6 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Number".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
         second: c"Tagged".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Numeric".as_ptr(), __size_: 7 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Numeric".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
         second: c"Tagged".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Object".as_ptr(), __size_: 6 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Object".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
         second: c"Tagged".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"RawPtrT".as_ptr(), __size_: 7 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"RawPtrT".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word64".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Simd128T".as_ptr(), __size_: 8 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Simd128T".as_ptr(),
+            __size_: 8,
+            _of: std::marker::PhantomData,
+        },
         second: c"Simd128".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Smi".as_ptr(), __size_: 3 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Smi".as_ptr(),
+            __size_: 3,
+            _of: std::marker::PhantomData,
+        },
         second: c"TaggedSigned".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"TaggedIndex".as_ptr(), __size_: 11 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TaggedIndex".as_ptr(),
+            __size_: 11,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word64".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"TrustedPointerT".as_ptr(), __size_: 15 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TrustedPointerT".as_ptr(),
+            __size_: 15,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Uint16T".as_ptr(), __size_: 7 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Uint16T".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Uint32T".as_ptr(), __size_: 7 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Uint32T".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Uint64T".as_ptr(), __size_: 7 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Uint64T".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word64".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"Uint8T".as_ptr(), __size_: 6 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Uint8T".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"UintPtrT".as_ptr(), __size_: 8 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"UintPtrT".as_ptr(),
+            __size_: 8,
+            _of: std::marker::PhantomData,
+        },
         second: c"Word64".as_ptr(),
     },
 ]);
@@ -393,31 +507,31 @@ pub unsafe fn Phi(ret: *mut string, representation: *const string, node: *const 
 pub unsafe fn NameFor(ret: *mut string, cpp: *const string) {
     string::ctor(ret);
     let _name = rt::guard(ret);
-    for c in rt::values(string::begin_const(cpp).__i_, string::end_const(cpp).__i_) {
+    for c in rt::values(string::__Cr_begin_const_a7072(cpp).__i_, string::__Cr_end_const_83253(cpp).__i_) {
         if isalnum(c as u8 as i32) != 0 || c as u8 == b'_' {
             string::op_add_assign(ret, c);
         } else if c as u8 == b'-' {
             string::op_add_assign_i8_ptr(ret, c"minus_".as_ptr());
-        } else if !string::empty(ret) && *string::back(ret) as u8 != b'_' {
+        } else if !string::__Cr_empty_const_672c8(ret) && *string::back(ret) as u8 != b'_' {
             string::op_add_assign(ret, b'_' as i8);
         }
     }
-    while !string::empty(ret) && *string::back(ret) as u8 == b'_' {
+    while !string::__Cr_empty_const_672c8(ret) && *string::back(ret) as u8 == b'_' {
         string::pop_back(ret);
     }
-    _name.forget();
+    core::mem::forget(_name);
 }
 
 // The nodes of a parameter `name`, which has a name for each field if it is a
 // struct.
 pub unsafe fn FieldNames(ret: *mut vector_string, type_: *const Type, name: *const string) {
-    let mut struct_type = Type::StructSupertype(type_);
-    if !struct_type.to_bool() {
+    let mut struct_type: __Cr_optional_15d95<*const StructType> = Type::StructSupertype(type_);
+    if !struct_type.__Cr_to_bool_const_b2e93() {
         {
             rt::temp!(t_1, [string; 1]);
             vector_string::__Cr_ctor_initializer_list_string_bb016(
                 ret,
-                initializer_list_string {
+                initializer_list::<string> {
                     __begin_: {
                         let a_2 = t_1.p() as *mut string;
                         string::__Cr_ctor_string_ref_366d5(a_2, name);
@@ -429,10 +543,10 @@ pub unsafe fn FieldNames(ret: *mut vector_string, type_: *const Type, name: *con
         }
         return;
     }
-    *ret = vector_string::__Cr_new_47bef();
+    *ret = vector_string::new();
     let _names = rt::guard(ret);
     let range_1: *const vector_Field = rt::ok!(AggregateType::fields(
-        *optional_const_StructType_ptr::__Cr_op_deref_6ef23(&raw mut struct_type) as *const AggregateType
+        *__Cr_optional_15d95::<*const StructType>::__Cr_op_deref_67575(&raw mut struct_type) as *const AggregateType
     ));
     for field in rt::each(vector_Field::begin_const(range_1).__i_, vector_Field::end_const(range_1).__i_) {
         {
@@ -453,35 +567,33 @@ pub unsafe fn FieldNames(ret: *mut vector_string, type_: *const Type, name: *con
                 }));
             }
             let ___range4 = rt::guard(range_2);
-            for it in
-                rt::each(vector_string::__Cr_begin_723fd(range_2).__i_, vector_string::__Cr_end_98c2f(range_2).__i_)
-            {
+            for it in rt::each(vector_string::begin(range_2).__i_, vector_string::end(range_2).__i_) {
                 vector_string::__Cr_push_back_string_ref_dcb97(ret, it);
             }
         }
     }
-    _names.forget();
+    core::mem::forget(_names);
 }
 
 pub unsafe fn ParametersOf(
     ret: *mut vector_pair_string_string,
     signature: *const Signature,
-    parameter_names: *const vector_Identifier_ptr,
+    parameter_names: *const __Cr_vector_Identifier_ptr_91199,
 ) {
     {
-        rt::temp!(t_1, [pair_string_string; 1]);
+        rt::temp!(t_1, [pair<string, string>; 1]);
         vector_pair_string_string::__Cr_ctor_initializer_list_pair_string_string_d0e42(
             ret,
-            initializer_list_pair_string_string {
+            initializer_list_pair_const_string_string {
                 __begin_: {
-                    let a_2 = t_1.p() as *mut pair_string_string;
-                    pair_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_fde24(
+                    let a_2 = t_1.p() as *mut pair<string, string>;
+                    pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<7, 24>(
                         a_2,
                         c"state_".as_ptr() as *const [i8; 7],
                         c"*mut CodeAssemblerState".as_ptr() as *const [i8; 24],
                     );
                     t_1.live()
-                } as *const pair_string_string,
+                } as *const pair<string, string>,
                 __size_: 1,
             },
         );
@@ -495,10 +607,10 @@ pub unsafe fn ParametersOf(
             {
                 rt::temp!(t_3, string);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut name, c"p_".as_ptr(), {
-                    if i < vector_Identifier_ptr::size(parameter_names) {
+                    if i < __Cr_vector_Identifier_ptr_91199::size(parameter_names) {
                         string::__Cr_ctor_string_ref_366d5(
                             t_3.p(),
-                            &raw const (**vector_Identifier_ptr::op_index_const(parameter_names, i)).value,
+                            &raw const (**__Cr_vector_Identifier_ptr_91199::op_index_const(parameter_names, i)).value,
                         );
                     } else {
                         to_string_usize(t_3.p(), i);
@@ -511,21 +623,15 @@ pub unsafe fn ParametersOf(
                 rt::local!(range_1, vector_string);
                 rt::ok!(FieldNames(range_1, type_, &raw const name));
                 let ___range4 = rt::guard(range_1);
-                for it in
-                    rt::each(vector_string::__Cr_begin_723fd(range_1).__i_, vector_string::__Cr_end_98c2f(range_1).__i_)
-                {
+                for it in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                     {
                         rt::temp!(t_5, string);
-                        rt::temp!(t_4, pair_string_string);
+                        rt::temp!(t_4, pair<string, string>);
                         vector_pair_string_string::__Cr_push_back_pair_string_string_ref_d95cd(ret, {
-                            pair_string_string::__Cr_ctor_string_string_0_string_ref_string_ref_155_5b61c(
-                                t_4.p(),
-                                it,
-                                {
-                                    rt::ok!(RustBorder::TypeName(t_5.p(), type_));
-                                    t_5.live()
-                                },
-                            );
+                            pair::<string, string>::ctor_string_ref_string_ref_155(t_4.p(), it, {
+                                rt::ok!(RustBorder::TypeName(t_5.p(), type_));
+                                t_5.live()
+                            });
                             t_4.live()
                         });
                     }
@@ -535,16 +641,16 @@ pub unsafe fn ParametersOf(
         i = i.wrapping_add(1);
     }
     for label in rt::each(
-        LabelDeclarationVector::begin(&raw const (*signature).labels).__i_,
+        LabelDeclarationVector::begin_const(&raw const (*signature).labels).__i_,
         LabelDeclarationVector::end_const(&raw const (*signature).labels).__i_,
     ) {
         let mut name = rt::room!(string);
         op_add_i8_char_traits_i8_allocator_i8(&raw mut name, c"label_".as_ptr(), &raw const (*(*label).name).value);
         let _name_2 = rt::guard(&raw mut name);
         {
-            rt::temp!(t_6, pair_string_string);
+            rt::temp!(t_6, pair<string, string>);
             vector_pair_string_string::__Cr_push_back_pair_string_string_ref_d95cd(ret, {
-                pair_string_string::ctor_string_ref_i8_array_ref_0(
+                pair::<string, string>::ctor_string_ref_i8_array_ref_0(
                     t_6.p(),
                     &raw const name,
                     c"*mut CodeAssemblerLabel".as_ptr() as *const [i8; 24],
@@ -558,9 +664,9 @@ pub unsafe fn ParametersOf(
                 rt::temp!(t_9, string);
                 rt::temp!(t_10, string);
                 rt::temp!(t_8, string);
-                rt::temp!(t_7, pair_string_string);
+                rt::temp!(t_7, pair<string, string>);
                 vector_pair_string_string::__Cr_push_back_pair_string_string_ref_d95cd(ret, {
-                    pair_string_string::ctor_string_i8_array_ref_0(
+                    pair::<string, string>::ctor_string_i8_array_ref_0(
                         t_7.p(),
                         {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
@@ -588,7 +694,7 @@ pub unsafe fn ParametersOf(
             i = i.wrapping_add(1);
         }
     }
-    _parameters.forget();
+    core::mem::forget(_parameters);
 }
 
 // `pub unsafe fn name(..) -> .. {`
@@ -609,7 +715,7 @@ pub unsafe fn WriteFunctionHead(
     );
     op_shl_char_traits_i8_i8_ptr(out, c")".as_ptr());
     if !Type::IsVoidOrNever(return_type) {
-        let count = rt::ok!(LoweredSlotCount(return_type));
+        let count: usize = rt::ok!(LoweredSlotCount(return_type));
         if ((**(return_type as *const *const Type_vtable)).IsConstexpr)(return_type) || count == 1 {
             {
                 rt::temp!(t_1, string);
@@ -636,7 +742,7 @@ pub struct WriteFunctionHead_Lambda {
 
 impl WriteFunctionHead_Lambda {
     #[inline]
-    pub unsafe fn call_pair_string_string(ret: *mut string, this: *const Self, it: *const pair_string_string) {
+    pub unsafe fn call_pair_string_string(ret: *mut string, this: *const Self, it: *const pair<string, string>) {
         {
             rt::temp!(t_1, string);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
@@ -656,7 +762,7 @@ impl WriteFunctionHead_Lambda {
 }
 
 // The value that a function returns.
-pub unsafe fn WriteResult(out: *mut ostream, result: *const VisitResult, values: *const Stack_string) {
+pub unsafe fn WriteResult(out: *mut ostream, result: *const VisitResult, values: *const Stack<string>) {
     if !VisitResult::IsOnStack(result) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
@@ -667,22 +773,22 @@ pub unsafe fn WriteResult(out: *mut ostream, result: *const VisitResult, values:
         );
         return;
     }
-    let mut nodes = vector_string::__Cr_new_47bef();
+    let mut nodes: vector_string = vector_string::new();
     let _nodes = rt::guard(&raw mut nodes);
     let mut i: BottomOffset = (*VisitResult::stack_range(result)).begin();
     while i.op_lt((*VisitResult::stack_range(result)).end()) {
-        vector_string::__Cr_push_back_string_ref_4b0a3(&raw mut nodes, Stack_string::Peek(values, i));
+        vector_string::__Cr_push_back_string_ref_4b0a3(&raw mut nodes, Stack::<string>::Peek(values, i));
         BottomOffset::op_inc(&raw mut i);
     }
-    if vector_string::__Cr_size_const_63bba(&raw const nodes) == 1 {
+    if vector_string::size(&raw const nodes) == 1 {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(out, *kIndent.p()),
-                vector_string::__Cr_op_index_usize_17402(&raw mut nodes, 0),
+                vector_string::op_index(&raw mut nodes, 0),
             ),
             c"\n".as_ptr(),
         );
-    } else if !vector_string::__Cr_empty_const_5d452(&raw const nodes) {
+    } else if !vector_string::empty(&raw const nodes) {
         {
             rt::temp!(t_1, string);
             op_shl_char_traits_i8_i8_ptr(
@@ -703,7 +809,7 @@ pub unsafe fn WriteResult(out: *mut ostream, result: *const VisitResult, values:
 // a name that this expression, or another one, uses itself.
 pub unsafe fn NameOfConstant(ret: *mut string, cpp: *const string) {
     rt::local!(kCast, string);
-    string::ctor_0(kCast, c"static_cast<".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(kCast, c"static_cast<".as_ptr(), rt::zeroed!(allocator<i8>));
     let _kCast = rt::guard(kCast);
     rt::local!(text, string);
     string::__Cr_ctor_string_ref_366d5(text, cpp);
@@ -712,7 +818,12 @@ pub unsafe fn NameOfConstant(ret: *mut string, cpp: *const string) {
         {
             rt::temp!(t_1, string);
             string::__Cr_op_assign_string_ref_7549b(text, {
-                string::substr(t_1.p(), text, string::size(kCast), usize::MAX);
+                string::__Cr_substr_usize_usize_const_bd081(
+                    t_1.p(),
+                    text,
+                    string::__Cr_size_const_a6eef(kCast),
+                    usize::MAX,
+                );
                 t_1.live()
             });
         }
@@ -724,7 +835,7 @@ pub unsafe fn NameOfConstant(ret: *mut string, cpp: *const string) {
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, name, c"_".as_ptr());
         return;
     }
-    if isdigit(*string::op_index_const(name, 0) as u8 as i32) != 0 {
+    if isdigit(*string::__Cr_op_index_usize_const_95e27(name, 0) as u8 as i32) != 0 {
         op_add_i8_char_traits_i8_allocator_i8(ret, c"constant_".as_ptr(), name);
     } else {
         string::__Cr_ctor_string_ref_366d5(ret, name);
@@ -741,7 +852,7 @@ impl RustGenerator {
     ) {
         {
             rt::temp!(t_2, Signature);
-            rt::temp!(t_3, vector_Identifier_ptr);
+            rt::temp!(t_3, __Cr_vector_Identifier_ptr_91199);
             rt::temp!(t_1, vector_pair_string_string);
             rt::ok!(WriteFunctionHead(
                 out,
@@ -755,7 +866,7 @@ impl RustGenerator {
                             t_2.live()
                         },
                         {
-                            *t_3.p() = vector_Identifier_ptr::new();
+                            *t_3.p() = __Cr_vector_Identifier_ptr_91199::new();
                             t_3.live()
                         }
                     ));
@@ -770,20 +881,25 @@ impl RustGenerator {
         );
         {
             rt::temp!(t_5, Self);
-            rt::temp!(t_6, Stack_string);
+            rt::temp!(t_6, Stack<string>);
             rt::temp!(t_4, optional_Stack_string);
             WriteResult(
                 out,
                 result,
-                optional_Stack_string::__Cr_op_deref_749ba({
+                optional_Stack_string::__Cr_op_deref_a3bed({
                     rt::ok!(Self::EmitGraph(
                         t_4.p(),
                         {
-                            Self::ctor(t_5.p(), cfg, out, optional_Kind::new(nullopt));
+                            Self::ctor(
+                                t_5.p(),
+                                cfg,
+                                out,
+                                __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                            );
                             t_5.live()
                         },
                         {
-                            *t_6.p() = Stack_string::new();
+                            *t_6.p() = Stack::<string>::new();
                             t_6.live()
                         }
                     ));
@@ -799,7 +915,7 @@ impl RustGenerator {
         out: *mut ostream,
         macro_: *const Macro,
         cfg: *const ControlFlowGraph,
-        cpp_parameters: *const Stack_string,
+        cpp_parameters: *const Stack<string>,
         result: *const VisitResult,
     ) {
         rt::local!(parameters, vector_pair_string_string);
@@ -815,16 +931,16 @@ impl RustGenerator {
             op_shl_char_traits_i8_i8_ptr(out, *kIndent.p()),
             c"let ca_ = Assembler::of_macro(state_);\n".as_ptr(),
         );
-        let mut nodes = Stack_string::new();
+        let mut nodes: Stack<string> = Stack::<string>::new();
         let _nodes = rt::guard(&raw mut nodes);
-        for at_1 in rt::each(Stack_string::begin(cpp_parameters), Stack_string::end(cpp_parameters)) {
+        for at_1 in rt::each(Stack::<string>::begin_const(cpp_parameters), Stack::<string>::end_const(cpp_parameters)) {
             rt::local!(name, string);
             string::__Cr_ctor_string_ref_366d5(name, at_1);
             let _name = rt::guard(name);
-            replace___wrap_iter_i8_ptr_i8(string::begin(name), string::end(name), &(b'.' as i8), &(b'_' as i8));
+            replace(string::__Cr_begin_97e26(name), string::end(name), &(b'.' as i8), &(b'_' as i8));
             {
                 rt::temp!(t_1, string);
-                Stack_string::Push(&raw mut nodes, {
+                Stack::<string>::Push(&raw mut nodes, {
                     string::__Cr_ctor_string_ref_c350e(t_1.p(), name);
                     t_1.live()
                 });
@@ -833,25 +949,26 @@ impl RustGenerator {
         rt::local!(values, optional_Stack_string);
         {
             rt::temp!(t_2, Self);
-            rt::temp!(t_3, Stack_string);
+            rt::temp!(t_3, Stack<string>);
             rt::ok!(Self::EmitGraph(
                 values,
                 {
-                    Self::ctor(t_2.p(), cfg, out, optional_Kind::new(nullopt));
+                    Self::ctor(t_2.p(), cfg, out, __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt));
                     t_2.live()
                 },
                 {
-                    *t_3.p() = Stack_string::new_Stack_string_ref(&raw mut nodes);
+                    *t_3.p() = Stack::<string>::new_T(&raw mut nodes);
                     t_3.live()
                 }
             ));
         }
         let _values = rt::guard(values);
         if !result.is_null() {
-            WriteResult(out, result, optional_Stack_string::op_deref_const(values));
+            WriteResult(out, result, optional_Stack_string::__Cr_op_deref_const_09ebd(values));
         }
         op_shl_char_traits_i8_i8_ptr(out, c"}\n\n".as_ptr());
-        let torque_macro = TorqueMacro::torque_DynamicCast_Declarable_ptr_8f162(macro_ as *const Declarable);
+        let torque_macro: *const TorqueMacro =
+            TorqueMacro::torque_DynamicCast_Declarable_ptr_8f162(macro_ as *const Declarable);
         if result.is_null()
             || torque_macro.is_null()
             || !TorqueMacro::IsExportedToCSA(torque_macro)
@@ -862,9 +979,9 @@ impl RustGenerator {
         }
         // C++ can call this one. It can't return an array.
         {
-            rt::temp!(t_4, pair_string_string);
+            rt::temp!(t_4, pair<string, string>);
             vector_pair_string_string::__Cr_push_back_pair_string_string_ref_d95cd(parameters, {
-                pair_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_e61f5(
+                pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<3, 10>(
                     t_4.p(),
                     c"to".as_ptr() as *const [i8; 3],
                     c"*mut Node".as_ptr() as *const [i8; 10],
@@ -888,15 +1005,14 @@ impl RustGenerator {
                 rt::ok!(TypeOracle::GetVoidType())
             ));
         }
-        let mut arguments = vector_string::__Cr_new_47bef();
+        let mut arguments: vector_string = vector_string::new();
         let _arguments = rt::guard(&raw mut arguments);
-        for it in rt::each(
-            vector_pair_string_string::__Cr_begin_0cd34(parameters).__i_,
-            vector_pair_string_string::__Cr_end_dc4b3(parameters).__i_,
-        ) {
+        for it in
+            rt::each(vector_pair_string_string::begin(parameters).__i_, vector_pair_string_string::end(parameters).__i_)
+        {
             vector_string::__Cr_push_back_string_ref_4b0a3(&raw mut arguments, &raw const (*it).first);
         }
-        vector_string::__Cr_pop_back_2b21e(&raw mut arguments);
+        vector_string::__Cr_pop_back_d0901(&raw mut arguments);
         {
             rt::temp!(t_6, string);
             op_shl_char_traits_i8_i8_ptr(
@@ -935,7 +1051,7 @@ impl RustGenerator {
         op_shl_char_traits_i8_i8_ptr(out, c"impl Generate { ".as_ptr());
         {
             rt::temp!(t_2, Signature);
-            rt::temp!(t_3, vector_Identifier_ptr);
+            rt::temp!(t_3, __Cr_vector_Identifier_ptr_91199);
             rt::temp!(t_1, vector_pair_string_string);
             rt::ok!(WriteFunctionHead(
                 out,
@@ -949,7 +1065,7 @@ impl RustGenerator {
                             t_2.live()
                         },
                         {
-                            *t_3.p() = vector_Identifier_ptr::new();
+                            *t_3.p() = __Cr_vector_Identifier_ptr_91199::new();
                             t_3.live()
                         }
                     ));
@@ -1011,7 +1127,7 @@ impl RustGenerator {
                 c");\n".as_ptr(),
             );
         }
-        let mut parameters = Stack_string::new();
+        let mut parameters: Stack<string> = Stack::<string>::new();
         let _parameters = rt::guard(&raw mut parameters);
         if Builtin::IsVarArgsJavaScript(builtin) {
             op_shl_char_traits_i8_i8_ptr(
@@ -1024,16 +1140,16 @@ impl RustGenerator {
                 *(&raw mut t_9 as *mut *const i8).add(1) = c"base".as_ptr();
                 *(&raw mut t_9 as *mut *const i8).add(2) = c"length".as_ptr();
                 *(&raw mut t_9 as *mut *const i8).add(3) = c"actual_count".as_ptr();
-                let range_1 = initializer_list_const_i8_ptr { __begin_: &raw mut t_9 as *const *const i8, __size_: 4 };
+                let range_1 = initializer_list::<*const i8> { __begin_: &raw mut t_9 as *const *const i8, __size_: 4 };
                 for field in rt::values(range_1.begin(), range_1.end()) {
                     {
                         rt::temp!(t_11, string);
                         rt::temp!(t_10, string);
-                        Stack_string::Push(&raw mut parameters, {
+                        Stack::<string>::Push(&raw mut parameters, {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_10.p(),
                                 {
-                                    string::ctor_0(t_11.p(), c"arguments.".as_ptr(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(t_11.p(), c"arguments.".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_11.live()
                                 },
                                 field,
@@ -1048,12 +1164,14 @@ impl RustGenerator {
         // JavaScript's calling convention, the first one is the receiver.
         let mut next = if Builtin::IsStub(builtin) { 0i32 } else { 1i32 } as usize;
         let mut i: usize = 0;
-        while i < vector_Identifier_ptr::size(&raw const (*signature).parameter_names) {
+        while i < __Cr_vector_Identifier_ptr_91199::size(&raw const (*signature).parameter_names) {
             {
-                let parameter: *const string =
-                    &raw const (**vector_Identifier_ptr::op_index_const(&raw const (*signature).parameter_names, i))
-                        .value;
-                let is_implicit: bool = i < (*signature).implicit_count;
+                let parameter = &raw const (**__Cr_vector_Identifier_ptr_91199::op_index_const(
+                    &raw const (*signature).parameter_names,
+                    i,
+                ))
+                .value;
+                let is_implicit = i < (*signature).implicit_count;
                 rt::local!(value, string);
                 string::ctor(value);
                 let _value = rt::guard(value);
@@ -1107,7 +1225,7 @@ impl RustGenerator {
                     }
                 } else if Builtin::IsStub(builtin) {
                     let index: usize = if op_eq_i8_char_traits_i8_allocator_i8(parameter, c"context".as_ptr()) {
-                        vector_Identifier_ptr::size(&raw const (*signature).parameter_names).wrapping_sub(1)
+                        __Cr_vector_Identifier_ptr_91199::size(&raw const (*signature).parameter_names).wrapping_sub(1)
                     } else {
                         let v_19 = next;
                         next = v_19.wrapping_add(1);
@@ -1172,7 +1290,7 @@ impl RustGenerator {
                 {
                     rt::temp!(t_27, string);
                     rt::temp!(t_26, string);
-                    Stack_string::Push(&raw mut parameters, {
+                    Stack::<string>::Push(&raw mut parameters, {
                         op_add_i8_char_traits_i8_allocator_i8_3740(t_26.p(), c"parameter".as_ptr(), {
                             to_string_usize(t_27.p(), i);
                             t_27.live()
@@ -1190,7 +1308,7 @@ impl RustGenerator {
                                             op_shl_char_traits_i8_i8_ptr(out, *kIndent.p()),
                                             c"let ".as_ptr(),
                                         ),
-                                        Stack_string::Top(&raw const parameters),
+                                        Stack::<string>::Top(&raw const parameters),
                                     ),
                                     c" = ".as_ptr(),
                                 ),
@@ -1206,8 +1324,8 @@ impl RustGenerator {
             i = i.wrapping_add(1);
         }
         if {
-            rt::temp!(t_28, optional_string);
-            optional_string::__Cr_to_bool_const_cd2ea({
+            rt::temp!(t_28, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d({
                 Builtin::use_counter_name(t_28.p(), builtin);
                 t_28.live()
             })
@@ -1215,7 +1333,7 @@ impl RustGenerator {
             {
                 rt::temp!(t_30, string);
                 rt::temp!(t_29, string);
-                rt::temp!(t_32, optional_string);
+                rt::temp!(t_32, __Cr_optional_695cf<string, __optional_move_base_string_0>);
                 rt::temp!(t_31, string);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
@@ -1230,7 +1348,7 @@ impl RustGenerator {
                                         string::ctor_0(
                                             t_30.p(),
                                             c"Runtime::kIncrementUseCounter".as_ptr(),
-                                            rt::zeroed!(allocator_i8),
+                                            rt::zeroed!(allocator<i8>),
                                         );
                                         t_30.live()
                                     }));
@@ -1242,7 +1360,7 @@ impl RustGenerator {
                         {
                             rt::ok!(RustBorder::Enumerator(
                                 t_31.p(),
-                                optional_string::__Cr_op_deref_320d1({
+                                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed({
                                     Builtin::use_counter_name(t_32.p(), builtin);
                                     t_32.live()
                                 })
@@ -1256,16 +1374,21 @@ impl RustGenerator {
         }
         {
             rt::temp!(t_34, Self);
-            rt::temp!(t_35, Stack_string);
+            rt::temp!(t_35, Stack<string>);
             rt::temp!(t_33, optional_Stack_string);
             rt::ok!(Self::EmitGraph(
                 t_33.p(),
                 {
-                    Self::ctor(t_34.p(), cfg, out, optional_Kind::new_Kind_0(Builtin::kind(builtin)));
+                    Self::ctor(
+                        t_34.p(),
+                        cfg,
+                        out,
+                        __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(Builtin::kind(builtin)),
+                    );
                     t_34.live()
                 },
                 {
-                    *t_35.p() = Stack_string::new_Stack_string_ref(&raw mut parameters);
+                    *t_35.p() = Stack::<string>::new_T(&raw mut parameters);
                     t_35.live()
                 }
             ));
@@ -1276,7 +1399,8 @@ impl RustGenerator {
 
     // static
     pub unsafe fn MacroName(ret: *mut string, macro_: *const Macro) {
-        let extern_macro = ExternMacro::torque_DynamicCast_Declarable_ptr_450fa(macro_ as *const Declarable);
+        let extern_macro: *const ExternMacro =
+            ExternMacro::torque_DynamicCast_Declarable_ptr_450fa(macro_ as *const Declarable);
         if !extern_macro.is_null() {
             {
                 rt::temp!(t_1, string);
@@ -1290,25 +1414,25 @@ impl RustGenerator {
         string::__Cr_ctor_string_ref_366d5(ret, Callable::ExternalName(macro_ as *const Callable));
     }
 
-    pub unsafe fn EmitGraph(ret: *mut optional_Stack_string, this: *mut Self, parameters: *mut Stack_string) {
+    pub unsafe fn EmitGraph(ret: *mut optional_Stack_string, this: *mut Self, parameters: *mut Stack<string>) {
         let mut i = BottomOffset { offset: 0 };
-        while i.op_lt(Stack_string::AboveTop(parameters)) {
+        while i.op_lt(Stack::<string>::AboveTop(parameters)) {
             TorqueCodeGenerator::SetDefinitionVariable(
                 this as *mut TorqueCodeGenerator,
                 &DefinitionLocation::Parameter(i.offset),
-                Stack_string::Peek(parameters, i),
+                Stack::<string>::Peek(parameters, i),
             );
             BottomOffset::op_inc(&raw mut i);
         }
         // How many phis each block has, and D, if it is deferred.
-        let mut names = vector_string::__Cr_new_47bef();
+        let mut names: vector_string = vector_string::new();
         let _names = rt::guard(&raw mut names);
-        let mut kinds = vector_string::__Cr_new_47bef();
+        let mut kinds: vector_string = vector_string::new();
         let _kinds = rt::guard(&raw mut kinds);
-        let range_1: *const vector_Block_ptr = ControlFlowGraph::blocks((*this).base.cfg_);
-        let mut begin_1 = vector_Block_ptr::begin_const(range_1);
-        let end_1 = vector_Block_ptr::end_const(range_1);
-        while !op_eq___wrap_iter_const_Block_ptr_ptr_ref(begin_1, end_1) {
+        let range_1: *const __Cr_vector_Block_ptr_27b0a = ControlFlowGraph::blocks((*this).base.cfg_);
+        let mut begin_1: __wrap_iter<*const *mut Block> = __Cr_vector_Block_ptr_27b0a::begin_const(range_1);
+        let end_1: __wrap_iter<*const *mut Block> = __Cr_vector_Block_ptr_27b0a::end_const(range_1);
+        while !__Cr_op_eq_T_T_1f82b::<*mut Block>(begin_1, end_1) {
             'next: {
                 let block = *begin_1.op_deref() as *const Block;
                 if Block::IsDead(block) {
@@ -1316,9 +1440,9 @@ impl RustGenerator {
                 }
                 let mut phis: usize = 0;
                 let mut i = BottomOffset { offset: 0 };
-                while i.op_lt(Stack_const_Type_ptr::AboveTop(Block::InputTypes(block))) {
+                while i.op_lt(Stack::<*const Type>::AboveTop(Block::InputTypes(block))) {
                     if DefinitionLocation::IsPhiFromBlock(
-                        Stack_DefinitionLocation::Peek(Block::InputDefinitions(block), i),
+                        Stack::<DefinitionLocation>::Peek(Block::InputDefinitions(block), i),
                         block,
                     ) {
                         phis = phis.wrapping_add(1);
@@ -1341,7 +1465,7 @@ impl RustGenerator {
                         if !Block::IsDeferred(block) {
                             string::__Cr_ctor_string_ref_366d5(t_2.p(), count);
                         } else if phis == 0 {
-                            string::ctor_0(t_2.p(), c"D".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_2.p(), c"D".as_ptr(), rt::zeroed!(allocator<i8>));
                         } else {
                             op_add_i8_char_traits_i8_allocator_i8(t_2.p(), c"D | ".as_ptr(), count);
                         }
@@ -1349,7 +1473,7 @@ impl RustGenerator {
                     });
                 }
             }
-            __wrap_iter_const_Block_ptr_ptr::op_inc(&raw mut begin_1);
+            __wrap_iter::<*const *mut Block>::__Cr_op_inc_9f5ff(&raw mut begin_1);
         }
         {
             rt::temp!(t_3, string);
@@ -1379,15 +1503,16 @@ impl RustGenerator {
             &rt::scoped(GotoInstruction::new(ControlFlowGraph::start((*this).base.cfg_))).0,
             parameters,
         );
-        let range_2: *const vector_Block_ptr = ControlFlowGraph::blocks((*this).base.cfg_);
-        let mut begin_2 = vector_Block_ptr::begin_const(range_2);
-        let end_2 = vector_Block_ptr::end_const(range_2);
-        while !op_eq___wrap_iter_const_Block_ptr_ptr_ref(begin_2, end_2) {
+        let range_2: *const __Cr_vector_Block_ptr_27b0a = ControlFlowGraph::blocks((*this).base.cfg_);
+        let mut begin_2: __wrap_iter<*const *mut Block> = __Cr_vector_Block_ptr_27b0a::begin_const(range_2);
+        let end_2: __wrap_iter<*const *mut Block> = __Cr_vector_Block_ptr_27b0a::end_const(range_2);
+        while !__Cr_op_eq_T_T_1f82b::<*mut Block>(begin_2, end_2) {
             'next: {
                 let block = *begin_2.op_deref() as *const Block;
-                if ControlFlowGraph::end((*this).base.cfg_).to_bool()
-                    && *optional_Block_ptr::__Cr_op_deref_b5300(&mut ControlFlowGraph::end((*this).base.cfg_))
-                        as *const Block
+                if ControlFlowGraph::end((*this).base.cfg_).__Cr_to_bool_const_b2e93()
+                    && *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_cb595(&mut ControlFlowGraph::end(
+                        (*this).base.cfg_,
+                    )) as *const Block
                         == block
                 {
                     break 'next;
@@ -1397,20 +1522,20 @@ impl RustGenerator {
                 }
                 rt::ok!(Self::EmitBlockWithDeclarations(this, block, std::ptr::null_mut::<optional_Stack_string>()));
             }
-            __wrap_iter_const_Block_ptr_ptr::op_inc(&raw mut begin_2);
+            __wrap_iter::<*const *mut Block>::__Cr_op_inc_9f5ff(&raw mut begin_2);
         }
-        if ControlFlowGraph::end((*this).base.cfg_).to_bool() {
-            *ret = optional_Stack_string::new();
+        if ControlFlowGraph::end((*this).base.cfg_).__Cr_to_bool_const_b2e93() {
+            *ret = optional_Stack_string::__Cr_new_5e35f();
             let _values = rt::guard(ret);
             rt::ok!(Self::EmitBlockWithDeclarations(
                 this,
-                *optional_Block_ptr::__Cr_op_deref_b5300(&mut ControlFlowGraph::end((*this).base.cfg_)),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_cb595(&mut ControlFlowGraph::end((*this).base.cfg_)),
                 ret
             ));
-            _values.forget();
+            core::mem::forget(_values);
             return;
         }
-        *ret = optional_Stack_string::new_nullopt_t(nullopt);
+        *ret = optional_Stack_string::__Cr_new_nullopt_t_77985(nullopt);
     }
 
     // The declarations of a block come before it, since later blocks use its nodes.
@@ -1425,7 +1550,7 @@ impl RustGenerator {
         (*this).base.out_ = (code as *mut u8).add(16) as *mut ostream;
         if !values.is_null() {
             {
-                rt::temp!(t_1, Stack_string);
+                rt::temp!(t_1, Stack<string>);
                 optional_Stack_string::op_assign_Stack_string_0(values, {
                     rt::ok!(Self::EmitBlock(t_1.p(), this, block, true));
                     t_1.live()
@@ -1433,7 +1558,7 @@ impl RustGenerator {
             }
         } else {
             {
-                rt::temp!(t_2, Stack_string);
+                rt::temp!(t_2, Stack<string>);
                 rt::ok!(Self::EmitBlock(t_2.p(), this, block, false));
                 t_2.live();
             }
@@ -1441,15 +1566,15 @@ impl RustGenerator {
             op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"}\n".as_ptr());
         }
         (*this).base.out_ = old_out;
-        if vector_string::__Cr_size_const_63bba(&raw const (*this).nodes_) == 1 {
+        if vector_string::size(&raw const (*this).nodes_) == 1 {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"let mut ".as_ptr()),
-                    vector_string::__Cr_op_index_usize_17402(&raw mut (*this).nodes_, 0),
+                    vector_string::op_index(&raw mut (*this).nodes_, 0),
                 ),
                 c" = NONE;\n".as_ptr(),
             );
-        } else if !vector_string::__Cr_empty_const_5d452(&raw const (*this).nodes_) {
+        } else if !vector_string::empty(&raw const (*this).nodes_) {
             op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"let [".as_ptr());
             PrintCommaSeparatedList_Lambda_vector_string(
                 TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
@@ -1462,7 +1587,7 @@ impl RustGenerator {
                         TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                         c"] = [NONE; ".as_ptr(),
                     ),
-                    vector_string::__Cr_size_const_63bba(&raw const (*this).nodes_),
+                    vector_string::size(&raw const (*this).nodes_),
                 ),
                 c"];\n".as_ptr(),
             );
@@ -1485,7 +1610,7 @@ impl RustGenerator {
         {
             rt::temp!(t_5, string);
             stringstream::str__string_ref(&raw mut (*this).declarations_, {
-                string::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_5.live()
             });
         }
@@ -1506,19 +1631,19 @@ impl RustGenerator_EmitBlockWithDeclarations_Lambda {
 }
 
 impl RustGenerator {
-    pub unsafe fn EmitBlock(ret: *mut Stack_string, this: *mut Self, block: *const Block, is_last: bool) {
-        *ret = Stack_string::new();
+    pub unsafe fn EmitBlock(ret: *mut Stack<string>, this: *mut Self, block: *const Block, is_last: bool) {
+        *ret = Stack::<string>::new();
         let _stack = rt::guard(ret);
-        let mut phis = vector_string::__Cr_new_47bef();
+        let mut phis: vector_string = vector_string::new();
         let _phis = rt::guard(&raw mut phis);
         let mut i = BottomOffset { offset: 0 };
-        while i.op_lt(Stack_const_Type_ptr::AboveTop(Block::InputTypes(block))) {
+        while i.op_lt(Stack::<*const Type>::AboveTop(Block::InputTypes(block))) {
             let definition: *const DefinitionLocation =
-                Stack_DefinitionLocation::Peek(Block::InputDefinitions(block), i);
+                Stack::<DefinitionLocation>::Peek(Block::InputDefinitions(block), i);
             if DefinitionLocation::IsPhiFromBlock(definition, block) {
                 {
                     rt::temp!(t_1, string);
-                    Stack_string::Push(ret, {
+                    Stack::<string>::Push(ret, {
                         Self::DefineNode(t_1.p(), this, definition);
                         t_1.live()
                     });
@@ -1532,11 +1657,11 @@ impl RustGenerator {
                             {
                                 rt::ok!(RepresentationOf(
                                     t_3.p(),
-                                    *Stack_const_Type_ptr::Peek(Block::InputTypes(block), i)
+                                    *Stack::<*const Type>::Peek(Block::InputTypes(block), i)
                                 ));
                                 t_3.live()
                             },
-                            Stack_string::Top(ret),
+                            Stack::<string>::Top(ret),
                         );
                         t_2.live()
                     });
@@ -1544,7 +1669,7 @@ impl RustGenerator {
             } else {
                 {
                     rt::temp!(t_4, string);
-                    Stack_string::Push(ret, {
+                    Stack::<string>::Push(ret, {
                         TorqueCodeGenerator::DefinitionToVariable(
                             t_4.p(),
                             this as *mut TorqueCodeGenerator,
@@ -1597,7 +1722,7 @@ impl RustGenerator {
         {
             rt::ok!(TorqueCodeGenerator::EmitInstruction(this as *mut TorqueCodeGenerator, instruction, ret));
         }
-        _stack.forget();
+        core::mem::forget(_stack);
     }
 
     pub unsafe fn EmitSourcePosition(this: *mut Self, pos: SourcePosition, always_emit: bool) {
@@ -1645,7 +1770,7 @@ impl RustGenerator {
                 t_1.live()
             });
         }
-        string::__Cr_ctor_string_ref_366d5(ret, vector_string::__Cr_back_1f0c5(&raw mut (*this).nodes_));
+        string::__Cr_ctor_string_ref_366d5(ret, vector_string::back(&raw mut (*this).nodes_));
     }
 
     pub unsafe fn DefineNodes_CallBuiltinInstruction(
@@ -1654,7 +1779,7 @@ impl RustGenerator {
         instruction: *const CallBuiltinInstruction,
         count: usize,
     ) {
-        *ret = vector_string::__Cr_new_47bef();
+        *ret = vector_string::new();
         let _names = rt::guard(ret);
         for i in 0..count {
             {
@@ -1669,7 +1794,7 @@ impl RustGenerator {
                 });
             }
         }
-        _names.forget();
+        core::mem::forget(_names);
     }
 
     pub unsafe fn DefineNodes_CallCsaMacroAndBranchInstruction(
@@ -1678,7 +1803,7 @@ impl RustGenerator {
         instruction: *const CallCsaMacroAndBranchInstruction,
         count: usize,
     ) {
-        *ret = vector_string::__Cr_new_47bef();
+        *ret = vector_string::new();
         let _names = rt::guard(ret);
         for i in 0..count {
             {
@@ -1693,7 +1818,7 @@ impl RustGenerator {
                 });
             }
         }
-        _names.forget();
+        core::mem::forget(_names);
     }
 
     pub unsafe fn DefineNodes_CallCsaMacroInstruction(
@@ -1702,7 +1827,7 @@ impl RustGenerator {
         instruction: *const CallCsaMacroInstruction,
         count: usize,
     ) {
-        *ret = vector_string::__Cr_new_47bef();
+        *ret = vector_string::new();
         let _names = rt::guard(ret);
         for i in 0..count {
             {
@@ -1717,7 +1842,7 @@ impl RustGenerator {
                 });
             }
         }
-        _names.forget();
+        core::mem::forget(_names);
     }
 
     pub unsafe fn DefineNodes_CallIntrinsicInstruction(
@@ -1726,7 +1851,7 @@ impl RustGenerator {
         instruction: *const CallIntrinsicInstruction,
         count: usize,
     ) {
-        *ret = vector_string::__Cr_new_47bef();
+        *ret = vector_string::new();
         let _names = rt::guard(ret);
         for i in 0..count {
             {
@@ -1741,7 +1866,7 @@ impl RustGenerator {
                 });
             }
         }
-        _names.forget();
+        core::mem::forget(_names);
     }
 
     pub unsafe fn DefineNodes_CallRuntimeInstruction(
@@ -1750,7 +1875,7 @@ impl RustGenerator {
         instruction: *const CallRuntimeInstruction,
         count: usize,
     ) {
-        *ret = vector_string::__Cr_new_47bef();
+        *ret = vector_string::new();
         let _names = rt::guard(ret);
         for i in 0..count {
             {
@@ -1765,7 +1890,7 @@ impl RustGenerator {
                 });
             }
         }
-        _names.forget();
+        core::mem::forget(_names);
     }
 
     pub unsafe fn DefineNodes_NamespaceConstantInstruction(
@@ -1774,7 +1899,7 @@ impl RustGenerator {
         instruction: *const NamespaceConstantInstruction,
         count: usize,
     ) {
-        *ret = vector_string::__Cr_new_47bef();
+        *ret = vector_string::new();
         let _names = rt::guard(ret);
         for i in 0..count {
             {
@@ -1789,19 +1914,19 @@ impl RustGenerator {
                 });
             }
         }
-        _names.forget();
+        core::mem::forget(_names);
     }
 
     // static
     pub unsafe fn Assignment(ret: *mut string, results: *const vector_string) {
-        if vector_string::__Cr_empty_const_5d452(results) {
-            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        if vector_string::empty(results) {
+            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        if vector_string::__Cr_size_const_63bba(results) == 1 {
+        if vector_string::size(results) == 1 {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                 ret,
-                vector_string::__Cr_op_index_usize_const_2ca33(results, 0),
+                vector_string::op_index_const(results, 0),
                 c" = ".as_ptr(),
             );
             return;
@@ -1828,38 +1953,33 @@ impl RustGenerator {
         this: *mut Self,
         parameter_types: *const vector_const_Type_ptr,
         constexpr_arguments: *mut vector_string,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
-        *ret = vector_string::__Cr_new_47bef();
+        *ret = vector_string::new();
         let _args = rt::guard(ret);
-        let range_1 = Reversed_const_vector_const_Type_ptr(parameter_types);
-        let mut begin_1: reverse_iterator___wrap_iter_const_Type_ptr_ptr = range_1.begin();
-        let end_1: reverse_iterator___wrap_iter_const_Type_ptr_ptr = range_1.end();
-        while op_ne_a143(begin_1, end_1) {
-            let type_ = *begin_1.op_deref();
+        let range_1: iterator_range_6e64 = base_Reversed_T_104_62a3b::<*const Type>(parameter_types);
+        let mut begin_1: reverse_iterator<__wrap_iter<*const *const Type>> = range_1.base_begin_const_9c209();
+        let end_1: reverse_iterator<__wrap_iter<*const *const Type>> = range_1.base_end_const_3780d();
+        while __Cr_op_ne_T_T_222_92fb3::<*const Type>(begin_1, end_1) {
+            let type_ = *begin_1.__Cr_op_deref_const_74643();
             if ((**(type_ as *const *const Type_vtable)).IsConstexpr)(type_) {
-                vector_string::__Cr_push_back_string_ref_dcb97(
-                    ret,
-                    vector_string::__Cr_back_1f0c5(constexpr_arguments),
-                );
-                vector_string::__Cr_pop_back_2b21e(constexpr_arguments);
+                vector_string::__Cr_push_back_string_ref_dcb97(ret, vector_string::back(constexpr_arguments));
+                vector_string::__Cr_pop_back_d0901(constexpr_arguments);
             } else {
                 let mut nodes = rt::room!(vector_string);
-                Stack_string::PopMany(&raw mut nodes, stack, rt::ok!(LoweredSlotCount(type_)));
+                Stack::<string>::torque_PopMany_usize_92dbf(&raw mut nodes, stack, rt::ok!(LoweredSlotCount(type_)));
                 let _nodes = rt::guard(&raw mut nodes);
                 vector_string::insert_27d5(
                     ret,
-                    __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_796d6(
-                        vector_string::__Cr_end_98c2f(ret),
-                    ),
-                    vector_string::__Cr_rbegin_d3c3d(&raw mut nodes),
+                    __wrap_iter::<*const string>::new_T_56(vector_string::end(ret)),
+                    vector_string::rbegin(&raw mut nodes),
                     vector_string::rend(&raw mut nodes),
                 );
             }
-            reverse_iterator___wrap_iter_const_Type_ptr_ptr::op_inc(&raw mut begin_1);
+            reverse_iterator::<__wrap_iter<*const *const Type>>::__Cr_op_inc_51e05(&raw mut begin_1);
         }
-        reverse___wrap_iter_string_ptr(vector_string::__Cr_begin_723fd(ret), vector_string::__Cr_end_98c2f(ret));
-        _args.forget();
+        reverse___wrap_iter_string_ptr(vector_string::begin(ret), vector_string::end(ret));
+        core::mem::forget(_args);
     }
 
     // static
@@ -1877,10 +1997,7 @@ impl RustGenerator {
             );
         }
         let _call = rt::guard(&raw mut call);
-        for argument in rt::each(
-            vector_string::__Cr_begin_const_b3197(arguments).__i_,
-            vector_string::__Cr_end_const_54b6e(arguments).__i_,
-        ) {
+        for argument in rt::each(vector_string::begin_const(arguments).__i_, vector_string::end_const(arguments).__i_) {
             {
                 rt::temp!(t_2, string);
                 string::op_add_assign_string_ref(&raw mut call, {
@@ -1905,12 +2022,12 @@ impl RustGenerator {
                 t_1.live()
             });
         }
-        if vector_string::__Cr_size_const_63bba(results) > 1 && Declarable::IsExternMacro(macro_ as *const Declarable) {
+        if vector_string::size(results) > 1 && Declarable::IsExternMacro(macro_ as *const Declarable) {
             // C++ can't return an array.
             {
                 rt::temp!(t_2, string);
                 vector_string::__Cr_push_back_string_ref_dcb97(arguments, {
-                    string::ctor_0(t_2.p(), c"to".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"to".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 });
             }
@@ -1951,39 +2068,36 @@ impl RustGenerator {
     pub unsafe fn PhiInputs(
         ret: *mut vector_string,
         destination: *const Block,
-        stack: *const Stack_string,
+        stack: *const Stack<string>,
         more: *const vector_string,
     ) {
-        let definitions: *const Stack_DefinitionLocation = Block::InputDefinitions(destination);
-        *ret = vector_string::__Cr_new_47bef();
+        let definitions: *const Stack<DefinitionLocation> = Block::InputDefinitions(destination);
+        *ret = vector_string::new();
         let _inputs = rt::guard(ret);
         let mut i = BottomOffset { offset: 0 };
-        while i.op_lt(Stack_DefinitionLocation::AboveTop(definitions)) {
+        while i.op_lt(Stack::<DefinitionLocation>::AboveTop(definitions)) {
             'next: {
-                if !DefinitionLocation::IsPhiFromBlock(Stack_DefinitionLocation::Peek(definitions, i), destination) {
+                if !DefinitionLocation::IsPhiFromBlock(Stack::<DefinitionLocation>::Peek(definitions, i), destination) {
                     break 'next;
                 }
                 vector_string::__Cr_push_back_string_ref_4b0a3(
                     ret,
-                    if i.op_lt(Stack_string::AboveTop(stack)) {
-                        Stack_string::Peek(stack, i)
+                    if i.op_lt(Stack::<string>::AboveTop(stack)) {
+                        Stack::<string>::Peek(stack, i)
                     } else {
-                        vector_string::__Cr_op_index_usize_const_2ca33(
-                            more,
-                            i.offset.wrapping_sub(Stack_string::Size(stack)),
-                        )
+                        vector_string::op_index_const(more, i.offset.wrapping_sub(Stack::<string>::Size(stack)))
                     },
                 );
             }
             BottomOffset::op_inc(&raw mut i);
         }
-        _inputs.forget();
+        core::mem::forget(_inputs);
     }
 
     pub unsafe fn EmitGoto(
         this: *mut Self,
         destination: *const Block,
-        stack: *const Stack_string,
+        stack: *const Stack<string>,
         more: *const vector_string,
     ) {
         {
@@ -2015,9 +2129,13 @@ impl RustGenerator {
         }
     }
 
-    pub unsafe fn PreCallableExceptionPreparation(ret: *mut string, this: *mut Self, catch_block: optional_Block_ptr) {
-        if !catch_block.to_bool() {
-            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+    pub unsafe fn PreCallableExceptionPreparation(
+        ret: *mut string,
+        this: *mut Self,
+        catch_block: __Cr_optional_15d95<*mut Block>,
+    ) {
+        if !catch_block.__Cr_to_bool_const_b2e93() {
+            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         TorqueCodeGenerator::FreshCatchName(ret, this as *mut TorqueCodeGenerator);
@@ -2038,21 +2156,24 @@ impl RustGenerator {
             ),
             c"__label);\n".as_ptr(),
         );
-        _catch_name.forget();
+        core::mem::forget(_catch_name);
     }
 
     pub unsafe fn PostCallableExceptionPreparation(
         this: *mut Self,
         catch_name: *const string,
         return_type: *const Type,
-        mut catch_block: optional_Block_ptr,
-        stack: *const Stack_string,
-        exception_object_definition: *const optional_DefinitionLocation,
+        mut catch_block: __Cr_optional_15d95<*mut Block>,
+        stack: *const Stack<string>,
+        exception_object_definition: *const __Cr_optional_15d95<DefinitionLocation>,
     ) {
-        if !catch_block.to_bool() {
+        if !catch_block.__Cr_to_bool_const_b2e93() {
             return;
         }
-        string::resize(&raw mut (*this).indent_, string::size(&raw const (*this).indent_).wrapping_sub(4));
+        string::__Cr_resize_usize_e5ae4(
+            &raw mut (*this).indent_,
+            string::__Cr_size_const_a6eef(&raw const (*this).indent_).wrapping_sub(4),
+        );
         op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"}\n".as_ptr());
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
@@ -2079,7 +2200,11 @@ impl RustGenerator {
             );
         }
         rt::local!(exception, string);
-        Self::DefineNode(exception, this, optional_DefinitionLocation::op_deref_const(exception_object_definition));
+        Self::DefineNode(
+            exception,
+            this,
+            __Cr_optional_15d95::<DefinitionLocation>::__Cr_op_deref_const_b74bd(exception_object_definition),
+        );
         let _exception = rt::guard(exception);
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
@@ -2094,20 +2219,25 @@ impl RustGenerator {
         {
             rt::temp!(t_2, [string; 1]);
             rt::temp!(t_1, vector_string);
-            Self::EmitGoto(this, *optional_Block_ptr::__Cr_op_deref_ed81f(&raw mut catch_block), stack, {
-                vector_string::__Cr_ctor_initializer_list_string_bb016(
-                    t_1.p(),
-                    initializer_list_string {
-                        __begin_: {
-                            let a_3 = t_2.p() as *mut string;
-                            string::__Cr_ctor_string_ref_366d5(a_3, exception);
-                            t_2.live()
-                        } as *const string,
-                        __size_: 1,
-                    },
-                );
-                t_1.live()
-            });
+            Self::EmitGoto(
+                this,
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_67575(&raw mut catch_block),
+                stack,
+                {
+                    vector_string::__Cr_ctor_initializer_list_string_bb016(
+                        t_1.p(),
+                        initializer_list::<string> {
+                            __begin_: {
+                                let a_3 = t_2.p() as *mut string;
+                                string::__Cr_ctor_string_ref_366d5(a_3, exception);
+                                t_2.live()
+                            } as *const string,
+                            __size_: 1,
+                        },
+                    );
+                    t_1.live()
+                },
+            );
         }
         if !Type::IsNever(return_type) {
             op_shl_char_traits_i8_i8_ptr(
@@ -2118,19 +2248,22 @@ impl RustGenerator {
                 c"_skip);\n".as_ptr(),
             );
         }
-        string::resize(&raw mut (*this).indent_, string::size(&raw const (*this).indent_).wrapping_sub(4));
+        string::__Cr_resize_usize_e5ae4(
+            &raw mut (*this).indent_,
+            string::__Cr_size_const_a6eef(&raw const (*this).indent_).wrapping_sub(4),
+        );
         op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"}\n".as_ptr());
     }
 
     pub unsafe fn EmitInstruction_PushUninitializedInstruction_ref(
         this: *mut Self,
         instruction: *const PushUninitializedInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         {
             rt::temp!(t_1, string);
-            Stack_string::Push(stack, {
-                string::ctor_0(t_1.p(), c"NONE".as_ptr(), rt::zeroed!(allocator_i8));
+            Stack::<string>::Push(stack, {
+                string::ctor_0(t_1.p(), c"NONE".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -2140,7 +2273,7 @@ impl RustGenerator {
                 this as *mut TorqueCodeGenerator,
                 &PushUninitializedInstruction::GetValueDefinition(instruction),
                 {
-                    string::ctor_0(t_2.p(), c"NONE".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"NONE".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             );
@@ -2150,7 +2283,7 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_PushBuiltinPointerInstruction_ref(
         this: *mut Self,
         instruction: *const PushBuiltinPointerInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         let mut value = rt::room!(string);
         {
@@ -2171,7 +2304,7 @@ impl RustGenerator {
         let _value = rt::guard(&raw mut value);
         {
             rt::temp!(t_3, string);
-            Stack_string::Push(stack, {
+            Stack::<string>::Push(stack, {
                 string::__Cr_ctor_string_ref_366d5(t_3.p(), &raw const value);
                 t_3.live()
             });
@@ -2186,7 +2319,7 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_NamespaceConstantInstruction_ref(
         this: *mut Self,
         instruction: *const NamespaceConstantInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         let mut results = rt::room!(vector_string);
         Self::DefineNodes_NamespaceConstantInstruction(
@@ -2196,7 +2329,7 @@ impl RustGenerator {
             rt::ok!(LoweredSlotCount(Value::type_((*instruction).constant as *const Value))),
         );
         let _results = rt::guard(&raw mut results);
-        Stack_string::PushMany(stack, &raw const results);
+        Stack::<string>::PushMany(stack, &raw const results);
         {
             rt::temp!(t_1, string);
             op_shl_char_traits_i8_i8_ptr(
@@ -2215,10 +2348,10 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_CallIntrinsicInstruction_ref(
         this: *mut Self,
         instruction: *const CallIntrinsicInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         let signature: *const Signature = Callable::signature((*instruction).intrinsic as *const Callable);
-        let parameter_types: *const vector_const_Type_ptr = &raw const (*signature).parameter_types.types;
+        let parameter_types = &raw const (*signature).parameter_types.types;
         let return_type = (*signature).return_type;
         rt::local!(args, vector_string);
         {
@@ -2246,7 +2379,7 @@ impl RustGenerator {
             rt::ok!(LoweredSlotCount(return_type)),
         );
         let _results = rt::guard(&raw mut results);
-        Stack_string::PushMany(stack, &raw const results);
+        Stack::<string>::PushMany(stack, &raw const results);
         {
             rt::temp!(t_2, string);
             op_shl_i8_char_traits_i8_allocator_i8(Self::Line(this), {
@@ -2265,11 +2398,8 @@ impl RustGenerator {
                     op_shl_i8_char_traits_i8_allocator_i8(
                         TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                         {
-                            if vector_string::__Cr_size_const_63bba(args) == 1 {
-                                string::__Cr_ctor_string_ref_366d5(
-                                    t_3.p(),
-                                    vector_string::__Cr_op_index_usize_const_2ca33(args, 0),
-                                );
+                            if vector_string::size(args) == 1 {
+                                string::__Cr_ctor_string_ref_366d5(t_3.p(), vector_string::op_index_const(args, 0));
                             } else {
                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                     t_3.p(),
@@ -2290,7 +2420,7 @@ impl RustGenerator {
                 );
             }
         } else if op_eq_i8_char_traits_i8_allocator_i8(name, c"%GetClassMapConstant".as_ptr()) {
-            let class_type = ClassType::cast(*vector_const_Type_ptr::op_index_const(
+            let class_type: *const ClassType = ClassType::cast(*vector_const_Type_ptr::op_index_const(
                 &raw const (*instruction).specialization_types,
                 0,
             ) as *const TypeBase);
@@ -2316,7 +2446,11 @@ impl RustGenerator {
                             RustBorder::TypedFunction(
                                 t_7.p(),
                                 {
-                                    string::ctor_0(t_8.p(), c"GetClassMapConstant".as_ptr(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(
+                                        t_8.p(),
+                                        c"GetClassMapConstant".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                     t_8.live()
                                 },
                                 {
@@ -2326,7 +2460,7 @@ impl RustGenerator {
                                             AggregateType::name(class_type as *const AggregateType),
                                         );
                                     } else {
-                                        string::ctor_0(t_9.p(), c"void".as_ptr(), rt::zeroed!(allocator_i8));
+                                        string::ctor_0(t_9.p(), c"void".as_ptr(), rt::zeroed!(allocator<i8>));
                                     }
                                     t_9.live()
                                 },
@@ -2419,12 +2553,12 @@ impl RustGenerator {
                                         t_10.p(),
                                         (*kind).constexpr_type,
                                         *vector_const_Type_ptr::op_index_const(parameter_types, 0),
-                                        vector_string::__Cr_op_index_usize_const_2ca33(args, 0)
+                                        vector_string::op_index_const(args, 0)
                                     ));
                                 } else {
                                     string::__Cr_ctor_string_ref_366d5(
                                         t_10.p(),
-                                        vector_string::__Cr_op_index_usize_const_2ca33(args, 0),
+                                        vector_string::op_index_const(args, 0),
                                     );
                                 }
                                 t_10.live()
@@ -2436,7 +2570,7 @@ impl RustGenerator {
                 return;
             }
             {
-                torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_23373(
+                ReportError_i8_array_ref_Type_ref_95::<45>(
                     c"%FromConstexpr does not support return type ".as_ptr() as *const [i8; 45],
                     return_type,
                 );
@@ -2473,7 +2607,7 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_CallCsaMacroInstruction_ref(
         this: *mut Self,
         instruction: *const CallCsaMacroInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         let signature: *const Signature = Callable::signature((*instruction).macro_ as *const Callable);
         rt::local!(args, vector_string);
@@ -2494,8 +2628,8 @@ impl RustGenerator {
             ));
         }
         let _args = rt::guard(args);
-        rt::local!(pre_call_stack, Stack_string);
-        Stack_string::ctor(pre_call_stack, stack);
+        rt::local!(pre_call_stack, Stack<string>);
+        Stack::<string>::ctor_Stack_string_ref(pre_call_stack, stack);
         let _pre_call_stack = rt::guard(pre_call_stack);
         let mut results = rt::room!(vector_string);
         Self::DefineNodes_CallCsaMacroInstruction(
@@ -2505,14 +2639,14 @@ impl RustGenerator {
             rt::ok!(LoweredSlotCount((*signature).return_type)),
         );
         let _results = rt::guard(&raw mut results);
-        Stack_string::PushMany(stack, &raw const results);
+        Stack::<string>::PushMany(stack, &raw const results);
         rt::local!(catch_name, string);
         Self::PreCallableExceptionPreparation(catch_name, this, (*instruction).catch_block);
         let _catch_name = rt::guard(catch_name);
         rt::ok!(Self::EmitMacroCall(
             this,
             (*instruction).macro_,
-            &mut rt::scoped(vector_string::__Cr_new_vector_string_ref_06d32(args)).0,
+            &mut rt::scoped(vector_string::__Cr_new_T_8c437(args)).0,
             &raw const results
         ));
         Self::PostCallableExceptionPreparation(
@@ -2528,7 +2662,7 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_CallCsaMacroAndBranchInstruction_ref(
         this: *mut Self,
         instruction: *const CallCsaMacroAndBranchInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         let signature: *const Signature = Callable::signature((*instruction).macro_ as *const Callable);
         let return_type = (*signature).return_type;
@@ -2550,8 +2684,8 @@ impl RustGenerator {
             ));
         }
         let _args = rt::guard(args);
-        rt::local!(pre_call_stack, Stack_string);
-        Stack_string::ctor(pre_call_stack, stack);
+        rt::local!(pre_call_stack, Stack<string>);
+        Stack::<string>::ctor_Stack_string_ref(pre_call_stack, stack);
         let _pre_call_stack = rt::guard(pre_call_stack);
         let mut results = rt::room!(vector_string);
         Self::DefineNodes_CallCsaMacroAndBranchInstruction(
@@ -2561,11 +2695,11 @@ impl RustGenerator {
             if Type::IsNever(return_type) { 0 } else { rt::ok!(LoweredSlotCount(return_type)) },
         );
         let _results = rt::guard(&raw mut results);
-        let mut label_names = vector_string::__Cr_new_47bef();
+        let mut label_names: vector_string = vector_string::new();
         let _label_names = rt::guard(&raw mut label_names);
-        let mut label_values = vector_vector_string::new();
+        let mut label_values: vector_vector_string = vector_vector_string::new();
         let _label_values = rt::guard(&raw mut label_values);
-        let labels: *const LabelDeclarationVector = &raw const (*signature).labels;
+        let labels = &raw const (*signature).labels;
         let mut i: usize = 0;
         while i < LabelDeclarationVector::size(labels) {
             {
@@ -2575,13 +2709,14 @@ impl RustGenerator {
                     t_2.live()
                 });
             }
-            vector_vector_string::push_back(&raw mut label_values, &mut rt::scoped(vector_string::__Cr_new_47bef()).0);
-            vector_string::__Cr_push_back_string_ref_4b0a3(
-                args,
-                vector_string::__Cr_op_index_usize_17402(&raw mut label_names, i),
+            vector_vector_string::__Cr_push_back_T_8c12b(
+                &raw mut label_values,
+                &mut rt::scoped(vector_string::new()).0,
             );
+            vector_string::__Cr_push_back_string_ref_4b0a3(args, vector_string::op_index(&raw mut label_names, i));
             let mut j: usize = 0;
-            while j < vector_const_Type_ptr::size(&raw const (*LabelDeclarationVector::op_index(labels, i)).types) {
+            while j < vector_const_Type_ptr::size(&raw const (*LabelDeclarationVector::op_index_const(labels, i)).types)
+            {
                 {
                     let mut variable = rt::room!(string);
                     TorqueCodeGenerator::FreshNodeName(&raw mut variable, this as *mut TorqueCodeGenerator);
@@ -2603,7 +2738,7 @@ impl RustGenerator {
                     TorqueCodeGenerator::SetDefinitionVariable(
                         this as *mut TorqueCodeGenerator,
                         &rt::ok!(CallCsaMacroAndBranchInstruction::GetLabelValueDefinition(instruction, i, j)),
-                        vector_string::__Cr_back_1f0c5(vector_vector_string::op_index(&raw mut label_values, i)),
+                        vector_string::back(vector_vector_string::op_index(&raw mut label_values, i)),
                     );
                     // Until the end of the function: a variable that is still there gets a
                     // phi where blocks meet.
@@ -2628,7 +2763,7 @@ impl RustGenerator {
                                     rt::ok!(RepresentationOf(
                                         t_4.p(),
                                         *vector_const_Type_ptr::op_index_const(
-                                            &raw const (*LabelDeclarationVector::op_index(labels, i)).types,
+                                            &raw const (*LabelDeclarationVector::op_index_const(labels, i)).types,
                                             j
                                         )
                                     ));
@@ -2655,7 +2790,7 @@ impl RustGenerator {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"let ".as_ptr()),
-                    vector_string::__Cr_op_index_usize_17402(&raw mut label_names, i),
+                    vector_string::op_index(&raw mut label_names, i),
                 ),
                 c" = ca_.label();\n".as_ptr(),
             );
@@ -2667,7 +2802,7 @@ impl RustGenerator {
         rt::ok!(Self::EmitMacroCall(
             this,
             (*instruction).macro_,
-            &mut rt::scoped(vector_string::__Cr_new_vector_string_ref_06d32(args)).0,
+            &mut rt::scoped(vector_string::__Cr_new_T_8c437(args)).0,
             &raw const results
         ));
         Self::PostCallableExceptionPreparation(
@@ -2678,31 +2813,36 @@ impl RustGenerator {
             pre_call_stack,
             &rt::ok!(CallCsaMacroAndBranchInstruction::GetExceptionObjectDefinition(instruction)),
         );
-        if (*instruction).return_continuation.to_bool() {
+        if (*instruction).return_continuation.__Cr_to_bool_const_b2e93() {
             Self::EmitGoto(
                 this,
-                *optional_Block_ptr::op_deref_const(&raw const (*instruction).return_continuation),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(
+                    &raw const (*instruction).return_continuation,
+                ),
                 stack,
                 &raw const results,
             );
         }
         let mut i: usize = 0;
-        while i < vector_string::__Cr_size_const_63bba(&raw const label_names) {
+        while i < vector_string::size(&raw const label_names) {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"if ca_.bind_label(".as_ptr()),
-                    vector_string::__Cr_op_index_usize_17402(&raw mut label_names, i),
+                    vector_string::op_index(&raw mut label_names, i),
                 ),
                 c") {\n".as_ptr(),
             );
             string::op_add_assign_i8_ptr(&raw mut (*this).indent_, *kIndent.p());
             Self::EmitGoto(
                 this,
-                *vector_Block_ptr::op_index_const(&raw const (*instruction).label_blocks, i),
+                *__Cr_vector_Block_ptr_27b0a::op_index_const(&raw const (*instruction).label_blocks, i),
                 stack,
                 vector_vector_string::op_index(&raw mut label_values, i),
             );
-            string::resize(&raw mut (*this).indent_, string::size(&raw const (*this).indent_).wrapping_sub(4));
+            string::__Cr_resize_usize_e5ae4(
+                &raw mut (*this).indent_,
+                string::__Cr_size_const_a6eef(&raw const (*this).indent_).wrapping_sub(4),
+            );
             op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"}\n".as_ptr());
             i = i.wrapping_add(1);
         }
@@ -2711,7 +2851,7 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_MakeLazyNodeInstruction_ref(
         this: *mut Self,
         instruction: *const MakeLazyNodeInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         rt::local!(args, vector_string);
         {
@@ -2740,7 +2880,7 @@ impl RustGenerator {
         let _result = rt::guard(&raw mut result);
         {
             rt::temp!(t_2, string);
-            Stack_string::Push(stack, {
+            Stack::<string>::Push(stack, {
                 string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const result);
                 t_2.live()
             });
@@ -2779,21 +2919,19 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_CallBuiltinInstruction_ref(
         this: *mut Self,
         instruction: *const CallBuiltinInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         let mut arguments = rt::room!(vector_string);
-        Stack_string::PopMany(&raw mut arguments, stack, (*instruction).argc);
+        Stack::<string>::torque_PopMany_usize_92dbf(&raw mut arguments, stack, (*instruction).argc);
         let _arguments = rt::guard(&raw mut arguments);
         if !rt::ok!(Signature::HasContextParameter(Callable::signature((*instruction).builtin as *const Callable))) {
             {
                 rt::temp!(t_1, string);
                 vector_string::__Cr_insert___wrap_iter_const_string_ptr_string_ref_4acb0(
                     &raw mut arguments,
-                    __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_796d6(
-                        vector_string::__Cr_begin_723fd(&raw mut arguments),
-                    ),
+                    __wrap_iter::<*const string>::new_T_56(vector_string::begin(&raw mut arguments)),
                     {
-                        string::ctor_0(t_1.p(), c"NONE".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_1.p(), c"NONE".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                 );
@@ -2867,11 +3005,11 @@ impl RustGenerator {
         rt::local!(catch_name, string);
         Self::PreCallableExceptionPreparation(catch_name, this, (*instruction).catch_block);
         let _catch_name = rt::guard(catch_name);
-        rt::local!(pre_call_stack, Stack_string);
-        Stack_string::ctor(pre_call_stack, stack);
+        rt::local!(pre_call_stack, Stack<string>);
+        Stack::<string>::ctor_Stack_string_ref(pre_call_stack, stack);
         let _pre_call_stack = rt::guard(pre_call_stack);
-        Stack_string::PushMany(stack, &raw const results);
-        match vector_string::__Cr_size_const_63bba(&raw const results) {
+        Stack::<string>::PushMany(stack, &raw const results);
+        match vector_string::size(&raw const results) {
             0 => {
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"ca_.call_builtin_void".as_ptr()),
@@ -2883,7 +3021,7 @@ impl RustGenerator {
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
                             Self::Line(this),
-                            vector_string::__Cr_op_index_usize_const_2ca33(&raw const results, 0),
+                            vector_string::op_index_const(&raw const results, 0),
                         ),
                         c" = ca_.call_builtin".as_ptr(),
                     ),
@@ -2900,12 +3038,12 @@ impl RustGenerator {
                         {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                 t_7.p(),
-                                vector_string::__Cr_op_index_usize_const_2ca33(&raw const results, 0),
+                                vector_string::op_index_const(&raw const results, 0),
                                 c"_and_".as_ptr(),
                             );
                             t_7.live()
                         },
-                        vector_string::__Cr_op_index_usize_const_2ca33(&raw const results, 1),
+                        vector_string::op_index_const(&raw const results, 1),
                     );
                 }
                 let _pair = rt::guard(&raw mut pair);
@@ -2920,7 +3058,7 @@ impl RustGenerator {
                     &raw const call,
                 );
                 let mut i: usize = 0;
-                while i < vector_string::__Cr_size_const_63bba(&raw const results) {
+                while i < vector_string::size(&raw const results) {
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr(
@@ -2928,7 +3066,7 @@ impl RustGenerator {
                                     op_shl_char_traits_i8_i8_ptr(
                                         op_shl_i8_char_traits_i8_allocator_i8(
                                             Self::Line(this),
-                                            vector_string::__Cr_op_index_usize_const_2ca33(&raw const results, i),
+                                            vector_string::op_index_const(&raw const results, i),
                                         ),
                                         c" = ca_.projection(".as_ptr(),
                                     ),
@@ -2961,24 +3099,22 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_CallBuiltinPointerInstruction_ref(
         this: *mut Self,
         instruction: *const CallBuiltinPointerInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         let mut arguments = rt::room!(vector_string);
-        Stack_string::PopMany(&raw mut arguments, stack, (*instruction).argc);
+        Stack::<string>::torque_PopMany_usize_92dbf(&raw mut arguments, stack, (*instruction).argc);
         let _arguments = rt::guard(&raw mut arguments);
         let mut function = rt::room!(string);
-        Stack_string::Pop(&raw mut function, stack);
+        Stack::<string>::torque_Pop_20c30(&raw mut function, stack);
         let _function = rt::guard(&raw mut function);
         if !rt::ok!(BuiltinPointerType::HasContextParameter((*instruction).type_)) {
             {
                 rt::temp!(t_1, string);
                 vector_string::__Cr_insert___wrap_iter_const_string_ptr_string_ref_4acb0(
                     &raw mut arguments,
-                    __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_796d6(
-                        vector_string::__Cr_begin_723fd(&raw mut arguments),
-                    ),
+                    __wrap_iter::<*const string>::new_T_56(vector_string::begin(&raw mut arguments)),
                     {
-                        string::ctor_0(t_1.p(), c"NONE".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_1.p(), c"NONE".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                 );
@@ -2989,7 +3125,7 @@ impl RustGenerator {
         let _result = rt::guard(result);
         {
             rt::temp!(t_2, string);
-            Stack_string::Push(stack, {
+            Stack::<string>::Push(stack, {
                 string::__Cr_ctor_string_ref_366d5(t_2.p(), result);
                 t_2.live()
             });
@@ -3027,10 +3163,10 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_CallRuntimeInstruction_ref(
         this: *mut Self,
         instruction: *const CallRuntimeInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         let mut arguments = rt::room!(vector_string);
-        Stack_string::PopMany(&raw mut arguments, stack, (*instruction).argc);
+        Stack::<string>::torque_PopMany_usize_92dbf(&raw mut arguments, stack, (*instruction).argc);
         let _arguments = rt::guard(&raw mut arguments);
         let return_type = (*Callable::signature((*instruction).runtime_function as *const Callable)).return_type;
         rt::local!(id, string);
@@ -3097,10 +3233,10 @@ impl RustGenerator {
         rt::local!(catch_name, string);
         Self::PreCallableExceptionPreparation(catch_name, this, (*instruction).catch_block);
         let _catch_name = rt::guard(catch_name);
-        rt::local!(pre_call_stack, Stack_string);
-        Stack_string::ctor(pre_call_stack, stack);
+        rt::local!(pre_call_stack, Stack<string>);
+        Stack::<string>::ctor_Stack_string_ref(pre_call_stack, stack);
         let _pre_call_stack = rt::guard(pre_call_stack);
-        Stack_string::PushMany(stack, &raw const results);
+        Stack::<string>::PushMany(stack, &raw const results);
         {
             rt::temp!(t_6, string);
             op_shl_i8_char_traits_i8_allocator_i8(
@@ -3130,10 +3266,10 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_BranchInstruction_ref(
         this: *mut Self,
         instruction: *const BranchInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         let mut condition = rt::room!(string);
-        Stack_string::Pop(&raw mut condition, stack);
+        Stack::<string>::torque_Pop_20c30(&raw mut condition, stack);
         let _condition = rt::guard(&raw mut condition);
         {
             rt::temp!(t_1, string);
@@ -3176,7 +3312,7 @@ impl RustGenerator {
                                     {
                                         Join(t_2.p(), {
                                             Self::PhiInputs(t_3.p(), (*instruction).if_true, stack, {
-                                                *t_7.p() = vector_string::__Cr_new_47bef();
+                                                *t_7.p() = vector_string::new();
                                                 t_7.live()
                                             });
                                             t_3.live()
@@ -3200,7 +3336,7 @@ impl RustGenerator {
                     {
                         Join(t_5.p(), {
                             Self::PhiInputs(t_6.p(), (*instruction).if_false, stack, {
-                                *t_8.p() = vector_string::__Cr_new_47bef();
+                                *t_8.p() = vector_string::new();
                                 t_8.live()
                             });
                             t_6.live()
@@ -3216,7 +3352,7 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_ConstexprBranchInstruction_ref(
         this: *mut Self,
         instruction: *const ConstexprBranchInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
@@ -3226,29 +3362,36 @@ impl RustGenerator {
             c" {\n".as_ptr(),
         );
         string::op_add_assign_i8_ptr(&raw mut (*this).indent_, *kIndent.p());
-        Self::EmitGoto(this, (*instruction).if_true, stack, &rt::scoped(vector_string::__Cr_new_47bef()).0);
-        string::resize(&raw mut (*this).indent_, string::size(&raw const (*this).indent_).wrapping_sub(4));
+        Self::EmitGoto(this, (*instruction).if_true, stack, &rt::scoped(vector_string::new()).0);
+        string::__Cr_resize_usize_e5ae4(
+            &raw mut (*this).indent_,
+            string::__Cr_size_const_a6eef(&raw const (*this).indent_).wrapping_sub(4),
+        );
         op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"} else {\n".as_ptr());
         string::op_add_assign_i8_ptr(&raw mut (*this).indent_, *kIndent.p());
-        Self::EmitGoto(this, (*instruction).if_false, stack, &rt::scoped(vector_string::__Cr_new_47bef()).0);
-        string::resize(&raw mut (*this).indent_, string::size(&raw const (*this).indent_).wrapping_sub(4));
+        Self::EmitGoto(this, (*instruction).if_false, stack, &rt::scoped(vector_string::new()).0);
+        string::__Cr_resize_usize_e5ae4(
+            &raw mut (*this).indent_,
+            string::__Cr_size_const_a6eef(&raw const (*this).indent_).wrapping_sub(4),
+        );
         op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"}\n".as_ptr());
     }
 
-    pub unsafe fn EmitInstruction(this: *mut Self, instruction: *const GotoInstruction, stack: *mut Stack_string) {
-        Self::EmitGoto(this, (*instruction).destination, stack, &rt::scoped(vector_string::__Cr_new_47bef()).0);
+    pub unsafe fn EmitInstruction(this: *mut Self, instruction: *const GotoInstruction, stack: *mut Stack<string>) {
+        Self::EmitGoto(this, (*instruction).destination, stack, &rt::scoped(vector_string::new()).0);
     }
 
     pub unsafe fn EmitInstruction_GotoExternalInstruction_ref(
         this: *mut Self,
         instruction: *const GotoExternalInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
-        let range_1 = Reversed_const_vector_string(&raw const (*instruction).variable_names);
-        let mut begin_1: reverse_iterator___wrap_iter_const_string_ptr = range_1.begin();
-        let end_1: reverse_iterator___wrap_iter_const_string_ptr = range_1.end();
-        while op_ne_97f9(begin_1, end_1) {
-            let variable: *const string = begin_1.op_deref();
+        let range_1: iterator_range_51f0 =
+            base_Reversed_T_104_62a3b::<string>(&raw const (*instruction).variable_names);
+        let mut begin_1: reverse_iterator<__wrap_iter<*const string>> = range_1.base_begin_const_9c209();
+        let end_1: reverse_iterator<__wrap_iter<*const string>> = range_1.base_end_const_3780d();
+        while __Cr_op_ne_T_T_222_92fb3::<string>(begin_1, end_1) {
+            let variable: *const string = begin_1.__Cr_op_deref_const_74643();
             {
                 rt::temp!(t_1, string);
                 op_shl_char_traits_i8_i8_ptr(
@@ -3261,14 +3404,14 @@ impl RustGenerator {
                             c", ".as_ptr(),
                         ),
                         {
-                            Stack_string::Pop(t_1.p(), stack);
+                            Stack::<string>::torque_Pop_20c30(t_1.p(), stack);
                             t_1.live()
                         },
                     ),
                     c");\n".as_ptr(),
                 );
             }
-            reverse_iterator___wrap_iter_const_string_ptr::op_inc(&raw mut begin_1);
+            reverse_iterator::<__wrap_iter<*const string>>::__Cr_op_inc_51e05(&raw mut begin_1);
         }
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
@@ -3282,18 +3425,18 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_ReturnInstruction_ref(
         this: *mut Self,
         instruction: *const ReturnInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         rt::local!(values, string);
         {
             rt::temp!(t_1, vector_string);
             Join(values, {
-                Stack_string::PopMany(t_1.p(), stack, (*instruction).count);
+                Stack::<string>::torque_PopMany_usize_92dbf(t_1.p(), stack, (*instruction).count);
                 t_1.live()
             });
         }
         let _values = rt::guard(values);
-        if *optional_Kind::op_deref(&raw mut (*this).linkage_) == Builtin::kVarArgsJavaScript {
+        if *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).linkage_) == Builtin::kVarArgsJavaScript {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"arguments.pop_and_return(".as_ptr()),
@@ -3315,7 +3458,7 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_PrintErrorInstruction_ref(
         this: *mut Self,
         instruction: *const PrintErrorInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         {
             rt::temp!(t_2, string);
@@ -3339,7 +3482,7 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_AbortInstruction_ref(
         this: *mut Self,
         instruction: *const AbortInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         match (*instruction).kind {
             abort_instruction_kind::kUnreachable => {
@@ -3395,19 +3538,19 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_UnsafeCastInstruction_ref(
         this: *mut Self,
         instruction: *const UnsafeCastInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         TorqueCodeGenerator::SetDefinitionVariable(
             this as *mut TorqueCodeGenerator,
             &UnsafeCastInstruction::GetValueDefinition(instruction),
-            Stack_string::Top(stack),
+            Stack::<string>::Top(stack),
         );
     }
 
     pub unsafe fn EmitInstruction_LoadReferenceInstruction_ref(
         this: *mut Self,
         instruction: *const LoadReferenceInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         rt::check!(
             !TypeBase::IsBuiltinPointerType((*instruction).type_ as *const TypeBase),
@@ -3418,14 +3561,14 @@ impl RustGenerator {
         Self::DefineNode(result, this, &LoadReferenceInstruction::GetValueDefinition(instruction));
         let _result = rt::guard(result);
         let mut offset = rt::room!(string);
-        Stack_string::Pop(&raw mut offset, stack);
+        Stack::<string>::torque_Pop_20c30(&raw mut offset, stack);
         let _offset = rt::guard(&raw mut offset);
         let mut object = rt::room!(string);
-        Stack_string::Pop(&raw mut object, stack);
+        Stack::<string>::torque_Pop_20c30(&raw mut object, stack);
         let _object = rt::guard(&raw mut object);
         {
             rt::temp!(t_1, string);
-            Stack_string::Push(stack, {
+            Stack::<string>::Push(stack, {
                 string::__Cr_ctor_string_ref_366d5(t_1.p(), result);
                 t_1.live()
             });
@@ -3451,7 +3594,7 @@ impl RustGenerator {
                                                 string::ctor_0(
                                                     t_3.p(),
                                                     c"LoadReference".as_ptr(),
-                                                    rt::zeroed!(allocator_i8),
+                                                    rt::zeroed!(allocator<i8>),
                                                 );
                                                 t_3.live()
                                             },
@@ -3479,7 +3622,7 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_StoreReferenceInstruction_ref(
         this: *mut Self,
         instruction: *const StoreReferenceInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         rt::check!(
             !TypeBase::IsBuiltinPointerType((*instruction).type_ as *const TypeBase),
@@ -3487,13 +3630,13 @@ impl RustGenerator {
             c"!instruction.type->IsBuiltinPointerType()"
         );
         let mut value = rt::room!(string);
-        Stack_string::Pop(&raw mut value, stack);
+        Stack::<string>::torque_Pop_20c30(&raw mut value, stack);
         let _value = rt::guard(&raw mut value);
         let mut offset = rt::room!(string);
-        Stack_string::Pop(&raw mut offset, stack);
+        Stack::<string>::torque_Pop_20c30(&raw mut offset, stack);
         let _offset = rt::guard(&raw mut offset);
         let mut object = rt::room!(string);
-        Stack_string::Pop(&raw mut object, stack);
+        Stack::<string>::torque_Pop_20c30(&raw mut object, stack);
         let _object = rt::guard(&raw mut object);
         {
             rt::temp!(t_2, string);
@@ -3513,7 +3656,7 @@ impl RustGenerator {
                                                     string::ctor_0(
                                                         t_2.p(),
                                                         c"StoreReference".as_ptr(),
-                                                        rt::zeroed!(allocator_i8),
+                                                        rt::zeroed!(allocator<i8>),
                                                     );
                                                     t_2.live()
                                                 },
@@ -3563,7 +3706,7 @@ impl rt::Destroy for BitFieldPlace {
 
 impl BitFieldPlace {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).text); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).text); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, struct_type: *const Type, field: *const BitField) {
@@ -3573,7 +3716,7 @@ impl BitFieldPlace {
             .base
             .base
             .base
-            .has_value();
+            .__Cr_has_value_const_bef97();
         (*this).is_word = (*this).is_smi || rt::ok!(IsPointerSizeIntegralType(struct_type));
         (*this).is_field_word = rt::ok!(IsPointerSizeIntegralType((*field).name_and_type.type_));
         {
@@ -3613,7 +3756,7 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_LoadBitFieldInstruction_ref(
         this: *mut Self,
         instruction: *const LoadBitFieldInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         rt::local!(place, BitFieldPlace);
         rt::ok!(BitFieldPlace::ctor(place, (*instruction).bit_field_struct_type, &raw const (*instruction).bit_field));
@@ -3622,11 +3765,11 @@ impl RustGenerator {
         Self::DefineNode(result, this, &LoadBitFieldInstruction::GetValueDefinition(instruction));
         let _result = rt::guard(result);
         let mut word = rt::room!(string);
-        Stack_string::Pop(&raw mut word, stack);
+        Stack::<string>::torque_Pop_20c30(&raw mut word, stack);
         let _word = rt::guard(&raw mut word);
         {
             rt::temp!(t_1, string);
-            Stack_string::Push(stack, {
+            Stack::<string>::Push(stack, {
                 string::__Cr_ctor_string_ref_366d5(t_1.p(), result);
                 t_1.live()
             });
@@ -3689,7 +3832,7 @@ impl RustGenerator {
     pub unsafe fn EmitInstruction_StoreBitFieldInstruction_ref(
         this: *mut Self,
         instruction: *const StoreBitFieldInstruction,
-        stack: *mut Stack_string,
+        stack: *mut Stack<string>,
     ) {
         rt::local!(place, BitFieldPlace);
         rt::ok!(BitFieldPlace::ctor(place, (*instruction).bit_field_struct_type, &raw const (*instruction).bit_field));
@@ -3698,14 +3841,14 @@ impl RustGenerator {
         Self::DefineNode(result, this, &StoreBitFieldInstruction::GetValueDefinition(instruction));
         let _result = rt::guard(result);
         let mut value = rt::room!(string);
-        Stack_string::Pop(&raw mut value, stack);
+        Stack::<string>::torque_Pop_20c30(&raw mut value, stack);
         let _value = rt::guard(&raw mut value);
         let mut word = rt::room!(string);
-        Stack_string::Pop(&raw mut word, stack);
+        Stack::<string>::torque_Pop_20c30(&raw mut word, stack);
         let _word = rt::guard(&raw mut word);
         {
             rt::temp!(t_1, string);
-            Stack_string::Push(stack, {
+            Stack::<string>::Push(stack, {
                 string::__Cr_ctor_string_ref_366d5(t_1.p(), result);
                 t_1.live()
             });
@@ -3765,7 +3908,7 @@ impl RustGenerator {
                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(t_10.p(), {
                                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_11.p(), {
                                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_12.p(), {
-                                                    string::ctor_0(t_13.p(), c"ca_.".as_ptr(), rt::zeroed!(allocator_i8));
+                                                    string::ctor_0(t_13.p(), c"ca_.".as_ptr(), rt::zeroed!(allocator<i8>));
                                                     t_13.live()
                                                 }, if (*place).is_word {
                                                     if (*place).is_field_word { c"update_word".as_ptr() } else { c"update_word32_in_word".as_ptr() }
@@ -3867,7 +4010,7 @@ impl rt::Destroy for BorderSignature {
 
 impl BorderSignature {
     #[inline]
-    pub unsafe fn new() -> Self { Self { parameters_: vector_string::__Cr_new_47bef(), count_: 0 } }
+    pub unsafe fn new() -> Self { Self { parameters_: vector_string::new(), count_: 0 } }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { vector_string::__Cr_dtor_81355(&raw mut (*this).parameters_); }
@@ -3885,11 +4028,11 @@ impl BorderSignature {
                         t_1.p(),
                         this,
                         {
-                            string::ctor_0(t_2.p(), rt::ok!(CType(type_)), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_2.p(), rt::ok!(CType(type_)), rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                         {
-                            string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                             t_3.live()
                         },
                     );
@@ -3898,8 +4041,8 @@ impl BorderSignature {
             }
             return;
         }
-        let mut result = rt::ok!(MatchLazy(type_));
-        if result.to_bool() {
+        let mut result: __Cr_optional_15d95<*const Type> = rt::ok!(MatchLazy(type_));
+        if result.__Cr_to_bool_const_b2e93() {
             let mut name = rt::room!(string);
             {
                 rt::temp!(t_4, string);
@@ -3908,11 +4051,15 @@ impl BorderSignature {
                     &raw mut name,
                     this,
                     {
-                        string::ctor_0(t_4.p(), c"const torque_runtime::LazyNode*".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(
+                            t_4.p(),
+                            c"const torque_runtime::LazyNode*".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_4.live()
                     },
                     {
-                        string::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     },
                 );
@@ -3921,7 +4068,7 @@ impl BorderSignature {
             rt::local!(type_name, string);
             rt::ok!(Type::GetGeneratedTNodeTypeName(
                 type_name,
-                *optional_const_Type_ptr::__Cr_op_deref_e21cc(&raw mut result)
+                *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_67575(&raw mut result)
             ));
             let _type_name = rt::guard(type_name);
             {
@@ -3977,12 +4124,13 @@ impl BorderSignature {
             }
             return;
         }
-        let mut struct_type = Type::StructSupertype(type_);
-        if struct_type.to_bool() {
-            let mut fields = vector_string::__Cr_new_47bef();
+        let mut struct_type: __Cr_optional_15d95<*const StructType> = Type::StructSupertype(type_);
+        if struct_type.__Cr_to_bool_const_b2e93() {
+            let mut fields: vector_string = vector_string::new();
             let _fields = rt::guard(&raw mut fields);
             let range_1: *const vector_Field = rt::ok!(AggregateType::fields(
-                *optional_const_StructType_ptr::__Cr_op_deref_6ef23(&raw mut struct_type) as *const AggregateType
+                *__Cr_optional_15d95::<*const StructType>::__Cr_op_deref_67575(&raw mut struct_type)
+                    as *const AggregateType
             ));
             for field in rt::each(vector_Field::begin_const(range_1).__i_, vector_Field::end_const(range_1).__i_) {
                 {
@@ -4009,8 +4157,9 @@ impl BorderSignature {
                                     {
                                         rt::ok!(Type::GetGeneratedTypeName(
                                             t_16.p(),
-                                            *optional_const_StructType_ptr::__Cr_op_deref_6ef23(&raw mut struct_type)
-                                                as *const Type
+                                            *__Cr_optional_15d95::<*const StructType>::__Cr_op_deref_67575(
+                                                &raw mut struct_type
+                                            ) as *const Type
                                         ));
                                         t_16.live()
                                     },
@@ -4039,11 +4188,11 @@ impl BorderSignature {
                     t_18.p(),
                     this,
                     {
-                        string::ctor_0(t_19.p(), *kNode.p(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_19.p(), *kNode.p(), rt::zeroed!(allocator<i8>));
                         t_19.live()
                     },
                     {
-                        string::ctor_0(t_20.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_20.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                         t_20.live()
                     },
                 );
@@ -4055,7 +4204,7 @@ impl BorderSignature {
     #[inline]
     pub unsafe fn AddLabels(this: *mut Self, labels: *const LabelDeclarationVector, arguments: *mut vector_string) {
         for label in
-            rt::each(LabelDeclarationVector::begin(labels).__i_, LabelDeclarationVector::end_const(labels).__i_)
+            rt::each(LabelDeclarationVector::begin_const(labels).__i_, LabelDeclarationVector::end_const(labels).__i_)
         {
             {
                 rt::temp!(t_2, string);
@@ -4069,12 +4218,12 @@ impl BorderSignature {
                             string::ctor_0(
                                 t_2.p(),
                                 c"compiler::CodeAssemblerLabel*".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_2.live()
                         },
                         {
-                            string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                             t_3.live()
                         },
                     );
@@ -4126,12 +4275,16 @@ impl BorderSignature {
                                                 string::ctor_0(
                                                     t_10.p(),
                                                     c"compiler::CodeAssemblerVariable*".as_ptr(),
-                                                    rt::zeroed!(allocator_i8),
+                                                    rt::zeroed!(allocator<i8>),
                                                 );
                                                 t_10.live()
                                             },
                                             {
-                                                string::ctor_0(t_11.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                                                string::ctor_0(
+                                                    t_11.p(),
+                                                    rt::EMPTY.as_ptr(),
+                                                    rt::zeroed!(allocator<i8>),
+                                                );
                                                 t_11.live()
                                             },
                                         );
@@ -4151,7 +4304,7 @@ impl BorderSignature {
 
     #[inline]
     pub unsafe fn Add(ret: *mut string, this: *mut Self, type_: *const string, name: *mut string) {
-        if string::empty(name) {
+        if string::__Cr_empty_const_672c8(name) {
             {
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, string);
@@ -4199,8 +4352,8 @@ impl BorderSignature {
                         t_1.p(),
                         c"(compiler::CodeAssemblerState* state_".as_ptr(),
                         {
-                            if vector_string::__Cr_empty_const_5d452(&raw const (*this).parameters_) {
-                                string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                            if vector_string::empty(&raw const (*this).parameters_) {
+                                string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                             } else {
                                 op_add_i8_char_traits_i8_allocator_i8_3740(t_2.p(), c", ".as_ptr(), {
                                     Join(t_3.p(), &raw const (*this).parameters_);
@@ -4357,13 +4510,13 @@ impl BorderSignature {
 
 // The nodes of a struct `value`.
 pub unsafe fn NodesOf(ret: *mut vector_string, type_: *const Type, value: *const string) {
-    let mut struct_type = Type::StructSupertype(type_);
-    if !struct_type.to_bool() {
+    let mut struct_type: __Cr_optional_15d95<*const StructType> = Type::StructSupertype(type_);
+    if !struct_type.__Cr_to_bool_const_b2e93() {
         {
             rt::temp!(t_1, [string; 1]);
             vector_string::__Cr_ctor_initializer_list_string_bb016(
                 ret,
-                initializer_list_string {
+                initializer_list::<string> {
                     __begin_: {
                         let a_2 = t_1.p() as *mut string;
                         string::__Cr_ctor_string_ref_366d5(a_2, value);
@@ -4375,10 +4528,10 @@ pub unsafe fn NodesOf(ret: *mut vector_string, type_: *const Type, value: *const
         }
         return;
     }
-    *ret = vector_string::__Cr_new_47bef();
+    *ret = vector_string::new();
     let _nodes = rt::guard(ret);
     let range_1: *const vector_Field = rt::ok!(AggregateType::fields(
-        *optional_const_StructType_ptr::__Cr_op_deref_6ef23(&raw mut struct_type) as *const AggregateType
+        *__Cr_optional_15d95::<*const StructType>::__Cr_op_deref_67575(&raw mut struct_type) as *const AggregateType
     ));
     for field in rt::each(vector_Field::begin_const(range_1).__i_, vector_Field::end_const(range_1).__i_) {
         {
@@ -4399,20 +4552,18 @@ pub unsafe fn NodesOf(ret: *mut vector_string, type_: *const Type, value: *const
                 }));
             }
             let ___range4 = rt::guard(range_2);
-            for node in
-                rt::each(vector_string::__Cr_begin_723fd(range_2).__i_, vector_string::__Cr_end_98c2f(range_2).__i_)
-            {
+            for node in rt::each(vector_string::begin(range_2).__i_, vector_string::end(range_2).__i_) {
                 vector_string::__Cr_push_back_string_ref_dcb97(ret, node);
             }
         }
     }
-    _nodes.forget();
+    core::mem::forget(_nodes);
 }
 
 // A struct of the next nodes in an array `nodes`.
 pub unsafe fn StructOf(ret: *mut string, type_: *const Type, next: *mut usize) {
-    let mut struct_type = Type::StructSupertype(type_);
-    if !struct_type.to_bool() {
+    let mut struct_type: __Cr_optional_15d95<*const StructType> = Type::StructSupertype(type_);
+    if !struct_type.__Cr_to_bool_const_b2e93() {
         {
             rt::temp!(t_3, string);
             rt::temp!(t_2, string);
@@ -4438,10 +4589,10 @@ pub unsafe fn StructOf(ret: *mut string, type_: *const Type, next: *mut usize) {
         }
         return;
     }
-    let mut fields = vector_string::__Cr_new_47bef();
+    let mut fields: vector_string = vector_string::new();
     let _fields = rt::guard(&raw mut fields);
     let range_1: *const vector_Field = rt::ok!(AggregateType::fields(
-        *optional_const_StructType_ptr::__Cr_op_deref_6ef23(&raw mut struct_type) as *const AggregateType
+        *__Cr_optional_15d95::<*const StructType>::__Cr_op_deref_67575(&raw mut struct_type) as *const AggregateType
     ));
     for field in rt::each(vector_Field::begin_const(range_1).__i_, vector_Field::end_const(range_1).__i_) {
         {
@@ -4468,7 +4619,7 @@ pub unsafe fn StructOf(ret: *mut string, type_: *const Type, next: *mut usize) {
                             {
                                 rt::ok!(Type::GetGeneratedTypeName(
                                     t_8.p(),
-                                    *optional_const_StructType_ptr::__Cr_op_deref_6ef23(&raw mut struct_type)
+                                    *__Cr_optional_15d95::<*const StructType>::__Cr_op_deref_67575(&raw mut struct_type)
                                         as *const Type
                                 ));
                                 t_8.live()
@@ -4492,9 +4643,9 @@ pub unsafe fn StructOf(ret: *mut string, type_: *const Type, next: *mut usize) {
 // The function that calls an extern macro.
 pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_: *const ExternMacro) {
     let signature: *const Signature = Callable::signature(macro_ as *const Callable);
-    let mut border = BorderSignature::new();
+    let mut border: BorderSignature = BorderSignature::new();
     let _border = rt::guard(&raw mut border);
-    let mut arguments = vector_string::__Cr_new_47bef();
+    let mut arguments: vector_string = vector_string::new();
     let _arguments = rt::guard(&raw mut arguments);
     let range_1: *const vector_const_Type_ptr = Signature::types(signature);
     for type_ in
@@ -4618,18 +4769,18 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
             );
         }
     } else {
-        let mut struct_type = Type::StructSupertype(type_);
-        if struct_type.to_bool() {
+        let mut struct_type: __Cr_optional_15d95<*const StructType> = Type::StructSupertype(type_);
+        if struct_type.__Cr_to_bool_const_b2e93() {
             rt::local!(nodes, vector_string);
             {
                 rt::temp!(t_10, string);
                 rt::ok!(NodesOf(nodes, type_, {
-                    string::ctor_0(t_10.p(), c"result".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_10.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_10.live()
                 }));
             }
             let _nodes = rt::guard(nodes);
-            if vector_string::__Cr_size_const_63bba(nodes) > 1 {
+            if vector_string::size(nodes) > 1 {
                 {
                     rt::temp!(t_12, string);
                     rt::temp!(t_13, string);
@@ -4638,11 +4789,11 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
                         t_11.p(),
                         &raw mut border,
                         {
-                            string::ctor_0(t_12.p(), c"compiler::Node**".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_12.p(), c"compiler::Node**".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_12.live()
                         },
                         {
-                            string::ctor_0(t_13.p(), c"to".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_13.p(), c"to".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_13.live()
                         },
                     );
@@ -4662,7 +4813,7 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
                                                     (cc as *mut u8).add(16) as *mut ostream,
-                                                    if vector_string::__Cr_size_const_63bba(nodes) == 1 {
+                                                    if vector_string::size(nodes) == 1 {
                                                         *kNode.p()
                                                     } else {
                                                         c"void".as_ptr()
@@ -4682,8 +4833,9 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
                                 {
                                     rt::ok!(Type::GetGeneratedTypeName(
                                         t_15.p(),
-                                        *optional_const_StructType_ptr::__Cr_op_deref_6ef23(&raw mut struct_type)
-                                            as *const Type
+                                        *__Cr_optional_15d95::<*const StructType>::__Cr_op_deref_67575(
+                                            &raw mut struct_type
+                                        ) as *const Type
                                     ));
                                     t_15.live()
                                 },
@@ -4695,17 +4847,17 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
                     c";\n".as_ptr(),
                 );
             }
-            if vector_string::__Cr_size_const_63bba(nodes) == 1 {
+            if vector_string::size(nodes) == 1 {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr((cc as *mut u8).add(16) as *mut ostream, c"  return ".as_ptr()),
-                        vector_string::__Cr_op_index_usize_const_2ca33(nodes, 0),
+                        vector_string::op_index_const(nodes, 0),
                     ),
                     c";\n".as_ptr(),
                 );
             } else {
                 let mut i: usize = 0;
-                while i < vector_string::__Cr_size_const_63bba(nodes) {
+                while i < vector_string::size(nodes) {
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr(
@@ -4718,7 +4870,7 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
                                 ),
                                 c"] = ".as_ptr(),
                             ),
-                            vector_string::__Cr_op_index_usize_const_2ca33(nodes, i),
+                            vector_string::op_index_const(nodes, i),
                         ),
                         c";\n".as_ptr(),
                     );
@@ -4815,11 +4967,11 @@ pub unsafe fn TypedFunctionDefinition(
         reference,
         c"CodeStubAssembler::Reference{TNode<Object>::UncheckedCast(object), TNode<IntPtrT>::UncheckedCast(offset)}"
             .as_ptr(),
-        rt::zeroed!(allocator_i8),
+        rt::zeroed!(allocator<i8>),
     );
     let _reference = rt::guard(reference);
     rt::local!(place, string);
-    string::ctor_0(place, c", compiler::Node* object, compiler::Node* offset".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(place, c", compiler::Node* object, compiler::Node* offset".as_ptr(), rt::zeroed!(allocator<i8>));
     let _place = rt::guard(place);
     let mut head = rt::room!(string);
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
@@ -4858,7 +5010,7 @@ pub unsafe fn TypedFunctionDefinition(
                                                         {
                                                             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(t_9.p(), {
                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_10.p(), {
-                                            string::ctor_0(t_11.p(), *kNode.p(), rt::zeroed!(allocator_i8));
+                                            string::ctor_0(t_11.p(), *kNode.p(), rt::zeroed!(allocator<i8>));
                                             t_11.live()
                                         }, c" ".as_ptr());
                                         t_10.live()
@@ -4980,10 +5132,10 @@ pub unsafe fn TypedFunctionDefinition(
                                                     string::ctor_0(
                                                         t_24.p(),
                                                         c"bool".as_ptr(),
-                                                        rt::zeroed!(allocator_i8),
+                                                        rt::zeroed!(allocator<i8>),
                                                     );
                                                 } else {
-                                                    string::ctor_0(t_24.p(), *kNode.p(), rt::zeroed!(allocator_i8));
+                                                    string::ctor_0(t_24.p(), *kNode.p(), rt::zeroed!(allocator<i8>));
                                                 }
                                                 t_24.live()
                                             },
@@ -5038,7 +5190,7 @@ pub unsafe fn ConstantDefinition(ret: *mut string, kind: ConstexprKind, name: *c
                                                         string::ctor_0(
                                                             t_6.p(),
                                                             c"constexpr ".as_ptr(),
-                                                            rt::zeroed!(allocator_i8),
+                                                            rt::zeroed!(allocator<i8>),
                                                         );
                                                         t_6.live()
                                                     },
@@ -5088,7 +5240,7 @@ pub unsafe fn ConstantFunction(ret: *mut string, kind: ConstexprKind, name: *con
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_2.p(), {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(t_3.p(), {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_4.p(), {
-                            string::ctor_0(t_5.p(), CType_ConstexprKind(kind), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_5.p(), CType_ConstexprKind(kind), rt::zeroed!(allocator<i8>));
                             t_5.live()
                         }, c" ".as_ptr());
                         t_4.live()
@@ -5119,10 +5271,10 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
         rt::temp!(t_1, [string; 1]);
         vector_string::__Cr_ctor_initializer_list_string_bb016(
             declared,
-            initializer_list_string {
+            initializer_list::<string> {
                 __begin_: {
                     let a_2 = t_1.p() as *mut string;
-                    string::ctor_0(a_2, c"compiler::CodeAssemblerState*".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(a_2, c"compiler::CodeAssemblerState*".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 } as *const string,
                 __size_: 1,
@@ -5130,17 +5282,17 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
         );
     }
     let _declared = rt::guard(declared);
-    let mut parameters = vector_string::__Cr_new_47bef();
+    let mut parameters: vector_string = vector_string::new();
     let _parameters = rt::guard(&raw mut parameters);
     rt::local!(arguments, vector_string);
     {
         rt::temp!(t_3, [string; 1]);
         vector_string::__Cr_ctor_initializer_list_string_bb016(
             arguments,
-            initializer_list_string {
+            initializer_list::<string> {
                 __begin_: {
                     let a_4 = t_3.p() as *mut string;
-                    string::ctor_0(a_4, c"state_".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(a_4, c"state_".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 } as *const string,
                 __size_: 1,
@@ -5188,7 +5340,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                 {
                     rt::temp!(t_9, string);
                     vector_string::__Cr_push_back_string_ref_dcb97(declared, {
-                        string::ctor_0(t_9.p(), rt::ok!(CType(type_)), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_9.p(), rt::ok!(CType(type_)), rt::zeroed!(allocator<i8>));
                         t_9.live()
                     });
                 }
@@ -5200,12 +5352,12 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                     });
                 }
             } else {
-                let mut result = rt::ok!(MatchLazy(type_));
-                if result.to_bool() {
+                let mut result: __Cr_optional_15d95<*const Type> = rt::ok!(MatchLazy(type_));
+                if result.__Cr_to_bool_const_b2e93() {
                     rt::local!(type_name, string);
                     rt::ok!(Type::GetGeneratedTNodeTypeName(
                         type_name,
-                        *optional_const_Type_ptr::__Cr_op_deref_e21cc(&raw mut result)
+                        *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_67575(&raw mut result)
                     ));
                     let _type_name = rt::guard(type_name);
                     {
@@ -5237,7 +5389,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                             string::ctor_0(
                                 t_14.p(),
                                 c"const torque_runtime::LazyNode*".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_14.live()
                         });
@@ -5306,14 +5458,11 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                         rt::local!(range_1, vector_string);
                         rt::ok!(NodesOf(range_1, type_, &raw const name));
                         let ___range6 = rt::guard(range_1);
-                        for node in rt::each(
-                            vector_string::__Cr_begin_723fd(range_1).__i_,
-                            vector_string::__Cr_end_98c2f(range_1).__i_,
-                        ) {
+                        for node in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                             {
                                 rt::temp!(t_22, string);
                                 vector_string::__Cr_push_back_string_ref_dcb97(declared, {
-                                    string::ctor_0(t_22.p(), *kNode.p(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(t_22.p(), *kNode.p(), rt::zeroed!(allocator<i8>));
                                     t_22.live()
                                 });
                             }
@@ -5326,7 +5475,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
         i = i.wrapping_add(1);
     }
     for label in rt::each(
-        LabelDeclarationVector::begin(&raw const (*signature).labels).__i_,
+        LabelDeclarationVector::begin_const(&raw const (*signature).labels).__i_,
         LabelDeclarationVector::end_const(&raw const (*signature).labels).__i_,
     ) {
         let mut name = rt::room!(string);
@@ -5346,7 +5495,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
         {
             rt::temp!(t_24, string);
             vector_string::__Cr_push_back_string_ref_dcb97(declared, {
-                string::ctor_0(t_24.p(), c"compiler::CodeAssemblerLabel*".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_24.p(), c"compiler::CodeAssemblerLabel*".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_24.live()
             });
         }
@@ -5418,7 +5567,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                         string::ctor_0(
                             t_31.p(),
                             c"compiler::CodeAssemblerVariable*".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_31.live()
                     });
@@ -5433,10 +5582,10 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
     string::__Cr_ctor_string_ref_366d5(rust_name, Callable::ExternalName(macro_ as *const Callable));
     let _rust_name = rt::guard(rust_name);
     rt::local!(rust_type, string);
-    string::ctor_0(rust_type, c"void".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(rust_type, c"void".as_ptr(), rt::zeroed!(allocator<i8>));
     let _rust_type = rt::guard(rust_type);
     rt::local!(return_type, string);
-    string::ctor_0(return_type, c"void".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(return_type, c"void".as_ptr(), rt::zeroed!(allocator<i8>));
     let _return_type = rt::guard(return_type);
     rt::local!(body, string);
     string::ctor(body);
@@ -5561,14 +5710,14 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
             {
                 rt::temp!(t_47, string);
                 vector_string::__Cr_push_back_string_ref_dcb97(declared, {
-                    string::ctor_0(t_47.p(), c"compiler::Node**".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_47.p(), c"compiler::Node**".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_47.live()
                 });
             }
             {
                 rt::temp!(t_48, string);
                 vector_string::__Cr_push_back_string_ref_dcb97(arguments, {
-                    string::ctor_0(t_48.p(), c"nodes".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_48.p(), c"nodes".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_48.live()
                 });
             }
@@ -5654,7 +5803,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                     t_57.live()
                 });
             }
-        } else if Type::StructSupertype(type_).to_bool() {
+        } else if Type::StructSupertype(type_).__Cr_to_bool_const_b2e93() {
             string::op_assign_i8_ptr(rust_type, *kNode.p());
             let mut next: usize = 0;
             {
@@ -5839,30 +5988,30 @@ impl RustBorder {
         if !((**(type_ as *const *const Type_vtable)).IsConstexpr)(type_) {
             string::ctor_0(
                 ret,
-                if rt::ok!(MatchLazy(type_)).to_bool() {
+                if rt::ok!(MatchLazy(type_)).__Cr_to_bool_const_b2e93() {
                     c"Lazy".as_ptr() as *const [i8; 5]
                 } else {
                     c"Node".as_ptr() as *const [i8; 5]
                 } as *const i8,
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             return;
         }
         match rt::ok!(KindOf(type_)) {
             constexpr_kind::kInteger => {
-                string::ctor_0(ret, c"isize".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(ret, c"isize".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             constexpr_kind::kLiteral => {
-                string::ctor_0(ret, c"i128".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(ret, c"i128".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             constexpr_kind::kBool => {
-                string::ctor_0(ret, c"bool".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(ret, c"bool".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             constexpr_kind::kFloat => {
-                string::ctor_0(ret, c"f64".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(ret, c"f64".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             constexpr_kind::kString => {
-                string::ctor_0(ret, c"Str".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(ret, c"Str".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             _ => {}
         }
@@ -5876,7 +6025,7 @@ impl RustBorder {
             string::__Cr_ctor_string_ref_366d5(ret, cpp);
             return;
         }
-        let kind = rt::ok!(KindOf(type_));
+        let kind: ConstexprKind = rt::ok!(KindOf(type_));
         if (kind == constexpr_kind::kInteger || kind == constexpr_kind::kLiteral)
             && string::find_first_not_of(cpp, c"0123456789".as_ptr(), 0) == usize::MAX
         {
@@ -5885,7 +6034,7 @@ impl RustBorder {
         }
         // Rust can't name a constant that points to a string, and C++ has no
         // constexpr IntegerLiteral.
-        let is_function: bool = kind == constexpr_kind::kString
+        let is_function = kind == constexpr_kind::kString
             || kind == constexpr_kind::kLiteral
             || string::find_i8_ptr_usize_const(cpp, c"ca_".as_ptr(), 0) != usize::MAX
             || string::find_i8_ptr_usize_const(cpp, c"state_".as_ptr(), 0) != usize::MAX;
@@ -5895,7 +6044,7 @@ impl RustBorder {
         rt::local!(name, string);
         string::__Cr_ctor_string_ref_366d5(name, base_name);
         let _name = rt::guard(name);
-        let border: *mut Self = ContextualVariable_RustBorder_RustBorder::Get();
+        let border: *mut Self = ContextualVariable::<Self, Self>::base_Get_e5828();
         let mut i: i32 = 2;
         loop {
             {
@@ -5906,12 +6055,12 @@ impl RustBorder {
                     ConstantDefinition(&raw mut definition, kind, name, cpp);
                 }
                 let _definition = rt::guard(&raw mut definition);
-                let mut parts: pair_36a0 = {
-                    rt::temp!(t_1, pair_const_string_string);
+                let mut parts: pair_b505 = {
+                    rt::temp!(t_1, pair<string, string>);
                     map_string_string::__Cr_insert_pair_const_string_string_ref_54ac8(
                         if is_function { &raw mut (*border).functions_ } else { &raw mut (*border).constants_ },
                         {
-                            pair_const_string_string::__Cr_ctor_string_ref_string_ref_0_string_ref_string_ref_155_66183(
+                            pair::<string, string>::__Cr_ctor_string_ref_string_ref_0_string_ref_string_ref_155_66183(
                                 t_1.p(),
                                 name,
                                 &raw mut definition,
@@ -5920,11 +6069,13 @@ impl RustBorder {
                         },
                     )
                 };
-                let it: *mut __map_iterator_5ad6 = get_0_5a54(&raw mut parts);
-                let is_new: *mut bool = get_1_ce82(&raw mut parts);
+                let it: *mut __map_iterator<__tree_iterator_af2b> =
+                    __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_af2b>, bool>(&raw mut parts);
+                let is_new: *mut bool =
+                    __Cr_get_T_610_04e97::<__map_iterator<__tree_iterator_af2b>, bool>(&raw mut parts);
                 if *is_new
                     || op_eq_i8_char_traits_i8_allocator_i8_string_ref(
-                        &raw const (*__map_iterator_5ad6::__Cr_op_arrow_const_aa0b3(it)).second,
+                        &raw const (*__map_iterator::<__tree_iterator_af2b>::__Cr_op_arrow_const_f7497(it)).second,
                         &raw const definition,
                     )
                 {
@@ -6000,7 +6151,7 @@ impl RustBorder {
         stringstream::ctor(s);
         let _s = rt::guard(s);
         ostream::op_shl_f64(
-            op_shl_i8_char_traits_i8((s as *mut u8).add(16) as *mut ostream, __Cr_setprecision_i32_5d1db(15 + 1)),
+            op_shl___iom_t5_ref((s as *mut u8).add(16) as *mut ostream, __Cr_setprecision_i32_5d1db(15 + 1)),
             value,
         );
         stringstream::str__const(ret, s);
@@ -6008,7 +6159,7 @@ impl RustBorder {
         if string::find_first_of(ret, c".e".as_ptr(), 0) == usize::MAX {
             string::op_add_assign_i8_ptr(ret, c".0".as_ptr());
         }
-        _text.forget();
+        core::mem::forget(_text);
     }
 
     // static
@@ -6028,15 +6179,15 @@ impl RustBorder {
 
     // static
     pub unsafe fn QuotedString(ret: *mut string, rust: *const string) {
-        let begin = string::find(rust, b'"' as i8, 0);
-        let end = string::rfind(rust, b'"' as i8, usize::MAX);
+        let begin: usize = string::find(rust, b'"' as i8, 0);
+        let end: usize = string::rfind(rust, b'"' as i8, usize::MAX);
         rt::check!(begin != usize::MAX && begin < end, V8_Fatal, c"begin != std::string::npos && begin < end");
-        string::substr(ret, rust, begin, end.wrapping_sub(begin).wrapping_add(1));
+        string::__Cr_substr_usize_usize_const_bd081(ret, rust, begin, end.wrapping_sub(begin).wrapping_add(1));
     }
 
     // static
     pub unsafe fn Convert(ret: *mut string, to: *const Type, from: *const Type, rust: *const string) {
-        let kind = rt::ok!(KindOf(to));
+        let kind: ConstexprKind = rt::ok!(KindOf(to));
         if kind == rt::ok!(KindOf(from)) {
             string::__Cr_ctor_string_ref_366d5(ret, rust);
             return;
@@ -6088,7 +6239,7 @@ impl RustBorder {
             }
             constexpr_kind::kString => {
                 {
-                    ReportError_i8_array_ref_53c1(
+                    ReportError_i8_array_ref_Type_ref_i8_array_ref_95::<16, 13>(
                         c"cannot convert ".as_ptr() as *const [i8; 16],
                         from,
                         c" to a string".as_ptr() as *const [i8; 13],
@@ -6106,9 +6257,11 @@ impl RustBorder {
         rt::ok!(Self::Convert(converted, to, from, rust));
         let _converted = rt::guard(converted);
         for at_1 in rt::each_in(RustBorder_StaticCast_kNarrow.p()) {
-            let parts: *const pair_string_view_const_i8_ptr = at_1;
-            let name: *const string_view = get_0_string_view_const_i8_ptr(parts);
-            let rust_name: *const *const i8 = get_1_string_view_const_i8_ptr(parts);
+            let parts = at_1;
+            let name: *const basic_string_view<i8, char_traits_i8> =
+                __Cr_get_T_604_b0417::<basic_string_view<i8, char_traits_i8>, *const i8>(parts);
+            let rust_name: *const *const i8 =
+                __Cr_get_T_604_94f2d::<basic_string_view<i8, char_traits_i8>, *const i8>(parts);
             if {
                 rt::temp!(t_1, string);
                 op_eq_i8_char_traits_i8_1(
@@ -6155,35 +6308,67 @@ impl RustBorder {
 
 pub static RustBorder_StaticCast_kNarrow: rt::Const<[pair_string_view_const_i8_ptr; 8]> = rt::Const::new([
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"int8_t".as_ptr(), __size_: 6 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"int8_t".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
         second: c"i8".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"uint8_t".as_ptr(), __size_: 7 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"uint8_t".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
         second: c"u8".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"int16_t".as_ptr(), __size_: 7 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"int16_t".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
         second: c"i16".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"uint16_t".as_ptr(), __size_: 8 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"uint16_t".as_ptr(),
+            __size_: 8,
+            _of: std::marker::PhantomData,
+        },
         second: c"u16".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"char16_t".as_ptr(), __size_: 8 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"char16_t".as_ptr(),
+            __size_: 8,
+            _of: std::marker::PhantomData,
+        },
         second: c"u16".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"int32_t".as_ptr(), __size_: 7 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"int32_t".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
         second: c"i32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"int31_t".as_ptr(), __size_: 7 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"int31_t".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
         second: c"i32".as_ptr(),
     },
     pair_string_view_const_i8_ptr {
-        first: string_view { __data_: c"uint32_t".as_ptr(), __size_: 8 },
+        first: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"uint32_t".as_ptr(),
+            __size_: 8,
+            _of: std::marker::PhantomData,
+        },
         second: c"u32".as_ptr(),
     },
 ]);
@@ -6201,7 +6386,7 @@ pub unsafe fn NameOverloads(
     let mut types = NameOverloads_Lambda_1453 { _empty: 0 };
     let mut are_same = NameOverloads_Lambda_1456 { types: &raw mut types };
     let name_of = NameOverloads_Lambda_1460 { _empty: 0 };
-    let mut overloads = vector_const_ExternMacro_ptr::new();
+    let mut overloads: vector_const_ExternMacro_ptr = vector_const_ExternMacro_ptr::new();
     let _overloads = rt::guard(&raw mut overloads);
     for mut macro_ in
         rt::values(vector_const_ExternMacro_ptr::begin(macros).__i_, vector_const_ExternMacro_ptr::end(macros).__i_)
@@ -6211,7 +6396,7 @@ pub unsafe fn NameOverloads(
             vector_const_ExternMacro_ptr::end(&raw mut overloads),
             NameOverloads_Lambda_1469 { are_same: &raw mut are_same, macro_: &raw mut macro_ },
         ) {
-            vector_const_ExternMacro_ptr::push_back(&raw mut overloads, &raw const macro_);
+            vector_const_ExternMacro_ptr::__Cr_push_back_T_dbd19(&raw mut overloads, macro_);
         }
     }
     stable_sort_c919(
@@ -6223,7 +6408,7 @@ pub unsafe fn NameOverloads(
         &raw const types,
         *vector_const_ExternMacro_ptr::op_index(&raw mut overloads, 0),
     );
-    let mut taken = unordered_set_string::__Cr_new_ba8a5();
+    let mut taken: unordered_set_string = unordered_set_string::new();
     let _taken = rt::guard(&raw mut taken);
     for overload in rt::values(
         vector_const_ExternMacro_ptr::begin(&raw mut overloads).__i_,
@@ -6266,7 +6451,7 @@ pub unsafe fn NameOverloads(
             }
             i = i.wrapping_add(1);
         }
-        let is_only_one_of_its_size: bool = count_if_151f(
+        let is_only_one_of_its_size = count_if_151f(
             vector_const_ExternMacro_ptr::begin(&raw mut overloads),
             vector_const_ExternMacro_ptr::end(&raw mut overloads),
             NameOverloads_Lambda_1489 { types: &raw mut types, own },
@@ -6276,7 +6461,7 @@ pub unsafe fn NameOverloads(
         let _full_name = rt::guard(full_name);
         {
             rt::temp!(t_3, [string; 3]);
-            let range_3: initializer_list_string = {
+            let range_3: initializer_list<string> = {
                 rt::temp!(t_5, string);
                 rt::temp!(t_6, string);
                 rt::temp!(t_7, string);
@@ -6315,7 +6500,7 @@ pub unsafe fn NameOverloads(
                         },
                     );
                 }
-                initializer_list_string { __begin_: t_3.live() as *const string, __size_: 3 }
+                initializer_list::<string> { __begin_: t_3.live() as *const string, __size_: 3 }
             };
             for what in rt::each(range_3.begin(), range_3.end()) {
                 {
@@ -6335,7 +6520,7 @@ pub unsafe fn NameOverloads(
         {
             if NameOverloads_Lambda_1456::call(&raw const are_same, macro_, overload) {
                 string::__Cr_op_assign_string_ref_d0e05(
-                    map_const_ExternMacro_ptr_string::op_index(names, &raw const macro_),
+                    map_const_ExternMacro_ptr_string::op_index_ExternMacro_ptr_ref(names, &raw const macro_),
                     full_name,
                 );
             }
@@ -6447,37 +6632,45 @@ impl NameOverloads_Lambda_1489 {
 impl RustBorder {
     // static
     pub unsafe fn ExternMacroName(ret: *mut string, macro_: *const ExternMacro) {
-        let border: *mut Self = ContextualVariable_RustBorder_RustBorder::Get();
+        let border: *mut Self = ContextualVariable::<Self, Self>::base_Get_e5828();
         if map_const_ExternMacro_ptr_string::empty(&raw const (*border).extern_macro_names_) {
             rt::local!(overloads, map_string_a747);
             map_string_a747::ctor(overloads);
             let _overloads = rt::guard(overloads);
             let range_1: *const vector_unique_ptr_Declarable = GlobalContext::AllDeclarables();
             for declarable in rt::each(
-                vector_unique_ptr_Declarable::begin(range_1).__i_,
+                vector_unique_ptr_Declarable::begin_const(range_1).__i_,
                 vector_unique_ptr_Declarable::end_const(range_1).__i_,
             ) {
-                let it = ExternMacro::torque_DynamicCast_Declarable_ptr_cf544((*declarable).get());
+                let it: *mut ExternMacro = ExternMacro::torque_DynamicCast_Declarable_ptr_cf544((*declarable).get());
                 if !it.is_null() {
-                    vector_const_ExternMacro_ptr::push_back(
-                        map_string_a747::op_index(overloads, Callable::ExternalName(it as *const Callable)),
-                        &raw const it as *const *const ExternMacro,
+                    vector_const_ExternMacro_ptr::__Cr_push_back_T_dbd19(
+                        map_string_a747::__Cr_op_index_string_ref_f68ac(
+                            overloads,
+                            Callable::ExternalName(it as *const Callable),
+                        ),
+                        it,
                     );
                 }
             }
-            let mut begin_2 = map_string_a747::begin(overloads);
-            let end_2 = map_string_a747::end(overloads);
-            while op_ne___map_iterator_f29f_ref(begin_2, end_2) {
-                let parts: *mut pair_const_string_7ce9 = __map_iterator_f29f::op_deref(&raw const begin_2);
-                let name: *const string = get_0_const_string_9f06(parts);
-                let macros: *mut vector_const_ExternMacro_ptr = get_1_const_string_8d76(parts);
+            let mut begin_2: __map_iterator<__tree_iterator_34c1> =
+                map_string_a747::begin::<__tree_node_0a9b>(overloads);
+            let end_2: __map_iterator<__tree_iterator_34c1> = map_string_a747::end::<__tree_node_0a9b>(overloads);
+            while __Cr_op_ne_T_T_c0603::<string, vector_const_ExternMacro_ptr, __tree_node_0a9b>(begin_2, end_2) {
+                let parts: *mut pair<string, vector_const_ExternMacro_ptr> =
+                    __map_iterator::<__tree_iterator_34c1>::__Cr_op_deref_const_c8ca7(&raw const begin_2);
+                let name: *const string = __Cr_get_T_598_adfe9::<string, vector_const_ExternMacro_ptr>(parts);
+                let macros: *mut vector_const_ExternMacro_ptr =
+                    __Cr_get_T_598_ee0ff::<string, vector_const_ExternMacro_ptr>(parts);
                 rt::ok!(NameOverloads(name, macros, &raw mut (*border).extern_macro_names_));
-                __map_iterator_f29f::op_inc(&raw mut begin_2);
+                __map_iterator::<__tree_iterator_34c1>::op_inc(&raw mut begin_2);
             }
         }
-        let name: *const string =
-            map_const_ExternMacro_ptr_string::at(&raw mut (*border).extern_macro_names_, &raw const macro_);
-        if !map_string_string::contains(&raw const (*border).functions_, name) {
+        let name = map_const_ExternMacro_ptr_string::at_ExternMacro_ptr_ref(
+            &raw mut (*border).extern_macro_names_,
+            &raw const macro_,
+        ) as *const string;
+        if !map_string_string::contains_string_ref(&raw const (*border).functions_, name) {
             {
                 rt::temp!(t_1, string);
                 rt::ok!(ExternMacroFunction(t_1.p(), name, macro_));
@@ -6516,7 +6709,7 @@ impl RustBorder {
             let a_4 = t_3.live();
             string::__Cr_op_assign_string_ref_7549b(
                 map_string_string::__Cr_op_index_string_ref_a1574(
-                    &raw mut (*ContextualVariable_RustBorder_RustBorder::Get()).functions_,
+                    &raw mut (*ContextualVariable::<Self, Self>::base_Get_e5828()).functions_,
                     &raw const full_name,
                 ),
                 a_4,
@@ -6536,13 +6729,13 @@ pub unsafe fn ModulePath(ret: *mut vector_string, source: SourceId) {
         {
             rt::temp!(t_1, string);
             string::__Cr_op_assign_string_ref_7549b(path, {
-                string::substr(t_1.p(), path, 4, usize::MAX);
+                string::__Cr_substr_usize_usize_const_bd081(t_1.p(), path, 4, usize::MAX);
                 t_1.live()
             });
         }
     }
-    replace___wrap_iter_i8_ptr_i8(string::begin(path), string::end(path), &(b'-' as i8), &(b'_' as i8));
-    *ret = vector_string::__Cr_new_47bef();
+    replace(string::__Cr_begin_97e26(path), string::end(path), &(b'-' as i8), &(b'_' as i8));
+    *ret = vector_string::new();
     let _parts = rt::guard(ret);
     rt::local!(s, stringstream);
     stringstream::__Cr_ctor_string_ref_u32_e9045(s, path, ios_base::in_ | ios_base::out);
@@ -6559,35 +6752,57 @@ pub unsafe fn ModulePath(ret: *mut vector_string, source: SourceId) {
             if ModulePath_kKeywords_guard.begin() {
                 {
                     rt::temp!(t_2, [string; 23]);
-                    unordered_set_string::ctor(
+                    unordered_set_string::ctor_initializer_list_string(
                         ModulePath_kKeywords.start(),
-                        initializer_list_string {
+                        initializer_list::<string> {
                             __begin_: {
                                 {
                                     let a_3 = t_2.p() as *mut string;
-                                    string::ctor_0(a_3, c"async".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(1), c"await".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(2), c"crate".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(3), c"dyn".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(4), c"enum".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(5), c"fn".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(6), c"impl".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(7), c"in".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(8), c"loop".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(9), c"match".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(10), c"mod".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(11), c"move".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(12), c"mut".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(13), c"pub".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(14), c"ref".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(15), c"self".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(16), c"static".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(17), c"struct".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(18), c"super".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(19), c"trait".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(20), c"unsafe".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(21), c"use".as_ptr(), rt::zeroed!(allocator_i8));
-                                    string::ctor_0(a_3.add(22), c"where".as_ptr(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(a_3, c"async".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(1), c"await".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(2), c"crate".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(3), c"dyn".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(4), c"enum".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(5), c"fn".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(6), c"impl".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(7), c"in".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(8), c"loop".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(9), c"match".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(10), c"mod".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(11), c"move".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(12), c"mut".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(13), c"pub".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(14), c"ref".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(15), c"self".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(16), c"static".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(17), c"struct".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(18), c"super".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(19), c"trait".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(20), c"unsafe".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(21), c"use".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                    string::ctor_0(a_3.add(22), c"where".as_ptr(), rt::zeroed!(allocator<i8>));
                                 }
                                 t_2.live()
                             } as *const string,
@@ -6595,13 +6810,13 @@ pub unsafe fn ModulePath(ret: *mut vector_string, source: SourceId) {
                         },
                     );
                 }
-                rt::at_exit(ModulePath_kKeywords.start());
+                rt::at_exit!(ModulePath_kKeywords.start());
                 ModulePath_kKeywords_guard.end();
             }
             {
                 rt::temp!(t_4, string);
                 vector_string::__Cr_push_back_string_ref_dcb97(ret, {
-                    if unordered_set_string::contains(ModulePath_kKeywords.p(), part) {
+                    if unordered_set_string::contains_string_ref(ModulePath_kKeywords.p(), part) {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_4.p(), part, c"_".as_ptr());
                     } else {
                         string::__Cr_ctor_string_ref_366d5(t_4.p(), part);
@@ -6611,7 +6826,7 @@ pub unsafe fn ModulePath(ret: *mut vector_string, source: SourceId) {
             }
         }
     }
-    _parts.forget();
+    core::mem::forget(_parts);
 }
 
 // The keywords of Rust that are no keywords of Torque.
@@ -6633,23 +6848,23 @@ pub unsafe fn Joined(ret: *mut string, parts: *const vector_string, count: usize
                         if i != 0 {
                             string::__Cr_ctor_string_ref_366d5(t_2.p(), separator);
                         } else {
-                            string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                         }
                         t_2.live()
                     },
-                    vector_string::__Cr_op_index_usize_const_2ca33(parts, i),
+                    vector_string::op_index_const(parts, i),
                 );
                 t_1.live()
             });
         }
     }
-    _text.forget();
+    core::mem::forget(_text);
 }
 
 impl RustBorder {
     // static
     pub unsafe fn AddFile(source: SourceId, code: *const string) {
-        let border: *mut Self = ContextualVariable_RustBorder_RustBorder::Get();
+        let border: *mut Self = ContextualVariable::<Self, Self>::base_Get_e5828();
         rt::local!(path, vector_string);
         rt::ok!(ModulePath(path, source));
         let _path = rt::guard(path);
@@ -6685,8 +6900,8 @@ impl RustBorder {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_5.p(),
                         {
-                            Joined(t_6.p(), path, vector_string::__Cr_size_const_63bba(path), {
-                                string::ctor_0(t_7.p(), c"/".as_ptr(), rt::zeroed!(allocator_i8));
+                            Joined(t_6.p(), path, vector_string::size(path), {
+                                string::ctor_0(t_7.p(), c"/".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_7.live()
                             });
                             t_6.live()
@@ -6699,7 +6914,7 @@ impl RustBorder {
             );
         }
         // Its place in the tree of modules.
-        let mut i = vector_string::__Cr_size_const_63bba(path);
+        let mut i: usize = vector_string::size(path);
         while {
             let v_8 = i;
             i = v_8.wrapping_sub(1);
@@ -6715,7 +6930,7 @@ impl RustBorder {
                         t_9.p(),
                         {
                             Joined(t_10.p(), path, i, {
-                                string::ctor_0(t_11.p(), c"/".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_11.p(), c"/".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_11.live()
                             });
                             t_10.live()
@@ -6734,7 +6949,7 @@ impl RustBorder {
                         op_add_i8_char_traits_i8_allocator_i8(
                             t_12.p(),
                             c"pub mod ".as_ptr(),
-                            vector_string::__Cr_op_index_usize_const_2ca33(path, i),
+                            vector_string::op_index_const(path, i),
                         );
                         t_12.live()
                     },
@@ -6757,8 +6972,8 @@ impl RustBorder {
                 t_13.p(),
                 {
                     op_add_i8_char_traits_i8_allocator_i8_3740(t_14.p(), c"pub use ".as_ptr(), {
-                        Joined(t_15.p(), path, vector_string::__Cr_size_const_63bba(path), {
-                            string::ctor_0(t_16.p(), c"::".as_ptr(), rt::zeroed!(allocator_i8));
+                        Joined(t_15.p(), path, vector_string::size(path), {
+                            string::ctor_0(t_16.p(), c"::".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_16.live()
                         });
                         t_15.live()
@@ -6770,28 +6985,28 @@ impl RustBorder {
             let a_17 = t_13.live() as *const string;
             string::op_add_assign_string_ref(
                 map_string_string::__Cr_op_index_string_ref_5a9b9(&raw mut (*border).files_, {
-                    string::ctor_0(t_18.p(), c"mod.rs".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_18.p(), c"mod.rs".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_18.live()
                 }),
                 a_17,
             );
         }
         rt::local!(kPrefix, string);
-        string::ctor_0(kPrefix, c"border::".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(kPrefix, c"border::".as_ptr(), rt::zeroed!(allocator<i8>));
         let _kPrefix = rt::guard(kPrefix);
-        let mut at = string::find_string_ref(code, kPrefix, 0);
+        let mut at: usize = string::find_string_ref(code, kPrefix, 0);
         while at != usize::MAX {
-            at = at.wrapping_add(string::size(kPrefix));
+            at = at.wrapping_add(string::__Cr_size_const_a6eef(kPrefix));
             let mut end = at;
-            while isalnum(*string::op_index_const(code, end) as u8 as i32) != 0
-                || *string::op_index_const(code, end) as u8 == b'_'
+            while isalnum(*string::__Cr_op_index_usize_const_95e27(code, end) as u8 as i32) != 0
+                || *string::__Cr_op_index_usize_const_95e27(code, end) as u8 == b'_'
             {
                 end = end.wrapping_add(1);
             }
             {
                 rt::temp!(t_19, string);
                 set_string::__Cr_insert_string_ref_7deed(&raw mut (*border).used_, {
-                    string::substr(t_19.p(), code, at, end.wrapping_sub(at));
+                    string::__Cr_substr_usize_usize_const_bd081(t_19.p(), code, at, end.wrapping_sub(at));
                     t_19.live()
                 });
             }
@@ -6828,66 +7043,148 @@ pub unsafe fn WriteRustList(out: *mut ostream, name: *const string, lines: *cons
 // implementation-visitor.cc and MachineTypeOf<> in tnode.h have it.
 pub unsafe fn MachineTypeName(ret: *mut string, type_: *const Type) {
     if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetSmiType())) {
-        string::ctor_0(ret, c"TaggedSigned".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, c"TaggedSigned".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetHeapObjectType())) {
-        string::ctor_0(ret, c"TaggedPointer".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, c"TaggedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetTaggedType())) {
-        string::ctor_0(ret, c"AnyTagged".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, c"AnyTagged".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     if MachineTypeName_kUntagged_guard.begin() {
         {
-            rt::temp!(t_1, [pair_const_string_string; 17]);
-            unordered_map_string_string::ctor(
+            rt::temp!(t_1, [pair<string, string>; 17]);
+            unordered_map_string_string::ctor_initializer_list_pair_const_string_string(
                 MachineTypeName_kUntagged.start(),
                 initializer_list_pair_const_string_string {
                     __begin_: {
                         {
-                            let a_2 = t_1.p() as *mut pair_const_string_string;
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_57c9b(a_2, c"BoolT".as_ptr() as *const [i8; 6], c"Int32".as_ptr() as *const [i8; 6]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_11b04(a_2.add(1), c"Int8T".as_ptr() as *const [i8; 6], c"Int8".as_ptr() as *const [i8; 5]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_b44e4(a_2.add(2), c"Uint8T".as_ptr() as *const [i8; 7], c"Uint8".as_ptr() as *const [i8; 6]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_b44e4(a_2.add(3), c"Int16T".as_ptr() as *const [i8; 7], c"Int16".as_ptr() as *const [i8; 6]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_7e8b0(a_2.add(4), c"Uint16T".as_ptr() as *const [i8; 8], c"Uint16".as_ptr() as *const [i8; 7]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_b44e4(a_2.add(5), c"Int32T".as_ptr() as *const [i8; 7], c"Int32".as_ptr() as *const [i8; 6]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_7e8b0(a_2.add(6), c"Uint32T".as_ptr() as *const [i8; 8], c"Uint32".as_ptr() as *const [i8; 7]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_b44e4(a_2.add(7), c"Int64T".as_ptr() as *const [i8; 7], c"Int64".as_ptr() as *const [i8; 6]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_7e8b0(a_2.add(8), c"Uint64T".as_ptr() as *const [i8; 8], c"Uint64".as_ptr() as *const [i8; 7]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_ddb6d(a_2.add(9), c"AdditiveSafeIntegerT".as_ptr() as *const [i8; 21], c"Int64".as_ptr() as *const [i8; 6]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_7e8b0(a_2.add(10), c"IntPtrT".as_ptr() as *const [i8; 8], c"IntPtr".as_ptr() as *const [i8; 7]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_08847(a_2.add(11), c"UintPtrT".as_ptr() as *const [i8; 9], c"UintPtr".as_ptr() as *const [i8; 8]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_b7e87(a_2.add(12), c"RawPtrT".as_ptr() as *const [i8; 8], c"Pointer".as_ptr() as *const [i8; 8]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_e4e40(a_2.add(13), c"Float16RawBitsT".as_ptr() as *const [i8; 16], c"Uint16".as_ptr() as *const [i8; 7]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_08847(a_2.add(14), c"Float32T".as_ptr() as *const [i8; 9], c"Float32".as_ptr() as *const [i8; 8]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_08847(a_2.add(15), c"Float64T".as_ptr() as *const [i8; 9], c"Float64".as_ptr() as *const [i8; 8]);
-                            pair_const_string_string::__Cr_ctor_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_08847(a_2.add(16), c"Simd128T".as_ptr() as *const [i8; 9], c"Simd128".as_ptr() as *const [i8; 8]);
+                            let a_2 = t_1.p() as *mut pair<string, string>;
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<6, 6>(
+                                a_2,
+                                c"BoolT".as_ptr() as *const [i8; 6],
+                                c"Int32".as_ptr() as *const [i8; 6],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<6, 5>(
+                                a_2.add(1),
+                                c"Int8T".as_ptr() as *const [i8; 6],
+                                c"Int8".as_ptr() as *const [i8; 5],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<7, 6>(
+                                a_2.add(2),
+                                c"Uint8T".as_ptr() as *const [i8; 7],
+                                c"Uint8".as_ptr() as *const [i8; 6],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<7, 6>(
+                                a_2.add(3),
+                                c"Int16T".as_ptr() as *const [i8; 7],
+                                c"Int16".as_ptr() as *const [i8; 6],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<8, 7>(
+                                a_2.add(4),
+                                c"Uint16T".as_ptr() as *const [i8; 8],
+                                c"Uint16".as_ptr() as *const [i8; 7],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<7, 6>(
+                                a_2.add(5),
+                                c"Int32T".as_ptr() as *const [i8; 7],
+                                c"Int32".as_ptr() as *const [i8; 6],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<8, 7>(
+                                a_2.add(6),
+                                c"Uint32T".as_ptr() as *const [i8; 8],
+                                c"Uint32".as_ptr() as *const [i8; 7],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<7, 6>(
+                                a_2.add(7),
+                                c"Int64T".as_ptr() as *const [i8; 7],
+                                c"Int64".as_ptr() as *const [i8; 6],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<8, 7>(
+                                a_2.add(8),
+                                c"Uint64T".as_ptr() as *const [i8; 8],
+                                c"Uint64".as_ptr() as *const [i8; 7],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<21, 6>(
+                                a_2.add(9),
+                                c"AdditiveSafeIntegerT".as_ptr() as *const [i8; 21],
+                                c"Int64".as_ptr() as *const [i8; 6],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<8, 7>(
+                                a_2.add(10),
+                                c"IntPtrT".as_ptr() as *const [i8; 8],
+                                c"IntPtr".as_ptr() as *const [i8; 7],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<9, 8>(
+                                a_2.add(11),
+                                c"UintPtrT".as_ptr() as *const [i8; 9],
+                                c"UintPtr".as_ptr() as *const [i8; 8],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<8, 8>(
+                                a_2.add(12),
+                                c"RawPtrT".as_ptr() as *const [i8; 8],
+                                c"Pointer".as_ptr() as *const [i8; 8],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<16, 7>(
+                                a_2.add(13),
+                                c"Float16RawBitsT".as_ptr() as *const [i8; 16],
+                                c"Uint16".as_ptr() as *const [i8; 7],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<9, 8>(
+                                a_2.add(14),
+                                c"Float32T".as_ptr() as *const [i8; 9],
+                                c"Float32".as_ptr() as *const [i8; 8],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<9, 8>(
+                                a_2.add(15),
+                                c"Float64T".as_ptr() as *const [i8; 9],
+                                c"Float64".as_ptr() as *const [i8; 8],
+                            );
+
+                            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_41d79::<9, 8>(
+                                a_2.add(16),
+                                c"Simd128T".as_ptr() as *const [i8; 9],
+                                c"Simd128".as_ptr() as *const [i8; 8],
+                            );
                         }
                         t_1.live()
-                    } as *const pair_const_string_string,
+                    } as *const pair<string, string>,
                     __size_: 17,
                 },
             );
         }
-        rt::at_exit(MachineTypeName_kUntagged.start());
+        rt::at_exit!(MachineTypeName_kUntagged.start());
         MachineTypeName_kUntagged_guard.end();
     }
-    let it: __hash_map_const_iterator_a900 = {
+    let it: __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node_459f>> = {
         rt::temp!(t_3, string);
-        unordered_map_string_string::find_const(MachineTypeName_kUntagged.p(), {
+        unordered_map_string_string::__Cr_find_string_ref_const_7751f(MachineTypeName_kUntagged.p(), {
             rt::ok!(Type::GetGeneratedTNodeTypeName(t_3.p(), type_));
             t_3.live()
         })
     };
-    if op_eq___hash_map_const_iterator_a900_ref(
-        it,
-        unordered_map_string_string::end_const(MachineTypeName_kUntagged.p()),
-    ) {
+    if __Cr_op_eq_T_T_7a4cb::<string, string>(it, unordered_map_string_string::end_const(MachineTypeName_kUntagged.p()))
+    {
         {
-            torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_29a04(
+            ReportError_i8_array_ref_Type_ref_95::<48>(
                 c"no MachineType in Rust for a parameter of type ".as_ptr() as *const [i8; 48],
                 type_,
             );
@@ -6916,7 +7213,7 @@ pub unsafe fn BuiltinLists(ret: *mut string) {
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             &raw mut kLine,
             {
-                string::ctor_0(t_1.p(), *kIndent.p(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), *kIndent.p(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             },
             *kIndent.p(),
@@ -6925,7 +7222,7 @@ pub unsafe fn BuiltinLists(ret: *mut string) {
     let _kLine = rt::guard(&raw mut kLine);
     let range_1: *const vector_unique_ptr_Declarable = GlobalContext::AllDeclarables();
     for declarable in rt::each(
-        vector_unique_ptr_Declarable::begin(range_1).__i_,
+        vector_unique_ptr_Declarable::begin_const(range_1).__i_,
         vector_unique_ptr_Declarable::end_const(range_1).__i_,
     ) {
         let builtin = Builtin::DynamicCast((*declarable).get()) as *const Builtin;
@@ -6961,7 +7258,7 @@ pub unsafe fn BuiltinLists(ret: *mut string) {
             );
             if !Builtin::HasCustomInterfaceDescriptor(builtin) {
                 let signature: *const Signature = Callable::signature(builtin as *const Callable);
-                let has_context = rt::ok!(Signature::HasContextParameter(signature));
+                let has_context: bool = rt::ok!(Signature::HasContextParameter(signature));
                 rt::local!(results, vector_const_Type_ptr);
                 rt::ok!(LowerType(results, (*signature).return_type));
                 let _results = rt::guard(results);
@@ -6999,7 +7296,7 @@ pub unsafe fn BuiltinLists(ret: *mut string) {
                         );
                     }
                 }
-                let parameters: *const vector_const_Type_ptr = &raw const (*signature).parameter_types.types;
+                let parameters = &raw const (*signature).parameter_types.types;
                 let mut i = if has_context { 1i32 } else { 0i32 } as usize;
                 while i < vector_const_Type_ptr::size(parameters) {
                     {
@@ -7052,7 +7349,7 @@ pub unsafe fn BuiltinLists(ret: *mut string) {
         WriteRustList(
             (out as *mut u8).add(16) as *mut ostream,
             {
-                string::ctor_0(t_4.p(), c"torque_list".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_4.p(), c"torque_list".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             {
@@ -7067,7 +7364,7 @@ pub unsafe fn BuiltinLists(ret: *mut string) {
         WriteRustList(
             (out as *mut u8).add(16) as *mut ostream,
             {
-                string::ctor_0(t_6.p(), c"torque_descriptor_list".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_6.p(), c"torque_descriptor_list".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_6.live()
             },
             {
@@ -7082,7 +7379,7 @@ pub unsafe fn BuiltinLists(ret: *mut string) {
 impl RustBorder {
     // static
     pub unsafe fn Files(ret: *mut map_string_string) {
-        let border: *mut Self = ContextualVariable_RustBorder_RustBorder::Get();
+        let border: *mut Self = ContextualVariable::<Self, Self>::base_Get_e5828();
         rt::local!(h, stringstream);
         stringstream::ctor(h);
         let _h = rt::guard(h);
@@ -7098,16 +7395,19 @@ impl RustBorder {
             {
                 rt::temp!(t_1, string);
                 IncludeGuardScope::ctor(include_guard, (h as *mut u8).add(16) as *mut ostream, {
-                    string::ctor_0(t_1.p(), c"torque-border.h".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"torque-border.h".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
             let _include_guard = rt::guard(include_guard);
             let range_1: *const set_CppInclude = GlobalContext::CppIncludes();
-            let mut begin_1 = set_CppInclude::begin(range_1);
-            let end_1 = set_CppInclude::end(range_1);
-            while op_ne___tree_const_iterator_CppInclude_d6fb_ref(begin_1, end_1) {
-                let include: *const CppInclude = __tree_const_iterator_CppInclude_d6fb::op_deref(&raw const begin_1);
+            let mut begin_1: __tree_const_iterator_CppInclude_d6fb =
+                set_CppInclude::__Cr_begin_const_c3da7::<__Cr___tree_node_c55ed<CppInclude, CppInclude>>(range_1);
+            let end_1: __tree_const_iterator_CppInclude_d6fb =
+                set_CppInclude::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<CppInclude, CppInclude>>(range_1);
+            while __Cr_op_ne_T_T_76893::<CppInclude, __Cr___tree_node_c55ed<CppInclude, CppInclude>>(begin_1, end_1) {
+                let include: *const CppInclude =
+                    __tree_const_iterator_CppInclude_d6fb::__Cr_op_deref_const_5e1ef(&raw const begin_1);
                 if CppInclude::csa_selected(include) {
                     {
                         rt::temp!(t_2, string);
@@ -7135,13 +7435,15 @@ impl RustBorder {
                 NamespaceScope::ctor(
                     namespaces,
                     (h as *mut u8).add(16) as *mut ostream,
-                    initializer_list_string {
+                    initializer_list::<string> {
                         __begin_: {
                             {
                                 let a_4 = t_3.p() as *mut string;
-                                string::ctor_0(a_4, c"v8".as_ptr(), rt::zeroed!(allocator_i8));
-                                string::ctor_0(a_4.add(1), c"internal".as_ptr(), rt::zeroed!(allocator_i8));
-                                string::ctor_0(a_4.add(2), c"torque_border".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(a_4, c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                string::ctor_0(a_4.add(1), c"internal".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                string::ctor_0(a_4.add(2), c"torque_border".as_ptr(), rt::zeroed!(allocator<i8>));
                             }
                             t_3.live()
                         } as *const string,
@@ -7150,17 +7452,19 @@ impl RustBorder {
                 );
             }
             let _namespaces = rt::guard(namespaces);
-            let mut begin_2 = map_string_string::__Cr_begin_9e3db(&raw mut (*border).constants_);
-            let end_2 = map_string_string::__Cr_end_16cc6(&raw mut (*border).constants_);
-            while op_ne___map_iterator_5ad6_ref(begin_2, end_2) {
-                let parts: *const pair_const_string_string =
-                    __map_iterator_5ad6::__Cr_op_deref_const_e2603(&raw const begin_2);
-                let name: *const string = get_0_const_string_string(parts);
-                let definition: *const string = get_1_const_string_string(parts);
+            let mut begin_2: __map_iterator<__tree_iterator_af2b> =
+                map_string_string::begin::<__tree_node_1f21>(&raw mut (*border).constants_);
+            let end_2: __map_iterator<__tree_iterator_af2b> =
+                map_string_string::end::<__tree_node_1f21>(&raw mut (*border).constants_);
+            while __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(begin_2, end_2) {
+                let parts = __map_iterator::<__tree_iterator_af2b>::__Cr_op_deref_const_c8ca7(&raw const begin_2)
+                    as *const pair<string, string>;
+                let name: *const string = __Cr_get_T_604_b0417::<string, string>(parts);
+                let definition: *const string = __Cr_get_T_604_94f2d::<string, string>(parts);
                 if set_string::contains(&raw const (*border).used_, name) {
                     op_shl_i8_char_traits_i8_allocator_i8((h as *mut u8).add(16) as *mut ostream, definition);
                 }
-                __map_iterator_5ad6::__Cr_op_inc_90a14(&raw mut begin_2);
+                __map_iterator::<__tree_iterator_af2b>::op_inc(&raw mut begin_2);
             }
         }
         op_shl_char_traits_i8_i8_ptr((cc as *mut u8).add(16) as *mut ostream, c"// The functions of V8 that Torque's Rust code calls.\n#include \"torque_generated/torque-border.h\"\n\n#include \"src/builtins/builtins.h\"\n\n".as_ptr());
@@ -7171,13 +7475,15 @@ impl RustBorder {
                 NamespaceScope::ctor(
                     namespaces,
                     (cc as *mut u8).add(16) as *mut ostream,
-                    initializer_list_string {
+                    initializer_list::<string> {
                         __begin_: {
                             {
                                 let a_6 = t_5.p() as *mut string;
-                                string::ctor_0(a_6, c"v8".as_ptr(), rt::zeroed!(allocator_i8));
-                                string::ctor_0(a_6.add(1), c"internal".as_ptr(), rt::zeroed!(allocator_i8));
-                                string::ctor_0(a_6.add(2), c"torque_border".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(a_6, c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                string::ctor_0(a_6.add(1), c"internal".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                string::ctor_0(a_6.add(2), c"torque_border".as_ptr(), rt::zeroed!(allocator<i8>));
                             }
                             t_5.live()
                         } as *const string,
@@ -7186,17 +7492,19 @@ impl RustBorder {
                 );
             }
             let _namespaces_2 = rt::guard(namespaces);
-            let mut begin_3 = map_string_string::__Cr_begin_9e3db(&raw mut (*border).functions_);
-            let end_3 = map_string_string::__Cr_end_16cc6(&raw mut (*border).functions_);
-            while op_ne___map_iterator_5ad6_ref(begin_3, end_3) {
-                let parts_2: *const pair_const_string_string =
-                    __map_iterator_5ad6::__Cr_op_deref_const_e2603(&raw const begin_3);
-                let name: *const string = get_0_const_string_string(parts_2);
-                let definition: *const string = get_1_const_string_string(parts_2);
+            let mut begin_3: __map_iterator<__tree_iterator_af2b> =
+                map_string_string::begin::<__tree_node_1f21>(&raw mut (*border).functions_);
+            let end_3: __map_iterator<__tree_iterator_af2b> =
+                map_string_string::end::<__tree_node_1f21>(&raw mut (*border).functions_);
+            while __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(begin_3, end_3) {
+                let parts_2 = __map_iterator::<__tree_iterator_af2b>::__Cr_op_deref_const_c8ca7(&raw const begin_3)
+                    as *const pair<string, string>;
+                let name: *const string = __Cr_get_T_604_b0417::<string, string>(parts_2);
+                let definition: *const string = __Cr_get_T_604_94f2d::<string, string>(parts_2);
                 if set_string::contains(&raw const (*border).used_, name) {
                     op_shl_i8_char_traits_i8_allocator_i8((cc as *mut u8).add(16) as *mut ostream, definition);
                 }
-                __map_iterator_5ad6::__Cr_op_inc_90a14(&raw mut begin_3);
+                __map_iterator::<__tree_iterator_af2b>::op_inc(&raw mut begin_3);
             }
         }
         {
@@ -7206,12 +7514,13 @@ impl RustBorder {
                 NamespaceScope::ctor(
                     namespaces,
                     (cc as *mut u8).add(16) as *mut ostream,
-                    initializer_list_string {
+                    initializer_list::<string> {
                         __begin_: {
                             {
                                 let a_8 = t_7.p() as *mut string;
-                                string::ctor_0(a_8, c"v8".as_ptr(), rt::zeroed!(allocator_i8));
-                                string::ctor_0(a_8.add(1), c"internal".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(a_8, c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
+
+                                string::ctor_0(a_8.add(1), c"internal".as_ptr(), rt::zeroed!(allocator<i8>));
                             }
                             t_7.live()
                         } as *const string,
@@ -7222,13 +7531,14 @@ impl RustBorder {
             let _namespaces_3 = rt::guard(namespaces);
             let range_4: *const vector_unique_ptr_Declarable = GlobalContext::AllDeclarables();
             for declarable in rt::each(
-                vector_unique_ptr_Declarable::begin(range_4).__i_,
+                vector_unique_ptr_Declarable::begin_const(range_4).__i_,
                 vector_unique_ptr_Declarable::end_const(range_4).__i_,
             ) {
-                let macro_ = TorqueMacro::torque_DynamicCast_Declarable_ptr_33d36((*declarable).get());
+                let macro_: *mut TorqueMacro =
+                    TorqueMacro::torque_DynamicCast_Declarable_ptr_33d36((*declarable).get());
                 if !macro_.is_null() && TorqueMacro::IsExportedToCSA(macro_) {
-                    rt::local!(position_activator, ContextualVariable_e4cb_Scope);
-                    ContextualVariable_e4cb_Scope::ctor_SourcePosition(
+                    rt::local!(position_activator, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
+                    ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_39(
                         position_activator,
                         &mut Declarable::Position(macro_ as *const Declarable),
                     );
@@ -7246,7 +7556,7 @@ impl RustBorder {
             let a_10 = t_9.live();
             string::__Cr_op_assign_string_ref_7549b(
                 map_string_string::__Cr_op_index_string_ref_5a9b9(ret, {
-                    string::ctor_0(t_11.p(), c"torque_builtins.rs".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_11.p(), c"torque_builtins.rs".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_11.live()
                 }),
                 a_10,
@@ -7259,7 +7569,7 @@ impl RustBorder {
             let a_13 = t_12.live();
             string::__Cr_op_assign_string_ref_7549b(
                 map_string_string::__Cr_op_index_string_ref_5a9b9(ret, {
-                    string::ctor_0(t_14.p(), c"torque-border.h".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_14.p(), c"torque-border.h".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_14.live()
                 }),
                 a_13,
@@ -7272,13 +7582,13 @@ impl RustBorder {
             let a_16 = t_15.live();
             string::__Cr_op_assign_string_ref_7549b(
                 map_string_string::__Cr_op_index_string_ref_5a9b9(ret, {
-                    string::ctor_0(t_17.p(), c"torque-border.cc".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_17.p(), c"torque-border.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_17.live()
                 }),
                 a_16,
             );
         }
-        _files.forget();
+        core::mem::forget(_files);
     }
 }
 
@@ -7298,35 +7608,35 @@ pub static RustGenerator_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>>
 #[derive(Clone, Copy)]
 pub struct RustGenerator_vtable {
     pub EmitSourcePosition: unsafe fn(*mut RustGenerator, SourcePosition, bool),
-    pub EmitInstruction: unsafe fn(*mut RustGenerator, *const PushUninitializedInstruction, *mut Stack_string),
-    pub EmitInstruction_2: unsafe fn(*mut RustGenerator, *const PushBuiltinPointerInstruction, *mut Stack_string),
-    pub EmitInstruction_3: unsafe fn(*mut RustGenerator, *const LoadReferenceInstruction, *mut Stack_string),
-    pub EmitInstruction_4: unsafe fn(*mut RustGenerator, *const StoreReferenceInstruction, *mut Stack_string),
-    pub EmitInstruction_5: unsafe fn(*mut RustGenerator, *const LoadBitFieldInstruction, *mut Stack_string),
-    pub EmitInstruction_6: unsafe fn(*mut RustGenerator, *const StoreBitFieldInstruction, *mut Stack_string),
-    pub EmitInstruction_7: unsafe fn(*mut RustGenerator, *const CallCsaMacroInstruction, *mut Stack_string),
-    pub EmitInstruction_8: unsafe fn(*mut RustGenerator, *const CallIntrinsicInstruction, *mut Stack_string),
-    pub EmitInstruction_9: unsafe fn(*mut RustGenerator, *const NamespaceConstantInstruction, *mut Stack_string),
-    pub EmitInstruction_10: unsafe fn(*mut RustGenerator, *const CallCsaMacroAndBranchInstruction, *mut Stack_string),
-    pub EmitInstruction_11: unsafe fn(*mut RustGenerator, *const CallBuiltinInstruction, *mut Stack_string),
-    pub EmitInstruction_12: unsafe fn(*mut RustGenerator, *const CallRuntimeInstruction, *mut Stack_string),
-    pub EmitInstruction_13: unsafe fn(*mut RustGenerator, *const CallBuiltinPointerInstruction, *mut Stack_string),
-    pub EmitInstruction_14: unsafe fn(*mut RustGenerator, *const BranchInstruction, *mut Stack_string),
-    pub EmitInstruction_15: unsafe fn(*mut RustGenerator, *const ConstexprBranchInstruction, *mut Stack_string),
-    pub EmitInstruction_16: unsafe fn(*mut RustGenerator, *const GotoInstruction, *mut Stack_string),
-    pub EmitInstruction_17: unsafe fn(*mut RustGenerator, *const GotoExternalInstruction, *mut Stack_string),
-    pub EmitInstruction_18: unsafe fn(*mut RustGenerator, *const MakeLazyNodeInstruction, *mut Stack_string),
-    pub EmitInstruction_19: unsafe fn(*mut RustGenerator, *const ReturnInstruction, *mut Stack_string),
-    pub EmitInstruction_20: unsafe fn(*mut RustGenerator, *const PrintErrorInstruction, *mut Stack_string),
-    pub EmitInstruction_21: unsafe fn(*mut RustGenerator, *const AbortInstruction, *mut Stack_string),
-    pub EmitInstruction_22: unsafe fn(*mut RustGenerator, *const UnsafeCastInstruction, *mut Stack_string),
+    pub EmitInstruction: unsafe fn(*mut RustGenerator, *const PushUninitializedInstruction, *mut Stack<string>),
+    pub EmitInstruction_2: unsafe fn(*mut RustGenerator, *const PushBuiltinPointerInstruction, *mut Stack<string>),
+    pub EmitInstruction_3: unsafe fn(*mut RustGenerator, *const LoadReferenceInstruction, *mut Stack<string>),
+    pub EmitInstruction_4: unsafe fn(*mut RustGenerator, *const StoreReferenceInstruction, *mut Stack<string>),
+    pub EmitInstruction_5: unsafe fn(*mut RustGenerator, *const LoadBitFieldInstruction, *mut Stack<string>),
+    pub EmitInstruction_6: unsafe fn(*mut RustGenerator, *const StoreBitFieldInstruction, *mut Stack<string>),
+    pub EmitInstruction_7: unsafe fn(*mut RustGenerator, *const CallCsaMacroInstruction, *mut Stack<string>),
+    pub EmitInstruction_8: unsafe fn(*mut RustGenerator, *const CallIntrinsicInstruction, *mut Stack<string>),
+    pub EmitInstruction_9: unsafe fn(*mut RustGenerator, *const NamespaceConstantInstruction, *mut Stack<string>),
+    pub EmitInstruction_10: unsafe fn(*mut RustGenerator, *const CallCsaMacroAndBranchInstruction, *mut Stack<string>),
+    pub EmitInstruction_11: unsafe fn(*mut RustGenerator, *const CallBuiltinInstruction, *mut Stack<string>),
+    pub EmitInstruction_12: unsafe fn(*mut RustGenerator, *const CallRuntimeInstruction, *mut Stack<string>),
+    pub EmitInstruction_13: unsafe fn(*mut RustGenerator, *const CallBuiltinPointerInstruction, *mut Stack<string>),
+    pub EmitInstruction_14: unsafe fn(*mut RustGenerator, *const BranchInstruction, *mut Stack<string>),
+    pub EmitInstruction_15: unsafe fn(*mut RustGenerator, *const ConstexprBranchInstruction, *mut Stack<string>),
+    pub EmitInstruction_16: unsafe fn(*mut RustGenerator, *const GotoInstruction, *mut Stack<string>),
+    pub EmitInstruction_17: unsafe fn(*mut RustGenerator, *const GotoExternalInstruction, *mut Stack<string>),
+    pub EmitInstruction_18: unsafe fn(*mut RustGenerator, *const MakeLazyNodeInstruction, *mut Stack<string>),
+    pub EmitInstruction_19: unsafe fn(*mut RustGenerator, *const ReturnInstruction, *mut Stack<string>),
+    pub EmitInstruction_20: unsafe fn(*mut RustGenerator, *const PrintErrorInstruction, *mut Stack<string>),
+    pub EmitInstruction_21: unsafe fn(*mut RustGenerator, *const AbortInstruction, *mut Stack<string>),
+    pub EmitInstruction_22: unsafe fn(*mut RustGenerator, *const UnsafeCastInstruction, *mut Stack<string>),
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RustGenerator {
     pub base: TorqueCodeGenerator,
-    pub linkage_: optional_Kind,
+    pub linkage_: __Cr_optional_15d95<u32>,
     pub indent_: string,
     // What a block declares: its nodes, and variables and lazy nodes.
     pub nodes_: vector_string,
@@ -7374,17 +7684,25 @@ impl RustGenerator {
         (*this).base.vptr = &raw const RustGenerator_VTABLE.0.0.slots as *const rt::Table;
         stringstream::dtor(&raw mut (*this).declarations_);
         vector_string::__Cr_dtor_81355(&raw mut (*this).nodes_);
-        string::dtor(&raw mut (*this).indent_);
+        string::__Cr_dtor_8796b(&raw mut (*this).indent_);
         TorqueCodeGenerator::dtor(this as *mut TorqueCodeGenerator);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, cfg: *const ControlFlowGraph, out: *mut ostream, linkage: optional_Kind) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        cfg: *const ControlFlowGraph,
+        out: *mut ostream,
+        linkage: __Cr_optional_15d95<u32>,
+    ) {
         TorqueCodeGenerator::ctor(this as *mut TorqueCodeGenerator, cfg, out);
+
         (*this).base.vptr = &raw const RustGenerator_VTABLE.0.0.slots as *const rt::Table;
         (*this).linkage_ = linkage;
-        string::ctor_0(&raw mut (*this).indent_, c"    ".as_ptr(), rt::zeroed!(allocator_i8));
-        (*this).nodes_ = vector_string::__Cr_new_47bef();
+        string::ctor_0(&raw mut (*this).indent_, c"    ".as_ptr(), rt::zeroed!(allocator<i8>));
+
+        (*this).nodes_ = vector_string::new();
+
         stringstream::ctor(&raw mut (*this).declarations_);
     }
 
@@ -7423,18 +7741,18 @@ impl rt::Destroy for RustBorder {
 impl RustBorder {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        map_string_string::__Cr_ctor_a92e4(&raw mut (*this).constants_);
-        map_string_string::__Cr_ctor_a92e4(&raw mut (*this).functions_);
+        map_string_string::ctor(&raw mut (*this).constants_);
+        map_string_string::ctor(&raw mut (*this).functions_);
         map_const_ExternMacro_ptr_string::ctor(&raw mut (*this).extern_macro_names_);
-        set_string::__Cr_ctor_0ca7a(&raw mut (*this).used_);
-        map_string_string::__Cr_ctor_a92e4(&raw mut (*this).files_);
+        set_string::ctor(&raw mut (*this).used_);
+        map_string_string::ctor(&raw mut (*this).files_);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         map_string_string::__Cr_dtor_b6faa(&raw mut (*this).files_);
         set_string::__Cr_dtor_c3e43(&raw mut (*this).used_);
-        map_const_ExternMacro_ptr_string::dtor(&raw mut (*this).extern_macro_names_);
+        map_const_ExternMacro_ptr_string::__Cr_dtor_069d7(&raw mut (*this).extern_macro_names_);
         map_string_string::__Cr_dtor_b6faa(&raw mut (*this).functions_);
         map_string_string::__Cr_dtor_b6faa(&raw mut (*this).constants_);
     }

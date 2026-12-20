@@ -293,7 +293,7 @@ impl UnicodeString_StackBufferOrFields {
 #[derive(Clone, Copy)]
 pub struct UnicodeString_StackBufferOrFields_Struct_4140 {
     pub fLengthAndFlags: i16,
-    pub fBuffer: [u16; 27],
+    pub fBuffer: [u16; UnicodeString::US_STACKBUF_SIZE as usize],
 }
 
 #[repr(C)]

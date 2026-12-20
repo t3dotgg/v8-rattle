@@ -8,7 +8,7 @@
 //
 // From src/base/debug/stack_trace.cc, src/base/debug/stack_trace.h
 
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
 
@@ -51,7 +51,7 @@ impl StackTrace {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackTrace {
-    pub trace_: [*mut rt::c_void; 62],
+    pub trace_: [*mut rt::c_void; StackTrace::kMaxTraces as usize],
     // The number of valid frames in |trace_|.
     pub count_: usize,
 }
@@ -59,4 +59,12 @@ pub struct StackTrace {
 impl rt::Destroy for StackTrace {
     #[inline(always)]
     unsafe fn destroy(this: *mut StackTrace) { StackTrace::dtor(this) }
+}
+
+impl StackTrace {
+    // From http://msdn.microsoft.com/en-us/library/bb204633.aspx,
+    // the sum of FramesToSkip and FramesToCapture must be less than 63,
+    // so set it to 62. Even if on POSIX it could be a larger value, it usually
+    // doesn't give much more information.
+    pub const kMaxTraces: i32 = 62;
 }

@@ -5,7 +5,7 @@
 // From src/diagnostics/unwinder.cc
 
 use crate::include::v8_unwinder::{JSEntryStubs, MemoryRange, RegisterState, Unwinder};
-use crate::src::copies::lib::__algorithm::upper_bound::upper_bound_521c;
+use crate::lib::__algorithm::upper_bound::upper_bound_521c;
 use crate::src::diagnostics::x64::unwinder_x64::GetCalleeSavedRegistersFromEntryFrame;
 use crate::src::execution::frame_constants::CommonFrameConstants;
 
@@ -75,7 +75,7 @@ pub unsafe fn GetReturnAddressFromFP(
     pc: *mut rt::c_void,
     entry_stubs: *const JSEntryStubs,
 ) -> *mut rt::c_void {
-    let caller_pc_offset: i32 = CommonFrameConstants::kCallerPCOffset;
+    let caller_pc_offset = CommonFrameConstants::kCallerPCOffset;
     let ret_addr = Load((fp as usize).wrapping_add(caller_pc_offset as usize));
     ret_addr as *mut rt::c_void
 }
@@ -85,7 +85,7 @@ pub unsafe fn GetCallerFPFromFP(
     pc: *mut rt::c_void,
     entry_stubs: *const JSEntryStubs,
 ) -> *mut rt::c_void {
-    let caller_fp_offset: i32 = CommonFrameConstants::kCallerFPOffset;
+    let caller_fp_offset = CommonFrameConstants::kCallerFPOffset;
     Load((fp as usize).wrapping_add(caller_fp_offset as usize)) as *mut rt::c_void
 }
 
@@ -94,7 +94,7 @@ pub unsafe fn GetCallerSPFromFP(
     pc: *mut rt::c_void,
     entry_stubs: *const JSEntryStubs,
 ) -> *mut rt::c_void {
-    let caller_sp_offset: i32 = CommonFrameConstants::kCallerSPOffset;
+    let caller_sp_offset = CommonFrameConstants::kCallerSPOffset;
     (fp as usize).wrapping_add(caller_sp_offset as usize) as *mut rt::c_void
 }
 

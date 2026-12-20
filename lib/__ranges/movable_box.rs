@@ -11,475 +11,82 @@
 
 use crate::lib::__utility::in_place::in_place_t;
 use crate::src::maglev::maglev_ir::{
-    CallBuiltin_stack_args_Lambda, CallWithSpread_args_no_spread_Lambda, ConstructWithSpread_args_no_spread_Lambda,
-    NodeBase_inputs_Lambda_2206, NodeBase_inputs_Lambda_2212, VarargsNodeTMixin_1_260e_args_from_to_Lambda,
-    VarargsNodeTMixin_1_8cf1_args_from_to_Lambda,
-    VarargsNodeTMixin_2_NodeTMixin_ValueNode_Call_Call_args_from_to_Lambda,
-    VarargsNodeTMixin_2_dc14_args_from_to_Lambda, VarargsNodeTMixin_3_35b0_args_from_to_Lambda,
-    VarargsNodeTMixin_3_5bfd_args_from_to_Lambda, VarargsNodeTMixin_4_3d54_args_from_to_Lambda,
-    VarargsNodeTMixin_4_a083_args_from_to_Lambda, VarargsNodeTMixin_4_b56e_args_from_to_Lambda,
+    Call, CallForwardVarargs, CallKnownApiFunction, CallKnownBuiltin, CallKnownJSFunction, CallRuntime, CallSelf,
+    Construct, ConstructForwardVarargs, VarargsNodeTMixin_args_from_to_Lambda,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ranges___movable_box_holder_Lambda_afd7f {
-    pub __val_: CallBuiltin_stack_args_Lambda,
+pub struct __movable_box_holder<_Tp> {
+    pub __val_: _Tp,
+}
+
+pub type ranges___movable_box_holder_Lambda_3bf72 =
+    __movable_box_holder<VarargsNodeTMixin_args_from_to_Lambda<4, CallKnownBuiltin>>;
+
+pub type ranges___movable_box_holder_Lambda_d10a0 =
+    __movable_box_holder<VarargsNodeTMixin_args_from_to_Lambda<3, Construct>>;
+
+pub type ranges___movable_box_holder_Lambda_3a411 =
+    __movable_box_holder<VarargsNodeTMixin_args_from_to_Lambda<4, CallSelf>>;
+
+pub type ranges___movable_box_holder_Lambda_942c9 =
+    __movable_box_holder<VarargsNodeTMixin_args_from_to_Lambda<1, CallRuntime>>;
+
+pub type ranges___movable_box_holder_Lambda_0f518 =
+    __movable_box_holder<VarargsNodeTMixin_args_from_to_Lambda<1, CallKnownApiFunction>>;
+
+pub type ranges___movable_box_holder_Lambda_11a25 =
+    __movable_box_holder<VarargsNodeTMixin_args_from_to_Lambda<3, ConstructForwardVarargs>>;
+
+pub type ranges___movable_box_holder_Lambda_d5ebd =
+    __movable_box_holder<VarargsNodeTMixin_args_from_to_Lambda<2, Call>>;
+
+pub type ranges___movable_box_holder_Lambda_2cb8c =
+    __movable_box_holder<VarargsNodeTMixin_args_from_to_Lambda<4, CallKnownJSFunction>>;
+
+pub type ranges___movable_box_holder_Lambda_8694a =
+    __movable_box_holder<VarargsNodeTMixin_args_from_to_Lambda<2, CallForwardVarargs>>;
+
+impl<_Tp: Copy> __movable_box_holder<_Tp> {
+    #[inline]
+    pub unsafe fn new(p1: in_place_t, __args: *mut _Tp) -> Self { Self { __val_: *__args } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ranges___movable_box_holder_Lambda_6182d {
-    pub __val_: CallWithSpread_args_no_spread_Lambda,
+pub struct __movable_box<_Tp> {
+    pub __holder_: __movable_box_holder<_Tp>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_holder_Lambda_9485c {
-    pub __val_: ConstructWithSpread_args_no_spread_Lambda,
-}
+pub type ranges___movable_box_Lambda_27e4f =
+    __movable_box<VarargsNodeTMixin_args_from_to_Lambda<3, ConstructForwardVarargs>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_holder_Lambda_528c7 {
-    pub __val_: NodeBase_inputs_Lambda_2206,
-}
+pub type ranges___movable_box_Lambda_a7e33 =
+    __movable_box<VarargsNodeTMixin_args_from_to_Lambda<4, CallKnownJSFunction>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_holder_Lambda_1f914 {
-    pub __val_: NodeBase_inputs_Lambda_2212,
-}
+pub type ranges___movable_box_Lambda_4a4c7 = __movable_box<VarargsNodeTMixin_args_from_to_Lambda<4, CallSelf>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_holder_Lambda_3bf72 {
-    pub __val_: VarargsNodeTMixin_4_b56e_args_from_to_Lambda,
-}
+pub type ranges___movable_box_Lambda_2265e = __movable_box<VarargsNodeTMixin_args_from_to_Lambda<1, CallRuntime>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_holder_Lambda_d10a0 {
-    pub __val_: VarargsNodeTMixin_3_35b0_args_from_to_Lambda,
-}
+pub type ranges___movable_box_Lambda_03e39 =
+    __movable_box<VarargsNodeTMixin_args_from_to_Lambda<2, CallForwardVarargs>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_holder_Lambda_3a411 {
-    pub __val_: VarargsNodeTMixin_4_3d54_args_from_to_Lambda,
-}
+pub type ranges___movable_box_Lambda_d8c32 =
+    __movable_box<VarargsNodeTMixin_args_from_to_Lambda<1, CallKnownApiFunction>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_holder_Lambda_942c9 {
-    pub __val_: VarargsNodeTMixin_1_8cf1_args_from_to_Lambda,
-}
+pub type ranges___movable_box_Lambda_68f0c = __movable_box<VarargsNodeTMixin_args_from_to_Lambda<2, Call>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_holder_Lambda_0f518 {
-    pub __val_: VarargsNodeTMixin_1_260e_args_from_to_Lambda,
-}
+pub type ranges___movable_box_Lambda_7abea = __movable_box<VarargsNodeTMixin_args_from_to_Lambda<3, Construct>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_holder_Lambda_11a25 {
-    pub __val_: VarargsNodeTMixin_3_5bfd_args_from_to_Lambda,
-}
+pub type ranges___movable_box_Lambda_ddf19 = __movable_box<VarargsNodeTMixin_args_from_to_Lambda<4, CallKnownBuiltin>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_holder_Lambda_d5ebd {
-    pub __val_: VarargsNodeTMixin_2_NodeTMixin_ValueNode_Call_Call_args_from_to_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_holder_Lambda_2cb8c {
-    pub __val_: VarargsNodeTMixin_4_a083_args_from_to_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_holder_Lambda_8694a {
-    pub __val_: VarargsNodeTMixin_2_dc14_args_from_to_Lambda,
-}
-
-impl ranges___movable_box_holder_Lambda_afd7f {
+impl<_Tp: Copy> __movable_box<_Tp> {
     #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, __args: *mut CallBuiltin_stack_args_Lambda) -> Self {
-        Self { __val_: *__args }
+    pub unsafe fn new(__inplace: in_place_t, __args: *mut _Tp) -> Self {
+        Self { __holder_: __movable_box_holder::<_Tp>::new(__inplace, __args) }
     }
-}
 
-impl ranges___movable_box_holder_Lambda_6182d {
     #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, __args: *mut CallWithSpread_args_no_spread_Lambda) -> Self {
-        Self { __val_: *__args }
-    }
-}
-
-impl ranges___movable_box_holder_Lambda_9485c {
-    #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, __args: *mut ConstructWithSpread_args_no_spread_Lambda) -> Self {
-        Self { __val_: *__args }
-    }
-}
-
-impl ranges___movable_box_holder_Lambda_528c7 {
-    #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, __args: *mut NodeBase_inputs_Lambda_2206) -> Self {
-        Self { __val_: *__args }
-    }
-}
-
-impl ranges___movable_box_holder_Lambda_1f914 {
-    #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, __args: *mut NodeBase_inputs_Lambda_2212) -> Self {
-        Self { __val_: *__args }
-    }
-}
-
-impl ranges___movable_box_holder_Lambda_3bf72 {
-    #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, __args: *mut VarargsNodeTMixin_4_b56e_args_from_to_Lambda) -> Self {
-        Self { __val_: *__args }
-    }
-}
-
-impl ranges___movable_box_holder_Lambda_d10a0 {
-    #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, __args: *mut VarargsNodeTMixin_3_35b0_args_from_to_Lambda) -> Self {
-        Self { __val_: *__args }
-    }
-}
-
-impl ranges___movable_box_holder_Lambda_3a411 {
-    #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, __args: *mut VarargsNodeTMixin_4_3d54_args_from_to_Lambda) -> Self {
-        Self { __val_: *__args }
-    }
-}
-
-impl ranges___movable_box_holder_Lambda_942c9 {
-    #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, __args: *mut VarargsNodeTMixin_1_8cf1_args_from_to_Lambda) -> Self {
-        Self { __val_: *__args }
-    }
-}
-
-impl ranges___movable_box_holder_Lambda_0f518 {
-    #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, __args: *mut VarargsNodeTMixin_1_260e_args_from_to_Lambda) -> Self {
-        Self { __val_: *__args }
-    }
-}
-
-impl ranges___movable_box_holder_Lambda_11a25 {
-    #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, __args: *mut VarargsNodeTMixin_3_5bfd_args_from_to_Lambda) -> Self {
-        Self { __val_: *__args }
-    }
-}
-
-impl ranges___movable_box_holder_Lambda_d5ebd {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        p1: in_place_t,
-        __args: *mut VarargsNodeTMixin_2_NodeTMixin_ValueNode_Call_Call_args_from_to_Lambda,
-    ) -> Self {
-        Self { __val_: *__args }
-    }
-}
-
-impl ranges___movable_box_holder_Lambda_2cb8c {
-    #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, __args: *mut VarargsNodeTMixin_4_a083_args_from_to_Lambda) -> Self {
-        Self { __val_: *__args }
-    }
-}
-
-impl ranges___movable_box_holder_Lambda_8694a {
-    #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, __args: *mut VarargsNodeTMixin_2_dc14_args_from_to_Lambda) -> Self {
-        Self { __val_: *__args }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_Lambda_ffa55 {
-    pub __holder_: ranges___movable_box_holder_Lambda_afd7f,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_Lambda_d38e6 {
-    pub __holder_: ranges___movable_box_holder_Lambda_6182d,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_Lambda_c255e {
-    pub __holder_: ranges___movable_box_holder_Lambda_9485c,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_Lambda_5f6d0 {
-    pub __holder_: ranges___movable_box_holder_Lambda_528c7,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_Lambda_20061 {
-    pub __holder_: ranges___movable_box_holder_Lambda_1f914,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_Lambda_27e4f {
-    pub __holder_: ranges___movable_box_holder_Lambda_11a25,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_Lambda_a7e33 {
-    pub __holder_: ranges___movable_box_holder_Lambda_2cb8c,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_Lambda_4a4c7 {
-    pub __holder_: ranges___movable_box_holder_Lambda_3a411,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_Lambda_2265e {
-    pub __holder_: ranges___movable_box_holder_Lambda_942c9,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_Lambda_03e39 {
-    pub __holder_: ranges___movable_box_holder_Lambda_8694a,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_Lambda_d8c32 {
-    pub __holder_: ranges___movable_box_holder_Lambda_0f518,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_Lambda_68f0c {
-    pub __holder_: ranges___movable_box_holder_Lambda_d5ebd,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_Lambda_7abea {
-    pub __holder_: ranges___movable_box_holder_Lambda_d10a0,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ranges___movable_box_Lambda_ddf19 {
-    pub __holder_: ranges___movable_box_holder_Lambda_3bf72,
-}
-
-impl ranges___movable_box_Lambda_ffa55 {
-    #[inline]
-    pub unsafe fn new_Lambda(__inplace: in_place_t, __args: *mut CallBuiltin_stack_args_Lambda) -> Self {
-        Self { __holder_: ranges___movable_box_holder_Lambda_afd7f::new_Lambda(__inplace, __args) }
-    }
-}
-
-impl ranges___movable_box_Lambda_d38e6 {
-    #[inline]
-    pub unsafe fn new_Lambda(__inplace: in_place_t, __args: *mut CallWithSpread_args_no_spread_Lambda) -> Self {
-        Self { __holder_: ranges___movable_box_holder_Lambda_6182d::new_Lambda(__inplace, __args) }
-    }
-}
-
-impl ranges___movable_box_Lambda_c255e {
-    #[inline]
-    pub unsafe fn new_Lambda(__inplace: in_place_t, __args: *mut ConstructWithSpread_args_no_spread_Lambda) -> Self {
-        Self { __holder_: ranges___movable_box_holder_Lambda_9485c::new_Lambda(__inplace, __args) }
-    }
-}
-
-impl ranges___movable_box_Lambda_5f6d0 {
-    #[inline]
-    pub unsafe fn new_Lambda(__inplace: in_place_t, __args: *mut NodeBase_inputs_Lambda_2206) -> Self {
-        Self { __holder_: ranges___movable_box_holder_Lambda_528c7::new_Lambda(__inplace, __args) }
-    }
-}
-
-impl ranges___movable_box_Lambda_20061 {
-    #[inline]
-    pub unsafe fn new_Lambda(__inplace: in_place_t, __args: *mut NodeBase_inputs_Lambda_2212) -> Self {
-        Self { __holder_: ranges___movable_box_holder_Lambda_1f914::new_Lambda(__inplace, __args) }
-    }
-}
-
-impl ranges___movable_box_Lambda_ddf19 {
-    #[inline]
-    pub unsafe fn new_Lambda(__inplace: in_place_t, __args: *mut VarargsNodeTMixin_4_b56e_args_from_to_Lambda) -> Self {
-        Self { __holder_: ranges___movable_box_holder_Lambda_3bf72::new_Lambda(__inplace, __args) }
-    }
-}
-
-impl ranges___movable_box_Lambda_7abea {
-    #[inline]
-    pub unsafe fn new_Lambda(__inplace: in_place_t, __args: *mut VarargsNodeTMixin_3_35b0_args_from_to_Lambda) -> Self {
-        Self { __holder_: ranges___movable_box_holder_Lambda_d10a0::new_Lambda(__inplace, __args) }
-    }
-}
-
-impl ranges___movable_box_Lambda_4a4c7 {
-    #[inline]
-    pub unsafe fn new_Lambda(__inplace: in_place_t, __args: *mut VarargsNodeTMixin_4_3d54_args_from_to_Lambda) -> Self {
-        Self { __holder_: ranges___movable_box_holder_Lambda_3a411::new_Lambda(__inplace, __args) }
-    }
-}
-
-impl ranges___movable_box_Lambda_2265e {
-    #[inline]
-    pub unsafe fn new_Lambda(__inplace: in_place_t, __args: *mut VarargsNodeTMixin_1_8cf1_args_from_to_Lambda) -> Self {
-        Self { __holder_: ranges___movable_box_holder_Lambda_942c9::new_Lambda(__inplace, __args) }
-    }
-}
-
-impl ranges___movable_box_Lambda_d8c32 {
-    #[inline]
-    pub unsafe fn new_Lambda(__inplace: in_place_t, __args: *mut VarargsNodeTMixin_1_260e_args_from_to_Lambda) -> Self {
-        Self { __holder_: ranges___movable_box_holder_Lambda_0f518::new_Lambda(__inplace, __args) }
-    }
-}
-
-impl ranges___movable_box_Lambda_27e4f {
-    #[inline]
-    pub unsafe fn new_Lambda(__inplace: in_place_t, __args: *mut VarargsNodeTMixin_3_5bfd_args_from_to_Lambda) -> Self {
-        Self { __holder_: ranges___movable_box_holder_Lambda_11a25::new_Lambda(__inplace, __args) }
-    }
-}
-
-impl ranges___movable_box_Lambda_68f0c {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        __inplace: in_place_t,
-        __args: *mut VarargsNodeTMixin_2_NodeTMixin_ValueNode_Call_Call_args_from_to_Lambda,
-    ) -> Self {
-        Self { __holder_: ranges___movable_box_holder_Lambda_d5ebd::new_Lambda(__inplace, __args) }
-    }
-}
-
-impl ranges___movable_box_Lambda_a7e33 {
-    #[inline]
-    pub unsafe fn new_Lambda(__inplace: in_place_t, __args: *mut VarargsNodeTMixin_4_a083_args_from_to_Lambda) -> Self {
-        Self { __holder_: ranges___movable_box_holder_Lambda_2cb8c::new_Lambda(__inplace, __args) }
-    }
-}
-
-impl ranges___movable_box_Lambda_03e39 {
-    #[inline]
-    pub unsafe fn new_Lambda(__inplace: in_place_t, __args: *mut VarargsNodeTMixin_2_dc14_args_from_to_Lambda) -> Self {
-        Self { __holder_: ranges___movable_box_holder_Lambda_8694a::new_Lambda(__inplace, __args) }
-    }
-}
-
-impl ranges___movable_box_Lambda_ffa55 {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut CallBuiltin_stack_args_Lambda { &raw mut (*this).__holder_.__val_ }
-}
-
-impl ranges___movable_box_Lambda_d38e6 {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut CallWithSpread_args_no_spread_Lambda {
-        &raw mut (*this).__holder_.__val_
-    }
-}
-
-impl ranges___movable_box_Lambda_c255e {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut ConstructWithSpread_args_no_spread_Lambda {
-        &raw mut (*this).__holder_.__val_
-    }
-}
-
-impl ranges___movable_box_Lambda_5f6d0 {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut NodeBase_inputs_Lambda_2206 { &raw mut (*this).__holder_.__val_ }
-}
-
-impl ranges___movable_box_Lambda_20061 {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut NodeBase_inputs_Lambda_2212 { &raw mut (*this).__holder_.__val_ }
-}
-
-impl ranges___movable_box_Lambda_ddf19 {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut VarargsNodeTMixin_4_b56e_args_from_to_Lambda {
-        &raw mut (*this).__holder_.__val_
-    }
-}
-
-impl ranges___movable_box_Lambda_d8c32 {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut VarargsNodeTMixin_1_260e_args_from_to_Lambda {
-        &raw mut (*this).__holder_.__val_
-    }
-}
-
-impl ranges___movable_box_Lambda_27e4f {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut VarargsNodeTMixin_3_5bfd_args_from_to_Lambda {
-        &raw mut (*this).__holder_.__val_
-    }
-}
-
-impl ranges___movable_box_Lambda_2265e {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut VarargsNodeTMixin_1_8cf1_args_from_to_Lambda {
-        &raw mut (*this).__holder_.__val_
-    }
-}
-
-impl ranges___movable_box_Lambda_4a4c7 {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut VarargsNodeTMixin_4_3d54_args_from_to_Lambda {
-        &raw mut (*this).__holder_.__val_
-    }
-}
-
-impl ranges___movable_box_Lambda_7abea {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut VarargsNodeTMixin_3_35b0_args_from_to_Lambda {
-        &raw mut (*this).__holder_.__val_
-    }
-}
-
-impl ranges___movable_box_Lambda_68f0c {
-    #[inline]
-    pub unsafe fn op_deref(
-        this: *mut Self,
-    ) -> *mut VarargsNodeTMixin_2_NodeTMixin_ValueNode_Call_Call_args_from_to_Lambda {
-        &raw mut (*this).__holder_.__val_
-    }
-}
-
-impl ranges___movable_box_Lambda_a7e33 {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut VarargsNodeTMixin_4_a083_args_from_to_Lambda {
-        &raw mut (*this).__holder_.__val_
-    }
-}
-
-impl ranges___movable_box_Lambda_03e39 {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut VarargsNodeTMixin_2_dc14_args_from_to_Lambda {
-        &raw mut (*this).__holder_.__val_
-    }
+    pub unsafe fn op_deref(this: *mut Self) -> *mut _Tp { &raw mut (*this).__holder_.__val_ }
 }

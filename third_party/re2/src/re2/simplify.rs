@@ -5,13 +5,14 @@
 // From third_party/re2/src/re2/simplify.cc
 
 use crate::imports::{ctor_i8_ptr_i32_ErrorTag, ctor_i8_ptr_i32_LogSeverity, op_shl};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::test_::unittests::copies::lib::__algorithm::all_of::all_of_Regexp_ptr_ptr_fn;
-use crate::third_party::re2::src::re2::pod_array::PODArray_Regexp_ptr;
+use crate::third_party::re2::src::re2::pod_array::PODArray;
 use crate::third_party::re2::src::re2::regexp::{
     CharClass, CharClassBuilder, Regexp, RegexpOp, RegexpStatus, Regexp_ParseFlags, kRegexpAlternate, kRegexpAnyByte,
     kRegexpAnyChar, kRegexpBeginLine, kRegexpBeginText, kRegexpCapture, kRegexpCharClass, kRegexpConcat,
@@ -19,14 +20,14 @@ use crate::third_party::re2::src::re2::regexp::{
     kRegexpLiteralString, kRegexpNoMatch, kRegexpNoWordBoundary, kRegexpPlus, kRegexpQuest, kRegexpRepeat, kRegexpStar,
     kRegexpWordBoundary, op_and,
 };
-use crate::third_party::re2::src::re2::walker::Regexp_Walker_Regexp_ptr;
+use crate::third_party::re2::src::re2::walker::Regexp_Walker;
 
 impl Regexp {
     // Parses the regexp src and then simplifies it and sets *dst to the
     // string representation of the simplified form.  Returns true on success.
     // Returns false and sets *error (if error != NULL) on error.
     pub unsafe fn SimplifyRegexp(
-        src: string_view,
+        src: basic_string_view<i8, char_traits_i8>,
         flags: Regexp_ParseFlags,
         dst: *mut string,
         status: *mut RegexpStatus,
@@ -115,7 +116,7 @@ impl Regexp {
                 kLogDebugFatal,
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl(
-                LogMessage::op_shl_36(
+                LogMessage::op_shl_i8_array_ref::<36>(
                     LogMessage::InternalStream(t_1.live()),
                     c"Case not handled in ComputeSimple: ".as_ptr() as *const [i8; 36],
                 ),
@@ -134,7 +135,7 @@ impl Regexp {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CoalesceWalker {
-    pub base: Regexp_Walker_Regexp_ptr,
+    pub base: Regexp_Walker<*mut Regexp>,
 }
 
 #[repr(C)]
@@ -164,7 +165,7 @@ pub static CoalesceWalker_VTABLE: rt::Const<(rt::VTable<CoalesceWalker_vtable>,)
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         PreVisit: |p0, p1, p2, p3| unsafe {
-            Regexp_Walker_Regexp_ptr::PreVisit(p0 as *mut Regexp_Walker_Regexp_ptr, p1, p2, p3)
+            Regexp_Walker::<*mut Regexp>::PreVisit_Regexp_ptr(p0 as *mut Regexp_Walker<*mut Regexp>, p1, p2, p3)
         },
         PostVisit: CoalesceWalker::PostVisit,
         Copy_: CoalesceWalker::Copy_,
@@ -174,12 +175,14 @@ pub static CoalesceWalker_VTABLE: rt::Const<(rt::VTable<CoalesceWalker_vtable>,)
 
 impl CoalesceWalker {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Regexp_Walker_Regexp_ptr::dtor(this as *mut Regexp_Walker_Regexp_ptr); }
+    pub unsafe fn dtor(this: *mut Self) {
+        Regexp_Walker::<*mut Regexp>::re2_dtor_74ae8(this as *mut Regexp_Walker<*mut Regexp>);
+    }
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: rt::room!(Regexp_Walker_Regexp_ptr) };
-        Regexp_Walker_Regexp_ptr::ctor(&raw mut this as *mut Regexp_Walker_Regexp_ptr);
+        let mut this = Self { base: rt::room!(Regexp_Walker<*mut Regexp>) };
+        Regexp_Walker::<*mut Regexp>::re2_ctor_79bff(&raw mut this as *mut Regexp_Walker<*mut Regexp>);
         this.base.vptr = &raw const CoalesceWalker_VTABLE.0.0.slots as *const rt::Table;
         this
     }
@@ -192,7 +195,7 @@ impl CoalesceWalker {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifyWalker {
-    pub base: Regexp_Walker_Regexp_ptr,
+    pub base: Regexp_Walker<*mut Regexp>,
 }
 
 #[repr(C)]
@@ -230,12 +233,14 @@ pub static SimplifyWalker_VTABLE: rt::Const<(rt::VTable<SimplifyWalker_vtable>,)
 
 impl SimplifyWalker {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Regexp_Walker_Regexp_ptr::dtor(this as *mut Regexp_Walker_Regexp_ptr); }
+    pub unsafe fn dtor(this: *mut Self) {
+        Regexp_Walker::<*mut Regexp>::re2_dtor_74ae8(this as *mut Regexp_Walker<*mut Regexp>);
+    }
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: rt::room!(Regexp_Walker_Regexp_ptr) };
-        Regexp_Walker_Regexp_ptr::ctor(&raw mut this as *mut Regexp_Walker_Regexp_ptr);
+        let mut this = Self { base: rt::room!(Regexp_Walker<*mut Regexp>) };
+        Regexp_Walker::<*mut Regexp>::re2_ctor_79bff(&raw mut this as *mut Regexp_Walker<*mut Regexp>);
         this.base.vptr = &raw const SimplifyWalker_VTABLE.0.0.slots as *const rt::Table;
         this
     }
@@ -245,22 +250,22 @@ impl Regexp {
     pub unsafe fn Simplify(this: *mut Self) -> *mut Self {
         let mut cw = CoalesceWalker::new();
         let _cw = rt::guard(&raw mut cw);
-        let cre = Regexp_Walker_Regexp_ptr::Walk(&raw mut cw.base, this, std::ptr::null_mut::<Self>());
+        let cre = Regexp_Walker::<*mut Self>::Walk_Regexp_ptr(&raw mut cw.base, this, std::ptr::null_mut::<Self>());
         if cre.is_null() {
             return std::ptr::null_mut::<Self>();
         }
-        if Regexp_Walker_Regexp_ptr::stopped_early(&raw mut cw.base) {
+        if Regexp_Walker::<*mut Self>::stopped_early(&raw mut cw.base) {
             Self::Decref(cre);
             return std::ptr::null_mut::<Self>();
         }
         let mut sw = SimplifyWalker::new();
         let _sw = rt::guard(&raw mut sw);
-        let sre = Regexp_Walker_Regexp_ptr::Walk(&raw mut sw.base, cre, std::ptr::null_mut::<Self>());
+        let sre = Regexp_Walker::<*mut Self>::Walk_Regexp_ptr(&raw mut sw.base, cre, std::ptr::null_mut::<Self>());
         Self::Decref(cre);
         if sre.is_null() {
             return std::ptr::null_mut::<Self>();
         }
-        if Regexp_Walker_Regexp_ptr::stopped_early(&raw mut sw.base) {
+        if Regexp_Walker::<*mut Self>::stopped_early(&raw mut sw.base) {
             Self::Decref(sre);
             return std::ptr::null_mut::<Self>();
         }
@@ -301,7 +306,7 @@ impl CoalesceWalker {
                 228,
                 kLogDebugFatal,
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_34(
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<34>(
                 LogMessage::InternalStream(t_1.live()),
                 c"CoalesceWalker::ShortVisit called".as_ptr() as *const [i8; 34],
             ));
@@ -325,7 +330,7 @@ impl CoalesceWalker {
                 return Regexp::Incref(re);
             }
             // Something changed. Build a new op.
-            let nre: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+            let nre = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
             Regexp::ctor(nre, Regexp::op(re), Regexp::parse_flags(re));
             Regexp::AllocSub(nre, Regexp::nsub(re));
             let nre_subs = Regexp::sub(nre);
@@ -343,7 +348,7 @@ impl CoalesceWalker {
             }
             return nre;
         }
-        let mut can_coalesce: bool = false;
+        let mut can_coalesce = false;
         let mut i: i32 = 0;
         while i < Regexp::nsub(re) {
             if i.wrapping_add(1) < Regexp::nsub(re)
@@ -359,7 +364,7 @@ impl CoalesceWalker {
                 return Regexp::Incref(re);
             }
             // Something changed. Build a new op.
-            let nre: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+            let nre = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
             Regexp::ctor(nre, Regexp::op(re), Regexp::parse_flags(re));
             Regexp::AllocSub(nre, Regexp::nsub(re));
             let nre_subs = Regexp::sub(nre);
@@ -387,7 +392,7 @@ impl CoalesceWalker {
             }
         }
         // Build a new op.
-        let nre: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+        let nre = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
         Regexp::ctor(nre, Regexp::op(re), Regexp::parse_flags(re));
         Regexp::AllocSub(nre, Regexp::nsub(re).wrapping_sub(n));
         let nre_subs = Regexp::sub(nre);
@@ -480,8 +485,8 @@ impl CoalesceWalker {
                         378,
                         kLogDebugFatal,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_RegexpOp(
-                        LogMessage::op_shl_32(
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
+                        LogMessage::op_shl_i8_array_ref::<32>(
                             LogMessage::InternalStream(t_1.live()),
                             c"DoCoalesce failed: r1->op() is ".as_ptr() as *const [i8; 32],
                         ),
@@ -620,7 +625,7 @@ impl CoalesceWalker {
                         {
                             rt::temp!(t_12, LogMessage);
                             ctor_i8_ptr_i32_LogSeverity(t_12.p(), c"../../third_party/re2/src/re2/simplify.cc".as_ptr(), 439, kLogDebugFatal);
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_RegexpOp(LogMessage::op_shl_32(LogMessage::InternalStream(t_12.live()), c"DoCoalesce failed: r2->op() is ".as_ptr() as *const [i8; 32]), &Regexp::op(r2)));
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(LogMessage::op_shl_i8_array_ref::<32>(LogMessage::InternalStream(t_12.live()), c"DoCoalesce failed: r2->op() is ".as_ptr() as *const [i8; 32]), &Regexp::op(r2)));
                         }
                         return;
                     }
@@ -644,7 +649,7 @@ impl SimplifyWalker {
                 454,
                 kLogDebugFatal,
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_34(
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<34>(
                 LogMessage::InternalStream(t_1.live()),
                 c"SimplifyWalker::ShortVisit called".as_ptr() as *const [i8; 34],
             ));
@@ -692,7 +697,7 @@ impl SimplifyWalker {
                     (*re).simple_ = true as u8;
                     return Regexp::Incref(re);
                 }
-                let nre: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+                let nre = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
                 Regexp::ctor(nre, Regexp::op(re), Regexp::parse_flags(re));
                 Regexp::AllocSub(nre, Regexp::nsub(re));
                 let nre_subs = Regexp::sub(nre);
@@ -711,7 +716,7 @@ impl SimplifyWalker {
                     (*re).simple_ = true as u8;
                     return Regexp::Incref(re);
                 }
-                let nre: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+                let nre = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
                 Regexp::ctor(nre, kRegexpCapture, Regexp::parse_flags(re));
                 Regexp::AllocSub(nre, 1);
                 *Regexp::sub(nre).add(0) = newsub;
@@ -736,7 +741,7 @@ impl SimplifyWalker {
                 if Regexp::op(re) == Regexp::op(newsub) && Regexp::parse_flags(re) == Regexp::parse_flags(newsub) {
                     return newsub;
                 }
-                let nre: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+                let nre = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
                 Regexp::ctor(nre, Regexp::op(re), Regexp::parse_flags(re));
                 Regexp::AllocSub(nre, 1);
                 *Regexp::sub(nre).add(0) = newsub;
@@ -765,8 +770,8 @@ impl SimplifyWalker {
         {
             rt::temp!(t_4, LogMessage);
             ctor_i8_ptr_i32_ErrorTag(t_4.p(), c"../../third_party/re2/src/re2/simplify.cc".as_ptr(), 570);
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_RegexpOp(
-                LogMessage::op_shl_28(
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
+                LogMessage::op_shl_i8_array_ref::<28>(
                     LogMessage::InternalStream(t_4.live()),
                     c"Simplify case not handled: ".as_ptr() as *const [i8; 28],
                 ),
@@ -779,7 +784,7 @@ impl SimplifyWalker {
     // Creates a concatenation of two Regexp, consuming refs to re1 and re2.
     // Returns a new Regexp, handing the ref to the caller.
     pub unsafe fn Concat2(re1: *mut Regexp, re2: *mut Regexp, parse_flags: Regexp_ParseFlags) -> *mut Regexp {
-        let re: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+        let re = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
         Regexp::ctor(re, kRegexpConcat, parse_flags);
         Regexp::AllocSub(re, 2);
         let subs = Regexp::sub(re);
@@ -831,7 +836,7 @@ impl SimplifyWalker {
                 return Regexp::Plus(Regexp::Incref(re), f);
             }
             // General case: x{4,} is xxxx+
-            let mut nre_subs = PODArray_Regexp_ptr::new_i32(min);
+            let mut nre_subs = PODArray::<*mut Regexp>::new_i32(min);
             let _nre_subs = rt::guard(&raw mut nre_subs);
             for i in 0..min.wrapping_sub(1) {
                 *nre_subs.op_index(i) = Regexp::Incref(re);
@@ -852,7 +857,7 @@ impl SimplifyWalker {
         // Build leading prefix: xx.  Capturing only on the last one.
         let mut nre: *mut Regexp = std::ptr::null_mut::<Regexp>();
         if min > 0 {
-            let mut nre_subs = PODArray_Regexp_ptr::new_i32(min);
+            let mut nre_subs = PODArray::<*mut Regexp>::new_i32(min);
             let _nre_subs_2 = rt::guard(&raw mut nre_subs);
             for i in 0..min {
                 *nre_subs.op_index(i) = Regexp::Incref(re);
@@ -882,11 +887,11 @@ impl SimplifyWalker {
                     kLogDebugFatal,
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
-                    LogMessage::op_shl_6(
+                    LogMessage::op_shl_i8_array_ref::<6>(
                         LogMessage::op_shl_i32(
-                            LogMessage::op_shl_6(
+                            LogMessage::op_shl_i8_array_ref::<6>(
                                 op_shl(
-                                    LogMessage::op_shl_21(
+                                    LogMessage::op_shl_i8_array_ref::<21>(
                                         LogMessage::InternalStream(t_2.live()),
                                         c"Malformed repeat of ".as_ptr() as *const [i8; 21],
                                     ),

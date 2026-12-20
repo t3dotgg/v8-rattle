@@ -4,9 +4,10 @@
 //
 // From src/compiler/turboshaft/wasm-in-js-inlining-phase.cc, src/compiler/turboshaft/wasm-in-js-inlining-phase.h
 
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
-use crate::src::compiler::turboshaft::copying_phase::CopyingPhase_e932;
+use crate::src::compiler::turboshaft::copying_phase::turboshaft_CopyingPhase_b9965;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::zone::zone::Zone;
 
@@ -21,7 +22,7 @@ impl WasmInJSInliningPhase {
         // GVN (ValueNumberingReducer) is run here to deduplicate Wasm operations
         // across multiple inlined functions. This can also help with subsequent
         // WasmGC typed optimizations or Wasm load elimination.
-        CopyingPhase_e932::Run(data, temp_zone);
+        turboshaft_CopyingPhase_b9965::turboshaft_Run_PipelineData_ptr_Zone_ptr_3c90d(data, temp_zone);
     }
 }
 
@@ -38,7 +39,11 @@ impl WasmInJSInliningPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftWasmInJSInlining".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftWasmInJSInlining".as_ptr(), __size_: 26 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftWasmInJSInlining".as_ptr(),
+            __size_: 26,
+            _of: std::marker::PhantomData,
+        }
     }
 }

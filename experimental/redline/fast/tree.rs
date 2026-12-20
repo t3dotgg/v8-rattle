@@ -4,277 +4,238 @@
 //
 // From experimental/redline/fast/tree.cc, experimental/redline/fast/tree.h
 
-use crate::experimental::redline::copies::lib::__memory::unique_ptr::{make_unique_Tree_0, unique_ptr_Tree};
 use crate::experimental::redline::fast::arena::Arena;
 use crate::experimental::redline::fast::ast::{
     ArrayExpression, ArrayPattern, ArrowFunctionExpression, AssignmentExpression, AssignmentPattern, AwaitExpression,
     BigIntLiteral, BinaryExpression, BlockStatement, BooleanLiteral, BreakStatement, CallExpression, CatchClause,
     ChainExpression, ClassBody, ClassDeclaration, ClassExpression, ConditionalExpression, ContinueStatement,
-    DebuggerStatement, DoWhileStatement, EmptyStatement, Expression, ExpressionStatement, ForInStatement,
-    ForOfStatement, ForStatement, FunctionDeclaration, FunctionExpression, Identifier, IfStatement, ImportExpression,
-    LabeledStatement, LogicalExpression, MemberExpression, MetaProperty, MethodDefinition, NativeCallExpression,
-    NewExpression, Node, NullLiteral, NumericLiteral, ObjectExpression, ObjectPattern, PrivateIdentifier, Program,
-    Property, PropertyDefinition, RegExpLiteral, RestElement, ReturnStatement, SequenceExpression, SpreadElement,
-    Statement, StaticBlock, StringLiteral, Super, SwitchCase, SwitchStatement, TaggedTemplateExpression,
-    TemplateElement, TemplateLiteral, ThisExpression, ThrowStatement, TryStatement, UnaryExpression, UpdateExpression,
-    VariableDeclaration, VariableDeclarator, WhileStatement, WithStatement, YieldExpression,
-    fast_Walk_Lambda_Node_ptr_Lambda_ref_752_ae01d, node_kind,
+    DebuggerStatement, DoWhileStatement, EmptyStatement, ExpressionStatement, ForInStatement, ForOfStatement,
+    ForStatement, FunctionDeclaration, FunctionExpression, Identifier, IfStatement, ImportExpression, LabeledStatement,
+    LogicalExpression, MemberExpression, MetaProperty, MethodDefinition, NativeCallExpression, NewExpression, Node,
+    NullLiteral, NumericLiteral, ObjectExpression, ObjectPattern, PrivateIdentifier, Program, Property,
+    PropertyDefinition, RegExpLiteral, RestElement, ReturnStatement, SequenceExpression, SpreadElement, StaticBlock,
+    StringLiteral, Super, SwitchCase, SwitchStatement, TaggedTemplateExpression, TemplateElement, TemplateLiteral,
+    ThisExpression, ThrowStatement, TryStatement, UnaryExpression, UpdateExpression, VariableDeclaration,
+    VariableDeclarator, WhileStatement, WithStatement, YieldExpression, fast_Walk_Node_ptr_Lambda_ref_752_dbb6d,
+    node_kind,
 };
 use crate::experimental::redline::fast::ast_visit::fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_af14f;
-use crate::lib::string_view::string_view;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_Tree};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 
 // Shallow copy of one node into `arena` (children still point into the
 // source tree; the caller re-clones them).
 pub unsafe fn CopyShallow(arena: *mut Arena, node: *const Node) -> *mut Node {
     match (*node).kind {
         node_kind::kExpressionStatement => {
-            return &raw mut (*Arena::New_6dad(arena, Node::Cast_ExpressionStatement_const(node))).base.base;
+            return Arena::New::<ExpressionStatement>(arena, Node::Cast_const::<ExpressionStatement>(node)) as *mut Node;
         }
         node_kind::kBlockStatement => {
-            return &raw mut (*Arena::New_BlockStatement_1de5(arena, Node::Cast_BlockStatement_const(node))).base.base;
+            return Arena::New_BlockStatement_1de5(arena, Node::Cast_const::<BlockStatement>(node)) as *mut Node;
         }
         node_kind::kEmptyStatement => {
-            return &raw mut (*Arena::New_EmptyStatement_8850(arena, Node::Cast_EmptyStatement(node))).base.base;
+            return Arena::New::<EmptyStatement>(arena, Node::Cast_const::<EmptyStatement>(node)) as *mut Node;
         }
         node_kind::kDebuggerStatement => {
-            return &raw mut (*Arena::New_8ccf(arena, Node::Cast_DebuggerStatement(node))).base.base;
+            return Arena::New::<DebuggerStatement>(arena, Node::Cast_const::<DebuggerStatement>(node)) as *mut Node;
         }
         node_kind::kWithStatement => {
-            return &raw mut (*Arena::New_WithStatement_WithStatement_ref(arena, Node::Cast_WithStatement_const(node)))
-                .base
-                .base;
+            return Arena::New::<WithStatement>(arena, Node::Cast_const::<WithStatement>(node)) as *mut Node;
         }
         node_kind::kReturnStatement => {
-            return &raw mut (*Arena::New_ReturnStatement_56fc(arena, Node::Cast_ReturnStatement_const(node))).base.base;
+            return Arena::New::<ReturnStatement>(arena, Node::Cast_const::<ReturnStatement>(node)) as *mut Node;
         }
         node_kind::kLabeledStatement => {
-            return &raw mut (*Arena::New_LabeledStatement_843e(arena, Node::Cast_LabeledStatement_const(node)))
-                .base
-                .base;
+            return Arena::New::<LabeledStatement>(arena, Node::Cast_const::<LabeledStatement>(node)) as *mut Node;
         }
         node_kind::kBreakStatement => {
-            return &raw mut (*Arena::New_BreakStatement_3583(arena, Node::Cast_BreakStatement_const(node))).base.base;
+            return Arena::New::<BreakStatement>(arena, Node::Cast_const::<BreakStatement>(node)) as *mut Node;
         }
         node_kind::kContinueStatement => {
-            return &raw mut (*Arena::New_3409(arena, Node::Cast_ContinueStatement_const(node))).base.base;
+            return Arena::New::<ContinueStatement>(arena, Node::Cast_const::<ContinueStatement>(node)) as *mut Node;
         }
         node_kind::kIfStatement => {
-            return &raw mut (*Arena::New_IfStatement_IfStatement_ref(arena, Node::Cast_IfStatement_const(node)))
-                .base
-                .base;
+            return Arena::New::<IfStatement>(arena, Node::Cast_const::<IfStatement>(node)) as *mut Node;
         }
         node_kind::kSwitchStatement => {
-            return &raw mut (*Arena::New_SwitchStatement_5529(arena, Node::Cast_SwitchStatement_const(node))).base.base;
+            return Arena::New_SwitchStatement_5529(arena, Node::Cast_const::<SwitchStatement>(node)) as *mut Node;
         }
         node_kind::kThrowStatement => {
-            return &raw mut (*Arena::New_ThrowStatement_e445(arena, Node::Cast_ThrowStatement_const(node))).base.base;
+            return Arena::New::<ThrowStatement>(arena, Node::Cast_const::<ThrowStatement>(node)) as *mut Node;
         }
         node_kind::kTryStatement => {
-            return &raw mut (*Arena::New_TryStatement_TryStatement_ref(arena, Node::Cast_TryStatement_const(node)))
-                .base
-                .base;
+            return Arena::New::<TryStatement>(arena, Node::Cast_const::<TryStatement>(node)) as *mut Node;
         }
         node_kind::kWhileStatement => {
-            return &raw mut (*Arena::New_WhileStatement_430c(arena, Node::Cast_WhileStatement_const(node))).base.base;
+            return Arena::New::<WhileStatement>(arena, Node::Cast_const::<WhileStatement>(node)) as *mut Node;
         }
         node_kind::kDoWhileStatement => {
-            return &raw mut (*Arena::New_DoWhileStatement_6571(arena, Node::Cast_DoWhileStatement_const(node)))
-                .base
-                .base;
+            return Arena::New::<DoWhileStatement>(arena, Node::Cast_const::<DoWhileStatement>(node)) as *mut Node;
         }
         node_kind::kForStatement => {
-            return &raw mut (*Arena::New_ForStatement_ForStatement_ref(arena, Node::Cast_ForStatement_const(node)))
-                .base
-                .base;
+            return Arena::New::<ForStatement>(arena, Node::Cast_const::<ForStatement>(node)) as *mut Node;
         }
         node_kind::kForInStatement => {
-            return &raw mut (*Arena::New_ForInStatement_b613(arena, Node::Cast_ForInStatement_const(node))).base.base;
+            return Arena::New::<ForInStatement>(arena, Node::Cast_const::<ForInStatement>(node)) as *mut Node;
         }
         node_kind::kForOfStatement => {
-            return &raw mut (*Arena::New_ForOfStatement_7550(arena, Node::Cast_ForOfStatement_const(node))).base.base;
+            return Arena::New::<ForOfStatement>(arena, Node::Cast_const::<ForOfStatement>(node)) as *mut Node;
         }
         node_kind::kFunctionDeclaration => {
-            return Arena::New_5831(arena, Node::Cast_FunctionDeclaration_const(node)) as *mut Node;
+            return Arena::New_5831(arena, Node::Cast_const::<FunctionDeclaration>(node)) as *mut Node;
         }
         node_kind::kVariableDeclaration => {
-            return &raw mut (*Arena::New_d09e(arena, Node::Cast_VariableDeclaration_const(node))).base.base;
+            return Arena::New_d09e(arena, Node::Cast_const::<VariableDeclaration>(node)) as *mut Node;
         }
         node_kind::kClassDeclaration => {
-            return &raw mut (*Arena::New_ClassDeclaration_92c6(arena, Node::Cast_ClassDeclaration_const(node)))
-                .base_Statement
-                .base;
+            return Arena::New::<ClassDeclaration>(arena, Node::Cast_const::<ClassDeclaration>(node)) as *mut Node;
         }
         node_kind::kIdentifier => {
-            return &raw mut (*Arena::New_Identifier_Identifier_ref(arena, Node::Cast_Identifier_const(node))).base.base;
+            return Arena::New::<Identifier>(arena, Node::Cast_const::<Identifier>(node)) as *mut Node;
         }
         node_kind::kPrivateIdentifier => {
-            return &raw mut (*Arena::New_c31d(arena, Node::Cast_PrivateIdentifier_const(node))).base.base;
+            return Arena::New::<PrivateIdentifier>(arena, Node::Cast_const::<PrivateIdentifier>(node)) as *mut Node;
         }
         node_kind::kNullLiteral => {
-            return &raw mut (*Arena::New_NullLiteral_NullLiteral_ref(arena, Node::Cast_NullLiteral(node))).base.base;
+            return Arena::New::<NullLiteral>(arena, Node::Cast_const::<NullLiteral>(node)) as *mut Node;
         }
         node_kind::kBooleanLiteral => {
-            return &raw mut (*Arena::New_BooleanLiteral_85ce(arena, Node::Cast_BooleanLiteral_const(node))).base.base;
+            return Arena::New::<BooleanLiteral>(arena, Node::Cast_const::<BooleanLiteral>(node)) as *mut Node;
         }
         node_kind::kNumericLiteral => {
-            return &raw mut (*Arena::New_NumericLiteral_940a(arena, Node::Cast_NumericLiteral_const(node))).base.base;
+            return Arena::New::<NumericLiteral>(arena, Node::Cast_const::<NumericLiteral>(node)) as *mut Node;
         }
         node_kind::kBigIntLiteral => {
-            return &raw mut (*Arena::New_BigIntLiteral_BigIntLiteral_ref(arena, Node::Cast_BigIntLiteral_const(node)))
-                .base
-                .base;
+            return Arena::New::<BigIntLiteral>(arena, Node::Cast_const::<BigIntLiteral>(node)) as *mut Node;
         }
         node_kind::kStringLiteral => {
-            return &raw mut (*Arena::New_StringLiteral_StringLiteral_ref(arena, Node::Cast_StringLiteral_const(node)))
-                .base
-                .base;
+            return Arena::New_StringLiteral_StringLiteral_ref(arena, Node::Cast_const::<StringLiteral>(node))
+                as *mut Node;
         }
         node_kind::kRegExpLiteral => {
-            return &raw mut (*Arena::New_RegExpLiteral_RegExpLiteral_ref(arena, Node::Cast_RegExpLiteral_const(node)))
-                .base
-                .base;
+            return Arena::New::<RegExpLiteral>(arena, Node::Cast_const::<RegExpLiteral>(node)) as *mut Node;
         }
         node_kind::kThisExpression => {
-            return &raw mut (*Arena::New_ThisExpression_1c54(arena, Node::Cast_ThisExpression(node))).base.base;
+            return Arena::New::<ThisExpression>(arena, Node::Cast_const::<ThisExpression>(node)) as *mut Node;
         }
-        node_kind::kSuper => return &raw mut (*Arena::New_Super_Super_ref(arena, Node::Cast_Super(node))).base.base,
+        node_kind::kSuper => return Arena::New::<Super>(arena, Node::Cast_const::<Super>(node)) as *mut Node,
         node_kind::kArrayExpression => {
-            return &raw mut (*Arena::New_ArrayExpression_405f(arena, Node::Cast_ArrayExpression_const(node))).base.base;
+            return Arena::New_ArrayExpression_405f(arena, Node::Cast_const::<ArrayExpression>(node)) as *mut Node;
         }
         node_kind::kObjectExpression => {
-            return &raw mut (*Arena::New_ObjectExpression_d185(arena, Node::Cast_ObjectExpression_const(node)))
-                .base
-                .base;
+            return Arena::New_ObjectExpression_d185(arena, Node::Cast_const::<ObjectExpression>(node)) as *mut Node;
         }
         node_kind::kFunctionExpression => {
-            return Arena::New_5d2f(arena, Node::Cast_FunctionExpression_const(node)) as *mut Node;
+            return Arena::New_5d2f(arena, Node::Cast_const::<FunctionExpression>(node)) as *mut Node;
         }
         node_kind::kArrowFunctionExpression => {
-            return Arena::New_b6d2(arena, Node::Cast_ArrowFunctionExpression_const(node)) as *mut Node;
+            return Arena::New_b6d2(arena, Node::Cast_const::<ArrowFunctionExpression>(node)) as *mut Node;
         }
         node_kind::kClassExpression => {
-            return &raw mut (*Arena::New_ClassExpression_0c3b(arena, Node::Cast_ClassExpression_const(node)))
-                .base_Expression
-                .base;
+            return Arena::New::<ClassExpression>(arena, Node::Cast_const::<ClassExpression>(node)) as *mut Node;
         }
         node_kind::kUnaryExpression => {
-            return &raw mut (*Arena::New_UnaryExpression_626b(arena, Node::Cast_UnaryExpression_const(node))).base.base;
+            return Arena::New::<UnaryExpression>(arena, Node::Cast_const::<UnaryExpression>(node)) as *mut Node;
         }
         node_kind::kUpdateExpression => {
-            return &raw mut (*Arena::New_UpdateExpression_5a96(arena, Node::Cast_UpdateExpression_const(node)))
-                .base
-                .base;
+            return Arena::New::<UpdateExpression>(arena, Node::Cast_const::<UpdateExpression>(node)) as *mut Node;
         }
         node_kind::kBinaryExpression => {
-            return &raw mut (*Arena::New_BinaryExpression_fdf2(arena, Node::Cast_BinaryExpression_const(node)))
-                .base
-                .base;
+            return Arena::New::<BinaryExpression>(arena, Node::Cast_const::<BinaryExpression>(node)) as *mut Node;
         }
         node_kind::kLogicalExpression => {
-            return &raw mut (*Arena::New_1539(arena, Node::Cast_LogicalExpression_const(node))).base.base;
+            return Arena::New::<LogicalExpression>(arena, Node::Cast_const::<LogicalExpression>(node)) as *mut Node;
         }
         node_kind::kAssignmentExpression => {
-            return &raw mut (*Arena::New_d22b(arena, Node::Cast_AssignmentExpression_const(node))).base.base;
+            return Arena::New::<AssignmentExpression>(arena, Node::Cast_const::<AssignmentExpression>(node))
+                as *mut Node;
         }
         node_kind::kMemberExpression => {
-            return &raw mut (*Arena::New_MemberExpression_a318(arena, Node::Cast_MemberExpression_const(node)))
-                .base
-                .base;
+            return Arena::New::<MemberExpression>(arena, Node::Cast_const::<MemberExpression>(node)) as *mut Node;
         }
         node_kind::kConditionalExpression => {
-            return &raw mut (*Arena::New_bb91(arena, Node::Cast_ConditionalExpression_const(node))).base.base;
+            return Arena::New::<ConditionalExpression>(arena, Node::Cast_const::<ConditionalExpression>(node))
+                as *mut Node;
         }
         node_kind::kCallExpression => {
-            return &raw mut (*Arena::New_CallExpression_ff1c(arena, Node::Cast_CallExpression_const(node))).base.base;
+            return Arena::New_CallExpression_ff1c(arena, Node::Cast_const::<CallExpression>(node)) as *mut Node;
         }
         node_kind::kNewExpression => {
-            return &raw mut (*Arena::New_NewExpression_NewExpression_ref(arena, Node::Cast_NewExpression_const(node)))
-                .base
-                .base;
+            return Arena::New_NewExpression_NewExpression_ref(arena, Node::Cast_const::<NewExpression>(node))
+                as *mut Node;
         }
         node_kind::kSequenceExpression => {
-            return &raw mut (*Arena::New_c9bb(arena, Node::Cast_SequenceExpression_const(node))).base.base;
+            return Arena::New_c9bb(arena, Node::Cast_const::<SequenceExpression>(node)) as *mut Node;
         }
         node_kind::kYieldExpression => {
-            return &raw mut (*Arena::New_YieldExpression_c41a(arena, Node::Cast_YieldExpression_const(node))).base.base;
+            return Arena::New::<YieldExpression>(arena, Node::Cast_const::<YieldExpression>(node)) as *mut Node;
         }
         node_kind::kAwaitExpression => {
-            return &raw mut (*Arena::New_AwaitExpression_4e65(arena, Node::Cast_AwaitExpression_const(node))).base.base;
+            return Arena::New::<AwaitExpression>(arena, Node::Cast_const::<AwaitExpression>(node)) as *mut Node;
         }
         node_kind::kTemplateLiteral => {
-            return &raw mut (*Arena::New_TemplateLiteral_2785(arena, Node::Cast_TemplateLiteral_const(node))).base.base;
+            return Arena::New_TemplateLiteral_2785(arena, Node::Cast_const::<TemplateLiteral>(node)) as *mut Node;
         }
         node_kind::kTaggedTemplateExpression => {
-            return &raw mut (*Arena::New_7337(arena, Node::Cast_TaggedTemplateExpression_const(node))).base.base;
+            return Arena::New::<TaggedTemplateExpression>(arena, Node::Cast_const::<TaggedTemplateExpression>(node))
+                as *mut Node;
         }
         node_kind::kMetaProperty => {
-            return &raw mut (*Arena::New_MetaProperty_MetaProperty_ref(arena, Node::Cast_MetaProperty_const(node)))
-                .base
-                .base;
+            return Arena::New::<MetaProperty>(arena, Node::Cast_const::<MetaProperty>(node)) as *mut Node;
         }
         node_kind::kImportExpression => {
-            return &raw mut (*Arena::New_ImportExpression_3642(arena, Node::Cast_ImportExpression_const(node)))
-                .base
-                .base;
+            return Arena::New::<ImportExpression>(arena, Node::Cast_const::<ImportExpression>(node)) as *mut Node;
         }
         node_kind::kChainExpression => {
-            return &raw mut (*Arena::New_ChainExpression_1786(arena, Node::Cast_ChainExpression_const(node))).base.base;
+            return Arena::New::<ChainExpression>(arena, Node::Cast_const::<ChainExpression>(node)) as *mut Node;
         }
         node_kind::kSpreadElement => {
-            return &raw mut (*Arena::New_SpreadElement_SpreadElement_ref(arena, Node::Cast_SpreadElement_const(node)))
-                .base
-                .base;
+            return Arena::New::<SpreadElement>(arena, Node::Cast_const::<SpreadElement>(node)) as *mut Node;
         }
         node_kind::kObjectPattern => {
-            return &raw mut (*Arena::New_ObjectPattern_ObjectPattern_ref(arena, Node::Cast_ObjectPattern_const(node)))
-                .base
-                .base;
+            return Arena::New_ObjectPattern_ObjectPattern_ref(arena, Node::Cast_const::<ObjectPattern>(node))
+                as *mut Node;
         }
         node_kind::kArrayPattern => {
-            return &raw mut (*Arena::New_ArrayPattern_ArrayPattern_ref(arena, Node::Cast_ArrayPattern_const(node)))
-                .base
-                .base;
+            return Arena::New_ArrayPattern_ArrayPattern_ref(arena, Node::Cast_const::<ArrayPattern>(node)) as *mut Node;
         }
         node_kind::kRestElement => {
-            return &raw mut (*Arena::New_RestElement_RestElement_ref(arena, Node::Cast_RestElement_const(node)))
-                .base
-                .base;
+            return Arena::New::<RestElement>(arena, Node::Cast_const::<RestElement>(node)) as *mut Node;
         }
         node_kind::kAssignmentPattern => {
-            return &raw mut (*Arena::New_87f8(arena, Node::Cast_AssignmentPattern_const(node))).base.base;
+            return Arena::New::<AssignmentPattern>(arena, Node::Cast_const::<AssignmentPattern>(node)) as *mut Node;
         }
         node_kind::kNativeCallExpression => {
-            return &raw mut (*Arena::New_f36a(arena, Node::Cast_NativeCallExpression_const(node))).base.base;
+            return Arena::New_f36a(arena, Node::Cast_const::<NativeCallExpression>(node)) as *mut Node;
         }
         node_kind::kProgram => {
-            return Arena::New_Program_Program_ref(arena, Node::Cast_Program_const(node)) as *mut Node;
+            return Arena::New_Program_Program_ref(arena, Node::Cast_const::<Program>(node)) as *mut Node;
         }
         node_kind::kVariableDeclarator => {
-            return Arena::New_f4e1(arena, Node::Cast_VariableDeclarator_const(node)) as *mut Node;
+            return Arena::New::<VariableDeclarator>(arena, Node::Cast_const::<VariableDeclarator>(node)) as *mut Node;
         }
         node_kind::kSwitchCase => {
-            return Arena::New_SwitchCase_SwitchCase_ref(arena, Node::Cast_SwitchCase_const(node)) as *mut Node;
+            return Arena::New_SwitchCase_SwitchCase_ref(arena, Node::Cast_const::<SwitchCase>(node)) as *mut Node;
         }
         node_kind::kCatchClause => {
-            return Arena::New_CatchClause_CatchClause_ref(arena, Node::Cast_CatchClause_const(node)) as *mut Node;
+            return Arena::New::<CatchClause>(arena, Node::Cast_const::<CatchClause>(node)) as *mut Node;
         }
-        node_kind::kProperty => {
-            return Arena::New_Property_Property_ref(arena, Node::Cast_Property_const(node)) as *mut Node;
-        }
+        node_kind::kProperty => return Arena::New::<Property>(arena, Node::Cast_const::<Property>(node)) as *mut Node,
         node_kind::kClassBody => {
-            return Arena::New_ClassBody_ClassBody_ref(arena, Node::Cast_ClassBody_const(node)) as *mut Node;
+            return Arena::New_ClassBody_ClassBody_ref(arena, Node::Cast_const::<ClassBody>(node)) as *mut Node;
         }
         node_kind::kMethodDefinition => {
-            return Arena::New_MethodDefinition_5ba1(arena, Node::Cast_MethodDefinition_const(node)) as *mut Node;
+            return Arena::New::<MethodDefinition>(arena, Node::Cast_const::<MethodDefinition>(node)) as *mut Node;
         }
         node_kind::kPropertyDefinition => {
-            return Arena::New_1bfa(arena, Node::Cast_PropertyDefinition_const(node)) as *mut Node;
+            return Arena::New::<PropertyDefinition>(arena, Node::Cast_const::<PropertyDefinition>(node)) as *mut Node;
         }
         node_kind::kStaticBlock => {
-            return Arena::New_StaticBlock_StaticBlock_ref(arena, Node::Cast_StaticBlock_const(node)) as *mut Node;
+            return Arena::New_StaticBlock_StaticBlock_ref(arena, Node::Cast_const::<StaticBlock>(node)) as *mut Node;
         }
         node_kind::kTemplateElement => {
-            return Arena::New_TemplateElement_e0b4(arena, Node::Cast_TemplateElement_const(node)) as *mut Node;
+            return Arena::New_TemplateElement_e0b4(arena, Node::Cast_const::<TemplateElement>(node)) as *mut Node;
         }
         _ => {}
     }
@@ -297,40 +258,40 @@ impl Tree {
         // Re-intern string views that may point into another tree's arena.
         match (*copy).kind {
             node_kind::kIdentifier => {
-                let n = Node::Cast_Identifier(copy);
+                let n = Node::Cast::<Identifier>(copy);
                 (*n).name = Self::Intern(this, (*n).name);
             }
             node_kind::kPrivateIdentifier => {
-                let n = Node::Cast_PrivateIdentifier(copy);
+                let n = Node::Cast::<PrivateIdentifier>(copy);
                 (*n).name = Self::Intern(this, (*n).name);
             }
             node_kind::kNumericLiteral => {
-                let n = Node::Cast_NumericLiteral(copy);
+                let n = Node::Cast::<NumericLiteral>(copy);
                 (*n).raw = Self::Intern(this, (*n).raw);
             }
             node_kind::kBigIntLiteral => {
-                let n = Node::Cast_BigIntLiteral(copy);
+                let n = Node::Cast::<BigIntLiteral>(copy);
                 (*n).raw = Self::Intern(this, (*n).raw);
             }
             node_kind::kStringLiteral => {
-                let n = Node::Cast_StringLiteral(copy);
+                let n = Node::Cast::<StringLiteral>(copy);
                 (*n).raw = Self::Intern(this, (*n).raw);
             }
             node_kind::kRegExpLiteral => {
-                let n = Node::Cast_RegExpLiteral(copy);
+                let n = Node::Cast::<RegExpLiteral>(copy);
                 (*n).pattern = Self::Intern(this, (*n).pattern);
                 (*n).regexp_flags = Self::Intern(this, (*n).regexp_flags);
             }
             node_kind::kTemplateElement => {
-                let n = Node::Cast_TemplateElement(copy);
+                let n = Node::Cast::<TemplateElement>(copy);
                 (*n).raw = Self::Intern(this, (*n).raw);
             }
             node_kind::kNativeCallExpression => {
-                let n = Node::Cast_NativeCallExpression(copy);
+                let n = Node::Cast::<NativeCallExpression>(copy);
                 (*n).name = Self::Intern(this, (*n).name);
             }
             node_kind::kExpressionStatement => {
-                let n = Node::Cast_ExpressionStatement(copy);
+                let n = Node::Cast::<ExpressionStatement>(copy);
                 (*n).directive = Self::Intern(this, (*n).directive);
             }
             _ => {}
@@ -365,7 +326,7 @@ impl Tree {
         // needs, and node positions are only compared with each other (and
         // renumbered before every scope analysis). The parser is the only reader
         // of source(), on the tree it builds.
-        let mut tree = make_unique_Tree_0();
+        let mut tree = make_unique_T_712::<Self>(Self::new());
         let _tree = rt::guard(&raw mut tree);
         if !(*this).root_.is_null() {
             Self::set_root(
@@ -374,13 +335,13 @@ impl Tree {
             );
         }
         (*tree.op_arrow()).next_id_ = (*this).next_id_;
-        _tree.forget();
+        core::mem::forget(_tree);
         tree
     }
 
     pub unsafe fn FindNode(this: *const Self, mut id: u32) -> *mut Node {
         let mut found: *mut Node = std::ptr::null_mut::<Node>();
-        fast_Walk_Lambda_Node_ptr_Lambda_ref_752_ae01d(
+        fast_Walk_Node_ptr_Lambda_ref_752_dbb6d::<Tree_FindNode_Lambda>(
             (*this).root_ as *mut Node,
             &mut Tree_FindNode_Lambda { found: &raw mut found, id: &raw mut id },
         );
@@ -416,7 +377,7 @@ impl Tree_FindNode_Lambda {
 pub struct Tree {
     pub arena_: Arena,
     pub root_: *mut Program,
-    pub source_: string_view,
+    pub source_: basic_string_view<i8, char_traits_i8>,
     pub next_id_: u32,
 }
 
@@ -429,7 +390,7 @@ impl Tree {
         Self {
             arena_: Arena::new(),
             root_: std::ptr::null_mut::<Program>(),
-            source_: string_view::__Cr_new_41bb1(),
+            source_: basic_string_view::<i8, char_traits_i8>::new(),
             next_id_: 0,
         }
     }
@@ -1202,16 +1163,19 @@ impl Tree {
 
     // The source this tree was parsed from (empty for generated programs).
     #[inline]
-    pub unsafe fn source(this: *const Self) -> string_view { (*this).source_ }
+    pub unsafe fn source(this: *const Self) -> basic_string_view<i8, char_traits_i8> { (*this).source_ }
 
     #[inline]
-    pub unsafe fn SetSource(this: *mut Self, source: string_view) {
+    pub unsafe fn SetSource(this: *mut Self, source: basic_string_view<i8, char_traits_i8>) {
         (*this).source_ = Arena::CopyString(&raw mut (*this).arena_, source);
     }
 
     // Copies `text` into the arena (for names and raw literal text).
     #[inline]
-    pub unsafe fn Intern(this: *mut Self, text: string_view) -> string_view {
+    pub unsafe fn Intern(
+        this: *mut Self,
+        text: basic_string_view<i8, char_traits_i8>,
+    ) -> basic_string_view<i8, char_traits_i8> {
         Arena::CopyString(&raw mut (*this).arena_, text)
     }
 
@@ -1225,12 +1189,7 @@ impl Tree {
     pub unsafe fn Clone_(this: *mut Self, node: *const Node) -> *mut Node { Self::CloneImpl(this, node, false) }
 
     #[inline]
-    pub unsafe fn Clone__Expression(this: *mut Self, node: *const Expression) -> *mut Expression {
-        Self::Clone_(this, node as *const Node) as *mut Expression
-    }
-
-    #[inline]
-    pub unsafe fn Clone__Statement(this: *mut Self, node: *const Statement) -> *mut Statement {
-        Self::Clone_(this, node as *const Node) as *mut Statement
+    pub unsafe fn Clone__T<T: Copy>(this: *mut Self, node: *const T) -> *mut T {
+        Self::Clone_(this, node as *const Node) as *mut T
     }
 }

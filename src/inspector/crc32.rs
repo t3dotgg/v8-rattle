@@ -4,7 +4,7 @@
 //
 // From src/inspector/crc32.cc
 
-use crate::src::base::macros::bit_cast_i32_u32;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::inspector::string_16::String16;
 
 // Generated from the polynomial 0xedb88320 using the following script:
@@ -51,8 +51,8 @@ pub unsafe fn computeCrc32(text: *const String16) -> i32 {
     let byteLength: usize = size_of::<u16>().wrapping_mul(String16::length(text));
     let mut checksum: u32 = 0;
     for i in 0..byteLength {
-        let index: u32 = (checksum ^ *bytes.add(i) as u32) & 0xff;
+        let index = (checksum ^ *bytes.add(i) as u32) & 0xff;
         checksum = (checksum >> 8) ^ *(kCrcTable.p() as *mut u32).offset(index as isize);
     }
-    bit_cast_i32_u32(&raw const checksum)
+    base_bit_cast_T_144_2b5b3::<u32, i32>(&raw const checksum)
 }

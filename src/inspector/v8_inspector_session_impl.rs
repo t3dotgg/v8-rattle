@@ -8,10 +8,11 @@ use crate::gen_::src::inspector::protocol::Protocol::{DictionaryValue, Value};
 use crate::gen_::src::inspector::protocol::Runtime::{
     Backend, Dispatcher, Metainfo_commandPrefix, Metainfo_domainName, Metainfo_version,
 };
-use crate::gen_::src::inspector::protocol::Schema::{
-    Domain, Domain_DomainBuilder_0, Domain_DomainBuilder_2, Domain_DomainBuilder_6,
-};
-use crate::include::cppgc::persistent::BasicPersistent_ManagedChannel_c866;
+use crate::gen_::src::inspector::protocol::Schema::{Domain, Domain_DomainBuilder};
+use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
+use crate::include::cppgc::persistent::BasicPersistent;
+use crate::include::v8_container::Array;
+use crate::include::v8_context::Context;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_inspector::{
     StringView, V8ContextInfo, V8EmbedderState, V8Inspector, V8InspectorSession, V8InspectorSession_EvaluateResult,
@@ -19,38 +20,35 @@ use crate::include::v8_inspector::{
     V8Inspector_ManagedChannel_vtable, v8_inspector_session_evaluate_result_result_type,
 };
 use crate::include::v8_isolate::{Isolate_AllowJavascriptExecutionScope, Isolate_Scope};
-use crate::include::v8_local_handle::{
-    EscapableHandleScope, Local_Context, Local_Object, Local_Value, MaybeLocal_Array, MaybeLocal_Value,
-};
+use crate::include::v8_local_handle::{EscapableHandleScope, Local, MaybeLocal};
 use crate::include::v8_microtask_queue::MicrotasksScope;
-use crate::include::v8_persistent_handle::Global_Object;
+use crate::include::v8_object::Object;
+use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::{
-    shared_ptr_InjectedScript, shared_ptr_InspectedContext, shared_ptr_V8DebuggerBarrier,
-    shared_ptr_V8InspectorSessionImpl, weak_ptr_V8InspectorSessionImpl,
-};
-use crate::lib::source_location::{__Cr_source_location___impl_value_c0f8d, source_location};
-use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::kMaxInt;
-use crate::src::copies::lib::__functional::function::{__Cr_function_fn_0f91b, __Cr_function_fn_90cbb};
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_unique_ptr_Inspectable_ptr;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Domain_886c1, __Cr_unique_ptr_Domain_c2cac, __Cr_unique_ptr_RemoteObject_1e809,
-    __Cr_unique_ptr_RemoteObject_46b3c, __Cr_unique_ptr_SearchMatch_25ae3, unique_ptr_DictionaryValue,
-    unique_ptr_Inspectable, unique_ptr_RemoteObjectId, unique_ptr_Serializable, unique_ptr_StringBuffer,
+use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_90cbb, __policy_storage};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_Domain_886c1, __Cr_unique_ptr_Domain_c2cac, __Cr_unique_ptr_Inspectable_231ba,
+    __Cr_unique_ptr_RemoteObject_1e809, __Cr_unique_ptr_RemoteObject_46b3c, __Cr_unique_ptr_SearchMatch_25ae3,
+    unique_ptr_DictionaryValue, unique_ptr_RemoteObjectId, unique_ptr_Serializable, unique_ptr_StringBuffer,
     unique_ptr_V8ConsoleAgentImpl, unique_ptr_V8DebuggerAgentImpl, unique_ptr_V8HeapProfilerAgentImpl,
     unique_ptr_V8ProfilerAgentImpl, unique_ptr_V8RuntimeAgentImpl, unique_ptr_V8SchemaAgentImpl, unique_ptr_Value,
     unique_ptr_vector_unique_ptr_LocationRange,
 };
-use crate::src::copies::lib::__optional::optional::optional_bool;
-use crate::src::copies::lib::__vector::vector::{
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{
     __Cr_vector_unique_ptr_Domain_6497c, __Cr_vector_unique_ptr_Domain_d7375, __Cr_vector_unique_ptr_SearchMatch_93a89,
-    __Cr_vector_unique_ptr_SearchMatch_c7530, vector_V8URLBreakpoint, vector_u8, vector_unique_ptr_Inspectable,
+    __Cr_vector_unique_ptr_SearchMatch_c7530, vector_JsType, vector_V8URLBreakpoint, vector_unique_ptr_Inspectable,
 };
-use crate::src::copies::lib::span::{span_const_u16, span_const_u8};
+use crate::lib::source_location::{__Cr_source_location___impl_value_c0f8d, source_location};
+use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::string::string;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::logging::V8_Fatal;
+use crate::src::common::globals::kMaxInt;
 use crate::src::debug::debug_interface::{EvaluateGlobal, evaluate_global_mode};
 use crate::src::inspector::injected_script::{
     InjectedScript, InjectedScript_ContextScope, InjectedScript_Scope, PromiseHandlerTracker,
@@ -65,6 +63,7 @@ use crate::src::inspector::string_util::{
 use crate::src::inspector::v8_console_agent_impl::V8ConsoleAgentImpl;
 use crate::src::inspector::v8_debugger::{WrapOptions, WrapSerializationOptions, wrap_mode};
 use crate::src::inspector::v8_debugger_agent_impl::V8DebuggerAgentImpl;
+use crate::src::inspector::v8_debugger_barrier::V8DebuggerBarrier;
 use crate::src::inspector::v8_heap_profiler_agent_impl::V8HeapProfilerAgentImpl;
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 use crate::src::inspector::v8_profiler_agent_impl::V8ProfilerAgentImpl;
@@ -78,7 +77,7 @@ use crate::third_party::inspector_protocol::crdtp::json::{
     ConvertCBORToJSON_vector_u8_ptr, ConvertJSONToCBOR, ConvertJSONToCBOR_span_const_u16,
 };
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
-use crate::third_party::inspector_protocol::crdtp::span::SpanFrom_vector_u8_void;
+use crate::third_party::inspector_protocol::crdtp::span::SpanFrom_T;
 use crate::third_party::inspector_protocol::crdtp::status::Status;
 
 pub unsafe fn IsCBORMessage(msg: StringView) -> bool {
@@ -89,10 +88,10 @@ pub unsafe fn IsCBORMessage(msg: StringView) -> bool {
     *bytes.add(0) == 0xd8 && (*bytes.add(1) == 0x5a || (*bytes.add(1) == 0x18 && *bytes.add(2) == 0x5a))
 }
 
-pub unsafe fn ConvertToCBOR(state: StringView, cbor: *mut vector_u8) -> Status {
+pub unsafe fn ConvertToCBOR(state: StringView, cbor: *mut vector_JsType) -> Status {
     if StringView::is8Bit(&raw const state) {
         ConvertJSONToCBOR(
-            span_const_u8::new_const_u8_ptr(
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
                 StringView::characters8(&raw const state),
                 StringView::length(&raw const state),
             ),
@@ -100,7 +99,7 @@ pub unsafe fn ConvertToCBOR(state: StringView, cbor: *mut vector_u8) -> Status {
         )
     } else {
         ConvertJSONToCBOR_span_const_u16(
-            span_const_u16::new_const_u16_ptr(
+            __Cr_span_af3c9::<u16, *const u16>::__Cr_new_T_usize_439_c8865(
                 StringView::characters16(&raw const state),
                 StringView::length(&raw const state),
             ),
@@ -110,16 +109,16 @@ pub unsafe fn ConvertToCBOR(state: StringView, cbor: *mut vector_u8) -> Status {
 }
 
 pub unsafe fn ParseState(state: StringView) -> unique_ptr_DictionaryValue {
-    let mut converted = vector_u8::new();
+    let mut converted = vector_JsType::new();
     let _converted = rt::guard(&raw mut converted);
-    let mut cbor = span_const_u8::new();
+    let mut cbor = __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d();
     if IsCBORMessage(state) {
-        cbor = span_const_u8::new_const_u8_ptr(
+        cbor = __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
             StringView::characters8(&raw const state),
             StringView::length(&raw const state),
         );
     } else if ConvertToCBOR(state, &raw mut converted).ok() {
-        cbor = SpanFrom_vector_u8_void(&raw const converted);
+        cbor = SpanFrom_T::<u8>(&raw const converted);
     }
     if !cbor.empty() {
         let mut value = Value::parseBinary(cbor.data(), cbor.size());
@@ -127,7 +126,7 @@ pub unsafe fn ParseState(state: StringView) -> unique_ptr_DictionaryValue {
         let mut dictionaryValue = DictionaryValue::cast_unique_ptr_Value(unique_ptr_Value::new(&raw mut value));
         let _dictionaryValue = rt::guard(&raw mut dictionaryValue);
         if dictionaryValue.to_bool() {
-            _dictionaryValue.forget();
+            core::mem::forget(_dictionaryValue);
             return dictionaryValue;
         }
     }
@@ -163,7 +162,7 @@ impl V8InspectorSession {
 
 impl V8ContextInfo {
     // static
-    pub unsafe fn executionContextId(context: Local_Context) -> i32 {
+    pub unsafe fn executionContextId(context: Local<Context>) -> i32 {
         InspectedContext::contextId_Local_Context(context)
     }
 }
@@ -176,7 +175,7 @@ impl V8InspectorSessionImpl {
         channel: *mut V8Inspector_ManagedChannel,
         state: StringView,
         clientTrustLevel: V8Inspector_ClientTrustLevel,
-        mut debuggerBarrier: shared_ptr_V8DebuggerBarrier,
+        mut debuggerBarrier: shared_ptr<V8DebuggerBarrier, *mut V8DebuggerBarrier>,
         embedderState: *mut V8EmbedderState,
     ) -> *mut Self {
         let _debuggerBarrier = rt::guard(&raw mut debuggerBarrier);
@@ -191,7 +190,7 @@ impl V8InspectorSessionImpl {
                 channel,
                 state,
                 clientTrustLevel,
-                shared_ptr_V8DebuggerBarrier::__Cr_new_shared_ptr_V8DebuggerBarrier_ref_41c47(&raw mut debuggerBarrier),
+                shared_ptr::<V8DebuggerBarrier, *mut V8DebuggerBarrier>::__Cr_new_T_8c1f9(&raw mut debuggerBarrier),
                 {
                     *t_2.p() = V8EmbedderState::new_V8EmbedderState_ref(embedderState);
                     t_2.live()
@@ -209,7 +208,7 @@ impl V8InspectorSessionImpl {
         channel: *mut V8Inspector_ManagedChannel,
         savedState: StringView,
         clientTrustLevel: V8Inspector_ClientTrustLevel,
-        mut debuggerBarrier: shared_ptr_V8DebuggerBarrier,
+        mut debuggerBarrier: shared_ptr<V8DebuggerBarrier, *mut V8DebuggerBarrier>,
         embedderState: *mut V8EmbedderState,
     ) {
         let _debuggerBarrier = rt::guard(&raw mut debuggerBarrier);
@@ -220,7 +219,7 @@ impl V8InspectorSessionImpl {
         (*this).m_contextGroupId = contextGroupId;
         (*this).m_sessionId = sessionId;
         (*this).m_inspector = inspector;
-        BasicPersistent_ManagedChannel_c866::ctor(
+        BasicPersistent::<V8Inspector_ManagedChannel, StrongPersistentPolicy>::ctor_ManagedChannel_ptr(
             &raw mut (*this).m_channel,
             channel,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c0f8d.p() }),
@@ -228,16 +227,17 @@ impl V8InspectorSessionImpl {
         (*this).m_customObjectFormatterEnabled = false;
         UberDispatcher::ctor(&raw mut (*this).m_dispatcher, &raw mut (*this).base_FrontendChannel);
         (*this).m_state = ParseState(savedState);
-        (*this).m_runtimeAgent = unique_ptr_V8RuntimeAgentImpl::new_7be6(std::ptr::null_mut::<rt::c_void>());
-        (*this).m_debuggerAgent = unique_ptr_V8DebuggerAgentImpl::new_385f(std::ptr::null_mut::<rt::c_void>());
-        (*this).m_heapProfilerAgent = unique_ptr_V8HeapProfilerAgentImpl::new_b607(std::ptr::null_mut::<rt::c_void>());
-        (*this).m_profilerAgent = unique_ptr_V8ProfilerAgentImpl::new_5e9a(std::ptr::null_mut::<rt::c_void>());
-        (*this).m_consoleAgent = unique_ptr_V8ConsoleAgentImpl::new_19cb(std::ptr::null_mut::<rt::c_void>());
-        (*this).m_schemaAgent = unique_ptr_V8SchemaAgentImpl::new_6718(std::ptr::null_mut::<rt::c_void>());
+        (*this).m_runtimeAgent = unique_ptr_V8RuntimeAgentImpl::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        (*this).m_debuggerAgent = unique_ptr_V8DebuggerAgentImpl::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        (*this).m_heapProfilerAgent =
+            unique_ptr_V8HeapProfilerAgentImpl::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        (*this).m_profilerAgent = unique_ptr_V8ProfilerAgentImpl::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        (*this).m_consoleAgent = unique_ptr_V8ConsoleAgentImpl::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        (*this).m_schemaAgent = unique_ptr_V8SchemaAgentImpl::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         (*this).m_inspectedObjects = vector_unique_ptr_Inspectable::new();
         (*this).use_binary_protocol_ = false;
         (*this).m_clientTrustLevel = clientTrustLevel;
-        (*this).m_weakThis = weak_ptr_V8InspectorSessionImpl::new();
+        (*this).m_weakThis = weak_ptr::<Self>::new();
         {
             rt::temp!(t_1, String16);
             DictionaryValue::getBoolean(
@@ -258,9 +258,9 @@ impl V8InspectorSessionImpl {
                 this,
                 &raw mut (*this).base_FrontendChannel,
                 Self::agentState(this, t_3.live()),
-                shared_ptr_V8DebuggerBarrier::__Cr_new_shared_ptr_V8DebuggerBarrier_ref_41c47(&raw mut debuggerBarrier),
+                shared_ptr::<V8DebuggerBarrier, *mut V8DebuggerBarrier>::__Cr_new_T_8c1f9(&raw mut debuggerBarrier),
             );
-            unique_ptr_V8RuntimeAgentImpl::reset(&raw mut (*this).m_runtimeAgent, p_2);
+            unique_ptr_V8RuntimeAgentImpl::reset_V8RuntimeAgentImpl_ptr(&raw mut (*this).m_runtimeAgent, p_2);
         }
         Dispatcher::wire(&raw mut (*this).m_dispatcher, (*this).m_runtimeAgent.get() as *mut Backend);
         {
@@ -277,13 +277,11 @@ impl V8InspectorSessionImpl {
                 &raw mut (*this).base_FrontendChannel,
                 Self::agentState(this, t_5.live()),
                 {
-                    *t_6.p() = vector_V8URLBreakpoint::new_vector_V8URLBreakpoint_ref(
-                        &raw mut (*embedderState).urlBreakpoints,
-                    );
+                    *t_6.p() = vector_V8URLBreakpoint::__Cr_new_T_8c437(&raw mut (*embedderState).urlBreakpoints);
                     t_6.live()
                 },
             );
-            unique_ptr_V8DebuggerAgentImpl::reset(&raw mut (*this).m_debuggerAgent, p_4);
+            unique_ptr_V8DebuggerAgentImpl::reset_V8DebuggerAgentImpl_ptr(&raw mut (*this).m_debuggerAgent, p_4);
         }
         crate::gen_::src::inspector::protocol::Debugger::Dispatcher::wire(
             &raw mut (*this).m_dispatcher,
@@ -302,7 +300,7 @@ impl V8InspectorSessionImpl {
                 &raw mut (*this).base_FrontendChannel,
                 Self::agentState(this, t_8.live()),
             );
-            unique_ptr_V8ConsoleAgentImpl::reset(&raw mut (*this).m_consoleAgent, p_7);
+            unique_ptr_V8ConsoleAgentImpl::reset_V8ConsoleAgentImpl_ptr(&raw mut (*this).m_consoleAgent, p_7);
         }
         crate::gen_::src::inspector::protocol::Console::Dispatcher::wire(
             &raw mut (*this).m_dispatcher,
@@ -322,7 +320,7 @@ impl V8InspectorSessionImpl {
                     &raw mut (*this).base_FrontendChannel,
                     Self::agentState(this, t_10.live()),
                 );
-                unique_ptr_V8ProfilerAgentImpl::reset(&raw mut (*this).m_profilerAgent, p_9);
+                unique_ptr_V8ProfilerAgentImpl::reset_V8ProfilerAgentImpl_ptr(&raw mut (*this).m_profilerAgent, p_9);
             }
             crate::gen_::src::inspector::protocol::Profiler::Dispatcher::wire(
                 &raw mut (*this).m_dispatcher,
@@ -341,7 +339,10 @@ impl V8InspectorSessionImpl {
                     &raw mut (*this).base_FrontendChannel,
                     Self::agentState(this, t_12.live()),
                 );
-                unique_ptr_V8HeapProfilerAgentImpl::reset(&raw mut (*this).m_heapProfilerAgent, p_11);
+                unique_ptr_V8HeapProfilerAgentImpl::reset_V8HeapProfilerAgentImpl_ptr(
+                    &raw mut (*this).m_heapProfilerAgent,
+                    p_11,
+                );
             }
             crate::gen_::src::inspector::protocol::HeapProfiler::Dispatcher::wire(
                 &raw mut (*this).m_dispatcher,
@@ -360,7 +361,7 @@ impl V8InspectorSessionImpl {
                     &raw mut (*this).base_FrontendChannel,
                     Self::agentState(this, t_14.live()),
                 );
-                unique_ptr_V8SchemaAgentImpl::reset(&raw mut (*this).m_schemaAgent, p_13);
+                unique_ptr_V8SchemaAgentImpl::reset_V8SchemaAgentImpl_ptr(&raw mut (*this).m_schemaAgent, p_13);
             }
             crate::gen_::src::inspector::protocol::Schema::Dispatcher::wire(
                 &raw mut (*this).m_dispatcher,
@@ -425,17 +426,19 @@ impl V8InspectorSessionImpl {
             }
             V8InspectorImpl::disconnect((*this).m_inspector, this);
         }
-        weak_ptr_V8InspectorSessionImpl::dtor(&raw mut (*this).m_weakThis);
-        vector_unique_ptr_Inspectable::dtor(&raw mut (*this).m_inspectedObjects);
-        unique_ptr_V8SchemaAgentImpl::dtor(&raw mut (*this).m_schemaAgent);
-        unique_ptr_V8ConsoleAgentImpl::dtor(&raw mut (*this).m_consoleAgent);
-        unique_ptr_V8ProfilerAgentImpl::dtor(&raw mut (*this).m_profilerAgent);
-        unique_ptr_V8HeapProfilerAgentImpl::dtor(&raw mut (*this).m_heapProfilerAgent);
-        unique_ptr_V8DebuggerAgentImpl::dtor(&raw mut (*this).m_debuggerAgent);
-        unique_ptr_V8RuntimeAgentImpl::dtor(&raw mut (*this).m_runtimeAgent);
-        unique_ptr_DictionaryValue::dtor(&raw mut (*this).m_state);
+        weak_ptr::<Self>::dtor(&raw mut (*this).m_weakThis);
+        vector_unique_ptr_Inspectable::__Cr_dtor_fc962(&raw mut (*this).m_inspectedObjects);
+        unique_ptr_V8SchemaAgentImpl::__Cr_dtor_e7f77(&raw mut (*this).m_schemaAgent);
+        unique_ptr_V8ConsoleAgentImpl::__Cr_dtor_0eeda(&raw mut (*this).m_consoleAgent);
+        unique_ptr_V8ProfilerAgentImpl::__Cr_dtor_1f9d9(&raw mut (*this).m_profilerAgent);
+        unique_ptr_V8HeapProfilerAgentImpl::__Cr_dtor_3b130(&raw mut (*this).m_heapProfilerAgent);
+        unique_ptr_V8DebuggerAgentImpl::__Cr_dtor_d9835(&raw mut (*this).m_debuggerAgent);
+        unique_ptr_V8RuntimeAgentImpl::__Cr_dtor_6161c(&raw mut (*this).m_runtimeAgent);
+        unique_ptr_DictionaryValue::__Cr_dtor_711f2(&raw mut (*this).m_state);
         UberDispatcher::dtor(&raw mut (*this).m_dispatcher);
-        BasicPersistent_ManagedChannel_c866::dtor(&raw mut (*this).m_channel);
+        BasicPersistent::<V8Inspector_ManagedChannel, StrongPersistentPolicy>::internal_dtor_5e6fd(
+            &raw mut (*this).m_channel,
+        );
         FrontendChannel::dtor(&raw mut (*this).base_FrontendChannel);
         V8InspectorSession::dtor(this as *mut V8InspectorSession);
     }
@@ -460,25 +463,27 @@ impl V8InspectorSessionImpl {
         mut message: unique_ptr_Serializable,
     ) -> unique_ptr_StringBuffer {
         let _message = rt::guard(&raw mut message);
-        rt::local!(cbor, vector_u8);
+        rt::local!(cbor, vector_JsType);
         Serializable::Serialize(cbor, message.op_arrow());
         let _cbor = rt::guard(cbor);
         if (*this).use_binary_protocol_ {
-            return StringBufferFrom_vector_u8(&mut rt::scoped(vector_u8::new_vector_u8_ref(cbor)).0);
+            return StringBufferFrom_vector_u8(&mut rt::scoped(vector_JsType::__Cr_new_T_8c437(cbor)).0);
         }
-        let mut json = vector_u8::new();
+        let mut json = vector_JsType::new();
         let _json = rt::guard(&raw mut json);
         rt::check!(
-            ConvertCBORToJSON_vector_u8_ptr(SpanFrom_vector_u8_void(cbor), &raw mut json).ok(),
+            ConvertCBORToJSON_vector_u8_ptr(SpanFrom_T::<u8>(cbor), &raw mut json).ok(),
             V8_Fatal,
             c"ConvertCBORToJSON(SpanFrom(cbor), &json).ok()"
         );
-        StringBufferFrom_vector_u8(&mut rt::scoped(vector_u8::new_vector_u8_ref(&raw mut json)).0)
+        StringBufferFrom_vector_u8(&mut rt::scoped(vector_JsType::__Cr_new_T_8c437(&raw mut json)).0)
     }
 
     pub unsafe fn SendProtocolResponse(this: *mut Self, callId: i32, mut message: unique_ptr_Serializable) {
         let _message = rt::guard(&raw mut message);
-        let this_1 = BasicPersistent_ManagedChannel_c866::op_arrow(&raw const (*this).m_channel);
+        let this_1 = BasicPersistent::<V8Inspector_ManagedChannel, StrongPersistentPolicy>::op_arrow(
+            &raw const (*this).m_channel,
+        );
         ((**(this_1 as *const *const V8Inspector_ManagedChannel_vtable)).sendResponse)(
             this_1,
             callId,
@@ -488,7 +493,9 @@ impl V8InspectorSessionImpl {
 
     pub unsafe fn SendProtocolNotification(this: *mut Self, mut message: unique_ptr_Serializable) {
         let _message = rt::guard(&raw mut message);
-        let this_1 = BasicPersistent_ManagedChannel_c866::op_arrow(&raw const (*this).m_channel);
+        let this_1 = BasicPersistent::<V8Inspector_ManagedChannel, StrongPersistentPolicy>::op_arrow(
+            &raw const (*this).m_channel,
+        );
         ((**(this_1 as *const *const V8Inspector_ManagedChannel_vtable)).sendNotification)(
             this_1,
             rt::same_bytes(Self::serializeForFrontend(this, unique_ptr_Serializable::new(&raw mut message))),
@@ -496,7 +503,9 @@ impl V8InspectorSessionImpl {
     }
 
     pub unsafe fn FlushProtocolNotifications(this: *mut Self) {
-        let this_1 = BasicPersistent_ManagedChannel_c866::op_arrow(&raw const (*this).m_channel);
+        let this_1 = BasicPersistent::<V8Inspector_ManagedChannel, StrongPersistentPolicy>::op_arrow(
+            &raw const (*this).m_channel,
+        );
         ((**(this_1 as *const *const V8Inspector_ManagedChannel_vtable)).flushProtocolNotifications)(this_1);
     }
 
@@ -507,15 +516,12 @@ impl V8InspectorSessionImpl {
     }
 
     pub unsafe fn discardInjectedScripts(this: *mut Self) {
-        vector_unique_ptr_Inspectable::clear(&raw mut (*this).m_inspectedObjects);
+        vector_unique_ptr_Inspectable::__Cr_clear_da3f7(&raw mut (*this).m_inspectedObjects);
         let mut sessionId = (*this).m_sessionId;
         {
-            rt::temp!(t_1, __Cr_function_fn_0f91b);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut InspectedContext>);
             V8InspectorImpl::forEachContext((*this).m_inspector, (*this).m_contextGroupId, {
-                __Cr_function_fn_0f91b::__Cr_ctor_Lambda_void_Lambda_647_6b378(
-                    t_1.p(),
-                    V8InspectorSessionImpl_discardInjectedScripts_Lambda { sessionId: &raw mut sessionId },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut InspectedContext>::__Cr_ctor_Lambda_void_Lambda_647_6b378(t_1.p(), V8InspectorSessionImpl_discardInjectedScripts_Lambda { sessionId: &raw mut sessionId });
                 t_1.live()
             });
         }
@@ -544,29 +550,32 @@ impl V8InspectorSessionImpl {
         ret: *mut DispatchResponse,
         this: *mut Self,
         contextId: i32,
-        injectedScript: *mut shared_ptr_InjectedScript,
-        inspectedContext: *mut shared_ptr_InspectedContext,
+        injectedScript: *mut shared_ptr<InjectedScript, *mut InjectedScript>,
+        inspectedContext: *mut shared_ptr<InspectedContext, *mut InspectedContext>,
     ) {
-        shared_ptr_InjectedScript::__Cr_op_assign_shared_ptr_InjectedScript_ref_510aa(
+        shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_op_assign_T_9eac1(
             injectedScript,
-            &mut rt::scoped(shared_ptr_InjectedScript::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0,
+            &mut rt::scoped(shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_mutrtcvoid_870db(
+                std::ptr::null_mut::<rt::c_void>(),
+            ))
+            .0,
         );
         let mut context = V8InspectorImpl::getContext_i32((*this).m_inspector, (*this).m_contextGroupId, contextId);
         let _context = rt::guard(&raw mut context);
-        if !context.to_bool() {
+        if !context.__Cr_to_bool_const_8afed() {
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Cannot find context with specified id".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"Cannot find context with specified id".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
         }
-        shared_ptr_InjectedScript::__Cr_op_assign_shared_ptr_InjectedScript_ref_510aa(
+        shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_op_assign_T_9eac1(
             injectedScript,
             &mut rt::scoped(InspectedContext::getInjectedScript(context.op_arrow(), (*this).m_sessionId)).0,
         );
-        if !(*injectedScript).to_bool() {
-            shared_ptr_InjectedScript::__Cr_op_assign_shared_ptr_InjectedScript_ref_510aa(
+        if !(*injectedScript).__Cr_to_bool_const_8afed() {
+            shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_op_assign_T_9eac1(
                 injectedScript,
                 &mut rt::scoped(InspectedContext::createInjectedScript(context.op_arrow(), (*this).m_sessionId)).0,
             );
@@ -575,10 +584,7 @@ impl V8InspectorSessionImpl {
             }
         }
         if !inspectedContext.is_null() {
-            shared_ptr_InspectedContext::__Cr_op_assign_shared_ptr_InspectedContext_ref_ca792(
-                inspectedContext,
-                context,
-            );
+            shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_op_assign_T_ad9e7(inspectedContext, context);
         }
         DispatchResponse::Success(ret);
     }
@@ -595,13 +601,13 @@ impl V8InspectorSessionImpl {
         ret: *mut DispatchResponse,
         this: *mut Self,
         objectId: *mut RemoteObjectIdBase,
-        injectedScript: *mut shared_ptr_InjectedScript,
-        inspectedContext: *mut shared_ptr_InspectedContext,
+        injectedScript: *mut shared_ptr<InjectedScript, *mut InjectedScript>,
+        inspectedContext: *mut shared_ptr<InspectedContext, *mut InspectedContext>,
     ) {
         if (*objectId).isolateId() != Self::isolateId(this) {
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Cannot find context with specified id".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"Cannot find context with specified id".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -620,12 +626,9 @@ impl V8InspectorSessionImpl {
     pub unsafe fn releaseObjectGroup_String16_ref(this: *mut Self, objectGroup: *const String16) {
         let mut sessionId = (*this).m_sessionId;
         {
-            rt::temp!(t_1, __Cr_function_fn_0f91b);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut InspectedContext>);
             V8InspectorImpl::forEachContext((*this).m_inspector, (*this).m_contextGroupId, {
-                __Cr_function_fn_0f91b::__Cr_ctor_Lambda_void_Lambda_647_0c03d(
-                    t_1.p(),
-                    V8InspectorSessionImpl_releaseObjectGroup_Lambda { objectGroup, sessionId: &raw mut sessionId },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut InspectedContext>::__Cr_ctor_Lambda_void_Lambda_647_0c03d(t_1.p(), V8InspectorSessionImpl_releaseObjectGroup_Lambda { objectGroup, sessionId: &raw mut sessionId });
                 t_1.live()
             });
         }
@@ -651,7 +654,7 @@ impl V8InspectorSessionImpl_releaseObjectGroup_Lambda {
     pub unsafe fn call(this: *const Self, context: *mut InspectedContext) {
         let mut injectedScript = InspectedContext::getInjectedScript(context, *(*this).sessionId);
         let _injectedScript = rt::guard(&raw mut injectedScript);
-        if injectedScript.to_bool() {
+        if injectedScript.__Cr_to_bool_const_8afed() {
             InjectedScript::releaseObjectGroup(injectedScript.op_arrow(), (*this).objectGroup);
         }
     }
@@ -662,8 +665,8 @@ impl V8InspectorSessionImpl {
         this: *mut Self,
         error: *mut unique_ptr_StringBuffer,
         objectId: StringView,
-        object: *mut Local_Value,
-        context: *mut Local_Context,
+        object: *mut Local<crate::include::v8_value::Value>,
+        context: *mut Local<Context>,
         objectGroup: *mut unique_ptr_StringBuffer,
     ) -> bool {
         rt::local!(objectGroupString, String16);
@@ -685,13 +688,13 @@ impl V8InspectorSessionImpl {
         let _response = rt::guard(response);
         if DispatchResponse::IsError(response) {
             if !error.is_null() {
-                let msg: *const string = DispatchResponse::Message(response);
+                let msg = DispatchResponse::Message(response);
                 {
                     rt::temp!(t_2, String16);
                     rt::temp!(t_3, unique_ptr_StringBuffer);
-                    String16::fromUTF8(t_2.p(), string::data_const(msg), string::size(msg));
+                    String16::fromUTF8(t_2.p(), string::__Cr_data_const_40dc9(msg), string::__Cr_size_const_a6eef(msg));
                     *t_3.p() = StringBufferFrom(t_2.live());
-                    unique_ptr_StringBuffer::op_assign(error, t_3.live());
+                    unique_ptr_StringBuffer::op_assign_unique_ptr_StringBuffer_ref(error, t_3.live());
                 }
             }
             return false;
@@ -702,7 +705,7 @@ impl V8InspectorSessionImpl {
                 rt::temp!(t_5, unique_ptr_StringBuffer);
                 String16::v8_inspector_ctor_String16_ref_63135(t_4.p(), objectGroupString);
                 *t_5.p() = StringBufferFrom(t_4.live());
-                unique_ptr_StringBuffer::op_assign(objectGroup, t_5.live());
+                unique_ptr_StringBuffer::op_assign_unique_ptr_StringBuffer_ref(objectGroup, t_5.live());
             }
         }
         true
@@ -712,11 +715,11 @@ impl V8InspectorSessionImpl {
         ret: *mut DispatchResponse,
         this: *mut Self,
         objectId: *const String16,
-        object: *mut Local_Value,
-        context: *mut Local_Context,
+        object: *mut Local<crate::include::v8_value::Value>,
+        context: *mut Local<Context>,
         objectGroup: *mut String16,
     ) {
-        let mut remoteId = unique_ptr_RemoteObjectId::new_default_delete_RemoteObjectId_0();
+        let mut remoteId = unique_ptr_RemoteObjectId::new_157();
         let _remoteId = rt::guard(&raw mut remoteId);
         rt::local!(response, DispatchResponse);
         RemoteObjectId::parse(response, objectId, &raw mut remoteId);
@@ -725,9 +728,9 @@ impl V8InspectorSessionImpl {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
-        let mut injectedScript = shared_ptr_InjectedScript::new();
+        let mut injectedScript = shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_2f63b();
         let _injectedScript = rt::guard(&raw mut injectedScript);
-        let mut inspectedContext = shared_ptr_InspectedContext::new();
+        let mut inspectedContext = shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_new_2f63b();
         let _inspectedContext = rt::guard(&raw mut inspectedContext);
         {
             rt::temp!(t_1, DispatchResponse);
@@ -746,12 +749,7 @@ impl V8InspectorSessionImpl {
         }
         {
             rt::temp!(t_2, DispatchResponse);
-            InjectedScript::findObject(
-                t_2.p(),
-                injectedScript.op_arrow(),
-                remoteId.op_deref_RemoteObjectId_ptr_0(),
-                object,
-            );
+            InjectedScript::findObject(t_2.p(), injectedScript.op_arrow(), remoteId.op_deref(), object);
             DispatchResponse::op_assign(response, t_2.live());
         }
         if !DispatchResponse::IsSuccess(response) {
@@ -762,11 +760,7 @@ impl V8InspectorSessionImpl {
         if !objectGroup.is_null() {
             {
                 rt::temp!(t_3, String16);
-                InjectedScript::objectGroupName(
-                    t_3.p(),
-                    injectedScript.op_arrow(),
-                    remoteId.op_deref_RemoteObjectId_ptr_0(),
-                );
+                InjectedScript::objectGroupName(t_3.p(), injectedScript.op_arrow(), remoteId.op_deref());
                 String16::v8_inspector_op_assign_String16_ref_3cee2(objectGroup, t_3.live());
             }
         }
@@ -775,8 +769,8 @@ impl V8InspectorSessionImpl {
 
     pub unsafe fn wrapObject(
         this: *mut Self,
-        context: Local_Context,
-        value: Local_Value,
+        context: Local<Context>,
+        value: Local<crate::include::v8_value::Value>,
         groupName: StringView,
         generatePreview: bool,
     ) -> __Cr_unique_ptr_RemoteObject_1e809 {
@@ -789,14 +783,14 @@ impl V8InspectorSessionImpl {
 
     pub unsafe fn wrapObject_String16_ref(
         this: *mut Self,
-        context: Local_Context,
-        value: Local_Value,
+        context: Local<Context>,
+        value: Local<crate::include::v8_value::Value>,
         groupName: *const String16,
         generatePreview: bool,
     ) -> __Cr_unique_ptr_RemoteObject_46b3c {
-        let mut injectedScript = shared_ptr_InjectedScript::new();
+        let mut injectedScript = shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_2f63b();
         let _injectedScript = rt::guard(&raw mut injectedScript);
-        let mut inspectedContext = shared_ptr_InspectedContext::new();
+        let mut inspectedContext = shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_new_2f63b();
         let _inspectedContext = rt::guard(&raw mut inspectedContext);
         {
             rt::temp!(t_1, DispatchResponse);
@@ -809,12 +803,10 @@ impl V8InspectorSessionImpl {
             );
             t_1.live();
         }
-        if !injectedScript.to_bool() {
-            return __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+        if !injectedScript.__Cr_to_bool_const_8afed() {
+            return __Cr_unique_ptr_RemoteObject_46b3c::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        let mut result = __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0();
+        let mut result = __Cr_unique_ptr_RemoteObject_46b3c::new_157();
         let _result = rt::guard(&raw mut result);
         rt::local!(response, DispatchResponse);
         {
@@ -833,7 +825,7 @@ impl V8InspectorSessionImpl {
                                 mode: wrap_mode::kPreview,
                                 serializationOptions: WrapSerializationOptions {
                                     maxDepth: kMaxInt,
-                                    additionalParameters: Global_Object::new(),
+                                    additionalParameters: Global::<Object>::new(),
                                 },
                             };
                             t_3.live()
@@ -844,7 +836,7 @@ impl V8InspectorSessionImpl {
                                 mode: wrap_mode::kIdOnly,
                                 serializationOptions: WrapSerializationOptions {
                                     maxDepth: kMaxInt,
-                                    additionalParameters: Global_Object::new(),
+                                    additionalParameters: Global::<Object>::new(),
                                 },
                             };
                             t_4.live()
@@ -860,22 +852,20 @@ impl V8InspectorSessionImpl {
         // custom formatter terminated execution. Don't return the partial result in
         // that case, so that callers don't continue to call into V8.
         if !DispatchResponse::IsSuccess(response) {
-            return __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            return __Cr_unique_ptr_RemoteObject_46b3c::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         __Cr_unique_ptr_RemoteObject_46b3c::new(&raw mut result)
     }
 
     pub unsafe fn wrapTable(
         this: *mut Self,
-        context: Local_Context,
-        table: Local_Object,
-        columns: MaybeLocal_Array,
+        context: Local<Context>,
+        table: Local<Object>,
+        columns: MaybeLocal<Array>,
     ) -> __Cr_unique_ptr_RemoteObject_46b3c {
-        let mut injectedScript = shared_ptr_InjectedScript::new();
+        let mut injectedScript = shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_2f63b();
         let _injectedScript = rt::guard(&raw mut injectedScript);
-        let mut inspectedContext = shared_ptr_InspectedContext::new();
+        let mut inspectedContext = shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_new_2f63b();
         let _inspectedContext = rt::guard(&raw mut inspectedContext);
         {
             rt::temp!(t_1, DispatchResponse);
@@ -888,10 +878,8 @@ impl V8InspectorSessionImpl {
             );
             t_1.live();
         }
-        if !injectedScript.to_bool() {
-            return __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+        if !injectedScript.__Cr_to_bool_const_8afed() {
+            return __Cr_unique_ptr_RemoteObject_46b3c::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         InjectedScript::wrapTable(injectedScript.op_arrow(), table, columns)
     }
@@ -900,15 +888,9 @@ impl V8InspectorSessionImpl {
         (*this).m_customObjectFormatterEnabled = enabled;
         let mut sessionId = (*this).m_sessionId;
         {
-            rt::temp!(t_1, __Cr_function_fn_0f91b);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut InspectedContext>);
             V8InspectorImpl::forEachContext((*this).m_inspector, (*this).m_contextGroupId, {
-                __Cr_function_fn_0f91b::__Cr_ctor_Lambda_void_Lambda_647_1ac3b(
-                    t_1.p(),
-                    V8InspectorSessionImpl_setCustomObjectFormatterEnabled_Lambda {
-                        enabled: &raw mut enabled,
-                        sessionId: &raw mut sessionId,
-                    },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut InspectedContext>::__Cr_ctor_Lambda_void_Lambda_647_1ac3b(t_1.p(), V8InspectorSessionImpl_setCustomObjectFormatterEnabled_Lambda { enabled: &raw mut enabled, sessionId: &raw mut sessionId });
                 t_1.live()
             });
         }
@@ -927,7 +909,7 @@ impl V8InspectorSessionImpl_setCustomObjectFormatterEnabled_Lambda {
     pub unsafe fn call(this: *const Self, context: *mut InspectedContext) {
         let mut injectedScript = InspectedContext::getInjectedScript(context, *(*this).sessionId);
         let _injectedScript = rt::guard(&raw mut injectedScript);
-        if injectedScript.to_bool() {
+        if injectedScript.__Cr_to_bool_const_8afed() {
             InjectedScript::setCustomObjectFormatterEnabled(injectedScript.op_arrow(), *(*this).enabled);
         }
     }
@@ -936,12 +918,9 @@ impl V8InspectorSessionImpl_setCustomObjectFormatterEnabled_Lambda {
 impl V8InspectorSessionImpl {
     pub unsafe fn reportAllContexts(this: *mut Self, mut agent: *mut V8RuntimeAgentImpl) {
         {
-            rt::temp!(t_1, __Cr_function_fn_0f91b);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut InspectedContext>);
             V8InspectorImpl::forEachContext((*this).m_inspector, (*this).m_contextGroupId, {
-                __Cr_function_fn_0f91b::__Cr_ctor_Lambda_void_Lambda_647_beff5(
-                    t_1.p(),
-                    V8InspectorSessionImpl_reportAllContexts_Lambda { agent: &raw mut agent },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut InspectedContext>::__Cr_ctor_Lambda_void_Lambda_647_beff5(t_1.p(), V8InspectorSessionImpl_reportAllContexts_Lambda { agent: &raw mut agent });
                 t_1.live()
             });
         }
@@ -967,9 +946,9 @@ impl V8InspectorSessionImpl {
         Isolate_AllowJavascriptExecutionScope::ctor(allow_script, V8InspectorImpl::isolate((*this).m_inspector));
         let _allow_script = rt::guard(allow_script);
         let _keepAlive = rt::scoped(V8InspectorSessionImpl_KeepSessionAliveScope::new(this));
-        let mut converted_cbor = vector_u8::new();
+        let mut converted_cbor = vector_JsType::new();
         let _converted_cbor = rt::guard(&raw mut converted_cbor);
-        let cbor: span_const_u8 = if IsCBORMessage(message) {
+        let cbor: __Cr_span_af3c9<u8, *const u8> = if IsCBORMessage(message) {
             (*this).use_binary_protocol_ = true;
             {
                 rt::temp!(t_1, String16);
@@ -982,7 +961,7 @@ impl V8InspectorSessionImpl {
                     true,
                 );
             }
-            span_const_u8::new_const_u8_ptr(
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
                 StringView::characters8(&raw const message),
                 StringView::length(&raw const message),
             )
@@ -994,7 +973,9 @@ impl V8InspectorSessionImpl {
                 {
                     rt::temp!(t_4, string);
                     rt::temp!(t_3, DispatchResponse);
-                    let this_2 = BasicPersistent_ManagedChannel_c866::op_arrow(&raw const (*this).m_channel);
+                    let this_2 = BasicPersistent::<V8Inspector_ManagedChannel, StrongPersistentPolicy>::op_arrow(
+                        &raw const (*this).m_channel,
+                    );
                     ((**(this_2 as *const *const V8Inspector_ManagedChannel_vtable)).sendNotification)(
                         this_2,
                         rt::same_bytes(Self::serializeForFrontend(
@@ -1011,36 +992,44 @@ impl V8InspectorSessionImpl {
                 }
                 return;
             }
-            SpanFrom_vector_u8_void(&raw const converted_cbor)
+            SpanFrom_T::<u8>(&raw const converted_cbor)
         };
         rt::local!(associated_data_copy, string);
         string::ctor(associated_data_copy);
         let _associated_data_copy = rt::guard(associated_data_copy);
-        let associated_data_view: string_view = if StringView::is8Bit(&raw const associated_data) {
-            string_view::new_i8_ptr_usize(
-                StringView::characters8(&raw const associated_data) as *const i8,
-                StringView::length(&raw const associated_data),
-            )
-        } else {
-            {
-                rt::temp!(t_6, String16);
-                rt::temp!(t_5, string);
-                String16::utf8(t_5.p(), {
-                    toString16(t_6.p(), &raw const associated_data);
-                    t_6.live()
-                });
-                string::__Cr_op_assign_string_ref_7549b(associated_data_copy, t_5.live());
-            }
-            string::to_string_view(associated_data_copy)
-        };
+        let associated_data_view: basic_string_view<i8, char_traits_i8> =
+            if StringView::is8Bit(&raw const associated_data) {
+                basic_string_view::<i8, char_traits_i8>::new_T(
+                    StringView::characters8(&raw const associated_data) as *const i8,
+                    StringView::length(&raw const associated_data),
+                )
+            } else {
+                {
+                    rt::temp!(t_6, String16);
+                    rt::temp!(t_5, string);
+                    String16::utf8(t_5.p(), {
+                        toString16(t_6.p(), &raw const associated_data);
+                        t_6.live()
+                    });
+                    string::__Cr_op_assign_string_ref_7549b(associated_data_copy, t_5.live());
+                }
+                string::to_string_view(associated_data_copy)
+            };
         rt::local!(dispatchable, Dispatchable);
-        Dispatchable::ctor(dispatchable, cbor, associated_data_view, &mut rt::scoped(__Cr_function_fn_90cbb::new()).0);
+        Dispatchable::ctor(
+            dispatchable,
+            cbor,
+            associated_data_view,
+            &mut rt::scoped(__Cr_function_fn_90cbb::__Cr_new_0b0d5()).0,
+        );
         let _dispatchable = rt::guard(dispatchable);
         if !Dispatchable::ok(dispatchable) {
             if !Dispatchable::HasCallId(dispatchable) {
                 {
                     rt::temp!(t_8, DispatchResponse);
-                    let this_7 = BasicPersistent_ManagedChannel_c866::op_arrow(&raw const (*this).m_channel);
+                    let this_7 = BasicPersistent::<V8Inspector_ManagedChannel, StrongPersistentPolicy>::op_arrow(
+                        &raw const (*this).m_channel,
+                    );
                     ((**(this_7 as *const *const V8Inspector_ManagedChannel_vtable)).sendNotification)(
                         this_7,
                         rt::same_bytes(Self::serializeForFrontend(
@@ -1055,7 +1044,9 @@ impl V8InspectorSessionImpl {
             } else {
                 {
                     rt::temp!(t_10, DispatchResponse);
-                    let this_9 = BasicPersistent_ManagedChannel_c866::op_arrow(&raw const (*this).m_channel);
+                    let this_9 = BasicPersistent::<V8Inspector_ManagedChannel, StrongPersistentPolicy>::op_arrow(
+                        &raw const (*this).m_channel,
+                    );
                     ((**(this_9 as *const *const V8Inspector_ManagedChannel_vtable)).sendResponse)(
                         this_9,
                         Dispatchable::CallId(dispatchable),
@@ -1074,7 +1065,7 @@ impl V8InspectorSessionImpl {
         UberDispatcher::Dispatch(&raw mut (*this).m_dispatcher, dispatchable);
     }
 
-    pub unsafe fn state(ret: *mut vector_u8, this: *mut Self) {
+    pub unsafe fn state(ret: *mut vector_JsType, this: *mut Self) {
         Serializable::Serialize(ret, (*this).m_state.op_arrow() as *const Serializable);
     }
 
@@ -1086,7 +1077,7 @@ impl V8InspectorSessionImpl {
         let _result = rt::guard(ret);
         let mut i: usize = 0;
         while i < __Cr_vector_unique_ptr_Domain_d7375::size(domains) {
-            __Cr_vector_unique_ptr_Domain_6497c::push_back(
+            __Cr_vector_unique_ptr_Domain_6497c::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(__Cr_unique_ptr_Domain_c2cac::new_Domain_e1be(
                     __Cr_vector_unique_ptr_Domain_d7375::op_index(domains, i),
@@ -1095,20 +1086,20 @@ impl V8InspectorSessionImpl {
             );
             i = i.wrapping_add(1);
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     pub unsafe fn supportedDomainsImpl(ret: *mut __Cr_vector_unique_ptr_Domain_d7375, this: *mut Self) {
         *ret = __Cr_vector_unique_ptr_Domain_d7375::new();
         let _result = rt::guard(ret);
         {
-            rt::temp!(t_3, Domain_DomainBuilder_0);
+            rt::temp!(t_3, Domain_DomainBuilder<0>);
             rt::temp!(t_1, String16);
             rt::temp!(t_2, String16);
             rt::temp!(t_4, __Cr_unique_ptr_Domain_886c1);
             *t_3.p() = Domain::create();
-            *t_4.p() = Domain_DomainBuilder_6::build(Domain_DomainBuilder_2::setVersion(
-                Domain_DomainBuilder_0::setName(t_3.live(), {
+            *t_4.p() = Domain_DomainBuilder::<6>::build(Domain_DomainBuilder::<2>::setVersion(
+                Domain_DomainBuilder::<0>::setName(t_3.live(), {
                     String16::ctor_i8_ptr(t_1.p(), Metainfo_domainName.p() as *const i8);
                     t_1.live()
                 }),
@@ -1117,16 +1108,16 @@ impl V8InspectorSessionImpl {
                     t_2.live()
                 },
             ));
-            __Cr_vector_unique_ptr_Domain_d7375::push_back(ret, t_4.live());
+            __Cr_vector_unique_ptr_Domain_d7375::__Cr_push_back_T_73067(ret, t_4.live());
         }
         {
-            rt::temp!(t_7, Domain_DomainBuilder_0);
+            rt::temp!(t_7, Domain_DomainBuilder<0>);
             rt::temp!(t_5, String16);
             rt::temp!(t_6, String16);
             rt::temp!(t_8, __Cr_unique_ptr_Domain_886c1);
             *t_7.p() = Domain::create();
-            *t_8.p() = Domain_DomainBuilder_6::build(Domain_DomainBuilder_2::setVersion(
-                Domain_DomainBuilder_0::setName(t_7.live(), {
+            *t_8.p() = Domain_DomainBuilder::<6>::build(Domain_DomainBuilder::<2>::setVersion(
+                Domain_DomainBuilder::<0>::setName(t_7.live(), {
                     String16::ctor_i8_ptr(
                         t_5.p(),
                         crate::gen_::src::inspector::protocol::Debugger::Metainfo_domainName.p() as *const i8,
@@ -1141,17 +1132,17 @@ impl V8InspectorSessionImpl {
                     t_6.live()
                 },
             ));
-            __Cr_vector_unique_ptr_Domain_d7375::push_back(ret, t_8.live());
+            __Cr_vector_unique_ptr_Domain_d7375::__Cr_push_back_T_73067(ret, t_8.live());
         }
         if (*this).m_clientTrustLevel == V8Inspector::kFullyTrusted {
             {
-                rt::temp!(t_11, Domain_DomainBuilder_0);
+                rt::temp!(t_11, Domain_DomainBuilder<0>);
                 rt::temp!(t_9, String16);
                 rt::temp!(t_10, String16);
                 rt::temp!(t_12, __Cr_unique_ptr_Domain_886c1);
                 *t_11.p() = Domain::create();
-                *t_12.p() = Domain_DomainBuilder_6::build(Domain_DomainBuilder_2::setVersion(
-                    Domain_DomainBuilder_0::setName(t_11.live(), {
+                *t_12.p() = Domain_DomainBuilder::<6>::build(Domain_DomainBuilder::<2>::setVersion(
+                    Domain_DomainBuilder::<0>::setName(t_11.live(), {
                         String16::ctor_i8_ptr(
                             t_9.p(),
                             crate::gen_::src::inspector::protocol::Profiler::Metainfo_domainName.p() as *const i8,
@@ -1166,16 +1157,16 @@ impl V8InspectorSessionImpl {
                         t_10.live()
                     },
                 ));
-                __Cr_vector_unique_ptr_Domain_d7375::push_back(ret, t_12.live());
+                __Cr_vector_unique_ptr_Domain_d7375::__Cr_push_back_T_73067(ret, t_12.live());
             }
             {
-                rt::temp!(t_15, Domain_DomainBuilder_0);
+                rt::temp!(t_15, Domain_DomainBuilder<0>);
                 rt::temp!(t_13, String16);
                 rt::temp!(t_14, String16);
                 rt::temp!(t_16, __Cr_unique_ptr_Domain_886c1);
                 *t_15.p() = Domain::create();
-                *t_16.p() = Domain_DomainBuilder_6::build(Domain_DomainBuilder_2::setVersion(
-                    Domain_DomainBuilder_0::setName(t_15.live(), {
+                *t_16.p() = Domain_DomainBuilder::<6>::build(Domain_DomainBuilder::<2>::setVersion(
+                    Domain_DomainBuilder::<0>::setName(t_15.live(), {
                         String16::ctor_i8_ptr(
                             t_13.p(),
                             crate::gen_::src::inspector::protocol::HeapProfiler::Metainfo_domainName.p() as *const i8,
@@ -1190,16 +1181,16 @@ impl V8InspectorSessionImpl {
                         t_14.live()
                     },
                 ));
-                __Cr_vector_unique_ptr_Domain_d7375::push_back(ret, t_16.live());
+                __Cr_vector_unique_ptr_Domain_d7375::__Cr_push_back_T_73067(ret, t_16.live());
             }
             {
-                rt::temp!(t_19, Domain_DomainBuilder_0);
+                rt::temp!(t_19, Domain_DomainBuilder<0>);
                 rt::temp!(t_17, String16);
                 rt::temp!(t_18, String16);
                 rt::temp!(t_20, __Cr_unique_ptr_Domain_886c1);
                 *t_19.p() = Domain::create();
-                *t_20.p() = Domain_DomainBuilder_6::build(Domain_DomainBuilder_2::setVersion(
-                    Domain_DomainBuilder_0::setName(t_19.live(), {
+                *t_20.p() = Domain_DomainBuilder::<6>::build(Domain_DomainBuilder::<2>::setVersion(
+                    Domain_DomainBuilder::<0>::setName(t_19.live(), {
                         String16::ctor_i8_ptr(
                             t_17.p(),
                             crate::gen_::src::inspector::protocol::Schema::Metainfo_domainName.p() as *const i8,
@@ -1214,25 +1205,25 @@ impl V8InspectorSessionImpl {
                         t_18.live()
                     },
                 ));
-                __Cr_vector_unique_ptr_Domain_d7375::push_back(ret, t_20.live());
+                __Cr_vector_unique_ptr_Domain_d7375::__Cr_push_back_T_73067(ret, t_20.live());
             }
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 
-    pub unsafe fn addInspectedObject(this: *mut Self, mut inspectable: unique_ptr_Inspectable) {
+    pub unsafe fn addInspectedObject(this: *mut Self, mut inspectable: __Cr_unique_ptr_Inspectable_231ba) {
         let _inspectable = rt::guard(&raw mut inspectable);
-        vector_unique_ptr_Inspectable::insert(
+        vector_unique_ptr_Inspectable::insert___wrap_iter_const_unique_ptr_Inspectable_ptr(
             &raw mut (*this).m_inspectedObjects,
-            __wrap_iter_const_unique_ptr_Inspectable_ptr::new_unique_ptr_Inspectable_ptr_0(
-                vector_unique_ptr_Inspectable::begin(&raw mut (*this).m_inspectedObjects),
-            ),
+            __wrap_iter::<*const __Cr_unique_ptr_Inspectable_231ba>::new_T_56(vector_unique_ptr_Inspectable::begin(
+                &raw mut (*this).m_inspectedObjects,
+            )),
             &raw mut inspectable,
         );
         if vector_unique_ptr_Inspectable::size(&raw const (*this).m_inspectedObjects)
             > Self::kInspectedObjectBufferSize as usize
         {
-            vector_unique_ptr_Inspectable::resize(
+            vector_unique_ptr_Inspectable::__Cr_resize_usize_2ecf9(
                 &raw mut (*this).m_inspectedObjects,
                 Self::kInspectedObjectBufferSize as usize,
             );
@@ -1247,7 +1238,7 @@ impl V8InspectorSessionImpl {
     }
 
     pub unsafe fn schedulePauseOnNextStatement(this: *mut Self, breakReason: StringView, breakDetails: StringView) {
-        let mut cbor = vector_u8::new();
+        let mut cbor = vector_JsType::new();
         let _cbor = rt::guard(&raw mut cbor);
         ConvertToCBOR(breakDetails, &raw mut cbor);
         {
@@ -1259,8 +1250,8 @@ impl V8InspectorSessionImpl {
                     t_1.live()
                 },
                 DictionaryValue::cast_unique_ptr_Value(Value::parseBinary(
-                    vector_u8::data(&raw mut cbor),
-                    vector_u8::size(&raw const cbor),
+                    vector_JsType::data(&raw mut cbor),
+                    vector_JsType::size(&raw const cbor),
                 )),
             );
         }
@@ -1271,7 +1262,7 @@ impl V8InspectorSessionImpl {
     }
 
     pub unsafe fn breakProgram(this: *mut Self, breakReason: StringView, breakDetails: StringView) {
-        let mut cbor = vector_u8::new();
+        let mut cbor = vector_JsType::new();
         let _cbor = rt::guard(&raw mut cbor);
         ConvertToCBOR(breakDetails, &raw mut cbor);
         {
@@ -1283,8 +1274,8 @@ impl V8InspectorSessionImpl {
                     t_1.live()
                 },
                 DictionaryValue::cast_unique_ptr_Value(Value::parseBinary(
-                    vector_u8::data(&raw mut cbor),
-                    vector_u8::size(&raw const cbor),
+                    vector_JsType::data(&raw mut cbor),
+                    vector_JsType::size(&raw const cbor),
                 )),
             );
         }
@@ -1310,7 +1301,7 @@ impl V8InspectorSessionImpl {
             V8DebuggerAgentImpl::resume(
                 t_1.p(),
                 this_2,
-                optional_bool::__Cr_new_bool_ref_0_bool_ref_389_2c49b(terminateOnResume),
+                __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(terminateOnResume),
             );
             t_1.live();
         }
@@ -1323,8 +1314,8 @@ impl V8InspectorSessionImpl {
             V8DebuggerAgentImpl::stepOver(
                 t_1.p(),
                 this_2,
-                unique_ptr_vector_unique_ptr_LocationRange::new_d921(),
-                unique_ptr_vector_unique_ptr_LocationRange::new_d921(),
+                unique_ptr_vector_unique_ptr_LocationRange::new_157(),
+                unique_ptr_vector_unique_ptr_LocationRange::new_157(),
             );
             t_1.live();
         }
@@ -1363,7 +1354,7 @@ impl V8InspectorSessionImpl {
         let _result = rt::guard(ret);
         let mut i: usize = 0;
         while i < __Cr_vector_unique_ptr_SearchMatch_c7530::size(matches) {
-            __Cr_vector_unique_ptr_SearchMatch_93a89::push_back(
+            __Cr_vector_unique_ptr_SearchMatch_93a89::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(__Cr_unique_ptr_SearchMatch_25ae3::new_SearchMatch_5850(
                     __Cr_vector_unique_ptr_SearchMatch_c7530::op_index(matches, i),
@@ -1372,7 +1363,7 @@ impl V8InspectorSessionImpl {
             );
             i = i.wrapping_add(1);
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     pub unsafe fn triggerPreciseCoverageDeltaUpdate(this: *mut Self, occasion: StringView) {
@@ -1389,7 +1380,7 @@ impl V8InspectorSessionImpl {
 
     pub unsafe fn evaluate(
         this: *mut Self,
-        context: Local_Context,
+        context: Local<Context>,
         expression: StringView,
         includeCommandLineAPI: bool,
     ) -> V8InspectorSession_EvaluateResult {
@@ -1406,7 +1397,7 @@ impl V8InspectorSessionImpl {
         } {
             return V8InspectorSession_EvaluateResult {
                 type_: v8_inspector_session_evaluate_result_result_type::kNotRun,
-                value: Local_Value::new(),
+                value: Local::<crate::include::v8_value::Value>::new(),
             };
         }
         // Temporarily allow eval.
@@ -1415,7 +1406,7 @@ impl V8InspectorSessionImpl {
         if includeCommandLineAPI {
             InjectedScript_Scope::installCommandLineAPI(scope as *mut InjectedScript_Scope);
         }
-        let maybeResultValue: MaybeLocal_Value = {
+        let maybeResultValue: MaybeLocal<crate::include::v8_value::Value> = {
             rt::local!(microtasksScope, MicrotasksScope);
             MicrotasksScope::ctor(
                 microtasksScope,
@@ -1430,21 +1421,24 @@ impl V8InspectorSessionImpl {
         if TryCatch::HasCaught(InjectedScript_Scope::tryCatch(scope as *const InjectedScript_Scope)) {
             return V8InspectorSession_EvaluateResult {
                 type_: v8_inspector_session_evaluate_result_result_type::kException,
-                value: EscapableHandleScope::Escape_Value(
+                value: EscapableHandleScope::Escape::<crate::include::v8_value::Value>(
                     handleScope,
                     TryCatch::Exception(InjectedScript_Scope::tryCatch(scope as *const InjectedScript_Scope)),
                 ),
             };
         }
-        let mut result = Local_Value::new();
+        let mut result = Local::<crate::include::v8_value::Value>::new();
         rt::check!(
-            MaybeLocal_Value::ToLocal_Value(&raw const maybeResultValue, &raw mut result),
+            MaybeLocal::<crate::include::v8_value::Value>::v8_ToLocal_T_const_756_2b9e9(
+                &raw const maybeResultValue,
+                &raw mut result
+            ),
             V8_Fatal,
             c"maybeResultValue.ToLocal(&result)"
         );
         V8InspectorSession_EvaluateResult {
             type_: v8_inspector_session_evaluate_result_result_type::kSuccess,
-            value: EscapableHandleScope::Escape_Value(handleScope, result),
+            value: EscapableHandleScope::Escape::<crate::include::v8_value::Value>(handleScope, result),
         }
     }
 
@@ -1459,7 +1453,7 @@ pub struct V8InspectorSessionImpl {
     pub m_contextGroupId: i32,
     pub m_sessionId: i32,
     pub m_inspector: *mut V8InspectorImpl,
-    pub m_channel: BasicPersistent_ManagedChannel_c866,
+    pub m_channel: BasicPersistent<V8Inspector_ManagedChannel, StrongPersistentPolicy>,
     pub m_customObjectFormatterEnabled: bool,
     pub m_dispatcher: UberDispatcher,
     pub m_state: unique_ptr_DictionaryValue,
@@ -1472,7 +1466,7 @@ pub struct V8InspectorSessionImpl {
     pub m_inspectedObjects: vector_unique_ptr_Inspectable,
     pub use_binary_protocol_: bool,
     pub m_clientTrustLevel: V8Inspector_ClientTrustLevel,
-    pub m_weakThis: weak_ptr_V8InspectorSessionImpl,
+    pub m_weakThis: weak_ptr<V8InspectorSessionImpl>,
 }
 
 #[repr(C)]
@@ -1482,7 +1476,7 @@ pub struct V8InspectorSessionImpl_vtable {
     pub delete: unsafe fn(*mut V8InspectorSessionImpl),
     pub addInspectedObject: unsafe fn(*mut V8InspectorSessionImpl, usize),
     pub dispatchProtocolMessage: unsafe fn(*mut V8InspectorSessionImpl, StringView, StringView),
-    pub state: unsafe fn(*mut vector_u8, *mut V8InspectorSessionImpl),
+    pub state: unsafe fn(*mut vector_JsType, *mut V8InspectorSessionImpl),
     pub supportedDomains: unsafe fn(*mut __Cr_vector_unique_ptr_Domain_6497c, *mut V8InspectorSessionImpl),
     pub schedulePauseOnNextStatement: unsafe fn(*mut V8InspectorSessionImpl, StringView, StringView),
     pub cancelPauseOnNextStatement: unsafe fn(*mut V8InspectorSessionImpl),
@@ -1505,8 +1499,8 @@ pub struct V8InspectorSessionImpl_vtable {
         *mut V8InspectorSessionImpl,
         *mut unique_ptr_StringBuffer,
         StringView,
-        *mut Local_Value,
-        *mut Local_Context,
+        *mut Local<crate::include::v8_value::Value>,
+        *mut Local<Context>,
         *mut unique_ptr_StringBuffer,
     ) -> bool,
     pub releaseObjectGroup: unsafe fn(*mut V8InspectorSessionImpl, StringView),
@@ -1626,7 +1620,7 @@ impl V8InspectorSessionImpl {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8InspectorSessionImpl_KeepSessionAliveScope {
-    pub m_this: shared_ptr_V8InspectorSessionImpl,
+    pub m_this: shared_ptr<V8InspectorSessionImpl, *mut V8InspectorSessionImpl>,
 }
 
 impl rt::Destroy for V8InspectorSessionImpl_KeepSessionAliveScope {
@@ -1638,11 +1632,13 @@ impl rt::Destroy for V8InspectorSessionImpl_KeepSessionAliveScope {
 
 impl V8InspectorSessionImpl_KeepSessionAliveScope {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { shared_ptr_V8InspectorSessionImpl::dtor(&raw mut (*this).m_this); }
+    pub unsafe fn dtor(this: *mut Self) {
+        shared_ptr::<V8InspectorSessionImpl, *mut V8InspectorSessionImpl>::dtor(&raw mut (*this).m_this);
+    }
 
     #[inline]
     pub unsafe fn new(session: *const V8InspectorSessionImpl) -> Self {
-        Self { m_this: weak_ptr_V8InspectorSessionImpl::lock(&raw const (*session).m_weakThis) }
+        Self { m_this: weak_ptr::<V8InspectorSessionImpl>::lock(&raw const (*session).m_weakThis) }
     }
 }
 
@@ -1653,8 +1649,8 @@ impl V8InspectorSessionImpl {
     pub unsafe fn clientTrustLevel(this: *const Self) -> V8Inspector_ClientTrustLevel { (*this).m_clientTrustLevel }
 
     #[inline]
-    pub unsafe fn setWeakThis(this: *mut Self, mut weakThis: weak_ptr_V8InspectorSessionImpl) {
+    pub unsafe fn setWeakThis(this: *mut Self, mut weakThis: weak_ptr<Self>) {
         let _weakThis = rt::guard(&raw mut weakThis);
-        weak_ptr_V8InspectorSessionImpl::op_assign(&raw mut (*this).m_weakThis, &raw mut weakThis);
+        weak_ptr::<Self>::op_assign(&raw mut (*this).m_weakThis, &raw mut weakThis);
     }
 }

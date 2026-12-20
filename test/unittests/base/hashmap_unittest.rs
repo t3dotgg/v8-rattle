@@ -27,19 +27,23 @@
 //
 // From test/unittests/base/hashmap-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_89f8};
 use crate::lib::string::string;
-use crate::src::base::hashmap::{DefaultAllocationPolicy, HashMap, TemplateHashMapImpl_void_ptr_9936};
-use crate::src::base::logging::{CmpEQImpl_void_ptr_void_ptr, V8_Fatal};
-use crate::src::copies::base::logging::{CmpEQImpl_u32_u32, CmpNEImpl_i32_i32};
+use crate::src::base::hashmap::{
+    DefaultAllocationPolicy, PointerTemplateHashMapImpl, TemplateHashMapImpl_void_ptr_9936,
+    TemplateHashMapImpl_void_ptr_9936_Impl, kDefaultHashMapCapacity,
+};
+use crate::src::base::logging::{CmpEQImpl_void_ptr_void_ptr, V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
+use crate::src::copies::base::logging::CmpNEImpl_i32_i32;
 use crate::src::copies::base::overflowing_math::{AddWithWraparound_i32, MulWithWraparound_i32};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
 use crate::test_::shared::copies::src::base::logging::CmpEQImpl_u32_f64;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{__Cr_make_unique_462a_712_e462a, unique_ptr_89f8};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_Test, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -47,7 +51,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[derive(Clone, Copy)]
 pub struct IntSet {
     pub hash_: Option<unsafe fn(u32) -> u32>,
-    pub map_: HashMap,
+    pub map_: PointerTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>,
 }
 
 impl rt::Destroy for IntSet {
@@ -57,23 +61,23 @@ impl rt::Destroy for IntSet {
 
 impl IntSet {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HashMap::dtor(&raw mut (*this).map_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        PointerTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>::dtor(
+            &raw mut (*this).map_,
+        );
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, hash: Option<unsafe fn(u32) -> u32>) {
         (*this).hash_ = hash;
-        HashMap::ctor(
-            &raw mut (*this).map_,
-            TemplateHashMapImpl_void_ptr_9936::kDefaultHashMapCapacity,
-            rt::zeroed!(DefaultAllocationPolicy),
-        );
+        PointerTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>::ctor_DefaultAllocationPolicy(&raw mut (*this).map_, kDefaultHashMapCapacity, rt::zeroed!(DefaultAllocationPolicy));
     }
 
     #[inline]
     pub unsafe fn Insert(this: *mut Self, x: i32) {
         let _cmp = CmpNEImpl_i32_i32(0, x);
         rt::check!(_cmp, V8_Fatal, c"0 != x");
-        let p = TemplateHashMapImpl_void_ptr_9936::LookupOrInsert(
+        let p = TemplateHashMapImpl_void_ptr_9936::base_LookupOrInsert_void_ptr_ref_u32_3edc1(
             &raw mut (*this).map_.base,
             &(x as usize as *mut rt::c_void),
             rt::known((*this).hash_)(x as u32),
@@ -87,7 +91,7 @@ impl IntSet {
     pub unsafe fn Remove(this: *mut Self, x: i32) {
         let _cmp = CmpNEImpl_i32_i32(0, x);
         rt::check!(_cmp, V8_Fatal, c"0 != x");
-        TemplateHashMapImpl_void_ptr_9936::Remove_void_ptr_ref(
+        TemplateHashMapImpl_void_ptr_9936::base_Remove_void_ptr_ref_u32_2c23e(
             &raw mut (*this).map_.base,
             &(x as usize as *mut rt::c_void),
             rt::known((*this).hash_)(x as u32),
@@ -96,7 +100,7 @@ impl IntSet {
 
     #[inline]
     pub unsafe fn Present(this: *mut Self, x: i32) -> bool {
-        let p = TemplateHashMapImpl_void_ptr_9936::Lookup(
+        let p = TemplateHashMapImpl_void_ptr_9936::base_Lookup_void_ptr_ref_u32_const_acfcf(
             &raw const (*this).map_.base,
             &(x as usize as *mut rt::c_void),
             rt::known((*this).hash_)(x as u32),
@@ -109,18 +113,25 @@ impl IntSet {
     }
 
     #[inline]
-    pub unsafe fn Clear(this: *mut Self) { TemplateHashMapImpl_void_ptr_9936::Clear(&raw mut (*this).map_.base); }
+    pub unsafe fn Clear(this: *mut Self) {
+        TemplateHashMapImpl_void_ptr_9936::base_Clear_a1be7(&raw mut (*this).map_.base);
+    }
 
     #[inline]
     pub unsafe fn occupancy(this: *const Self) -> u32 {
         let mut count: u32 = 0;
-        let mut p = TemplateHashMapImpl_void_ptr_9936::Start(&raw const (*this).map_.base);
+        let mut p = TemplateHashMapImpl_void_ptr_9936::base_Start_const_b3ace(&raw const (*this).map_.base);
         while !p.is_null() {
             count = count.wrapping_add(1);
-            p = TemplateHashMapImpl_void_ptr_9936::Next(&raw const (*this).map_.base, p);
+            p = TemplateHashMapImpl_void_ptr_9936::base_Next_TemplateHashMapEntry_void_ptr_void_ptr_ptr_cons_90af1(
+                &raw const (*this).map_.base,
+                p,
+            );
         }
-        let _cmp =
-            CmpEQImpl_u32_f64(TemplateHashMapImpl_void_ptr_9936::occupancy(&raw const (*this).map_.base), count as f64);
+        let _cmp = CmpEQImpl_u32_f64(
+            TemplateHashMapImpl_void_ptr_9936::base_occupancy_const_809c5(&raw const (*this).map_.base),
+            count as f64,
+        );
         rt::check!(_cmp, V8_Fatal, c"map_.occupancy() == static_cast<double>(count)");
         count
     }
@@ -134,37 +145,37 @@ pub unsafe fn TestSet(hash: Option<unsafe fn(u32) -> u32>, size: i32) {
     rt::local!(set, IntSet);
     IntSet::ctor(set, hash);
     let _set = rt::guard(set);
-    let _cmp = CmpEQImpl_u32_u32(0, IntSet::occupancy(set));
+    let _cmp = base_CmpEQImpl_T_T_424_88ed3(0, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"0u == set.occupancy()");
     IntSet::Insert(set, 1);
     IntSet::Insert(set, 2);
     IntSet::Insert(set, 3);
-    let _cmp = CmpEQImpl_u32_u32(3, IntSet::occupancy(set));
+    let _cmp = base_CmpEQImpl_T_T_424_88ed3(3, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"3u == set.occupancy()");
     IntSet::Insert(set, 2);
     IntSet::Insert(set, 3);
-    let _cmp = CmpEQImpl_u32_u32(3, IntSet::occupancy(set));
+    let _cmp = base_CmpEQImpl_T_T_424_88ed3(3, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"3u == set.occupancy()");
     rt::check!(IntSet::Present(set, 1), V8_Fatal, c"set.Present(1)");
     rt::check!(IntSet::Present(set, 2), V8_Fatal, c"set.Present(2)");
     rt::check!(IntSet::Present(set, 3), V8_Fatal, c"set.Present(3)");
     rt::check!(!IntSet::Present(set, 4), V8_Fatal, c"!set.Present(4)");
-    let _cmp = CmpEQImpl_u32_u32(3, IntSet::occupancy(set));
+    let _cmp = base_CmpEQImpl_T_T_424_88ed3(3, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"3u == set.occupancy()");
     IntSet::Remove(set, 1);
     rt::check!(!IntSet::Present(set, 1), V8_Fatal, c"!set.Present(1)");
     rt::check!(IntSet::Present(set, 2), V8_Fatal, c"set.Present(2)");
     rt::check!(IntSet::Present(set, 3), V8_Fatal, c"set.Present(3)");
-    let _cmp = CmpEQImpl_u32_u32(2, IntSet::occupancy(set));
+    let _cmp = base_CmpEQImpl_T_T_424_88ed3(2, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"2u == set.occupancy()");
     IntSet::Remove(set, 3);
     rt::check!(!IntSet::Present(set, 1), V8_Fatal, c"!set.Present(1)");
     rt::check!(IntSet::Present(set, 2), V8_Fatal, c"set.Present(2)");
     rt::check!(!IntSet::Present(set, 3), V8_Fatal, c"!set.Present(3)");
-    let _cmp = CmpEQImpl_u32_u32(1, IntSet::occupancy(set));
+    let _cmp = base_CmpEQImpl_T_T_424_88ed3(1, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"1u == set.occupancy()");
     IntSet::Clear(set);
-    let _cmp = CmpEQImpl_u32_u32(0, IntSet::occupancy(set));
+    let _cmp = base_CmpEQImpl_T_T_424_88ed3(0, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"0u == set.occupancy()");
     // Insert a long series of values.
     let start: i32 = 453;
@@ -208,7 +219,7 @@ pub unsafe fn TestSet(hash: Option<unsafe fn(u32) -> u32>, size: i32) {
             y = AddWithWraparound_i32(MulWithWraparound_i32(y, factor), offset);
         }
     }
-    let _cmp = CmpEQImpl_u32_u32(0, IntSet::occupancy(set));
+    let _cmp = base_CmpEQImpl_T_T_424_88ed3(0, IntSet::occupancy(set));
     rt::check!(_cmp, V8_Fatal, c"0u == set.occupancy()");
 }
 
@@ -267,7 +278,7 @@ pub unsafe fn start_HashmapTest_HashSet_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_89f8);
-        string::ctor_0(t_1.p(), c"HashmapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HashmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HashSet".as_ptr(),
@@ -280,7 +291,7 @@ pub unsafe fn start_HashmapTest_HashSet_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/hashmap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -289,13 +300,19 @@ pub unsafe fn start_HashmapTest_HashSet_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/hashmap-unittest.cc".as_ptr(), 168),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/hashmap-unittest.cc".as_ptr(),
+                168,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/hashmap-unittest.cc".as_ptr(),
                 168,
             ),
             unique_ptr_89f8::release({
-                *t_4.p() = __Cr_make_unique_462a_712_e462a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HashmapTest_HashSet_Test>>(TestFactoryImpl::<
+                    HashmapTest_HashSet_Test,
+                >::internal_new_e6dfe(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

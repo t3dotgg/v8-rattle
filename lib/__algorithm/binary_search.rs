@@ -8,14 +8,12 @@
 //
 // From third_party/libc++/src/include/__algorithm/binary_search.h
 
-use crate::lib::__algorithm::comp::__less;
-use crate::src::compiler::heap_refs::ObjectData;
-use crate::src::copies::lib::__algorithm::lower_bound::{
-    lower_bound_64e7, lower_bound_a101, lower_bound_c721, lower_bound_const_i32_ptr_i32___less_ref, lower_bound_d3ff,
+use crate::lib::__algorithm::comp::__Cr___less_9257e;
+use crate::lib::__algorithm::lower_bound::{
+    lower_bound_64e7, lower_bound___less_ref, lower_bound_c721, lower_bound_const_i32_ptr_i32___less_ref,
+    lower_bound_d3ff,
 };
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_i32_ptr, __wrap_iter_i32_ptr, op_eq___wrap_iter_const_i32_ptr_ref, op_eq___wrap_iter_i32_ptr_ref,
-};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::src::trap_handler::trap_handler::TrappingInstructionData;
 
 #[inline]
@@ -23,10 +21,10 @@ pub unsafe fn binary_search_const_i32_ptr_i32___less(
     mut __first: *const i32,
     __last: *const i32,
     __value: *const i32,
-    mut __comp: __less,
+    mut __comp: __Cr___less_9257e,
 ) -> bool {
     __first = lower_bound_const_i32_ptr_i32___less_ref(__first, __last, __value, &raw mut __comp);
-    __first != __last && !__comp.call_i32_i32(*__value, *__first)
+    __first != __last && !__comp.__Cr_call_T_T_const_42_33d6d(*__value, *__first)
 }
 
 #[inline]
@@ -41,66 +39,62 @@ pub unsafe fn binary_search_2a20(
 }
 
 #[inline]
+pub unsafe fn binary_search___less<T: Copy>(
+    mut __first: *mut *mut T,
+    __last: *mut *mut T,
+    __value: *const *mut T,
+    mut __comp: __Cr___less_9257e,
+) -> bool {
+    __first = lower_bound___less_ref::<T>(__first, __last, __value, &raw mut __comp);
+    __first != __last && !__comp.__Cr_call_T_T_const_42_b2825::<T>(*__value, *__first)
+}
+
+#[inline]
 pub unsafe fn binary_search_0ac4(
-    mut __first: __wrap_iter_const_i32_ptr,
-    __last: __wrap_iter_const_i32_ptr,
+    mut __first: __wrap_iter<*const i32>,
+    __last: __wrap_iter<*const i32>,
     __value: *const i32,
-    mut __comp: __less,
+    mut __comp: __Cr___less_9257e,
 ) -> bool {
     __first = lower_bound_64e7(__first, __last, __value, &raw mut __comp);
-    !op_eq___wrap_iter_const_i32_ptr_ref(__first, __last) && !__comp.call_i32_i32(*__value, *__first.op_deref())
+    !__Cr_op_eq_T_T_1f82b::<i32>(__first, __last) && !__comp.__Cr_call_T_T_const_42_33d6d(*__value, *__first.op_deref())
 }
 
 #[inline]
 pub unsafe fn binary_search___wrap_iter_i32_ptr_i32___less(
-    mut __first: __wrap_iter_i32_ptr,
-    __last: __wrap_iter_i32_ptr,
+    mut __first: __wrap_iter<*mut i32>,
+    __last: __wrap_iter<*mut i32>,
     __value: *const i32,
-    mut __comp: __less,
+    mut __comp: __Cr___less_9257e,
 ) -> bool {
     __first = lower_bound_c721(__first, __last, __value, &raw mut __comp);
-    !op_eq___wrap_iter_i32_ptr_ref(__first, __last) && !__comp.call_i32_i32(*__value, *__first.op_deref())
-}
-
-#[inline]
-pub unsafe fn binary_search_5633(
-    mut __first: *mut *mut ObjectData,
-    __last: *mut *mut ObjectData,
-    __value: *const *mut ObjectData,
-    mut __comp: __less,
-) -> bool {
-    __first = lower_bound_a101(__first, __last, __value, &raw mut __comp);
-    __first != __last && !__comp.call_ObjectData_ptr_ObjectData_ptr(*__value, *__first)
+    !__Cr_op_eq_T_T_bc68b::<i32>(__first, __last) && !__comp.__Cr_call_T_T_const_42_33d6d(*__value, *__first.op_deref())
 }
 
 #[inline]
 pub unsafe fn binary_search_const_i32_ptr_i32(__first: *const i32, __last: *const i32, __value: *const i32) -> bool {
-    binary_search_const_i32_ptr_i32___less(__first, __last, __value, rt::zeroed!(__less))
+    binary_search_const_i32_ptr_i32___less(__first, __last, __value, rt::zeroed!(__Cr___less_9257e))
+}
+
+#[inline]
+pub unsafe fn binary_search<T: Copy>(__first: *mut *mut T, __last: *mut *mut T, __value: *const *mut T) -> bool {
+    binary_search___less::<T>(__first, __last, __value, rt::zeroed!(__Cr___less_9257e))
 }
 
 #[inline]
 pub unsafe fn binary_search___wrap_iter_const_i32_ptr_i32(
-    __first: __wrap_iter_const_i32_ptr,
-    __last: __wrap_iter_const_i32_ptr,
+    __first: __wrap_iter<*const i32>,
+    __last: __wrap_iter<*const i32>,
     __value: *const i32,
 ) -> bool {
-    binary_search_0ac4(__first, __last, __value, rt::zeroed!(__less))
+    binary_search_0ac4(__first, __last, __value, rt::zeroed!(__Cr___less_9257e))
 }
 
 #[inline]
 pub unsafe fn binary_search___wrap_iter_i32_ptr_i32(
-    __first: __wrap_iter_i32_ptr,
-    __last: __wrap_iter_i32_ptr,
+    __first: __wrap_iter<*mut i32>,
+    __last: __wrap_iter<*mut i32>,
     __value: *const i32,
 ) -> bool {
-    binary_search___wrap_iter_i32_ptr_i32___less(__first, __last, __value, rt::zeroed!(__less))
-}
-
-#[inline]
-pub unsafe fn binary_search_6eef(
-    __first: *mut *mut ObjectData,
-    __last: *mut *mut ObjectData,
-    __value: *const *mut ObjectData,
-) -> bool {
-    binary_search_5633(__first, __last, __value, rt::zeroed!(__less))
+    binary_search___wrap_iter_i32_ptr_i32___less(__first, __last, __value, rt::zeroed!(__Cr___less_9257e))
 }

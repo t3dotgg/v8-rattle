@@ -6,11 +6,16 @@
 
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::HandleScope;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_92fb3, reverse_iterator_e03f};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_8fd5};
+use crate::lib::__vector::vector::vector_Handle_FixedArray;
 use crate::lib::string::string;
+use crate::src::base::iterator::base_Reversed_T_104_62a3b;
 use crate::src::base::logging::{CmpGEImpl_usize_i32, V8_Fatal};
 use crate::src::copies::base::logging::CmpGTImpl_usize_u32;
-use crate::src::flags::flags::{FlagValue_bool, FlagValue_i32, FlagValues, v8_flags};
+use crate::src::flags::flags::{FlagValue, FlagValues, v8_flags};
+use crate::src::handles::handles::Handle;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::memory_chunk::MemoryChunk;
@@ -19,27 +24,25 @@ use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::new_spaces::{NewSpace, NewSpace_vtable};
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::paged_spaces::PagedSpaceBase;
-use crate::test_::unittests::copies::lib::__iterator::reverse_iterator::{op_ne_b04a, reverse_iterator_e03f};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_33df, unique_ptr_8fd5};
-use crate::test_::unittests::copies::lib::__vector::vector::vector_Handle_FixedArray;
-use crate::test_::unittests::copies::src::base::iterator::Reversed_const_vector_Handle_FixedArray;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_PagePromotionTest, SuiteApiResolver_PagePromotionTest,
+use crate::src::objects::fixed_array::FixedArray;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_PagePromotionTest;
+use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals, WithCppHeap};
+use crate::test_::unittests::test_utils::{
+    WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+    WithIsolateMixin_WithCppHeap_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals};
-use crate::test_::unittests::test_utils::{TestWithHeapInternalsAndContext, WithInternalIsolateMixin_091f};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PagePromotionTest {
-    pub base: TestWithHeapInternalsAndContext,
+    pub base: WithContextMixin<TestWithHeapInternals>,
 }
 
 #[repr(C)]
@@ -73,24 +76,24 @@ pub static PagePromotionTest_VTABLE: rt::Const<(rt::VTable<PagePromotionTest_vta
 impl PagePromotionTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::ctor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) = &raw const PagePromotionTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::dtor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
     }
 }
 
 pub unsafe fn FindPageInNewSpace(handles: *const vector_Handle_FixedArray) -> *mut NormalPage {
-    let range_1 = Reversed_const_vector_Handle_FixedArray(handles);
-    let mut begin_1: reverse_iterator_e03f = range_1.begin();
-    let end_1: reverse_iterator_e03f = range_1.end();
-    while op_ne_b04a(begin_1, end_1) {
-        let handle = *begin_1.op_deref();
+    let range_1 = base_Reversed_T_104_62a3b::<Handle<FixedArray>>(handles);
+    let mut begin_1 = range_1.base_begin_const_9c209();
+    let end_1 = range_1.base_end_const_3780d();
+    while __Cr_op_ne_T_T_222_92fb3::<Handle<FixedArray>>(begin_1, end_1) {
+        let handle = *begin_1.__Cr_op_deref_const_74643();
         // One deref gets the Handle, the second deref gets the FixedArray.
-        let candidate = NormalPage::FromHeapObject(handle.op_deref().base);
+        let candidate = NormalPage::FromHeapObject(handle.internal_op_deref_const_a21ff().base);
         if MemoryChunk::InNewSpace(BasePage::Chunk(candidate as *mut BasePage)) && {
             let this_1 = Heap::new_space(BasePage::heap(candidate as *const BasePage)) as *const NewSpace;
             ((**(this_1 as *const *const NewSpace_vtable)).IsPromotionCandidate)(
@@ -100,7 +103,7 @@ pub unsafe fn FindPageInNewSpace(handles: *const vector_Handle_FixedArray) -> *m
         } {
             return candidate;
         }
-        reverse_iterator_e03f::op_inc(&raw mut begin_1);
+        reverse_iterator_e03f::__Cr_op_inc_51e05(&raw mut begin_1);
     }
     std::ptr::null_mut::<NormalPage>()
 }
@@ -158,29 +161,45 @@ impl PagePromotionTest_PagePromotion_NewToOld_Test {
         if !(*v8_flags.p()).page_promotion.to_bool() {
             return;
         }
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).page_promotion_threshold, 0);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).page_promotion_threshold, 0);
         // Parallel evacuation messes with fragmentation in a way that objects that
         // should be copied in semi space are promoted to old space because of
         // fragmentation.
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).parallel_compaction, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).parallel_compaction, false);
         // Parallel scavenge introduces too much fragmentation.
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).parallel_scavenge, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).parallel_scavenge, false);
         // We cannot optimize for size as we require a new space with more than one
         // page.
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).optimize_for_size, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).optimize_for_size, false);
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
-            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
+                WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
+            ),
         );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
         {
-            let _handle_scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin_091f::isolate(
-                this as *const WithInternalIsolateMixin_091f,
+            let _handle_scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
+                WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            >::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
             ) as *mut Isolate));
-            let heap = crate::src::execution::isolate::Isolate::heap(WithInternalIsolateMixin_091f::isolate(
-                this as *const WithInternalIsolateMixin_091f,
-            ));
+            let heap =
+                crate::src::execution::isolate::Isolate::heap(WithInternalIsolateMixin::<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                    >,
+                ));
             // Ensure that the new space is empty so that the page to be promoted
             // does not contain the age mark.
             TestWithHeapInternals::EmptyNewSpaceUsingGC(this as *mut TestWithHeapInternals);
@@ -265,7 +284,7 @@ pub unsafe fn start_PagePromotionTest_PagePromotion_NewToOld_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8fd5);
-        string::ctor_0(t_1.p(), c"PagePromotionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"PagePromotionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PagePromotion_NewToOld".as_ptr(),
@@ -278,7 +297,7 @@ pub unsafe fn start_PagePromotionTest_PagePromotion_NewToOld_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/page-promotion-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -287,16 +306,18 @@ pub unsafe fn start_PagePromotionTest_PagePromotion_NewToOld_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_PagePromotionTest(),
-            SuiteApiResolver_PagePromotionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<PagePromotionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/page-promotion-unittest.cc".as_ptr(),
                 35,
             ),
-            SuiteApiResolver_PagePromotionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<PagePromotionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/page-promotion-unittest.cc".as_ptr(),
                 35,
             ),
             unique_ptr_8fd5::release({
-                *t_4.p() = make_unique_33df();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PagePromotionTest_PagePromotion_NewToOld_Test>>(
+                    TestFactoryImpl::<PagePromotionTest_PagePromotion_NewToOld_Test>::internal_new_a47b1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

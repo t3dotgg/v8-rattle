@@ -4,7 +4,7 @@
 //
 // From src/objects/function-kind.h
 
-use crate::src::base::bounds::IsInRange_FunctionKind_FunctionKind;
+use crate::src::base::bounds::base_IsInRange_T_T_T_20_971a3;
 
 pub type FunctionKind = u8;
 pub mod function_kind {
@@ -42,12 +42,12 @@ pub mod function_kind {
 
 #[inline]
 pub unsafe fn IsArrowFunction(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(kind, function_kind::kArrowFunction, function_kind::kAsyncArrowFunction)
+    base_IsInRange_T_T_T_20_971a3(kind, function_kind::kArrowFunction, function_kind::kAsyncArrowFunction)
 }
 
 #[inline]
 pub unsafe fn IsModule(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(kind, function_kind::kModule, function_kind::kModuleWithTopLevelAwait)
+    base_IsInRange_T_T_T_20_971a3(kind, function_kind::kModule, function_kind::kModuleWithTopLevelAwait)
 }
 
 #[inline]
@@ -55,7 +55,7 @@ pub unsafe fn IsModuleWithTopLevelAwait(kind: FunctionKind) -> bool { kind == fu
 
 #[inline]
 pub unsafe fn IsAsyncGeneratorFunction(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(
+    base_IsInRange_T_T_T_20_971a3(
         kind,
         function_kind::kAsyncConciseGeneratorMethod,
         function_kind::kAsyncGeneratorFunction,
@@ -64,7 +64,7 @@ pub unsafe fn IsAsyncGeneratorFunction(kind: FunctionKind) -> bool {
 
 #[inline]
 pub unsafe fn IsGeneratorFunction(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(
+    base_IsInRange_T_T_T_20_971a3(
         kind,
         function_kind::kAsyncConciseGeneratorMethod,
         function_kind::kStaticConciseGeneratorMethod,
@@ -73,11 +73,7 @@ pub unsafe fn IsGeneratorFunction(kind: FunctionKind) -> bool {
 
 #[inline]
 pub unsafe fn IsAsyncFunction(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(
-        kind,
-        function_kind::kAsyncArrowFunction,
-        function_kind::kAsyncGeneratorFunction,
-    )
+    base_IsInRange_T_T_T_20_971a3(kind, function_kind::kAsyncArrowFunction, function_kind::kAsyncGeneratorFunction)
 }
 
 #[inline]
@@ -87,11 +83,11 @@ pub unsafe fn IsResumableFunction(kind: FunctionKind) -> bool {
 
 #[inline]
 pub unsafe fn IsConciseMethod(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(
+    base_IsInRange_T_T_T_20_971a3(
         kind,
         function_kind::kAsyncConciseMethod,
         function_kind::kStaticAsyncConciseGeneratorMethod,
-    ) || IsInRange_FunctionKind_FunctionKind(
+    ) || base_IsInRange_T_T_T_20_971a3(
         kind,
         function_kind::kConciseGeneratorMethod,
         function_kind::kClassStaticInitializerFunctionPrecededByMember,
@@ -100,13 +96,13 @@ pub unsafe fn IsConciseMethod(kind: FunctionKind) -> bool {
 
 #[inline]
 pub unsafe fn IsFunctionWithoutPrototype(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(kind, function_kind::kGetterFunction, function_kind::kAsyncArrowFunction)
-        || IsInRange_FunctionKind_FunctionKind(
+    base_IsInRange_T_T_T_20_971a3(kind, function_kind::kGetterFunction, function_kind::kAsyncArrowFunction)
+        || base_IsInRange_T_T_T_20_971a3(
             kind,
             function_kind::kAsyncConciseMethod,
             function_kind::kStaticAsyncConciseGeneratorMethod,
         )
-        || IsInRange_FunctionKind_FunctionKind(
+        || base_IsInRange_T_T_T_20_971a3(
             kind,
             function_kind::kConciseGeneratorMethod,
             function_kind::kClassStaticInitializerFunctionPrecededByMember,
@@ -115,22 +111,22 @@ pub unsafe fn IsFunctionWithoutPrototype(kind: FunctionKind) -> bool {
 
 #[inline]
 pub unsafe fn IsGetterFunction(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(kind, function_kind::kGetterFunction, function_kind::kStaticGetterFunction)
+    base_IsInRange_T_T_T_20_971a3(kind, function_kind::kGetterFunction, function_kind::kStaticGetterFunction)
 }
 
 #[inline]
 pub unsafe fn IsSetterFunction(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(kind, function_kind::kSetterFunction, function_kind::kStaticSetterFunction)
+    base_IsInRange_T_T_T_20_971a3(kind, function_kind::kSetterFunction, function_kind::kStaticSetterFunction)
 }
 
 #[inline]
 pub unsafe fn IsAccessorFunction(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(kind, function_kind::kGetterFunction, function_kind::kStaticSetterFunction)
+    base_IsInRange_T_T_T_20_971a3(kind, function_kind::kGetterFunction, function_kind::kStaticSetterFunction)
 }
 
 #[inline]
 pub unsafe fn IsDefaultConstructor(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(
+    base_IsInRange_T_T_T_20_971a3(
         kind,
         function_kind::kDefaultBaseConstructor,
         function_kind::kDefaultDerivedConstructor,
@@ -139,26 +135,22 @@ pub unsafe fn IsDefaultConstructor(kind: FunctionKind) -> bool {
 
 #[inline]
 pub unsafe fn IsBaseConstructor(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(kind, function_kind::kBaseConstructor, function_kind::kDefaultBaseConstructor)
+    base_IsInRange_T_T_T_20_971a3(kind, function_kind::kBaseConstructor, function_kind::kDefaultBaseConstructor)
 }
 
 #[inline]
 pub unsafe fn IsDerivedConstructor(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(
-        kind,
-        function_kind::kDefaultDerivedConstructor,
-        function_kind::kDerivedConstructor,
-    )
+    base_IsInRange_T_T_T_20_971a3(kind, function_kind::kDefaultDerivedConstructor, function_kind::kDerivedConstructor)
 }
 
 #[inline]
 pub unsafe fn IsClassConstructor(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(kind, function_kind::kBaseConstructor, function_kind::kDerivedConstructor)
+    base_IsInRange_T_T_T_20_971a3(kind, function_kind::kBaseConstructor, function_kind::kDerivedConstructor)
 }
 
 #[inline]
 pub unsafe fn IsClassInitializerFunction(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(
+    base_IsInRange_T_T_T_20_971a3(
         kind,
         function_kind::kClassMembersInitializerFunction,
         function_kind::kClassStaticInitializerFunctionPrecededByMember,
@@ -167,7 +159,7 @@ pub unsafe fn IsClassInitializerFunction(kind: FunctionKind) -> bool {
 
 #[inline]
 pub unsafe fn IsClassInstanceInitializerFunction(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(
+    base_IsInRange_T_T_T_20_971a3(
         kind,
         function_kind::kClassMembersInitializerFunction,
         function_kind::kClassMembersInitializerFunctionPrecededByStatic,
@@ -176,7 +168,7 @@ pub unsafe fn IsClassInstanceInitializerFunction(kind: FunctionKind) -> bool {
 
 #[inline]
 pub unsafe fn IsClassStaticInitializerFunction(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(
+    base_IsInRange_T_T_T_20_971a3(
         kind,
         function_kind::kClassStaticInitializerFunction,
         function_kind::kClassStaticInitializerFunctionPrecededByMember,
@@ -185,7 +177,7 @@ pub unsafe fn IsClassStaticInitializerFunction(kind: FunctionKind) -> bool {
 
 #[inline]
 pub unsafe fn IsConstructable(kind: FunctionKind) -> bool {
-    IsInRange_FunctionKind_FunctionKind(kind, function_kind::kNormalFunction, function_kind::kDerivedConstructor)
+    base_IsInRange_T_T_T_20_971a3(kind, function_kind::kNormalFunction, function_kind::kDerivedConstructor)
 }
 
 #[inline]

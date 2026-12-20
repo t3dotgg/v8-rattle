@@ -14,19 +14,20 @@
 //
 // From third_party/fuzztest/src/common/hash.cc, third_party/fuzztest/src/common/hash.h
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::types::span::Span_const_u8;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::third_party::fuzztest::src::common::defs::AsByteSpan_string_view;
 use crate::third_party::fuzztest::src::common::sha1::{SHA1, kShaDigestLength};
 
-pub unsafe fn Hash_Span_const_u8(ret: *mut string, span: Span_const_u8) {
+pub unsafe fn Hash_Span_const_u8(ret: *mut string, span: Span<u8, *const u8>) {
     // Compute SHA1.
-    rt::local!(sha1, [u8; 20]);
+    rt::local!(sha1, [u8; kShaDigestLength]);
     SHA1(span.data(), span.size(), sha1 as *mut u8);
     // Convert SHA1 to text.
-    rt::local!(sha1_hex_text, [i8; 40]);
+    rt::local!(sha1_hex_text, [i8; kHashLen]);
     for i in 0..kShaDigestLength {
         *(sha1_hex_text as *mut i8).add(i.wrapping_mul(2)) =
             *(Hash_hex.p() as *const i8).offset((*(sha1 as *mut u8).add(i) as i32 / 16) as isize);
@@ -37,13 +38,15 @@ pub unsafe fn Hash_Span_const_u8(ret: *mut string, span: Span_const_u8) {
         ret,
         sha1_hex_text as *mut i8,
         (sha1_hex_text as *mut i8).add(kHashLen),
-        rt::zeroed!(allocator_i8),
+        rt::zeroed!(allocator<i8>),
     );
 }
 
 pub static Hash_hex: rt::Const<[i8; 16]> = rt::Const::new(rt::chars(b"0123456789abcdef"));
 
-pub unsafe fn Hash(ret: *mut string, str_: string_view) { Hash_Span_const_u8(ret, AsByteSpan_string_view(str_)); }
+pub unsafe fn Hash(ret: *mut string, str_: basic_string_view<i8, char_traits_i8>) {
+    Hash_Span_const_u8(ret, AsByteSpan_string_view(str_));
+}
 
 // Hashes are always this many bytes.
 pub const kHashLen: usize = 40;

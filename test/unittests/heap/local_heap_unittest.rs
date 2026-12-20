@@ -7,53 +7,57 @@
 use crate::include::v8_callbacks::GCType;
 use crate::include::v8_isolate::Isolate_Scope;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_e71b_ae71b, make_unique_T_712, unique_ptr_4364, unique_ptr_60e3, unique_ptr_PersistentHandles,
+    unique_ptr_a707, unique_ptr_c10d,
+};
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_UnparkedScope_0};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::string::string;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_a67a9};
 use crate::src::base::platform::condition_variable::ConditionVariable;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::{Stack, Stack_PreventNonDefaultParameters, Thread, Thread_Options};
 use crate::src::common::globals::{AllocationHint, allocation_type, kRelaxedLoad, thread_kind};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
-use crate::src::copies::lib::__optional::optional::optional_UnparkedScope;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_HeapNumber, HandleScope, Handle_FixedArray};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::gc_callbacks::{GCCallbacksInSafepoint, GCRootsProvider, GCRootsProviderScope};
 use crate::src::heap::heap::Heap;
 use crate::src::heap::local_heap::LocalHeap;
+use crate::src::heap::parked_scope::UnparkedScope;
 use crate::src::heap::safepoint::IsolateSafepoint;
-use crate::src::objects::casting::{Cast_FixedArray_FixedArray_Handle, Cast_HeapNumber_Object_Tagged};
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_d4b93, internal_Cast_Tagged_Object_SourceLocation_520_19179,
+};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::slots::FullObjectSlot;
-use crate::src::objects::tagged::{Tagged_FixedArray, Tagged_Object};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, root};
 use crate::test_::shared::copies::src::base::logging::CmpEQImpl_f64_i32;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_c155_712_3c155, __Cr_make_unique_f65e_712_7f65e, __Cr_unique_ptr_e71b_ae71b, make_unique_6dad,
-    make_unique_BackgroundThread_Heap_ptr_ref_0, make_unique_DirectPointerUser_0, make_unique_a4c6, make_unique_a572,
-    make_unique_d9a7, unique_ptr_4364, unique_ptr_60e3, unique_ptr_a707, unique_ptr_c10d,
+    make_unique_BackgroundThreadForGCEpilogue_0, make_unique_BackgroundThread_0,
 };
-use crate::test_::unittests::copies::lib::array::array_GCEpilogue_3;
-use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_LocalHeap_ptr_LocalHeap_ptr;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    internal_GetTypeId_TestWithIsolate_417_06a64, internal_SuiteApiResolver_TestWithIsolate_ac8b2,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_06a64;
 use crate::test_::unittests::heap::heap_utils::{InvokeAtomicMajorGC, ManualGCScope};
-use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, internal_TestWithIsolate, v8_TestWithIsolate};
+use crate::test_::unittests::test_utils::{
+    WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithIsolate, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalHeapTest_Initialize_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -87,13 +91,17 @@ pub static LocalHeapTest_Initialize_Test_VTABLE: rt::Const<(rt::VTable<LocalHeap
 impl LocalHeapTest_Initialize_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const LocalHeapTest_Initialize_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let heap = Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let heap = Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         IsolateSafepoint::AssertMainThreadIsOnlyThread(Heap::safepoint(heap));
     }
 }
@@ -106,7 +114,7 @@ pub unsafe fn start_LocalHeapTest_Initialize_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4364);
-        string::ctor_0(t_1.p(), c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Initialize".as_ptr(),
@@ -119,7 +127,7 @@ pub unsafe fn start_LocalHeapTest_Initialize_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -128,16 +136,19 @@ pub unsafe fn start_LocalHeapTest_Initialize_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                 24,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                 24,
             ),
             unique_ptr_4364::release({
-                *t_4.p() = make_unique_6dad();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LocalHeapTest_Initialize_Test>>(TestFactoryImpl::<
+                    LocalHeapTest_Initialize_Test,
+                >::internal_new_4de40(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -146,13 +157,17 @@ pub unsafe fn start_LocalHeapTest_Initialize_Test_test_info_() {
 
 impl LocalHeapTest_Initialize_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalHeapTest_Current_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -186,14 +201,18 @@ pub static LocalHeapTest_Current_Test_VTABLE: rt::Const<(rt::VTable<LocalHeapTes
 impl LocalHeapTest_Current_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const LocalHeapTest_Current_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _cmp = CmpEQImpl_LocalHeap_ptr_LocalHeap_ptr(
+        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<LocalHeap>(
             LocalHeap::Current(),
-            Isolate::main_thread_local_heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::main_thread_local_heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"LocalHeap::Current() == i_isolate()->main_thread_local_heap()");
         rt::check!(
@@ -212,7 +231,7 @@ pub unsafe fn start_LocalHeapTest_Current_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c10d);
-        string::ctor_0(t_1.p(), c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Current".as_ptr(),
@@ -225,7 +244,7 @@ pub unsafe fn start_LocalHeapTest_Current_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -234,16 +253,19 @@ pub unsafe fn start_LocalHeapTest_Current_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                 29,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                 29,
             ),
             unique_ptr_c10d::release({
-                *t_4.p() = __Cr_make_unique_c155_712_3c155();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LocalHeapTest_Current_Test>>(TestFactoryImpl::<
+                    LocalHeapTest_Current_Test,
+                >::internal_new_4c787(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -252,7 +274,11 @@ pub unsafe fn start_LocalHeapTest_Current_Test_test_info_() {
 
 impl LocalHeapTest_Current_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -307,11 +333,11 @@ impl BackgroundThread {
                 lh,
                 (*this).heap_,
                 thread_kind::kBackground,
-                unique_ptr_PersistentHandles::new_48cf(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr_PersistentHandles::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                 Stack::GetCurrentFrameAddress(rt::zeroed!(Stack_PreventNonDefaultParameters), rt::frame_address()),
             );
             let _lh = rt::guard(lh);
-            let _cmp = CmpEQImpl_LocalHeap_ptr_LocalHeap_ptr(lh, LocalHeap::Current());
+            let _cmp = base_CmpEQImpl_T_T_424_a67a9::<LocalHeap>(lh, LocalHeap::Current());
             rt::check!(_cmp, V8_Fatal, c"&lh == LocalHeap::Current()");
         }
         rt::check!(LocalHeap::TryGetCurrent().is_null(), V8_Fatal, c"(LocalHeap::TryGetCurrent()) == nullptr");
@@ -321,7 +347,7 @@ impl BackgroundThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalHeapTest_CurrentBackground_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -356,14 +382,18 @@ pub static LocalHeapTest_CurrentBackground_Test_VTABLE: rt::Const<(
 impl LocalHeapTest_CurrentBackground_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const LocalHeapTest_CurrentBackground_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let heap = Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut thread = make_unique_BackgroundThread_Heap_ptr_ref_0(heap);
+        let heap = Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
+        let mut thread = make_unique_BackgroundThread_0(heap);
         let _thread = rt::guard(&raw mut thread);
         rt::check!(Thread::Start(thread.op_arrow() as *mut Thread), V8_Fatal, c"thread->Start()");
         Thread::Join(thread.op_arrow() as *mut Thread);
@@ -378,7 +408,7 @@ pub unsafe fn start_LocalHeapTest_CurrentBackground_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a707);
-        string::ctor_0(t_1.p(), c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CurrentBackground".as_ptr(),
@@ -391,7 +421,7 @@ pub unsafe fn start_LocalHeapTest_CurrentBackground_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -400,16 +430,20 @@ pub unsafe fn start_LocalHeapTest_CurrentBackground_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                 54,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                 54,
             ),
             unique_ptr_a707::release({
-                *t_4.p() = make_unique_a4c6();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<LocalHeapTest_CurrentBackground_Test>>(TestFactoryImpl::<
+                        LocalHeapTest_CurrentBackground_Test,
+                    >::internal_new_75b72(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -418,7 +452,11 @@ pub unsafe fn start_LocalHeapTest_CurrentBackground_Test_test_info_() {
 
 impl LocalHeapTest_CurrentBackground_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -457,14 +495,14 @@ impl GCEpilogue {
 
     #[inline]
     pub unsafe fn NotifyStarted(this: *mut Self) {
-        let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         (*this).started_ = true;
         ConditionVariable::NotifyOne(&raw mut (*this).cv_);
     }
 
     #[inline]
     pub unsafe fn WaitUntilStarted(this: *mut Self) {
-        let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         while !(*this).started_ {
             ConditionVariable::Wait(&raw mut (*this).cv_, &raw mut (*this).mutex_);
         }
@@ -472,13 +510,13 @@ impl GCEpilogue {
 
     #[inline]
     pub unsafe fn RequestStop(this: *mut Self) {
-        let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         (*this).stop_requested_ = true;
     }
 
     #[inline]
     pub unsafe fn StopRequested(this: *mut Self) -> bool {
-        let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         (*this).stop_requested_
     }
 
@@ -541,20 +579,25 @@ impl BackgroundThreadForGCEpilogue {
             lh,
             (*this).heap_,
             thread_kind::kBackground,
-            unique_ptr_PersistentHandles::new_48cf(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr_PersistentHandles::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
             Stack::GetCurrentFrameAddress(rt::zeroed!(Stack_PreventNonDefaultParameters), rt::frame_address()),
         );
         let _lh = rt::guard(lh);
-        let mut unparked_scope = optional_UnparkedScope::new();
+        let mut unparked_scope =
+            __Cr_optional_695cf::<UnparkedScope, __optional_move_base_UnparkedScope_0>::__Cr_new_5e35f();
         let _unparked_scope = rt::guard(&raw mut unparked_scope);
         if !(*this).parked_ {
-            optional_UnparkedScope::emplace_LocalHeap_ptr_0(&raw mut unparked_scope, &mut { lh });
+            __Cr_optional_695cf::<UnparkedScope, __optional_move_base_UnparkedScope_0>::emplace_LocalHeap_ptr_ref_467(
+                &raw mut unparked_scope,
+                &mut { lh },
+            );
         }
         {
-            let mut nested_unparked_scope = optional_UnparkedScope::new();
+            let mut nested_unparked_scope =
+                __Cr_optional_695cf::<UnparkedScope, __optional_move_base_UnparkedScope_0>::__Cr_new_5e35f();
             let _nested_unparked_scope = rt::guard(&raw mut nested_unparked_scope);
             if (*this).parked_ {
-                optional_UnparkedScope::emplace_LocalHeap_ptr_0(&raw mut nested_unparked_scope, &mut { lh });
+                __Cr_optional_695cf::<UnparkedScope, __optional_move_base_UnparkedScope_0>::emplace_LocalHeap_ptr_ref_467(&raw mut nested_unparked_scope, &mut { lh });
             }
             LocalHeap::AddGCEpilogueCallback(
                 lh,
@@ -568,10 +611,11 @@ impl BackgroundThreadForGCEpilogue {
             LocalHeap::Safepoint(lh);
         }
         {
-            let mut nested_unparked_scope = optional_UnparkedScope::new();
+            let mut nested_unparked_scope =
+                __Cr_optional_695cf::<UnparkedScope, __optional_move_base_UnparkedScope_0>::__Cr_new_5e35f();
             let _nested_unparked_scope_2 = rt::guard(&raw mut nested_unparked_scope);
             if (*this).parked_ {
-                optional_UnparkedScope::emplace_LocalHeap_ptr_0(&raw mut nested_unparked_scope, &mut { lh });
+                __Cr_optional_695cf::<UnparkedScope, __optional_move_base_UnparkedScope_0>::emplace_LocalHeap_ptr_ref_467(&raw mut nested_unparked_scope, &mut { lh });
             }
             LocalHeap::RemoveGCEpilogueCallback(lh, Some(GCEpilogue::Callback), (*this).epilogue_ as *mut rt::c_void);
         }
@@ -581,7 +625,7 @@ impl BackgroundThreadForGCEpilogue {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalHeapTest_GCEpilogue_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -615,42 +659,59 @@ pub static LocalHeapTest_GCEpilogue_Test_VTABLE: rt::Const<(rt::VTable<LocalHeap
 impl LocalHeapTest_GCEpilogue_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const LocalHeapTest_GCEpilogue_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let heap = Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let heap = Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         let lh = Heap::main_thread_local_heap(heap);
-        rt::local!(epilogue, array_GCEpilogue_3);
-        array_GCEpilogue_3::ctor(epilogue);
+        rt::local!(epilogue, __Cr_array_b7f31<GCEpilogue, 3>);
+        __Cr_array_b7f31::<GCEpilogue, 3>::__Cr_ctor_2059c(epilogue);
         let _epilogue = rt::guard(epilogue);
         LocalHeap::AddGCEpilogueCallback(
             lh,
             Some(GCEpilogue::Callback),
-            array_GCEpilogue_3::op_index(epilogue, 0) as *mut rt::c_void,
+            __Cr_array_b7f31::<GCEpilogue, 3>::op_index(epilogue, 0) as *mut rt::c_void,
             GCCallbacksInSafepoint::kAll,
         );
-        let mut thread1 = make_unique_d9a7(heap, true, array_GCEpilogue_3::op_index(epilogue, 1));
+        let mut thread1 = make_unique_BackgroundThreadForGCEpilogue_0(
+            heap,
+            true,
+            __Cr_array_b7f31::<GCEpilogue, 3>::op_index(epilogue, 1),
+        );
         let _thread1 = rt::guard(&raw mut thread1);
-        let mut thread2 = make_unique_d9a7(heap, false, array_GCEpilogue_3::op_index(epilogue, 2));
+        let mut thread2 = make_unique_BackgroundThreadForGCEpilogue_0(
+            heap,
+            false,
+            __Cr_array_b7f31::<GCEpilogue, 3>::op_index(epilogue, 2),
+        );
         let _thread2 = rt::guard(&raw mut thread2);
         rt::check!(Thread::Start(thread1.op_arrow() as *mut Thread), V8_Fatal, c"thread1->Start()");
         rt::check!(Thread::Start(thread2.op_arrow() as *mut Thread), V8_Fatal, c"thread2->Start()");
-        GCEpilogue::WaitUntilStarted(array_GCEpilogue_3::op_index(epilogue, 1));
-        GCEpilogue::WaitUntilStarted(array_GCEpilogue_3::op_index(epilogue, 2));
-        InvokeAtomicMajorGC(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        GCEpilogue::RequestStop(array_GCEpilogue_3::op_index(epilogue, 1));
-        GCEpilogue::RequestStop(array_GCEpilogue_3::op_index(epilogue, 2));
+        GCEpilogue::WaitUntilStarted(__Cr_array_b7f31::<GCEpilogue, 3>::op_index(epilogue, 1));
+        GCEpilogue::WaitUntilStarted(__Cr_array_b7f31::<GCEpilogue, 3>::op_index(epilogue, 2));
+        InvokeAtomicMajorGC(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
+        GCEpilogue::RequestStop(__Cr_array_b7f31::<GCEpilogue, 3>::op_index(epilogue, 1));
+        GCEpilogue::RequestStop(__Cr_array_b7f31::<GCEpilogue, 3>::op_index(epilogue, 2));
         Thread::Join(thread1.op_arrow() as *mut Thread);
         Thread::Join(thread2.op_arrow() as *mut Thread);
         LocalHeap::RemoveGCEpilogueCallback(
             lh,
             Some(GCEpilogue::Callback),
-            array_GCEpilogue_3::op_index(epilogue, 0) as *mut rt::c_void,
+            __Cr_array_b7f31::<GCEpilogue, 3>::op_index(epilogue, 0) as *mut rt::c_void,
         );
-        for e in rt::each(array_GCEpilogue_3::begin(epilogue).__i_, array_GCEpilogue_3::end(epilogue).__i_) {
+        for e in rt::each(
+            __Cr_array_b7f31::<GCEpilogue, 3>::begin(epilogue).__i_,
+            __Cr_array_b7f31::<GCEpilogue, 3>::end(epilogue).__i_,
+        ) {
             rt::check!(GCEpilogue::WasInvoked(e), V8_Fatal, c"e.WasInvoked()");
         }
     }
@@ -664,7 +725,7 @@ pub unsafe fn start_LocalHeapTest_GCEpilogue_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e71b_ae71b);
-        string::ctor_0(t_1.p(), c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GCEpilogue".as_ptr(),
@@ -677,7 +738,7 @@ pub unsafe fn start_LocalHeapTest_GCEpilogue_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -686,16 +747,19 @@ pub unsafe fn start_LocalHeapTest_GCEpilogue_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                 139,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                 139,
             ),
             __Cr_unique_ptr_e71b_ae71b::release({
-                *t_4.p() = __Cr_make_unique_f65e_712_7f65e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LocalHeapTest_GCEpilogue_Test>>(TestFactoryImpl::<
+                    LocalHeapTest_GCEpilogue_Test,
+                >::internal_new_c2d34(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -704,14 +768,18 @@ pub unsafe fn start_LocalHeapTest_GCEpilogue_Test_test_info_() {
 
 impl LocalHeapTest_GCEpilogue_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectPointerUser {
     pub base: GCRootsProvider,
-    pub array_: Tagged_FixedArray,
+    pub array_: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
 }
 
 #[repr(C)]
@@ -746,16 +814,21 @@ impl DirectPointerUser {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: GCRootsProvider::new(), array_: Tagged_FixedArray::new() };
+        let mut this = Self {
+            base: GCRootsProvider::new(),
+            array_: internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::new(),
+        };
         this.base.vptr = &raw const DirectPointerUser_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn array(this: *const Self) -> Tagged_FixedArray { (*this).array_ }
+    pub unsafe fn array(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> { (*this).array_ }
 
     #[inline]
-    pub unsafe fn set_array(this: *mut Self, array: Handle_FixedArray) { (*this).array_ = array.op_deref(); }
+    pub unsafe fn set_array(this: *mut Self, array: Handle<FixedArray>) {
+        (*this).array_ = array.internal_op_deref_const_a21ff();
+    }
 
     #[inline]
     pub unsafe fn Iterate(this: *mut Self, v: *mut RootVisitor) {
@@ -771,7 +844,7 @@ impl DirectPointerUser {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalHeapTest_RootsProvider_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -805,73 +878,93 @@ pub static LocalHeapTest_RootsProvider_Test_VTABLE: rt::Const<(rt::VTable<LocalH
 impl LocalHeapTest_RootsProvider_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const LocalHeapTest_RootsProvider_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         let _isolate_scope = rt::scoped(Isolate_Scope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
         let _global_handle_scope =
-            rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        ManualGCScope::ctor(
+            manual_gc_scope,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let lh = Heap::main_thread_local_heap(Isolate::heap(v8_TestWithIsolate::i_isolate(
-            this as *const v8_TestWithIsolate,
-        )));
-        let mut data = make_unique_DirectPointerUser_0();
+        let lh = Heap::main_thread_local_heap(Isolate::heap(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        ));
+        let mut data = make_unique_T_712::<DirectPointerUser>(DirectPointerUser::new());
         let _data = rt::guard(&raw mut data);
         let _roots_provider_scope = rt::scoped(GCRootsProviderScope::new(lh, data.get() as *mut GCRootsProvider));
         {
             let _handle_scope =
-                rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-            let mut value = DirectHandle_HeapNumber::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-                factory as *mut FactoryBase_Factory,
-                101.0,
-            ));
-            let array = Cast_FixedArray_FixedArray_Handle(
-                FactoryBase_Factory::NewFixedArray(
-                    factory as *mut FactoryBase_Factory,
+                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )));
+            let mut value = DirectHandle::<HeapNumber>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 101.0),
+            );
+            let array = internal_Cast_T_SourceLocation_520_d4b93::<FixedArray, FixedArray>(
+                FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                    factory as *mut FactoryBase<Factory>,
                     3,
                     allocation_type::kYoung,
                     AllocationHint::new(),
                 ),
                 SourceLocation::CurrentIfDebug(),
             );
-            TaggedArrayBase_FixedArray_Object::set(
-                array.op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 2,
-                Tagged_Object::new_TaggedImpl_1_usize(value.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_6bcd5().base.base),
+                kDefaultMode,
             );
             DirectPointerUser::set_array(data.op_arrow(), array);
         }
-        v8_TestWithIsolate::InvokeMinorGC(
-            this as *mut v8_TestWithIsolate,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         );
         let mut value = TaggedArrayBase_FixedArray_Object::get_RelaxedLoadTag(
             DirectPointerUser::array(data.op_arrow()).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
             2,
             kRelaxedLoad,
         );
-        let mut number = Cast_HeapNumber_Object_Tagged(value, SourceLocation::CurrentIfDebug());
+        let mut number =
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<HeapNumber>(value, SourceLocation::CurrentIfDebug());
         let _cmp = CmpEQImpl_f64_i32(HeapNumber::value(number.op_arrow()), 101);
         rt::check!(_cmp, V8_Fatal, c"number->value() == 101");
-        v8_TestWithIsolate::InvokeMajorGC(
-            this as *mut v8_TestWithIsolate,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         );
         value = TaggedArrayBase_FixedArray_Object::get_RelaxedLoadTag(
             DirectPointerUser::array(data.op_arrow()).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
             2,
             kRelaxedLoad,
         );
-        number = Cast_HeapNumber_Object_Tagged(value, SourceLocation::CurrentIfDebug());
+        number =
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<HeapNumber>(value, SourceLocation::CurrentIfDebug());
         let _cmp = CmpEQImpl_f64_i32(HeapNumber::value(number.op_arrow()), 101);
         rt::check!(_cmp, V8_Fatal, c"number->value() == 101");
     }
@@ -885,7 +978,7 @@ pub unsafe fn start_LocalHeapTest_RootsProvider_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_60e3);
-        string::ctor_0(t_1.p(), c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RootsProvider".as_ptr(),
@@ -898,7 +991,7 @@ pub unsafe fn start_LocalHeapTest_RootsProvider_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -907,16 +1000,19 @@ pub unsafe fn start_LocalHeapTest_RootsProvider_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                 178,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                 178,
             ),
             unique_ptr_60e3::release({
-                *t_4.p() = make_unique_a572();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LocalHeapTest_RootsProvider_Test>>(TestFactoryImpl::<
+                    LocalHeapTest_RootsProvider_Test,
+                >::internal_new_1defa(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -925,5 +1021,9 @@ pub unsafe fn start_LocalHeapTest_RootsProvider_Test_test_info_() {
 
 impl LocalHeapTest_RootsProvider_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

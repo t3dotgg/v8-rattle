@@ -4,19 +4,12 @@
 //
 // From include/cppgc/internal/gc-info.h
 
-use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, gc_info_section};
+use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, GCInfoTrait, gc_info_section};
+use crate::samples::cppgc::hello_world::Rope;
 
-// Trait determines how the garbage collector treats objects wrt. to traversing,
-// finalization, and naming.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_Rope {
-    pub _empty: u8,
-}
-
-impl GCInfoTrait_Rope {
+impl GCInfoTrait<Rope> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_Rope_gc_info.p()) }
+    pub unsafe fn internal_Index_46a47() -> u16 { GCInfoTableSection::Index(GCInfoTrait_Rope_gc_info.p()) }
 }
 
 pub static GCInfoTrait_Rope_gc_info: rt::InSection<GCInfo> = rt::InSection::new(gc_info_section.p(), 5);

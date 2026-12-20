@@ -4,8 +4,8 @@
 //
 // From src/handles/shared-object-conveyor-handles.cc, src/handles/shared-object-conveyor-handles.h
 
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
-use crate::src::copies::lib::__vector::vector::vector_Handle_HeapObject;
+use crate::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
+use crate::lib::__vector::vector::vector_Handle_HeapObject;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::objects::tagged::Tagged_HeapObject;
@@ -20,9 +20,9 @@ impl SharedObjectConveyorHandles {
 
     pub unsafe fn Persist(this: *mut Self, shared_object: Tagged_HeapObject) -> u32 {
         let id = vector_Handle_HeapObject::size(&raw const (*this).shared_objects_) as u32;
-        vector_Handle_HeapObject::__Cr_push_back_Handle_HeapObject_ref_334d8(
+        vector_Handle_HeapObject::__Cr_push_back_T_780bf(
             &raw mut (*this).shared_objects_,
-            &mut PersistentHandles::NewHandle_HeapObject((*this).persistent_handles_.op_arrow(), shared_object),
+            PersistentHandles::NewHandle_HeapObject((*this).persistent_handles_.op_arrow(), shared_object),
         );
         id
     }
@@ -49,12 +49,13 @@ pub struct SharedObjectConveyorHandles {
 impl SharedObjectConveyorHandles {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_Handle_HeapObject::dtor(&raw mut (*this).shared_objects_);
-        unique_ptr_PersistentHandles::dtor(&raw mut (*this).persistent_handles_);
+        vector_Handle_HeapObject::__Cr_dtor_6810b(&raw mut (*this).shared_objects_);
+        unique_ptr_PersistentHandles::__Cr_dtor_6d1e6(&raw mut (*this).persistent_handles_);
     }
 
     #[inline]
     pub unsafe fn GetPersisted(this: *const Self, object_id: u32) -> Tagged_HeapObject {
-        (*vector_Handle_HeapObject::op_index_const(&raw const (*this).shared_objects_, object_id as usize)).op_deref()
+        (*vector_Handle_HeapObject::op_index_const(&raw const (*this).shared_objects_, object_id as usize))
+            .internal_op_deref_const_34859()
     }
 }

@@ -4,227 +4,148 @@
 //
 // From include/cppgc/internal/gc-info.h
 
-use crate::include::cppgc::internal::finalizer_trait::{
-    FinalizerTrait_ChannelWrapper, FinalizerTrait_CppGCManagedWrapper, FinalizerTrait_ExternalStringResourceWrapper,
-    FinalizerTrait_MicrotaskQueue, FinalizerTrait_TaskInfo, FinalizerTrait_V8Console,
-    FinalizerTrait_WasmMemoryMapDescriptor,
-};
-use crate::include::cppgc::internal::name_trait::{
-    HeapObjectName, HeapObjectNameForUnnamedObject, NameTrait_ChannelWrapper, NameTrait_CommandLineAPIData,
-    NameTrait_CppGCManagedWrapper, NameTrait_Data, NameTrait_EmbedderDataSlotWrapper,
-    NameTrait_ExternalStringResourceWrapper, NameTrait_GCedBuffer, NameTrait_MicrotaskQueue, NameTrait_TaskInfo,
-    NameTrait_V8Console, NameTrait_WasmMemoryMapDescriptor,
-};
-use crate::include::cppgc::trace_trait::{
-    TraceTraitBase_ChannelWrapper, TraceTraitBase_CommandLineAPIData, TraceTraitBase_CppGCManagedWrapper,
-    TraceTraitBase_Data, TraceTraitBase_EmbedderDataSlotWrapper, TraceTraitBase_ExternalStringResourceWrapper,
-    TraceTraitBase_GCedBuffer, TraceTraitBase_TaskInfo, TraceTraitBase_V8Console,
-    TraceTraitBase_WasmMemoryMapDescriptor, internal_TraceTraitBase_MicrotaskQueue_5e31c,
-};
+use crate::include::cppgc::internal::finalizer_trait::FinalizerTrait;
+use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
+use crate::include::cppgc::internal::name_trait::{HeapObjectName, HeapObjectNameForUnnamedObject, NameTrait};
+use crate::include::cppgc::trace_trait::TraceTraitBase;
 use crate::include::cppgc::visitor::Visitor;
+use crate::src::codegen::external_reference::GCedBuffer;
+use crate::src::execution::microtask_queue::MicrotaskQueue;
+use crate::src::inspector::v8_console::{
+    TaskInfo, V8Console, V8Console_CommandLineAPIData, V8Console_CommandLineAPIScope_Data,
+};
+use crate::src::inspector::v8_inspector_impl::ChannelWrapper;
+use crate::src::objects::embedder_data_slot::EmbedderDataSlotWrapper;
+use crate::src::objects::managed::CppGCManagedWrapper;
+use crate::src::objects::string::ExternalStringResourceWrapper;
+use crate::src::wasm::wasm_memory_map_descriptor::WasmMemoryMapDescriptor;
 #[cfg(feature = "benchmarks")]
-use crate::test_::benchmarks::cpp::copies::include::cppgc::internal::finalizer_trait::{
-    FinalizerTrait_ManagedGlobalWrappable, FinalizerTrait_ManagedWrappableValue,
-};
-#[cfg(feature = "benchmarks")]
-use crate::test_::benchmarks::cpp::copies::include::cppgc::internal::name_trait::{
-    NameTrait_ManagedGlobalWrappable, NameTrait_ManagedWrappableValue,
-};
-#[cfg(feature = "benchmarks")]
-use crate::test_::benchmarks::cpp::copies::include::cppgc::trace_trait::{
-    TraceTraitBase_ManagedGlobalWrappable, TraceTraitBase_ManagedWrappableValue,
-};
+use crate::test_::benchmarks::cpp::bindings::{ManagedGlobalWrappable, ManagedWrappableValue};
 #[cfg(feature = "cctest")]
-use crate::test_::cctest::copies::include::cppgc::internal::finalizer_trait::FinalizerTrait_Wrapper;
+use crate::test_::cctest::test_api::{GCedWithCppHeapExternalJSRef, TestGarbagedCollectedData};
 #[cfg(feature = "cctest")]
-use crate::test_::cctest::copies::include::cppgc::internal::name_trait::{
-    NameTrait_GCedWithCppHeapExternalJSRef, NameTrait_TestGarbagedCollectedData, NameTrait_Wrapper,
-};
-#[cfg(feature = "cctest")]
-use crate::test_::cctest::copies::include::cppgc::trace_trait::{
-    TraceTraitBase_GCedWithCppHeapExternalJSRef, TraceTraitBase_TestGarbagedCollectedData, TraceTraitBase_Wrapper,
-};
+use crate::test_::cctest::test_api_array_buffer::TestArrayBuffer_DetachCallback_Wrapped_Wrapper;
 #[cfg(feature = "cppgc_benchmarks")]
-use crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::internal::name_trait::{
-    NameTrait_GCedWithMixin, NameTrait_Holder, NameTrait_LargeObject, NameTrait_TinyObject, NameTrait_TreeNode,
-};
+use crate::test_::benchmarks::cpp::cppgc::allocation_perf::{LargeObject, TinyObject};
 #[cfg(feature = "cppgc_benchmarks")]
-use crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::trace_trait::{
-    TraceTraitBase_GCedWithMixin, TraceTraitBase_Holder, TraceTraitBase_LargeObject, TraceTraitBase_TinyObject,
-    TraceTraitBase_TreeNode,
-};
+use crate::test_::benchmarks::cpp::cppgc::binary_trees_perf::TreeNode;
 #[cfg(feature = "samples")]
-use crate::samples::copies::include::cppgc::internal::finalizer_trait::FinalizerTrait_Rope;
-#[cfg(feature = "samples")]
-use crate::samples::copies::include::cppgc::internal::name_trait::NameTrait_Rope;
-#[cfg(feature = "samples")]
-use crate::samples::copies::include::cppgc::trace_trait::TraceTraitBase_Rope;
+use crate::samples::cppgc::hello_world::Rope;
 #[cfg(feature = "shell")]
-use crate::src::d8::copies::include::cppgc::internal::finalizer_trait::FinalizerTrait_D8Console;
-#[cfg(feature = "shell")]
-use crate::src::d8::copies::include::cppgc::internal::name_trait::NameTrait_D8Console;
-#[cfg(feature = "shell")]
-use crate::src::d8::copies::include::cppgc::trace_trait::TraceTraitBase_D8Console;
+use crate::src::d8::d8_console::D8Console;
 #[cfg(feature = "testing")]
-use crate::test_::common::copies::include::cppgc::internal::finalizer_trait::FinalizerTrait_DevToolsSession;
-#[cfg(feature = "testing")]
-use crate::test_::common::copies::include::cppgc::internal::name_trait::NameTrait_DevToolsSession;
-#[cfg(feature = "testing")]
-use crate::test_::common::copies::include::cppgc::trace_trait::TraceTraitBase_DevToolsSession;
+use crate::test_::inspector::devtools_session::DevToolsSession;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::include::cppgc::internal::finalizer_trait::{
-    FinalizerTrait_20e1, FinalizerTrait_AllocatingFinalizer, FinalizerTrait_BaseWithVirtualDestructor,
-    FinalizerTrait_ChildOfBaseWithVirtualDestructor, FinalizerTrait_ClassWithName,
-    FinalizerTrait_Cloner_CrossThreadPersistent, FinalizerTrait_Cloner_Persistent,
-    FinalizerTrait_Cloner_WeakCrossThreadPersistent, FinalizerTrait_Cloner_WeakPersistent, FinalizerTrait_ConsoleImpl,
-    FinalizerTrait_CustomGCed1, FinalizerTrait_CustomGCed2, FinalizerTrait_CustomGCedFinal1,
-    FinalizerTrait_CustomGCedFinal2, FinalizerTrait_DestructionCounter, FinalizerTrait_DummyWrappable,
-    FinalizerTrait_ExpectAtomicPause, FinalizerTrait_Foo, FinalizerTrait_GCInDestructor,
-    FinalizerTrait_GCedExpectSweepingOnOwningThread, FinalizerTrait_GCedWithCompositeWithVtable,
-    FinalizerTrait_GCedWithDestructor, FinalizerTrait_GCedWithDynamicName, FinalizerTrait_GCedWithFinalizer,
-    FinalizerTrait_GCedWithMembers, FinalizerTrait_GCedWithWeakMember, FinalizerTrait_GCed_1, FinalizerTrait_GCed_128,
-    FinalizerTrait_GCed_131072, FinalizerTrait_GCed_240, FinalizerTrait_GCed_256, FinalizerTrait_GCed_32,
-    FinalizerTrait_GCed_64, FinalizerTrait_GCed_8, FinalizerTrait_Holder, FinalizerTrait_Large,
-    FinalizerTrait_LargeFinalizable, FinalizerTrait_NormalFinalizable, FinalizerTrait_PointsBack,
-    FinalizerTrait_ResetReferenceInDestructorObject, FinalizerTrait_SimpleGCed_16, FinalizerTrait_Small,
-    FinalizerTrait_SubClass, FinalizerTrait_SubData, FinalizerTrait_SuperClass, FinalizerTrait_WrappedContext,
-    FinalizerTrait_b730, FinalizerTrait_f55c, internal_FinalizerTrait_CompactableGCed_d5c16,
-    internal_FinalizerTrait_CompactableGCed_fdc7e, internal_FinalizerTrait_GCed_4f3e6,
-    internal_FinalizerTrait_GCed_b4e28, internal_FinalizerTrait_GCed_d9d42, internal_FinalizerTrait_Wrappable_05c9a,
-    internal_FinalizerTrait_Wrappable_358b7,
+use crate::include::cppgc::internal::name_trait::{
+    NameTrait_CompactableHolder_1, NameTrait_CompactableHolder_10, NameTrait_CompactableHolder_3,
+    NameTrait_GCedWithInlinedArray_Large, NameTrait_GCedWithInlinedArray_Small,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::include::cppgc::internal::name_trait::{
-    NameTrait_016e, NameTrait_04ec, NameTrait_11be, NameTrait_2ec2, NameTrait_411b, NameTrait_4606, NameTrait_5a8b,
-    NameTrait_733d, NameTrait_8e90, NameTrait_9b28, NameTrait_9d88, NameTrait_AlignedCustomPadding_16,
-    NameTrait_AllocatingFinalizer, NameTrait_BaseWithVirtualDestructor, NameTrait_BaseWithoutName, NameTrait_BasicType,
-    NameTrait_CallbackInCtor, NameTrait_ChildOfBaseWithVirtualDestructor, NameTrait_ClassWithName,
-    NameTrait_Cloner_CrossThreadPersistent, NameTrait_Cloner_Persistent, NameTrait_Cloner_WeakCrossThreadPersistent,
-    NameTrait_Cloner_WeakPersistent, NameTrait_CompactableHolder, NameTrait_CompactableHolder_1,
-    NameTrait_CompactableHolder_10, NameTrait_CompactableHolder_3, NameTrait_ConcurrentlyTraceable,
-    NameTrait_ConsoleImpl, NameTrait_CustomGCed1, NameTrait_CustomGCed2, NameTrait_CustomGCedFinal1,
-    NameTrait_CustomGCedFinal2, NameTrait_CustomPadding_16, NameTrait_DefaultCompactableGCed,
-    NameTrait_DestructionCounter, NameTrait_DoubleWordAligned, NameTrait_DummyWrappable, NameTrait_DynamicallySized,
-    NameTrait_DynamicallySizedObject, NameTrait_EphemeronContainer, NameTrait_EphemeronContainerBacking,
-    NameTrait_EphemeronHolder, NameTrait_EphemeronHolderWithMixins, NameTrait_EphemeronKey, NameTrait_EphemeronValue,
-    NameTrait_ExpectAtomicPause, NameTrait_ExternalData, NameTrait_ExternalDataWithJSRef, NameTrait_Foo,
-    NameTrait_GCInDestructor, NameTrait_GCedExpectSweepingOnOwningThread, NameTrait_GCedHolder_ConcurrentlyTraceable,
-    NameTrait_GCedHolder_GCed, NameTrait_GCedHolder_GCedWithCallback, NameTrait_GCedHolder_Mixin,
-    NameTrait_GCedInherited, NameTrait_GCedMixinApplication, NameTrait_GCedWithCallbackAndChild,
-    NameTrait_GCedWithComposite, NameTrait_GCedWithCompositeWithVtable, NameTrait_GCedWithConstWeakMember,
-    NameTrait_GCedWithDestructor, NameTrait_GCedWithDynamicName, NameTrait_GCedWithFinalizer,
-    NameTrait_GCedWithHeapRef, NameTrait_GCedWithInConstructionCallback, NameTrait_GCedWithInlinedArray,
-    NameTrait_GCedWithInlinedArray_Large, NameTrait_GCedWithInlinedArray_Small, NameTrait_GCedWithJSRef,
-    NameTrait_GCedWithMembers, NameTrait_GCedWithMixins, NameTrait_GCedWithMultipleComposite,
-    NameTrait_GCedWithPostConstructionCallback, NameTrait_GCedWithTracedReference, NameTrait_GCedWithWeakMember,
-    NameTrait_GCed_240, NameTrait_GCed_256, NameTrait_GCed_65536, NameTrait_HeapAllocatedArray,
-    NameTrait_Holder_GCedWithCallbackAndChild, NameTrait_InConstructionWithYoungRef_0,
-    NameTrait_InConstructionWithYoungRef_1, NameTrait_KeyWithCallback, NameTrait_Large,
-    NameTrait_LargeDoubleWordAligned, NameTrait_LargeFinalizable, NameTrait_LargeNonFinalizable,
-    NameTrait_LargeNormalObject, NameTrait_LargeObjectGCDuringCtor, NameTrait_LargeSampledObject, NameTrait_LinkedNode,
-    NameTrait_MixinInstanceWithoutTrace, NameTrait_MovableSampledGCed, NameTrait_MovableSampledHolder,
-    NameTrait_MutatingPrefinalizer, NameTrait_NoName, NameTrait_NonTraceableGCed, NameTrait_NormalFinalizable,
-    NameTrait_NormalNonFinalizable, NameTrait_NotCompactableGCed, NameTrait_NotConcurrentlyTraceable,
-    NameTrait_ObjectWithEphemeronPair, NameTrait_OtherBasicType, NameTrait_OtherNoName,
-    NameTrait_ParentWithMixinPointer, NameTrait_PointsBack, NameTrait_RegularGCed,
-    NameTrait_ResetReferenceInDestructorObject, NameTrait_ResettingPreFinalizer, NameTrait_SampledObject,
-    NameTrait_SimpleGCed_16, NameTrait_SimpleObject, NameTrait_Small, NameTrait_SubClass, NameTrait_SubData,
-    NameTrait_SuperClass, NameTrait_TraceCounter, NameTrait_TraceableGCed, NameTrait_WeakTableBacking,
-    NameTrait_WeakTableHolder, NameTrait_WrappedContext, NameTrait_WrappedData,
-    NameTrait_WrappedWithConservativeGCInCtor, NameTrait_bdfb, NameTrait_c2ff, NameTrait_c7df,
-    internal_NameTrait_Child_149f7, internal_NameTrait_Child_483af, internal_NameTrait_CompactableGCed_c28c3,
-    internal_NameTrait_CompactableGCed_def29, internal_NameTrait_CompactableGCed_f634e,
-    internal_NameTrait_DerivedGCed_044cd, internal_NameTrait_DerivedGCed_d6816,
-    internal_NameTrait_GCedWithCallback_4f908, internal_NameTrait_GCedWithCallback_57542,
-    internal_NameTrait_GCedWithCallback_e447e, internal_NameTrait_GCedWithCustomWeakCallback_87850,
-    internal_NameTrait_GCedWithCustomWeakCallback_f1564, internal_NameTrait_GCedWithMixin_029b9,
-    internal_NameTrait_GCedWithMixin_17fa3, internal_NameTrait_GCedWithMixin_4b973,
-    internal_NameTrait_GCedWithMixin_86c8d, internal_NameTrait_GCedWithMixin_993c4,
-    internal_NameTrait_GCedWithMixin_f2cd0, internal_NameTrait_GCed_094be, internal_NameTrait_GCed_128_76b31,
-    internal_NameTrait_GCed_128_8799e, internal_NameTrait_GCed_128_be521, internal_NameTrait_GCed_131072_3dac0,
-    internal_NameTrait_GCed_131072_97e4e, internal_NameTrait_GCed_131072_bb7f1, internal_NameTrait_GCed_15a40,
-    internal_NameTrait_GCed_1_1440e, internal_NameTrait_GCed_1_5c7ff, internal_NameTrait_GCed_1_7bb41,
-    internal_NameTrait_GCed_1_8d5ad, internal_NameTrait_GCed_20c10, internal_NameTrait_GCed_313ec,
-    internal_NameTrait_GCed_32_24d77, internal_NameTrait_GCed_32_430b9, internal_NameTrait_GCed_32_f8d6c,
-    internal_NameTrait_GCed_54a3f, internal_NameTrait_GCed_571f5, internal_NameTrait_GCed_645e8,
-    internal_NameTrait_GCed_64_bc3c5, internal_NameTrait_GCed_64_e8181, internal_NameTrait_GCed_64_fb428,
-    internal_NameTrait_GCed_77f3c, internal_NameTrait_GCed_7dc20, internal_NameTrait_GCed_815fc,
-    internal_NameTrait_GCed_8_5319d, internal_NameTrait_GCed_8_5ebf5, internal_NameTrait_GCed_9a3e5,
-    internal_NameTrait_GCed_9c81c, internal_NameTrait_GCed_a1bbc, internal_NameTrait_GCed_baaf8,
-    internal_NameTrait_GCed_e1a11, internal_NameTrait_GCed_e7be3, internal_NameTrait_GCed_eddb9,
-    internal_NameTrait_GCed_fb6ad, internal_NameTrait_GCed_fbcf5, internal_NameTrait_Holder_5403e,
-    internal_NameTrait_Holder_91046, internal_NameTrait_Wrappable_a8a31, internal_NameTrait_Wrappable_b4df7,
+use crate::include::cppgc::trace_trait::{
+    TraceTraitBase_CompactableHolder_1, TraceTraitBase_CompactableHolder_10, TraceTraitBase_CompactableHolder_3,
+    TraceTraitBase_GCedWithInlinedArray_Large, TraceTraitBase_GCedWithInlinedArray_Small,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::include::cppgc::trace_trait::{
-    TraceTraitBase_0a99, TraceTraitBase_1d7c, TraceTraitBase_2744, TraceTraitBase_47d1, TraceTraitBase_6700,
-    TraceTraitBase_979d, TraceTraitBase_981a, TraceTraitBase_9998, TraceTraitBase_AlignedCustomPadding_16,
-    TraceTraitBase_AllocatingFinalizer, TraceTraitBase_BaseWithVirtualDestructor, TraceTraitBase_BaseWithoutName,
-    TraceTraitBase_BasicType, TraceTraitBase_CallbackInCtor, TraceTraitBase_ChildOfBaseWithVirtualDestructor,
-    TraceTraitBase_ClassWithName, TraceTraitBase_Cloner_CrossThreadPersistent, TraceTraitBase_Cloner_Persistent,
-    TraceTraitBase_Cloner_WeakCrossThreadPersistent, TraceTraitBase_Cloner_WeakPersistent,
-    TraceTraitBase_CompactableHolder, TraceTraitBase_CompactableHolder_1, TraceTraitBase_CompactableHolder_10,
-    TraceTraitBase_CompactableHolder_3, TraceTraitBase_ConcurrentlyTraceable, TraceTraitBase_ConsoleImpl,
-    TraceTraitBase_CustomGCed1, TraceTraitBase_CustomGCed2, TraceTraitBase_CustomGCedFinal1,
-    TraceTraitBase_CustomGCedFinal2, TraceTraitBase_CustomPadding_16, TraceTraitBase_DefaultCompactableGCed,
-    TraceTraitBase_DestructionCounter, TraceTraitBase_DoubleWordAligned, TraceTraitBase_DummyWrappable,
-    TraceTraitBase_DynamicallySized, TraceTraitBase_DynamicallySizedObject, TraceTraitBase_EphemeronContainer,
-    TraceTraitBase_EphemeronContainerBacking, TraceTraitBase_EphemeronHolder, TraceTraitBase_EphemeronHolderWithMixins,
-    TraceTraitBase_EphemeronKey, TraceTraitBase_EphemeronValue, TraceTraitBase_ExpectAtomicPause,
-    TraceTraitBase_ExternalData, TraceTraitBase_ExternalDataWithJSRef, TraceTraitBase_Foo,
-    TraceTraitBase_GCInDestructor, TraceTraitBase_GCedExpectSweepingOnOwningThread,
-    TraceTraitBase_GCedHolder_ConcurrentlyTraceable, TraceTraitBase_GCedHolder_GCed,
-    TraceTraitBase_GCedHolder_GCedWithCallback, TraceTraitBase_GCedHolder_Mixin, TraceTraitBase_GCedInherited,
-    TraceTraitBase_GCedMixinApplication, TraceTraitBase_GCedWithCallbackAndChild, TraceTraitBase_GCedWithComposite,
-    TraceTraitBase_GCedWithCompositeWithVtable, TraceTraitBase_GCedWithConstWeakMember,
-    TraceTraitBase_GCedWithDestructor, TraceTraitBase_GCedWithDynamicName, TraceTraitBase_GCedWithFinalizer,
-    TraceTraitBase_GCedWithHeapRef, TraceTraitBase_GCedWithInConstructionCallback, TraceTraitBase_GCedWithInlinedArray,
-    TraceTraitBase_GCedWithInlinedArray_Large, TraceTraitBase_GCedWithInlinedArray_Small, TraceTraitBase_GCedWithJSRef,
-    TraceTraitBase_GCedWithMembers, TraceTraitBase_GCedWithMixins, TraceTraitBase_GCedWithMultipleComposite,
-    TraceTraitBase_GCedWithPostConstructionCallback, TraceTraitBase_GCedWithTracedReference,
-    TraceTraitBase_GCedWithWeakMember, TraceTraitBase_GCed_240, TraceTraitBase_GCed_256, TraceTraitBase_GCed_65536,
-    TraceTraitBase_HeapAllocatedArray, TraceTraitBase_Holder_GCedWithCallbackAndChild,
-    TraceTraitBase_InConstructionWithYoungRef_0, TraceTraitBase_InConstructionWithYoungRef_1,
-    TraceTraitBase_KeyWithCallback, TraceTraitBase_Large, TraceTraitBase_LargeDoubleWordAligned,
-    TraceTraitBase_LargeFinalizable, TraceTraitBase_LargeNonFinalizable, TraceTraitBase_LargeNormalObject,
-    TraceTraitBase_LargeObjectGCDuringCtor, TraceTraitBase_LargeSampledObject, TraceTraitBase_LinkedNode,
-    TraceTraitBase_MixinInstanceWithoutTrace, TraceTraitBase_MovableSampledGCed, TraceTraitBase_MovableSampledHolder,
-    TraceTraitBase_MutatingPrefinalizer, TraceTraitBase_NoName, TraceTraitBase_NonTraceableGCed,
-    TraceTraitBase_NormalFinalizable, TraceTraitBase_NormalNonFinalizable, TraceTraitBase_NotCompactableGCed,
-    TraceTraitBase_NotConcurrentlyTraceable, TraceTraitBase_ObjectWithEphemeronPair, TraceTraitBase_OtherBasicType,
-    TraceTraitBase_OtherNoName, TraceTraitBase_ParentWithMixinPointer, TraceTraitBase_PointsBack,
-    TraceTraitBase_RegularGCed, TraceTraitBase_ResetReferenceInDestructorObject, TraceTraitBase_ResettingPreFinalizer,
-    TraceTraitBase_SampledObject, TraceTraitBase_SimpleGCed_16, TraceTraitBase_SimpleObject, TraceTraitBase_Small,
-    TraceTraitBase_SubClass, TraceTraitBase_SubData, TraceTraitBase_SuperClass, TraceTraitBase_TraceCounter,
-    TraceTraitBase_TraceableGCed, TraceTraitBase_WeakTableBacking, TraceTraitBase_WeakTableHolder,
-    TraceTraitBase_WrappedContext, TraceTraitBase_WrappedData, TraceTraitBase_WrappedWithConservativeGCInCtor,
-    TraceTraitBase_ad02, TraceTraitBase_afee, TraceTraitBase_ba4d, TraceTraitBase_e20a, TraceTraitBase_e5b6,
-    TraceTraitBase_f3f3, internal_TraceTraitBase_Child_1a82d, internal_TraceTraitBase_Child_9c071,
-    internal_TraceTraitBase_CompactableGCed_030be, internal_TraceTraitBase_CompactableGCed_10322,
-    internal_TraceTraitBase_CompactableGCed_cafbe, internal_TraceTraitBase_DerivedGCed_999cf,
-    internal_TraceTraitBase_DerivedGCed_ab124, internal_TraceTraitBase_GCedWithCallback_169d0,
-    internal_TraceTraitBase_GCedWithCallback_3f163, internal_TraceTraitBase_GCedWithCallback_f704c,
-    internal_TraceTraitBase_GCedWithCustomWeakCallback_6ffd1, internal_TraceTraitBase_GCedWithCustomWeakCallback_a8c6b,
-    internal_TraceTraitBase_GCedWithMixin_3177b, internal_TraceTraitBase_GCedWithMixin_5ba6a,
-    internal_TraceTraitBase_GCedWithMixin_a8ff7, internal_TraceTraitBase_GCedWithMixin_b199b,
-    internal_TraceTraitBase_GCedWithMixin_bebf8, internal_TraceTraitBase_GCedWithMixin_d224d,
-    internal_TraceTraitBase_GCed_128_35a75, internal_TraceTraitBase_GCed_128_4f96f,
-    internal_TraceTraitBase_GCed_128_bf677, internal_TraceTraitBase_GCed_131072_034b5,
-    internal_TraceTraitBase_GCed_131072_d6ab0, internal_TraceTraitBase_GCed_131072_efc93,
-    internal_TraceTraitBase_GCed_1_5df5c, internal_TraceTraitBase_GCed_1_6b180, internal_TraceTraitBase_GCed_1_c34aa,
-    internal_TraceTraitBase_GCed_1_e7452, internal_TraceTraitBase_GCed_32_36fb2, internal_TraceTraitBase_GCed_32_56f95,
-    internal_TraceTraitBase_GCed_32_6ca89, internal_TraceTraitBase_GCed_421ec, internal_TraceTraitBase_GCed_49bdb,
-    internal_TraceTraitBase_GCed_64_20e80, internal_TraceTraitBase_GCed_64_841c3,
-    internal_TraceTraitBase_GCed_64_a10b5, internal_TraceTraitBase_GCed_69dcd, internal_TraceTraitBase_GCed_6eae1,
-    internal_TraceTraitBase_GCed_702b3, internal_TraceTraitBase_GCed_7dc0e, internal_TraceTraitBase_GCed_86cb8,
-    internal_TraceTraitBase_GCed_8_1f846, internal_TraceTraitBase_GCed_8_76064, internal_TraceTraitBase_GCed_8a879,
-    internal_TraceTraitBase_GCed_944e3, internal_TraceTraitBase_GCed_9554e, internal_TraceTraitBase_GCed_99582,
-    internal_TraceTraitBase_GCed_a780a, internal_TraceTraitBase_GCed_ab3b1, internal_TraceTraitBase_GCed_ad03b,
-    internal_TraceTraitBase_GCed_c362d, internal_TraceTraitBase_GCed_d5067, internal_TraceTraitBase_GCed_ec9ce,
-    internal_TraceTraitBase_GCed_ef84c, internal_TraceTraitBase_GCed_f560d, internal_TraceTraitBase_Holder_64822,
-    internal_TraceTraitBase_Holder_ffba5, internal_TraceTraitBase_Wrappable_09aaf,
-    internal_TraceTraitBase_Wrappable_d334f,
+use crate::test_::unittests::execution::thread_termination_unittest::ConsoleImpl;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::allocation_unittest::{
+    AlignedCustomPadding_16, CallbackInCtor,
+    CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject,
+    CustomPadding_16, DoubleWordAligned, HeapAllocatedArray, LargeDoubleWordAligned,
+    LargeObjectCheckingPayloadForZeroMemory, LargeSampledObject, MovableSampledGCed, MovableSampledHolder,
+    SampledObject,
 };
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::{
+    ConcurrentlyTraceable, GCedHolder, GCedWithCallback, Mixin, NotConcurrentlyTraceable, WeakTableBacking,
+    WeakTableHolder,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::concurrent_sweeper_unittest::{Finalizable, NonFinalizable};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::custom_spaces_unittest::{
+    CompactableGCed, CustomGCed1, CustomGCed2, CustomGCedFinal1, CustomGCedFinal2, CustomGCedWithDoubleWordAlignment,
+    DefaultCompactableGCed, NotCompactableGCed, RegularGCed,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{
+    EphemeronHolder, EphemeronHolderForKeyWithCallback, EphemeronHolderWithMixins, GCedWithMixin, KeyWithCallback,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::explicit_management_unittest::DynamicallySized;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::garbage_collected_unittest::{
+    CheckGCedWithMixinInConstructionBeforeInitializerList, CheckObjectInConstructionBeforeInitializerList,
+    GCedWithMixinWithPostConstructionCallback, GCedWithPostConstructionCallback,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::gc_info_unittest::{
+    BaseWithVirtualDestructor, BasicType, ChildOfBaseWithVirtualDestructor, OtherBasicType,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::heap_unittest::{
+    Cloner, ExpectAtomicPause, Foo, GCed, GCedExpectSweepingOnOwningThread, GCedWithFinalizer, LargeObjectGCDuringCtor,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::marker_unittest::{Holder, ObjectWithEphemeronPair, SimpleObject};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::marking_verifier_unittest::{
+    GCedWithCallbackAndChild, Holder_GCedWithCallbackAndChild,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::{
+    GCedWithDestructor, GCedWithInConstructionCallback, GCedWithInConstructionCallbackWithMember,
+    GCedWithMixinWithInConstructionCallback,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::member_unittest::{GCedWithConstWeakMember, GCedWithMembers};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
+    GCedWithCustomWeakCallback, GCedWithInlinedArray, InConstructionWithYoungRef, NestedInConstructionWithYoungRef_0,
+    SimpleGCed,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::name_trait_unittest::{ClassWithName, NoName, OtherNoName};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{
+    Child, DerivedGCed, DestructionCounter, TraceCounter,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::prefinalizer_unittest::{
+    GCedInherited, GCedWithMixins, LinkedNode, MutatingPrefinalizer,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::sweeper_unittest::{AllocatingFinalizer, GCInDestructor};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::visitor_unittest::{
+    GCedMixinApplication, GCedWithComposite, GCedWithCompositeWithVtable, GCedWithMultipleComposite,
+    GCedWithMultipleCompositeUninitializedVtable, GCedWithMultipleMember, MixinInstanceWithoutTrace,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::weak_container_unittest::{NonTraceableGCed, TraceableGCed};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::workloads_unittest::{
+    DynamicallySizedObject, PointsBack, SubClass, SubData, SuperClass,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::write_barrier_unittest::ParentWithMixinPointer;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc_js::traced_reference_unittest::ResettingPreFinalizer;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{
+    BaseWithoutName, EphemeronContainer, EphemeronContainerBacking, EphemeronKey, EphemeronValue, ExternalData,
+    ExternalDataWithJSRef, GCedWithDynamicName, GCedWithJSRef, GCedWithTracedReference, GCedWithWeakMember,
+    WrappedContext,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
+    GCedWithHeapRef, InConstructionObjectReferringToGlobalHandle, ResetReferenceInDestructorObject, Wrappable,
+    WrappedData, WrappedWithConservativeGCInCtor,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::snapshot::serialize_unittest::DummyWrappable;
 
 pub const kMaxGCInfoIndex: u16 = 1 << 14;
 
@@ -269,340 +190,90 @@ impl GCInfoTableSection {
 // finalization, and naming.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GCInfoTrait_GCedBuffer {
+pub struct GCInfoTrait<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_CppGCManagedWrapper {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type GCInfoTrait_CompactableHolder_10 = GCInfoTrait<CompactableHolder<10, 10>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_EmbedderDataSlotWrapper {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type GCInfoTrait_CompactableHolder_1 = GCInfoTrait<CompactableHolder<1, 1>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_ExternalStringResourceWrapper {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type GCInfoTrait_CompactableHolder_3 = GCInfoTrait<CompactableHolder<3, 3>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_MicrotaskQueue {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type GCInfoTrait_GCedWithInlinedArray_Large = GCInfoTrait<GCedWithInlinedArray<SimpleGCed<131072>>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_WasmMemoryMapDescriptor {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type GCInfoTrait_GCedWithInlinedArray_Small = GCInfoTrait<GCedWithInlinedArray<SimpleGCed<64>>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_ChannelWrapper {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_TaskInfo {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_CommandLineAPIData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_Data {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_V8Console {
-    pub _empty: u8,
-}
-
-impl GCInfoTrait_GCedBuffer {
+impl GCInfoTrait<GCedBuffer> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_GCedBuffer_gc_info.p()) }
+    pub unsafe fn internal_Index_38b03() -> u16 { GCInfoTableSection::Index(GCInfoTrait_GCedBuffer_gc_info.p()) }
 }
 
-impl GCInfoTrait_CppGCManagedWrapper {
+impl GCInfoTrait<CppGCManagedWrapper> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_CppGCManagedWrapper_gc_info.p()) }
+    pub unsafe fn internal_Index_1cb0a() -> u16 {
+        GCInfoTableSection::Index(GCInfoTrait_CppGCManagedWrapper_gc_info.p())
+    }
 }
 
-impl GCInfoTrait_EmbedderDataSlotWrapper {
+impl GCInfoTrait<EmbedderDataSlotWrapper> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_EmbedderDataSlotWrapper_gc_info.p()) }
+    pub unsafe fn internal_Index_9ee0b() -> u16 {
+        GCInfoTableSection::Index(GCInfoTrait_EmbedderDataSlotWrapper_gc_info.p())
+    }
 }
 
-impl GCInfoTrait_ExternalStringResourceWrapper {
+impl GCInfoTrait<ExternalStringResourceWrapper> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_ExternalStringResourceWrapper_gc_info.p()) }
+    pub unsafe fn internal_Index_f7b63() -> u16 {
+        GCInfoTableSection::Index(GCInfoTrait_ExternalStringResourceWrapper_gc_info.p())
+    }
 }
 
-impl GCInfoTrait_MicrotaskQueue {
+impl GCInfoTrait<MicrotaskQueue> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_MicrotaskQueue_gc_info.p()) }
+    pub unsafe fn internal_Index_eedf0() -> u16 { GCInfoTableSection::Index(GCInfoTrait_MicrotaskQueue_gc_info.p()) }
 }
 
-impl GCInfoTrait_WasmMemoryMapDescriptor {
+impl GCInfoTrait<WasmMemoryMapDescriptor> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_WasmMemoryMapDescriptor_gc_info.p()) }
+    pub unsafe fn internal_Index_bfc24() -> u16 {
+        GCInfoTableSection::Index(GCInfoTrait_WasmMemoryMapDescriptor_gc_info.p())
+    }
 }
 
-impl GCInfoTrait_ChannelWrapper {
+impl GCInfoTrait<ChannelWrapper> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_ChannelWrapper_gc_info.p()) }
+    pub unsafe fn internal_Index_3b9ab() -> u16 { GCInfoTableSection::Index(GCInfoTrait_ChannelWrapper_gc_info.p()) }
 }
 
-impl GCInfoTrait_TaskInfo {
+impl GCInfoTrait<TaskInfo> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_TaskInfo_gc_info.p()) }
+    pub unsafe fn internal_Index_1dc1f() -> u16 { GCInfoTableSection::Index(GCInfoTrait_TaskInfo_gc_info.p()) }
 }
 
-impl GCInfoTrait_CommandLineAPIData {
+impl GCInfoTrait<V8Console_CommandLineAPIData> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_CommandLineAPIData_gc_info.p()) }
+    pub unsafe fn internal_Index_b7cde() -> u16 {
+        GCInfoTableSection::Index(GCInfoTrait_CommandLineAPIData_gc_info.p())
+    }
 }
 
-impl GCInfoTrait_Data {
+impl GCInfoTrait<V8Console_CommandLineAPIScope_Data> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_Data_gc_info.p()) }
+    pub unsafe fn internal_Index_54018() -> u16 { GCInfoTableSection::Index(GCInfoTrait_Data_gc_info.p()) }
 }
 
-impl GCInfoTrait_V8Console {
+impl GCInfoTrait<V8Console> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_V8Console_gc_info.p()) }
+    pub unsafe fn internal_Index_e17b4() -> u16 { GCInfoTableSection::Index(GCInfoTrait_V8Console_gc_info.p()) }
 }
-
-// All of the section `gc_info_section`.
-pub static gc_info_section: rt::Const<[GCInfo; 212]> = rt::Const::new([
-    #[cfg(feature = "benchmarks")] GCInfo { finalize: Some(FinalizerTrait_ManagedGlobalWrappable::Finalize), trace: Some(TraceTraitBase_ManagedGlobalWrappable::Trace), name: Some(NameTrait_ManagedGlobalWrappable::GetName), padding: 0 }, #[cfg(not(feature = "benchmarks"))] rt::zeroed(),
-    #[cfg(feature = "benchmarks")] GCInfo { finalize: Some(FinalizerTrait_ManagedWrappableValue::Finalize), trace: Some(TraceTraitBase_ManagedWrappableValue::Trace), name: Some(NameTrait_ManagedWrappableValue::GetName), padding: 0 }, #[cfg(not(feature = "benchmarks"))] rt::zeroed(),
-    #[cfg(feature = "cppgc_benchmarks")] GCInfo { finalize: None, trace: Some(TraceTraitBase_TreeNode::Trace), name: Some(NameTrait_TreeNode::GetName), padding: 0 }, #[cfg(not(feature = "cppgc_benchmarks"))] rt::zeroed(),
-    #[cfg(feature = "cctest")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithCppHeapExternalJSRef::Trace), name: Some(NameTrait_GCedWithCppHeapExternalJSRef::GetName), padding: 0 }, #[cfg(not(feature = "cctest"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_LargeNormalObject::Trace), name: Some(NameTrait_LargeNormalObject::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "samples")] GCInfo { finalize: Some(FinalizerTrait_Rope::Finalize), trace: Some(TraceTraitBase_Rope::Trace), name: Some(NameTrait_Rope::GetName), padding: 0 }, #[cfg(not(feature = "samples"))] rt::zeroed(),
-    #[cfg(feature = "cctest")] GCInfo { finalize: None, trace: Some(TraceTraitBase_TestGarbagedCollectedData::Trace), name: Some(NameTrait_TestGarbagedCollectedData::GetName), padding: 0 }, #[cfg(not(feature = "cctest"))] rt::zeroed(),
-    #[cfg(feature = "cctest")] GCInfo { finalize: Some(FinalizerTrait_Wrapper::Finalize), trace: Some(TraceTraitBase_Wrapper::Trace), name: Some(NameTrait_Wrapper::GetName), padding: 0 }, #[cfg(not(feature = "cctest"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_MovableSampledGCed::Trace), name: Some(NameTrait_MovableSampledGCed::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_MovableSampledHolder::Trace), name: Some(NameTrait_MovableSampledHolder::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_AlignedCustomPadding_16::Trace), name: Some(NameTrait_AlignedCustomPadding_16::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_AllocatingFinalizer::Finalize), trace: Some(TraceTraitBase_AllocatingFinalizer::Trace), name: Some(NameTrait_AllocatingFinalizer::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_BaseWithVirtualDestructor::Finalize), trace: Some(TraceTraitBase_BaseWithVirtualDestructor::Trace), name: Some(NameTrait_BaseWithVirtualDestructor::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_BasicType::Trace), name: Some(NameTrait_BasicType::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_CallbackInCtor::Trace), name: Some(NameTrait_CallbackInCtor::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_981a::Trace), name: Some(NameTrait_9d88::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_ad02::Trace), name: Some(NameTrait_bdfb::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_Child_1a82d::Trace), name: Some(internal_NameTrait_Child_483af::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_Child_9c071::Trace), name: Some(internal_NameTrait_Child_149f7::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_ChildOfBaseWithVirtualDestructor::Finalize), trace: Some(TraceTraitBase_ChildOfBaseWithVirtualDestructor::Trace), name: Some(NameTrait_ChildOfBaseWithVirtualDestructor::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_ClassWithName::Finalize), trace: Some(TraceTraitBase_ClassWithName::Trace), name: Some(NameTrait_ClassWithName::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_Cloner_Persistent::Finalize), trace: Some(TraceTraitBase_Cloner_Persistent::Trace), name: Some(NameTrait_Cloner_Persistent::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_Cloner_WeakPersistent::Finalize), trace: Some(TraceTraitBase_Cloner_WeakPersistent::Trace), name: Some(NameTrait_Cloner_WeakPersistent::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_Cloner_CrossThreadPersistent::Finalize), trace: Some(TraceTraitBase_Cloner_CrossThreadPersistent::Trace), name: Some(NameTrait_Cloner_CrossThreadPersistent::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_Cloner_WeakCrossThreadPersistent::Finalize), trace: Some(TraceTraitBase_Cloner_WeakCrossThreadPersistent::Trace), name: Some(NameTrait_Cloner_WeakCrossThreadPersistent::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_CompactableGCed_030be::Trace), name: Some(internal_NameTrait_CompactableGCed_c28c3::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(internal_FinalizerTrait_CompactableGCed_fdc7e::Finalize), trace: Some(internal_TraceTraitBase_CompactableGCed_10322::Trace), name: Some(internal_NameTrait_CompactableGCed_def29::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_CompactableHolder_10::Trace), name: Some(NameTrait_CompactableHolder_10::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_CompactableHolder_1::Trace), name: Some(NameTrait_CompactableHolder_1::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_CompactableHolder_3::Trace), name: Some(NameTrait_CompactableHolder_3::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_ConcurrentlyTraceable::Trace), name: Some(NameTrait_ConcurrentlyTraceable::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_CustomGCed1::Finalize), trace: Some(TraceTraitBase_CustomGCed1::Trace), name: Some(NameTrait_CustomGCed1::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_CustomGCed2::Finalize), trace: Some(TraceTraitBase_CustomGCed2::Trace), name: Some(NameTrait_CustomGCed2::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_CustomGCedFinal1::Finalize), trace: Some(TraceTraitBase_CustomGCedFinal1::Trace), name: Some(NameTrait_CustomGCedFinal1::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_CustomGCedFinal2::Finalize), trace: Some(TraceTraitBase_CustomGCedFinal2::Trace), name: Some(NameTrait_CustomGCedFinal2::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_1d7c::Trace), name: Some(NameTrait_04ec::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_CustomPadding_16::Trace), name: Some(NameTrait_CustomPadding_16::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_DefaultCompactableGCed::Trace), name: Some(NameTrait_DefaultCompactableGCed::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_DerivedGCed_ab124::Trace), name: Some(internal_NameTrait_DerivedGCed_d6816::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_DerivedGCed_999cf::Trace), name: Some(internal_NameTrait_DerivedGCed_044cd::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_DestructionCounter::Finalize), trace: Some(TraceTraitBase_DestructionCounter::Trace), name: Some(NameTrait_DestructionCounter::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_DoubleWordAligned::Trace), name: Some(NameTrait_DoubleWordAligned::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_DynamicallySized::Trace), name: Some(NameTrait_DynamicallySized::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_DynamicallySizedObject::Trace), name: Some(NameTrait_DynamicallySizedObject::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_EphemeronHolder::Trace), name: Some(NameTrait_EphemeronHolder::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_f3f3::Trace), name: Some(NameTrait_c2ff::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_EphemeronHolderWithMixins::Trace), name: Some(NameTrait_EphemeronHolderWithMixins::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_ExpectAtomicPause::Finalize), trace: Some(TraceTraitBase_ExpectAtomicPause::Trace), name: Some(NameTrait_ExpectAtomicPause::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_LargeFinalizable::Finalize), trace: Some(TraceTraitBase_LargeFinalizable::Trace), name: Some(NameTrait_LargeFinalizable::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_NormalFinalizable::Finalize), trace: Some(TraceTraitBase_NormalFinalizable::Trace), name: Some(NameTrait_NormalFinalizable::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_Foo::Finalize), trace: Some(TraceTraitBase_Foo::Trace), name: Some(NameTrait_Foo::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCInDestructor::Finalize), trace: Some(TraceTraitBase_GCInDestructor::Trace), name: Some(NameTrait_GCInDestructor::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_128_4f96f::Trace), name: Some(internal_NameTrait_GCed_128_8799e::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_128_35a75::Trace), name: Some(internal_NameTrait_GCed_128_be521::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCed_128::Finalize), trace: Some(internal_TraceTraitBase_GCed_128_bf677::Trace), name: Some(internal_NameTrait_GCed_128_76b31::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_131072_d6ab0::Trace), name: Some(internal_NameTrait_GCed_131072_97e4e::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_131072_034b5::Trace), name: Some(internal_NameTrait_GCed_131072_bb7f1::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCed_131072::Finalize), trace: Some(internal_TraceTraitBase_GCed_131072_efc93::Trace), name: Some(internal_NameTrait_GCed_131072_3dac0::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_1_5df5c::Trace), name: Some(internal_NameTrait_GCed_1_5c7ff::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_1_c34aa::Trace), name: Some(internal_NameTrait_GCed_1_1440e::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_1_6b180::Trace), name: Some(internal_NameTrait_GCed_1_7bb41::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCed_1::Finalize), trace: Some(internal_TraceTraitBase_GCed_1_e7452::Trace), name: Some(internal_NameTrait_GCed_1_8d5ad::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCed_240::Finalize), trace: Some(TraceTraitBase_GCed_240::Trace), name: Some(NameTrait_GCed_240::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCed_256::Finalize), trace: Some(TraceTraitBase_GCed_256::Trace), name: Some(NameTrait_GCed_256::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_32_56f95::Trace), name: Some(internal_NameTrait_GCed_32_430b9::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_32_6ca89::Trace), name: Some(internal_NameTrait_GCed_32_f8d6c::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCed_32::Finalize), trace: Some(internal_TraceTraitBase_GCed_32_36fb2::Trace), name: Some(internal_NameTrait_GCed_32_24d77::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_64_a10b5::Trace), name: Some(internal_NameTrait_GCed_64_bc3c5::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_64_841c3::Trace), name: Some(internal_NameTrait_GCed_64_e8181::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCed_64::Finalize), trace: Some(internal_TraceTraitBase_GCed_64_20e80::Trace), name: Some(internal_NameTrait_GCed_64_fb428::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCed_65536::Trace), name: Some(NameTrait_GCed_65536::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_8_76064::Trace), name: Some(internal_NameTrait_GCed_8_5319d::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCed_8::Finalize), trace: Some(internal_TraceTraitBase_GCed_8_1f846::Trace), name: Some(internal_NameTrait_GCed_8_5ebf5::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_49bdb::Trace), name: Some(internal_NameTrait_GCed_e7be3::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_99582::Trace), name: Some(internal_NameTrait_GCed_571f5::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_6eae1::Trace), name: Some(internal_NameTrait_GCed_645e8::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_702b3::Trace), name: Some(internal_NameTrait_GCed_77f3c::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_8a879::Trace), name: Some(internal_NameTrait_GCed_eddb9::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_944e3::Trace), name: Some(internal_NameTrait_GCed_15a40::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_ab3b1::Trace), name: Some(internal_NameTrait_GCed_094be::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_f560d::Trace), name: Some(internal_NameTrait_GCed_a1bbc::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_ec9ce::Trace), name: Some(internal_NameTrait_GCed_7dc20::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_7dc0e::Trace), name: Some(internal_NameTrait_GCed_fb6ad::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_c362d::Trace), name: Some(internal_NameTrait_GCed_baaf8::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_421ec::Trace), name: Some(internal_NameTrait_GCed_313ec::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_ad03b::Trace), name: Some(internal_NameTrait_GCed_20c10::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_9554e::Trace), name: Some(internal_NameTrait_GCed_9c81c::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_a780a::Trace), name: Some(internal_NameTrait_GCed_e1a11::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCed_86cb8::Trace), name: Some(internal_NameTrait_GCed_54a3f::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(internal_FinalizerTrait_GCed_b4e28::Finalize), trace: Some(internal_TraceTraitBase_GCed_d5067::Trace), name: Some(internal_NameTrait_GCed_fbcf5::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCedExpectSweepingOnOwningThread::Finalize), trace: Some(TraceTraitBase_GCedExpectSweepingOnOwningThread::Trace), name: Some(NameTrait_GCedExpectSweepingOnOwningThread::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedHolder_ConcurrentlyTraceable::Trace), name: Some(NameTrait_GCedHolder_ConcurrentlyTraceable::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedHolder_GCed::Trace), name: Some(NameTrait_GCedHolder_GCed::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedHolder_GCedWithCallback::Trace), name: Some(NameTrait_GCedHolder_GCedWithCallback::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedHolder_Mixin::Trace), name: Some(NameTrait_GCedHolder_Mixin::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_6700::Trace), name: Some(NameTrait_4606::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedMixinApplication::Trace), name: Some(NameTrait_GCedMixinApplication::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCedWithCallback_f704c::Trace), name: Some(internal_NameTrait_GCedWithCallback_e447e::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCedWithCallback_3f163::Trace), name: Some(internal_NameTrait_GCedWithCallback_57542::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCedWithCallback_169d0::Trace), name: Some(internal_NameTrait_GCedWithCallback_4f908::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithCallbackAndChild::Trace), name: Some(NameTrait_GCedWithCallbackAndChild::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithComposite::Trace), name: Some(NameTrait_GCedWithComposite::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCedWithCompositeWithVtable::Finalize), trace: Some(TraceTraitBase_GCedWithCompositeWithVtable::Trace), name: Some(NameTrait_GCedWithCompositeWithVtable::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithConstWeakMember::Trace), name: Some(NameTrait_GCedWithConstWeakMember::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCedWithCustomWeakCallback_6ffd1::Trace), name: Some(internal_NameTrait_GCedWithCustomWeakCallback_f1564::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCedWithCustomWeakCallback_a8c6b::Trace), name: Some(internal_NameTrait_GCedWithCustomWeakCallback_87850::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCedWithDestructor::Finalize), trace: Some(TraceTraitBase_GCedWithDestructor::Trace), name: Some(NameTrait_GCedWithDestructor::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCedWithFinalizer::Finalize), trace: Some(TraceTraitBase_GCedWithFinalizer::Trace), name: Some(NameTrait_GCedWithFinalizer::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithInConstructionCallback::Trace), name: Some(NameTrait_GCedWithInConstructionCallback::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_b730::Finalize), trace: Some(TraceTraitBase_47d1::Trace), name: Some(NameTrait_c7df::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithInlinedArray_Large::Trace), name: Some(NameTrait_GCedWithInlinedArray_Large::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithInlinedArray_Small::Trace), name: Some(NameTrait_GCedWithInlinedArray_Small::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithInlinedArray::Trace), name: Some(NameTrait_GCedWithInlinedArray::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCedWithMembers::Finalize), trace: Some(TraceTraitBase_GCedWithMembers::Trace), name: Some(NameTrait_GCedWithMembers::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCedWithMixin_3177b::Trace), name: Some(internal_NameTrait_GCedWithMixin_f2cd0::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCedWithMixin_bebf8::Trace), name: Some(internal_NameTrait_GCedWithMixin_86c8d::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCedWithMixin_a8ff7::Trace), name: Some(internal_NameTrait_GCedWithMixin_029b9::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCedWithMixin_d224d::Trace), name: Some(internal_NameTrait_GCedWithMixin_4b973::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCedWithMixin_5ba6a::Trace), name: Some(internal_NameTrait_GCedWithMixin_17fa3::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_GCedWithMixin_b199b::Trace), name: Some(internal_NameTrait_GCedWithMixin_993c4::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "cppgc_benchmarks")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithMixin::Trace), name: Some(NameTrait_GCedWithMixin::GetName), padding: 0 }, #[cfg(not(feature = "cppgc_benchmarks"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_0a99::Trace), name: Some(NameTrait_411b::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_ba4d::Trace), name: Some(NameTrait_9b28::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithMixins::Trace), name: Some(NameTrait_GCedWithMixins::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithMultipleComposite::Trace), name: Some(NameTrait_GCedWithMultipleComposite::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_f55c::Finalize), trace: Some(TraceTraitBase_2744::Trace), name: Some(NameTrait_5a8b::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_e5b6::Trace), name: Some(NameTrait_11be::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_afee::Trace), name: Some(NameTrait_8e90::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithPostConstructionCallback::Trace), name: Some(NameTrait_GCedWithPostConstructionCallback::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_HeapAllocatedArray::Trace), name: Some(NameTrait_HeapAllocatedArray::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_Holder_GCedWithCallbackAndChild::Trace), name: Some(NameTrait_Holder_GCedWithCallbackAndChild::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(internal_TraceTraitBase_Holder_ffba5::Trace), name: Some(internal_NameTrait_Holder_91046::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "cppgc_benchmarks")] GCInfo { finalize: None, trace: Some(TraceTraitBase_Holder::Trace), name: Some(NameTrait_Holder::GetName), padding: 0 }, #[cfg(not(feature = "cppgc_benchmarks"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_Holder::Finalize), trace: Some(internal_TraceTraitBase_Holder_64822::Trace), name: Some(internal_NameTrait_Holder_5403e::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_InConstructionWithYoungRef_1::Trace), name: Some(NameTrait_InConstructionWithYoungRef_1::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_InConstructionWithYoungRef_0::Trace), name: Some(NameTrait_InConstructionWithYoungRef_0::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_KeyWithCallback::Trace), name: Some(NameTrait_KeyWithCallback::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_LargeDoubleWordAligned::Trace), name: Some(NameTrait_LargeDoubleWordAligned::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "cppgc_benchmarks")] GCInfo { finalize: None, trace: Some(TraceTraitBase_LargeObject::Trace), name: Some(NameTrait_LargeObject::GetName), padding: 0 }, #[cfg(not(feature = "cppgc_benchmarks"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_20e1::Finalize), trace: Some(TraceTraitBase_e20a::Trace), name: Some(NameTrait_016e::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_LargeObjectGCDuringCtor::Trace), name: Some(NameTrait_LargeObjectGCDuringCtor::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_LargeSampledObject::Trace), name: Some(NameTrait_LargeSampledObject::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_LinkedNode::Trace), name: Some(NameTrait_LinkedNode::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_MixinInstanceWithoutTrace::Trace), name: Some(NameTrait_MixinInstanceWithoutTrace::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_MutatingPrefinalizer::Trace), name: Some(NameTrait_MutatingPrefinalizer::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_979d::Trace), name: Some(NameTrait_733d::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_NoName::Trace), name: Some(NameTrait_NoName::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_LargeNonFinalizable::Trace), name: Some(NameTrait_LargeNonFinalizable::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_NormalNonFinalizable::Trace), name: Some(NameTrait_NormalNonFinalizable::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_NonTraceableGCed::Trace), name: Some(NameTrait_NonTraceableGCed::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_NotCompactableGCed::Trace), name: Some(NameTrait_NotCompactableGCed::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_NotConcurrentlyTraceable::Trace), name: Some(NameTrait_NotConcurrentlyTraceable::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_ObjectWithEphemeronPair::Trace), name: Some(NameTrait_ObjectWithEphemeronPair::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_OtherBasicType::Trace), name: Some(NameTrait_OtherBasicType::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_OtherNoName::Trace), name: Some(NameTrait_OtherNoName::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_ParentWithMixinPointer::Trace), name: Some(NameTrait_ParentWithMixinPointer::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_PointsBack::Finalize), trace: Some(TraceTraitBase_PointsBack::Trace), name: Some(NameTrait_PointsBack::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_RegularGCed::Trace), name: Some(NameTrait_RegularGCed::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_SampledObject::Trace), name: Some(NameTrait_SampledObject::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_Large::Finalize), trace: Some(TraceTraitBase_Large::Trace), name: Some(NameTrait_Large::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_SimpleGCed_16::Finalize), trace: Some(TraceTraitBase_SimpleGCed_16::Trace), name: Some(NameTrait_SimpleGCed_16::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_Small::Finalize), trace: Some(TraceTraitBase_Small::Trace), name: Some(NameTrait_Small::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_SimpleObject::Trace), name: Some(NameTrait_SimpleObject::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_SubClass::Finalize), trace: Some(TraceTraitBase_SubClass::Trace), name: Some(NameTrait_SubClass::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_SubData::Finalize), trace: Some(TraceTraitBase_SubData::Trace), name: Some(NameTrait_SubData::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_SuperClass::Finalize), trace: Some(TraceTraitBase_SuperClass::Trace), name: Some(NameTrait_SuperClass::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "cppgc_benchmarks")] GCInfo { finalize: None, trace: Some(TraceTraitBase_TinyObject::Trace), name: Some(NameTrait_TinyObject::GetName), padding: 0 }, #[cfg(not(feature = "cppgc_benchmarks"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_TraceCounter::Trace), name: Some(NameTrait_TraceCounter::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_TraceableGCed::Trace), name: Some(NameTrait_TraceableGCed::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_WeakTableBacking::Trace), name: Some(NameTrait_WeakTableBacking::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_WeakTableHolder::Trace), name: Some(NameTrait_WeakTableHolder::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedInherited::Trace), name: Some(NameTrait_GCedInherited::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_ConsoleImpl::Finalize), trace: Some(TraceTraitBase_ConsoleImpl::Trace), name: Some(NameTrait_ConsoleImpl::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "shell")] GCInfo { finalize: Some(FinalizerTrait_D8Console::Finalize), trace: Some(TraceTraitBase_D8Console::Trace), name: Some(NameTrait_D8Console::GetName), padding: 0 }, #[cfg(not(feature = "shell"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_BaseWithoutName::Trace), name: Some(NameTrait_BaseWithoutName::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_ExternalData::Trace), name: Some(NameTrait_ExternalData::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_ExternalDataWithJSRef::Trace), name: Some(NameTrait_ExternalDataWithJSRef::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(internal_FinalizerTrait_GCed_d9d42::Finalize), trace: Some(internal_TraceTraitBase_GCed_ef84c::Trace), name: Some(internal_NameTrait_GCed_9a3e5::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(internal_FinalizerTrait_GCed_4f3e6::Finalize), trace: Some(internal_TraceTraitBase_GCed_69dcd::Trace), name: Some(internal_NameTrait_GCed_815fc::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedBuffer::Trace), name: Some(NameTrait_GCedBuffer::GetName), padding: 0 },
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(crate::test_::unittests::copies::include::cppgc::trace_trait::TraceTraitBase_GCedWithCppHeapExternalJSRef::Trace), name: Some(crate::test_::unittests::copies::include::cppgc::internal::name_trait::NameTrait_GCedWithCppHeapExternalJSRef::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCedWithDynamicName::Finalize), trace: Some(TraceTraitBase_GCedWithDynamicName::Trace), name: Some(NameTrait_GCedWithDynamicName::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithHeapRef::Trace), name: Some(NameTrait_GCedWithHeapRef::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithJSRef::Trace), name: Some(NameTrait_GCedWithJSRef::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithTracedReference::Trace), name: Some(NameTrait_GCedWithTracedReference::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_9998::Trace), name: Some(NameTrait_2ec2::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_ResetReferenceInDestructorObject::Finalize), trace: Some(TraceTraitBase_ResetReferenceInDestructorObject::Trace), name: Some(NameTrait_ResetReferenceInDestructorObject::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_ResettingPreFinalizer::Trace), name: Some(NameTrait_ResettingPreFinalizer::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(internal_FinalizerTrait_Wrappable_358b7::Finalize), trace: Some(internal_TraceTraitBase_Wrappable_d334f::Trace), name: Some(internal_NameTrait_Wrappable_b4df7::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(internal_FinalizerTrait_Wrappable_05c9a::Finalize), trace: Some(internal_TraceTraitBase_Wrappable_09aaf::Trace), name: Some(internal_NameTrait_Wrappable_a8a31::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_WrappedContext::Finalize), trace: Some(TraceTraitBase_WrappedContext::Trace), name: Some(NameTrait_WrappedContext::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_WrappedData::Trace), name: Some(NameTrait_WrappedData::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_WrappedWithConservativeGCInCtor::Trace), name: Some(NameTrait_WrappedWithConservativeGCInCtor::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(internal_FinalizerTrait_CompactableGCed_d5c16::Finalize), trace: Some(internal_TraceTraitBase_CompactableGCed_cafbe::Trace), name: Some(internal_NameTrait_CompactableGCed_f634e::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_CompactableHolder::Trace), name: Some(NameTrait_CompactableHolder::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    GCInfo { finalize: Some(FinalizerTrait_CppGCManagedWrapper::Finalize), trace: Some(TraceTraitBase_CppGCManagedWrapper::Trace), name: Some(NameTrait_CppGCManagedWrapper::GetName), padding: 0 },
-    #[cfg(feature = "testing")] GCInfo { finalize: Some(FinalizerTrait_DevToolsSession::Finalize), trace: Some(TraceTraitBase_DevToolsSession::Trace), name: Some(NameTrait_DevToolsSession::GetName), padding: 0 }, #[cfg(not(feature = "testing"))] rt::zeroed(),
-    GCInfo { finalize: None, trace: Some(TraceTraitBase_EmbedderDataSlotWrapper::Trace), name: Some(NameTrait_EmbedderDataSlotWrapper::GetName), padding: 0 },
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_EphemeronContainer::Trace), name: Some(NameTrait_EphemeronContainer::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_EphemeronContainerBacking::Trace), name: Some(NameTrait_EphemeronContainerBacking::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_EphemeronKey::Trace), name: Some(NameTrait_EphemeronKey::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_EphemeronValue::Trace), name: Some(NameTrait_EphemeronValue::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    GCInfo { finalize: Some(FinalizerTrait_ExternalStringResourceWrapper::Finalize), trace: Some(TraceTraitBase_ExternalStringResourceWrapper::Trace), name: Some(NameTrait_ExternalStringResourceWrapper::GetName), padding: 0 },
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_GCedWithWeakMember::Finalize), trace: Some(TraceTraitBase_GCedWithWeakMember::Trace), name: Some(NameTrait_GCedWithWeakMember::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    GCInfo { finalize: Some(FinalizerTrait_MicrotaskQueue::Finalize), trace: Some(internal_TraceTraitBase_MicrotaskQueue_5e31c::Trace), name: Some(NameTrait_MicrotaskQueue::GetName), padding: 0 },
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait_DummyWrappable::Finalize), trace: Some(TraceTraitBase_DummyWrappable::Trace), name: Some(NameTrait_DummyWrappable::GetName), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    GCInfo { finalize: Some(FinalizerTrait_WasmMemoryMapDescriptor::Finalize), trace: Some(TraceTraitBase_WasmMemoryMapDescriptor::Trace), name: Some(NameTrait_WasmMemoryMapDescriptor::GetName), padding: 0 },
-    GCInfo { finalize: Some(FinalizerTrait_ChannelWrapper::Finalize), trace: Some(TraceTraitBase_ChannelWrapper::Trace), name: Some(NameTrait_ChannelWrapper::GetName), padding: 0 },
-    GCInfo { finalize: Some(FinalizerTrait_TaskInfo::Finalize), trace: Some(TraceTraitBase_TaskInfo::Trace), name: Some(NameTrait_TaskInfo::GetName), padding: 0 },
-    GCInfo { finalize: None, trace: Some(TraceTraitBase_CommandLineAPIData::Trace), name: Some(NameTrait_CommandLineAPIData::GetName), padding: 0 },
-    GCInfo { finalize: None, trace: Some(TraceTraitBase_Data::Trace), name: Some(NameTrait_Data::GetName), padding: 0 },
-    GCInfo { finalize: Some(FinalizerTrait_V8Console::Finalize), trace: Some(TraceTraitBase_V8Console::Trace), name: Some(NameTrait_V8Console::GetName), padding: 0 },
-]);
 
 pub static GCInfoTrait_GCedBuffer_gc_info: rt::InSection<GCInfo> = rt::InSection::new(gc_info_section.p(), 179);
 
@@ -629,3 +300,219 @@ pub static GCInfoTrait_CommandLineAPIData_gc_info: rt::InSection<GCInfo> = rt::I
 pub static GCInfoTrait_Data_gc_info: rt::InSection<GCInfo> = rt::InSection::new(gc_info_section.p(), 210);
 
 pub static GCInfoTrait_V8Console_gc_info: rt::InSection<GCInfo> = rt::InSection::new(gc_info_section.p(), 211);
+
+// All of the section `gc_info_section`.
+pub static gc_info_section: rt::Const<[GCInfo; 212]> = rt::Const::new([
+    #[cfg(feature = "benchmarks")] GCInfo { finalize: Some(FinalizerTrait::<ManagedGlobalWrappable>::internal_Finalize_void_ptr_f5f53), trace: Some(TraceTraitBase::<ManagedGlobalWrappable>::internal_Trace_Visitor_ptr_void_ptr_05fd7), name: Some(NameTrait::<ManagedGlobalWrappable>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_508ef), padding: 0 }, #[cfg(not(feature = "benchmarks"))] rt::zeroed(),
+    #[cfg(feature = "benchmarks")] GCInfo { finalize: Some(FinalizerTrait::<ManagedWrappableValue>::internal_Finalize_void_ptr_2b601), trace: Some(TraceTraitBase::<ManagedWrappableValue>::internal_Trace_Visitor_ptr_void_ptr_823db), name: Some(NameTrait::<ManagedWrappableValue>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_5398c), padding: 0 }, #[cfg(not(feature = "benchmarks"))] rt::zeroed(),
+    #[cfg(feature = "cppgc_benchmarks")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<TreeNode>::internal_Trace_Visitor_ptr_void_ptr_2f074), name: Some(NameTrait::<TreeNode>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_9bf04), padding: 0 }, #[cfg(not(feature = "cppgc_benchmarks"))] rt::zeroed(),
+    #[cfg(feature = "cctest")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithCppHeapExternalJSRef>::internal_Trace_Visitor_ptr_void_ptr_94ba4), name: Some(NameTrait::<GCedWithCppHeapExternalJSRef>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_f41e7), padding: 0 }, #[cfg(not(feature = "cctest"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject>::internal_Trace_Visitor_ptr_void_ptr_b0a82), name: Some(NameTrait::<CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4cf7e), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "samples")] GCInfo { finalize: Some(FinalizerTrait::<Rope>::internal_Finalize_void_ptr_2e09a), trace: Some(TraceTraitBase::<Rope>::internal_Trace_Visitor_ptr_void_ptr_21c94), name: Some(NameTrait::<Rope>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8570b), padding: 0 }, #[cfg(not(feature = "samples"))] rt::zeroed(),
+    #[cfg(feature = "cctest")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<TestGarbagedCollectedData>::internal_Trace_Visitor_ptr_void_ptr_eb04e), name: Some(NameTrait::<TestGarbagedCollectedData>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c5430), padding: 0 }, #[cfg(not(feature = "cctest"))] rt::zeroed(),
+    #[cfg(feature = "cctest")] GCInfo { finalize: Some(FinalizerTrait::<TestArrayBuffer_DetachCallback_Wrapped_Wrapper>::internal_Finalize_void_ptr_b8f57), trace: Some(TraceTraitBase::<TestArrayBuffer_DetachCallback_Wrapped_Wrapper>::internal_Trace_Visitor_ptr_void_ptr_88d93), name: Some(NameTrait::<TestArrayBuffer_DetachCallback_Wrapped_Wrapper>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_15af2), padding: 0 }, #[cfg(not(feature = "cctest"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<MovableSampledGCed>::internal_Trace_Visitor_ptr_void_ptr_18598), name: Some(NameTrait::<MovableSampledGCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d4d08), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<MovableSampledHolder>::internal_Trace_Visitor_ptr_void_ptr_deed0), name: Some(NameTrait::<MovableSampledHolder>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8dc69), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<AlignedCustomPadding_16>::internal_Trace_Visitor_ptr_void_ptr_a0c0b), name: Some(NameTrait::<AlignedCustomPadding_16>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_20f31), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<AllocatingFinalizer>::internal_Finalize_void_ptr_0c5cd), trace: Some(TraceTraitBase::<AllocatingFinalizer>::internal_Trace_Visitor_ptr_void_ptr_1d956), name: Some(NameTrait::<AllocatingFinalizer>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_927d9), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<BaseWithVirtualDestructor>::internal_Finalize_void_ptr_1f170), trace: Some(TraceTraitBase::<BaseWithVirtualDestructor>::internal_Trace_Visitor_ptr_void_ptr_709a6), name: Some(NameTrait::<BaseWithVirtualDestructor>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_000d7), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<BasicType>::internal_Trace_Visitor_ptr_void_ptr_3678f), name: Some(NameTrait::<BasicType>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ae3f0), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<CallbackInCtor>::internal_Trace_Visitor_ptr_void_ptr_76d70), name: Some(NameTrait::<CallbackInCtor>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_48ce2), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<CheckGCedWithMixinInConstructionBeforeInitializerList>::internal_Trace_Visitor_ptr_void_ptr_b59a2), name: Some(NameTrait::<CheckGCedWithMixinInConstructionBeforeInitializerList>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_9060d), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<CheckObjectInConstructionBeforeInitializerList>::internal_Trace_Visitor_ptr_void_ptr_bf69b), name: Some(NameTrait::<CheckObjectInConstructionBeforeInitializerList>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_24c28), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<Child>::internal_Trace_Visitor_ptr_void_ptr_8c2cf), name: Some(NameTrait::<Child>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e9c79), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child>::internal_Trace_Visitor_ptr_void_ptr_8d830), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_bcfe6), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<ChildOfBaseWithVirtualDestructor>::internal_Finalize_void_ptr_aca5c), trace: Some(TraceTraitBase::<ChildOfBaseWithVirtualDestructor>::internal_Trace_Visitor_ptr_void_ptr_135d0), name: Some(NameTrait::<ChildOfBaseWithVirtualDestructor>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c4336), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<ClassWithName>::internal_Finalize_void_ptr_fb915), trace: Some(TraceTraitBase::<ClassWithName>::internal_Trace_Visitor_ptr_void_ptr_b6c17), name: Some(NameTrait::<ClassWithName>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_cb615), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<Cloner>::internal_Finalize_void_ptr_dc997), trace: Some(TraceTraitBase::<Cloner>::internal_Trace_Visitor_ptr_void_ptr_bef44), name: Some(NameTrait::<Cloner>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ace25), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<Cloner>::internal_Finalize_void_ptr_daaa2), trace: Some(TraceTraitBase::<Cloner>::internal_Trace_Visitor_ptr_void_ptr_4d70d), name: Some(NameTrait::<Cloner>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_605b1), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<Cloner>::internal_Finalize_void_ptr_fd57d), trace: Some(TraceTraitBase::<Cloner>::internal_Trace_Visitor_ptr_void_ptr_ca581), name: Some(NameTrait::<Cloner>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_61e2b), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<Cloner>::internal_Finalize_void_ptr_0b7b8), trace: Some(TraceTraitBase::<Cloner>::internal_Trace_Visitor_ptr_void_ptr_d2b97), name: Some(NameTrait::<Cloner>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_5d755), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<CompactableGCed>::internal_Trace_Visitor_ptr_void_ptr_43f08), name: Some(NameTrait::<CompactableGCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_665e1), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed>::internal_Finalize_void_ptr_5b866), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed>::internal_Trace_Visitor_ptr_void_ptr_33ae6), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_355cb), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_CompactableHolder_10::internal_Trace_Visitor_ptr_void_ptr_c4a85), name: Some(NameTrait_CompactableHolder_10::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_083f4), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_CompactableHolder_1::internal_Trace_Visitor_ptr_void_ptr_0decb), name: Some(NameTrait_CompactableHolder_1::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_2e744), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_CompactableHolder_3::internal_Trace_Visitor_ptr_void_ptr_34c30), name: Some(NameTrait_CompactableHolder_3::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4e3bc), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<ConcurrentlyTraceable>::internal_Trace_Visitor_ptr_void_ptr_af596), name: Some(NameTrait::<ConcurrentlyTraceable>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_45967), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<CustomGCed1>::internal_Finalize_void_ptr_5c8ea), trace: Some(TraceTraitBase::<CustomGCed1>::internal_Trace_Visitor_ptr_void_ptr_ca181), name: Some(NameTrait::<CustomGCed1>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_1eed0), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<CustomGCed2>::internal_Finalize_void_ptr_bd145), trace: Some(TraceTraitBase::<CustomGCed2>::internal_Trace_Visitor_ptr_void_ptr_b0279), name: Some(NameTrait::<CustomGCed2>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7d3e0), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<CustomGCedFinal1>::internal_Finalize_void_ptr_cab23), trace: Some(TraceTraitBase::<CustomGCedFinal1>::internal_Trace_Visitor_ptr_void_ptr_a2e3b), name: Some(NameTrait::<CustomGCedFinal1>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_90b87), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<CustomGCedFinal2>::internal_Finalize_void_ptr_545e1), trace: Some(TraceTraitBase::<CustomGCedFinal2>::internal_Trace_Visitor_ptr_void_ptr_64573), name: Some(NameTrait::<CustomGCedFinal2>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_0eb00), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<CustomGCedWithDoubleWordAlignment>::internal_Trace_Visitor_ptr_void_ptr_20a94), name: Some(NameTrait::<CustomGCedWithDoubleWordAlignment>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c8a40), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<CustomPadding_16>::internal_Trace_Visitor_ptr_void_ptr_89688), name: Some(NameTrait::<CustomPadding_16>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_dedb0), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<DefaultCompactableGCed>::internal_Trace_Visitor_ptr_void_ptr_7472e), name: Some(NameTrait::<DefaultCompactableGCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d2c22), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<DerivedGCed>::internal_Trace_Visitor_ptr_void_ptr_4cbd9), name: Some(NameTrait::<DerivedGCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7459f), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed>::internal_Trace_Visitor_ptr_void_ptr_4a1b7), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_b44fb), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<DestructionCounter>::internal_Finalize_void_ptr_8f0d8), trace: Some(TraceTraitBase::<DestructionCounter>::internal_Trace_Visitor_ptr_void_ptr_239f2), name: Some(NameTrait::<DestructionCounter>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_bcaad), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<DoubleWordAligned>::internal_Trace_Visitor_ptr_void_ptr_4fc7c), name: Some(NameTrait::<DoubleWordAligned>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_de861), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<DynamicallySized>::internal_Trace_Visitor_ptr_void_ptr_d6cc8), name: Some(NameTrait::<DynamicallySized>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_61e36), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<DynamicallySizedObject>::internal_Trace_Visitor_ptr_void_ptr_74489), name: Some(NameTrait::<DynamicallySizedObject>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8a5ca), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<EphemeronHolder>::internal_Trace_Visitor_ptr_void_ptr_6dfc6), name: Some(NameTrait::<EphemeronHolder>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_636fc), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<EphemeronHolderForKeyWithCallback>::internal_Trace_Visitor_ptr_void_ptr_44597), name: Some(NameTrait::<EphemeronHolderForKeyWithCallback>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d2203), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<EphemeronHolderWithMixins>::internal_Trace_Visitor_ptr_void_ptr_dac00), name: Some(NameTrait::<EphemeronHolderWithMixins>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_069ff), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<ExpectAtomicPause>::internal_Finalize_void_ptr_32d22), trace: Some(TraceTraitBase::<ExpectAtomicPause>::internal_Trace_Visitor_ptr_void_ptr_5864a), name: Some(NameTrait::<ExpectAtomicPause>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_636ae), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<Finalizable<131072>>::internal_Finalize_void_ptr_5696f), trace: Some(TraceTraitBase::<Finalizable<131072>>::internal_Trace_Visitor_ptr_void_ptr_474ec), name: Some(NameTrait::<Finalizable<131072>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_f0c08), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<Finalizable<32>>::internal_Finalize_void_ptr_9ef26), trace: Some(TraceTraitBase::<Finalizable<32>>::internal_Trace_Visitor_ptr_void_ptr_cdaa7), name: Some(NameTrait::<Finalizable<32>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4000b), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<Foo>::internal_Finalize_void_ptr_c771e), trace: Some(TraceTraitBase::<Foo>::internal_Trace_Visitor_ptr_void_ptr_dd68c), name: Some(NameTrait::<Foo>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_665b9), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<GCInDestructor>::internal_Finalize_void_ptr_0132e), trace: Some(TraceTraitBase::<GCInDestructor>::internal_Trace_Visitor_ptr_void_ptr_d511d), name: Some(NameTrait::<GCInDestructor>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c00f7), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCed<128>>::internal_Trace_Visitor_ptr_void_ptr_32878), name: Some(NameTrait::<GCed<128>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d6e32), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128>>::internal_Trace_Visitor_ptr_void_ptr_12f31), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ad170), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>>::internal_Finalize_void_ptr_0a4b6), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>>::internal_Trace_Visitor_ptr_void_ptr_8a5c8), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_f1414), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCed<131072>>::internal_Trace_Visitor_ptr_void_ptr_69b66), name: Some(NameTrait::<GCed<131072>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_dc0a2), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>>::internal_Trace_Visitor_ptr_void_ptr_6322c), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d095b), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>>::internal_Finalize_void_ptr_97e27), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>>::internal_Trace_Visitor_ptr_void_ptr_55a1d), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_33172), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCed<1>>::internal_Trace_Visitor_ptr_void_ptr_c8310), name: Some(NameTrait::<GCed<1>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e41e1), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>>::internal_Trace_Visitor_ptr_void_ptr_9fb05), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_87a25), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1>>::internal_Trace_Visitor_ptr_void_ptr_d74be), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_45346), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>>::internal_Finalize_void_ptr_2221d), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>>::internal_Trace_Visitor_ptr_void_ptr_10f28), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_55ec3), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>>::internal_Finalize_void_ptr_dd3be), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>>::internal_Trace_Visitor_ptr_void_ptr_1a03a), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_aaf58), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>>::internal_Finalize_void_ptr_9a316), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>>::internal_Trace_Visitor_ptr_void_ptr_5dad6), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_f7a12), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCed<32>>::internal_Trace_Visitor_ptr_void_ptr_2063a), name: Some(NameTrait::<GCed<32>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_0234c), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32>>::internal_Trace_Visitor_ptr_void_ptr_97401), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4152e), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32>>::internal_Finalize_void_ptr_aead0), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32>>::internal_Trace_Visitor_ptr_void_ptr_00a60), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_66594), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64>>::internal_Trace_Visitor_ptr_void_ptr_0f45c), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_97f65), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCed<64>>::internal_Trace_Visitor_ptr_void_ptr_29344), name: Some(NameTrait::<GCed<64>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d9859), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64>>::internal_Finalize_void_ptr_9bb01), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64>>::internal_Trace_Visitor_ptr_void_ptr_cf703), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d5861), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536>>::internal_Trace_Visitor_ptr_void_ptr_7431b), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_cc68d), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>>::internal_Trace_Visitor_ptr_void_ptr_a12bf), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_2608f), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8>>::internal_Finalize_void_ptr_dad9b), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8>>::internal_Trace_Visitor_ptr_void_ptr_a5d3c), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_b762a), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_89b1a), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c8be3), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_52ce0), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_17e64), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_4289e), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_5989c), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::marker_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_5c175), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::marker_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ada4d), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::member_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_c9776), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::member_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_51cab), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_86d73), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e239d), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_7997c), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_85790), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_9ec59), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_001b9), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_6f30a), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_1b7ec), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_75377), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_49284), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_293e2), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_84dc1), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::allocation_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_49cf4), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::allocation_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_a9fa1), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_4d4e4), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_baa10), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::testing_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_6e074), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::testing_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_2a048), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_020bf), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8dda3), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_7801d), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_82f53), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed>::internal_Finalize_void_ptr_d68a1), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_9934c), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_64de4), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<GCedExpectSweepingOnOwningThread>::internal_Finalize_void_ptr_c20ec), trace: Some(TraceTraitBase::<GCedExpectSweepingOnOwningThread>::internal_Trace_Visitor_ptr_void_ptr_5e667), name: Some(NameTrait::<GCedExpectSweepingOnOwningThread>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_0ea0d), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedHolder<ConcurrentlyTraceable>>::internal_Trace_Visitor_ptr_void_ptr_29595), name: Some(NameTrait::<GCedHolder<ConcurrentlyTraceable>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_31e5e), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>>::internal_Trace_Visitor_ptr_void_ptr_07ce2), name: Some(NameTrait::<GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_2bc29), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedHolder<GCedWithCallback>>::internal_Trace_Visitor_ptr_void_ptr_f3059), name: Some(NameTrait::<GCedHolder<GCedWithCallback>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_1850b), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedHolder<Mixin>>::internal_Trace_Visitor_ptr_void_ptr_2dad4), name: Some(NameTrait::<GCedHolder<Mixin>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e270f), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedHolder<NotConcurrentlyTraceable>>::internal_Trace_Visitor_ptr_void_ptr_2fcf5), name: Some(NameTrait::<GCedHolder<NotConcurrentlyTraceable>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_98ee0), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedMixinApplication>::internal_Trace_Visitor_ptr_void_ptr_774f9), name: Some(NameTrait::<GCedMixinApplication>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_77b77), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>::internal_Trace_Visitor_ptr_void_ptr_62901), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_6239f), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithCallback>::internal_Trace_Visitor_ptr_void_ptr_d3576), name: Some(NameTrait::<GCedWithCallback>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ed0bb), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback>::internal_Trace_Visitor_ptr_void_ptr_cfa21), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_31994), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithCallbackAndChild>::internal_Trace_Visitor_ptr_void_ptr_54e15), name: Some(NameTrait::<GCedWithCallbackAndChild>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_0423b), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithComposite>::internal_Trace_Visitor_ptr_void_ptr_1520b), name: Some(NameTrait::<GCedWithComposite>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ca172), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<GCedWithCompositeWithVtable>::internal_Finalize_void_ptr_3bfbd), trace: Some(TraceTraitBase::<GCedWithCompositeWithVtable>::internal_Trace_Visitor_ptr_void_ptr_6931a), name: Some(NameTrait::<GCedWithCompositeWithVtable>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d0895), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithConstWeakMember>::internal_Trace_Visitor_ptr_void_ptr_1beca), name: Some(NameTrait::<GCedWithConstWeakMember>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_fe3f3), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithCustomWeakCallback>::internal_Trace_Visitor_ptr_void_ptr_85f04), name: Some(NameTrait::<GCedWithCustomWeakCallback>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ad014), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::visitor_unittest::GCedWithCustomWeakCallback>::internal_Trace_Visitor_ptr_void_ptr_93133), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::visitor_unittest::GCedWithCustomWeakCallback>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_455b1), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<GCedWithDestructor>::internal_Finalize_void_ptr_c83b1), trace: Some(TraceTraitBase::<GCedWithDestructor>::internal_Trace_Visitor_ptr_void_ptr_6a597), name: Some(NameTrait::<GCedWithDestructor>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_b771d), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<GCedWithFinalizer>::internal_Finalize_void_ptr_f50f0), trace: Some(TraceTraitBase::<GCedWithFinalizer>::internal_Trace_Visitor_ptr_void_ptr_0b029), name: Some(NameTrait::<GCedWithFinalizer>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_a0a74), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithInConstructionCallback>::internal_Trace_Visitor_ptr_void_ptr_863d8), name: Some(NameTrait::<GCedWithInConstructionCallback>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_dd974), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<GCedWithInConstructionCallbackWithMember>::internal_Finalize_void_ptr_3083e), trace: Some(TraceTraitBase::<GCedWithInConstructionCallbackWithMember>::internal_Trace_Visitor_ptr_void_ptr_12510), name: Some(NameTrait::<GCedWithInConstructionCallbackWithMember>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ef59e), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithInlinedArray_Large::internal_Trace_Visitor_ptr_void_ptr_825cd), name: Some(NameTrait_GCedWithInlinedArray_Large::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ac6bc), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase_GCedWithInlinedArray_Small::internal_Trace_Visitor_ptr_void_ptr_f81a2), name: Some(NameTrait_GCedWithInlinedArray_Small::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e60a3), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCedWithInlinedArray>::internal_Trace_Visitor_ptr_void_ptr_0666e), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCedWithInlinedArray>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_5bcb6), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<GCedWithMembers>::internal_Finalize_void_ptr_bc4e3), trace: Some(TraceTraitBase::<GCedWithMembers>::internal_Trace_Visitor_ptr_void_ptr_f6947), name: Some(NameTrait::<GCedWithMembers>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_96d12), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithMixin>::internal_Trace_Visitor_ptr_void_ptr_7f8b1), name: Some(NameTrait::<GCedWithMixin>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e0ebf), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin>::internal_Trace_Visitor_ptr_void_ptr_c26fe), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d9a07), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin>::internal_Trace_Visitor_ptr_void_ptr_f4edb), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e3729), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin>::internal_Trace_Visitor_ptr_void_ptr_d228d), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_579e4), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin>::internal_Trace_Visitor_ptr_void_ptr_209ea), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4d904), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin>::internal_Trace_Visitor_ptr_void_ptr_683f8), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ef2cc), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "cppgc_benchmarks")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::benchmarks::cpp::cppgc::trace_perf::GCedWithMixin>::internal_Trace_Visitor_ptr_void_ptr_7f840), name: Some(NameTrait::<crate::test_::benchmarks::cpp::cppgc::trace_perf::GCedWithMixin>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_6c731), padding: 0 }, #[cfg(not(feature = "cppgc_benchmarks"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithMixinWithInConstructionCallback>::internal_Trace_Visitor_ptr_void_ptr_605f0), name: Some(NameTrait::<GCedWithMixinWithInConstructionCallback>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_15e1f), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithMixinWithPostConstructionCallback>::internal_Trace_Visitor_ptr_void_ptr_f2d6f), name: Some(NameTrait::<GCedWithMixinWithPostConstructionCallback>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_bc208), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithMixins>::internal_Trace_Visitor_ptr_void_ptr_0f91c), name: Some(NameTrait::<GCedWithMixins>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_325bc), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithMultipleComposite>::internal_Trace_Visitor_ptr_void_ptr_d417b), name: Some(NameTrait::<GCedWithMultipleComposite>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_a5685), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<GCedWithMultipleCompositeUninitializedVtable>::internal_Finalize_void_ptr_dbd3f), trace: Some(TraceTraitBase::<GCedWithMultipleCompositeUninitializedVtable>::internal_Trace_Visitor_ptr_void_ptr_da6d5), name: Some(NameTrait::<GCedWithMultipleCompositeUninitializedVtable>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7cb86), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithMultipleMember<CompressedPointer>>::internal_Trace_Visitor_ptr_void_ptr_304db), name: Some(NameTrait::<GCedWithMultipleMember<CompressedPointer>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_45cce), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithMultipleMember<RawPointer>>::internal_Trace_Visitor_ptr_void_ptr_d391e), name: Some(NameTrait::<GCedWithMultipleMember<RawPointer>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_bf3f1), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithPostConstructionCallback>::internal_Trace_Visitor_ptr_void_ptr_f7bc4), name: Some(NameTrait::<GCedWithPostConstructionCallback>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_421f1), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<HeapAllocatedArray>::internal_Trace_Visitor_ptr_void_ptr_4cac4), name: Some(NameTrait::<HeapAllocatedArray>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e9f7e), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<Holder_GCedWithCallbackAndChild>::internal_Trace_Visitor_ptr_void_ptr_37db4), name: Some(NameTrait::<Holder_GCedWithCallbackAndChild>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_2619f), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<Holder>::internal_Trace_Visitor_ptr_void_ptr_c806f), name: Some(NameTrait::<Holder>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_a056a), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "cppgc_benchmarks")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::benchmarks::cpp::cppgc::trace_perf::Holder>::internal_Trace_Visitor_ptr_void_ptr_b9b99), name: Some(NameTrait::<crate::test_::benchmarks::cpp::cppgc::trace_perf::Holder>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_6d1a4), padding: 0 }, #[cfg(not(feature = "cppgc_benchmarks"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder>::internal_Finalize_void_ptr_4e1ce), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder>::internal_Trace_Visitor_ptr_void_ptr_5df9d), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_16865), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<InConstructionWithYoungRef<1>>::internal_Trace_Visitor_ptr_void_ptr_25c4f), name: Some(NameTrait::<InConstructionWithYoungRef<1>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_b6baa), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<InConstructionWithYoungRef<0>>::internal_Trace_Visitor_ptr_void_ptr_46714), name: Some(NameTrait::<InConstructionWithYoungRef<0>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7b7a6), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<KeyWithCallback>::internal_Trace_Visitor_ptr_void_ptr_1c4ec), name: Some(NameTrait::<KeyWithCallback>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_fee8f), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<LargeDoubleWordAligned>::internal_Trace_Visitor_ptr_void_ptr_51a03), name: Some(NameTrait::<LargeDoubleWordAligned>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_506b8), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "cppgc_benchmarks")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<LargeObject>::internal_Trace_Visitor_ptr_void_ptr_0a344), name: Some(NameTrait::<LargeObject>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_0b713), padding: 0 }, #[cfg(not(feature = "cppgc_benchmarks"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<LargeObjectCheckingPayloadForZeroMemory>::internal_Finalize_void_ptr_98a94), trace: Some(TraceTraitBase::<LargeObjectCheckingPayloadForZeroMemory>::internal_Trace_Visitor_ptr_void_ptr_09d25), name: Some(NameTrait::<LargeObjectCheckingPayloadForZeroMemory>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_6b1cd), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<LargeObjectGCDuringCtor>::internal_Trace_Visitor_ptr_void_ptr_6ffbd), name: Some(NameTrait::<LargeObjectGCDuringCtor>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_57e63), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<LargeSampledObject>::internal_Trace_Visitor_ptr_void_ptr_d7658), name: Some(NameTrait::<LargeSampledObject>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7e4ad), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<LinkedNode>::internal_Trace_Visitor_ptr_void_ptr_7daf1), name: Some(NameTrait::<LinkedNode>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_10822), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<MixinInstanceWithoutTrace>::internal_Trace_Visitor_ptr_void_ptr_24f01), name: Some(NameTrait::<MixinInstanceWithoutTrace>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_772e5), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<MutatingPrefinalizer>::internal_Trace_Visitor_ptr_void_ptr_b9684), name: Some(NameTrait::<MutatingPrefinalizer>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_66167), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NestedInConstructionWithYoungRef_0>::internal_Trace_Visitor_ptr_void_ptr_c9be6), name: Some(NameTrait::<NestedInConstructionWithYoungRef_0>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_b5a79), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NoName>::internal_Trace_Visitor_ptr_void_ptr_43b96), name: Some(NameTrait::<NoName>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_66028), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NonFinalizable<131072>>::internal_Trace_Visitor_ptr_void_ptr_657c8), name: Some(NameTrait::<NonFinalizable<131072>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8e398), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NonFinalizable<32>>::internal_Trace_Visitor_ptr_void_ptr_97a10), name: Some(NameTrait::<NonFinalizable<32>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8bd18), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NonTraceableGCed>::internal_Trace_Visitor_ptr_void_ptr_b70ff), name: Some(NameTrait::<NonTraceableGCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_5679d), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NotCompactableGCed>::internal_Trace_Visitor_ptr_void_ptr_91edd), name: Some(NameTrait::<NotCompactableGCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_50ff5), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NotConcurrentlyTraceable>::internal_Trace_Visitor_ptr_void_ptr_724bc), name: Some(NameTrait::<NotConcurrentlyTraceable>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_abde6), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<ObjectWithEphemeronPair>::internal_Trace_Visitor_ptr_void_ptr_f4470), name: Some(NameTrait::<ObjectWithEphemeronPair>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_60162), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<OtherBasicType>::internal_Trace_Visitor_ptr_void_ptr_afaba), name: Some(NameTrait::<OtherBasicType>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8f115), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<OtherNoName>::internal_Trace_Visitor_ptr_void_ptr_94481), name: Some(NameTrait::<OtherNoName>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_04dbd), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<ParentWithMixinPointer>::internal_Trace_Visitor_ptr_void_ptr_fc99b), name: Some(NameTrait::<ParentWithMixinPointer>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_3e265), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<PointsBack>::internal_Finalize_void_ptr_fbd57), trace: Some(TraceTraitBase::<PointsBack>::internal_Trace_Visitor_ptr_void_ptr_56d62), name: Some(NameTrait::<PointsBack>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4fbac), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<RegularGCed>::internal_Trace_Visitor_ptr_void_ptr_2988b), name: Some(NameTrait::<RegularGCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_2da7c), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<SampledObject>::internal_Trace_Visitor_ptr_void_ptr_dbfcb), name: Some(NameTrait::<SampledObject>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_37e00), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<SimpleGCed<131072>>::internal_Finalize_void_ptr_cc94d), trace: Some(TraceTraitBase::<SimpleGCed<131072>>::internal_Trace_Visitor_ptr_void_ptr_e5d4e), name: Some(NameTrait::<SimpleGCed<131072>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_a9d28), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<SimpleGCed<16>>::internal_Finalize_void_ptr_6e87c), trace: Some(TraceTraitBase::<SimpleGCed<16>>::internal_Trace_Visitor_ptr_void_ptr_a3288), name: Some(NameTrait::<SimpleGCed<16>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_890fd), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<SimpleGCed<64>>::internal_Finalize_void_ptr_7a353), trace: Some(TraceTraitBase::<SimpleGCed<64>>::internal_Trace_Visitor_ptr_void_ptr_1ac63), name: Some(NameTrait::<SimpleGCed<64>>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8c502), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<SimpleObject>::internal_Trace_Visitor_ptr_void_ptr_51320), name: Some(NameTrait::<SimpleObject>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7eca0), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<SubClass>::internal_Finalize_void_ptr_6711c), trace: Some(TraceTraitBase::<SubClass>::internal_Trace_Visitor_ptr_void_ptr_e65de), name: Some(NameTrait::<SubClass>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4804a), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<SubData>::internal_Finalize_void_ptr_723a5), trace: Some(TraceTraitBase::<SubData>::internal_Trace_Visitor_ptr_void_ptr_6a73e), name: Some(NameTrait::<SubData>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_444c6), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<SuperClass>::internal_Finalize_void_ptr_23066), trace: Some(TraceTraitBase::<SuperClass>::internal_Trace_Visitor_ptr_void_ptr_e1484), name: Some(NameTrait::<SuperClass>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_bbeb2), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "cppgc_benchmarks")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<TinyObject>::internal_Trace_Visitor_ptr_void_ptr_f134b), name: Some(NameTrait::<TinyObject>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_39742), padding: 0 }, #[cfg(not(feature = "cppgc_benchmarks"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<TraceCounter>::internal_Trace_Visitor_ptr_void_ptr_e66e1), name: Some(NameTrait::<TraceCounter>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_fafd8), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<TraceableGCed>::internal_Trace_Visitor_ptr_void_ptr_c8ecc), name: Some(NameTrait::<TraceableGCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_12ab1), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<WeakTableBacking>::internal_Trace_Visitor_ptr_void_ptr_f4972), name: Some(NameTrait::<WeakTableBacking>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_9c06f), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<WeakTableHolder>::internal_Trace_Visitor_ptr_void_ptr_23054), name: Some(NameTrait::<WeakTableHolder>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8f6c5), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedInherited>::internal_Trace_Visitor_ptr_void_ptr_57568), name: Some(NameTrait::<GCedInherited>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4551a), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<ConsoleImpl>::internal_Finalize_void_ptr_e3b3f), trace: Some(TraceTraitBase::<ConsoleImpl>::internal_Trace_Visitor_ptr_void_ptr_a76c0), name: Some(NameTrait::<ConsoleImpl>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d013b), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "shell")] GCInfo { finalize: Some(FinalizerTrait::<D8Console>::internal_Finalize_void_ptr_0daa4), trace: Some(TraceTraitBase::<D8Console>::internal_Trace_Visitor_ptr_void_ptr_61f71), name: Some(NameTrait::<D8Console>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_f41b9), padding: 0 }, #[cfg(not(feature = "shell"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<BaseWithoutName>::internal_Trace_Visitor_ptr_void_ptr_1d6d5), name: Some(NameTrait::<BaseWithoutName>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_a1cb8), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<ExternalData>::internal_Trace_Visitor_ptr_void_ptr_a826f), name: Some(NameTrait::<ExternalData>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c354c), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<ExternalDataWithJSRef>::internal_Trace_Visitor_ptr_void_ptr_2b65f), name: Some(NameTrait::<ExternalDataWithJSRef>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_19dcb), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed>::internal_Finalize_void_ptr_68f63), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_23b33), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c26aa), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed>::internal_Finalize_void_ptr_615c8), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_68f8d), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_fad04), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedBuffer>::internal_Trace_Visitor_ptr_void_ptr_b474e), name: Some(NameTrait::<GCedBuffer>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c1033), padding: 0 },
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCedWithCppHeapExternalJSRef>::internal_Trace_Visitor_ptr_void_ptr_a0634), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCedWithCppHeapExternalJSRef>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4e067), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<GCedWithDynamicName>::internal_Finalize_void_ptr_33997), trace: Some(TraceTraitBase::<GCedWithDynamicName>::internal_Trace_Visitor_ptr_void_ptr_f5ed1), name: Some(NameTrait::<GCedWithDynamicName>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_04bf5), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithHeapRef>::internal_Trace_Visitor_ptr_void_ptr_5377f), name: Some(NameTrait::<GCedWithHeapRef>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_362f3), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithJSRef>::internal_Trace_Visitor_ptr_void_ptr_ff690), name: Some(NameTrait::<GCedWithJSRef>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_5ba36), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithTracedReference>::internal_Trace_Visitor_ptr_void_ptr_0dc57), name: Some(NameTrait::<GCedWithTracedReference>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7c83a), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<InConstructionObjectReferringToGlobalHandle>::internal_Trace_Visitor_ptr_void_ptr_d4cfc), name: Some(NameTrait::<InConstructionObjectReferringToGlobalHandle>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_07911), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<ResetReferenceInDestructorObject>::internal_Finalize_void_ptr_6c638), trace: Some(TraceTraitBase::<ResetReferenceInDestructorObject>::internal_Trace_Visitor_ptr_void_ptr_c624d), name: Some(NameTrait::<ResetReferenceInDestructorObject>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8f293), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<ResettingPreFinalizer>::internal_Trace_Visitor_ptr_void_ptr_56c21), name: Some(NameTrait::<ResettingPreFinalizer>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_621f3), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<Wrappable>::internal_Finalize_void_ptr_1ef73), trace: Some(TraceTraitBase::<Wrappable>::internal_Trace_Visitor_ptr_void_ptr_3f4ea), name: Some(NameTrait::<Wrappable>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_18467), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable>::internal_Finalize_void_ptr_faab7), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable>::internal_Trace_Visitor_ptr_void_ptr_a0303), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_1b976), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<WrappedContext>::internal_Finalize_void_ptr_05b40), trace: Some(TraceTraitBase::<WrappedContext>::internal_Trace_Visitor_ptr_void_ptr_c66ec), name: Some(NameTrait::<WrappedContext>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_edaf5), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<WrappedData>::internal_Trace_Visitor_ptr_void_ptr_23966), name: Some(NameTrait::<WrappedData>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_11f42), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<WrappedWithConservativeGCInCtor>::internal_Trace_Visitor_ptr_void_ptr_e4391), name: Some(NameTrait::<WrappedWithConservativeGCInCtor>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_b91f7), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed>::internal_Finalize_void_ptr_e1cf9), trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed>::internal_Trace_Visitor_ptr_void_ptr_18523), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_50ebc), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder>::internal_Trace_Visitor_ptr_void_ptr_7ff45), name: Some(NameTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_78975), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    GCInfo { finalize: Some(FinalizerTrait::<CppGCManagedWrapper>::internal_Finalize_void_ptr_2e1b8), trace: Some(TraceTraitBase::<CppGCManagedWrapper>::internal_Trace_Visitor_ptr_void_ptr_2667c), name: Some(NameTrait::<CppGCManagedWrapper>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c0e3c), padding: 0 },
+    #[cfg(feature = "testing")] GCInfo { finalize: Some(FinalizerTrait::<DevToolsSession>::internal_Finalize_void_ptr_9c402), trace: Some(TraceTraitBase::<DevToolsSession>::internal_Trace_Visitor_ptr_void_ptr_a65ec), name: Some(NameTrait::<DevToolsSession>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_fbd7b), padding: 0 }, #[cfg(not(feature = "testing"))] rt::zeroed(),
+    GCInfo { finalize: None, trace: Some(TraceTraitBase::<EmbedderDataSlotWrapper>::internal_Trace_Visitor_ptr_void_ptr_7046c), name: Some(NameTrait::<EmbedderDataSlotWrapper>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_52d56), padding: 0 },
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<EphemeronContainer>::internal_Trace_Visitor_ptr_void_ptr_1aea7), name: Some(NameTrait::<EphemeronContainer>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_3cffa), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<EphemeronContainerBacking>::internal_Trace_Visitor_ptr_void_ptr_07675), name: Some(NameTrait::<EphemeronContainerBacking>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_a6d68), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<EphemeronKey>::internal_Trace_Visitor_ptr_void_ptr_c897a), name: Some(NameTrait::<EphemeronKey>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_282e9), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<EphemeronValue>::internal_Trace_Visitor_ptr_void_ptr_23f5e), name: Some(NameTrait::<EphemeronValue>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e967f), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    GCInfo { finalize: Some(FinalizerTrait::<ExternalStringResourceWrapper>::internal_Finalize_void_ptr_b4072), trace: Some(TraceTraitBase::<ExternalStringResourceWrapper>::internal_Trace_Visitor_ptr_void_ptr_4c21e), name: Some(NameTrait::<ExternalStringResourceWrapper>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4d714), padding: 0 },
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<GCedWithWeakMember>::internal_Finalize_void_ptr_1fb40), trace: Some(TraceTraitBase::<GCedWithWeakMember>::internal_Trace_Visitor_ptr_void_ptr_0b6e2), name: Some(NameTrait::<GCedWithWeakMember>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_6909f), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    GCInfo { finalize: Some(FinalizerTrait::<MicrotaskQueue>::internal_Finalize_void_ptr_bf9b2), trace: Some(TraceTraitBase::<MicrotaskQueue>::internal_Trace_Visitor_ptr_void_ptr_30430), name: Some(NameTrait::<MicrotaskQueue>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_779f5), padding: 0 },
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<DummyWrappable>::internal_Finalize_void_ptr_f9280), trace: Some(TraceTraitBase::<DummyWrappable>::internal_Trace_Visitor_ptr_void_ptr_462e4), name: Some(NameTrait::<DummyWrappable>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_5d46a), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    GCInfo { finalize: Some(FinalizerTrait::<WasmMemoryMapDescriptor>::internal_Finalize_void_ptr_487e1), trace: Some(TraceTraitBase::<WasmMemoryMapDescriptor>::internal_Trace_Visitor_ptr_void_ptr_13707), name: Some(NameTrait::<WasmMemoryMapDescriptor>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7a637), padding: 0 },
+    GCInfo { finalize: Some(FinalizerTrait::<ChannelWrapper>::internal_Finalize_void_ptr_d4d3d), trace: Some(TraceTraitBase::<ChannelWrapper>::internal_Trace_Visitor_ptr_void_ptr_f72eb), name: Some(NameTrait::<ChannelWrapper>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_986b1), padding: 0 },
+    GCInfo { finalize: Some(FinalizerTrait::<TaskInfo>::internal_Finalize_void_ptr_28c27), trace: Some(TraceTraitBase::<TaskInfo>::internal_Trace_Visitor_ptr_void_ptr_92347), name: Some(NameTrait::<TaskInfo>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ddd53), padding: 0 },
+    GCInfo { finalize: None, trace: Some(TraceTraitBase::<V8Console_CommandLineAPIData>::internal_Trace_Visitor_ptr_void_ptr_a41a1), name: Some(NameTrait::<V8Console_CommandLineAPIData>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_b968e), padding: 0 },
+    GCInfo { finalize: None, trace: Some(TraceTraitBase::<V8Console_CommandLineAPIScope_Data>::internal_Trace_Visitor_ptr_void_ptr_595cf), name: Some(NameTrait::<V8Console_CommandLineAPIScope_Data>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c338b), padding: 0 },
+    GCInfo { finalize: Some(FinalizerTrait::<V8Console>::internal_Finalize_void_ptr_f3b89), trace: Some(TraceTraitBase::<V8Console>::internal_Trace_Visitor_ptr_void_ptr_3141f), name: Some(NameTrait::<V8Console>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4e266), padding: 0 },
+]);

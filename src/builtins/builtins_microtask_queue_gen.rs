@@ -9,17 +9,16 @@ use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_promise::{PromiseHookType, promise_hook_type};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__functional::function::__Cr_function_7c2b3;
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__utility::pair::__Cr_make_pair_T_T_525_9be21;
 use crate::lib::source_location::source_location;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::builtins::builtins::Generate;
 use crate::src::builtins::builtins_descriptors::{
     Builtin_GlobalQueueMicrotask_InterfaceDescriptor, Builtin_GlobalQueueMicrotask_InterfaceDescriptor_ParameterIndices,
-};
-use crate::src::builtins::copies::lib::__functional::function::__Cr_function_fn_73995;
-use crate::src::builtins::copies::lib::__utility::pair::{
-    __Cr_make_pair_MachineType_TNode_RawPtrT_ref_MachineType_ref_TNode_RawPtrT_ref_525_5b7a8,
-    make_pair_MachineType_0d3f, make_pair_MachineType_TNode_IntPtrT, make_pair_MachineType_TNode_Microtask_ref,
 };
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_01309, __Cr_source_location___impl_value_4692e,
@@ -27,11 +26,7 @@ use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_a3fc9, __Cr_source_location___impl_value_ac563,
     __Cr_source_location___impl_value_d07cc,
 };
-use crate::src::builtins::copies::src::base::flags::Flags_AllocationFlag_u8;
-use crate::src::builtins::copies::src::codegen::tnode::{
-    TNode_CallableTask, TNode_JSReceiver, TNode_Microtask, TNode_Union_TheHole_JSMessageObject,
-};
-use crate::src::builtins::copies::src::compiler::code_assembler::CodeAssembler_CheckedNode_Object_1;
+use crate::src::builtins::copies::src::codegen::tnode::PhiMachineRepresentationOf_HeapObject;
 use crate::src::codegen::code_stub_assembler::{CodeStubAssembler, code_stub_assembler_allocation_flag};
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::{
@@ -40,25 +35,33 @@ use crate::src::codegen::interface_descriptors::{
 };
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::tnode::{
-    TNode_0ae0, TNode_Context, TNode_HeapObject, TNode_IntPtrT, TNode_IntegralT, TNode_JSAny, TNode_MaybeObject,
-    TNode_Object, TNode_RawPtrT, TNode_Uint32T, TNode_WordT,
+    BoolT, IntPtrT, IntegralT, PhiMachineRepresentationOf_Object, RawPtrT, TNode, TNode_Union_TheHole_JSMessageObject,
+    Uint32T, WordT, internal_MachineRepresentationOf_01265, internal_value_39b55, internal_value_ba666,
 };
 use crate::src::common::globals::{branch_hint, goto_hint};
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, ScopedExceptionHandler, TypedCodeAssemblerVariable_Object,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_Object_1, ScopedExceptionHandler,
+    TypedCodeAssemblerVariable,
 };
-use crate::src::copies::lib::__optional::optional::{optional_MachineType, optional_TNode_Object};
 use crate::src::execution::isolate_data_fields::isolate_field_id;
 use crate::src::execution::microtask_queue::{
     MicrotaskQueue_kCapacityOffset, MicrotaskQueue_kFinishedMicrotaskCountOffset, MicrotaskQueue_kRingBufferOffset,
     MicrotaskQueue_kSizeOffset, MicrotaskQueue_kStartOffset,
 };
 use crate::src::handles::handle_scope_implementer::HandleScopeImplementer;
-use crate::src::objects::contexts::NativeContext;
+use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_generator::{JSAsyncGeneratorObject, JSGeneratorObject};
+use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::microtask::{AsyncResumeTask, CallableTask, CallbackTask, Microtask, ObjectTraits_AsyncResumeTask};
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::{False, Undefined};
 use crate::src::objects::promise::{PromiseCapability, PromiseReactionJobTask, PromiseResolveThenableJobTask};
+use crate::src::objects::smi::Smi;
+use crate::src::objects::tagged::ReadOnly;
+use crate::src::objects::union::{JSAny, MaybeObject, Union_Smi_Object_aab6};
 use crate::src::roots::roots::root_index;
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use crate::src::sandbox::cppheap_pointer_tag::kMicrotaskQueueTag;
@@ -80,49 +83,49 @@ impl MicrotaskQueueBuiltinsAssembler {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
     }
 
-    pub unsafe fn GetMicrotaskQueue(this: *mut Self, native_context: TNode_Context) -> TNode_RawPtrT {
+    pub unsafe fn GetMicrotaskQueue(this: *mut Self, native_context: TNode<Context>) -> TNode<RawPtrT> {
         CodeStubAssembler::LoadCppHeapPointerFromObject(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_Context(native_context),
+            TNode::<HeapObject>::new_T::<Context>(native_context),
             NativeContext::kMicrotaskQueueOffset as i32,
             kMicrotaskQueueTag,
         )
     }
 
-    pub unsafe fn GetMicrotaskRingBuffer(this: *mut Self, microtask_queue: TNode_RawPtrT) -> TNode_RawPtrT {
+    pub unsafe fn GetMicrotaskRingBuffer(this: *mut Self, microtask_queue: TNode<RawPtrT>) -> TNode<RawPtrT> {
         CodeAssembler::Load_RawPtrT_TNode_WordT(
             &raw mut (*this).base.base_CodeAssembler,
             microtask_queue.to_Node_ptr(),
-            TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(
+            TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
                 &raw mut (*this).base.base_CodeAssembler,
                 *MicrotaskQueue_kRingBufferOffset.p() as isize,
             )),
         )
     }
 
-    pub unsafe fn GetMicrotaskQueueCapacity(this: *mut Self, microtask_queue: TNode_RawPtrT) -> TNode_IntPtrT {
+    pub unsafe fn GetMicrotaskQueueCapacity(this: *mut Self, microtask_queue: TNode<RawPtrT>) -> TNode<IntPtrT> {
         CodeAssembler::Load_IntPtrT_TNode_WordT(
             &raw mut (*this).base.base_CodeAssembler,
             microtask_queue.to_Node_ptr(),
-            TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(
+            TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
                 &raw mut (*this).base.base_CodeAssembler,
                 *MicrotaskQueue_kCapacityOffset.p() as isize,
             )),
         )
     }
 
-    pub unsafe fn GetMicrotaskQueueSize(this: *mut Self, microtask_queue: TNode_RawPtrT) -> TNode_IntPtrT {
+    pub unsafe fn GetMicrotaskQueueSize(this: *mut Self, microtask_queue: TNode<RawPtrT>) -> TNode<IntPtrT> {
         CodeAssembler::Load_IntPtrT_TNode_WordT(
             &raw mut (*this).base.base_CodeAssembler,
             microtask_queue.to_Node_ptr(),
-            TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(
+            TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
                 &raw mut (*this).base.base_CodeAssembler,
                 *MicrotaskQueue_kSizeOffset.p() as isize,
             )),
         )
     }
 
-    pub unsafe fn SetMicrotaskQueueSize(this: *mut Self, microtask_queue: TNode_RawPtrT, new_size: TNode_IntPtrT) {
+    pub unsafe fn SetMicrotaskQueueSize(this: *mut Self, microtask_queue: TNode<RawPtrT>, new_size: TNode<IntPtrT>) {
         CodeAssembler::StoreNoWriteBarrier_Node_ptr(
             &raw mut (*this).base.base_CodeAssembler,
             MachineType::PointerRepresentation(),
@@ -136,18 +139,18 @@ impl MicrotaskQueueBuiltinsAssembler {
         );
     }
 
-    pub unsafe fn GetMicrotaskQueueStart(this: *mut Self, microtask_queue: TNode_RawPtrT) -> TNode_IntPtrT {
+    pub unsafe fn GetMicrotaskQueueStart(this: *mut Self, microtask_queue: TNode<RawPtrT>) -> TNode<IntPtrT> {
         CodeAssembler::Load_IntPtrT_TNode_WordT(
             &raw mut (*this).base.base_CodeAssembler,
             microtask_queue.to_Node_ptr(),
-            TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(
+            TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
                 &raw mut (*this).base.base_CodeAssembler,
                 *MicrotaskQueue_kStartOffset.p() as isize,
             )),
         )
     }
 
-    pub unsafe fn SetMicrotaskQueueStart(this: *mut Self, microtask_queue: TNode_RawPtrT, new_start: TNode_IntPtrT) {
+    pub unsafe fn SetMicrotaskQueueStart(this: *mut Self, microtask_queue: TNode<RawPtrT>, new_start: TNode<IntPtrT>) {
         CodeAssembler::StoreNoWriteBarrier_Node_ptr(
             &raw mut (*this).base.base_CodeAssembler,
             MachineType::PointerRepresentation(),
@@ -163,10 +166,10 @@ impl MicrotaskQueueBuiltinsAssembler {
 
     pub unsafe fn CalculateRingBufferOffset(
         this: *mut Self,
-        capacity: TNode_IntPtrT,
-        start: TNode_IntPtrT,
-        index: TNode_IntPtrT,
-    ) -> TNode_IntPtrT {
+        capacity: TNode<IntPtrT>,
+        start: TNode<IntPtrT>,
+        index: TNode<IntPtrT>,
+    ) -> TNode<IntPtrT> {
         CodeStubAssembler::TimesSystemPointerSize_TNode_IntPtrT(
             this as *mut CodeStubAssembler,
             CodeAssembler::WordAnd_TNode_IntPtrT(
@@ -183,24 +186,27 @@ impl MicrotaskQueueBuiltinsAssembler {
 
     pub unsafe fn CalculateRingBufferStartOffsetWithoutCapacityMask(
         this: *mut Self,
-        start: TNode_IntPtrT,
-    ) -> TNode_IntPtrT {
+        start: TNode<IntPtrT>,
+    ) -> TNode<IntPtrT> {
         CodeStubAssembler::TimesSystemPointerSize_TNode_IntPtrT(this as *mut CodeStubAssembler, start)
     }
 
     pub unsafe fn PrepareForContext(
         this: *mut Self,
-        native_context: TNode_Context,
-        baseline_entered_context_count: TNode_IntPtrT,
+        native_context: TNode<Context>,
+        baseline_entered_context_count: TNode<IntPtrT>,
         bailout: *mut CodeAssemblerLabel,
     ) {
         // Skip the microtask execution if the associated context is shutdown.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::WordEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::WordEqual(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_WordT::new_RawPtrT(Self::GetMicrotaskQueue(this, native_context)),
-                TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(&raw mut (*this).base.base_CodeAssembler, 0)),
+                TNode::<WordT>::new_T::<RawPtrT>(Self::GetMicrotaskQueue(this, native_context)),
+                TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
+                    &raw mut (*this).base.base_CodeAssembler,
+                    0,
+                )),
             )),
             bailout,
             goto_hint::kNone,
@@ -225,10 +231,10 @@ impl MicrotaskQueueBuiltinsAssembler {
         // MicrotaskQueue::RunMicrotasks().
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Context(native_context),
-                TNode_0ae0::new_Object(last_entered_context),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Context>(native_context),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(last_entered_context),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9d4ed.p() }),
             )),
             done_context,
@@ -243,10 +249,10 @@ impl MicrotaskQueueBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done_context);
     }
 
-    pub unsafe fn SetupContinuationPreservedEmbedderData(this: *mut Self, microtask: TNode_Microtask) {
+    pub unsafe fn SetupContinuationPreservedEmbedderData(this: *mut Self, microtask: TNode<Microtask>) {
         let continuation_preserved_embedder_data = CodeStubAssembler::LoadObjectField(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_Microtask(microtask),
+            TNode::<HeapObject>::new_T::<Microtask>(microtask),
             offset_of!(Microtask, continuation_preserved_embedder_data_) as i32,
         );
         rt::local!(continuation_preserved_data_done, CodeAssemblerLabel);
@@ -261,7 +267,7 @@ impl MicrotaskQueueBuiltinsAssembler {
         // it's not undefined.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndefined(
                 this as *mut CodeStubAssembler,
                 continuation_preserved_embedder_data,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5459c.p() }),
@@ -280,24 +286,28 @@ impl MicrotaskQueueBuiltinsAssembler {
     pub unsafe fn ClearContinuationPreservedEmbedderData(this: *mut Self) {
         CodeStubAssembler::SetContinuationPreservedEmbedderData(
             this as *mut CodeStubAssembler,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                this as *mut CodeStubAssembler,
+            )),
         );
     }
 
     pub unsafe fn RunSingleMicrotask(
         this: *mut Self,
-        current_context: TNode_Context,
-        baseline_entered_context_count: TNode_IntPtrT,
-        microtask: TNode_Microtask,
+        current_context: TNode<Context>,
+        baseline_entered_context_count: TNode<IntPtrT>,
+        microtask: TNode<Microtask>,
     ) {
         CodeAssembler::StoreRoot(
             &raw mut (*this).base.base_CodeAssembler,
             root_index::kCurrentMicrotask,
-            TNode_Object::new_Microtask(microtask),
+            TNode::<Object>::new_T::<Microtask>(microtask),
         );
         Self::SetupContinuationPreservedEmbedderData(this, microtask);
-        let microtask_map =
-            CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, TNode_HeapObject::new_Microtask(microtask));
+        let microtask_map = CodeStubAssembler::LoadMap(
+            this as *mut CodeStubAssembler,
+            TNode::<HeapObject>::new_T::<Microtask>(microtask),
+        );
         let microtask_type = CodeStubAssembler::LoadMapInstanceType(this as *mut CodeStubAssembler, microtask_map);
         rt::local!(is_callable, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
@@ -380,22 +390,25 @@ impl MicrotaskQueueBuiltinsAssembler {
             // Enter the context of the {microtask}.
             let microtask_context = CodeStubAssembler::LoadObjectField_NativeContext(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_Microtask(microtask),
+                TNode::<HeapObject>::new_T::<Microtask>(microtask),
                 offset_of!(CallableTask, context_) as i32,
             );
             Self::PrepareForContext(
                 this,
-                TNode_Context::new_NativeContext(microtask_context),
+                TNode::<Context>::new_T::<NativeContext>(microtask_context),
                 baseline_entered_context_count,
                 done,
             );
             let callable = CodeStubAssembler::LoadObjectField_JSReceiver(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_Microtask(microtask),
+                TNode::<HeapObject>::new_T::<Microtask>(microtask),
                 offset_of!(CallableTask, callable_) as i32,
             );
-            rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-            TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+            rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+            TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+                var_exception,
+                &raw mut (*this).base.base_CodeAssembler,
+            );
             let _var_exception = rt::guard(var_exception);
             rt::local!(if_exception, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
@@ -413,11 +426,11 @@ impl MicrotaskQueueBuiltinsAssembler {
                     var_exception,
                 );
                 let _handler = rt::guard(handler);
-                CodeStubAssembler::Call_JSReceiver(
+                CodeStubAssembler::Call::<JSReceiver>(
                     this as *mut CodeStubAssembler,
-                    TNode_Context::new_NativeContext(microtask_context),
+                    TNode::<Context>::new_T::<NativeContext>(microtask_context),
                     callable,
-                    TNode_JSAny::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(
+                    TNode::<JSAny>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
                         this as *mut CodeStubAssembler,
                     )),
                 );
@@ -426,23 +439,23 @@ impl MicrotaskQueueBuiltinsAssembler {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
             Self::ClearContinuationPreservedEmbedderData(this);
             // Report unhandled microtask exceptions in respective native context.
-            CodeAssembler::CallRuntime_Object_TNode_Object(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 Runtime::kReportMessageFromMicrotask,
-                TNode_Object::new_NativeContext(microtask_context),
-                TypedCodeAssemblerVariable_Object::value(var_exception),
+                TNode::<Object>::new_T::<NativeContext>(microtask_context),
+                TypedCodeAssemblerVariable::<Object>::value(var_exception),
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, is_callback);
         let microtask_callback = CodeStubAssembler::LoadObjectField(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_Microtask(microtask),
+            TNode::<HeapObject>::new_T::<Microtask>(microtask),
             offset_of!(CallbackTask, callback_) as i32,
         );
         let microtask_data = CodeStubAssembler::LoadObjectField(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_Microtask(microtask),
+            TNode::<HeapObject>::new_T::<Microtask>(microtask),
             offset_of!(CallbackTask, data_) as i32,
         );
         // For C++ microtasks we can use an arbitrary context, but
@@ -452,10 +465,10 @@ impl MicrotaskQueueBuiltinsAssembler {
         // Don't create a try-catch block around this call because this function
         // is guaranteed to throw only termination exception which would anyway
         // bubble up to Execution::TryRunMicrotasks() to shut it down.
-        CodeAssembler::CallRuntime_Object_TNode_Object_TNode_Object(
+        CodeAssembler::compiler_CallRuntime_FunctionId_TNode_Object_TNode_Object_TNode_Obje_f2713::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kRunMicrotaskCallback,
-            TNode_Object::new_Context(microtask_context),
+            TNode::<Object>::new_T::<Context>(microtask_context),
             microtask_callback,
             microtask_data,
         );
@@ -467,43 +480,46 @@ impl MicrotaskQueueBuiltinsAssembler {
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::LoadObjectField_Context(
                     this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_Microtask(microtask),
+                    TNode::<HeapObject>::new_T::<Microtask>(microtask),
                     offset_of!(PromiseResolveThenableJobTask, context_) as i32,
                 ),
             );
             Self::PrepareForContext(
                 this,
-                TNode_Context::new_NativeContext(microtask_context),
+                TNode::<Context>::new_T::<NativeContext>(microtask_context),
                 baseline_entered_context_count,
                 done,
             );
             let promise_to_resolve = CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_Microtask(microtask),
+                TNode::<HeapObject>::new_T::<Microtask>(microtask),
                 offset_of!(PromiseResolveThenableJobTask, promise_to_resolve_) as i32,
             );
             let then = CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_Microtask(microtask),
+                TNode::<HeapObject>::new_T::<Microtask>(microtask),
                 offset_of!(PromiseResolveThenableJobTask, then_) as i32,
             );
             let thenable = CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_Microtask(microtask),
+                TNode::<HeapObject>::new_T::<Microtask>(microtask),
                 offset_of!(PromiseResolveThenableJobTask, thenable_) as i32,
             );
             Self::RunAllPromiseHooks(
                 this,
                 promise_hook_type::kBefore,
-                TNode_Context::new_NativeContext(microtask_context),
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                TNode::<Context>::new_T::<NativeContext>(microtask_context),
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     promise_to_resolve,
                     rt::EMPTY.as_ptr(),
                 )),
             );
-            rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-            TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+            rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+            TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+                var_exception,
+                &raw mut (*this).base.base_CodeAssembler,
+            );
             let _var_exception_2 = rt::guard(var_exception);
             rt::local!(if_exception, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
@@ -537,20 +553,18 @@ impl MicrotaskQueueBuiltinsAssembler {
                 let _call_after_hooks = rt::guard(call_after_hooks);
                 TorqueGeneratedExportedMacrosAssembler::PromiseResolveThenableJobFast(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                    TNode_Context::new_NativeContext(microtask_context),
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSPromise_JSPromise(&mut CodeAssembler::Cast_Object(
+                    TNode::<Context>::new_T::<NativeContext>(microtask_context),
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSPromise(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         promise_to_resolve,
                         rt::EMPTY.as_ptr(),
                     )),
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver_JSReceiver(
-                        &mut CodeAssembler::Cast_Object(
-                            &raw mut (*this).base.base_CodeAssembler,
-                            thenable,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+                        &raw mut (*this).base.base_CodeAssembler,
+                        thenable,
+                        rt::EMPTY.as_ptr(),
+                    )),
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         then,
                         rt::EMPTY.as_ptr(),
@@ -559,10 +573,10 @@ impl MicrotaskQueueBuiltinsAssembler {
                 );
                 CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, call_after_hooks);
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_slow);
-                CodeAssembler::CallBuiltin_Object_c29c(
+                CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<Object, Object, Object, Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     builtin::PromiseResolveThenableJob,
-                    TNode_Object::new_NativeContext(microtask_context),
+                    TNode::<Object>::new_T::<NativeContext>(microtask_context),
                     promise_to_resolve,
                     thenable,
                     then,
@@ -573,8 +587,8 @@ impl MicrotaskQueueBuiltinsAssembler {
             Self::RunAllPromiseHooks(
                 this,
                 promise_hook_type::kAfter,
-                TNode_Context::new_NativeContext(microtask_context),
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                TNode::<Context>::new_T::<NativeContext>(microtask_context),
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     promise_to_resolve,
                     rt::EMPTY.as_ptr(),
@@ -584,11 +598,11 @@ impl MicrotaskQueueBuiltinsAssembler {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
             Self::ClearContinuationPreservedEmbedderData(this);
             // Report unhandled microtask exceptions in respective native context.
-            CodeAssembler::CallRuntime_Object_TNode_Object(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 Runtime::kReportMessageFromMicrotask,
-                TNode_Object::new_NativeContext(microtask_context),
-                TypedCodeAssemblerVariable_Object::value(var_exception),
+                TNode::<Object>::new_T::<NativeContext>(microtask_context),
+                TypedCodeAssemblerVariable::<Object>::value(var_exception),
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
         }
@@ -599,32 +613,32 @@ impl MicrotaskQueueBuiltinsAssembler {
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::LoadObjectField_Context(
                     this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_Microtask(microtask),
+                    TNode::<HeapObject>::new_T::<Microtask>(microtask),
                     offset_of!(PromiseReactionJobTask, context_) as i32,
                 ),
             );
             Self::PrepareForContext(
                 this,
-                TNode_Context::new_NativeContext(microtask_context),
+                TNode::<Context>::new_T::<NativeContext>(microtask_context),
                 baseline_entered_context_count,
                 done,
             );
             let argument = CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_Microtask(microtask),
+                TNode::<HeapObject>::new_T::<Microtask>(microtask),
                 offset_of!(PromiseReactionJobTask, argument_) as i32,
             );
             let job_handler = CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_Microtask(microtask),
+                TNode::<HeapObject>::new_T::<Microtask>(microtask),
                 offset_of!(PromiseReactionJobTask, handler_) as i32,
             );
             let promise_or_capability =
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     CodeStubAssembler::LoadObjectField(
                         this as *mut CodeStubAssembler,
-                        TNode_HeapObject::new_Microtask(microtask),
+                        TNode::<HeapObject>::new_T::<Microtask>(microtask),
                         offset_of!(PromiseReactionJobTask, promise_or_capability_) as i32,
                     ),
                     rt::EMPTY.as_ptr(),
@@ -633,11 +647,14 @@ impl MicrotaskQueueBuiltinsAssembler {
             Self::RunAllPromiseHooks(
                 this,
                 promise_hook_type::kBefore,
-                TNode_Context::new_NativeContext(microtask_context),
+                TNode::<Context>::new_T::<NativeContext>(microtask_context),
                 promise_or_capability,
             );
-            rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-            TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+            rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+            TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+                var_exception,
+                &raw mut (*this).base.base_CodeAssembler,
+            );
             let _var_exception_3 = rt::guard(var_exception);
             rt::local!(if_exception, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
@@ -671,13 +688,13 @@ impl MicrotaskQueueBuiltinsAssembler {
                 let _call_after_hooks_2 = rt::guard(call_after_hooks);
                 TorqueGeneratedExportedMacrosAssembler::PromiseFulfillReactionJobInline(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                    TNode_Context::new_NativeContext(microtask_context),
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+                    TNode::<Context>::new_T::<NativeContext>(microtask_context),
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         argument,
                         rt::EMPTY.as_ptr(),
                     )),
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         job_handler,
                         rt::EMPTY.as_ptr(),
@@ -687,10 +704,10 @@ impl MicrotaskQueueBuiltinsAssembler {
                 );
                 CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, call_after_hooks);
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_slow);
-                CodeAssembler::CallBuiltin_Object_ab9d(
+                CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<Object, Object, HeapObject, Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     builtin::PromiseFulfillReactionJob,
-                    TNode_Object::new_NativeContext(microtask_context),
+                    TNode::<Object>::new_T::<NativeContext>(microtask_context),
                     argument,
                     job_handler,
                     promise_or_capability,
@@ -702,18 +719,18 @@ impl MicrotaskQueueBuiltinsAssembler {
             Self::RunAllPromiseHooks(
                 this,
                 promise_hook_type::kAfter,
-                TNode_Context::new_NativeContext(microtask_context),
+                TNode::<Context>::new_T::<NativeContext>(microtask_context),
                 promise_or_capability,
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
             Self::ClearContinuationPreservedEmbedderData(this);
             // Report unhandled microtask exceptions in respective native context.
-            CodeAssembler::CallRuntime_Object_TNode_Object(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 Runtime::kReportMessageFromMicrotask,
-                TNode_Object::new_NativeContext(microtask_context),
-                TypedCodeAssemblerVariable_Object::value(var_exception),
+                TNode::<Object>::new_T::<NativeContext>(microtask_context),
+                TypedCodeAssemblerVariable::<Object>::value(var_exception),
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
         }
@@ -724,32 +741,32 @@ impl MicrotaskQueueBuiltinsAssembler {
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::LoadObjectField_Context(
                     this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_Microtask(microtask),
+                    TNode::<HeapObject>::new_T::<Microtask>(microtask),
                     offset_of!(PromiseReactionJobTask, context_) as i32,
                 ),
             );
             Self::PrepareForContext(
                 this,
-                TNode_Context::new_NativeContext(microtask_context),
+                TNode::<Context>::new_T::<NativeContext>(microtask_context),
                 baseline_entered_context_count,
                 done,
             );
             let argument = CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_Microtask(microtask),
+                TNode::<HeapObject>::new_T::<Microtask>(microtask),
                 offset_of!(PromiseReactionJobTask, argument_) as i32,
             );
             let job_handler = CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_Microtask(microtask),
+                TNode::<HeapObject>::new_T::<Microtask>(microtask),
                 offset_of!(PromiseReactionJobTask, handler_) as i32,
             );
             let promise_or_capability =
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     CodeStubAssembler::LoadObjectField(
                         this as *mut CodeStubAssembler,
-                        TNode_HeapObject::new_Microtask(microtask),
+                        TNode::<HeapObject>::new_T::<Microtask>(microtask),
                         offset_of!(PromiseReactionJobTask, promise_or_capability_) as i32,
                     ),
                     rt::EMPTY.as_ptr(),
@@ -758,11 +775,14 @@ impl MicrotaskQueueBuiltinsAssembler {
             Self::RunAllPromiseHooks(
                 this,
                 promise_hook_type::kBefore,
-                TNode_Context::new_NativeContext(microtask_context),
+                TNode::<Context>::new_T::<NativeContext>(microtask_context),
                 promise_or_capability,
             );
-            rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-            TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+            rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+            TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+                var_exception,
+                &raw mut (*this).base.base_CodeAssembler,
+            );
             let _var_exception_4 = rt::guard(var_exception);
             rt::local!(if_exception, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
@@ -796,13 +816,13 @@ impl MicrotaskQueueBuiltinsAssembler {
                 let _call_after_hooks_3 = rt::guard(call_after_hooks);
                 TorqueGeneratedExportedMacrosAssembler::PromiseRejectReactionJobInline(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                    TNode_Context::new_NativeContext(microtask_context),
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+                    TNode::<Context>::new_T::<NativeContext>(microtask_context),
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         argument,
                         rt::EMPTY.as_ptr(),
                     )),
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         job_handler,
                         rt::EMPTY.as_ptr(),
@@ -812,10 +832,10 @@ impl MicrotaskQueueBuiltinsAssembler {
                 );
                 CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, call_after_hooks);
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_slow);
-                CodeAssembler::CallBuiltin_Object_ab9d(
+                CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<Object, Object, HeapObject, Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     builtin::PromiseRejectReactionJob,
-                    TNode_Object::new_NativeContext(microtask_context),
+                    TNode::<Object>::new_T::<NativeContext>(microtask_context),
                     argument,
                     job_handler,
                     promise_or_capability,
@@ -827,18 +847,18 @@ impl MicrotaskQueueBuiltinsAssembler {
             Self::RunAllPromiseHooks(
                 this,
                 promise_hook_type::kAfter,
-                TNode_Context::new_NativeContext(microtask_context),
+                TNode::<Context>::new_T::<NativeContext>(microtask_context),
                 promise_or_capability,
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
             Self::ClearContinuationPreservedEmbedderData(this);
             // Report unhandled microtask exceptions in respective native context.
-            CodeAssembler::CallRuntime_Object_TNode_Object(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 Runtime::kReportMessageFromMicrotask,
-                TNode_Object::new_NativeContext(microtask_context),
-                TypedCodeAssemblerVariable_Object::value(var_exception),
+                TNode::<Object>::new_T::<NativeContext>(microtask_context),
+                TypedCodeAssemblerVariable::<Object>::value(var_exception),
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
         }
@@ -847,34 +867,36 @@ impl MicrotaskQueueBuiltinsAssembler {
             // Specialized handler for resuming async generators/functions when the
             // awaited/yielded value is a non-thenable.  Avoids closure allocation
             // and indirect Call dispatch.
-            let generator = CodeAssembler_CheckedNode_Object_1::to_TNode_JSGeneratorObject_JSGeneratorObject(
-                &mut CodeAssembler::Cast_Object(
+            let generator =
+                CodeAssembler_CheckedNode_Object_1::to_TNode_JSGeneratorObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     CodeStubAssembler::LoadObjectField(
                         this as *mut CodeStubAssembler,
-                        TNode_HeapObject::new_Microtask(microtask),
+                        TNode::<HeapObject>::new_T::<Microtask>(microtask),
                         ObjectTraits_AsyncResumeTask::kGeneratorOffset,
                     ),
                     rt::EMPTY.as_ptr(),
-                ),
-            );
+                ));
             let value = CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_Microtask(microtask),
+                TNode::<HeapObject>::new_T::<Microtask>(microtask),
                 ObjectTraits_AsyncResumeTask::kValueOffset,
             );
             let microtask_context = CodeStubAssembler::GetCreationContextUnchecked(
                 this as *mut CodeStubAssembler,
-                TNode_JSReceiver::new_JSGeneratorObject(generator),
+                TNode::<JSReceiver>::new_T::<JSGeneratorObject>(generator),
             );
             Self::PrepareForContext(
                 this,
-                TNode_Context::new_NativeContext(microtask_context),
+                TNode::<Context>::new_T::<NativeContext>(microtask_context),
                 baseline_entered_context_count,
                 done,
             );
-            rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-            TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+            rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+            TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+                var_exception,
+                &raw mut (*this).base.base_CodeAssembler,
+            );
             let _var_exception_5 = rt::guard(var_exception);
             rt::local!(if_exception, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
@@ -892,15 +914,15 @@ impl MicrotaskQueueBuiltinsAssembler {
             let _kind_async_function_await = rt::guard(kind_async_function_await);
             let kind = CodeStubAssembler::LoadObjectField_Smi(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_Microtask(microtask),
+                TNode::<HeapObject>::new_T::<Microtask>(microtask),
                 ObjectTraits_AsyncResumeTask::kKindOffset,
             );
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::SmiEqual(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::SmiEqual(
                     this as *mut CodeStubAssembler,
                     kind,
-                    CodeAssembler::SmiConstant_Kind(
+                    CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                         &raw mut (*this).base.base_CodeAssembler,
                         AsyncResumeTask::kAsyncFunctionAwait,
                     ),
@@ -918,34 +940,45 @@ impl MicrotaskQueueBuiltinsAssembler {
                 );
                 let _handler_5 = rt::guard(handler);
                 // 1. SetGeneratorNotAwaiting
-                CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Smi(
+                CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<
+                    Smi,
+                    { internal_MachineRepresentationOf_01265::<Smi>::value },
+                >(
                     this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_JSGeneratorObject(generator),
+                    TNode::<HeapObject>::new_T::<JSGeneratorObject>(generator),
                     offset_of!(JSAsyncGeneratorObject, is_awaiting_) as i32,
                     CodeAssembler::SmiConstant(&raw mut (*this).base.base_CodeAssembler, 0),
                 );
                 // 2. AsyncGeneratorResolve(generator, value, false)
-                CodeAssembler::CallBuiltin_Object_9df8(
+                CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<
+                    JSGeneratorObject,
+                    Object,
+                    ReadOnly<False>,
+                    Object,
+                >(
                     &raw mut (*this).base.base_CodeAssembler,
                     builtin::AsyncGeneratorResolve,
-                    TNode_Object::new_NativeContext(microtask_context),
+                    TNode::<Object>::new_T::<NativeContext>(microtask_context),
                     generator,
                     value,
                     CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler),
                 );
                 // 3. AsyncGeneratorResumeNext(generator)
-                CodeAssembler::CallBuiltin_Object_TNode_JSGeneratorObject(
+                CodeAssembler::CallBuiltin::<JSGeneratorObject>(
                     &raw mut (*this).base.base_CodeAssembler,
                     builtin::AsyncGeneratorResumeNext,
-                    TNode_Object::new_NativeContext(microtask_context),
+                    TNode::<Object>::new_T::<NativeContext>(microtask_context),
                     generator,
                 );
             }
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, kind_async_function_await);
             {
-                rt::local!(var_resume_exception, TypedCodeAssemblerVariable_Object);
-                TypedCodeAssemblerVariable_Object::ctor(var_resume_exception, &raw mut (*this).base.base_CodeAssembler);
+                rt::local!(var_resume_exception, TypedCodeAssemblerVariable<Object>);
+                TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+                    var_resume_exception,
+                    &raw mut (*this).base.base_CodeAssembler,
+                );
                 let _var_resume_exception = rt::guard(var_resume_exception);
                 rt::local!(if_resume_exception, CodeAssemblerLabel);
                 CodeAssemblerLabel::ctor(
@@ -954,11 +987,14 @@ impl MicrotaskQueueBuiltinsAssembler {
                     CodeAssemblerLabel::kDeferred,
                 );
                 let _if_resume_exception = rt::guard(if_resume_exception);
-                CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Smi(
+                CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<
+                    Smi,
+                    { internal_MachineRepresentationOf_01265::<Smi>::value },
+                >(
                     this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_JSGeneratorObject(generator),
+                    TNode::<HeapObject>::new_T::<JSGeneratorObject>(generator),
                     offset_of!(JSGeneratorObject, resume_mode_) as i32,
-                    CodeAssembler::SmiConstant_ResumeMode(
+                    CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                         &raw mut (*this).base.base_CodeAssembler,
                         JSGeneratorObject::kNext,
                     ),
@@ -972,10 +1008,10 @@ impl MicrotaskQueueBuiltinsAssembler {
                         var_resume_exception,
                     );
                     let _resume_handler = rt::guard(resume_handler);
-                    CodeAssembler::CallBuiltin_Object_adda(
+                    CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, JSGeneratorObject, Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         builtin::ResumeGeneratorTrampoline,
-                        TNode_Object::new_NativeContext(microtask_context),
+                        TNode::<Object>::new_T::<NativeContext>(microtask_context),
                         value,
                         generator,
                     );
@@ -986,35 +1022,38 @@ impl MicrotaskQueueBuiltinsAssembler {
                 // promise rejection rather than propagating as an uncaught exception.
                 CodeStubAssembler::SetPendingMessage(
                     this as *mut CodeStubAssembler,
-                    TNode_Union_TheHole_JSMessageObject::new_ReadOnly_TheHole(CodeStubAssembler::TheHoleConstant(
-                        this as *mut CodeStubAssembler,
-                    )),
+                    TNode_Union_TheHole_JSMessageObject::new_T::<ReadOnly<TheHole>>(
+                        CodeStubAssembler::TheHoleConstant(this as *mut CodeStubAssembler),
+                    ),
                 );
-                CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Smi(
+                CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<
+                    Smi,
+                    { internal_MachineRepresentationOf_01265::<Smi>::value },
+                >(
                     this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_JSGeneratorObject(generator),
+                    TNode::<HeapObject>::new_T::<JSGeneratorObject>(generator),
                     offset_of!(JSGeneratorObject, continuation_) as i32,
                     CodeAssembler::SmiConstant(
                         &raw mut (*this).base.base_CodeAssembler,
                         JSGeneratorObject::kGeneratorClosed,
                     ),
                 );
-                CodeAssembler::CallBuiltin_Object_fb4d(
+                CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<JSGeneratorObject, Object, Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     builtin::AsyncFunctionReject,
-                    TNode_Object::new_NativeContext(microtask_context),
+                    TNode::<Object>::new_T::<NativeContext>(microtask_context),
                     generator,
-                    TypedCodeAssemblerVariable_Object::value(var_resume_exception),
+                    TypedCodeAssemblerVariable::<Object>::value(var_resume_exception),
                 );
                 CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
             }
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
             Self::ClearContinuationPreservedEmbedderData(this);
-            CodeAssembler::CallRuntime_Object_TNode_Object(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 Runtime::kReportMessageFromMicrotask,
-                TNode_Object::new_NativeContext(microtask_context),
-                TypedCodeAssemblerVariable_Object::value(var_exception),
+                TNode::<Object>::new_T::<NativeContext>(microtask_context),
+                TypedCodeAssemblerVariable::<Object>::value(var_exception),
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
         }
@@ -1024,11 +1063,11 @@ impl MicrotaskQueueBuiltinsAssembler {
         Self::ClearContinuationPreservedEmbedderData(this);
     }
 
-    pub unsafe fn IncrementFinishedMicrotaskCount(this: *mut Self, microtask_queue: TNode_RawPtrT) {
+    pub unsafe fn IncrementFinishedMicrotaskCount(this: *mut Self, microtask_queue: TNode<RawPtrT>) {
         let count = CodeAssembler::Load_IntPtrT_TNode_WordT(
             &raw mut (*this).base.base_CodeAssembler,
             microtask_queue.to_Node_ptr(),
-            TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(
+            TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
                 &raw mut (*this).base.base_CodeAssembler,
                 *MicrotaskQueue_kFinishedMicrotaskCountOffset.p() as isize,
             )),
@@ -1051,10 +1090,10 @@ impl MicrotaskQueueBuiltinsAssembler {
         );
     }
 
-    pub unsafe fn GetCurrentContext(this: *mut Self) -> TNode_Context {
+    pub unsafe fn GetCurrentContext(this: *mut Self) -> TNode<Context> {
         // TODO(delphick): Add a checked cast. For now this is not possible as context
         // can actually be Tagged<Smi>(0).
-        TNode_Context::UncheckedCast(
+        TNode::<Context>::UncheckedCast(
             CodeAssembler::LoadFullTagged(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeAssembler::IsolateField(&raw mut (*this).base.base_CodeAssembler, isolate_field_id::kContext)
@@ -1064,18 +1103,18 @@ impl MicrotaskQueueBuiltinsAssembler {
         )
     }
 
-    pub unsafe fn SetCurrentContext(this: *mut Self, context: TNode_Context) {
+    pub unsafe fn SetCurrentContext(this: *mut Self, context: TNode<Context>) {
         CodeAssembler::StoreFullTaggedNoWriteBarrier(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_RawPtrT::new_ExternalReference(CodeAssembler::IsolateField(
+            TNode::<RawPtrT>::new_T::<ExternalReference>(CodeAssembler::IsolateField(
                 &raw mut (*this).base.base_CodeAssembler,
                 isolate_field_id::kContext,
             )),
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
         );
     }
 
-    pub unsafe fn GetEnteredContextCount(this: *mut Self) -> TNode_IntPtrT {
+    pub unsafe fn GetEnteredContextCount(this: *mut Self) -> TNode<IntPtrT> {
         CodeAssembler::Load_IntPtrT(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::IsolateField(
@@ -1086,8 +1125,8 @@ impl MicrotaskQueueBuiltinsAssembler {
         )
     }
 
-    pub unsafe fn EnterContext(this: *mut Self, native_context: TNode_Context) {
-        let hsi = CodeAssembler::ReinterpretCast_RawPtrT(
+    pub unsafe fn EnterContext(this: *mut Self, native_context: TNode<Context>) {
+        let hsi = CodeAssembler::ReinterpretCast::<RawPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::IsolateField(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -1126,10 +1165,10 @@ impl MicrotaskQueueBuiltinsAssembler {
         let _done = rt::guard(done);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::WordEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::WordEqual(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_WordT::new_IntPtrT(size),
-                TNode_WordT::new_IntPtrT(capacity),
+                TNode::<WordT>::new_T::<IntPtrT>(size),
+                TNode::<WordT>::new_T::<IntPtrT>(capacity),
             )),
             if_grow,
             if_append,
@@ -1148,7 +1187,7 @@ impl MicrotaskQueueBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             data,
             CodeStubAssembler::TimesSystemPointerSize_TNode_IntPtrT(this as *mut CodeStubAssembler, size),
-            TNode_Object::new_Context(native_context),
+            TNode::<Object>::new_T::<Context>(native_context),
         );
         let new_size = CodeAssembler::IntPtrAdd_TNode_IntPtrT(
             &raw mut (*this).base.base_CodeAssembler,
@@ -1164,11 +1203,11 @@ impl MicrotaskQueueBuiltinsAssembler {
         );
         CodeAssembler::StoreFullTaggedNoWriteBarrier(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_RawPtrT::new_ExternalReference(CodeAssembler::IsolateField(
+            TNode::<RawPtrT>::new_T::<ExternalReference>(CodeAssembler::IsolateField(
                 &raw mut (*this).base.base_CodeAssembler,
                 isolate_field_id::kLastEnteredContext,
             )),
-            TNode_Object::new_Context(native_context),
+            TNode::<Object>::new_T::<Context>(native_context),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_grow);
@@ -1176,19 +1215,16 @@ impl MicrotaskQueueBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::call_enter_context_function(),
         );
-        CodeAssembler::CallCFunction_f659(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_1647::<RawPtrT, IntPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             function.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::Int32()),
-            __Cr_make_pair_MachineType_TNode_RawPtrT_ref_MachineType_ref_TNode_RawPtrT_ref_525_5b7a8(
-                MachineType::Pointer(),
-                hsi,
-            ),
-            make_pair_MachineType_TNode_IntPtrT(
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::Int32()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<RawPtrT>>(MachineType::Pointer(), hsi),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<IntPtrT>>(
                 MachineType::Pointer(),
                 CodeAssembler::BitcastTaggedToWord(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_Object::new_Context(native_context),
+                    TNode::<Object>::new_T::<Context>(native_context),
                 ),
             ),
         );
@@ -1196,8 +1232,8 @@ impl MicrotaskQueueBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
     }
 
-    pub unsafe fn RewindEnteredContext(this: *mut Self, saved_entered_context_count: TNode_IntPtrT) {
-        let hsi = CodeAssembler::ReinterpretCast_RawPtrT(
+    pub unsafe fn RewindEnteredContext(this: *mut Self, saved_entered_context_count: TNode<IntPtrT>) {
+        let hsi = CodeAssembler::ReinterpretCast::<RawPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::IsolateField(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -1235,10 +1271,13 @@ impl MicrotaskQueueBuiltinsAssembler {
         let _done_rewind = rt::guard(done_rewind);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::IntPtrEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::IntPtrEqual(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_WordT::new_IntPtrT(saved_entered_context_count),
-                TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(&raw mut (*this).base.base_CodeAssembler, 0)),
+                TNode::<WordT>::new_T::<IntPtrT>(saved_entered_context_count),
+                TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
+                    &raw mut (*this).base.base_CodeAssembler,
+                    0,
+                )),
             )),
             if_empty,
             if_not_empty,
@@ -1247,11 +1286,11 @@ impl MicrotaskQueueBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_empty);
         CodeAssembler::StoreFullTaggedNoWriteBarrier(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_RawPtrT::new_ExternalReference(CodeAssembler::IsolateField(
+            TNode::<RawPtrT>::new_T::<ExternalReference>(CodeAssembler::IsolateField(
                 &raw mut (*this).base.base_CodeAssembler,
                 isolate_field_id::kLastEnteredContext,
             )),
-            TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut (*this).base.base_CodeAssembler, 0)),
+            TNode::<Object>::new_T::<Smi>(CodeAssembler::SmiConstant(&raw mut (*this).base.base_CodeAssembler, 0)),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done_rewind);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_not_empty);
@@ -1275,7 +1314,7 @@ impl MicrotaskQueueBuiltinsAssembler {
         );
         CodeAssembler::StoreFullTaggedNoWriteBarrier(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_RawPtrT::new_ExternalReference(CodeAssembler::IsolateField(
+            TNode::<RawPtrT>::new_T::<ExternalReference>(CodeAssembler::IsolateField(
                 &raw mut (*this).base.base_CodeAssembler,
                 isolate_field_id::kLastEnteredContext,
             )),
@@ -1288,8 +1327,8 @@ impl MicrotaskQueueBuiltinsAssembler {
     pub unsafe fn RunAllPromiseHooks(
         this: *mut Self,
         type_: PromiseHookType,
-        context: TNode_Context,
-        promise_or_capability: TNode_HeapObject,
+        context: TNode<Context>,
+        promise_or_capability: TNode<HeapObject>,
     ) {
         let promiseHookFlags = CodeStubAssembler::PromiseHookFlags(this as *mut CodeStubAssembler);
         match type_ {
@@ -1320,9 +1359,9 @@ impl MicrotaskQueueBuiltinsAssembler {
     pub unsafe fn RunPromiseHook(
         this: *mut Self,
         id: Runtime_FunctionId,
-        context: TNode_Context,
-        promise_or_capability: TNode_HeapObject,
-        promiseHookFlags: TNode_Uint32T,
+        context: TNode<Context>,
+        promise_or_capability: TNode<HeapObject>,
+        promiseHookFlags: TNode<Uint32T>,
     ) {
         rt::local!(hook, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(hook, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
@@ -1332,7 +1371,7 @@ impl MicrotaskQueueBuiltinsAssembler {
         let _done_hook = rt::guard(done_hook);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(
+            TNode::<IntegralT>::new_T::<BoolT>(
                 CodeStubAssembler::IsIsolatePromiseHookEnabledOrDebugIsActiveOrHasAsyncEventDelegate_TNode_Uint32T(
                     this as *mut CodeStubAssembler,
                     promiseHookFlags,
@@ -1344,17 +1383,17 @@ impl MicrotaskQueueBuiltinsAssembler {
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, hook);
         // Get to the underlying JSPromise instance.
-        let promise: TNode_HeapObject = {
-            rt::temp!(t_1, __Cr_function_fn_73995);
-            rt::temp!(t_2, __Cr_function_fn_73995);
-            CodeStubAssembler::Select_HeapObject(
+        let promise: TNode<HeapObject> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<HeapObject>>);
+            rt::temp!(t_2, __Cr_function_7c2b3<TNode<HeapObject>>);
+            CodeStubAssembler::Select::<HeapObject, { PhiMachineRepresentationOf_HeapObject }>(
                 this as *mut CodeStubAssembler,
                 TorqueGeneratedExportedMacrosAssembler::IsPromiseCapability(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                     promise_or_capability,
                 ),
                 {
-                    __Cr_function_fn_73995::__Cr_ctor_Lambda_void_Lambda_647_f3b95(
+                    __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_f3b95(
                         t_1.p(),
                         MicrotaskQueueBuiltinsAssembler_RunPromiseHook_Lambda_742 {
                             this_: this,
@@ -1364,7 +1403,7 @@ impl MicrotaskQueueBuiltinsAssembler {
                     t_1.live()
                 },
                 {
-                    __Cr_function_fn_73995::__Cr_ctor_Lambda_void_Lambda_647_63c8b(
+                    __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_63c8b(
                         t_2.p(),
                         MicrotaskQueueBuiltinsAssembler_RunPromiseHook_Lambda_747 { promise_or_capability },
                     );
@@ -1375,18 +1414,18 @@ impl MicrotaskQueueBuiltinsAssembler {
         };
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndefined(
                 this as *mut CodeStubAssembler,
-                TNode_Object::new_HeapObject(promise),
+                TNode::<Object>::new_T::<HeapObject>(promise),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4692e.p() }),
             )),
             done_hook,
             goto_hint::kNone,
         );
-        CodeAssembler::CallRuntime_Object_TNode_HeapObject(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<HeapObject, Object>(
             &raw mut (*this).base.base_CodeAssembler,
             id,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             promise,
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done_hook);
@@ -1398,13 +1437,13 @@ impl MicrotaskQueueBuiltinsAssembler {
 #[derive(Clone, Copy)]
 pub struct MicrotaskQueueBuiltinsAssembler_RunPromiseHook_Lambda_742 {
     pub this_: *mut MicrotaskQueueBuiltinsAssembler,
-    pub promise_or_capability: TNode_HeapObject,
+    pub promise_or_capability: TNode<HeapObject>,
 }
 
 impl MicrotaskQueueBuiltinsAssembler_RunPromiseHook_Lambda_742 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode_Object_1 {
-        CodeAssembler::Cast_Object(
+        CodeAssembler::Cast_T::<Object>(
             &raw mut (*(*this).this_).base.base_CodeAssembler,
             CodeStubAssembler::LoadObjectField(
                 (*this).this_ as *mut CodeStubAssembler,
@@ -1419,12 +1458,12 @@ impl MicrotaskQueueBuiltinsAssembler_RunPromiseHook_Lambda_742 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MicrotaskQueueBuiltinsAssembler_RunPromiseHook_Lambda_747 {
-    pub promise_or_capability: TNode_HeapObject,
+    pub promise_or_capability: TNode<HeapObject>,
 }
 
 impl MicrotaskQueueBuiltinsAssembler_RunPromiseHook_Lambda_747 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_HeapObject { (*this).promise_or_capability }
+    pub unsafe fn call(this: *const Self) -> TNode<HeapObject> { (*this).promise_or_capability }
 }
 
 impl Generate {
@@ -1474,7 +1513,7 @@ impl EnqueueMicrotaskAssembler {
         let native_context = CodeStubAssembler::LoadNativeContext(&raw mut (*this).base.base, context);
         let microtask_queue = MicrotaskQueueBuiltinsAssembler::GetMicrotaskQueue(
             this as *mut MicrotaskQueueBuiltinsAssembler,
-            TNode_Context::new_NativeContext(native_context),
+            TNode::<Context>::new_T::<NativeContext>(native_context),
         );
         // Do not store the microtask if MicrotaskQueue is not available, that may
         // happen when the context shutdown.
@@ -1487,10 +1526,10 @@ impl EnqueueMicrotaskAssembler {
         let _if_shutdown = rt::guard(if_shutdown);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::WordEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::WordEqual(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_WordT::new_RawPtrT(microtask_queue),
-                TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(
+                TNode::<WordT>::new_T::<RawPtrT>(microtask_queue),
+                TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     0,
                 )),
@@ -1519,10 +1558,10 @@ impl EnqueueMicrotaskAssembler {
         let _if_grow = rt::guard(if_grow);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::IntPtrEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::IntPtrEqual(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_WordT::new_IntPtrT(size),
-                TNode_WordT::new_IntPtrT(capacity),
+                TNode::<WordT>::new_T::<IntPtrT>(size),
+                TNode::<WordT>::new_T::<IntPtrT>(capacity),
             )),
             if_grow,
             goto_hint::kNone,
@@ -1541,7 +1580,7 @@ impl EnqueueMicrotaskAssembler {
             .to_Node_ptr(),
             CodeAssembler::BitcastTaggedToWord(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_Object::new_Microtask(microtask),
+                TNode::<Object>::new_T::<Microtask>(microtask),
             )
             .to_Node_ptr(),
         );
@@ -1563,7 +1602,9 @@ impl EnqueueMicrotaskAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                &raw mut (*this).base.base,
+            )),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_grow);
         let isolate_constant = CodeAssembler::ExternalConstant(
@@ -1574,25 +1615,29 @@ impl EnqueueMicrotaskAssembler {
             &raw mut (*this).base.base.base_CodeAssembler,
             ExternalReference::call_enqueue_microtask_function(),
         );
-        CodeAssembler::CallCFunction_52b8(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<ExternalReference, RawPtrT, Microtask>(
             &raw mut (*this).base.base.base_CodeAssembler,
             function.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-            make_pair_MachineType_0d3f(MachineType::Pointer(), isolate_constant),
-            __Cr_make_pair_MachineType_TNode_RawPtrT_ref_MachineType_ref_TNode_RawPtrT_ref_525_5b7a8(
-                MachineType::IntPtr(),
-                microtask_queue,
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<ExternalReference>>(
+                MachineType::Pointer(),
+                isolate_constant,
             ),
-            make_pair_MachineType_TNode_Microtask_ref(MachineType::AnyTagged(), microtask),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<RawPtrT>>(MachineType::IntPtr(), microtask_queue),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<Microtask>>(MachineType::AnyTagged(), microtask),
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                &raw mut (*this).base.base,
+            )),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_shutdown);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                &raw mut (*this).base.base,
+            )),
         );
     }
 
@@ -1601,7 +1646,7 @@ impl EnqueueMicrotaskAssembler {
         this: *mut Self,
         index: EnqueueMicrotaskDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1610,7 +1655,7 @@ impl EnqueueMicrotaskAssembler {
         this: *mut Self,
         index: EnqueueMicrotaskDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Microtask {
+    ) -> TNode<Microtask> {
         CodeAssembler::Parameter_Microtask(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1668,18 +1713,18 @@ impl GlobalQueueMicrotaskAssembler {
         let _callback_is_not_callable = rt::guard(callback_is_not_callable);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 &raw mut (*this).base.base,
-                TNode_MaybeObject::new_Object(callback),
+                TNode::<MaybeObject>::new_T::<Object>(callback),
             )),
             callback_is_not_callable,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsCallable(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsCallable(
                 &raw mut (*this).base.base,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     callback,
                     rt::EMPTY.as_ptr(),
@@ -1703,41 +1748,41 @@ impl GlobalQueueMicrotaskAssembler {
         let _callback_has_no_context = rt::guard(callback_has_no_context);
         let callback_context = CodeStubAssembler::GetCreationContext(
             &raw mut (*this).base.base,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver_JSReceiver(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 callback,
                 rt::EMPTY.as_ptr(),
             )),
             callback_has_no_context,
         );
-        let microtask = TNode_CallableTask::UncheckedCast(
+        let microtask = TNode::<CallableTask>::UncheckedCast(
             CodeStubAssembler::AllocateInNewSpace(
                 &raw mut (*this).base.base,
                 size_of::<CallableTask>() as i32,
-                Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
+                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             )
             .to_Node_ptr(),
         );
         CodeStubAssembler::StoreMapNoWriteBarrier(
             &raw mut (*this).base.base,
-            TNode_HeapObject::new_CallableTask(microtask),
+            TNode::<HeapObject>::new_T::<CallableTask>(microtask),
             root_index::kCallableTaskMap,
         );
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Object(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<Object, { internal_value_ba666 }>(
             &raw mut (*this).base.base,
-            TNode_HeapObject::new_CallableTask(microtask),
+            TNode::<HeapObject>::new_T::<CallableTask>(microtask),
             offset_of!(CallableTask, base.continuation_preserved_embedder_data_) as i32,
             CodeStubAssembler::GetContinuationPreservedEmbedderData(&raw mut (*this).base.base),
         );
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Object(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<Object, { internal_value_ba666 }>(
             &raw mut (*this).base.base,
-            TNode_HeapObject::new_CallableTask(microtask),
+            TNode::<HeapObject>::new_T::<CallableTask>(microtask),
             offset_of!(CallableTask, callable_) as i32,
             callback,
         );
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_NativeContext(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<NativeContext, { internal_value_39b55 }>(
             &raw mut (*this).base.base,
-            TNode_HeapObject::new_CallableTask(microtask),
+            TNode::<HeapObject>::new_T::<CallableTask>(microtask),
             offset_of!(CallableTask, context_) as i32,
             callback_context,
         );
@@ -1745,10 +1790,10 @@ impl GlobalQueueMicrotaskAssembler {
         // argument teardown.
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssembler::CallBuiltin_Object_TNode_CallableTask(
+            CodeAssembler::CallBuiltin::<CallableTask>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 builtin::EnqueueMicrotask,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 microtask,
             ),
         );
@@ -1757,9 +1802,9 @@ impl GlobalQueueMicrotaskAssembler {
             &raw mut (*this).base.base,
             context,
             message_template::kNotCallable,
-            optional_TNode_Object::__Cr_new_TNode_Object_ref_0_TNode_Object_ref_389_12cda(callback),
-            optional_TNode_Object::new_nullopt_t(nullopt),
-            optional_TNode_Object::new_nullopt_t(nullopt),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_T_389_124fd(callback),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, callback_has_no_context);
         // Callables should always have a creation context.
@@ -1776,7 +1821,7 @@ impl GlobalQueueMicrotaskAssembler {
         this: *mut Self,
         index: Builtin_GlobalQueueMicrotask_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1785,7 +1830,7 @@ impl GlobalQueueMicrotaskAssembler {
         this: *mut Self,
         index: Builtin_GlobalQueueMicrotask_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1849,10 +1894,10 @@ impl RunMicrotasksAssembler {
         // Exit if the queue is empty.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::WordEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::WordEqual(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_WordT::new_IntPtrT(size),
-                TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(
+                TNode::<WordT>::new_T::<IntPtrT>(size),
+                TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     0,
                 )),
@@ -1879,17 +1924,16 @@ impl RunMicrotasksAssembler {
         let microtask_pointer = CodeAssembler::Load_RawPtrT_TNode_WordT(
             &raw mut (*this).base.base.base_CodeAssembler,
             ring_buffer.to_Node_ptr(),
-            TNode_WordT::new_IntPtrT(offset),
+            TNode::<WordT>::new_T::<IntPtrT>(offset),
         );
-        let microtask =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Microtask_Microtask(&mut CodeAssembler::Cast_Object(
+        let microtask = CodeAssembler_CheckedNode_Object_1::to_TNode_Microtask(&mut CodeAssembler::Cast_T::<Object>(
+            &raw mut (*this).base.base.base_CodeAssembler,
+            CodeAssembler::BitcastWordToTagged(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                CodeAssembler::BitcastWordToTagged(
-                    &raw mut (*this).base.base.base_CodeAssembler,
-                    TNode_WordT::new_RawPtrT(microtask_pointer),
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+                TNode::<WordT>::new_T::<RawPtrT>(microtask_pointer),
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         let new_size = CodeAssembler::IntPtrSub_TNode_IntPtrT(
             &raw mut (*this).base.base.base_CodeAssembler,
             size,
@@ -1936,7 +1980,9 @@ impl RunMicrotasksAssembler {
         CodeAssembler::StoreRoot(
             &raw mut (*this).base.base.base_CodeAssembler,
             root_index::kCurrentMicrotask,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                &raw mut (*this).base.base,
+            )),
         );
         // Restore the original context and rewind.
         MicrotaskQueueBuiltinsAssembler::RewindEnteredContext(
@@ -1949,7 +1995,9 @@ impl RunMicrotasksAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                &raw mut (*this).base.base,
+            )),
         );
     }
 
@@ -1962,8 +2010,8 @@ impl RunMicrotasksAssembler {
     pub unsafe fn UncheckedParameter_RawPtrT(
         this: *mut Self,
         index: RunMicrotasksDescriptor_ParameterIndices,
-    ) -> TNode_RawPtrT {
-        CodeAssembler::UncheckedParameter_RawPtrT(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<RawPtrT> {
+        CodeAssembler::UncheckedParameter::<RawPtrT>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]

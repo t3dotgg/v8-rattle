@@ -5,15 +5,14 @@
 // From src/ic/keyed-store-generic.cc, src/ic/keyed-store-generic.h
 
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
+use crate::include::v8_maybe::{Maybe, v8_Just_T_140_d378b, v8_Nothing_135_9b137};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__functional::function::__Cr_function_fn_b4b16;
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::source_location::source_location;
-use crate::src::builtins::copies::include::v8_maybe::{Just_LanguageMode, Maybe_LanguageMode, Nothing_LanguageMode};
-use crate::src::builtins::copies::lib::__optional::optional::{
-    optional_TNode_HeapObject, optional_TNode_IntPtrT, optional_TNode_Smi, optional_TNode_Uint32T,
-    optional_TNode_UintPtrT,
-};
-use crate::src::builtins::copies::lib::initializer_list::initializer_list_CodeAssemblerVariable_ptr;
+use crate::src::base::bit_field::{BitField_bool_21_1, BitField_bool_27_1};
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_005a1, __Cr_source_location___impl_value_04a8b,
     __Cr_source_location___impl_value_07474, __Cr_source_location___impl_value_13482,
@@ -37,21 +36,15 @@ use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_f810a,
 };
 use crate::src::builtins::copies::src::codegen::tnode::{
-    TNode_JSAnyNotSmi, TNode_JSReceiver, TNode_Name, TNode_NativeContext,
-};
-use crate::src::builtins::copies::src::compiler::code_assembler::{
-    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_JSAnyNotSmi_1, CodeAssembler_CheckedNode_JSAny_1,
-    CodeAssembler_CheckedNode_JSObject_1, CodeAssembler_CheckedNode_Name_1, CodeAssembler_CheckedNode_Object_1,
-    TypedCodeAssemblerVariable_HeapObject, TypedCodeAssemblerVariable_IntPtrT, TypedCodeAssemblerVariable_Map,
-    TypedCodeAssemblerVariable_MaybeObject, TypedCodeAssemblerVariable_Name,
+    PhiMachineRepresentationOf_HeapObject, PhiMachineRepresentationOf_IntPtrT, PhiMachineRepresentationOf_Map,
+    PhiMachineRepresentationOf_MaybeObject, PhiMachineRepresentationOf_Name,
 };
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::interface_descriptors::{StoreNoFeedbackDescriptor, StoreWithVectorDescriptor};
 use crate::src::codegen::machine_type::{MachineType, machine_representation};
 use crate::src::codegen::tnode::{
-    TNode_0ae0, TNode_BoolT, TNode_Context, TNode_FixedArrayBase, TNode_HeapObject, TNode_Int32T, TNode_IntPtrT,
-    TNode_IntegralT, TNode_JSAny, TNode_JSObject, TNode_Map, TNode_MaybeObject, TNode_Object, TNode_TaggedIndex,
-    TNode_Uint16T, TNode_Word32T, TNode_WordT,
+    BoolT, Int32T, IntPtrT, IntegralT, PhiMachineRepresentationOf_Object, TNode, Uint16T, Uint32T, UintPtrT, Word32T,
+    WordT, internal_MachineRepresentationOf_01265,
 };
 use crate::src::common::globals::{
     LanguageMode, branch_hint, define_keyed_own_property_in_literal_flag, goto_hint, kInt32Size, kTaggedSize,
@@ -59,30 +52,42 @@ use crate::src::common::globals::{
 };
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode_Object_0,
-    CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable_Object,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable,
+    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_JSAnyNotSmi_1, CodeAssembler_CheckedNode_JSAny_1,
+    CodeAssembler_CheckedNode_JSObject_1, CodeAssembler_CheckedNode_Name_1, CodeAssembler_CheckedNode_Object_0,
+    CodeAssembler_CheckedNode_Object_1, CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable,
 };
-use crate::src::copies::lib::__functional::function::__Cr_function_fn_b4b16;
-use crate::src::copies::lib::__optional::optional::optional_TNode_Object;
 use crate::src::flags::flags::FlagValues;
 use crate::src::ic::accessor_assembler::{
-    AccessorAssembler, AccessorAssembler_StoreICParameters, AccessorAssembler_StoreTransitionMapFlags, ExitPoint,
-    accessor_assembler_ic_mode, accessor_assembler_store_ic_mode,
+    AccessorAssembler, AccessorAssembler_StoreICParameters, ExitPoint, accessor_assembler_ic_mode,
+    accessor_assembler_store_ic_mode,
 };
 use crate::src::objects::allocation_site::AllocationSite;
-use crate::src::objects::contexts::Context;
+use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::dictionary::{BaseNameDictionary, GlobalDictionary, GlobalDictionaryShape, NameDictionary};
 use crate::src::objects::elements_kind::{
     DICTIONARY_ELEMENTS, ElementsKind, FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND, GetHoleyElementsKind,
     HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS, HOLEY_SMI_ELEMENTS, NO_ELEMENTS, PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS,
     PACKED_SMI_ELEMENTS,
 };
 use crate::src::objects::fixed_array::WeakFixedArray;
+use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_array::JSArray;
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::map::Map;
-use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
+use crate::src::objects::name::Name;
+use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
+use crate::src::objects::oddball::{Null, Undefined};
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::property_details::PropertyDetails;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String_;
+use crate::src::objects::tagged::ReadOnly;
+use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::objects::transitions::TransitionArray;
+use crate::src::objects::union::{JSAny, JSAnyNotSmi, MaybeObject, Union_Smi_Object_aab6, internal_Union_e13b5};
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use crate::src::utils::utils::FeedbackSlot;
 use rt::offset_of;
@@ -133,9 +138,9 @@ impl KeyedStoreGenericAssembler {
     #[inline]
     pub unsafe fn EmitGenericPropertyStore(
         this: *mut Self,
-        receiver: TNode_JSReceiver,
-        receiver_map: TNode_Map,
-        instance_type: TNode_Uint16T,
+        receiver: TNode<JSReceiver>,
+        receiver_map: TNode<Map>,
+        instance_type: TNode<Uint16T>,
         p: *const AccessorAssembler_StoreICParameters,
         slow: *mut CodeAssemblerLabel,
     ) {
@@ -149,7 +154,7 @@ impl KeyedStoreGenericAssembler {
             p,
             &raw mut direct_exit,
             slow,
-            Nothing_LanguageMode(),
+            v8_Nothing_135_9b137(),
             Self::kDontUseStubCache,
         );
     }
@@ -242,11 +247,11 @@ impl KeyedStoreGenericGenerator {
     // static
     pub unsafe fn SetProperty_TNode_JSReceiver(
         state: *mut CodeAssemblerState,
-        context: TNode_Context,
-        receiver: TNode_JSReceiver,
-        is_simple_receiver: TNode_BoolT,
-        name: TNode_Name,
-        value: TNode_Object,
+        context: TNode<Context>,
+        receiver: TNode<JSReceiver>,
+        is_simple_receiver: TNode<BoolT>,
+        name: TNode<Name>,
+        value: TNode<Object>,
         language_mode: LanguageMode,
     ) {
         rt::local!(assembler, KeyedStoreGenericAssembler);
@@ -266,10 +271,10 @@ impl KeyedStoreGenericGenerator {
     // static
     pub unsafe fn SetProperty(
         state: *mut CodeAssemblerState,
-        context: TNode_Context,
-        receiver: TNode_JSAny,
-        key: TNode_Object,
-        value: TNode_Object,
+        context: TNode<Context>,
+        receiver: TNode<JSAny>,
+        key: TNode<Object>,
+        value: TNode<Object>,
         language_mode: LanguageMode,
     ) {
         rt::local!(assembler, KeyedStoreGenericAssembler);
@@ -281,10 +286,10 @@ impl KeyedStoreGenericGenerator {
     // static
     pub unsafe fn CreateDataProperty(
         state: *mut CodeAssemblerState,
-        context: TNode_Context,
-        receiver: TNode_JSObject,
-        key: TNode_Object,
-        value: TNode_Object,
+        context: TNode<Context>,
+        receiver: TNode<JSObject>,
+        key: TNode<Object>,
+        value: TNode<Object>,
     ) {
         rt::local!(assembler, KeyedStoreGenericAssembler);
         KeyedStoreGenericAssembler::ctor(assembler, state, store_mode::kDefineKeyedOwnInLiteral);
@@ -292,7 +297,7 @@ impl KeyedStoreGenericGenerator {
         KeyedStoreGenericAssembler::StoreProperty(
             assembler,
             context,
-            TNode_JSAny::new_JSObject(receiver),
+            TNode::<JSAny>::new_T::<JSObject>(receiver),
             key,
             value,
             language_mode::kStrict,
@@ -303,14 +308,17 @@ impl KeyedStoreGenericGenerator {
 impl KeyedStoreGenericAssembler {
     pub unsafe fn BranchIfPrototypesMayHaveReadOnlyElements(
         this: *mut Self,
-        receiver_map: TNode_Map,
+        receiver_map: TNode<Map>,
         maybe_read_only_elements: *mut CodeAssemblerLabel,
         only_fast_writable_elements: *mut CodeAssemblerLabel,
     ) {
-        rt::local!(var_map, TypedCodeAssemblerVariable_Map);
-        TypedCodeAssemblerVariable_Map::ctor(var_map, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_map, TypedCodeAssemblerVariable<Map>);
+        TypedCodeAssemblerVariable::<Map>::ctor::<{ PhiMachineRepresentationOf_Map }>(
+            var_map,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_map = rt::guard(var_map);
-        TypedCodeAssemblerVariable_Map::op_assign(var_map, receiver_map);
+        TypedCodeAssemblerVariable::<Map>::op_assign(var_map, receiver_map);
         rt::local!(loop_body, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor_CodeAssemblerVariable_ptr(
             loop_body,
@@ -321,27 +329,28 @@ impl KeyedStoreGenericAssembler {
         let _loop_body = rt::guard(loop_body);
         CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, loop_body);
         CodeStubAssembler::Bind(&raw mut (*this).base.base, loop_body);
-        let map = TypedCodeAssemblerVariable_Map::value(var_map);
-        let prototype =
-            TNode_HeapObject::new_JSPrototype(CodeStubAssembler::LoadMapPrototype(&raw mut (*this).base.base, map));
+        let map = TypedCodeAssemblerVariable::<Map>::value(var_map);
+        let prototype = TNode::<HeapObject>::new_T::<internal_Union_e13b5<JSReceiver, Null>>(
+            CodeStubAssembler::LoadMapPrototype(&raw mut (*this).base.base, map),
+        );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsNull(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsNull(
                 &raw mut (*this).base.base,
-                TNode_Object::new_HeapObject(prototype),
+                TNode::<Object>::new_T::<HeapObject>(prototype),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1480c.p() }),
             )),
             only_fast_writable_elements,
             goto_hint::kNone,
         );
         let prototype_map = CodeStubAssembler::LoadMap(&raw mut (*this).base.base, prototype);
-        TypedCodeAssemblerVariable_Map::op_assign(var_map, prototype_map);
+        TypedCodeAssemblerVariable::<Map>::op_assign(var_map, prototype_map);
         let instance_type = CodeStubAssembler::LoadMapInstanceType(&raw mut (*this).base.base, prototype_map);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsCustomElementsReceiverInstanceType(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsCustomElementsReceiverInstanceType(
                 &raw mut (*this).base.base,
-                TNode_Int32T::new_Uint16T(instance_type),
+                TNode::<Int32T>::new_T::<Uint16T>(instance_type),
             )),
             maybe_read_only_elements,
             goto_hint::kNone,
@@ -349,7 +358,7 @@ impl KeyedStoreGenericAssembler {
         let elements_kind = CodeStubAssembler::LoadMapElementsKind(&raw mut (*this).base.base, prototype_map);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsFastOrNonExtensibleOrSealedElementsKind(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsFastOrNonExtensibleOrSealedElementsKind(
                 &raw mut (*this).base.base,
                 elements_kind,
             )),
@@ -358,10 +367,10 @@ impl KeyedStoreGenericAssembler {
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(elements_kind),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(elements_kind),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     NO_ELEMENTS as i32,
                 )),
@@ -374,10 +383,10 @@ impl KeyedStoreGenericAssembler {
 
     pub unsafe fn TryRewriteElements(
         this: *mut Self,
-        receiver: TNode_JSObject,
-        receiver_map: TNode_Map,
-        elements: TNode_FixedArrayBase,
-        native_context: TNode_NativeContext,
+        receiver: TNode<JSObject>,
+        receiver_map: TNode<Map>,
+        elements: TNode<FixedArrayBase>,
+        native_context: TNode<NativeContext>,
         from_kind: ElementsKind,
         to_kind: ElementsKind,
         bailout: *mut CodeAssemblerLabel,
@@ -401,30 +410,33 @@ impl KeyedStoreGenericAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _check_holey_map = rt::guard(check_holey_map);
-        rt::local!(var_target_map, TypedCodeAssemblerVariable_Map);
-        TypedCodeAssemblerVariable_Map::ctor(var_target_map, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_target_map, TypedCodeAssemblerVariable<Map>);
+        TypedCodeAssemblerVariable::<Map>::ctor::<{ PhiMachineRepresentationOf_Map }>(
+            var_target_map,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_target_map = rt::guard(var_target_map);
         // Check if the receiver has the default |from_kind| map.
         let packed_map =
             CodeStubAssembler::LoadJSArrayElementsMap(&raw mut (*this).base.base, from_kind, native_context);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedNotEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedNotEqual(
                 &raw mut (*this).base.base,
-                TNode_0ae0::new_Map(receiver_map),
-                TNode_0ae0::new_Map(packed_map),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Map>(receiver_map),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Map>(packed_map),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_07474.p() }),
             )),
             check_holey_map,
             goto_hint::kNone,
         );
-        TypedCodeAssemblerVariable_Map::op_assign(
+        TypedCodeAssemblerVariable::<Map>::op_assign(
             var_target_map,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Map_Map(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                    TNode_Context::new_NativeContext(native_context),
+                    TNode::<Context>::new_T::<NativeContext>(native_context),
                     Context::ArrayMapIndex(to_kind),
                 ),
                 rt::EMPTY.as_ptr(),
@@ -434,27 +446,27 @@ impl KeyedStoreGenericAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, check_holey_map);
         let holey_map = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
             &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-            TNode_Context::new_NativeContext(native_context),
+            TNode::<Context>::new_T::<NativeContext>(native_context),
             Context::ArrayMapIndex(holey_from_kind),
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedNotEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedNotEqual(
                 &raw mut (*this).base.base,
-                TNode_0ae0::new_Map(receiver_map),
-                TNode_0ae0::new_Object(holey_map),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Map>(receiver_map),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(holey_map),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_64988.p() }),
             )),
             bailout,
             goto_hint::kNone,
         );
-        TypedCodeAssemblerVariable_Map::op_assign(
+        TypedCodeAssemblerVariable::<Map>::op_assign(
             var_target_map,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Map_Map(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                    TNode_Context::new_NativeContext(native_context),
+                    TNode::<Context>::new_T::<NativeContext>(native_context),
                     Context::ArrayMapIndex(holey_to_kind),
                 ),
                 rt::EMPTY.as_ptr(),
@@ -468,7 +480,7 @@ impl KeyedStoreGenericAssembler {
             let capacity = CodeStubAssembler::LoadFixedArrayBaseLength(&raw mut (*this).base.base, elements);
             CodeStubAssembler::GrowElementsCapacity_IntPtrT(
                 &raw mut (*this).base.base,
-                TNode_HeapObject::new_JSObject(receiver),
+                TNode::<HeapObject>::new_T::<JSObject>(receiver),
                 elements,
                 from_kind,
                 to_kind,
@@ -479,16 +491,16 @@ impl KeyedStoreGenericAssembler {
         }
         CodeStubAssembler::StoreMap(
             &raw mut (*this).base.base,
-            TNode_HeapObject::new_JSObject(receiver),
-            TypedCodeAssemblerVariable_Map::value(var_target_map),
+            TNode::<HeapObject>::new_T::<JSObject>(receiver),
+            TypedCodeAssemblerVariable::<Map>::value(var_target_map),
         );
     }
 
     pub unsafe fn TryChangeToHoleyMapHelper(
         this: *mut Self,
-        receiver: TNode_JSObject,
-        receiver_map: TNode_Map,
-        native_context: TNode_NativeContext,
+        receiver: TNode<JSObject>,
+        receiver_map: TNode<Map>,
+        native_context: TNode<NativeContext>,
         packed_kind: ElementsKind,
         holey_kind: ElementsKind,
         done: *mut CodeAssemblerLabel,
@@ -499,10 +511,10 @@ impl KeyedStoreGenericAssembler {
             CodeStubAssembler::LoadJSArrayElementsMap(&raw mut (*this).base.base, packed_kind, native_context);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedNotEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedNotEqual(
                 &raw mut (*this).base.base,
-                TNode_0ae0::new_Map(receiver_map),
-                TNode_0ae0::new_Map(packed_map),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Map>(receiver_map),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Map>(packed_map),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_04a8b.p() }),
             )),
             map_mismatch,
@@ -511,25 +523,29 @@ impl KeyedStoreGenericAssembler {
         if AllocationSite::ShouldTrack_ElementsKind(packed_kind, holey_kind) {
             CodeStubAssembler::TrapAllocationSiteInCache(&raw mut (*this).base.base, receiver, bailout);
         }
-        let holey_map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map_Map(&mut CodeAssembler::Cast_Object(
+        let holey_map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base.base_CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                TNode_Context::new_NativeContext(native_context),
+                TNode::<Context>::new_T::<NativeContext>(native_context),
                 Context::ArrayMapIndex(holey_kind),
             ),
             rt::EMPTY.as_ptr(),
         ));
-        CodeStubAssembler::StoreMap(&raw mut (*this).base.base, TNode_HeapObject::new_JSObject(receiver), holey_map);
+        CodeStubAssembler::StoreMap(
+            &raw mut (*this).base.base,
+            TNode::<HeapObject>::new_T::<JSObject>(receiver),
+            holey_map,
+        );
         CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, done);
     }
 
     pub unsafe fn TryChangeToHoleyMap(
         this: *mut Self,
-        receiver: TNode_JSObject,
-        receiver_map: TNode_Map,
-        current_elements_kind: TNode_Word32T,
-        context: TNode_Context,
+        receiver: TNode<JSObject>,
+        receiver_map: TNode<Map>,
+        current_elements_kind: TNode<Word32T>,
+        context: TNode<Context>,
         packed_kind: ElementsKind,
         bailout: *mut CodeAssemblerLabel,
     ) {
@@ -543,10 +559,10 @@ impl KeyedStoreGenericAssembler {
         let _already_holey = rt::guard(already_holey);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 current_elements_kind,
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     holey_kind as i32,
                 )),
@@ -571,10 +587,10 @@ impl KeyedStoreGenericAssembler {
 
     pub unsafe fn TryChangeToHoleyMapMulti(
         this: *mut Self,
-        receiver: TNode_JSObject,
-        receiver_map: TNode_Map,
-        current_elements_kind: TNode_Word32T,
-        context: TNode_Context,
+        receiver: TNode<JSObject>,
+        receiver_map: TNode<Map>,
+        current_elements_kind: TNode<Word32T>,
+        context: TNode<Context>,
         packed_kind: ElementsKind,
         packed_kind_2: ElementsKind,
         bailout: *mut CodeAssemblerLabel,
@@ -597,10 +613,10 @@ impl KeyedStoreGenericAssembler {
         let _check_other_kind = rt::guard(check_other_kind);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 current_elements_kind,
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     holey_kind as i32,
                 )),
@@ -610,10 +626,10 @@ impl KeyedStoreGenericAssembler {
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 current_elements_kind,
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     holey_kind_2 as i32,
                 )),
@@ -650,9 +666,9 @@ impl KeyedStoreGenericAssembler {
 
     pub unsafe fn MaybeUpdateLengthAndReturn(
         this: *mut Self,
-        receiver: TNode_JSObject,
-        index: TNode_IntPtrT,
-        value: TNode_Object,
+        receiver: TNode<JSObject>,
+        index: TNode<IntPtrT>,
+        value: TNode<Object>,
         update_length: KeyedStoreGenericAssembler_UpdateLength,
     ) {
         if update_length != Self::kDontChangeLength {
@@ -660,16 +676,19 @@ impl KeyedStoreGenericAssembler {
                 &raw mut (*this).base.base,
                 CodeAssembler::Signed(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrAdd_TNode_IntPtrT(
+                    TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrAdd_TNode_IntPtrT(
                         &raw mut (*this).base.base.base_CodeAssembler,
                         index,
                         CodeAssembler::IntPtrConstant(&raw mut (*this).base.base.base_CodeAssembler, 1),
                     )),
                 ),
             );
-            CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Smi(
+            CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<
+                Smi,
+                { internal_MachineRepresentationOf_01265::<Smi>::value },
+            >(
                 &raw mut (*this).base.base,
-                TNode_HeapObject::new_JSObject(receiver),
+                TNode::<HeapObject>::new_T::<JSObject>(receiver),
                 offset_of!(JSArray, length_) as i32,
                 new_length,
             );
@@ -679,13 +698,13 @@ impl KeyedStoreGenericAssembler {
 
     pub unsafe fn StoreElementWithCapacity(
         this: *mut Self,
-        receiver: TNode_JSObject,
-        receiver_map: TNode_Map,
-        elements: TNode_FixedArrayBase,
-        elements_kind: TNode_Word32T,
-        index: TNode_IntPtrT,
-        value: TNode_Object,
-        context: TNode_Context,
+        receiver: TNode<JSObject>,
+        receiver_map: TNode<Map>,
+        elements: TNode<FixedArrayBase>,
+        elements_kind: TNode<Word32T>,
+        index: TNode<IntPtrT>,
+        value: TNode<Object>,
+        context: TNode<Context>,
         slow: *mut CodeAssemblerLabel,
         update_length: KeyedStoreGenericAssembler_UpdateLength,
     ) {
@@ -694,7 +713,7 @@ impl KeyedStoreGenericAssembler {
             // supported for fast properties.
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsDictionaryMap(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsDictionaryMap(
                     &raw mut (*this).base.base,
                     receiver_map,
                 )),
@@ -707,9 +726,9 @@ impl KeyedStoreGenericAssembler {
             let details = CodeStubAssembler::LoadDetailsByDescriptorEntry(&raw mut (*this).base.base, descriptors, 0);
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetWord32(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsSetWord32(
                     &raw mut (*this).base.base,
-                    TNode_Word32T::new_Uint32T(details),
+                    TNode::<Word32T>::new_T::<Uint32T>(details),
                     PropertyDetails::kAttributesReadOnlyMask as u32,
                 )),
                 slow,
@@ -731,20 +750,22 @@ impl KeyedStoreGenericAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _check_cow_elements = rt::guard(check_cow_elements);
-        let elements_map =
-            CodeStubAssembler::LoadMap(&raw mut (*this).base.base, TNode_HeapObject::new_FixedArrayBase(elements));
+        let elements_map = CodeStubAssembler::LoadMap(
+            &raw mut (*this).base.base,
+            TNode::<HeapObject>::new_T::<FixedArrayBase>(elements),
+        );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsNotFixedArrayMap(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsNotFixedArrayMap(
                 &raw mut (*this).base.base,
-                TNode_Object::new_Map(elements_map),
+                TNode::<Object>::new_T::<Map>(elements_map),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_005a1.p() }),
             )),
             check_double_elements,
             goto_hint::kNone,
         );
         // FixedArray backing store -> Smi or object elements.
-        let offset = CodeStubAssembler::ElementOffsetFromIndex_IntPtrT(
+        let offset = CodeStubAssembler::ElementOffsetFromIndex::<IntPtrT>(
             &raw mut (*this).base.base,
             index,
             PACKED_ELEMENTS,
@@ -764,9 +785,9 @@ impl KeyedStoreGenericAssembler {
                 );
                 let _hole_check_passed = rt::guard(hole_check_passed);
                 if update_length == Self::kDontChangeLength {
-                    let element = CodeAssembler_CheckedNode_Object_0::to_TNode_Object_Object(&mut CodeAssembler::Cast(
+                    let element = CodeAssembler_CheckedNode_Object_0::to_TNode_Object(&mut CodeAssembler::Cast(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        CodeAssembler::Load_Node_ptr(
+                        CodeAssembler::Load_MachineType_Node_ptr_Node_ptr(
                             &raw mut (*this).base.base.base_CodeAssembler,
                             MachineType::AnyTagged(),
                             elements.to_Node_ptr(),
@@ -776,7 +797,7 @@ impl KeyedStoreGenericAssembler {
                     ));
                     CodeAssembler::GotoIf(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        TNode_IntegralT::new_BoolT(CodeStubAssembler::IsNotTheHole(
+                        TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsNotTheHole(
                             &raw mut (*this).base.base,
                             element,
                             SourceLocation::Current(source_location {
@@ -803,9 +824,9 @@ impl KeyedStoreGenericAssembler {
             let _non_smi_value = rt::guard(non_smi_value);
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     &raw mut (*this).base.base,
-                    TNode_MaybeObject::new_Object(value),
+                    TNode::<MaybeObject>::new_T::<Object>(value),
                 )),
                 non_smi_value,
                 goto_hint::kNone,
@@ -844,10 +865,10 @@ impl KeyedStoreGenericAssembler {
             let _must_transition = rt::guard(must_transition);
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeAssembler::Int32LessThanOrEqual(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Int32LessThanOrEqual(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     elements_kind,
-                    TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                    TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                         &raw mut (*this).base.base.base_CodeAssembler,
                         HOLEY_SMI_ELEMENTS as i32,
                     )),
@@ -886,22 +907,20 @@ impl KeyedStoreGenericAssembler {
             let native_context = CodeStubAssembler::LoadNativeContext(&raw mut (*this).base.base, context);
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+                TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                        &mut CodeAssembler::Cast_Object(
-                            &raw mut (*this).base.base.base_CodeAssembler,
-                            value,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        &raw mut (*this).base.base.base_CodeAssembler,
+                        value,
+                        rt::EMPTY.as_ptr(),
+                    )),
                 )),
                 transition_to_double,
                 goto_hint::kNone,
             );
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndefined(
                     &raw mut (*this).base.base,
                     value,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b694d.p() }),
@@ -921,7 +940,7 @@ impl KeyedStoreGenericAssembler {
             );
             // Reload migrated elements.
             let double_elements = CodeStubAssembler::LoadElements(&raw mut (*this).base.base, receiver);
-            let double_offset = CodeStubAssembler::ElementOffsetFromIndex_IntPtrT(
+            let double_offset = CodeStubAssembler::ElementOffsetFromIndex::<IntPtrT>(
                 &raw mut (*this).base.base,
                 index,
                 PACKED_DOUBLE_ELEMENTS,
@@ -981,7 +1000,7 @@ impl KeyedStoreGenericAssembler {
             );
             // Reload migrated elements.
             let double_elements = CodeStubAssembler::LoadElements(&raw mut (*this).base.base, receiver);
-            let double_offset = CodeStubAssembler::ElementOffsetFromIndex_IntPtrT(
+            let double_offset = CodeStubAssembler::ElementOffsetFromIndex::<IntPtrT>(
                 &raw mut (*this).base.base,
                 index,
                 PACKED_DOUBLE_ELEMENTS,
@@ -992,13 +1011,11 @@ impl KeyedStoreGenericAssembler {
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeStubAssembler::LoadHeapNumberValue(
                     &raw mut (*this).base.base,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                        &mut CodeAssembler::Cast_Object(
-                            &raw mut (*this).base.base.base_CodeAssembler,
-                            value,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        &raw mut (*this).base.base.base_CodeAssembler,
+                        value,
+                        rt::EMPTY.as_ptr(),
+                    )),
                 ),
             );
             CodeAssembler::StoreNoWriteBarrier_Node_ptr(
@@ -1035,16 +1052,16 @@ impl KeyedStoreGenericAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, check_double_elements);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsNotFixedDoubleArrayMap(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsNotFixedDoubleArrayMap(
                 &raw mut (*this).base.base,
-                TNode_Object::new_Map(elements_map),
+                TNode::<Object>::new_T::<Map>(elements_map),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a67e3.p() }),
             )),
             check_cow_elements,
             goto_hint::kNone,
         );
         // FixedDoubleArray backing store -> double elements.
-        let offset = CodeStubAssembler::ElementOffsetFromIndex_IntPtrT(
+        let offset = CodeStubAssembler::ElementOffsetFromIndex::<IntPtrT>(
             &raw mut (*this).base.base,
             index,
             PACKED_DOUBLE_ELEMENTS,
@@ -1073,7 +1090,7 @@ impl KeyedStoreGenericAssembler {
                     let _found_hole = rt::guard(found_hole);
                     CodeStubAssembler::LoadDoubleWithUndefinedAndHoleCheck(
                         &raw mut (*this).base.base,
-                        TNode_Object::new_FixedArrayBase(elements),
+                        TNode::<Object>::new_T::<FixedArrayBase>(elements),
                         offset,
                         hole_check_passed,
                         found_hole,
@@ -1196,7 +1213,7 @@ impl KeyedStoreGenericAssembler {
         );
         // Reload migrated elements.
         let fast_elements = CodeStubAssembler::LoadElements(&raw mut (*this).base.base, receiver);
-        let fast_offset = CodeStubAssembler::ElementOffsetFromIndex_IntPtrT(
+        let fast_offset = CodeStubAssembler::ElementOffsetFromIndex::<IntPtrT>(
             &raw mut (*this).base.base,
             index,
             PACKED_ELEMENTS,
@@ -1216,12 +1233,12 @@ impl KeyedStoreGenericAssembler {
 
     pub unsafe fn EmitGenericElementStore(
         this: *mut Self,
-        receiver: TNode_JSObject,
-        receiver_map: TNode_Map,
-        instance_type: TNode_Uint16T,
-        index: TNode_IntPtrT,
-        value: TNode_Object,
-        context: TNode_Context,
+        receiver: TNode<JSObject>,
+        receiver_map: TNode<Map>,
+        instance_type: TNode<Uint16T>,
+        index: TNode<IntPtrT>,
+        value: TNode<Object>,
+        context: TNode<Context>,
         slow: *mut CodeAssemblerLabel,
     ) {
         rt::local!(if_fast, CodeAssemblerLabel);
@@ -1284,7 +1301,7 @@ impl KeyedStoreGenericAssembler {
         let elements_kind = CodeStubAssembler::LoadMapElementsKind(&raw mut (*this).base.base, receiver_map);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsFastElementsKind_TNode_Int32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsFastElementsKind_TNode_Int32T(
                 &raw mut (*this).base.base,
                 elements_kind,
             )),
@@ -1302,9 +1319,9 @@ impl KeyedStoreGenericAssembler {
         let _if_array = rt::guard(if_array);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSArrayInstanceType(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSArrayInstanceType(
                 &raw mut (*this).base.base,
-                TNode_Int32T::new_Uint16T(instance_type),
+                TNode::<Int32T>::new_T::<Uint16T>(instance_type),
             )),
             if_array,
             goto_hint::kNone,
@@ -1312,10 +1329,10 @@ impl KeyedStoreGenericAssembler {
         let capacity = CodeStubAssembler::LoadFixedArrayBaseLength(&raw mut (*this).base.base, elements);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::UintPtrLessThan(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::UintPtrLessThan(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_WordT::new_IntPtrT(index),
-                TNode_WordT::new_IntPtrT(capacity),
+                TNode::<WordT>::new_T::<IntPtrT>(index),
+                TNode::<WordT>::new_T::<IntPtrT>(capacity),
             )),
             if_in_bounds,
             if_grow,
@@ -1326,7 +1343,7 @@ impl KeyedStoreGenericAssembler {
             &raw mut (*this).base.base,
             CodeStubAssembler::LoadFastJSArrayLength(
                 &raw mut (*this).base.base,
-                CodeAssembler_CheckedNode_JSObject_1::to_TNode_JSArray_JSArray(&mut CodeAssembler::Cast_JSObject(
+                CodeAssembler_CheckedNode_JSObject_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<JSObject>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     receiver,
                     rt::EMPTY.as_ptr(),
@@ -1335,10 +1352,10 @@ impl KeyedStoreGenericAssembler {
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::UintPtrLessThan(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::UintPtrLessThan(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_WordT::new_IntPtrT(index),
-                TNode_WordT::new_IntPtrT(length),
+                TNode::<WordT>::new_T::<IntPtrT>(index),
+                TNode::<WordT>::new_T::<IntPtrT>(length),
             )),
             if_in_bounds,
             goto_hint::kNone,
@@ -1346,20 +1363,20 @@ impl KeyedStoreGenericAssembler {
         let capacity = CodeStubAssembler::LoadFixedArrayBaseLength(&raw mut (*this).base.base, elements);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::UintPtrGreaterThanOrEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::UintPtrGreaterThanOrEqual(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_WordT::new_IntPtrT(index),
-                TNode_WordT::new_IntPtrT(capacity),
+                TNode::<WordT>::new_T::<IntPtrT>(index),
+                TNode::<WordT>::new_T::<IntPtrT>(capacity),
             )),
             if_grow,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::WordEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::WordEqual(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_WordT::new_IntPtrT(index),
-                TNode_WordT::new_IntPtrT(length),
+                TNode::<WordT>::new_T::<IntPtrT>(index),
+                TNode::<WordT>::new_T::<IntPtrT>(length),
             )),
             if_increment_length_by_one,
             if_bump_length_with_gap,
@@ -1371,7 +1388,7 @@ impl KeyedStoreGenericAssembler {
             receiver,
             receiver_map,
             elements,
-            TNode_Word32T::new_Int32T(elements_kind),
+            TNode::<Word32T>::new_T::<Int32T>(elements_kind),
             index,
             value,
             context,
@@ -1384,7 +1401,7 @@ impl KeyedStoreGenericAssembler {
             receiver,
             receiver_map,
             elements,
-            TNode_Word32T::new_Int32T(elements_kind),
+            TNode::<Word32T>::new_T::<Int32T>(elements_kind),
             index,
             value,
             context,
@@ -1397,7 +1414,7 @@ impl KeyedStoreGenericAssembler {
             receiver,
             receiver_map,
             elements,
-            TNode_Word32T::new_Int32T(elements_kind),
+            TNode::<Word32T>::new_T::<Int32T>(elements_kind),
             index,
             value,
             context,
@@ -1417,10 +1434,10 @@ impl KeyedStoreGenericAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_nonfast);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Int32GreaterThanOrEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Int32GreaterThanOrEqual(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(elements_kind),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(elements_kind),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32,
                 )),
@@ -1430,10 +1447,10 @@ impl KeyedStoreGenericAssembler {
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(elements_kind),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(elements_kind),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     DICTIONARY_ELEMENTS as i32,
                 )),
@@ -1467,11 +1484,11 @@ impl KeyedStoreGenericAssembler {
 
     pub unsafe fn LookupPropertyOnPrototypeChain(
         this: *mut Self,
-        receiver_map: TNode_Map,
-        name: TNode_Name,
+        receiver_map: TNode<Map>,
+        name: TNode<Name>,
         accessor: *mut CodeAssemblerLabel,
-        var_accessor_pair: *mut TypedCodeAssemblerVariable_Object,
-        var_accessor_holder: *mut TypedCodeAssemblerVariable_HeapObject,
+        var_accessor_pair: *mut TypedCodeAssemblerVariable<Object>,
+        var_accessor_holder: *mut TypedCodeAssemblerVariable<HeapObject>,
         readonly: *mut CodeAssemblerLabel,
         bailout: *mut CodeAssemblerLabel,
     ) {
@@ -1482,31 +1499,37 @@ impl KeyedStoreGenericAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _ok_to_write = rt::guard(ok_to_write);
-        rt::local!(var_holder, TypedCodeAssemblerVariable_HeapObject);
-        TypedCodeAssemblerVariable_HeapObject::ctor(var_holder, &raw mut (*this).base.base.base_CodeAssembler);
-        let _var_holder = rt::guard(var_holder);
-        rt::local!(var_holder_map, TypedCodeAssemblerVariable_Map);
-        TypedCodeAssemblerVariable_Map::ctor(var_holder_map, &raw mut (*this).base.base.base_CodeAssembler);
-        let _var_holder_map = rt::guard(var_holder_map);
-        TypedCodeAssemblerVariable_HeapObject::op_assign(
+        rt::local!(var_holder, TypedCodeAssemblerVariable<HeapObject>);
+        TypedCodeAssemblerVariable::<HeapObject>::ctor::<{ PhiMachineRepresentationOf_HeapObject }>(
             var_holder,
-            TNode_HeapObject::new_JSPrototype(CodeStubAssembler::LoadMapPrototype(
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
+        let _var_holder = rt::guard(var_holder);
+        rt::local!(var_holder_map, TypedCodeAssemblerVariable<Map>);
+        TypedCodeAssemblerVariable::<Map>::ctor::<{ PhiMachineRepresentationOf_Map }>(
+            var_holder_map,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
+        let _var_holder_map = rt::guard(var_holder_map);
+        TypedCodeAssemblerVariable::<HeapObject>::op_assign(
+            var_holder,
+            TNode::<HeapObject>::new_T::<internal_Union_e13b5<JSReceiver, Null>>(CodeStubAssembler::LoadMapPrototype(
                 &raw mut (*this).base.base,
                 receiver_map,
             )),
         );
-        TypedCodeAssemblerVariable_Map::op_assign(
+        TypedCodeAssemblerVariable::<Map>::op_assign(
             var_holder_map,
             CodeStubAssembler::LoadMap(
                 &raw mut (*this).base.base,
-                TypedCodeAssemblerVariable_HeapObject::value(var_holder),
+                TypedCodeAssemblerVariable::<HeapObject>::value(var_holder),
             ),
         );
         rt::local!(loop_, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor_initializer_list_CodeAssemblerVariable_ptr(
             loop_,
             &raw mut (*this).base.base.base_CodeAssembler,
-            initializer_list_CodeAssemblerVariable_ptr {
+            initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_holder as *mut CodeAssemblerVariable, var_holder_map as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 2]
                     as *const *mut CodeAssemblerVariable,
@@ -1518,18 +1541,18 @@ impl KeyedStoreGenericAssembler {
         CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, loop_);
         CodeStubAssembler::Bind(&raw mut (*this).base.base, loop_);
         {
-            let holder = TypedCodeAssemblerVariable_HeapObject::value(var_holder);
+            let holder = TypedCodeAssemblerVariable::<HeapObject>::value(var_holder);
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsNull(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsNull(
                     &raw mut (*this).base.base,
-                    TNode_Object::new_HeapObject(holder),
+                    TNode::<Object>::new_T::<HeapObject>(holder),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4f79e.p() }),
                 )),
                 ok_to_write,
                 goto_hint::kNone,
             );
-            let holder_map = TypedCodeAssemblerVariable_Map::value(var_holder_map);
+            let holder_map = TypedCodeAssemblerVariable::<Map>::value(var_holder_map);
             let instance_type = CodeStubAssembler::LoadMapInstanceType(&raw mut (*this).base.base, holder_map);
             rt::local!(next_proto, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
@@ -1567,20 +1590,23 @@ impl KeyedStoreGenericAssembler {
                     CodeAssemblerLabel::kNonDeferred,
                 );
                 let _found_global = rt::guard(found_global);
-                rt::local!(var_meta_storage, TypedCodeAssemblerVariable_HeapObject);
-                TypedCodeAssemblerVariable_HeapObject::ctor(
+                rt::local!(var_meta_storage, TypedCodeAssemblerVariable<HeapObject>);
+                TypedCodeAssemblerVariable::<HeapObject>::ctor::<{ PhiMachineRepresentationOf_HeapObject }>(
                     var_meta_storage,
                     &raw mut (*this).base.base.base_CodeAssembler,
                 );
                 let _var_meta_storage = rt::guard(var_meta_storage);
-                rt::local!(var_entry, TypedCodeAssemblerVariable_IntPtrT);
-                TypedCodeAssemblerVariable_IntPtrT::ctor(var_entry, &raw mut (*this).base.base.base_CodeAssembler);
+                rt::local!(var_entry, TypedCodeAssemblerVariable<IntPtrT>);
+                TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
+                    var_entry,
+                    &raw mut (*this).base.base.base_CodeAssembler,
+                );
                 let _var_entry = rt::guard(var_entry);
                 CodeStubAssembler::TryLookupProperty(
                     &raw mut (*this).base.base,
                     holder,
                     holder_map,
-                    TNode_Int32T::new_Uint16T(instance_type),
+                    TNode::<Int32T>::new_T::<Uint16T>(instance_type),
                     name,
                     found_fast,
                     found_dict,
@@ -1591,14 +1617,15 @@ impl KeyedStoreGenericAssembler {
                     bailout,
                 );
                 CodeStubAssembler::Bind(&raw mut (*this).base.base, found_fast);
-                let descriptors = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_DescriptorArray_DescriptorArray(
-                    &mut CodeAssembler::Cast_HeapObject(
+                let descriptors =
+                    CodeAssembler_CheckedNode_HeapObject_1::to_TNode_DescriptorArray(&mut CodeAssembler::Cast_T::<
+                        HeapObject,
+                    >(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        TypedCodeAssemblerVariable_HeapObject::value(var_meta_storage),
+                        TypedCodeAssemblerVariable::<HeapObject>::value(var_meta_storage),
                         rt::EMPTY.as_ptr(),
-                    ),
-                );
-                let name_index = TypedCodeAssemblerVariable_IntPtrT::value(var_entry);
+                    ));
+                let name_index = TypedCodeAssemblerVariable::<IntPtrT>::value(var_entry);
                 let details =
                     CodeStubAssembler::LoadDetailsByKeyIndex(&raw mut (*this).base.base, descriptors, name_index);
                 AccessorAssembler::JumpIfDataProperty(this as *mut AccessorAssembler, details, ok_to_write, readonly);
@@ -1614,69 +1641,68 @@ impl KeyedStoreGenericAssembler {
                     details,
                     var_accessor_pair,
                 );
-                TypedCodeAssemblerVariable_HeapObject::op_assign(var_accessor_holder, holder);
+                TypedCodeAssemblerVariable::<HeapObject>::op_assign(var_accessor_holder, holder);
                 CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, accessor);
                 CodeStubAssembler::Bind(&raw mut (*this).base.base, found_dict);
-                let dictionary = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_NameDictionary_NameDictionary(
-                    &mut CodeAssembler::Cast_HeapObject(
+                let dictionary =
+                    CodeAssembler_CheckedNode_HeapObject_1::to_TNode_NameDictionary(&mut CodeAssembler::Cast_T::<
+                        HeapObject,
+                    >(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        TypedCodeAssemblerVariable_HeapObject::value(var_meta_storage),
+                        TypedCodeAssemblerVariable::<HeapObject>::value(var_meta_storage),
                         rt::EMPTY.as_ptr(),
-                    ),
-                );
-                let entry = TypedCodeAssemblerVariable_IntPtrT::value(var_entry);
-                let details = CodeStubAssembler::LoadDetailsByKeyIndex_NameDictionary(
-                    &raw mut (*this).base.base,
-                    dictionary,
-                    entry,
-                );
+                    ));
+                let entry = TypedCodeAssemblerVariable::<IntPtrT>::value(var_entry);
+                let details = CodeStubAssembler::LoadDetailsByKeyIndex_T::<
+                    NameDictionary,
+                    { NameDictionary::kEntryDetailsIndex },
+                >(&raw mut (*this).base.base, dictionary, entry);
                 AccessorAssembler::JumpIfDataProperty(this as *mut AccessorAssembler, details, ok_to_write, readonly);
                 if !accessor.is_null() {
                     // Accessor case.
-                    TypedCodeAssemblerVariable_Object::op_assign(
+                    TypedCodeAssemblerVariable::<Object>::op_assign(
                         var_accessor_pair,
-                        CodeStubAssembler::LoadValueByKeyIndex_NameDictionary(
+                        CodeStubAssembler::LoadValueByKeyIndex_T::<NameDictionary, { NameDictionary::kEntryValueIndex }>(
                             &raw mut (*this).base.base,
                             dictionary,
                             entry,
                         ),
                     );
-                    TypedCodeAssemblerVariable_HeapObject::op_assign(var_accessor_holder, holder);
+                    TypedCodeAssemblerVariable::<HeapObject>::op_assign(var_accessor_holder, holder);
                     CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, accessor);
                 } else {
                     CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, ok_to_write);
                 }
                 CodeStubAssembler::Bind(&raw mut (*this).base.base, found_global);
-                let dictionary = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_GlobalDictionary_GlobalDictionary(
-                    &mut CodeAssembler::Cast_HeapObject(
+                let dictionary =
+                    CodeAssembler_CheckedNode_HeapObject_1::to_TNode_GlobalDictionary(&mut CodeAssembler::Cast_T::<
+                        HeapObject,
+                    >(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        TypedCodeAssemblerVariable_HeapObject::value(var_meta_storage),
+                        TypedCodeAssemblerVariable::<HeapObject>::value(var_meta_storage),
                         rt::EMPTY.as_ptr(),
-                    ),
-                );
-                let entry = TypedCodeAssemblerVariable_IntPtrT::value(var_entry);
-                let property_cell = CodeAssembler_CheckedNode_Object_1::to_TNode_PropertyCell_PropertyCell(
-                    &mut CodeAssembler::Cast_Object(
+                    ));
+                let entry = TypedCodeAssemblerVariable::<IntPtrT>::value(var_entry);
+                let property_cell =
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_PropertyCell(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        CodeStubAssembler::LoadValueByKeyIndex_GlobalDictionary(
-                            &raw mut (*this).base.base,
-                            dictionary,
-                            entry,
-                        ),
+                        CodeStubAssembler::LoadValueByKeyIndex_T::<
+                            GlobalDictionary,
+                            { BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::kEntryValueIndex },
+                        >(&raw mut (*this).base.base, dictionary, entry),
                         rt::EMPTY.as_ptr(),
-                    ),
-                );
+                    ));
                 let value = CodeStubAssembler::LoadObjectField(
                     &raw mut (*this).base.base,
-                    TNode_HeapObject::new_PropertyCell(property_cell),
+                    TNode::<HeapObject>::new_T::<PropertyCell>(property_cell),
                     offset_of!(PropertyCell, value_) as i32,
                 );
                 CodeAssembler::GotoIf(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                         &raw mut (*this).base.base,
-                        TNode_0ae0::new_Object(value),
-                        TNode_0ae0::new_ReadOnly_TheHole(CodeStubAssembler::TheHoleConstant(
+                        TNode::<Union_Smi_Object_aab6>::new_T::<Object>(value),
+                        TNode::<Union_Smi_Object_aab6>::new_T::<ReadOnly<TheHole>>(CodeStubAssembler::TheHoleConstant(
                             &raw mut (*this).base.base,
                         )),
                         SourceLocation::Current(source_location {
@@ -1688,17 +1714,17 @@ impl KeyedStoreGenericAssembler {
                 );
                 let details = CodeAssembler::Unsigned_TNode_Word32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TNode_Word32T::new_Int32T(CodeStubAssembler::LoadAndUntagToWord32ObjectField(
+                    TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::LoadAndUntagToWord32ObjectField(
                         &raw mut (*this).base.base,
-                        TNode_HeapObject::new_PropertyCell(property_cell),
+                        TNode::<HeapObject>::new_T::<PropertyCell>(property_cell),
                         offset_of!(PropertyCell, property_details_raw_) as i32,
                     )),
                 );
                 AccessorAssembler::JumpIfDataProperty(this as *mut AccessorAssembler, details, ok_to_write, readonly);
                 if !accessor.is_null() {
                     // Accessor case.
-                    TypedCodeAssemblerVariable_Object::op_assign(var_accessor_pair, value);
-                    TypedCodeAssemblerVariable_HeapObject::op_assign(var_accessor_holder, holder);
+                    TypedCodeAssemblerVariable::<Object>::op_assign(var_accessor_pair, value);
+                    TypedCodeAssemblerVariable::<HeapObject>::op_assign(var_accessor_holder, holder);
                     CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, accessor);
                 } else {
                     CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, ok_to_write);
@@ -1708,29 +1734,28 @@ impl KeyedStoreGenericAssembler {
             // Bailout if it can be an integer indexed exotic case.
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSTypedArrayInstanceType(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSTypedArrayInstanceType(
                     &raw mut (*this).base.base,
-                    TNode_Int32T::new_Uint16T(instance_type),
+                    TNode::<Int32T>::new_T::<Uint16T>(instance_type),
                 )),
                 bailout,
                 goto_hint::kNone,
             );
-            let proto = TNode_HeapObject::new_JSPrototype(CodeStubAssembler::LoadMapPrototype(
-                &raw mut (*this).base.base,
-                holder_map,
-            ));
+            let proto = TNode::<HeapObject>::new_T::<internal_Union_e13b5<JSReceiver, Null>>(
+                CodeStubAssembler::LoadMapPrototype(&raw mut (*this).base.base, holder_map),
+            );
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsNull(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsNull(
                     &raw mut (*this).base.base,
-                    TNode_Object::new_HeapObject(proto),
+                    TNode::<Object>::new_T::<HeapObject>(proto),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d2bdb.p() }),
                 )),
                 ok_to_write,
                 goto_hint::kNone,
             );
-            TypedCodeAssemblerVariable_HeapObject::op_assign(var_holder, proto);
-            TypedCodeAssemblerVariable_Map::op_assign(
+            TypedCodeAssemblerVariable::<HeapObject>::op_assign(var_holder, proto);
+            TypedCodeAssemblerVariable::<Map>::op_assign(
                 var_holder_map,
                 CodeStubAssembler::LoadMap(&raw mut (*this).base.base, proto),
             );
@@ -1741,12 +1766,15 @@ impl KeyedStoreGenericAssembler {
 
     pub unsafe fn FindCandidateStoreICTransitionMapHandler(
         this: *mut Self,
-        map: TNode_Map,
-        name: TNode_Name,
+        map: TNode<Map>,
+        name: TNode<Name>,
         slow: *mut CodeAssemblerLabel,
-    ) -> TNode_Map {
-        rt::local!(var_transition_map, TypedCodeAssemblerVariable_Map);
-        TypedCodeAssemblerVariable_Map::ctor(var_transition_map, &raw mut (*this).base.base.base_CodeAssembler);
+    ) -> TNode<Map> {
+        rt::local!(var_transition_map, TypedCodeAssemblerVariable<Map>);
+        TypedCodeAssemblerVariable::<Map>::ctor::<{ PhiMachineRepresentationOf_Map }>(
+            var_transition_map,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_transition_map = rt::guard(var_transition_map);
         rt::local!(simple_transition, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
@@ -1771,11 +1799,11 @@ impl KeyedStoreGenericAssembler {
         let _found_handler_candidate = rt::guard(found_handler_candidate);
         let maybe_handler = CodeStubAssembler::LoadMaybeWeakObjectField(
             &raw mut (*this).base.base,
-            TNode_HeapObject::new_Map(map),
+            TNode::<HeapObject>::new_T::<Map>(map),
             offset_of!(Map, transitions_or_prototype_info_) as i32,
         );
-        rt::local!(var_transition_map_or_array, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(
+        rt::local!(var_transition_map_or_array, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_transition_map_or_array,
             &raw mut (*this).base.base.base_CodeAssembler,
         );
@@ -1790,11 +1818,11 @@ impl KeyedStoreGenericAssembler {
             var_transition_map_or_array,
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, simple_transition);
-        TypedCodeAssemblerVariable_Map::op_assign(
+        TypedCodeAssemblerVariable::<Map>::op_assign(
             var_transition_map,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Map_Map(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TypedCodeAssemblerVariable_Object::value(var_transition_map_or_array),
+                TypedCodeAssemblerVariable::<Object>::value(var_transition_map_or_array),
                 rt::EMPTY.as_ptr(),
             )),
         );
@@ -1803,24 +1831,27 @@ impl KeyedStoreGenericAssembler {
         {
             let maybe_handler_map = CodeStubAssembler::LoadMap(
                 &raw mut (*this).base.base,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TypedCodeAssemblerVariable_Object::value(var_transition_map_or_array),
+                    TypedCodeAssemblerVariable::<Object>::value(var_transition_map_or_array),
                     rt::EMPTY.as_ptr(),
                 )),
             );
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsTransitionArrayMap(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsTransitionArrayMap(
                     &raw mut (*this).base.base,
-                    TNode_Object::new_Map(maybe_handler_map),
+                    TNode::<Object>::new_T::<Map>(maybe_handler_map),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f2c39.p() }),
                 )),
                 slow,
                 goto_hint::kNone,
             );
-            rt::local!(var_name_index, TypedCodeAssemblerVariable_IntPtrT);
-            TypedCodeAssemblerVariable_IntPtrT::ctor(var_name_index, &raw mut (*this).base.base.base_CodeAssembler);
+            rt::local!(var_name_index, TypedCodeAssemblerVariable<IntPtrT>);
+            TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
+                var_name_index,
+                &raw mut (*this).base.base.base_CodeAssembler,
+            );
             let _var_name_index = rt::guard(var_name_index);
             rt::local!(if_found_candidate, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
@@ -1829,13 +1860,12 @@ impl KeyedStoreGenericAssembler {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _if_found_candidate = rt::guard(if_found_candidate);
-            let transitions = CodeAssembler_CheckedNode_Object_1::to_TNode_TransitionArray_TransitionArray(
-                &mut CodeAssembler::Cast_Object(
+            let transitions =
+                CodeAssembler_CheckedNode_Object_1::to_TNode_TransitionArray(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TypedCodeAssemblerVariable_Object::value(var_transition_map_or_array),
+                    TypedCodeAssemblerVariable::<Object>::value(var_transition_map_or_array),
                     rt::EMPTY.as_ptr(),
-                ),
-            );
+                ));
             CodeStubAssembler::TransitionLookup(
                 &raw mut (*this).base.base,
                 name,
@@ -1856,19 +1886,19 @@ impl KeyedStoreGenericAssembler {
             // transition array is expected to be the first among the transitions
             // with the same name.
             // See TransitionArray::CompareDetails() for details.
-            let kKeyToTargetOffset: i32 =
+            let kKeyToTargetOffset =
                 (TransitionArray::kEntryTargetIndex - TransitionArray::kEntryKeyIndex) * kTaggedSize;
-            TypedCodeAssemblerVariable_Map::op_assign(
+            TypedCodeAssemblerVariable::<Map>::op_assign(
                 var_transition_map,
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Map_Map(&mut CodeAssembler::Cast_HeapObject(
+                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<HeapObject>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     CodeStubAssembler::GetHeapObjectAssumeWeak(
                         &raw mut (*this).base.base,
-                        CodeStubAssembler::LoadArrayElement_TransitionArray_2c96(
+                        CodeStubAssembler::internal_LoadArrayElement_T_i32_T_i32_3096_a0579::<TransitionArray, IntPtrT>(
                             &raw mut (*this).base.base,
                             transitions,
                             WeakFixedArray::OffsetOfDataStart_WeakFixedArray(),
-                            TypedCodeAssemblerVariable_IntPtrT::value(var_name_index),
+                            TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index),
                             kKeyToTargetOffset,
                         ),
                     ),
@@ -1878,25 +1908,31 @@ impl KeyedStoreGenericAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, found_handler_candidate);
         }
         CodeStubAssembler::Bind(&raw mut (*this).base.base, found_handler_candidate);
-        TypedCodeAssemblerVariable_Map::value(var_transition_map)
+        TypedCodeAssemblerVariable::<Map>::value(var_transition_map)
     }
 
     pub unsafe fn EmitGenericPropertyStore_ExitPoint_ptr(
         this: *mut Self,
-        receiver: TNode_JSReceiver,
-        receiver_map: TNode_Map,
-        instance_type: TNode_Uint16T,
+        receiver: TNode<JSReceiver>,
+        receiver_map: TNode<Map>,
+        instance_type: TNode<Uint16T>,
         p: *const AccessorAssembler_StoreICParameters,
         exit_point: *mut ExitPoint,
         slow: *mut CodeAssemblerLabel,
-        maybe_language_mode: Maybe_LanguageMode,
+        maybe_language_mode: Maybe<bool>,
         use_stub_cache: KeyedStoreGenericAssembler_UseStubCache,
     ) {
-        rt::local!(var_accessor_pair, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_accessor_pair, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_accessor_pair, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_accessor_pair,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_accessor_pair = rt::guard(var_accessor_pair);
-        rt::local!(var_accessor_holder, TypedCodeAssemblerVariable_HeapObject);
-        TypedCodeAssemblerVariable_HeapObject::ctor(var_accessor_holder, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_accessor_holder, TypedCodeAssemblerVariable<HeapObject>);
+        TypedCodeAssemblerVariable::<HeapObject>::ctor::<{ PhiMachineRepresentationOf_HeapObject }>(
+            var_accessor_holder,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_accessor_holder = rt::guard(var_accessor_holder);
         rt::local!(fast_properties, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
@@ -1934,16 +1970,18 @@ impl KeyedStoreGenericAssembler {
         );
         let _try_stub_cache = rt::guard(try_stub_cache);
         let bitfield3 = CodeStubAssembler::LoadMapBitField3(&raw mut (*this).base.base, receiver_map);
-        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name_Name(&mut CodeAssembler::Cast_Object(
+        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base.base_CodeAssembler,
             AccessorAssembler_StoreICParameters::name(p),
             rt::EMPTY.as_ptr(),
         ));
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetWord32_BitField_bool_21_1(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::internal_IsSetWord32_TNode_Word32T_3401_342b1::<
+                { BitField_bool_21_1::base_kMask_2f521 },
+            >(
                 &raw mut (*this).base.base,
-                TNode_Word32T::new_Uint32T(bitfield3),
+                TNode::<Word32T>::new_T::<Uint32T>(bitfield3),
             )),
             dictionary_properties,
             fast_properties,
@@ -1973,8 +2011,11 @@ impl KeyedStoreGenericAssembler {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _lookup_transition = rt::guard(lookup_transition);
-            rt::local!(var_name_index, TypedCodeAssemblerVariable_IntPtrT);
-            TypedCodeAssemblerVariable_IntPtrT::ctor(var_name_index, &raw mut (*this).base.base.base_CodeAssembler);
+            rt::local!(var_name_index, TypedCodeAssemblerVariable<IntPtrT>);
+            TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
+                var_name_index,
+                &raw mut (*this).base.base.base_CodeAssembler,
+            );
             let _var_name_index = rt::guard(var_name_index);
             CodeStubAssembler::DescriptorLookup(
                 &raw mut (*this).base.base,
@@ -1990,7 +2031,7 @@ impl KeyedStoreGenericAssembler {
             if !Self::IsAnyDefineOwn(this) {
                 CodeStubAssembler::Bind(&raw mut (*this).base.base, descriptor_found);
                 {
-                    let name_index = TypedCodeAssemblerVariable_IntPtrT::value(var_name_index);
+                    let name_index = TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index);
                     let details =
                         CodeStubAssembler::LoadDetailsByKeyIndex(&raw mut (*this).base.base, descriptors, name_index);
                     rt::local!(data_property, CodeAssemblerLabel);
@@ -2016,16 +2057,16 @@ impl KeyedStoreGenericAssembler {
                         // LoadAccessorFromFastObject.
                         CodeStubAssembler::LoadPropertyFromFastObject(
                             &raw mut (*this).base.base,
-                            TNode_HeapObject::new_JSReceiver(receiver),
+                            TNode::<HeapObject>::new_T::<JSReceiver>(receiver),
                             receiver_map,
                             descriptors,
                             name_index,
                             details,
                             var_accessor_pair,
                         );
-                        TypedCodeAssemblerVariable_HeapObject::op_assign(
+                        TypedCodeAssemblerVariable::<HeapObject>::op_assign(
                             var_accessor_holder,
-                            TNode_HeapObject::new_JSReceiver(receiver),
+                            TNode::<HeapObject>::new_T::<JSReceiver>(receiver),
                         );
                         CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, accessor);
                     } else {
@@ -2036,7 +2077,7 @@ impl KeyedStoreGenericAssembler {
                     CodeStubAssembler::CheckForAssociatedProtector(&raw mut (*this).base.base, name, slow);
                     AccessorAssembler::OverwriteExistingFastDataProperty(
                         this as *mut AccessorAssembler,
-                        TNode_HeapObject::new_JSReceiver(receiver),
+                        TNode::<HeapObject>::new_T::<JSReceiver>(receiver),
                         receiver_map,
                         descriptors,
                         name_index,
@@ -2061,10 +2102,9 @@ impl KeyedStoreGenericAssembler {
                 if use_stub_cache == Self::kUseStubCache { try_stub_cache } else { slow };
             let transition_map = Self::FindCandidateStoreICTransitionMapHandler(this, receiver_map, name, if_not_found);
             // Validate the transition handler candidate and apply the transition.
-            let mut flags: AccessorAssembler_StoreTransitionMapFlags = AccessorAssembler::kValidateTransitionHandler;
+            let mut flags = AccessorAssembler::kValidateTransitionHandler;
             if Self::ShouldCheckPrototypeValidity(this) {
-                flags = (flags as i32 | AccessorAssembler::kCheckPrototypeValidity as i32)
-                    as AccessorAssembler_StoreTransitionMapFlags;
+                flags = flags | AccessorAssembler::kCheckPrototypeValidity;
             }
             AccessorAssembler::HandleStoreICTransitionMapHandlerCase(
                 this as *mut AccessorAssembler,
@@ -2084,8 +2124,11 @@ impl KeyedStoreGenericAssembler {
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a3443.p() }),
                 ),
             );
-            rt::local!(var_name_index, TypedCodeAssemblerVariable_IntPtrT);
-            TypedCodeAssemblerVariable_IntPtrT::ctor(var_name_index, &raw mut (*this).base.base.base_CodeAssembler);
+            rt::local!(var_name_index, TypedCodeAssemblerVariable<IntPtrT>);
+            TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
+                var_name_index,
+                &raw mut (*this).base.base.base_CodeAssembler,
+            );
             let _var_name_index_2 = rt::guard(var_name_index);
             rt::local!(dictionary_found, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor_CodeAssemblerVariable_ptr(
@@ -2103,8 +2146,8 @@ impl KeyedStoreGenericAssembler {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _not_found = rt::guard(not_found);
-            let properties = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_NameDictionary_NameDictionary(
-                &mut CodeAssembler::Cast_HeapObject(
+            let properties = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_NameDictionary(
+                &mut CodeAssembler::Cast_T::<HeapObject>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     CodeStubAssembler::LoadSlowProperties(&raw mut (*this).base.base, receiver),
                     rt::EMPTY.as_ptr(),
@@ -2145,10 +2188,13 @@ impl KeyedStoreGenericAssembler {
                         CodeAssemblerLabel::kNonDeferred,
                     );
                     let _done = rt::guard(done);
-                    let details = CodeStubAssembler::LoadDetailsByKeyIndex_NameDictionary(
+                    let details = CodeStubAssembler::LoadDetailsByKeyIndex_T::<
+                        NameDictionary,
+                        { NameDictionary::kEntryDetailsIndex },
+                    >(
                         &raw mut (*this).base.base,
                         properties,
-                        TypedCodeAssemblerVariable_IntPtrT::value(var_name_index),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index),
                     );
                     AccessorAssembler::JumpIfDataProperty(
                         this as *mut AccessorAssembler,
@@ -2162,17 +2208,20 @@ impl KeyedStoreGenericAssembler {
                     );
                     if Self::ShouldCallSetter(this) {
                         // Accessor case.
-                        TypedCodeAssemblerVariable_Object::op_assign(
+                        TypedCodeAssemblerVariable::<Object>::op_assign(
                             var_accessor_pair,
-                            CodeStubAssembler::LoadValueByKeyIndex_NameDictionary(
+                            CodeStubAssembler::LoadValueByKeyIndex_T::<
+                                NameDictionary,
+                                { NameDictionary::kEntryValueIndex },
+                            >(
                                 &raw mut (*this).base.base,
                                 properties,
-                                TypedCodeAssemblerVariable_IntPtrT::value(var_name_index),
+                                TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index),
                             ),
                         );
-                        TypedCodeAssemblerVariable_HeapObject::op_assign(
+                        TypedCodeAssemblerVariable::<HeapObject>::op_assign(
                             var_accessor_holder,
-                            TNode_HeapObject::new_JSReceiver(receiver),
+                            TNode::<HeapObject>::new_T::<JSReceiver>(receiver),
                         );
                         CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, accessor);
                     } else {
@@ -2187,7 +2236,7 @@ impl KeyedStoreGenericAssembler {
                     CodeStubAssembler::StoreValueByKeyIndex_NameDictionary(
                         &raw mut (*this).base.base,
                         properties,
-                        TypedCodeAssemblerVariable_IntPtrT::value(var_name_index),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index),
                         AccessorAssembler_StoreICParameters::value(p),
                         UPDATE_WRITE_BARRIER,
                     );
@@ -2202,7 +2251,7 @@ impl KeyedStoreGenericAssembler {
                 // cases for typed arrays and remove this check here.
                 CodeAssembler::GotoIf(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSTypedArrayMap(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSTypedArrayMap(
                         &raw mut (*this).base.base,
                         receiver_map,
                     )),
@@ -2226,19 +2275,22 @@ impl KeyedStoreGenericAssembler {
                 let _is_private_symbol = rt::guard(is_private_symbol);
                 CodeAssembler::GotoIf(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
+                    TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
                         &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                        TNode_HeapObject::new_Name(name),
+                        TNode::<HeapObject>::new_T::<Name>(name),
                     )),
                     is_private_symbol,
                     goto_hint::kNone,
                 );
                 CodeAssembler::Branch_TNode_IntegralT(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetWord32_BitField_bool_27_1(
-                        &raw mut (*this).base.base,
-                        TNode_Word32T::new_Uint32T(bitfield3),
-                    )),
+                    TNode::<IntegralT>::new_T::<BoolT>(
+                        CodeStubAssembler::internal_IsSetWord32_TNode_Word32T_3401_342b1::<
+                            { BitField_bool_27_1::base_kMask_d522e },
+                        >(
+                            &raw mut (*this).base.base, TNode::<Word32T>::new_T::<Uint32T>(bitfield3)
+                        ),
+                    ),
                     extensible,
                     slow,
                     branch_hint::kNone,
@@ -2248,9 +2300,9 @@ impl KeyedStoreGenericAssembler {
                 // For private symbols, we extend and store an own property.
                 CodeAssembler::Branch_TNode_IntegralT(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::IsAnyPrivateName(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsAnyPrivateName(
                         &raw mut (*this).base.base,
-                        CodeAssembler_CheckedNode_Name_1::to_TNode_Symbol_Symbol(&mut CodeAssembler::Cast_Name(
+                        CodeAssembler_CheckedNode_Name_1::to_TNode_Symbol(&mut CodeAssembler::Cast_T::<Name>(
                             &raw mut (*this).base.base.base_CodeAssembler,
                             name,
                             rt::EMPTY.as_ptr(),
@@ -2287,7 +2339,7 @@ impl KeyedStoreGenericAssembler {
                 AccessorAssembler::InvalidateValidityCellIfPrototype(
                     this as *mut AccessorAssembler,
                     receiver_map,
-                    optional_TNode_Uint32T::new_TNode_Uint32T_ref_0(bitfield3),
+                    __Cr_optional_15d95::<TNode<Uint32T>>::__Cr_new_T_389_124fd(bitfield3),
                 );
                 AccessorAssembler::UpdateMayHaveInterestingProperty(this as *mut AccessorAssembler, properties, name);
                 CodeStubAssembler::AddToDictionary_NameDictionary(
@@ -2296,9 +2348,9 @@ impl KeyedStoreGenericAssembler {
                     name,
                     AccessorAssembler_StoreICParameters::value(p),
                     add_dictionary_property_slow,
-                    optional_TNode_IntPtrT::new_TNode_IntPtrT_0(TypedCodeAssemblerVariable_IntPtrT::value(
-                        var_name_index,
-                    )),
+                    __Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_new_T_389_124fd(
+                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index),
+                    ),
                 );
                 ExitPoint::Return(exit_point, AccessorAssembler_StoreICParameters::value(p));
                 CodeStubAssembler::Bind(&raw mut (*this).base.base, add_dictionary_property_slow);
@@ -2322,29 +2374,28 @@ impl KeyedStoreGenericAssembler {
                     CodeAssemblerLabel::kNonDeferred,
                 );
                 let _not_callable = rt::guard(not_callable);
-                let accessor_pair = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                    &mut CodeAssembler::Cast_Object(
+                let accessor_pair =
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        TypedCodeAssemblerVariable_Object::value(var_accessor_pair),
+                        TypedCodeAssemblerVariable::<Object>::value(var_accessor_pair),
                         rt::EMPTY.as_ptr(),
-                    ),
-                );
+                    ));
                 CodeAssembler::GotoIf(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsAccessorInfo(
+                    TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsAccessorInfo(
                         &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
                         accessor_pair,
                     )),
                     slow,
                     goto_hint::kNone,
                 );
-                let setter = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                    &mut CodeAssembler::Cast_Object(
+                let setter =
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base.base_CodeAssembler,
                         CodeStubAssembler::LoadAccessorPairSetter(
                             &raw mut (*this).base.base,
-                            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_AccessorPair_AccessorPair(
-                                &mut CodeAssembler::Cast_HeapObject(
+                            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_AccessorPair(
+                                &mut CodeAssembler::Cast_T::<HeapObject>(
                                     &raw mut (*this).base.base.base_CodeAssembler,
                                     accessor_pair,
                                     rt::EMPTY.as_ptr(),
@@ -2352,15 +2403,14 @@ impl KeyedStoreGenericAssembler {
                             ),
                         ),
                         rt::EMPTY.as_ptr(),
-                    ),
-                );
+                    ));
                 let setter_map = CodeStubAssembler::LoadMap(&raw mut (*this).base.base, setter);
                 // FunctionTemplateInfo setters are not supported yet.
                 CodeAssembler::GotoIf(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::IsFunctionTemplateInfoMap(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsFunctionTemplateInfoMap(
                         &raw mut (*this).base.base,
-                        TNode_Object::new_Map(setter_map),
+                        TNode::<Object>::new_T::<Map>(setter_map),
                         SourceLocation::Current(source_location {
                             __ptr_: __Cr_source_location___impl_value_81f5a.p(),
                         }),
@@ -2370,7 +2420,7 @@ impl KeyedStoreGenericAssembler {
                 );
                 CodeAssembler::GotoIfNot(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::IsCallableMap(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsCallableMap(
                         &raw mut (*this).base.base,
                         setter_map,
                     )),
@@ -2387,33 +2437,33 @@ impl KeyedStoreGenericAssembler {
                 ExitPoint::Return(exit_point, AccessorAssembler_StoreICParameters::value(p));
                 CodeStubAssembler::Bind(&raw mut (*this).base.base, not_callable);
                 let mut language_mode = false;
-                if Maybe_LanguageMode::To(&raw const maybe_language_mode, &raw mut language_mode) {
+                if Maybe::<bool>::v8_To_T_const_78c1d(&raw const maybe_language_mode, &raw mut language_mode) {
                     if language_mode == language_mode::kStrict {
                         ExitPoint::ReturnCallRuntime_TNode_Smi_ab80(
                             exit_point,
                             Runtime::kThrowTypeError,
                             AccessorAssembler_StoreICParameters::context(p),
-                            CodeAssembler::SmiConstant_MessageTemplate(
+                            CodeAssembler::compiler_SmiConstant_T_668_8c835(
                                 &raw mut (*this).base.base.base_CodeAssembler,
                                 message_template::kNoSetterInCallback,
                             ),
                             name,
-                            TypedCodeAssemblerVariable_HeapObject::value(var_accessor_holder),
+                            TypedCodeAssemblerVariable::<HeapObject>::value(var_accessor_holder),
                         );
                     } else {
                         ExitPoint::Return(exit_point, AccessorAssembler_StoreICParameters::value(p));
                     }
                 } else {
-                    CodeAssembler::CallRuntime_Object_TNode_Smi_cc21(
+                    CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_T_1410::<Smi, Name, HeapObject>(
                         &raw mut (*this).base.base.base_CodeAssembler,
                         Runtime::kThrowTypeErrorIfStrict,
-                        TNode_Object::new_Context(AccessorAssembler_StoreICParameters::context(p)),
-                        CodeAssembler::SmiConstant_MessageTemplate(
+                        TNode::<Object>::new_T::<Context>(AccessorAssembler_StoreICParameters::context(p)),
+                        CodeAssembler::compiler_SmiConstant_T_668_8c835(
                             &raw mut (*this).base.base.base_CodeAssembler,
                             message_template::kNoSetterInCallback,
                         ),
                         name,
-                        TypedCodeAssemblerVariable_HeapObject::value(var_accessor_holder),
+                        TypedCodeAssemblerVariable::<HeapObject>::value(var_accessor_holder),
                     );
                     ExitPoint::Return(exit_point, AccessorAssembler_StoreICParameters::value(p));
                 }
@@ -2422,40 +2472,42 @@ impl KeyedStoreGenericAssembler {
         if !Self::ShouldReconfigureExisting(this) && !Self::IsAnyDefineOwn(this) {
             CodeStubAssembler::Bind(&raw mut (*this).base.base, readonly);
             let mut language_mode = false;
-            if Maybe_LanguageMode::To(&raw const maybe_language_mode, &raw mut language_mode) {
+            if Maybe::<bool>::v8_To_T_const_78c1d(&raw const maybe_language_mode, &raw mut language_mode) {
                 if language_mode == language_mode::kStrict {
                     let type_ = CodeStubAssembler::Typeof(
                         &raw mut (*this).base.base,
-                        TNode_Object::new_JSAny(AccessorAssembler_StoreICParameters::receiver(p)),
-                        optional_TNode_UintPtrT::new(),
-                        optional_TNode_HeapObject::new(),
+                        TNode::<Object>::new_T::<JSAny>(AccessorAssembler_StoreICParameters::receiver(p)),
+                        __Cr_optional_15d95::<TNode<UintPtrT>>::__Cr_new_0c043(),
+                        __Cr_optional_15d95::<TNode<HeapObject>>::__Cr_new_0c043(),
                     );
                     CodeStubAssembler::ThrowTypeError_optional_TNode_Object(
                         &raw mut (*this).base.base,
                         AccessorAssembler_StoreICParameters::context(p),
                         message_template::kStrictReadOnlyProperty,
-                        optional_TNode_Object::new_TNode_Name_ref_0(name),
-                        optional_TNode_Object::new_TNode_String__ref_0(type_),
-                        optional_TNode_Object::new_TNode_JSAny_0(AccessorAssembler_StoreICParameters::receiver(p)),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_T_389_224b1::<Name>(name),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_T_389_224b1::<String_>(type_),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_T_389_224b1::<JSAny>(
+                            AccessorAssembler_StoreICParameters::receiver(p),
+                        ),
                     );
                 } else {
                     ExitPoint::Return(exit_point, AccessorAssembler_StoreICParameters::value(p));
                 }
             } else {
-                CodeAssembler::CallRuntime_Object_TNode_Smi_1ad5(
+                CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_T_T_1410::<Smi, Name, String_, JSAny, Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     Runtime::kThrowTypeErrorIfStrict,
-                    TNode_Object::new_Context(AccessorAssembler_StoreICParameters::context(p)),
-                    CodeAssembler::SmiConstant_MessageTemplate(
+                    TNode::<Object>::new_T::<Context>(AccessorAssembler_StoreICParameters::context(p)),
+                    CodeAssembler::compiler_SmiConstant_T_668_8c835(
                         &raw mut (*this).base.base.base_CodeAssembler,
                         message_template::kStrictReadOnlyProperty,
                     ),
                     name,
                     CodeStubAssembler::Typeof(
                         &raw mut (*this).base.base,
-                        TNode_Object::new_JSAny(AccessorAssembler_StoreICParameters::receiver(p)),
-                        optional_TNode_UintPtrT::new(),
-                        optional_TNode_HeapObject::new(),
+                        TNode::<Object>::new_T::<JSAny>(AccessorAssembler_StoreICParameters::receiver(p)),
+                        __Cr_optional_15d95::<TNode<UintPtrT>>::__Cr_new_0c043(),
+                        __Cr_optional_15d95::<TNode<HeapObject>>::__Cr_new_0c043(),
                     ),
                     AccessorAssembler_StoreICParameters::receiver(p),
                 );
@@ -2468,9 +2520,9 @@ impl KeyedStoreGenericAssembler {
             // pays off.
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSApiObjectInstanceType(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSApiObjectInstanceType(
                     &raw mut (*this).base.base,
-                    TNode_Int32T::new_Uint16T(instance_type),
+                    TNode::<Int32T>::new_T::<Uint16T>(instance_type),
                 )),
                 slow,
                 goto_hint::kNone,
@@ -2482,8 +2534,11 @@ impl KeyedStoreGenericAssembler {
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_bf23f.p() }),
                 ),
             );
-            rt::local!(var_handler, TypedCodeAssemblerVariable_MaybeObject);
-            TypedCodeAssemblerVariable_MaybeObject::ctor(var_handler, &raw mut (*this).base.base.base_CodeAssembler);
+            rt::local!(var_handler, TypedCodeAssemblerVariable<MaybeObject>);
+            TypedCodeAssemblerVariable::<MaybeObject>::ctor::<{ PhiMachineRepresentationOf_MaybeObject }>(
+                var_handler,
+                &raw mut (*this).base.base.base_CodeAssembler,
+            );
             let _var_handler = rt::guard(var_handler);
             rt::local!(found_handler, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor_CodeAssemblerVariable_ptr(
@@ -2506,7 +2561,7 @@ impl KeyedStoreGenericAssembler {
                     p,
                     CodeAssembler::isolate(&raw const (*this).base.base.base_CodeAssembler),
                 ),
-                TNode_JSAny::new_JSReceiver(receiver),
+                TNode::<JSAny>::new_T::<JSReceiver>(receiver),
                 receiver_map,
                 name,
                 found_handler,
@@ -2524,7 +2579,7 @@ impl KeyedStoreGenericAssembler {
             AccessorAssembler::HandleStoreICHandlerCase(
                 this as *mut AccessorAssembler,
                 p,
-                TypedCodeAssemblerVariable_MaybeObject::value(var_handler),
+                TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
                 stub_cache_miss,
                 accessor_assembler_ic_mode::kNonGlobalIC,
                 AccessorAssembler::kOnlyProperties,
@@ -2540,7 +2595,7 @@ impl KeyedStoreGenericAssembler {
             CodeAssembler::TailCallRuntime_TNode_Object_e35a(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 Runtime::kKeyedStoreIC_Miss,
-                TNode_Object::new_Context(AccessorAssembler_StoreICParameters::context(p)),
+                TNode::<Object>::new_T::<Context>(AccessorAssembler_StoreICParameters::context(p)),
                 AccessorAssembler_StoreICParameters::value(p),
                 AccessorAssembler_StoreICParameters::slot(p),
                 AccessorAssembler_StoreICParameters::vector(p),
@@ -2553,20 +2608,26 @@ impl KeyedStoreGenericAssembler {
     // Helper that is used by the public KeyedStoreGeneric and by StoreProperty.
     pub unsafe fn KeyedStoreGeneric_TNode_Context(
         this: *mut Self,
-        context: TNode_Context,
-        receiver_maybe_smi: TNode_JSAny,
-        key: TNode_Object,
-        value: TNode_Object,
-        language_mode: Maybe_LanguageMode,
+        context: TNode<Context>,
+        receiver_maybe_smi: TNode<JSAny>,
+        key: TNode<Object>,
+        value: TNode<Object>,
+        language_mode: Maybe<bool>,
         use_stub_cache: KeyedStoreGenericAssembler_UseStubCache,
-        slot: TNode_TaggedIndex,
-        maybe_vector: TNode_HeapObject,
+        slot: TNode<TaggedIndex>,
+        maybe_vector: TNode<HeapObject>,
     ) {
-        rt::local!(var_index, TypedCodeAssemblerVariable_IntPtrT);
-        TypedCodeAssemblerVariable_IntPtrT::ctor(var_index, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_index, TypedCodeAssemblerVariable<IntPtrT>);
+        TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
+            var_index,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_index = rt::guard(var_index);
-        rt::local!(var_unique, TypedCodeAssemblerVariable_Name);
-        TypedCodeAssemblerVariable_Name::ctor(var_unique, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_unique, TypedCodeAssemblerVariable<Name>);
+        TypedCodeAssemblerVariable::<Name>::ctor::<{ PhiMachineRepresentationOf_Name }>(
+            var_unique,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_unique = rt::guard(var_unique);
         rt::local!(if_index, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor_CodeAssemblerVariable_ptr(
@@ -2595,29 +2656,28 @@ impl KeyedStoreGenericAssembler {
         let _slow = rt::guard(slow);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 &raw mut (*this).base.base,
-                TNode_MaybeObject::new_JSAny(receiver_maybe_smi),
+                TNode::<MaybeObject>::new_T::<JSAny>(receiver_maybe_smi),
             )),
             slow,
             goto_hint::kNone,
         );
-        let receiver =
-            CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi_JSAnyNotSmi(&mut CodeAssembler::Cast_JSAny(
-                &raw mut (*this).base.base.base_CodeAssembler,
-                receiver_maybe_smi,
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
+            &raw mut (*this).base.base.base_CodeAssembler,
+            receiver_maybe_smi,
+            rt::EMPTY.as_ptr(),
+        ));
         let receiver_map =
-            CodeStubAssembler::LoadMap(&raw mut (*this).base.base, TNode_HeapObject::new_JSAnyNotSmi(receiver));
+            CodeStubAssembler::LoadMap(&raw mut (*this).base.base, TNode::<HeapObject>::new_T::<JSAnyNotSmi>(receiver));
         let instance_type = CodeStubAssembler::LoadMapInstanceType(&raw mut (*this).base.base, receiver_map);
         // Receivers requiring non-standard element accesses (interceptors, access
         // checks, strings and string wrappers, proxies) are handled in the runtime.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsCustomElementsReceiverInstanceType(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsCustomElementsReceiverInstanceType(
                 &raw mut (*this).base.base,
-                TNode_Int32T::new_Uint16T(instance_type),
+                TNode::<Int32T>::new_T::<Uint16T>(instance_type),
             )),
             slow,
             goto_hint::kNone,
@@ -2642,14 +2702,14 @@ impl KeyedStoreGenericAssembler {
         );
         Self::EmitGenericElementStore(
             this,
-            CodeAssembler_CheckedNode_JSAnyNotSmi_1::to_TNode_JSObject_JSObject(&mut CodeAssembler::Cast_JSAnyNotSmi(
+            CodeAssembler_CheckedNode_JSAnyNotSmi_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<JSAnyNotSmi>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 receiver,
                 rt::EMPTY.as_ptr(),
             )),
             receiver_map,
             instance_type,
-            TypedCodeAssemblerVariable_IntPtrT::value(var_index),
+            TypedCodeAssemblerVariable::<IntPtrT>::value(var_index),
             value,
             context,
             slow,
@@ -2668,9 +2728,9 @@ impl KeyedStoreGenericAssembler {
                 context,
                 receiver,
                 receiver_map,
-                TNode_Object::new_Name(TypedCodeAssemblerVariable_Name::value(var_unique)),
+                TNode::<Object>::new_T::<Name>(TypedCodeAssemblerVariable::<Name>::value(var_unique)),
                 value,
-                optional_TNode_Smi::new_nullopt_t(nullopt),
+                __Cr_optional_15d95::<TNode<Smi>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                 slot,
                 maybe_vector,
                 accessor_assembler_store_ic_mode::kDefault,
@@ -2679,8 +2739,8 @@ impl KeyedStoreGenericAssembler {
             let _direct_exit = rt::guard(&raw mut direct_exit);
             Self::EmitGenericPropertyStore_ExitPoint_ptr(
                 this,
-                CodeAssembler_CheckedNode_JSAnyNotSmi_1::to_TNode_JSReceiver_JSReceiver(
-                    &mut CodeAssembler::Cast_JSAnyNotSmi(
+                CodeAssembler_CheckedNode_JSAnyNotSmi_1::to_TNode_JSReceiver(
+                    &mut CodeAssembler::Cast_T::<JSAnyNotSmi>(
                         &raw mut (*this).base.base.base_CodeAssembler,
                         receiver,
                         rt::EMPTY.as_ptr(),
@@ -2699,7 +2759,7 @@ impl KeyedStoreGenericAssembler {
         if FlagValues::internalize_on_the_fly.to_bool() {
             CodeStubAssembler::TryInternalizeString(
                 &raw mut (*this).base.base,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_String__String_(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     key,
                     rt::EMPTY.as_ptr(),
@@ -2723,25 +2783,25 @@ impl KeyedStoreGenericAssembler {
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_17293.p() }),
                 ),
             );
-            CodeAssembler::TailCallRuntime_4a57(
+            CodeAssembler::compiler_TailCallRuntime_FunctionId_TNode_Object_T_TNode_Object_TNode_Ob_6980f::<JSAnyNotSmi>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 Runtime::kSetKeyedProperty,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 receiver,
                 key,
                 value,
             );
         } else if Self::IsDefineKeyedOwn(this) {
-            CodeAssembler::TailCallRuntime_4a57(
+            CodeAssembler::compiler_TailCallRuntime_FunctionId_TNode_Object_T_TNode_Object_TNode_Ob_6980f::<JSAnyNotSmi>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 Runtime::kDefineObjectOwnProperty,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 receiver,
                 key,
                 value,
             );
         } else {
-            let flags = CodeAssembler::SmiConstant_d918(
+            let flags = CodeAssembler::compiler_SmiConstant_T_668_8c835(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 define_keyed_own_property_in_literal_flag::kNoFlags,
             );
@@ -2749,10 +2809,15 @@ impl KeyedStoreGenericAssembler {
                 &raw mut (*this).base.base.base_CodeAssembler,
                 FeedbackSlot::Invalid().ToInt() as isize,
             );
-            CodeAssembler::TailCallRuntime_5ebe(
+            CodeAssembler::compiler_TailCallRuntime_FunctionId_TNode_Object_T_TNode_Object_TNode_Ob_fa25f::<
+                JSAnyNotSmi,
+                Smi,
+                ReadOnly<Undefined>,
+                TaggedIndex,
+            >(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 Runtime::kDefineKeyedOwnPropertyInLiteral,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 receiver,
                 key,
                 value,
@@ -2790,10 +2855,10 @@ impl KeyedStoreGenericAssembler {
             receiver,
             name,
             value,
-            Nothing_LanguageMode(),
+            v8_Nothing_135_9b137(),
             Self::kDontUseStubCache,
-            TNode_TaggedIndex::new(),
-            TNode_HeapObject::new(),
+            TNode::<TaggedIndex>::new(),
+            TNode::<HeapObject>::new(),
         );
     }
 
@@ -2834,7 +2899,7 @@ impl KeyedStoreGenericAssembler {
             receiver,
             name,
             value,
-            Nothing_LanguageMode(),
+            v8_Nothing_135_9b137(),
             Self::kUseStubCache,
             slot,
             maybe_vector,
@@ -2843,10 +2908,10 @@ impl KeyedStoreGenericAssembler {
 
     pub unsafe fn StoreProperty(
         this: *mut Self,
-        context: TNode_Context,
-        receiver: TNode_JSAny,
-        key: TNode_Object,
-        value: TNode_Object,
+        context: TNode<Context>,
+        receiver: TNode<JSAny>,
+        key: TNode<Object>,
+        value: TNode<Object>,
         language_mode: LanguageMode,
     ) {
         Self::KeyedStoreGeneric_TNode_Context(
@@ -2855,10 +2920,10 @@ impl KeyedStoreGenericAssembler {
             receiver,
             key,
             value,
-            Just_LanguageMode(language_mode),
+            v8_Just_T_140_d378b::<LanguageMode>(language_mode),
             Self::kDontUseStubCache,
-            TNode_TaggedIndex::new(),
-            TNode_HeapObject::new(),
+            TNode::<TaggedIndex>::new(),
+            TNode::<HeapObject>::new(),
         );
     }
 
@@ -2895,29 +2960,28 @@ impl KeyedStoreGenericAssembler {
         let _store_property = rt::guard(store_property);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 &raw mut (*this).base.base,
-                TNode_MaybeObject::new_JSAny(receiver_maybe_smi),
+                TNode::<MaybeObject>::new_T::<JSAny>(receiver_maybe_smi),
             )),
             miss,
             goto_hint::kNone,
         );
-        let receiver =
-            CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi_JSAnyNotSmi(&mut CodeAssembler::Cast_JSAny(
-                &raw mut (*this).base.base.base_CodeAssembler,
-                receiver_maybe_smi,
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
+            &raw mut (*this).base.base.base_CodeAssembler,
+            receiver_maybe_smi,
+            rt::EMPTY.as_ptr(),
+        ));
         let receiver_map =
-            CodeStubAssembler::LoadMap(&raw mut (*this).base.base, TNode_HeapObject::new_JSAnyNotSmi(receiver));
+            CodeStubAssembler::LoadMap(&raw mut (*this).base.base, TNode::<HeapObject>::new_T::<JSAnyNotSmi>(receiver));
         let instance_type = CodeStubAssembler::LoadMapInstanceType(&raw mut (*this).base.base, receiver_map);
         // Receivers requiring non-standard element accesses (interceptors, access
         // checks, strings and string wrappers, proxies) are handled in the runtime.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSpecialReceiverInstanceType(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsSpecialReceiverInstanceType(
                 &raw mut (*this).base.base,
-                TNode_Int32T::new_Uint16T(instance_type),
+                TNode::<Int32T>::new_T::<Uint16T>(instance_type),
             )),
             miss,
             goto_hint::kNone,
@@ -2932,9 +2996,11 @@ impl KeyedStoreGenericAssembler {
             receiver_map,
             name,
             value,
-            optional_TNode_Smi::new_nullopt_t(nullopt),
-            TNode_TaggedIndex::new(),
-            TNode_HeapObject::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base)),
+            __Cr_optional_15d95::<TNode<Smi>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+            TNode::<TaggedIndex>::new(),
+            TNode::<HeapObject>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                &raw mut (*this).base.base,
+            )),
             if Self::IsDefineNamedOwn(this) {
                 accessor_assembler_store_ic_mode::kDefineNamedOwn
             } else {
@@ -2943,13 +3009,11 @@ impl KeyedStoreGenericAssembler {
         );
         Self::EmitGenericPropertyStore(
             this,
-            CodeAssembler_CheckedNode_JSAnyNotSmi_1::to_TNode_JSReceiver_JSReceiver(
-                &mut CodeAssembler::Cast_JSAnyNotSmi(
-                    &raw mut (*this).base.base.base_CodeAssembler,
-                    receiver,
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            CodeAssembler_CheckedNode_JSAnyNotSmi_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAnyNotSmi>(
+                &raw mut (*this).base.base.base_CodeAssembler,
+                receiver,
+                rt::EMPTY.as_ptr(),
+            )),
             receiver_map,
             instance_type,
             &raw const p,
@@ -2962,10 +3026,14 @@ impl KeyedStoreGenericAssembler {
             &raw mut (*this).base.base.base_CodeAssembler,
             FeedbackSlot::Invalid().ToInt() as isize,
         );
-        CodeAssembler::TailCallRuntime_TNode_Object_d475(
+        CodeAssembler::TailCallRuntime_FunctionId_TNode_Object_TNode_Object_T_T_T_TNod::<
+            TaggedIndex,
+            ReadOnly<Undefined>,
+            JSAny,
+        >(
             &raw mut (*this).base.base.base_CodeAssembler,
             runtime,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             value,
             slot,
             CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base),
@@ -2976,25 +3044,27 @@ impl KeyedStoreGenericAssembler {
 
     pub unsafe fn StoreProperty_TNode_JSReceiver(
         this: *mut Self,
-        context: TNode_Context,
-        receiver: TNode_JSReceiver,
-        is_simple_receiver: TNode_BoolT,
-        unique_name: TNode_Name,
-        value: TNode_Object,
+        context: TNode<Context>,
+        receiver: TNode<JSReceiver>,
+        is_simple_receiver: TNode<BoolT>,
+        unique_name: TNode<Name>,
+        value: TNode<Object>,
         language_mode: LanguageMode,
     ) {
         let receiver_map =
-            CodeStubAssembler::LoadMap(&raw mut (*this).base.base, TNode_HeapObject::new_JSReceiver(receiver));
+            CodeStubAssembler::LoadMap(&raw mut (*this).base.base, TNode::<HeapObject>::new_T::<JSReceiver>(receiver));
         let p = AccessorAssembler::MakeStoreICParameters_TNode_JSAnyNotSmi(
             this as *mut AccessorAssembler,
             context,
-            TNode_JSAnyNotSmi::new_JSReceiver(receiver),
+            TNode::<JSAnyNotSmi>::new_T::<JSReceiver>(receiver),
             receiver_map,
-            TNode_Object::new_Name(unique_name),
+            TNode::<Object>::new_T::<Name>(unique_name),
             value,
-            optional_TNode_Smi::new_nullopt_t(nullopt),
-            TNode_TaggedIndex::new(),
-            TNode_HeapObject::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base)),
+            __Cr_optional_15d95::<TNode<Smi>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+            TNode::<TaggedIndex>::new(),
+            TNode::<HeapObject>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                &raw mut (*this).base.base,
+            )),
             accessor_assembler_store_ic_mode::kDefault,
         );
         rt::local!(done, CodeAssemblerLabel);
@@ -3014,7 +3084,7 @@ impl KeyedStoreGenericAssembler {
         let _exit_point = rt::guard(&raw mut exit_point);
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(is_simple_receiver),
+            TNode::<IntegralT>::new_T::<BoolT>(is_simple_receiver),
             slow,
             goto_hint::kNone,
         );
@@ -3027,12 +3097,12 @@ impl KeyedStoreGenericAssembler {
             &raw const p,
             &raw mut exit_point,
             slow,
-            Just_LanguageMode(language_mode),
+            v8_Just_T_140_d378b::<LanguageMode>(language_mode),
             Self::kDontUseStubCache,
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, slow);
         if Self::IsDefineKeyedOwnInLiteral(this) {
-            let flags = CodeAssembler::SmiConstant_d918(
+            let flags = CodeAssembler::compiler_SmiConstant_T_668_8c835(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 define_keyed_own_property_in_literal_flag::kNoFlags,
             );
@@ -3043,7 +3113,7 @@ impl KeyedStoreGenericAssembler {
             CodeAssembler::CallRuntime_Object_d691(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 Runtime::kDefineKeyedOwnPropertyInLiteral,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 receiver,
                 unique_name,
                 value,
@@ -3052,10 +3122,10 @@ impl KeyedStoreGenericAssembler {
                 slot,
             );
         } else {
-            CodeAssembler::CallRuntime_Object_7915(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_TNode_Object_1410::<JSReceiver, Name>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 Runtime::kSetKeyedProperty,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 receiver,
                 unique_name,
                 value,
@@ -3075,7 +3145,7 @@ pub struct KeyedStoreGenericAssembler_StoreProperty_Lambda {
 
 impl KeyedStoreGenericAssembler_StoreProperty_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, result: TNode_Object) {
+    pub unsafe fn call(this: *const Self, result: TNode<Object>) {
         CodeAssembler::Goto(&raw mut (*(*this).this_).base.base.base_CodeAssembler, (*this).done);
     }
 }

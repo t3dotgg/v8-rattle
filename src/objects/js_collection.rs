@@ -4,31 +4,30 @@
 //
 // From src/objects/js-collection-inl.h, src/objects/js-collection.h
 
-use crate::src::objects::js_collection_iterator::{
-    OrderedHashTableIterator_JSMapIterator_OrderedHashMap, OrderedHashTableIterator_JSSetIterator_OrderedHashSet,
-};
+use crate::src::objects::js_collection_iterator::OrderedHashTableIterator;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::WriteBarrierMode;
+use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet};
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::tagged_field::TaggedMember_Object;
 
 impl JSCollection {
     #[inline]
-    pub unsafe fn table(this: *const Self) -> Tagged_Object { (*this).table_.load() }
+    pub unsafe fn table(this: *const Self) -> Tagged_Object { (*this).table_.internal_load_const_8fdac() }
 
     #[inline]
     pub unsafe fn set_table(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store(&raw mut (*this).table_, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).table_, &raw mut (*this).base.base.base, value, mode);
     }
 }
 
 impl JSWeakCollection {
     #[inline]
-    pub unsafe fn table(this: *const Self) -> Tagged_Object { (*this).table_.load() }
+    pub unsafe fn table(this: *const Self) -> Tagged_Object { (*this).table_.internal_load_const_8fdac() }
 
     #[inline]
     pub unsafe fn set_table(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store(&raw mut (*this).table_, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).table_, &raw mut (*this).base.base.base, value, mode);
     }
 }
 
@@ -52,7 +51,7 @@ pub struct JSSet {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSSetIterator {
-    pub base: OrderedHashTableIterator_JSSetIterator_OrderedHashSet,
+    pub base: OrderedHashTableIterator<JSSetIterator, OrderedHashSet>,
 }
 
 #[repr(C)]
@@ -64,7 +63,7 @@ pub struct JSMap {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSMapIterator {
-    pub base: OrderedHashTableIterator_JSMapIterator_OrderedHashMap,
+    pub base: OrderedHashTableIterator<JSMapIterator, OrderedHashMap>,
 }
 
 #[repr(C)]

@@ -4,16 +4,19 @@
 //
 // From src/builtins/generate-bytecodes-builtins-list.cc
 
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::imports::{cerr, exit};
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::fstream::ofstream;
-use crate::lib::initializer_list::initializer_list_OperandScale;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::ios_base;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpGTImpl_i32_i32, V8_Fatal};
-use crate::src::interpreter::bytecode_operands::{OperandScale, op_shl_OperandScale_ref, operand_scale};
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::logging::{CmpGTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::interpreter::bytecode_operands::{BytecodeOperands, OperandScale, op_shl_OperandScale_ref, operand_scale};
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes, bytecode};
 
 pub const kIllegalBytecodeHandler: i32 = -1;
@@ -101,10 +104,10 @@ pub unsafe fn WriteHeader(header_filename: *const i8) {
         ),
         c"#define BUILTIN_LIST_BYTECODE_HANDLERS(V_TSA, V)".as_ptr(),
     );
-    rt::local!(offset_table, [i32; 651]);
+    rt::local!(offset_table, [i32; (BytecodeOperands::kOperandScaleCount * Bytecodes::kBytecodeCount) as usize]);
     let mut count: i32 = 0;
     let mut index: i32 = 0;
-    let mut operand_scale: OperandScale = operand_scale::kSingle;
+    let mut operand_scale = operand_scale::kSingle;
     WriteBytecode(out, bytecode::kWide, operand_scale, &raw mut count, offset_table as *mut i32, index, false);
     index = index.wrapping_add(1);
     WriteBytecode(out, bytecode::kExtraWide, operand_scale, &raw mut count, offset_table as *mut i32, index, false);
@@ -2687,7 +2690,7 @@ pub unsafe fn WriteHeader(header_filename: *const i8) {
     index = index.wrapping_add(1);
     WriteBytecode(out, bytecode::kIllegal, operand_scale, &raw mut count, offset_table as *mut i32, index, false);
     index = index.wrapping_add(1);
-    let wide_count: i32 = count.wrapping_sub(single_count);
+    let wide_count = count.wrapping_sub(single_count);
     operand_scale = operand_scale::kQuadruple;
     WriteBytecode(out, bytecode::kWide, operand_scale, &raw mut count, offset_table as *mut i32, index, false);
     index = index.wrapping_add(1);
@@ -3979,12 +3982,12 @@ pub unsafe fn WriteHeader(header_filename: *const i8) {
     index = index.wrapping_add(1);
     WriteBytecode(out, bytecode::kIllegal, operand_scale, &raw mut count, offset_table as *mut i32, index, false);
     index = index.wrapping_add(1);
-    let extra_wide_count: i32 = count.wrapping_sub(wide_count).wrapping_sub(single_count);
+    let extra_wide_count = count.wrapping_sub(wide_count).wrapping_sub(single_count);
     let _cmp = CmpGTImpl_i32_i32(single_count, wide_count);
     rt::check!(_cmp, V8_Fatal, c"single_count > wide_count");
-    let _cmp = CmpEQImpl_i32_i32(single_count, Bytecodes::kBytecodeCount - Bytecodes::kShortStarCount + 1);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(single_count, Bytecodes::kBytecodeCount - Bytecodes::kShortStarCount + 1);
     rt::check!(_cmp, V8_Fatal, c"single_count == Bytecodes::kBytecodeCount - Bytecodes::kShortStarCount + 1");
-    let _cmp = CmpEQImpl_i32_i32(wide_count, extra_wide_count);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(wide_count, extra_wide_count);
     rt::check!(_cmp, V8_Fatal, c"wide_count == extra_wide_count");
     op_shl_char_traits_i8_i8_ptr(
         ostream::op_shl_i32(
@@ -4062,7 +4065,7 @@ pub unsafe fn WriteRust(filename: *const i8) {
         *(&raw mut t_1 as *mut OperandScale) = operand_scale::kSingle;
         *(&raw mut t_1 as *mut OperandScale).add(1) = operand_scale::kDouble;
         *(&raw mut t_1 as *mut OperandScale).add(2) = operand_scale::kQuadruple;
-        let range_1 = initializer_list_OperandScale { __begin_: &raw mut t_1 as *const OperandScale, __size_: 3 };
+        let range_1 = initializer_list::<u8> { __begin_: &raw mut t_1 as *const OperandScale, __size_: 3 };
         for scale in rt::values(range_1.begin(), range_1.end()) {
             for i in 0..Bytecodes::kBytecodeCount {
                 let bytecode = Bytecodes::FromByte(i as u8);
@@ -4072,7 +4075,7 @@ pub unsafe fn WriteRust(filename: *const i8) {
                 // The handler for Star0 is used for all short star codes.
                 let mut name = rt::room!(string);
                 if bytecode == bytecode::kStar0 {
-                    string::ctor_0(&raw mut name, c"ShortStar".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(&raw mut name, c"ShortStar".as_ptr(), rt::zeroed!(allocator<i8>));
                 } else {
                     Bytecodes::ToString_OperandScale(&raw mut name, bytecode, scale, rt::EMPTY.as_ptr());
                 }
@@ -4110,7 +4113,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
         );
         exit(1);
     }
-    if string_view::__Cr_new_i8_ptr_1bb49(*argv.add(1)).ends_with(c".rs".as_ptr()) {
+    if basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*argv.add(1)).ends_with(c".rs".as_ptr()) {
         WriteRust(*argv.add(1));
     } else {
         WriteHeader(*argv.add(1));

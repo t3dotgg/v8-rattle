@@ -7,49 +7,75 @@
 
 use crate::builtin_definitions::builtin;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__functional::operations::__Cr_less_755af;
+use crate::lib::__memory::unique_ptr::{
+    unique_ptr_Assembler_VariableReducer, unique_ptr_OptimizedCompilationInfo, unique_ptr_PipelineData,
+    unique_ptr_ofstream,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{__Cr___tree_node_51565, __Cr_op_ne_T_T_76893, __tree_const_iterator_OpIndex_202a};
+use crate::lib::__utility::pair::__Cr_get_T_598_ee0ff;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::set::set_OpIndex;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::small_vector::SmallVector_OpIndex_4;
-use crate::src::base::vector::Vector_const_RegisterRepresentation;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::flags::Flags;
+use crate::src::base::iterator::iterator_range;
+use crate::src::base::small_map::{SmallMap_fb36, SmallMap_fb36_const_iterator, SmallMap_fb36_iterator};
+use crate::src::base::small_vector::{SmallVector_OpIndex_4, base_kInlineSize_b0ac7};
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::codegen::assembler::AssemblerOptions;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
-use crate::src::codegen::signature::FunctionSig;
+use crate::src::codegen::signature::Signature;
 use crate::src::common::globals::kNoSourcePosition;
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
-use crate::src::compiler::frame_states::{FrameStateInfo, OutputFrameStateCombine, frame_state_type};
+use crate::src::compiler::frame_states::{
+    FrameStateFunctionInfo, FrameStateInfo, OutputFrameStateCombine, frame_state_type,
+};
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::pipeline::Pipeline;
-use crate::src::compiler::turboshaft::assembler::Assembler_GraphVisitor;
-use crate::src::compiler::turboshaft::copying_phase::GraphVisitor_8ec1;
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerOpInterface, Assembler_GraphVisitor, EmitProjectionReducer, EmitProjectionReducer_1d92,
+    EmitProjectionReducer_31bb, EmitProjectionReducer_3397, EmitProjectionReducer_4497, EmitProjectionReducer_5868,
+    EmitProjectionReducer_6235, EmitProjectionReducer_6aec, EmitProjectionReducer_89b7, EmitProjectionReducer_a2c5,
+    EmitProjectionReducer_a72d, EmitProjectionReducer_c39a, EmitProjectionReducer_cfa1, GraphEmitter_c6a5, ReducerBase,
+};
+use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer;
+use crate::src::compiler::turboshaft::copying_phase::{GraphVisitor, GraphVisitor_e067};
+use crate::src::compiler::turboshaft::dead_code_elimination_reducer::DeadCodeEliminationReducer;
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData_Builder;
-use crate::src::compiler::turboshaft::graph::{Graph, Graph_OpIndexIterator, graph_origin};
-use crate::src::compiler::turboshaft::index::{
-    OpIndex, V_Context, V_Float64, V_Object, V_Simd128, V_Word, V_Word32, V_Word64,
-};
-use crate::src::compiler::turboshaft::operations::{
-    ChangeOp, LoadOp, Opcode, Operation, SelectOp, ShiftOp, Simd128ConstantOp, StoreOp, StructGetOp,
-};
+use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer;
+use crate::src::compiler::turboshaft::graph::{Graph, Graph_OpIndexIterator, Graph_OperationIterator, graph_origin};
+use crate::src::compiler::turboshaft::index::{OpIndex, V, WordWithBits};
+use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::turboshaft_LateLoadEliminationReducer_5058f;
+use crate::src::compiler::turboshaft::load_store_simplification_reducer::LoadStoreSimplificationReducer;
+use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer;
+use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
+use crate::src::compiler::turboshaft::operations::{Opcode, Operation};
 use crate::src::compiler::turboshaft::phase::{PipelineData, TurboshaftPipelineKind, turboshaft_pipeline_kind};
 use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
-use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable_OpIndex;
+use crate::src::compiler::turboshaft::select_lowering_reducer::SelectLoweringReducer;
+use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable;
+use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_c194;
+use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::WasmLoadEliminationReducer;
 use crate::src::compiler::zone_stats::ZoneStats;
-use crate::src::copies::base::flags::{Flags_Property_u8, base_Flags_Flag_u32_e813d};
-use crate::src::copies::base::iterator::{iterator_range_2d0e, iterator_range_OpIndexIterator};
-use crate::src::copies::lib::__functional::operations::less_OpIndex;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_PipelineData;
-use crate::src::copies::lib::__tree::__tree_const_iterator_OpIndex_202a;
-use crate::src::copies::lib::initializer_list::initializer_list_OpIndex;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    Handle_BytecodeArray, Handle_Code, Handle_Context, Handle_SharedFunctionInfo, indirect_handle_NativeContext,
-};
+use crate::src::handles::handles::{Handle, indirect_handle};
+use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::heap::factory::Factory;
+use crate::src::objects::bytecode_array::BytecodeArray;
+use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::{CodeKind, code_kind};
+use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::utils::utils::BytecodeOffset;
+use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::compiler::turboshaft::call_runtime_unittest::CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda;
@@ -70,8 +96,7 @@ use crate::test_::unittests::compiler::turboshaft::duplication_optimization_redu
     DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test_TestBody_Lambda,
 };
 use crate::test_::unittests::compiler::turboshaft::late_load_elimination_reducer_unittest::{
-    LateLoadEliminationReducerTest_CreateSimpleStoreLoadTest_Word32_Lambda,
-    LateLoadEliminationReducerTest_CreateSimpleStoreLoadTest_Word64_Lambda,
+    LateLoadEliminationReducerTest_CreateSimpleStoreLoadTest_Lambda,
     LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_First_Load_Test_TestBody_Lambda_537,
     LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_First_Load_Test_TestBody_Lambda_564,
     LateLoadEliminationReducerTest_IndexedStore_Invalidates_Offset_On_Other_Object_Test_TestBody_Lambda,
@@ -147,36 +172,21 @@ use crate::test_::unittests::compiler::turboshaft::wasm_simd_unittest::{
     WasmSimdTest_UpperToLowerI32x4AddReduce_Test_TestBody_Lambda,
 };
 use crate::test_::unittests::copies::lib::__algorithm::count_if::count_if_68a1;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_e1a0, unique_ptr_Assembler_VariableReducer, unique_ptr_OptimizedCompilationInfo, unique_ptr_ofstream,
-};
-use crate::test_::unittests::copies::lib::__tree::op_ne___tree_const_iterator_OpIndex_202a_ref;
-use crate::test_::unittests::copies::lib::__utility::pair::{
-    get_1_const_string_CapturedOperation, pair_const_string_CapturedOperation,
-};
-use crate::test_::unittests::copies::lib::set::set_OpIndex;
-use crate::test_::unittests::copies::src::base::small_map::{
-    SmallMap_fb36, SmallMap_fb36_const_iterator, SmallMap_fb36_iterator,
-};
+use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_Assembler_VariableReducer_0;
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface_ad9f, Assembler_GraphVisitor_01e4, Assembler_GraphVisitor_04bb, Assembler_GraphVisitor_1320,
-    Assembler_GraphVisitor_4f84, Assembler_GraphVisitor_79d5, Assembler_GraphVisitor_7f3a,
-    Assembler_GraphVisitor_LoopPeelingReducer, Assembler_GraphVisitor_accf, Assembler_GraphVisitor_d259,
-    Assembler_GraphVisitor_d67f, Assembler_GraphVisitor_edd0, Assembler_GraphVisitor_f472, Assembler_GraphVisitor_f4d1,
-    Assembler_GraphVisitor_fe30, Assembler_VariableReducer,
+    Assembler_GraphVisitor_01e4, Assembler_GraphVisitor_04bb, Assembler_GraphVisitor_1320, Assembler_GraphVisitor_4f84,
+    Assembler_GraphVisitor_79d5, Assembler_GraphVisitor_7f3a, Assembler_GraphVisitor_LoopPeelingReducer,
+    Assembler_GraphVisitor_accf, Assembler_GraphVisitor_d259, Assembler_GraphVisitor_d67f, Assembler_GraphVisitor_edd0,
+    Assembler_GraphVisitor_f472, Assembler_GraphVisitor_f4d1, Assembler_GraphVisitor_fe30, Assembler_VariableReducer,
 };
-use crate::test_::unittests::copies::src::compiler::turboshaft::copying_phase::{
-    GraphVisitor_161e, GraphVisitor_24f2, GraphVisitor_2609, GraphVisitor_2a23, GraphVisitor_3294, GraphVisitor_4c4c,
-    GraphVisitor_4e79, GraphVisitor_a230, GraphVisitor_a699, GraphVisitor_cea6, GraphVisitor_d639, GraphVisitor_e067,
-    GraphVisitor_eef9, GraphVisitor_f4f1,
-};
-use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
+use crate::test_::unittests::copies::src::compiler::turboshaft::loop_peeling_reducer::LoopPeelingReducer_ec23;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest,
 };
 
 impl TestInstance {
-    pub unsafe fn CompileWithBuiltinPipeline(this: *mut Self, call_descriptor: *mut CallDescriptor) -> Handle_Code {
+    pub unsafe fn CompileWithBuiltinPipeline(this: *mut Self, call_descriptor: *mut CallDescriptor) -> Handle<Code> {
         let test_info = UnitTest::current_test_info(UnitTest::GetInstance());
         let code = Pipeline::GenerateCodeForTesting_PipelineData_ptr(
             (*this).data_,
@@ -186,14 +196,14 @@ impl TestInstance {
         code.ToHandleChecked()
     }
 
-    pub unsafe fn CompileAsJSBuiltin(this: *mut Self) -> Handle_Code {
+    pub unsafe fn CompileAsJSBuiltin(this: *mut Self) -> Handle<Code> {
         let parameter_count = SmallVector_OpIndex_4::size(&raw const (*this).parameters_) as i32;
         let call_descriptor = Linkage::GetJSCallDescriptor(
             Self::zone(this),
             false,
             parameter_count,
-            base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-            Flags_Property_u8::new_Property(Operator::kNoProperties),
+            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
         );
         Self::CompileWithBuiltinPipeline(this, call_descriptor)
     }
@@ -208,7 +218,7 @@ pub struct TestInstance {
     pub stream_: unique_ptr_ofstream,
     pub isolate_: *mut Isolate,
     pub zone_: *mut Zone,
-    pub context_: Handle_Context,
+    pub context_: Handle<Context>,
     pub captured_operations_: SmallMap_fb36,
     pub parameters_: SmallVector_OpIndex_4,
 }
@@ -221,10 +231,10 @@ impl rt::Destroy for TestInstance {
 impl TestInstance {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_OpIndex_4::dtor(&raw mut (*this).parameters_);
-        SmallMap_fb36::dtor(&raw mut (*this).captured_operations_);
-        unique_ptr_ofstream::dtor(&raw mut (*this).stream_);
-        unique_ptr_Assembler_VariableReducer::dtor(&raw mut (*this).assembler_);
+        SmallVector_OpIndex_4::base_dtor_3888b(&raw mut (*this).parameters_);
+        SmallMap_fb36::base_dtor_bb526(&raw mut (*this).captured_operations_);
+        unique_ptr_ofstream::__Cr_dtor_95312(&raw mut (*this).stream_);
+        unique_ptr_Assembler_VariableReducer::__Cr_dtor_aa150(&raw mut (*this).assembler_);
     }
 }
 
@@ -252,159 +262,63 @@ impl TestInstance_CapturedOperation {
     pub unsafe fn ctor_CapturedOperation_ref(this: *mut Self, p1: *mut Self) {
         (*this).instance = (*p1).instance;
         (*this).input = (*p1).input;
-        set_OpIndex::ctor_set_OpIndex_ref(&raw mut (*this).generated_output, &raw mut (*p1).generated_output);
+        set_OpIndex::ctor_T(&raw mut (*this).generated_output, &raw mut (*p1).generated_output);
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
         (*this).instance = (*p1).instance;
         (*this).input = (*p1).input;
-        set_OpIndex::op_assign(&raw mut (*this).generated_output, &raw mut (*p1).generated_output);
+        set_OpIndex::op_assign_set_OpIndex_ref(&raw mut (*this).generated_output, &raw mut (*p1).generated_output);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { set_OpIndex::dtor(&raw mut (*this).generated_output); }
+    pub unsafe fn dtor(this: *mut Self) { set_OpIndex::__Cr_dtor_92975(&raw mut (*this).generated_output); }
 
     #[inline]
-    pub unsafe fn IsEmpty(this: *const Self) -> bool { set_OpIndex::empty(&raw const (*this).generated_output) }
+    pub unsafe fn IsEmpty(this: *const Self) -> bool {
+        set_OpIndex::__Cr_empty_const_bcfa1(&raw const (*this).generated_output)
+    }
 
     #[inline]
     pub unsafe fn Is(this: *const Self, index: OpIndex) -> bool {
-        set_OpIndex::size(&raw const (*this).generated_output) == 1
-            && set_OpIndex::contains(&raw const (*this).generated_output, &raw const index)
+        set_OpIndex::__Cr_size_const_35003(&raw const (*this).generated_output) == 1
+            && set_OpIndex::contains_OpIndex_ref(&raw const (*this).generated_output, &raw const index)
     }
 
     #[inline]
-    pub unsafe fn GetFirst_ChangeOp(this: *const Self) -> *const ChangeOp {
-        let mut begin_1 = set_OpIndex::begin(&raw const (*this).generated_output);
-        let end_1 = set_OpIndex::end(&raw const (*this).generated_output);
-        while op_ne___tree_const_iterator_OpIndex_202a_ref(begin_1, end_1) {
-            let o = *__tree_const_iterator_OpIndex_202a::op_deref(&raw const begin_1);
-            let result = Operation::TryCast_ChangeOp(Graph::Get(TestInstance::graph((*this).instance), o));
+    pub unsafe fn GetFirst<Op: Copy, const N: u8>(this: *const Self) -> *const Op {
+        let mut begin_1 = set_OpIndex::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<OpIndex, OpIndex>>(
+            &raw const (*this).generated_output,
+        );
+        let end_1 = set_OpIndex::__Cr_end_const_3a711::<__Cr___tree_node_51565<OpIndex, OpIndex>>(
+            &raw const (*this).generated_output,
+        );
+        while __Cr_op_ne_T_T_76893::<OpIndex, __Cr___tree_node_51565<OpIndex, OpIndex>>(begin_1, end_1) {
+            let o = *__tree_const_iterator_OpIndex_202a::__Cr_op_deref_const_d92db(&raw const begin_1);
+            let result =
+                Operation::turboshaft_TryCast_1029_2b969::<Op, N>(Graph::Get(TestInstance::graph((*this).instance), o));
             if !result.is_null() {
                 return result;
             }
             __tree_const_iterator_OpIndex_202a::op_inc(&raw mut begin_1);
         }
-        std::ptr::null::<ChangeOp>()
+        std::ptr::null::<Op>()
     }
 
     #[inline]
-    pub unsafe fn GetFirst_LoadOp(this: *const Self) -> *const LoadOp {
-        let mut begin_1 = set_OpIndex::begin(&raw const (*this).generated_output);
-        let end_1 = set_OpIndex::end(&raw const (*this).generated_output);
-        while op_ne___tree_const_iterator_OpIndex_202a_ref(begin_1, end_1) {
-            let o = *__tree_const_iterator_OpIndex_202a::op_deref(&raw const begin_1);
-            let result = Operation::TryCast_LoadOp(Graph::Get(TestInstance::graph((*this).instance), o));
-            if !result.is_null() {
-                return result;
-            }
-            __tree_const_iterator_OpIndex_202a::op_inc(&raw mut begin_1);
-        }
-        std::ptr::null::<LoadOp>()
-    }
-
-    #[inline]
-    pub unsafe fn GetFirst_SelectOp(this: *const Self) -> *const SelectOp {
-        let mut begin_1 = set_OpIndex::begin(&raw const (*this).generated_output);
-        let end_1 = set_OpIndex::end(&raw const (*this).generated_output);
-        while op_ne___tree_const_iterator_OpIndex_202a_ref(begin_1, end_1) {
-            let o = *__tree_const_iterator_OpIndex_202a::op_deref(&raw const begin_1);
-            let result = Operation::TryCast_SelectOp(Graph::Get(TestInstance::graph((*this).instance), o));
-            if !result.is_null() {
-                return result;
-            }
-            __tree_const_iterator_OpIndex_202a::op_inc(&raw mut begin_1);
-        }
-        std::ptr::null::<SelectOp>()
-    }
-
-    #[inline]
-    pub unsafe fn GetFirst_ShiftOp(this: *const Self) -> *const ShiftOp {
-        let mut begin_1 = set_OpIndex::begin(&raw const (*this).generated_output);
-        let end_1 = set_OpIndex::end(&raw const (*this).generated_output);
-        while op_ne___tree_const_iterator_OpIndex_202a_ref(begin_1, end_1) {
-            let o = *__tree_const_iterator_OpIndex_202a::op_deref(&raw const begin_1);
-            let result = Operation::TryCast_ShiftOp(Graph::Get(TestInstance::graph((*this).instance), o));
-            if !result.is_null() {
-                return result;
-            }
-            __tree_const_iterator_OpIndex_202a::op_inc(&raw mut begin_1);
-        }
-        std::ptr::null::<ShiftOp>()
-    }
-
-    #[inline]
-    pub unsafe fn GetFirst_Simd128ConstantOp(this: *const Self) -> *const Simd128ConstantOp {
-        let mut begin_1 = set_OpIndex::begin(&raw const (*this).generated_output);
-        let end_1 = set_OpIndex::end(&raw const (*this).generated_output);
-        while op_ne___tree_const_iterator_OpIndex_202a_ref(begin_1, end_1) {
-            let o = *__tree_const_iterator_OpIndex_202a::op_deref(&raw const begin_1);
-            let result = Operation::TryCast_Simd128ConstantOp(Graph::Get(TestInstance::graph((*this).instance), o));
-            if !result.is_null() {
-                return result;
-            }
-            __tree_const_iterator_OpIndex_202a::op_inc(&raw mut begin_1);
-        }
-        std::ptr::null::<Simd128ConstantOp>()
-    }
-
-    #[inline]
-    pub unsafe fn GetFirst_StoreOp(this: *const Self) -> *const StoreOp {
-        let mut begin_1 = set_OpIndex::begin(&raw const (*this).generated_output);
-        let end_1 = set_OpIndex::end(&raw const (*this).generated_output);
-        while op_ne___tree_const_iterator_OpIndex_202a_ref(begin_1, end_1) {
-            let o = *__tree_const_iterator_OpIndex_202a::op_deref(&raw const begin_1);
-            let result = Operation::TryCast_StoreOp(Graph::Get(TestInstance::graph((*this).instance), o));
-            if !result.is_null() {
-                return result;
-            }
-            __tree_const_iterator_OpIndex_202a::op_inc(&raw mut begin_1);
-        }
-        std::ptr::null::<StoreOp>()
-    }
-
-    #[inline]
-    pub unsafe fn GetFirst_StructGetOp(this: *const Self) -> *const StructGetOp {
-        let mut begin_1 = set_OpIndex::begin(&raw const (*this).generated_output);
-        let end_1 = set_OpIndex::end(&raw const (*this).generated_output);
-        while op_ne___tree_const_iterator_OpIndex_202a_ref(begin_1, end_1) {
-            let o = *__tree_const_iterator_OpIndex_202a::op_deref(&raw const begin_1);
-            let result = Operation::TryCast_StructGetOp(Graph::Get(TestInstance::graph((*this).instance), o));
-            if !result.is_null() {
-                return result;
-            }
-            __tree_const_iterator_OpIndex_202a::op_inc(&raw mut begin_1);
-        }
-        std::ptr::null::<StructGetOp>()
-    }
-
-    #[inline]
-    pub unsafe fn GetAs_ChangeOp(this: *const Self) -> *const ChangeOp { Self::GetFirst_ChangeOp(this) }
-
-    #[inline]
-    pub unsafe fn GetAs_LoadOp(this: *const Self) -> *const LoadOp { Self::GetFirst_LoadOp(this) }
-
-    #[inline]
-    pub unsafe fn GetAs_SelectOp(this: *const Self) -> *const SelectOp { Self::GetFirst_SelectOp(this) }
-
-    #[inline]
-    pub unsafe fn GetAs_ShiftOp(this: *const Self) -> *const ShiftOp { Self::GetFirst_ShiftOp(this) }
-
-    #[inline]
-    pub unsafe fn GetAs_Simd128ConstantOp(this: *const Self) -> *const Simd128ConstantOp {
-        Self::GetFirst_Simd128ConstantOp(this)
-    }
-
-    #[inline]
-    pub unsafe fn GetAs_StructGetOp(this: *const Self) -> *const StructGetOp { Self::GetFirst_StructGetOp(this) }
+    pub unsafe fn GetAs<Op: Copy, const N: u8>(this: *const Self) -> *const Op { Self::GetFirst::<Op, N>(this) }
 
     #[inline]
     pub unsafe fn Get(this: *const Self) -> *const Operation {
         Graph::Get(
             TestInstance::graph((*this).instance),
-            *__tree_const_iterator_OpIndex_202a::op_deref(&set_OpIndex::begin(&raw const (*this).generated_output)),
+            *__tree_const_iterator_OpIndex_202a::__Cr_op_deref_const_d92db(&set_OpIndex::__Cr_begin_const_c3da7::<
+                __Cr___tree_node_51565<OpIndex, OpIndex>,
+            >(
+                &raw const (*this).generated_output
+            )),
         )
     }
 }
@@ -418,7 +332,7 @@ impl TestInstance {
         builder: *const CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -426,21 +340,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -451,7 +357,7 @@ impl TestInstance {
         builder: *const ControlFlowTest_LoopPeelingSingleInputPhi_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -459,21 +365,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ControlFlowTest_LoopPeelingSingleInputPhi_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -484,7 +382,7 @@ impl TestInstance {
         builder: *const ControlFlowTest_DCEGoto_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -492,21 +390,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ControlFlowTest_DCEGoto_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -517,7 +407,7 @@ impl TestInstance {
         builder: *const ControlFlowTest_LoopVar_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -525,21 +415,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ControlFlowTest_LoopVar_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -550,7 +432,7 @@ impl TestInstance {
         builder: *const ControlFlowTest_DefaultBlockInlining_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -558,21 +440,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ControlFlowTest_DefaultBlockInlining_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -583,7 +457,7 @@ impl TestInstance {
         builder: *const ControlFlowTest_BranchElimination_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -591,21 +465,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ControlFlowTest_BranchElimination_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -616,7 +482,7 @@ impl TestInstance {
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetOnFreshNonSharedStructAfterAtomicStructSet_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -624,21 +490,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetOnFreshNonSharedStructAfterAtomicStructSet_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -649,7 +507,7 @@ impl TestInstance {
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructEscapedViaAssertNotNull_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -657,21 +515,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructEscapedViaAssertNotNull_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -682,7 +532,7 @@ impl TestInstance {
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructWithTypeCastAndAnnotation_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -690,21 +540,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructWithTypeCastAndAnnotation_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -715,7 +557,7 @@ impl TestInstance {
         builder: *const LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -723,15 +565,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -739,7 +573,7 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -750,7 +584,7 @@ impl TestInstance {
         builder: *const LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalUse_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -758,21 +592,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalUse_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -783,7 +609,7 @@ impl TestInstance {
         builder: *const LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacingOtherLoad_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -791,21 +617,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacingOtherLoad_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -816,7 +634,7 @@ impl TestInstance {
         builder: *const LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacingOtherLoad_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -824,21 +642,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacingOtherLoad_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -849,7 +659,7 @@ impl TestInstance {
         builder: *const LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacedByOtherLoad_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -857,21 +667,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacedByOtherLoad_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -882,7 +684,7 @@ impl TestInstance {
         builder: *const LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacedByOtherLoad_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -890,21 +692,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacedByOtherLoad_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -915,7 +709,7 @@ impl TestInstance {
         builder: *const LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalBitcastUse_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -923,21 +717,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalBitcastUse_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -948,7 +734,7 @@ impl TestInstance {
         builder: *const LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_First_Load_Test_TestBody_Lambda_537,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -956,21 +742,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_First_Load_Test_TestBody_Lambda_537::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -981,7 +759,7 @@ impl TestInstance {
         builder: *const LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_First_Load_Test_TestBody_Lambda_564,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -989,21 +767,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_First_Load_Test_TestBody_Lambda_564::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1014,7 +784,7 @@ impl TestInstance {
         builder: *const WasmLateLoadEliminationReducerTest_WasmTriviallyEliminatedLoad_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1022,15 +792,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLateLoadEliminationReducerTest_WasmTriviallyEliminatedLoad_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1038,7 +800,7 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1049,7 +811,7 @@ impl TestInstance {
         builder: *const WasmLateLoadEliminationReducerTest_WasmAtomicsNoElimination_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1057,15 +819,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLateLoadEliminationReducerTest_WasmAtomicsNoElimination_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1073,7 +827,7 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1084,7 +838,7 @@ impl TestInstance {
         builder: *const WasmLateLoadEliminationReducerTest_WasmInterveningNonAtomicStore_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1092,15 +846,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLateLoadEliminationReducerTest_WasmInterveningNonAtomicStore_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1108,7 +854,7 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1119,7 +865,7 @@ impl TestInstance {
         builder: *const WasmLateLoadEliminationReducerTest_WasmInterveningAtomicStore_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1127,15 +873,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLateLoadEliminationReducerTest_WasmInterveningAtomicStore_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1143,7 +881,7 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1154,7 +892,7 @@ impl TestInstance {
         builder: *const WasmLateLoadEliminationReducerTest_WasmInterveningAtomicLoad_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1162,15 +900,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLateLoadEliminationReducerTest_WasmInterveningAtomicLoad_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1178,7 +908,7 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1189,7 +919,7 @@ impl TestInstance {
         builder: *const WasmLoadEliminationReducerTest_WasmTriviallyEliminatedStructGet_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1197,15 +927,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmTriviallyEliminatedStructGet_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1213,7 +935,7 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1224,7 +946,7 @@ impl TestInstance {
         builder: *const WasmLoadEliminationReducerTest_WasmAtomicStructGetNoElimination_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1232,15 +954,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmAtomicStructGetNoElimination_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1248,7 +962,7 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1259,7 +973,7 @@ impl TestInstance {
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetInterveningAtomicStructSet_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1267,15 +981,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetInterveningAtomicStructSet_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1283,7 +989,7 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1294,7 +1000,7 @@ impl TestInstance {
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetOnNonSharedStructInterveningAtomicStructSet_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1302,21 +1008,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetOnNonSharedStructInterveningAtomicStructSet_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1327,7 +1025,7 @@ impl TestInstance {
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetInterveningStructSetOnFreshStruct_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1335,21 +1033,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetInterveningStructSetOnFreshStruct_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1360,7 +1050,7 @@ impl TestInstance {
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructAfterSupertypeStructSet_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1368,21 +1058,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructAfterSupertypeStructSet_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1393,7 +1075,7 @@ impl TestInstance {
         builder: *const ReducerTest_SimplifyAtomicStoreTaggedBaseZeroOffset_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1401,21 +1083,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ReducerTest_SimplifyAtomicStoreTaggedBaseZeroOffset_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1426,7 +1100,7 @@ impl TestInstance {
         builder: *const ReducerTest_SimplifyAtomicStoreScaledIndexAndOffset_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1434,21 +1108,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ReducerTest_SimplifyAtomicStoreScaledIndexAndOffset_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1459,7 +1125,7 @@ impl TestInstance {
         builder: *const ReducerTest_SimplifyAtomicStoreUnencodableOffset_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1467,21 +1133,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ReducerTest_SimplifyAtomicStoreUnencodableOffset_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1492,7 +1150,7 @@ impl TestInstance {
         builder: *const LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1500,21 +1158,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1525,7 +1175,7 @@ impl TestInstance {
         builder: *const LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1533,21 +1183,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1558,7 +1200,7 @@ impl TestInstance {
         builder: *const LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1566,21 +1208,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1591,7 +1225,7 @@ impl TestInstance {
         builder: *const LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1599,21 +1233,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1624,7 +1250,7 @@ impl TestInstance {
         builder: *const StoreStoreEliminationReducerTest_MergeObjectInitialzationStore_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1632,15 +1258,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         StoreStoreEliminationReducerTest_MergeObjectInitialzationStore_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1648,7 +1266,7 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1659,7 +1277,7 @@ impl TestInstance {
         builder: *const TypeswitchTest_Simple_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1667,21 +1285,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         TypeswitchTest_Simple_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1692,7 +1302,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_PairwiseF32x4AddReduce_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1700,21 +1310,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_PairwiseF32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1725,7 +1327,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_AlmostPairwiseF32x4AddReduce_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1733,21 +1335,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_AlmostPairwiseF32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1758,7 +1352,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_SingleExtMulI8Dot_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1766,21 +1360,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_SingleExtMulI8Dot_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1791,7 +1377,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_AddPairwiseMulI8Dot_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1799,21 +1385,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_AddPairwiseMulI8Dot_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1824,7 +1402,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_UpperToLowerF32x4AddReduce_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1832,21 +1410,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_UpperToLowerF32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1857,7 +1427,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1865,21 +1435,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1890,7 +1452,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_OptimizationCaseAsymmetricalI32x4AddReduce_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1898,21 +1460,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_OptimizationCaseAsymmetricalI32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1923,7 +1477,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_OptimizationCaseSymmetricalI32x4AddReduce_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1931,21 +1485,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_OptimizationCaseSymmetricalI32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1956,7 +1502,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_FailureCaseDuplicateInputsI32x4AddReduce_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1964,21 +1510,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_FailureCaseDuplicateInputsI32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -1989,7 +1527,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_FailureCaseDuplicateInputs2I32x4AddReduce_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -1997,21 +1535,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_FailureCaseDuplicateInputs2I32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -2022,7 +1552,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_FailureCaseMixedInputsI32x4AddReduce_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2030,21 +1560,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_FailureCaseMixedInputsI32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -2055,7 +1577,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_Simd128ConstantValueNumbering_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2063,21 +1585,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_Simd128ConstantValueNumbering_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -2088,7 +1602,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2096,21 +1610,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -2121,7 +1627,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_Simd128ShuffleValueNumbering_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2129,21 +1635,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_Simd128ShuffleValueNumbering_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -2154,7 +1652,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_AlmostUpperToLowerI16x8AddReduce_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2162,21 +1660,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_AlmostUpperToLowerI16x8AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -2187,7 +1677,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_Simd256ConstantValueNumbering_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2195,21 +1685,13 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_Simd256ConstantValueNumbering_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
@@ -2220,7 +1702,7 @@ impl TestInstance {
         builder: *const WasmSimdTest_UpperToLowerI32x4AddReduce_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2228,32 +1710,24 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i,
-                    RegisterRepresentation::Tagged(),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_UpperToLowerI32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_46ba8(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const ControlFlowTest_SelectLoweringMergeFolding_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2261,32 +1735,24 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         ControlFlowTest_SelectLoweringMergeFolding_Test_TestBody_Lambda::call(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_5ee1c(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const ControlFlowTest_SelectLoweringReturnMergeFolding_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2294,32 +1760,24 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         ControlFlowTest_SelectLoweringReturnMergeFolding_Test_TestBody_Lambda::call(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_a82de(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const DuplicationOptimizationReducerTest_KeepComparisonInBranchBlock_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2327,15 +1785,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         DuplicationOptimizationReducerTest_KeepComparisonInBranchBlock_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2343,18 +1793,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_90b2e(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2362,15 +1812,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2378,18 +1820,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_26673(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2397,15 +1839,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2413,18 +1847,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_30061(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2432,15 +1866,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2448,18 +1874,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_09666(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const DuplicationOptimizationReducerTest_KeepComparisonWithEarlierUse_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2467,15 +1893,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         DuplicationOptimizationReducerTest_KeepComparisonWithEarlierUse_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2483,18 +1901,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_4ef04(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2502,15 +1920,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2518,18 +1928,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_b8845(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2537,15 +1947,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2553,18 +1955,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_cdd56(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetInterveningAtomicStore_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2572,15 +1974,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetInterveningAtomicStore_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2588,18 +1982,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_d1f43(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const LateLoadEliminationReducerTest_IndexedStore_Invalidates_Offset_On_Other_Object_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2607,32 +2001,24 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_IndexedStore_Invalidates_Offset_On_Other_Object_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
-    pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_04ae5(
+    pub unsafe fn CreateFromGraph<const N: usize>(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
-        builder: *const LateLoadEliminationReducerTest_CreateSimpleStoreLoadTest_Word32_Lambda,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
+        builder: *const LateLoadEliminationReducerTest_CreateSimpleStoreLoadTest_Lambda<WordWithBits<N>>,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2640,65 +2026,39 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
-        LateLoadEliminationReducerTest_CreateSimpleStoreLoadTest_Word32_Lambda::call_TestInstance(builder, ret);
+        LateLoadEliminationReducerTest_CreateSimpleStoreLoadTest_Lambda::<WordWithBits<N>>::call(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
-    pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_436ae(
-        ret: *mut Self,
-        data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
-        builder: *const LateLoadEliminationReducerTest_CreateSimpleStoreLoadTest_Word64_Lambda,
-        isolate: *mut Isolate,
-        zone: *mut Zone,
-        context: Handle_Context,
-    ) {
-        Self::ctor(ret, data, isolate, zone, context);
-        let _instance = rt::guard(ret);
-        // Generate a function prolog
-        let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
-        Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
-        for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
-        }
-        LateLoadEliminationReducerTest_CreateSimpleStoreLoadTest_Word64_Lambda::call_TestInstance(builder, ret);
-        // Need to clear the Assembler before returning so that we don't end up with
-        // multiple Assemblers alive later.
-        Self::ClearAssembler(ret);
-        _instance.forget();
+    pub unsafe fn GetParameter<T: Copy>(this: *mut Self, index: i32) -> V<T> {
+        V::<T>::new_OpIndex(*SmallVector_OpIndex_4::op_index(&raw mut (*this).parameters_, index as usize))
+    }
+
+    #[inline]
+    pub unsafe fn Capture_T<T: Copy>(this: *mut Self, input: V<T>, key: *const string) -> V<T> {
+        V::<T>::Cast(Self::Capture(this, input.base, key))
+    }
+
+    #[inline]
+    pub unsafe fn GetCapturedAs<Op: Copy, const N: u8>(this: *const Self, key: *const string) -> *const Op {
+        TestInstance_CapturedOperation::GetAs::<Op, N>(Self::GetCapture(this, key))
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_98354(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operands_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2706,32 +2066,24 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operands_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_3636b(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2739,15 +2091,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2755,18 +2099,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_06609(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2774,32 +2118,24 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_afe71(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2807,15 +2143,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2823,18 +2151,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_41e64(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2842,15 +2170,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2858,18 +2178,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_166e9(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2877,15 +2197,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2893,18 +2205,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_2d986(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2912,15 +2224,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2928,18 +2232,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_d272b(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_443,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2947,15 +2251,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_443::call_TestInstance(
             builder, ret,
@@ -2963,18 +2259,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_5aacc(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_474,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -2982,15 +2278,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_474::call_TestInstance(
             builder, ret,
@@ -2998,18 +2286,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_e0fec(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_507,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -3017,32 +2305,24 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_507::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_b486b(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_537,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -3050,32 +2330,24 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_537::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_a0968(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_570,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -3083,15 +2355,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_570::call_TestInstance(
             builder, ret,
@@ -3099,18 +2363,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_fd970(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_588,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -3118,15 +2382,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_588::call_TestInstance(
             builder, ret,
@@ -3134,18 +2390,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_0ea75(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -3153,15 +2409,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -3169,18 +2417,18 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_43a06(
         ret: *mut Self,
         data: *mut PipelineData,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test_TestBody_Lambda,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         Self::ctor(ret, data, isolate, zone, context);
         let _instance = rt::guard(ret);
@@ -3188,15 +2436,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(
-                &raw mut (*ret).parameters_,
-                AssemblerOpInterface_ad9f::Parameter(
-                    &raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base,
-                    i as i32,
-                    *parameter_reps.op_index(i),
-                    std::ptr::null::<i8>(),
-                ),
-            );
+            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -3204,13 +2444,11 @@ impl TestInstance {
         // Need to clear the Assembler before returning so that we don't end up with
         // multiple Assemblers alive later.
         Self::ClearAssembler(ret);
-        _instance.forget();
+        core::mem::forget(_instance);
     }
 
     #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_VariableReducer {
-        (*this).assembler_.op_deref_Assembler_VariableReducer_ptr_0()
-    }
+    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_VariableReducer { (*this).assembler_.op_deref() }
 
     #[inline]
     pub unsafe fn graph(this: *mut Self) -> *mut Graph { (*this).graph_ }
@@ -3222,8 +2460,8 @@ impl TestInstance {
     pub unsafe fn zone(this: *mut Self) -> *mut Zone { (*this).zone_ }
 
     #[inline]
-    pub unsafe fn context(this: *mut Self) -> V_Context {
-        AssemblerOpInterface_ad9f::HeapConstantNoHole_Context(
+    pub unsafe fn context(this: *mut Self) -> V<Context> {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::HeapConstantNoHole::<Context>(
             &raw mut (*Self::Asm(this)).base_VariableReducer_c677.base.base.base.base,
             (*this).context_,
         )
@@ -3234,7 +2472,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn ClearAssembler(this: *mut Self) {
-        unique_ptr_Assembler_VariableReducer::reset(
+        unique_ptr_Assembler_VariableReducer::reset_Assembler_VariableReducer_ptr(
             &raw mut (*this).assembler_,
             std::ptr::null_mut::<Assembler_VariableReducer>(),
         );
@@ -3251,32 +2489,38 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_8ec1::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_8ec1);
+        GraphVisitor::<EmitProjectionReducer_cfa1>::turboshaft_VisitGraph_0_118_3ee69(
+            &raw mut (*phase).base_GraphVisitor_8ec1,
+        );
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
@@ -3291,32 +2535,36 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_e067::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_e067);
+        GraphVisitor_e067::turboshaft_VisitGraph_0_118_a60e5(&raw mut (*phase).base_GraphVisitor_e067);
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
@@ -3331,32 +2579,38 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_cea6::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_cea6);
+        GraphVisitor::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::turboshaft_VisitGraph_0_118_a902d(
+            &raw mut (*phase).base_GraphVisitor_cea6,
+        );
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
@@ -3371,32 +2625,38 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_a699::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_a699);
+        GraphVisitor::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::turboshaft_VisitGraph_0_118_9e05c(
+            &raw mut (*phase).base_GraphVisitor_a699,
+        );
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
@@ -3411,32 +2671,38 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_2609::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_2609);
+        GraphVisitor::<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>::turboshaft_VisitGraph_0_118_02aa7(
+            &raw mut (*phase).base_GraphVisitor_2609,
+        );
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
@@ -3451,32 +2717,36 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_2a23::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_2a23);
+        GraphVisitor::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>::turboshaft_VisitGraph_0_118_68e05(&raw mut (*phase).base_GraphVisitor_2a23);
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
@@ -3491,32 +2761,36 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_a230::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_a230);
+        GraphVisitor::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::turboshaft_VisitGraph_0_118_06513(&raw mut (*phase).base_GraphVisitor_a230);
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
@@ -3531,32 +2805,38 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_3294::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_3294);
+        GraphVisitor::<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>::turboshaft_VisitGraph_0_118_6032f(
+            &raw mut (*phase).base_GraphVisitor_3294,
+        );
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
@@ -3571,32 +2851,38 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_d639::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_d639);
+        GraphVisitor::<LoopPeelingReducer_ec23>::turboshaft_VisitGraph_0_118_765dd(
+            &raw mut (*phase).base_GraphVisitor_d639,
+        );
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
@@ -3611,32 +2897,38 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_24f2::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_24f2);
+        GraphVisitor::<MachineLoweringReducer<EmitProjectionReducer_4497>>::turboshaft_VisitGraph_0_118_98260(
+            &raw mut (*phase).base_GraphVisitor_24f2,
+        );
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
@@ -3651,32 +2943,38 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_161e::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_161e);
+        GraphVisitor::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::turboshaft_VisitGraph_0_118_45022(
+            &raw mut (*phase).base_GraphVisitor_161e,
+        );
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
@@ -3691,32 +2989,38 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_f4f1::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_f4f1);
+        GraphVisitor::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_VisitGraph_0_118_9a425(
+            &raw mut (*phase).base_GraphVisitor_f4f1,
+        );
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
@@ -3731,32 +3035,38 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_eef9::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_eef9);
+        GraphVisitor::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>::turboshaft_VisitGraph_0_118_bbbf3(
+            &raw mut (*phase).base_GraphVisitor_eef9,
+        );
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
@@ -3771,32 +3081,38 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_4e79::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_4e79);
+        GraphVisitor::<EmitProjectionReducer<ValueNumberingReducer_c194>>::turboshaft_VisitGraph_0_118_47588(
+            &raw mut (*phase).base_GraphVisitor_4e79,
+        );
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
@@ -3811,58 +3127,44 @@ impl TestInstance {
             (*this).zone_,
         );
         let _phase = rt::guard(phase);
-        GraphVisitor_4c4c::VisitGraph_0(&raw mut (*phase).base_GraphVisitor_4c4c);
+        GraphVisitor::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::turboshaft_VisitGraph_0_118_616a8(
+            &raw mut (*phase).base_GraphVisitor_4c4c,
+        );
         // Map all captured inputs.
-        let mut begin_1 = SmallMap_fb36::begin(&raw mut (*this).captured_operations_);
-        let end_1 = SmallMap_fb36::end(&raw mut (*this).captured_operations_);
-        while !SmallMap_fb36_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_fb36::base_begin_cb9fb(&raw mut (*this).captured_operations_);
+        let end_1 = SmallMap_fb36::base_end_fbda3(&raw mut (*this).captured_operations_);
+        while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
-                let parts: *mut pair_const_string_CapturedOperation =
-                    SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
+                let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
+                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
-                set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
+                set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
                 let range_2 = Graph::AllOperationIndices((*this).graph_);
-                let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-                let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+                let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let index: OpIndex = begin_2.op_deref();
-                    let origin =
-                        *GrowingOpIndexSidetable_OpIndex::op_index(Graph::operation_origins((*this).graph_), index);
-                    if set_OpIndex::contains(temp, &raw const origin) {
-                        set_OpIndex::insert(&raw mut (*captured).generated_output, &raw const index);
+                    let index = begin_2.op_deref();
+                    let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
+                        Graph::operation_origins((*this).graph_),
+                        index,
+                    );
+                    if set_OpIndex::contains_OpIndex_ref(temp, &raw const origin) {
+                        set_OpIndex::__Cr_insert_OpIndex_ref_5b300(
+                            &raw mut (*captured).generated_output,
+                            &raw const index,
+                        );
                     }
                     Graph_OpIndexIterator::op_inc(&raw mut begin_2);
                 }
             }
-            SmallMap_fb36_iterator::op_inc(&raw mut begin_1);
+            SmallMap_fb36_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 
     #[inline]
     pub unsafe fn GetParameterCount(this: *const Self) -> i32 {
         SmallVector_OpIndex_4::size(&raw const (*this).parameters_) as i32
-    }
-
-    #[inline]
-    pub unsafe fn GetParameter_Object(this: *mut Self, index: i32) -> V_Object {
-        V_Object::new_OpIndex(*SmallVector_OpIndex_4::op_index(&raw mut (*this).parameters_, index as usize))
-    }
-
-    #[inline]
-    pub unsafe fn GetParameter_Float64(this: *mut Self, index: i32) -> V_Float64 {
-        V_Float64::new_OpIndex(*SmallVector_OpIndex_4::op_index(&raw mut (*this).parameters_, index as usize))
-    }
-
-    #[inline]
-    pub unsafe fn GetParameter_Word32(this: *mut Self, index: i32) -> V_Word32 {
-        V_Word32::new_OpIndex(*SmallVector_OpIndex_4::op_index(&raw mut (*this).parameters_, index as usize))
-    }
-
-    #[inline]
-    pub unsafe fn GetParameter_Word64(this: *mut Self, index: i32) -> V_Word64 {
-        V_Word64::new_OpIndex(*SmallVector_OpIndex_4::op_index(&raw mut (*this).parameters_, index as usize))
     }
 
     #[inline]
@@ -3874,34 +3176,30 @@ impl TestInstance {
         FrameStateData_Builder::AddInput(
             builder,
             MachineType::AnyTagged(),
-            AssemblerOpInterface_ad9f::SmiConstant(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_SmiConstant_Tagged_Smi_56834(
                 &raw mut (*Self::Asm(this)).base_VariableReducer_c677.base.base.base.base,
                 Smi::FromInt(0),
             )
             .base,
         );
-        let mut function_info = Zone::New_3f69(
+        let function_info = Zone::internal_New_T_102_41a51::<FrameStateFunctionInfo>(
             (*this).zone_,
-            &mut frame_state_type::kUnoptimizedFunction,
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut Handle_SharedFunctionInfo::new(),
-            &mut Handle_BytecodeArray::new(),
+            FrameStateFunctionInfo::new(
+                frame_state_type::kUnoptimizedFunction,
+                0,
+                0,
+                0,
+                Handle::<SharedFunctionInfo>::new(),
+                MaybeHandle::<BytecodeArray>::new_T_39::<BytecodeArray>(Handle::<BytecodeArray>::new()),
+                0,
+                u32::MAX,
+            ),
         );
-        let frame_state_info = Zone::New_FrameStateInfo_74c3(
+        let frame_state_info = Zone::internal_New_T_102_41a51::<FrameStateInfo>(
             (*this).zone_,
-            &mut BytecodeOffset::new(0),
-            &mut OutputFrameStateCombine::Ignore(),
-            &raw mut function_info,
+            FrameStateInfo::new(BytecodeOffset::new(0), OutputFrameStateCombine::Ignore(), function_info),
         ) as *const FrameStateInfo;
-        AssemblerOpInterface_ad9f::FrameState_AnyFrameState(
-            &raw mut (*Self::Asm(this)).base_VariableReducer_c677.base.base.base.base,
-            FrameStateData_Builder::Inputs(builder),
-            FrameStateData_Builder::inlined(builder),
-            FrameStateData_Builder::AllocateFrameStateData(builder, frame_state_info, (*this).zone_),
-        )
-        .base
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_10b81(&raw mut (*Self::Asm(this)).base_VariableReducer_c677.base.base.base.base, FrameStateData_Builder::Inputs(builder), FrameStateData_Builder::inlined(builder), FrameStateData_Builder::AllocateFrameStateData(builder, frame_state_info, (*this).zone_)).base
     }
 
     #[inline]
@@ -3914,12 +3212,12 @@ impl TestInstance {
             let t_4: [OpIndex; 1] = [input];
             set_OpIndex::ctor_initializer_list_OpIndex(
                 &raw mut (*v_2).generated_output,
-                initializer_list_OpIndex { __begin_: &raw const t_4 as *const OpIndex, __size_: 1 },
-                rt::zeroed!(less_OpIndex),
+                initializer_list::<OpIndex> { __begin_: &raw const t_4 as *const OpIndex, __size_: 1 },
+                rt::zeroed!(__Cr_less_755af<OpIndex>),
             );
             let a_3 = t_1.live();
             TestInstance_CapturedOperation::op_assign(
-                SmallMap_fb36::op_index(&raw mut (*this).captured_operations_, key),
+                SmallMap_fb36::base_op_index_string_ref_9cf2a(&raw mut (*this).captured_operations_, key),
                 a_3,
             );
         }
@@ -3927,52 +3225,17 @@ impl TestInstance {
     }
 
     #[inline]
-    pub unsafe fn Capture_Word(this: *mut Self, input: V_Word, key: *const string) -> V_Word {
-        V_Word::Cast(Self::Capture(this, input.base, key))
-    }
-
-    #[inline]
-    pub unsafe fn Capture_Simd128(this: *mut Self, input: V_Simd128, key: *const string) -> V_Simd128 {
-        V_Simd128::Cast(Self::Capture(this, input.base, key))
-    }
-
-    #[inline]
     pub unsafe fn GetCapture(this: *const Self, key: *const string) -> *const TestInstance_CapturedOperation {
-        let it = SmallMap_fb36::find(&raw const (*this).captured_operations_, key);
-        &raw const (*SmallMap_fb36_const_iterator::op_arrow(&raw const it)).second
-    }
-
-    #[inline]
-    pub unsafe fn GetCapturedAs_ChangeOp(this: *const Self, key: *const string) -> *const ChangeOp {
-        TestInstance_CapturedOperation::GetAs_ChangeOp(Self::GetCapture(this, key))
-    }
-
-    #[inline]
-    pub unsafe fn GetCapturedAs_LoadOp(this: *const Self, key: *const string) -> *const LoadOp {
-        TestInstance_CapturedOperation::GetAs_LoadOp(Self::GetCapture(this, key))
-    }
-
-    #[inline]
-    pub unsafe fn GetCapturedAs_SelectOp(this: *const Self, key: *const string) -> *const SelectOp {
-        TestInstance_CapturedOperation::GetAs_SelectOp(Self::GetCapture(this, key))
-    }
-
-    #[inline]
-    pub unsafe fn GetCapturedAs_ShiftOp(this: *const Self, key: *const string) -> *const ShiftOp {
-        TestInstance_CapturedOperation::GetAs_ShiftOp(Self::GetCapture(this, key))
-    }
-
-    #[inline]
-    pub unsafe fn GetCapturedAs_StructGetOp(this: *const Self, key: *const string) -> *const StructGetOp {
-        TestInstance_CapturedOperation::GetAs_StructGetOp(Self::GetCapture(this, key))
+        let it = SmallMap_fb36::find_string_ref_const(&raw const (*this).captured_operations_, key);
+        &raw const (*SmallMap_fb36_const_iterator::base_op_arrow_const_f0ce9(&raw const it)).second
     }
 
     #[inline]
     pub unsafe fn CountOp(this: *mut Self, opcode: Opcode) -> usize {
         let operations = Graph::AllOperations(Self::graph(this));
         count_if_68a1(
-            iterator_range_2d0e::begin(&raw const operations),
-            iterator_range_2d0e::end(&raw const operations),
+            iterator_range::<Graph_OperationIterator<*mut Graph>>::base_begin_const_1eae7(&raw const operations),
+            iterator_range::<Graph_OperationIterator<*mut Graph>>::base_end_const_5cd47(&raw const operations),
             TestInstance_CountOp_Lambda { opcode },
         ) as usize
     }
@@ -4003,7 +3266,7 @@ impl rt::Destroy for TestInstance_CaptureHelper {
 
 impl TestInstance_CaptureHelper {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).key); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).key); }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, value: OpIndex) -> OpIndex {
@@ -4024,25 +3287,29 @@ impl TestInstance {
         data: *mut PipelineData,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        context: Handle_Context,
+        context: Handle<Context>,
     ) {
         (*this).data_ = data;
-        (*this).assembler_ =
-            make_unique_e1a0(data, PipelineData::graph((*this).data_), PipelineData::graph((*this).data_), zone);
+        (*this).assembler_ = make_unique_Assembler_VariableReducer_0(
+            data,
+            PipelineData::graph((*this).data_),
+            PipelineData::graph((*this).data_),
+            zone,
+        );
         (*this).graph_ = PipelineData::graph((*this).data_);
-        (*this).stream_ = unique_ptr_ofstream::new_default_delete_ofstream_0();
+        (*this).stream_ = unique_ptr_ofstream::new_157();
         (*this).isolate_ = isolate;
         (*this).zone_ = zone;
         (*this).context_ = context;
         SmallMap_fb36::ctor(&raw mut (*this).captured_operations_);
-        SmallVector_OpIndex_4::ctor(&raw mut (*this).parameters_);
+        SmallVector_OpIndex_4::ctor::<{ base_kInlineSize_b0ac7 }>(&raw mut (*this).parameters_);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReducerTest {
-    pub base: TestWithNativeContextAndZone,
+    pub base: WithZoneMixin<TestWithNativeContext>,
     pub zone_stats_: ZoneStats,
     pub info_: unique_ptr_OptimizedCompilationInfo,
     pub pipeline_data_: unique_ptr_PipelineData,
@@ -4078,23 +3345,25 @@ pub static ReducerTest_VTABLE: rt::Const<(rt::VTable<ReducerTest_vtable>,)> = rt
 impl ReducerTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::ctor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
         *(this as *mut *const rt::Table) = &raw const ReducerTest_VTABLE.0.0.slots as *const rt::Table;
         ZoneStats::ctor(
             &raw mut (*this).zone_stats_,
-            Zone::allocator(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
+            Zone::allocator(WithZoneMixin::<TestWithNativeContext>::zone(
+                this as *mut WithZoneMixin<TestWithNativeContext>,
+            )),
         );
-        (*this).info_ = unique_ptr_OptimizedCompilationInfo::new_61d0();
-        (*this).pipeline_data_ = unique_ptr_PipelineData::new_default_delete_PipelineData_0();
+        (*this).info_ = unique_ptr_OptimizedCompilationInfo::new_157();
+        (*this).pipeline_data_ = unique_ptr_PipelineData::new_157();
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const ReducerTest_VTABLE.0.0.slots as *const rt::Table;
-        unique_ptr_PipelineData::dtor(&raw mut (*this).pipeline_data_);
-        unique_ptr_OptimizedCompilationInfo::dtor(&raw mut (*this).info_);
+        unique_ptr_PipelineData::__Cr_dtor_3d289(&raw mut (*this).pipeline_data_);
+        unique_ptr_OptimizedCompilationInfo::__Cr_dtor_f3357(&raw mut (*this).info_);
         ZoneStats::dtor(&raw mut (*this).zone_stats_);
-        TestWithNativeContextAndZone::dtor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
     }
 
     #[inline]
@@ -4105,16 +3374,18 @@ impl ReducerTest {
         builder: *const CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_400ad(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4127,16 +3398,18 @@ impl ReducerTest {
         builder: *const ControlFlowTest_LoopPeelingSingleInputPhi_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_969bb(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4149,16 +3422,18 @@ impl ReducerTest {
         builder: *const ControlFlowTest_DCEGoto_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_5cc14(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4171,16 +3446,18 @@ impl ReducerTest {
         builder: *const ControlFlowTest_LoopVar_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_5da1a(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4193,16 +3470,18 @@ impl ReducerTest {
         builder: *const ControlFlowTest_DefaultBlockInlining_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_39fdb(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4215,16 +3494,18 @@ impl ReducerTest {
         builder: *const ControlFlowTest_BranchElimination_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_05cf9(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4237,16 +3518,18 @@ impl ReducerTest {
         builder: *const LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_9504f(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4259,16 +3542,18 @@ impl ReducerTest {
         builder: *const LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalUse_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_09fae(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4281,16 +3566,18 @@ impl ReducerTest {
         builder: *const LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacingOtherLoad_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_4a5cb(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4303,16 +3590,18 @@ impl ReducerTest {
         builder: *const LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacingOtherLoad_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_7d690(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4325,16 +3614,18 @@ impl ReducerTest {
         builder: *const LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacedByOtherLoad_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_26b78(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4347,16 +3638,18 @@ impl ReducerTest {
         builder: *const LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacedByOtherLoad_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_1ed55(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4369,16 +3662,18 @@ impl ReducerTest {
         builder: *const LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalBitcastUse_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_ffac3(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4391,16 +3686,18 @@ impl ReducerTest {
         builder: *const LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_First_Load_Test_TestBody_Lambda_537,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_78493(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4413,16 +3710,18 @@ impl ReducerTest {
         builder: *const LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_First_Load_Test_TestBody_Lambda_564,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_deec6(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4435,16 +3734,18 @@ impl ReducerTest {
         builder: *const ReducerTest_SimplifyAtomicStoreTaggedBaseZeroOffset_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_647b3(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4457,16 +3758,18 @@ impl ReducerTest {
         builder: *const ReducerTest_SimplifyAtomicStoreScaledIndexAndOffset_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_0fcd5(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4479,16 +3782,18 @@ impl ReducerTest {
         builder: *const ReducerTest_SimplifyAtomicStoreUnencodableOffset_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_37c36(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4501,16 +3806,18 @@ impl ReducerTest {
         builder: *const LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_49916(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4523,16 +3830,18 @@ impl ReducerTest {
         builder: *const LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_bf362(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4545,16 +3854,18 @@ impl ReducerTest {
         builder: *const LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_c5167(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4567,16 +3878,18 @@ impl ReducerTest {
         builder: *const LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_71b44(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4589,16 +3902,18 @@ impl ReducerTest {
         builder: *const StoreStoreEliminationReducerTest_MergeObjectInitialzationStore_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_fe19d(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4611,16 +3926,18 @@ impl ReducerTest {
         builder: *const TypeswitchTest_Simple_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_17238(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4633,16 +3950,18 @@ impl ReducerTest {
         builder: *const WasmSimdTest_PairwiseF32x4AddReduce_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_68068(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4655,16 +3974,18 @@ impl ReducerTest {
         builder: *const WasmSimdTest_AlmostPairwiseF32x4AddReduce_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_b0da4(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4677,16 +3998,18 @@ impl ReducerTest {
         builder: *const WasmSimdTest_SingleExtMulI8Dot_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_5ea85(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4699,16 +4022,18 @@ impl ReducerTest {
         builder: *const WasmSimdTest_AddPairwiseMulI8Dot_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_3386b(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4721,16 +4046,18 @@ impl ReducerTest {
         builder: *const WasmSimdTest_UpperToLowerF32x4AddReduce_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_51fe5(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4743,16 +4070,18 @@ impl ReducerTest {
         builder: *const WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_d9f5e(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4765,16 +4094,18 @@ impl ReducerTest {
         builder: *const WasmSimdTest_Simd128ConstantValueNumbering_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_7ad48(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4787,16 +4118,18 @@ impl ReducerTest {
         builder: *const WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_fa2ed(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4809,16 +4142,18 @@ impl ReducerTest {
         builder: *const WasmSimdTest_Simd128ShuffleValueNumbering_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_14091(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4831,16 +4166,18 @@ impl ReducerTest {
         builder: *const WasmSimdTest_AlmostUpperToLowerI16x8AddReduce_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_886b8(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4853,16 +4190,18 @@ impl ReducerTest {
         builder: *const WasmSimdTest_Simd256ConstantValueNumbering_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_61710(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4875,16 +4214,18 @@ impl ReducerTest {
         builder: *const WasmSimdTest_UpperToLowerI32x4AddReduce_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_66cd9(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4898,16 +4239,18 @@ impl ReducerTest {
         is_wasm: bool,
     ) {
         Self::Initialize(this, is_wasm);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_10d21(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4921,16 +4264,18 @@ impl ReducerTest {
         is_wasm: bool,
     ) {
         Self::Initialize(this, is_wasm);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_36ba3(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4944,16 +4289,18 @@ impl ReducerTest {
         is_wasm: bool,
     ) {
         Self::Initialize(this, is_wasm);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_96b15(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4967,16 +4314,18 @@ impl ReducerTest {
         is_wasm: bool,
     ) {
         Self::Initialize(this, is_wasm);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_105de(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -4990,16 +4339,18 @@ impl ReducerTest {
         is_wasm: bool,
     ) {
         Self::Initialize(this, is_wasm);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_64a24(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5013,16 +4364,18 @@ impl ReducerTest {
         is_wasm: bool,
     ) {
         Self::Initialize(this, is_wasm);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_a72f4(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5036,16 +4389,18 @@ impl ReducerTest {
         is_wasm: bool,
     ) {
         Self::Initialize(this, is_wasm);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_9e567(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5059,16 +4414,18 @@ impl ReducerTest {
         is_wasm: bool,
     ) {
         Self::Initialize(this, is_wasm);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_beb6b(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5082,16 +4439,18 @@ impl ReducerTest {
         is_wasm: bool,
     ) {
         Self::Initialize(this, is_wasm);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_ce574(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5105,16 +4464,18 @@ impl ReducerTest {
         is_wasm: bool,
     ) {
         Self::Initialize(this, is_wasm);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_06dcb(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5123,20 +4484,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d607c(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const ControlFlowTest_SelectLoweringMergeFolding_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_46ba8(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5145,20 +4508,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__79603(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const ControlFlowTest_SelectLoweringReturnMergeFolding_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_5ee1c(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5167,20 +4532,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__fda71(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const DuplicationOptimizationReducerTest_KeepComparisonInBranchBlock_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_a82de(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5189,20 +4556,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__4633f(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_90b2e(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5211,20 +4580,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__a050f(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_26673(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5233,20 +4604,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__9fa95(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_30061(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5255,20 +4628,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__07ffb(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const DuplicationOptimizationReducerTest_KeepComparisonWithEarlierUse_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_09666(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5277,20 +4652,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__6cf17(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_4ef04(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5299,20 +4676,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d1e19(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_b8845(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5321,64 +4700,46 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__06862(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const LateLoadEliminationReducerTest_IndexedStore_Invalidates_Offset_On_Other_Object_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_d1f43(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
 
     #[inline]
-    pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__5224b(
+    pub unsafe fn CreateFromGraph<const N: usize>(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
-        builder: *const LateLoadEliminationReducerTest_CreateSimpleStoreLoadTest_Word32_Lambda,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
+        builder: *const LateLoadEliminationReducerTest_CreateSimpleStoreLoadTest_Lambda<WordWithBits<N>>,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
-        TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_04ae5(
+        TestInstance::CreateFromGraph::<N>(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            context,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__0233f(
-        ret: *mut TestInstance,
-        this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
-        builder: *const LateLoadEliminationReducerTest_CreateSimpleStoreLoadTest_Word64_Lambda,
-    ) {
-        Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
-        ));
-        TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_436ae(
-            ret,
-            (*this).pipeline_data_.get(),
-            parameter_reps,
-            builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5387,20 +4748,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__4b4ed(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operands_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_98354(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5409,20 +4772,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__05589(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_3636b(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5431,20 +4796,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__a8742(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_06609(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5453,20 +4820,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__c13f5(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_afe71(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5475,20 +4844,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__bef2e(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_41e64(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5497,20 +4868,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__7986e(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_166e9(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5519,20 +4892,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__efe58(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_2d986(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5541,20 +4916,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d777d(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_443,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_d272b(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5563,20 +4940,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d7c7d(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_474,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_5aacc(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5585,20 +4964,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__5df87(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_507,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_e0fec(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5607,20 +4988,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__3d02b(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_537,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_b486b(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5629,20 +5012,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__e1479(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_570,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_a0968(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5651,20 +5036,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__a4705(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_588,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_fd970(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5673,20 +5060,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__f685b(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_0ea75(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5695,20 +5084,22 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__1e7b8(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test_TestBody_Lambda,
     ) {
         Self::Initialize(this, false);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_43a06(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5717,23 +5108,25 @@ impl ReducerTest {
     pub unsafe fn turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__289c3(
         ret: *mut TestInstance,
         this: *mut Self,
-        parameter_reps: Vector_const_RegisterRepresentation,
+        parameter_reps: base_Vector_d161b<RegisterRepresentation>,
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetInterveningAtomicStore_Test_TestBody_Lambda,
         module: *const WasmModule,
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
     ) {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_cdd56(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5745,20 +5138,22 @@ impl ReducerTest {
         parameter_count: i32,
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetOnFreshNonSharedStructAfterAtomicStructSet_Test_TestBody_Lambda,
         module: *const WasmModule,
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
     ) {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_d0cb1(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5770,20 +5165,22 @@ impl ReducerTest {
         parameter_count: i32,
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructEscapedViaAssertNotNull_Test_TestBody_Lambda,
         module: *const WasmModule,
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
     ) {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_d8ab5(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5795,20 +5192,22 @@ impl ReducerTest {
         parameter_count: i32,
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructWithTypeCastAndAnnotation_Test_TestBody_Lambda,
         module: *const WasmModule,
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
     ) {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_bf77c(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5820,20 +5219,22 @@ impl ReducerTest {
         parameter_count: i32,
         builder: *const WasmLoadEliminationReducerTest_WasmTriviallyEliminatedStructGet_Test_TestBody_Lambda,
         module: *const WasmModule,
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
     ) {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_fa5e4(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5845,20 +5246,22 @@ impl ReducerTest {
         parameter_count: i32,
         builder: *const WasmLoadEliminationReducerTest_WasmAtomicStructGetNoElimination_Test_TestBody_Lambda,
         module: *const WasmModule,
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
     ) {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_864c8(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5870,20 +5273,22 @@ impl ReducerTest {
         parameter_count: i32,
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetInterveningAtomicStructSet_Test_TestBody_Lambda,
         module: *const WasmModule,
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
     ) {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_fdfe3(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5895,20 +5300,22 @@ impl ReducerTest {
         parameter_count: i32,
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetOnNonSharedStructInterveningAtomicStructSet_Test_TestBody_Lambda,
         module: *const WasmModule,
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
     ) {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_6eb6b(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5920,20 +5327,22 @@ impl ReducerTest {
         parameter_count: i32,
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetInterveningStructSetOnFreshStruct_Test_TestBody_Lambda,
         module: *const WasmModule,
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
     ) {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_e57c5(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5945,20 +5354,22 @@ impl ReducerTest {
         parameter_count: i32,
         builder: *const WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructAfterSupertypeStructSet_Test_TestBody_Lambda,
         module: *const WasmModule,
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
     ) {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
-        let context = Handle_Context::new_NativeContext(indirect_handle_NativeContext(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
+        let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
+            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const TestWithNativeContext,
+            ),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_bc856(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             context,
         );
     }
@@ -5975,26 +5386,27 @@ impl ReducerTest {
         let p_1 = rt::operator_new(size_of::<OptimizedCompilationInfo>()) as *mut OptimizedCompilationInfo;
         OptimizedCompilationInfo::ctor(
             p_1,
-            string_view::__Cr_new_i8_ptr_1bb49(TestInfo::name(test_info)),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(TestInfo::name(test_info)),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             code_kind,
             builtin::NoBuiltinId,
         );
-        unique_ptr_OptimizedCompilationInfo::reset(&raw mut (*this).info_, p_1);
-        let mut options =
-            AssemblerOptions::Default_(TestWithNativeContext::isolate(this as *const TestWithNativeContext));
+        unique_ptr_OptimizedCompilationInfo::reset_OptimizedCompilationInfo_ptr(&raw mut (*this).info_, p_1);
+        let mut options = AssemblerOptions::Default_(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+        );
         options.is_wasm = is_wasm;
         let p_2 = rt::operator_new(size_of::<PipelineData>()) as *mut PipelineData;
         PipelineData::ctor(
             p_2,
             &raw mut (*this).zone_stats_,
             pipeline_kind,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             (*this).info_.get(),
             &raw const options,
             kNoSourcePosition,
         );
-        unique_ptr_PipelineData::reset(&raw mut (*this).pipeline_data_, p_2);
+        unique_ptr_PipelineData::reset_PipelineData_ptr(&raw mut (*this).pipeline_data_, p_2);
         PipelineData::InitializeGraphComponent(
             (*this).pipeline_data_.op_arrow(),
             std::ptr::null_mut::<SourcePositionTable>(),
@@ -6004,8 +5416,11 @@ impl ReducerTest {
 
     #[inline]
     pub unsafe fn TearDown(this: *mut Self) {
-        unique_ptr_PipelineData::reset(&raw mut (*this).pipeline_data_, std::ptr::null_mut::<PipelineData>());
-        unique_ptr_OptimizedCompilationInfo::reset(
+        unique_ptr_PipelineData::reset_PipelineData_ptr(
+            &raw mut (*this).pipeline_data_,
+            std::ptr::null_mut::<PipelineData>(),
+        );
+        unique_ptr_OptimizedCompilationInfo::reset_OptimizedCompilationInfo_ptr(
             &raw mut (*this).info_,
             std::ptr::null_mut::<OptimizedCompilationInfo>(),
         );

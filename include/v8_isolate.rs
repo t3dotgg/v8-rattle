@@ -7,11 +7,12 @@
 use crate::include::v8_array_buffer::ArrayBuffer_Allocator;
 use crate::include::v8_callbacks::{JitCodeEvent, OOMDetails};
 use crate::include::v8_cppgc::CppHeap;
-use crate::include::v8_internal::Internals;
-use crate::include::v8_local_handle::Local_Value;
+use crate::include::v8_internal::{Internals, ValueHelper_kEmpty};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_primitive::{String_, new_string_type};
 use crate::include::v8_snapshot::StartupData;
-use crate::lib::__memory::shared_ptr::__Cr_shared_ptr_Allocator_b4011;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 
 // *
@@ -235,7 +236,7 @@ pub struct Isolate_CreateParams {
     // to the allocator, in order to facilitate lifetime
     // management for the allocator instance.
     pub array_buffer_allocator: *mut ArrayBuffer_Allocator,
-    pub array_buffer_allocator_shared: __Cr_shared_ptr_Allocator_b4011,
+    pub array_buffer_allocator_shared: shared_ptr<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>,
     // *
     // Specifies an optional nullptr-terminated array of raw addresses in the
     // embedder that V8 can match against during serialization and use for
@@ -272,7 +273,7 @@ impl Isolate_CreateParams {
         (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
         (*this).array_buffer_allocator_shared =
-            __Cr_shared_ptr_Allocator_b4011::__Cr_new_shared_ptr_Allocator_ref_27440(
+            shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_new_T_d58d3(
                 (*p1).array_buffer_allocator_shared,
             );
         (*this).external_references = (*p1).external_references;
@@ -292,7 +293,7 @@ impl Isolate_CreateParams {
         (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
         (*this).array_buffer_allocator_shared =
-            __Cr_shared_ptr_Allocator_b4011::__Cr_new_shared_ptr_Allocator_ref_b9865(
+            shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_new_T_8c1f9(
                 &raw mut (*p1).array_buffer_allocator_shared,
             );
         (*this).external_references = (*p1).external_references;
@@ -312,7 +313,7 @@ impl Isolate_CreateParams {
         (*this).create_histogram_callback = (*p1).create_histogram_callback;
         (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
-        __Cr_shared_ptr_Allocator_b4011::__Cr_op_assign_shared_ptr_Allocator_ref_2db9d(
+        shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_op_assign_T_ad9e7(
             &raw mut (*this).array_buffer_allocator_shared,
             (*p1).array_buffer_allocator_shared,
         );
@@ -333,7 +334,7 @@ impl Isolate_CreateParams {
         (*this).create_histogram_callback = (*p1).create_histogram_callback;
         (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
-        __Cr_shared_ptr_Allocator_b4011::__Cr_op_assign_shared_ptr_Allocator_ref_efcd9(
+        shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).array_buffer_allocator_shared,
             &raw mut (*p1).array_buffer_allocator_shared,
         );
@@ -674,123 +675,23 @@ impl Isolate {
     // See ThrowException for more details. Templatized to provide compile-time
     // errors in case of too long strings (see v8::String::NewFromUtf8Literal).
     #[inline]
-    pub unsafe fn ThrowError_17(this: *mut Self, message: *const [i8; 17]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_17(this, message, new_string_type::kNormal))
+    pub unsafe fn ThrowError_i8_array_ref<const N: usize, const N_2: i32>(
+        this: *mut Self,
+        message: *const [i8; N],
+    ) -> Local<Value> {
+        Self::ThrowError(
+            this,
+            String_::NewFromUtf8Literal_i8_array_ref::<N, N_2>(this, message, new_string_type::kNormal),
+        )
     }
 
-    #[inline]
-    pub unsafe fn ThrowError_19(this: *mut Self, message: *const [i8; 19]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_19(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_20(this: *mut Self, message: *const [i8; 20]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_20(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_21(this: *mut Self, message: *const [i8; 21]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_21(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_22(this: *mut Self, message: *const [i8; 22]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_22(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_23(this: *mut Self, message: *const [i8; 23]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_23(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_24(this: *mut Self, message: *const [i8; 24]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_24(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_25(this: *mut Self, message: *const [i8; 25]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_25(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_27(this: *mut Self, message: *const [i8; 27]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_27(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_28(this: *mut Self, message: *const [i8; 28]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_28(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_29(this: *mut Self, message: *const [i8; 29]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_29(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_32(this: *mut Self, message: *const [i8; 32]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_32(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_35(this: *mut Self, message: *const [i8; 35]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_35(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_36(this: *mut Self, message: *const [i8; 36]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_36(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_41(this: *mut Self, message: *const [i8; 41]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_41(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_42(this: *mut Self, message: *const [i8; 42]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_42(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_43(this: *mut Self, message: *const [i8; 43]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_43(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_49(this: *mut Self, message: *const [i8; 49]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_49(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_51(this: *mut Self, message: *const [i8; 51]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_51(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_53(this: *mut Self, message: *const [i8; 53]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_53(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_57(this: *mut Self, message: *const [i8; 57]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_57(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_60(this: *mut Self, message: *const [i8; 60]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_60(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_64(this: *mut Self, message: *const [i8; 64]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_64(this, message, new_string_type::kNormal))
-    }
-
-    #[inline]
-    pub unsafe fn ThrowError_66(this: *mut Self, message: *const [i8; 66]) -> Local_Value {
-        Self::ThrowError(this, String_::NewFromUtf8Literal_66(this, message, new_string_type::kNormal))
+    #[inline(always)]
+    pub unsafe fn GetDataFromSnapshotOnce_1962<T: Copy>(this: *mut Self, index: usize) -> MaybeLocal<T> {
+        let repr = Self::GetDataFromSnapshotOnce(this, index);
+        if repr != *ValueHelper_kEmpty.p() {
+            return MaybeLocal::<T>::v8_new_T_741_65e77(Local::<T>::FromRepr(repr));
+        }
+        MaybeLocal::<T>::new()
     }
 
     pub const kMinCodePagesBufferSize: usize = 32;

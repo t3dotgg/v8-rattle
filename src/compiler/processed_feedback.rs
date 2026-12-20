@@ -8,14 +8,13 @@ use crate::src::common::globals::{
     CallFeedbackContent, KeyedAccessLoadMode, KeyedAccessStoreMode, SpeculationMode, TypeOfFeedback_Result_,
 };
 use crate::src::compiler::heap_refs::{
-    AccessMode, AllocationSiteRef, FunctionTemplateInfoRef, JSArrayRef, MapRef, NameRef, ObjectRef,
-    OptionalHeapObjectRef, OptionalJSObjectRef, OptionalObjectRef, RegExpBoilerplateDescriptionRef,
-    WeakHomomorphicFixedArrayRef,
+    AccessMode, AllocationSiteRef, FunctionTemplateInfoRef, HeapObjectRef, JSArrayRef, JSObjectRef, MapRef, NameRef,
+    ObjectRef, OptionalRef, RegExpBoilerplateDescriptionRef, WeakHomomorphicFixedArrayRef,
 };
 use crate::src::objects::feedback_vector::FeedbackSlotKind;
 use crate::src::objects::tagged::Tagged_Smi;
 use crate::src::objects::type_hints::{BinaryOperationHint, CompareOperationHint, ForInHint};
-use crate::src::zone::zone_containers::{ZoneVector_MapRef, ZoneVector_OptionalObjectRef, ZoneVector_ZoneVector_MapRef};
+use crate::src::zone::zone_containers::ZoneVector;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -64,7 +63,7 @@ pub struct InsufficientFeedback {
 #[derive(Clone, Copy)]
 pub struct GlobalAccessFeedback {
     pub base: ProcessedFeedback,
-    pub cell_or_context_: OptionalObjectRef,
+    pub cell_or_context_: OptionalRef<ObjectRef>,
     pub index_and_immutable_: i32,
 }
 
@@ -89,7 +88,7 @@ pub struct ElementAccessFeedback {
     pub kind_: ProcessedFeedback_Kind,
     pub slot_kind_: FeedbackSlotKind,
     pub keyed_mode_: KeyedAccessMode,
-    pub transition_groups_: ZoneVector_ZoneVector_MapRef,
+    pub transition_groups_: ZoneVector<ZoneVector<MapRef>>,
 }
 
 impl ElementAccessFeedback {
@@ -97,7 +96,10 @@ impl ElementAccessFeedback {
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         *(this as *mut ProcessedFeedback) = *(p1 as *const ProcessedFeedback);
         (*this).keyed_mode_ = (*p1).keyed_mode_;
-        ZoneVector_ZoneVector_MapRef::ctor(&raw mut (*this).transition_groups_, &raw const (*p1).transition_groups_);
+        ZoneVector::<ZoneVector<MapRef>>::ctor_ZoneVector_ZoneVector_MapRef_ref(
+            &raw mut (*this).transition_groups_,
+            &raw const (*p1).transition_groups_,
+        );
     }
 }
 
@@ -108,8 +110,8 @@ pub struct NamedAccessFeedback {
     // The unpacked name of the property. If the name recorded in the feedback
     // was a ThinString, this is the actual underlying string.
     pub name_: NameRef,
-    pub maps_: ZoneVector_MapRef,
-    pub handlers_: ZoneVector_OptionalObjectRef,
+    pub maps_: ZoneVector<MapRef>,
+    pub handlers_: ZoneVector<OptionalRef<ObjectRef>>,
     pub has_deprecated_map_without_migration_target_: bool,
 }
 
@@ -118,10 +120,12 @@ impl NamedAccessFeedback {
     pub unsafe fn name(this: *const Self) -> NameRef { (*this).name_ }
 
     #[inline]
-    pub unsafe fn maps(this: *const Self) -> *const ZoneVector_MapRef { &raw const (*this).maps_ }
+    pub unsafe fn maps(this: *const Self) -> *const ZoneVector<MapRef> { &raw const (*this).maps_ }
 
     #[inline]
-    pub unsafe fn handlers(this: *const Self) -> *const ZoneVector_OptionalObjectRef { &raw const (*this).handlers_ }
+    pub unsafe fn handlers(this: *const Self) -> *const ZoneVector<OptionalRef<ObjectRef>> {
+        &raw const (*this).handlers_
+    }
 
     #[inline]
     pub unsafe fn has_deprecated_map_without_migration_target(this: *const Self) -> bool {
@@ -165,7 +169,7 @@ impl MegaDOMPropertyAccessFeedback {
 #[derive(Clone, Copy)]
 pub struct CallFeedback {
     pub base: ProcessedFeedback,
-    pub target_: OptionalHeapObjectRef,
+    pub target_: OptionalRef<HeapObjectRef>,
     pub frequency_: f32,
     pub mode_: SpeculationMode,
     pub content_: CallFeedbackContent,
@@ -175,7 +179,7 @@ impl CallFeedback {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        target: OptionalHeapObjectRef,
+        target: OptionalRef<HeapObjectRef>,
         frequency: f32,
         mode: SpeculationMode,
         call_feedback_content: CallFeedbackContent,
@@ -189,7 +193,7 @@ impl CallFeedback {
     }
 
     #[inline]
-    pub unsafe fn target(this: *const Self) -> OptionalHeapObjectRef { (*this).target_ }
+    pub unsafe fn target(this: *const Self) -> OptionalRef<HeapObjectRef> { (*this).target_ }
 
     #[inline]
     pub unsafe fn frequency(this: *const Self) -> f32 { (*this).frequency_ }
@@ -258,185 +262,41 @@ impl ProxyFeedback {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SingleValueFeedback_BinaryOperationHint_1 {
+pub struct compiler_SingleValueFeedback_e38bb<const K: u32> {
     pub kind_: ProcessedFeedback_Kind,
     pub slot_kind_: FeedbackSlotKind,
-    pub value_: BinaryOperationHint,
+    pub value_: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SingleValueFeedback_CompareOperationHint_3 {
-    pub kind_: ProcessedFeedback_Kind,
-    pub slot_kind_: FeedbackSlotKind,
-    pub value_: CompareOperationHint,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SingleValueFeedback_ForInHint_5 {
-    pub kind_: ProcessedFeedback_Kind,
-    pub slot_kind_: FeedbackSlotKind,
-    pub value_: ForInHint,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SingleValueFeedback_SpeculationMode_8 {
+pub struct compiler_SingleValueFeedback_da373<T, const K: u32> {
     pub base: ProcessedFeedback,
-    pub value_: SpeculationMode,
+    pub value_: T,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SingleValueFeedback_Result__9 {
-    pub base: ProcessedFeedback,
-    pub value_: TypeOfFeedback_Result_,
-}
+pub type SingleValueFeedback_OptionalJSObjectRef_7 = compiler_SingleValueFeedback_da373<OptionalRef<JSObjectRef>, 7>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SingleValueFeedback_AllocationSiteRef_10 {
-    pub base: ProcessedFeedback,
-    pub value_: AllocationSiteRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SingleValueFeedback_JSArrayRef_16 {
-    pub base: ProcessedFeedback,
-    pub value_: JSArrayRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SingleValueFeedback_OptionalJSObjectRef_7 {
-    pub base: ProcessedFeedback,
-    pub value_: OptionalJSObjectRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SingleValueFeedback_783f {
-    pub base: ProcessedFeedback,
-    pub value_: RegExpBoilerplateDescriptionRef,
-}
-
-impl SingleValueFeedback_BinaryOperationHint_1 {
+impl<const K: u32> compiler_SingleValueFeedback_e38bb<K> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: BinaryOperationHint, slot_kind: FeedbackSlotKind) {
-        ProcessedFeedback::ctor(this as *mut ProcessedFeedback, 1, slot_kind);
+    pub unsafe fn ctor(this: *mut Self, value: u8, slot_kind: FeedbackSlotKind) {
+        ProcessedFeedback::ctor(this as *mut ProcessedFeedback, K, slot_kind);
         (*this).value_ = value;
     }
+
+    #[inline]
+    pub unsafe fn value(self) -> u8 { self.value_ }
 }
 
-impl SingleValueFeedback_CompareOperationHint_3 {
+impl<T: Copy, const K: u32> compiler_SingleValueFeedback_da373<T, K> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: CompareOperationHint, slot_kind: FeedbackSlotKind) {
-        ProcessedFeedback::ctor(this as *mut ProcessedFeedback, 3, slot_kind);
+    pub unsafe fn ctor(this: *mut Self, value: T, slot_kind: FeedbackSlotKind) {
+        ProcessedFeedback::ctor(this as *mut ProcessedFeedback, K, slot_kind);
         (*this).value_ = value;
     }
-}
 
-impl SingleValueFeedback_ForInHint_5 {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: ForInHint, slot_kind: FeedbackSlotKind) {
-        ProcessedFeedback::ctor(this as *mut ProcessedFeedback, 5, slot_kind);
-        (*this).value_ = value;
-    }
-}
-
-impl SingleValueFeedback_SpeculationMode_8 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: SpeculationMode, slot_kind: FeedbackSlotKind) {
-        ProcessedFeedback::ctor(this as *mut ProcessedFeedback, 8, slot_kind);
-        (*this).value_ = value;
-    }
-}
-
-impl SingleValueFeedback_Result__9 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: TypeOfFeedback_Result_, slot_kind: FeedbackSlotKind) {
-        ProcessedFeedback::ctor(this as *mut ProcessedFeedback, 9, slot_kind);
-        (*this).value_ = value;
-    }
-}
-
-impl SingleValueFeedback_AllocationSiteRef_10 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: AllocationSiteRef, slot_kind: FeedbackSlotKind) {
-        ProcessedFeedback::ctor(this as *mut ProcessedFeedback, 10, slot_kind);
-        (*this).value_ = value;
-    }
-}
-
-impl SingleValueFeedback_JSArrayRef_16 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: JSArrayRef, slot_kind: FeedbackSlotKind) {
-        ProcessedFeedback::ctor(this as *mut ProcessedFeedback, 16, slot_kind);
-        (*this).value_ = value;
-    }
-}
-
-impl SingleValueFeedback_OptionalJSObjectRef_7 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: OptionalJSObjectRef, slot_kind: FeedbackSlotKind) {
-        ProcessedFeedback::ctor(this as *mut ProcessedFeedback, 7, slot_kind);
-        (*this).value_ = value;
-    }
-}
-
-impl SingleValueFeedback_783f {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: RegExpBoilerplateDescriptionRef, slot_kind: FeedbackSlotKind) {
-        ProcessedFeedback::ctor(this as *mut ProcessedFeedback, 15, slot_kind);
-        (*this).value_ = value;
-    }
-}
-
-impl SingleValueFeedback_BinaryOperationHint_1 {
-    #[inline]
-    pub unsafe fn value(self) -> BinaryOperationHint { self.value_ }
-}
-
-impl SingleValueFeedback_CompareOperationHint_3 {
-    #[inline]
-    pub unsafe fn value(self) -> CompareOperationHint { self.value_ }
-}
-
-impl SingleValueFeedback_ForInHint_5 {
-    #[inline]
-    pub unsafe fn value(self) -> ForInHint { self.value_ }
-}
-
-impl SingleValueFeedback_SpeculationMode_8 {
-    #[inline]
-    pub unsafe fn value(self) -> SpeculationMode { self.value_ }
-}
-
-impl SingleValueFeedback_Result__9 {
-    #[inline]
-    pub unsafe fn value(self) -> TypeOfFeedback_Result_ { self.value_ }
-}
-
-impl SingleValueFeedback_AllocationSiteRef_10 {
-    #[inline]
-    pub unsafe fn value(self) -> AllocationSiteRef { self.value_ }
-}
-
-impl SingleValueFeedback_JSArrayRef_16 {
-    #[inline]
-    pub unsafe fn value(self) -> JSArrayRef { self.value_ }
-}
-
-impl SingleValueFeedback_OptionalJSObjectRef_7 {
-    #[inline]
-    pub unsafe fn value(self) -> OptionalJSObjectRef { self.value_ }
-}
-
-impl SingleValueFeedback_783f {
-    #[inline]
-    pub unsafe fn value(self) -> RegExpBoilerplateDescriptionRef { self.value_ }
+    pub unsafe fn value(self) -> T { self.value_ }
 }
 
 #[repr(C)]
@@ -447,7 +307,7 @@ pub struct InstanceOfFeedback {
 
 impl InstanceOfFeedback {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: OptionalJSObjectRef, p2: FeedbackSlotKind) {
+    pub unsafe fn ctor(this: *mut Self, p1: OptionalRef<JSObjectRef>, p2: FeedbackSlotKind) {
         SingleValueFeedback_OptionalJSObjectRef_7::ctor(this as *mut SingleValueFeedback_OptionalJSObjectRef_7, p1, p2);
     }
 }
@@ -455,79 +315,14 @@ impl InstanceOfFeedback {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeOfOpFeedback {
-    pub base: SingleValueFeedback_Result__9,
+    pub base: compiler_SingleValueFeedback_da373<TypeOfFeedback_Result_, 9>,
 }
 
 impl TypeOfOpFeedback {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: TypeOfFeedback_Result_, p2: FeedbackSlotKind) {
-        SingleValueFeedback_Result__9::ctor(this as *mut SingleValueFeedback_Result__9, p1, p2);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LiteralFeedback {
-    pub base: SingleValueFeedback_AllocationSiteRef_10,
-}
-
-impl LiteralFeedback {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: AllocationSiteRef, p2: FeedbackSlotKind) {
-        SingleValueFeedback_AllocationSiteRef_10::ctor(this as *mut SingleValueFeedback_AllocationSiteRef_10, p1, p2);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegExpLiteralFeedback {
-    pub base: SingleValueFeedback_783f,
-}
-
-impl RegExpLiteralFeedback {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: RegExpBoilerplateDescriptionRef, p2: FeedbackSlotKind) {
-        SingleValueFeedback_783f::ctor(this as *mut SingleValueFeedback_783f, p1, p2);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TemplateObjectFeedback {
-    pub base: SingleValueFeedback_JSArrayRef_16,
-}
-
-impl TemplateObjectFeedback {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: JSArrayRef, p2: FeedbackSlotKind) {
-        SingleValueFeedback_JSArrayRef_16::ctor(this as *mut SingleValueFeedback_JSArrayRef_16, p1, p2);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BinaryOperationFeedback {
-    pub base: SingleValueFeedback_BinaryOperationHint_1,
-}
-
-impl BinaryOperationFeedback {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: BinaryOperationHint, p2: FeedbackSlotKind) {
-        SingleValueFeedback_BinaryOperationHint_1::ctor(this as *mut SingleValueFeedback_BinaryOperationHint_1, p1, p2);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CompareOperationFeedback {
-    pub base: SingleValueFeedback_CompareOperationHint_3,
-}
-
-impl CompareOperationFeedback {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: CompareOperationHint, p2: FeedbackSlotKind) {
-        SingleValueFeedback_CompareOperationHint_3::ctor(
-            this as *mut SingleValueFeedback_CompareOperationHint_3,
+        compiler_SingleValueFeedback_da373::<TypeOfFeedback_Result_, 9>::ctor(
+            this as *mut compiler_SingleValueFeedback_da373<TypeOfFeedback_Result_, 9>,
             p1,
             p2,
         );
@@ -536,26 +331,107 @@ impl CompareOperationFeedback {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct LiteralFeedback {
+    pub base: compiler_SingleValueFeedback_da373<AllocationSiteRef, 10>,
+}
+
+impl LiteralFeedback {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, p1: AllocationSiteRef, p2: FeedbackSlotKind) {
+        compiler_SingleValueFeedback_da373::<AllocationSiteRef, 10>::ctor(
+            this as *mut compiler_SingleValueFeedback_da373<AllocationSiteRef, 10>,
+            p1,
+            p2,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegExpLiteralFeedback {
+    pub base: compiler_SingleValueFeedback_da373<RegExpBoilerplateDescriptionRef, 15>,
+}
+
+impl RegExpLiteralFeedback {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, p1: RegExpBoilerplateDescriptionRef, p2: FeedbackSlotKind) {
+        compiler_SingleValueFeedback_da373::<RegExpBoilerplateDescriptionRef, 15>::ctor(
+            this as *mut compiler_SingleValueFeedback_da373<RegExpBoilerplateDescriptionRef, 15>,
+            p1,
+            p2,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TemplateObjectFeedback {
+    pub base: compiler_SingleValueFeedback_da373<JSArrayRef, 16>,
+}
+
+impl TemplateObjectFeedback {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, p1: JSArrayRef, p2: FeedbackSlotKind) {
+        compiler_SingleValueFeedback_da373::<JSArrayRef, 16>::ctor(
+            this as *mut compiler_SingleValueFeedback_da373<JSArrayRef, 16>,
+            p1,
+            p2,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BinaryOperationFeedback {
+    pub base: compiler_SingleValueFeedback_e38bb<1>,
+}
+
+impl BinaryOperationFeedback {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, p1: BinaryOperationHint, p2: FeedbackSlotKind) {
+        compiler_SingleValueFeedback_e38bb::<1>::ctor(this as *mut compiler_SingleValueFeedback_e38bb<1>, p1, p2);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CompareOperationFeedback {
+    pub base: compiler_SingleValueFeedback_e38bb<3>,
+}
+
+impl CompareOperationFeedback {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, p1: CompareOperationHint, p2: FeedbackSlotKind) {
+        compiler_SingleValueFeedback_e38bb::<3>::ctor(this as *mut compiler_SingleValueFeedback_e38bb<3>, p1, p2);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct ForInFeedback {
-    pub base: SingleValueFeedback_ForInHint_5,
+    pub base: compiler_SingleValueFeedback_e38bb<5>,
 }
 
 impl ForInFeedback {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: ForInHint, p2: FeedbackSlotKind) {
-        SingleValueFeedback_ForInHint_5::ctor(this as *mut SingleValueFeedback_ForInHint_5, p1, p2);
+        compiler_SingleValueFeedback_e38bb::<5>::ctor(this as *mut compiler_SingleValueFeedback_e38bb<5>, p1, p2);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpLoopFeedback {
-    pub base: SingleValueFeedback_SpeculationMode_8,
+    pub base: compiler_SingleValueFeedback_da373<SpeculationMode, 8>,
 }
 
 impl JumpLoopFeedback {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: SpeculationMode, p2: FeedbackSlotKind) {
-        SingleValueFeedback_SpeculationMode_8::ctor(this as *mut SingleValueFeedback_SpeculationMode_8, p1, p2);
+        compiler_SingleValueFeedback_da373::<SpeculationMode, 8>::ctor(
+            this as *mut compiler_SingleValueFeedback_da373<SpeculationMode, 8>,
+            p1,
+            p2,
+        );
     }
 }

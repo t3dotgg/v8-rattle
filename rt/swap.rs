@@ -219,19 +219,16 @@ pub unsafe fn code_of(f: unsafe fn(usize) -> usize) -> usize {
 }
 
 /// Destroys the object when the program ends.
-pub unsafe fn at_exit<T: crate::Destroy>(object: *mut T) {
-    // C can't call a generic function: that finds its types with what Rattle has in r10.
-    struct Row(unsafe fn(usize), usize);
+pub unsafe fn at_exit<T>(object: *mut T, destroy: unsafe fn(*mut T)) {
+    // C can't call `destroy` itself: that may find its types with what Rattle has in r10.
+    struct Row(unsafe fn(*mut c_void), *mut c_void);
     unsafe fn run(row: usize) -> usize {
         let row = row as *const Row;
         ((*row).0)((*row).1);
         0
     }
-    unsafe fn destroy<T: crate::Destroy>(object: usize) {
-        T::destroy(object as *mut T);
-    }
     let row = operator_new(size_of::<Row>()).cast::<Row>();
-    row.write(Row(destroy::<T>, object as usize));
+    row.write(Row(crate::same_bytes(destroy), object.cast()));
     code_in::<unsafe fn(usize, usize, usize) -> usize>(helper(3))(code_of(run), row as usize, 0);
 }
 

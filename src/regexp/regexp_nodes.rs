@@ -4,16 +4,16 @@
 //
 // From src/regexp/regexp-nodes.h
 
-use crate::src::base::bounds::IsInRange_i32_i32;
+use crate::src::base::bounds::base_IsInRange_T_T_T_20_45e13;
+use crate::src::base::flags::Flags;
 use crate::src::base::numerics::safe_conversions::saturated_cast_u8_SaturationDefaultLimits_i32;
 use crate::src::codegen::label::Label;
 use crate::src::common::globals::kMinInt;
-use crate::src::copies::base::flags::Flags;
 use crate::src::execution::isolate::Isolate;
 use crate::src::regexp::regexp_ast::{Capture, ClassRanges, TextElement};
 use crate::src::regexp::regexp_compiler::{BoyerMooreLookahead, Compiler, QuickCheckDetails, Trace};
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_list::{ZoneList_Guard_ptr, ZoneList_GuardedAlternative, ZoneList_TextElement};
+use crate::src::zone::zone_list::ZoneList;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -234,7 +234,7 @@ pub struct Node {
     pub vptr: *const rt::Table,
     pub replacement_: *mut Node,
     pub label_: Label,
-    pub flags_: Flags,
+    pub flags_: Flags<i32, i32>,
     pub on_work_list_: bool,
     pub info_: NodeInfo,
     // Saved values for EatsAtLeast results, to avoid recomputation. Filled in
@@ -282,7 +282,7 @@ pub static Node_VTABLE: rt::Const<(rt::VTable<Node_vtable>,)> = rt::Const::new((
 
 impl Node {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, flags: Flags, zone: *mut Zone) {
+    pub unsafe fn ctor(this: *mut Self, flags: Flags<i32, i32>, zone: *mut Zone) {
         (*this).vptr = &raw const Node_VTABLE.0.0.slots as *const rt::Table;
         (*this).replacement_ = std::ptr::null_mut::<Self>();
         (*this).label_ = Label::new();
@@ -428,7 +428,7 @@ impl Node {
     pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone_ }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<i32, i32> { (*this).flags_ }
 
     #[inline]
     pub unsafe fn IsBacktrack(this: *const Self) -> bool { false }
@@ -510,7 +510,7 @@ impl SeqNode {
     pub unsafe fn dtor(this: *mut Self) { Node::dtor(this as *mut Node); }
 
     #[inline]
-    pub unsafe fn new(on_success: *mut Node, flags: Flags) -> Self {
+    pub unsafe fn new(on_success: *mut Node, flags: Flags<i32, i32>) -> Self {
         let mut this = Self { base: rt::room!(Node), on_success_: std::ptr::null_mut::<Node>() };
         Node::ctor(&raw mut this as *mut Node, flags, Node::zone(on_success));
         this.base.vptr = &raw const SeqNode_VTABLE.0.0.slots as *const rt::Table;
@@ -648,7 +648,7 @@ impl ActionNode {
 
     #[inline]
     pub unsafe fn Mentions(this: *const Self, reg: i32) -> bool {
-        IsInRange_i32_i32(reg, Self::register_from(this), Self::register_to(this))
+        base_IsInRange_T_T_T_20_45e13(reg, Self::register_from(this), Self::register_to(this))
     }
 
     #[inline]
@@ -681,7 +681,7 @@ impl ActionNode {
     pub unsafe fn register_to(this: *const Self) -> i32 { (*(*this).data_.u_simple()).register_to }
 
     #[inline]
-    pub unsafe fn new(action_type: ActionNode_ActionType, on_success: *mut Node, flags: Flags) -> Self {
+    pub unsafe fn new(action_type: ActionNode_ActionType, on_success: *mut Node, flags: Flags<i32, i32>) -> Self {
         let mut this = Self {
             base: SeqNode::new(on_success, flags),
             data_: rt::room!(ActionNode_Union),
@@ -696,7 +696,7 @@ impl ActionNode {
         this: *mut Self,
         action_type: ActionNode_ActionType,
         on_success: *mut Node,
-        flags: Flags,
+        flags: Flags<i32, i32>,
         from: i32,
         to: i32,
         value: i32,
@@ -771,7 +771,7 @@ pub struct ActionNode_Union_Struct_584 {
 #[derive(Clone, Copy)]
 pub struct TextNode {
     pub base: SeqNode,
-    pub elms_: *mut ZoneList_TextElement,
+    pub elms_: *mut ZoneList<TextElement>,
     pub read_backward_: bool,
 }
 
@@ -836,10 +836,10 @@ impl TextNode {
 
     #[inline]
     pub unsafe fn new(
-        elms: *mut ZoneList_TextElement,
+        elms: *mut ZoneList<TextElement>,
         read_backward: bool,
         on_success: *mut Node,
-        flags: Flags,
+        flags: Flags<i32, i32>,
     ) -> Self {
         let mut this = Self { base: SeqNode::new(on_success, flags), elms_: elms, read_backward_: read_backward };
         this.base.base.vptr = &raw const TextNode_VTABLE.0.0.slots as *const rt::Table;
@@ -852,20 +852,27 @@ impl TextNode {
         that: *mut ClassRanges,
         read_backward: bool,
         on_success: *mut Node,
-        flags: Flags,
+        flags: Flags<i32, i32>,
     ) {
         *(this as *mut SeqNode) = SeqNode::new(on_success, flags);
         (*this).base.base.vptr = &raw const TextNode_VTABLE.0.0.slots as *const rt::Table;
-        (*this).elms_ = Zone::New_2fee(Node::zone(this as *const Node), &mut 1, &mut Node::zone(this as *const Node));
+        (*this).elms_ = Zone::internal_New_T_102_41a51::<ZoneList<TextElement>>(
+            Node::zone(this as *const Node),
+            ZoneList::<TextElement>::new_i32(1, Node::zone(this as *const Node)),
+        );
         (*this).read_backward_ = read_backward;
-        ZoneList_TextElement::Add((*this).elms_, &TextElement::FromClassRanges(that), Node::zone(this as *const Node));
+        ZoneList::<TextElement>::internal_Add_T_Zone_ptr_a1ac3(
+            (*this).elms_,
+            &TextElement::FromClassRanges(that),
+            Node::zone(this as *const Node),
+        );
     }
 
     #[inline]
     pub unsafe fn AsTextNode(this: *mut Self) -> *mut Self { this }
 
     #[inline]
-    pub unsafe fn elements(this: *mut Self) -> *mut ZoneList_TextElement { (*this).elms_ }
+    pub unsafe fn elements(this: *mut Self) -> *mut ZoneList<TextElement> { (*this).elms_ }
 
     #[inline]
     pub unsafe fn read_backward(this: *const Self) -> bool { (*this).read_backward_ }
@@ -958,42 +965,33 @@ impl AssertionNode {
     pub const AFTER_NEWLINE: AssertionNode_AssertionType = 4;
 
     #[inline]
-    pub unsafe fn AtEnd(mut on_success: *mut Node, mut flags: Flags) -> *mut Self {
-        Zone::New_AssertionNode_4db3(Node::zone(on_success), &mut Self::AT_END, &raw mut on_success, &raw mut flags)
+    pub unsafe fn AtEnd(on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+        Zone::internal_New_T_102_41a51::<Self>(Node::zone(on_success), Self::new(Self::AT_END, on_success, flags))
     }
 
     #[inline]
-    pub unsafe fn AtStart(mut on_success: *mut Node, mut flags: Flags) -> *mut Self {
-        Zone::New_AssertionNode_4db3(Node::zone(on_success), &mut Self::AT_START, &raw mut on_success, &raw mut flags)
+    pub unsafe fn AtStart(on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+        Zone::internal_New_T_102_41a51::<Self>(Node::zone(on_success), Self::new(Self::AT_START, on_success, flags))
     }
 
     #[inline]
-    pub unsafe fn AtBoundary(mut on_success: *mut Node, mut flags: Flags) -> *mut Self {
-        Zone::New_AssertionNode_4db3(
+    pub unsafe fn AtBoundary(on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+        Zone::internal_New_T_102_41a51::<Self>(Node::zone(on_success), Self::new(Self::AT_BOUNDARY, on_success, flags))
+    }
+
+    #[inline]
+    pub unsafe fn AtNonBoundary(on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+        Zone::internal_New_T_102_41a51::<Self>(
             Node::zone(on_success),
-            &mut Self::AT_BOUNDARY,
-            &raw mut on_success,
-            &raw mut flags,
+            Self::new(Self::AT_NON_BOUNDARY, on_success, flags),
         )
     }
 
     #[inline]
-    pub unsafe fn AtNonBoundary(mut on_success: *mut Node, mut flags: Flags) -> *mut Self {
-        Zone::New_AssertionNode_4db3(
+    pub unsafe fn AfterNewline(on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+        Zone::internal_New_T_102_41a51::<Self>(
             Node::zone(on_success),
-            &mut Self::AT_NON_BOUNDARY,
-            &raw mut on_success,
-            &raw mut flags,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn AfterNewline(mut on_success: *mut Node, mut flags: Flags) -> *mut Self {
-        Zone::New_AssertionNode_4db3(
-            Node::zone(on_success),
-            &mut Self::AFTER_NEWLINE,
-            &raw mut on_success,
-            &raw mut flags,
+            Self::new(Self::AFTER_NEWLINE, on_success, flags),
         )
     }
 
@@ -1010,7 +1008,7 @@ impl AssertionNode {
     pub const kIsWord: AssertionNode_IfPrevious = 1;
 
     #[inline]
-    pub unsafe fn new(t: AssertionNode_AssertionType, on_success: *mut Node, flags: Flags) -> Self {
+    pub unsafe fn new(t: AssertionNode_AssertionType, on_success: *mut Node, flags: Flags<i32, i32>) -> Self {
         let mut this = Self { base: SeqNode::new(on_success, flags), assertion_type_: t };
         this.base.base.vptr = &raw const AssertionNode_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -1089,7 +1087,13 @@ impl BackReferenceNode {
     pub unsafe fn dtor(this: *mut Self) { SeqNode::dtor(this as *mut SeqNode); }
 
     #[inline]
-    pub unsafe fn new(start_reg: i32, end_reg: i32, read_backward: bool, on_success: *mut Node, flags: Flags) -> Self {
+    pub unsafe fn new(
+        start_reg: i32,
+        end_reg: i32,
+        read_backward: bool,
+        on_success: *mut Node,
+        flags: Flags<i32, i32>,
+    ) -> Self {
         let mut this = Self {
             base: SeqNode::new(on_success, flags),
             start_reg_: start_reg,
@@ -1188,7 +1192,7 @@ impl UnanchoredAdvanceNode {
     pub unsafe fn dtor(this: *mut Self) { SeqNode::dtor(this as *mut SeqNode); }
 
     #[inline]
-    pub unsafe fn new(on_success: *mut Node, flags: Flags) -> Self {
+    pub unsafe fn new(on_success: *mut Node, flags: Flags<i32, i32>) -> Self {
         let mut this = Self { base: SeqNode::new(on_success, flags) };
         this.base.base.vptr = &raw const UnanchoredAdvanceNode_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -1274,7 +1278,7 @@ impl EndNode {
     pub const NEGATIVE_SUBMATCH_SUCCESS: EndNode_Action = 2;
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, action: EndNode_Action, flags: Flags, zone: *mut Zone) {
+    pub unsafe fn ctor(this: *mut Self, action: EndNode_Action, flags: Flags<i32, i32>, zone: *mut Zone) {
         Node::ctor(this as *mut Node, flags, zone);
         (*this).base.vptr = &raw const EndNode_VTABLE.0.0.slots as *const rt::Table;
         (*this).action_ = action;
@@ -1389,7 +1393,7 @@ impl NegativeSubmatchSuccess {
         position_reg: i32,
         clear_capture_count: i32,
         clear_capture_start: i32,
-        flags: Flags,
+        flags: Flags<i32, i32>,
         zone: *mut Zone,
     ) -> Self {
         let mut this = Self {
@@ -1445,27 +1449,27 @@ pub struct GuardedAlternative {
     pub node_: *mut Node,
     // TODO(pthier): There are currently no uses of multiple guards. Consider
     // removing the ZoneList.
-    pub guards_: *mut ZoneList_Guard_ptr,
+    pub guards_: *mut ZoneList<*mut Guard>,
 }
 
 impl GuardedAlternative {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
-        Self { node_: node, guards_: std::ptr::null_mut::<ZoneList_Guard_ptr>() }
+        Self { node_: node, guards_: std::ptr::null_mut::<ZoneList<*mut Guard>>() }
     }
 
     #[inline]
     pub unsafe fn node(self) -> *mut Node { self.node_ }
 
     #[inline]
-    pub unsafe fn guards(self) -> *const ZoneList_Guard_ptr { self.guards_ }
+    pub unsafe fn guards(self) -> *const ZoneList<*mut Guard> { self.guards_ }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ChoiceNode {
     pub base: Node,
-    pub alternatives_: *mut ZoneList_GuardedAlternative,
+    pub alternatives_: *mut ZoneList<GuardedAlternative>,
     // If true, this node is never checked at the start of the input.
     // Allows a new trace to start with at_start() set to false.
     pub not_at_start_: bool,
@@ -1538,16 +1542,19 @@ impl ChoiceNode {
     pub unsafe fn dtor(this: *mut Self) { Node::dtor(this as *mut Node); }
 
     #[inline]
-    pub unsafe fn new(mut expected_size: i32, flags: Flags, mut zone: *mut Zone) -> Self {
+    pub unsafe fn new(expected_size: i32, flags: Flags<i32, i32>, zone: *mut Zone) -> Self {
         let mut this = Self {
             base: rt::room!(Node),
-            alternatives_: std::ptr::null_mut::<ZoneList_GuardedAlternative>(),
+            alternatives_: std::ptr::null_mut::<ZoneList<GuardedAlternative>>(),
             not_at_start_: false,
             being_calculated_: false,
         };
         Node::ctor(&raw mut this as *mut Node, flags, zone);
         this.base.vptr = &raw const ChoiceNode_VTABLE.0.0.slots as *const rt::Table;
-        this.alternatives_ = Zone::New_c266(zone, &raw mut expected_size, &raw mut zone);
+        this.alternatives_ = Zone::internal_New_T_102_41a51::<ZoneList<GuardedAlternative>>(
+            zone,
+            ZoneList::<GuardedAlternative>::new_i32(expected_size, zone),
+        );
         this.not_at_start_ = false;
         this.being_calculated_ = false;
         this
@@ -1558,11 +1565,15 @@ impl ChoiceNode {
 
     #[inline]
     pub unsafe fn AddAlternative(this: *mut Self, node: GuardedAlternative) {
-        ZoneList_GuardedAlternative::Add(Self::alternatives(this), &raw const node, Node::zone(this as *const Node));
+        ZoneList::<GuardedAlternative>::internal_Add_T_Zone_ptr_a1ac3(
+            Self::alternatives(this),
+            &raw const node,
+            Node::zone(this as *const Node),
+        );
     }
 
     #[inline]
-    pub unsafe fn alternatives(this: *mut Self) -> *mut ZoneList_GuardedAlternative { (*this).alternatives_ }
+    pub unsafe fn alternatives(this: *mut Self) -> *mut ZoneList<GuardedAlternative> { (*this).alternatives_ }
 
     #[inline]
     pub unsafe fn not_at_start(this: *const Self) -> bool { (*this).not_at_start_ }
@@ -1658,7 +1669,7 @@ impl NegativeLookaroundChoiceNode {
         this: *mut Self,
         this_must_fail: GuardedAlternative,
         then_do_this: GuardedAlternative,
-        flags: Flags,
+        flags: Flags<i32, i32>,
         zone: *mut Zone,
     ) {
         let made_1 = ChoiceNode::new(2, flags, zone);
@@ -1697,13 +1708,13 @@ impl NegativeLookaroundChoiceNode {
 
     #[inline]
     pub unsafe fn lookaround_node(this: *mut Self) -> *mut Node {
-        (*ZoneList_GuardedAlternative::at(ChoiceNode::alternatives(this as *mut ChoiceNode), Self::kLookaroundIndex))
+        (*ZoneList::<GuardedAlternative>::at(ChoiceNode::alternatives(this as *mut ChoiceNode), Self::kLookaroundIndex))
             .node()
     }
 
     #[inline]
     pub unsafe fn continue_node(this: *mut Self) -> *mut Node {
-        (*ZoneList_GuardedAlternative::at(ChoiceNode::alternatives(this as *mut ChoiceNode), Self::kContinueIndex))
+        (*ZoneList::<GuardedAlternative>::at(ChoiceNode::alternatives(this as *mut ChoiceNode), Self::kContinueIndex))
             .node()
     }
 
@@ -1800,7 +1811,12 @@ impl LoopChoiceNode {
     pub unsafe fn dtor(this: *mut Self) { ChoiceNode::dtor(this as *mut ChoiceNode); }
 
     #[inline]
-    pub unsafe fn new(body_can_be_zero_length: bool, read_backward: bool, flags: Flags, zone: *mut Zone) -> Self {
+    pub unsafe fn new(
+        body_can_be_zero_length: bool,
+        read_backward: bool,
+        flags: Flags<i32, i32>,
+        zone: *mut Zone,
+    ) -> Self {
         let mut this = Self {
             base: ChoiceNode::new(2, flags, zone),
             loop_node_: std::ptr::null_mut::<Node>(),
@@ -1833,7 +1849,7 @@ impl LoopChoiceNode {
     pub unsafe fn FixedLengthBodyIterationLength(this: *mut Self) -> i32 {
         ChoiceNode::FixedLengthLoopLengthForAlternative(
             this as *mut ChoiceNode,
-            ZoneList_GuardedAlternative::at(ChoiceNode::alternatives(this as *mut ChoiceNode), 0),
+            ZoneList::<GuardedAlternative>::at(ChoiceNode::alternatives(this as *mut ChoiceNode), 0),
         )
     }
 

@@ -3,7 +3,8 @@
 //
 // From third_party/icu/source/common/unicode/char16ptr.h
 
-use crate::src::copies::lib::string_view::u16string_view;
+use crate::lib::__string::char_traits::char_traits_u16;
+use crate::lib::string_view::basic_string_view;
 
 // *
 // const char16_t * wrapper with implicit conversion from distinct but bit-compatible pointer types.
@@ -53,12 +54,16 @@ pub unsafe fn toUCharPtr(p: *const u16) -> *const u16 {
 // Pass-through overload.
 // @internal
 #[inline]
-pub unsafe fn toU16StringView(sv: u16string_view) -> u16string_view { sv }
+pub unsafe fn toU16StringView(sv: basic_string_view<u16, char_traits_u16>) -> basic_string_view<u16, char_traits_u16> {
+    sv
+}
 
 // *
 // Pass-through overload.
 // @internal
 #[inline]
-pub unsafe fn toU16StringViewNullable_u16_array_void(text: *const [u16; 21]) -> u16string_view {
-    toU16StringView(u16string_view::new(text as *const u16))
+pub unsafe fn toU16StringViewNullable_u16_array_void(
+    text: *const [u16; 21],
+) -> basic_string_view<u16, char_traits_u16> {
+    toU16StringView(basic_string_view::<u16, char_traits_u16>::new_u16_ptr(text as *const u16))
 }

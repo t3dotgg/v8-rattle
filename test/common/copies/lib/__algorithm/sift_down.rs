@@ -9,8 +9,7 @@
 // From third_party/libc++/src/include/__algorithm/sift_down.h
 
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::__utility::pair::pair_i32_i32;
-use crate::src::copies::lib::__utility::pair::{pair_i32_u32, pair_u32_u32};
+use crate::lib::__utility::pair::pair;
 use crate::tools::wasm::module_inspector::{
     InstructionStatistics_Entry, InstructionStatistics_WriteTo_Lambda_148, InstructionStatistics_WriteTo_Lambda_205,
 };
@@ -44,12 +43,14 @@ pub unsafe fn __sift_down_f08c(
         // we are, __start is larger than its largest child
         return;
     }
-    let top =
-        *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_0_Entry_ptr_ref_117_46a60(__first.offset(__start));
+    let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(
+        __first.offset(__start),
+    );
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        *__first.offset(__start) =
-            *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_0_Entry_ptr_ref_117_46a60(__first.offset(child));
+        *__first.offset(__start) = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
+            InstructionStatistics_Entry,
+        >(__first.offset(child));
         __start = child;
         if __len.wrapping_sub(2) / 2 < child {
             break;
@@ -75,7 +76,7 @@ pub unsafe fn __sift_down_f08c(
 
 #[inline]
 pub unsafe fn __sift_down_016c(
-    __first: *mut pair_i32_i32,
+    __first: *mut pair<i32, i32>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
     __len: isize,
     mut __start: isize,
@@ -90,8 +91,8 @@ pub unsafe fn __sift_down_016c(
     if child.wrapping_add(1) < __len
         && InstructionStatistics_WriteTo_Lambda_205::call(
             __comp,
-            pair_i32_u32::new_i32_i32_0(*__first.offset(child)),
-            pair_i32_u32::new_i32_i32_0(*__first.offset(child.wrapping_add(1))),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first.offset(child)),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first.offset(child.wrapping_add(1))),
         )
     {
         // right-child exists and is greater than left-child
@@ -100,18 +101,18 @@ pub unsafe fn __sift_down_016c(
     // check if we are in heap-order
     if InstructionStatistics_WriteTo_Lambda_205::call(
         __comp,
-        pair_i32_u32::new_i32_i32_0(*__first.offset(child)),
-        pair_i32_u32::new_i32_i32_0(*__first.offset(__start)),
+        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first.offset(child)),
+        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first.offset(__start)),
     ) {
         // we are, __start is larger than its largest child
         return;
     }
-    let mut top = *_IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_0(__first.offset(__start));
+    let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(__first.offset(__start));
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(
+        pair::<i32, i32>::__Cr_op_assign_T_a1b69(
             __first.offset(__start),
-            _IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_0(__first.offset(child)),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(__first.offset(child)),
         );
         __start = child;
         if __len.wrapping_sub(2) / 2 < child {
@@ -122,8 +123,8 @@ pub unsafe fn __sift_down_016c(
         if child.wrapping_add(1) < __len
             && InstructionStatistics_WriteTo_Lambda_205::call(
                 __comp,
-                pair_i32_u32::new_i32_i32_0(*__first.offset(child)),
-                pair_i32_u32::new_i32_i32_0(*__first.offset(child.wrapping_add(1))),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first.offset(child)),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first.offset(child.wrapping_add(1))),
             )
         {
             // right-child exists and is greater than left-child
@@ -131,18 +132,18 @@ pub unsafe fn __sift_down_016c(
         }
         if InstructionStatistics_WriteTo_Lambda_205::call(
             __comp,
-            pair_i32_u32::new_i32_i32_0(*__first.offset(child)),
-            pair_i32_u32::new_i32_i32_0(top),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first.offset(child)),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(top),
         ) {
             break;
         }
     }
-    pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(__first.offset(__start), &raw mut top);
+    pair::<i32, i32>::__Cr_op_assign_T_a1b69(__first.offset(__start), &raw mut top);
 }
 
 #[inline]
 pub unsafe fn __sift_down_078c(
-    __first: *mut pair_u32_u32,
+    __first: *mut pair<u32, u32>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
     __len: isize,
     mut __start: isize,
@@ -168,12 +169,12 @@ pub unsafe fn __sift_down_078c(
         // we are, __start is larger than its largest child
         return;
     }
-    let mut top = *_IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_0(__first.offset(__start));
+    let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(__first.offset(__start));
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(
+        pair::<u32, u32>::__Cr_op_assign_T_a1b69(
             __first.offset(__start),
-            _IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_0(__first.offset(child)),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(__first.offset(child)),
         );
         __start = child;
         if __len.wrapping_sub(2) / 2 < child {
@@ -194,7 +195,7 @@ pub unsafe fn __sift_down_078c(
             break;
         }
     }
-    pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(__first.offset(__start), &raw mut top);
+    pair::<u32, u32>::__Cr_op_assign_T_a1b69(__first.offset(__start), &raw mut top);
 }
 
 #[inline]
@@ -217,7 +218,7 @@ pub unsafe fn __floyd_sift_down_bd4d(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        *hole = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_ref_0_Entry_ptr_ref_117_d7525(child_i);
+        *hole = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(child_i);
         hole = child_i;
         // if __hole is now a leaf, we're done
         if child > __len.wrapping_sub(2) / 2 {
@@ -228,10 +229,10 @@ pub unsafe fn __floyd_sift_down_bd4d(
 
 #[inline]
 pub unsafe fn __floyd_sift_down_ce16(
-    __first: *mut pair_i32_i32,
+    __first: *mut pair<i32, i32>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
     __len: isize,
-) -> *mut pair_i32_i32 {
+) -> *mut pair<i32, i32> {
     let mut hole = __first;
     let mut child_i = __first;
     let mut child: isize = 0;
@@ -241,8 +242,8 @@ pub unsafe fn __floyd_sift_down_ce16(
         if child.wrapping_add(1) < __len
             && InstructionStatistics_WriteTo_Lambda_205::call(
                 __comp,
-                pair_i32_u32::new_i32_i32_0(*child_i),
-                pair_i32_u32::new_i32_i32_0(*child_i.add(1)),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*child_i),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*child_i.add(1)),
             )
         {
             // right-child exists and is greater than left-child
@@ -250,9 +251,9 @@ pub unsafe fn __floyd_sift_down_ce16(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(
+        pair::<i32, i32>::__Cr_op_assign_T_a1b69(
             hole,
-            _IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_ref_0(child_i),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(child_i),
         );
         hole = child_i;
         // if __hole is now a leaf, we're done
@@ -264,10 +265,10 @@ pub unsafe fn __floyd_sift_down_ce16(
 
 #[inline]
 pub unsafe fn __floyd_sift_down_9e70(
-    __first: *mut pair_u32_u32,
+    __first: *mut pair<u32, u32>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
     __len: isize,
-) -> *mut pair_u32_u32 {
+) -> *mut pair<u32, u32> {
     let mut hole = __first;
     let mut child_i = __first;
     let mut child: isize = 0;
@@ -282,9 +283,9 @@ pub unsafe fn __floyd_sift_down_9e70(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(
+        pair::<u32, u32>::__Cr_op_assign_T_a1b69(
             hole,
-            _IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_ref_0(child_i),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(child_i),
         );
         hole = child_i;
         // if __hole is now a leaf, we're done

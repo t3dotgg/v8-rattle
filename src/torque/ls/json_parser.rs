@@ -4,30 +4,27 @@
 //
 // From src/torque/ls/json-parser.cc, src/torque/ls/json-parser.h
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_ParseResult_0, __optional_move_base_TorqueMessage_0,
+};
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{
+    JsonArray, __Cr_vector_pair_string_JsonValue_37168, vector_Symbol_ptr, vector_TorqueMessage,
+};
 use crate::lib::ctype::{isdigit, isspace, isxdigit};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::map::JsonObject;
 use crate::lib::string::string;
+use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::torque::copies::lib::__optional::optional::{
-    optional_ParseResult, optional_Symbol_ptr, optional_TorqueMessage,
-};
-use crate::src::torque::copies::lib::__utility::pair::pair_string_JsonValue;
-use crate::src::torque::copies::lib::__vector::vector::{
-    JsonArray, vector_Symbol_ptr, vector_TorqueMessage, vector_pair_string_JsonValue,
-};
-use crate::src::torque::copies::lib::initializer_list::{initializer_list_Rule, initializer_list_Symbol_ptr};
-use crate::src::torque::copies::lib::map::JsonObject;
-use crate::src::torque::copies::src::base::contextual::{
-    ContextualVariable_CurrentSourceFile_SourceId_Scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope,
-    ContextualVariable_TorqueMessages_aba8, ContextualVariable_TorqueMessages_aba8_Scope,
-};
 use crate::src::torque::earley_parser::{
     DefaultAction, Grammar, ParseResult, ParseResultHolderBase_TypeId, ParseResultIterator, Rule, Symbol,
     parse_result_holder_base_type_id,
 };
 use crate::src::torque::ls::json::JsonValue;
-use crate::src::torque::source_positions::SourceFileMap;
-use crate::src::torque::utils::{StringLiteralUnquote, TorqueAbortCompilation};
+use crate::src::torque::source_positions::{CurrentSourceFile, SourceFileMap, SourceId};
+use crate::src::torque::utils::{StringLiteralUnquote, TorqueAbortCompilation, TorqueMessage, TorqueMessages};
 use crate::third_party::libc__::src::src::string::stod;
 
 pub static ParseResultHolder_JsonValue_id: rt::Const<ParseResultHolderBase_TypeId> =
@@ -42,11 +39,14 @@ pub static ParseResultHolder_JsonArray_id: rt::Const<ParseResultHolderBase_TypeI
 pub static ParseResultHolder_vector_pair_string_JsonValue_id: rt::Const<ParseResultHolderBase_TypeId> =
     rt::Const::new(parse_result_holder_base_type_id::kStdVectorOfJsonMember);
 
-pub unsafe fn MakeBoolLiteral_0(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
+pub unsafe fn MakeBoolLiteral_0(
+    ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    child_results: *mut ParseResultIterator,
+) {
     *ret = {
         rt::temp!(t_1, JsonValue);
         rt::temp!(t_2, ParseResult);
-        optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
+        __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
             *t_2.p() = ParseResult::new_JsonValue({
                 JsonValue::From_bool(t_1.p(), false);
                 t_1.live()
@@ -56,11 +56,14 @@ pub unsafe fn MakeBoolLiteral_0(ret: *mut optional_ParseResult, child_results: *
     };
 }
 
-pub unsafe fn MakeBoolLiteral_1(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
+pub unsafe fn MakeBoolLiteral_1(
+    ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    child_results: *mut ParseResultIterator,
+) {
     *ret = {
         rt::temp!(t_1, JsonValue);
         rt::temp!(t_2, ParseResult);
-        optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
+        __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
             *t_2.p() = ParseResult::new_JsonValue({
                 JsonValue::From_bool(t_1.p(), true);
                 t_1.live()
@@ -70,7 +73,10 @@ pub unsafe fn MakeBoolLiteral_1(ret: *mut optional_ParseResult, child_results: *
     };
 }
 
-pub unsafe fn MakeNullLiteral(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
+pub unsafe fn MakeNullLiteral(
+    ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    child_results: *mut ParseResultIterator,
+) {
     rt::local!(result, JsonValue);
     JsonValue::ctor(result);
     let _result = rt::guard(result);
@@ -78,7 +84,7 @@ pub unsafe fn MakeNullLiteral(ret: *mut optional_ParseResult, child_results: *mu
     *ret = {
         rt::temp!(t_1, JsonValue);
         rt::temp!(t_2, ParseResult);
-        optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
+        __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
             *t_2.p() = ParseResult::new_JsonValue({
                 JsonValue::ctor_JsonValue_ref(t_1.p(), result);
                 t_1.live()
@@ -88,15 +94,18 @@ pub unsafe fn MakeNullLiteral(ret: *mut optional_ParseResult, child_results: *mu
     };
 }
 
-pub unsafe fn MakeNumberLiteral(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
+pub unsafe fn MakeNumberLiteral(
+    ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    child_results: *mut ParseResultIterator,
+) {
     let mut number = rt::room!(string);
     ParseResultIterator::NextAs_string(&raw mut number, child_results);
     let _number = rt::guard(&raw mut number);
-    let d = stod(&raw const number, std::ptr::null_mut::<usize>());
+    let d: f64 = stod(&raw const number, std::ptr::null_mut::<usize>());
     *ret = {
         rt::temp!(t_1, JsonValue);
         rt::temp!(t_2, ParseResult);
-        optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
+        __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
             *t_2.p() = ParseResult::new_JsonValue({
                 JsonValue::From(t_1.p(), d);
                 t_1.live()
@@ -106,7 +115,10 @@ pub unsafe fn MakeNumberLiteral(ret: *mut optional_ParseResult, child_results: *
     };
 }
 
-pub unsafe fn MakeStringLiteral(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
+pub unsafe fn MakeStringLiteral(
+    ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    child_results: *mut ParseResultIterator,
+) {
     let mut literal = rt::room!(string);
     ParseResultIterator::NextAs_string(&raw mut literal, child_results);
     let _literal = rt::guard(&raw mut literal);
@@ -114,7 +126,7 @@ pub unsafe fn MakeStringLiteral(ret: *mut optional_ParseResult, child_results: *
         rt::temp!(t_2, string);
         rt::temp!(t_1, JsonValue);
         rt::temp!(t_3, ParseResult);
-        optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
+        __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
             *t_3.p() = ParseResult::new_JsonValue({
                 JsonValue::From_string_ref(t_1.p(), {
                     StringLiteralUnquote(t_2.p(), &raw const literal);
@@ -127,7 +139,10 @@ pub unsafe fn MakeStringLiteral(ret: *mut optional_ParseResult, child_results: *
     };
 }
 
-pub unsafe fn MakeArray(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
+pub unsafe fn MakeArray(
+    ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    child_results: *mut ParseResultIterator,
+) {
     let mut array = rt::room!(JsonArray);
     ParseResultIterator::NextAs_JsonArray(&raw mut array, child_results);
     let _array = rt::guard(&raw mut array);
@@ -135,10 +150,10 @@ pub unsafe fn MakeArray(ret: *mut optional_ParseResult, child_results: *mut Pars
         rt::temp!(t_2, JsonArray);
         rt::temp!(t_1, JsonValue);
         rt::temp!(t_3, ParseResult);
-        optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
+        __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
             *t_3.p() = ParseResult::new_JsonValue({
                 JsonValue::From_JsonArray(t_1.p(), {
-                    *t_2.p() = JsonArray::new_JsonArray_ref(&raw mut array);
+                    *t_2.p() = JsonArray::__Cr_new_T_8c437(&raw mut array);
                     t_2.live()
                 });
                 t_1.live()
@@ -148,9 +163,12 @@ pub unsafe fn MakeArray(ret: *mut optional_ParseResult, child_results: *mut Pars
     };
 }
 
-pub unsafe fn MakeMember(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
-    rt::local!(result, pair_string_JsonValue);
-    pair_string_JsonValue::ctor_431e(result);
+pub unsafe fn MakeMember(
+    ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    child_results: *mut ParseResultIterator,
+) {
+    rt::local!(result, pair<string, JsonValue>);
+    pair::<string, JsonValue>::ctor_431e(result);
     let _result = rt::guard(result);
     let mut key = rt::room!(string);
     ParseResultIterator::NextAs_string(&raw mut key, child_results);
@@ -170,11 +188,11 @@ pub unsafe fn MakeMember(ret: *mut optional_ParseResult, child_results: *mut Par
         });
     }
     *ret = {
-        rt::temp!(t_3, pair_string_JsonValue);
+        rt::temp!(t_3, pair<string, JsonValue>);
         rt::temp!(t_4, ParseResult);
-        optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
+        __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
             *t_4.p() = ParseResult::new_pair_string_JsonValue({
-                pair_string_JsonValue::ctor(t_3.p(), result);
+                pair::<string, JsonValue>::__Cr_ctor_pair_string_JsonValue_ref_eccc6(t_3.p(), result);
                 t_3.live()
             });
             t_4.live()
@@ -182,16 +200,19 @@ pub unsafe fn MakeMember(ret: *mut optional_ParseResult, child_results: *mut Par
     };
 }
 
-pub unsafe fn MakeObject(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
-    let mut members = rt::room!(vector_pair_string_JsonValue);
+pub unsafe fn MakeObject(
+    ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    child_results: *mut ParseResultIterator,
+) {
+    let mut members = rt::room!(__Cr_vector_pair_string_JsonValue_37168);
     ParseResultIterator::NextAs_vector_pair_string_JsonValue(&raw mut members, child_results);
     let _members = rt::guard(&raw mut members);
     rt::local!(object, JsonObject);
     JsonObject::ctor(object);
     let _object = rt::guard(object);
     for member in rt::each(
-        vector_pair_string_JsonValue::begin(&raw mut members).__i_,
-        vector_pair_string_JsonValue::end(&raw mut members).__i_,
+        __Cr_vector_pair_string_JsonValue_37168::begin(&raw mut members).__i_,
+        __Cr_vector_pair_string_JsonValue_37168::end(&raw mut members).__i_,
     ) {
         JsonObject::insert_pair_string_JsonValue_0(object, member);
     }
@@ -199,10 +220,10 @@ pub unsafe fn MakeObject(ret: *mut optional_ParseResult, child_results: *mut Par
         rt::temp!(t_2, JsonObject);
         rt::temp!(t_1, JsonValue);
         rt::temp!(t_3, ParseResult);
-        optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9({
+        __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
             *t_3.p() = ParseResult::new_JsonValue({
                 JsonValue::From_JsonObject(t_1.p(), {
-                    JsonObject::ctor_JsonObject_ref(t_2.p(), object);
+                    JsonObject::ctor_T(t_2.p(), object);
                     t_2.live()
                 });
                 t_1.live()
@@ -345,7 +366,7 @@ impl JsonGrammar {
     #[inline]
     pub unsafe fn MatchDecimalLiteral(pos: *mut *const i8) -> bool {
         let mut current = *pos;
-        let mut found_digit: bool = false;
+        let mut found_digit = false;
         Grammar::MatchString(c"-".as_ptr(), &raw mut current);
         while Grammar::torque_MatchChar_fn_i8_ptr_ptr_7961c(Some(isdigit), &raw mut current) {
             found_digit = true;
@@ -375,6 +396,7 @@ impl JsonGrammar {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         Grammar::ctor(this as *mut Grammar, &raw mut (*this).file);
+
         {
             rt::temp!(t_2, string);
             let mut t_3 = rt::room!([*mut Symbol; 1]);
@@ -382,16 +404,16 @@ impl JsonGrammar {
             rt::temp!(t_4, [Rule; 1]);
             Symbol::ctor(
                 &raw mut (*this).trueLiteral,
-                initializer_list_Rule {
+                initializer_list::<Rule> {
                     __begin_: {
                         *t_4.p() = [Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                vector_Symbol_ptr::__Cr_ctor_T_65955(
                                     t_1.p(),
-                                    initializer_list_Symbol_ptr {
+                                    initializer_list::<*mut Symbol> {
                                         __begin_: {
                                             t_3 = [Grammar::Token(this as *mut Grammar, {
-                                                string::ctor_0(t_2.p(), c"true".as_ptr(), rt::zeroed!(allocator_i8));
+                                                string::ctor_0(t_2.p(), c"true".as_ptr(), rt::zeroed!(allocator<i8>));
                                                 t_2.live()
                                             })];
                                             &raw const t_3
@@ -409,6 +431,7 @@ impl JsonGrammar {
                 },
             );
         }
+
         {
             rt::temp!(t_6, string);
             let mut t_7 = rt::room!([*mut Symbol; 1]);
@@ -416,16 +439,16 @@ impl JsonGrammar {
             rt::temp!(t_8, [Rule; 1]);
             Symbol::ctor(
                 &raw mut (*this).falseLiteral,
-                initializer_list_Rule {
+                initializer_list::<Rule> {
                     __begin_: {
                         *t_8.p() = [Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                vector_Symbol_ptr::__Cr_ctor_T_65955(
                                     t_5.p(),
-                                    initializer_list_Symbol_ptr {
+                                    initializer_list::<*mut Symbol> {
                                         __begin_: {
                                             t_7 = [Grammar::Token(this as *mut Grammar, {
-                                                string::ctor_0(t_6.p(), c"false".as_ptr(), rt::zeroed!(allocator_i8));
+                                                string::ctor_0(t_6.p(), c"false".as_ptr(), rt::zeroed!(allocator<i8>));
                                                 t_6.live()
                                             })];
                                             &raw const t_7
@@ -443,6 +466,7 @@ impl JsonGrammar {
                 },
             );
         }
+
         {
             rt::temp!(t_10, string);
             let mut t_11 = rt::room!([*mut Symbol; 1]);
@@ -450,16 +474,16 @@ impl JsonGrammar {
             rt::temp!(t_12, [Rule; 1]);
             Symbol::ctor(
                 &raw mut (*this).nullLiteral,
-                initializer_list_Rule {
+                initializer_list::<Rule> {
                     __begin_: {
                         *t_12.p() = [Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                vector_Symbol_ptr::__Cr_ctor_T_65955(
                                     t_9.p(),
-                                    initializer_list_Symbol_ptr {
+                                    initializer_list::<*mut Symbol> {
                                         __begin_: {
                                             t_11 = [Grammar::Token(this as *mut Grammar, {
-                                                string::ctor_0(t_10.p(), c"null".as_ptr(), rt::zeroed!(allocator_i8));
+                                                string::ctor_0(t_10.p(), c"null".as_ptr(), rt::zeroed!(allocator<i8>));
                                                 t_10.live()
                                             })];
                                             &raw const t_11
@@ -477,6 +501,7 @@ impl JsonGrammar {
                 },
             );
         }
+
         {
             let mut t_15 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_13, vector_Symbol_ptr);
@@ -485,14 +510,14 @@ impl JsonGrammar {
             rt::temp!(t_17, [Rule; 2]);
             Symbol::ctor(
                 &raw mut (*this).decimalLiteral,
-                initializer_list_Rule {
+                initializer_list::<Rule> {
                     __begin_: {
                         *t_17.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
                                         t_13.p(),
-                                        initializer_list_Symbol_ptr {
+                                        initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_15 = [Grammar::Pattern(
                                                     this as *mut Grammar,
@@ -510,9 +535,9 @@ impl JsonGrammar {
                             ),
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
                                         t_14.p(),
-                                        initializer_list_Symbol_ptr {
+                                        initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_16 = [Grammar::Pattern(
                                                     this as *mut Grammar,
@@ -535,19 +560,20 @@ impl JsonGrammar {
                 },
             );
         }
+
         {
             let mut t_19 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_18, vector_Symbol_ptr);
             rt::temp!(t_20, [Rule; 1]);
             Symbol::ctor(
                 &raw mut (*this).stringLiteral,
-                initializer_list_Rule {
+                initializer_list::<Rule> {
                     __begin_: {
                         *t_20.p() = [Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                vector_Symbol_ptr::__Cr_ctor_T_65955(
                                     t_18.p(),
-                                    initializer_list_Symbol_ptr {
+                                    initializer_list::<*mut Symbol> {
                                         __begin_: {
                                             t_19 = [Grammar::Pattern(
                                                 this as *mut Grammar,
@@ -568,13 +594,14 @@ impl JsonGrammar {
                 },
             );
         }
+
         (*this).elementList = {
             rt::temp!(t_21, string);
             Grammar::List_JsonValue(
                 this as *mut Grammar,
                 &raw mut (*this).value,
-                optional_Symbol_ptr::new_Symbol_ptr_0(Grammar::Token(this as *mut Grammar, {
-                    string::ctor_0(t_21.p(), c",".as_ptr(), rt::zeroed!(allocator_i8));
+                __Cr_optional_15d95::<*mut Symbol>::__Cr_new_T_389_124fd(Grammar::Token(this as *mut Grammar, {
+                    string::ctor_0(t_21.p(), c",".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_21.live()
                 })),
             )
@@ -587,22 +614,22 @@ impl JsonGrammar {
             rt::temp!(t_26, [Rule; 1]);
             Symbol::ctor(
                 &raw mut (*this).array,
-                initializer_list_Rule {
+                initializer_list::<Rule> {
                     __begin_: {
                         *t_26.p() = [Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                vector_Symbol_ptr::__Cr_ctor_T_65955(
                                     t_22.p(),
-                                    initializer_list_Symbol_ptr {
+                                    initializer_list::<*mut Symbol> {
                                         __begin_: {
                                             t_25 = [
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(t_23.p(), c"[".as_ptr(), rt::zeroed!(allocator_i8));
+                                                    string::ctor_0(t_23.p(), c"[".as_ptr(), rt::zeroed!(allocator<i8>));
                                                     t_23.live()
                                                 }),
                                                 (*this).elementList,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(t_24.p(), c"]".as_ptr(), rt::zeroed!(allocator_i8));
+                                                    string::ctor_0(t_24.p(), c"]".as_ptr(), rt::zeroed!(allocator<i8>));
                                                     t_24.live()
                                                 }),
                                             ];
@@ -621,6 +648,7 @@ impl JsonGrammar {
                 },
             );
         }
+
         {
             rt::temp!(t_28, string);
             let mut t_29 = rt::room!([*mut Symbol; 3]);
@@ -628,18 +656,18 @@ impl JsonGrammar {
             rt::temp!(t_30, [Rule; 1]);
             Symbol::ctor(
                 &raw mut (*this).member,
-                initializer_list_Rule {
+                initializer_list::<Rule> {
                     __begin_: {
                         *t_30.p() = [Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                vector_Symbol_ptr::__Cr_ctor_T_65955(
                                     t_27.p(),
-                                    initializer_list_Symbol_ptr {
+                                    initializer_list::<*mut Symbol> {
                                         __begin_: {
                                             t_29 = [
                                                 &raw mut (*this).stringLiteral,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(t_28.p(), c":".as_ptr(), rt::zeroed!(allocator_i8));
+                                                    string::ctor_0(t_28.p(), c":".as_ptr(), rt::zeroed!(allocator<i8>));
                                                     t_28.live()
                                                 }),
                                                 &raw mut (*this).value,
@@ -659,13 +687,14 @@ impl JsonGrammar {
                 },
             );
         }
+
         (*this).memberList = {
             rt::temp!(t_31, string);
             Grammar::List_pair_string_JsonValue(
                 this as *mut Grammar,
                 &raw mut (*this).member,
-                optional_Symbol_ptr::new_Symbol_ptr_0(Grammar::Token(this as *mut Grammar, {
-                    string::ctor_0(t_31.p(), c",".as_ptr(), rt::zeroed!(allocator_i8));
+                __Cr_optional_15d95::<*mut Symbol>::__Cr_new_T_389_124fd(Grammar::Token(this as *mut Grammar, {
+                    string::ctor_0(t_31.p(), c",".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_31.live()
                 })),
             )
@@ -678,22 +707,22 @@ impl JsonGrammar {
             rt::temp!(t_36, [Rule; 1]);
             Symbol::ctor(
                 &raw mut (*this).object,
-                initializer_list_Rule {
+                initializer_list::<Rule> {
                     __begin_: {
                         *t_36.p() = [Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                vector_Symbol_ptr::__Cr_ctor_T_65955(
                                     t_32.p(),
-                                    initializer_list_Symbol_ptr {
+                                    initializer_list::<*mut Symbol> {
                                         __begin_: {
                                             t_35 = [
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(t_33.p(), c"{".as_ptr(), rt::zeroed!(allocator_i8));
+                                                    string::ctor_0(t_33.p(), c"{".as_ptr(), rt::zeroed!(allocator<i8>));
                                                     t_33.live()
                                                 }),
                                                 (*this).memberList,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(t_34.p(), c"}".as_ptr(), rt::zeroed!(allocator_i8));
+                                                    string::ctor_0(t_34.p(), c"}".as_ptr(), rt::zeroed!(allocator<i8>));
                                                     t_34.live()
                                                 }),
                                             ];
@@ -712,6 +741,7 @@ impl JsonGrammar {
                 },
             );
         }
+
         {
             let mut t_46 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_39, vector_Symbol_ptr);
@@ -730,15 +760,15 @@ impl JsonGrammar {
             rt::temp!(t_37, [Rule; 7]);
             Symbol::ctor(
                 &raw mut (*this).value,
-                initializer_list_Rule {
+                initializer_list::<Rule> {
                     __begin_: {
                         {
                             let a_38 = t_37.p() as *mut Rule;
                             *a_38 = Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
                                         t_39.p(),
-                                        initializer_list_Symbol_ptr {
+                                        initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_46 = [&raw mut (*this).trueLiteral];
                                                 &raw const t_46
@@ -751,11 +781,12 @@ impl JsonGrammar {
                                 },
                                 Some(MakeBoolLiteral_1),
                             );
+
                             *a_38.add(1) = Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
                                         t_40.p(),
-                                        initializer_list_Symbol_ptr {
+                                        initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_47 = [&raw mut (*this).falseLiteral];
                                                 &raw const t_47
@@ -768,11 +799,12 @@ impl JsonGrammar {
                                 },
                                 Some(MakeBoolLiteral_0),
                             );
+
                             *a_38.add(2) = Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
                                         t_41.p(),
-                                        initializer_list_Symbol_ptr {
+                                        initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_48 = [&raw mut (*this).nullLiteral];
                                                 &raw const t_48
@@ -785,11 +817,12 @@ impl JsonGrammar {
                                 },
                                 Some(MakeNullLiteral),
                             );
+
                             *a_38.add(3) = Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
                                         t_42.p(),
-                                        initializer_list_Symbol_ptr {
+                                        initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_49 = [&raw mut (*this).decimalLiteral];
                                                 &raw const t_49
@@ -802,11 +835,12 @@ impl JsonGrammar {
                                 },
                                 Some(MakeNumberLiteral),
                             );
+
                             *a_38.add(4) = Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
                                         t_43.p(),
-                                        initializer_list_Symbol_ptr {
+                                        initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_50 = [&raw mut (*this).stringLiteral];
                                                 &raw const t_50
@@ -819,11 +853,12 @@ impl JsonGrammar {
                                 },
                                 Some(MakeStringLiteral),
                             );
+
                             *a_38.add(5) = Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
                                         t_44.p(),
-                                        initializer_list_Symbol_ptr {
+                                        initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_51 = [&raw mut (*this).object];
                                                 &raw const t_51
@@ -836,11 +871,12 @@ impl JsonGrammar {
                                 },
                                 Some(MakeObject),
                             );
+
                             *a_38.add(6) = Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
                                         t_45.p(),
-                                        initializer_list_Symbol_ptr {
+                                        initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_52 = [&raw mut (*this).array];
                                                 &raw const t_52
@@ -860,19 +896,20 @@ impl JsonGrammar {
                 },
             );
         }
+
         {
             let mut t_54 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_53, vector_Symbol_ptr);
             rt::temp!(t_55, [Rule; 1]);
             Symbol::ctor(
                 &raw mut (*this).file,
-                initializer_list_Rule {
+                initializer_list::<Rule> {
                     __begin_: {
                         *t_55.p() = [Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_initializer_list_Symbol_ptr_6b263(
+                                vector_Symbol_ptr::__Cr_ctor_T_65955(
                                     t_53.p(),
-                                    initializer_list_Symbol_ptr {
+                                    initializer_list::<*mut Symbol> {
                                         __begin_: {
                                             t_54 = [&raw mut (*this).value];
                                             &raw const t_54
@@ -890,6 +927,7 @@ impl JsonGrammar {
                 },
             );
         }
+
         Grammar::SetWhitespace(this as *mut Grammar, Some(Self::MatchWhitespace));
     }
 }
@@ -897,22 +935,22 @@ impl JsonGrammar {
 pub unsafe fn ParseJson(ret: *mut JsonParserResult, input: *const string) {
     // Torque needs a CurrentSourceFile scope during parsing.
     // As JSON lives in memory only, an unknown file scope is created.
-    rt::local!(source_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
-    ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
+    rt::local!(source_map_scope, ContextualVariable_Scope<SourceFileMap, SourceFileMap>);
+    ContextualVariable_Scope::<SourceFileMap, SourceFileMap>::ctor_i8_array_ref(
         source_map_scope,
         rt::EMPTY.as_ptr() as *const [i8; 1],
     );
     let _source_map_scope = rt::guard(source_map_scope);
-    rt::local!(messages_scope, ContextualVariable_TorqueMessages_aba8_Scope);
-    ContextualVariable_TorqueMessages_aba8_Scope::ctor(messages_scope);
+    rt::local!(messages_scope, ContextualVariable_Scope<TorqueMessages, vector_TorqueMessage>);
+    ContextualVariable_Scope::<TorqueMessages, vector_TorqueMessage>::base_ctor_39_7a2ca(messages_scope);
     let _messages_scope = rt::guard(messages_scope);
-    rt::local!(unkown_file, ContextualVariable_CurrentSourceFile_SourceId_Scope);
+    rt::local!(unkown_file, ContextualVariable_Scope<CurrentSourceFile, SourceId>);
     {
         rt::temp!(t_1, string);
-        ContextualVariable_CurrentSourceFile_SourceId_Scope::ctor_SourceId(
+        ContextualVariable_Scope::<CurrentSourceFile, SourceId>::ctor_SourceId_ref(
             unkown_file,
             SourceFileMap::AddSource({
-                string::ctor_0(t_1.p(), c"<json>".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"<json>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }),
         );
@@ -925,49 +963,55 @@ pub unsafe fn ParseJson(ret: *mut JsonParserResult, input: *const string) {
             rt::tried!(c"N2v88internal6torque22TorqueAbortCompilationE");
             {
                 rt::temp!(t_3, JsonGrammar);
-                rt::temp!(t_2, optional_ParseResult);
+                rt::temp!(t_2, __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>);
                 JsonValue::op_assign(
                     &raw mut (*ret).value,
-                    ParseResult::Cast_JsonValue(optional_ParseResult::__Cr_op_deref_2d572({
-                        rt::ok!(
-                            Grammar::Parse(
-                                t_2.p(),
-                                {
-                                    JsonGrammar::ctor(t_3.p());
-                                    t_3.live()
-                                } as *mut Grammar,
-                                input
-                            ),
-                            break 'caught
-                        );
-                        t_2.live()
-                    })),
+                    ParseResult::Cast_JsonValue(
+                        __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::__Cr_op_deref_a3bed({
+                            rt::ok!(
+                                Grammar::Parse(
+                                    t_2.p(),
+                                    {
+                                        JsonGrammar::ctor(t_3.p());
+                                        t_3.live()
+                                    } as *mut Grammar,
+                                    input
+                                ),
+                                break 'caught
+                            );
+                            t_2.live()
+                        }),
+                    ),
                 );
             }
             break 'tried;
         }
         if let Some(caught) = rt::caught::<TorqueAbortCompilation>(c"N2v88internal6torque22TorqueAbortCompilationE") {
             rt::check!(
-                !vector_TorqueMessage::__Cr_empty_const_be3f5(ContextualVariable_TorqueMessages_aba8::Get()),
+                !vector_TorqueMessage::empty(
+                    ContextualVariable::<TorqueMessages, vector_TorqueMessage>::base_Get_fa0e3()
+                ),
                 V8_Fatal,
                 c"!TorqueMessages::Get().empty()"
             );
-            optional_TorqueMessage::op_assign_TorqueMessage_ref_0(
+            __Cr_optional_695cf::<TorqueMessage, __optional_move_base_TorqueMessage_0>::op_assign_TorqueMessage_ref_0(
                 &raw mut (*ret).error,
-                vector_TorqueMessage::__Cr_front_77981(ContextualVariable_TorqueMessages_aba8::Get()),
+                vector_TorqueMessage::front(
+                    ContextualVariable::<TorqueMessages, vector_TorqueMessage>::base_Get_fa0e3(),
+                ),
             );
             break 'tried;
         }
         return rt::nothing();
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JsonParserResult {
     pub value: JsonValue,
-    pub error: optional_TorqueMessage,
+    pub error: __Cr_optional_695cf<TorqueMessage, __optional_move_base_TorqueMessage_0>,
 }
 
 impl rt::Destroy for JsonParserResult {
@@ -979,12 +1023,14 @@ impl JsonParserResult {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         JsonValue::ctor(&raw mut (*this).value);
-        (*this).error = optional_TorqueMessage::new();
+        (*this).error = __Cr_optional_695cf::<TorqueMessage, __optional_move_base_TorqueMessage_0>::__Cr_new_5e35f();
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        optional_TorqueMessage::dtor(&raw mut (*this).error);
+        __Cr_optional_695cf::<TorqueMessage, __optional_move_base_TorqueMessage_0>::__Cr_dtor_8dec0(
+            &raw mut (*this).error,
+        );
         JsonValue::dtor(&raw mut (*this).value);
     }
 }

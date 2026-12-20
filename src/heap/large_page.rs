@@ -7,18 +7,19 @@
 
 use crate::include::v8_internal::MB;
 use crate::include::v8_source_location::SourceLocation;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{Executability, page_size};
-use crate::src::copies::base::flags::{Flags_Flag_usize, op_or_Flags_Flag_usize_ref_Flag};
+use crate::src::copies::base::flags::op_or;
 use crate::src::execution::isolate::Isolate;
-use crate::src::heap::base::basic_slot_set::BasicSlotSet_4;
+use crate::src::heap::base::basic_slot_set::{BasicSlotSet, FREE_EMPTY_BUCKETS};
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::base_space::BaseSpace;
 use crate::src::heap::heap::Heap;
-use crate::src::heap::list::ListNode_MutablePage;
-use crate::src::heap::memory_chunk::MemoryChunk;
+use crate::src::heap::list::ListNode;
+use crate::src::heap::memory_chunk::{MemoryChunk, MemoryChunk_Flag};
 use crate::src::heap::mutable_page::MutablePage;
-use crate::src::heap::remembered_set::RememberedSet_3;
+use crate::src::heap::remembered_set::RememberedSet;
 use crate::src::objects::casting::{SbxCast_LargePage_BasePage, SbxCast_LargePage_MutablePage};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged::Tagged_HeapObject;
@@ -40,7 +41,7 @@ impl LargePage {
         area_end: usize,
         reservation: *mut VirtualMemory,
         executable: Executability,
-        trusted_flags: *mut Flags_Flag_usize,
+        trusted_flags: *mut Flags<MemoryChunk_Flag, usize>,
     ) {
         {
             rt::temp!(t_1, VirtualMemory);
@@ -60,12 +61,10 @@ impl LargePage {
         if executable != 0 && chunk_size > Self::kMaxCodePageSize as usize {
             rt::fatal!(V8_Fatal, c"Code page is too large.");
         }
-        ListNode_MutablePage::Initialize(MutablePage::list_node(this as *mut MutablePage));
+        ListNode::<MutablePage>::Initialize(MutablePage::list_node(this as *mut MutablePage));
         BasePage::set_is_large(this as *mut BasePage);
-        (*this).base.trusted_main_thread_flags_ = op_or_Flags_Flag_usize_ref_Flag(
-            MutablePage::ComputeInitialFlags(this as *const MutablePage, executable),
-            MemoryChunk::LARGE_PAGE,
-        );
+        (*this).base.trusted_main_thread_flags_ =
+            op_or(MutablePage::ComputeInitialFlags(this as *const MutablePage, executable), MemoryChunk::LARGE_PAGE);
         *trusted_flags = (*this).base.trusted_main_thread_flags_;
     }
 
@@ -73,15 +72,16 @@ impl LargePage {
         // area_end() might not be aligned to a full bucket size with large objects.
         // Align it to bucket size such that the following RemoveRange invocation just
         // drops the whole bucket and the bucket is reset to nullptr.
-        let aligned_area_end: usize = BasePage::ChunkAddress(this as *const BasePage)
-            .wrapping_add(BasicSlotSet_4::OffsetForBucket(MutablePage::BucketsInSlotSet(this as *const MutablePage)));
-        RememberedSet_3::RemoveRange(
+        let aligned_area_end = BasePage::ChunkAddress(this as *const BasePage).wrapping_add(
+            BasicSlotSet::<4>::OffsetForBucket(MutablePage::BucketsInSlotSet(this as *const MutablePage)),
+        );
+        RememberedSet::<3>::RemoveRange::<3>(
             this as *mut MutablePage,
             free_start,
             aligned_area_end,
-            BasicSlotSet_4::FREE_EMPTY_BUCKETS,
+            FREE_EMPTY_BUCKETS,
         );
-        RememberedSet_3::RemoveRangeTyped(
+        RememberedSet::<3>::RemoveRangeTyped::<3>(
             this as *mut MutablePage,
             free_start,
             BasePage::area_end(this as *const BasePage),
@@ -112,7 +112,7 @@ impl LargePage {
     #[inline]
     pub unsafe fn next_page(this: *mut Self) -> *mut Self {
         SbxCast_LargePage_MutablePage(
-            ListNode_MutablePage::next(&raw mut (*this).base.list_node_),
+            ListNode::<MutablePage>::next(&raw mut (*this).base.list_node_),
             SourceLocation::CurrentIfDebug(),
         )
     }

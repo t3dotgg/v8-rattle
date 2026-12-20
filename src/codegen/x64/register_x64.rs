@@ -4,7 +4,7 @@
 //
 // From src/codegen/x64/register-x64.h
 
-use crate::src::codegen::register_base::{RegisterBase_Register_16, RegisterBase_XMMRegister_16};
+use crate::src::codegen::register_base::RegisterBase;
 use crate::src::common::globals::{AliasingKind, aliasing_kind};
 
 pub type RegisterCode = u32;
@@ -29,7 +29,7 @@ pub const kRegAfterLast: RegisterCode = 16;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Register {
-    pub base: RegisterBase_Register_16,
+    pub base: RegisterBase<Register>,
 }
 
 impl Register {
@@ -45,7 +45,7 @@ impl Register {
     pub unsafe fn low_bits(self) -> i32 { (self.base.code() & 7) as i32 }
 
     #[inline]
-    pub unsafe fn new(code: i32) -> Self { Self { base: RegisterBase_Register_16::new(code) } }
+    pub unsafe fn new(code: i32) -> Self { Self { base: RegisterBase::<Self>::new(code) } }
 }
 
 // Register that store tagged value. Tagged value is in compressed form when
@@ -68,43 +68,44 @@ impl TaggedRegister {
 #[inline]
 pub unsafe fn ReassignRegister_XMMRegister(source: *mut XMMRegister) -> XMMRegister {
     let result = *source;
-    *source = RegisterBase_XMMRegister_16::no_reg();
+    *source = RegisterBase::<XMMRegister>::internal_no_reg_b50a2();
     result
 }
 
-pub const r10: Register = Register { base: RegisterBase_Register_16 { reg_code_: 10 } };
+pub const r10: Register = Register { base: RegisterBase::<Register> { reg_code_: 10, _of: std::marker::PhantomData } };
 
-pub const r11: Register = Register { base: RegisterBase_Register_16 { reg_code_: 11 } };
+pub const r11: Register = Register { base: RegisterBase::<Register> { reg_code_: 11, _of: std::marker::PhantomData } };
 
-pub const r12: Register = Register { base: RegisterBase_Register_16 { reg_code_: 12 } };
+pub const r12: Register = Register { base: RegisterBase::<Register> { reg_code_: 12, _of: std::marker::PhantomData } };
 
-pub const r13: Register = Register { base: RegisterBase_Register_16 { reg_code_: 13 } };
+pub const r13: Register = Register { base: RegisterBase::<Register> { reg_code_: 13, _of: std::marker::PhantomData } };
 
-pub const r14: Register = Register { base: RegisterBase_Register_16 { reg_code_: 14 } };
+pub const r14: Register = Register { base: RegisterBase::<Register> { reg_code_: 14, _of: std::marker::PhantomData } };
 
-pub const r15: Register = Register { base: RegisterBase_Register_16 { reg_code_: 15 } };
+pub const r15: Register = Register { base: RegisterBase::<Register> { reg_code_: 15, _of: std::marker::PhantomData } };
 
-pub const r8: Register = Register { base: RegisterBase_Register_16 { reg_code_: 8 } };
+pub const r8: Register = Register { base: RegisterBase::<Register> { reg_code_: 8, _of: std::marker::PhantomData } };
 
-pub const r9: Register = Register { base: RegisterBase_Register_16 { reg_code_: 9 } };
+pub const r9: Register = Register { base: RegisterBase::<Register> { reg_code_: 9, _of: std::marker::PhantomData } };
 
-pub const rax: Register = Register { base: RegisterBase_Register_16 { reg_code_: 0 } };
+pub const rax: Register = Register { base: RegisterBase::<Register> { reg_code_: 0, _of: std::marker::PhantomData } };
 
-pub const rbp: Register = Register { base: RegisterBase_Register_16 { reg_code_: 5 } };
+pub const rbp: Register = Register { base: RegisterBase::<Register> { reg_code_: 5, _of: std::marker::PhantomData } };
 
-pub const rbx: Register = Register { base: RegisterBase_Register_16 { reg_code_: 3 } };
+pub const rbx: Register = Register { base: RegisterBase::<Register> { reg_code_: 3, _of: std::marker::PhantomData } };
 
-pub const rcx: Register = Register { base: RegisterBase_Register_16 { reg_code_: 1 } };
+pub const rcx: Register = Register { base: RegisterBase::<Register> { reg_code_: 1, _of: std::marker::PhantomData } };
 
-pub const rdi: Register = Register { base: RegisterBase_Register_16 { reg_code_: 7 } };
+pub const rdi: Register = Register { base: RegisterBase::<Register> { reg_code_: 7, _of: std::marker::PhantomData } };
 
-pub const rdx: Register = Register { base: RegisterBase_Register_16 { reg_code_: 2 } };
+pub const rdx: Register = Register { base: RegisterBase::<Register> { reg_code_: 2, _of: std::marker::PhantomData } };
 
-pub const rsi: Register = Register { base: RegisterBase_Register_16 { reg_code_: 6 } };
+pub const rsi: Register = Register { base: RegisterBase::<Register> { reg_code_: 6, _of: std::marker::PhantomData } };
 
-pub const rsp: Register = Register { base: RegisterBase_Register_16 { reg_code_: 4 } };
+pub const rsp: Register = Register { base: RegisterBase::<Register> { reg_code_: 4, _of: std::marker::PhantomData } };
 
-pub const no_reg: Register = Register { base: RegisterBase_Register_16 { reg_code_: -1 } };
+pub const no_reg: Register =
+    Register { base: RegisterBase::<Register> { reg_code_: -1, _of: std::marker::PhantomData } };
 
 // AMD64 calling convention
 pub static kCArgRegs: rt::Const<[Register; 6]> = rt::Const::new([rdi, rsi, rdx, rcx, r8, r9]);
@@ -139,7 +140,7 @@ pub const kDoubleAfterLast: DoubleRegisterCode = 16;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct XMMRegister {
-    pub base: RegisterBase_XMMRegister_16,
+    pub base: RegisterBase<XMMRegister>,
 }
 
 impl XMMRegister {
@@ -159,7 +160,7 @@ impl XMMRegister {
     pub unsafe fn low_bits(self) -> i32 { (self.base.code() & 7) as i32 }
 
     #[inline]
-    pub unsafe fn new(code: i32) -> Self { Self { base: RegisterBase_XMMRegister_16::new(code) } }
+    pub unsafe fn new(code: i32) -> Self { Self { base: RegisterBase::<Self>::new(code) } }
 }
 
 #[repr(C)]
@@ -170,7 +171,7 @@ pub struct YMMRegister {
 
 impl YMMRegister {
     #[inline]
-    pub unsafe fn no_reg() -> Self { Self::new_XMMRegister(RegisterBase_XMMRegister_16::no_reg()) }
+    pub unsafe fn no_reg() -> Self { Self::new_XMMRegister(RegisterBase::<XMMRegister>::internal_no_reg_b50a2()) }
 
     #[inline]
     pub unsafe fn from_code(code: i32) -> Self { Self::new(code) }
@@ -185,37 +186,53 @@ impl YMMRegister {
     pub unsafe fn new(code: i32) -> Self { Self { base: XMMRegister::new(code) } }
 }
 
-pub const xmm0: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 0 } };
+pub const xmm0: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 0, _of: std::marker::PhantomData } };
 
-pub const xmm1: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 1 } };
+pub const xmm1: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 1, _of: std::marker::PhantomData } };
 
-pub const xmm10: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 10 } };
+pub const xmm10: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 10, _of: std::marker::PhantomData } };
 
-pub const xmm11: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 11 } };
+pub const xmm11: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 11, _of: std::marker::PhantomData } };
 
-pub const xmm12: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 12 } };
+pub const xmm12: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 12, _of: std::marker::PhantomData } };
 
-pub const xmm13: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 13 } };
+pub const xmm13: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 13, _of: std::marker::PhantomData } };
 
-pub const xmm14: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 14 } };
+pub const xmm14: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 14, _of: std::marker::PhantomData } };
 
-pub const xmm15: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 15 } };
+pub const xmm15: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 15, _of: std::marker::PhantomData } };
 
-pub const xmm2: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 2 } };
+pub const xmm2: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 2, _of: std::marker::PhantomData } };
 
-pub const xmm3: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 3 } };
+pub const xmm3: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 3, _of: std::marker::PhantomData } };
 
-pub const xmm4: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 4 } };
+pub const xmm4: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 4, _of: std::marker::PhantomData } };
 
-pub const xmm5: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 5 } };
+pub const xmm5: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 5, _of: std::marker::PhantomData } };
 
-pub const xmm6: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 6 } };
+pub const xmm6: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 6, _of: std::marker::PhantomData } };
 
-pub const xmm7: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 7 } };
+pub const xmm7: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 7, _of: std::marker::PhantomData } };
 
-pub const xmm8: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 8 } };
+pub const xmm8: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 8, _of: std::marker::PhantomData } };
 
-pub const xmm9: XMMRegister = XMMRegister { base: RegisterBase_XMMRegister_16 { reg_code_: 9 } };
+pub const xmm9: XMMRegister =
+    XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 9, _of: std::marker::PhantomData } };
 
 pub const ymm0: YMMRegister = YMMRegister { base: xmm0 };
 

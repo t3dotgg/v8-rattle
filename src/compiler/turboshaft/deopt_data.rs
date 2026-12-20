@@ -5,13 +5,10 @@
 // From src/compiler/turboshaft/deopt-data.h
 
 use crate::src::base::small_vector::{
-    SmallVector_Instr_32, SmallVector_MachineType_32, SmallVector_OpIndex_32, SmallVector_u32_16,
+    SmallVector_MachineType_32, SmallVector_OpIndex_32, SmallVector_u32_16, SmallVector_u8_32, base_kInlineSize_ac348,
+    base_kInlineSize_d7631,
 };
-use crate::src::base::vector::{
-    VectorOf_SmallVector_Instr_32_ref, VectorOf_SmallVector_MachineType_32_ref, VectorOf_SmallVector_OpIndex_32_ref,
-    Vector_Instr, Vector_MachineType, Vector_const_Instr, Vector_const_MachineType, Vector_const_OpIndex,
-    Vector_const_u32, Vector_u32, base_VectorOf_SmallVector_u32_16_ref_SmallVector_u32_16_ref_256_6127c,
-};
+use crate::src::base::vector::{base_VectorOf_T_256_5c07f, base_Vector_02473, base_Vector_d161b};
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::CreateArgumentsType;
 use crate::src::compiler::frame_states::FrameStateInfo;
@@ -22,9 +19,9 @@ use crate::src::zone::zone::Zone;
 #[derive(Clone, Copy)]
 pub struct FrameStateData {
     pub frame_state_info: *const FrameStateInfo,
-    pub instructions: Vector_Instr,
-    pub machine_types: Vector_MachineType,
-    pub int_operands: Vector_u32,
+    pub instructions: base_Vector_02473<u8>,
+    pub machine_types: base_Vector_02473<MachineType>,
+    pub int_operands: base_Vector_02473<u32>,
 }
 
 // The data is encoded as a pre-traversal of a tree.
@@ -44,7 +41,7 @@ pub mod frame_state_data_instr {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameStateData_Builder {
-    pub instructions_: SmallVector_Instr_32,
+    pub instructions_: SmallVector_u8_32,
     pub machine_types_: SmallVector_MachineType_32,
     pub int_operands_: SmallVector_u32_16,
     pub inputs_: SmallVector_OpIndex_32,
@@ -59,19 +56,19 @@ impl rt::Destroy for FrameStateData_Builder {
 impl FrameStateData_Builder {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SmallVector_Instr_32::ctor(&raw mut (*this).instructions_);
-        SmallVector_MachineType_32::ctor(&raw mut (*this).machine_types_);
-        SmallVector_u32_16::ctor(&raw mut (*this).int_operands_);
-        SmallVector_OpIndex_32::ctor(&raw mut (*this).inputs_);
+        SmallVector_u8_32::ctor::<{ base_kInlineSize_ac348 }>(&raw mut (*this).instructions_);
+        SmallVector_MachineType_32::ctor::<{ base_kInlineSize_ac348 }>(&raw mut (*this).machine_types_);
+        SmallVector_u32_16::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).int_operands_);
+        SmallVector_OpIndex_32::ctor::<{ base_kInlineSize_ac348 }>(&raw mut (*this).inputs_);
         (*this).inlined_ = false;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_OpIndex_32::dtor(&raw mut (*this).inputs_);
-        SmallVector_u32_16::dtor(&raw mut (*this).int_operands_);
-        SmallVector_MachineType_32::dtor(&raw mut (*this).machine_types_);
-        SmallVector_Instr_32::dtor(&raw mut (*this).instructions_);
+        SmallVector_OpIndex_32::base_dtor_3888b(&raw mut (*this).inputs_);
+        SmallVector_u32_16::base_dtor_3888b(&raw mut (*this).int_operands_);
+        SmallVector_MachineType_32::base_dtor_3888b(&raw mut (*this).machine_types_);
+        SmallVector_u8_32::base_dtor_3888b(&raw mut (*this).instructions_);
     }
 
     #[inline]
@@ -82,19 +79,19 @@ impl FrameStateData_Builder {
 
     #[inline]
     pub unsafe fn AddInput(this: *mut Self, type_: MachineType, input: OpIndex) {
-        SmallVector_Instr_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kInput);
+        SmallVector_u8_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kInput);
         SmallVector_MachineType_32::push_back(&raw mut (*this).machine_types_, type_);
         SmallVector_OpIndex_32::push_back(&raw mut (*this).inputs_, input);
     }
 
     #[inline]
     pub unsafe fn AddUnusedRegister(this: *mut Self) {
-        SmallVector_Instr_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kUnusedRegister);
+        SmallVector_u8_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kUnusedRegister);
     }
 
     #[inline]
     pub unsafe fn AddDematerializedObjectReference(this: *mut Self, id: u32) {
-        SmallVector_Instr_32::push_back(
+        SmallVector_u8_32::push_back(
             &raw mut (*this).instructions_,
             frame_state_data_instr::kDematerializedObjectReference,
         );
@@ -103,14 +100,14 @@ impl FrameStateData_Builder {
 
     #[inline]
     pub unsafe fn AddDematerializedObject(this: *mut Self, id: u32, field_count: u32) {
-        SmallVector_Instr_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kDematerializedObject);
+        SmallVector_u8_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kDematerializedObject);
         SmallVector_u32_16::push_back(&raw mut (*this).int_operands_, id);
         SmallVector_u32_16::push_back(&raw mut (*this).int_operands_, field_count);
     }
 
     #[inline]
     pub unsafe fn AddDematerializedStringConcat(this: *mut Self, id: u32) {
-        SmallVector_Instr_32::push_back(
+        SmallVector_u8_32::push_back(
             &raw mut (*this).instructions_,
             frame_state_data_instr::kDematerializedStringConcat,
         );
@@ -119,7 +116,7 @@ impl FrameStateData_Builder {
 
     #[inline]
     pub unsafe fn AddDematerializedStringConcatReference(this: *mut Self, id: u32) {
-        SmallVector_Instr_32::push_back(
+        SmallVector_u8_32::push_back(
             &raw mut (*this).instructions_,
             frame_state_data_instr::kDematerializedStringConcatReference,
         );
@@ -128,18 +125,18 @@ impl FrameStateData_Builder {
 
     #[inline]
     pub unsafe fn AddArgumentsElements(this: *mut Self, type_: CreateArgumentsType) {
-        SmallVector_Instr_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kArgumentsElements);
+        SmallVector_u8_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kArgumentsElements);
         SmallVector_u32_16::push_back(&raw mut (*this).int_operands_, type_ as u32);
     }
 
     #[inline]
     pub unsafe fn AddArgumentsLength(this: *mut Self) {
-        SmallVector_Instr_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kArgumentsLength);
+        SmallVector_u8_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kArgumentsLength);
     }
 
     #[inline]
     pub unsafe fn AddRestLength(this: *mut Self) {
-        SmallVector_Instr_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kRestLength);
+        SmallVector_u8_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kRestLength);
     }
 
     #[inline]
@@ -148,31 +145,29 @@ impl FrameStateData_Builder {
         info: *const FrameStateInfo,
         zone: *mut Zone,
     ) -> *const FrameStateData {
-        Zone::New_FrameStateData_FrameStateData(
+        Zone::internal_New_T_102_41a51::<FrameStateData>(
             zone,
-            &mut FrameStateData {
+            FrameStateData {
                 frame_state_info: info,
-                instructions: Zone::CloneVector_Instr_Instr_array(
+                instructions: Zone::internal_CloneVector_T_149_dd0fb::<FrameStateData_Instr>(
                     zone,
-                    VectorOf_SmallVector_Instr_32_ref(&raw mut (*this).instructions_),
+                    base_VectorOf_T_256_5c07f::<FrameStateData_Instr, 32, 32>(&raw mut (*this).instructions_),
                 ),
-                machine_types: Zone::CloneVector_MachineType_MachineType_array(
+                machine_types: Zone::internal_CloneVector_T_149_dd0fb::<MachineType>(
                     zone,
-                    VectorOf_SmallVector_MachineType_32_ref(&raw mut (*this).machine_types_),
+                    base_VectorOf_T_256_5c07f::<MachineType, 32, 64>(&raw mut (*this).machine_types_),
                 ),
-                int_operands: Zone::CloneVector_u32_u32_array(
+                int_operands: Zone::internal_CloneVector_T_149_dd0fb::<u32>(
                     zone,
-                    base_VectorOf_SmallVector_u32_16_ref_SmallVector_u32_16_ref_256_6127c(
-                        &raw mut (*this).int_operands_,
-                    ),
+                    base_VectorOf_T_256_5c07f::<u32, 16, 64>(&raw mut (*this).int_operands_),
                 ),
             },
         )
     }
 
     #[inline]
-    pub unsafe fn Inputs(this: *mut Self) -> Vector_const_OpIndex {
-        VectorOf_SmallVector_OpIndex_32_ref(&raw mut (*this).inputs_).to_Vector_const_OpIndex_OpIndex()
+    pub unsafe fn Inputs(this: *mut Self) -> base_Vector_d161b<OpIndex> {
+        base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(&raw mut (*this).inputs_).to_Vector_const_OpIndex_OpIndex()
     }
 
     #[inline]
@@ -182,10 +177,10 @@ impl FrameStateData_Builder {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameStateData_Iterator_ {
-    pub instructions: Vector_const_Instr,
-    pub machine_types: Vector_const_MachineType,
-    pub int_operands: Vector_const_u32,
-    pub inputs: Vector_const_OpIndex,
+    pub instructions: base_Vector_d161b<u8>,
+    pub machine_types: base_Vector_d161b<MachineType>,
+    pub int_operands: base_Vector_d161b<u32>,
+    pub inputs: base_Vector_d161b<OpIndex>,
 }
 
 impl FrameStateData_Iterator_ {
@@ -197,68 +192,68 @@ impl FrameStateData_Iterator_ {
 
     #[inline]
     pub unsafe fn ConsumeInput(this: *mut Self, machine_type: *mut MachineType, input: *mut OpIndex) {
-        Vector_const_Instr::op_add_assign(&raw mut (*this).instructions, 1);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).instructions, 1);
         *machine_type = *(*this).machine_types.op_index(0);
-        Vector_const_MachineType::op_add_assign(&raw mut (*this).machine_types, 1);
+        base_Vector_d161b::<MachineType>::op_add_assign(&raw mut (*this).machine_types, 1);
         *input = *(*this).inputs.op_index(0);
-        Vector_const_OpIndex::op_add_assign(&raw mut (*this).inputs, 1);
+        base_Vector_d161b::<OpIndex>::op_add_assign(&raw mut (*this).inputs, 1);
     }
 
     #[inline]
     pub unsafe fn ConsumeUnusedRegister(this: *mut Self) {
-        Vector_const_Instr::op_add_assign(&raw mut (*this).instructions, 1);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).instructions, 1);
     }
 
     #[inline]
     pub unsafe fn ConsumeDematerializedObject(this: *mut Self, id: *mut u32, field_count: *mut u32) {
-        Vector_const_Instr::op_add_assign(&raw mut (*this).instructions, 1);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).instructions, 1);
         *id = *(*this).int_operands.op_index(0);
         *field_count = *(*this).int_operands.op_index(1);
-        Vector_const_u32::op_add_assign(&raw mut (*this).int_operands, 2);
+        base_Vector_d161b::<u32>::op_add_assign(&raw mut (*this).int_operands, 2);
     }
 
     #[inline]
     pub unsafe fn ConsumeDematerializedObjectReference(this: *mut Self, id: *mut u32) {
-        Vector_const_Instr::op_add_assign(&raw mut (*this).instructions, 1);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).instructions, 1);
         *id = *(*this).int_operands.op_index(0);
-        Vector_const_u32::op_add_assign(&raw mut (*this).int_operands, 1);
+        base_Vector_d161b::<u32>::op_add_assign(&raw mut (*this).int_operands, 1);
     }
 
     #[inline]
     pub unsafe fn ConsumeDematerializedStringConcat(this: *mut Self, id: *mut u32) {
-        Vector_const_Instr::op_add_assign(&raw mut (*this).instructions, 1);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).instructions, 1);
         *id = *(*this).int_operands.op_index(0);
-        Vector_const_u32::op_add_assign(&raw mut (*this).int_operands, 1);
+        base_Vector_d161b::<u32>::op_add_assign(&raw mut (*this).int_operands, 1);
     }
 
     #[inline]
     pub unsafe fn ConsumeDematerializedStringConcatReference(this: *mut Self, id: *mut u32) {
-        Vector_const_Instr::op_add_assign(&raw mut (*this).instructions, 1);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).instructions, 1);
         *id = *(*this).int_operands.op_index(0);
-        Vector_const_u32::op_add_assign(&raw mut (*this).int_operands, 1);
+        base_Vector_d161b::<u32>::op_add_assign(&raw mut (*this).int_operands, 1);
     }
 
     #[inline]
     pub unsafe fn ConsumeArgumentsElements(this: *mut Self, type_: *mut CreateArgumentsType) {
-        Vector_const_Instr::op_add_assign(&raw mut (*this).instructions, 1);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).instructions, 1);
         *type_ = *(*this).int_operands.op_index(0) as CreateArgumentsType;
-        Vector_const_u32::op_add_assign(&raw mut (*this).int_operands, 1);
+        base_Vector_d161b::<u32>::op_add_assign(&raw mut (*this).int_operands, 1);
     }
 
     #[inline]
     pub unsafe fn ConsumeArgumentsLength(this: *mut Self) {
-        Vector_const_Instr::op_add_assign(&raw mut (*this).instructions, 1);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).instructions, 1);
     }
 
     #[inline]
     pub unsafe fn ConsumeRestLength(this: *mut Self) {
-        Vector_const_Instr::op_add_assign(&raw mut (*this).instructions, 1);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).instructions, 1);
     }
 }
 
 impl FrameStateData {
     #[inline]
-    pub unsafe fn iterator(this: *const Self, state_values: Vector_const_OpIndex) -> FrameStateData_Iterator_ {
+    pub unsafe fn iterator(this: *const Self, state_values: base_Vector_d161b<OpIndex>) -> FrameStateData_Iterator_ {
         FrameStateData_Iterator_ {
             instructions: (*this).instructions.to_Vector_const_Instr_Instr(),
             machine_types: (*this).machine_types.to_Vector_const_MachineType_MachineType(),
@@ -272,6 +267,6 @@ impl FrameStateData {
 pub unsafe fn op_eq(lhs: *const FrameStateData, rhs: *const FrameStateData) -> bool {
     crate::src::compiler::frame_states::op_eq((*lhs).frame_state_info, (*rhs).frame_state_info)
         && (*lhs).instructions.op_eq((*rhs).instructions)
-        && (*lhs).machine_types.op_eq((*rhs).machine_types)
+        && (*lhs).machine_types.op_eq_Vector_MachineType_ref((*rhs).machine_types)
         && (*lhs).int_operands.op_eq((*rhs).int_operands)
 }

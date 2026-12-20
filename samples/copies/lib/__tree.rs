@@ -9,34 +9,39 @@
 //
 // From third_party/libc++/src/include/__tree
 
-use crate::lib::__memory::allocator::allocator_3c13;
-use crate::lib::__memory::allocator_traits::allocator_traits_eb5f;
-use crate::lib::__memory::unique_ptr::unique_ptr_473f;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::pointer_traits::__Cr___static_fancy_pointer_cast_T_245_164bf;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_473f_6473f;
 use crate::lib::__tree::{
-    __tree_2d39, __tree_end_node___tree_node_base_void_ptr_ptr, __tree_iterator_98de, __tree_node_7f6d,
-    __tree_node_base_void_ptr, __tree_node_destructor_de30,
+    __tree_2d39, __tree_2d39___emplace_unique_4bf6_Lambda, __tree_2d39___emplace_unique_6010_Lambda,
+    __tree_end_node___tree_node_base_void_ptr_ptr, __tree_iterator_af2b, __tree_node_1f21, __tree_node_base_void_ptr,
+    __tree_node_destructor,
 };
-use crate::lib::__utility::pair::{get_0_8344, get_1_a892, pair_4f21};
+use crate::lib::__utility::pair::{__Cr_get_T_610_8d36b, __Cr_get_T_610_df36d, pair};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::string::string;
-use crate::lib::tuple::{__Cr_tuple_string_ref_3e9f0, tuple};
+use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::samples::copies::lib::__memory::construct_at::__construct_at_b044;
 use crate::samples::copies::lib::__utility::try_key_extraction::__try_key_extraction_string_Lambda_1f28;
-use crate::src::copies::lib::__memory::pointer_traits::{
-    __static_fancy_pointer_cast_484e, __static_fancy_pointer_cast_fde3,
-};
 
-impl __tree_node_7f6d {
+impl __tree_node_1f21 {
     #[inline]
     pub unsafe fn ctor_3dff(
         this: *mut Self,
-        __na: allocator_3c13,
+        __na: allocator<__tree_node_1f21>,
         __args: piecewise_construct_t,
-        __args_3: __Cr_tuple_string_ref_3e9f0,
-        __args_4: tuple,
+        __args_3: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_ae173,
     ) {
-        *(this as *mut __tree_node_base_void_ptr) = __tree_node_base_void_ptr::__Cr_new_4c43c();
-        allocator_traits_eb5f::construct_fec4(__na, Self::__Cr___get_value_2260e(this), __args, __args_3, __args_4);
+        *(this as *mut __tree_node_base_void_ptr) = __tree_node_base_void_ptr::new();
+        allocator_traits::<allocator<__tree_node_1f21>>::construct_fec4(
+            __na,
+            Self::__get_value(this),
+            __args,
+            __args_3,
+            __args_4,
+        );
     }
 }
 
@@ -45,77 +50,70 @@ impl __tree_2d39 {
     pub unsafe fn __emplace_unique_4bf6(
         this: *mut Self,
         __args: *const piecewise_construct_t,
-        __args_2: *mut __Cr_tuple_string_ref_3e9f0,
-        __args_3: *mut tuple,
-    ) -> pair_4f21 {
+        __args_2: *mut __Cr_tuple_39ed7<*const string>,
+        __args_3: *mut __Cr_tuple_ae173,
+    ) -> pair<__tree_iterator_af2b, bool> {
         __try_key_extraction_string_Lambda_1f28(
-            __tree_2d39___emplace_unique_4bf6_Lambda_1078 { this_: this },
-            __tree_2d39___emplace_unique_4bf6_Lambda_1090 { this_: this },
+            __tree_2d39___emplace_unique_6010_Lambda { this_: this, _of: std::marker::PhantomData },
+            __tree_2d39___emplace_unique_4bf6_Lambda { this_: this, _of: std::marker::PhantomData },
             __args,
             __args_2,
             __args_3,
         )
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __tree_2d39___emplace_unique_4bf6_Lambda_1078 {
-    pub this_: *mut __tree_2d39,
-}
-
-impl __tree_2d39___emplace_unique_4bf6_Lambda_1078 {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        __key: *const string,
-        __args2: *const piecewise_construct_t,
-        __args2_3: *mut __Cr_tuple_string_ref_3e9f0,
-        __args2_4: *mut tuple,
-    ) -> pair_4f21 {
-        let mut parts = __tree_2d39::__Cr___find_equal_string_string_ref_1944_efce9((*this).this_, __key);
-        let parent: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
-        let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
-        let mut r = __static_fancy_pointer_cast_fde3(*child);
-        let mut inserted: bool = false;
-        if (*child).is_null() {
-            let mut h = __tree_2d39::__construct_node_2a82((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
-            __tree_2d39::__Cr___insert_node_at___tree_end_node___tree_node_base_void_ptr_ptr_p_04609(
-                (*this).this_,
-                *parent,
-                child,
-                __static_fancy_pointer_cast_484e(unique_ptr_473f::__Cr_get_const_d74e0(&raw const h)),
-            );
-            r = unique_ptr_473f::__Cr_release_325f3(&raw mut h);
-            inserted = true;
-        }
-        pair_4f21::new_b0c9(__tree_iterator_98de::__Cr_new___tree_node_7f6d_ptr_1cb3a(r), inserted)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __tree_2d39___emplace_unique_4bf6_Lambda_1090 {
-    pub this_: *mut __tree_2d39,
-}
-
-impl __tree_2d39 {
     pub unsafe fn __construct_node_2a82(
         this: *mut Self,
         __args: *const piecewise_construct_t,
-        __args_2: *mut __Cr_tuple_string_ref_3e9f0,
-        __args_3: *mut tuple,
-    ) -> unique_ptr_473f {
-        let na: *mut allocator_3c13 = Self::__Cr___node_alloc_92d45(this);
-        let mut h = unique_ptr_473f::new_880e(
-            allocator_traits_eb5f::__Cr_allocate_allocator_3c13_ref_usize_6660d(na, 1),
-            __tree_node_destructor_de30::__Cr_new_allocator_3c13_ref_bool_3f0c7(na, false),
+        __args_2: *mut __Cr_tuple_39ed7<*const string>,
+        __args_3: *mut __Cr_tuple_ae173,
+    ) -> __Cr_unique_ptr_473f_6473f {
+        let na = Self::__node_alloc::<allocator<__tree_node_1f21>>(this);
+        let mut h = __Cr_unique_ptr_473f_6473f::new(
+            allocator_traits::<allocator<__tree_node_1f21>>::__Cr_allocate_T_usize_1ae15(na, 1),
+            __tree_node_destructor::<allocator<__tree_node_1f21>>::new(na, false),
         );
         let ___h = rt::guard(&raw mut h);
-        __construct_at_b044(unique_ptr_473f::op_deref_6b04(&raw const h), *na, *__args, *__args_2, *__args_3);
-        (*unique_ptr_473f::__Cr_get_deleter_d7ba9(&raw mut h)).__value_constructed = true;
-        ___h.forget();
+        __construct_at_b044(__Cr_unique_ptr_473f_6473f::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
+        (*__Cr_unique_ptr_473f_6473f::get_deleter(&raw mut h)).__value_constructed = true;
+        core::mem::forget(___h);
         h
+    }
+}
+
+impl __tree_2d39___emplace_unique_6010_Lambda {
+    #[inline]
+    pub unsafe fn __Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_0ee50(
+        this: *const Self,
+        __key: *const string,
+        __args2: *const piecewise_construct_t,
+        __args2_3: *mut __Cr_tuple_39ed7<*const string>,
+        __args2_4: *mut __Cr_tuple_ae173,
+    ) -> pair<__tree_iterator_af2b, bool> {
+        let mut parts = __tree_2d39::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
+        let parent = __Cr_get_T_610_8d36b::<
+            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
+            *mut *mut __tree_node_base_void_ptr,
+        >(&raw mut parts);
+        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
+            &raw mut parts,
+        );
+        let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __tree_node_1f21>(*child);
+        let mut inserted = false;
+        if (*child).is_null() {
+            let mut h = __tree_2d39::__construct_node_2a82((*this).this_, __args2, __args2_3, __args2_4);
+            let ___h = rt::guard(&raw mut h);
+            __tree_2d39::__insert_node_at(
+                (*this).this_,
+                *parent,
+                child,
+                __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_1f21, __tree_node_base_void_ptr>(
+                    __Cr_unique_ptr_473f_6473f::get(&raw const h),
+                ),
+            );
+            r = __Cr_unique_ptr_473f_6473f::release(&raw mut h);
+            inserted = true;
+        }
+        pair::<__tree_iterator_af2b, bool>::__Cr_new_T_T_155_a811d(__tree_iterator_af2b::new_T(r), inserted)
     }
 }

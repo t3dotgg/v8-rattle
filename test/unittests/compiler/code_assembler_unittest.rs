@@ -7,42 +7,60 @@
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_internal::{kHeapObjectTag, kSmiShiftSize, kSmiTagSize};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_3e66_73e66, make_unique_T_712, unique_ptr_080c, unique_ptr_0faa, unique_ptr_1081, unique_ptr_1406,
+    unique_ptr_3649, unique_ptr_4579, unique_ptr_6854, unique_ptr_6a9f, unique_ptr_6e4c, unique_ptr_805b,
+    unique_ptr_849e, unique_ptr_b0ee, unique_ptr_be0d, unique_ptr_bf12, unique_ptr_c768, unique_ptr_db45,
+    unique_ptr_dc4b, unique_ptr_dfb4, unique_ptr_e287, unique_ptr_e49e, unique_ptr_f512, unique_ptr_ff2b,
+    unique_ptr_ff7d,
+};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpEQImpl_usize_usize, V8_Fatal};
+use crate::opaque::{PerformHeapLimitCheckTag, PerformIneffectiveMarkCompactCheckTag};
+use crate::src::base::logging::{
+    CmpEQImpl_Node_ptr, CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_4928f, base_CmpEQImpl_T_T_424_52daf,
+    base_CmpEQImpl_T_T_424_88ed3,
+};
 use crate::src::base::macros::Use;
-use crate::src::base::strong_alias::{PerformHeapLimitCheck, PerformIneffectiveMarkCompactCheck};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::Builtins;
-use crate::src::builtins::copies::lib::initializer_list::initializer_list_CodeAssemblerVariable_ptr;
-use crate::src::builtins::copies::src::compiler::code_assembler::{
-    TypedCodeAssemblerVariable_Int32T, TypedCodeAssemblerVariable_IntPtrT, TypedCodeAssemblerVariable_Map,
-    TypedCodeAssemblerVariable_Smi,
+use crate::src::builtins::copies::src::codegen::tnode::{
+    PhiMachineRepresentationOf_IntPtrT, PhiMachineRepresentationOf_Map, PhiMachineRepresentationOf_Smi,
 };
 use crate::src::codegen::machine_type::MachineType;
-use crate::src::codegen::tnode::{TNode_IntPtrT, TNode_IntegralT, TNode_JSAny, TNode_Object, TNode_Smi, TNode_WordT};
+use crate::src::codegen::tnode::{
+    BoolT, Int32T, Int64T, IntPtrT, IntegralT, PhiMachineRepresentationOf, PhiMachineRepresentationOf_Object, TNode,
+    WordT,
+};
 use crate::src::common::globals::{
     JSParameterCount, OLD_SPACE, branch_hint, convert_receiver_mode, garbage_collection_reason,
 };
 use crate::src::compiler::code_assembler::{
     CodeAssembler, CodeAssemblerLabel, CodeAssemblerVariable, CodeAssembler_CheckedNode_Object_0,
-    ScopedExceptionHandler, TypedCodeAssemblerVariable_Object,
+    ScopedExceptionHandler, TypedCodeAssemblerVariable,
 };
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::operator::Operator;
-use crate::src::copies::base::logging::CmpEQImpl_Value_Value;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_Code, HandleScope, Handle_Context, Handle_JSFunction, direct_handle_Code};
-use crate::src::handles::maybe_handles::MaybeDirectHandle_Object;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
+use crate::src::objects::code::Code;
+use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
+use crate::src::objects::map::Map;
+use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
+use crate::src::objects::oddball::{Boolean, True};
 use crate::src::objects::smi::Smi;
+use crate::src::objects::union::{JSAny, Union_Smi_Object_aab6, internal_Union_e13b5};
 use crate::src::roots::roots::root_index;
 use crate::src::runtime::runtime::Runtime;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -50,50 +68,37 @@ use crate::test_::common::code_assembler_tester::CodeAssemblerTester;
 use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
 use crate::test_::shared::copies::src::base::logging::CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_4f07_712_c4f07, __Cr_make_unique_54ef_712_d54ef, __Cr_make_unique_8d4f_712_98d4f,
-    __Cr_make_unique_d4e2_712_5d4e2, __Cr_unique_ptr_3e66_73e66, make_unique_02c7, make_unique_0e08, make_unique_1b86,
-    make_unique_4368, make_unique_67d2, make_unique_6eb8, make_unique_72a0, make_unique_7a51, make_unique_7e37,
-    make_unique_9687, make_unique_aa76, make_unique_c50b, make_unique_d429, make_unique_da2e, make_unique_eb95,
-    make_unique_f092, make_unique_f6bc, make_unique_f8cf, make_unique_ff3f, make_unique_ff78, unique_ptr_080c,
-    unique_ptr_0faa, unique_ptr_1081, unique_ptr_1406, unique_ptr_3649, unique_ptr_4579, unique_ptr_6854,
-    unique_ptr_6a9f, unique_ptr_6e4c, unique_ptr_805b, unique_ptr_849e, unique_ptr_b0ee, unique_ptr_be0d,
-    unique_ptr_bf12, unique_ptr_c768, unique_ptr_db45, unique_ptr_dc4b, unique_ptr_dfb4, unique_ptr_e287,
-    unique_ptr_e49e, unique_ptr_f512, unique_ptr_ff2b, unique_ptr_ff7d,
-};
 use crate::test_::unittests::copies::lib::source_location::{
     __Cr_source_location___impl_value_377ff, __Cr_source_location___impl_value_51f4c,
     __Cr_source_location___impl_value_623c4,
 };
-use crate::test_::unittests::copies::src::base::logging::{
-    CmpEQImpl_TNode_Int32T_ref_47b7, CmpEQImpl_TNode_Smi_ref_Node_ptr, CmpEQImpl_TNode_Smi_ref_TNode_Smi_ref,
-    CmpNEImpl_TNode_Int32T_ref_5266,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithNativeContext, SuiteApiResolver_TestWithNativeContext,
-};
-use crate::test_::unittests::test_utils::{TestWithNativeContext, v8_TestWithIsolate};
+use crate::test_::unittests::copies::src::base::logging::CmpNEImpl_TNode_Int32T_ref_5266;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithNativeContext;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-pub unsafe fn SmiTag(m: *mut CodeAssembler, value: TNode_IntPtrT) -> TNode_Smi {
+pub unsafe fn SmiTag(m: *mut CodeAssembler, value: TNode<IntPtrT>) -> TNode<Smi> {
     let mut constant_value: i32 = 0;
-    if CodeAssembler::TryToInt32Constant(m, TNode_IntegralT::new_IntPtrT(value), &raw mut constant_value)
+    if CodeAssembler::TryToInt32Constant(m, TNode::<IntegralT>::new_T::<IntPtrT>(value), &raw mut constant_value)
         && Smi::IsValid_i32(constant_value)
     {
         return CodeAssembler::SmiConstant_Tagged_Smi(m, Smi::FromInt(constant_value));
     }
     CodeAssembler::BitcastWordToTaggedSigned(
         m,
-        TNode_WordT::new_IntPtrT(CodeAssembler::WordShl_TNode_IntPtrT(
+        TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::WordShl_TNode_IntPtrT(
             m,
             value,
-            TNode_IntegralT::new_IntPtrT(CodeAssembler::IntPtrConstant(m, (kSmiShiftSize + kSmiTagSize) as isize)),
+            TNode::<IntegralT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
+                m,
+                (kSmiShiftSize + kSmiTagSize) as isize,
+            )),
         )),
     )
 }
@@ -103,7 +108,7 @@ pub unsafe fn UndefinedConstant(m: *mut CodeAssembler) -> *mut Node {
 }
 
 pub unsafe fn LoadObjectField(m: *mut CodeAssembler, object: *mut Node, offset: i32, type_: MachineType) -> *mut Node {
-    CodeAssembler::Load_Node_ptr(
+    CodeAssembler::Load_MachineType_Node_ptr_Node_ptr(
         m,
         type_,
         object,
@@ -153,13 +158,15 @@ pub static CodeAssemblerTest_SimpleSmiReturn_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_SimpleSmiReturn_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_SimpleSmiReturn_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
@@ -167,16 +174,19 @@ impl CodeAssemblerTest_SimpleSmiReturn_Test {
         let _m = rt::guard(&raw mut m);
         CodeAssembler::Return_TNode_Object(
             &raw mut m,
-            TNode_Object::new_Smi(SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 37))),
+            TNode::<Object>::new_T::<Smi>(SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 37))),
         );
         rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
             ft,
             isolate,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+            DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
             0,
         );
-        let _cmp = CmpEQImpl_i32_i32(37, FunctionTester::CallChecked_Smi(ft).op_deref().value());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            37,
+            FunctionTester::CallChecked::<Smi>(ft).internal_op_deref_const_d0b72().value(),
+        );
         rt::check!(_cmp, V8_Fatal, c"37 == (*ft.CallChecked<Smi>()).value()");
     }
 }
@@ -184,52 +194,57 @@ impl CodeAssemblerTest_SimpleSmiReturn_Test {
 pub static CodeAssemblerTest_SimpleSmiReturn_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_CodeAssemblerTest_SimpleSmiReturn_Test_test_info_() {
-    *CodeAssemblerTest_SimpleSmiReturn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e287);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SimpleSmiReturn".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *CodeAssemblerTest_SimpleSmiReturn_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_e287);
+            string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SimpleSmiReturn".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        58,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithNativeContext(),
+                SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                     58,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                58,
-            ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                58,
-            ),
-            unique_ptr_e287::release({
-                *t_4.p() = __Cr_make_unique_8d4f_712_98d4f();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
+                    58,
+                ),
+                unique_ptr_e287::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_SimpleSmiReturn_Test>>(
+                        TestFactoryImpl::<CodeAssemblerTest_SimpleSmiReturn_Test>::internal_new_d0403(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl CodeAssemblerTest_SimpleSmiReturn_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -270,13 +285,15 @@ pub static CodeAssemblerTest_SimpleIntPtrReturn_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_SimpleIntPtrReturn_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_SimpleIntPtrReturn_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
@@ -287,18 +304,24 @@ impl CodeAssemblerTest_SimpleIntPtrReturn_Test {
             &raw mut m,
             CodeAssembler::BitcastWordToTagged(
                 &raw mut m,
-                TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(&raw mut m, &raw mut test as usize as isize)),
+                TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
+                    &raw mut m,
+                    &raw mut test as usize as isize,
+                )),
             ),
         );
         rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
             ft,
             isolate,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+            DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
             0,
         );
-        let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call(ft));
-        let _cmp = CmpEQImpl_usize_usize(&raw mut test as usize, result.ToHandleChecked().op_deref().base.ptr());
+        let result = MaybeDirectHandle::<Object>::internal_new_T_271_1b3f5(FunctionTester::Call(ft));
+        let _cmp = CmpEQImpl_usize_usize(
+            &raw mut test as usize,
+            result.ToHandleChecked().internal_op_deref_const_1a7e3().base.ptr(),
+        );
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<Address>(&test) == (*result.ToHandleChecked()).ptr()");
     }
 }
@@ -306,52 +329,57 @@ impl CodeAssemblerTest_SimpleIntPtrReturn_Test {
 pub static CodeAssemblerTest_SimpleIntPtrReturn_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_CodeAssemblerTest_SimpleIntPtrReturn_Test_test_info_() {
-    *CodeAssemblerTest_SimpleIntPtrReturn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ff2b);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SimpleIntPtrReturn".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *CodeAssemblerTest_SimpleIntPtrReturn_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_ff2b);
+            string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SimpleIntPtrReturn".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        67,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithNativeContext(),
+                SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                     67,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                67,
-            ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                67,
-            ),
-            unique_ptr_ff2b::release({
-                *t_4.p() = make_unique_d429();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
+                    67,
+                ),
+                unique_ptr_ff2b::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_SimpleIntPtrReturn_Test>>(
+                        TestFactoryImpl::<CodeAssemblerTest_SimpleIntPtrReturn_Test>::internal_new_2e20d(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl CodeAssemblerTest_SimpleIntPtrReturn_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -392,13 +420,15 @@ pub static CodeAssemblerTest_SimpleDoubleReturn_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_SimpleDoubleReturn_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_SimpleDoubleReturn_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
@@ -406,18 +436,22 @@ impl CodeAssemblerTest_SimpleDoubleReturn_Test {
         let _m = rt::guard(&raw mut m);
         CodeAssembler::Return_TNode_Object(
             &raw mut m,
-            TNode_Object::new_Number(CodeAssembler::NumberConstant(&raw mut m, 0.5)),
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeAssembler::NumberConstant(
+                &raw mut m, 0.5,
+            )),
         );
         rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
             ft,
             isolate,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+            DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
             0,
         );
         let _cmp = CmpEQImpl_f64_f64(
             0.5,
-            HeapNumber::value(FunctionTester::CallChecked_HeapNumber(ft).op_arrow().op_arrow().op_arrow()),
+            HeapNumber::value(
+                FunctionTester::CallChecked::<HeapNumber>(ft).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            ),
         );
         rt::check!(_cmp, V8_Fatal, c"0.5 == ft.CallChecked<HeapNumber>()->value()");
     }
@@ -426,52 +460,57 @@ impl CodeAssemblerTest_SimpleDoubleReturn_Test {
 pub static CodeAssemblerTest_SimpleDoubleReturn_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_CodeAssemblerTest_SimpleDoubleReturn_Test_test_info_() {
-    *CodeAssemblerTest_SimpleDoubleReturn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1406);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SimpleDoubleReturn".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *CodeAssemblerTest_SimpleDoubleReturn_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_1406);
+            string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SimpleDoubleReturn".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        79,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithNativeContext(),
+                SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                     79,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                79,
-            ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                79,
-            ),
-            unique_ptr_1406::release({
-                *t_4.p() = make_unique_0e08();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
+                    79,
+                ),
+                unique_ptr_1406::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_SimpleDoubleReturn_Test>>(
+                        TestFactoryImpl::<CodeAssemblerTest_SimpleDoubleReturn_Test>::internal_new_76708(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl CodeAssemblerTest_SimpleDoubleReturn_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -512,29 +551,31 @@ pub static CodeAssemblerTest_SimpleCallRuntime1Arg_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_SimpleCallRuntime1Arg_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_SimpleCallRuntime1Arg_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
         let mut m = CodeAssembler::new(CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(&raw mut m);
-        let context = CodeAssembler::HeapConstantNoHole_Context(
+        let context = CodeAssembler::HeapConstantNoHole::<Context>(
             &raw mut m,
-            Handle_Context::new_NativeContext(Isolate::native_context(isolate)),
+            Handle::<Context>::new_T_172::<NativeContext>(Isolate::native_context(isolate)),
         );
         let b = SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 0));
         CodeAssembler::Return_TNode_Object(
             &raw mut m,
-            CodeAssembler::CallRuntime_Object_TNode_Smi(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<Smi, Object>(
                 &raw mut m,
                 Runtime::kIsSmi,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 b,
             ),
         );
@@ -542,13 +583,15 @@ impl CodeAssemblerTest_SimpleCallRuntime1Arg_Test {
         FunctionTester::ctor_DirectHandle_Code(
             ft,
             isolate,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+            DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
             0,
         );
         rt::check!(
-            FunctionTester::CallChecked_Boolean(ft).is_identical_to_True(FactoryBase_Factory::true_value(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory
-            )),
+            FunctionTester::CallChecked::<Boolean>(ft).is_identical_to::<True>(
+                FactoryBase::<Factory>::internal_true_value_175bd(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                )
+            ),
             V8_Fatal,
             c"ft.CallChecked<Boolean>().is_identical_to( isolate->factory()->true_value())"
         );
@@ -563,7 +606,7 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallRuntime1Arg_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_be0d);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleCallRuntime1Arg".as_ptr(),
@@ -576,7 +619,7 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallRuntime1Arg_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -585,16 +628,18 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallRuntime1Arg_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 88,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 88,
             ),
             unique_ptr_be0d::release({
-                *t_4.p() = make_unique_67d2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_SimpleCallRuntime1Arg_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_SimpleCallRuntime1Arg_Test>::internal_new_03c74(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -603,7 +648,9 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallRuntime1Arg_Test_test_info_() {
 
 impl CodeAssemblerTest_SimpleCallRuntime1Arg_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -645,35 +692,44 @@ pub static CodeAssemblerTest_SimpleTailCallRuntime1Arg_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_SimpleTailCallRuntime1Arg_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_SimpleTailCallRuntime1Arg_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
         let mut m = CodeAssembler::new(CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(&raw mut m);
-        let context = CodeAssembler::HeapConstantNoHole_Context(
+        let context = CodeAssembler::HeapConstantNoHole::<Context>(
             &raw mut m,
-            Handle_Context::new_NativeContext(Isolate::native_context(isolate)),
+            Handle::<Context>::new_T_172::<NativeContext>(Isolate::native_context(isolate)),
         );
         let b = SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 0));
-        CodeAssembler::TailCallRuntime_TNode_Smi(&raw mut m, Runtime::kIsSmi, TNode_Object::new_Context(context), b);
+        CodeAssembler::TailCallRuntime_FunctionId_TNode_Object_T_1417::<Smi>(
+            &raw mut m,
+            Runtime::kIsSmi,
+            TNode::<Object>::new_T::<Context>(context),
+            b,
+        );
         rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
             ft,
             isolate,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+            DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
             0,
         );
         rt::check!(
-            FunctionTester::CallChecked_Boolean(ft).is_identical_to_True(FactoryBase_Factory::true_value(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory
-            )),
+            FunctionTester::CallChecked::<Boolean>(ft).is_identical_to::<True>(
+                FactoryBase::<Factory>::internal_true_value_175bd(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                )
+            ),
             V8_Fatal,
             c"ft.CallChecked<Boolean>().is_identical_to( isolate->factory()->true_value())"
         );
@@ -688,7 +744,7 @@ pub unsafe fn start_CodeAssemblerTest_SimpleTailCallRuntime1Arg_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc4b);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleTailCallRuntime1Arg".as_ptr(),
@@ -701,7 +757,7 @@ pub unsafe fn start_CodeAssemblerTest_SimpleTailCallRuntime1Arg_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -710,16 +766,18 @@ pub unsafe fn start_CodeAssemblerTest_SimpleTailCallRuntime1Arg_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 101,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 101,
             ),
             unique_ptr_dc4b::release({
-                *t_4.p() = make_unique_c50b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_SimpleTailCallRuntime1Arg_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_SimpleTailCallRuntime1Arg_Test>::internal_new_37f2c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -728,7 +786,9 @@ pub unsafe fn start_CodeAssemblerTest_SimpleTailCallRuntime1Arg_Test_test_info_(
 
 impl CodeAssemblerTest_SimpleTailCallRuntime1Arg_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -769,30 +829,32 @@ pub static CodeAssemblerTest_SimpleCallRuntime2Arg_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_SimpleCallRuntime2Arg_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_SimpleCallRuntime2Arg_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
         let mut m = CodeAssembler::new(CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(&raw mut m);
-        let context = CodeAssembler::HeapConstantNoHole_Context(
+        let context = CodeAssembler::HeapConstantNoHole::<Context>(
             &raw mut m,
-            Handle_Context::new_NativeContext(Isolate::native_context(isolate)),
+            Handle::<Context>::new_T_172::<NativeContext>(Isolate::native_context(isolate)),
         );
         let a = SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 2));
         let b = SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 4));
         CodeAssembler::Return_TNode_Object(
             &raw mut m,
-            CodeAssembler::CallRuntime_Object_TNode_Smi_TNode_Smi(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<Smi, Smi, Object>(
                 &raw mut m,
                 Runtime::kAdd,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 a,
                 b,
             ),
@@ -801,10 +863,13 @@ impl CodeAssemblerTest_SimpleCallRuntime2Arg_Test {
         FunctionTester::ctor_DirectHandle_Code(
             ft,
             isolate,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+            DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
             0,
         );
-        let _cmp = CmpEQImpl_i32_i32(6, FunctionTester::CallChecked_Smi(ft).op_deref().value());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            6,
+            FunctionTester::CallChecked::<Smi>(ft).internal_op_deref_const_d0b72().value(),
+        );
         rt::check!(_cmp, V8_Fatal, c"6 == (*ft.CallChecked<Smi>()).value()");
     }
 }
@@ -817,7 +882,7 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallRuntime2Arg_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3649);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleCallRuntime2Arg".as_ptr(),
@@ -830,7 +895,7 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallRuntime2Arg_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -839,16 +904,18 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallRuntime2Arg_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 114,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 114,
             ),
             unique_ptr_3649::release({
-                *t_4.p() = make_unique_f6bc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_SimpleCallRuntime2Arg_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_SimpleCallRuntime2Arg_Test>::internal_new_f838c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -857,7 +924,9 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallRuntime2Arg_Test_test_info_() {
 
 impl CodeAssemblerTest_SimpleCallRuntime2Arg_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -899,28 +968,30 @@ pub static CodeAssemblerTest_SimpleTailCallRuntime2Arg_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_SimpleTailCallRuntime2Arg_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_SimpleTailCallRuntime2Arg_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
         let mut m = CodeAssembler::new(CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(&raw mut m);
-        let context = CodeAssembler::HeapConstantNoHole_Context(
+        let context = CodeAssembler::HeapConstantNoHole::<Context>(
             &raw mut m,
-            Handle_Context::new_NativeContext(Isolate::native_context(isolate)),
+            Handle::<Context>::new_T_172::<NativeContext>(Isolate::native_context(isolate)),
         );
         let a = SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 2));
         let b = SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 4));
-        CodeAssembler::TailCallRuntime_TNode_Smi_TNode_Smi(
+        CodeAssembler::TailCallRuntime_FunctionId_TNode_Object_T_T_1417::<Smi, Smi>(
             &raw mut m,
             Runtime::kAdd,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             a,
             b,
         );
@@ -928,10 +999,13 @@ impl CodeAssemblerTest_SimpleTailCallRuntime2Arg_Test {
         FunctionTester::ctor_DirectHandle_Code(
             ft,
             isolate,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+            DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
             0,
         );
-        let _cmp = CmpEQImpl_i32_i32(6, FunctionTester::CallChecked_Smi(ft).op_deref().value());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            6,
+            FunctionTester::CallChecked::<Smi>(ft).internal_op_deref_const_d0b72().value(),
+        );
         rt::check!(_cmp, V8_Fatal, c"6 == (*ft.CallChecked<Smi>()).value()");
     }
 }
@@ -944,7 +1018,7 @@ pub unsafe fn start_CodeAssemblerTest_SimpleTailCallRuntime2Arg_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6a9f);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleTailCallRuntime2Arg".as_ptr(),
@@ -957,7 +1031,7 @@ pub unsafe fn start_CodeAssemblerTest_SimpleTailCallRuntime2Arg_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -966,16 +1040,18 @@ pub unsafe fn start_CodeAssemblerTest_SimpleTailCallRuntime2Arg_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 127,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 127,
             ),
             unique_ptr_6a9f::release({
-                *t_4.p() = make_unique_7e37();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_SimpleTailCallRuntime2Arg_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_SimpleTailCallRuntime2Arg_Test>::internal_new_06041(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -984,10 +1060,12 @@ pub unsafe fn start_CodeAssemblerTest_SimpleTailCallRuntime2Arg_Test_test_info_(
 
 impl CodeAssemblerTest_SimpleTailCallRuntime2Arg_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
-pub unsafe fn CreateSumAllArgumentsFunction(ft: *mut FunctionTester) -> Handle_JSFunction {
+pub unsafe fn CreateSumAllArgumentsFunction(ft: *mut FunctionTester) -> Handle<JSFunction> {
     let source: *const i8 = c"(function() {\n  var sum = 0 + this;\n  for (var i = 0; i < arguments.length; i++) {\n    sum += arguments[i];\n  }\n  return sum;\n})".as_ptr();
     FunctionTester::NewFunction(ft, source)
 }
@@ -1031,13 +1109,15 @@ pub static CodeAssemblerTest_SimpleCallJSFunction0Arg_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_SimpleCallJSFunction0Arg_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_SimpleCallJSFunction0Arg_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let kNumParams: i32 = 1;
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
@@ -1051,25 +1131,29 @@ impl CodeAssemblerTest_SimpleCallJSFunction0Arg_Test {
         );
         let context = CodeAssembler::GetJSContextParameter(&raw mut m);
         let receiver = SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 42));
-        let result = TNode_Object::new_JSAny(CodeAssembler::CallJS(
+        let result = TNode::<Object>::new_T::<JSAny>(CodeAssembler::CallJS(
             &raw mut m,
             Builtins::Call(convert_receiver_mode::kAny),
             context,
-            TNode_Object::new_JSFunction(function),
-            TNode_JSAny::new_Smi(receiver),
+            TNode::<Object>::new_T::<JSFunction>(function),
+            TNode::<JSAny>::new_T::<Smi>(receiver),
         ));
         CodeAssembler::Return_TNode_Object(&raw mut m, result);
         rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
             ft,
             isolate,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+            DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
             kNumParams,
         );
         let sum = CreateSumAllArgumentsFunction(ft);
-        let result =
-            MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call_Handle_JSFunction(ft, sum));
-        let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(Smi::FromInt(42), result.ToHandleChecked().op_deref());
+        let result = MaybeDirectHandle::<Object>::internal_new_T_271_1b3f5(FunctionTester::compiler_Call_T_43_024cf::<
+            JSFunction,
+        >(ft, sum));
+        let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
+            Smi::FromInt(42),
+            result.ToHandleChecked().internal_op_deref_const_1a7e3(),
+        );
         rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(42) == *result.ToHandleChecked()");
     }
 }
@@ -1082,7 +1166,7 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallJSFunction0Arg_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_db45);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleCallJSFunction0Arg".as_ptr(),
@@ -1095,7 +1179,7 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallJSFunction0Arg_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1104,16 +1188,18 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallJSFunction0Arg_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 156,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 156,
             ),
             unique_ptr_db45::release({
-                *t_4.p() = __Cr_make_unique_4f07_712_c4f07();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_SimpleCallJSFunction0Arg_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_SimpleCallJSFunction0Arg_Test>::internal_new_61606(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1122,7 +1208,9 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallJSFunction0Arg_Test_test_info_()
 
 impl CodeAssemblerTest_SimpleCallJSFunction0Arg_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -1164,13 +1252,15 @@ pub static CodeAssemblerTest_SimpleCallJSFunction1Arg_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_SimpleCallJSFunction1Arg_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_SimpleCallJSFunction1Arg_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let kNumParams: i32 = 1;
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
@@ -1185,26 +1275,32 @@ impl CodeAssemblerTest_SimpleCallJSFunction1Arg_Test {
         let context = CodeAssembler::GetJSContextParameter(&raw mut m);
         let receiver = SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 42));
         let a = SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 13));
-        let result = TNode_Object::new_JSAny(CodeAssembler::CallJS_TNode_Smi(
-            &raw mut m,
-            Builtins::Call(convert_receiver_mode::kAny),
-            context,
-            TNode_Object::new_JSFunction(function),
-            TNode_JSAny::new_Smi(receiver),
-            a,
-        ));
+        let result = TNode::<Object>::new_T::<JSAny>(
+            CodeAssembler::compiler_CallJS_Builtin_TNode_Context_TNode_Object_TNode_JSAny__cf195::<Smi>(
+                &raw mut m,
+                Builtins::Call(convert_receiver_mode::kAny),
+                context,
+                TNode::<Object>::new_T::<JSFunction>(function),
+                TNode::<JSAny>::new_T::<Smi>(receiver),
+                a,
+            ),
+        );
         CodeAssembler::Return_TNode_Object(&raw mut m, result);
         rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
             ft,
             isolate,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+            DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
             kNumParams,
         );
         let sum = CreateSumAllArgumentsFunction(ft);
-        let result =
-            MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call_Handle_JSFunction(ft, sum));
-        let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(Smi::FromInt(55), result.ToHandleChecked().op_deref());
+        let result = MaybeDirectHandle::<Object>::internal_new_T_271_1b3f5(FunctionTester::compiler_Call_T_43_024cf::<
+            JSFunction,
+        >(ft, sum));
+        let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
+            Smi::FromInt(55),
+            result.ToHandleChecked().internal_op_deref_const_1a7e3(),
+        );
         rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(55) == *result.ToHandleChecked()");
     }
 }
@@ -1217,7 +1313,7 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallJSFunction1Arg_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_805b);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleCallJSFunction1Arg".as_ptr(),
@@ -1230,7 +1326,7 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallJSFunction1Arg_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1239,16 +1335,18 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallJSFunction1Arg_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 178,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 178,
             ),
             unique_ptr_805b::release({
-                *t_4.p() = make_unique_6eb8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_SimpleCallJSFunction1Arg_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_SimpleCallJSFunction1Arg_Test>::internal_new_b258a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1257,7 +1355,9 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallJSFunction1Arg_Test_test_info_()
 
 impl CodeAssemblerTest_SimpleCallJSFunction1Arg_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -1299,13 +1399,15 @@ pub static CodeAssemblerTest_SimpleCallJSFunction2Arg_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_SimpleCallJSFunction2Arg_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_SimpleCallJSFunction2Arg_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let kNumParams: i32 = 2;
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
@@ -1321,27 +1423,33 @@ impl CodeAssemblerTest_SimpleCallJSFunction2Arg_Test {
         let receiver = SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 42));
         let a = SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 13));
         let b = SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 153));
-        let result = TNode_Object::new_JSAny(CodeAssembler::CallJS_TNode_Smi_TNode_Smi(
-            &raw mut m,
-            Builtins::Call(convert_receiver_mode::kAny),
-            context,
-            TNode_Object::new_JSFunction(function),
-            TNode_JSAny::new_Smi(receiver),
-            a,
-            b,
-        ));
+        let result = TNode::<Object>::new_T::<JSAny>(
+            CodeAssembler::compiler_CallJS_Builtin_TNode_Context_TNode_Object_TNode_JSAny__a948f::<Smi>(
+                &raw mut m,
+                Builtins::Call(convert_receiver_mode::kAny),
+                context,
+                TNode::<Object>::new_T::<JSFunction>(function),
+                TNode::<JSAny>::new_T::<Smi>(receiver),
+                a,
+                b,
+            ),
+        );
         CodeAssembler::Return_TNode_Object(&raw mut m, result);
         rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
             ft,
             isolate,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+            DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
             kNumParams,
         );
         let sum = CreateSumAllArgumentsFunction(ft);
-        let result =
-            MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call_Handle_JSFunction(ft, sum));
-        let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(Smi::FromInt(208), result.ToHandleChecked().op_deref());
+        let result = MaybeDirectHandle::<Object>::internal_new_T_271_1b3f5(FunctionTester::compiler_Call_T_43_024cf::<
+            JSFunction,
+        >(ft, sum));
+        let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
+            Smi::FromInt(208),
+            result.ToHandleChecked().internal_op_deref_const_1a7e3(),
+        );
         rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(208) == *result.ToHandleChecked()");
     }
 }
@@ -1354,7 +1462,7 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallJSFunction2Arg_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_080c);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleCallJSFunction2Arg".as_ptr(),
@@ -1367,7 +1475,7 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallJSFunction2Arg_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1376,16 +1484,18 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallJSFunction2Arg_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 201,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 201,
             ),
             unique_ptr_080c::release({
-                *t_4.p() = make_unique_aa76();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_SimpleCallJSFunction2Arg_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_SimpleCallJSFunction2Arg_Test>::internal_new_5c2f7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1394,7 +1504,9 @@ pub unsafe fn start_CodeAssemblerTest_SimpleCallJSFunction2Arg_Test_test_info_()
 
 impl CodeAssemblerTest_SimpleCallJSFunction2Arg_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -1435,20 +1547,22 @@ pub static CodeAssemblerTest_VariableMerge1_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_VariableMerge1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_VariableMerge1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
         let mut m = CodeAssembler::new(CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(&raw mut m);
-        rt::local!(var1, TypedCodeAssemblerVariable_Int32T);
-        TypedCodeAssemblerVariable_Int32T::ctor(var1, &raw mut m);
+        rt::local!(var1, TypedCodeAssemblerVariable<Int32T>);
+        TypedCodeAssemblerVariable::<Int32T>::ctor::<{ PhiMachineRepresentationOf }>(var1, &raw mut m);
         let _var1 = rt::guard(var1);
         rt::local!(l1, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(l1, &raw mut m, CodeAssemblerLabel::kNonDeferred);
@@ -1460,24 +1574,24 @@ impl CodeAssemblerTest_VariableMerge1_Test {
         CodeAssemblerLabel::ctor(merge, &raw mut m, CodeAssemblerLabel::kNonDeferred);
         let _merge = rt::guard(merge);
         let temp = CodeAssembler::Int32Constant(&raw mut m, 0);
-        TypedCodeAssemblerVariable_Int32T::op_assign(var1, temp);
+        TypedCodeAssemblerVariable::<Int32T>::op_assign(var1, temp);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut m,
-            TNode_IntegralT::new_Int32T(CodeAssembler::Int32Constant(&raw mut m, 1)),
+            TNode::<IntegralT>::new_T::<Int32T>(CodeAssembler::Int32Constant(&raw mut m, 1)),
             l1,
             l2,
             branch_hint::kNone,
         );
         CodeAssembler::Bind(&raw mut m, l1);
-        let _cmp = CmpEQImpl_TNode_Int32T_ref_47b7(TypedCodeAssemblerVariable_Int32T::value(var1), temp);
+        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Int32T>(TypedCodeAssemblerVariable::<Int32T>::value(var1), temp);
         rt::check!(_cmp, V8_Fatal, c"var1.value() == temp");
         CodeAssembler::Goto(&raw mut m, merge);
         CodeAssembler::Bind(&raw mut m, l2);
-        let _cmp = CmpEQImpl_TNode_Int32T_ref_47b7(TypedCodeAssemblerVariable_Int32T::value(var1), temp);
+        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Int32T>(TypedCodeAssemblerVariable::<Int32T>::value(var1), temp);
         rt::check!(_cmp, V8_Fatal, c"var1.value() == temp");
         CodeAssembler::Goto(&raw mut m, merge);
         CodeAssembler::Bind(&raw mut m, merge);
-        let _cmp = CmpEQImpl_TNode_Int32T_ref_47b7(TypedCodeAssemblerVariable_Int32T::value(var1), temp);
+        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Int32T>(TypedCodeAssemblerVariable::<Int32T>::value(var1), temp);
         rt::check!(_cmp, V8_Fatal, c"var1.value() == temp");
     }
 }
@@ -1490,7 +1604,7 @@ pub unsafe fn start_CodeAssemblerTest_VariableMerge1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bf12);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VariableMerge1".as_ptr(),
@@ -1503,7 +1617,7 @@ pub unsafe fn start_CodeAssemblerTest_VariableMerge1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1512,16 +1626,20 @@ pub unsafe fn start_CodeAssemblerTest_VariableMerge1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 225,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 225,
             ),
             unique_ptr_bf12::release({
-                *t_4.p() = __Cr_make_unique_54ef_712_d54ef();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_VariableMerge1_Test>>(TestFactoryImpl::<
+                        CodeAssemblerTest_VariableMerge1_Test,
+                    >::internal_new_58b19(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1530,7 +1648,9 @@ pub unsafe fn start_CodeAssemblerTest_VariableMerge1_Test_test_info_() {
 
 impl CodeAssemblerTest_VariableMerge1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -1571,20 +1691,22 @@ pub static CodeAssemblerTest_VariableMerge2_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_VariableMerge2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_VariableMerge2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
         let mut m = CodeAssembler::new(CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(&raw mut m);
-        rt::local!(var1, TypedCodeAssemblerVariable_Int32T);
-        TypedCodeAssemblerVariable_Int32T::ctor(var1, &raw mut m);
+        rt::local!(var1, TypedCodeAssemblerVariable<Int32T>);
+        TypedCodeAssemblerVariable::<Int32T>::ctor::<{ PhiMachineRepresentationOf }>(var1, &raw mut m);
         let _var1 = rt::guard(var1);
         rt::local!(l1, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(l1, &raw mut m, CodeAssemblerLabel::kNonDeferred);
@@ -1596,26 +1718,26 @@ impl CodeAssemblerTest_VariableMerge2_Test {
         CodeAssemblerLabel::ctor(merge, &raw mut m, CodeAssemblerLabel::kNonDeferred);
         let _merge = rt::guard(merge);
         let temp = CodeAssembler::Int32Constant(&raw mut m, 0);
-        TypedCodeAssemblerVariable_Int32T::op_assign(var1, temp);
+        TypedCodeAssemblerVariable::<Int32T>::op_assign(var1, temp);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut m,
-            TNode_IntegralT::new_Int32T(CodeAssembler::Int32Constant(&raw mut m, 1)),
+            TNode::<IntegralT>::new_T::<Int32T>(CodeAssembler::Int32Constant(&raw mut m, 1)),
             l1,
             l2,
             branch_hint::kNone,
         );
         CodeAssembler::Bind(&raw mut m, l1);
-        let _cmp = CmpEQImpl_TNode_Int32T_ref_47b7(TypedCodeAssemblerVariable_Int32T::value(var1), temp);
+        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Int32T>(TypedCodeAssemblerVariable::<Int32T>::value(var1), temp);
         rt::check!(_cmp, V8_Fatal, c"var1.value() == temp");
         CodeAssembler::Goto(&raw mut m, merge);
         CodeAssembler::Bind(&raw mut m, l2);
         let temp2 = CodeAssembler::Int32Constant(&raw mut m, 2);
-        TypedCodeAssemblerVariable_Int32T::op_assign(var1, temp2);
-        let _cmp = CmpEQImpl_TNode_Int32T_ref_47b7(TypedCodeAssemblerVariable_Int32T::value(var1), temp2);
+        TypedCodeAssemblerVariable::<Int32T>::op_assign(var1, temp2);
+        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Int32T>(TypedCodeAssemblerVariable::<Int32T>::value(var1), temp2);
         rt::check!(_cmp, V8_Fatal, c"var1.value() == temp2");
         CodeAssembler::Goto(&raw mut m, merge);
         CodeAssembler::Bind(&raw mut m, merge);
-        let _cmp = CmpNEImpl_TNode_Int32T_ref_5266(TypedCodeAssemblerVariable_Int32T::value(var1), temp);
+        let _cmp = CmpNEImpl_TNode_Int32T_ref_5266(TypedCodeAssemblerVariable::<Int32T>::value(var1), temp);
         rt::check!(_cmp, V8_Fatal, c"var1.value() != temp");
     }
 }
@@ -1628,7 +1750,7 @@ pub unsafe fn start_CodeAssemblerTest_VariableMerge2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1081);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VariableMerge2".as_ptr(),
@@ -1641,7 +1763,7 @@ pub unsafe fn start_CodeAssemblerTest_VariableMerge2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1650,16 +1772,20 @@ pub unsafe fn start_CodeAssemblerTest_VariableMerge2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 244,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 244,
             ),
             unique_ptr_1081::release({
-                *t_4.p() = make_unique_72a0();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_VariableMerge2_Test>>(TestFactoryImpl::<
+                        CodeAssemblerTest_VariableMerge2_Test,
+                    >::internal_new_865f1(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1668,7 +1794,9 @@ pub unsafe fn start_CodeAssemblerTest_VariableMerge2_Test_test_info_() {
 
 impl CodeAssemblerTest_VariableMerge2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -1709,23 +1837,25 @@ pub static CodeAssemblerTest_VariableMerge3_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_VariableMerge3_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_VariableMerge3_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
         let mut m = CodeAssembler::new(CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(&raw mut m);
-        rt::local!(var1, TypedCodeAssemblerVariable_Int32T);
-        TypedCodeAssemblerVariable_Int32T::ctor(var1, &raw mut m);
+        rt::local!(var1, TypedCodeAssemblerVariable<Int32T>);
+        TypedCodeAssemblerVariable::<Int32T>::ctor::<{ PhiMachineRepresentationOf }>(var1, &raw mut m);
         let _var1 = rt::guard(var1);
-        rt::local!(var2, TypedCodeAssemblerVariable_Int32T);
-        TypedCodeAssemblerVariable_Int32T::ctor(var2, &raw mut m);
+        rt::local!(var2, TypedCodeAssemblerVariable<Int32T>);
+        TypedCodeAssemblerVariable::<Int32T>::ctor::<{ PhiMachineRepresentationOf }>(var2, &raw mut m);
         let _var2 = rt::guard(var2);
         rt::local!(l1, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(l1, &raw mut m, CodeAssemblerLabel::kNonDeferred);
@@ -1737,31 +1867,31 @@ impl CodeAssemblerTest_VariableMerge3_Test {
         CodeAssemblerLabel::ctor(merge, &raw mut m, CodeAssemblerLabel::kNonDeferred);
         let _merge = rt::guard(merge);
         let temp = CodeAssembler::Int32Constant(&raw mut m, 0);
-        TypedCodeAssemblerVariable_Int32T::op_assign(var1, temp);
-        TypedCodeAssemblerVariable_Int32T::op_assign(var2, temp);
+        TypedCodeAssemblerVariable::<Int32T>::op_assign(var1, temp);
+        TypedCodeAssemblerVariable::<Int32T>::op_assign(var2, temp);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut m,
-            TNode_IntegralT::new_Int32T(CodeAssembler::Int32Constant(&raw mut m, 1)),
+            TNode::<IntegralT>::new_T::<Int32T>(CodeAssembler::Int32Constant(&raw mut m, 1)),
             l1,
             l2,
             branch_hint::kNone,
         );
         CodeAssembler::Bind(&raw mut m, l1);
-        let _cmp = CmpEQImpl_TNode_Int32T_ref_47b7(TypedCodeAssemblerVariable_Int32T::value(var1), temp);
+        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Int32T>(TypedCodeAssemblerVariable::<Int32T>::value(var1), temp);
         rt::check!(_cmp, V8_Fatal, c"var1.value() == temp");
         CodeAssembler::Goto(&raw mut m, merge);
         CodeAssembler::Bind(&raw mut m, l2);
         let temp2 = CodeAssembler::Int32Constant(&raw mut m, 2);
-        TypedCodeAssemblerVariable_Int32T::op_assign(var1, temp2);
-        let _cmp = CmpEQImpl_TNode_Int32T_ref_47b7(TypedCodeAssemblerVariable_Int32T::value(var1), temp2);
+        TypedCodeAssemblerVariable::<Int32T>::op_assign(var1, temp2);
+        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Int32T>(TypedCodeAssemblerVariable::<Int32T>::value(var1), temp2);
         rt::check!(_cmp, V8_Fatal, c"var1.value() == temp2");
         CodeAssembler::Goto(&raw mut m, merge);
         CodeAssembler::Bind(&raw mut m, merge);
-        let _cmp = CmpNEImpl_TNode_Int32T_ref_5266(TypedCodeAssemblerVariable_Int32T::value(var1), temp);
+        let _cmp = CmpNEImpl_TNode_Int32T_ref_5266(TypedCodeAssemblerVariable::<Int32T>::value(var1), temp);
         rt::check!(_cmp, V8_Fatal, c"var1.value() != temp");
-        let _cmp = CmpNEImpl_TNode_Int32T_ref_5266(TypedCodeAssemblerVariable_Int32T::value(var1), temp2);
+        let _cmp = CmpNEImpl_TNode_Int32T_ref_5266(TypedCodeAssemblerVariable::<Int32T>::value(var1), temp2);
         rt::check!(_cmp, V8_Fatal, c"var1.value() != temp2");
-        let _cmp = CmpEQImpl_TNode_Int32T_ref_47b7(TypedCodeAssemblerVariable_Int32T::value(var2), temp);
+        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Int32T>(TypedCodeAssemblerVariable::<Int32T>::value(var2), temp);
         rt::check!(_cmp, V8_Fatal, c"var2.value() == temp");
     }
 }
@@ -1774,7 +1904,7 @@ pub unsafe fn start_CodeAssemblerTest_VariableMerge3_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4579);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VariableMerge3".as_ptr(),
@@ -1787,7 +1917,7 @@ pub unsafe fn start_CodeAssemblerTest_VariableMerge3_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1796,16 +1926,20 @@ pub unsafe fn start_CodeAssemblerTest_VariableMerge3_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 265,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 265,
             ),
             unique_ptr_4579::release({
-                *t_4.p() = __Cr_make_unique_d4e2_712_5d4e2();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_VariableMerge3_Test>>(TestFactoryImpl::<
+                        CodeAssemblerTest_VariableMerge3_Test,
+                    >::internal_new_bdf8b(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1814,7 +1948,9 @@ pub unsafe fn start_CodeAssemblerTest_VariableMerge3_Test_test_info_() {
 
 impl CodeAssemblerTest_VariableMerge3_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -1855,20 +1991,22 @@ pub static CodeAssemblerTest_VariableMergeBindFirst_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_VariableMergeBindFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_VariableMergeBindFirst_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
         let mut m = CodeAssembler::new(CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(&raw mut m);
-        rt::local!(var1, TypedCodeAssemblerVariable_Int32T);
-        TypedCodeAssemblerVariable_Int32T::ctor(var1, &raw mut m);
+        rt::local!(var1, TypedCodeAssemblerVariable<Int32T>);
+        TypedCodeAssemblerVariable::<Int32T>::ctor::<{ PhiMachineRepresentationOf }>(var1, &raw mut m);
         let _var1 = rt::guard(var1);
         rt::local!(l1, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(l1, &raw mut m, CodeAssemblerLabel::kNonDeferred);
@@ -1888,44 +2026,44 @@ impl CodeAssemblerTest_VariableMergeBindFirst_Test {
         CodeAssemblerLabel::ctor(end, &raw mut m, CodeAssemblerLabel::kNonDeferred);
         let _end = rt::guard(end);
         let temp = CodeAssembler::Int32Constant(&raw mut m, 0);
-        TypedCodeAssemblerVariable_Int32T::op_assign(var1, temp);
+        TypedCodeAssemblerVariable::<Int32T>::op_assign(var1, temp);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut m,
-            TNode_IntegralT::new_Int32T(CodeAssembler::Int32Constant(&raw mut m, 1)),
+            TNode::<IntegralT>::new_T::<Int32T>(CodeAssembler::Int32Constant(&raw mut m, 1)),
             l1,
             l2,
             branch_hint::kNone,
         );
         CodeAssembler::Bind(&raw mut m, l1);
-        let _cmp = CmpEQImpl_TNode_Int32T_ref_47b7(TypedCodeAssemblerVariable_Int32T::value(var1), temp);
+        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Int32T>(TypedCodeAssemblerVariable::<Int32T>::value(var1), temp);
         rt::check!(_cmp, V8_Fatal, c"var1.value() == temp");
         CodeAssembler::Goto(&raw mut m, merge);
         CodeAssembler::Bind(&raw mut m, merge);
         rt::check!(
-            TypedCodeAssemblerVariable_Int32T::value(var1).to_Node_ptr() != temp.to_Node_ptr(),
+            TypedCodeAssemblerVariable::<Int32T>::value(var1).to_Node_ptr() != temp.to_Node_ptr(),
             V8_Fatal,
             c"var1.value() != temp"
         );
         rt::check!(
-            !TypedCodeAssemblerVariable_Int32T::value(var1).to_Node_ptr().is_null(),
+            !TypedCodeAssemblerVariable::<Int32T>::value(var1).to_Node_ptr().is_null(),
             V8_Fatal,
             c"(var1.value()) != nullptr"
         );
         CodeAssembler::Goto(&raw mut m, end);
         CodeAssembler::Bind(&raw mut m, l2);
         let temp2 = CodeAssembler::Int32Constant(&raw mut m, 2);
-        TypedCodeAssemblerVariable_Int32T::op_assign(var1, temp2);
-        let _cmp = CmpEQImpl_TNode_Int32T_ref_47b7(TypedCodeAssemblerVariable_Int32T::value(var1), temp2);
+        TypedCodeAssemblerVariable::<Int32T>::op_assign(var1, temp2);
+        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Int32T>(TypedCodeAssemblerVariable::<Int32T>::value(var1), temp2);
         rt::check!(_cmp, V8_Fatal, c"var1.value() == temp2");
         CodeAssembler::Goto(&raw mut m, merge);
         CodeAssembler::Bind(&raw mut m, end);
         rt::check!(
-            TypedCodeAssemblerVariable_Int32T::value(var1).to_Node_ptr() != temp.to_Node_ptr(),
+            TypedCodeAssemblerVariable::<Int32T>::value(var1).to_Node_ptr() != temp.to_Node_ptr(),
             V8_Fatal,
             c"var1.value() != temp"
         );
         rt::check!(
-            !TypedCodeAssemblerVariable_Int32T::value(var1).to_Node_ptr().is_null(),
+            !TypedCodeAssemblerVariable::<Int32T>::value(var1).to_Node_ptr().is_null(),
             V8_Fatal,
             c"(var1.value()) != nullptr"
         );
@@ -1940,7 +2078,7 @@ pub unsafe fn start_CodeAssemblerTest_VariableMergeBindFirst_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6854);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VariableMergeBindFirst".as_ptr(),
@@ -1953,7 +2091,7 @@ pub unsafe fn start_CodeAssemblerTest_VariableMergeBindFirst_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1962,16 +2100,18 @@ pub unsafe fn start_CodeAssemblerTest_VariableMergeBindFirst_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 290,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 290,
             ),
             unique_ptr_6854::release({
-                *t_4.p() = make_unique_f8cf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_VariableMergeBindFirst_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_VariableMergeBindFirst_Test>::internal_new_c8fec(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1980,7 +2120,9 @@ pub unsafe fn start_CodeAssemblerTest_VariableMergeBindFirst_Test_test_info_() {
 
 impl CodeAssemblerTest_VariableMergeBindFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -2021,20 +2163,22 @@ pub static CodeAssemblerTest_VariableMergeSwitch_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_VariableMergeSwitch_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_VariableMergeSwitch_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
         let mut m = CodeAssembler::new(CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(&raw mut m);
-        rt::local!(var1, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var1, &raw mut m);
+        rt::local!(var1, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(var1, &raw mut m);
         let _var1 = rt::guard(var1);
         rt::local!(l1, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(l1, &raw mut m, CodeAssemblerLabel::kNonDeferred);
@@ -2048,7 +2192,7 @@ impl CodeAssemblerTest_VariableMergeSwitch_Test {
         let mut labels: [*mut CodeAssemblerLabel; 2] = [l1, l2];
         let mut values: [i32; 2] = [1, 2];
         let temp1 = CodeAssembler::SmiConstant(&raw mut m, 0);
-        TypedCodeAssemblerVariable_Smi::op_assign(var1, temp1);
+        TypedCodeAssemblerVariable::<Smi>::op_assign(var1, temp1);
         CodeAssembler::Switch(
             &raw mut m,
             CodeAssembler::Int32Constant(&raw mut m, 2).to_Node_ptr(),
@@ -2058,35 +2202,35 @@ impl CodeAssemblerTest_VariableMergeSwitch_Test {
             2,
         );
         CodeAssembler::Bind(&raw mut m, l1);
-        let a_2 = TypedCodeAssemblerVariable_Smi::value(var1);
-        let _cmp: bool = CmpEQImpl_TNode_Smi_ref_TNode_Smi_ref(temp1, a_2);
+        let a_2 = TypedCodeAssemblerVariable::<Smi>::value(var1);
+        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Smi>(temp1, a_2);
         rt::check!(_cmp, V8_Fatal, c"temp1 == var1.value()");
-        CodeAssembler::Return_TNode_Object(&raw mut m, TNode_Object::new_Smi(temp1));
+        CodeAssembler::Return_TNode_Object(&raw mut m, TNode::<Object>::new_T::<Smi>(temp1));
         CodeAssembler::Bind(&raw mut m, l2);
-        let a_4 = TypedCodeAssemblerVariable_Smi::value(var1);
-        let _cmp: bool = CmpEQImpl_TNode_Smi_ref_TNode_Smi_ref(temp1, a_4);
+        let a_4 = TypedCodeAssemblerVariable::<Smi>::value(var1);
+        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Smi>(temp1, a_4);
         rt::check!(_cmp, V8_Fatal, c"temp1 == var1.value()");
         let temp2 = CodeAssembler::SmiConstant(&raw mut m, 7);
-        TypedCodeAssemblerVariable_Smi::op_assign(var1, temp2);
+        TypedCodeAssemblerVariable::<Smi>::op_assign(var1, temp2);
         CodeAssembler::Goto(&raw mut m, default_label);
         CodeAssembler::Bind(&raw mut m, default_label);
-        let _cmp = CmpEQImpl_Value_Value(
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             IrOpcode::kPhi,
-            Node::opcode(TypedCodeAssemblerVariable_Smi::value(var1).to_Node_ptr()),
+            Node::opcode(TypedCodeAssemblerVariable::<Smi>::value(var1).to_Node_ptr()),
         );
         rt::check!(_cmp, V8_Fatal, c"IrOpcode::kPhi == (*var1.value()).opcode()");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             2,
-            Operator::ValueInputCount(Node::op(TypedCodeAssemblerVariable_Smi::value(var1).to_Node_ptr())),
+            Operator::ValueInputCount(Node::op(TypedCodeAssemblerVariable::<Smi>::value(var1).to_Node_ptr())),
         );
         rt::check!(_cmp, V8_Fatal, c"2 == (*var1.value()).op()->ValueInputCount()");
-        let a_6 = NodeProperties::GetValueInput(TypedCodeAssemblerVariable_Smi::value(var1).to_Node_ptr(), 0);
-        let _cmp: bool = CmpEQImpl_TNode_Smi_ref_Node_ptr(temp1, a_6);
+        let a_6 = NodeProperties::GetValueInput(TypedCodeAssemblerVariable::<Smi>::value(var1).to_Node_ptr(), 0);
+        let _cmp = CmpEQImpl_Node_ptr::<Smi>(temp1, a_6);
         rt::check!(_cmp, V8_Fatal, c"temp1 == NodeProperties::GetValueInput(var1.value(), 0)");
-        let a_8 = NodeProperties::GetValueInput(TypedCodeAssemblerVariable_Smi::value(var1).to_Node_ptr(), 1);
-        let _cmp: bool = CmpEQImpl_TNode_Smi_ref_Node_ptr(temp2, a_8);
+        let a_8 = NodeProperties::GetValueInput(TypedCodeAssemblerVariable::<Smi>::value(var1).to_Node_ptr(), 1);
+        let _cmp = CmpEQImpl_Node_ptr::<Smi>(temp2, a_8);
         rt::check!(_cmp, V8_Fatal, c"temp2 == NodeProperties::GetValueInput(var1.value(), 1)");
-        CodeAssembler::Return_TNode_Object(&raw mut m, TNode_Object::new_Smi(temp1));
+        CodeAssembler::Return_TNode_Object(&raw mut m, TNode::<Object>::new_T::<Smi>(temp1));
     }
 }
 
@@ -2098,7 +2242,7 @@ pub unsafe fn start_CodeAssemblerTest_VariableMergeSwitch_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0faa);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VariableMergeSwitch".as_ptr(),
@@ -2111,7 +2255,7 @@ pub unsafe fn start_CodeAssemblerTest_VariableMergeSwitch_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2120,16 +2264,18 @@ pub unsafe fn start_CodeAssemblerTest_VariableMergeSwitch_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 316,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 316,
             ),
             unique_ptr_0faa::release({
-                *t_4.p() = make_unique_ff3f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_VariableMergeSwitch_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_VariableMergeSwitch_Test>::internal_new_f8c11(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2138,7 +2284,9 @@ pub unsafe fn start_CodeAssemblerTest_VariableMergeSwitch_Test_test_info_() {
 
 impl CodeAssemblerTest_VariableMergeSwitch_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -2179,13 +2327,15 @@ pub static CodeAssemblerTest_SplitEdgeBranchMerge_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_SplitEdgeBranchMerge_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_SplitEdgeBranchMerge_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
@@ -2199,7 +2349,7 @@ impl CodeAssemblerTest_SplitEdgeBranchMerge_Test {
         let _merge = rt::guard(merge);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut m,
-            TNode_IntegralT::new_Int32T(CodeAssembler::Int32Constant(&raw mut m, 1)),
+            TNode::<IntegralT>::new_T::<Int32T>(CodeAssembler::Int32Constant(&raw mut m, 1)),
             l1,
             merge,
             branch_hint::kNone,
@@ -2208,7 +2358,7 @@ impl CodeAssemblerTest_SplitEdgeBranchMerge_Test {
         CodeAssembler::Goto(&raw mut m, merge);
         CodeAssembler::Bind(&raw mut m, merge);
         let unused_tmp_array_for_use_macro: [Use; 1] =
-            [Use::new_Handle_Code(&mut CodeAssemblerTester::GenerateCode(asm_tester))];
+            [Use::new::<Handle<Code>>(&mut CodeAssemblerTester::GenerateCode(asm_tester))];
     }
 }
 
@@ -2220,7 +2370,7 @@ pub unsafe fn start_CodeAssemblerTest_SplitEdgeBranchMerge_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dfb4);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitEdgeBranchMerge".as_ptr(),
@@ -2233,7 +2383,7 @@ pub unsafe fn start_CodeAssemblerTest_SplitEdgeBranchMerge_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2242,16 +2392,18 @@ pub unsafe fn start_CodeAssemblerTest_SplitEdgeBranchMerge_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 343,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 343,
             ),
             unique_ptr_dfb4::release({
-                *t_4.p() = make_unique_f092();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_SplitEdgeBranchMerge_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_SplitEdgeBranchMerge_Test>::internal_new_8e6d3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2260,7 +2412,9 @@ pub unsafe fn start_CodeAssemblerTest_SplitEdgeBranchMerge_Test_test_info_() {
 
 impl CodeAssemblerTest_SplitEdgeBranchMerge_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -2301,13 +2455,15 @@ pub static CodeAssemblerTest_SplitEdgeSwitchMerge_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_SplitEdgeSwitchMerge_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_SplitEdgeSwitchMerge_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
@@ -2329,7 +2485,7 @@ impl CodeAssemblerTest_SplitEdgeSwitchMerge_Test {
         let mut values: [i32; 2] = [1, 2];
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut m,
-            TNode_IntegralT::new_Int32T(CodeAssembler::Int32Constant(&raw mut m, 1)),
+            TNode::<IntegralT>::new_T::<Int32T>(CodeAssembler::Int32Constant(&raw mut m, 1)),
             l3,
             l1,
             branch_hint::kNone,
@@ -2349,7 +2505,7 @@ impl CodeAssemblerTest_SplitEdgeSwitchMerge_Test {
         CodeAssembler::Goto(&raw mut m, default_label);
         CodeAssembler::Bind(&raw mut m, default_label);
         let unused_tmp_array_for_use_macro: [Use; 1] =
-            [Use::new_Handle_Code(&mut CodeAssemblerTester::GenerateCode(asm_tester))];
+            [Use::new::<Handle<Code>>(&mut CodeAssemblerTester::GenerateCode(asm_tester))];
     }
 }
 
@@ -2361,7 +2517,7 @@ pub unsafe fn start_CodeAssemblerTest_SplitEdgeSwitchMerge_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f512);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitEdgeSwitchMerge".as_ptr(),
@@ -2374,7 +2530,7 @@ pub unsafe fn start_CodeAssemblerTest_SplitEdgeSwitchMerge_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2383,16 +2539,18 @@ pub unsafe fn start_CodeAssemblerTest_SplitEdgeSwitchMerge_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 355,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 355,
             ),
             unique_ptr_f512::release({
-                *t_4.p() = make_unique_4368();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_SplitEdgeSwitchMerge_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_SplitEdgeSwitchMerge_Test>::internal_new_d4b7b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2401,7 +2559,9 @@ pub unsafe fn start_CodeAssemblerTest_SplitEdgeSwitchMerge_Test_test_info_() {
 
 impl CodeAssemblerTest_SplitEdgeSwitchMerge_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -2442,13 +2602,15 @@ pub static CodeAssemblerTest_TestToConstant_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_TestToConstant_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_TestToConstant_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
@@ -2458,34 +2620,34 @@ impl CodeAssemblerTest_TestToConstant_Test {
         let mut value64: isize = 0;
         let a = CodeAssembler::Int32Constant(&raw mut m, 5);
         rt::check!(
-            CodeAssembler::TryToInt32Constant(&raw mut m, TNode_IntegralT::new_Int32T(a), &raw mut value32),
+            CodeAssembler::TryToInt32Constant(&raw mut m, TNode::<IntegralT>::new_T::<Int32T>(a), &raw mut value32),
             V8_Fatal,
             c"m.TryToInt32Constant(a, &value32)"
         );
         rt::check!(
-            CodeAssembler::TryToInt64Constant(&raw mut m, TNode_IntegralT::new_Int32T(a), &raw mut value64),
+            CodeAssembler::TryToInt64Constant(&raw mut m, TNode::<IntegralT>::new_T::<Int32T>(a), &raw mut value64),
             V8_Fatal,
             c"m.TryToInt64Constant(a, &value64)"
         );
         let mut b = CodeAssembler::Int64Constant(&raw mut m, 1 << 32);
         rt::check!(
-            !CodeAssembler::TryToInt32Constant(&raw mut m, TNode_IntegralT::new_Int64T(b), &raw mut value32),
+            !CodeAssembler::TryToInt32Constant(&raw mut m, TNode::<IntegralT>::new_T::<Int64T>(b), &raw mut value32),
             V8_Fatal,
             c"!m.TryToInt32Constant(b, &value32)"
         );
         rt::check!(
-            CodeAssembler::TryToInt64Constant(&raw mut m, TNode_IntegralT::new_Int64T(b), &raw mut value64),
+            CodeAssembler::TryToInt64Constant(&raw mut m, TNode::<IntegralT>::new_T::<Int64T>(b), &raw mut value64),
             V8_Fatal,
             c"m.TryToInt64Constant(b, &value64)"
         );
         b = CodeAssembler::Int64Constant(&raw mut m, 13);
         rt::check!(
-            CodeAssembler::TryToInt32Constant(&raw mut m, TNode_IntegralT::new_Int64T(b), &raw mut value32),
+            CodeAssembler::TryToInt32Constant(&raw mut m, TNode::<IntegralT>::new_T::<Int64T>(b), &raw mut value32),
             V8_Fatal,
             c"m.TryToInt32Constant(b, &value32)"
         );
         rt::check!(
-            CodeAssembler::TryToInt64Constant(&raw mut m, TNode_IntegralT::new_Int64T(b), &raw mut value64),
+            CodeAssembler::TryToInt64Constant(&raw mut m, TNode::<IntegralT>::new_T::<Int64T>(b), &raw mut value64),
             V8_Fatal,
             c"m.TryToInt64Constant(b, &value64)"
         );
@@ -2495,23 +2657,23 @@ impl CodeAssemblerTest_TestToConstant_Test {
             CodeAssembler::Int32Constant(&raw mut m, 14),
         );
         rt::check!(
-            !CodeAssembler::TryToInt32Constant(&raw mut m, TNode_IntegralT::new_Int32T(c), &raw mut value32),
+            !CodeAssembler::TryToInt32Constant(&raw mut m, TNode::<IntegralT>::new_T::<Int32T>(c), &raw mut value32),
             V8_Fatal,
             c"!m.TryToInt32Constant(c, &value32)"
         );
         rt::check!(
-            !CodeAssembler::TryToInt64Constant(&raw mut m, TNode_IntegralT::new_Int32T(c), &raw mut value64),
+            !CodeAssembler::TryToInt64Constant(&raw mut m, TNode::<IntegralT>::new_T::<Int32T>(c), &raw mut value64),
             V8_Fatal,
             c"!m.TryToInt64Constant(c, &value64)"
         );
-        let d = CodeAssembler::ReinterpretCast_IntPtrT(&raw mut m, UndefinedConstant(&raw mut m));
+        let d = CodeAssembler::ReinterpretCast::<IntPtrT>(&raw mut m, UndefinedConstant(&raw mut m));
         rt::check!(
-            !CodeAssembler::TryToInt32Constant(&raw mut m, TNode_IntegralT::new_IntPtrT(d), &raw mut value32),
+            !CodeAssembler::TryToInt32Constant(&raw mut m, TNode::<IntegralT>::new_T::<IntPtrT>(d), &raw mut value32),
             V8_Fatal,
             c"!m.TryToInt32Constant(d, &value32)"
         );
         rt::check!(
-            !CodeAssembler::TryToInt64Constant(&raw mut m, TNode_IntegralT::new_IntPtrT(d), &raw mut value64),
+            !CodeAssembler::TryToInt64Constant(&raw mut m, TNode::<IntegralT>::new_T::<IntPtrT>(d), &raw mut value64),
             V8_Fatal,
             c"!m.TryToInt64Constant(d, &value64)"
         );
@@ -2526,7 +2688,7 @@ pub unsafe fn start_CodeAssemblerTest_TestToConstant_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b0ee);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestToConstant".as_ptr(),
@@ -2539,7 +2701,7 @@ pub unsafe fn start_CodeAssemblerTest_TestToConstant_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2548,16 +2710,20 @@ pub unsafe fn start_CodeAssemblerTest_TestToConstant_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 373,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 373,
             ),
             unique_ptr_b0ee::release({
-                *t_4.p() = make_unique_eb95();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_TestToConstant_Test>>(TestFactoryImpl::<
+                        CodeAssemblerTest_TestToConstant_Test,
+                    >::internal_new_65cd1(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2566,7 +2732,9 @@ pub unsafe fn start_CodeAssemblerTest_TestToConstant_Test_test_info_() {
 
 impl CodeAssemblerTest_TestToConstant_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -2607,13 +2775,15 @@ pub static CodeAssemblerTest_DeferredCodePhiHints_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_DeferredCodePhiHints_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_DeferredCodePhiHints_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
@@ -2625,8 +2795,8 @@ impl CodeAssemblerTest_DeferredCodePhiHints_Test {
         CodeAssembler::Goto(&raw mut m, block1);
         CodeAssembler::Bind(&raw mut m, block1);
         {
-            rt::local!(var_object, TypedCodeAssemblerVariable_Map);
-            TypedCodeAssemblerVariable_Map::ctor(var_object, &raw mut m);
+            rt::local!(var_object, TypedCodeAssemblerVariable<Map>);
+            TypedCodeAssemblerVariable::<Map>::ctor::<{ PhiMachineRepresentationOf_Map }>(var_object, &raw mut m);
             let _var_object = rt::guard(var_object);
             rt::local!(loop_, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor_CodeAssemblerVariable_ptr(
@@ -2636,9 +2806,9 @@ impl CodeAssemblerTest_DeferredCodePhiHints_Test {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _loop = rt::guard(loop_);
-            TypedCodeAssemblerVariable_Map::op_assign(
+            TypedCodeAssemblerVariable::<Map>::op_assign(
                 var_object,
-                CodeAssembler_CheckedNode_Object_0::to_TNode_Map_Map(&mut CodeAssembler::Cast(
+                CodeAssembler_CheckedNode_Object_0::to_TNode_Map(&mut CodeAssembler::Cast(
                     &raw mut m,
                     LoadMap(&raw mut m, CodeAssembler::SmiConstant(&raw mut m, 0).to_Node_ptr()),
                     rt::EMPTY.as_ptr(),
@@ -2646,12 +2816,12 @@ impl CodeAssemblerTest_DeferredCodePhiHints_Test {
             );
             CodeAssembler::Goto(&raw mut m, loop_);
             CodeAssembler::Bind(&raw mut m, loop_);
-            let map = CodeAssembler_CheckedNode_Object_0::to_TNode_Map_Map(&mut CodeAssembler::Cast(
+            let map = CodeAssembler_CheckedNode_Object_0::to_TNode_Map(&mut CodeAssembler::Cast(
                 &raw mut m,
-                LoadMap(&raw mut m, TypedCodeAssemblerVariable_Map::value(var_object).to_Node_ptr()),
+                LoadMap(&raw mut m, TypedCodeAssemblerVariable::<Map>::value(var_object).to_Node_ptr()),
                 rt::EMPTY.as_ptr(),
             ));
-            TypedCodeAssemblerVariable_Map::op_assign(var_object, map);
+            TypedCodeAssemblerVariable::<Map>::op_assign(var_object, map);
             CodeAssembler::Goto(&raw mut m, loop_);
         }
         rt::check!(
@@ -2670,7 +2840,7 @@ pub unsafe fn start_CodeAssemblerTest_DeferredCodePhiHints_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ff7d);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeferredCodePhiHints".as_ptr(),
@@ -2683,7 +2853,7 @@ pub unsafe fn start_CodeAssemblerTest_DeferredCodePhiHints_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2692,16 +2862,18 @@ pub unsafe fn start_CodeAssemblerTest_DeferredCodePhiHints_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 400,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 400,
             ),
             unique_ptr_ff7d::release({
-                *t_4.p() = make_unique_7a51();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_DeferredCodePhiHints_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_DeferredCodePhiHints_Test>::internal_new_a3b74(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2710,7 +2882,9 @@ pub unsafe fn start_CodeAssemblerTest_DeferredCodePhiHints_Test_test_info_() {
 
 impl CodeAssemblerTest_DeferredCodePhiHints_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -2751,13 +2925,15 @@ pub static CodeAssemblerTest_TestOutOfScopeVariable_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_TestOutOfScopeVariable_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_TestOutOfScopeVariable_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
@@ -2777,13 +2953,13 @@ impl CodeAssemblerTest_TestOutOfScopeVariable_Test {
         let _block4 = rt::guard(block4);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut m,
-            TNode_IntegralT::new_BoolT(CodeAssembler::WordEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::WordEqual(
                 &raw mut m,
-                TNode_WordT::new_IntPtrT(CodeAssembler::BitcastTaggedToWordForTagAndSmiBits(
+                TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::BitcastTaggedToWordForTagAndSmiBits(
                     &raw mut m,
-                    CodeAssembler::UncheckedParameter_f608(&raw mut m, 0),
+                    CodeAssembler::UncheckedParameter::<Union_Smi_Object_aab6>(&raw mut m, 0),
                 )),
-                TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(&raw mut m, 0)),
+                TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(&raw mut m, 0)),
             )),
             block1,
             block4,
@@ -2791,28 +2967,30 @@ impl CodeAssemblerTest_TestOutOfScopeVariable_Test {
         );
         CodeAssembler::Bind(&raw mut m, block4);
         {
-            rt::local!(var_object, TypedCodeAssemblerVariable_IntPtrT);
-            TypedCodeAssemblerVariable_IntPtrT::ctor(var_object, &raw mut m);
+            rt::local!(var_object, TypedCodeAssemblerVariable<IntPtrT>);
+            TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
+                var_object, &raw mut m,
+            );
             let _var_object = rt::guard(var_object);
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut m,
-                TNode_IntegralT::new_BoolT(CodeAssembler::WordEqual(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::WordEqual(
                     &raw mut m,
-                    TNode_WordT::new_IntPtrT(CodeAssembler::BitcastTaggedToWordForTagAndSmiBits(
+                    TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::BitcastTaggedToWordForTagAndSmiBits(
                         &raw mut m,
-                        CodeAssembler::UncheckedParameter_f608(&raw mut m, 0),
+                        CodeAssembler::UncheckedParameter::<Union_Smi_Object_aab6>(&raw mut m, 0),
                     )),
-                    TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(&raw mut m, 0)),
+                    TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(&raw mut m, 0)),
                 )),
                 block2,
                 block3,
                 branch_hint::kNone,
             );
             CodeAssembler::Bind(&raw mut m, block2);
-            TypedCodeAssemblerVariable_IntPtrT::op_assign(var_object, CodeAssembler::IntPtrConstant(&raw mut m, 55));
+            TypedCodeAssemblerVariable::<IntPtrT>::op_assign(var_object, CodeAssembler::IntPtrConstant(&raw mut m, 55));
             CodeAssembler::Goto(&raw mut m, block1);
             CodeAssembler::Bind(&raw mut m, block3);
-            TypedCodeAssemblerVariable_IntPtrT::op_assign(var_object, CodeAssembler::IntPtrConstant(&raw mut m, 66));
+            TypedCodeAssemblerVariable::<IntPtrT>::op_assign(var_object, CodeAssembler::IntPtrConstant(&raw mut m, 66));
             CodeAssembler::Goto(&raw mut m, block1);
         }
         CodeAssembler::Bind(&raw mut m, block1);
@@ -2832,7 +3010,7 @@ pub unsafe fn start_CodeAssemblerTest_TestOutOfScopeVariable_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3e66_73e66);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestOutOfScopeVariable".as_ptr(),
@@ -2845,7 +3023,7 @@ pub unsafe fn start_CodeAssemblerTest_TestOutOfScopeVariable_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2854,16 +3032,18 @@ pub unsafe fn start_CodeAssemblerTest_TestOutOfScopeVariable_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 422,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 422,
             ),
             __Cr_unique_ptr_3e66_73e66::release({
-                *t_4.p() = make_unique_1b86();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_TestOutOfScopeVariable_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_TestOutOfScopeVariable_Test>::internal_new_cfe68(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2872,7 +3052,9 @@ pub unsafe fn start_CodeAssemblerTest_TestOutOfScopeVariable_Test_test_info_() {
 
 impl CodeAssemblerTest_TestOutOfScopeVariable_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -2913,23 +3095,25 @@ pub static CodeAssemblerTest_ExceptionHandler_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_ExceptionHandler_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_ExceptionHandler_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let kNumParams: i32 = 0;
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
         let mut m = CodeAssembler::new(CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(&raw mut m);
-        rt::local!(var, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor_TNode_Object(
+        rt::local!(var, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
             var,
-            TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut m, 0)),
+            TNode::<Object>::new_T::<Smi>(CodeAssembler::SmiConstant(&raw mut m, 0)),
             &raw mut m,
         );
         let _var = rt::guard(var);
@@ -2937,7 +3121,7 @@ impl CodeAssemblerTest_ExceptionHandler_Test {
         CodeAssemblerLabel::ctor_initializer_list_CodeAssemblerVariable_ptr(
             exception,
             &raw mut m,
-            initializer_list_CodeAssemblerVariable_ptr {
+            initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                     as *const *mut CodeAssemblerVariable,
                 __size_: 1,
@@ -2949,31 +3133,34 @@ impl CodeAssemblerTest_ExceptionHandler_Test {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(handler, &raw mut m, exception, var);
             let _handler = rt::guard(handler);
-            let context = CodeAssembler::HeapConstantNoHole_Context(
+            let context = CodeAssembler::HeapConstantNoHole::<Context>(
                 &raw mut m,
-                Handle_Context::new_NativeContext(Isolate::native_context(isolate)),
+                Handle::<Context>::new_T_172::<NativeContext>(Isolate::native_context(isolate)),
             );
-            CodeAssembler::CallRuntime_Object_TNode_Smi(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<Smi, Object>(
                 &raw mut m,
                 Runtime::kThrow,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 CodeAssembler::SmiConstant(&raw mut m, 2),
             );
         }
         CodeAssembler::Return_TNode_Object(
             &raw mut m,
-            TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut m, 1)),
+            TNode::<Object>::new_T::<Smi>(CodeAssembler::SmiConstant(&raw mut m, 1)),
         );
         CodeAssembler::Bind(&raw mut m, exception);
-        CodeAssembler::Return_TNode_Object(&raw mut m, TypedCodeAssemblerVariable_Object::value(var));
+        CodeAssembler::Return_TNode_Object(&raw mut m, TypedCodeAssemblerVariable::<Object>::value(var));
         rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
             ft,
             isolate,
-            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+            DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
             kNumParams,
         );
-        let _cmp = CmpEQImpl_i32_i32(2, FunctionTester::CallChecked_Smi(ft).op_deref().value());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            2,
+            FunctionTester::CallChecked::<Smi>(ft).internal_op_deref_const_d0b72().value(),
+        );
         rt::check!(_cmp, V8_Fatal, c"2 == (*ft.CallChecked<Smi>()).value()");
     }
 }
@@ -2981,52 +3168,57 @@ impl CodeAssemblerTest_ExceptionHandler_Test {
 pub static CodeAssemblerTest_ExceptionHandler_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_CodeAssemblerTest_ExceptionHandler_Test_test_info_() {
-    *CodeAssemblerTest_ExceptionHandler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_849e);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ExceptionHandler".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *CodeAssemblerTest_ExceptionHandler_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_849e);
+            string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"ExceptionHandler".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        454,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithNativeContext(),
+                SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                     454,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                454,
-            ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                454,
-            ),
-            unique_ptr_849e::release({
-                *t_4.p() = make_unique_ff78();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
+                    454,
+                ),
+                unique_ptr_849e::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_ExceptionHandler_Test>>(
+                        TestFactoryImpl::<CodeAssemblerTest_ExceptionHandler_Test>::internal_new_4de64(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl CodeAssemblerTest_ExceptionHandler_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -3068,7 +3260,7 @@ pub static CodeAssemblerTest_TestCodeAssemblerCodeComment_Test_VTABLE: rt::Const
 impl CodeAssemblerTest_TestCodeAssemblerCodeComment_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_TestCodeAssemblerCodeComment_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3084,7 +3276,7 @@ pub unsafe fn start_CodeAssemblerTest_TestCodeAssemblerCodeComment_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c768);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestCodeAssemblerCodeComment".as_ptr(),
@@ -3097,7 +3289,7 @@ pub unsafe fn start_CodeAssemblerTest_TestCodeAssemblerCodeComment_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3106,16 +3298,18 @@ pub unsafe fn start_CodeAssemblerTest_TestCodeAssemblerCodeComment_Test_test_inf
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 477,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 477,
             ),
             unique_ptr_c768::release({
-                *t_4.p() = make_unique_9687();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_TestCodeAssemblerCodeComment_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_TestCodeAssemblerCodeComment_Test>::internal_new_6277c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3124,7 +3318,9 @@ pub unsafe fn start_CodeAssemblerTest_TestCodeAssemblerCodeComment_Test_test_inf
 
 impl CodeAssemblerTest_TestCodeAssemblerCodeComment_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -3165,13 +3361,15 @@ pub static CodeAssemblerTest_StaticAssert_Test_VTABLE: rt::Const<(
 impl CodeAssemblerTest_StaticAssert_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_StaticAssert_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor(asm_tester, isolate, c"test".as_ptr());
         let _asm_tester = rt::guard(asm_tester);
@@ -3179,11 +3377,14 @@ impl CodeAssemblerTest_StaticAssert_Test {
         let _m = rt::guard(&raw mut m);
         CodeAssembler::StaticAssert(
             &raw mut m,
-            CodeAssembler::ReinterpretCast_BoolT(&raw mut m, CodeAssembler::Int32Constant(&raw mut m, 1).to_Node_ptr()),
+            CodeAssembler::ReinterpretCast::<BoolT>(
+                &raw mut m,
+                CodeAssembler::Int32Constant(&raw mut m, 1).to_Node_ptr(),
+            ),
             c"unknown position".as_ptr(),
         );
         let unused_tmp_array_for_use_macro: [Use; 1] =
-            [Use::new_Handle_Code(&mut CodeAssemblerTester::GenerateCode(asm_tester))];
+            [Use::new::<Handle<Code>>(&mut CodeAssemblerTester::GenerateCode(asm_tester))];
     }
 }
 
@@ -3195,7 +3396,7 @@ pub unsafe fn start_CodeAssemblerTest_StaticAssert_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e49e);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StaticAssert".as_ptr(),
@@ -3208,7 +3409,7 @@ pub unsafe fn start_CodeAssemblerTest_StaticAssert_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3217,16 +3418,20 @@ pub unsafe fn start_CodeAssemblerTest_StaticAssert_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 503,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 503,
             ),
             unique_ptr_e49e::release({
-                *t_4.p() = make_unique_02c7();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_StaticAssert_Test>>(TestFactoryImpl::<
+                        CodeAssemblerTest_StaticAssert_Test,
+                    >::internal_new_e2144(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3235,7 +3440,9 @@ pub unsafe fn start_CodeAssemblerTest_StaticAssert_Test_test_info_() {
 
 impl CodeAssemblerTest_StaticAssert_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }
 
 #[repr(C)]
@@ -3277,20 +3484,22 @@ pub static CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test_VTABLE: rt::Cons
 impl CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _outer = rt::scoped(HandleScope::new(isolate));
         // This handle will keep alive the old optimized code below.
-        let mut old_code: DirectHandle_Code;
+        let mut old_code: DirectHandle<Code>;
         {
             let mut inner = HandleScope::new(isolate);
             let _inner = rt::guard(&raw mut inner);
-            let new_code: DirectHandle_Code = {
+            let new_code: DirectHandle<Code> = {
                 rt::local!(asm_tester, CodeAssemblerTester);
                 CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(1), c"test".as_ptr());
                 let _asm_tester = rt::guard(asm_tester);
@@ -3298,22 +3507,32 @@ impl CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test {
                 let _m = rt::guard(&raw mut m);
                 CodeAssembler::Return_TNode_Object(
                     &raw mut m,
-                    TNode_Object::new_Smi(SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 42))),
+                    TNode::<Object>::new_T::<Smi>(SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 42))),
                 );
-                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(asm_tester))
+                DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCodeCloseAndEscape(
+                    asm_tester,
+                ))
             };
             let source: *const i8 = c"(function (a) {})".as_ptr();
-            let function: Handle_JSFunction = {
+            let function: Handle<JSFunction> = {
                 rt::local!(t_1, FunctionTester);
                 FunctionTester::ctor(t_1, isolate, source, 0);
                 (*t_1).function
             };
-            old_code = direct_handle_Code(
-                JSFunction::code(function.op_arrow().op_arrow(), IsolateForSandbox::new_Isolate(isolate)),
+            old_code = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Code>(
+                JSFunction::code(
+                    function.internal_op_arrow_const_e867b().op_arrow(),
+                    IsolateForSandbox::new_Isolate(isolate),
+                ),
                 isolate,
             );
-            JSFunction::UpdateCode(function.op_arrow().op_arrow(), isolate, new_code.op_deref(), UPDATE_WRITE_BARRIER);
-            old_code = HandleScope::CloseAndEscape_Code_DirectHandle(&raw mut inner, old_code);
+            JSFunction::UpdateCode(
+                function.internal_op_arrow_const_e867b().op_arrow(),
+                isolate,
+                new_code.internal_op_deref_const_6bcd5(),
+                UPDATE_WRITE_BARRIER,
+            );
+            old_code = HandleScope::internal_CloseAndEscape_T_254_693d5::<Code>(&raw mut inner, old_code);
         }
         // The GC should correctly clear the stale dispatch table entry.
         Heap::CollectGarbage(
@@ -3321,8 +3540,8 @@ impl CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test {
             OLD_SPACE,
             garbage_collection_reason::kTesting,
             kNoGCCallbackFlags,
-            PerformHeapLimitCheck::new(true),
-            PerformIneffectiveMarkCompactCheck::new(true),
+            StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+            StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
         );
     }
 }
@@ -3336,7 +3555,7 @@ pub unsafe fn start_CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e4c);
-        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CodeAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClearStaleDispatchHandleEntry".as_ptr(),
@@ -3349,7 +3568,7 @@ pub unsafe fn start_CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3358,16 +3577,18 @@ pub unsafe fn start_CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test_test_in
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver_TestWithNativeContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 511,
             ),
-            SuiteApiResolver_TestWithNativeContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-assembler-unittest.cc".as_ptr(),
                 511,
             ),
             unique_ptr_6e4c::release({
-                *t_4.p() = make_unique_da2e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test>>(
+                    TestFactoryImpl::<CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test>::internal_new_c77ce(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3376,5 +3597,7 @@ pub unsafe fn start_CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test_test_in
 
 impl CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 }

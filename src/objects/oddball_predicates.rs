@@ -4,12 +4,12 @@
 //
 // From src/objects/oddball-predicates-inl.h
 
-use crate::src::base::bounds::IsInRange_u32_u32;
-use crate::src::common::ptr_compr::V8HeapCompressionScheme;
+use crate::src::base::bounds::base_IsInRange_T_T_T_20_3e54d;
+use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::objects::casting::TryCast_HeapObject_Object_Tagged;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object};
-use crate::src::objects::tagged_impl::TaggedImpl_1_usize;
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::roots::roots::EarlyReadOnlyRoots;
 
 #[inline(always)]
@@ -119,107 +119,109 @@ pub unsafe fn IsUninitializedHole_HeapObject_ptr(obj: *const HeapObject) -> bool
 
 #[inline(always)]
 pub unsafe fn IsFalse(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::FalseValue
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::FalseValue
 }
 
 #[inline(always)]
 pub unsafe fn IsNull(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::NullValue
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::NullValue
 }
 
 #[inline(always)]
 pub unsafe fn IsTrue(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::TrueValue
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::TrueValue
 }
 
 #[inline(always)]
 pub unsafe fn IsUndefined(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::UndefinedValue
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::UndefinedValue
 }
 
 #[inline(always)]
 pub unsafe fn IsUndefined_EarlyReadOnlyRoots(obj: Tagged_Object, roots: EarlyReadOnlyRoots) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::UndefinedValue
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::UndefinedValue
 }
 
 #[inline(always)]
 pub unsafe fn IsArgumentsMarker(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::ArgumentsMarker
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::ArgumentsMarker
 }
 
 #[inline(always)]
 pub unsafe fn IsBasicBlockCountersMarker(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::BasicBlockCountersMarker
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr())
+        == crate::static_roots::BasicBlockCountersMarker
 }
 
 #[inline(always)]
 pub unsafe fn IsExceptionHole(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::Exception
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::Exception
 }
 
 #[inline(always)]
 pub unsafe fn IsHashTableHole(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::HashTableHoleValue
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::HashTableHoleValue
 }
 
 #[inline(always)]
 pub unsafe fn IsOptimizedOut(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::OptimizedOut
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::OptimizedOut
 }
 
 #[inline(always)]
 pub unsafe fn IsPromiseHole(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::PromiseHoleValue
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::PromiseHoleValue
 }
 
 #[inline(always)]
 pub unsafe fn IsPropertyCellHole(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::PropertyCellHoleValue
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr())
+        == crate::static_roots::PropertyCellHoleValue
 }
 
 #[inline(always)]
 pub unsafe fn IsSelfReferenceMarker(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::SelfReferenceMarker
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::SelfReferenceMarker
 }
 
 #[inline(always)]
 pub unsafe fn IsStaleRegister(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::StaleRegister
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::StaleRegister
 }
 
 #[inline(always)]
 pub unsafe fn IsTdzHole(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::TdzHoleValue
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::TdzHoleValue
 }
 
 #[inline(always)]
 pub unsafe fn IsTerminationException(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::TerminationException
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::TerminationException
 }
 
 #[inline(always)]
 pub unsafe fn IsTheHole(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::TheHoleValue
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::TheHoleValue
 }
 
 #[inline(always)]
 pub unsafe fn IsTheHole_EarlyReadOnlyRoots(obj: Tagged_Object, roots: EarlyReadOnlyRoots) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::TheHoleValue
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::TheHoleValue
 }
 
 #[inline(always)]
 pub unsafe fn IsUninitializedHole(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::UninitializedValue
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::UninitializedValue
 }
 
 #[inline(always)]
 pub unsafe fn IsUndefinedContextCell(obj: Tagged_Object) -> bool {
-    V8HeapCompressionScheme::CompressObject(obj.base.ptr()) == crate::static_roots::UndefinedContextCell
+    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::UndefinedContextCell
 }
 
 #[inline]
 pub unsafe fn IsAnyHoleNoSpaceCheck(obj: Tagged_HeapObject) -> bool {
-    IsInRange_u32_u32(obj.base.ptr() as u32, crate::static_roots::FirstHole, crate::static_roots::LastHole)
+    base_IsInRange_T_T_T_20_3e54d(obj.base.ptr() as u32, crate::static_roots::FirstHole, crate::static_roots::LastHole)
 }
 
 #[inline]
@@ -236,7 +238,7 @@ pub unsafe fn IsAnyHole(obj: Tagged_Object) -> bool {
 #[inline(always)]
 pub unsafe fn IsAnyHole_Tagged_HeapObject(mut obj: Tagged_HeapObject) -> bool {
     if IsAnyHoleNoSpaceCheck(obj) {
-        if !TaggedImpl_1_usize::IsInMainCageBase(&raw mut obj.base) {
+        if !TaggedImpl::<1, usize>::IsInMainCageBase(&raw mut obj.base) {
             return false;
         }
         return true;
@@ -260,7 +262,7 @@ pub unsafe fn IsWasmNull_Tagged_HeapObject(mut obj: Tagged_HeapObject) -> bool {
         //
         // Only check this after the WasmNull check succeeds, to make it cheaper in
         // the common case that things aren't nulls.
-        if !TaggedImpl_1_usize::IsInMainCageBase(&raw mut obj.base) {
+        if !TaggedImpl::<1, usize>::IsInMainCageBase(&raw mut obj.base) {
             // Object is not in main cage, so it can't be WasmNull (which is in RO
             // space which is in the main cage).
             return false;

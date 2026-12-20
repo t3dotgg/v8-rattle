@@ -7,11 +7,9 @@
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__functional::function::{__Cr_function_7c2b3, __Cr_function_fn_964f8, __Cr_function_fn_d36d8};
 use crate::lib::source_location::source_location;
 use crate::src::builtins::builtins::Generate;
-use crate::src::builtins::copies::lib::__functional::function::{
-    __Cr_function_fn_73995, __Cr_function_fn_964f8, __Cr_function_fn_baa93, __Cr_function_fn_d36d8,
-};
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_00d56, __Cr_source_location___impl_value_023a2,
     __Cr_source_location___impl_value_028d9, __Cr_source_location___impl_value_05049,
@@ -104,8 +102,7 @@ use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_f9eec, __Cr_source_location___impl_value_fc2b2,
     __Cr_source_location___impl_value_fdef1,
 };
-use crate::src::builtins::copies::src::codegen::tnode::TNode_FeedbackVector;
-use crate::src::builtins::copies::src::compiler::code_assembler::TypedCodeAssemblerVariable_Smi;
+use crate::src::builtins::copies::src::codegen::tnode::PhiMachineRepresentationOf_Smi;
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::interface_descriptors::{
     AddStringConstantInternalizeTrampolineDescriptor,
@@ -124,34 +121,38 @@ use crate::src::codegen::interface_descriptors::{
     UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices, UnaryOp_WithEmbeddedFeedbackOffsetDescriptor,
     UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
 };
-use crate::src::codegen::tnode::{
-    TNode_BoolT, TNode_Boolean, TNode_BytecodeArray, TNode_Context, TNode_HeapObject, TNode_Int32T, TNode_IntPtrT,
-    TNode_Object, TNode_Smi, TNode_String_, TNode_UintPtrT, TNode_WordT,
-};
+use crate::src::codegen::tnode::{BoolT, Int32T, IntPtrT, PhiMachineRepresentationOf_Object, TNode, UintPtrT, WordT};
 use crate::src::common::globals::{
     CompareOperationFeedback, binary_operation_feedback_type_index, compare_operation_feedback_type_index,
 };
 use crate::src::common::operation::operation;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, ScopedExceptionHandler, TypedCodeAssemblerVariable_Object,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, ScopedExceptionHandler, TypedCodeAssemblerVariable,
 };
 use crate::src::ic::binary_op_assembler::BinaryOpAssembler;
 use crate::src::ic::unary_op_assembler::UnaryOpAssembler;
-use crate::src::objects::feedback_vector::update_feedback_mode;
+use crate::src::objects::bytecode_array::BytecodeArray;
+use crate::src::objects::contexts::Context;
+use crate::src::objects::feedback_vector::{FeedbackVector, update_feedback_mode};
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Boolean;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String_;
 use crate::src::runtime::runtime::Runtime;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_LhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_36_89bdc
 {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_LhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_36_2473b
 {
-    pub feedback_vector: *mut TNode_FeedbackVector,
+    pub feedback_vector: *mut TNode<FeedbackVector>,
 }
 
 #[repr(C)]
@@ -198,10 +199,10 @@ impl Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
-            rt::temp!(t_2, __Cr_function_fn_73995);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_42acb(t_1.p(), internal_Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_LhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_36_89bdc { context: &raw mut context });
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+            rt::temp!(t_2, __Cr_function_7c2b3<TNode<HeapObject>>);
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_42acb(t_1.p(), internal_Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_LhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_36_89bdc { context: &raw mut context });
             BinaryOpAssembler::Generate_AddLhsIsStringConstantInternalizeWithFeedback(
                 binop_asm,
                 t_1.live(),
@@ -209,7 +210,7 @@ impl Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler {
                 rhs,
                 slot,
                 {
-                    __Cr_function_fn_73995::__Cr_ctor_Lambda_void_Lambda_647_defc7(t_2.p(), internal_Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_LhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_36_2473b { feedback_vector: &raw mut feedback_vector });
+                    __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_defc7(t_2.p(), internal_Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_LhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_36_2473b { feedback_vector: &raw mut feedback_vector });
                     t_2.live()
                 },
                 update_feedback_mode::kGuaranteedFeedback,
@@ -222,12 +223,12 @@ impl Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler {
 
 impl internal_Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_LhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_36_2473b {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_FeedbackVector { *(*this).feedback_vector }
+    pub unsafe fn call(this: *const Self) -> TNode<FeedbackVector> { *(*this).feedback_vector }
 }
 
 impl internal_Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_LhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_36_89bdc {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler {
@@ -236,7 +237,7 @@ impl Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -245,7 +246,7 @@ impl Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_FeedbackVector {
+    ) -> TNode<FeedbackVector> {
         CodeAssembler::Parameter_FeedbackVector(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -254,7 +255,7 @@ impl Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -262,8 +263,8 @@ impl Add_LhsIsStringConstant_Internalize_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -293,14 +294,14 @@ impl Generate {
 #[derive(Clone, Copy)]
 pub struct internal_Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_RhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_38_0ffad
 {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_RhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_38_efe3c
 {
-    pub feedback_vector: *mut TNode_FeedbackVector,
+    pub feedback_vector: *mut TNode<FeedbackVector>,
 }
 
 #[repr(C)]
@@ -347,10 +348,10 @@ impl Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
-            rt::temp!(t_2, __Cr_function_fn_73995);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_2be20(t_1.p(), internal_Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_RhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_38_0ffad { context: &raw mut context });
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+            rt::temp!(t_2, __Cr_function_7c2b3<TNode<HeapObject>>);
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_2be20(t_1.p(), internal_Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_RhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_38_0ffad { context: &raw mut context });
             BinaryOpAssembler::Generate_AddRhsIsStringConstantInternalizeWithFeedback(
                 binop_asm,
                 t_1.live(),
@@ -358,7 +359,7 @@ impl Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler {
                 rhs,
                 slot,
                 {
-                    __Cr_function_fn_73995::__Cr_ctor_Lambda_void_Lambda_647_4a9db(t_2.p(), internal_Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_RhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_38_efe3c { feedback_vector: &raw mut feedback_vector });
+                    __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_4a9db(t_2.p(), internal_Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_RhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_38_efe3c { feedback_vector: &raw mut feedback_vector });
                     t_2.live()
                 },
                 update_feedback_mode::kGuaranteedFeedback,
@@ -371,12 +372,12 @@ impl Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler {
 
 impl internal_Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_RhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_38_efe3c {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_FeedbackVector { *(*this).feedback_vector }
+    pub unsafe fn call(this: *const Self) -> TNode<FeedbackVector> { *(*this).feedback_vector }
 }
 
 impl internal_Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler_GenerateAdd_RhsIsStringConstant_Internalize_WithFeedbackImpl_Lambda_38_0ffad {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler {
@@ -385,7 +386,7 @@ impl Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -394,7 +395,7 @@ impl Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_FeedbackVector {
+    ) -> TNode<FeedbackVector> {
         CodeAssembler::Parameter_FeedbackVector(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -403,7 +404,7 @@ impl Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -411,8 +412,8 @@ impl Add_RhsIsStringConstant_Internalize_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -486,10 +487,10 @@ impl Add_LhsIsStringConstant_Internalize_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
-            rt::temp!(t_2, __Cr_function_fn_73995);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_71af6(t_1.p(), internal_Add_LhsIsStringConstant_Internalize_BaselineAssembler_GenerateAdd_LhsIsStringConstant_Internalize_BaselineImpl_Lambda_56_ebb7c { this_: this });
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+            rt::temp!(t_2, __Cr_function_7c2b3<TNode<HeapObject>>);
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_71af6(t_1.p(), internal_Add_LhsIsStringConstant_Internalize_BaselineAssembler_GenerateAdd_LhsIsStringConstant_Internalize_BaselineImpl_Lambda_56_ebb7c { this_: this });
             BinaryOpAssembler::Generate_AddLhsIsStringConstantInternalizeWithFeedback(
                 binop_asm,
                 t_1.live(),
@@ -497,7 +498,7 @@ impl Add_LhsIsStringConstant_Internalize_BaselineAssembler {
                 rhs,
                 slot,
                 {
-                    __Cr_function_fn_73995::__Cr_ctor_Lambda_void_Lambda_647_cf3f6(t_2.p(), internal_Add_LhsIsStringConstant_Internalize_BaselineAssembler_GenerateAdd_LhsIsStringConstant_Internalize_BaselineImpl_Lambda_56_0fae1 { this_: this });
+                    __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_cf3f6(t_2.p(), internal_Add_LhsIsStringConstant_Internalize_BaselineAssembler_GenerateAdd_LhsIsStringConstant_Internalize_BaselineImpl_Lambda_56_0fae1 { this_: this });
                     t_2.live()
                 },
                 update_feedback_mode::kGuaranteedFeedback,
@@ -510,12 +511,12 @@ impl Add_LhsIsStringConstant_Internalize_BaselineAssembler {
 
 impl internal_Add_LhsIsStringConstant_Internalize_BaselineAssembler_GenerateAdd_LhsIsStringConstant_Internalize_BaselineImpl_Lambda_56_ebb7c {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler) }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler) }
 }
 
 impl internal_Add_LhsIsStringConstant_Internalize_BaselineAssembler_GenerateAdd_LhsIsStringConstant_Internalize_BaselineImpl_Lambda_56_0fae1 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_FeedbackVector { CodeStubAssembler::LoadFeedbackVectorFromBaseline((*this).this_ as *mut CodeStubAssembler) }
+    pub unsafe fn call(this: *const Self) -> TNode<FeedbackVector> { CodeStubAssembler::LoadFeedbackVectorFromBaseline((*this).this_ as *mut CodeStubAssembler) }
 }
 
 impl Add_LhsIsStringConstant_Internalize_BaselineAssembler {
@@ -524,7 +525,7 @@ impl Add_LhsIsStringConstant_Internalize_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_BaselineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -532,8 +533,8 @@ impl Add_LhsIsStringConstant_Internalize_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_BaselineDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -609,10 +610,10 @@ impl Add_RhsIsStringConstant_Internalize_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
-            rt::temp!(t_2, __Cr_function_fn_73995);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_7e241(t_1.p(), internal_Add_RhsIsStringConstant_Internalize_BaselineAssembler_GenerateAdd_RhsIsStringConstant_Internalize_BaselineImpl_Lambda_58_7e750 { this_: this });
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+            rt::temp!(t_2, __Cr_function_7c2b3<TNode<HeapObject>>);
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_7e241(t_1.p(), internal_Add_RhsIsStringConstant_Internalize_BaselineAssembler_GenerateAdd_RhsIsStringConstant_Internalize_BaselineImpl_Lambda_58_7e750 { this_: this });
             BinaryOpAssembler::Generate_AddRhsIsStringConstantInternalizeWithFeedback(
                 binop_asm,
                 t_1.live(),
@@ -620,7 +621,7 @@ impl Add_RhsIsStringConstant_Internalize_BaselineAssembler {
                 rhs,
                 slot,
                 {
-                    __Cr_function_fn_73995::__Cr_ctor_Lambda_void_Lambda_647_07a50(t_2.p(), internal_Add_RhsIsStringConstant_Internalize_BaselineAssembler_GenerateAdd_RhsIsStringConstant_Internalize_BaselineImpl_Lambda_58_906d0 { this_: this });
+                    __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_07a50(t_2.p(), internal_Add_RhsIsStringConstant_Internalize_BaselineAssembler_GenerateAdd_RhsIsStringConstant_Internalize_BaselineImpl_Lambda_58_906d0 { this_: this });
                     t_2.live()
                 },
                 update_feedback_mode::kGuaranteedFeedback,
@@ -633,12 +634,12 @@ impl Add_RhsIsStringConstant_Internalize_BaselineAssembler {
 
 impl internal_Add_RhsIsStringConstant_Internalize_BaselineAssembler_GenerateAdd_RhsIsStringConstant_Internalize_BaselineImpl_Lambda_58_7e750 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler) }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler) }
 }
 
 impl internal_Add_RhsIsStringConstant_Internalize_BaselineAssembler_GenerateAdd_RhsIsStringConstant_Internalize_BaselineImpl_Lambda_58_906d0 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_FeedbackVector { CodeStubAssembler::LoadFeedbackVectorFromBaseline((*this).this_ as *mut CodeStubAssembler) }
+    pub unsafe fn call(this: *const Self) -> TNode<FeedbackVector> { CodeStubAssembler::LoadFeedbackVectorFromBaseline((*this).this_ as *mut CodeStubAssembler) }
 }
 
 impl Add_RhsIsStringConstant_Internalize_BaselineAssembler {
@@ -647,7 +648,7 @@ impl Add_RhsIsStringConstant_Internalize_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_BaselineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -655,8 +656,8 @@ impl Add_RhsIsStringConstant_Internalize_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_BaselineDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -687,7 +688,7 @@ impl Generate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Add_WithFeedbackAssembler_GenerateAdd_WithFeedbackImpl_Lambda {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 #[repr(C)]
@@ -733,10 +734,10 @@ impl Add_WithFeedbackAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_59061(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_59061(
                 t_1.p(),
                 Add_WithFeedbackAssembler_GenerateAdd_WithFeedbackImpl_Lambda { context: &raw mut context },
             );
@@ -758,7 +759,7 @@ impl Add_WithFeedbackAssembler {
 
 impl Add_WithFeedbackAssembler_GenerateAdd_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl Add_WithFeedbackAssembler {
@@ -767,7 +768,7 @@ impl Add_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -776,7 +777,7 @@ impl Add_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -785,7 +786,7 @@ impl Add_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -793,8 +794,8 @@ impl Add_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -820,7 +821,7 @@ impl Generate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Subtract_WithFeedbackAssembler_GenerateSubtract_WithFeedbackImpl_Lambda {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 impl Generate {
@@ -877,10 +878,10 @@ impl Subtract_WithFeedbackAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_a67ee(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_a67ee(
                 t_1.p(),
                 Subtract_WithFeedbackAssembler_GenerateSubtract_WithFeedbackImpl_Lambda { context: &raw mut context },
             );
@@ -902,7 +903,7 @@ impl Subtract_WithFeedbackAssembler {
 
 impl Subtract_WithFeedbackAssembler_GenerateSubtract_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl Subtract_WithFeedbackAssembler {
@@ -911,7 +912,7 @@ impl Subtract_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -920,7 +921,7 @@ impl Subtract_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -929,7 +930,7 @@ impl Subtract_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -942,8 +943,8 @@ impl Subtract_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -953,7 +954,7 @@ impl Subtract_WithFeedbackAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Multiply_WithFeedbackAssembler_GenerateMultiply_WithFeedbackImpl_Lambda {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 impl Generate {
@@ -1010,10 +1011,10 @@ impl Multiply_WithFeedbackAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_9a189(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_9a189(
                 t_1.p(),
                 Multiply_WithFeedbackAssembler_GenerateMultiply_WithFeedbackImpl_Lambda { context: &raw mut context },
             );
@@ -1035,7 +1036,7 @@ impl Multiply_WithFeedbackAssembler {
 
 impl Multiply_WithFeedbackAssembler_GenerateMultiply_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl Multiply_WithFeedbackAssembler {
@@ -1049,7 +1050,7 @@ impl Multiply_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1058,7 +1059,7 @@ impl Multiply_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1067,7 +1068,7 @@ impl Multiply_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1075,8 +1076,8 @@ impl Multiply_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -1086,7 +1087,7 @@ impl Multiply_WithFeedbackAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Divide_WithFeedbackAssembler_GenerateDivide_WithFeedbackImpl_Lambda {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 impl Generate {
@@ -1148,10 +1149,10 @@ impl Divide_WithFeedbackAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_feb90(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_feb90(
                 t_1.p(),
                 Divide_WithFeedbackAssembler_GenerateDivide_WithFeedbackImpl_Lambda { context: &raw mut context },
             );
@@ -1173,7 +1174,7 @@ impl Divide_WithFeedbackAssembler {
 
 impl Divide_WithFeedbackAssembler_GenerateDivide_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl Divide_WithFeedbackAssembler {
@@ -1182,7 +1183,7 @@ impl Divide_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1191,7 +1192,7 @@ impl Divide_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1200,7 +1201,7 @@ impl Divide_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1208,8 +1209,8 @@ impl Divide_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -1219,7 +1220,7 @@ impl Divide_WithFeedbackAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Modulus_WithFeedbackAssembler_GenerateModulus_WithFeedbackImpl_Lambda {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 impl Generate {
@@ -1276,10 +1277,10 @@ impl Modulus_WithFeedbackAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_30a24(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_30a24(
                 t_1.p(),
                 Modulus_WithFeedbackAssembler_GenerateModulus_WithFeedbackImpl_Lambda { context: &raw mut context },
             );
@@ -1301,7 +1302,7 @@ impl Modulus_WithFeedbackAssembler {
 
 impl Modulus_WithFeedbackAssembler_GenerateModulus_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl Modulus_WithFeedbackAssembler {
@@ -1315,7 +1316,7 @@ impl Modulus_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1324,7 +1325,7 @@ impl Modulus_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1333,7 +1334,7 @@ impl Modulus_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1341,8 +1342,8 @@ impl Modulus_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -1352,7 +1353,7 @@ impl Modulus_WithFeedbackAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Exponentiate_WithFeedbackAssembler_GenerateExponentiate_WithFeedbackImpl_Lambda {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 impl Generate {
@@ -1414,10 +1415,10 @@ impl Exponentiate_WithFeedbackAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_4f5eb(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_4f5eb(
                 t_1.p(),
                 Exponentiate_WithFeedbackAssembler_GenerateExponentiate_WithFeedbackImpl_Lambda {
                     context: &raw mut context,
@@ -1441,7 +1442,7 @@ impl Exponentiate_WithFeedbackAssembler {
 
 impl Exponentiate_WithFeedbackAssembler_GenerateExponentiate_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl Exponentiate_WithFeedbackAssembler {
@@ -1450,7 +1451,7 @@ impl Exponentiate_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1459,7 +1460,7 @@ impl Exponentiate_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1468,7 +1469,7 @@ impl Exponentiate_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1476,8 +1477,8 @@ impl Exponentiate_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -1487,7 +1488,7 @@ impl Exponentiate_WithFeedbackAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitwiseOr_WithFeedbackAssembler_GenerateBitwiseOr_WithFeedbackImpl_Lambda {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 #[repr(C)]
@@ -1533,10 +1534,10 @@ impl BitwiseOr_WithFeedbackAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_bdd09(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_bdd09(
                 t_1.p(),
                 BitwiseOr_WithFeedbackAssembler_GenerateBitwiseOr_WithFeedbackImpl_Lambda { context: &raw mut context },
             );
@@ -1558,7 +1559,7 @@ impl BitwiseOr_WithFeedbackAssembler {
 
 impl BitwiseOr_WithFeedbackAssembler_GenerateBitwiseOr_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl BitwiseOr_WithFeedbackAssembler {
@@ -1567,7 +1568,7 @@ impl BitwiseOr_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1576,7 +1577,7 @@ impl BitwiseOr_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1585,7 +1586,7 @@ impl BitwiseOr_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1593,8 +1594,8 @@ impl BitwiseOr_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -1620,7 +1621,7 @@ impl Generate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitwiseXor_WithFeedbackAssembler_GenerateBitwiseXor_WithFeedbackImpl_Lambda {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 #[repr(C)]
@@ -1666,10 +1667,10 @@ impl BitwiseXor_WithFeedbackAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_a7b20(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_a7b20(
                 t_1.p(),
                 BitwiseXor_WithFeedbackAssembler_GenerateBitwiseXor_WithFeedbackImpl_Lambda {
                     context: &raw mut context,
@@ -1693,7 +1694,7 @@ impl BitwiseXor_WithFeedbackAssembler {
 
 impl BitwiseXor_WithFeedbackAssembler_GenerateBitwiseXor_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl BitwiseXor_WithFeedbackAssembler {
@@ -1702,7 +1703,7 @@ impl BitwiseXor_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1711,7 +1712,7 @@ impl BitwiseXor_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1720,7 +1721,7 @@ impl BitwiseXor_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1728,8 +1729,8 @@ impl BitwiseXor_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -1755,7 +1756,7 @@ impl Generate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitwiseAnd_WithFeedbackAssembler_GenerateBitwiseAnd_WithFeedbackImpl_Lambda {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 #[repr(C)]
@@ -1801,10 +1802,10 @@ impl BitwiseAnd_WithFeedbackAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_f06c7(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_f06c7(
                 t_1.p(),
                 BitwiseAnd_WithFeedbackAssembler_GenerateBitwiseAnd_WithFeedbackImpl_Lambda {
                     context: &raw mut context,
@@ -1828,7 +1829,7 @@ impl BitwiseAnd_WithFeedbackAssembler {
 
 impl BitwiseAnd_WithFeedbackAssembler_GenerateBitwiseAnd_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl BitwiseAnd_WithFeedbackAssembler {
@@ -1837,7 +1838,7 @@ impl BitwiseAnd_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1846,7 +1847,7 @@ impl BitwiseAnd_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1855,7 +1856,7 @@ impl BitwiseAnd_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1863,8 +1864,8 @@ impl BitwiseAnd_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -1890,7 +1891,7 @@ impl Generate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShiftLeft_WithFeedbackAssembler_GenerateShiftLeft_WithFeedbackImpl_Lambda {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 impl Generate {
@@ -1947,10 +1948,10 @@ impl ShiftLeft_WithFeedbackAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_c6a00(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_c6a00(
                 t_1.p(),
                 ShiftLeft_WithFeedbackAssembler_GenerateShiftLeft_WithFeedbackImpl_Lambda { context: &raw mut context },
             );
@@ -1972,7 +1973,7 @@ impl ShiftLeft_WithFeedbackAssembler {
 
 impl ShiftLeft_WithFeedbackAssembler_GenerateShiftLeft_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl ShiftLeft_WithFeedbackAssembler {
@@ -1981,7 +1982,7 @@ impl ShiftLeft_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1990,7 +1991,7 @@ impl ShiftLeft_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1999,7 +2000,7 @@ impl ShiftLeft_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2012,8 +2013,8 @@ impl ShiftLeft_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -2023,7 +2024,7 @@ impl ShiftLeft_WithFeedbackAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShiftRight_WithFeedbackAssembler_GenerateShiftRight_WithFeedbackImpl_Lambda {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 impl Generate {
@@ -2080,10 +2081,10 @@ impl ShiftRight_WithFeedbackAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_326da(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_326da(
                 t_1.p(),
                 ShiftRight_WithFeedbackAssembler_GenerateShiftRight_WithFeedbackImpl_Lambda {
                     context: &raw mut context,
@@ -2107,7 +2108,7 @@ impl ShiftRight_WithFeedbackAssembler {
 
 impl ShiftRight_WithFeedbackAssembler_GenerateShiftRight_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl ShiftRight_WithFeedbackAssembler {
@@ -2116,7 +2117,7 @@ impl ShiftRight_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2125,7 +2126,7 @@ impl ShiftRight_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2134,7 +2135,7 @@ impl ShiftRight_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2147,8 +2148,8 @@ impl ShiftRight_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -2158,7 +2159,7 @@ impl ShiftRight_WithFeedbackAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShiftRightLogical_WithFeedbackAssembler_GenerateShiftRightLogical_WithFeedbackImpl_Lambda {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 impl Generate {
@@ -2220,10 +2221,10 @@ impl ShiftRightLogical_WithFeedbackAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_01171(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_01171(
                 t_1.p(),
                 ShiftRightLogical_WithFeedbackAssembler_GenerateShiftRightLogical_WithFeedbackImpl_Lambda {
                     context: &raw mut context,
@@ -2247,7 +2248,7 @@ impl ShiftRightLogical_WithFeedbackAssembler {
 
 impl ShiftRightLogical_WithFeedbackAssembler_GenerateShiftRightLogical_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl ShiftRightLogical_WithFeedbackAssembler {
@@ -2256,7 +2257,7 @@ impl ShiftRightLogical_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2265,7 +2266,7 @@ impl ShiftRightLogical_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2274,7 +2275,7 @@ impl ShiftRightLogical_WithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2287,8 +2288,8 @@ impl ShiftRightLogical_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -2334,10 +2335,10 @@ impl Add_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_29d7f(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_29d7f(
                 t_1.p(),
                 Add_Generic_BaselineAssembler_GenerateAdd_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -2364,7 +2365,7 @@ impl Add_Generic_BaselineAssembler {
 
 impl Add_Generic_BaselineAssembler_GenerateAdd_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -2375,7 +2376,7 @@ impl Add_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2383,8 +2384,8 @@ impl Add_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -2457,10 +2458,10 @@ impl Subtract_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_470c9(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_470c9(
                 t_1.p(),
                 Subtract_Generic_BaselineAssembler_GenerateSubtract_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -2487,7 +2488,7 @@ impl Subtract_Generic_BaselineAssembler {
 
 impl Subtract_Generic_BaselineAssembler_GenerateSubtract_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -2498,7 +2499,7 @@ impl Subtract_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2511,8 +2512,8 @@ impl Subtract_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -2569,10 +2570,10 @@ impl Multiply_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_c35be(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_c35be(
                 t_1.p(),
                 Multiply_Generic_BaselineAssembler_GenerateMultiply_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -2599,7 +2600,7 @@ impl Multiply_Generic_BaselineAssembler {
 
 impl Multiply_Generic_BaselineAssembler_GenerateMultiply_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -2615,7 +2616,7 @@ impl Multiply_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2623,8 +2624,8 @@ impl Multiply_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -2686,10 +2687,10 @@ impl Divide_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_7b6a8(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_7b6a8(
                 t_1.p(),
                 Divide_Generic_BaselineAssembler_GenerateDivide_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -2716,7 +2717,7 @@ impl Divide_Generic_BaselineAssembler {
 
 impl Divide_Generic_BaselineAssembler_GenerateDivide_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -2727,7 +2728,7 @@ impl Divide_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2735,8 +2736,8 @@ impl Divide_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -2793,10 +2794,10 @@ impl Modulus_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_1192b(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_1192b(
                 t_1.p(),
                 Modulus_Generic_BaselineAssembler_GenerateModulus_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -2823,7 +2824,7 @@ impl Modulus_Generic_BaselineAssembler {
 
 impl Modulus_Generic_BaselineAssembler_GenerateModulus_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -2839,7 +2840,7 @@ impl Modulus_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2847,8 +2848,8 @@ impl Modulus_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -2915,10 +2916,10 @@ impl Exponentiate_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_eafe7(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_eafe7(
                 t_1.p(),
                 Exponentiate_Generic_BaselineAssembler_GenerateExponentiate_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -2945,7 +2946,7 @@ impl Exponentiate_Generic_BaselineAssembler {
 
 impl Exponentiate_Generic_BaselineAssembler_GenerateExponentiate_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -2956,7 +2957,7 @@ impl Exponentiate_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2964,8 +2965,8 @@ impl Exponentiate_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -3013,10 +3014,10 @@ impl BitwiseOr_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_0e969(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_0e969(
                 t_1.p(),
                 BitwiseOr_Generic_BaselineAssembler_GenerateBitwiseOr_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -3043,7 +3044,7 @@ impl BitwiseOr_Generic_BaselineAssembler {
 
 impl BitwiseOr_Generic_BaselineAssembler_GenerateBitwiseOr_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -3054,7 +3055,7 @@ impl BitwiseOr_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -3062,8 +3063,8 @@ impl BitwiseOr_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -3127,10 +3128,10 @@ impl BitwiseXor_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_cd680(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_cd680(
                 t_1.p(),
                 BitwiseXor_Generic_BaselineAssembler_GenerateBitwiseXor_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -3157,7 +3158,7 @@ impl BitwiseXor_Generic_BaselineAssembler {
 
 impl BitwiseXor_Generic_BaselineAssembler_GenerateBitwiseXor_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -3168,7 +3169,7 @@ impl BitwiseXor_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -3176,8 +3177,8 @@ impl BitwiseXor_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -3241,10 +3242,10 @@ impl BitwiseAnd_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_7cfa2(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_7cfa2(
                 t_1.p(),
                 BitwiseAnd_Generic_BaselineAssembler_GenerateBitwiseAnd_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -3271,7 +3272,7 @@ impl BitwiseAnd_Generic_BaselineAssembler {
 
 impl BitwiseAnd_Generic_BaselineAssembler_GenerateBitwiseAnd_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -3282,7 +3283,7 @@ impl BitwiseAnd_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -3290,8 +3291,8 @@ impl BitwiseAnd_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -3366,10 +3367,10 @@ impl ShiftLeft_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_b1333(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_b1333(
                 t_1.p(),
                 ShiftLeft_Generic_BaselineAssembler_GenerateShiftLeft_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -3396,7 +3397,7 @@ impl ShiftLeft_Generic_BaselineAssembler {
 
 impl ShiftLeft_Generic_BaselineAssembler_GenerateShiftLeft_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -3407,7 +3408,7 @@ impl ShiftLeft_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -3420,8 +3421,8 @@ impl ShiftLeft_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -3480,10 +3481,10 @@ impl ShiftRight_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_bc614(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_bc614(
                 t_1.p(),
                 ShiftRight_Generic_BaselineAssembler_GenerateShiftRight_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -3510,7 +3511,7 @@ impl ShiftRight_Generic_BaselineAssembler {
 
 impl ShiftRight_Generic_BaselineAssembler_GenerateShiftRight_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -3521,7 +3522,7 @@ impl ShiftRight_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -3534,8 +3535,8 @@ impl ShiftRight_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -3597,10 +3598,10 @@ impl ShiftRightLogical_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_cb3e5(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_cb3e5(
                 t_1.p(),
                 ShiftRightLogical_Generic_BaselineAssembler_GenerateShiftRightLogical_Generic_BaselineImpl_Lambda {
                     this_: this,
@@ -3629,7 +3630,7 @@ impl ShiftRightLogical_Generic_BaselineAssembler {
 
 impl ShiftRightLogical_Generic_BaselineAssembler_GenerateShiftRightLogical_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -3640,7 +3641,7 @@ impl ShiftRightLogical_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -3653,8 +3654,8 @@ impl ShiftRightLogical_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -3700,10 +3701,10 @@ impl AddSmi_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_b1cd6(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_b1cd6(
                 t_1.p(),
                 AddSmi_Generic_BaselineAssembler_GenerateAddSmi_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -3730,7 +3731,7 @@ impl AddSmi_Generic_BaselineAssembler {
 
 impl AddSmi_Generic_BaselineAssembler_GenerateAddSmi_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -3741,7 +3742,7 @@ impl AddSmi_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -3749,8 +3750,8 @@ impl AddSmi_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -3828,10 +3829,10 @@ impl SubtractSmi_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_bb424(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_bb424(
                 t_1.p(),
                 SubtractSmi_Generic_BaselineAssembler_GenerateSubtractSmi_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -3858,7 +3859,7 @@ impl SubtractSmi_Generic_BaselineAssembler {
 
 impl SubtractSmi_Generic_BaselineAssembler_GenerateSubtractSmi_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -3869,7 +3870,7 @@ impl SubtractSmi_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -3882,8 +3883,8 @@ impl SubtractSmi_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -3945,10 +3946,10 @@ impl MultiplySmi_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_bd88e(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_bd88e(
                 t_1.p(),
                 MultiplySmi_Generic_BaselineAssembler_GenerateMultiplySmi_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -3975,7 +3976,7 @@ impl MultiplySmi_Generic_BaselineAssembler {
 
 impl MultiplySmi_Generic_BaselineAssembler_GenerateMultiplySmi_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -3991,7 +3992,7 @@ impl MultiplySmi_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -3999,8 +4000,8 @@ impl MultiplySmi_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -4064,10 +4065,10 @@ impl DivideSmi_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_092a2(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_092a2(
                 t_1.p(),
                 DivideSmi_Generic_BaselineAssembler_GenerateDivideSmi_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -4094,7 +4095,7 @@ impl DivideSmi_Generic_BaselineAssembler {
 
 impl DivideSmi_Generic_BaselineAssembler_GenerateDivideSmi_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -4105,7 +4106,7 @@ impl DivideSmi_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -4113,8 +4114,8 @@ impl DivideSmi_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -4173,10 +4174,10 @@ impl ModulusSmi_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_65b34(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_65b34(
                 t_1.p(),
                 ModulusSmi_Generic_BaselineAssembler_GenerateModulusSmi_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -4203,7 +4204,7 @@ impl ModulusSmi_Generic_BaselineAssembler {
 
 impl ModulusSmi_Generic_BaselineAssembler_GenerateModulusSmi_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -4219,7 +4220,7 @@ impl ModulusSmi_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -4227,8 +4228,8 @@ impl ModulusSmi_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -4295,10 +4296,10 @@ impl ExponentiateSmi_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_b5021(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_b5021(
                 t_1.p(),
                 ExponentiateSmi_Generic_BaselineAssembler_GenerateExponentiateSmi_Generic_BaselineImpl_Lambda {
                     this_: this,
@@ -4327,7 +4328,7 @@ impl ExponentiateSmi_Generic_BaselineAssembler {
 
 impl ExponentiateSmi_Generic_BaselineAssembler_GenerateExponentiateSmi_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -4338,7 +4339,7 @@ impl ExponentiateSmi_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -4346,8 +4347,8 @@ impl ExponentiateSmi_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -4395,10 +4396,10 @@ impl BitwiseOrSmi_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_38847(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_38847(
                 t_1.p(),
                 BitwiseOrSmi_Generic_BaselineAssembler_GenerateBitwiseOrSmi_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -4425,7 +4426,7 @@ impl BitwiseOrSmi_Generic_BaselineAssembler {
 
 impl BitwiseOrSmi_Generic_BaselineAssembler_GenerateBitwiseOrSmi_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -4436,7 +4437,7 @@ impl BitwiseOrSmi_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -4444,8 +4445,8 @@ impl BitwiseOrSmi_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -4512,10 +4513,10 @@ impl BitwiseXorSmi_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_a1ca5(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_a1ca5(
                 t_1.p(),
                 BitwiseXorSmi_Generic_BaselineAssembler_GenerateBitwiseXorSmi_Generic_BaselineImpl_Lambda {
                     this_: this,
@@ -4544,7 +4545,7 @@ impl BitwiseXorSmi_Generic_BaselineAssembler {
 
 impl BitwiseXorSmi_Generic_BaselineAssembler_GenerateBitwiseXorSmi_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -4555,7 +4556,7 @@ impl BitwiseXorSmi_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -4563,8 +4564,8 @@ impl BitwiseXorSmi_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -4631,10 +4632,10 @@ impl BitwiseAndSmi_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_c35a6(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_c35a6(
                 t_1.p(),
                 BitwiseAndSmi_Generic_BaselineAssembler_GenerateBitwiseAndSmi_Generic_BaselineImpl_Lambda {
                     this_: this,
@@ -4663,7 +4664,7 @@ impl BitwiseAndSmi_Generic_BaselineAssembler {
 
 impl BitwiseAndSmi_Generic_BaselineAssembler_GenerateBitwiseAndSmi_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -4674,7 +4675,7 @@ impl BitwiseAndSmi_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -4682,8 +4683,8 @@ impl BitwiseAndSmi_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -4764,10 +4765,10 @@ impl ShiftLeftSmi_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_beec8(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_beec8(
                 t_1.p(),
                 ShiftLeftSmi_Generic_BaselineAssembler_GenerateShiftLeftSmi_Generic_BaselineImpl_Lambda { this_: this },
             );
@@ -4794,7 +4795,7 @@ impl ShiftLeftSmi_Generic_BaselineAssembler {
 
 impl ShiftLeftSmi_Generic_BaselineAssembler_GenerateShiftLeftSmi_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -4805,7 +4806,7 @@ impl ShiftLeftSmi_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -4818,8 +4819,8 @@ impl ShiftLeftSmi_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -4881,10 +4882,10 @@ impl ShiftRightSmi_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_03b3f(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_03b3f(
                 t_1.p(),
                 ShiftRightSmi_Generic_BaselineAssembler_GenerateShiftRightSmi_Generic_BaselineImpl_Lambda {
                     this_: this,
@@ -4913,7 +4914,7 @@ impl ShiftRightSmi_Generic_BaselineAssembler {
 
 impl ShiftRightSmi_Generic_BaselineAssembler_GenerateShiftRightSmi_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -4924,7 +4925,7 @@ impl ShiftRightSmi_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -4937,8 +4938,8 @@ impl ShiftRightSmi_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -5000,10 +5001,10 @@ impl ShiftRightLogicalSmi_Generic_BaselineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_e801a(t_1.p(), ShiftRightLogicalSmi_Generic_BaselineAssembler_GenerateShiftRightLogicalSmi_Generic_BaselineImpl_Lambda { this_: this });
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_e801a(t_1.p(), ShiftRightLogicalSmi_Generic_BaselineAssembler_GenerateShiftRightLogicalSmi_Generic_BaselineImpl_Lambda { this_: this });
             BinaryOpAssembler::Generate_ShiftRightLogicalWithFeedback(
                 binop_asm,
                 t_1.live(),
@@ -5027,7 +5028,7 @@ impl ShiftRightLogicalSmi_Generic_BaselineAssembler {
 
 impl ShiftRightLogicalSmi_Generic_BaselineAssembler_GenerateShiftRightLogicalSmi_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -5038,7 +5039,7 @@ impl ShiftRightLogicalSmi_Generic_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5051,8 +5052,8 @@ impl ShiftRightLogicalSmi_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -5097,7 +5098,7 @@ impl BitwiseNot_WithFeedbackAssembler {
         rt::local!(a, UnaryOpAssembler);
         UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _a = rt::guard(a);
-        let result: TNode_Object = {
+        let result: TNode<Object> = {
             rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), a, bytecode_array, feedback_offset);
             UnaryOpAssembler::Generate_BitwiseNotWithFeedback(a, context, value, t_1.live())
@@ -5110,7 +5111,7 @@ impl BitwiseNot_WithFeedbackAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5119,7 +5120,7 @@ impl BitwiseNot_WithFeedbackAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5128,7 +5129,7 @@ impl BitwiseNot_WithFeedbackAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5136,8 +5137,8 @@ impl BitwiseNot_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -5212,7 +5213,7 @@ impl Decrement_WithFeedbackAssembler {
         rt::local!(a, UnaryOpAssembler);
         UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _a = rt::guard(a);
-        let result: TNode_Object = {
+        let result: TNode<Object> = {
             rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), a, bytecode_array, feedback_offset);
             UnaryOpAssembler::Generate_DecrementWithFeedback(a, context, value, t_1.live())
@@ -5225,7 +5226,7 @@ impl Decrement_WithFeedbackAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5234,7 +5235,7 @@ impl Decrement_WithFeedbackAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5243,7 +5244,7 @@ impl Decrement_WithFeedbackAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5251,8 +5252,8 @@ impl Decrement_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -5308,7 +5309,7 @@ impl Increment_WithFeedbackAssembler {
         rt::local!(a, UnaryOpAssembler);
         UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _a = rt::guard(a);
-        let result: TNode_Object = {
+        let result: TNode<Object> = {
             rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), a, bytecode_array, feedback_offset);
             UnaryOpAssembler::Generate_IncrementWithFeedback(a, context, value, t_1.live())
@@ -5326,7 +5327,7 @@ impl Increment_WithFeedbackAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5335,7 +5336,7 @@ impl Increment_WithFeedbackAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5344,7 +5345,7 @@ impl Increment_WithFeedbackAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5352,8 +5353,8 @@ impl Increment_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -5409,7 +5410,7 @@ impl Negate_WithFeedbackAssembler {
         rt::local!(a, UnaryOpAssembler);
         UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _a = rt::guard(a);
-        let result: TNode_Object = {
+        let result: TNode<Object> = {
             rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), a, bytecode_array, feedback_offset);
             UnaryOpAssembler::Generate_NegateWithFeedback(a, context, value, t_1.live())
@@ -5427,7 +5428,7 @@ impl Negate_WithFeedbackAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5436,7 +5437,7 @@ impl Negate_WithFeedbackAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5445,7 +5446,7 @@ impl Negate_WithFeedbackAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5453,8 +5454,8 @@ impl Negate_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -5491,7 +5492,7 @@ impl BitwiseNot_Generic_BaselineAssembler {
         rt::local!(a, UnaryOpAssembler);
         UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _a = rt::guard(a);
-        let result: TNode_Object = {
+        let result: TNode<Object> = {
             rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::Generate_BitwiseNotWithFeedback(
                 a,
@@ -5516,7 +5517,7 @@ impl BitwiseNot_Generic_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5524,8 +5525,8 @@ impl BitwiseNot_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -5592,7 +5593,7 @@ impl Decrement_Generic_BaselineAssembler {
         rt::local!(a, UnaryOpAssembler);
         UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _a = rt::guard(a);
-        let result: TNode_Object = {
+        let result: TNode<Object> = {
             rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::Generate_DecrementWithFeedback(
                 a,
@@ -5617,7 +5618,7 @@ impl Decrement_Generic_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5625,8 +5626,8 @@ impl Decrement_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -5674,7 +5675,7 @@ impl Increment_Generic_BaselineAssembler {
         rt::local!(a, UnaryOpAssembler);
         UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _a = rt::guard(a);
-        let result: TNode_Object = {
+        let result: TNode<Object> = {
             rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::Generate_IncrementWithFeedback(
                 a,
@@ -5704,7 +5705,7 @@ impl Increment_Generic_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5712,8 +5713,8 @@ impl Increment_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -5759,7 +5760,7 @@ impl Negate_Generic_BaselineAssembler {
         rt::local!(a, UnaryOpAssembler);
         UnaryOpAssembler::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _a = rt::guard(a);
-        let result: TNode_Object = {
+        let result: TNode<Object> = {
             rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::Generate_NegateWithFeedback(
                 a,
@@ -5789,7 +5790,7 @@ impl Negate_Generic_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5797,8 +5798,8 @@ impl Negate_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -5861,16 +5862,22 @@ impl LessThan_WithEmbeddedFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let result: TNode_Boolean = {
+        let result: TNode<Boolean> = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -5890,23 +5897,26 @@ impl LessThan_WithEmbeddedFeedbackAssembler {
         };
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::CallRuntime_Object_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
-            TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(var_exception),
+            TNode::<Object>::new_T::<Context>(context),
+            TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -5921,7 +5931,7 @@ impl LessThan_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5930,7 +5940,7 @@ impl LessThan_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5939,7 +5949,7 @@ impl LessThan_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5947,8 +5957,8 @@ impl LessThan_WithEmbeddedFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -6011,16 +6021,22 @@ impl LessThanOrEqual_WithEmbeddedFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let result: TNode_Boolean = {
+        let result: TNode<Boolean> = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6040,23 +6056,26 @@ impl LessThanOrEqual_WithEmbeddedFeedbackAssembler {
         };
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::CallRuntime_Object_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
-            TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(var_exception),
+            TNode::<Object>::new_T::<Context>(context),
+            TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -6071,7 +6090,7 @@ impl LessThanOrEqual_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -6080,7 +6099,7 @@ impl LessThanOrEqual_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -6089,7 +6108,7 @@ impl LessThanOrEqual_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -6097,8 +6116,8 @@ impl LessThanOrEqual_WithEmbeddedFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -6161,16 +6180,22 @@ impl GreaterThan_WithEmbeddedFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let result: TNode_Boolean = {
+        let result: TNode<Boolean> = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6190,23 +6215,26 @@ impl GreaterThan_WithEmbeddedFeedbackAssembler {
         };
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::CallRuntime_Object_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
-            TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(var_exception),
+            TNode::<Object>::new_T::<Context>(context),
+            TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -6221,7 +6249,7 @@ impl GreaterThan_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -6230,7 +6258,7 @@ impl GreaterThan_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -6239,7 +6267,7 @@ impl GreaterThan_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -6247,8 +6275,8 @@ impl GreaterThan_WithEmbeddedFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -6313,16 +6341,22 @@ impl GreaterThanOrEqual_WithEmbeddedFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let result: TNode_Boolean = {
+        let result: TNode<Boolean> = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6342,23 +6376,26 @@ impl GreaterThanOrEqual_WithEmbeddedFeedbackAssembler {
         };
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::CallRuntime_Object_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
-            TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(var_exception),
+            TNode::<Object>::new_T::<Context>(context),
+            TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -6373,7 +6410,7 @@ impl GreaterThanOrEqual_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -6382,7 +6419,7 @@ impl GreaterThanOrEqual_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -6391,7 +6428,7 @@ impl GreaterThanOrEqual_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -6399,8 +6436,8 @@ impl GreaterThanOrEqual_WithEmbeddedFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -6454,16 +6491,22 @@ impl LessThan_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let result: TNode_Boolean = {
+        let result: TNode<Boolean> = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6473,8 +6516,8 @@ impl LessThan_Generic_BaselineAssembler {
             );
             let _handler = rt::guard(handler);
             {
-                rt::temp!(t_1, __Cr_function_fn_baa93);
-                __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_f6717(
+                rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+                __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_f6717(
                     t_1.p(),
                     LessThan_Generic_BaselineAssembler_GenerateLessThan_Generic_BaselineImpl_Lambda { this_: this },
                 );
@@ -6491,24 +6534,29 @@ impl LessThan_Generic_BaselineAssembler {
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::CallRuntime_Object_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(var_exception),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
+            TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -6516,7 +6564,7 @@ impl LessThan_Generic_BaselineAssembler {
 
 impl LessThan_Generic_BaselineAssembler_GenerateLessThan_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -6532,7 +6580,7 @@ impl LessThan_Generic_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -6540,8 +6588,8 @@ impl LessThan_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -6600,16 +6648,22 @@ impl LessThanOrEqual_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let result: TNode_Boolean = {
+        let result: TNode<Boolean> = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6619,8 +6673,8 @@ impl LessThanOrEqual_Generic_BaselineAssembler {
             );
             let _handler = rt::guard(handler);
             {
-                rt::temp!(t_1, __Cr_function_fn_baa93);
-                __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_6a679(
+                rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+                __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_6a679(
                     t_1.p(),
                     LessThanOrEqual_Generic_BaselineAssembler_GenerateLessThanOrEqual_Generic_BaselineImpl_Lambda {
                         this_: this,
@@ -6639,24 +6693,29 @@ impl LessThanOrEqual_Generic_BaselineAssembler {
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::CallRuntime_Object_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(var_exception),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
+            TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -6664,7 +6723,7 @@ impl LessThanOrEqual_Generic_BaselineAssembler {
 
 impl LessThanOrEqual_Generic_BaselineAssembler_GenerateLessThanOrEqual_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -6680,7 +6739,7 @@ impl LessThanOrEqual_Generic_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -6688,8 +6747,8 @@ impl LessThanOrEqual_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -6748,16 +6807,22 @@ impl GreaterThan_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let result: TNode_Boolean = {
+        let result: TNode<Boolean> = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6767,8 +6832,8 @@ impl GreaterThan_Generic_BaselineAssembler {
             );
             let _handler = rt::guard(handler);
             {
-                rt::temp!(t_1, __Cr_function_fn_baa93);
-                __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_52fb6(
+                rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+                __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_52fb6(
                     t_1.p(),
                     GreaterThan_Generic_BaselineAssembler_GenerateGreaterThan_Generic_BaselineImpl_Lambda {
                         this_: this,
@@ -6787,24 +6852,29 @@ impl GreaterThan_Generic_BaselineAssembler {
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::CallRuntime_Object_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(var_exception),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
+            TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -6812,7 +6882,7 @@ impl GreaterThan_Generic_BaselineAssembler {
 
 impl GreaterThan_Generic_BaselineAssembler_GenerateGreaterThan_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -6828,7 +6898,7 @@ impl GreaterThan_Generic_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -6836,8 +6906,8 @@ impl GreaterThan_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -6896,16 +6966,22 @@ impl GreaterThanOrEqual_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let result: TNode_Boolean = {
+        let result: TNode<Boolean> = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6915,8 +6991,8 @@ impl GreaterThanOrEqual_Generic_BaselineAssembler {
             );
             let _handler = rt::guard(handler);
             {
-                rt::temp!(t_1, __Cr_function_fn_baa93);
-                __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_cc35b(t_1.p(), GreaterThanOrEqual_Generic_BaselineAssembler_GenerateGreaterThanOrEqual_Generic_BaselineImpl_Lambda { this_: this });
+                rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+                __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_cc35b(t_1.p(), GreaterThanOrEqual_Generic_BaselineAssembler_GenerateGreaterThanOrEqual_Generic_BaselineImpl_Lambda { this_: this });
                 CodeStubAssembler::RelationalComparison_function_fn_ref(
                     this as *mut CodeStubAssembler,
                     operation::kGreaterThanOrEqual,
@@ -6930,24 +7006,29 @@ impl GreaterThanOrEqual_Generic_BaselineAssembler {
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::CallRuntime_Object_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(var_exception),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
+            TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -6955,7 +7036,7 @@ impl GreaterThanOrEqual_Generic_BaselineAssembler {
 
 impl GreaterThanOrEqual_Generic_BaselineAssembler_GenerateGreaterThanOrEqual_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -6971,7 +7052,7 @@ impl GreaterThanOrEqual_Generic_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -6979,8 +7060,8 @@ impl GreaterThanOrEqual_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -7035,21 +7116,21 @@ impl AddLhsIsStringConstantInternalizeWithVectorAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
-            rt::temp!(t_2, __Cr_function_fn_73995);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_811d6(t_1.p(), AddLhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddLhsIsStringConstantInternalizeWithVectorImpl_Lambda_266 { context: &raw mut context });
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+            rt::temp!(t_2, __Cr_function_7c2b3<TNode<HeapObject>>);
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_811d6(t_1.p(), AddLhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddLhsIsStringConstantInternalizeWithVectorImpl_Lambda_266 { context: &raw mut context });
             BinaryOpAssembler::Generate_AddLhsIsStringConstantInternalizeWithFeedback(
                 binop_asm,
                 t_1.live(),
-                TNode_Object::new_String_(left),
+                TNode::<Object>::new_T::<String_>(left),
                 right,
                 CodeAssembler::Unsigned(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_WordT::new_IntPtrT(CodeStubAssembler::SmiUntag(this as *mut CodeStubAssembler, slot)),
+                    TNode::<WordT>::new_T::<IntPtrT>(CodeStubAssembler::SmiUntag(this as *mut CodeStubAssembler, slot)),
                 ),
                 {
-                    __Cr_function_fn_73995::__Cr_ctor_Lambda_void_Lambda_647_34885(t_2.p(), AddLhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddLhsIsStringConstantInternalizeWithVectorImpl_Lambda_267 { vector: &raw mut vector });
+                    __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_34885(t_2.p(), AddLhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddLhsIsStringConstantInternalizeWithVectorImpl_Lambda_267 { vector: &raw mut vector });
                     t_2.live()
                 },
                 update_feedback_mode::kGuaranteedFeedback,
@@ -7064,7 +7145,7 @@ impl AddLhsIsStringConstantInternalizeWithVectorAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7073,7 +7154,7 @@ impl AddLhsIsStringConstantInternalizeWithVectorAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_HeapObject {
+    ) -> TNode<HeapObject> {
         CodeAssembler::Parameter_HeapObject(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7082,7 +7163,7 @@ impl AddLhsIsStringConstantInternalizeWithVectorAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7091,7 +7172,7 @@ impl AddLhsIsStringConstantInternalizeWithVectorAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Smi {
+    ) -> TNode<Smi> {
         CodeAssembler::Parameter_Smi(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7100,7 +7181,7 @@ impl AddLhsIsStringConstantInternalizeWithVectorAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_String_ {
+    ) -> TNode<String_> {
         CodeAssembler::Parameter_String_(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7133,24 +7214,24 @@ impl Generate {
 #[derive(Clone, Copy)]
 pub struct AddLhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddLhsIsStringConstantInternalizeWithVectorImpl_Lambda_266
 {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 impl AddLhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddLhsIsStringConstantInternalizeWithVectorImpl_Lambda_266 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AddLhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddLhsIsStringConstantInternalizeWithVectorImpl_Lambda_267
 {
-    pub vector: *mut TNode_HeapObject,
+    pub vector: *mut TNode<HeapObject>,
 }
 
 impl AddLhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddLhsIsStringConstantInternalizeWithVectorImpl_Lambda_267 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_HeapObject { *(*this).vector }
+    pub unsafe fn call(this: *const Self) -> TNode<HeapObject> { *(*this).vector }
 }
 
 #[repr(C)]
@@ -7196,21 +7277,21 @@ impl AddLhsIsStringConstantInternalizeTrampolineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
-            rt::temp!(t_2, __Cr_function_fn_73995);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_3f76f(t_1.p(), AddLhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddLhsIsStringConstantInternalizeTrampolineImpl_Lambda_280 { context: &raw mut context });
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+            rt::temp!(t_2, __Cr_function_7c2b3<TNode<HeapObject>>);
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_3f76f(t_1.p(), AddLhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddLhsIsStringConstantInternalizeTrampolineImpl_Lambda_280 { context: &raw mut context });
             BinaryOpAssembler::Generate_AddLhsIsStringConstantInternalizeWithFeedback(
                 binop_asm,
                 t_1.live(),
-                TNode_Object::new_String_(left),
+                TNode::<Object>::new_T::<String_>(left),
                 right,
                 CodeAssembler::Unsigned(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_WordT::new_IntPtrT(CodeStubAssembler::SmiUntag(this as *mut CodeStubAssembler, slot)),
+                    TNode::<WordT>::new_T::<IntPtrT>(CodeStubAssembler::SmiUntag(this as *mut CodeStubAssembler, slot)),
                 ),
                 {
-                    __Cr_function_fn_73995::__Cr_ctor_Lambda_void_Lambda_647_75060(t_2.p(), AddLhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddLhsIsStringConstantInternalizeTrampolineImpl_Lambda_281 { this_: this });
+                    __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_75060(t_2.p(), AddLhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddLhsIsStringConstantInternalizeTrampolineImpl_Lambda_281 { this_: this });
                     t_2.live()
                 },
                 update_feedback_mode::kGuaranteedFeedback,
@@ -7225,7 +7306,7 @@ impl AddLhsIsStringConstantInternalizeTrampolineAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7234,7 +7315,7 @@ impl AddLhsIsStringConstantInternalizeTrampolineAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7243,7 +7324,7 @@ impl AddLhsIsStringConstantInternalizeTrampolineAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Smi {
+    ) -> TNode<Smi> {
         CodeAssembler::Parameter_Smi(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7252,7 +7333,7 @@ impl AddLhsIsStringConstantInternalizeTrampolineAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_String_ {
+    ) -> TNode<String_> {
         CodeAssembler::Parameter_String_(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7285,12 +7366,12 @@ impl Generate {
 #[derive(Clone, Copy)]
 pub struct AddLhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddLhsIsStringConstantInternalizeTrampolineImpl_Lambda_280
 {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 impl AddLhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddLhsIsStringConstantInternalizeTrampolineImpl_Lambda_280 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 #[repr(C)]
@@ -7302,7 +7383,7 @@ pub struct AddLhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddLhsIs
 
 impl AddLhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddLhsIsStringConstantInternalizeTrampolineImpl_Lambda_281 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_FeedbackVector { CodeStubAssembler::LoadFeedbackVectorForStub((*this).this_ as *mut CodeStubAssembler) }
+    pub unsafe fn call(this: *const Self) -> TNode<FeedbackVector> { CodeStubAssembler::LoadFeedbackVectorForStub((*this).this_ as *mut CodeStubAssembler) }
 }
 
 #[repr(C)]
@@ -7353,21 +7434,21 @@ impl AddRhsIsStringConstantInternalizeWithVectorAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
-            rt::temp!(t_2, __Cr_function_fn_73995);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_351f4(t_1.p(), AddRhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddRhsIsStringConstantInternalizeWithVectorImpl_Lambda_295 { context: &raw mut context });
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+            rt::temp!(t_2, __Cr_function_7c2b3<TNode<HeapObject>>);
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_351f4(t_1.p(), AddRhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddRhsIsStringConstantInternalizeWithVectorImpl_Lambda_295 { context: &raw mut context });
             BinaryOpAssembler::Generate_AddRhsIsStringConstantInternalizeWithFeedback(
                 binop_asm,
                 t_1.live(),
                 left,
-                TNode_Object::new_String_(right),
+                TNode::<Object>::new_T::<String_>(right),
                 CodeAssembler::Unsigned(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_WordT::new_IntPtrT(CodeStubAssembler::SmiUntag(this as *mut CodeStubAssembler, slot)),
+                    TNode::<WordT>::new_T::<IntPtrT>(CodeStubAssembler::SmiUntag(this as *mut CodeStubAssembler, slot)),
                 ),
                 {
-                    __Cr_function_fn_73995::__Cr_ctor_Lambda_void_Lambda_647_1b7cf(t_2.p(), AddRhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddRhsIsStringConstantInternalizeWithVectorImpl_Lambda_296 { vector: &raw mut vector });
+                    __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_1b7cf(t_2.p(), AddRhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddRhsIsStringConstantInternalizeWithVectorImpl_Lambda_296 { vector: &raw mut vector });
                     t_2.live()
                 },
                 update_feedback_mode::kGuaranteedFeedback,
@@ -7382,7 +7463,7 @@ impl AddRhsIsStringConstantInternalizeWithVectorAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7391,7 +7472,7 @@ impl AddRhsIsStringConstantInternalizeWithVectorAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_HeapObject {
+    ) -> TNode<HeapObject> {
         CodeAssembler::Parameter_HeapObject(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7400,7 +7481,7 @@ impl AddRhsIsStringConstantInternalizeWithVectorAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7409,7 +7490,7 @@ impl AddRhsIsStringConstantInternalizeWithVectorAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Smi {
+    ) -> TNode<Smi> {
         CodeAssembler::Parameter_Smi(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7418,7 +7499,7 @@ impl AddRhsIsStringConstantInternalizeWithVectorAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_String_ {
+    ) -> TNode<String_> {
         CodeAssembler::Parameter_String_(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7451,24 +7532,24 @@ impl Generate {
 #[derive(Clone, Copy)]
 pub struct AddRhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddRhsIsStringConstantInternalizeWithVectorImpl_Lambda_295
 {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 impl AddRhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddRhsIsStringConstantInternalizeWithVectorImpl_Lambda_295 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AddRhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddRhsIsStringConstantInternalizeWithVectorImpl_Lambda_296
 {
-    pub vector: *mut TNode_HeapObject,
+    pub vector: *mut TNode<HeapObject>,
 }
 
 impl AddRhsIsStringConstantInternalizeWithVectorAssembler_GenerateAddRhsIsStringConstantInternalizeWithVectorImpl_Lambda_296 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_HeapObject { *(*this).vector }
+    pub unsafe fn call(this: *const Self) -> TNode<HeapObject> { *(*this).vector }
 }
 
 #[repr(C)]
@@ -7514,21 +7595,21 @@ impl AddRhsIsStringConstantInternalizeTrampolineAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
-            rt::temp!(t_2, __Cr_function_fn_73995);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_66761(t_1.p(), AddRhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddRhsIsStringConstantInternalizeTrampolineImpl_Lambda_309 { context: &raw mut context });
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+            rt::temp!(t_2, __Cr_function_7c2b3<TNode<HeapObject>>);
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_66761(t_1.p(), AddRhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddRhsIsStringConstantInternalizeTrampolineImpl_Lambda_309 { context: &raw mut context });
             BinaryOpAssembler::Generate_AddRhsIsStringConstantInternalizeWithFeedback(
                 binop_asm,
                 t_1.live(),
                 left,
-                TNode_Object::new_String_(right),
+                TNode::<Object>::new_T::<String_>(right),
                 CodeAssembler::Unsigned(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_WordT::new_IntPtrT(CodeStubAssembler::SmiUntag(this as *mut CodeStubAssembler, slot)),
+                    TNode::<WordT>::new_T::<IntPtrT>(CodeStubAssembler::SmiUntag(this as *mut CodeStubAssembler, slot)),
                 ),
                 {
-                    __Cr_function_fn_73995::__Cr_ctor_Lambda_void_Lambda_647_01cfe(t_2.p(), AddRhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddRhsIsStringConstantInternalizeTrampolineImpl_Lambda_310 { this_: this });
+                    __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_01cfe(t_2.p(), AddRhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddRhsIsStringConstantInternalizeTrampolineImpl_Lambda_310 { this_: this });
                     t_2.live()
                 },
                 update_feedback_mode::kGuaranteedFeedback,
@@ -7543,7 +7624,7 @@ impl AddRhsIsStringConstantInternalizeTrampolineAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7552,7 +7633,7 @@ impl AddRhsIsStringConstantInternalizeTrampolineAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7561,7 +7642,7 @@ impl AddRhsIsStringConstantInternalizeTrampolineAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Smi {
+    ) -> TNode<Smi> {
         CodeAssembler::Parameter_Smi(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7570,7 +7651,7 @@ impl AddRhsIsStringConstantInternalizeTrampolineAssembler {
         this: *mut Self,
         index: AddStringConstantInternalizeTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_String_ {
+    ) -> TNode<String_> {
         CodeAssembler::Parameter_String_(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7603,12 +7684,12 @@ impl Generate {
 #[derive(Clone, Copy)]
 pub struct AddRhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddRhsIsStringConstantInternalizeTrampolineImpl_Lambda_309
 {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 impl AddRhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddRhsIsStringConstantInternalizeTrampolineImpl_Lambda_309 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 #[repr(C)]
@@ -7620,7 +7701,7 @@ pub struct AddRhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddRhsIs
 
 impl AddRhsIsStringConstantInternalizeTrampolineAssembler_GenerateAddRhsIsStringConstantInternalizeTrampolineImpl_Lambda_310 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_FeedbackVector { CodeStubAssembler::LoadFeedbackVectorForStub((*this).this_ as *mut CodeStubAssembler) }
+    pub unsafe fn call(this: *const Self) -> TNode<FeedbackVector> { CodeStubAssembler::LoadFeedbackVectorForStub((*this).this_ as *mut CodeStubAssembler) }
 }
 
 impl Generate {
@@ -7681,16 +7762,22 @@ impl Equal_WithEmbeddedFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let result: TNode_Boolean = {
+        let result: TNode<Boolean> = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -7700,8 +7787,8 @@ impl Equal_WithEmbeddedFeedbackAssembler {
             );
             let _handler = rt::guard(handler);
             {
-                rt::temp!(t_1, __Cr_function_fn_baa93);
-                __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_ea530(
+                rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+                __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_ea530(
                     t_1.p(),
                     Equal_WithEmbeddedFeedbackAssembler_GenerateEqual_WithEmbeddedFeedbackImpl_Lambda {
                         context: &raw mut context,
@@ -7718,23 +7805,28 @@ impl Equal_WithEmbeddedFeedbackAssembler {
         };
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::CallRuntime_Object_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(var_exception),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
+            TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -7744,7 +7836,7 @@ impl Equal_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7753,7 +7845,7 @@ impl Equal_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7762,7 +7854,7 @@ impl Equal_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7770,8 +7862,8 @@ impl Equal_WithEmbeddedFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -7781,12 +7873,12 @@ impl Equal_WithEmbeddedFeedbackAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Equal_WithEmbeddedFeedbackAssembler_GenerateEqual_WithEmbeddedFeedbackImpl_Lambda {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 impl Equal_WithEmbeddedFeedbackAssembler_GenerateEqual_WithEmbeddedFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl Generate {
@@ -7840,17 +7932,23 @@ impl StrictEqual_WithEmbeddedFeedbackAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackDescriptor::kFeedbackOffset);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
         let result = CodeStubAssembler::StrictEqual(this as *mut CodeStubAssembler, lhs, rhs, var_type_feedback);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
     }
 
     #[inline]
@@ -7858,7 +7956,7 @@ impl StrictEqual_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_BytecodeArray {
+    ) -> TNode<BytecodeArray> {
         CodeAssembler::Parameter_BytecodeArray(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7867,7 +7965,7 @@ impl StrictEqual_WithEmbeddedFeedbackAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -7880,8 +7978,8 @@ impl StrictEqual_WithEmbeddedFeedbackAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -7934,16 +8032,22 @@ impl Equal_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let result: TNode_Boolean = {
+        let result: TNode<Boolean> = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -7953,8 +8057,8 @@ impl Equal_Generic_BaselineAssembler {
             );
             let _handler = rt::guard(handler);
             {
-                rt::temp!(t_1, __Cr_function_fn_baa93);
-                __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_a1827(
+                rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+                __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_a1827(
                     t_1.p(),
                     Equal_Generic_BaselineAssembler_GenerateEqual_Generic_BaselineImpl_Lambda { this_: this },
                 );
@@ -7970,24 +8074,29 @@ impl Equal_Generic_BaselineAssembler {
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::CallRuntime_Object_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(var_exception),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
+            TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -7997,7 +8106,7 @@ impl Equal_Generic_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -8005,8 +8114,8 @@ impl Equal_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -8021,7 +8130,7 @@ pub struct Equal_Generic_BaselineAssembler_GenerateEqual_Generic_BaselineImpl_La
 
 impl Equal_Generic_BaselineAssembler_GenerateEqual_Generic_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -8072,17 +8181,23 @@ impl StrictEqual_Generic_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
         let result = CodeStubAssembler::StrictEqual(this as *mut CodeStubAssembler, lhs, rhs, var_type_feedback);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler),
             feedback_offset,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
     }
 
     #[inline]
@@ -8090,7 +8205,7 @@ impl StrictEqual_Generic_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -8103,8 +8218,8 @@ impl StrictEqual_Generic_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -8177,9 +8292,9 @@ impl IncrementAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0d9ef.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, UnaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, UnaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, UnaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, UnaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateUnaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kIncrement,
@@ -8199,24 +8314,16 @@ impl IncrementAndTryPatchCodeAssembler {
         this: *mut Self,
         index: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -8243,10 +8350,12 @@ impl Increment_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, UnaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_77d2(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_1481::<Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::IncrementAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             value,
             CodeAssembler::Int32Constant(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -8266,7 +8375,7 @@ impl Increment_None_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -8274,8 +8383,8 @@ impl Increment_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -8323,7 +8432,7 @@ impl Increment_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -8331,8 +8440,8 @@ impl Increment_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -8410,9 +8519,9 @@ impl DecrementAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b2db0.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, UnaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, UnaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, UnaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, UnaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateUnaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kDecrement,
@@ -8427,24 +8536,16 @@ impl DecrementAndTryPatchCodeAssembler {
         this: *mut Self,
         index: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -8476,10 +8577,12 @@ impl Decrement_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, UnaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_77d2(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_1481::<Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::DecrementAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             value,
             CodeAssembler::Int32Constant(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -8494,7 +8597,7 @@ impl Decrement_None_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -8502,8 +8605,8 @@ impl Decrement_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -8551,7 +8654,7 @@ impl Decrement_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -8559,8 +8662,8 @@ impl Decrement_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -8630,9 +8733,9 @@ impl NegateAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_467a2.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, UnaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, UnaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, UnaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, UnaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateUnaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kNegate,
@@ -8652,24 +8755,16 @@ impl NegateAndTryPatchCodeAssembler {
         this: *mut Self,
         index: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -8696,10 +8791,12 @@ impl Negate_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, UnaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_77d2(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_1481::<Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::NegateAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             value,
             CodeAssembler::Int32Constant(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -8719,7 +8816,7 @@ impl Negate_None_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -8727,8 +8824,8 @@ impl Negate_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -8776,7 +8873,7 @@ impl Negate_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -8784,8 +8881,8 @@ impl Negate_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -8816,9 +8913,9 @@ impl BitwiseNotAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_fdef1.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, UnaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, UnaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, UnaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, UnaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateUnaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kBitwiseNot,
@@ -8833,24 +8930,16 @@ impl BitwiseNotAndTryPatchCodeAssembler {
         this: *mut Self,
         index: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -8882,10 +8971,12 @@ impl BitwiseNot_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, UnaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_77d2(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_1481::<Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::BitwiseNotAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             value,
             CodeAssembler::Int32Constant(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -8900,7 +8991,7 @@ impl BitwiseNot_None_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -8908,8 +8999,8 @@ impl BitwiseNot_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -8957,7 +9048,7 @@ impl BitwiseNot_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -8965,8 +9056,8 @@ impl BitwiseNot_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -9067,7 +9158,7 @@ impl Negate_Number_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -9075,8 +9166,8 @@ impl Negate_Number_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -9184,9 +9275,9 @@ impl StrictEqualAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_622a7.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, CompareAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, CompareAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, CompareAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, CompareAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateStrictEqualAndTryPatchCode(
             this as *mut CodeStubAssembler,
             lhs,
@@ -9201,7 +9292,7 @@ impl StrictEqualAndTryPatchCodeAssembler {
         this: *mut Self,
         index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -9211,19 +9302,11 @@ impl StrictEqualAndTryPatchCodeAssembler {
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -9255,10 +9338,12 @@ impl StrictEqual_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_0206(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::StrictEqualAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -9274,7 +9359,7 @@ impl StrictEqual_None_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -9287,8 +9372,8 @@ impl StrictEqual_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -9336,7 +9421,7 @@ impl StrictEqual_Number_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -9349,8 +9434,8 @@ impl StrictEqual_Number_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -9398,7 +9483,7 @@ impl StrictEqual_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -9411,8 +9496,8 @@ impl StrictEqual_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -9460,7 +9545,7 @@ impl StrictEqual_String_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -9473,8 +9558,8 @@ impl StrictEqual_String_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -9582,9 +9667,9 @@ impl EqualAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_161dc.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, CompareAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, CompareAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, CompareAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, CompareAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateEqualAndTryPatchCode(
             this as *mut CodeStubAssembler,
             lhs,
@@ -9599,24 +9684,16 @@ impl EqualAndTryPatchCodeAssembler {
         this: *mut Self,
         index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -9653,10 +9730,12 @@ impl Equal_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_0206(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::EqualAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -9672,7 +9751,7 @@ impl Equal_None_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -9680,8 +9759,8 @@ impl Equal_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -9732,7 +9811,7 @@ impl Equal_Number_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -9740,8 +9819,8 @@ impl Equal_Number_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -9794,7 +9873,7 @@ impl Equal_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -9802,8 +9881,8 @@ impl Equal_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -9854,7 +9933,7 @@ impl Equal_String_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -9862,8 +9941,8 @@ impl Equal_String_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -9943,7 +10022,7 @@ impl StrictEqual_Symbol_BaselineAssembler {
 
 impl StrictEqual_Symbol_BaselineAssembler_GenerateStrictEqual_Symbol_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, o: TNode_HeapObject) -> TNode_BoolT {
+    pub unsafe fn call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> {
         TorqueGeneratedExportedMacrosAssembler::IsSymbol(
             &raw mut (*(*this).this_).base.base_TorqueGeneratedExportedMacrosAssembler,
             o,
@@ -9957,7 +10036,7 @@ impl StrictEqual_Symbol_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -9970,8 +10049,8 @@ impl StrictEqual_Symbol_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -10054,7 +10133,7 @@ impl StrictEqual_Receiver_BaselineAssembler {
 
 impl StrictEqual_Receiver_BaselineAssembler_GenerateStrictEqual_Receiver_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, o: TNode_HeapObject) -> TNode_BoolT {
+    pub unsafe fn call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> {
         CodeStubAssembler::IsJSReceiver((*this).this_ as *mut CodeStubAssembler, o)
     }
 }
@@ -10065,7 +10144,7 @@ impl StrictEqual_Receiver_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -10078,8 +10157,8 @@ impl StrictEqual_Receiver_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -10161,7 +10240,7 @@ impl StrictEqual_InternalizedString_BaselineAssembler {
 
 impl StrictEqual_InternalizedString_BaselineAssembler_GenerateStrictEqual_InternalizedString_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, o: TNode_HeapObject) -> TNode_BoolT {
+    pub unsafe fn call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> {
         CodeStubAssembler::IsInternalizedString((*this).this_ as *mut CodeStubAssembler, o)
     }
 }
@@ -10172,7 +10251,7 @@ impl StrictEqual_InternalizedString_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -10185,8 +10264,8 @@ impl StrictEqual_InternalizedString_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -10269,7 +10348,7 @@ impl Equal_Receiver_BaselineAssembler {
 
 impl Equal_Receiver_BaselineAssembler_GenerateEqual_Receiver_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, o: TNode_HeapObject) -> TNode_BoolT {
+    pub unsafe fn call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> {
         CodeStubAssembler::IsJSReceiver((*this).this_ as *mut CodeStubAssembler, o)
     }
 }
@@ -10280,7 +10359,7 @@ impl Equal_Receiver_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -10288,8 +10367,8 @@ impl Equal_Receiver_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -10379,7 +10458,7 @@ impl Equal_InternalizedString_BaselineAssembler {
 
 impl Equal_InternalizedString_BaselineAssembler_GenerateEqual_InternalizedString_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, o: TNode_HeapObject) -> TNode_BoolT {
+    pub unsafe fn call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> {
         CodeStubAssembler::IsInternalizedString((*this).this_ as *mut CodeStubAssembler, o)
     }
 }
@@ -10390,7 +10469,7 @@ impl Equal_InternalizedString_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -10398,8 +10477,8 @@ impl Equal_InternalizedString_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -10449,9 +10528,12 @@ impl StrictEqual_Any_BaselineAssembler {
             this as *mut CodeStubAssembler,
             lhs,
             rhs,
-            std::ptr::null_mut::<TypedCodeAssemblerVariable_Smi>(),
+            std::ptr::null_mut::<TypedCodeAssemblerVariable<Smi>>(),
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
     }
 
     #[inline]
@@ -10459,7 +10541,7 @@ impl StrictEqual_Any_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -10516,13 +10598,16 @@ impl Equal_Any_BaselineAssembler {
             Compare_WithEmbeddedFeedbackOffsetDescriptor::kRight,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_68891.p() }),
         );
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let result: TNode_Boolean = {
+        let result: TNode<Boolean> = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -10532,8 +10617,8 @@ impl Equal_Any_BaselineAssembler {
             );
             let _handler = rt::guard(handler);
             {
-                rt::temp!(t_1, __Cr_function_fn_baa93);
-                __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_38bbd(
+                rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+                __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_38bbd(
                     t_1.p(),
                     Equal_Any_BaselineAssembler_GenerateEqual_Any_BaselineImpl_Lambda { this_: this },
                 );
@@ -10542,17 +10627,22 @@ impl Equal_Any_BaselineAssembler {
                     lhs,
                     rhs,
                     t_1.live(),
-                    std::ptr::null_mut::<TypedCodeAssemblerVariable_Smi>(),
+                    std::ptr::null_mut::<TypedCodeAssemblerVariable<Smi>>(),
                 )
             }
         };
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
-        CodeAssembler::CallRuntime_Object_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kReThrow,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(var_exception),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
+            TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
     }
@@ -10562,7 +10652,7 @@ impl Equal_Any_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -10578,7 +10668,7 @@ pub struct Equal_Any_BaselineAssembler_GenerateEqual_Any_BaselineImpl_Lambda {
 
 impl Equal_Any_BaselineAssembler_GenerateEqual_Any_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -10668,9 +10758,9 @@ impl LessThanAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_13845.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, CompareAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, CompareAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, CompareAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, CompareAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateLessThanAndTryPatchCode(
             this as *mut CodeStubAssembler,
             lhs,
@@ -10690,24 +10780,16 @@ impl LessThanAndTryPatchCodeAssembler {
         this: *mut Self,
         index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -10739,10 +10821,12 @@ impl LessThan_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_a75d(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, IntPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::LessThanAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -10763,7 +10847,7 @@ impl LessThan_None_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -10771,8 +10855,8 @@ impl LessThan_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -10824,7 +10908,7 @@ impl LessThan_Number_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -10832,8 +10916,8 @@ impl LessThan_Number_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -10887,7 +10971,7 @@ impl LessThan_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -10895,8 +10979,8 @@ impl LessThan_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -10999,9 +11083,9 @@ impl LessThanOrEqualAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5c914.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, CompareAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, CompareAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, CompareAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, CompareAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateLessThanOrEqualAndTryPatchCode(
             this as *mut CodeStubAssembler,
             lhs,
@@ -11021,24 +11105,16 @@ impl LessThanOrEqualAndTryPatchCodeAssembler {
         this: *mut Self,
         index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -11072,10 +11148,12 @@ impl LessThanOrEqual_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_a75d(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, IntPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::LessThanOrEqualAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -11096,7 +11174,7 @@ impl LessThanOrEqual_None_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -11104,8 +11182,8 @@ impl LessThanOrEqual_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -11159,7 +11237,7 @@ impl LessThanOrEqual_Number_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -11167,8 +11245,8 @@ impl LessThanOrEqual_Number_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -11222,7 +11300,7 @@ impl LessThanOrEqual_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -11230,8 +11308,8 @@ impl LessThanOrEqual_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -11325,9 +11403,9 @@ impl GreaterThanAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_41b60.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, CompareAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, CompareAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, CompareAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, CompareAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateGreaterThanAndTryPatchCode(
             this as *mut CodeStubAssembler,
             lhs,
@@ -11347,24 +11425,16 @@ impl GreaterThanAndTryPatchCodeAssembler {
         this: *mut Self,
         index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -11396,10 +11466,12 @@ impl GreaterThan_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_a75d(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, IntPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::GreaterThanAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -11420,7 +11492,7 @@ impl GreaterThan_None_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -11428,8 +11500,8 @@ impl GreaterThan_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -11483,7 +11555,7 @@ impl GreaterThan_Number_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -11491,8 +11563,8 @@ impl GreaterThan_Number_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -11546,7 +11618,7 @@ impl GreaterThan_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -11554,8 +11626,8 @@ impl GreaterThan_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -11660,9 +11732,9 @@ impl GreaterThanOrEqualAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d7c16.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, CompareAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, CompareAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, CompareAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, CompareAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateGreaterThanOrEqualAndTryPatchCode(
             this as *mut CodeStubAssembler,
             lhs,
@@ -11682,24 +11754,16 @@ impl GreaterThanOrEqualAndTryPatchCodeAssembler {
         this: *mut Self,
         index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: CompareAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -11733,10 +11797,12 @@ impl GreaterThanOrEqual_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_IntPtrT(this, Compare_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_a75d(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, IntPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::GreaterThanOrEqualAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -11757,7 +11823,7 @@ impl GreaterThanOrEqual_None_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -11765,8 +11831,8 @@ impl GreaterThanOrEqual_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -11820,7 +11886,7 @@ impl GreaterThanOrEqual_Number_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -11828,8 +11894,8 @@ impl GreaterThanOrEqual_Number_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -11883,7 +11949,7 @@ impl GreaterThanOrEqual_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -11891,8 +11957,8 @@ impl GreaterThanOrEqual_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -11928,9 +11994,9 @@ impl AddAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_345c3.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateBinaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kAdd,
@@ -11946,24 +12012,16 @@ impl AddAndTryPatchCodeAssembler {
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -12000,10 +12058,12 @@ impl Add_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_0206(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::AddAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -12019,7 +12079,7 @@ impl Add_None_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -12027,8 +12087,8 @@ impl Add_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -12080,7 +12140,7 @@ impl Add_Number_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -12088,8 +12148,8 @@ impl Add_Number_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -12141,7 +12201,7 @@ impl Add_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -12149,8 +12209,8 @@ impl Add_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -12298,9 +12358,9 @@ impl SubtractAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_66d98.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateBinaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kSubtract,
@@ -12316,7 +12376,7 @@ impl SubtractAndTryPatchCodeAssembler {
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -12326,19 +12386,11 @@ impl SubtractAndTryPatchCodeAssembler {
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -12370,10 +12422,12 @@ impl Subtract_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_0206(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::SubtractAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -12389,7 +12443,7 @@ impl Subtract_None_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -12402,8 +12456,8 @@ impl Subtract_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -12450,7 +12504,7 @@ impl Subtract_Number_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -12463,8 +12517,8 @@ impl Subtract_Number_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -12513,7 +12567,7 @@ impl Subtract_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -12526,8 +12580,8 @@ impl Subtract_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -12619,9 +12673,9 @@ impl MultiplyAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_75056.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateBinaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kMultiply,
@@ -12642,24 +12696,16 @@ impl MultiplyAndTryPatchCodeAssembler {
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -12691,10 +12737,12 @@ impl Multiply_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_0206(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::MultiplyAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -12715,7 +12763,7 @@ impl Multiply_None_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -12723,8 +12771,8 @@ impl Multiply_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -12776,7 +12824,7 @@ impl Multiply_Number_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -12784,8 +12832,8 @@ impl Multiply_Number_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -12839,7 +12887,7 @@ impl Multiply_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -12847,8 +12895,8 @@ impl Multiply_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -12942,9 +12990,9 @@ impl DivideAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_87444.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateBinaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kDivide,
@@ -12960,24 +13008,16 @@ impl DivideAndTryPatchCodeAssembler {
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -13014,10 +13054,12 @@ impl Divide_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_0206(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::DivideAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -13033,7 +13075,7 @@ impl Divide_None_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -13041,8 +13083,8 @@ impl Divide_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -13094,7 +13136,7 @@ impl Divide_Number_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -13102,8 +13144,8 @@ impl Divide_Number_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -13157,7 +13199,7 @@ impl Divide_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -13165,8 +13207,8 @@ impl Divide_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -13258,9 +13300,9 @@ impl ModulusAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_aaa17.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateBinaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kModulus,
@@ -13281,24 +13323,16 @@ impl ModulusAndTryPatchCodeAssembler {
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -13330,10 +13364,12 @@ impl Modulus_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_0206(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::ModulusAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -13354,7 +13390,7 @@ impl Modulus_None_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -13362,8 +13398,8 @@ impl Modulus_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -13415,7 +13451,7 @@ impl Modulus_Number_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -13423,8 +13459,8 @@ impl Modulus_Number_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -13478,7 +13514,7 @@ impl Modulus_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -13486,8 +13522,8 @@ impl Modulus_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -13532,7 +13568,7 @@ impl Add_String_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -13540,8 +13576,8 @@ impl Add_String_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -13609,9 +13645,9 @@ impl ExponentiateAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_24879.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateBinaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kExponentiate,
@@ -13627,24 +13663,16 @@ impl ExponentiateAndTryPatchCodeAssembler {
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -13699,10 +13727,12 @@ impl Exponentiate_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_0206(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::ExponentiateAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -13718,7 +13748,7 @@ impl Exponentiate_None_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -13726,8 +13756,8 @@ impl Exponentiate_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -13800,7 +13830,7 @@ impl Exponentiate_Number_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -13808,8 +13838,8 @@ impl Exponentiate_Number_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -13845,9 +13875,9 @@ impl BitwiseOrAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_71eb6.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateBinaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kBitwiseOr,
@@ -13863,24 +13893,16 @@ impl BitwiseOrAndTryPatchCodeAssembler {
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -13917,10 +13939,12 @@ impl BitwiseOr_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_0206(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::BitwiseOrAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -13936,7 +13960,7 @@ impl BitwiseOr_None_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -13944,8 +13968,8 @@ impl BitwiseOr_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -13999,7 +14023,7 @@ impl BitwiseOr_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -14007,8 +14031,8 @@ impl BitwiseOr_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -14091,9 +14115,9 @@ impl BitwiseXorAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b7e16.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateBinaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kBitwiseXor,
@@ -14109,24 +14133,16 @@ impl BitwiseXorAndTryPatchCodeAssembler {
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -14163,10 +14179,12 @@ impl BitwiseXor_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_0206(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::BitwiseXorAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -14182,7 +14200,7 @@ impl BitwiseXor_None_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -14190,8 +14208,8 @@ impl BitwiseXor_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -14245,7 +14263,7 @@ impl BitwiseXor_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -14253,8 +14271,8 @@ impl BitwiseXor_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -14337,9 +14355,9 @@ impl BitwiseAndAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_92c84.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateBinaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kBitwiseAnd,
@@ -14355,24 +14373,16 @@ impl BitwiseAndAndTryPatchCodeAssembler {
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -14409,10 +14419,12 @@ impl BitwiseAnd_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_0206(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::BitwiseAndAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -14428,7 +14440,7 @@ impl BitwiseAnd_None_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -14436,8 +14448,8 @@ impl BitwiseAnd_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -14491,7 +14503,7 @@ impl BitwiseAnd_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -14499,8 +14511,8 @@ impl BitwiseAnd_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -14623,9 +14635,9 @@ impl ShiftLeftAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ab236.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateBinaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kShiftLeft,
@@ -14641,7 +14653,7 @@ impl ShiftLeftAndTryPatchCodeAssembler {
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -14651,19 +14663,11 @@ impl ShiftLeftAndTryPatchCodeAssembler {
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -14695,10 +14699,12 @@ impl ShiftLeft_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_0206(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::ShiftLeftAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -14714,7 +14720,7 @@ impl ShiftLeft_None_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -14727,8 +14733,8 @@ impl ShiftLeft_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -14777,7 +14783,7 @@ impl ShiftLeft_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -14790,8 +14796,8 @@ impl ShiftLeft_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -14869,9 +14875,9 @@ impl ShiftRightAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8ff10.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateBinaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kShiftRight,
@@ -14887,7 +14893,7 @@ impl ShiftRightAndTryPatchCodeAssembler {
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -14897,19 +14903,11 @@ impl ShiftRightAndTryPatchCodeAssembler {
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -14941,10 +14939,12 @@ impl ShiftRight_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_0206(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::ShiftRightAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -14960,7 +14960,7 @@ impl ShiftRight_None_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -14973,8 +14973,8 @@ impl ShiftRight_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -15023,7 +15023,7 @@ impl ShiftRight_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -15036,8 +15036,8 @@ impl ShiftRight_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -15123,9 +15123,9 @@ impl ShiftRightLogicalAndTryPatchCodeAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e8530.p() }),
         );
         let current_feedback =
-            Self::UncheckedParameter_Int32T(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
+            Self::UncheckedParameter::<Int32T>(this, BinaryOpAndTryPatchCodeDescriptor::kCurrentFeedback);
         let feedback_offset =
-            Self::UncheckedParameter_UintPtrT(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
+            Self::UncheckedParameter::<UintPtrT>(this, BinaryOpAndTryPatchCodeDescriptor::kFeedbackOffset);
         CodeStubAssembler::GenerateBinaryOpAndTryPatchCode(
             this as *mut CodeStubAssembler,
             operation::kShiftRightLogical,
@@ -15141,7 +15141,7 @@ impl ShiftRightLogicalAndTryPatchCodeAssembler {
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -15151,19 +15151,11 @@ impl ShiftRightLogicalAndTryPatchCodeAssembler {
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -15197,10 +15189,12 @@ impl ShiftRightLogical_None_BaselineAssembler {
         );
         let feedback_offset =
             Self::UncheckedParameter_UintPtrT(this, BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kFeedbackOffset);
-        CodeAssembler::TailCallBuiltin_TNode_Object_0206(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<Object, Object, Int32T, UintPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::ShiftRightLogicalAndTryPatchCode,
-            TNode_Object::new_Context(CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Context>(CodeStubAssembler::LoadContextFromBaseline(
+                this as *mut CodeStubAssembler,
+            )),
             lhs,
             rhs,
             CodeAssembler::Int32Constant(
@@ -15216,7 +15210,7 @@ impl ShiftRightLogical_None_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -15229,8 +15223,8 @@ impl ShiftRightLogical_None_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -15279,7 +15273,7 @@ impl ShiftRightLogical_SignedSmall_BaselineAssembler {
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -15292,8 +15286,8 @@ impl ShiftRightLogical_SignedSmall_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]

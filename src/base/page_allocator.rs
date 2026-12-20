@@ -6,14 +6,13 @@
 
 use crate::include::v8_platform::{
     PageAllocator_AllocationHint, PageAllocator_Permission, PageAllocator_SharedMemory,
-    PageAllocator_SharedMemoryMapping,
+    PageAllocator_SharedMemoryMapping, SharedMemoryHandle,
 };
 use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_SharedMemoryMapping_ef776, __Cr_unique_ptr_SharedMemory_2ba76, make_unique_SharedMemory_e8fb,
-    make_unique_f549,
+    __Cr_unique_ptr_SharedMemoryMapping_ef776, __Cr_unique_ptr_SharedMemory_2ba76, make_unique_T_712,
 };
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::PlatformSharedMemoryHandle;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::{OS, OS_MemoryPermission, os_memory_permission};
 
@@ -42,7 +41,13 @@ impl PageAllocator {
         if access == crate::include::v8_platform::PageAllocator::kNoAccessWillJitLater {
             access = crate::include::v8_platform::PageAllocator::kNoAccess;
         }
-        OS::Allocate(hint, size, alignment, access as OS_MemoryPermission, PlatformSharedMemoryHandle::new(nullopt))
+        OS::Allocate(
+            hint,
+            size,
+            alignment,
+            access as OS_MemoryPermission,
+            __Cr_optional_15d95::<SharedMemoryHandle>::__Cr_new_nullopt_t_7c9c5(nullopt),
+        )
     }
 }
 
@@ -156,11 +161,16 @@ impl SharedMemory {
         new_address: *mut rt::c_void,
     ) -> __Cr_unique_ptr_SharedMemoryMapping_ef776 {
         if !PageAllocator::RemapShared((*this).allocator_, (*this).ptr_, new_address, (*this).size_).is_null() {
-            __Cr_unique_ptr_SharedMemoryMapping_ef776::new_0fe3(
-                &mut rt::scoped(make_unique_f549((*this).allocator_, new_address, (*this).size_)).0,
+            __Cr_unique_ptr_SharedMemoryMapping_ef776::__Cr_new_T_192_5224d::<SharedMemoryMapping>(
+                &mut rt::scoped(make_unique_T_712::<SharedMemoryMapping>(SharedMemoryMapping::new(
+                    (*this).allocator_,
+                    new_address,
+                    (*this).size_,
+                )))
+                .0,
             )
         } else {
-            __Cr_unique_ptr_SharedMemoryMapping_ef776::new_d7d8()
+            __Cr_unique_ptr_SharedMemoryMapping_ef776::new_157()
         }
     }
 
@@ -185,9 +195,9 @@ impl PageAllocator {
         rt::memcpy(ptr, original_address, size);
         let success = OS::SetPermissions(ptr, size, os_memory_permission::kReadWrite);
         rt::check!(success, V8_Fatal, c"success");
-        let mut shared_memory = make_unique_SharedMemory_e8fb(this, ptr, size);
+        let mut shared_memory = make_unique_T_712::<SharedMemory>(SharedMemory::new(this, ptr, size));
         let _shared_memory = rt::guard(&raw mut shared_memory);
-        __Cr_unique_ptr_SharedMemory_2ba76::new_SharedMemory_a329(&raw mut shared_memory)
+        __Cr_unique_ptr_SharedMemory_2ba76::__Cr_new_T_192_5224d::<SharedMemory>(&raw mut shared_memory)
     }
 
     pub unsafe fn RemapShared(

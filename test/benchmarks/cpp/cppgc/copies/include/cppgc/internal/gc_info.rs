@@ -4,63 +4,34 @@
 //
 // From include/cppgc/internal/gc-info.h
 
-use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, gc_info_section};
+use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, GCInfoTrait, gc_info_section};
+use crate::test_::benchmarks::cpp::cppgc::allocation_perf::{LargeObject, TinyObject};
+use crate::test_::benchmarks::cpp::cppgc::binary_trees_perf::TreeNode;
+use crate::test_::benchmarks::cpp::cppgc::trace_perf::{GCedWithMixin, Holder};
 
-// Trait determines how the garbage collector treats objects wrt. to traversing,
-// finalization, and naming.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_TreeNode {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_GCedWithMixin {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_Holder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_LargeObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_TinyObject {
-    pub _empty: u8,
-}
-
-impl GCInfoTrait_TreeNode {
+impl GCInfoTrait<TreeNode> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_TreeNode_gc_info.p()) }
+    pub unsafe fn internal_Index_9d69e() -> u16 { GCInfoTableSection::Index(GCInfoTrait_TreeNode_gc_info.p()) }
 }
 
-impl GCInfoTrait_GCedWithMixin {
+impl GCInfoTrait<GCedWithMixin> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_GCedWithMixin_gc_info.p()) }
+    pub unsafe fn internal_Index_7ec99() -> u16 { GCInfoTableSection::Index(GCInfoTrait_GCedWithMixin_gc_info.p()) }
 }
 
-impl GCInfoTrait_Holder {
+impl GCInfoTrait<Holder> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_Holder_gc_info.p()) }
+    pub unsafe fn internal_Index_b36cd() -> u16 { GCInfoTableSection::Index(GCInfoTrait_Holder_gc_info.p()) }
 }
 
-impl GCInfoTrait_LargeObject {
+impl GCInfoTrait<LargeObject> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_LargeObject_gc_info.p()) }
+    pub unsafe fn internal_Index_c8eff() -> u16 { GCInfoTableSection::Index(GCInfoTrait_LargeObject_gc_info.p()) }
 }
 
-impl GCInfoTrait_TinyObject {
+impl GCInfoTrait<TinyObject> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_TinyObject_gc_info.p()) }
+    pub unsafe fn internal_Index_ec126() -> u16 { GCInfoTableSection::Index(GCInfoTrait_TinyObject_gc_info.p()) }
 }
 
 pub static GCInfoTrait_TreeNode_gc_info: rt::InSection<GCInfo> = rt::InSection::new(gc_info_section.p(), 2);

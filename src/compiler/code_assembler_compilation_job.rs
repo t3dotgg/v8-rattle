@@ -4,31 +4,31 @@
 //
 // From src/compiler/code-assembler-compilation-job.h
 
+use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_101aa, __policy_storage};
+use crate::lib::__memory::unique_ptr::{unique_ptr_JumpOptimizationInfo, unique_ptr_TurbofanPipelineStatistics};
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_NodeOriginTable_0};
 use crate::src::builtins::profile_data_reader::ProfileDataFromFile;
 use crate::src::codegen::assembler::AssemblerOptions;
 use crate::src::codegen::compiler::{CompilationJob_Status, TurbofanCompilationJob};
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::code_assembler::CodeAssemblerState;
 use crate::src::compiler::js_graph::JSGraph;
+use crate::src::compiler::node_origin_table::NodeOriginTable;
 use crate::src::compiler::pipeline::PipelineImpl;
 use crate::src::compiler::raw_machine_assembler::RawMachineAssembler;
 use crate::src::compiler::zone_stats::ZoneStats;
-use crate::src::copies::lib::__functional::function::{__Cr_function_fn_101aa, __Cr_function_fn_915f7};
-use crate::src::copies::lib::__memory::unique_ptr::{
-    unique_ptr_JumpOptimizationInfo, unique_ptr_TurbofanPipelineStatistics,
-};
-use crate::src::copies::lib::__optional::optional::optional_NodeOriginTable;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::Handle_Code;
+use crate::src::handles::handles::Handle;
 use crate::src::logging::runtime_call_stats::RuntimeCallStats;
+use crate::src::objects::code::Code;
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeAssemblerCompilationJob {
     pub base: TurbofanCompilationJob,
-    pub generator_: __Cr_function_fn_915f7,
+    pub generator_: __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>,
     pub installer_: __Cr_function_fn_101aa,
     pub profile_data_: *const ProfileDataFromFile,
     pub initial_graph_hash_: i32,
@@ -37,7 +37,7 @@ pub struct CodeAssemblerCompilationJob {
     pub code_assembler_state_: CodeAssemblerState,
     pub assembler_options_: AssemblerOptions,
     pub compilation_info_: OptimizedCompilationInfo,
-    pub node_origins_: optional_NodeOriginTable,
+    pub node_origins_: __Cr_optional_695cf<NodeOriginTable, __optional_move_base_NodeOriginTable_0>,
     // Conditionally allocated, depending on flags.
     pub jump_opt_: unique_ptr_JumpOptimizationInfo,
     pub pipeline_statistics_: unique_ptr_TurbofanPipelineStatistics,
@@ -56,7 +56,7 @@ pub struct CodeAssemblerCompilationJob_vtable {
     pub FinalizeJobImpl: unsafe fn(*mut CodeAssemblerCompilationJob, *mut Isolate) -> CompilationJob_Status,
     pub FinalizeOrder: unsafe fn(*const CodeAssemblerCompilationJob) -> i32,
     pub EmplacePipeline: unsafe fn(*mut CodeAssemblerCompilationJob, *mut Isolate) -> *mut PipelineImpl,
-    pub FinalizeCode: unsafe fn(*mut CodeAssemblerCompilationJob, *mut Isolate) -> Handle_Code,
+    pub FinalizeCode: unsafe fn(*mut CodeAssemblerCompilationJob, *mut Isolate) -> Handle<Code>,
 }
 
 pub static CodeAssemblerCompilationJob_VTABLE: rt::Const<(rt::VTable<CodeAssemblerCompilationJob_vtable>,)> =
@@ -82,15 +82,19 @@ impl CodeAssemblerCompilationJob {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const CodeAssemblerCompilationJob_VTABLE.0.0.slots as *const rt::Table;
-        unique_ptr_TurbofanPipelineStatistics::dtor(&raw mut (*this).pipeline_statistics_);
-        unique_ptr_JumpOptimizationInfo::dtor(&raw mut (*this).jump_opt_);
-        optional_NodeOriginTable::dtor(&raw mut (*this).node_origins_);
+        unique_ptr_TurbofanPipelineStatistics::__Cr_dtor_cffd1(&raw mut (*this).pipeline_statistics_);
+        unique_ptr_JumpOptimizationInfo::__Cr_dtor_1222d(&raw mut (*this).jump_opt_);
+        __Cr_optional_695cf::<NodeOriginTable, __optional_move_base_NodeOriginTable_0>::__Cr_dtor_c5995(
+            &raw mut (*this).node_origins_,
+        );
         OptimizedCompilationInfo::dtor(&raw mut (*this).compilation_info_);
         CodeAssemblerState::dtor(&raw mut (*this).code_assembler_state_);
         ZoneStats::dtor(&raw mut (*this).zone_stats_);
         Zone::dtor(&raw mut (*this).zone_);
-        __Cr_function_fn_101aa::dtor(&raw mut (*this).installer_);
-        __Cr_function_fn_915f7::dtor(&raw mut (*this).generator_);
+        __Cr_function_fn_101aa::__Cr_dtor_49a6a(&raw mut (*this).installer_);
+        __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_dtor_52931(
+            &raw mut (*this).generator_,
+        );
         TurbofanCompilationJob::dtor(this as *mut TurbofanCompilationJob);
     }
 

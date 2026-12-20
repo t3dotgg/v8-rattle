@@ -1,27 +1,14 @@
 // From third_party/wasm-api/wasm.h, third_party/wasm-api/wasm.hh
 
 use crate::imports::strncpy;
-use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_3dab3, __Cr_unique_ptr_80a71, unique_ptr_1c29, unique_ptr_8a25, unique_ptr_Val_array,
+    unique_ptr_i8_array,
+};
 use crate::lib::string::string;
 use crate::src::wasm::c_api::{
     StoreImpl, wasm_config_t, wasm_exporttype_t, wasm_extern_t, wasm_externtype_t, wasm_frame_t, wasm_functype_t,
     wasm_globaltype_t, wasm_importtype_t, wasm_memorytype_t, wasm_ref_t, wasm_tabletype_t, wasm_trap_t, wasm_valtype_t,
-};
-use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    unique_ptr_1c29, unique_ptr_2de3, unique_ptr_4e3d, unique_ptr_4eb0, unique_ptr_5116, unique_ptr_7ed1,
-    unique_ptr_8a25, unique_ptr_Engine_destroyer, unique_ptr_ExportType_destroyer, unique_ptr_ExternType_destroyer,
-    unique_ptr_Extern_destroyer, unique_ptr_Extern_ptr_array, unique_ptr_Foreign_destroyer, unique_ptr_Frame_destroyer,
-    unique_ptr_FuncType_destroyer, unique_ptr_Func_destroyer, unique_ptr_GlobalType_destroyer,
-    unique_ptr_Global_destroyer, unique_ptr_ImportType_destroyer, unique_ptr_Instance_destroyer,
-    unique_ptr_MemoryType_destroyer, unique_ptr_Memory_destroyer, unique_ptr_Module_destroyer,
-    unique_ptr_Ref_destroyer, unique_ptr_Shared_Module_destroyer, unique_ptr_StoreImpl_destroyer,
-    unique_ptr_Store_destroyer, unique_ptr_TableType_destroyer, unique_ptr_Table_destroyer, unique_ptr_Trap_destroyer,
-    unique_ptr_ValType_destroyer, unique_ptr_Val_array, unique_ptr_bdaf, unique_ptr_ef9a,
-    unique_ptr_unique_ptr_Frame_destroyer_array, unique_ptr_wasm_config_t_destroyer,
-    unique_ptr_wasm_exporttype_t_destroyer, unique_ptr_wasm_extern_t_destroyer, unique_ptr_wasm_externtype_t_destroyer,
-    unique_ptr_wasm_frame_t_destroyer, unique_ptr_wasm_functype_t_destroyer, unique_ptr_wasm_globaltype_t_destroyer,
-    unique_ptr_wasm_importtype_t_destroyer, unique_ptr_wasm_memorytype_t_destroyer, unique_ptr_wasm_ref_t_destroyer,
-    unique_ptr_wasm_tabletype_t_destroyer, unique_ptr_wasm_trap_t_destroyer, unique_ptr_wasm_valtype_t_destroyer,
 };
 
 #[repr(C)]
@@ -144,494 +131,266 @@ pub struct wasm_extern_vec_t {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Name {
+pub struct vec<T> {
     pub size_: usize,
-    pub data_: unique_ptr_i8_array,
+    pub data_: __Cr_unique_ptr_80a71<[T; 0], *mut T>,
 }
 
-impl rt::Destroy for Name {
+impl rt::Destroy for vec<i8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Name) { Name::dtor(this) }
+    unsafe fn destroy(this: *mut vec<i8>) { vec::<i8>::wasm_dtor_2bfef(this) }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vec_unique_ptr_ExportType_destroyer {
-    pub size_: usize,
-    pub data_: unique_ptr_5116,
-}
+pub type vec_unique_ptr_ExportType_destroyer = vec<__Cr_unique_ptr_3dab3<ExportType, destroyer>>;
 
 impl rt::Destroy for vec_unique_ptr_ExportType_destroyer {
     #[inline(always)]
     unsafe fn destroy(this: *mut vec_unique_ptr_ExportType_destroyer) {
-        vec_unique_ptr_ExportType_destroyer::dtor(this)
+        vec_unique_ptr_ExportType_destroyer::wasm_dtor_19993(this)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vec_unique_ptr_Extern_destroyer {
-    pub size_: usize,
-    pub data_: unique_ptr_1c29,
-}
+pub type vec_unique_ptr_Extern_destroyer = vec<__Cr_unique_ptr_3dab3<Extern, destroyer>>;
 
 impl rt::Destroy for vec_unique_ptr_Extern_destroyer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vec_unique_ptr_Extern_destroyer) { vec_unique_ptr_Extern_destroyer::dtor(this) }
+    unsafe fn destroy(this: *mut vec_unique_ptr_Extern_destroyer) {
+        vec_unique_ptr_Extern_destroyer::wasm_dtor_19993(this)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vec_unique_ptr_ExternType_destroyer {
-    pub size_: usize,
-    pub data_: unique_ptr_ef9a,
-}
+pub type vec_unique_ptr_ExternType_destroyer = vec<__Cr_unique_ptr_3dab3<ExternType, destroyer>>;
 
 impl rt::Destroy for vec_unique_ptr_ExternType_destroyer {
     #[inline(always)]
     unsafe fn destroy(this: *mut vec_unique_ptr_ExternType_destroyer) {
-        vec_unique_ptr_ExternType_destroyer::dtor(this)
+        vec_unique_ptr_ExternType_destroyer::wasm_dtor_19993(this)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vec_unique_ptr_Frame_destroyer {
-    pub size_: usize,
-    pub data_: unique_ptr_unique_ptr_Frame_destroyer_array,
-}
+pub type vec_unique_ptr_Frame_destroyer = vec<__Cr_unique_ptr_3dab3<Frame, destroyer>>;
 
 impl rt::Destroy for vec_unique_ptr_Frame_destroyer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vec_unique_ptr_Frame_destroyer) { vec_unique_ptr_Frame_destroyer::dtor(this) }
+    unsafe fn destroy(this: *mut vec_unique_ptr_Frame_destroyer) {
+        vec_unique_ptr_Frame_destroyer::wasm_dtor_19993(this)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vec_unique_ptr_FuncType_destroyer {
-    pub size_: usize,
-    pub data_: unique_ptr_2de3,
-}
+pub type vec_unique_ptr_FuncType_destroyer = vec<__Cr_unique_ptr_3dab3<FuncType, destroyer>>;
 
 impl rt::Destroy for vec_unique_ptr_FuncType_destroyer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vec_unique_ptr_FuncType_destroyer) { vec_unique_ptr_FuncType_destroyer::dtor(this) }
+    unsafe fn destroy(this: *mut vec_unique_ptr_FuncType_destroyer) {
+        vec_unique_ptr_FuncType_destroyer::wasm_dtor_19993(this)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vec_unique_ptr_GlobalType_destroyer {
-    pub size_: usize,
-    pub data_: unique_ptr_4eb0,
-}
+pub type vec_unique_ptr_GlobalType_destroyer = vec<__Cr_unique_ptr_3dab3<GlobalType, destroyer>>;
 
 impl rt::Destroy for vec_unique_ptr_GlobalType_destroyer {
     #[inline(always)]
     unsafe fn destroy(this: *mut vec_unique_ptr_GlobalType_destroyer) {
-        vec_unique_ptr_GlobalType_destroyer::dtor(this)
+        vec_unique_ptr_GlobalType_destroyer::wasm_dtor_19993(this)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vec_unique_ptr_ImportType_destroyer {
-    pub size_: usize,
-    pub data_: unique_ptr_7ed1,
-}
+pub type vec_unique_ptr_ImportType_destroyer = vec<__Cr_unique_ptr_3dab3<ImportType, destroyer>>;
 
 impl rt::Destroy for vec_unique_ptr_ImportType_destroyer {
     #[inline(always)]
     unsafe fn destroy(this: *mut vec_unique_ptr_ImportType_destroyer) {
-        vec_unique_ptr_ImportType_destroyer::dtor(this)
+        vec_unique_ptr_ImportType_destroyer::wasm_dtor_19993(this)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vec_unique_ptr_MemoryType_destroyer {
-    pub size_: usize,
-    pub data_: unique_ptr_bdaf,
-}
+pub type vec_unique_ptr_MemoryType_destroyer = vec<__Cr_unique_ptr_3dab3<MemoryType, destroyer>>;
 
 impl rt::Destroy for vec_unique_ptr_MemoryType_destroyer {
     #[inline(always)]
     unsafe fn destroy(this: *mut vec_unique_ptr_MemoryType_destroyer) {
-        vec_unique_ptr_MemoryType_destroyer::dtor(this)
+        vec_unique_ptr_MemoryType_destroyer::wasm_dtor_19993(this)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vec_unique_ptr_TableType_destroyer {
-    pub size_: usize,
-    pub data_: unique_ptr_4e3d,
-}
+pub type vec_unique_ptr_TableType_destroyer = vec<__Cr_unique_ptr_3dab3<TableType, destroyer>>;
 
 impl rt::Destroy for vec_unique_ptr_TableType_destroyer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vec_unique_ptr_TableType_destroyer) { vec_unique_ptr_TableType_destroyer::dtor(this) }
+    unsafe fn destroy(this: *mut vec_unique_ptr_TableType_destroyer) {
+        vec_unique_ptr_TableType_destroyer::wasm_dtor_19993(this)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vec_unique_ptr_ValType_destroyer {
-    pub size_: usize,
-    pub data_: unique_ptr_8a25,
-}
+pub type vec_unique_ptr_ValType_destroyer = vec<__Cr_unique_ptr_3dab3<ValType, destroyer>>;
 
 impl rt::Destroy for vec_unique_ptr_ValType_destroyer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vec_unique_ptr_ValType_destroyer) { vec_unique_ptr_ValType_destroyer::dtor(this) }
+    unsafe fn destroy(this: *mut vec_unique_ptr_ValType_destroyer) {
+        vec_unique_ptr_ValType_destroyer::wasm_dtor_19993(this)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vec_Extern_ptr {
-    pub size_: usize,
-    pub data_: unique_ptr_Extern_ptr_array,
-}
-
-impl rt::Destroy for vec_Extern_ptr {
+impl rt::Destroy for vec<*mut Extern> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vec_Extern_ptr) { vec_Extern_ptr::dtor(this) }
+    unsafe fn destroy(this: *mut vec<*mut Extern>) { vec::<*mut Extern>::wasm_dtor_2bfef(this) }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vec_Val {
-    pub size_: usize,
-    pub data_: unique_ptr_Val_array,
-}
-
-impl rt::Destroy for vec_Val {
+impl rt::Destroy for vec<Val> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vec_Val) { vec_Val::dtor(this) }
+    unsafe fn destroy(this: *mut vec<Val>) { vec::<Val>::wasm_dtor_19993(this) }
 }
 
-impl Name {
-    pub const invalid_size: usize = usize::MAX;
-}
+pub const invalid_size: usize = usize::MAX;
 
-impl vec_unique_ptr_ExportType_destroyer {
-    pub const invalid_size: usize = usize::MAX;
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    pub const invalid_size: usize = usize::MAX;
-}
-
-impl vec_unique_ptr_ExternType_destroyer {
-    pub const invalid_size: usize = usize::MAX;
-}
-
-impl vec_unique_ptr_Frame_destroyer {
-    pub const invalid_size: usize = usize::MAX;
-}
-
-impl vec_unique_ptr_FuncType_destroyer {
-    pub const invalid_size: usize = usize::MAX;
-}
-
-impl vec_unique_ptr_GlobalType_destroyer {
-    pub const invalid_size: usize = usize::MAX;
-}
-
-impl vec_unique_ptr_ImportType_destroyer {
-    pub const invalid_size: usize = usize::MAX;
-}
-
-impl vec_unique_ptr_MemoryType_destroyer {
-    pub const invalid_size: usize = usize::MAX;
-}
-
-impl vec_unique_ptr_TableType_destroyer {
-    pub const invalid_size: usize = usize::MAX;
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    pub const invalid_size: usize = usize::MAX;
-}
-
-impl vec_Extern_ptr {
-    pub const invalid_size: usize = usize::MAX;
-}
-
-impl vec_Val {
-    pub const invalid_size: usize = usize::MAX;
-}
-
-impl Name {
+impl<T: Copy> vec<T> {
     #[inline]
-    pub unsafe fn new(size: usize) -> Self {
-        Self::new_i8_ptr(
+    pub unsafe fn wasm_new_usize_7971f(size: usize) -> Self {
+        Self::new_usize_T(
             size,
             if size != 0 {
-                rt::operator_new_nothrow(rt::array_size::<i8>(size, 0)) as *mut i8
+                rt::operator_new_nothrow(rt::array_size::<T>(size, 0)) as *mut T
             } else {
-                std::ptr::null_mut::<i8>()
+                std::ptr::null_mut::<T>()
             },
         )
     }
+
+    #[inline]
+    pub unsafe fn new_usize_T(size: usize, data: *mut T) -> Self {
+        Self { size_: size, data_: __Cr_unique_ptr_80a71::<[T; 0], *mut T>::new_445(data) }
+    }
+
+    #[inline]
+    pub unsafe fn new(that: *mut Self) -> Self {
+        let this = Self::new_usize_T(
+            (*that).size_,
+            __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_release_abd2b(&raw mut (*that).data_),
+        );
+        (*that).size_ = invalid_size;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn wasm_dtor_2bfef(this: *mut Self) {
+        __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_dtor_1d923(&raw mut (*this).data_);
+    }
+
+    #[inline]
+    pub unsafe fn wasm_dtor_19993(this: *mut Self)
+    where
+        T: rt::Destroy,
+    {
+        __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_dtor_67e15(&raw mut (*this).data_);
+    }
+
+    #[inline]
+    pub unsafe fn to_bool(this: *const Self) -> bool { (*this).size_ != invalid_size }
+
+    #[inline]
+    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
+
+    #[inline]
+    pub unsafe fn release(this: *mut Self) -> *mut T {
+        (*this).size_ = invalid_size;
+        __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_release_abd2b(&raw mut (*this).data_)
+    }
+
+    #[inline]
+    pub unsafe fn wasm_op_index_usize_9cb95(this: *mut Self, i: usize) -> *mut T {
+        __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_op_index_usize_const_7c687(&raw const (*this).data_, i)
+    }
+
+    #[inline]
+    pub unsafe fn wasm_op_index_usize_const_57e7d(this: *const Self, i: usize) -> *const T {
+        (*this).data_.__Cr_op_index_usize_const_49957(i)
+    }
+
+    #[inline]
+    pub unsafe fn wasm_op_index_usize_const_964e9(this: *const Self, i: usize) -> *const T {
+        __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_op_index_usize_const_7c687(&raw const (*this).data_, i)
+    }
+
+    #[inline]
+    pub unsafe fn wasm_make_uninitialized_usize_5e58d(ret: *mut Self, size: usize) {
+        *ret = Self::wasm_new_usize_7971f(size);
+    }
+
+    #[inline]
+    pub unsafe fn make_usize_T(ret: *mut Self, size: usize, init: *mut T)
+    where
+        vec<T>: rt::Destroy,
+    {
+        *ret = Self::wasm_new_usize_7971f(size);
+        let _v = rt::guard(ret);
+        if Self::to_bool(ret) {
+            for i in 0..size {
+                *(*ret).data_.__Cr_op_index_usize_const_49957(i) = *init.add(i);
+            }
+        }
+        core::mem::forget(_v);
+    }
+
+    #[inline]
+    pub unsafe fn adopt(ret: *mut Self, size: usize, data: *mut T) { *ret = Self::new_usize_T(size, data); }
 }
 
-impl vec_unique_ptr_ExportType_destroyer {
+impl<T: Copy> vec<__Cr_unique_ptr_3dab3<T, destroyer>> {
     #[inline]
-    pub unsafe fn new(size: usize) -> Self {
-        Self::new_unique_ptr_ExportType_destroyer_ptr(
+    pub unsafe fn wasm_new_usize_cf65f(size: usize) -> Self {
+        Self::new_usize_T(
             size,
             if size != 0 {
-                let p_1 = rt::start_array::<unique_ptr_ExportType_destroyer, _>(
-                    rt::operator_new_nothrow(rt::array_size::<unique_ptr_ExportType_destroyer>(
+                let p_1 = rt::start_array::<__Cr_unique_ptr_3dab3<T, destroyer>, _>(
+                    rt::operator_new_nothrow(rt::array_size::<__Cr_unique_ptr_3dab3<T, destroyer>>(
                         size,
-                        rt::array_cookie::<unique_ptr_ExportType_destroyer>(),
+                        rt::array_cookie::<__Cr_unique_ptr_3dab3<T, destroyer>>(),
                     )),
                     size,
                 );
                 if !p_1.is_null() {
-                    rt::construct_array(p_1, size, |e_2| *e_2 = unique_ptr_ExportType_destroyer::new_destroyer_0());
+                    rt::construct_array(p_1, size, |e_2| *e_2 = __Cr_unique_ptr_3dab3::<T, destroyer>::new_157());
                 }
                 p_1
             } else {
-                std::ptr::null_mut::<unique_ptr_ExportType_destroyer>()
+                std::ptr::null_mut::<__Cr_unique_ptr_3dab3<T, destroyer>>()
             },
         )
     }
-}
 
-impl vec_unique_ptr_Extern_destroyer {
     #[inline]
-    pub unsafe fn new(size: usize) -> Self {
-        Self::new_unique_ptr_Extern_destroyer_ptr(
-            size,
-            if size != 0 {
-                let p_1 = rt::start_array::<unique_ptr_Extern_destroyer, _>(
-                    rt::operator_new_nothrow(rt::array_size::<unique_ptr_Extern_destroyer>(
-                        size,
-                        rt::array_cookie::<unique_ptr_Extern_destroyer>(),
-                    )),
-                    size,
-                );
-                if !p_1.is_null() {
-                    rt::construct_array(p_1, size, |e_2| *e_2 = unique_ptr_Extern_destroyer::new_destroyer_0());
-                }
-                p_1
-            } else {
-                std::ptr::null_mut::<unique_ptr_Extern_destroyer>()
-            },
-        )
+    pub unsafe fn reset_T(this: *mut Self, that: *mut Self)
+    where
+        __Cr_unique_ptr_3dab3<T, destroyer>: rt::Destroy,
+    {
+        (*this).size_ = (*that).size_;
+        __Cr_unique_ptr_80a71::<[__Cr_unique_ptr_3dab3<T, destroyer>; 0], *mut __Cr_unique_ptr_3dab3<T, destroyer>>::__Cr_reset_T_558_e4c9d(&raw mut (*this).data_, __Cr_unique_ptr_80a71::<[__Cr_unique_ptr_3dab3<T, destroyer>; 0], *mut __Cr_unique_ptr_3dab3<T, destroyer>>::__Cr_release_abd2b(&raw mut (*that).data_));
+        (*that).size_ = invalid_size;
     }
-}
 
-impl vec_unique_ptr_ExternType_destroyer {
     #[inline]
-    pub unsafe fn new(size: usize) -> Self {
-        Self::new_unique_ptr_ExternType_destroyer_ptr(
-            size,
-            if size != 0 {
-                let p_1 = rt::start_array::<unique_ptr_ExternType_destroyer, _>(
-                    rt::operator_new_nothrow(rt::array_size::<unique_ptr_ExternType_destroyer>(
-                        size,
-                        rt::array_cookie::<unique_ptr_ExternType_destroyer>(),
-                    )),
-                    size,
-                );
-                if !p_1.is_null() {
-                    rt::construct_array(p_1, size, |e_2| *e_2 = unique_ptr_ExternType_destroyer::new_destroyer_0());
-                }
-                p_1
-            } else {
-                std::ptr::null_mut::<unique_ptr_ExternType_destroyer>()
-            },
-        )
+    pub unsafe fn op_assign(this: *mut Self, that: *mut Self) -> *mut Self
+    where
+        __Cr_unique_ptr_3dab3<T, destroyer>: rt::Destroy,
+    {
+        Self::reset_T(this, that);
+        this
     }
-}
 
-impl vec_unique_ptr_Frame_destroyer {
     #[inline]
-    pub unsafe fn new(size: usize) -> Self {
-        Self::new_unique_ptr_Frame_destroyer_ptr(
-            size,
-            if size != 0 {
-                let p_1 = rt::start_array::<unique_ptr_Frame_destroyer, _>(
-                    rt::operator_new_nothrow(rt::array_size::<unique_ptr_Frame_destroyer>(
-                        size,
-                        rt::array_cookie::<unique_ptr_Frame_destroyer>(),
-                    )),
-                    size,
-                );
-                if !p_1.is_null() {
-                    rt::construct_array(p_1, size, |e_2| *e_2 = unique_ptr_Frame_destroyer::new_destroyer_0());
-                }
-                p_1
-            } else {
-                std::ptr::null_mut::<unique_ptr_Frame_destroyer>()
-            },
-        )
+    pub unsafe fn wasm_make_uninitialized_usize_07c61(ret: *mut Self, size: usize) {
+        *ret = Self::wasm_new_usize_cf65f(size);
     }
+
+    // TODO(mvsc): MVSC requires this special case:
+    #[inline]
+    pub unsafe fn wasm_make_096d5(ret: *mut Self) { *ret = Self::wasm_new_usize_cf65f(0); }
 }
 
-impl vec_unique_ptr_FuncType_destroyer {
+impl vec<Val> {
     #[inline]
-    pub unsafe fn new(size: usize) -> Self {
-        Self::new_unique_ptr_FuncType_destroyer_ptr(
-            size,
-            if size != 0 {
-                let p_1 = rt::start_array::<unique_ptr_FuncType_destroyer, _>(
-                    rt::operator_new_nothrow(rt::array_size::<unique_ptr_FuncType_destroyer>(
-                        size,
-                        rt::array_cookie::<unique_ptr_FuncType_destroyer>(),
-                    )),
-                    size,
-                );
-                if !p_1.is_null() {
-                    rt::construct_array(p_1, size, |e_2| *e_2 = unique_ptr_FuncType_destroyer::new_destroyer_0());
-                }
-                p_1
-            } else {
-                std::ptr::null_mut::<unique_ptr_FuncType_destroyer>()
-            },
-        )
-    }
-}
-
-impl vec_unique_ptr_GlobalType_destroyer {
-    #[inline]
-    pub unsafe fn new(size: usize) -> Self {
-        Self::new_unique_ptr_GlobalType_destroyer_ptr(
-            size,
-            if size != 0 {
-                let p_1 = rt::start_array::<unique_ptr_GlobalType_destroyer, _>(
-                    rt::operator_new_nothrow(rt::array_size::<unique_ptr_GlobalType_destroyer>(
-                        size,
-                        rt::array_cookie::<unique_ptr_GlobalType_destroyer>(),
-                    )),
-                    size,
-                );
-                if !p_1.is_null() {
-                    rt::construct_array(p_1, size, |e_2| *e_2 = unique_ptr_GlobalType_destroyer::new_destroyer_0());
-                }
-                p_1
-            } else {
-                std::ptr::null_mut::<unique_ptr_GlobalType_destroyer>()
-            },
-        )
-    }
-}
-
-impl vec_unique_ptr_ImportType_destroyer {
-    #[inline]
-    pub unsafe fn new(size: usize) -> Self {
-        Self::new_unique_ptr_ImportType_destroyer_ptr(
-            size,
-            if size != 0 {
-                let p_1 = rt::start_array::<unique_ptr_ImportType_destroyer, _>(
-                    rt::operator_new_nothrow(rt::array_size::<unique_ptr_ImportType_destroyer>(
-                        size,
-                        rt::array_cookie::<unique_ptr_ImportType_destroyer>(),
-                    )),
-                    size,
-                );
-                if !p_1.is_null() {
-                    rt::construct_array(p_1, size, |e_2| *e_2 = unique_ptr_ImportType_destroyer::new_destroyer_0());
-                }
-                p_1
-            } else {
-                std::ptr::null_mut::<unique_ptr_ImportType_destroyer>()
-            },
-        )
-    }
-}
-
-impl vec_unique_ptr_MemoryType_destroyer {
-    #[inline]
-    pub unsafe fn new(size: usize) -> Self {
-        Self::new_unique_ptr_MemoryType_destroyer_ptr(
-            size,
-            if size != 0 {
-                let p_1 = rt::start_array::<unique_ptr_MemoryType_destroyer, _>(
-                    rt::operator_new_nothrow(rt::array_size::<unique_ptr_MemoryType_destroyer>(
-                        size,
-                        rt::array_cookie::<unique_ptr_MemoryType_destroyer>(),
-                    )),
-                    size,
-                );
-                if !p_1.is_null() {
-                    rt::construct_array(p_1, size, |e_2| *e_2 = unique_ptr_MemoryType_destroyer::new_destroyer_0());
-                }
-                p_1
-            } else {
-                std::ptr::null_mut::<unique_ptr_MemoryType_destroyer>()
-            },
-        )
-    }
-}
-
-impl vec_unique_ptr_TableType_destroyer {
-    #[inline]
-    pub unsafe fn new(size: usize) -> Self {
-        Self::new_unique_ptr_TableType_destroyer_ptr(
-            size,
-            if size != 0 {
-                let p_1 = rt::start_array::<unique_ptr_TableType_destroyer, _>(
-                    rt::operator_new_nothrow(rt::array_size::<unique_ptr_TableType_destroyer>(
-                        size,
-                        rt::array_cookie::<unique_ptr_TableType_destroyer>(),
-                    )),
-                    size,
-                );
-                if !p_1.is_null() {
-                    rt::construct_array(p_1, size, |e_2| *e_2 = unique_ptr_TableType_destroyer::new_destroyer_0());
-                }
-                p_1
-            } else {
-                std::ptr::null_mut::<unique_ptr_TableType_destroyer>()
-            },
-        )
-    }
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    #[inline]
-    pub unsafe fn new(size: usize) -> Self {
-        Self::new_unique_ptr_ValType_destroyer_ptr(
-            size,
-            if size != 0 {
-                let p_1 = rt::start_array::<unique_ptr_ValType_destroyer, _>(
-                    rt::operator_new_nothrow(rt::array_size::<unique_ptr_ValType_destroyer>(
-                        size,
-                        rt::array_cookie::<unique_ptr_ValType_destroyer>(),
-                    )),
-                    size,
-                );
-                if !p_1.is_null() {
-                    rt::construct_array(p_1, size, |e_2| *e_2 = unique_ptr_ValType_destroyer::new_destroyer_0());
-                }
-                p_1
-            } else {
-                std::ptr::null_mut::<unique_ptr_ValType_destroyer>()
-            },
-        )
-    }
-}
-
-impl vec_Extern_ptr {
-    #[inline]
-    pub unsafe fn new(size: usize) -> Self {
-        Self::new_Extern_ptr_ptr(
-            size,
-            if size != 0 {
-                rt::operator_new_nothrow(rt::array_size::<*mut Extern>(size, 0)) as *mut *mut Extern
-            } else {
-                std::ptr::null_mut::<*mut Extern>()
-            },
-        )
-    }
-}
-
-impl vec_Val {
-    #[inline]
-    pub unsafe fn new(size: usize) -> Self {
-        Self::new_Val_ptr(
+    pub unsafe fn wasm_new_usize_570d7(size: usize) -> Self {
+        Self::new_usize_T(
             size,
             if size != 0 {
                 let p_1 = rt::start_array::<Val, _>(
@@ -647,904 +406,28 @@ impl vec_Val {
             },
         )
     }
-}
 
-impl Name {
     #[inline]
-    pub unsafe fn new_i8_ptr(size: usize, data: *mut i8) -> Self {
-        Self { size_: size, data_: unique_ptr_i8_array::new_i8_ptr_496f(data) }
+    pub unsafe fn wasm_make_uninitialized_usize_b94ff(ret: *mut Self, size: usize) {
+        *ret = Self::wasm_new_usize_570d7(size);
     }
-}
 
-impl vec_unique_ptr_ExportType_destroyer {
     #[inline]
-    pub unsafe fn new_unique_ptr_ExportType_destroyer_ptr(
-        size: usize,
-        data: *mut unique_ptr_ExportType_destroyer,
-    ) -> Self {
-        Self { size_: size, data_: unique_ptr_5116::new_5497(data) }
-    }
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    #[inline]
-    pub unsafe fn new_unique_ptr_Extern_destroyer_ptr(size: usize, data: *mut unique_ptr_Extern_destroyer) -> Self {
-        Self { size_: size, data_: unique_ptr_1c29::new_66ca(data) }
-    }
-}
-
-impl vec_unique_ptr_ExternType_destroyer {
-    #[inline]
-    pub unsafe fn new_unique_ptr_ExternType_destroyer_ptr(
-        size: usize,
-        data: *mut unique_ptr_ExternType_destroyer,
-    ) -> Self {
-        Self { size_: size, data_: unique_ptr_ef9a::new_4c92(data) }
-    }
-}
-
-impl vec_unique_ptr_Frame_destroyer {
-    #[inline]
-    pub unsafe fn new_unique_ptr_Frame_destroyer_ptr(size: usize, data: *mut unique_ptr_Frame_destroyer) -> Self {
-        Self { size_: size, data_: unique_ptr_unique_ptr_Frame_destroyer_array::new_04eb(data) }
-    }
-}
-
-impl vec_unique_ptr_FuncType_destroyer {
-    #[inline]
-    pub unsafe fn new_unique_ptr_FuncType_destroyer_ptr(size: usize, data: *mut unique_ptr_FuncType_destroyer) -> Self {
-        Self { size_: size, data_: unique_ptr_2de3::new_9bac(data) }
-    }
-}
-
-impl vec_unique_ptr_GlobalType_destroyer {
-    #[inline]
-    pub unsafe fn new_unique_ptr_GlobalType_destroyer_ptr(
-        size: usize,
-        data: *mut unique_ptr_GlobalType_destroyer,
-    ) -> Self {
-        Self { size_: size, data_: unique_ptr_4eb0::new_8269(data) }
-    }
-}
-
-impl vec_unique_ptr_ImportType_destroyer {
-    #[inline]
-    pub unsafe fn new_unique_ptr_ImportType_destroyer_ptr(
-        size: usize,
-        data: *mut unique_ptr_ImportType_destroyer,
-    ) -> Self {
-        Self { size_: size, data_: unique_ptr_7ed1::new_5142(data) }
-    }
-}
-
-impl vec_unique_ptr_MemoryType_destroyer {
-    #[inline]
-    pub unsafe fn new_unique_ptr_MemoryType_destroyer_ptr(
-        size: usize,
-        data: *mut unique_ptr_MemoryType_destroyer,
-    ) -> Self {
-        Self { size_: size, data_: unique_ptr_bdaf::new_93a1(data) }
-    }
-}
-
-impl vec_unique_ptr_TableType_destroyer {
-    #[inline]
-    pub unsafe fn new_unique_ptr_TableType_destroyer_ptr(
-        size: usize,
-        data: *mut unique_ptr_TableType_destroyer,
-    ) -> Self {
-        Self { size_: size, data_: unique_ptr_4e3d::new_c395(data) }
-    }
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    #[inline]
-    pub unsafe fn new_unique_ptr_ValType_destroyer_ptr(size: usize, data: *mut unique_ptr_ValType_destroyer) -> Self {
-        Self { size_: size, data_: unique_ptr_8a25::new_96de(data) }
-    }
-}
-
-impl vec_Extern_ptr {
-    #[inline]
-    pub unsafe fn new_Extern_ptr_ptr(size: usize, data: *mut *mut Extern) -> Self {
-        Self { size_: size, data_: unique_ptr_Extern_ptr_array::new_Extern_ptr_ptr_16a2(data) }
-    }
-}
-
-impl vec_Val {
-    #[inline]
-    pub unsafe fn new_Val_ptr(size: usize, data: *mut Val) -> Self {
-        Self { size_: size, data_: unique_ptr_Val_array::new_Val_ptr_20f0(data) }
-    }
-}
-
-impl Name {
-    #[inline]
-    pub unsafe fn new_Name_ref(that: *mut Self) -> Self {
-        let this = Self::new_i8_ptr((*that).size_, unique_ptr_i8_array::release(&raw mut (*that).data_));
-        (*that).size_ = Self::invalid_size;
-        this
-    }
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    #[inline]
-    pub unsafe fn new_vec_unique_ptr_Extern_destroyer_ref(that: *mut Self) -> Self {
-        let this =
-            Self::new_unique_ptr_Extern_destroyer_ptr((*that).size_, unique_ptr_1c29::release(&raw mut (*that).data_));
-        (*that).size_ = Self::invalid_size;
-        this
-    }
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    #[inline]
-    pub unsafe fn new_vec_unique_ptr_ValType_destroyer_ref(that: *mut Self) -> Self {
-        let this =
-            Self::new_unique_ptr_ValType_destroyer_ptr((*that).size_, unique_ptr_8a25::release(&raw mut (*that).data_));
-        (*that).size_ = Self::invalid_size;
-        this
-    }
-}
-
-impl Name {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_i8_array::dtor(&raw mut (*this).data_); }
-}
-
-impl vec_unique_ptr_ExportType_destroyer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_5116::dtor(&raw mut (*this).data_); }
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_1c29::dtor(&raw mut (*this).data_); }
-}
-
-impl vec_unique_ptr_ExternType_destroyer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_ef9a::dtor(&raw mut (*this).data_); }
-}
-
-impl vec_unique_ptr_Frame_destroyer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_unique_ptr_Frame_destroyer_array::dtor(&raw mut (*this).data_); }
-}
-
-impl vec_unique_ptr_FuncType_destroyer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_2de3::dtor(&raw mut (*this).data_); }
-}
-
-impl vec_unique_ptr_GlobalType_destroyer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_4eb0::dtor(&raw mut (*this).data_); }
-}
-
-impl vec_unique_ptr_ImportType_destroyer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_7ed1::dtor(&raw mut (*this).data_); }
-}
-
-impl vec_unique_ptr_MemoryType_destroyer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_bdaf::dtor(&raw mut (*this).data_); }
-}
-
-impl vec_unique_ptr_TableType_destroyer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_4e3d::dtor(&raw mut (*this).data_); }
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_8a25::dtor(&raw mut (*this).data_); }
-}
-
-impl vec_Extern_ptr {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_Extern_ptr_array::dtor(&raw mut (*this).data_); }
-}
-
-impl vec_Val {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_Val_array::dtor(&raw mut (*this).data_); }
-}
-
-impl Name {
-    #[inline]
-    pub unsafe fn to_bool(this: *const Self) -> bool { (*this).size_ != Self::invalid_size }
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    #[inline]
-    pub unsafe fn to_bool(this: *const Self) -> bool { (*this).size_ != Self::invalid_size }
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    #[inline]
-    pub unsafe fn to_bool(this: *const Self) -> bool { (*this).size_ != Self::invalid_size }
-}
-
-impl vec_Extern_ptr {
-    #[inline]
-    pub unsafe fn to_bool(this: *const Self) -> bool { (*this).size_ != Self::invalid_size }
-}
-
-impl vec_Val {
-    #[inline]
-    pub unsafe fn to_bool(this: *const Self) -> bool { (*this).size_ != Self::invalid_size }
-}
-
-impl Name {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
-}
-
-impl vec_unique_ptr_ExportType_destroyer {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
-}
-
-impl vec_unique_ptr_ExternType_destroyer {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
-}
-
-impl vec_unique_ptr_Frame_destroyer {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
-}
-
-impl vec_unique_ptr_FuncType_destroyer {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
-}
-
-impl vec_unique_ptr_GlobalType_destroyer {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
-}
-
-impl vec_unique_ptr_ImportType_destroyer {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
-}
-
-impl vec_unique_ptr_MemoryType_destroyer {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
-}
-
-impl vec_unique_ptr_TableType_destroyer {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
-}
-
-impl vec_Extern_ptr {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
-}
-
-impl vec_Val {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
-}
-
-impl Name {
-    #[inline]
-    pub unsafe fn get_const(this: *const Self) -> *const i8 { (*this).data_.get() }
-
-    #[inline]
-    pub unsafe fn get(this: *mut Self) -> *mut i8 { (*this).data_.get() }
-
-    #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut i8 {
-        (*this).size_ = Self::invalid_size;
-        unique_ptr_i8_array::release(&raw mut (*this).data_)
-    }
-}
-
-impl vec_unique_ptr_ExportType_destroyer {
-    #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut unique_ptr_ExportType_destroyer {
-        (*this).size_ = Self::invalid_size;
-        unique_ptr_5116::release(&raw mut (*this).data_)
-    }
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut unique_ptr_Extern_destroyer {
-        (*this).size_ = Self::invalid_size;
-        unique_ptr_1c29::release(&raw mut (*this).data_)
-    }
-}
-
-impl vec_unique_ptr_ExternType_destroyer {
-    #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut unique_ptr_ExternType_destroyer {
-        (*this).size_ = Self::invalid_size;
-        unique_ptr_ef9a::release(&raw mut (*this).data_)
-    }
-}
-
-impl vec_unique_ptr_Frame_destroyer {
-    #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut unique_ptr_Frame_destroyer {
-        (*this).size_ = Self::invalid_size;
-        unique_ptr_unique_ptr_Frame_destroyer_array::release(&raw mut (*this).data_)
-    }
-}
-
-impl vec_unique_ptr_FuncType_destroyer {
-    #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut unique_ptr_FuncType_destroyer {
-        (*this).size_ = Self::invalid_size;
-        unique_ptr_2de3::release(&raw mut (*this).data_)
-    }
-}
-
-impl vec_unique_ptr_GlobalType_destroyer {
-    #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut unique_ptr_GlobalType_destroyer {
-        (*this).size_ = Self::invalid_size;
-        unique_ptr_4eb0::release(&raw mut (*this).data_)
-    }
-}
-
-impl vec_unique_ptr_ImportType_destroyer {
-    #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut unique_ptr_ImportType_destroyer {
-        (*this).size_ = Self::invalid_size;
-        unique_ptr_7ed1::release(&raw mut (*this).data_)
-    }
-}
-
-impl vec_unique_ptr_MemoryType_destroyer {
-    #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut unique_ptr_MemoryType_destroyer {
-        (*this).size_ = Self::invalid_size;
-        unique_ptr_bdaf::release(&raw mut (*this).data_)
-    }
-}
-
-impl vec_unique_ptr_TableType_destroyer {
-    #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut unique_ptr_TableType_destroyer {
-        (*this).size_ = Self::invalid_size;
-        unique_ptr_4e3d::release(&raw mut (*this).data_)
-    }
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut unique_ptr_ValType_destroyer {
-        (*this).size_ = Self::invalid_size;
-        unique_ptr_8a25::release(&raw mut (*this).data_)
-    }
-}
-
-impl vec_Val {
-    #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut Val {
-        (*this).size_ = Self::invalid_size;
-        unique_ptr_Val_array::release(&raw mut (*this).data_)
-    }
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    #[inline]
-    pub unsafe fn reset(this: *mut Self) {
-        (*this).size_ = Self::invalid_size;
-        unique_ptr_1c29::reset(&raw mut (*this).data_, std::ptr::null_mut::<rt::c_void>());
-    }
-}
-
-impl Name {
-    #[inline]
-    pub unsafe fn reset(this: *mut Self, that: *mut Self) {
-        (*this).size_ = (*that).size_;
-        unique_ptr_i8_array::reset_i8_ptr_0(
-            &raw mut (*this).data_,
-            unique_ptr_i8_array::release(&raw mut (*that).data_),
-        );
-        (*that).size_ = Self::invalid_size;
-    }
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    #[inline]
-    pub unsafe fn reset_vec_unique_ptr_Extern_destroyer_ref(this: *mut Self, that: *mut Self) {
-        (*this).size_ = (*that).size_;
-        unique_ptr_1c29::reset_3a53(&raw mut (*this).data_, unique_ptr_1c29::release(&raw mut (*that).data_));
-        (*that).size_ = Self::invalid_size;
-    }
-}
-
-impl vec_unique_ptr_Frame_destroyer {
-    #[inline]
-    pub unsafe fn reset(this: *mut Self, that: *mut Self) {
-        (*this).size_ = (*that).size_;
-        unique_ptr_unique_ptr_Frame_destroyer_array::reset_unique_ptr_Frame_destroyer_ptr_0(
-            &raw mut (*this).data_,
-            unique_ptr_unique_ptr_Frame_destroyer_array::release(&raw mut (*that).data_),
-        );
-        (*that).size_ = Self::invalid_size;
-    }
-}
-
-impl Name {
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, that: *mut Self) -> *mut Self {
-        Self::reset(this, that);
-        this
-    }
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, that: *mut Self) -> *mut Self {
-        Self::reset_vec_unique_ptr_Extern_destroyer_ref(this, that);
-        this
-    }
-}
-
-impl vec_unique_ptr_Frame_destroyer {
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, that: *mut Self) -> *mut Self {
-        Self::reset(this, that);
-        this
-    }
-}
-
-impl vec_unique_ptr_ExportType_destroyer {
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, i: usize) -> *mut unique_ptr_ExportType_destroyer {
-        unique_ptr_5116::op_index(&raw const (*this).data_, i)
-    }
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, i: usize) -> *mut unique_ptr_Extern_destroyer {
-        unique_ptr_1c29::op_index(&raw const (*this).data_, i)
-    }
-}
-
-impl vec_unique_ptr_ExternType_destroyer {
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, i: usize) -> *mut unique_ptr_ExternType_destroyer {
-        unique_ptr_ef9a::op_index(&raw const (*this).data_, i)
-    }
-}
-
-impl vec_unique_ptr_Frame_destroyer {
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, i: usize) -> *mut unique_ptr_Frame_destroyer {
-        unique_ptr_unique_ptr_Frame_destroyer_array::op_index(&raw const (*this).data_, i)
-    }
-}
-
-impl vec_unique_ptr_FuncType_destroyer {
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, i: usize) -> *mut unique_ptr_FuncType_destroyer {
-        unique_ptr_2de3::op_index(&raw const (*this).data_, i)
-    }
-}
-
-impl vec_unique_ptr_GlobalType_destroyer {
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, i: usize) -> *mut unique_ptr_GlobalType_destroyer {
-        unique_ptr_4eb0::op_index(&raw const (*this).data_, i)
-    }
-}
-
-impl vec_unique_ptr_ImportType_destroyer {
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, i: usize) -> *mut unique_ptr_ImportType_destroyer {
-        unique_ptr_7ed1::op_index(&raw const (*this).data_, i)
-    }
-}
-
-impl vec_unique_ptr_MemoryType_destroyer {
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, i: usize) -> *mut unique_ptr_MemoryType_destroyer {
-        unique_ptr_bdaf::op_index(&raw const (*this).data_, i)
-    }
-}
-
-impl vec_unique_ptr_TableType_destroyer {
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, i: usize) -> *mut unique_ptr_TableType_destroyer {
-        unique_ptr_4e3d::op_index(&raw const (*this).data_, i)
-    }
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, i: usize) -> *mut unique_ptr_ValType_destroyer {
-        unique_ptr_8a25::op_index(&raw const (*this).data_, i)
-    }
-}
-
-impl vec_Extern_ptr {
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, i: usize) -> *mut *mut Extern { (*this).data_.op_index(i) }
-}
-
-impl vec_Val {
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, i: usize) -> *mut Val {
-        unique_ptr_Val_array::op_index(&raw const (*this).data_, i)
-    }
-}
-
-impl Name {
-    #[inline]
-    pub unsafe fn op_index(this: *const Self, i: usize) -> *const i8 { (*this).data_.op_index(i) }
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    #[inline]
-    pub unsafe fn op_index_const(this: *const Self, i: usize) -> *const unique_ptr_Extern_destroyer {
-        unique_ptr_1c29::op_index(&raw const (*this).data_, i)
-    }
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    #[inline]
-    pub unsafe fn op_index_const(this: *const Self, i: usize) -> *const unique_ptr_ValType_destroyer {
-        unique_ptr_8a25::op_index(&raw const (*this).data_, i)
-    }
-}
-
-impl vec_Extern_ptr {
-    #[inline]
-    pub unsafe fn op_index_const(this: *const Self, i: usize) -> *const *mut Extern { (*this).data_.op_index(i) }
-}
-
-impl vec_Val {
-    #[inline]
-    pub unsafe fn op_index_const(this: *const Self, i: usize) -> *const Val {
-        unique_ptr_Val_array::op_index(&raw const (*this).data_, i)
-    }
-}
-
-impl Name {
-    #[inline]
-    pub unsafe fn copy(ret: *mut Self, this: *const Self) {
-        *ret = Self::new((*this).size_);
-        let _v = rt::guard(ret);
-        if Self::to_bool(ret) {
-            let mut i: usize = 0;
-            while i < (*this).size_ {
-                *(*ret).data_.op_index(i) = *(*this).data_.op_index(i);
-                i = i.wrapping_add(1);
-            }
-        }
-        _v.forget();
-    }
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    // TODO: This can't be used for e.g. vec<Val>
-    #[inline]
-    pub unsafe fn deep_copy(ret: *mut Self, this: *const Self) {
-        *ret = Self::new((*this).size_);
-        let _v = rt::guard(ret);
-        if Self::to_bool(ret) {
-            let mut i: usize = 0;
-            while i < (*this).size_ {
-                {
-                    rt::temp!(t_2, unique_ptr_ValType_destroyer);
-                    *t_2.p() = ValType::copy((*unique_ptr_8a25::op_index(&raw const (*this).data_, i)).op_arrow());
-                    let a_1 = t_2.live();
-                    unique_ptr_ValType_destroyer::op_assign(unique_ptr_8a25::op_index(&raw const (*ret).data_, i), a_1);
-                }
-                i = i.wrapping_add(1);
-            }
-        }
-        _v.forget();
-    }
-}
-
-impl Name {
-    #[inline]
-    pub unsafe fn make_uninitialized(ret: *mut Self, size: usize) { *ret = Self::new(size); }
-}
-
-impl vec_unique_ptr_ExportType_destroyer {
-    #[inline]
-    pub unsafe fn make_uninitialized(ret: *mut Self, size: usize) { *ret = Self::new(size); }
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    #[inline]
-    pub unsafe fn make_uninitialized(ret: *mut Self, size: usize) { *ret = Self::new(size); }
-}
-
-impl vec_unique_ptr_ExternType_destroyer {
-    #[inline]
-    pub unsafe fn make_uninitialized(ret: *mut Self, size: usize) { *ret = Self::new(size); }
-}
-
-impl vec_unique_ptr_Frame_destroyer {
-    #[inline]
-    pub unsafe fn make_uninitialized(ret: *mut Self, size: usize) { *ret = Self::new(size); }
-}
-
-impl vec_unique_ptr_FuncType_destroyer {
-    #[inline]
-    pub unsafe fn make_uninitialized(ret: *mut Self, size: usize) { *ret = Self::new(size); }
-}
-
-impl vec_unique_ptr_GlobalType_destroyer {
-    #[inline]
-    pub unsafe fn make_uninitialized(ret: *mut Self, size: usize) { *ret = Self::new(size); }
-}
-
-impl vec_unique_ptr_ImportType_destroyer {
-    #[inline]
-    pub unsafe fn make_uninitialized(ret: *mut Self, size: usize) { *ret = Self::new(size); }
-}
-
-impl vec_unique_ptr_MemoryType_destroyer {
-    #[inline]
-    pub unsafe fn make_uninitialized(ret: *mut Self, size: usize) { *ret = Self::new(size); }
-}
-
-impl vec_unique_ptr_TableType_destroyer {
-    #[inline]
-    pub unsafe fn make_uninitialized(ret: *mut Self, size: usize) { *ret = Self::new(size); }
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    #[inline]
-    pub unsafe fn make_uninitialized(ret: *mut Self, size: usize) { *ret = Self::new(size); }
-}
-
-impl vec_Extern_ptr {
-    #[inline]
-    pub unsafe fn make_uninitialized(ret: *mut Self, size: usize) { *ret = Self::new(size); }
-}
-
-impl vec_Val {
-    #[inline]
-    pub unsafe fn make_uninitialized(ret: *mut Self, size: usize) { *ret = Self::new(size); }
-}
-
-impl Name {
-    #[inline]
-    pub unsafe fn make_usize(ret: *mut Self, size: usize, init: *mut i8) {
-        *ret = Self::new(size);
-        let _v = rt::guard(ret);
-        if Self::to_bool(ret) {
-            for i in 0..size {
-                *(*ret).data_.op_index(i) = *init.add(i);
-            }
-        }
-        _v.forget();
-    }
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    #[inline]
-    pub unsafe fn make_usize(ret: *mut Self, size: usize, init: *mut unique_ptr_ValType_destroyer) {
-        *ret = Self::new(size);
+    pub unsafe fn make_usize_Val_ptr(ret: *mut Self, size: usize, init: *mut Val) {
+        *ret = Self::wasm_new_usize_570d7(size);
         let _v = rt::guard(ret);
         if Self::to_bool(ret) {
             for i in 0..size {
                 let a_1 = init.add(i);
-                unique_ptr_ValType_destroyer::op_assign(unique_ptr_8a25::op_index(&raw const (*ret).data_, i), a_1);
+                Val::op_assign(unique_ptr_Val_array::__Cr_op_index_usize_const_7c687(&raw const (*ret).data_, i), a_1);
             }
         }
-        _v.forget();
-    }
-}
-
-impl vec_Extern_ptr {
-    #[inline]
-    pub unsafe fn make(ret: *mut Self, size: usize, init: *mut *mut Extern) {
-        *ret = Self::new(size);
-        let _v = rt::guard(ret);
-        if Self::to_bool(ret) {
-            for i in 0..size {
-                *(*ret).data_.op_index(i) = *init.add(i);
-            }
-        }
-        _v.forget();
-    }
-}
-
-impl vec_Val {
-    #[inline]
-    pub unsafe fn make_usize(ret: *mut Self, size: usize, init: *mut Val) {
-        *ret = Self::new(size);
-        let _v = rt::guard(ret);
-        if Self::to_bool(ret) {
-            for i in 0..size {
-                let a_1 = init.add(i);
-                Val::op_assign(unique_ptr_Val_array::op_index(&raw const (*ret).data_, i), a_1);
-            }
-        }
-        _v.forget();
-    }
-}
-
-impl Name {
-    #[inline]
-    pub unsafe fn make_string(ret: *mut Self, s: *mut string) {
-        *ret = Self::new(string::length(s));
-        let _v = rt::guard(ret);
-        if Self::to_bool(ret) {
-            strncpy(Self::get(ret), string::data(s), string::length(s));
-        }
-        _v.forget();
-    }
-
-    // TODO(mvsc): MVSC requires this special case:
-    #[inline]
-    pub unsafe fn make(ret: *mut Self) { *ret = Self::new(0); }
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    #[inline]
-    pub unsafe fn make(ret: *mut Self) { *ret = Self::new(0); }
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    #[inline]
-    pub unsafe fn make(ret: *mut Self) { *ret = Self::new(0); }
-}
-
-impl vec_Val {
-    #[inline]
-    pub unsafe fn make(ret: *mut Self) { *ret = Self::new(0); }
-}
-
-impl vec_unique_ptr_ValType_destroyer {
-    #[inline]
-    pub unsafe fn make_df98(
-        ret: *mut Self,
-        args: *mut unique_ptr_ValType_destroyer,
-        args_2: *mut unique_ptr_ValType_destroyer,
-        args_3: *mut unique_ptr_ValType_destroyer,
-        args_4: *mut unique_ptr_ValType_destroyer,
-        args_5: *mut unique_ptr_ValType_destroyer,
-        args_6: *mut unique_ptr_ValType_destroyer,
-        args_7: *mut unique_ptr_ValType_destroyer,
-        args_8: *mut unique_ptr_ValType_destroyer,
-        args_9: *mut unique_ptr_ValType_destroyer,
-        args_10: *mut unique_ptr_ValType_destroyer,
-        args_11: *mut unique_ptr_ValType_destroyer,
-        args_12: *mut unique_ptr_ValType_destroyer,
-        args_13: *mut unique_ptr_ValType_destroyer,
-        args_14: *mut unique_ptr_ValType_destroyer,
-    ) {
-        let mut data: [unique_ptr_ValType_destroyer; 14] = [
-            unique_ptr_ValType_destroyer::new(args),
-            unique_ptr_ValType_destroyer::new(args_2),
-            unique_ptr_ValType_destroyer::new(args_3),
-            unique_ptr_ValType_destroyer::new(args_4),
-            unique_ptr_ValType_destroyer::new(args_5),
-            unique_ptr_ValType_destroyer::new(args_6),
-            unique_ptr_ValType_destroyer::new(args_7),
-            unique_ptr_ValType_destroyer::new(args_8),
-            unique_ptr_ValType_destroyer::new(args_9),
-            unique_ptr_ValType_destroyer::new(args_10),
-            unique_ptr_ValType_destroyer::new(args_11),
-            unique_ptr_ValType_destroyer::new(args_12),
-            unique_ptr_ValType_destroyer::new(args_13),
-            unique_ptr_ValType_destroyer::new(args_14),
-        ];
-        let _data = rt::guard(&raw mut data);
-        Self::make_usize(ret, 14, &raw mut data as *mut unique_ptr_ValType_destroyer);
+        core::mem::forget(_v);
     }
 
     #[inline]
-    pub unsafe fn make_2be5(
-        ret: *mut Self,
-        args: *mut unique_ptr_ValType_destroyer,
-        args_2: *mut unique_ptr_ValType_destroyer,
-        args_3: *mut unique_ptr_ValType_destroyer,
-        args_4: *mut unique_ptr_ValType_destroyer,
-        args_5: *mut unique_ptr_ValType_destroyer,
-    ) {
-        let mut data: [unique_ptr_ValType_destroyer; 5] = [
-            unique_ptr_ValType_destroyer::new(args),
-            unique_ptr_ValType_destroyer::new(args_2),
-            unique_ptr_ValType_destroyer::new(args_3),
-            unique_ptr_ValType_destroyer::new(args_4),
-            unique_ptr_ValType_destroyer::new(args_5),
-        ];
-        let _data = rt::guard(&raw mut data);
-        Self::make_usize(ret, 5, &raw mut data as *mut unique_ptr_ValType_destroyer);
-    }
+    pub unsafe fn wasm_make_48fcd(ret: *mut Self) { *ret = Self::wasm_new_usize_570d7(0); }
 
-    #[inline]
-    pub unsafe fn make_7649(
-        ret: *mut Self,
-        args: *mut unique_ptr_ValType_destroyer,
-        args_2: *mut unique_ptr_ValType_destroyer,
-        args_3: *mut unique_ptr_ValType_destroyer,
-        args_4: *mut unique_ptr_ValType_destroyer,
-    ) {
-        let mut data: [unique_ptr_ValType_destroyer; 4] = [
-            unique_ptr_ValType_destroyer::new(args),
-            unique_ptr_ValType_destroyer::new(args_2),
-            unique_ptr_ValType_destroyer::new(args_3),
-            unique_ptr_ValType_destroyer::new(args_4),
-        ];
-        let _data = rt::guard(&raw mut data);
-        Self::make_usize(ret, 4, &raw mut data as *mut unique_ptr_ValType_destroyer);
-    }
-
-    #[inline]
-    pub unsafe fn make_d46a(
-        ret: *mut Self,
-        args: *mut unique_ptr_ValType_destroyer,
-        args_2: *mut unique_ptr_ValType_destroyer,
-    ) {
-        let mut data: [unique_ptr_ValType_destroyer; 2] =
-            [unique_ptr_ValType_destroyer::new(args), unique_ptr_ValType_destroyer::new(args_2)];
-        let _data = rt::guard(&raw mut data);
-        Self::make_usize(ret, 2, &raw mut data as *mut unique_ptr_ValType_destroyer);
-    }
-
-    #[inline]
-    pub unsafe fn make_unique_ptr_ValType_destroyer(ret: *mut Self, args: *mut unique_ptr_ValType_destroyer) {
-        let mut data: [unique_ptr_ValType_destroyer; 1] = [unique_ptr_ValType_destroyer::new(args)];
-        let _data = rt::guard(&raw mut data);
-        Self::make_usize(ret, 1, &raw mut data as *mut unique_ptr_ValType_destroyer);
-    }
-}
-
-impl vec_Extern_ptr {
-    #[inline]
-    pub unsafe fn make_Func_ptr_Func_ptr(ret: *mut Self, args: *mut Func, args_2: *mut Func) {
-        let mut data: [*mut Extern; 2] = [args as *mut Extern, args_2 as *mut Extern];
-        Self::make(ret, 2, &raw mut data as *mut *mut Extern);
-    }
-
-    #[inline]
-    pub unsafe fn make_Func_ptr(ret: *mut Self, args: *mut Func) {
-        let mut data: [*mut Extern; 1] = [args as *mut Extern];
-        Self::make(ret, 1, &raw mut data as *mut *mut Extern);
-    }
-
-    #[inline]
-    pub unsafe fn make_Global_ptr_Func_ptr(ret: *mut Self, args: *mut Global, args_2: *mut Func) {
-        let mut data: [*mut Extern; 2] = [args as *mut Extern, args_2 as *mut Extern];
-        Self::make(ret, 2, &raw mut data as *mut *mut Extern);
-    }
-
-    #[inline]
-    pub unsafe fn make_Global_ptr_0389(
-        ret: *mut Self,
-        args: *mut Global,
-        args_2: *mut Global,
-        args_3: *mut Global,
-        args_4: *mut Global,
-    ) {
-        let mut data: [*mut Extern; 4] =
-            [args as *mut Extern, args_2 as *mut Extern, args_3 as *mut Extern, args_4 as *mut Extern];
-        Self::make(ret, 4, &raw mut data as *mut *mut Extern);
-    }
-}
-
-impl vec_Val {
     #[inline]
     pub unsafe fn make_Val_Val_Val_Val_78f0(
         ret: *mut Self,
@@ -1579,7 +462,7 @@ impl vec_Val {
         *(data as *mut Val).add(12) = Val::new_Val_ref(args_13);
         *(data as *mut Val).add(13) = Val::new_Val_ref(args_14);
         let _data = rt::guard(data);
-        Self::make_usize(ret, 14, data as *mut Val);
+        Self::make_usize_Val_ptr(ret, 14, data as *mut Val);
     }
 
     #[inline]
@@ -1599,7 +482,7 @@ impl vec_Val {
             Val::new_Val_ref(args_5),
         ];
         let _data = rt::guard(&raw mut data);
-        Self::make_usize(ret, 5, &raw mut data as *mut Val);
+        Self::make_usize_Val_ptr(ret, 5, &raw mut data as *mut Val);
     }
 
     #[inline]
@@ -1613,111 +496,287 @@ impl vec_Val {
         let mut data: [Val; 4] =
             [Val::new_Val_ref(args), Val::new_Val_ref(args_2), Val::new_Val_ref(args_3), Val::new_Val_ref(args_4)];
         let _data = rt::guard(&raw mut data);
-        Self::make_usize(ret, 4, &raw mut data as *mut Val);
+        Self::make_usize_Val_ptr(ret, 4, &raw mut data as *mut Val);
     }
 
     #[inline]
     pub unsafe fn make_Val_Val(ret: *mut Self, args: *mut Val, args_2: *mut Val) {
         let mut data: [Val; 2] = [Val::new_Val_ref(args), Val::new_Val_ref(args_2)];
         let _data = rt::guard(&raw mut data);
-        Self::make_usize(ret, 2, &raw mut data as *mut Val);
+        Self::make_usize_Val_ptr(ret, 2, &raw mut data as *mut Val);
     }
 
     #[inline]
     pub unsafe fn make_Val(ret: *mut Self, args: *mut Val) {
         let mut data: [Val; 1] = [Val::new_Val_ref(args)];
         let _data = rt::guard(&raw mut data);
-        Self::make_usize(ret, 1, &raw mut data as *mut Val);
+        Self::make_usize_Val_ptr(ret, 1, &raw mut data as *mut Val);
     }
 }
 
-impl Name {
+impl vec<i8> {
     #[inline]
-    pub unsafe fn adopt(ret: *mut Self, size: usize, data: *mut i8) { *ret = Self::new_i8_ptr(size, data); }
-}
+    pub unsafe fn get_const(this: *const Self) -> *const i8 { (*this).data_.get() }
 
-impl vec_unique_ptr_ExportType_destroyer {
     #[inline]
-    pub unsafe fn adopt(ret: *mut Self, size: usize, data: *mut unique_ptr_ExportType_destroyer) {
-        *ret = Self::new_unique_ptr_ExportType_destroyer_ptr(size, data);
+    pub unsafe fn get(this: *mut Self) -> *mut i8 { (*this).data_.get() }
+
+    #[inline]
+    pub unsafe fn reset_Name_ref(this: *mut Self, that: *mut Self) {
+        (*this).size_ = (*that).size_;
+        unique_ptr_i8_array::__Cr_reset_T_558_78df3(
+            &raw mut (*this).data_,
+            unique_ptr_i8_array::__Cr_release_abd2b(&raw mut (*that).data_),
+        );
+        (*that).size_ = invalid_size;
     }
+
+    #[inline]
+    pub unsafe fn op_assign_Name_ref(this: *mut Self, that: *mut Self) -> *mut Self {
+        Self::reset_Name_ref(this, that);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn copy(ret: *mut Self, this: *const Self) {
+        *ret = Self::wasm_new_usize_7971f((*this).size_);
+        let _v = rt::guard(ret);
+        if Self::to_bool(ret) {
+            let mut i: usize = 0;
+            while i < (*this).size_ {
+                *(*ret).data_.__Cr_op_index_usize_const_49957(i) = *(*this).data_.__Cr_op_index_usize_const_49957(i);
+                i = i.wrapping_add(1);
+            }
+        }
+        core::mem::forget(_v);
+    }
+
+    #[inline]
+    pub unsafe fn make_string(ret: *mut Self, s: *mut string) {
+        *ret = Self::wasm_new_usize_7971f(string::__Cr_length_const_f9999(s));
+        let _v = rt::guard(ret);
+        if Self::to_bool(ret) {
+            strncpy(Self::get(ret), string::__Cr_data_2ff9e(s), string::__Cr_length_const_f9999(s));
+        }
+        core::mem::forget(_v);
+    }
+
+    #[inline]
+    pub unsafe fn wasm_make_3f50f(ret: *mut Self) { *ret = Self::wasm_new_usize_7971f(0); }
 }
 
 impl vec_unique_ptr_Extern_destroyer {
     #[inline]
-    pub unsafe fn adopt(ret: *mut Self, size: usize, data: *mut unique_ptr_Extern_destroyer) {
-        *ret = Self::new_unique_ptr_Extern_destroyer_ptr(size, data);
+    pub unsafe fn reset(this: *mut Self) {
+        (*this).size_ = invalid_size;
+        unique_ptr_1c29::__Cr_reset_mutrtcvoid_4b5bb(&raw mut (*this).data_, std::ptr::null_mut::<rt::c_void>());
+    }
+
+    #[inline]
+    pub unsafe fn invalid(ret: *mut Self) {
+        *ret = Self::new_usize_T(invalid_size, std::ptr::null_mut::<__Cr_unique_ptr_3dab3<Extern, destroyer>>());
     }
 }
 
-impl vec_unique_ptr_ExternType_destroyer {
+impl vec<*mut Extern> {
     #[inline]
-    pub unsafe fn adopt(ret: *mut Self, size: usize, data: *mut unique_ptr_ExternType_destroyer) {
-        *ret = Self::new_unique_ptr_ExternType_destroyer_ptr(size, data);
+    pub unsafe fn wasm_op_index_usize_4846b(this: *mut Self, i: usize) -> *mut *mut Extern {
+        (*this).data_.__Cr_op_index_usize_const_49957(i)
     }
-}
 
-impl vec_unique_ptr_Frame_destroyer {
     #[inline]
-    pub unsafe fn adopt(ret: *mut Self, size: usize, data: *mut unique_ptr_Frame_destroyer) {
-        *ret = Self::new_unique_ptr_Frame_destroyer_ptr(size, data);
+    pub unsafe fn make_Func_ptr(ret: *mut Self, args: *mut Func) {
+        let mut data: [*mut Extern; 1] = [args as *mut Extern];
+        Self::make_usize_T(ret, 1, &raw mut data as *mut *mut Extern);
     }
-}
 
-impl vec_unique_ptr_FuncType_destroyer {
     #[inline]
-    pub unsafe fn adopt(ret: *mut Self, size: usize, data: *mut unique_ptr_FuncType_destroyer) {
-        *ret = Self::new_unique_ptr_FuncType_destroyer_ptr(size, data);
-    }
-}
-
-impl vec_unique_ptr_GlobalType_destroyer {
-    #[inline]
-    pub unsafe fn adopt(ret: *mut Self, size: usize, data: *mut unique_ptr_GlobalType_destroyer) {
-        *ret = Self::new_unique_ptr_GlobalType_destroyer_ptr(size, data);
-    }
-}
-
-impl vec_unique_ptr_ImportType_destroyer {
-    #[inline]
-    pub unsafe fn adopt(ret: *mut Self, size: usize, data: *mut unique_ptr_ImportType_destroyer) {
-        *ret = Self::new_unique_ptr_ImportType_destroyer_ptr(size, data);
-    }
-}
-
-impl vec_unique_ptr_MemoryType_destroyer {
-    #[inline]
-    pub unsafe fn adopt(ret: *mut Self, size: usize, data: *mut unique_ptr_MemoryType_destroyer) {
-        *ret = Self::new_unique_ptr_MemoryType_destroyer_ptr(size, data);
-    }
-}
-
-impl vec_unique_ptr_TableType_destroyer {
-    #[inline]
-    pub unsafe fn adopt(ret: *mut Self, size: usize, data: *mut unique_ptr_TableType_destroyer) {
-        *ret = Self::new_unique_ptr_TableType_destroyer_ptr(size, data);
+    pub unsafe fn make_Global_ptr_0389(
+        ret: *mut Self,
+        args: *mut Global,
+        args_2: *mut Global,
+        args_3: *mut Global,
+        args_4: *mut Global,
+    ) {
+        let mut data: [*mut Extern; 4] =
+            [args as *mut Extern, args_2 as *mut Extern, args_3 as *mut Extern, args_4 as *mut Extern];
+        Self::make_usize_T(ret, 4, &raw mut data as *mut *mut Extern);
     }
 }
 
 impl vec_unique_ptr_ValType_destroyer {
+    // TODO: This can't be used for e.g. vec<Val>
     #[inline]
-    pub unsafe fn adopt(ret: *mut Self, size: usize, data: *mut unique_ptr_ValType_destroyer) {
-        *ret = Self::new_unique_ptr_ValType_destroyer_ptr(size, data);
+    pub unsafe fn deep_copy(ret: *mut Self, this: *const Self) {
+        *ret = Self::wasm_new_usize_cf65f((*this).size_);
+        let _v = rt::guard(ret);
+        if Self::to_bool(ret) {
+            let mut i: usize = 0;
+            while i < (*this).size_ {
+                {
+                    rt::temp!(t_2, __Cr_unique_ptr_3dab3<ValType, destroyer>);
+                    *t_2.p() = ValType::copy(
+                        (*unique_ptr_8a25::__Cr_op_index_usize_const_7c687(&raw const (*this).data_, i)).op_arrow(),
+                    );
+                    let a_1 = t_2.live();
+                    __Cr_unique_ptr_3dab3::<ValType, destroyer>::op_assign_unique_ptr_ValType_destroyer_ref(
+                        unique_ptr_8a25::__Cr_op_index_usize_const_7c687(&raw const (*ret).data_, i),
+                        a_1,
+                    );
+                }
+                i = i.wrapping_add(1);
+            }
+        }
+        core::mem::forget(_v);
+    }
+
+    #[inline]
+    pub unsafe fn make_usize_unique_ptr_ValType_destroyer_ptr(
+        ret: *mut Self,
+        size: usize,
+        init: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+    ) {
+        *ret = Self::wasm_new_usize_cf65f(size);
+        let _v = rt::guard(ret);
+        if Self::to_bool(ret) {
+            for i in 0..size {
+                let a_1 = init.add(i);
+                __Cr_unique_ptr_3dab3::<ValType, destroyer>::op_assign_unique_ptr_ValType_destroyer_ref(
+                    unique_ptr_8a25::__Cr_op_index_usize_const_7c687(&raw const (*ret).data_, i),
+                    a_1,
+                );
+            }
+        }
+        core::mem::forget(_v);
+    }
+
+    #[inline]
+    pub unsafe fn make_df98(
+        ret: *mut Self,
+        args: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_2: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_3: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_4: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_5: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_6: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_7: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_8: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_9: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_10: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_11: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_12: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_13: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_14: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+    ) {
+        let mut data: [__Cr_unique_ptr_3dab3<ValType, destroyer>; 14] = [
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_2),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_3),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_4),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_5),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_6),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_7),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_8),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_9),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_10),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_11),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_12),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_13),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_14),
+        ];
+        let _data = rt::guard(&raw mut data);
+        Self::make_usize_unique_ptr_ValType_destroyer_ptr(
+            ret,
+            14,
+            &raw mut data as *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn make_2be5(
+        ret: *mut Self,
+        args: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_2: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_3: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_4: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_5: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+    ) {
+        let mut data: [__Cr_unique_ptr_3dab3<ValType, destroyer>; 5] = [
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_2),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_3),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_4),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_5),
+        ];
+        let _data = rt::guard(&raw mut data);
+        Self::make_usize_unique_ptr_ValType_destroyer_ptr(
+            ret,
+            5,
+            &raw mut data as *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn make_7649(
+        ret: *mut Self,
+        args: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_2: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_3: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_4: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+    ) {
+        let mut data: [__Cr_unique_ptr_3dab3<ValType, destroyer>; 4] = [
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_2),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_3),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_4),
+        ];
+        let _data = rt::guard(&raw mut data);
+        Self::make_usize_unique_ptr_ValType_destroyer_ptr(
+            ret,
+            4,
+            &raw mut data as *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn make_d46a(
+        ret: *mut Self,
+        args: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        args_2: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+    ) {
+        let mut data: [__Cr_unique_ptr_3dab3<ValType, destroyer>; 2] = [
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args),
+            __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args_2),
+        ];
+        let _data = rt::guard(&raw mut data);
+        Self::make_usize_unique_ptr_ValType_destroyer_ptr(
+            ret,
+            2,
+            &raw mut data as *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn make_unique_ptr_ValType_destroyer(
+        ret: *mut Self,
+        args: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+    ) {
+        let mut data: [__Cr_unique_ptr_3dab3<ValType, destroyer>; 1] =
+            [__Cr_unique_ptr_3dab3::<ValType, destroyer>::new(args)];
+        let _data = rt::guard(&raw mut data);
+        Self::make_usize_unique_ptr_ValType_destroyer_ptr(
+            ret,
+            1,
+            &raw mut data as *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        );
     }
 }
 
-impl vec_Val {
+impl vec<*mut Extern> {
     #[inline]
-    pub unsafe fn adopt(ret: *mut Self, size: usize, data: *mut Val) { *ret = Self::new_Val_ptr(size, data); }
-}
-
-impl vec_unique_ptr_Extern_destroyer {
-    #[inline]
-    pub unsafe fn invalid(ret: *mut Self) {
-        *ret = Self::new_unique_ptr_Extern_destroyer_ptr(
-            Self::invalid_size,
-            std::ptr::null_mut::<unique_ptr_Extern_destroyer>(),
-        );
+    pub unsafe fn make_T<T: Copy>(ret: *mut Self, args: *mut T, args_2: *mut Func) {
+        let mut data: [*mut Extern; 2] = [args as *mut Extern, args_2 as *mut Extern];
+        Self::make_usize_T(ret, 2, &raw mut data as *mut *mut Extern);
     }
 }
 
@@ -1856,112 +915,8 @@ impl destroyer {
     }
 }
 
-pub unsafe fn make_own_Engine(ptr: *mut Engine) -> unique_ptr_Engine_destroyer {
-    unique_ptr_Engine_destroyer::new_destroyer_0_Engine_ptr(ptr)
-}
-
-pub unsafe fn make_own_Extern(ptr: *mut Extern) -> unique_ptr_Extern_destroyer {
-    unique_ptr_Extern_destroyer::new_destroyer_0_Extern_ptr(ptr)
-}
-
-pub unsafe fn make_own_Foreign(ptr: *mut Foreign) -> unique_ptr_Foreign_destroyer {
-    unique_ptr_Foreign_destroyer::new_destroyer_0_Foreign_ptr(ptr)
-}
-
-pub unsafe fn make_own_Func(ptr: *mut Func) -> unique_ptr_Func_destroyer {
-    unique_ptr_Func_destroyer::new_destroyer_0_Func_ptr(ptr)
-}
-
-pub unsafe fn make_own_Global(ptr: *mut Global) -> unique_ptr_Global_destroyer {
-    unique_ptr_Global_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_Instance(ptr: *mut Instance) -> unique_ptr_Instance_destroyer {
-    unique_ptr_Instance_destroyer::new_destroyer_0_Instance_ptr(ptr)
-}
-
-pub unsafe fn make_own_Memory(ptr: *mut Memory) -> unique_ptr_Memory_destroyer {
-    unique_ptr_Memory_destroyer::new_destroyer_0_Memory_ptr(ptr)
-}
-
-pub unsafe fn make_own_Module(ptr: *mut Module) -> unique_ptr_Module_destroyer {
-    unique_ptr_Module_destroyer::new_destroyer_0_Module_ptr(ptr)
-}
-
-pub unsafe fn make_own_Ref(ptr: *mut Ref) -> unique_ptr_Ref_destroyer {
-    unique_ptr_Ref_destroyer::new_destroyer_0_Ref_ptr(ptr)
-}
-
-pub unsafe fn make_own_Shared_Module(ptr: *mut Shared_Module) -> unique_ptr_Shared_Module_destroyer {
-    unique_ptr_Shared_Module_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_Store(ptr: *mut Store) -> unique_ptr_Store_destroyer {
-    unique_ptr_Store_destroyer::new_destroyer_0_Store_ptr(ptr)
-}
-
-pub unsafe fn make_own_StoreImpl(ptr: *mut StoreImpl) -> unique_ptr_StoreImpl_destroyer {
-    unique_ptr_StoreImpl_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_Table(ptr: *mut Table) -> unique_ptr_Table_destroyer {
-    unique_ptr_Table_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_Trap(ptr: *mut Trap) -> unique_ptr_Trap_destroyer {
-    unique_ptr_Trap_destroyer::new_destroyer_0_Trap_ptr(ptr)
-}
-
-pub unsafe fn make_own_wasm_config_t(ptr: *mut wasm_config_t) -> unique_ptr_wasm_config_t_destroyer {
-    unique_ptr_wasm_config_t_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_wasm_exporttype_t(ptr: *mut wasm_exporttype_t) -> unique_ptr_wasm_exporttype_t_destroyer {
-    unique_ptr_wasm_exporttype_t_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_wasm_extern_t(ptr: *mut wasm_extern_t) -> unique_ptr_wasm_extern_t_destroyer {
-    unique_ptr_wasm_extern_t_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_wasm_externtype_t(ptr: *mut wasm_externtype_t) -> unique_ptr_wasm_externtype_t_destroyer {
-    unique_ptr_wasm_externtype_t_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_wasm_frame_t(ptr: *mut wasm_frame_t) -> unique_ptr_wasm_frame_t_destroyer {
-    unique_ptr_wasm_frame_t_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_wasm_functype_t(ptr: *mut wasm_functype_t) -> unique_ptr_wasm_functype_t_destroyer {
-    unique_ptr_wasm_functype_t_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_wasm_globaltype_t(ptr: *mut wasm_globaltype_t) -> unique_ptr_wasm_globaltype_t_destroyer {
-    unique_ptr_wasm_globaltype_t_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_wasm_importtype_t(ptr: *mut wasm_importtype_t) -> unique_ptr_wasm_importtype_t_destroyer {
-    unique_ptr_wasm_importtype_t_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_wasm_memorytype_t(ptr: *mut wasm_memorytype_t) -> unique_ptr_wasm_memorytype_t_destroyer {
-    unique_ptr_wasm_memorytype_t_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_wasm_ref_t(ptr: *mut wasm_ref_t) -> unique_ptr_wasm_ref_t_destroyer {
-    unique_ptr_wasm_ref_t_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_wasm_tabletype_t(ptr: *mut wasm_tabletype_t) -> unique_ptr_wasm_tabletype_t_destroyer {
-    unique_ptr_wasm_tabletype_t_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_wasm_trap_t(ptr: *mut wasm_trap_t) -> unique_ptr_wasm_trap_t_destroyer {
-    unique_ptr_wasm_trap_t_destroyer::new_destroyer_0(ptr)
-}
-
-pub unsafe fn make_own_wasm_valtype_t(ptr: *mut wasm_valtype_t) -> unique_ptr_wasm_valtype_t_destroyer {
-    unique_ptr_wasm_valtype_t_destroyer::new_destroyer_0(ptr)
+pub unsafe fn make_own<T: Copy>(ptr: *mut T) -> __Cr_unique_ptr_3dab3<T, destroyer> {
+    __Cr_unique_ptr_3dab3::<T, destroyer>::new_165(ptr)
 }
 
 #[repr(C)]
@@ -2152,9 +1107,9 @@ impl Val {
     }
 
     #[inline]
-    pub unsafe fn new_unique_ptr_Ref_destroyer_ref(r: *mut unique_ptr_Ref_destroyer) -> Self {
+    pub unsafe fn new_unique_ptr_Ref_destroyer_ref(r: *mut __Cr_unique_ptr_3dab3<Ref, destroyer>) -> Self {
         let mut this = Self { kind_: val_kind::EXTERNREF, impl_: rt::room!(Val_impl_) };
-        *this.impl_.ref_() = unique_ptr_Ref_destroyer::release(r);
+        *this.impl_.ref_() = __Cr_unique_ptr_3dab3::<Ref, destroyer>::release(r);
         this
     }
 
@@ -2186,7 +1141,7 @@ impl Val {
     pub unsafe fn f64_(ret: *mut Self, x: f64) { *ret = Self::new_f64(x); }
 
     #[inline]
-    pub unsafe fn ref__unique_ptr_Ref_destroyer_ref(ret: *mut Self, x: *mut unique_ptr_Ref_destroyer) {
+    pub unsafe fn ref__unique_ptr_Ref_destroyer_ref(ret: *mut Self, x: *mut __Cr_unique_ptr_3dab3<Ref, destroyer>) {
         *ret = Self::new_unique_ptr_Ref_destroyer_ref(x);
     }
 
@@ -2233,10 +1188,10 @@ impl Val {
     pub unsafe fn ref_(this: *const Self) -> *mut Ref { *(*this).impl_.ref_() }
 
     #[inline]
-    pub unsafe fn release_ref(this: *mut Self) -> unique_ptr_Ref_destroyer {
+    pub unsafe fn release_ref(this: *mut Self) -> __Cr_unique_ptr_3dab3<Ref, destroyer> {
         let ref_ = *(*this).impl_.ref_();
         *(*this).impl_.ref_() = std::ptr::null_mut::<Ref>();
-        unique_ptr_Ref_destroyer::new_destroyer_0_Ref_ptr(ref_)
+        __Cr_unique_ptr_3dab3::<Ref, destroyer>::new_165(ref_)
     }
 
     #[inline]
@@ -2245,7 +1200,8 @@ impl Val {
             // TODO(mvsc): MVSC cannot handle this:
             // impl impl = {.ref = impl_.ref->copy().release()};
             let mut impl_ = rt::room!(Val_impl_);
-            *impl_.ref_() = unique_ptr_Ref_destroyer::release(&mut rt::scoped(Ref::copy(*(*this).impl_.ref_())).0);
+            *impl_.ref_() =
+                __Cr_unique_ptr_3dab3::<Ref, destroyer>::release(&mut rt::scoped(Ref::copy(*(*this).impl_.ref_())).0);
             *ret = Self::new_ValKind((*this).kind_, impl_);
         } else {
             *ret = Self::new_ValKind((*this).kind_, (*this).impl_);

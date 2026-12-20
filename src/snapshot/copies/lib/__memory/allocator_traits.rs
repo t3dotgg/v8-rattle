@@ -9,148 +9,52 @@
 //
 // From third_party/libc++/src/include/__memory/allocator_traits.h
 
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__tree::{__tree_node_8a31, __tree_node___value_type_string_i32_void_ptr};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::tuple::tuple;
-use crate::src::builtins::copies::lib::__memory::allocator::allocator_ef50;
-use crate::src::builtins::copies::lib::__memory::allocator_traits::allocator_traits_4d06;
-use crate::src::copies::lib::__utility::pair::{pair_const_i8_ptr_i32, pair_const_string_i32};
-use crate::src::copies::lib::tuple::__Cr_tuple_u32_ref_08377;
-use crate::src::roots::roots::RootIndex;
-use crate::src::snapshot::copies::lib::__memory::allocator::{
-    allocator_4eb6, allocator_LabelInfo, allocator___list_node_RootIndex_void_ptr,
-};
+use crate::lib::list::list_RootIndex;
+use crate::lib::string::string;
+use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::snapshot::copies::lib::__memory::construct_at::{
-    __construct_at_207a, __construct_at_8aad, __construct_at_RootIndex_86db, __construct_at_d20e,
-    __destroy_at_LabelInfo, __destroy_at_pair_const_u32_list_RootIndex,
+    __construct_at_8aad, __construct_at_d20e, __destroy_at_LabelInfo, __destroy_at_pair_const_u32_list_RootIndex,
 };
-use crate::src::snapshot::copies::lib::__tree::__tree_node_8a31;
-use crate::src::snapshot::copies::lib::__utility::pair::pair_const_u32_list_RootIndex;
-use crate::src::snapshot::copies::lib::list::__list_node_RootIndex_void_ptr;
 use crate::src::snapshot::embedded::embedded_file_writer_interface::LabelInfo;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct allocator_traits_ac24 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct allocator_traits_57e8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct allocator_traits_allocator_LabelInfo {
-    pub _empty: u8,
-}
-
-impl allocator_traits_ac24 {
-    #[inline]
-    pub unsafe fn allocate(
-        __a: *mut allocator___list_node_RootIndex_void_ptr,
-        __n: usize,
-    ) -> *mut __list_node_RootIndex_void_ptr {
-        allocator___list_node_RootIndex_void_ptr::allocate(__a, __n)
-    }
-}
-
-impl allocator_traits_57e8 {
-    #[inline]
-    pub unsafe fn allocate(__a: *mut allocator_4eb6, __n: usize) -> *mut __tree_node_8a31 {
-        allocator_4eb6::allocate(__a, __n)
-    }
-}
-
-impl allocator_traits_ac24 {
-    #[inline]
-    pub unsafe fn deallocate(
-        __a: *mut allocator___list_node_RootIndex_void_ptr,
-        __p: *mut __list_node_RootIndex_void_ptr,
-        __n: usize,
-    ) {
-        allocator___list_node_RootIndex_void_ptr::deallocate(__a, __p, __n);
-    }
-}
-
-impl allocator_traits_57e8 {
-    #[inline]
-    pub unsafe fn deallocate(__a: *mut allocator_4eb6, __p: *mut __tree_node_8a31, __n: usize) {
-        allocator_4eb6::deallocate(__a, __p, __n);
-    }
-}
-
-impl allocator_traits_allocator_LabelInfo {
-    #[inline]
-    pub unsafe fn deallocate(__a: *mut allocator_LabelInfo, __p: *mut LabelInfo, __n: usize) {
-        allocator_LabelInfo::deallocate(__a, __p, __n);
-    }
-}
-
-impl allocator_traits_ac24 {
-    #[inline]
-    pub unsafe fn construct_RootIndex_RootIndex_ref_0(
-        p1: allocator___list_node_RootIndex_void_ptr,
-        __p: *mut RootIndex,
-        __args: RootIndex,
-    ) {
-        __construct_at_RootIndex_86db(__p, __args);
-    }
-}
-
-impl allocator_traits_4d06 {
-    #[inline]
-    pub unsafe fn construct_bd3e(
-        p1: allocator_ef50,
-        __p: *mut pair_const_string_i32,
-        __args: *const i8,
-        __args_4: *mut i32,
-    ) {
-        __construct_at_207a(__p, __args, __args_4);
-    }
-
+impl allocator_traits<allocator<__tree_node___value_type_string_i32_void_ptr>> {
     #[inline]
     pub unsafe fn construct_4c09(
-        p1: allocator_ef50,
-        __p: *mut pair_const_string_i32,
-        __args: *mut pair_const_i8_ptr_i32,
+        p1: allocator<__tree_node___value_type_string_i32_void_ptr>,
+        __p: *mut pair<string, i32>,
+        __args: *mut pair<*const i8, i32>,
     ) {
         __construct_at_8aad(__p, __args);
     }
 }
 
-impl allocator_traits_57e8 {
+impl allocator_traits<allocator<__tree_node_8a31>> {
     #[inline]
     pub unsafe fn construct_7297(
-        p1: allocator_4eb6,
-        __p: *mut pair_const_u32_list_RootIndex,
+        p1: allocator<__tree_node_8a31>,
+        __p: *mut pair<u32, list_RootIndex>,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_u32_ref_08377,
-        __args_5: tuple,
+        __args_4: __Cr_tuple_39ed7<*const u32>,
+        __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_d20e(__p, __args, __args_4, __args_5);
     }
 
     #[inline]
-    pub unsafe fn destroy_pair_const_u32_list_RootIndex_0(p1: allocator_4eb6, __p: *mut pair_const_u32_list_RootIndex) {
+    pub unsafe fn destroy_pair_const_u32_list_RootIndex_0(
+        p1: allocator<__tree_node_8a31>,
+        __p: *mut pair<u32, list_RootIndex>,
+    ) {
         __destroy_at_pair_const_u32_list_RootIndex(__p);
     }
 }
 
-impl allocator_traits_allocator_LabelInfo {
+impl allocator_traits<allocator<LabelInfo>> {
     #[inline]
-    pub unsafe fn destroy_LabelInfo_0(p1: allocator_LabelInfo, __p: *mut LabelInfo) { __destroy_at_LabelInfo(__p); }
-}
-
-impl allocator_traits_ac24 {
-    #[inline]
-    pub unsafe fn max_size_cb76(p1: allocator___list_node_RootIndex_void_ptr) -> usize {
-        usize::MAX / size_of::<__list_node_RootIndex_void_ptr>()
-    }
-}
-
-impl allocator_traits_57e8 {
-    #[inline]
-    pub unsafe fn max_size_19e1(p1: allocator_4eb6) -> usize { usize::MAX / size_of::<__tree_node_8a31>() }
+    pub unsafe fn destroy_LabelInfo_0(p1: allocator<LabelInfo>, __p: *mut LabelInfo) { __destroy_at_LabelInfo(__p); }
 }

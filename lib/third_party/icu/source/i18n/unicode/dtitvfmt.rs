@@ -263,7 +263,7 @@ pub struct DateIntervalFormat {
     // *
     // Following are interval information relevant (locale) to this formatter.
     pub fSkeleton: UnicodeString,
-    pub fIntervalPatterns: [DateIntervalFormat_PatternInfo; 9],
+    pub fIntervalPatterns: [DateIntervalFormat_PatternInfo; DateIntervalInfo::kIPI_MAX_INDEX as usize],
     // *
     // Patterns for fallback formatting.
     pub fDatePattern: *mut UnicodeString,

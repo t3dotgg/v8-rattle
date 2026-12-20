@@ -6,8 +6,11 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_Oddball, Handle_Number, handle_Number};
-use crate::src::objects::casting::{Cast_Oddball_HeapObject_Tagged, Is_True, TryCast_HeapObject_Object_Tagged};
+use crate::src::handles::handles::{DirectHandle, Handle_Number, internal_handle_T_Isolate_ptr_72_a2e4f};
+use crate::src::objects::casting::{
+    Is_True, TryCast_HeapObject_Object_Tagged, internal_Cast_T_SourceLocation_520_7b03b,
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
+};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{AllocationWitness, IsHeapNumber, IsOddball_Tagged_HeapObject};
 use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER, WriteBarrierMode};
@@ -17,12 +20,14 @@ use crate::src::objects::oddball_predicates::{
 };
 use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Number, Tagged_Object, Tagged_ReadOnly_Map, Tagged_String_};
+use crate::src::objects::string::String_;
+use crate::src::objects::tagged::{
+    Tagged_HeapObject, Tagged_Number, Tagged_Object, Tagged_ReadOnly_Map, internal_Tagged_c3d49,
+};
 use crate::src::objects::tagged_field::{
     TaggedMember_Number, TaggedMember_Smi, TaggedMember_String_, UnalignedDoubleMember,
 };
-#[cfg(feature = "builtins")]
-use crate::src::builtins::copies::src::objects::casting::Cast_HeapNumber_Number_Tagged;
+use crate::src::objects::union::internal_Union_e13b5;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -93,22 +98,26 @@ impl Oddball {
         (*this).to_string_ = TaggedMember_String_::new();
         (*this).to_number_ = TaggedMember_Number::new();
         (*this).type_of_ = TaggedMember_String_::new();
-        TaggedMember_Smi::ctor(&raw mut (*this).kind_, Smi::FromInt(kind as i32));
+        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).kind_, Smi::FromInt(kind as i32));
     }
 
     #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn FinishInitialization(
         this: *mut Self,
-        to_string: Tagged_String_,
+        to_string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         to_number: Tagged_Number,
-        type_of: Tagged_String_,
+        type_of: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
     ) {
         if IsHeapNumber(to_number.base) {
             Self::set_to_number_raw_as_bits(
                 this,
                 HeapNumber::value_as_bits(
-                    Cast_HeapNumber_Number_Tagged(to_number, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    internal_Cast_T_SourceLocation_520_7b03b::<internal_Union_e13b5<Smi, HeapNumber>, HeapNumber>(
+                        to_number,
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
                 ),
             );
         } else {
@@ -178,36 +187,66 @@ impl Oddball {
     }
 
     #[inline]
-    pub unsafe fn to_string(this: *const Self) -> Tagged_String_ { (*this).to_string_.load() }
-
-    #[inline]
-    pub unsafe fn set_to_string(this: *mut Self, value: Tagged_String_, mode: WriteBarrierMode) {
-        TaggedMember_String_::store(&raw mut (*this).to_string_, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn to_string(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+        (*this).to_string_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn to_number(this: *const Self) -> Tagged_Number { (*this).to_number_.load() }
+    pub unsafe fn set_to_string(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).to_string_,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn to_number(this: *const Self) -> Tagged_Number { (*this).to_number_.internal_load_const_8b84d() }
 
     #[inline]
     pub unsafe fn set_to_number(this: *mut Self, value: Tagged_Number, mode: WriteBarrierMode) {
-        TaggedMember_Number::store(&raw mut (*this).to_number_, &raw mut (*this).base.base, value, mode);
+        TaggedMember_Number::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+            &raw mut (*this).to_number_,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
     }
 
     #[inline]
-    pub unsafe fn type_of(this: *const Self) -> Tagged_String_ { (*this).type_of_.load() }
-
-    #[inline]
-    pub unsafe fn set_type_of(this: *mut Self, value: Tagged_String_, mode: WriteBarrierMode) {
-        TaggedMember_String_::store(&raw mut (*this).type_of_, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn type_of(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+        (*this).type_of_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> u8 { (*this).kind_.load().value() as u8 }
+    pub unsafe fn set_type_of(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).type_of_,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn kind(this: *const Self) -> u8 { (*this).kind_.internal_load_const_f32e3().value() as u8 }
 
     // static
     #[inline]
-    pub unsafe fn ToNumber(isolate: *mut Isolate, input: DirectHandle_Oddball) -> Handle_Number {
-        handle_Number(Self::to_number(input.op_arrow().op_arrow().op_arrow()), isolate)
+    pub unsafe fn ToNumber(isolate: *mut Isolate, input: DirectHandle<Self>) -> Handle_Number {
+        internal_handle_T_Isolate_ptr_72_a2e4f::<internal_Union_e13b5<Smi, HeapNumber>>(
+            Self::to_number(input.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            isolate,
+        )
     }
 }
 
@@ -220,8 +259,10 @@ pub unsafe fn IsBoolean(obj: Tagged_Object) -> bool {
 #[inline(always)]
 pub unsafe fn IsBoolean_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
     IsOddball_Tagged_HeapObject(obj)
-        && (Oddball::kind(Cast_Oddball_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow())
-            & Oddball::kNotBooleanMask)
+        && (Oddball::kind(
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Oddball>(obj, SourceLocation::CurrentIfDebug())
+                .op_arrow(),
+        ) & Oddball::kNotBooleanMask)
             == 0
 }
 

@@ -7,66 +7,73 @@
 
 use crate::include::v8_message::ScriptOriginOptions;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__iterator::access::{cbegin, cend};
+use crate::lib::__vector::vector::vector_WasmFunction;
 use crate::lib::string::string;
+use crate::opaque::HeapObjectSizeTag;
 use crate::src::ast::ast::FunctionLiteral;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::base::small_vector::SmallVector_i32_32;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
-use crate::src::base::vector::{Vector_const_u16, Vector_const_u8};
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::base::bit_field::{
+    BitField_HourCycle_0_3, BitField_LanguageDisplay_3_1, BitField_bool_10_1, BitField_bool_11_1, BitField_bool_12_1,
+    BitField_bool_13_1, BitField_bool_4_1, BitField_bool_9_1, BitField_i32_5_4, base_kShift_148a0, base_kShift_185f4,
+    base_kShift_26d4c, base_kShift_2d3a5, base_kShift_59609, base_kShift_6949d, base_kShift_aba77, base_kShift_f0bc7,
+};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_3247d, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::base::small_vector::{SmallVector_i32_32, base_kInlineSize_ac348};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::base_Vector_d161b;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{LanguageMode, allocation_type, kAcquireLoad, kRelaxedLoad, kRelaxedStore};
-use crate::src::copies::base::logging::{
-    CmpEQImpl_3f9d, CmpEQImpl_FunctionKind_FunctionKind, CmpGEImpl_i32_i32, CmpLTImpl_u32_u32,
-};
+use crate::src::copies::base::logging::{CmpGEImpl_i32_i32, CmpLTImpl_u32_u32};
 use crate::src::copies::lib::__algorithm::find::{find_const_u16_ptr_i8, find_const_u8_ptr_i8};
-use crate::src::copies::lib::__iterator::access::{
-    cbegin_Vector_const_u16, cbegin_Vector_const_u8, cend_Vector_const_u16, cend_Vector_const_u8,
-};
-use crate::src::copies::lib::__vector::vector::vector_WasmFunction;
 use crate::src::debug::debug::Debug;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::{
-    DirectHandle_FixedArray, DirectHandle_Script, DirectHandle_SharedFunctionInfo, DirectHandle_String_,
-    Handle_SharedFunctionInfo, direct_handle_String_,
-};
-use crate::src::handles::maybe_handles::MaybeHandle_SharedFunctionInfo;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::{DirectHandle, Handle, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::handles::maybe_handles::MaybeHandle;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
 use crate::src::objects::abstract_code::AbstractCode;
-use crate::src::objects::bit_field_group::internal_BitFieldGroup_Flags_u32_62139;
+use crate::src::objects::bit_field_group::BitFieldGroup;
 use crate::src::objects::casting::{
-    Cast_0a4b, Cast_245a, Cast_3383, Cast_6041, Cast_6d92, Cast_938b, Cast_FixedArray_c33d, Cast_FixedArray_d312,
-    Cast_Script_HeapObject_Tagged, Cast_Script_Object_Tagged, Cast_Smi_aa09, Cast_String__Object_Tagged,
-    Cast_String__c240, Cast_WeakArrayList_d4e8, Cast_WeakFixedArray_22fa, Cast_d483, Is_1cb5,
+    Is_1cb5, internal_Cast_T_SourceLocation_520_16ead, internal_Cast_T_SourceLocation_520_31341,
+    internal_Cast_T_SourceLocation_520_7b03b, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179, internal_Cast_Tagged_Object_SourceLocation_520_4a3b5,
+    internal_Cast_Tagged_Object_SourceLocation_520_b46eb,
 };
 use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::{
-    TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, WeakArrayList_Iterator_,
+    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, WeakArrayList,
+    WeakArrayList_Iterator_, WeakFixedArray,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{
     AllocationWitness, HeapObject, IsScopeInfo, IsScript_Tagged_HeapObject, IsSharedFunctionInfo_Tagged_HeapObject,
     IsString, IsString_Tagged_HeapObject,
 };
-use crate::src::objects::managed::{CppGCManaged_NativeModule, CppGCManaged_NativeModule_Ptr};
+use crate::src::objects::managed::{CppGCManaged, CppGCManagedBase, CppGCManaged_Ptr, TypeIdForManaged};
 use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::IsUndefined_Tagged_HeapObject;
+use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{ExternalOneByteString, ExternalTwoByteString, StringShape, String_, String__FlatContent};
+use crate::src::objects::string::{
+    ExternalOneByteString, ExternalTwoByteString, InternalizedString, StringShape, String_, String__FlatContent,
+};
 use crate::src::objects::struct_::Struct;
 use crate::src::objects::tagged::{
-    Tagged_FixedArray, Tagged_HeapObject, Tagged_Object, Tagged_Script, Tagged_SharedFunctionInfo, Tagged_String_,
-    Tagged_Union_ArrayList_Undefined, Tagged_Union_Smi_CppGCManagedBase, Tagged_Union_Smi_FixedArray,
-    Tagged_Union_String__Undefined, Tagged_WeakArrayList, Tagged_WeakFixedArray, Tagged_e64c, Tagged_efc8,
+    Tagged_HeapObject, Tagged_Object, Tagged_Union_ArrayList_Undefined, Tagged_Union_Smi_CppGCManagedBase,
+    Tagged_Union_Smi_FixedArray, Tagged_Union_String__Undefined, Tagged_efc8, internal_Tagged_351e1,
+    internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::{
-    TaggedMember_0049, TaggedMember_0392, TaggedMember_FixedArray, TaggedMember_Object, TaggedMember_Smi,
-    TaggedMember_Union_ArrayList_Undefined, TaggedMember_Union_ScopeInfo_Undefined,
+    SmiBitFieldMember, TaggedMember_0049, TaggedMember_0392, TaggedMember_FixedArray, TaggedMember_Object,
+    TaggedMember_Smi, TaggedMember_Union_ArrayList_Undefined, TaggedMember_Union_ScopeInfo_Undefined,
     TaggedMember_Union_Smi_CppGCManagedBase, TaggedMember_Union_Smi_FixedArray, TaggedMember_Union_String__Undefined,
-    internal_SmiBitFieldMember_Flags_384b5,
 };
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::{Union_FixedArray_8262, internal_Union_e13b5};
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
 use crate::src::tracing::traced_value::TracedValue;
 use crate::src::utils::hex_format::FormatBytesToHex;
@@ -83,46 +90,57 @@ impl Script {
         script_id: i32,
     ) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).script_map());
-        TaggedMember_Union_String__Undefined::ctor(&raw mut (*this).source_, witness, source);
-        TaggedMember_Object::ctor_Undefined(
+        TaggedMember_Union_String__Undefined::internal_ctor_AllocationWitness_ref_T_e5ded(
+            &raw mut (*this).source_,
+            witness,
+            source,
+        );
+        TaggedMember_Object::internal_ctor_T_77_39d19::<Undefined>(
             &raw mut (*this).name_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_Smi::ctor(&raw mut (*this).line_offset_, Smi::zero());
-        TaggedMember_Smi::ctor(&raw mut (*this).column_offset_, Smi::zero());
-        TaggedMember_Smi::ctor(
+        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).line_offset_, Smi::zero());
+        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).column_offset_, Smi::zero());
+        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(
             &raw mut (*this).script_type_,
-            Smi::internal_FromEnum_Type_Type_92_bc115(script_type::kNormal),
+            Smi::internal_FromEnum_T_92_7a213(script_type::kNormal),
         );
-        TaggedMember_Union_Smi_FixedArray::ctor(&raw mut (*this).line_ends_, Smi::zero());
-        TaggedMember_Smi::ctor(&raw mut (*this).id_, Smi::FromInt(script_id));
-        TaggedMember_0049::ctor_Undefined(
+        TaggedMember_Union_Smi_FixedArray::internal_ctor_Tagged_Smi_111e7(&raw mut (*this).line_ends_, Smi::zero());
+        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).id_, Smi::FromInt(script_id));
+        TaggedMember_0049::internal_ctor_T_77_b5e59::<Undefined>(
             &raw mut (*this).eval_from_shared_or_wrapped_arguments_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_Union_Smi_CppGCManagedBase::ctor(&raw mut (*this).eval_from_position_, Smi::zero());
-        TaggedMember_Union_ScopeInfo_Undefined::ctor_Undefined(
+        TaggedMember_Union_Smi_CppGCManagedBase::internal_ctor_Tagged_Smi_111e7(
+            &raw mut (*this).eval_from_position_,
+            Smi::zero(),
+        );
+        TaggedMember_Union_ScopeInfo_Undefined::internal_ctor_T_77_b5e59::<Undefined>(
             &raw mut (*this).eval_from_scope_info_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_0392::ctor_WeakFixedArray(
+        TaggedMember_0392::internal_ctor_T_77_b5e59::<WeakFixedArray>(
             &raw mut (*this).infos_,
             AllocationWitness::roots(witness).empty_weak_fixed_array(),
         );
-        TaggedMember_Union_ArrayList_Undefined::ctor_Undefined(
+        TaggedMember_Union_ArrayList_Undefined::internal_ctor_T_77_b5e59::<Undefined>(
             &raw mut (*this).compiled_lazy_function_positions_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        internal_SmiBitFieldMember_Flags_384b5::ctor(&raw mut (*this).flags_, Script_Flags::new(), kRelaxedStore);
-        TaggedMember_Union_String__Undefined::ctor_Undefined(
+        SmiBitFieldMember::<Script_Flags>::ctor_RelaxedStoreTag(
+            &raw mut (*this).flags_,
+            Script_Flags::new(),
+            kRelaxedStore,
+        );
+        TaggedMember_Union_String__Undefined::internal_ctor_T_77_b5e59::<Undefined>(
             &raw mut (*this).source_url_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_Object::ctor_Undefined(
+        TaggedMember_Object::internal_ctor_T_77_39d19::<Undefined>(
             &raw mut (*this).source_mapping_url_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_Union_String__Undefined::ctor_Undefined(
+        TaggedMember_Union_String__Undefined::internal_ctor_T_77_b5e59::<Undefined>(
             &raw mut (*this).debug_id_,
             AllocationWitness::roots(witness).undefined_value(),
         );
@@ -130,7 +148,7 @@ impl Script {
             &raw mut (*this).host_defined_options_,
             AllocationWitness::roots(witness).empty_fixed_array(),
         );
-        TaggedMember_Union_String__Undefined::ctor_Undefined(
+        TaggedMember_Union_String__Undefined::internal_ctor_T_77_b5e59::<Undefined>(
             &raw mut (*this).source_hash_,
             AllocationWitness::roots(witness).undefined_value(),
         );
@@ -140,104 +158,114 @@ impl Script {
     pub unsafe fn ctor_Tagged_Script(
         this: *mut Self,
         witness: *const AllocationWitness,
-        old_script: Tagged_Script,
-        source: Tagged_String_,
+        old_script: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         script_id: i32,
     ) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).script_map());
-        TaggedMember_Union_String__Undefined::ctor(
+        TaggedMember_Union_String__Undefined::internal_ctor_AllocationWitness_ref_T_e5ded(
             &raw mut (*this).source_,
             witness,
-            Tagged_Union_String__Undefined::new_String_(source),
+            Tagged_Union_String__Undefined::internal_new_T_674_418ab::<String_>(source),
         );
         TaggedMember_Object::ctor_AllocationWitness_ref_Tagged_Object(
             &raw mut (*this).name_,
             witness,
             Self::name(old_script.op_arrow()),
         );
-        TaggedMember_Smi::ctor(&raw mut (*this).line_offset_, Smi::FromInt(Self::line_offset(old_script.op_arrow())));
-        TaggedMember_Smi::ctor(
+        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(
+            &raw mut (*this).line_offset_,
+            Smi::FromInt(Self::line_offset(old_script.op_arrow())),
+        );
+        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(
             &raw mut (*this).column_offset_,
             Smi::FromInt(Self::column_offset(old_script.op_arrow())),
         );
-        TaggedMember_Smi::ctor(
+        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(
             &raw mut (*this).script_type_,
-            Smi::internal_FromEnum_Type_Type_92_bc115(Self::type_(old_script.op_arrow())),
+            Smi::internal_FromEnum_T_92_7a213(Self::type_(old_script.op_arrow())),
         );
-        TaggedMember_Union_Smi_FixedArray::ctor(&raw mut (*this).line_ends_, Smi::zero());
-        TaggedMember_Smi::ctor(&raw mut (*this).id_, Smi::FromInt(script_id));
-        TaggedMember_0049::ctor(
+        TaggedMember_Union_Smi_FixedArray::internal_ctor_Tagged_Smi_111e7(&raw mut (*this).line_ends_, Smi::zero());
+        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).id_, Smi::FromInt(script_id));
+        TaggedMember_0049::internal_ctor_AllocationWitness_ref_T_e5ded(
             &raw mut (*this).eval_from_shared_or_wrapped_arguments_,
             witness,
             Self::eval_from_shared_or_wrapped_arguments(old_script.op_arrow()),
         );
-        TaggedMember_Union_Smi_CppGCManagedBase::ctor(
+        TaggedMember_Union_Smi_CppGCManagedBase::internal_ctor_Tagged_Smi_111e7(
             &raw mut (*this).eval_from_position_,
             Smi::FromInt(Self::eval_from_position(old_script.op_arrow())),
         );
-        TaggedMember_Union_ScopeInfo_Undefined::ctor(
+        TaggedMember_Union_ScopeInfo_Undefined::internal_ctor_AllocationWitness_ref_T_e5ded(
             &raw mut (*this).eval_from_scope_info_,
             witness,
-            (*old_script.op_arrow()).eval_from_scope_info_.load(),
+            (*old_script.op_arrow()).eval_from_scope_info_.internal_load_const_f543d(),
         );
-        TaggedMember_0392::ctor_WeakFixedArray(
+        TaggedMember_0392::internal_ctor_T_77_b5e59::<WeakFixedArray>(
             &raw mut (*this).infos_,
             AllocationWitness::roots(witness).empty_weak_fixed_array(),
         );
-        TaggedMember_Union_ArrayList_Undefined::ctor_Undefined(
+        TaggedMember_Union_ArrayList_Undefined::internal_ctor_T_77_b5e59::<Undefined>(
             &raw mut (*this).compiled_lazy_function_positions_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        internal_SmiBitFieldMember_Flags_384b5::ctor(
+        SmiBitFieldMember::<Script_Flags>::ctor_RelaxedStoreTag(
             &raw mut (*this).flags_,
             Self::flags(old_script.op_arrow()),
             kRelaxedStore,
         );
-        TaggedMember_Union_String__Undefined::ctor_Undefined(
+        TaggedMember_Union_String__Undefined::internal_ctor_T_77_b5e59::<Undefined>(
             &raw mut (*this).source_url_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_Object::ctor_Undefined(
+        TaggedMember_Object::internal_ctor_T_77_39d19::<Undefined>(
             &raw mut (*this).source_mapping_url_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_Union_String__Undefined::ctor_Undefined(
+        TaggedMember_Union_String__Undefined::internal_ctor_T_77_b5e59::<Undefined>(
             &raw mut (*this).debug_id_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_FixedArray::ctor(
+        TaggedMember_FixedArray::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).host_defined_options_,
             witness,
             Self::host_defined_options(old_script.op_arrow()),
         );
-        TaggedMember_Union_String__Undefined::ctor_Undefined(
+        TaggedMember_Union_String__Undefined::internal_ctor_T_77_b5e59::<Undefined>(
             &raw mut (*this).source_hash_,
             AllocationWitness::roots(witness).undefined_value(),
         );
     }
 
     #[inline]
-    pub unsafe fn source(this: *const Self) -> Tagged_Union_String__Undefined { (*this).source_.load() }
+    pub unsafe fn source(this: *const Self) -> Tagged_Union_String__Undefined {
+        (*this).source_.internal_load_const_f543d()
+    }
 
     #[inline]
     pub unsafe fn set_source(this: *mut Self, value: Tagged_Union_String__Undefined, mode: WriteBarrierMode) {
-        TaggedMember_Union_String__Undefined::store(&raw mut (*this).source_, this as *mut HeapObject, value, mode);
+        TaggedMember_Union_String__Undefined::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+            &raw mut (*this).source_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> Tagged_Object { (*this).name_.load() }
+    pub unsafe fn name(this: *const Self) -> Tagged_Object { (*this).name_.internal_load_const_8fdac() }
 
     #[inline]
     pub unsafe fn set_name(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store(&raw mut (*this).name_, this as *mut HeapObject, value, mode);
+        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).name_, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
-    pub unsafe fn line_offset(this: *const Self) -> i32 { (*this).line_offset_.load().value() }
+    pub unsafe fn line_offset(this: *const Self) -> i32 { (*this).line_offset_.internal_load_const_f32e3().value() }
 
     #[inline]
     pub unsafe fn set_line_offset(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).line_offset_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -246,11 +274,11 @@ impl Script {
     }
 
     #[inline]
-    pub unsafe fn column_offset(this: *const Self) -> i32 { (*this).column_offset_.load().value() }
+    pub unsafe fn column_offset(this: *const Self) -> i32 { (*this).column_offset_.internal_load_const_f32e3().value() }
 
     #[inline]
     pub unsafe fn set_column_offset(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).column_offset_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -259,11 +287,11 @@ impl Script {
     }
 
     #[inline]
-    pub unsafe fn type_(this: *const Self) -> Script_Type { (*this).script_type_.load().value() }
+    pub unsafe fn type_(this: *const Self) -> Script_Type { (*this).script_type_.internal_load_const_f32e3().value() }
 
     #[inline]
     pub unsafe fn set_type(this: *mut Self, value: Script_Type) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).script_type_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -272,19 +300,26 @@ impl Script {
     }
 
     #[inline]
-    pub unsafe fn line_ends(this: *const Self) -> Tagged_Union_Smi_FixedArray { (*this).line_ends_.load() }
-
-    #[inline]
-    pub unsafe fn set_line_ends(this: *mut Self, value: Tagged_Union_Smi_FixedArray, mode: WriteBarrierMode) {
-        TaggedMember_Union_Smi_FixedArray::store(&raw mut (*this).line_ends_, this as *mut HeapObject, value, mode);
+    pub unsafe fn line_ends(this: *const Self) -> Tagged_Union_Smi_FixedArray {
+        (*this).line_ends_.internal_load_const_8b84d()
     }
 
     #[inline]
-    pub unsafe fn id(this: *const Self) -> i32 { (*this).id_.load().value() }
+    pub unsafe fn set_line_ends(this: *mut Self, value: Tagged_Union_Smi_FixedArray, mode: WriteBarrierMode) {
+        TaggedMember_Union_Smi_FixedArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+            &raw mut (*this).line_ends_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn id(this: *const Self) -> i32 { (*this).id_.internal_load_const_f32e3().value() }
 
     #[inline]
     pub unsafe fn set_id(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).id_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -293,17 +328,19 @@ impl Script {
     }
 
     #[inline]
-    pub unsafe fn eval_from_shared_or_wrapped_arguments(this: *const Self) -> Tagged_e64c {
-        (*this).eval_from_shared_or_wrapped_arguments_.load()
+    pub unsafe fn eval_from_shared_or_wrapped_arguments(
+        this: *const Self,
+    ) -> internal_Tagged_351e1<Union_FixedArray_8262, Tagged_HeapObject> {
+        (*this).eval_from_shared_or_wrapped_arguments_.internal_load_const_f543d()
     }
 
     #[inline]
     pub unsafe fn set_eval_from_shared_or_wrapped_arguments(
         this: *mut Self,
-        value: Tagged_e64c,
+        value: internal_Tagged_351e1<Union_FixedArray_8262, Tagged_HeapObject>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_0049::store(
+        TaggedMember_0049::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).eval_from_shared_or_wrapped_arguments_,
             this as *mut HeapObject,
             value,
@@ -312,38 +349,60 @@ impl Script {
     }
 
     #[inline]
-    pub unsafe fn wasm_breakpoint_infos(this: *const Self) -> Tagged_FixedArray {
-        Cast_FixedArray_c33d(Self::eval_from_shared_or_wrapped_arguments(this), SourceLocation::CurrentIfDebug())
+    pub unsafe fn wasm_breakpoint_infos(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+        internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_8262, FixedArray>(
+            Self::eval_from_shared_or_wrapped_arguments(this),
+            SourceLocation::CurrentIfDebug(),
+        )
     }
 
     #[inline]
-    pub unsafe fn set_wasm_breakpoint_infos(this: *mut Self, value: Tagged_FixedArray, mode: WriteBarrierMode) {
-        Self::set_eval_from_shared_or_wrapped_arguments(this, Tagged_e64c::new_FixedArray(value), mode);
+    pub unsafe fn set_wasm_breakpoint_infos(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::set_eval_from_shared_or_wrapped_arguments(
+            this,
+            internal_Tagged_351e1::<Union_FixedArray_8262, Tagged_HeapObject>::internal_new_T_674_418ab::<FixedArray>(
+                value,
+            ),
+            mode,
+        );
     }
 
     #[inline]
     pub unsafe fn wasm_managed_native_module(this: *const Self) -> Tagged_Object {
-        (*this).eval_from_position_.load().base
+        (*this).eval_from_position_.internal_load_const_8b84d().base
     }
 
     #[inline]
-    pub unsafe fn wasm_weak_instance_list(this: *const Self) -> Tagged_WeakArrayList {
-        Cast_WeakArrayList_d4e8((*this).infos_.load(), SourceLocation::CurrentIfDebug())
+    pub unsafe fn wasm_weak_instance_list(
+        this: *const Self,
+    ) -> internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject> {
+        internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<WeakFixedArray, WeakArrayList>, WeakArrayList>(
+            (*this).infos_.internal_load_const_f543d(),
+            SourceLocation::CurrentIfDebug(),
+        )
     }
 
     #[inline]
-    pub unsafe fn set_wasm_weak_instance_list(this: *mut Self, value: Tagged_WeakArrayList, mode: WriteBarrierMode) {
-        TaggedMember_0392::store(
+    pub unsafe fn set_wasm_weak_instance_list(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_0392::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).infos_,
             this as *mut HeapObject,
-            Tagged_efc8::new_WeakArrayList(value),
+            Tagged_efc8::internal_new_T_674_418ab::<WeakArrayList>(value),
             mode,
         );
     }
 
     #[inline]
     pub unsafe fn is_wrapped(this: *const Self) -> bool {
-        let is_wrapped: bool = Self::compilation_kind(this) == script_compilation_kind::kWrapped;
+        let is_wrapped = Self::compilation_kind(this) == script_compilation_kind::kWrapped;
         is_wrapped
     }
 
@@ -375,52 +434,78 @@ impl Script {
     }
 
     #[inline]
-    pub unsafe fn set_wrapped_arguments(this: *mut Self, value: Tagged_FixedArray, mode: WriteBarrierMode) {
-        Self::set_eval_from_shared_or_wrapped_arguments(this, Tagged_e64c::new_FixedArray(value), mode);
+    pub unsafe fn set_wrapped_arguments(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::set_eval_from_shared_or_wrapped_arguments(
+            this,
+            internal_Tagged_351e1::<Union_FixedArray_8262, Tagged_HeapObject>::internal_new_T_674_418ab::<FixedArray>(
+                value,
+            ),
+            mode,
+        );
     }
 
     #[inline]
-    pub unsafe fn wrapped_arguments(this: *const Self) -> Tagged_FixedArray {
-        Cast_FixedArray_c33d(Self::eval_from_shared_or_wrapped_arguments(this), SourceLocation::CurrentIfDebug())
+    pub unsafe fn wrapped_arguments(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+        internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_8262, FixedArray>(
+            Self::eval_from_shared_or_wrapped_arguments(this),
+            SourceLocation::CurrentIfDebug(),
+        )
     }
 
     #[inline]
     pub unsafe fn eval_from_position(this: *const Self) -> i32 {
-        Cast_Smi_aa09((*this).eval_from_position_.load(), SourceLocation::CurrentIfDebug()).value()
+        internal_Cast_T_SourceLocation_520_16ead::<internal_Union_e13b5<Smi, CppGCManagedBase>>(
+            (*this).eval_from_position_.internal_load_const_8b84d(),
+            SourceLocation::CurrentIfDebug(),
+        )
+        .value()
     }
 
     #[inline]
     pub unsafe fn set_eval_from_position(this: *mut Self, value: i32) {
-        TaggedMember_Union_Smi_CppGCManagedBase::store(
+        TaggedMember_Union_Smi_CppGCManagedBase::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).eval_from_position_,
             this as *mut HeapObject,
-            Tagged_Union_Smi_CppGCManagedBase::new_Smi(Smi::FromInt(value)),
+            Tagged_Union_Smi_CppGCManagedBase::internal_new_Tagged_Smi_674_36c61(Smi::FromInt(value)),
             UPDATE_WRITE_BARRIER,
         );
     }
 
     #[inline]
     pub unsafe fn eval_from_scope_info(this: *const Self) -> Tagged_Object {
-        Tagged_Object::new_TaggedImpl_1_usize((*this).eval_from_scope_info_.load().base.base)
+        Tagged_Object::new_TaggedImpl_1_usize((*this).eval_from_scope_info_.internal_load_const_f543d().base.base)
     }
 
     #[inline]
     pub unsafe fn has_eval_from_scope_info(this: *const Self) -> bool { IsScopeInfo(Self::eval_from_scope_info(this)) }
 
     #[inline]
-    pub unsafe fn infos(this: *const Self) -> Tagged_WeakFixedArray {
+    pub unsafe fn infos(this: *const Self) -> internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject> {
         if Self::type_(this) == script_type::kWasm {
-            return Tagged_WeakFixedArray::new_ReadOnly_WeakFixedArray(GetReadOnlyRoots().empty_weak_fixed_array());
+            return internal_Tagged_c3d49::<WeakFixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<
+                WeakFixedArray,
+            >(GetReadOnlyRoots().empty_weak_fixed_array());
         }
-        Cast_WeakFixedArray_22fa((*this).infos_.load(), SourceLocation::CurrentIfDebug())
+        internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<WeakFixedArray, WeakArrayList>, WeakFixedArray>(
+            (*this).infos_.internal_load_const_f543d(),
+            SourceLocation::CurrentIfDebug(),
+        )
     }
 
     #[inline]
-    pub unsafe fn set_infos(this: *mut Self, value: Tagged_WeakFixedArray, mode: WriteBarrierMode) {
-        TaggedMember_0392::store(
+    pub unsafe fn set_infos(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_0392::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).infos_,
             this as *mut HeapObject,
-            Tagged_efc8::new_WeakFixedArray(value),
+            Tagged_efc8::internal_new_T_674_418ab::<WeakFixedArray>(value),
             mode,
         );
     }
@@ -438,12 +523,12 @@ impl Script {
         // Use a relaxed load since background compile threads read the
         // {compilation_kind()} while the foreground thread might update e.g. the
         // {origin_options}.
-        internal_SmiBitFieldMember_Flags_384b5::Relaxed_Load(&raw const (*this).flags_)
+        SmiBitFieldMember::<Script_Flags>::internal_Relaxed_Load_const_ed492(&raw const (*this).flags_)
     }
 
     #[inline]
     pub unsafe fn set_flags(this: *mut Self, new_flags: Script_Flags) {
-        internal_SmiBitFieldMember_Flags_384b5::Relaxed_Store(&raw mut (*this).flags_, new_flags);
+        SmiBitFieldMember::<Script_Flags>::internal_Relaxed_Store_Flags_b40c1(&raw mut (*this).flags_, new_flags);
     }
 
     #[inline]
@@ -508,7 +593,7 @@ impl Script {
 
     #[inline]
     pub unsafe fn compiled_lazy_function_positions(this: *const Self) -> Tagged_Union_ArrayList_Undefined {
-        (*this).compiled_lazy_function_positions_.load()
+        (*this).compiled_lazy_function_positions_.internal_load_const_f543d()
     }
 
     #[inline]
@@ -517,7 +602,7 @@ impl Script {
         value: Tagged_Union_ArrayList_Undefined,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Union_ArrayList_Undefined::store(
+        TaggedMember_Union_ArrayList_Undefined::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).compiled_lazy_function_positions_,
             this as *mut HeapObject,
             value,
@@ -526,43 +611,77 @@ impl Script {
     }
 
     #[inline]
-    pub unsafe fn source_url(this: *const Self) -> Tagged_Union_String__Undefined { (*this).source_url_.load() }
+    pub unsafe fn source_url(this: *const Self) -> Tagged_Union_String__Undefined {
+        (*this).source_url_.internal_load_const_f543d()
+    }
 
     #[inline]
     pub unsafe fn set_source_url(this: *mut Self, value: Tagged_Union_String__Undefined, mode: WriteBarrierMode) {
-        TaggedMember_Union_String__Undefined::store(&raw mut (*this).source_url_, this as *mut HeapObject, value, mode);
+        TaggedMember_Union_String__Undefined::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+            &raw mut (*this).source_url_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 
     #[inline]
-    pub unsafe fn source_mapping_url(this: *const Self) -> Tagged_Object { (*this).source_mapping_url_.load() }
+    pub unsafe fn source_mapping_url(this: *const Self) -> Tagged_Object {
+        (*this).source_mapping_url_.internal_load_const_8fdac()
+    }
 
     #[inline]
     pub unsafe fn set_source_mapping_url(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store(&raw mut (*this).source_mapping_url_, this as *mut HeapObject, value, mode);
+        TaggedMember_Object::store_Tagged_Object(
+            &raw mut (*this).source_mapping_url_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 
     #[inline]
-    pub unsafe fn debug_id(this: *const Self) -> Tagged_Union_String__Undefined { (*this).debug_id_.load() }
+    pub unsafe fn debug_id(this: *const Self) -> Tagged_Union_String__Undefined {
+        (*this).debug_id_.internal_load_const_f543d()
+    }
 
     #[inline]
     pub unsafe fn set_debug_id(this: *mut Self, value: Tagged_Union_String__Undefined, mode: WriteBarrierMode) {
-        TaggedMember_Union_String__Undefined::store(&raw mut (*this).debug_id_, this as *mut HeapObject, value, mode);
+        TaggedMember_Union_String__Undefined::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+            &raw mut (*this).debug_id_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 
     #[inline]
-    pub unsafe fn host_defined_options(this: *const Self) -> Tagged_FixedArray { (*this).host_defined_options_.load() }
-
-    #[inline]
-    pub unsafe fn set_host_defined_options(this: *mut Self, value: Tagged_FixedArray, mode: WriteBarrierMode) {
-        TaggedMember_FixedArray::store(&raw mut (*this).host_defined_options_, this as *mut HeapObject, value, mode);
+    pub unsafe fn host_defined_options(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+        (*this).host_defined_options_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn source_hash(this: *const Self) -> Tagged_Union_String__Undefined { (*this).source_hash_.load() }
+    pub unsafe fn set_host_defined_options(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_FixedArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).host_defined_options_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn source_hash(this: *const Self) -> Tagged_Union_String__Undefined {
+        (*this).source_hash_.internal_load_const_f543d()
+    }
 
     #[inline]
     pub unsafe fn set_source_hash(this: *mut Self, value: Tagged_Union_String__Undefined, mode: WriteBarrierMode) {
-        TaggedMember_Union_String__Undefined::store(
+        TaggedMember_Union_String__Undefined::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).source_hash_,
             this as *mut HeapObject,
             value,
@@ -572,45 +691,55 @@ impl Script {
 
     #[inline]
     pub unsafe fn has_line_ends(this: *const Self) -> bool {
-        Self::line_ends(this).base.base.op_ne_1_usize(Smi::zero().base)
+        Self::line_ends(this).base.base.op_ne::<1>(Smi::zero().base)
     }
 
     // static
     #[inline]
-    pub unsafe fn InitLineEnds(isolate: *mut Isolate, script: DirectHandle_Script) {
-        if Self::has_line_ends(script.op_arrow().op_arrow().op_arrow()) {
+    pub unsafe fn InitLineEnds(isolate: *mut Isolate, script: DirectHandle<Self>) {
+        if Self::has_line_ends(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             return;
         }
         Self::InitLineEndsInternal_Isolate(isolate, script);
     }
 
     pub unsafe fn set_wasm_managed_native_module(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Union_Smi_CppGCManagedBase::store(
+        TaggedMember_Union_Smi_CppGCManagedBase::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).eval_from_position_,
             this as *mut HeapObject,
-            Cast_6d92(value, SourceLocation::CurrentIfDebug()),
+            internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Smi, CppGCManagedBase>>(
+                value,
+                SourceLocation::CurrentIfDebug(),
+            ),
             mode,
         );
     }
 
-    pub unsafe fn wasm_native_module(this: *const Self) -> CppGCManaged_NativeModule_Ptr {
-        CppGCManaged_NativeModule::ptr(
-            Cast_245a(Self::wasm_managed_native_module(this), SourceLocation::CurrentIfDebug()).op_arrow(),
+    pub unsafe fn wasm_native_module(this: *const Self) -> CppGCManaged_Ptr<NativeModule> {
+        CppGCManaged::<NativeModule>::ptr::<{ TypeIdForManaged::<NativeModule>::internal_value_51f52 }>(
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<CppGCManaged<NativeModule>>(
+                Self::wasm_managed_native_module(this),
+                SourceLocation::CurrentIfDebug(),
+            )
+            .op_arrow(),
         )
     }
 
     pub unsafe fn has_wasm_breakpoint_infos(this: *const Self) -> bool {
         Self::type_(this) == script_type::kWasm
-            && *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*Self::wasm_breakpoint_infos(this).op_arrow()).base.base,
+            && *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                Self::wasm_breakpoint_infos(this).op_arrow() as *const FixedArrayBase,
             )) > 0
     }
 
     pub unsafe fn set_eval_from_scope_info(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Union_ScopeInfo_Undefined::store(
+        TaggedMember_Union_ScopeInfo_Undefined::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).eval_from_scope_info_,
             this as *mut HeapObject,
-            Cast_6041(value, SourceLocation::CurrentIfDebug()),
+            internal_Cast_Tagged_Object_SourceLocation_520_b46eb::<internal_Union_e13b5<ScopeInfo, Undefined>>(
+                value,
+                SourceLocation::CurrentIfDebug(),
+            ),
             mode,
         );
     }
@@ -620,30 +749,52 @@ impl Script {
         if !IsString(src) {
             return true;
         }
-        let src_str = Cast_String__Object_Tagged(src, SourceLocation::CurrentIfDebug());
+        let src_str =
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(src, SourceLocation::CurrentIfDebug());
         if !StringShape::new_Tagged_String_(src_str).IsExternal() {
             return true;
         }
         if String_::IsOneByteRepresentation(src_str.op_arrow()) {
-            return !ExternalOneByteString::resource(Cast_0a4b(src, SourceLocation::CurrentIfDebug()).op_arrow())
-                .is_null();
+            return !ExternalOneByteString::resource(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<ExternalOneByteString>(
+                    src,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
+            )
+            .is_null();
         } else if String_::IsTwoByteRepresentation(src_str.op_arrow()) {
-            return !ExternalTwoByteString::resource(Cast_938b(src, SourceLocation::CurrentIfDebug()).op_arrow())
-                .is_null();
+            return !ExternalTwoByteString::resource(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<ExternalTwoByteString>(
+                    src,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
+            )
+            .is_null();
         }
         true
     }
 
     pub unsafe fn HasSourceURLComment(this: *const Self) -> bool {
         IsString_Tagged_HeapObject(Self::source_url(this).base)
-            && String_::length(Cast_String__c240(Self::source_url(this), SourceLocation::CurrentIfDebug()).op_arrow())
-                != 0
+            && String_::length(
+                internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+                    Self::source_url(this),
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
+            ) != 0
     }
 
     pub unsafe fn HasSourceMappingURLComment(this: *const Self) -> bool {
         IsString(Self::source_mapping_url(this))
             && String_::length(
-                Cast_String__Object_Tagged(Self::source_mapping_url(this), SourceLocation::CurrentIfDebug()).op_arrow(),
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                    Self::source_mapping_url(this),
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
             ) != 0
     }
 
@@ -651,7 +802,13 @@ impl Script {
         // TODO(v8:12051): A more robust detection, e.g. with a dedicated sentinel
         // value.
         IsUndefined_Tagged_HeapObject(Self::source(this).base)
-            || String_::length(Cast_String__c240(Self::source(this), SourceLocation::CurrentIfDebug()).op_arrow()) == 0
+            || String_::length(
+                internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+                    Self::source(this),
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
+            ) == 0
     }
 }
 
@@ -690,49 +847,57 @@ pub unsafe fn ToString_CompilationKind(type_: Script_CompilationKind) -> *const 
 
 impl Script {
     pub unsafe fn FindSharedFunctionInfo_Isolate(
-        script: DirectHandle_Script,
+        script: DirectHandle<Self>,
         isolate: *mut Isolate,
         function_literal: *mut FunctionLiteral,
-    ) -> MaybeHandle_SharedFunctionInfo {
+    ) -> MaybeHandle<SharedFunctionInfo> {
         let function_literal_id = FunctionLiteral::function_literal_id(function_literal);
         let _cmp = CmpGEImpl_i32_i32(function_literal_id, 0);
         rt::check!(_cmp, V8_Fatal, c"function_literal_id >= 0");
         let _cmp = CmpLTImpl_u32_u32(
             function_literal_id as u32,
-            *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*Self::infos(script.op_arrow().op_arrow().op_arrow()).op_arrow()).base.base,
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                Self::infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
+                    as *const FixedArrayBase,
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"static_cast<uint32_t>(function_literal_id) < script->infos()->ulength().value()");
-        let shared = TaggedArrayBase_WeakFixedArray_MaybeObject::get_AcquireLoadTag(
-            Self::infos(script.op_arrow().op_arrow().op_arrow()).op_arrow()
+        let shared = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_AcquireLoadTag_const_546b8(
+            Self::infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
                 as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
             function_literal_id as u32,
             kAcquireLoad,
         );
         let mut heap_object = Tagged_HeapObject::new();
-        if !shared.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object)
+        if !shared
+            .base
+            .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+                &raw mut heap_object,
+            )
             || IsUndefined_Tagged_HeapObject(heap_object)
         {
-            return MaybeHandle_SharedFunctionInfo::new();
+            return MaybeHandle::<SharedFunctionInfo>::new();
         }
-        let result = Handle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
-            Cast_d483(heap_object, SourceLocation::CurrentIfDebug()),
+        let result = Handle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_8d6f3(
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
+                heap_object,
+                SourceLocation::CurrentIfDebug(),
+            ),
             isolate,
         );
-        rt::check!(Is_1cb5(result.op_deref()), V8_Fatal, c"Is<SharedFunctionInfo>(*result)");
-        let _cmp = CmpEQImpl_i32_i32(
-            SharedFunctionInfo::StartPosition(result.op_arrow().op_arrow()),
+        rt::check!(Is_1cb5(result.internal_op_deref_const_a21ff()), V8_Fatal, c"Is<SharedFunctionInfo>(*result)");
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            SharedFunctionInfo::StartPosition(result.internal_op_arrow_const_e867b().op_arrow()),
             FunctionLiteral::start_position(function_literal),
         );
         rt::check!(_cmp, V8_Fatal, c"result->StartPosition() == function_literal->start_position()");
-        let _cmp = CmpEQImpl_i32_i32(
-            SharedFunctionInfo::EndPosition(result.op_arrow().op_arrow()),
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            SharedFunctionInfo::EndPosition(result.internal_op_arrow_const_e867b().op_arrow()),
             FunctionLiteral::end_position(function_literal),
         );
         rt::check!(_cmp, V8_Fatal, c"result->EndPosition() == function_literal->end_position()");
-        let _cmp = CmpEQImpl_i32_i32(
-            SharedFunctionInfo::function_literal_id(result.op_arrow().op_arrow(), kRelaxedLoad),
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            SharedFunctionInfo::function_literal_id(result.internal_op_arrow_const_e867b().op_arrow(), kRelaxedLoad),
             FunctionLiteral::function_literal_id(function_literal),
         );
         rt::check!(
@@ -740,64 +905,72 @@ impl Script {
             V8_Fatal,
             c"result->function_literal_id(kRelaxedLoad) == function_literal->function_literal_id()"
         );
-        let _cmp = CmpEQImpl_3f9d(
-            SharedFunctionInfo::syntax_kind(result.op_arrow().op_arrow()),
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+            SharedFunctionInfo::syntax_kind(result.internal_op_arrow_const_e867b().op_arrow()),
             FunctionLiteral::syntax_kind(function_literal),
         );
         rt::check!(_cmp, V8_Fatal, c"result->syntax_kind() == function_literal->syntax_kind()");
-        let _cmp = CmpEQImpl_FunctionKind_FunctionKind(
-            SharedFunctionInfo::kind(result.op_arrow().op_arrow()),
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+            SharedFunctionInfo::kind(result.internal_op_arrow_const_e867b().op_arrow()),
             FunctionLiteral::kind(function_literal),
         );
         rt::check!(_cmp, V8_Fatal, c"result->kind() == function_literal->kind()");
         FunctionLiteral::set_shared_function_info(function_literal, result);
-        MaybeHandle_SharedFunctionInfo::new_SharedFunctionInfo(result)
+        MaybeHandle::<SharedFunctionInfo>::new_T_39::<SharedFunctionInfo>(result)
     }
 
     pub unsafe fn FindSharedFunctionInfo_LocalIsolate(
-        script: DirectHandle_Script,
+        script: DirectHandle<Self>,
         isolate: *mut LocalIsolate,
         function_literal: *mut FunctionLiteral,
-    ) -> MaybeHandle_SharedFunctionInfo {
+    ) -> MaybeHandle<SharedFunctionInfo> {
         let function_literal_id = FunctionLiteral::function_literal_id(function_literal);
         let _cmp = CmpGEImpl_i32_i32(function_literal_id, 0);
         rt::check!(_cmp, V8_Fatal, c"function_literal_id >= 0");
         let _cmp = CmpLTImpl_u32_u32(
             function_literal_id as u32,
-            *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*Self::infos(script.op_arrow().op_arrow().op_arrow()).op_arrow()).base.base,
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                Self::infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
+                    as *const FixedArrayBase,
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"static_cast<uint32_t>(function_literal_id) < script->infos()->ulength().value()");
-        let shared = TaggedArrayBase_WeakFixedArray_MaybeObject::get_AcquireLoadTag(
-            Self::infos(script.op_arrow().op_arrow().op_arrow()).op_arrow()
+        let shared = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_AcquireLoadTag_const_546b8(
+            Self::infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
                 as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
             function_literal_id as u32,
             kAcquireLoad,
         );
         let mut heap_object = Tagged_HeapObject::new();
-        if !shared.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object)
+        if !shared
+            .base
+            .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+                &raw mut heap_object,
+            )
             || IsUndefined_Tagged_HeapObject(heap_object)
         {
-            return MaybeHandle_SharedFunctionInfo::new();
+            return MaybeHandle::<SharedFunctionInfo>::new();
         }
-        let result = Handle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_LocalIsolate_ptr(
-            Cast_d483(heap_object, SourceLocation::CurrentIfDebug()),
+        let result = Handle::<SharedFunctionInfo>::new_T_LocalIsolate_ptr(
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
+                heap_object,
+                SourceLocation::CurrentIfDebug(),
+            ),
             isolate,
         );
-        rt::check!(Is_1cb5(result.op_deref()), V8_Fatal, c"Is<SharedFunctionInfo>(*result)");
-        let _cmp = CmpEQImpl_i32_i32(
-            SharedFunctionInfo::StartPosition(result.op_arrow().op_arrow()),
+        rt::check!(Is_1cb5(result.internal_op_deref_const_a21ff()), V8_Fatal, c"Is<SharedFunctionInfo>(*result)");
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            SharedFunctionInfo::StartPosition(result.internal_op_arrow_const_e867b().op_arrow()),
             FunctionLiteral::start_position(function_literal),
         );
         rt::check!(_cmp, V8_Fatal, c"result->StartPosition() == function_literal->start_position()");
-        let _cmp = CmpEQImpl_i32_i32(
-            SharedFunctionInfo::EndPosition(result.op_arrow().op_arrow()),
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            SharedFunctionInfo::EndPosition(result.internal_op_arrow_const_e867b().op_arrow()),
             FunctionLiteral::end_position(function_literal),
         );
         rt::check!(_cmp, V8_Fatal, c"result->EndPosition() == function_literal->end_position()");
-        let _cmp = CmpEQImpl_i32_i32(
-            SharedFunctionInfo::function_literal_id(result.op_arrow().op_arrow(), kRelaxedLoad),
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            SharedFunctionInfo::function_literal_id(result.internal_op_arrow_const_e867b().op_arrow(), kRelaxedLoad),
             FunctionLiteral::function_literal_id(function_literal),
         );
         rt::check!(
@@ -805,18 +978,18 @@ impl Script {
             V8_Fatal,
             c"result->function_literal_id(kRelaxedLoad) == function_literal->function_literal_id()"
         );
-        let _cmp = CmpEQImpl_3f9d(
-            SharedFunctionInfo::syntax_kind(result.op_arrow().op_arrow()),
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+            SharedFunctionInfo::syntax_kind(result.internal_op_arrow_const_e867b().op_arrow()),
             FunctionLiteral::syntax_kind(function_literal),
         );
         rt::check!(_cmp, V8_Fatal, c"result->syntax_kind() == function_literal->syntax_kind()");
-        let _cmp = CmpEQImpl_FunctionKind_FunctionKind(
-            SharedFunctionInfo::kind(result.op_arrow().op_arrow()),
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+            SharedFunctionInfo::kind(result.internal_op_arrow_const_e867b().op_arrow()),
             FunctionLiteral::kind(function_literal),
         );
         rt::check!(_cmp, V8_Fatal, c"result->kind() == function_literal->kind()");
         FunctionLiteral::set_shared_function_info(function_literal, result);
-        MaybeHandle_SharedFunctionInfo::new_SharedFunctionInfo(result)
+        MaybeHandle::<SharedFunctionInfo>::new_T_39::<SharedFunctionInfo>(result)
     }
 }
 
@@ -825,56 +998,76 @@ impl Script_Iterator_ {
         *(*this).iterator_() = WeakArrayList_Iterator_::new(Heap::script_list(Isolate::heap(isolate)));
     }
 
-    pub unsafe fn Next(this: *mut Self) -> Tagged_Script {
+    pub unsafe fn Next(this: *mut Self) -> internal_Tagged_c3d49<Script, Tagged_HeapObject> {
         let o = Tagged_Object::new_TaggedImpl_1_usize(WeakArrayList_Iterator_::Next((*this).iterator_()).base);
-        if o.base.op_ne_1_usize(Tagged_Object::new().base) {
-            return Cast_Script_Object_Tagged(o, SourceLocation::CurrentIfDebug());
+        if o.base.op_ne::<1>(Tagged_Object::new().base) {
+            return internal_Cast_Tagged_Object_SourceLocation_520_19179::<Script>(o, SourceLocation::CurrentIfDebug());
         }
-        Tagged_Script::new()
+        internal_Tagged_c3d49::<Script, Tagged_HeapObject>::new()
     }
 }
 
 impl Script {
     // static
-    pub unsafe fn GetEvalPosition(isolate: *mut Isolate, script: DirectHandle_Script) -> i32 {
-        let mut position = Self::eval_from_position(script.op_arrow().op_arrow().op_arrow());
+    pub unsafe fn GetEvalPosition(isolate: *mut Isolate, script: DirectHandle<Self>) -> i32 {
+        let mut position = Self::eval_from_position(script.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         if position < 0 {
             // Due to laziness, the position may not have been translated from code
             // offset yet, which would be encoded as negative integer. In that case,
             // translate and set the position.
-            if !Self::has_eval_from_shared(script.op_arrow().op_arrow().op_arrow()) {
+            if !Self::has_eval_from_shared(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                 position = 0;
             } else {
-                let shared = DirectHandle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
-                    Self::eval_from_shared(script.op_arrow().op_arrow().op_arrow()),
+                let shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
+                    Self::eval_from_shared(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     isolate,
                 );
                 SharedFunctionInfo::EnsureSourcePositionsAvailable(isolate, shared);
                 position = AbstractCode::SourcePosition(
-                    SharedFunctionInfo::abstract_code(shared.op_arrow().op_arrow().op_arrow(), isolate).op_arrow(),
+                    SharedFunctionInfo::abstract_code(
+                        shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                        isolate,
+                    )
+                    .op_arrow(),
                     isolate,
                     position.wrapping_neg(),
                 );
             }
-            Self::set_eval_from_position(script.op_arrow().op_arrow().op_arrow(), position);
+            Self::set_eval_from_position(script.op_arrow().internal_op_arrow_const_e867b().op_arrow(), position);
         }
         position
     }
 
-    pub unsafe fn set_eval_from_shared(this: *mut Self, shared: Tagged_SharedFunctionInfo, mode: WriteBarrierMode) {
-        Self::set_eval_from_shared_or_wrapped_arguments(this, Tagged_e64c::new_SharedFunctionInfo(shared), mode);
+    pub unsafe fn set_eval_from_shared(
+        this: *mut Self,
+        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::set_eval_from_shared_or_wrapped_arguments(
+            this,
+            internal_Tagged_351e1::<Union_FixedArray_8262, Tagged_HeapObject>::internal_new_T_674_418ab::<
+                SharedFunctionInfo,
+            >(shared),
+            mode,
+        );
     }
 
-    pub unsafe fn eval_from_shared(this: *const Self) -> Tagged_SharedFunctionInfo {
-        Cast_3383(Self::eval_from_shared_or_wrapped_arguments(this), SourceLocation::CurrentIfDebug())
+    pub unsafe fn eval_from_shared(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+        internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_8262, SharedFunctionInfo>(
+            Self::eval_from_shared_or_wrapped_arguments(this),
+            SourceLocation::CurrentIfDebug(),
+        )
     }
 
-    pub unsafe fn GetEvalOrigin(this: *mut Self) -> Tagged_Script {
-        let mut origin_script = Tagged_Script::new_Script_ptr(this);
+    pub unsafe fn GetEvalOrigin(this: *mut Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+        let mut origin_script = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
         while Self::has_eval_from_shared(origin_script.op_arrow()) {
             let maybe_script = SharedFunctionInfo::script(Self::eval_from_shared(origin_script.op_arrow()).op_arrow());
             rt::check!(IsScript_Tagged_HeapObject(maybe_script), V8_Fatal, c"IsScript(maybe_script)");
-            origin_script = Cast_Script_HeapObject_Tagged(maybe_script, SourceLocation::CurrentIfDebug());
+            origin_script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Self>(
+                maybe_script,
+                SourceLocation::CurrentIfDebug(),
+            );
         }
         origin_script
     }
@@ -882,102 +1075,87 @@ impl Script {
     pub unsafe fn GetLineEnds(
         ret: *mut SmallVector_i32_32,
         this: *const Self,
-        no_gc: *const DisallowGarbageCollection,
+        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
         let src_obj = Tagged_Object::new_TaggedImpl_1_usize(Self::source(this).base.base);
         if IsString(src_obj) {
             String_::CalculateLineEndsVector(
                 ret,
-                Cast_String__Object_Tagged(src_obj, SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                    src_obj,
+                    SourceLocation::CurrentIfDebug(),
+                ),
                 true,
                 no_gc,
             );
             return;
         }
         *ret = rt::zeroed!(SmallVector_i32_32);
-        SmallVector_i32_32::ctor(ret);
+        SmallVector_i32_32::ctor::<{ base_kInlineSize_ac348 }>(ret);
     }
 
-    pub unsafe fn InitLineEndsInternal_Isolate(isolate: *mut Isolate, script: DirectHandle_Script) {
-        let src_obj =
-            Tagged_Object::new_TaggedImpl_1_usize(Self::source(script.op_arrow().op_arrow().op_arrow()).base.base);
+    pub unsafe fn InitLineEndsInternal_Isolate(isolate: *mut Isolate, script: DirectHandle<Self>) {
+        let src_obj = Tagged_Object::new_TaggedImpl_1_usize(
+            Self::source(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base,
+        );
         if !IsString(src_obj) {
             Self::set_line_ends(
-                script.op_arrow().op_arrow().op_arrow(),
-                Tagged_Union_Smi_FixedArray::new_ReadOnly_FixedArray(
+                script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                Tagged_Union_Smi_FixedArray::internal_new_T_674_d916f::<FixedArray>(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).empty_fixed_array(),
                 ),
                 UPDATE_WRITE_BARRIER,
             );
         } else {
-            let src = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
-                Cast_String__Object_Tagged(src_obj, SourceLocation::CurrentIfDebug()),
+            let src = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                    src_obj,
+                    SourceLocation::CurrentIfDebug(),
+                ),
                 isolate,
             );
-            let array = DirectHandle_FixedArray::new_FixedArray(String_::CalculateLineEnds_Isolate(isolate, src, true));
+            let array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(String_::CalculateLineEnds_Isolate(
+                isolate, src, true,
+            ));
             Self::set_line_ends(
-                script.op_arrow().op_arrow().op_arrow(),
-                Tagged_Union_Smi_FixedArray::new_FixedArray(array.op_deref()),
-                UPDATE_WRITE_BARRIER,
-            );
-        }
-    }
-
-    pub unsafe fn InitLineEndsInternal_LocalIsolate(isolate: *mut LocalIsolate, script: DirectHandle_Script) {
-        let src_obj =
-            Tagged_Object::new_TaggedImpl_1_usize(Self::source(script.op_arrow().op_arrow().op_arrow()).base.base);
-        if !IsString(src_obj) {
-            Self::set_line_ends(
-                script.op_arrow().op_arrow().op_arrow(),
-                Tagged_Union_Smi_FixedArray::new_ReadOnly_FixedArray(
-                    ReadOnlyRoots::new_LocalIsolate_ptr(isolate).empty_fixed_array(),
+                script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                Tagged_Union_Smi_FixedArray::internal_new_T_674_97d97::<FixedArray>(
+                    array.internal_op_deref_const_6bcd5(),
                 ),
                 UPDATE_WRITE_BARRIER,
             );
-        } else {
-            let src = DirectHandle_String_::new_Tagged_String__LocalIsolate_ptr(
-                Cast_String__Object_Tagged(src_obj, SourceLocation::CurrentIfDebug()),
-                isolate,
-            );
-            let array =
-                DirectHandle_FixedArray::new_FixedArray(String_::CalculateLineEnds_LocalIsolate(isolate, src, true));
-            Self::set_line_ends(
-                script.op_arrow().op_arrow().op_arrow(),
-                Tagged_Union_Smi_FixedArray::new_FixedArray(array.op_deref()),
-                UPDATE_WRITE_BARRIER,
-            );
         }
     }
 
-    pub unsafe fn SetSource(isolate: *mut Isolate, script: DirectHandle_Script, source: DirectHandle_String_) {
+    pub unsafe fn SetSource(isolate: *mut Isolate, script: DirectHandle<Self>, source: DirectHandle<String_>) {
         Self::set_source(
-            script.op_arrow().op_arrow().op_arrow(),
-            Tagged_Union_String__Undefined::new_String_(source.op_deref()),
+            script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Union_String__Undefined::internal_new_T_674_418ab::<String_>(source.internal_op_deref_const_6bcd5()),
             UPDATE_WRITE_BARRIER,
         );
         if Isolate::NeedsSourcePositions(isolate) {
             Self::InitLineEnds(isolate, script);
-        } else if Self::line_ends(script.op_arrow().op_arrow().op_arrow())
+        } else if Self::line_ends(script.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             .base
             .base
-            .op_eq_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).empty_fixed_array().base.base.base)
+            .op_eq::<1>(ReadOnlyRoots::new_Isolate_ptr(isolate).empty_fixed_array().base.base.base)
         {
             Self::set_line_ends(
-                script.op_arrow().op_arrow().op_arrow(),
-                Tagged_Union_Smi_FixedArray::new_Smi(Smi::zero()),
+                script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                Tagged_Union_Smi_FixedArray::internal_new_Tagged_Smi_674_36c61(Smi::zero()),
                 UPDATE_WRITE_BARRIER,
             );
         }
     }
 
     pub unsafe fn GetPositionInfo_DirectHandle_Script(
-        script: DirectHandle_Script,
+        script: DirectHandle<Self>,
         position: i32,
         info: *mut Script_PositionInfo,
         offset_flag: Script_OffsetFlag,
     ) -> bool {
         Self::InitLineEnds(Isolate::Current(), script);
-        Self::GetPositionInfo(script.op_arrow().op_arrow().op_arrow(), position, info, offset_flag)
+        Self::GetPositionInfo(script.op_arrow().internal_op_arrow_const_e867b().op_arrow(), position, info, offset_flag)
     }
 
     pub unsafe fn IsSubjectToDebugging(this: *const Self) -> bool {
@@ -993,8 +1171,10 @@ impl Script {
 
     pub unsafe fn TraceScriptRundown(this: *mut Self) {
         let isolate = Isolate::Current();
-        let context_value =
-            Context::debug_context_id(Isolate::native_context(isolate).op_arrow().op_arrow() as *const Context).base;
+        let context_value = Context::debug_context_id(
+            Isolate::native_context(isolate).internal_op_arrow_const_e867b().op_arrow() as *const Context,
+        )
+        .base;
         let contextId: i32 = if HeapObject::IsSmi_Object(context_value) { Smi::ToInt(context_value) } else { 0 };
         let mut value = TracedValue::Create();
         let _value = rt::guard(&raw mut value);
@@ -1015,7 +1195,11 @@ impl Script {
                     value.op_arrow(),
                     c"sourceUrl".as_ptr(),
                     rt::scoped(String_::ToCString(
-                        Cast_String__c240(Self::source_url(this), SourceLocation::CurrentIfDebug()).op_arrow(),
+                        internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+                            Self::source_url(this),
+                            SourceLocation::CurrentIfDebug(),
+                        )
+                        .op_arrow(),
                         std::ptr::null_mut::<usize>(),
                     ))
                     .0
@@ -1023,8 +1207,10 @@ impl Script {
                 );
             }
             if Self::HasSourceMappingURLComment(this) {
-                let sourceMapUrl =
-                    Cast_String__Object_Tagged(Self::source_mapping_url(this), SourceLocation::CurrentIfDebug());
+                let sourceMapUrl = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                    Self::source_mapping_url(this),
+                    SourceLocation::CurrentIfDebug(),
+                );
                 // Source maps can be huge. Don't ever put a huge data url source map in
                 // the trace. Also omit unusually large regular URLs.
                 let kMaxSourceMapUrlLength: i32 = 2048;
@@ -1047,7 +1233,11 @@ impl Script {
                 value.op_arrow(),
                 c"url".as_ptr(),
                 rt::scoped(String_::ToCString(
-                    Cast_String__Object_Tagged(Self::name(this), SourceLocation::CurrentIfDebug()).op_arrow(),
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                        Self::name(this),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
                     std::ptr::null_mut::<usize>(),
                 ))
                 .0
@@ -1061,7 +1251,10 @@ impl Script {
         if !IsString_Tagged_HeapObject(Self::source(this).base) {
             return;
         }
-        let source = Cast_String__c240(Self::source(this), SourceLocation::CurrentIfDebug());
+        let source = internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+            Self::source(this),
+            SourceLocation::CurrentIfDebug(),
+        );
         let script_id = Self::id(this);
         let source_length = String_::length(source.op_arrow()) as i32;
         let kSourceMaxLength: i32 = 25000000;
@@ -1097,10 +1290,10 @@ impl Script {
                 rt::scoped(String_::ToCString(source.op_arrow(), std::ptr::null_mut::<usize>())).0.get(),
             );
         } else {
-            let split_count: i32 = (source_length / kSplitMaxLength).wrapping_add(1);
+            let split_count = (source_length / kSplitMaxLength).wrapping_add(1);
             for i in 0..split_count {
-                let begin: i32 = i.wrapping_mul(kSplitMaxLength);
-                let length: i32 = kSplitMaxLength.min(source_length.wrapping_sub(begin));
+                let begin = i.wrapping_mul(kSplitMaxLength);
+                let length = kSplitMaxLength.min(source_length.wrapping_sub(begin));
                 let mut split_trace_value = TracedValue::Create();
                 let _split_trace_value = rt::guard(&raw mut split_trace_value);
                 TracedValue::SetInteger(split_trace_value.op_arrow(), c"splitIndex".as_ptr(), i);
@@ -1145,7 +1338,7 @@ impl Script {
 }
 
 pub unsafe fn GetPositionInfoSlowImpl_const_u8(
-    source: Vector_const_u8,
+    source: base_Vector_d161b<u8>,
     mut position: i32,
     info: *mut Script_PositionInfo,
 ) -> bool {
@@ -1153,8 +1346,8 @@ pub unsafe fn GetPositionInfoSlowImpl_const_u8(
         position = 0;
     }
     let mut line: i32 = 0;
-    let begin = cbegin_Vector_const_u8(source);
-    let end = cend_Vector_const_u8(source);
+    let begin = cbegin::<u8>(source);
+    let end = cend::<u8>(source);
     let mut line_begin = begin;
     while line_begin < end {
         let line_end = find_const_u8_ptr_i8(line_begin, end, &(b'\n' as i8));
@@ -1172,7 +1365,7 @@ pub unsafe fn GetPositionInfoSlowImpl_const_u8(
 }
 
 pub unsafe fn GetPositionInfoSlowImpl_const_u16(
-    source: Vector_const_u16,
+    source: base_Vector_d161b<u16>,
     mut position: i32,
     info: *mut Script_PositionInfo,
 ) -> bool {
@@ -1180,8 +1373,8 @@ pub unsafe fn GetPositionInfoSlowImpl_const_u16(
         position = 0;
     }
     let mut line: i32 = 0;
-    let begin = cbegin_Vector_const_u16(source);
-    let end = cend_Vector_const_u16(source);
+    let begin = cbegin::<u16>(source);
+    let end = cend::<u16>(source);
     let mut line_begin = begin;
     while line_begin < end {
         let line_end = find_const_u16_ptr_i8(line_begin, end, &(b'\n' as i8));
@@ -1199,15 +1392,18 @@ pub unsafe fn GetPositionInfoSlowImpl_const_u16(
 }
 
 pub unsafe fn GetPositionInfoSlow(
-    script: Tagged_Script,
+    script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
     position: i32,
-    no_gc: *const DisallowGarbageCollection,
+    no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     info: *mut Script_PositionInfo,
 ) -> bool {
     if !IsString_Tagged_HeapObject(Script::source(script.op_arrow()).base) {
         return false;
     }
-    let source = Cast_String__c240(Script::source(script.op_arrow()), SourceLocation::CurrentIfDebug());
+    let source = internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+        Script::source(script.op_arrow()),
+        SourceLocation::CurrentIfDebug(),
+    );
     let mut flat = rt::room!(String__FlatContent);
     String_::GetFlatContent(&raw mut flat, source.op_arrow(), no_gc);
     if String__FlatContent::IsOneByte(&raw const flat) {
@@ -1221,8 +1417,8 @@ pub unsafe fn GetLineEnd_SmallVector_i32_32_ref(vector: *const SmallVector_i32_3
     *SmallVector_i32_32::op_index_const(vector, line as usize)
 }
 
-pub unsafe fn GetLineEnd(array: Tagged_FixedArray, line: i32) -> i32 {
-    Smi::ToInt(TaggedArrayBase_FixedArray_Object::get(
+pub unsafe fn GetLineEnd(array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, line: i32) -> i32 {
+    Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
         array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
         line as u32,
     ))
@@ -1232,15 +1428,17 @@ pub unsafe fn GetLength_SmallVector_i32_32_ref(vector: *const SmallVector_i32_32
     SmallVector_i32_32::size(vector) as u32
 }
 
-pub unsafe fn GetLength(array: Tagged_FixedArray) -> u32 {
-    *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(&raw const (*array.op_arrow()).base.base))
+pub unsafe fn GetLength(array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>) -> u32 {
+    *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+        array.op_arrow() as *const FixedArrayBase
+    ))
 }
 
 pub unsafe fn GetLineEndsContainerPositionInfo_SmallVector_i32_32(
     ends: *const SmallVector_i32_32,
     mut position: i32,
     info: *mut Script_PositionInfo,
-    no_gc: DisallowGarbageCollection,
+    no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) -> bool {
     let ends_len = GetLength_SmallVector_i32_32_ref(ends);
     if ends_len == 0 {
@@ -1262,7 +1460,7 @@ pub unsafe fn GetLineEndsContainerPositionInfo_SmallVector_i32_32(
         let mut left: i32 = 0;
         let mut right = ends_len.wrapping_sub(1) as i32;
         while right > 0 {
-            let mid: i32 = left.wrapping_add(right.wrapping_sub(left) / 2);
+            let mid = left.wrapping_add(right.wrapping_sub(left) / 2);
             if position > GetLineEnd_SmallVector_i32_32_ref(ends, mid) {
                 left = mid.wrapping_add(1);
             } else if position <= GetLineEnd_SmallVector_i32_32_ref(ends, mid.wrapping_sub(1)) {
@@ -1279,10 +1477,10 @@ pub unsafe fn GetLineEndsContainerPositionInfo_SmallVector_i32_32(
 }
 
 pub unsafe fn GetLineEndsContainerPositionInfo_Tagged_FixedArray(
-    ends: *const Tagged_FixedArray,
+    ends: *const internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
     mut position: i32,
     info: *mut Script_PositionInfo,
-    no_gc: DisallowGarbageCollection,
+    no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) -> bool {
     let ends_len = GetLength(*ends);
     if ends_len == 0 {
@@ -1304,7 +1502,7 @@ pub unsafe fn GetLineEndsContainerPositionInfo_Tagged_FixedArray(
         let mut left: i32 = 0;
         let mut right = ends_len.wrapping_sub(1) as i32;
         while right > 0 {
-            let mid: i32 = left.wrapping_add(right.wrapping_sub(left) / 2);
+            let mid = left.wrapping_add(right.wrapping_sub(left) / 2);
             if position > GetLineEnd(*ends, mid) {
                 left = mid.wrapping_add(1);
             } else if position <= GetLineEnd(*ends, mid.wrapping_sub(1)) {
@@ -1326,7 +1524,7 @@ impl Script {
         ends: *const SmallVector_i32_32,
         position: i32,
         info: *mut Script_PositionInfo,
-        no_gc: *const DisallowGarbageCollection,
+        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
         if !GetLineEndsContainerPositionInfo_SmallVector_i32_32(ends, position, info, *no_gc) {
             return false;
@@ -1334,7 +1532,10 @@ impl Script {
         // Line end is position of the linebreak character.
         (*info).line_end = GetLineEnd_SmallVector_i32_32_ref(ends, (*info).line);
         if (*info).line_end > 0 {
-            let src = Cast_String__c240(Self::source(this), SourceLocation::CurrentIfDebug());
+            let src = internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+                Self::source(this),
+                SourceLocation::CurrentIfDebug(),
+            );
             if String_::length(src.op_arrow()) >= (*info).line_end as u32
                 && String_::Get(src.op_arrow(), (*info).line_end.wrapping_sub(1) as u32) == 13
             {
@@ -1346,10 +1547,10 @@ impl Script {
 
     pub unsafe fn GetPositionInfoInternal_Tagged_FixedArray(
         this: *const Self,
-        ends: *const Tagged_FixedArray,
+        ends: *const internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
         position: i32,
         info: *mut Script_PositionInfo,
-        no_gc: *const DisallowGarbageCollection,
+        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
         if !GetLineEndsContainerPositionInfo_Tagged_FixedArray(ends, position, info, *no_gc) {
             return false;
@@ -1357,7 +1558,10 @@ impl Script {
         // Line end is position of the linebreak character.
         (*info).line_end = GetLineEnd(*ends, (*info).line);
         if (*info).line_end > 0 {
-            let src = Cast_String__c240(Self::source(this), SourceLocation::CurrentIfDebug());
+            let src = internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+                Self::source(this),
+                SourceLocation::CurrentIfDebug(),
+            );
             if String_::length(src.op_arrow()) >= (*info).line_end as u32
                 && String_::Get(src.op_arrow(), (*info).line_end.wrapping_sub(1) as u32) == 13
             {
@@ -1373,12 +1577,12 @@ impl Script {
         info: *mut Script_PositionInfo,
         offset_flag: Script_OffsetFlag,
     ) -> bool {
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         // For wasm, we use the byte offset as the column.
         if Self::type_(this) == script_type::kWasm {
             let mut native_module = Self::wasm_native_module(this);
             let _native_module = rt::guard(&raw mut native_module);
-            let module = NativeModule::module(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
+            let module = NativeModule::module(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
             if vector_WasmFunction::empty(&raw const (*module).functions) {
                 return false;
             }
@@ -1392,11 +1596,19 @@ impl Script {
         }
         if !Self::has_line_ends(this) {
             // Slow mode: we do not have line_ends. We have to iterate through source.
-            if !GetPositionInfoSlow(Tagged_Script::new_Script_ptr(this), position, &raw const no_gc, info) {
+            if !GetPositionInfoSlow(
+                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                position,
+                &raw const no_gc,
+                info,
+            ) {
                 return false;
             }
         } else {
-            let ends = Cast_FixedArray_d312(Self::line_ends(this), SourceLocation::CurrentIfDebug());
+            let ends = internal_Cast_T_SourceLocation_520_7b03b::<internal_Union_e13b5<Smi, FixedArray>, FixedArray>(
+                Self::line_ends(this),
+                SourceLocation::CurrentIfDebug(),
+            );
             if !Self::GetPositionInfoInternal_Tagged_FixedArray(this, &raw const ends, position, info, &raw const no_gc)
             {
                 return false;
@@ -1413,7 +1625,7 @@ impl Script {
         line_ends: *const SmallVector_i32_32,
         offset_flag: Script_OffsetFlag,
     ) -> bool {
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         if !Self::GetPositionInfoInternal_SmallVector_i32_32(this, line_ends, position, info, &raw const no_gc) {
             return false;
         }
@@ -1427,7 +1639,7 @@ impl Script {
         column: *mut i32,
         line_ends: *const SmallVector_i32_32,
     ) -> bool {
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut info = Script_PositionInfo::new();
         if !GetLineEndsContainerPositionInfo_SmallVector_i32_32(line_ends, position, &raw mut info, no_gc) {
             *line = -1;
@@ -1439,7 +1651,7 @@ impl Script {
         true
     }
 
-    pub unsafe fn GetColumnNumber_DirectHandle_Script(script: DirectHandle_Script, code_pos: i32) -> i32 {
+    pub unsafe fn GetColumnNumber_DirectHandle_Script(script: DirectHandle<Self>, code_pos: i32) -> i32 {
         let mut info = Script_PositionInfo::new();
         Self::GetPositionInfo_DirectHandle_Script(script, code_pos, &raw mut info, script_offset_flag::kWithOffset);
         info.column
@@ -1451,7 +1663,7 @@ impl Script {
         info.column
     }
 
-    pub unsafe fn GetLineNumber_DirectHandle_Script(script: DirectHandle_Script, code_pos: i32) -> i32 {
+    pub unsafe fn GetLineNumber_DirectHandle_Script(script: DirectHandle<Self>, code_pos: i32) -> i32 {
         let mut info = Script_PositionInfo::new();
         Self::GetPositionInfo_DirectHandle_Script(script, code_pos, &raw mut info, script_offset_flag::kWithOffset);
         info.line
@@ -1474,44 +1686,58 @@ impl Script {
     // static
     pub unsafe fn GetScriptHash(
         isolate: *mut Isolate,
-        script: DirectHandle_Script,
+        script: DirectHandle<Self>,
         forceForInspector: bool,
-    ) -> DirectHandle_String_ {
-        if Self::origin_options(script.op_arrow().op_arrow().op_arrow()).IsOpaque() && !forceForInspector {
-            return DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase_Factory));
+    ) -> DirectHandle<String_> {
+        if Self::origin_options(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).IsOpaque()
+            && !forceForInspector
+        {
+            return DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
+            );
         }
-        let maybe_source_hash =
-            Tagged_Object::new_TaggedImpl_1_usize(Self::source_hash(script.op_arrow().op_arrow().op_arrow()).base.base);
+        let maybe_source_hash = Tagged_Object::new_TaggedImpl_1_usize(
+            Self::source_hash(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base,
+        );
         if IsString(maybe_source_hash) {
-            let precomputed = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
-                Cast_String__Object_Tagged(maybe_source_hash, SourceLocation::CurrentIfDebug()),
+            let precomputed = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                    maybe_source_hash,
+                    SourceLocation::CurrentIfDebug(),
+                ),
                 isolate,
             );
-            if String_::length(precomputed.op_arrow().op_arrow().op_arrow()) > 0 {
+            if String_::length(precomputed.op_arrow().internal_op_arrow_const_e867b().op_arrow()) > 0 {
                 return precomputed;
             }
         }
-        let maybe_script_source =
-            Tagged_Object::new_TaggedImpl_1_usize(Self::source(script.op_arrow().op_arrow().op_arrow()).base.base);
+        let maybe_script_source = Tagged_Object::new_TaggedImpl_1_usize(
+            Self::source(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base,
+        );
         if !IsString(maybe_script_source) {
-            return DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase_Factory));
+            return DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
+            );
         }
-        let src_text: DirectHandle_String_ = direct_handle_String_(
-            Cast_String__Object_Tagged(maybe_script_source, SourceLocation::CurrentIfDebug()),
+        let src_text = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<String_>(
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                maybe_script_source,
+                SourceLocation::CurrentIfDebug(),
+            ),
             isolate,
         );
-        rt::local!(formatted_hash, [i8; 65]);
-        let mut string_val =
-            String_::ToCString(src_text.op_arrow().op_arrow().op_arrow(), std::ptr::null_mut::<usize>());
+        rt::local!(formatted_hash, [i8; kSizeOfFormattedSha256Digest]);
+        let mut string_val = String_::ToCString(
+            src_text.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            std::ptr::null_mut::<usize>(),
+        );
         let _string_val = rt::guard(&raw mut string_val);
         let len: usize = rt::strlen(string_val.get());
-        rt::local!(hash, [u8; 32]);
+        rt::local!(hash, [u8; kSizeOfSha256Digest]);
         SHA256_hash(string_val.get() as *const rt::c_void, len, hash as *mut u8);
         FormatBytesToHex(
             formatted_hash as *mut i8,
@@ -1520,14 +1746,16 @@ impl Script {
             kSizeOfSha256Digest,
         );
         (*formatted_hash)[64] = 0;
-        let result = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            formatted_hash as *const i8,
-            allocation_type::kYoung,
-        ));
+        let result = DirectHandle::<String_>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                formatted_hash as *const i8,
+                allocation_type::kYoung,
+            ),
+        );
         Self::set_source_hash(
-            script.op_arrow().op_arrow().op_arrow(),
-            Tagged_Union_String__Undefined::new_String_(result.op_deref()),
+            script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Union_String__Undefined::internal_new_T_674_418ab::<String_>(result.internal_op_deref_const_6bcd5()),
             UPDATE_WRITE_BARRIER,
         );
         result
@@ -1550,7 +1778,7 @@ pub struct Script {
     pub eval_from_scope_info_: TaggedMember_Union_ScopeInfo_Undefined,
     pub infos_: TaggedMember_0392,
     pub compiled_lazy_function_positions_: TaggedMember_Union_ArrayList_Undefined,
-    pub flags_: internal_SmiBitFieldMember_Flags_384b5,
+    pub flags_: SmiBitFieldMember<Script_Flags>,
     pub source_url_: TaggedMember_Union_String__Undefined,
     pub source_mapping_url_: TaggedMember_Object,
     pub debug_id_: TaggedMember_Union_String__Undefined,
@@ -1594,64 +1822,101 @@ pub mod script_compilation_kind {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Script_Flags {
-    pub base: internal_BitFieldGroup_Flags_u32_62139,
+    pub base: BitFieldGroup<Script_Flags, u32>,
 }
 
 impl Script_Flags {
     #[inline]
-    pub unsafe fn new_u32(p1: u32) -> Self { Self { base: internal_BitFieldGroup_Flags_u32_62139::new_u32(p1) } }
+    pub unsafe fn new_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: internal_BitFieldGroup_Flags_u32_62139::new() } }
+    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::internal_new_19a1f() } }
 
     #[inline]
-    pub unsafe fn compilation_kind(self) -> Script_CompilationKind { self.base.get_BitField_CompilationKind_0_3() }
+    pub unsafe fn compilation_kind(self) -> Script_CompilationKind {
+        self.base
+            .internal_get_const_64_83e79::<0, 3, { BitField_HourCycle_0_3::base_kMask_5d0cf }, { base_kShift_185f4 }>()
+    }
 
     #[inline]
     pub unsafe fn with_compilation_kind(self, value: Script_CompilationKind) -> Self {
-        self.base.with_BitField_CompilationKind_0_3(value)
+        self.base.internal_with_T_const_70_52f83::<0, 3, { BitField_HourCycle_0_3::base_kMask_5d0cf }, { base_kShift_185f4 }>(value)
     }
 
     #[inline]
-    pub unsafe fn compilation_state(self) -> Script_CompilationState { self.base.get_BitField_CompilationState_3_1() }
+    pub unsafe fn compilation_state(self) -> Script_CompilationState {
+        self.base.internal_get_const_64_83e79::<3, 1, { BitField_LanguageDisplay_3_1::base_kMask_bf821 }, { base_kShift_26d4c }>()
+    }
 
     #[inline]
     pub unsafe fn with_compilation_state(self, value: Script_CompilationState) -> Self {
-        self.base.with_BitField_CompilationState_3_1(value)
+        self.base.internal_with_T_const_70_52f83::<3, 1, { BitField_LanguageDisplay_3_1::base_kMask_bf821 }, { base_kShift_26d4c }>(value)
     }
 
     #[inline]
-    pub unsafe fn is_repl_mode(self) -> bool { self.base.get_BitField_bool_4_1() }
+    pub unsafe fn is_repl_mode(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<4, { BitField_bool_4_1::base_kMask_3af7d }>()
+    }
 
     #[inline]
-    pub unsafe fn with_is_repl_mode(self, value: bool) -> Self { self.base.with_BitField_bool_4_1(value) }
+    pub unsafe fn with_is_repl_mode(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_25b8f::<4, { BitField_bool_4_1::base_kMask_3af7d }, { base_kShift_148a0 }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn origin_options(self) -> i32 { self.base.get_BitField_i32_5_4() }
+    pub unsafe fn origin_options(self) -> i32 {
+        self.base.internal_get_const_64_83e79::<5, 4, { BitField_i32_5_4::base_kMask_276eb }, { base_kShift_aba77 }>()
+    }
 
     #[inline]
     pub unsafe fn with_origin_options(self, value: i32) -> Self { self.base.with_BitField_i32_5_4(value) }
 
     #[inline]
-    pub unsafe fn break_on_entry(self) -> bool { self.base.get_BitField_bool_9_1() }
+    pub unsafe fn break_on_entry(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<9, { BitField_bool_9_1::base_kMask_fa0a0 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_break_on_entry(self, value: bool) -> Self { self.base.with_BitField_bool_9_1(value) }
+    pub unsafe fn with_break_on_entry(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_25b8f::<9, { BitField_bool_9_1::base_kMask_fa0a0 }, { base_kShift_2d3a5 }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn produce_compile_hints(self) -> bool { self.base.get_BitField_bool_10_1() }
+    pub unsafe fn produce_compile_hints(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<10, { BitField_bool_10_1::base_kMask_687a2 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_produce_compile_hints(self, value: bool) -> Self { self.base.with_BitField_bool_10_1(value) }
+    pub unsafe fn with_produce_compile_hints(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_25b8f::<10, { BitField_bool_10_1::base_kMask_687a2 }, { base_kShift_f0bc7 }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn deserialized(self) -> bool { self.base.get_BitField_bool_11_1() }
+    pub unsafe fn deserialized(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<11, { BitField_bool_11_1::base_kMask_6d536 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_deserialized(self, value: bool) -> Self { self.base.with_BitField_bool_11_1(value) }
+    pub unsafe fn with_deserialized(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_25b8f::<11, { BitField_bool_11_1::base_kMask_6d536 }, { base_kShift_59609 }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn outer_language_mode(self) -> LanguageMode { self.base.get_BitField_LanguageMode_12_1() }
+    pub unsafe fn outer_language_mode(self) -> LanguageMode {
+        self.base.internal_get_const_64_fa84f::<12, { BitField_bool_12_1::base_kMask_57f1c }>()
+    }
 
     #[inline]
     pub unsafe fn with_outer_language_mode(self, value: LanguageMode) -> Self {
@@ -1659,10 +1924,17 @@ impl Script_Flags {
     }
 
     #[inline]
-    pub unsafe fn is_embedded(self) -> bool { self.base.get_BitField_bool_13_1() }
+    pub unsafe fn is_embedded(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<13, { BitField_bool_13_1::base_kMask_b12a8 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_is_embedded(self, value: bool) -> Self { self.base.with_BitField_bool_13_1(value) }
+    pub unsafe fn with_is_embedded(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_25b8f::<13, { BitField_bool_13_1::base_kMask_b12a8 }, { base_kShift_6949d }>(
+                value,
+            )
+    }
 }
 
 // Carries information about a source position.

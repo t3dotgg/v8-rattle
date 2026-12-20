@@ -4,7 +4,8 @@
 //
 // From src/compiler/turboshaft/code-elimination-and-simplification-phase.cc, src/compiler/turboshaft/code-elimination-and-simplification-phase.h
 
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
 use crate::src::compiler::turboshaft::copying_phase::CopyingPhase_f7d0;
 use crate::src::compiler::turboshaft::phase::PipelineData;
@@ -32,7 +33,11 @@ impl CodeEliminationAndSimplificationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftCodeEliminationAndSimplification".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftCodeEliminationAndSimplification".as_ptr(), __size_: 42 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftCodeEliminationAndSimplification".as_ptr(),
+            __size_: 42,
+            _of: std::marker::PhantomData,
+        }
     }
 }

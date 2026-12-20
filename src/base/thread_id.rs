@@ -4,18 +4,25 @@
 //
 // From src/base/thread-id.cc, src/base/thread-id.h
 
-use crate::lib::__atomic::atomic::{__atomic_base_i32_0, __atomic_base_i32_1, atomic_i32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __atomic_base_i32_0, atomic_i32};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__atomic::support::__cxx_atomic_impl_i32;
-use crate::lib::__atomic::support::c11::__cxx_atomic_base_impl_i32;
+use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
 use crate::src::base::logging::{CmpLEImpl_i32_i32, V8_Fatal};
 
 rt::thread_local! { pub static thread_id: i32; }
 
 pub static next_thread_id: rt::Global<atomic_i32> = rt::Global::new(atomic_i32 {
-    base: __atomic_base_i32_1 {
-        base: __atomic_base_i32_0 { __a_: __cxx_atomic_impl_i32 { base: __cxx_atomic_base_impl_i32 { __a_value: 1 } } },
+    base: __Cr___atomic_base_b8bb1::<i32> {
+        base: __atomic_base_i32_0 {
+            __a_: __cxx_atomic_impl_i32 {
+                base: __Cr___cxx_atomic_base_impl_4cd1b::<i32> { __a_value: 1 },
+                _of: std::marker::PhantomData,
+            },
+            _of: std::marker::PhantomData,
+        },
     },
+    _of: std::marker::PhantomData,
 });
 
 impl ThreadId {
@@ -27,8 +34,11 @@ impl ThreadId {
     // static
     pub unsafe fn GetCurrentThreadId() -> i32 {
         if *thread_id.p() == 0 {
-            *thread_id.p() =
-                __atomic_base_i32_1::fetch_add(next_thread_id.p() as *mut __atomic_base_i32_1, 1, memory_order_seq_cst);
+            *thread_id.p() = __Cr___atomic_base_b8bb1::<i32>::fetch_add(
+                next_thread_id.p() as *mut __Cr___atomic_base_b8bb1<i32>,
+                1,
+                memory_order_seq_cst,
+            );
             let _cmp = CmpLEImpl_i32_i32(1, *thread_id.p());
             rt::check!(_cmp, V8_Fatal, c"1 <= thread_id");
         }

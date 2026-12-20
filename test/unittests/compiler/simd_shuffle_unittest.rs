@@ -4,37 +4,31 @@
 //
 // From test/unittests/compiler/simd-shuffle-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_016d_f016d, __Cr_unique_ptr_29db_529db, __Cr_unique_ptr_441e_d441e,
+    __Cr_unique_ptr_d18d_553d6404547bd18d, __Cr_unique_ptr_dad1_1dad1, __Cr_unique_ptr_e65c_8e65c, make_unique_T_712,
+    unique_ptr_194f, unique_ptr_1d7a, unique_ptr_2499, unique_ptr_2ff8, unique_ptr_3a9f, unique_ptr_3d9d,
+    unique_ptr_431b, unique_ptr_46fb, unique_ptr_67f0, unique_ptr_6822, unique_ptr_78e6, unique_ptr_80ca,
+    unique_ptr_8416, unique_ptr_909d, unique_ptr_91ae, unique_ptr_9baf, unique_ptr_a7d2, unique_ptr_af5f,
+    unique_ptr_bd9a, unique_ptr_be9f, unique_ptr_c131, unique_ptr_db66, unique_ptr_e6af,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::{
+    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_CanonicalShuffle_d4ca, pair_CanonicalShuffle_d4f0,
+};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::tuple::tuple_i32_i32_i32_i32;
 use crate::src::compiler::backend::simd_shuffle::{
     SimdShuffle, SimdShuffle_CanonicalShuffle, simd_shuffle_canonical_shuffle,
 };
-use crate::src::copies::lib::array::{array_u8_16, array_u8_32, array_u8_4, array_u8_8};
-use crate::test_::unittests::copies::lib::__iterator::wrap_iter::{__wrap_iter_f797, op_eq___wrap_iter_f797_ref};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_0409_712_20409, __Cr_make_unique_5252_712_a5252, __Cr_make_unique_b60c_712_fb60c,
-    __Cr_make_unique_ca4c_712_7ca4c, __Cr_make_unique_e3f8_712_2e3f8, __Cr_make_unique_ffa5_712_7ffa5,
-    __Cr_unique_ptr_016d_f016d, __Cr_unique_ptr_29db_529db, __Cr_unique_ptr_441e_d441e,
-    __Cr_unique_ptr_d18d_553d6404547bd18d, __Cr_unique_ptr_dad1_1dad1, __Cr_unique_ptr_e65c_8e65c, make_unique_0301,
-    make_unique_2b29, make_unique_3ba8, make_unique_41c0, make_unique_4f6e, make_unique_5467, make_unique_5a01,
-    make_unique_5afd, make_unique_5ba1, make_unique_6172, make_unique_699a, make_unique_85b0, make_unique_9fe2,
-    make_unique_b078, make_unique_c631, make_unique_cea1, make_unique_d4af, make_unique_da8d, make_unique_e129,
-    make_unique_e802, make_unique_f16f, make_unique_f741, make_unique_fc83, unique_ptr_194f, unique_ptr_1d7a,
-    unique_ptr_2499, unique_ptr_2ff8, unique_ptr_3a9f, unique_ptr_3d9d, unique_ptr_431b, unique_ptr_46fb,
-    unique_ptr_67f0, unique_ptr_6822, unique_ptr_78e6, unique_ptr_80ca, unique_ptr_8416, unique_ptr_909d,
-    unique_ptr_91ae, unique_ptr_9baf, unique_ptr_a7d2, unique_ptr_af5f, unique_ptr_bd9a, unique_ptr_be9f,
-    unique_ptr_c131, unique_ptr_db66, unique_ptr_e6af,
-};
-use crate::test_::unittests::copies::lib::__utility::pair::{
-    get_0_f233, get_1_0ff9, pair_CanonicalShuffle_d4ca, pair_CanonicalShuffle_d4f0,
-};
-use crate::test_::unittests::copies::lib::array::{array_3a07, array_852e};
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ElementsAre_i32_i32_i32_i32, MakePredicateFormatterFromMatcher_66a8, PredicateFormatterFromMatcher_4e45,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_SimdShuffleTest, SuiteApiResolver_SimdShuffleTest,
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::ElementsAre_i32_i32_i32_i32;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_SimdShuffleTest;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    ElementsAreMatcher, PredicateFormatterFromMatcher, internal_MakePredicateFormatterFromMatcher_T_1737_827cb,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -45,7 +39,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -98,18 +92,9 @@ impl SimdShuffleTest {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimdShuffleTest_TestShuffle_16_void {
-    pub non_canonical: array_u8_16,
-    pub canonical: array_u8_16,
-    pub needs_swap: bool,
-    pub is_swizzle: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdShuffleTest_TestShuffle_8_void {
-    pub non_canonical: array_u8_8,
-    pub canonical: array_u8_8,
+pub struct SimdShuffleTest_TestShuffle<const Size: i32, const N: usize> {
+    pub non_canonical: __Cr_array_b7f31<u8, N>,
+    pub canonical: __Cr_array_b7f31<u8, N>,
     pub needs_swap: bool,
     pub is_swizzle: bool,
 }
@@ -119,71 +104,79 @@ impl SimdShuffleTest {
     #[inline]
     pub unsafe fn CanonicalizeShuffle(
         inputs_equal: bool,
-        shuffle: *mut array_u8_16,
+        shuffle: *mut __Cr_array_b7f31<u8, 16>,
         needs_swap: *mut bool,
         is_swizzle: *mut bool,
     ) {
-        SimdShuffle::CanonicalizeShuffle_16_16(inputs_equal, array_u8_16::op_index(shuffle, 0), needs_swap, is_swizzle);
+        SimdShuffle::CanonicalizeShuffle::<16>(
+            inputs_equal,
+            __Cr_array_b7f31::<u8, 16>::op_index(shuffle, 0),
+            needs_swap,
+            is_swizzle,
+        );
     }
 
     #[inline]
     pub unsafe fn CanonicalizeHalfShuffle(
         inputs_equal: bool,
-        shuffle: *mut array_u8_8,
+        shuffle: *mut __Cr_array_b7f31<u8, 8>,
         needs_swap: *mut bool,
         is_swizzle: *mut bool,
     ) {
-        SimdShuffle::CanonicalizeShuffle_16_8(inputs_equal, array_u8_8::op_index(shuffle, 0), needs_swap, is_swizzle);
+        SimdShuffle::CanonicalizeShuffle::<8>(
+            inputs_equal,
+            __Cr_array_b7f31::<u8, 8>::op_index(shuffle, 0),
+            needs_swap,
+            is_swizzle,
+        );
     }
 
     #[inline]
-    pub unsafe fn TryMatchIdentity(shuffle: *const array_u8_16) -> bool {
-        SimdShuffle::TryMatchIdentity(array_u8_16::op_index_const(shuffle, 0))
+    pub unsafe fn TryMatchIdentity(shuffle: *const __Cr_array_b7f31<u8, 16>) -> bool {
+        SimdShuffle::TryMatchIdentity(__Cr_array_b7f31::<u8, 16>::op_index_const(shuffle, 0))
     }
 
     #[inline]
-    pub unsafe fn TryMatchSplat_16(shuffle: *const array_u8_16, index: *mut i32) -> bool {
-        SimdShuffle::TryMatchSplat_16_16_16(array_u8_16::op_index_const(shuffle, 0), index)
+    pub unsafe fn TryMatchSplat_16(shuffle: *const __Cr_array_b7f31<u8, 16>, index: *mut i32) -> bool {
+        SimdShuffle::TryMatchSplat_16_16_16(__Cr_array_b7f31::<u8, 16>::op_index_const(shuffle, 0), index)
     }
 
     #[inline]
-    pub unsafe fn TryMatchSplat_4(shuffle: *const array_u8_16, index: *mut i32) -> bool {
-        SimdShuffle::TryMatchSplat_4_16_16(array_u8_16::op_index_const(shuffle, 0), index)
+    pub unsafe fn TryMatchSplat<const LANES: i32, const N: usize>(
+        shuffle: *const __Cr_array_b7f31<u8, 16>,
+        index: *mut i32,
+    ) -> bool {
+        SimdShuffle::TryMatchSplat::<LANES, N>(__Cr_array_b7f31::<u8, 16>::op_index_const(shuffle, 0), index)
     }
 
     #[inline]
-    pub unsafe fn TryMatchSplat_8(shuffle: *const array_u8_16, index: *mut i32) -> bool {
-        SimdShuffle::TryMatchSplat_8_16_16(array_u8_16::op_index_const(shuffle, 0), index)
+    pub unsafe fn TryMatch64x1Shuffle(shuffle: *const __Cr_array_b7f31<u8, 16>, shuffle64x1: *mut u8) -> bool {
+        SimdShuffle::TryMatch64x1Shuffle(__Cr_array_b7f31::<u8, 16>::op_index_const(shuffle, 0), shuffle64x1)
     }
 
     #[inline]
-    pub unsafe fn TryMatch64x1Shuffle(shuffle: *const array_u8_16, shuffle64x1: *mut u8) -> bool {
-        SimdShuffle::TryMatch64x1Shuffle(array_u8_16::op_index_const(shuffle, 0), shuffle64x1)
+    pub unsafe fn TryMatch64x2Shuffle(shuffle: *const __Cr_array_b7f31<u8, 16>, shuffle64x2: *mut u8) -> bool {
+        SimdShuffle::TryMatch64x2Shuffle(__Cr_array_b7f31::<u8, 16>::op_index_const(shuffle, 0), shuffle64x2)
     }
 
     #[inline]
-    pub unsafe fn TryMatch64x2Shuffle(shuffle: *const array_u8_16, shuffle64x2: *mut u8) -> bool {
-        SimdShuffle::TryMatch64x2Shuffle(array_u8_16::op_index_const(shuffle, 0), shuffle64x2)
+    pub unsafe fn TryMatch32x1Shuffle(shuffle: *const __Cr_array_b7f31<u8, 16>, shuffle32x1: *mut u8) -> bool {
+        SimdShuffle::TryMatch32x1Shuffle(__Cr_array_b7f31::<u8, 16>::op_index_const(shuffle, 0), shuffle32x1)
     }
 
     #[inline]
-    pub unsafe fn TryMatch32x1Shuffle(shuffle: *const array_u8_16, shuffle32x1: *mut u8) -> bool {
-        SimdShuffle::TryMatch32x1Shuffle(array_u8_16::op_index_const(shuffle, 0), shuffle32x1)
+    pub unsafe fn TryMatch32x2Shuffle(shuffle: *const __Cr_array_b7f31<u8, 16>, shuffle32x2: *mut u8) -> bool {
+        SimdShuffle::TryMatch32x2Shuffle(__Cr_array_b7f31::<u8, 16>::op_index_const(shuffle, 0), shuffle32x2)
     }
 
     #[inline]
-    pub unsafe fn TryMatch32x2Shuffle(shuffle: *const array_u8_16, shuffle32x2: *mut u8) -> bool {
-        SimdShuffle::TryMatch32x2Shuffle(array_u8_16::op_index_const(shuffle, 0), shuffle32x2)
+    pub unsafe fn TryMatch32x4Shuffle(shuffle: *const __Cr_array_b7f31<u8, 16>, shuffle32x4: *mut u8) -> bool {
+        SimdShuffle::TryMatch32x4Shuffle(__Cr_array_b7f31::<u8, 16>::op_index_const(shuffle, 0), shuffle32x4)
     }
 
     #[inline]
-    pub unsafe fn TryMatch32x4Shuffle(shuffle: *const array_u8_16, shuffle32x4: *mut u8) -> bool {
-        SimdShuffle::TryMatch32x4Shuffle(array_u8_16::op_index_const(shuffle, 0), shuffle32x4)
-    }
-
-    #[inline]
-    pub unsafe fn TryMatch32x8Shuffle(shuffle: *const array_u8_32, shuffle32x8: *mut u8) -> bool {
-        SimdShuffle::TryMatch32x8Shuffle(array_u8_32::op_index(shuffle, 0), shuffle32x8)
+    pub unsafe fn TryMatch32x8Shuffle(shuffle: *const __Cr_array_b7f31<u8, 32>, shuffle32x8: *mut u8) -> bool {
+        SimdShuffle::TryMatch32x8Shuffle(__Cr_array_b7f31::<u8, 32>::op_index_const(shuffle, 0), shuffle32x8)
     }
 
     #[inline]
@@ -195,33 +188,33 @@ impl SimdShuffleTest {
     }
 
     #[inline]
-    pub unsafe fn TryMatch16x1Shuffle(shuffle: *const array_u8_16, shuffle16x1: *mut u8) -> bool {
-        SimdShuffle::TryMatch16x1Shuffle(array_u8_16::op_index_const(shuffle, 0), shuffle16x1)
+    pub unsafe fn TryMatch16x1Shuffle(shuffle: *const __Cr_array_b7f31<u8, 16>, shuffle16x1: *mut u8) -> bool {
+        SimdShuffle::TryMatch16x1Shuffle(__Cr_array_b7f31::<u8, 16>::op_index_const(shuffle, 0), shuffle16x1)
     }
 
     #[inline]
-    pub unsafe fn TryMatch16x2Shuffle(shuffle: *const array_u8_16, shuffle16x2: *mut u8) -> bool {
-        SimdShuffle::TryMatch16x2Shuffle(array_u8_16::op_index_const(shuffle, 0), shuffle16x2)
+    pub unsafe fn TryMatch16x2Shuffle(shuffle: *const __Cr_array_b7f31<u8, 16>, shuffle16x2: *mut u8) -> bool {
+        SimdShuffle::TryMatch16x2Shuffle(__Cr_array_b7f31::<u8, 16>::op_index_const(shuffle, 0), shuffle16x2)
     }
 
     #[inline]
-    pub unsafe fn TryMatch16x4Shuffle(shuffle: *const array_u8_16, shuffle16x4: *mut u8) -> bool {
-        SimdShuffle::TryMatch16x4Shuffle(array_u8_16::op_index_const(shuffle, 0), shuffle16x4)
+    pub unsafe fn TryMatch16x4Shuffle(shuffle: *const __Cr_array_b7f31<u8, 16>, shuffle16x4: *mut u8) -> bool {
+        SimdShuffle::TryMatch16x4Shuffle(__Cr_array_b7f31::<u8, 16>::op_index_const(shuffle, 0), shuffle16x4)
     }
 
     #[inline]
-    pub unsafe fn TryMatch16x8Shuffle(shuffle: *const array_u8_16, shuffle16x8: *mut u8) -> bool {
-        SimdShuffle::TryMatch16x8Shuffle(array_u8_16::op_index_const(shuffle, 0), shuffle16x8)
+    pub unsafe fn TryMatch16x8Shuffle(shuffle: *const __Cr_array_b7f31<u8, 16>, shuffle16x8: *mut u8) -> bool {
+        SimdShuffle::TryMatch16x8Shuffle(__Cr_array_b7f31::<u8, 16>::op_index_const(shuffle, 0), shuffle16x8)
     }
 
     #[inline]
-    pub unsafe fn TryMatchConcat(shuffle: *const array_u8_16, offset: *mut u8) -> bool {
-        SimdShuffle::TryMatchConcat(array_u8_16::op_index_const(shuffle, 0), offset)
+    pub unsafe fn TryMatchConcat(shuffle: *const __Cr_array_b7f31<u8, 16>, offset: *mut u8) -> bool {
+        SimdShuffle::TryMatchConcat(__Cr_array_b7f31::<u8, 16>::op_index_const(shuffle, 0), offset)
     }
 
     #[inline]
-    pub unsafe fn TryMatchBlend(shuffle: *const array_u8_16) -> bool {
-        SimdShuffle::TryMatchBlend(array_u8_16::op_index_const(shuffle, 0))
+    pub unsafe fn TryMatchBlend(shuffle: *const __Cr_array_b7f31<u8, 16>) -> bool {
+        SimdShuffle::TryMatchBlend(__Cr_array_b7f31::<u8, 16>::op_index_const(shuffle, 0))
     }
 
     #[inline]
@@ -279,36 +272,50 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let kInputsEqual: bool = true;
-        let kNeedsSwap: bool = true;
-        let kIsSwizzle: bool = true;
+        let kInputsEqual = true;
+        let kNeedsSwap = true;
+        let kIsSwizzle = true;
         let mut needs_swap = false;
         let mut is_swizzle = false;
         // Test canonicalization driven by input shuffle.
-        let mut test_shuffles: [SimdShuffleTest_TestShuffle_16_void; 4] = [
-            SimdShuffleTest_TestShuffle_16_void {
-                non_canonical: array_u8_16 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
-                canonical: array_u8_16 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
+        let mut test_shuffles: [SimdShuffleTest_TestShuffle<16, 16>; 4] = [
+            SimdShuffleTest_TestShuffle::<16, 16> {
+                non_canonical: __Cr_array_b7f31::<u8, 16> {
+                    __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+                },
+                canonical: __Cr_array_b7f31::<u8, 16> {
+                    __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+                },
                 needs_swap: !kNeedsSwap,
                 is_swizzle: kIsSwizzle,
             },
-            SimdShuffleTest_TestShuffle_16_void {
-                non_canonical: array_u8_16 {
+            SimdShuffleTest_TestShuffle::<16, 16> {
+                non_canonical: __Cr_array_b7f31::<u8, 16> {
                     __elems_: [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31],
                 },
-                canonical: array_u8_16 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
+                canonical: __Cr_array_b7f31::<u8, 16> {
+                    __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+                },
                 needs_swap: kNeedsSwap,
                 is_swizzle: kIsSwizzle,
             },
-            SimdShuffleTest_TestShuffle_16_void {
-                non_canonical: array_u8_16 { __elems_: [0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23] },
-                canonical: array_u8_16 { __elems_: [0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23] },
+            SimdShuffleTest_TestShuffle::<16, 16> {
+                non_canonical: __Cr_array_b7f31::<u8, 16> {
+                    __elems_: [0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23],
+                },
+                canonical: __Cr_array_b7f31::<u8, 16> {
+                    __elems_: [0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23],
+                },
                 needs_swap: !kNeedsSwap,
                 is_swizzle: !kIsSwizzle,
             },
-            SimdShuffleTest_TestShuffle_16_void {
-                non_canonical: array_u8_16 { __elems_: [16, 0, 17, 1, 18, 2, 19, 3, 20, 4, 21, 5, 22, 6, 23, 7] },
-                canonical: array_u8_16 { __elems_: [0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23] },
+            SimdShuffleTest_TestShuffle::<16, 16> {
+                non_canonical: __Cr_array_b7f31::<u8, 16> {
+                    __elems_: [16, 0, 17, 1, 18, 2, 19, 3, 20, 4, 21, 5, 22, 6, 23, 7],
+                },
+                canonical: __Cr_array_b7f31::<u8, 16> {
+                    __elems_: [0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23],
+                },
                 needs_swap: kNeedsSwap,
                 is_swizzle: !kIsSwizzle,
             },
@@ -316,7 +323,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 4]>() {
             let mut shuffle =
-                (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle_16_void).add(i)).non_canonical;
+                (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i)).non_canonical;
             SimdShuffleTest::CanonicalizeShuffle(
                 !kInputsEqual,
                 &raw mut shuffle,
@@ -325,12 +332,12 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_array_u8_16_array_u8_16(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_ed5bb::<16>(
                     &raw mut gtest_ar,
                     c"shuffle".as_ptr(),
                     c"test_shuffles[i].canonical".as_ptr(),
                     &raw const shuffle,
-                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle_16_void).add(i)).canonical,
+                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i)).canonical,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -357,7 +364,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"needs_swap".as_ptr(),
                     c"test_shuffles[i].needs_swap".as_ptr(),
                     &raw const needs_swap,
-                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle_16_void).add(i))
+                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i))
                         .needs_swap,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -385,7 +392,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"is_swizzle".as_ptr(),
                     c"test_shuffles[i].is_swizzle".as_ptr(),
                     &raw const is_swizzle,
-                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle_16_void).add(i))
+                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i))
                         .is_swizzle,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -409,30 +416,40 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
             i = i.wrapping_add(1);
         }
         // Test canonicalization when inputs are equal (explicit swizzle).
-        let mut test_swizzles: [SimdShuffleTest_TestShuffle_16_void; 4] = [
-            SimdShuffleTest_TestShuffle_16_void {
-                non_canonical: array_u8_16 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
-                canonical: array_u8_16 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
+        let mut test_swizzles: [SimdShuffleTest_TestShuffle<16, 16>; 4] = [
+            SimdShuffleTest_TestShuffle::<16, 16> {
+                non_canonical: __Cr_array_b7f31::<u8, 16> {
+                    __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+                },
+                canonical: __Cr_array_b7f31::<u8, 16> {
+                    __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+                },
                 needs_swap: !kNeedsSwap,
                 is_swizzle: kIsSwizzle,
             },
-            SimdShuffleTest_TestShuffle_16_void {
-                non_canonical: array_u8_16 {
+            SimdShuffleTest_TestShuffle::<16, 16> {
+                non_canonical: __Cr_array_b7f31::<u8, 16> {
                     __elems_: [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31],
                 },
-                canonical: array_u8_16 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
+                canonical: __Cr_array_b7f31::<u8, 16> {
+                    __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+                },
                 needs_swap: !kNeedsSwap,
                 is_swizzle: kIsSwizzle,
             },
-            SimdShuffleTest_TestShuffle_16_void {
-                non_canonical: array_u8_16 { __elems_: [0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23] },
-                canonical: array_u8_16 { __elems_: [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7] },
+            SimdShuffleTest_TestShuffle::<16, 16> {
+                non_canonical: __Cr_array_b7f31::<u8, 16> {
+                    __elems_: [0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23],
+                },
+                canonical: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7] },
                 needs_swap: !kNeedsSwap,
                 is_swizzle: kIsSwizzle,
             },
-            SimdShuffleTest_TestShuffle_16_void {
-                non_canonical: array_u8_16 { __elems_: [16, 0, 17, 1, 18, 2, 19, 3, 20, 4, 21, 5, 22, 6, 23, 7] },
-                canonical: array_u8_16 { __elems_: [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7] },
+            SimdShuffleTest_TestShuffle::<16, 16> {
+                non_canonical: __Cr_array_b7f31::<u8, 16> {
+                    __elems_: [16, 0, 17, 1, 18, 2, 19, 3, 20, 4, 21, 5, 22, 6, 23, 7],
+                },
+                canonical: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7] },
                 needs_swap: !kNeedsSwap,
                 is_swizzle: kIsSwizzle,
             },
@@ -440,7 +457,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 4]>() {
             let mut shuffle =
-                (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle_16_void).add(i)).non_canonical;
+                (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i)).non_canonical;
             SimdShuffleTest::CanonicalizeShuffle(
                 kInputsEqual,
                 &raw mut shuffle,
@@ -449,12 +466,12 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_array_u8_16_array_u8_16(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_ed5bb::<16>(
                     &raw mut gtest_ar,
                     c"shuffle".as_ptr(),
                     c"test_swizzles[i].canonical".as_ptr(),
                     &raw const shuffle,
-                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle_16_void).add(i)).canonical,
+                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i)).canonical,
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -481,7 +498,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"needs_swap".as_ptr(),
                     c"test_swizzles[i].needs_swap".as_ptr(),
                     &raw const needs_swap,
-                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle_16_void).add(i))
+                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i))
                         .needs_swap,
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -509,7 +526,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"is_swizzle".as_ptr(),
                     c"test_swizzles[i].is_swizzle".as_ptr(),
                     &raw const is_swizzle,
-                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle_16_void).add(i))
+                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i))
                         .is_swizzle,
                 );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -538,47 +555,50 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
 pub static SimdShuffleTest_CanonicalizeShuffle_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SimdShuffleTest_CanonicalizeShuffle_Test_test_info_() {
-    *SimdShuffleTest_CanonicalizeShuffle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_909d);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CanonicalizeShuffle".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SimdShuffleTest_CanonicalizeShuffle_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_909d);
+            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"CanonicalizeShuffle".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        128,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SimdShuffleTest(),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                     128,
-                );
-                t_2.live()
-            },
-            GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                128,
-            ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                128,
-            ),
-            unique_ptr_909d::release({
-                *t_4.p() = make_unique_4f6e();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                    128,
+                ),
+                unique_ptr_909d::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_CanonicalizeShuffle_Test>>(
+                        TestFactoryImpl::<SimdShuffleTest_CanonicalizeShuffle_Test>::internal_new_e8adf(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SimdShuffleTest_CanonicalizeShuffle_Test {
@@ -630,34 +650,34 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let kInputsEqual: bool = true;
-        let kNeedsSwap: bool = true;
-        let kIsSwizzle: bool = true;
+        let kInputsEqual = true;
+        let kNeedsSwap = true;
+        let kIsSwizzle = true;
         let mut needs_swap = false;
         let mut is_swizzle = false;
         // Test canonicalization driven by input shuffle.
-        let mut test_shuffles: [SimdShuffleTest_TestShuffle_8_void; 4] = [
-            SimdShuffleTest_TestShuffle_8_void {
-                non_canonical: array_u8_8 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
-                canonical: array_u8_8 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
+        let mut test_shuffles: [SimdShuffleTest_TestShuffle<8, 8>; 4] = [
+            SimdShuffleTest_TestShuffle::<8, 8> {
+                non_canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
+                canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
                 needs_swap: !kNeedsSwap,
                 is_swizzle: kIsSwizzle,
             },
-            SimdShuffleTest_TestShuffle_8_void {
-                non_canonical: array_u8_8 { __elems_: [16, 17, 18, 19, 20, 21, 22, 23] },
-                canonical: array_u8_8 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
+            SimdShuffleTest_TestShuffle::<8, 8> {
+                non_canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [16, 17, 18, 19, 20, 21, 22, 23] },
+                canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
                 needs_swap: kNeedsSwap,
                 is_swizzle: kIsSwizzle,
             },
-            SimdShuffleTest_TestShuffle_8_void {
-                non_canonical: array_u8_8 { __elems_: [0, 16, 1, 17, 2, 18, 3, 19] },
-                canonical: array_u8_8 { __elems_: [0, 16, 1, 17, 2, 18, 3, 19] },
+            SimdShuffleTest_TestShuffle::<8, 8> {
+                non_canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 16, 1, 17, 2, 18, 3, 19] },
+                canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 16, 1, 17, 2, 18, 3, 19] },
                 needs_swap: !kNeedsSwap,
                 is_swizzle: !kIsSwizzle,
             },
-            SimdShuffleTest_TestShuffle_8_void {
-                non_canonical: array_u8_8 { __elems_: [16, 0, 17, 1, 18, 2, 19, 3] },
-                canonical: array_u8_8 { __elems_: [0, 16, 1, 17, 2, 18, 3, 19] },
+            SimdShuffleTest_TestShuffle::<8, 8> {
+                non_canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [16, 0, 17, 1, 18, 2, 19, 3] },
+                canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 16, 1, 17, 2, 18, 3, 19] },
                 needs_swap: kNeedsSwap,
                 is_swizzle: !kIsSwizzle,
             },
@@ -665,7 +685,7 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 4]>() {
             let mut shuffle =
-                (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle_8_void).add(i)).non_canonical;
+                (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<8, 8>).add(i)).non_canonical;
             SimdShuffleTest::CanonicalizeHalfShuffle(
                 !kInputsEqual,
                 &raw mut shuffle,
@@ -674,12 +694,12 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_array_u8_8_array_u8_8(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_ed5bb::<8>(
                     &raw mut gtest_ar,
                     c"shuffle".as_ptr(),
                     c"test_shuffles[i].canonical".as_ptr(),
                     &raw const shuffle,
-                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle_8_void).add(i)).canonical,
+                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<8, 8>).add(i)).canonical,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -706,7 +726,7 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
                     c"needs_swap".as_ptr(),
                     c"test_shuffles[i].needs_swap".as_ptr(),
                     &raw const needs_swap,
-                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle_8_void).add(i)).needs_swap,
+                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<8, 8>).add(i)).needs_swap,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -733,7 +753,7 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
                     c"is_swizzle".as_ptr(),
                     c"test_shuffles[i].is_swizzle".as_ptr(),
                     &raw const is_swizzle,
-                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle_8_void).add(i)).is_swizzle,
+                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<8, 8>).add(i)).is_swizzle,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -756,40 +776,40 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
             i = i.wrapping_add(1);
         }
         // Test canonicalization when inputs are equal (explicit swizzle).
-        let mut test_swizzles: [SimdShuffleTest_TestShuffle_8_void; 6] = [
-            SimdShuffleTest_TestShuffle_8_void {
-                non_canonical: array_u8_8 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
-                canonical: array_u8_8 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
+        let mut test_swizzles: [SimdShuffleTest_TestShuffle<8, 8>; 6] = [
+            SimdShuffleTest_TestShuffle::<8, 8> {
+                non_canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
+                canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
                 needs_swap: !kNeedsSwap,
                 is_swizzle: kIsSwizzle,
             },
-            SimdShuffleTest_TestShuffle_8_void {
-                non_canonical: array_u8_8 { __elems_: [16, 17, 18, 19, 20, 21, 22, 23] },
-                canonical: array_u8_8 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
+            SimdShuffleTest_TestShuffle::<8, 8> {
+                non_canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [16, 17, 18, 19, 20, 21, 22, 23] },
+                canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
                 needs_swap: !kNeedsSwap,
                 is_swizzle: kIsSwizzle,
             },
-            SimdShuffleTest_TestShuffle_8_void {
-                non_canonical: array_u8_8 { __elems_: [0, 16, 1, 17, 2, 18, 3, 19] },
-                canonical: array_u8_8 { __elems_: [0, 0, 1, 1, 2, 2, 3, 3] },
+            SimdShuffleTest_TestShuffle::<8, 8> {
+                non_canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 16, 1, 17, 2, 18, 3, 19] },
+                canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 0, 1, 1, 2, 2, 3, 3] },
                 needs_swap: !kNeedsSwap,
                 is_swizzle: kIsSwizzle,
             },
-            SimdShuffleTest_TestShuffle_8_void {
-                non_canonical: array_u8_8 { __elems_: [16, 0, 17, 1, 18, 2, 19, 3] },
-                canonical: array_u8_8 { __elems_: [0, 0, 1, 1, 2, 2, 3, 3] },
+            SimdShuffleTest_TestShuffle::<8, 8> {
+                non_canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [16, 0, 17, 1, 18, 2, 19, 3] },
+                canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 0, 1, 1, 2, 2, 3, 3] },
                 needs_swap: !kNeedsSwap,
                 is_swizzle: kIsSwizzle,
             },
-            SimdShuffleTest_TestShuffle_8_void {
-                non_canonical: array_u8_8 { __elems_: [4, 20, 5, 21, 6, 22, 7, 23] },
-                canonical: array_u8_8 { __elems_: [4, 4, 5, 5, 6, 6, 7, 7] },
+            SimdShuffleTest_TestShuffle::<8, 8> {
+                non_canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [4, 20, 5, 21, 6, 22, 7, 23] },
+                canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [4, 4, 5, 5, 6, 6, 7, 7] },
                 needs_swap: !kNeedsSwap,
                 is_swizzle: kIsSwizzle,
             },
-            SimdShuffleTest_TestShuffle_8_void {
-                non_canonical: array_u8_8 { __elems_: [20, 4, 21, 5, 22, 6, 23, 7] },
-                canonical: array_u8_8 { __elems_: [4, 4, 5, 5, 6, 6, 7, 7] },
+            SimdShuffleTest_TestShuffle::<8, 8> {
+                non_canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [20, 4, 21, 5, 22, 6, 23, 7] },
+                canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [4, 4, 5, 5, 6, 6, 7, 7] },
                 needs_swap: !kNeedsSwap,
                 is_swizzle: kIsSwizzle,
             },
@@ -797,7 +817,7 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
             let mut shuffle =
-                (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle_8_void).add(i)).non_canonical;
+                (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<8, 8>).add(i)).non_canonical;
             SimdShuffleTest::CanonicalizeHalfShuffle(
                 kInputsEqual,
                 &raw mut shuffle,
@@ -806,12 +826,12 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_array_u8_8_array_u8_8(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_ed5bb::<8>(
                     &raw mut gtest_ar,
                     c"shuffle".as_ptr(),
                     c"test_swizzles[i].canonical".as_ptr(),
                     &raw const shuffle,
-                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle_8_void).add(i)).canonical,
+                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<8, 8>).add(i)).canonical,
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -838,7 +858,7 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
                     c"needs_swap".as_ptr(),
                     c"test_swizzles[i].needs_swap".as_ptr(),
                     &raw const needs_swap,
-                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle_8_void).add(i)).needs_swap,
+                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<8, 8>).add(i)).needs_swap,
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -865,7 +885,7 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
                     c"is_swizzle".as_ptr(),
                     c"test_swizzles[i].is_swizzle".as_ptr(),
                     &raw const is_swizzle,
-                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle_8_void).add(i)).is_swizzle,
+                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<8, 8>).add(i)).is_swizzle,
                 );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -898,7 +918,7 @@ pub unsafe fn start_SimdShuffleTest_CanonicalizeHalfShuffle_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_46fb);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CanonicalizeHalfShuffle".as_ptr(),
@@ -911,7 +931,7 @@ pub unsafe fn start_SimdShuffleTest_CanonicalizeHalfShuffle_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -920,16 +940,18 @@ pub unsafe fn start_SimdShuffleTest_CanonicalizeHalfShuffle_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 199,
             ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 199,
             ),
             unique_ptr_46fb::release({
-                *t_4.p() = __Cr_make_unique_0409_712_20409();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_CanonicalizeHalfShuffle_Test>>(
+                    TestFactoryImpl::<SimdShuffleTest_CanonicalizeHalfShuffle_Test>::internal_new_638cc(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -986,7 +1008,10 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchIdentity(&array_u8_16 {
+                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchIdentity(&__Cr_array_b7f31::<
+                    u8,
+                    16,
+                > {
                     __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 })),
                 expected_result: true,
@@ -1002,9 +1027,10 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         283,
                         string::to_string_view({
@@ -1024,7 +1050,10 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchIdentity(&array_u8_16 {
+                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchIdentity(&__Cr_array_b7f31::<
+                    u8,
+                    16,
+                > {
                     __elems_: [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31],
                 })),
                 expected_result: false,
@@ -1040,9 +1069,10 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         286,
                         string::to_string_view({
@@ -1056,7 +1086,10 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchIdentity(&array_u8_16 {
+                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchIdentity(&__Cr_array_b7f31::<
+                    u8,
+                    16,
+                > {
                     __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 31],
                 })),
                 expected_result: false,
@@ -1072,9 +1105,10 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         289,
                         string::to_string_view({
@@ -1103,7 +1137,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchIdentity_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_db66);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatchIdentity".as_ptr(),
@@ -1116,7 +1150,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchIdentity_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1125,16 +1159,20 @@ pub unsafe fn start_SimdShuffleTest_TryMatchIdentity_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 280,
             ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 280,
             ),
             unique_ptr_db66::release({
-                *t_4.p() = make_unique_da8d();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatchIdentity_Test>>(TestFactoryImpl::<
+                        SimdShuffleTest_TryMatchIdentity_Test,
+                    >::internal_new_da5c2(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1192,8 +1230,8 @@ impl SimdShuffleTest_TryMatchSplat_Test {
         let mut index: i32 = 0;
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat_4(
-                    &array_u8_16 { __elems_: [4, 5, 6, 7, 4, 5, 6, 7, 4, 5, 6, 7, 4, 5, 6, 7] },
+                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat::<4, 4>(
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [4, 5, 6, 7, 4, 5, 6, 7, 4, 5, 6, 7, 4, 5, 6, 7] },
                     &raw mut index,
                 )),
                 expected_result: true,
@@ -1209,9 +1247,10 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         296,
                         string::to_string_view({
@@ -1253,8 +1292,8 @@ impl SimdShuffleTest_TryMatchSplat_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat_8(
-                    &array_u8_16 { __elems_: [4, 5, 6, 7, 4, 5, 6, 7, 4, 5, 6, 7, 4, 5, 6, 7] },
+                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat::<8, 2>(
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [4, 5, 6, 7, 4, 5, 6, 7, 4, 5, 6, 7, 4, 5, 6, 7] },
                     &raw mut index,
                 )),
                 expected_result: false,
@@ -1270,9 +1309,10 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         300,
                         string::to_string_view({
@@ -1294,7 +1334,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat_16(
-                    &array_u8_16 { __elems_: [4, 5, 6, 7, 4, 5, 6, 7, 4, 5, 6, 7, 4, 5, 6, 7] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [4, 5, 6, 7, 4, 5, 6, 7, 4, 5, 6, 7, 4, 5, 6, 7] },
                     &raw mut index,
                 )),
                 expected_result: false,
@@ -1310,9 +1350,10 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         302,
                         string::to_string_view({
@@ -1333,8 +1374,10 @@ impl SimdShuffleTest_TryMatchSplat_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat_8(
-                    &array_u8_16 { __elems_: [16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17] },
+                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat::<8, 2>(
+                    &__Cr_array_b7f31::<u8, 16> {
+                        __elems_: [16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17],
+                    },
                     &raw mut index,
                 )),
                 expected_result: true,
@@ -1350,9 +1393,10 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                     AssertHelper::ctor_string_view(
                         t_18.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         306,
                         string::to_string_view({
@@ -1387,8 +1431,10 @@ impl SimdShuffleTest_TryMatchSplat_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat_4(
-                    &array_u8_16 { __elems_: [16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17] },
+                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat::<4, 4>(
+                    &__Cr_array_b7f31::<u8, 16> {
+                        __elems_: [16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17],
+                    },
                     &raw mut index,
                 )),
                 expected_result: false,
@@ -1404,9 +1450,10 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                     AssertHelper::ctor_string_view(
                         t_25.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         311,
                         string::to_string_view({
@@ -1421,7 +1468,9 @@ impl SimdShuffleTest_TryMatchSplat_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat_16(
-                    &array_u8_16 { __elems_: [16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17] },
+                    &__Cr_array_b7f31::<u8, 16> {
+                        __elems_: [16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17],
+                    },
                     &raw mut index,
                 )),
                 expected_result: false,
@@ -1437,9 +1486,10 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                     AssertHelper::ctor_string_view(
                         t_29.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         314,
                         string::to_string_view({
@@ -1454,7 +1504,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat_16(
-                    &array_u8_16 { __elems_: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7] },
                     &raw mut index,
                 )),
                 expected_result: true,
@@ -1470,9 +1520,10 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                     AssertHelper::ctor_string_view(
                         t_33.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         317,
                         string::to_string_view({
@@ -1514,8 +1565,8 @@ impl SimdShuffleTest_TryMatchSplat_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat_4(
-                    &array_u8_16 { __elems_: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7] },
+                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat::<4, 4>(
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7] },
                     &raw mut index,
                 )),
                 expected_result: false,
@@ -1531,9 +1582,10 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                     AssertHelper::ctor_string_view(
                         t_40.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         321,
                         string::to_string_view({
@@ -1554,8 +1606,8 @@ impl SimdShuffleTest_TryMatchSplat_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat_8(
-                    &array_u8_16 { __elems_: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7] },
+                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat::<8, 2>(
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7] },
                     &raw mut index,
                 )),
                 expected_result: false,
@@ -1571,9 +1623,10 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                     AssertHelper::ctor_string_view(
                         t_44.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         323,
                         string::to_string_view({
@@ -1603,7 +1656,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchSplat_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dad1_1dad1);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatchSplat".as_ptr(),
@@ -1616,7 +1669,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchSplat_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1625,16 +1678,19 @@ pub unsafe fn start_SimdShuffleTest_TryMatchSplat_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 292,
             ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 292,
             ),
             __Cr_unique_ptr_dad1_1dad1::release({
-                *t_4.p() = make_unique_b078();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatchSplat_Test>>(TestFactoryImpl::<
+                    SimdShuffleTest_TryMatchSplat_Test,
+                >::internal_new_4acc8(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1693,7 +1749,7 @@ impl SimdShuffleTest_TryMatchConcat_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchConcat(
-                    &array_u8_16 { __elems_: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2] },
                     &raw mut offset,
                 )),
                 expected_result: true,
@@ -1709,9 +1765,10 @@ impl SimdShuffleTest_TryMatchConcat_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         330,
                         string::to_string_view({
@@ -1754,7 +1811,9 @@ impl SimdShuffleTest_TryMatchConcat_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchConcat(
-                    &array_u8_16 { __elems_: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] },
+                    &__Cr_array_b7f31::<u8, 16> {
+                        __elems_: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+                    },
                     &raw mut offset,
                 )),
                 expected_result: true,
@@ -1770,9 +1829,10 @@ impl SimdShuffleTest_TryMatchConcat_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         334,
                         string::to_string_view({
@@ -1808,7 +1868,7 @@ impl SimdShuffleTest_TryMatchConcat_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchConcat(
-                    &array_u8_16 { __elems_: [3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 6] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 6] },
                     &raw mut offset,
                 )),
                 expected_result: false,
@@ -1824,9 +1884,10 @@ impl SimdShuffleTest_TryMatchConcat_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         340,
                         string::to_string_view({
@@ -1848,7 +1909,7 @@ impl SimdShuffleTest_TryMatchConcat_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchConcat(
-                    &array_u8_16 { __elems_: [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3] },
                     &raw mut offset,
                 )),
                 expected_result: false,
@@ -1864,9 +1925,10 @@ impl SimdShuffleTest_TryMatchConcat_Test {
                     AssertHelper::ctor_string_view(
                         t_21.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         343,
                         string::to_string_view({
@@ -1896,7 +1958,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchConcat_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d7a);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatchConcat".as_ptr(),
@@ -1909,7 +1971,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchConcat_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1918,16 +1980,20 @@ pub unsafe fn start_SimdShuffleTest_TryMatchConcat_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 326,
             ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 326,
             ),
             unique_ptr_1d7a::release({
-                *t_4.p() = make_unique_5467();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatchConcat_Test>>(TestFactoryImpl::<
+                        SimdShuffleTest_TryMatchConcat_Test,
+                    >::internal_new_d4819(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1987,7 +2053,7 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x1Shuffle(
-                    &array_u8_16 { __elems_: [12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle32x1,
                 )),
                 expected_result: true,
@@ -2003,9 +2069,10 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         348,
                         string::to_string_view({
@@ -2053,7 +2120,7 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x1Shuffle(
-                    &array_u8_16 { __elems_: [16, 17, 18, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [16, 17, 18, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle32x1,
                 )),
                 expected_result: true,
@@ -2069,9 +2136,10 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         350,
                         string::to_string_view({
@@ -2119,7 +2187,7 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x1Shuffle(
-                    &array_u8_16 { __elems_: [3, 4, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [3, 4, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle32x1,
                 )),
                 expected_result: false,
@@ -2135,9 +2203,10 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         353,
                         string::to_string_view({
@@ -2158,7 +2227,7 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x1Shuffle(
-                    &array_u8_16 { __elems_: [19, 18, 17, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [19, 18, 17, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle32x1,
                 )),
                 expected_result: false,
@@ -2174,9 +2243,10 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_21.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         354,
                         string::to_string_view({
@@ -2200,47 +2270,50 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
 pub static SimdShuffleTest_TryMatch32x1Shuffle_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SimdShuffleTest_TryMatch32x1Shuffle_Test_test_info_() {
-    *SimdShuffleTest_TryMatch32x1Shuffle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_be9f);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TryMatch32x1Shuffle".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SimdShuffleTest_TryMatch32x1Shuffle_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_be9f);
+            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"TryMatch32x1Shuffle".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        346,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SimdShuffleTest(),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                     346,
-                );
-                t_2.live()
-            },
-            GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                346,
-            ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                346,
-            ),
-            unique_ptr_be9f::release({
-                *t_4.p() = make_unique_f741();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                    346,
+                ),
+                unique_ptr_be9f::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatch32x1Shuffle_Test>>(
+                        TestFactoryImpl::<SimdShuffleTest_TryMatch32x1Shuffle_Test>::internal_new_f42bc(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
@@ -2296,7 +2369,7 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x2Shuffle(
-                    &array_u8_16 { __elems_: [12, 13, 14, 15, 8, 9, 10, 11, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [12, 13, 14, 15, 8, 9, 10, 11, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle32x2 as *mut u8,
                 )),
                 expected_result: true,
@@ -2312,9 +2385,10 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         360,
                         string::to_string_view({
@@ -2389,7 +2463,7 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x2Shuffle(
-                    &array_u8_16 { __elems_: [4, 5, 6, 7, 16, 17, 18, 19, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [4, 5, 6, 7, 16, 17, 18, 19, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle32x2 as *mut u8,
                 )),
                 expected_result: true,
@@ -2405,9 +2479,10 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         364,
                         string::to_string_view({
@@ -2482,7 +2557,7 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x2Shuffle(
-                    &array_u8_16 { __elems_: [3, 4, 5, 6, 16, 17, 18, 19, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [3, 4, 5, 6, 16, 17, 18, 19, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle32x2 as *mut u8,
                 )),
                 expected_result: false,
@@ -2498,9 +2573,10 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         369,
                         string::to_string_view({
@@ -2521,7 +2597,7 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x2Shuffle(
-                    &array_u8_16 { __elems_: [4, 5, 6, 7, 19, 18, 17, 16, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [4, 5, 6, 7, 19, 18, 17, 16, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle32x2 as *mut u8,
                 )),
                 expected_result: false,
@@ -2537,9 +2613,10 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         372,
                         string::to_string_view({
@@ -2568,7 +2645,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x2Shuffle_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9baf);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatch32x2Shuffle".as_ptr(),
@@ -2581,7 +2658,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x2Shuffle_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2590,16 +2667,18 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x2Shuffle_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 357,
             ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 357,
             ),
             unique_ptr_9baf::release({
-                *t_4.p() = make_unique_c631();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatch32x2Shuffle_Test>>(
+                    TestFactoryImpl::<SimdShuffleTest_TryMatch32x2Shuffle_Test>::internal_new_2eb8e1cfc1e9b2c7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2659,7 +2738,9 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Shuffle(
-                    &array_u8_16 { __elems_: [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19] },
+                    &__Cr_array_b7f31::<u8, 16> {
+                        __elems_: [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19],
+                    },
                     &raw mut shuffle32x4 as *mut u8,
                 )),
                 expected_result: true,
@@ -2675,9 +2756,10 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         380,
                         string::to_string_view({
@@ -2800,7 +2882,9 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Shuffle(
-                    &array_u8_16 { __elems_: [12, 13, 14, 14, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19] },
+                    &__Cr_array_b7f31::<u8, 16> {
+                        __elems_: [12, 13, 14, 14, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19],
+                    },
                     &raw mut shuffle32x4 as *mut u8,
                 )),
                 expected_result: false,
@@ -2816,9 +2900,10 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         388,
                         string::to_string_view({
@@ -2833,7 +2918,9 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Shuffle(
-                    &array_u8_16 { __elems_: [13, 14, 15, 12, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19] },
+                    &__Cr_array_b7f31::<u8, 16> {
+                        __elems_: [13, 14, 15, 12, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19],
+                    },
                     &raw mut shuffle32x4 as *mut u8,
                 )),
                 expected_result: false,
@@ -2849,9 +2936,10 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         392,
                         string::to_string_view({
@@ -2874,7 +2962,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x4Shuffle_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_80ca);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatch32x4Shuffle".as_ptr(),
@@ -2887,7 +2975,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x4Shuffle_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2896,16 +2984,18 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x4Shuffle_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 375,
             ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 375,
             ),
             unique_ptr_80ca::release({
-                *t_4.p() = make_unique_41c0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatch32x4Shuffle_Test>>(
+                    TestFactoryImpl::<SimdShuffleTest_TryMatch32x4Shuffle_Test>::internal_new_05811994f8919c8c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2965,7 +3055,7 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x8Shuffle(
-                    &array_u8_32 {
+                    &__Cr_array_b7f31::<u8, 32> {
                         __elems_: [
                             12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
                             28, 29, 30, 31, 0, 1, 2, 3,
@@ -2986,9 +3076,10 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         401,
                         string::to_string_view({
@@ -3219,7 +3310,7 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x8Shuffle(
-                    &array_u8_32 {
+                    &__Cr_array_b7f31::<u8, 32> {
                         __elems_: [
                             12, 13, 14, 14, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
                             28, 29, 30, 31, 0, 1, 2, 3,
@@ -3240,9 +3331,10 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         414,
                         string::to_string_view({
@@ -3257,7 +3349,7 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x8Shuffle(
-                    &array_u8_32 {
+                    &__Cr_array_b7f31::<u8, 32> {
                         __elems_: [
                             13, 14, 15, 12, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
                             28, 29, 30, 31, 0, 1, 2, 3,
@@ -3278,9 +3370,10 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         419,
                         string::to_string_view({
@@ -3298,47 +3391,50 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
 pub static SimdShuffleTest_TryMatch32x8Shuffle_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SimdShuffleTest_TryMatch32x8Shuffle_Test_test_info_() {
-    *SimdShuffleTest_TryMatch32x8Shuffle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_194f);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TryMatch32x8Shuffle".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SimdShuffleTest_TryMatch32x8Shuffle_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_194f);
+            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"TryMatch32x8Shuffle".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        395,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SimdShuffleTest(),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                     395,
-                );
-                t_2.live()
-            },
-            GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                395,
-            ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                395,
-            ),
-            unique_ptr_194f::release({
-                *t_4.p() = make_unique_2b29();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                    395,
+                ),
+                unique_ptr_194f::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatch32x8Shuffle_Test>>(
+                        TestFactoryImpl::<SimdShuffleTest_TryMatch32x8Shuffle_Test>::internal_new_342aa(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
@@ -3390,13 +3486,13 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let low_rev = array_u8_16 { __elems_: [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3] };
-        let mut shuffle32x4 = rt::room!(array_u8_4);
+        let low_rev = __Cr_array_b7f31::<u8, 16> { __elems_: [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3] };
+        let mut shuffle32x4 = rt::room!(__Cr_array_b7f31<u8, 4>);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Shuffle(
                     &raw const low_rev,
-                    array_u8_4::data(&raw mut shuffle32x4),
+                    __Cr_array_b7f31::<u8, 4>::data(&raw mut shuffle32x4),
                 )),
                 expected_result: true,
             };
@@ -3411,9 +3507,10 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         427,
                         string::to_string_view({
@@ -3438,7 +3535,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                 c"3".as_ptr(),
                 c"shuffle32x4[0]".as_ptr(),
                 &3,
-                array_u8_4::op_index(&raw mut shuffle32x4, 0),
+                __Cr_array_b7f31::<u8, 4>::op_index(&raw mut shuffle32x4, 0),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3465,7 +3562,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                 c"2".as_ptr(),
                 c"shuffle32x4[1]".as_ptr(),
                 &2,
-                array_u8_4::op_index(&raw mut shuffle32x4, 1),
+                __Cr_array_b7f31::<u8, 4>::op_index(&raw mut shuffle32x4, 1),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3492,7 +3589,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                 c"1".as_ptr(),
                 c"shuffle32x4[2]".as_ptr(),
                 &1,
-                array_u8_4::op_index(&raw mut shuffle32x4, 2),
+                __Cr_array_b7f31::<u8, 4>::op_index(&raw mut shuffle32x4, 2),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3519,7 +3616,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                 c"0".as_ptr(),
                 c"shuffle32x4[3]".as_ptr(),
                 &0,
-                array_u8_4::op_index(&raw mut shuffle32x4, 3),
+                __Cr_array_b7f31::<u8, 4>::op_index(&raw mut shuffle32x4, 3),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3541,9 +3638,9 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Reverse(array_u8_4::data(
-                    &raw mut shuffle32x4,
-                ))),
+                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Reverse(
+                    __Cr_array_b7f31::<u8, 4>::data(&raw mut shuffle32x4),
+                )),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3557,9 +3654,10 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         432,
                         string::to_string_view({
@@ -3579,7 +3677,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_CanonicalShuffle_d3bc(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"SimdShuffle::TryMatchCanonical(low_rev)".as_ptr(),
                 c"SimdShuffle::CanonicalShuffle::kS32x4Reverse".as_ptr(),
@@ -3605,12 +3703,13 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
             }
         }
         // high
-        let mut high_rev = array_u8_16 { __elems_: [28, 29, 30, 31, 24, 25, 26, 27, 20, 21, 22, 23, 16, 17, 18, 19] };
+        let mut high_rev =
+            __Cr_array_b7f31::<u8, 16> { __elems_: [28, 29, 30, 31, 24, 25, 26, 27, 20, 21, 22, 23, 16, 17, 18, 19] };
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Shuffle(
                     &raw const high_rev,
-                    array_u8_4::data(&raw mut shuffle32x4),
+                    __Cr_array_b7f31::<u8, 4>::data(&raw mut shuffle32x4),
                 )),
                 expected_result: true,
             };
@@ -3625,9 +3724,10 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                     AssertHelper::ctor_string_view(
                         t_26.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         439,
                         string::to_string_view({
@@ -3652,7 +3752,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                 c"7".as_ptr(),
                 c"shuffle32x4[0]".as_ptr(),
                 &7,
-                array_u8_4::op_index(&raw mut shuffle32x4, 0),
+                __Cr_array_b7f31::<u8, 4>::op_index(&raw mut shuffle32x4, 0),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3679,7 +3779,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                 c"6".as_ptr(),
                 c"shuffle32x4[1]".as_ptr(),
                 &6,
-                array_u8_4::op_index(&raw mut shuffle32x4, 1),
+                __Cr_array_b7f31::<u8, 4>::op_index(&raw mut shuffle32x4, 1),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3706,7 +3806,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                 c"5".as_ptr(),
                 c"shuffle32x4[2]".as_ptr(),
                 &5,
-                array_u8_4::op_index(&raw mut shuffle32x4, 2),
+                __Cr_array_b7f31::<u8, 4>::op_index(&raw mut shuffle32x4, 2),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3733,7 +3833,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                 c"4".as_ptr(),
                 c"shuffle32x4[3]".as_ptr(),
                 &4,
-                array_u8_4::op_index(&raw mut shuffle32x4, 3),
+                __Cr_array_b7f31::<u8, 4>::op_index(&raw mut shuffle32x4, 3),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3753,8 +3853,8 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                 }
             }
         }
-        let mut needs_swap: bool = false;
-        let mut is_swizzle: bool = false;
+        let mut needs_swap = false;
+        let mut is_swizzle = false;
         SimdShuffleTest::CanonicalizeShuffle(false, &raw mut high_rev, &raw mut needs_swap, &raw mut is_swizzle);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -3772,9 +3872,10 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                     AssertHelper::ctor_string_view(
                         t_42.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         448,
                         string::to_string_view({
@@ -3808,9 +3909,10 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                     AssertHelper::ctor_string_view(
                         t_46.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         449,
                         string::to_string_view({
@@ -3832,7 +3934,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Shuffle(
                     &raw const high_rev,
-                    array_u8_4::data(&raw mut shuffle32x4),
+                    __Cr_array_b7f31::<u8, 4>::data(&raw mut shuffle32x4),
                 )),
                 expected_result: true,
             };
@@ -3847,9 +3949,10 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                     AssertHelper::ctor_string_view(
                         t_50.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         450,
                         string::to_string_view({
@@ -3869,9 +3972,9 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Reverse(array_u8_4::data(
-                    &raw mut shuffle32x4,
-                ))),
+                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Reverse(
+                    __Cr_array_b7f31::<u8, 4>::data(&raw mut shuffle32x4),
+                )),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -3885,9 +3988,10 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                     AssertHelper::ctor_string_view(
                         t_54.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         451,
                         string::to_string_view({
@@ -3907,7 +4011,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_CanonicalShuffle_d3bc(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"SimdShuffle::TryMatchCanonical(high_rev)".as_ptr(),
                 c"SimdShuffle::CanonicalShuffle::kS32x4Reverse".as_ptr(),
@@ -3938,47 +4042,50 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
 pub static SimdShuffleTest_TryMatch32x4Reverse_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SimdShuffleTest_TryMatch32x4Reverse_Test_test_info_() {
-    *SimdShuffleTest_TryMatch32x4Reverse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_91ae);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TryMatch32x4Reverse".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SimdShuffleTest_TryMatch32x4Reverse_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_91ae);
+            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"TryMatch32x4Reverse".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        422,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SimdShuffleTest(),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                     422,
-                );
-                t_2.live()
-            },
-            GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                422,
-            ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                422,
-            ),
-            unique_ptr_91ae::release({
-                *t_4.p() = make_unique_5afd();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                    422,
+                ),
+                unique_ptr_91ae::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatch32x4Reverse_Test>>(
+                        TestFactoryImpl::<SimdShuffleTest_TryMatch32x4Reverse_Test>::internal_new_c8b75(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SimdShuffleTest_TryMatch32x4Reverse_Test {
@@ -4037,7 +4144,9 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Shuffle(
-                    &array_u8_16 { __elems_: [12, 13, 14, 15, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
+                    &__Cr_array_b7f31::<u8, 16> {
+                        __elems_: [12, 13, 14, 15, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+                    },
                     &raw mut shuffle32x4 as *mut u8,
                 )),
                 expected_result: true,
@@ -4053,9 +4162,10 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         463,
                         string::to_string_view({
@@ -4195,9 +4305,10 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         468,
                         string::to_string_view({
@@ -4258,7 +4369,8 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
             }
         }
         // high
-        let mut high_one = array_u8_16 { __elems_: [16, 17, 18, 19, 20, 21, 22, 23, 20, 21, 22, 23, 28, 29, 30, 31] };
+        let mut high_one =
+            __Cr_array_b7f31::<u8, 16> { __elems_: [16, 17, 18, 19, 20, 21, 22, 23, 20, 21, 22, 23, 28, 29, 30, 31] };
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Shuffle(
@@ -4278,9 +4390,10 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                     AssertHelper::ctor_string_view(
                         t_29.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         475,
                         string::to_string_view({
@@ -4406,8 +4519,8 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                 }
             }
         }
-        let mut needs_swap: bool = false;
-        let mut is_swizzle: bool = false;
+        let mut needs_swap = false;
+        let mut is_swizzle = false;
         SimdShuffleTest::CanonicalizeShuffle(false, &raw mut high_one, &raw mut needs_swap, &raw mut is_swizzle);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -4425,9 +4538,10 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                     AssertHelper::ctor_string_view(
                         t_45.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         484,
                         string::to_string_view({
@@ -4461,9 +4575,10 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                     AssertHelper::ctor_string_view(
                         t_49.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         485,
                         string::to_string_view({
@@ -4500,9 +4615,10 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                     AssertHelper::ctor_string_view(
                         t_53.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         486,
                         string::to_string_view({
@@ -4540,9 +4656,10 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                     AssertHelper::ctor_string_view(
                         t_57.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         487,
                         string::to_string_view({
@@ -4613,7 +4730,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e6af);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatch32x4OneLaneSwizzle".as_ptr(),
@@ -4626,7 +4743,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4635,16 +4752,18 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 456,
             ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 456,
             ),
             unique_ptr_e6af::release({
-                *t_4.p() = make_unique_0301();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test>>(
+                    TestFactoryImpl::<SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test>::internal_new_5cd3c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4704,7 +4823,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x1Shuffle(
-                    &array_u8_16 { __elems_: [12, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [12, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle16x1,
                 )),
                 expected_result: true,
@@ -4720,9 +4839,10 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         495,
                         string::to_string_view({
@@ -4770,7 +4890,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x1Shuffle(
-                    &array_u8_16 { __elems_: [26, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [26, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle16x1,
                 )),
                 expected_result: true,
@@ -4786,9 +4906,10 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         497,
                         string::to_string_view({
@@ -4836,7 +4957,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x1Shuffle(
-                    &array_u8_16 { __elems_: [1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle16x1,
                 )),
                 expected_result: false,
@@ -4852,9 +4973,10 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         501,
                         string::to_string_view({
@@ -4875,7 +4997,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x1Shuffle(
-                    &array_u8_16 { __elems_: [25, 26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [25, 26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle16x1,
                 )),
                 expected_result: false,
@@ -4891,9 +5013,10 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_21.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         503,
                         string::to_string_view({
@@ -4917,47 +5040,50 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
 pub static SimdShuffleTest_TryMatch16x1Shuffle_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SimdShuffleTest_TryMatch16x1Shuffle_Test_test_info_() {
-    *SimdShuffleTest_TryMatch16x1Shuffle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3a9f);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TryMatch16x1Shuffle".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SimdShuffleTest_TryMatch16x1Shuffle_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_3a9f);
+            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"TryMatch16x1Shuffle".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        492,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SimdShuffleTest(),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                     492,
-                );
-                t_2.live()
-            },
-            GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                492,
-            ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                492,
-            ),
-            unique_ptr_3a9f::release({
-                *t_4.p() = make_unique_d4af();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                    492,
+                ),
+                unique_ptr_3a9f::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatch16x1Shuffle_Test>>(
+                        TestFactoryImpl::<SimdShuffleTest_TryMatch16x1Shuffle_Test>::internal_new_53b58(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
@@ -5013,7 +5139,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x2Shuffle(
-                    &array_u8_16 { __elems_: [12, 13, 30, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [12, 13, 30, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle16x2 as *mut u8,
                 )),
                 expected_result: true,
@@ -5029,9 +5155,10 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         509,
                         string::to_string_view({
@@ -5106,7 +5233,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x2Shuffle(
-                    &array_u8_16 { __elems_: [8, 9, 26, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [8, 9, 26, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle16x2 as *mut u8,
                 )),
                 expected_result: true,
@@ -5122,9 +5249,10 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         512,
                         string::to_string_view({
@@ -5199,7 +5327,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x2Shuffle(
-                    &array_u8_16 { __elems_: [4, 5, 22, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [4, 5, 22, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle16x2 as *mut u8,
                 )),
                 expected_result: true,
@@ -5215,9 +5343,10 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         516,
                         string::to_string_view({
@@ -5292,7 +5421,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x2Shuffle(
-                    &array_u8_16 { __elems_: [16, 17, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [16, 17, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle16x2 as *mut u8,
                 )),
                 expected_result: true,
@@ -5308,9 +5437,10 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_33.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         519,
                         string::to_string_view({
@@ -5385,7 +5515,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x2Shuffle(
-                    &array_u8_16 { __elems_: [12, 13, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [12, 13, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle16x2 as *mut u8,
                 )),
                 expected_result: false,
@@ -5401,9 +5531,10 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         524,
                         string::to_string_view({
@@ -5424,7 +5555,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x2Shuffle(
-                    &array_u8_16 { __elems_: [1, 0, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [1, 0, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle16x2 as *mut u8,
                 )),
                 expected_result: false,
@@ -5440,9 +5571,10 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         526,
                         string::to_string_view({
@@ -5466,47 +5598,50 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
 pub static SimdShuffleTest_TryMatch16x2Shuffle_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SimdShuffleTest_TryMatch16x2Shuffle_Test_test_info_() {
-    *SimdShuffleTest_TryMatch16x2Shuffle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3d9d);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TryMatch16x2Shuffle".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SimdShuffleTest_TryMatch16x2Shuffle_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_3d9d);
+            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"TryMatch16x2Shuffle".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        506,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SimdShuffleTest(),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                     506,
-                );
-                t_2.live()
-            },
-            GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                506,
-            ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                506,
-            ),
-            unique_ptr_3d9d::release({
-                *t_4.p() = __Cr_make_unique_ffa5_712_7ffa5();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                    506,
+                ),
+                unique_ptr_3d9d::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatch16x2Shuffle_Test>>(
+                        TestFactoryImpl::<SimdShuffleTest_TryMatch16x2Shuffle_Test>::internal_new_66041(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
@@ -5562,7 +5697,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x4Shuffle(
-                    &array_u8_16 { __elems_: [12, 13, 30, 31, 8, 9, 26, 27, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [12, 13, 30, 31, 8, 9, 26, 27, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle16x4 as *mut u8,
                 )),
                 expected_result: true,
@@ -5578,9 +5713,10 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         533,
                         string::to_string_view({
@@ -5709,7 +5845,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x4Shuffle(
-                    &array_u8_16 { __elems_: [4, 5, 22, 23, 16, 17, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [4, 5, 22, 23, 16, 17, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle16x4 as *mut u8,
                 )),
                 expected_result: true,
@@ -5725,9 +5861,10 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         539,
                         string::to_string_view({
@@ -5856,7 +5993,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x4Shuffle(
-                    &array_u8_16 { __elems_: [12, 13, 30, 30, 8, 9, 26, 27, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [12, 13, 30, 30, 8, 9, 26, 27, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle16x4 as *mut u8,
                 )),
                 expected_result: false,
@@ -5872,9 +6009,10 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         547,
                         string::to_string_view({
@@ -5895,7 +6033,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x4Shuffle(
-                    &array_u8_16 { __elems_: [12, 13, 31, 30, 8, 9, 26, 27, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [12, 13, 31, 30, 8, 9, 26, 27, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle16x4 as *mut u8,
                 )),
                 expected_result: false,
@@ -5911,9 +6049,10 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         550,
                         string::to_string_view({
@@ -5937,47 +6076,50 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
 pub static SimdShuffleTest_TryMatch16x4Shuffle_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SimdShuffleTest_TryMatch16x4Shuffle_Test_test_info_() {
-    *SimdShuffleTest_TryMatch16x4Shuffle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_441e_d441e);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TryMatch16x4Shuffle".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SimdShuffleTest_TryMatch16x4Shuffle_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_441e_d441e);
+            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"TryMatch16x4Shuffle".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        529,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SimdShuffleTest(),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                     529,
-                );
-                t_2.live()
-            },
-            GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                529,
-            ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                529,
-            ),
-            __Cr_unique_ptr_441e_d441e::release({
-                *t_4.p() = __Cr_make_unique_b60c_712_fb60c();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                    529,
+                ),
+                __Cr_unique_ptr_441e_d441e::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatch16x4Shuffle_Test>>(
+                        TestFactoryImpl::<SimdShuffleTest_TryMatch16x4Shuffle_Test>::internal_new_bf410(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
@@ -6033,7 +6175,9 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x8Shuffle(
-                    &array_u8_16 { __elems_: [12, 13, 30, 31, 8, 9, 26, 27, 4, 5, 22, 23, 16, 17, 2, 3] },
+                    &__Cr_array_b7f31::<u8, 16> {
+                        __elems_: [12, 13, 30, 31, 8, 9, 26, 27, 4, 5, 22, 23, 16, 17, 2, 3],
+                    },
                     shuffle16x8 as *mut u8,
                 )),
                 expected_result: true,
@@ -6049,9 +6193,10 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         558,
                         string::to_string_view({
@@ -6282,7 +6427,9 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x8Shuffle(
-                    &array_u8_16 { __elems_: [12, 13, 30, 30, 8, 9, 26, 27, 4, 5, 22, 23, 16, 17, 2, 3] },
+                    &__Cr_array_b7f31::<u8, 16> {
+                        __elems_: [12, 13, 30, 30, 8, 9, 26, 27, 4, 5, 22, 23, 16, 17, 2, 3],
+                    },
                     shuffle16x8 as *mut u8,
                 )),
                 expected_result: false,
@@ -6298,9 +6445,10 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         570,
                         string::to_string_view({
@@ -6315,7 +6463,9 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x8Shuffle(
-                    &array_u8_16 { __elems_: [12, 13, 31, 30, 8, 9, 26, 27, 4, 5, 22, 23, 16, 17, 2, 3] },
+                    &__Cr_array_b7f31::<u8, 16> {
+                        __elems_: [12, 13, 31, 30, 8, 9, 26, 27, 4, 5, 22, 23, 16, 17, 2, 3],
+                    },
                     shuffle16x8 as *mut u8,
                 )),
                 expected_result: false,
@@ -6331,9 +6481,10 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         574,
                         string::to_string_view({
@@ -6351,47 +6502,50 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
 pub static SimdShuffleTest_TryMatch16x8Shuffle_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SimdShuffleTest_TryMatch16x8Shuffle_Test_test_info_() {
-    *SimdShuffleTest_TryMatch16x8Shuffle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8416);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TryMatch16x8Shuffle".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SimdShuffleTest_TryMatch16x8Shuffle_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_8416);
+            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"TryMatch16x8Shuffle".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        553,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SimdShuffleTest(),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                     553,
-                );
-                t_2.live()
-            },
-            GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                553,
-            ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                553,
-            ),
-            unique_ptr_8416::release({
-                *t_4.p() = make_unique_fc83();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                    553,
+                ),
+                unique_ptr_8416::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatch16x8Shuffle_Test>>(
+                        TestFactoryImpl::<SimdShuffleTest_TryMatch16x8Shuffle_Test>::internal_new_79340(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
@@ -6444,7 +6598,10 @@ impl SimdShuffleTest_TryMatchBlend_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchBlend(&array_u8_16 {
+                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchBlend(&__Cr_array_b7f31::<
+                    u8,
+                    16,
+                > {
                     __elems_: [0, 17, 2, 19, 4, 21, 6, 23, 8, 25, 10, 27, 12, 29, 14, 31],
                 })),
                 expected_result: true,
@@ -6460,9 +6617,10 @@ impl SimdShuffleTest_TryMatchBlend_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         580,
                         string::to_string_view({
@@ -6483,7 +6641,10 @@ impl SimdShuffleTest_TryMatchBlend_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchBlend(&array_u8_16 {
+                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchBlend(&__Cr_array_b7f31::<
+                    u8,
+                    16,
+                > {
                     __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 })),
                 expected_result: true,
@@ -6499,9 +6660,10 @@ impl SimdShuffleTest_TryMatchBlend_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         583,
                         string::to_string_view({
@@ -6521,7 +6683,10 @@ impl SimdShuffleTest_TryMatchBlend_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchBlend(&array_u8_16 {
+                assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchBlend(&__Cr_array_b7f31::<
+                    u8,
+                    16,
+                > {
                     __elems_: [1, 17, 2, 19, 4, 21, 6, 23, 8, 25, 10, 27, 12, 29, 14, 31],
                 })),
                 expected_result: false,
@@ -6537,9 +6702,10 @@ impl SimdShuffleTest_TryMatchBlend_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         586,
                         string::to_string_view({
@@ -6569,7 +6735,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchBlend_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e65c_8e65c);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatchBlend".as_ptr(),
@@ -6582,7 +6748,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchBlend_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6591,16 +6757,19 @@ pub unsafe fn start_SimdShuffleTest_TryMatchBlend_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 577,
             ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 577,
             ),
             __Cr_unique_ptr_e65c_8e65c::release({
-                *t_4.p() = make_unique_9fe2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatchBlend_Test>>(TestFactoryImpl::<
+                    SimdShuffleTest_TryMatchBlend_Test,
+                >::internal_new_96f34(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6659,7 +6828,7 @@ impl SimdShuffleTest_PairwiseReduce_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch64x2Shuffle(
-                    &array_u8_16 { __elems_: [8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7] },
                     &raw mut shuffle64x2 as *mut u8,
                 )),
                 expected_result: true,
@@ -6675,9 +6844,10 @@ impl SimdShuffleTest_PairwiseReduce_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         592,
                         string::to_string_view({
@@ -6707,9 +6877,10 @@ impl SimdShuffleTest_PairwiseReduce_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         593,
                         string::to_string_view({
@@ -6746,9 +6917,10 @@ impl SimdShuffleTest_PairwiseReduce_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         600,
                         string::to_string_view({
@@ -6777,7 +6949,7 @@ pub unsafe fn start_SimdShuffleTest_PairwiseReduce_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_431b);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PairwiseReduce".as_ptr(),
@@ -6790,7 +6962,7 @@ pub unsafe fn start_SimdShuffleTest_PairwiseReduce_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6799,16 +6971,20 @@ pub unsafe fn start_SimdShuffleTest_PairwiseReduce_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 589,
             ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 589,
             ),
             unique_ptr_431b::release({
-                *t_4.p() = __Cr_make_unique_ca4c_712_7ca4c();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_PairwiseReduce_Test>>(TestFactoryImpl::<
+                        SimdShuffleTest_PairwiseReduce_Test,
+                    >::internal_new_6d615(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6889,9 +7065,10 @@ impl SimdShuffleTest_UpperToLowerReduce_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         609,
                         string::to_string_view({
@@ -6923,9 +7100,10 @@ impl SimdShuffleTest_UpperToLowerReduce_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         618,
                         string::to_string_view({
@@ -6958,9 +7136,10 @@ impl SimdShuffleTest_UpperToLowerReduce_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         630,
                         string::to_string_view({
@@ -6978,47 +7157,50 @@ impl SimdShuffleTest_UpperToLowerReduce_Test {
 pub static SimdShuffleTest_UpperToLowerReduce_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SimdShuffleTest_UpperToLowerReduce_Test_test_info_() {
-    *SimdShuffleTest_UpperToLowerReduce_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6822);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"UpperToLowerReduce".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SimdShuffleTest_UpperToLowerReduce_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_6822);
+            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"UpperToLowerReduce".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        603,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SimdShuffleTest(),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                     603,
-                );
-                t_2.live()
-            },
-            GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                603,
-            ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                603,
-            ),
-            unique_ptr_6822::release({
-                *t_4.p() = make_unique_5a01();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                    603,
+                ),
+                unique_ptr_6822::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_UpperToLowerReduce_Test>>(
+                        TestFactoryImpl::<SimdShuffleTest_UpperToLowerReduce_Test>::internal_new_9ff1a(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SimdShuffleTest_UpperToLowerReduce_Test {
@@ -7099,7 +7281,7 @@ impl SimdShuffleTest_Shuffle64x1_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch64x1Shuffle(
-                    &array_u8_16 { __elems_: [24, 25, 26, 27, 28, 29, 30, 31, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [24, 25, 26, 27, 28, 29, 30, 31, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle64x1,
                 )),
                 expected_result: true,
@@ -7115,9 +7297,10 @@ impl SimdShuffleTest_Shuffle64x1_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         636,
                         string::to_string_view({
@@ -7165,7 +7348,7 @@ impl SimdShuffleTest_Shuffle64x1_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch64x1Shuffle(
-                    &array_u8_16 { __elems_: [8, 9, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [8, 9, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle64x1,
                 )),
                 expected_result: true,
@@ -7181,9 +7364,10 @@ impl SimdShuffleTest_Shuffle64x1_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         639,
                         string::to_string_view({
@@ -7231,7 +7415,7 @@ impl SimdShuffleTest_Shuffle64x1_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch64x1Shuffle(
-                    &array_u8_16 { __elems_: [1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0, 0, 0, 0, 0] },
+                    &__Cr_array_b7f31::<u8, 16> { __elems_: [1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0, 0, 0, 0, 0] },
                     &raw mut shuffle64x1,
                 )),
                 expected_result: false,
@@ -7247,9 +7431,10 @@ impl SimdShuffleTest_Shuffle64x1_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         642,
                         string::to_string_view({
@@ -7278,7 +7463,7 @@ pub unsafe fn start_SimdShuffleTest_Shuffle64x1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_016d_f016d);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Shuffle64x1".as_ptr(),
@@ -7291,7 +7476,7 @@ pub unsafe fn start_SimdShuffleTest_Shuffle64x1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7300,16 +7485,19 @@ pub unsafe fn start_SimdShuffleTest_Shuffle64x1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 633,
             ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 633,
             ),
             __Cr_unique_ptr_016d_f016d::release({
-                *t_4.p() = __Cr_make_unique_e3f8_712_2e3f8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_Shuffle64x1_Test>>(TestFactoryImpl::<
+                    SimdShuffleTest_Shuffle64x1_Test,
+                >::internal_new_2f157(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7363,12 +7551,12 @@ impl SimdShuffleTest_Shuffle64x2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(shuffle64x2, array_u8_8);
+        rt::local!(shuffle64x2, __Cr_array_b7f31<u8, 8>);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffle::TryMatch64x2Shuffle(
                     SimdShuffleTest_Shuffle64x2_Test_TestBody_identity_64x2.p() as *const u8,
-                    array_u8_8::data(shuffle64x2),
+                    __Cr_array_b7f31::<u8, 8>::data(shuffle64x2),
                 )),
                 expected_result: true,
             };
@@ -7383,9 +7571,10 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         650,
                         string::to_string_view({
@@ -7409,7 +7598,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                 &raw mut gtest_ar,
                 c"shuffle64x2[0]".as_ptr(),
                 c"0".as_ptr(),
-                array_u8_8::op_index(shuffle64x2, 0),
+                __Cr_array_b7f31::<u8, 8>::op_index(shuffle64x2, 0),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -7436,7 +7625,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                 &raw mut gtest_ar,
                 c"shuffle64x2[1]".as_ptr(),
                 c"1".as_ptr(),
-                array_u8_8::op_index(shuffle64x2, 1),
+                __Cr_array_b7f31::<u8, 8>::op_index(shuffle64x2, 1),
                 &1,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -7461,7 +7650,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffle::TryMatch64x2Shuffle(
                     SimdShuffleTest_Shuffle64x2_Test_TestBody_shuffle_1_3.p() as *const u8,
-                    array_u8_8::data(shuffle64x2),
+                    __Cr_array_b7f31::<u8, 8>::data(shuffle64x2),
                 )),
                 expected_result: true,
             };
@@ -7476,9 +7665,10 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         657,
                         string::to_string_view({
@@ -7502,7 +7692,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                 &raw mut gtest_ar,
                 c"shuffle64x2[0]".as_ptr(),
                 c"1".as_ptr(),
-                array_u8_8::op_index(shuffle64x2, 0),
+                __Cr_array_b7f31::<u8, 8>::op_index(shuffle64x2, 0),
                 &1,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -7529,7 +7719,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                 &raw mut gtest_ar,
                 c"shuffle64x2[1]".as_ptr(),
                 c"3".as_ptr(),
-                array_u8_8::op_index(shuffle64x2, 1),
+                __Cr_array_b7f31::<u8, 8>::op_index(shuffle64x2, 1),
                 &3,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -7554,7 +7744,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffle::TryMatch64x2Shuffle(
                     SimdShuffleTest_Shuffle64x2_Test_TestBody_rev_64x2.p() as *const u8,
-                    array_u8_8::data(shuffle64x2),
+                    __Cr_array_b7f31::<u8, 8>::data(shuffle64x2),
                 )),
                 expected_result: true,
             };
@@ -7569,9 +7759,10 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         663,
                         string::to_string_view({
@@ -7595,7 +7786,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                 &raw mut gtest_ar,
                 c"shuffle64x2[0]".as_ptr(),
                 c"1".as_ptr(),
-                array_u8_8::op_index(shuffle64x2, 0),
+                __Cr_array_b7f31::<u8, 8>::op_index(shuffle64x2, 0),
                 &1,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -7622,7 +7813,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                 &raw mut gtest_ar,
                 c"shuffle64x2[1]".as_ptr(),
                 c"0".as_ptr(),
-                array_u8_8::op_index(shuffle64x2, 1),
+                __Cr_array_b7f31::<u8, 8>::op_index(shuffle64x2, 1),
                 &0,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -7647,7 +7838,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffle::TryMatch64x2Shuffle(
                     SimdShuffleTest_Shuffle64x2_Test_TestBody_dup0_64x2.p() as *const u8,
-                    array_u8_8::data(shuffle64x2),
+                    __Cr_array_b7f31::<u8, 8>::data(shuffle64x2),
                 )),
                 expected_result: true,
             };
@@ -7662,9 +7853,10 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                     AssertHelper::ctor_string_view(
                         t_33.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         669,
                         string::to_string_view({
@@ -7688,7 +7880,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                 &raw mut gtest_ar,
                 c"shuffle64x2[0]".as_ptr(),
                 c"0".as_ptr(),
-                array_u8_8::op_index(shuffle64x2, 0),
+                __Cr_array_b7f31::<u8, 8>::op_index(shuffle64x2, 0),
                 &0,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -7715,7 +7907,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                 &raw mut gtest_ar,
                 c"shuffle64x2[1]".as_ptr(),
                 c"0".as_ptr(),
-                array_u8_8::op_index(shuffle64x2, 1),
+                __Cr_array_b7f31::<u8, 8>::op_index(shuffle64x2, 1),
                 &0,
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -7740,7 +7932,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffle::TryMatch64x2Shuffle(
                     SimdShuffleTest_Shuffle64x2_Test_TestBody_dup1_64x2.p() as *const u8,
-                    array_u8_8::data(shuffle64x2),
+                    __Cr_array_b7f31::<u8, 8>::data(shuffle64x2),
                 )),
                 expected_result: true,
             };
@@ -7755,9 +7947,10 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         675,
                         string::to_string_view({
@@ -7781,7 +7974,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                 &raw mut gtest_ar,
                 c"shuffle64x2[0]".as_ptr(),
                 c"1".as_ptr(),
-                array_u8_8::op_index(shuffle64x2, 0),
+                __Cr_array_b7f31::<u8, 8>::op_index(shuffle64x2, 0),
                 &1,
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
@@ -7808,7 +8001,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                 &raw mut gtest_ar,
                 c"shuffle64x2[1]".as_ptr(),
                 c"1".as_ptr(),
-                array_u8_8::op_index(shuffle64x2, 1),
+                __Cr_array_b7f31::<u8, 8>::op_index(shuffle64x2, 1),
                 &1,
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -7840,7 +8033,7 @@ pub unsafe fn start_SimdShuffleTest_Shuffle64x2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a7d2);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Shuffle64x2".as_ptr(),
@@ -7853,7 +8046,7 @@ pub unsafe fn start_SimdShuffleTest_Shuffle64x2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7862,16 +8055,19 @@ pub unsafe fn start_SimdShuffleTest_Shuffle64x2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 645,
             ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 645,
             ),
             unique_ptr_a7d2::release({
-                *t_4.p() = make_unique_e802();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_Shuffle64x2_Test>>(TestFactoryImpl::<
+                    SimdShuffleTest_Shuffle64x2_Test,
+                >::internal_new_fb830(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7941,15 +8137,19 @@ impl SimdShuffleTest_CanonicalMatchers_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut begin_1 = array_852e::begin(SimdShuffleTest_CanonicalMatchers_Test_TestBody_test_shuffles.p());
-        let end_1 = array_852e::end(SimdShuffleTest_CanonicalMatchers_Test_TestBody_test_shuffles.p());
-        while !op_eq___wrap_iter_f797_ref(begin_1, end_1) {
-            let parts: *const pair_CanonicalShuffle_d4f0 = begin_1.op_deref();
-            let canonical: *const SimdShuffle_CanonicalShuffle = get_0_f233(parts);
-            let shuffle: *const array_u8_16 = get_1_0ff9(parts);
+        let mut begin_1 = __Cr_array_b7f31::<pair_CanonicalShuffle_d4f0, 31>::begin_const(
+            SimdShuffleTest_CanonicalMatchers_Test_TestBody_test_shuffles.p(),
+        );
+        let end_1 = __Cr_array_b7f31::<pair_CanonicalShuffle_d4f0, 31>::end_const(
+            SimdShuffleTest_CanonicalMatchers_Test_TestBody_test_shuffles.p(),
+        );
+        while !__Cr_op_eq_T_T_1f82b::<pair_CanonicalShuffle_d4f0>(begin_1, end_1) {
+            let parts = begin_1.op_deref();
+            let canonical = __Cr_get_T_604_b0417::<SimdShuffle_CanonicalShuffle, __Cr_array_b7f31<u8, 16>>(parts);
+            let shuffle = __Cr_get_T_604_94f2d::<SimdShuffle_CanonicalShuffle, __Cr_array_b7f31<u8, 16>>(parts);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_CanonicalShuffle_d3bc(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                     &raw mut gtest_ar,
                     c"canonical".as_ptr(),
                     c"SimdShuffle::TryMatchCanonical(shuffle)".as_ptr(),
@@ -7974,7 +8174,7 @@ impl SimdShuffleTest_CanonicalMatchers_Test {
                     }
                 }
             }
-            __wrap_iter_f797::op_inc(&raw mut begin_1);
+            __wrap_iter::<*const pair_CanonicalShuffle_d4f0>::__Cr_op_inc_9f5ff(&raw mut begin_1);
         }
     }
 }
@@ -7982,47 +8182,50 @@ impl SimdShuffleTest_CanonicalMatchers_Test {
 pub static SimdShuffleTest_CanonicalMatchers_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SimdShuffleTest_CanonicalMatchers_Test_test_info_() {
-    *SimdShuffleTest_CanonicalMatchers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_bd9a);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CanonicalMatchers".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SimdShuffleTest_CanonicalMatchers_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_bd9a);
+            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"CanonicalMatchers".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        680,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SimdShuffleTest(),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                     680,
-                );
-                t_2.live()
-            },
-            GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                680,
-            ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                680,
-            ),
-            unique_ptr_bd9a::release({
-                *t_4.p() = make_unique_cea1();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                    680,
+                ),
+                unique_ptr_bd9a::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_CanonicalMatchers_Test>>(
+                        TestFactoryImpl::<SimdShuffleTest_CanonicalMatchers_Test>::internal_new_88762(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SimdShuffleTest_CanonicalMatchers_Test {
@@ -8030,135 +8233,162 @@ impl SimdShuffleTest_CanonicalMatchers_Test {
     pub unsafe fn dtor(this: *mut Self) { SimdShuffleTest::dtor(this as *mut SimdShuffleTest); }
 }
 
-pub static SimdShuffleTest_CanonicalMatchers_Test_TestBody_test_shuffles: rt::Const<array_852e> =
-    rt::Const::new(array_852e {
-        __elems_: [
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kIdentity,
-                second: array_u8_16 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
+pub static SimdShuffleTest_CanonicalMatchers_Test_TestBody_test_shuffles: rt::Const<
+    __Cr_array_b7f31<pair_CanonicalShuffle_d4f0, 31>,
+> = rt::Const::new(__Cr_array_b7f31::<pair_CanonicalShuffle_d4f0, 31> {
+    __elems_: [
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kIdentity,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kUnknown,
+            second: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [0, 1, 2, 3, 16, 17, 18, 19, 16, 17, 18, 19, 20, 21, 22, 23],
             },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kUnknown,
-                second: array_u8_16 { __elems_: [0, 1, 2, 3, 16, 17, 18, 19, 16, 17, 18, 19, 20, 21, 22, 23] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS64x2ReverseBytes,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [7, 6, 5, 4, 3, 2, 1, 0, 15, 14, 13, 12, 11, 10, 9, 8] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS64x2Reverse,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS64x2Even,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS64x2Odd,
+            second: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [8, 9, 10, 11, 12, 13, 14, 15, 24, 25, 26, 27, 28, 29, 30, 31],
             },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS64x2ReverseBytes,
-                second: array_u8_16 { __elems_: [7, 6, 5, 4, 3, 2, 1, 0, 15, 14, 13, 12, 11, 10, 9, 8] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS32x4ReverseBytes,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS32x4Reverse,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS32x4InterleaveLowHalves,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 2, 3, 16, 17, 18, 19, 4, 5, 6, 7, 20, 21, 22, 23] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS32x4InterleaveHighHalves,
+            second: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [8, 9, 10, 11, 24, 25, 26, 27, 12, 13, 14, 15, 28, 29, 30, 31],
             },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS64x2Reverse,
-                second: array_u8_16 { __elems_: [8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS32x4Even,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 2, 3, 8, 9, 10, 11, 16, 17, 18, 19, 24, 25, 26, 27] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS32x4Odd,
+            second: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [4, 5, 6, 7, 12, 13, 14, 15, 20, 21, 22, 23, 28, 29, 30, 31],
             },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS64x2Even,
-                second: array_u8_16 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS32x4TransposeEven,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 2, 3, 16, 17, 18, 19, 8, 9, 10, 11, 24, 25, 26, 27] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS32x4TransposeOdd,
+            second: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [4, 5, 6, 7, 20, 21, 22, 23, 12, 13, 14, 15, 28, 29, 30, 31],
             },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS64x2Odd,
-                second: array_u8_16 { __elems_: [8, 9, 10, 11, 12, 13, 14, 15, 24, 25, 26, 27, 28, 29, 30, 31] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS16x8ReverseBytes,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS16x8InterleaveLowHalves,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 16, 17, 2, 3, 18, 19, 4, 5, 20, 21, 6, 7, 22, 23] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS16x8InterleaveHighHalves,
+            second: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [8, 9, 24, 25, 10, 11, 26, 27, 12, 13, 28, 29, 14, 15, 30, 31],
             },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS32x4ReverseBytes,
-                second: array_u8_16 { __elems_: [3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS16x8Even,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21, 24, 25, 28, 29] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS16x8Odd,
+            second: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [2, 3, 6, 7, 10, 11, 14, 15, 18, 19, 22, 23, 26, 27, 30, 31],
             },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS32x4Reverse,
-                second: array_u8_16 { __elems_: [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS16x8TransposeEven,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 16, 17, 4, 5, 20, 21, 8, 9, 24, 25, 12, 13, 28, 29] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS16x8TransposeOdd,
+            second: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [2, 3, 18, 19, 6, 7, 22, 23, 10, 11, 26, 27, 14, 15, 30, 31],
             },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS32x4InterleaveLowHalves,
-                second: array_u8_16 { __elems_: [0, 1, 2, 3, 16, 17, 18, 19, 4, 5, 6, 7, 20, 21, 22, 23] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS16x8TopBottomInterleave,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 8, 9, 2, 3, 10, 11, 4, 5, 12, 13, 6, 7, 14, 15] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS8x16InterleaveLowHalves,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS8x16InterleaveHighHalves,
+            second: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [8, 24, 9, 25, 10, 26, 11, 27, 12, 28, 13, 29, 14, 30, 15, 31],
             },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS32x4InterleaveHighHalves,
-                second: array_u8_16 { __elems_: [8, 9, 10, 11, 24, 25, 26, 27, 12, 13, 14, 15, 28, 29, 30, 31] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS8x16Even,
+            second: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30],
             },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS32x4Even,
-                second: array_u8_16 { __elems_: [0, 1, 2, 3, 8, 9, 10, 11, 16, 17, 18, 19, 24, 25, 26, 27] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS8x16Odd,
+            second: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31],
             },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS32x4Odd,
-                second: array_u8_16 { __elems_: [4, 5, 6, 7, 12, 13, 14, 15, 20, 21, 22, 23, 28, 29, 30, 31] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS8x16TransposeEven,
+            second: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [0, 16, 2, 18, 4, 20, 6, 22, 8, 24, 10, 26, 12, 28, 14, 30],
             },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS32x4TransposeEven,
-                second: array_u8_16 { __elems_: [0, 1, 2, 3, 16, 17, 18, 19, 8, 9, 10, 11, 24, 25, 26, 27] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS8x16TransposeOdd,
+            second: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [1, 17, 3, 19, 5, 21, 7, 23, 9, 25, 11, 27, 13, 29, 15, 31],
             },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS32x4TransposeOdd,
-                second: array_u8_16 { __elems_: [4, 5, 6, 7, 20, 21, 22, 23, 12, 13, 14, 15, 28, 29, 30, 31] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS16x8ReverseBytes,
-                second: array_u8_16 { __elems_: [1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS16x8InterleaveLowHalves,
-                second: array_u8_16 { __elems_: [0, 1, 16, 17, 2, 3, 18, 19, 4, 5, 20, 21, 6, 7, 22, 23] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS16x8InterleaveHighHalves,
-                second: array_u8_16 { __elems_: [8, 9, 24, 25, 10, 11, 26, 27, 12, 13, 28, 29, 14, 15, 30, 31] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS16x8Even,
-                second: array_u8_16 { __elems_: [0, 1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21, 24, 25, 28, 29] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS16x8Odd,
-                second: array_u8_16 { __elems_: [2, 3, 6, 7, 10, 11, 14, 15, 18, 19, 22, 23, 26, 27, 30, 31] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS16x8TransposeEven,
-                second: array_u8_16 { __elems_: [0, 1, 16, 17, 4, 5, 20, 21, 8, 9, 24, 25, 12, 13, 28, 29] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS16x8TransposeOdd,
-                second: array_u8_16 { __elems_: [2, 3, 18, 19, 6, 7, 22, 23, 10, 11, 26, 27, 14, 15, 30, 31] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS16x8TopBottomInterleave,
-                second: array_u8_16 { __elems_: [0, 1, 8, 9, 2, 3, 10, 11, 4, 5, 12, 13, 6, 7, 14, 15] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS8x16InterleaveLowHalves,
-                second: array_u8_16 { __elems_: [0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS8x16InterleaveHighHalves,
-                second: array_u8_16 { __elems_: [8, 24, 9, 25, 10, 26, 11, 27, 12, 28, 13, 29, 14, 30, 15, 31] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS8x16Even,
-                second: array_u8_16 { __elems_: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS8x16Odd,
-                second: array_u8_16 { __elems_: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS8x16TransposeEven,
-                second: array_u8_16 { __elems_: [0, 16, 2, 18, 4, 20, 6, 22, 8, 24, 10, 26, 12, 28, 14, 30] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS8x16TransposeOdd,
-                second: array_u8_16 { __elems_: [1, 17, 3, 19, 5, 21, 7, 23, 9, 25, 11, 27, 13, 29, 15, 31] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS32x2Reverse,
-                second: array_u8_16 { __elems_: [4, 5, 6, 7, 0, 1, 2, 3, 12, 13, 14, 15, 8, 9, 10, 11] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS16x4Reverse,
-                second: array_u8_16 { __elems_: [6, 7, 4, 5, 2, 3, 0, 1, 14, 15, 12, 13, 10, 11, 8, 9] },
-            },
-            pair_CanonicalShuffle_d4f0 {
-                first: simd_shuffle_canonical_shuffle::kS16x2Reverse,
-                second: array_u8_16 { __elems_: [2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13] },
-            },
-        ],
-    });
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS32x2Reverse,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [4, 5, 6, 7, 0, 1, 2, 3, 12, 13, 14, 15, 8, 9, 10, 11] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS16x4Reverse,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [6, 7, 4, 5, 2, 3, 0, 1, 14, 15, 12, 13, 10, 11, 8, 9] },
+        },
+        pair_CanonicalShuffle_d4f0 {
+            first: simd_shuffle_canonical_shuffle::kS16x2Reverse,
+            second: __Cr_array_b7f31::<u8, 16> { __elems_: [2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13] },
+        },
+    ],
+});
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8206,12 +8436,18 @@ impl SimdShuffleTest_CanonicalHalfSizeMatchers_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for pair in rt::each(
-            array_3a07::begin(SimdShuffleTest_CanonicalHalfSizeMatchers_Test_TestBody_test_half_shuffles.p()).__i_,
-            array_3a07::end(SimdShuffleTest_CanonicalHalfSizeMatchers_Test_TestBody_test_half_shuffles.p()).__i_,
+            __Cr_array_b7f31::<pair_CanonicalShuffle_d4ca, 34>::begin_const(
+                SimdShuffleTest_CanonicalHalfSizeMatchers_Test_TestBody_test_half_shuffles.p(),
+            )
+            .__i_,
+            __Cr_array_b7f31::<pair_CanonicalShuffle_d4ca, 34>::end_const(
+                SimdShuffleTest_CanonicalHalfSizeMatchers_Test_TestBody_test_half_shuffles.p(),
+            )
+            .__i_,
         ) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_CanonicalShuffle_d3bc(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                     &raw mut gtest_ar,
                     c"pair.first".as_ptr(),
                     c"SimdShuffle::TryMatchCanonical(pair.second)".as_ptr(),
@@ -8248,7 +8484,7 @@ pub unsafe fn start_SimdShuffleTest_CanonicalHalfSizeMatchers_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2499);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CanonicalHalfSizeMatchers".as_ptr(),
@@ -8261,7 +8497,7 @@ pub unsafe fn start_SimdShuffleTest_CanonicalHalfSizeMatchers_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8270,16 +8506,18 @@ pub unsafe fn start_SimdShuffleTest_CanonicalHalfSizeMatchers_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 754,
             ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 754,
             ),
             unique_ptr_2499::release({
-                *t_4.p() = make_unique_6172();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_CanonicalHalfSizeMatchers_Test>>(
+                    TestFactoryImpl::<SimdShuffleTest_CanonicalHalfSizeMatchers_Test>::internal_new_96f70(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8291,147 +8529,148 @@ impl SimdShuffleTest_CanonicalHalfSizeMatchers_Test {
     pub unsafe fn dtor(this: *mut Self) { SimdShuffleTest::dtor(this as *mut SimdShuffleTest); }
 }
 
-pub static SimdShuffleTest_CanonicalHalfSizeMatchers_Test_TestBody_test_half_shuffles: rt::Const<array_3a07> =
-    rt::Const::new(array_3a07 {
-        __elems_: [
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kIdentity,
-                second: array_u8_8 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kUnknown,
-                second: array_u8_8 { __elems_: [24, 25, 26, 27, 28, 29, 30, 31] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kUnknown,
-                second: array_u8_8 { __elems_: [0, 3, 16, 17, 19, 16, 21, 23] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS64x2Odd,
-                second: array_u8_8 { __elems_: [8, 9, 10, 11, 12, 13, 14, 15] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS64x2ReverseBytes,
-                second: array_u8_8 { __elems_: [7, 6, 5, 4, 3, 2, 1, 0] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS32x4Even,
-                second: array_u8_8 { __elems_: [0, 1, 2, 3, 8, 9, 10, 11] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS32x4Odd,
-                second: array_u8_8 { __elems_: [4, 5, 6, 7, 12, 13, 14, 15] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS32x4InterleaveLowHalves,
-                second: array_u8_8 { __elems_: [0, 1, 2, 3, 16, 17, 18, 19] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS32x4InterleaveHighHalves,
-                second: array_u8_8 { __elems_: [8, 9, 10, 11, 24, 25, 26, 27] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS32x4TransposeOdd,
-                second: array_u8_8 { __elems_: [4, 5, 6, 7, 20, 21, 22, 23] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS32x4ReverseBytes,
-                second: array_u8_8 { __elems_: [3, 2, 1, 0, 7, 6, 5, 4] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS32x4Reverse,
-                second: array_u8_8 { __elems_: [12, 13, 14, 15, 8, 9, 10, 11] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS32x2Reverse,
-                second: array_u8_8 { __elems_: [4, 5, 6, 7, 0, 1, 2, 3] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS16x4Even,
-                second: array_u8_8 { __elems_: [0, 1, 4, 5, 16, 17, 20, 21] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS16x4Odd,
-                second: array_u8_8 { __elems_: [2, 3, 6, 7, 18, 19, 22, 23] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS16x8Even,
-                second: array_u8_8 { __elems_: [0, 1, 4, 5, 8, 9, 12, 13] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS16x8Odd,
-                second: array_u8_8 { __elems_: [2, 3, 6, 7, 10, 11, 14, 15] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS16x8InterleaveLowHalves,
-                second: array_u8_8 { __elems_: [0, 1, 16, 17, 2, 3, 18, 19] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS16x8InterleaveHighHalves,
-                second: array_u8_8 { __elems_: [8, 9, 24, 25, 10, 11, 26, 27] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS16x4InterleaveHighHalves,
-                second: array_u8_8 { __elems_: [4, 5, 20, 21, 6, 7, 22, 23] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS16x8TransposeEven,
-                second: array_u8_8 { __elems_: [0, 1, 16, 17, 4, 5, 20, 21] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS16x8TransposeOdd,
-                second: array_u8_8 { __elems_: [2, 3, 18, 19, 6, 7, 22, 23] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS16x8ReverseBytes,
-                second: array_u8_8 { __elems_: [1, 0, 3, 2, 5, 4, 7, 6] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS16x4Reverse,
-                second: array_u8_8 { __elems_: [6, 7, 4, 5, 2, 3, 0, 1] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS16x2Reverse,
-                second: array_u8_8 { __elems_: [2, 3, 0, 1, 6, 7, 4, 5] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS8x8Even,
-                second: array_u8_8 { __elems_: [0, 2, 4, 6, 16, 18, 20, 22] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS8x8Odd,
-                second: array_u8_8 { __elems_: [1, 3, 5, 7, 17, 19, 21, 23] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS8x16Even,
-                second: array_u8_8 { __elems_: [0, 2, 4, 6, 8, 10, 12, 14] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS8x16Odd,
-                second: array_u8_8 { __elems_: [1, 3, 5, 7, 9, 11, 13, 15] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS8x16InterleaveLowHalves,
-                second: array_u8_8 { __elems_: [0, 16, 1, 17, 2, 18, 3, 19] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS8x16InterleaveHighHalves,
-                second: array_u8_8 { __elems_: [8, 24, 9, 25, 10, 26, 11, 27] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS8x8InterleaveHighHalves,
-                second: array_u8_8 { __elems_: [4, 20, 5, 21, 6, 22, 7, 23] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS8x16TransposeEven,
-                second: array_u8_8 { __elems_: [0, 16, 2, 18, 4, 20, 6, 22] },
-            },
-            pair_CanonicalShuffle_d4ca {
-                first: simd_shuffle_canonical_shuffle::kS8x16TransposeOdd,
-                second: array_u8_8 { __elems_: [1, 17, 3, 19, 5, 21, 7, 23] },
-            },
-        ],
-    });
+pub static SimdShuffleTest_CanonicalHalfSizeMatchers_Test_TestBody_test_half_shuffles: rt::Const<
+    __Cr_array_b7f31<pair_CanonicalShuffle_d4ca, 34>,
+> = rt::Const::new(__Cr_array_b7f31::<pair_CanonicalShuffle_d4ca, 34> {
+    __elems_: [
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kIdentity,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kUnknown,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [24, 25, 26, 27, 28, 29, 30, 31] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kUnknown,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 3, 16, 17, 19, 16, 21, 23] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS64x2Odd,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [8, 9, 10, 11, 12, 13, 14, 15] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS64x2ReverseBytes,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [7, 6, 5, 4, 3, 2, 1, 0] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS32x4Even,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 2, 3, 8, 9, 10, 11] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS32x4Odd,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [4, 5, 6, 7, 12, 13, 14, 15] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS32x4InterleaveLowHalves,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 2, 3, 16, 17, 18, 19] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS32x4InterleaveHighHalves,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [8, 9, 10, 11, 24, 25, 26, 27] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS32x4TransposeOdd,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [4, 5, 6, 7, 20, 21, 22, 23] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS32x4ReverseBytes,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [3, 2, 1, 0, 7, 6, 5, 4] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS32x4Reverse,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [12, 13, 14, 15, 8, 9, 10, 11] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS32x2Reverse,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [4, 5, 6, 7, 0, 1, 2, 3] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS16x4Even,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 4, 5, 16, 17, 20, 21] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS16x4Odd,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [2, 3, 6, 7, 18, 19, 22, 23] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS16x8Even,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 4, 5, 8, 9, 12, 13] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS16x8Odd,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [2, 3, 6, 7, 10, 11, 14, 15] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS16x8InterleaveLowHalves,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 16, 17, 2, 3, 18, 19] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS16x8InterleaveHighHalves,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [8, 9, 24, 25, 10, 11, 26, 27] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS16x4InterleaveHighHalves,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [4, 5, 20, 21, 6, 7, 22, 23] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS16x8TransposeEven,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 16, 17, 4, 5, 20, 21] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS16x8TransposeOdd,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [2, 3, 18, 19, 6, 7, 22, 23] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS16x8ReverseBytes,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [1, 0, 3, 2, 5, 4, 7, 6] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS16x4Reverse,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [6, 7, 4, 5, 2, 3, 0, 1] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS16x2Reverse,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [2, 3, 0, 1, 6, 7, 4, 5] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS8x8Even,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 2, 4, 6, 16, 18, 20, 22] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS8x8Odd,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [1, 3, 5, 7, 17, 19, 21, 23] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS8x16Even,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 2, 4, 6, 8, 10, 12, 14] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS8x16Odd,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [1, 3, 5, 7, 9, 11, 13, 15] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS8x16InterleaveLowHalves,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 16, 1, 17, 2, 18, 3, 19] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS8x16InterleaveHighHalves,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [8, 24, 9, 25, 10, 26, 11, 27] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS8x8InterleaveHighHalves,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [4, 20, 5, 21, 6, 22, 7, 23] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS8x16TransposeEven,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 16, 2, 18, 4, 20, 6, 22] },
+        },
+        pair_CanonicalShuffle_d4ca {
+            first: simd_shuffle_canonical_shuffle::kS8x16TransposeOdd,
+            second: __Cr_array_b7f31::<u8, 8> { __elems_: [1, 17, 3, 19, 5, 21, 7, 23] },
+        },
+    ],
+});
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8515,7 +8754,7 @@ pub unsafe fn start_SimdShufflePackTest_PackShuffle4_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_af5f);
-        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PackShuffle4".as_ptr(),
@@ -8528,7 +8767,7 @@ pub unsafe fn start_SimdShufflePackTest_PackShuffle4_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8537,16 +8776,20 @@ pub unsafe fn start_SimdShufflePackTest_PackShuffle4_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 808,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 808,
             ),
             unique_ptr_af5f::release({
-                *t_4.p() = make_unique_85b0();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SimdShufflePackTest_PackShuffle4_Test>>(TestFactoryImpl::<
+                        SimdShufflePackTest_PackShuffle4_Test,
+                    >::internal_new_0720f(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8640,7 +8883,7 @@ pub unsafe fn start_SimdShufflePackTest_PackBlend8_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_29db_529db);
-        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PackBlend8".as_ptr(),
@@ -8653,7 +8896,7 @@ pub unsafe fn start_SimdShufflePackTest_PackBlend8_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8662,16 +8905,20 @@ pub unsafe fn start_SimdShufflePackTest_PackBlend8_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 813,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 813,
             ),
             __Cr_unique_ptr_29db_529db::release({
-                *t_4.p() = make_unique_f16f();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SimdShufflePackTest_PackBlend8_Test>>(TestFactoryImpl::<
+                        SimdShufflePackTest_PackBlend8_Test,
+                    >::internal_new_f4287(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8765,7 +9012,7 @@ pub unsafe fn start_SimdShufflePackTest_PackBlend4_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ff8);
-        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PackBlend4".as_ptr(),
@@ -8778,7 +9025,7 @@ pub unsafe fn start_SimdShufflePackTest_PackBlend4_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8787,16 +9034,20 @@ pub unsafe fn start_SimdShufflePackTest_PackBlend4_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 818,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 818,
             ),
             unique_ptr_2ff8::release({
-                *t_4.p() = make_unique_3ba8();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SimdShufflePackTest_PackBlend4_Test>>(TestFactoryImpl::<
+                        SimdShufflePackTest_PackBlend4_Test,
+                    >::internal_new_76d3d(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8890,7 +9141,7 @@ pub unsafe fn start_SimdShufflePackTest_Pack4Lanes_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d18d_553d6404547bd18d);
-        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Pack4Lanes".as_ptr(),
@@ -8903,7 +9154,7 @@ pub unsafe fn start_SimdShufflePackTest_Pack4Lanes_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8912,16 +9163,20 @@ pub unsafe fn start_SimdShufflePackTest_Pack4Lanes_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 823,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 823,
             ),
             __Cr_unique_ptr_d18d_553d6404547bd18d::release({
-                *t_4.p() = make_unique_699a();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SimdShufflePackTest_Pack4Lanes_Test>>(TestFactoryImpl::<
+                        SimdShufflePackTest_Pack4Lanes_Test,
+                    >::internal_new_956bc(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8981,11 +9236,11 @@ impl SimdShufflePackTest_Pack16Lanes_Test {
         SimdShuffle::Pack16Lanes(&raw mut imms as *mut u32, &raw mut arr as *const u8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_4e45::call_u32_array(
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_i32_i32_i32_i32>>::call_u32_array(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_66a8(ElementsAre_i32_i32_i32_i32(
-                    0x03020100, 0x07060504, 0x0b0a0908, 0x0f0e0d0c,
-                )),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ElementsAreMatcher<tuple_i32_i32_i32_i32>>(
+                    ElementsAre_i32_i32_i32_i32(0x03020100, 0x07060504, 0x0b0a0908, 0x0f0e0d0c),
+                ),
                 c"imms".as_ptr(),
                 &raw const imms,
             );
@@ -9018,7 +9273,7 @@ pub unsafe fn start_SimdShufflePackTest_Pack16Lanes_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_67f0);
-        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Pack16Lanes".as_ptr(),
@@ -9031,7 +9286,7 @@ pub unsafe fn start_SimdShufflePackTest_Pack16Lanes_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9040,16 +9295,20 @@ pub unsafe fn start_SimdShufflePackTest_Pack16Lanes_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 828,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 828,
             ),
             unique_ptr_67f0::release({
-                *t_4.p() = make_unique_e129();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SimdShufflePackTest_Pack16Lanes_Test>>(TestFactoryImpl::<
+                        SimdShufflePackTest_Pack16Lanes_Test,
+                    >::internal_new_8a978(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9108,7 +9367,7 @@ impl SimdShuffleTest_TryMatchVpshufd_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x8Shuffle(
-                    &array_u8_32 {
+                    &__Cr_array_b7f31::<u8, 32> {
                         __elems_: [
                             12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3, 28, 29, 30, 31, 24, 25, 26, 27, 20,
                             21, 22, 23, 16, 17, 18, 19,
@@ -9129,9 +9388,10 @@ impl SimdShuffleTest_TryMatchVpshufd_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         842,
                         string::to_string_view({
@@ -9379,9 +9639,10 @@ impl SimdShuffleTest_TryMatchVpshufd_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         854,
                         string::to_string_view({
@@ -9437,7 +9698,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchVpshufd_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_78e6);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatchVpshufd".as_ptr(),
@@ -9450,7 +9711,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchVpshufd_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9459,16 +9720,20 @@ pub unsafe fn start_SimdShuffleTest_TryMatchVpshufd_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 837,
             ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                 837,
             ),
             unique_ptr_78e6::release({
-                *t_4.p() = __Cr_make_unique_5252_712_a5252();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatchVpshufd_Test>>(TestFactoryImpl::<
+                        SimdShuffleTest_TryMatchVpshufd_Test,
+                    >::internal_new_135a1(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9527,7 +9792,7 @@ impl SimdShuffleTest_TryMatchShufps256_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x8Shuffle(
-                    &array_u8_32 {
+                    &__Cr_array_b7f31::<u8, 32> {
                         __elems_: [
                             12, 13, 14, 15, 8, 9, 10, 11, 36, 37, 38, 39, 32, 33, 34, 35, 28, 29, 30, 31, 24, 25, 26,
                             27, 52, 53, 54, 55, 48, 49, 50, 51,
@@ -9548,9 +9813,10 @@ impl SimdShuffleTest_TryMatchShufps256_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         863,
                         string::to_string_view({
@@ -9798,9 +10064,10 @@ impl SimdShuffleTest_TryMatchShufps256_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         874,
                         string::to_string_view({
@@ -9851,47 +10118,50 @@ impl SimdShuffleTest_TryMatchShufps256_Test {
 pub static SimdShuffleTest_TryMatchShufps256_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SimdShuffleTest_TryMatchShufps256_Test_test_info_() {
-    *SimdShuffleTest_TryMatchShufps256_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c131);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TryMatchShufps256".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SimdShuffleTest_TryMatchShufps256_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_c131);
+            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"TryMatchShufps256".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        858,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SimdShuffleTest(),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                     858,
-                );
-                t_2.live()
-            },
-            GetTypeId_SimdShuffleTest(),
-            SuiteApiResolver_SimdShuffleTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                858,
-            ),
-            SuiteApiResolver_SimdShuffleTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
-                858,
-            ),
-            unique_ptr_c131::release({
-                *t_4.p() = make_unique_5ba1();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SimdShuffleTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
+                    858,
+                ),
+                unique_ptr_c131::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SimdShuffleTest_TryMatchShufps256_Test>>(
+                        TestFactoryImpl::<SimdShuffleTest_TryMatchShufps256_Test>::internal_new_015b9(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SimdShuffleTest_TryMatchShufps256_Test {

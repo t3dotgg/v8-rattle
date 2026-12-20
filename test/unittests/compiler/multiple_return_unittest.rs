@@ -5,12 +5,19 @@
 // From test/unittests/compiler/multiple-return-unittest.cc
 
 use crate::builtin_definitions::builtin;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::{make_shared_WasmModule_0, shared_ptr_NativeModule, shared_ptr_const_WasmModule};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_00ca, unique_ptr_407b, unique_ptr_4dd1, unique_ptr_59f4, unique_ptr_5a48,
+    unique_ptr_5f14, unique_ptr_6045, unique_ptr_7660, unique_ptr_871b, unique_ptr_Node_ptr_array, unique_ptr_a0f4,
+    unique_ptr_a75d, unique_ptr_cf00, unique_ptr_ee57,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::base::unique_array::UniqueArray_const_u8;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_i32_455_c5fa3};
+use crate::src::base::unique_array::UniqueArray;
 use crate::src::codegen::assembler::AssemblerOptions;
 use crate::src::codegen::machine_type::{MachineReprToString, MachineType, machine_representation};
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
@@ -23,8 +30,7 @@ use crate::src::compiler::node::Node;
 use crate::src::compiler::pipeline::Pipeline;
 use crate::src::compiler::raw_machine_assembler::RawMachineAssembler;
 use crate::src::compiler::wasm_compiler_definitions::{GetWasmCallDescriptor_ValueType, kWasmIndirectFunction};
-use crate::src::copies::base::logging::CmpEQImpl_u32_i32;
-use crate::src::copies::lib::initializer_list::initializer_list_i32;
+use crate::src::copies::lib::__memory::shared_ptr::make_shared_WasmModule_0;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::HandleScope;
 use crate::src::objects::code_kind::code_kind;
@@ -34,27 +40,20 @@ use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode, WasmCodeRefSco
 use crate::src::wasm::wasm_code_pointer_table::{GetProcessWideWasmCodePointerTable, WasmCodePointerTable};
 use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeatures, WasmEnabledFeatures};
+use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-use crate::test_::common::call_tester::CallHelper_i32;
-use crate::test_::common::copies::lib::__memory::unique_ptr::unique_ptr_Node_ptr_array;
+use crate::test_::common::call_tester::CallHelper;
 use crate::test_::unittests::compiler::codegen_tester::RawMachineAssemblerTester_i32;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_0932_712_10932, __Cr_make_unique_f4ed_712_7f4ed, make_unique_0d47, make_unique_1bc0,
-    make_unique_3ad6, make_unique_597c, make_unique_6a8e, make_unique_7ef6, make_unique_8257, make_unique_994d,
-    make_unique_9fe1, make_unique_d286, make_unique_ed97, unique_ptr_00ca, unique_ptr_407b, unique_ptr_4dd1,
-    unique_ptr_59f4, unique_ptr_5a48, unique_ptr_5f14, unique_ptr_6045, unique_ptr_7660, unique_ptr_871b,
-    unique_ptr_a0f4, unique_ptr_a75d, unique_ptr_cf00, unique_ptr_ee57,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_MultipleReturnTest;
+use crate::test_::unittests::test_utils::{
+    WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_MultipleReturnTest, SuiteApiResolver_MultipleReturnTest,
-};
-use crate::test_::unittests::test_utils::{internal_TestWithIsolate, v8_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -64,8 +63,7 @@ pub unsafe fn CreateCallDescriptor(
     param_count: i32,
     type_: MachineType,
 ) -> *mut CallDescriptor {
-    let mut builder =
-        SignatureBuilder_FunctionSig_ValueType::new_Zone(zone, return_count as usize, param_count as usize);
+    let mut builder = SignatureBuilder_FunctionSig_ValueType::new(zone, return_count as usize, param_count as usize);
     for _ in 0..param_count {
         SignatureBuilder_FunctionSig_ValueType::AddParam(&raw mut builder, ValueType::For(type_));
     }
@@ -132,14 +130,17 @@ pub unsafe fn ToInt32(m: *mut RawMachineAssembler, type_: MachineType, a: *mut N
     }
 }
 
-pub unsafe fn AllocateNativeModule(isolate: *mut Isolate, code_size: usize) -> shared_ptr_NativeModule {
+pub unsafe fn AllocateNativeModule(
+    isolate: *mut Isolate,
+    code_size: usize,
+) -> shared_ptr<NativeModule, *mut NativeModule> {
     let mut module = make_shared_WasmModule_0();
     let _module = rt::guard(&raw mut module);
     (*module.op_arrow()).num_declared_functions = 1;
     // We have to add the code object to a NativeModule, because the
     // WasmCallDescriptor assumes that code is on the native heap and not
     // within a code object.
-    let mut native_module: shared_ptr_NativeModule = {
+    let mut native_module: shared_ptr<NativeModule, *mut NativeModule> = {
         rt::temp!(t_1, CompileTimeImports);
         WasmEngine::NewNativeModule(
             GetWasmEngine(),
@@ -150,20 +151,23 @@ pub unsafe fn AllocateNativeModule(isolate: *mut Isolate, code_size: usize) -> s
                 CompileTimeImports::ctor(t_1.p());
                 t_1.live()
             },
-            shared_ptr_const_WasmModule::new_WasmModule_0_418(&raw mut module),
+            shared_ptr::<WasmModule, *const WasmModule>::__Cr_new_T_418_96f2b(&raw mut module),
             code_size,
         )
     };
     let _native_module = rt::guard(&raw mut native_module);
-    NativeModule::SetWireBytes(native_module.op_arrow(), &mut rt::scoped(UniqueArray_const_u8::new()).0);
-    _native_module.forget();
+    NativeModule::SetWireBytes(
+        native_module.op_arrow(),
+        &mut rt::scoped(UniqueArray::<u8, *const u8>::base_new_b2129()).0,
+    );
+    core::mem::forget(_native_module);
     native_module
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MultipleReturnTest {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -197,15 +201,21 @@ pub static MultipleReturnTest_VTABLE: rt::Const<(rt::VTable<MultipleReturnTest_v
 impl MultipleReturnTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const MultipleReturnTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 
     #[inline]
-    pub unsafe fn TestReturnMultipleValues_1000_1000(
+    pub unsafe fn TestReturnMultipleValues<const kMinParamCount: i32, const kMaxParamCount: i32, const N: usize>(
         this: *mut Self,
         type_: MachineType,
         min_count: i32,
@@ -213,9 +223,9 @@ impl MultipleReturnTest {
     ) {
         {
             let mut t_1 = rt::room!([i32; 2]);
-            *(&raw mut t_1 as *mut i32) = 1000;
-            *(&raw mut t_1 as *mut i32).add(1) = 1000;
-            let range_1 = initializer_list_i32 { __begin_: &raw mut t_1 as *const i32, __size_: 2 };
+            *(&raw mut t_1 as *mut i32) = kMinParamCount;
+            *(&raw mut t_1 as *mut i32).add(1) = kMaxParamCount;
+            let range_1 = initializer_list::<i32> { __begin_: &raw mut t_1 as *const i32, __size_: 2 };
             for param_count in rt::values(range_1.begin(), range_1.end()) {
                 for count in min_count..max_count {
                     rt::printf(
@@ -229,16 +239,21 @@ impl MultipleReturnTest {
                     Zone::ctor(zone, allocator, c"TestReturnMultipleValues".as_ptr());
                     let _zone = rt::guard(zone);
                     let desc = CreateCallDescriptor(zone, count, param_count, type_);
-                    let _handles =
-                        rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+                    let _handles = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
+                        WithIsolateMixin_TestWithPlatform,
+                    >::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    )));
                     rt::local!(main_zone, Zone);
                     Zone::ctor(main_zone, allocator, c"TestReturnMultipleValues".as_ptr());
                     let _main_zone = rt::guard(main_zone);
                     rt::local!(m, RawMachineAssembler);
                     RawMachineAssembler::ctor(
                         m,
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                        Zone::New_TFGraph_Zone_ptr(main_zone, &mut { main_zone }),
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
+                        Zone::New_TFGraph(main_zone, main_zone),
                         desc,
                         MachineType::PointerRepresentation(),
                         InstructionSelector::SupportedMachineOperatorFlags(),
@@ -247,27 +262,31 @@ impl MultipleReturnTest {
                     // m.Parameter(0) is the WasmContext.
                     let p0 = RawMachineAssembler::Parameter(m, 1);
                     let p1 = RawMachineAssembler::Parameter(m, 2);
-                    let mut returns = unique_ptr_Node_ptr_array::new_Node_ptr_ptr_33a1(rt::operator_new(
-                        rt::array_size::<*mut Node>(count as usize, 0),
-                    )
-                        as *mut *mut Node);
+                    let mut returns = unique_ptr_Node_ptr_array::new_445(rt::operator_new(rt::array_size::<*mut Node>(
+                        count as usize,
+                        0,
+                    )) as *mut *mut Node);
                     let _returns = rt::guard(&raw mut returns);
                     for i in 0..count {
                         if i % 3 == 0 {
-                            *returns.op_index(i as usize) = Add(m, type_, p0, p1);
+                            *returns.__Cr_op_index_usize_const_49957(i as usize) = Add(m, type_, p0, p1);
                         }
                         if i % 3 == 1 {
-                            *returns.op_index(i as usize) = Sub(m, type_, p0, p1);
+                            *returns.__Cr_op_index_usize_const_49957(i as usize) = Sub(m, type_, p0, p1);
                         }
                         if i % 3 == 2 {
-                            *returns.op_index(i as usize) = Mul(m, type_, p0, p1);
+                            *returns.__Cr_op_index_usize_const_49957(i as usize) = Mul(m, type_, p0, p1);
                         }
                     }
                     RawMachineAssembler::Return_i32(m, count, returns.get());
                     rt::local!(info, OptimizedCompilationInfo);
                     OptimizedCompilationInfo::ctor(
                         info,
-                        string_view { __data_: c"testing".as_ptr(), __size_: 7 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"testing".as_ptr(),
+                            __size_: 7,
+                            _of: std::marker::PhantomData,
+                        },
                         main_zone,
                         code_kind::WASM_FUNCTION,
                         builtin::NoBuiltinId,
@@ -277,10 +296,16 @@ impl MultipleReturnTest {
                     Pipeline::GenerateWasmCodeForTesting(
                         wasm_result,
                         info,
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         desc,
                         RawMachineAssembler::graph(m),
-                        AssemblerOptions::Default_(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                        AssemblerOptions::Default_(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            ),
+                        ),
                         RawMachineAssembler::ExportForTest(m),
                     );
                     let _wasm_result = rt::guard(wasm_result);
@@ -306,7 +331,9 @@ impl MultipleReturnTest {
                         i = i.wrapping_add(1);
                     }
                     let mut module = AllocateNativeModule(
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         (*wasm_result).code_desc.instr_size as usize,
                     );
                     let _module = rt::guard(&raw mut module);
@@ -329,12 +356,14 @@ impl MultipleReturnTest {
                     rt::local!(mt, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor(
                         mt,
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         caller_zone,
                     );
                     let _mt = rt::guard(mt);
                     let input_count: i32 = 2i32.wrapping_add(param_count);
-                    rt::local!(call_inputs, [*mut Node; 1002]);
+                    rt::local!(call_inputs, [*mut Node; N]);
                     (*call_inputs)[0] = RawMachineAssembler::IntPtrConstant(
                         &raw mut (*mt).base_RawMachineAssembler,
                         code_pointer.value() as isize,
@@ -361,7 +390,7 @@ impl MultipleReturnTest {
                         call_inputs as *const *mut Node,
                     );
                     let mut ret_ = MakeConstant(&raw mut (*mt).base_RawMachineAssembler, type_, 0);
-                    let mut sign: bool = false;
+                    let mut sign = false;
                     for i in 0..count {
                         let x: *mut Node = if count == 1 {
                             ret_multi
@@ -388,194 +417,10 @@ impl MultipleReturnTest {
                         &raw mut (*mt).base_RawMachineAssembler,
                         ToInt32(&raw mut (*mt).base_RawMachineAssembler, type_, ret_),
                     );
-                    let _cmp = CmpEQImpl_i32_i32(expect, CallHelper_i32::Call(mt as *mut CallHelper_i32));
-                    rt::check!(_cmp, V8_Fatal, c"expect == mt.Call()");
-                    WasmCodePointerTable::FreeEntry(GetProcessWideWasmCodePointerTable(), code_pointer);
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn TestReturnMultipleValues_2_9(this: *mut Self, type_: MachineType, min_count: i32, max_count: i32) {
-        {
-            let mut t_1 = rt::room!([i32; 2]);
-            *(&raw mut t_1 as *mut i32) = 2;
-            *(&raw mut t_1 as *mut i32).add(1) = 9;
-            let range_1 = initializer_list_i32 { __begin_: &raw mut t_1 as *const i32, __size_: 2 };
-            for param_count in rt::values(range_1.begin(), range_1.end()) {
-                for count in min_count..max_count {
-                    rt::printf(
-                        c"\n==== type = %s, parameter_count = %d, count = %d ====\n\n\n".as_ptr(),
-                        rt::va!(MachineReprToString(type_.representation()), param_count, count),
+                    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                        expect,
+                        CallHelper::<i32>::compiler_Call_27_e7059(mt as *mut CallHelper<i32>),
                     );
-                    rt::local!(allocator, AccountingAllocator);
-                    AccountingAllocator::ctor(allocator);
-                    let _allocator = rt::guard(allocator);
-                    rt::local!(zone, Zone);
-                    Zone::ctor(zone, allocator, c"TestReturnMultipleValues".as_ptr());
-                    let _zone = rt::guard(zone);
-                    let desc = CreateCallDescriptor(zone, count, param_count, type_);
-                    let _handles =
-                        rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-                    rt::local!(main_zone, Zone);
-                    Zone::ctor(main_zone, allocator, c"TestReturnMultipleValues".as_ptr());
-                    let _main_zone = rt::guard(main_zone);
-                    rt::local!(m, RawMachineAssembler);
-                    RawMachineAssembler::ctor(
-                        m,
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                        Zone::New_TFGraph_Zone_ptr(main_zone, &mut { main_zone }),
-                        desc,
-                        MachineType::PointerRepresentation(),
-                        InstructionSelector::SupportedMachineOperatorFlags(),
-                        MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
-                    );
-                    // m.Parameter(0) is the WasmContext.
-                    let p0 = RawMachineAssembler::Parameter(m, 1);
-                    let p1 = RawMachineAssembler::Parameter(m, 2);
-                    let mut returns = unique_ptr_Node_ptr_array::new_Node_ptr_ptr_33a1(rt::operator_new(
-                        rt::array_size::<*mut Node>(count as usize, 0),
-                    )
-                        as *mut *mut Node);
-                    let _returns = rt::guard(&raw mut returns);
-                    for i in 0..count {
-                        if i % 3 == 0 {
-                            *returns.op_index(i as usize) = Add(m, type_, p0, p1);
-                        }
-                        if i % 3 == 1 {
-                            *returns.op_index(i as usize) = Sub(m, type_, p0, p1);
-                        }
-                        if i % 3 == 2 {
-                            *returns.op_index(i as usize) = Mul(m, type_, p0, p1);
-                        }
-                    }
-                    RawMachineAssembler::Return_i32(m, count, returns.get());
-                    rt::local!(info, OptimizedCompilationInfo);
-                    OptimizedCompilationInfo::ctor(
-                        info,
-                        string_view { __data_: c"testing".as_ptr(), __size_: 7 },
-                        main_zone,
-                        code_kind::WASM_FUNCTION,
-                        builtin::NoBuiltinId,
-                    );
-                    let _info = rt::guard(info);
-                    rt::local!(wasm_result, WasmCompilationResult);
-                    Pipeline::GenerateWasmCodeForTesting(
-                        wasm_result,
-                        info,
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                        desc,
-                        RawMachineAssembler::graph(m),
-                        AssemblerOptions::Default_(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
-                        RawMachineAssembler::ExportForTest(m),
-                    );
-                    let _wasm_result = rt::guard(wasm_result);
-                    rt::check!(WasmCompilationResult::succeeded(wasm_result), V8_Fatal, c"wasm_result.succeeded()");
-                    let a: i32 = 47;
-                    let b: i32 = 12;
-                    let mut expect: i32 = 0;
-                    let mut i: i32 = 0;
-                    let mut sign: i32 = 1;
-                    while i < count {
-                        if i % 3 == 0 {
-                            expect = expect.wrapping_add(sign.wrapping_mul(a.wrapping_add(b)));
-                        }
-                        if i % 3 == 1 {
-                            expect = expect.wrapping_add(sign.wrapping_mul(a.wrapping_sub(b)));
-                        }
-                        if i % 3 == 2 {
-                            expect = expect.wrapping_add(sign.wrapping_mul(a.wrapping_mul(b)));
-                        }
-                        if i % 4 == 0 {
-                            sign = sign.wrapping_neg();
-                        }
-                        i = i.wrapping_add(1);
-                    }
-                    let mut module = AllocateNativeModule(
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                        (*wasm_result).code_desc.instr_size as usize,
-                    );
-                    let _module = rt::guard(&raw mut module);
-                    rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
-                    WasmCodeRefScope::ctor(wasm_code_ref_scope);
-                    let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
-                    let wasm_code = NativeModule::AddCodeForTesting(
-                        module.op_arrow(),
-                        wasm_result,
-                        CallDescriptor::signature_hash(desc),
-                    );
-                    let code_pointer = WasmCodePointerTable::AllocateAndInitializeEntry(
-                        GetProcessWideWasmCodePointerTable(),
-                        WasmCode::instruction_start(wasm_code),
-                        WasmCode::signature_hash(wasm_code),
-                    );
-                    rt::local!(caller_zone, Zone);
-                    Zone::ctor(caller_zone, allocator, c"TestReturnMultipleValues".as_ptr());
-                    let _caller_zone = rt::guard(caller_zone);
-                    rt::local!(mt, RawMachineAssemblerTester_i32);
-                    RawMachineAssemblerTester_i32::ctor(
-                        mt,
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                        caller_zone,
-                    );
-                    let _mt = rt::guard(mt);
-                    let input_count: i32 = 2i32.wrapping_add(param_count);
-                    rt::local!(call_inputs, [*mut Node; 11]);
-                    (*call_inputs)[0] = RawMachineAssembler::IntPtrConstant(
-                        &raw mut (*mt).base_RawMachineAssembler,
-                        code_pointer.value() as isize,
-                    );
-                    // WasmContext dummy
-                    (*call_inputs)[1] = RawMachineAssembler::PointerConstant(
-                        &raw mut (*mt).base_RawMachineAssembler,
-                        std::ptr::null_mut::<rt::c_void>(),
-                    );
-                    // Special inputs for the test.
-                    (*call_inputs)[2] = MakeConstant(&raw mut (*mt).base_RawMachineAssembler, type_, a);
-                    (*call_inputs)[3] = MakeConstant(&raw mut (*mt).base_RawMachineAssembler, type_, b);
-                    for i in 2..param_count {
-                        *(call_inputs as *mut *mut Node).offset(2i32.wrapping_add(i) as isize) =
-                            MakeConstant(&raw mut (*mt).base_RawMachineAssembler, type_, i);
-                    }
-                    let ret_multi = RawMachineAssembler::AddNode_i32(
-                        &raw mut (*mt).base_RawMachineAssembler,
-                        CommonOperatorBuilder::Call(
-                            RawMachineAssembler::common(&raw mut (*mt).base_RawMachineAssembler),
-                            desc,
-                        ),
-                        input_count,
-                        call_inputs as *const *mut Node,
-                    );
-                    let mut ret_ = MakeConstant(&raw mut (*mt).base_RawMachineAssembler, type_, 0);
-                    let mut sign: bool = false;
-                    for i in 0..count {
-                        let x: *mut Node = if count == 1 {
-                            ret_multi
-                        } else {
-                            RawMachineAssembler::AddNode_Operator_ptr_Node_ptr_1166(
-                                &raw mut (*mt).base_RawMachineAssembler,
-                                CommonOperatorBuilder::Projection(
-                                    RawMachineAssembler::common(&raw mut (*mt).base_RawMachineAssembler),
-                                    i as usize,
-                                ),
-                                ret_multi,
-                            )
-                        };
-                        ret_ = if sign {
-                            Sub(&raw mut (*mt).base_RawMachineAssembler, type_, ret_, x)
-                        } else {
-                            Add(&raw mut (*mt).base_RawMachineAssembler, type_, ret_, x)
-                        };
-                        if i % 4 == 0 {
-                            sign = !sign;
-                        }
-                    }
-                    RawMachineAssembler::Return(
-                        &raw mut (*mt).base_RawMachineAssembler,
-                        ToInt32(&raw mut (*mt).base_RawMachineAssembler, type_, ret_),
-                    );
-                    let _cmp = CmpEQImpl_i32_i32(expect, CallHelper_i32::Call(mt as *mut CallHelper_i32));
                     rt::check!(_cmp, V8_Fatal, c"expect == mt.Call()");
                     WasmCodePointerTable::FreeEntry(GetProcessWideWasmCodePointerTable(), code_pointer);
                 }
@@ -598,34 +443,41 @@ impl MultipleReturnTest {
             let return_count: i32 = 2i32.wrapping_add(slot_count);
             let desc = CreateCallDescriptor(zone, return_count, 0, type_);
             let _handles =
-                rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )));
             rt::local!(main_zone, Zone);
             Zone::ctor(main_zone, allocator, c"ReturnLastValue".as_ptr());
             let _main_zone = rt::guard(main_zone);
             rt::local!(m, RawMachineAssembler);
             RawMachineAssembler::ctor(
                 m,
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                Zone::New_TFGraph_Zone_ptr(main_zone, &mut { main_zone }),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+                Zone::New_TFGraph(main_zone, main_zone),
                 desc,
                 MachineType::PointerRepresentation(),
                 InstructionSelector::SupportedMachineOperatorFlags(),
                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
             );
-            let mut returns =
-                unique_ptr_Node_ptr_array::new_Node_ptr_ptr_33a1(rt::operator_new(rt::array_size::<*mut Node>(
-                    return_count as usize,
-                    0,
-                )) as *mut *mut Node);
+            let mut returns = unique_ptr_Node_ptr_array::new_445(rt::operator_new(rt::array_size::<*mut Node>(
+                return_count as usize,
+                0,
+            )) as *mut *mut Node);
             let _returns = rt::guard(&raw mut returns);
             for i in 0..return_count {
-                *returns.op_index(i as usize) = MakeConstant(m, type_, i);
+                *returns.__Cr_op_index_usize_const_49957(i as usize) = MakeConstant(m, type_, i);
             }
             RawMachineAssembler::Return_i32(m, return_count, returns.get());
             rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::ctor(
                 info,
-                string_view { __data_: c"testing".as_ptr(), __size_: 7 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"testing".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
                 main_zone,
                 code_kind::WASM_FUNCTION,
                 builtin::NoBuiltinId,
@@ -635,16 +487,22 @@ impl MultipleReturnTest {
             Pipeline::GenerateWasmCodeForTesting(
                 wasm_result,
                 info,
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 desc,
                 RawMachineAssembler::graph(m),
-                AssemblerOptions::Default_(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                AssemblerOptions::Default_(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )),
                 RawMachineAssembler::ExportForTest(m),
             );
             let _wasm_result = rt::guard(wasm_result);
             rt::check!(WasmCompilationResult::succeeded(wasm_result), V8_Fatal, c"wasm_result.succeeded()");
             let mut module = AllocateNativeModule(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 (*wasm_result).code_desc.instr_size as usize,
             );
             let _module = rt::guard(&raw mut module);
@@ -659,14 +517,16 @@ impl MultipleReturnTest {
                 WasmCode::signature_hash(wasm_code),
             );
             // Generate caller.
-            let expect: i32 = return_count.wrapping_sub(1);
+            let expect = return_count.wrapping_sub(1);
             rt::local!(caller_zone, Zone);
             Zone::ctor(caller_zone, allocator, c"ReturnLastValue".as_ptr());
             let _caller_zone = rt::guard(caller_zone);
             rt::local!(mt, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 mt,
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 caller_zone,
             );
             let _mt = rt::guard(mt);
@@ -701,7 +561,10 @@ impl MultipleReturnTest {
                     ),
                 ),
             );
-            let _cmp = CmpEQImpl_i32_i32(expect, CallHelper_i32::Call(mt as *mut CallHelper_i32));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                expect,
+                CallHelper::<i32>::compiler_Call_27_e7059(mt as *mut CallHelper<i32>),
+            );
             rt::check!(_cmp, V8_Fatal, c"expect == mt.Call()");
             WasmCodePointerTable::FreeEntry(GetProcessWideWasmCodePointerTable(), code_pointer);
         }
@@ -723,35 +586,43 @@ impl MultipleReturnTest {
                 // platforms.
                 let return_count: i32 = 2i32.wrapping_add(unused_stack_slots).wrapping_add(1);
                 let desc = CreateCallDescriptor(zone, return_count, 0, type_);
-                let _handles =
-                    rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+                let _handles = rt::scoped(HandleScope::new(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                ));
                 rt::local!(main_zone, Zone);
                 Zone::ctor(main_zone, allocator, c"ReturnSumOfReturns".as_ptr());
                 let _main_zone = rt::guard(main_zone);
                 rt::local!(m, RawMachineAssembler);
                 RawMachineAssembler::ctor(
                     m,
-                    v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    Zone::New_TFGraph_Zone_ptr(main_zone, &mut { main_zone }),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    Zone::New_TFGraph(main_zone, main_zone),
                     desc,
                     MachineType::PointerRepresentation(),
                     InstructionSelector::SupportedMachineOperatorFlags(),
                     MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
                 );
-                let mut returns =
-                    unique_ptr_Node_ptr_array::new_Node_ptr_ptr_33a1(rt::operator_new(rt::array_size::<*mut Node>(
-                        return_count as usize,
-                        0,
-                    )) as *mut *mut Node);
+                let mut returns = unique_ptr_Node_ptr_array::new_445(rt::operator_new(rt::array_size::<*mut Node>(
+                    return_count as usize,
+                    0,
+                )) as *mut *mut Node);
                 let _returns = rt::guard(&raw mut returns);
                 for i in 0..return_count {
-                    *returns.op_index(i as usize) = MakeConstant(m, type_, i);
+                    *returns.__Cr_op_index_usize_const_49957(i as usize) = MakeConstant(m, type_, i);
                 }
                 RawMachineAssembler::Return_i32(m, return_count, returns.get());
                 rt::local!(info, OptimizedCompilationInfo);
                 OptimizedCompilationInfo::ctor(
                     info,
-                    string_view { __data_: c"testing".as_ptr(), __size_: 7 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"testing".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
                     main_zone,
                     code_kind::WASM_FUNCTION,
                     builtin::NoBuiltinId,
@@ -761,16 +632,22 @@ impl MultipleReturnTest {
                 Pipeline::GenerateWasmCodeForTesting(
                     wasm_result,
                     info,
-                    v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                     desc,
                     RawMachineAssembler::graph(m),
-                    AssemblerOptions::Default_(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                    AssemblerOptions::Default_(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    )),
                     RawMachineAssembler::ExportForTest(m),
                 );
                 let _wasm_result = rt::guard(wasm_result);
                 rt::check!(WasmCompilationResult::succeeded(wasm_result), V8_Fatal, c"wasm_result.succeeded()");
                 let mut module = AllocateNativeModule(
-                    v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                     (*wasm_result).code_desc.instr_size as usize,
                 );
                 let _module = rt::guard(&raw mut module);
@@ -794,7 +671,9 @@ impl MultipleReturnTest {
                 rt::local!(mt, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     mt,
-                    v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                     caller_zone,
                 );
                 let _mt = rt::guard(mt);
@@ -839,7 +718,10 @@ impl MultipleReturnTest {
                     );
                 }
                 RawMachineAssembler::Return(&raw mut (*mt).base_RawMachineAssembler, result);
-                let _cmp = CmpEQImpl_u32_i32(expect, CallHelper_i32::Call(mt as *mut CallHelper_i32));
+                let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(
+                    expect,
+                    CallHelper::<i32>::compiler_Call_27_e7059(mt as *mut CallHelper<i32>),
+                );
                 rt::check!(_cmp, V8_Fatal, c"expect == mt.Call()");
                 WasmCodePointerTable::FreeEntry(GetProcessWideWasmCodePointerTable(), code_pointer);
             }
@@ -894,7 +776,7 @@ impl MultipleReturnTest_TestReturnMultipleValuesLargeFrame_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        MultipleReturnTest::TestReturnMultipleValues_1000_1000(
+        MultipleReturnTest::TestReturnMultipleValues::<1000, 1000, 1002>(
             this as *mut MultipleReturnTest,
             MachineType::Int32(),
             2,
@@ -912,7 +794,7 @@ pub unsafe fn start_MultipleReturnTest_TestReturnMultipleValuesLargeFrame_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee57);
-        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestReturnMultipleValuesLargeFrame".as_ptr(),
@@ -925,7 +807,7 @@ pub unsafe fn start_MultipleReturnTest_TestReturnMultipleValuesLargeFrame_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -934,16 +816,20 @@ pub unsafe fn start_MultipleReturnTest_TestReturnMultipleValuesLargeFrame_Test_t
                 t_2.live()
             },
             GetTypeId_MultipleReturnTest(),
-            SuiteApiResolver_MultipleReturnTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 389,
             ),
-            SuiteApiResolver_MultipleReturnTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 389,
             ),
             unique_ptr_ee57::release({
-                *t_4.p() = make_unique_1bc0();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MultipleReturnTest_TestReturnMultipleValuesLargeFrame_Test>,
+                >(TestFactoryImpl::<
+                    MultipleReturnTest_TestReturnMultipleValuesLargeFrame_Test,
+                >::internal_new_b6148());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -999,7 +885,12 @@ impl MultipleReturnTest_ReturnMultipleInt32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        MultipleReturnTest::TestReturnMultipleValues_2_9(this as *mut MultipleReturnTest, MachineType::Int32(), 0, 20);
+        MultipleReturnTest::TestReturnMultipleValues::<2, 9, 11>(
+            this as *mut MultipleReturnTest,
+            MachineType::Int32(),
+            0,
+            20,
+        );
     }
 }
 
@@ -1011,7 +902,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnMultipleInt32_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a0f4);
-        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnMultipleInt32".as_ptr(),
@@ -1024,7 +915,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnMultipleInt32_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1033,16 +924,18 @@ pub unsafe fn start_MultipleReturnTest_ReturnMultipleInt32_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MultipleReturnTest(),
-            SuiteApiResolver_MultipleReturnTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 395,
             ),
-            SuiteApiResolver_MultipleReturnTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 395,
             ),
             unique_ptr_a0f4::release({
-                *t_4.p() = __Cr_make_unique_0932_712_10932();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MultipleReturnTest_ReturnMultipleInt32_Test>>(
+                    TestFactoryImpl::<MultipleReturnTest_ReturnMultipleInt32_Test>::internal_new_5a15a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1098,7 +991,12 @@ impl MultipleReturnTest_ReturnMultipleInt64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        MultipleReturnTest::TestReturnMultipleValues_2_9(this as *mut MultipleReturnTest, MachineType::Int64(), 0, 20);
+        MultipleReturnTest::TestReturnMultipleValues::<2, 9, 11>(
+            this as *mut MultipleReturnTest,
+            MachineType::Int64(),
+            0,
+            20,
+        );
     }
 }
 
@@ -1110,7 +1008,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnMultipleInt64_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a75d);
-        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnMultipleInt64".as_ptr(),
@@ -1123,7 +1021,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnMultipleInt64_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1132,16 +1030,18 @@ pub unsafe fn start_MultipleReturnTest_ReturnMultipleInt64_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MultipleReturnTest(),
-            SuiteApiResolver_MultipleReturnTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 397,
             ),
-            SuiteApiResolver_MultipleReturnTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 397,
             ),
             unique_ptr_a75d::release({
-                *t_4.p() = make_unique_597c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MultipleReturnTest_ReturnMultipleInt64_Test>>(
+                    TestFactoryImpl::<MultipleReturnTest_ReturnMultipleInt64_Test>::internal_new_02cfa(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1197,7 +1097,7 @@ impl MultipleReturnTest_ReturnMultipleFloat32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        MultipleReturnTest::TestReturnMultipleValues_2_9(
+        MultipleReturnTest::TestReturnMultipleValues::<2, 9, 11>(
             this as *mut MultipleReturnTest,
             MachineType::Float32(),
             0,
@@ -1214,7 +1114,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnMultipleFloat32_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_00ca);
-        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnMultipleFloat32".as_ptr(),
@@ -1227,7 +1127,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnMultipleFloat32_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1236,16 +1136,18 @@ pub unsafe fn start_MultipleReturnTest_ReturnMultipleFloat32_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MultipleReturnTest(),
-            SuiteApiResolver_MultipleReturnTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 399,
             ),
-            SuiteApiResolver_MultipleReturnTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 399,
             ),
             unique_ptr_00ca::release({
-                *t_4.p() = make_unique_7ef6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MultipleReturnTest_ReturnMultipleFloat32_Test>>(
+                    TestFactoryImpl::<MultipleReturnTest_ReturnMultipleFloat32_Test>::internal_new_260c9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1301,7 +1203,7 @@ impl MultipleReturnTest_ReturnMultipleFloat64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        MultipleReturnTest::TestReturnMultipleValues_2_9(
+        MultipleReturnTest::TestReturnMultipleValues::<2, 9, 11>(
             this as *mut MultipleReturnTest,
             MachineType::Float64(),
             0,
@@ -1318,7 +1220,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnMultipleFloat64_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7660);
-        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnMultipleFloat64".as_ptr(),
@@ -1331,7 +1233,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnMultipleFloat64_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1340,16 +1242,18 @@ pub unsafe fn start_MultipleReturnTest_ReturnMultipleFloat64_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MultipleReturnTest(),
-            SuiteApiResolver_MultipleReturnTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 400,
             ),
-            SuiteApiResolver_MultipleReturnTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 400,
             ),
             unique_ptr_7660::release({
-                *t_4.p() = make_unique_8257();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MultipleReturnTest_ReturnMultipleFloat64_Test>>(
+                    TestFactoryImpl::<MultipleReturnTest_ReturnMultipleFloat64_Test>::internal_new_91795(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1417,7 +1321,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnLastValueInt32_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f14);
-        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnLastValueInt32".as_ptr(),
@@ -1430,7 +1334,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnLastValueInt32_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1439,16 +1343,18 @@ pub unsafe fn start_MultipleReturnTest_ReturnLastValueInt32_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MultipleReturnTest(),
-            SuiteApiResolver_MultipleReturnTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 404,
             ),
-            SuiteApiResolver_MultipleReturnTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 404,
             ),
             unique_ptr_5f14::release({
-                *t_4.p() = make_unique_d286();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MultipleReturnTest_ReturnLastValueInt32_Test>>(
+                    TestFactoryImpl::<MultipleReturnTest_ReturnLastValueInt32_Test>::internal_new_c10f3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1516,7 +1422,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnLastValueInt64_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4dd1);
-        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnLastValueInt64".as_ptr(),
@@ -1529,7 +1435,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnLastValueInt64_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1538,16 +1444,18 @@ pub unsafe fn start_MultipleReturnTest_ReturnLastValueInt64_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MultipleReturnTest(),
-            SuiteApiResolver_MultipleReturnTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 408,
             ),
-            SuiteApiResolver_MultipleReturnTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 408,
             ),
             unique_ptr_4dd1::release({
-                *t_4.p() = make_unique_6a8e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MultipleReturnTest_ReturnLastValueInt64_Test>>(
+                    TestFactoryImpl::<MultipleReturnTest_ReturnLastValueInt64_Test>::internal_new_cc2db(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1616,7 +1524,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnLastValueFloat32_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5a48);
-        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnLastValueFloat32".as_ptr(),
@@ -1629,7 +1537,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnLastValueFloat32_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1638,16 +1546,18 @@ pub unsafe fn start_MultipleReturnTest_ReturnLastValueFloat32_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_MultipleReturnTest(),
-            SuiteApiResolver_MultipleReturnTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 412,
             ),
-            SuiteApiResolver_MultipleReturnTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 412,
             ),
             unique_ptr_5a48::release({
-                *t_4.p() = make_unique_994d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MultipleReturnTest_ReturnLastValueFloat32_Test>>(
+                    TestFactoryImpl::<MultipleReturnTest_ReturnLastValueFloat32_Test>::internal_new_4958f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1716,7 +1626,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnLastValueFloat64_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_871b);
-        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnLastValueFloat64".as_ptr(),
@@ -1729,7 +1639,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnLastValueFloat64_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1738,16 +1648,18 @@ pub unsafe fn start_MultipleReturnTest_ReturnLastValueFloat64_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_MultipleReturnTest(),
-            SuiteApiResolver_MultipleReturnTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 415,
             ),
-            SuiteApiResolver_MultipleReturnTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 415,
             ),
             unique_ptr_871b::release({
-                *t_4.p() = make_unique_3ad6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MultipleReturnTest_ReturnLastValueFloat64_Test>>(
+                    TestFactoryImpl::<MultipleReturnTest_ReturnLastValueFloat64_Test>::internal_new_f0994(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1816,7 +1728,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnSumOfReturnsInt32_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_407b);
-        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnSumOfReturnsInt32".as_ptr(),
@@ -1829,7 +1741,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnSumOfReturnsInt32_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1838,16 +1750,18 @@ pub unsafe fn start_MultipleReturnTest_ReturnSumOfReturnsInt32_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_MultipleReturnTest(),
-            SuiteApiResolver_MultipleReturnTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 419,
             ),
-            SuiteApiResolver_MultipleReturnTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 419,
             ),
             unique_ptr_407b::release({
-                *t_4.p() = make_unique_0d47();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MultipleReturnTest_ReturnSumOfReturnsInt32_Test>>(
+                    TestFactoryImpl::<MultipleReturnTest_ReturnSumOfReturnsInt32_Test>::internal_new_3f38f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1916,7 +1830,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnSumOfReturnsInt64_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cf00);
-        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnSumOfReturnsInt64".as_ptr(),
@@ -1929,7 +1843,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnSumOfReturnsInt64_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1938,16 +1852,18 @@ pub unsafe fn start_MultipleReturnTest_ReturnSumOfReturnsInt64_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_MultipleReturnTest(),
-            SuiteApiResolver_MultipleReturnTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 423,
             ),
-            SuiteApiResolver_MultipleReturnTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 423,
             ),
             unique_ptr_cf00::release({
-                *t_4.p() = make_unique_9fe1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MultipleReturnTest_ReturnSumOfReturnsInt64_Test>>(
+                    TestFactoryImpl::<MultipleReturnTest_ReturnSumOfReturnsInt64_Test>::internal_new_42339(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2016,7 +1932,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnSumOfReturnsFloat32_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6045);
-        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnSumOfReturnsFloat32".as_ptr(),
@@ -2029,7 +1945,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnSumOfReturnsFloat32_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2038,16 +1954,18 @@ pub unsafe fn start_MultipleReturnTest_ReturnSumOfReturnsFloat32_Test_test_info_
                 t_2.live()
             },
             GetTypeId_MultipleReturnTest(),
-            SuiteApiResolver_MultipleReturnTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 427,
             ),
-            SuiteApiResolver_MultipleReturnTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 427,
             ),
             unique_ptr_6045::release({
-                *t_4.p() = __Cr_make_unique_f4ed_712_7f4ed();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MultipleReturnTest_ReturnSumOfReturnsFloat32_Test>>(
+                    TestFactoryImpl::<MultipleReturnTest_ReturnSumOfReturnsFloat32_Test>::internal_new_9856e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2116,7 +2034,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnSumOfReturnsFloat64_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_59f4);
-        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnSumOfReturnsFloat64".as_ptr(),
@@ -2129,7 +2047,7 @@ pub unsafe fn start_MultipleReturnTest_ReturnSumOfReturnsFloat64_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2138,16 +2056,18 @@ pub unsafe fn start_MultipleReturnTest_ReturnSumOfReturnsFloat64_Test_test_info_
                 t_2.live()
             },
             GetTypeId_MultipleReturnTest(),
-            SuiteApiResolver_MultipleReturnTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 430,
             ),
-            SuiteApiResolver_MultipleReturnTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MultipleReturnTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(),
                 430,
             ),
             unique_ptr_59f4::release({
-                *t_4.p() = make_unique_ed97();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MultipleReturnTest_ReturnSumOfReturnsFloat64_Test>>(
+                    TestFactoryImpl::<MultipleReturnTest_ReturnSumOfReturnsFloat64_Test>::internal_new_0df8b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

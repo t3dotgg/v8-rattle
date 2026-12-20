@@ -11,14 +11,16 @@ use crate::src::common::globals::allocation_type;
 use crate::src::common::message_template::message_template;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{DirectHandle_HeapObject, DirectHandle_JSFinalizationRegistry, HandleScope};
+use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::casting::{Cast_3f1e, Cast_HeapObject_Object_Handle};
-use crate::src::objects::heap_object::IsJSFinalizationRegistry;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
+use crate::src::objects::heap_object::{HeapObject, IsJSFinalizationRegistry};
 use crate::src::objects::js_weak_refs::JSFinalizationRegistry;
 use crate::src::objects::objects::Object;
+use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::union::JSAny;
 
 impl CppBuiltin {
     pub unsafe fn FinalizationRegistryUnregister(
@@ -37,22 +39,22 @@ pub unsafe fn Builtin_Impl_FinalizationRegistryUnregister(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let method_name: *const i8 = c"FinalizationRegistry.prototype.unregister".as_ptr();
-    if !IsJSFinalizationRegistry(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSFinalizationRegistry(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         method_name,
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -60,12 +62,14 @@ pub unsafe fn Builtin_Impl_FinalizationRegistryUnregister(
             false,
         );
     }
-    let finalization_registry =
-        Cast_3f1e(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let unregister_token = BuiltinArguments::atOrUndefined(&raw const args, isolate, 1);
+    let finalization_registry = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSFinalizationRegistry>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let unregister_token = args.atOrUndefined(isolate, 1);
     // 3. If CanBeHeldWeakly(unregisterToken) is false, throw a TypeError
     // exception.
-    if !Object::CanBeHeldWeakly(unregister_token.op_deref()) {
+    if !Object::CanBeHeldWeakly(unregister_token.internal_op_deref_const_2e33d()) {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -75,7 +79,7 @@ pub unsafe fn Builtin_Impl_FinalizationRegistryUnregister(
                     message_template::kInvalidWeakRefsUnregisterToken,
                     unregister_token,
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -84,17 +88,22 @@ pub unsafe fn Builtin_Impl_FinalizationRegistryUnregister(
         );
     }
     let success = JSFinalizationRegistry::Unregister(
-        DirectHandle_JSFinalizationRegistry::new_JSFinalizationRegistry(finalization_registry),
-        DirectHandle_HeapObject::new_HeapObject(Cast_HeapObject_Object_Handle(
-            unregister_token,
-            SourceLocation::CurrentIfDebug(),
+        DirectHandle::<JSFinalizationRegistry>::internal_new_T_674_f08ef(finalization_registry),
+        DirectHandle::<HeapObject>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+            Object,
+            HeapObject,
+        >(
+            unregister_token, SourceLocation::CurrentIfDebug()
         )),
         isolate,
     );
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::ToBoolean(Isolate::factory(isolate) as *mut FactoryBase_Factory, success)
-            .op_deref()
-            .base
-            .base,
+        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            success,
+        )
+        .internal_op_deref_const_a21ff()
+        .base
+        .base,
     )
 }

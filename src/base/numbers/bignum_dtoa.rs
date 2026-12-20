@@ -5,7 +5,7 @@
 //
 // From src/base/numbers/bignum-dtoa.cc, src/base/numbers/bignum-dtoa.h
 
-use crate::lib::span::span_i8;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::numbers::bignum::Bignum;
 use crate::src::base::numbers::double::Double;
@@ -22,13 +22,13 @@ pub unsafe fn BignumDtoa(
     v: f64,
     mode: BignumDtoaMode,
     requested_digits: i32,
-    buffer: span_i8,
+    buffer: __Cr_span_af3c9<i8, *mut i8>,
     length: *mut i32,
     decimal_point: *mut i32,
 ) {
-    let significand: usize = Double::new(v).Significand();
-    let is_even: bool = (significand & 1) == 0;
-    let exponent: i32 = Double::new(v).Exponent();
+    let significand = Double::new(v).Significand();
+    let is_even = (significand & 1) == 0;
+    let exponent = Double::new(v).Exponent();
     let normalized_exponent = NormalizedExponent(significand, exponent);
     // estimated_power might be too low by 1.
     let estimated_power = EstimatePower(normalized_exponent);
@@ -37,7 +37,7 @@ pub unsafe fn BignumDtoa(
     // number is much too small, then there is no need in trying to get any
     // digits.
     if mode == BIGNUM_DTOA_FIXED && estimated_power.wrapping_neg().wrapping_sub(1) > requested_digits {
-        *buffer.op_index(0) = 0;
+        *buffer.__Cr_op_index_usize_const_83f89(0) = 0;
         *length = 0;
         // Set decimal-point to -requested_digits. This is what Gay does.
         // Note that it should not have any effect anyways since the string is
@@ -53,7 +53,7 @@ pub unsafe fn BignumDtoa(
     Bignum::ctor(delta_minus);
     rt::local!(delta_plus, Bignum);
     Bignum::ctor(delta_plus);
-    let need_boundary_deltas: bool = mode == BIGNUM_DTOA_SHORTEST;
+    let need_boundary_deltas = mode == BIGNUM_DTOA_SHORTEST;
     InitialScaledStartValues(v, estimated_power, need_boundary_deltas, numerator, denominator, delta_minus, delta_plus);
     // We now have v = (numerator / denominator) * 10^estimated_power.
     FixupMultiply10(estimated_power, is_even, decimal_point, numerator, denominator, delta_minus, delta_plus);
@@ -73,7 +73,7 @@ pub unsafe fn BignumDtoa(
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }
-    *buffer.op_index(*length as usize) = 0;
+    *buffer.__Cr_op_index_usize_const_83f89(*length as usize) = 0;
 }
 
 // The procedure starts generating digits from the left to the right and stops
@@ -95,7 +95,7 @@ pub unsafe fn GenerateShortestDigits(
     delta_minus: *mut Bignum,
     mut delta_plus: *mut Bignum,
     is_even: bool,
-    buffer: span_i8,
+    buffer: __Cr_span_af3c9<i8, *mut i8>,
     length: *mut i32,
 ) {
     // Small optimization: if delta_minus and delta_plus are the same just reuse
@@ -105,12 +105,12 @@ pub unsafe fn GenerateShortestDigits(
     }
     *length = 0;
     loop {
-        let digit: u16 = Bignum::DivideModuloIntBignum(numerator, denominator);
+        let digit = Bignum::DivideModuloIntBignum(numerator, denominator);
         // digit = numerator / denominator (integer division).
         // numerator = numerator % denominator.
         let v_1 = *length;
         *length = v_1.wrapping_add(1);
-        *buffer.op_index(v_1 as usize) = (digit as i8).wrapping_add(b'0' as i8);
+        *buffer.__Cr_op_index_usize_const_83f89(v_1 as usize) = (digit as i8).wrapping_add(b'0' as i8);
         // Can we stop already?
         // If the remainder of the division is less than the distance to the lower
         // boundary we can stop. In this case we simply round down (discarding the
@@ -139,12 +139,14 @@ pub unsafe fn GenerateShortestDigits(
             let compare = Bignum::PlusCompare(numerator, numerator, denominator);
             if compare >= 0 {
                 if compare > 0 {
-                    let p_2 = buffer.op_index((*length).wrapping_sub(1) as usize);
+                    let p_2 = buffer.__Cr_op_index_usize_const_83f89((*length).wrapping_sub(1) as usize);
                     *p_2 = (*p_2).wrapping_add(1);
-                } else if (*buffer.op_index((*length).wrapping_sub(1) as usize) as i32).wrapping_sub(b'0' as i32) % 2
+                } else if (*buffer.__Cr_op_index_usize_const_83f89((*length).wrapping_sub(1) as usize) as i32)
+                    .wrapping_sub(b'0' as i32)
+                    % 2
                     != 0
                 {
-                    let p_3 = buffer.op_index((*length).wrapping_sub(1) as usize);
+                    let p_3 = buffer.__Cr_op_index_usize_const_83f89((*length).wrapping_sub(1) as usize);
                     *p_3 = (*p_3).wrapping_add(1);
                 }
             }
@@ -153,7 +155,7 @@ pub unsafe fn GenerateShortestDigits(
             // Round down (== do nothing).
             return;
         } else {
-            let p_4 = buffer.op_index((*length).wrapping_sub(1) as usize);
+            let p_4 = buffer.__Cr_op_index_usize_const_83f89((*length).wrapping_sub(1) as usize);
             *p_4 = (*p_4).wrapping_add(1);
             return;
         }
@@ -171,38 +173,38 @@ pub unsafe fn GenerateCountedDigits(
     decimal_point: *mut i32,
     numerator: *mut Bignum,
     denominator: *mut Bignum,
-    buffer: span_i8,
+    buffer: __Cr_span_af3c9<i8, *mut i8>,
     length: *mut i32,
 ) {
     for i in 0..count.wrapping_sub(1) {
-        let mut digit: u16 = Bignum::DivideModuloIntBignum(numerator, denominator);
+        let mut digit = Bignum::DivideModuloIntBignum(numerator, denominator);
         // digit = numerator / denominator (integer division).
         // numerator = numerator % denominator.
-        *buffer.op_index(i as usize) = (digit as i8).wrapping_add(b'0' as i8);
+        *buffer.__Cr_op_index_usize_const_83f89(i as usize) = (digit as i8).wrapping_add(b'0' as i8);
         // Prepare for next iteration.
         Bignum::Times10(numerator);
     }
     // Generate the last digit.
-    let mut digit: u16 = Bignum::DivideModuloIntBignum(numerator, denominator);
+    let mut digit = Bignum::DivideModuloIntBignum(numerator, denominator);
     if Bignum::PlusCompare(numerator, numerator, denominator) >= 0 {
         digit = digit.wrapping_add(1);
     }
-    *buffer.op_index(count.wrapping_sub(1) as usize) = (digit as i8).wrapping_add(b'0' as i8);
+    *buffer.__Cr_op_index_usize_const_83f89(count.wrapping_sub(1) as usize) = (digit as i8).wrapping_add(b'0' as i8);
     // Correct bad digits (in case we had a sequence of '9's). Propagate the
     // carry until we hat a non-'9' or til we reach the first digit.
-    let mut i: i32 = count.wrapping_sub(1);
+    let mut i = count.wrapping_sub(1);
     while i > 0 {
-        if *buffer.op_index(i as usize) as i32 != b'0' as i32 + 10 {
+        if *buffer.__Cr_op_index_usize_const_83f89(i as usize) as i32 != b'0' as i32 + 10 {
             break;
         }
-        *buffer.op_index(i as usize) = b'0' as i8;
-        let p_1 = buffer.op_index(i.wrapping_sub(1) as usize);
+        *buffer.__Cr_op_index_usize_const_83f89(i as usize) = b'0' as i8;
+        let p_1 = buffer.__Cr_op_index_usize_const_83f89(i.wrapping_sub(1) as usize);
         *p_1 = (*p_1).wrapping_add(1);
         i = i.wrapping_sub(1);
     }
-    if *buffer.op_index(0) as i32 == b'0' as i32 + 10 {
+    if *buffer.__Cr_op_index_usize_const_83f89(0) as i32 == b'0' as i32 + 10 {
         // Propagate a carry past the top place.
-        *buffer.op_index(0) = b'1' as i8;
+        *buffer.__Cr_op_index_usize_const_83f89(0) = b'1' as i8;
         *decimal_point = (*decimal_point).wrapping_add(1);
     }
     *length = count;
@@ -218,7 +220,7 @@ pub unsafe fn BignumToFixed(
     decimal_point: *mut i32,
     numerator: *mut Bignum,
     denominator: *mut Bignum,
-    buffer: span_i8,
+    buffer: __Cr_span_af3c9<i8, *mut i8>,
     length: *mut i32,
 ) {
     // Note that we have to look at more than just the requested_digits, since
@@ -239,7 +241,7 @@ pub unsafe fn BignumToFixed(
         if Bignum::PlusCompare(numerator, numerator, denominator) >= 0 {
             // If the fraction is >= 0.5 then we have to include the rounded
             // digit.
-            *buffer.op_index(0) = b'1' as i8;
+            *buffer.__Cr_op_index_usize_const_83f89(0) = b'1' as i8;
             *length = 1;
             *decimal_point = (*decimal_point).wrapping_add(1);
         } else {
@@ -250,7 +252,7 @@ pub unsafe fn BignumToFixed(
     } else {
         // The requested digits correspond to the digits after the point.
         // The variable 'needed_digits' includes the digits before the point.
-        let needed_digits: i32 = (*decimal_point).wrapping_add(requested_digits);
+        let needed_digits = (*decimal_point).wrapping_add(requested_digits);
         GenerateCountedDigits(needed_digits, decimal_point, numerator, denominator, buffer, length);
     }
 }
@@ -311,7 +313,7 @@ pub unsafe fn InitialScaledStartValuesPositiveExponent(
         // There is only one exception: if the next lower number is a denormal then
         // the distance is 1 ulp. This cannot be the case for exponent >= 0 (but we
         // have to test it in the other function where exponent < 0).
-        let v_bits: usize = Double::new(v).AsUint64();
+        let v_bits = Double::new(v).AsUint64();
         if (v_bits & Double::kSignificandMask) == 0 {
             // The lower boundary is closer at half the distance of "normal" numbers.
             // Increase the common denominator and adapt all but the delta_minus.
@@ -332,8 +334,8 @@ pub unsafe fn InitialScaledStartValuesNegativeExponentPositivePower(
     delta_minus: *mut Bignum,
     delta_plus: *mut Bignum,
 ) {
-    let significand: usize = Double::new(v).Significand();
-    let exponent: i32 = Double::new(v).Exponent();
+    let significand = Double::new(v).Significand();
+    let exponent = Double::new(v).Exponent();
     // numerator = significand
     //  since v = significand * 2^exponent this is equivalent to
     //  numerator = v * / 2^-exponent
@@ -359,7 +361,7 @@ pub unsafe fn InitialScaledStartValuesNegativeExponentPositivePower(
         // then the distance is 1 ulp. Since the exponent is close to zero
         // (otherwise estimated_power would have been negative) this cannot happen
         // here either.
-        let v_bits: usize = Double::new(v).AsUint64();
+        let v_bits = Double::new(v).AsUint64();
         if (v_bits & Double::kSignificandMask) == 0 {
             // The lower boundary is closer at half the distance of "normal" numbers.
             // Increase the denominator and adapt all but the delta_minus.
@@ -381,8 +383,8 @@ pub unsafe fn InitialScaledStartValuesNegativeExponentNegativePower(
     delta_plus: *mut Bignum,
 ) {
     let kMinimalNormalizedExponent: usize = 0x0010_0000_0000_0000;
-    let significand: usize = Double::new(v).Significand();
-    let exponent: i32 = Double::new(v).Exponent();
+    let significand = Double::new(v).Significand();
+    let exponent = Double::new(v).Exponent();
     // Use numerator as temporary container for power_ten.
     let power_ten = numerator;
     Bignum::AssignPowerUInt16(power_ten, 10, estimated_power.wrapping_neg());
@@ -404,7 +406,7 @@ pub unsafe fn InitialScaledStartValuesNegativeExponentNegativePower(
         Bignum::ShiftLeft(denominator, 1);
         // The special case where the lower boundary is twice as close.
         // This time we have to look out for the exception too.
-        let v_bits: usize = Double::new(v).AsUint64();
+        let v_bits = Double::new(v).AsUint64();
         if (v_bits & Double::kSignificandMask) == 0 && (v_bits & Double::kExponentMask) != kMinimalNormalizedExponent {
             Bignum::ShiftLeft(numerator, 1);
             Bignum::ShiftLeft(denominator, 1);

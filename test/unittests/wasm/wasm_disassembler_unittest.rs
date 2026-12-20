@@ -4,39 +4,30 @@
 //
 // From test/unittests/wasm/wasm-disassembler-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::copies::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_172b, unique_ptr_24b8, unique_ptr_2f08, unique_ptr_34e2, unique_ptr_398e,
+    unique_ptr_4688, unique_ptr_6c32, unique_ptr_8909, unique_ptr_97fa, unique_ptr_OffsetsProvider, unique_ptr_a683,
+    unique_ptr_acd3, unique_ptr_de9a,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_BigO, vector_i32};
 use crate::lib::regex::{ECMAScript, match_default, regex, regex_replace_regex_traits_i8_febd};
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::vector::Vector_const_u8;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_OffsetsProvider;
-use crate::src::copies::lib::__vector::vector::{vector_i32, vector_u32};
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::vector::{base_ArrayVector_T_243_66e3b, base_Vector_d161b};
 use crate::src::wasm::decoder::ITracer;
 use crate::src::wasm::module_decoder::DecodeWasmModuleForDisassembler;
 use crate::src::wasm::names_provider::NamesProvider;
 use crate::src::wasm::string_builder_multiline::MultiLineStringBuilder;
 use crate::src::wasm::wasm_disassembler_impl::{AllocateOffsetsProvider, Indentation, ModuleDisassembler};
-use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmModule};
+use crate::src::wasm::wasm_module::ModuleWireBytes;
 use crate::src::wasm::wasm_result::{Result__shared_ptr_WasmModule, WasmError};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_16e3_712_916e3, make_unique_01d7, make_unique_1840, make_unique_2a9f, make_unique_4e77,
-    make_unique_53f8, make_unique_940a, make_unique_9b26, make_unique_b64a, make_unique_c12f, make_unique_c879,
-    make_unique_cb9d, unique_ptr_172b, unique_ptr_24b8, unique_ptr_2f08, unique_ptr_34e2, unique_ptr_398e,
-    unique_ptr_4688, unique_ptr_6c32, unique_ptr_8909, unique_ptr_97fa, unique_ptr_a683, unique_ptr_acd3,
-    unique_ptr_de9a,
-};
-use crate::test_::unittests::copies::src::base::vector::{
-    ArrayVector_const_u8_1164, ArrayVector_const_u8_1187, ArrayVector_const_u8_159, ArrayVector_const_u8_196,
-    ArrayVector_const_u8_312, ArrayVector_const_u8_39, ArrayVector_const_u8_42, ArrayVector_const_u8_45,
-    ArrayVector_const_u8_52, ArrayVector_const_u8_538, ArrayVector_const_u8_71, ArrayVector_const_u8_83,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmDisassemblerTest, SuiteApiResolver_WasmDisassemblerTest,
-};
-use crate::test_::unittests::test_utils::TestWithPlatform;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmDisassemblerTest;
+use crate::test_::unittests::test_utils::WithDefaultPlatformMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -46,14 +37,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmDisassemblerTest {
-    pub base: TestWithPlatform,
+    pub base: WithDefaultPlatformMixin<Test>,
 }
 
 #[repr(C)]
@@ -87,17 +78,19 @@ pub static WasmDisassemblerTest_VTABLE: rt::Const<(rt::VTable<WasmDisassemblerTe
 impl WasmDisassemblerTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr = &raw const WasmDisassemblerTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithPlatform::dtor(this as *mut TestWithPlatform); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    }
 }
 
 // Code that is shared for all tests, the only difference is the input module
 // and expected disassembler output.
-pub unsafe fn CheckDisassemblerOutput(module_bytes: Vector_const_u8, expected_output: *mut string) {
+pub unsafe fn CheckDisassemblerOutput(module_bytes: base_Vector_d161b<u8>, expected_output: *mut string) {
     rt::local!(allocator, AccountingAllocator);
     AccountingAllocator::ctor(allocator);
     let _allocator = rt::guard(allocator);
@@ -119,9 +112,9 @@ pub unsafe fn CheckDisassemblerOutput(module_bytes: Vector_const_u8, expected_ou
                 rt::temp!(t_4, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_3 = Message::op_shl_u32(
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_cf70c(
+                    Message::op_shl_i8_array_ref::<12>(
                         Message::op_shl_string(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_7b53c(
+                            Message::op_shl_i8_array_ref::<17>(
                                 t_1.live(),
                                 c"Decoding error: ".as_ptr() as *const [i8; 17],
                             ),
@@ -134,9 +127,10 @@ pub unsafe fn CheckDisassemblerOutput(module_bytes: Vector_const_u8, expected_ou
                 AssertHelper::ctor_string_view(
                     t_4.p(),
                     TestPartResult::kFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                         __size_: 55,
+                        _of: std::marker::PhantomData,
                     },
                     30,
                     string::to_string_view({
@@ -155,7 +149,7 @@ pub unsafe fn CheckDisassemblerOutput(module_bytes: Vector_const_u8, expected_ou
             return;
         }
     }
-    let module: *mut WasmModule = (*Result__shared_ptr_WasmModule::value_const(module_result)).get();
+    let module = (*Result__shared_ptr_WasmModule::value_const(module_result)).get();
     let wire_bytes = ModuleWireBytes::new(module_bytes);
     rt::local!(names, NamesProvider);
     NamesProvider::ctor(names, module, module_bytes);
@@ -163,7 +157,7 @@ pub unsafe fn CheckDisassemblerOutput(module_bytes: Vector_const_u8, expected_ou
     rt::local!(output_sb, MultiLineStringBuilder);
     MultiLineStringBuilder::ctor(output_sb);
     let _output_sb = rt::guard(output_sb);
-    let kNoOffsets: bool = false;
+    let kNoOffsets = false;
     rt::local!(md, ModuleDisassembler);
     ModuleDisassembler::ctor(
         md,
@@ -181,7 +175,7 @@ pub unsafe fn CheckDisassemblerOutput(module_bytes: Vector_const_u8, expected_ou
     rt::local!(output, ostringstream);
     ostringstream::ctor(output);
     let _output = rt::guard(output);
-    MultiLineStringBuilder::WriteTo(output_sb, output as *mut ostream, kNoOffsets, std::ptr::null_mut::<vector_u32>());
+    MultiLineStringBuilder::WriteTo(output_sb, output as *mut ostream, kNoOffsets, std::ptr::null_mut::<vector_BigO>());
     // Remove comment lines from expected output since they cannot be recovered
     // by a disassembler.
     // They were also used as part of the C++/WAT polyglot trick described below.
@@ -296,7 +290,7 @@ impl WasmDisassemblerTest_Mvp_Test {
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
-                ArrayVector_const_u8_1187(WasmDisassemblerTest_Mvp_Test_TestBody_module_bytes.p()),
+                base_ArrayVector_T_243_66e3b::<u8, 1187>(WasmDisassemblerTest_Mvp_Test_TestBody_module_bytes.p()),
                 {
                     string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
@@ -321,7 +315,7 @@ pub unsafe fn start_WasmDisassemblerTest_Mvp_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4688);
-        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Mvp".as_ptr(),
@@ -334,7 +328,7 @@ pub unsafe fn start_WasmDisassemblerTest_Mvp_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -343,16 +337,19 @@ pub unsafe fn start_WasmDisassemblerTest_Mvp_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmDisassemblerTest(),
-            SuiteApiResolver_WasmDisassemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 59,
             ),
-            SuiteApiResolver_WasmDisassemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 59,
             ),
             unique_ptr_4688::release({
-                *t_4.p() = make_unique_940a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmDisassemblerTest_Mvp_Test>>(TestFactoryImpl::<
+                    WasmDisassemblerTest_Mvp_Test,
+                >::internal_new_24ea3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -461,7 +458,7 @@ impl WasmDisassemblerTest_Names_Test {
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
-                ArrayVector_const_u8_538(WasmDisassemblerTest_Names_Test_TestBody_module_bytes.p()),
+                base_ArrayVector_T_243_66e3b::<u8, 538>(WasmDisassemblerTest_Names_Test_TestBody_module_bytes.p()),
                 {
                     string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
@@ -486,7 +483,7 @@ pub unsafe fn start_WasmDisassemblerTest_Names_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f08);
-        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Names".as_ptr(),
@@ -499,7 +496,7 @@ pub unsafe fn start_WasmDisassemblerTest_Names_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -508,16 +505,19 @@ pub unsafe fn start_WasmDisassemblerTest_Names_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmDisassemblerTest(),
-            SuiteApiResolver_WasmDisassemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 88,
             ),
-            SuiteApiResolver_WasmDisassemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 88,
             ),
             unique_ptr_2f08::release({
-                *t_4.p() = make_unique_c12f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmDisassemblerTest_Names_Test>>(TestFactoryImpl::<
+                    WasmDisassemblerTest_Names_Test,
+                >::internal_new_a2d40(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -598,12 +598,14 @@ pub static WasmDisassemblerTest_InvalidNameSection_Test_VTABLE: rt::Const<(
 impl WasmDisassemblerTest_InvalidNameSection_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(expected, string);
-        string::ctor_0(expected, c"(module\n  (table $x (;0;) 0 funcref)\n)\n".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(expected, c"(module\n  (table $x (;0;) 0 funcref)\n)\n".as_ptr(), rt::zeroed!(allocator<i8>));
         let _expected = rt::guard(expected);
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
-                ArrayVector_const_u8_196(WasmDisassemblerTest_InvalidNameSection_Test_TestBody_module_bytes.p()),
+                base_ArrayVector_T_243_66e3b::<u8, 196>(
+                    WasmDisassemblerTest_InvalidNameSection_Test_TestBody_module_bytes.p(),
+                ),
                 {
                     string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
@@ -628,7 +630,7 @@ pub unsafe fn start_WasmDisassemblerTest_InvalidNameSection_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_24b8);
-        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidNameSection".as_ptr(),
@@ -641,7 +643,7 @@ pub unsafe fn start_WasmDisassemblerTest_InvalidNameSection_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -650,16 +652,18 @@ pub unsafe fn start_WasmDisassemblerTest_InvalidNameSection_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmDisassemblerTest(),
-            SuiteApiResolver_WasmDisassemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 99,
             ),
-            SuiteApiResolver_WasmDisassemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 99,
             ),
             unique_ptr_24b8::release({
-                *t_4.p() = make_unique_c879();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmDisassemblerTest_InvalidNameSection_Test>>(
+                    TestFactoryImpl::<WasmDisassemblerTest_InvalidNameSection_Test>::internal_new_0b811(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -724,7 +728,7 @@ impl WasmDisassemblerTest_Simd_Test {
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
-                ArrayVector_const_u8_1164(WasmDisassemblerTest_Simd_Test_TestBody_module_bytes.p()),
+                base_ArrayVector_T_243_66e3b::<u8, 1164>(WasmDisassemblerTest_Simd_Test_TestBody_module_bytes.p()),
                 {
                     string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
@@ -749,7 +753,7 @@ pub unsafe fn start_WasmDisassemblerTest_Simd_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8909);
-        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Simd".as_ptr(),
@@ -762,7 +766,7 @@ pub unsafe fn start_WasmDisassemblerTest_Simd_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -771,16 +775,19 @@ pub unsafe fn start_WasmDisassemblerTest_Simd_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmDisassemblerTest(),
-            SuiteApiResolver_WasmDisassemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 110,
             ),
-            SuiteApiResolver_WasmDisassemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 110,
             ),
             unique_ptr_8909::release({
-                *t_4.p() = make_unique_2a9f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmDisassemblerTest_Simd_Test>>(TestFactoryImpl::<
+                    WasmDisassemblerTest_Simd_Test,
+                >::internal_new_533fa(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -881,7 +888,7 @@ impl WasmDisassemblerTest_Gc_Test {
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
-                ArrayVector_const_u8_312(WasmDisassemblerTest_Gc_Test_TestBody_module_bytes.p()),
+                base_ArrayVector_T_243_66e3b::<u8, 312>(WasmDisassemblerTest_Gc_Test_TestBody_module_bytes.p()),
                 {
                     string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
@@ -905,7 +912,7 @@ pub unsafe fn start_WasmDisassemblerTest_Gc_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_172b);
-        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Gc".as_ptr(),
@@ -918,7 +925,7 @@ pub unsafe fn start_WasmDisassemblerTest_Gc_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -927,16 +934,19 @@ pub unsafe fn start_WasmDisassemblerTest_Gc_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmDisassemblerTest(),
-            SuiteApiResolver_WasmDisassemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 119,
             ),
-            SuiteApiResolver_WasmDisassemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 119,
             ),
             unique_ptr_172b::release({
-                *t_4.p() = make_unique_b64a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmDisassemblerTest_Gc_Test>>(TestFactoryImpl::<
+                    WasmDisassemblerTest_Gc_Test,
+                >::internal_new_21087(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1010,7 +1020,9 @@ impl WasmDisassemblerTest_CustomDescriptors_Test {
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
-                ArrayVector_const_u8_71(WasmDisassemblerTest_CustomDescriptors_Test_TestBody_module_bytes.p()),
+                base_ArrayVector_T_243_66e3b::<u8, 71>(
+                    WasmDisassemblerTest_CustomDescriptors_Test_TestBody_module_bytes.p(),
+                ),
                 {
                     string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
@@ -1035,7 +1047,7 @@ pub unsafe fn start_WasmDisassemblerTest_CustomDescriptors_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de9a);
-        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomDescriptors".as_ptr(),
@@ -1048,7 +1060,7 @@ pub unsafe fn start_WasmDisassemblerTest_CustomDescriptors_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1057,16 +1069,18 @@ pub unsafe fn start_WasmDisassemblerTest_CustomDescriptors_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmDisassemblerTest(),
-            SuiteApiResolver_WasmDisassemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 130,
             ),
-            SuiteApiResolver_WasmDisassemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 130,
             ),
             unique_ptr_de9a::release({
-                *t_4.p() = make_unique_cb9d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmDisassemblerTest_CustomDescriptors_Test>>(
+                    TestFactoryImpl::<WasmDisassemblerTest_CustomDescriptors_Test>::internal_new_6f12c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1128,7 +1142,7 @@ impl WasmDisassemblerTest_TooManyEnds_Test {
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
-                ArrayVector_const_u8_42(WasmDisassemblerTest_TooManyEnds_Test_TestBody_module_bytes.p()),
+                base_ArrayVector_T_243_66e3b::<u8, 42>(WasmDisassemblerTest_TooManyEnds_Test_TestBody_module_bytes.p()),
                 {
                     string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
@@ -1153,7 +1167,7 @@ pub unsafe fn start_WasmDisassemblerTest_TooManyEnds_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a683);
-        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TooManyEnds".as_ptr(),
@@ -1166,7 +1180,7 @@ pub unsafe fn start_WasmDisassemblerTest_TooManyEnds_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1175,16 +1189,20 @@ pub unsafe fn start_WasmDisassemblerTest_TooManyEnds_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmDisassemblerTest(),
-            SuiteApiResolver_WasmDisassemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 139,
             ),
-            SuiteApiResolver_WasmDisassemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 139,
             ),
             unique_ptr_a683::release({
-                *t_4.p() = make_unique_01d7();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<WasmDisassemblerTest_TooManyEnds_Test>>(TestFactoryImpl::<
+                        WasmDisassemblerTest_TooManyEnds_Test,
+                    >::internal_new_10549(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1245,7 +1263,7 @@ impl WasmDisassemblerTest_Stringref_Test {
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
-                ArrayVector_const_u8_39(WasmDisassemblerTest_Stringref_Test_TestBody_module_bytes.p()),
+                base_ArrayVector_T_243_66e3b::<u8, 39>(WasmDisassemblerTest_Stringref_Test_TestBody_module_bytes.p()),
                 {
                     string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
@@ -1270,7 +1288,7 @@ pub unsafe fn start_WasmDisassemblerTest_Stringref_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_acd3);
-        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Stringref".as_ptr(),
@@ -1283,7 +1301,7 @@ pub unsafe fn start_WasmDisassemblerTest_Stringref_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1292,16 +1310,20 @@ pub unsafe fn start_WasmDisassemblerTest_Stringref_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmDisassemblerTest(),
-            SuiteApiResolver_WasmDisassemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 148,
             ),
-            SuiteApiResolver_WasmDisassemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 148,
             ),
             unique_ptr_acd3::release({
-                *t_4.p() = make_unique_4e77();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<WasmDisassemblerTest_Stringref_Test>>(TestFactoryImpl::<
+                        WasmDisassemblerTest_Stringref_Test,
+                    >::internal_new_b7742(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1363,7 +1385,9 @@ impl WasmDisassemblerTest_SharedEverything_Test {
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
-                ArrayVector_const_u8_45(WasmDisassemblerTest_SharedEverything_Test_TestBody_module_bytes.p()),
+                base_ArrayVector_T_243_66e3b::<u8, 45>(
+                    WasmDisassemblerTest_SharedEverything_Test_TestBody_module_bytes.p(),
+                ),
                 {
                     string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
@@ -1388,7 +1412,7 @@ pub unsafe fn start_WasmDisassemblerTest_SharedEverything_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c32);
-        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SharedEverything".as_ptr(),
@@ -1401,7 +1425,7 @@ pub unsafe fn start_WasmDisassemblerTest_SharedEverything_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1410,16 +1434,18 @@ pub unsafe fn start_WasmDisassemblerTest_SharedEverything_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmDisassemblerTest(),
-            SuiteApiResolver_WasmDisassemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmDisassemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 157,
             ),
             unique_ptr_6c32::release({
-                *t_4.p() = make_unique_1840();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmDisassemblerTest_SharedEverything_Test>>(
+                    TestFactoryImpl::<WasmDisassemblerTest_SharedEverything_Test>::internal_new_81264(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1480,7 +1506,7 @@ impl WasmDisassemblerTest_Exnref_Test {
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
-                ArrayVector_const_u8_52(WasmDisassemblerTest_Exnref_Test_TestBody_module_bytes.p()),
+                base_ArrayVector_T_243_66e3b::<u8, 52>(WasmDisassemblerTest_Exnref_Test_TestBody_module_bytes.p()),
                 {
                     string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
@@ -1505,7 +1531,7 @@ pub unsafe fn start_WasmDisassemblerTest_Exnref_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_97fa);
-        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Exnref".as_ptr(),
@@ -1518,7 +1544,7 @@ pub unsafe fn start_WasmDisassemblerTest_Exnref_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1527,16 +1553,19 @@ pub unsafe fn start_WasmDisassemblerTest_Exnref_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmDisassemblerTest(),
-            SuiteApiResolver_WasmDisassemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 167,
             ),
-            SuiteApiResolver_WasmDisassemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 167,
             ),
             unique_ptr_97fa::release({
-                *t_4.p() = make_unique_9b26();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmDisassemblerTest_Exnref_Test>>(TestFactoryImpl::<
+                    WasmDisassemblerTest_Exnref_Test,
+                >::internal_new_0bca8(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1641,7 +1670,7 @@ impl WasmDisassemblerTest_Atomics_Test {
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
-                ArrayVector_const_u8_159(WasmDisassemblerTest_Atomics_Test_TestBody_module_bytes.p()),
+                base_ArrayVector_T_243_66e3b::<u8, 159>(WasmDisassemblerTest_Atomics_Test_TestBody_module_bytes.p()),
                 {
                     string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
@@ -1666,7 +1695,7 @@ pub unsafe fn start_WasmDisassemblerTest_Atomics_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_398e);
-        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Atomics".as_ptr(),
@@ -1679,7 +1708,7 @@ pub unsafe fn start_WasmDisassemblerTest_Atomics_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1688,16 +1717,19 @@ pub unsafe fn start_WasmDisassemblerTest_Atomics_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmDisassemblerTest(),
-            SuiteApiResolver_WasmDisassemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 176,
             ),
-            SuiteApiResolver_WasmDisassemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 176,
             ),
             unique_ptr_398e::release({
-                *t_4.p() = make_unique_53f8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmDisassemblerTest_Atomics_Test>>(TestFactoryImpl::<
+                    WasmDisassemblerTest_Atomics_Test,
+                >::internal_new_46c41(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1835,7 +1867,7 @@ impl WasmDisassemblerTest_Fp16_Test {
         {
             rt::temp!(t_1, string);
             CheckDisassemblerOutput(
-                ArrayVector_const_u8_83(WasmDisassemblerTest_Fp16_Test_TestBody_module_bytes.p()),
+                base_ArrayVector_T_243_66e3b::<u8, 83>(WasmDisassemblerTest_Fp16_Test_TestBody_module_bytes.p()),
                 {
                     string::__Cr_ctor_string_ref_366d5(t_1.p(), expected);
                     t_1.live()
@@ -1860,7 +1892,7 @@ pub unsafe fn start_WasmDisassemblerTest_Fp16_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_34e2);
-        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmDisassemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Fp16".as_ptr(),
@@ -1873,7 +1905,7 @@ pub unsafe fn start_WasmDisassemblerTest_Fp16_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1882,16 +1914,19 @@ pub unsafe fn start_WasmDisassemblerTest_Fp16_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmDisassemblerTest(),
-            SuiteApiResolver_WasmDisassemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 231,
             ),
-            SuiteApiResolver_WasmDisassemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmDisassemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-disassembler-unittest.cc".as_ptr(),
                 231,
             ),
             unique_ptr_34e2::release({
-                *t_4.p() = __Cr_make_unique_16e3_712_916e3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmDisassemblerTest_Fp16_Test>>(TestFactoryImpl::<
+                    WasmDisassemblerTest_Fp16_Test,
+                >::internal_new_dd787(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

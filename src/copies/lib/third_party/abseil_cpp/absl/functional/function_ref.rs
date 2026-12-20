@@ -48,12 +48,13 @@
 
 use crate::lib::__utility::in_place::{in_place, in_place_t};
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::{
-    absl_FunctionRef_fn_22b1b, absl_FunctionRef_fn_280ac,
+    FunctionRef, absl_FunctionRef_fn_22b1b, absl_FunctionRef_fn_280ac, absl_FunctionRef_fn_3f958,
+    absl_FunctionRef_fn_4df43, absl_FunctionRef_fn_97513, absl_FunctionRef_fn_b6fa5, absl_FunctionRef_fn_b749b,
+    absl_FunctionRef_fn_c4602, absl_FunctionRef_fn_c8a8f, absl_FunctionRef_fn_eae47, absl_FunctionRef_fn_ef926,
 };
 use crate::lib::third_party::abseil_cpp::absl::functional::internal::function_ref::VoidPtr;
 use crate::src::api::api::Isolate_RetryCustomAllocate_Lambda;
 use crate::src::codegen::x64::register_x64::Register;
-use crate::src::compiler::heap_refs::JSFunctionRef;
 use crate::src::compiler::turboshaft::wasm_wrappers::{
     WasmWrapperTSGraphBuilder_f352_BuildWasmStackEntryWrapper_Lambda_675,
     WasmWrapperTSGraphBuilder_f352_BuildWasmStackEntryWrapper_Lambda_695,
@@ -298,12 +299,12 @@ use crate::src::copies::lib::third_party::abseil_cpp::absl::functional::internal
     functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_0e7c2,
     functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_1373b,
     functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_335b8,
-    functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_36ece,
     functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_5be26,
     functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_73d0b,
     functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_9276f,
     functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_99921,
     functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_ab04a,
+    functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_c9764,
     functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_ec14b,
     functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_f8cd2,
     functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_0b7ff,
@@ -319,7 +320,124 @@ use crate::src::copies::lib::third_party::abseil_cpp::absl::functional::internal
     functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_eaa99,
     functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_f9782,
 };
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
+use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::HashtableFreeFunctionsAccess_EraseIf_Lambda_5511_Lambda;
+use crate::src::heap::cppgc_internal::object_allocator::{
+    ObjectAllocator_OutOfLineAllocateImpl_Lambda_184, ObjectAllocator_OutOfLineAllocateImpl_Lambda_221,
+};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase_NewJSDispatchHandle_Lambda;
+use crate::src::heap::heap::{Heap_AllocateExternalBackingStore_Lambda, Heap_CollectGarbageWithRetry_Lambda};
+use crate::src::heap::heap_allocator::HeapAllocator_AllocateRawSlowPath_Lambda;
+use crate::src::heap::local_factory::LocalFactory;
+use crate::src::maglev::maglev_graph_builder::{
+    MaglevGraphBuilder, MaglevGraphBuilder_BuildCallKnownJSFunction_Lambda_11115,
+    MaglevGraphBuilder_BuildCallKnownJSFunction_Lambda_11137,
+    MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11233,
+    MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11238,
+    MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11242,
+    MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5284,
+    MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5333,
+    MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5337,
+    MaglevGraphBuilder_BuildGetKeyedProperty_Lambda, MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14129,
+    MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14134,
+    MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14135, MaglevGraphBuilder_Lambda_1172,
+    MaglevGraphBuilder_Lambda_1182, MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4926,
+    MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4938,
+    MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4942,
+    MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5167,
+    MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5189,
+    MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5194,
+    MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda,
+    MaglevGraphBuilder_TryBuildNamedAccess_FunctionRef_fn_ref_Lambda, MaglevGraphBuilder_TryBuildNamedAccess_Lambda,
+    MaglevGraphBuilder_TryBuildNewConsString_Lambda_1950, MaglevGraphBuilder_TryBuildNewConsString_Lambda_1955,
+    MaglevGraphBuilder_TryBuildNewConsString_Lambda_1956,
+    MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1958,
+    MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6385,
+    MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6389,
+    MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6390, MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7844,
+    MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7855, MaglevGraphBuilder_TryReduceArrayMap_Lambda_7908,
+    MaglevGraphBuilder_TryReduceArrayMap_Lambda_7922, MaglevGraphBuilder_TryReduceArrayMap_Lambda_7929,
+    MaglevGraphBuilder_TryReduceArrayMap_Lambda_7943,
+    MaglevGraphBuilder_TryReduceCollectionIteratorPrototypeNext_Lambda,
+    MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12952,
+    MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12957,
+    MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12964,
+    MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11479,
+    MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11487,
+    MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11496,
+    MaglevGraphBuilder_TryReduceGetIterator_Lambda_15920, MaglevGraphBuilder_TryReduceGetIterator_Lambda_15926,
+    MaglevGraphBuilder_TryReduceGetIterator_Lambda_15929, MaglevGraphBuilder_TryReduceGetIterator_Lambda_15960,
+    MaglevGraphBuilder_TryReduceGetIterator_Lambda_call_Lambda_15953,
+    MaglevGraphBuilder_TryReduceGetIterator_Lambda_call_Lambda_15956,
+    MaglevGraphBuilder_TryReduceReflectGet_Lambda_10595, MaglevGraphBuilder_TryReduceReflectGet_Lambda_10598,
+    MaglevGraphBuilder_TryReduceReflectGet_Lambda_10611, MaglevGraphBuilder_TryReduceReflectHas_Lambda_10628,
+    MaglevGraphBuilder_TryReduceReflectHas_Lambda_10631, MaglevGraphBuilder_TryReduceReflectHas_Lambda_10635,
+    MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3169, MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3172,
+    MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3176, MaglevGraphBuilder_VisitDefineKeyedOwnProperty_Lambda,
+    MaglevGraphBuilder_VisitDefineNamedOwnPropertyHelper_Lambda,
+    MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda, MaglevGraphBuilder_VisitGetPrivateField_Lambda,
+    MaglevGraphBuilder_VisitSetKeyedProperty_Lambda, MaglevGraphBuilder_VisitSetNamedProperty_Lambda,
+    MaglevGraphBuilder_VisitSetPrivateField_Lambda, Subgraph_MaglevGraphBuilder,
+    maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_45e06,
+    maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_b30ee,
+    maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_f07b9,
+    maglev_MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1964_23bda,
+    maglev_MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1964_59f3d,
+    maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_2d407,
+    maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_d8846,
+    maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_edef0,
+};
+use crate::src::maglev::maglev_graph_optimizer::{
+    MaglevGraphOptimizer, MaglevGraphOptimizer_VisitCall_Lambda_1724, Subgraph_MaglevGraphOptimizer,
+};
+use crate::src::maglev::maglev_ir::ValueNode;
+use crate::src::maglev::maglev_loop_peeler::MaglevLoopPeeler_RemovePeeledBodyValuesFromBackedgeKNAs_Lambda;
+use crate::src::maglev::maglev_reducer::{
+    MaglevReducer_BuildFloat64Sign_Lambda_4546, MaglevReducer_BuildFloat64Sign_Lambda_4547,
+    MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553, MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4556,
+    MaglevReducer_BuildInt32Sign_Lambda_4527, MaglevReducer_BuildInt32Sign_Lambda_4528,
+    MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534, MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535,
+    MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
+    MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
+    MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
+    MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
+    MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767, MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6768,
+    MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824,
+    MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6825,
+    MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873,
+    MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6874,
+    MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6907, MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908,
+    ReduceResult, maglev_MaglevReducer_BuildInt32Max_Lambda_4503_18665,
+    maglev_MaglevReducer_BuildInt32Max_Lambda_4503_390b3, maglev_MaglevReducer_BuildInt32Min_Lambda_4517_0371d,
+    maglev_MaglevReducer_BuildInt32Min_Lambda_4517_ce95b,
+    maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_09181,
+    maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_43b22,
+    maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_77e96,
+    maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_fe757,
+    maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_36fe0,
+    maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_813d3,
+    maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_914a4,
+    maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_c3ac6,
+    maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113,
+    maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f7d59,
+};
+use crate::src::objects::backing_store::{
+    BackingStore_TryAllocateAndPartiallyCommitMemory_Lambda_366,
+    BackingStore_TryAllocateAndPartiallyCommitMemory_Lambda_386,
+};
+use crate::src::regexp::x64::regexp_macro_assembler_x64::{
+    RegExpMacroAssemblerX64_SkipUntilBitInTable_Lambda_756, RegExpMacroAssemblerX64_SkipUntilOneOfMasked3_Lambda,
+};
+use crate::src::wasm::stacks::{GetBufferSizeAndAlignmentFor_Lambda, StackMemory_IterateWasmFXRoots_Lambda};
+use crate::src::wasm::turboshaft_graph_interface::{
+    TurboshaftGraphBuildingInterface_ContBind_Lambda, TurboshaftGraphBuildingInterface_ResumeHandler_Lambda,
+    TurboshaftGraphBuildingInterface_Resume_Lambda, TurboshaftGraphBuildingInterface_Suspend_Lambda_4531,
+    TurboshaftGraphBuildingInterface_Suspend_Lambda_4544, TurboshaftGraphBuildingInterface_Switch_Lambda,
+    TurboshaftGraphBuildingInterface_UnpackResumeReturns_Lambda,
+};
+use crate::src::wasm::value_type::{CanonicalValueType, ValueType};
+use crate::src::wasm::wasm_code_manager::WasmCodeManager_NewNativeModule_Lambda;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     HashKey_8aa7, HashKey_96a3, HashKey_Hash_023b, HashKey_Hash_0358, HashKey_Hash_05a1, HashKey_Hash_085d,
     HashKey_Hash_08b6, HashKey_Hash_09ae, HashKey_Hash_0ba6, HashKey_Hash_0e9a, HashKey_Hash_0ef8, HashKey_Hash_0f0e,
     HashKey_Hash_0f34, HashKey_Hash_1082, HashKey_Hash_10c6, HashKey_Hash_11e3, HashKey_Hash_1367, HashKey_Hash_1443,
@@ -440,299 +558,8 @@ use crate::src::copies::third_party::abseil_cpp::absl::container::internal::cont
     container_internal_HashKey_Hash_Phi_ptr_1_0_700d5, container_internal_HashKey_Hash_VirtualObject_ptr_1_0_18328,
     container_internal_HashKey_Hash_VirtualObject_ptr_1_0_9145d,
 };
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::HashtableFreeFunctionsAccess_EraseIf_Lambda_5511_Lambda;
-use crate::src::heap::cppgc_internal::object_allocator::{
-    ObjectAllocator_OutOfLineAllocateImpl_Lambda_184, ObjectAllocator_OutOfLineAllocateImpl_Lambda_221,
-};
-use crate::src::heap::factory_base::{
-    FactoryBase_Factory_NewJSDispatchHandle_Lambda, FactoryBase_LocalFactory_NewJSDispatchHandle_Lambda,
-};
-use crate::src::heap::heap::{Heap_AllocateExternalBackingStore_Lambda, Heap_CollectGarbageWithRetry_Lambda};
-use crate::src::heap::heap_allocator::HeapAllocator_AllocateRawSlowPath_Lambda;
-use crate::src::maglev::maglev_graph_builder::{
-    MaglevGraphBuilder_BuildCallKnownJSFunction_Lambda_11115, MaglevGraphBuilder_BuildCallKnownJSFunction_Lambda_11137,
-    MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11233,
-    MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11238,
-    MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11242,
-    MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5284,
-    MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5333,
-    MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5337,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14129,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14134,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14135,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14129,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14134,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14135,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14129,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14134,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14135, MaglevGraphBuilder_Lambda_1172,
-    MaglevGraphBuilder_Lambda_1182, MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4926,
-    MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4938,
-    MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4942,
-    MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5167,
-    MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5189,
-    MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5194,
-    MaglevGraphBuilder_TryBuildNamedAccess_FunctionRef_fn_ref_Lambda,
-    MaglevGraphBuilder_TryBuildNewConsString_Lambda_1950, MaglevGraphBuilder_TryBuildNewConsString_Lambda_1955,
-    MaglevGraphBuilder_TryBuildNewConsString_Lambda_1956,
-    MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1958,
-    MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7844, MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7855,
-    MaglevGraphBuilder_TryReduceArrayMap_Lambda_7908, MaglevGraphBuilder_TryReduceArrayMap_Lambda_7922,
-    MaglevGraphBuilder_TryReduceArrayMap_Lambda_7929, MaglevGraphBuilder_TryReduceArrayMap_Lambda_7943,
-    MaglevGraphBuilder_TryReduceCollectionIteratorPrototypeNext_Lambda,
-    MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12952,
-    MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12957,
-    MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12964,
-    MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11479,
-    MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11487,
-    MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11496,
-    MaglevGraphBuilder_TryReduceGetIterator_Lambda_15920, MaglevGraphBuilder_TryReduceGetIterator_Lambda_15926,
-    MaglevGraphBuilder_TryReduceGetIterator_Lambda_15929, MaglevGraphBuilder_TryReduceGetIterator_Lambda_15960,
-    MaglevGraphBuilder_TryReduceGetIterator_Lambda_call_Lambda_15953,
-    MaglevGraphBuilder_TryReduceGetIterator_Lambda_call_Lambda_15956,
-    MaglevGraphBuilder_TryReduceReflectGet_Lambda_10595, MaglevGraphBuilder_TryReduceReflectGet_Lambda_10598,
-    MaglevGraphBuilder_TryReduceReflectGet_Lambda_10611, MaglevGraphBuilder_TryReduceReflectHas_Lambda_10628,
-    MaglevGraphBuilder_TryReduceReflectHas_Lambda_10631, MaglevGraphBuilder_TryReduceReflectHas_Lambda_10635,
-    MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3169, MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3172,
-    MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3176, MaglevGraphBuilder_VisitDefineKeyedOwnProperty_Lambda,
-    MaglevGraphBuilder_VisitSetKeyedProperty_Lambda, MaglevGraphBuilder_VisitSetPrivateField_Lambda,
-    maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_45e06,
-    maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_b30ee,
-    maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_f07b9,
-    maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_38d0e,
-    maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_4c8a9,
-    maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_5c7ff,
-    maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_90181,
-    maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_a9797,
-    maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_e4008,
-    maglev_MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1964_23bda,
-    maglev_MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1964_59f3d,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_2150c,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_71620,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_dc62f,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_b56ff,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_edba5,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_ef63e,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_02dd2,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_4c40d,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_deb26,
-    maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_2d407,
-    maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_d8846,
-    maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_edef0,
-};
-use crate::src::maglev::maglev_graph_optimizer::MaglevGraphOptimizer_VisitCall_Lambda_1724;
-use crate::src::maglev::maglev_ir::ValueNode;
-use crate::src::maglev::maglev_loop_peeler::MaglevLoopPeeler_RemovePeeledBodyValuesFromBackedgeKNAs_Lambda;
-use crate::src::maglev::maglev_reducer::{
-    BranchResult, MaglevReducer_MaglevGraphBuilder_BranchBuilder,
-    MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_4546,
-    MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_4547,
-    MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_call_Lambda_4553,
-    MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_call_Lambda_4556,
-    MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_4527,
-    MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_4528,
-    MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_call_Lambda_4534,
-    MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_call_Lambda_4535,
-    MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope,
-    MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
-    MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
-    MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
-    MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharAt_Lambda_6767,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharAt_Lambda_6768,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharCodeAt_Lambda_6824,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharCodeAt_Lambda_6825,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCodePointAt_Lambda_6873,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCodePointAt_Lambda_6874,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeSlice_Lambda_6907,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeSlice_Lambda_6908,
-    MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_4546,
-    MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_4547,
-    MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_call_Lambda_4553,
-    MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_call_Lambda_4556,
-    MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_4527,
-    MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_4528,
-    MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_call_Lambda_4534,
-    MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_call_Lambda_4535,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharAt_Lambda_6767,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharAt_Lambda_6768,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharCodeAt_Lambda_6824,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharCodeAt_Lambda_6825,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCodePointAt_Lambda_6873,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCodePointAt_Lambda_6874,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeSlice_Lambda_6907,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeSlice_Lambda_6908, ReduceResult,
-    maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Max_Lambda_4503_a86eb,
-    maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Max_Lambda_4503_c7d23,
-    maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Min_Lambda_4517_6f18c,
-    maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Min_Lambda_4517_fdbb7,
-    maglev_MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_d82c9,
-    maglev_MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f9bc4,
-    maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_09181,
-    maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_43b22,
-    maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_77e96,
-    maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_fe757,
-    maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Max_Lambda_4503_8c606,
-    maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Max_Lambda_4503_c1b86,
-    maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Min_Lambda_4517_0fb8c,
-    maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Min_Lambda_4517_d3eaa,
-    maglev_MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_6bf0d,
-    maglev_MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f2321,
-    maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_36fe0,
-    maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_813d3,
-    maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_914a4,
-    maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_c3ac6,
-};
-use crate::src::objects::backing_store::{
-    BackingStore_TryAllocateAndPartiallyCommitMemory_Lambda_366,
-    BackingStore_TryAllocateAndPartiallyCommitMemory_Lambda_386,
-};
-use crate::src::regexp::x64::regexp_macro_assembler_x64::{
-    RegExpMacroAssemblerX64_SkipUntilBitInTable_Lambda_756, RegExpMacroAssemblerX64_SkipUntilOneOfMasked3_Lambda,
-};
-use crate::src::wasm::stacks::{
-    GetBufferSizeAndAlignmentFor_CanonicalValueType_Lambda, GetBufferSizeAndAlignmentFor_ValueType_Lambda,
-    StackMemory_IterateWasmFXRoots_Lambda,
-};
-use crate::src::wasm::turboshaft_graph_interface::{
-    TurboshaftGraphBuildingInterface_ContBind_Lambda, TurboshaftGraphBuildingInterface_ResumeHandler_Lambda,
-    TurboshaftGraphBuildingInterface_Resume_Lambda, TurboshaftGraphBuildingInterface_Suspend_Lambda_4531,
-    TurboshaftGraphBuildingInterface_Suspend_Lambda_4544, TurboshaftGraphBuildingInterface_Switch_Lambda,
-    TurboshaftGraphBuildingInterface_UnpackResumeReturns_Lambda,
-};
-use crate::src::wasm::wasm_code_manager::WasmCodeManager_NewNativeModule_Lambda;
 
-// FunctionRef
-//
-// An `absl::FunctionRef` is a lightweight wrapper to any invocable object with
-// a compatible signature. Generally, an `absl::FunctionRef` should only be used
-// as an argument type and should be preferred as an argument over a const
-// reference to a `std::function`. `absl::FunctionRef` itself does not allocate,
-// although the wrapped invocable may.
-//
-// Example:
-//
-//   // The following function takes a function callback by const reference
-//   bool Visitor(const std::function<void(my_proto&,
-//                                         absl::string_view)>& callback);
-//
-//   // Assuming that the function is not stored or otherwise copied, it can be
-//   // replaced by an `absl::FunctionRef`:
-//   bool Visitor(absl::FunctionRef<void(my_proto&, absl::string_view)>
-//                  callback);
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_17741 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize) -> bool>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_b6fa5 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, *mut ValueNode) -> bool>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_c4602 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder) -> BranchResult>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_b749b {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<
-        unsafe fn(
-            *mut MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope,
-            usize,
-            usize,
-            *mut ValueNode,
-            *mut ValueNode,
-            *mut ValueNode,
-            *mut ValueNode,
-            *mut ValueNode,
-            *mut ValueNode,
-        ),
-    >,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_ef926 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<
-        unsafe fn(
-            *mut MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope,
-            usize,
-            usize,
-            *mut ValueNode,
-            *mut ValueNode,
-            *mut ValueNode,
-            *mut ValueNode,
-            *mut ValueNode,
-            *mut ValueNode,
-        ),
-    >,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_279b1 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize) -> ReduceResult>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_eae47 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, i32) -> ReduceResult>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_97513 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, *mut ValueNode) -> ReduceResult>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_c8a8f {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, *mut ValueNode, *mut ValueNode) -> ReduceResult>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_ebb7a {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, u32)>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_4df43 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, usize, i32)>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_3f958 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, u8, u8)>,
-}
-
-impl absl_FunctionRef_fn_17741 {
+impl FunctionRef<unsafe fn(usize) -> bool> {
     // Internal constructor to supersede the copying constructor
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_fd4fc(
@@ -776,7 +603,7 @@ impl absl_FunctionRef_fn_17741 {
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_76e42(
         p1: in_place_t,
-        f: *const FactoryBase_LocalFactory_NewJSDispatchHandle_Lambda,
+        f: *const FactoryBase_NewJSDispatchHandle_Lambda<LocalFactory>,
     ) -> Self {
         let mut this = Self {
             ptr_: rt::room!(VoidPtr),
@@ -789,7 +616,7 @@ impl absl_FunctionRef_fn_17741 {
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_5b772(
         p1: in_place_t,
-        f: *const FactoryBase_Factory_NewJSDispatchHandle_Lambda,
+        f: *const FactoryBase_NewJSDispatchHandle_Lambda<Factory>,
     ) -> Self {
         let mut this = Self {
             ptr_: rt::room!(VoidPtr),
@@ -800,13 +627,13 @@ impl absl_FunctionRef_fn_17741 {
     }
 
     #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_03ab2(
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f7257(
         p1: in_place_t,
         f: *const HeapAllocator_AllocateRawSlowPath_Lambda,
     ) -> Self {
         let mut this = Self {
             ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_36ece),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_c9764),
         };
         this.ptr_.obj = f as *const rt::c_void;
         this
@@ -876,11 +703,85 @@ impl absl_FunctionRef_fn_17741 {
         this.ptr_.obj = f as *const rt::c_void;
         this
     }
+
+    // Constructs a FunctionRef from any invocable type.
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_0b924(f: *const Isolate_RetryCustomAllocate_Lambda) -> Self {
+        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_fd4fc(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_aeafc(
+        f: *const ObjectAllocator_OutOfLineAllocateImpl_Lambda_184,
+    ) -> Self {
+        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d0bf3(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_3de0b(
+        f: *const ObjectAllocator_OutOfLineAllocateImpl_Lambda_221,
+    ) -> Self {
+        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_2cd8a(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_2da20(
+        f: *const FactoryBase_NewJSDispatchHandle_Lambda<LocalFactory>,
+    ) -> Self {
+        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_76e42(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_77d39(
+        f: *const FactoryBase_NewJSDispatchHandle_Lambda<Factory>,
+    ) -> Self {
+        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_5b772(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_34e88(
+        f: *const HeapAllocator_AllocateRawSlowPath_Lambda,
+    ) -> Self {
+        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f7257(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_dbf26(f: *const Heap_CollectGarbageWithRetry_Lambda) -> Self {
+        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_4ccfe(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_f2d9f(
+        f: *const Heap_AllocateExternalBackingStore_Lambda,
+    ) -> Self {
+        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_928ee(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_8a118(
+        f: *const BackingStore_TryAllocateAndPartiallyCommitMemory_Lambda_366,
+    ) -> Self {
+        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_4333a(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_27b6e(
+        f: *const BackingStore_TryAllocateAndPartiallyCommitMemory_Lambda_386,
+    ) -> Self {
+        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ec4d6(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_f1ab7(
+        f: *const WasmCodeManager_NewNativeModule_Lambda,
+    ) -> Self {
+        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_33b00(in_place, f)
+    }
 }
 
 impl absl_FunctionRef_fn_b6fa5 {
     #[inline]
-    pub unsafe fn new_Lambda_ref(
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_77a78(
         p1: in_place_t,
         f: *const MaglevLoopPeeler_RemovePeeledBodyValuesFromBackedgeKNAs_Lambda,
     ) -> Self {
@@ -888,6 +789,13 @@ impl absl_FunctionRef_fn_b6fa5 {
             Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_bool_ValueNode_ptr_plain) };
         this.ptr_.obj = f as *const rt::c_void;
         this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_0a8ba(
+        f: *const MaglevLoopPeeler_RemovePeeledBodyValuesFromBackedgeKNAs_Lambda,
+    ) -> Self {
+        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_77a78(in_place, f)
     }
 }
 
@@ -3917,2095 +3825,7 @@ impl absl_FunctionRef_fn_280ac {
         this.ptr_.obj = f as *const rt::c_void;
         this
     }
-}
 
-impl absl_FunctionRef_fn_c4602 {
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0e761(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceReflectGet_Lambda_10595,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_54c6_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_afdd6(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceReflectHas_Lambda_10628,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_50f6_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f057d(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11233,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_9c54_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f8fef(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11496,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_a19d_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_11044(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12952,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_fe2c_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ba72c(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14129,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_b05c_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_609cf(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14129,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_262f_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c97b5(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14129,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_d223_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_aa3c1(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_call_Lambda_15953,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_ba80_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_921f0(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_15960,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_ac0e_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a365d(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_2d407,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_1bfc_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_bab4e(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_f07b9,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_53ab_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d7515(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryBuildNewConsString_Lambda_1950,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_ab7c_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b4ac3(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1958,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_bd8c_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0aea0(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3169,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_cbcf_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0d6b0(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4938,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_5a2e_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_e7250(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5189,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_9c30_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_5e604(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5333,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_f5f4_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0b4ca(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_dc62f,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_2c6e_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_47978(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_71620,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_6680_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ab9a8(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_2150c,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_fac6_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_b749b {
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_7a633(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7855,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_e675_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_bc67d(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7943,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_1d60_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_ef926 {
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_af552(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7844,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_5edf_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d46be(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7929,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_4e66_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_279b1 {
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_fb220(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceReflectGet_Lambda_10598,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_33b16),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_dad1f(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceReflectGet_Lambda_10611,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_6f0f0),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_60938(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceReflectHas_Lambda_10631,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_51f9b),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_10409(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceReflectHas_Lambda_10635,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_23950),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_79612(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11238,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_7ba7e),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_4fc1e(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11242,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_99eee),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_67a63(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11479,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_8eae1),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_42ad9(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11487,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_eadd5),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_aae94(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12957,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_4b336),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_21630(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12964,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_e371e),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c1677(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14134,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_d4f8b),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_3c7e7(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14134,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_66738),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b5a12(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14134,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_29415),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_efcec(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14135,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ebf51),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_06ae1(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14135,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_f01be),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_313d9(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14135,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_37df4),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f82db(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_15920,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_bc233),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_bf725(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_15926,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_70671),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_9fea8(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_15929,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_5c2e7),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a151d(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_call_Lambda_15956,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_794f3),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0b42e(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_edef0,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_06103),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_9c081(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_d8846,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_8f73f),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d81ac(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_45e06,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_1c607),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_2bac1(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_b30ee,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_c9f39),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_df809(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryBuildNewConsString_Lambda_1955,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_a4ffb),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_4abc3(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryBuildNewConsString_Lambda_1956,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_28d08),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_37b0c(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1964_23bda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_fe1d9),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c9b6a(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1964_59f3d,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_b7bdb),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_3d11d(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3172,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_aea96),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_9bd5c(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3176,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_1293c),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_8719e(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryBuildNamedAccess_FunctionRef_fn_ref_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_cec99),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_45efa(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_38d0e,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_278ce),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_9a4c9(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_a9797,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ea39b),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ec819(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_4c8a9,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_c0f66),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_e6e50(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_e4008,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_c1552),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_6a404(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_5c7ff,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ccf54),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_01152(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_90181,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_4102a),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_194f5(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4926,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_b32b1),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f5400(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4942,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_4ba63),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_59940(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5167,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_29f7d),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_8f364(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5194,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_7d015),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ba2dc(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5284,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0666e),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_bae9f(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5337,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_65619),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_54efc(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_ef63e,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_df391),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_be302(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_b56ff,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_1f7a4),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b3699(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_edba5,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_f737f),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d6921(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_deb26,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_30cc3),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f7cf9(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_02dd2,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_d7ca9),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d51c1(
-        p1: in_place_t,
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_4c40d,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_8150b),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_31094(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_VisitSetPrivateField_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_cf511),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_3bd6a(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_VisitSetKeyedProperty_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ec72d),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_01ba7(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_VisitDefineKeyedOwnProperty_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_22aa8),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_38e1a(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_77e96,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_a814b),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_77040(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_09181,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_b8a23),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_81a51(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_36fe0,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_7595e),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a46f3(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_813d3,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0251b),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d7b8d(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_914a4,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ccb93),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_86c0d(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_c3ac6,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_c1139),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a05e2(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_43b22,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0d1ea),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_e39f8(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_fe757,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_89ee9),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_db192(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f2321,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_16030),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ef5d9(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_d82c9,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_73bd4),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d2c3f(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_6bf0d,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_93ac5),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0fc04d5c5ab32d9e(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f9bc4,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_5a8e8),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_5800d(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_eb08f),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_3255b(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0460e),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ded32(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_6c16d),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_e58f1(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0920c),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c588a(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0866f),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0a407(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_b32e7),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_8f02e(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_01ed1),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_abf9f(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_16c1c),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_35217(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Max_Lambda_4503_c7d23,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_5eb58),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_48119(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Max_Lambda_4503_8c606,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_1afbe),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_543e1(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Max_Lambda_4503_a86eb,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_f53b7),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a8f17(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Max_Lambda_4503_c1b86,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_dabea),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_21580(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Min_Lambda_4517_d3eaa,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_07998),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_52acc(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Min_Lambda_4517_6f18c,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_370c5),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_4f5ba(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Min_Lambda_4517_fdbb7,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ee165),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_bdb2e(
-        p1: in_place_t,
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Min_Lambda_4517_0fb8c,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_2ab90),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_e62e2(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_4527,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0dccf),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_bd405(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_4527,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_27da9),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_9155a(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_4528,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_060dc),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_28589(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_4528,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_f1d50),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c3821(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_call_Lambda_4534,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_a2d50),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_753d7(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_call_Lambda_4534,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_bd574),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_21d6b(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_call_Lambda_4535,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ee45d),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c554f(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_call_Lambda_4535,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_43d98),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a9ee5(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_4546,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_4ebbd),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d2daa(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_4546,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_6aa05),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_60eed(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_4547,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ca525),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b7800(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_4547,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_62909),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_62f25(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_call_Lambda_4553,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_bd1c3),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_34260(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_call_Lambda_4553,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_2cd3b),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_94612(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_call_Lambda_4556,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_659c7),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_da73c(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_call_Lambda_4556,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_6fb0a),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a29b4(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharAt_Lambda_6767,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_813de),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d4164(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharAt_Lambda_6767,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_7b480),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_71c35(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharAt_Lambda_6768,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_3b63a),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_5cbc2(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharAt_Lambda_6768,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_c72af),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_07928(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharCodeAt_Lambda_6824,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_aead2),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b3f27(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharCodeAt_Lambda_6824,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_a1e00),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a366f(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharCodeAt_Lambda_6825,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_e5082),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_2c274(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharCodeAt_Lambda_6825,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_51495),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ec41f(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCodePointAt_Lambda_6873,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_546b2),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_7fb57(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCodePointAt_Lambda_6873,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_95aca),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f579d(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCodePointAt_Lambda_6874,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_fc24a),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_58b55(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCodePointAt_Lambda_6874,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_f9948),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_662e2d1750432d9e(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeSlice_Lambda_6907,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ca1d2),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b33c6(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeSlice_Lambda_6907,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_12dfe),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_50087(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeSlice_Lambda_6908,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_5b429),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_770da(
-        p1: in_place_t,
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeSlice_Lambda_6908,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_a4fca),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d12cf(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_Lambda_1172,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_7d706),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_8f126(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_Lambda_1182,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_719fc),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_eae47 {
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ce5af(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildCallKnownJSFunction_Lambda_11115,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_i32_plain_VoidPtr_i32_73_44f4e),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c37e4(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_BuildCallKnownJSFunction_Lambda_11137,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_i32_plain_VoidPtr_i32_73_0a212),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_138f0(
-        p1: in_place_t,
-        f: *const MaglevGraphOptimizer_VisitCall_Lambda_1724,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_i32_plain_VoidPtr_i32_73_a2890),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_97513 {
-    #[inline]
-    pub unsafe fn new_Lambda_ref(p1: in_place_t, f: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7908) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_f8ad_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_c8a8f {
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_3b59d(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7922,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_26b8_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_048bc(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilder_TryReduceCollectionIteratorPrototypeNext_Lambda,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_6ca2_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_22b1b {
-    #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, f: *mut HashtableFreeFunctionsAccess_EraseIf_Lambda_5511_Lambda) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_753f_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_4df43 {
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_cde09(
-        p1: in_place_t,
-        f: *const WasmWrapperTSGraphBuilder_f352_BuildWasmStackEntryWrapper_Lambda_675,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_b9e9f),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_4c435(
-        p1: in_place_t,
-        f: *const WasmWrapperTSGraphBuilder_f352_BuildWasmStackEntryWrapper_Lambda_695,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_d5451),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_835b2(
-        p1: in_place_t,
-        f: *const StackMemory_IterateWasmFXRoots_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_4d4d0),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a947b(
-        p1: in_place_t,
-        f: *const GetBufferSizeAndAlignmentFor_CanonicalValueType_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_0b7ff),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d2640(
-        p1: in_place_t,
-        f: *const GetBufferSizeAndAlignmentFor_ValueType_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_89aff),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_90148(
-        p1: in_place_t,
-        f: *const TurboshaftGraphBuildingInterface_ContBind_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_6c223),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0f586(
-        p1: in_place_t,
-        f: *const TurboshaftGraphBuildingInterface_UnpackResumeReturns_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_b4e35),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_45f03(
-        p1: in_place_t,
-        f: *const TurboshaftGraphBuildingInterface_Resume_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_f9782),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_07db3(
-        p1: in_place_t,
-        f: *const TurboshaftGraphBuildingInterface_ResumeHandler_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_ac808),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_65b69(
-        p1: in_place_t,
-        f: *const TurboshaftGraphBuildingInterface_Switch_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_31bc2),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a99a8(
-        p1: in_place_t,
-        f: *const TurboshaftGraphBuildingInterface_Suspend_Lambda_4531,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_4e4ae),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_6d032(
-        p1: in_place_t,
-        f: *const TurboshaftGraphBuildingInterface_Suspend_Lambda_4544,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_eaa99),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_3f958 {
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c3f08(
-        p1: in_place_t,
-        f: *const RegExpMacroAssemblerX64_SkipUntilOneOfMasked3_Lambda,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_8f00_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_71bf3(
-        p1: in_place_t,
-        f: *const RegExpMacroAssemblerX64_SkipUntilBitInTable_Lambda_756,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_6806_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_17741 {
-    // Constructs a FunctionRef from any invocable type.
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_0b924(f: *const Isolate_RetryCustomAllocate_Lambda) -> Self {
-        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_fd4fc(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_aeafc(
-        f: *const ObjectAllocator_OutOfLineAllocateImpl_Lambda_184,
-    ) -> Self {
-        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d0bf3(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_3de0b(
-        f: *const ObjectAllocator_OutOfLineAllocateImpl_Lambda_221,
-    ) -> Self {
-        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_2cd8a(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_2da20(
-        f: *const FactoryBase_LocalFactory_NewJSDispatchHandle_Lambda,
-    ) -> Self {
-        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_76e42(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_77d39(
-        f: *const FactoryBase_Factory_NewJSDispatchHandle_Lambda,
-    ) -> Self {
-        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_5b772(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_aadbf(
-        f: *const HeapAllocator_AllocateRawSlowPath_Lambda,
-    ) -> Self {
-        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_03ab2(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_dbf26(f: *const Heap_CollectGarbageWithRetry_Lambda) -> Self {
-        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_4ccfe(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_f2d9f(
-        f: *const Heap_AllocateExternalBackingStore_Lambda,
-    ) -> Self {
-        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_928ee(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_8a118(
-        f: *const BackingStore_TryAllocateAndPartiallyCommitMemory_Lambda_366,
-    ) -> Self {
-        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_4333a(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_27b6e(
-        f: *const BackingStore_TryAllocateAndPartiallyCommitMemory_Lambda_386,
-    ) -> Self {
-        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ec4d6(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_f1ab7(
-        f: *const WasmCodeManager_NewNativeModule_Lambda,
-    ) -> Self {
-        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_33b00(in_place, f)
-    }
-}
-
-impl absl_FunctionRef_fn_b6fa5 {
-    #[inline]
-    pub unsafe fn new_Lambda_ref_void(
-        f: *const MaglevLoopPeeler_RemovePeeledBodyValuesFromBackedgeKNAs_Lambda,
-    ) -> Self {
-        Self::new_Lambda_ref(in_place, f)
-    }
-}
-
-impl absl_FunctionRef_fn_280ac {
     #[inline]
     pub unsafe fn new_8303(f: *mut HashKey_Hash_8f1e) -> Self { Self::new_8a7e(in_place, f) }
 
@@ -7432,6 +5252,222 @@ impl absl_FunctionRef_fn_280ac {
 
 impl absl_FunctionRef_fn_c4602 {
     #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0e761(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceReflectGet_Lambda_10595,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_54c6_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_afdd6(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceReflectHas_Lambda_10628,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_50f6_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f057d(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11233,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_9c54_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f8fef(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11496,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_a19d_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_11044(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12952,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_fe2c_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ba72c(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14129<0>,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_b05c_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_609cf(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14129<1>,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_262f_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c97b5(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14129<2>,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_d223_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_aa3c1(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_call_Lambda_15953,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_ba80_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_921f0(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_15960,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_ac0e_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a365d(
+        p1: in_place_t,
+        f: *const maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_2d407,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_1bfc_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_bab4e(
+        p1: in_place_t,
+        f: *const maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_f07b9,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_53ab_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d7515(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildNewConsString_Lambda_1950,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_ab7c_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b4ac3(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1958,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_bd8c_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0aea0(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3169,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_cbcf_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0d6b0(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4938,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_5a2e_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_e7250(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5189,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_9c30_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_5e604(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5333,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_f5f4_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0b4ca(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6385<
+            *mut MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda,
+        >,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_2c6e_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_47978(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6385<
+            *mut MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda,
+        >,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_6680_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ab9a8(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6385<
+            *mut MaglevGraphBuilder_BuildGetKeyedProperty_Lambda,
+        >,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_fac6_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_7d686(
         f: *const MaglevGraphBuilder_TryReduceReflectGet_Lambda_10595,
     ) -> Self {
@@ -7468,21 +5504,21 @@ impl absl_FunctionRef_fn_c4602 {
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_40485(
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14129,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14129<0>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ba72c(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_19e0b(
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14129,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14129<1>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_609cf(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_9d23b(
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14129,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14129<2>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c97b5(in_place, f)
     }
@@ -7559,27 +5595,53 @@ impl absl_FunctionRef_fn_c4602 {
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_a196f(
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_dc62f,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6385<
+            *mut MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0b4ca(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_989d2(
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_71620,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6385<
+            *mut MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_47978(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_078ca(
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_2150c,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6385<
+            *mut MaglevGraphBuilder_BuildGetKeyedProperty_Lambda,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ab9a8(in_place, f)
     }
 }
 
 impl absl_FunctionRef_fn_b749b {
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_7a633(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7855,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_e675_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_bc67d(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7943,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_1d60_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_c2dab(
         f: *const MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7855,
@@ -7597,6 +5659,26 @@ impl absl_FunctionRef_fn_b749b {
 
 impl absl_FunctionRef_fn_ef926 {
     #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_af552(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7844,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_5edf_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d46be(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7929,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_4e66_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_e5564(
         f: *const MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7844,
     ) -> Self {
@@ -7611,7 +5693,1597 @@ impl absl_FunctionRef_fn_ef926 {
     }
 }
 
-impl absl_FunctionRef_fn_279b1 {
+impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_fb220(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceReflectGet_Lambda_10598,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_33b16),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_dad1f(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceReflectGet_Lambda_10611,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_6f0f0),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_60938(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceReflectHas_Lambda_10631,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_51f9b),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_10409(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceReflectHas_Lambda_10635,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_23950),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_79612(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11238,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_7ba7e),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_4fc1e(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11242,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_99eee),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_67a63(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11479,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_8eae1),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_42ad9(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11487,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_eadd5),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_aae94(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12957,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_4b336),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_21630(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12964,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_e371e),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c1677(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14134<1>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_d4f8b),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_3c7e7(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14134<2>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_66738),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b5a12(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14134<0>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_29415),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_efcec(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14135<0>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ebf51),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_06ae1(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14135<2>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_f01be),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_313d9(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14135<1>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_37df4),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f82db(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_15920,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_bc233),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_bf725(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_15926,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_70671),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_9fea8(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_15929,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_5c2e7),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a151d(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_call_Lambda_15956,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_794f3),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0b42e(
+        p1: in_place_t,
+        f: *const maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_edef0,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_06103),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_9c081(
+        p1: in_place_t,
+        f: *const maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_d8846,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_8f73f),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d81ac(
+        p1: in_place_t,
+        f: *const maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_45e06,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_1c607),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_2bac1(
+        p1: in_place_t,
+        f: *const maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_b30ee,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_c9f39),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_df809(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildNewConsString_Lambda_1955,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_a4ffb),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_4abc3(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildNewConsString_Lambda_1956,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_28d08),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_37b0c(
+        p1: in_place_t,
+        f: *const maglev_MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1964_23bda,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_fe1d9),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c9b6a(
+        p1: in_place_t,
+        f: *const maglev_MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1964_59f3d,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_b7bdb),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_3d11d(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3172,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_aea96),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_9bd5c(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3176,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_1293c),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_8719e(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildNamedAccess_FunctionRef_fn_ref_Lambda,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_cec99),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_45efa(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildNamedAccess_Lambda<*mut MaglevGraphBuilder_VisitGetPrivateField_Lambda>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_278ce),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_9a4c9(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildNamedAccess_Lambda<*mut MaglevGraphBuilder_VisitSetNamedProperty_Lambda>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ea39b),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ec819(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildNamedAccess_Lambda<
+            *mut MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_c0f66),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_e6e50(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildNamedAccess_Lambda<
+            *mut MaglevGraphBuilder_VisitDefineNamedOwnPropertyHelper_Lambda,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_c1552),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_6a404(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildNamedAccess_Lambda<*mut MaglevGraphBuilder_BuildGetKeyedProperty_Lambda>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ccf54),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_01152(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildNamedAccess_Lambda<
+            *mut MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_4102a),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_194f5(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4926,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_b32b1),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f5400(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4942,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_4ba63),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_59940(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5167,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_29f7d),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_8f364(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5194,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_7d015),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ba2dc(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5284,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0666e),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_bae9f(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5337,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_65619),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_54efc(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6389<
+            *mut MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_df391),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_be302(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6389<
+            *mut MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_1f7a4),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b3699(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6389<
+            *mut MaglevGraphBuilder_BuildGetKeyedProperty_Lambda,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_f737f),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d6921(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6390<
+            *mut MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_30cc3),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f7cf9(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6390<
+            *mut MaglevGraphBuilder_BuildGetKeyedProperty_Lambda,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_d7ca9),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d51c1(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6390<
+            *mut MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_8150b),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_31094(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_VisitSetPrivateField_Lambda,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_cf511),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_3bd6a(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_VisitSetKeyedProperty_Lambda,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ec72d),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_01ba7(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_VisitDefineKeyedOwnProperty_Lambda,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_22aa8),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_38e1a(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_77e96,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_a814b),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_77040(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_09181,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_b8a23),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_81a51(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_36fe0,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_7595e),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a46f3(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_813d3,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0251b),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d7b8d(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_914a4,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ccb93),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_86c0d(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_c3ac6,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_c1139),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a05e2(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_43b22,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0d1ea),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_e39f8(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_fe757,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_89ee9),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_db192(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_16030),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ef5d9(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_73bd4),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d2c3f(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f7d59<MaglevGraphOptimizer>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_93ac5),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0fc04d5c5ab32d9e(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f7d59<MaglevGraphBuilder>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_5a8e8),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_5800d(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_eb08f),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_3255b(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0460e),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ded32(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_6c16d),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_e58f1(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0920c),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c588a(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0866f),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0a407(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_b32e7),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_8f02e(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_01ed1),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_abf9f(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_16c1c),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_35217(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_BuildInt32Max_Lambda_4503_390b3<MaglevGraphBuilder>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_5eb58),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_48119(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_BuildInt32Max_Lambda_4503_390b3<MaglevGraphOptimizer>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_1afbe),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_543e1(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_BuildInt32Max_Lambda_4503_18665<MaglevGraphBuilder>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_f53b7),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a8f17(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_BuildInt32Max_Lambda_4503_18665<MaglevGraphOptimizer>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_dabea),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_21580(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_BuildInt32Min_Lambda_4517_0371d<MaglevGraphOptimizer>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_07998),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_52acc(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_BuildInt32Min_Lambda_4517_0371d<MaglevGraphBuilder>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_370c5),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_4f5ba(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_BuildInt32Min_Lambda_4517_ce95b<MaglevGraphBuilder>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ee165),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_bdb2e(
+        p1: in_place_t,
+        f: *const maglev_MaglevReducer_BuildInt32Min_Lambda_4517_ce95b<MaglevGraphOptimizer>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_2ab90),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_e62e2(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_4527<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0dccf),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_bd405(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_4527<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_27da9),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_9155a(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_060dc),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_28589(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_f1d50),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c3821(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_a2d50),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_753d7(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_bd574),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_21d6b(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ee45d),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c554f(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_43d98),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a9ee5(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_4546<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_4ebbd),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d2daa(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_4546<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_6aa05),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_60eed(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ca525),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b7800(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_62909),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_62f25(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_bd1c3),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_34260(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_2cd3b),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_94612(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4556<MaglevGraphOptimizer>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_659c7),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_da73c(
+        p1: in_place_t,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4556<MaglevGraphBuilder>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_6fb0a),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a29b4(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_813de),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d4164(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_7b480),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_71c35(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6768<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_3b63a),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_5cbc2(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6768<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_c72af),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_07928(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_aead2),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b3f27(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_a1e00),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a366f(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6825<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_e5082),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_2c274(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6825<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_51495),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ec41f(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_546b2),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_7fb57(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_95aca),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f579d(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6874<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_fc24a),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_58b55(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6874<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_f9948),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_662e2d1750432d9e(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6907<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ca1d2),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b33c6(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6907<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_12dfe),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_50087(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_5b429),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_770da(
+        p1: in_place_t,
+        f: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_a4fca),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d12cf(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_Lambda_1172,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_7d706),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_8f126(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_Lambda_1182,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_719fc),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_98ba1(
         f: *const MaglevGraphBuilder_TryReduceReflectGet_Lambda_10598,
@@ -7684,42 +7356,42 @@ impl absl_FunctionRef_fn_279b1 {
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_588ad(
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14134,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14134<1>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c1677(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_222ca(
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14134,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14134<2>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_3c7e7(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_b378b(
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14134,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14134<0>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b5a12(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_255f4(
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14135,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14135<0>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_efcec(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_7c1fa(
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14135,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14135<2>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_06ae1(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_32039(
-        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14135,
+        f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14135<1>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_313d9(in_place, f)
     }
@@ -7831,42 +7503,48 @@ impl absl_FunctionRef_fn_279b1 {
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_c6867(
-        f: *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_38d0e,
+        f: *const MaglevGraphBuilder_TryBuildNamedAccess_Lambda<*mut MaglevGraphBuilder_VisitGetPrivateField_Lambda>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_45efa(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_351a6(
-        f: *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_a9797,
+        f: *const MaglevGraphBuilder_TryBuildNamedAccess_Lambda<*mut MaglevGraphBuilder_VisitSetNamedProperty_Lambda>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_9a4c9(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_f2862(
-        f: *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_4c8a9,
+        f: *const MaglevGraphBuilder_TryBuildNamedAccess_Lambda<
+            *mut MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ec819(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_fbbf1(
-        f: *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_e4008,
+        f: *const MaglevGraphBuilder_TryBuildNamedAccess_Lambda<
+            *mut MaglevGraphBuilder_VisitDefineNamedOwnPropertyHelper_Lambda,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_e6e50(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_6e225(
-        f: *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_5c7ff,
+        f: *const MaglevGraphBuilder_TryBuildNamedAccess_Lambda<*mut MaglevGraphBuilder_BuildGetKeyedProperty_Lambda>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_6a404(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_5943b(
-        f: *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_90181,
+        f: *const MaglevGraphBuilder_TryBuildNamedAccess_Lambda<
+            *mut MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_01152(in_place, f)
     }
@@ -7915,42 +7593,54 @@ impl absl_FunctionRef_fn_279b1 {
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_f473d(
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_ef63e,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6389<
+            *mut MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_54efc(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_13578(
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_b56ff,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6389<
+            *mut MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_be302(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_d3f83(
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_edba5,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6389<
+            *mut MaglevGraphBuilder_BuildGetKeyedProperty_Lambda,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b3699(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_a0227(
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_deb26,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6390<
+            *mut MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d6921(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_f675b(
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_02dd2,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6390<
+            *mut MaglevGraphBuilder_BuildGetKeyedProperty_Lambda,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f7cf9(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_84c32(
-        f: *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_4c40d,
+        f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6390<
+            *mut MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d51c1(in_place, f)
     }
@@ -8034,364 +7724,454 @@ impl absl_FunctionRef_fn_279b1 {
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_df3ab(
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f2321,
+        f: *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_db192(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_d990d(
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_d82c9,
+        f: *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ef5d9(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_a7d63(
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_6bf0d,
+        f: *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f7d59<MaglevGraphOptimizer>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d2c3f(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_38144(
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f9bc4,
+        f: *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f7d59<MaglevGraphBuilder>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0fc04d5c5ab32d9e(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_79caa(
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_5800d(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_11cd8(
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_3255b(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_6cac4(
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ded32(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_d5130(
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_e58f1(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_09e61(
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c588a(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_79d9e(
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0a407(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_d29dd(
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_8f02e(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_8f58b(
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
+        f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_abf9f(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_d8718(
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Max_Lambda_4503_c7d23,
+        f: *const maglev_MaglevReducer_BuildInt32Max_Lambda_4503_390b3<MaglevGraphBuilder>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_35217(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_1fa7b(
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Max_Lambda_4503_8c606,
+        f: *const maglev_MaglevReducer_BuildInt32Max_Lambda_4503_390b3<MaglevGraphOptimizer>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_48119(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_a6ff1(
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Max_Lambda_4503_a86eb,
+        f: *const maglev_MaglevReducer_BuildInt32Max_Lambda_4503_18665<MaglevGraphBuilder>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_543e1(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_56b47(
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Max_Lambda_4503_c1b86,
+        f: *const maglev_MaglevReducer_BuildInt32Max_Lambda_4503_18665<MaglevGraphOptimizer>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a8f17(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_4efc3(
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Min_Lambda_4517_d3eaa,
+        f: *const maglev_MaglevReducer_BuildInt32Min_Lambda_4517_0371d<MaglevGraphOptimizer>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_21580(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_a0658(
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Min_Lambda_4517_6f18c,
+        f: *const maglev_MaglevReducer_BuildInt32Min_Lambda_4517_0371d<MaglevGraphBuilder>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_52acc(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_928fe(
-        f: *const maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Min_Lambda_4517_fdbb7,
+        f: *const maglev_MaglevReducer_BuildInt32Min_Lambda_4517_ce95b<MaglevGraphBuilder>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_4f5ba(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_6d6d5(
-        f: *const maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Min_Lambda_4517_0fb8c,
+        f: *const maglev_MaglevReducer_BuildInt32Min_Lambda_4517_ce95b<MaglevGraphOptimizer>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_bdb2e(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_6cb36(
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_4527,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_4527<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_e62e2(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_817dd(
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_4527,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_4527<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_bd405(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_5327a(
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_4528,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_9155a(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_dac5f(
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_4528,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_28589(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_fb114(
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_call_Lambda_4534,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c3821(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_7736a(
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_call_Lambda_4534,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_753d7(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_8bdff(
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_call_Lambda_4535,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_21d6b(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_892da(
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_call_Lambda_4535,
+        f: *const MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c554f(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_4e6f0(
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_4546,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_4546<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a9ee5(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_e391c(
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_4546,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_4546<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d2daa(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_a3a51(
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_4547,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_60eed(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_14c66(
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_4547,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b7800(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_2ebc0(
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_call_Lambda_4553,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_62f25(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_a7f60(
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_call_Lambda_4553,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_34260(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_cb503(
-        f: *const MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_call_Lambda_4556,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4556<MaglevGraphOptimizer>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_94612(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_c6c79(
-        f: *const MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_call_Lambda_4556,
+        f: *const MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4556<MaglevGraphBuilder>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_da73c(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_a9449(
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharAt_Lambda_6767,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a29b4(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_b5fc8(
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharAt_Lambda_6767,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d4164(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_c6617(
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharAt_Lambda_6768,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6768<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_71c35(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_d2bc1(
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharAt_Lambda_6768,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6768<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_5cbc2(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_07a6e(
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharCodeAt_Lambda_6824,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_07928(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_ce560(
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharCodeAt_Lambda_6824,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b3f27(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_cfa08(
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharCodeAt_Lambda_6825,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6825<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a366f(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_428e3(
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharCodeAt_Lambda_6825,
+        f: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6825<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_2c274(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_fc42d(
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCodePointAt_Lambda_6873,
+        f: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ec41f(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_0fa21(
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCodePointAt_Lambda_6873,
+        f: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_7fb57(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_9363a(
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCodePointAt_Lambda_6874,
+        f: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6874<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f579d(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_e1afa(
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCodePointAt_Lambda_6874,
+        f: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6874<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_58b55(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_ec8df(
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeSlice_Lambda_6907,
+        f: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6907<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_662e2d1750432d9e(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_e6802(
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeSlice_Lambda_6907,
+        f: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6907<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_b33c6(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_ac2cf(
-        f: *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeSlice_Lambda_6908,
+        f: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<
+            MaglevGraphBuilder,
+            Subgraph_MaglevGraphBuilder,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_50087(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_c187d(
-        f: *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeSlice_Lambda_6908,
+        f: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<
+            MaglevGraphOptimizer,
+            Subgraph_MaglevGraphOptimizer,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_770da(in_place, f)
     }
@@ -8408,6 +8188,45 @@ impl absl_FunctionRef_fn_279b1 {
 }
 
 impl absl_FunctionRef_fn_eae47 {
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_ce5af(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildCallKnownJSFunction_Lambda_11115,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_i32_plain_VoidPtr_i32_73_44f4e),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c37e4(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_BuildCallKnownJSFunction_Lambda_11137,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_i32_plain_VoidPtr_i32_73_0a212),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_138f0(
+        p1: in_place_t,
+        f: *const MaglevGraphOptimizer_VisitCall_Lambda_1724,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_ReduceResult_i32_plain_VoidPtr_i32_73_a2890),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_28f0c(
         f: *const MaglevGraphBuilder_BuildCallKnownJSFunction_Lambda_11115,
@@ -8432,12 +8251,44 @@ impl absl_FunctionRef_fn_eae47 {
 
 impl absl_FunctionRef_fn_97513 {
     #[inline]
-    pub unsafe fn new_Lambda_ref_void(f: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7908) -> Self {
-        Self::new_Lambda_ref(in_place, f)
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f5b4a(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7908,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_f8ad_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_474fd(
+        f: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7908,
+    ) -> Self {
+        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_f5b4a(in_place, f)
     }
 }
 
 impl absl_FunctionRef_fn_c8a8f {
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_3b59d(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7922,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_26b8_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_048bc(
+        p1: in_place_t,
+        f: *const MaglevGraphBuilder_TryReduceCollectionIteratorPrototypeNext_Lambda,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_6ca2_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_0bfd0(
         f: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7922,
@@ -8451,16 +8302,190 @@ impl absl_FunctionRef_fn_c8a8f {
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_048bc(in_place, f)
     }
+
+    // Call the underlying object.
+    #[inline]
+    pub unsafe fn call_ValueNode_ptr(self, args: *mut ValueNode, args_2: *mut ValueNode) -> ReduceResult {
+        rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args, args_2)
+    }
 }
 
 impl absl_FunctionRef_fn_22b1b {
     #[inline]
-    pub unsafe fn new_Lambda_void(f: *mut HashtableFreeFunctionsAccess_EraseIf_Lambda_5511_Lambda) -> Self {
-        Self::new_Lambda(in_place, f)
+    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_74855(
+        p1: in_place_t,
+        f: *mut HashtableFreeFunctionsAccess_EraseIf_Lambda_5511_Lambda,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_753f_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_dd471(
+        f: *mut HashtableFreeFunctionsAccess_EraseIf_Lambda_5511_Lambda,
+    ) -> Self {
+        Self::absl_new_Lambda_in_place_t_Lambda_ref_99_74855(in_place, f)
     }
 }
 
 impl absl_FunctionRef_fn_4df43 {
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_cde09(
+        p1: in_place_t,
+        f: *const WasmWrapperTSGraphBuilder_f352_BuildWasmStackEntryWrapper_Lambda_675,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_b9e9f),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_4c435(
+        p1: in_place_t,
+        f: *const WasmWrapperTSGraphBuilder_f352_BuildWasmStackEntryWrapper_Lambda_695,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_d5451),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_835b2(
+        p1: in_place_t,
+        f: *const StackMemory_IterateWasmFXRoots_Lambda,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_4d4d0),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a947b(
+        p1: in_place_t,
+        f: *const GetBufferSizeAndAlignmentFor_Lambda<CanonicalValueType>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_0b7ff),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d2640(
+        p1: in_place_t,
+        f: *const GetBufferSizeAndAlignmentFor_Lambda<ValueType>,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_89aff),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_90148(
+        p1: in_place_t,
+        f: *const TurboshaftGraphBuildingInterface_ContBind_Lambda,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_6c223),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_0f586(
+        p1: in_place_t,
+        f: *const TurboshaftGraphBuildingInterface_UnpackResumeReturns_Lambda,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_b4e35),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_45f03(
+        p1: in_place_t,
+        f: *const TurboshaftGraphBuildingInterface_Resume_Lambda,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_f9782),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_07db3(
+        p1: in_place_t,
+        f: *const TurboshaftGraphBuildingInterface_ResumeHandler_Lambda,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_ac808),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_65b69(
+        p1: in_place_t,
+        f: *const TurboshaftGraphBuildingInterface_Switch_Lambda,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_31bc2),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a99a8(
+        p1: in_place_t,
+        f: *const TurboshaftGraphBuildingInterface_Suspend_Lambda_4531,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_4e4ae),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_6d032(
+        p1: in_place_t,
+        f: *const TurboshaftGraphBuildingInterface_Suspend_Lambda_4544,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(functional_internal_InvokeObject_Lambda_ref_void_usize_i32_plain_VoidPtr_usize_i32_73_eaa99),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_5544e(
         f: *const WasmWrapperTSGraphBuilder_f352_BuildWasmStackEntryWrapper_Lambda_675,
@@ -8484,14 +8509,14 @@ impl absl_FunctionRef_fn_4df43 {
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_adc33(
-        f: *const GetBufferSizeAndAlignmentFor_CanonicalValueType_Lambda,
+        f: *const GetBufferSizeAndAlignmentFor_Lambda<CanonicalValueType>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a947b(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_59caf(
-        f: *const GetBufferSizeAndAlignmentFor_ValueType_Lambda,
+        f: *const GetBufferSizeAndAlignmentFor_Lambda<ValueType>,
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_d2640(in_place, f)
     }
@@ -8548,6 +8573,26 @@ impl absl_FunctionRef_fn_4df43 {
 
 impl absl_FunctionRef_fn_3f958 {
     #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_c3f08(
+        p1: in_place_t,
+        f: *const RegExpMacroAssemblerX64_SkipUntilOneOfMasked3_Lambda,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_8f00_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_71bf3(
+        p1: in_place_t,
+        f: *const RegExpMacroAssemblerX64_SkipUntilBitInTable_Lambda_756,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_6806_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_418a3(
         f: *const RegExpMacroAssemblerX64_SkipUntilOneOfMasked3_Lambda,
     ) -> Self {
@@ -8560,119 +8605,9 @@ impl absl_FunctionRef_fn_3f958 {
     ) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_71bf3(in_place, f)
     }
-}
 
-impl absl_FunctionRef_fn_17741 {
-    // Call the underlying object.
     #[inline]
-    pub unsafe fn call(self) -> bool { rt::known(self.invoker_)(rt::same_bytes(self.ptr_)) }
-}
-
-impl absl_FunctionRef_fn_b6fa5 {
-    #[inline]
-    pub unsafe fn call(self, args: *mut ValueNode) -> bool { rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args) }
-}
-
-impl absl_FunctionRef_fn_c4602 {
-    #[inline]
-    pub unsafe fn call(self, args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder) -> BranchResult {
-        rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args)
-    }
-}
-
-impl absl_FunctionRef_fn_b749b {
-    #[inline]
-    pub unsafe fn call(
-        ret: *mut MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope,
-        this: Self,
-        args: JSFunctionRef,
-        args_2: *mut ValueNode,
-        args_3: *mut ValueNode,
-        args_4: *mut ValueNode,
-        args_5: *mut ValueNode,
-        args_6: *mut ValueNode,
-        args_7: *mut ValueNode,
-    ) {
-        rt::known(this.invoker_)(
-            ret,
-            rt::same_bytes(this.ptr_),
-            rt::same_bytes(args),
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-        );
-    }
-}
-
-impl absl_FunctionRef_fn_ef926 {
-    #[inline]
-    pub unsafe fn call(
-        ret: *mut MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope,
-        this: Self,
-        args: JSFunctionRef,
-        args_2: *mut ValueNode,
-        args_3: *mut ValueNode,
-        args_4: *mut ValueNode,
-        args_5: *mut ValueNode,
-        args_6: *mut ValueNode,
-        args_7: *mut ValueNode,
-    ) {
-        rt::known(this.invoker_)(
-            ret,
-            rt::same_bytes(this.ptr_),
-            rt::same_bytes(args),
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-        );
-    }
-}
-
-impl absl_FunctionRef_fn_279b1 {
-    #[inline]
-    pub unsafe fn call(self) -> ReduceResult { rt::known(self.invoker_)(rt::same_bytes(self.ptr_)) }
-}
-
-impl absl_FunctionRef_fn_eae47 {
-    #[inline]
-    pub unsafe fn call(self, args: i32) -> ReduceResult { rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args) }
-}
-
-impl absl_FunctionRef_fn_97513 {
-    #[inline]
-    pub unsafe fn call(self, args: *mut ValueNode) -> ReduceResult {
-        rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args)
-    }
-}
-
-impl absl_FunctionRef_fn_c8a8f {
-    #[inline]
-    pub unsafe fn call(self, args: *mut ValueNode, args_2: *mut ValueNode) -> ReduceResult {
-        rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args, args_2)
-    }
-}
-
-impl absl_FunctionRef_fn_ebb7a {
-    #[inline]
-    pub unsafe fn call(self, args: u32) { rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args); }
-}
-
-impl absl_FunctionRef_fn_4df43 {
-    #[inline]
-    pub unsafe fn call(self, args: usize, args_2: i32) {
-        rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args, args_2);
-    }
-}
-
-impl absl_FunctionRef_fn_3f958 {
-    #[inline]
-    pub unsafe fn call(self, args: Register, args_2: Register) {
+    pub unsafe fn call_Register(self, args: Register, args_2: Register) {
         rt::known(self.invoker_)(rt::same_bytes(self.ptr_), rt::same_bytes(args), rt::same_bytes(args_2));
     }
 }

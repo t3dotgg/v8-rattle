@@ -8,10 +8,11 @@ use crate::include::v8_context::Context_Scope;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::{Isolate, Isolate_Scope};
 use crate::include::v8_json::JSON;
-use crate::include::v8_local_handle::{HandleScope, Local_String_, MaybeLocal_String_};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_primitive::{String_, new_string_type};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::src::copies::lib::__optional::optional::optional_ScriptOrigin;
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_ScriptOrigin_1};
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
 
 #[cfg(feature = "v8_simple_json_fuzzer")]
@@ -39,14 +40,19 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     if size > 2147483647 {
         return 0;
     }
-    let mut source = Local_String_::new();
-    if !MaybeLocal_String_::ToLocal_String_(
+    let mut source = Local::<String_>::new();
+    if !MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
         &String_::NewFromOneByte(isolate, data, new_string_type::kNormal, size as i32),
         &raw mut source,
     ) {
         return 0;
     }
-    JSON::Parse(FuzzerSupport::GetContext(support), source, optional_ScriptOrigin::new(nullopt)).IsEmpty();
+    JSON::Parse(
+        FuzzerSupport::GetContext(support),
+        source,
+        __Cr_optional_695cf::<ScriptOrigin, __optional_move_base_ScriptOrigin_1>::__Cr_new_nullopt_t_5c5bd(nullopt),
+    )
+    .IsEmpty();
     Isolate::RequestGarbageCollectionForTesting(isolate, Isolate::kFullGarbageCollection);
     0
 }

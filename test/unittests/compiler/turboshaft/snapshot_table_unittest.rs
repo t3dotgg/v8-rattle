@@ -4,33 +4,29 @@
 //
 // From test/unittests/compiler/turboshaft/snapshot-table-unittest.cc
 
-use crate::lib::__functional::operations::less_i32;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__functional::operations::__Cr_less_755af;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_c4d3_3c4d3, make_unique_T_712, unique_ptr_3db5, unique_ptr_5e23, unique_ptr_f8fa,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::initializer_list::{
+    initializer_list, std__initializer_list_Snapshot_6f237, std__initializer_list_Snapshot_fd8be,
+};
+use crate::lib::set::set_i32;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::vector::{Vector_const_bool, Vector_const_i32};
-use crate::src::compiler::turboshaft::snapshot_table::NoChangeCallback;
-use crate::src::copies::lib::initializer_list::initializer_list_i32;
-use crate::src::copies::lib::set::set_i32;
+use crate::src::base::vector::base_Vector_d161b;
+use crate::src::compiler::turboshaft::snapshot_table::{
+    ChangeTrackingSnapshotTable_Table_bool_KeyData, NoChangeCallback, NoKeyData, SnapshotTableKey_bool_KeyData,
+    SnapshotTableKey_i32_Data, SnapshotTableKey_i32_NoKeyData, SnapshotTable_Snapshot, SnapshotTable_bool_KeyData,
+    SnapshotTable_i32, SnapshotTable_i32_Data,
+};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_c4d3_3c4d3, make_unique_5ad6, make_unique_9346, make_unique_bdd2, make_unique_c1e5,
-    unique_ptr_3db5, unique_ptr_5e23, unique_ptr_f8fa,
-};
-use crate::test_::unittests::copies::lib::initializer_list::{
-    std__initializer_list_Snapshot_6f237, std__initializer_list_Snapshot_fd8be,
-};
-use crate::test_::unittests::copies::src::compiler::turboshaft::snapshot_table::{
-    ChangeTrackingSnapshotTable_Table_bool_KeyData, SnapshotTableKey_bool_KeyData, SnapshotTableKey_i32_Data,
-    SnapshotTableKey_i32_NoKeyData, SnapshotTable_bool_KeyData, SnapshotTable_bool_KeyData_Snapshot, SnapshotTable_i32,
-    SnapshotTable_i32_Data, SnapshotTable_i32_Snapshot,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_SnapshotTableTest, SuiteApiResolver_SnapshotTableTest,
-};
-use crate::test_::unittests::test_utils::TestWithPlatform;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_SnapshotTableTest;
+use crate::test_::unittests::test_utils::WithDefaultPlatformMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -40,14 +36,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotTableTest {
-    pub base: TestWithPlatform,
+    pub base: WithDefaultPlatformMixin<Test>,
 }
 
 #[repr(C)]
@@ -81,12 +77,14 @@ pub static SnapshotTableTest_VTABLE: rt::Const<(rt::VTable<SnapshotTableTest_vta
 impl SnapshotTableTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr = &raw const SnapshotTableTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithPlatform::dtor(this as *mut TestWithPlatform); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    }
 }
 
 #[repr(C)]
@@ -141,11 +139,11 @@ impl SnapshotTableTest_BasicTest_Test {
         rt::local!(table, SnapshotTable_i32);
         SnapshotTable_i32::ctor(table, zone);
         let _table = rt::guard(table);
-        let mut k1 = SnapshotTable_i32::NewKey(table, 1);
-        let mut k2 = SnapshotTable_i32::NewKey(table, 2);
-        let mut k3 = SnapshotTable_i32::NewKey(table, 3);
-        let k4 = SnapshotTable_i32::NewKey(table, 4);
-        SnapshotTable_i32::StartNewSnapshot_NoChangeCallback_initializer_list_Snapshot(
+        let mut k1 = SnapshotTable_i32::turboshaft_NewKey_T_ba651::<42>(table, 1);
+        let mut k2 = SnapshotTable_i32::turboshaft_NewKey_T_ba651::<42>(table, 2);
+        let mut k3 = SnapshotTable_i32::turboshaft_NewKey_T_ba651::<42>(table, 3);
+        let k4 = SnapshotTable_i32::turboshaft_NewKey_T_ba651::<42>(table, 4);
+        SnapshotTable_i32::StartNewSnapshot_initializer_list_Snapshot(
             table,
             std__initializer_list_Snapshot_fd8be::new(),
             &NoChangeCallback { _empty: 0 },
@@ -156,7 +154,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"1".as_ptr(),
-                SnapshotTable_i32::Get(table, k1),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k1),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -183,7 +181,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTable_i32::Get(table, k2),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k2),
                 &2,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -210,7 +208,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"3".as_ptr(),
-                SnapshotTable_i32::Get(table, k3),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k3),
                 &3,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -237,7 +235,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTable_i32::Get(table, k4),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k4),
                 &4,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -258,16 +256,16 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        SnapshotTable_i32::Set(table, k1, 10);
-        SnapshotTable_i32::Set(table, k2, 20);
-        SnapshotTable_i32::Set(table, k4, 4);
+        SnapshotTable_i32::Set_SnapshotTableKey_i32_NoKeyData(table, k1, 10);
+        SnapshotTable_i32::Set_SnapshotTableKey_i32_NoKeyData(table, k2, 20);
+        SnapshotTable_i32::Set_SnapshotTableKey_i32_NoKeyData(table, k4, 4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"10".as_ptr(),
-                SnapshotTable_i32::Get(table, k1),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k1),
                 &10,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -294,7 +292,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"20".as_ptr(),
-                SnapshotTable_i32::Get(table, k2),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k2),
                 &20,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -321,7 +319,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"3".as_ptr(),
-                SnapshotTable_i32::Get(table, k3),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k3),
                 &3,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -348,7 +346,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTable_i32::Get(table, k4),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k4),
                 &4,
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -369,8 +367,8 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        let s1 = SnapshotTable_i32::Seal(table);
-        SnapshotTable_i32::StartNewSnapshot_NoChangeCallback_initializer_list_Snapshot(
+        let s1 = SnapshotTable_i32::turboshaft_Seal_94597(table);
+        SnapshotTable_i32::StartNewSnapshot_initializer_list_Snapshot(
             table,
             std__initializer_list_Snapshot_fd8be::new(),
             &NoChangeCallback { _empty: 0 },
@@ -381,7 +379,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"1".as_ptr(),
-                SnapshotTable_i32::Get(table, k1),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k1),
                 &1,
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
@@ -408,7 +406,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTable_i32::Get(table, k2),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k2),
                 &2,
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -435,7 +433,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"3".as_ptr(),
-                SnapshotTable_i32::Get(table, k3),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k3),
                 &3,
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
@@ -462,7 +460,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTable_i32::Get(table, k4),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k4),
                 &4,
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
@@ -483,15 +481,15 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        SnapshotTable_i32::Set(table, k1, 11);
-        SnapshotTable_i32::Set(table, k3, 33);
+        SnapshotTable_i32::Set_SnapshotTableKey_i32_NoKeyData(table, k1, 11);
+        SnapshotTable_i32::Set_SnapshotTableKey_i32_NoKeyData(table, k3, 33);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"11".as_ptr(),
-                SnapshotTable_i32::Get(table, k1),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k1),
                 &11,
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
@@ -518,7 +516,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTable_i32::Get(table, k2),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k2),
                 &2,
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
@@ -545,7 +543,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"33".as_ptr(),
-                SnapshotTable_i32::Get(table, k3),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k3),
                 &33,
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -572,7 +570,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTable_i32::Get(table, k4),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k4),
                 &4,
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -593,15 +591,15 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        let s2 = SnapshotTable_i32::Seal(table);
-        SnapshotTable_i32::StartNewSnapshot_NoChangeCallback(table, s2, &NoChangeCallback { _empty: 0 });
+        let s2 = SnapshotTable_i32::turboshaft_Seal_94597(table);
+        SnapshotTable_i32::StartNewSnapshot(table, s2, &NoChangeCallback { _empty: 0 });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"11".as_ptr(),
-                SnapshotTable_i32::Get(table, k1),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k1),
                 &11,
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
@@ -622,14 +620,14 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        SnapshotTable_i32::Set(table, k1, 11);
+        SnapshotTable_i32::Set_SnapshotTableKey_i32_NoKeyData(table, k1, 11);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Snapshot_Snapshot(
                 &raw mut gtest_ar,
                 c"table.Seal()".as_ptr(),
                 c"s2".as_ptr(),
-                &SnapshotTable_i32::Seal(table),
+                &SnapshotTable_i32::turboshaft_Seal_94597(table),
                 &raw const s2,
             );
             let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
@@ -650,14 +648,14 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        SnapshotTable_i32::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_initializer_list_Snapshot_Lambda_ref_NoChangeCa_fc1fb(table, std__initializer_list_Snapshot_fd8be { __begin_: &[s1, s2] as *const [SnapshotTable_i32_Snapshot; 2] as *const SnapshotTable_i32_Snapshot, __size_: 2 }, &SnapshotTableTest_BasicTest_Test_TestBody_Lambda_63 { k1: &raw mut k1, k2: &raw mut k2, k3: &raw mut k3 }, &NoChangeCallback { _empty: 0 });
+        SnapshotTable_i32::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_initializer_list_Snapshot_Lambda_ref_NoChangeCa_fc1fb(table, std__initializer_list_Snapshot_fd8be { __begin_: &[s1, s2] as *const [SnapshotTable_Snapshot<i32, NoKeyData>; 2] as *const SnapshotTable_Snapshot<i32, NoKeyData>, __size_: 2 }, &SnapshotTableTest_BasicTest_Test_TestBody_Lambda_63 { k1: &raw mut k1, k2: &raw mut k2, k3: &raw mut k3 }, &NoChangeCallback { _empty: 0 });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"21".as_ptr(),
-                SnapshotTable_i32::Get(table, k1),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k1),
                 &21,
             );
             let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
@@ -684,7 +682,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"22".as_ptr(),
-                SnapshotTable_i32::Get(table, k2),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k2),
                 &22,
             );
             let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
@@ -711,7 +709,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"36".as_ptr(),
-                SnapshotTable_i32::Get(table, k3),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k3),
                 &36,
             );
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
@@ -738,7 +736,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTable_i32::Get(table, k4),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k4),
                 &4,
             );
             let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
@@ -759,14 +757,14 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        SnapshotTable_i32::Set(table, k1, 40);
+        SnapshotTable_i32::Set_SnapshotTableKey_i32_NoKeyData(table, k1, 40);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"40".as_ptr(),
-                SnapshotTable_i32::Get(table, k1),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k1),
                 &40,
             );
             let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
@@ -793,7 +791,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"22".as_ptr(),
-                SnapshotTable_i32::Get(table, k2),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k2),
                 &22,
             );
             let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
@@ -820,7 +818,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"36".as_ptr(),
-                SnapshotTable_i32::Get(table, k3),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k3),
                 &36,
             );
             let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
@@ -847,7 +845,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTable_i32::Get(table, k4),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k4),
                 &4,
             );
             let _gtest_ar_26 = rt::guard(&raw mut gtest_ar);
@@ -874,7 +872,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k1, 0)".as_ptr(),
                 c"10".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k1, 0),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k1, 0),
                 &10,
             );
             let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
@@ -901,7 +899,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k1, 1)".as_ptr(),
                 c"11".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k1, 1),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k1, 1),
                 &11,
             );
             let _gtest_ar_28 = rt::guard(&raw mut gtest_ar);
@@ -928,7 +926,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k2, 0)".as_ptr(),
                 c"20".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k2, 0),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k2, 0),
                 &20,
             );
             let _gtest_ar_29 = rt::guard(&raw mut gtest_ar);
@@ -955,7 +953,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k2, 1)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k2, 1),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k2, 1),
                 &2,
             );
             let _gtest_ar_30 = rt::guard(&raw mut gtest_ar);
@@ -982,7 +980,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k3, 0)".as_ptr(),
                 c"3".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k3, 0),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k3, 0),
                 &3,
             );
             let _gtest_ar_31 = rt::guard(&raw mut gtest_ar);
@@ -1009,7 +1007,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k3, 1)".as_ptr(),
                 c"33".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k3, 1),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k3, 1),
                 &33,
             );
             let _gtest_ar_32 = rt::guard(&raw mut gtest_ar);
@@ -1030,11 +1028,12 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        SnapshotTable_i32::Seal(table);
-        SnapshotTable_i32::StartNewSnapshot_NoChangeCallback_initializer_list_Snapshot(
+        SnapshotTable_i32::turboshaft_Seal_94597(table);
+        SnapshotTable_i32::StartNewSnapshot_initializer_list_Snapshot(
             table,
             std__initializer_list_Snapshot_fd8be {
-                __begin_: &[s1, s2] as *const [SnapshotTable_i32_Snapshot; 2] as *const SnapshotTable_i32_Snapshot,
+                __begin_: &[s1, s2] as *const [SnapshotTable_Snapshot<i32, NoKeyData>; 2]
+                    as *const SnapshotTable_Snapshot<i32, NoKeyData>,
                 __size_: 2,
             },
             &NoChangeCallback { _empty: 0 },
@@ -1045,7 +1044,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"1".as_ptr(),
-                SnapshotTable_i32::Get(table, k1),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k1),
                 &1,
             );
             let _gtest_ar_33 = rt::guard(&raw mut gtest_ar);
@@ -1072,7 +1071,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTable_i32::Get(table, k2),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k2),
                 &2,
             );
             let _gtest_ar_34 = rt::guard(&raw mut gtest_ar);
@@ -1099,7 +1098,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"3".as_ptr(),
-                SnapshotTable_i32::Get(table, k3),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k3),
                 &3,
             );
             let _gtest_ar_35 = rt::guard(&raw mut gtest_ar);
@@ -1126,7 +1125,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTable_i32::Get(table, k4),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k4),
                 &4,
             );
             let _gtest_ar_36 = rt::guard(&raw mut gtest_ar);
@@ -1147,15 +1146,15 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        SnapshotTable_i32::Seal(table);
-        SnapshotTable_i32::StartNewSnapshot_NoChangeCallback(table, s2, &NoChangeCallback { _empty: 0 });
+        SnapshotTable_i32::turboshaft_Seal_94597(table);
+        SnapshotTable_i32::StartNewSnapshot(table, s2, &NoChangeCallback { _empty: 0 });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"11".as_ptr(),
-                SnapshotTable_i32::Get(table, k1),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k1),
                 &11,
             );
             let _gtest_ar_37 = rt::guard(&raw mut gtest_ar);
@@ -1182,7 +1181,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTable_i32::Get(table, k2),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k2),
                 &2,
             );
             let _gtest_ar_38 = rt::guard(&raw mut gtest_ar);
@@ -1209,7 +1208,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"33".as_ptr(),
-                SnapshotTable_i32::Get(table, k3),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k3),
                 &33,
             );
             let _gtest_ar_39 = rt::guard(&raw mut gtest_ar);
@@ -1236,7 +1235,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTable_i32::Get(table, k4),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k4),
                 &4,
             );
             let _gtest_ar_40 = rt::guard(&raw mut gtest_ar);
@@ -1257,14 +1256,14 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        SnapshotTable_i32::Set(table, k3, 30);
+        SnapshotTable_i32::Set_SnapshotTableKey_i32_NoKeyData(table, k3, 30);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"30".as_ptr(),
-                SnapshotTable_i32::Get(table, k3),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k3),
                 &30,
             );
             let _gtest_ar_41 = rt::guard(&raw mut gtest_ar);
@@ -1285,15 +1284,15 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        let s4 = SnapshotTable_i32::Seal(table);
-        SnapshotTable_i32::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_initializer_list_Snapshot_Lambda_ref_NoChangeCa_2bc40(table, std__initializer_list_Snapshot_fd8be { __begin_: &[s4, s2] as *const [SnapshotTable_i32_Snapshot; 2] as *const SnapshotTable_i32_Snapshot, __size_: 2 }, &SnapshotTableTest_BasicTest_Test_TestBody_Lambda_112 { k3: &raw mut k3 }, &NoChangeCallback { _empty: 0 });
+        let s4 = SnapshotTable_i32::turboshaft_Seal_94597(table);
+        SnapshotTable_i32::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_initializer_list_Snapshot_Lambda_ref_NoChangeCa_2bc40(table, std__initializer_list_Snapshot_fd8be { __begin_: &[s4, s2] as *const [SnapshotTable_Snapshot<i32, NoKeyData>; 2] as *const SnapshotTable_Snapshot<i32, NoKeyData>, __size_: 2 }, &SnapshotTableTest_BasicTest_Test_TestBody_Lambda_112 { k3: &raw mut k3 }, &NoChangeCallback { _empty: 0 });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"11".as_ptr(),
-                SnapshotTable_i32::Get(table, k1),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k1),
                 &11,
             );
             let _gtest_ar_42 = rt::guard(&raw mut gtest_ar);
@@ -1320,7 +1319,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTable_i32::Get(table, k2),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k2),
                 &2,
             );
             let _gtest_ar_43 = rt::guard(&raw mut gtest_ar);
@@ -1347,7 +1346,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"63".as_ptr(),
-                SnapshotTable_i32::Get(table, k3),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k3),
                 &63,
             );
             let _gtest_ar_44 = rt::guard(&raw mut gtest_ar);
@@ -1374,7 +1373,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTable_i32::Get(table, k4),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k4),
                 &4,
             );
             let _gtest_ar_45 = rt::guard(&raw mut gtest_ar);
@@ -1401,7 +1400,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k3, 0)".as_ptr(),
                 c"30".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k3, 0),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k3, 0),
                 &30,
             );
             let _gtest_ar_46 = rt::guard(&raw mut gtest_ar);
@@ -1428,7 +1427,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k3, 1)".as_ptr(),
                 c"33".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k3, 1),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k3, 1),
                 &33,
             );
             let _gtest_ar_47 = rt::guard(&raw mut gtest_ar);
@@ -1449,19 +1448,19 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        SnapshotTable_i32::Seal(table);
-        SnapshotTable_i32::StartNewSnapshot_NoChangeCallback(table, s2, &NoChangeCallback { _empty: 0 });
-        SnapshotTable_i32::Set(table, k1, 5);
+        SnapshotTable_i32::turboshaft_Seal_94597(table);
+        SnapshotTable_i32::StartNewSnapshot(table, s2, &NoChangeCallback { _empty: 0 });
+        SnapshotTable_i32::Set_SnapshotTableKey_i32_NoKeyData(table, k1, 5);
         // Creating a new key while the SnapshotTable is already in use. This is the
         // same as creating the key at the beginning.
-        let mut k5 = SnapshotTable_i32::NewKey(table, -1);
+        let mut k5 = SnapshotTable_i32::turboshaft_NewKey_T_ba651::<42>(table, -1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"table.Get(k5)".as_ptr(),
                 c"-1".as_ptr(),
-                SnapshotTable_i32::Get(table, k5),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k5),
                 &-1,
             );
             let _gtest_ar_48 = rt::guard(&raw mut gtest_ar);
@@ -1482,14 +1481,14 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        SnapshotTable_i32::Set(table, k5, 42);
+        SnapshotTable_i32::Set_SnapshotTableKey_i32_NoKeyData(table, k5, 42);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"table.Get(k5)".as_ptr(),
                 c"42".as_ptr(),
-                SnapshotTable_i32::Get(table, k5),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k5),
                 &42,
             );
             let _gtest_ar_49 = rt::guard(&raw mut gtest_ar);
@@ -1516,7 +1515,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"5".as_ptr(),
-                SnapshotTable_i32::Get(table, k1),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k1),
                 &5,
             );
             let _gtest_ar_50 = rt::guard(&raw mut gtest_ar);
@@ -1537,17 +1536,17 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        let s6 = SnapshotTable_i32::Seal(table);
+        let s6 = SnapshotTable_i32::turboshaft_Seal_94597(table);
         // We're merging {s6} and {s1}, to make sure that {s1}'s behavior is correct
         // with regard to {k5}, which wasn't created yet when {s1} was sealed.
-        SnapshotTable_i32::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_initializer_list_Snapshot_Lambda_ref_NoChangeCa_44934(table, std__initializer_list_Snapshot_fd8be { __begin_: &[s6, s1] as *const [SnapshotTable_i32_Snapshot; 2] as *const SnapshotTable_i32_Snapshot, __size_: 2 }, &SnapshotTableTest_BasicTest_Test_TestBody_Lambda_143 { k1: &raw mut k1, k2: &raw mut k2, k3: &raw mut k3, k5: &raw mut k5 }, &NoChangeCallback { _empty: 0 });
+        SnapshotTable_i32::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_initializer_list_Snapshot_Lambda_ref_NoChangeCa_44934(table, std__initializer_list_Snapshot_fd8be { __begin_: &[s6, s1] as *const [SnapshotTable_Snapshot<i32, NoKeyData>; 2] as *const SnapshotTable_Snapshot<i32, NoKeyData>, __size_: 2 }, &SnapshotTableTest_BasicTest_Test_TestBody_Lambda_143 { k1: &raw mut k1, k2: &raw mut k2, k3: &raw mut k3, k5: &raw mut k5 }, &NoChangeCallback { _empty: 0 });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"15".as_ptr(),
-                SnapshotTable_i32::Get(table, k1),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k1),
                 &15,
             );
             let _gtest_ar_51 = rt::guard(&raw mut gtest_ar);
@@ -1574,7 +1573,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"22".as_ptr(),
-                SnapshotTable_i32::Get(table, k2),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k2),
                 &22,
             );
             let _gtest_ar_52 = rt::guard(&raw mut gtest_ar);
@@ -1601,7 +1600,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"36".as_ptr(),
-                SnapshotTable_i32::Get(table, k3),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k3),
                 &36,
             );
             let _gtest_ar_53 = rt::guard(&raw mut gtest_ar);
@@ -1628,7 +1627,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTable_i32::Get(table, k4),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k4),
                 &4,
             );
             let _gtest_ar_54 = rt::guard(&raw mut gtest_ar);
@@ -1655,7 +1654,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k5)".as_ptr(),
                 c"127".as_ptr(),
-                SnapshotTable_i32::Get(table, k5),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k5),
                 &127,
             );
             let _gtest_ar_55 = rt::guard(&raw mut gtest_ar);
@@ -1682,7 +1681,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k1, 0)".as_ptr(),
                 c"5".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k1, 0),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k1, 0),
                 &5,
             );
             let _gtest_ar_56 = rt::guard(&raw mut gtest_ar);
@@ -1709,7 +1708,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k1, 1)".as_ptr(),
                 c"10".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k1, 1),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k1, 1),
                 &10,
             );
             let _gtest_ar_57 = rt::guard(&raw mut gtest_ar);
@@ -1736,7 +1735,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k2, 0)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k2, 0),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k2, 0),
                 &2,
             );
             let _gtest_ar_58 = rt::guard(&raw mut gtest_ar);
@@ -1763,7 +1762,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k2, 1)".as_ptr(),
                 c"20".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k2, 1),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k2, 1),
                 &20,
             );
             let _gtest_ar_59 = rt::guard(&raw mut gtest_ar);
@@ -1790,7 +1789,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k3, 0)".as_ptr(),
                 c"33".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k3, 0),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k3, 0),
                 &33,
             );
             let _gtest_ar_60 = rt::guard(&raw mut gtest_ar);
@@ -1817,7 +1816,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k3, 1)".as_ptr(),
                 c"3".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k3, 1),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k3, 1),
                 &3,
             );
             let _gtest_ar_61 = rt::guard(&raw mut gtest_ar);
@@ -1844,7 +1843,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k5, 0)".as_ptr(),
                 c"42".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k5, 0),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k5, 0),
                 &42,
             );
             let _gtest_ar_62 = rt::guard(&raw mut gtest_ar);
@@ -1871,7 +1870,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k5, 1)".as_ptr(),
                 c"-1".as_ptr(),
-                SnapshotTable_i32::GetPredecessorValue(table, k5, 1),
+                SnapshotTable_i32::turboshaft_GetPredecessorValue_T_i32_3cf25(table, k5, 1),
                 &-1,
             );
             let _gtest_ar_63 = rt::guard(&raw mut gtest_ar);
@@ -1894,15 +1893,15 @@ impl SnapshotTableTest_BasicTest_Test {
         }
         // We're not setting anything else, but the merges should produce entries in
         // the log.
-        let s7 = SnapshotTable_i32::Seal(table);
-        SnapshotTable_i32::StartNewSnapshot_NoChangeCallback(table, s7, &NoChangeCallback { _empty: 0 });
+        let s7 = SnapshotTable_i32::turboshaft_Seal_94597(table);
+        SnapshotTable_i32::StartNewSnapshot(table, s7, &NoChangeCallback { _empty: 0 });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"15".as_ptr(),
-                SnapshotTable_i32::Get(table, k1),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k1),
                 &15,
             );
             let _gtest_ar_64 = rt::guard(&raw mut gtest_ar);
@@ -1929,7 +1928,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"22".as_ptr(),
-                SnapshotTable_i32::Get(table, k2),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k2),
                 &22,
             );
             let _gtest_ar_65 = rt::guard(&raw mut gtest_ar);
@@ -1956,7 +1955,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"36".as_ptr(),
-                SnapshotTable_i32::Get(table, k3),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k3),
                 &36,
             );
             let _gtest_ar_66 = rt::guard(&raw mut gtest_ar);
@@ -1983,7 +1982,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTable_i32::Get(table, k4),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k4),
                 &4,
             );
             let _gtest_ar_67 = rt::guard(&raw mut gtest_ar);
@@ -2010,7 +2009,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k5)".as_ptr(),
                 c"127".as_ptr(),
-                SnapshotTable_i32::Get(table, k5),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k5),
                 &127,
             );
             let _gtest_ar_68 = rt::guard(&raw mut gtest_ar);
@@ -2031,7 +2030,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        SnapshotTable_i32::Seal(table);
+        SnapshotTable_i32::turboshaft_Seal_94597(table);
     }
 }
 
@@ -2043,7 +2042,7 @@ pub unsafe fn start_SnapshotTableTest_BasicTest_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c4d3_3c4d3);
-        string::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BasicTest".as_ptr(),
@@ -2056,7 +2055,7 @@ pub unsafe fn start_SnapshotTableTest_BasicTest_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2065,16 +2064,19 @@ pub unsafe fn start_SnapshotTableTest_BasicTest_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SnapshotTableTest(),
-            SuiteApiResolver_SnapshotTableTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SnapshotTableTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
                 14,
             ),
-            SuiteApiResolver_SnapshotTableTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SnapshotTableTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
                 14,
             ),
             __Cr_unique_ptr_c4d3_3c4d3::release({
-                *t_4.p() = make_unique_c1e5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SnapshotTableTest_BasicTest_Test>>(TestFactoryImpl::<
+                    SnapshotTableTest_BasicTest_Test,
+                >::internal_new_f354a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2096,7 +2098,7 @@ pub struct SnapshotTableTest_BasicTest_Test_TestBody_Lambda_63 {
 
 impl SnapshotTableTest_BasicTest_Test_TestBody_Lambda_63 {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: SnapshotTableKey_i32_NoKeyData, values: Vector_const_i32) -> i32 {
+    pub unsafe fn call(this: *const Self, key: SnapshotTableKey_i32_NoKeyData, values: base_Vector_d161b<i32>) -> i32 {
         if key.op_eq(*(*this).k1) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -2279,10 +2281,11 @@ impl SnapshotTableTest_BasicTest_Test_TestBody_Lambda_63 {
                         AssertHelper::ctor_string_view(
                             t_21.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc"
                                     .as_ptr(),
                                 __size_: 67,
+                                _of: std::marker::PhantomData,
                             },
                             74,
                             string::to_string_view({
@@ -2313,7 +2316,7 @@ pub struct SnapshotTableTest_BasicTest_Test_TestBody_Lambda_112 {
 
 impl SnapshotTableTest_BasicTest_Test_TestBody_Lambda_112 {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: SnapshotTableKey_i32_NoKeyData, values: Vector_const_i32) -> i32 {
+    pub unsafe fn call(this: *const Self, key: SnapshotTableKey_i32_NoKeyData, values: base_Vector_d161b<i32>) -> i32 {
         if key.op_eq(*(*this).k3) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -2386,10 +2389,11 @@ impl SnapshotTableTest_BasicTest_Test_TestBody_Lambda_112 {
                         AssertHelper::ctor_string_view(
                             t_9.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc"
                                     .as_ptr(),
                                 __size_: 67,
+                                _of: std::marker::PhantomData,
                             },
                             117,
                             string::to_string_view({
@@ -2423,7 +2427,7 @@ pub struct SnapshotTableTest_BasicTest_Test_TestBody_Lambda_143 {
 
 impl SnapshotTableTest_BasicTest_Test_TestBody_Lambda_143 {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: SnapshotTableKey_i32_NoKeyData, values: Vector_const_i32) -> i32 {
+    pub unsafe fn call(this: *const Self, key: SnapshotTableKey_i32_NoKeyData, values: base_Vector_d161b<i32>) -> i32 {
         if key.op_eq(*(*this).k1) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -2662,10 +2666,11 @@ impl SnapshotTableTest_BasicTest_Test_TestBody_Lambda_143 {
                         AssertHelper::ctor_string_view(
                             t_27.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc"
                                     .as_ptr(),
                                 __size_: 67,
+                                _of: std::marker::PhantomData,
                             },
                             158,
                             string::to_string_view({
@@ -2740,7 +2745,11 @@ impl SnapshotTableTest_KeyData_Test {
         rt::local!(table, SnapshotTable_i32_Data);
         SnapshotTable_i32_Data::ctor(table, zone);
         let _table = rt::guard(table);
-        let mut k1 = SnapshotTable_i32_Data::NewKey(table, SnapshotTableTest_KeyData_Test_TestBody_Data { x: 5 }, 1);
+        let mut k1 = SnapshotTable_i32_Data::turboshaft_NewKey_T_T_035b5(
+            table,
+            SnapshotTableTest_KeyData_Test_TestBody_Data { x: 5 },
+            1,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2779,7 +2788,7 @@ pub unsafe fn start_SnapshotTableTest_KeyData_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5e23);
-        string::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"KeyData".as_ptr(),
@@ -2792,7 +2801,7 @@ pub unsafe fn start_SnapshotTableTest_KeyData_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2801,16 +2810,19 @@ pub unsafe fn start_SnapshotTableTest_KeyData_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SnapshotTableTest(),
-            SuiteApiResolver_SnapshotTableTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SnapshotTableTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
                 190,
             ),
-            SuiteApiResolver_SnapshotTableTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SnapshotTableTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
                 190,
             ),
             unique_ptr_5e23::release({
-                *t_4.p() = make_unique_5ad6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SnapshotTableTest_KeyData_Test>>(TestFactoryImpl::<
+                    SnapshotTableTest_KeyData_Test,
+                >::internal_new_b3dc3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2881,14 +2893,14 @@ impl SnapshotTableTest_ChangeCallback_Test {
         rt::local!(table, SnapshotTable_i32);
         SnapshotTable_i32::ctor(table, zone);
         let _table = rt::guard(table);
-        let mut k1 = SnapshotTable_i32::NewKey(table, 1);
-        SnapshotTable_i32::StartNewSnapshot_NoChangeCallback_initializer_list_Snapshot(
+        let mut k1 = SnapshotTable_i32::turboshaft_NewKey_T_ba651::<42>(table, 1);
+        SnapshotTable_i32::StartNewSnapshot_initializer_list_Snapshot(
             table,
             std__initializer_list_Snapshot_fd8be::new(),
             &NoChangeCallback { _empty: 0 },
         );
-        SnapshotTable_i32::Set(table, k1, 5);
-        let s1 = SnapshotTable_i32::Seal(table);
+        SnapshotTable_i32::Set_SnapshotTableKey_i32_NoKeyData(table, k1, 5);
+        let s1 = SnapshotTable_i32::turboshaft_Seal_94597(table);
         let mut invoked: i32 = 0;
         SnapshotTable_i32::StartNewSnapshot_Lambda_initializer_list_Snapshot(
             table,
@@ -2916,13 +2928,14 @@ impl SnapshotTableTest_ChangeCallback_Test {
                 }
             }
         }
-        SnapshotTable_i32::Set(table, k1, 7);
-        let s2 = SnapshotTable_i32::Seal(table);
+        SnapshotTable_i32::Set_SnapshotTableKey_i32_NoKeyData(table, k1, 7);
+        let s2 = SnapshotTable_i32::turboshaft_Seal_94597(table);
         invoked = 0;
         SnapshotTable_i32::StartNewSnapshot_Lambda_Lambda_initializer_list_Snapshot(
             table,
             std__initializer_list_Snapshot_fd8be {
-                __begin_: &[s1, s2] as *const [SnapshotTable_i32_Snapshot; 2] as *const SnapshotTable_i32_Snapshot,
+                __begin_: &[s1, s2] as *const [SnapshotTable_Snapshot<i32, NoKeyData>; 2]
+                    as *const SnapshotTable_Snapshot<i32, NoKeyData>,
                 __size_: 2,
             },
             &SnapshotTableTest_ChangeCallback_Test_TestBody_Lambda_235 { k1: &raw mut k1 },
@@ -2955,7 +2968,7 @@ impl SnapshotTableTest_ChangeCallback_Test {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"10".as_ptr(),
-                SnapshotTable_i32::Get(table, k1),
+                SnapshotTable_i32::turboshaft_Get_T_const_c099d(table, k1),
                 &10,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -2987,7 +3000,7 @@ pub unsafe fn start_SnapshotTableTest_ChangeCallback_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3db5);
-        string::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ChangeCallback".as_ptr(),
@@ -3000,7 +3013,7 @@ pub unsafe fn start_SnapshotTableTest_ChangeCallback_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3009,16 +3022,20 @@ pub unsafe fn start_SnapshotTableTest_ChangeCallback_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SnapshotTableTest(),
-            SuiteApiResolver_SnapshotTableTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SnapshotTableTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
                 208,
             ),
-            SuiteApiResolver_SnapshotTableTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SnapshotTableTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
                 208,
             ),
             unique_ptr_3db5::release({
-                *t_4.p() = make_unique_9346();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SnapshotTableTest_ChangeCallback_Test>>(TestFactoryImpl::<
+                        SnapshotTableTest_ChangeCallback_Test,
+                    >::internal_new_1b83d(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3127,7 +3144,7 @@ pub struct SnapshotTableTest_ChangeCallback_Test_TestBody_Lambda_235 {
 
 impl SnapshotTableTest_ChangeCallback_Test_TestBody_Lambda_235 {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: SnapshotTableKey_i32_NoKeyData, values: Vector_const_i32) -> i32 {
+    pub unsafe fn call(this: *const Self, key: SnapshotTableKey_i32_NoKeyData, values: base_Vector_d161b<i32>) -> i32 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_5151(&raw mut gtest_ar, c"key".as_ptr(), c"k1".as_ptr(), &raw const key, (*this).k1);
@@ -3438,17 +3455,17 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
         rt::local!(table, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Table);
         SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Table::ctor(table, zone);
         let _table = rt::guard(table);
-        let k1 = ChangeTrackingSnapshotTable_Table_bool_KeyData::NewKey(
+        let k1 = ChangeTrackingSnapshotTable_Table_bool_KeyData::NewKey_KeyData_bool(
             table as *mut ChangeTrackingSnapshotTable_Table_bool_KeyData,
             SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData { id: 5 },
             true,
         );
-        let k2 = ChangeTrackingSnapshotTable_Table_bool_KeyData::NewKey(
+        let k2 = ChangeTrackingSnapshotTable_Table_bool_KeyData::NewKey_KeyData_bool(
             table as *mut ChangeTrackingSnapshotTable_Table_bool_KeyData,
             SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData { id: 7 },
             false,
         );
-        ChangeTrackingSnapshotTable_Table_bool_KeyData::StartNewSnapshot_initializer_list_Snapshot(
+        ChangeTrackingSnapshotTable_Table_bool_KeyData::turboshaft_StartNewSnapshot_initializer_list_Snapshot_2a412(
             table as *mut ChangeTrackingSnapshotTable_Table_bool_KeyData,
             std__initializer_list_Snapshot_6f237::new(),
         );
@@ -3465,14 +3482,14 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
                     {
                         set_i32::ctor_initializer_list_i32(
                             t_1.p(),
-                            initializer_list_i32 {
+                            initializer_list::<i32> {
                                 __begin_: {
                                     t_2 = [5];
                                     &raw const t_2
                                 } as *const i32,
                                 __size_: 1,
                             },
-                            rt::zeroed!(less_i32),
+                            rt::zeroed!(__Cr_less_755af<i32>),
                         );
                         t_1.live()
                     },
@@ -3496,7 +3513,7 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
                 }
             }
         }
-        ChangeTrackingSnapshotTable_Table_bool_KeyData::Set(
+        ChangeTrackingSnapshotTable_Table_bool_KeyData::Set_SnapshotTableKey_bool_KeyData(
             table as *mut ChangeTrackingSnapshotTable_Table_bool_KeyData,
             k2,
             true,
@@ -3514,14 +3531,14 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
                     {
                         set_i32::ctor_initializer_list_i32(
                             t_6.p(),
-                            initializer_list_i32 {
+                            initializer_list::<i32> {
                                 __begin_: {
                                     t_7 = [5, 7];
                                     &raw const t_7
                                 } as *const i32,
                                 __size_: 2,
                             },
-                            rt::zeroed!(less_i32),
+                            rt::zeroed!(__Cr_less_755af<i32>),
                         );
                         t_6.live()
                     },
@@ -3545,8 +3562,8 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
                 }
             }
         }
-        let s1 = SnapshotTable_bool_KeyData::Seal(table as *mut SnapshotTable_bool_KeyData);
-        ChangeTrackingSnapshotTable_Table_bool_KeyData::StartNewSnapshot_initializer_list_Snapshot(
+        let s1 = SnapshotTable_bool_KeyData::turboshaft_Seal_6d017(table as *mut SnapshotTable_bool_KeyData);
+        ChangeTrackingSnapshotTable_Table_bool_KeyData::turboshaft_StartNewSnapshot_initializer_list_Snapshot_2a412(
             table as *mut ChangeTrackingSnapshotTable_Table_bool_KeyData,
             std__initializer_list_Snapshot_6f237::new(),
         );
@@ -3563,14 +3580,14 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
                     {
                         set_i32::ctor_initializer_list_i32(
                             t_11.p(),
-                            initializer_list_i32 {
+                            initializer_list::<i32> {
                                 __begin_: {
                                     t_12 = [5];
                                     &raw const t_12
                                 } as *const i32,
                                 __size_: 1,
                             },
-                            rt::zeroed!(less_i32),
+                            rt::zeroed!(__Cr_less_755af<i32>),
                         );
                         t_11.live()
                     },
@@ -3594,7 +3611,7 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
                 }
             }
         }
-        ChangeTrackingSnapshotTable_Table_bool_KeyData::Set(
+        ChangeTrackingSnapshotTable_Table_bool_KeyData::Set_SnapshotTableKey_bool_KeyData(
             table as *mut ChangeTrackingSnapshotTable_Table_bool_KeyData,
             k1,
             false,
@@ -3611,8 +3628,8 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
                     {
                         set_i32::ctor_initializer_list_i32(
                             t_16.p(),
-                            initializer_list_i32::new(),
-                            rt::zeroed!(less_i32),
+                            initializer_list::<i32>::new(),
+                            rt::zeroed!(__Cr_less_755af<i32>),
                         );
                         t_16.live()
                     },
@@ -3636,7 +3653,7 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
                 }
             }
         }
-        ChangeTrackingSnapshotTable_Table_bool_KeyData::Set(
+        ChangeTrackingSnapshotTable_Table_bool_KeyData::Set_SnapshotTableKey_bool_KeyData(
             table as *mut ChangeTrackingSnapshotTable_Table_bool_KeyData,
             k2,
             true,
@@ -3654,14 +3671,14 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
                     {
                         set_i32::ctor_initializer_list_i32(
                             t_20.p(),
-                            initializer_list_i32 {
+                            initializer_list::<i32> {
                                 __begin_: {
                                     t_21 = [7];
                                     &raw const t_21
                                 } as *const i32,
                                 __size_: 1,
                             },
-                            rt::zeroed!(less_i32),
+                            rt::zeroed!(__Cr_less_755af<i32>),
                         );
                         t_20.live()
                     },
@@ -3685,8 +3702,8 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
                 }
             }
         }
-        let s2 = SnapshotTable_bool_KeyData::Seal(table as *mut SnapshotTable_bool_KeyData);
-        ChangeTrackingSnapshotTable_Table_bool_KeyData::turboshaft_StartNewSnapshot_Lambda_initializer_list_Snapshot_Lambda_ref_549_6c4b1(table as *mut ChangeTrackingSnapshotTable_Table_bool_KeyData, std__initializer_list_Snapshot_6f237 { __begin_: &[s1, s2] as *const [SnapshotTable_bool_KeyData_Snapshot; 2] as *const SnapshotTable_bool_KeyData_Snapshot, __size_: 2 }, &SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Lambda_311 { _empty: 0 });
+        let s2 = SnapshotTable_bool_KeyData::turboshaft_Seal_6d017(table as *mut SnapshotTable_bool_KeyData);
+        ChangeTrackingSnapshotTable_Table_bool_KeyData::turboshaft_StartNewSnapshot_Lambda_initializer_list_Snapshot_Lambda_ref_549_6c4b1(table as *mut ChangeTrackingSnapshotTable_Table_bool_KeyData, std__initializer_list_Snapshot_6f237 { __begin_: &[s1, s2] as *const [SnapshotTable_Snapshot<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>; 2] as *const SnapshotTable_Snapshot<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>, __size_: 2 }, &SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Lambda_311 { _empty: 0 });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -3700,14 +3717,14 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
                     {
                         set_i32::ctor_initializer_list_i32(
                             t_25.p(),
-                            initializer_list_i32 {
+                            initializer_list::<i32> {
                                 __begin_: {
                                     t_26 = [5];
                                     &raw const t_26
                                 } as *const i32,
                                 __size_: 1,
                             },
-                            rt::zeroed!(less_i32),
+                            rt::zeroed!(__Cr_less_755af<i32>),
                         );
                         t_25.live()
                     },
@@ -3731,8 +3748,8 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
                 }
             }
         }
-        SnapshotTable_bool_KeyData::Seal(table as *mut SnapshotTable_bool_KeyData);
-        ChangeTrackingSnapshotTable_Table_bool_KeyData::turboshaft_StartNewSnapshot_Lambda_initializer_list_Snapshot_Lambda_ref_549_f146c(table as *mut ChangeTrackingSnapshotTable_Table_bool_KeyData, std__initializer_list_Snapshot_6f237 { __begin_: &[s1, s2] as *const [SnapshotTable_bool_KeyData_Snapshot; 2] as *const SnapshotTable_bool_KeyData_Snapshot, __size_: 2 }, &SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Lambda_319 { _empty: 0 });
+        SnapshotTable_bool_KeyData::turboshaft_Seal_6d017(table as *mut SnapshotTable_bool_KeyData);
+        ChangeTrackingSnapshotTable_Table_bool_KeyData::turboshaft_StartNewSnapshot_Lambda_initializer_list_Snapshot_Lambda_ref_549_f146c(table as *mut ChangeTrackingSnapshotTable_Table_bool_KeyData, std__initializer_list_Snapshot_6f237 { __begin_: &[s1, s2] as *const [SnapshotTable_Snapshot<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>; 2] as *const SnapshotTable_Snapshot<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>, __size_: 2 }, &SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Lambda_319 { _empty: 0 });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -3746,14 +3763,14 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
                     {
                         set_i32::ctor_initializer_list_i32(
                             t_30.p(),
-                            initializer_list_i32 {
+                            initializer_list::<i32> {
                                 __begin_: {
                                     t_31 = [5, 7];
                                     &raw const t_31
                                 } as *const i32,
                                 __size_: 2,
                             },
-                            rt::zeroed!(less_i32),
+                            rt::zeroed!(__Cr_less_755af<i32>),
                         );
                         t_30.live()
                     },
@@ -3777,7 +3794,7 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test {
                 }
             }
         }
-        SnapshotTable_bool_KeyData::Seal(table as *mut SnapshotTable_bool_KeyData);
+        SnapshotTable_bool_KeyData::turboshaft_Seal_6d017(table as *mut SnapshotTable_bool_KeyData);
     }
 }
 
@@ -3789,7 +3806,7 @@ pub unsafe fn start_SnapshotTableTest_ChangeTrackingSnapshotTable_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f8fa);
-        string::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ChangeTrackingSnapshotTable".as_ptr(),
@@ -3802,7 +3819,7 @@ pub unsafe fn start_SnapshotTableTest_ChangeTrackingSnapshotTable_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3811,16 +3828,18 @@ pub unsafe fn start_SnapshotTableTest_ChangeTrackingSnapshotTable_Test_test_info
                 t_2.live()
             },
             GetTypeId_SnapshotTableTest(),
-            SuiteApiResolver_SnapshotTableTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SnapshotTableTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
                 264,
             ),
-            SuiteApiResolver_SnapshotTableTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SnapshotTableTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
                 264,
             ),
             unique_ptr_f8fa::release({
-                *t_4.p() = make_unique_bdd2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SnapshotTableTest_ChangeTrackingSnapshotTable_Test>>(
+                    TestFactoryImpl::<SnapshotTableTest_ChangeTrackingSnapshotTable_Test>::internal_new_8b9f7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3864,8 +3883,8 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Table {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        set_i32::dtor(&raw mut (*this).active_keys);
-        ChangeTrackingSnapshotTable_Table_bool_KeyData::dtor(
+        set_i32::__Cr_dtor_92975(&raw mut (*this).active_keys);
+        ChangeTrackingSnapshotTable_Table_bool_KeyData::dtor::<32, 32>(
             this as *mut ChangeTrackingSnapshotTable_Table_bool_KeyData,
         );
     }
@@ -3888,7 +3907,7 @@ impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Table {
         new_value: bool,
     ) {
         if old_value && !new_value {
-            set_i32::erase(
+            set_i32::erase_i32_ref(
                 &raw mut (*this).active_keys,
                 &raw const (*SnapshotTableKey_bool_KeyData::data(&raw mut key)).id,
             );
@@ -3909,7 +3928,7 @@ pub struct SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Lambda_31
 
 impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Lambda_311 {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: SnapshotTableKey_bool_KeyData, values: Vector_const_bool) -> i32 {
+    pub unsafe fn call(this: *const Self, key: SnapshotTableKey_bool_KeyData, values: base_Vector_d161b<bool>) -> i32 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -3949,7 +3968,7 @@ pub struct SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Lambda_31
 
 impl SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_Lambda_319 {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: SnapshotTableKey_bool_KeyData, values: Vector_const_bool) -> bool {
+    pub unsafe fn call(this: *const Self, key: SnapshotTableKey_bool_KeyData, values: base_Vector_d161b<bool>) -> bool {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(

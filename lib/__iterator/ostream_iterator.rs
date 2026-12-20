@@ -9,7 +9,9 @@
 //
 // From third_party/libc++/src/include/__iterator/ostream_iterator.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::lib::string::string;
 
 #[repr(C)]

@@ -47,36 +47,28 @@ impl __libcpp_numeric_limits_rtf80_1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct numeric_limits_f64 {
+pub struct numeric_limits<_Tp> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<_Tp>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct numeric_limits_f32 {
-    pub _empty: u8,
+impl numeric_limits<f64> {
+    pub const __Cr_max_digits10_fc474: i32 = __libcpp_numeric_limits_f64_1::max_digits10;
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct numeric_limits_rtf80 {
-    pub _empty: u8,
+pub static numeric_limits_f64_max_digits10_: rt::Const<i32> =
+    rt::Const::new(numeric_limits::<f64>::__Cr_max_digits10_fc474);
+
+impl numeric_limits<f32> {
+    pub const __Cr_max_digits10_7badc: i32 = __libcpp_numeric_limits_f32_1::max_digits10;
 }
 
-impl numeric_limits_f64 {
-    pub const max_digits10: i32 = __libcpp_numeric_limits_f64_1::max_digits10;
+pub static numeric_limits_f32_max_digits10_: rt::Const<i32> =
+    rt::Const::new(numeric_limits::<f32>::__Cr_max_digits10_7badc);
+
+impl numeric_limits<rt::f80> {
+    pub const __Cr_max_digits10_17ed0: i32 = __libcpp_numeric_limits_rtf80_1::max_digits10;
 }
 
-pub static numeric_limits_f64_max_digits10_: rt::Const<i32> = rt::Const::new(numeric_limits_f64::max_digits10);
-
-impl numeric_limits_f32 {
-    pub const max_digits10: i32 = __libcpp_numeric_limits_f32_1::max_digits10;
-}
-
-pub static numeric_limits_f32_max_digits10_: rt::Const<i32> = rt::Const::new(numeric_limits_f32::max_digits10);
-
-impl numeric_limits_rtf80 {
-    pub const max_digits10: i32 = __libcpp_numeric_limits_rtf80_1::max_digits10;
-}
-
-pub static numeric_limits_rtf80_max_digits10_: rt::Const<i32> = rt::Const::new(numeric_limits_rtf80::max_digits10);
+pub static numeric_limits_rtf80_max_digits10_: rt::Const<i32> =
+    rt::Const::new(numeric_limits::<rt::f80>::__Cr_max_digits10_17ed0);

@@ -9,62 +9,62 @@
 // From third_party/libc++/src/include/__algorithm/sort.h
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
-use crate::lib::__algorithm::comp::__less;
+use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::src::copies::lib::__bit::bit_log2::__bit_log2_usize;
-use crate::src::copies::lib::__type_traits::make_unsigned::__to_unsigned_like_isize;
+use crate::lib::__algorithm::unwrap_iter::__Cr___unwrap_iter_T_62_94129;
+use crate::lib::__bit::bit_log2::__bit_log2;
+use crate::lib::__iterator::wrap_iter::__wrap_iter_pair_string_Counter_ptr_ptr;
+use crate::lib::__type_traits::make_unsigned::__to_unsigned_like_isize;
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_pair_string_Counter_ptr_ptr_bool};
+use crate::lib::string::string;
 use crate::src::d8::copies::lib::__algorithm::partial_sort::__partial_sort_833c;
-use crate::src::d8::copies::lib::__algorithm::unwrap_iter::__unwrap_iter_9a63;
-use crate::src::d8::copies::lib::__iterator::wrap_iter::__wrap_iter_pair_string_Counter_ptr_ptr;
-use crate::src::d8::copies::lib::__utility::pair::{
-    make_pair_5278, pair_pair_string_Counter_ptr_ptr_bool, pair_string_Counter_ptr,
-};
+use crate::src::d8::d8::Counter;
 
 #[inline]
 pub unsafe fn __sort3_3013(
-    __x: *mut pair_string_Counter_ptr,
-    __y: *mut pair_string_Counter_ptr,
-    __z: *mut pair_string_Counter_ptr,
-    __c: *mut __less,
+    __x: *mut pair<string, *mut Counter>,
+    __y: *mut pair<string, *mut Counter>,
+    __z: *mut pair<string, *mut Counter>,
+    __c: *mut __Cr___less_9257e,
 ) -> bool {
     if !(*__c).call_e7a7(__y, __x) {
         if !(*__c).call_e7a7(__z, __y) {
             return false;
         }
         // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_25cf(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__y, __z);
         if (*__c).call_e7a7(__y, __x) {
-            _IterOps__ClassicAlgPolicy::iter_swap_25cf(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__x, __y);
         }
         return true;
     }
     if (*__c).call_e7a7(__z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_25cf(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__x, __z);
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_25cf(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__x, __y);
     // x < y && x <= z
     if (*__c).call_e7a7(__z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_25cf(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__y, __z);
     }
     true
 }
 
 #[inline]
 pub unsafe fn __sort4_5923(
-    __x1: *mut pair_string_Counter_ptr,
-    __x2: *mut pair_string_Counter_ptr,
-    __x3: *mut pair_string_Counter_ptr,
-    __x4: *mut pair_string_Counter_ptr,
-    __c: *mut __less,
+    __x1: *mut pair<string, *mut Counter>,
+    __x2: *mut pair<string, *mut Counter>,
+    __x3: *mut pair<string, *mut Counter>,
+    __x4: *mut pair<string, *mut Counter>,
+    __c: *mut __Cr___less_9257e,
 ) {
     __sort3_3013(__x1, __x2, __x3, __c);
     if (*__c).call_e7a7(__x4, __x3) {
-        _IterOps__ClassicAlgPolicy::iter_swap_25cf(__x3, __x4);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__x3, __x4);
         if (*__c).call_e7a7(__x3, __x2) {
-            _IterOps__ClassicAlgPolicy::iter_swap_25cf(__x2, __x3);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__x2, __x3);
             if (*__c).call_e7a7(__x2, __x1) {
-                _IterOps__ClassicAlgPolicy::iter_swap_25cf(__x1, __x2);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__x1, __x2);
             }
         }
     }
@@ -72,22 +72,22 @@ pub unsafe fn __sort4_5923(
 
 #[inline]
 pub unsafe fn __sort5_b4f4(
-    __x1: *mut pair_string_Counter_ptr,
-    __x2: *mut pair_string_Counter_ptr,
-    __x3: *mut pair_string_Counter_ptr,
-    __x4: *mut pair_string_Counter_ptr,
-    __x5: *mut pair_string_Counter_ptr,
-    __comp: *mut __less,
+    __x1: *mut pair<string, *mut Counter>,
+    __x2: *mut pair<string, *mut Counter>,
+    __x3: *mut pair<string, *mut Counter>,
+    __x4: *mut pair<string, *mut Counter>,
+    __x5: *mut pair<string, *mut Counter>,
+    __comp: *mut __Cr___less_9257e,
 ) {
     __sort4_5923(__x1, __x2, __x3, __x4, __comp);
     if (*__comp).call_e7a7(__x5, __x4) {
-        _IterOps__ClassicAlgPolicy::iter_swap_25cf(__x4, __x5);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__x4, __x5);
         if (*__comp).call_e7a7(__x4, __x3) {
-            _IterOps__ClassicAlgPolicy::iter_swap_25cf(__x3, __x4);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__x3, __x4);
             if (*__comp).call_e7a7(__x3, __x2) {
-                _IterOps__ClassicAlgPolicy::iter_swap_25cf(__x2, __x3);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__x2, __x3);
                 if (*__comp).call_e7a7(__x2, __x1) {
-                    _IterOps__ClassicAlgPolicy::iter_swap_25cf(__x1, __x2);
+                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__x1, __x2);
                 }
             }
         }
@@ -97,9 +97,9 @@ pub unsafe fn __sort5_b4f4(
 // Sort the iterator range [__first, __last) using the comparator __comp using
 // the insertion sort algorithm.
 pub unsafe fn __insertion_sort_95d4(
-    __first: *mut pair_string_Counter_ptr,
-    __last: *mut pair_string_Counter_ptr,
-    __comp: *mut __less,
+    __first: *mut pair<string, *mut Counter>,
+    __last: *mut pair<string, *mut Counter>,
+    __comp: *mut __Cr___less_9257e,
 ) {
     if __first == __last {
         return;
@@ -110,23 +110,29 @@ pub unsafe fn __insertion_sort_95d4(
         let mut j = i;
         j = j.sub(1);
         if (*__comp).call_e7a7(i, j) {
-            rt::local!(t, pair_string_Counter_ptr);
-            pair_string_Counter_ptr::ctor(t, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(i));
+            rt::local!(t, pair<string, *mut Counter>);
+            pair::<string, *mut Counter>::__Cr_ctor_T_4273f(
+                t,
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(i),
+            );
             let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
-                pair_string_Counter_ptr::op_assign(j, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(k));
+                pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(
+                    j,
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(k),
+                );
                 j = k;
                 if !(j != __first && {
                     k = k.sub(1);
-                    let a_1 = k as *const pair_string_Counter_ptr;
+                    let a_1 = k as *const pair<string, *mut Counter>;
                     (*__comp).call_e7a7(t, a_1)
                 }) {
                     break;
                 }
             }
-            pair_string_Counter_ptr::op_assign(j, t);
+            pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(j, t);
         }
         i = i.add(1);
     }
@@ -138,51 +144,57 @@ pub unsafe fn __insertion_sort_95d4(
 // Assumes that there is an element in the position (__first - 1) and that each
 // element in the input range is greater or equal to the element at __first - 1.
 pub unsafe fn __insertion_sort_unguarded_a862(
-    __first: *mut pair_string_Counter_ptr,
-    __last: *mut pair_string_Counter_ptr,
-    __comp: *mut __less,
+    __first: *mut pair<string, *mut Counter>,
+    __last: *mut pair<string, *mut Counter>,
+    __comp: *mut __Cr___less_9257e,
 ) {
     if __first == __last {
         return;
     }
-    let leftmost: *mut pair_string_Counter_ptr = __first.sub(1);
-    let mut i: *mut pair_string_Counter_ptr = __first.add(1);
+    let leftmost = __first.sub(1);
+    let mut i = __first.add(1);
     while i != __last {
-        let mut j: *mut pair_string_Counter_ptr = i.sub(1);
+        let mut j = i.sub(1);
         if (*__comp).call_e7a7(i, j) {
-            rt::local!(t, pair_string_Counter_ptr);
-            pair_string_Counter_ptr::ctor(t, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(i));
+            rt::local!(t, pair<string, *mut Counter>);
+            pair::<string, *mut Counter>::__Cr_ctor_T_4273f(
+                t,
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(i),
+            );
             let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
-                pair_string_Counter_ptr::op_assign(j, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(k));
+                pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(
+                    j,
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(k),
+                );
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 k = k.sub(1);
-                let a_1 = k as *const pair_string_Counter_ptr;
+                let a_1 = k as *const pair<string, *mut Counter>;
                 if !(*__comp).call_e7a7(t, a_1) {
                     break;
                 }
             }
-            pair_string_Counter_ptr::op_assign(j, t);
+            pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(j, t);
         }
         i = i.add(1);
     }
 }
 
 pub unsafe fn __insertion_sort_incomplete_7b16(
-    __first: *mut pair_string_Counter_ptr,
-    mut __last: *mut pair_string_Counter_ptr,
-    __comp: *mut __less,
+    __first: *mut pair<string, *mut Counter>,
+    mut __last: *mut pair<string, *mut Counter>,
+    __comp: *mut __Cr___less_9257e,
 ) -> bool {
     match rt::ptr_diff(__last, __first) {
         0 | 1 => return true,
         2 => {
             __last = __last.sub(1);
-            let a_1 = __last as *const pair_string_Counter_ptr;
+            let a_1 = __last as *const pair<string, *mut Counter>;
             if (*__comp).call_e7a7(a_1, __first) {
-                _IterOps__ClassicAlgPolicy::iter_swap_25cf(__first, __last);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__first, __last);
             }
             return true;
         }
@@ -227,30 +239,36 @@ pub unsafe fn __insertion_sort_incomplete_7b16(
         }
         _ => {}
     }
-    let mut j: *mut pair_string_Counter_ptr = __first.add(2);
+    let mut j = __first.add(2);
     __sort3_3013(__first, __first.add(1), j, __comp);
     let limit: u32 = 8;
     let mut count: u32 = 0;
-    let mut i: *mut pair_string_Counter_ptr = j.add(1);
+    let mut i = j.add(1);
     while i != __last {
         if (*__comp).call_e7a7(i, j) {
-            rt::local!(t, pair_string_Counter_ptr);
-            pair_string_Counter_ptr::ctor(t, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(i));
+            rt::local!(t, pair<string, *mut Counter>);
+            pair::<string, *mut Counter>::__Cr_ctor_T_4273f(
+                t,
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(i),
+            );
             let ___t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
-                pair_string_Counter_ptr::op_assign(j, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(k));
+                pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(
+                    j,
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(k),
+                );
                 j = k;
                 if !(j != __first && {
                     k = k.sub(1);
-                    let a_2 = k as *const pair_string_Counter_ptr;
+                    let a_2 = k as *const pair<string, *mut Counter>;
                     (*__comp).call_e7a7(t, a_2)
                 }) {
                     break;
                 }
             }
-            pair_string_Counter_ptr::op_assign(j, t);
+            pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(j, t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -269,14 +287,17 @@ pub unsafe fn __insertion_sort_incomplete_7b16(
 // the provided range is already sorted, false otherwise.  We assume that the
 // length of the range is at least three elements.
 pub unsafe fn __partition_with_equals_on_right_52e7(
-    mut __first: *mut pair_string_Counter_ptr,
-    mut __last: *mut pair_string_Counter_ptr,
-    __comp: *mut __less,
+    mut __first: *mut pair<string, *mut Counter>,
+    mut __last: *mut pair<string, *mut Counter>,
+    __comp: *mut __Cr___less_9257e,
 ) -> pair_pair_string_Counter_ptr_ptr_bool {
     let begin = __first;
     let end = __last;
-    rt::local!(pivot, pair_string_Counter_ptr);
-    pair_string_Counter_ptr::ctor(pivot, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(__first));
+    rt::local!(pivot, pair<string, *mut Counter>);
+    pair::<string, *mut Counter>::__Cr_ctor_T_4273f(
+        pivot,
+        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(__first),
+    );
     let ___pivot = rt::guard(pivot);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
@@ -293,7 +314,7 @@ pub unsafe fn __partition_with_equals_on_right_52e7(
         while __first < __last
             && !{
                 __last = __last.sub(1);
-                let a_1 = __last as *const pair_string_Counter_ptr;
+                let a_1 = __last as *const pair<string, *mut Counter>;
                 (*__comp).call_e7a7(a_1, pivot)
             }
         {}
@@ -310,12 +331,12 @@ pub unsafe fn __partition_with_equals_on_right_52e7(
     // If the first element greater than or equal to the pivot is at or after the
     // last element less than the pivot, then we have covered the entire range
     // without swapping elements.  This implies the range is already partitioned.
-    let already_partitioned: bool = __first >= __last;
+    let already_partitioned = __first >= __last;
     // Go through the remaining elements.  Swap pairs of elements (one to the
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::iter_swap_25cf(__first, __last);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -332,25 +353,31 @@ pub unsafe fn __partition_with_equals_on_right_52e7(
         }
     }
     // Move the pivot to its correct position.
-    let pivot_pos: *mut pair_string_Counter_ptr = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        pair_string_Counter_ptr::op_assign(begin, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(pivot_pos));
+        pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(
+            begin,
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(pivot_pos),
+        );
     }
-    pair_string_Counter_ptr::op_assign(pivot_pos, pivot);
-    make_pair_5278(pivot_pos, already_partitioned)
+    pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(pivot_pos, pivot);
+    __Cr_make_pair_T_T_525_9be21::<*mut pair<string, *mut Counter>, bool>(pivot_pos, already_partitioned)
 }
 
 // Similar to the above function.  Elements equivalent to the pivot are put to
 // the left of the pivot.  Returns the iterator to the pivot element.
 pub unsafe fn __partition_with_equals_on_left_732c(
-    mut __first: *mut pair_string_Counter_ptr,
-    mut __last: *mut pair_string_Counter_ptr,
-    __comp: *mut __less,
-) -> *mut pair_string_Counter_ptr {
+    mut __first: *mut pair<string, *mut Counter>,
+    mut __last: *mut pair<string, *mut Counter>,
+    __comp: *mut __Cr___less_9257e,
+) -> *mut pair<string, *mut Counter> {
     let begin = __first;
     let end = __last;
-    rt::local!(pivot, pair_string_Counter_ptr);
-    pair_string_Counter_ptr::ctor(pivot, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(__first));
+    rt::local!(pivot, pair<string, *mut Counter>);
+    pair::<string, *mut Counter>::__Cr_ctor_T_4273f(
+        pivot,
+        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(__first),
+    );
     let ___pivot = rt::guard(pivot);
     if (*__comp).call_e7a7(pivot, __last.sub(1)) {
         // Guarded.
@@ -381,7 +408,7 @@ pub unsafe fn __partition_with_equals_on_left_732c(
         }
     }
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::iter_swap_25cf(__first, __last);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -397,11 +424,14 @@ pub unsafe fn __partition_with_equals_on_left_732c(
             }
         }
     }
-    let pivot_pos: *mut pair_string_Counter_ptr = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        pair_string_Counter_ptr::op_assign(begin, _IterOps__ClassicAlgPolicy::__iter_move_8a3b(pivot_pos));
+        pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(
+            begin,
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(pivot_pos),
+        );
     }
-    pair_string_Counter_ptr::op_assign(pivot_pos, pivot);
+    pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(pivot_pos, pivot);
     __first
 }
 
@@ -413,9 +443,9 @@ pub unsafe fn __partition_with_equals_on_left_732c(
 // The implementation is partly based on Orson Peters' pattern-defeating
 // quicksort, published at: <https://github.com/orlp/pdqsort>.
 pub unsafe fn __introsort_c332(
-    mut __first: *mut pair_string_Counter_ptr,
-    mut __last: *mut pair_string_Counter_ptr,
-    __comp: *mut __less,
+    mut __first: *mut pair<string, *mut Counter>,
+    mut __last: *mut pair<string, *mut Counter>,
+    __comp: *mut __Cr___less_9257e,
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
@@ -427,9 +457,9 @@ pub unsafe fn __introsort_c332(
             0 | 1 => return,
             2 => {
                 __last = __last.sub(1);
-                let a_1 = __last as *const pair_string_Counter_ptr;
+                let a_1 = __last as *const pair<string, *mut Counter>;
                 if (*__comp).call_e7a7(a_1, __first) {
-                    _IterOps__ClassicAlgPolicy::iter_swap_25cf(__first, __last);
+                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__first, __last);
                 }
                 return;
             }
@@ -489,7 +519,7 @@ pub unsafe fn __introsort_c332(
             return;
         }
         __depth = __depth.wrapping_sub(1);
-        let half_len: isize = len / 2;
+        let half_len = len / 2;
         // Use Tuckey's ninther technique or median of 3 for pivot selection
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
@@ -502,7 +532,7 @@ pub unsafe fn __introsort_c332(
                 __first.offset(half_len.wrapping_add(1)),
                 __comp,
             );
-            _IterOps__ClassicAlgPolicy::iter_swap_bdff(__first, __first.offset(half_len));
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Counter>(__first, __first.offset(half_len));
         } else {
             __sort3_3013(__first.offset(half_len), __first, __last.sub(1), __comp);
         }
@@ -547,15 +577,14 @@ pub unsafe fn __introsort_c332(
 
 #[inline]
 pub unsafe fn __sort_dispatch_62f0(
-    __first: *mut pair_string_Counter_ptr,
-    __last: *mut pair_string_Counter_ptr,
-    __comp: *mut __less,
+    __first: *mut pair<string, *mut Counter>,
+    __last: *mut pair<string, *mut Counter>,
+    __comp: *mut __Cr___less_9257e,
 ) {
     if __first == __last {
         return;
     }
-    let depth_limit =
-        2usize.wrapping_mul(__bit_log2_usize(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
+    let depth_limit = 2usize.wrapping_mul(__bit_log2(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
     // Only use bitset partitioning for arithmetic types.  We should also check
     // that the default comparator is in use so that we are sure that there are no
     // branches in the comparator.
@@ -566,16 +595,20 @@ pub unsafe fn __sort_dispatch_62f0(
 pub unsafe fn __sort_impl_9481(
     __first: __wrap_iter_pair_string_Counter_ptr_ptr,
     __last: __wrap_iter_pair_string_Counter_ptr_ptr,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
 ) {
-    __sort_dispatch_62f0(__unwrap_iter_9a63(__first), __unwrap_iter_9a63(__last), __comp);
+    __sort_dispatch_62f0(
+        __Cr___unwrap_iter_T_62_94129::<*mut pair<string, *mut Counter>>(__first),
+        __Cr___unwrap_iter_T_62_94129::<*mut pair<string, *mut Counter>>(__last),
+        __comp,
+    );
 }
 
 #[inline]
 pub unsafe fn sort_69bc(
     __first: __wrap_iter_pair_string_Counter_ptr_ptr,
     __last: __wrap_iter_pair_string_Counter_ptr_ptr,
-    mut __comp: __less,
+    mut __comp: __Cr___less_9257e,
 ) {
     __sort_impl_9481(__first, __last, &raw mut __comp);
 }
@@ -585,5 +618,5 @@ pub unsafe fn sort_5d3b(
     __first: __wrap_iter_pair_string_Counter_ptr_ptr,
     __last: __wrap_iter_pair_string_Counter_ptr_ptr,
 ) {
-    sort_69bc(__first, __last, rt::zeroed!(__less));
+    sort_69bc(__first, __last, rt::zeroed!(__Cr___less_9257e));
 }

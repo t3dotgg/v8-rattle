@@ -12,14 +12,9 @@
 use crate::imports::{__Cr_ctor_07354, __Cr_dtor_6aa4e, __libcpp_verbose_abort_87ddb, ctor_locale_ref, streambuf_VTABLE};
 use crate::lib::__ios::fpos::streampos;
 use crate::lib::__locale_dir::locale::locale;
-use crate::lib::__memory::valid_range::__is_valid_range_i8;
+use crate::lib::__memory::valid_range::__is_valid_range;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::scope_guard::{
-    __Cr___make_scope_guard_Lambda_Lambda_49_6b926, __Cr___make_scope_guard_Lambda_Lambda_49_89991,
-    __Cr___make_scope_guard_Lambda_Lambda_49_985b9, __Cr___make_scope_guard_Lambda_Lambda_49_bb9a7,
-    __Cr___make_scope_guard_Lambda_Lambda_49_cfa9b, __Cr___scope_guard_Lambda_2b792, __Cr___scope_guard_Lambda_3c269,
-    __Cr___scope_guard_Lambda_504d0, __Cr___scope_guard_Lambda_800d1, __Cr___scope_guard_Lambda_e0c2b,
-};
+use crate::lib::__utility::scope_guard::{__make_scope_guard, __scope_guard};
 use crate::lib::ios::ios_base_seekdir;
 
 #[repr(C)]
@@ -91,42 +86,26 @@ impl streambuf {
 
     #[inline]
     pub unsafe fn sbumpc(this: *mut Self) -> i32 {
-        let mut guard = rt::room!(__Cr___scope_guard_Lambda_800d1);
-        __Cr___make_scope_guard_Lambda_Lambda_49_6b926(&raw mut guard, streambuf_sbumpc_Lambda { this_: this });
+        let mut guard = rt::room!(__scope_guard<streambuf_sbumpc_Lambda>);
+        __make_scope_guard::<streambuf_sbumpc_Lambda>(&raw mut guard, streambuf_sbumpc_Lambda { this_: this });
         if Self::gptr(this) == Self::egptr(this) {
             return ((**(this as *const *const streambuf_vtable)).uflow)(this);
         }
-        let c = char_traits_i8::__Cr_to_int_type_i8_0f5b0(*Self::gptr(this));
+        let c: i32 = char_traits_i8::__Cr_to_int_type_i8_0f5b0(*Self::gptr(this));
         Self::gbump(this, 1);
         c
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct streambuf_sbumpc_Lambda {
-    pub this_: *mut streambuf,
-}
-
-impl streambuf {
     #[inline]
     pub unsafe fn sgetc(this: *mut Self) -> i32 {
-        let mut guard = rt::room!(__Cr___scope_guard_Lambda_3c269);
-        __Cr___make_scope_guard_Lambda_Lambda_49_cfa9b(&raw mut guard, streambuf_sgetc_Lambda { this_: this });
+        let mut guard = rt::room!(__scope_guard<streambuf_sgetc_Lambda>);
+        __make_scope_guard::<streambuf_sgetc_Lambda>(&raw mut guard, streambuf_sgetc_Lambda { this_: this });
         if Self::gptr(this) == Self::egptr(this) {
             return ((**(this as *const *const streambuf_vtable)).underflow)(this);
         }
         char_traits_i8::__Cr_to_int_type_i8_0f5b0(*Self::gptr(this))
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct streambuf_sgetc_Lambda {
-    pub this_: *mut streambuf,
-}
-
-impl streambuf {
     #[inline]
     pub unsafe fn sputn(this: *mut Self, __s: *const i8, __n: isize) -> isize {
         ((**(this as *const *const streambuf_vtable)).xsputn)(this, __s, __n)
@@ -169,9 +148,9 @@ impl streambuf {
 
     #[inline]
     pub unsafe fn setg(this: *mut Self, __begin: *mut i8, __current: *mut i8, __end: *mut i8) {
-        rt::check!(__is_valid_range_i8(__begin, __current), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"streambuf:301: libc++ Hardening assertion std::__is_valid_range(__begin, __current) failed: [begin, current) must be a valid range\n".as_ptr()));
-        rt::check!(__is_valid_range_i8(__begin, __end), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"streambuf:302: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [begin, end) must be a valid range\n".as_ptr()));
-        rt::check!(__is_valid_range_i8(__current, __end), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"streambuf:303: libc++ Hardening assertion std::__is_valid_range(__current, __end) failed: [current, end) must be a valid range\n".as_ptr()));
+        rt::check!(__is_valid_range::<i8>(__begin, __current), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"streambuf:301: libc++ Hardening assertion std::__is_valid_range(__begin, __current) failed: [begin, current) must be a valid range\n".as_ptr()));
+        rt::check!(__is_valid_range::<i8>(__begin, __end), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"streambuf:302: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [begin, end) must be a valid range\n".as_ptr()));
+        rt::check!(__is_valid_range::<i8>(__current, __end), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"streambuf:303: libc++ Hardening assertion std::__is_valid_range(__current, __end) failed: [current, end) must be a valid range\n".as_ptr()));
         let tmp = streambuf__GetArea { __begin_: __begin, __current_: __current, __end_: __end };
         (*this).__get_area_ = tmp;
     }
@@ -197,7 +176,7 @@ impl streambuf {
 
     #[inline]
     pub unsafe fn setp(this: *mut Self, __begin: *mut i8, __end: *mut i8) {
-        rt::check!(__is_valid_range_i8(__begin, __end), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"streambuf:318: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [begin, end) must be a valid range\n".as_ptr()));
+        rt::check!(__is_valid_range::<i8>(__begin, __end), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"streambuf:318: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [begin, end) must be a valid range\n".as_ptr()));
         let tmp = streambuf__PutArea { __begin_: __begin, __current_: __begin, __end_: __end };
         (*this).__put_area_ = tmp;
     }
@@ -226,8 +205,8 @@ impl streambuf {
 
     #[inline]
     pub unsafe fn xsgetn(this: *mut Self, mut __s: *mut i8, __n: isize) -> isize {
-        let mut guard = rt::room!(__Cr___scope_guard_Lambda_e0c2b);
-        __Cr___make_scope_guard_Lambda_Lambda_49_bb9a7(&raw mut guard, streambuf_xsgetn_Lambda { this_: this });
+        let mut guard = rt::room!(__scope_guard<streambuf_xsgetn_Lambda>);
+        __make_scope_guard::<streambuf_xsgetn_Lambda>(&raw mut guard, streambuf_xsgetn_Lambda { this_: this });
         let mut c: i32 = 0;
         let mut i: isize = 0;
         while i < __n {
@@ -251,38 +230,22 @@ impl streambuf {
         }
         i
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct streambuf_xsgetn_Lambda {
-    pub this_: *mut streambuf,
-}
-
-impl streambuf {
     #[inline]
     pub unsafe fn underflow(this: *mut Self) -> i32 { char_traits_i8::__Cr_eof_28de6() }
 
     #[inline]
     pub unsafe fn uflow(this: *mut Self) -> i32 {
-        let mut guard = rt::room!(__Cr___scope_guard_Lambda_2b792);
-        __Cr___make_scope_guard_Lambda_Lambda_49_89991(&raw mut guard, streambuf_uflow_Lambda { this_: this });
+        let mut guard = rt::room!(__scope_guard<streambuf_uflow_Lambda>);
+        __make_scope_guard::<streambuf_uflow_Lambda>(&raw mut guard, streambuf_uflow_Lambda { this_: this });
         if ((**(this as *const *const streambuf_vtable)).underflow)(this) == char_traits_i8::__Cr_eof_28de6() {
             return char_traits_i8::__Cr_eof_28de6();
         }
-        let c = char_traits_i8::__Cr_to_int_type_i8_0f5b0(*Self::gptr(this));
+        let c: i32 = char_traits_i8::__Cr_to_int_type_i8_0f5b0(*Self::gptr(this));
         Self::gbump(this, 1);
         c
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct streambuf_uflow_Lambda {
-    pub this_: *mut streambuf,
-}
-
-impl streambuf {
     // 27.6.2.4.4 Putback:
     #[inline]
     pub unsafe fn pbackfail(this: *mut Self, p1: i32) -> i32 { char_traits_i8::__Cr_eof_28de6() }
@@ -290,8 +253,8 @@ impl streambuf {
     // 27.6.2.4.5 Put area:
     #[inline]
     pub unsafe fn xsputn(this: *mut Self, mut __s: *const i8, __n: isize) -> isize {
-        let mut guard = rt::room!(__Cr___scope_guard_Lambda_504d0);
-        __Cr___make_scope_guard_Lambda_Lambda_49_985b9(&raw mut guard, streambuf_xsputn_Lambda { this_: this });
+        let mut guard = rt::room!(__scope_guard<streambuf_xsputn_Lambda>);
+        __make_scope_guard::<streambuf_xsputn_Lambda>(&raw mut guard, streambuf_xsputn_Lambda { this_: this });
         let mut i: isize = 0;
         while i < __n {
             if Self::pptr(this) >= Self::epptr(this) {
@@ -314,6 +277,30 @@ impl streambuf {
         }
         i
     }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct streambuf_sbumpc_Lambda {
+    pub this_: *mut streambuf,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct streambuf_sgetc_Lambda {
+    pub this_: *mut streambuf,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct streambuf_xsgetn_Lambda {
+    pub this_: *mut streambuf,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct streambuf_uflow_Lambda {
+    pub this_: *mut streambuf,
 }
 
 #[repr(C)]

@@ -4,13 +4,14 @@
 //
 // From src/compiler/zone-stats.cc, src/compiler/zone-stats.h
 
+use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_a6d55;
 use crate::lib::__algorithm::max::max_usize;
-use crate::src::copies::lib::__algorithm::find::find_9b78;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_Zone_ptr_ptr;
-use crate::src::copies::lib::__utility::pair::make_pair_Zone_ptr_ref_usize_ref;
-use crate::src::copies::lib::__utility::swap::swap_Zone_ptr;
-use crate::src::copies::lib::__vector::vector::{vector_StatsScope_ptr, vector_Zone_ptr};
-use crate::src::copies::lib::map::{__map_iterator_89b5, map_Zone_ptr_usize, op_ne___map_iterator_89b5_ref};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__tree::{__tree_iterator_cf5f, __tree_node_73f1};
+use crate::lib::__utility::pair::__Cr_make_pair_T_T_525_9be21;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::{vector_StatsScope_ptr, vector_Zone_ptr};
+use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_Zone_ptr_usize};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 
@@ -20,20 +21,22 @@ impl ZoneStats_StatsScope {
         map_Zone_ptr_usize::ctor(&raw mut (*this).initial_values_);
         (*this).total_allocated_bytes_at_start_ = ZoneStats::GetTotalAllocatedBytes(zone_stats);
         (*this).max_allocated_bytes_ = 0;
-        vector_StatsScope_ptr::push_back(&raw mut (*(*this).zone_stats_).stats_, &mut { this });
-        let range_1: *mut vector_Zone_ptr = &raw mut (*(*this).zone_stats_).zones_;
-        for zone in rt::values(vector_Zone_ptr::begin(range_1).__i_, vector_Zone_ptr::end(range_1).__i_) {
+        vector_StatsScope_ptr::__Cr_push_back_T_780bf(&raw mut (*(*this).zone_stats_).stats_, this);
+        for zone in rt::values(
+            vector_Zone_ptr::begin(&raw mut (*(*this).zone_stats_).zones_).__i_,
+            vector_Zone_ptr::end(&raw mut (*(*this).zone_stats_).zones_).__i_,
+        ) {
             let size = Zone::allocation_size(zone);
             map_Zone_ptr_usize::insert_pair_Zone_ptr_usize_0(
                 &raw mut (*this).initial_values_,
-                &mut make_pair_Zone_ptr_ref_usize_ref(zone, size),
+                &mut __Cr_make_pair_T_T_525_9be21::<*mut Zone, usize>(zone, size),
             );
         }
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        vector_StatsScope_ptr::pop_back(&raw mut (*(*this).zone_stats_).stats_);
-        map_Zone_ptr_usize::dtor(&raw mut (*this).initial_values_);
+        vector_StatsScope_ptr::__Cr_pop_back_a6347(&raw mut (*(*this).zone_stats_).stats_);
+        map_Zone_ptr_usize::__Cr_dtor_d75ed(&raw mut (*this).initial_values_);
     }
 
     pub unsafe fn GetMaxAllocatedBytes(this: *mut Self) -> usize {
@@ -42,13 +45,20 @@ impl ZoneStats_StatsScope {
 
     pub unsafe fn GetCurrentAllocatedBytes(this: *mut Self) -> usize {
         let mut total: usize = 0;
-        let range_1: *mut vector_Zone_ptr = &raw mut (*(*this).zone_stats_).zones_;
-        for zone in rt::values(vector_Zone_ptr::begin(range_1).__i_, vector_Zone_ptr::end(range_1).__i_) {
+        for zone in rt::values(
+            vector_Zone_ptr::begin(&raw mut (*(*this).zone_stats_).zones_).__i_,
+            vector_Zone_ptr::end(&raw mut (*(*this).zone_stats_).zones_).__i_,
+        ) {
             total = total.wrapping_add(Zone::allocation_size(zone));
             // Adjust for initial values.
-            let it = map_Zone_ptr_usize::find(&raw mut (*this).initial_values_, &raw const zone);
-            if op_ne___map_iterator_89b5_ref(it, map_Zone_ptr_usize::end(&raw mut (*this).initial_values_)) {
-                total = total.wrapping_sub((*__map_iterator_89b5::op_arrow(&raw const it)).second);
+            let it = map_Zone_ptr_usize::__Cr_find_T_395df(&raw mut (*this).initial_values_, &raw const zone);
+            if __Cr_op_ne_T_T_c0603::<*mut Zone, usize, __tree_node_73f1>(
+                it,
+                map_Zone_ptr_usize::end::<__tree_node_73f1>(&raw mut (*this).initial_values_),
+            ) {
+                total = total.wrapping_sub(
+                    (*__map_iterator::<__tree_iterator_cf5f>::__Cr_op_arrow_const_f7497(&raw const it)).second,
+                );
             }
         }
         total
@@ -63,9 +73,12 @@ impl ZoneStats_StatsScope {
         // Update max.
         (*this).max_allocated_bytes_ = (*this).max_allocated_bytes_.max(current_total);
         // Drop zone from initial value map.
-        let it = map_Zone_ptr_usize::find(&raw mut (*this).initial_values_, &raw const zone);
-        if op_ne___map_iterator_89b5_ref(it, map_Zone_ptr_usize::end(&raw mut (*this).initial_values_)) {
-            map_Zone_ptr_usize::erase(&raw mut (*this).initial_values_, it);
+        let it = map_Zone_ptr_usize::__Cr_find_T_395df(&raw mut (*this).initial_values_, &raw const zone);
+        if __Cr_op_ne_T_T_c0603::<*mut Zone, usize, __tree_node_73f1>(
+            it,
+            map_Zone_ptr_usize::end::<__tree_node_73f1>(&raw mut (*this).initial_values_),
+        ) {
+            map_Zone_ptr_usize::__Cr_erase_T_e90f1::<__tree_node_73f1>(&raw mut (*this).initial_values_, it);
         }
     }
 }
@@ -80,8 +93,8 @@ impl ZoneStats {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        vector_StatsScope_ptr::dtor(&raw mut (*this).stats_);
-        vector_Zone_ptr::dtor(&raw mut (*this).zones_);
+        vector_StatsScope_ptr::__Cr_dtor_6810b(&raw mut (*this).stats_);
+        vector_Zone_ptr::__Cr_dtor_6810b(&raw mut (*this).zones_);
     }
 
     pub unsafe fn GetMaxAllocatedBytes(this: *const Self) -> usize {
@@ -104,9 +117,9 @@ impl ZoneStats {
     }
 
     pub unsafe fn NewEmptyZone(this: *mut Self, zone_name: *const i8) -> *mut Zone {
-        let zone: *mut Zone = rt::operator_new(size_of::<Zone>()) as *mut Zone;
+        let zone = rt::operator_new(size_of::<Zone>()) as *mut Zone;
         Zone::ctor(zone, (*this).allocator_, zone_name);
-        vector_Zone_ptr::push_back(&raw mut (*this).zones_, &raw const zone);
+        vector_Zone_ptr::__Cr_push_back_T_7444b(&raw mut (*this).zones_, zone);
         zone
     }
 
@@ -122,12 +135,12 @@ impl ZoneStats {
             ZoneStats_StatsScope::ZoneReturned(stat_scope, zone);
         }
         // Remove from used.
-        let it = find_9b78(
+        let it = __Cr_find_T_T_T_232_a6d55::<Zone>(
             vector_Zone_ptr::begin(&raw mut (*this).zones_),
             vector_Zone_ptr::end(&raw mut (*this).zones_),
             &raw const zone,
         );
-        vector_Zone_ptr::erase(&raw mut (*this).zones_, __wrap_iter_const_Zone_ptr_ptr::new_Zone_ptr_ptr_0(it));
+        vector_Zone_ptr::__Cr_erase_T_95407(&raw mut (*this).zones_, __wrap_iter::<*const *mut Zone>::new_T_56(it));
         let v_1 = Zone::allocation_size(zone);
         (*this).total_deleted_bytes_ = (*this).total_deleted_bytes_.wrapping_add(v_1);
         if !zone.is_null() {
@@ -186,7 +199,7 @@ impl ZoneStats_Scope {
         (*this).zone_stats_ = (*other).zone_stats_;
         (*this).zone_ = std::ptr::null_mut::<Zone>();
         (*this).support_zone_compression_ = (*other).support_zone_compression_;
-        swap_Zone_ptr(&raw mut (*this).zone_, &raw mut (*other).zone_);
+        __Cr_swap_T_T_41_4e003::<*mut Zone>(&raw mut (*this).zone_, &raw mut (*other).zone_);
     }
 
     #[inline]

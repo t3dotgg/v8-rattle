@@ -46,32 +46,18 @@
 // From third_party/abseil-cpp/absl/random/distributions.h
 
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
-use crate::lib::third_party::abseil_cpp::absl::random::internal::distribution_caller::{
-    DistributionCaller_BitGen, DistributionCaller_BitGenRef,
-};
+use crate::lib::third_party::abseil_cpp::absl::random::internal::distribution_caller::DistributionCaller;
 use crate::lib::third_party::abseil_cpp::absl::random::internal::uniform_helper::{
     IntervalClosedClosedTag, IntervalClosedOpenTag, IntervalOpenClosedTag, is_uniform_range_valid_f64,
     is_uniform_range_valid_i32, is_uniform_range_valid_i8, is_uniform_range_valid_u16, is_uniform_range_valid_u32,
-    is_uniform_range_valid_u8, is_uniform_range_valid_usize, uniform_lower_bound_f64_IntervalClosedOpenTag,
-    uniform_lower_bound_f64_IntervalOpenClosedTag, uniform_lower_bound_i32_IntervalClosedClosedTag,
-    uniform_lower_bound_i32_IntervalClosedOpenTag, uniform_lower_bound_i32_IntervalOpenClosedTag,
-    uniform_lower_bound_i8_IntervalClosedClosedTag, uniform_lower_bound_i8_IntervalClosedOpenTag,
-    uniform_lower_bound_i8_IntervalOpenClosedTag, uniform_lower_bound_u16_IntervalClosedClosedTag,
-    uniform_lower_bound_u16_IntervalClosedOpenTag, uniform_lower_bound_u16_IntervalOpenClosedTag,
-    uniform_lower_bound_u32_IntervalClosedClosedTag, uniform_lower_bound_u32_IntervalClosedOpenTag,
-    uniform_lower_bound_u32_IntervalOpenClosedTag, uniform_lower_bound_u8_IntervalClosedClosedTag,
-    uniform_lower_bound_u8_IntervalClosedOpenTag, uniform_lower_bound_u8_IntervalOpenClosedTag,
-    uniform_lower_bound_usize_IntervalClosedClosedTag, uniform_lower_bound_usize_IntervalClosedOpenTag,
+    is_uniform_range_valid_u8, is_uniform_range_valid_usize, uniform_lower_bound,
+    uniform_lower_bound_f64_IntervalOpenClosedTag, uniform_lower_bound_i32_IntervalOpenClosedTag,
+    uniform_lower_bound_i8_IntervalOpenClosedTag, uniform_lower_bound_u16_IntervalOpenClosedTag,
+    uniform_lower_bound_u32_IntervalOpenClosedTag, uniform_lower_bound_u8_IntervalOpenClosedTag, uniform_upper_bound,
     uniform_upper_bound_f64_IntervalClosedOpenTag, uniform_upper_bound_f64_IntervalOpenClosedTag,
-    uniform_upper_bound_i32_IntervalClosedClosedTag, uniform_upper_bound_i32_IntervalClosedOpenTag,
-    uniform_upper_bound_i32_IntervalOpenClosedTag, uniform_upper_bound_i8_IntervalClosedClosedTag,
-    uniform_upper_bound_i8_IntervalClosedOpenTag, uniform_upper_bound_i8_IntervalOpenClosedTag,
-    uniform_upper_bound_u16_IntervalClosedClosedTag, uniform_upper_bound_u16_IntervalClosedOpenTag,
-    uniform_upper_bound_u16_IntervalOpenClosedTag, uniform_upper_bound_u32_IntervalClosedClosedTag,
-    uniform_upper_bound_u32_IntervalClosedOpenTag, uniform_upper_bound_u32_IntervalOpenClosedTag,
-    uniform_upper_bound_u8_IntervalClosedClosedTag, uniform_upper_bound_u8_IntervalClosedOpenTag,
-    uniform_upper_bound_u8_IntervalOpenClosedTag, uniform_upper_bound_usize_IntervalClosedClosedTag,
-    uniform_upper_bound_usize_IntervalClosedOpenTag,
+    uniform_upper_bound_i32_IntervalClosedOpenTag, uniform_upper_bound_i8_IntervalClosedOpenTag,
+    uniform_upper_bound_u16_IntervalClosedOpenTag, uniform_upper_bound_u32_IntervalClosedOpenTag,
+    uniform_upper_bound_u8_IntervalClosedOpenTag, uniform_upper_bound_usize_IntervalClosedOpenTag,
 };
 use crate::lib::third_party::abseil_cpp::absl::random::random::BitGen;
 
@@ -124,39 +110,39 @@ pub const IntervalOpenClosed: IntervalOpenClosedTag = IntervalOpenClosedTag { _e
 //   auto x = absl::Uniform<float>(bitgen, 0, 1);
 //
 pub unsafe fn Uniform_i8_5775(tag: IntervalClosedClosedTag, urbg: *mut BitGenRef, lo: i8, hi: i8) -> i8 {
-    let a = uniform_lower_bound_i8_IntervalClosedClosedTag(tag, lo, hi);
-    let b = uniform_upper_bound_i8_IntervalClosedClosedTag(tag, lo, hi);
+    let a = uniform_lower_bound::<IntervalClosedClosedTag, i8>(tag, lo, hi);
+    let b = uniform_upper_bound::<IntervalClosedClosedTag, i8>(tag, lo, hi);
     if !is_uniform_range_valid_i8(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_53ca(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_53ca(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_i8_79ee(tag: IntervalClosedOpenTag, urbg: *mut BitGenRef, lo: i8, hi: i8) -> i8 {
-    let a = uniform_lower_bound_i8_IntervalClosedOpenTag(tag, lo, hi);
+    let a = uniform_lower_bound::<IntervalClosedOpenTag, i8>(tag, lo, hi);
     let b = uniform_upper_bound_i8_IntervalClosedOpenTag(tag, lo, hi);
     if !is_uniform_range_valid_i8(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_333c(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_333c(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_i8_bf4f(tag: IntervalOpenClosedTag, urbg: *mut BitGenRef, lo: i8, hi: i8) -> i8 {
     let a = uniform_lower_bound_i8_IntervalOpenClosedTag(tag, lo, hi);
-    let b = uniform_upper_bound_i8_IntervalOpenClosedTag(tag, lo, hi);
+    let b = uniform_upper_bound::<IntervalOpenClosedTag, i8>(tag, lo, hi);
     if !is_uniform_range_valid_i8(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_86b2(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_86b2(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_f64_1e3e(tag: IntervalClosedOpenTag, urbg: *mut BitGenRef, lo: f64, hi: f64) -> f64 {
-    let a = uniform_lower_bound_f64_IntervalClosedOpenTag(tag, lo, hi);
+    let a = uniform_lower_bound::<IntervalClosedOpenTag, f64>(tag, lo, hi);
     let b = uniform_upper_bound_f64_IntervalClosedOpenTag(tag, lo, hi);
     if !is_uniform_range_valid_f64(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_0638(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_0638(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_f64_40d2(tag: IntervalOpenClosedTag, urbg: *mut BitGenRef, lo: f64, hi: f64) -> f64 {
@@ -165,124 +151,124 @@ pub unsafe fn Uniform_f64_40d2(tag: IntervalOpenClosedTag, urbg: *mut BitGenRef,
     if !is_uniform_range_valid_f64(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_8f80(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_8f80(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_i32_9d20(tag: IntervalClosedClosedTag, urbg: *mut BitGenRef, lo: i32, hi: i32) -> i32 {
-    let a = uniform_lower_bound_i32_IntervalClosedClosedTag(tag, lo, hi);
-    let b = uniform_upper_bound_i32_IntervalClosedClosedTag(tag, lo, hi);
+    let a = uniform_lower_bound::<IntervalClosedClosedTag, i32>(tag, lo, hi);
+    let b = uniform_upper_bound::<IntervalClosedClosedTag, i32>(tag, lo, hi);
     if !is_uniform_range_valid_i32(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_34b2(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_34b2(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_i32_5156(tag: IntervalClosedOpenTag, urbg: *mut BitGenRef, lo: i32, hi: i32) -> i32 {
-    let a = uniform_lower_bound_i32_IntervalClosedOpenTag(tag, lo, hi);
+    let a = uniform_lower_bound::<IntervalClosedOpenTag, i32>(tag, lo, hi);
     let b = uniform_upper_bound_i32_IntervalClosedOpenTag(tag, lo, hi);
     if !is_uniform_range_valid_i32(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_4872(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_4872(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_i32_f09d(tag: IntervalOpenClosedTag, urbg: *mut BitGenRef, lo: i32, hi: i32) -> i32 {
     let a = uniform_lower_bound_i32_IntervalOpenClosedTag(tag, lo, hi);
-    let b = uniform_upper_bound_i32_IntervalOpenClosedTag(tag, lo, hi);
+    let b = uniform_upper_bound::<IntervalOpenClosedTag, i32>(tag, lo, hi);
     if !is_uniform_range_valid_i32(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_6983(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_6983(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_u8_506e(tag: IntervalClosedClosedTag, urbg: *mut BitGenRef, lo: u8, hi: u8) -> u8 {
-    let a = uniform_lower_bound_u8_IntervalClosedClosedTag(tag, lo, hi);
-    let b = uniform_upper_bound_u8_IntervalClosedClosedTag(tag, lo, hi);
+    let a = uniform_lower_bound::<IntervalClosedClosedTag, u8>(tag, lo, hi);
+    let b = uniform_upper_bound::<IntervalClosedClosedTag, u8>(tag, lo, hi);
     if !is_uniform_range_valid_u8(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_0a68(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_0a68(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_u8_d103(tag: IntervalClosedOpenTag, urbg: *mut BitGenRef, lo: u8, hi: u8) -> u8 {
-    let a = uniform_lower_bound_u8_IntervalClosedOpenTag(tag, lo, hi);
+    let a = uniform_lower_bound::<IntervalClosedOpenTag, u8>(tag, lo, hi);
     let b = uniform_upper_bound_u8_IntervalClosedOpenTag(tag, lo, hi);
     if !is_uniform_range_valid_u8(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_41db(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_41db(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_u8_0590(tag: IntervalOpenClosedTag, urbg: *mut BitGenRef, lo: u8, hi: u8) -> u8 {
     let a = uniform_lower_bound_u8_IntervalOpenClosedTag(tag, lo, hi);
-    let b = uniform_upper_bound_u8_IntervalOpenClosedTag(tag, lo, hi);
+    let b = uniform_upper_bound::<IntervalOpenClosedTag, u8>(tag, lo, hi);
     if !is_uniform_range_valid_u8(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_9825(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_9825(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_u32_a270(tag: IntervalClosedClosedTag, urbg: *mut BitGenRef, lo: u32, hi: u32) -> u32 {
-    let a = uniform_lower_bound_u32_IntervalClosedClosedTag(tag, lo, hi);
-    let b = uniform_upper_bound_u32_IntervalClosedClosedTag(tag, lo, hi);
+    let a = uniform_lower_bound::<IntervalClosedClosedTag, u32>(tag, lo, hi);
+    let b = uniform_upper_bound::<IntervalClosedClosedTag, u32>(tag, lo, hi);
     if !is_uniform_range_valid_u32(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_a8ed(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_a8ed(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_u32_58d6(tag: IntervalClosedOpenTag, urbg: *mut BitGenRef, lo: u32, hi: u32) -> u32 {
-    let a = uniform_lower_bound_u32_IntervalClosedOpenTag(tag, lo, hi);
+    let a = uniform_lower_bound::<IntervalClosedOpenTag, u32>(tag, lo, hi);
     let b = uniform_upper_bound_u32_IntervalClosedOpenTag(tag, lo, hi);
     if !is_uniform_range_valid_u32(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_4a51(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_4a51(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_u32_4419(tag: IntervalOpenClosedTag, urbg: *mut BitGenRef, lo: u32, hi: u32) -> u32 {
     let a = uniform_lower_bound_u32_IntervalOpenClosedTag(tag, lo, hi);
-    let b = uniform_upper_bound_u32_IntervalOpenClosedTag(tag, lo, hi);
+    let b = uniform_upper_bound::<IntervalOpenClosedTag, u32>(tag, lo, hi);
     if !is_uniform_range_valid_u32(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_64f5(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_64f5(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_usize_1748(tag: IntervalClosedClosedTag, urbg: *mut BitGenRef, lo: usize, hi: usize) -> usize {
-    let a = uniform_lower_bound_usize_IntervalClosedClosedTag(tag, lo, hi);
-    let b = uniform_upper_bound_usize_IntervalClosedClosedTag(tag, lo, hi);
+    let a = uniform_lower_bound::<IntervalClosedClosedTag, usize>(tag, lo, hi);
+    let b = uniform_upper_bound::<IntervalClosedClosedTag, usize>(tag, lo, hi);
     if !is_uniform_range_valid_usize(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_6073(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_6073(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_u16_2120(tag: IntervalClosedClosedTag, urbg: *mut BitGenRef, lo: u16, hi: u16) -> u16 {
-    let a = uniform_lower_bound_u16_IntervalClosedClosedTag(tag, lo, hi);
-    let b = uniform_upper_bound_u16_IntervalClosedClosedTag(tag, lo, hi);
+    let a = uniform_lower_bound::<IntervalClosedClosedTag, u16>(tag, lo, hi);
+    let b = uniform_upper_bound::<IntervalClosedClosedTag, u16>(tag, lo, hi);
     if !is_uniform_range_valid_u16(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_e67b(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_e67b(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_u16_18be(tag: IntervalClosedOpenTag, urbg: *mut BitGenRef, lo: u16, hi: u16) -> u16 {
-    let a = uniform_lower_bound_u16_IntervalClosedOpenTag(tag, lo, hi);
+    let a = uniform_lower_bound::<IntervalClosedOpenTag, u16>(tag, lo, hi);
     let b = uniform_upper_bound_u16_IntervalClosedOpenTag(tag, lo, hi);
     if !is_uniform_range_valid_u16(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_4844(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_4844(urbg, tag, lo, hi)
 }
 
 pub unsafe fn Uniform_u16_f8c1(tag: IntervalOpenClosedTag, urbg: *mut BitGenRef, lo: u16, hi: u16) -> u16 {
     let a = uniform_lower_bound_u16_IntervalOpenClosedTag(tag, lo, hi);
-    let b = uniform_upper_bound_u16_IntervalOpenClosedTag(tag, lo, hi);
+    let b = uniform_upper_bound::<IntervalOpenClosedTag, u16>(tag, lo, hi);
     if !is_uniform_range_valid_u16(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_c0fe(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_c0fe(urbg, tag, lo, hi)
 }
 
 // absl::Uniform<T>(bitgen, lo, hi)
@@ -290,33 +276,33 @@ pub unsafe fn Uniform_u16_f8c1(tag: IntervalOpenClosedTag, urbg: *mut BitGenRef,
 // Overload of `Uniform()` using the default closed-open interval of [lo, hi),
 // and returning values of type `T`
 pub unsafe fn Uniform_f64_BitGenRef_ref(urbg: *mut BitGenRef, lo: f64, hi: f64) -> f64 {
-    let tag: IntervalClosedOpenTag = IntervalClosedOpen;
-    let a = uniform_lower_bound_f64_IntervalClosedOpenTag(tag, lo, hi);
+    let tag = IntervalClosedOpen;
+    let a = uniform_lower_bound::<IntervalClosedOpenTag, f64>(tag, lo, hi);
     let b = uniform_upper_bound_f64_IntervalClosedOpenTag(tag, lo, hi);
     if !is_uniform_range_valid_f64(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_e5a5(urbg, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_e5a5(urbg, lo, hi)
 }
 
 pub unsafe fn Uniform_i32_BitGenRef_ref(urbg: *mut BitGenRef, lo: i32, hi: i32) -> i32 {
-    let tag: IntervalClosedOpenTag = IntervalClosedOpen;
-    let a = uniform_lower_bound_i32_IntervalClosedOpenTag(tag, lo, hi);
+    let tag = IntervalClosedOpen;
+    let a = uniform_lower_bound::<IntervalClosedOpenTag, i32>(tag, lo, hi);
     let b = uniform_upper_bound_i32_IntervalClosedOpenTag(tag, lo, hi);
     if !is_uniform_range_valid_i32(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_e0b9(urbg, lo, hi)
+    DistributionCaller::<BitGenRef>::Call_e0b9(urbg, lo, hi)
 }
 
 pub unsafe fn Uniform_usize_BitGenRef_ref(urbg: *mut BitGenRef, lo: usize, hi: usize) -> usize {
-    let tag: IntervalClosedOpenTag = IntervalClosedOpen;
-    let a = uniform_lower_bound_usize_IntervalClosedOpenTag(tag, lo, hi);
+    let tag = IntervalClosedOpen;
+    let a = uniform_lower_bound::<IntervalClosedOpenTag, usize>(tag, lo, hi);
     let b = uniform_upper_bound_usize_IntervalClosedOpenTag(tag, lo, hi);
     if !is_uniform_range_valid_usize(a, b) {
         return lo;
     }
-    DistributionCaller_BitGenRef::Call_35ee(urbg, lo, hi)
+    DistributionCaller::<BitGenRef>::Call(urbg, lo, hi)
 }
 
 // absl::Uniform(bitgen, lo, hi)
@@ -325,13 +311,13 @@ pub unsafe fn Uniform_usize_BitGenRef_ref(urbg: *mut BitGenRef, lo: usize, hi: u
 // default closed-open interval of [lo, hi). Note that a compile-error will
 // result if the return type cannot be deduced correctly from the passed types.
 pub unsafe fn Uniform_void_BitGenRef_ref_u32_usize(urbg: *mut BitGenRef, lo: u32, hi: usize) -> usize {
-    let tag: IntervalClosedOpenTag = IntervalClosedOpen;
-    let a = uniform_lower_bound_usize_IntervalClosedOpenTag(tag, lo as usize, hi);
+    let tag = IntervalClosedOpen;
+    let a = uniform_lower_bound::<IntervalClosedOpenTag, usize>(tag, lo as usize, hi);
     let b = uniform_upper_bound_usize_IntervalClosedOpenTag(tag, lo as usize, hi);
     if !is_uniform_range_valid_usize(a, b) {
         return lo as usize;
     }
-    DistributionCaller_BitGenRef::Call_a1cd(urbg, lo as usize, hi)
+    DistributionCaller::<BitGenRef>::Call(urbg, lo as usize, hi)
 }
 
 // absl::Uniform<unsigned T>(bitgen)
@@ -339,7 +325,7 @@ pub unsafe fn Uniform_void_BitGenRef_ref_u32_usize(urbg: *mut BitGenRef, lo: u32
 // Overload of Uniform() using the minimum and maximum values of a given type
 // `T` (which must be unsigned), returning a value of type `unsigned T`
 pub unsafe fn Uniform_u32_BitGen_ref(urbg: *mut BitGen) -> u32 {
-    DistributionCaller_BitGen::Call_UniformDistributionWrapper_u32(urbg)
+    DistributionCaller::<BitGen>::Call_UniformDistributionWrapper_u32(urbg)
 }
 
 // -----------------------------------------------------------------------------
@@ -363,7 +349,7 @@ pub unsafe fn Uniform_u32_BitGen_ref(urbg: *mut BitGen) -> u32 {
 //   }
 //
 pub unsafe fn Bernoulli_BitGenRef_ref(urbg: *mut BitGenRef, p: f64) -> bool {
-    DistributionCaller_BitGenRef::Call_bernoulli_distribution_f64_ref(urbg, p)
+    DistributionCaller::<BitGenRef>::Call_bernoulli_distribution_f64_ref(urbg, p)
 }
 
 // -----------------------------------------------------------------------------
@@ -383,7 +369,7 @@ pub unsafe fn Bernoulli_BitGenRef_ref(urbg: *mut BitGenRef, p: f64) -> bool {
 //   int requests_per_minute = absl::Poisson<int>(bitgen, 3.2);
 //
 pub unsafe fn Poisson_i32_BitGenRef_ref(urbg: *mut BitGenRef, mean: f64) -> i32 {
-    DistributionCaller_BitGenRef::Call_poisson_distribution_f64_ref(urbg, mean)
+    DistributionCaller::<BitGenRef>::Call_poisson_distribution_f64_ref(urbg, mean)
 }
 
 // -----------------------------------------------------------------------------
@@ -404,9 +390,9 @@ pub unsafe fn Poisson_i32_BitGenRef_ref(urbg: *mut BitGenRef, mean: f64) -> i32 
 //   int term_rank = absl::Zipf<int>(bitgen);
 //
 pub unsafe fn Zipf_i32_BitGenRef_ref(urbg: *mut BitGenRef, hi: i32, q: f64, v: f64) -> i32 {
-    DistributionCaller_BitGenRef::Call_8871(urbg, hi, q, v)
+    DistributionCaller::<BitGenRef>::Call_8871(urbg, hi, q, v)
 }
 
 pub unsafe fn Zipf_usize_BitGenRef_ref(urbg: *mut BitGenRef, hi: usize, q: f64, v: f64) -> usize {
-    DistributionCaller_BitGenRef::Call_6aa4(urbg, hi, q, v)
+    DistributionCaller::<BitGenRef>::Call_6aa4(urbg, hi, q, v)
 }

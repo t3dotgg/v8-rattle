@@ -29,37 +29,37 @@
 
 use crate::instance_types;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_PersistentHandlesScope_0};
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::{vector_Handle_Object, vector_Type};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::common::globals::{allocation_type, new_js_object_type};
 use crate::src::compiler::js_heap_broker::{CurrentHeapBrokerScope, JSHeapBroker, JSHeapBrokerScopeForTesting};
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
-use crate::src::copies::lib::__utility::swap::swap_f64;
-use crate::src::copies::lib::__vector::vector::{vector_Handle_Object, vector_Type};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandleVector_Object, DirectHandle_Map, DirectHandle_Object, Handle_HeapNumber, Handle_Hole,
-    Handle_InternalizedString, Handle_JSArray, Handle_JSObject, Handle_Map, Handle_Object, Handle_Oddball, Handle_Smi,
-    Handle_String_,
-};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle_AllocationSite, kNullMaybeHandle};
+use crate::src::handles::handles::{DirectHandle, DirectHandleVector, Handle};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, kNullMaybeHandle};
 use crate::src::handles::persistent_handles::PersistentHandlesScope;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::numbers::conversions::IsMinusZero;
-use crate::src::objects::casting::Cast_HeapNumber_Object_Tagged;
+use crate::src::objects::allocation_site::AllocationSite;
+use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::IsHeapNumber;
+use crate::src::objects::hole::{Hole, TheHole, UninitializedHole};
+use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_objects::JSObject;
+use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::{Oddball, Undefined};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{
-    Tagged_HeapNumber, Tagged_InternalizedString, Tagged_JSArray, Tagged_JSObject, Tagged_Map, Tagged_Smi,
-    Tagged_String_,
-};
+use crate::src::objects::string::{InternalizedString, String_};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::lib::__optional::optional::optional_PersistentHandlesScope;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -173,11 +173,11 @@ pub struct Types {
     pub Integer: Type,
     pub types: vector_Type,
     pub values: vector_Handle_Object,
-    pub integers: DirectHandleVector_Object,
+    pub integers: DirectHandleVector<Object>,
     pub zone_: *mut Zone,
     pub js_heap_broker_: JSHeapBroker,
     pub js_heap_broker_scope_: JSHeapBrokerScopeForTesting,
-    pub persistent_scope_: optional_PersistentHandlesScope,
+    pub persistent_scope_: __Cr_optional_695cf<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>,
     pub current_broker_: CurrentHeapBrokerScope,
     pub rng_: *mut RandomNumberGenerator,
 }
@@ -294,234 +294,219 @@ impl Types {
         (*this).Integer = Type::new();
         (*this).types = vector_Type::new();
         (*this).values = vector_Handle_Object::new();
-        (*this).integers = DirectHandleVector_Object::new_Isolate(isolate);
+        (*this).integers = DirectHandleVector::<Object>::new_T::<Isolate>(isolate);
         (*this).zone_ = zone;
         JSHeapBroker::ctor(&raw mut (*this).js_heap_broker_, isolate, zone);
         (*this).js_heap_broker_scope_ =
             JSHeapBrokerScopeForTesting::new_Isolate_ptr(&raw mut (*this).js_heap_broker_, isolate, zone);
-        (*this).persistent_scope_ = optional_PersistentHandlesScope::new();
+        (*this).persistent_scope_ = __Cr_optional_695cf::<
+            PersistentHandlesScope,
+            __optional_move_base_PersistentHandlesScope_0,
+        >::__Cr_new_5e35f();
         _ = CurrentHeapBrokerScope::new(&raw mut (*this).js_heap_broker_);
         (*this).rng_ = rng;
         (*this).None_ = Type::None_();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).None_);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).None_);
         (*this).Negative31 = Type::Negative31();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Negative31);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Negative31);
         (*this).Null = Type::Null();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Null);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Null);
         (*this).Undefined = Type::Undefined();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Undefined);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Undefined);
         (*this).Boolean = Type::Boolean();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Boolean);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Boolean);
         (*this).Unsigned30 = Type::Unsigned30();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Unsigned30);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Unsigned30);
         (*this).MinusZero = Type::MinusZero();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).MinusZero);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).MinusZero);
         (*this).NaN = Type::NaN();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NaN);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NaN);
         (*this).Symbol = Type::Symbol();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Symbol);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Symbol);
         (*this).InternalizedString = Type::InternalizedString();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).InternalizedString);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).InternalizedString);
         (*this).OtherCallable = Type::OtherCallable();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).OtherCallable);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherCallable);
         (*this).OtherObject = Type::OtherObject();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).OtherObject);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherObject);
         (*this).OtherUndetectable = Type::OtherUndetectable();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).OtherUndetectable);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherUndetectable);
         (*this).CallableProxy = Type::CallableProxy();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).CallableProxy);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).CallableProxy);
         (*this).OtherProxy = Type::OtherProxy();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).OtherProxy);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherProxy);
         (*this).CallableFunction = Type::CallableFunction();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).CallableFunction);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).CallableFunction);
         (*this).ClassConstructor = Type::ClassConstructor();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).ClassConstructor);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).ClassConstructor);
         (*this).BoundFunction = Type::BoundFunction();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).BoundFunction);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).BoundFunction);
         (*this).OtherInternal = Type::OtherInternal();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).OtherInternal);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherInternal);
         (*this).ExternalPointer = Type::ExternalPointer();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).ExternalPointer);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).ExternalPointer);
         (*this).Array = Type::Array();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Array);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Array);
         (*this).UnsignedBigInt63 = Type::UnsignedBigInt63();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).UnsignedBigInt63);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).UnsignedBigInt63);
         (*this).OtherUnsignedBigInt64 = Type::OtherUnsignedBigInt64();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).OtherUnsignedBigInt64);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherUnsignedBigInt64);
         (*this).NegativeBigInt63 = Type::NegativeBigInt63();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NegativeBigInt63);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NegativeBigInt63);
         (*this).OtherBigInt = Type::OtherBigInt();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).OtherBigInt);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherBigInt);
         (*this).WasmObject = Type::WasmObject();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).WasmObject);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).WasmObject);
         (*this).SandboxedPointer = Type::SandboxedPointer();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).SandboxedPointer);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).SandboxedPointer);
         (*this).Machine = Type::Machine();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Machine);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Machine);
         (*this).Hole = Type::Hole();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Hole);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Hole);
         (*this).StringWrapper = Type::StringWrapper();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).StringWrapper);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).StringWrapper);
         (*this).TypedArray = Type::TypedArray();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).TypedArray);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).TypedArray);
         (*this).Signed31 = Type::Signed31();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Signed31);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Signed31);
         (*this).Signed32 = Type::Signed32();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Signed32);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Signed32);
         (*this).Signed32OrMinusZero = Type::Signed32OrMinusZero();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Signed32OrMinusZero);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Signed32OrMinusZero);
         (*this).Signed32OrMinusZeroOrNaN = Type::Signed32OrMinusZeroOrNaN();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Signed32OrMinusZeroOrNaN);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Signed32OrMinusZeroOrNaN);
         (*this).Negative32 = Type::Negative32();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Negative32);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Negative32);
         (*this).Unsigned31 = Type::Unsigned31();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Unsigned31);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Unsigned31);
         (*this).Unsigned32 = Type::Unsigned32();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Unsigned32);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Unsigned32);
         (*this).Unsigned32OrMinusZero = Type::Unsigned32OrMinusZero();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Unsigned32OrMinusZero);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Unsigned32OrMinusZero);
         (*this).Unsigned32OrMinusZeroOrNaN = Type::Unsigned32OrMinusZeroOrNaN();
-        vector_Type::__Cr_push_back_Type_ref_168b0(
-            &raw mut (*this).types,
-            &raw const (*this).Unsigned32OrMinusZeroOrNaN,
-        );
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Unsigned32OrMinusZeroOrNaN);
         (*this).Integral32 = Type::Integral32();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Integral32);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Integral32);
         (*this).Integral32OrMinusZero = Type::Integral32OrMinusZero();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Integral32OrMinusZero);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Integral32OrMinusZero);
         (*this).Integral32OrMinusZeroOrNaN = Type::Integral32OrMinusZeroOrNaN();
-        vector_Type::__Cr_push_back_Type_ref_168b0(
-            &raw mut (*this).types,
-            &raw const (*this).Integral32OrMinusZeroOrNaN,
-        );
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Integral32OrMinusZeroOrNaN);
         (*this).PlainNumber = Type::PlainNumber();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).PlainNumber);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).PlainNumber);
         (*this).OrderedNumber = Type::OrderedNumber();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).OrderedNumber);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OrderedNumber);
         (*this).MinusZeroOrNaN = Type::MinusZeroOrNaN();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).MinusZeroOrNaN);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).MinusZeroOrNaN);
         (*this).Number = Type::Number();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Number);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Number);
         (*this).SignedBigInt64 = Type::SignedBigInt64();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).SignedBigInt64);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).SignedBigInt64);
         (*this).UnsignedBigInt64 = Type::UnsignedBigInt64();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).UnsignedBigInt64);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).UnsignedBigInt64);
         (*this).BigInt = Type::BigInt();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).BigInt);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).BigInt);
         (*this).Numeric = Type::Numeric();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Numeric);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Numeric);
         (*this).String_ = Type::String_();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).String_);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).String_);
         (*this).StringOrStringWrapper = Type::StringOrStringWrapper();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).StringOrStringWrapper);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).StringOrStringWrapper);
         (*this).UniqueName = Type::UniqueName();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).UniqueName);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).UniqueName);
         (*this).Name = Type::Name();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Name);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Name);
         (*this).InternalizedStringOrNull = Type::InternalizedStringOrNull();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).InternalizedStringOrNull);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).InternalizedStringOrNull);
         (*this).BooleanOrNumber = Type::BooleanOrNumber();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).BooleanOrNumber);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).BooleanOrNumber);
         (*this).BooleanOrNullOrNumber = Type::BooleanOrNullOrNumber();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).BooleanOrNullOrNumber);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).BooleanOrNullOrNumber);
         (*this).BooleanOrNullOrUndefined = Type::BooleanOrNullOrUndefined();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).BooleanOrNullOrUndefined);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).BooleanOrNullOrUndefined);
         (*this).NullOrNumber = Type::NullOrNumber();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NullOrNumber);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NullOrNumber);
         (*this).NullOrUndefined = Type::NullOrUndefined();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NullOrUndefined);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NullOrUndefined);
         (*this).Undetectable = Type::Undetectable();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Undetectable);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Undetectable);
         (*this).NumberOrHole = Type::NumberOrHole();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NumberOrHole);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NumberOrHole);
         (*this).NumberOrOddball = Type::NumberOrOddball();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NumberOrOddball);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NumberOrOddball);
         (*this).NumberOrOddballOrHole = Type::NumberOrOddballOrHole();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NumberOrOddballOrHole);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NumberOrOddballOrHole);
         (*this).NumericOrString = Type::NumericOrString();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NumericOrString);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NumericOrString);
         (*this).NumberOrUndefined = Type::NumberOrUndefined();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NumberOrUndefined);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NumberOrUndefined);
         (*this).NumberOrUndefinedOrHole = Type::NumberOrUndefinedOrHole();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NumberOrUndefinedOrHole);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NumberOrUndefinedOrHole);
         (*this).PlainPrimitive = Type::PlainPrimitive();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).PlainPrimitive);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).PlainPrimitive);
         (*this).NonBigIntPrimitive = Type::NonBigIntPrimitive();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NonBigIntPrimitive);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NonBigIntPrimitive);
         (*this).Primitive = Type::Primitive();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Primitive);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Primitive);
         (*this).OtherUndetectableOrUndefined = Type::OtherUndetectableOrUndefined();
-        vector_Type::__Cr_push_back_Type_ref_168b0(
-            &raw mut (*this).types,
-            &raw const (*this).OtherUndetectableOrUndefined,
-        );
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherUndetectableOrUndefined);
         (*this).Proxy = Type::Proxy();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Proxy);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Proxy);
         (*this).ArrayOrOtherObject = Type::ArrayOrOtherObject();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).ArrayOrOtherObject);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).ArrayOrOtherObject);
         (*this).ArrayOrProxy = Type::ArrayOrProxy();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).ArrayOrProxy);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).ArrayOrProxy);
         (*this).StringWrapperOrOtherObject = Type::StringWrapperOrOtherObject();
-        vector_Type::__Cr_push_back_Type_ref_168b0(
-            &raw mut (*this).types,
-            &raw const (*this).StringWrapperOrOtherObject,
-        );
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).StringWrapperOrOtherObject);
         (*this).Function = Type::Function();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Function);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Function);
         (*this).DetectableCallable = Type::DetectableCallable();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).DetectableCallable);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).DetectableCallable);
         (*this).Callable = Type::Callable();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Callable);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Callable);
         (*this).NonCallable = Type::NonCallable();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NonCallable);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NonCallable);
         (*this).NonCallableOrNull = Type::NonCallableOrNull();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NonCallableOrNull);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NonCallableOrNull);
         (*this).DetectableObject = Type::DetectableObject();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).DetectableObject);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).DetectableObject);
         (*this).DetectableReceiver = Type::DetectableReceiver();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).DetectableReceiver);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).DetectableReceiver);
         (*this).DetectableReceiverOrNull = Type::DetectableReceiverOrNull();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).DetectableReceiverOrNull);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).DetectableReceiverOrNull);
         (*this).Object = Type::Object();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Object);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Object);
         (*this).Receiver = Type::Receiver();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Receiver);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Receiver);
         (*this).ReceiverOrUndefined = Type::ReceiverOrUndefined();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).ReceiverOrUndefined);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).ReceiverOrUndefined);
         (*this).ReceiverOrNull = Type::ReceiverOrNull();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).ReceiverOrNull);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).ReceiverOrNull);
         (*this).ReceiverOrNullOrUndefined = Type::ReceiverOrNullOrUndefined();
-        vector_Type::__Cr_push_back_Type_ref_168b0(
-            &raw mut (*this).types,
-            &raw const (*this).ReceiverOrNullOrUndefined,
-        );
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).ReceiverOrNullOrUndefined);
         (*this).SymbolOrReceiver = Type::SymbolOrReceiver();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).SymbolOrReceiver);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).SymbolOrReceiver);
         (*this).StringOrReceiver = Type::StringOrReceiver();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).StringOrReceiver);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).StringOrReceiver);
         (*this).Unique = Type::Unique();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Unique);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Unique);
         (*this).Internal = Type::Internal();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Internal);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Internal);
         (*this).NonInternal = Type::NonInternal();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NonInternal);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NonInternal);
         (*this).NonBigInt = Type::NonBigInt();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NonBigInt);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NonBigInt);
         (*this).NonNumber = Type::NonNumber();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).NonNumber);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NonNumber);
         (*this).StringOrOddball = Type::StringOrOddball();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).StringOrOddball);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).StringOrOddball);
         (*this).Any = Type::Any();
-        vector_Type::__Cr_push_back_Type_ref_168b0(&raw mut (*this).types, &raw const (*this).Any);
+        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Any);
         if !PersistentHandlesScope::IsActive(isolate) {
-            optional_PersistentHandlesScope::emplace_Isolate_ptr_ref_0(
-                &raw mut (*this).persistent_scope_,
-                &raw mut isolate,
-            );
+            __Cr_optional_695cf::<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>::__Cr_emplace_Isolate_ptr_ref_467_c744d(&raw mut (*this).persistent_scope_, &raw mut isolate);
         }
         (*this).SignedSmall = Type::SignedSmall();
         (*this).UnsignedSmall = Type::UnsignedSmall();
-        let object_map = DirectHandle_Map::new_Map(Self::CanonicalHandle_Map(
+        let object_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Self::CanonicalHandle_253::<Map>(
             this,
             Factory::NewContextfulMapForCurrentContext(
                 Isolate::factory(isolate),
@@ -533,123 +518,167 @@ impl Types {
             ),
         ));
         let smi = Self::CanonicalHandle_Smi(this, Smi::FromInt(666));
-        let boxed_smi = Self::CanonicalHandle_HeapNumber(
+        let boxed_smi = Self::CanonicalHandle_253::<HeapNumber>(
             this,
-            FactoryBase_Factory::NewHeapNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, 666.0),
+            FactoryBase::<Factory>::NewHeapNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 666.0),
         );
-        let signed32 = Self::CanonicalHandle_HeapNumber(
+        let signed32 = Self::CanonicalHandle_253::<HeapNumber>(
             this,
-            FactoryBase_Factory::NewHeapNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, 1073741824.0),
+            FactoryBase::<Factory>::NewHeapNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                1073741824.0,
+            ),
         );
-        let float1 = Self::CanonicalHandle_HeapNumber(
+        let float1 = Self::CanonicalHandle_253::<HeapNumber>(
             this,
-            FactoryBase_Factory::NewHeapNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, 1.53),
+            FactoryBase::<Factory>::NewHeapNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 1.53),
         );
-        let float2 = Self::CanonicalHandle_HeapNumber(
+        let float2 = Self::CanonicalHandle_253::<HeapNumber>(
             this,
-            FactoryBase_Factory::NewHeapNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, 0.53),
+            FactoryBase::<Factory>::NewHeapNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 0.53),
         );
         // float3 is identical to float1 in order to test that OtherNumberConstant
         // types are equal by double value and not by handle pointer value.
-        let float3 = Self::CanonicalHandle_HeapNumber(
+        let float3 = Self::CanonicalHandle_253::<HeapNumber>(
             this,
-            FactoryBase_Factory::NewHeapNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, 1.53),
+            FactoryBase::<Factory>::NewHeapNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 1.53),
         );
-        let object1 = Self::CanonicalHandle_JSObject(
-            this,
-            Factory::NewJSObjectFromMap(
-                Isolate::factory(isolate),
-                object_map,
-                allocation_type::kYoung,
-                MaybeDirectHandle_AllocationSite::new_NullMaybeHandleType(kNullMaybeHandle),
-                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-            ),
-        );
-        let object2 = Self::CanonicalHandle_JSObject(
+        let object1 = Self::CanonicalHandle_253::<JSObject>(
             this,
             Factory::NewJSObjectFromMap(
                 Isolate::factory(isolate),
                 object_map,
                 allocation_type::kYoung,
-                MaybeDirectHandle_AllocationSite::new_NullMaybeHandleType(kNullMaybeHandle),
+                MaybeDirectHandle::<AllocationSite>::new_NullMaybeHandleType(kNullMaybeHandle),
                 new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
             ),
         );
-        let array = Self::CanonicalHandle_JSArray(
+        let object2 = Self::CanonicalHandle_253::<JSObject>(
+            this,
+            Factory::NewJSObjectFromMap(
+                Isolate::factory(isolate),
+                object_map,
+                allocation_type::kYoung,
+                MaybeDirectHandle::<AllocationSite>::new_NullMaybeHandleType(kNullMaybeHandle),
+                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+            ),
+        );
+        let array = Self::CanonicalHandle_253::<JSArray>(
             this,
             Factory::NewJSArray(Isolate::factory(isolate), 20, TERMINAL_FAST_ELEMENTS_KIND, allocation_type::kYoung),
         );
-        let uninitialized = Handle_Hole::new_UninitializedHole(FactoryBase_Factory::uninitialized_value(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        ));
-        let undefined = Handle_Oddball::new_Undefined(FactoryBase_Factory::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        ));
-        let nan = FactoryBase_Factory::nan_value(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let the_hole_value = Handle_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        ));
+        let uninitialized =
+            Handle::<Hole>::new_T_172::<UninitializedHole>(FactoryBase::<Factory>::internal_uninitialized_value_c9595(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            ));
+        let undefined =
+            Handle::<Oddball>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            ));
+        let nan =
+            FactoryBase::<Factory>::internal_nan_value_cf2f3(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let the_hole_value =
+            Handle::<Hole>::new_T_172::<TheHole>(FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            ));
         (*this).SmiConstant = Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
             Self::js_heap_broker(this),
-            Handle_Object::new_Smi(smi),
+            Handle::<Object>::new_T_172::<Smi>(smi),
             zone,
         );
-        (*this).Signed32Constant = Type::Constant(HeapNumber::value(signed32.op_arrow().op_arrow()), zone);
+        (*this).Signed32Constant =
+            Type::Constant(HeapNumber::value(signed32.internal_op_arrow_const_e867b().op_arrow()), zone);
         (*this).ObjectConstant1 = Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
             Self::js_heap_broker(this),
-            Handle_Object::new_JSObject(object1),
+            Handle::<Object>::new_T_172::<JSObject>(object1),
             zone,
         );
         (*this).ObjectConstant2 = Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
             Self::js_heap_broker(this),
-            Handle_Object::new_JSObject(object2),
+            Handle::<Object>::new_T_172::<JSObject>(object2),
             zone,
         );
         (*this).ArrayConstant = Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
             Self::js_heap_broker(this),
-            Handle_Object::new_JSArray(array),
+            Handle::<Object>::new_T_172::<JSArray>(array),
             zone,
         );
         (*this).UninitializedConstant = Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
             Self::js_heap_broker(this),
-            Handle_Object::new_Hole(uninitialized),
+            Handle::<Object>::new_T_172::<Hole>(uninitialized),
             zone,
         );
-        vector_Handle_Object::push_back(&raw mut (*this).values, &mut Handle_Object::new_Smi(smi));
-        vector_Handle_Object::push_back(&raw mut (*this).values, &mut Handle_Object::new_HeapNumber(boxed_smi));
-        vector_Handle_Object::push_back(&raw mut (*this).values, &mut Handle_Object::new_HeapNumber(signed32));
-        vector_Handle_Object::push_back(&raw mut (*this).values, &mut Handle_Object::new_JSObject(object1));
-        vector_Handle_Object::push_back(&raw mut (*this).values, &mut Handle_Object::new_JSObject(object2));
-        vector_Handle_Object::push_back(&raw mut (*this).values, &mut Handle_Object::new_JSArray(array));
-        vector_Handle_Object::push_back(&raw mut (*this).values, &mut Handle_Object::new_Hole(uninitialized));
-        vector_Handle_Object::push_back(&raw mut (*this).values, &mut Handle_Object::new_Oddball(undefined));
-        vector_Handle_Object::push_back(&raw mut (*this).values, &mut Handle_Object::new_HeapNumber(nan));
-        vector_Handle_Object::push_back(&raw mut (*this).values, &mut Handle_Object::new_Hole(the_hole_value));
-        vector_Handle_Object::push_back(&raw mut (*this).values, &mut Handle_Object::new_HeapNumber(float1));
-        vector_Handle_Object::push_back(&raw mut (*this).values, &mut Handle_Object::new_HeapNumber(float2));
-        vector_Handle_Object::push_back(&raw mut (*this).values, &mut Handle_Object::new_HeapNumber(float3));
-        vector_Handle_Object::push_back(
+        vector_Handle_Object::__Cr_push_back_T_780bf(&raw mut (*this).values, Handle::<Object>::new_T_172::<Smi>(smi));
+        vector_Handle_Object::__Cr_push_back_T_780bf(
             &raw mut (*this).values,
-            &mut Handle_Object::new_InternalizedString(FactoryBase_Factory::empty_string(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            Handle::<Object>::new_T_172::<HeapNumber>(boxed_smi),
+        );
+        vector_Handle_Object::__Cr_push_back_T_780bf(
+            &raw mut (*this).values,
+            Handle::<Object>::new_T_172::<HeapNumber>(signed32),
+        );
+        vector_Handle_Object::__Cr_push_back_T_780bf(
+            &raw mut (*this).values,
+            Handle::<Object>::new_T_172::<JSObject>(object1),
+        );
+        vector_Handle_Object::__Cr_push_back_T_780bf(
+            &raw mut (*this).values,
+            Handle::<Object>::new_T_172::<JSObject>(object2),
+        );
+        vector_Handle_Object::__Cr_push_back_T_780bf(
+            &raw mut (*this).values,
+            Handle::<Object>::new_T_172::<JSArray>(array),
+        );
+        vector_Handle_Object::__Cr_push_back_T_780bf(
+            &raw mut (*this).values,
+            Handle::<Object>::new_T_172::<Hole>(uninitialized),
+        );
+        vector_Handle_Object::__Cr_push_back_T_780bf(
+            &raw mut (*this).values,
+            Handle::<Object>::new_T_172::<Oddball>(undefined),
+        );
+        vector_Handle_Object::__Cr_push_back_T_780bf(
+            &raw mut (*this).values,
+            Handle::<Object>::new_T_172::<HeapNumber>(nan),
+        );
+        vector_Handle_Object::__Cr_push_back_T_780bf(
+            &raw mut (*this).values,
+            Handle::<Object>::new_T_172::<Hole>(the_hole_value),
+        );
+        vector_Handle_Object::__Cr_push_back_T_780bf(
+            &raw mut (*this).values,
+            Handle::<Object>::new_T_172::<HeapNumber>(float1),
+        );
+        vector_Handle_Object::__Cr_push_back_T_780bf(
+            &raw mut (*this).values,
+            Handle::<Object>::new_T_172::<HeapNumber>(float2),
+        );
+        vector_Handle_Object::__Cr_push_back_T_780bf(
+            &raw mut (*this).values,
+            Handle::<Object>::new_T_172::<HeapNumber>(float3),
+        );
+        vector_Handle_Object::__Cr_push_back_T_780bf(
+            &raw mut (*this).values,
+            Handle::<Object>::new_T_172::<InternalizedString>(FactoryBase::<Factory>::internal_empty_string_2ea47(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
         );
-        vector_Handle_Object::push_back(
+        vector_Handle_Object::__Cr_push_back_T_780bf(
             &raw mut (*this).values,
-            &mut Handle_Object::new_String_(Self::CanonicalHandle_String_(
+            Handle::<Object>::new_T_172::<String_>(Self::CanonicalHandle_253::<String_>(
                 this,
-                Factory::NewStringFromStaticChars_46(
+                Factory::NewStringFromStaticChars::<46>(
                     Isolate::factory(isolate),
                     c"I'm a little string value, short and stout...".as_ptr() as *const [i8; 46],
                     allocation_type::kYoung,
                 ),
             )),
         );
-        vector_Handle_Object::push_back(
+        vector_Handle_Object::__Cr_push_back_T_780bf(
             &raw mut (*this).values,
-            &mut Handle_Object::new_String_(Self::CanonicalHandle_String_(
+            Handle::<Object>::new_T_172::<String_>(Self::CanonicalHandle_253::<String_>(
                 this,
-                Factory::NewStringFromStaticChars_53(
+                Factory::NewStringFromStaticChars::<53>(
                     Isolate::factory(isolate),
                     c"Ask not for whom the typer types; it types for thee.".as_ptr() as *const [i8; 53],
                     allocation_type::kYoung,
@@ -660,86 +689,94 @@ impl Types {
             vector_Handle_Object::begin(&raw mut (*this).values).__i_,
             vector_Handle_Object::end(&raw mut (*this).values).__i_,
         ) {
-            vector_Type::__Cr_push_back_Type_ref_f3aa6(
+            vector_Type::__Cr_push_back_T_780bf(
                 &raw mut (*this).types,
-                &mut Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(Self::js_heap_broker(this), obj, zone),
+                Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(Self::js_heap_broker(this), obj, zone),
             );
         }
-        DirectHandleVector_Object::push_back(
+        DirectHandleVector::<Object>::push_back(
             &raw mut (*this).integers,
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 -f64::INFINITY,
             )),
         );
-        DirectHandleVector_Object::push_back(
+        DirectHandleVector::<Object>::push_back(
             &raw mut (*this).integers,
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 f64::INFINITY,
             )),
         );
-        DirectHandleVector_Object::push_back(
+        DirectHandleVector::<Object>::push_back(
             &raw mut (*this).integers,
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 RandomNumberGenerator::NextInt_i32((*this).rng_, 10).wrapping_neg() as f64,
             )),
         );
-        DirectHandleVector_Object::push_back(
+        DirectHandleVector::<Object>::push_back(
             &raw mut (*this).integers,
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 RandomNumberGenerator::NextInt_i32((*this).rng_, 10) as f64,
             )),
         );
         for _ in 0..10i32 {
             let mut x = RandomNumberGenerator::NextInt((*this).rng_) as f64;
-            DirectHandleVector_Object::push_back(
+            DirectHandleVector::<Object>::push_back(
                 &raw mut (*this).integers,
-                DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                    x,
-                )),
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
+                    FactoryBase::<Factory>::NewNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, x),
+                ),
             );
             x *= RandomNumberGenerator::NextInt((*this).rng_) as f64;
             if !IsMinusZero(x) {
-                DirectHandleVector_Object::push_back(
+                DirectHandleVector::<Object>::push_back(
                     &raw mut (*this).integers,
-                    DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                        x,
-                    )),
+                    DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
+                        FactoryBase::<Factory>::NewNumber::<0>(
+                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                            x,
+                        ),
+                    ),
                 );
             }
         }
         (*this).Integer = Type::Range_f64(-f64::INFINITY, f64::INFINITY, zone);
         for _ in 0..30i32 {
-            vector_Type::__Cr_push_back_Type_ref_f3aa6(&raw mut (*this).types, &mut Self::Fuzz(this, 4));
+            vector_Type::__Cr_push_back_T_780bf(&raw mut (*this).types, Self::Fuzz(this, 4));
         }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        if optional_PersistentHandlesScope::to_bool(&raw const (*this).persistent_scope_) {
-            &mut rt::scoped(PersistentHandlesScope::Detach(optional_PersistentHandlesScope::op_arrow(
-                &raw mut (*this).persistent_scope_,
-            )))
-            .0 as *mut unique_ptr_PersistentHandles;
+        if __Cr_optional_695cf::<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>::__Cr_to_bool_const_a5a8d(&raw const (*this).persistent_scope_) {
+            &mut rt::scoped(PersistentHandlesScope::Detach(__Cr_optional_695cf::<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>::__Cr_op_arrow_85e75(&raw mut (*this).persistent_scope_))).0 as *mut unique_ptr_PersistentHandles;
         }
-        optional_PersistentHandlesScope::dtor(&raw mut (*this).persistent_scope_);
+        __Cr_optional_695cf::<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>::__Cr_dtor_36724(
+            &raw mut (*this).persistent_scope_,
+        );
         JSHeapBrokerScopeForTesting::dtor(&raw mut (*this).js_heap_broker_scope_);
         JSHeapBroker::dtor(&raw mut (*this).js_heap_broker_);
-        DirectHandleVector_Object::dtor(&raw mut (*this).integers);
-        vector_Handle_Object::dtor(&raw mut (*this).values);
-        vector_Type::dtor(&raw mut (*this).types);
+        DirectHandleVector::<Object>::dtor(&raw mut (*this).integers);
+        vector_Handle_Object::__Cr_dtor_6810b(&raw mut (*this).values);
+        vector_Type::__Cr_dtor_6810b(&raw mut (*this).types);
     }
 
     #[inline]
     pub unsafe fn Constant(this: *mut Self, value: f64) -> Type { Type::Constant(value, (*this).zone_) }
 
     #[inline]
-    pub unsafe fn Constant_Handle_Object(this: *mut Self, value: Handle_Object) -> Type {
+    pub unsafe fn Constant_Handle_Object(this: *mut Self, value: Handle<Object>) -> Type {
         Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(Self::js_heap_broker(this), value, (*this).zone_)
     }
 
@@ -1948,11 +1985,15 @@ impl Types {
                     (*this).rng_,
                     vector_Handle_Object::size(&raw const (*this).values) as i32,
                 );
-                if IsHeapNumber((*vector_Handle_Object::op_index(&raw mut (*this).values, i as usize)).op_deref()) {
+                if IsHeapNumber(
+                    (*vector_Handle_Object::op_index(&raw mut (*this).values, i as usize))
+                        .internal_op_deref_const_2e33d(),
+                ) {
                     return Type::Constant(
                         HeapNumber::value(
-                            Cast_HeapNumber_Object_Tagged(
-                                (*vector_Handle_Object::op_index(&raw mut (*this).values, i as usize)).op_deref(),
+                            internal_Cast_Tagged_Object_SourceLocation_520_19179::<HeapNumber>(
+                                (*vector_Handle_Object::op_index(&raw mut (*this).values, i as usize))
+                                    .internal_op_deref_const_2e33d(),
                                 SourceLocation::CurrentIfDebug(),
                             )
                             .op_arrow(),
@@ -1969,20 +2010,22 @@ impl Types {
             2 => {
                 let mut i = RandomNumberGenerator::NextInt_i32(
                     (*this).rng_,
-                    DirectHandleVector_Object::size(&raw const (*this).integers) as i32,
+                    DirectHandleVector::<Object>::size(&raw const (*this).integers) as i32,
                 );
                 let mut j = RandomNumberGenerator::NextInt_i32(
                     (*this).rng_,
-                    DirectHandleVector_Object::size(&raw const (*this).integers) as i32,
+                    DirectHandleVector::<Object>::size(&raw const (*this).integers) as i32,
                 );
                 let mut min = Object::NumberValue_Tagged_Object(
-                    (*DirectHandleVector_Object::op_index(&raw mut (*this).integers, i as usize)).op_deref(),
+                    (*DirectHandleVector::<Object>::op_index(&raw mut (*this).integers, i as usize))
+                        .internal_op_deref_const_1a7e3(),
                 );
                 let mut max = Object::NumberValue_Tagged_Object(
-                    (*DirectHandleVector_Object::op_index(&raw mut (*this).integers, j as usize)).op_deref(),
+                    (*DirectHandleVector::<Object>::op_index(&raw mut (*this).integers, j as usize))
+                        .internal_op_deref_const_1a7e3(),
                 );
                 if min > max {
-                    swap_f64(&raw mut min, &raw mut max);
+                    __Cr_swap_T_T_41_4e003::<f64>(&raw mut min, &raw mut max);
                 }
                 Type::Range_f64(min, max, (*this).zone_)
             }
@@ -2002,79 +2045,20 @@ impl Types {
     pub unsafe fn js_heap_broker(this: *mut Self) -> *mut JSHeapBroker { &raw mut (*this).js_heap_broker_ }
 
     #[inline]
-    pub unsafe fn CanonicalHandle_HeapNumber_Tagged_HeapNumber(
+    pub unsafe fn CanonicalHandle<T: Copy>(
         this: *mut Self,
-        object: Tagged_HeapNumber,
-    ) -> Handle_HeapNumber {
-        JSHeapBroker::CanonicalPersistentHandle_HeapNumber_Tagged_HeapNumber(&raw mut (*this).js_heap_broker_, object)
+        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    ) -> Handle<T> {
+        JSHeapBroker::compiler_CanonicalPersistentHandle_T_293_084a3::<T>(&raw mut (*this).js_heap_broker_, object)
     }
 
     #[inline]
-    pub unsafe fn CanonicalHandle_InternalizedString_Tagged_InternalizedString(
-        this: *mut Self,
-        object: Tagged_InternalizedString,
-    ) -> Handle_InternalizedString {
-        JSHeapBroker::CanonicalPersistentHandle_InternalizedString(&raw mut (*this).js_heap_broker_, object)
+    pub unsafe fn CanonicalHandle_253<T: Copy>(this: *mut Self, handle: Handle<T>) -> Handle<T> {
+        Self::CanonicalHandle::<T>(this, handle.internal_op_deref_const_a21ff())
     }
 
     #[inline]
-    pub unsafe fn CanonicalHandle_JSArray_Tagged_JSArray(this: *mut Self, object: Tagged_JSArray) -> Handle_JSArray {
-        JSHeapBroker::CanonicalPersistentHandle_JSArray(&raw mut (*this).js_heap_broker_, object)
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle_JSObject_Tagged_JSObject(
-        this: *mut Self,
-        object: Tagged_JSObject,
-    ) -> Handle_JSObject {
-        JSHeapBroker::CanonicalPersistentHandle_JSObject_Tagged_JSObject(&raw mut (*this).js_heap_broker_, object)
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle_Map_Tagged_Map(this: *mut Self, object: Tagged_Map) -> Handle_Map {
-        JSHeapBroker::CanonicalPersistentHandle_Map(&raw mut (*this).js_heap_broker_, object)
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle_Smi(this: *mut Self, object: Tagged_Smi) -> Handle_Smi {
+    pub unsafe fn CanonicalHandle_Smi(this: *mut Self, object: Tagged_Smi) -> Handle<Smi> {
         JSHeapBroker::CanonicalPersistentHandle_Smi(&raw mut (*this).js_heap_broker_, object)
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle_String__Tagged_String_(this: *mut Self, object: Tagged_String_) -> Handle_String_ {
-        JSHeapBroker::CanonicalPersistentHandle_String__Tagged_String_(&raw mut (*this).js_heap_broker_, object)
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle_HeapNumber(this: *mut Self, handle: Handle_HeapNumber) -> Handle_HeapNumber {
-        Self::CanonicalHandle_HeapNumber_Tagged_HeapNumber(this, handle.op_deref())
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle_InternalizedString(
-        this: *mut Self,
-        handle: Handle_InternalizedString,
-    ) -> Handle_InternalizedString {
-        Self::CanonicalHandle_InternalizedString_Tagged_InternalizedString(this, handle.op_deref())
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle_JSArray(this: *mut Self, handle: Handle_JSArray) -> Handle_JSArray {
-        Self::CanonicalHandle_JSArray_Tagged_JSArray(this, handle.op_deref())
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle_JSObject(this: *mut Self, handle: Handle_JSObject) -> Handle_JSObject {
-        Self::CanonicalHandle_JSObject_Tagged_JSObject(this, handle.op_deref())
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle_Map(this: *mut Self, handle: Handle_Map) -> Handle_Map {
-        Self::CanonicalHandle_Map_Tagged_Map(this, handle.op_deref())
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle_String_(this: *mut Self, handle: Handle_String_) -> Handle_String_ {
-        Self::CanonicalHandle_String__Tagged_String_(this, handle.op_deref())
     }
 }

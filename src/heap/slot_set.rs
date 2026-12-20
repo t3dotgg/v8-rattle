@@ -6,15 +6,19 @@
 // From src/heap/slot-set.cc, src/heap/slot-set.h
 
 use crate::include::v8_internal::{KB, kNullAddress};
-use crate::src::base::atomic_utils::AsAtomicWord;
-use crate::src::base::bit_field::{BitField_SlotType_29_3, BitField_i32_0_29};
+use crate::lib::__tree::{__tree_const_iterator_6421, __tree_node___value_type_u32_u32_void_ptr};
+use crate::lib::__vector::vector::vector_TypedSlot;
+use crate::lib::map::{__Cr_op_eq_T_T_70eaf, __map_const_iterator, map_u32_u32};
+use crate::src::base::atomic_utils::AsAtomicImpl;
+use crate::src::base::bit_field::{
+    BitField_SlotType_29_3, BitField_i32_0_29, base_kMask_06b60, base_kShift_185f4, base_kShift_445f6,
+};
 use crate::src::base::build_config::kPageSizeBits;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{kBitsPerByte, kSystemPointerSize, kTaggedSize};
-use crate::src::copies::lib::__vector::vector::vector_TypedSlot;
-use crate::src::copies::lib::map::{__map_const_iterator_60b9, map_u32_u32, op_eq___map_const_iterator_60b9_ref};
 use crate::src::heap::base::basic_slot_set::{
-    BasicSlotSet_4, BasicSlotSet_4_Bucket, BasicSlotSet_4_EmptyBucketMode, KEEP_SLOT, SlotCallbackResult,
+    BasicSlotSet, BasicSlotSet_Bucket, BasicSlotSet_EmptyBucketMode, FREE_EMPTY_BUCKETS, KEEP_SLOT, SlotCallbackResult,
+    kBitsPerCell, kCellsPerBucket,
 };
 use crate::src::heap::mark_compact::{
     MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2018,
@@ -25,8 +29,7 @@ use crate::src::heap::mark_compact::{
     MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5649,
     RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5430,
     RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda,
-    RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_0_Lambda,
-    RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_1_Lambda,
+    RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda,
     RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5287,
     RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5300,
     RememberedSetUpdatingItem_UpdateUntypedTrustedToCodePointers_Lambda,
@@ -34,17 +37,18 @@ use crate::src::heap::mark_compact::{
     RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5391,
 };
 use crate::src::heap::minor_mark_sweep::{
-    YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkTypedPointers_YoungGenerationMarkingVisitor_0_Lambda,
-    YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkTypedPointers_YoungGenerationMarkingVisitor_1_Lambda,
-    YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_YoungGenerationMarkingVisitor_0_Lambda,
-    YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_YoungGenerationMarkingVisitor_1_Lambda,
+    YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkTypedPointers_Lambda,
+    YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_Lambda,
 };
-use crate::src::heap::remembered_set::{RememberedSet_0_RemoveRangeTyped_Lambda, RememberedSet_3_RemoveRangeTyped_Lambda};
+use crate::src::heap::remembered_set::RememberedSet_RemoveRangeTyped_Lambda;
 use crate::src::heap::scavenger::{
     Scavenger_ScavengePage_Lambda_2481, Scavenger_ScavengePage_Lambda_2502, Scavenger_ScavengePage_Lambda_2550,
 };
+use crate::src::heap::young_generation_marking_visitor::YoungGenerationMarkingVisitor;
 use crate::src::objects::compressed_slots::CompressedMaybeObjectSlot;
 use crate::src::utils::allocation::{AlignedAllocWithRetry, AlignedFree};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::heap_unittest::GetRememberedSetSize_Lambda;
 
 impl TypedSlots {
     pub unsafe fn dtor(this: *mut Self) {
@@ -64,10 +68,14 @@ impl TypedSlots {
 
     pub unsafe fn Insert(this: *mut Self, type_: SlotType, offset: u32) {
         let slot = TypedSlots_TypedSlot {
-            type_and_offset: BitField_SlotType_29_3::encode(type_) | BitField_i32_0_29::encode(offset as i32),
+            type_and_offset: BitField_SlotType_29_3::base_encode_T_32665::<{ base_kShift_445f6 }>(type_)
+                | BitField_i32_0_29::base_encode_i32_4bdc3::<
+                    { BitField_i32_0_29::base_kMax_433d7 },
+                    { base_kShift_185f4 },
+                >(offset as i32),
         };
         let chunk = Self::EnsureChunk(this);
-        vector_TypedSlot::push_back(&raw mut (*chunk).buffer, &raw const slot);
+        vector_TypedSlot::__Cr_push_back_T_7444b(&raw mut (*chunk).buffer, slot);
     }
 
     pub unsafe fn Merge(this: *mut Self, other: *mut Self) {
@@ -103,12 +111,12 @@ impl TypedSlots {
     }
 
     pub unsafe fn NewChunk(this: *mut Self, next: *mut TypedSlots_Chunk, capacity: usize) -> *mut TypedSlots_Chunk {
-        let chunk: *mut TypedSlots_Chunk = rt::new_at(
+        let chunk = rt::new_at(
             rt::operator_new(size_of::<TypedSlots_Chunk>()) as *mut TypedSlots_Chunk,
             TypedSlots_Chunk::new(),
         );
         (*chunk).next = next;
-        vector_TypedSlot::reserve(&raw mut (*chunk).buffer, capacity);
+        vector_TypedSlot::__Cr_reserve_usize_4df19(&raw mut (*chunk).buffer, capacity);
         chunk
     }
 }
@@ -168,21 +176,36 @@ impl TypedSlotSet {
         }
         let mut chunk = Self::LoadHead(this);
         while !chunk.is_null() {
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ == slot_type::kCleared {
                     continue;
                 }
-                let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                let mut upper_bound = map_u32_u32::upper_bound_const(ranges, &raw const offset);
-                if op_eq___map_const_iterator_60b9_ref(upper_bound, map_u32_u32::begin_const(ranges)) {
+                let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                    { BitField_i32_0_29::base_kMask_01f78 },
+                    { base_kShift_185f4 },
+                >((*slot).type_and_offset) as u32;
+                let mut upper_bound = map_u32_u32::upper_bound_u32_ref_const(ranges, &raw const offset);
+                if __Cr_op_eq_T_T_70eaf::<u32, u32, __tree_node___value_type_u32_u32_void_ptr>(
+                    upper_bound,
+                    map_u32_u32::begin_const::<__tree_node___value_type_u32_u32_void_ptr>(ranges),
+                ) {
                     continue;
                 }
                 // upper_bounds points to the invalid range after the given slot. Hence,
                 // we have to go to the previous element.
-                __map_const_iterator_60b9::op_post_dec(&raw mut upper_bound, 0);
-                if (*__map_const_iterator_60b9::op_arrow(&raw const upper_bound)).second > offset {
+                __map_const_iterator::<__tree_const_iterator_6421>::op_post_dec(&raw mut upper_bound, 0);
+                if (*__map_const_iterator::<__tree_const_iterator_6421>::__Cr_op_arrow_const_58c93(
+                    &raw const upper_bound,
+                ))
+                .second
+                    > offset
+                {
                     TypedSlotSet_ClearInvalidSlots_Lambda::call(&raw const callback, slot);
                 }
             }
@@ -200,21 +223,36 @@ impl TypedSlotSet {
         }
         let mut chunk = Self::LoadHead(this);
         while !chunk.is_null() {
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ == slot_type::kCleared {
                     continue;
                 }
-                let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                let mut upper_bound = map_u32_u32::upper_bound_const(ranges, &raw const offset);
-                if op_eq___map_const_iterator_60b9_ref(upper_bound, map_u32_u32::begin_const(ranges)) {
+                let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                    { BitField_i32_0_29::base_kMask_01f78 },
+                    { base_kShift_185f4 },
+                >((*slot).type_and_offset) as u32;
+                let mut upper_bound = map_u32_u32::upper_bound_u32_ref_const(ranges, &raw const offset);
+                if __Cr_op_eq_T_T_70eaf::<u32, u32, __tree_node___value_type_u32_u32_void_ptr>(
+                    upper_bound,
+                    map_u32_u32::begin_const::<__tree_node___value_type_u32_u32_void_ptr>(ranges),
+                ) {
                     continue;
                 }
                 // upper_bounds points to the invalid range after the given slot. Hence,
                 // we have to go to the previous element.
-                __map_const_iterator_60b9::op_post_dec(&raw mut upper_bound, 0);
-                if (*__map_const_iterator_60b9::op_arrow(&raw const upper_bound)).second > offset {
+                __map_const_iterator::<__tree_const_iterator_6421>::op_post_dec(&raw mut upper_bound, 0);
+                if (*__map_const_iterator::<__tree_const_iterator_6421>::__Cr_op_arrow_const_58c93(
+                    &raw const upper_bound,
+                ))
+                .second
+                    > offset
+                {
                     TypedSlotSet_AssertNoInvalidSlots_Lambda::call(&raw const callback, slot);
                 }
             }
@@ -270,8 +308,8 @@ impl PossiblyEmptyBuckets {
     #[inline]
     pub unsafe fn Contains(this: *mut Self, bucket_index: usize) -> bool {
         if Self::IsAllocated(this) {
-            let word_idx: usize = bucket_index / Self::kBitsPerWord as usize;
-            let word: *mut usize = Self::BitmapArray(this).add(word_idx);
+            let word_idx = bucket_index / Self::kBitsPerWord as usize;
+            let word = Self::BitmapArray(this).add(word_idx);
             (*word & 1usize.wrapping_shl((bucket_index % Self::kBitsPerWord as usize) as u32)) != 0
         } else if bucket_index.wrapping_add(1) < Self::kBitsPerWord as usize {
             ((*this).bitmap_ & 1usize.wrapping_shl(bucket_index.wrapping_add(1) as u32)) != 0
@@ -306,8 +344,8 @@ impl PossiblyEmptyBuckets {
 
     #[inline]
     pub unsafe fn InsertAllocated(this: *mut Self, bucket_index: usize) {
-        let word_idx: usize = bucket_index / Self::kBitsPerWord as usize;
-        let word: *mut usize = Self::BitmapArray(this).add(word_idx);
+        let word_idx = bucket_index / Self::kBitsPerWord as usize;
+        let word = Self::BitmapArray(this).add(word_idx);
         *word |= 1usize.wrapping_shl((bucket_index % Self::kBitsPerWord as usize) as u32);
     }
 
@@ -327,11 +365,10 @@ pub struct SlotSet {
 }
 
 impl SlotSet {
-    pub const kBucketsRegularPage: i32 =
-        (1 << kPageSizeBits) / kTaggedSize / BasicSlotSet_4::kCellsPerBucket / BasicSlotSet_4::kBitsPerCell;
+    pub const kBucketsRegularPage: i32 = (1 << kPageSizeBits) / kTaggedSize / kCellsPerBucket / kBitsPerCell;
 
     #[inline]
-    pub unsafe fn Allocate(buckets: usize) -> *mut Self { BasicSlotSet_4::Allocate(buckets) as *mut Self }
+    pub unsafe fn Allocate(buckets: usize) -> *mut Self { BasicSlotSet::<4>::Allocate(buckets) as *mut Self }
 
     // Similar to BasicSlotSet::Iterate() but Callback takes the parameter of type
     // MaybeObjectSlot.
@@ -342,15 +379,21 @@ impl SlotSet {
         start_bucket: usize,
         end_bucket: usize,
         mut callback: MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2018,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_bf523(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_bf523(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_f2be8 { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_3a7c2 { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<0, MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2018> {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<0, MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2018> {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -361,53 +404,70 @@ impl SlotSet {
         start_bucket: usize,
         end_bucket: usize,
         mut callback: MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2069,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_b11e6(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_b11e6(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_d15a2 { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_a2267 { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<0, MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2069> {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<0, MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2069> {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
     #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_4dcf3(
+    pub unsafe fn internal_Iterate_usize_usize_usize_Lambda_EmptyBucketMode_154_ba69f<const N: u32>(
         this: *mut Self,
         chunk_start: usize,
         start_bucket: usize,
         end_bucket: usize,
-        mut callback: RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_0_Lambda,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mut callback: RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<N>,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_38cad(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_usize_usize_usize_Lambda_Lambda_347_b55c3::<N>(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_1cce0 { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_440b4 { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<0, RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<N>> {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<0, RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<N>> {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_66c40(
+    pub unsafe fn internal_Iterate_usize_usize_usize_Lambda_EmptyBucketMode_154_09f0b<const N: u32>(
         this: *mut Self,
         chunk_start: usize,
         start_bucket: usize,
         end_bucket: usize,
-        mut callback: RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_1_Lambda,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mut callback: GetRememberedSetSize_Lambda<N>,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_d6755(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_usize_usize_usize_Lambda_Lambda_347_29651::<N>(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_50ee1 { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_c7bf8 { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<0, GetRememberedSetSize_Lambda<N>> { callback: &raw mut callback },
+            SlotSet_Iterate_Lambda_159::<0, GetRememberedSetSize_Lambda<N>> {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -418,15 +478,21 @@ impl SlotSet {
         start_bucket: usize,
         end_bucket: usize,
         mut callback: RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5287,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_07bb2(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_07bb2(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_50826 { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_90036 { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<0, RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5287> {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<0, RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5287> {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -437,15 +503,21 @@ impl SlotSet {
         start_bucket: usize,
         end_bucket: usize,
         mut callback: RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5300,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_e670c(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_e670c(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_54648 { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_7037d { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<0, RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5300> {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<0, RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5300> {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -456,15 +528,21 @@ impl SlotSet {
         start_bucket: usize,
         end_bucket: usize,
         mut callback: RememberedSetUpdatingItem_UpdateUntypedTrustedToCodePointers_Lambda,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_b6c35(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_b6c35(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_e0099 { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_f3bd9 { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<0, RememberedSetUpdatingItem_UpdateUntypedTrustedToCodePointers_Lambda> {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<0, RememberedSetUpdatingItem_UpdateUntypedTrustedToCodePointers_Lambda> {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -475,15 +553,27 @@ impl SlotSet {
         start_bucket: usize,
         end_bucket: usize,
         mut callback: RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5377,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_c9b76(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_c9b76(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_3097f { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_74f6c { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<
+                0,
+                RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5377,
+            > {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<
+                0,
+                RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5377,
+            > {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -494,15 +584,27 @@ impl SlotSet {
         start_bucket: usize,
         end_bucket: usize,
         mut callback: RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5391,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_445e3(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_445e3(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_98465 { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_c3b1c { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<
+                0,
+                RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5391,
+            > {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<
+                0,
+                RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5391,
+            > {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -513,15 +615,21 @@ impl SlotSet {
         start_bucket: usize,
         end_bucket: usize,
         mut callback: MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5617,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_ff4f9(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_ff4f9(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_cc1ca { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_9e56d { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<0, MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5617> {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<0, MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5617> {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -532,15 +640,21 @@ impl SlotSet {
         start_bucket: usize,
         end_bucket: usize,
         mut callback: MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5632,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_85225(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_85225(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_ecb67 { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_29d46 { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<0, MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5632> {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<0, MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5632> {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -550,16 +664,18 @@ impl SlotSet {
         chunk_start: usize,
         start_bucket: usize,
         end_bucket: usize,
-        mut callback: YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_YoungGenerationMarkingVisitor_0_Lambda,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mut callback: YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_Lambda<
+            YoungGenerationMarkingVisitor<0>,
+        >,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_1_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_5a0da(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_1_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_5a0da(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
             internal_SlotSet_Iterate_1_Lambda_Lambda_158_d4170 { callback: &raw mut callback },
-            internal_SlotSet_Iterate_1_Lambda_Lambda_159_c0771 { this_: this, mode },
+            internal_SlotSet_Iterate_1_Lambda_Lambda_159_c0771 { this_: this, mode, _of: std::marker::PhantomData },
         )
     }
 
@@ -569,101 +685,59 @@ impl SlotSet {
         chunk_start: usize,
         start_bucket: usize,
         end_bucket: usize,
-        mut callback: YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_YoungGenerationMarkingVisitor_1_Lambda,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mut callback: YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_Lambda<
+            YoungGenerationMarkingVisitor<1>,
+        >,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_1_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_2ab37(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_1_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_2ab37(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
             internal_SlotSet_Iterate_1_Lambda_Lambda_158_3185c { callback: &raw mut callback },
-            internal_SlotSet_Iterate_1_Lambda_Lambda_159_a2c89 { this_: this, mode },
+            internal_SlotSet_Iterate_1_Lambda_Lambda_159_a2c89 { this_: this, mode, _of: std::marker::PhantomData },
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_1cce0 {
-    pub callback: *mut RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_0_Lambda,
+pub struct SlotSet_Iterate_Lambda_158<const access_mode: i32, Callback> {
+    pub callback: *mut Callback,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_50826 {
-    pub callback: *mut RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5287,
-}
+#[cfg(feature = "unittests")]
+pub type internal_SlotSet_Iterate_0_Lambda_Lambda_158_e4a76 =
+    SlotSet_Iterate_Lambda_158<0, GetRememberedSetSize_Lambda<1>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_1_Lambda_Lambda_158_d4170 {
-    pub callback: *mut YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_YoungGenerationMarkingVisitor_0_Lambda,
-}
+pub type internal_SlotSet_Iterate_0_Lambda_Lambda_158_1cce0 =
+    SlotSet_Iterate_Lambda_158<0, RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<0>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_50ee1 {
-    pub callback: *mut RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_1_Lambda,
-}
+#[cfg(feature = "unittests")]
+pub type internal_SlotSet_Iterate_0_Lambda_Lambda_158_9cf0c =
+    SlotSet_Iterate_Lambda_158<0, GetRememberedSetSize_Lambda<0>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_cc1ca {
-    pub callback: *mut MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5617,
-}
+pub type internal_SlotSet_Iterate_1_Lambda_Lambda_158_d4170 = SlotSet_Iterate_Lambda_158<
+    1,
+    YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_Lambda<
+        YoungGenerationMarkingVisitor<0>,
+    >,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_ecb67 {
-    pub callback: *mut MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5632,
-}
+pub type internal_SlotSet_Iterate_0_Lambda_Lambda_158_50ee1 =
+    SlotSet_Iterate_Lambda_158<0, RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<1>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_d15a2 {
-    pub callback: *mut MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2069,
-}
+pub type internal_SlotSet_Iterate_1_Lambda_Lambda_158_3185c = SlotSet_Iterate_Lambda_158<
+    1,
+    YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_Lambda<
+        YoungGenerationMarkingVisitor<1>,
+    >,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_54648 {
-    pub callback: *mut RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5300,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_f2be8 {
-    pub callback: *mut MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2018,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_1_Lambda_Lambda_158_3185c {
-    pub callback: *mut YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_YoungGenerationMarkingVisitor_1_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_98465 {
-    pub callback: *mut RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5391,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_3097f {
-    pub callback: *mut RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5377,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_e0099 {
-    pub callback: *mut RememberedSetUpdatingItem_UpdateUntypedTrustedToCodePointers_Lambda,
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_f2be8 {
+impl SlotSet_Iterate_Lambda_158<0, MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2018> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_fdaf0(this: *const Self, slot: usize) -> SlotCallbackResult {
         MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2018::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
@@ -671,9 +745,9 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_f2be8 {
     }
 }
 
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_d15a2 {
+impl SlotSet_Iterate_Lambda_158<0, MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2069> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_f812d(this: *const Self, slot: usize) -> SlotCallbackResult {
         MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2069::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
@@ -681,29 +755,19 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_d15a2 {
     }
 }
 
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_50ee1 {
+impl<const N: u32> SlotSet_Iterate_Lambda_158<0, RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<N>> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
-        RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_1_Lambda::call(
+    pub unsafe fn internal_call_usize_const_596a3(this: *const Self, slot: usize) -> SlotCallbackResult {
+        RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda::<N>::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
         )
     }
 }
 
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_1cce0 {
+impl SlotSet_Iterate_Lambda_158<0, RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5287> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
-        RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_0_Lambda::call(
-            (*this).callback,
-            CompressedMaybeObjectSlot::new(slot),
-        )
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_50826 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_ce153(this: *const Self, slot: usize) -> SlotCallbackResult {
         RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5287::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
@@ -711,9 +775,9 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_50826 {
     }
 }
 
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_54648 {
+impl SlotSet_Iterate_Lambda_158<0, RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5300> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_4d7c6(this: *const Self, slot: usize) -> SlotCallbackResult {
         RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5300::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
@@ -721,9 +785,9 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_54648 {
     }
 }
 
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_e0099 {
+impl SlotSet_Iterate_Lambda_158<0, RememberedSetUpdatingItem_UpdateUntypedTrustedToCodePointers_Lambda> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_149ea(this: *const Self, slot: usize) -> SlotCallbackResult {
         RememberedSetUpdatingItem_UpdateUntypedTrustedToCodePointers_Lambda::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
@@ -731,9 +795,9 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_e0099 {
     }
 }
 
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_3097f {
+impl SlotSet_Iterate_Lambda_158<0, RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5377> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_6b088(this: *const Self, slot: usize) -> SlotCallbackResult {
         RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5377::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
@@ -741,9 +805,9 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_3097f {
     }
 }
 
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_98465 {
+impl SlotSet_Iterate_Lambda_158<0, RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5391> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_388f7(this: *const Self, slot: usize) -> SlotCallbackResult {
         RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5391::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
@@ -751,9 +815,9 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_98465 {
     }
 }
 
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_cc1ca {
+impl SlotSet_Iterate_Lambda_158<0, MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5617> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_87cea(this: *const Self, slot: usize) -> SlotCallbackResult {
         MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5617::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
@@ -761,9 +825,9 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_cc1ca {
     }
 }
 
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_ecb67 {
+impl SlotSet_Iterate_Lambda_158<0, MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5632> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_574d4(this: *const Self, slot: usize) -> SlotCallbackResult {
         MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5632::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
@@ -773,222 +837,75 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_ecb67 {
 
 impl internal_SlotSet_Iterate_1_Lambda_Lambda_158_3185c {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
-        YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_YoungGenerationMarkingVisitor_1_Lambda::call((*this).callback, CompressedMaybeObjectSlot::new(slot))
+    pub unsafe fn internal_call_usize_const_be59c(this: *const Self, slot: usize) -> SlotCallbackResult {
+        YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_Lambda::<
+            YoungGenerationMarkingVisitor<1>,
+        >::internal_call_CompressedMaybeObjectSlot_const_587ce(
+            (*this).callback, CompressedMaybeObjectSlot::new(slot)
+        )
     }
 }
 
 impl internal_SlotSet_Iterate_1_Lambda_Lambda_158_d4170 {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
-        YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_YoungGenerationMarkingVisitor_0_Lambda::call((*this).callback, CompressedMaybeObjectSlot::new(slot))
+    pub unsafe fn internal_call_usize_const_3bfa2(this: *const Self, slot: usize) -> SlotCallbackResult {
+        YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_Lambda::<
+            YoungGenerationMarkingVisitor<0>,
+        >::internal_call_CompressedMaybeObjectSlot_const_da9f5(
+            (*this).callback, CompressedMaybeObjectSlot::new(slot)
+        )
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<const N: u32> SlotSet_Iterate_Lambda_158<0, GetRememberedSetSize_Lambda<N>> {
+    #[inline]
+    pub unsafe fn internal_call_usize_const_05b51(this: *const Self, slot: usize) -> SlotCallbackResult {
+        GetRememberedSetSize_Lambda::<N>::call((*this).callback, CompressedMaybeObjectSlot::new(slot))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_c7bf8 {
+pub struct SlotSet_Iterate_Lambda_159<const access_mode: i32, Callback> {
     pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
+    pub mode: BasicSlotSet_EmptyBucketMode,
+    pub _of: std::marker::PhantomData<Callback>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_90036 {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
+pub type internal_SlotSet_Iterate_0_Lambda_Lambda_159_c7bf8 =
+    SlotSet_Iterate_Lambda_159<0, RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<1>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_3a7c2 {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
+#[cfg(feature = "unittests")]
+pub type internal_SlotSet_Iterate_0_Lambda_Lambda_159_c9da3 =
+    SlotSet_Iterate_Lambda_159<0, GetRememberedSetSize_Lambda<1>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_9e56d {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
+#[cfg(feature = "unittests")]
+pub type internal_SlotSet_Iterate_0_Lambda_Lambda_159_c90e2 =
+    SlotSet_Iterate_Lambda_159<0, GetRememberedSetSize_Lambda<0>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_f3bd9 {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
+pub type internal_SlotSet_Iterate_0_Lambda_Lambda_159_440b4 =
+    SlotSet_Iterate_Lambda_159<0, RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<0>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_29d46 {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
+pub type internal_SlotSet_Iterate_1_Lambda_Lambda_159_c0771 = SlotSet_Iterate_Lambda_159<
+    1,
+    YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_Lambda<
+        YoungGenerationMarkingVisitor<0>,
+    >,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_c3b1c {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
+pub type internal_SlotSet_Iterate_1_Lambda_Lambda_159_a2c89 = SlotSet_Iterate_Lambda_159<
+    1,
+    YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_Lambda<
+        YoungGenerationMarkingVisitor<1>,
+    >,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_7037d {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_74f6c {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_440b4 {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_1_Lambda_Lambda_159_c0771 {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_1_Lambda_Lambda_159_a2c89 {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_a2267 {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_3a7c2 {
+impl<const access_mode: i32, Callback: Copy> SlotSet_Iterate_Lambda_159<access_mode, Callback> {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_a2267 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_c7bf8 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_440b4 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_90036 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_7037d {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_f3bd9 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_74f6c {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_c3b1c {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_9e56d {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_29d46 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_1_Lambda_Lambda_159_c0771 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_1_Lambda_Lambda_159_a2c89 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
+        if (*this).mode == FREE_EMPTY_BUCKETS {
+            BasicSlotSet::<4>::ReleaseBucket((*this).this_ as *mut BasicSlotSet<4>, bucket_index);
         }
     }
 }
@@ -1007,13 +924,19 @@ impl SlotSet {
         mut callback: Scavenger_ScavengePage_Lambda_2481,
         possibly_empty_buckets: *mut PossiblyEmptyBuckets,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_f1b07(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_f1b07(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_IterateAndTrackEmptyBuckets_Lambda_Lambda_176_a4ff0 { callback: &raw mut callback },
-            internal_SlotSet_IterateAndTrackEmptyBuckets_Lambda_Lambda_177_33c4c { possibly_empty_buckets, end_bucket },
+            SlotSet_IterateAndTrackEmptyBuckets_Lambda_176::<Scavenger_ScavengePage_Lambda_2481> {
+                callback: &raw mut callback,
+            },
+            SlotSet_IterateAndTrackEmptyBuckets_Lambda_177::<Scavenger_ScavengePage_Lambda_2481> {
+                possibly_empty_buckets,
+                end_bucket,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -1026,65 +949,52 @@ impl SlotSet {
         mut callback: Scavenger_ScavengePage_Lambda_2550,
         possibly_empty_buckets: *mut PossiblyEmptyBuckets,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_c432f(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_c432f(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_IterateAndTrackEmptyBuckets_Lambda_Lambda_176_76b35 { callback: &raw mut callback },
-            internal_SlotSet_IterateAndTrackEmptyBuckets_Lambda_Lambda_177_baaee { possibly_empty_buckets, end_bucket },
+            SlotSet_IterateAndTrackEmptyBuckets_Lambda_176::<Scavenger_ScavengePage_Lambda_2550> {
+                callback: &raw mut callback,
+            },
+            SlotSet_IterateAndTrackEmptyBuckets_Lambda_177::<Scavenger_ScavengePage_Lambda_2550> {
+                possibly_empty_buckets,
+                end_bucket,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_SlotSet_IterateAndTrackEmptyBuckets_Lambda_Lambda_176_a4ff0 {
-    pub callback: *mut Scavenger_ScavengePage_Lambda_2481,
+pub struct SlotSet_IterateAndTrackEmptyBuckets_Lambda_176<Callback> {
+    pub callback: *mut Callback,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_IterateAndTrackEmptyBuckets_Lambda_Lambda_176_76b35 {
-    pub callback: *mut Scavenger_ScavengePage_Lambda_2550,
-}
-
-impl internal_SlotSet_IterateAndTrackEmptyBuckets_Lambda_Lambda_176_a4ff0 {
+impl SlotSet_IterateAndTrackEmptyBuckets_Lambda_176<Scavenger_ScavengePage_Lambda_2481> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_43dc6(this: *const Self, slot: usize) -> SlotCallbackResult {
         Scavenger_ScavengePage_Lambda_2481::call((*this).callback, CompressedMaybeObjectSlot::new(slot))
     }
 }
 
-impl internal_SlotSet_IterateAndTrackEmptyBuckets_Lambda_Lambda_176_76b35 {
+impl SlotSet_IterateAndTrackEmptyBuckets_Lambda_176<Scavenger_ScavengePage_Lambda_2550> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_c400a(this: *const Self, slot: usize) -> SlotCallbackResult {
         Scavenger_ScavengePage_Lambda_2550::call((*this).callback, CompressedMaybeObjectSlot::new(slot))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_SlotSet_IterateAndTrackEmptyBuckets_Lambda_Lambda_177_baaee {
+pub struct SlotSet_IterateAndTrackEmptyBuckets_Lambda_177<Callback> {
     pub possibly_empty_buckets: *mut PossiblyEmptyBuckets,
     pub end_bucket: usize,
+    pub _of: std::marker::PhantomData<Callback>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_IterateAndTrackEmptyBuckets_Lambda_Lambda_177_33c4c {
-    pub possibly_empty_buckets: *mut PossiblyEmptyBuckets,
-    pub end_bucket: usize,
-}
-
-impl internal_SlotSet_IterateAndTrackEmptyBuckets_Lambda_Lambda_177_33c4c {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        PossiblyEmptyBuckets::Insert((*this).possibly_empty_buckets, bucket_index, (*this).end_bucket);
-    }
-}
-
-impl internal_SlotSet_IterateAndTrackEmptyBuckets_Lambda_Lambda_177_baaee {
+impl<Callback: Copy> SlotSet_IterateAndTrackEmptyBuckets_Lambda_177<Callback> {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {
         PossiblyEmptyBuckets::Insert((*this).possibly_empty_buckets, bucket_index, (*this).end_bucket);
@@ -1100,13 +1010,13 @@ impl SlotSet {
         buckets: usize,
         possibly_empty_buckets: *mut PossiblyEmptyBuckets,
     ) -> bool {
-        let mut empty: bool = true;
+        let mut empty = true;
         for bucket_index in 0..buckets {
-            let bucket = BasicSlotSet_4::LoadBucket_1(this as *mut BasicSlotSet_4, bucket_index);
+            let bucket = BasicSlotSet::<4>::LoadBucket(this as *mut BasicSlotSet<4>, bucket_index);
             if !bucket.is_null() {
                 if PossiblyEmptyBuckets::Contains(possibly_empty_buckets, bucket_index) {
-                    if BasicSlotSet_4_Bucket::IsEmpty(bucket) {
-                        BasicSlotSet_4::ReleaseBucket_1(this as *mut BasicSlotSet_4, bucket_index);
+                    if BasicSlotSet_Bucket::<4>::IsEmpty(bucket) {
+                        BasicSlotSet::<4>::ReleaseBucket(this as *mut BasicSlotSet<4>, bucket_index);
                     } else {
                         empty = false;
                     }
@@ -1122,24 +1032,24 @@ impl SlotSet {
     #[inline]
     pub unsafe fn Merge(this: *mut Self, other: *mut Self, buckets: usize) {
         for bucket_index in 0..buckets {
-            let other_bucket = BasicSlotSet_4::LoadBucket_1(other as *mut BasicSlotSet_4, bucket_index);
+            let other_bucket = BasicSlotSet::<4>::LoadBucket(other as *mut BasicSlotSet<4>, bucket_index);
             if other_bucket.is_null() {
                 continue;
             }
-            let bucket = BasicSlotSet_4::LoadBucket_1(this as *mut BasicSlotSet_4, bucket_index);
+            let bucket = BasicSlotSet::<4>::LoadBucket(this as *mut BasicSlotSet<4>, bucket_index);
             if bucket.is_null() {
-                BasicSlotSet_4::StoreBucket_1(
-                    other as *mut BasicSlotSet_4,
+                BasicSlotSet::<4>::StoreBucket(
+                    other as *mut BasicSlotSet<4>,
                     bucket_index,
-                    std::ptr::null_mut::<BasicSlotSet_4_Bucket>(),
+                    std::ptr::null_mut::<BasicSlotSet_Bucket<4>>(),
                 );
-                BasicSlotSet_4::StoreBucket_1(this as *mut BasicSlotSet_4, bucket_index, other_bucket);
+                BasicSlotSet::<4>::StoreBucket(this as *mut BasicSlotSet<4>, bucket_index, other_bucket);
             } else {
-                for cell_index in 0..BasicSlotSet_4::kCellsPerBucket {
-                    BasicSlotSet_4_Bucket::SetCellBits_1(
+                for cell_index in 0..kCellsPerBucket {
+                    BasicSlotSet_Bucket::<4>::SetCellBits_1(
                         bucket,
                         cell_index,
-                        BasicSlotSet_4_Bucket::LoadCell_1(other_bucket, cell_index),
+                        BasicSlotSet_Bucket::<4>::LoadCell_1(other_bucket, cell_index),
                     );
                 }
             }
@@ -1224,7 +1134,7 @@ impl TypedSlots_Chunk {
     pub unsafe fn new() -> Self { Self { next: std::ptr::null_mut::<Self>(), buffer: vector_TypedSlot::new() } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_TypedSlot::dtor(&raw mut (*this).buffer); }
+    pub unsafe fn dtor(this: *mut Self) { vector_TypedSlot::__Cr_dtor_6810b(&raw mut (*this).buffer); }
 }
 
 impl TypedSlots {
@@ -1306,13 +1216,20 @@ impl TypedSlotSet {
         let mut previous: *mut TypedSlots_Chunk = std::ptr::null_mut::<TypedSlots_Chunk>();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
-            let mut empty: bool = true;
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            let mut empty = true;
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ != slot_type::kCleared {
-                    let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                    let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
+                    let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                        { BitField_i32_0_29::base_kMask_01f78 },
+                        { base_kShift_185f4 },
+                    >((*slot).type_and_offset) as u32;
+                    let addr = (*this).page_start_.wrapping_add(offset as usize);
                     if MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2044::call(
                         &raw const callback,
                         type_,
@@ -1357,13 +1274,20 @@ impl TypedSlotSet {
         let mut previous: *mut TypedSlots_Chunk = std::ptr::null_mut::<TypedSlots_Chunk>();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
-            let mut empty: bool = true;
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            let mut empty = true;
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ != slot_type::kCleared {
-                    let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                    let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
+                    let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                        { BitField_i32_0_29::base_kMask_01f78 },
+                        { base_kShift_185f4 },
+                    >((*slot).type_and_offset) as u32;
+                    let addr = (*this).page_start_.wrapping_add(offset as usize);
                     if RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5430::call(
                         &raw const callback,
                         type_,
@@ -1408,13 +1332,20 @@ impl TypedSlotSet {
         let mut previous: *mut TypedSlots_Chunk = std::ptr::null_mut::<TypedSlots_Chunk>();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
-            let mut empty: bool = true;
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            let mut empty = true;
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ != slot_type::kCleared {
-                    let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                    let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
+                    let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                        { BitField_i32_0_29::base_kMask_01f78 },
+                        { base_kShift_185f4 },
+                    >((*slot).type_and_offset) as u32;
+                    let addr = (*this).page_start_.wrapping_add(offset as usize);
                     if RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda::call(
                         &raw const callback,
                         type_,
@@ -1459,13 +1390,20 @@ impl TypedSlotSet {
         let mut previous: *mut TypedSlots_Chunk = std::ptr::null_mut::<TypedSlots_Chunk>();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
-            let mut empty: bool = true;
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            let mut empty = true;
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ != slot_type::kCleared {
-                    let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                    let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
+                    let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                        { BitField_i32_0_29::base_kMask_01f78 },
+                        { base_kShift_185f4 },
+                    >((*slot).type_and_offset) as u32;
+                    let addr = (*this).page_start_.wrapping_add(offset as usize);
                     if MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5649::call(
                         &raw const callback,
                         type_,
@@ -1503,21 +1441,34 @@ impl TypedSlotSet {
     #[inline]
     pub unsafe fn internal_Iterate_Lambda_Lambda_IterationMode_325_82403(
         this: *mut Self,
-        callback: YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkTypedPointers_YoungGenerationMarkingVisitor_1_Lambda,
+        callback: YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkTypedPointers_Lambda<
+            YoungGenerationMarkingVisitor<1>,
+        >,
         mode: TypedSlotSet_IterationMode,
     ) -> i32 {
         let mut chunk = (*this).base.head_;
         let mut previous: *mut TypedSlots_Chunk = std::ptr::null_mut::<TypedSlots_Chunk>();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
-            let mut empty: bool = true;
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            let mut empty = true;
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ != slot_type::kCleared {
-                    let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                    let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
-                    if YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkTypedPointers_YoungGenerationMarkingVisitor_1_Lambda::call(&raw const callback, type_, addr) == KEEP_SLOT {
+                    let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                        { BitField_i32_0_29::base_kMask_01f78 },
+                        { base_kShift_185f4 },
+                    >((*slot).type_and_offset) as u32;
+                    let addr = (*this).page_start_.wrapping_add(offset as usize);
+                    if YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkTypedPointers_Lambda::<
+                        YoungGenerationMarkingVisitor<1>,
+                    >::internal_call_SlotType_usize_const_51600(&raw const callback, type_, addr)
+                        == KEEP_SLOT
+                    {
                         new_count = new_count.wrapping_add(1);
                         empty = false;
                     } else {
@@ -1549,21 +1500,34 @@ impl TypedSlotSet {
     #[inline]
     pub unsafe fn internal_Iterate_Lambda_Lambda_IterationMode_325_f5463(
         this: *mut Self,
-        callback: YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkTypedPointers_YoungGenerationMarkingVisitor_0_Lambda,
+        callback: YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkTypedPointers_Lambda<
+            YoungGenerationMarkingVisitor<0>,
+        >,
         mode: TypedSlotSet_IterationMode,
     ) -> i32 {
         let mut chunk = (*this).base.head_;
         let mut previous: *mut TypedSlots_Chunk = std::ptr::null_mut::<TypedSlots_Chunk>();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
-            let mut empty: bool = true;
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            let mut empty = true;
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ != slot_type::kCleared {
-                    let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                    let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
-                    if YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkTypedPointers_YoungGenerationMarkingVisitor_0_Lambda::call(&raw const callback, type_, addr) == KEEP_SLOT {
+                    let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                        { BitField_i32_0_29::base_kMask_01f78 },
+                        { base_kShift_185f4 },
+                    >((*slot).type_and_offset) as u32;
+                    let addr = (*this).page_start_.wrapping_add(offset as usize);
+                    if YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkTypedPointers_Lambda::<
+                        YoungGenerationMarkingVisitor<0>,
+                    >::internal_call_SlotType_usize_const_f954e(&raw const callback, type_, addr)
+                        == KEEP_SLOT
+                    {
                         new_count = new_count.wrapping_add(1);
                         empty = false;
                     } else {
@@ -1593,69 +1557,30 @@ impl TypedSlotSet {
     }
 
     #[inline]
-    pub unsafe fn internal_Iterate_Lambda_Lambda_IterationMode_325_b5a66(
+    pub unsafe fn Iterate<const N: u32>(
         this: *mut Self,
-        callback: RememberedSet_0_RemoveRangeTyped_Lambda,
+        callback: RememberedSet_RemoveRangeTyped_Lambda<N>,
         mode: TypedSlotSet_IterationMode,
     ) -> i32 {
         let mut chunk = (*this).base.head_;
         let mut previous: *mut TypedSlots_Chunk = std::ptr::null_mut::<TypedSlots_Chunk>();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
-            let mut empty: bool = true;
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            let mut empty = true;
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ != slot_type::kCleared {
-                    let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                    let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
-                    if RememberedSet_0_RemoveRangeTyped_Lambda::call(&raw const callback, type_, addr) == KEEP_SLOT {
-                        new_count = new_count.wrapping_add(1);
-                        empty = false;
-                    } else {
-                        *slot = Self::ClearedTypedSlot();
-                    }
-                }
-            }
-            let next = (*chunk).next;
-            if mode == Self::FREE_EMPTY_CHUNKS && empty {
-                // We remove the chunk from the list but let it still point its next
-                // chunk to allow concurrent iteration.
-                if !previous.is_null() {
-                    Self::StoreNext(this, previous, next);
-                } else {
-                    Self::StoreHead(this, next);
-                }
-                if !chunk.is_null() {
-                    TypedSlots_Chunk::dtor(chunk);
-                    rt::operator_delete(chunk as *mut rt::c_void);
-                }
-            } else {
-                previous = chunk;
-            }
-            chunk = next;
-        }
-        new_count
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_Lambda_Lambda_IterationMode_325_cf125(
-        this: *mut Self,
-        callback: RememberedSet_3_RemoveRangeTyped_Lambda,
-        mode: TypedSlotSet_IterationMode,
-    ) -> i32 {
-        let mut chunk = (*this).base.head_;
-        let mut previous: *mut TypedSlots_Chunk = std::ptr::null_mut::<TypedSlots_Chunk>();
-        let mut new_count: i32 = 0;
-        while !chunk.is_null() {
-            let mut empty: bool = true;
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
-                if type_ != slot_type::kCleared {
-                    let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                    let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
-                    if RememberedSet_3_RemoveRangeTyped_Lambda::call(&raw const callback, type_, addr) == KEEP_SLOT {
+                    let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                        { BitField_i32_0_29::base_kMask_01f78 },
+                        { base_kShift_185f4 },
+                    >((*slot).type_and_offset) as u32;
+                    let addr = (*this).page_start_.wrapping_add(offset as usize);
+                    if RememberedSet_RemoveRangeTyped_Lambda::<N>::call(&raw const callback, type_, addr) == KEEP_SLOT {
                         new_count = new_count.wrapping_add(1);
                         empty = false;
                     } else {
@@ -1694,13 +1619,20 @@ impl TypedSlotSet {
         let mut previous: *mut TypedSlots_Chunk = std::ptr::null_mut::<TypedSlots_Chunk>();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
-            let mut empty: bool = true;
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            let mut empty = true;
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ != slot_type::kCleared {
-                    let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                    let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
+                    let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                        { BitField_i32_0_29::base_kMask_01f78 },
+                        { base_kShift_185f4 },
+                    >((*slot).type_and_offset) as u32;
+                    let addr = (*this).page_start_.wrapping_add(offset as usize);
                     if Scavenger_ScavengePage_Lambda_2502::call(&raw const callback, type_, addr) == KEEP_SLOT {
                         new_count = new_count.wrapping_add(1);
                         empty = false;
@@ -1733,28 +1665,32 @@ impl TypedSlotSet {
     // Atomic operations used by Iterate and ClearInvalidSlots;
     #[inline]
     pub unsafe fn LoadNext(this: *mut Self, chunk: *mut TypedSlots_Chunk) -> *mut TypedSlots_Chunk {
-        AsAtomicWord::Relaxed_Load_Chunk_ptr(&raw mut (*chunk).next)
+        AsAtomicImpl::<isize>::Relaxed_Load_Chunk_ptr(&raw mut (*chunk).next)
     }
 
     #[inline]
     pub unsafe fn StoreNext(this: *mut Self, chunk: *mut TypedSlots_Chunk, next: *mut TypedSlots_Chunk) {
-        AsAtomicWord::Relaxed_Store_Chunk_ptr(&raw mut (*chunk).next, next);
+        AsAtomicImpl::<isize>::Relaxed_Store_Chunk_ptr(&raw mut (*chunk).next, next);
     }
 
     #[inline]
     pub unsafe fn LoadHead(this: *mut Self) -> *mut TypedSlots_Chunk {
-        AsAtomicWord::Relaxed_Load_Chunk_ptr(&raw mut (*this).base.head_)
+        AsAtomicImpl::<isize>::Relaxed_Load_Chunk_ptr(&raw mut (*this).base.head_)
     }
 
     #[inline]
     pub unsafe fn StoreHead(this: *mut Self, chunk: *mut TypedSlots_Chunk) {
-        AsAtomicWord::Relaxed_Store_Chunk_ptr(&raw mut (*this).base.head_, chunk);
+        AsAtomicImpl::<isize>::Relaxed_Store_Chunk_ptr(&raw mut (*this).base.head_, chunk);
     }
 
     #[inline]
     pub unsafe fn ClearedTypedSlot() -> TypedSlots_TypedSlot {
         TypedSlots_TypedSlot {
-            type_and_offset: BitField_SlotType_29_3::encode(slot_type::kCleared) | BitField_i32_0_29::encode(0),
+            type_and_offset: BitField_SlotType_29_3::base_encode_T_32665::<{ base_kShift_445f6 }>(slot_type::kCleared)
+                | BitField_i32_0_29::base_encode_i32_4bdc3::<
+                    { BitField_i32_0_29::base_kMax_433d7 },
+                    { base_kShift_185f4 },
+                >(0),
         }
     }
 }

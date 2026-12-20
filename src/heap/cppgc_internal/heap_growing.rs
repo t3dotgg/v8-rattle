@@ -6,8 +6,9 @@
 
 use crate::include::cppgc::common::embedder_stack_state;
 use crate::include::cppgc::heap::{Heap_MarkingType, Heap_ResourceConstraints, Heap_SweepingType, heap_marking_type};
+use crate::lib::__memory::unique_ptr::unique_ptr_HeapGrowingImpl;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::copies::lib::__memory::unique_ptr::{make_unique_HeapGrowingImpl_e018, unique_ptr_HeapGrowingImpl};
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_HeapGrowingImpl_0;
 use crate::src::heap::base::incremental_marking_schedule::IncrementalMarkingSchedule_kEstimatedMarkingTime_;
 use crate::src::heap::cppgc_internal::garbage_collector::{GarbageCollector, GarbageCollector_vtable};
 use crate::src::heap::cppgc_internal::globals::{kMB, kPageSize};
@@ -158,7 +159,7 @@ impl HeapGrowing_HeapGrowingImpl {
     }
 
     pub unsafe fn ConfigureLimit(this: *mut Self, allocated_object_size: usize) {
-        let size: usize = allocated_object_size.max((*this).initial_heap_size_);
+        let size = allocated_object_size.max((*this).initial_heap_size_);
         (*this).limit_for_atomic_gc_ = rt::f64_to_usize(size as f64 * HeapGrowing::kGrowingFactor)
             .max(size.wrapping_add(HeapGrowing::kMinLimitIncrease));
         // Estimate when to start incremental GC based on current allocation speed.
@@ -175,7 +176,7 @@ impl HeapGrowing_HeapGrowingImpl {
             TimeDelta::InMillisecondsF(IncrementalMarkingSchedule_kEstimatedMarkingTime_.p())
                 * StatsCollector::GetRecentAllocationSpeedInBytesPerMs((*this).stats_collector_),
         ));
-        let limit_incremental_gc_based_on_allocation_rate: usize =
+        let limit_incremental_gc_based_on_allocation_rate =
             (*this).limit_for_atomic_gc_.wrapping_sub(estimated_bytes_allocated_during_incremental_gc);
         let maximum_limit_incremental_gc: usize = rt::f64_to_usize(
             size as f64 + (*this).limit_for_atomic_gc_.wrapping_sub(size) as f64 * kMaximumLimitRatioForIncrementalGC,
@@ -199,16 +200,11 @@ impl HeapGrowing {
         marking_support: Heap_MarkingType,
         sweeping_support: Heap_SweepingType,
     ) {
-        (*this).impl_ = make_unique_HeapGrowingImpl_e018(
-            collector,
-            stats_collector,
-            constraints,
-            marking_support,
-            sweeping_support,
-        );
+        (*this).impl_ =
+            make_unique_HeapGrowingImpl_0(collector, stats_collector, constraints, marking_support, sweeping_support);
     }
 
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_HeapGrowingImpl::dtor(&raw mut (*this).impl_); }
+    pub unsafe fn dtor(this: *mut Self) { unique_ptr_HeapGrowingImpl::__Cr_dtor_fe871(&raw mut (*this).impl_); }
 
     pub unsafe fn limit_for_atomic_gc(this: *const Self) -> usize {
         HeapGrowing_HeapGrowingImpl::limit_for_atomic_gc((*this).impl_.op_arrow())

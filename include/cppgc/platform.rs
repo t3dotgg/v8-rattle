@@ -4,9 +4,9 @@
 //
 // From include/cppgc/platform.h
 
-use crate::include::v8_platform::{PageAllocator, TaskPriority, TracingController, task_priority};
-use crate::lib::__memory::shared_ptr::shared_ptr_TaskRunner;
-use crate::src::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_JobTask_1a2db, unique_ptr_JobHandle};
+use crate::include::v8_platform::{PageAllocator, TaskPriority, TaskRunner, TracingController, task_priority};
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_JobTask_1a2db, unique_ptr_JobHandle};
 
 // *
 // Interface for observing object-level allocations and deallocations in cppgc.
@@ -73,8 +73,8 @@ pub struct Platform_vtable {
     pub delete: unsafe fn(*mut Platform),
     pub GetPageAllocator: unsafe fn(*mut Platform) -> *mut PageAllocator,
     pub MonotonicallyIncreasingTime: unsafe fn(*mut Platform) -> f64,
-    pub GetForegroundTaskRunner: unsafe fn(*mut Platform) -> shared_ptr_TaskRunner,
-    pub GetForegroundTaskRunner_2: unsafe fn(*mut Platform, TaskPriority) -> shared_ptr_TaskRunner,
+    pub GetForegroundTaskRunner: unsafe fn(*mut Platform) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner_2: unsafe fn(*mut Platform, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
     pub PostJob: unsafe fn(*mut Platform, TaskPriority, usize) -> unique_ptr_JobHandle,
     pub GetTracingController: unsafe fn(*mut Platform) -> *mut TracingController,
 }
@@ -113,7 +113,7 @@ impl Platform {
     // *
     // Foreground task runner that should be used by a Heap.
     #[inline]
-    pub unsafe fn GetForegroundTaskRunner(this: *mut Self) -> shared_ptr_TaskRunner {
+    pub unsafe fn GetForegroundTaskRunner(this: *mut Self) -> shared_ptr<TaskRunner, *mut TaskRunner> {
         ((**(this as *const *const Platform_vtable)).GetForegroundTaskRunner_2)(this, task_priority::kUserBlocking)
     }
 
@@ -124,8 +124,8 @@ impl Platform {
     pub unsafe fn GetForegroundTaskRunner_TaskPriority(
         this: *mut Self,
         priority: TaskPriority,
-    ) -> shared_ptr_TaskRunner {
-        shared_ptr_TaskRunner::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
+        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>())
     }
 
     // *
@@ -193,6 +193,6 @@ impl Platform {
         mut job_task: __Cr_unique_ptr_JobTask_1a2db,
     ) -> unique_ptr_JobHandle {
         let _job_task = rt::guard(&raw mut job_task);
-        unique_ptr_JobHandle::new_default_delete_JobHandle_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr_JobHandle::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 }

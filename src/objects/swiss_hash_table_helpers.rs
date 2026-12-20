@@ -6,8 +6,6 @@
 
 use crate::src::base::memory::ReadLittleEndianValue_usize;
 use crate::src::copies::base::bits::CountTrailingZerosNonZero_u32_32;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::src::objects::swiss_hash_table_helpers::BitMask_usize_8_3;
 
 // Denotes the group of the control table currently being probed.
 // Implements quadratic probing by advancing by i groups after the i-th
@@ -60,38 +58,46 @@ impl ProbeSequence_16 {
 //   for (int i : BitMask<uint64_t, 8, 3>(0x0000000080800000)) -> yields 2, 3
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BitMask_u32_16 {
-    pub mask_: u32,
+pub struct BitMask<T, const SignificantBits: i32, const Shift: i32> {
+    pub mask_: T,
+}
+
+pub type BitMask_u32_16 = BitMask<u32, 16, 0>;
+
+pub type BitMask_usize_8_3 = BitMask<usize, 8, 3>;
+
+impl<T: Copy, const SignificantBits: i32, const Shift: i32> BitMask<T, SignificantBits, Shift> {
+    #[inline]
+    pub unsafe fn new(mask: T) -> Self { Self { mask_: mask } }
+
+    #[inline]
+    pub unsafe fn begin(self) -> Self { self }
 }
 
 impl BitMask_u32_16 {
     #[inline]
-    pub unsafe fn new(mask: u32) -> Self { Self { mask_: mask } }
-
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
+    pub unsafe fn swiss_table_op_inc_5c417(this: *mut Self) -> *mut Self {
         // Clear the least significant bit that is set.
         (*this).mask_ &= (*this).mask_.wrapping_sub(1);
         this
     }
 
     #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.mask_ != 0 }
+    pub unsafe fn swiss_table_to_bool_const_34caa(self) -> bool { self.mask_ != 0 }
 
     #[inline]
-    pub unsafe fn op_deref(self) -> i32 { self.LowestBitSet() }
+    pub unsafe fn swiss_table_op_deref_const_b9213(self) -> i32 { self.swiss_table_LowestBitSet_const_2aea7() }
 
     #[inline]
-    pub unsafe fn LowestBitSet(self) -> i32 { self.TrailingZeros() }
+    pub unsafe fn swiss_table_LowestBitSet_const_2aea7(self) -> i32 { self.swiss_table_TrailingZeros_const_45bd9() }
 
     #[inline]
-    pub unsafe fn begin(self) -> Self { self }
+    pub unsafe fn swiss_table_end_const_335d4(self) -> Self { Self::new(0) }
 
     #[inline]
-    pub unsafe fn end(self) -> Self { Self::new(0) }
-
-    #[inline]
-    pub unsafe fn TrailingZeros(self) -> i32 { CountTrailingZerosNonZero_u32_32(self.mask_) as i32 }
+    pub unsafe fn swiss_table_TrailingZeros_const_45bd9(self) -> i32 {
+        CountTrailingZerosNonZero_u32_32(self.mask_) as i32
+    }
 }
 
 #[inline]
@@ -155,7 +161,7 @@ impl GroupSse2Impl {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GroupSse2Polyfill {
-    pub ctrl_: [i8; 16],
+    pub ctrl_: [i8; GroupSse2Polyfill::kWidth],
 }
 
 impl GroupSse2Polyfill {
@@ -195,7 +201,9 @@ impl GroupPortableImpl {
     pub const kWidth: usize = 8;
 
     #[inline]
-    pub unsafe fn new(pos: *const i8) -> Self { Self { ctrl: ReadLittleEndianValue_usize(pos as *mut i8 as usize) } }
+    pub unsafe fn new(pos: *const i8) -> Self {
+        Self { ctrl: ReadLittleEndianValue_usize::<usize>(pos as *mut i8 as usize) }
+    }
 
     pub const kMsbs: usize = 0x8080808080808080;
 
@@ -218,7 +226,7 @@ impl GroupPortableImpl {
         //   v = 0x1716151413121110
         //   hash = 0x12
         //   retval = (v - lsbs) & ~v & msbs = 0x0000000080800000
-        let x: usize = self.ctrl ^ Self::kLsbs.wrapping_mul(hash as usize);
+        let x = self.ctrl ^ Self::kLsbs.wrapping_mul(hash as usize);
         BitMask_usize_8_3::new(x.wrapping_sub(Self::kLsbs) & !x & Self::kMsbs)
     }
 

@@ -9,19 +9,16 @@
 // From third_party/libc++/src/include/__optional/optional.h
 
 use crate::lib::__optional::optional::{
-    __optional_copy_assign_base_string_0, __optional_copy_base_string_0, __optional_move_assign_base_string_0,
-    __optional_move_base_string_0, __optional_storage_base_string, optional_string,
+    __Cr___optional_copy_assign_base_bbc01, __Cr___optional_move_assign_base_a32dd, __Cr_optional_695cf,
+    __optional_copy_base_string_0, __optional_move_base_string_0, __optional_storage_base_string,
 };
 use crate::lib::string::string;
-use crate::src::copies::lib::__memory::construct_at::__Cr___construct_at_string_string_ref_string_ptr_string_ptr_string_ref_42_fdae7;
+use crate::src::copies::lib::__memory::construct_at::__Cr___construct_at_string_string_ref_string_ptr_string_ptr_string_ref_43_fdae7;
 
 impl __optional_storage_base_string {
     #[inline]
-    pub unsafe fn __Cr___get_const_2db78(this: *const Self) -> *const string { &raw const (*this).base.__val_ }
-
-    #[inline]
     pub unsafe fn __Cr___construct_string_ref_string_ref_163_bf46c(this: *mut Self, __args: *const string) {
-        __Cr___construct_at_string_string_ref_string_ptr_string_ptr_string_ref_42_fdae7(
+        __Cr___construct_at_string_string_ref_string_ptr_string_ptr_string_ref_43_fdae7(
             &raw mut (*this).base.__val_,
             __args,
         );
@@ -30,10 +27,10 @@ impl __optional_storage_base_string {
 
     #[inline]
     pub unsafe fn __construct_from_090f(this: *mut Self, __opt: *const __optional_copy_base_string_0) {
-        if Self::__Cr_has_value_const_df46b(__opt as *const Self) {
+        if Self::__Cr_has_value_const_c7ad7(__opt as *const Self) {
             Self::__Cr___construct_string_ref_string_ref_163_bf46c(
                 this,
-                Self::__Cr___get_const_2db78(__opt as *const Self),
+                Self::__Cr___get_const_24041(__opt as *const Self),
             );
         }
     }
@@ -42,7 +39,7 @@ impl __optional_storage_base_string {
 impl __optional_copy_base_string_0 {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_copy_base_string_0_ref_36e0f(this: *mut Self, __opt: *const Self) {
-        let made_1 = __optional_storage_base_string::new();
+        let made_1 = __optional_storage_base_string::__Cr_new_0e901();
         rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
         __optional_storage_base_string::__construct_from_090f(this as *mut __optional_storage_base_string, __opt);
     }
@@ -58,7 +55,7 @@ impl __optional_move_base_string_0 {
     }
 }
 
-impl __optional_copy_assign_base_string_0 {
+impl __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0> {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_copy_assign_base_string_0_ref_9d7bf(this: *mut Self, p1: *const Self) {
         __optional_move_base_string_0::__Cr_ctor___optional_move_base_string_0_ref_374e0(
@@ -68,22 +65,16 @@ impl __optional_copy_assign_base_string_0 {
     }
 }
 
-impl __optional_move_assign_base_string_0 {
+impl __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0> {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_move_assign_base_string_0_ref_5129f(this: *mut Self, __opt: *const Self) {
-        __optional_copy_assign_base_string_0::__Cr_ctor___optional_copy_assign_base_string_0_ref_9d7bf(
-            this as *mut __optional_copy_assign_base_string_0,
-            __opt as *const __optional_copy_assign_base_string_0,
-        );
+        __Cr___optional_copy_assign_base_bbc01::<string, __optional_move_base_string_0>::__Cr_ctor___optional_copy_assign_base_string_0_ref_9d7bf(this as *mut __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>, __opt as *const __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>);
     }
 }
 
-impl optional_string {
+impl __Cr_optional_695cf<string, __optional_move_base_string_0> {
     #[inline]
     pub unsafe fn __Cr_ctor_optional_string_ref_430f6(this: *mut Self, p1: *const Self) {
-        __optional_move_assign_base_string_0::__Cr_ctor___optional_move_assign_base_string_0_ref_5129f(
-            this as *mut __optional_move_assign_base_string_0,
-            p1 as *const __optional_move_assign_base_string_0,
-        );
+        __Cr___optional_move_assign_base_a32dd::<string, __optional_move_base_string_0>::__Cr_ctor___optional_move_assign_base_string_0_ref_5129f(this as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>, p1 as *const __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>);
     }
 }

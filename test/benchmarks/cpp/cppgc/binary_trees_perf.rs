@@ -4,21 +4,22 @@
 //
 // From test/benchmarks/cpp/cppgc/binary-trees_perf.cc
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::cout;
 use crate::include::cppgc::heap::Heap;
+use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
+use crate::include::cppgc::member::BasicMember_TreeNode_411a;
+use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::unique_ptr_Benchmark;
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
-use crate::test_::benchmarks::cpp::copies::lib::__memory::unique_ptr::unique_ptr_Benchmark;
 use crate::test_::benchmarks::cpp::cppgc::benchmark_utils::BenchmarkWithHeap;
 use crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::allocation::MakeGarbageCollected_TreeNode;
-use crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::member::BasicMember_TreeNode_411a;
-use crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::persistent::BasicPersistent_TreeNode_StrongPersistentPolicy;
 use crate::test_::benchmarks::cpp::cppgc::copies::lib::__memory::unique_ptr::make_unique_BinaryTrees_V1_Benchmark_0;
 use crate::test_::benchmarks::cpp::cppgc::copies::lib::source_location::__Cr_source_location___impl_value_55df0;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Fixture};
@@ -84,7 +85,10 @@ pub struct TreeNode {
 impl TreeNode {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { left_: BasicMember_TreeNode_411a::new(), right_: BasicMember_TreeNode_411a::new() }
+        Self {
+            left_: BasicMember_TreeNode_411a::internal_new_0c6a5(),
+            right_: BasicMember_TreeNode_411a::internal_new_0c6a5(),
+        }
     }
 
     #[inline]
@@ -100,7 +104,7 @@ impl TreeNode {
 
     #[inline]
     pub unsafe fn set_left(this: *mut Self, node: *mut Self) {
-        BasicMember_TreeNode_411a::op_assign(&raw mut (*this).left_, node);
+        BasicMember_TreeNode_411a::internal_op_assign_T_b2b1d(&raw mut (*this).left_, node);
     }
 
     #[inline]
@@ -110,7 +114,7 @@ impl TreeNode {
 
     #[inline]
     pub unsafe fn set_right(this: *mut Self, node: *mut Self) {
-        BasicMember_TreeNode_411a::op_assign(&raw mut (*this).right_, node);
+        BasicMember_TreeNode_411a::internal_op_assign_T_b2b1d(&raw mut (*this).right_, node);
     }
 
     #[inline]
@@ -158,8 +162,8 @@ pub unsafe fn Loop(alloc_handle: *mut AllocationHandle, iterations: usize, depth
 pub unsafe fn Trees(alloc_handle: *mut AllocationHandle, max_depth: usize) {
     // Keep the long-lived tree in a Persistent to allow for concurrent GC to
     // immediately find it.
-    rt::local!(long_lived_tree, BasicPersistent_TreeNode_StrongPersistentPolicy);
-    BasicPersistent_TreeNode_StrongPersistentPolicy::ctor(
+    rt::local!(long_lived_tree, BasicPersistent<TreeNode, StrongPersistentPolicy>);
+    BasicPersistent::<TreeNode, StrongPersistentPolicy>::ctor_TreeNode_ptr(
         long_lived_tree,
         CreateTree(alloc_handle, max_depth),
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_55df0.p() }),
@@ -169,7 +173,7 @@ pub unsafe fn Trees(alloc_handle: *mut AllocationHandle, max_depth: usize) {
     let max_iterations = 16i32.wrapping_shl(max_depth as u32) as usize;
     let mut depth = kMinDepth;
     while depth <= max_depth {
-        let iterations: usize = max_iterations.wrapping_shr(depth as u32);
+        let iterations = max_iterations.wrapping_shr(depth as u32);
         Loop(alloc_handle, iterations, depth);
         depth = depth.wrapping_add(2);
     }
@@ -185,7 +189,7 @@ pub unsafe fn Trees(alloc_handle: *mut AllocationHandle, max_depth: usize) {
                 ),
                 c"check: ".as_ptr(),
             ),
-            TreeNode::Check(BasicPersistent_TreeNode_StrongPersistentPolicy::op_arrow(long_lived_tree)),
+            TreeNode::Check(BasicPersistent::<TreeNode, StrongPersistentPolicy>::op_arrow(long_lived_tree)),
         ),
         c"\n".as_ptr(),
     );
@@ -193,8 +197,8 @@ pub unsafe fn Trees(alloc_handle: *mut AllocationHandle, max_depth: usize) {
 
 pub unsafe fn RunBinaryTrees(heap: *mut Heap) {
     let max_depth: usize = 21;
-    let alloc_handle: *mut AllocationHandle = Heap::GetAllocationHandle(heap);
-    let stretch_depth: usize = max_depth.wrapping_add(1);
+    let alloc_handle = Heap::GetAllocationHandle(heap);
+    let stretch_depth = max_depth.wrapping_add(1);
     ostream::__Cr_op_shl_fn_54236(
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(
@@ -268,7 +272,7 @@ impl BinaryTrees_V1_Benchmark {
         *(this as *mut *const rt::Table) = &raw const BinaryTrees_V1_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"BinaryTrees/V1".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"BinaryTrees/V1".as_ptr(), rt::zeroed!(allocator<i8>));
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }
@@ -281,7 +285,7 @@ pub static benchmark_uniq_2BinaryTrees_V1_Benchmark: rt::Late<*const Benchmark> 
 
 pub unsafe fn start_benchmark_uniq_2BinaryTrees_V1_Benchmark() {
     *benchmark_uniq_2BinaryTrees_V1_Benchmark.start() = {
-        RegisterBenchmarkInternal(unique_ptr_Benchmark::new_1f64(
+        RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<BinaryTrees_V1_Benchmark>(
             &mut rt::scoped(make_unique_BinaryTrees_V1_Benchmark_0()).0,
         ))
     };

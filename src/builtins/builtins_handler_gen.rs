@@ -7,9 +7,9 @@
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_9aa36, __policy_storage};
 use crate::lib::source_location::source_location;
 use crate::src::builtins::builtins::Generate;
-use crate::src::builtins::copies::lib::__functional::function::{__Cr_function_fn_6c85d, __Cr_function_fn_9aa36};
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_01216, __Cr_source_location___impl_value_013b2,
     __Cr_source_location___impl_value_08f3a, __Cr_source_location___impl_value_09f36,
@@ -40,31 +40,25 @@ use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_e7f62, __Cr_source_location___impl_value_e9162,
     __Cr_source_location___impl_value_ec1bc, __Cr_source_location___impl_value_fda2f,
 };
-use crate::src::builtins::copies::src::codegen::tnode::{TNode_FeedbackVector, TNode_JSPrimitiveWrapper, TNode_Name};
-use crate::src::builtins::copies::src::compiler::code_assembler::{
-    CodeAssembler_CheckedNode_Object_1, TypedCodeAssemblerVariable_JSAny,
-};
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::interface_descriptors::{
     LoadWithVectorDescriptor, LoadWithVectorDescriptor_ParameterIndices, StoreTransitionDescriptor,
     StoreWithVectorDescriptor, StoreWithVectorDescriptor_ParameterIndices,
 };
-use crate::src::codegen::tnode::{
-    TNode_Context, TNode_HeapObject, TNode_Int32T, TNode_IntegralT, TNode_JSFunction, TNode_JSObject, TNode_Map,
-    TNode_Object, TNode_Smi, TNode_String_,
-};
+use crate::src::codegen::tnode::{BoolT, Int32T, IntegralT, PhiMachineRepresentationOf_Object, TNode};
 use crate::src::common::globals::{
     KeyedAccessStoreMode, StoreModeSupportsTypeArray, branch_hint, kBitsPerByte, keyed_access_store_mode,
 };
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_MessageWithSourceLocation,
-    TypedCodeAssemblerVariable_Object,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_Object_1,
+    CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable,
 };
 use crate::src::flags::flags::FlagValues;
 use crate::src::ic::keyed_store_generic::{
     DefineKeyedOwnGenericGenerator, DefineNamedOwnICNoFeedbackGenerator, KeyedStoreMegamorphicGenerator,
     StoreICNoFeedbackGenerator,
 };
+use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::{
     BIGINT64_ELEMENTS, BIGUINT64_ELEMENTS, ElementsKind, FLOAT16_ELEMENTS, FLOAT32_ELEMENTS, FLOAT64_ELEMENTS,
     HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS, HOLEY_NONEXTENSIBLE_ELEMENTS, HOLEY_SEALED_ELEMENTS, HOLEY_SMI_ELEMENTS,
@@ -75,6 +69,16 @@ use crate::src::objects::elements_kind::{
     RAB_GSAB_UINT16_ELEMENTS, RAB_GSAB_UINT32_ELEMENTS, RAB_GSAB_UINT8_CLAMPED_ELEMENTS, RAB_GSAB_UINT8_ELEMENTS,
     UINT16_ELEMENTS, UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS, UINT8_ELEMENTS,
 };
+use crate::src::objects::feedback_vector::FeedbackVector;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::{JSObject, JSPrimitiveWrapper};
+use crate::src::objects::map::Map;
+use crate::src::objects::name::Name;
+use crate::src::objects::objects::Object;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String_;
+use crate::src::objects::union::JSAny;
 use crate::src::runtime::runtime::Runtime;
 
 #[repr(C)]
@@ -129,7 +133,10 @@ impl LoadIC_StringLengthAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::LoadStringLengthAsSmi(this as *mut CodeStubAssembler, string)),
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::LoadStringLengthAsSmi(
+                this as *mut CodeStubAssembler,
+                string,
+            )),
         );
     }
 
@@ -143,7 +150,7 @@ impl LoadIC_StringLengthAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_String_ {
+    ) -> TNode<String_> {
         CodeAssembler::Parameter_String_(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -187,14 +194,17 @@ impl LoadIC_StringWrapperLengthAssembler {
             LoadWithVectorDescriptor::kReceiver,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ec1bc.p() }),
         );
-        let string = CodeAssembler_CheckedNode_Object_1::to_TNode_String__String_(&mut CodeAssembler::Cast_Object(
+        let string = CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             CodeStubAssembler::LoadJSPrimitiveWrapperValue(this as *mut CodeStubAssembler, value),
             rt::EMPTY.as_ptr(),
         ));
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::LoadStringLengthAsSmi(this as *mut CodeStubAssembler, string)),
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::LoadStringLengthAsSmi(
+                this as *mut CodeStubAssembler,
+                string,
+            )),
         );
     }
 
@@ -208,7 +218,7 @@ impl LoadIC_StringWrapperLengthAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSPrimitiveWrapper {
+    ) -> TNode<JSPrimitiveWrapper> {
         CodeAssembler::Parameter_JSPrimitiveWrapper(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -237,8 +247,8 @@ impl Generate {
 impl HandlerBuiltinsAssembler {
     pub unsafe fn DispatchForElementsKindTransition(
         this: *mut Self,
-        from_kind: TNode_Int32T,
-        to_kind: TNode_Int32T,
+        from_kind: TNode<Int32T>,
+        to_kind: TNode<Int32T>,
         case_function: *const __Cr_function_fn_9aa36,
     ) {
         rt::local!(next, CodeAssemblerLabel);
@@ -382,40 +392,40 @@ impl HandlerBuiltinsAssembler {
             size_of::<[i8; 12]>(),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SMI_ELEMENTS_HOLEY_SMI_ELEMENTS);
-        __Cr_function_fn_9aa36::call(case_function, PACKED_SMI_ELEMENTS, HOLEY_SMI_ELEMENTS);
+        __Cr_function_fn_9aa36::__Cr_call_T_T_const_0e045(case_function, PACKED_SMI_ELEMENTS, HOLEY_SMI_ELEMENTS);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SMI_ELEMENTS_PACKED_DOUBLE_ELEMENTS);
-        __Cr_function_fn_9aa36::call(case_function, PACKED_SMI_ELEMENTS, PACKED_DOUBLE_ELEMENTS);
+        __Cr_function_fn_9aa36::__Cr_call_T_T_const_0e045(case_function, PACKED_SMI_ELEMENTS, PACKED_DOUBLE_ELEMENTS);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS);
-        __Cr_function_fn_9aa36::call(case_function, PACKED_SMI_ELEMENTS, HOLEY_DOUBLE_ELEMENTS);
+        __Cr_function_fn_9aa36::__Cr_call_T_T_const_0e045(case_function, PACKED_SMI_ELEMENTS, HOLEY_DOUBLE_ELEMENTS);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SMI_ELEMENTS_PACKED_ELEMENTS);
-        __Cr_function_fn_9aa36::call(case_function, PACKED_SMI_ELEMENTS, PACKED_ELEMENTS);
+        __Cr_function_fn_9aa36::__Cr_call_T_T_const_0e045(case_function, PACKED_SMI_ELEMENTS, PACKED_ELEMENTS);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SMI_ELEMENTS_HOLEY_ELEMENTS);
-        __Cr_function_fn_9aa36::call(case_function, PACKED_SMI_ELEMENTS, HOLEY_ELEMENTS);
+        __Cr_function_fn_9aa36::__Cr_call_T_T_const_0e045(case_function, PACKED_SMI_ELEMENTS, HOLEY_ELEMENTS);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_SMI_ELEMENTS_HOLEY_DOUBLE_ELEMENTS);
-        __Cr_function_fn_9aa36::call(case_function, HOLEY_SMI_ELEMENTS, HOLEY_DOUBLE_ELEMENTS);
+        __Cr_function_fn_9aa36::__Cr_call_T_T_const_0e045(case_function, HOLEY_SMI_ELEMENTS, HOLEY_DOUBLE_ELEMENTS);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_SMI_ELEMENTS_HOLEY_ELEMENTS);
-        __Cr_function_fn_9aa36::call(case_function, HOLEY_SMI_ELEMENTS, HOLEY_ELEMENTS);
+        __Cr_function_fn_9aa36::__Cr_call_T_T_const_0e045(case_function, HOLEY_SMI_ELEMENTS, HOLEY_ELEMENTS);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_DOUBLE_ELEMENTS_HOLEY_DOUBLE_ELEMENTS);
-        __Cr_function_fn_9aa36::call(case_function, PACKED_DOUBLE_ELEMENTS, HOLEY_DOUBLE_ELEMENTS);
+        __Cr_function_fn_9aa36::__Cr_call_T_T_const_0e045(case_function, PACKED_DOUBLE_ELEMENTS, HOLEY_DOUBLE_ELEMENTS);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_DOUBLE_ELEMENTS_PACKED_ELEMENTS);
-        __Cr_function_fn_9aa36::call(case_function, PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS);
+        __Cr_function_fn_9aa36::__Cr_call_T_T_const_0e045(case_function, PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_DOUBLE_ELEMENTS_HOLEY_ELEMENTS);
-        __Cr_function_fn_9aa36::call(case_function, PACKED_DOUBLE_ELEMENTS, HOLEY_ELEMENTS);
+        __Cr_function_fn_9aa36::__Cr_call_T_T_const_0e045(case_function, PACKED_DOUBLE_ELEMENTS, HOLEY_ELEMENTS);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_DOUBLE_ELEMENTS_HOLEY_ELEMENTS);
-        __Cr_function_fn_9aa36::call(case_function, HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS);
+        __Cr_function_fn_9aa36::__Cr_call_T_T_const_0e045(case_function, HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_ELEMENTS_HOLEY_ELEMENTS);
-        __Cr_function_fn_9aa36::call(case_function, PACKED_ELEMENTS, HOLEY_ELEMENTS);
+        __Cr_function_fn_9aa36::__Cr_call_T_T_const_0e045(case_function, PACKED_ELEMENTS, HOLEY_ELEMENTS);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_unknown_type);
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
@@ -480,11 +490,11 @@ impl HandlerBuiltinsAssembler {
                     this,
                     CodeStubAssembler::LoadElementsKind(
                         this as *mut CodeStubAssembler,
-                        TNode_HeapObject::new_JSObject(receiver),
+                        TNode::<HeapObject>::new_T::<JSObject>(receiver),
                     ),
                     CodeStubAssembler::LoadMapElementsKind(this as *mut CodeStubAssembler, map),
                     {
-                        __Cr_function_fn_9aa36::ctor_Lambda_void(
+                        __Cr_function_fn_9aa36::__Cr_ctor_Lambda_void_Lambda_647_46b89(
                             t_1.p(),
                             HandlerBuiltinsAssembler_Generate_ElementsTransitionAndStore_Lambda {
                                 this_: this,
@@ -504,10 +514,15 @@ impl HandlerBuiltinsAssembler {
             CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, value);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, miss);
-        CodeAssembler::TailCallRuntime_TNode_JSObject_e80d(
+        CodeAssembler::compiler_TailCallRuntime_FunctionId_TNode_Object_T_TNode_Object_TNode_Ob_fa25f::<
+            JSObject,
+            Map,
+            Smi,
+            FeedbackVector,
+        >(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kElementsTransitionAndStoreIC_Miss,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             receiver,
             key,
             value,
@@ -523,12 +538,12 @@ impl HandlerBuiltinsAssembler {
 pub struct HandlerBuiltinsAssembler_Generate_ElementsTransitionAndStore_Lambda {
     pub this_: *mut HandlerBuiltinsAssembler,
     pub miss: *mut CodeAssemblerLabel,
-    pub receiver: TNode_JSObject,
-    pub map: TNode_Map,
-    pub key: TNode_Object,
-    pub value: TNode_Object,
+    pub receiver: TNode<JSObject>,
+    pub map: TNode<Map>,
+    pub key: TNode<Object>,
+    pub value: TNode<Object>,
     pub store_mode: KeyedAccessStoreMode,
-    pub context: TNode_Context,
+    pub context: TNode<Context>,
 }
 
 impl HandlerBuiltinsAssembler_Generate_ElementsTransitionAndStore_Lambda {
@@ -551,7 +566,7 @@ impl HandlerBuiltinsAssembler_Generate_ElementsTransitionAndStore_Lambda {
             (*this).store_mode,
             (*this).miss,
             (*this).context,
-            std::ptr::null_mut::<TypedCodeAssemblerVariable_Object>(),
+            std::ptr::null_mut::<TypedCodeAssemblerVariable<Object>>(),
         );
     }
 }
@@ -755,8 +770,8 @@ impl ElementsTransitionAndStore_NoTransitionHandleCOWAssembler {
 impl HandlerBuiltinsAssembler {
     pub unsafe fn DispatchByElementsKind(
         this: *mut Self,
-        elements_kind: TNode_Int32T,
-        case_function: *const __Cr_function_fn_6c85d,
+        elements_kind: TNode<Int32T>,
+        case_function: *const __Cr_function_703b7<*const __policy_storage, ElementsKind>,
         handle_typed_elements_kind: bool,
     ) {
         rt::local!(next, CodeAssemblerLabel);
@@ -1093,238 +1108,340 @@ impl HandlerBuiltinsAssembler {
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(PACKED_SMI_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, PACKED_SMI_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                PACKED_SMI_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_SMI_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(HOLEY_SMI_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, HOLEY_SMI_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                HOLEY_SMI_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(PACKED_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, PACKED_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                PACKED_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_NONEXTENSIBLE_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(PACKED_NONEXTENSIBLE_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, PACKED_NONEXTENSIBLE_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                PACKED_NONEXTENSIBLE_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SEALED_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(PACKED_SEALED_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, PACKED_SEALED_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                PACKED_SEALED_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(HOLEY_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, HOLEY_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                HOLEY_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_NONEXTENSIBLE_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(HOLEY_NONEXTENSIBLE_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, HOLEY_NONEXTENSIBLE_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                HOLEY_NONEXTENSIBLE_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_SEALED_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(HOLEY_SEALED_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, HOLEY_SEALED_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                HOLEY_SEALED_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_DOUBLE_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(PACKED_DOUBLE_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, PACKED_DOUBLE_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                PACKED_DOUBLE_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_HOLEY_DOUBLE_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(HOLEY_DOUBLE_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, HOLEY_DOUBLE_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                HOLEY_DOUBLE_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_UINT8_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(UINT8_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, UINT8_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                UINT8_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_INT8_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(INT8_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, INT8_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                INT8_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_UINT16_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(UINT16_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, UINT16_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                UINT16_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_INT16_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(INT16_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, INT16_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                INT16_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_UINT32_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(UINT32_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, UINT32_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                UINT32_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_INT32_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(INT32_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, INT32_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                INT32_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_FLOAT16_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(FLOAT16_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, FLOAT16_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                FLOAT16_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_FLOAT32_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(FLOAT32_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, FLOAT32_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                FLOAT32_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_FLOAT64_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(FLOAT64_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, FLOAT64_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                FLOAT64_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_UINT8_CLAMPED_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(UINT8_CLAMPED_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, UINT8_CLAMPED_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                UINT8_CLAMPED_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_BIGUINT64_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(BIGUINT64_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, BIGUINT64_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                BIGUINT64_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_BIGINT64_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(BIGINT64_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, BIGINT64_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                BIGINT64_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_UINT8_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_UINT8_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_UINT8_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                RAB_GSAB_UINT8_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_INT8_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_INT8_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_INT8_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                RAB_GSAB_INT8_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_UINT16_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_UINT16_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_UINT16_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                RAB_GSAB_UINT16_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_INT16_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_INT16_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_INT16_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                RAB_GSAB_INT16_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_UINT32_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_UINT32_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_UINT32_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                RAB_GSAB_UINT32_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_INT32_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_INT32_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_INT32_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                RAB_GSAB_INT32_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_FLOAT16_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_FLOAT16_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_FLOAT16_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                RAB_GSAB_FLOAT16_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_FLOAT32_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_FLOAT32_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_FLOAT32_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                RAB_GSAB_FLOAT32_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_FLOAT64_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_FLOAT64_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_FLOAT64_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                RAB_GSAB_FLOAT64_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_UINT8_CLAMPED_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_UINT8_CLAMPED_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_UINT8_CLAMPED_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                RAB_GSAB_UINT8_CLAMPED_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_BIGUINT64_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_BIGUINT64_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_BIGUINT64_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                RAB_GSAB_BIGUINT64_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_RAB_GSAB_BIGINT64_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(RAB_GSAB_BIGINT64_ELEMENTS) {
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         } else {
-            __Cr_function_fn_6c85d::call(case_function, RAB_GSAB_BIGINT64_ELEMENTS);
+            __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_call_T_const_fdabb(
+                case_function,
+                RAB_GSAB_BIGINT64_ELEMENTS,
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_unknown_type);
@@ -1374,8 +1491,8 @@ impl HandlerBuiltinsAssembler {
         rt::local!(miss, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(miss, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _miss = rt::guard(miss);
-        rt::local!(maybe_converted_value, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor_TNode_Object(
+        rt::local!(maybe_converted_value, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
             maybe_converted_value,
             value,
             &raw mut (*this).base.base_CodeAssembler,
@@ -1383,27 +1500,15 @@ impl HandlerBuiltinsAssembler {
         let _maybe_converted_value = rt::guard(maybe_converted_value);
         // TODO(v8:8481): Pass elements_kind in feedback vector slots.
         {
-            rt::temp!(t_1, __Cr_function_fn_6c85d);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, ElementsKind>);
             Self::DispatchByElementsKind(
                 this,
                 CodeStubAssembler::LoadElementsKind(
                     this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_JSObject(receiver),
+                    TNode::<HeapObject>::new_T::<JSObject>(receiver),
                 ),
                 {
-                    __Cr_function_fn_6c85d::ctor_Lambda_void(
-                        t_1.p(),
-                        HandlerBuiltinsAssembler_Generate_StoreFastElementIC_Lambda {
-                            this_: this,
-                            miss,
-                            maybe_converted_value,
-                            receiver,
-                            key,
-                            value,
-                            store_mode,
-                            context,
-                        },
-                    );
+                    __Cr_function_703b7::<*const __policy_storage, ElementsKind>::__Cr_ctor_Lambda_void_Lambda_647_8c4b8(t_1.p(), HandlerBuiltinsAssembler_Generate_StoreFastElementIC_Lambda { this_: this, miss, maybe_converted_value, receiver, key, value, store_mode, context });
                     t_1.live()
                 },
                 StoreModeSupportsTypeArray(store_mode),
@@ -1411,11 +1516,11 @@ impl HandlerBuiltinsAssembler {
         }
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, value);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, miss);
-        CodeAssembler::TailCallRuntime_TNode_Object_d5b8(
+        CodeAssembler::TailCallRuntime_FunctionId_TNode_Object_TNode_Object_T_T_T_TNod::<Smi, HeapObject, JSObject>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kKeyedStoreIC_Miss,
-            TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(maybe_converted_value),
+            TNode::<Object>::new_T::<Context>(context),
+            TypedCodeAssemblerVariable::<Object>::value(maybe_converted_value),
             slot,
             vector,
             receiver,
@@ -1429,12 +1534,12 @@ impl HandlerBuiltinsAssembler {
 pub struct HandlerBuiltinsAssembler_Generate_StoreFastElementIC_Lambda {
     pub this_: *mut HandlerBuiltinsAssembler,
     pub miss: *mut CodeAssemblerLabel,
-    pub maybe_converted_value: *mut TypedCodeAssemblerVariable_Object,
-    pub receiver: TNode_JSObject,
-    pub key: TNode_Object,
-    pub value: TNode_Object,
+    pub maybe_converted_value: *mut TypedCodeAssemblerVariable<Object>,
+    pub receiver: TNode<JSObject>,
+    pub key: TNode<Object>,
+    pub value: TNode<Object>,
     pub store_mode: KeyedAccessStoreMode,
-    pub context: TNode_Context,
+    pub context: TNode<Context>,
 }
 
 impl HandlerBuiltinsAssembler_Generate_StoreFastElementIC_Lambda {
@@ -1708,19 +1813,19 @@ impl LoadIC_FunctionPrototypeAssembler {
         let _miss = rt::guard(miss);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_JSAny(CodeStubAssembler::LoadJSFunctionPrototype(
+            TNode::<Object>::new_T::<JSAny>(CodeStubAssembler::LoadJSFunctionPrototype(
                 this as *mut CodeStubAssembler,
                 receiver,
                 miss,
                 std::ptr::null_mut::<CodeAssemblerLabel>(),
-                std::ptr::null_mut::<TypedCodeAssemblerVariable_JSAny>(),
+                std::ptr::null_mut::<TypedCodeAssemblerVariable<JSAny>>(),
             )),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, miss);
-        CodeAssembler::TailCallRuntime_TNode_JSFunction_a861(
+        CodeAssembler::TailCallRuntime_FunctionId_TNode_Object_T_T_T_T_1417::<JSFunction, Name, Smi, FeedbackVector>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kLoadIC_Miss,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             receiver,
             name,
             slot,
@@ -1738,7 +1843,7 @@ impl LoadIC_FunctionPrototypeAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1747,7 +1852,7 @@ impl LoadIC_FunctionPrototypeAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_FeedbackVector {
+    ) -> TNode<FeedbackVector> {
         CodeAssembler::Parameter_FeedbackVector(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1756,7 +1861,7 @@ impl LoadIC_FunctionPrototypeAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSFunction {
+    ) -> TNode<JSFunction> {
         CodeAssembler::Parameter_JSFunction(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1765,7 +1870,7 @@ impl LoadIC_FunctionPrototypeAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Name {
+    ) -> TNode<Name> {
         CodeAssembler::Parameter_Name(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1774,7 +1879,7 @@ impl LoadIC_FunctionPrototypeAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Smi {
+    ) -> TNode<Smi> {
         CodeAssembler::Parameter_Smi(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1846,7 +1951,7 @@ impl StoreGlobalIC_SlowAssembler {
         CodeAssembler::TailCallRuntime_TNode_Object_1983(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kStoreGlobalIC_Slow,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             value,
             slot,
             vector,
@@ -1860,7 +1965,7 @@ impl StoreGlobalIC_SlowAssembler {
         this: *mut Self,
         index: StoreWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1869,7 +1974,7 @@ impl StoreGlobalIC_SlowAssembler {
         this: *mut Self,
         index: StoreWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_FeedbackVector {
+    ) -> TNode<FeedbackVector> {
         CodeAssembler::Parameter_FeedbackVector(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1878,7 +1983,7 @@ impl StoreGlobalIC_SlowAssembler {
         this: *mut Self,
         index: StoreWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Name {
+    ) -> TNode<Name> {
         CodeAssembler::Parameter_Name(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1887,7 +1992,7 @@ impl StoreGlobalIC_SlowAssembler {
         this: *mut Self,
         index: StoreWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1896,7 +2001,7 @@ impl StoreGlobalIC_SlowAssembler {
         this: *mut Self,
         index: StoreWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Smi {
+    ) -> TNode<Smi> {
         CodeAssembler::Parameter_Smi(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1968,7 +2073,7 @@ impl KeyedLoadIC_SloppyArgumentsAssembler {
         rt::local!(miss, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(miss, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _miss = rt::guard(miss);
-        let result = TNode_Object::new_JSAny(TorqueGeneratedExportedMacrosAssembler::SloppyArgumentsLoad(
+        let result = TNode::<Object>::new_T::<JSAny>(TorqueGeneratedExportedMacrosAssembler::SloppyArgumentsLoad(
             &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
             receiver,
             key,
@@ -1983,10 +2088,10 @@ impl KeyedLoadIC_SloppyArgumentsAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_09f36.p() }),
             ),
         );
-        CodeAssembler::TailCallRuntime_TNode_JSObject_bc84(
+        CodeAssembler::TailCallRuntime_FunctionId_TNode_Object_T_TNode_Object_T_T_1417::<JSObject, Smi, HeapObject>(
             &raw mut (*this).base.base.base_CodeAssembler,
             Runtime::kKeyedLoadIC_Miss,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             receiver,
             key,
             slot,
@@ -2004,7 +2109,7 @@ impl KeyedLoadIC_SloppyArgumentsAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2013,7 +2118,7 @@ impl KeyedLoadIC_SloppyArgumentsAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_HeapObject {
+    ) -> TNode<HeapObject> {
         CodeAssembler::Parameter_HeapObject(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2022,7 +2127,7 @@ impl KeyedLoadIC_SloppyArgumentsAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSObject {
+    ) -> TNode<JSObject> {
         CodeAssembler::Parameter_JSObject(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2031,7 +2136,7 @@ impl KeyedLoadIC_SloppyArgumentsAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2040,7 +2145,7 @@ impl KeyedLoadIC_SloppyArgumentsAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Smi {
+    ) -> TNode<Smi> {
         CodeAssembler::Parameter_Smi(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2090,12 +2195,15 @@ impl HandlerBuiltinsAssembler {
             value,
             miss,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_JSAny(value));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<JSAny>(value),
+        );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, miss);
         CodeAssembler::TailCallRuntime_TNode_JSAny_85ba(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kKeyedStoreIC_Miss,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             value,
             slot,
             vector,
@@ -2359,24 +2467,27 @@ impl LoadIndexedInterceptorICAssembler {
         let _if_keyisinvalid = rt::guard(if_keyisinvalid);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsPositiveSmi(this as *mut CodeStubAssembler, key)),
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsPositiveSmi(
+                this as *mut CodeStubAssembler,
+                key,
+            )),
             if_keyispositivesmi,
             if_keyisinvalid,
             branch_hint::kNone,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_keyispositivesmi);
-        CodeAssembler::TailCallRuntime_TNode_JSObject_TNode_Object(
+        CodeAssembler::TailCallRuntime_FunctionId_TNode_Object_T_TNode_Object_1417::<JSObject>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kLoadElementWithInterceptor,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             receiver,
             key,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_keyisinvalid);
-        CodeAssembler::TailCallRuntime_TNode_JSObject_bc84(
+        CodeAssembler::TailCallRuntime_FunctionId_TNode_Object_T_TNode_Object_T_T_1417::<JSObject, Smi, HeapObject>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kKeyedLoadIC_Miss,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             receiver,
             key,
             slot,
@@ -2394,7 +2505,7 @@ impl LoadIndexedInterceptorICAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2403,7 +2514,7 @@ impl LoadIndexedInterceptorICAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_HeapObject {
+    ) -> TNode<HeapObject> {
         CodeAssembler::Parameter_HeapObject(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2412,7 +2523,7 @@ impl LoadIndexedInterceptorICAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSObject {
+    ) -> TNode<JSObject> {
         CodeAssembler::Parameter_JSObject(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2421,7 +2532,7 @@ impl LoadIndexedInterceptorICAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2430,7 +2541,7 @@ impl LoadIndexedInterceptorICAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Smi {
+    ) -> TNode<Smi> {
         CodeAssembler::Parameter_Smi(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2497,7 +2608,7 @@ impl KeyedHasIC_SloppyArgumentsAssembler {
         rt::local!(miss, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(miss, &raw mut (*this).base.base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _miss = rt::guard(miss);
-        let result = TNode_Object::new_JSAny(TorqueGeneratedExportedMacrosAssembler::SloppyArgumentsHas(
+        let result = TNode::<Object>::new_T::<JSAny>(TorqueGeneratedExportedMacrosAssembler::SloppyArgumentsHas(
             &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
             receiver,
             key,
@@ -2512,10 +2623,10 @@ impl KeyedHasIC_SloppyArgumentsAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_221e8.p() }),
             ),
         );
-        CodeAssembler::TailCallRuntime_TNode_JSObject_bc84(
+        CodeAssembler::TailCallRuntime_FunctionId_TNode_Object_T_TNode_Object_T_T_1417::<JSObject, Smi, HeapObject>(
             &raw mut (*this).base.base.base_CodeAssembler,
             Runtime::kKeyedHasIC_Miss,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             receiver,
             key,
             slot,
@@ -2533,7 +2644,7 @@ impl KeyedHasIC_SloppyArgumentsAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2542,7 +2653,7 @@ impl KeyedHasIC_SloppyArgumentsAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_HeapObject {
+    ) -> TNode<HeapObject> {
         CodeAssembler::Parameter_HeapObject(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2551,7 +2662,7 @@ impl KeyedHasIC_SloppyArgumentsAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSObject {
+    ) -> TNode<JSObject> {
         CodeAssembler::Parameter_JSObject(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2560,7 +2671,7 @@ impl KeyedHasIC_SloppyArgumentsAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2569,7 +2680,7 @@ impl KeyedHasIC_SloppyArgumentsAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Smi {
+    ) -> TNode<Smi> {
         CodeAssembler::Parameter_Smi(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2647,24 +2758,27 @@ impl HasIndexedInterceptorICAssembler {
         let _if_keyisinvalid = rt::guard(if_keyisinvalid);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsPositiveSmi(this as *mut CodeStubAssembler, key)),
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsPositiveSmi(
+                this as *mut CodeStubAssembler,
+                key,
+            )),
             if_keyispositivesmi,
             if_keyisinvalid,
             branch_hint::kNone,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_keyispositivesmi);
-        CodeAssembler::TailCallRuntime_TNode_JSObject_TNode_Object(
+        CodeAssembler::TailCallRuntime_FunctionId_TNode_Object_T_TNode_Object_1417::<JSObject>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kHasElementWithInterceptor,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             receiver,
             key,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_keyisinvalid);
-        CodeAssembler::TailCallRuntime_TNode_JSObject_bc84(
+        CodeAssembler::TailCallRuntime_FunctionId_TNode_Object_T_TNode_Object_T_T_1417::<JSObject, Smi, HeapObject>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kKeyedHasIC_Miss,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             receiver,
             key,
             slot,
@@ -2682,7 +2796,7 @@ impl HasIndexedInterceptorICAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2691,7 +2805,7 @@ impl HasIndexedInterceptorICAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_HeapObject {
+    ) -> TNode<HeapObject> {
         CodeAssembler::Parameter_HeapObject(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2700,7 +2814,7 @@ impl HasIndexedInterceptorICAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSObject {
+    ) -> TNode<JSObject> {
         CodeAssembler::Parameter_JSObject(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2709,7 +2823,7 @@ impl HasIndexedInterceptorICAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -2718,7 +2832,7 @@ impl HasIndexedInterceptorICAssembler {
         this: *mut Self,
         index: LoadWithVectorDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Smi {
+    ) -> TNode<Smi> {
         CodeAssembler::Parameter_Smi(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 

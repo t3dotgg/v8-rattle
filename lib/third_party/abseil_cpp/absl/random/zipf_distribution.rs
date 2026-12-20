@@ -40,76 +40,16 @@ use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::
 //
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct absl_zipf_distribution_i8_81e46 {
-    pub param_: absl_zipf_distribution_i8_param_type_f1f82,
+pub struct zipf_distribution<IntType> {
+    pub param_: zipf_distribution_param_type<IntType>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct zipf_distribution {
-    pub param_: zipf_distribution_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_i64 {
-    pub param_: zipf_distribution_i64_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_isize {
-    pub param_: zipf_distribution_isize_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_i16 {
-    pub param_: zipf_distribution_i16_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_zipf_distribution_i8_ea204 {
-    pub param_: absl_zipf_distribution_i8_param_type_6af5e,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_u8 {
-    pub param_: zipf_distribution_u8_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_u32 {
-    pub param_: zipf_distribution_u32_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_u64 {
-    pub param_: zipf_distribution_u64_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_usize {
-    pub param_: zipf_distribution_usize_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_u16 {
-    pub param_: zipf_distribution_u16_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_zipf_distribution_i8_param_type_f1f82 {
+pub struct zipf_distribution_param_type<IntType> {
     // Parameters here are exactly the same as the parameters of Algorithm ZRI
     // in the paper.
-    pub k_: i8,
+    pub k_: IntType,
     pub q_: f64,
     pub v_: f64,
     pub one_minus_q_: f64,
@@ -119,1210 +59,81 @@ pub struct absl_zipf_distribution_i8_param_type_f1f82 {
     pub hx0_minus_hxm_: f64,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_param_type {
-    // Parameters here are exactly the same as the parameters of Algorithm ZRI
-    // in the paper.
-    pub k_: i32,
-    pub q_: f64,
-    pub v_: f64,
-    pub one_minus_q_: f64,
-    pub s_: f64,
-    pub one_minus_q_inv_: f64,
-    pub hxm_: f64,
-    pub hx0_minus_hxm_: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_i64_param_type {
-    // Parameters here are exactly the same as the parameters of Algorithm ZRI
-    // in the paper.
-    pub k_: i64,
-    pub q_: f64,
-    pub v_: f64,
-    pub one_minus_q_: f64,
-    pub s_: f64,
-    pub one_minus_q_inv_: f64,
-    pub hxm_: f64,
-    pub hx0_minus_hxm_: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_isize_param_type {
-    // Parameters here are exactly the same as the parameters of Algorithm ZRI
-    // in the paper.
-    pub k_: isize,
-    pub q_: f64,
-    pub v_: f64,
-    pub one_minus_q_: f64,
-    pub s_: f64,
-    pub one_minus_q_inv_: f64,
-    pub hxm_: f64,
-    pub hx0_minus_hxm_: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_i16_param_type {
-    // Parameters here are exactly the same as the parameters of Algorithm ZRI
-    // in the paper.
-    pub k_: i16,
-    pub q_: f64,
-    pub v_: f64,
-    pub one_minus_q_: f64,
-    pub s_: f64,
-    pub one_minus_q_inv_: f64,
-    pub hxm_: f64,
-    pub hx0_minus_hxm_: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_zipf_distribution_i8_param_type_6af5e {
-    // Parameters here are exactly the same as the parameters of Algorithm ZRI
-    // in the paper.
-    pub k_: i8,
-    pub q_: f64,
-    pub v_: f64,
-    pub one_minus_q_: f64,
-    pub s_: f64,
-    pub one_minus_q_inv_: f64,
-    pub hxm_: f64,
-    pub hx0_minus_hxm_: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_u8_param_type {
-    // Parameters here are exactly the same as the parameters of Algorithm ZRI
-    // in the paper.
-    pub k_: u8,
-    pub q_: f64,
-    pub v_: f64,
-    pub one_minus_q_: f64,
-    pub s_: f64,
-    pub one_minus_q_inv_: f64,
-    pub hxm_: f64,
-    pub hx0_minus_hxm_: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_u32_param_type {
-    // Parameters here are exactly the same as the parameters of Algorithm ZRI
-    // in the paper.
-    pub k_: u32,
-    pub q_: f64,
-    pub v_: f64,
-    pub one_minus_q_: f64,
-    pub s_: f64,
-    pub one_minus_q_inv_: f64,
-    pub hxm_: f64,
-    pub hx0_minus_hxm_: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_u64_param_type {
-    // Parameters here are exactly the same as the parameters of Algorithm ZRI
-    // in the paper.
-    pub k_: u64,
-    pub q_: f64,
-    pub v_: f64,
-    pub one_minus_q_: f64,
-    pub s_: f64,
-    pub one_minus_q_inv_: f64,
-    pub hxm_: f64,
-    pub hx0_minus_hxm_: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_usize_param_type {
-    // Parameters here are exactly the same as the parameters of Algorithm ZRI
-    // in the paper.
-    pub k_: usize,
-    pub q_: f64,
-    pub v_: f64,
-    pub one_minus_q_: f64,
-    pub s_: f64,
-    pub one_minus_q_inv_: f64,
-    pub hxm_: f64,
-    pub hx0_minus_hxm_: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct zipf_distribution_u16_param_type {
-    // Parameters here are exactly the same as the parameters of Algorithm ZRI
-    // in the paper.
-    pub k_: u16,
-    pub q_: f64,
-    pub v_: f64,
-    pub one_minus_q_: f64,
-    pub s_: f64,
-    pub one_minus_q_inv_: f64,
-    pub hxm_: f64,
-    pub hx0_minus_hxm_: f64,
-}
-
-impl absl_zipf_distribution_i8_param_type_f1f82 {
+impl<IntType: Copy> zipf_distribution_param_type<IntType> {
     #[inline]
-    pub unsafe fn k(this: *const Self) -> i8 { (*this).k_ }
-}
+    pub unsafe fn k(this: *const Self) -> IntType { (*this).k_ }
 
-impl zipf_distribution_param_type {
     #[inline]
-    pub unsafe fn k(this: *const Self) -> i32 { (*this).k_ }
-}
+    pub unsafe fn h(this: *const Self, mut x: f64) -> f64 {
+        // std::exp(one_minus_q_ * std::log(v_ + x)) * one_minus_q_inv_;
+        x += (*this).v_;
+        if (*this).one_minus_q_ == -1.0 {
+            -1.0 / x
+        } else {
+            exp(log_f64(x) * (*this).one_minus_q_) * (*this).one_minus_q_inv_
+        }
+    }
 
-impl zipf_distribution_i64_param_type {
     #[inline]
-    pub unsafe fn k(this: *const Self) -> i64 { (*this).k_ }
-}
+    pub unsafe fn hinv(this: *const Self, x: f64) -> f64 {
+        // std::exp(one_minus_q_inv_ * std::log(one_minus_q_ * x)) - v_;
+        -(*this).v_
+            + if (*this).one_minus_q_ == -1.0 {
+                -1.0 / x
+            } else {
+                exp((*this).one_minus_q_inv_ * log_f64((*this).one_minus_q_ * x))
+            }
+    }
 
-impl zipf_distribution_isize_param_type {
     #[inline]
-    pub unsafe fn k(this: *const Self) -> isize { (*this).k_ }
-}
+    pub unsafe fn compute_s(this: *const Self) -> f64 {
+        // 1 - hinv(h(1.5) - std::exp(std::log(v_ + 1) * -q_));
+        1.0 - Self::hinv(this, Self::h(this, 1.5) - Self::pow_negative_q(this, (*this).v_ + 1.0))
+    }
 
-impl zipf_distribution_i16_param_type {
     #[inline]
-    pub unsafe fn k(this: *const Self) -> i16 { (*this).k_ }
+    pub unsafe fn pow_negative_q(this: *const Self, x: f64) -> f64 {
+        // std::exp(std::log(x) * -q_);
+        if (*this).q_ == 2.0 { 1.0 / (x * x) } else { exp(log_f64(x) * -(*this).q_) }
+    }
 }
 
-impl absl_zipf_distribution_i8_param_type_6af5e {
-    #[inline]
-    pub unsafe fn k(this: *const Self) -> i8 { (*this).k_ }
-}
-
-impl zipf_distribution_u8_param_type {
-    #[inline]
-    pub unsafe fn k(this: *const Self) -> u8 { (*this).k_ }
-}
-
-impl zipf_distribution_u32_param_type {
-    #[inline]
-    pub unsafe fn k(this: *const Self) -> u32 { (*this).k_ }
-}
-
-impl zipf_distribution_u64_param_type {
-    #[inline]
-    pub unsafe fn k(this: *const Self) -> u64 { (*this).k_ }
-}
-
-impl zipf_distribution_usize_param_type {
-    #[inline]
-    pub unsafe fn k(this: *const Self) -> usize { (*this).k_ }
-}
-
-impl zipf_distribution_u16_param_type {
-    #[inline]
-    pub unsafe fn k(this: *const Self) -> u16 { (*this).k_ }
-}
-
-impl absl_zipf_distribution_i8_81e46 {
+impl zipf_distribution<i8> {
     #[inline]
     pub unsafe fn new(k: i8, q: f64, v: f64) -> Self {
-        let mut this = Self { param_: rt::room!(absl_zipf_distribution_i8_param_type_f1f82) };
-        absl_zipf_distribution_i8_param_type_f1f82::ctor(&raw mut this.param_, k, q, v);
+        let mut this = Self { param_: rt::room!(zipf_distribution_param_type<i8>) };
+        zipf_distribution_param_type::<i8>::ctor(&raw mut this.param_, k, q, v);
         this
     }
-}
 
-impl zipf_distribution {
     #[inline]
-    pub unsafe fn new(k: i32, q: f64, v: f64) -> Self {
-        let mut this = Self { param_: rt::room!(zipf_distribution_param_type) };
-        zipf_distribution_param_type::ctor(&raw mut this.param_, k, q, v);
-        this
+    pub unsafe fn call(this: *mut Self, g: *mut FuzzingMockStream) -> i8 {
+        Self::call_param_type_ref(this, g, &raw const (*this).param_)
     }
-}
 
-impl zipf_distribution_i64 {
-    #[inline]
-    pub unsafe fn new(k: i64, q: f64, v: f64) -> Self {
-        let mut this = Self { param_: rt::room!(zipf_distribution_i64_param_type) };
-        zipf_distribution_i64_param_type::ctor(&raw mut this.param_, k, q, v);
-        this
-    }
-}
-
-impl zipf_distribution_isize {
-    #[inline]
-    pub unsafe fn new(k: isize, q: f64, v: f64) -> Self {
-        let mut this = Self { param_: rt::room!(zipf_distribution_isize_param_type) };
-        zipf_distribution_isize_param_type::ctor(&raw mut this.param_, k, q, v);
-        this
-    }
-}
-
-impl zipf_distribution_i16 {
-    #[inline]
-    pub unsafe fn new(k: i16, q: f64, v: f64) -> Self {
-        let mut this = Self { param_: rt::room!(zipf_distribution_i16_param_type) };
-        zipf_distribution_i16_param_type::ctor(&raw mut this.param_, k, q, v);
-        this
-    }
-}
-
-impl absl_zipf_distribution_i8_ea204 {
-    #[inline]
-    pub unsafe fn new(k: i8, q: f64, v: f64) -> Self {
-        let mut this = Self { param_: rt::room!(absl_zipf_distribution_i8_param_type_6af5e) };
-        absl_zipf_distribution_i8_param_type_6af5e::ctor(&raw mut this.param_, k, q, v);
-        this
-    }
-}
-
-impl zipf_distribution_u8 {
-    #[inline]
-    pub unsafe fn new(k: u8, q: f64, v: f64) -> Self {
-        let mut this = Self { param_: rt::room!(zipf_distribution_u8_param_type) };
-        zipf_distribution_u8_param_type::ctor(&raw mut this.param_, k, q, v);
-        this
-    }
-}
-
-impl zipf_distribution_u32 {
-    #[inline]
-    pub unsafe fn new(k: u32, q: f64, v: f64) -> Self {
-        let mut this = Self { param_: rt::room!(zipf_distribution_u32_param_type) };
-        zipf_distribution_u32_param_type::ctor(&raw mut this.param_, k, q, v);
-        this
-    }
-}
-
-impl zipf_distribution_u64 {
-    #[inline]
-    pub unsafe fn new(k: u64, q: f64, v: f64) -> Self {
-        let mut this = Self { param_: rt::room!(zipf_distribution_u64_param_type) };
-        zipf_distribution_u64_param_type::ctor(&raw mut this.param_, k, q, v);
-        this
-    }
-}
-
-impl zipf_distribution_usize {
-    #[inline]
-    pub unsafe fn new(k: usize, q: f64, v: f64) -> Self {
-        let mut this = Self { param_: rt::room!(zipf_distribution_usize_param_type) };
-        zipf_distribution_usize_param_type::ctor(&raw mut this.param_, k, q, v);
-        this
-    }
-}
-
-impl zipf_distribution_u16 {
-    #[inline]
-    pub unsafe fn new(k: u16, q: f64, v: f64) -> Self {
-        let mut this = Self { param_: rt::room!(zipf_distribution_u16_param_type) };
-        zipf_distribution_u16_param_type::ctor(&raw mut this.param_, k, q, v);
-        this
-    }
-}
-
-impl absl_zipf_distribution_i8_81e46 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> i8 {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, &raw const (*this).param_)
-    }
-}
-
-impl zipf_distribution {
-    #[inline]
-    pub unsafe fn call_BitGenRef(this: *mut Self, g: *mut BitGenRef) -> i32 {
-        Self::call_BitGenRef_param_type_ref(this, g, &raw const (*this).param_)
-    }
-
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> i32 {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, &raw const (*this).param_)
-    }
-}
-
-impl zipf_distribution_i64 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> i64 {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, &raw const (*this).param_)
-    }
-}
-
-impl zipf_distribution_isize {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> isize {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, &raw const (*this).param_)
-    }
-}
-
-impl zipf_distribution_i16 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> i16 {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, &raw const (*this).param_)
-    }
-}
-
-impl absl_zipf_distribution_i8_ea204 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> i8 {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, &raw const (*this).param_)
-    }
-}
-
-impl zipf_distribution_u8 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> u8 {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, &raw const (*this).param_)
-    }
-}
-
-impl zipf_distribution_u32 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> u32 {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, &raw const (*this).param_)
-    }
-}
-
-impl zipf_distribution_u64 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> u64 {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, &raw const (*this).param_)
-    }
-}
-
-impl zipf_distribution_usize {
-    #[inline]
-    pub unsafe fn call_BitGenRef(this: *mut Self, g: *mut BitGenRef) -> usize {
-        Self::call_BitGenRef_param_type_ref(this, g, &raw const (*this).param_)
-    }
-
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> usize {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, &raw const (*this).param_)
-    }
-}
-
-impl zipf_distribution_u16 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> u16 {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, &raw const (*this).param_)
-    }
-}
-
-impl absl_zipf_distribution_i8_param_type_f1f82 {
-    pub unsafe fn ctor(this: *mut Self, k: i8, q: f64, v: f64) {
-        (*this).k_ = k;
-        (*this).q_ = q;
-        (*this).v_ = v;
-        (*this).one_minus_q_ = 1.0 - q;
-        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
-        // Setup for the ZRI algorithm (pg 17 of the paper).
-        // Compute: h(i max) => h(k + 0.5)
-        let kMax: f64 = 18446744073709549568.0;
-        let mut kd = k as f64;
-        // TODO(absl-team): Determine if this check is needed, and if so, add a test
-        // that fails for k > kMax
-        if kd > kMax {
-            // Ensure that our maximum value is capped to a value which will
-            // round-trip back through double.
-            kd = kMax;
-        }
-        (*this).hxm_ = Self::h(this, kd + 0.5);
-        // Compute: h(0)
-        let use_precomputed: bool = v == 1.0 && q == 2.0;
-        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
-        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
-        // h(0) = h(0.5) - exp(log(v) * -q)
-        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
-        // And s
-        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
-    }
-}
-
-impl zipf_distribution_param_type {
-    pub unsafe fn ctor(this: *mut Self, k: i32, q: f64, v: f64) {
-        (*this).k_ = k;
-        (*this).q_ = q;
-        (*this).v_ = v;
-        (*this).one_minus_q_ = 1.0 - q;
-        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
-        // Setup for the ZRI algorithm (pg 17 of the paper).
-        // Compute: h(i max) => h(k + 0.5)
-        let kMax: f64 = 18446744073709549568.0;
-        let mut kd = k as f64;
-        // TODO(absl-team): Determine if this check is needed, and if so, add a test
-        // that fails for k > kMax
-        if kd > kMax {
-            // Ensure that our maximum value is capped to a value which will
-            // round-trip back through double.
-            kd = kMax;
-        }
-        (*this).hxm_ = Self::h(this, kd + 0.5);
-        // Compute: h(0)
-        let use_precomputed: bool = v == 1.0 && q == 2.0;
-        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
-        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
-        // h(0) = h(0.5) - exp(log(v) * -q)
-        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
-        // And s
-        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
-    }
-}
-
-impl zipf_distribution_i64_param_type {
-    pub unsafe fn ctor(this: *mut Self, k: i64, q: f64, v: f64) {
-        (*this).k_ = k;
-        (*this).q_ = q;
-        (*this).v_ = v;
-        (*this).one_minus_q_ = 1.0 - q;
-        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
-        // Setup for the ZRI algorithm (pg 17 of the paper).
-        // Compute: h(i max) => h(k + 0.5)
-        let kMax: f64 = 18446744073709549568.0;
-        let mut kd = k as f64;
-        // TODO(absl-team): Determine if this check is needed, and if so, add a test
-        // that fails for k > kMax
-        if kd > kMax {
-            // Ensure that our maximum value is capped to a value which will
-            // round-trip back through double.
-            kd = kMax;
-        }
-        (*this).hxm_ = Self::h(this, kd + 0.5);
-        // Compute: h(0)
-        let use_precomputed: bool = v == 1.0 && q == 2.0;
-        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
-        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
-        // h(0) = h(0.5) - exp(log(v) * -q)
-        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
-        // And s
-        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
-    }
-}
-
-impl zipf_distribution_isize_param_type {
-    pub unsafe fn ctor(this: *mut Self, k: isize, q: f64, v: f64) {
-        (*this).k_ = k;
-        (*this).q_ = q;
-        (*this).v_ = v;
-        (*this).one_minus_q_ = 1.0 - q;
-        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
-        // Setup for the ZRI algorithm (pg 17 of the paper).
-        // Compute: h(i max) => h(k + 0.5)
-        let kMax: f64 = 18446744073709549568.0;
-        let mut kd = k as f64;
-        // TODO(absl-team): Determine if this check is needed, and if so, add a test
-        // that fails for k > kMax
-        if kd > kMax {
-            // Ensure that our maximum value is capped to a value which will
-            // round-trip back through double.
-            kd = kMax;
-        }
-        (*this).hxm_ = Self::h(this, kd + 0.5);
-        // Compute: h(0)
-        let use_precomputed: bool = v == 1.0 && q == 2.0;
-        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
-        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
-        // h(0) = h(0.5) - exp(log(v) * -q)
-        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
-        // And s
-        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
-    }
-}
-
-impl zipf_distribution_i16_param_type {
-    pub unsafe fn ctor(this: *mut Self, k: i16, q: f64, v: f64) {
-        (*this).k_ = k;
-        (*this).q_ = q;
-        (*this).v_ = v;
-        (*this).one_minus_q_ = 1.0 - q;
-        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
-        // Setup for the ZRI algorithm (pg 17 of the paper).
-        // Compute: h(i max) => h(k + 0.5)
-        let kMax: f64 = 18446744073709549568.0;
-        let mut kd = k as f64;
-        // TODO(absl-team): Determine if this check is needed, and if so, add a test
-        // that fails for k > kMax
-        if kd > kMax {
-            // Ensure that our maximum value is capped to a value which will
-            // round-trip back through double.
-            kd = kMax;
-        }
-        (*this).hxm_ = Self::h(this, kd + 0.5);
-        // Compute: h(0)
-        let use_precomputed: bool = v == 1.0 && q == 2.0;
-        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
-        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
-        // h(0) = h(0.5) - exp(log(v) * -q)
-        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
-        // And s
-        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
-    }
-}
-
-impl absl_zipf_distribution_i8_param_type_6af5e {
-    pub unsafe fn ctor(this: *mut Self, k: i8, q: f64, v: f64) {
-        (*this).k_ = k;
-        (*this).q_ = q;
-        (*this).v_ = v;
-        (*this).one_minus_q_ = 1.0 - q;
-        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
-        // Setup for the ZRI algorithm (pg 17 of the paper).
-        // Compute: h(i max) => h(k + 0.5)
-        let kMax: f64 = 18446744073709549568.0;
-        let mut kd = k as f64;
-        // TODO(absl-team): Determine if this check is needed, and if so, add a test
-        // that fails for k > kMax
-        if kd > kMax {
-            // Ensure that our maximum value is capped to a value which will
-            // round-trip back through double.
-            kd = kMax;
-        }
-        (*this).hxm_ = Self::h(this, kd + 0.5);
-        // Compute: h(0)
-        let use_precomputed: bool = v == 1.0 && q == 2.0;
-        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
-        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
-        // h(0) = h(0.5) - exp(log(v) * -q)
-        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
-        // And s
-        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
-    }
-}
-
-impl zipf_distribution_u8_param_type {
-    pub unsafe fn ctor(this: *mut Self, k: u8, q: f64, v: f64) {
-        (*this).k_ = k;
-        (*this).q_ = q;
-        (*this).v_ = v;
-        (*this).one_minus_q_ = 1.0 - q;
-        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
-        // Setup for the ZRI algorithm (pg 17 of the paper).
-        // Compute: h(i max) => h(k + 0.5)
-        let kMax: f64 = 18446744073709549568.0;
-        let mut kd = k as f64;
-        // TODO(absl-team): Determine if this check is needed, and if so, add a test
-        // that fails for k > kMax
-        if kd > kMax {
-            // Ensure that our maximum value is capped to a value which will
-            // round-trip back through double.
-            kd = kMax;
-        }
-        (*this).hxm_ = Self::h(this, kd + 0.5);
-        // Compute: h(0)
-        let use_precomputed: bool = v == 1.0 && q == 2.0;
-        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
-        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
-        // h(0) = h(0.5) - exp(log(v) * -q)
-        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
-        // And s
-        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
-    }
-}
-
-impl zipf_distribution_u32_param_type {
-    pub unsafe fn ctor(this: *mut Self, k: u32, q: f64, v: f64) {
-        (*this).k_ = k;
-        (*this).q_ = q;
-        (*this).v_ = v;
-        (*this).one_minus_q_ = 1.0 - q;
-        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
-        // Setup for the ZRI algorithm (pg 17 of the paper).
-        // Compute: h(i max) => h(k + 0.5)
-        let kMax: f64 = 18446744073709549568.0;
-        let mut kd = k as f64;
-        // TODO(absl-team): Determine if this check is needed, and if so, add a test
-        // that fails for k > kMax
-        if kd > kMax {
-            // Ensure that our maximum value is capped to a value which will
-            // round-trip back through double.
-            kd = kMax;
-        }
-        (*this).hxm_ = Self::h(this, kd + 0.5);
-        // Compute: h(0)
-        let use_precomputed: bool = v == 1.0 && q == 2.0;
-        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
-        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
-        // h(0) = h(0.5) - exp(log(v) * -q)
-        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
-        // And s
-        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
-    }
-}
-
-impl zipf_distribution_u64_param_type {
-    pub unsafe fn ctor(this: *mut Self, k: u64, q: f64, v: f64) {
-        (*this).k_ = k;
-        (*this).q_ = q;
-        (*this).v_ = v;
-        (*this).one_minus_q_ = 1.0 - q;
-        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
-        // Setup for the ZRI algorithm (pg 17 of the paper).
-        // Compute: h(i max) => h(k + 0.5)
-        let kMax: f64 = 18446744073709549568.0;
-        let mut kd = k as f64;
-        // TODO(absl-team): Determine if this check is needed, and if so, add a test
-        // that fails for k > kMax
-        if kd > kMax {
-            // Ensure that our maximum value is capped to a value which will
-            // round-trip back through double.
-            kd = kMax;
-        }
-        (*this).hxm_ = Self::h(this, kd + 0.5);
-        // Compute: h(0)
-        let use_precomputed: bool = v == 1.0 && q == 2.0;
-        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
-        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
-        // h(0) = h(0.5) - exp(log(v) * -q)
-        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
-        // And s
-        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
-    }
-}
-
-impl zipf_distribution_usize_param_type {
-    pub unsafe fn ctor(this: *mut Self, k: usize, q: f64, v: f64) {
-        (*this).k_ = k;
-        (*this).q_ = q;
-        (*this).v_ = v;
-        (*this).one_minus_q_ = 1.0 - q;
-        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
-        // Setup for the ZRI algorithm (pg 17 of the paper).
-        // Compute: h(i max) => h(k + 0.5)
-        let kMax: f64 = 18446744073709549568.0;
-        let mut kd = k as f64;
-        // TODO(absl-team): Determine if this check is needed, and if so, add a test
-        // that fails for k > kMax
-        if kd > kMax {
-            // Ensure that our maximum value is capped to a value which will
-            // round-trip back through double.
-            kd = kMax;
-        }
-        (*this).hxm_ = Self::h(this, kd + 0.5);
-        // Compute: h(0)
-        let use_precomputed: bool = v == 1.0 && q == 2.0;
-        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
-        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
-        // h(0) = h(0.5) - exp(log(v) * -q)
-        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
-        // And s
-        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
-    }
-}
-
-impl zipf_distribution_u16_param_type {
-    pub unsafe fn ctor(this: *mut Self, k: u16, q: f64, v: f64) {
-        (*this).k_ = k;
-        (*this).q_ = q;
-        (*this).v_ = v;
-        (*this).one_minus_q_ = 1.0 - q;
-        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
-        // Setup for the ZRI algorithm (pg 17 of the paper).
-        // Compute: h(i max) => h(k + 0.5)
-        let kMax: f64 = 18446744073709549568.0;
-        let mut kd = k as f64;
-        // TODO(absl-team): Determine if this check is needed, and if so, add a test
-        // that fails for k > kMax
-        if kd > kMax {
-            // Ensure that our maximum value is capped to a value which will
-            // round-trip back through double.
-            kd = kMax;
-        }
-        (*this).hxm_ = Self::h(this, kd + 0.5);
-        // Compute: h(0)
-        let use_precomputed: bool = v == 1.0 && q == 2.0;
-        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
-        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
-        // h(0) = h(0.5) - exp(log(v) * -q)
-        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
-        // And s
-        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
-    }
-}
-
-impl absl_zipf_distribution_i8_param_type_f1f82 {
-    #[inline]
-    pub unsafe fn h(this: *const Self, mut x: f64) -> f64 {
-        // std::exp(one_minus_q_ * std::log(v_ + x)) * one_minus_q_inv_;
-        x += (*this).v_;
-        if (*this).one_minus_q_ == -1.0 {
-            -1.0 / x
-        } else {
-            exp(log_f64(x) * (*this).one_minus_q_) * (*this).one_minus_q_inv_
-        }
-    }
-}
-
-impl zipf_distribution_param_type {
-    #[inline]
-    pub unsafe fn h(this: *const Self, mut x: f64) -> f64 {
-        // std::exp(one_minus_q_ * std::log(v_ + x)) * one_minus_q_inv_;
-        x += (*this).v_;
-        if (*this).one_minus_q_ == -1.0 {
-            -1.0 / x
-        } else {
-            exp(log_f64(x) * (*this).one_minus_q_) * (*this).one_minus_q_inv_
-        }
-    }
-}
-
-impl zipf_distribution_i64_param_type {
-    #[inline]
-    pub unsafe fn h(this: *const Self, mut x: f64) -> f64 {
-        // std::exp(one_minus_q_ * std::log(v_ + x)) * one_minus_q_inv_;
-        x += (*this).v_;
-        if (*this).one_minus_q_ == -1.0 {
-            -1.0 / x
-        } else {
-            exp(log_f64(x) * (*this).one_minus_q_) * (*this).one_minus_q_inv_
-        }
-    }
-}
-
-impl zipf_distribution_isize_param_type {
-    #[inline]
-    pub unsafe fn h(this: *const Self, mut x: f64) -> f64 {
-        // std::exp(one_minus_q_ * std::log(v_ + x)) * one_minus_q_inv_;
-        x += (*this).v_;
-        if (*this).one_minus_q_ == -1.0 {
-            -1.0 / x
-        } else {
-            exp(log_f64(x) * (*this).one_minus_q_) * (*this).one_minus_q_inv_
-        }
-    }
-}
-
-impl zipf_distribution_i16_param_type {
-    #[inline]
-    pub unsafe fn h(this: *const Self, mut x: f64) -> f64 {
-        // std::exp(one_minus_q_ * std::log(v_ + x)) * one_minus_q_inv_;
-        x += (*this).v_;
-        if (*this).one_minus_q_ == -1.0 {
-            -1.0 / x
-        } else {
-            exp(log_f64(x) * (*this).one_minus_q_) * (*this).one_minus_q_inv_
-        }
-    }
-}
-
-impl absl_zipf_distribution_i8_param_type_6af5e {
-    #[inline]
-    pub unsafe fn h(this: *const Self, mut x: f64) -> f64 {
-        // std::exp(one_minus_q_ * std::log(v_ + x)) * one_minus_q_inv_;
-        x += (*this).v_;
-        if (*this).one_minus_q_ == -1.0 {
-            -1.0 / x
-        } else {
-            exp(log_f64(x) * (*this).one_minus_q_) * (*this).one_minus_q_inv_
-        }
-    }
-}
-
-impl zipf_distribution_u8_param_type {
-    #[inline]
-    pub unsafe fn h(this: *const Self, mut x: f64) -> f64 {
-        // std::exp(one_minus_q_ * std::log(v_ + x)) * one_minus_q_inv_;
-        x += (*this).v_;
-        if (*this).one_minus_q_ == -1.0 {
-            -1.0 / x
-        } else {
-            exp(log_f64(x) * (*this).one_minus_q_) * (*this).one_minus_q_inv_
-        }
-    }
-}
-
-impl zipf_distribution_u32_param_type {
-    #[inline]
-    pub unsafe fn h(this: *const Self, mut x: f64) -> f64 {
-        // std::exp(one_minus_q_ * std::log(v_ + x)) * one_minus_q_inv_;
-        x += (*this).v_;
-        if (*this).one_minus_q_ == -1.0 {
-            -1.0 / x
-        } else {
-            exp(log_f64(x) * (*this).one_minus_q_) * (*this).one_minus_q_inv_
-        }
-    }
-}
-
-impl zipf_distribution_u64_param_type {
-    #[inline]
-    pub unsafe fn h(this: *const Self, mut x: f64) -> f64 {
-        // std::exp(one_minus_q_ * std::log(v_ + x)) * one_minus_q_inv_;
-        x += (*this).v_;
-        if (*this).one_minus_q_ == -1.0 {
-            -1.0 / x
-        } else {
-            exp(log_f64(x) * (*this).one_minus_q_) * (*this).one_minus_q_inv_
-        }
-    }
-}
-
-impl zipf_distribution_usize_param_type {
-    #[inline]
-    pub unsafe fn h(this: *const Self, mut x: f64) -> f64 {
-        // std::exp(one_minus_q_ * std::log(v_ + x)) * one_minus_q_inv_;
-        x += (*this).v_;
-        if (*this).one_minus_q_ == -1.0 {
-            -1.0 / x
-        } else {
-            exp(log_f64(x) * (*this).one_minus_q_) * (*this).one_minus_q_inv_
-        }
-    }
-}
-
-impl zipf_distribution_u16_param_type {
-    #[inline]
-    pub unsafe fn h(this: *const Self, mut x: f64) -> f64 {
-        // std::exp(one_minus_q_ * std::log(v_ + x)) * one_minus_q_inv_;
-        x += (*this).v_;
-        if (*this).one_minus_q_ == -1.0 {
-            -1.0 / x
-        } else {
-            exp(log_f64(x) * (*this).one_minus_q_) * (*this).one_minus_q_inv_
-        }
-    }
-}
-
-impl absl_zipf_distribution_i8_param_type_f1f82 {
-    #[inline]
-    pub unsafe fn hinv(this: *const Self, x: f64) -> f64 {
-        // std::exp(one_minus_q_inv_ * std::log(one_minus_q_ * x)) - v_;
-        -(*this).v_
-            + if (*this).one_minus_q_ == -1.0 {
-                -1.0 / x
-            } else {
-                exp((*this).one_minus_q_inv_ * log_f64((*this).one_minus_q_ * x))
-            }
-    }
-}
-
-impl zipf_distribution_param_type {
-    #[inline]
-    pub unsafe fn hinv(this: *const Self, x: f64) -> f64 {
-        // std::exp(one_minus_q_inv_ * std::log(one_minus_q_ * x)) - v_;
-        -(*this).v_
-            + if (*this).one_minus_q_ == -1.0 {
-                -1.0 / x
-            } else {
-                exp((*this).one_minus_q_inv_ * log_f64((*this).one_minus_q_ * x))
-            }
-    }
-}
-
-impl zipf_distribution_i64_param_type {
-    #[inline]
-    pub unsafe fn hinv(this: *const Self, x: f64) -> f64 {
-        // std::exp(one_minus_q_inv_ * std::log(one_minus_q_ * x)) - v_;
-        -(*this).v_
-            + if (*this).one_minus_q_ == -1.0 {
-                -1.0 / x
-            } else {
-                exp((*this).one_minus_q_inv_ * log_f64((*this).one_minus_q_ * x))
-            }
-    }
-}
-
-impl zipf_distribution_isize_param_type {
-    #[inline]
-    pub unsafe fn hinv(this: *const Self, x: f64) -> f64 {
-        // std::exp(one_minus_q_inv_ * std::log(one_minus_q_ * x)) - v_;
-        -(*this).v_
-            + if (*this).one_minus_q_ == -1.0 {
-                -1.0 / x
-            } else {
-                exp((*this).one_minus_q_inv_ * log_f64((*this).one_minus_q_ * x))
-            }
-    }
-}
-
-impl zipf_distribution_i16_param_type {
-    #[inline]
-    pub unsafe fn hinv(this: *const Self, x: f64) -> f64 {
-        // std::exp(one_minus_q_inv_ * std::log(one_minus_q_ * x)) - v_;
-        -(*this).v_
-            + if (*this).one_minus_q_ == -1.0 {
-                -1.0 / x
-            } else {
-                exp((*this).one_minus_q_inv_ * log_f64((*this).one_minus_q_ * x))
-            }
-    }
-}
-
-impl absl_zipf_distribution_i8_param_type_6af5e {
-    #[inline]
-    pub unsafe fn hinv(this: *const Self, x: f64) -> f64 {
-        // std::exp(one_minus_q_inv_ * std::log(one_minus_q_ * x)) - v_;
-        -(*this).v_
-            + if (*this).one_minus_q_ == -1.0 {
-                -1.0 / x
-            } else {
-                exp((*this).one_minus_q_inv_ * log_f64((*this).one_minus_q_ * x))
-            }
-    }
-}
-
-impl zipf_distribution_u8_param_type {
-    #[inline]
-    pub unsafe fn hinv(this: *const Self, x: f64) -> f64 {
-        // std::exp(one_minus_q_inv_ * std::log(one_minus_q_ * x)) - v_;
-        -(*this).v_
-            + if (*this).one_minus_q_ == -1.0 {
-                -1.0 / x
-            } else {
-                exp((*this).one_minus_q_inv_ * log_f64((*this).one_minus_q_ * x))
-            }
-    }
-}
-
-impl zipf_distribution_u32_param_type {
-    #[inline]
-    pub unsafe fn hinv(this: *const Self, x: f64) -> f64 {
-        // std::exp(one_minus_q_inv_ * std::log(one_minus_q_ * x)) - v_;
-        -(*this).v_
-            + if (*this).one_minus_q_ == -1.0 {
-                -1.0 / x
-            } else {
-                exp((*this).one_minus_q_inv_ * log_f64((*this).one_minus_q_ * x))
-            }
-    }
-}
-
-impl zipf_distribution_u64_param_type {
-    #[inline]
-    pub unsafe fn hinv(this: *const Self, x: f64) -> f64 {
-        // std::exp(one_minus_q_inv_ * std::log(one_minus_q_ * x)) - v_;
-        -(*this).v_
-            + if (*this).one_minus_q_ == -1.0 {
-                -1.0 / x
-            } else {
-                exp((*this).one_minus_q_inv_ * log_f64((*this).one_minus_q_ * x))
-            }
-    }
-}
-
-impl zipf_distribution_usize_param_type {
-    #[inline]
-    pub unsafe fn hinv(this: *const Self, x: f64) -> f64 {
-        // std::exp(one_minus_q_inv_ * std::log(one_minus_q_ * x)) - v_;
-        -(*this).v_
-            + if (*this).one_minus_q_ == -1.0 {
-                -1.0 / x
-            } else {
-                exp((*this).one_minus_q_inv_ * log_f64((*this).one_minus_q_ * x))
-            }
-    }
-}
-
-impl zipf_distribution_u16_param_type {
-    #[inline]
-    pub unsafe fn hinv(this: *const Self, x: f64) -> f64 {
-        // std::exp(one_minus_q_inv_ * std::log(one_minus_q_ * x)) - v_;
-        -(*this).v_
-            + if (*this).one_minus_q_ == -1.0 {
-                -1.0 / x
-            } else {
-                exp((*this).one_minus_q_inv_ * log_f64((*this).one_minus_q_ * x))
-            }
-    }
-}
-
-impl absl_zipf_distribution_i8_param_type_f1f82 {
-    #[inline]
-    pub unsafe fn compute_s(this: *const Self) -> f64 {
-        // 1 - hinv(h(1.5) - std::exp(std::log(v_ + 1) * -q_));
-        1.0 - Self::hinv(this, Self::h(this, 1.5) - Self::pow_negative_q(this, (*this).v_ + 1.0))
-    }
-}
-
-impl zipf_distribution_param_type {
-    #[inline]
-    pub unsafe fn compute_s(this: *const Self) -> f64 {
-        // 1 - hinv(h(1.5) - std::exp(std::log(v_ + 1) * -q_));
-        1.0 - Self::hinv(this, Self::h(this, 1.5) - Self::pow_negative_q(this, (*this).v_ + 1.0))
-    }
-}
-
-impl zipf_distribution_i64_param_type {
-    #[inline]
-    pub unsafe fn compute_s(this: *const Self) -> f64 {
-        // 1 - hinv(h(1.5) - std::exp(std::log(v_ + 1) * -q_));
-        1.0 - Self::hinv(this, Self::h(this, 1.5) - Self::pow_negative_q(this, (*this).v_ + 1.0))
-    }
-}
-
-impl zipf_distribution_isize_param_type {
-    #[inline]
-    pub unsafe fn compute_s(this: *const Self) -> f64 {
-        // 1 - hinv(h(1.5) - std::exp(std::log(v_ + 1) * -q_));
-        1.0 - Self::hinv(this, Self::h(this, 1.5) - Self::pow_negative_q(this, (*this).v_ + 1.0))
-    }
-}
-
-impl zipf_distribution_i16_param_type {
-    #[inline]
-    pub unsafe fn compute_s(this: *const Self) -> f64 {
-        // 1 - hinv(h(1.5) - std::exp(std::log(v_ + 1) * -q_));
-        1.0 - Self::hinv(this, Self::h(this, 1.5) - Self::pow_negative_q(this, (*this).v_ + 1.0))
-    }
-}
-
-impl absl_zipf_distribution_i8_param_type_6af5e {
-    #[inline]
-    pub unsafe fn compute_s(this: *const Self) -> f64 {
-        // 1 - hinv(h(1.5) - std::exp(std::log(v_ + 1) * -q_));
-        1.0 - Self::hinv(this, Self::h(this, 1.5) - Self::pow_negative_q(this, (*this).v_ + 1.0))
-    }
-}
-
-impl zipf_distribution_u8_param_type {
-    #[inline]
-    pub unsafe fn compute_s(this: *const Self) -> f64 {
-        // 1 - hinv(h(1.5) - std::exp(std::log(v_ + 1) * -q_));
-        1.0 - Self::hinv(this, Self::h(this, 1.5) - Self::pow_negative_q(this, (*this).v_ + 1.0))
-    }
-}
-
-impl zipf_distribution_u32_param_type {
-    #[inline]
-    pub unsafe fn compute_s(this: *const Self) -> f64 {
-        // 1 - hinv(h(1.5) - std::exp(std::log(v_ + 1) * -q_));
-        1.0 - Self::hinv(this, Self::h(this, 1.5) - Self::pow_negative_q(this, (*this).v_ + 1.0))
-    }
-}
-
-impl zipf_distribution_u64_param_type {
-    #[inline]
-    pub unsafe fn compute_s(this: *const Self) -> f64 {
-        // 1 - hinv(h(1.5) - std::exp(std::log(v_ + 1) * -q_));
-        1.0 - Self::hinv(this, Self::h(this, 1.5) - Self::pow_negative_q(this, (*this).v_ + 1.0))
-    }
-}
-
-impl zipf_distribution_usize_param_type {
-    #[inline]
-    pub unsafe fn compute_s(this: *const Self) -> f64 {
-        // 1 - hinv(h(1.5) - std::exp(std::log(v_ + 1) * -q_));
-        1.0 - Self::hinv(this, Self::h(this, 1.5) - Self::pow_negative_q(this, (*this).v_ + 1.0))
-    }
-}
-
-impl zipf_distribution_u16_param_type {
-    #[inline]
-    pub unsafe fn compute_s(this: *const Self) -> f64 {
-        // 1 - hinv(h(1.5) - std::exp(std::log(v_ + 1) * -q_));
-        1.0 - Self::hinv(this, Self::h(this, 1.5) - Self::pow_negative_q(this, (*this).v_ + 1.0))
-    }
-}
-
-impl absl_zipf_distribution_i8_param_type_f1f82 {
-    #[inline]
-    pub unsafe fn pow_negative_q(this: *const Self, x: f64) -> f64 {
-        // std::exp(std::log(x) * -q_);
-        if (*this).q_ == 2.0 { 1.0 / (x * x) } else { exp(log_f64(x) * -(*this).q_) }
-    }
-}
-
-impl zipf_distribution_param_type {
-    #[inline]
-    pub unsafe fn pow_negative_q(this: *const Self, x: f64) -> f64 {
-        // std::exp(std::log(x) * -q_);
-        if (*this).q_ == 2.0 { 1.0 / (x * x) } else { exp(log_f64(x) * -(*this).q_) }
-    }
-}
-
-impl zipf_distribution_i64_param_type {
-    #[inline]
-    pub unsafe fn pow_negative_q(this: *const Self, x: f64) -> f64 {
-        // std::exp(std::log(x) * -q_);
-        if (*this).q_ == 2.0 { 1.0 / (x * x) } else { exp(log_f64(x) * -(*this).q_) }
-    }
-}
-
-impl zipf_distribution_isize_param_type {
-    #[inline]
-    pub unsafe fn pow_negative_q(this: *const Self, x: f64) -> f64 {
-        // std::exp(std::log(x) * -q_);
-        if (*this).q_ == 2.0 { 1.0 / (x * x) } else { exp(log_f64(x) * -(*this).q_) }
-    }
-}
-
-impl zipf_distribution_i16_param_type {
-    #[inline]
-    pub unsafe fn pow_negative_q(this: *const Self, x: f64) -> f64 {
-        // std::exp(std::log(x) * -q_);
-        if (*this).q_ == 2.0 { 1.0 / (x * x) } else { exp(log_f64(x) * -(*this).q_) }
-    }
-}
-
-impl absl_zipf_distribution_i8_param_type_6af5e {
-    #[inline]
-    pub unsafe fn pow_negative_q(this: *const Self, x: f64) -> f64 {
-        // std::exp(std::log(x) * -q_);
-        if (*this).q_ == 2.0 { 1.0 / (x * x) } else { exp(log_f64(x) * -(*this).q_) }
-    }
-}
-
-impl zipf_distribution_u8_param_type {
-    #[inline]
-    pub unsafe fn pow_negative_q(this: *const Self, x: f64) -> f64 {
-        // std::exp(std::log(x) * -q_);
-        if (*this).q_ == 2.0 { 1.0 / (x * x) } else { exp(log_f64(x) * -(*this).q_) }
-    }
-}
-
-impl zipf_distribution_u32_param_type {
-    #[inline]
-    pub unsafe fn pow_negative_q(this: *const Self, x: f64) -> f64 {
-        // std::exp(std::log(x) * -q_);
-        if (*this).q_ == 2.0 { 1.0 / (x * x) } else { exp(log_f64(x) * -(*this).q_) }
-    }
-}
-
-impl zipf_distribution_u64_param_type {
-    #[inline]
-    pub unsafe fn pow_negative_q(this: *const Self, x: f64) -> f64 {
-        // std::exp(std::log(x) * -q_);
-        if (*this).q_ == 2.0 { 1.0 / (x * x) } else { exp(log_f64(x) * -(*this).q_) }
-    }
-}
-
-impl zipf_distribution_usize_param_type {
-    #[inline]
-    pub unsafe fn pow_negative_q(this: *const Self, x: f64) -> f64 {
-        // std::exp(std::log(x) * -q_);
-        if (*this).q_ == 2.0 { 1.0 / (x * x) } else { exp(log_f64(x) * -(*this).q_) }
-    }
-}
-
-impl zipf_distribution_u16_param_type {
-    #[inline]
-    pub unsafe fn pow_negative_q(this: *const Self, x: f64) -> f64 {
-        // std::exp(std::log(x) * -q_);
-        if (*this).q_ == 2.0 { 1.0 / (x * x) } else { exp(log_f64(x) * -(*this).q_) }
-    }
-}
-
-impl absl_zipf_distribution_i8_81e46 {
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+    pub unsafe fn call_param_type_ref(
         this: *mut Self,
         g: *mut FuzzingMockStream,
-        p: *const absl_zipf_distribution_i8_param_type_f1f82,
+        p: *const zipf_distribution_param_type<i8>,
     ) -> i8 {
-        let mut uniform_double = uniform_real_distribution::new();
+        let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::call_FuzzingMockStream(&raw mut uniform_double, g);
-            let u: f64 = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
-            let x = absl_zipf_distribution_i8_param_type_f1f82::hinv(p, u);
+            let v = uniform_real_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
+                &raw mut uniform_double,
+                g,
+            );
+            let u = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
+            let x = zipf_distribution_param_type::<i8>::hinv(p, u);
             k = rt::math::rint(x);
-            if k > absl_zipf_distribution_i8_param_type_f1f82::k(p) as f64 {
+            if k > zipf_distribution_param_type::<i8>::k(p) as f64 {
                 continue;
             }
             if k - x <= (*p).s_ {
                 break;
             }
-            let h = absl_zipf_distribution_i8_param_type_f1f82::h(p, k + 0.5);
-            let r = absl_zipf_distribution_i8_param_type_f1f82::pow_negative_q(p, (*p).v_ + k);
+            let h = zipf_distribution_param_type::<i8>::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::<i8>::pow_negative_q(p, (*p).v_ + k);
             if u >= h - r {
                 break;
             }
@@ -1332,27 +143,51 @@ impl absl_zipf_distribution_i8_81e46 {
     }
 }
 
-impl zipf_distribution {
-    pub unsafe fn call_BitGenRef_param_type_ref(
+impl zipf_distribution<i32> {
+    #[inline]
+    pub unsafe fn new_i32(k: i32, q: f64, v: f64) -> Self {
+        let mut this = Self { param_: rt::room!(zipf_distribution_param_type<i32>) };
+        zipf_distribution_param_type::<i32>::ctor_i32(&raw mut this.param_, k, q, v);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_115_36400(this: *mut Self, g: *mut BitGenRef) -> i32 {
+        Self::absl_call_BitGenRef_BitGenRef_ref_param_type_ref_217_fcc74(this, g, &raw const (*this).param_)
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_75c3a(
+        this: *mut Self,
+        g: *mut FuzzingMockStream,
+    ) -> i32 {
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_36c93(
+            this,
+            g,
+            &raw const (*this).param_,
+        )
+    }
+
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_param_type_ref_217_fcc74(
         this: *mut Self,
         g: *mut BitGenRef,
-        p: *const zipf_distribution_param_type,
+        p: *const zipf_distribution_param_type<i32>,
     ) -> i32 {
-        let mut uniform_double = uniform_real_distribution::new();
+        let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::call_BitGenRef(&raw mut uniform_double, g);
-            let u: f64 = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
-            let x = zipf_distribution_param_type::hinv(p, u);
+            let v = uniform_real_distribution::<f64>::call_BitGenRef(&raw mut uniform_double, g);
+            let u = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
+            let x = zipf_distribution_param_type::<i32>::hinv(p, u);
             k = rt::math::rint(x);
-            if k > zipf_distribution_param_type::k(p) as f64 {
+            if k > zipf_distribution_param_type::<i32>::k(p) as f64 {
                 continue;
             }
             if k - x <= (*p).s_ {
                 break;
             }
-            let h = zipf_distribution_param_type::h(p, k + 0.5);
-            let r = zipf_distribution_param_type::pow_negative_q(p, (*p).v_ + k);
+            let h = zipf_distribution_param_type::<i32>::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::<i32>::pow_negative_q(p, (*p).v_ + k);
             if u >= h - r {
                 break;
             }
@@ -1361,26 +196,29 @@ impl zipf_distribution {
         ki
     }
 
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_36c93(
         this: *mut Self,
         g: *mut FuzzingMockStream,
-        p: *const zipf_distribution_param_type,
+        p: *const zipf_distribution_param_type<i32>,
     ) -> i32 {
-        let mut uniform_double = uniform_real_distribution::new();
+        let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::call_FuzzingMockStream(&raw mut uniform_double, g);
-            let u: f64 = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
-            let x = zipf_distribution_param_type::hinv(p, u);
+            let v = uniform_real_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
+                &raw mut uniform_double,
+                g,
+            );
+            let u = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
+            let x = zipf_distribution_param_type::<i32>::hinv(p, u);
             k = rt::math::rint(x);
-            if k > zipf_distribution_param_type::k(p) as f64 {
+            if k > zipf_distribution_param_type::<i32>::k(p) as f64 {
                 continue;
             }
             if k - x <= (*p).s_ {
                 break;
             }
-            let h = zipf_distribution_param_type::h(p, k + 0.5);
-            let r = zipf_distribution_param_type::pow_negative_q(p, (*p).v_ + k);
+            let h = zipf_distribution_param_type::<i32>::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::<i32>::pow_negative_q(p, (*p).v_ + k);
             if u >= h - r {
                 break;
             }
@@ -1390,27 +228,49 @@ impl zipf_distribution {
     }
 }
 
-impl zipf_distribution_i64 {
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+impl zipf_distribution<i64> {
+    #[inline]
+    pub unsafe fn new_i64(k: i64, q: f64, v: f64) -> Self {
+        let mut this = Self { param_: rt::room!(zipf_distribution_param_type<i64>) };
+        zipf_distribution_param_type::<i64>::ctor_i64(&raw mut this.param_, k, q, v);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_9cd1d(
         this: *mut Self,
         g: *mut FuzzingMockStream,
-        p: *const zipf_distribution_i64_param_type,
     ) -> i64 {
-        let mut uniform_double = uniform_real_distribution::new();
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_ff8b8(
+            this,
+            g,
+            &raw const (*this).param_,
+        )
+    }
+
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_ff8b8(
+        this: *mut Self,
+        g: *mut FuzzingMockStream,
+        p: *const zipf_distribution_param_type<i64>,
+    ) -> i64 {
+        let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::call_FuzzingMockStream(&raw mut uniform_double, g);
-            let u: f64 = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
-            let x = zipf_distribution_i64_param_type::hinv(p, u);
+            let v = uniform_real_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
+                &raw mut uniform_double,
+                g,
+            );
+            let u = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
+            let x = zipf_distribution_param_type::<i64>::hinv(p, u);
             k = rt::math::rint(x);
-            if k > zipf_distribution_i64_param_type::k(p) as f64 {
+            if k > zipf_distribution_param_type::<i64>::k(p) as f64 {
                 continue;
             }
             if k - x <= (*p).s_ {
                 break;
             }
-            let h = zipf_distribution_i64_param_type::h(p, k + 0.5);
-            let r = zipf_distribution_i64_param_type::pow_negative_q(p, (*p).v_ + k);
+            let h = zipf_distribution_param_type::<i64>::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::<i64>::pow_negative_q(p, (*p).v_ + k);
             if u >= h - r {
                 break;
             }
@@ -1420,27 +280,49 @@ impl zipf_distribution_i64 {
     }
 }
 
-impl zipf_distribution_isize {
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+impl zipf_distribution<isize> {
+    #[inline]
+    pub unsafe fn new_isize(k: isize, q: f64, v: f64) -> Self {
+        let mut this = Self { param_: rt::room!(zipf_distribution_param_type<isize>) };
+        zipf_distribution_param_type::<isize>::ctor_isize(&raw mut this.param_, k, q, v);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_2fb03(
         this: *mut Self,
         g: *mut FuzzingMockStream,
-        p: *const zipf_distribution_isize_param_type,
     ) -> isize {
-        let mut uniform_double = uniform_real_distribution::new();
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_a63db(
+            this,
+            g,
+            &raw const (*this).param_,
+        )
+    }
+
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_a63db(
+        this: *mut Self,
+        g: *mut FuzzingMockStream,
+        p: *const zipf_distribution_param_type<isize>,
+    ) -> isize {
+        let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::call_FuzzingMockStream(&raw mut uniform_double, g);
-            let u: f64 = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
-            let x = zipf_distribution_isize_param_type::hinv(p, u);
+            let v = uniform_real_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
+                &raw mut uniform_double,
+                g,
+            );
+            let u = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
+            let x = zipf_distribution_param_type::<isize>::hinv(p, u);
             k = rt::math::rint(x);
-            if k > zipf_distribution_isize_param_type::k(p) as f64 {
+            if k > zipf_distribution_param_type::<isize>::k(p) as f64 {
                 continue;
             }
             if k - x <= (*p).s_ {
                 break;
             }
-            let h = zipf_distribution_isize_param_type::h(p, k + 0.5);
-            let r = zipf_distribution_isize_param_type::pow_negative_q(p, (*p).v_ + k);
+            let h = zipf_distribution_param_type::<isize>::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::<isize>::pow_negative_q(p, (*p).v_ + k);
             if u >= h - r {
                 break;
             }
@@ -1450,27 +332,49 @@ impl zipf_distribution_isize {
     }
 }
 
-impl zipf_distribution_i16 {
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+impl zipf_distribution<i16> {
+    #[inline]
+    pub unsafe fn new_i16(k: i16, q: f64, v: f64) -> Self {
+        let mut this = Self { param_: rt::room!(zipf_distribution_param_type<i16>) };
+        zipf_distribution_param_type::<i16>::ctor_i16(&raw mut this.param_, k, q, v);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_67ae7(
         this: *mut Self,
         g: *mut FuzzingMockStream,
-        p: *const zipf_distribution_i16_param_type,
     ) -> i16 {
-        let mut uniform_double = uniform_real_distribution::new();
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_4440a(
+            this,
+            g,
+            &raw const (*this).param_,
+        )
+    }
+
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_4440a(
+        this: *mut Self,
+        g: *mut FuzzingMockStream,
+        p: *const zipf_distribution_param_type<i16>,
+    ) -> i16 {
+        let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::call_FuzzingMockStream(&raw mut uniform_double, g);
-            let u: f64 = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
-            let x = zipf_distribution_i16_param_type::hinv(p, u);
+            let v = uniform_real_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
+                &raw mut uniform_double,
+                g,
+            );
+            let u = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
+            let x = zipf_distribution_param_type::<i16>::hinv(p, u);
             k = rt::math::rint(x);
-            if k > zipf_distribution_i16_param_type::k(p) as f64 {
+            if k > zipf_distribution_param_type::<i16>::k(p) as f64 {
                 continue;
             }
             if k - x <= (*p).s_ {
                 break;
             }
-            let h = zipf_distribution_i16_param_type::h(p, k + 0.5);
-            let r = zipf_distribution_i16_param_type::pow_negative_q(p, (*p).v_ + k);
+            let h = zipf_distribution_param_type::<i16>::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::<i16>::pow_negative_q(p, (*p).v_ + k);
             if u >= h - r {
                 break;
             }
@@ -1480,57 +384,49 @@ impl zipf_distribution_i16 {
     }
 }
 
-impl absl_zipf_distribution_i8_ea204 {
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const absl_zipf_distribution_i8_param_type_6af5e,
-    ) -> i8 {
-        let mut uniform_double = uniform_real_distribution::new();
-        let mut k = 0.0f64;
-        loop {
-            let v = uniform_real_distribution::call_FuzzingMockStream(&raw mut uniform_double, g);
-            let u: f64 = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
-            let x = absl_zipf_distribution_i8_param_type_6af5e::hinv(p, u);
-            k = rt::math::rint(x);
-            if k > absl_zipf_distribution_i8_param_type_6af5e::k(p) as f64 {
-                continue;
-            }
-            if k - x <= (*p).s_ {
-                break;
-            }
-            let h = absl_zipf_distribution_i8_param_type_6af5e::h(p, k + 0.5);
-            let r = absl_zipf_distribution_i8_param_type_6af5e::pow_negative_q(p, (*p).v_ + k);
-            if u >= h - r {
-                break;
-            }
-        }
-        let ki: i8 = rt::f64_to_i8(k);
-        ki
+impl zipf_distribution<u8> {
+    #[inline]
+    pub unsafe fn new_u8(k: u8, q: f64, v: f64) -> Self {
+        let mut this = Self { param_: rt::room!(zipf_distribution_param_type<u8>) };
+        zipf_distribution_param_type::<u8>::ctor_u8(&raw mut this.param_, k, q, v);
+        this
     }
-}
 
-impl zipf_distribution_u8 {
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_e3e3e(
         this: *mut Self,
         g: *mut FuzzingMockStream,
-        p: *const zipf_distribution_u8_param_type,
     ) -> u8 {
-        let mut uniform_double = uniform_real_distribution::new();
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_4ca5b(
+            this,
+            g,
+            &raw const (*this).param_,
+        )
+    }
+
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_4ca5b(
+        this: *mut Self,
+        g: *mut FuzzingMockStream,
+        p: *const zipf_distribution_param_type<u8>,
+    ) -> u8 {
+        let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::call_FuzzingMockStream(&raw mut uniform_double, g);
-            let u: f64 = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
-            let x = zipf_distribution_u8_param_type::hinv(p, u);
+            let v = uniform_real_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
+                &raw mut uniform_double,
+                g,
+            );
+            let u = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
+            let x = zipf_distribution_param_type::<u8>::hinv(p, u);
             k = rt::math::rint(x);
-            if k > zipf_distribution_u8_param_type::k(p) as f64 {
+            if k > zipf_distribution_param_type::<u8>::k(p) as f64 {
                 continue;
             }
             if k - x <= (*p).s_ {
                 break;
             }
-            let h = zipf_distribution_u8_param_type::h(p, k + 0.5);
-            let r = zipf_distribution_u8_param_type::pow_negative_q(p, (*p).v_ + k);
+            let h = zipf_distribution_param_type::<u8>::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::<u8>::pow_negative_q(p, (*p).v_ + k);
             if u >= h - r {
                 break;
             }
@@ -1540,27 +436,49 @@ impl zipf_distribution_u8 {
     }
 }
 
-impl zipf_distribution_u32 {
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+impl zipf_distribution<u32> {
+    #[inline]
+    pub unsafe fn new_u32(k: u32, q: f64, v: f64) -> Self {
+        let mut this = Self { param_: rt::room!(zipf_distribution_param_type<u32>) };
+        zipf_distribution_param_type::<u32>::ctor_u32(&raw mut this.param_, k, q, v);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_63bf2(
         this: *mut Self,
         g: *mut FuzzingMockStream,
-        p: *const zipf_distribution_u32_param_type,
     ) -> u32 {
-        let mut uniform_double = uniform_real_distribution::new();
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_85cf9(
+            this,
+            g,
+            &raw const (*this).param_,
+        )
+    }
+
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_85cf9(
+        this: *mut Self,
+        g: *mut FuzzingMockStream,
+        p: *const zipf_distribution_param_type<u32>,
+    ) -> u32 {
+        let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::call_FuzzingMockStream(&raw mut uniform_double, g);
-            let u: f64 = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
-            let x = zipf_distribution_u32_param_type::hinv(p, u);
+            let v = uniform_real_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
+                &raw mut uniform_double,
+                g,
+            );
+            let u = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
+            let x = zipf_distribution_param_type::<u32>::hinv(p, u);
             k = rt::math::rint(x);
-            if k > zipf_distribution_u32_param_type::k(p) as f64 {
+            if k > zipf_distribution_param_type::<u32>::k(p) as f64 {
                 continue;
             }
             if k - x <= (*p).s_ {
                 break;
             }
-            let h = zipf_distribution_u32_param_type::h(p, k + 0.5);
-            let r = zipf_distribution_u32_param_type::pow_negative_q(p, (*p).v_ + k);
+            let h = zipf_distribution_param_type::<u32>::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::<u32>::pow_negative_q(p, (*p).v_ + k);
             if u >= h - r {
                 break;
             }
@@ -1570,27 +488,49 @@ impl zipf_distribution_u32 {
     }
 }
 
-impl zipf_distribution_u64 {
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+impl zipf_distribution<u64> {
+    #[inline]
+    pub unsafe fn new_u64(k: u64, q: f64, v: f64) -> Self {
+        let mut this = Self { param_: rt::room!(zipf_distribution_param_type<u64>) };
+        zipf_distribution_param_type::<u64>::ctor_u64(&raw mut this.param_, k, q, v);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_247d9(
         this: *mut Self,
         g: *mut FuzzingMockStream,
-        p: *const zipf_distribution_u64_param_type,
     ) -> u64 {
-        let mut uniform_double = uniform_real_distribution::new();
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_1a6dc(
+            this,
+            g,
+            &raw const (*this).param_,
+        )
+    }
+
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_1a6dc(
+        this: *mut Self,
+        g: *mut FuzzingMockStream,
+        p: *const zipf_distribution_param_type<u64>,
+    ) -> u64 {
+        let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::call_FuzzingMockStream(&raw mut uniform_double, g);
-            let u: f64 = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
-            let x = zipf_distribution_u64_param_type::hinv(p, u);
+            let v = uniform_real_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
+                &raw mut uniform_double,
+                g,
+            );
+            let u = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
+            let x = zipf_distribution_param_type::<u64>::hinv(p, u);
             k = rt::math::rint(x);
-            if k > zipf_distribution_u64_param_type::k(p) as f64 {
+            if k > zipf_distribution_param_type::<u64>::k(p) as f64 {
                 continue;
             }
             if k - x <= (*p).s_ {
                 break;
             }
-            let h = zipf_distribution_u64_param_type::h(p, k + 0.5);
-            let r = zipf_distribution_u64_param_type::pow_negative_q(p, (*p).v_ + k);
+            let h = zipf_distribution_param_type::<u64>::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::<u64>::pow_negative_q(p, (*p).v_ + k);
             if u >= h - r {
                 break;
             }
@@ -1600,27 +540,51 @@ impl zipf_distribution_u64 {
     }
 }
 
-impl zipf_distribution_usize {
-    pub unsafe fn call_BitGenRef_param_type_ref(
+impl zipf_distribution<usize> {
+    #[inline]
+    pub unsafe fn new_usize(k: usize, q: f64, v: f64) -> Self {
+        let mut this = Self { param_: rt::room!(zipf_distribution_param_type<usize>) };
+        zipf_distribution_param_type::<usize>::ctor_usize(&raw mut this.param_, k, q, v);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_115_77888(this: *mut Self, g: *mut BitGenRef) -> usize {
+        Self::absl_call_BitGenRef_BitGenRef_ref_param_type_ref_217_65f1a(this, g, &raw const (*this).param_)
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_8861c(
+        this: *mut Self,
+        g: *mut FuzzingMockStream,
+    ) -> usize {
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_6f64e(
+            this,
+            g,
+            &raw const (*this).param_,
+        )
+    }
+
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_param_type_ref_217_65f1a(
         this: *mut Self,
         g: *mut BitGenRef,
-        p: *const zipf_distribution_usize_param_type,
+        p: *const zipf_distribution_param_type<usize>,
     ) -> usize {
-        let mut uniform_double = uniform_real_distribution::new();
+        let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::call_BitGenRef(&raw mut uniform_double, g);
-            let u: f64 = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
-            let x = zipf_distribution_usize_param_type::hinv(p, u);
+            let v = uniform_real_distribution::<f64>::call_BitGenRef(&raw mut uniform_double, g);
+            let u = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
+            let x = zipf_distribution_param_type::<usize>::hinv(p, u);
             k = rt::math::rint(x);
-            if k > zipf_distribution_usize_param_type::k(p) as f64 {
+            if k > zipf_distribution_param_type::<usize>::k(p) as f64 {
                 continue;
             }
             if k - x <= (*p).s_ {
                 break;
             }
-            let h = zipf_distribution_usize_param_type::h(p, k + 0.5);
-            let r = zipf_distribution_usize_param_type::pow_negative_q(p, (*p).v_ + k);
+            let h = zipf_distribution_param_type::<usize>::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::<usize>::pow_negative_q(p, (*p).v_ + k);
             if u >= h - r {
                 break;
             }
@@ -1629,26 +593,29 @@ impl zipf_distribution_usize {
         ki
     }
 
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_6f64e(
         this: *mut Self,
         g: *mut FuzzingMockStream,
-        p: *const zipf_distribution_usize_param_type,
+        p: *const zipf_distribution_param_type<usize>,
     ) -> usize {
-        let mut uniform_double = uniform_real_distribution::new();
+        let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::call_FuzzingMockStream(&raw mut uniform_double, g);
-            let u: f64 = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
-            let x = zipf_distribution_usize_param_type::hinv(p, u);
+            let v = uniform_real_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
+                &raw mut uniform_double,
+                g,
+            );
+            let u = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
+            let x = zipf_distribution_param_type::<usize>::hinv(p, u);
             k = rt::math::rint(x);
-            if k > zipf_distribution_usize_param_type::k(p) as f64 {
+            if k > zipf_distribution_param_type::<usize>::k(p) as f64 {
                 continue;
             }
             if k - x <= (*p).s_ {
                 break;
             }
-            let h = zipf_distribution_usize_param_type::h(p, k + 0.5);
-            let r = zipf_distribution_usize_param_type::pow_negative_q(p, (*p).v_ + k);
+            let h = zipf_distribution_param_type::<usize>::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::<usize>::pow_negative_q(p, (*p).v_ + k);
             if u >= h - r {
                 break;
             }
@@ -1658,32 +625,354 @@ impl zipf_distribution_usize {
     }
 }
 
-impl zipf_distribution_u16 {
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+impl zipf_distribution<u16> {
+    #[inline]
+    pub unsafe fn new_u16(k: u16, q: f64, v: f64) -> Self {
+        let mut this = Self { param_: rt::room!(zipf_distribution_param_type<u16>) };
+        zipf_distribution_param_type::<u16>::ctor_u16(&raw mut this.param_, k, q, v);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_cb4f9(
         this: *mut Self,
         g: *mut FuzzingMockStream,
-        p: *const zipf_distribution_u16_param_type,
     ) -> u16 {
-        let mut uniform_double = uniform_real_distribution::new();
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_2e6be(
+            this,
+            g,
+            &raw const (*this).param_,
+        )
+    }
+
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_217_2e6be(
+        this: *mut Self,
+        g: *mut FuzzingMockStream,
+        p: *const zipf_distribution_param_type<u16>,
+    ) -> u16 {
+        let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::call_FuzzingMockStream(&raw mut uniform_double, g);
-            let u: f64 = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
-            let x = zipf_distribution_u16_param_type::hinv(p, u);
+            let v = uniform_real_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
+                &raw mut uniform_double,
+                g,
+            );
+            let u = (*p).hxm_ + v * (*p).hx0_minus_hxm_;
+            let x = zipf_distribution_param_type::<u16>::hinv(p, u);
             k = rt::math::rint(x);
-            if k > zipf_distribution_u16_param_type::k(p) as f64 {
+            if k > zipf_distribution_param_type::<u16>::k(p) as f64 {
                 continue;
             }
             if k - x <= (*p).s_ {
                 break;
             }
-            let h = zipf_distribution_u16_param_type::h(p, k + 0.5);
-            let r = zipf_distribution_u16_param_type::pow_negative_q(p, (*p).v_ + k);
+            let h = zipf_distribution_param_type::<u16>::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::<u16>::pow_negative_q(p, (*p).v_ + k);
             if u >= h - r {
                 break;
             }
         }
         let ki: u16 = rt::f64_to_u16(k);
         ki
+    }
+}
+
+impl zipf_distribution_param_type<i8> {
+    pub unsafe fn ctor(this: *mut Self, k: i8, q: f64, v: f64) {
+        (*this).k_ = k;
+        (*this).q_ = q;
+        (*this).v_ = v;
+        (*this).one_minus_q_ = 1.0 - q;
+        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
+        // Setup for the ZRI algorithm (pg 17 of the paper).
+        // Compute: h(i max) => h(k + 0.5)
+        let kMax: f64 = 18446744073709549568.0;
+        let mut kd = k as f64;
+        // TODO(absl-team): Determine if this check is needed, and if so, add a test
+        // that fails for k > kMax
+        if kd > kMax {
+            // Ensure that our maximum value is capped to a value which will
+            // round-trip back through double.
+            kd = kMax;
+        }
+        (*this).hxm_ = Self::h(this, kd + 0.5);
+        // Compute: h(0)
+        let use_precomputed = v == 1.0 && q == 2.0;
+        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
+        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
+        // h(0) = h(0.5) - exp(log(v) * -q)
+        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
+        // And s
+        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
+    }
+}
+
+impl zipf_distribution_param_type<i32> {
+    pub unsafe fn ctor_i32(this: *mut Self, k: i32, q: f64, v: f64) {
+        (*this).k_ = k;
+        (*this).q_ = q;
+        (*this).v_ = v;
+        (*this).one_minus_q_ = 1.0 - q;
+        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
+        // Setup for the ZRI algorithm (pg 17 of the paper).
+        // Compute: h(i max) => h(k + 0.5)
+        let kMax: f64 = 18446744073709549568.0;
+        let mut kd = k as f64;
+        // TODO(absl-team): Determine if this check is needed, and if so, add a test
+        // that fails for k > kMax
+        if kd > kMax {
+            // Ensure that our maximum value is capped to a value which will
+            // round-trip back through double.
+            kd = kMax;
+        }
+        (*this).hxm_ = Self::h(this, kd + 0.5);
+        // Compute: h(0)
+        let use_precomputed = v == 1.0 && q == 2.0;
+        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
+        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
+        // h(0) = h(0.5) - exp(log(v) * -q)
+        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
+        // And s
+        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
+    }
+}
+
+impl zipf_distribution_param_type<i64> {
+    pub unsafe fn ctor_i64(this: *mut Self, k: i64, q: f64, v: f64) {
+        (*this).k_ = k;
+        (*this).q_ = q;
+        (*this).v_ = v;
+        (*this).one_minus_q_ = 1.0 - q;
+        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
+        // Setup for the ZRI algorithm (pg 17 of the paper).
+        // Compute: h(i max) => h(k + 0.5)
+        let kMax: f64 = 18446744073709549568.0;
+        let mut kd = k as f64;
+        // TODO(absl-team): Determine if this check is needed, and if so, add a test
+        // that fails for k > kMax
+        if kd > kMax {
+            // Ensure that our maximum value is capped to a value which will
+            // round-trip back through double.
+            kd = kMax;
+        }
+        (*this).hxm_ = Self::h(this, kd + 0.5);
+        // Compute: h(0)
+        let use_precomputed = v == 1.0 && q == 2.0;
+        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
+        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
+        // h(0) = h(0.5) - exp(log(v) * -q)
+        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
+        // And s
+        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
+    }
+}
+
+impl zipf_distribution_param_type<isize> {
+    pub unsafe fn ctor_isize(this: *mut Self, k: isize, q: f64, v: f64) {
+        (*this).k_ = k;
+        (*this).q_ = q;
+        (*this).v_ = v;
+        (*this).one_minus_q_ = 1.0 - q;
+        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
+        // Setup for the ZRI algorithm (pg 17 of the paper).
+        // Compute: h(i max) => h(k + 0.5)
+        let kMax: f64 = 18446744073709549568.0;
+        let mut kd = k as f64;
+        // TODO(absl-team): Determine if this check is needed, and if so, add a test
+        // that fails for k > kMax
+        if kd > kMax {
+            // Ensure that our maximum value is capped to a value which will
+            // round-trip back through double.
+            kd = kMax;
+        }
+        (*this).hxm_ = Self::h(this, kd + 0.5);
+        // Compute: h(0)
+        let use_precomputed = v == 1.0 && q == 2.0;
+        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
+        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
+        // h(0) = h(0.5) - exp(log(v) * -q)
+        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
+        // And s
+        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
+    }
+}
+
+impl zipf_distribution_param_type<i16> {
+    pub unsafe fn ctor_i16(this: *mut Self, k: i16, q: f64, v: f64) {
+        (*this).k_ = k;
+        (*this).q_ = q;
+        (*this).v_ = v;
+        (*this).one_minus_q_ = 1.0 - q;
+        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
+        // Setup for the ZRI algorithm (pg 17 of the paper).
+        // Compute: h(i max) => h(k + 0.5)
+        let kMax: f64 = 18446744073709549568.0;
+        let mut kd = k as f64;
+        // TODO(absl-team): Determine if this check is needed, and if so, add a test
+        // that fails for k > kMax
+        if kd > kMax {
+            // Ensure that our maximum value is capped to a value which will
+            // round-trip back through double.
+            kd = kMax;
+        }
+        (*this).hxm_ = Self::h(this, kd + 0.5);
+        // Compute: h(0)
+        let use_precomputed = v == 1.0 && q == 2.0;
+        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
+        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
+        // h(0) = h(0.5) - exp(log(v) * -q)
+        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
+        // And s
+        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
+    }
+}
+
+impl zipf_distribution_param_type<u8> {
+    pub unsafe fn ctor_u8(this: *mut Self, k: u8, q: f64, v: f64) {
+        (*this).k_ = k;
+        (*this).q_ = q;
+        (*this).v_ = v;
+        (*this).one_minus_q_ = 1.0 - q;
+        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
+        // Setup for the ZRI algorithm (pg 17 of the paper).
+        // Compute: h(i max) => h(k + 0.5)
+        let kMax: f64 = 18446744073709549568.0;
+        let mut kd = k as f64;
+        // TODO(absl-team): Determine if this check is needed, and if so, add a test
+        // that fails for k > kMax
+        if kd > kMax {
+            // Ensure that our maximum value is capped to a value which will
+            // round-trip back through double.
+            kd = kMax;
+        }
+        (*this).hxm_ = Self::h(this, kd + 0.5);
+        // Compute: h(0)
+        let use_precomputed = v == 1.0 && q == 2.0;
+        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
+        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
+        // h(0) = h(0.5) - exp(log(v) * -q)
+        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
+        // And s
+        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
+    }
+}
+
+impl zipf_distribution_param_type<u32> {
+    pub unsafe fn ctor_u32(this: *mut Self, k: u32, q: f64, v: f64) {
+        (*this).k_ = k;
+        (*this).q_ = q;
+        (*this).v_ = v;
+        (*this).one_minus_q_ = 1.0 - q;
+        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
+        // Setup for the ZRI algorithm (pg 17 of the paper).
+        // Compute: h(i max) => h(k + 0.5)
+        let kMax: f64 = 18446744073709549568.0;
+        let mut kd = k as f64;
+        // TODO(absl-team): Determine if this check is needed, and if so, add a test
+        // that fails for k > kMax
+        if kd > kMax {
+            // Ensure that our maximum value is capped to a value which will
+            // round-trip back through double.
+            kd = kMax;
+        }
+        (*this).hxm_ = Self::h(this, kd + 0.5);
+        // Compute: h(0)
+        let use_precomputed = v == 1.0 && q == 2.0;
+        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
+        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
+        // h(0) = h(0.5) - exp(log(v) * -q)
+        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
+        // And s
+        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
+    }
+}
+
+impl zipf_distribution_param_type<u64> {
+    pub unsafe fn ctor_u64(this: *mut Self, k: u64, q: f64, v: f64) {
+        (*this).k_ = k;
+        (*this).q_ = q;
+        (*this).v_ = v;
+        (*this).one_minus_q_ = 1.0 - q;
+        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
+        // Setup for the ZRI algorithm (pg 17 of the paper).
+        // Compute: h(i max) => h(k + 0.5)
+        let kMax: f64 = 18446744073709549568.0;
+        let mut kd = k as f64;
+        // TODO(absl-team): Determine if this check is needed, and if so, add a test
+        // that fails for k > kMax
+        if kd > kMax {
+            // Ensure that our maximum value is capped to a value which will
+            // round-trip back through double.
+            kd = kMax;
+        }
+        (*this).hxm_ = Self::h(this, kd + 0.5);
+        // Compute: h(0)
+        let use_precomputed = v == 1.0 && q == 2.0;
+        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
+        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
+        // h(0) = h(0.5) - exp(log(v) * -q)
+        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
+        // And s
+        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
+    }
+}
+
+impl zipf_distribution_param_type<usize> {
+    pub unsafe fn ctor_usize(this: *mut Self, k: usize, q: f64, v: f64) {
+        (*this).k_ = k;
+        (*this).q_ = q;
+        (*this).v_ = v;
+        (*this).one_minus_q_ = 1.0 - q;
+        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
+        // Setup for the ZRI algorithm (pg 17 of the paper).
+        // Compute: h(i max) => h(k + 0.5)
+        let kMax: f64 = 18446744073709549568.0;
+        let mut kd = k as f64;
+        // TODO(absl-team): Determine if this check is needed, and if so, add a test
+        // that fails for k > kMax
+        if kd > kMax {
+            // Ensure that our maximum value is capped to a value which will
+            // round-trip back through double.
+            kd = kMax;
+        }
+        (*this).hxm_ = Self::h(this, kd + 0.5);
+        // Compute: h(0)
+        let use_precomputed = v == 1.0 && q == 2.0;
+        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
+        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
+        // h(0) = h(0.5) - exp(log(v) * -q)
+        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
+        // And s
+        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
+    }
+}
+
+impl zipf_distribution_param_type<u16> {
+    pub unsafe fn ctor_u16(this: *mut Self, k: u16, q: f64, v: f64) {
+        (*this).k_ = k;
+        (*this).q_ = q;
+        (*this).v_ = v;
+        (*this).one_minus_q_ = 1.0 - q;
+        (*this).one_minus_q_inv_ = 1.0 / (*this).one_minus_q_;
+        // Setup for the ZRI algorithm (pg 17 of the paper).
+        // Compute: h(i max) => h(k + 0.5)
+        let kMax: f64 = 18446744073709549568.0;
+        let mut kd = k as f64;
+        // TODO(absl-team): Determine if this check is needed, and if so, add a test
+        // that fails for k > kMax
+        if kd > kMax {
+            // Ensure that our maximum value is capped to a value which will
+            // round-trip back through double.
+            kd = kMax;
+        }
+        (*this).hxm_ = Self::h(this, kd + 0.5);
+        // Compute: h(0)
+        let use_precomputed = v == 1.0 && q == 2.0;
+        let h0x5: f64 = if use_precomputed { -1.0 / 1.5 } else { Self::h(this, 0.5) };
+        let elogv_q: f64 = if (*this).v_ == 1.0 { 1.0 } else { Self::pow_negative_q(this, (*this).v_) };
+        // h(0) = h(0.5) - exp(log(v) * -q)
+        (*this).hx0_minus_hxm_ = h0x5 - elogv_q - (*this).hxm_;
+        // And s
+        (*this).s_ = if use_precomputed { 0.46153846153846123 } else { Self::compute_s(this) };
     }
 }

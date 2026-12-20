@@ -4,19 +4,17 @@
 //
 // From test/unittests/heap/base/bytes-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_546d_8546d, make_unique_T_712, unique_ptr_663b, unique_ptr_79ea, unique_ptr_80b2, unique_ptr_82f9,
+    unique_ptr_a98a, unique_ptr_bc02, unique_ptr_d039, unique_ptr_e660, unique_ptr_ea5b,
+};
 use crate::lib::__optional::nullopt_t::{nullopt, nullopt_};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::string::string;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::ring_buffer::BytesAndDurationBuffer;
-use crate::src::copies::lib::__optional::optional::{optional_TimeDelta, optional_f64};
+use crate::src::base::ring_buffer::{RingBuffer, kSize};
 use crate::src::heap::base::bytes::{AverageSpeed, BytesAndDuration, SmoothedBytesAndDuration};
-use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    make_unique_13e9, make_unique_29e5, make_unique_491e, make_unique_5e39, make_unique_824c, make_unique_861e,
-    make_unique_a146, make_unique_c0db, make_unique_cbbf, make_unique_dc9e, unique_ptr_546d, unique_ptr_663b,
-    unique_ptr_79ea, unique_ptr_80b2, unique_ptr_82f9, unique_ptr_a98a, unique_ptr_bc02, unique_ptr_d039,
-    unique_ptr_e660, unique_ptr_ea5b,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, CmpHelperFloatingPointEQ_f64, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -24,7 +22,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -139,7 +137,7 @@ pub unsafe fn start_BytesAndDurationTest_MakeBytesAndDuration_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_82f9);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MakeBytesAndDuration".as_ptr(),
@@ -152,7 +150,7 @@ pub unsafe fn start_BytesAndDurationTest_MakeBytesAndDuration_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -161,16 +159,18 @@ pub unsafe fn start_BytesAndDurationTest_MakeBytesAndDuration_Test_test_info_() 
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 13,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 13,
             ),
             unique_ptr_82f9::release({
-                *t_4.p() = make_unique_861e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytesAndDurationTest_MakeBytesAndDuration_Test>>(
+                    TestFactoryImpl::<BytesAndDurationTest_MakeBytesAndDuration_Test>::internal_new_77d05(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -225,11 +225,11 @@ impl BytesAndDurationTest_InitialAsAverage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, BytesAndDurationBuffer);
-        BytesAndDurationBuffer::ctor(buffer);
+        rt::local!(buffer, RingBuffer<BytesAndDuration>);
+        RingBuffer::<BytesAndDuration>::ctor(buffer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperFloatingPointEQ_f64(&raw mut gtest_ar, c"100.0 / 2".as_ptr(), c"*AverageSpeed( buffer, BytesAndDuration(100, v8::base::TimeDelta::FromMilliseconds(2)), std::nullopt)".as_ptr(), 100.0 / 2.0, *optional_f64::__Cr_op_deref_7bece(&mut AverageSpeed(buffer, BytesAndDuration::new_usize(100, TimeDelta::FromMilliseconds(2)), optional_TimeDelta::new_nullopt_t(nullopt), 0, usize::MAX)));
+            CmpHelperFloatingPointEQ_f64(&raw mut gtest_ar, c"100.0 / 2".as_ptr(), c"*AverageSpeed( buffer, BytesAndDuration(100, v8::base::TimeDelta::FromMilliseconds(2)), std::nullopt)".as_ptr(), 100.0 / 2.0, *__Cr_optional_15d95::<f64>::__Cr_op_deref_cb595(&mut AverageSpeed(buffer, BytesAndDuration::new_usize(100, TimeDelta::FromMilliseconds(2)), __Cr_optional_15d95::<TimeDelta>::__Cr_new_nullopt_t_7c9c5(nullopt), 0, usize::MAX)));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -259,7 +259,7 @@ pub unsafe fn start_BytesAndDurationTest_InitialAsAverage_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ea5b);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InitialAsAverage".as_ptr(),
@@ -272,7 +272,7 @@ pub unsafe fn start_BytesAndDurationTest_InitialAsAverage_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -281,16 +281,18 @@ pub unsafe fn start_BytesAndDurationTest_InitialAsAverage_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 20,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 20,
             ),
             unique_ptr_ea5b::release({
-                *t_4.p() = make_unique_824c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytesAndDurationTest_InitialAsAverage_Test>>(
+                    TestFactoryImpl::<BytesAndDurationTest_InitialAsAverage_Test>::internal_new_a251f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -345,14 +347,17 @@ impl BytesAndDurationTest_SelectedDuration_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, BytesAndDurationBuffer);
-        BytesAndDurationBuffer::ctor(buffer);
+        rt::local!(buffer, RingBuffer<BytesAndDuration>);
+        RingBuffer::<BytesAndDuration>::ctor(buffer);
         // The entry will be ignored because of the selected duration below filtering
         // for the last 2ms.
-        BytesAndDurationBuffer::Push(buffer, &BytesAndDuration::new_usize(100, TimeDelta::FromMilliseconds(8)));
+        RingBuffer::<BytesAndDuration>::Push_BytesAndDuration_ref(
+            buffer,
+            &BytesAndDuration::new_usize(100, TimeDelta::FromMilliseconds(8)),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperFloatingPointEQ_f64(&raw mut gtest_ar, c"100.0 / 2".as_ptr(), c"*AverageSpeed( buffer, BytesAndDuration(100, v8::base::TimeDelta::FromMilliseconds(2)), v8::base::TimeDelta::FromMilliseconds(2))".as_ptr(), 100.0 / 2.0, *optional_f64::__Cr_op_deref_7bece(&mut AverageSpeed(buffer, BytesAndDuration::new_usize(100, TimeDelta::FromMilliseconds(2)), optional_TimeDelta::new_TimeDelta_0(TimeDelta::FromMilliseconds(2)), 0, usize::MAX)));
+            CmpHelperFloatingPointEQ_f64(&raw mut gtest_ar, c"100.0 / 2".as_ptr(), c"*AverageSpeed( buffer, BytesAndDuration(100, v8::base::TimeDelta::FromMilliseconds(2)), v8::base::TimeDelta::FromMilliseconds(2))".as_ptr(), 100.0 / 2.0, *__Cr_optional_15d95::<f64>::__Cr_op_deref_cb595(&mut AverageSpeed(buffer, BytesAndDuration::new_usize(100, TimeDelta::FromMilliseconds(2)), __Cr_optional_15d95::<TimeDelta>::__Cr_new_T_389_124fd(TimeDelta::FromMilliseconds(2)), 0, usize::MAX)));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -382,7 +387,7 @@ pub unsafe fn start_BytesAndDurationTest_SelectedDuration_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_80b2);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SelectedDuration".as_ptr(),
@@ -395,7 +400,7 @@ pub unsafe fn start_BytesAndDurationTest_SelectedDuration_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -404,16 +409,18 @@ pub unsafe fn start_BytesAndDurationTest_SelectedDuration_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 30,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 30,
             ),
             unique_ptr_80b2::release({
-                *t_4.p() = make_unique_dc9e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytesAndDurationTest_SelectedDuration_Test>>(
+                    TestFactoryImpl::<BytesAndDurationTest_SelectedDuration_Test>::internal_new_b267c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -467,8 +474,8 @@ impl BytesAndDurationTest_Empty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, BytesAndDurationBuffer);
-        BytesAndDurationBuffer::ctor(buffer);
+        rt::local!(buffer, RingBuffer<BytesAndDuration>);
+        RingBuffer::<BytesAndDuration>::ctor(buffer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_nullopt_t_optional_f64(
@@ -479,7 +486,7 @@ impl BytesAndDurationTest_Empty_Test {
                 &AverageSpeed(
                     buffer,
                     BytesAndDuration::new(),
-                    optional_TimeDelta::new_nullopt_t(nullopt),
+                    __Cr_optional_15d95::<TimeDelta>::__Cr_new_nullopt_t_7c9c5(nullopt),
                     0,
                     usize::MAX,
                 ),
@@ -512,8 +519,8 @@ pub unsafe fn start_BytesAndDurationTest_Empty_Test_test_info_() {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_546d);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_546d_8546d);
+        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -526,7 +533,7 @@ pub unsafe fn start_BytesAndDurationTest_Empty_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -535,16 +542,19 @@ pub unsafe fn start_BytesAndDurationTest_Empty_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 43,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 43,
             ),
-            unique_ptr_546d::release({
-                *t_4.p() = make_unique_491e();
+            __Cr_unique_ptr_546d_8546d::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytesAndDurationTest_Empty_Test>>(TestFactoryImpl::<
+                    BytesAndDurationTest_Empty_Test,
+                >::internal_new_6321f(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -598,9 +608,12 @@ impl BytesAndDurationTest_Clear_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, BytesAndDurationBuffer);
-        BytesAndDurationBuffer::ctor(buffer);
-        BytesAndDurationBuffer::Push(buffer, &BytesAndDuration::new_usize(100, TimeDelta::FromMilliseconds(2)));
+        rt::local!(buffer, RingBuffer<BytesAndDuration>);
+        RingBuffer::<BytesAndDuration>::ctor(buffer);
+        RingBuffer::<BytesAndDuration>::Push_BytesAndDuration_ref(
+            buffer,
+            &BytesAndDuration::new_usize(100, TimeDelta::FromMilliseconds(2)),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperFloatingPointEQ_f64(
@@ -608,10 +621,10 @@ impl BytesAndDurationTest_Clear_Test {
                 c"100.0 / 2".as_ptr(),
                 c"*AverageSpeed(buffer, BytesAndDuration(), std::nullopt)".as_ptr(),
                 100.0 / 2.0,
-                *optional_f64::__Cr_op_deref_7bece(&mut AverageSpeed(
+                *__Cr_optional_15d95::<f64>::__Cr_op_deref_cb595(&mut AverageSpeed(
                     buffer,
                     BytesAndDuration::new(),
-                    optional_TimeDelta::new_nullopt_t(nullopt),
+                    __Cr_optional_15d95::<TimeDelta>::__Cr_new_nullopt_t_7c9c5(nullopt),
                     0,
                     usize::MAX,
                 )),
@@ -634,7 +647,7 @@ impl BytesAndDurationTest_Clear_Test {
                 }
             }
         }
-        BytesAndDurationBuffer::Clear(buffer);
+        RingBuffer::<BytesAndDuration>::Clear(buffer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_nullopt_t_optional_f64(
@@ -645,7 +658,7 @@ impl BytesAndDurationTest_Clear_Test {
                 &AverageSpeed(
                     buffer,
                     BytesAndDuration::new(),
-                    optional_TimeDelta::new_nullopt_t(nullopt),
+                    __Cr_optional_15d95::<TimeDelta>::__Cr_new_nullopt_t_7c9c5(nullopt),
                     0,
                     usize::MAX,
                 ),
@@ -679,7 +692,7 @@ pub unsafe fn start_BytesAndDurationTest_Clear_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_79ea);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Clear".as_ptr(),
@@ -692,7 +705,7 @@ pub unsafe fn start_BytesAndDurationTest_Clear_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -701,16 +714,19 @@ pub unsafe fn start_BytesAndDurationTest_Clear_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 49,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 49,
             ),
             unique_ptr_79ea::release({
-                *t_4.p() = make_unique_29e5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytesAndDurationTest_Clear_Test>>(TestFactoryImpl::<
+                    BytesAndDurationTest_Clear_Test,
+                >::internal_new_3df49(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -765,19 +781,19 @@ impl BytesAndDurationTest_MaxSpeed_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, BytesAndDurationBuffer);
-        BytesAndDurationBuffer::ctor(buffer);
-        BytesAndDurationBuffer::Push(
+        rt::local!(buffer, RingBuffer<BytesAndDuration>);
+        RingBuffer::<BytesAndDuration>::ctor(buffer);
+        RingBuffer::<BytesAndDuration>::Push_BytesAndDuration_ref(
             buffer,
             &BytesAndDuration::new_usize(
                 BytesAndDurationTest_MaxSpeed_Test_TestBody_kMaxBytesPerMs,
                 TimeDelta::FromMillisecondsD(0.5),
             ),
         );
-        let bounded_speed = *optional_f64::__Cr_op_deref_7bece(&mut AverageSpeed(
+        let bounded_speed = *__Cr_optional_15d95::<f64>::__Cr_op_deref_cb595(&mut AverageSpeed(
             buffer,
             BytesAndDuration::new(),
-            optional_TimeDelta::new_nullopt_t(nullopt),
+            __Cr_optional_15d95::<TimeDelta>::__Cr_new_nullopt_t_7c9c5(nullopt),
             0,
             BytesAndDurationTest_MaxSpeed_Test_TestBody_kMaxBytesPerMs,
         ));
@@ -819,7 +835,7 @@ pub unsafe fn start_BytesAndDurationTest_MaxSpeed_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d039);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaxSpeed".as_ptr(),
@@ -832,7 +848,7 @@ pub unsafe fn start_BytesAndDurationTest_MaxSpeed_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -841,16 +857,19 @@ pub unsafe fn start_BytesAndDurationTest_MaxSpeed_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 59,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 59,
             ),
             unique_ptr_d039::release({
-                *t_4.p() = make_unique_13e9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytesAndDurationTest_MaxSpeed_Test>>(TestFactoryImpl::<
+                    BytesAndDurationTest_MaxSpeed_Test,
+                >::internal_new_f6b33(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -907,19 +926,19 @@ impl BytesAndDurationTest_MinSpeed_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, BytesAndDurationBuffer);
-        BytesAndDurationBuffer::ctor(buffer);
-        BytesAndDurationBuffer::Push(
+        rt::local!(buffer, RingBuffer<BytesAndDuration>);
+        RingBuffer::<BytesAndDuration>::ctor(buffer);
+        RingBuffer::<BytesAndDuration>::Push_BytesAndDuration_ref(
             buffer,
             &BytesAndDuration::new_usize(
                 BytesAndDurationTest_MinSpeed_Test_TestBody_kMinBytesPerMs,
                 TimeDelta::FromMillisecondsD(2.0),
             ),
         );
-        let bounded_speed = *optional_f64::__Cr_op_deref_7bece(&mut AverageSpeed(
+        let bounded_speed = *__Cr_optional_15d95::<f64>::__Cr_op_deref_cb595(&mut AverageSpeed(
             buffer,
             BytesAndDuration::new(),
-            optional_TimeDelta::new_nullopt_t(nullopt),
+            __Cr_optional_15d95::<TimeDelta>::__Cr_new_nullopt_t_7c9c5(nullopt),
             BytesAndDurationTest_MinSpeed_Test_TestBody_kMinBytesPerMs,
             usize::MAX,
         ));
@@ -961,7 +980,7 @@ pub unsafe fn start_BytesAndDurationTest_MinSpeed_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc02);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MinSpeed".as_ptr(),
@@ -974,7 +993,7 @@ pub unsafe fn start_BytesAndDurationTest_MinSpeed_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -983,16 +1002,19 @@ pub unsafe fn start_BytesAndDurationTest_MinSpeed_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 69,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 69,
             ),
             unique_ptr_bc02::release({
-                *t_4.p() = make_unique_cbbf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytesAndDurationTest_MinSpeed_Test>>(TestFactoryImpl::<
+                    BytesAndDurationTest_MinSpeed_Test,
+                >::internal_new_abf82(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1049,12 +1071,12 @@ impl BytesAndDurationTest_RingBufferAverage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, BytesAndDurationBuffer);
-        BytesAndDurationBuffer::ctor(buffer);
+        rt::local!(buffer, RingBuffer<BytesAndDuration>);
+        RingBuffer::<BytesAndDuration>::ctor(buffer);
         let mut sum: usize = 0;
-        for i in 0..BytesAndDurationBuffer::kSize as usize {
+        for i in 0..kSize as usize {
             sum = sum.wrapping_add(i.wrapping_add(1));
-            BytesAndDurationBuffer::Push(
+            RingBuffer::<BytesAndDuration>::Push_BytesAndDuration_ref(
                 buffer,
                 &BytesAndDuration::new_usize(i.wrapping_add(1), TimeDelta::FromMillisecondsD(1.0)),
             );
@@ -1065,10 +1087,10 @@ impl BytesAndDurationTest_RingBufferAverage_Test {
                     c"static_cast<double>(sum) / (i + 1)".as_ptr(),
                     c"*AverageSpeed(buffer, BytesAndDuration(), std::nullopt)".as_ptr(),
                     sum as f64 / i.wrapping_add(1) as f64,
-                    *optional_f64::__Cr_op_deref_7bece(&mut AverageSpeed(
+                    *__Cr_optional_15d95::<f64>::__Cr_op_deref_cb595(&mut AverageSpeed(
                         buffer,
                         BytesAndDuration::new(),
-                        optional_TimeDelta::new_nullopt_t(nullopt),
+                        __Cr_optional_15d95::<TimeDelta>::__Cr_new_nullopt_t_7c9c5(nullopt),
                         0,
                         usize::MAX,
                     )),
@@ -1098,11 +1120,11 @@ impl BytesAndDurationTest_RingBufferAverage_Test {
                 &raw mut gtest_ar,
                 c"static_cast<double>(sum) / BytesAndDurationBuffer::kSize".as_ptr(),
                 c"*AverageSpeed(buffer, BytesAndDuration(), std::nullopt)".as_ptr(),
-                sum as f64 / BytesAndDurationBuffer::kSize as i32 as f64,
-                *optional_f64::__Cr_op_deref_7bece(&mut AverageSpeed(
+                sum as f64 / kSize as i32 as f64,
+                *__Cr_optional_15d95::<f64>::__Cr_op_deref_cb595(&mut AverageSpeed(
                     buffer,
                     BytesAndDuration::new(),
-                    optional_TimeDelta::new_nullopt_t(nullopt),
+                    __Cr_optional_15d95::<TimeDelta>::__Cr_new_nullopt_t_7c9c5(nullopt),
                     0,
                     usize::MAX,
                 )),
@@ -1126,18 +1148,21 @@ impl BytesAndDurationTest_RingBufferAverage_Test {
             }
         }
         // Overflow the ring buffer.
-        BytesAndDurationBuffer::Push(buffer, &BytesAndDuration::new_usize(100, TimeDelta::FromMilliseconds(1)));
+        RingBuffer::<BytesAndDuration>::Push_BytesAndDuration_ref(
+            buffer,
+            &BytesAndDuration::new_usize(100, TimeDelta::FromMilliseconds(1)),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperFloatingPointEQ_f64(
                 &raw mut gtest_ar,
                 c"static_cast<double>(sum + 100 - 1) / BytesAndDurationBuffer::kSize".as_ptr(),
                 c"*AverageSpeed(buffer, BytesAndDuration(), std::nullopt)".as_ptr(),
-                sum.wrapping_add(100).wrapping_sub(1) as f64 / BytesAndDurationBuffer::kSize as i32 as f64,
-                *optional_f64::__Cr_op_deref_7bece(&mut AverageSpeed(
+                sum.wrapping_add(100).wrapping_sub(1) as f64 / kSize as i32 as f64,
+                *__Cr_optional_15d95::<f64>::__Cr_op_deref_cb595(&mut AverageSpeed(
                     buffer,
                     BytesAndDuration::new(),
-                    optional_TimeDelta::new_nullopt_t(nullopt),
+                    __Cr_optional_15d95::<TimeDelta>::__Cr_new_nullopt_t_7c9c5(nullopt),
                     0,
                     usize::MAX,
                 )),
@@ -1171,7 +1196,7 @@ pub unsafe fn start_BytesAndDurationTest_RingBufferAverage_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_663b);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RingBufferAverage".as_ptr(),
@@ -1184,7 +1209,7 @@ pub unsafe fn start_BytesAndDurationTest_RingBufferAverage_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1193,16 +1218,18 @@ pub unsafe fn start_BytesAndDurationTest_RingBufferAverage_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 79,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 79,
             ),
             unique_ptr_663b::release({
-                *t_4.p() = make_unique_c0db();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytesAndDurationTest_RingBufferAverage_Test>>(
+                    TestFactoryImpl::<BytesAndDurationTest_RingBufferAverage_Test>::internal_new_afd36(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1324,47 +1351,50 @@ impl SmoothedBytesAndDuration_ZeroDelta_Test {
 pub static SmoothedBytesAndDuration_ZeroDelta_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SmoothedBytesAndDuration_ZeroDelta_Test_test_info_() {
-    *SmoothedBytesAndDuration_ZeroDelta_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e660);
-        string::ctor_0(t_1.p(), c"SmoothedBytesAndDuration".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ZeroDelta".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SmoothedBytesAndDuration_ZeroDelta_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_e660);
+            string::ctor_0(t_1.p(), c"SmoothedBytesAndDuration".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"ZeroDelta".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        98,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                     98,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
-                98,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
-                98,
-            ),
-            unique_ptr_e660::release({
-                *t_4.p() = make_unique_a146();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
+                    98,
+                ),
+                unique_ptr_e660::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SmoothedBytesAndDuration_ZeroDelta_Test>>(
+                        TestFactoryImpl::<SmoothedBytesAndDuration_ZeroDelta_Test>::internal_new_ece29(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SmoothedBytesAndDuration_ZeroDelta_Test {
@@ -1580,7 +1610,7 @@ pub unsafe fn start_SmoothedBytesAndDuration_Update_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a98a);
-        string::ctor_0(t_1.p(), c"SmoothedBytesAndDuration".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SmoothedBytesAndDuration".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Update".as_ptr(),
@@ -1593,7 +1623,7 @@ pub unsafe fn start_SmoothedBytesAndDuration_Update_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1602,16 +1632,20 @@ pub unsafe fn start_SmoothedBytesAndDuration_Update_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 109,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                 109,
             ),
             unique_ptr_a98a::release({
-                *t_4.p() = make_unique_5e39();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SmoothedBytesAndDuration_Update_Test>>(TestFactoryImpl::<
+                        SmoothedBytesAndDuration_Update_Test,
+                    >::internal_new_7a7e8(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -5,10 +5,10 @@
 // From src/trap-handler/handler-outside.cc
 
 use crate::imports::abort;
-use crate::lib::__atomic::atomic::{__atomic_base_bool_0, __atomic_base_usize_0, atomic_bool};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0, __atomic_base_usize_0};
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
 use crate::lib::__atomic::support::__cxx_atomic_impl_bool;
-use crate::lib::__atomic::support::c11::__cxx_atomic_base_impl_bool;
+use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
 use crate::src::trap_handler::handler_outside_posix::RegisterDefaultTrapHandler;
 use crate::src::trap_handler::handler_shared::{
     gCodeObjects, gCoveredMemoryRecordsHead, gLandingPad, gNumCodeObjects, gRecoveredTrapCount, gSandboxRecordsHead,
@@ -227,7 +227,7 @@ pub unsafe fn RegisterCoveredMemory(base: usize, reserved_size: usize) -> bool {
         SandboxRecordsLock::ctor(sandbox_lock);
         let _sandbox_lock = rt::guard(sandbox_lock);
         if !(*gSandboxRecordsHead.p()).is_null() {
-            let mut within_sandbox: bool = false;
+            let mut within_sandbox = false;
             let mut s = *gSandboxRecordsHead.p() as *const SandboxRecord;
             while !s.is_null() && !within_sandbox {
                 within_sandbox =
@@ -247,7 +247,7 @@ pub unsafe fn RegisterCoveredMemory(base: usize, reserved_size: usize) -> bool {
     // memory.
     let mut current = *gCoveredMemoryRecordsHead.p();
     while !current.is_null() {
-        let disjoint: bool = base >= (*current).base.wrapping_add((*current).size)
+        let disjoint = base >= (*current).base.wrapping_add((*current).size)
             || base.wrapping_add(reserved_size) <= (*current).base;
         if !disjoint {
             RegisterCoveredMemory_Lambda_312::call(&RegisterCoveredMemory_Lambda_312 { _empty: 0 });
@@ -365,16 +365,25 @@ impl UnregisterCoveredMemory_Lambda_340 {
 }
 
 pub unsafe fn GetRecoveredTrapCount() -> usize {
-    __atomic_base_usize_0::load(&raw const (*gRecoveredTrapCount.p()).base.base, memory_order_relaxed)
+    __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*gRecoveredTrapCount.p()).base.base,
+        memory_order_relaxed,
+    )
 }
 
 pub static g_is_trap_handler_enabled: rt::Global<bool> = rt::Global::new(false);
 
-pub static g_can_enable_trap_handler: rt::Global<atomic_bool> = rt::Global::new(atomic_bool {
-    base: __atomic_base_bool_0 {
-        __a_: __cxx_atomic_impl_bool { base: __cxx_atomic_base_impl_bool { __a_value: true } },
-    },
-});
+pub static g_can_enable_trap_handler: rt::Global<__Cr_atomic_d82f7<bool, __atomic_base_bool_0>> =
+    rt::Global::new(__Cr_atomic_d82f7::<bool, __atomic_base_bool_0> {
+        base: __atomic_base_bool_0 {
+            __a_: __cxx_atomic_impl_bool {
+                base: __Cr___cxx_atomic_base_impl_4cd1b::<bool> { __a_value: true },
+                _of: std::marker::PhantomData,
+            },
+            _of: std::marker::PhantomData,
+        },
+        _of: std::marker::PhantomData,
+    });
 
 pub unsafe fn EnableTrapHandler(use_v8_handler: bool) -> bool {
     // We should only enable the trap handler once, and before any call to

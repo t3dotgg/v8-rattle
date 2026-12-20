@@ -4,30 +4,21 @@
 //
 // From include/cppgc/internal/gc-info.h
 
-use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, gc_info_section};
+use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, GCInfoTrait, gc_info_section};
+use crate::test_::benchmarks::cpp::bindings::{ManagedGlobalWrappable, ManagedWrappableValue};
 
-// Trait determines how the garbage collector treats objects wrt. to traversing,
-// finalization, and naming.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_ManagedGlobalWrappable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_ManagedWrappableValue {
-    pub _empty: u8,
-}
-
-impl GCInfoTrait_ManagedGlobalWrappable {
+impl GCInfoTrait<ManagedGlobalWrappable> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_ManagedGlobalWrappable_gc_info.p()) }
+    pub unsafe fn internal_Index_136d7() -> u16 {
+        GCInfoTableSection::Index(GCInfoTrait_ManagedGlobalWrappable_gc_info.p())
+    }
 }
 
-impl GCInfoTrait_ManagedWrappableValue {
+impl GCInfoTrait<ManagedWrappableValue> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_ManagedWrappableValue_gc_info.p()) }
+    pub unsafe fn internal_Index_d79dd() -> u16 {
+        GCInfoTableSection::Index(GCInfoTrait_ManagedWrappableValue_gc_info.p())
+    }
 }
 
 pub static GCInfoTrait_ManagedGlobalWrappable_gc_info: rt::InSection<GCInfo> =

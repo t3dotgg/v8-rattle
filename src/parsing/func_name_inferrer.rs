@@ -5,19 +5,19 @@
 //
 // From src/parsing/func-name-inferrer.cc, src/parsing/func-name-inferrer.h
 
+use crate::lib::__vector::vector::vector_FunctionLiteral_ptr;
 use crate::src::ast::ast::FunctionLiteral;
 use crate::src::ast::ast_value_factory::{AstConsString, AstRawString, AstValueFactory};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::pointer_with_payload::PointerWithPayload_const_AstRawString_NameType_2;
-use crate::src::base::small_vector::SmallVector_Name_8;
+use crate::src::base::pointer_with_payload::{PointerWithPayload_const_AstRawString_NameType_2, base_kPayloadMask_c993f};
+use crate::src::base::small_vector::{SmallVector_Name_8, base_kInlineSize_ff5f3};
 use crate::src::copies::base::logging::CmpGTImpl_usize_i32;
-use crate::src::copies::lib::__vector::vector::vector_FunctionLiteral_ptr;
 use crate::src::strings::unicode::Uppercase;
 
 impl FuncNameInferrer {
     pub unsafe fn ctor(this: *mut Self, ast_value_factory: *mut AstValueFactory) {
         (*this).ast_value_factory_ = ast_value_factory;
-        SmallVector_Name_8::ctor(&raw mut (*this).names_stack_);
+        SmallVector_Name_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).names_stack_);
         (*this).funcs_to_infer_ = vector_FunctionLiteral_ptr::new();
         (*this).scope_depth_ = 0;
     }
@@ -64,7 +64,7 @@ impl FuncNameInferrer {
                 V8_Fatal,
                 c"names_stack_.back().name()->IsOneByteEqualTo(\"async\")"
             );
-            SmallVector_Name_8::pop_back(&raw mut (*this).names_stack_, 1);
+            SmallVector_Name_8::base_pop_back_usize_7af63(&raw mut (*this).names_stack_, 1);
         }
     }
 
@@ -103,7 +103,7 @@ impl FuncNameInferrer {
         ) {
             FunctionLiteral::set_raw_inferred_name(func, func_name);
         }
-        vector_FunctionLiteral_ptr::resize(&raw mut (*this).funcs_to_infer_, 0);
+        vector_FunctionLiteral_ptr::__Cr_resize_usize_7584b(&raw mut (*this).funcs_to_infer_, 0);
     }
 }
 
@@ -129,8 +129,8 @@ pub struct FuncNameInferrer {
 impl FuncNameInferrer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_FunctionLiteral_ptr::dtor(&raw mut (*this).funcs_to_infer_);
-        SmallVector_Name_8::dtor(&raw mut (*this).names_stack_);
+        vector_FunctionLiteral_ptr::__Cr_dtor_6810b(&raw mut (*this).funcs_to_infer_);
+        SmallVector_Name_8::base_dtor_3888b(&raw mut (*this).names_stack_);
     }
 }
 
@@ -158,7 +158,7 @@ impl FuncNameInferrer_State {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_Name_8::resize(&raw mut (*(*this).fni_).names_stack_, (*this).top_);
+        SmallVector_Name_8::base_resize_usize_12041(&raw mut (*(*this).fni_).names_stack_, (*this).top_);
         (*(*this).fni_).scope_depth_ = (*(*this).fni_).scope_depth_.wrapping_sub(1);
     }
 }
@@ -172,17 +172,14 @@ impl FuncNameInferrer {
     #[inline]
     pub unsafe fn AddFunction(this: *mut Self, func_to_infer: *mut FunctionLiteral) {
         if Self::IsOpen(this) {
-            vector_FunctionLiteral_ptr::__Cr_push_back_FunctionLiteral_ptr_ref_0a06a(
-                &raw mut (*this).funcs_to_infer_,
-                &raw const func_to_infer,
-            );
+            vector_FunctionLiteral_ptr::__Cr_push_back_T_7444b(&raw mut (*this).funcs_to_infer_, func_to_infer);
         }
     }
 
     #[inline]
     pub unsafe fn RemoveLastFunction(this: *mut Self) {
         if Self::IsOpen(this) && !vector_FunctionLiteral_ptr::empty(&raw const (*this).funcs_to_infer_) {
-            vector_FunctionLiteral_ptr::pop_back(&raw mut (*this).funcs_to_infer_);
+            vector_FunctionLiteral_ptr::__Cr_pop_back_a6347(&raw mut (*this).funcs_to_infer_);
         }
     }
 
@@ -222,8 +219,10 @@ impl FuncNameInferrer_Name {
     }
 
     #[inline]
-    pub unsafe fn name(self) -> *const AstRawString { self.name_and_type_.GetPointer() }
+    pub unsafe fn name(self) -> *const AstRawString { self.name_and_type_.base_GetPointer_const_6d9d3() }
 
     #[inline]
-    pub unsafe fn type_(self) -> FuncNameInferrer_NameType { self.name_and_type_.GetPayload() }
+    pub unsafe fn type_(self) -> FuncNameInferrer_NameType {
+        self.name_and_type_.base_GetPayload_const_6a9f3::<{ base_kPayloadMask_c993f }>()
+    }
 }

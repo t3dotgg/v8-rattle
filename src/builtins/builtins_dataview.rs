@@ -6,30 +6,31 @@
 
 use crate::include::v8_array_buffer::ArrayBufferView;
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::strong_alias::{ResizableFlag, SharedFlag};
+use crate::opaque::{ResizableFlagTag, SharedFlagTag};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::globals::{allocation_type, new_js_object_type};
 use crate::src::common::message_template::message_template;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{
-    DirectHandle_AllocationSite, DirectHandle_JSFunction, DirectHandle_JSObject, DirectHandle_JSReceiver,
-    DirectHandle_Map, DirectHandle_Object, HandleScope,
-};
+use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::casting::{Cast_JSArrayBuffer_06f5, Cast_JSReceiver_HeapObject_Handle, Cast_df83};
-use crate::src::objects::heap_object::IsJSArrayBuffer;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::allocation_site::AllocationSite;
+use crate::src::objects::casting::{internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d4b93};
+use crate::src::objects::heap_object::{HeapObject, IsJSArrayBuffer};
 use crate::src::objects::js_array_buffer::{
     JSArrayBuffer, JSArrayBufferView, JSArrayBufferView_Bits, JSDataViewOrRabGsabDataView,
 };
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_objects::JSObject;
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
 use crate::src::objects::oddball_predicates::{IsUndefined, IsUndefined_Tagged_HeapObject};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_JSArrayBufferView, Tagged_JSDataViewOrRabGsabDataView, Tagged_Object};
+use crate::src::objects::string::String_;
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl CppBuiltin {
@@ -43,21 +44,21 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
     let kMethodName: *const i8 = c"DataView constructor".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. If NewTarget is undefined, throw a TypeError exception.
-    if IsUndefined_Tagged_HeapObject(BuiltinArguments::new_target(&raw const args).op_deref()) {
+    if IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate__),
                     message_template::kConstructorNotFunction,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"DataView".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -66,22 +67,25 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
         );
     }
     // [[Construct]]
-    let target = DirectHandle_JSFunction::new_JSFunction(BuiltinArguments::target(&raw const args));
-    let new_target = DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_HeapObject_Handle(
-        BuiltinArguments::new_target(&raw const args),
+    let target = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target());
+    let new_target = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+        HeapObject,
+        JSReceiver,
+    >(
+        args.new_target(),
         SourceLocation::CurrentIfDebug(),
     ));
-    let buffer = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1));
-    let mut byte_offset = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2));
-    let mut byte_length = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 3));
+    let buffer = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
+    let mut byte_offset = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
+    let mut byte_length = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3));
     // 2. Perform ? RequireInternalSlot(buffer, [[ArrayBufferData]]).
-    if !IsJSArrayBuffer(buffer.op_deref()) {
+    if !IsJSArrayBuffer(buffer.internal_op_deref_const_1a7e3()) {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kDataViewNotArrayBuffer)
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
             ),
@@ -89,32 +93,34 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
             false,
         );
     }
-    let array_buffer = Cast_JSArrayBuffer_06f5(buffer, SourceLocation::CurrentIfDebug());
+    let array_buffer =
+        internal_Cast_T_SourceLocation_520_cef79::<Object, JSArrayBuffer>(buffer, SourceLocation::CurrentIfDebug());
     let isolate___3 = isolate;
     if !Object::ToIndex_Object_DirectHandle(isolate, byte_offset, message_template::kInvalidOffset)
-        .To_Object(&raw mut byte_offset)
+        .internal_To_T_const_289_0bbc7(&raw mut byte_offset)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
         );
     }
-    let view_byte_offset: usize = rt::f64_to_usize(Object::NumberValue_Tagged_Object(byte_offset.op_deref()));
+    let view_byte_offset: usize =
+        rt::f64_to_usize(Object::NumberValue_Tagged_Object(byte_offset.internal_op_deref_const_1a7e3()));
     // 4. If IsDetachedBuffer(buffer) is true, throw a TypeError exception.
-    if JSArrayBuffer::was_detached(array_buffer.op_arrow().op_arrow().op_arrow()) {
+    if JSArrayBuffer::was_detached(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
         let isolate___4 = isolate;
         return Isolate::Throw(
             isolate___4,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___4),
                     message_template::kTypedArrayDetachedErrorOperation,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         kMethodName,
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -123,7 +129,8 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
         );
     }
     // 5. Let bufferByteLength be ArrayBufferByteLength(buffer, SeqCst).
-    let mut buffer_byte_length = JSArrayBuffer::GetByteLength(array_buffer.op_arrow().op_arrow().op_arrow());
+    let mut buffer_byte_length =
+        JSArrayBuffer::GetByteLength(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     // 6. If offset > bufferByteLength, throw a RangeError exception.
     if view_byte_offset > buffer_byte_length {
         let isolate___5 = isolate;
@@ -135,7 +142,7 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
                     message_template::kInvalidOffset,
                     byte_offset,
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -149,23 +156,23 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
     //       a. Let viewByteLength be auto.
     // 10. Else if byteLength is undefined, then
     //       a. Let viewByteLength be bufferByteLength - offset.
-    let mut length_tracking: bool = false;
+    let mut length_tracking = false;
     let view_byte_length: usize;
-    if IsUndefined(byte_length.op_deref()) {
+    if IsUndefined(byte_length.internal_op_deref_const_1a7e3()) {
         view_byte_length = buffer_byte_length.wrapping_sub(view_byte_offset);
-        length_tracking = *ResizableFlag::base_value_85349(&mut JSArrayBuffer::is_resizable_by_js(
-            array_buffer.op_arrow().op_arrow().op_arrow(),
-        ));
+        length_tracking = *StrongAlias::<ResizableFlagTag, bool>::base_value_c69e5(
+            &mut JSArrayBuffer::is_resizable_by_js(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        );
     } else {
         let isolate___6 = isolate;
         if !Object::ToIndex_Object_DirectHandle(isolate, byte_length, message_template::kInvalidDataViewLength)
-            .To_Object(&raw mut byte_length)
+            .internal_To_T_const_289_0bbc7(&raw mut byte_length)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
             );
         }
-        if view_byte_offset as f64 + Object::NumberValue_Tagged_Object(byte_length.op_deref())
+        if view_byte_offset as f64 + Object::NumberValue_Tagged_Object(byte_length.internal_op_deref_const_1a7e3())
             > buffer_byte_length as f64
         {
             let isolate___7 = isolate;
@@ -177,7 +184,7 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
                         message_template::kInvalidDataViewLength,
                         byte_length,
                     )
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
                 ),
@@ -185,20 +192,25 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
                 false,
             );
         }
-        view_byte_length = rt::f64_to_usize(Object::NumberValue_Tagged_Object(byte_length.op_deref()));
+        view_byte_length =
+            rt::f64_to_usize(Object::NumberValue_Tagged_Object(byte_length.internal_op_deref_const_1a7e3()));
     }
-    let is_backed_by_rab: bool =
-        *ResizableFlag::to_bool_ref(&JSArrayBuffer::is_resizable_by_js(array_buffer.op_arrow().op_arrow().op_arrow()))
-            && !*SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(array_buffer.op_arrow().op_arrow().op_arrow()));
+    let is_backed_by_rab = *StrongAlias::<ResizableFlagTag, bool>::to_bool_ref(&JSArrayBuffer::is_resizable_by_js(
+        array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+    )) && !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&JSArrayBuffer::is_shared(
+        array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+    ));
     // 12. Let O be ? OrdinaryCreateFromConstructor(NewTarget,
     //     "%DataViewPrototype%", «[[DataView]], [[ViewedArrayBuffer]],
     //     [[ByteLength]], [[ByteOffset]]»).
-    let mut result = DirectHandle_JSObject::new();
+    let mut result = DirectHandle::<JSObject>::new();
     if is_backed_by_rab || length_tracking {
         // Create a JSRabGsabDataView.
-        let mut initial_map = DirectHandle_Map::new();
+        let mut initial_map = DirectHandle::<Map>::new();
         let isolate___8 = isolate;
-        if !JSFunction::GetDerivedRabGsabDataViewMap(isolate, new_target).To_Map(&raw mut initial_map) {
+        if !JSFunction::GetDerivedRabGsabDataViewMap(isolate, new_target)
+            .internal_To_T_const_289_0bbc7(&raw mut initial_map)
+        {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate___8).exception().base.base.base,
             );
@@ -207,10 +219,10 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
         if !JSObject::NewWithMap(
             isolate,
             initial_map,
-            DirectHandle_AllocationSite::new(),
+            DirectHandle::<AllocationSite>::new(),
             new_js_object_type::kMaybeEmbedderFieldsAndApiWrapper,
         )
-        .To_JSObject(&raw mut result)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate___9).exception().base.base.base,
@@ -221,24 +233,27 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
         if !JSObject::New(
             target,
             new_target,
-            DirectHandle_AllocationSite::new(),
+            DirectHandle::<AllocationSite>::new(),
             new_js_object_type::kMaybeEmbedderFieldsAndApiWrapper,
         )
-        .To_JSObject_DirectHandle_JSObject_ptr(&raw mut result)
+        .internal_To_T_const_85_50569(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate___10).exception().base.base.base,
             );
         }
     }
-    let data_view = Cast_df83(result, SourceLocation::CurrentIfDebug());
+    let data_view = internal_Cast_T_SourceLocation_520_cef79::<JSObject, JSDataViewOrRabGsabDataView>(
+        result,
+        SourceLocation::CurrentIfDebug(),
+    );
     // Must fully initialize the JSDataViewOrRabGsabDataView here so that it
     // passes ObjectVerify, which may for example be triggered when allocating
     // error objects below.
-    let raw: Tagged_JSDataViewOrRabGsabDataView = data_view.op_deref();
+    let raw = data_view.internal_op_deref_const_6bcd5();
     for i in 0..ArrayBufferView::kEmbedderFieldCount {
         // TODO(v8:10391, saelo): Handle external pointers in EmbedderDataSlot
-        JSObject::SetEmbedderField(&raw mut (*raw.op_arrow()).base.base.base, i, Smi::zero());
+        JSObject::SetEmbedderField(raw.op_arrow() as *mut JSObject, i, Smi::zero());
     }
     JSArrayBufferView::set_bit_field(raw.op_arrow() as *mut JSArrayBufferView, JSArrayBufferView_Bits::new(0));
     JSArrayBufferView::set_is_backed_by_rab(raw.op_arrow() as *mut JSArrayBufferView, is_backed_by_rab);
@@ -248,29 +263,29 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
     JSDataViewOrRabGsabDataView::set_data_pointer(
         raw.op_arrow(),
         isolate,
-        JSArrayBuffer::backing_store(array_buffer.op_arrow().op_arrow().op_arrow()),
+        JSArrayBuffer::backing_store(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
     );
     JSArrayBufferView::set_buffer(
         raw.op_arrow() as *mut JSArrayBufferView,
-        array_buffer.op_deref(),
+        array_buffer.internal_op_deref_const_6bcd5(),
         UPDATE_WRITE_BARRIER,
     );
     // 13. If IsDetachedBuffer(buffer) is true, throw a TypeError exception.
-    if JSArrayBuffer::was_detached(array_buffer.op_arrow().op_arrow().op_arrow()) {
+    if JSArrayBuffer::was_detached(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
         let isolate___11 = isolate;
         return Isolate::Throw(
             isolate___11,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___11),
                     message_template::kTypedArrayDetachedErrorOperation,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         kMethodName,
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -284,13 +299,16 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
     // inconsistent with its detached state). The remaining steps below cannot
     // detach the buffer, so attaching here is safe.
     JSArrayBuffer::AttachView(
-        array_buffer.op_arrow().op_arrow().op_arrow(),
-        Tagged_JSArrayBufferView::new_JSDataViewOrRabGsabDataView(data_view.op_deref()),
+        array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        internal_Tagged_c3d49::<JSArrayBufferView, Tagged_HeapObject>::internal_new_T_768_2b277::<
+            JSDataViewOrRabGsabDataView,
+        >(data_view.internal_op_deref_const_6bcd5()),
     );
     // 14. Let getBufferByteLength be
     //     MakeIdempotentArrayBufferByteLengthGetter(SeqCst).
     // 15. Set bufferByteLength be getBufferByteLength(buffer).
-    buffer_byte_length = JSArrayBuffer::GetByteLength(array_buffer.op_arrow().op_arrow().op_arrow());
+    buffer_byte_length =
+        JSArrayBuffer::GetByteLength(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     // 16. If offset > bufferByteLength, throw a RangeError exception.
     if view_byte_offset > buffer_byte_length {
         let isolate___12 = isolate;
@@ -302,7 +320,7 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
                     message_template::kInvalidOffset,
                     byte_offset,
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -323,7 +341,7 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
                     message_template::kInvalidDataViewLength,
                     byte_length,
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -333,20 +351,20 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
     }
     // 19. Set O.[[ByteLength]] to viewByteLength.
     JSArrayBufferView::set_byte_length(
-        data_view.op_arrow().op_arrow().op_arrow() as *mut JSArrayBufferView,
+        data_view.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSArrayBufferView,
         if length_tracking { 0 } else { view_byte_length },
     );
     // 20. Set O.[[ByteOffset]] to offset.
     JSArrayBufferView::set_byte_offset(
-        data_view.op_arrow().op_arrow().op_arrow() as *mut JSArrayBufferView,
+        data_view.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSArrayBufferView,
         view_byte_offset,
     );
     JSDataViewOrRabGsabDataView::set_data_pointer(
-        data_view.op_arrow().op_arrow().op_arrow(),
+        data_view.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         isolate,
-        (JSArrayBuffer::backing_store(array_buffer.op_arrow().op_arrow().op_arrow()) as *mut u8).add(view_byte_offset)
-            as *mut rt::c_void,
+        (JSArrayBuffer::backing_store(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u8)
+            .add(view_byte_offset) as *mut rt::c_void,
     );
     // 21. Return O.
-    Tagged_Object::new_TaggedImpl_1_usize(result.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }

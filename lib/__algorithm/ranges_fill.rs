@@ -8,8 +8,8 @@
 //
 // From third_party/libc++/src/include/__algorithm/ranges_fill.h
 
+use crate::lib::__algorithm::fill_n::__Cr___fill_n_T_isize_T_39_d75cd;
 use crate::lib::__ranges::access::{begin, end};
-use crate::src::copies::lib::__algorithm::fill_n::__fill_n_Entry_ptr_isize_Entry_0;
 use crate::src::ic::stub_cache::StubCache_Entry;
 
 #[repr(C)]
@@ -27,25 +27,20 @@ impl __fill {
         __value: *const StubCache_Entry,
     ) -> *mut StubCache_Entry {
         let n: isize = rt::ptr_diff(__last, __first);
-        __fill_n_Entry_ptr_isize_Entry_0(__first, n, __value)
+        __Cr___fill_n_T_isize_T_39_d75cd::<StubCache_Entry>(__first, n, __value)
     }
 
     #[inline]
-    pub unsafe fn ranges_call_Entry_Entry_array_ref_Entry_array_ref_Entry_ref_const_45_cb7c6(
+    pub unsafe fn call<const N: usize>(
         self,
-        __range: *mut [StubCache_Entry; 1024],
+        __range: *mut [StubCache_Entry; N],
         __value: *const StubCache_Entry,
     ) -> *mut StubCache_Entry {
-        self.call_Entry_Entry_ptr_Entry_ptr(begin.call_Entry_1024(__range), end.call_Entry_1024(__range), __value)
-    }
-
-    #[inline]
-    pub unsafe fn ranges_call_Entry_Entry_array_ref_Entry_array_ref_Entry_ref_const_45_6ae96(
-        self,
-        __range: *mut [StubCache_Entry; 4096],
-        __value: *const StubCache_Entry,
-    ) -> *mut StubCache_Entry {
-        self.call_Entry_Entry_ptr_Entry_ptr(begin.call_Entry_4096(__range), end.call_Entry_4096(__range), __value)
+        self.call_Entry_Entry_ptr_Entry_ptr(
+            begin.call::<StubCache_Entry, N>(__range),
+            end.call::<StubCache_Entry, N>(__range),
+            __value,
+        )
     }
 }
 

@@ -4,7 +4,7 @@
 //
 // From src/compiler/backend/code-generator-impl.h
 
-use crate::src::base::macros::bit_cast_u32_i32;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::label::Label;
 use crate::src::codegen::source_position::SourcePosition;
@@ -17,13 +17,13 @@ use crate::src::compiler::backend::instruction::{
     RpoNumber,
 };
 use crate::src::compiler::frame::{Frame, FrameAccessState};
-use crate::src::copies::base::macros::bit_cast_u8_i8;
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
-use crate::src::handles::handles::Handle_Code;
+use crate::src::handles::handles::Handle;
+use crate::src::objects::code::Code;
 use crate::src::sandbox::code_entrypoint_tag::{CodeEntrypointTag, kCodeEntrypointTagShift};
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::zone::zone::ZoneObject;
-use crate::src::zone::zone_containers::ZoneVector_ImmediateOperand_ptr;
+use crate::src::zone::zone_containers::ZoneVector;
 
 // Converts InstructionOperands from a given instruction to
 // architecture-specific
@@ -66,7 +66,9 @@ impl InstructionOperandConverter {
     }
 
     #[inline]
-    pub unsafe fn InputUint32(this: *mut Self, index: usize) -> u32 { bit_cast_u32_i32(&Self::InputInt32(this, index)) }
+    pub unsafe fn InputUint32(this: *mut Self, index: usize) -> u32 {
+        base_bit_cast_T_144_2b5b3::<i32, u32>(&Self::InputInt32(this, index))
+    }
 
     #[inline]
     pub unsafe fn InputInt64(this: *mut Self, index: usize) -> isize {
@@ -77,7 +79,9 @@ impl InstructionOperandConverter {
     pub unsafe fn InputInt8(this: *mut Self, index: usize) -> i8 { Self::InputInt32(this, index) as i8 }
 
     #[inline]
-    pub unsafe fn InputUint8(this: *mut Self, index: usize) -> u8 { bit_cast_u8_i8(&Self::InputInt8(this, index)) }
+    pub unsafe fn InputUint8(this: *mut Self, index: usize) -> u8 {
+        base_bit_cast_T_144_2b5b3::<i8, u8>(&Self::InputInt8(this, index))
+    }
 
     #[inline]
     pub unsafe fn InputInt16(this: *mut Self, index: usize) -> i16 { Self::InputInt32(this, index) as i16 }
@@ -107,7 +111,7 @@ impl InstructionOperandConverter {
     }
 
     #[inline]
-    pub unsafe fn InputCode(this: *mut Self, index: usize) -> Handle_Code {
+    pub unsafe fn InputCode(this: *mut Self, index: usize) -> Handle<Code> {
         Self::ToCode(this, Instruction::InputAt((*this).instr_, index))
     }
 
@@ -220,7 +224,7 @@ impl InstructionOperandConverter {
     }
 
     #[inline]
-    pub unsafe fn ToCode(this: *mut Self, op: *mut InstructionOperand) -> Handle_Code {
+    pub unsafe fn ToCode(this: *mut Self, op: *mut InstructionOperand) -> Handle<Code> {
         Constant::ToCode(&(*this).ToConstant(op))
     }
 
@@ -242,7 +246,7 @@ pub struct DeoptimizationExit {
     pub kind_: DeoptimizeKind,
     pub reason_: DeoptimizeReason,
     pub node_id_: u32,
-    pub immediate_args_: *mut ZoneVector_ImmediateOperand_ptr,
+    pub immediate_args_: *mut ZoneVector<*mut ImmediateOperand>,
     pub emitted_: bool,
 }
 
@@ -268,7 +272,7 @@ impl DeoptimizationExit {
             kind_: kind,
             reason_: reason,
             node_id_: node_id,
-            immediate_args_: std::ptr::null_mut::<ZoneVector_ImmediateOperand_ptr>(),
+            immediate_args_: std::ptr::null_mut::<ZoneVector<*mut ImmediateOperand>>(),
             emitted_: false,
         }
     }
@@ -311,7 +315,7 @@ impl DeoptimizationExit {
     pub unsafe fn node_id(this: *const Self) -> u32 { (*this).node_id_ }
 
     #[inline]
-    pub unsafe fn set_immediate_args(this: *mut Self, immediate_args: *mut ZoneVector_ImmediateOperand_ptr) {
+    pub unsafe fn set_immediate_args(this: *mut Self, immediate_args: *mut ZoneVector<*mut ImmediateOperand>) {
         (*this).immediate_args_ = immediate_args;
     }
 

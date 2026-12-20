@@ -11,11 +11,10 @@ use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_cppgc::JSVisitor;
 use crate::include::v8_traced_handle::TracedReferenceBase;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Local_3566e, make_unique_Local_MarkingWorklists_ptr_ref_0,
-};
-use crate::src::copies::lib::__optional::optional::optional_SetCurrentIsolateScope;
-use crate::src::heap::base::worklist::Worklist_ConcurrentMarkingBailoutItem_64_Local;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Local_3566e, make_unique_MarkingWorklists_ptr_ref};
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_SetCurrentIsolateScope_0};
+use crate::src::execution::isolate::SetCurrentIsolateScope;
+use crate::src::heap::base::worklist::Worklist_Local;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::{CollectionType, collection_type};
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
@@ -32,14 +31,14 @@ use crate::src::heap::minor_mark_sweep::MinorMarkSweepCollector;
 
 pub unsafe fn GetV8MarkingWorklists(heap: *mut Heap, collection_type: CollectionType) -> __Cr_unique_ptr_Local_3566e {
     if heap.is_null() {
-        return __Cr_unique_ptr_Local_3566e::new_default_delete_Local_0();
+        return __Cr_unique_ptr_Local_3566e::new_157();
     }
     let worklist: *mut MarkingWorklists = if collection_type == collection_type::kMajor {
         MarkCompactCollector::marking_worklists(Heap::mark_compact_collector(heap))
     } else {
         MinorMarkSweepCollector::marking_worklists(Heap::minor_mark_sweep_collector(heap))
     };
-    make_unique_Local_MarkingWorklists_ptr_ref_0(worklist)
+    make_unique_MarkingWorklists_ptr_ref(worklist)
 }
 
 impl UnifiedHeapMarkingVisitorBase {
@@ -66,7 +65,7 @@ impl UnifiedHeapMarkingVisitorBase {
         get_trace_descriptor: Option<unsafe fn(*const rt::c_void) -> TraceDescriptor>,
     ) {
         let mut it = start as *const i8;
-        let end: *const i8 = it.add(len.wrapping_mul(kSizeOfUncompressedMember));
+        let end = it.add(len.wrapping_mul(kSizeOfUncompressedMember));
         while it < end {
             'next: {
                 let current = it as *const RawPointer;
@@ -91,7 +90,7 @@ impl UnifiedHeapMarkingVisitorBase {
         get_trace_descriptor: Option<unsafe fn(*const rt::c_void) -> TraceDescriptor>,
     ) {
         let mut it = start as *const i8;
-        let end: *const i8 = it.add(len.wrapping_mul(kSizeofCompressedMember));
+        let end = it.add(len.wrapping_mul(kSizeofCompressedMember));
         while it < end {
             'next: {
                 let current = it as *const CompressedPointer;
@@ -205,14 +204,14 @@ impl ConcurrentUnifiedHeapMarkingVisitor {
             (*this).local_marking_worklist_.get(),
             collection_type,
         );
-        (*this).current_isolate_scope_ = optional_SetCurrentIsolateScope::new();
+        (*this).current_isolate_scope_ = __Cr_optional_695cf::<
+            SetCurrentIsolateScope,
+            __optional_move_base_SetCurrentIsolateScope_0,
+        >::__Cr_new_5e35f();
         // For testing there also exist configurations with stand-alone CppHeap's that
         // are not yet attached to an Isolate.
         if !v8_heap.is_null() {
-            optional_SetCurrentIsolateScope::emplace_Isolate_ptr_0(
-                &raw mut (*this).current_isolate_scope_,
-                &mut Heap::isolate(v8_heap),
-            );
+            __Cr_optional_695cf::<SetCurrentIsolateScope, __optional_move_base_SetCurrentIsolateScope_0>::__Cr_emplace_Isolate_ptr_0_Isolate_ptr_ref_467_3789a(&raw mut (*this).current_isolate_scope_, &mut Heap::isolate(v8_heap));
         }
     }
 
@@ -222,8 +221,10 @@ impl ConcurrentUnifiedHeapMarkingVisitor {
         if (*this).local_marking_worklist_.to_bool() {
             MarkingWorklists_Local::Publish((*this).local_marking_worklist_.op_arrow());
         }
-        optional_SetCurrentIsolateScope::dtor(&raw mut (*this).current_isolate_scope_);
-        __Cr_unique_ptr_Local_3566e::dtor(&raw mut (*this).local_marking_worklist_);
+        __Cr_optional_695cf::<SetCurrentIsolateScope, __optional_move_base_SetCurrentIsolateScope_0>::__Cr_dtor_7de75(
+            &raw mut (*this).current_isolate_scope_,
+        );
+        __Cr_unique_ptr_Local_3566e::__Cr_dtor_12a3c(&raw mut (*this).local_marking_worklist_);
         UnifiedHeapMarkingVisitorBase::dtor(this as *mut UnifiedHeapMarkingVisitorBase);
     }
 
@@ -233,7 +234,7 @@ impl ConcurrentUnifiedHeapMarkingVisitor {
         callback: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
         deferred_size: usize,
     ) -> bool {
-        Worklist_ConcurrentMarkingBailoutItem_64_Local::Push(
+        Worklist_Local::<MarkingWorklists_ConcurrentMarkingBailoutItem, 64>::Push(
             BasicMarkingState::concurrent_marking_bailout_worklist((*this).base.marking_state_),
             MarkingWorklists_ConcurrentMarkingBailoutItem { parameter, callback, bailedout_size: deferred_size },
         );
@@ -472,7 +473,8 @@ pub struct ConcurrentUnifiedHeapMarkingVisitor {
     // attached.
     pub local_marking_worklist_: __Cr_unique_ptr_Local_3566e,
     pub concurrent_unified_heap_marking_state_: UnifiedHeapMarkingState,
-    pub current_isolate_scope_: optional_SetCurrentIsolateScope,
+    pub current_isolate_scope_:
+        __Cr_optional_695cf<SetCurrentIsolateScope, __optional_move_base_SetCurrentIsolateScope_0>,
 }
 
 #[repr(C)]

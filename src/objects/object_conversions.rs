@@ -8,40 +8,53 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::src::common::globals::kMaxUInt32;
 use crate::src::numbers::conversions::DoubleToUint32IfEqualToSelf;
 use crate::src::objects::casting::{
-    Cast_HeapNumber_Object_Tagged, UncheckedCast_HeapNumber_Number, UncheckedCast_Number_HeapNumber,
-    UncheckedCast_Number_Object, UncheckedCast_Number_Smi, UncheckedCast_Smi_Number,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179, internal_UncheckedCast_T_244_43efd,
+    internal_UncheckedCast_T_244_581f7, internal_UncheckedCast_T_244_e8afd,
+    internal_UncheckedCast_Tagged_Object_244_822fb, internal_UncheckedCast_Tagged_Smi_244_27123,
 };
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::IsHeapNumber;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapNumber, Tagged_Number, Tagged_Object, Tagged_Smi};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Number, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::union::internal_Union_e13b5;
 
 impl Object {
     // static
     #[inline]
     pub unsafe fn NumberValue_Tagged_Number(obj: Tagged_Number) -> f64 {
         if IsSmi_Tagged_Object(obj.base) {
-            return UncheckedCast_Smi_Number(obj).value() as f64;
+            return internal_UncheckedCast_T_244_581f7::<internal_Union_e13b5<Smi, HeapNumber>>(obj).value() as f64;
         }
-        HeapNumber::value(UncheckedCast_HeapNumber_Number(obj).op_arrow())
+        HeapNumber::value(
+            internal_UncheckedCast_T_244_43efd::<internal_Union_e13b5<Smi, HeapNumber>, HeapNumber>(obj).op_arrow(),
+        )
     }
 
     // TODO(leszeks): Remove in favour of Tagged<Number>
     // static
     #[inline]
     pub unsafe fn NumberValue_Tagged_Object(obj: Tagged_Object) -> f64 {
-        Self::NumberValue_Tagged_Number(UncheckedCast_Number_Object(obj))
+        Self::NumberValue_Tagged_Number(internal_UncheckedCast_Tagged_Object_244_822fb::<
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(obj))
     }
 
     #[inline]
-    pub unsafe fn NumberValue_Tagged_HeapNumber(obj: Tagged_HeapNumber) -> f64 {
-        Self::NumberValue_Tagged_Number(UncheckedCast_Number_HeapNumber(obj))
+    pub unsafe fn NumberValue_Tagged_HeapNumber(obj: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>) -> f64 {
+        Self::NumberValue_Tagged_Number(internal_UncheckedCast_T_244_e8afd::<
+            HeapNumber,
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(obj))
     }
 
     #[inline]
-    pub unsafe fn NumberValue(obj: Tagged_Smi) -> f64 { Self::NumberValue_Tagged_Number(UncheckedCast_Number_Smi(obj)) }
+    pub unsafe fn NumberValue(obj: Tagged_Smi) -> f64 {
+        Self::NumberValue_Tagged_Number(internal_UncheckedCast_Tagged_Smi_244_27123::<
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(obj))
+    }
 
     // static
     #[inline]
@@ -55,8 +68,13 @@ impl Object {
             return true;
         }
         if IsHeapNumber(obj) {
-            let num =
-                HeapNumber::value(Cast_HeapNumber_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow());
+            let num = HeapNumber::value(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<HeapNumber>(
+                    obj,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
+            );
             return DoubleToUint32IfEqualToSelf(num, value);
         }
         false
@@ -84,8 +102,13 @@ impl Object {
             return true;
         }
         if IsHeapNumber(obj) {
-            let num =
-                HeapNumber::value(Cast_HeapNumber_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow());
+            let num = HeapNumber::value(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<HeapNumber>(
+                    obj,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
+            );
             if !(num >= 0.0) {
                 return false;
             }

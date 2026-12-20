@@ -8,16 +8,21 @@
 //
 // From third_party/libc++/src/include/__algorithm/push_heap.h
 
-use crate::lib::__algorithm::comp::__less;
+use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::string::string;
 use crate::src::torque::types::ObjectSlotKind;
 
 #[inline]
-pub unsafe fn __sift_up_dde2(__first: *mut string, mut __last: *mut string, __comp: *mut __less, mut __len: isize) {
+pub unsafe fn __sift_up_dde2(
+    __first: *mut string,
+    mut __last: *mut string,
+    __comp: *mut __Cr___less_9257e,
+    mut __len: isize,
+) {
     if __len > 1 {
         __len = __len.wrapping_sub(2) / 2;
-        let mut ptr: *mut string = __first.offset(__len);
+        let mut ptr = __first.offset(__len);
         let a_1 = ptr as *const string;
         __last = __last.sub(1);
         let a_2 = __last as *const string;
@@ -25,13 +30,13 @@ pub unsafe fn __sift_up_dde2(__first: *mut string, mut __last: *mut string, __co
             rt::local!(t, string);
             string::__Cr_ctor_string_ref_c350e(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(__last),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__last),
             );
             let ___t = rt::guard(t);
             loop {
                 string::__Cr_op_assign_string_ref_7549b(
                     __last,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(ptr),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(ptr),
                 );
                 __last = ptr;
                 if __len == 0 {
@@ -52,26 +57,26 @@ pub unsafe fn __sift_up_dde2(__first: *mut string, mut __last: *mut string, __co
 pub unsafe fn __sift_up_8d84(
     __first: *mut ObjectSlotKind,
     mut __last: *mut ObjectSlotKind,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
     mut __len: isize,
 ) {
     if __len > 1 {
         __len = __len.wrapping_sub(2) / 2;
-        let mut ptr: *mut ObjectSlotKind = __first.offset(__len);
+        let mut ptr = __first.offset(__len);
         let p_1 = ptr as *const ObjectSlotKind;
         __last = __last.sub(1);
         let p_2 = __last as *const ObjectSlotKind;
-        if (*__comp).call_ObjectSlotKind_ObjectSlotKind(*p_1, *p_2) {
-            let t = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_ref_0(__last);
+        if (*__comp).__Cr_call_T_T_const_42_177b5(*p_1, *p_2) {
+            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(__last);
             loop {
-                *__last = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_ref_0(ptr);
+                *__last = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(ptr);
                 __last = ptr;
                 if __len == 0 {
                     break;
                 }
                 __len = __len.wrapping_sub(1) / 2;
                 ptr = __first.offset(__len);
-                if !(*__comp).call_ObjectSlotKind_ObjectSlotKind(*ptr, t) {
+                if !(*__comp).__Cr_call_T_T_const_42_177b5(*ptr, t) {
                     break;
                 }
             }

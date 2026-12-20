@@ -5,8 +5,11 @@
 // From test/common/c-signature.h
 
 use crate::src::codegen::machine_type::MachineType;
-use crate::src::codegen::signature::MachineSignature;
+use crate::src::codegen::signature::Signature;
 use crate::src::zone::zone::Zone;
+
+#[inline]
+pub unsafe fn MachineTypeForC() -> MachineType { MachineType::AnyTagged() }
 
 #[inline]
 pub unsafe fn MachineTypeForC_bool() -> MachineType { MachineType::Uint8() }
@@ -54,15 +57,15 @@ pub unsafe fn MachineTypeForC_void() -> MachineType { MachineType::None_() }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CSignature {
-    pub base: MachineSignature,
+    pub base: Signature<MachineType>,
 }
 
 impl CSignature {
     #[inline]
     pub unsafe fn new(return_count: usize, parameter_count: usize, reps: *mut MachineType) -> Self {
-        Self { base: MachineSignature::new(return_count, parameter_count, reps) }
+        Self { base: Signature::<MachineType>::new(return_count, parameter_count, reps) }
     }
 
     #[inline]
-    pub unsafe fn FromMachine(zone: *mut Zone, msig: *mut MachineSignature) -> *mut Self { msig as *mut Self }
+    pub unsafe fn FromMachine(zone: *mut Zone, msig: *mut Signature<MachineType>) -> *mut Self { msig as *mut Self }
 }

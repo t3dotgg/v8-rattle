@@ -6,23 +6,41 @@
 //
 // From src/objects/scope-info-inl.h, src/objects/scope-info.cc, src/objects/scope-info.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_Flags_0_34f59, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__tree::{
+    __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_aa6b, __tree_const_iterator_e3e2,
+    __tree_const_iterator_ff28, __tree_node_a337, __tree_node_c9a1,
+};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair_Tagged_String__i32};
+use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_40e3, map_7e33};
+use crate::lib::set::set_e53c;
+use crate::opaque::HeapObjectSizeTag;
+use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::ast::modules::{
     SourceTextModuleDescriptor, SourceTextModuleDescriptor_AstModuleRequest, SourceTextModuleDescriptor_Entry,
 };
 use crate::src::ast::scopes::{ClassScope, DeclarationScope, ModuleScope, Scope};
 use crate::src::ast::variables::Variable;
 use crate::src::base::bit_field::{
-    BitField_InitializationFlag_4_1, BitField_IsStaticFlag_23_1, BitField_MaybeAssignedFlag_5_1,
-    BitField_VariableMode_0_4, BitField_bool_6_1, BitField_u32_7_16,
+    BitField_CodeKind_0_4, BitField_FunctionKind_16_5, BitField_InitializationFlag_4_1, BitField_IsStaticFlag_23_1,
+    BitField_MaybeAssignedFlag_5_1, BitField_VariableAllocationInfo_12_2, BitField_VariableAllocationInfo_7_2,
+    BitField_bool_10_1, BitField_bool_11_1, BitField_bool_14_1, BitField_bool_15_1, BitField_bool_21_1,
+    BitField_bool_22_1, BitField_bool_23_1, BitField_bool_24_1, BitField_bool_25_1, BitField_bool_26_1,
+    BitField_bool_27_1, BitField_bool_28_1, BitField_bool_29_1, BitField_bool_30_1, BitField_bool_4_1,
+    BitField_bool_5_1, BitField_bool_6_1, BitField_bool_9_1, BitField_u32_7_16, base_kShift_0b8df, base_kShift_148a0,
+    base_kShift_185f4, base_kShift_1b599, base_kShift_21828, base_kShift_2d3a5, base_kShift_39a91, base_kShift_445f6,
+    base_kShift_46c08, base_kShift_59609, base_kShift_5b854, base_kShift_65137, base_kShift_a1b38, base_kShift_aba77,
+    base_kShift_ac8b2, base_kShift_af837, base_kShift_c1c55, base_kShift_c9e3a, base_kShift_caed2, base_kShift_ef6c2,
+    base_kShift_f0bc7, base_kShift_f2d60,
 };
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::threaded_list::{ThreadedListBase_Variable_EmptyBase, ThreadedListBase_Variable_EmptyBase_Iterator_};
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{
     AllocationHint, BLOCK_SCOPE, CATCH_SCOPE, CLASS_SCOPE, CONTEXT, EVAL_SCOPE, FUNCTION_SCOPE, InitializationFlag,
     IsStaticFlag, LanguageMode, MODULE, MODULE_SCOPE, MaybeAssignedFlag, REPL_GLOBAL, REPL_MODE_SCOPE, RelaxedLoadTag,
@@ -31,69 +49,56 @@ use crate::src::common::globals::{
     kScopeInfoMaxInlinedLocalNamesSize, kTaggedSize, language_mode, variable_allocation_info,
 };
 use crate::src::copies::base::hashing::hash_combine_Flags_i32_i32;
-use crate::src::copies::lib::__atomic::atomic::{__Cr___atomic_base_Flags_0_34f59, __Cr_atomic_Flags_ce1b4};
-use crate::src::copies::lib::__tree::{__tree_const_iterator_aa6b, op_ne___tree_const_iterator_aa6b_ref};
-use crate::src::copies::lib::__utility::pair::{
-    make_pair_Tagged_String__i32_ref, make_pair_Tagged_String__ref_i32_ref, pair_Tagged_String__i32,
-    pair_const_AstRawString_ptr_Entry_ptr,
-};
-use crate::src::copies::lib::map::{
-    __map_const_iterator_7f20, __map_const_iterator_e014, map_40e3, map_7e33, op_ne___map_const_iterator_7f20_ref,
-    op_ne___map_const_iterator_e014_ref,
-};
-use crate::src::copies::lib::set::set_e53c;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::handles::handles::{
-    DirectHandle_FixedArray, DirectHandle_Name, DirectHandle_ScopeInfo, DirectHandle_SourceTextModuleInfo,
-    DirectHandle_String_, DirectHandle_Union_String__Undefined, Handle_ModuleRequest, Handle_NameToIndexHashTable,
-    Handle_ScopeInfo, Handle_SourceTextModuleInfoEntry, indirect_handle_ModuleRequest,
-    indirect_handle_ModuleRequest_LocalIsolate_ptr, indirect_handle_SourceTextModuleInfoEntry,
-    indirect_handle_SourceTextModuleInfoEntry_LocalIsolate_ptr,
+    DirectHandle, DirectHandle_Union_String__Undefined, Handle, indirect_handle_Isolate_ptr,
+    indirect_handle_LocalIsolate_ptr,
 };
-use crate::src::handles::maybe_handles::MaybeDirectHandle_ScopeInfo;
-use crate::src::heap::factory_base::{FactoryBase_Factory, FactoryBase_LocalFactory};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_write_barrier::WriteBarrierModeScope;
+use crate::src::heap::local_factory::LocalFactory;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
-use crate::src::objects::bit_field_group::internal_BitFieldGroup_Flags_u32_39540;
+use crate::src::objects::bit_field_group::BitFieldGroup;
 use crate::src::objects::casting::{
-    Cast_0e62, Cast_95db, Cast_966e, Cast_DependentCode_Object_Tagged, Cast_FixedArray_Object_Tagged,
-    Cast_HeapObject_Object_Tagged, Cast_Name_Union_Name_Smi_Tagged, Cast_Oddball_Object_Tagged,
-    Cast_ScopeInfo_Object_Tagged, Cast_ScopeInfo_ScopeInfo_Tagged, Cast_Smi_Object_Tagged, Cast_String__Name_Tagged,
-    Cast_String__Object_Tagged, Cast_Union_Name_Smi_Object_Tagged, Cast_Union_Smi_String__Object_Tagged, Cast_e874,
-    Cast_fd5c,
+    Cast_HeapObject_Object_Tagged, Cast_Smi_Object_Tagged, internal_Cast_T_SourceLocation_520_7b03b,
+    internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_Tagged_Object_SourceLocation_520_19179,
+    internal_Cast_Tagged_Object_SourceLocation_520_4a3b5, internal_Cast_Tagged_Object_SourceLocation_520_b46eb,
 };
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::dependent_code::DependentCode;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::{FunctionKind, IsDefaultConstructor, function_kind};
-use crate::src::objects::hash_table::{HashTableBase, HashTable_3975, NameToIndexHashTable};
+use crate::src::objects::hash_table::{HashTable, HashTableBase, NameToIndexHashTable, NameToIndexShape};
 use crate::src::objects::heap_object::{
-    HeapObject, IsDependentCode, IsNameToIndexHashTable, IsOddball, IsScopeInfo, IsString, op_eq,
+    HeapObject, IsDependentCode, IsNameToIndexHashTable, IsOddball, IsScopeInfo, IsString,
 };
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::map::Map;
+use crate::src::objects::name::Name;
 use crate::src::objects::objects::{IsSourceTextModuleInfo, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode};
-use crate::src::objects::oddball::Oddball;
+use crate::src::objects::oddball::{Oddball, Undefined};
 use crate::src::objects::oddball_predicates::IsUndefined_Tagged_HeapObject;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::slots::MemsetTagged_CompressedObjectSlot;
+use crate::src::objects::slots::MemsetTagged_T;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::{ModuleRequest, SourceTextModuleInfo, SourceTextModuleInfoEntry};
-use crate::src::objects::string::String_;
+use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::tagged::{
-    Tagged_DependentCode, Tagged_FixedArray, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Name,
-    Tagged_NameToIndexHashTable, Tagged_Object, Tagged_ScopeInfo, Tagged_Smi, Tagged_SourceTextModuleInfo,
-    Tagged_String_, Tagged_Union_Name_Smi, Tagged_Union_Smi_String_, Tagged_Union_String__Undefined,
+    Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, Tagged_Union_Name_Smi, Tagged_Union_Smi_String_,
+    Tagged_Union_String__Undefined, internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::{TaggedMember_Object, TaggedMember_Smi, TaggedMember_String_};
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneMap_2290, ZoneMap_ccce, ZoneSet_83d4, ZoneVector_const_Entry_ptr};
+use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
 
 impl ScopeInfo {
@@ -117,7 +122,10 @@ impl ScopeInfo {
 
     #[inline]
     pub unsafe fn flags_RelaxedLoadTag(this: *const Self, p1: RelaxedLoadTag) -> ScopeInfo_Flags {
-        __Cr___atomic_base_Flags_0_34f59::load(&raw const (*this).flags_.base, memory_order_relaxed)
+        __Cr___atomic_base_Flags_0_34f59::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).flags_.base,
+            memory_order_relaxed,
+        )
     }
 
     #[inline]
@@ -126,11 +134,13 @@ impl ScopeInfo {
     }
 
     #[inline]
-    pub unsafe fn parameter_count(this: *const Self) -> i32 { (*this).parameter_count_.load().value() }
+    pub unsafe fn parameter_count(this: *const Self) -> i32 {
+        (*this).parameter_count_.internal_load_const_f32e3().value()
+    }
 
     #[inline]
     pub unsafe fn set_parameter_count(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).parameter_count_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -139,11 +149,13 @@ impl ScopeInfo {
     }
 
     #[inline]
-    pub unsafe fn context_local_count(this: *const Self) -> i32 { (*this).context_local_count_.load().value() }
+    pub unsafe fn context_local_count(this: *const Self) -> i32 {
+        (*this).context_local_count_.internal_load_const_f32e3().value()
+    }
 
     #[inline]
     pub unsafe fn set_context_local_count(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).context_local_count_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -152,11 +164,13 @@ impl ScopeInfo {
     }
 
     #[inline]
-    pub unsafe fn position_info_start(this: *const Self) -> i32 { (*this).position_info_.start_.load().value() }
+    pub unsafe fn position_info_start(this: *const Self) -> i32 {
+        (*this).position_info_.start_.internal_load_const_f32e3().value()
+    }
 
     #[inline]
     pub unsafe fn set_position_info_start(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).position_info_.start_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -165,11 +179,13 @@ impl ScopeInfo {
     }
 
     #[inline]
-    pub unsafe fn position_info_end(this: *const Self) -> i32 { (*this).position_info_.end_.load().value() }
+    pub unsafe fn position_info_end(this: *const Self) -> i32 {
+        (*this).position_info_.end_.internal_load_const_f32e3().value()
+    }
 
     #[inline]
     pub unsafe fn set_position_info_end(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).position_info_.end_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -188,7 +204,7 @@ impl ScopeInfo {
 
     #[inline]
     pub unsafe fn ContextLocalNamesOffset(this: *const Self) -> i32 {
-        let is_module: bool = Self::flags(this).scope_type() == MODULE_SCOPE;
+        let is_module = Self::flags(this).scope_type() == MODULE_SCOPE;
         Self::ModuleVariableCountOffset(this).wrapping_add(if is_module { kTaggedSize } else { 0 })
     }
 
@@ -202,7 +218,7 @@ impl ScopeInfo {
     #[inline]
     pub unsafe fn ContextLocalInfosOffset(this: *const Self) -> i32 {
         let local_count = Self::context_local_count(this);
-        let has_hashtable: bool = local_count >= kScopeInfoMaxInlinedLocalNamesSize;
+        let has_hashtable = local_count >= kScopeInfoMaxInlinedLocalNamesSize;
         Self::ContextLocalNamesHashtableOffset(this).wrapping_add(if has_hashtable { kTaggedSize } else { 0 })
     }
 
@@ -213,13 +229,13 @@ impl ScopeInfo {
 
     #[inline]
     pub unsafe fn FunctionVariableInfoOffset(this: *const Self) -> i32 {
-        let has_saved_class_variable: bool = Self::flags(this).has_saved_class_variable();
+        let has_saved_class_variable = Self::flags(this).has_saved_class_variable();
         Self::SavedClassVariableInfoOffset(this).wrapping_add(if has_saved_class_variable { kTaggedSize } else { 0 })
     }
 
     #[inline]
     pub unsafe fn InferredFunctionNameOffset(this: *const Self) -> i32 {
-        let has_function_variable: bool = Self::flags(this).function_variable() != variable_allocation_info::NONE;
+        let has_function_variable = Self::flags(this).function_variable() != variable_allocation_info::NONE;
         Self::FunctionVariableInfoOffset(this).wrapping_add(if has_function_variable {
             size_of::<FunctionVariableInfo>()
         } else {
@@ -229,25 +245,25 @@ impl ScopeInfo {
 
     #[inline]
     pub unsafe fn OuterScopeInfoOffset(this: *const Self) -> i32 {
-        let has_inferred_name: bool = Self::flags(this).has_inferred_function_name();
+        let has_inferred_name = Self::flags(this).has_inferred_function_name();
         Self::InferredFunctionNameOffset(this).wrapping_add(if has_inferred_name { kTaggedSize } else { 0 })
     }
 
     #[inline]
     pub unsafe fn ModuleInfoOffset(this: *const Self) -> i32 {
-        let has_outer: bool = Self::flags(this).has_outer_scope_info();
+        let has_outer = Self::flags(this).has_outer_scope_info();
         Self::OuterScopeInfoOffset(this).wrapping_add(if has_outer { kTaggedSize } else { 0 })
     }
 
     #[inline]
     pub unsafe fn ModuleVariablesOffset(this: *const Self) -> i32 {
-        let is_module: bool = Self::flags(this).scope_type() == MODULE_SCOPE;
+        let is_module = Self::flags(this).scope_type() == MODULE_SCOPE;
         Self::ModuleInfoOffset(this).wrapping_add(if is_module { kTaggedSize } else { 0 })
     }
 
     #[inline]
     pub unsafe fn ModuleVariablesHashtableOffset(this: *const Self) -> i32 {
-        let is_module: bool = Self::flags(this).scope_type() == MODULE_SCOPE;
+        let is_module = Self::flags(this).scope_type() == MODULE_SCOPE;
         let mod_var_count: i32 = if is_module { Self::module_variable_count(this) } else { 0 };
         Self::ModuleVariablesOffset(this)
             .wrapping_add(mod_var_count.wrapping_mul(size_of::<ModuleVariableInfo>() as i32))
@@ -264,13 +280,13 @@ impl ScopeInfo {
 
     #[inline]
     pub unsafe fn UnusedParameterBitsOffset(this: *const Self) -> i32 {
-        let has_dependent_code: bool = Self::flags(this).sloppy_eval_can_extend_vars();
+        let has_dependent_code = Self::flags(this).sloppy_eval_can_extend_vars();
         Self::DependentCodeOffset(this).wrapping_add(if has_dependent_code { kTaggedSize } else { 0 })
     }
 
     #[inline]
     pub unsafe fn AllocatedSize(this: *const Self) -> i32 {
-        let is_function: bool = Self::flags(this).scope_type() == FUNCTION_SCOPE;
+        let is_function = Self::flags(this).scope_type() == FUNCTION_SCOPE;
         Self::UnusedParameterBitsOffset(this).wrapping_add(if is_function { kTaggedSize } else { 0 })
     }
 }
@@ -284,7 +300,7 @@ impl ScopeInfo {
     #[inline]
     pub unsafe fn module_variable_count(this: *const Self) -> i32 {
         Cast_Smi_Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).add(0)).load(),
+            (*(Self::data_const(this) as *const TaggedMember_Object).add(0)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
         .value()
@@ -292,7 +308,7 @@ impl ScopeInfo {
 
     #[inline]
     pub unsafe fn set_module_variable_count(this: *mut Self, value: i32) {
-        TaggedMember_Object::store(
+        TaggedMember_Object::store_Tagged_Object(
             (Self::data(this) as *mut TaggedMember_Object).add(0),
             this as *mut HeapObject,
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value).base),
@@ -301,19 +317,21 @@ impl ScopeInfo {
     }
 
     #[inline]
-    pub unsafe fn context_local_names(this: *const Self, i: i32) -> Tagged_String_ {
+    pub unsafe fn context_local_names(this: *const Self, i: i32) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         let slot = DataSlotIndex(Self::ContextLocalNamesOffset(this).wrapping_add(i.wrapping_mul(kTaggedSize)));
-        Cast_String__Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load(),
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn context_local_names_hashtable(this: *const Self) -> Tagged_NameToIndexHashTable {
+    pub unsafe fn context_local_names_hashtable(
+        this: *const Self,
+    ) -> internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject> {
         let slot = DataSlotIndex(Self::ContextLocalNamesHashtableOffset(this));
-        Cast_fd5c(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load(),
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<NameToIndexHashTable>(
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -321,11 +339,11 @@ impl ScopeInfo {
     #[inline]
     pub unsafe fn set_context_local_names_hashtable(
         this: *mut Self,
-        value: Tagged_NameToIndexHashTable,
+        value: internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject>,
         mode: WriteBarrierMode,
     ) {
         let slot = DataSlotIndex(Self::ContextLocalNamesHashtableOffset(this));
-        TaggedMember_Object::store(
+        TaggedMember_Object::store_Tagged_Object(
             (Self::data(this) as *mut TaggedMember_Object).offset(slot as isize),
             this as *mut HeapObject,
             Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
@@ -337,7 +355,7 @@ impl ScopeInfo {
     pub unsafe fn context_local_infos(this: *const Self, i: i32) -> i32 {
         let slot = DataSlotIndex(Self::ContextLocalInfosOffset(this).wrapping_add(i.wrapping_mul(kTaggedSize)));
         Cast_Smi_Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load(),
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
         .value()
@@ -346,8 +364,8 @@ impl ScopeInfo {
     #[inline]
     pub unsafe fn saved_class_variable_info(this: *const Self) -> Tagged_Union_Name_Smi {
         let slot = DataSlotIndex(Self::SavedClassVariableInfoOffset(this));
-        Cast_Union_Name_Smi_Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load(),
+        internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Name, Smi>>(
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -357,8 +375,8 @@ impl ScopeInfo {
         let slot = DataSlotIndex(
             Self::FunctionVariableInfoOffset(this).wrapping_add(offset_of!(FunctionVariableInfo, name) as i32),
         );
-        Cast_Union_Smi_String__Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load(),
+        internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Smi, String_>>(
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -372,7 +390,7 @@ impl ScopeInfo {
         let slot = DataSlotIndex(
             Self::FunctionVariableInfoOffset(this).wrapping_add(offset_of!(FunctionVariableInfo, name) as i32),
         );
-        TaggedMember_Object::store(
+        TaggedMember_Object::store_Tagged_Object(
             (Self::data(this) as *mut TaggedMember_Object).offset(slot as isize),
             this as *mut HeapObject,
             value.base,
@@ -387,7 +405,7 @@ impl ScopeInfo {
                 .wrapping_add(offset_of!(FunctionVariableInfo, context_or_stack_slot_index) as i32),
         );
         Cast_Smi_Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load(),
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
         .value()
@@ -396,8 +414,8 @@ impl ScopeInfo {
     #[inline]
     pub unsafe fn inferred_function_name(this: *const Self) -> Tagged_Union_String__Undefined {
         let slot = DataSlotIndex(Self::InferredFunctionNameOffset(this));
-        Cast_95db(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load(),
+        internal_Cast_Tagged_Object_SourceLocation_520_b46eb::<internal_Union_e13b5<String_, Undefined>>(
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -409,7 +427,7 @@ impl ScopeInfo {
         mode: WriteBarrierMode,
     ) {
         let slot = DataSlotIndex(Self::InferredFunctionNameOffset(this));
-        TaggedMember_Object::store(
+        TaggedMember_Object::store_Tagged_Object(
             (Self::data(this) as *mut TaggedMember_Object).offset(slot as isize),
             this as *mut HeapObject,
             Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
@@ -418,18 +436,22 @@ impl ScopeInfo {
     }
 
     #[inline]
-    pub unsafe fn outer_scope_info(this: *const Self) -> Tagged_ScopeInfo {
+    pub unsafe fn outer_scope_info(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         let slot = DataSlotIndex(Self::OuterScopeInfoOffset(this));
-        Cast_ScopeInfo_Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load(),
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn set_outer_scope_info(this: *mut Self, value: Tagged_ScopeInfo, mode: WriteBarrierMode) {
+    pub unsafe fn set_outer_scope_info(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
         let slot = DataSlotIndex(Self::OuterScopeInfoOffset(this));
-        TaggedMember_Object::store(
+        TaggedMember_Object::store_Tagged_Object(
             (Self::data(this) as *mut TaggedMember_Object).offset(slot as isize),
             this as *mut HeapObject,
             Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
@@ -438,23 +460,26 @@ impl ScopeInfo {
     }
 
     #[inline]
-    pub unsafe fn module_info(this: *const Self) -> Tagged_FixedArray {
+    pub unsafe fn module_info(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
         let slot = DataSlotIndex(Self::ModuleInfoOffset(this));
-        Cast_FixedArray_Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load(),
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn module_variables_name(this: *const Self, i: i32) -> Tagged_String_ {
+    pub unsafe fn module_variables_name(
+        this: *const Self,
+        i: i32,
+    ) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         let slot = DataSlotIndex(
             Self::ModuleVariablesOffset(this)
                 .wrapping_add(i.wrapping_mul(size_of::<ModuleVariableInfo>() as i32))
                 .wrapping_add(offset_of!(ModuleVariableInfo, name) as i32),
         );
-        Cast_String__Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load(),
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -467,7 +492,7 @@ impl ScopeInfo {
                 .wrapping_add(offset_of!(ModuleVariableInfo, index) as i32),
         );
         Cast_Smi_Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load(),
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
         .value()
@@ -481,7 +506,7 @@ impl ScopeInfo {
                 .wrapping_add(offset_of!(ModuleVariableInfo, properties) as i32),
         );
         Cast_Smi_Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load(),
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
         .value()
@@ -494,27 +519,33 @@ impl ScopeInfo {
     }
 
     #[inline]
-    pub unsafe fn module_variables_hashtable(this: *const Self) -> Tagged_NameToIndexHashTable {
+    pub unsafe fn module_variables_hashtable(
+        this: *const Self,
+    ) -> internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject> {
         let slot = DataSlotIndex(Self::ModuleVariablesHashtableOffset(this));
-        Cast_fd5c(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load(),
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<NameToIndexHashTable>(
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn dependent_code(this: *const Self) -> Tagged_DependentCode {
+    pub unsafe fn dependent_code(this: *const Self) -> internal_Tagged_c3d49<DependentCode, Tagged_HeapObject> {
         let slot = DataSlotIndex(Self::DependentCodeOffset(this));
-        Cast_DependentCode_Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load(),
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<DependentCode>(
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn set_dependent_code(this: *mut Self, value: Tagged_DependentCode, mode: WriteBarrierMode) {
+    pub unsafe fn set_dependent_code(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<DependentCode, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
         let slot = DataSlotIndex(Self::DependentCodeOffset(this));
-        TaggedMember_Object::store(
+        TaggedMember_Object::store_Tagged_Object(
             (Self::data(this) as *mut TaggedMember_Object).offset(slot as isize),
             this as *mut HeapObject,
             Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
@@ -525,7 +556,9 @@ impl ScopeInfo {
     #[inline]
     pub unsafe fn unused_parameter_bits(this: *const Self) -> u32 {
         let slot = DataSlotIndex(Self::UnusedParameterBitsOffset(this));
-        Smi::To31BitPattern((*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).load())
+        Smi::To31BitPattern(
+            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+        )
     }
 
     #[inline]
@@ -533,9 +566,9 @@ impl ScopeInfo {
         // Covers the fixed TaggedMember<Smi> header slots
         // (parameter_count_..position_info_end_) plus the |tail_length| tail
         // slots. Matches the GC-visible range of ScopeInfo::BodyDescriptor.
-        MemsetTagged_CompressedObjectSlot(
+        MemsetTagged_T::<CompressedObjectSlot>(
             CompressedObjectSlot::new((this as usize).wrapping_add(offset_of!(Self, parameter_count_))).base,
-            Tagged_MaybeObject::new_Object(value),
+            Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(value),
             Self::kFixedTaggedHeaderSlotCount.wrapping_add(tail_length) as usize,
         );
     }
@@ -548,41 +581,102 @@ impl ScopeInfo {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo {
-    pub scope_info_: DirectHandle_ScopeInfo,
+pub struct ScopeInfo_LocalNamesRange<ScopeInfoPtr> {
+    pub scope_info_: ScopeInfoPtr,
 }
+
+pub type ScopeInfo_LocalNamesRange_Tagged_ScopeInfo =
+    ScopeInfo_LocalNamesRange<internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScopeInfo_LocalNamesRange_Tagged_ScopeInfo {
-    pub scope_info_: Tagged_ScopeInfo,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_ {
-    pub range_: *const ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo,
+pub struct ScopeInfo_LocalNamesRange_Iterator_<ScopeInfoPtr> {
+    pub range_: *const ScopeInfo_LocalNamesRange<ScopeInfoPtr>,
     pub index_: InternalIndex,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
-    pub range_: *const ScopeInfo_LocalNamesRange_Tagged_ScopeInfo,
-    pub index_: InternalIndex,
-}
+pub type ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ =
+    ScopeInfo_LocalNamesRange_Iterator_<internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>>;
 
-impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_ {
+impl ScopeInfo_LocalNamesRange_Iterator_<DirectHandle<ScopeInfo>> {
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn ctor_LocalNamesRange_DirectHandle_ScopeInfo_ptr(
         this: *mut Self,
-        range: *const ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo,
+        range: *const ScopeInfo_LocalNamesRange<DirectHandle<ScopeInfo>>,
         index: InternalIndex,
     ) {
         (*this).range_ = range;
         (*this).index_ = index;
-        if !(*(*this).range_).inlined() {
-            Self::advance_hashtable_index(this);
+        if !(*(*this).range_).internal_inlined_const_5dced() {
+            Self::internal_advance_hashtable_index_0c479(this);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn internal_op_inc_96c5c(this: *mut Self) -> *mut Self {
+        InternalIndex::op_inc(&raw mut (*this).index_);
+        if (*(*this).range_).internal_inlined_const_5dced() {
+            return this;
+        }
+        Self::internal_advance_hashtable_index_0c479(this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn internal_name_const_f27d8(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+        if (*(*this).range_).internal_inlined_const_5dced() {
+            return ScopeInfo::ContextInlinedLocalName(
+                (*this).scope_info().op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                (*this).index_.as_int(),
+            );
+        }
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+            HashTable::<NameToIndexHashTable, NameToIndexShape>::KeyAt::<
+                { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kEntrySize_e199b },
+                { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
+            >(
+                (*this).internal_table_const_9bc04().op_arrow()
+                    as *mut HashTable<NameToIndexHashTable, NameToIndexShape>,
+                (*this).index_,
+            ),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_index_const_911ea(this: *const Self) -> i32 {
+        if (*(*this).range_).internal_inlined_const_5dced() {
+            return (*this).index_.as_int();
+        }
+        NameToIndexHashTable::IndexAt((*this).internal_table_const_9bc04().op_arrow(), (*this).index_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_table_const_9bc04(self) -> internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject> {
+        ScopeInfo::context_local_names_hashtable(
+            self.scope_info().op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_advance_hashtable_index_0c479(this: *mut Self) {
+        let roots = GetReadOnlyRoots();
+        let max = (*(*this).range_).internal_max_index_const_e83cb();
+        // Increment until iterator points to a valid key or max.
+        while (*this).index_.op_lt(max) {
+            let key = HashTable::<NameToIndexHashTable, NameToIndexShape>::KeyAt::<
+                { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kEntrySize_e199b },
+                { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
+            >(
+                (*this).internal_table_const_9bc04().op_arrow()
+                    as *mut HashTable<NameToIndexHashTable, NameToIndexShape>,
+                (*this).index_,
+            );
+            (*this).internal_table_const_9bc04().op_arrow();
+            if HashTable::<NameToIndexHashTable, NameToIndexShape>::IsKey(roots, key) {
+                break;
+            }
+            InternalIndex::op_inc(&raw mut (*this).index_);
         }
     }
 }
@@ -596,161 +690,68 @@ impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
     ) {
         (*this).range_ = range;
         (*this).index_ = index;
-        if !(*(*this).range_).inlined() {
-            Self::advance_hashtable_index(this);
+        if !(*(*this).range_).internal_inlined_const_d0926() {
+            Self::internal_advance_hashtable_index_d0b3a(this);
         }
     }
-}
 
-impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_ {
     #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
+    pub unsafe fn internal_op_inc_9a0ba(this: *mut Self) -> *mut Self {
         InternalIndex::op_inc(&raw mut (*this).index_);
-        if (*(*this).range_).inlined() {
+        if (*(*this).range_).internal_inlined_const_d0926() {
             return this;
         }
-        Self::advance_hashtable_index(this);
+        Self::internal_advance_hashtable_index_d0b3a(this);
         this
     }
-}
 
-impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
     #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        InternalIndex::op_inc(&raw mut (*this).index_);
-        if (*(*this).range_).inlined() {
-            return this;
-        }
-        Self::advance_hashtable_index(this);
-        this
-    }
-}
-
-#[inline]
-pub unsafe fn internal_op_eq_Iterator__ref_Iterator__ref_68d0c(
-    a: ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_,
-    b: ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_,
-) -> bool {
-    a.range_ == b.range_ && a.index_.op_eq(b.index_)
-}
-
-#[inline]
-pub unsafe fn internal_op_eq_Iterator__ref_Iterator__ref_a6c73(
-    a: ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_,
-    b: ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_,
-) -> bool {
-    a.range_ == b.range_ && a.index_.op_eq(b.index_)
-}
-
-#[inline]
-pub unsafe fn internal_op_ne_Iterator__ref_Iterator__ref_7dee6(
-    a: ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_,
-    b: ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_,
-) -> bool {
-    !internal_op_eq_Iterator__ref_Iterator__ref_68d0c(a, b)
-}
-
-#[inline]
-pub unsafe fn internal_op_ne_Iterator__ref_Iterator__ref_0e936(
-    a: ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_,
-    b: ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_,
-) -> bool {
-    !internal_op_eq_Iterator__ref_Iterator__ref_a6c73(a, b)
-}
-
-impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn name(this: *const Self) -> Tagged_String_ {
-        if (*(*this).range_).inlined() {
-            return ScopeInfo::ContextInlinedLocalName(
-                (*this).scope_info().op_arrow().op_arrow().op_arrow(),
-                (*this).index_.as_int(),
-            );
-        }
-        Cast_String__Object_Tagged(
-            HashTable_3975::KeyAt((*this).table().op_arrow() as *mut HashTable_3975, (*this).index_),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-}
-
-impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn name(this: *const Self) -> Tagged_String_ {
-        if (*(*this).range_).inlined() {
+    pub unsafe fn internal_name_const_4e7b9(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+        if (*(*this).range_).internal_inlined_const_d0926() {
             return ScopeInfo::ContextInlinedLocalName((*this).scope_info().op_arrow(), (*this).index_.as_int());
         }
-        Cast_String__Object_Tagged(
-            HashTable_3975::KeyAt((*this).table().op_arrow() as *mut HashTable_3975, (*this).index_),
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+            HashTable::<NameToIndexHashTable, NameToIndexShape>::KeyAt::<
+                { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kEntrySize_e199b },
+                { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
+            >(
+                (*this).internal_table_const_1c31a().op_arrow()
+                    as *mut HashTable<NameToIndexHashTable, NameToIndexShape>,
+                (*this).index_,
+            ),
             SourceLocation::CurrentIfDebug(),
         )
     }
-}
 
-impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_ {
     #[inline]
-    pub unsafe fn op_deref(this: *const Self) -> *const Self { this }
-}
-
-impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn op_deref(this: *const Self) -> *const Self { this }
-}
-
-impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn index(this: *const Self) -> i32 {
-        if (*(*this).range_).inlined() {
+    pub unsafe fn internal_index_const_c7829(this: *const Self) -> i32 {
+        if (*(*this).range_).internal_inlined_const_d0926() {
             return (*this).index_.as_int();
         }
-        NameToIndexHashTable::IndexAt((*this).table().op_arrow(), (*this).index_)
+        NameToIndexHashTable::IndexAt((*this).internal_table_const_1c31a().op_arrow(), (*this).index_)
     }
-}
 
-impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
     #[inline]
-    pub unsafe fn index(this: *const Self) -> i32 {
-        if (*(*this).range_).inlined() {
-            return (*this).index_.as_int();
-        }
-        NameToIndexHashTable::IndexAt((*this).table().op_arrow(), (*this).index_)
-    }
-}
-
-impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn scope_info(self) -> DirectHandle_ScopeInfo { (*self.range_).scope_info_ }
-}
-
-impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn scope_info(self) -> Tagged_ScopeInfo { (*self.range_).scope_info_ }
-}
-
-impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn table(self) -> Tagged_NameToIndexHashTable {
-        ScopeInfo::context_local_names_hashtable(self.scope_info().op_arrow().op_arrow().op_arrow())
-    }
-}
-
-impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn table(self) -> Tagged_NameToIndexHashTable {
+    pub unsafe fn internal_table_const_1c31a(self) -> internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject> {
         ScopeInfo::context_local_names_hashtable(self.scope_info().op_arrow())
     }
-}
 
-impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_ {
     #[inline]
-    pub unsafe fn advance_hashtable_index(this: *mut Self) {
+    pub unsafe fn internal_advance_hashtable_index_d0b3a(this: *mut Self) {
         let roots = GetReadOnlyRoots();
-        let max: InternalIndex = (*(*this).range_).max_index();
+        let max = (*(*this).range_).internal_max_index_const_29c67();
         // Increment until iterator points to a valid key or max.
         while (*this).index_.op_lt(max) {
-            let key = HashTable_3975::KeyAt((*this).table().op_arrow() as *mut HashTable_3975, (*this).index_);
-            (*this).table().op_arrow();
-            if HashTable_3975::IsKey(roots, key) {
+            let key = HashTable::<NameToIndexHashTable, NameToIndexShape>::KeyAt::<
+                { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kEntrySize_e199b },
+                { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
+            >(
+                (*this).internal_table_const_1c31a().op_arrow()
+                    as *mut HashTable<NameToIndexHashTable, NameToIndexShape>,
+                (*this).index_,
+            );
+            (*this).internal_table_const_1c31a().op_arrow();
+            if HashTable::<NameToIndexHashTable, NameToIndexShape>::IsKey(roots, key) {
                 break;
             }
             InternalIndex::op_inc(&raw mut (*this).index_);
@@ -758,157 +759,165 @@ impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_ {
     }
 }
 
-impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
+#[inline]
+pub unsafe fn op_eq<ScopeInfoPtr: Copy>(
+    a: ScopeInfo_LocalNamesRange_Iterator_<ScopeInfoPtr>,
+    b: ScopeInfo_LocalNamesRange_Iterator_<ScopeInfoPtr>,
+) -> bool {
+    a.range_ == b.range_ && a.index_.op_eq(b.index_)
+}
+
+#[inline]
+pub unsafe fn op_ne<ScopeInfoPtr: Copy>(
+    a: ScopeInfo_LocalNamesRange_Iterator_<ScopeInfoPtr>,
+    b: ScopeInfo_LocalNamesRange_Iterator_<ScopeInfoPtr>,
+) -> bool {
+    !op_eq::<ScopeInfoPtr>(a, b)
+}
+
+impl<ScopeInfoPtr: Copy> ScopeInfo_LocalNamesRange_Iterator_<ScopeInfoPtr> {
     #[inline]
-    pub unsafe fn advance_hashtable_index(this: *mut Self) {
-        let roots = GetReadOnlyRoots();
-        let max: InternalIndex = (*(*this).range_).max_index();
-        // Increment until iterator points to a valid key or max.
-        while (*this).index_.op_lt(max) {
-            let key = HashTable_3975::KeyAt((*this).table().op_arrow() as *mut HashTable_3975, (*this).index_);
-            (*this).table().op_arrow();
-            if HashTable_3975::IsKey(roots, key) {
-                break;
-            }
-            InternalIndex::op_inc(&raw mut (*this).index_);
-        }
+    pub unsafe fn op_deref(this: *const Self) -> *const Self { this }
+
+    #[inline]
+    pub unsafe fn scope_info(self) -> ScopeInfoPtr { (*self.range_).scope_info_ }
+}
+
+impl ScopeInfo_LocalNamesRange<DirectHandle<ScopeInfo>> {
+    #[inline]
+    pub unsafe fn internal_inlined_const_5dced(self) -> bool {
+        ScopeInfo::HasInlinedLocalNames(self.scope_info_.op_arrow().internal_op_arrow_const_e867b().op_arrow())
     }
-}
 
-impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo {
     #[inline]
-    pub unsafe fn inlined(self) -> bool {
-        ScopeInfo::HasInlinedLocalNames(self.scope_info_.op_arrow().op_arrow().op_arrow())
-    }
-}
-
-impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo {
-    #[inline]
-    pub unsafe fn inlined(self) -> bool { ScopeInfo::HasInlinedLocalNames(self.scope_info_.op_arrow()) }
-}
-
-impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo {
-    #[inline]
-    pub unsafe fn max_index(self) -> InternalIndex {
-        let max = if self.inlined() {
-            ScopeInfo::ContextLocalCount(self.scope_info_.op_arrow().op_arrow().op_arrow()) as u32
+    pub unsafe fn internal_max_index_const_e83cb(self) -> InternalIndex {
+        let max = if self.internal_inlined_const_5dced() {
+            ScopeInfo::ContextLocalCount(self.scope_info_.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as u32
         } else {
             HashTableBase::Capacity(
-                &raw const (*ScopeInfo::context_local_names_hashtable(
-                    self.scope_info_.op_arrow().op_arrow().op_arrow(),
+                ScopeInfo::context_local_names_hashtable(
+                    self.scope_info_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )
-                .op_arrow())
-                .base
-                .base,
+                .op_arrow() as *const HashTableBase,
             )
         } as i32;
         InternalIndex::new(max as usize)
     }
-}
 
-impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo {
     #[inline]
-    pub unsafe fn max_index(self) -> InternalIndex {
-        let max = if self.inlined() {
-            ScopeInfo::ContextLocalCount(self.scope_info_.op_arrow()) as u32
-        } else {
-            HashTableBase::Capacity(
-                &raw const (*ScopeInfo::context_local_names_hashtable(self.scope_info_.op_arrow()).op_arrow())
-                    .base
-                    .base,
-            )
-        } as i32;
-        InternalIndex::new(max as usize)
+    pub unsafe fn internal_begin_const_61a4a(
+        this: *const Self,
+    ) -> ScopeInfo_LocalNamesRange_Iterator_<DirectHandle<ScopeInfo>> {
+        rt::local!(v_1, ScopeInfo_LocalNamesRange_Iterator_<DirectHandle<ScopeInfo>>);
+        ScopeInfo_LocalNamesRange_Iterator_::<DirectHandle<ScopeInfo>>::ctor_LocalNamesRange_DirectHandle_ScopeInfo_ptr(
+            v_1,
+            this,
+            InternalIndex::new(0),
+        );
+        *v_1
     }
-}
 
-impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo {
     #[inline]
-    pub unsafe fn new(scope_info: DirectHandle_ScopeInfo) -> Self { Self { scope_info_: scope_info } }
-}
-
-impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo {
-    #[inline]
-    pub unsafe fn new(scope_info: Tagged_ScopeInfo) -> Self { Self { scope_info_: scope_info } }
-}
-
-impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_ {
-        rt::local!(v_1, ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_);
-        ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_::ctor(v_1, this, InternalIndex::new(0));
+    pub unsafe fn internal_end_const_7bf7f(
+        this: *const Self,
+    ) -> ScopeInfo_LocalNamesRange_Iterator_<DirectHandle<ScopeInfo>> {
+        rt::local!(v_1, ScopeInfo_LocalNamesRange_Iterator_<DirectHandle<ScopeInfo>>);
+        ScopeInfo_LocalNamesRange_Iterator_::<DirectHandle<ScopeInfo>>::ctor_LocalNamesRange_DirectHandle_ScopeInfo_ptr(
+            v_1,
+            this,
+            (*this).internal_max_index_const_e83cb(),
+        );
         *v_1
     }
 }
 
 impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo {
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
+    pub unsafe fn internal_inlined_const_d0926(self) -> bool {
+        ScopeInfo::HasInlinedLocalNames(self.scope_info_.op_arrow())
+    }
+
+    #[inline]
+    pub unsafe fn internal_max_index_const_29c67(self) -> InternalIndex {
+        let max = if self.internal_inlined_const_d0926() {
+            ScopeInfo::ContextLocalCount(self.scope_info_.op_arrow()) as u32
+        } else {
+            HashTableBase::Capacity(ScopeInfo::context_local_names_hashtable(self.scope_info_.op_arrow()).op_arrow()
+                as *const HashTableBase)
+        } as i32;
+        InternalIndex::new(max as usize)
+    }
+
+    #[inline]
+    pub unsafe fn internal_begin_const_c7128(
+        this: *const Self,
+    ) -> ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
         rt::local!(v_1, ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_);
         ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::ctor(v_1, this, InternalIndex::new(0));
         *v_1
     }
-}
 
-impl ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo {
     #[inline]
-    pub unsafe fn end(this: *const Self) -> ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_ {
-        rt::local!(v_1, ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_);
-        ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_::ctor(v_1, this, (*this).max_index());
-        *v_1
-    }
-}
-
-impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
+    pub unsafe fn internal_end_const_ca820(this: *const Self) -> ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
         rt::local!(v_1, ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_);
-        ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::ctor(v_1, this, (*this).max_index());
+        ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::ctor(v_1, this, (*this).internal_max_index_const_29c67());
         *v_1
     }
+}
+
+impl<ScopeInfoPtr: Copy> ScopeInfo_LocalNamesRange<ScopeInfoPtr> {
+    #[inline]
+    pub unsafe fn new(scope_info: ScopeInfoPtr) -> Self { Self { scope_info_: scope_info } }
 }
 
 impl ScopeInfo {
     // static
     #[inline]
-    pub unsafe fn IterateLocalNames(
-        scope_info: DirectHandle_ScopeInfo,
-    ) -> ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo {
-        ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo::new(scope_info)
+    pub unsafe fn IterateLocalNames(scope_info: DirectHandle<Self>) -> ScopeInfo_LocalNamesRange<DirectHandle<Self>> {
+        ScopeInfo_LocalNamesRange::<DirectHandle<Self>>::new(scope_info)
     }
 
     // static
     #[inline]
     pub unsafe fn IterateLocalNames_Tagged_ScopeInfo(
-        scope_info: Tagged_ScopeInfo,
-        no_gc: DisallowGarbageCollection,
+        scope_info: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> ScopeInfo_LocalNamesRange_Tagged_ScopeInfo {
         ScopeInfo_LocalNamesRange_Tagged_ScopeInfo::new(scope_info)
     }
 }
 
-pub unsafe fn NameToIndexHashTableEquals(a: Tagged_NameToIndexHashTable, b: Tagged_NameToIndexHashTable) -> bool {
-    if HashTableBase::Capacity(&raw const (*a.op_arrow()).base.base)
-        != HashTableBase::Capacity(&raw const (*b.op_arrow()).base.base)
+pub unsafe fn NameToIndexHashTableEquals(
+    a: internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject>,
+    b: internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject>,
+) -> bool {
+    if HashTableBase::Capacity(a.op_arrow() as *const HashTableBase)
+        != HashTableBase::Capacity(b.op_arrow() as *const HashTableBase)
     {
         return false;
     }
-    if HashTableBase::NumberOfElements(&raw const (*a.op_arrow()).base.base)
-        != HashTableBase::NumberOfElements(&raw const (*b.op_arrow()).base.base)
+    if HashTableBase::NumberOfElements(a.op_arrow() as *const HashTableBase)
+        != HashTableBase::NumberOfElements(b.op_arrow() as *const HashTableBase)
     {
         return false;
     }
-    let max = InternalIndex::new(HashTableBase::Capacity(&raw const (*a.op_arrow()).base.base) as usize);
+    let max = InternalIndex::new(HashTableBase::Capacity(a.op_arrow() as *const HashTableBase) as usize);
     let entry = InternalIndex::new(0);
     while entry.op_lt(max) {
-        let key_a = HashTable_3975::KeyAt(a.op_arrow() as *mut HashTable_3975, entry);
-        let key_b = HashTable_3975::KeyAt(b.op_arrow() as *mut HashTable_3975, entry);
-        if key_a.base.op_ne_1_usize(key_b.base) {
+        let key_a = HashTable::<NameToIndexHashTable, NameToIndexShape>::KeyAt::<
+            { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kEntrySize_e199b },
+            { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
+        >(a.op_arrow() as *mut HashTable<NameToIndexHashTable, NameToIndexShape>, entry);
+        let key_b = HashTable::<NameToIndexHashTable, NameToIndexShape>::KeyAt::<
+            { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kEntrySize_e199b },
+            { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
+        >(b.op_arrow() as *mut HashTable<NameToIndexHashTable, NameToIndexShape>, entry);
+        if key_a.base.op_ne::<1>(key_b.base) {
             return false;
         }
         let value_a = NameToIndexHashTable::ValueAt(a.op_arrow(), entry);
         let value_b = NameToIndexHashTable::ValueAt(b.op_arrow(), entry);
-        if value_a.base.op_ne_1_usize(value_b.base) {
+        if value_a.base.op_ne::<1>(value_b.base) {
             return false;
         }
     }
@@ -917,7 +926,11 @@ pub unsafe fn NameToIndexHashTableEquals(a: Tagged_NameToIndexHashTable, b: Tagg
 
 impl ScopeInfo {
     // TODO(crbug.com/401059828): make it DEBUG only, once investigation is over.
-    pub unsafe fn Equals(this: *const Self, other: Tagged_ScopeInfo, out_last_checked_field: *mut i32) -> bool {
+    pub unsafe fn Equals(
+        this: *const Self,
+        other: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        out_last_checked_field: *mut i32,
+    ) -> bool {
         if Self::length(this) != Self::length(other.op_arrow()) {
             return false;
         }
@@ -961,7 +974,7 @@ impl ScopeInfo {
             let entry = Self::get(this, index);
             let other_entry = Self::get(other.op_arrow(), index);
             if HeapObject::IsSmi_Object(entry) {
-                if entry.base.op_ne_1_usize(other_entry.base) {
+                if entry.base.op_ne::<1>(other_entry.base) {
                     return false;
                 }
             } else {
@@ -978,39 +991,74 @@ impl ScopeInfo {
                 }
                 if IsString(entry) {
                     if !String_::Equals(
-                        Cast_String__Object_Tagged(entry, SourceLocation::CurrentIfDebug()).op_arrow(),
-                        Cast_String__Object_Tagged(other_entry, SourceLocation::CurrentIfDebug()),
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                            entry,
+                            SourceLocation::CurrentIfDebug(),
+                        )
+                        .op_arrow(),
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                            other_entry,
+                            SourceLocation::CurrentIfDebug(),
+                        ),
                     ) {
                         return false;
                     }
                 } else if IsScopeInfo(entry) {
                     if !Self::Equals(
-                        Cast_ScopeInfo_Object_Tagged(entry, SourceLocation::CurrentIfDebug()).op_arrow(),
-                        Cast_ScopeInfo_Object_Tagged(other_entry, SourceLocation::CurrentIfDebug()),
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(
+                            entry,
+                            SourceLocation::CurrentIfDebug(),
+                        )
+                        .op_arrow(),
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(
+                            other_entry,
+                            SourceLocation::CurrentIfDebug(),
+                        ),
                         std::ptr::null_mut::<i32>(),
                     ) {
                         return false;
                     }
                 } else if IsSourceTextModuleInfo(entry) {
                     if !SourceTextModuleInfo::Equals(
-                        Cast_966e(entry, SourceLocation::CurrentIfDebug()).op_arrow(),
-                        Cast_966e(other_entry, SourceLocation::CurrentIfDebug()),
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<SourceTextModuleInfo>(
+                            entry,
+                            SourceLocation::CurrentIfDebug(),
+                        )
+                        .op_arrow(),
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<SourceTextModuleInfo>(
+                            other_entry,
+                            SourceLocation::CurrentIfDebug(),
+                        ),
                     ) {
                         return false;
                     }
                 } else if IsOddball(entry) {
-                    if Oddball::kind(Cast_Oddball_Object_Tagged(entry, SourceLocation::CurrentIfDebug()).op_arrow())
-                        != Oddball::kind(
-                            Cast_Oddball_Object_Tagged(other_entry, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    if Oddball::kind(
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
+                            entry,
+                            SourceLocation::CurrentIfDebug(),
                         )
-                    {
+                        .op_arrow(),
+                    ) != Oddball::kind(
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
+                            other_entry,
+                            SourceLocation::CurrentIfDebug(),
+                        )
+                        .op_arrow(),
+                    ) {
                         return false;
                     }
                 } else if !IsDependentCode(entry) {
                     if IsNameToIndexHashTable(entry) {
                         if !NameToIndexHashTableEquals(
-                            Cast_fd5c(entry, SourceLocation::CurrentIfDebug()),
-                            Cast_fd5c(other_entry, SourceLocation::CurrentIfDebug()),
+                            internal_Cast_Tagged_Object_SourceLocation_520_19179::<NameToIndexHashTable>(
+                                entry,
+                                SourceLocation::CurrentIfDebug(),
+                            ),
+                            internal_Cast_Tagged_Object_SourceLocation_520_19179::<NameToIndexHashTable>(
+                                other_entry,
+                                SourceLocation::CurrentIfDebug(),
+                            ),
                         ) {
                             return false;
                         }
@@ -1029,8 +1077,8 @@ impl ScopeInfo {
         isolate: *mut Isolate,
         zone: *mut Zone,
         scope: *mut Scope,
-        outer_scope: MaybeDirectHandle_ScopeInfo,
-    ) -> Handle_ScopeInfo {
+        outer_scope: MaybeDirectHandle<Self>,
+    ) -> Handle<Self> {
         // Collect variables.
         let mut context_local_count: i32 = 0;
         let mut module_vars_count: i32 = 0;
@@ -1038,8 +1086,8 @@ impl ScopeInfo {
         // declaration scope, but are recorded in the block scope's scope info. First
         // slot index indicates at which offset a particular scope starts in the
         // parent declaration scope.
-        let range_1: *mut ThreadedListBase_Variable_EmptyBase = Scope::locals(scope);
-        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::begin(range_1);
+        let range_1 = Scope::locals(scope);
+        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
         let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
         while !begin_1.op_eq(end_1) {
             let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
@@ -1052,7 +1100,7 @@ impl ScopeInfo {
                 }
                 _ => {}
             }
-            ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
+            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
         }
         // Determine use and location of the "this" binding if it is present.
         let receiver_info: VariableAllocationInfo = if Scope::is_declaration_scope(scope)
@@ -1071,8 +1119,8 @@ impl ScopeInfo {
         };
         // If the number of locals is small, we inline directly
         // in the scope info object.
-        let has_inlined_local_names: bool = context_local_count < kScopeInfoMaxInlinedLocalNamesSize;
-        let allocates_arguments: bool =
+        let has_inlined_local_names = context_local_count < kScopeInfoMaxInlinedLocalNamesSize;
+        let allocates_arguments =
             Scope::is_function_scope(scope) && !DeclarationScope::arguments(Scope::AsDeclarationScope(scope)).is_null();
         // TODO(cbruni): Don't always waste a field for the inferred name.
         let has_inferred_function_name = Scope::is_function_scope(scope);
@@ -1108,20 +1156,20 @@ impl ScopeInfo {
         } else {
             false
         };
-        let has_function_name: bool = function_name_info != variable_allocation_info::NONE;
+        let has_function_name = function_name_info != variable_allocation_info::NONE;
         let parameter_count: i32 = if Scope::is_declaration_scope(scope) {
             DeclarationScope::num_parameters(Scope::AsDeclarationScope(scope))
         } else {
             0
         };
-        let has_outer_scope_info: bool = !outer_scope.is_null();
-        let mut module_info = DirectHandle_SourceTextModuleInfo::new();
+        let has_outer_scope_info = !outer_scope.is_null();
+        let mut module_info = DirectHandle::<SourceTextModuleInfo>::new();
         if Scope::is_module_scope(scope) {
             module_info =
                 SourceTextModuleInfo::New_Isolate(isolate, zone, ModuleScope::module(Scope::AsModuleScope(scope)));
         }
-        let mut function_kind: FunctionKind = function_kind::kNormalFunction;
-        let mut sloppy_eval_can_extend_vars: bool = false;
+        let mut function_kind = function_kind::kNormalFunction;
+        let mut sloppy_eval_can_extend_vars = false;
         if Scope::is_declaration_scope(scope) {
             function_kind = DeclarationScope::function_kind(Scope::AsDeclarationScope(scope));
             sloppy_eval_can_extend_vars =
@@ -1132,9 +1180,9 @@ impl ScopeInfo {
         // Module scopes with many module variables also carry a name -> entry
         // hash table so ModuleIndex() need not scan the entries linearly (same
         // threshold as the context-local names hashtable).
-        let has_module_vars_hashtable: bool =
+        let has_module_vars_hashtable =
             Scope::is_module_scope(scope) && module_vars_count >= kScopeInfoMaxInlinedLocalNamesSize;
-        let length: i32 = local_names_container_size
+        let length = local_names_container_size
             .wrapping_add(context_local_count)
             .wrapping_add(if should_save_class_variable { 1 } else { 0 })
             .wrapping_add(if has_function_name { Self::kFunctionNameEntries } else { 0 })
@@ -1149,43 +1197,33 @@ impl ScopeInfo {
             .wrapping_add(if has_dependent_code != 0 { 1 } else { 0 })
             .wrapping_add(if Scope::is_function_scope(scope) { 1 } else { 0 });
         // Create hash table if local names are not inlined.
-        let mut local_names_hashtable = Handle_NameToIndexHashTable::new();
+        let mut local_names_hashtable = Handle::<NameToIndexHashTable>::new();
         if !has_inlined_local_names {
-            local_names_hashtable = HashTable_3975::New_Isolate(
-                isolate,
-                context_local_count as u32,
-                allocation_type::kOld,
-                USE_DEFAULT_MINIMUM_CAPACITY,
-            );
+            local_names_hashtable = HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_New_Isolate_Isolate_ptr_u32_AllocationType_MinimumCapacity__e70a0(isolate, context_local_count as u32, allocation_type::kOld, USE_DEFAULT_MINIMUM_CAPACITY);
         }
-        let mut module_vars_hashtable = Handle_NameToIndexHashTable::new();
+        let mut module_vars_hashtable = Handle::<NameToIndexHashTable>::new();
         if has_module_vars_hashtable {
-            module_vars_hashtable = HashTable_3975::New_Isolate(
-                isolate,
-                module_vars_count as u32,
-                allocation_type::kOld,
-                USE_DEFAULT_MINIMUM_CAPACITY,
-            );
+            module_vars_hashtable = HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_New_Isolate_Isolate_ptr_u32_AllocationType_MinimumCapacity__e70a0(isolate, module_vars_count as u32, allocation_type::kOld, USE_DEFAULT_MINIMUM_CAPACITY);
         }
-        let scope_info_handle = FactoryBase_Factory::NewScopeInfo(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        let scope_info_handle = FactoryBase::<Factory>::internal_NewScopeInfo_i32_AllocationType_d0bfc(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             length,
             allocation_type::kOld,
         );
         let mut index: i32 = 0;
         {
-            let no_gc = DisallowGarbageCollection::new();
-            let scope_info: Tagged_ScopeInfo = scope_info_handle.op_deref();
+            let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+            let scope_info = scope_info_handle.internal_op_deref_const_a21ff();
             let mut mode = rt::room!(WriteBarrierModeScope);
             HeapObject::GetWriteBarrierMode(&raw mut mode, scope_info.op_arrow() as *mut HeapObject, no_gc);
             let _mode = rt::guard(&raw mut mode);
-            let mut has_simple_parameters: bool = false;
+            let mut has_simple_parameters = false;
             if Scope::is_function_scope(scope) {
                 let function_scope = Scope::AsDeclarationScope(scope);
                 has_simple_parameters = DeclarationScope::has_simple_parameters(function_scope);
             }
             // Encode the flags.
-            let flags: ScopeInfo_Flags = ScopeInfo_Flags::new()
+            let flags = ScopeInfo_Flags::new()
                 .with_scope_type(Scope::scope_type(scope))
                 .with_sloppy_eval_can_extend_vars(sloppy_eval_can_extend_vars)
                 .with_language_mode(Scope::language_mode(scope))
@@ -1219,18 +1257,18 @@ impl ScopeInfo {
             if !has_inlined_local_names {
                 Self::set_context_local_names_hashtable(
                     scope_info.op_arrow(),
-                    local_names_hashtable.op_deref(),
+                    local_names_hashtable.internal_op_deref_const_a21ff(),
                     UPDATE_WRITE_BARRIER,
                 );
             }
             // Add context locals' names and info, module variables' names and info.
             // Context locals are added using their index.
             let context_local_base = index;
-            let context_local_info_base: i32 = context_local_base.wrapping_add(local_names_container_size);
+            let context_local_info_base = context_local_base.wrapping_add(local_names_container_size);
             let mut module_var_entry = Self::ModuleVariablesIndex(scope_info.op_arrow());
             let mut module_var_number: i32 = 0;
-            let range_2: *mut ThreadedListBase_Variable_EmptyBase = Scope::locals(scope);
-            let mut begin_2 = ThreadedListBase_Variable_EmptyBase::begin(range_2);
+            let range_2 = Scope::locals(scope);
+            let mut begin_2 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_2);
             let end_2 = ThreadedListBase_Variable_EmptyBase::end(range_2);
             while !begin_2.op_eq(end_2) {
                 let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_2);
@@ -1238,34 +1276,53 @@ impl ScopeInfo {
                     CONTEXT | REPL_GLOBAL => {
                         // Due to duplicate parameters, context locals aren't guaranteed to
                         // come in order.
-                        let local_index: i32 = Variable::index(var).wrapping_sub(Scope::ContextHeaderLength(scope));
-                        let mut info: u32 = BitField_VariableMode_0_4::encode(Variable::mode(var))
-                            | BitField_InitializationFlag_4_1::encode(Variable::initialization_flag(var))
-                            | BitField_MaybeAssignedFlag_5_1::encode(Variable::maybe_assigned(var))
-                            | BitField_bool_6_1::encode(false)
-                            | BitField_IsStaticFlag_23_1::encode(Variable::is_static_flag(var));
+                        let local_index = Variable::index(var).wrapping_sub(Scope::ContextHeaderLength(scope));
+                        let mut info =
+                            BitField_CodeKind_0_4::base_encode_T_32665::<{ base_kShift_185f4 }>(Variable::mode(var))
+                                | BitField_InitializationFlag_4_1::base_encode_T_32665::<{ base_kShift_148a0 }>(
+                                    Variable::initialization_flag(var),
+                                )
+                                | BitField_MaybeAssignedFlag_5_1::base_encode_T_32665::<{ base_kShift_aba77 }>(
+                                    Variable::maybe_assigned(var),
+                                )
+                                | BitField_bool_6_1::base_encode_bool_2f93b::<{ base_kShift_1b599 }>(false)
+                                | BitField_IsStaticFlag_23_1::base_encode_T_32665::<{ base_kShift_ac8b2 }>(
+                                    Variable::is_static_flag(var),
+                                );
                         let position = Variable::initializer_position(var);
                         if position != kNoSourcePosition {
-                            let mut relative_position: i32 = position.wrapping_sub(Scope::start_position(scope)).max(0);
-                            if relative_position >= BitField_u32_7_16::kMax as i32 {
-                                relative_position = BitField_u32_7_16::kMax as i32;
+                            let mut relative_position = position.wrapping_sub(Scope::start_position(scope)).max(0);
+                            if relative_position >= BitField_u32_7_16::base_kMax_21e9e as i32 {
+                                relative_position = BitField_u32_7_16::base_kMax_21e9e as i32;
                             }
-                            info = BitField_u32_7_16::update(info, relative_position as u32);
+                            info = BitField_u32_7_16::update_u32_u32::<
+                                { BitField_u32_7_16::base_kMask_5201c },
+                                { BitField_u32_7_16::base_kMax_21e9e },
+                                { base_kShift_0b8df },
+                            >(info, relative_position as u32);
                         } else {
-                            info = BitField_u32_7_16::update(info, BitField_u32_7_16::kMax);
+                            info = BitField_u32_7_16::update_u32_u32::<
+                                { BitField_u32_7_16::base_kMask_5201c },
+                                { BitField_u32_7_16::base_kMax_21e9e },
+                                { base_kShift_0b8df },
+                            >(info, BitField_u32_7_16::base_kMax_21e9e);
                         }
                         if has_inlined_local_names {
                             Self::set_Tagged_Object(
                                 scope_info.op_arrow(),
                                 context_local_base.wrapping_add(local_index),
-                                Tagged_Object::new_TaggedImpl_1_usize(Variable::name(var).op_deref().base.base),
+                                Tagged_Object::new_TaggedImpl_1_usize(
+                                    Variable::name(var).internal_op_deref_const_a21ff().base.base,
+                                ),
                                 WriteBarrierModeScope::op_deref(&raw mut mode),
                             );
                         } else {
                             NameToIndexHashTable::Add_Isolate(
                                 isolate,
                                 local_names_hashtable,
-                                DirectHandle_Name::new_InternalizedString(Variable::name(var)),
+                                DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(Variable::name(
+                                    var,
+                                )),
                                 local_index,
                             );
                         }
@@ -1280,7 +1337,9 @@ impl ScopeInfo {
                             scope_info.op_arrow(),
                             module_var_entry
                                 .wrapping_add((offset_of!(ModuleVariableInfo, name) / kTaggedSize as usize) as i32),
-                            Tagged_Object::new_TaggedImpl_1_usize(Variable::name(var).op_deref().base.base),
+                            Tagged_Object::new_TaggedImpl_1_usize(
+                                Variable::name(var).internal_op_deref_const_a21ff().base.base,
+                            ),
                             WriteBarrierModeScope::op_deref(&raw mut mode),
                         );
                         Self::set(
@@ -1289,20 +1348,35 @@ impl ScopeInfo {
                                 .wrapping_add((offset_of!(ModuleVariableInfo, index) / kTaggedSize as usize) as i32),
                             Smi::FromInt(Variable::index(var)),
                         );
-                        let mut properties: u32 = BitField_VariableMode_0_4::encode(Variable::mode(var))
-                            | BitField_InitializationFlag_4_1::encode(Variable::initialization_flag(var))
-                            | BitField_MaybeAssignedFlag_5_1::encode(Variable::maybe_assigned(var))
-                            | BitField_bool_6_1::encode(false)
-                            | BitField_IsStaticFlag_23_1::encode(Variable::is_static_flag(var));
+                        let mut properties =
+                            BitField_CodeKind_0_4::base_encode_T_32665::<{ base_kShift_185f4 }>(Variable::mode(var))
+                                | BitField_InitializationFlag_4_1::base_encode_T_32665::<{ base_kShift_148a0 }>(
+                                    Variable::initialization_flag(var),
+                                )
+                                | BitField_MaybeAssignedFlag_5_1::base_encode_T_32665::<{ base_kShift_aba77 }>(
+                                    Variable::maybe_assigned(var),
+                                )
+                                | BitField_bool_6_1::base_encode_bool_2f93b::<{ base_kShift_1b599 }>(false)
+                                | BitField_IsStaticFlag_23_1::base_encode_T_32665::<{ base_kShift_ac8b2 }>(
+                                    Variable::is_static_flag(var),
+                                );
                         let position = Variable::initializer_position(var);
                         if position != kNoSourcePosition {
-                            let mut relative_position: i32 = position.wrapping_sub(Scope::start_position(scope)).max(0);
-                            if relative_position >= BitField_u32_7_16::kMax as i32 {
-                                relative_position = BitField_u32_7_16::kMax as i32;
+                            let mut relative_position = position.wrapping_sub(Scope::start_position(scope)).max(0);
+                            if relative_position >= BitField_u32_7_16::base_kMax_21e9e as i32 {
+                                relative_position = BitField_u32_7_16::base_kMax_21e9e as i32;
                             }
-                            properties = BitField_u32_7_16::update(properties, relative_position as u32);
+                            properties = BitField_u32_7_16::update_u32_u32::<
+                                { BitField_u32_7_16::base_kMask_5201c },
+                                { BitField_u32_7_16::base_kMax_21e9e },
+                                { base_kShift_0b8df },
+                            >(properties, relative_position as u32);
                         } else {
-                            properties = BitField_u32_7_16::update(properties, BitField_u32_7_16::kMax);
+                            properties = BitField_u32_7_16::update_u32_u32::<
+                                { BitField_u32_7_16::base_kMask_5201c },
+                                { BitField_u32_7_16::base_kMax_21e9e },
+                                { base_kShift_0b8df },
+                            >(properties, BitField_u32_7_16::base_kMax_21e9e);
                         }
                         Self::set(
                             scope_info.op_arrow(),
@@ -1317,7 +1391,9 @@ impl ScopeInfo {
                             NameToIndexHashTable::Add_Isolate(
                                 isolate,
                                 module_vars_hashtable,
-                                DirectHandle_Name::new_InternalizedString(Variable::name(var)),
+                                DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(Variable::name(
+                                    var,
+                                )),
                                 module_var_number,
                             );
                         }
@@ -1326,7 +1402,7 @@ impl ScopeInfo {
                     }
                     _ => {}
                 }
-                ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_2);
+                ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_2);
             }
             if Scope::is_declaration_scope(scope) {
                 // Mark contexts slots with the parameter number they represent. We walk
@@ -1341,11 +1417,18 @@ impl ScopeInfo {
                     if Variable::location(parameter) != CONTEXT {
                         continue;
                     }
-                    let param_index: i32 = Variable::index(parameter).wrapping_sub(Scope::ContextHeaderLength(scope));
-                    let info_index: i32 = context_local_info_base.wrapping_add(param_index);
+                    let param_index = Variable::index(parameter).wrapping_sub(Scope::ContextHeaderLength(scope));
+                    let info_index = context_local_info_base.wrapping_add(param_index);
                     let mut info = Smi::ToInt(Self::get(scope_info.op_arrow(), info_index));
-                    info = BitField_bool_6_1::update(info as u32, true) as i32;
-                    info = BitField_u32_7_16::update(info as u32, i as u32) as i32;
+                    info = BitField_bool_6_1::update_u32_bool::<
+                        { BitField_bool_6_1::base_kMask_f0941 },
+                        { base_kShift_1b599 },
+                    >(info as u32, true) as i32;
+                    info = BitField_u32_7_16::update_u32_u32::<
+                        { BitField_u32_7_16::base_kMask_5201c },
+                        { BitField_u32_7_16::base_kMax_21e9e },
+                        { base_kShift_0b8df },
+                    >(info as u32, i as u32) as i32;
                     Self::set(scope_info.op_arrow(), info_index, Smi::FromInt(info));
                 }
             }
@@ -1362,7 +1445,9 @@ impl ScopeInfo {
                     Self::set_Tagged_Object(
                         scope_info.op_arrow(),
                         index,
-                        Tagged_Object::new_TaggedImpl_1_usize(Variable::name(class_variable).op_deref().base.base),
+                        Tagged_Object::new_TaggedImpl_1_usize(
+                            Variable::name(class_variable).internal_op_deref_const_a21ff().base.base,
+                        ),
                         UPDATE_WRITE_BARRIER,
                     );
                     index = index.wrapping_add(1);
@@ -1374,7 +1459,10 @@ impl ScopeInfo {
                 let mut name = Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
                 if !var.is_null() {
                     var_index = Variable::index(var);
-                    Tagged_Object::op_assign(&raw mut name, Variable::name(var).op_deref().base.base);
+                    Tagged_Object::op_assign(
+                        &raw mut name,
+                        Variable::name(var).internal_op_deref_const_a21ff().base.base,
+                    );
                 }
                 Self::set_Tagged_Object(
                     scope_info.op_arrow(),
@@ -1394,7 +1482,9 @@ impl ScopeInfo {
                 Self::set_Tagged_Object(
                     scope_info.op_arrow(),
                     index,
-                    Tagged_Object::new_TaggedImpl_1_usize(outer_scope.ToHandleChecked().op_deref().base.base),
+                    Tagged_Object::new_TaggedImpl_1_usize(
+                        outer_scope.ToHandleChecked().internal_op_deref_const_6bcd5().base.base,
+                    ),
                     WriteBarrierModeScope::op_deref(&raw mut mode),
                 );
                 index = index.wrapping_add(1);
@@ -1404,7 +1494,7 @@ impl ScopeInfo {
                 Self::set_Tagged_Object(
                     scope_info.op_arrow(),
                     index,
-                    Tagged_Object::new_TaggedImpl_1_usize(module_info.op_deref().base.base),
+                    Tagged_Object::new_TaggedImpl_1_usize(module_info.internal_op_deref_const_6bcd5().base.base),
                     UPDATE_WRITE_BARRIER,
                 );
                 index = index.wrapping_add(1);
@@ -1414,7 +1504,9 @@ impl ScopeInfo {
                     Self::set_Tagged_Object(
                         scope_info.op_arrow(),
                         index,
-                        Tagged_Object::new_TaggedImpl_1_usize(module_vars_hashtable.op_deref().base.base),
+                        Tagged_Object::new_TaggedImpl_1_usize(
+                            module_vars_hashtable.internal_op_deref_const_a21ff().base.base,
+                        ),
                         UPDATE_WRITE_BARRIER,
                     );
                     index = index.wrapping_add(1);
@@ -1435,9 +1527,9 @@ impl ScopeInfo {
             if Scope::is_function_scope(scope) {
                 let mut unused_parameter_bits: u32 = 0;
                 let func_scope = Scope::AsDeclarationScope(scope);
-                let count: i32 = DeclarationScope::num_parameters(func_scope).min(31);
+                let count = DeclarationScope::num_parameters(func_scope).min(31);
                 for i in 0..count {
-                    let unused: bool = !Variable::is_used(DeclarationScope::parameter(func_scope, i));
+                    let unused = !Variable::is_used(DeclarationScope::parameter(func_scope, i));
                     unused_parameter_bits |= (unused as u32).wrapping_shl(i as u32);
                 }
                 Self::set(scope_info.op_arrow(), index, Smi::From31BitPattern(unused_parameter_bits as i32));
@@ -1451,8 +1543,8 @@ impl ScopeInfo {
         isolate: *mut LocalIsolate,
         zone: *mut Zone,
         scope: *mut Scope,
-        outer_scope: MaybeDirectHandle_ScopeInfo,
-    ) -> Handle_ScopeInfo {
+        outer_scope: MaybeDirectHandle<Self>,
+    ) -> Handle<Self> {
         // Collect variables.
         let mut context_local_count: i32 = 0;
         let mut module_vars_count: i32 = 0;
@@ -1460,8 +1552,8 @@ impl ScopeInfo {
         // declaration scope, but are recorded in the block scope's scope info. First
         // slot index indicates at which offset a particular scope starts in the
         // parent declaration scope.
-        let range_1: *mut ThreadedListBase_Variable_EmptyBase = Scope::locals(scope);
-        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::begin(range_1);
+        let range_1 = Scope::locals(scope);
+        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
         let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
         while !begin_1.op_eq(end_1) {
             let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
@@ -1474,7 +1566,7 @@ impl ScopeInfo {
                 }
                 _ => {}
             }
-            ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
+            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
         }
         // Determine use and location of the "this" binding if it is present.
         let receiver_info: VariableAllocationInfo = if Scope::is_declaration_scope(scope)
@@ -1493,8 +1585,8 @@ impl ScopeInfo {
         };
         // If the number of locals is small, we inline directly
         // in the scope info object.
-        let has_inlined_local_names: bool = context_local_count < kScopeInfoMaxInlinedLocalNamesSize;
-        let allocates_arguments: bool =
+        let has_inlined_local_names = context_local_count < kScopeInfoMaxInlinedLocalNamesSize;
+        let allocates_arguments =
             Scope::is_function_scope(scope) && !DeclarationScope::arguments(Scope::AsDeclarationScope(scope)).is_null();
         // TODO(cbruni): Don't always waste a field for the inferred name.
         let has_inferred_function_name = Scope::is_function_scope(scope);
@@ -1530,20 +1622,20 @@ impl ScopeInfo {
         } else {
             false
         };
-        let has_function_name: bool = function_name_info != variable_allocation_info::NONE;
+        let has_function_name = function_name_info != variable_allocation_info::NONE;
         let parameter_count: i32 = if Scope::is_declaration_scope(scope) {
             DeclarationScope::num_parameters(Scope::AsDeclarationScope(scope))
         } else {
             0
         };
-        let has_outer_scope_info: bool = !outer_scope.is_null();
-        let mut module_info = DirectHandle_SourceTextModuleInfo::new();
+        let has_outer_scope_info = !outer_scope.is_null();
+        let mut module_info = DirectHandle::<SourceTextModuleInfo>::new();
         if Scope::is_module_scope(scope) {
             module_info =
                 SourceTextModuleInfo::New_LocalIsolate(isolate, zone, ModuleScope::module(Scope::AsModuleScope(scope)));
         }
-        let mut function_kind: FunctionKind = function_kind::kNormalFunction;
-        let mut sloppy_eval_can_extend_vars: bool = false;
+        let mut function_kind = function_kind::kNormalFunction;
+        let mut sloppy_eval_can_extend_vars = false;
         if Scope::is_declaration_scope(scope) {
             function_kind = DeclarationScope::function_kind(Scope::AsDeclarationScope(scope));
             sloppy_eval_can_extend_vars =
@@ -1554,9 +1646,9 @@ impl ScopeInfo {
         // Module scopes with many module variables also carry a name -> entry
         // hash table so ModuleIndex() need not scan the entries linearly (same
         // threshold as the context-local names hashtable).
-        let has_module_vars_hashtable: bool =
+        let has_module_vars_hashtable =
             Scope::is_module_scope(scope) && module_vars_count >= kScopeInfoMaxInlinedLocalNamesSize;
-        let length: i32 = local_names_container_size
+        let length = local_names_container_size
             .wrapping_add(context_local_count)
             .wrapping_add(if should_save_class_variable { 1 } else { 0 })
             .wrapping_add(if has_function_name { Self::kFunctionNameEntries } else { 0 })
@@ -1571,43 +1663,33 @@ impl ScopeInfo {
             .wrapping_add(if has_dependent_code != 0 { 1 } else { 0 })
             .wrapping_add(if Scope::is_function_scope(scope) { 1 } else { 0 });
         // Create hash table if local names are not inlined.
-        let mut local_names_hashtable = Handle_NameToIndexHashTable::new();
+        let mut local_names_hashtable = Handle::<NameToIndexHashTable>::new();
         if !has_inlined_local_names {
-            local_names_hashtable = HashTable_3975::New_LocalIsolate(
-                isolate,
-                context_local_count as u32,
-                allocation_type::kOld,
-                USE_DEFAULT_MINIMUM_CAPACITY,
-            );
+            local_names_hashtable = HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_New_LocalIsolate_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_21e94(isolate, context_local_count as u32, allocation_type::kOld, USE_DEFAULT_MINIMUM_CAPACITY);
         }
-        let mut module_vars_hashtable = Handle_NameToIndexHashTable::new();
+        let mut module_vars_hashtable = Handle::<NameToIndexHashTable>::new();
         if has_module_vars_hashtable {
-            module_vars_hashtable = HashTable_3975::New_LocalIsolate(
-                isolate,
-                module_vars_count as u32,
-                allocation_type::kOld,
-                USE_DEFAULT_MINIMUM_CAPACITY,
-            );
+            module_vars_hashtable = HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_New_LocalIsolate_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_21e94(isolate, module_vars_count as u32, allocation_type::kOld, USE_DEFAULT_MINIMUM_CAPACITY);
         }
-        let scope_info_handle = FactoryBase_LocalFactory::NewScopeInfo(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+        let scope_info_handle = FactoryBase::<LocalFactory>::internal_NewScopeInfo_i32_AllocationType_3514e(
+            LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             length,
             allocation_type::kOld,
         );
         let mut index: i32 = 0;
         {
-            let no_gc = DisallowGarbageCollection::new();
-            let scope_info: Tagged_ScopeInfo = scope_info_handle.op_deref();
+            let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+            let scope_info = scope_info_handle.internal_op_deref_const_a21ff();
             let mut mode = rt::room!(WriteBarrierModeScope);
             HeapObject::GetWriteBarrierMode(&raw mut mode, scope_info.op_arrow() as *mut HeapObject, no_gc);
             let _mode = rt::guard(&raw mut mode);
-            let mut has_simple_parameters: bool = false;
+            let mut has_simple_parameters = false;
             if Scope::is_function_scope(scope) {
                 let function_scope = Scope::AsDeclarationScope(scope);
                 has_simple_parameters = DeclarationScope::has_simple_parameters(function_scope);
             }
             // Encode the flags.
-            let flags: ScopeInfo_Flags = ScopeInfo_Flags::new()
+            let flags = ScopeInfo_Flags::new()
                 .with_scope_type(Scope::scope_type(scope))
                 .with_sloppy_eval_can_extend_vars(sloppy_eval_can_extend_vars)
                 .with_language_mode(Scope::language_mode(scope))
@@ -1641,18 +1723,18 @@ impl ScopeInfo {
             if !has_inlined_local_names {
                 Self::set_context_local_names_hashtable(
                     scope_info.op_arrow(),
-                    local_names_hashtable.op_deref(),
+                    local_names_hashtable.internal_op_deref_const_a21ff(),
                     UPDATE_WRITE_BARRIER,
                 );
             }
             // Add context locals' names and info, module variables' names and info.
             // Context locals are added using their index.
             let context_local_base = index;
-            let context_local_info_base: i32 = context_local_base.wrapping_add(local_names_container_size);
+            let context_local_info_base = context_local_base.wrapping_add(local_names_container_size);
             let mut module_var_entry = Self::ModuleVariablesIndex(scope_info.op_arrow());
             let mut module_var_number: i32 = 0;
-            let range_2: *mut ThreadedListBase_Variable_EmptyBase = Scope::locals(scope);
-            let mut begin_2 = ThreadedListBase_Variable_EmptyBase::begin(range_2);
+            let range_2 = Scope::locals(scope);
+            let mut begin_2 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_2);
             let end_2 = ThreadedListBase_Variable_EmptyBase::end(range_2);
             while !begin_2.op_eq(end_2) {
                 let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_2);
@@ -1660,34 +1742,53 @@ impl ScopeInfo {
                     CONTEXT | REPL_GLOBAL => {
                         // Due to duplicate parameters, context locals aren't guaranteed to
                         // come in order.
-                        let local_index: i32 = Variable::index(var).wrapping_sub(Scope::ContextHeaderLength(scope));
-                        let mut info: u32 = BitField_VariableMode_0_4::encode(Variable::mode(var))
-                            | BitField_InitializationFlag_4_1::encode(Variable::initialization_flag(var))
-                            | BitField_MaybeAssignedFlag_5_1::encode(Variable::maybe_assigned(var))
-                            | BitField_bool_6_1::encode(false)
-                            | BitField_IsStaticFlag_23_1::encode(Variable::is_static_flag(var));
+                        let local_index = Variable::index(var).wrapping_sub(Scope::ContextHeaderLength(scope));
+                        let mut info =
+                            BitField_CodeKind_0_4::base_encode_T_32665::<{ base_kShift_185f4 }>(Variable::mode(var))
+                                | BitField_InitializationFlag_4_1::base_encode_T_32665::<{ base_kShift_148a0 }>(
+                                    Variable::initialization_flag(var),
+                                )
+                                | BitField_MaybeAssignedFlag_5_1::base_encode_T_32665::<{ base_kShift_aba77 }>(
+                                    Variable::maybe_assigned(var),
+                                )
+                                | BitField_bool_6_1::base_encode_bool_2f93b::<{ base_kShift_1b599 }>(false)
+                                | BitField_IsStaticFlag_23_1::base_encode_T_32665::<{ base_kShift_ac8b2 }>(
+                                    Variable::is_static_flag(var),
+                                );
                         let position = Variable::initializer_position(var);
                         if position != kNoSourcePosition {
-                            let mut relative_position: i32 = position.wrapping_sub(Scope::start_position(scope)).max(0);
-                            if relative_position >= BitField_u32_7_16::kMax as i32 {
-                                relative_position = BitField_u32_7_16::kMax as i32;
+                            let mut relative_position = position.wrapping_sub(Scope::start_position(scope)).max(0);
+                            if relative_position >= BitField_u32_7_16::base_kMax_21e9e as i32 {
+                                relative_position = BitField_u32_7_16::base_kMax_21e9e as i32;
                             }
-                            info = BitField_u32_7_16::update(info, relative_position as u32);
+                            info = BitField_u32_7_16::update_u32_u32::<
+                                { BitField_u32_7_16::base_kMask_5201c },
+                                { BitField_u32_7_16::base_kMax_21e9e },
+                                { base_kShift_0b8df },
+                            >(info, relative_position as u32);
                         } else {
-                            info = BitField_u32_7_16::update(info, BitField_u32_7_16::kMax);
+                            info = BitField_u32_7_16::update_u32_u32::<
+                                { BitField_u32_7_16::base_kMask_5201c },
+                                { BitField_u32_7_16::base_kMax_21e9e },
+                                { base_kShift_0b8df },
+                            >(info, BitField_u32_7_16::base_kMax_21e9e);
                         }
                         if has_inlined_local_names {
                             Self::set_Tagged_Object(
                                 scope_info.op_arrow(),
                                 context_local_base.wrapping_add(local_index),
-                                Tagged_Object::new_TaggedImpl_1_usize(Variable::name(var).op_deref().base.base),
+                                Tagged_Object::new_TaggedImpl_1_usize(
+                                    Variable::name(var).internal_op_deref_const_a21ff().base.base,
+                                ),
                                 WriteBarrierModeScope::op_deref(&raw mut mode),
                             );
                         } else {
                             NameToIndexHashTable::Add_LocalIsolate(
                                 isolate,
                                 local_names_hashtable,
-                                DirectHandle_Name::new_InternalizedString(Variable::name(var)),
+                                DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(Variable::name(
+                                    var,
+                                )),
                                 local_index,
                             );
                         }
@@ -1702,7 +1803,9 @@ impl ScopeInfo {
                             scope_info.op_arrow(),
                             module_var_entry
                                 .wrapping_add((offset_of!(ModuleVariableInfo, name) / kTaggedSize as usize) as i32),
-                            Tagged_Object::new_TaggedImpl_1_usize(Variable::name(var).op_deref().base.base),
+                            Tagged_Object::new_TaggedImpl_1_usize(
+                                Variable::name(var).internal_op_deref_const_a21ff().base.base,
+                            ),
                             WriteBarrierModeScope::op_deref(&raw mut mode),
                         );
                         Self::set(
@@ -1711,20 +1814,35 @@ impl ScopeInfo {
                                 .wrapping_add((offset_of!(ModuleVariableInfo, index) / kTaggedSize as usize) as i32),
                             Smi::FromInt(Variable::index(var)),
                         );
-                        let mut properties: u32 = BitField_VariableMode_0_4::encode(Variable::mode(var))
-                            | BitField_InitializationFlag_4_1::encode(Variable::initialization_flag(var))
-                            | BitField_MaybeAssignedFlag_5_1::encode(Variable::maybe_assigned(var))
-                            | BitField_bool_6_1::encode(false)
-                            | BitField_IsStaticFlag_23_1::encode(Variable::is_static_flag(var));
+                        let mut properties =
+                            BitField_CodeKind_0_4::base_encode_T_32665::<{ base_kShift_185f4 }>(Variable::mode(var))
+                                | BitField_InitializationFlag_4_1::base_encode_T_32665::<{ base_kShift_148a0 }>(
+                                    Variable::initialization_flag(var),
+                                )
+                                | BitField_MaybeAssignedFlag_5_1::base_encode_T_32665::<{ base_kShift_aba77 }>(
+                                    Variable::maybe_assigned(var),
+                                )
+                                | BitField_bool_6_1::base_encode_bool_2f93b::<{ base_kShift_1b599 }>(false)
+                                | BitField_IsStaticFlag_23_1::base_encode_T_32665::<{ base_kShift_ac8b2 }>(
+                                    Variable::is_static_flag(var),
+                                );
                         let position = Variable::initializer_position(var);
                         if position != kNoSourcePosition {
-                            let mut relative_position: i32 = position.wrapping_sub(Scope::start_position(scope)).max(0);
-                            if relative_position >= BitField_u32_7_16::kMax as i32 {
-                                relative_position = BitField_u32_7_16::kMax as i32;
+                            let mut relative_position = position.wrapping_sub(Scope::start_position(scope)).max(0);
+                            if relative_position >= BitField_u32_7_16::base_kMax_21e9e as i32 {
+                                relative_position = BitField_u32_7_16::base_kMax_21e9e as i32;
                             }
-                            properties = BitField_u32_7_16::update(properties, relative_position as u32);
+                            properties = BitField_u32_7_16::update_u32_u32::<
+                                { BitField_u32_7_16::base_kMask_5201c },
+                                { BitField_u32_7_16::base_kMax_21e9e },
+                                { base_kShift_0b8df },
+                            >(properties, relative_position as u32);
                         } else {
-                            properties = BitField_u32_7_16::update(properties, BitField_u32_7_16::kMax);
+                            properties = BitField_u32_7_16::update_u32_u32::<
+                                { BitField_u32_7_16::base_kMask_5201c },
+                                { BitField_u32_7_16::base_kMax_21e9e },
+                                { base_kShift_0b8df },
+                            >(properties, BitField_u32_7_16::base_kMax_21e9e);
                         }
                         Self::set(
                             scope_info.op_arrow(),
@@ -1739,7 +1857,9 @@ impl ScopeInfo {
                             NameToIndexHashTable::Add_LocalIsolate(
                                 isolate,
                                 module_vars_hashtable,
-                                DirectHandle_Name::new_InternalizedString(Variable::name(var)),
+                                DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(Variable::name(
+                                    var,
+                                )),
                                 module_var_number,
                             );
                         }
@@ -1748,7 +1868,7 @@ impl ScopeInfo {
                     }
                     _ => {}
                 }
-                ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_2);
+                ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_2);
             }
             if Scope::is_declaration_scope(scope) {
                 // Mark contexts slots with the parameter number they represent. We walk
@@ -1763,11 +1883,18 @@ impl ScopeInfo {
                     if Variable::location(parameter) != CONTEXT {
                         continue;
                     }
-                    let param_index: i32 = Variable::index(parameter).wrapping_sub(Scope::ContextHeaderLength(scope));
-                    let info_index: i32 = context_local_info_base.wrapping_add(param_index);
+                    let param_index = Variable::index(parameter).wrapping_sub(Scope::ContextHeaderLength(scope));
+                    let info_index = context_local_info_base.wrapping_add(param_index);
                     let mut info = Smi::ToInt(Self::get(scope_info.op_arrow(), info_index));
-                    info = BitField_bool_6_1::update(info as u32, true) as i32;
-                    info = BitField_u32_7_16::update(info as u32, i as u32) as i32;
+                    info = BitField_bool_6_1::update_u32_bool::<
+                        { BitField_bool_6_1::base_kMask_f0941 },
+                        { base_kShift_1b599 },
+                    >(info as u32, true) as i32;
+                    info = BitField_u32_7_16::update_u32_u32::<
+                        { BitField_u32_7_16::base_kMask_5201c },
+                        { BitField_u32_7_16::base_kMax_21e9e },
+                        { base_kShift_0b8df },
+                    >(info as u32, i as u32) as i32;
                     Self::set(scope_info.op_arrow(), info_index, Smi::FromInt(info));
                 }
             }
@@ -1784,7 +1911,9 @@ impl ScopeInfo {
                     Self::set_Tagged_Object(
                         scope_info.op_arrow(),
                         index,
-                        Tagged_Object::new_TaggedImpl_1_usize(Variable::name(class_variable).op_deref().base.base),
+                        Tagged_Object::new_TaggedImpl_1_usize(
+                            Variable::name(class_variable).internal_op_deref_const_a21ff().base.base,
+                        ),
                         UPDATE_WRITE_BARRIER,
                     );
                     index = index.wrapping_add(1);
@@ -1796,7 +1925,10 @@ impl ScopeInfo {
                 let mut name = Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
                 if !var.is_null() {
                     var_index = Variable::index(var);
-                    Tagged_Object::op_assign(&raw mut name, Variable::name(var).op_deref().base.base);
+                    Tagged_Object::op_assign(
+                        &raw mut name,
+                        Variable::name(var).internal_op_deref_const_a21ff().base.base,
+                    );
                 }
                 Self::set_Tagged_Object(
                     scope_info.op_arrow(),
@@ -1816,7 +1948,9 @@ impl ScopeInfo {
                 Self::set_Tagged_Object(
                     scope_info.op_arrow(),
                     index,
-                    Tagged_Object::new_TaggedImpl_1_usize(outer_scope.ToHandleChecked().op_deref().base.base),
+                    Tagged_Object::new_TaggedImpl_1_usize(
+                        outer_scope.ToHandleChecked().internal_op_deref_const_6bcd5().base.base,
+                    ),
                     WriteBarrierModeScope::op_deref(&raw mut mode),
                 );
                 index = index.wrapping_add(1);
@@ -1826,7 +1960,7 @@ impl ScopeInfo {
                 Self::set_Tagged_Object(
                     scope_info.op_arrow(),
                     index,
-                    Tagged_Object::new_TaggedImpl_1_usize(module_info.op_deref().base.base),
+                    Tagged_Object::new_TaggedImpl_1_usize(module_info.internal_op_deref_const_6bcd5().base.base),
                     UPDATE_WRITE_BARRIER,
                 );
                 index = index.wrapping_add(1);
@@ -1836,7 +1970,9 @@ impl ScopeInfo {
                     Self::set_Tagged_Object(
                         scope_info.op_arrow(),
                         index,
-                        Tagged_Object::new_TaggedImpl_1_usize(module_vars_hashtable.op_deref().base.base),
+                        Tagged_Object::new_TaggedImpl_1_usize(
+                            module_vars_hashtable.internal_op_deref_const_a21ff().base.base,
+                        ),
                         UPDATE_WRITE_BARRIER,
                     );
                     index = index.wrapping_add(1);
@@ -1857,9 +1993,9 @@ impl ScopeInfo {
             if Scope::is_function_scope(scope) {
                 let mut unused_parameter_bits: u32 = 0;
                 let func_scope = Scope::AsDeclarationScope(scope);
-                let count: i32 = DeclarationScope::num_parameters(func_scope).min(31);
+                let count = DeclarationScope::num_parameters(func_scope).min(31);
                 for i in 0..count {
-                    let unused: bool = !Variable::is_used(DeclarationScope::parameter(func_scope, i));
+                    let unused = !Variable::is_used(DeclarationScope::parameter(func_scope, i));
                     unused_parameter_bits |= (unused as u32).wrapping_shl(i as u32);
                 }
                 Self::set(scope_info.op_arrow(), index, Smi::From31BitPattern(unused_parameter_bits as i32));
@@ -1872,18 +2008,20 @@ impl ScopeInfo {
     // static
     pub unsafe fn CreateForWithScope(
         isolate: *mut Isolate,
-        outer_scope: MaybeDirectHandle_ScopeInfo,
-    ) -> DirectHandle_ScopeInfo {
-        let has_outer_scope_info: bool = !outer_scope.is_null();
+        outer_scope: MaybeDirectHandle<Self>,
+    ) -> DirectHandle<Self> {
+        let has_outer_scope_info = !outer_scope.is_null();
         let length: i32 = if has_outer_scope_info { 1 } else { 0 };
         let factory = Isolate::factory(isolate);
-        let scope_info = DirectHandle_ScopeInfo::new_ScopeInfo(FactoryBase_Factory::NewScopeInfo(
-            factory as *mut FactoryBase_Factory,
-            length,
-            allocation_type::kOld,
-        ));
+        let scope_info = DirectHandle::<Self>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewScopeInfo_i32_AllocationType_d0bfc(
+                factory as *mut FactoryBase<Factory>,
+                length,
+                allocation_type::kOld,
+            ),
+        );
         // Encode the flags.
-        let flags: ScopeInfo_Flags = ScopeInfo_Flags::new()
+        let flags = ScopeInfo_Flags::new()
             .with_scope_type(WITH_SCOPE)
             .with_sloppy_eval_can_extend_vars(false)
             .with_language_mode(language_mode::kSloppy)
@@ -1903,16 +2041,16 @@ impl ScopeInfo {
             .with_is_hidden(false)
             .with_is_wrapped_function(false)
             .with_is_hoisted_in_context(false);
-        Self::set_flags(scope_info.op_arrow().op_arrow().op_arrow(), flags, kRelaxedStore);
-        Self::set_parameter_count(scope_info.op_arrow().op_arrow().op_arrow(), 0);
-        Self::set_context_local_count(scope_info.op_arrow().op_arrow().op_arrow(), 0);
-        Self::set_position_info_start(scope_info.op_arrow().op_arrow().op_arrow(), 0);
-        Self::set_position_info_end(scope_info.op_arrow().op_arrow().op_arrow(), 0);
+        Self::set_flags(scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(), flags, kRelaxedStore);
+        Self::set_parameter_count(scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 0);
+        Self::set_context_local_count(scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 0);
+        Self::set_position_info_start(scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 0);
+        Self::set_position_info_end(scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 0);
         let mut index: i32 = 0;
         if has_outer_scope_info {
-            let outer: Tagged_ScopeInfo = outer_scope.ToHandleChecked().op_deref();
+            let outer = outer_scope.ToHandleChecked().internal_op_deref_const_6bcd5();
             Self::set_Tagged_Object(
-                scope_info.op_arrow().op_arrow().op_arrow(),
+                scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 index,
                 Tagged_Object::new_TaggedImpl_1_usize(outer.base.base),
                 UPDATE_WRITE_BARRIER,
@@ -1923,12 +2061,12 @@ impl ScopeInfo {
     }
 
     // static
-    pub unsafe fn CreateGlobalThisBinding(isolate: *mut Isolate) -> DirectHandle_ScopeInfo {
+    pub unsafe fn CreateGlobalThisBinding(isolate: *mut Isolate) -> DirectHandle<Self> {
         Self::CreateForBootstrapping(isolate, scope_info_bootstrapping_type::kScript)
     }
 
     // static
-    pub unsafe fn CreateForEmptyFunction(isolate: *mut Isolate) -> DirectHandle_ScopeInfo {
+    pub unsafe fn CreateForEmptyFunction(isolate: *mut Isolate) -> DirectHandle<Self> {
         let scope_info = Self::CreateForBootstrapping(isolate, scope_info_bootstrapping_type::kFunction);
         if (*v8_flags.p()).function_context_cells.to_bool() {
             // An empty function scope will set the has_context_cells_ flag, since it is
@@ -1936,8 +2074,9 @@ impl ScopeInfo {
             // this case zero) below the threshold
             // v8_flags.function_context_cells_max_size.
             Self::set_flags(
-                scope_info.op_arrow().op_arrow().op_arrow(),
-                Self::flags(scope_info.op_arrow().op_arrow().op_arrow()).with_has_context_cells(true),
+                scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                Self::flags(scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                    .with_has_context_cells(true),
                 kRelaxedStore,
             );
         }
@@ -1945,12 +2084,12 @@ impl ScopeInfo {
     }
 
     // static
-    pub unsafe fn CreateForNativeContext(isolate: *mut Isolate) -> DirectHandle_ScopeInfo {
+    pub unsafe fn CreateForNativeContext(isolate: *mut Isolate) -> DirectHandle<Self> {
         Self::CreateForBootstrapping(isolate, scope_info_bootstrapping_type::kNative)
     }
 
     // static
-    pub unsafe fn CreateForShadowRealmNativeContext(isolate: *mut Isolate) -> DirectHandle_ScopeInfo {
+    pub unsafe fn CreateForShadowRealmNativeContext(isolate: *mut Isolate) -> DirectHandle<Self> {
         Self::CreateForBootstrapping(isolate, scope_info_bootstrapping_type::kShadowRealm)
     }
 
@@ -1958,13 +2097,13 @@ impl ScopeInfo {
     pub unsafe fn CreateForBootstrapping(
         isolate: *mut Isolate,
         type_: ScopeInfo_BootstrappingType,
-    ) -> DirectHandle_ScopeInfo {
+    ) -> DirectHandle<Self> {
         let parameter_count: i32 = 0;
-        let is_empty_function: bool = type_ == scope_info_bootstrapping_type::kFunction;
-        let is_native_context: bool =
+        let is_empty_function = type_ == scope_info_bootstrapping_type::kFunction;
+        let is_native_context =
             type_ == scope_info_bootstrapping_type::kNative || type_ == scope_info_bootstrapping_type::kShadowRealm;
-        let is_script: bool = type_ == scope_info_bootstrapping_type::kScript;
-        let is_shadow_realm: bool = type_ == scope_info_bootstrapping_type::kShadowRealm;
+        let is_script = type_ == scope_info_bootstrapping_type::kScript;
+        let is_shadow_realm = type_ == scope_info_bootstrapping_type::kShadowRealm;
         let context_local_count: i32 = if is_empty_function || is_native_context { 0 } else { 1 };
         let has_inferred_function_name = is_empty_function;
         let length: i32 = 2i32
@@ -1973,12 +2112,14 @@ impl ScopeInfo {
             .wrapping_add(if has_inferred_function_name { 1 } else { 0 })
             .wrapping_add(if is_empty_function { 1 } else { 0 });
         let factory = Isolate::factory(isolate);
-        let scope_info = DirectHandle_ScopeInfo::new_ScopeInfo(FactoryBase_Factory::NewScopeInfo(
-            factory as *mut FactoryBase_Factory,
-            length,
-            allocation_type::kReadOnly,
-        ));
-        let flags: ScopeInfo_Flags = ScopeInfo_Flags::new()
+        let scope_info = DirectHandle::<Self>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewScopeInfo_i32_AllocationType_d0bfc(
+                factory as *mut FactoryBase<Factory>,
+                length,
+                allocation_type::kReadOnly,
+            ),
+        );
+        let flags = ScopeInfo_Flags::new()
             .with_scope_type(if is_empty_function {
                 FUNCTION_SCOPE
             } else if is_shadow_realm {
@@ -2014,7 +2155,7 @@ impl ScopeInfo {
             .with_is_wrapped_function(false)
             .with_has_context_cells(false)
             .with_is_hoisted_in_context(false);
-        let raw_scope_info: Tagged_ScopeInfo = scope_info.op_deref();
+        let raw_scope_info = scope_info.internal_op_deref_const_6bcd5();
         Self::set_flags(raw_scope_info.op_arrow(), flags, kRelaxedStore);
         Self::set_parameter_count(raw_scope_info.op_arrow(), parameter_count);
         Self::set_context_local_count(raw_scope_info.op_arrow(), context_local_count);
@@ -2065,11 +2206,13 @@ impl ScopeInfo {
     }
 
     pub unsafe fn get(this: *const Self, index: i32) -> Tagged_Object {
-        TaggedMember_Object::Relaxed_Load((Self::data_const(this) as *const TaggedMember_Object).offset(index as isize))
+        TaggedMember_Object::internal_Relaxed_Load_const_40312(
+            (Self::data_const(this) as *const TaggedMember_Object).offset(index as isize),
+        )
     }
 
     pub unsafe fn set(this: *mut Self, index: i32, value: Tagged_Smi) {
-        TaggedMember_Object::Relaxed_Store(
+        TaggedMember_Object::Relaxed_Store_Tagged_Object(
             (Self::data(this) as *mut TaggedMember_Object).offset(index as isize),
             this as *mut HeapObject,
             Tagged_Object::new_TaggedImpl_1_usize(value.base),
@@ -2078,7 +2221,7 @@ impl ScopeInfo {
     }
 
     pub unsafe fn set_Tagged_Object(this: *mut Self, index: i32, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::Relaxed_Store(
+        TaggedMember_Object::Relaxed_Store_Tagged_Object(
             (Self::data(this) as *mut TaggedMember_Object).offset(index as isize),
             this as *mut HeapObject,
             value,
@@ -2090,7 +2233,7 @@ impl ScopeInfo {
         this: *mut Self,
         isolate: *mut Isolate,
         dst_index: i32,
-        src: Tagged_ScopeInfo,
+        src: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
         src_index: i32,
         len: i32,
         mode: WriteBarrierMode,
@@ -2122,12 +2265,14 @@ impl ScopeInfo {
         Self::AllocatedSize(this).wrapping_sub(Self::OffsetOfDataStart_ScopeInfo()) / kTaggedSize
     }
 
-    pub unsafe fn Empty(isolate: *mut Isolate) -> Tagged_ScopeInfo {
-        Tagged_ScopeInfo::new_ReadOnly_ScopeInfo(ReadOnlyRoots::new_Isolate_ptr(isolate).empty_scope_info())
+    pub unsafe fn Empty(isolate: *mut Isolate) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+        internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_ad19d::<Self>(
+            ReadOnlyRoots::new_Isolate_ptr(isolate).empty_scope_info(),
+        )
     }
 
     pub unsafe fn IsEmpty(this: *const Self) -> bool {
-        op_eq(
+        crate::src::objects::heap_object::op_eq(
             this as *const HeapObject,
             ReadOnlyHeap::EarlyGetReadOnlyRoots(Tagged_HeapObject::new_HeapObject_ptr(this as *const HeapObject))
                 .base
@@ -2145,7 +2290,7 @@ impl ScopeInfo {
     }
 
     pub unsafe fn SloppyEvalCanExtendVars(this: *const Self) -> bool {
-        let sloppy_eval_can_extend_vars: bool = Self::flags(this).sloppy_eval_can_extend_vars();
+        let sloppy_eval_can_extend_vars = Self::flags(this).sloppy_eval_can_extend_vars();
         sloppy_eval_can_extend_vars
     }
 
@@ -2156,8 +2301,8 @@ impl ScopeInfo {
     pub unsafe fn ContextLength(this: *const Self) -> i32 {
         let context_locals = Self::ContextLocalCount(this);
         let function_name_context_slot = Self::HasContextAllocatedFunctionName(this);
-        let force_context: bool = Self::flags(this).force_context_allocation();
-        let has_context: bool = context_locals > 0
+        let force_context = Self::flags(this).force_context_allocation();
+        let has_context = context_locals > 0
             || force_context
             || function_name_context_slot
             || Self::scope_type(this) == WITH_SCOPE
@@ -2226,7 +2371,7 @@ impl ScopeInfo {
         // 2. The scope is created as a debug evaluate scope, so this is not
         //    an actual reparse, we are not sure if the inner scope will access
         //    this, but the receiver should be allocated just in case.
-        let allocation: VariableAllocationInfo = Self::flags(this).receiver_variable();
+        let allocation = Self::flags(this).receiver_variable();
         allocation == variable_allocation_info::STACK
             || allocation == variable_allocation_info::CONTEXT
             || Self::IsDebugEvaluateScope(this)
@@ -2261,15 +2406,19 @@ impl ScopeInfo {
     pub unsafe fn HasInferredFunctionName(this: *const Self) -> bool { Self::flags(this).has_inferred_function_name() }
 
     pub unsafe fn HasSharedFunctionName(this: *const Self) -> bool {
-        Self::FunctionName(this).base.base.op_ne_1_usize(SharedFunctionInfo::kNoSharedNameSentinel.base)
+        Self::FunctionName(this).base.base.op_ne::<1>(SharedFunctionInfo::kNoSharedNameSentinel.base)
     }
 
     pub unsafe fn SetFunctionName(this: *mut Self, name: Tagged_Union_Smi_String_) {
         Self::set_function_variable_info_name(this, name, UPDATE_WRITE_BARRIER);
     }
 
-    pub unsafe fn SetInferredFunctionName(this: *mut Self, name: Tagged_String_) {
-        Self::set_inferred_function_name(this, Tagged_Union_String__Undefined::new_String_(name), UPDATE_WRITE_BARRIER);
+    pub unsafe fn SetInferredFunctionName(this: *mut Self, name: internal_Tagged_c3d49<String_, Tagged_HeapObject>) {
+        Self::set_inferred_function_name(
+            this,
+            Tagged_Union_String__Undefined::internal_new_T_674_418ab::<String_>(name),
+            UPDATE_WRITE_BARRIER,
+        );
     }
 
     pub unsafe fn HasOuterScopeInfo(this: *const Self) -> bool { Self::flags(this).has_outer_scope_info() }
@@ -2299,23 +2448,36 @@ impl ScopeInfo {
         Tagged_Object::new_TaggedImpl_1_usize(Self::inferred_function_name(this).base.base)
     }
 
-    pub unsafe fn FunctionDebugName(this: *const Self) -> Tagged_String_ {
+    pub unsafe fn FunctionDebugName(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         if !Self::HasFunctionName(this) {
-            return Tagged_String_::new_ReadOnly_InternalizedString(GetReadOnlyRoots().empty_string());
+            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                GetReadOnlyRoots().empty_string(),
+            );
         }
         let mut name = Self::FunctionName(this).base;
         if IsString(name)
-            && String_::length(Cast_String__Object_Tagged(name, SourceLocation::CurrentIfDebug()).op_arrow()) > 0
+            && String_::length(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(name, SourceLocation::CurrentIfDebug())
+                    .op_arrow(),
+            ) > 0
         {
-            return Cast_String__Object_Tagged(name, SourceLocation::CurrentIfDebug());
+            return internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                name,
+                SourceLocation::CurrentIfDebug(),
+            );
         }
         if Self::HasInferredFunctionName(this) {
             name = Self::InferredFunctionName(this);
             if IsString(name) {
-                return Cast_String__Object_Tagged(name, SourceLocation::CurrentIfDebug());
+                return internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                    name,
+                    SourceLocation::CurrentIfDebug(),
+                );
             }
         }
-        Tagged_String_::new_ReadOnly_InternalizedString(GetReadOnlyRoots().empty_string())
+        internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            GetReadOnlyRoots().empty_string(),
+        )
     }
 
     pub unsafe fn StartPosition(this: *const Self) -> i32 { Self::position_info_start(this) }
@@ -2327,47 +2489,71 @@ impl ScopeInfo {
         Self::set_position_info_end(this, end);
     }
 
-    pub unsafe fn OuterScopeInfo(this: *const Self) -> Tagged_ScopeInfo {
-        Cast_ScopeInfo_ScopeInfo_Tagged(Self::outer_scope_info(this), SourceLocation::CurrentIfDebug())
+    pub unsafe fn OuterScopeInfo(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+        internal_Cast_T_SourceLocation_520_d1ea1::<Self, Self>(
+            Self::outer_scope_info(this),
+            SourceLocation::CurrentIfDebug(),
+        )
     }
 
-    pub unsafe fn ModuleDescriptorInfo(this: *const Self) -> Tagged_SourceTextModuleInfo {
-        Cast_0e62(Self::module_info(this), SourceLocation::CurrentIfDebug())
+    pub unsafe fn ModuleDescriptorInfo(
+        this: *const Self,
+    ) -> internal_Tagged_c3d49<SourceTextModuleInfo, Tagged_HeapObject> {
+        internal_Cast_T_SourceLocation_520_d1ea1::<FixedArray, SourceTextModuleInfo>(
+            Self::module_info(this),
+            SourceLocation::CurrentIfDebug(),
+        )
     }
 
-    pub unsafe fn ContextInlinedLocalName(this: *const Self, var: i32) -> Tagged_String_ {
+    pub unsafe fn ContextInlinedLocalName(
+        this: *const Self,
+        var: i32,
+    ) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         Self::context_local_names(this, var)
     }
 
     pub unsafe fn ContextLocalMode(this: *const Self, var: i32) -> VariableMode {
         let value = Self::context_local_infos(this, var);
-        BitField_VariableMode_0_4::decode(value as u32)
+        BitField_CodeKind_0_4::base_decode_u32_b9b77::<{ BitField_CodeKind_0_4::base_kMask_b5ef6 }, { base_kShift_185f4 }>(
+            value as u32,
+        )
     }
 
     pub unsafe fn ContextLocalIsStaticFlag(this: *const Self, var: i32) -> IsStaticFlag {
         let value = Self::context_local_infos(this, var);
-        BitField_IsStaticFlag_23_1::decode(value as u32)
+        BitField_IsStaticFlag_23_1::base_decode_u32_b9b77::<
+            { BitField_IsStaticFlag_23_1::base_kMask_9ad22 },
+            { base_kShift_ac8b2 },
+        >(value as u32)
     }
 
     pub unsafe fn ContextLocalInitFlag(this: *const Self, var: i32) -> InitializationFlag {
         let value = Self::context_local_infos(this, var);
-        BitField_InitializationFlag_4_1::decode(value as u32)
+        BitField_InitializationFlag_4_1::base_decode_u32_b9b77::<
+            { BitField_InitializationFlag_4_1::base_kMask_73e1a },
+            { base_kShift_148a0 },
+        >(value as u32)
     }
 
     pub unsafe fn ContextLocalIsParameter(this: *const Self, var: i32) -> bool {
         let value = Self::context_local_infos(this, var);
-        BitField_bool_6_1::decode(value as u32)
+        BitField_bool_6_1::base_decode_u32_37bc9::<{ BitField_bool_6_1::base_kMask_f0941 }>(value as u32)
     }
 
     pub unsafe fn ContextLocalParameterNumber(this: *const Self, var: i32) -> u32 {
         let value = Self::context_local_infos(this, var);
-        BitField_u32_7_16::decode(value as u32)
+        BitField_u32_7_16::base_decode_u32_f0a0f::<{ BitField_u32_7_16::base_kMask_5201c }, { base_kShift_0b8df }>(
+            value as u32,
+        )
     }
 
     pub unsafe fn ContextLocalInitializerPosition(this: *const Self, var: i32) -> i32 {
         let value = Self::context_local_infos(this, var);
-        let position = BitField_u32_7_16::decode(value as u32) as i32;
-        if position == BitField_u32_7_16::kMax as i32 {
+        let position = BitField_u32_7_16::base_decode_u32_f0a0f::<
+            { BitField_u32_7_16::base_kMask_5201c },
+            { base_kShift_0b8df },
+        >(value as u32) as i32;
+        if position == BitField_u32_7_16::base_kMax_21e9e as i32 {
             return kMaxInt;
         }
         Self::StartPosition(this).wrapping_add(position)
@@ -2375,12 +2561,15 @@ impl ScopeInfo {
 
     pub unsafe fn ContextLocalMaybeAssignedFlag(this: *const Self, var: i32) -> MaybeAssignedFlag {
         let value = Self::context_local_infos(this, var);
-        BitField_MaybeAssignedFlag_5_1::decode(value as u32)
+        BitField_MaybeAssignedFlag_5_1::base_decode_u32_b9b77::<
+            { BitField_MaybeAssignedFlag_5_1::base_kMask_b09c5 },
+            { base_kShift_aba77 },
+        >(value as u32)
     }
 
     // LINT.IfChange(VariableIsSynthetic)
     // static
-    pub unsafe fn VariableIsSynthetic(name: Tagged_String_) -> bool {
+    pub unsafe fn VariableIsSynthetic(name: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
         // There's currently no flag stored on the ScopeInfo to indicate that a
         // variable is a compiler-introduced temporary. However, to avoid conflict
         // with user declarations, the current temporaries like .generator_object and
@@ -2390,7 +2579,9 @@ impl ScopeInfo {
             || String_::Get(name.op_arrow(), 0) == b'#' as u16
             || String_::Equals(
                 name.op_arrow(),
-                Tagged_String_::new_ReadOnly_InternalizedString(GetReadOnlyRoots().this_string()),
+                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                    GetReadOnlyRoots().this_string(),
+                ),
             )
     }
 
@@ -2398,7 +2589,7 @@ impl ScopeInfo {
 
     pub unsafe fn ModuleIndex(
         this: *mut Self,
-        name: Tagged_String_,
+        name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         mode: *mut VariableMode,
         init_flag: *mut InitializationFlag,
         maybe_assigned_flag: *mut MaybeAssignedFlag,
@@ -2407,7 +2598,7 @@ impl ScopeInfo {
         if Self::HasModuleVariablesHashtable(this) {
             let i = NameToIndexHashTable::Lookup(
                 Self::module_variables_hashtable(this).op_arrow(),
-                Tagged_Name::new_String_(name),
+                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(name),
             );
             if i == -1 {
                 return 0;
@@ -2416,7 +2607,7 @@ impl ScopeInfo {
             Self::ModuleVariable(
                 this,
                 i,
-                std::ptr::null_mut::<Tagged_String_>(),
+                std::ptr::null_mut::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(),
                 &raw mut index,
                 mode,
                 init_flag,
@@ -2433,7 +2624,7 @@ impl ScopeInfo {
                 Self::ModuleVariable(
                     this,
                     i,
-                    std::ptr::null_mut::<Tagged_String_>(),
+                    std::ptr::null_mut::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(),
                     &raw mut index,
                     mode,
                     init_flag,
@@ -2446,10 +2637,13 @@ impl ScopeInfo {
         0
     }
 
-    pub unsafe fn InlinedLocalNamesLookup(this: *mut Self, name: Tagged_String_) -> i32 {
+    pub unsafe fn InlinedLocalNamesLookup(
+        this: *mut Self,
+        name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    ) -> i32 {
         let local_count = Self::context_local_count(this);
         for i in 0..local_count {
-            if name.base.base.op_eq_1_usize(Self::ContextInlinedLocalName(this, i).base.base) {
+            if name.base.base.op_eq::<1>(Self::ContextInlinedLocalName(this, i).base.base) {
                 return i;
             }
         }
@@ -2458,7 +2652,7 @@ impl ScopeInfo {
 
     pub unsafe fn ContextSlotIndex_VariableLookupResult_ptr(
         this: *mut Self,
-        name: Tagged_String_,
+        name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         lookup_result: *mut VariableLookupResult,
     ) -> i32 {
         let index: i32 = if Self::HasInlinedLocalNames(this) {
@@ -2466,7 +2660,7 @@ impl ScopeInfo {
         } else {
             NameToIndexHashTable::Lookup(
                 Self::context_local_names_hashtable(this).op_arrow(),
-                Tagged_Name::new_String_(name),
+                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(name),
             )
         };
         if index != -1 {
@@ -2480,13 +2674,13 @@ impl ScopeInfo {
             } else {
                 Self::ContextLocalInitializerPosition(this, index)
             };
-            let context_slot: i32 = Self::ContextHeaderLength(this).wrapping_add(index);
+            let context_slot = Self::ContextHeaderLength(this).wrapping_add(index);
             return context_slot;
         }
         -1
     }
 
-    pub unsafe fn ContextSlotIndex(this: *mut Self, name: Tagged_String_) -> i32 {
+    pub unsafe fn ContextSlotIndex(this: *mut Self, name: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> i32 {
         let mut lookup_result = rt::room!(VariableLookupResult);
         Self::ContextSlotIndex_VariableLookupResult_ptr(this, name, &raw mut lookup_result)
     }
@@ -2494,16 +2688,21 @@ impl ScopeInfo {
     pub unsafe fn SavedClassVariable(this: *const Self) -> pair_Tagged_String__i32 {
         let class_variable_info = Self::saved_class_variable_info(this);
         if Self::HasInlinedLocalNames(this) {
-            let index: i32 =
-                class_variable_info.base.base.ToSmi().value().wrapping_sub(Context::MIN_CONTEXT_SLOTS as i32);
+            let index = class_variable_info.base.base.ToSmi().value().wrapping_sub(Context::MIN_CONTEXT_SLOTS as i32);
             let name = Self::ContextInlinedLocalName(this, index);
-            make_pair_Tagged_String__ref_i32_ref(name, index)
+            __Cr_make_pair_T_T_525_9be21::<internal_Tagged_c3d49<String_, Tagged_HeapObject>, i32>(name, index)
         } else {
             // The saved class variable info corresponds to the name.
-            let name = Cast_Name_Union_Name_Smi_Tagged(class_variable_info, SourceLocation::CurrentIfDebug());
+            let name = internal_Cast_T_SourceLocation_520_7b03b::<internal_Union_e13b5<Name, Smi>, Name>(
+                class_variable_info,
+                SourceLocation::CurrentIfDebug(),
+            );
             let table = Self::context_local_names_hashtable(this);
             let index = NameToIndexHashTable::Lookup(table.op_arrow(), name);
-            make_pair_Tagged_String__i32_ref(Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug()), index)
+            __Cr_make_pair_T_T_525_9be21::<internal_Tagged_c3d49<String_, Tagged_HeapObject>, i32>(
+                internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug()),
+                index,
+            )
         }
     }
 
@@ -2528,9 +2727,12 @@ impl ScopeInfo {
         -1
     }
 
-    pub unsafe fn FunctionContextSlotIndex_Tagged_String_(this: *const Self, name: Tagged_String_) -> i32 {
+    pub unsafe fn FunctionContextSlotIndex_Tagged_String_(
+        this: *const Self,
+        name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    ) -> i32 {
         if Self::HasContextAllocatedFunctionName(this) {
-            if Self::FunctionName(this).base.base.op_eq_1_usize(name.base.base) {
+            if Self::FunctionName(this).base.base.op_eq::<1>(name.base.base) {
                 return Self::function_variable_info_context_or_stack_slot_index(this);
             }
         }
@@ -2580,7 +2782,7 @@ impl ScopeInfo {
     pub unsafe fn ModuleVariable(
         this: *mut Self,
         i: i32,
-        name: *mut Tagged_String_,
+        name: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         index: *mut i32,
         mode: *mut VariableMode,
         init_flag: *mut InitializationFlag,
@@ -2595,17 +2797,29 @@ impl ScopeInfo {
             *index = Self::module_variables_index(this, i);
         }
         if !mode.is_null() {
-            *mode = BitField_VariableMode_0_4::decode(properties as u32);
+            *mode = BitField_CodeKind_0_4::base_decode_u32_b9b77::<
+                { BitField_CodeKind_0_4::base_kMask_b5ef6 },
+                { base_kShift_185f4 },
+            >(properties as u32);
         }
         if !init_flag.is_null() {
-            *init_flag = BitField_InitializationFlag_4_1::decode(properties as u32);
+            *init_flag = BitField_InitializationFlag_4_1::base_decode_u32_b9b77::<
+                { BitField_InitializationFlag_4_1::base_kMask_73e1a },
+                { base_kShift_148a0 },
+            >(properties as u32);
         }
         if !maybe_assigned_flag.is_null() {
-            *maybe_assigned_flag = BitField_MaybeAssignedFlag_5_1::decode(properties as u32);
+            *maybe_assigned_flag = BitField_MaybeAssignedFlag_5_1::base_decode_u32_b9b77::<
+                { BitField_MaybeAssignedFlag_5_1::base_kMask_b09c5 },
+                { base_kShift_aba77 },
+            >(properties as u32);
         }
         if !initializer_position.is_null() {
-            let position = BitField_u32_7_16::decode(properties as u32) as i32;
-            if position == BitField_u32_7_16::kMax as i32 {
+            let position = BitField_u32_7_16::base_decode_u32_f0a0f::<
+                { BitField_u32_7_16::base_kMask_5201c },
+                { base_kShift_0b8df },
+            >(properties as u32) as i32;
+            if position == BitField_u32_7_16::base_kMax_21e9e as i32 {
                 *initializer_position = kMaxInt;
             } else {
                 *initializer_position = Self::StartPosition(this).wrapping_add(position);
@@ -2644,14 +2858,14 @@ pub unsafe fn op_shl_VariableAllocationInfo(os: *mut ostream, var_info: Variable
 impl ModuleRequest {
     pub unsafe fn New_Isolate(
         isolate: *mut Isolate,
-        mut specifier: DirectHandle_String_,
+        mut specifier: DirectHandle<String_>,
         mut phase: ModuleImportPhase,
-        mut import_attributes: DirectHandle_FixedArray,
+        mut import_attributes: DirectHandle<FixedArray>,
         mut position: i32,
-    ) -> Handle_ModuleRequest {
-        indirect_handle_ModuleRequest(
-            FactoryBase_Factory::New_ModuleRequest_1_e33c(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+    ) -> Handle<Self> {
+        indirect_handle_Isolate_ptr::<Self>(
+            FactoryBase::<Factory>::New_ModuleRequest_1_e33c(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 &raw mut specifier,
                 &raw mut phase,
                 &raw mut import_attributes,
@@ -2663,14 +2877,14 @@ impl ModuleRequest {
 
     pub unsafe fn New_LocalIsolate(
         isolate: *mut LocalIsolate,
-        mut specifier: DirectHandle_String_,
+        mut specifier: DirectHandle<String_>,
         mut phase: ModuleImportPhase,
-        mut import_attributes: DirectHandle_FixedArray,
+        mut import_attributes: DirectHandle<FixedArray>,
         mut position: i32,
-    ) -> Handle_ModuleRequest {
-        indirect_handle_ModuleRequest_LocalIsolate_ptr(
-            FactoryBase_LocalFactory::New_ModuleRequest_1_2494(
-                LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+    ) -> Handle<Self> {
+        indirect_handle_LocalIsolate_ptr::<Self>(
+            FactoryBase::<LocalFactory>::New_ModuleRequest_1_2494(
+                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
                 &raw mut specifier,
                 &raw mut phase,
                 &raw mut import_attributes,
@@ -2691,10 +2905,10 @@ impl SourceTextModuleInfoEntry {
         mut cell_index: i32,
         mut beg_pos: i32,
         mut end_pos: i32,
-    ) -> Handle_SourceTextModuleInfoEntry {
-        indirect_handle_SourceTextModuleInfoEntry(
-            FactoryBase_Factory::New_05e8(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+    ) -> Handle<Self> {
+        indirect_handle_Isolate_ptr::<Self>(
+            FactoryBase::<Factory>::New_05e8(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 &raw mut export_name,
                 &raw mut local_name,
                 &raw mut import_name,
@@ -2716,10 +2930,10 @@ impl SourceTextModuleInfoEntry {
         mut cell_index: i32,
         mut beg_pos: i32,
         mut end_pos: i32,
-    ) -> Handle_SourceTextModuleInfoEntry {
-        indirect_handle_SourceTextModuleInfoEntry_LocalIsolate_ptr(
-            FactoryBase_LocalFactory::New_ff3d(
-                LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+    ) -> Handle<Self> {
+        indirect_handle_LocalIsolate_ptr::<Self>(
+            FactoryBase::<LocalFactory>::New_ff3d(
+                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
                 &raw mut export_name,
                 &raw mut local_name,
                 &raw mut import_name,
@@ -2738,130 +2952,162 @@ impl SourceTextModuleInfo {
         isolate: *mut Isolate,
         zone: *mut Zone,
         descr: *mut SourceTextModuleDescriptor,
-    ) -> DirectHandle_SourceTextModuleInfo {
+    ) -> DirectHandle<Self> {
         // Serialize module requests.
-        let size = set_e53c::size(SourceTextModuleDescriptor::module_requests(descr) as *const set_e53c) as i32;
-        let module_requests = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            size as u32,
-            allocation_type::kOld,
-            AllocationHint::new(),
-        ));
-        let range_1: *const ZoneSet_83d4 = SourceTextModuleDescriptor::module_requests(descr);
-        let mut begin_1 = set_e53c::begin(range_1 as *const set_e53c);
-        let end_1 = set_e53c::end(range_1 as *const set_e53c);
-        while op_ne___tree_const_iterator_aa6b_ref(begin_1, end_1) {
-            let elem: *const *const SourceTextModuleDescriptor_AstModuleRequest =
-                __tree_const_iterator_aa6b::op_deref(&raw const begin_1);
+        let size = set_e53c::__Cr_size_const_bb77d(SourceTextModuleDescriptor::module_requests(descr) as *const set_e53c)
+            as i32;
+        let module_requests = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                size as u32,
+                allocation_type::kOld,
+                AllocationHint::new(),
+            ),
+        );
+        let range_1 = SourceTextModuleDescriptor::module_requests(descr);
+        let mut begin_1 = set_e53c::__Cr_begin_const_02dad(range_1 as *const set_e53c);
+        let end_1 = set_e53c::__Cr_end_const_c1a97(range_1 as *const set_e53c);
+        while __Cr_op_ne_T_T_76893::<
+            *const SourceTextModuleDescriptor_AstModuleRequest,
+            __Cr___tree_node_c55ed<
+                *const SourceTextModuleDescriptor_AstModuleRequest,
+                *const SourceTextModuleDescriptor_AstModuleRequest,
+            >,
+        >(begin_1, end_1)
+        {
+            let elem = __tree_const_iterator_aa6b::__Cr_op_deref_const_5e1ef(&raw const begin_1);
             let serialized_module_request =
                 SourceTextModuleDescriptor_AstModuleRequest::Serialize_Isolate(*elem, isolate);
-            TaggedArrayBase_FixedArray_Object::set(
-                module_requests.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                module_requests.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase_FixedArray_Object,
                 SourceTextModuleDescriptor_AstModuleRequest::index(*elem) as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(serialized_module_request.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                Tagged_Object::new_TaggedImpl_1_usize(
+                    serialized_module_request.internal_op_deref_const_6bcd5().base.base,
+                ),
+                kDefaultMode,
             );
             __tree_const_iterator_aa6b::op_inc(&raw mut begin_1);
         }
         // Serialize special exports.
-        let special_exports = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            ZoneVector_const_Entry_ptr::size(SourceTextModuleDescriptor::special_exports(descr)) as u32,
-            allocation_type::kOld,
-            AllocationHint::new(),
-        ));
+        let special_exports = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                ZoneVector::<*const SourceTextModuleDescriptor_Entry>::size(
+                    SourceTextModuleDescriptor::special_exports(descr),
+                ) as u32,
+                allocation_type::kOld,
+                AllocationHint::new(),
+            ),
+        );
         let mut i: i32 = 0;
-        let range_2: *const ZoneVector_const_Entry_ptr = SourceTextModuleDescriptor::special_exports(descr);
-        for entry in rt::values(ZoneVector_const_Entry_ptr::begin(range_2), ZoneVector_const_Entry_ptr::end(range_2)) {
+        let range_2 = SourceTextModuleDescriptor::special_exports(descr);
+        for entry in rt::values(
+            ZoneVector::<*const SourceTextModuleDescriptor_Entry>::begin_const(range_2),
+            ZoneVector::<*const SourceTextModuleDescriptor_Entry>::end_const(range_2),
+        ) {
             let serialized_entry = SourceTextModuleDescriptor_Entry::Serialize_Isolate(entry, isolate);
-            TaggedArrayBase_FixedArray_Object::set(
-                special_exports.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                special_exports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase_FixedArray_Object,
                 i as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.internal_op_deref_const_6bcd5().base.base),
+                kDefaultMode,
             );
             i = i.wrapping_add(1);
         }
         // Serialize namespace imports.
-        let namespace_imports = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            map_40e3::size(SourceTextModuleDescriptor::namespace_imports(descr) as *const map_40e3) as u32,
-            allocation_type::kOld,
-            AllocationHint::new(),
-        ));
+        let namespace_imports = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                map_40e3::size(SourceTextModuleDescriptor::namespace_imports(descr) as *const map_40e3) as u32,
+                allocation_type::kOld,
+                AllocationHint::new(),
+            ),
+        );
         let mut i: i32 = 0;
-        let range_3: *const ZoneMap_2290 = SourceTextModuleDescriptor::namespace_imports(descr);
-        let mut begin_3 = map_40e3::begin(range_3 as *const map_40e3);
+        let range_3 = SourceTextModuleDescriptor::namespace_imports(descr);
+        let mut begin_3 = map_40e3::begin_const(range_3 as *const map_40e3);
         let end_3 = map_40e3::end_const(range_3 as *const map_40e3);
-        while op_ne___map_const_iterator_7f20_ref(begin_3, end_3) {
-            let entry = *__map_const_iterator_7f20::op_deref(&raw const begin_3);
+        while __Cr_op_ne_T_T_02a41::<*const AstRawString, *const SourceTextModuleDescriptor_Entry, __tree_node_c9a1>(
+            begin_3, end_3,
+        ) {
+            let entry =
+                *__map_const_iterator::<__tree_const_iterator_e3e2>::__Cr_op_deref_const_ff0ab(&raw const begin_3);
             let serialized_entry = SourceTextModuleDescriptor_Entry::Serialize_Isolate(entry.second, isolate);
-            TaggedArrayBase_FixedArray_Object::set(
-                namespace_imports.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                namespace_imports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase_FixedArray_Object,
                 i as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.internal_op_deref_const_6bcd5().base.base),
+                kDefaultMode,
             );
             i = i.wrapping_add(1);
-            __map_const_iterator_7f20::op_inc(&raw mut begin_3);
+            __map_const_iterator::<__tree_const_iterator_e3e2>::op_inc(&raw mut begin_3);
         }
         // Serialize regular exports.
         let regular_exports = SourceTextModuleDescriptor::SerializeRegularExports_Isolate(descr, isolate, zone);
         // Serialize regular imports.
-        let regular_imports = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            map_7e33::size(SourceTextModuleDescriptor::regular_imports(descr) as *const map_7e33) as u32,
-            allocation_type::kOld,
-            AllocationHint::new(),
-        ));
+        let regular_imports = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                map_7e33::size(SourceTextModuleDescriptor::regular_imports(descr) as *const map_7e33) as u32,
+                allocation_type::kOld,
+                AllocationHint::new(),
+            ),
+        );
         let mut i: i32 = 0;
-        let range_4: *const ZoneMap_ccce = SourceTextModuleDescriptor::regular_imports(descr);
+        let range_4 = SourceTextModuleDescriptor::regular_imports(descr);
         let mut begin_4 = map_7e33::begin_const(range_4 as *const map_7e33);
         let end_4 = map_7e33::end_const(range_4 as *const map_7e33);
-        while op_ne___map_const_iterator_e014_ref(begin_4, end_4) {
-            let elem: *const pair_const_AstRawString_ptr_Entry_ptr =
-                __map_const_iterator_e014::op_deref(&raw const begin_4);
+        while __Cr_op_ne_T_T_02a41::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
+            begin_4, end_4,
+        ) {
+            let elem =
+                __map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_deref_const_ff0ab(&raw const begin_4);
             let serialized_entry = SourceTextModuleDescriptor_Entry::Serialize_Isolate((*elem).second, isolate);
-            TaggedArrayBase_FixedArray_Object::set(
-                regular_imports.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                regular_imports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase_FixedArray_Object,
                 i as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.internal_op_deref_const_6bcd5().base.base),
+                kDefaultMode,
             );
             i = i.wrapping_add(1);
-            __map_const_iterator_e014::op_inc(&raw mut begin_4);
+            __map_const_iterator::<__tree_const_iterator_ff28>::op_inc(&raw mut begin_4);
         }
-        let result =
-            FactoryBase_Factory::NewSourceTextModuleInfo(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*result.op_arrow().op_arrow().op_arrow()).base.base,
+        let result = FactoryBase::<Factory>::internal_NewSourceTextModuleInfo_d3abe(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             Self::kModuleRequestsIndex,
-            Tagged_Object::new_TaggedImpl_1_usize(module_requests.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(module_requests.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*result.op_arrow().op_arrow().op_arrow()).base.base,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             Self::kSpecialExportsIndex,
-            Tagged_Object::new_TaggedImpl_1_usize(special_exports.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(special_exports.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*result.op_arrow().op_arrow().op_arrow()).base.base,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             Self::kRegularExportsIndex,
-            Tagged_Object::new_TaggedImpl_1_usize(regular_exports.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(regular_exports.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*result.op_arrow().op_arrow().op_arrow()).base.base,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             Self::kNamespaceImportsIndex,
-            Tagged_Object::new_TaggedImpl_1_usize(namespace_imports.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(namespace_imports.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*result.op_arrow().op_arrow().op_arrow()).base.base,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             Self::kRegularImportsIndex,
-            Tagged_Object::new_TaggedImpl_1_usize(regular_imports.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(regular_imports.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
         result
     }
@@ -2870,145 +3116,179 @@ impl SourceTextModuleInfo {
         isolate: *mut LocalIsolate,
         zone: *mut Zone,
         descr: *mut SourceTextModuleDescriptor,
-    ) -> DirectHandle_SourceTextModuleInfo {
+    ) -> DirectHandle<Self> {
         // Serialize module requests.
-        let size = set_e53c::size(SourceTextModuleDescriptor::module_requests(descr) as *const set_e53c) as i32;
-        let module_requests = DirectHandle_FixedArray::new_FixedArray(FactoryBase_LocalFactory::NewFixedArray(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-            size as u32,
-            allocation_type::kOld,
-            AllocationHint::new(),
-        ));
-        let range_1: *const ZoneSet_83d4 = SourceTextModuleDescriptor::module_requests(descr);
-        let mut begin_1 = set_e53c::begin(range_1 as *const set_e53c);
-        let end_1 = set_e53c::end(range_1 as *const set_e53c);
-        while op_ne___tree_const_iterator_aa6b_ref(begin_1, end_1) {
-            let elem: *const *const SourceTextModuleDescriptor_AstModuleRequest =
-                __tree_const_iterator_aa6b::op_deref(&raw const begin_1);
+        let size = set_e53c::__Cr_size_const_bb77d(SourceTextModuleDescriptor::module_requests(descr) as *const set_e53c)
+            as i32;
+        let module_requests = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<LocalFactory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_c317a(
+                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
+                size as u32,
+                allocation_type::kOld,
+                AllocationHint::new(),
+            ),
+        );
+        let range_1 = SourceTextModuleDescriptor::module_requests(descr);
+        let mut begin_1 = set_e53c::__Cr_begin_const_02dad(range_1 as *const set_e53c);
+        let end_1 = set_e53c::__Cr_end_const_c1a97(range_1 as *const set_e53c);
+        while __Cr_op_ne_T_T_76893::<
+            *const SourceTextModuleDescriptor_AstModuleRequest,
+            __Cr___tree_node_c55ed<
+                *const SourceTextModuleDescriptor_AstModuleRequest,
+                *const SourceTextModuleDescriptor_AstModuleRequest,
+            >,
+        >(begin_1, end_1)
+        {
+            let elem = __tree_const_iterator_aa6b::__Cr_op_deref_const_5e1ef(&raw const begin_1);
             let serialized_module_request =
                 SourceTextModuleDescriptor_AstModuleRequest::Serialize_LocalIsolate(*elem, isolate);
-            TaggedArrayBase_FixedArray_Object::set(
-                module_requests.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                module_requests.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase_FixedArray_Object,
                 SourceTextModuleDescriptor_AstModuleRequest::index(*elem) as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(serialized_module_request.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                Tagged_Object::new_TaggedImpl_1_usize(
+                    serialized_module_request.internal_op_deref_const_6bcd5().base.base,
+                ),
+                kDefaultMode,
             );
             __tree_const_iterator_aa6b::op_inc(&raw mut begin_1);
         }
         // Serialize special exports.
-        let special_exports = DirectHandle_FixedArray::new_FixedArray(FactoryBase_LocalFactory::NewFixedArray(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-            ZoneVector_const_Entry_ptr::size(SourceTextModuleDescriptor::special_exports(descr)) as u32,
-            allocation_type::kOld,
-            AllocationHint::new(),
-        ));
+        let special_exports = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<LocalFactory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_c317a(
+                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
+                ZoneVector::<*const SourceTextModuleDescriptor_Entry>::size(
+                    SourceTextModuleDescriptor::special_exports(descr),
+                ) as u32,
+                allocation_type::kOld,
+                AllocationHint::new(),
+            ),
+        );
         let mut i: i32 = 0;
-        let range_2: *const ZoneVector_const_Entry_ptr = SourceTextModuleDescriptor::special_exports(descr);
-        for entry in rt::values(ZoneVector_const_Entry_ptr::begin(range_2), ZoneVector_const_Entry_ptr::end(range_2)) {
+        let range_2 = SourceTextModuleDescriptor::special_exports(descr);
+        for entry in rt::values(
+            ZoneVector::<*const SourceTextModuleDescriptor_Entry>::begin_const(range_2),
+            ZoneVector::<*const SourceTextModuleDescriptor_Entry>::end_const(range_2),
+        ) {
             let serialized_entry = SourceTextModuleDescriptor_Entry::Serialize_LocalIsolate(entry, isolate);
-            TaggedArrayBase_FixedArray_Object::set(
-                special_exports.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                special_exports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase_FixedArray_Object,
                 i as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.internal_op_deref_const_6bcd5().base.base),
+                kDefaultMode,
             );
             i = i.wrapping_add(1);
         }
         // Serialize namespace imports.
-        let namespace_imports = DirectHandle_FixedArray::new_FixedArray(FactoryBase_LocalFactory::NewFixedArray(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-            map_40e3::size(SourceTextModuleDescriptor::namespace_imports(descr) as *const map_40e3) as u32,
-            allocation_type::kOld,
-            AllocationHint::new(),
-        ));
+        let namespace_imports = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<LocalFactory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_c317a(
+                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
+                map_40e3::size(SourceTextModuleDescriptor::namespace_imports(descr) as *const map_40e3) as u32,
+                allocation_type::kOld,
+                AllocationHint::new(),
+            ),
+        );
         let mut i: i32 = 0;
-        let range_3: *const ZoneMap_2290 = SourceTextModuleDescriptor::namespace_imports(descr);
-        let mut begin_3 = map_40e3::begin(range_3 as *const map_40e3);
+        let range_3 = SourceTextModuleDescriptor::namespace_imports(descr);
+        let mut begin_3 = map_40e3::begin_const(range_3 as *const map_40e3);
         let end_3 = map_40e3::end_const(range_3 as *const map_40e3);
-        while op_ne___map_const_iterator_7f20_ref(begin_3, end_3) {
-            let entry = *__map_const_iterator_7f20::op_deref(&raw const begin_3);
+        while __Cr_op_ne_T_T_02a41::<*const AstRawString, *const SourceTextModuleDescriptor_Entry, __tree_node_c9a1>(
+            begin_3, end_3,
+        ) {
+            let entry =
+                *__map_const_iterator::<__tree_const_iterator_e3e2>::__Cr_op_deref_const_ff0ab(&raw const begin_3);
             let serialized_entry = SourceTextModuleDescriptor_Entry::Serialize_LocalIsolate(entry.second, isolate);
-            TaggedArrayBase_FixedArray_Object::set(
-                namespace_imports.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                namespace_imports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase_FixedArray_Object,
                 i as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.internal_op_deref_const_6bcd5().base.base),
+                kDefaultMode,
             );
             i = i.wrapping_add(1);
-            __map_const_iterator_7f20::op_inc(&raw mut begin_3);
+            __map_const_iterator::<__tree_const_iterator_e3e2>::op_inc(&raw mut begin_3);
         }
         // Serialize regular exports.
         let regular_exports = SourceTextModuleDescriptor::SerializeRegularExports_LocalIsolate(descr, isolate, zone);
         // Serialize regular imports.
-        let regular_imports = DirectHandle_FixedArray::new_FixedArray(FactoryBase_LocalFactory::NewFixedArray(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-            map_7e33::size(SourceTextModuleDescriptor::regular_imports(descr) as *const map_7e33) as u32,
-            allocation_type::kOld,
-            AllocationHint::new(),
-        ));
+        let regular_imports = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<LocalFactory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_c317a(
+                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
+                map_7e33::size(SourceTextModuleDescriptor::regular_imports(descr) as *const map_7e33) as u32,
+                allocation_type::kOld,
+                AllocationHint::new(),
+            ),
+        );
         let mut i: i32 = 0;
-        let range_4: *const ZoneMap_ccce = SourceTextModuleDescriptor::regular_imports(descr);
+        let range_4 = SourceTextModuleDescriptor::regular_imports(descr);
         let mut begin_4 = map_7e33::begin_const(range_4 as *const map_7e33);
         let end_4 = map_7e33::end_const(range_4 as *const map_7e33);
-        while op_ne___map_const_iterator_e014_ref(begin_4, end_4) {
-            let elem: *const pair_const_AstRawString_ptr_Entry_ptr =
-                __map_const_iterator_e014::op_deref(&raw const begin_4);
+        while __Cr_op_ne_T_T_02a41::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
+            begin_4, end_4,
+        ) {
+            let elem =
+                __map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_deref_const_ff0ab(&raw const begin_4);
             let serialized_entry = SourceTextModuleDescriptor_Entry::Serialize_LocalIsolate((*elem).second, isolate);
-            TaggedArrayBase_FixedArray_Object::set(
-                regular_imports.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                regular_imports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase_FixedArray_Object,
                 i as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.internal_op_deref_const_6bcd5().base.base),
+                kDefaultMode,
             );
             i = i.wrapping_add(1);
-            __map_const_iterator_e014::op_inc(&raw mut begin_4);
+            __map_const_iterator::<__tree_const_iterator_ff28>::op_inc(&raw mut begin_4);
         }
-        let result = FactoryBase_LocalFactory::NewSourceTextModuleInfo(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory
+        let result = FactoryBase::<LocalFactory>::internal_NewSourceTextModuleInfo_1a8ad(
+            LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
         );
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*result.op_arrow().op_arrow().op_arrow()).base.base,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             Self::kModuleRequestsIndex,
-            Tagged_Object::new_TaggedImpl_1_usize(module_requests.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(module_requests.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*result.op_arrow().op_arrow().op_arrow()).base.base,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             Self::kSpecialExportsIndex,
-            Tagged_Object::new_TaggedImpl_1_usize(special_exports.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(special_exports.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*result.op_arrow().op_arrow().op_arrow()).base.base,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             Self::kRegularExportsIndex,
-            Tagged_Object::new_TaggedImpl_1_usize(regular_exports.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(regular_exports.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*result.op_arrow().op_arrow().op_arrow()).base.base,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             Self::kNamespaceImportsIndex,
-            Tagged_Object::new_TaggedImpl_1_usize(namespace_imports.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(namespace_imports.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*result.op_arrow().op_arrow().op_arrow()).base.base,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             Self::kRegularImportsIndex,
-            Tagged_Object::new_TaggedImpl_1_usize(regular_imports.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(regular_imports.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
         result
     }
 
     pub unsafe fn RegularExportCount(this: *const Self) -> u32 {
-        let len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-            &raw const (*Self::regular_exports(this).op_arrow()).base.base,
+        let len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+            Self::regular_exports(this).op_arrow() as *const FixedArrayBase,
         ));
         len / Self::kRegularExportLength
     }
 
-    pub unsafe fn RegularExportLocalName(this: *const Self, i: i32) -> Tagged_String_ {
-        Cast_String__Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::get(
+    pub unsafe fn RegularExportLocalName(
+        this: *const Self,
+        i: i32,
+    ) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                 Self::regular_exports(this).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                 (i as u32).wrapping_mul(Self::kRegularExportLength).wrapping_add(Self::kRegularExportLocalNameOffset),
             ),
@@ -3017,15 +3297,18 @@ impl SourceTextModuleInfo {
     }
 
     pub unsafe fn RegularExportCellIndex(this: *const Self, i: i32) -> i32 {
-        Smi::ToInt(TaggedArrayBase_FixedArray_Object::get(
+        Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
             Self::regular_exports(this).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
             (i as u32).wrapping_mul(Self::kRegularExportLength).wrapping_add(Self::kRegularExportCellIndexOffset),
         ))
     }
 
-    pub unsafe fn RegularExportExportNames(this: *const Self, i: i32) -> Tagged_FixedArray {
-        Cast_FixedArray_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::get(
+    pub unsafe fn RegularExportExportNames(
+        this: *const Self,
+        i: i32,
+    ) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                 Self::regular_exports(this).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                 (i as u32).wrapping_mul(Self::kRegularExportLength).wrapping_add(Self::kRegularExportExportNamesOffset),
             ),
@@ -3035,15 +3318,15 @@ impl SourceTextModuleInfo {
 
     pub unsafe fn HasStarExports(this: *const Self) -> bool {
         let exports = Self::special_exports(this);
-        let length = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-            &raw const (*exports.op_arrow()).base.base,
+        let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+            exports.op_arrow() as *const FixedArrayBase,
         ));
         for i in 0..length {
             // Star exports are the only special exports without a name.
             if IsUndefined_Tagged_HeapObject(
                 SourceTextModuleInfoEntry::export_name(
-                    Cast_e874(
-                        TaggedArrayBase_FixedArray_Object::get(
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<SourceTextModuleInfoEntry>(
+                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                             exports.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                             i,
                         ),
@@ -3118,7 +3401,7 @@ pub struct ModuleVariableInfo {
 #[derive(Clone, Copy)]
 pub struct ScopeInfo {
     pub base: HeapObject,
-    pub flags_: __Cr_atomic_Flags_ce1b4,
+    pub flags_: __Cr_atomic_d82f7<ScopeInfo_Flags, __Cr___atomic_base_Flags_0_34f59>,
     // TODO(jgruber): Consider plain uint32_t (or similar) for these.
     pub parameter_count_: TaggedMember_Smi,
     pub context_local_count_: TaggedMember_Smi,
@@ -3129,32 +3412,47 @@ pub struct ScopeInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopeInfo_Flags {
-    pub base: internal_BitFieldGroup_Flags_u32_39540,
+    pub base: BitFieldGroup<ScopeInfo_Flags, u32>,
 }
 
 impl ScopeInfo_Flags {
     #[inline]
-    pub unsafe fn new_u32(p1: u32) -> Self { Self { base: internal_BitFieldGroup_Flags_u32_39540::new_u32(p1) } }
+    pub unsafe fn new_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: internal_BitFieldGroup_Flags_u32_39540::new() } }
+    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::internal_new_19a1f() } }
 
     #[inline]
-    pub unsafe fn scope_type(self) -> ScopeType { self.base.get_BitField_ScopeType_0_4() }
-
-    #[inline]
-    pub unsafe fn with_scope_type(self, value: ScopeType) -> Self { self.base.with_BitField_ScopeType_0_4(value) }
-
-    #[inline]
-    pub unsafe fn sloppy_eval_can_extend_vars(self) -> bool { self.base.get_BitField_bool_4_1() }
-
-    #[inline]
-    pub unsafe fn with_sloppy_eval_can_extend_vars(self, value: bool) -> Self {
-        self.base.with_BitField_bool_4_1(value)
+    pub unsafe fn scope_type(self) -> ScopeType {
+        self.base
+            .internal_get_const_64_83407::<0, 4, { BitField_CodeKind_0_4::base_kMask_d6734 }, { base_kShift_185f4 }>()
     }
 
     #[inline]
-    pub unsafe fn language_mode(self) -> LanguageMode { self.base.get_BitField_LanguageMode_5_1() }
+    pub unsafe fn with_scope_type(self, value: ScopeType) -> Self {
+        self.base
+            .internal_with_T_const_70_0bda7::<0, 4, { BitField_CodeKind_0_4::base_kMask_d6734 }, { base_kShift_185f4 }>(
+                value,
+            )
+    }
+
+    #[inline]
+    pub unsafe fn sloppy_eval_can_extend_vars(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<4, { BitField_bool_4_1::base_kMask_3af7d }>()
+    }
+
+    #[inline]
+    pub unsafe fn with_sloppy_eval_can_extend_vars(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_39a2f::<4, { BitField_bool_4_1::base_kMask_3af7d }, { base_kShift_148a0 }>(
+                value,
+            )
+    }
+
+    #[inline]
+    pub unsafe fn language_mode(self) -> LanguageMode {
+        self.base.internal_get_const_64_fa84f::<5, { BitField_bool_5_1::base_kMask_85302 }>()
+    }
 
     #[inline]
     pub unsafe fn with_language_mode(self, value: LanguageMode) -> Self {
@@ -3162,127 +3460,237 @@ impl ScopeInfo_Flags {
     }
 
     #[inline]
-    pub unsafe fn declaration_scope(self) -> bool { self.base.get_BitField_bool_6_1() }
+    pub unsafe fn declaration_scope(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<6, { BitField_bool_6_1::base_kMask_f0941 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_declaration_scope(self, value: bool) -> Self { self.base.with_BitField_bool_6_1(value) }
+    pub unsafe fn with_declaration_scope(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_39a2f::<6, { BitField_bool_6_1::base_kMask_f0941 }, { base_kShift_1b599 }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn receiver_variable(self) -> VariableAllocationInfo { self.base.get_4598() }
+    pub unsafe fn receiver_variable(self) -> VariableAllocationInfo {
+        self.base.internal_get_const_64_83e79::<7, 2, { BitField_VariableAllocationInfo_7_2::base_kMask_f527a }, { base_kShift_0b8df }>()
+    }
 
     #[inline]
-    pub unsafe fn with_receiver_variable(self, value: VariableAllocationInfo) -> Self { self.base.with_3c29(value) }
+    pub unsafe fn with_receiver_variable(self, value: VariableAllocationInfo) -> Self {
+        self.base.with_VariableAllocationInfo::<7, { BitField_VariableAllocationInfo_7_2::base_kMask_f527a }, { base_kShift_0b8df }>(value)
+    }
 
     #[inline]
-    pub unsafe fn class_scope_has_private_brand(self) -> bool { self.base.get_BitField_bool_9_1() }
+    pub unsafe fn class_scope_has_private_brand(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<9, { BitField_bool_9_1::base_kMask_fa0a0 }>()
+    }
 
     #[inline]
     pub unsafe fn with_class_scope_has_private_brand(self, value: bool) -> Self {
-        self.base.with_BitField_bool_9_1(value)
+        self.base
+            .internal_with_bool_const_70_39a2f::<9, { BitField_bool_9_1::base_kMask_fa0a0 }, { base_kShift_2d3a5 }>(
+                value,
+            )
     }
 
     #[inline]
-    pub unsafe fn has_saved_class_variable(self) -> bool { self.base.get_BitField_bool_10_1() }
+    pub unsafe fn has_saved_class_variable(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<10, { BitField_bool_10_1::base_kMask_687a2 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_has_saved_class_variable(self, value: bool) -> Self { self.base.with_BitField_bool_10_1(value) }
+    pub unsafe fn with_has_saved_class_variable(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_39a2f::<10, { BitField_bool_10_1::base_kMask_687a2 }, { base_kShift_f0bc7 }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn allocates_arguments(self) -> bool { self.base.get_BitField_bool_11_1() }
+    pub unsafe fn allocates_arguments(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<11, { BitField_bool_11_1::base_kMask_6d536 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_allocates_arguments(self, value: bool) -> Self { self.base.with_BitField_bool_11_1(value) }
+    pub unsafe fn with_allocates_arguments(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_39a2f::<11, { BitField_bool_11_1::base_kMask_6d536 }, { base_kShift_59609 }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn function_variable(self) -> VariableAllocationInfo { self.base.get_926d() }
+    pub unsafe fn function_variable(self) -> VariableAllocationInfo {
+        self.base.internal_get_const_64_83e79::<12, 2, { BitField_VariableAllocationInfo_12_2::base_kMask_bf8b0 }, { base_kShift_46c08 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_function_variable(self, value: VariableAllocationInfo) -> Self { self.base.with_c8f8(value) }
+    pub unsafe fn with_function_variable(self, value: VariableAllocationInfo) -> Self {
+        self.base.with_VariableAllocationInfo::<12, { BitField_VariableAllocationInfo_12_2::base_kMask_bf8b0 }, { base_kShift_46c08 }>(value)
+    }
 
     #[inline]
-    pub unsafe fn has_inferred_function_name(self) -> bool { self.base.get_BitField_bool_14_1() }
+    pub unsafe fn has_inferred_function_name(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<14, { BitField_bool_14_1::base_kMask_c30cd }>()
+    }
 
     #[inline]
     pub unsafe fn with_has_inferred_function_name(self, value: bool) -> Self {
-        self.base.with_BitField_bool_14_1(value)
+        self.base
+            .internal_with_bool_const_70_39a2f::<14, { BitField_bool_14_1::base_kMask_c30cd }, { base_kShift_af837 }>(
+                value,
+            )
     }
 
     #[inline]
-    pub unsafe fn has_simple_parameters(self) -> bool { self.base.get_BitField_bool_15_1() }
+    pub unsafe fn has_simple_parameters(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<15, { BitField_bool_15_1::base_kMask_bceab }>()
+    }
 
     #[inline]
-    pub unsafe fn with_has_simple_parameters(self, value: bool) -> Self { self.base.with_BitField_bool_15_1(value) }
+    pub unsafe fn with_has_simple_parameters(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_39a2f::<15, { BitField_bool_15_1::base_kMask_bceab }, { base_kShift_c9e3a }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn function_kind(self) -> FunctionKind { self.base.get_BitField_FunctionKind_16_5() }
+    pub unsafe fn function_kind(self) -> FunctionKind {
+        self.base.internal_get_const_64_83407::<16, 5, { BitField_FunctionKind_16_5::base_kMask_033e6 }, { base_kShift_21828 }>()
+    }
 
     #[inline]
     pub unsafe fn with_function_kind(self, value: FunctionKind) -> Self {
-        self.base.with_BitField_FunctionKind_16_5(value)
+        self.base.internal_with_T_const_70_0bda7::<16, 5, { BitField_FunctionKind_16_5::base_kMask_033e6 }, { base_kShift_21828 }>(value)
     }
 
     #[inline]
-    pub unsafe fn has_outer_scope_info(self) -> bool { self.base.get_BitField_bool_21_1() }
+    pub unsafe fn has_outer_scope_info(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<21, { BitField_bool_21_1::base_kMask_2f521 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_has_outer_scope_info(self, value: bool) -> Self { self.base.with_BitField_bool_21_1(value) }
+    pub unsafe fn with_has_outer_scope_info(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_39a2f::<21, { BitField_bool_21_1::base_kMask_2f521 }, { base_kShift_f2d60 }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn is_debug_evaluate_scope(self) -> bool { self.base.get_BitField_bool_22_1() }
+    pub unsafe fn is_debug_evaluate_scope(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<22, { BitField_bool_22_1::base_kMask_ff123 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_is_debug_evaluate_scope(self, value: bool) -> Self { self.base.with_BitField_bool_22_1(value) }
+    pub unsafe fn with_is_debug_evaluate_scope(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_39a2f::<22, { BitField_bool_22_1::base_kMask_ff123 }, { base_kShift_a1b38 }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn force_context_allocation(self) -> bool { self.base.get_BitField_bool_23_1() }
+    pub unsafe fn force_context_allocation(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<23, { BitField_bool_23_1::base_kMask_d28f5 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_force_context_allocation(self, value: bool) -> Self { self.base.with_BitField_bool_23_1(value) }
+    pub unsafe fn with_force_context_allocation(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_39a2f::<23, { BitField_bool_23_1::base_kMask_d28f5 }, { base_kShift_ac8b2 }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn private_name_lookup_skips_outer_class(self) -> bool { self.base.get_BitField_bool_24_1() }
+    pub unsafe fn private_name_lookup_skips_outer_class(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<24, { BitField_bool_24_1::base_kMask_19afd }>()
+    }
 
     #[inline]
     pub unsafe fn with_private_name_lookup_skips_outer_class(self, value: bool) -> Self {
-        self.base.with_BitField_bool_24_1(value)
+        self.base
+            .internal_with_bool_const_70_39a2f::<24, { BitField_bool_24_1::base_kMask_19afd }, { base_kShift_caed2 }>(
+                value,
+            )
     }
 
     #[inline]
-    pub unsafe fn has_context_extension_slot(self) -> bool { self.base.get_BitField_bool_25_1() }
+    pub unsafe fn has_context_extension_slot(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<25, { BitField_bool_25_1::base_kMask_c768b }>()
+    }
 
     #[inline]
     pub unsafe fn with_has_context_extension_slot(self, value: bool) -> Self {
-        self.base.with_BitField_bool_25_1(value)
+        self.base
+            .internal_with_bool_const_70_39a2f::<25, { BitField_bool_25_1::base_kMask_c768b }, { base_kShift_65137 }>(
+                value,
+            )
     }
 
     #[inline]
-    pub unsafe fn some_context_has_extension(self) -> bool { self.base.get_BitField_bool_26_1() }
+    pub unsafe fn some_context_has_extension(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<26, { BitField_bool_26_1::base_kMask_f0dde }>()
+    }
 
     #[inline]
     pub unsafe fn with_some_context_has_extension(self, value: bool) -> Self {
-        self.base.with_BitField_bool_26_1(value)
+        self.base
+            .internal_with_bool_const_70_39a2f::<26, { BitField_bool_26_1::base_kMask_f0dde }, { base_kShift_39a91 }>(
+                value,
+            )
     }
 
     #[inline]
-    pub unsafe fn with_is_hidden(self, value: bool) -> Self { self.base.with_BitField_bool_27_1(value) }
+    pub unsafe fn with_is_hidden(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_39a2f::<27, { BitField_bool_27_1::base_kMask_d522e }, { base_kShift_5b854 }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn is_wrapped_function(self) -> bool { self.base.get_BitField_bool_28_1() }
+    pub unsafe fn is_wrapped_function(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<28, { BitField_bool_28_1::base_kMask_687a3 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_is_wrapped_function(self, value: bool) -> Self { self.base.with_BitField_bool_28_1(value) }
+    pub unsafe fn with_is_wrapped_function(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_39a2f::<28, { BitField_bool_28_1::base_kMask_687a3 }, { base_kShift_c1c55 }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn has_context_cells(self) -> bool { self.base.get_BitField_bool_29_1() }
+    pub unsafe fn has_context_cells(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<29, { BitField_bool_29_1::base_kMask_1d1c1 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_has_context_cells(self, value: bool) -> Self { self.base.with_BitField_bool_29_1(value) }
+    pub unsafe fn with_has_context_cells(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_39a2f::<29, { BitField_bool_29_1::base_kMask_1d1c1 }, { base_kShift_445f6 }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn is_hoisted_in_context(self) -> bool { self.base.get_BitField_bool_30_1() }
+    pub unsafe fn is_hoisted_in_context(self) -> bool {
+        self.base.internal_get_const_64_fa84f::<30, { BitField_bool_30_1::base_kMask_4f662 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_is_hoisted_in_context(self, value: bool) -> Self { self.base.with_BitField_bool_30_1(value) }
+    pub unsafe fn with_is_hoisted_in_context(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_39a2f::<30, { BitField_bool_30_1::base_kMask_4f662 }, { base_kShift_ef6c2 }>(
+                value,
+            )
+    }
 }
 
 impl ScopeInfo {
@@ -3358,7 +3766,7 @@ impl ScopeInfo {
 
     #[inline]
     pub unsafe fn ConvertOffsetToIndex(offset: i32) -> i32 {
-        let index: i32 = offset.wrapping_sub(Self::OffsetOfDataStart_ScopeInfo()) / kTaggedSize;
+        let index = offset.wrapping_sub(Self::OffsetOfDataStart_ScopeInfo()) / kTaggedSize;
         index
     }
 }

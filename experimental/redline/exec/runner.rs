@@ -5,17 +5,16 @@
 // From experimental/redline/exec/runner.cc, experimental/redline/exec/runner.h
 
 use crate::experimental::redline::base::log::{Log, StringPrintf, log_level};
-use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
-    unique_ptr_CoverageMap, unique_ptr_ReprlChild, unique_ptr_ScriptRunner,
-};
 use crate::experimental::redline::exec::coverage::{CoverageMap, CoverageMap_Watch};
 use crate::experimental::redline::exec::execution::{Execution, OutcomeName, outcome};
 use crate::experimental::redline::exec::reprl::{ReprlChild, ReprlChild_Options};
 use crate::experimental::redline::exec::target_options::TargetOptions;
 use crate::imports::usleep;
+use crate::lib::__memory::unique_ptr::{unique_ptr_CoverageMap, unique_ptr_ReprlChild, unique_ptr_ScriptRunner};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_BigO;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__vector::vector::vector_u32;
+use crate::lib::string_view::basic_string_view;
 
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"runner".as_ptr());
 
@@ -27,23 +26,21 @@ impl ScriptRunner {
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
             TargetOptions::redline_ctor_TargetOptions_ref_5ac21(t_2.p(), options);
             Self::ctor(p_1, t_2.live(), id);
-            unique_ptr_ScriptRunner::new_default_delete_ScriptRunner_0_ScriptRunner_ptr(p_1)
+            unique_ptr_ScriptRunner::new_165(p_1)
         };
         let _runner = rt::guard(&raw mut runner);
         {
             rt::temp!(t_4, unique_ptr_CoverageMap);
             *t_4.p() = CoverageMap::Create(id, error);
             let a_3 = t_4.live();
-            unique_ptr_CoverageMap::op_assign(&raw mut (*runner.op_arrow()).coverage_, a_3);
+            unique_ptr_CoverageMap::op_assign_unique_ptr_CoverageMap_ref(&raw mut (*runner.op_arrow()).coverage_, a_3);
         }
         if !(*runner.op_arrow()).coverage_.to_bool() {
-            return unique_ptr_ScriptRunner::new_default_delete_ScriptRunner_0_mutrtcvoid(std::ptr::null_mut::<
-                rt::c_void,
-            >());
+            return unique_ptr_ScriptRunner::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let mut watch = CoverageMap_Watch::new();
         let _watch = rt::guard(&raw mut watch);
-        vector_u32::__Cr_op_assign_vector_u32_ref_45721(&raw mut watch.edges, &raw const (*options).watch_edges);
+        vector_BigO::__Cr_op_assign_T_d372b(&raw mut watch.edges, &raw const (*options).watch_edges);
         watch.optimized = (*options).watch_optimized;
         CoverageMap::SetWatch(
             (*runner.op_arrow()).coverage_.op_arrow(),
@@ -59,12 +56,10 @@ impl ScriptRunner {
             );
             *t_7.p() = ReprlChild::Create(t_5.live(), error);
             let a_6 = t_7.live();
-            unique_ptr_ReprlChild::op_assign(&raw mut (*runner.op_arrow()).child_, a_6);
+            unique_ptr_ReprlChild::op_assign_unique_ptr_ReprlChild_ref(&raw mut (*runner.op_arrow()).child_, a_6);
         }
         if !(*runner.op_arrow()).child_.to_bool() {
-            return unique_ptr_ScriptRunner::new_default_delete_ScriptRunner_0_mutrtcvoid(std::ptr::null_mut::<
-                rt::c_void,
-            >());
+            return unique_ptr_ScriptRunner::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         unique_ptr_ScriptRunner::new(&raw mut runner)
     }
@@ -72,15 +67,15 @@ impl ScriptRunner {
     pub unsafe fn ctor(this: *mut Self, options: *mut TargetOptions, id: i32) {
         TargetOptions::redline_ctor_TargetOptions_ref_c0f63(&raw mut (*this).options_, options);
         (*this).id_ = id;
-        (*this).coverage_ = unique_ptr_CoverageMap::new_default_delete_CoverageMap_0();
-        (*this).child_ = unique_ptr_ReprlChild::new_default_delete_ReprlChild_0();
+        (*this).coverage_ = unique_ptr_CoverageMap::new_157();
+        (*this).child_ = unique_ptr_ReprlChild::new_157();
         (*this).stats_ = ScriptRunner_Stats::new();
         (*this).initialized_ = false;
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_ReprlChild::dtor(&raw mut (*this).child_);
-        unique_ptr_CoverageMap::dtor(&raw mut (*this).coverage_);
+        unique_ptr_ReprlChild::__Cr_dtor_f390d(&raw mut (*this).child_);
+        unique_ptr_CoverageMap::__Cr_dtor_28462(&raw mut (*this).coverage_);
         TargetOptions::dtor(&raw mut (*this).options_);
     }
 
@@ -94,7 +89,11 @@ impl ScriptRunner {
         let _execution = rt::guard(execution);
         if !ReprlChild::Execute(
             (*this).child_.op_arrow(),
-            string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: rt::EMPTY.as_ptr(),
+                __size_: 0,
+                _of: std::marker::PhantomData,
+            },
             (*this).options_.timeout_us,
             execution,
             error,
@@ -111,7 +110,7 @@ impl ScriptRunner {
                         OutcomeName((*execution).outcome),
                         (*execution).exit_code,
                         (*execution).signal,
-                        string::c_str(&raw const (*execution).stderr_output)
+                        string::__Cr_c_str_const_e0295(&raw const (*execution).stderr_output)
                     ),
                 );
                 string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
@@ -157,7 +156,7 @@ impl ScriptRunner {
 
     pub unsafe fn ExecuteWithRetry(
         this: *mut Self,
-        script: string_view,
+        script: basic_string_view<i8, char_traits_i8>,
         timeout_us: usize,
         execution: *mut Execution,
         error: *mut string,
@@ -174,7 +173,7 @@ impl ScriptRunner {
             log_level::kWarning,
             *kLog.p(),
             c"Script execution failed: %s. Retrying with a fresh target.".as_ptr(),
-            rt::va!(string::c_str(error)),
+            rt::va!(string::__Cr_c_str_const_e0295(error)),
         );
         usleep((100i32 * 1000) as u32);
         ReprlChild::Kill((*this).child_.op_arrow());
@@ -194,7 +193,7 @@ impl ScriptRunner {
 
     pub unsafe fn Run(
         this: *mut Self,
-        script: string_view,
+        script: basic_string_view<i8, char_traits_i8>,
         result: *mut ScriptRunner_Result_,
         error: *mut string,
     ) -> bool {
@@ -203,7 +202,7 @@ impl ScriptRunner {
 
     pub unsafe fn Run_usize(
         this: *mut Self,
-        script: string_view,
+        script: basic_string_view<i8, char_traits_i8>,
         timeout_us: usize,
         result: *mut ScriptRunner_Result_,
         error: *mut string,
@@ -221,9 +220,9 @@ impl ScriptRunner {
         (*result).edges_hit = CoverageMap::CountCurrentEdges((*this).coverage_.op_arrow());
         match (*result).execution.outcome {
             outcome::kSucceeded => {
-                rt::temp!(t_2, vector_u32);
+                rt::temp!(t_2, vector_BigO);
                 CoverageMap::EvaluateNewEdges(t_2.p(), (*this).coverage_.op_arrow());
-                vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut (*result).new_edges, t_2.live());
+                vector_BigO::__Cr_op_assign_T_3184f(&raw mut (*result).new_edges, t_2.live());
             }
             outcome::kCrashed => {
                 (*result).new_crash_edges = CoverageMap::EvaluateCrash((*this).coverage_.op_arrow());
@@ -236,7 +235,7 @@ impl ScriptRunner {
 
     pub unsafe fn RunWithoutEvaluation(
         this: *mut Self,
-        script: string_view,
+        script: basic_string_view<i8, char_traits_i8>,
         timeout_us: usize,
         execution: *mut Execution,
         error: *mut string,
@@ -274,7 +273,7 @@ pub struct ScriptRunner_Result_ {
     pub execution: Execution,
     // Edges that this execution reached for the first time (only filled for
     // successful executions).
-    pub new_edges: vector_u32,
+    pub new_edges: vector_BigO,
     // For crashes: whether the crash reached edges no earlier crash reached.
     pub new_crash_edges: bool,
     // Number of edges set in the bitmap by this execution, whatever the
@@ -291,7 +290,7 @@ impl ScriptRunner_Result_ {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         Execution::ctor(&raw mut (*this).execution);
-        (*this).new_edges = vector_u32::new();
+        (*this).new_edges = vector_BigO::new();
         (*this).new_crash_edges = false;
         (*this).edges_hit = 0;
     }
@@ -299,7 +298,7 @@ impl ScriptRunner_Result_ {
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
         Execution::op_assign(&raw mut (*this).execution, &raw mut (*p1).execution);
-        vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut (*this).new_edges, &raw mut (*p1).new_edges);
+        vector_BigO::__Cr_op_assign_T_3184f(&raw mut (*this).new_edges, &raw mut (*p1).new_edges);
         (*this).new_crash_edges = (*p1).new_crash_edges;
         (*this).edges_hit = (*p1).edges_hit;
         this
@@ -307,7 +306,7 @@ impl ScriptRunner_Result_ {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_u32::dtor(&raw mut (*this).new_edges);
+        vector_BigO::__Cr_dtor_6810b(&raw mut (*this).new_edges);
         Execution::dtor(&raw mut (*this).execution);
     }
 }
@@ -341,10 +340,10 @@ impl ScriptRunner_Stats {
 
 impl ScriptRunner {
     #[inline]
-    pub unsafe fn coverage(this: *mut Self) -> *mut CoverageMap { (*this).coverage_.op_deref_CoverageMap_ptr_0() }
+    pub unsafe fn coverage(this: *mut Self) -> *mut CoverageMap { (*this).coverage_.op_deref() }
 
     #[inline]
-    pub unsafe fn child(this: *mut Self) -> *mut ReprlChild { (*this).child_.op_deref_ReprlChild_ptr_0() }
+    pub unsafe fn child(this: *mut Self) -> *mut ReprlChild { (*this).child_.op_deref() }
 
     #[inline]
     pub unsafe fn options(this: *const Self) -> *const TargetOptions { &raw const (*this).options_ }

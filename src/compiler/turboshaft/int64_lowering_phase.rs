@@ -4,7 +4,8 @@
 //
 // From src/compiler/turboshaft/int64-lowering-phase.cc, src/compiler/turboshaft/int64-lowering-phase.h
 
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::zone::zone::Zone;
@@ -26,7 +27,11 @@ impl Int64LoweringPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftInt64Lowering".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftInt64Lowering".as_ptr(), __size_: 23 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftInt64Lowering".as_ptr(),
+            __size_: 23,
+            _of: std::marker::PhantomData,
+        }
     }
 }

@@ -4,17 +4,15 @@
 //
 // From test/unittests/api/v8-memory-span-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::src::copies::lib::__vector::vector::vector_i32;
-use crate::src::copies::lib::array::array_i32_10;
-use crate::src::copies::lib::initializer_list::initializer_list_i32;
-use crate::src::copies::lib::span::span_i32;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_1a0d, make_unique_1c4f, make_unique_7a79, make_unique_9899, unique_ptr_136e, unique_ptr_2494,
-    unique_ptr_5699, unique_ptr_64a9,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_136e, unique_ptr_2494, unique_ptr_5699, unique_ptr_64a9,
 };
-use crate::test_::unittests::copies::lib::array::array_i32_0;
+use crate::lib::__vector::vector::vector_i32;
+use crate::lib::array::{__Cr_array_389e5, __Cr_array_b7f31};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::string::string;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -22,7 +20,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -69,18 +67,18 @@ impl MemorySpanTest_Simple_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(v, vector_i32);
-        vector_i32::ctor_initializer_list_i32(
+        vector_i32::__Cr_ctor_T_494ed(
             v,
-            initializer_list_i32 {
+            initializer_list::<i32> {
                 __begin_: &[1i32, 2, 3, 4, 5, 6, 7, 8, 9, 10] as *const [i32; 10] as *const i32,
                 __size_: 10,
             },
         );
         let _v = rt::guard(v);
-        let span = span_i32::new_7c8f(vector_i32::begin(v), vector_i32::end(v));
+        let span = __Cr_span_af3c9::<i32, *mut i32>::new_7c8f(vector_i32::begin(v), vector_i32::end(v));
         let mut count: i32 = 0;
         let mut sum: i32 = 0;
-        for i in rt::values(span.begin().__i_, span.end().__i_) {
+        for i in rt::values(span.begin().__i_, span.__Cr_end_const_0c91f().__i_) {
             count = count.wrapping_add(1);
             sum = sum.wrapping_add(i);
         }
@@ -137,7 +135,7 @@ pub unsafe fn start_MemorySpanTest_Simple_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2494);
-        string::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Simple".as_ptr(),
@@ -150,7 +148,7 @@ pub unsafe fn start_MemorySpanTest_Simple_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -159,16 +157,19 @@ pub unsafe fn start_MemorySpanTest_Simple_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
                 17,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
                 17,
             ),
             unique_ptr_2494::release({
-                *t_4.p() = make_unique_9899();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemorySpanTest_Simple_Test>>(TestFactoryImpl::<
+                    MemorySpanTest_Simple_Test,
+                >::internal_new_5f36a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -224,9 +225,12 @@ impl MemorySpanTest_Empty_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut empty = vector_i32::new();
         let _empty = rt::guard(&raw mut empty);
-        let span = span_i32::new_7c8f(vector_i32::begin(&raw mut empty), vector_i32::end(&raw mut empty));
+        let span = __Cr_span_af3c9::<i32, *mut i32>::new_7c8f(
+            vector_i32::begin(&raw mut empty),
+            vector_i32::end(&raw mut empty),
+        );
         let mut count: i32 = 0;
-        for i in rt::values(span.begin().__i_, span.end().__i_) {
+        for i in rt::values(span.begin().__i_, span.__Cr_end_const_0c91f().__i_) {
             count = count.wrapping_add(1);
         }
         {
@@ -261,7 +265,7 @@ pub unsafe fn start_MemorySpanTest_Empty_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_64a9);
-        string::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -274,7 +278,7 @@ pub unsafe fn start_MemorySpanTest_Empty_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -283,16 +287,19 @@ pub unsafe fn start_MemorySpanTest_Empty_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
                 31,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
                 31,
             ),
             unique_ptr_64a9::release({
-                *t_4.p() = make_unique_1a0d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemorySpanTest_Empty_Test>>(TestFactoryImpl::<
+                    MemorySpanTest_Empty_Test,
+                >::internal_new_5752a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -348,10 +355,13 @@ impl MemorySpanTest_Reserved_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut ready = vector_i32::new();
         let _ready = rt::guard(&raw mut ready);
-        vector_i32::reserve(&raw mut ready, 10);
-        let span = span_i32::new_7c8f(vector_i32::begin(&raw mut ready), vector_i32::end(&raw mut ready));
+        vector_i32::__Cr_reserve_usize_4df19(&raw mut ready, 10);
+        let span = __Cr_span_af3c9::<i32, *mut i32>::new_7c8f(
+            vector_i32::begin(&raw mut ready),
+            vector_i32::end(&raw mut ready),
+        );
         let mut count: i32 = 0;
-        for i in rt::values(span.begin().__i_, span.end().__i_) {
+        for i in rt::values(span.begin().__i_, span.__Cr_end_const_0c91f().__i_) {
             count = count.wrapping_add(1);
         }
         {
@@ -386,7 +396,7 @@ pub unsafe fn start_MemorySpanTest_Reserved_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_136e);
-        string::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Reserved".as_ptr(),
@@ -399,7 +409,7 @@ pub unsafe fn start_MemorySpanTest_Reserved_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -408,16 +418,19 @@ pub unsafe fn start_MemorySpanTest_Reserved_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
                 43,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
                 43,
             ),
             unique_ptr_136e::release({
-                *t_4.p() = make_unique_1c4f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemorySpanTest_Reserved_Test>>(TestFactoryImpl::<
+                    MemorySpanTest_Reserved_Test,
+                >::internal_new_fd199(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -477,23 +490,23 @@ impl MemorySpanTest_ImplicitConversions_Test {
             let mut a: [i32; 10] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
             MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda::call(
                 &raw const test,
-                &span_i32::new_10(&raw mut a),
+                &__Cr_span_af3c9::<i32, *mut i32>::__Cr_new_T_452_e3f5f::<10>(&raw mut a),
                 10,
                 55,
             );
         }
-        let mut a = array_i32_10 { __elems_: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] };
+        let mut a = __Cr_array_b7f31::<i32, 10> { __elems_: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] };
         MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda::call(
             &raw const test,
-            &span_i32::new_i32_10(&raw mut a),
+            &__Cr_span_af3c9::<i32, *mut i32>::__Cr_new_T_456_04e8d::<10>(&raw mut a),
             10,
             55,
         );
         {
             rt::local!(v, vector_i32);
-            vector_i32::ctor_initializer_list_i32(
+            vector_i32::__Cr_ctor_T_494ed(
                 v,
-                initializer_list_i32 {
+                initializer_list::<i32> {
                     __begin_: &[1i32, 2, 3, 4, 5, 6, 7, 8, 9, 10] as *const [i32; 10] as *const i32,
                     __size_: 10,
                 },
@@ -501,16 +514,16 @@ impl MemorySpanTest_ImplicitConversions_Test {
             let _v = rt::guard(v);
             MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda::call(
                 &raw const test,
-                &span_i32::new_vector_i32_ref(v),
+                &__Cr_span_af3c9::<i32, *mut i32>::new_vector_i32_ref(v),
                 10,
                 55,
             );
         }
         {
-            let mut empty = rt::room!(array_i32_0);
+            let mut empty = rt::room!(__Cr_array_389e5<i32, 4>);
             MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda::call(
                 &raw const test,
-                &span_i32::new_i32_0(&raw mut empty),
+                &__Cr_span_af3c9::<i32, *mut i32>::new_i32_0(&raw mut empty),
                 0,
                 0,
             );
@@ -520,7 +533,7 @@ impl MemorySpanTest_ImplicitConversions_Test {
             let _empty = rt::guard(&raw mut empty);
             MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda::call(
                 &raw const test,
-                &span_i32::new_vector_i32_ref(&raw mut empty),
+                &__Cr_span_af3c9::<i32, *mut i32>::new_vector_i32_ref(&raw mut empty),
                 0,
                 0,
             );
@@ -528,10 +541,10 @@ impl MemorySpanTest_ImplicitConversions_Test {
         {
             let mut ready = vector_i32::new();
             let _ready = rt::guard(&raw mut ready);
-            vector_i32::reserve(&raw mut ready, 10);
+            vector_i32::__Cr_reserve_usize_4df19(&raw mut ready, 10);
             MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda::call(
                 &raw const test,
-                &span_i32::new_vector_i32_ref(&raw mut ready),
+                &__Cr_span_af3c9::<i32, *mut i32>::new_vector_i32_ref(&raw mut ready),
                 0,
                 0,
             );
@@ -542,47 +555,50 @@ impl MemorySpanTest_ImplicitConversions_Test {
 pub static MemorySpanTest_ImplicitConversions_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_MemorySpanTest_ImplicitConversions_Test_test_info_() {
-    *MemorySpanTest_ImplicitConversions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5699);
-        string::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ImplicitConversions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *MemorySpanTest_ImplicitConversions_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_5699);
+            string::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"ImplicitConversions".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        56,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
                     56,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
-                56,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
-                56,
-            ),
-            unique_ptr_5699::release({
-                *t_4.p() = make_unique_7a79();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
+                    56,
+                ),
+                unique_ptr_5699::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemorySpanTest_ImplicitConversions_Test>>(
+                        TestFactoryImpl::<MemorySpanTest_ImplicitConversions_Test>::internal_new_a6458(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl MemorySpanTest_ImplicitConversions_Test {
@@ -598,10 +614,15 @@ pub struct MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda {
 
 impl MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, span: *const span_i32, expected_count: i32, expected_sum: i32) {
+    pub unsafe fn call(
+        this: *const Self,
+        span: *const __Cr_span_af3c9<i32, *mut i32>,
+        expected_count: i32,
+        expected_sum: i32,
+    ) {
         let mut count: i32 = 0;
         let mut sum: i32 = 0;
-        for i in rt::values((*span).begin().__i_, (*span).end().__i_) {
+        for i in rt::values((*span).begin().__i_, (*span).__Cr_end_const_0c91f().__i_) {
             count = count.wrapping_add(1);
             sum = sum.wrapping_add(i);
         }

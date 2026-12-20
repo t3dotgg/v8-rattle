@@ -4,18 +4,25 @@
 //
 // From src/base/logging.h
 
-use crate::src::base::strong_alias::{GCEpoch, op_eq};
-use crate::src::codegen::tnode::{TNode_FixedArrayBase, TNode_IntPtrT};
+use crate::opaque::GCEpochTag;
+use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_53011};
+use crate::src::codegen::tnode::{IntPtrT, TNode};
 use crate::src::codegen::x64::register_x64::Register;
+use crate::src::objects::fixed_array_base::FixedArrayBase;
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_GCEpoch_ref_GCEpoch_ref(lhs: GCEpoch, rhs: GCEpoch) -> bool { op_eq(lhs, rhs) }
+pub unsafe fn CmpEQImpl_GCEpoch_ref_GCEpoch_ref(
+    lhs: StrongAlias<GCEpochTag, u32>,
+    rhs: StrongAlias<GCEpochTag, u32>,
+) -> bool {
+    base_op_eq_T_T_53011::<GCEpochTag>(lhs, rhs)
+}
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_Register_ref_Register_ref(lhs: Register, rhs: Register) -> bool { lhs.base.op_eq(rhs.base) }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_1862(lhs: TNode_FixedArrayBase, rhs: TNode_IntPtrT) -> bool {
+pub unsafe fn CmpEQImpl_1862(lhs: TNode<FixedArrayBase>, rhs: TNode<IntPtrT>) -> bool {
     lhs.to_Node_ptr() == rhs.to_Node_ptr()
 }
 

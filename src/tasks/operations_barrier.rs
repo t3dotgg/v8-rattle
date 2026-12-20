@@ -5,11 +5,11 @@
 // From src/tasks/operations-barrier.cc, src/tasks/operations-barrier.h
 
 use crate::src::base::platform::condition_variable::ConditionVariable;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 
 impl OperationsBarrier {
     pub unsafe fn TryLock(ret: *mut OperationsBarrier_Token, this: *mut Self) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if (*this).cancelled_ {
             *ret = OperationsBarrier_Token::new();
             return;
@@ -19,7 +19,7 @@ impl OperationsBarrier {
     }
 
     pub unsafe fn CancelAndWait(this: *mut Self) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         (*this).cancelled_ = true;
         while (*this).operations_count_ > 0 {
             ConditionVariable::Wait(&raw mut (*this).release_condition_, &raw mut (*this).mutex_);
@@ -27,7 +27,7 @@ impl OperationsBarrier {
     }
 
     pub unsafe fn Release(this: *mut Self) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         (*this).operations_count_ = (*this).operations_count_.wrapping_sub(1);
         if (*this).operations_count_ == 0 && (*this).cancelled_ {
             ConditionVariable::NotifyOne(&raw mut (*this).release_condition_);

@@ -4,12 +4,13 @@
 //
 // From src/compiler/node-observer.cc, src/compiler/node-observer.h
 
-use crate::lib::__atomic::atomic::{__atomic_base_bool_0, atomic_bool};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__tree::{__tree_iterator_f943, __tree_node_3baf};
+use crate::lib::map::{__Cr_op_eq_T_T_414b9, __map_iterator, map_u32_7b37};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::lib::map::{__Cr___map_iterator_1e81_41e81, map_u32_7b37, op_eq___map_iterator_1e81_ref};
 use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_containers::ZoneMap_u32_NodeObservation_ptr;
 
@@ -22,13 +23,13 @@ impl ObservableNodeState {
 }
 
 impl ObserveNodeManager {
-    pub unsafe fn StartObserving(this: *mut Self, mut node: *mut Node, mut observer: *mut NodeObserver) {
+    pub unsafe fn StartObserving(this: *mut Self, node: *mut Node, observer: *mut NodeObserver) {
         NodeObserver::set_has_observed_changes(observer);
         let observation: NodeObserver_Observation =
             ((**(observer as *const *const NodeObserver_vtable)).OnNodeCreated)(observer, node);
         if observation == node_observer_observation::kContinue {
-            *map_u32_7b37::op_index(&raw mut (*this).observations_.base, &mut Node::id(node)) =
-                Zone::New_NodeObservation_358d((*this).zone_, &raw mut observer, &raw mut node, &raw mut (*this).zone_);
+            *map_u32_7b37::__Cr_op_index_u32_ref_b0cd2(&raw mut (*this).observations_.base, &mut Node::id(node)) =
+                Zone::New_NodeObservation((*this).zone_, observer, node, (*this).zone_);
         }
     }
 
@@ -38,13 +39,16 @@ impl ObserveNodeManager {
         old_node: *const Node,
         new_node: *const Node,
     ) {
-        let it = map_u32_7b37::find(&raw mut (*this).observations_.base, &Node::id(old_node));
-        if op_eq___map_iterator_1e81_ref(it, map_u32_7b37::end(&raw mut (*this).observations_.base)) {
+        let it = map_u32_7b37::__Cr_find_u32_ref_f8be5(&raw mut (*this).observations_.base, &Node::id(old_node));
+        if __Cr_op_eq_T_T_414b9::<u32, *mut NodeObservation, __tree_node_3baf>(
+            it,
+            map_u32_7b37::end(&raw mut (*this).observations_.base),
+        ) {
             return;
         }
         rt::local!(new_state, ObservableNodeState);
         ObservableNodeState::ctor(new_state, new_node, (*this).zone_);
-        let observation = (*__Cr___map_iterator_1e81_41e81::op_arrow(&raw const it)).second;
+        let observation = (*__map_iterator::<__tree_iterator_f943>::__Cr_op_arrow_const_f7497(&raw const it)).second;
         if op_eq(&raw const (*observation).state, new_state) {
             return;
         }
@@ -55,10 +59,11 @@ impl ObserveNodeManager {
             (*observation).observer, reducer_name, new_node, &raw const old_state
         );
         if result == node_observer_observation::kStop {
-            map_u32_7b37::erase(&raw mut (*this).observations_.base, &Node::id(old_node));
+            map_u32_7b37::__Cr_erase_u32_ref_d4a4b(&raw mut (*this).observations_.base, &Node::id(old_node));
         } else if old_node != new_node {
-            map_u32_7b37::erase(&raw mut (*this).observations_.base, &Node::id(old_node));
-            *map_u32_7b37::op_index(&raw mut (*this).observations_.base, &mut Node::id(new_node)) = observation;
+            map_u32_7b37::__Cr_erase_u32_ref_d4a4b(&raw mut (*this).observations_.base, &Node::id(old_node));
+            *map_u32_7b37::__Cr_op_index_u32_ref_b0cd2(&raw mut (*this).observations_.base, &mut Node::id(new_node)) =
+                observation;
         }
     }
 }
@@ -106,7 +111,7 @@ pub struct NodeObserver_vtable {
 #[derive(Clone, Copy)]
 pub struct NodeObserver {
     pub vptr: *const rt::Table,
-    pub has_observed_changes_: atomic_bool,
+    pub has_observed_changes_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
 }
 
 pub static NodeObserver_VTABLE: rt::Const<(rt::VTable<NodeObserver_vtable>,)> = rt::Const::new((rt::VTable {
@@ -134,7 +139,7 @@ impl NodeObserver {
     pub unsafe fn new() -> Self {
         Self {
             vptr: &raw const NodeObserver_VTABLE.0.0.slots as *const rt::Table,
-            has_observed_changes_: atomic_bool::new_bool(false),
+            has_observed_changes_: __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false),
         }
     }
 
@@ -155,7 +160,7 @@ impl NodeObserver {
 
     #[inline]
     pub unsafe fn set_has_observed_changes(this: *mut Self) {
-        atomic_bool::op_assign(&raw mut (*this).has_observed_changes_, true);
+        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*this).has_observed_changes_, true);
     }
 
     #[inline]

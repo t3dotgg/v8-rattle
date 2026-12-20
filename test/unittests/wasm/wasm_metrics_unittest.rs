@@ -6,10 +6,9 @@
 
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{HandleScope, MaybeLocal_ObjectTemplate, MaybeLocal_Value};
+use crate::include::v8_local_handle::{HandleScope, MaybeLocal};
 use crate::include::v8_metrics::{
-    GarbageCollectionFullCycle, GarbageCollectionFullMainThreadBatchedIncrementalMark,
-    GarbageCollectionFullMainThreadBatchedIncrementalSweep, GarbageCollectionFullMainThreadIncrementalMark,
+    GarbageCollectionBatchedEvents, GarbageCollectionFullCycle, GarbageCollectionFullMainThreadIncrementalMark,
     GarbageCollectionFullMainThreadIncrementalSweep, GarbageCollectionYoungCycle, Recorder, Recorder_ContextId,
     WasmModuleCompiled, WasmModuleDecoded, WasmModuleInstantiated, WasmModulesPerIsolate,
 };
@@ -22,75 +21,68 @@ use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::{
-    __Cr_shared_ptr_Recorder_1edf9, shared_ptr_CompilationResultResolver, shared_ptr_TaskRunner,
+use crate::include::v8_template::ObjectTemplate;
+use crate::include::v8_value::Value;
+use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator_348c};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_Task_abff1, make_unique_T_712, unique_ptr_25f2, unique_ptr_74d9,
+    unique_ptr_9fa1, unique_ptr_IdleTask, unique_ptr_InstantiationResultResolver, unique_ptr_JobHandle,
+    unique_ptr_ScopedBlockingCall, unique_ptr_ScopedBoostablePriority,
 };
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_WasmModuleCompiled, vector_WasmModuleDecoded, vector_WasmModuleInstantiated};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::queue::queue_unique_ptr_Task;
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::logging::{CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal};
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_set::__Cr_unordered_set_MockJobHandle_ptr_7b2e9;
+use crate::src::base::logging::{CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_100d3};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::time::ThreadTicks;
-use crate::src::base::unique_array::{UniqueArray_const_u8, UniqueArray_u8, UniqueCopyOf_ZoneBuffer};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_ZoneBuffer};
 use crate::src::builtins::copies::src::base::logging::CmpLEImpl_i32_isize;
 use crate::src::copies::base::logging::CmpLTImpl_i32_usize;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_Task_abff1, unique_ptr_IdleTask,
-    unique_ptr_InstantiationResultResolver, unique_ptr_JobHandle, unique_ptr_ScopedBlockingCall,
-    unique_ptr_ScopedBoostablePriority,
-};
-use crate::src::copies::lib::initializer_list::initializer_list_const_u8;
-use crate::src::copies::lib::queue::queue_unique_ptr_Task;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle_JSAny, DirectHandle_String_, DirectHandle_WasmInstanceObject, DirectHandle_WasmModuleObject,
-};
-use crate::src::handles::maybe_handles::MaybeDirectHandle_JSReceiver;
+use crate::src::handles::handles::DirectHandle;
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::init::v8::V8;
 use crate::src::libplatform::default_platform::NewDefaultJobHandle;
-use crate::src::objects::managed::CppGCManaged_NativeModule_Ptr;
+use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::managed::CppGCManaged_Ptr;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::String_;
+use crate::src::objects::union::JSAny;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_engine::{CompilationResultResolver, GetWasmEngine, InstantiationResultResolver, WasmEngine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module_builder::{WasmFunctionBuilder, WasmModuleBuilder, ZoneBuffer};
-use crate::src::wasm::wasm_objects::WasmModuleObject;
+use crate::src::wasm::wasm_objects::{WasmInstanceObject, WasmModuleObject};
 use crate::src::wasm::wasm_opcodes::{kExprEnd, kExprI32Const};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-use crate::test_::common::flag_utils::FlagScope_bool;
+use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::wasm::test_signatures::TestSignatures;
-use crate::test_::unittests::copies::lib::__hash_table::{__hash_const_iterator_348c, op_ne___hash_const_iterator_348c_ref};
 use crate::test_::unittests::copies::lib::__memory::shared_ptr::{
-    __Cr_make_shared_MockTaskRunner_0_684_9262b, __Cr_shared_ptr_MockTaskRunner_6fa75,
-    make_shared_CompileResolver_d169, make_shared_MetricsRecorder_0, shared_ptr_CompileResolver,
+    __Cr_make_shared_MockTaskRunner_0_684_9262b, make_shared_CompileResolver_d169, make_shared_MetricsRecorder_0,
 };
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_1a07, make_unique_7d5d, make_unique_MockJobHandle_9a0c, make_unique_b8e0, make_unique_faef,
-    unique_ptr_25f2, unique_ptr_74d9, unique_ptr_9fa1,
-};
-use crate::test_::unittests::copies::lib::__vector::vector::{
-    vector_WasmModuleCompiled, vector_WasmModuleDecoded, vector_WasmModuleInstantiated,
-};
+use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_MockJobHandle_9a0c;
 use crate::test_::unittests::copies::lib::source_location::{
     __Cr_source_location___impl_value_48877, __Cr_source_location___impl_value_9d921,
     __Cr_source_location___impl_value_aec96, __Cr_source_location___impl_value_b7d7f,
     __Cr_source_location___impl_value_ea66f,
 };
-use crate::test_::unittests::copies::lib::unordered_set::__Cr_unordered_set_MockJobHandle_ptr_7b2e9;
-use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_FlagValue_bool_ref_bool, CmpEQImpl_d7d9};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_1dd7, SuiteApiResolver_8af0,
-};
-use crate::test_::unittests::test_utils::{TestWithPlatform, WithIsolateScopeMixin_1900};
-use crate::test_::unittests::wasm::wasm_runner::WasmUninitializedTestBase;
+use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_FlagValue_bool_ref_bool;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_1dd7;
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithIsolateScopeMixin_1900};
+use crate::test_::unittests::wasm::wasm_runner::WithWasmTrapHandlerMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -99,8 +91,8 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 pub struct MockPlatform {
     pub base: Platform,
     pub default_platform_: *mut Platform,
-    pub no_memory_reducer_: FlagScope_bool,
-    pub task_runner_: __Cr_shared_ptr_MockTaskRunner_6fa75,
+    pub no_memory_reducer_: FlagScope<bool>,
+    pub task_runner_: shared_ptr<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner>,
     pub job_handles_: __Cr_unordered_set_MockJobHandle_ptr_7b2e9,
 }
 
@@ -114,7 +106,8 @@ pub struct MockPlatform_vtable {
     pub GetZeroSegmentSize: unsafe fn(*mut MockPlatform) -> usize,
     pub OnCriticalMemoryPressure: unsafe fn(*mut MockPlatform),
     pub NumberOfWorkerThreads: unsafe fn(*mut MockPlatform) -> i32,
-    pub GetForegroundTaskRunner: unsafe fn(*mut MockPlatform, *mut Isolate, TaskPriority) -> shared_ptr_TaskRunner,
+    pub GetForegroundTaskRunner:
+        unsafe fn(*mut MockPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut MockPlatform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut MockPlatform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut MockPlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,
@@ -178,7 +171,11 @@ impl MockPlatform {
         *(this as *mut Platform) = Platform::new();
         (*this).base.vptr = &raw const MockPlatform_VTABLE.0.0.slots as *const rt::Table;
         (*this).default_platform_ = default_platform;
-        FlagScope_bool::ctor(&raw mut (*this).no_memory_reducer_, &raw mut (*v8_flags.p()).memory_reducer, false);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            &raw mut (*this).no_memory_reducer_,
+            &raw mut (*v8_flags.p()).memory_reducer,
+            false,
+        );
         (*this).task_runner_ = __Cr_make_shared_MockTaskRunner_0_684_9262b();
         (*this).job_handles_ = __Cr_unordered_set_MockJobHandle_ptr_7b2e9::new();
         rt::check!(!(*this).default_platform_.is_null(), V8_Fatal, c"(default_platform_) != nullptr");
@@ -187,9 +184,9 @@ impl MockPlatform {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        let mut begin_1 = __Cr_unordered_set_MockJobHandle_ptr_7b2e9::begin(&raw mut (*this).job_handles_);
-        let end_1 = __Cr_unordered_set_MockJobHandle_ptr_7b2e9::end(&raw mut (*this).job_handles_);
-        while op_ne___hash_const_iterator_348c_ref(begin_1, end_1) {
+        let mut begin_1 = __Cr_unordered_set_MockJobHandle_ptr_7b2e9::__Cr_begin_aca29(&raw mut (*this).job_handles_);
+        let end_1 = __Cr_unordered_set_MockJobHandle_ptr_7b2e9::__Cr_end_58833(&raw mut (*this).job_handles_);
+        while __Cr_op_ne_T_T_abc4b::<*mut MockPlatform_MockJobHandle, *mut MockPlatform_MockJobHandle>(begin_1, end_1) {
             let job_handle = *begin_1.op_deref();
             MockPlatform_MockJobHandle::ResetPlatform(job_handle);
             __hash_const_iterator_348c::op_inc(&raw mut begin_1);
@@ -197,9 +194,11 @@ impl MockPlatform {
         if V8::GetCurrentPlatform() == this as *mut Platform {
             V8::SetPlatformForTesting((*this).default_platform_);
         }
-        __Cr_unordered_set_MockJobHandle_ptr_7b2e9::dtor(&raw mut (*this).job_handles_);
-        __Cr_shared_ptr_MockTaskRunner_6fa75::dtor(&raw mut (*this).task_runner_);
-        FlagScope_bool::dtor(&raw mut (*this).no_memory_reducer_);
+        __Cr_unordered_set_MockJobHandle_ptr_7b2e9::__Cr_dtor_eee2f(&raw mut (*this).job_handles_);
+        shared_ptr::<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner>::dtor(
+            &raw mut (*this).task_runner_,
+        );
+        FlagScope::<bool>::internal_dtor_04877(&raw mut (*this).no_memory_reducer_);
         Platform::dtor(this as *mut Platform);
     }
 
@@ -239,8 +238,11 @@ impl MockPlatform {
         let _orig_job_handle = rt::guard(&raw mut orig_job_handle);
         let mut job_handle = make_unique_MockJobHandle_9a0c(&raw mut orig_job_handle, &mut { this });
         let _job_handle = rt::guard(&raw mut job_handle);
-        __Cr_unordered_set_MockJobHandle_ptr_7b2e9::insert(&raw mut (*this).job_handles_, &mut job_handle.get());
-        unique_ptr_JobHandle::new_MockJobHandle_0b2a(&raw mut job_handle)
+        __Cr_unordered_set_MockJobHandle_ptr_7b2e9::__Cr_insert_T_f7975(
+            &raw mut (*this).job_handles_,
+            &mut job_handle.get(),
+        );
+        unique_ptr_JobHandle::__Cr_new_T_192_5224d::<MockPlatform_MockJobHandle>(&raw mut job_handle)
     }
 
     #[inline]
@@ -248,8 +250,10 @@ impl MockPlatform {
         this: *mut Self,
         isolate: *mut Isolate,
         p2: TaskPriority,
-    ) -> shared_ptr_TaskRunner {
-        shared_ptr_TaskRunner::__Cr_new_MockTaskRunner_0_shared_ptr_MockTaskRunner_ref_407_c02d4((*this).task_runner_)
+    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
+        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_407_d4e4d::<MockPlatform_MockTaskRunner>(
+            (*this).task_runner_,
+        )
     }
 
     #[inline]
@@ -386,7 +390,7 @@ impl MockPlatform_MockTaskRunner {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        queue_unique_ptr_Task::dtor(&raw mut (*this).tasks_);
+        queue_unique_ptr_Task::__Cr_dtor_85011(&raw mut (*this).tasks_);
         Mutex::dtor(&raw mut (*this).tasks_lock_);
         TaskRunner::dtor(this as *mut TaskRunner);
     }
@@ -394,8 +398,8 @@ impl MockPlatform_MockTaskRunner {
     #[inline]
     pub unsafe fn PostTaskImpl(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1, location: *const SourceLocation) {
         let _task = rt::guard(&raw mut task);
-        let _lock_scope = rt::scoped(MutexGuard::new(&raw mut (*this).tasks_lock_));
-        queue_unique_ptr_Task::push(&raw mut (*this).tasks_, &raw mut task);
+        let _lock_scope = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).tasks_lock_));
+        queue_unique_ptr_Task::__Cr_push_T_ea41d(&raw mut (*this).tasks_, &raw mut task);
     }
 
     #[inline]
@@ -463,16 +467,17 @@ impl MockPlatform_MockTaskRunner {
         let _tasks = rt::guard(&raw mut tasks);
         loop {
             {
-                let _lock_scope = rt::scoped(MutexGuard::new(&raw mut (*this).tasks_lock_));
+                let _lock_scope = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).tasks_lock_));
                 queue_unique_ptr_Task::swap(&raw mut tasks, &raw mut (*this).tasks_);
             }
-            if queue_unique_ptr_Task::empty(&raw const tasks) {
+            if queue_unique_ptr_Task::__Cr_empty_const_db18b(&raw const tasks) {
                 break;
             }
-            while !queue_unique_ptr_Task::empty(&raw const tasks) {
-                let mut task = __Cr_unique_ptr_Task_abff1::new(queue_unique_ptr_Task::front(&raw mut tasks));
+            while !queue_unique_ptr_Task::__Cr_empty_const_db18b(&raw const tasks) {
+                let mut task =
+                    __Cr_unique_ptr_Task_abff1::new(queue_unique_ptr_Task::__Cr_front_b235f::<64>(&raw mut tasks));
                 let _task = rt::guard(&raw mut task);
-                queue_unique_ptr_Task::pop(&raw mut tasks);
+                queue_unique_ptr_Task::__Cr_pop_27120(&raw mut tasks);
                 let this_1 = task.op_arrow();
                 ((**(this_1 as *const *const Task_vtable)).Run)(this_1);
             }
@@ -541,9 +546,12 @@ impl MockPlatform_MockJobHandle {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const MockPlatform_MockJobHandle_VTABLE.0.0.slots as *const rt::Table;
         if !(*this).platform_.is_null() {
-            __Cr_unordered_set_MockJobHandle_ptr_7b2e9::erase(&raw mut (*(*this).platform_).job_handles_, &{ this });
+            __Cr_unordered_set_MockJobHandle_ptr_7b2e9::__Cr_erase_T_df66b(
+                &raw mut (*(*this).platform_).job_handles_,
+                &{ this },
+            );
         }
-        unique_ptr_JobHandle::dtor(&raw mut (*this).orig_handle_);
+        unique_ptr_JobHandle::__Cr_dtor_1a1d1(&raw mut (*this).orig_handle_);
         JobHandle::dtor(this as *mut JobHandle);
     }
 
@@ -652,20 +660,22 @@ impl InstantiateResolver {
     }
 
     #[inline]
-    pub unsafe fn OnInstantiationSucceeded(this: *mut Self, instance: DirectHandle_WasmInstanceObject) {
+    pub unsafe fn OnInstantiationSucceeded(this: *mut Self, instance: DirectHandle<WasmInstanceObject>) {
         *(*this).status_ = compilation_status::kFinished;
     }
 
     #[inline]
-    pub unsafe fn OnInstantiationFailed(this: *mut Self, error_reason: DirectHandle_JSAny) {
+    pub unsafe fn OnInstantiationFailed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
         *(*this).status_ = compilation_status::kFailed;
-        let str_: DirectHandle_String_ =
-            Object::ToString_JSAny_DirectHandle((*this).isolate_, error_reason).ToHandleChecked();
+        let str_ = Object::ToString_JSAny_DirectHandle((*this).isolate_, error_reason).ToHandleChecked();
         string::assign(
             (*this).error_message_,
-            rt::scoped(String_::ToCString(str_.op_arrow().op_arrow().op_arrow(), std::ptr::null_mut::<usize>()))
-                .0
-                .get(),
+            rt::scoped(String_::ToCString(
+                str_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                std::ptr::null_mut::<usize>(),
+            ))
+            .0
+            .get(),
         );
     }
 }
@@ -686,7 +696,7 @@ pub struct CompileResolver {
     pub status_: *mut CompilationStatus,
     pub error_message_: *mut string,
     pub isolate_: *mut crate::src::execution::isolate::Isolate,
-    pub native_module_: *mut CppGCManaged_NativeModule_Ptr,
+    pub native_module_: *mut CppGCManaged_Ptr<NativeModule>,
 }
 
 pub static CompileResolver_VTABLE: rt::Const<(rt::VTable<CompileResolver_vtable>,)> = rt::Const::new((rt::VTable {
@@ -712,7 +722,7 @@ impl CompileResolver {
         status: *mut CompilationStatus,
         error_message: *mut string,
         isolate: *mut crate::src::execution::isolate::Isolate,
-        native_module: *mut CppGCManaged_NativeModule_Ptr,
+        native_module: *mut CppGCManaged_Ptr<NativeModule>,
     ) -> Self {
         let mut this = Self {
             base: CompilationResultResolver::new(),
@@ -726,34 +736,44 @@ impl CompileResolver {
     }
 
     #[inline]
-    pub unsafe fn OnCompilationSucceeded(this: *mut Self, module: DirectHandle_WasmModuleObject) {
+    pub unsafe fn OnCompilationSucceeded(this: *mut Self, module: DirectHandle<WasmModuleObject>) {
         if !module.is_null() {
-            CppGCManaged_NativeModule_Ptr::op_assign(
+            CppGCManaged_Ptr::<NativeModule>::op_assign(
                 (*this).native_module_,
-                &mut rt::scoped(WasmModuleObject::native_module(module.op_arrow().op_arrow().op_arrow())).0,
+                &mut rt::scoped(WasmModuleObject::native_module(
+                    module.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ))
+                .0,
             );
             WasmEngine::AsyncInstantiate(
                 GetWasmEngine(),
                 (*this).isolate_,
-                unique_ptr_InstantiationResultResolver::new_4cfa(
-                    &mut rt::scoped(make_unique_1a07((*this).isolate_, (*this).status_, (*this).error_message_)).0,
+                unique_ptr_InstantiationResultResolver::__Cr_new_T_192_5224d::<InstantiateResolver>(
+                    &mut rt::scoped(make_unique_T_712::<InstantiateResolver>(InstantiateResolver::new(
+                        (*this).isolate_,
+                        (*this).status_,
+                        (*this).error_message_,
+                    )))
+                    .0,
                 ),
                 module,
-                MaybeDirectHandle_JSReceiver::new(),
+                MaybeDirectHandle::<JSReceiver>::new(),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn OnCompilationFailed(this: *mut Self, error_reason: DirectHandle_JSAny) {
+    pub unsafe fn OnCompilationFailed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
         *(*this).status_ = compilation_status::kFailed;
-        let str_: DirectHandle_String_ =
-            Object::ToString_JSAny_DirectHandle((*this).isolate_, error_reason).ToHandleChecked();
+        let str_ = Object::ToString_JSAny_DirectHandle((*this).isolate_, error_reason).ToHandleChecked();
         string::assign(
             (*this).error_message_,
-            rt::scoped(String_::ToCString(str_.op_arrow().op_arrow().op_arrow(), std::ptr::null_mut::<usize>()))
-                .0
-                .get(),
+            rt::scoped(String_::ToCString(
+                str_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                std::ptr::null_mut::<usize>(),
+            ))
+            .0
+            .get(),
         );
     }
 }
@@ -761,7 +781,7 @@ impl CompileResolver {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WithMockPlatformMixin_WasmUninitializedTestBase {
-    pub base: WasmUninitializedTestBase,
+    pub base: WithWasmTrapHandlerMixin<WithDefaultPlatformMixin<Test>>,
     pub mock_platform_: MockPlatform,
 }
 
@@ -801,17 +821,21 @@ impl WithMockPlatformMixin_WasmUninitializedTestBase {
         *(this as *mut *const rt::Table) =
             &raw const WithMockPlatformMixin_WasmUninitializedTestBase_VTABLE.0.0.slots as *const rt::Table;
         MockPlatform::dtor(&raw mut (*this).mock_platform_);
-        WasmUninitializedTestBase::dtor(this as *mut WasmUninitializedTestBase);
+        WithWasmTrapHandlerMixin::<WithDefaultPlatformMixin<Test>>::wasm_dtor_6a151(
+            this as *mut WithWasmTrapHandlerMixin<WithDefaultPlatformMixin<Test>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WasmUninitializedTestBase::ctor(this as *mut WasmUninitializedTestBase);
+        WithWasmTrapHandlerMixin::<WithDefaultPlatformMixin<Test>>::wasm_ctor_2f5f6(
+            this as *mut WithWasmTrapHandlerMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const WithMockPlatformMixin_WasmUninitializedTestBase_VTABLE.0.0.slots as *const rt::Table;
         MockPlatform::ctor(
             &raw mut (*this).mock_platform_,
-            TestWithPlatform::platform(this as *const TestWithPlatform),
+            WithDefaultPlatformMixin::<Test>::platform(this as *const WithDefaultPlatformMixin<Test>),
         );
     }
 
@@ -820,9 +844,11 @@ impl WithMockPlatformMixin_WasmUninitializedTestBase {
         // Restore default_platform_ before ~IsolateWrapper() calls
         // v8::platform::PumpMessageLoop.
         if V8::GetCurrentPlatform() == &raw mut (*this).mock_platform_ as *mut Platform {
-            V8::SetPlatformForTesting(TestWithPlatform::platform(this as *const TestWithPlatform));
+            V8::SetPlatformForTesting(WithDefaultPlatformMixin::<Test>::platform(
+                this as *const WithDefaultPlatformMixin<Test>,
+            ));
         }
-        Test::TearDown(&raw mut (*(this as *mut WasmUninitializedTestBase)).base.base);
+        Test::TearDown(this as *mut Test);
     }
 
     #[inline]
@@ -846,12 +872,18 @@ pub struct MetricsRecorder_vtable {
     pub AddMainThreadEvent: unsafe fn(*mut MetricsRecorder, *const GarbageCollectionFullCycle, usize),
     pub AddMainThreadEvent_2:
         unsafe fn(*mut MetricsRecorder, *const GarbageCollectionFullMainThreadIncrementalMark, usize),
-    pub AddMainThreadEvent_3:
-        unsafe fn(*mut MetricsRecorder, *const GarbageCollectionFullMainThreadBatchedIncrementalMark, usize),
+    pub AddMainThreadEvent_3: unsafe fn(
+        *mut MetricsRecorder,
+        *const GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalMark>,
+        usize,
+    ),
     pub AddMainThreadEvent_4:
         unsafe fn(*mut MetricsRecorder, *const GarbageCollectionFullMainThreadIncrementalSweep, usize),
-    pub AddMainThreadEvent_5:
-        unsafe fn(*mut MetricsRecorder, *const GarbageCollectionFullMainThreadBatchedIncrementalSweep, usize),
+    pub AddMainThreadEvent_5: unsafe fn(
+        *mut MetricsRecorder,
+        *const GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalSweep>,
+        usize,
+    ),
     pub AddMainThreadEvent_6: unsafe fn(*mut MetricsRecorder, *const GarbageCollectionYoungCycle, usize),
     pub AddMainThreadEvent_7: unsafe fn(*mut MetricsRecorder, *const WasmModuleDecoded, usize),
     pub AddMainThreadEvent_8: unsafe fn(*mut MetricsRecorder, *const WasmModuleCompiled, usize),
@@ -931,16 +963,16 @@ impl MetricsRecorder {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const MetricsRecorder_VTABLE.0.0.slots as *const rt::Table;
-        vector_WasmModuleInstantiated::dtor(&raw mut (*this).module_instantiated_);
-        vector_WasmModuleCompiled::dtor(&raw mut (*this).module_compiled_);
-        vector_WasmModuleDecoded::dtor(&raw mut (*this).module_decoded_);
+        vector_WasmModuleInstantiated::__Cr_dtor_6810b(&raw mut (*this).module_instantiated_);
+        vector_WasmModuleCompiled::__Cr_dtor_6810b(&raw mut (*this).module_compiled_);
+        vector_WasmModuleDecoded::__Cr_dtor_6810b(&raw mut (*this).module_decoded_);
         Recorder::dtor(this as *mut Recorder);
     }
 
     #[inline]
     pub unsafe fn AddMainThreadEvent(this: *mut Self, event: *const WasmModuleDecoded, id: Recorder_ContextId) {
         rt::check!(!id.IsEmpty(), V8_Fatal, c"!id.IsEmpty()");
-        vector_WasmModuleDecoded::emplace_back_WasmModuleDecoded_ref(&raw mut (*this).module_decoded_, event);
+        vector_WasmModuleDecoded::__Cr_emplace_back_T_1088_22289(&raw mut (*this).module_decoded_, event);
     }
 
     #[inline]
@@ -950,7 +982,7 @@ impl MetricsRecorder {
         id: Recorder_ContextId,
     ) {
         rt::check!(!id.IsEmpty(), V8_Fatal, c"!id.IsEmpty()");
-        vector_WasmModuleCompiled::emplace_back_WasmModuleCompiled_ref(&raw mut (*this).module_compiled_, event);
+        vector_WasmModuleCompiled::__Cr_emplace_back_T_1088_22289(&raw mut (*this).module_compiled_, event);
     }
 
     #[inline]
@@ -960,10 +992,7 @@ impl MetricsRecorder {
         id: Recorder_ContextId,
     ) {
         rt::check!(!id.IsEmpty(), V8_Fatal, c"!id.IsEmpty()");
-        vector_WasmModuleInstantiated::emplace_back_WasmModuleInstantiated_ref(
-            &raw mut (*this).module_instantiated_,
-            event,
-        );
+        vector_WasmModuleInstantiated::__Cr_emplace_back_T_1088_22289(&raw mut (*this).module_instantiated_, event);
     }
 }
 
@@ -974,19 +1003,18 @@ pub unsafe fn RunCompile_TestEventMetrics(
     if (*v8_flags.p()).memory_balancer.to_bool() {
         return;
     }
-    rt::local!(no_wasm_dynamic_tiering, FlagScope_bool);
-    FlagScope_bool::ctor(no_wasm_dynamic_tiering, &raw mut (*v8_flags.p()).wasm_dynamic_tiering, false);
+    rt::local!(no_wasm_dynamic_tiering, FlagScope<bool>);
+    FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+        no_wasm_dynamic_tiering,
+        &raw mut (*v8_flags.p()).wasm_dynamic_tiering,
+        false,
+    );
     let _no_wasm_dynamic_tiering = rt::guard(no_wasm_dynamic_tiering);
     let mut recorder = make_shared_MetricsRecorder_0();
     let _recorder = rt::guard(&raw mut recorder);
     Isolate::SetMetricsRecorder(
         isolate as *mut Isolate,
-        &rt::scoped(
-            __Cr_shared_ptr_Recorder_1edf9::__Cr_new_MetricsRecorder_0_shared_ptr_MetricsRecorder_ref_407_62675(
-                recorder,
-            ),
-        )
-        .0,
+        &rt::scoped(shared_ptr::<Recorder, *mut Recorder>::__Cr_new_T_407_d4e4d::<MetricsRecorder>(recorder)).0,
     );
     ThreadTicks::IsSupported();
     let sigs = rt::room!(TestSignatures);
@@ -996,16 +1024,20 @@ pub unsafe fn RunCompile_TestEventMetrics(
     rt::local!(zone, Zone);
     Zone::ctor(zone, allocator, c"RunCompile_TestEventMetrics".as_ptr());
     let _zone = rt::guard(zone);
-    let builder = Zone::New_WasmModuleBuilder_Zone_ptr(zone, &mut { zone });
+    let builder = Zone::New_WasmModuleBuilder(zone, zone);
     let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
     WasmModuleBuilder::AddExport(
         WasmFunctionBuilder::builder(f),
-        string_view { __data_: c"main".as_ptr(), __size_: 4 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"main".as_ptr(),
+            __size_: 4,
+            _of: std::marker::PhantomData,
+        },
         f,
     );
     WasmFunctionBuilder::EmitCode(
         f,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
                 ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1018,23 +1050,23 @@ pub unsafe fn RunCompile_TestEventMetrics(
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
     let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
-    let mut status: CompilationStatus = compilation_status::kPending;
+    let mut status = compilation_status::kPending;
     rt::local!(error_message, string);
     string::ctor(error_message);
     let _error_message = rt::guard(error_message);
-    let mut native_module = CppGCManaged_NativeModule_Ptr::new();
+    let mut native_module = CppGCManaged_Ptr::<NativeModule>::new();
     let _native_module = rt::guard(&raw mut native_module);
-    rt::local!(bytes, UniqueArray_const_u8);
+    rt::local!(bytes, UniqueArray<u8, *const u8>);
     {
-        rt::temp!(t_1, UniqueArray_u8);
+        rt::temp!(t_1, UniqueArray<u8, *mut u8>);
         UniqueCopyOf_ZoneBuffer(t_1.p(), &raw const buffer);
-        UniqueArray_const_u8::ctor_u8(bytes, t_1.live());
+        UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
     }
     let _bytes = rt::guard(bytes);
     {
         rt::temp!(t_2, CompileTimeImports);
-        rt::temp!(t_4, shared_ptr_CompileResolver);
-        rt::temp!(t_3, UniqueArray_const_u8);
+        rt::temp!(t_4, shared_ptr<CompileResolver, *mut CompileResolver>);
+        rt::temp!(t_3, UniqueArray<u8, *const u8>);
         WasmEngine::AsyncCompile(
             GetWasmEngine(),
             isolate,
@@ -1043,13 +1075,15 @@ pub unsafe fn RunCompile_TestEventMetrics(
                 CompileTimeImports::ctor(t_2.p());
                 t_2.live()
             },
-            shared_ptr_CompilationResultResolver::new_CompileResolver_0({
+            shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_418_2498b::<
+                CompileResolver,
+            >({
                 *t_4.p() =
                     make_shared_CompileResolver_d169(&raw mut status, error_message, isolate, &raw mut native_module);
                 t_4.live()
             }),
             {
-                UniqueArray_const_u8::ctor_const_u8(t_3.p(), bytes);
+                UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_3.p(), bytes);
                 t_3.live()
             },
             c"CompileAndInstantiateWasmModuleForTesting".as_ptr(),
@@ -1060,7 +1094,7 @@ pub unsafe fn RunCompile_TestEventMetrics(
         MockPlatform::ExecuteTasks(platform);
     }
     MockPlatform::ExecuteTasks(platform);
-    let _cmp = CmpEQImpl_d7d9(compilation_status::kFinished, status);
+    let _cmp = base_CmpEQImpl_T_T_424_100d3(compilation_status::kFinished, status);
     rt::check!(_cmp, V8_Fatal, c"CompilationStatus::kFinished == status");
     let _cmp =
         CmpEQImpl_i32_usize(1, vector_WasmModuleDecoded::size(&raw const (*recorder.op_arrow()).module_decoded_));
@@ -1134,7 +1168,7 @@ pub unsafe fn RunCompile_TestEventMetrics(
     );
     rt::check!(_cmp, V8_Fatal, c"0 < recorder->module_compiled_.back().code_size_in_bytes");
     let _cmp = CmpEQImpl_usize_usize(
-        NativeModule::generated_code_size(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module)),
+        NativeModule::generated_code_size(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module)),
         (*vector_WasmModuleCompiled::back(&raw mut (*recorder.op_arrow()).module_compiled_)).code_size_in_bytes,
     );
     rt::check!(
@@ -1223,8 +1257,8 @@ impl WasmMetricsTest_AsyncTestEventMetrics_Test {
         let context = Context::New(
             WithIsolateScopeMixin_1900::isolate(this as *const WithIsolateScopeMixin_1900),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1243,7 +1277,7 @@ impl WasmMetricsTest_AsyncTestEventMetrics_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_1900::ctor(this as *mut WithIsolateScopeMixin_1900);
+        WithIsolateScopeMixin_1900::v8_ctor_003ee(this as *mut WithIsolateScopeMixin_1900);
         *(this as *mut *const rt::Table) =
             &raw const WasmMetricsTest_AsyncTestEventMetrics_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1257,7 +1291,7 @@ pub unsafe fn start_WasmMetricsTest_AsyncTestEventMetrics_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25f2);
-        string::ctor_0(t_1.p(), c"WasmMetricsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMetricsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestEventMetrics".as_ptr(),
@@ -1270,7 +1304,7 @@ pub unsafe fn start_WasmMetricsTest_AsyncTestEventMetrics_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-metrics-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1279,16 +1313,18 @@ pub unsafe fn start_WasmMetricsTest_AsyncTestEventMetrics_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_1dd7(),
-            SuiteApiResolver_8af0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_1900>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-metrics-unittest.cc".as_ptr(),
                 337,
             ),
-            SuiteApiResolver_8af0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_1900>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-metrics-unittest.cc".as_ptr(),
                 337,
             ),
             unique_ptr_25f2::release({
-                *t_4.p() = make_unique_faef();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMetricsTest_AsyncTestEventMetrics_Test>>(
+                    TestFactoryImpl::<WasmMetricsTest_AsyncTestEventMetrics_Test>::internal_new_a890b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1297,7 +1333,9 @@ pub unsafe fn start_WasmMetricsTest_AsyncTestEventMetrics_Test_test_info_() {
 
 impl WasmMetricsTest_AsyncTestEventMetrics_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_1900::dtor(this as *mut WithIsolateScopeMixin_1900); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_1900::v8_dtor_5165d(this as *mut WithIsolateScopeMixin_1900);
+    }
 }
 
 #[repr(C)]
@@ -1342,8 +1380,8 @@ pub static WasmMetricsTest_StreamingTestEventMetrics_Test_VTABLE: rt::Const<(
 
 impl WasmMetricsTest_StreamingTestEventMetrics_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(streaming_scope, FlagScope_bool);
-        FlagScope_bool::ctor(streaming_scope, &raw mut (*v8_flags.p()).wasm_test_streaming, true);
+        rt::local!(streaming_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(streaming_scope, &raw mut (*v8_flags.p()).wasm_test_streaming, true);
         let _streaming_scope = rt::guard(streaming_scope);
         let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin_1900::isolate(
             this as *const WithIsolateScopeMixin_1900,
@@ -1351,8 +1389,8 @@ impl WasmMetricsTest_StreamingTestEventMetrics_Test {
         let context = Context::New(
             WithIsolateScopeMixin_1900::isolate(this as *const WithIsolateScopeMixin_1900),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1371,7 +1409,7 @@ impl WasmMetricsTest_StreamingTestEventMetrics_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_1900::ctor(this as *mut WithIsolateScopeMixin_1900);
+        WithIsolateScopeMixin_1900::v8_ctor_003ee(this as *mut WithIsolateScopeMixin_1900);
         *(this as *mut *const rt::Table) =
             &raw const WasmMetricsTest_StreamingTestEventMetrics_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1385,7 +1423,7 @@ pub unsafe fn start_WasmMetricsTest_StreamingTestEventMetrics_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9fa1);
-        string::ctor_0(t_1.p(), c"WasmMetricsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMetricsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StreamingTestEventMetrics".as_ptr(),
@@ -1398,7 +1436,7 @@ pub unsafe fn start_WasmMetricsTest_StreamingTestEventMetrics_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-metrics-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1407,16 +1445,18 @@ pub unsafe fn start_WasmMetricsTest_StreamingTestEventMetrics_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_1dd7(),
-            SuiteApiResolver_8af0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_1900>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-metrics-unittest.cc".as_ptr(),
                 337,
             ),
-            SuiteApiResolver_8af0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_1900>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-metrics-unittest.cc".as_ptr(),
                 337,
             ),
             unique_ptr_9fa1::release({
-                *t_4.p() = make_unique_7d5d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMetricsTest_StreamingTestEventMetrics_Test>>(
+                    TestFactoryImpl::<WasmMetricsTest_StreamingTestEventMetrics_Test>::internal_new_e3ad0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1425,7 +1465,9 @@ pub unsafe fn start_WasmMetricsTest_StreamingTestEventMetrics_Test_test_info_() 
 
 impl WasmMetricsTest_StreamingTestEventMetrics_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_1900::dtor(this as *mut WithIsolateScopeMixin_1900); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_1900::v8_dtor_5165d(this as *mut WithIsolateScopeMixin_1900);
+    }
 }
 
 #[repr(C)]
@@ -1469,8 +1511,12 @@ pub static WasmMetricsTest_SyncTestEventMetrics_Test_VTABLE: rt::Const<(
 
 impl WasmMetricsTest_SyncTestEventMetrics_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
         let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin_1900::isolate(
             this as *const WithIsolateScopeMixin_1900,
@@ -1478,8 +1524,8 @@ impl WasmMetricsTest_SyncTestEventMetrics_Test {
         let context = Context::New(
             WithIsolateScopeMixin_1900::isolate(this as *const WithIsolateScopeMixin_1900),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1498,7 +1544,7 @@ impl WasmMetricsTest_SyncTestEventMetrics_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_1900::ctor(this as *mut WithIsolateScopeMixin_1900);
+        WithIsolateScopeMixin_1900::v8_ctor_003ee(this as *mut WithIsolateScopeMixin_1900);
         *(this as *mut *const rt::Table) =
             &raw const WasmMetricsTest_SyncTestEventMetrics_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1507,50 +1553,55 @@ impl WasmMetricsTest_SyncTestEventMetrics_Test {
 pub static WasmMetricsTest_SyncTestEventMetrics_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_WasmMetricsTest_SyncTestEventMetrics_Test_test_info_() {
-    *WasmMetricsTest_SyncTestEventMetrics_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_74d9);
-        string::ctor_0(t_1.p(), c"WasmMetricsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SyncTestEventMetrics".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-metrics-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *WasmMetricsTest_SyncTestEventMetrics_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_74d9);
+            string::ctor_0(t_1.p(), c"WasmMetricsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SyncTestEventMetrics".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/wasm/wasm-metrics-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        337,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_1dd7(),
+                SuiteApiResolver::<WithIsolateScopeMixin_1900>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/wasm/wasm-metrics-unittest.cc".as_ptr(),
                     337,
-                );
-                t_2.live()
-            },
-            GetTypeId_1dd7(),
-            SuiteApiResolver_8af0::GetSetUpCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-metrics-unittest.cc".as_ptr(),
-                337,
-            ),
-            SuiteApiResolver_8af0::GetTearDownCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-metrics-unittest.cc".as_ptr(),
-                337,
-            ),
-            unique_ptr_74d9::release({
-                *t_4.p() = make_unique_b8e0();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<WithIsolateScopeMixin_1900>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/wasm/wasm-metrics-unittest.cc".as_ptr(),
+                    337,
+                ),
+                unique_ptr_74d9::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMetricsTest_SyncTestEventMetrics_Test>>(
+                        TestFactoryImpl::<WasmMetricsTest_SyncTestEventMetrics_Test>::internal_new_a9643(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl WasmMetricsTest_SyncTestEventMetrics_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_1900::dtor(this as *mut WithIsolateScopeMixin_1900); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_1900::v8_dtor_5165d(this as *mut WithIsolateScopeMixin_1900);
+    }
 }

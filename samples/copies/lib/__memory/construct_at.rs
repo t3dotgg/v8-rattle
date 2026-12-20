@@ -11,42 +11,46 @@
 
 use crate::include::cppgc::default_platform::{DefaultPlatform, DefaultPlatform_vtable};
 use crate::include::libplatform::libplatform::idle_task_support;
-use crate::lib::__memory::allocator::allocator_3c13;
-use crate::lib::__tree::__tree_node_7f6d;
-use crate::lib::__utility::pair::pair_const_string_string;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_TracingController_f7ec3;
+use crate::lib::__tree::__tree_node_1f21;
+use crate::lib::__utility::pair::pair;
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::tuple::{__Cr_tuple_string_ref_3e9f0, tuple};
-use crate::src::copies::lib::__memory::unique_ptr::__Cr_unique_ptr_TracingController_f7ec3;
+use crate::lib::string::string;
+use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 
 #[inline]
 pub unsafe fn construct_at_DefaultPlatform_0bd6(__location: *mut DefaultPlatform) -> *mut DefaultPlatform {
     rt::new_at(
         __location,
-        DefaultPlatform::new(0, idle_task_support::kDisabled, __Cr_unique_ptr_TracingController_f7ec3::new_a289()),
+        DefaultPlatform::new(0, idle_task_support::kDisabled, __Cr_unique_ptr_TracingController_f7ec3::new_157()),
     )
 }
 
 #[inline]
-pub unsafe fn construct_at_8bb3(
-    __location: *mut __tree_node_7f6d,
-    __args: allocator_3c13,
-    __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_string_ref_3e9f0,
-    __args_5: tuple,
-) -> *mut __tree_node_7f6d {
-    __tree_node_7f6d::ctor_3dff(__location, __args, __args_3, __args_4, __args_5);
+pub unsafe fn construct_at_ba17(
+    __location: *mut __tree_node_1f21,
+    __na: allocator<__tree_node_1f21>,
+    __args: piecewise_construct_t,
+    __args_2: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_ae173,
+) -> *mut __tree_node_1f21 {
+    __tree_node_1f21::ctor_3dff(__location, __na, __args, __args_2, __args_3);
     __location
 }
 
 #[inline]
-pub unsafe fn construct_at_afe2(
-    __location: *mut pair_const_string_string,
-    __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_string_ref_3e9f0,
-    __args_4: tuple,
-) -> *mut pair_const_string_string {
-    pair_const_string_string::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_1b98c(
-        __location, __args, __args_3, __args_4,
+pub unsafe fn construct_at_d261(
+    __location: *mut pair<string, string>,
+    __pc: piecewise_construct_t,
+    __first_args: __Cr_tuple_39ed7<*const string>,
+    __second_args: __Cr_tuple_ae173,
+) -> *mut pair<string, string> {
+    pair::<string, string>::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_1b98c(
+        __location,
+        __pc,
+        __first_args,
+        __second_args,
     );
     __location
 }
@@ -58,23 +62,23 @@ pub unsafe fn __construct_at_DefaultPlatform_42f1(__location: *mut DefaultPlatfo
 
 #[inline]
 pub unsafe fn __construct_at_b044(
-    __location: *mut __tree_node_7f6d,
-    __args: allocator_3c13,
+    __location: *mut __tree_node_1f21,
+    __args: allocator<__tree_node_1f21>,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_string_ref_3e9f0,
-    __args_5: tuple,
-) -> *mut __tree_node_7f6d {
-    construct_at_8bb3(__location, __args, __args_3, __args_4, __args_5)
+    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_5: __Cr_tuple_ae173,
+) -> *mut __tree_node_1f21 {
+    construct_at_ba17(__location, __args, __args_3, __args_4, __args_5)
 }
 
 #[inline]
 pub unsafe fn __construct_at_414c(
-    __location: *mut pair_const_string_string,
+    __location: *mut pair<string, string>,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_string_ref_3e9f0,
-    __args_4: tuple,
-) -> *mut pair_const_string_string {
-    construct_at_afe2(__location, __args, __args_3, __args_4)
+    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_ae173,
+) -> *mut pair<string, string> {
+    construct_at_d261(__location, __args, __args_3, __args_4)
 }
 
 #[inline]

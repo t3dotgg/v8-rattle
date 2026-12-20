@@ -3,6 +3,9 @@ __pycache__/
 
 # Data of tests that isn't in this repository (README.md).
 /test/benchmarks/data/
+/test/benchmarks/JetStream3/
+/test/fuzzer/wasm_corpus/
+/test/fuzzer/wasm_corpus.tar.gz
 /test/mozilla/data/
 /test/test262/data/
 /test/wasm-js/tests/

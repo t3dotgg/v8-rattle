@@ -4,11 +4,9 @@
 //
 // From src/inspector/v8-string-conversions.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::src::copies::lib::__memory::allocator::__Cr_allocator_u16_bd7c8;
-use crate::src::copies::lib::__vector::vector::__Cr_vector_u16_c6c82;
-use crate::src::copies::lib::string::u16string;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__vector::vector::vector_u16;
+use crate::lib::string::{string, u16string};
 
 pub unsafe fn isASCII(c: u16) -> bool { (c as i32 & !0x7F) == 0 }
 
@@ -56,14 +54,14 @@ pub unsafe fn convertUTF16ToUTF8(
     targetEnd: *mut i8,
     strict: bool,
 ) -> ConversionResult {
-    let mut result: ConversionResult = conversionOK;
+    let mut result = conversionOK;
     let mut source = *sourceStart;
     let mut target = *targetStart;
     while source < sourceEnd {
         let byteMask: u32 = 0xBF;
         let byteMark: u32 = 0x80;
         let oldSource = source;
-        let mut ch: u32 = *source as u32;
+        let mut ch = *source as u32;
         source = source.add(1);
         // If we have a surrogate pair, convert to UChar32 first.
         if ch >= 0xD800 && ch <= 0xDBFF {
@@ -153,7 +151,7 @@ pub unsafe fn convertUTF16ToUTF8(
 // definition of UTF-8 goes up to 4-byte sequences.
 pub unsafe fn isLegalUTF8(source: *const u8, length: i32) -> bool {
     let mut a: u8 = 0;
-    let mut srcptr: *const u8 = source.offset(length as isize);
+    let mut srcptr = source.offset(length as isize);
     match length {
         4 | 3 | 2 | 1 => {
             'case: {
@@ -302,7 +300,7 @@ pub unsafe fn convertUTF8ToUTF16(
     sourceAllASCII: *mut bool,
     strict: bool,
 ) -> ConversionResult {
-    let mut result: ConversionResult = conversionOK;
+    let mut result = conversionOK;
     let mut source = *sourceStart;
     let mut target = *targetStart;
     let mut orAllData: u16 = 0;
@@ -408,14 +406,14 @@ pub unsafe fn UTF16ToUTF8(ret: *mut string, stringStart: *const u16, length: usi
         string::ctor(ret);
         return;
     }
-    string::ctor_0_usize(ret, length.wrapping_mul(3), 0, rt::zeroed!(allocator_i8));
+    string::ctor_0_usize_i8_allocator_i8_ref_1051(ret, length.wrapping_mul(3), 0, rt::zeroed!(allocator<i8>));
     let _output = rt::guard(ret);
     let mut characters = stringStart;
-    let characters_end: *const u16 = characters.add(length);
-    let mut buffer: *mut i8 = string::begin(ret).__Cr_op_deref_const_31ed8();
+    let characters_end = characters.add(length);
+    let mut buffer = string::__Cr_begin_97e26(ret).op_deref();
     // Dereferencing output.end() is not allowed in some STL libraries, like
     // Microsoft STL. Compute the end pointer without dereferencing.
-    let buffer_end: *mut i8 = buffer.add(string::size(ret));
+    let buffer_end = buffer.add(string::__Cr_size_const_a6eef(ret));
     while characters < characters_end {
         // Use strict conversion to detect unpaired surrogates.
         let result = convertUTF16ToUTF8(&raw mut characters, characters_end, &raw mut buffer, buffer_end, true);
@@ -427,8 +425,8 @@ pub unsafe fn UTF16ToUTF8(ret: *mut string, stringStart: *const u16, length: usi
             characters = characters.add(1);
         }
     }
-    string::resize(ret, rt::ptr_diff(buffer, string::data(ret)) as usize);
-    _output.forget();
+    string::__Cr_resize_usize_e5ae4(ret, rt::ptr_diff(buffer, string::__Cr_data_2ff9e(ret)) as usize);
+    core::mem::forget(_output);
 }
 
 pub unsafe fn UTF8ToUTF16(ret: *mut u16string, stringStart: *const i8, length: usize) {
@@ -436,17 +434,17 @@ pub unsafe fn UTF8ToUTF16(ret: *mut u16string, stringStart: *const i8, length: u
         u16string::ctor(ret);
         return;
     }
-    rt::local!(buffer, __Cr_vector_u16_c6c82);
-    __Cr_vector_u16_c6c82::ctor(buffer, length);
+    rt::local!(buffer, vector_u16);
+    vector_u16::__Cr_ctor_usize_1bd8b(buffer, length);
     let _buffer = rt::guard(buffer);
-    let bufferStart = __Cr_vector_u16_c6c82::data(buffer);
+    let bufferStart = vector_u16::data(buffer);
     let mut bufferCurrent = bufferStart;
     let mut stringCurrent = stringStart;
     if convertUTF8ToUTF16(
         &raw mut stringCurrent,
         stringStart.add(length),
         &raw mut bufferCurrent,
-        bufferCurrent.add(__Cr_vector_u16_c6c82::size(buffer)),
+        bufferCurrent.add(vector_u16::size(buffer)),
         std::ptr::null_mut::<bool>(),
         true,
     ) != conversionOK
@@ -455,5 +453,5 @@ pub unsafe fn UTF8ToUTF16(ret: *mut u16string, stringStart: *const i8, length: u
         return;
     }
     let utf16Length = rt::ptr_diff(bufferCurrent, bufferStart) as usize;
-    u16string::ctor_u16_ptr_0(ret, bufferStart, bufferStart.add(utf16Length), rt::zeroed!(__Cr_allocator_u16_bd7c8));
+    u16string::ctor_u16_ptr_0(ret, bufferStart, bufferStart.add(utf16Length), rt::zeroed!(allocator<u16>));
 }

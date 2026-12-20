@@ -4,8 +4,8 @@
 //
 // From src/base/logging.h
 
+use crate::lib::__vector::vector::vector_const_Type_ptr;
 use crate::src::torque::copies::lib::__vector::comparison::op_eq_const_Type_ptr_2185;
-use crate::src::torque::copies::lib::__vector::vector::vector_const_Type_ptr;
 use crate::src::torque::earley_parser::ParseResultHolderBase_TypeId;
 use crate::src::torque::ls::json::JsonValue_Enum;
 use crate::src::torque::source_positions::SourceId;

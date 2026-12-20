@@ -4,26 +4,26 @@
 //
 // From src/execution/embedder-state.cc, src/execution/embedder-state.h
 
+use crate::include::v8_context::Context;
 use crate::include::v8_embedder_state_scope::EmbedderStateTag;
 use crate::include::v8_internal::kNullAddress;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::Local_Context;
+use crate::include::v8_local_handle::Local;
 use crate::src::api::api::Utils;
-use crate::src::objects::contexts::Context;
 
 impl EmbedderState {
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, context: Local_Context, tag: EmbedderStateTag) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, context: Local<Context>, tag: EmbedderStateTag) {
         (*this).isolate_ = isolate as *mut crate::src::execution::isolate::Isolate;
         (*this).tag_ = tag;
         (*this).native_context_address_ = kNullAddress;
         (*this).previous_embedder_state_ =
             crate::src::execution::isolate::Isolate::current_embedder_state((*this).isolate_);
         if !context.base.base.IsEmpty() {
-            (*this).native_context_address_ = Context::native_context(
-                Utils::OpenDirectHandle_Context_ptr(Local_Context::op_deref(&raw const context), false)
+            (*this).native_context_address_ = crate::src::objects::contexts::Context::native_context(
+                Utils::OpenDirectHandle_Context_ptr(Local::<Context>::op_deref(&raw const context), false)
                     .op_arrow()
-                    .op_arrow()
-                    .op_arrow() as *const Context,
+                    .internal_op_arrow_const_e867b()
+                    .op_arrow() as *const crate::src::objects::contexts::Context,
             )
             .base
             .address();

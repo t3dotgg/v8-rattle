@@ -9,13 +9,13 @@
 // From third_party/libc++/src/include/__bit/countr.h
 
 #[inline]
-pub unsafe fn __countr_zero_u32(__t: u32) -> i32 { __t.trailing_zeros() as i32 }
+pub unsafe fn __countr_zero(__t: u32) -> i32 { __t.trailing_zeros() as i32 }
 
 #[inline]
 pub unsafe fn __countr_zero_usize(__t: usize) -> i32 { __t.trailing_zeros() as i32 }
 
 #[inline]
-pub unsafe fn countr_zero_u32(__t: u32) -> i32 { __countr_zero_u32(__t) }
+pub unsafe fn countr_zero(__t: u32) -> i32 { __countr_zero(__t) }
 
 #[inline]
 pub unsafe fn countr_zero_usize(__t: usize) -> i32 { __countr_zero_usize(__t) }

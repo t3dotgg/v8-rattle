@@ -8,19 +8,9 @@
 //
 // From third_party/libc++/src/include/__functional/hash.h
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __hash_impl_isize {
-    pub _empty: u8,
-}
+use crate::lib::__functional::hash::__Cr___hash_impl_caa6d;
 
-impl __hash_impl_isize {
+impl __Cr___hash_impl_caa6d<isize> {
     #[inline]
-    pub unsafe fn call(self, __v: isize) -> usize { __v as usize }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct hash_isize {
-    pub _empty: u8,
+    pub unsafe fn call_isize(self, __v: isize) -> usize { __v as usize }
 }

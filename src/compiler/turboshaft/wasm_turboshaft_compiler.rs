@@ -4,11 +4,11 @@
 //
 // From src/compiler/turboshaft/wasm-turboshaft-compiler.cc, src/compiler/turboshaft/wasm-turboshaft-compiler.h
 
+use crate::lib::__memory::unique_ptr::unique_ptr_AssumptionsJournal;
 use crate::src::codegen::compiler::{CompilationJob_State, CompilationJob_Status, OptimizedCompilationJob};
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::pipeline::Pipeline;
 use crate::src::compiler::wasm_compiler::WasmCompilationData;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_AssumptionsJournal;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::logging::counters::DelayedCounterUpdates;
@@ -26,8 +26,11 @@ pub unsafe fn ExecuteTurboshaftWasmCompilation(
 ) {
     Pipeline::GenerateWasmCode(ret, env, data, detected, counter_updates);
     let _result = rt::guard(ret);
-    unique_ptr_AssumptionsJournal::op_assign(&raw mut (*ret).assumptions, &raw mut (*data).assumptions);
-    _result.forget();
+    unique_ptr_AssumptionsJournal::op_assign_unique_ptr_AssumptionsJournal_ref(
+        &raw mut (*ret).assumptions,
+        &raw mut (*data).assumptions,
+    );
+    core::mem::forget(_result);
 }
 
 #[repr(C)]

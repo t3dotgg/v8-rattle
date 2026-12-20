@@ -10,38 +10,36 @@
 // From third_party/libc++/src/include/__algorithm/count_if.h
 
 use crate::lib::__functional::identity::__identity;
-use crate::src::torque::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_ExternMacro_ptr_ptr, op_eq___wrap_iter_ExternMacro_ptr_ptr_ref,
-};
-use crate::src::torque::copies::lib::__type_traits::invoke::{
-    __Cr___invoke_Lambda_ref_ExternMacro_ptr_ref_Lambda_ref_ExternMacro_ptr_ref_88_ef558, __invoke___identity_ref_8643,
-};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__type_traits::invoke::__invoke___identity_ref;
+use crate::src::torque::copies::lib::__type_traits::invoke::__Cr___invoke_Lambda_ref_ExternMacro_ptr_ref_Lambda_ref_ExternMacro_ptr_ref_88_ef558;
+use crate::src::torque::declarable::ExternMacro;
 use crate::src::torque::rust_generator::NameOverloads_Lambda_1489;
 
 #[inline]
 pub unsafe fn __count_if_479b(
-    mut __first: __wrap_iter_ExternMacro_ptr_ptr,
-    __last: __wrap_iter_ExternMacro_ptr_ptr,
+    mut __first: __wrap_iter<*mut *const ExternMacro>,
+    __last: __wrap_iter<*mut *const ExternMacro>,
     __pred: *mut NameOverloads_Lambda_1489,
     __proj: __identity,
 ) -> isize {
     let mut counter: isize = 0;
-    while !op_eq___wrap_iter_ExternMacro_ptr_ptr_ref(__first, __last) {
+    while !__Cr_op_eq_T_T_bc68b::<*const ExternMacro>(__first, __last) {
         if __Cr___invoke_Lambda_ref_ExternMacro_ptr_ref_Lambda_ref_ExternMacro_ptr_ref_88_ef558(
             __pred,
-            *__invoke___identity_ref_8643(__proj, __first.op_deref()),
+            *__invoke___identity_ref::<*mut *const ExternMacro>(__proj, __first.op_deref()),
         ) {
             counter = counter.wrapping_add(1);
         }
-        __wrap_iter_ExternMacro_ptr_ptr::op_inc(&raw mut __first);
+        __wrap_iter::<*mut *const ExternMacro>::__Cr_op_inc_0be8d(&raw mut __first);
     }
     counter
 }
 
 #[inline]
 pub unsafe fn count_if_151f(
-    __first: __wrap_iter_ExternMacro_ptr_ptr,
-    __last: __wrap_iter_ExternMacro_ptr_ptr,
+    __first: __wrap_iter<*mut *const ExternMacro>,
+    __last: __wrap_iter<*mut *const ExternMacro>,
     mut __pred: NameOverloads_Lambda_1489,
 ) -> isize {
     let proj = rt::room!(__identity);

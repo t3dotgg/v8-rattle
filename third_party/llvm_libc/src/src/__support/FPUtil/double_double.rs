@@ -35,10 +35,10 @@ use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_
 pub unsafe fn exact_add_0_f64(a: f64, b: f64) -> NumberPair_f64 {
     let mut r = NumberPair_f64::new();
     r.hi = a + b;
-    let t1: f64 = r.hi - a;
-    let t2: f64 = r.hi - t1;
-    let t3: f64 = b - t1;
-    let t4: f64 = a - t2;
+    let t1 = r.hi - a;
+    let t2 = r.hi - t1;
+    let t3 = b - t1;
+    let t4 = a - t2;
     r.lo = t3 + t4;
     r
 }
@@ -47,7 +47,7 @@ pub unsafe fn exact_add_0_f64(a: f64, b: f64) -> NumberPair_f64 {
 pub unsafe fn exact_add_1_f64(a: f64, b: f64) -> NumberPair_f64 {
     let mut r = NumberPair_f64::new();
     r.hi = a + b;
-    let t: f64 = r.hi - a;
+    let t = r.hi - a;
     r.lo = b - t;
     r
 }
@@ -56,7 +56,7 @@ pub unsafe fn exact_add_1_f64(a: f64, b: f64) -> NumberPair_f64 {
 pub unsafe fn exact_sub_1_f64(a: f64, b: f64) -> NumberPair_f64 {
     let mut r = NumberPair_f64::new();
     r.hi = a - b;
-    let t: f64 = a - r.hi;
+    let t = a - r.hi;
     r.lo = t - b;
     r
 }
@@ -68,8 +68,8 @@ pub unsafe fn exact_sub_1_f64(a: f64, b: f64) -> NumberPair_f64 {
 #[inline]
 pub unsafe fn add_1_f64(a: NumberPair_f64, b: NumberPair_f64) -> NumberPair_f64 {
     let r = exact_add_1_f64(a.hi, b.hi);
-    let lo: f64 = a.lo + b.lo;
-    let r_lo: f64 = r.lo + lo;
+    let lo = a.lo + b.lo;
+    let r_lo = r.lo + lo;
     exact_add_1_f64(r.hi, r_lo)
 }
 

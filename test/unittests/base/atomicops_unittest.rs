@@ -27,7 +27,11 @@
 //
 // From test/unittests/base/atomicops-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_a29e_da29e, make_unique_T_712, unique_ptr_183b, unique_ptr_1b48, unique_ptr_5f60, unique_ptr_6fdf,
+    unique_ptr_ee7e, unique_ptr_f0b6, unique_ptr_ff24,
+};
 use crate::lib::string::string;
 use crate::src::base::atomicops::{
     Acquire_Load_i32, Acquire_Load_isize, Relaxed_AtomicIncrement_i32, Relaxed_AtomicIncrement_isize,
@@ -35,20 +39,16 @@ use crate::src::base::atomicops::{
     Relaxed_Memcmp, Relaxed_Memmove, Relaxed_Store_i32, Relaxed_Store_i8, Relaxed_Store_isize, Release_Store_i32,
     Release_Store_isize,
 };
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpGTImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal};
-use crate::src::copies::base::logging::CmpEQImpl_isize_isize;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_82f5_712_582f5, __Cr_unique_ptr_a29e_da29e, make_unique_142c, make_unique_389a, make_unique_4e50,
-    make_unique_a24c, make_unique_c15d, make_unique_ce4a, make_unique_cf5e, unique_ptr_183b, unique_ptr_1b48,
-    unique_ptr_5f60, unique_ptr_6fdf, unique_ptr_ee7e, unique_ptr_f0b6, unique_ptr_ff24,
+use crate::src::base::logging::{
+    CmpEQImpl_i8_u8_443, CmpGTImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf,
 };
+use crate::src::copies::base::logging::CmpEQImpl_isize_isize;
 use crate::test_::unittests::copies::src::base::atomicops::{Relaxed_AtomicExchange_i32, Relaxed_AtomicExchange_isize};
-use crate::test_::unittests::copies::src::base::logging::base_CmpEQImpl_i8_u8_i8_u8_443_1e514;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -57,7 +57,7 @@ pub unsafe fn TestAtomicIncrement_i32() {
     // go outside the expected address bounds.  This is to test that the
     // 32-bit Relaxed_AtomicIncrement doesn't do the wrong thing on 64-bit
     // machines.
-    let mut s = rt::room!(TestAtomicIncrement_i32_Struct);
+    let mut s = rt::room!(TestAtomicIncrement_Struct<i32>);
     let mut prev_word_value: i32 = 0;
     let mut next_word_value: i32 = 0;
     rt::memset_inline(&raw mut prev_word_value as *mut rt::c_void, 0xFFi32, size_of::<i32>());
@@ -180,7 +180,7 @@ pub unsafe fn TestAtomicIncrement_isize() {
     // go outside the expected address bounds.  This is to test that the
     // 32-bit Relaxed_AtomicIncrement doesn't do the wrong thing on 64-bit
     // machines.
-    let mut s = rt::room!(TestAtomicIncrement_isize_Struct);
+    let mut s = rt::room!(TestAtomicIncrement_Struct<isize>);
     let mut prev_word_value: isize = 0;
     let mut next_word_value: isize = 0;
     rt::memset_inline(&raw mut prev_word_value as *mut rt::c_void, 0xFFi32, size_of::<isize>());
@@ -304,18 +304,10 @@ pub unsafe fn TestAtomicIncrement_isize() {
 // machines.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestAtomicIncrement_i32_Struct {
-    pub prev_word: i32,
-    pub count: i32,
-    pub next_word: i32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestAtomicIncrement_isize_Struct {
-    pub prev_word: isize,
-    pub count: isize,
-    pub next_word: isize,
+pub struct TestAtomicIncrement_Struct<AtomicType> {
+    pub prev_word: AtomicType,
+    pub count: AtomicType,
+    pub next_word: AtomicType,
 }
 
 pub unsafe fn TestCompareAndSwap_i32() {
@@ -417,7 +409,7 @@ pub unsafe fn TestAtomicExchange_isize() {
 pub unsafe fn TestAtomicIncrementBounds_i32() {
     // Test at 32-bit boundary for 64-bit atomic type.
     let test_val: i32 = 1 << (size_of::<i32>() * 8 / 2);
-    let mut value: i32 = test_val.wrapping_sub(1);
+    let mut value = test_val.wrapping_sub(1);
     let new_value = Relaxed_AtomicIncrement_i32(&raw mut value, 1);
     let _cmp = CmpEQImpl_isize_isize(test_val as isize, value as isize);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(test_val) == static_cast<int64_t>(value)");
@@ -431,7 +423,7 @@ pub unsafe fn TestAtomicIncrementBounds_i32() {
 pub unsafe fn TestAtomicIncrementBounds_isize() {
     // Test at 32-bit boundary for 64-bit atomic type.
     let test_val: isize = 1 << (size_of::<isize>() * 8 / 2);
-    let mut value: isize = test_val.wrapping_sub(1);
+    let mut value = test_val.wrapping_sub(1);
     let new_value = Relaxed_AtomicIncrement_isize(&raw mut value, 1);
     let _cmp = CmpEQImpl_isize_isize(test_val, value);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(test_val) == static_cast<int64_t>(value)");
@@ -518,7 +510,7 @@ pub unsafe fn TestStoreAtomic8() {
 pub unsafe fn TestLoad_i32() {
     let kVal1 = TestFillValue_i32();
     let kVal2: i32 = -1;
-    let mut value: i32 = kVal1;
+    let mut value = kVal1;
     let _cmp = CmpEQImpl_isize_isize(kVal1 as isize, Relaxed_Load_i32(&raw const value) as isize);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(kVal1) == static_cast<int64_t>(Relaxed_Load(&value))");
     value = kVal2;
@@ -535,7 +527,7 @@ pub unsafe fn TestLoad_i32() {
 pub unsafe fn TestLoad_isize() {
     let kVal1 = TestFillValue_isize();
     let kVal2: isize = -1;
-    let mut value: isize = kVal1;
+    let mut value = kVal1;
     let _cmp = CmpEQImpl_isize_isize(kVal1, Relaxed_Load_isize(&raw const value));
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(kVal1) == static_cast<int64_t>(Relaxed_Load(&value))");
     value = kVal2;
@@ -554,7 +546,7 @@ pub unsafe fn TestLoad_isize() {
 pub unsafe fn TestLoadAtomic8() {
     let kVal1 = TestFillValue_i8();
     let kVal2: i8 = -1;
-    let mut value: i8 = kVal1;
+    let mut value = kVal1;
     let _cmp = CmpEQImpl_isize_isize(kVal1 as isize, Relaxed_Load_i8(&raw const value) as isize);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(kVal1) == static_cast<int64_t>(Relaxed_Load(&value))");
     value = kVal2;
@@ -617,7 +609,7 @@ pub unsafe fn start_Atomicops_AtomicIncrement_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f60);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicIncrement".as_ptr(),
@@ -630,7 +622,7 @@ pub unsafe fn start_Atomicops_AtomicIncrement_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -639,16 +631,19 @@ pub unsafe fn start_Atomicops_AtomicIncrement_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 242,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 242,
             ),
             unique_ptr_5f60::release({
-                *t_4.p() = make_unique_cf5e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Atomicops_AtomicIncrement_Test>>(TestFactoryImpl::<
+                    Atomicops_AtomicIncrement_Test,
+                >::internal_new_001b5(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -715,7 +710,7 @@ pub unsafe fn start_Atomicops_CompareAndSwap_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_183b);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompareAndSwap".as_ptr(),
@@ -728,7 +723,7 @@ pub unsafe fn start_Atomicops_CompareAndSwap_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -737,16 +732,19 @@ pub unsafe fn start_Atomicops_CompareAndSwap_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 247,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 247,
             ),
             unique_ptr_183b::release({
-                *t_4.p() = make_unique_ce4a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Atomicops_CompareAndSwap_Test>>(TestFactoryImpl::<
+                    Atomicops_CompareAndSwap_Test,
+                >::internal_new_c13ca(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -813,7 +811,7 @@ pub unsafe fn start_Atomicops_AtomicExchange_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a29e_da29e);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicExchange".as_ptr(),
@@ -826,7 +824,7 @@ pub unsafe fn start_Atomicops_AtomicExchange_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -835,16 +833,19 @@ pub unsafe fn start_Atomicops_AtomicExchange_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 252,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 252,
             ),
             __Cr_unique_ptr_a29e_da29e::release({
-                *t_4.p() = make_unique_4e50();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Atomicops_AtomicExchange_Test>>(TestFactoryImpl::<
+                    Atomicops_AtomicExchange_Test,
+                >::internal_new_3619a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -912,7 +913,7 @@ pub unsafe fn start_Atomicops_AtomicIncrementBounds_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b48);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicIncrementBounds".as_ptr(),
@@ -925,7 +926,7 @@ pub unsafe fn start_Atomicops_AtomicIncrementBounds_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -934,16 +935,20 @@ pub unsafe fn start_Atomicops_AtomicIncrementBounds_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 257,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 257,
             ),
             unique_ptr_1b48::release({
-                *t_4.p() = make_unique_c15d();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<Atomicops_AtomicIncrementBounds_Test>>(TestFactoryImpl::<
+                        Atomicops_AtomicIncrementBounds_Test,
+                    >::internal_new_81fe4(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1011,7 +1016,7 @@ pub unsafe fn start_Atomicops_Store_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6fdf);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Store".as_ptr(),
@@ -1024,7 +1029,7 @@ pub unsafe fn start_Atomicops_Store_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1033,16 +1038,19 @@ pub unsafe fn start_Atomicops_Store_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 262,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 262,
             ),
             unique_ptr_6fdf::release({
-                *t_4.p() = make_unique_389a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Atomicops_Store_Test>>(TestFactoryImpl::<
+                    Atomicops_Store_Test,
+                >::internal_new_924a6(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1110,7 +1118,7 @@ pub unsafe fn start_Atomicops_Load_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee7e);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Load".as_ptr(),
@@ -1123,7 +1131,7 @@ pub unsafe fn start_Atomicops_Load_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1132,16 +1140,19 @@ pub unsafe fn start_Atomicops_Load_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 268,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 268,
             ),
             unique_ptr_ee7e::release({
-                *t_4.p() = __Cr_make_unique_82f5_712_582f5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Atomicops_Load_Test>>(TestFactoryImpl::<
+                    Atomicops_Load_Test,
+                >::internal_new_ff909(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1204,10 +1215,7 @@ impl Atomicops_Relaxed_Memmove_Test {
             Relaxed_Memmove((arr as *mut i8).add(2), (arr as *mut i8).add(3), 2);
             let mut expected: [u8; 6] = [0, 1, 3, 4, 4, 5];
             for i in 0..kLen {
-                let _cmp = base_CmpEQImpl_i8_u8_i8_u8_443_1e514(
-                    *(arr as *mut i8).add(i),
-                    *(&raw mut expected as *mut u8).add(i),
-                );
+                let _cmp = CmpEQImpl_i8_u8_443(*(arr as *mut i8).add(i), *(&raw mut expected as *mut u8).add(i));
                 rt::check!(_cmp, V8_Fatal, c"arr[i] == expected[i]");
             }
         }
@@ -1217,8 +1225,7 @@ impl Atomicops_Relaxed_Memmove_Test {
         Relaxed_Memmove((arr as *mut i8).add(3), (arr as *mut i8).add(2), 2);
         let mut expected: [u8; 6] = [0, 1, 2, 2, 3, 5];
         for i in 0..kLen {
-            let _cmp =
-                base_CmpEQImpl_i8_u8_i8_u8_443_1e514(*(arr as *mut i8).add(i), *(&raw mut expected as *mut u8).add(i));
+            let _cmp = CmpEQImpl_i8_u8_443(*(arr as *mut i8).add(i), *(&raw mut expected as *mut u8).add(i));
             rt::check!(_cmp, V8_Fatal, c"arr[i] == expected[i]");
         }
     }
@@ -1232,7 +1239,7 @@ pub unsafe fn start_Atomicops_Relaxed_Memmove_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ff24);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Relaxed_Memmove".as_ptr(),
@@ -1245,7 +1252,7 @@ pub unsafe fn start_Atomicops_Relaxed_Memmove_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1254,16 +1261,19 @@ pub unsafe fn start_Atomicops_Relaxed_Memmove_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 274,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 274,
             ),
             unique_ptr_ff24::release({
-                *t_4.p() = make_unique_a24c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Atomicops_Relaxed_Memmove_Test>>(TestFactoryImpl::<
+                    Atomicops_Relaxed_Memmove_Test,
+                >::internal_new_53091(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1331,10 +1341,10 @@ impl Atomicops_Relaxed_Memcmp_Test {
             let arr1p = (arr1 as *mut i8).add(offset) as *const i8;
             let arr1_samep = (arr1_same as *mut i8).add(offset) as *const i8;
             let arr2p = (arr2 as *mut i8).add(offset) as *const i8;
-            let len: usize = kLen.wrapping_sub(offset);
-            let _cmp = CmpEQImpl_i32_i32(0, Relaxed_Memcmp(arr1p, arr1p, len));
+            let len = kLen.wrapping_sub(offset);
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(0, Relaxed_Memcmp(arr1p, arr1p, len));
             rt::check!(_cmp, V8_Fatal, c"0 == Relaxed_Memcmp(arr1p, arr1p, len)");
-            let _cmp = CmpEQImpl_i32_i32(0, Relaxed_Memcmp(arr1p, arr1_samep, len));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(0, Relaxed_Memcmp(arr1p, arr1_samep, len));
             rt::check!(_cmp, V8_Fatal, c"0 == Relaxed_Memcmp(arr1p, arr1_samep, len)");
             let _cmp = CmpLTImpl_i32_i32(Relaxed_Memcmp(arr1p, arr2p, len), 0);
             rt::check!(_cmp, V8_Fatal, c"Relaxed_Memcmp(arr1p, arr2p, len) < 0");
@@ -1352,7 +1362,7 @@ pub unsafe fn start_Atomicops_Relaxed_Memcmp_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f0b6);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Relaxed_Memcmp".as_ptr(),
@@ -1365,7 +1375,7 @@ pub unsafe fn start_Atomicops_Relaxed_Memcmp_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1374,16 +1384,19 @@ pub unsafe fn start_Atomicops_Relaxed_Memcmp_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 291,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 291,
             ),
             unique_ptr_f0b6::release({
-                *t_4.p() = make_unique_142c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Atomicops_Relaxed_Memcmp_Test>>(TestFactoryImpl::<
+                    Atomicops_Relaxed_Memcmp_Test,
+                >::internal_new_c71b6(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

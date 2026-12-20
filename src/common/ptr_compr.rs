@@ -6,112 +6,65 @@
 // From src/common/ptr-compr-inl.h, src/common/ptr-compr.cc, src/common/ptr-compr.h
 
 use crate::include::v8_internal::{GB, kNullAddress};
-use crate::lib::__atomic::atomic::atomic_u32;
+use crate::lib::__memory::assume_aligned::assume_aligned;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
-use crate::src::base::memory::{
-    Memory_atomic_u32_ptr, Memory_i16, Memory_i32, Memory_u16, Memory_u32, Memory_u8, Memory_u8_ptr, Memory_usize,
-    ReadUnalignedValue_atomic_u32_ptr, ReadUnalignedValue_i16, ReadUnalignedValue_i32, ReadUnalignedValue_u16,
-    ReadUnalignedValue_u32, ReadUnalignedValue_u8, ReadUnalignedValue_usize, WriteUnalignedValue_atomic_u32_ptr,
-    WriteUnalignedValue_i32, WriteUnalignedValue_u16, WriteUnalignedValue_u32, WriteUnalignedValue_u8,
-    WriteUnalignedValue_u8_ptr, WriteUnalignedValue_usize,
-};
+use crate::src::base::memory::{Memory, base_ReadUnalignedValue_usize_28_77a81, base_WriteUnalignedValue_usize_T_53_e5471};
 use crate::src::common::globals::{PtrComprCageBase, kTaggedSize};
 use crate::src::copies::base::macros::{RoundDown_4096_usize, RoundDown_4294967296_usize};
-use crate::src::copies::lib::__memory::assume_aligned::{assume_aligned_4096_void, assume_aligned_4294967296_void};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::heap::conservative_stack_visitor::{
-    ConservativeStackVisitorBase_50d8_VisitPointer_Lambda,
-    ConservativeStackVisitorBase_ConservativeStackVisitor_VisitPointer_Lambda_139,
-    ConservativeStackVisitorBase_ConservativeStackVisitor_VisitPointer_Lambda_145,
+    ConservativeStackVisitor, ConservativeStackVisitorBase_ConservativeStackVisitor_VisitPointer_Lambda_145,
     ConservativeStackVisitorBase_ConservativeStackVisitor_VisitPointer_Lambda_151,
-    ConservativeStackVisitorBase_MinorMSConservativeStackVisitor_VisitPointer_Lambda,
+    ConservativeStackVisitorBase_VisitPointer_Lambda,
 };
+use crate::src::heap::minor_mark_sweep::MinorMSConservativeStackVisitor;
+use crate::src::heap::scavenger::YoungGenerationConservativeStackVisitor;
 use crate::src::objects::tagged::Tagged_HeapObject;
 
 impl PtrComprCageBase {
     // Always return the global/thread local cage base for isolate
     #[inline]
     pub unsafe fn new_Isolate_ptr(isolate: *const Isolate) -> Self {
-        Self { address_: V8HeapCompressionScheme::base() }
+        Self { address_: V8HeapCompressionSchemeImpl::<MainCage>::internal_base_690a9() }
     }
 
     #[inline]
     pub unsafe fn new_LocalIsolate_ptr(isolate: *const LocalIsolate) -> Self {
-        Self { address_: V8HeapCompressionScheme::base() }
+        Self { address_: V8HeapCompressionSchemeImpl::<MainCage>::internal_base_690a9() }
     }
 }
 
-impl V8HeapCompressionScheme {
+impl<Cage: Copy> V8HeapCompressionSchemeImpl<Cage> {
     // static
     #[inline(always)]
     pub unsafe fn GetPtrComprCageBaseAddress(on_heap_addr: usize) -> usize { RoundDown_4294967296_usize(on_heap_addr) }
-}
 
-impl TrustedSpaceCompressionScheme {
-    #[inline(always)]
-    pub unsafe fn GetPtrComprCageBaseAddress(on_heap_addr: usize) -> usize { RoundDown_4294967296_usize(on_heap_addr) }
-}
-
-impl V8HeapCompressionScheme {
     // static
     #[inline(always)]
-    pub unsafe fn InitBase(base: usize) {
+    pub unsafe fn CompressObject(tagged: usize) -> u32 { tagged as u32 }
+
+    // static
+    #[inline(always)]
+    pub unsafe fn CompressAny(tagged: usize) -> u32 { tagged as u32 }
+}
+
+impl V8HeapCompressionSchemeImpl<MainCage> {
+    // static
+    #[inline(always)]
+    pub unsafe fn internal_InitBase_usize_1f7b3(base: usize) {
         let _cmp = CmpEQImpl_usize_usize(base, Self::GetPtrComprCageBaseAddress(base));
         rt::check!(_cmp, V8_Fatal, c"base == GetPtrComprCageBaseAddress(base)");
         *MainCage_base_.p() = base;
     }
-}
 
-impl TrustedSpaceCompressionScheme {
-    #[inline(always)]
-    pub unsafe fn InitBase(base: usize) {
-        let _cmp = CmpEQImpl_usize_usize(base, Self::GetPtrComprCageBaseAddress(base));
-        rt::check!(_cmp, V8_Fatal, c"base == GetPtrComprCageBaseAddress(base)");
-        *TrustedCage_base_.p() = base;
-    }
-}
-
-impl V8HeapCompressionScheme {
     // static
     #[inline(always)]
-    pub unsafe fn base() -> usize {
+    pub unsafe fn internal_base_690a9() -> usize {
         let base = *MainCage_base_.p();
-        assume_aligned_4294967296_void(base as *mut rt::c_void) as usize
+        assume_aligned(base as *mut rt::c_void) as usize
     }
-}
 
-impl TrustedSpaceCompressionScheme {
-    #[inline(always)]
-    pub unsafe fn base() -> usize {
-        let base = *TrustedCage_base_.p();
-        assume_aligned_4294967296_void(base as *mut rt::c_void) as usize
-    }
-}
-
-impl V8HeapCompressionScheme {
-    // static
-    #[inline(always)]
-    pub unsafe fn CompressObject(tagged: usize) -> u32 { tagged as u32 }
-}
-
-impl TrustedSpaceCompressionScheme {
-    #[inline(always)]
-    pub unsafe fn CompressObject(tagged: usize) -> u32 { tagged as u32 }
-}
-
-impl V8HeapCompressionScheme {
-    // static
-    #[inline(always)]
-    pub unsafe fn CompressAny(tagged: usize) -> u32 { tagged as u32 }
-}
-
-impl TrustedSpaceCompressionScheme {
-    #[inline(always)]
-    pub unsafe fn CompressAny(tagged: usize) -> u32 { tagged as u32 }
-}
-
-impl V8HeapCompressionScheme {
     // static
     #[inline(always)]
     pub unsafe fn DecompressTaggedSigned(raw_value: u32) -> usize {
@@ -120,39 +73,30 @@ impl V8HeapCompressionScheme {
     }
 
     // static
+    // PERF: C++ promises with V8_ASSUME that the low half of the result is `raw_value`, and most users want only that: they compare maps, or look at a tag. Rattle learns nothing from
+    // a promise, so here the pointer is made of two halves, which also is cheaper for the inliner than `|`. tools/layout/polish.rs makes one load of the whole base again.
     #[inline(always)]
-    pub unsafe fn DecompressTagged(raw_value: u32) -> usize {
-        let cage_base = Self::base();
-        let result: usize = cage_base | raw_value as usize;
-        result
+    pub unsafe fn internal_DecompressTagged_u32_2e3ea(raw_value: u32) -> usize {
+        let base = MainCage_base_.p() as *const u32;
+        core::mem::transmute::<Halves, usize>(Halves { low: raw_value, high: *base.add(1) })
     }
-}
 
-impl TrustedSpaceCompressionScheme {
-    #[inline(always)]
-    pub unsafe fn DecompressTagged(raw_value: u32) -> usize {
-        let cage_base = Self::base();
-        let result: usize = cage_base | raw_value as usize;
-        result
-    }
-}
-
-impl V8HeapCompressionScheme {
     #[inline(always)]
     pub unsafe fn internal_ProcessIntermediatePointers_Lambda_usize_Lambda_135_fd7d3(
         raw_value: usize,
-        callback: ConservativeStackVisitorBase_ConservativeStackVisitor_VisitPointer_Lambda_139,
+        callback: ConservativeStackVisitorBase_VisitPointer_Lambda<ConservativeStackVisitor>,
     ) {
         // If pointer compression is enabled, we may have random compressed pointers
         // on the stack that may be used for subsequent operations.
         // Extract, decompress and trace both halfwords.
-        let decompressed_low = Self::DecompressTagged(raw_value as u32);
-        ConservativeStackVisitorBase_ConservativeStackVisitor_VisitPointer_Lambda_139::call(
+        let decompressed_low = Self::internal_DecompressTagged_u32_2e3ea(raw_value as u32);
+        ConservativeStackVisitorBase_VisitPointer_Lambda::<ConservativeStackVisitor>::internal_call_usize_const_98e3f(
             &raw const callback,
             decompressed_low,
         );
-        let decompressed_high = Self::DecompressTagged(raw_value.wrapping_shr((size_of::<u32>() * 8) as u32) as u32);
-        ConservativeStackVisitorBase_ConservativeStackVisitor_VisitPointer_Lambda_139::call(
+        let decompressed_high =
+            Self::internal_DecompressTagged_u32_2e3ea(raw_value.wrapping_shr((size_of::<u32>() * 8) as u32) as u32);
+        ConservativeStackVisitorBase_VisitPointer_Lambda::<ConservativeStackVisitor>::internal_call_usize_const_98e3f(
             &raw const callback,
             decompressed_high,
         );
@@ -161,53 +105,69 @@ impl V8HeapCompressionScheme {
     #[inline(always)]
     pub unsafe fn internal_ProcessIntermediatePointers_Lambda_usize_Lambda_135_dff77(
         raw_value: usize,
-        callback: ConservativeStackVisitorBase_50d8_VisitPointer_Lambda,
+        callback: ConservativeStackVisitorBase_VisitPointer_Lambda<YoungGenerationConservativeStackVisitor>,
     ) {
         // If pointer compression is enabled, we may have random compressed pointers
         // on the stack that may be used for subsequent operations.
         // Extract, decompress and trace both halfwords.
-        let decompressed_low = Self::DecompressTagged(raw_value as u32);
-        ConservativeStackVisitorBase_50d8_VisitPointer_Lambda::call(&raw const callback, decompressed_low);
-        let decompressed_high = Self::DecompressTagged(raw_value.wrapping_shr((size_of::<u32>() * 8) as u32) as u32);
-        ConservativeStackVisitorBase_50d8_VisitPointer_Lambda::call(&raw const callback, decompressed_high);
+        let decompressed_low = Self::internal_DecompressTagged_u32_2e3ea(raw_value as u32);
+        ConservativeStackVisitorBase_VisitPointer_Lambda::<YoungGenerationConservativeStackVisitor>::internal_call_usize_const_620b2(&raw const callback, decompressed_low);
+        let decompressed_high =
+            Self::internal_DecompressTagged_u32_2e3ea(raw_value.wrapping_shr((size_of::<u32>() * 8) as u32) as u32);
+        ConservativeStackVisitorBase_VisitPointer_Lambda::<YoungGenerationConservativeStackVisitor>::internal_call_usize_const_620b2(&raw const callback, decompressed_high);
     }
 
     #[inline(always)]
     pub unsafe fn internal_ProcessIntermediatePointers_Lambda_usize_Lambda_135_0b8f1(
         raw_value: usize,
-        callback: ConservativeStackVisitorBase_MinorMSConservativeStackVisitor_VisitPointer_Lambda,
+        callback: ConservativeStackVisitorBase_VisitPointer_Lambda<MinorMSConservativeStackVisitor>,
     ) {
         // If pointer compression is enabled, we may have random compressed pointers
         // on the stack that may be used for subsequent operations.
         // Extract, decompress and trace both halfwords.
-        let decompressed_low = Self::DecompressTagged(raw_value as u32);
-        ConservativeStackVisitorBase_MinorMSConservativeStackVisitor_VisitPointer_Lambda::call(
-            &raw const callback,
-            decompressed_low,
-        );
-        let decompressed_high = Self::DecompressTagged(raw_value.wrapping_shr((size_of::<u32>() * 8) as u32) as u32);
-        ConservativeStackVisitorBase_MinorMSConservativeStackVisitor_VisitPointer_Lambda::call(
-            &raw const callback,
-            decompressed_high,
-        );
+        let decompressed_low = Self::internal_DecompressTagged_u32_2e3ea(raw_value as u32);
+        ConservativeStackVisitorBase_VisitPointer_Lambda::<MinorMSConservativeStackVisitor>::internal_call_usize_const_bb4a0(&raw const callback, decompressed_low);
+        let decompressed_high =
+            Self::internal_DecompressTagged_u32_2e3ea(raw_value.wrapping_shr((size_of::<u32>() * 8) as u32) as u32);
+        ConservativeStackVisitorBase_VisitPointer_Lambda::<MinorMSConservativeStackVisitor>::internal_call_usize_const_bb4a0(&raw const callback, decompressed_high);
     }
 }
 
-impl TrustedSpaceCompressionScheme {
+impl V8HeapCompressionSchemeImpl<TrustedCage> {
     #[inline(always)]
-    pub unsafe fn ProcessIntermediatePointers_Lambda(
+    pub unsafe fn internal_InitBase_usize_eb6a4(base: usize) {
+        let _cmp = CmpEQImpl_usize_usize(base, Self::GetPtrComprCageBaseAddress(base));
+        rt::check!(_cmp, V8_Fatal, c"base == GetPtrComprCageBaseAddress(base)");
+        *TrustedCage_base_.p() = base;
+    }
+
+    #[inline(always)]
+    pub unsafe fn internal_base_f94eb() -> usize {
+        let base = *TrustedCage_base_.p();
+        assume_aligned(base as *mut rt::c_void) as usize
+    }
+
+    #[inline(always)]
+    pub unsafe fn internal_DecompressTagged_u32_72e3b(raw_value: u32) -> usize {
+        let base = TrustedCage_base_.p() as *const u32;
+        core::mem::transmute::<Halves, usize>(Halves { low: raw_value, high: *base.add(1) })
+    }
+
+    #[inline(always)]
+    pub unsafe fn internal_ProcessIntermediatePointers_Lambda_usize_Lambda_135_125ba(
         raw_value: usize,
         callback: ConservativeStackVisitorBase_ConservativeStackVisitor_VisitPointer_Lambda_151,
     ) {
         // If pointer compression is enabled, we may have random compressed pointers
         // on the stack that may be used for subsequent operations.
         // Extract, decompress and trace both halfwords.
-        let decompressed_low = Self::DecompressTagged(raw_value as u32);
+        let decompressed_low = Self::internal_DecompressTagged_u32_72e3b(raw_value as u32);
         ConservativeStackVisitorBase_ConservativeStackVisitor_VisitPointer_Lambda_151::call(
             &raw const callback,
             decompressed_low,
         );
-        let decompressed_high = Self::DecompressTagged(raw_value.wrapping_shr((size_of::<u32>() * 8) as u32) as u32);
+        let decompressed_high =
+            Self::internal_DecompressTagged_u32_72e3b(raw_value.wrapping_shr((size_of::<u32>() * 8) as u32) as u32);
         ConservativeStackVisitorBase_ConservativeStackVisitor_VisitPointer_Lambda_151::call(
             &raw const callback,
             decompressed_high,
@@ -231,7 +191,7 @@ impl ExternalCodeCompressionScheme {
     #[inline(always)]
     pub unsafe fn base() -> usize {
         let base = *ExternalCodeCompressionScheme_base_.p();
-        assume_aligned_4096_void(base as *mut rt::c_void) as usize
+        assume_aligned(base as *mut rt::c_void) as usize
     }
 
     // static
@@ -246,14 +206,14 @@ impl ExternalCodeCompressionScheme {
     #[inline(always)]
     pub unsafe fn DecompressTagged(raw_value: u32) -> usize {
         let cage_base = Self::base();
-        let mut diff: usize = (raw_value as usize).wrapping_sub(cage_base as u32 as usize);
+        let mut diff = (raw_value as usize).wrapping_sub(cage_base as u32 as usize);
         // The cage base value was chosen such that it's less or equal than any
         // pointer in the cage, thus if we got a negative diff then it means that
         // the decompressed value is off by 4GB.
         if (diff as isize) < 0 {
             diff = diff.wrapping_add(4 * GB as usize);
         }
-        let result: usize = cage_base.wrapping_add(diff);
+        let result = cage_base.wrapping_add(diff);
         result
     }
 
@@ -281,15 +241,24 @@ impl ExternalCodeCompressionScheme {
 
 #[inline(always)]
 pub unsafe fn GetPtrComprCageBaseFromOnHeapAddress(address: usize) -> PtrComprCageBase {
-    PtrComprCageBase::new(V8HeapCompressionScheme::GetPtrComprCageBaseAddress(address))
+    PtrComprCageBase::new(V8HeapCompressionSchemeImpl::<MainCage>::GetPtrComprCageBaseAddress(address))
 }
 
 #[inline(always)]
-pub unsafe fn GetPtrComprCageBase() -> PtrComprCageBase { PtrComprCageBase::new(V8HeapCompressionScheme::base()) }
+pub unsafe fn GetPtrComprCageBase() -> PtrComprCageBase {
+    PtrComprCageBase::new(V8HeapCompressionSchemeImpl::<MainCage>::internal_base_690a9())
+}
 
 #[inline(always)]
 pub unsafe fn GetPtrComprCageBase_Tagged_HeapObject(object: Tagged_HeapObject) -> PtrComprCageBase {
     GetPtrComprCageBaseFromOnHeapAddress(object.base.ptr())
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Halves {
+    low: u32,
+    high: u32,
 }
 
 pub static MainCage_base_: rt::Global<usize> = rt::Global::new(kNullAddress);
@@ -327,14 +296,9 @@ impl ExternalCodeCompressionScheme {
 // mainly differes in the cage base address they use.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct V8HeapCompressionScheme {
+pub struct V8HeapCompressionSchemeImpl<Cage> {
     pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TrustedSpaceCompressionScheme {
-    pub _empty: u8,
+    pub _of: std::marker::PhantomData<Cage>,
 }
 
 // The main pointer compression cage, used for most objects.
@@ -393,150 +357,26 @@ pub struct ExternalCodeCompressionScheme {
 }
 
 #[inline]
-pub unsafe fn ReadMaybeUnalignedValue_i32(p: usize) -> i32 {
-    let v8_pointer_compression_unaligned: bool = size_of::<i32>() > kTaggedSize as usize;
+pub unsafe fn ReadMaybeUnalignedValue<V: Copy>(p: usize) -> V {
+    let v8_pointer_compression_unaligned = size_of::<V>() > kTaggedSize as usize;
     // Bug(v8:8875) Double fields may be unaligned.
-    let unaligned_double_field: bool = false;
-    if unaligned_double_field || v8_pointer_compression_unaligned { ReadUnalignedValue_i32(p) } else { *Memory_i32(p) }
-}
-
-#[inline]
-pub unsafe fn ReadMaybeUnalignedValue_i16(p: usize) -> i16 {
-    let v8_pointer_compression_unaligned: bool = size_of::<i16>() > kTaggedSize as usize;
-    // Bug(v8:8875) Double fields may be unaligned.
-    let unaligned_double_field: bool = false;
-    if unaligned_double_field || v8_pointer_compression_unaligned { ReadUnalignedValue_i16(p) } else { *Memory_i16(p) }
-}
-
-#[inline]
-pub unsafe fn ReadMaybeUnalignedValue_atomic_u32_ptr(p: usize) -> *mut atomic_u32 {
-    let v8_pointer_compression_unaligned: bool = size_of::<*mut atomic_u32>() > kTaggedSize as usize;
-    // Bug(v8:8875) Double fields may be unaligned.
-    let unaligned_double_field: bool = false;
+    let unaligned_double_field = false;
     if unaligned_double_field || v8_pointer_compression_unaligned {
-        ReadUnalignedValue_atomic_u32_ptr(p)
+        base_ReadUnalignedValue_usize_28_77a81::<V>(p)
     } else {
-        *Memory_atomic_u32_ptr(p)
+        *Memory::<V>(p)
     }
 }
 
 #[inline]
-pub unsafe fn ReadMaybeUnalignedValue_u8(p: usize) -> u8 {
-    let v8_pointer_compression_unaligned: bool = size_of::<u8>() > kTaggedSize as usize;
+pub unsafe fn WriteMaybeUnalignedValue<V: Copy>(p: usize, value: V) {
+    let v8_pointer_compression_unaligned = size_of::<V>() > kTaggedSize as usize;
     // Bug(v8:8875) Double fields may be unaligned.
-    let unaligned_double_field: bool = false;
-    if unaligned_double_field || v8_pointer_compression_unaligned { ReadUnalignedValue_u8(p) } else { *Memory_u8(p) }
-}
-
-#[inline]
-pub unsafe fn ReadMaybeUnalignedValue_u32(p: usize) -> u32 {
-    let v8_pointer_compression_unaligned: bool = size_of::<u32>() > kTaggedSize as usize;
-    // Bug(v8:8875) Double fields may be unaligned.
-    let unaligned_double_field: bool = false;
-    if unaligned_double_field || v8_pointer_compression_unaligned { ReadUnalignedValue_u32(p) } else { *Memory_u32(p) }
-}
-
-#[inline]
-pub unsafe fn ReadMaybeUnalignedValue_usize(p: usize) -> usize {
-    let v8_pointer_compression_unaligned: bool = size_of::<usize>() > kTaggedSize as usize;
-    // Bug(v8:8875) Double fields may be unaligned.
-    let unaligned_double_field: bool = false;
+    let unaligned_double_field = false;
     if unaligned_double_field || v8_pointer_compression_unaligned {
-        ReadUnalignedValue_usize(p)
+        base_WriteUnalignedValue_usize_T_53_e5471::<V>(p, value);
     } else {
-        *Memory_usize(p)
-    }
-}
-
-#[inline]
-pub unsafe fn ReadMaybeUnalignedValue_u16(p: usize) -> u16 {
-    let v8_pointer_compression_unaligned: bool = size_of::<u16>() > kTaggedSize as usize;
-    // Bug(v8:8875) Double fields may be unaligned.
-    let unaligned_double_field: bool = false;
-    if unaligned_double_field || v8_pointer_compression_unaligned { ReadUnalignedValue_u16(p) } else { *Memory_u16(p) }
-}
-
-#[inline]
-pub unsafe fn WriteMaybeUnalignedValue_i32(p: usize, value: i32) {
-    let v8_pointer_compression_unaligned: bool = size_of::<i32>() > kTaggedSize as usize;
-    // Bug(v8:8875) Double fields may be unaligned.
-    let unaligned_double_field: bool = false;
-    if unaligned_double_field || v8_pointer_compression_unaligned {
-        WriteUnalignedValue_i32(p, value);
-    } else {
-        *Memory_i32(p) = value;
-    }
-}
-
-#[inline]
-pub unsafe fn WriteMaybeUnalignedValue_atomic_u32_ptr(p: usize, value: *mut atomic_u32) {
-    let v8_pointer_compression_unaligned: bool = size_of::<*mut atomic_u32>() > kTaggedSize as usize;
-    // Bug(v8:8875) Double fields may be unaligned.
-    let unaligned_double_field: bool = false;
-    if unaligned_double_field || v8_pointer_compression_unaligned {
-        WriteUnalignedValue_atomic_u32_ptr(p, value);
-    } else {
-        *Memory_atomic_u32_ptr(p) = value;
-    }
-}
-
-#[inline]
-pub unsafe fn WriteMaybeUnalignedValue_u8_ptr(p: usize, value: *mut u8) {
-    let v8_pointer_compression_unaligned: bool = size_of::<*mut u8>() > kTaggedSize as usize;
-    // Bug(v8:8875) Double fields may be unaligned.
-    let unaligned_double_field: bool = false;
-    if unaligned_double_field || v8_pointer_compression_unaligned {
-        WriteUnalignedValue_u8_ptr(p, value);
-    } else {
-        *Memory_u8_ptr(p) = value;
-    }
-}
-
-#[inline]
-pub unsafe fn WriteMaybeUnalignedValue_u8(p: usize, value: u8) {
-    let v8_pointer_compression_unaligned: bool = size_of::<u8>() > kTaggedSize as usize;
-    // Bug(v8:8875) Double fields may be unaligned.
-    let unaligned_double_field: bool = false;
-    if unaligned_double_field || v8_pointer_compression_unaligned {
-        WriteUnalignedValue_u8(p, value);
-    } else {
-        *Memory_u8(p) = value;
-    }
-}
-
-#[inline]
-pub unsafe fn WriteMaybeUnalignedValue_u32(p: usize, value: u32) {
-    let v8_pointer_compression_unaligned: bool = size_of::<u32>() > kTaggedSize as usize;
-    // Bug(v8:8875) Double fields may be unaligned.
-    let unaligned_double_field: bool = false;
-    if unaligned_double_field || v8_pointer_compression_unaligned {
-        WriteUnalignedValue_u32(p, value);
-    } else {
-        *Memory_u32(p) = value;
-    }
-}
-
-#[inline]
-pub unsafe fn WriteMaybeUnalignedValue_usize(p: usize, value: usize) {
-    let v8_pointer_compression_unaligned: bool = size_of::<usize>() > kTaggedSize as usize;
-    // Bug(v8:8875) Double fields may be unaligned.
-    let unaligned_double_field: bool = false;
-    if unaligned_double_field || v8_pointer_compression_unaligned {
-        WriteUnalignedValue_usize(p, value);
-    } else {
-        *Memory_usize(p) = value;
-    }
-}
-
-#[inline]
-pub unsafe fn WriteMaybeUnalignedValue_u16(p: usize, value: u16) {
-    let v8_pointer_compression_unaligned: bool = size_of::<u16>() > kTaggedSize as usize;
-    // Bug(v8:8875) Double fields may be unaligned.
-    let unaligned_double_field: bool = false;
-    if unaligned_double_field || v8_pointer_compression_unaligned {
-        WriteUnalignedValue_u16(p, value);
-    } else {
-        *Memory_u16(p) = value;
+        *Memory::<V>(p) = value;
     }
 }
 

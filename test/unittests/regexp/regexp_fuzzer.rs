@@ -4,31 +4,34 @@
 //
 // From test/unittests/regexp/regexp-fuzzer.cc
 
+use crate::include::v8_context::Context;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::Local_Context;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_local_handle::Local;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__vector::vector::{vector_JsType, vector_i8, vector_u16, vector_vector_u16, vector_vector_u8};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
-use crate::src::base::vector::{Vector_const_u16, Vector_const_u8};
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::common::globals::allocation_type;
-use crate::src::copies::base::flags::Flags;
-use crate::src::copies::lib::__vector::vector::{__Cr_vector_u16_afb8d, vector_u8};
-use crate::src::copies::lib::initializer_list::initializer_list_u8;
-use crate::src::flags::flags::{FlagValue_bool, v8_flags};
-use crate::src::handles::handles::{DirectHandle_JSRegExp, DirectHandle_String_, Handle_String_};
-use crate::src::handles::maybe_handles::MaybeDirectHandle_String_;
+use crate::src::flags::flags::{FlagValue, v8_flags};
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::js_regexp::JSRegExp;
+use crate::src::objects::objects::Object;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
+use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::regexp::regexp::RegExp;
 use crate::src::regexp::regexp_flags::{Flag, flag};
-use crate::test_::shared::copies::lib::initializer_list::initializer_list_u16;
-use crate::test_::unittests::copies::lib::initializer_list::initializer_list_Flag;
 use crate::test_::unittests::regexp::regexp_grammar::InPatternGrammar;
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::test_::unittests::test_utils::{
+    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+};
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
     Arbitrary_u16, Arbitrary_u8, BitFlagCombinationOf_Flag, ContainerOf_vector_u16_0b78, ContainerOf_vector_u16_5646,
     ContainerOf_vector_u16_ArbitraryImpl_u16, ContainerOf_vector_u8_9783, ContainerOf_vector_u8_ArbitraryImpl_u8,
@@ -40,7 +43,7 @@ use crate::third_party::fuzztest::src::fuzztest::domain_core::{
 use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
     GoogleTestFixtureAdapter_TestWithContext_c75b, GoogleTestFixtureAdapter_TestWithContext_c75b_vtable,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{ArbitraryImpl_u16, ArbitraryImpl_u8};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::ArbitraryImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl_Flag;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
     ContainerOfImplBase_0466, ContainerOfImplBase_128c, ContainerOfImplBase_4c38, ContainerOfImplBase_911b,
@@ -49,18 +52,14 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of
     SequenceContainerOfImpl_vector_u8_7bbb, SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{
-    Domain_Flags, Domain_vector_u16, Domain_vector_u8,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_Flags};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
     DomainBase_35d0, DomainBase_FilterImpl_Flags_f0f9, DomainBase_e16f,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
-    ElementOfImpl_i8, ElementOfImpl_vector_u16, ElementOfImpl_vector_u8,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl_Flags;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::InGrammarImpl_PatternNode;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl_i8;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
     MapImpl_Lambda_06ff, MapImpl_Lambda_1679, MapImpl_Lambda_3ac6, internal_MapImpl_Lambda_InRangeImpl_i8_69b67,
     internal_MapImpl_Lambda_InRangeImpl_i8_ff510,
@@ -70,47 +69,48 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl:
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{PerFuzzTestFixture, PerFuzzTestFixture_vtable};
 use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
-    GetRegistrationWithFixture_RegExpOneByteTest_member, GetRegistrationWithFixture_RegExpTwoByteTest_member,
-    Registration_181a, Registration_8b3c, Registration_a721, Registration_e905,
+    DefaultRegistrationBase_string_Flags_vector_u16, DefaultRegistrationBase_string_Flags_vector_u8,
+    GetRegistrationWithFixture, Registration_181a, Registration_8b3c, Registration_a721, Registration_e905,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::RegistrationToken;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegExpTest_u8 {
-    pub base_TestWithContext: TestWithContext,
-    pub context_: Local_Context,
+pub struct RegExpTest<T> {
+    pub base_TestWithContext: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub context_: Local<Context>,
     pub isolate_: *mut Isolate,
     pub i_isolate_: *mut crate::src::execution::isolate::Isolate,
     pub factory_: *mut Factory,
     pub base_PerFuzzTestFixture: PerFuzzTestFixture,
+    pub _of: std::marker::PhantomData<T>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegExpTest_u8_vtable {
-    pub destroy: unsafe fn(*mut RegExpTest_u8),
-    pub delete: unsafe fn(*mut RegExpTest_u8),
-    pub SetUp: unsafe fn(*mut RegExpTest_u8),
-    pub TearDown: unsafe fn(*mut RegExpTest_u8),
-    pub TestBody: unsafe fn(*mut RegExpTest_u8),
-    pub Setup: unsafe fn(*mut RegExpTest_u8) -> *mut Test_Setup_should_be_spelled_SetUp,
-    pub CreateString: unsafe fn(*mut RegExpTest_u8, Vector_const_u8) -> Handle_String_,
+pub struct RegExpTest_vtable<T> {
+    pub destroy: unsafe fn(*mut RegExpTest<T>),
+    pub delete: unsafe fn(*mut RegExpTest<T>),
+    pub SetUp: unsafe fn(*mut RegExpTest<T>),
+    pub TearDown: unsafe fn(*mut RegExpTest<T>),
+    pub TestBody: unsafe fn(*mut RegExpTest<T>),
+    pub Setup: unsafe fn(*mut RegExpTest<T>) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub CreateString: unsafe fn(*mut RegExpTest<T>, base_Vector_d161b<T>) -> Handle<String_>,
 }
 
 pub static RegExpTest_u8_VTABLE: rt::Const<(
-    rt::VTableOf<RegExpTest_u8_vtable, 1>,
+    rt::VTableOf<RegExpTest_vtable<u8>, 1>,
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
         offsets: [120],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: RegExpTest_u8_vtable {
-            destroy: RegExpTest_u8::dtor,
+        slots: RegExpTest_vtable::<u8> {
+            destroy: RegExpTest::<u8>::local_dtor_30500,
             delete: |p0| unsafe {
-                RegExpTest_u8::dtor(p0);
+                RegExpTest::<u8>::local_dtor_30500(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe {
@@ -137,9 +137,11 @@ pub static RegExpTest_u8_VTABLE: rt::Const<(
         offset_to_top: -120,
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
-            destroy: |p0| unsafe { RegExpTest_u8::dtor((p0 as *mut u8).sub(120) as *mut RegExpTest_u8) },
+            destroy: |p0| unsafe {
+                RegExpTest::<u8>::local_dtor_30500((p0 as *mut u8).sub(120) as *mut RegExpTest<u8>)
+            },
             delete: |p0| unsafe {
-                RegExpTest_u8::dtor((p0 as *mut u8).sub(120) as *mut RegExpTest_u8);
+                RegExpTest::<u8>::local_dtor_30500((p0 as *mut u8).sub(120) as *mut RegExpTest<u8>);
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
             SetUp: |p0| unsafe {
@@ -174,6 +176,7 @@ static RegExpTest_u8_VTT_TABLES: rt::Const<(
             TearDown: GoogleTestFixtureAdapter_TestWithContext_c75b::TearDown,
             TestBody: GoogleTestFixtureAdapter_TestWithContext_c75b::TestBody,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },
     rt::VTableOf {
@@ -212,41 +215,18 @@ pub static RegExpTest_u8_VTT: rt::Const<[*const rt::Table; 4]> = rt::Const::new(
     &raw const RegExpTest_u8_VTABLE.0.1.slots as *const rt::Table,
 ]);
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegExpTest_u16 {
-    pub base_TestWithContext: TestWithContext,
-    pub context_: Local_Context,
-    pub isolate_: *mut Isolate,
-    pub i_isolate_: *mut crate::src::execution::isolate::Isolate,
-    pub factory_: *mut Factory,
-    pub base_PerFuzzTestFixture: PerFuzzTestFixture,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegExpTest_u16_vtable {
-    pub destroy: unsafe fn(*mut RegExpTest_u16),
-    pub delete: unsafe fn(*mut RegExpTest_u16),
-    pub SetUp: unsafe fn(*mut RegExpTest_u16),
-    pub TearDown: unsafe fn(*mut RegExpTest_u16),
-    pub TestBody: unsafe fn(*mut RegExpTest_u16),
-    pub Setup: unsafe fn(*mut RegExpTest_u16) -> *mut Test_Setup_should_be_spelled_SetUp,
-    pub CreateString: unsafe fn(*mut RegExpTest_u16, Vector_const_u16) -> Handle_String_,
-}
-
 pub static RegExpTest_u16_VTABLE: rt::Const<(
-    rt::VTableOf<RegExpTest_u16_vtable, 1>,
+    rt::VTableOf<RegExpTest_vtable<u16>, 1>,
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
         offsets: [120],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: RegExpTest_u16_vtable {
-            destroy: RegExpTest_u16::dtor,
+        slots: RegExpTest_vtable::<u16> {
+            destroy: RegExpTest::<u16>::local_dtor_6bd32,
             delete: |p0| unsafe {
-                RegExpTest_u16::dtor(p0);
+                RegExpTest::<u16>::local_dtor_6bd32(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe {
@@ -273,9 +253,11 @@ pub static RegExpTest_u16_VTABLE: rt::Const<(
         offset_to_top: -120,
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
-            destroy: |p0| unsafe { RegExpTest_u16::dtor((p0 as *mut u8).sub(120) as *mut RegExpTest_u16) },
+            destroy: |p0| unsafe {
+                RegExpTest::<u16>::local_dtor_6bd32((p0 as *mut u8).sub(120) as *mut RegExpTest<u16>)
+            },
             delete: |p0| unsafe {
-                RegExpTest_u16::dtor((p0 as *mut u8).sub(120) as *mut RegExpTest_u16);
+                RegExpTest::<u16>::local_dtor_6bd32((p0 as *mut u8).sub(120) as *mut RegExpTest<u16>);
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
             SetUp: |p0| unsafe {
@@ -310,6 +292,7 @@ static RegExpTest_u16_VTT_TABLES: rt::Const<(
             TearDown: GoogleTestFixtureAdapter_TestWithContext_c75b::TearDown,
             TestBody: GoogleTestFixtureAdapter_TestWithContext_c75b::TestBody,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },
     rt::VTableOf {
@@ -348,7 +331,7 @@ pub static RegExpTest_u16_VTT: rt::Const<[*const rt::Table; 4]> = rt::Const::new
     &raw const RegExpTest_u16_VTABLE.0.1.slots as *const rt::Table,
 ]);
 
-impl RegExpTest_u8 {
+impl<T: Copy> RegExpTest<T> {
     #[inline]
     pub unsafe fn ctor_base(this: *mut Self, vtt: *const *const rt::Table) {
         GoogleTestFixtureAdapter_TestWithContext_c75b::ctor_base(
@@ -357,59 +340,186 @@ impl RegExpTest_u8 {
         );
         *(this as *mut *const rt::Table) = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        (*this).context_ = TestWithContext::context(this as *const TestWithContext);
-        (*this).isolate_ = v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate);
+        (*this).context_ =
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>);
+        (*this).isolate_ = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         (*this).i_isolate_ = (*this).isolate_ as *mut crate::src::execution::isolate::Isolate;
         (*this).factory_ = crate::src::execution::isolate::Isolate::factory((*this).i_isolate_);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).expose_gc, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).expose_gc, true);
     }
-}
 
-impl RegExpTest_u16 {
     #[inline]
-    pub unsafe fn ctor_base(this: *mut Self, vtt: *const *const rt::Table) {
-        GoogleTestFixtureAdapter_TestWithContext_c75b::ctor_base(
+    pub unsafe fn dtor_base(this: *mut Self, vtt: *const *const rt::Table) {
+        GoogleTestFixtureAdapter_TestWithContext_c75b::dtor_base(
             this as *mut GoogleTestFixtureAdapter_TestWithContext_c75b,
             vtt.add(1),
         );
-        *(this as *mut *const rt::Table) = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        (*this).context_ = TestWithContext::context(this as *const TestWithContext);
-        (*this).isolate_ = v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate);
-        (*this).i_isolate_ = (*this).isolate_ as *mut crate::src::execution::isolate::Isolate;
-        (*this).factory_ = crate::src::execution::isolate::Isolate::factory((*this).i_isolate_);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).expose_gc, true);
+    }
+
+    pub unsafe fn Test(this: *mut Self, regexp: DirectHandle<JSRegExp>, subject: DirectHandle<String_>) {
+        rt::local!(try_catch, TryCatch);
+        TryCatch::ctor(try_catch, (*this).isolate_);
+        let _try_catch = rt::guard(try_catch);
+        let unused_tmp_array_for_use_macro: [Use; 1] =
+            [Use::new::<MaybeDirectHandle<Object>>(&mut RegExp::Exec_Single(
+                (*this).i_isolate_,
+                regexp,
+                subject,
+                0,
+                RegExpMatchInfo::New((*this).i_isolate_, 2, allocation_type::kYoung),
+            ))];
     }
 }
 
-impl RegExpTest_u8 {
+impl RegExpTest<u8> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn local_dtor_30500(this: *mut Self) {
         Self::dtor_base(this, RegExpTest_u8_VTT.p() as *const *const rt::Table);
         PerFuzzTestFixture::dtor((this as *mut u8).add(120) as *mut PerFuzzTestFixture);
     }
 
-    #[inline]
-    pub unsafe fn dtor_base(this: *mut Self, vtt: *const *const rt::Table) {
-        GoogleTestFixtureAdapter_TestWithContext_c75b::dtor_base(
-            this as *mut GoogleTestFixtureAdapter_TestWithContext_c75b,
-            vtt.add(1),
+    pub unsafe fn RunRegExp(
+        this: *mut Self,
+        regexp_input: *const string,
+        flags: *const Flags<i32, i32>,
+        test_input: *const vector_JsType,
+    ) {
+        rt::check!(
+            !crate::src::execution::isolate::Isolate::has_exception((*this).i_isolate_),
+            V8_Fatal,
+            c"!i_isolate_->has_exception()"
+        );
+        if string::__Cr_size_const_a6eef(regexp_input) > 2147483647 {
+            return;
+        }
+        // Convert input string.
+        let maybe_source = MaybeDirectHandle::<String_>::internal_new_T_271_1b3f5(Factory::NewStringFromUtf8(
+            (*this).factory_,
+            string::to_string_view(regexp_input),
+            allocation_type::kYoung,
+        ));
+        let mut source = DirectHandle::<String_>::new();
+        if !maybe_source.internal_ToHandle_T_const_282_87837(&raw mut source) {
+            crate::src::execution::isolate::Isolate::clear_exception((*this).i_isolate_);
+            return;
+        }
+        // Create regexp.
+        let mut regexp = DirectHandle::<JSRegExp>::new();
+        {
+            rt::check!(
+                !crate::src::execution::isolate::Isolate::has_exception((*this).i_isolate_),
+                V8_Fatal,
+                c"!i_isolate_->has_exception()"
+            );
+            rt::local!(try_catch_inner, TryCatch);
+            TryCatch::ctor(try_catch_inner, (*this).isolate_);
+            let _try_catch_inner = rt::guard(try_catch_inner);
+            let maybe_regexp = JSRegExp::New((*this).i_isolate_, source, JSRegExp::AsJSRegExpFlags(*flags), 1000000);
+            if !maybe_regexp.internal_ToHandle_T_const_282_87837(&raw mut regexp) {
+                crate::src::execution::isolate::Isolate::clear_exception((*this).i_isolate_);
+                return;
+            }
+        }
+        // Convert input bytes for the subject string.
+        let subject: Handle<String_> = RegExpOneByteTest::CreateString(
+            this as *mut RegExpOneByteTest,
+            base_Vector_d161b::<u8>::new_T_usize(
+                vector_JsType::data_const(test_input),
+                vector_JsType::size(test_input),
+            ),
+        );
+        // Test the regexp on the subject, itself and an empty string.
+        Self::Test(this, regexp, DirectHandle::<String_>::internal_new_T_674_f08ef(subject));
+        Self::Test(this, regexp, source);
+        Self::Test(
+            this,
+            regexp,
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47((*this).factory_ as *mut FactoryBase<Factory>),
+            ),
+        );
+        Isolate::RequestGarbageCollectionForTesting((*this).isolate_, Isolate::kFullGarbageCollection);
+        rt::check!(
+            !crate::src::execution::isolate::Isolate::has_exception((*this).i_isolate_),
+            V8_Fatal,
+            c"!i_isolate_->has_exception()"
         );
     }
 }
 
-impl RegExpTest_u16 {
+impl RegExpTest<u16> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn local_dtor_6bd32(this: *mut Self) {
         Self::dtor_base(this, RegExpTest_u16_VTT.p() as *const *const rt::Table);
         PerFuzzTestFixture::dtor((this as *mut u8).add(120) as *mut PerFuzzTestFixture);
     }
 
-    #[inline]
-    pub unsafe fn dtor_base(this: *mut Self, vtt: *const *const rt::Table) {
-        GoogleTestFixtureAdapter_TestWithContext_c75b::dtor_base(
-            this as *mut GoogleTestFixtureAdapter_TestWithContext_c75b,
-            vtt.add(1),
+    pub unsafe fn RunRegExp_vector_u16_ref(
+        this: *mut Self,
+        regexp_input: *const string,
+        flags: *const Flags<i32, i32>,
+        test_input: *const vector_u16,
+    ) {
+        rt::check!(
+            !crate::src::execution::isolate::Isolate::has_exception((*this).i_isolate_),
+            V8_Fatal,
+            c"!i_isolate_->has_exception()"
+        );
+        if string::__Cr_size_const_a6eef(regexp_input) > 2147483647 {
+            return;
+        }
+        // Convert input string.
+        let maybe_source = MaybeDirectHandle::<String_>::internal_new_T_271_1b3f5(Factory::NewStringFromUtf8(
+            (*this).factory_,
+            string::to_string_view(regexp_input),
+            allocation_type::kYoung,
+        ));
+        let mut source = DirectHandle::<String_>::new();
+        if !maybe_source.internal_ToHandle_T_const_282_87837(&raw mut source) {
+            crate::src::execution::isolate::Isolate::clear_exception((*this).i_isolate_);
+            return;
+        }
+        // Create regexp.
+        let mut regexp = DirectHandle::<JSRegExp>::new();
+        {
+            rt::check!(
+                !crate::src::execution::isolate::Isolate::has_exception((*this).i_isolate_),
+                V8_Fatal,
+                c"!i_isolate_->has_exception()"
+            );
+            rt::local!(try_catch_inner, TryCatch);
+            TryCatch::ctor(try_catch_inner, (*this).isolate_);
+            let _try_catch_inner = rt::guard(try_catch_inner);
+            let maybe_regexp = JSRegExp::New((*this).i_isolate_, source, JSRegExp::AsJSRegExpFlags(*flags), 1000000);
+            if !maybe_regexp.internal_ToHandle_T_const_282_87837(&raw mut regexp) {
+                crate::src::execution::isolate::Isolate::clear_exception((*this).i_isolate_);
+                return;
+            }
+        }
+        // Convert input bytes for the subject string.
+        let subject: Handle<String_> = RegExpTwoByteTest::CreateString(
+            this as *mut RegExpTwoByteTest,
+            base_Vector_d161b::<u16>::new_T_usize(vector_u16::data_const(test_input), vector_u16::size(test_input)),
+        );
+        // Test the regexp on the subject, itself and an empty string.
+        Self::Test(this, regexp, DirectHandle::<String_>::internal_new_T_674_f08ef(subject));
+        Self::Test(this, regexp, source);
+        Self::Test(
+            this,
+            regexp,
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47((*this).factory_ as *mut FactoryBase<Factory>),
+            ),
+        );
+        Isolate::RequestGarbageCollectionForTesting((*this).isolate_, Isolate::kFullGarbageCollection);
+        rt::check!(
+            !crate::src::execution::isolate::Isolate::has_exception((*this).i_isolate_),
+            V8_Fatal,
+            c"!i_isolate_->has_exception()"
         );
     }
 }
@@ -420,7 +530,7 @@ pub unsafe fn ArbitraryFlags(ret: *mut Domain_Flags) {
     rt::local!(bits_supporting_unicode, BitFlagCombinationOfImpl_Flag);
     BitFlagCombinationOf_Flag(
         bits_supporting_unicode,
-        initializer_list_Flag {
+        initializer_list::<i32> {
             __begin_: &[
                 flag::kHasIndices,
                 flag::kGlobal,
@@ -437,7 +547,7 @@ pub unsafe fn ArbitraryFlags(ret: *mut Domain_Flags) {
     rt::local!(bits_supporting_unicode_sets, BitFlagCombinationOfImpl_Flag);
     BitFlagCombinationOf_Flag(
         bits_supporting_unicode_sets,
-        initializer_list_Flag {
+        initializer_list::<i32> {
             __begin_: &[
                 flag::kHasIndices,
                 flag::kGlobal,
@@ -494,7 +604,9 @@ pub struct ArbitraryFlags_Lambda_54 {
 
 impl ArbitraryFlags_Lambda_54 {
     #[inline]
-    pub unsafe fn call_Flag(this: *const Self, bits: Flag) -> Flags { Flags::new_Flag(bits) }
+    pub unsafe fn call_Flag(this: *const Self, bits: Flag) -> Flags<i32, i32> {
+        Flags::<i32, i32>::base_new_T_a7beb(bits)
+    }
 }
 
 #[repr(C)]
@@ -505,26 +617,26 @@ pub struct ArbitraryFlags_Lambda_58 {
 
 impl ArbitraryFlags_Lambda_58 {
     #[inline]
-    pub unsafe fn call(this: *const Self, f: Flags) -> bool { RegExp::VerifyFlags(f) }
+    pub unsafe fn call(this: *const Self, f: Flags<i32, i32>) -> bool { RegExp::VerifyFlags(f) }
 }
 
 // Domain over bytes for a test string to test regular expressions on.
 // The resulting strings will consist of a fixed example, simple strings
 // of just a, b and space, strings with printable ascii characters and
 // strings with arbitrary characters.
-pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain_vector_u8, example: *const vector_u8) {
-    let signed_to_unsigned = ArbitraryBytes_u8_Lambda { _empty: 0 };
-    rt::local!(just_example, ElementOfImpl_vector_u8);
+pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain<vector_JsType>, example: *const vector_JsType) {
+    let signed_to_unsigned = ArbitraryBytes_Lambda::<u8> { _empty: 0, _of: std::marker::PhantomData };
+    rt::local!(just_example, ElementOfImpl<vector_JsType, vector_vector_u8>);
     {
-        rt::temp!(t_1, vector_u8);
-        vector_u8::ctor_vector_u8_ref(t_1.p(), example);
+        rt::temp!(t_1, vector_JsType);
+        vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), example);
         Just_vector_u8(just_example, t_1.live());
     }
     let _just_example = rt::guard(just_example);
     rt::local!(simple_char, MapImpl_Lambda_06ff);
     {
-        rt::temp!(t_3, InRangeImpl_i8);
-        rt::temp!(t_4, ElementOfImpl_i8);
+        rt::temp!(t_3, InRangeImpl<i8>);
+        rt::temp!(t_4, ElementOfImpl<i8, vector_i8>);
         rt::temp!(t_2, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8);
         OneOf_InRangeImpl_i8_ElementOfImpl_i8(
             t_2.p(),
@@ -556,7 +668,7 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain_vector_u8, example: *const vect
     let _simple_chars = rt::guard(simple_chars);
     rt::local!(printable_char, internal_MapImpl_Lambda_InRangeImpl_i8_69b67);
     {
-        rt::temp!(t_7, InRangeImpl_i8);
+        rt::temp!(t_7, InRangeImpl<i8>);
         PrintableAsciiChar(t_7.p());
         internal_no_adl_Map_Lambda_InRangeImpl_i8_Lambda_InRangeImpl_i8_743_e2522(
             printable_char,
@@ -584,7 +696,7 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain_vector_u8, example: *const vect
     let _printable_chars = rt::guard(printable_chars);
     rt::local!(arbitrary_chars, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
     {
-        rt::temp!(t_11, ArbitraryImpl_u8);
+        rt::temp!(t_11, ArbitraryImpl<u8>);
         rt::temp!(t_10, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
         ContainerOf_vector_u8_ArbitraryImpl_u8(t_10.p(), {
             Arbitrary_u8(t_11.p());
@@ -594,7 +706,7 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain_vector_u8, example: *const vect
     }
     let _arbitrary_chars = rt::guard(arbitrary_chars);
     *ret = {
-        rt::temp!(t_13, ElementOfImpl_vector_u8);
+        rt::temp!(t_13, ElementOfImpl<vector_JsType, vector_vector_u8>);
         rt::temp!(t_14, SequenceContainerOfImpl_vector_u8_8317);
         rt::temp!(t_15, SequenceContainerOfImpl_vector_u8_7bbb);
         rt::temp!(t_16, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
@@ -602,7 +714,10 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain_vector_u8, example: *const vect
         OneOf_8c3d(
             t_12.p(),
             {
-                ElementOfImpl_vector_u8::ctor_ElementOfImpl_vector_u8_ref(t_13.p(), just_example);
+                ElementOfImpl::<vector_JsType, vector_vector_u8>::ctor_ElementOfImpl_vector_u8_ref(
+                    t_13.p(),
+                    just_example,
+                );
                 t_13.live()
             },
             {
@@ -624,23 +739,23 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain_vector_u8, example: *const vect
                 t_16.live()
             },
         );
-        Domain_vector_u8::new_9040(t_12.live() as *mut DomainBase_35d0)
+        Domain::<vector_JsType>::new_9040(t_12.live() as *mut DomainBase_35d0)
     };
 }
 
-pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain_vector_u16, example: *const __Cr_vector_u16_afb8d) {
-    let signed_to_unsigned = ArbitraryBytes_u16_Lambda { _empty: 0 };
-    rt::local!(just_example, ElementOfImpl_vector_u16);
+pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain<vector_u16>, example: *const vector_u16) {
+    let signed_to_unsigned = ArbitraryBytes_Lambda::<u16> { _empty: 0, _of: std::marker::PhantomData };
+    rt::local!(just_example, ElementOfImpl<vector_u16, vector_vector_u16>);
     {
-        rt::temp!(t_1, __Cr_vector_u16_afb8d);
-        __Cr_vector_u16_afb8d::ctor_vector_u16_ref(t_1.p(), example);
+        rt::temp!(t_1, vector_u16);
+        vector_u16::__Cr_ctor_T_b7b0f(t_1.p(), example);
         Just_vector_u16(just_example, t_1.live());
     }
     let _just_example = rt::guard(just_example);
     rt::local!(simple_char, MapImpl_Lambda_3ac6);
     {
-        rt::temp!(t_3, InRangeImpl_i8);
-        rt::temp!(t_4, ElementOfImpl_i8);
+        rt::temp!(t_3, InRangeImpl<i8>);
+        rt::temp!(t_4, ElementOfImpl<i8, vector_i8>);
         rt::temp!(t_2, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8);
         OneOf_InRangeImpl_i8_ElementOfImpl_i8(
             t_2.p(),
@@ -672,7 +787,7 @@ pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain_vector_u16, example: *const __
     let _simple_chars = rt::guard(simple_chars);
     rt::local!(printable_char, internal_MapImpl_Lambda_InRangeImpl_i8_ff510);
     {
-        rt::temp!(t_7, InRangeImpl_i8);
+        rt::temp!(t_7, InRangeImpl<i8>);
         PrintableAsciiChar(t_7.p());
         internal_no_adl_Map_Lambda_InRangeImpl_i8_Lambda_InRangeImpl_i8_743_3d580(
             printable_char,
@@ -700,7 +815,7 @@ pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain_vector_u16, example: *const __
     let _printable_chars = rt::guard(printable_chars);
     rt::local!(arbitrary_chars, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16);
     {
-        rt::temp!(t_11, ArbitraryImpl_u16);
+        rt::temp!(t_11, ArbitraryImpl<u16>);
         rt::temp!(t_10, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16);
         ContainerOf_vector_u16_ArbitraryImpl_u16(t_10.p(), {
             Arbitrary_u16(t_11.p());
@@ -710,7 +825,7 @@ pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain_vector_u16, example: *const __
     }
     let _arbitrary_chars = rt::guard(arbitrary_chars);
     *ret = {
-        rt::temp!(t_13, ElementOfImpl_vector_u16);
+        rt::temp!(t_13, ElementOfImpl<vector_u16, vector_vector_u16>);
         rt::temp!(t_14, SequenceContainerOfImpl_vector_u16_fa3a);
         rt::temp!(t_15, SequenceContainerOfImpl_vector_u16_fd77);
         rt::temp!(t_16, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16);
@@ -718,7 +833,10 @@ pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain_vector_u16, example: *const __
         OneOf_097b(
             t_12.p(),
             {
-                ElementOfImpl_vector_u16::ctor_ElementOfImpl_vector_u16_ref(t_13.p(), just_example);
+                ElementOfImpl::<vector_u16, vector_vector_u16>::ctor_ElementOfImpl_vector_u16_ref(
+                    t_13.p(),
+                    just_example,
+                );
                 t_13.live()
             },
             {
@@ -734,39 +852,34 @@ pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain_vector_u16, example: *const __
                 t_16.live()
             },
         );
-        Domain_vector_u16::new_3461(t_12.live() as *mut DomainBase_e16f)
+        Domain::<vector_u16>::new_3461(t_12.live() as *mut DomainBase_e16f)
     };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArbitraryBytes_u8_Lambda {
+pub struct ArbitraryBytes_Lambda<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArbitraryBytes_u16_Lambda {
-    pub _empty: u8,
-}
-
-impl ArbitraryBytes_u8_Lambda {
+impl ArbitraryBytes_Lambda<u8> {
     #[inline]
-    pub unsafe fn call(this: *const Self, cr: i8) -> u8 { cr as u8 }
+    pub unsafe fn local_call_i8_ref_const_e8a33(this: *const Self, cr: i8) -> u8 { cr as u8 }
 }
 
-impl ArbitraryBytes_u16_Lambda {
+impl ArbitraryBytes_Lambda<u16> {
     #[inline]
-    pub unsafe fn call(this: *const Self, cr: i8) -> u16 { cr as u16 }
+    pub unsafe fn local_call_i8_ref_const_1ec20(this: *const Self, cr: i8) -> u16 { cr as u16 }
 }
 
-pub unsafe fn ArbitraryOneBytes(ret: *mut Domain_vector_u8) {
+pub unsafe fn ArbitraryOneBytes(ret: *mut Domain<vector_JsType>) {
     {
         let mut t_2 = rt::room!([u8; 6]);
-        rt::temp!(t_1, vector_u8);
-        vector_u8::ctor_initializer_list_u8(
+        rt::temp!(t_1, vector_JsType);
+        vector_JsType::__Cr_ctor_T_494ed(
             t_1.p(),
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: {
                     t_2 = [b'f', b'o', b'o', b'b', b'a', b'r'];
                     &raw const t_2
@@ -778,13 +891,13 @@ pub unsafe fn ArbitraryOneBytes(ret: *mut Domain_vector_u8) {
     }
 }
 
-pub unsafe fn ArbitraryTwoBytes(ret: *mut Domain_vector_u16) {
+pub unsafe fn ArbitraryTwoBytes(ret: *mut Domain<vector_u16>) {
     {
         let mut t_2 = rt::room!([u16; 6]);
-        rt::temp!(t_1, __Cr_vector_u16_afb8d);
-        __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+        rt::temp!(t_1, vector_u16);
+        vector_u16::__Cr_ctor_T_494ed(
             t_1.p(),
-            initializer_list_u16 {
+            initializer_list::<u16> {
                 __begin_: {
                     t_2 = [b'f' as u16, 0xD83D, 0xDCA9, b'b' as u16, b'a' as u16, 0x2603];
                     &raw const t_2
@@ -796,178 +909,11 @@ pub unsafe fn ArbitraryTwoBytes(ret: *mut Domain_vector_u16) {
     }
 }
 
-impl RegExpTest_u8 {
-    pub unsafe fn Test(this: *mut Self, regexp: DirectHandle_JSRegExp, subject: DirectHandle_String_) {
-        rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(try_catch, (*this).isolate_);
-        let _try_catch = rt::guard(try_catch);
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_MaybeDirectHandle_Object(&mut RegExp::Exec_Single(
-            (*this).i_isolate_,
-            regexp,
-            subject,
-            0,
-            RegExpMatchInfo::New((*this).i_isolate_, 2, allocation_type::kYoung),
-        ))];
-    }
-}
-
-impl RegExpTest_u16 {
-    pub unsafe fn Test(this: *mut Self, regexp: DirectHandle_JSRegExp, subject: DirectHandle_String_) {
-        rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(try_catch, (*this).isolate_);
-        let _try_catch = rt::guard(try_catch);
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_MaybeDirectHandle_Object(&mut RegExp::Exec_Single(
-            (*this).i_isolate_,
-            regexp,
-            subject,
-            0,
-            RegExpMatchInfo::New((*this).i_isolate_, 2, allocation_type::kYoung),
-        ))];
-    }
-}
-
-impl RegExpTest_u8 {
-    pub unsafe fn RunRegExp(
-        this: *mut Self,
-        regexp_input: *const string,
-        flags: *const Flags,
-        test_input: *const vector_u8,
-    ) {
-        rt::check!(
-            !crate::src::execution::isolate::Isolate::has_exception((*this).i_isolate_),
-            V8_Fatal,
-            c"!i_isolate_->has_exception()"
-        );
-        if string::size(regexp_input) > 2147483647 {
-            return;
-        }
-        // Convert input string.
-        let maybe_source = MaybeDirectHandle_String_::new_String__MaybeHandle_String_(Factory::NewStringFromUtf8(
-            (*this).factory_,
-            string::to_string_view(regexp_input),
-            allocation_type::kYoung,
-        ));
-        let mut source = DirectHandle_String_::new();
-        if !maybe_source.ToHandle_String_(&raw mut source) {
-            crate::src::execution::isolate::Isolate::clear_exception((*this).i_isolate_);
-            return;
-        }
-        // Create regexp.
-        let mut regexp = DirectHandle_JSRegExp::new();
-        {
-            rt::check!(
-                !crate::src::execution::isolate::Isolate::has_exception((*this).i_isolate_),
-                V8_Fatal,
-                c"!i_isolate_->has_exception()"
-            );
-            rt::local!(try_catch_inner, TryCatch);
-            TryCatch::ctor(try_catch_inner, (*this).isolate_);
-            let _try_catch_inner = rt::guard(try_catch_inner);
-            let maybe_regexp = JSRegExp::New((*this).i_isolate_, source, JSRegExp::AsJSRegExpFlags(*flags), 1000000);
-            if !maybe_regexp.ToHandle_JSRegExp(&raw mut regexp) {
-                crate::src::execution::isolate::Isolate::clear_exception((*this).i_isolate_);
-                return;
-            }
-        }
-        // Convert input bytes for the subject string.
-        let subject: Handle_String_ = RegExpOneByteTest::CreateString(
-            this as *mut RegExpOneByteTest,
-            Vector_const_u8::new_u8_ptr(vector_u8::data_const(test_input), vector_u8::size(test_input)),
-        );
-        // Test the regexp on the subject, itself and an empty string.
-        Self::Test(this, regexp, DirectHandle_String_::new_String_(subject));
-        Self::Test(this, regexp, source);
-        Self::Test(
-            this,
-            regexp,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                (*this).factory_ as *mut FactoryBase_Factory,
-            )),
-        );
-        Isolate::RequestGarbageCollectionForTesting((*this).isolate_, Isolate::kFullGarbageCollection);
-        rt::check!(
-            !crate::src::execution::isolate::Isolate::has_exception((*this).i_isolate_),
-            V8_Fatal,
-            c"!i_isolate_->has_exception()"
-        );
-    }
-}
-
-impl RegExpTest_u16 {
-    pub unsafe fn RunRegExp(
-        this: *mut Self,
-        regexp_input: *const string,
-        flags: *const Flags,
-        test_input: *const __Cr_vector_u16_afb8d,
-    ) {
-        rt::check!(
-            !crate::src::execution::isolate::Isolate::has_exception((*this).i_isolate_),
-            V8_Fatal,
-            c"!i_isolate_->has_exception()"
-        );
-        if string::size(regexp_input) > 2147483647 {
-            return;
-        }
-        // Convert input string.
-        let maybe_source = MaybeDirectHandle_String_::new_String__MaybeHandle_String_(Factory::NewStringFromUtf8(
-            (*this).factory_,
-            string::to_string_view(regexp_input),
-            allocation_type::kYoung,
-        ));
-        let mut source = DirectHandle_String_::new();
-        if !maybe_source.ToHandle_String_(&raw mut source) {
-            crate::src::execution::isolate::Isolate::clear_exception((*this).i_isolate_);
-            return;
-        }
-        // Create regexp.
-        let mut regexp = DirectHandle_JSRegExp::new();
-        {
-            rt::check!(
-                !crate::src::execution::isolate::Isolate::has_exception((*this).i_isolate_),
-                V8_Fatal,
-                c"!i_isolate_->has_exception()"
-            );
-            rt::local!(try_catch_inner, TryCatch);
-            TryCatch::ctor(try_catch_inner, (*this).isolate_);
-            let _try_catch_inner = rt::guard(try_catch_inner);
-            let maybe_regexp = JSRegExp::New((*this).i_isolate_, source, JSRegExp::AsJSRegExpFlags(*flags), 1000000);
-            if !maybe_regexp.ToHandle_JSRegExp(&raw mut regexp) {
-                crate::src::execution::isolate::Isolate::clear_exception((*this).i_isolate_);
-                return;
-            }
-        }
-        // Convert input bytes for the subject string.
-        let subject: Handle_String_ = RegExpTwoByteTest::CreateString(
-            this as *mut RegExpTwoByteTest,
-            Vector_const_u16::new_u16_ptr(
-                __Cr_vector_u16_afb8d::data_const(test_input),
-                __Cr_vector_u16_afb8d::size(test_input),
-            ),
-        );
-        // Test the regexp on the subject, itself and an empty string.
-        Self::Test(this, regexp, DirectHandle_String_::new_String_(subject));
-        Self::Test(this, regexp, source);
-        Self::Test(
-            this,
-            regexp,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                (*this).factory_ as *mut FactoryBase_Factory,
-            )),
-        );
-        Isolate::RequestGarbageCollectionForTesting((*this).isolate_, Isolate::kFullGarbageCollection);
-        rt::check!(
-            !crate::src::execution::isolate::Isolate::has_exception((*this).i_isolate_),
-            V8_Fatal,
-            c"!i_isolate_->has_exception()"
-        );
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpOneByteTest {
-    pub base_TestWithContext: TestWithContext,
-    pub context_: Local_Context,
+    pub base_TestWithContext: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub context_: Local<Context>,
     pub isolate_: *mut Isolate,
     pub i_isolate_: *mut crate::src::execution::isolate::Isolate,
     pub factory_: *mut Factory,
@@ -983,7 +929,7 @@ pub struct RegExpOneByteTest_vtable {
     pub TearDown: unsafe fn(*mut RegExpOneByteTest),
     pub TestBody: unsafe fn(*mut RegExpOneByteTest),
     pub Setup: unsafe fn(*mut RegExpOneByteTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-    pub CreateString: unsafe fn(*mut RegExpOneByteTest, Vector_const_u8) -> Handle_String_,
+    pub CreateString: unsafe fn(*mut RegExpOneByteTest, base_Vector_d161b<u8>) -> Handle<String_>,
 }
 
 pub static RegExpOneByteTest_VTABLE: rt::Const<(
@@ -1044,7 +990,7 @@ pub static RegExpOneByteTest_VTABLE: rt::Const<(
 ));
 
 static RegExpOneByteTest_VTT_TABLES: rt::Const<(
-    rt::VTableOf<RegExpTest_u8_vtable, 1>,
+    rt::VTableOf<RegExpTest_vtable<u8>, 1>,
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
     rt::VTableOf<GoogleTestFixtureAdapter_TestWithContext_c75b_vtable, 1>,
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
@@ -1053,10 +999,10 @@ static RegExpOneByteTest_VTT_TABLES: rt::Const<(
         offsets: [120],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: RegExpTest_u8_vtable {
-            destroy: RegExpTest_u8::dtor,
+        slots: RegExpTest_vtable::<u8> {
+            destroy: RegExpTest::<u8>::local_dtor_30500,
             delete: |p0| unsafe {
-                RegExpTest_u8::dtor(p0);
+                RegExpTest::<u8>::local_dtor_30500(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe {
@@ -1083,9 +1029,11 @@ static RegExpOneByteTest_VTT_TABLES: rt::Const<(
         offset_to_top: -120,
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
-            destroy: |p0| unsafe { RegExpTest_u8::dtor((p0 as *mut u8).sub(120) as *mut RegExpTest_u8) },
+            destroy: |p0| unsafe {
+                RegExpTest::<u8>::local_dtor_30500((p0 as *mut u8).sub(120) as *mut RegExpTest<u8>)
+            },
             delete: |p0| unsafe {
-                RegExpTest_u8::dtor((p0 as *mut u8).sub(120) as *mut RegExpTest_u8);
+                RegExpTest::<u8>::local_dtor_30500((p0 as *mut u8).sub(120) as *mut RegExpTest<u8>);
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
             SetUp: |p0| unsafe {
@@ -1114,6 +1062,7 @@ static RegExpOneByteTest_VTT_TABLES: rt::Const<(
             TearDown: GoogleTestFixtureAdapter_TestWithContext_c75b::TearDown,
             TestBody: GoogleTestFixtureAdapter_TestWithContext_c75b::TestBody,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },
     rt::VTableOf {
@@ -1163,7 +1112,7 @@ impl RegExpOneByteTest {
 
     #[inline]
     pub unsafe fn ctor_base(this: *mut Self, vtt: *const *const rt::Table) {
-        RegExpTest_u8::ctor_base(this as *mut RegExpTest_u8, vtt.add(1));
+        RegExpTest::<u8>::ctor_base(this as *mut RegExpTest<u8>, vtt.add(1));
         *(this as *mut *const rt::Table) = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
     }
@@ -1176,13 +1125,13 @@ impl RegExpOneByteTest {
 
     #[inline]
     pub unsafe fn dtor_base(this: *mut Self, vtt: *const *const rt::Table) {
-        RegExpTest_u8::dtor_base(this as *mut RegExpTest_u8, vtt.add(1));
+        RegExpTest::<u8>::dtor_base(this as *mut RegExpTest<u8>, vtt.add(1));
     }
 
     #[inline]
-    pub unsafe fn CreateString(this: *mut Self, test_input: Vector_const_u8) -> Handle_String_ {
-        FactoryBase_Factory::NewStringFromOneByte(
-            (*this).factory_ as *mut FactoryBase_Factory,
+    pub unsafe fn CreateString(this: *mut Self, test_input: base_Vector_d161b<u8>) -> Handle<String_> {
+        FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
+            (*this).factory_ as *mut FactoryBase<Factory>,
             test_input,
             allocation_type::kYoung,
         )
@@ -1200,34 +1149,39 @@ pub unsafe fn start_fuzztest_reg___RegExpOneByteTest___RunRegExp() {
         rt::temp!(t_2, Registration_8b3c);
         rt::temp!(t_6, InGrammarImpl_PatternNode);
         rt::temp!(t_7, Domain_Flags);
-        rt::temp!(t_8, Domain_vector_u8);
+        rt::temp!(t_8, Domain<vector_JsType>);
         rt::temp!(t_1, Registration_181a);
         *RegistrationToken::op_assign_f337(&mut RegistrationToken { _empty: 0 }, {
             Registration_8b3c::WithDomains_0d0b(
                 t_1.p(),
                 {
-                    GetRegistrationWithFixture_RegExpOneByteTest_member(
+                    GetRegistrationWithFixture::<RegExpOneByteTest, DefaultRegistrationBase_string_Flags_vector_u8>(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"RegExpOneByteTest".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_3.p(), c"RegExpOneByteTest".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"RunRegExp".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_4.p(), c"RunRegExp".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
                             string::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/regexp/regexp-fuzzer.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_5.live()
                         },
                         162,
                         rt::MemberFn::new(
-                            RegExpTest_u8::RunRegExp
-                                as unsafe fn(*mut RegExpTest_u8, *const string, *const Flags, *const vector_u8),
+                            RegExpTest::<u8>::RunRegExp
+                                as unsafe fn(
+                                    *mut RegExpTest<u8>,
+                                    *const string,
+                                    *const Flags<i32, i32>,
+                                    *const vector_JsType,
+                                ),
                         ),
                     );
                     t_2.live()
@@ -1253,8 +1207,8 @@ pub unsafe fn start_fuzztest_reg___RegExpOneByteTest___RunRegExp() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTwoByteTest {
-    pub base_TestWithContext: TestWithContext,
-    pub context_: Local_Context,
+    pub base_TestWithContext: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub context_: Local<Context>,
     pub isolate_: *mut Isolate,
     pub i_isolate_: *mut crate::src::execution::isolate::Isolate,
     pub factory_: *mut Factory,
@@ -1270,7 +1224,7 @@ pub struct RegExpTwoByteTest_vtable {
     pub TearDown: unsafe fn(*mut RegExpTwoByteTest),
     pub TestBody: unsafe fn(*mut RegExpTwoByteTest),
     pub Setup: unsafe fn(*mut RegExpTwoByteTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-    pub CreateString: unsafe fn(*mut RegExpTwoByteTest, Vector_const_u16) -> Handle_String_,
+    pub CreateString: unsafe fn(*mut RegExpTwoByteTest, base_Vector_d161b<u16>) -> Handle<String_>,
 }
 
 pub static RegExpTwoByteTest_VTABLE: rt::Const<(
@@ -1331,7 +1285,7 @@ pub static RegExpTwoByteTest_VTABLE: rt::Const<(
 ));
 
 static RegExpTwoByteTest_VTT_TABLES: rt::Const<(
-    rt::VTableOf<RegExpTest_u16_vtable, 1>,
+    rt::VTableOf<RegExpTest_vtable<u16>, 1>,
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
     rt::VTableOf<GoogleTestFixtureAdapter_TestWithContext_c75b_vtable, 1>,
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
@@ -1340,10 +1294,10 @@ static RegExpTwoByteTest_VTT_TABLES: rt::Const<(
         offsets: [120],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: RegExpTest_u16_vtable {
-            destroy: RegExpTest_u16::dtor,
+        slots: RegExpTest_vtable::<u16> {
+            destroy: RegExpTest::<u16>::local_dtor_6bd32,
             delete: |p0| unsafe {
-                RegExpTest_u16::dtor(p0);
+                RegExpTest::<u16>::local_dtor_6bd32(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe {
@@ -1370,9 +1324,11 @@ static RegExpTwoByteTest_VTT_TABLES: rt::Const<(
         offset_to_top: -120,
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
-            destroy: |p0| unsafe { RegExpTest_u16::dtor((p0 as *mut u8).sub(120) as *mut RegExpTest_u16) },
+            destroy: |p0| unsafe {
+                RegExpTest::<u16>::local_dtor_6bd32((p0 as *mut u8).sub(120) as *mut RegExpTest<u16>)
+            },
             delete: |p0| unsafe {
-                RegExpTest_u16::dtor((p0 as *mut u8).sub(120) as *mut RegExpTest_u16);
+                RegExpTest::<u16>::local_dtor_6bd32((p0 as *mut u8).sub(120) as *mut RegExpTest<u16>);
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
             SetUp: |p0| unsafe {
@@ -1401,6 +1357,7 @@ static RegExpTwoByteTest_VTT_TABLES: rt::Const<(
             TearDown: GoogleTestFixtureAdapter_TestWithContext_c75b::TearDown,
             TestBody: GoogleTestFixtureAdapter_TestWithContext_c75b::TestBody,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },
     rt::VTableOf {
@@ -1450,7 +1407,7 @@ impl RegExpTwoByteTest {
 
     #[inline]
     pub unsafe fn ctor_base(this: *mut Self, vtt: *const *const rt::Table) {
-        RegExpTest_u16::ctor_base(this as *mut RegExpTest_u16, vtt.add(1));
+        RegExpTest::<u16>::ctor_base(this as *mut RegExpTest<u16>, vtt.add(1));
         *(this as *mut *const rt::Table) = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
     }
@@ -1463,11 +1420,11 @@ impl RegExpTwoByteTest {
 
     #[inline]
     pub unsafe fn dtor_base(this: *mut Self, vtt: *const *const rt::Table) {
-        RegExpTest_u16::dtor_base(this as *mut RegExpTest_u16, vtt.add(1));
+        RegExpTest::<u16>::dtor_base(this as *mut RegExpTest<u16>, vtt.add(1));
     }
 
     #[inline]
-    pub unsafe fn CreateString(this: *mut Self, test_input: Vector_const_u16) -> Handle_String_ {
+    pub unsafe fn CreateString(this: *mut Self, test_input: base_Vector_d161b<u16>) -> Handle<String_> {
         Factory::NewStringFromTwoByte((*this).factory_, test_input, allocation_type::kYoung).ToHandleChecked()
     }
 }
@@ -1482,38 +1439,38 @@ pub unsafe fn start_fuzztest_reg___RegExpTwoByteTest___RunRegExp() {
         rt::temp!(t_2, Registration_e905);
         rt::temp!(t_6, InGrammarImpl_PatternNode);
         rt::temp!(t_7, Domain_Flags);
-        rt::temp!(t_8, Domain_vector_u16);
+        rt::temp!(t_8, Domain<vector_u16>);
         rt::temp!(t_1, Registration_a721);
         *RegistrationToken::op_assign_7315(&mut RegistrationToken { _empty: 0 }, {
             Registration_e905::WithDomains_d7a7(
                 t_1.p(),
                 {
-                    GetRegistrationWithFixture_RegExpTwoByteTest_member(
+                    GetRegistrationWithFixture::<RegExpTwoByteTest, DefaultRegistrationBase_string_Flags_vector_u16>(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"RegExpTwoByteTest".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_3.p(), c"RegExpTwoByteTest".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"RunRegExp".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_4.p(), c"RunRegExp".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
                             string::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/regexp/regexp-fuzzer.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_5.live()
                         },
                         174,
                         rt::MemberFn::new(
-                            RegExpTest_u16::RunRegExp
+                            RegExpTest::<u16>::RunRegExp_vector_u16_ref
                                 as unsafe fn(
-                                    *mut RegExpTest_u16,
+                                    *mut RegExpTest<u16>,
                                     *const string,
-                                    *const Flags,
-                                    *const __Cr_vector_u16_afb8d,
+                                    *const Flags<i32, i32>,
+                                    *const vector_u16,
                                 ),
                         ),
                     );

@@ -4,15 +4,7 @@
 //
 // From test/common/value-helper.h
 
-use crate::src::base::vector::{
-    Vector_const_f32, Vector_const_f64, Vector_const_i32, Vector_const_u16, Vector_const_u32, Vector_const_u8,
-    Vector_const_usize,
-};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::src::base::vector::{
-    ArrayVector_const_f32_116, ArrayVector_const_f64_49, ArrayVector_const_i16_9, ArrayVector_const_i8_9,
-    ArrayVector_const_u32_60, ArrayVector_const_usize_83, Vector_const_i16, Vector_const_i8, Vector_const_isize,
-};
+use crate::src::base::vector::{base_ArrayVector_T_243_66e3b, base_Vector_d161b};
 
 // A collection of utilities related to numerical and heap values, including
 // example input values of various types, including int32_t, uint32_t, double,
@@ -145,7 +137,9 @@ pub static ValueHelper_float32_array: rt::Const<[f32; 116]> = rt::Const::new([
 impl ValueHelper {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn float32_vector() -> Vector_const_f32 { ArrayVector_const_f32_116(ValueHelper_float32_array.p()) }
+    pub unsafe fn float32_vector() -> base_Vector_d161b<f32> {
+        base_ArrayVector_T_243_66e3b::<f32, 116>(ValueHelper_float32_array.p())
+    }
 }
 
 pub static ValueHelper_float64_array: rt::Const<[f64; 49]> = rt::Const::new([
@@ -203,7 +197,9 @@ pub static ValueHelper_float64_array: rt::Const<[f64; 49]> = rt::Const::new([
 impl ValueHelper {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn float64_vector() -> Vector_const_f64 { ArrayVector_const_f64_49(ValueHelper_float64_array.p()) }
+    pub unsafe fn float64_vector() -> base_Vector_d161b<f64> {
+        base_ArrayVector_T_243_66e3b::<f64, 49>(ValueHelper_float64_array.p())
+    }
 }
 
 pub static ValueHelper_uint32_array: rt::Const<[u32; 60]> = rt::Const::new([
@@ -218,11 +214,15 @@ pub static ValueHelper_uint32_array: rt::Const<[u32; 60]> = rt::Const::new([
 impl ValueHelper {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn uint32_vector() -> Vector_const_u32 { ArrayVector_const_u32_60(ValueHelper_uint32_array.p()) }
+    pub unsafe fn uint32_vector() -> base_Vector_d161b<u32> {
+        base_ArrayVector_T_243_66e3b::<u32, 60>(ValueHelper_uint32_array.p())
+    }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn int32_vector() -> Vector_const_i32 { Vector_const_i32::cast_const_u32(Self::uint32_vector()) }
+    pub unsafe fn int32_vector() -> base_Vector_d161b<i32> {
+        base_Vector_d161b::<i32>::base_cast_T_189_b8b93::<u32>(Self::uint32_vector())
+    }
 }
 
 pub static ValueHelper_uint64_array: rt::Const<[usize; 83]> = rt::Const::new([
@@ -314,11 +314,15 @@ pub static ValueHelper_uint64_array: rt::Const<[usize; 83]> = rt::Const::new([
 impl ValueHelper {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn uint64_vector() -> Vector_const_usize { ArrayVector_const_usize_83(ValueHelper_uint64_array.p()) }
+    pub unsafe fn uint64_vector() -> base_Vector_d161b<usize> {
+        base_ArrayVector_T_243_66e3b::<usize, 83>(ValueHelper_uint64_array.p())
+    }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn int64_vector() -> Vector_const_isize { Vector_const_isize::cast_const_usize(Self::uint64_vector()) }
+    pub unsafe fn int64_vector() -> base_Vector_d161b<isize> {
+        base_Vector_d161b::<isize>::base_cast_T_189_b8b93::<usize>(Self::uint64_vector())
+    }
 }
 
 pub static ValueHelper_int16_array: rt::Const<[i16; 9]> =
@@ -327,11 +331,15 @@ pub static ValueHelper_int16_array: rt::Const<[i16; 9]> =
 impl ValueHelper {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn int16_vector() -> Vector_const_i16 { ArrayVector_const_i16_9(ValueHelper_int16_array.p()) }
+    pub unsafe fn int16_vector() -> base_Vector_d161b<i16> {
+        base_ArrayVector_T_243_66e3b::<i16, 9>(ValueHelper_int16_array.p())
+    }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn uint16_vector() -> Vector_const_u16 { Vector_const_u16::cast_const_i16(Self::int16_vector()) }
+    pub unsafe fn uint16_vector() -> base_Vector_d161b<u16> {
+        base_Vector_d161b::<u16>::base_cast_T_189_b8b93::<i16>(Self::int16_vector())
+    }
 }
 
 pub static ValueHelper_int8_array: rt::Const<[i8; 9]> =
@@ -340,49 +348,62 @@ pub static ValueHelper_int8_array: rt::Const<[i8; 9]> =
 impl ValueHelper {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn int8_vector() -> Vector_const_i8 { ArrayVector_const_i8_9(ValueHelper_int8_array.p()) }
+    pub unsafe fn int8_vector() -> base_Vector_d161b<i8> {
+        base_ArrayVector_T_243_66e3b::<i8, 9>(ValueHelper_int8_array.p())
+    }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn uint8_vector() -> Vector_const_u8 {
-        Vector_const_u8::base_cast_const_i8_Vector_const_i8_189_5f5f7(ArrayVector_const_i8_9(
+    pub unsafe fn uint8_vector() -> base_Vector_d161b<u8> {
+        base_Vector_d161b::<u8>::base_cast_T_189_0723f::<i8>(base_ArrayVector_T_243_66e3b::<i8, 9>(
             ValueHelper_int8_array.p(),
         ))
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn GetVector_i8() -> Vector_const_i8 { Self::int8_vector() }
+    pub unsafe fn GetVector_i8() -> base_Vector_d161b<i8> { Self::int8_vector() }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn GetVector_u8() -> Vector_const_u8 { Self::uint8_vector() }
+    pub unsafe fn GetVector_u8() -> base_Vector_d161b<u8> { Self::uint8_vector() }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn GetVector_i16() -> Vector_const_i16 { Self::int16_vector() }
+    pub unsafe fn GetVector_i16() -> base_Vector_d161b<i16> { Self::int16_vector() }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn GetVector_u16() -> Vector_const_u16 { Self::uint16_vector() }
+    pub unsafe fn GetVector_u16() -> base_Vector_d161b<u16> { Self::uint16_vector() }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn GetVector_i32() -> Vector_const_i32 { Self::int32_vector() }
+    pub unsafe fn GetVector_i32() -> base_Vector_d161b<i32> { Self::int32_vector() }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn GetVector_u32() -> Vector_const_u32 { Self::uint32_vector() }
+    pub unsafe fn GetVector_u32() -> base_Vector_d161b<u32> { Self::uint32_vector() }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn GetVector_isize() -> Vector_const_isize { Self::int64_vector() }
+    pub unsafe fn GetVector_isize() -> base_Vector_d161b<isize> { Self::int64_vector() }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn GetVector_f32() -> Vector_const_f32 { Self::float32_vector() }
+    pub unsafe fn GetVector_f32() -> base_Vector_d161b<f32> { Self::float32_vector() }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn GetVector_f64() -> Vector_const_f64 { Self::float64_vector() }
+    pub unsafe fn GetVector_f64() -> base_Vector_d161b<f64> { Self::float64_vector() }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FloatCompareWrapper<type_> {
+    pub value: type_,
+}
+
+impl<type_: Copy> FloatCompareWrapper<type_> {
+    #[inline]
+    pub unsafe fn new(x: type_) -> Self { Self { value: x } }
 }

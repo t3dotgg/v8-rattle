@@ -4,27 +4,22 @@
 //
 // From test/unittests/utils/bit-vector-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_6246_e6246, make_unique_T_712, unique_ptr_2a0f, unique_ptr_4c6f, unique_ptr_4f83, unique_ptr_520e,
+    unique_ptr_6368, unique_ptr_6c05, unique_ptr_7659, unique_ptr_7f35, unique_ptr_b5b2, unique_ptr_bbfd,
+    unique_ptr_f9bd, unique_ptr_fbff,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::initializer_list::initializer_list_i32;
+use crate::lib::string_view::basic_string_view;
 use crate::src::utils::bit_vector::{BitVector, BitVector_IteratorBase, BitVector_Iterator_, BitVector_ReverseIterator};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_3476_712_83476, __Cr_make_unique_44f6_712_a44f6, __Cr_make_unique_a403_712_8a403,
-    __Cr_unique_ptr_6246_e6246, make_unique_1daf, make_unique_293c, make_unique_3f9e, make_unique_59ed,
-    make_unique_7c33, make_unique_a7e0, make_unique_ae2a, make_unique_aec2, make_unique_c507, make_unique_fe00,
-    unique_ptr_2a0f, unique_ptr_4c6f, unique_ptr_4f83, unique_ptr_520e, unique_ptr_6368, unique_ptr_6c05,
-    unique_ptr_7659, unique_ptr_7f35, unique_ptr_b5b2, unique_ptr_bbfd, unique_ptr_f9bd, unique_ptr_fbff,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    CmpHelperNE_Iterator__Iterator_, CmpHelperNE_ReverseIterator_ReverseIterator,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithZone, SuiteApiResolver_TestWithZone,
-};
-use crate::test_::unittests::test_utils::TestWithZone;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithZone;
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -32,14 +27,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithZone, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVectorTest_SmallBitVector_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -74,14 +69,22 @@ pub static BitVectorTest_SmallBitVector_Test_VTABLE: rt::Const<
 impl BitVectorTest_SmallBitVector_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BitVectorTest_SmallBitVector_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(v, BitVector);
-        BitVector::ctor_i32(v, 15, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            v,
+            15,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(v, 1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -99,9 +102,10 @@ impl BitVectorTest_SmallBitVector_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         21,
                         string::to_string_view({
@@ -136,9 +140,10 @@ impl BitVectorTest_SmallBitVector_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         23,
                         string::to_string_view({
@@ -159,7 +164,13 @@ impl BitVectorTest_SmallBitVector_Test {
         BitVector::Add(v, 0);
         BitVector::Add(v, 1);
         rt::local!(w, BitVector);
-        BitVector::ctor_i32(w, 15, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            w,
+            15,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(w, 1);
         BitVector::Intersect(v, w);
         {
@@ -178,9 +189,10 @@ impl BitVectorTest_SmallBitVector_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         29,
                         string::to_string_view({
@@ -214,9 +226,10 @@ impl BitVectorTest_SmallBitVector_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         30,
                         string::to_string_view({
@@ -245,7 +258,7 @@ pub unsafe fn start_BitVectorTest_SmallBitVector_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4f83);
-        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallBitVector".as_ptr(),
@@ -258,7 +271,7 @@ pub unsafe fn start_BitVectorTest_SmallBitVector_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -267,16 +280,19 @@ pub unsafe fn start_BitVectorTest_SmallBitVector_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 18,
             ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 18,
             ),
             unique_ptr_4f83::release({
-                *t_4.p() = make_unique_fe00();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BitVectorTest_SmallBitVector_Test>>(TestFactoryImpl::<
+                    BitVectorTest_SmallBitVector_Test,
+                >::internal_new_6f323(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -285,13 +301,17 @@ pub unsafe fn start_BitVectorTest_SmallBitVector_Test_test_info_() {
 
 impl BitVectorTest_SmallBitVector_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVectorTest_SmallBitVectorIterator_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -326,14 +346,22 @@ pub static BitVectorTest_SmallBitVectorIterator_Test_VTABLE: rt::Const<(
 impl BitVectorTest_SmallBitVectorIterator_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BitVectorTest_SmallBitVectorIterator_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(v, BitVector);
-        BitVector::ctor_i32(v, 64, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            v,
+            64,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(v, 27);
         BitVector::Add(v, 30);
         BitVector::Add(v, 31);
@@ -342,7 +370,7 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
         let end = BitVector::end(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_Iterator__Iterator_(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_Iterator_>(
                 &raw mut gtest_ar,
                 c"iter".as_ptr(),
                 c"end".as_ptr(),
@@ -397,7 +425,7 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
         BitVector_Iterator_::op_inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_Iterator__Iterator_(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_Iterator_>(
                 &raw mut gtest_ar,
                 c"iter".as_ptr(),
                 c"end".as_ptr(),
@@ -452,7 +480,7 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
         BitVector_Iterator_::op_inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_Iterator__Iterator_(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_Iterator_>(
                 &raw mut gtest_ar,
                 c"iter".as_ptr(),
                 c"end".as_ptr(),
@@ -507,7 +535,7 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
         BitVector_Iterator_::op_inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_Iterator__Iterator_(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_Iterator_>(
                 &raw mut gtest_ar,
                 c"iter".as_ptr(),
                 c"end".as_ptr(),
@@ -579,9 +607,10 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         53,
                         string::to_string_view({
@@ -618,9 +647,10 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         54,
                         string::to_string_view({
@@ -642,7 +672,7 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
         let rend = BitVector::rend(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_ReverseIterator_ReverseIterator(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_ReverseIterator>(
                 &raw mut gtest_ar,
                 c"riter".as_ptr(),
                 c"rend".as_ptr(),
@@ -697,7 +727,7 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
         BitVector_ReverseIterator::op_inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_ReverseIterator_ReverseIterator(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_ReverseIterator>(
                 &raw mut gtest_ar,
                 c"riter".as_ptr(),
                 c"rend".as_ptr(),
@@ -752,7 +782,7 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
         BitVector_ReverseIterator::op_inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_ReverseIterator_ReverseIterator(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_ReverseIterator>(
                 &raw mut gtest_ar,
                 c"riter".as_ptr(),
                 c"rend".as_ptr(),
@@ -807,7 +837,7 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
         BitVector_ReverseIterator::op_inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_ReverseIterator_ReverseIterator(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_ReverseIterator>(
                 &raw mut gtest_ar,
                 c"riter".as_ptr(),
                 c"rend".as_ptr(),
@@ -879,9 +909,10 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         70,
                         string::to_string_view({
@@ -918,9 +949,10 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
                     AssertHelper::ctor_string_view(
                         t_63.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         71,
                         string::to_string_view({
@@ -944,58 +976,65 @@ impl BitVectorTest_SmallBitVectorIterator_Test {
 pub static BitVectorTest_SmallBitVectorIterator_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_BitVectorTest_SmallBitVectorIterator_Test_test_info_() {
-    *BitVectorTest_SmallBitVectorIterator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2a0f);
-        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SmallBitVectorIterator".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *BitVectorTest_SmallBitVectorIterator_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_2a0f);
+            string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SmallBitVectorIterator".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        33,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithZone(),
+                SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                     33,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                33,
-            ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                33,
-            ),
-            unique_ptr_2a0f::release({
-                *t_4.p() = make_unique_a7e0();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                    33,
+                ),
+                unique_ptr_2a0f::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BitVectorTest_SmallBitVectorIterator_Test>>(
+                        TestFactoryImpl::<BitVectorTest_SmallBitVectorIterator_Test>::internal_new_d8bf5(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl BitVectorTest_SmallBitVectorIterator_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVectorTest_Union_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -1029,16 +1068,30 @@ pub static BitVectorTest_Union_Test_VTABLE: rt::Const<(rt::VTable<BitVectorTest_
 impl BitVectorTest_Union_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const BitVectorTest_Union_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(v, BitVector);
-        BitVector::ctor_i32(v, 15, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            v,
+            15,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(v, 0);
         rt::local!(w, BitVector);
-        BitVector::ctor_i32(w, 15, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            w,
+            15,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(w, 1);
         BitVector::Union(v, w);
         {
@@ -1057,9 +1110,10 @@ impl BitVectorTest_Union_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         80,
                         string::to_string_view({
@@ -1093,9 +1147,10 @@ impl BitVectorTest_Union_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         81,
                         string::to_string_view({
@@ -1124,7 +1179,7 @@ pub unsafe fn start_BitVectorTest_Union_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f9bd);
-        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Union".as_ptr(),
@@ -1137,7 +1192,7 @@ pub unsafe fn start_BitVectorTest_Union_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1146,16 +1201,19 @@ pub unsafe fn start_BitVectorTest_Union_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 74,
             ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 74,
             ),
             unique_ptr_f9bd::release({
-                *t_4.p() = __Cr_make_unique_a403_712_8a403();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BitVectorTest_Union_Test>>(TestFactoryImpl::<
+                    BitVectorTest_Union_Test,
+                >::internal_new_d493e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1164,13 +1222,17 @@ pub unsafe fn start_BitVectorTest_Union_Test_test_info_() {
 
 impl BitVectorTest_Union_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVectorTest_CopyFrom_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -1204,16 +1266,30 @@ pub static BitVectorTest_CopyFrom_Test_VTABLE: rt::Const<(rt::VTable<BitVectorTe
 impl BitVectorTest_CopyFrom_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const BitVectorTest_CopyFrom_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(v, BitVector);
-        BitVector::ctor_i32(v, 15, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            v,
+            15,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(v, 0);
         rt::local!(w, BitVector);
-        BitVector::ctor_i32(w, 15, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            w,
+            15,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::CopyFrom(w, v);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1231,9 +1307,10 @@ impl BitVectorTest_CopyFrom_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         89,
                         string::to_string_view({
@@ -1253,7 +1330,13 @@ impl BitVectorTest_CopyFrom_Test {
         }
         BitVector::Add(w, 1);
         rt::local!(u, BitVector);
-        BitVector::ctor_BitVector_ref_Zone_ptr(u, w, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_BitVector_ref_Zone_ptr(
+            u,
+            w,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(BitVector::Contains(u, 0)),
@@ -1270,9 +1353,10 @@ impl BitVectorTest_CopyFrom_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         92,
                         string::to_string_view({
@@ -1306,9 +1390,10 @@ impl BitVectorTest_CopyFrom_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         93,
                         string::to_string_view({
@@ -1343,9 +1428,10 @@ impl BitVectorTest_CopyFrom_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         95,
                         string::to_string_view({
@@ -1379,9 +1465,10 @@ impl BitVectorTest_CopyFrom_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         96,
                         string::to_string_view({
@@ -1410,7 +1497,7 @@ pub unsafe fn start_BitVectorTest_CopyFrom_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_520e);
-        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CopyFrom".as_ptr(),
@@ -1423,7 +1510,7 @@ pub unsafe fn start_BitVectorTest_CopyFrom_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1432,16 +1519,19 @@ pub unsafe fn start_BitVectorTest_CopyFrom_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 84,
             ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 84,
             ),
             unique_ptr_520e::release({
-                *t_4.p() = __Cr_make_unique_3476_712_83476();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BitVectorTest_CopyFrom_Test>>(TestFactoryImpl::<
+                    BitVectorTest_CopyFrom_Test,
+                >::internal_new_32d95(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1450,13 +1540,17 @@ pub unsafe fn start_BitVectorTest_CopyFrom_Test_test_info_() {
 
 impl BitVectorTest_CopyFrom_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVectorTest_Union2_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -1490,16 +1584,30 @@ pub static BitVectorTest_Union2_Test_VTABLE: rt::Const<(rt::VTable<BitVectorTest
 impl BitVectorTest_Union2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const BitVectorTest_Union2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(v, BitVector);
-        BitVector::ctor_i32(v, 35, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            v,
+            35,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(v, 0);
         rt::local!(w, BitVector);
-        BitVector::ctor_i32(w, 35, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            w,
+            35,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(w, 33);
         BitVector::Union(v, w);
         {
@@ -1518,9 +1626,10 @@ impl BitVectorTest_Union2_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         105,
                         string::to_string_view({
@@ -1554,9 +1663,10 @@ impl BitVectorTest_Union2_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         106,
                         string::to_string_view({
@@ -1585,7 +1695,7 @@ pub unsafe fn start_BitVectorTest_Union2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7659);
-        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Union2".as_ptr(),
@@ -1598,7 +1708,7 @@ pub unsafe fn start_BitVectorTest_Union2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1607,16 +1717,19 @@ pub unsafe fn start_BitVectorTest_Union2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 99,
             ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 99,
             ),
             unique_ptr_7659::release({
-                *t_4.p() = make_unique_aec2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BitVectorTest_Union2_Test>>(TestFactoryImpl::<
+                    BitVectorTest_Union2_Test,
+                >::internal_new_33de0(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1625,13 +1738,17 @@ pub unsafe fn start_BitVectorTest_Union2_Test_test_info_() {
 
 impl BitVectorTest_Union2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVectorTest_Intersect_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -1665,17 +1782,31 @@ pub static BitVectorTest_Intersect_Test_VTABLE: rt::Const<(rt::VTable<BitVectorT
 impl BitVectorTest_Intersect_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const BitVectorTest_Intersect_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(v, BitVector);
-        BitVector::ctor_i32(v, 35, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            v,
+            35,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(v, 32);
         BitVector::Add(v, 33);
         rt::local!(w, BitVector);
-        BitVector::ctor_i32(w, 35, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            w,
+            35,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(w, 33);
         BitVector::Intersect(v, w);
         {
@@ -1694,9 +1825,10 @@ impl BitVectorTest_Intersect_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         116,
                         string::to_string_view({
@@ -1730,9 +1862,10 @@ impl BitVectorTest_Intersect_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         117,
                         string::to_string_view({
@@ -1751,7 +1884,13 @@ impl BitVectorTest_Intersect_Test {
             }
         }
         rt::local!(r, BitVector);
-        BitVector::ctor_i32(r, 35, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            r,
+            35,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::CopyFrom(r, v);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1769,9 +1908,10 @@ impl BitVectorTest_Intersect_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         120,
                         string::to_string_view({
@@ -1805,9 +1945,10 @@ impl BitVectorTest_Intersect_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         121,
                         string::to_string_view({
@@ -1836,7 +1977,7 @@ pub unsafe fn start_BitVectorTest_Intersect_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b5b2);
-        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Intersect".as_ptr(),
@@ -1849,7 +1990,7 @@ pub unsafe fn start_BitVectorTest_Intersect_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1858,16 +1999,19 @@ pub unsafe fn start_BitVectorTest_Intersect_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 109,
             ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 109,
             ),
             unique_ptr_b5b2::release({
-                *t_4.p() = make_unique_3f9e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BitVectorTest_Intersect_Test>>(TestFactoryImpl::<
+                    BitVectorTest_Intersect_Test,
+                >::internal_new_637b3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1876,13 +2020,17 @@ pub unsafe fn start_BitVectorTest_Intersect_Test_test_info_() {
 
 impl BitVectorTest_Intersect_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVectorTest_Resize_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -1916,13 +2064,21 @@ pub static BitVectorTest_Resize_Test_VTABLE: rt::Const<(rt::VTable<BitVectorTest
 impl BitVectorTest_Resize_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const BitVectorTest_Resize_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(v, BitVector);
-        BitVector::ctor_i32(v, 35, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            v,
+            35,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(v, 32);
         BitVector::Add(v, 33);
         {
@@ -1941,9 +2097,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         128,
                         string::to_string_view({
@@ -1977,9 +2134,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         129,
                         string::to_string_view({
@@ -2013,9 +2171,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         130,
                         string::to_string_view({
@@ -2049,9 +2208,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         131,
                         string::to_string_view({
@@ -2069,7 +2229,13 @@ impl BitVectorTest_Resize_Test {
                 }
             }
         }
-        BitVector::Resize(v, 50, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Resize(
+            v,
+            50,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 32)),
@@ -2086,9 +2252,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         133,
                         string::to_string_view({
@@ -2122,9 +2289,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         134,
                         string::to_string_view({
@@ -2158,9 +2326,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         135,
                         string::to_string_view({
@@ -2194,9 +2363,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         136,
                         string::to_string_view({
@@ -2230,9 +2400,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         137,
                         string::to_string_view({
@@ -2250,7 +2421,13 @@ impl BitVectorTest_Resize_Test {
                 }
             }
         }
-        BitVector::Resize(v, 300, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Resize(
+            v,
+            300,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(BitVector::Contains(v, 32)),
@@ -2267,9 +2444,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         139,
                         string::to_string_view({
@@ -2303,9 +2481,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         140,
                         string::to_string_view({
@@ -2339,9 +2518,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         141,
                         string::to_string_view({
@@ -2375,9 +2555,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         142,
                         string::to_string_view({
@@ -2411,9 +2592,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         143,
                         string::to_string_view({
@@ -2447,9 +2629,10 @@ impl BitVectorTest_Resize_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         144,
                         string::to_string_view({
@@ -2478,7 +2661,7 @@ pub unsafe fn start_BitVectorTest_Resize_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fbff);
-        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Resize".as_ptr(),
@@ -2491,7 +2674,7 @@ pub unsafe fn start_BitVectorTest_Resize_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2500,16 +2683,19 @@ pub unsafe fn start_BitVectorTest_Resize_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 124,
             ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 124,
             ),
             unique_ptr_fbff::release({
-                *t_4.p() = make_unique_293c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BitVectorTest_Resize_Test>>(TestFactoryImpl::<
+                    BitVectorTest_Resize_Test,
+                >::internal_new_78007(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2518,13 +2704,17 @@ pub unsafe fn start_BitVectorTest_Resize_Test_test_info_() {
 
 impl BitVectorTest_Resize_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVectorTest_BigBitVectorIterator_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -2559,7 +2749,9 @@ pub static BitVectorTest_BigBitVectorIterator_Test_VTABLE: rt::Const<(
 impl BitVectorTest_BigBitVectorIterator_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BitVectorTest_BigBitVectorIterator_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2567,7 +2759,13 @@ impl BitVectorTest_BigBitVectorIterator_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Big BitVector with big and small entries.
         rt::local!(v, BitVector);
-        BitVector::ctor_i32(v, 500, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            v,
+            500,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(v, 27);
         BitVector::Add(v, 300);
         BitVector::Add(v, 499);
@@ -2575,7 +2773,7 @@ impl BitVectorTest_BigBitVectorIterator_Test {
         let mut end = BitVector::end(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_Iterator__Iterator_(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_Iterator_>(
                 &raw mut gtest_ar,
                 c"iter".as_ptr(),
                 c"end".as_ptr(),
@@ -2630,7 +2828,7 @@ impl BitVectorTest_BigBitVectorIterator_Test {
         BitVector_Iterator_::op_inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_Iterator__Iterator_(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_Iterator_>(
                 &raw mut gtest_ar,
                 c"iter".as_ptr(),
                 c"end".as_ptr(),
@@ -2685,7 +2883,7 @@ impl BitVectorTest_BigBitVectorIterator_Test {
         BitVector_Iterator_::op_inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_Iterator__Iterator_(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_Iterator_>(
                 &raw mut gtest_ar,
                 c"iter".as_ptr(),
                 c"end".as_ptr(),
@@ -2740,7 +2938,7 @@ impl BitVectorTest_BigBitVectorIterator_Test {
         BitVector_Iterator_::op_inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_Iterator__Iterator__i8_ptr_i8_ptr_Iterator__ref_Iterator__ref_1415_1cf58(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_9ef87::<BitVector_Iterator_>(
                 &raw mut gtest_ar,
                 c"iter".as_ptr(),
                 c"end".as_ptr(),
@@ -2769,7 +2967,7 @@ impl BitVectorTest_BigBitVectorIterator_Test {
         let mut rend = BitVector::rend(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_ReverseIterator_ReverseIterator(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_ReverseIterator>(
                 &raw mut gtest_ar,
                 c"riter".as_ptr(),
                 c"rend".as_ptr(),
@@ -2824,7 +3022,7 @@ impl BitVectorTest_BigBitVectorIterator_Test {
         BitVector_ReverseIterator::op_inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_ReverseIterator_ReverseIterator(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_ReverseIterator>(
                 &raw mut gtest_ar,
                 c"riter".as_ptr(),
                 c"rend".as_ptr(),
@@ -2879,7 +3077,7 @@ impl BitVectorTest_BigBitVectorIterator_Test {
         BitVector_ReverseIterator::op_inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_ReverseIterator_ReverseIterator(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_ReverseIterator>(
                 &raw mut gtest_ar,
                 c"riter".as_ptr(),
                 c"rend".as_ptr(),
@@ -2934,7 +3132,7 @@ impl BitVectorTest_BigBitVectorIterator_Test {
         BitVector_ReverseIterator::op_inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_ReverseIterator_ReverseIterator(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_9ef87::<BitVector_ReverseIterator>(
                 &raw mut gtest_ar,
                 c"riter".as_ptr(),
                 c"rend".as_ptr(),
@@ -2960,7 +3158,13 @@ impl BitVectorTest_BigBitVectorIterator_Test {
             }
         }
         // Remove small entries, add another big one.
-        BitVector::Resize(v, 1000, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::Resize(
+            v,
+            1000,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Remove(v, 27);
         BitVector::Remove(v, 300);
         BitVector::Add(v, 500);
@@ -2968,7 +3172,7 @@ impl BitVectorTest_BigBitVectorIterator_Test {
         end = BitVector::end(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_Iterator__Iterator_(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_Iterator_>(
                 &raw mut gtest_ar,
                 c"iter".as_ptr(),
                 c"end".as_ptr(),
@@ -3023,7 +3227,7 @@ impl BitVectorTest_BigBitVectorIterator_Test {
         BitVector_Iterator_::op_inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_Iterator__Iterator_(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_Iterator_>(
                 &raw mut gtest_ar,
                 c"iter".as_ptr(),
                 c"end".as_ptr(),
@@ -3078,7 +3282,7 @@ impl BitVectorTest_BigBitVectorIterator_Test {
         BitVector_Iterator_::op_inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_Iterator__Iterator__i8_ptr_i8_ptr_Iterator__ref_Iterator__ref_1415_1cf58(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_9ef87::<BitVector_Iterator_>(
                 &raw mut gtest_ar,
                 c"iter".as_ptr(),
                 c"end".as_ptr(),
@@ -3107,7 +3311,7 @@ impl BitVectorTest_BigBitVectorIterator_Test {
         rend = BitVector::rend(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_ReverseIterator_ReverseIterator(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_ReverseIterator>(
                 &raw mut gtest_ar,
                 c"riter".as_ptr(),
                 c"rend".as_ptr(),
@@ -3162,7 +3366,7 @@ impl BitVectorTest_BigBitVectorIterator_Test {
         BitVector_ReverseIterator::op_inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_ReverseIterator_ReverseIterator(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b::<BitVector_ReverseIterator>(
                 &raw mut gtest_ar,
                 c"riter".as_ptr(),
                 c"rend".as_ptr(),
@@ -3217,7 +3421,7 @@ impl BitVectorTest_BigBitVectorIterator_Test {
         BitVector_ReverseIterator::op_inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_ReverseIterator_ReverseIterator(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_9ef87::<BitVector_ReverseIterator>(
                 &raw mut gtest_ar,
                 c"riter".as_ptr(),
                 c"rend".as_ptr(),
@@ -3248,58 +3452,65 @@ impl BitVectorTest_BigBitVectorIterator_Test {
 pub static BitVectorTest_BigBitVectorIterator_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_BitVectorTest_BigBitVectorIterator_Test_test_info_() {
-    *BitVectorTest_BigBitVectorIterator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_6246_e6246);
-        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"BigBitVectorIterator".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *BitVectorTest_BigBitVectorIterator_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_6246_e6246);
+            string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"BigBitVectorIterator".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        147,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithZone(),
+                SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                     147,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                147,
-            ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                147,
-            ),
-            __Cr_unique_ptr_6246_e6246::release({
-                *t_4.p() = make_unique_ae2a();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                    147,
+                ),
+                __Cr_unique_ptr_6246_e6246::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BitVectorTest_BigBitVectorIterator_Test>>(
+                        TestFactoryImpl::<BitVectorTest_BigBitVectorIterator_Test>::internal_new_24d9f(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl BitVectorTest_BigBitVectorIterator_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVectorTest_MoveConstructorInline_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -3334,14 +3545,22 @@ pub static BitVectorTest_MoveConstructorInline_Test_VTABLE: rt::Const<(
 impl BitVectorTest_MoveConstructorInline_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BitVectorTest_MoveConstructorInline_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(v, BitVector);
-        BitVector::ctor_i32(v, 30, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            v,
+            30,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(v, 12);
         BitVector::Add(v, 29);
         {
@@ -3360,9 +3579,10 @@ impl BitVectorTest_MoveConstructorInline_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         209,
                         string::to_string_view({
@@ -3396,9 +3616,10 @@ impl BitVectorTest_MoveConstructorInline_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         210,
                         string::to_string_view({
@@ -3432,9 +3653,10 @@ impl BitVectorTest_MoveConstructorInline_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         211,
                         string::to_string_view({
@@ -3468,9 +3690,10 @@ impl BitVectorTest_MoveConstructorInline_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         212,
                         string::to_string_view({
@@ -3506,9 +3729,10 @@ impl BitVectorTest_MoveConstructorInline_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         214,
                         string::to_string_view({
@@ -3542,9 +3766,10 @@ impl BitVectorTest_MoveConstructorInline_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         215,
                         string::to_string_view({
@@ -3578,9 +3803,10 @@ impl BitVectorTest_MoveConstructorInline_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         216,
                         string::to_string_view({
@@ -3614,9 +3840,10 @@ impl BitVectorTest_MoveConstructorInline_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         217,
                         string::to_string_view({
@@ -3639,7 +3866,13 @@ impl BitVectorTest_MoveConstructorInline_Test {
         // explicitly set it to a well-known state.
         {
             rt::local!(t_33, BitVector);
-            BitVector::ctor_i32(t_33, 31, TestWithZone::zone(this as *mut TestWithZone));
+            BitVector::ctor_i32(
+                t_33,
+                31,
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             BitVector::op_assign(v, t_33);
         }
         BitVector::Add(v, 22);
@@ -3660,9 +3893,10 @@ impl BitVectorTest_MoveConstructorInline_Test {
                     AssertHelper::ctor_string_view(
                         t_36.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         224,
                         string::to_string_view({
@@ -3696,9 +3930,10 @@ impl BitVectorTest_MoveConstructorInline_Test {
                     AssertHelper::ctor_string_view(
                         t_40.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         225,
                         string::to_string_view({
@@ -3732,9 +3967,10 @@ impl BitVectorTest_MoveConstructorInline_Test {
                     AssertHelper::ctor_string_view(
                         t_44.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         226,
                         string::to_string_view({
@@ -3768,9 +4004,10 @@ impl BitVectorTest_MoveConstructorInline_Test {
                     AssertHelper::ctor_string_view(
                         t_48.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         227,
                         string::to_string_view({
@@ -3794,58 +4031,65 @@ impl BitVectorTest_MoveConstructorInline_Test {
 pub static BitVectorTest_MoveConstructorInline_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_BitVectorTest_MoveConstructorInline_Test_test_info_() {
-    *BitVectorTest_MoveConstructorInline_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4c6f);
-        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MoveConstructorInline".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *BitVectorTest_MoveConstructorInline_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_4c6f);
+            string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"MoveConstructorInline".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        205,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithZone(),
+                SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                     205,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                205,
-            ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                205,
-            ),
-            unique_ptr_4c6f::release({
-                *t_4.p() = make_unique_c507();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                    205,
+                ),
+                unique_ptr_4c6f::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BitVectorTest_MoveConstructorInline_Test>>(
+                        TestFactoryImpl::<BitVectorTest_MoveConstructorInline_Test>::internal_new_a2bac(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl BitVectorTest_MoveConstructorInline_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVectorTest_MoveAssignInline_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -3880,14 +4124,22 @@ pub static BitVectorTest_MoveAssignInline_Test_VTABLE: rt::Const<(
 impl BitVectorTest_MoveAssignInline_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BitVectorTest_MoveAssignInline_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(v, BitVector);
-        BitVector::ctor_i32(v, 30, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            v,
+            30,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(v, 12);
         BitVector::Add(v, 29);
         {
@@ -3906,9 +4158,10 @@ impl BitVectorTest_MoveAssignInline_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         234,
                         string::to_string_view({
@@ -3942,9 +4195,10 @@ impl BitVectorTest_MoveAssignInline_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         235,
                         string::to_string_view({
@@ -3978,9 +4232,10 @@ impl BitVectorTest_MoveAssignInline_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         236,
                         string::to_string_view({
@@ -4014,9 +4269,10 @@ impl BitVectorTest_MoveAssignInline_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         237,
                         string::to_string_view({
@@ -4053,9 +4309,10 @@ impl BitVectorTest_MoveAssignInline_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         240,
                         string::to_string_view({
@@ -4089,9 +4346,10 @@ impl BitVectorTest_MoveAssignInline_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         241,
                         string::to_string_view({
@@ -4125,9 +4383,10 @@ impl BitVectorTest_MoveAssignInline_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         242,
                         string::to_string_view({
@@ -4161,9 +4420,10 @@ impl BitVectorTest_MoveAssignInline_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         243,
                         string::to_string_view({
@@ -4186,7 +4446,13 @@ impl BitVectorTest_MoveAssignInline_Test {
         // explicitly set it to a well-known state.
         {
             rt::local!(t_33, BitVector);
-            BitVector::ctor_i32(t_33, 31, TestWithZone::zone(this as *mut TestWithZone));
+            BitVector::ctor_i32(
+                t_33,
+                31,
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             BitVector::op_assign(v, t_33);
         }
         BitVector::Add(v, 22);
@@ -4207,9 +4473,10 @@ impl BitVectorTest_MoveAssignInline_Test {
                     AssertHelper::ctor_string_view(
                         t_36.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         250,
                         string::to_string_view({
@@ -4243,9 +4510,10 @@ impl BitVectorTest_MoveAssignInline_Test {
                     AssertHelper::ctor_string_view(
                         t_40.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         251,
                         string::to_string_view({
@@ -4279,9 +4547,10 @@ impl BitVectorTest_MoveAssignInline_Test {
                     AssertHelper::ctor_string_view(
                         t_44.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         252,
                         string::to_string_view({
@@ -4315,9 +4584,10 @@ impl BitVectorTest_MoveAssignInline_Test {
                     AssertHelper::ctor_string_view(
                         t_48.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         253,
                         string::to_string_view({
@@ -4346,7 +4616,7 @@ pub unsafe fn start_BitVectorTest_MoveAssignInline_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c05);
-        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoveAssignInline".as_ptr(),
@@ -4359,7 +4629,7 @@ pub unsafe fn start_BitVectorTest_MoveAssignInline_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4368,16 +4638,20 @@ pub unsafe fn start_BitVectorTest_MoveAssignInline_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 230,
             ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 230,
             ),
             unique_ptr_6c05::release({
-                *t_4.p() = make_unique_1daf();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<BitVectorTest_MoveAssignInline_Test>>(TestFactoryImpl::<
+                        BitVectorTest_MoveAssignInline_Test,
+                    >::internal_new_d0926(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4386,13 +4660,17 @@ pub unsafe fn start_BitVectorTest_MoveAssignInline_Test_test_info_() {
 
 impl BitVectorTest_MoveAssignInline_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVectorTest_MoveConstructorLarge_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -4427,14 +4705,22 @@ pub static BitVectorTest_MoveConstructorLarge_Test_VTABLE: rt::Const<(
 impl BitVectorTest_MoveConstructorLarge_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BitVectorTest_MoveConstructorLarge_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(v, BitVector);
-        BitVector::ctor_i32(v, 200, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            v,
+            200,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(v, 31);
         BitVector::Add(v, 133);
         {
@@ -4453,9 +4739,10 @@ impl BitVectorTest_MoveConstructorLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         260,
                         string::to_string_view({
@@ -4489,9 +4776,10 @@ impl BitVectorTest_MoveConstructorLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         261,
                         string::to_string_view({
@@ -4525,9 +4813,10 @@ impl BitVectorTest_MoveConstructorLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         262,
                         string::to_string_view({
@@ -4561,9 +4850,10 @@ impl BitVectorTest_MoveConstructorLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         263,
                         string::to_string_view({
@@ -4599,9 +4889,10 @@ impl BitVectorTest_MoveConstructorLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         265,
                         string::to_string_view({
@@ -4635,9 +4926,10 @@ impl BitVectorTest_MoveConstructorLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         266,
                         string::to_string_view({
@@ -4671,9 +4963,10 @@ impl BitVectorTest_MoveConstructorLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         267,
                         string::to_string_view({
@@ -4707,9 +5000,10 @@ impl BitVectorTest_MoveConstructorLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         268,
                         string::to_string_view({
@@ -4732,7 +5026,13 @@ impl BitVectorTest_MoveConstructorLarge_Test {
         // explicitly set it to a well-known state.
         {
             rt::local!(t_33, BitVector);
-            BitVector::ctor_i32(t_33, 205, TestWithZone::zone(this as *mut TestWithZone));
+            BitVector::ctor_i32(
+                t_33,
+                205,
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             BitVector::op_assign(v, t_33);
         }
         BitVector::Add(v, 22);
@@ -4753,9 +5053,10 @@ impl BitVectorTest_MoveConstructorLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_36.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         275,
                         string::to_string_view({
@@ -4789,9 +5090,10 @@ impl BitVectorTest_MoveConstructorLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_40.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         276,
                         string::to_string_view({
@@ -4825,9 +5127,10 @@ impl BitVectorTest_MoveConstructorLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_44.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         277,
                         string::to_string_view({
@@ -4861,9 +5164,10 @@ impl BitVectorTest_MoveConstructorLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_48.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         278,
                         string::to_string_view({
@@ -4887,58 +5191,65 @@ impl BitVectorTest_MoveConstructorLarge_Test {
 pub static BitVectorTest_MoveConstructorLarge_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_BitVectorTest_MoveConstructorLarge_Test_test_info_() {
-    *BitVectorTest_MoveConstructorLarge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6368);
-        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MoveConstructorLarge".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *BitVectorTest_MoveConstructorLarge_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_6368);
+            string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"MoveConstructorLarge".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        256,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithZone(),
+                SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                     256,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                256,
-            ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                256,
-            ),
-            unique_ptr_6368::release({
-                *t_4.p() = make_unique_59ed();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                    256,
+                ),
+                unique_ptr_6368::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BitVectorTest_MoveConstructorLarge_Test>>(
+                        TestFactoryImpl::<BitVectorTest_MoveConstructorLarge_Test>::internal_new_e75e2(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl BitVectorTest_MoveConstructorLarge_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVectorTest_MoveAssignLarge_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -4973,14 +5284,22 @@ pub static BitVectorTest_MoveAssignLarge_Test_VTABLE: rt::Const<(
 impl BitVectorTest_MoveAssignLarge_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BitVectorTest_MoveAssignLarge_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(v, BitVector);
-        BitVector::ctor_i32(v, 200, TestWithZone::zone(this as *mut TestWithZone));
+        BitVector::ctor_i32(
+            v,
+            200,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         BitVector::Add(v, 31);
         BitVector::Add(v, 133);
         {
@@ -4999,9 +5318,10 @@ impl BitVectorTest_MoveAssignLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         285,
                         string::to_string_view({
@@ -5035,9 +5355,10 @@ impl BitVectorTest_MoveAssignLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         286,
                         string::to_string_view({
@@ -5071,9 +5392,10 @@ impl BitVectorTest_MoveAssignLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         287,
                         string::to_string_view({
@@ -5107,9 +5429,10 @@ impl BitVectorTest_MoveAssignLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         288,
                         string::to_string_view({
@@ -5146,9 +5469,10 @@ impl BitVectorTest_MoveAssignLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         291,
                         string::to_string_view({
@@ -5182,9 +5506,10 @@ impl BitVectorTest_MoveAssignLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         292,
                         string::to_string_view({
@@ -5218,9 +5543,10 @@ impl BitVectorTest_MoveAssignLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         293,
                         string::to_string_view({
@@ -5254,9 +5580,10 @@ impl BitVectorTest_MoveAssignLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         294,
                         string::to_string_view({
@@ -5279,7 +5606,13 @@ impl BitVectorTest_MoveAssignLarge_Test {
         // explicitly set it to a well-known state.
         {
             rt::local!(t_33, BitVector);
-            BitVector::ctor_i32(t_33, 205, TestWithZone::zone(this as *mut TestWithZone));
+            BitVector::ctor_i32(
+                t_33,
+                205,
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             BitVector::op_assign(v, t_33);
         }
         BitVector::Add(v, 22);
@@ -5300,9 +5633,10 @@ impl BitVectorTest_MoveAssignLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_36.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         301,
                         string::to_string_view({
@@ -5336,9 +5670,10 @@ impl BitVectorTest_MoveAssignLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_40.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         302,
                         string::to_string_view({
@@ -5372,9 +5707,10 @@ impl BitVectorTest_MoveAssignLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_44.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         303,
                         string::to_string_view({
@@ -5408,9 +5744,10 @@ impl BitVectorTest_MoveAssignLarge_Test {
                     AssertHelper::ctor_string_view(
                         t_48.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         304,
                         string::to_string_view({
@@ -5439,7 +5776,7 @@ pub unsafe fn start_BitVectorTest_MoveAssignLarge_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bbfd);
-        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoveAssignLarge".as_ptr(),
@@ -5452,7 +5789,7 @@ pub unsafe fn start_BitVectorTest_MoveAssignLarge_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5461,16 +5798,19 @@ pub unsafe fn start_BitVectorTest_MoveAssignLarge_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 281,
             ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 281,
             ),
             unique_ptr_bbfd::release({
-                *t_4.p() = make_unique_7c33();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BitVectorTest_MoveAssignLarge_Test>>(TestFactoryImpl::<
+                    BitVectorTest_MoveAssignLarge_Test,
+                >::internal_new_6a981(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5479,13 +5819,17 @@ pub unsafe fn start_BitVectorTest_MoveAssignLarge_Test_test_info_() {
 
 impl BitVectorTest_MoveAssignLarge_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -5521,7 +5865,9 @@ pub static BitVectorTest_BoundedAddRemoveAndCopyFrom_Test_VTABLE: rt::Const<(
 impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BitVectorTest_BoundedAddRemoveAndCopyFrom_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5541,7 +5887,7 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
             *(t_1 as *mut i32).add(8) = 127;
             *(t_1 as *mut i32).add(9) = 128;
             *(t_1 as *mut i32).add(10) = 190;
-            let range_1 = initializer_list_i32 { __begin_: t_1 as *const i32, __size_: 11 };
+            let range_1 = initializer_list::<i32> { __begin_: t_1 as *const i32, __size_: 11 };
             for start in rt::values(range_1.begin(), range_1.end()) {
                 {
                     rt::local!(t_2, [i32; 12]);
@@ -5557,16 +5903,22 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                     *(t_2 as *mut i32).add(9) = 65;
                     *(t_2 as *mut i32).add(10) = 128;
                     *(t_2 as *mut i32).add(11) = 135;
-                    let range_2 = initializer_list_i32 { __begin_: t_2 as *const i32, __size_: 12 };
+                    let range_2 = initializer_list::<i32> { __begin_: t_2 as *const i32, __size_: 12 };
                     for count in rt::values(range_2.begin(), range_2.end()) {
                         if start.wrapping_add(count) > kLength {
                             continue;
                         }
                         rt::local!(added, BitVector);
-                        BitVector::ctor_i32(added, kLength, TestWithZone::zone(this as *mut TestWithZone));
+                        BitVector::ctor_i32(
+                            added,
+                            kLength,
+                            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                            ),
+                        );
                         BitVector::Add_i32(added, start, count);
                         for i in 0..kLength {
-                            let expected: bool = i >= start && i < start.wrapping_add(count);
+                            let expected = i >= start && i < start.wrapping_add(count);
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
                                 EqHelper::Compare_bool_bool(
@@ -5596,11 +5948,17 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                             }
                         }
                         rt::local!(removed, BitVector);
-                        BitVector::ctor_i32(removed, kLength, TestWithZone::zone(this as *mut TestWithZone));
+                        BitVector::ctor_i32(
+                            removed,
+                            kLength,
+                            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                            ),
+                        );
                         BitVector::AddAll(removed);
                         BitVector::Remove_i32(removed, start, count);
                         for i in 0..kLength {
-                            let expected: bool = i < start || i >= start.wrapping_add(count);
+                            let expected = i < start || i >= start.wrapping_add(count);
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
                                 EqHelper::Compare_bool_bool(
@@ -5630,18 +5988,36 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                             }
                         }
                         rt::local!(src, BitVector);
-                        BitVector::ctor_i32(src, kLength, TestWithZone::zone(this as *mut TestWithZone));
+                        BitVector::ctor_i32(
+                            src,
+                            kLength,
+                            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                            ),
+                        );
                         for i in 0..kLength {
                             if i.wrapping_mul(7).wrapping_add(3) % 5 < 2 {
                                 BitVector::Add(src, i);
                             }
                         }
                         rt::local!(dst_ones, BitVector);
-                        BitVector::ctor_i32(dst_ones, kLength, TestWithZone::zone(this as *mut TestWithZone));
+                        BitVector::ctor_i32(
+                            dst_ones,
+                            kLength,
+                            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                            ),
+                        );
                         BitVector::AddAll(dst_ones);
                         BitVector::CopyFrom_i32(dst_ones, src, start, count);
                         rt::local!(dst_zeros, BitVector);
-                        BitVector::ctor_i32(dst_zeros, kLength, TestWithZone::zone(this as *mut TestWithZone));
+                        BitVector::ctor_i32(
+                            dst_zeros,
+                            kLength,
+                            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                            ),
+                        );
                         BitVector::CopyFrom_i32(dst_zeros, src, start, count);
                         for i in 0..kLength {
                             if i >= start && i < start.wrapping_add(count) {
@@ -5716,10 +6092,11 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                                             AssertHelper::ctor_string_view(
                                                 t_17.p(),
                                                 TestPartResult::kNonFatalFailure,
-                                                string_view {
+                                                basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"../../test/unittests/utils/bit-vector-unittest.cc"
                                                         .as_ptr(),
                                                     __size_: 49,
+                                                    _of: std::marker::PhantomData,
                                                 },
                                                 345,
                                                 string::to_string_view({
@@ -5755,10 +6132,11 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                                             AssertHelper::ctor_string_view(
                                                 t_21.p(),
                                                 TestPartResult::kNonFatalFailure,
-                                                string_view {
+                                                basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"../../test/unittests/utils/bit-vector-unittest.cc"
                                                         .as_ptr(),
                                                     __size_: 49,
+                                                    _of: std::marker::PhantomData,
                                                 },
                                                 346,
                                                 string::to_string_view({
@@ -5793,7 +6171,7 @@ pub unsafe fn start_BitVectorTest_BoundedAddRemoveAndCopyFrom_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7f35);
-        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BoundedAddRemoveAndCopyFrom".as_ptr(),
@@ -5806,7 +6184,7 @@ pub unsafe fn start_BitVectorTest_BoundedAddRemoveAndCopyFrom_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5815,16 +6193,18 @@ pub unsafe fn start_BitVectorTest_BoundedAddRemoveAndCopyFrom_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 307,
             ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                 307,
             ),
             unique_ptr_7f35::release({
-                *t_4.p() = __Cr_make_unique_44f6_712_a44f6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BitVectorTest_BoundedAddRemoveAndCopyFrom_Test>>(
+                    TestFactoryImpl::<BitVectorTest_BoundedAddRemoveAndCopyFrom_Test>::internal_new_8f44d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5833,5 +6213,9 @@ pub unsafe fn start_BitVectorTest_BoundedAddRemoveAndCopyFrom_Test_test_info_() 
 
 impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }

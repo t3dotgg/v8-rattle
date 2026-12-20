@@ -4,18 +4,15 @@
 //
 // From test/unittests/codegen/register-configuration-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_01da, unique_ptr_e8cb};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::codegen::machine_type::{MachineRepresentation, machine_representation};
 use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::common::globals::aliasing_kind;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_58d1_712_f58d1, __Cr_make_unique_72cc_712_272cc, unique_ptr_01da, unique_ptr_e8cb,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_RegisterConfigurationUnitTest, SuiteApiResolver_RegisterConfigurationUnitTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_RegisterConfigurationUnitTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -25,7 +22,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -617,7 +614,7 @@ pub unsafe fn start_RegisterConfigurationUnitTest_BasicProperties_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_01da);
-        string::ctor_0(t_1.p(), c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BasicProperties".as_ptr(),
@@ -630,7 +627,7 @@ pub unsafe fn start_RegisterConfigurationUnitTest_BasicProperties_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -639,16 +636,18 @@ pub unsafe fn start_RegisterConfigurationUnitTest_BasicProperties_Test_test_info
                 t_2.live()
             },
             GetTypeId_RegisterConfigurationUnitTest(),
-            SuiteApiResolver_RegisterConfigurationUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterConfigurationUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                 21,
             ),
-            SuiteApiResolver_RegisterConfigurationUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterConfigurationUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                 21,
             ),
             unique_ptr_01da::release({
-                *t_4.p() = __Cr_make_unique_72cc_712_272cc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterConfigurationUnitTest_BasicProperties_Test>>(
+                    TestFactoryImpl::<RegisterConfigurationUnitTest_BasicProperties_Test>::internal_new_2b05e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -936,9 +935,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         90,
                         string::to_string_view({
@@ -974,9 +974,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_28.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         91,
                         string::to_string_view({
@@ -1012,9 +1013,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_32.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         92,
                         string::to_string_view({
@@ -1050,9 +1052,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_36.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         94,
                         string::to_string_view({
@@ -1088,9 +1091,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_40.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         95,
                         string::to_string_view({
@@ -1126,9 +1130,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_44.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         96,
                         string::to_string_view({
@@ -1164,9 +1169,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_48.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         99,
                         string::to_string_view({
@@ -1202,9 +1208,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_52.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         100,
                         string::to_string_view({
@@ -1240,9 +1247,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_56.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         101,
                         string::to_string_view({
@@ -1278,9 +1286,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_60.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         102,
                         string::to_string_view({
@@ -1316,9 +1325,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_64.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         103,
                         string::to_string_view({
@@ -1354,9 +1364,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_68.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         104,
                         string::to_string_view({
@@ -1392,9 +1403,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_72.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         105,
                         string::to_string_view({
@@ -1430,9 +1442,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_76.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         106,
                         string::to_string_view({
@@ -1468,9 +1481,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_80.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         107,
                         string::to_string_view({
@@ -1506,9 +1520,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_84.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         108,
                         string::to_string_view({
@@ -1544,9 +1559,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_88.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         109,
                         string::to_string_view({
@@ -1582,9 +1598,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_92.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         110,
                         string::to_string_view({
@@ -1620,9 +1637,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_96.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         112,
                         string::to_string_view({
@@ -1658,9 +1676,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_100.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         113,
                         string::to_string_view({
@@ -1696,9 +1715,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_104.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         114,
                         string::to_string_view({
@@ -1734,9 +1754,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_108.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         115,
                         string::to_string_view({
@@ -1772,9 +1793,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_112.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         116,
                         string::to_string_view({
@@ -1810,9 +1832,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_116.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         117,
                         string::to_string_view({
@@ -1848,9 +1871,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_120.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         119,
                         string::to_string_view({
@@ -1886,9 +1910,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_124.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         120,
                         string::to_string_view({
@@ -1924,9 +1949,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_128.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         121,
                         string::to_string_view({
@@ -1962,9 +1988,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_132.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         122,
                         string::to_string_view({
@@ -2000,9 +2027,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_136.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         123,
                         string::to_string_view({
@@ -2038,9 +2066,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_140.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         125,
                         string::to_string_view({
@@ -2076,9 +2105,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_144.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         126,
                         string::to_string_view({
@@ -2114,9 +2144,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_148.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         127,
                         string::to_string_view({
@@ -2152,9 +2183,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_152.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         128,
                         string::to_string_view({
@@ -2190,9 +2222,10 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                     AssertHelper::ctor_string_view(
                         t_156.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         129,
                         string::to_string_view({
@@ -2770,7 +2803,7 @@ pub unsafe fn start_RegisterConfigurationUnitTest_CombineAliasing_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e8cb);
-        string::ctor_0(t_1.p(), c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineAliasing".as_ptr(),
@@ -2783,7 +2816,7 @@ pub unsafe fn start_RegisterConfigurationUnitTest_CombineAliasing_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2792,16 +2825,18 @@ pub unsafe fn start_RegisterConfigurationUnitTest_CombineAliasing_Test_test_info
                 t_2.live()
             },
             GetTypeId_RegisterConfigurationUnitTest(),
-            SuiteApiResolver_RegisterConfigurationUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterConfigurationUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                 61,
             ),
-            SuiteApiResolver_RegisterConfigurationUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterConfigurationUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                 61,
             ),
             unique_ptr_e8cb::release({
-                *t_4.p() = __Cr_make_unique_58d1_712_f58d1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterConfigurationUnitTest_CombineAliasing_Test>>(
+                    TestFactoryImpl::<RegisterConfigurationUnitTest_CombineAliasing_Test>::internal_new_9000c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

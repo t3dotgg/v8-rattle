@@ -6,20 +6,20 @@
 
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_isolate::{Isolate, Isolate_Scope};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3dab3, make_unique_T_712, unique_ptr_ffb6};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::codegen::signature::FunctionSig;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::flags::Flags;
+use crate::src::codegen::signature::Signature;
 use crate::src::common::globals::garbage_collection_reason;
-use crate::src::copies::base::flags::GCFlags;
 use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, Heap, gc_flag};
 use crate::src::wasm::c_api::StoreImpl;
 use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_module_builder::{WasmModuleBuilder, wasm_module_builder_import_encoding};
 use crate::src::wasm::wasm_opcodes::kExprCallFunction;
-use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    make_unique_2eef, unique_ptr_FuncType_destroyer, unique_ptr_Trap_destroyer, unique_ptr_ffb6,
-};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCapiTest;
 use crate::test_::wasm_api_tests::wasm_api_test::WasmCapiTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -30,19 +30,19 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_WasmCapiTest, SuiteApiResolver_WasmCapiTest, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 use crate::third_party::wasm_api::wasm::{
-    Extern, Func, FuncType, Instance, Module, Name, vec_Extern_ptr, vec_Val, vec_unique_ptr_Extern_destroyer,
+    Extern, Func, FuncType, Instance, Module, Trap, Val, destroyer, vec, vec_unique_ptr_Extern_destroyer,
     vec_unique_ptr_ValType_destroyer,
 };
 
 pub static g_callback_called: rt::Global<bool> = rt::Global::zeroed();
 
-pub unsafe fn Callback(args: *const vec_Val, results: *mut vec_Val) -> unique_ptr_Trap_destroyer {
+pub unsafe fn Callback(args: *const vec<Val>, results: *mut vec<Val>) -> __Cr_unique_ptr_3dab3<Trap, destroyer> {
     *g_callback_called.p() = true;
-    unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    __Cr_unique_ptr_3dab3::<Trap, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
 #[repr(C)]
@@ -81,25 +81,33 @@ pub static WasmCapiTest_Serialize_Test_VTABLE: rt::Const<(rt::VTable<WasmCapiTes
 
 impl WasmCapiTest_Serialize_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut sig = FunctionSig::new(0, 0, std::ptr::null::<ValueType>());
+        let mut sig = Signature::<ValueType>::new(0, 0, std::ptr::null::<ValueType>());
         let callback_index = WasmModuleBuilder::AddImport_FunctionSig_ptr(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            string_view { __data_: c"callback".as_ptr(), __size_: 8 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"callback".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
             &raw const sig,
-            string_view::__Cr_new_41bb1(),
+            basic_string_view::<i8, char_traits_i8>::new(),
             false,
             wasm_module_builder_import_encoding::kRegular,
         );
         let mut code: [u8; 2] = [kExprCallFunction as u8, callback_index as u8];
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view { __data_: c"run".as_ptr(), __size_: 3 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"run".as_ptr(),
+                __size_: 3,
+                _of: std::marker::PhantomData,
+            },
             &raw mut code as *mut u8,
             size_of::<[u8; 2]>(),
             &raw mut sig,
         );
         WasmCapiTest::Compile(this as *mut WasmCapiTest);
-        rt::local!(serialized, Name);
+        rt::local!(serialized, vec<i8>);
         Module::serialize(serialized, WasmCapiTest::module(this as *mut WasmCapiTest));
         let _serialized = rt::guard(serialized);
         {
@@ -118,7 +126,11 @@ impl WasmCapiTest_Serialize_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/serialize.cc".as_ptr(), __size_: 38 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/serialize.cc".as_ptr(),
+                            __size_: 38,
+                            _of: std::marker::PhantomData,
+                        },
                         33,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -152,13 +164,13 @@ impl WasmCapiTest_Serialize_Test {
             let _no_stack_scanning = rt::guard(no_stack_scanning);
             Heap::PreciseCollectAllGarbage(
                 heap,
-                GCFlags::new_GCFlag(gc_flag::kForced),
+                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kForced),
                 garbage_collection_reason::kTesting,
                 kNoGCCallbackFlags,
             );
             Heap::PreciseCollectAllGarbage(
                 heap,
-                GCFlags::new_GCFlag(gc_flag::kForced),
+                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kForced),
                 garbage_collection_reason::kTesting,
                 kNoGCCallbackFlags,
             );
@@ -168,16 +180,16 @@ impl WasmCapiTest_Serialize_Test {
         // Try to serialize the module again. This can fail if deserialization does
         // not set up a clean state.
         {
-            rt::temp!(t_5, Name);
+            rt::temp!(t_5, vec<i8>);
             Module::serialize(t_5.p(), deserialized.op_arrow());
             t_5.live();
         }
-        let mut callback_type: unique_ptr_FuncType_destroyer = {
+        let mut callback_type: __Cr_unique_ptr_3dab3<FuncType, destroyer> = {
             rt::temp!(t_6, vec_unique_ptr_ValType_destroyer);
             rt::temp!(t_7, vec_unique_ptr_ValType_destroyer);
-            vec_unique_ptr_ValType_destroyer::make(t_6.p());
+            vec_unique_ptr_ValType_destroyer::wasm_make_096d5(t_6.p());
             FuncType::make(t_6.live(), {
-                vec_unique_ptr_ValType_destroyer::make(t_7.p());
+                vec_unique_ptr_ValType_destroyer::wasm_make_096d5(t_7.p());
                 t_7.live()
             })
         };
@@ -185,28 +197,28 @@ impl WasmCapiTest_Serialize_Test {
         let mut callback =
             Func::make(WasmCapiTest::store(this as *mut WasmCapiTest), callback_type.get(), Some(Callback));
         let _callback = rt::guard(&raw mut callback);
-        let mut imports = rt::room!(vec_Extern_ptr);
-        vec_Extern_ptr::make_Func_ptr(&raw mut imports, callback.get());
+        let mut imports = rt::room!(vec<*mut Extern>);
+        vec::<*mut Extern>::make_Func_ptr(&raw mut imports, callback.get());
         let _imports = rt::guard(&raw mut imports);
         let mut instance = Instance::make(
             WasmCapiTest::store(this as *mut WasmCapiTest),
             deserialized.get(),
             &raw const imports,
-            std::ptr::null_mut::<unique_ptr_Trap_destroyer>(),
+            std::ptr::null_mut::<__Cr_unique_ptr_3dab3<Trap, destroyer>>(),
         );
         let _instance = rt::guard(&raw mut instance);
         rt::local!(exports, vec_unique_ptr_Extern_destroyer);
         Instance::exports(exports, instance.op_arrow());
         let _exports = rt::guard(exports);
-        let run = Extern::func((*vec_unique_ptr_Extern_destroyer::op_index(exports, 0)).op_arrow());
+        let run = Extern::func((*vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_9cb95(exports, 0)).op_arrow());
         *g_callback_called.p() = false;
-        let mut rets = rt::room!(vec_Val);
-        vec_Val::make_uninitialized(&raw mut rets, 0);
+        let mut rets = rt::room!(vec<Val>);
+        vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut rets, 0);
         let _rets = rt::guard(&raw mut rets);
         {
-            rt::temp!(t_8, vec_Val);
-            rt::temp!(t_9, unique_ptr_Trap_destroyer);
-            vec_Val::make_uninitialized(t_8.p(), 0);
+            rt::temp!(t_8, vec<Val>);
+            rt::temp!(t_9, __Cr_unique_ptr_3dab3<Trap, destroyer>);
+            vec::<Val>::wasm_make_uninitialized_usize_b94ff(t_8.p(), 0);
             *t_9.p() = Func::call(run, t_8.live(), &raw mut rets);
             t_9.live();
         }
@@ -226,7 +238,11 @@ impl WasmCapiTest_Serialize_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/serialize.cc".as_ptr(), __size_: 38 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/serialize.cc".as_ptr(),
+                            __size_: 38,
+                            _of: std::marker::PhantomData,
+                        },
                         72,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -260,7 +276,7 @@ pub unsafe fn start_WasmCapiTest_Serialize_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ffb6);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Serialize".as_ptr(),
@@ -273,7 +289,7 @@ pub unsafe fn start_WasmCapiTest_Serialize_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/serialize.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -282,13 +298,19 @@ pub unsafe fn start_WasmCapiTest_Serialize_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmCapiTest(),
-            SuiteApiResolver_WasmCapiTest::GetSetUpCaseOrSuite(c"../../test/wasm-api-tests/serialize.cc".as_ptr(), 25),
-            SuiteApiResolver_WasmCapiTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmCapiTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/wasm-api-tests/serialize.cc".as_ptr(),
+                25,
+            ),
+            SuiteApiResolver::<WasmCapiTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/wasm-api-tests/serialize.cc".as_ptr(),
                 25,
             ),
             unique_ptr_ffb6::release({
-                *t_4.p() = make_unique_2eef();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCapiTest_Serialize_Test>>(TestFactoryImpl::<
+                    WasmCapiTest_Serialize_Test,
+                >::internal_new_fe12b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -6,30 +6,27 @@
 
 use crate::include::libplatform::libplatform::{idle_task_support, priority_mode};
 use crate::include::v8_platform::{JobDelegate, JobDelegate_vtable, JobTask, task_priority};
-use crate::lib::__atomic::atomic::{__atomic_base_usize_0, __atomic_base_usize_1, atomic_usize};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::{
+    __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__587c3,
+    __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__f6b1d,
+};
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_33c1_333c1, __Cr_unique_ptr_6f06_86f06, __Cr_unique_ptr_TracingController_f7ec3, make_unique_T_712,
+    unique_ptr_2061, unique_ptr_6e2b, unique_ptr_b7eb, unique_ptr_dc0b, unique_ptr_f27c,
+};
 use crate::lib::string::string;
 use crate::src::base::platform::condition_variable::ConditionVariable;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::OS;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_TracingController_f7ec3, make_unique_DefaultJobHandle_09ce,
-};
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_DefaultJobHandle_09ce;
 use crate::src::libplatform::default_job::{DefaultJobHandle, DefaultJobState};
 use crate::src::libplatform::default_platform::DefaultPlatform;
-use crate::test_::unittests::copies::lib::__memory::shared_ptr::{
-    make_shared_DefaultJobState_45f6, make_shared_DefaultJobState_6919, make_shared_DefaultJobState_a1bd,
-    make_shared_DefaultJobState_b1f5, make_shared_DefaultJobState_c79a, make_shared_DefaultJobState_d39a,
-    make_shared_DefaultJobState_f8fa,
-};
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_786f_712_1786f, __Cr_make_unique_JobTest_0_712_3c118, __Cr_make_unique_JobTest_0_712_44b49,
-    __Cr_make_unique_JobTest_0_712_55a7a, __Cr_make_unique_JobTest_0_712_8be92, __Cr_make_unique_JobTest_0_712_a1245,
-    __Cr_make_unique_JobTest_0_712_cc7af, __Cr_make_unique_JobTest_0_712_cf961, __Cr_unique_ptr_33c1_333c1,
-    __Cr_unique_ptr_6f06_86f06, make_unique_5859, make_unique_69cc, make_unique_8e4b, make_unique_a39a,
-    make_unique_e75a, make_unique_ea35, unique_ptr_2061, unique_ptr_6e2b, unique_ptr_b7eb, unique_ptr_dc0b,
-    unique_ptr_f27c,
+    __Cr_make_unique_JobTest_0_712_7773b, __Cr_make_unique_JobTest_0_712_8631b, __Cr_make_unique_JobTest_0_712_8aabd,
+    __Cr_make_unique_JobTest_0_712_9692b, __Cr_make_unique_JobTest_0_712_dd85d,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_i32_i32;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -39,7 +36,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -90,16 +87,18 @@ impl DefaultJobTest_CancelJob_Test {
             platform,
             DefaultJobTest_CancelJob_Test_TestBody_kMaxTask as i32,
             idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_a289(),
+            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
             priority_mode::kDontApply,
         );
         let _platform = rt::guard(platform);
         // This Job notifies |threads_running| once started and loops until
         // ShouldYield() returns true, and then returns.
-        let mut job = __Cr_make_unique_JobTest_0_712_cc7af();
+        let mut job = __Cr_make_unique_JobTest_0_712_8aabd();
         let _job = rt::guard(&raw mut job);
-        let job_raw: *mut DefaultJobTest_CancelJob_Test_TestBody_JobTest = job.get();
-        let mut state = make_shared_DefaultJobState_6919(
+        let job_raw = job.get();
+        let mut state = __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__f6b1d::<
+            DefaultJobTest_CancelJob_Test_TestBody_JobTest,
+        >(
             platform,
             &raw mut job,
             &mut task_priority::kUserVisible,
@@ -108,7 +107,7 @@ impl DefaultJobTest_CancelJob_Test {
         let _state = rt::guard(&raw mut state);
         DefaultJobState::NotifyConcurrencyIncrease(state.op_arrow());
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*job_raw).mutex));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*job_raw).mutex));
             while (*job_raw).worker_count < DefaultJobTest_CancelJob_Test_TestBody_kMaxTask {
                 ConditionVariable::Wait(&raw mut (*job_raw).threads_running, &raw mut (*job_raw).mutex);
             }
@@ -152,7 +151,7 @@ pub unsafe fn start_DefaultJobTest_CancelJob_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc0b);
-        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CancelJob".as_ptr(),
@@ -165,7 +164,7 @@ pub unsafe fn start_DefaultJobTest_CancelJob_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -174,16 +173,19 @@ pub unsafe fn start_DefaultJobTest_CancelJob_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 18,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 18,
             ),
             unique_ptr_dc0b::release({
-                *t_4.p() = __Cr_make_unique_786f_712_1786f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultJobTest_CancelJob_Test>>(TestFactoryImpl::<
+                    DefaultJobTest_CancelJob_Test,
+                >::internal_new_97540(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -211,7 +213,7 @@ pub struct DefaultJobTest_CancelJob_Test_TestBody_JobTest {
     pub mutex: Mutex,
     pub threads_running: ConditionVariable,
     pub worker_count: usize,
-    pub max_concurrency: atomic_usize,
+    pub max_concurrency: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
 #[repr(C)]
@@ -248,7 +250,9 @@ impl DefaultJobTest_CancelJob_Test_TestBody_JobTest {
         Mutex::ctor(&raw mut (*this).mutex);
         ConditionVariable::ctor(&raw mut (*this).threads_running);
         (*this).worker_count = 0;
-        (*this).max_concurrency = atomic_usize::new_usize(DefaultJobTest_CancelJob_Test_TestBody_kTooManyTasks);
+        (*this).max_concurrency = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(
+            DefaultJobTest_CancelJob_Test_TestBody_kTooManyTasks,
+        );
     }
 
     #[inline]
@@ -263,7 +267,7 @@ impl DefaultJobTest_CancelJob_Test_TestBody_JobTest {
     #[inline]
     pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
             (*this).worker_count = (*this).worker_count.wrapping_add(1);
         }
         ConditionVariable::NotifyOne(&raw mut (*this).threads_running);
@@ -272,7 +276,10 @@ impl DefaultJobTest_CancelJob_Test_TestBody_JobTest {
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).max_concurrency.base.base, memory_order_relaxed)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).max_concurrency.base.base,
+            memory_order_relaxed,
+        )
     }
 }
 
@@ -324,16 +331,18 @@ impl DefaultJobTest_JoinJobContributes_Test {
             platform,
             DefaultJobTest_JoinJobContributes_Test_TestBody_kMaxTask as i32,
             idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_a289(),
+            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
             priority_mode::kDontApply,
         );
         let _platform = rt::guard(platform);
         // This Job notifies |threads_running| once started and blocks on a barrier
         // until kMaxTask + 1 threads reach that point, and then returns.
-        let mut job = __Cr_make_unique_JobTest_0_712_55a7a();
+        let mut job = __Cr_make_unique_JobTest_0_712_8631b();
         let _job = rt::guard(&raw mut job);
-        let job_raw: *mut DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest = job.get();
-        let mut state = make_shared_DefaultJobState_c79a(
+        let job_raw = job.get();
+        let mut state = __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__f6b1d::<
+            DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest,
+        >(
             platform,
             &raw mut job,
             &mut task_priority::kUserVisible,
@@ -377,47 +386,50 @@ impl DefaultJobTest_JoinJobContributes_Test {
 pub static DefaultJobTest_JoinJobContributes_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DefaultJobTest_JoinJobContributes_Test_test_info_() {
-    *DefaultJobTest_JoinJobContributes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6e2b);
-        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"JoinJobContributes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *DefaultJobTest_JoinJobContributes_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_6e2b);
+            string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"JoinJobContributes".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        68,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                     68,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
-                68,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
-                68,
-            ),
-            unique_ptr_6e2b::release({
-                *t_4.p() = make_unique_8e4b();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
+                    68,
+                ),
+                unique_ptr_6e2b::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultJobTest_JoinJobContributes_Test>>(
+                        TestFactoryImpl::<DefaultJobTest_JoinJobContributes_Test>::internal_new_af41b(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DefaultJobTest_JoinJobContributes_Test {
@@ -439,7 +451,7 @@ pub struct DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest {
     pub mutex: Mutex,
     pub threads_running: ConditionVariable,
     pub worker_count: usize,
-    pub max_concurrency: atomic_usize,
+    pub max_concurrency: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
 #[repr(C)]
@@ -476,7 +488,7 @@ impl DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest {
         Mutex::ctor(&raw mut (*this).mutex);
         ConditionVariable::ctor(&raw mut (*this).threads_running);
         (*this).worker_count = 0;
-        (*this).max_concurrency = atomic_usize::new_usize(DefaultJobTest_JoinJobContributes_Test_TestBody_kMaxTask + 1);
+        (*this).max_concurrency = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(4 + 1);
     }
 
     #[inline]
@@ -490,18 +502,21 @@ impl DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
         (*this).worker_count = (*this).worker_count.wrapping_add(1);
         ConditionVariable::NotifyAll(&raw mut (*this).threads_running);
-        while (*this).worker_count < DefaultJobTest_JoinJobContributes_Test_TestBody_kMaxTask + 1 {
+        while (*this).worker_count < 4 + 1 {
             ConditionVariable::Wait(&raw mut (*this).threads_running, &raw mut (*this).mutex);
         }
-        __atomic_base_usize_1::op_dec(&raw mut (*this).max_concurrency.base);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_dec_c1eef(&raw mut (*this).max_concurrency.base);
     }
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).max_concurrency.base.base, memory_order_relaxed)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).max_concurrency.base.base,
+            memory_order_relaxed,
+        )
     }
 }
 
@@ -552,15 +567,17 @@ impl DefaultJobTest_WorkerCount_Test {
             platform,
             DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask as i32,
             idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_a289(),
+            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
             priority_mode::kDontApply,
         );
         let _platform = rt::guard(platform);
         // This Job spawns a workers until the first worker task completes.
-        let mut job = __Cr_make_unique_JobTest_0_712_8be92();
+        let mut job = __Cr_make_unique_JobTest_0_712_7773b();
         let _job = rt::guard(&raw mut job);
-        let job_raw: *mut DefaultJobTest_WorkerCount_Test_TestBody_JobTest = job.get();
-        let mut state = make_shared_DefaultJobState_b1f5(
+        let job_raw = job.get();
+        let mut state = __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__f6b1d::<
+            DefaultJobTest_WorkerCount_Test_TestBody_JobTest,
+        >(
             platform,
             &raw mut job,
             &mut task_priority::kUserVisible,
@@ -608,7 +625,7 @@ pub unsafe fn start_DefaultJobTest_WorkerCount_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b7eb);
-        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WorkerCount".as_ptr(),
@@ -621,7 +638,7 @@ pub unsafe fn start_DefaultJobTest_WorkerCount_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -630,16 +647,19 @@ pub unsafe fn start_DefaultJobTest_WorkerCount_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 110,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 110,
             ),
             unique_ptr_b7eb::release({
-                *t_4.p() = make_unique_5859();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultJobTest_WorkerCount_Test>>(TestFactoryImpl::<
+                    DefaultJobTest_WorkerCount_Test,
+                >::internal_new_daaf3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -662,7 +682,7 @@ pub static DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask_: rt::Const<usize> 
 pub struct DefaultJobTest_WorkerCount_Test_TestBody_JobTest {
     pub base: JobTask,
     pub mutex: Mutex,
-    pub max_concurrency: atomic_usize,
+    pub max_concurrency: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
 #[repr(C)]
@@ -697,7 +717,9 @@ impl DefaultJobTest_WorkerCount_Test_TestBody_JobTest {
         (*this).base.vptr =
             &raw const DefaultJobTest_WorkerCount_Test_TestBody_JobTest_VTABLE.0.0.slots as *const rt::Table;
         Mutex::ctor(&raw mut (*this).mutex);
-        (*this).max_concurrency = atomic_usize::new_usize(DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask);
+        (*this).max_concurrency = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(
+            DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask,
+        );
     }
 
     #[inline]
@@ -710,15 +732,15 @@ impl DefaultJobTest_WorkerCount_Test_TestBody_JobTest {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
         if __atomic_base_usize_0::to_usize(&raw const (*this).max_concurrency.base.base) > 0 {
-            __atomic_base_usize_1::op_dec(&raw mut (*this).max_concurrency.base);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_dec_c1eef(&raw mut (*this).max_concurrency.base);
         }
     }
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, worker_count: usize) -> usize {
-        worker_count.wrapping_add(__atomic_base_usize_0::load(
+        worker_count.wrapping_add(__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).max_concurrency.base.base,
             memory_order_relaxed,
         ))
@@ -775,16 +797,18 @@ impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test {
             platform,
             DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask as i32,
             idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_a289(),
+            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
             priority_mode::kDontApply,
         );
         let _platform = rt::guard(platform);
         // This Job notifies |threads_running| once started and blocks on a barrier
         // until kMaxTask threads reach that point, and then returns.
-        let mut job = __Cr_make_unique_JobTest_0_712_cf961();
+        let mut job = __Cr_make_unique_JobTest_0_712_9692b();
         let _job = rt::guard(&raw mut job);
-        let job_raw: *mut DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest = job.get();
-        let mut state = make_shared_DefaultJobState_d39a(
+        let job_raw = job.get();
+        let mut state = __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__f6b1d::<
+            DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest,
+        >(
             platform,
             &raw mut job,
             &mut task_priority::kUserVisible,
@@ -793,8 +817,8 @@ impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test {
         let _state = rt::guard(&raw mut state);
         DefaultJobState::NotifyConcurrencyIncrease(state.op_arrow());
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*job_raw).mutex));
-            while (*job_raw).worker_count < DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask / 2 {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*job_raw).mutex));
+            while (*job_raw).worker_count < 4 / 2 {
                 ConditionVariable::Wait(&raw mut (*job_raw).threads_running, &raw mut (*job_raw).mutex);
             }
             {
@@ -803,7 +827,7 @@ impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test {
                     &raw mut gtest_ar,
                     c"kMaxTask / 2".as_ptr(),
                     c"job_raw->worker_count".as_ptr(),
-                    &(DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask / 2),
+                    &(4 / 2),
                     &raw const (*job_raw).worker_count,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -824,7 +848,7 @@ impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test {
                     }
                 }
             }
-            atomic_usize::op_assign(
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
                 &raw mut (*job_raw).max_concurrency,
                 DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask,
             );
@@ -871,7 +895,7 @@ pub unsafe fn start_DefaultJobTest_JobNotifyConcurrencyIncrease_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_33c1_333c1);
-        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JobNotifyConcurrencyIncrease".as_ptr(),
@@ -884,7 +908,7 @@ pub unsafe fn start_DefaultJobTest_JobNotifyConcurrencyIncrease_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -893,16 +917,18 @@ pub unsafe fn start_DefaultJobTest_JobNotifyConcurrencyIncrease_Test_test_info_(
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 145,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 145,
             ),
             __Cr_unique_ptr_33c1_333c1::release({
-                *t_4.p() = make_unique_ea35();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultJobTest_JobNotifyConcurrencyIncrease_Test>>(
+                    TestFactoryImpl::<DefaultJobTest_JobNotifyConcurrencyIncrease_Test>::internal_new_3f313(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -929,7 +955,7 @@ pub struct DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest {
     pub threads_running: ConditionVariable,
     pub continue_flag: bool,
     pub worker_count: usize,
-    pub max_concurrency: atomic_usize,
+    pub max_concurrency: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
 #[repr(C)]
@@ -969,8 +995,7 @@ impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest {
         ConditionVariable::ctor(&raw mut (*this).threads_running);
         (*this).continue_flag = false;
         (*this).worker_count = 0;
-        (*this).max_concurrency =
-            atomic_usize::new_usize(DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask / 2);
+        (*this).max_concurrency = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(4 / 2);
     }
 
     #[inline]
@@ -985,19 +1010,22 @@ impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
         (*this).worker_count = (*this).worker_count.wrapping_add(1);
         ConditionVariable::NotifyAll(&raw mut (*this).threads_running);
         // Wait synchronously until |kMaxTask| workers reach this point.
         while (*this).worker_count < DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask {
             ConditionVariable::Wait(&raw mut (*this).threads_running, &raw mut (*this).mutex);
         }
-        __atomic_base_usize_1::op_dec(&raw mut (*this).max_concurrency.base);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_dec_c1eef(&raw mut (*this).max_concurrency.base);
     }
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).max_concurrency.base.base, memory_order_relaxed)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).max_concurrency.base.base,
+            memory_order_relaxed,
+        )
     }
 }
 
@@ -1049,15 +1077,17 @@ impl DefaultJobTest_FinishBeforeJoin_Test {
             platform,
             DefaultJobTest_FinishBeforeJoin_Test_TestBody_kMaxTask as i32,
             idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_a289(),
+            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
             priority_mode::kDontApply,
         );
         let _platform = rt::guard(platform);
         // This Job notifies |threads_running| once started and returns.
-        let mut job = __Cr_make_unique_JobTest_0_712_3c118();
+        let mut job = __Cr_make_unique_JobTest_0_712_dd85d();
         let _job = rt::guard(&raw mut job);
-        let job_raw: *mut DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest = job.get();
-        let mut state = make_shared_DefaultJobState_f8fa(
+        let job_raw = job.get();
+        let mut state = __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__f6b1d::<
+            DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest,
+        >(
             platform,
             &raw mut job,
             &mut task_priority::kUserVisible,
@@ -1066,8 +1096,8 @@ impl DefaultJobTest_FinishBeforeJoin_Test {
         let _state = rt::guard(&raw mut state);
         DefaultJobState::NotifyConcurrencyIncrease(state.op_arrow());
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*job_raw).mutex));
-            while (*job_raw).worker_count < DefaultJobTest_FinishBeforeJoin_Test_TestBody_kMaxTask * 5 {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*job_raw).mutex));
+            while (*job_raw).worker_count < 4 * 5 {
                 ConditionVariable::Wait(&raw mut (*job_raw).worker_ran, &raw mut (*job_raw).mutex);
             }
             {
@@ -1076,7 +1106,7 @@ impl DefaultJobTest_FinishBeforeJoin_Test {
                     &raw mut gtest_ar,
                     c"kMaxTask * 5".as_ptr(),
                     c"job_raw->worker_count".as_ptr(),
-                    &(DefaultJobTest_FinishBeforeJoin_Test_TestBody_kMaxTask * 5),
+                    &(4 * 5),
                     &raw const (*job_raw).worker_count,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1137,7 +1167,7 @@ pub unsafe fn start_DefaultJobTest_FinishBeforeJoin_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f27c);
-        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FinishBeforeJoin".as_ptr(),
@@ -1150,7 +1180,7 @@ pub unsafe fn start_DefaultJobTest_FinishBeforeJoin_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1159,16 +1189,20 @@ pub unsafe fn start_DefaultJobTest_FinishBeforeJoin_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 198,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 198,
             ),
             unique_ptr_f27c::release({
-                *t_4.p() = make_unique_69cc();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DefaultJobTest_FinishBeforeJoin_Test>>(TestFactoryImpl::<
+                        DefaultJobTest_FinishBeforeJoin_Test,
+                    >::internal_new_dbc4e(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1194,7 +1228,7 @@ pub struct DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest {
     pub mutex: Mutex,
     pub worker_ran: ConditionVariable,
     pub worker_count: usize,
-    pub max_concurrency: atomic_usize,
+    pub max_concurrency: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
 #[repr(C)]
@@ -1232,7 +1266,7 @@ impl DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest {
         Mutex::ctor(&raw mut (*this).mutex);
         ConditionVariable::ctor(&raw mut (*this).worker_ran);
         (*this).worker_count = 0;
-        (*this).max_concurrency = atomic_usize::new_usize(DefaultJobTest_FinishBeforeJoin_Test_TestBody_kMaxTask * 5);
+        (*this).max_concurrency = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(4 * 5);
     }
 
     #[inline]
@@ -1246,7 +1280,7 @@ impl DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
         (*this).worker_count = (*this).worker_count.wrapping_add(1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1276,12 +1310,15 @@ impl DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest {
             }
         }
         ConditionVariable::NotifyAll(&raw mut (*this).worker_ran);
-        __atomic_base_usize_1::op_dec(&raw mut (*this).max_concurrency.base);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_dec_c1eef(&raw mut (*this).max_concurrency.base);
     }
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).max_concurrency.base.base, memory_order_relaxed)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).max_concurrency.base.base,
+            memory_order_relaxed,
+        )
     }
 }
 
@@ -1332,14 +1369,17 @@ impl DefaultJobTest_LeakHandle_Test {
             platform,
             0,
             idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_a289(),
+            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
             priority_mode::kDontApply,
         );
         let _platform = rt::guard(platform);
-        let mut job = __Cr_make_unique_JobTest_0_712_a1245();
+        let mut job = make_unique_T_712::<DefaultJobTest_LeakHandle_Test_TestBody_JobTest>(
+            DefaultJobTest_LeakHandle_Test_TestBody_JobTest::new(),
+        );
         let _job = rt::guard(&raw mut job);
-        let mut state =
-            make_shared_DefaultJobState_a1bd(platform, &raw mut job, &mut task_priority::kUserVisible, &mut 1);
+        let mut state = __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__587c3::<
+            DefaultJobTest_LeakHandle_Test_TestBody_JobTest,
+        >(platform, &raw mut job, &mut task_priority::kUserVisible, &mut 1);
         let _state = rt::guard(&raw mut state);
         let mut handle = make_unique_DefaultJobHandle_09ce(&raw mut state);
         let _handle = rt::guard(&raw mut handle);
@@ -1356,7 +1396,7 @@ pub unsafe fn start_DefaultJobTest_LeakHandle_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2061);
-        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LeakHandle".as_ptr(),
@@ -1369,7 +1409,7 @@ pub unsafe fn start_DefaultJobTest_LeakHandle_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1378,16 +1418,19 @@ pub unsafe fn start_DefaultJobTest_LeakHandle_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 247,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 247,
             ),
             unique_ptr_2061::release({
-                *t_4.p() = make_unique_e75a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultJobTest_LeakHandle_Test>>(TestFactoryImpl::<
+                    DefaultJobTest_LeakHandle_Test,
+                >::internal_new_5d6d9(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1497,14 +1540,17 @@ impl DefaultJobTest_AcquireTaskId_Test {
             platform,
             0,
             idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_a289(),
+            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
             priority_mode::kDontApply,
         );
         let _platform = rt::guard(platform);
-        let mut job = __Cr_make_unique_JobTest_0_712_44b49();
+        let mut job = make_unique_T_712::<DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest>(
+            DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest::new(),
+        );
         let _job = rt::guard(&raw mut job);
-        let mut state =
-            make_shared_DefaultJobState_45f6(platform, &raw mut job, &mut task_priority::kUserVisible, &mut 1);
+        let mut state = __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__587c3::<
+            DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest,
+        >(platform, &raw mut job, &mut task_priority::kUserVisible, &mut 1);
         let _state = rt::guard(&raw mut state);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1735,7 +1781,7 @@ pub unsafe fn start_DefaultJobTest_AcquireTaskId_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6f06_86f06);
-        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AcquireTaskId".as_ptr(),
@@ -1748,7 +1794,7 @@ pub unsafe fn start_DefaultJobTest_AcquireTaskId_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1757,16 +1803,19 @@ pub unsafe fn start_DefaultJobTest_AcquireTaskId_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 270,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 270,
             ),
             __Cr_unique_ptr_6f06_86f06::release({
-                *t_4.p() = make_unique_a39a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultJobTest_AcquireTaskId_Test>>(TestFactoryImpl::<
+                    DefaultJobTest_AcquireTaskId_Test,
+                >::internal_new_32b56(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

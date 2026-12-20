@@ -6,19 +6,7 @@
 // From src/parsing/scanner-inl.h, src/parsing/scanner.cc, src/parsing/scanner.h
 
 use crate::imports::strncmp;
-use crate::src::ast::ast_value_factory::{AstRawString, AstValueFactory};
-use crate::src::base::bounds::{IsInRange_NumberKind_NumberKind, IsInRange_Value_Value};
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strings::HexValue;
-use crate::src::base::vector::{
-    StaticOneByteVector_10, StaticOneByteVector_17, StaticOneByteVector_22, StaticOneByteVector_25,
-    StaticOneByteVector_8, Vector_const_u16, Vector_const_u8,
-};
-use crate::src::base::vlq_base64::VLQBase64Decode;
-use crate::src::common::message_template::{MessageTemplate, message_template};
-use crate::src::copies::base::flags::{Flags, op_and};
-use crate::src::copies::base::logging::CmpGEImpl_i32_i32;
-use crate::src::copies::lib::__algorithm::find_if::{
+use crate::lib::__algorithm::find_if::{
     __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_0ffc3,
     __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_9beeb,
     __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_9e6d5,
@@ -26,9 +14,18 @@ use crate::src::copies::lib::__algorithm::find_if::{
     __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_ba638,
     __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_d24c3,
 };
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_Utf16CharacterStream;
-use crate::src::copies::lib::__optional::optional::{optional_Flag, optional_Flags};
-use crate::src::copies::lib::__vector::vector::vector_i32;
+use crate::lib::__memory::unique_ptr::unique_ptr_Utf16CharacterStream;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_Flags};
+use crate::lib::__vector::vector::vector_i32;
+use crate::src::ast::ast_value_factory::{AstRawString, AstValueFactory};
+use crate::src::base::bounds::{base_IsInRange_T_T_T_20_3e54d, base_IsInRange_T_T_T_20_971a3};
+use crate::src::base::flags::{Flags, base_op_and_T_T_10d27};
+use crate::src::base::logging::V8_Fatal;
+use crate::src::base::strings::HexValue;
+use crate::src::base::vector::{StaticOneByteVector, base_Vector_d161b};
+use crate::src::base::vlq_base64::VLQBase64Decode;
+use crate::src::common::message_template::{MessageTemplate, message_template};
+use crate::src::copies::base::logging::CmpGEImpl_i32_i32;
 use crate::src::logging::runtime_call_stats::RuntimeCallStats;
 use crate::src::numbers::conversions::{
     BinaryStringToDouble, HexStringToDouble, ImplicitOctalStringToDouble, NO_CONVERSION_FLAG, OctalStringToDouble,
@@ -241,8 +238,8 @@ pub unsafe fn CharCanBeKeyword(c: u32) -> bool {
 impl Scanner {
     #[inline(always)]
     pub unsafe fn ScanIdentifierOrKeywordInner(this: *mut Self) -> Token_Value {
-        let mut escaped: bool = false;
-        let mut can_be_keyword: bool = true;
+        let mut escaped = false;
+        let mut can_be_keyword = true;
         if (*this).c0_ <= Self::kMaxAscii as u32 {
             if (*this).c0_ != 92 {
                 let mut scan_flags = *(character_scan_flags.p() as *const u8).offset((*this).c0_ as isize);
@@ -723,8 +720,8 @@ impl Scanner {
     // static
     pub unsafe fn IsInvalid(c: u32) -> bool { c == Self::Invalid() }
 
-    pub unsafe fn ScanHexNumber_0_0(this: *mut Self, expected_length: i32) -> u32 {
-        let begin: i32 = Self::source_pos(this).wrapping_sub(2);
+    pub unsafe fn internal_ScanHexNumber_i32_121_f58a5<const N: i32>(this: *mut Self, expected_length: i32) -> u32 {
+        let begin = Self::source_pos(this).wrapping_sub(2);
         let mut x: u32 = 0;
         for _ in 0..expected_length {
             let d = HexValue((*this).c0_);
@@ -732,7 +729,7 @@ impl Scanner {
                 Self::ReportScannerError_Location_ref(
                     this,
                     &Scanner_Location::new_i32(begin, begin.wrapping_add(expected_length).wrapping_add(2)),
-                    message_template::kInvalidHexEscapeSequence,
+                    N,
                 );
                 return Self::Invalid();
             }
@@ -742,8 +739,8 @@ impl Scanner {
         x
     }
 
-    pub unsafe fn ScanHexNumber_0_1(this: *mut Self, expected_length: i32) -> u32 {
-        let begin: i32 = Self::source_pos(this).wrapping_sub(2);
+    pub unsafe fn internal_ScanHexNumber_i32_121_5a1db<const N: i32>(this: *mut Self, expected_length: i32) -> u32 {
+        let begin = Self::source_pos(this).wrapping_sub(2);
         let mut x: u32 = 0;
         for _ in 0..expected_length {
             let d = HexValue((*this).c0_);
@@ -751,45 +748,7 @@ impl Scanner {
                 Self::ReportScannerError_Location_ref(
                     this,
                     &Scanner_Location::new_i32(begin, begin.wrapping_add(expected_length).wrapping_add(2)),
-                    message_template::kInvalidUnicodeEscapeSequence,
-                );
-                return Self::Invalid();
-            }
-            x = x.wrapping_mul(16).wrapping_add(d as u32);
-            Self::Advance_0(this);
-        }
-        x
-    }
-
-    pub unsafe fn ScanHexNumber_1_0(this: *mut Self, expected_length: i32) -> u32 {
-        let begin: i32 = Self::source_pos(this).wrapping_sub(2);
-        let mut x: u32 = 0;
-        for _ in 0..expected_length {
-            let d = HexValue((*this).c0_);
-            if d < 0 {
-                Self::ReportScannerError_Location_ref(
-                    this,
-                    &Scanner_Location::new_i32(begin, begin.wrapping_add(expected_length).wrapping_add(2)),
-                    message_template::kInvalidHexEscapeSequence,
-                );
-                return Self::Invalid();
-            }
-            x = x.wrapping_mul(16).wrapping_add(d as u32);
-            Self::Advance_1(this);
-        }
-        x
-    }
-
-    pub unsafe fn ScanHexNumber_1_1(this: *mut Self, expected_length: i32) -> u32 {
-        let begin: i32 = Self::source_pos(this).wrapping_sub(2);
-        let mut x: u32 = 0;
-        for _ in 0..expected_length {
-            let d = HexValue((*this).c0_);
-            if d < 0 {
-                Self::ReportScannerError_Location_ref(
-                    this,
-                    &Scanner_Location::new_i32(begin, begin.wrapping_add(expected_length).wrapping_add(2)),
-                    message_template::kInvalidUnicodeEscapeSequence,
+                    N,
                 );
                 return Self::Invalid();
             }
@@ -843,6 +802,7 @@ impl Scanner {
         x
     }
 
+    #[inline(never)]
     pub unsafe fn Next(this: *mut Self) -> Token_Value {
         // Rotate through tokens.
         let previous = (*this).current_;
@@ -939,7 +899,7 @@ impl Scanner {
 }
 
 pub unsafe fn ProcessPerFunctionCompileHints(
-    data: *const Vector_const_u8,
+    data: *const base_Vector_d161b<u8>,
     current_position: i32,
     positions: *mut vector_i32,
 ) {
@@ -953,11 +913,11 @@ pub unsafe fn ProcessPerFunctionCompileHints(
             // Invalid data, bail out and clear the data we read so far. (Not using
             // the data until the invalid portion is consistent with 2-byte data not
             // being handled at all.)
-            vector_i32::clear(positions);
+            vector_i32::__Cr_clear_b473f(positions);
             return;
         }
         last_position = last_position.wrapping_add(delta);
-        vector_i32::__Cr_push_back_i32_ref_d2721(positions, &raw const last_position);
+        vector_i32::__Cr_push_back_T_7444b(positions, last_position);
     }
     vector_i32::shrink_to_fit(positions);
 }
@@ -1032,23 +992,23 @@ impl Scanner {
         // The debug magic comment values are recorded as source locations, so that
         // they can be created as substrings of the source instead of being copied.
         let mut value_location: *mut Scanner_Location = std::ptr::null_mut::<Scanner_Location>();
-        let mut is_compile_hints: bool = false;
-        if name_literal.op_eq(StaticOneByteVector_10(c"sourceURL".as_ptr() as *const [i8; 10])) {
+        let mut is_compile_hints = false;
+        if name_literal.op_eq(StaticOneByteVector::<10>(c"sourceURL".as_ptr() as *const [i8; 10])) {
             value_location = &raw mut (*this).debug_magic_comment_locations_.source_url;
-        } else if name_literal.op_eq(StaticOneByteVector_17(c"sourceMappingURL".as_ptr() as *const [i8; 17])) {
+        } else if name_literal.op_eq(StaticOneByteVector::<17>(c"sourceMappingURL".as_ptr() as *const [i8; 17])) {
             value_location = &raw mut (*this).debug_magic_comment_locations_.source_mapping_url;
             (*this).saw_source_mapping_url_magic_comment_at_sign_ = hash_or_at_sign == b'@' as u32;
         } else if !(*this).saw_non_comment_
-            && name_literal.op_eq(StaticOneByteVector_25(c"allFunctionsCalledOnLoad".as_ptr() as *const [i8; 25]))
+            && name_literal.op_eq(StaticOneByteVector::<25>(c"allFunctionsCalledOnLoad".as_ptr() as *const [i8; 25]))
             && hash_or_at_sign == b'#' as u32
             && (*this).c0_ != b'=' as u32
         {
             (*this).saw_magic_comment_compile_hints_all_ = true;
-        } else if name_literal.op_eq(StaticOneByteVector_22(c"functionsCalledOnLoad".as_ptr() as *const [i8; 22]))
+        } else if name_literal.op_eq(StaticOneByteVector::<22>(c"functionsCalledOnLoad".as_ptr() as *const [i8; 22]))
             && hash_or_at_sign == b'#' as u32
         {
             is_compile_hints = true;
-        } else if name_literal.op_eq(StaticOneByteVector_8(c"debugId".as_ptr() as *const [i8; 8]))
+        } else if name_literal.op_eq(StaticOneByteVector::<8>(c"debugId".as_ptr() as *const [i8; 8]))
             && hash_or_at_sign == b'#' as u32
         {
             value_location = &raw mut (*this).debug_magic_comment_locations_.debug_id;
@@ -1080,7 +1040,7 @@ impl Scanner {
         if !LiteralBuffer::is_one_byte(&raw const value) {
             return;
         }
-        vector_i32::clear(&raw mut (*this).per_function_compile_hint_positions_);
+        vector_i32::__Cr_clear_b473f(&raw mut (*this).per_function_compile_hint_positions_);
         (*this).per_function_compile_hint_positions_idx_ = 0;
         ProcessPerFunctionCompileHints(
             &LiteralBuffer::one_byte_literal(&raw const value),
@@ -1273,7 +1233,7 @@ impl Scanner {
                 c = 11;
             }
             120 /* 'x' */ => {
-                c = Self::ScanHexNumber_0_0(this, 2);
+                c = Self::internal_ScanHexNumber_i32_121_f58a5::<{ message_template::kInvalidHexEscapeSequence }>(this, 2);
                 if Self::IsInvalid(c) {
                     return false;
                 }
@@ -1323,7 +1283,7 @@ impl Scanner {
                 c = 11;
             }
             120 /* 'x' */ => {
-                c = Self::ScanHexNumber_1_0(this, 2);
+                c = Self::internal_ScanHexNumber_i32_121_5a1db::<{ message_template::kInvalidHexEscapeSequence }>(this, 2);
                 if Self::IsInvalid(c) {
                     return false;
                 }
@@ -1345,14 +1305,14 @@ impl Scanner {
     }
 
     pub unsafe fn ScanOctalEscape_0(this: *mut Self, c: u32, length: i32) -> u32 {
-        let mut x: u32 = c.wrapping_sub(b'0' as u32);
+        let mut x = c.wrapping_sub(b'0' as u32);
         let mut i: i32 = 0;
         while i < length {
             let d = (*this).c0_.wrapping_sub(b'0' as u32) as i32;
             if d < 0 || d > 7 {
                 break;
             }
-            let nx = x.wrapping_mul(8).wrapping_add(d as u32) as i32;
+            let nx = (x as i32).wrapping_mul(8).wrapping_add(d);
             if nx >= 256 {
                 break;
             }
@@ -1376,14 +1336,14 @@ impl Scanner {
     }
 
     pub unsafe fn ScanOctalEscape_1(this: *mut Self, c: u32, length: i32) -> u32 {
-        let mut x: u32 = c.wrapping_sub(b'0' as u32);
+        let mut x = c.wrapping_sub(b'0' as u32);
         let mut i: i32 = 0;
         while i < length {
             let d = (*this).c0_.wrapping_sub(b'0' as u32) as i32;
             if d < 0 || d > 7 {
                 break;
             }
-            let nx = x.wrapping_mul(8).wrapping_add(d as u32) as i32;
+            let nx = (x as i32).wrapping_mul(8).wrapping_add(d);
             if nx >= 256 {
                 break;
             }
@@ -1491,10 +1451,10 @@ impl Scanner {
         let mut octal_error_state =
             Scanner_ErrorState::new(&raw mut (*this).octal_message_, &raw mut (*this).octal_pos_);
         let _octal_error_state = rt::guard(&raw mut octal_error_state);
-        let mut result: Token_Value = Token::kTemplateSpan;
+        let mut result = Token::kTemplateSpan;
         LiteralBuffer::Start(&raw mut (*Self::next(this)).literal_chars);
         LiteralBuffer::Start(&raw mut (*Self::next(this)).raw_literal_chars);
-        let capture_raw: bool = true;
+        let capture_raw = true;
         loop {
             let mut c = (*this).c0_;
             if c == b'`' as u32 {
@@ -1566,7 +1526,7 @@ impl Scanner {
         if is_check_first_digit && !rt::known(predicate)((*this).c0_) {
             return false;
         }
-        let mut separator_seen: bool = false;
+        let mut separator_seen = false;
         while rt::known(predicate)((*this).c0_) || (*this).c0_ == b'_' as u32 {
             if (*this).c0_ == b'_' as u32 {
                 Self::Advance_0(this);
@@ -1614,7 +1574,7 @@ impl Scanner {
     }
 
     pub unsafe fn ScanDecimalAsSmiWithNumericSeparators(this: *mut Self, value: *mut usize) -> bool {
-        let mut separator_seen: bool = false;
+        let mut separator_seen = false;
         while IsDecimalDigit((*this).c0_) || (*this).c0_ == b'_' as u32 {
             if (*this).c0_ == b'_' as u32 {
                 Self::Advance_0(this);
@@ -1700,9 +1660,9 @@ impl Scanner {
     }
 
     pub unsafe fn ScanNumber(this: *mut Self, mut seen_period: bool) -> Token_Value {
-        let mut kind: Scanner_NumberKind = Self::DECIMAL;
+        let mut kind = Self::DECIMAL;
         LiteralBuffer::Start(&raw mut (*Self::next(this)).literal_chars);
-        let mut at_start: bool = !seen_period;
+        let mut at_start = !seen_period;
         let start_pos = Self::source_pos(this);
         if seen_period {
             // we have already seen a decimal point of the float
@@ -1759,7 +1719,7 @@ impl Scanner {
             }
             // Parse decimal digits and allow trailing fractional part.
             if Self::IsDecimalNumberKind(this, kind) {
-                let allow_numeric_separator: bool = kind != Self::DECIMAL_WITH_LEADING_ZERO;
+                let allow_numeric_separator = kind != Self::DECIMAL_WITH_LEADING_ZERO;
                 // This is an optimization for parsing Decimal numbers as Smi's.
                 if at_start {
                     let mut value: usize = 0;
@@ -1795,12 +1755,12 @@ impl Scanner {
                 }
             }
         }
-        let mut is_bigint: bool = false;
+        let mut is_bigint = false;
         if (*this).c0_ == b'n' as u32 && !seen_period && Self::IsValidBigIntKind(this, kind) {
             // Check that the literal is within our limits for BigInt length.
             // For simplicity, use 4 bits per character to calculate the maximum
             // allowed literal length.
-            let length: i32 =
+            let length =
                 Self::source_pos(this).wrapping_sub(start_pos).wrapping_sub(if kind != Self::DECIMAL { 2 } else { 0 });
             if length > Scanner_ScanNumber_kMaxBigIntCharacters {
                 Self::ReportScannerError_Location_ref(
@@ -1857,7 +1817,7 @@ impl Scanner {
         // Accept both \uxxxx and \u{xxxxxx}. In the latter case, the number of
         // hex digits between { } is arbitrary. \ and u have already been read.
         if (*this).c0_ == b'{' as u32 {
-            let begin: i32 = Self::source_pos(this).wrapping_sub(2);
+            let begin = Self::source_pos(this).wrapping_sub(2);
             Self::Advance_0(this);
             let cp = Self::ScanUnlimitedLengthHexNumber_0(this, String_::kMaxCodePoint, begin);
             if cp == Self::kInvalidSequence || (*this).c0_ != b'}' as u32 {
@@ -1867,14 +1827,14 @@ impl Scanner {
             Self::Advance_0(this);
             return cp;
         }
-        Self::ScanHexNumber_0_1(this, 4)
+        Self::internal_ScanHexNumber_i32_121_f58a5::<{ message_template::kInvalidUnicodeEscapeSequence }>(this, 4)
     }
 
     pub unsafe fn ScanUnicodeEscape_1(this: *mut Self) -> u32 {
         // Accept both \uxxxx and \u{xxxxxx}. In the latter case, the number of
         // hex digits between { } is arbitrary. \ and u have already been read.
         if (*this).c0_ == b'{' as u32 {
-            let begin: i32 = Self::source_pos(this).wrapping_sub(2);
+            let begin = Self::source_pos(this).wrapping_sub(2);
             Self::Advance_1(this);
             let cp = Self::ScanUnlimitedLengthHexNumber_1(this, String_::kMaxCodePoint, begin);
             if cp == Self::kInvalidSequence || (*this).c0_ != b'}' as u32 {
@@ -1884,7 +1844,7 @@ impl Scanner {
             Self::Advance_1(this);
             return cp;
         }
-        Self::ScanHexNumber_1_1(this, 4)
+        Self::internal_ScanHexNumber_i32_121_5a1db::<{ message_template::kInvalidUnicodeEscapeSequence }>(this, 4)
     }
 
     pub unsafe fn ScanIdentifierOrKeywordInnerSlow(
@@ -1916,13 +1876,13 @@ impl Scanner {
             if !escaped {
                 return token;
             }
-            if IsInRange_Value_Value(token, Token::kIdentifier, Token::kAsync) {
+            if base_IsInRange_T_T_T_20_971a3(token, Token::kIdentifier, Token::kAsync) {
                 return Token::kIdentifier;
             }
-            if IsInRange_Value_Value(token, Token::kAwait, Token::kYield) {
+            if base_IsInRange_T_T_T_20_971a3(token, Token::kAwait, Token::kYield) {
                 return token;
             }
-            if IsInRange_Value_Value(token, Token::kLet, Token::kFutureStrictReservedWord) {
+            if base_IsInRange_T_T_T_20_971a3(token, Token::kLet, Token::kFutureStrictReservedWord) {
                 return Token::kEscapedStrictReservedWord;
             }
             return Token::kEscapedKeyword;
@@ -1932,7 +1892,7 @@ impl Scanner {
 
     pub unsafe fn ScanRegExpPattern(this: *mut Self) -> bool {
         // Scan: ('/' | '/=') RegularExpressionBody '/' RegularExpressionFlags
-        let mut in_character_class: bool = false;
+        let mut in_character_class = false;
         // Scan regular expression body: According to ECMA-262, 3rd, 7.8.5,
         // the scanner should pass uninterpreted bodies to the RegExp
         // constructor.
@@ -1966,22 +1926,22 @@ impl Scanner {
     }
 
     pub unsafe fn ScanRegExpFlags(this: *mut Self) -> optional_Flags {
-        let mut flags = Flags::new();
+        let mut flags = Flags::<i32, i32>::base_new_c6769();
         LiteralBuffer::Start(&raw mut (*Self::next(this)).literal_chars);
         while IsIdentifierPart((*this).c0_) {
             let mut maybe_flag = JSRegExp::FlagFromChar((*this).c0_ as i8);
-            if !maybe_flag.base.base.base.base.base.has_value() {
-                return optional_Flags::new();
+            if !maybe_flag.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                return optional_Flags::__Cr_new_0c043();
             }
-            let flag = *optional_Flag::__Cr_value_6ccef(&raw mut maybe_flag);
-            if op_and(flags, flag).to_i32() != 0 {
-                return optional_Flags::new();
+            let flag = *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut maybe_flag);
+            if base_op_and_T_T_10d27(flags, flag).to_i32() != 0 {
+                return optional_Flags::__Cr_new_0c043();
             }
             Self::AddLiteralCharAdvance(this);
-            Flags::op_or_assign(&raw mut flags, flag);
+            Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, flag);
         }
         (*Self::next(this)).location.end_pos = Self::source_pos(this);
-        optional_Flags::new_Flags_0(flags)
+        optional_Flags::__Cr_new_T_389_124fd(flags)
     }
 
     pub unsafe fn CurrentSymbol(this: *const Self, ast_value_factory: *mut AstValueFactory) -> *const AstRawString {
@@ -2030,8 +1990,8 @@ impl Scanner {
 
     pub unsafe fn CurrentLiteralAsCString(this: *const Self, zone: *mut Zone) -> *const i8 {
         let vector = Self::literal_one_byte_string(this);
-        let length: i32 = vector.length();
-        let buffer = Zone::AllocateArray_i8_i8_array(zone, length.wrapping_add(1) as usize);
+        let length = vector.length();
+        let buffer = Zone::AllocateArray::<i8>(zone, length.wrapping_add(1) as usize);
         rt::memcpy(buffer as *mut rt::c_void, vector.begin() as *const rt::c_void, length as usize);
         *buffer.offset(length as isize) = 0;
         buffer
@@ -2164,7 +2124,7 @@ impl Utf16CharacterStream {
             let next_cursor_pos = __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_d24c3(
                 (*this).buffer_cursor_,
                 (*this).buffer_end_,
-                internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_51155 { check: &raw mut check },
+                Utf16CharacterStream_AdvanceUntil_Lambda::<Scanner_SkipWhiteSpace_Lambda> { check: &raw mut check },
             );
             if next_cursor_pos == (*this).buffer_end_ {
                 (*this).buffer_cursor_ = (*this).buffer_end_;
@@ -2188,7 +2148,9 @@ impl Utf16CharacterStream {
             let next_cursor_pos = __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_9e6d5(
                 (*this).buffer_cursor_,
                 (*this).buffer_end_,
-                internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_ac2ff { check: &raw mut check },
+                Utf16CharacterStream_AdvanceUntil_Lambda::<Scanner_SkipSingleLineComment_Lambda> {
+                    check: &raw mut check,
+                },
             );
             if next_cursor_pos == (*this).buffer_end_ {
                 (*this).buffer_cursor_ = (*this).buffer_end_;
@@ -2212,7 +2174,9 @@ impl Utf16CharacterStream {
             let next_cursor_pos = __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_0ffc3(
                 (*this).buffer_cursor_,
                 (*this).buffer_end_,
-                internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_5134a { check: &raw mut check },
+                Utf16CharacterStream_AdvanceUntil_Lambda::<Scanner_SkipMultiLineComment_Lambda_392> {
+                    check: &raw mut check,
+                },
             );
             if next_cursor_pos == (*this).buffer_end_ {
                 (*this).buffer_cursor_ = (*this).buffer_end_;
@@ -2236,7 +2200,9 @@ impl Utf16CharacterStream {
             let next_cursor_pos = __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_9beeb(
                 (*this).buffer_cursor_,
                 (*this).buffer_end_,
-                internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_24c39 { check: &raw mut check },
+                Utf16CharacterStream_AdvanceUntil_Lambda::<Scanner_SkipMultiLineComment_Lambda_417> {
+                    check: &raw mut check,
+                },
             );
             if next_cursor_pos == (*this).buffer_end_ {
                 (*this).buffer_cursor_ = (*this).buffer_end_;
@@ -2254,55 +2220,37 @@ impl Utf16CharacterStream {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_5134a {
-    pub check: *mut Scanner_SkipMultiLineComment_Lambda_392,
+pub struct Utf16CharacterStream_AdvanceUntil_Lambda<FunctionType> {
+    pub check: *mut FunctionType,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_51155 {
-    pub check: *mut Scanner_SkipWhiteSpace_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_ac2ff {
-    pub check: *mut Scanner_SkipSingleLineComment_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_24c39 {
-    pub check: *mut Scanner_SkipMultiLineComment_Lambda_417,
-}
-
-impl internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_51155 {
+impl Utf16CharacterStream_AdvanceUntil_Lambda<Scanner_SkipWhiteSpace_Lambda> {
     #[inline]
-    pub unsafe fn call(this: *const Self, raw_c0_: u16) -> bool {
+    pub unsafe fn internal_call_u16_const_cfb48(this: *const Self, raw_c0_: u16) -> bool {
         let c0_ = raw_c0_ as u32;
         Scanner_SkipWhiteSpace_Lambda::call((*this).check, c0_)
     }
 }
 
-impl internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_ac2ff {
+impl Utf16CharacterStream_AdvanceUntil_Lambda<Scanner_SkipSingleLineComment_Lambda> {
     #[inline]
-    pub unsafe fn call(this: *const Self, raw_c0_: u16) -> bool {
+    pub unsafe fn internal_call_u16_const_41373(this: *const Self, raw_c0_: u16) -> bool {
         let c0_ = raw_c0_ as u32;
         Scanner_SkipSingleLineComment_Lambda::call((*this).check, c0_)
     }
 }
 
-impl internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_5134a {
+impl Utf16CharacterStream_AdvanceUntil_Lambda<Scanner_SkipMultiLineComment_Lambda_392> {
     #[inline]
-    pub unsafe fn call(this: *const Self, raw_c0_: u16) -> bool {
+    pub unsafe fn internal_call_u16_const_ac112(this: *const Self, raw_c0_: u16) -> bool {
         let c0_ = raw_c0_ as u32;
         Scanner_SkipMultiLineComment_Lambda_392::call((*this).check, c0_)
     }
 }
 
-impl internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_24c39 {
+impl Utf16CharacterStream_AdvanceUntil_Lambda<Scanner_SkipMultiLineComment_Lambda_417> {
     #[inline]
-    pub unsafe fn call(this: *const Self, raw_c0_: u16) -> bool {
+    pub unsafe fn internal_call_u16_const_46800(this: *const Self, raw_c0_: u16) -> bool {
         let c0_ = raw_c0_ as u32;
         Scanner_SkipMultiLineComment_Lambda_417::call((*this).check, c0_)
     }
@@ -2326,8 +2274,12 @@ impl Utf16CharacterStream {
             let next_cursor_pos = __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_ba638(
                 (*this).buffer_cursor_,
                 (*this).buffer_end_,
-                internal_Utf16CharacterStream_AdvanceUntilRange_Lambda_Lambda_Lambda_110_c399d {
+                Utf16CharacterStream_AdvanceUntilRange_Lambda::<
+                    Scanner_ScanIdentifierOrKeywordInner_Lambda_286,
+                    Scanner_ScanIdentifierOrKeywordInner_Lambda_300,
+                > {
                     check: &raw mut check,
+                    _of: std::marker::PhantomData,
                 },
             );
             if next_cursor_pos != range_start {
@@ -2361,8 +2313,12 @@ impl Utf16CharacterStream {
             let next_cursor_pos = __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_b91a4(
                 (*this).buffer_cursor_,
                 (*this).buffer_end_,
-                internal_Utf16CharacterStream_AdvanceUntilRange_Lambda_Lambda_Lambda_110_430e9 {
+                Utf16CharacterStream_AdvanceUntilRange_Lambda::<
+                    Scanner_ScanString_Lambda_576,
+                    Scanner_ScanString_Lambda_580,
+                > {
                     check: &raw mut check,
+                    _of: std::marker::PhantomData,
                 },
             );
             if next_cursor_pos != range_start {
@@ -2384,27 +2340,27 @@ impl Utf16CharacterStream {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Utf16CharacterStream_AdvanceUntilRange_Lambda_Lambda_Lambda_110_430e9 {
-    pub check: *mut Scanner_ScanString_Lambda_576,
+pub struct Utf16CharacterStream_AdvanceUntilRange_Lambda<FunctionType, RangeCallback> {
+    pub check: *mut FunctionType,
+    pub _of: std::marker::PhantomData<RangeCallback>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_Utf16CharacterStream_AdvanceUntilRange_Lambda_Lambda_Lambda_110_c399d {
-    pub check: *mut Scanner_ScanIdentifierOrKeywordInner_Lambda_286,
-}
-
-impl internal_Utf16CharacterStream_AdvanceUntilRange_Lambda_Lambda_Lambda_110_c399d {
+impl
+    Utf16CharacterStream_AdvanceUntilRange_Lambda<
+        Scanner_ScanIdentifierOrKeywordInner_Lambda_286,
+        Scanner_ScanIdentifierOrKeywordInner_Lambda_300,
+    >
+{
     #[inline]
-    pub unsafe fn call(this: *const Self, raw_c0_: u16) -> bool {
+    pub unsafe fn internal_call_u16_const_08489(this: *const Self, raw_c0_: u16) -> bool {
         let c0_ = raw_c0_ as u32;
         Scanner_ScanIdentifierOrKeywordInner_Lambda_286::call((*this).check, c0_)
     }
 }
 
-impl internal_Utf16CharacterStream_AdvanceUntilRange_Lambda_Lambda_Lambda_110_430e9 {
+impl Utf16CharacterStream_AdvanceUntilRange_Lambda<Scanner_ScanString_Lambda_576, Scanner_ScanString_Lambda_580> {
     #[inline]
-    pub unsafe fn call(this: *const Self, raw_c0_: u16) -> bool {
+    pub unsafe fn internal_call_u16_const_2f183(this: *const Self, raw_c0_: u16) -> bool {
         let c0_ = raw_c0_ as u32;
         Scanner_ScanString_Lambda_576::call((*this).check, c0_)
     }
@@ -2481,7 +2437,7 @@ impl Utf16CharacterStream {
 
     #[inline]
     pub unsafe fn ReadBlockChecked(this: *mut Self, position: usize) -> bool {
-        let success: bool = !Self::has_parser_error(this)
+        let success = !Self::has_parser_error(this)
             && ((**(this as *const *const Utf16CharacterStream_vtable)).ReadBlock)(this, position);
         success
     }
@@ -2523,7 +2479,7 @@ impl rt::Destroy for Scanner {
 impl Scanner {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_i32::dtor(&raw mut (*this).per_function_compile_hint_positions_);
+        vector_i32::__Cr_dtor_6810b(&raw mut (*this).per_function_compile_hint_positions_);
         rt::destroy_array(&raw mut (*this).token_storage_ as *mut Scanner_TokenDesc, 4usize);
     }
 }
@@ -2675,7 +2631,7 @@ impl Scanner {
     }
 
     #[inline]
-    pub unsafe fn BigIntLiteral(this: *const Self) -> Vector_const_u8 { Self::literal_one_byte_string(this) }
+    pub unsafe fn BigIntLiteral(this: *const Self) -> base_Vector_d161b<u8> { Self::literal_one_byte_string(this) }
 
     #[inline]
     pub unsafe fn NextLiteralExactlyEquals_11(this: *mut Self, s: *const [i8; 11]) -> bool {
@@ -2846,12 +2802,12 @@ impl Scanner_TokenDesc {
 impl Scanner {
     #[inline]
     pub unsafe fn IsValidBigIntKind(this: *mut Self, kind: Scanner_NumberKind) -> bool {
-        IsInRange_NumberKind_NumberKind(kind, Self::BINARY, Self::DECIMAL)
+        base_IsInRange_T_T_T_20_3e54d(kind, Self::BINARY, Self::DECIMAL)
     }
 
     #[inline]
     pub unsafe fn IsDecimalNumberKind(this: *mut Self, kind: Scanner_NumberKind) -> bool {
-        IsInRange_NumberKind_NumberKind(kind, Self::DECIMAL, Self::DECIMAL_WITH_LEADING_ZERO)
+        base_IsInRange_T_T_T_20_3e54d(kind, Self::DECIMAL, Self::DECIMAL_WITH_LEADING_ZERO)
     }
 
     pub const kCharacterLookaheadBufferSize: i32 = 1;
@@ -3032,12 +2988,12 @@ impl Scanner {
     // token as a one-byte literal. E.g. Token::kFunction pretends to have a
     // literal "function".
     #[inline]
-    pub unsafe fn literal_one_byte_string(this: *const Self) -> Vector_const_u8 {
+    pub unsafe fn literal_one_byte_string(this: *const Self) -> base_Vector_d161b<u8> {
         LiteralBuffer::one_byte_literal(&raw const (*Self::current(this)).literal_chars)
     }
 
     #[inline]
-    pub unsafe fn literal_two_byte_string(this: *const Self) -> Vector_const_u16 {
+    pub unsafe fn literal_two_byte_string(this: *const Self) -> base_Vector_d161b<u16> {
         LiteralBuffer::two_byte_literal(&raw const (*Self::current(this)).literal_chars)
     }
 
@@ -3049,12 +3005,12 @@ impl Scanner {
     // Returns the literal string for the next token (the token that
     // would be returned if Next() were called).
     #[inline]
-    pub unsafe fn next_literal_one_byte_string(this: *const Self) -> Vector_const_u8 {
+    pub unsafe fn next_literal_one_byte_string(this: *const Self) -> base_Vector_d161b<u8> {
         LiteralBuffer::one_byte_literal(&raw const (*Self::next_const(this)).literal_chars)
     }
 
     #[inline]
-    pub unsafe fn next_literal_two_byte_string(this: *const Self) -> Vector_const_u16 {
+    pub unsafe fn next_literal_two_byte_string(this: *const Self) -> base_Vector_d161b<u16> {
         LiteralBuffer::two_byte_literal(&raw const (*Self::next_const(this)).literal_chars)
     }
 
@@ -3064,12 +3020,12 @@ impl Scanner {
     }
 
     #[inline]
-    pub unsafe fn raw_literal_one_byte_string(this: *const Self) -> Vector_const_u8 {
+    pub unsafe fn raw_literal_one_byte_string(this: *const Self) -> base_Vector_d161b<u8> {
         LiteralBuffer::one_byte_literal(&raw const (*Self::current(this)).raw_literal_chars)
     }
 
     #[inline]
-    pub unsafe fn raw_literal_two_byte_string(this: *const Self) -> Vector_const_u16 {
+    pub unsafe fn raw_literal_two_byte_string(this: *const Self) -> base_Vector_d161b<u16> {
         LiteralBuffer::two_byte_literal(&raw const (*Self::current(this)).raw_literal_chars)
     }
 
@@ -3087,7 +3043,7 @@ impl Scanner {
     #[inline]
     pub unsafe fn LiteralContainsEscapes(token: *const Scanner_TokenDesc) -> bool {
         let location = (*token).location;
-        let mut source_length: i32 = location.end_pos.wrapping_sub(location.beg_pos);
+        let mut source_length = location.end_pos.wrapping_sub(location.beg_pos);
         if (*token).token == Token::kString {
             // Subtract delimiters.
             source_length = source_length.wrapping_sub(2);

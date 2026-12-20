@@ -238,7 +238,7 @@ pub struct DateFormatSymbols {
     // Capitalization transforms. For each usage type, the first array element indicates
     // whether to titlecase for uiListOrMenu context, the second indicates whether to
     // titlecase for stand-alone context.
-    pub fCapitalization: [[i8; 2]; 14],
+    pub fCapitalization: [[i8; 2]; DateFormatSymbols::kCapContextUsageTypeCount as usize],
     // *
     // Abbreviated (== short) day period strings.
     pub fAbbreviatedDayPeriods: *mut UnicodeString,
@@ -272,4 +272,28 @@ pub struct DateFormatSymbols {
 impl rt::Destroy for DateFormatSymbols {
     #[inline(always)]
     unsafe fn destroy(this: *mut DateFormatSymbols) { icu_78_dtor_f0315(this) }
+}
+
+// The following type and kCapContextUsageTypeCount cannot be #ifndef U_HIDE_INTERNAL_API,
+// they are needed for .h file declarations.
+// *
+// Constants for capitalization context usage types.
+// @internal
+pub type DateFormatSymbols_ECapitalizationContextUsageType = u32;
+impl DateFormatSymbols {
+    pub const kCapContextUsageOther: DateFormatSymbols_ECapitalizationContextUsageType = 0;
+    pub const kCapContextUsageMonthFormat: DateFormatSymbols_ECapitalizationContextUsageType = 1;
+    pub const kCapContextUsageMonthStandalone: DateFormatSymbols_ECapitalizationContextUsageType = 2;
+    pub const kCapContextUsageMonthNarrow: DateFormatSymbols_ECapitalizationContextUsageType = 3;
+    pub const kCapContextUsageDayFormat: DateFormatSymbols_ECapitalizationContextUsageType = 4;
+    pub const kCapContextUsageDayStandalone: DateFormatSymbols_ECapitalizationContextUsageType = 5;
+    pub const kCapContextUsageDayNarrow: DateFormatSymbols_ECapitalizationContextUsageType = 6;
+    pub const kCapContextUsageEraWide: DateFormatSymbols_ECapitalizationContextUsageType = 7;
+    pub const kCapContextUsageEraAbbrev: DateFormatSymbols_ECapitalizationContextUsageType = 8;
+    pub const kCapContextUsageEraNarrow: DateFormatSymbols_ECapitalizationContextUsageType = 9;
+    pub const kCapContextUsageZoneLong: DateFormatSymbols_ECapitalizationContextUsageType = 10;
+    pub const kCapContextUsageZoneShort: DateFormatSymbols_ECapitalizationContextUsageType = 11;
+    pub const kCapContextUsageMetazoneLong: DateFormatSymbols_ECapitalizationContextUsageType = 12;
+    pub const kCapContextUsageMetazoneShort: DateFormatSymbols_ECapitalizationContextUsageType = 13;
+    pub const kCapContextUsageTypeCount: DateFormatSymbols_ECapitalizationContextUsageType = 14;
 }

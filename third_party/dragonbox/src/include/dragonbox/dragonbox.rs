@@ -17,6 +17,8 @@
 //
 // From third_party/dragonbox/src/include/dragonbox/dragonbox.h
 
+use crate::lib::__bit::bit_cast::__Cr_bit_cast_T_34_6f73d;
+
 // Including <array> is an overkill.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -36,7 +38,7 @@ impl array_uint128_619 {
 pub unsafe fn read_static_data_uint128(ptr: *const uint128) -> uint128 { *ptr }
 
 #[inline]
-pub unsafe fn bit_cast_usize_f64(from: *const f64) -> usize { crate::lib::__bit::bit_cast::bit_cast_usize_f64(from) }
+pub unsafe fn bit_cast_usize_f64(from: *const f64) -> usize { __Cr_bit_cast_T_34_6f73d::<f64, usize>(from) }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -210,14 +212,14 @@ impl uint128 {
 #[inline]
 pub unsafe fn umul128(x: usize, y: usize) -> uint128 {
     // To silence warning.
-    let result: u128 = (x as u128).wrapping_mul(y as u128);
+    let result = (x as u128).wrapping_mul(y as u128);
     uint128::new((result >> 64) as usize, result as usize)
 }
 
 #[inline]
 pub unsafe fn umul128_upper64(x: usize, y: usize) -> usize {
     // To silence warning.
-    let result: u128 = (x as u128).wrapping_mul(y as u128);
+    let result = (x as u128).wrapping_mul(y as u128);
     (result >> 64) as usize
 }
 
@@ -230,7 +232,7 @@ pub unsafe fn umul192_upper128(x: usize, y: uint128) -> uint128 {
 
 #[inline]
 pub unsafe fn umul192_lower128(x: usize, y: uint128) -> uint128 {
-    let high: usize = x.wrapping_mul(y.high());
+    let high = x.wrapping_mul(y.high());
     let high_low = umul128(x, y.low());
     uint128::new(high.wrapping_add(high_low.high()) & 0xffffffffffffffff, high_low.low())
 }
@@ -239,47 +241,20 @@ pub unsafe fn umul192_lower128(x: usize, y: uint128) -> uint128 {
 // In this case, do the computation with the given magic numbers.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct compute_impl_7684 {
+pub struct log_compute_impl_ea471<const min_exponent: i32, const max_exponent: i32> {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct compute_impl_d96d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct compute_impl_df8a {
-    pub _empty: u8,
-}
-
-impl compute_impl_7684 {
+impl log_compute_impl_ea471<{ -1074 }, 971> {
     #[inline]
-    pub unsafe fn compute_i32_i32(e: i32) -> i32 {
+    pub unsafe fn compute<const N: isize, const M: isize, const K: usize>(e: i32) -> i32 {
         // The sign is irrelevant for the mathematical validity of the formula, but
         // assuming positivity makes the overflow analysis simpler.
-        (e as isize)
-            .wrapping_mul(floor_log10_pow2_info_2::multiply)
-            .wrapping_sub(floor_log10_pow2_info_2::subtract)
-            .wrapping_shr(floor_log10_pow2_info_2::shift as u32) as i32
+        (e as isize).wrapping_mul(N).wrapping_sub(M).wrapping_shr(K as u32) as i32
     }
 }
 
-impl compute_impl_d96d {
-    #[inline]
-    pub unsafe fn compute_i32_i32(e: i32) -> i32 {
-        // The sign is irrelevant for the mathematical validity of the formula, but
-        // assuming positivity makes the overflow analysis simpler.
-        (e as isize)
-            .wrapping_mul(floor_log10_pow2_minus_log10_4_over_3_info_2::multiply)
-            .wrapping_sub(floor_log10_pow2_minus_log10_4_over_3_info_2::subtract)
-            .wrapping_shr(floor_log10_pow2_minus_log10_4_over_3_info_2::shift as u32) as i32
-    }
-}
-
-impl compute_impl_df8a {
+impl log_compute_impl_ea471<{ -292 }, 326> {
     #[inline]
     pub unsafe fn compute_isize_i32(e: i32) -> isize {
         // The sign is irrelevant for the mathematical validity of the formula, but
@@ -296,68 +271,44 @@ impl compute_impl_df8a {
 // not exist, then the compilation must fail.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct compute_impl_1151 {
+pub struct log_compute_impl_77011<const min_exponent: i32, const max_exponent: i32, const current_tier: usize> {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct compute_impl_d8f2 {
-    pub _empty: u8,
-}
+pub type compute_impl_1151 = log_compute_impl_77011<{ -1074 }, 971, 0>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct compute_impl_8b52 {
-    pub _empty: u8,
-}
+pub type compute_impl_d8f2 = log_compute_impl_77011<{ -1074 }, 971, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct compute_impl_fa95 {
-    pub _empty: u8,
-}
+pub type compute_impl_5967 = log_compute_impl_77011<{ -292 }, 326, 0>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct compute_impl_5967 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct compute_impl_8582 {
-    pub _empty: u8,
-}
+pub type compute_impl_8582 = log_compute_impl_77011<{ -292 }, 326, 1>;
 
 impl compute_impl_1151 {
     #[inline]
-    pub unsafe fn compute_i32_i32(e: i32) -> i32 { compute_impl_d8f2::compute_i32_i32(e) }
+    pub unsafe fn log_compute_i32_1145_751dd<const N: isize, const M: isize, const K: usize>(e: i32) -> i32 {
+        compute_impl_d8f2::log_compute_i32_1145_1812f::<N, M, K>(e)
+    }
 }
 
 impl compute_impl_d8f2 {
     #[inline]
-    pub unsafe fn compute_i32_i32(e: i32) -> i32 { compute_impl_7684::compute_i32_i32(e) }
-}
-
-impl compute_impl_8b52 {
-    #[inline]
-    pub unsafe fn compute_i32_i32(e: i32) -> i32 { compute_impl_fa95::compute_i32_i32(e) }
-}
-
-impl compute_impl_fa95 {
-    #[inline]
-    pub unsafe fn compute_i32_i32(e: i32) -> i32 { compute_impl_d96d::compute_i32_i32(e) }
+    pub unsafe fn log_compute_i32_1145_1812f<const N: isize, const M: isize, const K: usize>(e: i32) -> i32 {
+        log_compute_impl_ea471::<{ -1074 }, 971>::compute::<N, M, K>(e)
+    }
 }
 
 impl compute_impl_5967 {
     #[inline]
-    pub unsafe fn compute_isize_i32(e: i32) -> isize { compute_impl_8582::compute_isize_i32(e) }
+    pub unsafe fn log_compute_isize_i32_i32_1145_c19a7(e: i32) -> isize {
+        compute_impl_8582::log_compute_isize_i32_i32_1145_c1aa3(e)
+    }
 }
 
 impl compute_impl_8582 {
     #[inline]
-    pub unsafe fn compute_isize_i32(e: i32) -> isize { compute_impl_df8a::compute_isize_i32(e) }
+    pub unsafe fn log_compute_isize_i32_i32_1145_c1aa3(e: i32) -> isize {
+        log_compute_impl_ea471::<{ -292 }, 326>::compute_isize_i32(e)
+    }
 }
 
 #[repr(C)]
@@ -375,7 +326,13 @@ impl floor_log10_pow2_info_2 {
 }
 
 #[inline]
-pub unsafe fn floor_log10_pow2_m1074_971_i32_i32(e: i32) -> i32 { compute_impl_1151::compute_i32_i32(e) }
+pub unsafe fn floor_log10_pow2_m1074_971_i32_i32(e: i32) -> i32 {
+    compute_impl_1151::log_compute_i32_1145_751dd::<
+        { floor_log10_pow2_info_2::multiply },
+        { floor_log10_pow2_info_2::subtract },
+        { floor_log10_pow2_info_2::shift },
+    >(e)
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -392,7 +349,9 @@ impl floor_log2_pow10_info_2 {
 }
 
 #[inline]
-pub unsafe fn floor_log2_pow10_m292_326_isize_i32(e: i32) -> isize { compute_impl_5967::compute_isize_i32(e) }
+pub unsafe fn floor_log2_pow10_m292_326_isize_i32(e: i32) -> isize {
+    compute_impl_5967::log_compute_isize_i32_i32_1145_c19a7(e)
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -410,7 +369,11 @@ impl floor_log10_pow2_minus_log10_4_over_3_info_2 {
 
 #[inline]
 pub unsafe fn floor_log10_pow2_minus_log10_4_over_3_m1074_971_i32_i32(e: i32) -> i32 {
-    compute_impl_8b52::compute_i32_i32(e)
+    compute_impl_1151::log_compute_i32_1145_751dd::<
+        { floor_log10_pow2_minus_log10_4_over_3_info_2::multiply },
+        { floor_log10_pow2_minus_log10_4_over_3_info_2::subtract },
+        { floor_log10_pow2_minus_log10_4_over_3_info_2::shift },
+    >(e)
 }
 
 #[repr(C)]
@@ -428,9 +391,9 @@ impl divide_by_pow10_info_2_usize {
 #[inline]
 pub unsafe fn check_divisibility_and_divide_by_pow10_2_usize(n: *mut usize) -> bool {
     // Make sure the computation for max_n does not overflow.
-    let prod: usize = (*n).wrapping_mul(divide_by_pow10_info_2_usize::magic_number);
+    let prod = (*n).wrapping_mul(divide_by_pow10_info_2_usize::magic_number);
     let mask: usize = (1 << divide_by_pow10_info_2_usize::shift_amount) - 1;
-    let result: bool = (prod & mask) < divide_by_pow10_info_2_usize::magic_number;
+    let result = (prod & mask) < divide_by_pow10_info_2_usize::magic_number;
     *n = prod.wrapping_shr(divide_by_pow10_info_2_usize::shift_amount as u32);
     result
 }
@@ -1258,7 +1221,7 @@ impl remove_trailing_zeros_traits_remove_t_abf5 {
     #[inline(always)]
     pub unsafe fn remove_trailing_zeros(significand: *mut usize, exponent: *mut i32) {
         let mut r = rotr_64_usize((*significand).wrapping_mul(28999941890838049), 8);
-        let mut b: bool = r < 184467440738;
+        let mut b = r < 184467440738;
         let mut s = b as i32;
         *significand = if b { r } else { *significand };
         r = rotr_64_usize((*significand).wrapping_mul(182622766329724561), 4);
@@ -1371,7 +1334,7 @@ impl impl__9210 {
         s: signed_significand_bits_d87a,
         exponent_bits: i32,
     ) -> decimal_fp_usize_i32_1_0 {
-        let mut two_fc: usize = s.remove_sign_bit_and_shift();
+        let mut two_fc = s.remove_sign_bit_and_shift();
         let mut binary_exponent = exponent_bits;
         // Is the input a normal number?
         if binary_exponent != 0 {
@@ -1408,7 +1371,7 @@ impl impl__9210 {
             if two_fc == 0 {
                 // Compute k and beta.
                 let minus_k = floor_log10_pow2_minus_log10_4_over_3_m1074_971_i32_i32(binary_exponent);
-                let beta: i32 =
+                let beta =
                     binary_exponent.wrapping_add(floor_log2_pow10_m292_326_isize_i32(minus_k.wrapping_neg()) as i32);
                 // Compute xi and zi.
                 let cache = full_t::get_cache_ieee754_binary64_i32_i32(minus_k.wrapping_neg());
@@ -1470,10 +1433,9 @@ impl impl__9210 {
         }
         let interval_type = nearest_to_even_t::normal_interval_8ac0(s);
         // Compute k and beta.
-        let minus_k: i32 = floor_log10_pow2_m1074_971_i32_i32(binary_exponent).wrapping_sub(Self::kappa);
+        let minus_k = floor_log10_pow2_m1074_971_i32_i32(binary_exponent).wrapping_sub(Self::kappa);
         let cache = full_t::get_cache_ieee754_binary64_i32_i32(minus_k.wrapping_neg());
-        let beta: i32 =
-            binary_exponent.wrapping_add(floor_log2_pow10_m292_326_isize_i32(minus_k.wrapping_neg()) as i32);
+        let beta = binary_exponent.wrapping_add(floor_log2_pow10_m292_326_isize_i32(minus_k.wrapping_neg()) as i32);
         // Compute zi and deltai.
         // 10^kappa <= deltai < 10^(kappa + 1)
         let deltai = multiplication_traits_1d93::compute_delta_i32(cache, beta);
@@ -1493,7 +1455,7 @@ impl impl__9210 {
         // Using an upper bound on zi, we might be able to optimize the division
         // better than the compiler; we are computing zi / big_divisor here.
         let mut decimal_significand = divide_by_pow10_3_usize_9007199254740991999(z_result.integer_part);
-        let mut r: usize = z_result.integer_part.wrapping_sub(big_divisor.wrapping_mul(decimal_significand));
+        let mut r = z_result.integer_part.wrapping_sub(big_divisor.wrapping_mul(decimal_significand));
         'once: {
             if r < deltai {
                 // Exclude the right endpoint if necessary.
@@ -1523,8 +1485,8 @@ impl impl__9210 {
         decimal_significand = decimal_significand.wrapping_mul(10);
         // delta is equal to 10^(kappa + elog10(2) - floor(elog10(2))), so dist cannot
         // be larger than r.
-        let mut dist: usize = r.wrapping_sub(deltai / 2).wrapping_add(small_divisor / 2);
-        let approx_y_parity: bool = ((dist ^ (small_divisor / 2)) & 1) != 0;
+        let mut dist = r.wrapping_sub(deltai / 2).wrapping_add(small_divisor / 2);
+        let approx_y_parity = ((dist ^ (small_divisor / 2)) & 1) != 0;
         // Is dist divisible by 10^kappa?
         let divisible_by_small_divisor = check_divisibility_and_divide_by_pow10_2_usize(&raw mut dist);
         // Add dist / 10^kappa to the significand.
@@ -1597,7 +1559,7 @@ pub unsafe fn to_decimal_ex_ea1d(s: signed_significand_bits_d87a, exponent_bits:
 #[inline(always)]
 pub unsafe fn to_decimal_f64_bae6(x: f64) -> decimal_fp_usize_i32_1_0 {
     let br = make_float_bits_f64_a4a4(x);
-    let exponent_bits: i32 = br.extract_exponent_bits();
-    let s: signed_significand_bits_d87a = br.remove_exponent_bits();
+    let exponent_bits = br.extract_exponent_bits();
+    let s = br.remove_exponent_bits();
     to_decimal_ex_ea1d(s, exponent_bits)
 }

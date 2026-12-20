@@ -6,27 +6,33 @@
 // From src/objects/string-set-inl.h, src/objects/string-set.h
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::objects::casting::Cast_String__Object_Tagged;
-use crate::src::objects::hash_table::HashTable_StringSet_StringSetShape;
+use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
+use crate::src::objects::hash_table::HashTable;
 use crate::src::objects::name::Name;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_Object, Tagged_String_};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl StringSetShape {
     #[inline]
-    pub unsafe fn IsMatch(key: Tagged_String_, value: Tagged_Object) -> bool {
-        String_::Equals(key.op_arrow(), Cast_String__Object_Tagged(value, SourceLocation::CurrentIfDebug()))
+    pub unsafe fn IsMatch(key: internal_Tagged_c3d49<String_, Tagged_HeapObject>, value: Tagged_Object) -> bool {
+        String_::Equals(
+            key.op_arrow(),
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(value, SourceLocation::CurrentIfDebug()),
+        )
     }
 
     #[inline]
-    pub unsafe fn Hash(roots: ReadOnlyRoots, key: Tagged_String_) -> u32 {
+    pub unsafe fn Hash(roots: ReadOnlyRoots, key: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> u32 {
         Name::EnsureHash(key.op_arrow() as *mut Name)
     }
 
     #[inline]
     pub unsafe fn HashForObject(roots: ReadOnlyRoots, object: Tagged_Object) -> u32 {
-        Name::EnsureHash(Cast_String__Object_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Name)
+        Name::EnsureHash(
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(object, SourceLocation::CurrentIfDebug())
+                .op_arrow() as *mut Name,
+        )
     }
 }
 
@@ -51,5 +57,5 @@ impl StringSetShape {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringSet {
-    pub base: HashTable_StringSet_StringSetShape,
+    pub base: HashTable<StringSet, StringSetShape>,
 }

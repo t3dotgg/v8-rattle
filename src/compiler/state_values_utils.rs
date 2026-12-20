@@ -4,11 +4,12 @@
 //
 // From src/compiler/state-values-utils.cc, src/compiler/state-values-utils.h
 
+use crate::lib::array::__Cr_array_b7f31;
 use crate::src::base::hashmap::{
-    CustomMatcherTemplateHashMapImpl_ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_3292,
-    TemplateHashMapImpl_void_ptr_9024,
+    CustomMatcherTemplateHashMapImpl, TemplateHashMapImpl_void_ptr_9024, TemplateHashMapImpl_void_ptr_9024_Impl,
+    kDefaultHashMapCapacity,
 };
-use crate::src::base::logging::{CmpGTImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{CmpGTImpl_i32_i32, V8_Fatal, base_CmpNEImpl_T_T_425_f2b8f};
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::compiler::bytecode_liveness_map::BytecodeLivenessState;
 use crate::src::compiler::common_operator::{
@@ -20,18 +21,16 @@ use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::base::logging::CmpNEImpl_Value_Value;
-use crate::src::copies::lib::array::array_Node_ptr_8;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
-use crate::src::zone::zone_containers::{ZoneVector_MachineType, ZoneVector_array_Node_ptr_8};
+use crate::src::zone::zone_containers::{ZoneVector, ZoneVector_array_Node_ptr_8};
 
 impl StateValuesCache {
     pub unsafe fn ctor(this: *mut Self, js_graph: *mut JSGraph) {
         (*this).js_graph_ = js_graph;
-        CustomMatcherTemplateHashMapImpl_ZoneAllocationPolicy::ctor(
+        CustomMatcherTemplateHashMapImpl::<ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_9024_Impl>::ctor(
             &raw mut (*this).hash_map_,
             Some(Self::AreKeysEqual),
-            TemplateHashMapImpl_void_ptr_3292::kDefaultHashMapCapacity,
+            kDefaultHashMapCapacity,
             ZoneAllocationPolicy::new_Zone_ptr(Self::zone(this)),
         );
         (*this).working_space_ = ZoneVector_array_Node_ptr_8::new(Self::zone(this));
@@ -107,9 +106,12 @@ impl StateValuesCache {
         (*this).empty_state_values_
     }
 
-    pub unsafe fn GetWorkingSpace(this: *mut Self, level_: usize) -> *mut array_Node_ptr_8 {
+    pub unsafe fn GetWorkingSpace(this: *mut Self, level_: usize) -> *mut __Cr_array_b7f31<*mut Node, 8> {
         if ZoneVector_array_Node_ptr_8::size(&raw const (*this).working_space_) <= level_ {
-            ZoneVector_array_Node_ptr_8::resize(&raw mut (*this).working_space_, level_.wrapping_add(1));
+            ZoneVector_array_Node_ptr_8::internal_resize_usize_135c5(
+                &raw mut (*this).working_space_,
+                level_.wrapping_add(1),
+            );
         }
         ZoneVector_array_Node_ptr_8::op_index(&raw mut (*this).working_space_, level_)
     }
@@ -134,12 +136,12 @@ impl StateValuesCache {
     ) -> *mut Node {
         let mut key = StateValuesCache_StateValuesKey::new(count, mask, nodes);
         let hash = StateValuesHashKey(nodes, count);
-        let lookup = TemplateHashMapImpl_void_ptr_9024::LookupOrInsert(
+        let lookup = TemplateHashMapImpl_void_ptr_9024::base_LookupOrInsert_void_ptr_ref_u32_a29da(
             &raw mut (*this).hash_map_.base,
             &(&raw mut key as *mut rt::c_void),
             hash as u32,
         );
-        let mut node: *mut Node;
+        let node: *mut Node;
         if (*lookup).value.is_null() {
             let node_count = count as i32;
             node = TFGraph::NewNode_i32(
@@ -149,7 +151,10 @@ impl StateValuesCache {
                 nodes,
                 false,
             );
-            let new_key = Zone::New_NodeKey_Node_ptr_ref(Self::zone(this), &raw mut node);
+            let new_key = Zone::internal_New_T_102_41a51::<StateValuesCache_NodeKey>(
+                Self::zone(this),
+                StateValuesCache_NodeKey::new(node),
+            );
             (*lookup).key = new_key as *mut rt::c_void;
             (*lookup).value = node as *mut rt::c_void;
         } else {
@@ -160,7 +165,7 @@ impl StateValuesCache {
 
     pub unsafe fn FillBufferWithValues(
         this: *mut Self,
-        node_buffer: *mut array_Node_ptr_8,
+        node_buffer: *mut __Cr_array_b7f31<*mut Node, 8>,
         node_count: *mut usize,
         values_idx: *mut usize,
         values: *mut *mut Node,
@@ -177,7 +182,7 @@ impl StateValuesCache {
         {
             if liveness.is_null() || BytecodeLivenessState::RegisterIsLive(liveness, *values_idx as i32) {
                 input_mask |= 1i32.wrapping_shl(virtual_node_count as u32) as u32;
-                *array_Node_ptr_8::op_index(node_buffer, {
+                *__Cr_array_b7f31::<*mut Node, 8>::op_index(node_buffer, {
                     let v_1 = *node_count;
                     *node_count = v_1.wrapping_add(1);
                     v_1
@@ -201,7 +206,7 @@ impl StateValuesCache {
     ) -> *mut Node {
         let node_buffer = Self::GetWorkingSpace(this, level_);
         let mut node_count: usize = 0;
-        let mut input_mask: u32 = SparseInputMask::kDenseBitMask;
+        let mut input_mask = SparseInputMask::kDenseBitMask;
         if level_ == 0 {
             input_mask =
                 Self::FillBufferWithValues(this, node_buffer, &raw mut node_count, values_idx, values, count, liveness);
@@ -226,16 +231,16 @@ impl StateValuesCache {
                     let subtree = Self::BuildTree(this, values_idx, values, count, liveness, level_.wrapping_sub(1));
                     let v_1 = node_count;
                     node_count = v_1.wrapping_add(1);
-                    *array_Node_ptr_8::op_index(node_buffer, v_1) = subtree;
+                    *__Cr_array_b7f31::<*mut Node, 8>::op_index(node_buffer, v_1) = subtree;
                 }
             }
         }
         if node_count == 1 && input_mask == SparseInputMask::kDenseBitMask {
-            *array_Node_ptr_8::op_index(node_buffer, 0)
+            *__Cr_array_b7f31::<*mut Node, 8>::op_index(node_buffer, 0)
         } else {
             Self::GetValuesNodeFromCache(
                 this,
-                array_Node_ptr_8::data(node_buffer),
+                __Cr_array_b7f31::<*mut Node, 8>::data(node_buffer),
                 node_count,
                 SparseInputMask::new(input_mask),
             )
@@ -256,7 +261,7 @@ impl StateValuesCache {
         // vector, but there's no point -- any excess height in the tree will be
         // collapsed by the single-input elision at the end of BuildTree.
         let mut height: usize = 0;
-        let mut max_inputs: usize = Self::kMaxInputCount;
+        let mut max_inputs = Self::kMaxInputCount;
         while count > max_inputs {
             height = height.wrapping_add(1);
             max_inputs = max_inputs.wrapping_mul(Self::kMaxInputCount);
@@ -345,7 +350,7 @@ impl StateValuesAccess_iterator {
             MachineType::AnyTagged()
         } else {
             let types = MachineTypesOf(Node::op(parent));
-            *ZoneVector_MachineType::op_index_const(
+            *ZoneVector::<MachineType>::op_index_const(
                 types,
                 SparseInputMask_InputIterator::real_index(Self::Top(this)) as usize,
             )
@@ -393,7 +398,7 @@ impl StateValuesAccess {
 #[derive(Clone, Copy)]
 pub struct StateValuesCache {
     pub js_graph_: *mut JSGraph,
-    pub hash_map_: CustomMatcherTemplateHashMapImpl_ZoneAllocationPolicy,
+    pub hash_map_: CustomMatcherTemplateHashMapImpl<ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_9024_Impl>,
     pub working_space_: ZoneVector_array_Node_ptr_8,
     pub empty_state_values_: *mut Node,
 }
@@ -466,7 +471,7 @@ impl StateValuesAccess_TypedNode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StateValuesAccess_iterator {
-    pub stack_: [SparseInputMask_InputIterator; 8],
+    pub stack_: [SparseInputMask_InputIterator; StateValuesAccess_iterator::kMaxInlineDepth as usize],
     pub current_depth_: i32,
 }
 
@@ -484,7 +489,7 @@ impl StateValuesAccess {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
         let this = Self { node_: node };
-        let _cmp = CmpNEImpl_Value_Value(Node::opcode(node), IrOpcode::kDeadValue);
+        let _cmp = base_CmpNEImpl_T_T_425_f2b8f(Node::opcode(node), IrOpcode::kDeadValue);
         rt::check!(_cmp, V8_Fatal, c"node->opcode() != IrOpcode::kDeadValue");
         this
     }
@@ -503,7 +508,7 @@ impl StateValuesAccess {
 
     #[inline]
     pub unsafe fn begin_without_receiver_and_skip(this: *mut Self, mut n_skips: i32) -> StateValuesAccess_iterator {
-        let mut it: StateValuesAccess_iterator = (*this).begin_without_receiver();
+        let mut it = (*this).begin_without_receiver();
         while n_skips > 0 && !StateValuesAccess_iterator::done(&raw const it) {
             StateValuesAccess_iterator::op_inc(&raw mut it);
             n_skips = n_skips.wrapping_sub(1);

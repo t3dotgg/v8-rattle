@@ -4,30 +4,27 @@
 //
 // From src/compiler/turboshaft/call-descriptors-util.h
 
-use crate::src::base::small_vector::SmallVector_OpIndex_8;
+use crate::src::base::small_vector::{SmallVector_OpIndex_8, base_kInlineSize_ff5f3};
 use crate::src::compiler::turboshaft::builtin_call_descriptors::{
     builtin_Add_Arguments, builtin_BitwiseAnd_Arguments, builtin_BitwiseNot_Arguments, builtin_BitwiseOr_Arguments,
     builtin_BitwiseXor_Arguments, builtin_CheckMaglevType_Arguments, builtin_CheckTurbofanType_Arguments,
-    builtin_CopyFastSmiOrObjectElements_Arguments, builtin_CreateFunctionContext_1066_Arguments,
-    builtin_CreateFunctionContext_1067_Arguments, builtin_Decrement_Arguments, builtin_DetachContextCell_Arguments,
-    builtin_Divide_Arguments, builtin_Equal_Arguments, builtin_Exponentiate_Arguments,
-    builtin_FastNewClosure_Arguments, builtin_FindOrderedHashEntry_531_Arguments,
-    builtin_FindOrderedHashEntry_763_Arguments, builtin_Float64ToString_Arguments,
-    builtin_GreaterThanOrEqual_Arguments, builtin_GreaterThan_Arguments, builtin_GrowFastElements_136_Arguments,
-    builtin_GrowFastElements_137_Arguments, builtin_Increment_Arguments, builtin_Int32ToString_Arguments,
-    builtin_LessThanOrEqual_Arguments, builtin_LessThan_Arguments, builtin_LoadIC_Arguments,
-    builtin_LoadSuperIC_Arguments, builtin_Modulus_Arguments, builtin_Multiply_Arguments, builtin_Negate_Arguments,
-    builtin_NewArgumentsElements_1412_Arguments, builtin_NewArgumentsElements_1413_Arguments,
-    builtin_NewArgumentsElements_1414_Arguments, builtin_NumberToString_Arguments,
+    builtin_CopyFastSmiOrObjectElements_Arguments, builtin_CreateFunctionContext_Arguments,
+    builtin_Decrement_Arguments, builtin_DetachContextCell_Arguments, builtin_Divide_Arguments,
+    builtin_Equal_Arguments, builtin_Exponentiate_Arguments, builtin_FastNewClosure_Arguments,
+    builtin_FindOrderedHashEntry_Arguments, builtin_Float64ToString_Arguments, builtin_GreaterThanOrEqual_Arguments,
+    builtin_GreaterThan_Arguments, builtin_GrowFastElements_Arguments, builtin_Increment_Arguments,
+    builtin_Int32ToString_Arguments, builtin_LessThanOrEqual_Arguments, builtin_LessThan_Arguments,
+    builtin_LoadIC_Arguments, builtin_LoadSuperIC_Arguments, builtin_Modulus_Arguments, builtin_Multiply_Arguments,
+    builtin_Negate_Arguments, builtin_NewArgumentsElements_Arguments, builtin_NumberToString_Arguments,
     builtin_PlainPrimitiveToNumber_Arguments, builtin_SameValueNumbersOnly_Arguments, builtin_SameValue_Arguments,
     builtin_ShiftLeft_Arguments, builtin_ShiftRightLogical_Arguments, builtin_ShiftRight_Arguments,
     builtin_SmiToString_Arguments, builtin_StrictEqual_Arguments, builtin_StringAdd_NoMapCheck_Arguments,
-    builtin_StringComparison_78_Arguments, builtin_StringComparison_79_Arguments, builtin_StringEqual_Arguments,
-    builtin_StringFastLocaleCompare_Arguments, builtin_StringFromCodePointAt_Arguments,
-    builtin_StringIndexOf_Arguments, builtin_StringSubstring_Arguments, builtin_StringToLowerCaseIntl_Arguments,
-    builtin_StringToNumber_Arguments, builtin_Subtract_Arguments, builtin_ToBoolean_Arguments,
-    builtin_ToNumber_Arguments, builtin_ToNumeric_Arguments, builtin_ToObject_Arguments, builtin_ToString_Arguments,
-    builtin_Typeof_Arguments, builtin_WasmRefFunc_Arguments, builtin_WeakMapLookupHashIndex_Arguments,
+    builtin_StringComparison_Arguments, builtin_StringEqual_Arguments, builtin_StringFastLocaleCompare_Arguments,
+    builtin_StringFromCodePointAt_Arguments, builtin_StringIndexOf_Arguments, builtin_StringSubstring_Arguments,
+    builtin_StringToLowerCaseIntl_Arguments, builtin_StringToNumber_Arguments, builtin_Subtract_Arguments,
+    builtin_ToBoolean_Arguments, builtin_ToNumber_Arguments, builtin_ToNumeric_Arguments, builtin_ToObject_Arguments,
+    builtin_ToString_Arguments, builtin_Typeof_Arguments, builtin_WasmRefFunc_Arguments,
+    builtin_WeakMapLookupHashIndex_Arguments,
 };
 use crate::src::compiler::turboshaft::runtime_call_descriptors::{
     runtime_Abort_Arguments, runtime_ArrayIsArray_Arguments, runtime_HasInPrototypeChain_Arguments,
@@ -41,25 +38,7 @@ use crate::src::compiler::turboshaft::runtime_call_descriptors::{
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IndexTag_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IndexTag_2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IndexTag_3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IndexTag_4 {
+pub struct IndexTag<const I: usize> {
     pub _empty: u8,
 }
 
@@ -81,9 +60,9 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: CallDescriptorBuilder_NoArguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -91,10 +70,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_Add_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_Add_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -102,10 +81,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_BitwiseAnd_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_BitwiseAnd_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -113,10 +92,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_BitwiseNot_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_BitwiseNot_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -124,10 +103,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_BitwiseOr_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_BitwiseOr_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -135,10 +114,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_BitwiseXor_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_BitwiseXor_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -146,10 +125,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_CheckMaglevType_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_CheckMaglevType_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -157,10 +136,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_CheckTurbofanType_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_CheckTurbofanType_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -168,32 +147,65 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_CopyFastSmiOrObjectElements_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_CopyFastSmiOrObjectElements_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_51147(
+    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_ref_78_e07dd<const N: i32>(
         ret: *mut SmallVector_OpIndex_8,
-        args: *const builtin_CreateFunctionContext_1066_Arguments,
+        args: *const builtin_CreateFunctionContext_Arguments<N>,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
-        builtin_CreateFunctionContext_1066_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        builtin_CreateFunctionContext_Arguments::<N>::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
+        core::mem::forget(_result);
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_e6153(
+    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_ref_78_b147b<const N: i32>(
         ret: *mut SmallVector_OpIndex_8,
-        args: *const builtin_CreateFunctionContext_1067_Arguments,
+        args: *const builtin_FindOrderedHashEntry_Arguments<N>,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
-        builtin_CreateFunctionContext_1067_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        builtin_FindOrderedHashEntry_Arguments::<N>::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
+        core::mem::forget(_result);
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_ref_78_dc1bb<const N: i32>(
+        ret: *mut SmallVector_OpIndex_8,
+        args: *const builtin_GrowFastElements_Arguments<N>,
+    ) {
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
+        let _result = rt::guard(ret);
+        builtin_GrowFastElements_Arguments::<N>::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
+        core::mem::forget(_result);
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_ref_78_2e497<const N: i32>(
+        ret: *mut SmallVector_OpIndex_8,
+        args: *const builtin_NewArgumentsElements_Arguments<N>,
+    ) {
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
+        let _result = rt::guard(ret);
+        builtin_NewArgumentsElements_Arguments::<N>::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
+        core::mem::forget(_result);
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_ref_78_43fc9<const N: i32>(
+        ret: *mut SmallVector_OpIndex_8,
+        args: *const builtin_StringComparison_Arguments<N>,
+    ) {
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
+        let _result = rt::guard(ret);
+        builtin_StringComparison_Arguments::<N>::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -201,10 +213,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_Decrement_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_Decrement_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -212,10 +224,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_DetachContextCell_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_DetachContextCell_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -223,10 +235,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_Divide_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_Divide_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -234,10 +246,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_Equal_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_Equal_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -245,10 +257,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_Exponentiate_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_Exponentiate_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -256,32 +268,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_FastNewClosure_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_FastNewClosure_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_79ee5(
-        ret: *mut SmallVector_OpIndex_8,
-        args: *const builtin_FindOrderedHashEntry_531_Arguments,
-    ) {
-        SmallVector_OpIndex_8::ctor(ret);
-        let _result = rt::guard(ret);
-        builtin_FindOrderedHashEntry_531_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_e1a4d(
-        ret: *mut SmallVector_OpIndex_8,
-        args: *const builtin_FindOrderedHashEntry_763_Arguments,
-    ) {
-        SmallVector_OpIndex_8::ctor(ret);
-        let _result = rt::guard(ret);
-        builtin_FindOrderedHashEntry_763_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -289,10 +279,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_Float64ToString_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_Float64ToString_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -300,10 +290,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_GreaterThan_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_GreaterThan_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -311,32 +301,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_GreaterThanOrEqual_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_GreaterThanOrEqual_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_9f17f(
-        ret: *mut SmallVector_OpIndex_8,
-        args: *const builtin_GrowFastElements_136_Arguments,
-    ) {
-        SmallVector_OpIndex_8::ctor(ret);
-        let _result = rt::guard(ret);
-        builtin_GrowFastElements_136_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_e01c9(
-        ret: *mut SmallVector_OpIndex_8,
-        args: *const builtin_GrowFastElements_137_Arguments,
-    ) {
-        SmallVector_OpIndex_8::ctor(ret);
-        let _result = rt::guard(ret);
-        builtin_GrowFastElements_137_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -344,10 +312,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_Increment_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_Increment_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -355,10 +323,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_Int32ToString_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_Int32ToString_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -366,10 +334,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_LessThan_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_LessThan_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -377,10 +345,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_LessThanOrEqual_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_LessThanOrEqual_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -388,10 +356,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_LoadIC_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_LoadIC_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -399,10 +367,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_LoadSuperIC_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_LoadSuperIC_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -410,10 +378,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_Modulus_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_Modulus_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -421,10 +389,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_Multiply_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_Multiply_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -432,43 +400,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_Negate_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_Negate_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_3cc32(
-        ret: *mut SmallVector_OpIndex_8,
-        args: *const builtin_NewArgumentsElements_1414_Arguments,
-    ) {
-        SmallVector_OpIndex_8::ctor(ret);
-        let _result = rt::guard(ret);
-        builtin_NewArgumentsElements_1414_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_29899(
-        ret: *mut SmallVector_OpIndex_8,
-        args: *const builtin_NewArgumentsElements_1412_Arguments,
-    ) {
-        SmallVector_OpIndex_8::ctor(ret);
-        let _result = rt::guard(ret);
-        builtin_NewArgumentsElements_1412_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_68725(
-        ret: *mut SmallVector_OpIndex_8,
-        args: *const builtin_NewArgumentsElements_1413_Arguments,
-    ) {
-        SmallVector_OpIndex_8::ctor(ret);
-        let _result = rt::guard(ret);
-        builtin_NewArgumentsElements_1413_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -476,10 +411,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_NumberToString_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_NumberToString_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -487,10 +422,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_PlainPrimitiveToNumber_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_PlainPrimitiveToNumber_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -498,10 +433,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_SameValue_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_SameValue_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -509,10 +444,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_SameValueNumbersOnly_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_SameValueNumbersOnly_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -520,10 +455,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_ShiftLeft_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_ShiftLeft_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -531,10 +466,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_ShiftRight_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_ShiftRight_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -542,10 +477,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_ShiftRightLogical_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_ShiftRightLogical_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -553,10 +488,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_SmiToString_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_SmiToString_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -564,10 +499,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_StrictEqual_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_StrictEqual_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -575,32 +510,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_StringAdd_NoMapCheck_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_StringAdd_NoMapCheck_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_755d6(
-        ret: *mut SmallVector_OpIndex_8,
-        args: *const builtin_StringComparison_78_Arguments,
-    ) {
-        SmallVector_OpIndex_8::ctor(ret);
-        let _result = rt::guard(ret);
-        builtin_StringComparison_78_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_f105a(
-        ret: *mut SmallVector_OpIndex_8,
-        args: *const builtin_StringComparison_79_Arguments,
-    ) {
-        SmallVector_OpIndex_8::ctor(ret);
-        let _result = rt::guard(ret);
-        builtin_StringComparison_79_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -608,10 +521,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_StringEqual_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_StringEqual_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -619,10 +532,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_StringFastLocaleCompare_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_StringFastLocaleCompare_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -630,10 +543,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_StringFromCodePointAt_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_StringFromCodePointAt_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -641,10 +554,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_StringIndexOf_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_StringIndexOf_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -652,10 +565,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_StringSubstring_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_StringSubstring_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -663,10 +576,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_StringToLowerCaseIntl_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_StringToLowerCaseIntl_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -674,10 +587,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_StringToNumber_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_StringToNumber_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -685,10 +598,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_Subtract_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_Subtract_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -696,10 +609,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_ToBoolean_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_ToBoolean_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -707,10 +620,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_ToNumber_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_ToNumber_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -718,10 +631,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_ToNumeric_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_ToNumeric_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -729,10 +642,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_ToObject_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_ToObject_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -740,10 +653,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_ToString_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_ToString_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -751,10 +664,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_Typeof_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_Typeof_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -762,10 +675,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_WasmRefFunc_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_WasmRefFunc_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -773,10 +686,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const builtin_WeakMapLookupHashIndex_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         builtin_WeakMapLookupHashIndex_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -784,10 +697,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_Abort_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_Abort_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -795,10 +708,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_ArrayIsArray_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_ArrayIsArray_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -806,10 +719,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_HasInPrototypeChain_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_HasInPrototypeChain_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -817,10 +730,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_NewClosure_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_NewClosure_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -828,10 +741,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_StackGuardWithGap_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_StackGuardWithGap_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -839,10 +752,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_StringCharCodeAt_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_StringCharCodeAt_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -850,10 +763,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_StringToUpperCaseIntl_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_StringToUpperCaseIntl_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -861,10 +774,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_SymbolDescriptiveString_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_SymbolDescriptiveString_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -872,7 +785,7 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_ThrowAccessedUninitializedVariable_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_ThrowAccessedUninitializedVariable_Arguments::CollectArguments(
             args,
@@ -880,7 +793,7 @@ impl CallDescriptorBuilder {
             false,
             IndexTag_0 { _empty: 0 },
         );
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -888,10 +801,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_ThrowCalledNonCallable_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_ThrowCalledNonCallable_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -899,10 +812,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_ThrowNotSuperConstructor_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_ThrowNotSuperConstructor_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -910,10 +823,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_TransitionElementsKind_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_TransitionElementsKind_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -921,10 +834,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_TryMigrateInstance_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_TryMigrateInstance_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -932,7 +845,7 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_TryMigrateInstanceAndMarkMapAsMigrationTarget_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_TryMigrateInstanceAndMarkMapAsMigrationTarget_Arguments::CollectArguments(
             args,
@@ -940,7 +853,7 @@ impl CallDescriptorBuilder {
             false,
             IndexTag_0 { _empty: 0 },
         );
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -948,10 +861,10 @@ impl CallDescriptorBuilder {
         ret: *mut SmallVector_OpIndex_8,
         args: *const runtime_WasmExternConvertAny_Arguments,
     ) {
-        SmallVector_OpIndex_8::ctor(ret);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         runtime_WasmExternConvertAny_Arguments::CollectArguments(args, ret, false, IndexTag_0 { _empty: 0 });
-        _result.forget();
+        core::mem::forget(_result);
     }
 }
 

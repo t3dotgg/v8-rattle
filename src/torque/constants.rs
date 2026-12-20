@@ -4,8 +4,9 @@
 //
 // From src/torque/constants.h
 
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::torque::copies::lib::string_view::op_eq_i8_char_traits_i8_1;
 
 pub static CONSTEXPR_TYPE_PREFIX: rt::Const<*const i8> = rt::Const::new(c"constexpr ".as_ptr());
@@ -203,10 +204,10 @@ pub static ANNOTATION_INCREMENT_USE_COUNTER: rt::Const<*const i8> = rt::Const::n
 pub static ANNOTATION_SUPPORTS_TSA: rt::Const<*const i8> = rt::Const::new(c"@supportsTSA".as_ptr());
 
 #[inline]
-pub unsafe fn IsConstexprName(name: string_view) -> bool {
+pub unsafe fn IsConstexprName(name: basic_string_view<i8, char_traits_i8>) -> bool {
     op_eq_i8_char_traits_i8_1(
-        name.__Cr_substr_usize_usize_const_e5c3a(0, 10),
-        string_view::__Cr_new_i8_ptr_5b92d(*CONSTEXPR_TYPE_PREFIX.p()),
+        name.__Cr_substr_usize_usize_const_c71a1(0, 10),
+        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_5b92d(*CONSTEXPR_TYPE_PREFIX.p()),
     )
 }
 
@@ -216,7 +217,7 @@ pub unsafe fn GetNonConstexprName(ret: *mut string, name: *const string) {
         string::__Cr_ctor_string_ref_366d5(ret, name);
         return;
     }
-    string::substr(ret, name, 10, usize::MAX);
+    string::__Cr_substr_usize_usize_const_bd081(ret, name, 10, usize::MAX);
 }
 
 #[inline]

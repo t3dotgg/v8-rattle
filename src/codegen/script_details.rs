@@ -6,18 +6,20 @@
 
 use crate::include::v8_message::ScriptOriginOptions;
 use crate::src::common::globals::{REPLMode, repl_mode};
-use crate::src::handles::handles::Handle_Object;
-use crate::src::handles::maybe_handles::{MaybeHandle_FixedArray, MaybeHandle_Object};
+use crate::src::handles::handles::Handle;
+use crate::src::handles::maybe_handles::MaybeHandle;
+use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::objects::Object;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptDetails {
     pub line_offset: i32,
     pub column_offset: i32,
-    pub name_obj: MaybeHandle_Object,
-    pub source_map_url: MaybeHandle_Object,
-    pub host_defined_options: MaybeHandle_Object,
-    pub wrapped_arguments: MaybeHandle_FixedArray,
+    pub name_obj: MaybeHandle<Object>,
+    pub source_map_url: MaybeHandle<Object>,
+    pub host_defined_options: MaybeHandle<Object>,
+    pub wrapped_arguments: MaybeHandle<FixedArray>,
     pub repl_mode: REPLMode,
     pub origin_options: ScriptOriginOptions,
 }
@@ -28,24 +30,24 @@ impl ScriptDetails {
         Self {
             line_offset: 0,
             column_offset: 0,
-            name_obj: MaybeHandle_Object::new(),
-            source_map_url: MaybeHandle_Object::new(),
-            host_defined_options: MaybeHandle_Object::new(),
-            wrapped_arguments: MaybeHandle_FixedArray::new(),
+            name_obj: MaybeHandle::<Object>::new(),
+            source_map_url: MaybeHandle::<Object>::new(),
+            host_defined_options: MaybeHandle::<Object>::new(),
+            wrapped_arguments: MaybeHandle::<FixedArray>::new(),
             repl_mode: repl_mode::kNo,
             origin_options: ScriptOriginOptions::new_bool(false, false, false, false),
         }
     }
 
     #[inline]
-    pub unsafe fn new_Handle_Object(script_name: Handle_Object, origin_options: ScriptOriginOptions) -> Self {
+    pub unsafe fn new_Handle_Object(script_name: Handle<Object>, origin_options: ScriptOriginOptions) -> Self {
         Self {
             line_offset: 0,
             column_offset: 0,
-            name_obj: MaybeHandle_Object::new_Object(script_name),
-            source_map_url: MaybeHandle_Object::new(),
-            host_defined_options: MaybeHandle_Object::new(),
-            wrapped_arguments: MaybeHandle_FixedArray::new(),
+            name_obj: MaybeHandle::<Object>::new_T_39::<Object>(script_name),
+            source_map_url: MaybeHandle::<Object>::new(),
+            host_defined_options: MaybeHandle::<Object>::new(),
+            wrapped_arguments: MaybeHandle::<FixedArray>::new(),
             repl_mode: repl_mode::kNo,
             origin_options,
         }

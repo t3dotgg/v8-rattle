@@ -29,7 +29,7 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-filepath.h
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::string::string;
 
 #[repr(C)]
@@ -45,11 +45,11 @@ impl rt::Destroy for FilePath {
 
 impl FilePath {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).pathname_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).pathname_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor_0(&raw mut (*this).pathname_, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(&raw mut (*this).pathname_, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     }
 
     #[inline]
@@ -78,9 +78,9 @@ impl FilePath {
     pub unsafe fn string(this: *const Self) -> *const string { &raw const (*this).pathname_ }
 
     #[inline]
-    pub unsafe fn c_str(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).pathname_) }
+    pub unsafe fn c_str(this: *const Self) -> *const i8 { string::__Cr_c_str_const_e0295(&raw const (*this).pathname_) }
 
     // Returns true if and only if the path is "".
     #[inline]
-    pub unsafe fn IsEmpty(this: *const Self) -> bool { string::empty(&raw const (*this).pathname_) }
+    pub unsafe fn IsEmpty(this: *const Self) -> bool { string::__Cr_empty_const_672c8(&raw const (*this).pathname_) }
 }

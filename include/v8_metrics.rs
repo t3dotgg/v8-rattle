@@ -6,9 +6,10 @@
 
 use crate::include::v8_internal::Internals;
 use crate::include::v8_isolate::Isolate;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::src::copies::lib::__optional::optional::optional_Priority;
-use crate::src::copies::lib::__vector::vector::{vector_06e0, vector_2f5f};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__vector::vector::__Cr_vector_a38e9;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -69,7 +70,7 @@ pub struct GarbageCollectionFullCycle {
     // The priority of the isolate during the GC cycle. A nullopt value denotes a
     // mixed priority cycle, meaning the Isolate's priority was changed while the
     // cycle was in progress.
-    pub priority: optional_Priority,
+    pub priority: __Cr_optional_15d95<i32>,
     pub reduce_memory: bool,
     pub is_loading: bool,
     pub is_input_handling: bool,
@@ -109,7 +110,7 @@ impl GarbageCollectionFullCycle {
         (*this).reason = -1;
         (*this).incremental_marking_reason = -1;
         (*this).growing_mode = -1;
-        (*this).priority = optional_Priority::new(nullopt);
+        (*this).priority = __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
         (*this).reduce_memory = false;
         (*this).is_loading = false;
         (*this).is_input_handling = false;
@@ -170,56 +171,34 @@ impl GarbageCollectionFullMainThreadIncrementalSweep {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GarbageCollectionFullMainThreadBatchedIncrementalMark {
-    pub events: vector_06e0,
+pub struct GarbageCollectionBatchedEvents<EventType> {
+    pub events: __Cr_vector_a38e9<EventType, allocator<EventType>>,
 }
 
-impl rt::Destroy for GarbageCollectionFullMainThreadBatchedIncrementalMark {
+impl<EventType: Copy> rt::Destroy for GarbageCollectionBatchedEvents<EventType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut GarbageCollectionFullMainThreadBatchedIncrementalMark) {
-        GarbageCollectionFullMainThreadBatchedIncrementalMark::dtor(this)
+    unsafe fn destroy(this: *mut GarbageCollectionBatchedEvents<EventType>) {
+        GarbageCollectionBatchedEvents::<EventType>::dtor(this)
     }
 }
 
-impl GarbageCollectionFullMainThreadBatchedIncrementalMark {
+impl<EventType: Copy> GarbageCollectionBatchedEvents<EventType> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { events: vector_06e0::new() } }
+    pub unsafe fn new() -> Self { Self { events: __Cr_vector_a38e9::<EventType, allocator<EventType>>::new() } }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        vector_06e0::op_assign(&raw mut (*this).events, &raw mut (*p1).events);
+        __Cr_vector_a38e9::<EventType, allocator<EventType>>::__Cr_op_assign_T_3184f(
+            &raw mut (*this).events,
+            &raw mut (*p1).events,
+        );
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_06e0::dtor(&raw mut (*this).events); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GarbageCollectionFullMainThreadBatchedIncrementalSweep {
-    pub events: vector_2f5f,
-}
-
-impl rt::Destroy for GarbageCollectionFullMainThreadBatchedIncrementalSweep {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GarbageCollectionFullMainThreadBatchedIncrementalSweep) {
-        GarbageCollectionFullMainThreadBatchedIncrementalSweep::dtor(this)
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_vector_a38e9::<EventType, allocator<EventType>>::__Cr_dtor_6810b(&raw mut (*this).events);
     }
-}
-
-impl GarbageCollectionFullMainThreadBatchedIncrementalSweep {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { events: vector_2f5f::new() } }
-
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        vector_2f5f::op_assign(&raw mut (*this).events, &raw mut (*p1).events);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_2f5f::dtor(&raw mut (*this).events); }
 }
 
 #[repr(C)]
@@ -229,7 +208,7 @@ pub struct GarbageCollectionYoungCycle {
     // The priority of the isolate during the GC cycle. A nullopt value denotes a
     // mixed priority cycle, meaning the Isolate's priority was changed while the
     // cycle was in progress.
-    pub priority: optional_Priority,
+    pub priority: __Cr_optional_15d95<i32>,
     pub total_wall_clock_duration_in_us: isize,
     pub main_thread_wall_clock_duration_in_us: isize,
     pub collection_rate_in_percent: f64,
@@ -247,7 +226,7 @@ impl GarbageCollectionYoungCycle {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).reason = -1;
-        (*this).priority = optional_Priority::new(nullopt);
+        (*this).priority = __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
         (*this).total_wall_clock_duration_in_us = -1;
         (*this).main_thread_wall_clock_duration_in_us = -1;
         (*this).collection_rate_in_percent = -1.0;
@@ -328,11 +307,17 @@ pub struct Recorder_vtable {
     pub delete: unsafe fn(*mut Recorder),
     pub AddMainThreadEvent: unsafe fn(*mut Recorder, *const GarbageCollectionFullCycle, usize),
     pub AddMainThreadEvent_2: unsafe fn(*mut Recorder, *const GarbageCollectionFullMainThreadIncrementalMark, usize),
-    pub AddMainThreadEvent_3:
-        unsafe fn(*mut Recorder, *const GarbageCollectionFullMainThreadBatchedIncrementalMark, usize),
+    pub AddMainThreadEvent_3: unsafe fn(
+        *mut Recorder,
+        *const GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalMark>,
+        usize,
+    ),
     pub AddMainThreadEvent_4: unsafe fn(*mut Recorder, *const GarbageCollectionFullMainThreadIncrementalSweep, usize),
-    pub AddMainThreadEvent_5:
-        unsafe fn(*mut Recorder, *const GarbageCollectionFullMainThreadBatchedIncrementalSweep, usize),
+    pub AddMainThreadEvent_5: unsafe fn(
+        *mut Recorder,
+        *const GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalSweep>,
+        usize,
+    ),
     pub AddMainThreadEvent_6: unsafe fn(*mut Recorder, *const GarbageCollectionYoungCycle, usize),
     pub AddMainThreadEvent_7: unsafe fn(*mut Recorder, *const WasmModuleDecoded, usize),
     pub AddMainThreadEvent_8: unsafe fn(*mut Recorder, *const WasmModuleCompiled, usize),
@@ -449,7 +434,7 @@ impl Recorder {
     #[inline]
     pub unsafe fn AddMainThreadEvent_GarbageCollectionFullMainThreadBatchedIncrementalMark_ref(
         this: *mut Self,
-        p1: *const GarbageCollectionFullMainThreadBatchedIncrementalMark,
+        p1: *const GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalMark>,
         p2: Recorder_ContextId,
     ) {
     }
@@ -465,7 +450,7 @@ impl Recorder {
     #[inline]
     pub unsafe fn AddMainThreadEvent_GarbageCollectionFullMainThreadBatchedIncrementalSweep_ref(
         this: *mut Self,
-        p1: *const GarbageCollectionFullMainThreadBatchedIncrementalSweep,
+        p1: *const GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalSweep>,
         p2: Recorder_ContextId,
     ) {
     }

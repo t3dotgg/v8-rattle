@@ -4,27 +4,24 @@
 //
 // From src/compiler/graph-trimmer.cc, src/compiler/graph-trimmer.h
 
-use crate::lib::__ostream::basic_ostream::ostream;
-use crate::src::compiler::node::{Edge, Node, Node_Inputs_const_iterator, Node_UseEdges_iterator};
-use crate::src::compiler::node_marker::NodeMarker_bool;
-use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::lib::__ostream::basic_ostream::{
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_db6b9, endl_i8_char_traits_i8,
-    op_shl_StdoutStream_Node_0, op_shl_StdoutStream_i32_0,
+use crate::copies::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__ostream::basic_ostream::{
+    endl_i8_char_traits_i8, op_shl_StdoutStream_Node_0, op_shl_StdoutStream_i32_0, op_shl_i8_array_ref,
 };
+use crate::src::compiler::node::{Edge, Node, Node_Inputs_const_iterator, Node_UseEdges_iterator};
+use crate::src::compiler::node_marker::NodeMarker;
+use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::flags::flags::FlagValues;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::internal_ZoneVector_Node_ptr_45226;
+use crate::src::zone::zone_containers::ZoneVector;
 
 impl GraphTrimmer {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, graph: *mut TFGraph) {
         (*this).graph_ = graph;
-        NodeMarker_bool::ctor(&raw mut (*this).is_live_, graph, 2);
-        (*this).live_ = internal_ZoneVector_Node_ptr_45226::new(zone);
-        internal_ZoneVector_Node_ptr_45226::reserve(&raw mut (*this).live_, TFGraph::NodeCount(graph));
+        NodeMarker::<bool>::ctor(&raw mut (*this).is_live_, graph, 2);
+        (*this).live_ = ZoneVector::<*mut Node>::new(zone);
+        ZoneVector::<*mut Node>::internal_reserve_usize_5e1d3(&raw mut (*this).live_, TFGraph::NodeCount(graph));
     }
 
     pub unsafe fn dtor(this: *mut Self) {}
@@ -34,13 +31,13 @@ impl GraphTrimmer {
         Self::MarkAsLive(this, TFGraph::end(Self::graph(this)));
         // Compute transitive closure of live nodes.
         let mut i: usize = 0;
-        while i < internal_ZoneVector_Node_ptr_45226::size(&raw const (*this).live_) {
-            let live = *internal_ZoneVector_Node_ptr_45226::op_index(&raw mut (*this).live_, i);
+        while i < ZoneVector::<*mut Node>::size(&raw const (*this).live_) {
+            let live = *ZoneVector::<*mut Node>::op_index(&raw mut (*this).live_, i);
             let range_1 = Node::inputs(live);
-            let mut begin_1: Node_Inputs_const_iterator = range_1.begin();
-            let end_1: Node_Inputs_const_iterator = range_1.end();
+            let mut begin_1 = range_1.begin();
+            let end_1 = range_1.end();
             while begin_1.op_ne(end_1) {
-                let input: *mut Node = begin_1.op_deref();
+                let input = begin_1.op_deref();
                 Self::MarkAsLive(this, input);
                 Node_Inputs_const_iterator::op_inc(&raw mut begin_1);
             }
@@ -48,21 +45,42 @@ impl GraphTrimmer {
         }
         // Remove dead->live edges.
         for live in rt::values(
-            internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*this).live_),
-            internal_ZoneVector_Node_ptr_45226::end(&raw mut (*this).live_),
+            ZoneVector::<*mut Node>::begin(&raw mut (*this).live_),
+            ZoneVector::<*mut Node>::end(&raw mut (*this).live_),
         ) {
             let range_3 = Node::use_edges(live);
-            let mut begin_3: Node_UseEdges_iterator = range_3.begin();
-            let end_3: Node_UseEdges_iterator = range_3.end();
+            let mut begin_3 = range_3.begin();
+            let end_3 = range_3.end();
             while begin_3.op_ne(end_3) {
-                let mut edge: Edge = begin_3.op_deref();
-                let user: *mut Node = edge.from();
+                let mut edge = begin_3.op_deref();
+                let user = edge.from();
                 if !Self::IsLive(this, user) {
                     if FlagValues::trace_turbo_trimming.to_bool() {
                         {
                             rt::temp!(t_1, StdoutStream);
                             StdoutStream::ctor(t_1.p());
-                            ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_db6b9(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(t_1.live(), c"DeadLink: ".as_ptr() as *const [i8; 11]), user), c"(".as_ptr() as *const [i8; 2]), edge.index()), c") -> ".as_ptr() as *const [i8; 6]), live) as *mut ostream, Some(endl_i8_char_traits_i8));
+                            ostream::__Cr_op_shl_fn_54236(
+                                op_shl_StdoutStream_Node_0(
+                                    op_shl_i8_array_ref::<StdoutStream, 6>(
+                                        op_shl_StdoutStream_i32_0(
+                                            op_shl_i8_array_ref::<StdoutStream, 2>(
+                                                op_shl_StdoutStream_Node_0(
+                                                    op_shl_i8_array_ref::<StdoutStream, 11>(
+                                                        t_1.live(),
+                                                        c"DeadLink: ".as_ptr() as *const [i8; 11],
+                                                    ),
+                                                    user,
+                                                ),
+                                                c"(".as_ptr() as *const [i8; 2],
+                                            ),
+                                            edge.index(),
+                                        ),
+                                        c") -> ".as_ptr() as *const [i8; 6],
+                                    ),
+                                    live,
+                                ) as *mut ostream,
+                                Some(endl_i8_char_traits_i8),
+                            );
                         }
                     }
                     Edge::UpdateTo(&raw mut edge, std::ptr::null_mut::<Node>());
@@ -78,8 +96,8 @@ impl GraphTrimmer {
 #[derive(Clone, Copy)]
 pub struct GraphTrimmer {
     pub graph_: *mut TFGraph,
-    pub is_live_: NodeMarker_bool,
-    pub live_: internal_ZoneVector_Node_ptr_45226,
+    pub is_live_: NodeMarker<bool>,
+    pub live_: ZoneVector<*mut Node>,
 }
 
 impl rt::Destroy for GraphTrimmer {
@@ -104,17 +122,14 @@ impl GraphTrimmer {
 
     #[inline(always)]
     pub unsafe fn IsLive(this: *mut Self, node: *mut Node) -> bool {
-        NodeMarker_bool::Get(&raw mut (*this).is_live_, node)
+        NodeMarker::<bool>::compiler_Get_Node_ptr_4777c(&raw mut (*this).is_live_, node)
     }
 
     #[inline(always)]
     pub unsafe fn MarkAsLive(this: *mut Self, node: *mut Node) {
         if !Self::IsLive(this, node) {
-            NodeMarker_bool::Set(&raw mut (*this).is_live_, node, true);
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                &raw mut (*this).live_,
-                &raw const node,
-            );
+            NodeMarker::<bool>::Set(&raw mut (*this).is_live_, node, true);
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut (*this).live_, &raw const node);
         }
     }
 

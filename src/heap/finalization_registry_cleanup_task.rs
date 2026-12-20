@@ -10,11 +10,11 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_microtask::microtasks_policy;
 use crate::include::v8_microtask_queue::MicrotasksScope;
 use crate::include::v8_platform::Task_vtable;
+use crate::lib::__functional::function::__Cr_function_fn_667c0;
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_MicrotasksScope_0};
 use crate::src::api::api::{InvokeFinalizationRegistryCleanupFromTask, Utils};
-use crate::src::copies::lib::__functional::function::__Cr_function_fn_667c0;
-use crate::src::copies::lib::__optional::optional::optional_MicrotasksScope;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
-use crate::src::handles::handles::{DirectHandle_JSFinalizationRegistry, DirectHandle_NativeContext, HandleScope};
+use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::heap::heap::Heap;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::js_weak_refs::JSFinalizationRegistry;
@@ -38,23 +38,25 @@ impl FinalizationRegistryCleanupTask {
         // First clear that the task is posted in case of early returns below.
         Heap::set_is_finalization_registry_cleanup_task_posted((*this).heap_, false);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let mut finalization_registry = DirectHandle_JSFinalizationRegistry::new();
+        let mut finalization_registry = DirectHandle::<JSFinalizationRegistry>::new();
         // There could be no dirty FinalizationRegistries. When a context is disposed
         // by the embedder, its FinalizationRegistries are removed from the dirty
         // list.
         if !Heap::DequeueDirtyJSFinalizationRegistry((*this).heap_)
-            .ToHandle_JSFinalizationRegistry(&raw mut finalization_registry)
+            .internal_ToHandle_T_const_282_87837(&raw mut finalization_registry)
         {
             return;
         }
         JSFinalizationRegistry::set_scheduled_for_cleanup(
-            finalization_registry.op_arrow().op_arrow().op_arrow(),
+            finalization_registry.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             false,
         );
         // Since FinalizationRegistry cleanup callbacks are scheduled by V8, enter the
         // FinalizationRegistry's context.
-        let native_context = DirectHandle_NativeContext::new_Tagged_NativeContext(
-            JSFinalizationRegistry::native_context(finalization_registry.op_arrow().op_arrow().op_arrow()),
+        let native_context = DirectHandle::<NativeContext>::internal_new_T_Isolate_ptr_439a9(
+            JSFinalizationRegistry::native_context(
+                finalization_registry.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            ),
             isolate,
         );
         rt::local!(context_scope, Context_Scope);
@@ -65,10 +67,14 @@ impl FinalizationRegistryCleanupTask {
         TryCatch::ctor(catcher, v8_isolate);
         let _catcher = rt::guard(catcher);
         TryCatch::SetVerbose(catcher, true);
-        let mut microtasks_scope = optional_MicrotasksScope::new();
+        let mut microtasks_scope =
+            __Cr_optional_695cf::<MicrotasksScope, __optional_move_base_MicrotasksScope_0>::__Cr_new_5e35f();
         let _microtasks_scope = rt::guard(&raw mut microtasks_scope);
         let mut microtask_queue = NativeContext::microtask_queue(
-            JSFinalizationRegistry::native_context(finalization_registry.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFinalizationRegistry::native_context(
+                finalization_registry.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            )
+            .op_arrow(),
         );
         if microtask_queue.is_null() {
             microtask_queue = crate::src::execution::isolate::Isolate::default_microtask_queue(isolate);
@@ -79,12 +85,7 @@ impl FinalizationRegistryCleanupTask {
             // InvokeFinalizationRegistryCleanupFromTask will call into V8 API methods,
             // so we need a valid microtasks scope on the stack to avoid running into
             // the CallDepthScope check.
-            optional_MicrotasksScope::emplace_Isolate_ptr_ref_86b0(
-                &raw mut microtasks_scope,
-                &raw mut v8_isolate,
-                &raw mut microtask_queue,
-                &mut MicrotasksScope::kDoNotRunMicrotasks,
-            );
+            __Cr_optional_695cf::<MicrotasksScope, __optional_move_base_MicrotasksScope_0>::emplace_Isolate_ptr_ref_MicrotaskQueue_ptr_ref_Type_ref(&raw mut microtasks_scope, &raw mut v8_isolate, &raw mut microtask_queue, &mut MicrotasksScope::kDoNotRunMicrotasks);
         }
         // Exceptions are reported via the message handler. This is ensured by the
         // verbose TryCatch.
@@ -97,15 +98,17 @@ impl FinalizationRegistryCleanupTask {
         //
         // TODO(syg): Implement better scheduling for finalizers.
         InvokeFinalizationRegistryCleanupFromTask(native_context, finalization_registry);
-        if JSFinalizationRegistry::NeedsCleanup(finalization_registry.op_arrow().op_arrow().op_arrow())
-            && !JSFinalizationRegistry::scheduled_for_cleanup(finalization_registry.op_arrow().op_arrow().op_arrow())
-        {
+        if JSFinalizationRegistry::NeedsCleanup(
+            finalization_registry.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        ) && !JSFinalizationRegistry::scheduled_for_cleanup(
+            finalization_registry.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        ) {
             let nop = FinalizationRegistryCleanupTask_RunInternal_Lambda { _empty: 0 };
             {
                 rt::temp!(t_1, __Cr_function_fn_667c0);
                 Heap::EnqueueDirtyJSFinalizationRegistry(
                     (*this).heap_,
-                    finalization_registry.op_deref(),
+                    finalization_registry.internal_op_deref_const_6bcd5(),
                     {
                         __Cr_function_fn_667c0::__Cr_ctor_Lambda_void_Lambda_647_98c15(t_1.p(), nop);
                         t_1.live()

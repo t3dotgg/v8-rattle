@@ -25,11 +25,11 @@
 // From third_party/abseil-cpp/absl/base/call_once.h
 
 use crate::imports::SpinLockWait;
-use crate::lib::__atomic::atomic::{__atomic_base_u32_0, atomic_u32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
-use crate::lib::__iterator::size::size_SpinLockWaitTransition_3;
+use crate::lib::__iterator::size::size_34;
 use crate::lib::third_party::abseil_cpp::absl::base::call_once::{
-    ControlWord, SchedulingHelper, kOnceDone, kOnceInit, kOnceRunning, kOnceWaiter, once_flag,
+    CallOnceImpl_trans, ControlWord, SchedulingHelper, kOnceDone, kOnceInit, kOnceRunning, kOnceWaiter, once_flag,
 };
 use crate::lib::third_party::abseil_cpp::absl::base::internal::scheduling_mode::{
     SCHEDULE_COOPERATIVE_AND_KERNEL, SchedulingMode,
@@ -52,7 +52,7 @@ use crate::third_party::re2::src::re2::re2::{
 use crate::third_party::re2::src::re2::regexp::Regexp_Incref_Lambda;
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_Prog_p_97199(
-    control: *mut atomic_u32,
+    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     scheduling_mode: SchedulingMode,
     fn_: *mut Prog_GetDFA_Lambda_1810,
     args: *mut *mut Prog,
@@ -63,21 +63,22 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
     // The base_internal::SpinLockWait() call returns either kOnceInit or
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
-    let mut old_control: u32 = kOnceInit;
-    if __atomic_base_u32_0::compare_exchange_strong(
+    let mut old_control = kOnceInit;
+    if __atomic_base_ForceState_0::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
         memory_order_relaxed,
     ) || SpinLockWait(
         control,
-        size_SpinLockWaitTransition_3(base_internal_CallOnceImpl_Lambda_Prog_ptr_trans_169_0d4d8.p()) as i32,
-        base_internal_CallOnceImpl_Lambda_Prog_ptr_trans_169_0d4d8.p() as *const SpinLockWaitTransition,
+        size_34::<SpinLockWaitTransition, 3>(CallOnceImpl_trans.p()) as i32,
+        CallOnceImpl_trans.p() as *const SpinLockWaitTransition,
         scheduling_mode,
     ) == kOnceInit
     {
         __Cr_invoke_Lambda_Prog_ptr_Lambda_ref_Prog_ptr_ref_28_91e0e(fn_, *args);
-        old_control = __atomic_base_u32_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+        old_control =
+            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -85,7 +86,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_Prog_p_485c8(
-    control: *mut atomic_u32,
+    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     scheduling_mode: SchedulingMode,
     fn_: *mut Prog_GetDFA_Lambda_1815,
     args: *mut *mut Prog,
@@ -96,21 +97,22 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
     // The base_internal::SpinLockWait() call returns either kOnceInit or
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
-    let mut old_control: u32 = kOnceInit;
-    if __atomic_base_u32_0::compare_exchange_strong(
+    let mut old_control = kOnceInit;
+    if __atomic_base_ForceState_0::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
         memory_order_relaxed,
     ) || SpinLockWait(
         control,
-        size_SpinLockWaitTransition_3(base_internal_CallOnceImpl_Lambda_Prog_ptr_trans_169_89fd2.p()) as i32,
-        base_internal_CallOnceImpl_Lambda_Prog_ptr_trans_169_89fd2.p() as *const SpinLockWaitTransition,
+        size_34::<SpinLockWaitTransition, 3>(CallOnceImpl_trans.p()) as i32,
+        CallOnceImpl_trans.p() as *const SpinLockWaitTransition,
         scheduling_mode,
     ) == kOnceInit
     {
         __Cr_invoke_Lambda_Prog_ptr_Lambda_ref_Prog_ptr_ref_28_6c1c4(fn_, *args);
-        old_control = __atomic_base_u32_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+        old_control =
+            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -118,7 +120,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_Prog_p_30609(
-    control: *mut atomic_u32,
+    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     scheduling_mode: SchedulingMode,
     fn_: *mut Prog_GetDFA_Lambda_1820,
     args: *mut *mut Prog,
@@ -129,21 +131,22 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
     // The base_internal::SpinLockWait() call returns either kOnceInit or
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
-    let mut old_control: u32 = kOnceInit;
-    if __atomic_base_u32_0::compare_exchange_strong(
+    let mut old_control = kOnceInit;
+    if __atomic_base_ForceState_0::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
         memory_order_relaxed,
     ) || SpinLockWait(
         control,
-        size_SpinLockWaitTransition_3(base_internal_CallOnceImpl_Lambda_Prog_ptr_trans_169_402a2.p()) as i32,
-        base_internal_CallOnceImpl_Lambda_Prog_ptr_trans_169_402a2.p() as *const SpinLockWaitTransition,
+        size_34::<SpinLockWaitTransition, 3>(CallOnceImpl_trans.p()) as i32,
+        CallOnceImpl_trans.p() as *const SpinLockWaitTransition,
         scheduling_mode,
     ) == kOnceInit
     {
         __Cr_invoke_Lambda_Prog_ptr_Lambda_ref_Prog_ptr_ref_28_ae26f(fn_, *args);
-        old_control = __atomic_base_u32_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+        old_control =
+            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -151,7 +154,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_Lambda_ref_153_bf544(
-    control: *mut atomic_u32,
+    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     scheduling_mode: SchedulingMode,
     fn_: *mut RE2_Init_Lambda,
 ) {
@@ -161,21 +164,22 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_La
     // The base_internal::SpinLockWait() call returns either kOnceInit or
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
-    let mut old_control: u32 = kOnceInit;
-    if __atomic_base_u32_0::compare_exchange_strong(
+    let mut old_control = kOnceInit;
+    if __atomic_base_ForceState_0::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
         memory_order_relaxed,
     ) || SpinLockWait(
         control,
-        size_SpinLockWaitTransition_3(base_internal_CallOnceImpl_Lambda_trans_169_058ed.p()) as i32,
-        base_internal_CallOnceImpl_Lambda_trans_169_058ed.p() as *const SpinLockWaitTransition,
+        size_34::<SpinLockWaitTransition, 3>(CallOnceImpl_trans.p()) as i32,
+        CallOnceImpl_trans.p() as *const SpinLockWaitTransition,
         scheduling_mode,
     ) == kOnceInit
     {
         __Cr_invoke_Lambda_Lambda_ref_28_a095b(fn_);
-        old_control = __atomic_base_u32_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+        old_control =
+            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -183,7 +187,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_La
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_RE2_pt_415df(
-    control: *mut atomic_u32,
+    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     scheduling_mode: SchedulingMode,
     fn_: *mut RE2_ReverseProg_Lambda,
     args: *mut *const RE2,
@@ -194,21 +198,22 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
     // The base_internal::SpinLockWait() call returns either kOnceInit or
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
-    let mut old_control: u32 = kOnceInit;
-    if __atomic_base_u32_0::compare_exchange_strong(
+    let mut old_control = kOnceInit;
+    if __atomic_base_ForceState_0::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
         memory_order_relaxed,
     ) || SpinLockWait(
         control,
-        size_SpinLockWaitTransition_3(base_internal_CallOnceImpl_Lambda_const_RE2_ptr_trans_169_18160.p()) as i32,
-        base_internal_CallOnceImpl_Lambda_const_RE2_ptr_trans_169_18160.p() as *const SpinLockWaitTransition,
+        size_34::<SpinLockWaitTransition, 3>(CallOnceImpl_trans.p()) as i32,
+        CallOnceImpl_trans.p() as *const SpinLockWaitTransition,
         scheduling_mode,
     ) == kOnceInit
     {
         __Cr_invoke_Lambda_const_RE2_ptr_Lambda_ref_RE2_ptr_ref_28_b9068(fn_, *args);
-        old_control = __atomic_base_u32_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+        old_control =
+            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -216,7 +221,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_RE2_pt_b002e(
-    control: *mut atomic_u32,
+    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     scheduling_mode: SchedulingMode,
     fn_: *mut RE2_NamedCapturingGroups_Lambda,
     args: *mut *const RE2,
@@ -227,21 +232,22 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
     // The base_internal::SpinLockWait() call returns either kOnceInit or
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
-    let mut old_control: u32 = kOnceInit;
-    if __atomic_base_u32_0::compare_exchange_strong(
+    let mut old_control = kOnceInit;
+    if __atomic_base_ForceState_0::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
         memory_order_relaxed,
     ) || SpinLockWait(
         control,
-        size_SpinLockWaitTransition_3(base_internal_CallOnceImpl_Lambda_const_RE2_ptr_trans_169_22690.p()) as i32,
-        base_internal_CallOnceImpl_Lambda_const_RE2_ptr_trans_169_22690.p() as *const SpinLockWaitTransition,
+        size_34::<SpinLockWaitTransition, 3>(CallOnceImpl_trans.p()) as i32,
+        CallOnceImpl_trans.p() as *const SpinLockWaitTransition,
         scheduling_mode,
     ) == kOnceInit
     {
         __Cr_invoke_Lambda_const_RE2_ptr_Lambda_ref_RE2_ptr_ref_28_abdf8(fn_, *args);
-        old_control = __atomic_base_u32_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+        old_control =
+            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -249,7 +255,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_RE2_pt_ea520(
-    control: *mut atomic_u32,
+    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     scheduling_mode: SchedulingMode,
     fn_: *mut RE2_CapturingGroupNames_Lambda,
     args: *mut *const RE2,
@@ -260,21 +266,22 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
     // The base_internal::SpinLockWait() call returns either kOnceInit or
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
-    let mut old_control: u32 = kOnceInit;
-    if __atomic_base_u32_0::compare_exchange_strong(
+    let mut old_control = kOnceInit;
+    if __atomic_base_ForceState_0::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
         memory_order_relaxed,
     ) || SpinLockWait(
         control,
-        size_SpinLockWaitTransition_3(base_internal_CallOnceImpl_Lambda_const_RE2_ptr_trans_169_7c9b3.p()) as i32,
-        base_internal_CallOnceImpl_Lambda_const_RE2_ptr_trans_169_7c9b3.p() as *const SpinLockWaitTransition,
+        size_34::<SpinLockWaitTransition, 3>(CallOnceImpl_trans.p()) as i32,
+        CallOnceImpl_trans.p() as *const SpinLockWaitTransition,
         scheduling_mode,
     ) == kOnceInit
     {
         __Cr_invoke_Lambda_const_RE2_ptr_Lambda_ref_RE2_ptr_ref_28_cfb82(fn_, *args);
-        old_control = __atomic_base_u32_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+        old_control =
+            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -282,7 +289,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_Lambda_ref_153_93f8c(
-    control: *mut atomic_u32,
+    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     scheduling_mode: SchedulingMode,
     fn_: *mut Regexp_Incref_Lambda,
 ) {
@@ -292,82 +299,27 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_La
     // The base_internal::SpinLockWait() call returns either kOnceInit or
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
-    let mut old_control: u32 = kOnceInit;
-    if __atomic_base_u32_0::compare_exchange_strong(
+    let mut old_control = kOnceInit;
+    if __atomic_base_ForceState_0::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
         memory_order_relaxed,
     ) || SpinLockWait(
         control,
-        size_SpinLockWaitTransition_3(base_internal_CallOnceImpl_Lambda_trans_169_bd8ab.p()) as i32,
-        base_internal_CallOnceImpl_Lambda_trans_169_bd8ab.p() as *const SpinLockWaitTransition,
+        size_34::<SpinLockWaitTransition, 3>(CallOnceImpl_trans.p()) as i32,
+        CallOnceImpl_trans.p() as *const SpinLockWaitTransition,
         scheduling_mode,
     ) == kOnceInit
     {
         __Cr_invoke_Lambda_Lambda_ref_28_a7881(fn_);
-        old_control = __atomic_base_u32_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+        old_control =
+            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
     }
 }
-
-pub static base_internal_CallOnceImpl_Lambda_const_RE2_ptr_trans_169_18160: rt::Const<[SpinLockWaitTransition; 3]> =
-    rt::Const::new([
-        SpinLockWaitTransition { from: kOnceInit, to: kOnceRunning, done: true },
-        SpinLockWaitTransition { from: kOnceRunning, to: kOnceWaiter, done: false },
-        SpinLockWaitTransition { from: kOnceDone, to: kOnceDone, done: true },
-    ]);
-
-pub static base_internal_CallOnceImpl_Lambda_Prog_ptr_trans_169_89fd2: rt::Const<[SpinLockWaitTransition; 3]> =
-    rt::Const::new([
-        SpinLockWaitTransition { from: kOnceInit, to: kOnceRunning, done: true },
-        SpinLockWaitTransition { from: kOnceRunning, to: kOnceWaiter, done: false },
-        SpinLockWaitTransition { from: kOnceDone, to: kOnceDone, done: true },
-    ]);
-
-pub static base_internal_CallOnceImpl_Lambda_Prog_ptr_trans_169_402a2: rt::Const<[SpinLockWaitTransition; 3]> =
-    rt::Const::new([
-        SpinLockWaitTransition { from: kOnceInit, to: kOnceRunning, done: true },
-        SpinLockWaitTransition { from: kOnceRunning, to: kOnceWaiter, done: false },
-        SpinLockWaitTransition { from: kOnceDone, to: kOnceDone, done: true },
-    ]);
-
-pub static base_internal_CallOnceImpl_Lambda_const_RE2_ptr_trans_169_22690: rt::Const<[SpinLockWaitTransition; 3]> =
-    rt::Const::new([
-        SpinLockWaitTransition { from: kOnceInit, to: kOnceRunning, done: true },
-        SpinLockWaitTransition { from: kOnceRunning, to: kOnceWaiter, done: false },
-        SpinLockWaitTransition { from: kOnceDone, to: kOnceDone, done: true },
-    ]);
-
-pub static base_internal_CallOnceImpl_Lambda_trans_169_058ed: rt::Const<[SpinLockWaitTransition; 3]> =
-    rt::Const::new([
-        SpinLockWaitTransition { from: kOnceInit, to: kOnceRunning, done: true },
-        SpinLockWaitTransition { from: kOnceRunning, to: kOnceWaiter, done: false },
-        SpinLockWaitTransition { from: kOnceDone, to: kOnceDone, done: true },
-    ]);
-
-pub static base_internal_CallOnceImpl_Lambda_trans_169_bd8ab: rt::Const<[SpinLockWaitTransition; 3]> =
-    rt::Const::new([
-        SpinLockWaitTransition { from: kOnceInit, to: kOnceRunning, done: true },
-        SpinLockWaitTransition { from: kOnceRunning, to: kOnceWaiter, done: false },
-        SpinLockWaitTransition { from: kOnceDone, to: kOnceDone, done: true },
-    ]);
-
-pub static base_internal_CallOnceImpl_Lambda_Prog_ptr_trans_169_0d4d8: rt::Const<[SpinLockWaitTransition; 3]> =
-    rt::Const::new([
-        SpinLockWaitTransition { from: kOnceInit, to: kOnceRunning, done: true },
-        SpinLockWaitTransition { from: kOnceRunning, to: kOnceWaiter, done: false },
-        SpinLockWaitTransition { from: kOnceDone, to: kOnceDone, done: true },
-    ]);
-
-pub static base_internal_CallOnceImpl_Lambda_const_RE2_ptr_trans_169_7c9b3: rt::Const<[SpinLockWaitTransition; 3]> =
-    rt::Const::new([
-        SpinLockWaitTransition { from: kOnceInit, to: kOnceRunning, done: true },
-        SpinLockWaitTransition { from: kOnceRunning, to: kOnceWaiter, done: false },
-        SpinLockWaitTransition { from: kOnceDone, to: kOnceDone, done: true },
-    ]);
 
 pub unsafe fn absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_ref_215_3cb50(
     flag: *mut once_flag,
@@ -375,7 +327,10 @@ pub unsafe fn absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_r
     args: *mut *mut Prog,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_u32_0::load(&raw const (*once).base.base, memory_order_acquire);
+    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*once).base.base,
+        memory_order_acquire,
+    );
     if s != kOnceDone {
         base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_Prog_p_97199(
             once,
@@ -392,7 +347,10 @@ pub unsafe fn absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_r
     args: *mut *mut Prog,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_u32_0::load(&raw const (*once).base.base, memory_order_acquire);
+    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*once).base.base,
+        memory_order_acquire,
+    );
     if s != kOnceDone {
         base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_Prog_p_485c8(
             once,
@@ -409,7 +367,10 @@ pub unsafe fn absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_r
     args: *mut *mut Prog,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_u32_0::load(&raw const (*once).base.base, memory_order_acquire);
+    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*once).base.base,
+        memory_order_acquire,
+    );
     if s != kOnceDone {
         base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_Prog_p_30609(
             once,
@@ -425,7 +386,10 @@ pub unsafe fn absl_call_once_Lambda_once_flag_ref_Lambda_ref_215_768ee(
     fn_: *mut RE2_Init_Lambda,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_u32_0::load(&raw const (*once).base.base, memory_order_acquire);
+    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*once).base.base,
+        memory_order_acquire,
+    );
     if s != kOnceDone {
         base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_Lambda_ref_153_bf544(
             once,
@@ -441,7 +405,10 @@ pub unsafe fn absl_call_once_Lambda_const_RE2_ptr_once_flag_ref_Lambda_ref_RE2_p
     args: *mut *const RE2,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_u32_0::load(&raw const (*once).base.base, memory_order_acquire);
+    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*once).base.base,
+        memory_order_acquire,
+    );
     if s != kOnceDone {
         base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_RE2_pt_415df(
             once,
@@ -458,7 +425,10 @@ pub unsafe fn absl_call_once_Lambda_const_RE2_ptr_once_flag_ref_Lambda_ref_RE2_p
     args: *mut *const RE2,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_u32_0::load(&raw const (*once).base.base, memory_order_acquire);
+    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*once).base.base,
+        memory_order_acquire,
+    );
     if s != kOnceDone {
         base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_RE2_pt_b002e(
             once,
@@ -475,7 +445,10 @@ pub unsafe fn absl_call_once_Lambda_const_RE2_ptr_once_flag_ref_Lambda_ref_RE2_p
     args: *mut *const RE2,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_u32_0::load(&raw const (*once).base.base, memory_order_acquire);
+    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*once).base.base,
+        memory_order_acquire,
+    );
     if s != kOnceDone {
         base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_RE2_pt_ea520(
             once,
@@ -491,7 +464,10 @@ pub unsafe fn absl_call_once_Lambda_once_flag_ref_Lambda_ref_215_eb59d(
     fn_: *mut Regexp_Incref_Lambda,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_u32_0::load(&raw const (*once).base.base, memory_order_acquire);
+    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*once).base.base,
+        memory_order_acquire,
+    );
     if s != kOnceDone {
         base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_Lambda_ref_153_93f8c(
             once,

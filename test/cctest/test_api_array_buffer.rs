@@ -4,7 +4,7 @@
 //
 // From test/cctest/test-api-array-buffer.cc
 
-use crate::include::cppgc::garbage_collected::GarbageCollected_Wrappable;
+use crate::include::cppgc::garbage_collected::GarbageCollected;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_array_buffer::{
     ArrayBuffer, ArrayBufferBase, ArrayBufferView, ArrayBuffer_Allocator, ArrayBuffer_Allocator_vtable, BackingStore,
@@ -16,318 +16,347 @@ use crate::include::v8_exception::TryCatch;
 use crate::include::v8_external_memory_accounter::ExternalMemoryAccounter;
 use crate::include::v8_internal::{ValueHelper, kHeapObjectTag};
 use crate::include::v8_isolate::{Isolate, Isolate_CreateParams};
-use crate::include::v8_local_handle::{
-    HandleScope, Local_ArrayBuffer, Local_ArrayBufferBase, Local_ArrayBufferView, Local_DataView, Local_Float32Array,
-    Local_Float64Array, Local_Int16Array, Local_Int32Array, Local_Int8Array, Local_Object, Local_ObjectTemplate,
-    Local_Primitive, Local_SharedArrayBuffer, Local_TypedArray, Local_Uint16Array, Local_Uint32Array, Local_Uint8Array,
-    Local_Uint8ClampedArray, Local_Value, MaybeLocal_ArrayBuffer, MaybeLocal_ObjectTemplate, MaybeLocal_Value,
-};
-use crate::include::v8_maybe::{Maybe_bool, Maybe_i32};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{Object, Object_Wrappable, Object_WrapperTypeInfo, kEmbedderDataTypeTagDefault};
 use crate::include::v8_platform::PageAllocator;
-use crate::include::v8_primitive::Undefined;
+use crate::include::v8_primitive::{Primitive, String_, Undefined};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
+use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_typed_array::{
     Float32Array, Float64Array, Int16Array, Int32Array, Int8Array, TypedArray, Uint16Array, Uint32Array, Uint8Array,
     Uint8ClampedArray,
 };
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::atomic::{__atomic_base_usize_0, atomic_usize};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
-use crate::lib::__memory::shared_ptr::{__Cr_shared_ptr_Allocator_b4011, __Cr_shared_ptr_BackingStore_e6e27};
-use crate::lib::span::span_i8;
+use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_BackingStore_0847e, unique_ptr_Allocator};
+use crate::lib::__vector::vector::vector_Global_ArrayBuffer;
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::span::__Cr_span_af3c9;
+use crate::opaque::ImmutableFlagTag;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{
-    CmpEQImpl_i32_i32, CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, CmpEQImpl_void_ptr_void_ptr, CmpGEImpl_usize_usize,
-    V8_Fatal,
+    CmpEQImpl_T_mutrtcvoid_424, CmpEQImpl_i32_usize, CmpEQImpl_usize, CmpEQImpl_usize_usize,
+    CmpEQImpl_void_ptr_void_ptr, CmpGEImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf,
+    base_CmpEQImpl_T_T_424_5d25d,
 };
 use crate::src::base::macros::Use;
 use crate::src::base::strings::SNPrintF;
-use crate::src::base::strong_alias::ImmutableFlag;
-use crate::src::builtins::copies::lib::array::array_i8_1024;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::copies::src::base::logging::CmpEQImpl_GCEpoch_ref_GCEpoch_ref;
-use crate::src::copies::base::logging::{
-    CmpEQImpl_isize_isize, CmpEQImpl_u32_usize, CmpEQImpl_usize_i32, CmpEQImpl_void_ptr_u8_ptr,
-};
-use crate::src::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_BackingStore_0847e, unique_ptr_Allocator};
-use crate::src::copies::lib::__vector::vector::vector_Global_ArrayBuffer;
-use crate::src::copies::lib::span::span_u8;
+use crate::src::copies::base::logging::{CmpEQImpl_isize_isize, CmpEQImpl_usize_i32, CmpEQImpl_void_ptr_u8_ptr};
 use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, Heap};
-use crate::src::objects::js_array_buffer::JSArrayBuffer;
+use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSTypedArray};
 use crate::src::sandbox::sandbox::EmptyBackingStoreBuffer;
 use crate::test_::cctest::cctest::{
     CcTest, CompileRun, CompileRunChecked, LocalContext, RegisterThreadedTest, v8_compile, v8_run_int32value, v8_str,
 };
 use crate::test_::cctest::copies::include::cppgc::allocation::MakeGarbageCollected_Wrapper;
 use crate::test_::cctest::copies::lib::__memory::shared_ptr::{
-    make_shared_DummyAllocator_0, make_shared_NullptrAllocator_0, shared_ptr_DummyAllocator,
-    shared_ptr_NullptrAllocator, weak_ptr_DummyAllocator, weak_ptr_NullptrAllocator,
+    make_shared_DummyAllocator_0, make_shared_NullptrAllocator_0,
 };
-use crate::test_::cctest::copies::src::base::logging::{
-    CmpEQImpl_BackingStore_ptr_8582, CmpEQImpl_void_ptr_mutrtcvoid, CmpLTImpl_GCEpoch_ref_GCEpoch_ref,
-};
+use crate::test_::cctest::copies::src::base::logging::CmpLTImpl_GCEpoch_ref_GCEpoch_ref;
 use crate::test_::cctest::heap::heap_utils::{EmptyNewSpaceUsingGC, InvokeMajorGC, InvokeMinorGC};
-use crate::test_::cctest::test_api::{
-    CheckInternalFieldsAreZero_ArrayBuffer, CheckInternalFieldsAreZero_ArrayBufferView,
-    CheckInternalFieldsAreZero_SharedArrayBuffer,
-};
+use crate::test_::cctest::test_api::CheckInternalFieldsAreZero;
 use crate::test_::shared::copies::src::base::logging::CmpEQImpl_i32_u8;
 
 pub static kUnreasonableSize: rt::Global<usize> = rt::Global::new(1 << 53);
 
-pub unsafe fn CheckDataViewIsDetached(dv: Local_DataView) {
-    let _cmp = CmpEQImpl_i32_i32(
+pub unsafe fn CheckDataViewIsDetached(dv: Local<DataView>) {
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
-        ArrayBufferView::ByteLength(Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteLength(Local::<DataView>::op_arrow(&raw const dv) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"0 == static_cast<int>(dv->ByteLength())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
-        ArrayBufferView::ByteOffset(Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteOffset(Local::<DataView>::op_arrow(&raw const dv) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"0 == static_cast<int>(dv->ByteOffset())");
 }
 
-pub unsafe fn CheckIsDetached(ta: Local_TypedArray) {
-    let _cmp = CmpEQImpl_i32_i32(
+pub unsafe fn CheckIsDetached(ta: Local<TypedArray>) {
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
-        ArrayBufferView::ByteLength(Local_TypedArray::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteLength(Local::<TypedArray>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"0 == static_cast<int>(ta->ByteLength())");
-    let _cmp = CmpEQImpl_i32_i32(0, TypedArray::Length(Local_TypedArray::op_arrow(&raw const ta)) as i32);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, TypedArray::Length(Local::<TypedArray>::op_arrow(&raw const ta)) as i32);
     rt::check!(_cmp, V8_Fatal, c"0 == static_cast<int>(ta->Length())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
-        ArrayBufferView::ByteOffset(Local_TypedArray::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteOffset(Local::<TypedArray>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"0 == static_cast<int>(ta->ByteOffset())");
 }
 
 pub unsafe fn CheckIsTypedArrayVarDetached(name: *const i8) {
-    rt::local!(source, array_i8_1024);
+    rt::local!(source, __Cr_array_b7f31<i8, 1024>);
     SNPrintF(
-        span_i8::new_i8_1024(source),
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(source),
         c"%s.byteLength == 0 && %s.byteOffset == 0 && %s.length == 0".as_ptr(),
         rt::va!(name, name, name),
     );
     rt::check!(
-        Value::IsTrue(Local_Value::op_arrow(&CompileRun(array_i8_1024::data(source)))),
+        Value::IsTrue(Local::<Value>::op_arrow(&CompileRun(__Cr_array_b7f31::<i8, 1024>::data(source)))),
         V8_Fatal,
         c"CompileRun(source.data())->IsTrue()"
     );
-    let ta: Local_TypedArray = CompileRun(name).As_TypedArray();
+    let ta = CompileRun(name).v8_As_const_432_fa655::<TypedArray>();
     CheckIsDetached(ta);
 }
 
-pub unsafe fn CreateAndCheck_Float32Array_4(ab: Local_ArrayBuffer, byteOffset: i32, length: i32) -> Local_Float32Array {
-    let ta = Float32Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), byteOffset as usize, length as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Float32Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+pub unsafe fn CreateAndCheck_Float32Array_4(
+    ab: Local<ArrayBuffer>,
+    byteOffset: i32,
+    length: i32,
+) -> Local<Float32Array> {
+    let ta =
+        Float32Array::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab), byteOffset as usize, length as usize);
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Float32Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         byteOffset,
-        ArrayBufferView::ByteOffset(Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteOffset(Local::<Float32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"byteOffset == static_cast<int>(ta->ByteOffset())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length,
-        TypedArray::Length(Local_Float32Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Float32Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length == static_cast<int>(ta->Length())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length.wrapping_mul(4),
-        ArrayBufferView::ByteLength(Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteLength(Local::<Float32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length * kElementSize == static_cast<int>(ta->ByteLength())");
     ta
 }
 
-pub unsafe fn CreateAndCheck_Float64Array_8(ab: Local_ArrayBuffer, byteOffset: i32, length: i32) -> Local_Float64Array {
-    let ta = Float64Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), byteOffset as usize, length as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Float64Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+pub unsafe fn CreateAndCheck_Float64Array_8(
+    ab: Local<ArrayBuffer>,
+    byteOffset: i32,
+    length: i32,
+) -> Local<Float64Array> {
+    let ta =
+        Float64Array::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab), byteOffset as usize, length as usize);
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Float64Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         byteOffset,
-        ArrayBufferView::ByteOffset(Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteOffset(Local::<Float64Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"byteOffset == static_cast<int>(ta->ByteOffset())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length,
-        TypedArray::Length(Local_Float64Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Float64Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length == static_cast<int>(ta->Length())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length.wrapping_mul(8),
-        ArrayBufferView::ByteLength(Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteLength(Local::<Float64Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length * kElementSize == static_cast<int>(ta->ByteLength())");
     ta
 }
 
-pub unsafe fn CreateAndCheck_Int16Array_2(ab: Local_ArrayBuffer, byteOffset: i32, length: i32) -> Local_Int16Array {
-    let ta = Int16Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), byteOffset as usize, length as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Int16Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+pub unsafe fn CreateAndCheck_Int16Array_2(ab: Local<ArrayBuffer>, byteOffset: i32, length: i32) -> Local<Int16Array> {
+    let ta =
+        Int16Array::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab), byteOffset as usize, length as usize);
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Int16Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         byteOffset,
-        ArrayBufferView::ByteOffset(Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteOffset(Local::<Int16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"byteOffset == static_cast<int>(ta->ByteOffset())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length,
-        TypedArray::Length(Local_Int16Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Int16Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length == static_cast<int>(ta->Length())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length.wrapping_mul(2),
-        ArrayBufferView::ByteLength(Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteLength(Local::<Int16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length * kElementSize == static_cast<int>(ta->ByteLength())");
     ta
 }
 
-pub unsafe fn CreateAndCheck_Int32Array_4(ab: Local_ArrayBuffer, byteOffset: i32, length: i32) -> Local_Int32Array {
-    let ta = Int32Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), byteOffset as usize, length as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Int32Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+pub unsafe fn CreateAndCheck_Int32Array_4(ab: Local<ArrayBuffer>, byteOffset: i32, length: i32) -> Local<Int32Array> {
+    let ta =
+        Int32Array::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab), byteOffset as usize, length as usize);
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Int32Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         byteOffset,
-        ArrayBufferView::ByteOffset(Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteOffset(Local::<Int32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"byteOffset == static_cast<int>(ta->ByteOffset())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length,
-        TypedArray::Length(Local_Int32Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Int32Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length == static_cast<int>(ta->Length())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length.wrapping_mul(4),
-        ArrayBufferView::ByteLength(Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteLength(Local::<Int32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length * kElementSize == static_cast<int>(ta->ByteLength())");
     ta
 }
 
-pub unsafe fn CreateAndCheck_Int8Array_1(ab: Local_ArrayBuffer, byteOffset: i32, length: i32) -> Local_Int8Array {
-    let ta = Int8Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), byteOffset as usize, length as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Int8Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+pub unsafe fn CreateAndCheck_Int8Array_1(ab: Local<ArrayBuffer>, byteOffset: i32, length: i32) -> Local<Int8Array> {
+    let ta =
+        Int8Array::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab), byteOffset as usize, length as usize);
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Int8Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         byteOffset,
-        ArrayBufferView::ByteOffset(Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteOffset(Local::<Int8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"byteOffset == static_cast<int>(ta->ByteOffset())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length,
-        TypedArray::Length(Local_Int8Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Int8Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length == static_cast<int>(ta->Length())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length,
-        ArrayBufferView::ByteLength(Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteLength(Local::<Int8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length * kElementSize == static_cast<int>(ta->ByteLength())");
     ta
 }
 
-pub unsafe fn CreateAndCheck_Uint16Array_2(ab: Local_ArrayBuffer, byteOffset: i32, length: i32) -> Local_Uint16Array {
-    let ta = Uint16Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), byteOffset as usize, length as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint16Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+pub unsafe fn CreateAndCheck_Uint16Array_2(ab: Local<ArrayBuffer>, byteOffset: i32, length: i32) -> Local<Uint16Array> {
+    let ta =
+        Uint16Array::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab), byteOffset as usize, length as usize);
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint16Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         byteOffset,
-        ArrayBufferView::ByteOffset(Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteOffset(Local::<Uint16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"byteOffset == static_cast<int>(ta->ByteOffset())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length,
-        TypedArray::Length(Local_Uint16Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Uint16Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length == static_cast<int>(ta->Length())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length.wrapping_mul(2),
-        ArrayBufferView::ByteLength(Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteLength(Local::<Uint16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length * kElementSize == static_cast<int>(ta->ByteLength())");
     ta
 }
 
-pub unsafe fn CreateAndCheck_Uint32Array_4(ab: Local_ArrayBuffer, byteOffset: i32, length: i32) -> Local_Uint32Array {
-    let ta = Uint32Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), byteOffset as usize, length as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint32Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+pub unsafe fn CreateAndCheck_Uint32Array_4(ab: Local<ArrayBuffer>, byteOffset: i32, length: i32) -> Local<Uint32Array> {
+    let ta =
+        Uint32Array::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab), byteOffset as usize, length as usize);
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint32Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         byteOffset,
-        ArrayBufferView::ByteOffset(Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteOffset(Local::<Uint32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"byteOffset == static_cast<int>(ta->ByteOffset())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length,
-        TypedArray::Length(Local_Uint32Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Uint32Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length == static_cast<int>(ta->Length())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length.wrapping_mul(4),
-        ArrayBufferView::ByteLength(Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteLength(Local::<Uint32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length * kElementSize == static_cast<int>(ta->ByteLength())");
     ta
 }
 
-pub unsafe fn CreateAndCheck_Uint8Array_1(ab: Local_ArrayBuffer, byteOffset: i32, length: i32) -> Local_Uint8Array {
-    let ta = Uint8Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), byteOffset as usize, length as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint8Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+pub unsafe fn CreateAndCheck_Uint8Array_1(ab: Local<ArrayBuffer>, byteOffset: i32, length: i32) -> Local<Uint8Array> {
+    let ta =
+        Uint8Array::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab), byteOffset as usize, length as usize);
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint8Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         byteOffset,
-        ArrayBufferView::ByteOffset(Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteOffset(Local::<Uint8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"byteOffset == static_cast<int>(ta->ByteOffset())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length,
-        TypedArray::Length(Local_Uint8Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Uint8Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length == static_cast<int>(ta->Length())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length,
-        ArrayBufferView::ByteLength(Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteLength(Local::<Uint8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length * kElementSize == static_cast<int>(ta->ByteLength())");
     ta
 }
 
 pub unsafe fn CreateAndCheck_Uint8ClampedArray_1(
-    ab: Local_ArrayBuffer,
+    ab: Local<ArrayBuffer>,
     byteOffset: i32,
     length: i32,
-) -> Local_Uint8ClampedArray {
-    let ta = Uint8ClampedArray::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), byteOffset as usize, length as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint8ClampedArray(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+) -> Local<Uint8ClampedArray> {
+    let ta = Uint8ClampedArray::New(
+        Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab),
+        byteOffset as usize,
+        length as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint8ClampedArray>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         byteOffset,
-        ArrayBufferView::ByteOffset(Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteOffset(Local::<Uint8ClampedArray>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"byteOffset == static_cast<int>(ta->ByteOffset())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length,
-        TypedArray::Length(Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Uint8ClampedArray>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length == static_cast<int>(ta->Length())");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         length,
-        ArrayBufferView::ByteLength(Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteLength(Local::<Uint8ClampedArray>::op_arrow(&raw const ta) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"length * kElementSize == static_cast<int>(ta->ByteLength())");
     ta
 }
 
-pub unsafe fn Externalize(ab: Local_ArrayBuffer) -> __Cr_shared_ptr_BackingStore_e6e27 {
+pub unsafe fn Externalize(ab: Local<ArrayBuffer>) -> shared_ptr<BackingStore, *mut BackingStore> {
     let mut backing_store =
-        ArrayBufferBase::GetBackingStore(Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase);
+        ArrayBufferBase::GetBackingStore(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase);
     let _backing_store = rt::guard(&raw mut backing_store);
-    _backing_store.forget();
+    core::mem::forget(_backing_store);
     backing_store
 }
 
-pub unsafe fn Externalize_Local_SharedArrayBuffer(ab: Local_SharedArrayBuffer) -> __Cr_shared_ptr_BackingStore_e6e27 {
+pub unsafe fn Externalize_Local_SharedArrayBuffer(
+    ab: Local<SharedArrayBuffer>,
+) -> shared_ptr<BackingStore, *mut BackingStore> {
     let mut backing_store =
-        ArrayBufferBase::GetBackingStore(Local_SharedArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase);
+        ArrayBufferBase::GetBackingStore(Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase);
     let _backing_store = rt::guard(&raw mut backing_store);
-    _backing_store.forget();
+    core::mem::forget(_backing_store);
     backing_store
 }
 
@@ -336,17 +365,17 @@ pub unsafe fn TestArrayBuffer_ApiInternalToExternal() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(isolate, 1024, backing_store_initialization_mode::kZeroInitialized);
-    CheckInternalFieldsAreZero_ArrayBuffer(ab);
+    CheckInternalFieldsAreZero::<ArrayBuffer, { ArrayBufferBase::kInternalFieldCount }>(ab);
     let _cmp = CmpEQImpl_i32_usize(
         1024,
-        ArrayBufferBase::ByteLength(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == ab->ByteLength()");
     InvokeMajorGC(CcTest::heap());
@@ -357,25 +386,31 @@ pub unsafe fn TestArrayBuffer_ApiInternalToExternal() {
     let data = BackingStore::Data(backing_store.op_arrow()) as *mut u8;
     rt::check!(!data.is_null(), V8_Fatal, c"(data) != nullptr");
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
             LocalContext::local(env),
-            Local_Value::new_String_(v8_str(c"ab".as_ptr())),
-            Local_Value::new_ArrayBuffer(ab)
+            Local::<Value>::new_T_373::<String_>(v8_str(c"ab".as_ptr())),
+            Local::<Value>::new_T_373::<ArrayBuffer>(ab)
         )),
         V8_Fatal,
         c"env->Global()->Set(env.local(), v8_str(\"ab\"), ab).FromJust()"
     );
     let mut result = CompileRun(c"ab.byteLength".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1024,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"var u8 = new Uint8Array(ab);u8[0] = 0xFF;u8[1] = 0xAA;u8.length".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1024,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == result->Int32Value(env.local()).FromJust()");
     let _cmp = CmpEQImpl_i32_u8(0xFF, *data.add(0));
@@ -385,9 +420,12 @@ pub unsafe fn TestArrayBuffer_ApiInternalToExternal() {
     *data.add(0) = 0xCC;
     *data.add(1) = 0x11;
     result = CompileRun(c"u8[0] + u8[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0xDD,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDD == result->Int32Value(env.local()).FromJust()");
 }
@@ -415,7 +453,7 @@ pub unsafe fn start_register_test_ArrayBuffer_ApiInternalToExternal() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_ApiInternalToExternal.p());
+    rt::at_exit!(register_test_ArrayBuffer_ApiInternalToExternal.p());
 }
 
 pub unsafe fn TestArrayBuffer_ApiMaybeNew() {
@@ -423,8 +461,8 @@ pub unsafe fn TestArrayBuffer_ApiMaybeNew() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -432,11 +470,11 @@ pub unsafe fn TestArrayBuffer_ApiMaybeNew() {
     // Reasonable-sized ArrayBuffer.
     let mut maybe_ab = ArrayBuffer::MaybeNew(isolate, 1024, backing_store_initialization_mode::kZeroInitialized);
     rt::check!(!maybe_ab.IsEmpty(), V8_Fatal, c"!maybe_ab.IsEmpty()");
-    let ab = Local_ArrayBuffer::Cast_ArrayBuffer(MaybeLocal_ArrayBuffer::ToLocalChecked(&raw mut maybe_ab));
-    CheckInternalFieldsAreZero_ArrayBuffer(ab);
+    let ab = Local::<ArrayBuffer>::v8_Cast_T_416_3c565(MaybeLocal::<ArrayBuffer>::ToLocalChecked(&raw mut maybe_ab));
+    CheckInternalFieldsAreZero::<ArrayBuffer, { ArrayBufferBase::kInternalFieldCount }>(ab);
     let _cmp = CmpEQImpl_i32_usize(
         1024,
-        ArrayBufferBase::ByteLength(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == ab->ByteLength()");
     InvokeMajorGC(CcTest::heap());
@@ -447,19 +485,22 @@ pub unsafe fn TestArrayBuffer_ApiMaybeNew() {
     let data = BackingStore::Data(backing_store.op_arrow()) as *mut u8;
     rt::check!(!data.is_null(), V8_Fatal, c"(data) != nullptr");
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
             LocalContext::local(env),
-            Local_Value::new_String_(v8_str(c"ab".as_ptr())),
-            Local_Value::new_ArrayBuffer(ab)
+            Local::<Value>::new_T_373::<String_>(v8_str(c"ab".as_ptr())),
+            Local::<Value>::new_T_373::<ArrayBuffer>(ab)
         )),
         V8_Fatal,
         c"env->Global()->Set(env.local(), v8_str(\"ab\"), ab).FromJust()"
     );
     let result = CompileRun(c"ab.byteLength".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1024,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == result->Int32Value(env.local()).FromJust()");
     let maybe_ab_2 =
@@ -490,7 +531,7 @@ pub unsafe fn start_register_test_ArrayBuffer_ApiMaybeNew() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_ApiMaybeNew.p());
+    rt::at_exit!(register_test_ArrayBuffer_ApiMaybeNew.p());
 }
 
 // Limits the max size of each allocation, but doesn't limit the
@@ -608,8 +649,8 @@ pub unsafe fn TestArrayBuffer_MaxSize() {
             context,
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local_ObjectTemplate::new(),
-            Local_Value::new(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new(),
         );
         let _context = rt::guard(context);
         // OK size.
@@ -641,7 +682,7 @@ pub unsafe fn start_register_test_ArrayBuffer_MaxSize() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_MaxSize.p());
+    rt::at_exit!(register_test_ArrayBuffer_MaxSize.p());
 }
 
 // Limits the total allocated size of array buffer backings.
@@ -650,7 +691,7 @@ pub unsafe fn start_register_test_ArrayBuffer_MaxSize() {
 pub struct TotalAllocator {
     pub base: ArrayBuffer_Allocator,
     pub limit_: usize,
-    pub remaining_: atomic_usize,
+    pub remaining_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub underlying_allocator_: *mut ArrayBuffer_Allocator,
 }
 
@@ -694,7 +735,7 @@ impl TotalAllocator {
         let mut this = Self {
             base: ArrayBuffer_Allocator::new(),
             limit_: limit,
-            remaining_: atomic_usize::new_usize(limit),
+            remaining_: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(limit),
             underlying_allocator_: ArrayBuffer_Allocator::NewDefaultAllocator(),
         };
         this.base.vptr = &raw const TotalAllocator_VTABLE.0.0.slots as *const rt::Table;
@@ -704,8 +745,10 @@ impl TotalAllocator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         rt::check!(
-            __atomic_base_usize_0::load(&raw const (*this).remaining_.base.base, memory_order_seq_cst)
-                == (*this).limit_,
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).remaining_.base.base,
+                memory_order_seq_cst
+            ) == (*this).limit_,
             V8_Fatal,
             c"remaining_.load() == limit_"
         );
@@ -719,7 +762,12 @@ impl TotalAllocator {
 
     #[inline]
     pub unsafe fn Allocate(this: *mut Self, length: usize) -> *mut rt::c_void {
-        if length > __atomic_base_usize_0::load(&raw const (*this).remaining_.base.base, memory_order_seq_cst) {
+        if length
+            > __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).remaining_.base.base,
+                memory_order_seq_cst,
+            )
+        {
             return std::ptr::null_mut::<rt::c_void>();
         }
         let result: *mut rt::c_void = ((**((*this).underlying_allocator_
@@ -731,7 +779,12 @@ impl TotalAllocator {
 
     #[inline]
     pub unsafe fn AllocateUninitialized(this: *mut Self, length: usize) -> *mut rt::c_void {
-        if length > __atomic_base_usize_0::load(&raw const (*this).remaining_.base.base, memory_order_seq_cst) {
+        if length
+            > __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).remaining_.base.base,
+                memory_order_seq_cst,
+            )
+        {
             return std::ptr::null_mut::<rt::c_void>();
         }
         let result: *mut rt::c_void = ((**((*this).underlying_allocator_
@@ -757,9 +810,11 @@ impl TotalAllocator {
     #[inline]
     pub unsafe fn Update(this: *mut Self, difference: isize) {
         loop {
-            let mut previous =
-                __atomic_base_usize_0::load(&raw const (*this).remaining_.base.base, memory_order_seq_cst);
-            let next: usize = previous.wrapping_add(difference as usize);
+            let mut previous = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).remaining_.base.base,
+                memory_order_seq_cst,
+            );
+            let next = previous.wrapping_add(difference as usize);
             let success = __atomic_base_usize_0::compare_exchange_weak(
                 &raw mut (*this).remaining_.base.base,
                 &raw mut previous,
@@ -792,8 +847,8 @@ pub unsafe fn TestArrayBuffer_TotalSize() {
             context,
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local_ObjectTemplate::new(),
-            Local_Value::new(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new(),
         );
         let _context = rt::guard(context);
         // When some allocation below fails, we need to invoke GC without stack,
@@ -833,10 +888,10 @@ pub unsafe fn TestArrayBuffer_TotalSize() {
         // Take half size.
         let mut maybe_ab2 = ArrayBuffer::MaybeNew(isolate, 16384, backing_store_initialization_mode::kZeroInitialized);
         rt::check!(!maybe_ab2.IsEmpty(), V8_Fatal, c"!maybe_ab2.IsEmpty()");
-        vector_Global_ArrayBuffer::emplace_back_Isolate_ptr_ref_ddba(
+        vector_Global_ArrayBuffer::emplace_back_Isolate_ptr_ref_T_1088(
             &raw mut globals,
             &raw mut isolate,
-            &mut MaybeLocal_ArrayBuffer::ToLocalChecked(&raw mut maybe_ab2),
+            &mut MaybeLocal::<ArrayBuffer>::ToLocalChecked(&raw mut maybe_ab2),
         );
         let _cmp = CmpEQImpl_GCEpoch_ref_GCEpoch_ref(gc_count, Heap::gc_count(heap));
         rt::check!(_cmp, V8_Fatal, c"gc_count == heap->gc_count()");
@@ -853,10 +908,10 @@ pub unsafe fn TestArrayBuffer_TotalSize() {
         // Take second half size again.
         let mut maybe_ab5 = ArrayBuffer::MaybeNew(isolate, 16384, backing_store_initialization_mode::kZeroInitialized);
         rt::check!(!maybe_ab5.IsEmpty(), V8_Fatal, c"!maybe_ab5.IsEmpty()");
-        vector_Global_ArrayBuffer::emplace_back_Isolate_ptr_ref_ddba(
+        vector_Global_ArrayBuffer::emplace_back_Isolate_ptr_ref_T_1088(
             &raw mut globals,
             &raw mut isolate,
-            &mut MaybeLocal_ArrayBuffer::ToLocalChecked(&raw mut maybe_ab5),
+            &mut MaybeLocal::<ArrayBuffer>::ToLocalChecked(&raw mut maybe_ab5),
         );
         let _cmp = CmpLTImpl_GCEpoch_ref_GCEpoch_ref(gc_count, Heap::gc_count(heap));
         rt::check!(_cmp, V8_Fatal, c"gc_count < heap->gc_count()");
@@ -881,7 +936,7 @@ pub unsafe fn start_register_test_ArrayBuffer_TotalSize() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_TotalSize.p());
+    rt::at_exit!(register_test_ArrayBuffer_TotalSize.p());
 }
 
 pub unsafe fn TestArrayBuffer_JSInternalToExternal() {
@@ -889,8 +944,8 @@ pub unsafe fn TestArrayBuffer_JSInternalToExternal() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -899,43 +954,58 @@ pub unsafe fn TestArrayBuffer_JSInternalToExternal() {
         c"var ab1 = new ArrayBuffer(2);var u8_a = new Uint8Array(ab1);u8_a[0] = 0xAA;u8_a[1] = 0xFF; u8_a.buffer"
             .as_ptr(),
     );
-    let ab1: Local_ArrayBuffer = result.As_ArrayBuffer();
-    CheckInternalFieldsAreZero_ArrayBuffer(ab1);
+    let ab1 = result.v8_As_const_432_fa655::<ArrayBuffer>();
+    CheckInternalFieldsAreZero::<ArrayBuffer, { ArrayBufferBase::kInternalFieldCount }>(ab1);
     let _cmp = CmpEQImpl_i32_usize(
         2,
-        ArrayBufferBase::ByteLength(Local_ArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<ArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == ab1->ByteLength()");
     let mut backing_store = Externalize(ab1);
     let _backing_store = rt::guard(&raw mut backing_store);
     result = CompileRun(c"ab1.byteLength".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"u8_a[0]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0xAA,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"0xAA == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"u8_a[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0xFF,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"0xFF == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"var u8_b = new Uint8Array(ab1);u8_b[0] = 0xBB;u8_a[0]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0xBB,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"0xBB == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"u8_b[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0xFF,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"0xFF == result->Int32Value(env.local()).FromJust()");
     let _cmp = CmpEQImpl_i32_usize(2, BackingStore::ByteLength(backing_store.op_arrow()));
@@ -948,9 +1018,12 @@ pub unsafe fn TestArrayBuffer_JSInternalToExternal() {
     *ab1_data.add(0) = 0xCC;
     *ab1_data.add(1) = 0x11;
     result = CompileRun(c"u8_a[0] + u8_a[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0xDD,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDD == result->Int32Value(env.local()).FromJust()");
 }
@@ -978,7 +1051,7 @@ pub unsafe fn start_register_test_ArrayBuffer_JSInternalToExternal() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_JSInternalToExternal.p());
+    rt::at_exit!(register_test_ArrayBuffer_JSInternalToExternal.p());
 }
 
 pub unsafe fn TestArrayBuffer_DisableDetach() {
@@ -986,22 +1059,22 @@ pub unsafe fn TestArrayBuffer_DisableDetach() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(isolate, 100, backing_store_initialization_mode::kZeroInitialized);
     rt::check!(
-        ArrayBufferBase::IsDetachable(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::IsDetachable(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
         V8_Fatal,
         c"ab->IsDetachable()"
     );
-    let buf = Utils::OpenDirectHandle_ArrayBuffer_ptr(Local_ArrayBuffer::op_deref(&raw const ab), false);
-    JSArrayBuffer::set_is_detachable(buf.op_arrow().op_arrow().op_arrow(), false);
+    let buf = Utils::OpenDirectHandle_ArrayBuffer_ptr(Local::<ArrayBuffer>::op_deref(&raw const ab), false);
+    JSArrayBuffer::set_is_detachable(buf.op_arrow().internal_op_arrow_const_e867b().op_arrow(), false);
     rt::check!(
-        !ArrayBufferBase::IsDetachable(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        !ArrayBufferBase::IsDetachable(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
         V8_Fatal,
         c"!ab->IsDetachable()"
     );
@@ -1030,7 +1103,7 @@ pub unsafe fn start_register_test_ArrayBuffer_DisableDetach() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_DisableDetach.p());
+    rt::at_exit!(register_test_ArrayBuffer_DisableDetach.p());
 }
 
 pub unsafe fn TestArrayBuffer_DetachingApi() {
@@ -1038,8 +1111,8 @@ pub unsafe fn TestArrayBuffer_DetachingApi() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -1054,34 +1127,36 @@ pub unsafe fn TestArrayBuffer_DetachingApi() {
     let i32a = CreateAndCheck_Int32Array_4(buffer, 4, 255);
     let f32a = CreateAndCheck_Float32Array_4(buffer, 4, 255);
     let f64a = CreateAndCheck_Float64Array_8(buffer, 8, 127);
-    let dv = DataView::New(Local_ArrayBufferBase::new_ArrayBuffer(buffer), 1, 1023);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_DataView(dv));
+    let dv = DataView::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(buffer), 1, 1023);
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<DataView>(dv),
+    );
     let _cmp = CmpEQImpl_i32_usize(
         1,
-        ArrayBufferView::ByteOffset(Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<DataView>::op_arrow(&raw const dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == dv->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         1023,
-        ArrayBufferView::ByteLength(Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<DataView>::op_arrow(&raw const dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"1023 == dv->ByteLength()");
-    &mut rt::scoped(Externalize(buffer)).0 as *mut __Cr_shared_ptr_BackingStore_e6e27;
-    ArrayBuffer::Detach_Local_Value(Local_ArrayBuffer::op_arrow(&raw const buffer), Local_Value::new()).Check();
+    &mut rt::scoped(Externalize(buffer)).0 as *mut shared_ptr<BackingStore, *mut BackingStore>;
+    ArrayBuffer::Detach_Local_Value(Local::<ArrayBuffer>::op_arrow(&raw const buffer), Local::<Value>::new()).Check();
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferBase::ByteLength(Local_ArrayBuffer::op_arrow(&raw const buffer) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<ArrayBuffer>::op_arrow(&raw const buffer) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == buffer->ByteLength()");
-    CheckIsDetached(Local_TypedArray::new_Uint8Array(u8a));
-    CheckIsDetached(Local_TypedArray::new_Uint8ClampedArray(u8c));
-    CheckIsDetached(Local_TypedArray::new_Int8Array(i8a));
-    CheckIsDetached(Local_TypedArray::new_Uint16Array(u16a));
-    CheckIsDetached(Local_TypedArray::new_Int16Array(i16a));
-    CheckIsDetached(Local_TypedArray::new_Uint32Array(u32a));
-    CheckIsDetached(Local_TypedArray::new_Int32Array(i32a));
-    CheckIsDetached(Local_TypedArray::new_Float32Array(f32a));
-    CheckIsDetached(Local_TypedArray::new_Float64Array(f64a));
+    CheckIsDetached(Local::<TypedArray>::new_T_373::<Uint8Array>(u8a));
+    CheckIsDetached(Local::<TypedArray>::new_T_373::<Uint8ClampedArray>(u8c));
+    CheckIsDetached(Local::<TypedArray>::new_T_373::<Int8Array>(i8a));
+    CheckIsDetached(Local::<TypedArray>::new_T_373::<Uint16Array>(u16a));
+    CheckIsDetached(Local::<TypedArray>::new_T_373::<Int16Array>(i16a));
+    CheckIsDetached(Local::<TypedArray>::new_T_373::<Uint32Array>(u32a));
+    CheckIsDetached(Local::<TypedArray>::new_T_373::<Int32Array>(i32a));
+    CheckIsDetached(Local::<TypedArray>::new_T_373::<Float32Array>(f32a));
+    CheckIsDetached(Local::<TypedArray>::new_T_373::<Float64Array>(f64a));
     CheckDataViewIsDetached(dv);
 }
 
@@ -1108,7 +1183,7 @@ pub unsafe fn start_register_test_ArrayBuffer_DetachingApi() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_DetachingApi.p());
+    rt::at_exit!(register_test_ArrayBuffer_DetachingApi.p());
 }
 
 pub unsafe fn TestArrayBuffer_DetachingScript() {
@@ -1116,23 +1191,23 @@ pub unsafe fn TestArrayBuffer_DetachingScript() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     CompileRun(c"var ab = new ArrayBuffer(1024);var u8a = new Uint8Array(ab, 1, 1023);var u8c = new Uint8ClampedArray(ab, 1, 1023);var i8a = new Int8Array(ab, 1, 1023);var u16a = new Uint16Array(ab, 2, 511);var i16a = new Int16Array(ab, 2, 511);var u32a = new Uint32Array(ab, 4, 255);var i32a = new Int32Array(ab, 4, 255);var f32a = new Float32Array(ab, 4, 255);var f64a = new Float64Array(ab, 8, 127);var dv = new DataView(ab, 1, 1023);".as_ptr());
-    let ab: Local_ArrayBuffer = CompileRun(c"ab".as_ptr()).As_ArrayBuffer();
-    let dv: Local_DataView = CompileRun(c"dv".as_ptr()).As_DataView();
-    &mut rt::scoped(Externalize(ab)).0 as *mut __Cr_shared_ptr_BackingStore_e6e27;
-    ArrayBuffer::Detach_Local_Value(Local_ArrayBuffer::op_arrow(&raw const ab), Local_Value::new()).Check();
+    let ab = CompileRun(c"ab".as_ptr()).v8_As_const_432_fa655::<ArrayBuffer>();
+    let dv = CompileRun(c"dv".as_ptr()).v8_As_const_432_fa655::<DataView>();
+    &mut rt::scoped(Externalize(ab)).0 as *mut shared_ptr<BackingStore, *mut BackingStore>;
+    ArrayBuffer::Detach_Local_Value(Local::<ArrayBuffer>::op_arrow(&raw const ab), Local::<Value>::new()).Check();
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferBase::ByteLength(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == ab->ByteLength()");
-    let _cmp = CmpEQImpl_i32_i32(0, v8_run_int32value(v8_compile(c"ab.byteLength".as_ptr())));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, v8_run_int32value(v8_compile(c"ab.byteLength".as_ptr())));
     rt::check!(_cmp, V8_Fatal, c"0 == v8_run_int32value(v8_compile(\"ab.byteLength\"))");
     CheckIsTypedArrayVarDetached(c"u8a".as_ptr());
     CheckIsTypedArrayVarDetached(c"u8c".as_ptr());
@@ -1183,7 +1258,7 @@ pub unsafe fn start_register_test_ArrayBuffer_DetachingScript() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_DetachingScript.p());
+    rt::at_exit!(register_test_ArrayBuffer_DetachingScript.p());
 }
 
 pub unsafe fn TestArrayBuffer_WasDetached() {
@@ -1191,21 +1266,21 @@ pub unsafe fn TestArrayBuffer_WasDetached() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(isolate, 0, backing_store_initialization_mode::kZeroInitialized);
     rt::check!(
-        !ArrayBufferBase::WasDetached(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        !ArrayBufferBase::WasDetached(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
         V8_Fatal,
         c"!ab->WasDetached()"
     );
-    ArrayBuffer::Detach_Local_Value(Local_ArrayBuffer::op_arrow(&raw const ab), Local_Value::new()).Check();
+    ArrayBuffer::Detach_Local_Value(Local::<ArrayBuffer>::op_arrow(&raw const ab), Local::<Value>::new()).Check();
     rt::check!(
-        ArrayBufferBase::WasDetached(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::WasDetached(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
         V8_Fatal,
         c"ab->WasDetached()"
     );
@@ -1234,7 +1309,7 @@ pub unsafe fn start_register_test_ArrayBuffer_WasDetached() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_WasDetached.p());
+    rt::at_exit!(register_test_ArrayBuffer_WasDetached.p());
 }
 
 pub unsafe fn TestArrayBuffer_NonDetachableWasDetached() {
@@ -1242,32 +1317,40 @@ pub unsafe fn TestArrayBuffer_NonDetachableWasDetached() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     CompileRun(c"\n    var wasmMemory = new WebAssembly.Memory({initial: 1, maximum: 2});\n  ".as_ptr());
-    let non_detachable: Local_ArrayBuffer = CompileRun(c"wasmMemory.buffer".as_ptr()).As_ArrayBuffer();
+    let non_detachable = CompileRun(c"wasmMemory.buffer".as_ptr()).v8_As_const_432_fa655::<ArrayBuffer>();
     rt::check!(
-        !ArrayBufferBase::IsDetachable(Local_ArrayBuffer::op_arrow(&raw const non_detachable) as *const ArrayBufferBase),
+        !ArrayBufferBase::IsDetachable(
+            Local::<ArrayBuffer>::op_arrow(&raw const non_detachable) as *const ArrayBufferBase
+        ),
         V8_Fatal,
         c"!non_detachable->IsDetachable()"
     );
     rt::check!(
-        !ArrayBufferBase::WasDetached(Local_ArrayBuffer::op_arrow(&raw const non_detachable) as *const ArrayBufferBase),
+        !ArrayBufferBase::WasDetached(
+            Local::<ArrayBuffer>::op_arrow(&raw const non_detachable) as *const ArrayBufferBase
+        ),
         V8_Fatal,
         c"!non_detachable->WasDetached()"
     );
     CompileRun(c"wasmMemory.grow(1)".as_ptr());
     rt::check!(
-        !ArrayBufferBase::IsDetachable(Local_ArrayBuffer::op_arrow(&raw const non_detachable) as *const ArrayBufferBase),
+        !ArrayBufferBase::IsDetachable(
+            Local::<ArrayBuffer>::op_arrow(&raw const non_detachable) as *const ArrayBufferBase
+        ),
         V8_Fatal,
         c"!non_detachable->IsDetachable()"
     );
     rt::check!(
-        ArrayBufferBase::WasDetached(Local_ArrayBuffer::op_arrow(&raw const non_detachable) as *const ArrayBufferBase),
+        ArrayBufferBase::WasDetached(
+            Local::<ArrayBuffer>::op_arrow(&raw const non_detachable) as *const ArrayBufferBase
+        ),
         V8_Fatal,
         c"non_detachable->WasDetached()"
     );
@@ -1296,7 +1379,7 @@ pub unsafe fn start_register_test_ArrayBuffer_NonDetachableWasDetached() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_NonDetachableWasDetached.p());
+    rt::at_exit!(register_test_ArrayBuffer_NonDetachableWasDetached.p());
 }
 
 pub unsafe fn TestArrayBuffer_ExternalizeEmpty() {
@@ -1304,26 +1387,26 @@ pub unsafe fn TestArrayBuffer_ExternalizeEmpty() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(isolate, 2, backing_store_initialization_mode::kZeroInitialized);
-    CheckInternalFieldsAreZero_ArrayBuffer(ab);
+    CheckInternalFieldsAreZero::<ArrayBuffer, { ArrayBufferBase::kInternalFieldCount }>(ab);
     let _cmp = CmpEQImpl_i32_usize(
         2,
-        ArrayBufferBase::ByteLength(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == ab->ByteLength()");
     // Externalize the buffer (taking ownership of the backing store memory).
     let mut backing_store = Externalize(ab);
     let _backing_store = rt::guard(&raw mut backing_store);
-    let u8a = Uint8Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), 0, 0);
+    let u8a = Uint8Array::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab), 0, 0);
     {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_Local_ArrayBufferBase(
-            &mut ArrayBufferView::GetBuffer(Local_Uint8Array::op_arrow(&raw const u8a) as *mut ArrayBufferView),
+        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<Local<ArrayBufferBase>>(
+            &mut ArrayBufferView::GetBuffer(Local::<Uint8Array>::op_arrow(&raw const u8a) as *mut ArrayBufferView),
         )];
     }
     let _cmp = CmpEQImpl_i32_usize(2, BackingStore::ByteLength(backing_store.op_arrow()));
@@ -1353,7 +1436,7 @@ pub unsafe fn start_register_test_ArrayBuffer_ExternalizeEmpty() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_ExternalizeEmpty.p());
+    rt::at_exit!(register_test_ArrayBuffer_ExternalizeEmpty.p());
 }
 
 pub unsafe fn TestSharedArrayBuffer_ApiInternalToExternal() {
@@ -1361,17 +1444,17 @@ pub unsafe fn TestSharedArrayBuffer_ApiInternalToExternal() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(isolate, 1024, backing_store_initialization_mode::kZeroInitialized);
-    CheckInternalFieldsAreZero_SharedArrayBuffer(ab);
+    CheckInternalFieldsAreZero::<SharedArrayBuffer, { ArrayBufferBase::kInternalFieldCount }>(ab);
     let _cmp = CmpEQImpl_i32_usize(
         1024,
-        ArrayBufferBase::ByteLength(Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == ab->ByteLength()");
     InvokeMajorGC(CcTest::heap());
@@ -1382,25 +1465,31 @@ pub unsafe fn TestSharedArrayBuffer_ApiInternalToExternal() {
     let data = BackingStore::Data(backing_store.op_arrow()) as *mut u8;
     rt::check!(!data.is_null(), V8_Fatal, c"(data) != nullptr");
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
             LocalContext::local(env),
-            Local_Value::new_String_(v8_str(c"ab".as_ptr())),
-            Local_Value::new_SharedArrayBuffer(ab)
+            Local::<Value>::new_T_373::<String_>(v8_str(c"ab".as_ptr())),
+            Local::<Value>::new_T_373::<SharedArrayBuffer>(ab)
         )),
         V8_Fatal,
         c"env->Global()->Set(env.local(), v8_str(\"ab\"), ab).FromJust()"
     );
     let mut result = CompileRun(c"ab.byteLength".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1024,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"var u8 = new Uint8Array(ab);u8[0] = 0xFF;u8[1] = 0xAA;u8.length".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1024,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == result->Int32Value(env.local()).FromJust()");
     let _cmp = CmpEQImpl_i32_u8(0xFF, *data.add(0));
@@ -1410,9 +1499,12 @@ pub unsafe fn TestSharedArrayBuffer_ApiInternalToExternal() {
     *data.add(0) = 0xCC;
     *data.add(1) = 0x11;
     result = CompileRun(c"u8[0] + u8[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0xDD,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDD == result->Int32Value(env.local()).FromJust()");
 }
@@ -1440,7 +1532,7 @@ pub unsafe fn start_register_test_SharedArrayBuffer_ApiInternalToExternal() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedArrayBuffer_ApiInternalToExternal.p());
+    rt::at_exit!(register_test_SharedArrayBuffer_ApiInternalToExternal.p());
 }
 
 pub unsafe fn TestSharedArrayBuffer_JSInternalToExternal() {
@@ -1448,8 +1540,8 @@ pub unsafe fn TestSharedArrayBuffer_JSInternalToExternal() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -1458,48 +1550,63 @@ pub unsafe fn TestSharedArrayBuffer_JSInternalToExternal() {
         c"var ab1 = new SharedArrayBuffer(2);var u8_a = new Uint8Array(ab1);u8_a[0] = 0xAA;u8_a[1] = 0xFF; u8_a.buffer"
             .as_ptr(),
     );
-    let ab1: Local_SharedArrayBuffer = result.As_SharedArrayBuffer();
-    CheckInternalFieldsAreZero_SharedArrayBuffer(ab1);
+    let ab1 = result.v8_As_const_432_fa655::<SharedArrayBuffer>();
+    CheckInternalFieldsAreZero::<SharedArrayBuffer, { ArrayBufferBase::kInternalFieldCount }>(ab1);
     let _cmp = CmpEQImpl_i32_usize(
         2,
-        ArrayBufferBase::ByteLength(Local_SharedArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<SharedArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == ab1->ByteLength()");
     rt::check!(
-        !Value::IsExternal(Local_SharedArrayBuffer::op_arrow(&raw const ab1) as *const Value),
+        !Value::IsExternal(Local::<SharedArrayBuffer>::op_arrow(&raw const ab1) as *const Value),
         V8_Fatal,
         c"!ab1->IsExternal()"
     );
     let mut backing_store = Externalize_Local_SharedArrayBuffer(ab1);
     let _backing_store = rt::guard(&raw mut backing_store);
     result = CompileRun(c"ab1.byteLength".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"u8_a[0]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0xAA,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"0xAA == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"u8_a[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0xFF,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"0xFF == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"var u8_b = new Uint8Array(ab1);u8_b[0] = 0xBB;u8_a[0]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0xBB,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"0xBB == result->Int32Value(env.local()).FromJust()");
     result = CompileRun(c"u8_b[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0xFF,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"0xFF == result->Int32Value(env.local()).FromJust()");
     let _cmp = CmpEQImpl_i32_usize(2, BackingStore::ByteLength(backing_store.op_arrow()));
@@ -1512,9 +1619,12 @@ pub unsafe fn TestSharedArrayBuffer_JSInternalToExternal() {
     *ab1_data.add(0) = 0xCC;
     *ab1_data.add(1) = 0x11;
     result = CompileRun(c"u8_a[0] + u8_a[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0xDD,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDD == result->Int32Value(env.local()).FromJust()");
 }
@@ -1542,7 +1652,7 @@ pub unsafe fn start_register_test_SharedArrayBuffer_JSInternalToExternal() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedArrayBuffer_JSInternalToExternal.p());
+    rt::at_exit!(register_test_SharedArrayBuffer_JSInternalToExternal.p());
 }
 
 pub unsafe fn TestSkipArrayBufferBackingStoreDuringGC() {
@@ -1550,8 +1660,8 @@ pub unsafe fn TestSkipArrayBufferBackingStoreDuringGC() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -1559,7 +1669,7 @@ pub unsafe fn TestSkipArrayBufferBackingStoreDuringGC() {
     let this_1 = CcTest::array_buffer_allocator();
     let buffer: *mut rt::c_void = ((**(this_1 as *const *const ArrayBuffer_Allocator_vtable)).Allocate)(this_1, 100);
     // Make sure the pointer looks like a heap object
-    let address: usize = buffer as usize | kHeapObjectTag as usize;
+    let address = buffer as usize | kHeapObjectTag as usize;
     let store_ptr = address as *mut rt::c_void;
     let mut backing_store = ArrayBuffer::NewBackingStore(
         store_ptr,
@@ -1571,8 +1681,10 @@ pub unsafe fn TestSkipArrayBufferBackingStoreDuringGC() {
     );
     let _backing_store = rt::guard(&raw mut backing_store);
     // Create ArrayBuffer with pointer-that-cannot-be-visited in the backing store
-    let ab =
-        ArrayBuffer::New(isolate, __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(&raw mut backing_store));
+    let ab = ArrayBuffer::New(
+        isolate,
+        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store),
+    );
     // Should not crash
     EmptyNewSpaceUsingGC(CcTest::heap());
     InvokeMajorGC(CcTest::heap());
@@ -1580,7 +1692,7 @@ pub unsafe fn TestSkipArrayBufferBackingStoreDuringGC() {
     let _cmp = CmpEQImpl_void_ptr_void_ptr(
         BackingStore::Data(
             rt::scoped(ArrayBufferBase::GetBackingStore(
-                Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+                Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
             ))
             .0
             .op_arrow(),
@@ -1589,7 +1701,7 @@ pub unsafe fn TestSkipArrayBufferBackingStoreDuringGC() {
     );
     rt::check!(_cmp, V8_Fatal, c"ab->GetBackingStore()->Data() == store_ptr");
     let _cmp = CmpEQImpl_void_ptr_void_ptr(
-        ArrayBufferBase::Data(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::Data(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
         store_ptr,
     );
     rt::check!(_cmp, V8_Fatal, c"ab->Data() == store_ptr");
@@ -1620,7 +1732,7 @@ pub unsafe fn start_register_test_SkipArrayBufferBackingStoreDuringGC() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SkipArrayBufferBackingStoreDuringGC.p());
+    rt::at_exit!(register_test_SkipArrayBufferBackingStoreDuringGC.p());
 }
 
 #[repr(C)]
@@ -1649,15 +1761,15 @@ pub unsafe fn TestSkipArrayBufferDuringScavenge() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     // Make sure the pointer looks like a heap object
     let tmp = Object::New(isolate);
-    let store_ptr = ValueHelper::ValueAsAddress_Object(Local_Object::op_deref(&raw const tmp)) as *mut u8;
+    let store_ptr = ValueHelper::ValueAsAddress::<Object>(Local::<Object>::op_deref(&raw const tmp)) as *mut u8;
     let mut backing_store = ArrayBuffer::NewBackingStore(
         store_ptr as *mut rt::c_void,
         8,
@@ -1667,15 +1779,17 @@ pub unsafe fn TestSkipArrayBufferDuringScavenge() {
     let _backing_store = rt::guard(&raw mut backing_store);
     InvokeMinorGC(CcTest::heap());
     // Create ArrayBuffer with pointer-that-cannot-be-visited in the backing store
-    let ab =
-        ArrayBuffer::New(isolate, __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(&raw mut backing_store));
+    let ab = ArrayBuffer::New(
+        isolate,
+        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store),
+    );
     // Should not crash,
     // i.e. backing store pointer should not be treated as a heap object pointer
     EmptyNewSpaceUsingGC(CcTest::heap());
     let _cmp = CmpEQImpl_void_ptr_u8_ptr(
         BackingStore::Data(
             rt::scoped(ArrayBufferBase::GetBackingStore(
-                Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+                Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
             ))
             .0
             .op_arrow(),
@@ -1684,7 +1798,7 @@ pub unsafe fn TestSkipArrayBufferDuringScavenge() {
     );
     rt::check!(_cmp, V8_Fatal, c"ab->GetBackingStore()->Data() == store_ptr");
     let _cmp = CmpEQImpl_void_ptr_u8_ptr(
-        ArrayBufferBase::Data(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::Data(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
         store_ptr,
     );
     rt::check!(_cmp, V8_Fatal, c"ab->Data() == store_ptr");
@@ -1713,7 +1827,7 @@ pub unsafe fn start_register_test_SkipArrayBufferDuringScavenge() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SkipArrayBufferDuringScavenge.p());
+    rt::at_exit!(register_test_SkipArrayBufferDuringScavenge.p());
 }
 
 #[repr(C)]
@@ -1742,15 +1856,15 @@ pub unsafe fn TestRegress1006600() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = CompileRunChecked(isolate, c"new ArrayBuffer()".as_ptr());
     for i in 0..ArrayBufferBase::kEmbedderFieldCount {
-        rt::check!(Object::GetAlignedPointerFromInternalField(Local_Object::op_arrow(&ab.As_Object()), i, kEmbedderDataTypeTagDefault).is_null(), V8_Fatal, c"(ab.As<v8::Object>()->GetAlignedPointerFromInternalField( i, v8::kEmbedderDataTypeTagDefault)) == nullptr");
+        rt::check!(Object::GetAlignedPointerFromInternalField(Local::<Object>::op_arrow(&ab.v8_As_const_432_fa655::<Object>()), i, kEmbedderDataTypeTagDefault).is_null(), V8_Fatal, c"(ab.As<v8::Object>()->GetAlignedPointerFromInternalField( i, v8::kEmbedderDataTypeTagDefault)) == nullptr");
     }
 }
 
@@ -1773,7 +1887,7 @@ pub unsafe fn start_register_test_Regress1006600() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_Regress1006600.p());
+    rt::at_exit!(register_test_Regress1006600.p());
 }
 
 pub unsafe fn TestArrayBuffer_NewBackingStore() {
@@ -1781,13 +1895,13 @@ pub unsafe fn TestArrayBuffer_NewBackingStore() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut backing_store = __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(
+    let mut backing_store = shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(
         &mut rt::scoped(ArrayBuffer::NewBackingStore_Isolate_ptr(
             isolate,
             100,
@@ -1803,22 +1917,19 @@ pub unsafe fn TestArrayBuffer_NewBackingStore() {
         V8_Fatal,
         c"!backing_store->IsResizableByUserJavaScript()"
     );
-    let ab = ArrayBuffer::New(
-        isolate,
-        __Cr_shared_ptr_BackingStore_e6e27::__Cr_new_shared_ptr_BackingStore_ref_b2002(backing_store),
-    );
-    let _cmp = CmpEQImpl_BackingStore_ptr_8582(
+    let ab = ArrayBuffer::New(isolate, shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(backing_store));
+    let _cmp = base_CmpEQImpl_T_T_424_5d25d::<BackingStore>(
         backing_store.get(),
-        rt::scoped(
-            ArrayBufferBase::GetBackingStore(Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase),
-        )
+        rt::scoped(ArrayBufferBase::GetBackingStore(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
+        ))
         .0
         .get(),
     );
     rt::check!(_cmp, V8_Fatal, c"backing_store.get() == ab->GetBackingStore().get()");
     let _cmp = CmpEQImpl_void_ptr_void_ptr(
         BackingStore::Data(backing_store.op_arrow()),
-        ArrayBufferBase::Data(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::Data(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"backing_store->Data() == ab->Data()");
 }
@@ -1846,7 +1957,7 @@ pub unsafe fn start_register_test_ArrayBuffer_NewBackingStore() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_NewBackingStore.p());
+    rt::at_exit!(register_test_ArrayBuffer_NewBackingStore.p());
 }
 
 pub unsafe fn TestArrayBuffer_NewResizableBackingStore() {
@@ -1854,13 +1965,13 @@ pub unsafe fn TestArrayBuffer_NewResizableBackingStore() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut backing_store = __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(
+    let mut backing_store = shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(
         &mut rt::scoped(ArrayBuffer::NewResizableBackingStore(32, 1024)).0,
     );
     let _backing_store = rt::guard(&raw mut backing_store);
@@ -1872,27 +1983,24 @@ pub unsafe fn TestArrayBuffer_NewResizableBackingStore() {
     );
     let _cmp = CmpEQImpl_i32_usize(1024, BackingStore::MaxByteLength(backing_store.op_arrow()));
     rt::check!(_cmp, V8_Fatal, c"1024 == backing_store->MaxByteLength()");
-    let ab = ArrayBuffer::New(
-        isolate,
-        __Cr_shared_ptr_BackingStore_e6e27::__Cr_new_shared_ptr_BackingStore_ref_b2002(backing_store),
-    );
-    let _cmp = CmpEQImpl_BackingStore_ptr_8582(
+    let ab = ArrayBuffer::New(isolate, shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(backing_store));
+    let _cmp = base_CmpEQImpl_T_T_424_5d25d::<BackingStore>(
         backing_store.get(),
-        rt::scoped(
-            ArrayBufferBase::GetBackingStore(Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase),
-        )
+        rt::scoped(ArrayBufferBase::GetBackingStore(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
+        ))
         .0
         .get(),
     );
     rt::check!(_cmp, V8_Fatal, c"backing_store.get() == ab->GetBackingStore().get()");
     let _cmp = CmpEQImpl_void_ptr_void_ptr(
         BackingStore::Data(backing_store.op_arrow()),
-        ArrayBufferBase::Data(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::Data(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"backing_store->Data() == ab->Data()");
     let _cmp = CmpEQImpl_usize_usize(
         BackingStore::MaxByteLength(backing_store.op_arrow()),
-        ArrayBufferBase::MaxByteLength(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::MaxByteLength(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"backing_store->MaxByteLength() == ab->MaxByteLength()");
 }
@@ -1920,7 +2028,7 @@ pub unsafe fn start_register_test_ArrayBuffer_NewResizableBackingStore() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_NewResizableBackingStore.p());
+    rt::at_exit!(register_test_ArrayBuffer_NewResizableBackingStore.p());
 }
 
 pub unsafe fn TestSharedArrayBuffer_NewBackingStore() {
@@ -1928,13 +2036,13 @@ pub unsafe fn TestSharedArrayBuffer_NewBackingStore() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut backing_store = __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(
+    let mut backing_store = shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(
         &mut rt::scoped(SharedArrayBuffer::NewBackingStore_Isolate_ptr(
             isolate,
             100,
@@ -1950,14 +2058,12 @@ pub unsafe fn TestSharedArrayBuffer_NewBackingStore() {
         V8_Fatal,
         c"!backing_store->IsResizableByUserJavaScript()"
     );
-    let ab = SharedArrayBuffer::New(
-        isolate,
-        __Cr_shared_ptr_BackingStore_e6e27::__Cr_new_shared_ptr_BackingStore_ref_b2002(backing_store),
-    );
-    let _cmp = CmpEQImpl_BackingStore_ptr_8582(
+    let ab =
+        SharedArrayBuffer::New(isolate, shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(backing_store));
+    let _cmp = base_CmpEQImpl_T_T_424_5d25d::<BackingStore>(
         backing_store.get(),
         rt::scoped(ArrayBufferBase::GetBackingStore(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
         ))
         .0
         .get(),
@@ -1965,7 +2071,7 @@ pub unsafe fn TestSharedArrayBuffer_NewBackingStore() {
     rt::check!(_cmp, V8_Fatal, c"backing_store.get() == ab->GetBackingStore().get()");
     let _cmp = CmpEQImpl_void_ptr_void_ptr(
         BackingStore::Data(backing_store.op_arrow()),
-        ArrayBufferBase::Data(Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::Data(Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"backing_store->Data() == ab->Data()");
 }
@@ -1993,7 +2099,7 @@ pub unsafe fn start_register_test_SharedArrayBuffer_NewBackingStore() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedArrayBuffer_NewBackingStore.p());
+    rt::at_exit!(register_test_SharedArrayBuffer_NewBackingStore.p());
 }
 
 pub unsafe fn TestSharedArrayBuffer_NewBackingStore_Unreasonable() {
@@ -2001,8 +2107,8 @@ pub unsafe fn TestSharedArrayBuffer_NewBackingStore_Unreasonable() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -2041,7 +2147,7 @@ pub unsafe fn start_register_test_SharedArrayBuffer_NewBackingStore_Unreasonable
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedArrayBuffer_NewBackingStore_Unreasonable.p());
+    rt::at_exit!(register_test_SharedArrayBuffer_NewBackingStore_Unreasonable.p());
 }
 
 pub unsafe fn TestArrayBuffer_NewBackingStore_Unreasonable() {
@@ -2049,8 +2155,8 @@ pub unsafe fn TestArrayBuffer_NewBackingStore_Unreasonable() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -2088,7 +2194,7 @@ pub unsafe fn start_register_test_ArrayBuffer_NewBackingStore_Unreasonable() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_NewBackingStore_Unreasonable.p());
+    rt::at_exit!(register_test_ArrayBuffer_NewBackingStore_Unreasonable.p());
 }
 
 pub static backing_store_custom_data: rt::Global<*mut rt::c_void> = rt::Global::new(std::ptr::null_mut::<rt::c_void>());
@@ -2141,7 +2247,7 @@ pub unsafe fn start_register_test_ArrayBuffer_NewBackingStore_CustomDeleter() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_NewBackingStore_CustomDeleter.p());
+    rt::at_exit!(register_test_ArrayBuffer_NewBackingStore_CustomDeleter.p());
 }
 
 pub unsafe fn TestSharedArrayBuffer_NewBackingStore_CustomDeleter() {
@@ -2173,7 +2279,7 @@ pub unsafe fn start_register_test_SharedArrayBuffer_NewBackingStore_CustomDelete
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedArrayBuffer_NewBackingStore_CustomDeleter.p());
+    rt::at_exit!(register_test_SharedArrayBuffer_NewBackingStore_CustomDeleter.p());
 }
 
 pub unsafe fn TestArrayBuffer_NewBackingStore_EmptyDeleter() {
@@ -2181,8 +2287,8 @@ pub unsafe fn TestArrayBuffer_NewBackingStore_EmptyDeleter() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -2199,7 +2305,10 @@ pub unsafe fn TestArrayBuffer_NewBackingStore_EmptyDeleter() {
     let _backing_store = rt::guard(&raw mut backing_store);
     let external_memory_before =
         ExternalMemoryAccounter::GetTotalAmountOfExternalAllocatedMemoryForTesting(isolate) as usize;
-    ArrayBuffer::New(isolate, __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(&raw mut backing_store));
+    ArrayBuffer::New(
+        isolate,
+        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store),
+    );
     let external_memory_after =
         ExternalMemoryAccounter::GetTotalAmountOfExternalAllocatedMemoryForTesting(isolate) as usize;
     let _cmp = CmpGEImpl_usize_usize(external_memory_before, external_memory_after);
@@ -2221,7 +2330,7 @@ pub unsafe fn start_register_test_ArrayBuffer_NewBackingStore_EmptyDeleter() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_NewBackingStore_EmptyDeleter.p());
+    rt::at_exit!(register_test_ArrayBuffer_NewBackingStore_EmptyDeleter.p());
 }
 
 pub unsafe fn TestSharedArrayBuffer_NewBackingStore_EmptyDeleter() {
@@ -2229,8 +2338,8 @@ pub unsafe fn TestSharedArrayBuffer_NewBackingStore_EmptyDeleter() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -2247,7 +2356,10 @@ pub unsafe fn TestSharedArrayBuffer_NewBackingStore_EmptyDeleter() {
     let _backing_store = rt::guard(&raw mut backing_store);
     let external_memory_before =
         ExternalMemoryAccounter::GetTotalAmountOfExternalAllocatedMemoryForTesting(isolate) as usize;
-    SharedArrayBuffer::New(isolate, __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(&raw mut backing_store));
+    SharedArrayBuffer::New(
+        isolate,
+        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store),
+    );
     let external_memory_after =
         ExternalMemoryAccounter::GetTotalAmountOfExternalAllocatedMemoryForTesting(isolate) as usize;
     let _cmp = CmpGEImpl_usize_usize(external_memory_before, external_memory_after);
@@ -2269,7 +2381,7 @@ pub unsafe fn start_register_test_SharedArrayBuffer_NewBackingStore_EmptyDeleter
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedArrayBuffer_NewBackingStore_EmptyDeleter.p());
+    rt::at_exit!(register_test_SharedArrayBuffer_NewBackingStore_EmptyDeleter.p());
 }
 
 pub unsafe fn TestBackingStore_NotShared() {
@@ -2277,8 +2389,8 @@ pub unsafe fn TestBackingStore_NotShared() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -2287,7 +2399,7 @@ pub unsafe fn TestBackingStore_NotShared() {
     rt::check!(
         !BackingStore::IsShared(
             rt::scoped(ArrayBufferBase::GetBackingStore(
-                Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+                Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
             ))
             .0
             .op_arrow()
@@ -2339,7 +2451,7 @@ pub unsafe fn start_register_test_BackingStore_NotShared() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_BackingStore_NotShared.p());
+    rt::at_exit!(register_test_BackingStore_NotShared.p());
 }
 
 pub unsafe fn TestBackingStore_Shared() {
@@ -2347,8 +2459,8 @@ pub unsafe fn TestBackingStore_Shared() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -2357,7 +2469,7 @@ pub unsafe fn TestBackingStore_Shared() {
     rt::check!(
         BackingStore::IsShared(
             rt::scoped(ArrayBufferBase::GetBackingStore(
-                Local_SharedArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+                Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
             ))
             .0
             .op_arrow()
@@ -2409,7 +2521,7 @@ pub unsafe fn start_register_test_BackingStore_Shared() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_BackingStore_Shared.p());
+    rt::at_exit!(register_test_BackingStore_Shared.p());
 }
 
 pub unsafe fn TestArrayBuffer_NewBackingStore_NullData() {
@@ -2421,8 +2533,8 @@ pub unsafe fn TestArrayBuffer_NewBackingStore_NullData() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -2434,22 +2546,27 @@ pub unsafe fn TestArrayBuffer_NewBackingStore_NullData() {
         std::ptr::null_mut::<rt::c_void>(),
     );
     let _backing_store = rt::guard(&raw mut backing_store);
-    let buffer =
-        ArrayBuffer::New(isolate, __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(&raw mut backing_store));
+    let buffer = ArrayBuffer::New(
+        isolate,
+        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store),
+    );
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
             LocalContext::local(env),
-            Local_Value::new_String_(v8_str(c"buffer".as_ptr())),
-            Local_Value::new_ArrayBuffer(buffer)
+            Local::<Value>::new_T_373::<String_>(v8_str(c"buffer".as_ptr())),
+            Local::<Value>::new_T_373::<ArrayBuffer>(buffer)
         )),
         V8_Fatal,
         c"env->Global()->Set(env.local(), v8_str(\"buffer\"), buffer).FromJust()"
     );
     let result = CompileRunChecked(isolate, c"const view = new Int32Array(buffer);view[0] = 14;view[0];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(env.local()).FromJust()");
 }
@@ -2477,7 +2594,7 @@ pub unsafe fn start_register_test_ArrayBuffer_NewBackingStore_NullData() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_NewBackingStore_NullData.p());
+    rt::at_exit!(register_test_ArrayBuffer_NewBackingStore_NullData.p());
 }
 
 #[repr(C)]
@@ -2522,9 +2639,7 @@ impl DummyAllocator {
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: ArrayBuffer_Allocator::new(),
-            allocator_: unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
-                ArrayBuffer_Allocator::NewDefaultAllocator(),
-            ),
+            allocator_: unique_ptr_Allocator::new_165(ArrayBuffer_Allocator::NewDefaultAllocator()),
             allocation_count_: 0,
         };
         this.base.vptr = &raw const DummyAllocator_VTABLE.0.0.slots as *const rt::Table;
@@ -2535,7 +2650,7 @@ impl DummyAllocator {
     pub unsafe fn dtor(this: *mut Self) {
         let _cmp = CmpEQImpl_usize_i32(Self::allocation_count(this), 0);
         rt::check!(_cmp, V8_Fatal, c"allocation_count() == 0");
-        unique_ptr_Allocator::dtor(&raw mut (*this).allocator_);
+        unique_ptr_Allocator::__Cr_dtor_9c596(&raw mut (*this).allocator_);
         ArrayBuffer_Allocator::dtor(this as *mut ArrayBuffer_Allocator);
     }
 
@@ -2567,23 +2682,25 @@ impl DummyAllocator {
 pub unsafe fn TestBackingStore_HoldAllocatorAlive_UntilIsolateShutdown() {
     let mut allocator = make_shared_DummyAllocator_0();
     let _allocator = rt::guard(&raw mut allocator);
-    let mut allocator_weak = weak_ptr_DummyAllocator::new_DummyAllocator_0(allocator);
+    let mut allocator_weak = weak_ptr::<DummyAllocator>::new_T_1172(allocator);
     let _allocator_weak = rt::guard(&raw mut allocator_weak);
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
-    __Cr_shared_ptr_Allocator_b4011::op_assign_DummyAllocator_0(
+    shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::op_assign_466::<DummyAllocator>(
         &raw mut (*create_params).array_buffer_allocator_shared,
         allocator,
     );
     let isolate = Isolate::New(create_params);
     Isolate::Enter(isolate);
-    shared_ptr_DummyAllocator::reset(&raw mut allocator);
-    __Cr_shared_ptr_Allocator_b4011::reset(&raw mut (*create_params).array_buffer_allocator_shared);
+    shared_ptr::<DummyAllocator, *mut DummyAllocator>::reset(&raw mut allocator);
+    shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::reset(
+        &raw mut (*create_params).array_buffer_allocator_shared,
+    );
     rt::check!(!allocator_weak.expired(), V8_Fatal, c"!allocator_weak.expired()");
     let _cmp = CmpEQImpl_usize_i32(
         DummyAllocator::allocation_count(
-            rt::scoped(weak_ptr_DummyAllocator::lock(&raw const allocator_weak)).0.op_arrow(),
+            rt::scoped(weak_ptr::<DummyAllocator>::lock(&raw const allocator_weak)).0.op_arrow(),
         ),
         0,
     );
@@ -2598,8 +2715,8 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_UntilIsolateShutdown() {
             Context::New(
                 isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal_ObjectTemplate::new(),
-                MaybeLocal_Value::new(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 std::ptr::null_mut::<MicrotaskQueue>(),
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -2611,7 +2728,7 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_UntilIsolateShutdown() {
         rt::check!(!allocator_weak.expired(), V8_Fatal, c"!allocator_weak.expired()");
         let _cmp = CmpEQImpl_usize_i32(
             DummyAllocator::allocation_count(
-                rt::scoped(weak_ptr_DummyAllocator::lock(&raw const allocator_weak)).0.op_arrow(),
+                rt::scoped(weak_ptr::<DummyAllocator>::lock(&raw const allocator_weak)).0.op_arrow(),
             ),
             1,
         );
@@ -2636,34 +2753,36 @@ pub unsafe fn start_register_test_BackingStore_HoldAllocatorAlive_UntilIsolateSh
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_BackingStore_HoldAllocatorAlive_UntilIsolateShutdown.p());
+    rt::at_exit!(register_test_BackingStore_HoldAllocatorAlive_UntilIsolateShutdown.p());
 }
 
 pub unsafe fn TestBackingStore_HoldAllocatorAlive_AfterIsolateShutdown() {
     let mut allocator = make_shared_DummyAllocator_0();
     let _allocator = rt::guard(&raw mut allocator);
-    let mut allocator_weak = weak_ptr_DummyAllocator::new_DummyAllocator_0(allocator);
+    let mut allocator_weak = weak_ptr::<DummyAllocator>::new_T_1172(allocator);
     let _allocator_weak = rt::guard(&raw mut allocator_weak);
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
-    __Cr_shared_ptr_Allocator_b4011::op_assign_DummyAllocator_0(
+    shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::op_assign_466::<DummyAllocator>(
         &raw mut (*create_params).array_buffer_allocator_shared,
         allocator,
     );
     let isolate = Isolate::New(create_params);
     Isolate::Enter(isolate);
-    shared_ptr_DummyAllocator::reset(&raw mut allocator);
-    __Cr_shared_ptr_Allocator_b4011::reset(&raw mut (*create_params).array_buffer_allocator_shared);
+    shared_ptr::<DummyAllocator, *mut DummyAllocator>::reset(&raw mut allocator);
+    shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::reset(
+        &raw mut (*create_params).array_buffer_allocator_shared,
+    );
     rt::check!(!allocator_weak.expired(), V8_Fatal, c"!allocator_weak.expired()");
     let _cmp = CmpEQImpl_usize_i32(
         DummyAllocator::allocation_count(
-            rt::scoped(weak_ptr_DummyAllocator::lock(&raw const allocator_weak)).0.op_arrow(),
+            rt::scoped(weak_ptr::<DummyAllocator>::lock(&raw const allocator_weak)).0.op_arrow(),
         ),
         0,
     );
     rt::check!(_cmp, V8_Fatal, c"allocator_weak.lock()->allocation_count() == 0");
-    let mut backing_store = __Cr_shared_ptr_BackingStore_e6e27::new();
+    let mut backing_store = shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_2f63b();
     let _backing_store = rt::guard(&raw mut backing_store);
     {
         // Create an ArrayBuffer and do not garbage collect it. This should make
@@ -2675,8 +2794,8 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_AfterIsolateShutdown() {
             Context::New(
                 isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal_ObjectTemplate::new(),
-                MaybeLocal_Value::new(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 std::ptr::null_mut::<MicrotaskQueue>(),
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -2685,10 +2804,10 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_AfterIsolateShutdown() {
         );
         let _context_scope = rt::guard(context_scope);
         let ab = ArrayBuffer::New_usize(isolate, 8, backing_store_initialization_mode::kZeroInitialized);
-        __Cr_shared_ptr_BackingStore_e6e27::op_assign(
+        shared_ptr::<BackingStore, *mut BackingStore>::__Cr_op_assign_T_9eac1(
             &raw mut backing_store,
             &mut rt::scoped(ArrayBufferBase::GetBackingStore(
-                Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+                Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
             ))
             .0,
         );
@@ -2698,12 +2817,12 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_AfterIsolateShutdown() {
     rt::check!(!allocator_weak.expired(), V8_Fatal, c"!allocator_weak.expired()");
     let _cmp = CmpEQImpl_usize_i32(
         DummyAllocator::allocation_count(
-            rt::scoped(weak_ptr_DummyAllocator::lock(&raw const allocator_weak)).0.op_arrow(),
+            rt::scoped(weak_ptr::<DummyAllocator>::lock(&raw const allocator_weak)).0.op_arrow(),
         ),
         1,
     );
     rt::check!(_cmp, V8_Fatal, c"allocator_weak.lock()->allocation_count() == 1");
-    __Cr_shared_ptr_BackingStore_e6e27::reset(&raw mut backing_store);
+    shared_ptr::<BackingStore, *mut BackingStore>::reset(&raw mut backing_store);
     rt::check!(allocator_weak.expired(), V8_Fatal, c"allocator_weak.expired()");
 }
 
@@ -2721,7 +2840,7 @@ pub unsafe fn start_register_test_BackingStore_HoldAllocatorAlive_AfterIsolateSh
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_BackingStore_HoldAllocatorAlive_AfterIsolateShutdown.p());
+    rt::at_exit!(register_test_BackingStore_HoldAllocatorAlive_AfterIsolateShutdown.p());
 }
 
 #[repr(C)]
@@ -2786,7 +2905,7 @@ impl NullptrAllocator {
 
     #[inline]
     pub unsafe fn Free(this: *mut Self, data: *mut rt::c_void, length: usize) {
-        let _cmp = CmpEQImpl_void_ptr_mutrtcvoid(data, std::ptr::null_mut::<rt::c_void>());
+        let _cmp = CmpEQImpl_T_mutrtcvoid_424::<rt::c_void>(data, std::ptr::null_mut::<rt::c_void>());
         rt::check!(_cmp, V8_Fatal, c"data == nullptr");
     }
 }
@@ -2794,22 +2913,24 @@ impl NullptrAllocator {
 pub unsafe fn TestBackingStore_ReleaseAllocator_NullptrBackingStore() {
     let mut allocator = make_shared_NullptrAllocator_0();
     let _allocator = rt::guard(&raw mut allocator);
-    let mut allocator_weak = weak_ptr_NullptrAllocator::new_NullptrAllocator_0(allocator);
+    let mut allocator_weak = weak_ptr::<NullptrAllocator>::new_T_1172(allocator);
     let _allocator_weak = rt::guard(&raw mut allocator_weak);
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
-    __Cr_shared_ptr_Allocator_b4011::op_assign_NullptrAllocator_0(
+    shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::op_assign_466::<NullptrAllocator>(
         &raw mut (*create_params).array_buffer_allocator_shared,
         allocator,
     );
     let isolate = Isolate::New(create_params);
     Isolate::Enter(isolate);
-    shared_ptr_NullptrAllocator::reset(&raw mut allocator);
-    __Cr_shared_ptr_Allocator_b4011::reset(&raw mut (*create_params).array_buffer_allocator_shared);
+    shared_ptr::<NullptrAllocator, *mut NullptrAllocator>::reset(&raw mut allocator);
+    shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::reset(
+        &raw mut (*create_params).array_buffer_allocator_shared,
+    );
     rt::check!(!allocator_weak.expired(), V8_Fatal, c"!allocator_weak.expired()");
     {
-        let mut backing_store = __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(
+        let mut backing_store = shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(
             &mut rt::scoped(ArrayBuffer::NewBackingStore_Isolate_ptr(
                 isolate,
                 0,
@@ -2821,7 +2942,7 @@ pub unsafe fn TestBackingStore_ReleaseAllocator_NullptrBackingStore() {
         let _backing_store = rt::guard(&raw mut backing_store);
         // This should release a reference to the allocator, even though the
         // buffer is empty/nullptr.
-        __Cr_shared_ptr_BackingStore_e6e27::reset(&raw mut backing_store);
+        shared_ptr::<BackingStore, *mut BackingStore>::reset(&raw mut backing_store);
     }
     Isolate::Exit(isolate);
     Isolate::Dispose(isolate);
@@ -2841,7 +2962,7 @@ pub unsafe fn start_register_test_BackingStore_ReleaseAllocator_NullptrBackingSt
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_BackingStore_ReleaseAllocator_NullptrBackingStore.p());
+    rt::at_exit!(register_test_BackingStore_ReleaseAllocator_NullptrBackingStore.p());
 }
 
 pub unsafe fn TestArrayBuffer_Resizable() {
@@ -2849,17 +2970,17 @@ pub unsafe fn TestArrayBuffer_Resizable() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let rab: Local_ArrayBuffer = CompileRun(TestArrayBuffer_Resizable_rab_source.p() as *const i8).As_ArrayBuffer();
+    let rab = CompileRun(TestArrayBuffer_Resizable_rab_source.p() as *const i8).v8_As_const_432_fa655::<ArrayBuffer>();
     rt::check!(
         BackingStore::IsResizableByUserJavaScript(
             rt::scoped(ArrayBufferBase::GetBackingStore(
-                Local_ArrayBuffer::op_arrow(&raw const rab) as *mut ArrayBufferBase
+                Local::<ArrayBuffer>::op_arrow(&raw const rab) as *mut ArrayBufferBase
             ))
             .0
             .op_arrow()
@@ -2869,20 +2990,20 @@ pub unsafe fn TestArrayBuffer_Resizable() {
     );
     let _cmp = CmpEQImpl_i32_usize(
         32,
-        ArrayBufferBase::ByteLength(Local_ArrayBuffer::op_arrow(&raw const rab) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<ArrayBuffer>::op_arrow(&raw const rab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"32 == rab->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         1024,
-        ArrayBufferBase::MaxByteLength(Local_ArrayBuffer::op_arrow(&raw const rab) as *const ArrayBufferBase),
+        ArrayBufferBase::MaxByteLength(Local::<ArrayBuffer>::op_arrow(&raw const rab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == rab->MaxByteLength()");
-    let gsab: Local_SharedArrayBuffer =
-        CompileRun(TestArrayBuffer_Resizable_gsab_source.p() as *const i8).As_SharedArrayBuffer();
+    let gsab =
+        CompileRun(TestArrayBuffer_Resizable_gsab_source.p() as *const i8).v8_As_const_432_fa655::<SharedArrayBuffer>();
     rt::check!(
         BackingStore::IsResizableByUserJavaScript(
             rt::scoped(ArrayBufferBase::GetBackingStore(
-                Local_SharedArrayBuffer::op_arrow(&raw const gsab) as *mut ArrayBufferBase
+                Local::<SharedArrayBuffer>::op_arrow(&raw const gsab) as *mut ArrayBufferBase
             ))
             .0
             .op_arrow()
@@ -2892,19 +3013,19 @@ pub unsafe fn TestArrayBuffer_Resizable() {
     );
     let _cmp = CmpEQImpl_i32_usize(
         32,
-        ArrayBufferBase::ByteLength(Local_SharedArrayBuffer::op_arrow(&raw const gsab) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<SharedArrayBuffer>::op_arrow(&raw const gsab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"32 == gsab->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         1024,
-        ArrayBufferBase::MaxByteLength(Local_SharedArrayBuffer::op_arrow(&raw const gsab) as *const ArrayBufferBase),
+        ArrayBufferBase::MaxByteLength(Local::<SharedArrayBuffer>::op_arrow(&raw const gsab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"1024 == gsab->MaxByteLength()");
     let _cmp = CmpEQImpl_usize_usize(
-        ArrayBufferBase::MaxByteLength(Local_SharedArrayBuffer::op_arrow(&raw const gsab) as *const ArrayBufferBase),
+        ArrayBufferBase::MaxByteLength(Local::<SharedArrayBuffer>::op_arrow(&raw const gsab) as *const ArrayBufferBase),
         BackingStore::MaxByteLength(
             rt::scoped(ArrayBufferBase::GetBackingStore(
-                Local_SharedArrayBuffer::op_arrow(&raw const gsab) as *mut ArrayBufferBase
+                Local::<SharedArrayBuffer>::op_arrow(&raw const gsab) as *mut ArrayBufferBase
             ))
             .0
             .op_arrow(),
@@ -2926,7 +3047,7 @@ pub unsafe fn start_register_test_ArrayBuffer_Resizable() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_Resizable.p());
+    rt::at_exit!(register_test_ArrayBuffer_Resizable.p());
 }
 
 pub static TestArrayBuffer_Resizable_rab_source: rt::Const<[i8; 46]> =
@@ -2940,18 +3061,18 @@ pub unsafe fn TestArrayBuffer_FixedLength() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     // Fixed-length ArrayBuffers' byte length are equal to their max byte length.
-    let ab: Local_ArrayBuffer = CompileRun(c"new ArrayBuffer(32);".as_ptr()).As_ArrayBuffer();
+    let ab = CompileRun(c"new ArrayBuffer(32);".as_ptr()).v8_As_const_432_fa655::<ArrayBuffer>();
     rt::check!(
         !BackingStore::IsResizableByUserJavaScript(
             rt::scoped(ArrayBufferBase::GetBackingStore(
-                Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+                Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
             ))
             .0
             .op_arrow()
@@ -2961,30 +3082,30 @@ pub unsafe fn TestArrayBuffer_FixedLength() {
     );
     let _cmp = CmpEQImpl_i32_usize(
         32,
-        ArrayBufferBase::ByteLength(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"32 == ab->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         32,
-        ArrayBufferBase::MaxByteLength(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::MaxByteLength(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"32 == ab->MaxByteLength()");
     let _cmp = CmpEQImpl_usize_usize(
-        ArrayBufferBase::MaxByteLength(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::MaxByteLength(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
         BackingStore::MaxByteLength(
             rt::scoped(ArrayBufferBase::GetBackingStore(
-                Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+                Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
             ))
             .0
             .op_arrow(),
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"ab->MaxByteLength() == ab->GetBackingStore()->MaxByteLength()");
-    let sab: Local_SharedArrayBuffer = CompileRun(c"new SharedArrayBuffer(32);".as_ptr()).As_SharedArrayBuffer();
+    let sab = CompileRun(c"new SharedArrayBuffer(32);".as_ptr()).v8_As_const_432_fa655::<SharedArrayBuffer>();
     rt::check!(
         !BackingStore::IsResizableByUserJavaScript(
             rt::scoped(ArrayBufferBase::GetBackingStore(
-                Local_SharedArrayBuffer::op_arrow(&raw const sab) as *mut ArrayBufferBase
+                Local::<SharedArrayBuffer>::op_arrow(&raw const sab) as *mut ArrayBufferBase
             ))
             .0
             .op_arrow()
@@ -2994,19 +3115,19 @@ pub unsafe fn TestArrayBuffer_FixedLength() {
     );
     let _cmp = CmpEQImpl_i32_usize(
         32,
-        ArrayBufferBase::ByteLength(Local_SharedArrayBuffer::op_arrow(&raw const sab) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<SharedArrayBuffer>::op_arrow(&raw const sab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"32 == sab->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         32,
-        ArrayBufferBase::MaxByteLength(Local_SharedArrayBuffer::op_arrow(&raw const sab) as *const ArrayBufferBase),
+        ArrayBufferBase::MaxByteLength(Local::<SharedArrayBuffer>::op_arrow(&raw const sab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"32 == sab->MaxByteLength()");
     let _cmp = CmpEQImpl_usize_usize(
-        ArrayBufferBase::MaxByteLength(Local_SharedArrayBuffer::op_arrow(&raw const sab) as *const ArrayBufferBase),
+        ArrayBufferBase::MaxByteLength(Local::<SharedArrayBuffer>::op_arrow(&raw const sab) as *const ArrayBufferBase),
         BackingStore::MaxByteLength(
             rt::scoped(ArrayBufferBase::GetBackingStore(
-                Local_SharedArrayBuffer::op_arrow(&raw const sab) as *mut ArrayBufferBase
+                Local::<SharedArrayBuffer>::op_arrow(&raw const sab) as *mut ArrayBufferBase
             ))
             .0
             .op_arrow(),
@@ -3028,7 +3149,7 @@ pub unsafe fn start_register_test_ArrayBuffer_FixedLength() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_FixedLength.p());
+    rt::at_exit!(register_test_ArrayBuffer_FixedLength.p());
 }
 
 pub unsafe fn TestArrayBuffer_DataApiWithEmptyExternal() {
@@ -3036,8 +3157,8 @@ pub unsafe fn TestArrayBuffer_DataApiWithEmptyExternal() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3046,19 +3167,19 @@ pub unsafe fn TestArrayBuffer_DataApiWithEmptyExternal() {
     let empty_buffer_ptr = EmptyBackingStoreBuffer();
     let _cmp = CmpEQImpl_void_ptr_void_ptr(
         empty_buffer_ptr,
-        ArrayBufferBase::Data(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::Data(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"empty_buffer_ptr == ab->Data()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferBase::ByteLength(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == ab->ByteLength()");
     let _cmp = CmpEQImpl_void_ptr_void_ptr(
         empty_buffer_ptr,
         BackingStore::Data(
             rt::scoped(ArrayBufferBase::GetBackingStore(
-                Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+                Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
             ))
             .0
             .op_arrow(),
@@ -3067,12 +3188,12 @@ pub unsafe fn TestArrayBuffer_DataApiWithEmptyExternal() {
     rt::check!(_cmp, V8_Fatal, c"empty_buffer_ptr == ab->GetBackingStore()->Data()");
     let _cmp = CmpEQImpl_void_ptr_void_ptr(
         empty_buffer_ptr,
-        ArrayBufferBase::Data(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::Data(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"empty_buffer_ptr == ab->Data()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferBase::ByteLength(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == ab->ByteLength()");
     let this_1 = CcTest::array_buffer_allocator();
@@ -3080,16 +3201,18 @@ pub unsafe fn TestArrayBuffer_DataApiWithEmptyExternal() {
     let mut backing_store =
         ArrayBuffer::NewBackingStore(buffer, 0, Some(BackingStore::EmptyDeleter), std::ptr::null_mut::<rt::c_void>());
     let _backing_store = rt::guard(&raw mut backing_store);
-    let ab2 =
-        ArrayBuffer::New(isolate, __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(&raw mut backing_store));
+    let ab2 = ArrayBuffer::New(
+        isolate,
+        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store),
+    );
     let _cmp = CmpEQImpl_void_ptr_void_ptr(
         buffer,
-        ArrayBufferBase::Data(Local_ArrayBuffer::op_arrow(&raw const ab2) as *const ArrayBufferBase),
+        ArrayBufferBase::Data(Local::<ArrayBuffer>::op_arrow(&raw const ab2) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"buffer == ab2->Data()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferBase::ByteLength(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::ByteLength(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == ab->ByteLength()");
 }
@@ -3117,7 +3240,7 @@ pub unsafe fn start_register_test_ArrayBuffer_DataApiWithEmptyExternal() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_DataApiWithEmptyExternal.p());
+    rt::at_exit!(register_test_ArrayBuffer_DataApiWithEmptyExternal.p());
 }
 
 pub unsafe fn TestArrayBufferViewGetContent(source: *const i8, expected: *mut rt::c_void) {
@@ -3125,28 +3248,28 @@ pub unsafe fn TestArrayBufferViewGetContent(source: *const i8, expected: *mut rt
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let view = Local_ArrayBufferView::Cast_Value(CompileRun(source));
-    rt::local!(buffer, [u8; 64]);
-    let mut storage = span_u8::new_64(buffer);
-    storage = ArrayBufferView::GetContents(Local_ArrayBufferView::op_arrow(&raw const view), storage);
+    let view = Local::<ArrayBufferView>::v8_Cast_T_416_d5435::<Value>(CompileRun(source));
+    rt::local!(buffer, [u8; JSTypedArray::kMaxSizeInHeap]);
+    let mut storage = __Cr_span_af3c9::<u8, *mut u8>::__Cr_new_T_452_e3f5f::<64>(buffer);
+    storage = ArrayBufferView::GetContents(Local::<ArrayBufferView>::op_arrow(&raw const view), storage);
     let _cmp = CmpEQImpl_usize_usize(
-        ArrayBufferView::ByteLength(Local_ArrayBufferView::op_arrow(&raw const view)),
+        ArrayBufferView::ByteLength(Local::<ArrayBufferView>::op_arrow(&raw const view)),
         storage.size(),
     );
     rt::check!(_cmp, V8_Fatal, c"view->ByteLength() == storage.size()");
     if !expected.is_null() {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             rt::memcmp(
                 storage.data() as *const rt::c_void,
                 expected,
-                ArrayBufferView::ByteLength(Local_ArrayBufferView::op_arrow(&raw const view)),
+                ArrayBufferView::ByteLength(Local::<ArrayBufferView>::op_arrow(&raw const view)),
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == memcmp(storage.data(), expected, view->ByteLength())");
@@ -3175,7 +3298,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsSmallUint8() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsSmallUint8.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsSmallUint8.p());
 }
 
 pub unsafe fn TestArrayBufferView_GetContentsLargeUint8() {
@@ -3201,7 +3324,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsLargeUint8() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsLargeUint8.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsLargeUint8.p());
 }
 
 pub unsafe fn TestArrayBufferView_GetContentsUint8View() {
@@ -3223,7 +3346,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsUint8View() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsUint8View.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsUint8View.p());
 }
 
 pub unsafe fn TestArrayBufferView_GetContentsSmallUint32() {
@@ -3245,7 +3368,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsSmallUint32() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsSmallUint32.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsSmallUint32.p());
 }
 
 pub unsafe fn TestArrayBufferView_GetContentsLargeUint16() {
@@ -3271,7 +3394,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsLargeUint16() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsLargeUint16.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsLargeUint16.p());
 }
 
 pub unsafe fn TestArrayBufferView_GetContentsUint16View() {
@@ -3293,7 +3416,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsUint16View() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsUint16View.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsUint16View.p());
 }
 
 pub unsafe fn TestArrayBufferView_GetContentsSmallDataView() {
@@ -3316,7 +3439,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsSmallDataView() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsSmallDataView.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsSmallDataView.p());
 }
 
 pub unsafe fn TestArrayBufferView_GetContentsLargeDataView() {
@@ -3343,7 +3466,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsLargeDataView() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsLargeDataView.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsLargeDataView.p());
 }
 
 pub unsafe fn TestArrayBufferView_GetContentsDataViewWithOffset() {
@@ -3365,7 +3488,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsDataViewWithOffset(
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsDataViewWithOffset.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsDataViewWithOffset.p());
 }
 
 pub unsafe fn TestArrayBufferView_GetContentsSmallResizableDataView() {
@@ -3387,7 +3510,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsSmallResizableDataV
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsSmallResizableDataView.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsSmallResizableDataView.p());
 }
 
 pub unsafe fn TestArrayBufferView_GetContentsResizableTypedArray() {
@@ -3409,7 +3532,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsResizableTypedArray
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsResizableTypedArray.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsResizableTypedArray.p());
 }
 
 pub unsafe fn TestArrayBufferView_GetContentsLargeResizableDataView() {
@@ -3434,7 +3557,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsLargeResizableDataV
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsLargeResizableDataView.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsLargeResizableDataView.p());
 }
 
 pub unsafe fn TestArrayBufferView_GetContentsResizableDataViewWithOffset() {
@@ -3457,7 +3580,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsResizableDataViewWi
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsResizableDataViewWithOffset.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsResizableDataViewWithOffset.p());
 }
 
 pub unsafe fn TestArrayBufferView_GetContentsDetached() {
@@ -3478,7 +3601,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsDetached() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsDetached.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsDetached.p());
 }
 
 pub unsafe fn TestArrayBufferView_GetContentsOutOfBounds() {
@@ -3501,7 +3624,7 @@ pub unsafe fn start_register_test_ArrayBufferView_GetContentsOutOfBounds() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferView_GetContentsOutOfBounds.p());
+    rt::at_exit!(register_test_ArrayBufferView_GetContentsOutOfBounds.p());
 }
 
 pub unsafe fn TestArrayBuffer_ImmutableBackingStore() {
@@ -3509,8 +3632,8 @@ pub unsafe fn TestArrayBuffer_ImmutableBackingStore() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3526,18 +3649,21 @@ pub unsafe fn TestArrayBuffer_ImmutableBackingStore() {
     let i_backing_store = backing_store.get() as *mut crate::src::objects::backing_store::BackingStore;
     crate::src::objects::backing_store::BackingStore::set_is_immutable(i_backing_store, true);
     rt::check!(
-        *ImmutableFlag::to_bool_ref(&crate::src::objects::backing_store::BackingStore::is_immutable(i_backing_store)),
+        *StrongAlias::<ImmutableFlagTag, bool>::to_bool_ref(
+            &crate::src::objects::backing_store::BackingStore::is_immutable(i_backing_store)
+        ),
         V8_Fatal,
         c"i_backing_store->is_immutable()"
     );
-    let mut shared_backing_store = __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(&raw mut backing_store);
+    let mut shared_backing_store =
+        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store);
     let _shared_backing_store = rt::guard(&raw mut shared_backing_store);
     let ab = ArrayBuffer::New(
         isolate,
-        __Cr_shared_ptr_BackingStore_e6e27::__Cr_new_shared_ptr_BackingStore_ref_b2002(shared_backing_store),
+        shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(shared_backing_store),
     );
     rt::check!(
-        ArrayBufferBase::IsImmutable(Local_ArrayBuffer::op_arrow(&raw const ab) as *const ArrayBufferBase),
+        ArrayBufferBase::IsImmutable(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
         V8_Fatal,
         c"ab->IsImmutable()"
     );
@@ -3556,7 +3682,7 @@ pub unsafe fn start_register_test_ArrayBuffer_ImmutableBackingStore() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_ImmutableBackingStore.p());
+    rt::at_exit!(register_test_ArrayBuffer_ImmutableBackingStore.p());
 }
 
 pub unsafe fn TestArrayBuffer_CopyArrayBufferBytes() {
@@ -3564,8 +3690,8 @@ pub unsafe fn TestArrayBuffer_CopyArrayBufferBytes() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3573,22 +3699,22 @@ pub unsafe fn TestArrayBuffer_CopyArrayBufferBytes() {
     let ab1 = ArrayBuffer::New_usize(isolate, 6, backing_store_initialization_mode::kZeroInitialized);
     let ab2 = ArrayBuffer::New_usize(isolate, 4, backing_store_initialization_mode::kZeroInitialized);
     rt::memcpy_inline(
-        ArrayBufferBase::Data(Local_ArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase),
+        ArrayBufferBase::Data(Local::<ArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase),
         c"123456".as_ptr() as *const rt::c_void,
         6usize,
     );
     rt::memcpy_inline(
-        ArrayBufferBase::Data(Local_ArrayBuffer::op_arrow(&raw const ab2) as *const ArrayBufferBase),
+        ArrayBufferBase::Data(Local::<ArrayBuffer>::op_arrow(&raw const ab2) as *const ArrayBufferBase),
         c"ABCD".as_ptr() as *const rt::c_void,
         4usize,
     );
     let _cmp = CmpEQImpl_i32_usize(
         0,
         ArrayBufferBase::CopyArrayBufferBytes(
-            Local_ArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase,
+            Local::<ArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase,
             0,
             0,
-            Local_ArrayBufferBase::new_ArrayBuffer(ab2),
+            Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab2),
             0,
         ),
     );
@@ -3596,10 +3722,10 @@ pub unsafe fn TestArrayBuffer_CopyArrayBufferBytes() {
     let _cmp = CmpEQImpl_i32_usize(
         0,
         ArrayBufferBase::CopyArrayBufferBytes(
-            Local_ArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase,
+            Local::<ArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase,
             6,
             0,
-            Local_ArrayBufferBase::new_ArrayBuffer(ab2),
+            Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab2),
             6,
         ),
     );
@@ -3607,18 +3733,18 @@ pub unsafe fn TestArrayBuffer_CopyArrayBufferBytes() {
     let _cmp = CmpEQImpl_i32_usize(
         0,
         ArrayBufferBase::CopyArrayBufferBytes(
-            Local_ArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase,
+            Local::<ArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase,
             0,
             4,
-            Local_ArrayBufferBase::new_ArrayBuffer(ab2),
+            Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab2),
             6,
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == ab1->CopyArrayBufferBytes(0, 4, ab2, 6)");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
         rt::memcmp(
-            ArrayBufferBase::Data(Local_ArrayBuffer::op_arrow(&raw const ab2) as *const ArrayBufferBase),
+            ArrayBufferBase::Data(Local::<ArrayBuffer>::op_arrow(&raw const ab2) as *const ArrayBufferBase),
             c"ABCD".as_ptr() as *const rt::c_void,
             4usize,
         ),
@@ -3627,18 +3753,18 @@ pub unsafe fn TestArrayBuffer_CopyArrayBufferBytes() {
     let _cmp = CmpEQImpl_i32_usize(
         4,
         ArrayBufferBase::CopyArrayBufferBytes(
-            Local_ArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase,
+            Local::<ArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase,
             0,
             6,
-            Local_ArrayBufferBase::new_ArrayBuffer(ab2),
+            Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab2),
             0,
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"4 == ab1->CopyArrayBufferBytes(0, 6, ab2, 0)");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
         rt::memcmp(
-            ArrayBufferBase::Data(Local_ArrayBuffer::op_arrow(&raw const ab2) as *const ArrayBufferBase),
+            ArrayBufferBase::Data(Local::<ArrayBuffer>::op_arrow(&raw const ab2) as *const ArrayBufferBase),
             c"1234".as_ptr() as *const rt::c_void,
             4usize,
         ),
@@ -3647,31 +3773,31 @@ pub unsafe fn TestArrayBuffer_CopyArrayBufferBytes() {
     let _cmp = CmpEQImpl_i32_usize(
         2,
         ArrayBufferBase::CopyArrayBufferBytes(
-            Local_ArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase,
+            Local::<ArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase,
             0,
             6,
-            Local_ArrayBufferBase::new_ArrayBuffer(ab2),
+            Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab2),
             2,
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == ab1->CopyArrayBufferBytes(0, 6, ab2, 2)");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
         rt::memcmp(
-            ArrayBufferBase::Data(Local_ArrayBuffer::op_arrow(&raw const ab2) as *const ArrayBufferBase),
+            ArrayBufferBase::Data(Local::<ArrayBuffer>::op_arrow(&raw const ab2) as *const ArrayBufferBase),
             c"1212".as_ptr() as *const rt::c_void,
             4usize,
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == std::memcmp(ab2->Data(), \"1212\", 4)");
-    ArrayBuffer::Detach_Local_Value(Local_ArrayBuffer::op_arrow(&raw const ab2), Local_Value::new()).Check();
+    ArrayBuffer::Detach_Local_Value(Local::<ArrayBuffer>::op_arrow(&raw const ab2), Local::<Value>::new()).Check();
     let _cmp = CmpEQImpl_i32_usize(
         0,
         ArrayBufferBase::CopyArrayBufferBytes(
-            Local_ArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase,
+            Local::<ArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase,
             0,
             6,
-            Local_ArrayBufferBase::new_ArrayBuffer(ab2),
+            Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab2),
             0,
         ),
     );
@@ -3687,28 +3813,31 @@ pub unsafe fn TestArrayBuffer_CopyArrayBufferBytes() {
     let i_backing_store = backing_store.get() as *mut crate::src::objects::backing_store::BackingStore;
     crate::src::objects::backing_store::BackingStore::set_is_immutable(i_backing_store, true);
     rt::check!(
-        *ImmutableFlag::to_bool_ref(&crate::src::objects::backing_store::BackingStore::is_immutable(i_backing_store)),
+        *StrongAlias::<ImmutableFlagTag, bool>::to_bool_ref(
+            &crate::src::objects::backing_store::BackingStore::is_immutable(i_backing_store)
+        ),
         V8_Fatal,
         c"i_backing_store->is_immutable()"
     );
-    let mut shared_backing_store = __Cr_shared_ptr_BackingStore_e6e27::new_BackingStore_1b9f(&raw mut backing_store);
+    let mut shared_backing_store =
+        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store);
     let _shared_backing_store = rt::guard(&raw mut shared_backing_store);
     let ab3 = ArrayBuffer::New(
         isolate,
-        __Cr_shared_ptr_BackingStore_e6e27::__Cr_new_shared_ptr_BackingStore_ref_b2002(shared_backing_store),
+        shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(shared_backing_store),
     );
     rt::check!(
-        ArrayBufferBase::IsImmutable(Local_ArrayBuffer::op_arrow(&raw const ab3) as *const ArrayBufferBase),
+        ArrayBufferBase::IsImmutable(Local::<ArrayBuffer>::op_arrow(&raw const ab3) as *const ArrayBufferBase),
         V8_Fatal,
         c"ab3->IsImmutable()"
     );
     let _cmp = CmpEQImpl_i32_usize(
         0,
         ArrayBufferBase::CopyArrayBufferBytes(
-            Local_ArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase,
+            Local::<ArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase,
             0,
             6,
-            Local_ArrayBufferBase::new_ArrayBuffer(ab3),
+            Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab3),
             0,
         ),
     );
@@ -3728,7 +3857,7 @@ pub unsafe fn start_register_test_ArrayBuffer_CopyArrayBufferBytes() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_CopyArrayBufferBytes.p());
+    rt::at_exit!(register_test_ArrayBuffer_CopyArrayBufferBytes.p());
 }
 
 pub unsafe fn TestSharedArrayBuffer_CopyArrayBufferBytes() {
@@ -3736,8 +3865,8 @@ pub unsafe fn TestSharedArrayBuffer_CopyArrayBufferBytes() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3745,22 +3874,22 @@ pub unsafe fn TestSharedArrayBuffer_CopyArrayBufferBytes() {
     let ab1 = SharedArrayBuffer::New_usize(isolate, 6, backing_store_initialization_mode::kZeroInitialized);
     let ab2 = SharedArrayBuffer::New_usize(isolate, 4, backing_store_initialization_mode::kZeroInitialized);
     rt::memcpy_inline(
-        ArrayBufferBase::Data(Local_SharedArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase),
+        ArrayBufferBase::Data(Local::<SharedArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase),
         c"123456".as_ptr() as *const rt::c_void,
         6usize,
     );
     rt::memcpy_inline(
-        ArrayBufferBase::Data(Local_SharedArrayBuffer::op_arrow(&raw const ab2) as *const ArrayBufferBase),
+        ArrayBufferBase::Data(Local::<SharedArrayBuffer>::op_arrow(&raw const ab2) as *const ArrayBufferBase),
         c"ABCD".as_ptr() as *const rt::c_void,
         4usize,
     );
     let _cmp = CmpEQImpl_i32_usize(
         0,
         ArrayBufferBase::CopyArrayBufferBytes(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase,
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase,
             0,
             0,
-            Local_ArrayBufferBase::new_SharedArrayBuffer(ab2),
+            Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab2),
             0,
         ),
     );
@@ -3768,10 +3897,10 @@ pub unsafe fn TestSharedArrayBuffer_CopyArrayBufferBytes() {
     let _cmp = CmpEQImpl_i32_usize(
         0,
         ArrayBufferBase::CopyArrayBufferBytes(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase,
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase,
             6,
             0,
-            Local_ArrayBufferBase::new_SharedArrayBuffer(ab2),
+            Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab2),
             6,
         ),
     );
@@ -3779,18 +3908,18 @@ pub unsafe fn TestSharedArrayBuffer_CopyArrayBufferBytes() {
     let _cmp = CmpEQImpl_i32_usize(
         0,
         ArrayBufferBase::CopyArrayBufferBytes(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase,
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase,
             0,
             4,
-            Local_ArrayBufferBase::new_SharedArrayBuffer(ab2),
+            Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab2),
             6,
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == ab1->CopyArrayBufferBytes(0, 4, ab2, 6)");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
         rt::memcmp(
-            ArrayBufferBase::Data(Local_SharedArrayBuffer::op_arrow(&raw const ab2) as *const ArrayBufferBase),
+            ArrayBufferBase::Data(Local::<SharedArrayBuffer>::op_arrow(&raw const ab2) as *const ArrayBufferBase),
             c"ABCD".as_ptr() as *const rt::c_void,
             4usize,
         ),
@@ -3799,18 +3928,18 @@ pub unsafe fn TestSharedArrayBuffer_CopyArrayBufferBytes() {
     let _cmp = CmpEQImpl_i32_usize(
         4,
         ArrayBufferBase::CopyArrayBufferBytes(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase,
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase,
             0,
             6,
-            Local_ArrayBufferBase::new_SharedArrayBuffer(ab2),
+            Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab2),
             0,
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"4 == ab1->CopyArrayBufferBytes(0, 6, ab2, 0)");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
         rt::memcmp(
-            ArrayBufferBase::Data(Local_SharedArrayBuffer::op_arrow(&raw const ab2) as *const ArrayBufferBase),
+            ArrayBufferBase::Data(Local::<SharedArrayBuffer>::op_arrow(&raw const ab2) as *const ArrayBufferBase),
             c"1234".as_ptr() as *const rt::c_void,
             4usize,
         ),
@@ -3819,18 +3948,18 @@ pub unsafe fn TestSharedArrayBuffer_CopyArrayBufferBytes() {
     let _cmp = CmpEQImpl_i32_usize(
         2,
         ArrayBufferBase::CopyArrayBufferBytes(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab1) as *const ArrayBufferBase,
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab1) as *const ArrayBufferBase,
             0,
             6,
-            Local_ArrayBufferBase::new_SharedArrayBuffer(ab2),
+            Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab2),
             2,
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == ab1->CopyArrayBufferBytes(0, 6, ab2, 2)");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
         rt::memcmp(
-            ArrayBufferBase::Data(Local_SharedArrayBuffer::op_arrow(&raw const ab2) as *const ArrayBufferBase),
+            ArrayBufferBase::Data(Local::<SharedArrayBuffer>::op_arrow(&raw const ab2) as *const ArrayBufferBase),
             c"1212".as_ptr() as *const rt::c_void,
             4usize,
         ),
@@ -3851,7 +3980,7 @@ pub unsafe fn start_register_test_SharedArrayBuffer_CopyArrayBufferBytes() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedArrayBuffer_CopyArrayBufferBytes.p());
+    rt::at_exit!(register_test_SharedArrayBuffer_CopyArrayBufferBytes.p());
 }
 
 pub unsafe fn TestArrayBuffer_DetachCallback_NonWrapped() {
@@ -3859,8 +3988,8 @@ pub unsafe fn TestArrayBuffer_DetachCallback_NonWrapped() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3873,7 +4002,8 @@ pub unsafe fn TestArrayBuffer_DetachCallback_NonWrapped() {
         }),
     );
     let unwrapped_ab = ArrayBuffer::New_usize(isolate, 16, backing_store_initialization_mode::kZeroInitialized);
-    ArrayBuffer::Detach_Local_Value(Local_ArrayBuffer::op_arrow(&raw const unwrapped_ab), Local_Value::new()).Check();
+    ArrayBuffer::Detach_Local_Value(Local::<ArrayBuffer>::op_arrow(&raw const unwrapped_ab), Local::<Value>::new())
+        .Check();
     Isolate::SetArrayBufferDetachCallback(isolate, None);
 }
 
@@ -3890,7 +4020,7 @@ pub unsafe fn start_register_test_ArrayBuffer_DetachCallback_NonWrapped() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_DetachCallback_NonWrapped.p());
+    rt::at_exit!(register_test_ArrayBuffer_DetachCallback_NonWrapped.p());
 }
 
 #[repr(C)]
@@ -3901,7 +4031,7 @@ pub struct TestArrayBuffer_DetachCallback_NonWrapped_Lambda {
 
 impl TestArrayBuffer_DetachCallback_NonWrapped_Lambda {
     #[inline]
-    pub unsafe fn __invoke(p1: *mut Isolate, p2: Local_ArrayBuffer) { Self::call(std::ptr::null::<Self>(), p1, p2); }
+    pub unsafe fn __invoke(p1: *mut Isolate, p2: Local<ArrayBuffer>) { Self::call(std::ptr::null::<Self>(), p1, p2); }
 
     pub unsafe fn __invoke_plain(p0: *mut Isolate, p1: usize) { Self::__invoke(p0, rt::same_bytes(p1)) }
 
@@ -3909,7 +4039,7 @@ impl TestArrayBuffer_DetachCallback_NonWrapped_Lambda {
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut Isolate, usize)> { Some(Self::__invoke_plain) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *mut Isolate, p2: Local_ArrayBuffer) {
+    pub unsafe fn call(this: *const Self, p1: *mut Isolate, p2: Local<ArrayBuffer>) {
         V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"false".as_ptr()))
     }
 }
@@ -3919,8 +4049,8 @@ pub unsafe fn TestArrayBuffer_DetachCallback_Wrapped() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3934,14 +4064,20 @@ pub unsafe fn TestArrayBuffer_DetachCallback_Wrapped() {
     // Detaching a wrapped ArrayBuffer should trigger the callback once.
     let wrapped_ab = ArrayBuffer::New_usize(isolate, 16, backing_store_initialization_mode::kZeroInitialized);
     let wrapper = MakeGarbageCollected_Wrapper(CppHeap::GetAllocationHandle(Isolate::GetCppHeap(isolate)));
-    Object::Wrap_28416(isolate, &Local_Object::new_ArrayBuffer(wrapped_ab), wrapper as *mut Object_Wrappable);
-    ArrayBuffer::Detach_Local_Value(Local_ArrayBuffer::op_arrow(&raw const wrapped_ab), Local_Value::new()).Check();
-    let _cmp = CmpEQImpl_i32_i32(1, (*wrapper).detach_count);
+    Object::Wrap_Local_Object_ref::<28416>(
+        isolate,
+        &Local::<Object>::new_T_373::<ArrayBuffer>(wrapped_ab),
+        wrapper as *mut Object_Wrappable,
+    );
+    ArrayBuffer::Detach_Local_Value(Local::<ArrayBuffer>::op_arrow(&raw const wrapped_ab), Local::<Value>::new())
+        .Check();
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*wrapper).detach_count);
     rt::check!(_cmp, V8_Fatal, c"1 == wrapper->detach_count");
     // Detaching an already detached ArrayBuffer should not trigger the callback
     // again.
-    ArrayBuffer::Detach_Local_Value(Local_ArrayBuffer::op_arrow(&raw const wrapped_ab), Local_Value::new()).Check();
-    let _cmp = CmpEQImpl_i32_i32(1, (*wrapper).detach_count);
+    ArrayBuffer::Detach_Local_Value(Local::<ArrayBuffer>::op_arrow(&raw const wrapped_ab), Local::<Value>::new())
+        .Check();
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*wrapper).detach_count);
     rt::check!(_cmp, V8_Fatal, c"1 == wrapper->detach_count");
     Isolate::SetArrayBufferDetachCallback(isolate, None);
 }
@@ -3959,7 +4095,7 @@ pub unsafe fn start_register_test_ArrayBuffer_DetachCallback_Wrapped() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBuffer_DetachCallback_Wrapped.p());
+    rt::at_exit!(register_test_ArrayBuffer_DetachCallback_Wrapped.p());
 }
 
 impl TestArrayBuffer_DetachCallback_Wrapped_Wrapper {
@@ -4002,7 +4138,7 @@ pub static TestArrayBuffer_DetachCallback_Wrapped_Wrapper_VTABLE: rt::Const<(
         destroy: TestArrayBuffer_DetachCallback_Wrapped_Wrapper::dtor,
         delete: |p0| unsafe {
             TestArrayBuffer_DetachCallback_Wrapped_Wrapper::dtor(p0);
-            GarbageCollected_Wrappable::op_delete(p0 as *mut rt::c_void);
+            GarbageCollected::<Object_Wrappable>::op_delete(p0 as *mut rt::c_void);
         },
         GetHumanReadableName: |p0| unsafe { Object_Wrappable::GetHumanReadableName(p0 as *const Object_Wrappable) },
         GetWrapperTypeInfo: |p0| unsafe { Object_Wrappable::GetWrapperTypeInfo(p0 as *const Object_Wrappable) },
@@ -4023,7 +4159,7 @@ pub struct TestArrayBuffer_DetachCallback_Wrapped_Lambda {
 
 impl TestArrayBuffer_DetachCallback_Wrapped_Lambda {
     #[inline]
-    pub unsafe fn __invoke(isolate: *mut Isolate, buffer: Local_ArrayBuffer) {
+    pub unsafe fn __invoke(isolate: *mut Isolate, buffer: Local<ArrayBuffer>) {
         Self::call(std::ptr::null::<Self>(), isolate, buffer);
     }
 
@@ -4033,8 +4169,11 @@ impl TestArrayBuffer_DetachCallback_Wrapped_Lambda {
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut Isolate, usize)> { Some(Self::__invoke_plain) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, isolate: *mut Isolate, buffer: Local_ArrayBuffer) {
-        let wrapper = Object::Unwrap_28416_Wrapper(isolate, &Local_Object::new_ArrayBuffer(buffer));
+    pub unsafe fn call(this: *const Self, isolate: *mut Isolate, buffer: Local<ArrayBuffer>) {
+        let wrapper = Object::Unwrap::<TestArrayBuffer_DetachCallback_Wrapped_Wrapper, 28416>(
+            isolate,
+            &Local::<Object>::new_T_373::<ArrayBuffer>(buffer),
+        );
         rt::check!(!wrapper.is_null(), V8_Fatal, c"(wrapper) != nullptr");
         (*wrapper).detach_count = (*wrapper).detach_count.wrapping_add(1);
     }
@@ -4045,181 +4184,189 @@ pub unsafe fn TestArrayBufferBase_Methods() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let ab = Local_ArrayBufferBase::new_ArrayBuffer(ArrayBuffer::New_usize(
+    let ab = Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ArrayBuffer::New_usize(
         isolate,
         8,
         backing_store_initialization_mode::kZeroInitialized,
     ));
-    let sab = Local_ArrayBufferBase::new_SharedArrayBuffer(SharedArrayBuffer::New_usize(
+    let sab = Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(SharedArrayBuffer::New_usize(
         isolate,
         8,
         backing_store_initialization_mode::kZeroInitialized,
     ));
     rt::check!(
-        Value::IsArrayBufferBase(Local_ArrayBufferBase::op_arrow(&raw const ab) as *const Value),
+        Value::IsArrayBufferBase(Local::<ArrayBufferBase>::op_arrow(&raw const ab) as *const Value),
         V8_Fatal,
         c"ab->IsArrayBufferBase()"
     );
     rt::check!(
-        Value::IsArrayBuffer(Local_ArrayBufferBase::op_arrow(&raw const ab) as *const Value),
+        Value::IsArrayBuffer(Local::<ArrayBufferBase>::op_arrow(&raw const ab) as *const Value),
         V8_Fatal,
         c"ab->IsArrayBuffer()"
     );
     rt::check!(
-        !Value::IsSharedArrayBuffer(Local_ArrayBufferBase::op_arrow(&raw const ab) as *const Value),
+        !Value::IsSharedArrayBuffer(Local::<ArrayBufferBase>::op_arrow(&raw const ab) as *const Value),
         V8_Fatal,
         c"!ab->IsSharedArrayBuffer()"
     );
     rt::check!(
-        !ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&raw const ab)),
+        !ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&raw const ab)),
         V8_Fatal,
         c"!ab->IsShared()"
     );
     rt::check!(
-        ArrayBufferBase::IsDetachable(Local_ArrayBufferBase::op_arrow(&raw const ab)),
+        ArrayBufferBase::IsDetachable(Local::<ArrayBufferBase>::op_arrow(&raw const ab)),
         V8_Fatal,
         c"ab->IsDetachable()"
     );
     rt::check!(
-        !ArrayBufferBase::WasDetached(Local_ArrayBufferBase::op_arrow(&raw const ab)),
+        !ArrayBufferBase::WasDetached(Local::<ArrayBufferBase>::op_arrow(&raw const ab)),
         V8_Fatal,
         c"!ab->WasDetached()"
     );
     rt::check!(
-        !ArrayBufferBase::IsImmutable(Local_ArrayBufferBase::op_arrow(&raw const ab)),
+        !ArrayBufferBase::IsImmutable(Local::<ArrayBufferBase>::op_arrow(&raw const ab)),
         V8_Fatal,
         c"!ab->IsImmutable()"
     );
     rt::check!(
-        !ArrayBufferBase::IsResizableByUserJavaScript(Local_ArrayBufferBase::op_arrow(&raw const ab)),
+        !ArrayBufferBase::IsResizableByUserJavaScript(Local::<ArrayBufferBase>::op_arrow(&raw const ab)),
         V8_Fatal,
         c"!ab->IsResizableByUserJavaScript()"
     );
-    let _cmp = CmpEQImpl_u32_usize(8, ArrayBufferBase::ByteLength(Local_ArrayBufferBase::op_arrow(&raw const ab)));
+    let _cmp = CmpEQImpl_usize(8, ArrayBufferBase::ByteLength(Local::<ArrayBufferBase>::op_arrow(&raw const ab)));
     rt::check!(_cmp, V8_Fatal, c"8u == ab->ByteLength()");
-    let _cmp = CmpEQImpl_u32_usize(8, ArrayBufferBase::MaxByteLength(Local_ArrayBufferBase::op_arrow(&raw const ab)));
+    let _cmp = CmpEQImpl_usize(8, ArrayBufferBase::MaxByteLength(Local::<ArrayBufferBase>::op_arrow(&raw const ab)));
     rt::check!(_cmp, V8_Fatal, c"8u == ab->MaxByteLength()");
     rt::check!(
-        Value::IsArrayBufferBase(Local_ArrayBufferBase::op_arrow(&raw const sab) as *const Value),
+        Value::IsArrayBufferBase(Local::<ArrayBufferBase>::op_arrow(&raw const sab) as *const Value),
         V8_Fatal,
         c"sab->IsArrayBufferBase()"
     );
     rt::check!(
-        !Value::IsArrayBuffer(Local_ArrayBufferBase::op_arrow(&raw const sab) as *const Value),
+        !Value::IsArrayBuffer(Local::<ArrayBufferBase>::op_arrow(&raw const sab) as *const Value),
         V8_Fatal,
         c"!sab->IsArrayBuffer()"
     );
     rt::check!(
-        Value::IsSharedArrayBuffer(Local_ArrayBufferBase::op_arrow(&raw const sab) as *const Value),
+        Value::IsSharedArrayBuffer(Local::<ArrayBufferBase>::op_arrow(&raw const sab) as *const Value),
         V8_Fatal,
         c"sab->IsSharedArrayBuffer()"
     );
     rt::check!(
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&raw const sab)),
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&raw const sab)),
         V8_Fatal,
         c"sab->IsShared()"
     );
     rt::check!(
-        !ArrayBufferBase::IsDetachable(Local_ArrayBufferBase::op_arrow(&raw const sab)),
+        !ArrayBufferBase::IsDetachable(Local::<ArrayBufferBase>::op_arrow(&raw const sab)),
         V8_Fatal,
         c"!sab->IsDetachable()"
     );
     rt::check!(
-        !ArrayBufferBase::WasDetached(Local_ArrayBufferBase::op_arrow(&raw const sab)),
+        !ArrayBufferBase::WasDetached(Local::<ArrayBufferBase>::op_arrow(&raw const sab)),
         V8_Fatal,
         c"!sab->WasDetached()"
     );
     rt::check!(
-        !ArrayBufferBase::IsImmutable(Local_ArrayBufferBase::op_arrow(&raw const sab)),
+        !ArrayBufferBase::IsImmutable(Local::<ArrayBufferBase>::op_arrow(&raw const sab)),
         V8_Fatal,
         c"!sab->IsImmutable()"
     );
     rt::check!(
-        !ArrayBufferBase::IsResizableByUserJavaScript(Local_ArrayBufferBase::op_arrow(&raw const sab)),
+        !ArrayBufferBase::IsResizableByUserJavaScript(Local::<ArrayBufferBase>::op_arrow(&raw const sab)),
         V8_Fatal,
         c"!sab->IsResizableByUserJavaScript()"
     );
-    let _cmp = CmpEQImpl_u32_usize(8, ArrayBufferBase::ByteLength(Local_ArrayBufferBase::op_arrow(&raw const sab)));
+    let _cmp = CmpEQImpl_usize(8, ArrayBufferBase::ByteLength(Local::<ArrayBufferBase>::op_arrow(&raw const sab)));
     rt::check!(_cmp, V8_Fatal, c"8u == sab->ByteLength()");
-    let _cmp = CmpEQImpl_u32_usize(8, ArrayBufferBase::MaxByteLength(Local_ArrayBufferBase::op_arrow(&raw const sab)));
+    let _cmp = CmpEQImpl_usize(8, ArrayBufferBase::MaxByteLength(Local::<ArrayBufferBase>::op_arrow(&raw const sab)));
     rt::check!(_cmp, V8_Fatal, c"8u == sab->MaxByteLength()");
     rt::check!(
-        !Value::IsArrayBufferBase(Local_Primitive::op_arrow(&Undefined(isolate)) as *const Value),
+        !Value::IsArrayBufferBase(Local::<Primitive>::op_arrow(&Undefined(isolate)) as *const Value),
         V8_Fatal,
         c"!v8::Undefined(isolate)->IsArrayBufferBase()"
     );
     rt::check!(
         !BackingStore::IsShared(
-            rt::scoped(ArrayBufferBase::GetBackingStore(Local_ArrayBufferBase::op_arrow(&raw const ab))).0.op_arrow()
+            rt::scoped(ArrayBufferBase::GetBackingStore(Local::<ArrayBufferBase>::op_arrow(&raw const ab)))
+                .0
+                .op_arrow()
         ),
         V8_Fatal,
         c"!ab->GetBackingStore()->IsShared()"
     );
     rt::check!(
         BackingStore::IsShared(
-            rt::scoped(ArrayBufferBase::GetBackingStore(Local_ArrayBufferBase::op_arrow(&raw const sab))).0.op_arrow()
+            rt::scoped(ArrayBufferBase::GetBackingStore(Local::<ArrayBufferBase>::op_arrow(&raw const sab)))
+                .0
+                .op_arrow()
         ),
         V8_Fatal,
         c"sab->GetBackingStore()->IsShared()"
     );
     rt::memcpy_inline(
-        ArrayBufferBase::Data(Local_ArrayBufferBase::op_arrow(&raw const ab)),
+        ArrayBufferBase::Data(Local::<ArrayBufferBase>::op_arrow(&raw const ab)),
         c"12345678".as_ptr() as *const rt::c_void,
         8usize,
     );
-    let _cmp = CmpEQImpl_u32_usize(
+    let _cmp = CmpEQImpl_usize(
         8,
-        ArrayBufferBase::CopyArrayBufferBytes(Local_ArrayBufferBase::op_arrow(&raw const ab), 0, 8, sab, 0),
+        ArrayBufferBase::CopyArrayBufferBytes(Local::<ArrayBufferBase>::op_arrow(&raw const ab), 0, 8, sab, 0),
     );
     rt::check!(_cmp, V8_Fatal, c"8u == ab->CopyArrayBufferBytes(0, 8, sab, 0)");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
         rt::memcmp(
-            ArrayBufferBase::Data(Local_ArrayBufferBase::op_arrow(&raw const sab)),
+            ArrayBufferBase::Data(Local::<ArrayBufferBase>::op_arrow(&raw const sab)),
             c"12345678".as_ptr() as *const rt::c_void,
             8usize,
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == std::memcmp(sab->Data(), \"12345678\", 8)");
     rt::memcpy_inline(
-        ArrayBufferBase::Data(Local_ArrayBufferBase::op_arrow(&raw const sab)),
+        ArrayBufferBase::Data(Local::<ArrayBufferBase>::op_arrow(&raw const sab)),
         c"abcdefgh".as_ptr() as *const rt::c_void,
         8usize,
     );
-    let _cmp = CmpEQImpl_u32_usize(
+    let _cmp = CmpEQImpl_usize(
         8,
-        ArrayBufferBase::CopyArrayBufferBytes(Local_ArrayBufferBase::op_arrow(&raw const sab), 0, 8, ab, 0),
+        ArrayBufferBase::CopyArrayBufferBytes(Local::<ArrayBufferBase>::op_arrow(&raw const sab), 0, 8, ab, 0),
     );
     rt::check!(_cmp, V8_Fatal, c"8u == sab->CopyArrayBufferBytes(0, 8, ab, 0)");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
         rt::memcmp(
-            ArrayBufferBase::Data(Local_ArrayBufferBase::op_arrow(&raw const ab)),
+            ArrayBufferBase::Data(Local::<ArrayBufferBase>::op_arrow(&raw const ab)),
             c"abcdefgh".as_ptr() as *const rt::c_void,
             8usize,
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == std::memcmp(ab->Data(), \"abcdefgh\", 8)");
-    ArrayBuffer::Detach_Local_Value(Local_ArrayBuffer::op_arrow(&ab.As_ArrayBuffer()), Local_Value::new()).Check();
+    ArrayBuffer::Detach_Local_Value(
+        Local::<ArrayBuffer>::op_arrow(&ab.v8_As_const_432_fa655::<ArrayBuffer>()),
+        Local::<Value>::new(),
+    )
+    .Check();
     rt::check!(
-        ArrayBufferBase::WasDetached(Local_ArrayBufferBase::op_arrow(&raw const ab)),
+        ArrayBufferBase::WasDetached(Local::<ArrayBufferBase>::op_arrow(&raw const ab)),
         V8_Fatal,
         c"ab->WasDetached()"
     );
-    let _cmp = CmpEQImpl_u32_usize(
+    let _cmp = CmpEQImpl_usize(
         0,
-        ArrayBufferBase::CopyArrayBufferBytes(Local_ArrayBufferBase::op_arrow(&raw const sab), 0, 8, ab, 0),
+        ArrayBufferBase::CopyArrayBufferBytes(Local::<ArrayBufferBase>::op_arrow(&raw const sab), 0, 8, ab, 0),
     );
     rt::check!(_cmp, V8_Fatal, c"0u == sab->CopyArrayBufferBytes(0, 8, ab, 0)");
-    let _cmp = CmpEQImpl_u32_usize(
+    let _cmp = CmpEQImpl_usize(
         0,
-        ArrayBufferBase::CopyArrayBufferBytes(Local_ArrayBufferBase::op_arrow(&raw const ab), 0, 8, sab, 0),
+        ArrayBufferBase::CopyArrayBufferBytes(Local::<ArrayBufferBase>::op_arrow(&raw const ab), 0, 8, sab, 0),
     );
     rt::check!(_cmp, V8_Fatal, c"0u == ab->CopyArrayBufferBytes(0, 8, sab, 0)");
 }
@@ -4237,5 +4384,5 @@ pub unsafe fn start_register_test_ArrayBufferBase_Methods() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ArrayBufferBase_Methods.p());
+    rt::at_exit!(register_test_ArrayBufferBase_Methods.p());
 }

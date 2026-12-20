@@ -6,69 +6,69 @@
 
 use crate::include::v8_inspector::StringView;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_String_, MaybeLocal_String_};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_primitive::{String_, String__WriteFlags, new_string_type};
+use crate::lib::__vector::vector::{vector_JsType, vector_u16};
 use crate::lib::string::string;
-use crate::src::copies::lib::__vector::vector::{__Cr_vector_u16_afb8d, vector_u8};
 
-pub unsafe fn ToBytes(ret: *mut vector_u8, isolate: *mut Isolate, str_: Local_String_) {
-    let length = String_::Length(Local_String_::op_arrow(&raw const str_)) as u32;
-    vector_u8::ctor(ret, length as usize);
+pub unsafe fn ToBytes(ret: *mut vector_JsType, isolate: *mut Isolate, str_: Local<String_>) {
+    let length = String_::Length(Local::<String_>::op_arrow(&raw const str_)) as u32;
+    vector_JsType::__Cr_ctor_usize_4b223(ret, length as usize);
     let _buffer = rt::guard(ret);
     String_::WriteOneByte(
-        Local_String_::op_arrow(&raw const str_),
+        Local::<String_>::op_arrow(&raw const str_),
         isolate,
         0,
         length,
-        vector_u8::data(ret),
+        vector_JsType::data(ret),
         String__WriteFlags::kNone as i32,
     );
-    _buffer.forget();
+    core::mem::forget(_buffer);
 }
 
-pub unsafe fn ToV8String(isolate: *mut Isolate, str_: *const i8) -> Local_String_ {
-    MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(isolate, str_, new_string_type::kNormal, -1))
+pub unsafe fn ToV8String(isolate: *mut Isolate, str_: *const i8) -> Local<String_> {
+    MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, str_, new_string_type::kNormal, -1))
 }
 
-pub unsafe fn ToV8String_vector_u8_ref(isolate: *mut Isolate, bytes: *const vector_u8) -> Local_String_ {
-    MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromOneByte(
+pub unsafe fn ToV8String_vector_u8_ref(isolate: *mut Isolate, bytes: *const vector_JsType) -> Local<String_> {
+    MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromOneByte(
         isolate,
-        vector_u8::data_const(bytes),
+        vector_JsType::data_const(bytes),
         new_string_type::kNormal,
-        vector_u8::size(bytes) as i32,
+        vector_JsType::size(bytes) as i32,
     ))
 }
 
-pub unsafe fn ToV8String_string_ref(isolate: *mut Isolate, buffer: *const string) -> Local_String_ {
-    let length = string::size(buffer) as i32;
-    MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+pub unsafe fn ToV8String_string_ref(isolate: *mut Isolate, buffer: *const string) -> Local<String_> {
+    let length = string::__Cr_size_const_a6eef(buffer) as i32;
+    MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
         isolate,
-        string::data_const(buffer),
-        new_string_type::kNormal,
-        length,
-    ))
-}
-
-pub unsafe fn ToV8String_vector_u16_ref(isolate: *mut Isolate, buffer: *const __Cr_vector_u16_afb8d) -> Local_String_ {
-    let length = __Cr_vector_u16_afb8d::size(buffer) as i32;
-    MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromTwoByte(
-        isolate,
-        __Cr_vector_u16_afb8d::data_const(buffer),
+        string::__Cr_data_const_40dc9(buffer),
         new_string_type::kNormal,
         length,
     ))
 }
 
-pub unsafe fn ToV8String_StringView_ref(isolate: *mut Isolate, string: *const StringView) -> Local_String_ {
+pub unsafe fn ToV8String_vector_u16_ref(isolate: *mut Isolate, buffer: *const vector_u16) -> Local<String_> {
+    let length = vector_u16::size(buffer) as i32;
+    MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromTwoByte(
+        isolate,
+        vector_u16::data_const(buffer),
+        new_string_type::kNormal,
+        length,
+    ))
+}
+
+pub unsafe fn ToV8String_StringView_ref(isolate: *mut Isolate, string: *const StringView) -> Local<String_> {
     if StringView::is8Bit(string) {
-        return MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromOneByte(
+        return MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromOneByte(
             isolate,
             StringView::characters8(string),
             new_string_type::kNormal,
             StringView::length(string) as i32,
         ));
     }
-    MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromTwoByte(
+    MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromTwoByte(
         isolate,
         StringView::characters16(string),
         new_string_type::kNormal,
@@ -76,17 +76,17 @@ pub unsafe fn ToV8String_StringView_ref(isolate: *mut Isolate, string: *const St
     ))
 }
 
-pub unsafe fn ToVector(ret: *mut __Cr_vector_u16_afb8d, isolate: *mut Isolate, str_: Local_String_) {
-    let length = String_::Length(Local_String_::op_arrow(&raw const str_)) as u32;
-    __Cr_vector_u16_afb8d::ctor(ret, length as usize);
+pub unsafe fn ToVector(ret: *mut vector_u16, isolate: *mut Isolate, str_: Local<String_>) {
+    let length = String_::Length(Local::<String_>::op_arrow(&raw const str_)) as u32;
+    vector_u16::__Cr_ctor_usize_1bd8b(ret, length as usize);
     let _buffer = rt::guard(ret);
     String_::Write(
-        Local_String_::op_arrow(&raw const str_),
+        Local::<String_>::op_arrow(&raw const str_),
         isolate,
         0,
         length,
-        __Cr_vector_u16_afb8d::data(ret),
+        vector_u16::data(ret),
         String__WriteFlags::kNone as i32,
     );
-    _buffer.forget();
+    core::mem::forget(_buffer);
 }

@@ -184,7 +184,7 @@ impl PerfectKeywordHash {
     #[inline]
     pub unsafe fn GetToken(mut str_: *const i8, len: i32) -> Token_Value {
         if IsInRange_i32_Enum(len, MIN_WORD_LENGTH, MAX_WORD_LENGTH) {
-            let key: u32 = Self::Hash(str_, len) & 0x7f;
+            let key = Self::Hash(str_, len) & 0x7f;
             if len == *(kPerfectKeywordLengthTable.p() as *const u8).offset(key as isize) as i32 {
                 let mut s =
                     (*(kPerfectKeywordHashTable.p() as *const PerfectKeywordHashTableEntry).offset(key as isize)).name;

@@ -5,44 +5,54 @@
 // From src/objects/js-array-inl.h, src/objects/js-array.h
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::opaque::HeapObjectSizeTag;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{IterationKind, RelaxedLoadTag, kDoubleSizeLog2, kMaxRegularHeapObjectSize};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_FixedArrayBase, DirectHandle_JSArray};
+use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::heap::Heap;
-use crate::src::objects::casting::Cast_JSObject_JSArray_DirectHandle;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunctionWithPrototype;
-use crate::src::objects::js_objects::JSObject;
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{
     ALLOW_COPIED_DOUBLE_ELEMENTS, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode,
 };
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_JSArray, Tagged_JSReceiver, Tagged_Number, Tagged_Smi};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Number, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::objects::tagged_field::{
     TaggedMember_JSArray, TaggedMember_JSReceiver, TaggedMember_Number, TaggedMember_Smi,
 };
 
 impl JSArray {
     #[inline]
-    pub unsafe fn length(this: *const Self) -> Tagged_Number { (*this).length_.load() }
+    pub unsafe fn length(this: *const Self) -> Tagged_Number { (*this).length_.internal_load_const_8b84d() }
 
     #[inline]
     pub unsafe fn set_length_Tagged_Number(this: *mut Self, value: Tagged_Number, mode: WriteBarrierMode) {
-        TaggedMember_Number::Relaxed_Store(&raw mut (*this).length_, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember_Number::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_b1fd5(
+            &raw mut (*this).length_,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
     }
 
     #[inline]
     pub unsafe fn length_RelaxedLoadTag(this: *const Self, p1: RelaxedLoadTag) -> Tagged_Number {
-        TaggedMember_Number::Relaxed_Load(&raw const (*this).length_)
+        TaggedMember_Number::internal_Relaxed_Load_const_9bd37(&raw const (*this).length_)
     }
 
     #[inline]
     pub unsafe fn set_length(this: *mut Self, length: Tagged_Smi) {
-        Self::set_length_Tagged_Number(this, Tagged_Number::new_Smi(length), SKIP_WRITE_BARRIER);
+        Self::set_length_Tagged_Number(
+            this,
+            Tagged_Number::internal_new_Tagged_Smi_674_36c61(length),
+            SKIP_WRITE_BARRIER,
+        );
     }
 
     #[inline]
@@ -51,23 +61,23 @@ impl JSArray {
     }
 
     #[inline]
-    pub unsafe fn SetContent(isolate: *mut Isolate, array: DirectHandle_JSArray, storage: DirectHandle_FixedArrayBase) {
-        let storage_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-            storage.op_arrow().op_arrow().op_arrow(),
+    pub unsafe fn SetContent(isolate: *mut Isolate, array: DirectHandle<Self>, storage: DirectHandle<FixedArrayBase>) {
+        let storage_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         ));
         JSObject::EnsureCanContainElements_DirectHandle_FixedArrayBase(
             isolate,
-            Cast_JSObject_JSArray_DirectHandle(array, SourceLocation::CurrentIfDebug()),
+            internal_Cast_T_SourceLocation_520_cef79::<Self, JSObject>(array, SourceLocation::CurrentIfDebug()),
             storage,
             storage_len,
             ALLOW_COPIED_DOUBLE_ELEMENTS,
         );
         JSObject::set_elements(
-            array.op_arrow().op_arrow().op_arrow() as *mut JSObject,
-            storage.op_deref(),
+            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSObject,
+            storage.internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
-        Self::set_length(array.op_arrow().op_arrow().op_arrow(), Smi::FromUInt(storage_len));
+        Self::set_length(array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), Smi::FromUInt(storage_len));
     }
 
     #[inline]
@@ -75,22 +85,33 @@ impl JSArray {
         Map::prototype(HeapObject::map(&raw const (*this).base.base.base).op_arrow())
             .base
             .base
-            .op_eq_1_usize(Isolate::initial_array_prototype(isolate).op_deref().base.base)
+            .op_eq::<1>(Isolate::initial_array_prototype(isolate).internal_op_deref_const_a21ff().base.base)
     }
 }
 
 impl TemplateLiteralObject {
     #[inline]
-    pub unsafe fn set_raw(this: *mut Self, value: Tagged_JSArray, mode: WriteBarrierMode) {
-        TaggedMember_JSArray::store(&raw mut (*this).raw_, &raw mut (*this).base.base.base.base, value, mode);
+    pub unsafe fn set_raw(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_JSArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).raw_,
+            &raw mut (*this).base.base.base.base,
+            value,
+            mode,
+        );
     }
 
     #[inline]
-    pub unsafe fn function_literal_id(this: *const Self) -> i32 { (*this).function_literal_id_.load().value() }
+    pub unsafe fn function_literal_id(this: *const Self) -> i32 {
+        (*this).function_literal_id_.internal_load_const_f32e3().value()
+    }
 
     #[inline]
     pub unsafe fn set_function_literal_id(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).function_literal_id_,
             &raw mut (*this).base.base.base.base,
             Smi::FromInt(value),
@@ -99,11 +120,11 @@ impl TemplateLiteralObject {
     }
 
     #[inline]
-    pub unsafe fn slot_id(this: *const Self) -> i32 { (*this).slot_id_.load().value() }
+    pub unsafe fn slot_id(this: *const Self) -> i32 { (*this).slot_id_.internal_load_const_f32e3().value() }
 
     #[inline]
     pub unsafe fn set_slot_id(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).slot_id_,
             &raw mut (*this).base.base.base.base,
             Smi::FromInt(value),
@@ -114,27 +135,43 @@ impl TemplateLiteralObject {
 
 impl JSArrayIterator {
     #[inline]
-    pub unsafe fn iterated_object(this: *const Self) -> Tagged_JSReceiver { (*this).iterated_object_.load() }
-
-    #[inline]
-    pub unsafe fn set_iterated_object(this: *mut Self, value: Tagged_JSReceiver, mode: WriteBarrierMode) {
-        TaggedMember_JSReceiver::store(&raw mut (*this).iterated_object_, &raw mut (*this).base.base.base, value, mode);
+    pub unsafe fn iterated_object(this: *const Self) -> internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject> {
+        (*this).iterated_object_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn next_index(this: *const Self) -> Tagged_Number { (*this).next_index_.load() }
+    pub unsafe fn set_iterated_object(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_JSReceiver::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).iterated_object_,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn next_index(this: *const Self) -> Tagged_Number { (*this).next_index_.internal_load_const_8b84d() }
 
     #[inline]
     pub unsafe fn set_next_index(this: *mut Self, value: Tagged_Number, mode: WriteBarrierMode) {
-        TaggedMember_Number::store(&raw mut (*this).next_index_, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember_Number::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+            &raw mut (*this).next_index_,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
     }
 
     #[inline]
-    pub unsafe fn raw_kind(this: *const Self) -> i32 { (*this).kind_.load().value() }
+    pub unsafe fn raw_kind(this: *const Self) -> i32 { (*this).kind_.internal_load_const_f32e3().value() }
 
     #[inline]
     pub unsafe fn set_raw_kind(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).kind_,
             &raw mut (*this).base.base.base,
             Smi::FromInt(value),

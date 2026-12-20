@@ -4,9 +4,9 @@
 //
 // From src/codegen/register.h
 
-use crate::src::codegen::reglist_base::RegListBase_Register;
+use crate::lib::initializer_list::initializer_list;
+use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::{ArgumentPaddingSlots, Register};
-use crate::src::copies::lib::initializer_list::initializer_list_Register;
 
 #[inline]
 pub unsafe fn AddArgumentPaddingSlots(argument_count: i32) -> i32 {
@@ -18,7 +18,7 @@ pub unsafe fn ShouldPadArguments(argument_count: i32) -> bool { ArgumentPaddingS
 
 #[inline]
 pub unsafe fn AreAliased_Register_Register_Register(regs: Register, regs_2: Register, regs_3: Register) -> bool {
-    let num_different_regs = RegListBase_Register::new_initializer_list_Register(initializer_list_Register {
+    let num_different_regs = RegListBase::<Register>::new_initializer_list_Register(initializer_list::<Register> {
         __begin_: &[regs, regs_2, regs_3] as *const [Register; 3] as *const Register,
         __size_: 3,
     })

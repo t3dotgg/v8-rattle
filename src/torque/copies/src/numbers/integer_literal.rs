@@ -5,7 +5,7 @@
 // From src/numbers/integer-literal.h
 
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{optional_i32, optional_usize};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::numbers::integer_literal::IntegerLiteral;
 
 impl IntegerLiteral {
@@ -24,19 +24,19 @@ impl IntegerLiteral {
     }
 
     #[inline]
-    pub unsafe fn TryTo_i32(self) -> optional_i32 {
+    pub unsafe fn TryTo_i32(self) -> __Cr_optional_15d95<i32> {
         if !self.IsRepresentableAs_i32() {
-            return optional_i32::__Cr_new_nullopt_t_1f7fd(nullopt);
+            return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
         }
-        optional_i32::__Cr_new_i32_0_i32_ref_389_48383(self.To_i32())
+        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(self.To_i32())
     }
 
     #[inline]
-    pub unsafe fn TryTo_usize(self) -> optional_usize {
+    pub unsafe fn TryTo_usize(self) -> __Cr_optional_15d95<usize> {
         if !self.IsRepresentableAs_usize() {
-            return optional_usize::__Cr_new_nullopt_t_8d86b(nullopt);
+            return __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
         }
-        optional_usize::__Cr_new_usize_0_usize_ref_389_e8f9c(self.To_usize())
+        __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(self.To_usize())
     }
 
     #[inline]

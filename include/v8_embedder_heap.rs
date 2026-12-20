@@ -4,7 +4,8 @@
 //
 // From include/v8-embedder-heap.h
 
-use crate::include::v8_traced_handle::TracedReference_Value;
+use crate::include::v8_traced_handle::TracedReference;
+use crate::include::v8_value::Value;
 
 // *
 // Handler for embedder roots on non-unified heap garbage collections.
@@ -13,8 +14,8 @@ use crate::include::v8_traced_handle::TracedReference_Value;
 pub struct EmbedderRootsHandler_vtable {
     pub destroy: unsafe fn(*mut EmbedderRootsHandler),
     pub delete: unsafe fn(*mut EmbedderRootsHandler),
-    pub ResetRoot: unsafe fn(*mut EmbedderRootsHandler, *const TracedReference_Value),
-    pub TryResetRoot: unsafe fn(*mut EmbedderRootsHandler, *const TracedReference_Value) -> bool,
+    pub ResetRoot: unsafe fn(*mut EmbedderRootsHandler, *const TracedReference<Value>),
+    pub TryResetRoot: unsafe fn(*mut EmbedderRootsHandler, *const TracedReference<Value>) -> bool,
 }
 
 #[repr(C)]
@@ -50,5 +51,5 @@ impl EmbedderRootsHandler {
     // parallel for different handles and as such must be thread-safe. In case,
     // |false| is returned, |ResetRoot()| will be recalled for the same handle.
     #[inline]
-    pub unsafe fn TryResetRoot(this: *mut Self, handle: *const TracedReference_Value) -> bool { false }
+    pub unsafe fn TryResetRoot(this: *mut Self, handle: *const TracedReference<Value>) -> bool { false }
 }

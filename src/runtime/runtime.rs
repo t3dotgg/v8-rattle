@@ -4,14 +4,17 @@
 //
 // From src/runtime/runtime.cc, src/runtime/runtime.h
 
-use crate::lib::__atomic::atomic::atomic_u8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::src::base::hashmap::{CustomMatcherHashMap, DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__memory::unique_ptr::unique_ptr_Function_array;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::src::base::hashmap::{
+    CustomMatcherTemplateHashMapImpl, DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1,
+    TemplateHashMapImpl_void_ptr_97a1_Impl, kDefaultHashMapCapacity,
+};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::copies::base::once::CallOnce;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_Function_array;
-use crate::src::copies::lib::__optional::optional::optional_bool;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::ic::ic::{
@@ -3218,9 +3221,12 @@ pub static kIntrinsicFunctions: rt::ConstWords<[Runtime_Function; 724], 2896> = 
     256usize as *const (),
 ]);
 
-pub static initialize_function_name_map_once: rt::Global<atomic_u8> = rt::Global::zeroed();
+pub static initialize_function_name_map_once: rt::Global<__Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>> =
+    rt::Global::zeroed();
 
-pub static kRuntimeFunctionNameMap: rt::Global<*const CustomMatcherHashMap> = rt::Global::zeroed();
+pub static kRuntimeFunctionNameMap: rt::Global<
+    *const CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1_Impl>,
+> = rt::Global::zeroed();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3249,28 +3255,25 @@ impl IntrinsicFunctionIdentifier {
             (*this).data_,
             (*this).length_ as u32,
             HashSeed::Default_(),
-            std::ptr::null_mut::<optional_bool>(),
+            std::ptr::null_mut::<__Cr_optional_15d95<bool>>(),
         )
     }
 }
 
 pub unsafe fn InitializeIntrinsicFunctionNames() {
-    let function_name_map: *mut CustomMatcherHashMap =
-        rt::operator_new(size_of::<CustomMatcherHashMap>()) as *mut CustomMatcherHashMap;
-    CustomMatcherHashMap::ctor(
-        function_name_map,
-        Some(IntrinsicFunctionIdentifier::Match),
-        TemplateHashMapImpl_void_ptr_97a1::kDefaultHashMapCapacity,
-        rt::zeroed!(DefaultAllocationPolicy),
-    );
+    let function_name_map = rt::operator_new(size_of::<
+        CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1_Impl>,
+    >())
+        as *mut CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1_Impl>;
+    CustomMatcherTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1_Impl>::ctor_DefaultAllocationPolicy(function_name_map, Some(IntrinsicFunctionIdentifier::Match), kDefaultHashMapCapacity, rt::zeroed!(DefaultAllocationPolicy));
     let mut i: usize = 0;
     while i < size_of::<[i8; 724]>() {
-        let function: *const Runtime_Function = (kIntrinsicFunctions.p() as *const Runtime_Function).add(i);
-        let identifier: *mut IntrinsicFunctionIdentifier = rt::new_at(
+        let function = (kIntrinsicFunctions.p() as *const Runtime_Function).add(i);
+        let identifier = rt::new_at(
             rt::operator_new(size_of::<IntrinsicFunctionIdentifier>()) as *mut IntrinsicFunctionIdentifier,
             IntrinsicFunctionIdentifier::new((*function).name as *const u8, rt::strlen((*function).name) as i32),
         );
-        let entry = TemplateHashMapImpl_void_ptr_97a1::InsertNew(
+        let entry = TemplateHashMapImpl_void_ptr_97a1::InsertNew_void_ptr_ref(
             function_name_map as *mut TemplateHashMapImpl_void_ptr_97a1,
             &(identifier as *mut rt::c_void),
             IntrinsicFunctionIdentifier::Hash(identifier),
@@ -3385,7 +3388,7 @@ impl Runtime {
         // (e.g. functions such as %HasFastProperties). To avoid having to maintain a
         // large denylist of such functions, we instead use an allowlist for
         // differential fuzzing.
-        let is_differential_fuzzing: bool = (*v8_flags.p()).allow_natives_for_differential_fuzzing.to_bool();
+        let is_differential_fuzzing = (*v8_flags.p()).allow_natives_for_differential_fuzzing.to_bool();
         if is_differential_fuzzing {
             match id {
                 Self::kArrayBufferDetach
@@ -3694,7 +3697,7 @@ impl Runtime {
     pub unsafe fn FunctionForName(name: *const u8, length: i32) -> *const Runtime_Function {
         CallOnce(initialize_function_name_map_once.p(), Some(InitializeIntrinsicFunctionNames));
         let mut identifier = IntrinsicFunctionIdentifier::new(name, length);
-        let entry = TemplateHashMapImpl_void_ptr_97a1::Lookup(
+        let entry = TemplateHashMapImpl_void_ptr_97a1::base_Lookup_void_ptr_ref_u32_const_a0613(
             *kRuntimeFunctionNameMap.p() as *const TemplateHashMapImpl_void_ptr_97a1,
             &(&raw mut identifier as *mut rt::c_void),
             IntrinsicFunctionIdentifier::Hash(&raw mut identifier),
@@ -3719,9 +3722,6 @@ impl Runtime {
     }
 
     pub unsafe fn RuntimeFunctionTable(isolate: *mut Isolate) -> *const Runtime_Function {
-        // Where generated code calls C++ functions at other addresses, as on a
-        // simulator, we need to provide a table which has redirected runtime entry
-        // addresses.
         if RuntimeState::redirected_intrinsic_functions(Isolate::runtime_state(isolate)).is_null() {
             let function_count: usize = size_of::<[i8; 724]>();
             let redirected_functions =
@@ -4561,7 +4561,7 @@ pub struct RuntimeState {
 impl RuntimeState {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_Function_array::dtor(&raw mut (*this).redirected_intrinsic_functions_);
+        unique_ptr_Function_array::__Cr_dtor_1d923(&raw mut (*this).redirected_intrinsic_functions_);
     }
 
     #[inline]
@@ -4574,7 +4574,7 @@ impl RuntimeState {
         this: *mut Self,
         redirected_intrinsic_functions: *mut Runtime_Function,
     ) {
-        unique_ptr_Function_array::reset_Function_ptr_0(
+        unique_ptr_Function_array::__Cr_reset_T_558_78df3(
             &raw mut (*this).redirected_intrinsic_functions_,
             redirected_intrinsic_functions,
         );
@@ -4582,7 +4582,7 @@ impl RuntimeState {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { redirected_intrinsic_functions_: unique_ptr_Function_array::new_default_delete_Function_array_0() }
+        Self { redirected_intrinsic_functions_: unique_ptr_Function_array::__Cr_new_435_2f58f() }
     }
 }
 

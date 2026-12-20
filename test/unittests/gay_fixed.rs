@@ -28,7 +28,7 @@
 //
 // From test/unittests/gay-fixed.cc, test/unittests/gay-fixed.h
 
-use crate::test_::unittests::copies::src::base::vector::Vector_const_PrecomputedFixed;
+use crate::src::base::vector::base_Vector_d161b;
 
 pub static kFixedTestNumbers: rt::Const<[PrecomputedFixed; 100000]> = rt::Const::new([
     PrecomputedFixed {
@@ -559458,9 +559458,12 @@ pub static kFixedTestNumbers: rt::Const<[PrecomputedFixed; 100000]> = rt::Const:
     },
 ]);
 
-pub unsafe fn PrecomputedFixedRepresentations() -> Vector_const_PrecomputedFixed {
+pub unsafe fn PrecomputedFixedRepresentations() -> base_Vector_d161b<PrecomputedFixed> {
     let number_elements = (size_of::<[PrecomputedFixed; 100000]>() / size_of::<PrecomputedFixed>()) as i32;
-    Vector_const_PrecomputedFixed::new(kFixedTestNumbers.p() as *const PrecomputedFixed, number_elements as usize)
+    base_Vector_d161b::<PrecomputedFixed>::new_T_usize(
+        kFixedTestNumbers.p() as *const PrecomputedFixed,
+        number_elements as usize,
+    )
 }
 
 #[repr(C)]

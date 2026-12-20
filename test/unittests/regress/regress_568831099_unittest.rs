@@ -6,32 +6,38 @@
 
 use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
-use crate::include::v8_local_handle::{HandleScope, Local_Context, Local_Object, Local_Value, MaybeLocal_Value};
-use crate::include::v8_maybe::Maybe_i32;
-use crate::include::v8_object::Object;
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
+use crate::include::v8_primitive::String_;
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_b6ed};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::{CreateSourcePositionsTag, HeapObjectSizeTag};
 use crate::src::api::api::Utils;
-use crate::src::base::strong_alias::{CreateSourcePositions, SafeHeapObjectSize};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{NO_PARSE_RESTRICTION, ONLY_SINGLE_FUNCTION_LITERAL, kFunctionLiteralIdTopLevel};
-use crate::src::handles::handles::{DirectHandle_Script, DirectHandle_SharedFunctionInfo, Handle_SharedFunctionInfo};
-use crate::src::objects::casting::{Cast_JSFunction_Object_DirectHandle, Cast_Script_HeapObject_Tagged, Cast_d483};
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
+};
 use crate::src::objects::feedback_vector::{FeedbackMetadata, FeedbackVector};
 use crate::src::objects::fixed_array::TaggedArrayBase_WeakFixedArray_MaybeObject;
 use crate::src::objects::function_syntax_kind::function_syntax_kind;
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::objects::Object;
 use crate::src::objects::script::{Script, script_compilation_kind};
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
-use crate::src::objects::tagged::Tagged_a326;
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1};
+use crate::src::objects::union::Union_BytecodeArray_0e2d;
 use crate::src::parsing::parse_info::UnoptimizedCompileFlags;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_5c98, unique_ptr_b6ed};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, SuiteApiResolver_TestWithContext,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
+use crate::test_::unittests::test_utils::{
+    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -41,14 +47,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -85,49 +91,68 @@ pub static Regress568831099Test_ReparseFunctionConstructorToplevel_Test_VTABLE: 
 impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const Regress568831099Test_ReparseFunctionConstructorToplevel_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"var anonymous = 40;\nvar fn = new Function('a', 'if (a === 0) { anonymous; a.x } a.s = 1; return a.s + anonymous;');\nfor (var i = 0; i < 20; i++) fn({s: 0});\n".as_ptr());
-        let global =
-            Context::Global(Local_Context::op_arrow(&TestWithContext::context(this as *const TestWithContext)));
-        let fn_ = Cast_JSFunction_Object_DirectHandle(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        )));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var anonymous = 40;\nvar fn = new Function('a', 'if (a === 0) { anonymous; a.x } a.s = 1; return a.s + anonymous;');\nfor (var i = 0; i < 20; i++) fn({s: 0});\n".as_ptr());
+        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        >::context::<WithDefaultPlatformMixin<Test>>(
+            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        )));
+        let fn_ = internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(
             Utils::OpenDirectHandle_Data_ptr(
-                Local_Value::op_deref(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&raw const global),
-                    TestWithContext::context(this as *const TestWithContext),
-                    Local_Value::new_String_(v8_TestWithIsolate::NewString(
-                        this as *mut v8_TestWithIsolate,
-                        c"fn".as_ptr(),
-                    )),
-                ))) as *const Data,
+                Local::<Value>::op_deref(&MaybeLocal::<Value>::ToLocalChecked(
+                    &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
+                        Local::<crate::include::v8_object::Object>::op_arrow(&raw const global),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Value>::new_T_373::<String_>(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                c"fn".as_ptr(),
+                            ),
+                        ),
+                    ),
+                )) as *const Data,
                 false,
             ),
             SourceLocation::CurrentIfDebug(),
         );
-        let inner_sfi = Handle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
-            JSFunction::shared(fn_.op_arrow().op_arrow().op_arrow()),
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let inner_sfi = Handle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::shared(fn_.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         );
-        let script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-            Cast_Script_HeapObject_Tagged(
-                SharedFunctionInfo::script(inner_sfi.op_arrow().op_arrow()),
+        let script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                SharedFunctionInfo::script(inner_sfi.internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_CompilationKind_CompilationKind(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b08af(
                 &raw mut gtest_ar,
                 c"script->compilation_kind()".as_ptr(),
                 c"Script::CompilationKind::kFunctionConstructor".as_ptr(),
-                &Script::compilation_kind(script.op_arrow().op_arrow().op_arrow()),
+                &Script::compilation_kind(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 &script_compilation_kind::kFunctionConstructor,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -154,7 +179,7 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
                 &raw mut gtest_ar,
                 c"inner_sfi->syntax_kind()".as_ptr(),
                 c"FunctionSyntaxKind::kAnonymousExpression".as_ptr(),
-                &SharedFunctionInfo::syntax_kind(inner_sfi.op_arrow().op_arrow()),
+                &SharedFunctionInfo::syntax_kind(inner_sfi.internal_op_arrow_const_e867b().op_arrow()),
                 &function_syntax_kind::kAnonymousExpression,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -176,12 +201,12 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
             }
         }
         let expected_slot_count = FeedbackMetadata::slot_count(
-            SharedFunctionInfo::feedback_metadata(inner_sfi.op_arrow().op_arrow()).op_arrow(),
+            SharedFunctionInfo::feedback_metadata(inner_sfi.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(JSFunction::has_feedback_vector(
-                    fn_.op_arrow().op_arrow().op_arrow(),
+                    fn_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: true,
             };
@@ -196,9 +221,10 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
                             __size_: 58,
+                            _of: std::marker::PhantomData,
                         },
                         41,
                         string::to_string_view({
@@ -223,8 +249,8 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
                 &raw mut gtest_ar,
                 c"static_cast<int>(fn->feedback_vector()->length().value())".as_ptr(),
                 c"expected_slot_count".as_ptr(),
-                &(*SafeHeapObjectSize::base_value_a903e(&mut FeedbackVector::length(
-                    JSFunction::feedback_vector(fn_.op_arrow().op_arrow().op_arrow()).op_arrow(),
+                &(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FeedbackVector::length(
+                    JSFunction::feedback_vector(fn_.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
                 )) as i32),
                 &raw const expected_slot_count,
             );
@@ -246,19 +272,24 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
                 }
             }
         }
-        let maybe_toplevel = TaggedArrayBase_WeakFixedArray_MaybeObject::get(
-            Script::infos(script.op_arrow().op_arrow().op_arrow()).op_arrow()
+        let maybe_toplevel = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            Script::infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
                 as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
             kFunctionLiteralIdTopLevel as u32,
         );
-        let toplevel_sfi = Handle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
-            Cast_d483(maybe_toplevel.base.GetHeapObjectAssumeWeak(), SourceLocation::CurrentIfDebug()),
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let toplevel_sfi = Handle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_8d6f3(
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
+                maybe_toplevel.base.GetHeapObjectAssumeWeak(),
+                SourceLocation::CurrentIfDebug(),
+            ),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_toplevel(
-                    toplevel_sfi.op_arrow().op_arrow(),
+                    toplevel_sfi.internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: true,
             };
@@ -273,9 +304,10 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
                             __size_: 58,
+                            _of: std::marker::PhantomData,
                         },
                         50,
                         string::to_string_view({
@@ -298,8 +330,10 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
         // ONLY_SINGLE_FUNCTION_LITERAL parse restriction, while inner function
         // compiles must not.
         let toplevel_flags = UnoptimizedCompileFlags::ForFunctionCompile(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            toplevel_sfi.op_deref(),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            toplevel_sfi.internal_op_deref_const_a21ff(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -329,8 +363,10 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
             }
         }
         let inner_flags = UnoptimizedCompileFlags::ForFunctionCompile(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            inner_sfi.op_deref(),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            inner_sfi.internal_op_deref_const_a21ff(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -361,25 +397,29 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
         }
         // Exercise source position collection on the top-level SFI while compiled.
         SharedFunctionInfo::EnsureSourcePositionsAvailable(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(toplevel_sfi),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(toplevel_sfi),
         );
         // Flush bytecode from both the top-level SFI and the inner function SFI,
         // while `fn` keeps its FeedbackVector.
         if SharedFunctionInfo::CanDiscardCompiled(
-            toplevel_sfi.op_arrow().op_arrow(),
-            std::ptr::null_mut::<Tagged_a326>(),
+            toplevel_sfi.internal_op_arrow_const_e867b().op_arrow(),
+            std::ptr::null_mut::<internal_Tagged_351e1<Union_BytecodeArray_0e2d, Tagged_HeapObject>>(),
         ) {
             SharedFunctionInfo::DiscardCompiled(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(toplevel_sfi),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+                DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(toplevel_sfi),
             );
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::CanDiscardCompiled(
-                    inner_sfi.op_arrow().op_arrow(),
-                    std::ptr::null_mut::<Tagged_a326>(),
+                    inner_sfi.internal_op_arrow_const_e867b().op_arrow(),
+                    std::ptr::null_mut::<internal_Tagged_351e1<Union_BytecodeArray_0e2d, Tagged_HeapObject>>(),
                 )),
                 expected_result: true,
             };
@@ -394,9 +434,10 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
                     AssertHelper::ctor_string_view(
                         t_26.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
                             __size_: 58,
+                            _of: std::marker::PhantomData,
                         },
                         71,
                         string::to_string_view({
@@ -416,13 +457,15 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
             }
         }
         SharedFunctionInfo::DiscardCompiled(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(inner_sfi),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(inner_sfi),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
-                    toplevel_sfi.op_arrow().op_arrow(),
+                    toplevel_sfi.internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: false,
             };
@@ -437,9 +480,10 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
                     AssertHelper::ctor_string_view(
                         t_30.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
                             __size_: 58,
+                            _of: std::marker::PhantomData,
                         },
                         73,
                         string::to_string_view({
@@ -461,7 +505,7 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
-                    inner_sfi.op_arrow().op_arrow(),
+                    inner_sfi.internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: false,
             };
@@ -476,9 +520,10 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
                     AssertHelper::ctor_string_view(
                         t_34.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
                             __size_: 58,
+                            _of: std::marker::PhantomData,
                         },
                         74,
                         string::to_string_view({
@@ -503,15 +548,17 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
         // expression.
         let mut is_compiled_scope = IsCompiledScope::new();
         SharedFunctionInfo::EnsureBytecodeArrayAvailable(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             toplevel_sfi,
             &raw mut is_compiled_scope,
-            CreateSourcePositions::new(true),
+            StrongAlias::<CreateSourcePositionsTag, bool>::base_new_T_68e01(true),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
-                    toplevel_sfi.op_arrow().op_arrow(),
+                    toplevel_sfi.internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: true,
             };
@@ -526,9 +573,10 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
                     AssertHelper::ctor_string_view(
                         t_38.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
                             __size_: 58,
+                            _of: std::marker::PhantomData,
                         },
                         84,
                         string::to_string_view({
@@ -549,7 +597,7 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
-                    inner_sfi.op_arrow().op_arrow(),
+                    inner_sfi.internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: true,
             };
@@ -564,9 +612,10 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
                     AssertHelper::ctor_string_view(
                         t_42.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
                             __size_: 58,
+                            _of: std::marker::PhantomData,
                         },
                         85,
                         string::to_string_view({
@@ -590,7 +639,7 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
                 &raw mut gtest_ar,
                 c"inner_sfi->syntax_kind()".as_ptr(),
                 c"FunctionSyntaxKind::kAnonymousExpression".as_ptr(),
-                &SharedFunctionInfo::syntax_kind(inner_sfi.op_arrow().op_arrow()),
+                &SharedFunctionInfo::syntax_kind(inner_sfi.internal_op_arrow_const_e867b().op_arrow()),
                 &function_syntax_kind::kAnonymousExpression,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -618,7 +667,8 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
                 c"inner_sfi->feedback_metadata()->slot_count()".as_ptr(),
                 c"expected_slot_count".as_ptr(),
                 &FeedbackMetadata::slot_count(
-                    SharedFunctionInfo::feedback_metadata(inner_sfi.op_arrow().op_arrow()).op_arrow(),
+                    SharedFunctionInfo::feedback_metadata(inner_sfi.internal_op_arrow_const_e867b().op_arrow())
+                        .op_arrow(),
                 ),
                 &raw const expected_slot_count,
             );
@@ -640,16 +690,23 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
                 }
             }
         }
-        let result = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"fn({s: 0})".as_ptr());
+        let result = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"fn({s: 0})".as_ptr(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"result->Int32Value(context()).FromJust()".as_ptr(),
                 c"41".as_ptr(),
-                &Maybe_i32::FromJust(&mut Value::Int32Value(
-                    Local_Value::op_arrow(&raw const result),
-                    TestWithContext::context(this as *const TestWithContext),
+                &Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                    Local::<Value>::op_arrow(&raw const result),
+                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                        WithDefaultPlatformMixin<Test>,
+                    >(
+                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    ),
                 )),
                 &41,
             );
@@ -683,7 +740,7 @@ pub unsafe fn start_Regress568831099Test_ReparseFunctionConstructorToplevel_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b6ed);
-        string::ctor_0(t_1.p(), c"Regress568831099Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Regress568831099Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReparseFunctionConstructorToplevel".as_ptr(),
@@ -696,7 +753,7 @@ pub unsafe fn start_Regress568831099Test_ReparseFunctionConstructorToplevel_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -705,16 +762,20 @@ pub unsafe fn start_Regress568831099Test_ReparseFunctionConstructorToplevel_Test
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
                 21,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
                 21,
             ),
             unique_ptr_b6ed::release({
-                *t_4.p() = make_unique_5c98();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<Regress568831099Test_ReparseFunctionConstructorToplevel_Test>,
+                >(TestFactoryImpl::<
+                    Regress568831099Test_ReparseFunctionConstructorToplevel_Test,
+                >::internal_new_06002());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -723,5 +784,9 @@ pub unsafe fn start_Regress568831099Test_ReparseFunctionConstructorToplevel_Test
 
 impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

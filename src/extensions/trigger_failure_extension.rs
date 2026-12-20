@@ -5,15 +5,17 @@
 // From src/extensions/trigger-failure-extension.cc, src/extensions/trigger-failure-extension.h
 
 use crate::imports::strcmp;
+use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
 use crate::include::v8_fast_api_calls::CFunction;
-use crate::include::v8_function_callback::FunctionCallbackInfo_Value;
+use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_Data, Local_FunctionTemplate, Local_Signature, Local_String_, Local_Value};
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_object::side_effect_type;
-use crate::include::v8_primitive::String__Utf8Value;
-use crate::include::v8_template::{FunctionTemplate, constructor_behavior};
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::include::v8_primitive::{String_, String__Utf8Value};
+use crate::include::v8_template::{FunctionTemplate, Signature, constructor_behavior};
+use crate::include::v8_value::Value;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 
 pub static TriggerFailureExtension_kSource: rt::Const<*const i8> = rt::Const::new(c"native function triggerCheckFalse();native function triggerAssertFalse();native function triggerSlowAssertFalse();".as_ptr());
 
@@ -21,18 +23,18 @@ impl TriggerFailureExtension {
     pub unsafe fn GetNativeFunctionTemplate(
         this: *mut Self,
         isolate: *mut Isolate,
-        str_: Local_String_,
-    ) -> Local_FunctionTemplate {
+        str_: Local<String_>,
+    ) -> Local<FunctionTemplate> {
         if {
             rt::temp!(t_1, String__Utf8Value);
-            String__Utf8Value::ctor(t_1.p(), isolate, Local_Value::new_String_(str_));
+            String__Utf8Value::ctor(t_1.p(), isolate, Local::<Value>::new_T_373::<String_>(str_));
             strcmp(String__Utf8Value::op_deref(t_1.live()), c"triggerCheckFalse".as_ptr()) == 0
         } {
             FunctionTemplate::New(
                 isolate,
                 Some(Self::TriggerCheckFalse),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -43,14 +45,14 @@ impl TriggerFailureExtension {
             )
         } else if {
             rt::temp!(t_2, String__Utf8Value);
-            String__Utf8Value::ctor(t_2.p(), isolate, Local_Value::new_String_(str_));
+            String__Utf8Value::ctor(t_2.p(), isolate, Local::<Value>::new_T_373::<String_>(str_));
             strcmp(String__Utf8Value::op_deref(t_2.live()), c"triggerAssertFalse".as_ptr()) == 0
         } {
             FunctionTemplate::New(
                 isolate,
                 Some(Self::TriggerAssertFalse),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -62,8 +64,8 @@ impl TriggerFailureExtension {
         } else {
             let _cmp: bool = {
                 rt::temp!(t_3, String__Utf8Value);
-                String__Utf8Value::ctor(t_3.p(), isolate, Local_Value::new_String_(str_));
-                CmpEQImpl_i32_i32(
+                String__Utf8Value::ctor(t_3.p(), isolate, Local::<Value>::new_T_373::<String_>(str_));
+                base_CmpEQImpl_T_T_424_52daf(
                     0,
                     strcmp(String__Utf8Value::op_deref(t_3.live()), c"triggerSlowAssertFalse".as_ptr()),
                 )
@@ -76,8 +78,8 @@ impl TriggerFailureExtension {
             FunctionTemplate::New(
                 isolate,
                 Some(Self::TriggerSlowAssertFalse),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -89,13 +91,13 @@ impl TriggerFailureExtension {
         }
     }
 
-    pub unsafe fn TriggerCheckFalse(info: *const FunctionCallbackInfo_Value) {
+    pub unsafe fn TriggerCheckFalse(info: *const FunctionCallbackInfo<Value>) {
         V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"false".as_ptr()))
     }
 
-    pub unsafe fn TriggerAssertFalse(info: *const FunctionCallbackInfo_Value) {}
+    pub unsafe fn TriggerAssertFalse(info: *const FunctionCallbackInfo<Value>) {}
 
-    pub unsafe fn TriggerSlowAssertFalse(info: *const FunctionCallbackInfo_Value) {}
+    pub unsafe fn TriggerSlowAssertFalse(info: *const FunctionCallbackInfo<Value>) {}
 }
 
 #[repr(C)]
@@ -110,7 +112,7 @@ pub struct TriggerFailureExtension_vtable {
     pub destroy: unsafe fn(*mut TriggerFailureExtension),
     pub delete: unsafe fn(*mut TriggerFailureExtension),
     pub GetNativeFunctionTemplate:
-        unsafe fn(*mut TriggerFailureExtension, *mut Isolate, usize) -> Local_FunctionTemplate,
+        unsafe fn(*mut TriggerFailureExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
 }
 
 pub static TriggerFailureExtension_VTABLE: rt::Const<(rt::VTable<TriggerFailureExtension_vtable>,)> =

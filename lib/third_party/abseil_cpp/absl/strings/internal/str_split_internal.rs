@@ -15,12 +15,12 @@
 // From third_party/abseil-cpp/absl/strings/internal/str_split_internal.h
 
 use crate::imports::Find;
-use crate::lib::__vector::vector::vector_string;
-use crate::lib::string_view::string_view;
+use crate::lib::__iterator::wrap_iter::__wrap_iter_const_string_view_ptr;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_string, vector_string_view};
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_split::{AllowEmpty, ByChar};
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_string_view_ptr;
-use crate::src::copies::lib::__vector::vector::vector_string_view;
-use crate::test_::unittests::copies::lib::array::array_raw_view_16;
 
 // This class is implicitly constructible from everything that absl::string_view
 // is implicitly constructible from, except for rvalue strings.  This means it
@@ -29,18 +29,20 @@ use crate::test_::unittests::copies::lib::array::array_raw_view_16;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConvertibleToStringView {
-    pub value_: string_view,
+    pub value_: basic_string_view<i8, char_traits_i8>,
 }
 
 impl ConvertibleToStringView {
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self { Self { value_: string_view::__Cr_new_i8_ptr_1bb49(s) } }
+    pub unsafe fn new(s: *const i8) -> Self {
+        Self { value_: basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(s) }
+    }
 
     #[inline]
-    pub unsafe fn new_string_view(s: string_view) -> Self { Self { value_: s } }
+    pub unsafe fn new_string_view(s: basic_string_view<i8, char_traits_i8>) -> Self { Self { value_: s } }
 
     #[inline]
-    pub unsafe fn value(self) -> string_view { self.value_ }
+    pub unsafe fn value(self) -> basic_string_view<i8, char_traits_i8> { self.value_ }
 }
 
 // An iterator that enumerates the parts of a string from a Splitter. The text
@@ -54,7 +56,7 @@ impl ConvertibleToStringView {
 pub struct SplitIterator_77b5 {
     pub pos_: usize,
     pub state_: SplitIterator_77b5_State,
-    pub curr_: string_view,
+    pub curr_: basic_string_view<i8, char_traits_i8>,
     pub splitter_: *const Splitter_ByChar_AllowEmpty_string_view,
     pub delimiter_: ByChar,
     pub predicate_: AllowEmpty,
@@ -74,7 +76,7 @@ impl SplitIterator_77b5 {
     ) {
         (*this).pos_ = 0;
         (*this).state_ = state;
-        (*this).curr_ = string_view::__Cr_new_41bb1();
+        (*this).curr_ = basic_string_view::<i8, char_traits_i8>::new();
         (*this).splitter_ = splitter;
         (*this).delimiter_ = *Splitter_ByChar_AllowEmpty_string_view::delimiter(splitter);
         _ = *Splitter_ByChar_AllowEmpty_string_view::predicate(splitter);
@@ -87,13 +89,13 @@ impl SplitIterator_77b5 {
         // difference in behavior is as follows:
         //   Split(absl::string_view(""), '-');  // {""}
         //   Split(absl::string_view(), '-');    // {}
-        if Splitter_ByChar_AllowEmpty_string_view::text((*this).splitter_).__Cr_data_const_6cc5d().is_null() {
+        if Splitter_ByChar_AllowEmpty_string_view::text((*this).splitter_).data().is_null() {
             (*this).state_ = Self::kEndState;
-            (*this).pos_ = Splitter_ByChar_AllowEmpty_string_view::text((*this).splitter_).__Cr_size_const_ed89c();
+            (*this).pos_ = Splitter_ByChar_AllowEmpty_string_view::text((*this).splitter_).size();
             return;
         }
         if (*this).state_ == Self::kEndState {
-            (*this).pos_ = Splitter_ByChar_AllowEmpty_string_view::text((*this).splitter_).__Cr_size_const_ed89c();
+            (*this).pos_ = Splitter_ByChar_AllowEmpty_string_view::text((*this).splitter_).size();
         } else {
             Self::op_inc(this);
         }
@@ -103,10 +105,14 @@ impl SplitIterator_77b5 {
     pub unsafe fn at_end(this: *const Self) -> bool { (*this).state_ == Self::kEndState }
 
     #[inline]
-    pub unsafe fn op_deref(this: *const Self) -> *const string_view { &raw const (*this).curr_ }
+    pub unsafe fn op_deref(this: *const Self) -> *const basic_string_view<i8, char_traits_i8> {
+        &raw const (*this).curr_
+    }
 
     #[inline]
-    pub unsafe fn op_arrow(this: *const Self) -> *const string_view { &raw const (*this).curr_ }
+    pub unsafe fn op_arrow(this: *const Self) -> *const basic_string_view<i8, char_traits_i8> {
+        &raw const (*this).curr_
+    }
 
     #[inline]
     pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
@@ -117,16 +123,14 @@ impl SplitIterator_77b5 {
             }
             let text = Splitter_ByChar_AllowEmpty_string_view::text((*this).splitter_);
             let d = Find(&raw const (*this).delimiter_, text, (*this).pos_);
-            if d.__Cr_data_const_6cc5d() == text.__Cr_data_const_6cc5d().add(text.__Cr_size_const_ed89c()) {
+            if d.data() == text.data().add(text.size()) {
                 (*this).state_ = Self::kLastState;
             }
             (*this).curr_ = text.__Cr_substr_usize_usize_const_620df(
                 (*this).pos_,
-                rt::ptr_diff(d.__Cr_data_const_6cc5d(), text.__Cr_data_const_6cc5d().add((*this).pos_)) as usize,
+                rt::ptr_diff(d.data(), text.data().add((*this).pos_)) as usize,
             );
-            (*this).pos_ = (*this)
-                .pos_
-                .wrapping_add((*this).curr_.__Cr_size_const_ed89c().wrapping_add(d.__Cr_size_const_ed89c()));
+            (*this).pos_ = (*this).pos_.wrapping_add((*this).curr_.size().wrapping_add(d.size()));
             if (*this).predicate_.call((*this).curr_) {
                 break;
             }
@@ -167,19 +171,19 @@ pub unsafe fn op_ne(a: *const SplitIterator_77b5, b: *const SplitIterator_77b5) 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Splitter_ByChar_AllowEmpty_string_view {
-    pub text_: string_view,
+    pub text_: basic_string_view<i8, char_traits_i8>,
     pub delimiter_: ByChar,
     pub predicate_: AllowEmpty,
 }
 
 impl Splitter_ByChar_AllowEmpty_string_view {
     #[inline]
-    pub unsafe fn new(input_text: string_view, d: ByChar, p: AllowEmpty) -> Self {
+    pub unsafe fn new(input_text: basic_string_view<i8, char_traits_i8>, d: ByChar, p: AllowEmpty) -> Self {
         Self { text_: input_text, delimiter_: d, predicate_: p }
     }
 
     #[inline]
-    pub unsafe fn text(this: *const Self) -> string_view { (*this).text_ }
+    pub unsafe fn text(this: *const Self) -> basic_string_view<i8, char_traits_i8> { (*this).text_ }
 
     #[inline]
     pub unsafe fn delimiter(this: *const Self) -> *const ByChar { &raw const (*this).delimiter_ }
@@ -243,31 +247,24 @@ impl Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_vie
     ) {
         *ret = vector_string_view::new();
         let _v = rt::guard(ret);
-        rt::local!(ar, array_raw_view_16);
+        rt::local!(ar, __Cr_array_b7f31<Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_view_string_view_call_raw_view, 16>);
         let mut it = Splitter_ByChar_AllowEmpty_string_view::begin(splitter);
         while !SplitIterator_77b5::at_end(&raw const it) {
             let mut index: usize = 0;
             loop {
-                (*array_raw_view_16::op_index(ar, index)).data =
-                    (*SplitIterator_77b5::op_arrow(&raw const it)).__Cr_data_const_6cc5d();
-                (*array_raw_view_16::op_index(ar, index)).size =
-                    (*SplitIterator_77b5::op_arrow(&raw const it)).__Cr_size_const_ed89c();
+                (*__Cr_array_b7f31::<Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_view_string_view_call_raw_view, 16>::op_index(ar, index)).data = (*SplitIterator_77b5::op_arrow(&raw const it)).data();
+                (*__Cr_array_b7f31::<Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_view_string_view_call_raw_view, 16>::op_index(ar, index)).size = (*SplitIterator_77b5::op_arrow(&raw const it)).size();
                 SplitIterator_77b5::op_inc(&raw mut it);
                 index = index.wrapping_add(1);
-                if !(index != array_raw_view_16::size(ar) && !SplitIterator_77b5::at_end(&raw const it)) {
+                if !(index != __Cr_array_b7f31::<Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_view_string_view_call_raw_view, 16>::__Cr_size_const_4e757(ar) && !SplitIterator_77b5::at_end(&raw const it)) {
                     break;
                 }
             }
             // We static_cast index to a signed type to work around overzealous
             // compiler warnings about signedness.
-            vector_string_view::insert___wrap_iter_raw_view_ptr_0(
-                ret,
-                __wrap_iter_const_string_view_ptr::new_string_view_ptr_0(vector_string_view::end(ret)),
-                array_raw_view_16::begin(ar),
-                array_raw_view_16::begin(ar).op_add(index as isize),
-            );
+            vector_string_view::insert___wrap_iter_raw_view_ptr_0(ret, __wrap_iter_const_string_view_ptr::new_T_56(vector_string_view::end(ret)), __Cr_array_b7f31::<Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_view_string_view_call_raw_view, 16>::begin(ar), __Cr_array_b7f31::<Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_view_string_view_call_raw_view, 16>::begin(ar).__Cr_op_add_isize_const_972f5(index as isize));
         }
-        _v.forget();
+        core::mem::forget(_v);
     }
 }
 
@@ -280,7 +277,9 @@ pub struct Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_stri
 
 impl Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_view_string_view_call_raw_view {
     #[inline]
-    pub unsafe fn to_string_view(self) -> string_view { string_view::new_i8_ptr_usize(self.data, self.size) }
+    pub unsafe fn to_string_view(self) -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8>::new_T(self.data, self.size)
+    }
 }
 
 // Partial specialization for a std::vector<std::string>.

@@ -6,7 +6,8 @@
 
 use crate::gen_::src::inspector::protocol::Console::{Backend, Frontend};
 use crate::gen_::src::inspector::protocol::Protocol::DictionaryValue;
-use crate::src::copies::lib::deque::deque_unique_ptr_V8ConsoleMessage;
+use crate::lib::__memory::unique_ptr::unique_ptr_V8ConsoleMessage;
+use crate::lib::deque::__Cr_deque_04573;
 use crate::src::inspector::string_16::String16;
 use crate::src::inspector::v8_console_message::{V8ConsoleMessage, V8ConsoleMessageStorage, v8_message_origin};
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
@@ -117,7 +118,7 @@ impl V8ConsoleAgentImpl {
         // Make a copy of the message to avoid a UAF.
         // Also, the storage itself can be destroyed and recreated, so re-fetch the
         // storage on each iteration.
-        let size = deque_unique_ptr_V8ConsoleMessage::size(V8ConsoleMessageStorage::messages(storage));
+        let size = __Cr_deque_04573::<unique_ptr_V8ConsoleMessage>::size(V8ConsoleMessageStorage::messages(storage));
         let storageId = V8ConsoleMessageStorage::id(storage);
         for i in 0..size {
             let inspectorStorage = V8InspectorImpl::consoleMessageStorage(
@@ -127,14 +128,17 @@ impl V8ConsoleAgentImpl {
             if inspectorStorage.is_null() || V8ConsoleMessageStorage::id(inspectorStorage) != storageId {
                 break;
             }
-            if i >= deque_unique_ptr_V8ConsoleMessage::size(V8ConsoleMessageStorage::messages(storage)) {
+            if i >= __Cr_deque_04573::<unique_ptr_V8ConsoleMessage>::size(V8ConsoleMessageStorage::messages(storage)) {
                 break;
             }
             rt::local!(message, V8ConsoleMessage);
             V8ConsoleMessage::ctor(
                 message,
-                (*deque_unique_ptr_V8ConsoleMessage::op_index_const(V8ConsoleMessageStorage::messages(storage), i))
-                    .op_deref_V8ConsoleMessage_ptr_0(),
+                (*__Cr_deque_04573::<unique_ptr_V8ConsoleMessage>::op_index_const::<64>(
+                    V8ConsoleMessageStorage::messages(storage),
+                    i,
+                ))
+                .op_deref(),
             );
             let _message = rt::guard(message);
             if V8ConsoleMessage::origin(message) != v8_message_origin::kConsole {

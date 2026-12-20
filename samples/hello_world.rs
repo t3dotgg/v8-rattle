@@ -10,11 +10,8 @@ use crate::include::v8_array_buffer::{ArrayBuffer_Allocator, ArrayBuffer_Allocat
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
 use crate::include::v8_initialization::V8;
 use crate::include::v8_isolate::{Isolate, Isolate_CreateParams, Isolate_Scope};
-use crate::include::v8_local_handle::{
-    HandleScope, Local_Value, MaybeLocal_ObjectTemplate, MaybeLocal_Value, v8_Local_Script_c65f6,
-    v8_MaybeLocal_Script_d6e5f,
-};
-use crate::include::v8_maybe::Maybe_u32;
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_primitive::{String_, String__Utf8Value, new_string_type};
@@ -22,8 +19,9 @@ use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
+use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
-use crate::src::copies::lib::__memory::unique_ptr::__Cr_unique_ptr_TracingController_f7ec3;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_TracingController_f7ec3;
 use crate::src::libplatform::default_platform::NewDefaultPlatform;
 
 pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
@@ -37,7 +35,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         0,
         idle_task_support::kDisabled,
         in_process_stack_dumping::kDisabled,
-        __Cr_unique_ptr_TracingController_f7ec3::new_a289(),
+        __Cr_unique_ptr_TracingController_f7ec3::new_157(),
         priority_mode::kDontApply,
     );
     let _platform = rt::guard(&raw mut platform);
@@ -57,8 +55,8 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -70,20 +68,20 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         let _context_scope = rt::guard(context_scope);
         {
             // Create a string containing the JavaScript source code.
-            let source = String_::NewFromUtf8Literal_21(
+            let source = String_::NewFromUtf8Literal_i8_array_ref::<21, 21>(
                 isolate,
                 c"'Hello' + ', World!'".as_ptr() as *const [i8; 21],
                 new_string_type::kNormal,
             );
             // Compile the source code.
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 context,
                 source,
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             // Run the script to get the result.
-            let result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                v8_Local_Script_c65f6::op_arrow(&raw const script),
+            let result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                Local::<Script>::op_arrow(&raw const script),
                 context,
             ));
             // Convert the result to an UTF8 string and print it.
@@ -102,20 +100,24 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         //       i32.add)
         //
         // Create a string containing the JavaScript source code.
-        let source = String_::NewFromUtf8Literal_487(isolate, main__csource.p(), new_string_type::kNormal);
+        let source =
+            String_::NewFromUtf8Literal_i8_array_ref::<487, 487>(isolate, main__csource.p(), new_string_type::kNormal);
         // Compile the source code.
-        let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+        let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
             context,
             source,
             std::ptr::null_mut::<ScriptOrigin>(),
         ));
         // Run the script to get the result.
-        let result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&raw const script),
+        let result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+            Local::<Script>::op_arrow(&raw const script),
             context,
         ));
         // Convert the result to a uint32 and print it.
-        let number = Maybe_u32::ToChecked(&Value::Uint32Value(Local_Value::op_arrow(&raw const result), context));
+        let number = Maybe::<u32>::v8_ToChecked_const_dd023(&Value::Uint32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        ));
         rt::printf(c"3 + 4 = %u\n".as_ptr(), rt::va!(number));
     }
     // Dispose the isolate and tear down V8.

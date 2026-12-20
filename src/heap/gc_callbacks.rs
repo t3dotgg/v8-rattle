@@ -7,12 +7,10 @@
 
 use crate::include::v8_callbacks::{GCCallbackFlags, GCType};
 use crate::include::v8_isolate::Isolate;
+use crate::lib::__algorithm::find_if::{find_if_4326, find_if_84a5};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__vector::vector::{__Cr_vector_CallbackData_193c2, __Cr_vector_CallbackData_bed9e};
 use crate::src::base::small_vector::SmallVector_GCRootsProvider_ptr_4;
-use crate::src::copies::lib::__algorithm::find_if::{find_if_4326, find_if_84a5};
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __Cr___wrap_iter_CallbackData_ptr_855c7, __Cr___wrap_iter_CallbackData_ptr_f6f0e,
-};
-use crate::src::copies::lib::__vector::vector::{__Cr_vector_CallbackData_193c2, __Cr_vector_CallbackData_bed9e};
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::objects::visitors::RootVisitor;
 
@@ -26,7 +24,10 @@ impl GCRootsProviderScope {
 
     #[inline(always)]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_GCRootsProvider_ptr_4::pop_back(&raw mut (*(*this).local_heap_).roots_providers_, 1);
+        SmallVector_GCRootsProvider_ptr_4::base_pop_back_usize_7af63(
+            &raw mut (*(*this).local_heap_).roots_providers_,
+            1,
+        );
     }
 }
 
@@ -41,22 +42,24 @@ impl GCCallbacks {
     pub unsafe fn new() -> Self { Self { callbacks_: __Cr_vector_CallbackData_193c2::new() } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_vector_CallbackData_193c2::dtor(&raw mut (*this).callbacks_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_vector_CallbackData_193c2::__Cr_dtor_6810b(&raw mut (*this).callbacks_);
+    }
 
     #[inline]
     pub unsafe fn Add(
         this: *mut Self,
-        mut callback: Option<unsafe fn(*mut Isolate, GCType, GCCallbackFlags, *mut rt::c_void)>,
-        mut isolate: *mut Isolate,
-        mut gc_type: GCType,
-        mut data: *mut rt::c_void,
+        callback: Option<unsafe fn(*mut Isolate, GCType, GCCallbackFlags, *mut rt::c_void)>,
+        isolate: *mut Isolate,
+        gc_type: GCType,
+        data: *mut rt::c_void,
     ) {
         __Cr_vector_CallbackData_193c2::emplace_back_fn_ref_5c56(
             &raw mut (*this).callbacks_,
-            &raw mut callback,
-            &raw mut isolate,
-            &raw mut gc_type,
-            &raw mut data,
+            callback,
+            isolate,
+            gc_type,
+            data,
         );
     }
 
@@ -68,7 +71,7 @@ impl GCCallbacks {
     ) {
         let it = Self::FindCallback(this, callback, data);
         *it.op_deref() = *__Cr_vector_CallbackData_193c2::back(&raw mut (*this).callbacks_);
-        __Cr_vector_CallbackData_193c2::pop_back(&raw mut (*this).callbacks_);
+        __Cr_vector_CallbackData_193c2::__Cr_pop_back_a6347(&raw mut (*this).callbacks_);
     }
 
     #[inline]
@@ -77,7 +80,7 @@ impl GCCallbacks {
             __Cr_vector_CallbackData_193c2::begin_const(&raw const (*this).callbacks_).__i_,
             __Cr_vector_CallbackData_193c2::end_const(&raw const (*this).callbacks_).__i_,
         ) {
-            if (gc_type as i32 & (*callback_data).gc_type as i32) != 0 {
+            if (gc_type & (*callback_data).gc_type) as i32 != 0 {
                 rt::known((*callback_data).callback)(
                     (*callback_data).isolate,
                     gc_type,
@@ -121,7 +124,7 @@ impl GCCallbacks {
         this: *mut Self,
         callback: Option<unsafe fn(*mut Isolate, GCType, GCCallbackFlags, *mut rt::c_void)>,
         data: *mut rt::c_void,
-    ) -> __Cr___wrap_iter_CallbackData_ptr_855c7 {
+    ) -> __wrap_iter<*mut GCCallbacks_CallbackData> {
         find_if_84a5(
             __Cr_vector_CallbackData_193c2::begin(&raw mut (*this).callbacks_),
             __Cr_vector_CallbackData_193c2::end(&raw mut (*this).callbacks_),
@@ -214,7 +217,9 @@ impl GCCallbacksInSafepoint {
     pub unsafe fn new() -> Self { Self { callbacks_: __Cr_vector_CallbackData_bed9e::new() } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_vector_CallbackData_bed9e::dtor(&raw mut (*this).callbacks_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_vector_CallbackData_bed9e::__Cr_dtor_6810b(&raw mut (*this).callbacks_);
+    }
 }
 
 pub type GCCallbacksInSafepoint_GCType = u32;
@@ -226,15 +231,15 @@ impl GCCallbacksInSafepoint {
     #[inline]
     pub unsafe fn Add(
         this: *mut Self,
-        mut callback: Option<unsafe fn(*mut rt::c_void)>,
-        mut data: *mut rt::c_void,
-        mut gc_type: GCCallbacksInSafepoint_GCType,
+        callback: Option<unsafe fn(*mut rt::c_void)>,
+        data: *mut rt::c_void,
+        gc_type: GCCallbacksInSafepoint_GCType,
     ) {
         __Cr_vector_CallbackData_bed9e::emplace_back_fn_ref_void_ptr_ref_GCType_ref(
             &raw mut (*this).callbacks_,
-            &raw mut callback,
-            &raw mut data,
-            &raw mut gc_type,
+            callback,
+            data,
+            gc_type,
         );
     }
 
@@ -245,7 +250,7 @@ impl GCCallbacksInSafepoint {
             it.op_deref(),
             __Cr_vector_CallbackData_bed9e::back(&raw mut (*this).callbacks_),
         );
-        __Cr_vector_CallbackData_bed9e::pop_back(&raw mut (*this).callbacks_);
+        __Cr_vector_CallbackData_bed9e::__Cr_pop_back_a6347(&raw mut (*this).callbacks_);
     }
 
     #[inline]
@@ -254,7 +259,7 @@ impl GCCallbacksInSafepoint {
             __Cr_vector_CallbackData_bed9e::begin_const(&raw const (*this).callbacks_).__i_,
             __Cr_vector_CallbackData_bed9e::end_const(&raw const (*this).callbacks_).__i_,
         ) {
-            if ((*callback_data).gc_type_ as i32 & gc_type as i32) != 0 {
+            if ((*callback_data).gc_type_ & gc_type) as i32 != 0 {
                 rt::known((*callback_data).callback)((*callback_data).user_data);
             }
         }
@@ -294,7 +299,7 @@ impl GCCallbacksInSafepoint {
         this: *mut Self,
         callback: Option<unsafe fn(*mut rt::c_void)>,
         data: *mut rt::c_void,
-    ) -> __Cr___wrap_iter_CallbackData_ptr_f6f0e {
+    ) -> __wrap_iter<*mut GCCallbacksInSafepoint_CallbackData> {
         find_if_4326(
             __Cr_vector_CallbackData_bed9e::begin(&raw mut (*this).callbacks_),
             __Cr_vector_CallbackData_bed9e::end(&raw mut (*this).callbacks_),

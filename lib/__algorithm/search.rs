@@ -12,14 +12,8 @@
 use crate::lib::__algorithm::comp::__equal_to;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__functional::identity::__identity;
-use crate::lib::__type_traits::invoke::__Cr___invoke___identity_ref_i8_ref___identity_ref_i8_ref_88_11bf2;
-use crate::lib::__utility::pair::pair_const_i8_ptr_const_i8_ptr;
-use crate::src::copies::lib::__type_traits::invoke::{
-    __Cr___invoke___equal_to_ref_i8_ref_i8_ref___equal_to_ref_i8_ref_i8_ref_88_06f42, __invoke___identity_ref_i8_ref,
-};
-use crate::src::copies::lib::__utility::pair::{
-    __Cr_make_pair_i8_ptr_ref_i8_ptr_ref_i8_ptr_ref_i8_ptr_ref_525_1bfab, make_pair_i8_ptr_ref_const_i8_ptr,
-};
+use crate::lib::__type_traits::invoke::{__invoke___equal_to_ref_i8_ref_i8_ref_88, __invoke___identity_ref};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
 
 #[inline]
 pub unsafe fn __search_random_access_impl_f022(
@@ -32,18 +26,18 @@ pub unsafe fn __search_random_access_impl_f022(
     __proj2: *mut __identity,
     __size1: isize,
     __size2: isize,
-) -> pair_const_i8_ptr_const_i8_ptr {
-    let s: *const i8 = __first1.offset(__size1).offset(__size2.wrapping_sub(1).wrapping_neg());
+) -> pair<*const i8, *const i8> {
+    let s = __first1.offset(__size1).offset(__size2.wrapping_sub(1).wrapping_neg());
     loop {
         loop {
             if __first1 == s {
-                _IterOps__ClassicAlgPolicy::__advance_to_const_i8_ptr(&raw mut __first1, __last1);
-                return __Cr_make_pair_i8_ptr_ref_i8_ptr_ref_i8_ptr_ref_i8_ptr_ref_525_1bfab(__first1, __first1);
+                _IterOps__ClassicAlgPolicy::__advance_to::<*const i8>(&raw mut __first1, __last1);
+                return __Cr_make_pair_T_T_525_9be21::<*const i8, *const i8>(__first1, __first1);
             }
-            if __Cr___invoke___equal_to_ref_i8_ref_i8_ref___equal_to_ref_i8_ref_i8_ref_88_06f42(
+            if __invoke___equal_to_ref_i8_ref_i8_ref_88(
                 *__pred,
-                *__Cr___invoke___identity_ref_i8_ref___identity_ref_i8_ref_88_11bf2(*__proj1, __first1),
-                *__invoke___identity_ref_i8_ref(*__proj2, __first2),
+                *__invoke___identity_ref::<*const i8>(*__proj1, __first1),
+                *__invoke___identity_ref::<*mut i8>(*__proj2, __first2),
             ) {
                 break;
             }
@@ -54,13 +48,13 @@ pub unsafe fn __search_random_access_impl_f022(
         loop {
             m2 = m2.add(1);
             if m2 == __last2 {
-                return make_pair_i8_ptr_ref_const_i8_ptr(__first1, __first1.offset(__size2));
+                return __Cr_make_pair_T_T_525_9be21::<*const i8, *const i8>(__first1, __first1.offset(__size2));
             }
             m1 = m1.add(1);
-            if !__Cr___invoke___equal_to_ref_i8_ref_i8_ref___equal_to_ref_i8_ref_i8_ref_88_06f42(
+            if !__invoke___equal_to_ref_i8_ref_i8_ref_88(
                 *__pred,
-                *__Cr___invoke___identity_ref_i8_ref___identity_ref_i8_ref_88_11bf2(*__proj1, m1),
-                *__invoke___identity_ref_i8_ref(*__proj2, m2),
+                *__invoke___identity_ref::<*const i8>(*__proj1, m1),
+                *__invoke___identity_ref::<*mut i8>(*__proj2, m2),
             ) {
                 __first1 = __first1.add(1);
                 break;
@@ -78,14 +72,14 @@ pub unsafe fn __search_impl_const_i8_ptr_0a03(
     __pred: *mut __equal_to,
     __proj1: *mut __identity,
     __proj2: *mut __identity,
-) -> pair_const_i8_ptr_const_i8_ptr {
+) -> pair<*const i8, *const i8> {
     let size2: isize = rt::ptr_diff(__last2, __first2);
     if size2 == 0 {
-        return __Cr_make_pair_i8_ptr_ref_i8_ptr_ref_i8_ptr_ref_i8_ptr_ref_525_1bfab(__first1, __first1);
+        return __Cr_make_pair_T_T_525_9be21::<*const i8, *const i8>(__first1, __first1);
     }
     let size1: isize = rt::ptr_diff(__last1, __first1);
     if size1 < size2 {
-        return __Cr_make_pair_i8_ptr_ref_i8_ptr_ref_i8_ptr_ref_i8_ptr_ref_525_1bfab(__last1, __last1);
+        return __Cr_make_pair_T_T_525_9be21::<*const i8, *const i8>(__last1, __last1);
     }
     __search_random_access_impl_f022(__first1, __last1, __first2, __last2, __pred, __proj1, __proj2, size1, size2)
 }

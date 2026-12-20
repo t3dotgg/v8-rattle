@@ -8,9 +8,9 @@
 //
 // From third_party/libc++/src/include/__ostream/basic_ostream.h
 
+use crate::copies::lib::__ostream::basic_ostream::{ostream, ostream_sentry};
 use crate::lib::__iterator::istreambuf_iterator::istreambuf_iterator_i8;
 use crate::lib::__iterator::ostreambuf_iterator::ostreambuf_iterator_i8;
-use crate::lib::__ostream::basic_ostream::{ostream, ostream_sentry};
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::streambuf::streambuf;
 use crate::test_::common::copies::lib::__iterator::istreambuf_iterator::op_eq_i8_char_traits_i8;
@@ -22,16 +22,16 @@ impl ostream {
         if ostream_sentry::to_bool(&raw const s) {
             if !__sb.is_null() {
                 let mut i = istreambuf_iterator_i8::new_streambuf_ptr(__sb);
-                let eof = istreambuf_iterator_i8::__Cr_new_50368();
-                let mut o = ostreambuf_iterator_i8::__Cr_new_ostream_ref_ad9a7(this);
+                let eof = istreambuf_iterator_i8::new();
+                let mut o = ostreambuf_iterator_i8::new(this);
                 let mut c: usize = 0;
                 while !op_eq_i8_char_traits_i8(&raw const i, &raw const eof) {
-                    let a_1 = istreambuf_iterator_i8::__Cr_op_deref_const_b2eb5(&raw const i);
+                    let a_1 = istreambuf_iterator_i8::op_deref(&raw const i);
                     ostreambuf_iterator_i8::op_assign(ostreambuf_iterator_i8::op_deref(&raw mut o), a_1);
-                    if o.__Cr_failed_const_2c0d6() {
+                    if o.failed() {
                         break;
                     }
-                    istreambuf_iterator_i8::__Cr_op_inc_76bca(&raw mut i);
+                    istreambuf_iterator_i8::op_inc(&raw mut i);
                     c = c.wrapping_add(1);
                 }
                 if c == 0 {

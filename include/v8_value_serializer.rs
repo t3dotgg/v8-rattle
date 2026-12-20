@@ -4,11 +4,14 @@
 //
 // From include/v8-value-serializer.h
 
+use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{MaybeLocal_Object, MaybeLocal_SharedArrayBuffer, MaybeLocal_WasmModuleObject};
-use crate::include::v8_maybe::{Maybe_bool, Maybe_u32};
+use crate::include::v8_local_handle::MaybeLocal;
+use crate::include::v8_maybe::Maybe;
+use crate::include::v8_object::Object;
+use crate::include::v8_wasm::WasmModuleObject;
+use crate::lib::__memory::unique_ptr::unique_ptr_SharedObjectConveyorHandles;
 use crate::src::api::api::{ValueDeserializer_PrivateData, ValueSerializer_PrivateData};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_SharedObjectConveyorHandles;
 
 // *
 // A move-only class for managing the lifetime of shared value conveyors used
@@ -51,10 +54,10 @@ pub struct ValueSerializer_Delegate_vtable {
     pub delete: unsafe fn(*mut ValueSerializer_Delegate),
     pub ThrowDataCloneError: unsafe fn(*mut ValueSerializer_Delegate, usize),
     pub HasCustomHostObject: unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate) -> bool,
-    pub IsHostObject: unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate, usize) -> Maybe_bool,
-    pub WriteHostObject: unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate, usize) -> Maybe_bool,
-    pub GetSharedArrayBufferId: unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate, usize) -> Maybe_u32,
-    pub GetWasmModuleTransferId: unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate, usize) -> Maybe_u32,
+    pub IsHostObject: unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate, usize) -> Maybe<bool>,
+    pub WriteHostObject: unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate, usize) -> Maybe<bool>,
+    pub GetSharedArrayBufferId: unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate, usize) -> Maybe<u32>,
+    pub GetWasmModuleTransferId: unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate, usize) -> Maybe<u32>,
     pub AdoptSharedValueConveyor:
         unsafe fn(*mut ValueSerializer_Delegate, *mut Isolate, *mut SharedValueConveyor) -> bool,
     pub ReallocateBufferMemory:
@@ -131,11 +134,11 @@ impl rt::Destroy for ValueDeserializer {
 pub struct ValueDeserializer_Delegate_vtable {
     pub destroy: unsafe fn(*mut ValueDeserializer_Delegate),
     pub delete: unsafe fn(*mut ValueDeserializer_Delegate),
-    pub ReadHostObject: unsafe fn(*mut ValueDeserializer_Delegate, *mut Isolate) -> MaybeLocal_Object,
+    pub ReadHostObject: unsafe fn(*mut ValueDeserializer_Delegate, *mut Isolate) -> MaybeLocal<Object>,
     pub GetWasmModuleFromId:
-        unsafe fn(*mut ValueDeserializer_Delegate, *mut Isolate, u32) -> MaybeLocal_WasmModuleObject,
+        unsafe fn(*mut ValueDeserializer_Delegate, *mut Isolate, u32) -> MaybeLocal<WasmModuleObject>,
     pub GetSharedArrayBufferFromId:
-        unsafe fn(*mut ValueDeserializer_Delegate, *mut Isolate, u32) -> MaybeLocal_SharedArrayBuffer,
+        unsafe fn(*mut ValueDeserializer_Delegate, *mut Isolate, u32) -> MaybeLocal<SharedArrayBuffer>,
     pub GetSharedValueConveyor: unsafe fn(*mut ValueDeserializer_Delegate, *mut Isolate) -> *const SharedValueConveyor,
 }
 

@@ -17,6 +17,7 @@ use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
+use crate::lib::third_party::icu::source::i18n::unicode::udatpg::{UDATPG_FIELD_COUNT, UDATPG_NARROW};
 use crate::opaque::{DateTimeMatcher, DistanceInfo, FormatParser, Hashtable, PatternMap};
 
 // *
@@ -41,8 +42,9 @@ pub struct DateTimePatternGenerator {
     pub dtMatcher: *mut DateTimeMatcher,
     pub distanceInfo: *mut DistanceInfo,
     pub patternMap: *mut PatternMap,
-    pub appendItemFormats: [UnicodeString; 16],
-    pub fieldDisplayNames: [[UnicodeString; 3]; 16],
+    pub appendItemFormats: [UnicodeString; UDATPG_FIELD_COUNT as usize],
+    pub fieldDisplayNames:
+        [[UnicodeString; DateTimePatternGenerator::UDATPG_WIDTH_COUNT as usize]; UDATPG_FIELD_COUNT as usize],
     pub dateTimeFormat: [UnicodeString; 4],
     pub decimal: UnicodeString,
     pub skipMatcher: *mut DateTimeMatcher,
@@ -62,4 +64,8 @@ pub struct DateTimePatternGenerator_vtable {
     pub destroy: unsafe extern "C" fn(*mut DateTimePatternGenerator),
     pub delete: unsafe extern "C" fn(*mut DateTimePatternGenerator),
     pub getDynamicClassID: unsafe extern "C" fn(*const DateTimePatternGenerator) -> *mut rt::c_void,
+}
+
+impl DateTimePatternGenerator {
+    pub const UDATPG_WIDTH_COUNT: i32 = UDATPG_NARROW as i32 + 1;
 }

@@ -7,8 +7,8 @@
 use crate::src::base::logging::V8_Fatal;
 use crate::src::wasm::baseline::liftoff_assembler::LiftoffAssembler;
 use crate::src::wasm::baseline::liftoff_register::{
-    LiftoffRegList, LiftoffRegList_Iterator_, LiftoffRegister, RegPairHalf, kHighWord, kLowWord, kNeedI64RegPair,
-    kNeedS128RegPair,
+    LiftoffRegList, LiftoffRegList_Iterator_, LiftoffRegister, RegPairHalf, kAfterMaxLiftoffRegCode, kHighWord,
+    kLowWord, kNeedI64RegPair, kNeedS128RegPair,
 };
 use crate::src::wasm::baseline::liftoff_varstate::LiftoffVarState;
 use crate::src::wasm::value_type::{ValueKind, is_reference, kF64, kI32, kS128};
@@ -58,8 +58,8 @@ impl ParallelMove {
         // Execute all moves whose {dst} is not being used as src in another move.
         // If any src count drops to zero, also (transitively) execute the
         // corresponding move to that register.
-        let mut begin_1: LiftoffRegList_Iterator_ = (*this).move_dst_regs_.begin();
-        let end_1: LiftoffRegList_Iterator_ = (*this).move_dst_regs_.end();
+        let mut begin_1 = (*this).move_dst_regs_.begin();
+        let end_1 = (*this).move_dst_regs_.end();
         while !begin_1.op_eq(end_1) {
             'next: {
                 let dst = LiftoffRegList_Iterator_::op_deref(&raw mut begin_1);
@@ -78,7 +78,7 @@ impl ParallelMove {
         // process all remaining moves in that cycle. Repeat for all cycles.
         while !(*this).move_dst_regs_.is_empty() {
             // TODO(clemensb): Use an unused register if available.
-            let dst: LiftoffRegister = (*this).move_dst_regs_.GetFirstRegSet();
+            let dst = (*this).move_dst_regs_.GetFirstRegSet();
             let move_ = Self::register_move(this, dst);
             (*this).last_spill_offset_ =
                 (*this).last_spill_offset_.wrapping_add(LiftoffAssembler::SlotSizeForType((*move_).kind));
@@ -97,8 +97,8 @@ impl ParallelMove {
 
     #[inline(never)]
     pub unsafe fn ExecuteLoads(this: *mut Self) {
-        let mut begin_1: LiftoffRegList_Iterator_ = (*this).load_dst_regs_.begin();
-        let end_1: LiftoffRegList_Iterator_ = (*this).load_dst_regs_.end();
+        let mut begin_1 = (*this).load_dst_regs_.begin();
+        let end_1 = (*this).load_dst_regs_.end();
         while !begin_1.op_eq(end_1) {
             let dst = LiftoffRegList_Iterator_::op_deref(&raw mut begin_1);
             let load = Self::register_load(this, dst);
@@ -152,9 +152,9 @@ impl ParallelMove {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParallelMove {
-    pub register_moves_: [i8; 48],
-    pub register_loads_: [i8; 192],
-    pub src_reg_use_count_: [i32; 24],
+    pub register_moves_: [i8; kAfterMaxLiftoffRegCode as usize * size_of::<ParallelMove_RegisterMove>()],
+    pub register_loads_: [i8; kAfterMaxLiftoffRegCode as usize * size_of::<ParallelMove_RegisterLoad>()],
+    pub src_reg_use_count_: [i32; kAfterMaxLiftoffRegCode as usize],
     pub move_dst_regs_: LiftoffRegList,
     pub load_dst_regs_: LiftoffRegList,
     pub asm_: *mut LiftoffAssembler,
@@ -238,7 +238,7 @@ impl ParallelMove {
         }
         // Tell the compiler that the ParallelMove is empty after this, so it
         // can eliminate a second {Execute} in the destructor.
-        let all_done: bool = (*this).move_dst_regs_.is_empty() && (*this).load_dst_regs_.is_empty();
+        let all_done = (*this).move_dst_regs_.is_empty() && (*this).load_dst_regs_.is_empty();
     }
 
     #[inline(always)]
@@ -284,7 +284,7 @@ impl ParallelMove {
                 }
             }
             LiftoffVarState::kIntConst => {
-                let mut value: i32 = (*src).i32_const();
+                let mut value = (*src).i32_const();
                 // The high word is the sign extension of the low word.
                 if half == kHighWord {
                     value = value >> 31;

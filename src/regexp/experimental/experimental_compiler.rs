@@ -4,24 +4,25 @@
 //
 // From src/regexp/experimental/experimental-compiler.cc, src/regexp/experimental/experimental-compiler.h
 
+use crate::lib::__optional::optional::optional_ZoneMap_i32_i32;
+use crate::lib::__tree::__tree_iterator_730f;
+use crate::lib::list::{list_BFEntry_ZoneAllocator_BFEntry, list_Lookaround_ptr_fa1f};
+use crate::lib::map::{__map_iterator, map_i32_i32_less_i32_9142};
+use crate::src::base::flags::{Flags, base_op_and_T_T_701e5};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::kMaxInt;
-use crate::src::copies::base::flags::{Flags, op_and_Flags_ref};
-use crate::src::copies::lib::__optional::optional::optional_ZoneMap_i32_i32;
-use crate::src::copies::lib::list::{list_BFEntry_ZoneAllocator_BFEntry, list_Lookaround_ptr_fa1f};
-use crate::src::copies::lib::map::{__map_iterator_8192, map_i32_i32_less_i32_9142};
 use crate::src::flags::flags::v8_flags;
 use crate::src::regexp::experimental::experimental_bytecode::{Instruction, Instruction_Opcode};
 use crate::src::regexp::regexp_ast::{
     Alternative, Assertion, Assertion_Type, Atom, BackReference, Capture, CharacterRange, ClassRanges,
     ClassSetExpression, ClassSetOperand, Disjunction, Empty, Group, Interval, Lookaround, Lookaround_Type, Quantifier,
-    StackLimiter, Text, Tree, Tree_vtable, Visitor,
+    StackLimiter, Text, TextElement, Tree, Tree_vtable, Visitor,
 };
 use crate::src::regexp::regexp_flags::{IsGlobal, IsSticky};
 use crate::src::regexp::regexp_nodes::Node;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneLinkedList_BFEntry, ZoneLinkedList_Lookaround_ptr, ZoneMap_i32_i32};
-use crate::src::zone::zone_list::{ZoneList_CharacterRange, ZoneList_Instruction, ZoneList_TextElement, ZoneList_Tree_ptr};
+use crate::src::zone::zone_containers::{ZoneLinkedList, internal_ZoneMap_10317};
+use crate::src::zone::zone_list::ZoneList;
 
 // TODO(mbid, v8:10765): Currently the experimental engine doesn't support
 // UTF-16, but this shouldn't be too hard to implement.
@@ -34,7 +35,7 @@ pub struct CanBeHandledVisitor {
     // See comment in `VisitQuantifier`:
     pub replication_factor_: i32,
     pub result_: bool,
-    pub flags_: Flags,
+    pub flags_: Flags<i32, i32>,
 }
 
 #[repr(C)]
@@ -92,7 +93,7 @@ impl CanBeHandledVisitor {
     pub unsafe fn dtor(this: *mut Self) { Visitor::dtor(this as *mut Visitor); }
 
     #[inline]
-    pub unsafe fn Check(tree: *mut Tree, flags: Flags, capture_count: i32) -> bool {
+    pub unsafe fn Check(tree: *mut Tree, flags: Flags<i32, i32>, capture_count: i32) -> bool {
         if !Self::AreSuitableFlags(flags) {
             return false;
         }
@@ -106,30 +107,33 @@ impl CanBeHandledVisitor {
     }
 
     #[inline]
-    pub unsafe fn new(flags: Flags) -> Self {
+    pub unsafe fn new(flags: Flags<i32, i32>) -> Self {
         let mut this = Self { base: Visitor::new(), replication_factor_: 1, result_: true, flags_: flags };
         this.base.vptr = &raw const CanBeHandledVisitor_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn AreSuitableFlags(flags: Flags) -> bool {
+    pub unsafe fn AreSuitableFlags(flags: Flags<i32, i32>) -> bool {
         // TODO(mbid, v8:10765): We should be able to support all flags in the
         // future.
         // We support Unicode iff kUnicode is among the supported flags.
-        op_and_Flags_ref(flags, CanBeHandledVisitor_AreSuitableFlags_kAllowedFlags.op_not()).to_i32() == 0
+        base_op_and_T_T_701e5(flags, CanBeHandledVisitor_AreSuitableFlags_kAllowedFlags.base_op_not_const_c5b67())
+            .to_i32()
+            == 0
     }
 }
 
 // TODO(mbid, v8:10765): We should be able to support all flags in the
 // future.
-pub const CanBeHandledVisitor_AreSuitableFlags_kAllowedFlags: Flags = Flags { mask_: 109 };
+pub const CanBeHandledVisitor_AreSuitableFlags_kAllowedFlags: Flags<i32, i32> =
+    Flags::<i32, i32> { mask_: 109, _of: std::marker::PhantomData };
 
 impl CanBeHandledVisitor {
     #[inline]
     pub unsafe fn VisitDisjunction(this: *mut Self, node: *mut Disjunction, p2: *mut rt::c_void) -> *mut rt::c_void {
-        let range_1: *mut ZoneList_Tree_ptr = Disjunction::alternatives(node);
-        for alt in rt::values(ZoneList_Tree_ptr::begin(range_1), ZoneList_Tree_ptr::end(range_1)) {
+        let range_1 = Disjunction::alternatives(node);
+        for alt in rt::values(ZoneList::<*mut Tree>::begin(range_1), ZoneList::<*mut Tree>::end(range_1)) {
             ((**(alt as *const *const Tree_vtable)).Accept)(
                 alt,
                 this as *mut Visitor,
@@ -144,8 +148,8 @@ impl CanBeHandledVisitor {
 
     #[inline]
     pub unsafe fn VisitAlternative(this: *mut Self, node: *mut Alternative, p2: *mut rt::c_void) -> *mut rt::c_void {
-        let range_1: *mut ZoneList_Tree_ptr = Alternative::nodes(node);
-        for child in rt::values(ZoneList_Tree_ptr::begin(range_1), ZoneList_Tree_ptr::end(range_1)) {
+        let range_1 = Alternative::nodes(node);
+        for child in rt::values(ZoneList::<*mut Tree>::begin(range_1), ZoneList::<*mut Tree>::end(range_1)) {
             ((**(child as *const *const Tree_vtable)).Accept)(
                 child,
                 this as *mut Visitor,
@@ -195,8 +199,8 @@ impl CanBeHandledVisitor {
 
     #[inline]
     pub unsafe fn VisitText(this: *mut Self, node: *mut Text, p2: *mut rt::c_void) -> *mut rt::c_void {
-        let range_1: *mut ZoneList_TextElement = Text::elements(node);
-        for el in rt::each(ZoneList_TextElement::begin(range_1), ZoneList_TextElement::end(range_1)) {
+        let range_1 = Text::elements(node);
+        for el in rt::each(ZoneList::<TextElement>::begin(range_1), ZoneList::<TextElement>::end(range_1)) {
             let this_1 = (*el).tree();
             ((**(this_1 as *const *const Tree_vtable)).Accept)(
                 this_1,
@@ -353,11 +357,11 @@ impl CanBeHandledVisitor {
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<i32, i32> { (*this).flags_ }
 }
 
 impl ExperimentalCompiler {
-    pub unsafe fn CanBeHandled(tree: *mut Tree, flags: Flags, capture_count: i32) -> bool {
+    pub unsafe fn CanBeHandled(tree: *mut Tree, flags: Flags<i32, i32>, capture_count: i32) -> bool {
         CanBeHandledVisitor::Check(tree, flags, capture_count)
     }
 }
@@ -397,48 +401,74 @@ impl Label {
 #[derive(Clone, Copy)]
 pub struct BytecodeAssembler {
     pub zone_: *mut Zone,
-    pub code_: ZoneList_Instruction,
+    pub code_: ZoneList<Instruction>,
 }
 
 impl BytecodeAssembler {
     // TODO(mbid,v8:10765): Use some upper bound for code_ capacity computed from
     // the `tree` size we're going to compile?
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self { Self { zone_: zone, code_: ZoneList_Instruction::new(0, zone) } }
+    pub unsafe fn new(zone: *mut Zone) -> Self {
+        Self { zone_: zone, code_: ZoneList::<Instruction>::new_i32(0, zone) }
+    }
 
     #[inline]
-    pub unsafe fn IntoCode(ret: *mut ZoneList_Instruction, this: *mut Self) {
-        ZoneList_Instruction::ctor(ret, &raw mut (*this).code_);
+    pub unsafe fn IntoCode(ret: *mut ZoneList<Instruction>, this: *mut Self) {
+        ZoneList::<Instruction>::ctor(ret, &raw mut (*this).code_);
     }
 
     #[inline]
     pub unsafe fn Accept(this: *mut Self) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::Accept(), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::Accept(),
+            (*this).zone_,
+        );
     }
 
     #[inline]
     pub unsafe fn Assertion(this: *mut Self, t: Assertion_Type) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::Assertion(t), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::Assertion(t),
+            (*this).zone_,
+        );
     }
 
     #[inline]
     pub unsafe fn ClearRegister(this: *mut Self, register_index: i32) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::ClearRegister(register_index), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::ClearRegister(register_index),
+            (*this).zone_,
+        );
     }
 
     #[inline]
     pub unsafe fn ConsumeRange(this: *mut Self, from: u16, to: u16) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::ConsumeRange(from, to), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::ConsumeRange(from, to),
+            (*this).zone_,
+        );
     }
 
     #[inline]
     pub unsafe fn ConsumeAnyChar(this: *mut Self) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::ConsumeAnyChar(), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::ConsumeAnyChar(),
+            (*this).zone_,
+        );
     }
 
     #[inline]
     pub unsafe fn RangeCount(this: *mut Self, num_ranges: i32) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::RangeCount(num_ranges), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::RangeCount(num_ranges),
+            (*this).zone_,
+        );
     }
 
     #[inline]
@@ -451,22 +481,34 @@ impl BytecodeAssembler {
 
     #[inline]
     pub unsafe fn SetRegisterToCp(this: *mut Self, register_index: i32) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::SetRegisterToCp(register_index), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::SetRegisterToCp(register_index),
+            (*this).zone_,
+        );
     }
 
     #[inline]
     pub unsafe fn BeginLoop(this: *mut Self) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::BeginLoop(), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::BeginLoop(),
+            (*this).zone_,
+        );
     }
 
     #[inline]
     pub unsafe fn EndLoop(this: *mut Self) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::EndLoop(), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::EndLoop(),
+            (*this).zone_,
+        );
     }
 
     #[inline]
     pub unsafe fn StartLookaround(this: *mut Self, lookaround_index: i32, is_positive: bool, type_: Lookaround_Type) {
-        ZoneList_Instruction::Add(
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
             &raw mut (*this).code_,
             &Instruction::StartLookaround(lookaround_index, is_positive, type_),
             (*this).zone_,
@@ -475,17 +517,25 @@ impl BytecodeAssembler {
 
     #[inline]
     pub unsafe fn EndLookaround(this: *mut Self) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::EndLookaround(), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::EndLookaround(),
+            (*this).zone_,
+        );
     }
 
     #[inline]
     pub unsafe fn WriteLookaroundTable(this: *mut Self, index: i32) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::WriteLookTable(index), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::WriteLookTable(index),
+            (*this).zone_,
+        );
     }
 
     #[inline]
     pub unsafe fn ReadLookaroundTable(this: *mut Self, index: i32, is_positive: bool, type_: Lookaround_Type) {
-        ZoneList_Instruction::Add(
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
             &raw mut (*this).code_,
             &Instruction::ReadLookTable(index, is_positive, type_),
             (*this).zone_,
@@ -494,7 +544,7 @@ impl BytecodeAssembler {
 
     #[inline]
     pub unsafe fn SetQuantifierToClock(this: *mut Self, quantifier_id: i32) {
-        ZoneList_Instruction::Add(
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
             &raw mut (*this).code_,
             &Instruction::SetQuantifierToClock(quantifier_id),
             (*this).zone_,
@@ -503,17 +553,29 @@ impl BytecodeAssembler {
 
     #[inline]
     pub unsafe fn FilterQuantifier(this: *mut Self, quantifier_id: i32) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::FilterQuantifier(quantifier_id), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::FilterQuantifier(quantifier_id),
+            (*this).zone_,
+        );
     }
 
     #[inline]
     pub unsafe fn FilterGroup(this: *mut Self, group_id: i32) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::FilterGroup(group_id), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::FilterGroup(group_id),
+            (*this).zone_,
+        );
     }
 
     #[inline]
     pub unsafe fn FilterLookaround(this: *mut Self, lookaround_id: i32) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::FilterLookaround(lookaround_id), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::FilterLookaround(lookaround_id),
+            (*this).zone_,
+        );
     }
 
     #[inline]
@@ -523,10 +585,9 @@ impl BytecodeAssembler {
 
     #[inline]
     pub unsafe fn Bind(this: *mut Self, target: *mut Label) {
-        let index = ZoneList_Instruction::length(&raw const (*this).code_);
+        let index = ZoneList::<Instruction>::length(&raw const (*this).code_);
         while (*target).unbound_patch_list_begin_ != -1 {
-            let inst: *mut Instruction =
-                ZoneList_Instruction::op_index(&raw const (*this).code_, (*target).unbound_patch_list_begin_);
+            let inst = ZoneList::<Instruction>::op_index(&raw const (*this).code_, (*target).unbound_patch_list_begin_);
             (*target).unbound_patch_list_begin_ = *(*inst).payload.pc();
             *(*inst).payload.pc() = index;
         }
@@ -536,7 +597,11 @@ impl BytecodeAssembler {
 
     #[inline]
     pub unsafe fn Fail(this: *mut Self) {
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &Instruction::Fail(), (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &Instruction::Fail(),
+            (*this).zone_,
+        );
     }
 
     #[inline]
@@ -546,11 +611,15 @@ impl BytecodeAssembler {
         if (*target).state_ == Label::BOUND {
             *result.payload.pc() = *(*target).bound_index_();
         } else {
-            let new_list_begin = ZoneList_Instruction::length(&raw const (*this).code_);
+            let new_list_begin = ZoneList::<Instruction>::length(&raw const (*this).code_);
             *result.payload.pc() = (*target).unbound_patch_list_begin_;
             (*target).unbound_patch_list_begin_ = new_list_begin;
         }
-        ZoneList_Instruction::Add(&raw mut (*this).code_, &raw const result, (*this).zone_);
+        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut (*this).code_,
+            &raw const result,
+            (*this).zone_,
+        );
     }
 }
 
@@ -560,15 +629,15 @@ pub struct FilterGroupsCompileVisitor {
     pub base: Visitor,
     pub zone_: *mut Zone,
     pub assembler_: *mut BytecodeAssembler,
-    pub nodes_: ZoneLinkedList_BFEntry,
+    pub nodes_: ZoneLinkedList<FilterGroupsCompileVisitor_BFEntry>,
     // Whether we can compile a node or we should add it to `nodes_`. This is
     // set to true after popping an element from the queue, and false after
     // having compiled one.
     pub can_compile_node_: bool,
-    pub quantifier_id_remapping_: *const ZoneMap_i32_i32,
+    pub quantifier_id_remapping_: *const internal_ZoneMap_10317<i32, i32>,
     // The lookarounds ids are remapped to be contiguous. This may not already be
     // the case, since parts of the AST may be optimized out during parsing.
-    pub lookaround_id_remapping_: *const ZoneMap_i32_i32,
+    pub lookaround_id_remapping_: *const internal_ZoneMap_10317<i32, i32>,
 }
 
 #[repr(C)]
@@ -635,7 +704,7 @@ pub static FilterGroupsCompileVisitor_VTABLE: rt::Const<(rt::VTable<FilterGroups
 impl FilterGroupsCompileVisitor {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        ZoneLinkedList_BFEntry::dtor(&raw mut (*this).nodes_);
+        ZoneLinkedList::<FilterGroupsCompileVisitor_BFEntry>::internal_dtor_75485(&raw mut (*this).nodes_);
         Visitor::dtor(this as *mut Visitor);
     }
 
@@ -644,8 +713,8 @@ impl FilterGroupsCompileVisitor {
         zone: *mut Zone,
         tree: *mut Tree,
         assembler: *mut BytecodeAssembler,
-        quantifier_id_remapping: *const ZoneMap_i32_i32,
-        lookaround_id_remapping: *const ZoneMap_i32_i32,
+        quantifier_id_remapping: *const internal_ZoneMap_10317<i32, i32>,
+        lookaround_id_remapping: *const internal_ZoneMap_10317<i32, i32>,
     ) {
         rt::local!(visitor, Self);
         Self::ctor(visitor, assembler, zone, quantifier_id_remapping, lookaround_id_remapping);
@@ -656,8 +725,7 @@ impl FilterGroupsCompileVisitor {
             std::ptr::null_mut::<rt::c_void>(),
         );
         while !list_BFEntry_ZoneAllocator_BFEntry::empty(&raw const (*visitor).nodes_.base) {
-            let entry: *mut FilterGroupsCompileVisitor_BFEntry =
-                list_BFEntry_ZoneAllocator_BFEntry::front(&raw mut (*visitor).nodes_.base);
+            let entry = list_BFEntry_ZoneAllocator_BFEntry::front(&raw mut (*visitor).nodes_.base);
             BytecodeAssembler::Bind((*visitor).assembler_, &raw mut (*entry).label);
             (*visitor).can_compile_node_ = true;
             ((**((*entry).node as *const *const Tree_vtable)).Accept)(
@@ -665,7 +733,7 @@ impl FilterGroupsCompileVisitor {
                 visitor as *mut Visitor,
                 std::ptr::null_mut::<rt::c_void>(),
             );
-            list_BFEntry_ZoneAllocator_BFEntry::pop_front(&raw mut (*visitor).nodes_.base);
+            list_BFEntry_ZoneAllocator_BFEntry::__Cr_pop_front_e4837(&raw mut (*visitor).nodes_.base);
         }
     }
 
@@ -674,14 +742,14 @@ impl FilterGroupsCompileVisitor {
         this: *mut Self,
         assembler: *mut BytecodeAssembler,
         zone: *mut Zone,
-        quantifier_id_remapping: *const ZoneMap_i32_i32,
-        lookaround_id_remapping: *const ZoneMap_i32_i32,
+        quantifier_id_remapping: *const internal_ZoneMap_10317<i32, i32>,
+        lookaround_id_remapping: *const internal_ZoneMap_10317<i32, i32>,
     ) {
         *(this as *mut Visitor) = Visitor::new();
         (*this).base.vptr = &raw const FilterGroupsCompileVisitor_VTABLE.0.0.slots as *const rt::Table;
         (*this).zone_ = zone;
         (*this).assembler_ = assembler;
-        ZoneLinkedList_BFEntry::ctor(&raw mut (*this).nodes_, (*this).zone_);
+        ZoneLinkedList::<FilterGroupsCompileVisitor_BFEntry>::ctor(&raw mut (*this).nodes_, (*this).zone_);
         (*this).can_compile_node_ = false;
         (*this).quantifier_id_remapping_ = quantifier_id_remapping;
         (*this).lookaround_id_remapping_ = lookaround_id_remapping;
@@ -689,8 +757,8 @@ impl FilterGroupsCompileVisitor {
 
     #[inline]
     pub unsafe fn VisitDisjunction(this: *mut Self, node: *mut Disjunction, p2: *mut rt::c_void) -> *mut rt::c_void {
-        let range_1: *mut ZoneList_Tree_ptr = Disjunction::alternatives(node);
-        for alt in rt::values(ZoneList_Tree_ptr::begin(range_1), ZoneList_Tree_ptr::end(range_1)) {
+        let range_1 = Disjunction::alternatives(node);
+        for alt in rt::values(ZoneList::<*mut Tree>::begin(range_1), ZoneList::<*mut Tree>::end(range_1)) {
             ((**(alt as *const *const Tree_vtable)).Accept)(
                 alt,
                 this as *mut Visitor,
@@ -702,8 +770,8 @@ impl FilterGroupsCompileVisitor {
 
     #[inline]
     pub unsafe fn VisitAlternative(this: *mut Self, node: *mut Alternative, p2: *mut rt::c_void) -> *mut rt::c_void {
-        let range_1: *mut ZoneList_Tree_ptr = Alternative::nodes(node);
-        for alt in rt::values(ZoneList_Tree_ptr::begin(range_1), ZoneList_Tree_ptr::end(range_1)) {
+        let range_1 = Alternative::nodes(node);
+        for alt in rt::values(ZoneList::<*mut Tree>::begin(range_1), ZoneList::<*mut Tree>::end(range_1)) {
             ((**(alt as *const *const Tree_vtable)).Accept)(
                 alt,
                 this as *mut Visitor,
@@ -777,10 +845,7 @@ impl FilterGroupsCompileVisitor {
             if Quantifier::CaptureRegisters(node, &mut StackLimiter::new(kMaxInt)).is_empty() {
                 return std::ptr::null_mut::<rt::c_void>();
             }
-            list_BFEntry_ZoneAllocator_BFEntry::emplace_back_Quantifier_ptr_ref(
-                &raw mut (*this).nodes_.base,
-                &raw mut node,
-            );
+            list_BFEntry_ZoneAllocator_BFEntry::emplace_back::<Quantifier>(&raw mut (*this).nodes_.base, &raw mut node);
             BytecodeAssembler::FilterChild(
                 (*this).assembler_,
                 &raw mut (*list_BFEntry_ZoneAllocator_BFEntry::back(&raw mut (*this).nodes_.base)).label,
@@ -801,10 +866,7 @@ impl FilterGroupsCompileVisitor {
                 std::ptr::null_mut::<rt::c_void>(),
             );
         } else {
-            list_BFEntry_ZoneAllocator_BFEntry::emplace_back_Capture_ptr_ref(
-                &raw mut (*this).nodes_.base,
-                &raw mut node,
-            );
+            list_BFEntry_ZoneAllocator_BFEntry::emplace_back::<Capture>(&raw mut (*this).nodes_.base, &raw mut node);
             BytecodeAssembler::FilterChild(
                 (*this).assembler_,
                 &raw mut (*list_BFEntry_ZoneAllocator_BFEntry::back(&raw mut (*this).nodes_.base)).label,
@@ -845,10 +907,7 @@ impl FilterGroupsCompileVisitor {
             if Lookaround::CaptureRegisters(node, &mut StackLimiter::new(kMaxInt)).is_empty() {
                 return std::ptr::null_mut::<rt::c_void>();
             }
-            list_BFEntry_ZoneAllocator_BFEntry::emplace_back_Lookaround_ptr_ref(
-                &raw mut (*this).nodes_.base,
-                &raw mut node,
-            );
+            list_BFEntry_ZoneAllocator_BFEntry::emplace_back::<Lookaround>(&raw mut (*this).nodes_.base, &raw mut node);
             BytecodeAssembler::FilterChild(
                 (*this).assembler_,
                 &raw mut (*list_BFEntry_ZoneAllocator_BFEntry::back(&raw mut (*this).nodes_.base)).label,
@@ -891,9 +950,9 @@ pub struct CompileVisitor {
     pub zone_: *mut Zone,
     // Stores the AST of the lookbehinds encountered in a queue. They are compiled
     // after the main expression, in breadth-first order.
-    pub lookarounds_: ZoneLinkedList_Lookaround_ptr,
+    pub lookarounds_: ZoneLinkedList<*mut Lookaround>,
     pub quantifier_id_remapping_: optional_ZoneMap_i32_i32,
-    pub lookaround_id_remapping_: ZoneMap_i32_i32,
+    pub lookaround_id_remapping_: internal_ZoneMap_10317<i32, i32>,
     pub assembler_: BytecodeAssembler,
     pub reverse_: bool,
     // Do not produce `SET_REGISTER_TO_CP` instructions. Used when compiling
@@ -964,14 +1023,14 @@ impl CompileVisitor {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const CompileVisitor_VTABLE.0.0.slots as *const rt::Table;
-        ZoneMap_i32_i32::dtor(&raw mut (*this).lookaround_id_remapping_);
-        optional_ZoneMap_i32_i32::dtor(&raw mut (*this).quantifier_id_remapping_);
-        ZoneLinkedList_Lookaround_ptr::dtor(&raw mut (*this).lookarounds_);
+        internal_ZoneMap_10317::<i32, i32>::dtor(&raw mut (*this).lookaround_id_remapping_);
+        optional_ZoneMap_i32_i32::__Cr_dtor_a61c0(&raw mut (*this).quantifier_id_remapping_);
+        ZoneLinkedList::<*mut Lookaround>::internal_dtor_69a63(&raw mut (*this).lookarounds_);
         Visitor::dtor(this as *mut Visitor);
     }
 
     #[inline]
-    pub unsafe fn Compile(ret: *mut ZoneList_Instruction, tree: *mut Tree, flags: Flags, zone: *mut Zone) {
+    pub unsafe fn Compile(ret: *mut ZoneList<Instruction>, tree: *mut Tree, flags: Flags<i32, i32>, zone: *mut Zone) {
         rt::local!(compiler, Self);
         Self::ctor(compiler, zone);
         let _compiler = rt::guard(compiler);
@@ -1027,14 +1086,14 @@ impl CompileVisitor {
         while !list_Lookaround_ptr_fa1f::empty(&raw const (*compiler).lookarounds_.base) {
             let node = *list_Lookaround_ptr_fa1f::front(&raw mut (*compiler).lookarounds_.base);
             Self::CompileLookaround(compiler, node);
-            list_Lookaround_ptr_fa1f::pop_front(&raw mut (*compiler).lookarounds_.base);
+            list_Lookaround_ptr_fa1f::__Cr_pop_front_9736a(&raw mut (*compiler).lookarounds_.base);
         }
         if (*v8_flags.p()).experimental_regexp_engine_capture_group_opt.to_bool() {
             FilterGroupsCompileVisitor::CompileFilter(
                 zone,
                 tree,
                 &raw mut (*compiler).assembler_,
-                optional_ZoneMap_i32_i32::value(&raw mut (*compiler).quantifier_id_remapping_),
+                optional_ZoneMap_i32_i32::__Cr_value_cdb01(&raw mut (*compiler).quantifier_id_remapping_),
                 &raw const (*compiler).lookaround_id_remapping_,
             );
         }
@@ -1061,18 +1120,18 @@ impl CompileVisitor {
         *(this as *mut Visitor) = Visitor::new();
         (*this).base.vptr = &raw const CompileVisitor_VTABLE.0.0.slots as *const rt::Table;
         (*this).zone_ = zone;
-        ZoneLinkedList_Lookaround_ptr::ctor(&raw mut (*this).lookarounds_, zone);
-        optional_ZoneMap_i32_i32::ctor(
+        ZoneLinkedList::<*mut Lookaround>::ctor(&raw mut (*this).lookarounds_, zone);
+        optional_ZoneMap_i32_i32::ctor_optional_ZoneMap_i32_i32_ref(
             &raw mut (*this).quantifier_id_remapping_,
-            &mut rt::scoped(optional_ZoneMap_i32_i32::new()).0,
+            &mut rt::scoped(optional_ZoneMap_i32_i32::__Cr_new_5e35f()).0,
         );
-        ZoneMap_i32_i32::ctor(&raw mut (*this).lookaround_id_remapping_, zone);
+        internal_ZoneMap_10317::<i32, i32>::ctor(&raw mut (*this).lookaround_id_remapping_, zone);
         (*this).assembler_ = BytecodeAssembler::new(zone);
         (*this).reverse_ = false;
         (*this).ignore_captures_ = false;
         (*this).ignore_lookarounds_ = false;
         if (*v8_flags.p()).experimental_regexp_engine_capture_group_opt.to_bool() {
-            optional_ZoneMap_i32_i32::emplace_Zone_ptr_ref_0(
+            optional_ZoneMap_i32_i32::__Cr_emplace_Zone_ptr_ref_0_Zone_ptr_ref_467_aaea3(
                 &raw mut (*this).quantifier_id_remapping_,
                 &raw mut (*this).zone_,
             );
@@ -1182,10 +1241,10 @@ impl CompileVisitor {
 
     #[inline]
     pub unsafe fn VisitDisjunction(this: *mut Self, node: *mut Disjunction, p2: *mut rt::c_void) -> *mut rt::c_void {
-        let alts: *mut ZoneList_Tree_ptr = Disjunction::alternatives(node);
+        let alts = Disjunction::alternatives(node);
         Self::CompileDisjunction_Lambda(
             this,
-            ZoneList_Tree_ptr::length(alts),
+            ZoneList::<*mut Tree>::length(alts),
             &mut CompileVisitor_VisitDisjunction_Lambda { alts, this_: this },
         );
         std::ptr::null_mut::<rt::c_void>()
@@ -1195,14 +1254,14 @@ impl CompileVisitor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompileVisitor_VisitDisjunction_Lambda {
-    pub alts: *mut ZoneList_Tree_ptr,
+    pub alts: *mut ZoneList<*mut Tree>,
     pub this_: *mut CompileVisitor,
 }
 
 impl CompileVisitor_VisitDisjunction_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, i: i32) {
-        let this_1 = *ZoneList_Tree_ptr::op_index((*this).alts, i);
+        let this_1 = *ZoneList::<*mut Tree>::op_index((*this).alts, i);
         ((**(this_1 as *const *const Tree_vtable)).Accept)(
             this_1,
             (*this).this_ as *mut Visitor,
@@ -1216,9 +1275,9 @@ impl CompileVisitor {
     pub unsafe fn VisitAlternative(this: *mut Self, node: *mut Alternative, p2: *mut rt::c_void) -> *mut rt::c_void {
         if (*this).reverse_ {
             let children = Alternative::nodes(node);
-            let mut i: i32 = ZoneList_Tree_ptr::length(children).wrapping_sub(1);
+            let mut i = ZoneList::<*mut Tree>::length(children).wrapping_sub(1);
             while i >= 0 {
-                let this_1 = *ZoneList_Tree_ptr::at(children, i);
+                let this_1 = *ZoneList::<*mut Tree>::at(children, i);
                 ((**(this_1 as *const *const Tree_vtable)).Accept)(
                     this_1,
                     this as *mut Visitor,
@@ -1227,8 +1286,8 @@ impl CompileVisitor {
                 i = i.wrapping_sub(1);
             }
         } else {
-            let range_1: *mut ZoneList_Tree_ptr = Alternative::nodes(node);
-            for child in rt::values(ZoneList_Tree_ptr::begin(range_1), ZoneList_Tree_ptr::end(range_1)) {
+            let range_1 = Alternative::nodes(node);
+            for child in rt::values(ZoneList::<*mut Tree>::begin(range_1), ZoneList::<*mut Tree>::end(range_1)) {
                 ((**(child as *const *const Tree_vtable)).Accept)(
                     child,
                     this as *mut Visitor,
@@ -1246,7 +1305,7 @@ impl CompileVisitor {
     }
 
     #[inline]
-    pub unsafe fn CompileCharacterRanges(this: *mut Self, mut ranges: *mut ZoneList_CharacterRange, negated: bool) {
+    pub unsafe fn CompileCharacterRanges(this: *mut Self, mut ranges: *mut ZoneList<CharacterRange>, negated: bool) {
         // A character class is compiled as disjoint character ranges.
         // A single range is represented by a single `CONSUME_RANGE` instruction.
         // Disjoint ranges are represented by a `RANGE_COUNT` instruction followed
@@ -1255,28 +1314,30 @@ impl CompileVisitor {
         if negated {
             // The complement of a disjoint, non-adjacent (i.e. `Canonicalize`d)
             // union of k intervals is a union of at most k + 1 intervals.
-            let negated_ranges = Zone::New_706b(
+            let negated_ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
                 (*this).zone_,
-                &mut ZoneList_CharacterRange::length(ranges).wrapping_add(1),
-                &raw mut (*this).zone_,
+                ZoneList::<CharacterRange>::new_i32(
+                    ZoneList::<CharacterRange>::length(ranges).wrapping_add(1),
+                    (*this).zone_,
+                ),
             );
             CharacterRange::Negate(ranges, negated_ranges, (*this).zone_);
             ranges = negated_ranges;
         }
-        if ZoneList_CharacterRange::length(ranges) == 0 {
+        if ZoneList::<CharacterRange>::length(ranges) == 0 {
             BytecodeAssembler::Fail(&raw mut (*this).assembler_);
             return;
         }
-        if ZoneList_CharacterRange::length(ranges) > 1 {
+        if ZoneList::<CharacterRange>::length(ranges) > 1 {
             // In the case of a multiple ranges, we need a RANGE_COUNT instruction.
-            BytecodeAssembler::RangeCount(&raw mut (*this).assembler_, ZoneList_CharacterRange::length(ranges));
+            BytecodeAssembler::RangeCount(&raw mut (*this).assembler_, ZoneList::<CharacterRange>::length(ranges));
         }
         let mut i: i32 = 0;
-        while i < ZoneList_CharacterRange::length(ranges) {
+        while i < ZoneList::<CharacterRange>::length(ranges) {
             // We don't support utf16 for now, so only ranges that can be specified
             // by (complements of) ranges with base::uc16 bounds.
-            let from: u32 = (*ZoneList_CharacterRange::op_index(ranges, i)).from();
-            let to: u32 = (*ZoneList_CharacterRange::op_index(ranges, i)).to();
+            let from = (*ZoneList::<CharacterRange>::op_index(ranges, i)).from();
+            let to = (*ZoneList::<CharacterRange>::op_index(ranges, i)).to();
             // Special case for [^\x00-\uFFFF]: This will create a from value outside
             // the supported codepoint range even in non-unicode mode. Since we can't
             // match any character for this pattern in non-unicode mode, we fail.
@@ -1320,7 +1381,7 @@ impl CompileVisitor {
     pub unsafe fn VisitAtom(this: *mut Self, node: *mut Atom, p2: *mut rt::c_void) -> *mut rt::c_void {
         if (*this).reverse_ {
             let data = Atom::data(node);
-            let mut i: i32 = data.length().wrapping_sub(1);
+            let mut i = data.length().wrapping_sub(1);
             while i >= 0 {
                 BytecodeAssembler::ConsumeRange(
                     &raw mut (*this).assembler_,
@@ -1343,7 +1404,7 @@ impl CompileVisitor {
         if indices.is_empty() {
             return;
         }
-        let mut i: i32 = indices.from();
+        let mut i = indices.from();
         while i <= indices.to() {
             // It suffices to clear the register containing the `begin` of a capture
             // because this indicates that the capture is undefined, regardless of
@@ -1542,7 +1603,7 @@ impl CompileVisitor {
             node: &raw mut node,
             body_registers: &raw mut body_registers,
         };
-        let can_be_reduced_to_non_nullable_plus: bool =
+        let can_be_reduced_to_non_nullable_plus =
             Quantifier::min(node) > 0 && Quantifier::max(node) == Tree::kInfinity && Quantifier::min_match(node) > 0;
         if can_be_reduced_to_non_nullable_plus {
             // Compile the mandatory repetitions. We repeat `min() - 1` times, such
@@ -1691,7 +1752,7 @@ impl CompileVisitor {
         );
         // Add the lookbehind to the queue of lookbehinds to be compiled.
         if !(*this).ignore_lookarounds_ {
-            list_Lookaround_ptr_fa1f::push_back(&raw mut (*this).lookarounds_.base, &raw const node);
+            list_Lookaround_ptr_fa1f::push_back_Lookaround_ptr_ref(&raw mut (*this).lookarounds_.base, &raw const node);
         }
         std::ptr::null_mut::<rt::c_void>()
     }
@@ -1714,9 +1775,9 @@ impl CompileVisitor {
     pub unsafe fn VisitText(this: *mut Self, node: *mut Text, p2: *mut rt::c_void) -> *mut rt::c_void {
         if (*this).reverse_ {
             let elements = Text::elements(node);
-            let mut i: i32 = ZoneList_TextElement::length(elements).wrapping_sub(1);
+            let mut i = ZoneList::<TextElement>::length(elements).wrapping_sub(1);
             while i >= 0 {
-                let this_1 = (*ZoneList_TextElement::at(elements, i)).tree();
+                let this_1 = (*ZoneList::<TextElement>::at(elements, i)).tree();
                 ((**(this_1 as *const *const Tree_vtable)).Accept)(
                     this_1,
                     this as *mut Visitor,
@@ -1725,8 +1786,8 @@ impl CompileVisitor {
                 i = i.wrapping_sub(1);
             }
         } else {
-            let range_1: *mut ZoneList_TextElement = Text::elements(node);
-            for text_el in rt::each(ZoneList_TextElement::begin(range_1), ZoneList_TextElement::end(range_1)) {
+            let range_1 = Text::elements(node);
+            for text_el in rt::each(ZoneList::<TextElement>::begin(range_1), ZoneList::<TextElement>::end(range_1)) {
                 let this_2 = (*text_el).tree();
                 ((**(this_2 as *const *const Tree_vtable)).Accept)(
                     this_2,
@@ -1740,8 +1801,8 @@ impl CompileVisitor {
 
     #[inline]
     pub unsafe fn RemapQuantifier(this: *mut Self, id: i32) -> i32 {
-        let map: *mut ZoneMap_i32_i32 = optional_ZoneMap_i32_i32::value(&raw mut (*this).quantifier_id_remapping_);
-        (*__map_iterator_8192::op_arrow(
+        let map = optional_ZoneMap_i32_i32::__Cr_value_cdb01(&raw mut (*this).quantifier_id_remapping_);
+        (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
             &map_i32_i32_less_i32_9142::try_emplace_i32(
                 map as *mut map_i32_i32_less_i32_9142,
                 &raw const id,
@@ -1754,7 +1815,7 @@ impl CompileVisitor {
 
     #[inline]
     pub unsafe fn RemapLookaround(this: *mut Self, id: i32) -> i32 {
-        (*__map_iterator_8192::op_arrow(
+        (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
             &map_i32_i32_less_i32_9142::try_emplace_i32(
                 &raw mut (*this).lookaround_id_remapping_.base,
                 &raw const id,
@@ -1767,7 +1828,7 @@ impl CompileVisitor {
 }
 
 impl ExperimentalCompiler {
-    pub unsafe fn Compile(ret: *mut ZoneList_Instruction, tree: *mut Tree, flags: Flags, zone: *mut Zone) {
+    pub unsafe fn Compile(ret: *mut ZoneList<Instruction>, tree: *mut Tree, flags: Flags<i32, i32>, zone: *mut Zone) {
         CompileVisitor::Compile(ret, tree, flags, zone);
     }
 }

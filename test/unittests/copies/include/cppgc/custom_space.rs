@@ -4,10 +4,11 @@
 //
 // From include/cppgc/custom-space.h
 
-use crate::include::cppgc::custom_space::{CustomSpaceBase, CustomSpaceIndex};
+use crate::include::cppgc::custom_space::{CustomSpace, CustomSpaceBase, CustomSpaceIndex, CustomSpace_vtable};
 use crate::test_::unittests::heap::cppgc::allocation_unittest::CompactableCustomSpaceForSampler;
+use crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableCustomSpace;
 use crate::test_::unittests::heap::cppgc::custom_spaces_unittest::{
-    CompactableCustomSpace, CustomSpace1, CustomSpace2, DefaultCompactableCustomSpace, NotCompactableCustomSpace,
+    CustomSpace1, CustomSpace2, DefaultCompactableCustomSpace, NotCompactableCustomSpace,
 };
 use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::CustomSpaceForTest;
 
@@ -27,525 +28,374 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::CustomSpaceF
 //  static constexpr CustomSpaceIndex kSpaceIndex = 1;
 // };
 // \endcode
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_CustomSpace_CompactableCustomSpace_7b7e3 {
-    pub base: CustomSpaceBase,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_CustomSpace_CompactableCustomSpace_31522 {
-    pub base: CustomSpaceBase,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_CustomSpace_CompactableCustomSpace_af143 {
-    pub base: CustomSpaceBase,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_CustomSpace_CompactableCustomSpace_vtable_64f60 {
-    pub destroy: unsafe fn(*mut cppgc_CustomSpace_CompactableCustomSpace_7b7e3),
-    pub delete: unsafe fn(*mut cppgc_CustomSpace_CompactableCustomSpace_7b7e3),
-    pub GetCustomSpaceIndex: unsafe fn(*const cppgc_CustomSpace_CompactableCustomSpace_7b7e3) -> CustomSpaceIndex,
-    pub IsCompactable: unsafe fn(*const cppgc_CustomSpace_CompactableCustomSpace_7b7e3) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_CustomSpace_CompactableCustomSpace_vtable_c662b {
-    pub destroy: unsafe fn(*mut cppgc_CustomSpace_CompactableCustomSpace_31522),
-    pub delete: unsafe fn(*mut cppgc_CustomSpace_CompactableCustomSpace_31522),
-    pub GetCustomSpaceIndex: unsafe fn(*const cppgc_CustomSpace_CompactableCustomSpace_31522) -> CustomSpaceIndex,
-    pub IsCompactable: unsafe fn(*const cppgc_CustomSpace_CompactableCustomSpace_31522) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_CustomSpace_CompactableCustomSpace_vtable_30d0d {
-    pub destroy: unsafe fn(*mut cppgc_CustomSpace_CompactableCustomSpace_af143),
-    pub delete: unsafe fn(*mut cppgc_CustomSpace_CompactableCustomSpace_af143),
-    pub GetCustomSpaceIndex: unsafe fn(*const cppgc_CustomSpace_CompactableCustomSpace_af143) -> CustomSpaceIndex,
-    pub IsCompactable: unsafe fn(*const cppgc_CustomSpace_CompactableCustomSpace_af143) -> bool,
-}
-
 pub static cppgc_CustomSpace_CompactableCustomSpace_VTABLE_96197: rt::Const<(
-    rt::VTable<cppgc_CustomSpace_CompactableCustomSpace_vtable_c662b>,
+    rt::VTable<CustomSpace_vtable<CompactableCustomSpace>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: cppgc_CustomSpace_CompactableCustomSpace_vtable_c662b {
-        destroy: cppgc_CustomSpace_CompactableCustomSpace_31522::dtor,
+    slots: CustomSpace_vtable::<CompactableCustomSpace> {
+        destroy: CustomSpace::<CompactableCustomSpace>::cppgc_dtor_ed9f3,
         delete: |p0| unsafe {
-            cppgc_CustomSpace_CompactableCustomSpace_31522::dtor(p0);
+            CustomSpace::<CompactableCustomSpace>::cppgc_dtor_ed9f3(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        GetCustomSpaceIndex: cppgc_CustomSpace_CompactableCustomSpace_31522::GetCustomSpaceIndex,
-        IsCompactable: cppgc_CustomSpace_CompactableCustomSpace_31522::IsCompactable,
+        GetCustomSpaceIndex: CustomSpace::<CompactableCustomSpace>::cppgc_GetCustomSpaceIndex_const_8b296,
+        IsCompactable: CustomSpace::<CompactableCustomSpace>::cppgc_IsCompactable_const_4ebae,
+        _of: std::marker::PhantomData,
     },
 },));
 
 pub static cppgc_CustomSpace_CompactableCustomSpace_VTABLE_6a5cd: rt::Const<(
-    rt::VTable<cppgc_CustomSpace_CompactableCustomSpace_vtable_30d0d>,
+    rt::VTable<
+        CustomSpace_vtable<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace,
+        >,
+    >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: cppgc_CustomSpace_CompactableCustomSpace_vtable_30d0d {
-        destroy: cppgc_CustomSpace_CompactableCustomSpace_af143::dtor,
+    slots: CustomSpace_vtable::<
+        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace,
+    > {
+        destroy: CustomSpace::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace,
+        >::cppgc_dtor_87f4d,
         delete: |p0| unsafe {
-            cppgc_CustomSpace_CompactableCustomSpace_af143::dtor(p0);
+            CustomSpace::<
+                crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace,
+            >::cppgc_dtor_87f4d(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        GetCustomSpaceIndex: cppgc_CustomSpace_CompactableCustomSpace_af143::GetCustomSpaceIndex,
-        IsCompactable: cppgc_CustomSpace_CompactableCustomSpace_af143::IsCompactable,
+        GetCustomSpaceIndex: CustomSpace::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace,
+        >::cppgc_GetCustomSpaceIndex_const_b0951,
+        IsCompactable: CustomSpace::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace,
+        >::cppgc_IsCompactable_const_e3d63,
+        _of: std::marker::PhantomData,
     },
 },));
 
 pub static cppgc_CustomSpace_CompactableCustomSpace_VTABLE_48e5c: rt::Const<(
-    rt::VTable<cppgc_CustomSpace_CompactableCustomSpace_vtable_64f60>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: cppgc_CustomSpace_CompactableCustomSpace_vtable_64f60 {
-        destroy: cppgc_CustomSpace_CompactableCustomSpace_7b7e3::dtor,
-        delete: |p0| unsafe {
-            cppgc_CustomSpace_CompactableCustomSpace_7b7e3::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        GetCustomSpaceIndex: cppgc_CustomSpace_CompactableCustomSpace_7b7e3::GetCustomSpaceIndex,
-        IsCompactable: cppgc_CustomSpace_CompactableCustomSpace_7b7e3::IsCompactable,
+    rt::VTable<
+        CustomSpace_vtable<crate::test_::unittests::heap::cppgc::custom_spaces_unittest::CompactableCustomSpace>,
+    >,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots:
+            CustomSpace_vtable::<crate::test_::unittests::heap::cppgc::custom_spaces_unittest::CompactableCustomSpace> {
+                destroy: CustomSpace::<
+                    crate::test_::unittests::heap::cppgc::custom_spaces_unittest::CompactableCustomSpace,
+                >::cppgc_dtor_178ad,
+                delete: |p0| unsafe {
+                    CustomSpace::<crate::test_::unittests::heap::cppgc::custom_spaces_unittest::CompactableCustomSpace>::cppgc_dtor_178ad(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
+                GetCustomSpaceIndex: CustomSpace::<
+                    crate::test_::unittests::heap::cppgc::custom_spaces_unittest::CompactableCustomSpace,
+                >::cppgc_GetCustomSpaceIndex_const_3e70b,
+                IsCompactable: CustomSpace::<
+                    crate::test_::unittests::heap::cppgc::custom_spaces_unittest::CompactableCustomSpace,
+                >::cppgc_IsCompactable_const_30a8e,
+                _of: std::marker::PhantomData,
+            },
     },
-},));
+));
 
-impl cppgc_CustomSpace_CompactableCustomSpace_7b7e3 {
+impl CustomSpace<crate::test_::unittests::heap::cppgc::custom_spaces_unittest::CompactableCustomSpace> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new() };
+    pub unsafe fn cppgc_new_4e42c() -> Self {
+        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const cppgc_CustomSpace_CompactableCustomSpace_VTABLE_48e5c.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn cppgc_dtor_178ad(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
+
+    #[inline]
+    pub unsafe fn cppgc_GetCustomSpaceIndex_const_3e70b(this: *const Self) -> CustomSpaceIndex {
+        CustomSpaceIndex::new(
+            crate::test_::unittests::heap::cppgc::custom_spaces_unittest::CompactableCustomSpace::kSpaceIndex,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn cppgc_IsCompactable_const_30a8e(this: *const Self) -> bool {
+        crate::test_::unittests::heap::cppgc::custom_spaces_unittest::CompactableCustomSpace::kSupportsCompaction
+    }
 }
 
-impl cppgc_CustomSpace_CompactableCustomSpace_31522 {
+impl CustomSpace<CompactableCustomSpace> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new() };
+    pub unsafe fn cppgc_new_aacb9() -> Self {
+        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const cppgc_CustomSpace_CompactableCustomSpace_VTABLE_96197.0.0.slots as *const rt::Table;
         this
     }
-}
 
-impl cppgc_CustomSpace_CompactableCustomSpace_af143 {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new() };
-        this.base.vptr = &raw const cppgc_CustomSpace_CompactableCustomSpace_VTABLE_6a5cd.0.0.slots as *const rt::Table;
-        this
+    pub unsafe fn cppgc_dtor_ed9f3(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
+
+    #[inline]
+    pub unsafe fn cppgc_GetCustomSpaceIndex_const_8b296(this: *const Self) -> CustomSpaceIndex {
+        CustomSpaceIndex::new(CompactableCustomSpace::kSpaceIndex)
+    }
+
+    #[inline]
+    pub unsafe fn cppgc_IsCompactable_const_4ebae(this: *const Self) -> bool {
+        CompactableCustomSpace::kSupportsCompaction
     }
 }
 
-impl cppgc_CustomSpace_CompactableCustomSpace_7b7e3 {
+impl CustomSpace<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
-}
+    pub unsafe fn cppgc_new_9973e() -> Self {
+        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
+        this.base.vptr = &raw const cppgc_CustomSpace_CompactableCustomSpace_VTABLE_6a5cd.0.0.slots as *const rt::Table;
+        this
+    }
 
-impl cppgc_CustomSpace_CompactableCustomSpace_31522 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
-}
+    pub unsafe fn cppgc_dtor_87f4d(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
 
-impl cppgc_CustomSpace_CompactableCustomSpace_af143 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
-}
+    pub unsafe fn cppgc_GetCustomSpaceIndex_const_b0951(this: *const Self) -> CustomSpaceIndex {
+        CustomSpaceIndex::new(crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace::kSpaceIndex)
+    }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomSpace_CompactableCustomSpaceForSampler {
-    pub base: CustomSpaceBase,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomSpace_CompactableCustomSpaceForSampler_vtable {
-    pub destroy: unsafe fn(*mut CustomSpace_CompactableCustomSpaceForSampler),
-    pub delete: unsafe fn(*mut CustomSpace_CompactableCustomSpaceForSampler),
-    pub GetCustomSpaceIndex: unsafe fn(*const CustomSpace_CompactableCustomSpaceForSampler) -> CustomSpaceIndex,
-    pub IsCompactable: unsafe fn(*const CustomSpace_CompactableCustomSpaceForSampler) -> bool,
+    #[inline]
+    pub unsafe fn cppgc_IsCompactable_const_e3d63(this: *const Self) -> bool {
+        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace::kSupportsCompaction
+    }
 }
 
 pub static CustomSpace_CompactableCustomSpaceForSampler_VTABLE: rt::Const<(
-    rt::VTable<CustomSpace_CompactableCustomSpaceForSampler_vtable>,
+    rt::VTable<CustomSpace_vtable<CompactableCustomSpaceForSampler>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CustomSpace_CompactableCustomSpaceForSampler_vtable {
-        destroy: CustomSpace_CompactableCustomSpaceForSampler::dtor,
+    slots: CustomSpace_vtable::<CompactableCustomSpaceForSampler> {
+        destroy: CustomSpace::<CompactableCustomSpaceForSampler>::cppgc_dtor_d1347,
         delete: |p0| unsafe {
-            CustomSpace_CompactableCustomSpaceForSampler::dtor(p0);
+            CustomSpace::<CompactableCustomSpaceForSampler>::cppgc_dtor_d1347(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        GetCustomSpaceIndex: CustomSpace_CompactableCustomSpaceForSampler::GetCustomSpaceIndex,
-        IsCompactable: CustomSpace_CompactableCustomSpaceForSampler::IsCompactable,
+        GetCustomSpaceIndex: CustomSpace::<CompactableCustomSpaceForSampler>::cppgc_GetCustomSpaceIndex_const_127ae,
+        IsCompactable: CustomSpace::<CompactableCustomSpaceForSampler>::cppgc_IsCompactable_const_fb906,
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl CustomSpace_CompactableCustomSpaceForSampler {
+impl CustomSpace<CompactableCustomSpaceForSampler> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new() };
+    pub unsafe fn cppgc_new_5cbda() -> Self {
+        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const CustomSpace_CompactableCustomSpaceForSampler_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
+    pub unsafe fn cppgc_dtor_d1347(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
+
+    #[inline]
+    pub unsafe fn cppgc_GetCustomSpaceIndex_const_127ae(this: *const Self) -> CustomSpaceIndex {
+        CompactableCustomSpaceForSampler::kSpaceIndex
+    }
+
+    #[inline]
+    pub unsafe fn cppgc_IsCompactable_const_fb906(this: *const Self) -> bool {
+        CompactableCustomSpaceForSampler::kSupportsCompaction
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomSpace_CustomSpace1 {
-    pub base: CustomSpaceBase,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomSpace_CustomSpace1_vtable {
-    pub destroy: unsafe fn(*mut CustomSpace_CustomSpace1),
-    pub delete: unsafe fn(*mut CustomSpace_CustomSpace1),
-    pub GetCustomSpaceIndex: unsafe fn(*const CustomSpace_CustomSpace1) -> CustomSpaceIndex,
-    pub IsCompactable: unsafe fn(*const CustomSpace_CustomSpace1) -> bool,
-}
-
-pub static CustomSpace_CustomSpace1_VTABLE: rt::Const<(rt::VTable<CustomSpace_CustomSpace1_vtable>,)> =
+pub static CustomSpace_CustomSpace1_VTABLE: rt::Const<(rt::VTable<CustomSpace_vtable<CustomSpace1>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: CustomSpace_CustomSpace1_vtable {
-            destroy: CustomSpace_CustomSpace1::dtor,
+        slots: CustomSpace_vtable::<CustomSpace1> {
+            destroy: CustomSpace::<CustomSpace1>::cppgc_dtor_02f35,
             delete: |p0| unsafe {
-                CustomSpace_CustomSpace1::dtor(p0);
+                CustomSpace::<CustomSpace1>::cppgc_dtor_02f35(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            GetCustomSpaceIndex: CustomSpace_CustomSpace1::GetCustomSpaceIndex,
-            IsCompactable: CustomSpace_CustomSpace1::IsCompactable,
+            GetCustomSpaceIndex: CustomSpace::<CustomSpace1>::cppgc_GetCustomSpaceIndex_const_0724a,
+            IsCompactable: CustomSpace::<CustomSpace1>::cppgc_IsCompactable_const_6dcf6,
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl CustomSpace_CustomSpace1 {
+impl CustomSpace<CustomSpace1> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new() };
+    pub unsafe fn cppgc_new_5e23a() -> Self {
+        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const CustomSpace_CustomSpace1_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
+    pub unsafe fn cppgc_dtor_02f35(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
+
+    #[inline]
+    pub unsafe fn cppgc_GetCustomSpaceIndex_const_0724a(this: *const Self) -> CustomSpaceIndex {
+        CustomSpaceIndex::new(CustomSpace1::kSpaceIndex)
+    }
+
+    #[inline]
+    pub unsafe fn cppgc_IsCompactable_const_6dcf6(this: *const Self) -> bool { kSupportsCompaction }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomSpace_CustomSpace2 {
-    pub base: CustomSpaceBase,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomSpace_CustomSpace2_vtable {
-    pub destroy: unsafe fn(*mut CustomSpace_CustomSpace2),
-    pub delete: unsafe fn(*mut CustomSpace_CustomSpace2),
-    pub GetCustomSpaceIndex: unsafe fn(*const CustomSpace_CustomSpace2) -> CustomSpaceIndex,
-    pub IsCompactable: unsafe fn(*const CustomSpace_CustomSpace2) -> bool,
-}
-
-pub static CustomSpace_CustomSpace2_VTABLE: rt::Const<(rt::VTable<CustomSpace_CustomSpace2_vtable>,)> =
+pub static CustomSpace_CustomSpace2_VTABLE: rt::Const<(rt::VTable<CustomSpace_vtable<CustomSpace2>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: CustomSpace_CustomSpace2_vtable {
-            destroy: CustomSpace_CustomSpace2::dtor,
+        slots: CustomSpace_vtable::<CustomSpace2> {
+            destroy: CustomSpace::<CustomSpace2>::cppgc_dtor_284dd,
             delete: |p0| unsafe {
-                CustomSpace_CustomSpace2::dtor(p0);
+                CustomSpace::<CustomSpace2>::cppgc_dtor_284dd(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            GetCustomSpaceIndex: CustomSpace_CustomSpace2::GetCustomSpaceIndex,
-            IsCompactable: CustomSpace_CustomSpace2::IsCompactable,
+            GetCustomSpaceIndex: CustomSpace::<CustomSpace2>::cppgc_GetCustomSpaceIndex_const_5d53f,
+            IsCompactable: CustomSpace::<CustomSpace2>::cppgc_IsCompactable_const_4bec6,
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl CustomSpace_CustomSpace2 {
+impl CustomSpace<CustomSpace2> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new() };
+    pub unsafe fn cppgc_new_9fa3f() -> Self {
+        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const CustomSpace_CustomSpace2_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
+    pub unsafe fn cppgc_dtor_284dd(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
+
+    #[inline]
+    pub unsafe fn cppgc_GetCustomSpaceIndex_const_5d53f(this: *const Self) -> CustomSpaceIndex {
+        CustomSpaceIndex::new(CustomSpace2::kSpaceIndex)
+    }
+
+    #[inline]
+    pub unsafe fn cppgc_IsCompactable_const_4bec6(this: *const Self) -> bool { kSupportsCompaction }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomSpace_CustomSpaceForTest {
-    pub base: CustomSpaceBase,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomSpace_CustomSpaceForTest_vtable {
-    pub destroy: unsafe fn(*mut CustomSpace_CustomSpaceForTest),
-    pub delete: unsafe fn(*mut CustomSpace_CustomSpaceForTest),
-    pub GetCustomSpaceIndex: unsafe fn(*const CustomSpace_CustomSpaceForTest) -> CustomSpaceIndex,
-    pub IsCompactable: unsafe fn(*const CustomSpace_CustomSpaceForTest) -> bool,
-}
-
-pub static CustomSpace_CustomSpaceForTest_VTABLE: rt::Const<(rt::VTable<CustomSpace_CustomSpaceForTest_vtable>,)> =
+pub static CustomSpace_CustomSpaceForTest_VTABLE: rt::Const<(rt::VTable<CustomSpace_vtable<CustomSpaceForTest>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: CustomSpace_CustomSpaceForTest_vtable {
-            destroy: CustomSpace_CustomSpaceForTest::dtor,
+        slots: CustomSpace_vtable::<CustomSpaceForTest> {
+            destroy: CustomSpace::<CustomSpaceForTest>::cppgc_dtor_02820,
             delete: |p0| unsafe {
-                CustomSpace_CustomSpaceForTest::dtor(p0);
+                CustomSpace::<CustomSpaceForTest>::cppgc_dtor_02820(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            GetCustomSpaceIndex: CustomSpace_CustomSpaceForTest::GetCustomSpaceIndex,
-            IsCompactable: CustomSpace_CustomSpaceForTest::IsCompactable,
+            GetCustomSpaceIndex: CustomSpace::<CustomSpaceForTest>::cppgc_GetCustomSpaceIndex_const_e5f32,
+            IsCompactable: CustomSpace::<CustomSpaceForTest>::cppgc_IsCompactable_const_e2874,
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl CustomSpace_CustomSpaceForTest {
+impl CustomSpace<CustomSpaceForTest> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new() };
+    pub unsafe fn cppgc_new_11626() -> Self {
+        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const CustomSpace_CustomSpaceForTest_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
-}
+    pub unsafe fn cppgc_dtor_02820(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomSpace_DefaultCompactableCustomSpace {
-    pub base: CustomSpaceBase,
-}
+    #[inline]
+    pub unsafe fn cppgc_GetCustomSpaceIndex_const_e5f32(this: *const Self) -> CustomSpaceIndex {
+        CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex)
+    }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomSpace_DefaultCompactableCustomSpace_vtable {
-    pub destroy: unsafe fn(*mut CustomSpace_DefaultCompactableCustomSpace),
-    pub delete: unsafe fn(*mut CustomSpace_DefaultCompactableCustomSpace),
-    pub GetCustomSpaceIndex: unsafe fn(*const CustomSpace_DefaultCompactableCustomSpace) -> CustomSpaceIndex,
-    pub IsCompactable: unsafe fn(*const CustomSpace_DefaultCompactableCustomSpace) -> bool,
+    #[inline]
+    pub unsafe fn cppgc_IsCompactable_const_e2874(this: *const Self) -> bool { kSupportsCompaction }
 }
 
 pub static CustomSpace_DefaultCompactableCustomSpace_VTABLE: rt::Const<(
-    rt::VTable<CustomSpace_DefaultCompactableCustomSpace_vtable>,
+    rt::VTable<CustomSpace_vtable<DefaultCompactableCustomSpace>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CustomSpace_DefaultCompactableCustomSpace_vtable {
-        destroy: CustomSpace_DefaultCompactableCustomSpace::dtor,
+    slots: CustomSpace_vtable::<DefaultCompactableCustomSpace> {
+        destroy: CustomSpace::<DefaultCompactableCustomSpace>::cppgc_dtor_73b28,
         delete: |p0| unsafe {
-            CustomSpace_DefaultCompactableCustomSpace::dtor(p0);
+            CustomSpace::<DefaultCompactableCustomSpace>::cppgc_dtor_73b28(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        GetCustomSpaceIndex: CustomSpace_DefaultCompactableCustomSpace::GetCustomSpaceIndex,
-        IsCompactable: CustomSpace_DefaultCompactableCustomSpace::IsCompactable,
+        GetCustomSpaceIndex: CustomSpace::<DefaultCompactableCustomSpace>::cppgc_GetCustomSpaceIndex_const_56f33,
+        IsCompactable: CustomSpace::<DefaultCompactableCustomSpace>::cppgc_IsCompactable_const_2ed95,
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl CustomSpace_DefaultCompactableCustomSpace {
+impl CustomSpace<DefaultCompactableCustomSpace> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new() };
+    pub unsafe fn cppgc_new_e4b63() -> Self {
+        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const CustomSpace_DefaultCompactableCustomSpace_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
-}
+    pub unsafe fn cppgc_dtor_73b28(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomSpace_NotCompactableCustomSpace {
-    pub base: CustomSpaceBase,
-}
+    #[inline]
+    pub unsafe fn cppgc_GetCustomSpaceIndex_const_56f33(this: *const Self) -> CustomSpaceIndex {
+        CustomSpaceIndex::new(DefaultCompactableCustomSpace::kSpaceIndex)
+    }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomSpace_NotCompactableCustomSpace_vtable {
-    pub destroy: unsafe fn(*mut CustomSpace_NotCompactableCustomSpace),
-    pub delete: unsafe fn(*mut CustomSpace_NotCompactableCustomSpace),
-    pub GetCustomSpaceIndex: unsafe fn(*const CustomSpace_NotCompactableCustomSpace) -> CustomSpaceIndex,
-    pub IsCompactable: unsafe fn(*const CustomSpace_NotCompactableCustomSpace) -> bool,
+    #[inline]
+    pub unsafe fn cppgc_IsCompactable_const_2ed95(this: *const Self) -> bool { kSupportsCompaction }
 }
 
 pub static CustomSpace_NotCompactableCustomSpace_VTABLE: rt::Const<(
-    rt::VTable<CustomSpace_NotCompactableCustomSpace_vtable>,
+    rt::VTable<CustomSpace_vtable<NotCompactableCustomSpace>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CustomSpace_NotCompactableCustomSpace_vtable {
-        destroy: CustomSpace_NotCompactableCustomSpace::dtor,
+    slots: CustomSpace_vtable::<NotCompactableCustomSpace> {
+        destroy: CustomSpace::<NotCompactableCustomSpace>::cppgc_dtor_ed349,
         delete: |p0| unsafe {
-            CustomSpace_NotCompactableCustomSpace::dtor(p0);
+            CustomSpace::<NotCompactableCustomSpace>::cppgc_dtor_ed349(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        GetCustomSpaceIndex: CustomSpace_NotCompactableCustomSpace::GetCustomSpaceIndex,
-        IsCompactable: CustomSpace_NotCompactableCustomSpace::IsCompactable,
+        GetCustomSpaceIndex: CustomSpace::<NotCompactableCustomSpace>::cppgc_GetCustomSpaceIndex_const_1e2c5,
+        IsCompactable: CustomSpace::<NotCompactableCustomSpace>::cppgc_IsCompactable_const_459c3,
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl CustomSpace_NotCompactableCustomSpace {
+impl CustomSpace<NotCompactableCustomSpace> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new() };
+    pub unsafe fn cppgc_new_a9f8d() -> Self {
+        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const CustomSpace_NotCompactableCustomSpace_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
-}
+    pub unsafe fn cppgc_dtor_ed349(this: *mut Self) { CustomSpaceBase::dtor(this as *mut CustomSpaceBase); }
 
-impl CustomSpace_CustomSpace1 {
-    // *
-    // Compaction is only supported on spaces that manually manage slots
-    // recording.
-    pub const kSupportsCompaction: bool = false;
-}
-
-impl CustomSpace_CustomSpace2 {
-    pub const kSupportsCompaction: bool = false;
-}
-
-impl CustomSpace_CustomSpaceForTest {
-    pub const kSupportsCompaction: bool = false;
-}
-
-impl CustomSpace_DefaultCompactableCustomSpace {
-    pub const kSupportsCompaction: bool = false;
-}
-
-impl cppgc_CustomSpace_CompactableCustomSpace_7b7e3 {
     #[inline]
-    pub unsafe fn GetCustomSpaceIndex(this: *const Self) -> CustomSpaceIndex {
-        CustomSpaceIndex::new(CompactableCustomSpace::kSpaceIndex)
-    }
-}
-
-impl cppgc_CustomSpace_CompactableCustomSpace_31522 {
-    #[inline]
-    pub unsafe fn GetCustomSpaceIndex(this: *const Self) -> CustomSpaceIndex {
-        CustomSpaceIndex::new(
-            crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableCustomSpace::kSpaceIndex,
-        )
-    }
-}
-
-impl cppgc_CustomSpace_CompactableCustomSpace_af143 {
-    #[inline]
-    pub unsafe fn GetCustomSpaceIndex(this: *const Self) -> CustomSpaceIndex {
-        CustomSpaceIndex::new(crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace::kSpaceIndex)
-    }
-}
-
-impl CustomSpace_CompactableCustomSpaceForSampler {
-    #[inline]
-    pub unsafe fn GetCustomSpaceIndex(this: *const Self) -> CustomSpaceIndex {
-        CompactableCustomSpaceForSampler::kSpaceIndex
-    }
-}
-
-impl CustomSpace_CustomSpace1 {
-    #[inline]
-    pub unsafe fn GetCustomSpaceIndex(this: *const Self) -> CustomSpaceIndex {
-        CustomSpaceIndex::new(CustomSpace1::kSpaceIndex)
-    }
-}
-
-impl CustomSpace_CustomSpace2 {
-    #[inline]
-    pub unsafe fn GetCustomSpaceIndex(this: *const Self) -> CustomSpaceIndex {
-        CustomSpaceIndex::new(CustomSpace2::kSpaceIndex)
-    }
-}
-
-impl CustomSpace_CustomSpaceForTest {
-    #[inline]
-    pub unsafe fn GetCustomSpaceIndex(this: *const Self) -> CustomSpaceIndex {
-        CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex)
-    }
-}
-
-impl CustomSpace_DefaultCompactableCustomSpace {
-    #[inline]
-    pub unsafe fn GetCustomSpaceIndex(this: *const Self) -> CustomSpaceIndex {
-        CustomSpaceIndex::new(DefaultCompactableCustomSpace::kSpaceIndex)
-    }
-}
-
-impl CustomSpace_NotCompactableCustomSpace {
-    #[inline]
-    pub unsafe fn GetCustomSpaceIndex(this: *const Self) -> CustomSpaceIndex {
+    pub unsafe fn cppgc_GetCustomSpaceIndex_const_1e2c5(this: *const Self) -> CustomSpaceIndex {
         CustomSpaceIndex::new(NotCompactableCustomSpace::kSpaceIndex)
     }
-}
 
-impl cppgc_CustomSpace_CompactableCustomSpace_7b7e3 {
     #[inline]
-    pub unsafe fn IsCompactable(this: *const Self) -> bool { CompactableCustomSpace::kSupportsCompaction }
-}
-
-impl cppgc_CustomSpace_CompactableCustomSpace_31522 {
-    #[inline]
-    pub unsafe fn IsCompactable(this: *const Self) -> bool {
-        crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableCustomSpace::kSupportsCompaction
+    pub unsafe fn cppgc_IsCompactable_const_459c3(this: *const Self) -> bool {
+        NotCompactableCustomSpace::kSupportsCompaction
     }
 }
 
-impl cppgc_CustomSpace_CompactableCustomSpace_af143 {
-    #[inline]
-    pub unsafe fn IsCompactable(this: *const Self) -> bool {
-        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace::kSupportsCompaction
-    }
-}
-
-impl CustomSpace_CompactableCustomSpaceForSampler {
-    #[inline]
-    pub unsafe fn IsCompactable(this: *const Self) -> bool { CompactableCustomSpaceForSampler::kSupportsCompaction }
-}
-
-impl CustomSpace_CustomSpace1 {
-    #[inline]
-    pub unsafe fn IsCompactable(this: *const Self) -> bool { Self::kSupportsCompaction }
-}
-
-impl CustomSpace_CustomSpace2 {
-    #[inline]
-    pub unsafe fn IsCompactable(this: *const Self) -> bool { Self::kSupportsCompaction }
-}
-
-impl CustomSpace_CustomSpaceForTest {
-    #[inline]
-    pub unsafe fn IsCompactable(this: *const Self) -> bool { Self::kSupportsCompaction }
-}
-
-impl CustomSpace_DefaultCompactableCustomSpace {
-    #[inline]
-    pub unsafe fn IsCompactable(this: *const Self) -> bool { Self::kSupportsCompaction }
-}
-
-impl CustomSpace_NotCompactableCustomSpace {
-    #[inline]
-    pub unsafe fn IsCompactable(this: *const Self) -> bool { NotCompactableCustomSpace::kSupportsCompaction }
-}
+// *
+// Compaction is only supported on spaces that manually manage slots
+// recording.
+pub const kSupportsCompaction: bool = false;

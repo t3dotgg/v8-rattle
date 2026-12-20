@@ -4,19 +4,16 @@
 //
 // From third_party/inspector_protocol/crdtp/find_by_first_test.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_5200, unique_ptr_ec08};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_4eb0f, pair_span_const_u8_span_const_u8};
+use crate::lib::__vector::vector::{vector_4495, vector_pair_span_const_u8_span_const_u8};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__utility::pair::pair_span_const_u8_span_const_u8;
-use crate::src::copies::lib::__vector::vector::vector_pair_span_const_u8_span_const_u8;
-use crate::src::copies::lib::initializer_list::initializer_list_pair_span_const_u8_span_const_u8;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_2f7d_712_02f7d, make_unique_TestObject_i8_array_ref_0, make_unique_e222, unique_ptr_5200,
-    unique_ptr_ec08,
-};
-use crate::test_::unittests::copies::lib::__utility::pair::make_pair_span_const_u8_ba38;
-use crate::test_::unittests::copies::lib::__vector::vector::vector_4495;
-use crate::test_::unittests::copies::third_party::inspector_protocol::crdtp::find_by_first::FindByFirst_TestObject;
+use crate::lib::string_view::basic_string_view;
+use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_TestObject_i8_array_ref_0;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -26,12 +23,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
 };
-use crate::third_party::inspector_protocol::crdtp::find_by_first::FindByFirst_span_const_u8;
+use crate::third_party::inspector_protocol::crdtp::find_by_first::{FindByFirst, FindByFirst_T};
 use crate::third_party::inspector_protocol::crdtp::span::SpanFrom;
 
 #[repr(C)]
@@ -77,19 +74,19 @@ impl FindByFirst_SpanBySpan_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(sorted_span_by_span, vector_pair_span_const_u8_span_const_u8);
-        vector_pair_span_const_u8_span_const_u8::ctor(
+        vector_pair_span_const_u8_span_const_u8::__Cr_ctor_T_05a4d(
             sorted_span_by_span,
-            initializer_list_pair_span_const_u8_span_const_u8 {
+            initializer_list::<pair_span_const_u8_span_const_u8> {
                 __begin_: &[
-                    pair_span_const_u8_span_const_u8::new_span_const_u8_span_const_u8_0(
+                    pair_span_const_u8_span_const_u8::__Cr_new_T_T_155_a811d(
                         SpanFrom(c"foo1".as_ptr()),
                         SpanFrom(c"bar1".as_ptr()),
                     ),
-                    pair_span_const_u8_span_const_u8::new_span_const_u8_span_const_u8_0(
+                    pair_span_const_u8_span_const_u8::__Cr_new_T_T_155_a811d(
                         SpanFrom(c"foo2".as_ptr()),
                         SpanFrom(c"bar2".as_ptr()),
                     ),
-                    pair_span_const_u8_span_const_u8::new_span_const_u8_span_const_u8_0(
+                    pair_span_const_u8_span_const_u8::__Cr_new_T_T_155_a811d(
                         SpanFrom(c"foo3".as_ptr()),
                         SpanFrom(c"bar3".as_ptr()),
                     ),
@@ -99,13 +96,16 @@ impl FindByFirst_SpanBySpan_Test {
             },
         );
         let _sorted_span_by_span = rt::guard(sorted_span_by_span);
-        let result =
-            FindByFirst_span_const_u8(sorted_span_by_span, SpanFrom(c"foo1".as_ptr()), SpanFrom(c"not_found".as_ptr()));
+        let result = FindByFirst_T::<__Cr_span_af3c9<u8, *const u8>>(
+            sorted_span_by_span,
+            SpanFrom(c"foo1".as_ptr()),
+            SpanFrom(c"not_found".as_ptr()),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_1, string);
-                EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_45dff(
+                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<5>(
                     &raw mut gtest_ar,
                     c"\"bar1\"".as_ptr(),
                     c"std::string(result.begin(), result.end())".as_ptr(),
@@ -114,8 +114,8 @@ impl FindByFirst_SpanBySpan_Test {
                         string::ctor___wrap_iter_const_u8_ptr_0(
                             t_1.p(),
                             result.begin(),
-                            result.end(),
-                            rt::zeroed!(allocator_i8),
+                            result.__Cr_end_const_2c54d(),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_1.live()
                     },
@@ -139,13 +139,16 @@ impl FindByFirst_SpanBySpan_Test {
                 }
             }
         }
-        let result =
-            FindByFirst_span_const_u8(sorted_span_by_span, SpanFrom(c"foo3".as_ptr()), SpanFrom(c"not_found".as_ptr()));
+        let result = FindByFirst_T::<__Cr_span_af3c9<u8, *const u8>>(
+            sorted_span_by_span,
+            SpanFrom(c"foo3".as_ptr()),
+            SpanFrom(c"not_found".as_ptr()),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_5, string);
-                EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_45dff(
+                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<5>(
                     &raw mut gtest_ar,
                     c"\"bar3\"".as_ptr(),
                     c"std::string(result.begin(), result.end())".as_ptr(),
@@ -154,8 +157,8 @@ impl FindByFirst_SpanBySpan_Test {
                         string::ctor___wrap_iter_const_u8_ptr_0(
                             t_5.p(),
                             result.begin(),
-                            result.end(),
-                            rt::zeroed!(allocator_i8),
+                            result.__Cr_end_const_2c54d(),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_5.live()
                     },
@@ -179,13 +182,16 @@ impl FindByFirst_SpanBySpan_Test {
                 }
             }
         }
-        let result =
-            FindByFirst_span_const_u8(sorted_span_by_span, SpanFrom(c"baz".as_ptr()), SpanFrom(c"not_found".as_ptr()));
+        let result = FindByFirst_T::<__Cr_span_af3c9<u8, *const u8>>(
+            sorted_span_by_span,
+            SpanFrom(c"baz".as_ptr()),
+            SpanFrom(c"not_found".as_ptr()),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_9, string);
-                EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_64385(
+                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<10>(
                     &raw mut gtest_ar,
                     c"\"not_found\"".as_ptr(),
                     c"std::string(result.begin(), result.end())".as_ptr(),
@@ -194,8 +200,8 @@ impl FindByFirst_SpanBySpan_Test {
                         string::ctor___wrap_iter_const_u8_ptr_0(
                             t_9.p(),
                             result.begin(),
-                            result.end(),
-                            rt::zeroed!(allocator_i8),
+                            result.__Cr_end_const_2c54d(),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_9.live()
                     },
@@ -230,7 +236,7 @@ pub unsafe fn start_FindByFirst_SpanBySpan_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec08);
-        string::ctor_0(t_1.p(), c"FindByFirst".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FindByFirst".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpanBySpan".as_ptr(),
@@ -243,7 +249,7 @@ pub unsafe fn start_FindByFirst_SpanBySpan_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -252,16 +258,19 @@ pub unsafe fn start_FindByFirst_SpanBySpan_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
                 14,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
                 14,
             ),
             unique_ptr_ec08::release({
-                *t_4.p() = make_unique_e222();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FindByFirst_SpanBySpan_Test>>(TestFactoryImpl::<
+                    FindByFirst_SpanBySpan_Test,
+                >::internal_new_fdd4c(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -281,7 +290,7 @@ pub struct TestObject {
 
 impl TestObject {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).message_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, message: *const string) {
@@ -336,34 +345,34 @@ impl FindByFirst_ObjectBySpan_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut sorted_object_by_span = vector_4495::new();
         let _sorted_object_by_span = rt::guard(&raw mut sorted_object_by_span);
-        vector_4495::push_back(
+        vector_4495::push_back_pair_span_const_u8_9d38_ref(
             &raw mut sorted_object_by_span,
-            &mut rt::scoped(make_pair_span_const_u8_ba38(
+            &mut rt::scoped(__Cr_make_pair_T_T_525_4eb0f::<__Cr_span_af3c9<u8, *const u8>, TestObject>(
                 SpanFrom(c"foo1".as_ptr()),
                 &mut rt::scoped(make_unique_TestObject_i8_array_ref_0(c"bar1".as_ptr() as *const [i8; 5])).0,
             ))
             .0,
         );
-        vector_4495::push_back(
+        vector_4495::push_back_pair_span_const_u8_9d38_ref(
             &raw mut sorted_object_by_span,
-            &mut rt::scoped(make_pair_span_const_u8_ba38(
+            &mut rt::scoped(__Cr_make_pair_T_T_525_4eb0f::<__Cr_span_af3c9<u8, *const u8>, TestObject>(
                 SpanFrom(c"foo2".as_ptr()),
                 &mut rt::scoped(make_unique_TestObject_i8_array_ref_0(c"bar2".as_ptr() as *const [i8; 5])).0,
             ))
             .0,
         );
-        vector_4495::push_back(
+        vector_4495::push_back_pair_span_const_u8_9d38_ref(
             &raw mut sorted_object_by_span,
-            &mut rt::scoped(make_pair_span_const_u8_ba38(
+            &mut rt::scoped(__Cr_make_pair_T_T_525_4eb0f::<__Cr_span_af3c9<u8, *const u8>, TestObject>(
                 SpanFrom(c"foo3".as_ptr()),
                 &mut rt::scoped(make_unique_TestObject_i8_array_ref_0(c"bar3".as_ptr() as *const [i8; 5])).0,
             ))
             .0,
         );
-        let result = FindByFirst_TestObject(&raw const sorted_object_by_span, SpanFrom(c"foo1".as_ptr()));
+        let result = FindByFirst::<TestObject>(&raw const sorted_object_by_span, SpanFrom(c"foo1".as_ptr()));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_TestObject_ptr_0(result),
+                assertion_result: AssertionResult::testing_new_T_168_6fdf1::<TestObject>(result),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -377,9 +386,10 @@ impl FindByFirst_ObjectBySpan_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         61,
                         string::to_string_view({
@@ -400,7 +410,7 @@ impl FindByFirst_ObjectBySpan_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_45dff(
+            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<5>(
                 &raw mut gtest_ar,
                 c"\"bar1\"".as_ptr(),
                 c"result->message()".as_ptr(),
@@ -426,10 +436,10 @@ impl FindByFirst_ObjectBySpan_Test {
                 return;
             }
         }
-        let result = FindByFirst_TestObject(&raw const sorted_object_by_span, SpanFrom(c"foo3".as_ptr()));
+        let result = FindByFirst::<TestObject>(&raw const sorted_object_by_span, SpanFrom(c"foo3".as_ptr()));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_TestObject_ptr_0(result),
+                assertion_result: AssertionResult::testing_new_T_168_6fdf1::<TestObject>(result),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -443,9 +453,10 @@ impl FindByFirst_ObjectBySpan_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         67,
                         string::to_string_view({
@@ -466,7 +477,7 @@ impl FindByFirst_ObjectBySpan_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_45dff(
+            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<5>(
                 &raw mut gtest_ar,
                 c"\"bar3\"".as_ptr(),
                 c"result->message()".as_ptr(),
@@ -492,10 +503,10 @@ impl FindByFirst_ObjectBySpan_Test {
                 return;
             }
         }
-        let result = FindByFirst_TestObject(&raw const sorted_object_by_span, SpanFrom(c"baz".as_ptr()));
+        let result = FindByFirst::<TestObject>(&raw const sorted_object_by_span, SpanFrom(c"baz".as_ptr()));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_TestObject_ptr_0(result),
+                assertion_result: AssertionResult::testing_new_T_168_6fdf1::<TestObject>(result),
                 expected_result: false,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -509,9 +520,10 @@ impl FindByFirst_ObjectBySpan_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         73,
                         string::to_string_view({
@@ -541,7 +553,7 @@ pub unsafe fn start_FindByFirst_ObjectBySpan_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5200);
-        string::ctor_0(t_1.p(), c"FindByFirst".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FindByFirst".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectBySpan".as_ptr(),
@@ -554,7 +566,7 @@ pub unsafe fn start_FindByFirst_ObjectBySpan_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -563,16 +575,19 @@ pub unsafe fn start_FindByFirst_ObjectBySpan_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
                 49,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
                 49,
             ),
             unique_ptr_5200::release({
-                *t_4.p() = __Cr_make_unique_2f7d_712_02f7d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FindByFirst_ObjectBySpan_Test>>(TestFactoryImpl::<
+                    FindByFirst_ObjectBySpan_Test,
+                >::internal_new_77be5(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

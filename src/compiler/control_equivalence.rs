@@ -5,22 +5,17 @@
 //
 // From src/compiler/control-equivalence.cc, src/compiler/control-equivalence.h
 
-use crate::src::compiler::node::{Edge, Node, Node_InputEdges, Node_InputEdges_iterator, Node_UseEdges_iterator};
+use crate::lib::list::{__Cr_op_ne_T_T_62e59, __list_const_iterator, __list_iterator, list_Bracket_ZoneAllocator_Bracket};
+use crate::lib::queue::queue_Node_ptr_ZoneDeque_Node_ptr;
+use crate::lib::stack::stack_DFSStackEntry_9771;
+use crate::src::compiler::node::{Node, Node_InputEdges, Node_InputEdges_iterator, Node_UseEdges_iterator};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::lib::list::{
-    __list_const_iterator_Bracket_void_ptr, __list_iterator_Bracket_void_ptr, list_Bracket_ZoneAllocator_Bracket,
-    op_ne___list_iterator_Bracket_void_ptr_ref,
-};
-use crate::src::copies::lib::queue::queue_Node_ptr_ZoneDeque_Node_ptr;
-use crate::src::copies::lib::stack::stack_DFSStackEntry_9771;
 use crate::src::flags::flags::FlagValues;
 use crate::src::utils::utils::PrintF;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    ZoneLinkedList_Bracket, ZoneQueue_Node_ptr, ZoneStack_DFSStackEntry, ZoneVector_NodeData_ptr,
-};
+use crate::src::zone::zone_containers::{ZoneLinkedList, ZoneQueue, ZoneStack, ZoneVector};
 
 impl ControlEquivalence {
     pub unsafe fn Run(this: *mut Self, exit: *mut Node) {
@@ -40,7 +35,7 @@ impl ControlEquivalence {
         if FlagValues::trace_turbo_ceq.to_bool() {
             PrintF(c"CEQ: Mid-visit of #%d:%s\n".as_ptr(), rt::va!(Node::id(node), Operator::mnemonic(Node::op(node))));
         }
-        let blist: *mut ZoneLinkedList_Bracket = Self::GetBracketList(this, node);
+        let blist = Self::GetBracketList(this, node);
         // Remove brackets pointing to this node [line:19].
         Self::BracketListDelete(this, blist, node, direction);
         // Potentially introduce artificial dependency from start to end.
@@ -76,17 +71,17 @@ impl ControlEquivalence {
                 rt::va!(Node::id(node), Operator::mnemonic(Node::op(node))),
             );
         }
-        let blist: *mut ZoneLinkedList_Bracket = Self::GetBracketList(this, node);
+        let blist = Self::GetBracketList(this, node);
         // Remove brackets pointing to this node [line:19].
         Self::BracketListDelete(this, blist, node, direction);
         // Propagate bracket list up the DFS tree [line:13].
         if !parent_node.is_null() {
-            let parent_blist: *mut ZoneLinkedList_Bracket = Self::GetBracketList(this, parent_node);
+            let parent_blist = Self::GetBracketList(this, parent_node);
             list_Bracket_ZoneAllocator_Bracket::splice(
                 parent_blist as *mut list_Bracket_ZoneAllocator_Bracket,
-                __list_const_iterator_Bracket_void_ptr::new(list_Bracket_ZoneAllocator_Bracket::end(
-                    parent_blist as *mut list_Bracket_ZoneAllocator_Bracket,
-                )),
+                __list_const_iterator::<ControlEquivalence_Bracket>::__Cr_new_T_0113b(
+                    list_Bracket_ZoneAllocator_Bracket::end(parent_blist as *mut list_Bracket_ZoneAllocator_Bracket),
+                ),
                 blist as *mut list_Bracket_ZoneAllocator_Bracket,
             );
         }
@@ -112,24 +107,24 @@ impl ControlEquivalence {
         // Push backedge onto the bracket list [line:25].
         let bracket =
             ControlEquivalence_Bracket { direction, recent_class: Self::kInvalidClass, recent_size: 0, from, to };
-        list_Bracket_ZoneAllocator_Bracket::push_back(
+        list_Bracket_ZoneAllocator_Bracket::push_back_Bracket_ref(
             Self::GetBracketList(this, from) as *mut list_Bracket_ZoneAllocator_Bracket,
             &raw const bracket,
         );
     }
 
     pub unsafe fn RunUndirectedDFS(this: *mut Self, exit: *mut Node) {
-        let mut stack = ZoneStack_DFSStackEntry::new((*this).zone_);
+        let mut stack = ZoneStack::<ControlEquivalence_DFSStackEntry>::new((*this).zone_);
         let _stack = rt::guard(&raw mut stack);
         Self::DFSPush(this, &raw mut stack, exit, std::ptr::null_mut::<Node>(), Self::kInputDirection);
         Self::VisitPre(this, exit);
-        while !stack_DFSStackEntry_9771::empty(&raw const stack.base) {
-            let entry: *mut ControlEquivalence_DFSStackEntry = stack_DFSStackEntry_9771::top(&raw mut stack.base);
+        while !stack_DFSStackEntry_9771::__Cr_empty_const_c3bf3(&raw const stack.base) {
+            let entry = stack_DFSStackEntry_9771::__Cr_top_ce181::<9>(&raw mut stack.base);
             let node = (*entry).node;
             if (*entry).direction == Self::kInputDirection {
                 if (*entry).input.op_ne(Node_InputEdges::end(&Node::input_edges(node))) {
-                    let edge: Edge = (*entry).input.op_deref();
-                    let input: *mut Node = edge.to();
+                    let edge = (*entry).input.op_deref();
+                    let input = edge.to();
                     Node_InputEdges_iterator::op_inc(&raw mut (*entry).input);
                     if NodeProperties::IsControlEdge(edge) {
                         // Visit next control input.
@@ -163,8 +158,8 @@ impl ControlEquivalence {
             }
             if (*entry).direction == Self::kUseDirection {
                 if (*entry).use_.op_ne(Node::use_edges(node).end()) {
-                    let edge: Edge = (*entry).use_.op_deref();
-                    let use_: *mut Node = edge.from();
+                    let edge = (*entry).use_.op_deref();
+                    let use_ = edge.from();
                     Node_UseEdges_iterator::op_inc(&raw mut (*entry).use_);
                     if NodeProperties::IsControlEdge(edge) {
                         // Visit next control use.
@@ -201,10 +196,10 @@ impl ControlEquivalence {
         }
     }
 
-    pub unsafe fn DetermineParticipationEnqueue(this: *mut Self, queue: *mut ZoneQueue_Node_ptr, node: *mut Node) {
+    pub unsafe fn DetermineParticipationEnqueue(this: *mut Self, queue: *mut ZoneQueue<*mut Node>, node: *mut Node) {
         if !Self::Participates(this, node) {
             Self::AllocateData(this, node);
-            queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_Node_ptr_ref_877c5(
+            queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_64019(
                 queue as *mut queue_Node_ptr_ZoneDeque_Node_ptr,
                 &raw const node,
             );
@@ -212,12 +207,12 @@ impl ControlEquivalence {
     }
 
     pub unsafe fn DetermineParticipation(this: *mut Self, exit: *mut Node) {
-        let mut queue = ZoneQueue_Node_ptr::new((*this).zone_);
+        let mut queue = ZoneQueue::<*mut Node>::new((*this).zone_);
         let _queue = rt::guard(&raw mut queue);
         Self::DetermineParticipationEnqueue(this, &raw mut queue, exit);
-        while !queue_Node_ptr_ZoneDeque_Node_ptr::empty(&raw const queue.base) {
-            let node = *queue_Node_ptr_ZoneDeque_Node_ptr::front(&raw mut queue.base);
-            queue_Node_ptr_ZoneDeque_Node_ptr::pop(&raw mut queue.base);
+        while !queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_empty_const_58325(&raw const queue.base) {
+            let node = *queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_front_c336d::<64>(&raw mut queue.base);
+            queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_pop_d05ad::<64>(&raw mut queue.base);
             let max = NodeProperties::PastControlIndex(node);
             let mut i = NodeProperties::FirstControlIndex(node);
             while i < max {
@@ -229,7 +224,7 @@ impl ControlEquivalence {
 
     pub unsafe fn DFSPush(
         this: *mut Self,
-        stack: *mut ZoneStack_DFSStackEntry,
+        stack: *mut ZoneStack<ControlEquivalence_DFSStackEntry>,
         node: *mut Node,
         from: *mut Node,
         dir: ControlEquivalence_DFSDirection,
@@ -237,30 +232,30 @@ impl ControlEquivalence {
         let o_1 = Self::GetData(this, node);
         (*o_1).set_on_stack(true);
         let input = Node_InputEdges::begin(&Node::input_edges(node));
-        let use_: Node_UseEdges_iterator = Node::use_edges(node).begin();
-        stack_DFSStackEntry_9771::push(
+        let use_ = Node::use_edges(node).begin();
+        stack_DFSStackEntry_9771::__Cr_push_T_bdb95::<9>(
             stack as *mut stack_DFSStackEntry_9771,
             &mut ControlEquivalence_DFSStackEntry { direction: dir, input, use_, parent_node: from, node },
         );
     }
 
-    pub unsafe fn DFSPop(this: *mut Self, stack: *mut ZoneStack_DFSStackEntry, node: *mut Node) {
+    pub unsafe fn DFSPop(this: *mut Self, stack: *mut ZoneStack<ControlEquivalence_DFSStackEntry>, node: *mut Node) {
         let o_1 = Self::GetData(this, node);
         (*o_1).set_on_stack(false);
         let o_2 = Self::GetData(this, node);
         (*o_2).set_visited(true);
-        stack_DFSStackEntry_9771::pop(stack as *mut stack_DFSStackEntry_9771);
+        stack_DFSStackEntry_9771::__Cr_pop_ab3a7::<9>(stack as *mut stack_DFSStackEntry_9771);
     }
 
     pub unsafe fn BracketListDelete(
         this: *mut Self,
-        blist: *mut ZoneLinkedList_Bracket,
+        blist: *mut ZoneLinkedList<ControlEquivalence_Bracket>,
         to: *mut Node,
         direction: ControlEquivalence_DFSDirection,
     ) {
         // TODO(turbofan): Optimize this to avoid linear search.
         let mut i = list_Bracket_ZoneAllocator_Bracket::begin(blist as *mut list_Bracket_ZoneAllocator_Bracket);
-        while op_ne___list_iterator_Bracket_void_ptr_ref(
+        while __Cr_op_ne_T_T_62e59::<ControlEquivalence_Bracket>(
             i,
             list_Bracket_ZoneAllocator_Bracket::end(blist as *mut list_Bracket_ZoneAllocator_Bracket),
         ) {
@@ -273,15 +268,15 @@ impl ControlEquivalence {
                 }
                 i = list_Bracket_ZoneAllocator_Bracket::erase(
                     blist as *mut list_Bracket_ZoneAllocator_Bracket,
-                    __list_const_iterator_Bracket_void_ptr::new(i),
+                    __list_const_iterator::<ControlEquivalence_Bracket>::__Cr_new_T_0113b(i),
                 );
             } else {
-                __list_iterator_Bracket_void_ptr::op_inc(&raw mut i);
+                __list_iterator::<ControlEquivalence_Bracket>::op_inc(&raw mut i);
             }
         }
     }
 
-    pub unsafe fn BracketListTRACE(this: *mut Self, blist: *mut ZoneLinkedList_Bracket) {
+    pub unsafe fn BracketListTRACE(this: *mut Self, blist: *mut ZoneLinkedList<ControlEquivalence_Bracket>) {
         if FlagValues::trace_turbo_ceq.to_bool() {
             if FlagValues::trace_turbo_ceq.to_bool() {
                 PrintF(c"  BList: ".as_ptr(), rt::va!());
@@ -289,12 +284,12 @@ impl ControlEquivalence {
             let mut begin_1 =
                 list_Bracket_ZoneAllocator_Bracket::begin(blist as *mut list_Bracket_ZoneAllocator_Bracket);
             let end_1 = list_Bracket_ZoneAllocator_Bracket::end(blist as *mut list_Bracket_ZoneAllocator_Bracket);
-            while op_ne___list_iterator_Bracket_void_ptr_ref(begin_1, end_1) {
+            while __Cr_op_ne_T_T_62e59::<ControlEquivalence_Bracket>(begin_1, end_1) {
                 let bracket = *begin_1.op_deref();
                 if FlagValues::trace_turbo_ceq.to_bool() {
                     PrintF(c"{%d->%d} ".as_ptr(), rt::va!(Node::id(bracket.from), Node::id(bracket.to)));
                 }
-                __list_iterator_Bracket_void_ptr::op_inc(&raw mut begin_1);
+                __list_iterator::<ControlEquivalence_Bracket>::op_inc(&raw mut begin_1);
             }
             if FlagValues::trace_turbo_ceq.to_bool() {
                 PrintF(c"\n".as_ptr(), rt::va!());
@@ -325,7 +320,7 @@ pub struct ControlEquivalence {
     pub graph_: *mut TFGraph,
     pub dfs_number_: i32,
     pub class_number_: i32,
-    pub node_data_: ZoneVector_NodeData_ptr,
+    pub node_data_: ZoneVector<*mut ControlEquivalence_NodeData>,
 }
 
 impl ControlEquivalence {
@@ -336,7 +331,10 @@ impl ControlEquivalence {
             graph_: graph,
             dfs_number_: 0,
             class_number_: 1,
-            node_data_: ZoneVector_NodeData_ptr::new(TFGraph::NodeCount(graph), zone),
+            node_data_: ZoneVector::<*mut ControlEquivalence_NodeData>::internal_new_usize_Zone_ptr_b8ab7(
+                TFGraph::NodeCount(graph),
+                zone,
+            ),
         }
     }
 
@@ -377,7 +375,7 @@ pub struct ControlEquivalence_DFSStackEntry {
 #[derive(Clone, Copy)]
 pub struct ControlEquivalence_NodeData {
     pub class_number: usize,
-    pub blist: ZoneLinkedList_Bracket,
+    pub blist: ZoneLinkedList<ControlEquivalence_Bracket>,
     pub bits: u8,
 }
 
@@ -399,7 +397,7 @@ impl ControlEquivalence_NodeData {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
         (*this).class_number = ControlEquivalence::kInvalidClass;
-        ZoneLinkedList_Bracket::ctor(&raw mut (*this).blist, zone);
+        ZoneLinkedList::<ControlEquivalence_Bracket>::ctor(&raw mut (*this).blist, zone);
         (*this).bits = 0;
     }
 }
@@ -408,20 +406,26 @@ impl ControlEquivalence {
     #[inline]
     pub unsafe fn GetData(this: *mut Self, node: *mut Node) -> *mut ControlEquivalence_NodeData {
         let index = Node::id(node) as usize;
-        if index >= ZoneVector_NodeData_ptr::size(&raw const (*this).node_data_) {
-            ZoneVector_NodeData_ptr::resize(&raw mut (*this).node_data_, index.wrapping_add(1));
+        if index >= ZoneVector::<*mut ControlEquivalence_NodeData>::size(&raw const (*this).node_data_) {
+            ZoneVector::<*mut ControlEquivalence_NodeData>::internal_resize_usize_c82b9(
+                &raw mut (*this).node_data_,
+                index.wrapping_add(1),
+            );
         }
-        *ZoneVector_NodeData_ptr::op_index(&raw mut (*this).node_data_, index)
+        *ZoneVector::<*mut ControlEquivalence_NodeData>::op_index(&raw mut (*this).node_data_, index)
     }
 
     #[inline]
     pub unsafe fn AllocateData(this: *mut Self, node: *mut Node) {
         let index = Node::id(node) as usize;
-        if index >= ZoneVector_NodeData_ptr::size(&raw const (*this).node_data_) {
-            ZoneVector_NodeData_ptr::resize(&raw mut (*this).node_data_, index.wrapping_add(1));
+        if index >= ZoneVector::<*mut ControlEquivalence_NodeData>::size(&raw const (*this).node_data_) {
+            ZoneVector::<*mut ControlEquivalence_NodeData>::internal_resize_usize_c82b9(
+                &raw mut (*this).node_data_,
+                index.wrapping_add(1),
+            );
         }
-        *ZoneVector_NodeData_ptr::op_index(&raw mut (*this).node_data_, index) =
-            Zone::New_NodeData_Zone_ptr_ref((*this).zone_, &raw const (*this).zone_);
+        *ZoneVector::<*mut ControlEquivalence_NodeData>::op_index(&raw mut (*this).node_data_, index) =
+            Zone::New_NodeData((*this).zone_, (*this).zone_);
     }
 
     #[inline]
@@ -445,7 +449,7 @@ impl ControlEquivalence {
 
     // Accessors for the bracket list stored within the per-node data.
     #[inline]
-    pub unsafe fn GetBracketList(this: *mut Self, node: *mut Node) -> *mut ZoneLinkedList_Bracket {
+    pub unsafe fn GetBracketList(this: *mut Self, node: *mut Node) -> *mut ZoneLinkedList<ControlEquivalence_Bracket> {
         &raw mut (*Self::GetData(this, node)).blist
     }
 }

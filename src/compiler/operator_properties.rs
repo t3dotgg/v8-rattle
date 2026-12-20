@@ -7,7 +7,7 @@
 
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::create_arguments_type;
-use crate::src::compiler::js_operator::{CallRuntimeParameters, CallRuntimeParametersOf, CreateArgumentsTypeOf};
+use crate::src::compiler::js_operator::{CallRuntimeParametersOf, CreateArgumentsTypeOf};
 use crate::src::compiler::linkage::Linkage;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::Operator;
@@ -1081,7 +1081,7 @@ impl OperatorProperties {
             IrOpcode::kJSSetPrototypeProperties => true,
             IrOpcode::kCheckpoint | IrOpcode::kFrameState => true,
             IrOpcode::kJSCallRuntime => {
-                let p: *const CallRuntimeParameters = CallRuntimeParametersOf(op);
+                let p = CallRuntimeParametersOf(op);
                 Linkage::NeedsFrameStateInput((*p).id())
             }
             IrOpcode::kJSStrictEqual => false,

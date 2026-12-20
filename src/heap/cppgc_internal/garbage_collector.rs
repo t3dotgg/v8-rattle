@@ -5,9 +5,8 @@
 // From src/heap/cppgc-internal/garbage-collector.h
 
 use crate::include::cppgc::common::EmbedderStackState;
-use crate::lib::__optional::optional::optional_i32;
-use crate::src::base::functional::function_ref::base_FunctionRef_fn_1cb19;
-use crate::src::copies::lib::__optional::optional::optional_EmbedderStackState;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::src::base::functional::function_ref::FunctionRef;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 
 // GC interface that allows abstraction over the actual GC invocation. This is
@@ -17,12 +16,12 @@ use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 pub struct GarbageCollector_vtable {
     pub CollectGarbage: unsafe fn(*mut GarbageCollector, GCConfig),
     pub StartIncrementalGarbageCollection: unsafe fn(*mut GarbageCollector, GCConfig),
-    pub RetryAllocate: unsafe fn(*mut GarbageCollector, base_FunctionRef_fn_1cb19) -> bool,
+    pub RetryAllocate: unsafe fn(*mut GarbageCollector, FunctionRef<unsafe fn(usize) -> bool>) -> bool,
     pub epoch: unsafe fn(*const GarbageCollector) -> usize,
-    pub overridden_stack_state: unsafe fn(*const GarbageCollector) -> optional_EmbedderStackState,
+    pub overridden_stack_state: unsafe fn(*const GarbageCollector) -> __Cr_optional_15d95<i32>,
     pub set_override_stack_state: unsafe fn(*mut GarbageCollector, EmbedderStackState),
     pub clear_overridden_stack_state: unsafe fn(*mut GarbageCollector),
-    pub UpdateAllocationTimeout: unsafe fn(*mut GarbageCollector) -> optional_i32,
+    pub UpdateAllocationTimeout: unsafe fn(*mut GarbageCollector) -> __Cr_optional_15d95<i32>,
 }
 
 #[repr(C)]

@@ -4,41 +4,39 @@
 //
 // From test/unittests/base/string-format-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::src::base::string_format::FormattedString;
-use crate::src::copies::lib::array::{array_i8_21, array_i8_35};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_29f9_712_229f9, __Cr_make_unique_ab90_712_dab90, __Cr_unique_ptr_419d_c419d, make_unique_0621,
-    make_unique_1b8c, make_unique_6012, make_unique_6981, make_unique_7cac, make_unique_8104, make_unique_8b92,
-    unique_ptr_1a94, unique_ptr_2f96, unique_ptr_5408, unique_ptr_5ccd, unique_ptr_6621, unique_ptr_9ca2,
-    unique_ptr_d1b9, unique_ptr_d68b,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_419d_c419d, make_unique_T_712, unique_ptr_1a94, unique_ptr_2f96, unique_ptr_5408, unique_ptr_5ccd,
+    unique_ptr_6621, unique_ptr_9ca2, unique_ptr_d1b9, unique_ptr_d68b,
 };
-use crate::test_::unittests::copies::lib::array::{array_i8_1, array_i8_12, array_i8_4, array_i8_47};
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::string::string;
+use crate::src::base::string_format::{
+    FormattedString_i32, FormattedString_i8_array_i32, FormattedString_i8_array_i32_84de,
+    FormattedString_i8_array_i32_i8_array, FormattedString_i8_array_i32_i8_array_usize, FormattedString_u32,
+    FormattedString_u32_i8_array, FormattedString_u32_i8_array_usize, FormattedString_usize,
+    base_FormattedString_04b8e, base_FormattedString_i8_array_8be71, base_FormattedString_i8_array_93eb6,
+};
 use crate::test_::unittests::copies::src::base::string_format::{
-    FormattedString_i32, FormattedString_i32_kFormat, FormattedString_i32_kMaxLen_, FormattedString_i8_array_i32,
-    FormattedString_i8_array_i32_84de, FormattedString_i8_array_i32_84de_kFormat,
-    FormattedString_i8_array_i32_i8_array, FormattedString_i8_array_i32_i8_array_usize,
-    FormattedString_i8_array_kFormat, FormattedString_kFormat, FormattedString_kMaxLen_, FormattedString_u32,
-    FormattedString_u32_i8_array, FormattedString_u32_i8_array_usize, FormattedString_u32_i8_array_usize_kFormat,
-    FormattedString_usize, FormattedString_usize_kFormat, FormattedString_usize_kMaxLen_,
-    base_FormattedString_i8_array_8be71, base_FormattedString_i8_array_93eb6,
+    FormattedString_i32_kFormat, FormattedString_i32_kMaxLen_, FormattedString_i8_array_i32_84de_kFormat,
+    FormattedString_i8_array_kFormat, FormattedString_kFormat, FormattedString_kMaxLen_,
+    FormattedString_u32_i8_array_usize_kFormat, FormattedString_usize_kFormat, FormattedString_usize_kMaxLen_,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MakePredicateFormatterFromMatcher_6138, PredicateFormatterFromMatcher_3f4f, StrEq_const_i8_ptr,
-    testing_StrEq_i8_array_i8_array_ref_4971_1eafd, testing_StrEq_i8_array_i8_array_ref_4971_2c8ff,
-    testing_StrEq_i8_array_i8_array_ref_4971_aa0df, testing_StrEq_i8_array_i8_array_ref_4971_b397b,
-    testing_StrEq_i8_array_i8_array_ref_4971_dddb3,
+    MakePredicateFormatterFromMatcher_6138, StrEq_const_i8_ptr, StrEqualityMatcher_string,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::PolymorphicMatcher_StrEqualityMatcher_string;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    PredicateFormatterFromMatcher, StrEq,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::PolymorphicMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -94,10 +92,10 @@ impl FormattedStringTest_Empty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let empty = FormattedString::new();
+        let empty = base_FormattedString_04b8e::new();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_array_string_view_i8_ptr_i8_ptr_i8_array_ref_string_view_ref_1415_78133(
+            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_view_ref_1415::<1>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"decltype(empty)::kFormat".as_ptr(),
@@ -156,7 +154,7 @@ impl FormattedStringTest_Empty_Test {
                 c"'\\0'".as_ptr(),
                 c"empty.PrintToArray()[0]".as_ptr(),
                 &0,
-                array_i8_1::op_index(&mut FormattedString::PrintToArray(&raw const empty), 0),
+                __Cr_array_b7f31::<i8, 1>::op_index(&mut base_FormattedString_04b8e::PrintToArray(&raw const empty), 0),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -187,7 +185,7 @@ pub unsafe fn start_FormattedStringTest_Empty_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5408);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -200,7 +198,7 @@ pub unsafe fn start_FormattedStringTest_Empty_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -209,16 +207,19 @@ pub unsafe fn start_FormattedStringTest_Empty_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 20,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 20,
             ),
             unique_ptr_5408::release({
-                *t_4.p() = make_unique_6012();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FormattedStringTest_Empty_Test>>(TestFactoryImpl::<
+                    FormattedStringTest_Empty_Test,
+                >::internal_new_3ccf1(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -273,13 +274,13 @@ impl FormattedStringTest_SingleString_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let message = FormattedString::base_op_shl_i8_array_ref_i8_array_ref_const_159_f213b(
-            &FormattedString::new(),
+        let message = base_FormattedString_04b8e::op_shl_i8_array_ref::<4>(
+            &base_FormattedString_04b8e::new(),
             c"foo".as_ptr() as *const [i8; 4],
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_array_string_view_i8_ptr_i8_ptr_i8_array_ref_string_view_ref_1415_0cbcb(
+            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_view_ref_1415::<3>(
                 &raw mut gtest_ar,
                 c"\"%s\"".as_ptr(),
                 c"decltype(message)::kFormat".as_ptr(),
@@ -311,7 +312,7 @@ impl FormattedStringTest_SingleString_Test {
                 c"kExpectedOutput".as_ptr(),
                 c"message.PrintToArray()".as_ptr(),
                 FormattedStringTest_SingleString_Test_TestBody_kExpectedOutput.p(),
-                &base_FormattedString_i8_array_93eb6::PrintToArray(&raw const message),
+                &base_FormattedString_i8_array_93eb6::base_PrintToArray_const_0c62c(&raw const message),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -342,7 +343,7 @@ pub unsafe fn start_FormattedStringTest_SingleString_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f96);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleString".as_ptr(),
@@ -355,7 +356,7 @@ pub unsafe fn start_FormattedStringTest_SingleString_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -364,16 +365,20 @@ pub unsafe fn start_FormattedStringTest_SingleString_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 27,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 27,
             ),
             unique_ptr_2f96::release({
-                *t_4.p() = make_unique_8b92();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<FormattedStringTest_SingleString_Test>>(TestFactoryImpl::<
+                        FormattedStringTest_SingleString_Test,
+                    >::internal_new_763e8(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -385,8 +390,8 @@ impl FormattedStringTest_SingleString_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-pub static FormattedStringTest_SingleString_Test_TestBody_kExpectedOutput: rt::Const<array_i8_4> =
-    rt::Const::new(array_i8_4 { __elems_: rt::chars(b"foo") });
+pub static FormattedStringTest_SingleString_Test_TestBody_kExpectedOutput: rt::Const<__Cr_array_b7f31<i8, 4>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 4> { __elems_: rt::chars(b"foo") });
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -430,10 +435,10 @@ impl FormattedStringTest_Int_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let message = FormattedString::op_shl_i32(&FormattedString::new(), 42);
+        let message = base_FormattedString_04b8e::op_shl::<i32>(&base_FormattedString_04b8e::new(), 42);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_array_string_view_i8_ptr_i8_ptr_i8_array_ref_string_view_ref_1415_0cbcb(
+            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_view_ref_1415::<3>(
                 &raw mut gtest_ar,
                 c"\"%d\"".as_ptr(),
                 c"decltype(message)::kFormat".as_ptr(),
@@ -488,17 +493,19 @@ impl FormattedStringTest_Int_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, PolymorphicMatcher_StrEqualityMatcher_string);
-                rt::temp!(t_7, PredicateFormatterFromMatcher_3f4f);
+                rt::temp!(t_8, PolymorphicMatcher<StrEqualityMatcher_string>);
+                rt::temp!(t_7, PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6138(t_7.p(), {
-                    testing_StrEq_i8_array_i8_array_ref_4971_1eafd(t_8.p(), c"42".as_ptr() as *const [i8; 3]);
+                    StrEq::<3>(t_8.p(), c"42".as_ptr() as *const [i8; 3]);
                     t_8.live()
                 });
-                PredicateFormatterFromMatcher_3f4f::call_i8_ptr(
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher_string>>::call_i8_ptr(
                     &raw mut gtest_ar,
                     t_7.live(),
                     c"message.PrintToArray().data()".as_ptr(),
-                    &array_i8_12::data(&mut FormattedString_i32::PrintToArray(&raw const message)),
+                    &__Cr_array_b7f31::<i8, 12>::data(&mut FormattedString_i32::base_PrintToArray_const_d41a9(
+                        &raw const message,
+                    )),
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -530,7 +537,7 @@ pub unsafe fn start_FormattedStringTest_Int_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6621);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int".as_ptr(),
@@ -543,7 +550,7 @@ pub unsafe fn start_FormattedStringTest_Int_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -552,16 +559,19 @@ pub unsafe fn start_FormattedStringTest_Int_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 35,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 35,
             ),
             unique_ptr_6621::release({
-                *t_4.p() = make_unique_0621();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FormattedStringTest_Int_Test>>(TestFactoryImpl::<
+                    FormattedStringTest_Int_Test,
+                >::internal_new_46bba(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -615,16 +625,16 @@ impl FormattedStringTest_MaxInt_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let message = FormattedString::op_shl_i32(&FormattedString::new(), i32::MAX);
-        let mut result_arr = FormattedString_i32::PrintToArray(&raw const message);
+        let message = base_FormattedString_04b8e::op_shl::<i32>(&base_FormattedString_04b8e::new(), i32::MAX);
+        let mut result_arr = FormattedString_i32::base_PrintToArray_const_d41a9(&raw const message);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
                 &raw mut gtest_ar,
                 c"size_t{decltype(message)::kMaxLen}".as_ptr(),
                 c"result_arr.size()".as_ptr(),
-                &(FormattedString_i32::kMaxLen as usize),
-                &result_arr.size(),
+                &(FormattedString_i32::base_kMaxLen_7b9e2 as usize),
+                &result_arr.__Cr_size_const_2ee19(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -647,17 +657,17 @@ impl FormattedStringTest_MaxInt_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_6, PolymorphicMatcher_StrEqualityMatcher_string);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_3f4f);
+                rt::temp!(t_6, PolymorphicMatcher<StrEqualityMatcher_string>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6138(t_5.p(), {
-                    testing_StrEq_i8_array_i8_array_ref_4971_dddb3(t_6.p(), c"2147483647".as_ptr() as *const [i8; 11]);
+                    StrEq::<11>(t_6.p(), c"2147483647".as_ptr() as *const [i8; 11]);
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_3f4f::call_i8_ptr(
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher_string>>::call_i8_ptr(
                     &raw mut gtest_ar,
                     t_5.live(),
                     c"result_arr.data()".as_ptr(),
-                    &array_i8_12::data(&raw mut result_arr),
+                    &__Cr_array_b7f31::<i8, 12>::data(&raw mut result_arr),
                 );
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -689,7 +699,7 @@ pub unsafe fn start_FormattedStringTest_MaxInt_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d1b9);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaxInt".as_ptr(),
@@ -702,7 +712,7 @@ pub unsafe fn start_FormattedStringTest_MaxInt_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -711,16 +721,19 @@ pub unsafe fn start_FormattedStringTest_MaxInt_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 44,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 44,
             ),
             unique_ptr_d1b9::release({
-                *t_4.p() = __Cr_make_unique_29f9_712_229f9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FormattedStringTest_MaxInt_Test>>(TestFactoryImpl::<
+                    FormattedStringTest_MaxInt_Test,
+                >::internal_new_4fc53(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -774,16 +787,16 @@ impl FormattedStringTest_MinInt_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let message = FormattedString::op_shl_i32(&FormattedString::new(), i32::MIN);
-        let mut result_arr = FormattedString_i32::PrintToArray(&raw const message);
+        let message = base_FormattedString_04b8e::op_shl::<i32>(&base_FormattedString_04b8e::new(), i32::MIN);
+        let mut result_arr = FormattedString_i32::base_PrintToArray_const_d41a9(&raw const message);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
                 &raw mut gtest_ar,
                 c"size_t{decltype(message)::kMaxLen}".as_ptr(),
                 c"result_arr.size()".as_ptr(),
-                &(FormattedString_i32::kMaxLen as usize),
-                &result_arr.size(),
+                &(FormattedString_i32::base_kMaxLen_7b9e2 as usize),
+                &result_arr.__Cr_size_const_2ee19(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -806,17 +819,17 @@ impl FormattedStringTest_MinInt_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_6, PolymorphicMatcher_StrEqualityMatcher_string);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_3f4f);
+                rt::temp!(t_6, PolymorphicMatcher<StrEqualityMatcher_string>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6138(t_5.p(), {
-                    testing_StrEq_i8_array_i8_array_ref_4971_2c8ff(t_6.p(), c"-2147483648".as_ptr() as *const [i8; 12]);
+                    StrEq::<12>(t_6.p(), c"-2147483648".as_ptr() as *const [i8; 12]);
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_3f4f::call_i8_ptr(
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher_string>>::call_i8_ptr(
                     &raw mut gtest_ar,
                     t_5.live(),
                     c"result_arr.data()".as_ptr(),
-                    &array_i8_12::data(&raw mut result_arr),
+                    &__Cr_array_b7f31::<i8, 12>::data(&raw mut result_arr),
                 );
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -848,7 +861,7 @@ pub unsafe fn start_FormattedStringTest_MinInt_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a94);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MinInt".as_ptr(),
@@ -861,7 +874,7 @@ pub unsafe fn start_FormattedStringTest_MinInt_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -870,16 +883,19 @@ pub unsafe fn start_FormattedStringTest_MinInt_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 53,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 53,
             ),
             unique_ptr_1a94::release({
-                *t_4.p() = make_unique_7cac();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FormattedStringTest_MinInt_Test>>(TestFactoryImpl::<
+                    FormattedStringTest_MinInt_Test,
+                >::internal_new_a7934(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -933,7 +949,7 @@ impl FormattedStringTest_SizeT_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let message = FormattedString::op_shl_usize(&FormattedString::new(), 42);
+        let message = base_FormattedString_04b8e::op_shl::<usize>(&base_FormattedString_04b8e::new(), 42);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_const_i8_ptr_string_view(
@@ -991,17 +1007,19 @@ impl FormattedStringTest_SizeT_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, PolymorphicMatcher_StrEqualityMatcher_string);
-                rt::temp!(t_7, PredicateFormatterFromMatcher_3f4f);
+                rt::temp!(t_8, PolymorphicMatcher<StrEqualityMatcher_string>);
+                rt::temp!(t_7, PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6138(t_7.p(), {
-                    testing_StrEq_i8_array_i8_array_ref_4971_1eafd(t_8.p(), c"42".as_ptr() as *const [i8; 3]);
+                    StrEq::<3>(t_8.p(), c"42".as_ptr() as *const [i8; 3]);
                     t_8.live()
                 });
-                PredicateFormatterFromMatcher_3f4f::call_i8_ptr(
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher_string>>::call_i8_ptr(
                     &raw mut gtest_ar,
                     t_7.live(),
                     c"message.PrintToArray().data()".as_ptr(),
-                    &array_i8_21::data(&mut FormattedString_usize::PrintToArray(&raw const message)),
+                    &__Cr_array_b7f31::<i8, 21>::data(&mut FormattedString_usize::base_PrintToArray_const_5e898(
+                        &raw const message,
+                    )),
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1033,7 +1051,7 @@ pub unsafe fn start_FormattedStringTest_SizeT_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d68b);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SizeT".as_ptr(),
@@ -1046,7 +1064,7 @@ pub unsafe fn start_FormattedStringTest_SizeT_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1055,16 +1073,19 @@ pub unsafe fn start_FormattedStringTest_SizeT_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 61,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 61,
             ),
             unique_ptr_d68b::release({
-                *t_4.p() = make_unique_1b8c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FormattedStringTest_SizeT_Test>>(TestFactoryImpl::<
+                    FormattedStringTest_SizeT_Test,
+                >::internal_new_9b03c(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1119,16 +1140,16 @@ impl FormattedStringTest_MaxSizeT_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let message = FormattedString::op_shl_usize(&FormattedString::new(), usize::MAX);
-        let mut result_arr = FormattedString_usize::PrintToArray(&raw const message);
+        let message = base_FormattedString_04b8e::op_shl::<usize>(&base_FormattedString_04b8e::new(), usize::MAX);
+        let mut result_arr = FormattedString_usize::base_PrintToArray_const_5e898(&raw const message);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
                 &raw mut gtest_ar,
                 c"size_t{decltype(message)::kMaxLen}".as_ptr(),
                 c"result_arr.size()".as_ptr(),
-                &(FormattedString_usize::kMaxLen as usize),
-                &array_i8_21::size(&raw const result_arr),
+                &(FormattedString_usize::base_kMaxLen_1ac28 as usize),
+                &__Cr_array_b7f31::<i8, 21>::__Cr_size_const_4e757(&raw const result_arr),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1152,17 +1173,17 @@ impl FormattedStringTest_MaxSizeT_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_6, PolymorphicMatcher_StrEqualityMatcher_string);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_3f4f);
+                rt::temp!(t_6, PolymorphicMatcher<StrEqualityMatcher_string>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6138(t_5.p(), {
                     StrEq_const_i8_ptr(t_6.p(), kMaxSizeTStr);
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_3f4f::call_i8_ptr(
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher_string>>::call_i8_ptr(
                     &raw mut gtest_ar,
                     t_5.live(),
                     c"result_arr.data()".as_ptr(),
-                    &array_i8_21::data(&raw mut result_arr),
+                    &__Cr_array_b7f31::<i8, 21>::data(&raw mut result_arr),
                 );
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1194,7 +1215,7 @@ pub unsafe fn start_FormattedStringTest_MaxSizeT_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_419d_c419d);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaxSizeT".as_ptr(),
@@ -1207,7 +1228,7 @@ pub unsafe fn start_FormattedStringTest_MaxSizeT_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1216,16 +1237,19 @@ pub unsafe fn start_FormattedStringTest_MaxSizeT_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 71,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 71,
             ),
             __Cr_unique_ptr_419d_c419d::release({
-                *t_4.p() = __Cr_make_unique_ab90_712_dab90();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FormattedStringTest_MaxSizeT_Test>>(TestFactoryImpl::<
+                    FormattedStringTest_MaxSizeT_Test,
+                >::internal_new_bac9f(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1280,22 +1304,23 @@ impl FormattedStringTest_Combination_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let message = FormattedString_i8_array_i32_i8_array_usize::op_shl_i8_array_ref(
-            &FormattedString_i8_array_i32_i8_array::op_shl_usize(
-                &FormattedString_i8_array_i32::op_shl_i8_array_ref(
-                    &base_FormattedString_i8_array_8be71::op_shl_i32(
-                        &FormattedString::base_op_shl_i8_array_ref_i8_array_ref_const_159_85e96(
-                            &FormattedString::new(),
-                            c"Expected ".as_ptr() as *const [i8; 10],
+        let message =
+            FormattedString_i8_array_i32_i8_array_usize::base_op_shl_i8_array_ref_i8_array_ref_const_159_0bf37(
+                &FormattedString_i8_array_i32_i8_array::op_shl_usize(
+                    &FormattedString_i8_array_i32::base_op_shl_i8_array_ref_i8_array_ref_const_159_c05bc(
+                        &base_FormattedString_i8_array_8be71::op_shl_i32(
+                            &base_FormattedString_04b8e::op_shl_i8_array_ref::<10>(
+                                &base_FormattedString_04b8e::new(),
+                                c"Expected ".as_ptr() as *const [i8; 10],
+                            ),
+                            11,
                         ),
-                        11,
+                        c" got ".as_ptr() as *const [i8; 6],
                     ),
-                    c" got ".as_ptr() as *const [i8; 6],
+                    42,
                 ),
-                42,
-            ),
-            c"!".as_ptr() as *const [i8; 2],
-        );
+                c"!".as_ptr() as *const [i8; 2],
+            );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_const_i8_ptr_string_view(
@@ -1356,20 +1381,19 @@ impl FormattedStringTest_Combination_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, PolymorphicMatcher_StrEqualityMatcher_string);
-                rt::temp!(t_7, PredicateFormatterFromMatcher_3f4f);
+                rt::temp!(t_8, PolymorphicMatcher<StrEqualityMatcher_string>);
+                rt::temp!(t_7, PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6138(t_7.p(), {
-                    testing_StrEq_i8_array_i8_array_ref_4971_b397b(
-                        t_8.p(),
-                        c"Expected 11 got 42!".as_ptr() as *const [i8; 20],
-                    );
+                    StrEq::<20>(t_8.p(), c"Expected 11 got 42!".as_ptr() as *const [i8; 20]);
                     t_8.live()
                 });
-                PredicateFormatterFromMatcher_3f4f::call_i8_ptr(
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher_string>>::call_i8_ptr(
                     &raw mut gtest_ar,
                     t_7.live(),
                     c"message.PrintToArray().data()".as_ptr(),
-                    &array_i8_47::data(&mut FormattedString_i8_array_i32_84de::PrintToArray(&raw const message)),
+                    &__Cr_array_b7f31::<i8, 47>::data(
+                        &mut FormattedString_i8_array_i32_84de::base_PrintToArray_const_63096(&raw const message),
+                    ),
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1401,7 +1425,7 @@ pub unsafe fn start_FormattedStringTest_Combination_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5ccd);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Combination".as_ptr(),
@@ -1414,7 +1438,7 @@ pub unsafe fn start_FormattedStringTest_Combination_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1423,16 +1447,20 @@ pub unsafe fn start_FormattedStringTest_Combination_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 81,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                 81,
             ),
             unique_ptr_5ccd::release({
-                *t_4.p() = make_unique_8104();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<FormattedStringTest_Combination_Test>>(TestFactoryImpl::<
+                        FormattedStringTest_Combination_Test,
+                    >::internal_new_1868d(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1489,14 +1517,14 @@ impl FormattedStringTest_Uint32AndUint64_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let message = FormattedString_u32_i8_array::op_shl_usize(
             &FormattedString_u32::op_shl_i8_array_ref(
-                &FormattedString::op_shl_u32(&FormattedString::new(), 1),
+                &base_FormattedString_04b8e::op_shl::<u32>(&base_FormattedString_04b8e::new(), 1),
                 c" != ".as_ptr() as *const [i8; 5],
             ),
             2,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_array_string_view_i8_ptr_i8_ptr_i8_array_ref_string_view_ref_1415_75a80(
+            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_view_ref_1415::<8>(
                 &raw mut gtest_ar,
                 c"\"%\" \"u\" \"%s%\" \"l\" \"u\"".as_ptr(),
                 c"decltype(message)::kFormat".as_ptr(),
@@ -1552,17 +1580,19 @@ impl FormattedStringTest_Uint32AndUint64_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, PolymorphicMatcher_StrEqualityMatcher_string);
-                rt::temp!(t_7, PredicateFormatterFromMatcher_3f4f);
+                rt::temp!(t_8, PolymorphicMatcher<StrEqualityMatcher_string>);
+                rt::temp!(t_7, PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6138(t_7.p(), {
-                    testing_StrEq_i8_array_i8_array_ref_4971_aa0df(t_8.p(), c"1 != 2".as_ptr() as *const [i8; 7]);
+                    StrEq::<7>(t_8.p(), c"1 != 2".as_ptr() as *const [i8; 7]);
                     t_8.live()
                 });
-                PredicateFormatterFromMatcher_3f4f::call_i8_ptr(
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher_string>>::call_i8_ptr(
                     &raw mut gtest_ar,
                     t_7.live(),
                     c"message.PrintToArray().data()".as_ptr(),
-                    &array_i8_35::data(&mut FormattedString_u32_i8_array_usize::PrintToArray(&raw const message)),
+                    &__Cr_array_b7f31::<i8, 35>::data(
+                        &mut FormattedString_u32_i8_array_usize::base_PrintToArray_const_8379b(&raw const message),
+                    ),
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1589,47 +1619,50 @@ impl FormattedStringTest_Uint32AndUint64_Test {
 pub static FormattedStringTest_Uint32AndUint64_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FormattedStringTest_Uint32AndUint64_Test_test_info_() {
-    *FormattedStringTest_Uint32AndUint64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9ca2);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Uint32AndUint64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FormattedStringTest_Uint32AndUint64_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_9ca2);
+            string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Uint32AndUint64".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        95,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                     95,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
-                95,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
-                95,
-            ),
-            unique_ptr_9ca2::release({
-                *t_4.p() = make_unique_6981();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
+                    95,
+                ),
+                unique_ptr_9ca2::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FormattedStringTest_Uint32AndUint64_Test>>(
+                        TestFactoryImpl::<FormattedStringTest_Uint32AndUint64_Test>::internal_new_4560d(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FormattedStringTest_Uint32AndUint64_Test {

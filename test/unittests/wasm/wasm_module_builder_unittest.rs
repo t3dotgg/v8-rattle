@@ -4,26 +4,24 @@
 //
 // From test/unittests/wasm/wasm-module-builder-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_5a15};
 use crate::lib::string::string;
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_e2e7, unique_ptr_5a15};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmModuleBuilderTest, SuiteApiResolver_WasmModuleBuilderTest,
-};
-use crate::test_::unittests::test_utils::TestWithZone;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmModuleBuilderTest;
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleBuilderTest {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -57,12 +55,18 @@ pub static WasmModuleBuilderTest_VTABLE: rt::Const<(rt::VTable<WasmModuleBuilder
 impl WasmModuleBuilderTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WasmModuleBuilderTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -103,8 +107,13 @@ pub static WasmModuleBuilderTest_Regression_647329_Test_VTABLE: rt::Const<(
 impl WasmModuleBuilderTest_Regression_647329_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test crashed with asan.
-        let mut buffer = ZoneBuffer::new(TestWithZone::zone(this as *mut TestWithZone), ZoneBuffer::kInitialSize);
-        let kSize: usize = ZoneBuffer::kInitialSize * 3 + 4096 + 100;
+        let mut buffer = ZoneBuffer::new(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            ZoneBuffer::kInitialSize,
+        );
+        let kSize = ZoneBuffer::kInitialSize * 3 + 4096 + 100;
         let mut data: [u8; 7268] = {
             let mut v_1: [u8; 7268] = [0; 7268];
             v_1[0] = 0;
@@ -129,7 +138,7 @@ pub unsafe fn start_WasmModuleBuilderTest_Regression_647329_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5a15);
-        string::ctor_0(t_1.p(), c"WasmModuleBuilderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmModuleBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression_647329".as_ptr(),
@@ -142,7 +151,7 @@ pub unsafe fn start_WasmModuleBuilderTest_Regression_647329_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -151,16 +160,18 @@ pub unsafe fn start_WasmModuleBuilderTest_Regression_647329_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmModuleBuilderTest(),
-            SuiteApiResolver_WasmModuleBuilderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmModuleBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".as_ptr(),
                 27,
             ),
-            SuiteApiResolver_WasmModuleBuilderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmModuleBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".as_ptr(),
                 27,
             ),
             unique_ptr_5a15::release({
-                *t_4.p() = make_unique_e2e7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmModuleBuilderTest_Regression_647329_Test>>(
+                    TestFactoryImpl::<WasmModuleBuilderTest_Regression_647329_Test>::internal_new_826f2(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

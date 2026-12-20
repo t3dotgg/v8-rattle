@@ -4,81 +4,70 @@
 //
 // From src/wasm/fuzzing/random-module-generation.cc, src/wasm/fuzzing/random-module-generation.h
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_usize_T_85_fb7cf;
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_31f13, reverse_iterator};
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__vector::vector::vector_string;
-use crate::lib::span::span_i8;
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_GeneratorRecursionScope_0,
+    optional_pair_ModuleTypeIndex_u32,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{
+    __Cr___tree_node_51565, __Cr_op_ne_T_T_76893, __tree_const_iterator_357b, __tree_const_iterator_u32_9018,
+    __tree_node___value_type_u8_u8_void_ptr,
+};
+use crate::lib::__utility::pair::{
+    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair,
+};
+use crate::lib::__vector::vector::{
+    vector_ExportData, vector_JsType, vector_ModuleTypeIndex, vector_ValueType, vector_WasmFunctionBuilder_ptr,
+    vector_WasmInitExpr, vector_i32, vector_string, vector_vector_ValueType,
+};
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_u8_u8};
+use crate::lib::set::set_u32;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string};
-use crate::lib::string_view::string_view;
-use crate::src::base::enum_set::EnumSet_WasmModuleGenerationOption;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::tuple::tuple_vector_ValueType_vector_u8;
+use crate::opaque::SharedFlagTag;
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::iterator::base_Reversed_T_104_58065;
 use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
-use crate::src::base::small_vector::SmallVector_ValueType_32;
+use crate::src::base::small_vector::{SmallVector_ValueType_32, base_kInlineSize_ac348};
 use crate::src::base::strings::SNPrintF;
-use crate::src::base::strong_alias::SharedFlag;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::{
-    VectorOf_SmallVector_ValueType_32_ref, VectorOf_ValueType, VectorOf_ValueType_ValueType_ptr,
-    VectorOf_array_member_108_ref, VectorOf_array_member_111_ref, VectorOf_array_member_112_ref,
-    VectorOf_array_member_122_ref, VectorOf_array_member_140_ref, VectorOf_array_member_154_ref,
-    VectorOf_array_member_42_ref, VectorOf_array_member_43_ref, VectorOf_array_member_44_ref,
-    VectorOf_array_member_45_ref, VectorOf_array_member_48_ref, VectorOf_array_member_51_ref,
-    VectorOf_array_member_56_ref, VectorOf_array_member_94_ref, VectorOf_array_member_95_ref, VectorOf_const_ValueType,
-    VectorOf_u8, VectorOf_vector_ValueType, VectorOf_vector_ValueType_ref, Vector_ValueType, Vector_const_ValueType,
-    Vector_const_member, Vector_const_u8, Vector_u8, base_VectorOf_ValueType_array_ref_ValueType_array_ref_256_1980b,
-    base_VectorOf_ValueType_array_ref_ValueType_array_ref_256_f61d7, base_Vector_CatchCase_6ada0,
+    VectorOf_265, base_VectorOf_T_256_28c37, base_VectorOf_T_256_5c07f, base_VectorOf_T_256_83507,
+    base_VectorOf_T_256_c0fd9, base_VectorOf_T_usize_249_128b5, base_VectorOf_T_usize_249_a1b3f, base_Vector_02473,
+    base_Vector_d161b,
 };
 use crate::src::codegen::signature::{
-    FixedSizeSignature_ValueType, FixedSizeSignature_ValueType_1, FixedSizeSignature_ValueType_1_3, FunctionSig,
-    SignatureBuilder_FunctionSig_ValueType,
+    FixedSizeSignature_ValueType_1, FixedSizeSignature_ValueType_1_3, Signature,
+    SignatureBuilder_FunctionSig_ValueType, internal_FixedSizeSignature_bf14f,
 };
 use crate::src::common::globals::{kMaxUInt32, kSimd128Size};
-use crate::src::copies::base::iterator::Reversed_Vector_const_ValueType;
 use crate::src::copies::base::logging::{CmpEQImpl_46fe, CmpEQImpl_usize_i32, CmpGEImpl_i32_i32};
 use crate::src::copies::lib::__algorithm::all_of::{
     __Cr_all_of_const_ValueType_ptr_Lambda_ValueType_ptr_ValueType_ptr_Lambda_39_86c37,
     __Cr_all_of_const_ValueType_ptr_Lambda_ValueType_ptr_ValueType_ptr_Lambda_39_8a29c,
     __Cr_all_of_const_ValueType_ptr_Lambda_ValueType_ptr_ValueType_ptr_Lambda_39_d7e9c,
 };
-use crate::src::copies::lib::__algorithm::copy_n::copy_n_ba84;
-use crate::src::copies::lib::__iterator::reverse_iterator::{op_ne_27e2, reverse_iterator_const_ValueType_ptr};
-use crate::src::copies::lib::__memory::allocator::allocator_ValueType;
-use crate::src::copies::lib::__optional::optional::{
-    optional_GeneratorRecursionScope, optional_ModuleTypeIndex, optional_pair_ModuleTypeIndex_u32,
-};
-use crate::src::copies::lib::__tree::{__tree_const_iterator_u32_9018, op_ne___tree_const_iterator_u32_9018_ref};
-use crate::src::copies::lib::__utility::pair::{
-    get_0_ModuleTypeIndex_u32, get_0_i32_ValueType, get_1_ModuleTypeIndex_u32, get_1_i32_ValueType,
-    pair_ModuleTypeIndex_u32, pair_i32_ValueType,
-};
-use crate::src::copies::lib::__vector::vector::{
-    vector_ExportData, vector_ModuleTypeIndex, vector_RefTypeKind, vector_ValueType, vector_WasmFunctionBuilder_ptr,
-    vector_WasmInitExpr, vector_i32, vector_u8, vector_vector_ValueType,
-};
-use crate::src::copies::lib::array::{
-    array_member_108, array_member_111, array_member_112, array_member_12, array_member_122, array_member_140,
-    array_member_15, array_member_154, array_member_233, array_member_42, array_member_43, array_member_44,
-    array_member_45, array_member_48, array_member_51, array_member_56, array_member_94, array_member_95,
-};
-use crate::src::copies::lib::initializer_list::{
-    initializer_list_ValueType, initializer_list_ValueTypeBase, initializer_list_const_ValueType,
-};
-use crate::src::copies::lib::map::{__map_const_iterator_3a5f, map_u8_u8, op_ne___map_const_iterator_3a5f_ref};
-use crate::src::copies::lib::set::set_u32;
-use crate::src::copies::lib::span::span_const_ValueType;
-use crate::src::copies::lib::tuple::{
-    get_0_vector_ValueType_vector_u8, get_1_vector_ValueType_vector_u8, tuple_vector_ValueType_vector_u8,
-};
+use crate::src::copies::lib::tuple::{get_0_vector_ValueType_vector_u8, get_1_vector_ValueType_vector_u8};
 use crate::src::flags::flags::v8_flags;
 use crate::src::wasm::struct_types::{
-    ArrayType, StructType, StructTypeBase, StructTypeBase_BuilderImpl_StructType_ValueType_Zone,
+    ArrayType, StructType, StructTypeBase, StructTypeBase_BuilderImpl_StructType_ValueType_Zone, kComputeOffsets,
 };
 use crate::src::wasm::value_type::{
     GenericKind, HeapType, ModuleTypeIndex, Nullability, RefTypeKind, TypeIndex, ValueKind, ValueType, ValueTypeBase,
     generic_kind, kAnySubtype, kBottom, kExact, kF16, kF32, kF64, kI16, kI32, kI64, kI8, kNoSuperType, kNoType,
     kNonNullable, kNullable, kRef, kRefNull, kS128, kTop, kVoid, kWasmAnyRef, kWasmArrayRef, kWasmEqRef, kWasmExnRef,
-    kWasmExternRef, kWasmExternRef_, kWasmF32, kWasmF64, kWasmFuncRef, kWasmFuncRef_, kWasmI16, kWasmI16_, kWasmI31Ref,
-    kWasmI32, kWasmI64, kWasmI8, kWasmI8_, kWasmNullExternRef, kWasmNullFuncRef, kWasmNullRef, kWasmS128,
-    kWasmStructRef, kWasmTop, kWasmVoid, ref_type_kind,
+    kWasmExternRef, kWasmExternRef_, kWasmF32, kWasmF64, kWasmFuncRef, kWasmFuncRef_, kWasmI16, kWasmI31Ref, kWasmI32,
+    kWasmI64, kWasmI8, kWasmNullExternRef, kWasmNullFuncRef, kWasmNullRef, kWasmS128, kWasmStructRef, kWasmTop,
+    kWasmVoid, ref_type_kind,
 };
 use crate::src::wasm::wasm_constants::{
     CatchKind, kAnyRefCode, kArrayRefCode, kAtomicAcqRel, kAtomicSeqCst, kCatch, kCatchAllRef, kCatchRef, kEqRefCode,
@@ -135,10 +124,7 @@ use crate::src::wasm::wasm_opcodes::{
 };
 use crate::src::wasm::wasm_subtyping::ToTopType;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    ZoneVector_ModuleTypeIndex, ZoneVector_WasmInitExpr, ZoneVector_pair_ModuleTypeIndex_u32, ZoneVector_u32,
-    ZoneVector_u8, internal_ZoneVector_Entry_50b6f,
-};
+use crate::src::zone::zone_containers::{ZoneVector, ZoneVector_pair_ModuleTypeIndex_u32};
 use crate::third_party::libc__::src::src::string::to_string_i32;
 
 pub const kMaxArrays: i32 = 3;
@@ -202,7 +188,7 @@ pub struct StringImports {
 #[derive(Clone, Copy)]
 pub struct DataRange {
     // data_ is used for general random values for fuzzing.
-    pub data_: Vector_const_u8,
+    pub data_: base_Vector_d161b<u8>,
     // The RNG is used for generating random values (i32.consts etc.) for which
     // the quality of the input is less important.
     pub rng_: RandomNumberGenerator,
@@ -210,7 +196,7 @@ pub struct DataRange {
 
 impl DataRange {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, data: Vector_const_u8, seed: isize) {
+    pub unsafe fn ctor(this: *mut Self, data: base_Vector_d161b<u8>, seed: isize) {
         (*this).data_ = data;
         RandomNumberGenerator::ctor_isize(&raw mut (*this).rng_, if seed == -1 { Self::get_isize(this) } else { seed });
     }
@@ -229,7 +215,7 @@ impl DataRange {
     #[inline]
     pub unsafe fn new(other: *mut Self) -> Self {
         let this = Self { data_: (*other).data_, rng_: (*other).rng_ };
-        (*other).data_ = Vector_const_u8::new();
+        (*other).data_ = base_Vector_d161b::<u8>::new();
         this
     }
 
@@ -245,10 +231,10 @@ impl DataRange {
             Self::get_u8(this) as i32
         } as u16;
         let num_bytes = rt::rem(random_choice as usize, (*this).data_.size().max(1)) as u16;
-        let new_seed: isize = RandomNumberGenerator::initial_seed(&raw const (*this).rng_)
+        let new_seed = RandomNumberGenerator::initial_seed(&raw const (*this).rng_)
             ^ RandomNumberGenerator::NextInt64(&raw mut (*this).rng_);
         Self::ctor(ret, (*this).data_.SubVector(0, num_bytes as usize), new_seed);
-        Vector_const_u8::op_add_assign(&raw mut (*this).data_, num_bytes as usize);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).data_, num_bytes as usize);
     }
 
     #[inline]
@@ -276,183 +262,57 @@ impl DataRange {
     }
 
     #[inline]
-    pub unsafe fn getPseudoRandom_i32_1(this: *mut Self) -> i32 {
+    pub unsafe fn local_getPseudoRandom_154_2f9b3<const max_bytes: usize>(this: *mut Self) -> i32 {
         // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
         // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
         // does not achieve that due to depending on endianness and either never
         // generating negative values or filling in the highest significant bits
         // which would be unexpected).
-        match 1usize {
+        match max_bytes {
             1 => Self::getPseudoRandom_u8_1(this) as i8 as i32,
             2 => Self::getPseudoRandom_u16_2(this) as i16 as i32,
-            4 => Self::getPseudoRandom_u32_4(this) as i32,
-            _ => Self::getPseudoRandom_u32_1(this) as i32,
+            4 => Self::local_getPseudoRandom_154_0eff5::<4>(this) as i32,
+            _ => Self::local_getPseudoRandom_154_0eff5::<max_bytes>(this) as i32,
         }
     }
 
     #[inline]
-    pub unsafe fn getPseudoRandom_i32_2(this: *mut Self) -> i32 {
+    pub unsafe fn local_getPseudoRandom_154_d7f21<const max_bytes: usize>(this: *mut Self) -> isize {
         // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
         // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
         // does not achieve that due to depending on endianness and either never
         // generating negative values or filling in the highest significant bits
         // which would be unexpected).
-        match 2usize {
-            1 => Self::getPseudoRandom_u8_1(this) as i8 as i32,
-            2 => Self::getPseudoRandom_u16_2(this) as i16 as i32,
-            4 => Self::getPseudoRandom_u32_4(this) as i32,
-            _ => Self::getPseudoRandom_u32_2(this) as i32,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_i32_3(this: *mut Self) -> i32 {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        match 3usize {
-            1 => Self::getPseudoRandom_u8_1(this) as i8 as i32,
-            2 => Self::getPseudoRandom_u16_2(this) as i16 as i32,
-            4 => Self::getPseudoRandom_u32_4(this) as i32,
-            _ => Self::getPseudoRandom_u32_3(this) as i32,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_i32_4(this: *mut Self) -> i32 {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        match 4usize {
-            1 => Self::getPseudoRandom_u8_1(this) as i8 as i32,
-            2 => Self::getPseudoRandom_u16_2(this) as i16 as i32,
-            4 => Self::getPseudoRandom_u32_4(this) as i32,
-            _ => Self::getPseudoRandom_u32_4(this) as i32,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_isize_1(this: *mut Self) -> isize {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        match 1usize {
+        match max_bytes {
             1 => Self::getPseudoRandom_u8_1(this) as i8 as isize,
             2 => Self::getPseudoRandom_u16_2(this) as i16 as isize,
-            4 => Self::getPseudoRandom_u32_4(this) as i32 as isize,
-            _ => Self::getPseudoRandom_usize_1(this) as isize,
+            4 => Self::local_getPseudoRandom_154_0eff5::<4>(this) as i32 as isize,
+            _ => Self::local_getPseudoRandom_154_e177d::<max_bytes>(this) as isize,
         }
     }
 
     #[inline]
-    pub unsafe fn getPseudoRandom_isize_2(this: *mut Self) -> isize {
+    pub unsafe fn local_getPseudoRandom_154_0eff5<const max_bytes: usize>(this: *mut Self) -> u32 {
         // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
         // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
         // does not achieve that due to depending on endianness and either never
         // generating negative values or filling in the highest significant bits
         // which would be unexpected).
-        match 2usize {
-            1 => Self::getPseudoRandom_u8_1(this) as i8 as isize,
-            2 => Self::getPseudoRandom_u16_2(this) as i16 as isize,
-            4 => Self::getPseudoRandom_u32_4(this) as i32 as isize,
-            _ => Self::getPseudoRandom_usize_2(this) as isize,
-        }
+        let mut result: u32 = 0;
+        RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, max_bytes);
+        result
     }
 
     #[inline]
-    pub unsafe fn getPseudoRandom_isize_3(this: *mut Self) -> isize {
+    pub unsafe fn local_getPseudoRandom_154_e177d<const max_bytes: usize>(this: *mut Self) -> usize {
         // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
         // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
         // does not achieve that due to depending on endianness and either never
         // generating negative values or filling in the highest significant bits
         // which would be unexpected).
-        match 3usize {
-            1 => Self::getPseudoRandom_u8_1(this) as i8 as isize,
-            2 => Self::getPseudoRandom_u16_2(this) as i16 as isize,
-            4 => Self::getPseudoRandom_u32_4(this) as i32 as isize,
-            _ => Self::getPseudoRandom_usize_3(this) as isize,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_isize_4(this: *mut Self) -> isize {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        match 4usize {
-            1 => Self::getPseudoRandom_u8_1(this) as i8 as isize,
-            2 => Self::getPseudoRandom_u16_2(this) as i16 as isize,
-            4 => Self::getPseudoRandom_u32_4(this) as i32 as isize,
-            _ => Self::getPseudoRandom_usize_4(this) as isize,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_isize_5(this: *mut Self) -> isize {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        match 5usize {
-            1 => Self::getPseudoRandom_u8_1(this) as i8 as isize,
-            2 => Self::getPseudoRandom_u16_2(this) as i16 as isize,
-            4 => Self::getPseudoRandom_u32_4(this) as i32 as isize,
-            _ => Self::getPseudoRandom_usize_5(this) as isize,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_isize_6(this: *mut Self) -> isize {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        match 6usize {
-            1 => Self::getPseudoRandom_u8_1(this) as i8 as isize,
-            2 => Self::getPseudoRandom_u16_2(this) as i16 as isize,
-            4 => Self::getPseudoRandom_u32_4(this) as i32 as isize,
-            _ => Self::getPseudoRandom_usize_6(this) as isize,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_isize_7(this: *mut Self) -> isize {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        match 7usize {
-            1 => Self::getPseudoRandom_u8_1(this) as i8 as isize,
-            2 => Self::getPseudoRandom_u16_2(this) as i16 as isize,
-            4 => Self::getPseudoRandom_u32_4(this) as i32 as isize,
-            _ => Self::getPseudoRandom_usize_7(this) as isize,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_isize_8(this: *mut Self) -> isize {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        match 8usize {
-            1 => Self::getPseudoRandom_u8_1(this) as i8 as isize,
-            2 => Self::getPseudoRandom_u16_2(this) as i16 as isize,
-            4 => Self::getPseudoRandom_u32_4(this) as i32 as isize,
-            _ => Self::getPseudoRandom_usize_8(this) as isize,
-        }
+        let mut result: usize = 0;
+        RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, max_bytes);
+        result
     }
 
     #[inline]
@@ -464,150 +324,6 @@ impl DataRange {
         // which would be unexpected).
         let mut result: u8 = 0;
         RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, 1);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_u32_1(this: *mut Self) -> u32 {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        let mut result: u32 = 0;
-        RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, 1);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_u32_2(this: *mut Self) -> u32 {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        let mut result: u32 = 0;
-        RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, 2);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_u32_3(this: *mut Self) -> u32 {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        let mut result: u32 = 0;
-        RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, 3);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_u32_4(this: *mut Self) -> u32 {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        let mut result: u32 = 0;
-        RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, 4);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_usize_1(this: *mut Self) -> usize {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        let mut result: usize = 0;
-        RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, 1);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_usize_2(this: *mut Self) -> usize {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        let mut result: usize = 0;
-        RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, 2);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_usize_3(this: *mut Self) -> usize {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        let mut result: usize = 0;
-        RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, 3);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_usize_4(this: *mut Self) -> usize {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        let mut result: usize = 0;
-        RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, 4);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_usize_5(this: *mut Self) -> usize {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        let mut result: usize = 0;
-        RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, 5);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_usize_6(this: *mut Self) -> usize {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        let mut result: usize = 0;
-        RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, 6);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_usize_7(this: *mut Self) -> usize {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        let mut result: usize = 0;
-        RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, 7);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn getPseudoRandom_usize_8(this: *mut Self) -> usize {
-        // Special handling for signed integers: Calling getPseudoRandom<int32_t, 1>
-        // () should be equal to getPseudoRandom<int8_t>(). (The NextBytes() below
-        // does not achieve that due to depending on endianness and either never
-        // generating negative values or filling in the highest significant bits
-        // which would be unexpected).
-        let mut result: usize = 0;
-        RandomNumberGenerator::NextBytes(&raw mut (*this).rng_, &raw mut result as *mut rt::c_void, 8);
         result
     }
 
@@ -633,7 +349,7 @@ impl DataRange {
         let num_bytes: usize = size_of::<isize>().min((*this).data_.size());
         let mut result: isize = 0;
         rt::memcpy(&raw mut result as *mut rt::c_void, (*this).data_.begin() as *const rt::c_void, num_bytes);
-        Vector_const_u8::op_add_assign(&raw mut (*this).data_, num_bytes);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).data_, num_bytes);
         result
     }
 
@@ -647,7 +363,7 @@ impl DataRange {
         let num_bytes: usize = size_of::<u8>().min((*this).data_.size());
         let mut result: u8 = 0;
         rt::memcpy(&raw mut result as *mut rt::c_void, (*this).data_.begin() as *const rt::c_void, num_bytes);
-        Vector_const_u8::op_add_assign(&raw mut (*this).data_, num_bytes);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).data_, num_bytes);
         result
     }
 
@@ -661,7 +377,7 @@ impl DataRange {
         let num_bytes: usize = size_of::<u32>().min((*this).data_.size());
         let mut result: u32 = 0;
         rt::memcpy(&raw mut result as *mut rt::c_void, (*this).data_.begin() as *const rt::c_void, num_bytes);
-        Vector_const_u8::op_add_assign(&raw mut (*this).data_, num_bytes);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).data_, num_bytes);
         result
     }
 
@@ -675,7 +391,7 @@ impl DataRange {
         let num_bytes: usize = size_of::<usize>().min((*this).data_.size());
         let mut result: usize = 0;
         rt::memcpy(&raw mut result as *mut rt::c_void, (*this).data_.begin() as *const rt::c_void, num_bytes);
-        Vector_const_u8::op_add_assign(&raw mut (*this).data_, num_bytes);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).data_, num_bytes);
         result
     }
 
@@ -689,7 +405,7 @@ impl DataRange {
         let num_bytes: usize = size_of::<u16>().min((*this).data_.size());
         let mut result: u16 = 0;
         rt::memcpy(&raw mut result as *mut rt::c_void, (*this).data_.begin() as *const rt::c_void, num_bytes);
-        Vector_const_u8::op_add_assign(&raw mut (*this).data_, num_bytes);
+        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).data_, num_bytes);
         result
     }
 
@@ -737,16 +453,16 @@ pub unsafe fn GetValueTypeHelper(
 ) -> ValueType {
     // Create and fill a vector of potential types to choose from.
     rt::local!(types, SmallVector_ValueType_32);
-    SmallVector_ValueType_32::ctor(types);
+    SmallVector_ValueType_32::ctor::<{ base_kInlineSize_ac348 }>(types);
     let _types = rt::guard(types);
     // Numeric non-wasmGC types.
     if include_numeric_types != 0 {
         // Many "general-purpose" instructions return i32, so give that a higher
         // probability (such as 3x).
-        SmallVector_ValueType_32::insert(
+        SmallVector_ValueType_32::insert_ValueType_ptr(
             types,
             SmallVector_ValueType_32::end(types),
-            initializer_list_const_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[
                     kWasmI32.to_ValueType(),
                     kWasmI32.to_ValueType(),
@@ -775,10 +491,10 @@ pub unsafe fn GetValueTypeHelper(
     if options.generate_wasm_gc() {
         SmallVector_ValueType_32::push_back(types, kWasmI31Ref.base.to_ValueType());
         if include_numeric_types != 0 && include_packed_types != 0 {
-            SmallVector_ValueType_32::insert(
+            SmallVector_ValueType_32::insert_ValueType_ptr(
                 types,
                 SmallVector_ValueType_32::end(types),
-                initializer_list_const_ValueType {
+                initializer_list::<ValueType> {
                     __begin_: &[kWasmI8.to_ValueType(), kWasmI16.to_ValueType()] as *const [ValueType; 2]
                         as *const ValueType,
                     __size_: 2,
@@ -786,10 +502,10 @@ pub unsafe fn GetValueTypeHelper(
             );
         }
         if nullable {
-            SmallVector_ValueType_32::insert(
+            SmallVector_ValueType_32::insert_ValueType_ptr(
                 types,
                 SmallVector_ValueType_32::end(types),
-                initializer_list_const_ValueType {
+                initializer_list::<ValueType> {
                     __begin_: &[
                         kWasmNullRef.base.to_ValueType(),
                         kWasmNullExternRef.base.to_ValueType(),
@@ -800,10 +516,10 @@ pub unsafe fn GetValueTypeHelper(
             );
         }
         if nullable || include_all_generics != 0 {
-            SmallVector_ValueType_32::insert(
+            SmallVector_ValueType_32::insert_ValueType_ptr(
                 types,
                 SmallVector_ValueType_32::end(types),
-                initializer_list_const_ValueType {
+                initializer_list::<ValueType> {
                     __begin_: &[
                         kWasmStructRef.base.to_ValueType(),
                         kWasmArrayRef.base.to_ValueType(),
@@ -834,7 +550,7 @@ pub unsafe fn GetValueTypeHelper(
                 base: TypeIndex { index: chosen_id.wrapping_sub(SmallVector_ValueType_32::size(types) as u32) },
             },
             nullability,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             ref_type_kind::kOther,
         );
     }
@@ -863,15 +579,16 @@ pub unsafe fn GetValueType(options: WasmModuleGenerationOptions, data: *mut Data
 }
 
 pub unsafe fn GeneratePassiveDataSegment(range: *mut DataRange, builder: *mut WasmModuleBuilder) {
-    let length: i32 = DataRange::get_u8(range) as i32 % 65;
-    let mut data = ZoneVector_u8::new_usize_Zone_ptr(length as usize, WasmModuleBuilder::zone(builder));
+    let length = DataRange::get_u8(range) as i32 % 65;
+    let mut data =
+        ZoneVector::<u8>::internal_new_usize_Zone_ptr_4a40c(length as usize, WasmModuleBuilder::zone(builder));
     for i in 0..length {
-        *ZoneVector_u8::op_index(&raw mut data, i as usize) = DataRange::getPseudoRandom_u8_1(range);
+        *ZoneVector::<u8>::op_index(&raw mut data, i as usize) = DataRange::getPseudoRandom_u8_1(range);
     }
     WasmModuleBuilder::AddPassiveDataSegment(
         builder,
-        ZoneVector_u8::data(&raw mut data),
-        ZoneVector_u8::size(&raw const data) as u32,
+        ZoneVector::<u8>::data(&raw mut data),
+        ZoneVector::<u8>::size(&raw const data) as u32,
     );
 }
 
@@ -890,7 +607,7 @@ pub unsafe fn GenerateRefTypeElementSegment(
     );
     let element_count = (DataRange::get_u8(range) as i32 % 11) as usize;
     for _ in 0..element_count {
-        internal_ZoneVector_Entry_50b6f::emplace_back_Kind_u32(
+        ZoneVector::<WasmModuleBuilder_WasmElemSegment_Entry>::emplace_back_Kind_ref(
             &raw mut (*segment).entries,
             &mut WasmModuleBuilder_WasmElemSegment_Entry::kRefNullEntry,
             &mut element_type.ref_index().base.index,
@@ -911,20 +628,20 @@ pub unsafe fn GenerateTypes(
 ) {
     *ret = vector_ValueType::new();
     let _types = rt::guard(ret);
-    let num_params: i32 = DataRange::get_u8(data) as i32 % (kMaxParameters + 1);
-    vector_ValueType::reserve(ret, num_params as usize);
+    let num_params = DataRange::get_u8(data) as i32 % (kMaxParameters + 1);
+    vector_ValueType::__Cr_reserve_usize_4df19(ret, num_params as usize);
     for _ in 0..num_params {
-        vector_ValueType::__Cr_push_back_ValueType_ref_ed90f(ret, &mut GetValueType(options, data, num_ref_types));
+        vector_ValueType::__Cr_push_back_T_780bf(ret, GetValueType(options, data, num_ref_types));
     }
-    _types.forget();
+    core::mem::forget(_types);
 }
 
 pub unsafe fn CreateSignature(
     zone: *mut Zone,
-    param_types: Vector_const_ValueType,
-    return_types: Vector_const_ValueType,
-) -> *mut FunctionSig {
-    let mut builder = SignatureBuilder_FunctionSig_ValueType::new_Zone(zone, return_types.size(), param_types.size());
+    param_types: base_Vector_d161b<ValueType>,
+    return_types: base_Vector_d161b<ValueType>,
+) -> *mut Signature<ValueType> {
+    let mut builder = SignatureBuilder_FunctionSig_ValueType::new(zone, return_types.size(), param_types.size());
     for type_ in rt::each(param_types.begin(), param_types.end()) {
         SignatureBuilder_FunctionSig_ValueType::AddParam(&raw mut builder, *type_);
     }
@@ -940,7 +657,7 @@ pub unsafe fn CreateSignature(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypesFixer {
-    pub kinds_: vector_RefTypeKind,
+    pub kinds_: vector_JsType,
 }
 
 impl rt::Destroy for TypesFixer {
@@ -950,17 +667,17 @@ impl rt::Destroy for TypesFixer {
 
 impl TypesFixer {
     #[inline]
-    pub unsafe fn new() -> Self { Self { kinds_: vector_RefTypeKind::new() } }
+    pub unsafe fn new() -> Self { Self { kinds_: vector_JsType::new() } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_RefTypeKind::dtor(&raw mut (*this).kinds_); }
+    pub unsafe fn dtor(this: *mut Self) { vector_JsType::__Cr_dtor_6810b(&raw mut (*this).kinds_); }
 
     #[inline]
     pub unsafe fn Init(this: *mut Self, builder: *mut WasmModuleBuilder) {
         let num_types = WasmModuleBuilder::NumTypes(builder) as u32;
-        vector_RefTypeKind::resize(&raw mut (*this).kinds_, num_types as usize);
+        vector_JsType::__Cr_resize_usize_cfbe3(&raw mut (*this).kinds_, num_types as usize);
         for i in 0..num_types {
-            *vector_RefTypeKind::op_index(&raw mut (*this).kinds_, i as usize) =
+            *vector_JsType::op_index(&raw mut (*this).kinds_, i as usize) =
                 (*WasmModuleBuilder::GetType_Unsafe(builder, ModuleTypeIndex { base: TypeIndex { index: i } })).kind
                     as RefTypeKind;
         }
@@ -976,8 +693,8 @@ impl TypesFixer {
         }
         ValueTypeBase::Populate(
             type_ as *mut ValueTypeBase,
-            SharedFlag::base_new_bool_ref_758fd(false),
-            *vector_RefTypeKind::op_index_const(&raw const (*this).kinds_, (*type_).ref_index().base.index as usize),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+            *vector_JsType::op_index_const(&raw const (*this).kinds_, (*type_).ref_index().base.index as usize),
         );
     }
 
@@ -985,16 +702,16 @@ impl TypesFixer {
     pub unsafe fn FixupTypedef(this: *const Self, type_: *mut TypeDefinition) {
         match (*type_).kind {
             TypeDefinition::kFunction => {
-                let all = FunctionSig::all((*type_).function_sig);
+                let all = Signature::<ValueType>::all((*type_).function_sig);
                 let storage = all.begin() as *mut ValueType;
-                let count: usize = all.size();
+                let count = all.size();
                 for i in 0..count {
                     Self::FixupValueType(this, storage.add(i));
                 }
             }
             TypeDefinition::kStruct => {
                 let count = StructTypeBase::field_count(*(*type_).struct_type() as *const StructTypeBase) as usize;
-                let storage = StructType::fields(*(*type_).struct_type()).begin() as *mut ValueType;
+                let storage = StructType::fields(*(*type_).struct_type()).base_begin_const_9c209() as *mut ValueType;
                 for i in 0..count {
                     Self::FixupValueType(this, storage.add(i));
                 }
@@ -1017,90 +734,47 @@ impl TypesFixer {
 // arrays for different {WasmModuleGenerationOptions}.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GeneratorAlternativesPerOption_108_14_32 {
-    pub mvp_: array_member_108,
-    pub simd_: array_member_122,
-    pub wasmgc_: array_member_140,
-    pub all_: array_member_154,
+pub struct GeneratorAlternativesPerOption<
+    const kNumMVP: usize,
+    const kAdditionalSimd: usize,
+    const kAdditionalWasmGC: usize,
+    const N: usize,
+    const M: usize,
+    const K: usize,
+> {
+    pub mvp_: __Cr_array_b7f31<rt::MemberFn, kNumMVP>,
+    pub simd_: __Cr_array_b7f31<rt::MemberFn, N>,
+    pub wasmgc_: __Cr_array_b7f31<rt::MemberFn, M>,
+    pub all_: __Cr_array_b7f31<rt::MemberFn, K>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GeneratorAlternativesPerOption_42_1_2 {
-    pub mvp_: array_member_42,
-    pub simd_: array_member_43,
-    pub wasmgc_: array_member_44,
-    pub all_: array_member_45,
-}
+pub type GeneratorAlternativesPerOption_108_14_32 = GeneratorAlternativesPerOption<108, 14, 32, 122, 140, 154>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GeneratorAlternativesPerOption_43_5_8 {
-    pub mvp_: array_member_43,
-    pub simd_: array_member_48,
-    pub wasmgc_: array_member_51,
-    pub all_: array_member_56,
-}
+pub type GeneratorAlternativesPerOption_42_1_2 = GeneratorAlternativesPerOption<42, 1, 2, 43, 44, 45>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GeneratorAlternativesPerOption_94_1_17 {
-    pub mvp_: array_member_94,
-    pub simd_: array_member_95,
-    pub wasmgc_: array_member_111,
-    pub all_: array_member_112,
-}
+pub type GeneratorAlternativesPerOption_43_5_8 = GeneratorAlternativesPerOption<43, 5, 8, 48, 51, 56>;
 
-impl GeneratorAlternativesPerOption_108_14_32 {
+pub type GeneratorAlternativesPerOption_94_1_17 = GeneratorAlternativesPerOption<94, 1, 17, 95, 111, 112>;
+
+impl<
+    const kNumMVP: usize,
+    const kAdditionalSimd: usize,
+    const kAdditionalWasmGC: usize,
+    const N: usize,
+    const M: usize,
+    const K: usize,
+> GeneratorAlternativesPerOption<kNumMVP, kAdditionalSimd, kAdditionalWasmGC, N, M, K>
+{
     #[inline]
-    pub unsafe fn GetAlternatives(this: *const Self, options: WasmModuleGenerationOptions) -> Vector_const_member {
+    pub unsafe fn GetAlternatives(
+        this: *const Self,
+        options: WasmModuleGenerationOptions,
+    ) -> base_Vector_d161b<rt::MemberFn> {
         match options.base.ToIntegral() {
-            0 => return VectorOf_array_member_108_ref(&raw const (*this).mvp_),
-            1 => return VectorOf_array_member_122_ref(&raw const (*this).simd_),
-            2 => return VectorOf_array_member_140_ref(&raw const (*this).wasmgc_),
-            3 => return VectorOf_array_member_154_ref(&raw const (*this).all_),
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl GeneratorAlternativesPerOption_42_1_2 {
-    #[inline]
-    pub unsafe fn GetAlternatives(this: *const Self, options: WasmModuleGenerationOptions) -> Vector_const_member {
-        match options.base.ToIntegral() {
-            0 => return VectorOf_array_member_42_ref(&raw const (*this).mvp_),
-            1 => return VectorOf_array_member_43_ref(&raw const (*this).simd_),
-            2 => return VectorOf_array_member_44_ref(&raw const (*this).wasmgc_),
-            3 => return VectorOf_array_member_45_ref(&raw const (*this).all_),
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl GeneratorAlternativesPerOption_43_5_8 {
-    #[inline]
-    pub unsafe fn GetAlternatives(this: *const Self, options: WasmModuleGenerationOptions) -> Vector_const_member {
-        match options.base.ToIntegral() {
-            0 => return VectorOf_array_member_43_ref(&raw const (*this).mvp_),
-            1 => return VectorOf_array_member_48_ref(&raw const (*this).simd_),
-            2 => return VectorOf_array_member_51_ref(&raw const (*this).wasmgc_),
-            3 => return VectorOf_array_member_56_ref(&raw const (*this).all_),
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl GeneratorAlternativesPerOption_94_1_17 {
-    #[inline]
-    pub unsafe fn GetAlternatives(this: *const Self, options: WasmModuleGenerationOptions) -> Vector_const_member {
-        match options.base.ToIntegral() {
-            0 => return VectorOf_array_member_94_ref(&raw const (*this).mvp_),
-            1 => return VectorOf_array_member_95_ref(&raw const (*this).simd_),
-            2 => return VectorOf_array_member_111_ref(&raw const (*this).wasmgc_),
-            3 => return VectorOf_array_member_112_ref(&raw const (*this).all_),
+            0 => return base_VectorOf_T_256_83507::<kNumMVP>(&raw const (*this).mvp_),
+            1 => return base_VectorOf_T_256_83507::<N>(&raw const (*this).simd_),
+            2 => return base_VectorOf_T_256_83507::<M>(&raw const (*this).wasmgc_),
+            3 => return base_VectorOf_T_256_83507::<K>(&raw const (*this).all_),
             _ => {}
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -1117,7 +791,7 @@ pub struct BodyGen {
     pub function_types_: vector_ModuleTypeIndex,
     pub locals_: vector_ValueType,
     pub globals_: vector_ValueType,
-    pub mutable_globals_: vector_u8,
+    pub mutable_globals_: vector_JsType,
     pub recursion_depth: u32,
     pub catch_blocks_: vector_i32,
     pub structs_: *const vector_ModuleTypeIndex,
@@ -1138,14 +812,14 @@ impl BodyGen {
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         (*this).options_ = (*p1).options_;
         (*this).builder_ = (*p1).builder_;
-        vector_vector_ValueType::ctor(&raw mut (*this).blocks_, &raw const (*p1).blocks_);
+        vector_vector_ValueType::__Cr_ctor_T_1e377(&raw mut (*this).blocks_, &raw const (*p1).blocks_);
         (*this).functions_ = (*p1).functions_;
-        vector_ModuleTypeIndex::ctor(&raw mut (*this).function_types_, &raw const (*p1).function_types_);
-        vector_ValueType::ctor(&raw mut (*this).locals_, &raw const (*p1).locals_);
-        vector_ValueType::ctor(&raw mut (*this).globals_, &raw const (*p1).globals_);
-        vector_u8::ctor_vector_u8_ref(&raw mut (*this).mutable_globals_, &raw const (*p1).mutable_globals_);
+        vector_ModuleTypeIndex::__Cr_ctor_T_b7b0f(&raw mut (*this).function_types_, &raw const (*p1).function_types_);
+        vector_ValueType::__Cr_ctor_T_b7b0f(&raw mut (*this).locals_, &raw const (*p1).locals_);
+        vector_ValueType::__Cr_ctor_T_b7b0f(&raw mut (*this).globals_, &raw const (*p1).globals_);
+        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).mutable_globals_, &raw const (*p1).mutable_globals_);
         (*this).recursion_depth = (*p1).recursion_depth;
-        vector_i32::ctor_vector_i32_ref(&raw mut (*this).catch_blocks_, &raw const (*p1).catch_blocks_);
+        vector_i32::__Cr_ctor_T_b7b0f(&raw mut (*this).catch_blocks_, &raw const (*p1).catch_blocks_);
         (*this).structs_ = (*p1).structs_;
         (*this).arrays_ = (*p1).arrays_;
         (*this).string_imports_ = (*p1).string_imports_;
@@ -1156,659 +830,659 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_i32::dtor(&raw mut (*this).catch_blocks_);
-        vector_u8::dtor(&raw mut (*this).mutable_globals_);
-        vector_ValueType::dtor(&raw mut (*this).globals_);
-        vector_ValueType::dtor(&raw mut (*this).locals_);
-        vector_ModuleTypeIndex::dtor(&raw mut (*this).function_types_);
-        vector_vector_ValueType::dtor(&raw mut (*this).blocks_);
+        vector_i32::__Cr_dtor_6810b(&raw mut (*this).catch_blocks_);
+        vector_JsType::__Cr_dtor_6810b(&raw mut (*this).mutable_globals_);
+        vector_ValueType::__Cr_dtor_6810b(&raw mut (*this).globals_);
+        vector_ValueType::__Cr_dtor_6810b(&raw mut (*this).locals_);
+        vector_ModuleTypeIndex::__Cr_dtor_6810b(&raw mut (*this).function_types_);
+        vector_vector_ValueType::__Cr_dtor_ac359(&raw mut (*this).blocks_);
     }
 
     #[inline]
     pub unsafe fn op_139_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 139);
     }
 
     #[inline]
     pub unsafe fn op_146_3_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3_3(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<3, 3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 146);
     }
 
     #[inline]
     pub unsafe fn op_141_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 141);
     }
 
     #[inline]
     pub unsafe fn op_182_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 182);
     }
 
     #[inline]
     pub unsafe fn op_152_3_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3_3(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<3, 3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 152);
     }
 
     #[inline]
     pub unsafe fn op_149_3_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3_3(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<3, 3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 149);
     }
 
     #[inline]
     pub unsafe fn op_91_3_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3_3(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<3, 3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 91);
     }
 
     #[inline]
     pub unsafe fn op_142_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 142);
     }
 
     #[inline]
     pub unsafe fn op_96_3_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3_3(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<3, 3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 96);
     }
 
     #[inline]
     pub unsafe fn op_93_3_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3_3(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<3, 3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 93);
     }
 
     #[inline]
     pub unsafe fn op_151_3_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3_3(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<3, 3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 151);
     }
 
     #[inline]
     pub unsafe fn op_150_3_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3_3(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<3, 3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 150);
     }
 
     #[inline]
     pub unsafe fn op_148_3_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3_3(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<3, 3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 148);
     }
 
     #[inline]
     pub unsafe fn op_92_3_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3_3(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<3, 3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 92);
     }
 
     #[inline]
     pub unsafe fn op_144_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 144);
     }
 
     #[inline]
     pub unsafe fn op_140_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 140);
     }
 
     #[inline]
     pub unsafe fn op_190_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1(this, data);
+        Self::Generate::<1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 190);
     }
 
     #[inline]
     pub unsafe fn op_178_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1(this, data);
+        Self::Generate::<1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 178);
     }
 
     #[inline]
     pub unsafe fn op_180_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2(this, data);
+        Self::Generate::<2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 180);
     }
 
     #[inline]
     pub unsafe fn op_145_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 145);
     }
 
     #[inline]
     pub unsafe fn op_147_3_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3_3(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<3, 3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 147);
     }
 
     #[inline]
     pub unsafe fn op_143_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 143);
     }
 
     #[inline]
     pub unsafe fn op_179_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1(this, data);
+        Self::Generate::<1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 179);
     }
 
     #[inline]
     pub unsafe fn op_181_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2(this, data);
+        Self::Generate::<2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 181);
     }
 
     #[inline]
     pub unsafe fn op_153_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 153);
     }
 
     #[inline]
     pub unsafe fn op_160_4_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4_4(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<4, 4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 160);
     }
 
     #[inline]
     pub unsafe fn op_155_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 155);
     }
 
     #[inline]
     pub unsafe fn op_187_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 187);
     }
 
     #[inline]
     pub unsafe fn op_166_4_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4_4(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<4, 4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 166);
     }
 
     #[inline]
     pub unsafe fn op_163_4_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4_4(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<4, 4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 163);
     }
 
     #[inline]
     pub unsafe fn op_97_4_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4_4(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<4, 4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 97);
     }
 
     #[inline]
     pub unsafe fn op_156_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 156);
     }
 
     #[inline]
     pub unsafe fn op_102_4_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4_4(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<4, 4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 102);
     }
 
     #[inline]
     pub unsafe fn op_99_4_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4_4(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<4, 4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 99);
     }
 
     #[inline]
     pub unsafe fn op_165_4_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4_4(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<4, 4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 165);
     }
 
     #[inline]
     pub unsafe fn op_164_4_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4_4(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<4, 4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 164);
     }
 
     #[inline]
     pub unsafe fn op_162_4_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4_4(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<4, 4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 162);
     }
 
     #[inline]
     pub unsafe fn op_98_4_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4_4(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<4, 4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 98);
     }
 
     #[inline]
     pub unsafe fn op_158_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 158);
     }
 
     #[inline]
     pub unsafe fn op_154_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 154);
     }
 
     #[inline]
     pub unsafe fn op_191_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2(this, data);
+        Self::Generate::<2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 191);
     }
 
     #[inline]
     pub unsafe fn op_183_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1(this, data);
+        Self::Generate::<1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 183);
     }
 
     #[inline]
     pub unsafe fn op_185_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2(this, data);
+        Self::Generate::<2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 185);
     }
 
     #[inline]
     pub unsafe fn op_159_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 159);
     }
 
     #[inline]
     pub unsafe fn op_161_4_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4_4(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<4, 4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 161);
     }
 
     #[inline]
     pub unsafe fn op_157_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 157);
     }
 
     #[inline]
     pub unsafe fn op_184_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1(this, data);
+        Self::Generate::<1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 184);
     }
 
     #[inline]
     pub unsafe fn op_186_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2(this, data);
+        Self::Generate::<2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 186);
     }
 
     #[inline]
     pub unsafe fn op_106_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 106);
     }
 
     #[inline]
     pub unsafe fn op_113_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 113);
     }
 
     #[inline]
     pub unsafe fn op_103_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1(this, data);
+        Self::Generate::<1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 103);
     }
 
     #[inline]
     pub unsafe fn op_167_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2(this, data);
+        Self::Generate::<2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 167);
     }
 
     #[inline]
     pub unsafe fn op_104_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1(this, data);
+        Self::Generate::<1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 104);
     }
 
     #[inline]
     pub unsafe fn op_109_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 109);
     }
 
     #[inline]
     pub unsafe fn op_110_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 110);
     }
 
     #[inline]
     pub unsafe fn op_70_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 70);
     }
 
     #[inline]
     pub unsafe fn op_69_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1(this, data);
+        Self::Generate::<1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 69);
     }
 
     #[inline]
     pub unsafe fn op_78_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 78);
     }
 
     #[inline]
     pub unsafe fn op_79_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 79);
     }
 
     #[inline]
     pub unsafe fn op_114_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 114);
     }
 
     #[inline]
     pub unsafe fn op_72_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 72);
     }
 
     #[inline]
     pub unsafe fn op_73_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 73);
     }
 
     #[inline]
     pub unsafe fn op_108_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 108);
     }
 
     #[inline]
     pub unsafe fn op_71_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 71);
     }
 
     #[inline]
     pub unsafe fn op_105_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1(this, data);
+        Self::Generate::<1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 105);
     }
 
     #[inline]
     pub unsafe fn op_188_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 188);
     }
 
     #[inline]
     pub unsafe fn op_111_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 111);
     }
 
     #[inline]
     pub unsafe fn op_112_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 112);
     }
 
     #[inline]
     pub unsafe fn op_119_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 119);
     }
 
     #[inline]
     pub unsafe fn op_120_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 120);
     }
 
     #[inline]
     pub unsafe fn op_168_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 168);
     }
 
     #[inline]
     pub unsafe fn op_170_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 170);
     }
 
     #[inline]
     pub unsafe fn op_116_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 116);
     }
 
     #[inline]
     pub unsafe fn op_117_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 117);
     }
 
     #[inline]
     pub unsafe fn op_118_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 118);
     }
 
     #[inline]
     pub unsafe fn op_107_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 107);
     }
 
     #[inline]
     pub unsafe fn op_169_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 169);
     }
 
     #[inline]
     pub unsafe fn op_171_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 171);
     }
 
     #[inline]
     pub unsafe fn op_115_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 115);
     }
 
     #[inline]
     pub unsafe fn op_124_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 124);
     }
 
     #[inline]
     pub unsafe fn op_131_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 131);
     }
 
     #[inline]
     pub unsafe fn op_121_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2(this, data);
+        Self::Generate::<2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 121);
     }
 
     #[inline]
     pub unsafe fn op_122_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2(this, data);
+        Self::Generate::<2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 122);
     }
 
     #[inline]
     pub unsafe fn op_127_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 127);
     }
 
     #[inline]
     pub unsafe fn op_128_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 128);
     }
 
     #[inline]
     pub unsafe fn op_81_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 81);
     }
 
     #[inline]
     pub unsafe fn op_80_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2(this, data);
+        Self::Generate::<2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 80);
     }
 
     #[inline]
     pub unsafe fn op_89_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 89);
     }
 
     #[inline]
     pub unsafe fn op_90_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 90);
     }
 
     #[inline]
     pub unsafe fn op_132_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 132);
     }
 
     #[inline]
     pub unsafe fn op_83_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 83);
     }
 
     #[inline]
     pub unsafe fn op_84_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 84);
     }
 
     #[inline]
     pub unsafe fn op_126_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 126);
     }
 
     #[inline]
     pub unsafe fn op_82_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 82);
     }
 
     #[inline]
     pub unsafe fn op_123_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2(this, data);
+        Self::Generate::<2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 123);
     }
 
     #[inline]
     pub unsafe fn op_129_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 129);
     }
 
     #[inline]
     pub unsafe fn op_130_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 130);
     }
 
     #[inline]
     pub unsafe fn op_137_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 137);
     }
 
     #[inline]
     pub unsafe fn op_138_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 138);
     }
 
     #[inline]
     pub unsafe fn op_134_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 134);
     }
 
     #[inline]
     pub unsafe fn op_135_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 135);
     }
 
     #[inline]
     pub unsafe fn op_136_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 136);
     }
 
     #[inline]
     pub unsafe fn op_125_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 125);
     }
 
     #[inline]
     pub unsafe fn op_133_2_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 133);
     }
 
     #[inline]
     pub unsafe fn op_27_3_3_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3_3_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<3, 3, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 27);
     }
 
     #[inline]
     pub unsafe fn op_27_4_4_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4_4_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<4, 4, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 27);
     }
 
     #[inline]
     pub unsafe fn op_27_1_1_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<1, 1, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 27);
     }
 
     #[inline]
     pub unsafe fn op_27_2_2_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<2, 2, 1>(this, data);
         WasmFunctionBuilder::Emit((*this).builder_, 27);
     }
 }
@@ -1830,13 +1504,13 @@ impl BodyGen_BlockScope {
     pub unsafe fn new(
         gen_: *mut BodyGen,
         block_type: WasmOpcode,
-        param_types: Vector_const_ValueType,
-        result_types: Vector_const_ValueType,
-        br_types: Vector_const_ValueType,
+        param_types: base_Vector_d161b<ValueType>,
+        result_types: base_Vector_d161b<ValueType>,
+        br_types: base_Vector_d161b<ValueType>,
         emit_end: bool,
     ) -> Self {
         let this = Self { gen_, emit_end_: emit_end };
-        vector_vector_ValueType::emplace_back_4b8b(
+        vector_vector_ValueType::__Cr_emplace_back_T_T_1088_f2dd7(
             &raw mut (*gen_).blocks_,
             &mut br_types.begin(),
             &mut br_types.end(),
@@ -1852,8 +1526,7 @@ impl BodyGen_BlockScope {
         }
         // Multi-value block.
         let zone = WasmModuleBuilder::zone(WasmFunctionBuilder::builder((*gen_).builder_));
-        let mut builder =
-            SignatureBuilder_FunctionSig_ValueType::new_Zone(zone, result_types.size(), param_types.size());
+        let mut builder = SignatureBuilder_FunctionSig_ValueType::new(zone, result_types.size(), param_types.size());
         for type_ in rt::each(param_types.begin(), param_types.end()) {
             SignatureBuilder_FunctionSig_ValueType::AddParam(&raw mut builder, *type_);
         }
@@ -1861,7 +1534,7 @@ impl BodyGen_BlockScope {
             SignatureBuilder_FunctionSig_ValueType::AddReturn(&raw mut builder, *type_);
         }
         let sig = SignatureBuilder_FunctionSig_ValueType::Get(&raw const builder);
-        let is_final: bool = true;
+        let is_final = true;
         let sig_id = WasmModuleBuilder::AddSignature(
             WasmFunctionBuilder::builder((*gen_).builder_),
             sig,
@@ -1877,7 +1550,7 @@ impl BodyGen_BlockScope {
         if (*this).emit_end_ {
             WasmFunctionBuilder::Emit((*(*this).gen_).builder_, kExprEnd);
         }
-        vector_vector_ValueType::pop_back(&raw mut (*(*this).gen_).blocks_);
+        vector_vector_ValueType::__Cr_pop_back_afd3c(&raw mut (*(*this).gen_).blocks_);
     }
 }
 
@@ -1885,8 +1558,8 @@ impl BodyGen {
     #[inline]
     pub unsafe fn block(
         this: *mut Self,
-        param_types: Vector_const_ValueType,
-        return_types: Vector_const_ValueType,
+        param_types: base_Vector_d161b<ValueType>,
+        return_types: base_Vector_d161b<ValueType>,
         data: *mut DataRange,
     ) {
         let _block_scope =
@@ -1898,8 +1571,8 @@ impl BodyGen {
     pub unsafe fn block_3(this: *mut Self, data: *mut DataRange) {
         Self::block(
             this,
-            Vector_const_ValueType::new(),
-            VectorOf_ValueType(initializer_list_ValueType {
+            base_Vector_d161b::<ValueType>::new(),
+            VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                 __begin_: &[ValueType::Primitive(3)] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             }),
@@ -1911,8 +1584,8 @@ impl BodyGen {
     pub unsafe fn block_4(this: *mut Self, data: *mut DataRange) {
         Self::block(
             this,
-            Vector_const_ValueType::new(),
-            VectorOf_ValueType(initializer_list_ValueType {
+            base_Vector_d161b::<ValueType>::new(),
+            VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                 __begin_: &[ValueType::Primitive(4)] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             }),
@@ -1924,8 +1597,8 @@ impl BodyGen {
     pub unsafe fn block_1(this: *mut Self, data: *mut DataRange) {
         Self::block(
             this,
-            Vector_const_ValueType::new(),
-            VectorOf_ValueType(initializer_list_ValueType {
+            base_Vector_d161b::<ValueType>::new(),
+            VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                 __begin_: &[ValueType::Primitive(1)] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             }),
@@ -1937,8 +1610,8 @@ impl BodyGen {
     pub unsafe fn block_2(this: *mut Self, data: *mut DataRange) {
         Self::block(
             this,
-            Vector_const_ValueType::new(),
-            VectorOf_ValueType(initializer_list_ValueType {
+            base_Vector_d161b::<ValueType>::new(),
+            VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                 __begin_: &[ValueType::Primitive(2)] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             }),
@@ -1948,14 +1621,14 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn block_0(this: *mut Self, data: *mut DataRange) {
-        Self::block(this, Vector_const_ValueType::new(), Vector_const_ValueType::new(), data);
+        Self::block(this, base_Vector_d161b::<ValueType>::new(), base_Vector_d161b::<ValueType>::new(), data);
     }
 
     #[inline]
     pub unsafe fn loop_(
         this: *mut Self,
-        param_types: Vector_const_ValueType,
-        return_types: Vector_const_ValueType,
+        param_types: base_Vector_d161b<ValueType>,
+        return_types: base_Vector_d161b<ValueType>,
         data: *mut DataRange,
     ) {
         let _block_scope =
@@ -1967,8 +1640,8 @@ impl BodyGen {
     pub unsafe fn loop__3(this: *mut Self, data: *mut DataRange) {
         Self::loop_(
             this,
-            Vector_const_ValueType::new(),
-            VectorOf_ValueType(initializer_list_ValueType {
+            base_Vector_d161b::<ValueType>::new(),
+            VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                 __begin_: &[ValueType::Primitive(3)] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             }),
@@ -1980,8 +1653,8 @@ impl BodyGen {
     pub unsafe fn loop__4(this: *mut Self, data: *mut DataRange) {
         Self::loop_(
             this,
-            Vector_const_ValueType::new(),
-            VectorOf_ValueType(initializer_list_ValueType {
+            base_Vector_d161b::<ValueType>::new(),
+            VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                 __begin_: &[ValueType::Primitive(4)] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             }),
@@ -1993,8 +1666,8 @@ impl BodyGen {
     pub unsafe fn loop__1(this: *mut Self, data: *mut DataRange) {
         Self::loop_(
             this,
-            Vector_const_ValueType::new(),
-            VectorOf_ValueType(initializer_list_ValueType {
+            base_Vector_d161b::<ValueType>::new(),
+            VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                 __begin_: &[ValueType::Primitive(1)] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             }),
@@ -2006,8 +1679,8 @@ impl BodyGen {
     pub unsafe fn loop__2(this: *mut Self, data: *mut DataRange) {
         Self::loop_(
             this,
-            Vector_const_ValueType::new(),
-            VectorOf_ValueType(initializer_list_ValueType {
+            base_Vector_d161b::<ValueType>::new(),
+            VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                 __begin_: &[ValueType::Primitive(2)] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             }),
@@ -2017,18 +1690,18 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn loop__0(this: *mut Self, data: *mut DataRange) {
-        Self::loop_(this, Vector_const_ValueType::new(), Vector_const_ValueType::new(), data);
+        Self::loop_(this, base_Vector_d161b::<ValueType>::new(), base_Vector_d161b::<ValueType>::new(), data);
     }
 
     #[inline]
     pub unsafe fn finite_loop(
         this: *mut Self,
-        param_types: Vector_const_ValueType,
-        return_types: Vector_const_ValueType,
+        param_types: base_Vector_d161b<ValueType>,
+        return_types: base_Vector_d161b<ValueType>,
         data: *mut DataRange,
     ) {
         // int counter = `kLoopConstant`;
-        let kLoopConstant: i32 = (DataRange::get_u8(data) as i32 % 8).wrapping_add(1);
+        let kLoopConstant = (DataRange::get_u8(data) as i32 % 8).wrapping_add(1);
         let counter = WasmFunctionBuilder::AddLocal((*this).builder_, kWasmI32.to_ValueType());
         WasmFunctionBuilder::EmitI32Const((*this).builder_, kLoopConstant);
         WasmFunctionBuilder::EmitSetLocal((*this).builder_, counter);
@@ -2039,17 +1712,17 @@ impl BodyGen {
         //   Resetting locals in each iteration can create interesting loop-phis.
         // TODO(evih): Iterate through existing locals and try to reuse them instead
         // of creating new locals.
-        let range_1 = Reversed_Vector_const_ValueType(param_types);
-        let mut begin_1: reverse_iterator_const_ValueType_ptr = range_1.begin();
-        let end_1: reverse_iterator_const_ValueType_ptr = range_1.end();
-        while op_ne_27e2(begin_1, end_1) {
-            let type_ = *begin_1.op_deref();
+        let range_1 = base_Reversed_T_104_58065::<ValueType>(param_types);
+        let mut begin_1 = range_1.base_begin_const_9c209();
+        let end_1 = range_1.base_end_const_3780d();
+        while __Cr_op_ne_T_T_222_31f13::<ValueType>(begin_1, end_1) {
+            let type_ = *begin_1.__Cr_op_deref_const_6831b();
             let local = WasmFunctionBuilder::AddLocal((*this).builder_, type_);
             WasmFunctionBuilder::EmitSetLocal((*this).builder_, local);
-            reverse_iterator_const_ValueType_ptr::op_inc(&raw mut begin_1);
+            reverse_iterator::<*const ValueType>::__Cr_op_inc_f7f1b(&raw mut begin_1);
         }
         //   Loop body.
-        Self::Generate(this, kWasmVoid.base.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmVoid.base.to_ValueType(), data);
         //   Decrement the counter.
         WasmFunctionBuilder::EmitGetLocal((*this).builder_, counter);
         WasmFunctionBuilder::EmitI32Const((*this).builder_, 1);
@@ -2061,9 +1734,9 @@ impl BodyGen {
             let _if_scope = rt::scoped(BodyGen_BlockScope::new(
                 this,
                 kExprIf,
-                Vector_const_ValueType::new(),
-                Vector_const_ValueType::new(),
-                Vector_const_ValueType::new(),
+                base_Vector_d161b::<ValueType>::new(),
+                base_Vector_d161b::<ValueType>::new(),
+                base_Vector_d161b::<ValueType>::new(),
                 true,
             ));
             Self::Generate_Vector_const_ValueType(this, param_types, data);
@@ -2077,8 +1750,8 @@ impl BodyGen {
     pub unsafe fn finite_loop_3(this: *mut Self, data: *mut DataRange) {
         Self::finite_loop(
             this,
-            Vector_const_ValueType::new(),
-            VectorOf_ValueType(initializer_list_ValueType {
+            base_Vector_d161b::<ValueType>::new(),
+            VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                 __begin_: &[ValueType::Primitive(3)] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             }),
@@ -2090,8 +1763,8 @@ impl BodyGen {
     pub unsafe fn finite_loop_4(this: *mut Self, data: *mut DataRange) {
         Self::finite_loop(
             this,
-            Vector_const_ValueType::new(),
-            VectorOf_ValueType(initializer_list_ValueType {
+            base_Vector_d161b::<ValueType>::new(),
+            VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                 __begin_: &[ValueType::Primitive(4)] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             }),
@@ -2103,8 +1776,8 @@ impl BodyGen {
     pub unsafe fn finite_loop_1(this: *mut Self, data: *mut DataRange) {
         Self::finite_loop(
             this,
-            Vector_const_ValueType::new(),
-            VectorOf_ValueType(initializer_list_ValueType {
+            base_Vector_d161b::<ValueType>::new(),
+            VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                 __begin_: &[ValueType::Primitive(1)] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             }),
@@ -2116,8 +1789,8 @@ impl BodyGen {
     pub unsafe fn finite_loop_2(this: *mut Self, data: *mut DataRange) {
         Self::finite_loop(
             this,
-            Vector_const_ValueType::new(),
-            VectorOf_ValueType(initializer_list_ValueType {
+            base_Vector_d161b::<ValueType>::new(),
+            VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                 __begin_: &[ValueType::Primitive(2)] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             }),
@@ -2127,7 +1800,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn finite_loop_0(this: *mut Self, data: *mut DataRange) {
-        Self::finite_loop(this, Vector_const_ValueType::new(), Vector_const_ValueType::new(), data);
+        Self::finite_loop(this, base_Vector_d161b::<ValueType>::new(), base_Vector_d161b::<ValueType>::new(), data);
     }
 }
 
@@ -2139,12 +1812,12 @@ impl BodyGen {
     #[inline]
     pub unsafe fn if_(
         this: *mut Self,
-        param_types: Vector_const_ValueType,
-        return_types: Vector_const_ValueType,
+        param_types: base_Vector_d161b<ValueType>,
+        return_types: base_Vector_d161b<ValueType>,
         type_: BodyGen_IfType,
         data: *mut DataRange,
     ) {
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         let _block_scope =
             rt::scoped(BodyGen_BlockScope::new(this, kExprIf, param_types, return_types, return_types, true));
         Self::ConsumeAndGenerate(this, param_types, return_types, data);
@@ -2160,12 +1833,12 @@ impl BodyGen {
             let mut t_1 = rt::room!([ValueType; 1]);
             Self::if_(
                 this,
-                Vector_const_ValueType::new(),
+                base_Vector_d161b::<ValueType>::new(),
                 if 3 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(3)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2182,12 +1855,12 @@ impl BodyGen {
             let mut t_1 = rt::room!([ValueType; 1]);
             Self::if_(
                 this,
-                Vector_const_ValueType::new(),
+                base_Vector_d161b::<ValueType>::new(),
                 if 4 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(4)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2204,12 +1877,12 @@ impl BodyGen {
             let mut t_1 = rt::room!([ValueType; 1]);
             Self::if_(
                 this,
-                Vector_const_ValueType::new(),
+                base_Vector_d161b::<ValueType>::new(),
                 if 1 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(1)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2226,12 +1899,12 @@ impl BodyGen {
             let mut t_1 = rt::room!([ValueType; 1]);
             Self::if_(
                 this,
-                Vector_const_ValueType::new(),
+                base_Vector_d161b::<ValueType>::new(),
                 if 2 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(2)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2248,12 +1921,12 @@ impl BodyGen {
             let mut t_1 = rt::room!([ValueType; 1]);
             Self::if_(
                 this,
-                Vector_const_ValueType::new(),
+                base_Vector_d161b::<ValueType>::new(),
                 if 0 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(0)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2270,12 +1943,12 @@ impl BodyGen {
             let mut t_1 = rt::room!([ValueType; 1]);
             Self::if_(
                 this,
-                Vector_const_ValueType::new(),
+                base_Vector_d161b::<ValueType>::new(),
                 if 0 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(0)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2293,32 +1966,32 @@ impl BodyGen {
             DataRange::get_u8(data) as i32,
             WasmModuleBuilder::NumTags(WasmFunctionBuilder::builder((*this).builder_)).wrapping_add(1),
         ) as u8;
-        let is_delegate: bool = num_catch == 0 && !has_catch_all && DataRange::get_bool(data);
-        let return_type_vec: Vector_const_ValueType = (if return_type.base.kind() == kVoid {
-            Vector_ValueType::new()
+        let is_delegate = num_catch == 0 && !has_catch_all && DataRange::get_bool(data);
+        let return_type_vec = (if return_type.base.kind() == kVoid {
+            base_Vector_02473::<ValueType>::new()
         } else {
-            VectorOf_ValueType_ValueType_ptr(&raw mut return_type, 1)
+            base_VectorOf_T_usize_249_a1b3f::<ValueType>(&raw mut return_type, 1)
         })
         .to_Vector_const_ValueType_ValueType();
         let _block_scope = rt::scoped(BodyGen_BlockScope::new(
             this,
             kExprTry,
-            Vector_const_ValueType::new(),
+            base_Vector_d161b::<ValueType>::new(),
             return_type_vec,
             return_type_vec,
             !is_delegate,
         ));
-        let control_depth: i32 = (vector_vector_ValueType::size(&raw const (*this).blocks_) as i32).wrapping_sub(1);
-        Self::Generate(this, return_type, data);
-        vector_i32::__Cr_push_back_i32_ref_d2721(&raw mut (*this).catch_blocks_, &raw const control_depth);
+        let control_depth = (vector_vector_ValueType::size(&raw const (*this).blocks_) as i32).wrapping_sub(1);
+        Self::Generate_ValueType(this, return_type, data);
+        vector_i32::__Cr_push_back_T_7444b(&raw mut (*this).catch_blocks_, control_depth);
         for i in 0..num_catch as i32 {
             let exception_type = WasmModuleBuilder::GetTagType(WasmFunctionBuilder::builder((*this).builder_), i);
             WasmFunctionBuilder::EmitWithU32V((*this).builder_, kExprCatch, i as u32);
-            Self::ConsumeAndGenerate(this, FunctionSig::parameters(exception_type), return_type_vec, data);
+            Self::ConsumeAndGenerate(this, Signature::<ValueType>::parameters(exception_type), return_type_vec, data);
         }
         if has_catch_all {
             WasmFunctionBuilder::Emit((*this).builder_, kExprCatchAll);
-            Self::Generate(this, return_type, data);
+            Self::Generate_ValueType(this, return_type, data);
         }
         if is_delegate {
             // The delegate target depth does not include the current try block,
@@ -2330,13 +2003,13 @@ impl BodyGen {
             ) as i32;
             WasmFunctionBuilder::EmitWithU32V((*this).builder_, kExprDelegate, delegate_depth as u32);
         }
-        vector_i32::pop_back(&raw mut (*this).catch_blocks_);
+        vector_i32::__Cr_pop_back_a6347(&raw mut (*this).catch_blocks_);
     }
 
     #[inline]
     pub unsafe fn try_block_3(this: *mut Self, data: *mut DataRange) {
         if !(*v8_flags.p()).wasm_legacy_eh.to_bool() {
-            Self::Generate(this, ValueType::Primitive(3), data);
+            Self::Generate_ValueType(this, ValueType::Primitive(3), data);
             return;
         }
         Self::try_block_helper(this, ValueType::Primitive(3), data);
@@ -2345,7 +2018,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn try_block_4(this: *mut Self, data: *mut DataRange) {
         if !(*v8_flags.p()).wasm_legacy_eh.to_bool() {
-            Self::Generate(this, ValueType::Primitive(4), data);
+            Self::Generate_ValueType(this, ValueType::Primitive(4), data);
             return;
         }
         Self::try_block_helper(this, ValueType::Primitive(4), data);
@@ -2354,7 +2027,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn try_block_1(this: *mut Self, data: *mut DataRange) {
         if !(*v8_flags.p()).wasm_legacy_eh.to_bool() {
-            Self::Generate(this, ValueType::Primitive(1), data);
+            Self::Generate_ValueType(this, ValueType::Primitive(1), data);
             return;
         }
         Self::try_block_helper(this, ValueType::Primitive(1), data);
@@ -2363,7 +2036,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn try_block_2(this: *mut Self, data: *mut DataRange) {
         if !(*v8_flags.p()).wasm_legacy_eh.to_bool() {
-            Self::Generate(this, ValueType::Primitive(2), data);
+            Self::Generate_ValueType(this, ValueType::Primitive(2), data);
             return;
         }
         Self::try_block_helper(this, ValueType::Primitive(2), data);
@@ -2372,7 +2045,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn try_block_0(this: *mut Self, data: *mut DataRange) {
         if !(*v8_flags.p()).wasm_legacy_eh.to_bool() {
-            Self::Generate(this, ValueType::Primitive(0), data);
+            Self::Generate_ValueType(this, ValueType::Primitive(0), data);
             return;
         }
         Self::try_block_helper(this, ValueType::Primitive(0), data);
@@ -2392,21 +2065,21 @@ impl BodyGen {
     #[inline]
     pub unsafe fn try_table_rec(
         this: *mut Self,
-        param_types: Vector_const_ValueType,
-        return_types: Vector_const_ValueType,
-        catch_cases: base_Vector_CatchCase_6ada0,
+        param_types: base_Vector_d161b<ValueType>,
+        return_types: base_Vector_d161b<ValueType>,
+        catch_cases: base_Vector_02473<BodyGen_CatchCase>,
         i: usize,
         data: *mut DataRange,
     ) {
         if i == catch_cases.size() {
             // Base case: emit the try-table itself.
             WasmFunctionBuilder::Emit((*this).builder_, kExprTryTable);
-            vector_vector_ValueType::emplace_back_4b8b(
+            vector_vector_ValueType::__Cr_emplace_back_T_T_1088_f2dd7(
                 &raw mut (*this).blocks_,
                 &mut return_types.begin(),
                 &mut return_types.end(),
             );
-            let is_final: bool = true;
+            let is_final = true;
             let try_sig_index = WasmModuleBuilder::AddSignature(
                 WasmFunctionBuilder::builder((*this).builder_),
                 CreateSignature(
@@ -2431,7 +2104,7 @@ impl BodyGen {
             }
             Self::ConsumeAndGenerate(this, param_types, return_types, data);
             WasmFunctionBuilder::Emit((*this).builder_, kExprEnd);
-            vector_vector_ValueType::pop_back(&raw mut (*this).blocks_);
+            vector_vector_ValueType::__Cr_pop_back_afd3c(&raw mut (*this).blocks_);
             WasmFunctionBuilder::EmitWithI32V((*this).builder_, kExprBr, catch_cases.size() as i32);
             return;
         }
@@ -2449,16 +2122,16 @@ impl BodyGen {
             ((*catch_cases.op_index(i)).kind == kCatchRef || (*catch_cases.op_index(i)).kind == kCatch) as i32;
         let has_ref =
             ((*catch_cases.op_index(i)).kind == kCatchAllRef || (*catch_cases.op_index(i)).kind == kCatchRef) as i32;
-        let return_count: usize = (if has_tag != 0 { FunctionSig::parameter_count(type_) } else { 0usize })
+        let return_count: usize = (if has_tag != 0 { Signature::<ValueType>::parameter_count(type_) } else { 0usize })
             .wrapping_add(if has_ref != 0 { 1i32 } else { 0i32 } as usize);
-        let block_returns = Zone::AllocateVector_ValueType_ValueType_array(
+        let block_returns = Zone::AllocateVector::<ValueType>(
             WasmModuleBuilder::zone(WasmFunctionBuilder::builder((*this).builder_)),
             return_count,
         );
         if has_tag != 0 {
-            copy_n_ba84(
-                FunctionSig::parameters(type_).begin(),
-                FunctionSig::parameter_count(type_),
+            __Cr_copy_n_T_usize_T_85_fb7cf::<ValueType>(
+                Signature::<ValueType>::parameters(type_).begin(),
+                Signature::<ValueType>::parameter_count(type_),
                 block_returns.begin(),
             );
         }
@@ -2485,12 +2158,12 @@ impl BodyGen {
     #[inline]
     pub unsafe fn try_table_block_helper(
         this: *mut Self,
-        param_types: Vector_const_ValueType,
-        return_types: Vector_const_ValueType,
+        param_types: base_Vector_d161b<ValueType>,
+        return_types: base_Vector_d161b<ValueType>,
         data: *mut DataRange,
     ) {
         let num_catch = (DataRange::get_u8(data) as i32 % kMaxCatchCases) as u8;
-        let catch_cases = Zone::internal_AllocateVector_CatchCase_CatchCase_array_usize_126_68f6e(
+        let catch_cases = Zone::AllocateVector::<BodyGen_CatchCase>(
             WasmModuleBuilder::zone(WasmFunctionBuilder::builder((*this).builder_)),
             num_catch as usize,
         );
@@ -2510,13 +2183,13 @@ impl BodyGen {
     #[inline]
     pub unsafe fn try_table_block_3(this: *mut Self, data: *mut DataRange) {
         let mut return_types_arr: [ValueType; 1] = [ValueType::Primitive(3)];
-        let return_types = VectorOf_ValueType_ValueType_ptr(
+        let return_types = base_VectorOf_T_usize_249_a1b3f::<ValueType>(
             &raw mut return_types_arr as *mut ValueType,
             if 3 == kVoid { 0i32 } else { 1i32 } as usize,
         );
         Self::try_table_block_helper(
             this,
-            Vector_const_ValueType::new(),
+            base_Vector_d161b::<ValueType>::new(),
             return_types.to_Vector_const_ValueType_ValueType(),
             data,
         );
@@ -2525,13 +2198,13 @@ impl BodyGen {
     #[inline]
     pub unsafe fn try_table_block_4(this: *mut Self, data: *mut DataRange) {
         let mut return_types_arr: [ValueType; 1] = [ValueType::Primitive(4)];
-        let return_types = VectorOf_ValueType_ValueType_ptr(
+        let return_types = base_VectorOf_T_usize_249_a1b3f::<ValueType>(
             &raw mut return_types_arr as *mut ValueType,
             if 4 == kVoid { 0i32 } else { 1i32 } as usize,
         );
         Self::try_table_block_helper(
             this,
-            Vector_const_ValueType::new(),
+            base_Vector_d161b::<ValueType>::new(),
             return_types.to_Vector_const_ValueType_ValueType(),
             data,
         );
@@ -2540,13 +2213,13 @@ impl BodyGen {
     #[inline]
     pub unsafe fn try_table_block_1(this: *mut Self, data: *mut DataRange) {
         let mut return_types_arr: [ValueType; 1] = [ValueType::Primitive(1)];
-        let return_types = VectorOf_ValueType_ValueType_ptr(
+        let return_types = base_VectorOf_T_usize_249_a1b3f::<ValueType>(
             &raw mut return_types_arr as *mut ValueType,
             if 1 == kVoid { 0i32 } else { 1i32 } as usize,
         );
         Self::try_table_block_helper(
             this,
-            Vector_const_ValueType::new(),
+            base_Vector_d161b::<ValueType>::new(),
             return_types.to_Vector_const_ValueType_ValueType(),
             data,
         );
@@ -2555,13 +2228,13 @@ impl BodyGen {
     #[inline]
     pub unsafe fn try_table_block_2(this: *mut Self, data: *mut DataRange) {
         let mut return_types_arr: [ValueType; 1] = [ValueType::Primitive(2)];
-        let return_types = VectorOf_ValueType_ValueType_ptr(
+        let return_types = base_VectorOf_T_usize_249_a1b3f::<ValueType>(
             &raw mut return_types_arr as *mut ValueType,
             if 2 == kVoid { 0i32 } else { 1i32 } as usize,
         );
         Self::try_table_block_helper(
             this,
-            Vector_const_ValueType::new(),
+            base_Vector_d161b::<ValueType>::new(),
             return_types.to_Vector_const_ValueType_ValueType(),
             data,
         );
@@ -2570,13 +2243,13 @@ impl BodyGen {
     #[inline]
     pub unsafe fn try_table_block_0(this: *mut Self, data: *mut DataRange) {
         let mut return_types_arr: [ValueType; 1] = [ValueType::Primitive(0)];
-        let return_types = VectorOf_ValueType_ValueType_ptr(
+        let return_types = base_VectorOf_T_usize_249_a1b3f::<ValueType>(
             &raw mut return_types_arr as *mut ValueType,
             if 0 == kVoid { 0i32 } else { 1i32 } as usize,
         );
         Self::try_table_block_helper(
             this,
-            Vector_const_ValueType::new(),
+            base_Vector_d161b::<ValueType>::new(),
             return_types.to_Vector_const_ValueType_ValueType(),
             data,
         );
@@ -2585,8 +2258,8 @@ impl BodyGen {
     #[inline]
     pub unsafe fn any_block(
         this: *mut Self,
-        param_types: Vector_const_ValueType,
-        return_types: Vector_const_ValueType,
+        param_types: base_Vector_d161b<ValueType>,
+        return_types: base_Vector_d161b<ValueType>,
         data: *mut DataRange,
     ) {
         let available_cases: u8 = 6;
@@ -2603,8 +2276,14 @@ impl BodyGen {
             }
             3 | 4 => {
                 if block_type == 3 {
-                    if param_types.op_eq(return_types) {
-                        Self::if_(this, Vector_const_ValueType::new(), Vector_const_ValueType::new(), Self::kIf, data);
+                    if param_types.op_eq_Vector_const_ValueType_ref(return_types) {
+                        Self::if_(
+                            this,
+                            base_Vector_d161b::<ValueType>::new(),
+                            base_Vector_d161b::<ValueType>::new(),
+                            Self::kIf,
+                            data,
+                        );
                         return;
                     }
                 }
@@ -2621,7 +2300,7 @@ impl BodyGen {
     pub unsafe fn br(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
@@ -2639,12 +2318,12 @@ impl BodyGen {
     pub unsafe fn br_if_3(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
         Self::Generate_Vector_const_ValueType(this, break_types.to_Vector_const_ValueType_ValueType(), data);
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         WasmFunctionBuilder::EmitWithI32V(
             (*this).builder_,
             kExprBrIf,
@@ -2658,10 +2337,10 @@ impl BodyGen {
                 this,
                 break_types.to_Vector_const_ValueType_ValueType(),
                 if 3 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(3)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2675,12 +2354,12 @@ impl BodyGen {
     pub unsafe fn br_if_4(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
         Self::Generate_Vector_const_ValueType(this, break_types.to_Vector_const_ValueType_ValueType(), data);
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         WasmFunctionBuilder::EmitWithI32V(
             (*this).builder_,
             kExprBrIf,
@@ -2694,10 +2373,10 @@ impl BodyGen {
                 this,
                 break_types.to_Vector_const_ValueType_ValueType(),
                 if 4 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(4)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2711,12 +2390,12 @@ impl BodyGen {
     pub unsafe fn br_if_1(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
         Self::Generate_Vector_const_ValueType(this, break_types.to_Vector_const_ValueType_ValueType(), data);
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         WasmFunctionBuilder::EmitWithI32V(
             (*this).builder_,
             kExprBrIf,
@@ -2730,10 +2409,10 @@ impl BodyGen {
                 this,
                 break_types.to_Vector_const_ValueType_ValueType(),
                 if 1 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(1)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2747,12 +2426,12 @@ impl BodyGen {
     pub unsafe fn br_if_2(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
         Self::Generate_Vector_const_ValueType(this, break_types.to_Vector_const_ValueType_ValueType(), data);
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         WasmFunctionBuilder::EmitWithI32V(
             (*this).builder_,
             kExprBrIf,
@@ -2766,10 +2445,10 @@ impl BodyGen {
                 this,
                 break_types.to_Vector_const_ValueType_ValueType(),
                 if 2 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(2)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2783,12 +2462,12 @@ impl BodyGen {
     pub unsafe fn br_if_0(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
         Self::Generate_Vector_const_ValueType(this, break_types.to_Vector_const_ValueType_ValueType(), data);
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         WasmFunctionBuilder::EmitWithI32V(
             (*this).builder_,
             kExprBrIf,
@@ -2802,10 +2481,10 @@ impl BodyGen {
                 this,
                 break_types.to_Vector_const_ValueType_ValueType(),
                 if 0 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(0)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2819,7 +2498,7 @@ impl BodyGen {
     pub unsafe fn br_on_null_3(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
@@ -2839,10 +2518,10 @@ impl BodyGen {
                 this,
                 break_types.to_Vector_const_ValueType_ValueType(),
                 if 3 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(3)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2856,7 +2535,7 @@ impl BodyGen {
     pub unsafe fn br_on_null_4(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
@@ -2876,10 +2555,10 @@ impl BodyGen {
                 this,
                 break_types.to_Vector_const_ValueType_ValueType(),
                 if 4 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(4)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2893,7 +2572,7 @@ impl BodyGen {
     pub unsafe fn br_on_null_1(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
@@ -2913,10 +2592,10 @@ impl BodyGen {
                 this,
                 break_types.to_Vector_const_ValueType_ValueType(),
                 if 1 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(1)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2930,7 +2609,7 @@ impl BodyGen {
     pub unsafe fn br_on_null_2(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
@@ -2950,10 +2629,10 @@ impl BodyGen {
                 this,
                 break_types.to_Vector_const_ValueType_ValueType(),
                 if 2 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(2)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -2967,7 +2646,7 @@ impl BodyGen {
     pub unsafe fn br_on_null_0(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
@@ -2987,10 +2666,10 @@ impl BodyGen {
                 this,
                 break_types.to_Vector_const_ValueType_ValueType(),
                 if 0 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(0)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -3004,13 +2683,13 @@ impl BodyGen {
     pub unsafe fn br_on_non_null_3(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
         if break_types.empty() || !(*break_types.op_index(break_types.size().wrapping_sub(1))).base.is_ref() {
             // Invalid break_types for br_on_non_null.
-            Self::Generate_3(this, data);
+            Self::Generate::<3>(this, data);
             return;
         }
         Self::Generate_Vector_const_ValueType(this, break_types.to_Vector_const_ValueType_ValueType(), data);
@@ -3027,10 +2706,10 @@ impl BodyGen {
                 this,
                 break_types.SubVector(0, break_types.size().wrapping_sub(1)).to_Vector_const_ValueType_ValueType(),
                 if 3 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(3)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -3044,13 +2723,13 @@ impl BodyGen {
     pub unsafe fn br_on_non_null_4(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
         if break_types.empty() || !(*break_types.op_index(break_types.size().wrapping_sub(1))).base.is_ref() {
             // Invalid break_types for br_on_non_null.
-            Self::Generate_4(this, data);
+            Self::Generate::<4>(this, data);
             return;
         }
         Self::Generate_Vector_const_ValueType(this, break_types.to_Vector_const_ValueType_ValueType(), data);
@@ -3067,10 +2746,10 @@ impl BodyGen {
                 this,
                 break_types.SubVector(0, break_types.size().wrapping_sub(1)).to_Vector_const_ValueType_ValueType(),
                 if 4 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(4)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -3084,13 +2763,13 @@ impl BodyGen {
     pub unsafe fn br_on_non_null_1(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
         if break_types.empty() || !(*break_types.op_index(break_types.size().wrapping_sub(1))).base.is_ref() {
             // Invalid break_types for br_on_non_null.
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
             return;
         }
         Self::Generate_Vector_const_ValueType(this, break_types.to_Vector_const_ValueType_ValueType(), data);
@@ -3107,10 +2786,10 @@ impl BodyGen {
                 this,
                 break_types.SubVector(0, break_types.size().wrapping_sub(1)).to_Vector_const_ValueType_ValueType(),
                 if 1 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(1)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -3124,13 +2803,13 @@ impl BodyGen {
     pub unsafe fn br_on_non_null_2(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
         if break_types.empty() || !(*break_types.op_index(break_types.size().wrapping_sub(1))).base.is_ref() {
             // Invalid break_types for br_on_non_null.
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
             return;
         }
         Self::Generate_Vector_const_ValueType(this, break_types.to_Vector_const_ValueType_ValueType(), data);
@@ -3147,10 +2826,10 @@ impl BodyGen {
                 this,
                 break_types.SubVector(0, break_types.size().wrapping_sub(1)).to_Vector_const_ValueType_ValueType(),
                 if 2 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(2)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -3164,13 +2843,13 @@ impl BodyGen {
     pub unsafe fn br_on_non_null_0(this: *mut Self, data: *mut DataRange) {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
         if break_types.empty() || !(*break_types.op_index(break_types.size().wrapping_sub(1))).base.is_ref() {
             // Invalid break_types for br_on_non_null.
-            Self::Generate_0(this, data);
+            Self::Generate::<0>(this, data);
             return;
         }
         Self::Generate_Vector_const_ValueType(this, break_types.to_Vector_const_ValueType_ValueType(), data);
@@ -3187,10 +2866,10 @@ impl BodyGen {
                 this,
                 break_types.SubVector(0, break_types.size().wrapping_sub(1)).to_Vector_const_ValueType_ValueType(),
                 if 0 == kVoid {
-                    Vector_ValueType::new().to_Vector_const_ValueType_ValueType()
+                    base_Vector_02473::<ValueType>::new().to_Vector_const_ValueType_ValueType()
                 } else {
                     t_1 = [ValueType::Primitive(0)];
-                    VectorOf_ValueType(initializer_list_ValueType {
+                    VectorOf_265::<ValueType>(initializer_list::<ValueType> {
                         __begin_: &raw const t_1 as *const ValueType,
                         __size_: 1,
                     })
@@ -3209,24 +2888,24 @@ impl BodyGen {
         for _ in 0..block_count as usize {
             WasmFunctionBuilder::Emit((*this).builder_, kExprBlock);
             WasmFunctionBuilder::EmitValueType((*this).builder_, result_type);
-            vector_vector_ValueType::emplace_back(&raw mut (*this).blocks_);
+            vector_vector_ValueType::__Cr_emplace_back_1088_22537(&raw mut (*this).blocks_);
             if !kWasmVoid.base.op_eq(result_type) {
-                vector_ValueType::__Cr_push_back_ValueType_ref_04cbe(
+                vector_ValueType::__Cr_push_back_T_7444b(
                     vector_vector_ValueType::back(&raw mut (*this).blocks_),
-                    &raw const result_type,
+                    result_type,
                 );
             }
             // There can be additional instructions in each block.
             // Only generate it with a 25% chance as it's otherwise quite unlikely to
             // have enough random bytes left for the br_table instruction.
             if (entry_bits & 3) == 3 {
-                Self::Generate(this, kWasmVoid.base.to_ValueType(), data);
+                Self::Generate_ValueType(this, kWasmVoid.base.to_ValueType(), data);
             }
             entry_bits >>= 2;
         }
         // Generate the br_table.
-        Self::Generate(this, result_type, data);
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, result_type, data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         WasmFunctionBuilder::Emit((*this).builder_, kExprBrTable);
         let entry_count = 1i32.wrapping_add(DataRange::get_u8(data) as i32 % 8) as u32;
         WasmFunctionBuilder::EmitU32V((*this).builder_, entry_count);
@@ -3242,11 +2921,11 @@ impl BodyGen {
             if (exit_bits & 1) != 0 {
                 // Drop and generate new value.
                 WasmFunctionBuilder::Emit((*this).builder_, kExprDrop);
-                Self::Generate(this, result_type, data);
+                Self::Generate_ValueType(this, result_type, data);
             }
             exit_bits >>= 1;
             WasmFunctionBuilder::Emit((*this).builder_, kExprEnd);
-            vector_vector_ValueType::pop_back(&raw mut (*this).blocks_);
+            vector_vector_ValueType::__Cr_pop_back_afd3c(&raw mut (*this).blocks_);
         }
     }
 
@@ -3277,7 +2956,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn return_op(this: *mut Self, data: *mut DataRange) {
-        let returns = FunctionSig::returns(WasmFunctionBuilder::signature((*this).builder_));
+        let returns = Signature::<ValueType>::returns(WasmFunctionBuilder::signature((*this).builder_));
         Self::Generate_Vector_const_ValueType(this, returns, data);
         WasmFunctionBuilder::Emit((*this).builder_, kExprReturn);
     }
@@ -3391,7 +3070,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_42(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 42 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 42 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(42) as i32
         } else {
@@ -3406,18 +3085,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -3453,7 +3132,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_56_3(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 56 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 56 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(56) as i32
         } else {
@@ -3468,18 +3147,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_3(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 3>(this, data);
         } else {
-            Self::Generate_1_3(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 3>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -3515,7 +3194,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_43(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 43 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 43 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(43) as i32
         } else {
@@ -3530,18 +3209,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -3577,7 +3256,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_57_4(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 57 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 57 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(57) as i32
         } else {
@@ -3592,18 +3271,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_4(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 4>(this, data);
         } else {
-            Self::Generate_1_4(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 4>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -3639,7 +3318,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65054_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65054 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65054 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -3650,18 +3329,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -3697,7 +3376,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65057_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65057 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65057 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -3708,18 +3387,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -3755,7 +3434,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65056_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65056 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65056 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -3766,18 +3445,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -3813,7 +3492,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65068_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65068 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65068 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -3824,18 +3503,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -3871,7 +3550,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65071_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65071 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65071 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -3882,18 +3561,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -3929,7 +3608,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65070_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65070 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65070 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -3940,18 +3619,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -3987,7 +3666,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65096_1_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65096 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65096 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -3998,18 +3677,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_bca63::<2, 1, 1>(this, data);
         } else {
-            Self::Generate_1_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_bca63::<1, 1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4045,7 +3724,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65099_1_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65099 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65099 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4056,18 +3735,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_bca63::<2, 1, 1>(this, data);
         } else {
-            Self::Generate_1_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_bca63::<1, 1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4103,7 +3782,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65098_1_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65098 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65098 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4114,18 +3793,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_bca63::<2, 1, 1>(this, data);
         } else {
-            Self::Generate_1_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_bca63::<1, 1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4161,7 +3840,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65089_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65089 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65089 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4172,18 +3851,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4219,7 +3898,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65092_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65092 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65092 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4230,18 +3909,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4277,7 +3956,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65091_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65091 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65091 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4288,18 +3967,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4335,7 +4014,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65043(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65043 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65043 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4346,18 +4025,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4393,7 +4072,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65042(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65042 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65042 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4404,18 +4083,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4451,7 +4130,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65040(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65040 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65040 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4462,18 +4141,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4509,7 +4188,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65075_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65075 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65075 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4520,18 +4199,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4567,7 +4246,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65078_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65078 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65078 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4578,18 +4257,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4625,7 +4304,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65077_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65077 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65077 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4636,18 +4315,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4683,7 +4362,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65047_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65047 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65047 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4694,18 +4373,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4741,7 +4420,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65050_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65050 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65050 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4752,18 +4431,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4799,7 +4478,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65049_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65049 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65049 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4810,18 +4489,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4857,7 +4536,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65061_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65061 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65061 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4868,18 +4547,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4915,7 +4594,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65064_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65064 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65064 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4926,18 +4605,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -4973,7 +4652,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65063_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65063 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65063 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4984,18 +4663,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5031,7 +4710,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65082_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65082 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65082 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -5042,18 +4721,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5089,7 +4768,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65085_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65085 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65085 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -5100,18 +4779,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5147,7 +4826,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65084_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65084 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65084 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -5158,18 +4837,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5205,7 +4884,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_46(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 46 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 46 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(46) as i32
         } else {
@@ -5220,18 +4899,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5267,7 +4946,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_47(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 47 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 47 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(47) as i32
         } else {
@@ -5282,18 +4961,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5329,7 +5008,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_44(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 44 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 44 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(44) as i32
         } else {
@@ -5344,18 +5023,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5391,7 +5070,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_45(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 45 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 45 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(45) as i32
         } else {
@@ -5406,18 +5085,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5453,7 +5132,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_40(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 40 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 40 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(40) as i32
         } else {
@@ -5468,18 +5147,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5515,7 +5194,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_54_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 54 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 54 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(54) as i32
         } else {
@@ -5530,18 +5209,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5577,7 +5256,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_59_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 59 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 59 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(59) as i32
         } else {
@@ -5592,18 +5271,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5639,7 +5318,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_58_1(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 58 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 58 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(58) as i32
         } else {
@@ -5654,18 +5333,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 1>(this, data);
         } else {
-            Self::Generate_1_1(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5701,7 +5380,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65055_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65055 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65055 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 3;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -5712,18 +5391,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5759,7 +5438,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65059_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65059 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65059 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -5770,18 +5449,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5817,7 +5496,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65060_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65060 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65060 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -5828,18 +5507,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5875,7 +5554,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65058_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65058 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65058 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -5886,18 +5565,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5933,7 +5612,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65069_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65069 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65069 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 3;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -5944,18 +5623,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -5991,7 +5670,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65073_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65073 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65073 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6002,18 +5681,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6049,7 +5728,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65074_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65074 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65074 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6060,18 +5739,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6107,7 +5786,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65072_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65072 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65072 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6118,18 +5797,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6165,7 +5844,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65097_2_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65097 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65097 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 3;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6176,18 +5855,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_bca63::<2, 2, 2>(this, data);
         } else {
-            Self::Generate_1_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_bca63::<1, 2, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6223,7 +5902,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65101_2_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65101 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65101 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6234,18 +5913,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_bca63::<2, 2, 2>(this, data);
         } else {
-            Self::Generate_1_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_bca63::<1, 2, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6281,7 +5960,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65102_2_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65102 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65102 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6292,18 +5971,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_bca63::<2, 2, 2>(this, data);
         } else {
-            Self::Generate_1_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_bca63::<1, 2, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6339,7 +6018,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65100_2_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65100 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65100 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6350,18 +6029,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_bca63::<2, 2, 2>(this, data);
         } else {
-            Self::Generate_1_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_bca63::<1, 2, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6397,7 +6076,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65090_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65090 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65090 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 3;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6408,18 +6087,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6455,7 +6134,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65094_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65094 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65094 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6466,18 +6145,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6513,7 +6192,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65095_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65095 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65095 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6524,18 +6203,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6571,7 +6250,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65093_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65093 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65093 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6582,18 +6261,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6629,7 +6308,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65045(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65045 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65045 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6640,18 +6319,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6687,7 +6366,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65046(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65046 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65046 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6698,18 +6377,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6745,7 +6424,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65044(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65044 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65044 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6756,18 +6435,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6803,7 +6482,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65041(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65041 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65041 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 3;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6814,18 +6493,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6861,7 +6540,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65076_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65076 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65076 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 3;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6872,18 +6551,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6919,7 +6598,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65080_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65080 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65080 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6930,18 +6609,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -6977,7 +6656,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65081_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65081 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65081 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -6988,18 +6667,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7035,7 +6714,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65079_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65079 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65079 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7046,18 +6725,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7093,7 +6772,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65048_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65048 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65048 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 3;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7104,18 +6783,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7151,7 +6830,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65052_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65052 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65052 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7162,18 +6841,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7209,7 +6888,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65053_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65053 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65053 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7220,18 +6899,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7267,7 +6946,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65051_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65051 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65051 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7278,18 +6957,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7325,7 +7004,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65062_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65062 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65062 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 3;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7336,18 +7015,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7383,7 +7062,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65066_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65066 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65066 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7394,18 +7073,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7441,7 +7120,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65067_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65067 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65067 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7452,18 +7131,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7499,7 +7178,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65065_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65065 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65065 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7510,18 +7189,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7557,7 +7236,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65083_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65083 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65083 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 3;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7568,18 +7247,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7615,7 +7294,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65087_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65087 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65087 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 1;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7626,18 +7305,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7673,7 +7352,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65088_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65088 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65088 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 2;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7684,18 +7363,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7731,7 +7410,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_65086_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 65086 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 65086 >> 8 == kAtomicPrefix as i32;
         let align: u8 = 0;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7742,18 +7421,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7789,7 +7468,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_50(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 50 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 50 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(50) as i32
         } else {
@@ -7804,18 +7483,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7851,7 +7530,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_51(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 51 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 51 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(51) as i32
         } else {
@@ -7866,18 +7545,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7913,7 +7592,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_52(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 52 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 52 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(52) as i32
         } else {
@@ -7928,18 +7607,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -7975,7 +7654,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_53(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 53 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 53 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(53) as i32
         } else {
@@ -7990,18 +7669,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -8037,7 +7716,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_48(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 48 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 48 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(48) as i32
         } else {
@@ -8052,18 +7731,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -8099,7 +7778,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_49(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 49 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 49 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(49) as i32
         } else {
@@ -8114,18 +7793,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -8161,7 +7840,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_41(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 41 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 41 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(41) as i32
         } else {
@@ -8176,18 +7855,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -8223,7 +7902,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_55_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 55 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 55 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(55) as i32
         } else {
@@ -8238,18 +7917,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -8285,7 +7964,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_61_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 61 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 61 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(61) as i32
         } else {
@@ -8300,18 +7979,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -8347,7 +8026,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_62_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 62 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 62 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(62) as i32
         } else {
@@ -8362,18 +8041,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -8409,7 +8088,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_60_2(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 60 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 60 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(60) as i32
         } else {
@@ -8424,18 +8103,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         } else {
-            Self::Generate_1_2(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 2>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -8469,13 +8148,13 @@ impl BodyGen {
     }
 
     #[inline]
-    pub unsafe fn memop_64853_5(this: *mut Self, data: *mut DataRange) {
+    pub unsafe fn memop<const N: i32, const memory_op: u32>(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64853 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = N >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
-            Self::max_alignment(64853) as i32
+            Self::max_alignment(memory_op) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64853) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(memory_op) as i32).wrapping_add(1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -8486,25 +8165,25 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_5(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 5>(this, data);
         } else {
-            Self::Generate_1_5(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 5>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
             emit_acq_rel = (acq_rel_randomness & 1) != 0;
             if emit_acq_rel {
                 let order: u8 = if (acq_rel_randomness & 2) != 0 { kAtomicSeqCst } else { kAtomicAcqRel };
-                order_imm = if WasmOpcodes::IsAtomicRmwOpcode(64853) {
+                order_imm = if WasmOpcodes::IsAtomicRmwOpcode(memory_op) {
                     order as i32 | ((order as i32) << 4)
                 } else {
                     order as i32
@@ -8513,10 +8192,10 @@ impl BodyGen {
         }
         // Format of the instruction (supports multi-memory):
         // memory_op (align | 0x40 [ | 0x10 ]) memory_index [order_imm] offset
-        if WasmOpcodes::IsPrefixOpcode((64853i32 >> 8) as WasmOpcode) {
-            WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64853);
+        if WasmOpcodes::IsPrefixOpcode((N >> 8) as WasmOpcode) {
+            WasmFunctionBuilder::EmitWithPrefix((*this).builder_, memory_op);
         } else {
-            WasmFunctionBuilder::Emit((*this).builder_, 64853);
+            WasmFunctionBuilder::Emit((*this).builder_, memory_op);
         }
         let mut align_byte = (align | 0x40) as u32;
         if emit_acq_rel {
@@ -8531,9 +8210,192 @@ impl BodyGen {
     }
 
     #[inline]
+    pub unsafe fn local_op<const wanted_kind: u8>(this: *mut Self, data: *mut DataRange, opcode: WasmOpcode) {
+        let local = Self::GetRandomLocal(this, data, kWasmTop.base.to_ValueType());
+        // If there are no locals and no parameters, just generate any value (if a
+        // value is needed), or do nothing.
+        if !local.is_valid() || !Self::is_convertible_kind(local.type_.base.kind()) {
+            if wanted_kind == kVoid {
+                return;
+            }
+            Self::Generate::<wanted_kind>(this, data);
+            return;
+        }
+        if opcode != kExprLocalGet {
+            Self::Generate_ValueType(this, local.type_, data);
+        }
+        WasmFunctionBuilder::EmitWithU32V((*this).builder_, opcode, local.index);
+        if wanted_kind != kVoid && local.type_.base.kind() != wanted_kind {
+            Self::Convert(this, local.type_, ValueType::Primitive(wanted_kind));
+        }
+    }
+
+    #[inline]
+    pub unsafe fn global_op<const N: i32, const wanted_kind: u8>(this: *mut Self, data: *mut DataRange) {
+        let is_set = N == kVoid as i32;
+        let global = Self::GetRandomGlobal(this, data, is_set);
+        // If there are no globals, just generate any value (if a value is needed),
+        // or do nothing.
+        if !global.is_valid() || !Self::is_convertible_kind(global.type_.base.kind()) {
+            if wanted_kind == kVoid {
+                return;
+            }
+            Self::Generate::<wanted_kind>(this, data);
+            return;
+        }
+        if is_set {
+            Self::Generate_ValueType(this, global.type_, data);
+        }
+        WasmFunctionBuilder::EmitWithU32V(
+            (*this).builder_,
+            if is_set { kExprGlobalSet } else { kExprGlobalGet },
+            global.index,
+        );
+        if !is_set && global.type_.base.kind() != wanted_kind {
+            Self::Convert(this, global.type_, ValueType::Primitive(wanted_kind));
+        }
+    }
+
+    #[inline]
+    pub unsafe fn GenerateOneOf<
+        const kAlternativesSizes0: usize,
+        const kAlternativesSizes1: usize,
+        const kAlternativesSizes2: usize,
+        const N: usize,
+        const M: usize,
+        const K: usize,
+    >(
+        this: *mut Self,
+        alternatives_per_option: *const GeneratorAlternativesPerOption<
+            kAlternativesSizes0,
+            kAlternativesSizes1,
+            kAlternativesSizes2,
+            N,
+            M,
+            K,
+        >,
+        data: *mut DataRange,
+    ) {
+        Self::GenerateOneOf_Vector_const_member(this, &GeneratorAlternativesPerOption::<kAlternativesSizes0, kAlternativesSizes1, kAlternativesSizes2, N, M, K>::GetAlternatives(alternatives_per_option, (*this).options_), data);
+    }
+
+    // Returns true if it had successfully generated a randomly chosen expression
+    // from the `alternatives`.
+    #[inline]
+    pub unsafe fn GenerateOneOf_HeapType<const N: usize>(
+        this: *mut Self,
+        alternatives: *const __Cr_array_b7f31<rt::MemberFn, N>,
+        type_: HeapType,
+        data: *mut DataRange,
+        nullability: Nullability,
+    ) -> bool {
+        let index: usize = rt::rem(
+            DataRange::get_u8(data) as usize,
+            __Cr_array_b7f31::<rt::MemberFn, N>::__Cr_size_const_4e757(alternatives).wrapping_add(1),
+        );
+        if nullability && index == __Cr_array_b7f31::<rt::MemberFn, N>::__Cr_size_const_4e757(alternatives) {
+            Self::ref_null(this, type_, data);
+            return true;
+        }
+        let mut i = index;
+        while i < __Cr_array_b7f31::<rt::MemberFn, N>::__Cr_size_const_4e757(alternatives) {
+            if {
+                let f_1 = *__Cr_array_b7f31::<rt::MemberFn, N>::op_index_const(alternatives, i);
+                f_1.get::<unsafe fn(*mut Self, u32, *mut DataRange, Nullability) -> bool, _>(this)(
+                    f_1.adjust(this),
+                    rt::same_bytes(type_),
+                    data,
+                    nullability,
+                )
+            } {
+                return true;
+            }
+            i = i.wrapping_add(1);
+        }
+        for i in 0..index {
+            if {
+                let f_2 = *__Cr_array_b7f31::<rt::MemberFn, N>::op_index_const(alternatives, i);
+                f_2.get::<unsafe fn(*mut Self, u32, *mut DataRange, Nullability) -> bool, _>(this)(
+                    f_2.adjust(this),
+                    rt::same_bytes(type_),
+                    data,
+                    nullability,
+                )
+            } {
+                return true;
+            }
+        }
+        if nullability == kNullable {
+            Self::ref_null(this, type_, data);
+            return true;
+        }
+        false
+    }
+
+    #[inline]
+    pub unsafe fn Generate<const kind: u8>(this: *mut Self, data: *mut DataRange) {
+        match kind as ValueKind {
+            kVoid => {
+                Self::GenerateVoid(this, data);
+            }
+            kI32 => {
+                Self::GenerateI32(this, data);
+            }
+            kI64 => {
+                Self::GenerateI64(this, data);
+            }
+            kF32 => {
+                Self::GenerateF32(this, data);
+            }
+            kF64 => {
+                Self::GenerateF64(this, data);
+            }
+            kS128 => {
+                Self::GenerateS128(this, data);
+            }
+            _ => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn local_Generate_DataRange_ptr_3858_bca63<const T1: u8, const T2: u8, const Ts0: u8>(
+        this: *mut Self,
+        data: *mut DataRange,
+    ) {
+        // TODO(clemensb): Implement a more even split.
+        let mut first_data = rt::room!(DataRange);
+        DataRange::split(&raw mut first_data, data);
+        Self::Generate::<T1>(this, &raw mut first_data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<T2, Ts0>(this, data);
+    }
+
+    #[inline]
+    pub unsafe fn local_Generate_DataRange_ptr_3858_54e9d<const T1: u8, const T2: u8>(
+        this: *mut Self,
+        data: *mut DataRange,
+    ) {
+        // TODO(clemensb): Implement a more even split.
+        let mut first_data = rt::room!(DataRange);
+        DataRange::split(&raw mut first_data, data);
+        Self::Generate::<T1>(this, &raw mut first_data);
+        Self::Generate::<T2>(this, data);
+    }
+
+    #[inline]
+    pub unsafe fn local_Generate_DataRange_ptr_3858_87919<const T1: u8>(this: *mut Self, data: *mut DataRange) {
+        // TODO(clemensb): Implement a more even split.
+        let mut first_data = rt::room!(DataRange);
+        DataRange::split(&raw mut first_data, data);
+        Self::Generate::<T1>(this, &raw mut first_data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<T1, T1, T1>(this, data);
+    }
+
+    #[inline]
     pub unsafe fn memop_64776(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64776 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 64776 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(64776) as i32
         } else {
@@ -8548,18 +8410,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -8595,7 +8457,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_64771(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64771 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 64771 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(64771) as i32
         } else {
@@ -8610,18 +8472,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -8657,7 +8519,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_64772(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64772 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 64772 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(64772) as i32
         } else {
@@ -8672,18 +8534,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -8717,71 +8579,9 @@ impl BodyGen {
     }
 
     #[inline]
-    pub unsafe fn memop_64854_5(this: *mut Self, data: *mut DataRange) {
-        // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64854 >> 8 == kAtomicPrefix as i32;
-        let align = if is_atomic {
-            Self::max_alignment(64854) as i32
-        } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64854) as i32).wrapping_add(1)
-        } as u8;
-        let memory_index = rt::rem(
-            DataRange::get_u8(data) as i32,
-            WasmModuleBuilder::NumMemories(WasmFunctionBuilder::builder((*this).builder_)),
-        ) as u8;
-        let mut offset = DataRange::get_u16(data) as usize;
-        // With a 1/256 chance generate potentially very large offsets.
-        if (offset & 0xff) == 0xff {
-            offset =
-                if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
-                } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
-                };
-        }
-        // Generate the index and the arguments, if any.
-        if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_5(this, data);
-        } else {
-            Self::Generate_1_5(this, data);
-        }
-        let mut emit_acq_rel: bool = false;
-        let mut order_imm: u8 = 0;
-        if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
-            let acq_rel_randomness = DataRange::get_u8(data);
-            emit_acq_rel = (acq_rel_randomness & 1) != 0;
-            if emit_acq_rel {
-                let order: u8 = if (acq_rel_randomness & 2) != 0 { kAtomicSeqCst } else { kAtomicAcqRel };
-                order_imm = if WasmOpcodes::IsAtomicRmwOpcode(64854) {
-                    order as i32 | ((order as i32) << 4)
-                } else {
-                    order as i32
-                } as u8;
-            }
-        }
-        // Format of the instruction (supports multi-memory):
-        // memory_op (align | 0x40 [ | 0x10 ]) memory_index [order_imm] offset
-        if WasmOpcodes::IsPrefixOpcode((64854i32 >> 8) as WasmOpcode) {
-            WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64854);
-        } else {
-            WasmFunctionBuilder::Emit((*this).builder_, 64854);
-        }
-        let mut align_byte = (align | 0x40) as u32;
-        if emit_acq_rel {
-            align_byte |= 0x10;
-        }
-        WasmFunctionBuilder::EmitU32V((*this).builder_, align_byte);
-        WasmFunctionBuilder::EmitU32V((*this).builder_, memory_index as u32);
-        if emit_acq_rel {
-            WasmFunctionBuilder::EmitByte((*this).builder_, order_imm);
-        }
-        WasmFunctionBuilder::EmitU64V((*this).builder_, offset);
-    }
-
-    #[inline]
     pub unsafe fn memop_64777(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64777 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 64777 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(64777) as i32
         } else {
@@ -8796,18 +8596,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -8843,7 +8643,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_64860(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64860 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 64860 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(64860) as i32
         } else {
@@ -8858,18 +8658,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -8905,7 +8705,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_64773(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64773 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 64773 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(64773) as i32
         } else {
@@ -8920,18 +8720,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -8967,7 +8767,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_64774(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64774 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 64774 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(64774) as i32
         } else {
@@ -8982,18 +8782,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -9027,71 +8827,9 @@ impl BodyGen {
     }
 
     #[inline]
-    pub unsafe fn memop_64855_5(this: *mut Self, data: *mut DataRange) {
-        // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64855 >> 8 == kAtomicPrefix as i32;
-        let align = if is_atomic {
-            Self::max_alignment(64855) as i32
-        } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64855) as i32).wrapping_add(1)
-        } as u8;
-        let memory_index = rt::rem(
-            DataRange::get_u8(data) as i32,
-            WasmModuleBuilder::NumMemories(WasmFunctionBuilder::builder((*this).builder_)),
-        ) as u8;
-        let mut offset = DataRange::get_u16(data) as usize;
-        // With a 1/256 chance generate potentially very large offsets.
-        if (offset & 0xff) == 0xff {
-            offset =
-                if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
-                } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
-                };
-        }
-        // Generate the index and the arguments, if any.
-        if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_5(this, data);
-        } else {
-            Self::Generate_1_5(this, data);
-        }
-        let mut emit_acq_rel: bool = false;
-        let mut order_imm: u8 = 0;
-        if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
-            let acq_rel_randomness = DataRange::get_u8(data);
-            emit_acq_rel = (acq_rel_randomness & 1) != 0;
-            if emit_acq_rel {
-                let order: u8 = if (acq_rel_randomness & 2) != 0 { kAtomicSeqCst } else { kAtomicAcqRel };
-                order_imm = if WasmOpcodes::IsAtomicRmwOpcode(64855) {
-                    order as i32 | ((order as i32) << 4)
-                } else {
-                    order as i32
-                } as u8;
-            }
-        }
-        // Format of the instruction (supports multi-memory):
-        // memory_op (align | 0x40 [ | 0x10 ]) memory_index [order_imm] offset
-        if WasmOpcodes::IsPrefixOpcode((64855i32 >> 8) as WasmOpcode) {
-            WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64855);
-        } else {
-            WasmFunctionBuilder::Emit((*this).builder_, 64855);
-        }
-        let mut align_byte = (align | 0x40) as u32;
-        if emit_acq_rel {
-            align_byte |= 0x10;
-        }
-        WasmFunctionBuilder::EmitU32V((*this).builder_, align_byte);
-        WasmFunctionBuilder::EmitU32V((*this).builder_, memory_index as u32);
-        if emit_acq_rel {
-            WasmFunctionBuilder::EmitByte((*this).builder_, order_imm);
-        }
-        WasmFunctionBuilder::EmitU64V((*this).builder_, offset);
-    }
-
-    #[inline]
     pub unsafe fn memop_64778(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64778 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 64778 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(64778) as i32
         } else {
@@ -9106,18 +8844,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -9153,7 +8891,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_64861(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64861 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 64861 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(64861) as i32
         } else {
@@ -9168,18 +8906,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -9213,71 +8951,9 @@ impl BodyGen {
     }
 
     #[inline]
-    pub unsafe fn memop_64852_5(this: *mut Self, data: *mut DataRange) {
-        // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64852 >> 8 == kAtomicPrefix as i32;
-        let align = if is_atomic {
-            Self::max_alignment(64852) as i32
-        } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64852) as i32).wrapping_add(1)
-        } as u8;
-        let memory_index = rt::rem(
-            DataRange::get_u8(data) as i32,
-            WasmModuleBuilder::NumMemories(WasmFunctionBuilder::builder((*this).builder_)),
-        ) as u8;
-        let mut offset = DataRange::get_u16(data) as usize;
-        // With a 1/256 chance generate potentially very large offsets.
-        if (offset & 0xff) == 0xff {
-            offset =
-                if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
-                } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
-                };
-        }
-        // Generate the index and the arguments, if any.
-        if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_5(this, data);
-        } else {
-            Self::Generate_1_5(this, data);
-        }
-        let mut emit_acq_rel: bool = false;
-        let mut order_imm: u8 = 0;
-        if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
-            let acq_rel_randomness = DataRange::get_u8(data);
-            emit_acq_rel = (acq_rel_randomness & 1) != 0;
-            if emit_acq_rel {
-                let order: u8 = if (acq_rel_randomness & 2) != 0 { kAtomicSeqCst } else { kAtomicAcqRel };
-                order_imm = if WasmOpcodes::IsAtomicRmwOpcode(64852) {
-                    order as i32 | ((order as i32) << 4)
-                } else {
-                    order as i32
-                } as u8;
-            }
-        }
-        // Format of the instruction (supports multi-memory):
-        // memory_op (align | 0x40 [ | 0x10 ]) memory_index [order_imm] offset
-        if WasmOpcodes::IsPrefixOpcode((64852i32 >> 8) as WasmOpcode) {
-            WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64852);
-        } else {
-            WasmFunctionBuilder::Emit((*this).builder_, 64852);
-        }
-        let mut align_byte = (align | 0x40) as u32;
-        if emit_acq_rel {
-            align_byte |= 0x10;
-        }
-        WasmFunctionBuilder::EmitU32V((*this).builder_, align_byte);
-        WasmFunctionBuilder::EmitU32V((*this).builder_, memory_index as u32);
-        if emit_acq_rel {
-            WasmFunctionBuilder::EmitByte((*this).builder_, order_imm);
-        }
-        WasmFunctionBuilder::EmitU64V((*this).builder_, offset);
-    }
-
-    #[inline]
     pub unsafe fn memop_64775(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64775 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 64775 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(64775) as i32
         } else {
@@ -9292,18 +8968,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -9339,7 +9015,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_64769(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64769 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 64769 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(64769) as i32
         } else {
@@ -9354,18 +9030,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -9401,7 +9077,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_64770(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64770 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 64770 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(64770) as i32
         } else {
@@ -9416,18 +9092,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -9463,7 +9139,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn memop_64768(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64768 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 64768 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(64768) as i32
         } else {
@@ -9478,18 +9154,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -9523,257 +9199,9 @@ impl BodyGen {
     }
 
     #[inline]
-    pub unsafe fn memop_64857_5(this: *mut Self, data: *mut DataRange) {
-        // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64857 >> 8 == kAtomicPrefix as i32;
-        let align = if is_atomic {
-            Self::max_alignment(64857) as i32
-        } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64857) as i32).wrapping_add(1)
-        } as u8;
-        let memory_index = rt::rem(
-            DataRange::get_u8(data) as i32,
-            WasmModuleBuilder::NumMemories(WasmFunctionBuilder::builder((*this).builder_)),
-        ) as u8;
-        let mut offset = DataRange::get_u16(data) as usize;
-        // With a 1/256 chance generate potentially very large offsets.
-        if (offset & 0xff) == 0xff {
-            offset =
-                if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
-                } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
-                };
-        }
-        // Generate the index and the arguments, if any.
-        if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_5(this, data);
-        } else {
-            Self::Generate_1_5(this, data);
-        }
-        let mut emit_acq_rel: bool = false;
-        let mut order_imm: u8 = 0;
-        if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
-            let acq_rel_randomness = DataRange::get_u8(data);
-            emit_acq_rel = (acq_rel_randomness & 1) != 0;
-            if emit_acq_rel {
-                let order: u8 = if (acq_rel_randomness & 2) != 0 { kAtomicSeqCst } else { kAtomicAcqRel };
-                order_imm = if WasmOpcodes::IsAtomicRmwOpcode(64857) {
-                    order as i32 | ((order as i32) << 4)
-                } else {
-                    order as i32
-                } as u8;
-            }
-        }
-        // Format of the instruction (supports multi-memory):
-        // memory_op (align | 0x40 [ | 0x10 ]) memory_index [order_imm] offset
-        if WasmOpcodes::IsPrefixOpcode((64857i32 >> 8) as WasmOpcode) {
-            WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64857);
-        } else {
-            WasmFunctionBuilder::Emit((*this).builder_, 64857);
-        }
-        let mut align_byte = (align | 0x40) as u32;
-        if emit_acq_rel {
-            align_byte |= 0x10;
-        }
-        WasmFunctionBuilder::EmitU32V((*this).builder_, align_byte);
-        WasmFunctionBuilder::EmitU32V((*this).builder_, memory_index as u32);
-        if emit_acq_rel {
-            WasmFunctionBuilder::EmitByte((*this).builder_, order_imm);
-        }
-        WasmFunctionBuilder::EmitU64V((*this).builder_, offset);
-    }
-
-    #[inline]
-    pub unsafe fn memop_64858_5(this: *mut Self, data: *mut DataRange) {
-        // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64858 >> 8 == kAtomicPrefix as i32;
-        let align = if is_atomic {
-            Self::max_alignment(64858) as i32
-        } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64858) as i32).wrapping_add(1)
-        } as u8;
-        let memory_index = rt::rem(
-            DataRange::get_u8(data) as i32,
-            WasmModuleBuilder::NumMemories(WasmFunctionBuilder::builder((*this).builder_)),
-        ) as u8;
-        let mut offset = DataRange::get_u16(data) as usize;
-        // With a 1/256 chance generate potentially very large offsets.
-        if (offset & 0xff) == 0xff {
-            offset =
-                if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
-                } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
-                };
-        }
-        // Generate the index and the arguments, if any.
-        if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_5(this, data);
-        } else {
-            Self::Generate_1_5(this, data);
-        }
-        let mut emit_acq_rel: bool = false;
-        let mut order_imm: u8 = 0;
-        if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
-            let acq_rel_randomness = DataRange::get_u8(data);
-            emit_acq_rel = (acq_rel_randomness & 1) != 0;
-            if emit_acq_rel {
-                let order: u8 = if (acq_rel_randomness & 2) != 0 { kAtomicSeqCst } else { kAtomicAcqRel };
-                order_imm = if WasmOpcodes::IsAtomicRmwOpcode(64858) {
-                    order as i32 | ((order as i32) << 4)
-                } else {
-                    order as i32
-                } as u8;
-            }
-        }
-        // Format of the instruction (supports multi-memory):
-        // memory_op (align | 0x40 [ | 0x10 ]) memory_index [order_imm] offset
-        if WasmOpcodes::IsPrefixOpcode((64858i32 >> 8) as WasmOpcode) {
-            WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64858);
-        } else {
-            WasmFunctionBuilder::Emit((*this).builder_, 64858);
-        }
-        let mut align_byte = (align | 0x40) as u32;
-        if emit_acq_rel {
-            align_byte |= 0x10;
-        }
-        WasmFunctionBuilder::EmitU32V((*this).builder_, align_byte);
-        WasmFunctionBuilder::EmitU32V((*this).builder_, memory_index as u32);
-        if emit_acq_rel {
-            WasmFunctionBuilder::EmitByte((*this).builder_, order_imm);
-        }
-        WasmFunctionBuilder::EmitU64V((*this).builder_, offset);
-    }
-
-    #[inline]
-    pub unsafe fn memop_64859_5(this: *mut Self, data: *mut DataRange) {
-        // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64859 >> 8 == kAtomicPrefix as i32;
-        let align = if is_atomic {
-            Self::max_alignment(64859) as i32
-        } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64859) as i32).wrapping_add(1)
-        } as u8;
-        let memory_index = rt::rem(
-            DataRange::get_u8(data) as i32,
-            WasmModuleBuilder::NumMemories(WasmFunctionBuilder::builder((*this).builder_)),
-        ) as u8;
-        let mut offset = DataRange::get_u16(data) as usize;
-        // With a 1/256 chance generate potentially very large offsets.
-        if (offset & 0xff) == 0xff {
-            offset =
-                if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
-                } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
-                };
-        }
-        // Generate the index and the arguments, if any.
-        if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_5(this, data);
-        } else {
-            Self::Generate_1_5(this, data);
-        }
-        let mut emit_acq_rel: bool = false;
-        let mut order_imm: u8 = 0;
-        if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
-            let acq_rel_randomness = DataRange::get_u8(data);
-            emit_acq_rel = (acq_rel_randomness & 1) != 0;
-            if emit_acq_rel {
-                let order: u8 = if (acq_rel_randomness & 2) != 0 { kAtomicSeqCst } else { kAtomicAcqRel };
-                order_imm = if WasmOpcodes::IsAtomicRmwOpcode(64859) {
-                    order as i32 | ((order as i32) << 4)
-                } else {
-                    order as i32
-                } as u8;
-            }
-        }
-        // Format of the instruction (supports multi-memory):
-        // memory_op (align | 0x40 [ | 0x10 ]) memory_index [order_imm] offset
-        if WasmOpcodes::IsPrefixOpcode((64859i32 >> 8) as WasmOpcode) {
-            WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64859);
-        } else {
-            WasmFunctionBuilder::Emit((*this).builder_, 64859);
-        }
-        let mut align_byte = (align | 0x40) as u32;
-        if emit_acq_rel {
-            align_byte |= 0x10;
-        }
-        WasmFunctionBuilder::EmitU32V((*this).builder_, align_byte);
-        WasmFunctionBuilder::EmitU32V((*this).builder_, memory_index as u32);
-        if emit_acq_rel {
-            WasmFunctionBuilder::EmitByte((*this).builder_, order_imm);
-        }
-        WasmFunctionBuilder::EmitU64V((*this).builder_, offset);
-    }
-
-    #[inline]
-    pub unsafe fn memop_64856_5(this: *mut Self, data: *mut DataRange) {
-        // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64856 >> 8 == kAtomicPrefix as i32;
-        let align = if is_atomic {
-            Self::max_alignment(64856) as i32
-        } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64856) as i32).wrapping_add(1)
-        } as u8;
-        let memory_index = rt::rem(
-            DataRange::get_u8(data) as i32,
-            WasmModuleBuilder::NumMemories(WasmFunctionBuilder::builder((*this).builder_)),
-        ) as u8;
-        let mut offset = DataRange::get_u16(data) as usize;
-        // With a 1/256 chance generate potentially very large offsets.
-        if (offset & 0xff) == 0xff {
-            offset =
-                if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
-                } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
-                };
-        }
-        // Generate the index and the arguments, if any.
-        if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_5(this, data);
-        } else {
-            Self::Generate_1_5(this, data);
-        }
-        let mut emit_acq_rel: bool = false;
-        let mut order_imm: u8 = 0;
-        if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
-            let acq_rel_randomness = DataRange::get_u8(data);
-            emit_acq_rel = (acq_rel_randomness & 1) != 0;
-            if emit_acq_rel {
-                let order: u8 = if (acq_rel_randomness & 2) != 0 { kAtomicSeqCst } else { kAtomicAcqRel };
-                order_imm = if WasmOpcodes::IsAtomicRmwOpcode(64856) {
-                    order as i32 | ((order as i32) << 4)
-                } else {
-                    order as i32
-                } as u8;
-            }
-        }
-        // Format of the instruction (supports multi-memory):
-        // memory_op (align | 0x40 [ | 0x10 ]) memory_index [order_imm] offset
-        if WasmOpcodes::IsPrefixOpcode((64856i32 >> 8) as WasmOpcode) {
-            WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64856);
-        } else {
-            WasmFunctionBuilder::Emit((*this).builder_, 64856);
-        }
-        let mut align_byte = (align | 0x40) as u32;
-        if emit_acq_rel {
-            align_byte |= 0x10;
-        }
-        WasmFunctionBuilder::EmitU32V((*this).builder_, align_byte);
-        WasmFunctionBuilder::EmitU32V((*this).builder_, memory_index as u32);
-        if emit_acq_rel {
-            WasmFunctionBuilder::EmitByte((*this).builder_, order_imm);
-        }
-        WasmFunctionBuilder::EmitU64V((*this).builder_, offset);
-    }
-
-    #[inline]
     pub unsafe fn memop_64779_5(this: *mut Self, data: *mut DataRange) {
         // Atomic operations need to be aligned exactly to their max alignment.
-        let is_atomic: bool = 64779 >> 8 == kAtomicPrefix as i32;
+        let is_atomic = 64779 >> 8 == kAtomicPrefix as i32;
         let align = if is_atomic {
             Self::max_alignment(64779) as i32
         } else {
@@ -9788,18 +9216,18 @@ impl BodyGen {
         if (offset & 0xff) == 0xff {
             offset =
                 if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-                    DataRange::getPseudoRandom_usize_8(data) & 0x1ffffffff
+                    DataRange::local_getPseudoRandom_154_e177d::<8>(data) & 0x1ffffffff
                 } else {
-                    DataRange::getPseudoRandom_u32_4(data) as usize
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>(data) as usize
                 };
         }
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2_5(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 5>(this, data);
         } else {
-            Self::Generate_1_5(this, data);
+            Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 5>(this, data);
         }
-        let mut emit_acq_rel: bool = false;
+        let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
         if is_atomic && (*v8_flags.p()).wasm_acquire_release.to_bool() {
             let acq_rel_randomness = DataRange::get_u8(data);
@@ -9834,1351 +9262,1351 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn op_with_prefix_64992_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64992);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64996_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64996);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64871_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64871);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64862_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64862);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64999_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64999);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64833_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64833);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64872_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64872);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64838_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64838);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64836_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64836);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64837_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64837);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64835_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64835);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65001_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65001);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65000_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65000);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64998_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64998);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64834_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64834);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64874_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64874);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64993_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64993);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65003_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65003);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65002_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65002);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036549_5_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<5, 5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036549);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036550_5_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<5, 5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036550);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036558_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036558);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036557_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036557);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65018_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65018);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64787_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64787);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64995_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64995);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64997_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64997);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64873_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64873);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65019_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65019);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65004_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65004);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65008_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65008);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64884_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64884);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65022_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65022);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65023_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65023);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65011_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65011);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64839_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64839);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64885_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64885);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64844_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64844);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64842_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64842);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64843_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64843);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64841_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64841);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65013_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65013);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65012_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65012);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65010_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65010);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64840_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64840);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64916_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64916);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65005_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65005);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65015_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65015);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65014_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65014);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64863_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64863);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036551_5_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<5, 5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036551);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036552_5_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<5, 5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036552);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036560_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036560);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036559_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036559);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64788_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64788);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65007_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65007);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65009_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65009);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64890_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64890);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64896_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64896);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64910_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64910);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64911_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64911);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64912_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64912);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64899_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64899);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64900_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64900);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036562_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036562);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64813_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64813);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64892_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64892);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64893_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64893);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64925_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64925);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64927_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64927);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64924_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64924);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64926_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64926);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64821_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64821);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64822_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64822);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64817_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64817);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64818_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64818);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64819_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64819);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64820_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64820);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64815_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64815);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64816_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64816);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64920_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64920);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64921_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64921);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64918_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64918);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64919_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64919);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64917_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64917);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64814_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64814);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64897_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64897);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64898_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64898);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036554_5_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<5, 5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036554);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64923_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64923);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64901_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64901);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64904_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64904);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64903_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64903);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64907_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64907);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64908_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64908);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64909_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64909);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64784_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1(this, data);
+        Self::Generate::<1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64784);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64913_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64913);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64914_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64914);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64915_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64915);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64902_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64902);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64906_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64906);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64905_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64905);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64512_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64512);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64514_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64514);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64513_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64513);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64515_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64515);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64928_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64928);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64942_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64942);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64931_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64931);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64932_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64932);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64954_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64954);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036563_5_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<5, 5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036563);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64823_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64823);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64894_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64894);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64895_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64895);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64957_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64957);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64959_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64959);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64956_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64956);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64958_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64958);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64831_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64831);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64832_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64832);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64827_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64827);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64828_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64828);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64829_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64829);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64830_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64830);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64825_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64825);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64826_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64826);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64952_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64952);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64953_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64953);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64950_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64950);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64951_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64951);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64949_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64949);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64824_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64824);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64929_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64929);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036555_5_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<5, 5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036555);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036545_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036545);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036546_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036546);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036547_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036547);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036548_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036548);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65016_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65016);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64936_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64936);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64935_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64935);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64939_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64939);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64940_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64940);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64941_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64941);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64785_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1(this, data);
+        Self::Generate::<1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64785);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64945_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64945);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65020_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65020);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65021_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65021);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_65017_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 65017);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64938_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64938);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64937_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64937);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64516_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64516);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64518_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64518);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64517_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3(this, data);
+        Self::Generate::<3>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64517);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64519_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4(this, data);
+        Self::Generate::<4>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64519);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64960_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64960);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64974_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64974);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64963_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64963);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64964_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64964);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64982_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64982);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64989_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64989);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64991_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64991);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64988_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64988);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64990_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64990);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64987_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64987);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64985_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64985);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64986_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64986);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64984_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64984);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64981_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64981);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64983_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64983);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64961_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64961);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036556_5_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<5, 5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036556);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64968_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64968);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64967_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64967);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64971_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64971);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64972_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64972);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64973_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64973);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64786_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2(this, data);
+        Self::Generate::<2>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64786);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64977_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64977);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64970_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64970);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64969_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64969);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64864_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64864);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64878_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64878);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64879_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64879);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64880_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64880);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64867_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64867);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64868_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64868);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64803_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64803);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64811_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64811);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64812_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64812);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64807_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64807);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64808_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64808);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64809_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64809);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64810_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64810);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64805_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64805);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64806_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64806);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64888_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64888);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64889_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64889);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64886_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64886);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64887_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64887);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64804_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64804);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64865_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64865);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64866_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64866);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036553_5_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<5, 5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036553);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_1036544_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 1036544);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64891_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64891);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64869_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64869);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64875_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64875);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64876_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64876);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64877_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64877);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64783_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1(this, data);
+        Self::Generate::<1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64783);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64881_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64881);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64882_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64882);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64883_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64883);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64782_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64782);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64870_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64870);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64846_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64846);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64847_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64847);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64845_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64845);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64848_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64848);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64850_5_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<5, 5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64850);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64849_5_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64849);
     }
 
     #[inline]
     pub unsafe fn op_with_prefix_64851_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64851);
     }
 
@@ -11188,16 +10616,12 @@ impl BodyGen {
             Self::GenerateI64(this, data);
             return;
         }
-        Self::Generate_2_2_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_87919::<2>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64531);
         Self::ConsumeAndGenerate(
             this,
-            base_VectorOf_ValueType_array_ref_ValueType_array_ref_256_1980b(
-                BodyGen_wide_arithmetic_op_64531_2_2_2_2_kReturns.p(),
-            ),
-            base_VectorOf_ValueType_array_ref_ValueType_array_ref_256_f61d7(
-                BodyGen_wide_arithmetic_op_64531_2_2_2_2_kWanted.p(),
-            ),
+            base_VectorOf_T_256_28c37::<ValueType, 2>(BodyGen_wide_arithmetic_op_kReturns.p()),
+            base_VectorOf_T_256_28c37::<ValueType, 1>(BodyGen_wide_arithmetic_op_64531_2_2_2_2_kWanted.p()),
             data,
         );
     }
@@ -11208,16 +10632,12 @@ impl BodyGen {
             Self::GenerateI64(this, data);
             return;
         }
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64533);
         Self::ConsumeAndGenerate(
             this,
-            base_VectorOf_ValueType_array_ref_ValueType_array_ref_256_1980b(
-                BodyGen_wide_arithmetic_op_64533_2_2_kReturns.p(),
-            ),
-            base_VectorOf_ValueType_array_ref_ValueType_array_ref_256_f61d7(
-                BodyGen_wide_arithmetic_op_64533_2_2_kWanted.p(),
-            ),
+            base_VectorOf_T_256_28c37::<ValueType, 2>(BodyGen_wide_arithmetic_op_kReturns.p()),
+            base_VectorOf_T_256_28c37::<ValueType, 1>(BodyGen_wide_arithmetic_op_64533_2_2_kWanted.p()),
             data,
         );
     }
@@ -11228,16 +10648,12 @@ impl BodyGen {
             Self::GenerateI64(this, data);
             return;
         }
-        Self::Generate_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 2>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64534);
         Self::ConsumeAndGenerate(
             this,
-            base_VectorOf_ValueType_array_ref_ValueType_array_ref_256_1980b(
-                BodyGen_wide_arithmetic_op_64534_2_2_kReturns.p(),
-            ),
-            base_VectorOf_ValueType_array_ref_ValueType_array_ref_256_f61d7(
-                BodyGen_wide_arithmetic_op_64534_2_2_kWanted.p(),
-            ),
+            base_VectorOf_T_256_28c37::<ValueType, 2>(BodyGen_wide_arithmetic_op_kReturns.p()),
+            base_VectorOf_T_256_28c37::<ValueType, 1>(BodyGen_wide_arithmetic_op_64534_2_2_kWanted.p()),
             data,
         );
     }
@@ -11248,37 +10664,18 @@ impl BodyGen {
             Self::GenerateI64(this, data);
             return;
         }
-        Self::Generate_2_2_2_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_87919::<2>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64532);
         Self::ConsumeAndGenerate(
             this,
-            base_VectorOf_ValueType_array_ref_ValueType_array_ref_256_1980b(
-                BodyGen_wide_arithmetic_op_64532_2_2_2_2_kReturns.p(),
-            ),
-            base_VectorOf_ValueType_array_ref_ValueType_array_ref_256_f61d7(
-                BodyGen_wide_arithmetic_op_64532_2_2_2_2_kWanted.p(),
-            ),
+            base_VectorOf_T_256_28c37::<ValueType, 2>(BodyGen_wide_arithmetic_op_kReturns.p()),
+            base_VectorOf_T_256_28c37::<ValueType, 1>(BodyGen_wide_arithmetic_op_64532_2_2_2_2_kWanted.p()),
             data,
         );
     }
 }
 
-pub static BodyGen_wide_arithmetic_op_64532_2_2_2_2_kReturns: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static BodyGen_wide_arithmetic_op_64531_2_2_2_2_kReturns: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static BodyGen_wide_arithmetic_op_64534_2_2_kReturns: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static BodyGen_wide_arithmetic_op_64533_2_2_kReturns: rt::Const<[ValueType; 2]> = rt::Const::new([
+pub static BodyGen_wide_arithmetic_op_kReturns: rt::Const<[ValueType; 2]> = rt::Const::new([
     ValueType { base: ValueTypeBase { bit_field_: 12320 } },
     ValueType { base: ValueTypeBase { bit_field_: 12320 } },
 ]);
@@ -11306,98 +10703,98 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn simd_lane_op_64799_4_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64799);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 4) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_op_64800_4_5_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_3(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 3>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64800);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 4) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_op_64801_2_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64801);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 2) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_op_64802_2_5_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_4(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 4>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64802);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 2) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_op_64792_8_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64792);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 8) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_op_64793_8_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64793);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 8) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_op_64794_8_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64794);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 8) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_op_64795_4_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64795);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 4) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_op_64796_4_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64796);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 4) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_op_64797_2_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64797);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 2) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_op_64798_2_5_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_2(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 2>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64798);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 2) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_op_64789_16_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64789);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 16) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_op_64790_16_5(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5(this, data);
+        Self::Generate::<5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64790);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 16) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_op_64791_16_5_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 1>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64791);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 16) as u8);
     }
@@ -11405,62 +10802,62 @@ impl BodyGen {
     #[inline]
     pub unsafe fn simd_lane_memop_64853_8_5(this: *mut Self, data: *mut DataRange) {
         // Simd load/store instructions that have a lane immediate.
-        Self::memop_64853_5(this, data);
+        Self::memop::<64853, 64853>(this, data);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 8) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_memop_64854_4_5(this: *mut Self, data: *mut DataRange) {
         // Simd load/store instructions that have a lane immediate.
-        Self::memop_64854_5(this, data);
+        Self::memop::<64854, 64854>(this, data);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 4) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_memop_64855_2_5(this: *mut Self, data: *mut DataRange) {
         // Simd load/store instructions that have a lane immediate.
-        Self::memop_64855_5(this, data);
+        Self::memop::<64855, 64855>(this, data);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 2) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_memop_64852_16_5(this: *mut Self, data: *mut DataRange) {
         // Simd load/store instructions that have a lane immediate.
-        Self::memop_64852_5(this, data);
+        Self::memop::<64852, 64852>(this, data);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 16) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_memop_64857_8_5(this: *mut Self, data: *mut DataRange) {
         // Simd load/store instructions that have a lane immediate.
-        Self::memop_64857_5(this, data);
+        Self::memop::<64857, 64857>(this, data);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 8) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_memop_64858_4_5(this: *mut Self, data: *mut DataRange) {
         // Simd load/store instructions that have a lane immediate.
-        Self::memop_64858_5(this, data);
+        Self::memop::<64858, 64858>(this, data);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 4) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_memop_64859_2_5(this: *mut Self, data: *mut DataRange) {
         // Simd load/store instructions that have a lane immediate.
-        Self::memop_64859_5(this, data);
+        Self::memop::<64859, 64859>(this, data);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 2) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_lane_memop_64856_16_5(this: *mut Self, data: *mut DataRange) {
         // Simd load/store instructions that have a lane immediate.
-        Self::memop_64856_5(this, data);
+        Self::memop::<64856, 64856>(this, data);
         WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 16) as u8);
     }
 
     #[inline]
     pub unsafe fn simd_shuffle(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_5_5(this, data);
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<5, 5>(this, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, kExprI8x16Shuffle);
         for _ in 0..kSimd128Size {
             WasmFunctionBuilder::EmitByte((*this).builder_, (DataRange::get_u8(data) as i32 % 32) as u8);
@@ -11477,7 +10874,7 @@ impl BodyGen {
                 .wrapping_add(vector_ModuleTypeIndex::size((*this).arrays_)) as u32,
         );
         TypesFixer::FixupValueType((*this).types_fixer_, &raw mut type_);
-        Self::Generate(this, type_, data);
+        Self::Generate_ValueType(this, type_, data);
         WasmFunctionBuilder::Emit((*this).builder_, kExprDrop);
     }
 }
@@ -11490,7 +10887,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn call_3(this: *mut Self, data: *mut DataRange) {
-        let use_imported_call: bool = !(*this).module_imports_.is_null()
+        let use_imported_call = !(*this).module_imports_.is_null()
             && !vector_ExportData::empty((*this).module_imports_)
             && DataRange::get_bool(data);
         if use_imported_call {
@@ -11502,7 +10899,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn call_4(this: *mut Self, data: *mut DataRange) {
-        let use_imported_call: bool = !(*this).module_imports_.is_null()
+        let use_imported_call = !(*this).module_imports_.is_null()
             && !vector_ExportData::empty((*this).module_imports_)
             && DataRange::get_bool(data);
         if use_imported_call {
@@ -11514,7 +10911,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn call_1(this: *mut Self, data: *mut DataRange) {
-        let use_imported_call: bool = !(*this).module_imports_.is_null()
+        let use_imported_call = !(*this).module_imports_.is_null()
             && !vector_ExportData::empty((*this).module_imports_)
             && DataRange::get_bool(data);
         if use_imported_call {
@@ -11526,7 +10923,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn call_2(this: *mut Self, data: *mut DataRange) {
-        let use_imported_call: bool = !(*this).module_imports_.is_null()
+        let use_imported_call = !(*this).module_imports_.is_null()
             && !vector_ExportData::empty((*this).module_imports_)
             && DataRange::get_bool(data);
         if use_imported_call {
@@ -11538,7 +10935,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn call_0(this: *mut Self, data: *mut DataRange) {
-        let use_imported_call: bool = !(*this).module_imports_.is_null()
+        let use_imported_call = !(*this).module_imports_.is_null()
             && !vector_ExportData::empty((*this).module_imports_)
             && DataRange::get_bool(data);
         if use_imported_call {
@@ -11601,7 +10998,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn Convert(this: *mut Self, src: ValueType, dst: ValueType) {
         let idx = BodyGen_Convert_Lambda { _empty: 0 };
-        let arr_idx: i32 = (BodyGen_Convert_Lambda::call(&raw const idx, dst) << 2)
+        let arr_idx = (BodyGen_Convert_Lambda::call(&raw const idx, dst) << 2)
             | BodyGen_Convert_Lambda::call(&raw const idx, src);
         WasmFunctionBuilder::Emit(
             (*this).builder_,
@@ -11672,43 +11069,46 @@ impl BodyGen {
         }
         let random_byte = DataRange::get_u8(data);
         let func_index = rt::rem(random_byte as usize, vector_ExportData::size((*this).module_imports_)) as i32;
-        let export_data: *const ExportData = vector_ExportData::op_index((*this).module_imports_, func_index as usize);
+        let export_data =
+            vector_ExportData::op_index((*this).module_imports_, func_index as usize) as *const ExportData;
         let sig = (*export_data).sig;
         // Generate arguments.
         let mut i: usize = 0;
-        while i < FunctionSig::parameter_count(sig) {
-            Self::Generate(this, FunctionSig::GetParam(sig, i), data);
+        while i < Signature::<ValueType>::parameter_count(sig) {
+            Self::Generate_ValueType(this, Signature::<ValueType>::GetParam(sig, i), data);
             i = i.wrapping_add(1);
         }
         // Emit call.
         // If the return types of the callee happen to match the return types of the
         // caller, generate a tail call.
-        let use_return_call: bool = random_byte > 127;
+        let use_return_call = random_byte > 127;
         if use_return_call
-            && FunctionSig::returns(sig).op_eq(FunctionSig::returns(WasmFunctionBuilder::signature((*this).builder_)))
+            && Signature::<ValueType>::returns(sig).op_eq_Vector_const_ValueType_ref(Signature::<ValueType>::returns(
+                WasmFunctionBuilder::signature((*this).builder_),
+            ))
         {
             WasmFunctionBuilder::EmitWithU32V((*this).builder_, kExprReturnCall, (*export_data).index);
         } else {
             WasmFunctionBuilder::EmitWithU32V((*this).builder_, kExprCallFunction, (*export_data).index);
         }
-        if FunctionSig::return_count(sig) == 0 && !kWasmVoid.base.op_eq(wanted_kind) {
+        if Signature::<ValueType>::return_count(sig) == 0 && !kWasmVoid.base.op_eq(wanted_kind) {
             // The call did not generate a value. Thus just generate it here.
-            Self::Generate(this, wanted_kind, data);
+            Self::Generate_ValueType(this, wanted_kind, data);
             return;
         }
         if kWasmVoid.base.op_eq(wanted_kind) {
             // The call did generate values, but we did not want one.
             let mut i: usize = 0;
-            while i < FunctionSig::return_count(sig) {
+            while i < Signature::<ValueType>::return_count(sig) {
                 WasmFunctionBuilder::Emit((*this).builder_, kExprDrop);
                 i = i.wrapping_add(1);
             }
             return;
         }
-        let wanted_types = VectorOf_ValueType_ValueType_ptr(&raw mut wanted_kind, 1);
+        let wanted_types = base_VectorOf_T_usize_249_a1b3f::<ValueType>(&raw mut wanted_kind, 1);
         Self::ConsumeAndGenerate(
             this,
-            FunctionSig::returns(sig),
+            Signature::<ValueType>::returns(sig),
             wanted_types.to_Vector_const_ValueType_ValueType(),
             data,
         );
@@ -11723,16 +11123,18 @@ impl BodyGen {
             WasmModuleBuilder::GetSignature_ModuleTypeIndex(WasmFunctionBuilder::builder((*this).builder_), sig_index);
         // Generate arguments.
         let mut i: usize = 0;
-        while i < FunctionSig::parameter_count(sig) {
-            Self::Generate(this, FunctionSig::GetParam(sig, i), data);
+        while i < Signature::<ValueType>::parameter_count(sig) {
+            Self::Generate_ValueType(this, Signature::<ValueType>::GetParam(sig, i), data);
             i = i.wrapping_add(1);
         }
         // Emit call.
         // If the return types of the callee happen to match the return types of the
         // caller, generate a tail call.
-        let use_return_call: bool = random_byte > 127;
+        let use_return_call = random_byte > 127;
         if use_return_call
-            && FunctionSig::returns(sig).op_eq(FunctionSig::returns(WasmFunctionBuilder::signature((*this).builder_)))
+            && Signature::<ValueType>::returns(sig).op_eq_Vector_const_ValueType_ref(Signature::<ValueType>::returns(
+                WasmFunctionBuilder::signature((*this).builder_),
+            ))
         {
             if call_kind == Self::kCallDirect {
                 WasmFunctionBuilder::EmitWithU32V(
@@ -11756,7 +11158,7 @@ impl BodyGen {
                     this,
                     HeapType::Index(
                         sig_index,
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                         ref_type_kind::kFunction,
                         kAnySubtype,
                     ),
@@ -11788,7 +11190,7 @@ impl BodyGen {
                 this,
                 HeapType::Index(
                     sig_index,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     ref_type_kind::kFunction,
                     kAnySubtype,
                 ),
@@ -11797,24 +11199,24 @@ impl BodyGen {
             );
             WasmFunctionBuilder::EmitWithU32V_ModuleTypeIndex((*this).builder_, kExprCallRef, sig_index);
         }
-        if FunctionSig::return_count(sig) == 0 && !kWasmVoid.base.op_eq(wanted_kind) {
+        if Signature::<ValueType>::return_count(sig) == 0 && !kWasmVoid.base.op_eq(wanted_kind) {
             // The call did not generate a value. Thus just generate it here.
-            Self::Generate(this, wanted_kind, data);
+            Self::Generate_ValueType(this, wanted_kind, data);
             return;
         }
         if kWasmVoid.base.op_eq(wanted_kind) {
             // The call did generate values, but we did not want one.
             let mut i: usize = 0;
-            while i < FunctionSig::return_count(sig) {
+            while i < Signature::<ValueType>::return_count(sig) {
                 WasmFunctionBuilder::Emit((*this).builder_, kExprDrop);
                 i = i.wrapping_add(1);
             }
             return;
         }
-        let wanted_types = VectorOf_ValueType_ValueType_ptr(&raw mut wanted_kind, 1);
+        let wanted_types = base_VectorOf_T_usize_249_a1b3f::<ValueType>(&raw mut wanted_kind, 1);
         Self::ConsumeAndGenerate(
             this,
-            FunctionSig::returns(sig),
+            Signature::<ValueType>::returns(sig),
             wanted_types.to_Vector_const_ValueType_ValueType(),
             data,
         );
@@ -11876,136 +11278,31 @@ impl BodyGen {
     }
 
     #[inline]
-    pub unsafe fn local_op_3(this: *mut Self, data: *mut DataRange, opcode: WasmOpcode) {
-        let local = Self::GetRandomLocal(this, data, kWasmTop.base.to_ValueType());
-        // If there are no locals and no parameters, just generate any value (if a
-        // value is needed), or do nothing.
-        if !local.is_valid() || !Self::is_convertible_kind(local.type_.base.kind()) {
-            if 3 == kVoid {
-                return;
-            }
-            Self::Generate_3(this, data);
-            return;
-        }
-        if opcode != kExprLocalGet {
-            Self::Generate(this, local.type_, data);
-        }
-        WasmFunctionBuilder::EmitWithU32V((*this).builder_, opcode, local.index);
-        if 3 != kVoid && local.type_.base.kind() != 3 {
-            Self::Convert(this, local.type_, ValueType::Primitive(3));
-        }
-    }
+    pub unsafe fn get_local_3(this: *mut Self, data: *mut DataRange) { Self::local_op::<3>(this, data, kExprLocalGet); }
 
     #[inline]
-    pub unsafe fn local_op_4(this: *mut Self, data: *mut DataRange, opcode: WasmOpcode) {
-        let local = Self::GetRandomLocal(this, data, kWasmTop.base.to_ValueType());
-        // If there are no locals and no parameters, just generate any value (if a
-        // value is needed), or do nothing.
-        if !local.is_valid() || !Self::is_convertible_kind(local.type_.base.kind()) {
-            if 4 == kVoid {
-                return;
-            }
-            Self::Generate_4(this, data);
-            return;
-        }
-        if opcode != kExprLocalGet {
-            Self::Generate(this, local.type_, data);
-        }
-        WasmFunctionBuilder::EmitWithU32V((*this).builder_, opcode, local.index);
-        if 4 != kVoid && local.type_.base.kind() != 4 {
-            Self::Convert(this, local.type_, ValueType::Primitive(4));
-        }
-    }
+    pub unsafe fn get_local_4(this: *mut Self, data: *mut DataRange) { Self::local_op::<4>(this, data, kExprLocalGet); }
 
     #[inline]
-    pub unsafe fn local_op_1(this: *mut Self, data: *mut DataRange, opcode: WasmOpcode) {
-        let local = Self::GetRandomLocal(this, data, kWasmTop.base.to_ValueType());
-        // If there are no locals and no parameters, just generate any value (if a
-        // value is needed), or do nothing.
-        if !local.is_valid() || !Self::is_convertible_kind(local.type_.base.kind()) {
-            if 1 == kVoid {
-                return;
-            }
-            Self::Generate_1(this, data);
-            return;
-        }
-        if opcode != kExprLocalGet {
-            Self::Generate(this, local.type_, data);
-        }
-        WasmFunctionBuilder::EmitWithU32V((*this).builder_, opcode, local.index);
-        if 1 != kVoid && local.type_.base.kind() != 1 {
-            Self::Convert(this, local.type_, ValueType::Primitive(1));
-        }
-    }
+    pub unsafe fn get_local_1(this: *mut Self, data: *mut DataRange) { Self::local_op::<1>(this, data, kExprLocalGet); }
 
     #[inline]
-    pub unsafe fn local_op_2(this: *mut Self, data: *mut DataRange, opcode: WasmOpcode) {
-        let local = Self::GetRandomLocal(this, data, kWasmTop.base.to_ValueType());
-        // If there are no locals and no parameters, just generate any value (if a
-        // value is needed), or do nothing.
-        if !local.is_valid() || !Self::is_convertible_kind(local.type_.base.kind()) {
-            if 2 == kVoid {
-                return;
-            }
-            Self::Generate_2(this, data);
-            return;
-        }
-        if opcode != kExprLocalGet {
-            Self::Generate(this, local.type_, data);
-        }
-        WasmFunctionBuilder::EmitWithU32V((*this).builder_, opcode, local.index);
-        if 2 != kVoid && local.type_.base.kind() != 2 {
-            Self::Convert(this, local.type_, ValueType::Primitive(2));
-        }
-    }
+    pub unsafe fn get_local_2(this: *mut Self, data: *mut DataRange) { Self::local_op::<2>(this, data, kExprLocalGet); }
 
     #[inline]
-    pub unsafe fn local_op_0(this: *mut Self, data: *mut DataRange, opcode: WasmOpcode) {
-        let local = Self::GetRandomLocal(this, data, kWasmTop.base.to_ValueType());
-        // If there are no locals and no parameters, just generate any value (if a
-        // value is needed), or do nothing.
-        if !local.is_valid() || !Self::is_convertible_kind(local.type_.base.kind()) {
-            if 0 == kVoid {
-                return;
-            }
-            Self::Generate_0(this, data);
-            return;
-        }
-        if opcode != kExprLocalGet {
-            Self::Generate(this, local.type_, data);
-        }
-        WasmFunctionBuilder::EmitWithU32V((*this).builder_, opcode, local.index);
-        if 0 != kVoid && local.type_.base.kind() != 0 {
-            Self::Convert(this, local.type_, ValueType::Primitive(0));
-        }
-    }
+    pub unsafe fn set_local(this: *mut Self, data: *mut DataRange) { Self::local_op::<0>(this, data, kExprLocalSet); }
 
     #[inline]
-    pub unsafe fn get_local_3(this: *mut Self, data: *mut DataRange) { Self::local_op_3(this, data, kExprLocalGet); }
+    pub unsafe fn tee_local_3(this: *mut Self, data: *mut DataRange) { Self::local_op::<3>(this, data, kExprLocalTee); }
 
     #[inline]
-    pub unsafe fn get_local_4(this: *mut Self, data: *mut DataRange) { Self::local_op_4(this, data, kExprLocalGet); }
+    pub unsafe fn tee_local_4(this: *mut Self, data: *mut DataRange) { Self::local_op::<4>(this, data, kExprLocalTee); }
 
     #[inline]
-    pub unsafe fn get_local_1(this: *mut Self, data: *mut DataRange) { Self::local_op_1(this, data, kExprLocalGet); }
+    pub unsafe fn tee_local_1(this: *mut Self, data: *mut DataRange) { Self::local_op::<1>(this, data, kExprLocalTee); }
 
     #[inline]
-    pub unsafe fn get_local_2(this: *mut Self, data: *mut DataRange) { Self::local_op_2(this, data, kExprLocalGet); }
-
-    #[inline]
-    pub unsafe fn set_local(this: *mut Self, data: *mut DataRange) { Self::local_op_0(this, data, kExprLocalSet); }
-
-    #[inline]
-    pub unsafe fn tee_local_3(this: *mut Self, data: *mut DataRange) { Self::local_op_3(this, data, kExprLocalTee); }
-
-    #[inline]
-    pub unsafe fn tee_local_4(this: *mut Self, data: *mut DataRange) { Self::local_op_4(this, data, kExprLocalTee); }
-
-    #[inline]
-    pub unsafe fn tee_local_1(this: *mut Self, data: *mut DataRange) { Self::local_op_1(this, data, kExprLocalTee); }
-
-    #[inline]
-    pub unsafe fn tee_local_2(this: *mut Self, data: *mut DataRange) { Self::local_op_2(this, data, kExprLocalTee); }
+    pub unsafe fn tee_local_2(this: *mut Self, data: *mut DataRange) { Self::local_op::<2>(this, data, kExprLocalTee); }
 
     // Shifts the assigned values of some locals towards the start_local.
     // Assuming 4 locals with index 0-3 of the same type and start_local with
@@ -12051,73 +11348,73 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn i32_const_1(this: *mut Self, data: *mut DataRange) {
-        WasmFunctionBuilder::EmitI32Const((*this).builder_, DataRange::getPseudoRandom_i32_1(data));
+        WasmFunctionBuilder::EmitI32Const((*this).builder_, DataRange::local_getPseudoRandom_154_2f9b3::<1>(data));
     }
 
     #[inline]
     pub unsafe fn i32_const_2(this: *mut Self, data: *mut DataRange) {
-        WasmFunctionBuilder::EmitI32Const((*this).builder_, DataRange::getPseudoRandom_i32_2(data));
+        WasmFunctionBuilder::EmitI32Const((*this).builder_, DataRange::local_getPseudoRandom_154_2f9b3::<2>(data));
     }
 
     #[inline]
     pub unsafe fn i32_const_3(this: *mut Self, data: *mut DataRange) {
-        WasmFunctionBuilder::EmitI32Const((*this).builder_, DataRange::getPseudoRandom_i32_3(data));
+        WasmFunctionBuilder::EmitI32Const((*this).builder_, DataRange::local_getPseudoRandom_154_2f9b3::<3>(data));
     }
 
     #[inline]
     pub unsafe fn i32_const_4(this: *mut Self, data: *mut DataRange) {
-        WasmFunctionBuilder::EmitI32Const((*this).builder_, DataRange::getPseudoRandom_i32_4(data));
+        WasmFunctionBuilder::EmitI32Const((*this).builder_, DataRange::local_getPseudoRandom_154_2f9b3::<4>(data));
     }
 
     #[inline]
     pub unsafe fn i64_const_1(this: *mut Self, data: *mut DataRange) {
-        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::getPseudoRandom_isize_1(data));
+        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::local_getPseudoRandom_154_d7f21::<1>(data));
     }
 
     #[inline]
     pub unsafe fn i64_const_2(this: *mut Self, data: *mut DataRange) {
-        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::getPseudoRandom_isize_2(data));
+        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::local_getPseudoRandom_154_d7f21::<2>(data));
     }
 
     #[inline]
     pub unsafe fn i64_const_3(this: *mut Self, data: *mut DataRange) {
-        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::getPseudoRandom_isize_3(data));
+        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::local_getPseudoRandom_154_d7f21::<3>(data));
     }
 
     #[inline]
     pub unsafe fn i64_const_4(this: *mut Self, data: *mut DataRange) {
-        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::getPseudoRandom_isize_4(data));
+        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::local_getPseudoRandom_154_d7f21::<4>(data));
     }
 
     #[inline]
     pub unsafe fn i64_const_5(this: *mut Self, data: *mut DataRange) {
-        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::getPseudoRandom_isize_5(data));
+        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::local_getPseudoRandom_154_d7f21::<5>(data));
     }
 
     #[inline]
     pub unsafe fn i64_const_6(this: *mut Self, data: *mut DataRange) {
-        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::getPseudoRandom_isize_6(data));
+        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::local_getPseudoRandom_154_d7f21::<6>(data));
     }
 
     #[inline]
     pub unsafe fn i64_const_7(this: *mut Self, data: *mut DataRange) {
-        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::getPseudoRandom_isize_7(data));
+        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::local_getPseudoRandom_154_d7f21::<7>(data));
     }
 
     #[inline]
     pub unsafe fn i64_const_8(this: *mut Self, data: *mut DataRange) {
-        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::getPseudoRandom_isize_8(data));
+        WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::local_getPseudoRandom_154_d7f21::<8>(data));
     }
 
     #[inline]
     pub unsafe fn GetRandomGlobal(this: *mut Self, data: *mut DataRange, ensure_mutable: bool) -> BodyGen_Var {
         let index: u32 = if ensure_mutable {
-            if vector_u8::empty(&raw const (*this).mutable_globals_) {
+            if vector_JsType::empty(&raw const (*this).mutable_globals_) {
                 return BodyGen_Var::new();
             }
-            *vector_u8::op_index(
+            *vector_JsType::op_index(
                 &raw mut (*this).mutable_globals_,
-                rt::rem(DataRange::get_u8(data) as usize, vector_u8::size(&raw const (*this).mutable_globals_)),
+                rt::rem(DataRange::get_u8(data) as usize, vector_JsType::size(&raw const (*this).mutable_globals_)),
             ) as u32
         } else {
             if vector_ValueType::empty(&raw const (*this).globals_) {
@@ -12130,150 +11427,20 @@ impl BodyGen {
     }
 
     #[inline]
-    pub unsafe fn global_op_3(this: *mut Self, data: *mut DataRange) {
-        let is_set: bool = 3 == kVoid as i32;
-        let global = Self::GetRandomGlobal(this, data, is_set);
-        // If there are no globals, just generate any value (if a value is needed),
-        // or do nothing.
-        if !global.is_valid() || !Self::is_convertible_kind(global.type_.base.kind()) {
-            if 3 == kVoid {
-                return;
-            }
-            Self::Generate_3(this, data);
-            return;
-        }
-        if is_set {
-            Self::Generate(this, global.type_, data);
-        }
-        WasmFunctionBuilder::EmitWithU32V(
-            (*this).builder_,
-            if is_set { kExprGlobalSet } else { kExprGlobalGet },
-            global.index,
-        );
-        if !is_set && global.type_.base.kind() != 3 {
-            Self::Convert(this, global.type_, ValueType::Primitive(3));
-        }
-    }
+    pub unsafe fn get_global_3(this: *mut Self, data: *mut DataRange) { Self::global_op::<3, 3>(this, data); }
 
     #[inline]
-    pub unsafe fn global_op_4(this: *mut Self, data: *mut DataRange) {
-        let is_set: bool = 4 == kVoid as i32;
-        let global = Self::GetRandomGlobal(this, data, is_set);
-        // If there are no globals, just generate any value (if a value is needed),
-        // or do nothing.
-        if !global.is_valid() || !Self::is_convertible_kind(global.type_.base.kind()) {
-            if 4 == kVoid {
-                return;
-            }
-            Self::Generate_4(this, data);
-            return;
-        }
-        if is_set {
-            Self::Generate(this, global.type_, data);
-        }
-        WasmFunctionBuilder::EmitWithU32V(
-            (*this).builder_,
-            if is_set { kExprGlobalSet } else { kExprGlobalGet },
-            global.index,
-        );
-        if !is_set && global.type_.base.kind() != 4 {
-            Self::Convert(this, global.type_, ValueType::Primitive(4));
-        }
-    }
+    pub unsafe fn get_global_4(this: *mut Self, data: *mut DataRange) { Self::global_op::<4, 4>(this, data); }
 
     #[inline]
-    pub unsafe fn global_op_1(this: *mut Self, data: *mut DataRange) {
-        let is_set: bool = 1 == kVoid as i32;
-        let global = Self::GetRandomGlobal(this, data, is_set);
-        // If there are no globals, just generate any value (if a value is needed),
-        // or do nothing.
-        if !global.is_valid() || !Self::is_convertible_kind(global.type_.base.kind()) {
-            if 1 == kVoid {
-                return;
-            }
-            Self::Generate_1(this, data);
-            return;
-        }
-        if is_set {
-            Self::Generate(this, global.type_, data);
-        }
-        WasmFunctionBuilder::EmitWithU32V(
-            (*this).builder_,
-            if is_set { kExprGlobalSet } else { kExprGlobalGet },
-            global.index,
-        );
-        if !is_set && global.type_.base.kind() != 1 {
-            Self::Convert(this, global.type_, ValueType::Primitive(1));
-        }
-    }
+    pub unsafe fn get_global_1(this: *mut Self, data: *mut DataRange) { Self::global_op::<1, 1>(this, data); }
 
     #[inline]
-    pub unsafe fn global_op_2(this: *mut Self, data: *mut DataRange) {
-        let is_set: bool = 2 == kVoid as i32;
-        let global = Self::GetRandomGlobal(this, data, is_set);
-        // If there are no globals, just generate any value (if a value is needed),
-        // or do nothing.
-        if !global.is_valid() || !Self::is_convertible_kind(global.type_.base.kind()) {
-            if 2 == kVoid {
-                return;
-            }
-            Self::Generate_2(this, data);
-            return;
-        }
-        if is_set {
-            Self::Generate(this, global.type_, data);
-        }
-        WasmFunctionBuilder::EmitWithU32V(
-            (*this).builder_,
-            if is_set { kExprGlobalSet } else { kExprGlobalGet },
-            global.index,
-        );
-        if !is_set && global.type_.base.kind() != 2 {
-            Self::Convert(this, global.type_, ValueType::Primitive(2));
-        }
-    }
-
-    #[inline]
-    pub unsafe fn global_op_0(this: *mut Self, data: *mut DataRange) {
-        let is_set: bool = 0 == kVoid as i32;
-        let global = Self::GetRandomGlobal(this, data, is_set);
-        // If there are no globals, just generate any value (if a value is needed),
-        // or do nothing.
-        if !global.is_valid() || !Self::is_convertible_kind(global.type_.base.kind()) {
-            if 0 == kVoid {
-                return;
-            }
-            Self::Generate_0(this, data);
-            return;
-        }
-        if is_set {
-            Self::Generate(this, global.type_, data);
-        }
-        WasmFunctionBuilder::EmitWithU32V(
-            (*this).builder_,
-            if is_set { kExprGlobalSet } else { kExprGlobalGet },
-            global.index,
-        );
-        if !is_set && global.type_.base.kind() != 0 {
-            Self::Convert(this, global.type_, ValueType::Primitive(0));
-        }
-    }
-
-    #[inline]
-    pub unsafe fn get_global_3(this: *mut Self, data: *mut DataRange) { Self::global_op_3(this, data); }
-
-    #[inline]
-    pub unsafe fn get_global_4(this: *mut Self, data: *mut DataRange) { Self::global_op_4(this, data); }
-
-    #[inline]
-    pub unsafe fn get_global_1(this: *mut Self, data: *mut DataRange) { Self::global_op_1(this, data); }
-
-    #[inline]
-    pub unsafe fn get_global_2(this: *mut Self, data: *mut DataRange) { Self::global_op_2(this, data); }
+    pub unsafe fn get_global_2(this: *mut Self, data: *mut DataRange) { Self::global_op::<2, 2>(this, data); }
 
     #[inline]
     pub unsafe fn select_with_type_3(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_3_3_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<3, 3, 1>(this, data);
         // num_types is always 1.
         let num_types: u8 = 1;
         WasmFunctionBuilder::EmitWithU8U8(
@@ -12286,7 +11453,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn select_with_type_4(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_4_4_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<4, 4, 1>(this, data);
         // num_types is always 1.
         let num_types: u8 = 1;
         WasmFunctionBuilder::EmitWithU8U8(
@@ -12299,7 +11466,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn select_with_type_1(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_1_1_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<1, 1, 1>(this, data);
         // num_types is always 1.
         let num_types: u8 = 1;
         WasmFunctionBuilder::EmitWithU8U8(
@@ -12312,7 +11479,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn select_with_type_2(this: *mut Self, data: *mut DataRange) {
-        Self::Generate_2_2_1(this, data);
+        Self::local_Generate_DataRange_ptr_3858_bca63::<2, 2, 1>(this, data);
         // num_types is always 1.
         let num_types: u8 = 1;
         WasmFunctionBuilder::EmitWithU8U8(
@@ -12324,7 +11491,7 @@ impl BodyGen {
     }
 
     #[inline]
-    pub unsafe fn set_global(this: *mut Self, data: *mut DataRange) { Self::global_op_0(this, data); }
+    pub unsafe fn set_global(this: *mut Self, data: *mut DataRange) { Self::global_op::<0, 0>(this, data); }
 
     #[inline]
     pub unsafe fn throw_or_rethrow(this: *mut Self, data: *mut DataRange) {
@@ -12348,46 +11515,70 @@ impl BodyGen {
                 WasmModuleBuilder::NumTags(WasmFunctionBuilder::builder((*this).builder_)),
             );
             let exception_sig = WasmModuleBuilder::GetTagType(WasmFunctionBuilder::builder((*this).builder_), tag);
-            Self::Generate_Vector_const_ValueType(this, FunctionSig::parameters(exception_sig), data);
+            Self::Generate_Vector_const_ValueType(this, Signature::<ValueType>::parameters(exception_sig), data);
             WasmFunctionBuilder::EmitWithU32V((*this).builder_, kExprThrow, tag as u32);
         }
     }
 
     #[inline]
-    pub unsafe fn sequence_3_0(this: *mut Self, data: *mut DataRange) { Self::Generate_3_0(this, data); }
+    pub unsafe fn sequence_3_0(this: *mut Self, data: *mut DataRange) {
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<3, 0>(this, data);
+    }
 
     #[inline]
-    pub unsafe fn sequence_4_0(this: *mut Self, data: *mut DataRange) { Self::Generate_4_0(this, data); }
+    pub unsafe fn sequence_4_0(this: *mut Self, data: *mut DataRange) {
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<4, 0>(this, data);
+    }
 
     #[inline]
-    pub unsafe fn sequence_1_0(this: *mut Self, data: *mut DataRange) { Self::Generate_1_0(this, data); }
+    pub unsafe fn sequence_1_0(this: *mut Self, data: *mut DataRange) {
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<1, 0>(this, data);
+    }
 
     #[inline]
-    pub unsafe fn sequence_2_0(this: *mut Self, data: *mut DataRange) { Self::Generate_2_0(this, data); }
+    pub unsafe fn sequence_2_0(this: *mut Self, data: *mut DataRange) {
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<2, 0>(this, data);
+    }
 
     #[inline]
-    pub unsafe fn sequence_0_3_0(this: *mut Self, data: *mut DataRange) { Self::Generate_0_3_0(this, data); }
+    pub unsafe fn sequence_0_3_0(this: *mut Self, data: *mut DataRange) {
+        Self::local_Generate_DataRange_ptr_3858_bca63::<0, 3, 0>(this, data);
+    }
 
     #[inline]
-    pub unsafe fn sequence_0_3(this: *mut Self, data: *mut DataRange) { Self::Generate_0_3(this, data); }
+    pub unsafe fn sequence_0_3(this: *mut Self, data: *mut DataRange) {
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<0, 3>(this, data);
+    }
 
     #[inline]
-    pub unsafe fn sequence_0_4_0(this: *mut Self, data: *mut DataRange) { Self::Generate_0_4_0(this, data); }
+    pub unsafe fn sequence_0_4_0(this: *mut Self, data: *mut DataRange) {
+        Self::local_Generate_DataRange_ptr_3858_bca63::<0, 4, 0>(this, data);
+    }
 
     #[inline]
-    pub unsafe fn sequence_0_4(this: *mut Self, data: *mut DataRange) { Self::Generate_0_4(this, data); }
+    pub unsafe fn sequence_0_4(this: *mut Self, data: *mut DataRange) {
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<0, 4>(this, data);
+    }
 
     #[inline]
-    pub unsafe fn sequence_0_1_0(this: *mut Self, data: *mut DataRange) { Self::Generate_0_1_0(this, data); }
+    pub unsafe fn sequence_0_1_0(this: *mut Self, data: *mut DataRange) {
+        Self::local_Generate_DataRange_ptr_3858_bca63::<0, 1, 0>(this, data);
+    }
 
     #[inline]
-    pub unsafe fn sequence_0_1(this: *mut Self, data: *mut DataRange) { Self::Generate_0_1(this, data); }
+    pub unsafe fn sequence_0_1(this: *mut Self, data: *mut DataRange) {
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<0, 1>(this, data);
+    }
 
     #[inline]
-    pub unsafe fn sequence_0_2_0(this: *mut Self, data: *mut DataRange) { Self::Generate_0_2_0(this, data); }
+    pub unsafe fn sequence_0_2_0(this: *mut Self, data: *mut DataRange) {
+        Self::local_Generate_DataRange_ptr_3858_bca63::<0, 2, 0>(this, data);
+    }
 
     #[inline]
-    pub unsafe fn sequence_0_2(this: *mut Self, data: *mut DataRange) { Self::Generate_0_2(this, data); }
+    pub unsafe fn sequence_0_2(this: *mut Self, data: *mut DataRange) {
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<0, 2>(this, data);
+    }
 
     #[inline]
     pub unsafe fn sequence_0_0_0_0_0_0_0_0(this: *mut Self, data: *mut DataRange) {
@@ -12395,10 +11586,14 @@ impl BodyGen {
     }
 
     #[inline]
-    pub unsafe fn sequence_0_0_0_0(this: *mut Self, data: *mut DataRange) { Self::Generate_0_0_0_0(this, data); }
+    pub unsafe fn sequence_0_0_0_0(this: *mut Self, data: *mut DataRange) {
+        Self::local_Generate_DataRange_ptr_3858_87919::<0>(this, data);
+    }
 
     #[inline]
-    pub unsafe fn sequence_0_0(this: *mut Self, data: *mut DataRange) { Self::Generate_0_0(this, data); }
+    pub unsafe fn sequence_0_0(this: *mut Self, data: *mut DataRange) {
+        Self::local_Generate_DataRange_ptr_3858_54e9d::<0, 0>(this, data);
+    }
 
     #[inline]
     pub unsafe fn memory_size(this: *mut Self, data: *mut DataRange) {
@@ -12422,9 +11617,9 @@ impl BodyGen {
         ) as u8;
         // Generate the index and the arguments, if any.
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder((*this).builder_), memory_index as u32) {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         } else {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
         WasmFunctionBuilder::EmitWithU8((*this).builder_, kExprMemoryGrow, memory_index);
         // The `grow_memory` returns an I32. However, `kExprMemoryGrow` for memory64
@@ -12462,15 +11657,15 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn new_object(this: *mut Self, type_: HeapType, data: *mut DataRange, nullable: Nullability) -> bool {
-        let index: ModuleTypeIndex = type_.ref_index();
+        let index = type_.ref_index();
         let new_default = DataRange::get_bool(data);
         let mbuilder = WasmFunctionBuilder::builder((*this).builder_);
         if WasmModuleBuilder::IsStructType_ModuleTypeIndex(mbuilder, index) {
             let struct_gen = WasmModuleBuilder::GetStructType_ModuleTypeIndex(mbuilder, index);
             let field_count = StructTypeBase::field_count(struct_gen as *const StructTypeBase) as i32;
             let can_be_defaultable = __Cr_all_of_const_ValueType_ptr_Lambda_ValueType_ptr_ValueType_ptr_Lambda_39_86c37(
-                StructType::fields(struct_gen).begin(),
-                StructType::fields(struct_gen).end(),
+                StructType::fields(struct_gen).base_begin_const_9c209(),
+                StructType::fields(struct_gen).base_end_const_3780d(),
                 BodyGen_new_object_Lambda { _empty: 0 },
             );
             let has_descriptor = WasmModuleBuilder::HasDescriptor(mbuilder, index);
@@ -12480,7 +11675,7 @@ impl BodyGen {
             } else {
                 opcode = if has_descriptor { kExprStructNewDesc } else { kExprStructNew };
                 for i in 0..field_count {
-                    Self::Generate(this, StructType::field(struct_gen, i as u32).Unpacked(), data);
+                    Self::Generate_ValueType(this, StructType::field(struct_gen, i as u32).Unpacked(), data);
                 }
             }
             if has_descriptor {
@@ -12489,7 +11684,7 @@ impl BodyGen {
                     this,
                     HeapType::Index(
                         descriptor,
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                         ref_type_kind::kStruct,
                         kAnySubtype,
                     )
@@ -12501,9 +11696,8 @@ impl BodyGen {
             WasmFunctionBuilder::EmitWithPrefix((*this).builder_, opcode);
             WasmFunctionBuilder::EmitU32V_ModuleTypeIndex((*this).builder_, index);
         } else if WasmModuleBuilder::IsArrayType_ModuleTypeIndex(mbuilder, index) {
-            let element_type: ValueType =
-                (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(mbuilder, index)).element_type();
-            let can_be_defaultable: bool = element_type.base.is_defaultable();
+            let element_type = (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(mbuilder, index)).element_type();
+            let can_be_defaultable = element_type.base.is_defaultable();
             let mut array_new_op: [WasmOpcode; 5] =
                 [kExprArrayNew, kExprArrayNewFixed, kExprArrayNewData, kExprArrayNewElem, kExprArrayNewDefault];
             let mut op_size: usize = size_of::<[i8; 5]>();
@@ -12526,7 +11720,7 @@ impl BodyGen {
                             // that the numbers are in range.
                             Self::Generate_initializer_list_ValueTypeBase(
                                 this,
-                                initializer_list_ValueTypeBase {
+                                initializer_list::<ValueTypeBase> {
                                     __begin_: &[kWasmI32.base, kWasmI32.base] as *const [ValueTypeBase; 2]
                                         as *const ValueTypeBase,
                                     __size_: 2,
@@ -12548,7 +11742,7 @@ impl BodyGen {
                             // Generate offset, length.
                             Self::Generate_initializer_list_ValueTypeBase(
                                 this,
-                                initializer_list_ValueTypeBase {
+                                initializer_list::<ValueTypeBase> {
                                     __begin_: &[kWasmI32.base, kWasmI32.base] as *const [ValueTypeBase; 2]
                                         as *const ValueTypeBase,
                                     __size_: 2,
@@ -12561,24 +11755,24 @@ impl BodyGen {
                             break 'switch;
                         }
                     }
-                    Self::Generate(this, element_type.Unpacked(), data);
-                    Self::Generate(this, kWasmI32.to_ValueType(), data);
+                    Self::Generate_ValueType(this, element_type.Unpacked(), data);
+                    Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
                     WasmFunctionBuilder::EmitI32Const((*this).builder_, kMaxArraySize);
                     WasmFunctionBuilder::Emit((*this).builder_, kExprI32RemS);
                     WasmFunctionBuilder::EmitWithPrefix((*this).builder_, kExprArrayNew);
                     WasmFunctionBuilder::EmitU32V_ModuleTypeIndex((*this).builder_, index);
                 }
                 kExprArrayNewFixed => {
-                    let element_count: usize = (DataRange::get_u8(data) as usize).min(DataRange::size(data));
+                    let element_count = (DataRange::get_u8(data) as usize).min(DataRange::size(data));
                     for _ in 0..element_count {
-                        Self::Generate(this, element_type.Unpacked(), data);
+                        Self::Generate_ValueType(this, element_type.Unpacked(), data);
                     }
                     WasmFunctionBuilder::EmitWithPrefix((*this).builder_, kExprArrayNewFixed);
                     WasmFunctionBuilder::EmitU32V_ModuleTypeIndex((*this).builder_, index);
                     WasmFunctionBuilder::EmitU32V((*this).builder_, element_count as u32);
                 }
                 kExprArrayNewDefault => {
-                    Self::Generate(this, kWasmI32.to_ValueType(), data);
+                    Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
                     WasmFunctionBuilder::EmitI32Const((*this).builder_, kMaxArraySize);
                     WasmFunctionBuilder::Emit((*this).builder_, kExprI32RemS);
                     WasmFunctionBuilder::EmitWithPrefix((*this).builder_, kExprArrayNewDefault);
@@ -12597,7 +11791,7 @@ impl BodyGen {
             // Map the type index to a function index.
             // TODO(14034): Consider choosing a random function from among those
             // matching the signature (including function subtyping?).
-            let mut declared_func_index: u32 = index.base.index.wrapping_sub(
+            let mut declared_func_index = index.base.index.wrapping_sub(
                 vector_ModuleTypeIndex::size((*this).arrays_)
                     .wrapping_add(vector_ModuleTypeIndex::size((*this).structs_)) as u32,
             );
@@ -12606,7 +11800,7 @@ impl BodyGen {
             for _ in 0..num_functions {
                 if sig == WasmFunctionBuilder::signature(WasmModuleBuilder::GetFunction(mbuilder, declared_func_index))
                 {
-                    let absolute_func_index: u32 =
+                    let absolute_func_index =
                         (Self::NumImportedFunctions(this) as u32).wrapping_add(declared_func_index);
                     WasmFunctionBuilder::EmitWithU32V((*this).builder_, kExprRefFunc, absolute_func_index);
                     return true;
@@ -12659,7 +11853,7 @@ impl BodyGen {
         }
         Self::Generate_Vector_const_ValueType(
             this,
-            VectorOf_vector_ValueType_ref(types).to_Vector_const_ValueType_ValueType(),
+            base_VectorOf_T_256_c0fd9::<ValueType>(types).to_Vector_const_ValueType_ValueType(),
             data,
         );
         if opcode == kExprTableSet {
@@ -12688,34 +11882,34 @@ impl BodyGen {
     }
 
     #[inline]
-    pub unsafe fn select_random_table(this: *mut Self, data: *mut DataRange) -> pair_i32_ValueType {
+    pub unsafe fn select_random_table(this: *mut Self, data: *mut DataRange) -> pair<i32, ValueType> {
         let num_tables = WasmModuleBuilder::NumTables(WasmFunctionBuilder::builder((*this).builder_));
         let index: i32 = rt::rem(DataRange::get_u8(data) as i32, num_tables);
         let address_type = Self::table_address_type(this, index);
-        pair_i32_ValueType::new_i32_ref_ValueType_ref_0(index, address_type)
+        pair::<i32, ValueType>::__Cr_new_T_T_155_a811d(index, address_type)
     }
 
     #[inline]
     pub unsafe fn table_get(this: *mut Self, type_: HeapType, data: *mut DataRange, nullable: Nullability) -> bool {
         let needed_type = ValueType::RefMaybeNull(type_, nullable);
         let table_count = WasmModuleBuilder::NumTables(WasmFunctionBuilder::builder((*this).builder_));
-        let mut table = ZoneVector_u32::new(WasmModuleBuilder::zone(WasmFunctionBuilder::builder((*this).builder_)));
+        let mut table = ZoneVector::<u32>::new(WasmModuleBuilder::zone(WasmFunctionBuilder::builder((*this).builder_)));
         for i in 0..table_count {
             if WasmModuleBuilder::GetTableType(WasmFunctionBuilder::builder((*this).builder_), i as u32)
                 .op_eq(needed_type)
             {
-                ZoneVector_u32::internal_push_back_u32_ref_631d4(&raw mut table, &mut (i as u32));
+                ZoneVector::<u32>::internal_push_back_T_ed28d(&raw mut table, &mut (i as u32));
             }
         }
-        if ZoneVector_u32::empty(&raw const table) {
+        if ZoneVector::<u32>::empty(&raw const table) {
             return false;
         }
-        let table_index = *ZoneVector_u32::op_index(
+        let table_index = *ZoneVector::<u32>::op_index(
             &raw mut table,
-            rt::rem(DataRange::get_u8(data) as i32, ZoneVector_u32::size(&raw const table) as i32) as usize,
+            rt::rem(DataRange::get_u8(data) as i32, ZoneVector::<u32>::size(&raw const table) as i32) as usize,
         ) as i32;
         let address_type = Self::table_address_type(this, table_index);
-        Self::Generate(this, address_type, data);
+        Self::Generate_ValueType(this, address_type, data);
         WasmFunctionBuilder::Emit((*this).builder_, kExprTableGet);
         WasmFunctionBuilder::EmitU32V((*this).builder_, table_index as u32);
         true
@@ -12728,8 +11922,8 @@ impl BodyGen {
     #[inline]
     pub unsafe fn table_set(this: *mut Self, data: *mut DataRange) {
         let mut parts = Self::select_random_table(this, data);
-        let table_index: *mut i32 = get_0_i32_ValueType(&raw mut parts);
-        let address_type: *mut ValueType = get_1_i32_ValueType(&raw mut parts);
+        let table_index = __Cr_get_T_610_8d36b::<i32, ValueType>(&raw mut parts);
+        let address_type = __Cr_get_T_610_04e97::<i32, ValueType>(&raw mut parts);
         {
             let mut t_2 = rt::room!([ValueType; 2]);
             rt::temp!(t_1, vector_ValueType);
@@ -12737,9 +11931,9 @@ impl BodyGen {
                 this,
                 *table_index as u32,
                 {
-                    vector_ValueType::ctor_initializer_list_ValueType(
+                    vector_ValueType::__Cr_ctor_T_494ed(
                         t_1.p(),
-                        initializer_list_ValueType {
+                        initializer_list::<ValueType> {
                             __begin_: {
                                 t_2 = [*address_type, kWasmFuncRef.base.to_ValueType()];
                                 &raw const t_2
@@ -12758,15 +11952,15 @@ impl BodyGen {
     #[inline]
     pub unsafe fn table_size(this: *mut Self, data: *mut DataRange) {
         let mut parts = Self::select_random_table(this, data);
-        let table_index: *mut i32 = get_0_i32_ValueType(&raw mut parts);
+        let table_index = __Cr_get_T_610_8d36b::<i32, ValueType>(&raw mut parts);
         Self::table_op(this, *table_index as u32, &mut rt::scoped(vector_ValueType::new()).0, data, kExprTableSize);
     }
 
     #[inline]
     pub unsafe fn table_grow(this: *mut Self, data: *mut DataRange) {
         let mut parts = Self::select_random_table(this, data);
-        let table_index: *mut i32 = get_0_i32_ValueType(&raw mut parts);
-        let address_type: *mut ValueType = get_1_i32_ValueType(&raw mut parts);
+        let table_index = __Cr_get_T_610_8d36b::<i32, ValueType>(&raw mut parts);
+        let address_type = __Cr_get_T_610_04e97::<i32, ValueType>(&raw mut parts);
         {
             let mut t_2 = rt::room!([ValueType; 2]);
             rt::temp!(t_1, vector_ValueType);
@@ -12774,9 +11968,9 @@ impl BodyGen {
                 this,
                 *table_index as u32,
                 {
-                    vector_ValueType::ctor_initializer_list_ValueType(
+                    vector_ValueType::__Cr_ctor_T_494ed(
                         t_1.p(),
-                        initializer_list_ValueType {
+                        initializer_list::<ValueType> {
                             __begin_: {
                                 t_2 = [kWasmFuncRef.base.to_ValueType(), *address_type];
                                 &raw const t_2
@@ -12795,8 +11989,8 @@ impl BodyGen {
     #[inline]
     pub unsafe fn table_fill(this: *mut Self, data: *mut DataRange) {
         let mut parts = Self::select_random_table(this, data);
-        let table_index: *mut i32 = get_0_i32_ValueType(&raw mut parts);
-        let address_type: *mut ValueType = get_1_i32_ValueType(&raw mut parts);
+        let table_index = __Cr_get_T_610_8d36b::<i32, ValueType>(&raw mut parts);
+        let address_type = __Cr_get_T_610_04e97::<i32, ValueType>(&raw mut parts);
         {
             let mut t_2 = rt::room!([ValueType; 3]);
             rt::temp!(t_1, vector_ValueType);
@@ -12804,9 +11998,9 @@ impl BodyGen {
                 this,
                 *table_index as u32,
                 {
-                    vector_ValueType::ctor_initializer_list_ValueType(
+                    vector_ValueType::__Cr_ctor_T_494ed(
                         t_1.p(),
-                        initializer_list_ValueType {
+                        initializer_list::<ValueType> {
                             __begin_: {
                                 t_2 = [*address_type, kWasmFuncRef.base.to_ValueType(), *address_type];
                                 &raw const t_2
@@ -12824,39 +12018,41 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn table_copy(this: *mut Self, data: *mut DataRange) {
-        let needed_type: ValueType =
+        let needed_type =
             (*if DataRange::get_bool(data) { kWasmFuncRef_.p() } else { kWasmExternRef_.p() }).base.to_ValueType();
         let table_count = WasmModuleBuilder::NumTables(WasmFunctionBuilder::builder((*this).builder_));
-        let mut table = ZoneVector_u32::new(WasmModuleBuilder::zone(WasmFunctionBuilder::builder((*this).builder_)));
+        let mut table = ZoneVector::<u32>::new(WasmModuleBuilder::zone(WasmFunctionBuilder::builder((*this).builder_)));
         for i in 0..table_count {
             if WasmModuleBuilder::GetTableType(WasmFunctionBuilder::builder((*this).builder_), i as u32)
                 .op_eq(needed_type)
             {
-                ZoneVector_u32::internal_push_back_u32_ref_631d4(&raw mut table, &mut (i as u32));
+                ZoneVector::<u32>::internal_push_back_T_ed28d(&raw mut table, &mut (i as u32));
             }
         }
-        if ZoneVector_u32::empty(&raw const table) {
+        if ZoneVector::<u32>::empty(&raw const table) {
             return;
         }
-        let first_index: i32 = rt::rem(DataRange::get_u8(data) as i32, ZoneVector_u32::size(&raw const table) as i32);
-        let second_index: i32 = rt::rem(DataRange::get_u8(data) as i32, ZoneVector_u32::size(&raw const table) as i32);
+        let first_index: i32 =
+            rt::rem(DataRange::get_u8(data) as i32, ZoneVector::<u32>::size(&raw const table) as i32);
+        let second_index: i32 =
+            rt::rem(DataRange::get_u8(data) as i32, ZoneVector::<u32>::size(&raw const table) as i32);
         let first_addrtype =
-            Self::table_address_type(this, *ZoneVector_u32::op_index(&raw mut table, first_index as usize) as i32);
+            Self::table_address_type(this, *ZoneVector::<u32>::op_index(&raw mut table, first_index as usize) as i32);
         let second_addrtype =
-            Self::table_address_type(this, *ZoneVector_u32::op_index(&raw mut table, second_index as usize) as i32);
+            Self::table_address_type(this, *ZoneVector::<u32>::op_index(&raw mut table, second_index as usize) as i32);
         let result_addrtype: ValueType =
             if kWasmI32.op_eq(first_addrtype) { kWasmI32.to_ValueType() } else { second_addrtype };
-        Self::Generate(this, first_addrtype, data);
-        Self::Generate(this, second_addrtype, data);
-        Self::Generate(this, result_addrtype, data);
+        Self::Generate_ValueType(this, first_addrtype, data);
+        Self::Generate_ValueType(this, second_addrtype, data);
+        Self::Generate_ValueType(this, result_addrtype, data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, kExprTableCopy);
         WasmFunctionBuilder::EmitU32V(
             (*this).builder_,
-            *ZoneVector_u32::op_index(&raw mut table, first_index as usize),
+            *ZoneVector::<u32>::op_index(&raw mut table, first_index as usize),
         );
         WasmFunctionBuilder::EmitU32V(
             (*this).builder_,
-            *ZoneVector_u32::op_index(&raw mut table, second_index as usize),
+            *ZoneVector::<u32>::op_index(&raw mut table, second_index as usize),
         );
     }
 
@@ -12866,28 +12062,30 @@ impl BodyGen {
         value_type: ValueType,
         allow_packed: bool,
         data: *mut DataRange,
-    ) -> optional_ModuleTypeIndex {
+    ) -> __Cr_optional_15d95<ModuleTypeIndex> {
         let builder = WasmFunctionBuilder::builder((*this).builder_);
-        let mut array_indices = ZoneVector_ModuleTypeIndex::new(WasmModuleBuilder::zone(builder));
-        let range_1: *const vector_ModuleTypeIndex = (*this).arrays_;
-        for i in
-            rt::values(vector_ModuleTypeIndex::begin(range_1).__i_, vector_ModuleTypeIndex::end_const(range_1).__i_)
-        {
+        let mut array_indices = ZoneVector::<ModuleTypeIndex>::new(WasmModuleBuilder::zone(builder));
+        for i in rt::values(
+            vector_ModuleTypeIndex::begin_const((*this).arrays_).__i_,
+            vector_ModuleTypeIndex::end_const((*this).arrays_).__i_,
+        ) {
             let result_type: ValueType = if allow_packed {
                 (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(builder, i)).element_type().Unpacked()
             } else {
                 (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(builder, i)).element_type()
             };
             if result_type.op_eq(value_type) {
-                ZoneVector_ModuleTypeIndex::push_back(&raw mut array_indices, &raw const i);
+                ZoneVector::<ModuleTypeIndex>::internal_push_back_T_8c5cf(&raw mut array_indices, &raw const i);
             }
         }
-        if ZoneVector_ModuleTypeIndex::empty(&raw const array_indices) {
-            return optional_ModuleTypeIndex::new(nullopt);
+        if ZoneVector::<ModuleTypeIndex>::empty(&raw const array_indices) {
+            return __Cr_optional_15d95::<ModuleTypeIndex>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        let index: i32 =
-            rt::rem(DataRange::get_u8(data) as i32, ZoneVector_ModuleTypeIndex::size(&raw const array_indices) as i32);
-        optional_ModuleTypeIndex::new_ModuleTypeIndex_ref_0(*ZoneVector_ModuleTypeIndex::op_index(
+        let index: i32 = rt::rem(
+            DataRange::get_u8(data) as i32,
+            ZoneVector::<ModuleTypeIndex>::size(&raw const array_indices) as i32,
+        );
+        __Cr_optional_15d95::<ModuleTypeIndex>::__Cr_new_T_389_124fd(*ZoneVector::<ModuleTypeIndex>::op_index(
             &raw mut array_indices,
             index as usize,
         ))
@@ -12897,22 +12095,22 @@ impl BodyGen {
     pub unsafe fn array_get_helper(this: *mut Self, value_type: ValueType, data: *mut DataRange) -> bool {
         let builder = WasmFunctionBuilder::builder((*this).builder_);
         let mut matching_array = Self::find_suitable_array(this, value_type, true, data);
-        if !matching_array.to_bool() {
+        if !matching_array.__Cr_to_bool_const_b2e93() {
             return false;
         }
-        let array_index = *optional_ModuleTypeIndex::op_deref(&raw mut matching_array);
+        let array_index = *__Cr_optional_15d95::<ModuleTypeIndex>::__Cr_op_deref_67575(&raw mut matching_array);
         Self::GenerateRef_HeapType(
             this,
             HeapType::Index(
                 array_index,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kArray,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         if (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(builder, array_index)).element_type().base.is_packed() {
             WasmFunctionBuilder::EmitWithPrefix(
                 (*this).builder_,
@@ -12929,7 +12127,7 @@ impl BodyGen {
     pub unsafe fn array_get_3(this: *mut Self, data: *mut DataRange) {
         let got_array_value = Self::array_get_helper(this, ValueType::Primitive(3), data);
         if !got_array_value {
-            Self::Generate_3(this, data);
+            Self::Generate::<3>(this, data);
         }
     }
 
@@ -12937,7 +12135,7 @@ impl BodyGen {
     pub unsafe fn array_get_4(this: *mut Self, data: *mut DataRange) {
         let got_array_value = Self::array_get_helper(this, ValueType::Primitive(4), data);
         if !got_array_value {
-            Self::Generate_4(this, data);
+            Self::Generate::<4>(this, data);
         }
     }
 
@@ -12945,7 +12143,7 @@ impl BodyGen {
     pub unsafe fn array_get_1(this: *mut Self, data: *mut DataRange) {
         let got_array_value = Self::array_get_helper(this, ValueType::Primitive(1), data);
         if !got_array_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -12953,7 +12151,7 @@ impl BodyGen {
     pub unsafe fn array_get_2(this: *mut Self, data: *mut DataRange) {
         let got_array_value = Self::array_get_helper(this, ValueType::Primitive(2), data);
         if !got_array_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -12974,22 +12172,22 @@ impl BodyGen {
         }
         let builder = WasmFunctionBuilder::builder((*this).builder_);
         let mut matching_array = Self::find_suitable_array(this, value_type, true, data);
-        if !matching_array.to_bool() {
+        if !matching_array.__Cr_to_bool_const_b2e93() {
             return false;
         }
-        let array_index = *optional_ModuleTypeIndex::op_deref(&raw mut matching_array);
+        let array_index = *__Cr_optional_15d95::<ModuleTypeIndex>::__Cr_op_deref_67575(&raw mut matching_array);
         Self::GenerateRef_HeapType(
             this,
             HeapType::Index(
                 array_index,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kArray,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         if (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(builder, array_index)).element_type().base.is_packed() {
             WasmFunctionBuilder::EmitWithPrefix(
                 (*this).builder_,
@@ -13036,25 +12234,25 @@ impl BodyGen {
             return false;
         }
         let mut matching_array = Self::find_suitable_array(this, value_type, false, data);
-        if !matching_array.to_bool() {
+        if !matching_array.__Cr_to_bool_const_b2e93() {
             return false;
         }
-        let array_index = *optional_ModuleTypeIndex::op_deref(&raw mut matching_array);
+        let array_index = *__Cr_optional_15d95::<ModuleTypeIndex>::__Cr_op_deref_67575(&raw mut matching_array);
         Self::GenerateRef_HeapType(
             this,
             HeapType::Index(
                 array_index,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kArray,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
-        Self::Generate(this, value_type, data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, value_type, data);
         if opcode == kExprArrayAtomicCompareExchange {
-            Self::Generate(this, value_type, data);
+            Self::Generate_ValueType(this, value_type, data);
         }
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, opcode);
         WasmFunctionBuilder::EmitByte(
@@ -13069,7 +12267,7 @@ impl BodyGen {
     pub unsafe fn array_atomic_rmw_op_65131_1(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::array_atomic_rmw_helper(this, 65131, ValueType::Primitive(1), data);
         if !got_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13077,7 +12275,7 @@ impl BodyGen {
     pub unsafe fn array_atomic_rmw_op_65131_2(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::array_atomic_rmw_helper(this, 65131, ValueType::Primitive(2), data);
         if !got_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13085,7 +12283,7 @@ impl BodyGen {
     pub unsafe fn array_atomic_rmw_op_65133_1(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::array_atomic_rmw_helper(this, 65133, ValueType::Primitive(1), data);
         if !got_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13093,7 +12291,7 @@ impl BodyGen {
     pub unsafe fn array_atomic_rmw_op_65133_2(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::array_atomic_rmw_helper(this, 65133, ValueType::Primitive(2), data);
         if !got_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13101,7 +12299,7 @@ impl BodyGen {
     pub unsafe fn array_atomic_rmw_op_65137_1(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::array_atomic_rmw_helper(this, 65137, ValueType::Primitive(1), data);
         if !got_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13109,7 +12307,7 @@ impl BodyGen {
     pub unsafe fn array_atomic_rmw_op_65137_2(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::array_atomic_rmw_helper(this, 65137, ValueType::Primitive(2), data);
         if !got_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13117,7 +12315,7 @@ impl BodyGen {
     pub unsafe fn array_atomic_rmw_op_65136_1(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::array_atomic_rmw_helper(this, 65136, ValueType::Primitive(1), data);
         if !got_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13125,7 +12323,7 @@ impl BodyGen {
     pub unsafe fn array_atomic_rmw_op_65136_2(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::array_atomic_rmw_helper(this, 65136, ValueType::Primitive(2), data);
         if !got_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13133,7 +12331,7 @@ impl BodyGen {
     pub unsafe fn array_atomic_rmw_op_65134_1(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::array_atomic_rmw_helper(this, 65134, ValueType::Primitive(1), data);
         if !got_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13141,7 +12339,7 @@ impl BodyGen {
     pub unsafe fn array_atomic_rmw_op_65134_2(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::array_atomic_rmw_helper(this, 65134, ValueType::Primitive(2), data);
         if !got_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13149,7 +12347,7 @@ impl BodyGen {
     pub unsafe fn array_atomic_rmw_op_65132_1(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::array_atomic_rmw_helper(this, 65132, ValueType::Primitive(1), data);
         if !got_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13157,7 +12355,7 @@ impl BodyGen {
     pub unsafe fn array_atomic_rmw_op_65132_2(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::array_atomic_rmw_helper(this, 65132, ValueType::Primitive(2), data);
         if !got_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13165,7 +12363,7 @@ impl BodyGen {
     pub unsafe fn array_atomic_rmw_op_65135_1(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::array_atomic_rmw_helper(this, 65135, ValueType::Primitive(1), data);
         if !got_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13173,7 +12371,7 @@ impl BodyGen {
     pub unsafe fn array_atomic_rmw_op_65135_2(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::array_atomic_rmw_helper(this, 65135, ValueType::Primitive(2), data);
         if !got_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13249,27 +12447,27 @@ impl BodyGen {
             this,
             HeapType::Index(
                 array_index,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kArray,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         Self::GenerateRef_HeapType(
             this,
             HeapType::Index(
                 array_index,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kArray,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, kExprArrayCopy);
         WasmFunctionBuilder::EmitU32V_ModuleTypeIndex((*this).builder_, array_index);
         WasmFunctionBuilder::EmitU32V_ModuleTypeIndex((*this).builder_, array_index);
@@ -13281,7 +12479,7 @@ impl BodyGen {
             (*this).arrays_,
             rt::rem(DataRange::get_u8(data) as usize, vector_ModuleTypeIndex::size((*this).arrays_)),
         );
-        let element_type: ValueType = (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(
+        let element_type = (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(
             WasmFunctionBuilder::builder((*this).builder_),
             array_index,
         ))
@@ -13291,16 +12489,16 @@ impl BodyGen {
             this,
             HeapType::Index(
                 array_index,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kArray,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
-        Self::Generate(this, element_type, data);
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, element_type, data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, kExprArrayFill);
         WasmFunctionBuilder::EmitU32V_ModuleTypeIndex((*this).builder_, array_index);
     }
@@ -13315,7 +12513,7 @@ impl BodyGen {
             WasmFunctionBuilder::builder((*this).builder_),
             array_index,
         );
-        let element_type: ValueType = (*array_type).element_type().Unpacked();
+        let element_type = (*array_type).element_type().Unpacked();
         if element_type.base.is_ref() {
             return;
         }
@@ -13329,11 +12527,11 @@ impl BodyGen {
         // Generate array, index, data_offset, length.
         Self::Generate_initializer_list_ValueTypeBase(
             this,
-            initializer_list_ValueTypeBase {
+            initializer_list::<ValueTypeBase> {
                 __begin_: &[
                     ValueType::RefNull_ModuleTypeIndex(
                         array_index,
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                         ref_type_kind::kArray,
                     )
                     .base,
@@ -13360,7 +12558,7 @@ impl BodyGen {
             WasmFunctionBuilder::builder((*this).builder_),
             array_index,
         );
-        let element_type: ValueType = (*array_type).element_type().Unpacked();
+        let element_type = (*array_type).element_type().Unpacked();
         // This is more restrictive than it has to be.
         // TODO(14034): Also support nonnullable and non-index reference
         // types.
@@ -13375,11 +12573,11 @@ impl BodyGen {
         // that the numbers are in range.
         Self::Generate_initializer_list_ValueTypeBase(
             this,
-            initializer_list_ValueTypeBase {
+            initializer_list::<ValueTypeBase> {
                 __begin_: &[
                     ValueType::RefNull_ModuleTypeIndex(
                         array_index,
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                         ref_type_kind::kArray,
                     )
                     .base,
@@ -13400,37 +12598,39 @@ impl BodyGen {
     #[inline]
     pub unsafe fn array_set(this: *mut Self, data: *mut DataRange) {
         let builder = WasmFunctionBuilder::builder((*this).builder_);
-        let mut array_indices = ZoneVector_ModuleTypeIndex::new(WasmModuleBuilder::zone(builder));
-        let range_1: *const vector_ModuleTypeIndex = (*this).arrays_;
-        for i in
-            rt::values(vector_ModuleTypeIndex::begin(range_1).__i_, vector_ModuleTypeIndex::end_const(range_1).__i_)
-        {
+        let mut array_indices = ZoneVector::<ModuleTypeIndex>::new(WasmModuleBuilder::zone(builder));
+        for i in rt::values(
+            vector_ModuleTypeIndex::begin_const((*this).arrays_).__i_,
+            vector_ModuleTypeIndex::end_const((*this).arrays_).__i_,
+        ) {
             if (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(builder, i)).base.mutability() {
-                ZoneVector_ModuleTypeIndex::push_back(&raw mut array_indices, &raw const i);
+                ZoneVector::<ModuleTypeIndex>::internal_push_back_T_8c5cf(&raw mut array_indices, &raw const i);
             }
         }
-        if ZoneVector_ModuleTypeIndex::empty(&raw const array_indices) {
+        if ZoneVector::<ModuleTypeIndex>::empty(&raw const array_indices) {
             return;
         }
-        let index: i32 =
-            rt::rem(DataRange::get_u8(data) as i32, ZoneVector_ModuleTypeIndex::size(&raw const array_indices) as i32);
+        let index: i32 = rt::rem(
+            DataRange::get_u8(data) as i32,
+            ZoneVector::<ModuleTypeIndex>::size(&raw const array_indices) as i32,
+        );
         Self::GenerateRef_HeapType(
             this,
             HeapType::Index(
-                *ZoneVector_ModuleTypeIndex::op_index(&raw mut array_indices, index as usize),
-                SharedFlag::base_new_bool_ref_758fd(false),
+                *ZoneVector::<ModuleTypeIndex>::op_index(&raw mut array_indices, index as usize),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kArray,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
-        Self::Generate(
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(
             this,
             (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(
                 builder,
-                *ZoneVector_ModuleTypeIndex::op_index(&raw mut array_indices, index as usize),
+                *ZoneVector::<ModuleTypeIndex>::op_index(&raw mut array_indices, index as usize),
             ))
             .element_type()
             .Unpacked(),
@@ -13439,7 +12639,7 @@ impl BodyGen {
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, kExprArraySet);
         WasmFunctionBuilder::EmitU32V_ModuleTypeIndex(
             (*this).builder_,
-            *ZoneVector_ModuleTypeIndex::op_index(&raw mut array_indices, index as usize),
+            *ZoneVector::<ModuleTypeIndex>::op_index(&raw mut array_indices, index as usize),
         );
     }
 
@@ -13449,49 +12649,54 @@ impl BodyGen {
             return;
         }
         let builder = WasmFunctionBuilder::builder((*this).builder_);
-        let mut array_indices = ZoneVector_ModuleTypeIndex::new(WasmModuleBuilder::zone(builder));
-        let range_1: *const vector_ModuleTypeIndex = (*this).arrays_;
-        for i in
-            rt::values(vector_ModuleTypeIndex::begin(range_1).__i_, vector_ModuleTypeIndex::end_const(range_1).__i_)
-        {
+        let mut array_indices = ZoneVector::<ModuleTypeIndex>::new(WasmModuleBuilder::zone(builder));
+        for i in rt::values(
+            vector_ModuleTypeIndex::begin_const((*this).arrays_).__i_,
+            vector_ModuleTypeIndex::end_const((*this).arrays_).__i_,
+        ) {
             let type_ = WasmModuleBuilder::GetArrayType_ModuleTypeIndex(builder, i);
-            let element_type: ValueType = (*type_).element_type();
+            let element_type = (*type_).element_type();
             if (*type_).base.mutability() {
                 match element_type.base.kind() {
                     kI8 | kI16 | kI32 | kI64 => {
-                        ZoneVector_ModuleTypeIndex::push_back(&raw mut array_indices, &raw const i);
+                        ZoneVector::<ModuleTypeIndex>::internal_push_back_T_8c5cf(&raw mut array_indices, &raw const i);
                     }
                     kRef | kRefNull => {
                         if Self::top_type(this, element_type.heap_type()).op_eq(kWasmAnyRef.to_HeapType()) {
-                            ZoneVector_ModuleTypeIndex::push_back(&raw mut array_indices, &raw const i);
+                            ZoneVector::<ModuleTypeIndex>::internal_push_back_T_8c5cf(
+                                &raw mut array_indices,
+                                &raw const i,
+                            );
                         }
                     }
                     _ => {}
                 }
             }
         }
-        if ZoneVector_ModuleTypeIndex::empty(&raw const array_indices) {
+        if ZoneVector::<ModuleTypeIndex>::empty(&raw const array_indices) {
             return;
         }
-        let index: i32 =
-            rt::rem(DataRange::get_u8(data) as i32, ZoneVector_ModuleTypeIndex::size(&raw const array_indices) as i32);
+        let index: i32 = rt::rem(
+            DataRange::get_u8(data) as i32,
+            ZoneVector::<ModuleTypeIndex>::size(&raw const array_indices) as i32,
+        );
         Self::GenerateRef_HeapType(
             this,
             HeapType::Index(
-                *ZoneVector_ModuleTypeIndex::op_index(&raw mut array_indices, index as usize),
-                SharedFlag::base_new_bool_ref_758fd(false),
+                *ZoneVector::<ModuleTypeIndex>::op_index(&raw mut array_indices, index as usize),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kArray,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
-        Self::Generate(
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(
             this,
             (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(
                 builder,
-                *ZoneVector_ModuleTypeIndex::op_index(&raw mut array_indices, index as usize),
+                *ZoneVector::<ModuleTypeIndex>::op_index(&raw mut array_indices, index as usize),
             ))
             .element_type()
             .Unpacked(),
@@ -13504,7 +12709,7 @@ impl BodyGen {
         );
         WasmFunctionBuilder::EmitU32V_ModuleTypeIndex(
             (*this).builder_,
-            *ZoneVector_ModuleTypeIndex::op_index(&raw mut array_indices, index as usize),
+            *ZoneVector::<ModuleTypeIndex>::op_index(&raw mut array_indices, index as usize),
         );
     }
 
@@ -13517,10 +12722,10 @@ impl BodyGen {
     ) -> optional_pair_ModuleTypeIndex_u32 {
         let builder = WasmFunctionBuilder::builder((*this).builder_);
         let mut matching_fields = ZoneVector_pair_ModuleTypeIndex_u32::new(WasmModuleBuilder::zone(builder));
-        let range_1: *const vector_ModuleTypeIndex = (*this).structs_;
-        for mut i in
-            rt::values(vector_ModuleTypeIndex::begin(range_1).__i_, vector_ModuleTypeIndex::end_const(range_1).__i_)
-        {
+        for mut i in rt::values(
+            vector_ModuleTypeIndex::begin_const((*this).structs_).__i_,
+            vector_ModuleTypeIndex::end_const((*this).structs_).__i_,
+        ) {
             let struct_type = WasmModuleBuilder::GetStructType_ModuleTypeIndex(builder, i);
             let field_count = StructTypeBase::field_count(struct_type as *const StructTypeBase) as i32;
             let mut index: i32 = 0;
@@ -13545,32 +12750,34 @@ impl BodyGen {
             }
         }
         if ZoneVector_pair_ModuleTypeIndex_u32::empty(&raw const matching_fields) {
-            return optional_pair_ModuleTypeIndex_u32::new(nullopt);
+            return optional_pair_ModuleTypeIndex_u32::__Cr_new_nullopt_t_5c5bd(nullopt);
         }
         let mut index: i32 = rt::rem(
             DataRange::get_u8(data) as i32,
             ZoneVector_pair_ModuleTypeIndex_u32::size(&raw const matching_fields) as i32,
         );
-        optional_pair_ModuleTypeIndex_u32::new_pair_ModuleTypeIndex_u32_ref_0(
-            *ZoneVector_pair_ModuleTypeIndex_u32::op_index(&raw mut matching_fields, index as usize),
-        )
+        optional_pair_ModuleTypeIndex_u32::__Cr_new_T_389_979e9(*ZoneVector_pair_ModuleTypeIndex_u32::op_index(
+            &raw mut matching_fields,
+            index as usize,
+        ))
     }
 
     #[inline]
     pub unsafe fn struct_get_helper(this: *mut Self, value_type: ValueType, data: *mut DataRange) -> bool {
         let builder = WasmFunctionBuilder::builder((*this).builder_);
         let mut field = Self::find_suitable_struct_and_field(this, value_type, false, data);
-        if !field.to_bool() {
+        if !field.__Cr_to_bool_const_d0cc5() {
             return false;
         }
-        let parts: *const pair_ModuleTypeIndex_u32 = optional_pair_ModuleTypeIndex_u32::op_deref(&raw mut field);
-        let struct_index: *const ModuleTypeIndex = get_0_ModuleTypeIndex_u32(parts);
-        let field_index: *const u32 = get_1_ModuleTypeIndex_u32(parts);
+        let parts =
+            optional_pair_ModuleTypeIndex_u32::__Cr_op_deref_6bdcb(&raw mut field) as *const pair<ModuleTypeIndex, u32>;
+        let struct_index = __Cr_get_T_604_b0417::<ModuleTypeIndex, u32>(parts);
+        let field_index = __Cr_get_T_604_94f2d::<ModuleTypeIndex, u32>(parts);
         Self::GenerateRef_HeapType(
             this,
             HeapType::Index(
                 *struct_index,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kStruct,
                 kAnySubtype,
             ),
@@ -13597,7 +12804,7 @@ impl BodyGen {
     pub unsafe fn struct_get_3(this: *mut Self, data: *mut DataRange) {
         let got_struct_value = Self::struct_get_helper(this, ValueType::Primitive(3), data);
         if !got_struct_value {
-            Self::Generate_3(this, data);
+            Self::Generate::<3>(this, data);
         }
     }
 
@@ -13605,7 +12812,7 @@ impl BodyGen {
     pub unsafe fn struct_get_4(this: *mut Self, data: *mut DataRange) {
         let got_struct_value = Self::struct_get_helper(this, ValueType::Primitive(4), data);
         if !got_struct_value {
-            Self::Generate_4(this, data);
+            Self::Generate::<4>(this, data);
         }
     }
 
@@ -13613,7 +12820,7 @@ impl BodyGen {
     pub unsafe fn struct_get_1(this: *mut Self, data: *mut DataRange) {
         let got_struct_value = Self::struct_get_helper(this, ValueType::Primitive(1), data);
         if !got_struct_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13621,7 +12828,7 @@ impl BodyGen {
     pub unsafe fn struct_get_2(this: *mut Self, data: *mut DataRange) {
         let got_struct_value = Self::struct_get_helper(this, ValueType::Primitive(2), data);
         if !got_struct_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13647,17 +12854,18 @@ impl BodyGen {
         }
         let builder = WasmFunctionBuilder::builder((*this).builder_);
         let mut field = Self::find_suitable_struct_and_field(this, value_type, false, data);
-        if !field.to_bool() {
+        if !field.__Cr_to_bool_const_d0cc5() {
             return false;
         }
-        let parts: *const pair_ModuleTypeIndex_u32 = optional_pair_ModuleTypeIndex_u32::op_deref(&raw mut field);
-        let struct_index: *const ModuleTypeIndex = get_0_ModuleTypeIndex_u32(parts);
-        let field_index: *const u32 = get_1_ModuleTypeIndex_u32(parts);
+        let parts =
+            optional_pair_ModuleTypeIndex_u32::__Cr_op_deref_6bdcb(&raw mut field) as *const pair<ModuleTypeIndex, u32>;
+        let struct_index = __Cr_get_T_604_b0417::<ModuleTypeIndex, u32>(parts);
+        let field_index = __Cr_get_T_604_94f2d::<ModuleTypeIndex, u32>(parts);
         Self::GenerateRef_HeapType(
             this,
             HeapType::Index(
                 *struct_index,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kStruct,
                 kAnySubtype,
             ),
@@ -13688,7 +12896,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_get_1(this: *mut Self, data: *mut DataRange) {
         let got_struct_value = Self::struct_atomic_get_helper(this, ValueType::Primitive(1), data);
         if !got_struct_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13696,7 +12904,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_get_2(this: *mut Self, data: *mut DataRange) {
         let got_struct_value = Self::struct_atomic_get_helper(this, ValueType::Primitive(2), data);
         if !got_struct_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13730,26 +12938,27 @@ impl BodyGen {
             return false;
         }
         let mut field = Self::find_suitable_struct_and_field(this, value_type, true, data);
-        if !field.to_bool() {
+        if !field.__Cr_to_bool_const_d0cc5() {
             return false;
         }
-        let parts: *const pair_ModuleTypeIndex_u32 = optional_pair_ModuleTypeIndex_u32::op_deref(&raw mut field);
-        let struct_index: *const ModuleTypeIndex = get_0_ModuleTypeIndex_u32(parts);
-        let field_index: *const u32 = get_1_ModuleTypeIndex_u32(parts);
+        let parts =
+            optional_pair_ModuleTypeIndex_u32::__Cr_op_deref_6bdcb(&raw mut field) as *const pair<ModuleTypeIndex, u32>;
+        let struct_index = __Cr_get_T_604_b0417::<ModuleTypeIndex, u32>(parts);
+        let field_index = __Cr_get_T_604_94f2d::<ModuleTypeIndex, u32>(parts);
         Self::GenerateRef_HeapType(
             this,
             HeapType::Index(
                 *struct_index,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kStruct,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, value_type, data);
+        Self::Generate_ValueType(this, value_type, data);
         if opcode == kExprStructAtomicCompareExchange {
-            Self::Generate(this, value_type, data);
+            Self::Generate_ValueType(this, value_type, data);
         }
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, opcode);
         WasmFunctionBuilder::EmitByte(
@@ -13765,7 +12974,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_rmw_op_65120_1(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::struct_atomic_rmw_helper(this, 65120, ValueType::Primitive(1), data);
         if !got_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13773,7 +12982,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_rmw_op_65120_2(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::struct_atomic_rmw_helper(this, 65120, ValueType::Primitive(2), data);
         if !got_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13781,7 +12990,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_rmw_op_65122_1(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::struct_atomic_rmw_helper(this, 65122, ValueType::Primitive(1), data);
         if !got_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13789,7 +12998,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_rmw_op_65122_2(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::struct_atomic_rmw_helper(this, 65122, ValueType::Primitive(2), data);
         if !got_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13797,7 +13006,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_rmw_op_65126_1(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::struct_atomic_rmw_helper(this, 65126, ValueType::Primitive(1), data);
         if !got_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13805,7 +13014,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_rmw_op_65126_2(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::struct_atomic_rmw_helper(this, 65126, ValueType::Primitive(2), data);
         if !got_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13813,7 +13022,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_rmw_op_65125_1(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::struct_atomic_rmw_helper(this, 65125, ValueType::Primitive(1), data);
         if !got_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13821,7 +13030,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_rmw_op_65125_2(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::struct_atomic_rmw_helper(this, 65125, ValueType::Primitive(2), data);
         if !got_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13829,7 +13038,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_rmw_op_65123_1(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::struct_atomic_rmw_helper(this, 65123, ValueType::Primitive(1), data);
         if !got_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13837,7 +13046,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_rmw_op_65123_2(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::struct_atomic_rmw_helper(this, 65123, ValueType::Primitive(2), data);
         if !got_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13845,7 +13054,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_rmw_op_65121_1(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::struct_atomic_rmw_helper(this, 65121, ValueType::Primitive(1), data);
         if !got_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13853,7 +13062,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_rmw_op_65121_2(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::struct_atomic_rmw_helper(this, 65121, ValueType::Primitive(2), data);
         if !got_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13861,7 +13070,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_rmw_op_65124_1(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::struct_atomic_rmw_helper(this, 65124, ValueType::Primitive(1), data);
         if !got_value {
-            Self::Generate_1(this, data);
+            Self::Generate::<1>(this, data);
         }
     }
 
@@ -13869,7 +13078,7 @@ impl BodyGen {
     pub unsafe fn struct_atomic_rmw_op_65124_2(this: *mut Self, data: *mut DataRange) {
         let got_value = Self::struct_atomic_rmw_helper(this, 65124, ValueType::Primitive(2), data);
         if !got_value {
-            Self::Generate_2(this, data);
+            Self::Generate::<2>(this, data);
         }
     }
 
@@ -13949,10 +13158,10 @@ impl BodyGen {
         }
         let input_type = Self::top_type(this, type_);
         Self::GenerateRef_HeapType(this, input_type, data, kNullable);
-        let desc_type: HeapType = HeapType::Index(
+        let desc_type = HeapType::Index(
             (*WasmModuleBuilder::GetType_Unsafe(WasmFunctionBuilder::builder((*this).builder_), type_.ref_index()))
                 .descriptor,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             ref_type_kind::kStruct,
             kAnySubtype,
         )
@@ -13972,14 +13181,15 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn ref_get_desc(this: *mut Self, type_: HeapType, data: *mut DataRange, nullable: Nullability) -> bool {
-        let target_def: *const TypeDefinition =
-            WasmModuleBuilder::GetType_Unsafe(WasmFunctionBuilder::builder((*this).builder_), type_.ref_index());
+        let target_def =
+            WasmModuleBuilder::GetType_Unsafe(WasmFunctionBuilder::builder((*this).builder_), type_.ref_index())
+                as *const TypeDefinition;
         if !TypeDefinition::is_descriptor(target_def) {
             return false;
         }
-        let source: HeapType = HeapType::Index(
+        let source = HeapType::Index(
             (*target_def).describes,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             ref_type_kind::kStruct,
             kAnySubtype,
         )
@@ -14011,9 +13221,9 @@ impl BodyGen {
                 if WasmModuleBuilder::GetSuperType(WasmFunctionBuilder::builder((*this).builder_), i)
                     .op_eq(type_.ref_index())
                 {
-                    vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_96272(
+                    vector_ModuleTypeIndex::__Cr_push_back_T_780bf(
                         &raw mut subtypes,
-                        &mut ModuleTypeIndex { base: TypeIndex { index: i } },
+                        ModuleTypeIndex { base: TypeIndex { index: i } },
                     );
                 }
             }
@@ -14025,7 +13235,7 @@ impl BodyGen {
                     &raw mut subtypes,
                     rt::rem(DataRange::get_u8(data) as usize, vector_ModuleTypeIndex::size(&raw const subtypes)),
                 ),
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 type_.base.ref_type_kind(),
                 kAnySubtype,
             );
@@ -14041,7 +13251,7 @@ impl BodyGen {
                 if choice < vector_ModuleTypeIndex::size((*this).arrays_) {
                     return HeapType::Index(
                         *vector_ModuleTypeIndex::op_index_const((*this).arrays_, choice),
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                         ref_type_kind::kArray,
                         kAnySubtype,
                     );
@@ -14050,7 +13260,7 @@ impl BodyGen {
                 if choice < vector_ModuleTypeIndex::size((*this).structs_) {
                     return HeapType::Index(
                         *vector_ModuleTypeIndex::op_index_const((*this).structs_, choice),
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                         ref_type_kind::kStruct,
                         kAnySubtype,
                     );
@@ -14058,7 +13268,7 @@ impl BodyGen {
                 choice = choice.wrapping_sub(vector_ModuleTypeIndex::size((*this).structs_));
                 return HeapType::Generic(
                     *(BodyGen_choose_sub_type_generic_types_2417.p() as *const GenericKind).add(choice),
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 );
             }
             generic_kind::kEq => {
@@ -14071,7 +13281,7 @@ impl BodyGen {
                 if choice < vector_ModuleTypeIndex::size((*this).arrays_) {
                     return HeapType::Index(
                         *vector_ModuleTypeIndex::op_index_const((*this).arrays_, choice),
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                         ref_type_kind::kArray,
                         kAnySubtype,
                     );
@@ -14080,7 +13290,7 @@ impl BodyGen {
                 if choice < vector_ModuleTypeIndex::size((*this).structs_) {
                     return HeapType::Index(
                         *vector_ModuleTypeIndex::op_index_const((*this).structs_, choice),
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                         ref_type_kind::kStruct,
                         kAnySubtype,
                     );
@@ -14088,7 +13298,7 @@ impl BodyGen {
                 choice = choice.wrapping_sub(vector_ModuleTypeIndex::size((*this).structs_));
                 return HeapType::Generic(
                     *(BodyGen_choose_sub_type_generic_types_2438.p() as *const GenericKind).add(choice),
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 );
             }
             generic_kind::kStruct => {
@@ -14099,12 +13309,12 @@ impl BodyGen {
                     HeapType::Generic(
                         *(BodyGen_choose_sub_type_generic_types_2459.p() as *const GenericKind)
                             .add(choice.wrapping_sub(type_count)),
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     )
                 } else {
                     HeapType::Index(
                         *vector_ModuleTypeIndex::op_index_const((*this).structs_, choice),
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                         ref_type_kind::kStruct,
                         kAnySubtype,
                     )
@@ -14118,12 +13328,12 @@ impl BodyGen {
                     HeapType::Generic(
                         *(BodyGen_choose_sub_type_generic_types_2473.p() as *const GenericKind)
                             .add(choice.wrapping_sub(type_count)),
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     )
                 } else {
                     HeapType::Index(
                         *vector_ModuleTypeIndex::op_index_const((*this).arrays_, choice),
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                         ref_type_kind::kArray,
                         kAnySubtype,
                     )
@@ -14137,12 +13347,12 @@ impl BodyGen {
                     HeapType::Generic(
                         *(BodyGen_choose_sub_type_generic_types_2487.p() as *const GenericKind)
                             .add(choice.wrapping_sub(type_count)),
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     )
                 } else {
                     HeapType::Index(
                         *vector_ModuleTypeIndex::op_index_const((*this).functions_, choice),
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                         ref_type_kind::kFunction,
                         kAnySubtype,
                     )
@@ -14152,7 +13362,7 @@ impl BodyGen {
                 // About 10% of chosen subtypes will be kNoExtern.
                 return HeapType::Generic(
                     if DataRange::get_u8(data) > 25 { generic_kind::kExtern } else { generic_kind::kNoExtern },
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 );
             }
             generic_kind::kVoid
@@ -14210,10 +13420,10 @@ impl BodyGen {
     pub unsafe fn br_on_cast(this: *mut Self, type_: HeapType, data: *mut DataRange, nullable: Nullability) -> bool {
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, vector_vector_ValueType::size(&raw const (*this).blocks_)) as u32;
-        let block_index: u32 = (vector_vector_ValueType::size(&raw const (*this).blocks_) as u32)
+        let block_index = (vector_vector_ValueType::size(&raw const (*this).blocks_) as u32)
             .wrapping_sub(1)
             .wrapping_sub(target_block);
-        let break_types = VectorOf_vector_ValueType_ref(vector_vector_ValueType::op_index(
+        let break_types = base_VectorOf_T_256_c0fd9::<ValueType>(vector_vector_ValueType::op_index(
             &raw mut (*this).blocks_,
             target_block as usize,
         ));
@@ -14230,15 +13440,15 @@ impl BodyGen {
             data,
         );
         let config = DataRange::get_u8(data);
-        let br_on_success: bool = (config & 1) != 0;
-        let use_descriptor: bool = (config & 2) != 0;
-        let source_is_nullable: bool = (config & 4) != 0;
-        let mut target_is_nullable: bool = (config & 8) != 0;
+        let br_on_success = (config & 1) != 0;
+        let use_descriptor = (config & 2) != 0;
+        let source_is_nullable = (config & 4) != 0;
+        let mut target_is_nullable = (config & 8) != 0;
         rt::local!(fallthrough_types, SmallVector_ValueType_32);
-        SmallVector_ValueType_32::ctor_span_const_ValueType(
+        SmallVector_ValueType_32::base_ctor_T_T_5ce51::<{ base_kInlineSize_ac348 }>(
             fallthrough_types,
-            span_const_ValueType::new_Vector_ValueType_ref(break_types),
-            rt::zeroed!(allocator_ValueType),
+            __Cr_span_af3c9::<ValueType, *const ValueType>::__Cr_new_T_465_db797(break_types),
+            rt::zeroed!(allocator<ValueType>),
         );
         let _fallthrough_types = rt::guard(fallthrough_types);
         let mut opcode: WasmOpcode;
@@ -14265,14 +13475,14 @@ impl BodyGen {
         }
         Self::GenerateRef_HeapType(this, source_type, data, if source_is_nullable { kNullable } else { kNonNullable });
         if use_descriptor && target_type.base.has_index() {
-            let target_type_def: *const TypeDefinition = WasmModuleBuilder::GetType_Unsafe(
+            let target_type_def = WasmModuleBuilder::GetType_Unsafe(
                 WasmFunctionBuilder::builder((*this).builder_),
                 target_type.ref_index(),
-            );
+            ) as *const TypeDefinition;
             if TypeDefinition::has_descriptor(target_type_def) {
-                let desc_type: HeapType = HeapType::Index(
+                let desc_type = HeapType::Index(
                     (*target_type_def).descriptor,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     ref_type_kind::kStruct,
                     kAnySubtype,
                 )
@@ -14289,15 +13499,15 @@ impl BodyGen {
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, opcode);
         WasmFunctionBuilder::EmitU32V(
             (*this).builder_,
-            (source_is_nullable as i32).wrapping_add((target_is_nullable as i32) << 1) as u32,
+            (source_is_nullable as u32).wrapping_add((target_is_nullable as u32) << 1),
         );
         WasmFunctionBuilder::EmitU32V((*this).builder_, block_index);
         WasmFunctionBuilder::EmitHeapType((*this).builder_, source_type);
         WasmFunctionBuilder::EmitHeapType((*this).builder_, target_type);
         Self::ConsumeAndGenerate(
             this,
-            VectorOf_SmallVector_ValueType_32_ref(fallthrough_types).to_Vector_const_ValueType_ValueType(),
-            Vector_const_ValueType::new(),
+            base_VectorOf_T_256_5c07f::<ValueType, 32, 128>(fallthrough_types).to_Vector_const_ValueType_ValueType(),
+            base_Vector_d161b::<ValueType>::new(),
             data,
         );
         // Generate the actually desired ref type.
@@ -14355,33 +13565,33 @@ impl BodyGen {
             rt::rem(DataRange::get_u8(data) as usize, vector_ModuleTypeIndex::size((*this).structs_)),
         );
         let struct_type = WasmModuleBuilder::GetStructType_ModuleTypeIndex(builder, struct_index);
-        let mut field_indices = ZoneVector_u32::new(WasmModuleBuilder::zone(builder));
+        let mut field_indices = ZoneVector::<u32>::new(WasmModuleBuilder::zone(builder));
         let mut i: u32 = 0;
         while i < StructTypeBase::field_count(struct_type as *const StructTypeBase) {
             if StructTypeBase::mutability(struct_type as *const StructTypeBase, i) {
-                ZoneVector_u32::internal_push_back_u32_ref_74487(&raw mut field_indices, &raw const i);
+                ZoneVector::<u32>::internal_push_back_T_8c5cf(&raw mut field_indices, &raw const i);
             }
             i = i.wrapping_add(1);
         }
-        if ZoneVector_u32::empty(&raw const field_indices) {
+        if ZoneVector::<u32>::empty(&raw const field_indices) {
             return;
         }
-        let field_index = *ZoneVector_u32::op_index(
+        let field_index = *ZoneVector::<u32>::op_index(
             &raw mut field_indices,
-            rt::rem(DataRange::get_u8(data) as usize, ZoneVector_u32::size(&raw const field_indices)),
+            rt::rem(DataRange::get_u8(data) as usize, ZoneVector::<u32>::size(&raw const field_indices)),
         ) as i32;
         Self::GenerateRef_HeapType(
             this,
             HeapType::Index(
                 struct_index,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kStruct,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, StructType::field(struct_type, field_index as u32).Unpacked(), data);
+        Self::Generate_ValueType(this, StructType::field(struct_type, field_index as u32).Unpacked(), data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, kExprStructSet);
         WasmFunctionBuilder::EmitU32V_ModuleTypeIndex((*this).builder_, struct_index);
         WasmFunctionBuilder::EmitU32V((*this).builder_, field_index as u32);
@@ -14398,18 +13608,18 @@ impl BodyGen {
             rt::rem(DataRange::get_u8(data) as usize, vector_ModuleTypeIndex::size((*this).structs_)),
         );
         let struct_type = WasmModuleBuilder::GetStructType_ModuleTypeIndex(builder, struct_index);
-        let mut field_indices = ZoneVector_u32::new(WasmModuleBuilder::zone(builder));
+        let mut field_indices = ZoneVector::<u32>::new(WasmModuleBuilder::zone(builder));
         let mut i: u32 = 0;
         while i < StructTypeBase::field_count(struct_type as *const StructTypeBase) {
             if StructTypeBase::mutability(struct_type as *const StructTypeBase, i) {
                 let field_type = StructType::field(struct_type, i);
                 match field_type.base.kind() {
                     kI8 | kI16 | kI32 | kI64 => {
-                        ZoneVector_u32::internal_push_back_u32_ref_74487(&raw mut field_indices, &raw const i);
+                        ZoneVector::<u32>::internal_push_back_T_8c5cf(&raw mut field_indices, &raw const i);
                     }
                     kRef | kRefNull => {
                         if Self::top_type(this, field_type.heap_type()).op_eq(kWasmAnyRef.to_HeapType()) {
-                            ZoneVector_u32::internal_push_back_u32_ref_74487(&raw mut field_indices, &raw const i);
+                            ZoneVector::<u32>::internal_push_back_T_8c5cf(&raw mut field_indices, &raw const i);
                         }
                     }
                     _ => {}
@@ -14417,25 +13627,25 @@ impl BodyGen {
             }
             i = i.wrapping_add(1);
         }
-        if ZoneVector_u32::empty(&raw const field_indices) {
+        if ZoneVector::<u32>::empty(&raw const field_indices) {
             return;
         }
-        let field_index = *ZoneVector_u32::op_index(
+        let field_index = *ZoneVector::<u32>::op_index(
             &raw mut field_indices,
-            rt::rem(DataRange::get_u8(data) as usize, ZoneVector_u32::size(&raw const field_indices)),
+            rt::rem(DataRange::get_u8(data) as usize, ZoneVector::<u32>::size(&raw const field_indices)),
         ) as i32;
         Self::GenerateRef_HeapType(
             this,
             HeapType::Index(
                 struct_index,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kStruct,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, StructType::field(struct_type, field_index as u32).Unpacked(), data);
+        Self::Generate_ValueType(this, StructType::field(struct_type, field_index as u32).Unpacked(), data);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, kExprStructAtomicSet);
         WasmFunctionBuilder::EmitByte(
             (*this).builder_,
@@ -14454,9 +13664,9 @@ impl BodyGen {
     #[inline]
     pub unsafe fn ref_test_64276(this: *mut Self, data: *mut DataRange) {
         Self::GenerateRef_HeapType(this, kWasmAnyRef.to_HeapType(), data, kNullable);
-        let num_types: usize =
+        let num_types =
             vector_ModuleTypeIndex::size((*this).structs_).wrapping_add(vector_ModuleTypeIndex::size((*this).arrays_));
-        let num_all_types: usize = num_types.wrapping_add(size_of::<[i8; 6]>());
+        let num_all_types = num_types.wrapping_add(size_of::<[i8; 6]>());
         let mut type_choice: usize = rt::rem(DataRange::get_u8(data) as usize, num_all_types);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64276);
         if type_choice < vector_ModuleTypeIndex::size((*this).structs_) {
@@ -14477,16 +13687,16 @@ impl BodyGen {
         type_choice = type_choice.wrapping_sub(vector_ModuleTypeIndex::size((*this).arrays_));
         WasmFunctionBuilder::EmitU32V(
             (*this).builder_,
-            *(BodyGen_ref_test_64276_generic_types.p() as *const i32).add(type_choice) as u32,
+            *(BodyGen_ref_test_generic_types.p() as *const i32).add(type_choice) as u32,
         );
     }
 
     #[inline]
     pub unsafe fn ref_test_64277(this: *mut Self, data: *mut DataRange) {
         Self::GenerateRef_HeapType(this, kWasmAnyRef.to_HeapType(), data, kNullable);
-        let num_types: usize =
+        let num_types =
             vector_ModuleTypeIndex::size((*this).structs_).wrapping_add(vector_ModuleTypeIndex::size((*this).arrays_));
-        let num_all_types: usize = num_types.wrapping_add(size_of::<[i8; 6]>());
+        let num_all_types = num_types.wrapping_add(size_of::<[i8; 6]>());
         let mut type_choice: usize = rt::rem(DataRange::get_u8(data) as usize, num_all_types);
         WasmFunctionBuilder::EmitWithPrefix((*this).builder_, 64277);
         if type_choice < vector_ModuleTypeIndex::size((*this).structs_) {
@@ -14507,21 +13717,12 @@ impl BodyGen {
         type_choice = type_choice.wrapping_sub(vector_ModuleTypeIndex::size((*this).arrays_));
         WasmFunctionBuilder::EmitU32V(
             (*this).builder_,
-            *(BodyGen_ref_test_64277_generic_types.p() as *const i32).add(type_choice) as u32,
+            *(BodyGen_ref_test_generic_types.p() as *const i32).add(type_choice) as u32,
         );
     }
 }
 
-pub static BodyGen_ref_test_64276_generic_types: rt::Const<[i32; 6]> = rt::Const::new([
-    kAnyRefCode as i32,
-    kEqRefCode as i32,
-    kArrayRefCode as i32,
-    kStructRefCode as i32,
-    kNoneCode as i32,
-    kI31RefCode as i32,
-]);
-
-pub static BodyGen_ref_test_64277_generic_types: rt::Const<[i32; 6]> = rt::Const::new([
+pub static BodyGen_ref_test_generic_types: rt::Const<[i32; 6]> = rt::Const::new([
     kAnyRefCode as i32,
     kEqRefCode as i32,
     kArrayRefCode as i32,
@@ -14557,27 +13758,27 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn string_fromcharcode(this: *mut Self, data: *mut DataRange) {
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         Self::call_string_import(this, (*(*this).string_imports_).fromCharCode);
     }
 
     #[inline]
     pub unsafe fn string_fromcodepoint(this: *mut Self, data: *mut DataRange) {
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         Self::call_string_import(this, (*(*this).string_imports_).fromCodePoint);
     }
 
     #[inline]
     pub unsafe fn string_charcodeat(this: *mut Self, data: *mut DataRange) {
         Self::GenerateRef_HeapType(this, kWasmExternRef.to_HeapType(), data, kNullable);
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         Self::call_string_import(this, (*(*this).string_imports_).charCodeAt);
     }
 
     #[inline]
     pub unsafe fn string_codepointat(this: *mut Self, data: *mut DataRange) {
         Self::GenerateRef_HeapType(this, kWasmExternRef.to_HeapType(), data, kNullable);
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         Self::call_string_import(this, (*(*this).string_imports_).codePointAt);
     }
 
@@ -14597,8 +13798,8 @@ impl BodyGen {
     #[inline]
     pub unsafe fn string_substring(this: *mut Self, data: *mut DataRange) {
         Self::GenerateRef_HeapType(this, kWasmExternRef.to_HeapType(), data, kNullable);
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         Self::call_string_import(this, (*(*this).string_imports_).substring);
     }
 
@@ -14622,15 +13823,15 @@ impl BodyGen {
             this,
             HeapType::Index(
                 (*(*this).string_imports_).array_i16,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kArray,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         Self::call_string_import(this, (*(*this).string_imports_).fromCharCodeArray);
     }
 
@@ -14641,14 +13842,14 @@ impl BodyGen {
             this,
             HeapType::Index(
                 (*(*this).string_imports_).array_i16,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kArray,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         Self::call_string_import(this, (*(*this).string_imports_).intoCharCodeArray);
     }
 
@@ -14665,14 +13866,14 @@ impl BodyGen {
             this,
             HeapType::Index(
                 (*(*this).string_imports_).array_i8,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kArray,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         Self::call_string_import(this, (*(*this).string_imports_).encodeStringIntoUTF8Array);
     }
 
@@ -14688,191 +13889,41 @@ impl BodyGen {
             this,
             HeapType::Index(
                 (*(*this).string_imports_).array_i8,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kArray,
                 kAnySubtype,
             ),
             data,
             kNullable,
         );
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
-        Self::Generate(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
+        Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         Self::call_string_import(this, (*(*this).string_imports_).decodeStringFromUTF8Array);
     }
 
     #[inline]
     pub unsafe fn GenerateOneOf_array_member_233(
         this: *mut Self,
-        alternatives: *const array_member_233,
+        alternatives: *const __Cr_array_b7f31<rt::MemberFn, 233>,
         data: *mut DataRange,
     ) {
         let which = DataRange::get_u8(data);
-        let alternate =
-            *array_member_233::op_index(alternatives, rt::rem(which as usize, array_member_233::size(alternatives)));
+        let alternate = *__Cr_array_b7f31::<rt::MemberFn, 233>::op_index_const(
+            alternatives,
+            rt::rem(which as usize, __Cr_array_b7f31::<rt::MemberFn, 233>::__Cr_size_const_4e757(alternatives)),
+        );
         alternate.get::<unsafe fn(*mut Self, *mut DataRange), _>(this)(alternate.adjust(this), data);
     }
 
     #[inline]
     pub unsafe fn GenerateOneOf_Vector_const_member(
         this: *mut Self,
-        alternatives: *const Vector_const_member,
+        alternatives: *const base_Vector_d161b<rt::MemberFn>,
         data: *mut DataRange,
     ) {
         let which = DataRange::get_u8(data);
         let alternate = *(*alternatives).op_index(rt::rem(which as usize, (*alternatives).size()));
         alternate.get::<unsafe fn(*mut Self, *mut DataRange), _>(this)(alternate.adjust(this), data);
-    }
-
-    #[inline]
-    pub unsafe fn GenerateOneOf_108_14_32(
-        this: *mut Self,
-        alternatives_per_option: *const GeneratorAlternativesPerOption_108_14_32,
-        data: *mut DataRange,
-    ) {
-        Self::GenerateOneOf_Vector_const_member(
-            this,
-            &GeneratorAlternativesPerOption_108_14_32::GetAlternatives(alternatives_per_option, (*this).options_),
-            data,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GenerateOneOf_42_1_2(
-        this: *mut Self,
-        alternatives_per_option: *const GeneratorAlternativesPerOption_42_1_2,
-        data: *mut DataRange,
-    ) {
-        Self::GenerateOneOf_Vector_const_member(
-            this,
-            &GeneratorAlternativesPerOption_42_1_2::GetAlternatives(alternatives_per_option, (*this).options_),
-            data,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GenerateOneOf_43_5_8(
-        this: *mut Self,
-        alternatives_per_option: *const GeneratorAlternativesPerOption_43_5_8,
-        data: *mut DataRange,
-    ) {
-        Self::GenerateOneOf_Vector_const_member(
-            this,
-            &GeneratorAlternativesPerOption_43_5_8::GetAlternatives(alternatives_per_option, (*this).options_),
-            data,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GenerateOneOf_94_1_17(
-        this: *mut Self,
-        alternatives_per_option: *const GeneratorAlternativesPerOption_94_1_17,
-        data: *mut DataRange,
-    ) {
-        Self::GenerateOneOf_Vector_const_member(
-            this,
-            &GeneratorAlternativesPerOption_94_1_17::GetAlternatives(alternatives_per_option, (*this).options_),
-            data,
-        );
-    }
-
-    // Returns true if it had successfully generated a randomly chosen expression
-    // from the `alternatives`.
-    #[inline]
-    pub unsafe fn GenerateOneOf_array_member_12(
-        this: *mut Self,
-        alternatives: *const array_member_12,
-        type_: HeapType,
-        data: *mut DataRange,
-        nullability: Nullability,
-    ) -> bool {
-        let index: usize =
-            rt::rem(DataRange::get_u8(data) as usize, array_member_12::size(alternatives).wrapping_add(1));
-        if nullability && index == array_member_12::size(alternatives) {
-            Self::ref_null(this, type_, data);
-            return true;
-        }
-        let mut i = index;
-        while i < array_member_12::size(alternatives) {
-            if {
-                let f_1 = *array_member_12::op_index(alternatives, i);
-                f_1.get::<unsafe fn(*mut Self, u32, *mut DataRange, Nullability) -> bool, _>(this)(
-                    f_1.adjust(this),
-                    rt::same_bytes(type_),
-                    data,
-                    nullability,
-                )
-            } {
-                return true;
-            }
-            i = i.wrapping_add(1);
-        }
-        for i in 0..index {
-            if {
-                let f_2 = *array_member_12::op_index(alternatives, i);
-                f_2.get::<unsafe fn(*mut Self, u32, *mut DataRange, Nullability) -> bool, _>(this)(
-                    f_2.adjust(this),
-                    rt::same_bytes(type_),
-                    data,
-                    nullability,
-                )
-            } {
-                return true;
-            }
-        }
-        if nullability == kNullable {
-            Self::ref_null(this, type_, data);
-            return true;
-        }
-        false
-    }
-
-    #[inline]
-    pub unsafe fn GenerateOneOf_array_member_15(
-        this: *mut Self,
-        alternatives: *const array_member_15,
-        type_: HeapType,
-        data: *mut DataRange,
-        nullability: Nullability,
-    ) -> bool {
-        let index: usize =
-            rt::rem(DataRange::get_u8(data) as usize, array_member_15::size(alternatives).wrapping_add(1));
-        if nullability && index == array_member_15::size(alternatives) {
-            Self::ref_null(this, type_, data);
-            return true;
-        }
-        let mut i = index;
-        while i < array_member_15::size(alternatives) {
-            if {
-                let f_1 = *array_member_15::op_index(alternatives, i);
-                f_1.get::<unsafe fn(*mut Self, u32, *mut DataRange, Nullability) -> bool, _>(this)(
-                    f_1.adjust(this),
-                    rt::same_bytes(type_),
-                    data,
-                    nullability,
-                )
-            } {
-                return true;
-            }
-            i = i.wrapping_add(1);
-        }
-        for i in 0..index {
-            if {
-                let f_2 = *array_member_15::op_index(alternatives, i);
-                f_2.get::<unsafe fn(*mut Self, u32, *mut DataRange, Nullability) -> bool, _>(this)(
-                    f_2.adjust(this),
-                    rt::same_bytes(type_),
-                    data,
-                    nullability,
-                )
-            } {
-                return true;
-            }
-        }
-        if nullability == kNullable {
-            Self::ref_null(this, type_, data);
-            return true;
-        }
-        false
     }
 }
 
@@ -14909,7 +13960,7 @@ impl BodyGen {
         fn_: *mut WasmFunctionBuilder,
         functions: *const vector_ModuleTypeIndex,
         globals: *const vector_ValueType,
-        mutable_globals: *const vector_u8,
+        mutable_globals: *const vector_JsType,
         structs: *const vector_ModuleTypeIndex,
         arrays: *const vector_ModuleTypeIndex,
         strings: *const StringImports,
@@ -14923,8 +13974,8 @@ impl BodyGen {
         (*this).functions_ = functions;
         (*this).function_types_ = vector_ModuleTypeIndex::new();
         (*this).locals_ = vector_ValueType::new();
-        vector_ValueType::ctor(&raw mut (*this).globals_, globals);
-        vector_u8::ctor_vector_u8_ref(&raw mut (*this).mutable_globals_, mutable_globals);
+        vector_ValueType::__Cr_ctor_T_b7b0f(&raw mut (*this).globals_, globals);
+        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).mutable_globals_, mutable_globals);
         (*this).recursion_depth = 0;
         (*this).catch_blocks_ = vector_i32::new();
         (*this).structs_ = structs;
@@ -14934,33 +13985,36 @@ impl BodyGen {
         (*this).types_fixer_ = types_fixer;
         (*this).locals_initialized_ = false;
         let sig = WasmFunctionBuilder::signature(fn_);
-        vector_vector_ValueType::emplace_back(&raw mut (*this).blocks_);
+        vector_vector_ValueType::__Cr_emplace_back_1088_22537(&raw mut (*this).blocks_);
         let mut i: usize = 0;
-        while i < FunctionSig::return_count(sig) {
-            vector_ValueType::__Cr_push_back_ValueType_ref_ed90f(
+        while i < Signature::<ValueType>::return_count(sig) {
+            vector_ValueType::__Cr_push_back_T_780bf(
                 vector_vector_ValueType::back(&raw mut (*this).blocks_),
-                &mut FunctionSig::GetReturn(sig, i),
+                Signature::<ValueType>::GetReturn(sig, i),
             );
             i = i.wrapping_add(1);
         }
-        vector_ValueType::resize(&raw mut (*this).locals_, (DataRange::get_u8(data) as u32 % kMaxLocals) as usize);
+        vector_ValueType::__Cr_resize_usize_4351d(
+            &raw mut (*this).locals_,
+            (DataRange::get_u8(data) as u32 % kMaxLocals) as usize,
+        );
         // Deduplicate function types to get an accurate count of available types.
         rt::local!(function_types, set_u32);
         set_u32::ctor(function_types);
         let _function_types = rt::guard(function_types);
-        let range_1: *const vector_ModuleTypeIndex = (*this).functions_;
-        for type_ in
-            rt::values(vector_ModuleTypeIndex::begin(range_1).__i_, vector_ModuleTypeIndex::end_const(range_1).__i_)
-        {
+        for type_ in rt::values(
+            vector_ModuleTypeIndex::begin_const((*this).functions_).__i_,
+            vector_ModuleTypeIndex::end_const((*this).functions_).__i_,
+        ) {
             set_u32::__Cr_insert_u32_ref_cc683(function_types, &raw const type_.base.index);
         }
-        let mut begin_2 = set_u32::begin(function_types);
-        let end_2 = set_u32::end(function_types);
-        while op_ne___tree_const_iterator_u32_9018_ref(begin_2, end_2) {
-            let type_ = *__tree_const_iterator_u32_9018::op_deref(&raw const begin_2);
-            vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_96272(
+        let mut begin_2 = set_u32::__Cr_begin_23251::<__Cr___tree_node_51565<u32, u32>>(function_types);
+        let end_2 = set_u32::__Cr_end_f4c17::<__Cr___tree_node_51565<u32, u32>>(function_types);
+        while __Cr_op_ne_T_T_76893::<u32, __Cr___tree_node_51565<u32, u32>>(begin_2, end_2) {
+            let type_ = *__tree_const_iterator_u32_9018::__Cr_op_deref_const_d92db(&raw const begin_2);
+            vector_ModuleTypeIndex::__Cr_push_back_T_780bf(
                 &raw mut (*this).function_types_,
-                &mut ModuleTypeIndex { base: TypeIndex { index: type_ } },
+                ModuleTypeIndex { base: TypeIndex { index: type_ } },
             );
             __tree_const_iterator_u32_9018::op_inc(&raw mut begin_2);
         }
@@ -14985,16 +14039,16 @@ impl BodyGen {
     // Returns the number of locals including parameters.
     #[inline]
     pub unsafe fn all_locals_count(this: *const Self) -> usize {
-        FunctionSig::parameter_count(WasmFunctionBuilder::signature((*this).builder_))
+        Signature::<ValueType>::parameter_count(WasmFunctionBuilder::signature((*this).builder_))
             .wrapping_add(vector_ValueType::size(&raw const (*this).locals_))
     }
 
     // Returns the type of the local with the given index.
     #[inline]
     pub unsafe fn local_type(this: *const Self, index: u32) -> ValueType {
-        let num_params = FunctionSig::parameter_count(WasmFunctionBuilder::signature((*this).builder_));
+        let num_params = Signature::<ValueType>::parameter_count(WasmFunctionBuilder::signature((*this).builder_));
         if (index as usize) < num_params {
-            FunctionSig::GetParam(WasmFunctionBuilder::signature((*this).builder_), index as usize)
+            Signature::<ValueType>::GetParam(WasmFunctionBuilder::signature((*this).builder_), index as usize)
         } else {
             *vector_ValueType::op_index_const(&raw const (*this).locals_, (index as usize).wrapping_sub(num_params))
         }
@@ -15006,13 +14060,13 @@ impl BodyGen {
         if Self::recursion_limit_reached(this) || DataRange::size(data) == 0 {
             return;
         }
-        Self::GenerateOneOf_43_5_8(this, BodyGen_GenerateVoid_kAlternativesPerOptions.p(), data);
+        Self::GenerateOneOf::<43, 5, 8, 48, 51, 56>(this, BodyGen_GenerateVoid_kAlternativesPerOptions.p(), data);
     }
 }
 
 pub static BodyGen_GenerateVoid_kAlternativesPerOptions: rt::Const<GeneratorAlternativesPerOption_43_5_8> =
     rt::Const::new(GeneratorAlternativesPerOption_43_5_8 {
-        mvp_: array_member_43 {
+        mvp_: __Cr_array_b7f31::<rt::MemberFn, 43> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::sequence_0_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::sequence_0_0_0_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -15059,7 +14113,7 @@ pub static BodyGen_GenerateVoid_kAlternativesPerOptions: rt::Const<GeneratorAlte
                 rt::MemberFn::new(BodyGen::table_copy as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        simd_: array_member_48 {
+        simd_: __Cr_array_b7f31::<rt::MemberFn, 48> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::sequence_0_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::sequence_0_0_0_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -15111,7 +14165,7 @@ pub static BodyGen_GenerateVoid_kAlternativesPerOptions: rt::Const<GeneratorAlte
                 rt::MemberFn::new(BodyGen::simd_lane_memop_64859_2_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        wasmgc_: array_member_51 {
+        wasmgc_: __Cr_array_b7f31::<rt::MemberFn, 51> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::sequence_0_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::sequence_0_0_0_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -15166,7 +14220,7 @@ pub static BodyGen_GenerateVoid_kAlternativesPerOptions: rt::Const<GeneratorAlte
                 rt::MemberFn::new(BodyGen::array_init_elem as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        all_: array_member_56 {
+        all_: __Cr_array_b7f31::<rt::MemberFn, 56> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::sequence_0_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::sequence_0_0_0_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -15238,17 +14292,20 @@ impl BodyGen {
             // for values used as indices into something else, smaller values are
             // more likely to be useful.
             let size = 1i32.wrapping_add((DataRange::getPseudoRandom_u8_1(data) & 31) as i32) as u8;
-            let mask: u32 = kMaxUInt32.wrapping_shr(32i32.wrapping_sub(size as i32) as u32);
-            WasmFunctionBuilder::EmitI32Const((*this).builder_, (DataRange::getPseudoRandom_u32_4(data) & mask) as i32);
+            let mask = kMaxUInt32.wrapping_shr(32i32.wrapping_sub(size as i32) as u32);
+            WasmFunctionBuilder::EmitI32Const(
+                (*this).builder_,
+                (DataRange::local_getPseudoRandom_154_0eff5::<4>(data) & mask) as i32,
+            );
             return;
         }
-        Self::GenerateOneOf_108_14_32(this, BodyGen_GenerateI32_kAlternativesPerOptions.p(), data);
+        Self::GenerateOneOf::<108, 14, 32, 122, 140, 154>(this, BodyGen_GenerateI32_kAlternativesPerOptions.p(), data);
     }
 }
 
 pub static BodyGen_GenerateI32_kAlternativesPerOptions: rt::Const<GeneratorAlternativesPerOption_108_14_32> =
     rt::Const::new(GeneratorAlternativesPerOption_108_14_32 {
-        mvp_: array_member_108 {
+        mvp_: __Cr_array_b7f31::<rt::MemberFn, 108> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::i32_const_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::i32_const_2 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -15360,7 +14417,7 @@ pub static BodyGen_GenerateI32_kAlternativesPerOptions: rt::Const<GeneratorAlter
                 rt::MemberFn::new(BodyGen::table_grow as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        simd_: array_member_122 {
+        simd_: __Cr_array_b7f31::<rt::MemberFn, 122> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::i32_const_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::i32_const_2 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -15486,7 +14543,7 @@ pub static BodyGen_GenerateI32_kAlternativesPerOptions: rt::Const<GeneratorAlter
                 rt::MemberFn::new(BodyGen::simd_lane_op_64795_4_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        wasmgc_: array_member_140 {
+        wasmgc_: __Cr_array_b7f31::<rt::MemberFn, 140> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::i32_const_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::i32_const_2 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -15630,7 +14687,7 @@ pub static BodyGen_GenerateI32_kAlternativesPerOptions: rt::Const<GeneratorAlter
                 rt::MemberFn::new(BodyGen::string_measureutf8 as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        all_: array_member_154 {
+        all_: __Cr_array_b7f31::<rt::MemberFn, 154> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::i32_const_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::i32_const_2 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -15795,16 +14852,16 @@ impl BodyGen {
     pub unsafe fn GenerateI64(this: *mut Self, data: *mut DataRange) {
         let _rec_scope = rt::scoped(BodyGen_GeneratorRecursionScope::new(this));
         if Self::recursion_limit_reached(this) || DataRange::size(data) <= 1 {
-            WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::getPseudoRandom_isize_8(data));
+            WasmFunctionBuilder::EmitI64Const((*this).builder_, DataRange::local_getPseudoRandom_154_d7f21::<8>(data));
             return;
         }
-        Self::GenerateOneOf_94_1_17(this, BodyGen_GenerateI64_kAlternativesPerOptions.p(), data);
+        Self::GenerateOneOf::<94, 1, 17, 95, 111, 112>(this, BodyGen_GenerateI64_kAlternativesPerOptions.p(), data);
     }
 }
 
 pub static BodyGen_GenerateI64_kAlternativesPerOptions: rt::Const<GeneratorAlternativesPerOption_94_1_17> =
     rt::Const::new(GeneratorAlternativesPerOption_94_1_17 {
-        mvp_: array_member_94 {
+        mvp_: __Cr_array_b7f31::<rt::MemberFn, 94> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::i64_const_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::i64_const_2 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -15902,7 +14959,7 @@ pub static BodyGen_GenerateI64_kAlternativesPerOptions: rt::Const<GeneratorAlter
                 rt::MemberFn::new(BodyGen::try_block_2 as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        simd_: array_member_95 {
+        simd_: __Cr_array_b7f31::<rt::MemberFn, 95> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::i64_const_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::i64_const_2 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -16001,7 +15058,7 @@ pub static BodyGen_GenerateI64_kAlternativesPerOptions: rt::Const<GeneratorAlter
                 rt::MemberFn::new(BodyGen::simd_lane_op_64797_2_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        wasmgc_: array_member_111 {
+        wasmgc_: __Cr_array_b7f31::<rt::MemberFn, 111> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::i64_const_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::i64_const_2 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -16116,7 +15173,7 @@ pub static BodyGen_GenerateI64_kAlternativesPerOptions: rt::Const<GeneratorAlter
                 rt::MemberFn::new(BodyGen::struct_atomic_rmw_op_65126_2 as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        all_: array_member_112 {
+        all_: __Cr_array_b7f31::<rt::MemberFn, 112> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::i64_const_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::i64_const_2 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -16242,13 +15299,13 @@ impl BodyGen {
             WasmFunctionBuilder::EmitF32Const((*this).builder_, DataRange::getPseudoRandom_f32_4(data));
             return;
         }
-        Self::GenerateOneOf_42_1_2(this, BodyGen_GenerateF32_kAlternativesPerOptions.p(), data);
+        Self::GenerateOneOf::<42, 1, 2, 43, 44, 45>(this, BodyGen_GenerateF32_kAlternativesPerOptions.p(), data);
     }
 }
 
 pub static BodyGen_GenerateF32_kAlternativesPerOptions: rt::Const<GeneratorAlternativesPerOption_42_1_2> =
     rt::Const::new(GeneratorAlternativesPerOption_42_1_2 {
-        mvp_: array_member_42 {
+        mvp_: __Cr_array_b7f31::<rt::MemberFn, 42> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::sequence_3_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::sequence_0_3 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -16294,7 +15351,7 @@ pub static BodyGen_GenerateF32_kAlternativesPerOptions: rt::Const<GeneratorAlter
                 rt::MemberFn::new(BodyGen::try_block_3 as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        simd_: array_member_43 {
+        simd_: __Cr_array_b7f31::<rt::MemberFn, 43> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::sequence_3_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::sequence_0_3 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -16341,7 +15398,7 @@ pub static BodyGen_GenerateF32_kAlternativesPerOptions: rt::Const<GeneratorAlter
                 rt::MemberFn::new(BodyGen::simd_lane_op_64799_4_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        wasmgc_: array_member_44 {
+        wasmgc_: __Cr_array_b7f31::<rt::MemberFn, 44> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::sequence_3_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::sequence_0_3 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -16389,7 +15446,7 @@ pub static BodyGen_GenerateF32_kAlternativesPerOptions: rt::Const<GeneratorAlter
                 rt::MemberFn::new(BodyGen::array_get_3 as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        all_: array_member_45 {
+        all_: __Cr_array_b7f31::<rt::MemberFn, 45> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::sequence_3_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::sequence_0_3 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -16448,13 +15505,13 @@ impl BodyGen {
             WasmFunctionBuilder::EmitF64Const((*this).builder_, DataRange::getPseudoRandom_f64_8(data));
             return;
         }
-        Self::GenerateOneOf_42_1_2(this, BodyGen_GenerateF64_kAlternativesPerOptions.p(), data);
+        Self::GenerateOneOf::<42, 1, 2, 43, 44, 45>(this, BodyGen_GenerateF64_kAlternativesPerOptions.p(), data);
     }
 }
 
 pub static BodyGen_GenerateF64_kAlternativesPerOptions: rt::Const<GeneratorAlternativesPerOption_42_1_2> =
     rt::Const::new(GeneratorAlternativesPerOption_42_1_2 {
-        mvp_: array_member_42 {
+        mvp_: __Cr_array_b7f31::<rt::MemberFn, 42> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::sequence_4_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::sequence_0_4 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -16500,7 +15557,7 @@ pub static BodyGen_GenerateF64_kAlternativesPerOptions: rt::Const<GeneratorAlter
                 rt::MemberFn::new(BodyGen::try_block_4 as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        simd_: array_member_43 {
+        simd_: __Cr_array_b7f31::<rt::MemberFn, 43> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::sequence_4_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::sequence_0_4 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -16547,7 +15604,7 @@ pub static BodyGen_GenerateF64_kAlternativesPerOptions: rt::Const<GeneratorAlter
                 rt::MemberFn::new(BodyGen::simd_lane_op_64801_2_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        wasmgc_: array_member_44 {
+        wasmgc_: __Cr_array_b7f31::<rt::MemberFn, 44> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::sequence_4_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::sequence_0_4 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -16595,7 +15652,7 @@ pub static BodyGen_GenerateF64_kAlternativesPerOptions: rt::Const<GeneratorAlter
                 rt::MemberFn::new(BodyGen::array_get_4 as unsafe fn(*mut BodyGen, *mut DataRange)),
             ],
         },
-        all_: array_member_45 {
+        all_: __Cr_array_b7f31::<rt::MemberFn, 45> {
             __elems_: [
                 rt::MemberFn::new(BodyGen::sequence_4_0 as unsafe fn(*mut BodyGen, *mut DataRange)),
                 rt::MemberFn::new(BodyGen::sequence_0_4 as unsafe fn(*mut BodyGen, *mut DataRange)),
@@ -16662,247 +15719,248 @@ impl BodyGen {
     }
 }
 
-pub static BodyGen_GenerateS128_alternatives: rt::Const<array_member_233> = rt::Const::new(array_member_233 {
-    __elems_: [
-        rt::MemberFn::new(BodyGen::simd_const as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::simd_lane_op_64791_16_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::simd_lane_op_64794_8_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::simd_lane_op_64796_4_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::simd_lane_op_64798_2_5_2 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::simd_lane_op_64800_4_5_3 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::simd_lane_op_64802_2_5_4 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64783_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64803_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64804_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64805_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64806_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64807_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64808_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64809_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64810_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64811_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64812_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64864_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64865_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64875_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64876_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64877_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64878_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64879_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64880_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64881_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64882_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64883_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64886_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64887_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64888_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64889_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64891_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64866_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64784_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64813_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64814_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64815_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64816_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64817_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64818_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64819_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64820_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64821_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64822_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64896_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64897_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64907_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64908_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64909_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64910_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64911_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64912_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64913_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64914_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64915_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64917_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64918_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64919_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64920_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64921_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64923_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64924_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64926_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64925_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64927_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64898_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64892_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64893_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64785_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64823_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64824_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64825_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64826_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64827_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64828_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64829_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64830_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64831_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64832_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64928_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64929_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64939_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64940_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64941_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64942_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64945_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64949_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64950_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64951_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64952_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64953_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64954_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64956_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64958_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64957_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64959_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64894_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64895_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64786_2 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64982_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64983_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64984_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64985_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64986_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64987_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64960_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64961_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64971_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64972_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64973_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64974_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64977_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64981_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64988_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64990_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64989_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64991_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64787_3 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64833_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64834_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64835_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64836_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64837_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64838_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64992_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64993_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64995_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64996_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64997_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64998_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64999_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65000_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65001_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65002_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65003_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64871_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64872_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64873_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64874_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64788_4 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64839_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64840_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64841_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64842_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64843_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64844_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65004_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65005_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65007_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65008_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65009_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65010_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65011_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65012_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65013_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65014_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65015_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64884_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64885_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64890_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64916_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64863_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65022_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65023_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64862_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65020_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65021_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64967_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64968_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64969_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64970_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65016_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65017_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65018_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_65019_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64869_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64870_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64901_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64902_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64903_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64904_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64905_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64906_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64935_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64936_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64937_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64938_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64845_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64846_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64847_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64848_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64849_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64850_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::simd_shuffle as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_64782_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::memop_64768 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::memop_64769 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::memop_64770 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::memop_64771 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::memop_64772 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::memop_64773 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::memop_64774 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::memop_64775 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::memop_64776 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::memop_64777 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::memop_64778 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::memop_64860 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::memop_64861 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::simd_lane_memop_64852_16_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::simd_lane_memop_64853_8_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::simd_lane_memop_64854_4_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::simd_lane_memop_64855_2_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036544_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036553_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036554_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036555_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036556_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036549_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036550_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036551_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036552_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036557_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036558_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036559_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036560_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036545_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036546_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036547_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036548_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036562_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-        rt::MemberFn::new(BodyGen::op_with_prefix_1036563_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
-    ],
-});
+pub static BodyGen_GenerateS128_alternatives: rt::Const<__Cr_array_b7f31<rt::MemberFn, 233>> =
+    rt::Const::new(__Cr_array_b7f31::<rt::MemberFn, 233> {
+        __elems_: [
+            rt::MemberFn::new(BodyGen::simd_const as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::simd_lane_op_64791_16_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::simd_lane_op_64794_8_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::simd_lane_op_64796_4_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::simd_lane_op_64798_2_5_2 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::simd_lane_op_64800_4_5_3 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::simd_lane_op_64802_2_5_4 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64783_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64803_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64804_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64805_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64806_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64807_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64808_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64809_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64810_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64811_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64812_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64864_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64865_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64875_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64876_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64877_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64878_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64879_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64880_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64881_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64882_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64883_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64886_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64887_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64888_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64889_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64891_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64866_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64784_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64813_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64814_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64815_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64816_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64817_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64818_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64819_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64820_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64821_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64822_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64896_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64897_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64907_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64908_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64909_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64910_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64911_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64912_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64913_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64914_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64915_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64917_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64918_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64919_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64920_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64921_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64923_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64924_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64926_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64925_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64927_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64898_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64892_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64893_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64785_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64823_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64824_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64825_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64826_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64827_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64828_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64829_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64830_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64831_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64832_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64928_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64929_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64939_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64940_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64941_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64942_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64945_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64949_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64950_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64951_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64952_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64953_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64954_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64956_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64958_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64957_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64959_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64894_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64895_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64786_2 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64982_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64983_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64984_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64985_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64986_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64987_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64960_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64961_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64971_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64972_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64973_5_1 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64974_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64977_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64981_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64988_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64990_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64989_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64991_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64787_3 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64833_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64834_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64835_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64836_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64837_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64838_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64992_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64993_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64995_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64996_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64997_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64998_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64999_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65000_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65001_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65002_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65003_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64871_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64872_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64873_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64874_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64788_4 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64839_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64840_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64841_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64842_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64843_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64844_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65004_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65005_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65007_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65008_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65009_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65010_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65011_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65012_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65013_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65014_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65015_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64884_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64885_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64890_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64916_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64863_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65022_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65023_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64862_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65020_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65021_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64967_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64968_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64969_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64970_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65016_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65017_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65018_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_65019_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64869_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64870_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64901_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64902_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64903_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64904_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64905_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64906_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64935_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64936_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64937_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64938_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64845_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64846_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64847_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64848_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64849_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64850_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::simd_shuffle as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_64782_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::memop_64768 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::memop_64769 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::memop_64770 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::memop_64771 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::memop_64772 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::memop_64773 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::memop_64774 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::memop_64775 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::memop_64776 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::memop_64777 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::memop_64778 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::memop_64860 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::memop_64861 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::simd_lane_memop_64852_16_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::simd_lane_memop_64853_8_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::simd_lane_memop_64854_4_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::simd_lane_memop_64855_2_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036544_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036553_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036554_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036555_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036556_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036549_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036550_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036551_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036552_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036557_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036558_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036559_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036560_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036545_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036546_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036547_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036548_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036562_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+            rt::MemberFn::new(BodyGen::op_with_prefix_1036563_5_5_5 as unsafe fn(*mut BodyGen, *mut DataRange)),
+        ],
+    });
 
 impl BodyGen {
     #[inline]
-    pub unsafe fn Generate(this: *mut Self, type_: ValueType, data: *mut DataRange) {
+    pub unsafe fn Generate_ValueType(this: *mut Self, type_: ValueType, data: *mut DataRange) {
         match type_.base.kind() {
             kVoid => {
                 Self::GenerateVoid(this, data);
@@ -16935,533 +15993,11 @@ impl BodyGen {
     }
 
     #[inline]
-    pub unsafe fn Generate_3(this: *mut Self, data: *mut DataRange) {
-        match 3 as ValueKind {
-            kVoid => {
-                Self::GenerateVoid(this, data);
-            }
-            kI32 => {
-                Self::GenerateI32(this, data);
-            }
-            kI64 => {
-                Self::GenerateI64(this, data);
-            }
-            kF32 => {
-                Self::GenerateF32(this, data);
-            }
-            kF64 => {
-                Self::GenerateF64(this, data);
-            }
-            kS128 => {
-                Self::GenerateS128(this, data);
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Generate_4(this: *mut Self, data: *mut DataRange) {
-        match 4 as ValueKind {
-            kVoid => {
-                Self::GenerateVoid(this, data);
-            }
-            kI32 => {
-                Self::GenerateI32(this, data);
-            }
-            kI64 => {
-                Self::GenerateI64(this, data);
-            }
-            kF32 => {
-                Self::GenerateF32(this, data);
-            }
-            kF64 => {
-                Self::GenerateF64(this, data);
-            }
-            kS128 => {
-                Self::GenerateS128(this, data);
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Generate_1(this: *mut Self, data: *mut DataRange) {
-        match 1 as ValueKind {
-            kVoid => {
-                Self::GenerateVoid(this, data);
-            }
-            kI32 => {
-                Self::GenerateI32(this, data);
-            }
-            kI64 => {
-                Self::GenerateI64(this, data);
-            }
-            kF32 => {
-                Self::GenerateF32(this, data);
-            }
-            kF64 => {
-                Self::GenerateF64(this, data);
-            }
-            kS128 => {
-                Self::GenerateS128(this, data);
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Generate_2(this: *mut Self, data: *mut DataRange) {
-        match 2 as ValueKind {
-            kVoid => {
-                Self::GenerateVoid(this, data);
-            }
-            kI32 => {
-                Self::GenerateI32(this, data);
-            }
-            kI64 => {
-                Self::GenerateI64(this, data);
-            }
-            kF32 => {
-                Self::GenerateF32(this, data);
-            }
-            kF64 => {
-                Self::GenerateF64(this, data);
-            }
-            kS128 => {
-                Self::GenerateS128(this, data);
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Generate_5(this: *mut Self, data: *mut DataRange) {
-        match 5 as ValueKind {
-            kVoid => {
-                Self::GenerateVoid(this, data);
-            }
-            kI32 => {
-                Self::GenerateI32(this, data);
-            }
-            kI64 => {
-                Self::GenerateI64(this, data);
-            }
-            kF32 => {
-                Self::GenerateF32(this, data);
-            }
-            kF64 => {
-                Self::GenerateF64(this, data);
-            }
-            kS128 => {
-                Self::GenerateS128(this, data);
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Generate_0(this: *mut Self, data: *mut DataRange) {
-        match 0 as ValueKind {
-            kVoid => {
-                Self::GenerateVoid(this, data);
-            }
-            kI32 => {
-                Self::GenerateI32(this, data);
-            }
-            kI64 => {
-                Self::GenerateI64(this, data);
-            }
-            kF32 => {
-                Self::GenerateF32(this, data);
-            }
-            kF64 => {
-                Self::GenerateF64(this, data);
-            }
-            kS128 => {
-                Self::GenerateS128(this, data);
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Generate_3_3_1(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_3(this, &raw mut first_data);
-        Self::Generate_3_1(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_3_3(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_3(this, &raw mut first_data);
-        Self::Generate_3(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_3_1(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_3(this, &raw mut first_data);
-        Self::Generate_1(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_3_0(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_3(this, &raw mut first_data);
-        Self::Generate_0(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_4_4_1(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_4(this, &raw mut first_data);
-        Self::Generate_4_1(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_4_4(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_4(this, &raw mut first_data);
-        Self::Generate_4(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_4_1(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_4(this, &raw mut first_data);
-        Self::Generate_1(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_4_0(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_4(this, &raw mut first_data);
-        Self::Generate_0(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_1_3(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_1(this, &raw mut first_data);
-        Self::Generate_3(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_1_4(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_1(this, &raw mut first_data);
-        Self::Generate_4(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_1_1_1(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_1(this, &raw mut first_data);
-        Self::Generate_1_1(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_1_1(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_1(this, &raw mut first_data);
-        Self::Generate_1(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_1_2_2(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_1(this, &raw mut first_data);
-        Self::Generate_2_2(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_1_2(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_1(this, &raw mut first_data);
-        Self::Generate_2(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_1_5(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_1(this, &raw mut first_data);
-        Self::Generate_5(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_1_0(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_1(this, &raw mut first_data);
-        Self::Generate_0(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_2_3(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_2(this, &raw mut first_data);
-        Self::Generate_3(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_2_4(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_2(this, &raw mut first_data);
-        Self::Generate_4(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_2_1_1(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_2(this, &raw mut first_data);
-        Self::Generate_1_1(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_2_1(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_2(this, &raw mut first_data);
-        Self::Generate_1(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_2_2_1(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_2(this, &raw mut first_data);
-        Self::Generate_2_1(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_2_2_2_2(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_2(this, &raw mut first_data);
-        Self::Generate_2_2_2(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_2_2_2(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_2(this, &raw mut first_data);
-        Self::Generate_2_2(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_2_2(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_2(this, &raw mut first_data);
-        Self::Generate_2(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_2_5(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_2(this, &raw mut first_data);
-        Self::Generate_5(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_2_0(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_2(this, &raw mut first_data);
-        Self::Generate_0(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_5_3(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_5(this, &raw mut first_data);
-        Self::Generate_3(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_5_4(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_5(this, &raw mut first_data);
-        Self::Generate_4(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_5_1(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_5(this, &raw mut first_data);
-        Self::Generate_1(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_5_2(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_5(this, &raw mut first_data);
-        Self::Generate_2(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_5_5_5(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_5(this, &raw mut first_data);
-        Self::Generate_5_5(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_5_5(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_5(this, &raw mut first_data);
-        Self::Generate_5(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_0_3_0(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
-        Self::Generate_3_0(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_0_3(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
-        Self::Generate_3(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_0_4_0(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
-        Self::Generate_4_0(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_0_4(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
-        Self::Generate_4(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_0_1_0(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
-        Self::Generate_1_0(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_0_1(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
-        Self::Generate_1(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_0_2_0(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
-        Self::Generate_2_0(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_0_2(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
-        Self::Generate_2(this, data);
-    }
-
-    #[inline]
     pub unsafe fn Generate_0_0_0_0_0_0_0_0(this: *mut Self, data: *mut DataRange) {
         // TODO(clemensb): Implement a more even split.
         let mut first_data = rt::room!(DataRange);
         DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
+        Self::Generate::<0>(this, &raw mut first_data);
         Self::Generate_0_0_0_0_0_0_0(this, data);
     }
 
@@ -17470,7 +16006,7 @@ impl BodyGen {
         // TODO(clemensb): Implement a more even split.
         let mut first_data = rt::room!(DataRange);
         DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
+        Self::Generate::<0>(this, &raw mut first_data);
         Self::Generate_0_0_0_0_0_0(this, data);
     }
 
@@ -17479,7 +16015,7 @@ impl BodyGen {
         // TODO(clemensb): Implement a more even split.
         let mut first_data = rt::room!(DataRange);
         DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
+        Self::Generate::<0>(this, &raw mut first_data);
         Self::Generate_0_0_0_0_0(this, data);
     }
 
@@ -17488,35 +16024,8 @@ impl BodyGen {
         // TODO(clemensb): Implement a more even split.
         let mut first_data = rt::room!(DataRange);
         DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
-        Self::Generate_0_0_0_0(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_0_0_0_0(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
-        Self::Generate_0_0_0(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_0_0_0(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
-        Self::Generate_0_0(this, data);
-    }
-
-    #[inline]
-    pub unsafe fn Generate_0_0(this: *mut Self, data: *mut DataRange) {
-        // TODO(clemensb): Implement a more even split.
-        let mut first_data = rt::room!(DataRange);
-        DataRange::split(&raw mut first_data, data);
-        Self::Generate_0(this, &raw mut first_data);
-        Self::Generate_0(this, data);
+        Self::Generate::<0>(this, &raw mut first_data);
+        Self::local_Generate_DataRange_ptr_3858_87919::<0>(this, data);
     }
 
     #[inline]
@@ -17526,24 +16035,27 @@ impl BodyGen {
         data: *mut DataRange,
         nullability: Nullability,
     ) {
-        let mut rec_scope = optional_GeneratorRecursionScope::new();
+        let mut rec_scope = __Cr_optional_695cf::<
+            BodyGen_GeneratorRecursionScope,
+            __optional_move_base_GeneratorRecursionScope_0,
+        >::__Cr_new_5e35f();
         let _rec_scope = rt::guard(&raw mut rec_scope);
         if nullability {
-            optional_GeneratorRecursionScope::emplace_BodyGen_ptr_0(&raw mut rec_scope, &mut { this });
+            __Cr_optional_695cf::<BodyGen_GeneratorRecursionScope, __optional_move_base_GeneratorRecursionScope_0>::emplace_BodyGen_ptr_0(&raw mut rec_scope, &mut { this });
         }
         if Self::recursion_limit_reached(this) || DataRange::size(data) == 0 {
             // For defaultable types, prefer to emit *.new_default, because that
             // makes functions more interesting to execute than ref.null.
             if type_.base.has_index() {
-                let index: ModuleTypeIndex = type_.ref_index();
-                let type_def: *const TypeDefinition =
-                    WasmModuleBuilder::GetType_Unsafe(WasmFunctionBuilder::builder((*this).builder_), index);
+                let index = type_.ref_index();
+                let type_def = WasmModuleBuilder::GetType_Unsafe(WasmFunctionBuilder::builder((*this).builder_), index)
+                    as *const TypeDefinition;
                 if (*type_def).kind == TypeDefinition::kStruct && !TypeDefinition::has_descriptor(type_def) {
                     let struct_type = *(*type_def).struct_type();
                     let is_defaultable =
                         __Cr_all_of_const_ValueType_ptr_Lambda_ValueType_ptr_ValueType_ptr_Lambda_39_8a29c(
-                            StructType::fields(struct_type).begin(),
-                            StructType::fields(struct_type).end(),
+                            StructType::fields(struct_type).base_begin_const_9c209(),
+                            StructType::fields(struct_type).base_end_const_3780d(),
                             BodyGen_GenerateRef_Lambda { _empty: 0 },
                         );
                     if is_defaultable {
@@ -17577,7 +16089,7 @@ impl BodyGen {
                 Self::string_toutf8array(this, data);
                 return;
             }
-            Self::GenerateOneOf_array_member_15(
+            Self::GenerateOneOf_HeapType::<15>(
                 this,
                 BodyGen_GenerateRef_alternatives_indexed_type.p(),
                 type_,
@@ -17608,7 +16120,7 @@ impl BodyGen {
                 // In order to know which alternative to fall back to in case
                 // GenerateOneOf failed, the random variable is recomputed.
                 if random as i32 >= (num_data_types as i32).wrapping_add(emit_i31ref as i32) {
-                    if Self::GenerateOneOf_array_member_12(
+                    if Self::GenerateOneOf_HeapType::<12>(
                         this,
                         BodyGen_GenerateRef_alternatives_func_any.p(),
                         type_,
@@ -17640,7 +16152,7 @@ impl BodyGen {
                 // Try generating one of the alternatives and continue to the rest of
                 // the methods in case it fails.
                 if random as usize >= vector_ModuleTypeIndex::size((*this).arrays_) {
-                    if Self::GenerateOneOf_array_member_12(
+                    if Self::GenerateOneOf_HeapType::<12>(
                         this,
                         BodyGen_GenerateRef_alternatives_other.p(),
                         type_,
@@ -17657,7 +16169,7 @@ impl BodyGen {
                     this,
                     HeapType::Index(
                         index,
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                         ref_type_kind::kArray,
                         kAnySubtype,
                     ),
@@ -17675,7 +16187,7 @@ impl BodyGen {
                 // Try generating one of the alternatives
                 // and continue to the rest of the methods in case it fails.
                 if random as usize >= vector_ModuleTypeIndex::size((*this).structs_) {
-                    if Self::GenerateOneOf_array_member_12(
+                    if Self::GenerateOneOf_HeapType::<12>(
                         this,
                         BodyGen_GenerateRef_alternatives_other.p(),
                         type_,
@@ -17692,7 +16204,7 @@ impl BodyGen {
                     this,
                     HeapType::Index(
                         index,
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                         ref_type_kind::kStruct,
                         kAnySubtype,
                     ),
@@ -17713,7 +16225,7 @@ impl BodyGen {
                 // Try generating one of the alternatives
                 // and continue to the rest of the methods in case it fails.
                 if random as i32 >= (num_types as i32).wrapping_add(emit_i31ref as i32) {
-                    if Self::GenerateOneOf_array_member_12(
+                    if Self::GenerateOneOf_HeapType::<12>(
                         this,
                         BodyGen_GenerateRef_alternatives_other.p(),
                         type_,
@@ -17746,7 +16258,7 @@ impl BodyGen {
                         this,
                         HeapType::Index(
                             ModuleTypeIndex { base: TypeIndex { index: random as u32 } },
-                            SharedFlag::base_new_bool_ref_758fd(false),
+                            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                             kind,
                             kAnySubtype,
                         ),
@@ -17766,7 +16278,7 @@ impl BodyGen {
                 // Try generating one of the alternatives
                 // and continue to the rest of the methods in case it fails.
                 if random as usize >= vector_ModuleTypeIndex::size((*this).functions_) {
-                    if Self::GenerateOneOf_array_member_12(
+                    if Self::GenerateOneOf_HeapType::<12>(
                         this,
                         BodyGen_GenerateRef_alternatives_func_any.p(),
                         type_,
@@ -17783,7 +16295,7 @@ impl BodyGen {
                     this,
                     HeapType::Index(
                         signature_index,
-                        SharedFlag::base_new_bool_ref_758fd(false),
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                         ref_type_kind::kFunction,
                         kAnySubtype,
                     ),
@@ -17796,7 +16308,7 @@ impl BodyGen {
                 // Try generating one of the alternatives
                 // and continue to the rest of the methods in case it fails.
                 if DataRange::get_bool(data)
-                    && Self::GenerateOneOf_array_member_12(
+                    && Self::GenerateOneOf_HeapType::<12>(
                         this,
                         BodyGen_GenerateRef_alternatives_other.p(),
                         type_,
@@ -17806,7 +16318,7 @@ impl BodyGen {
                 {
                     return;
                 }
-                Self::Generate(this, kWasmI32.to_ValueType(), data);
+                Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
                 WasmFunctionBuilder::EmitWithPrefix((*this).builder_, kExprRefI31);
                 return;
             }
@@ -17905,8 +16417,8 @@ impl BodyGen_GenerateRef_Lambda {
     pub unsafe fn call(this: *const Self, type_: ValueType) -> bool { type_.base.is_defaultable() }
 }
 
-pub static BodyGen_GenerateRef_alternatives_indexed_type: rt::Const<array_member_15> =
-    rt::Const::new(array_member_15 {
+pub static BodyGen_GenerateRef_alternatives_indexed_type: rt::Const<__Cr_array_b7f31<rt::MemberFn, 15>> =
+    rt::Const::new(__Cr_array_b7f31::<rt::MemberFn, 15> {
         __elems_: [
             rt::MemberFn::new(
                 BodyGen::get_local_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
@@ -17962,89 +16474,99 @@ pub static BodyGen_GenerateRef_alternatives_indexed_type: rt::Const<array_member
         ],
     });
 
-pub static BodyGen_GenerateRef_alternatives_func_any: rt::Const<array_member_12> = rt::Const::new(array_member_12 {
-    __elems_: [
-        rt::MemberFn::new(
-            BodyGen::table_get_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::get_local_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::array_get_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::array_atomic_get_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::array_atomic_rmw_xchg_ref_plain
-                as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::struct_get_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::struct_atomic_get_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::struct_atomic_rmw_xchg_ref_plain
-                as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(BodyGen::ref_cast_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool),
-        rt::MemberFn::new(
-            BodyGen::any_convert_extern_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::ref_as_non_null_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::br_on_cast_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-    ],
-});
+pub static BodyGen_GenerateRef_alternatives_func_any: rt::Const<__Cr_array_b7f31<rt::MemberFn, 12>> =
+    rt::Const::new(__Cr_array_b7f31::<rt::MemberFn, 12> {
+        __elems_: [
+            rt::MemberFn::new(
+                BodyGen::table_get_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::get_local_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::array_get_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::array_atomic_get_ref_plain
+                    as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::array_atomic_rmw_xchg_ref_plain
+                    as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::struct_get_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::struct_atomic_get_ref_plain
+                    as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::struct_atomic_rmw_xchg_ref_plain
+                    as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::ref_cast_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::any_convert_extern_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::ref_as_non_null_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::br_on_cast_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+        ],
+    });
 
-pub static BodyGen_GenerateRef_alternatives_other: rt::Const<array_member_12> = rt::Const::new(array_member_12 {
-    __elems_: [
-        rt::MemberFn::new(
-            BodyGen::array_get_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::array_atomic_get_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::array_atomic_rmw_xchg_ref_plain
-                as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::array_atomic_rmw_cmpxchg_ref_plain
-                as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::get_local_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::struct_get_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::struct_atomic_get_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::struct_atomic_rmw_xchg_ref_plain
-                as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::struct_atomic_rmw_cmpxchg_ref_plain
-                as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(BodyGen::ref_cast_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool),
-        rt::MemberFn::new(
-            BodyGen::ref_as_non_null_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-        rt::MemberFn::new(
-            BodyGen::br_on_cast_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
-        ),
-    ],
-});
+pub static BodyGen_GenerateRef_alternatives_other: rt::Const<__Cr_array_b7f31<rt::MemberFn, 12>> =
+    rt::Const::new(__Cr_array_b7f31::<rt::MemberFn, 12> {
+        __elems_: [
+            rt::MemberFn::new(
+                BodyGen::array_get_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::array_atomic_get_ref_plain
+                    as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::array_atomic_rmw_xchg_ref_plain
+                    as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::array_atomic_rmw_cmpxchg_ref_plain
+                    as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::get_local_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::struct_get_ref_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::struct_atomic_get_ref_plain
+                    as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::struct_atomic_rmw_xchg_ref_plain
+                    as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::struct_atomic_rmw_cmpxchg_ref_plain
+                    as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::ref_cast_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::ref_as_non_null_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+            rt::MemberFn::new(
+                BodyGen::br_on_cast_plain as unsafe fn(*mut BodyGen, u32, *mut DataRange, Nullability) -> bool,
+            ),
+        ],
+    });
 
 impl BodyGen {
     #[inline]
@@ -18077,13 +16599,13 @@ impl BodyGen {
     #[inline]
     pub unsafe fn Generate_Vector_const_ValueType(
         this: *mut Self,
-        types: Vector_const_ValueType,
+        types: base_Vector_d161b<ValueType>,
         data: *mut DataRange,
     ) {
         // Maybe emit a multi-value block with the expected return type. Use a
         // non-default value to indicate block generation to avoid recursion when we
         // reach the end of the data.
-        let generate_block: bool = DataRange::get_u8(data) as i32 % 32 == 1;
+        let generate_block = DataRange::get_u8(data) as i32 % 32 == 1;
         if generate_block {
             let _rec_scope = rt::scoped(BodyGen_GeneratorRecursionScope::new(this));
             if !Self::recursion_limit_reached(this) {
@@ -18100,12 +16622,12 @@ impl BodyGen {
                 }
                 Self::Generate_Vector_const_ValueType(
                     this,
-                    VectorOf_vector_ValueType_ref(&raw mut param_types).to_Vector_const_ValueType_ValueType(),
+                    base_VectorOf_T_256_c0fd9::<ValueType>(&raw mut param_types).to_Vector_const_ValueType_ValueType(),
                     data,
                 );
                 Self::any_block(
                     this,
-                    VectorOf_vector_ValueType_ref(&raw mut param_types).to_Vector_const_ValueType_ValueType(),
+                    base_VectorOf_T_256_c0fd9::<ValueType>(&raw mut param_types).to_Vector_const_ValueType_ValueType(),
                     types,
                     data,
                 );
@@ -18113,18 +16635,18 @@ impl BodyGen {
             }
         }
         if types.size() == 0 {
-            Self::Generate(this, kWasmVoid.base.to_ValueType(), data);
+            Self::Generate_ValueType(this, kWasmVoid.base.to_ValueType(), data);
             return;
         }
         if types.size() == 1 {
-            Self::Generate(this, *types.op_index(0), data);
+            Self::Generate_ValueType(this, *types.op_index(0), data);
             return;
         }
         // Split the types in two halves and recursively generate each half.
         // Each half is non empty to ensure termination.
-        let split_index: usize = types.size() / 2;
-        let lower_half: Vector_const_ValueType = types.SubVector(0, split_index);
-        let upper_half: Vector_const_ValueType = types.SubVector(split_index, types.size());
+        let split_index = types.size() / 2;
+        let lower_half = types.SubVector(0, split_index);
+        let upper_half = types.SubVector(split_index, types.size());
         let mut first_range = rt::room!(DataRange);
         DataRange::split(&raw mut first_range, data);
         Self::Generate_Vector_const_ValueType(this, lower_half, &raw mut first_range);
@@ -18134,10 +16656,10 @@ impl BodyGen {
     #[inline]
     pub unsafe fn Generate_initializer_list_ValueTypeBase(
         this: *mut Self,
-        types: initializer_list_ValueTypeBase,
+        types: initializer_list<ValueTypeBase>,
         data: *mut DataRange,
     ) {
-        let cast_types = VectorOf_const_ValueType(types.begin() as *const ValueType, types.size());
+        let cast_types = base_VectorOf_T_usize_249_128b5::<ValueType>(types.begin() as *const ValueType, types.size());
         Self::Generate_Vector_const_ValueType(this, cast_types, data);
     }
 
@@ -18146,11 +16668,11 @@ impl BodyGen {
         // Try to store the value in a local if there is a local with the same
         // type. TODO(14034): For reference types a local with a super type
         // would also be fine.
-        let num_params = FunctionSig::parameter_count(WasmFunctionBuilder::signature((*this).builder_));
+        let num_params = Signature::<ValueType>::parameter_count(WasmFunctionBuilder::signature((*this).builder_));
         let mut local_offset: u32 = 0;
         while (local_offset as usize) < vector_ValueType::size(&raw const (*this).locals_) {
             if (*vector_ValueType::op_index(&raw mut (*this).locals_, local_offset as usize)).op_eq(type_) {
-                let local_index: u32 = local_offset.wrapping_add(num_params as u32);
+                let local_index = local_offset.wrapping_add(num_params as u32);
                 WasmFunctionBuilder::EmitWithU32V((*this).builder_, kExprLocalSet, local_index);
                 return;
             }
@@ -18158,7 +16680,7 @@ impl BodyGen {
         }
         let mut param_index: u32 = 0;
         while (param_index as usize) < num_params {
-            if FunctionSig::GetParam(WasmFunctionBuilder::signature((*this).builder_), param_index as usize)
+            if Signature::<ValueType>::GetParam(WasmFunctionBuilder::signature((*this).builder_), param_index as usize)
                 .op_eq(type_)
             {
                 WasmFunctionBuilder::EmitWithU32V((*this).builder_, kExprLocalSet, param_index);
@@ -18175,8 +16697,8 @@ impl BodyGen {
     #[inline]
     pub unsafe fn ConsumeAndGenerate(
         this: *mut Self,
-        param_types: Vector_const_ValueType,
-        return_types: Vector_const_ValueType,
+        param_types: base_Vector_d161b<ValueType>,
+        return_types: base_Vector_d161b<ValueType>,
         data: *mut DataRange,
     ) {
         // This numeric conversion logic consists of picking exactly one
@@ -18188,13 +16710,13 @@ impl BodyGen {
             || param_types.size() == 0
             || !BodyGen_ConsumeAndGenerate_Lambda::call(&raw const primitive, *return_types.op_index(0))
         {
-            let range_1 = Reversed_Vector_const_ValueType(param_types);
-            let mut begin_1: reverse_iterator_const_ValueType_ptr = range_1.begin();
-            let end_1: reverse_iterator_const_ValueType_ptr = range_1.end();
-            while op_ne_27e2(begin_1, end_1) {
-                let type_ = *begin_1.op_deref();
+            let range_1 = base_Reversed_T_104_58065::<ValueType>(param_types);
+            let mut begin_1 = range_1.base_begin_const_9c209();
+            let end_1 = range_1.base_end_const_3780d();
+            while __Cr_op_ne_T_T_222_31f13::<ValueType>(begin_1, end_1) {
+                let type_ = *begin_1.__Cr_op_deref_const_6831b();
                 Self::Consume(this, type_);
-                reverse_iterator_const_ValueType_ptr::op_inc(&raw mut begin_1);
+                reverse_iterator::<*const ValueType>::__Cr_op_inc_f7f1b(&raw mut begin_1);
             }
             Self::Generate_Vector_const_ValueType(this, return_types, data);
             return;
@@ -18262,9 +16784,9 @@ impl BodyGen {
                 WasmFunctionBuilder::EmitWithU32V(
                     (*this).builder_,
                     kExprLocalSet,
-                    i.wrapping_add(
-                        FunctionSig::parameter_count(WasmFunctionBuilder::signature((*this).builder_)) as u32
-                    ),
+                    i.wrapping_add(Signature::<ValueType>::parameter_count(WasmFunctionBuilder::signature(
+                        (*this).builder_,
+                    )) as u32),
                 );
             }
             i = i.wrapping_add(1);
@@ -18326,8 +16848,8 @@ impl ModuleGen {
         let num_memories: i32 = 1i32.wrapping_add(DataRange::get_u8((*this).module_range_) as i32 % kMaxMemories);
         for _ in 0..num_memories {
             let random_byte = DataRange::get_u8((*this).module_range_);
-            let mem64: bool = (random_byte & 1) != 0;
-            let has_maximum: bool = (random_byte & 2) != 0;
+            let mem64 = (random_byte & 1) != 0;
+            let has_maximum = (random_byte & 2) != 0;
             let max_supported_pages: u32 = if mem64 { max_mem64_pages() } else { max_mem32_pages() };
             let mut min_pages = DataRange::get_u8((*this).module_range_) as u32;
             if min_pages >= 128 {
@@ -18338,12 +16860,12 @@ impl ModuleGen {
             } else if min_pages == 127 {
                 // With a 1/256 chance, choose a potentially very large number of pages.
                 min_pages = rt::rem(
-                    DataRange::getPseudoRandom_u32_4((*this).module_range_),
+                    DataRange::local_getPseudoRandom_154_0eff5::<4>((*this).module_range_),
                     max_supported_pages.wrapping_add(1),
                 );
             }
             if has_maximum {
-                let max_pages: u32 = min_pages
+                let max_pages = min_pages
                     .max(rt::rem(DataRange::get_u32((*this).module_range_), max_supported_pages.wrapping_add(1)));
                 if mem64 {
                     WasmModuleBuilder::AddMemory64_u32((*this).builder_, min_pages, max_pages);
@@ -18405,7 +16927,7 @@ impl ModuleGen {
                 current_type_index = current_type_index.wrapping_add(group_size);
             }
         }
-        _explicit_rec_groups.forget();
+        core::mem::forget(_explicit_rec_groups);
     }
 
     // Generates and adds random struct types.
@@ -18416,29 +16938,32 @@ impl ModuleGen {
         struct_types: *mut vector_ModuleTypeIndex,
     ) {
         let mut current_type_index = WasmModuleBuilder::NumTypes((*this).builder_) as u8;
-        let last_struct_type_index: u8 = current_type_index.wrapping_add((*this).num_structs_ as u8);
-        let mut is_descriptor_for: ModuleTypeIndex = kNoType;
-        let mut parent_descriptor: ModuleTypeIndex = kNoType;
+        let last_struct_type_index = current_type_index.wrapping_add((*this).num_structs_ as u8);
+        let mut is_descriptor_for = kNoType;
+        let mut parent_descriptor = kNoType;
         while current_type_index < last_struct_type_index {
-            let is_descriptor: bool = !is_descriptor_for.op_eq(kNoType);
-            let mut next_parent_descriptor: ModuleTypeIndex = kNoType;
-            let rec_group = map_u8_u8::find(explicit_rec_groups, &raw const current_type_index);
-            let current_rec_group_end: u8 =
-                if op_ne___map_const_iterator_3a5f_ref(rec_group, map_u8_u8::end(explicit_rec_groups)) {
-                    (*__map_const_iterator_3a5f::op_arrow(&raw const rec_group)).second
-                } else {
-                    current_type_index
-                };
+            let is_descriptor = !is_descriptor_for.op_eq(kNoType);
+            let mut next_parent_descriptor = kNoType;
+            let rec_group = map_u8_u8::find_u8_ref(explicit_rec_groups, &raw const current_type_index);
+            let current_rec_group_end: u8 = if __Cr_op_ne_T_T_02a41::<u8, u8, __tree_node___value_type_u8_u8_void_ptr>(
+                rec_group,
+                map_u8_u8::end_const::<__tree_node___value_type_u8_u8_void_ptr>(explicit_rec_groups),
+            ) {
+                (*__map_const_iterator::<__tree_const_iterator_357b>::__Cr_op_arrow_const_58c93(&raw const rec_group))
+                    .second
+            } else {
+                current_type_index
+            };
             // Be frugal: only consume one byte of randomness for multiple decisions.
             // We only use two bits for the number of fields (so technically we
             // won't even reach 4 fields in one go, but subtypes will).
             let config = DataRange::get_u8((*this).module_range_);
-            let mut is_final: bool = (config & 3) == 0;
-            let have_supertype: bool = (config & 4) != 0;
-            let mut have_descriptor: bool = (config & 8) != 0;
+            let mut is_final = (config & 3) == 0;
+            let have_supertype = (config & 4) != 0;
+            let mut have_descriptor = (config & 8) != 0;
             let mut num_fields = ((config as i32 >> 4) & 3) as u8;
             let mut maybe_supertype = ((config as i32 >> 6) & 3) as u8;
-            let mut supertype: ModuleTypeIndex = kNoSuperType;
+            let mut supertype = kNoSuperType;
             let existing_struct_types = vector_ModuleTypeIndex::size(struct_types) as u32;
             if is_descriptor {
                 // Supertypes of descriptors must be descriptors themselves. We ensure
@@ -18475,7 +17000,7 @@ impl ModuleGen {
             }
             // Can't have a descriptor if this is the last type in the recgroup or
             // the last struct type, or if the chosen supertype has no descriptor.
-            let can_have_descriptor: bool = (*v8_flags.p()).wasm_custom_descriptors.to_bool()
+            let can_have_descriptor = (*v8_flags.p()).wasm_custom_descriptors.to_bool()
                 && current_type_index != current_rec_group_end
                 && (current_type_index as i32) < (last_struct_type_index as i32).wrapping_sub(1)
                 && (supertype.op_eq(kNoSuperType)
@@ -18485,8 +17010,8 @@ impl ModuleGen {
                 if supertype.op_eq(kNoSuperType) {
                     break 'once;
                 }
-                let supertype_def: *const TypeDefinition =
-                    WasmModuleBuilder::GetType_Unsafe((*this).builder_, supertype);
+                let supertype_def =
+                    WasmModuleBuilder::GetType_Unsafe((*this).builder_, supertype) as *const TypeDefinition;
                 // If the chosen supertype has a descriptor, this type must have one
                 // too, otherwise that can't be the supertype.
                 if TypeDefinition::has_descriptor(supertype_def) {
@@ -18509,7 +17034,7 @@ impl ModuleGen {
                 (*this).zone_,
                 num_fields as u32,
                 is_descriptor,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             );
             // Add all fields from super type.
             let mut field_index: u32 = 0;
@@ -18548,7 +17073,7 @@ impl ModuleGen {
                 let type_ = GetValueTypeHelper(
                     (*this).options_,
                     (*this).module_range_,
-                    (current_rec_group_end as i32).wrapping_add(1) as u32,
+                    (current_rec_group_end as u32).wrapping_add(1),
                     max_non_nullable_type as u32,
                     kIncludeNumericTypes,
                     kIncludePackedTypes,
@@ -18564,12 +17089,12 @@ impl ModuleGen {
                 );
                 field_index = field_index.wrapping_add(1);
             }
-            let struct_fuz = StructTypeBase_BuilderImpl_StructType_ValueType_Zone::Build(
+            let struct_fuz = StructTypeBase_BuilderImpl_StructType_ValueType_Zone::wasm_Build_ComputeOffsets_0acf5(
                 &raw mut struct_builder,
-                StructTypeBase_BuilderImpl_StructType_ValueType_Zone::kComputeOffsets,
+                kComputeOffsets,
             );
             let index = WasmModuleBuilder::AddStructType((*this).builder_, struct_fuz, is_final, supertype);
-            vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_70d02(struct_types, &raw const index);
+            vector_ModuleTypeIndex::__Cr_push_back_T_7444b(struct_types, index);
             if have_descriptor {
                 (*WasmModuleBuilder::GetType_Unsafe((*this).builder_, index)).descriptor =
                     ModuleTypeIndex { base: TypeIndex { index: index.base.index.wrapping_add(1) } };
@@ -18595,27 +17120,30 @@ impl ModuleGen {
         let first_array_type_index = WasmModuleBuilder::NumTypes((*this).builder_) as u32;
         let mut current_type_index = first_array_type_index as u8;
         while (current_type_index as i32) < (*this).num_structs_.wrapping_add((*this).num_arrays_) {
-            let rec_group = map_u8_u8::find(explicit_rec_groups, &raw const current_type_index);
-            let current_rec_group_end: u8 =
-                if op_ne___map_const_iterator_3a5f_ref(rec_group, map_u8_u8::end(explicit_rec_groups)) {
-                    (*__map_const_iterator_3a5f::op_arrow(&raw const rec_group)).second
-                } else {
-                    current_type_index
-                };
+            let rec_group = map_u8_u8::find_u8_ref(explicit_rec_groups, &raw const current_type_index);
+            let current_rec_group_end: u8 = if __Cr_op_ne_T_T_02a41::<u8, u8, __tree_node___value_type_u8_u8_void_ptr>(
+                rec_group,
+                map_u8_u8::end_const::<__tree_node___value_type_u8_u8_void_ptr>(explicit_rec_groups),
+            ) {
+                (*__map_const_iterator::<__tree_const_iterator_357b>::__Cr_op_arrow_const_58c93(&raw const rec_group))
+                    .second
+            } else {
+                current_type_index
+            };
             let mut type_ = GetValueTypeHelper(
                 (*this).options_,
                 (*this).module_range_,
-                (current_rec_group_end as i32).wrapping_add(1) as u32,
+                (current_rec_group_end as u32).wrapping_add(1),
                 current_type_index as u32,
                 kIncludeNumericTypes,
                 kIncludePackedTypes,
                 kExcludeSomeGenerics,
                 kIncludeS128,
             );
-            let mut supertype: ModuleTypeIndex = kNoSuperType;
+            let mut supertype = kNoSuperType;
             if current_type_index as u32 > first_array_type_index && DataRange::get_bool((*this).module_range_) {
                 // Do not include the default array types, because they are final.
-                let existing_array_types: u8 = current_type_index.wrapping_sub(first_array_type_index as u8);
+                let existing_array_types = current_type_index.wrapping_sub(first_array_type_index as u8);
                 supertype = ModuleTypeIndex {
                     base: TypeIndex {
                         index: first_array_type_index.wrapping_add(rt::rem(
@@ -18628,15 +17156,13 @@ impl ModuleGen {
                 // element type.
                 type_ = (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex((*this).builder_, supertype)).element_type();
             }
-            let array_fuz = Zone::New_ArrayType_bb1b(
+            let array_fuz = Zone::internal_New_T_102_41a51::<ArrayType>(
                 (*this).zone_,
-                &raw mut type_,
-                &mut true,
-                &mut SharedFlag::base_new_bool_ref_758fd(false),
+                ArrayType::new(type_, true, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
             );
             // TODO(14034): Generate some final types too.
             let index = WasmModuleBuilder::AddArrayType((*this).builder_, array_fuz, false, supertype);
-            vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_70d02(array_types, &raw const index);
+            vector_ModuleTypeIndex::__Cr_push_back_T_7444b(array_types, index);
             current_type_index = current_type_index.wrapping_add(1);
         }
     }
@@ -18648,16 +17174,20 @@ impl ModuleGen {
     pub const kExceptionSig: ModuleGen_SigKind = 1;
 
     #[inline]
-    pub unsafe fn GenerateSig(this: *mut Self, sig_kind: ModuleGen_SigKind, num_types: i32) -> *mut FunctionSig {
+    pub unsafe fn GenerateSig(
+        this: *mut Self,
+        sig_kind: ModuleGen_SigKind,
+        num_types: i32,
+    ) -> *mut Signature<ValueType> {
         // Generate enough parameters to spill some to the stack.
-        let num_params: i32 = DataRange::get_u8((*this).module_range_) as i32 % (kMaxParameters + 1);
+        let num_params = DataRange::get_u8((*this).module_range_) as i32 % (kMaxParameters + 1);
         let num_returns: i32 = if sig_kind == Self::kFunctionSig {
             DataRange::get_u8((*this).module_range_) as i32 % (kMaxReturns + 1)
         } else {
             0
         };
         let mut builder =
-            SignatureBuilder_FunctionSig_ValueType::new_Zone((*this).zone_, num_returns as usize, num_params as usize);
+            SignatureBuilder_FunctionSig_ValueType::new((*this).zone_, num_returns as usize, num_params as usize);
         for _ in 0..num_returns {
             SignatureBuilder_FunctionSig_ValueType::AddReturn(
                 &raw mut builder,
@@ -18684,23 +17214,23 @@ impl ModuleGen {
     ) {
         let mut current_type_index = WasmModuleBuilder::NumTypes((*this).builder_) as u8;
         while (current_type_index as i32) < (*this).num_types_ {
-            let rec_group = map_u8_u8::find(explicit_rec_groups, &raw const current_type_index);
-            let current_rec_group_end: u8 =
-                if op_ne___map_const_iterator_3a5f_ref(rec_group, map_u8_u8::end(explicit_rec_groups)) {
-                    (*__map_const_iterator_3a5f::op_arrow(&raw const rec_group)).second
-                } else {
-                    current_type_index
-                };
+            let rec_group = map_u8_u8::find_u8_ref(explicit_rec_groups, &raw const current_type_index);
+            let current_rec_group_end: u8 = if __Cr_op_ne_T_T_02a41::<u8, u8, __tree_node___value_type_u8_u8_void_ptr>(
+                rec_group,
+                map_u8_u8::end_const::<__tree_node___value_type_u8_u8_void_ptr>(explicit_rec_groups),
+            ) {
+                (*__map_const_iterator::<__tree_const_iterator_357b>::__Cr_op_arrow_const_58c93(&raw const rec_group))
+                    .second
+            } else {
+                current_type_index
+            };
             let sig = Self::GenerateSig(
                 this,
                 Self::kFunctionSig,
                 if reference_existing_types { (current_rec_group_end as i32).wrapping_add(1) } else { 0 },
             );
             let signature_index = WasmModuleBuilder::ForceAddSignature((*this).builder_, sig, kIsFinal, kNoSuperType);
-            vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_70d02(
-                function_signatures,
-                &raw const signature_index,
-            );
+            vector_ModuleTypeIndex::__Cr_push_back_T_7444b(function_signatures, signature_index);
             current_type_index = current_type_index.wrapping_add(1);
         }
     }
@@ -18715,12 +17245,11 @@ impl ModuleGen {
 
     #[inline]
     pub unsafe fn AddImportedFunctions(this: *mut Self, imports: *mut vector_ExportData) {
-        let kIsFinal: bool = true;
-        let range_1: *mut vector_ExportData = imports;
-        for import in rt::each(vector_ExportData::begin(range_1).__i_, vector_ExportData::end(range_1).__i_) {
+        let kIsFinal = true;
+        for import in rt::each(vector_ExportData::begin(imports).__i_, vector_ExportData::end(imports).__i_) {
             (*import).sig_index =
                 WasmModuleBuilder::ForceAddSignature((*this).builder_, (*import).sig, kIsFinal, kNoSuperType);
-            let mut encoding: WasmModuleBuilder_ImportEncoding = wasm_module_builder_import_encoding::kRegular;
+            let mut encoding = wasm_module_builder_import_encoding::kRegular;
             if (*v8_flags.p()).wasm_compact_imports.to_bool() {
                 match DataRange::get_u8((*this).module_range_) as i32 % 3 {
                     0 => {
@@ -18841,119 +17370,187 @@ impl ModuleGen {
         let pick_encoding = ModuleGen_AddImportedStringImports_Lambda { compact_mode: &raw const compact_mode };
         strings.cast = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"cast".as_ptr(), __size_: 4 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"cast".as_ptr(),
+                __size_: 4,
+                _of: std::marker::PhantomData,
+            },
             sig_e_r,
             *ModuleGen_AddImportedStringImports_kJsString.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, false),
         );
         strings.test = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"test".as_ptr(), __size_: 4 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"test".as_ptr(),
+                __size_: 4,
+                _of: std::marker::PhantomData,
+            },
             sig_i_r,
             *ModuleGen_AddImportedStringImports_kJsString.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, false),
         );
         strings.length = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"length".as_ptr(), __size_: 6 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"length".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             sig_i_r,
             *ModuleGen_AddImportedStringImports_kJsString.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, false),
         );
         strings.fromCharCode = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"fromCharCode".as_ptr(), __size_: 12 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"fromCharCode".as_ptr(),
+                __size_: 12,
+                _of: std::marker::PhantomData,
+            },
             sig_e_i,
             *ModuleGen_AddImportedStringImports_kJsString.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, true),
         );
         strings.fromCodePoint = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"fromCodePoint".as_ptr(), __size_: 13 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"fromCodePoint".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            },
             sig_e_i,
             *ModuleGen_AddImportedStringImports_kJsString.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, true),
         );
         strings.charCodeAt = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"charCodeAt".as_ptr(), __size_: 10 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"charCodeAt".as_ptr(),
+                __size_: 10,
+                _of: std::marker::PhantomData,
+            },
             sig_i_ri,
             *ModuleGen_AddImportedStringImports_kJsString.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, true),
         );
         strings.codePointAt = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"codePointAt".as_ptr(), __size_: 11 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"codePointAt".as_ptr(),
+                __size_: 11,
+                _of: std::marker::PhantomData,
+            },
             sig_i_ri,
             *ModuleGen_AddImportedStringImports_kJsString.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, true),
         );
         strings.concat = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"concat".as_ptr(), __size_: 6 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"concat".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             sig_e_rr,
             *ModuleGen_AddImportedStringImports_kJsString.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, false),
         );
         strings.substring = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"substring".as_ptr(), __size_: 9 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"substring".as_ptr(),
+                __size_: 9,
+                _of: std::marker::PhantomData,
+            },
             sig_e_rii,
             *ModuleGen_AddImportedStringImports_kJsString.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, false),
         );
         strings.equals = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"equals".as_ptr(), __size_: 6 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"equals".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             sig_i_rr,
             *ModuleGen_AddImportedStringImports_kJsString.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, true),
         );
         strings.compare = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"compare".as_ptr(), __size_: 7 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"compare".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
             sig_i_rr,
             *ModuleGen_AddImportedStringImports_kJsString.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, true),
         );
         strings.fromCharCodeArray = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"fromCharCodeArray".as_ptr(), __size_: 17 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"fromCharCodeArray".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
             sig_from_a16,
             *ModuleGen_AddImportedStringImports_kJsString.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, false),
         );
         strings.intoCharCodeArray = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"intoCharCodeArray".as_ptr(), __size_: 17 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"intoCharCodeArray".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
             sig_into_a16,
             *ModuleGen_AddImportedStringImports_kJsString.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, false),
         );
         strings.measureStringAsUTF8 = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"measureStringAsUTF8".as_ptr(), __size_: 19 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"measureStringAsUTF8".as_ptr(),
+                __size_: 19,
+                _of: std::marker::PhantomData,
+            },
             sig_i_r,
             *ModuleGen_AddImportedStringImports_kTextEncoder.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, false),
         );
         strings.encodeStringIntoUTF8Array = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"encodeStringIntoUTF8Array".as_ptr(), __size_: 25 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"encodeStringIntoUTF8Array".as_ptr(),
+                __size_: 25,
+                _of: std::marker::PhantomData,
+            },
             sig_into_a8,
             *ModuleGen_AddImportedStringImports_kTextEncoder.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, false),
         );
         strings.encodeStringToUTF8Array = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"encodeStringToUTF8Array".as_ptr(), __size_: 23 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"encodeStringToUTF8Array".as_ptr(),
+                __size_: 23,
+                _of: std::marker::PhantomData,
+            },
             sig_to_a8,
             *ModuleGen_AddImportedStringImports_kTextEncoder.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, false),
         );
         strings.decodeStringFromUTF8Array = WasmModuleBuilder::AddImport(
             (*this).builder_,
-            string_view { __data_: c"decodeStringFromUTF8Array".as_ptr(), __size_: 25 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"decodeStringFromUTF8Array".as_ptr(),
+                __size_: 25,
+                _of: std::marker::PhantomData,
+            },
             sig_from_a8,
             *ModuleGen_AddImportedStringImports_kTextDecoder.p(),
             ModuleGen_AddImportedStringImports_Lambda::call(&raw const pick_encoding, false),
@@ -19045,86 +17642,110 @@ pub static ModuleGen_AddImportedStringImports_kReps_into_a8: rt::Const<[ValueTyp
 pub static ModuleGen_AddImportedStringImports_kReps_to_a8: rt::Const<[ValueType; 2]> =
     rt::Const::new([ModuleGen_AddImportedStringImports_kRefA8, ModuleGen_AddImportedStringImports_kExternRef]);
 
-pub static ModuleGen_AddImportedStringImports_kSig_e_i: rt::Const<FunctionSig> = rt::Const::new(FunctionSig {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: ModuleGen_AddImportedStringImports_kReps_e_i.p() as *const ValueType,
-});
+pub static ModuleGen_AddImportedStringImports_kSig_e_i: rt::Const<Signature<ValueType>> =
+    rt::Const::new(Signature::<ValueType> {
+        return_count_: 1,
+        parameter_count_: 1,
+        reps_: ModuleGen_AddImportedStringImports_kReps_e_i.p() as *const ValueType,
+    });
 
-pub static ModuleGen_AddImportedStringImports_kSig_e_r: rt::Const<FunctionSig> = rt::Const::new(FunctionSig {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: ModuleGen_AddImportedStringImports_kReps_e_rr.p() as *const ValueType,
-});
+pub static ModuleGen_AddImportedStringImports_kSig_e_r: rt::Const<Signature<ValueType>> =
+    rt::Const::new(Signature::<ValueType> {
+        return_count_: 1,
+        parameter_count_: 1,
+        reps_: ModuleGen_AddImportedStringImports_kReps_e_rr.p() as *const ValueType,
+    });
 
-pub static ModuleGen_AddImportedStringImports_kSig_e_rr: rt::Const<FunctionSig> = rt::Const::new(FunctionSig {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: ModuleGen_AddImportedStringImports_kReps_e_rr.p() as *const ValueType,
-});
+pub static ModuleGen_AddImportedStringImports_kSig_e_rr: rt::Const<Signature<ValueType>> =
+    rt::Const::new(Signature::<ValueType> {
+        return_count_: 1,
+        parameter_count_: 2,
+        reps_: ModuleGen_AddImportedStringImports_kReps_e_rr.p() as *const ValueType,
+    });
 
-pub static ModuleGen_AddImportedStringImports_kSig_e_rii: rt::Const<FunctionSig> = rt::Const::new(FunctionSig {
-    return_count_: 1,
-    parameter_count_: 3,
-    reps_: ModuleGen_AddImportedStringImports_kReps_e_rii.p() as *const ValueType,
-});
+pub static ModuleGen_AddImportedStringImports_kSig_e_rii: rt::Const<Signature<ValueType>> =
+    rt::Const::new(Signature::<ValueType> {
+        return_count_: 1,
+        parameter_count_: 3,
+        reps_: ModuleGen_AddImportedStringImports_kReps_e_rii.p() as *const ValueType,
+    });
 
-pub static ModuleGen_AddImportedStringImports_kSig_i_r: rt::Const<FunctionSig> = rt::Const::new(FunctionSig {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: ModuleGen_AddImportedStringImports_kReps_i_ri.p() as *const ValueType,
-});
+pub static ModuleGen_AddImportedStringImports_kSig_i_r: rt::Const<Signature<ValueType>> =
+    rt::Const::new(Signature::<ValueType> {
+        return_count_: 1,
+        parameter_count_: 1,
+        reps_: ModuleGen_AddImportedStringImports_kReps_i_ri.p() as *const ValueType,
+    });
 
-pub static ModuleGen_AddImportedStringImports_kSig_i_ri: rt::Const<FunctionSig> = rt::Const::new(FunctionSig {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: ModuleGen_AddImportedStringImports_kReps_i_ri.p() as *const ValueType,
-});
+pub static ModuleGen_AddImportedStringImports_kSig_i_ri: rt::Const<Signature<ValueType>> =
+    rt::Const::new(Signature::<ValueType> {
+        return_count_: 1,
+        parameter_count_: 2,
+        reps_: ModuleGen_AddImportedStringImports_kReps_i_ri.p() as *const ValueType,
+    });
 
-pub static ModuleGen_AddImportedStringImports_kSig_i_rr: rt::Const<FunctionSig> = rt::Const::new(FunctionSig {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: ModuleGen_AddImportedStringImports_kReps_i_rr.p() as *const ValueType,
-});
+pub static ModuleGen_AddImportedStringImports_kSig_i_rr: rt::Const<Signature<ValueType>> =
+    rt::Const::new(Signature::<ValueType> {
+        return_count_: 1,
+        parameter_count_: 2,
+        reps_: ModuleGen_AddImportedStringImports_kReps_i_rr.p() as *const ValueType,
+    });
 
-pub static ModuleGen_AddImportedStringImports_kSig_from_a16: rt::Const<FunctionSig> = rt::Const::new(FunctionSig {
-    return_count_: 1,
-    parameter_count_: 3,
-    reps_: ModuleGen_AddImportedStringImports_kReps_from_a16.p() as *const ValueType,
-});
+pub static ModuleGen_AddImportedStringImports_kSig_from_a16: rt::Const<Signature<ValueType>> =
+    rt::Const::new(Signature::<ValueType> {
+        return_count_: 1,
+        parameter_count_: 3,
+        reps_: ModuleGen_AddImportedStringImports_kReps_from_a16.p() as *const ValueType,
+    });
 
-pub static ModuleGen_AddImportedStringImports_kSig_from_a8: rt::Const<FunctionSig> = rt::Const::new(FunctionSig {
-    return_count_: 1,
-    parameter_count_: 3,
-    reps_: ModuleGen_AddImportedStringImports_kReps_from_a8.p() as *const ValueType,
-});
+pub static ModuleGen_AddImportedStringImports_kSig_from_a8: rt::Const<Signature<ValueType>> =
+    rt::Const::new(Signature::<ValueType> {
+        return_count_: 1,
+        parameter_count_: 3,
+        reps_: ModuleGen_AddImportedStringImports_kReps_from_a8.p() as *const ValueType,
+    });
 
-pub static ModuleGen_AddImportedStringImports_kSig_into_a16: rt::Const<FunctionSig> = rt::Const::new(FunctionSig {
-    return_count_: 1,
-    parameter_count_: 3,
-    reps_: ModuleGen_AddImportedStringImports_kReps_into_a16.p() as *const ValueType,
-});
+pub static ModuleGen_AddImportedStringImports_kSig_into_a16: rt::Const<Signature<ValueType>> =
+    rt::Const::new(Signature::<ValueType> {
+        return_count_: 1,
+        parameter_count_: 3,
+        reps_: ModuleGen_AddImportedStringImports_kReps_into_a16.p() as *const ValueType,
+    });
 
-pub static ModuleGen_AddImportedStringImports_kSig_into_a8: rt::Const<FunctionSig> = rt::Const::new(FunctionSig {
-    return_count_: 1,
-    parameter_count_: 3,
-    reps_: ModuleGen_AddImportedStringImports_kReps_into_a8.p() as *const ValueType,
-});
+pub static ModuleGen_AddImportedStringImports_kSig_into_a8: rt::Const<Signature<ValueType>> =
+    rt::Const::new(Signature::<ValueType> {
+        return_count_: 1,
+        parameter_count_: 3,
+        reps_: ModuleGen_AddImportedStringImports_kReps_into_a8.p() as *const ValueType,
+    });
 
-pub static ModuleGen_AddImportedStringImports_kSig_to_a8: rt::Const<FunctionSig> = rt::Const::new(FunctionSig {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: ModuleGen_AddImportedStringImports_kReps_to_a8.p() as *const ValueType,
-});
+pub static ModuleGen_AddImportedStringImports_kSig_to_a8: rt::Const<Signature<ValueType>> =
+    rt::Const::new(Signature::<ValueType> {
+        return_count_: 1,
+        parameter_count_: 1,
+        reps_: ModuleGen_AddImportedStringImports_kReps_to_a8.p() as *const ValueType,
+    });
 
-pub static ModuleGen_AddImportedStringImports_kJsString: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: c"wasm:js-string".as_ptr(), __size_: 14 });
+pub static ModuleGen_AddImportedStringImports_kJsString: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: c"wasm:js-string".as_ptr(),
+        __size_: 14,
+        _of: std::marker::PhantomData,
+    });
 
-pub static ModuleGen_AddImportedStringImports_kTextDecoder: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: c"wasm:text-decoder".as_ptr(), __size_: 17 });
+pub static ModuleGen_AddImportedStringImports_kTextDecoder: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: c"wasm:text-decoder".as_ptr(),
+        __size_: 17,
+        _of: std::marker::PhantomData,
+    });
 
-pub static ModuleGen_AddImportedStringImports_kTextEncoder: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: c"wasm:text-encoder".as_ptr(), __size_: 17 });
+pub static ModuleGen_AddImportedStringImports_kTextEncoder: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: c"wasm:text-encoder".as_ptr(),
+        __size_: 17,
+        _of: std::marker::PhantomData,
+    });
 
 // The signatures of compile-time imports must be defined in singleton
 // recgroups, so we can't allow them to get deduplicated against existing
@@ -19184,7 +17805,7 @@ impl ModuleGen {
         struct_types: *const vector_ModuleTypeIndex,
         types_fixer: *const TypesFixer,
     ) {
-        let num_tables: i32 = (DataRange::get_u8((*this).module_range_) as i32 % kMaxTables).wrapping_add(1);
+        let num_tables = (DataRange::get_u8((*this).module_range_) as i32 % kMaxTables).wrapping_add(1);
         let mut are_table64 = DataRange::get_u8((*this).module_range_) as i32;
         let max_table_size = MaxTableSize();
         for i in 0..num_tables {
@@ -19202,7 +17823,7 @@ impl ModuleGen {
             // - call_indirect has at least one funcref table to work with,
             // - we have a place to reference all functions in the program, so they
             //   count as "declared" for ref.func.
-            let force_funcref: bool = i == 0;
+            let force_funcref = i == 0;
             let mut type_: ValueType = if force_funcref {
                 kWasmFuncRef.base.to_ValueType()
             } else {
@@ -19218,8 +17839,8 @@ impl ModuleGen {
                 )
             };
             TypesFixer::FixupValueType(types_fixer, &raw mut type_);
-            let use_initializer: bool = !type_.base.is_defaultable() || DataRange::get_bool((*this).module_range_);
-            let use_table64: bool = (are_table64 & 1) != 0;
+            let use_initializer = !type_.base.is_defaultable() || DataRange::get_bool((*this).module_range_);
+            let use_table64 = (are_table64 & 1) != 0;
             are_table64 >>= 1;
             let address_type: AddressType = if use_table64 { address_type::kI64 } else { address_type::kI32 };
             let table_index: u32 = if use_initializer {
@@ -19267,7 +17888,7 @@ impl ModuleGen {
                     init_expr,
                 );
                 for entry_index in 0..min_size as i32 {
-                    internal_ZoneVector_Entry_50b6f::emplace_back_Kind_i32(
+                    ZoneVector::<WasmModuleBuilder_WasmElemSegment_Entry>::emplace_back_Kind_i32(
                         &raw mut (*segment).entries,
                         &mut WasmModuleBuilder_WasmElemSegment_Entry::kRefFuncEntry,
                         &mut WasmModuleBuilder::NumImportedFunctions((*this).builder_)
@@ -19294,18 +17915,18 @@ impl ModuleGen {
         struct_types: *const vector_ModuleTypeIndex,
         types_fixer: *const TypesFixer,
     ) {
-        let num_globals: i32 = DataRange::get_u8((*this).module_range_) as i32 % (kMaxGlobals + 1);
+        let num_globals = DataRange::get_u8((*this).module_range_) as i32 % (kMaxGlobals + 1);
         let mut globals = vector_ValueType::new();
         let _globals = rt::guard(&raw mut globals);
-        let mut mutable_globals = vector_u8::new();
+        let mut mutable_globals = vector_JsType::new();
         let _mutable_globals = rt::guard(&raw mut mutable_globals);
-        vector_ValueType::reserve(&raw mut globals, num_globals as usize);
-        vector_u8::reserve(&raw mut mutable_globals, num_globals as usize);
+        vector_ValueType::__Cr_reserve_usize_4df19(&raw mut globals, num_globals as usize);
+        vector_JsType::__Cr_reserve_usize_4df19(&raw mut mutable_globals, num_globals as usize);
         for i in 0..num_globals {
             let mut type_ = GetValueType((*this).options_, (*this).module_range_, (*this).num_types_ as u32);
             TypesFixer::FixupValueType(types_fixer, &raw mut type_);
             // 1/8 of globals are immutable.
-            let mutability: bool = DataRange::get_u8((*this).module_range_) as i32 % 8 != 0;
+            let mutability = DataRange::get_u8((*this).module_range_) as i32 % 8 != 0;
             WasmModuleBuilder::AddGlobal(
                 (*this).builder_,
                 type_,
@@ -19320,9 +17941,9 @@ impl ModuleGen {
                     0,
                 ),
             );
-            vector_ValueType::__Cr_push_back_ValueType_ref_04cbe(&raw mut globals, &raw const type_);
+            vector_ValueType::__Cr_push_back_T_7444b(&raw mut globals, type_);
             if mutability {
-                vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut mutable_globals, &mut (i as u8));
+                vector_JsType::__Cr_push_back_T_780bf(&raw mut mutable_globals, i as u8);
             }
         }
         tuple_vector_ValueType_vector_u8::ctor_6558(ret, &raw mut globals, &raw mut mutable_globals);
@@ -19330,7 +17951,7 @@ impl ModuleGen {
 }
 
 pub unsafe fn GenerateStructNewInitExpr(
-    mut zone: *mut Zone,
+    zone: *mut Zone,
     range: *mut DataRange,
     builder: *mut WasmModuleBuilder,
     index: ModuleTypeIndex,
@@ -19339,17 +17960,17 @@ pub unsafe fn GenerateStructNewInitExpr(
     recursion_depth: u32,
 ) -> WasmInitExpr {
     let struct_type = WasmModuleBuilder::GetStructType_ModuleTypeIndex(builder, index);
-    let use_new_default: bool = __Cr_all_of_const_ValueType_ptr_Lambda_ValueType_ptr_ValueType_ptr_Lambda_39_d7e9c(
-        StructType::fields(struct_type).begin(),
-        StructType::fields(struct_type).end(),
+    let use_new_default = __Cr_all_of_const_ValueType_ptr_Lambda_ValueType_ptr_ValueType_ptr_Lambda_39_d7e9c(
+        StructType::fields(struct_type).base_begin_const_9c209(),
+        StructType::fields(struct_type).base_end_const_3780d(),
         GenerateStructNewInitExpr_Lambda { _empty: 0 },
     ) && DataRange::get_bool(range);
     if use_new_default {
-        let struct_def: *const TypeDefinition = WasmModuleBuilder::GetType_Unsafe(builder, index);
+        let struct_def = WasmModuleBuilder::GetType_Unsafe(builder, index) as *const TypeDefinition;
         if TypeDefinition::has_descriptor(struct_def) {
-            let type_: ValueType = ValueType::Ref_ModuleTypeIndex(
+            let type_ = ValueType::Ref_ModuleTypeIndex(
                 (*struct_def).descriptor,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kStruct,
             )
             .AsExact(kExact);
@@ -19359,10 +17980,11 @@ pub unsafe fn GenerateStructNewInitExpr(
         }
         WasmInitExpr::StructNewDefault(index)
     } else {
-        let elements = Zone::New_f68f(zone, &raw mut zone);
+        let elements =
+            Zone::internal_New_T_102_41a51::<ZoneVector<WasmInitExpr>>(zone, ZoneVector::<WasmInitExpr>::new(zone));
         let field_count = StructTypeBase::field_count(struct_type as *const StructTypeBase) as i32;
         for field_index in 0..field_count {
-            ZoneVector_WasmInitExpr::push_back(
+            ZoneVector::<WasmInitExpr>::internal_push_back_T_ed28d(
                 elements,
                 &mut GenerateInitExpr(
                     zone,
@@ -19375,15 +17997,15 @@ pub unsafe fn GenerateStructNewInitExpr(
                 ),
             );
         }
-        let struct_def: *const TypeDefinition = WasmModuleBuilder::GetType_Unsafe(builder, index);
+        let struct_def = WasmModuleBuilder::GetType_Unsafe(builder, index) as *const TypeDefinition;
         if TypeDefinition::has_descriptor(struct_def) {
-            let type_: ValueType = ValueType::Ref_ModuleTypeIndex(
+            let type_ = ValueType::Ref_ModuleTypeIndex(
                 (*struct_def).descriptor,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 ref_type_kind::kStruct,
             )
             .AsExact(kExact);
-            ZoneVector_WasmInitExpr::push_back(
+            ZoneVector::<WasmInitExpr>::internal_push_back_T_ed28d(
                 elements,
                 &mut GenerateInitExpr(zone, range, builder, type_, structs, arrays, recursion_depth.wrapping_add(1)),
             );
@@ -19405,7 +18027,7 @@ impl GenerateStructNewInitExpr_Lambda {
 }
 
 pub unsafe fn GenerateArrayInitExpr(
-    mut zone: *mut Zone,
+    zone: *mut Zone,
     range: *mut DataRange,
     builder: *mut WasmModuleBuilder,
     index: ModuleTypeIndex,
@@ -19415,7 +18037,7 @@ pub unsafe fn GenerateArrayInitExpr(
 ) -> WasmInitExpr {
     let kMaxArrayLength: i32 = 20;
     let choice = (DataRange::get_u8(range) as i32 % 3) as u8;
-    let element_type: ValueType = (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(builder, index)).element_type();
+    let element_type = (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(builder, index)).element_type();
     if choice == 0 {
         let mut element_count = (DataRange::get_u8(range) as i32 % kMaxArrayLength) as usize;
         if !element_type.base.is_defaultable() {
@@ -19425,9 +18047,10 @@ pub unsafe fn GenerateArrayInitExpr(
             // in size very quickly.)
             element_count = element_count % 2;
         }
-        let elements = Zone::New_f68f(zone, &raw mut zone);
+        let elements =
+            Zone::internal_New_T_102_41a51::<ZoneVector<WasmInitExpr>>(zone, ZoneVector::<WasmInitExpr>::new(zone));
         for _ in 0..element_count {
-            ZoneVector_WasmInitExpr::push_back(
+            ZoneVector::<WasmInitExpr>::internal_push_back_T_ed28d(
                 elements,
                 &mut GenerateInitExpr(
                     zone,
@@ -19485,7 +18108,7 @@ pub unsafe fn GenerateInitExpr(
                             }
                         }
                     }
-                    return WasmInitExpr::new_i32(DataRange::getPseudoRandom_i32_4(range));
+                    return WasmInitExpr::new_i32(DataRange::local_getPseudoRandom_154_2f9b3::<4>(range));
                 }
                 _ => {
                     let op: WasmInitExpr_Operator = if choice == 3 {
@@ -19564,7 +18187,7 @@ pub unsafe fn GenerateInitExpr(
         kF16 | kF32 => return WasmInitExpr::new(0.0),
         kF64 => return WasmInitExpr::new_f64(0.0),
         kS128 => {
-            let mut s128_const: [u8; 16] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+            let mut s128_const: [u8; kSimd128Size as usize] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
             return {
                 rt::local!(v_1, WasmInitExpr);
                 WasmInitExpr::ctor(v_1, &raw mut s128_const as *mut u8);
@@ -19573,7 +18196,7 @@ pub unsafe fn GenerateInitExpr(
         }
         kRefNull | kRef | kVoid | kTop | kBottom => {
             if on_3 == kRefNull {
-                let null_only: bool = type_.base.is_none_type();
+                let null_only = type_.base.is_none_type();
                 if DataRange::size(range) == 0
                     || recursion_depth >= kMaxRecursionDepth
                     || null_only
@@ -19584,7 +18207,7 @@ pub unsafe fn GenerateInitExpr(
             }
             if matches!(on_3, kRefNull | kRef) {
                 if type_.base.has_index() {
-                    let index: ModuleTypeIndex = type_.ref_index();
+                    let index = type_.ref_index();
                     if WasmModuleBuilder::IsStructType_ModuleTypeIndex(builder, index) {
                         return GenerateStructNewInitExpr(
                             zone,
@@ -19651,7 +18274,7 @@ pub unsafe fn GenerateInitExpr(
                             }
                         }
                         let choice = (DataRange::get_u8(range) as i32 % 3) as u8;
-                        let subtype: HeapType = (if choice == 0 {
+                        let subtype = (if choice == 0 {
                             kWasmI31Ref
                         } else if choice == 1 {
                             kWasmArrayRef
@@ -19747,10 +18370,10 @@ pub unsafe fn GenerateInitExpr(
 pub unsafe fn GenerateRandomWasmModule(
     zone: *mut Zone,
     options: WasmModuleGenerationOptions,
-    data: Vector_const_u8,
+    data: base_Vector_d161b<u8>,
     module_exports: *mut vector_ExportData,
     module_imports: *mut vector_ExportData,
-) -> Vector_u8 {
+) -> base_Vector_02473<u8> {
     rt::local!(builder, WasmModuleBuilder);
     WasmModuleBuilder::ctor(builder, zone);
     let _builder = rt::guard(builder);
@@ -19807,32 +18430,27 @@ pub unsafe fn GenerateRandomWasmModule(
     let _explicit_rec_groups = rt::guard(explicit_rec_groups);
     if options.generate_wasm_gc() {
         // Add default array types.
-        let a8 = Zone::New_ArrayType_83cd(zone, kWasmI8_.p(), &mut 1, &mut SharedFlag::base_new_bool_ref_758fd(false));
+        let a_1 = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false);
+        let a8 = Zone::internal_New_T_102_41a51::<ArrayType>(zone, ArrayType::new(kWasmI8.to_ValueType(), true, a_1));
         let _cmp = CmpEQImpl_46fe(
             GenerateRandomWasmModule_kArrayI8,
             WasmModuleBuilder::AddArrayType(builder, a8, true, kNoSuperType),
         );
         rt::check!(_cmp, V8_Fatal, c"kArrayI8 == builder.AddArrayType(a8, true, kNoSuperType)");
-        vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_70d02(
-            &raw mut array_types,
-            GenerateRandomWasmModule_kArrayI8_.p(),
-        );
-        let a16 =
-            Zone::New_ArrayType_83cd(zone, kWasmI16_.p(), &mut 1, &mut SharedFlag::base_new_bool_ref_758fd(false));
+        vector_ModuleTypeIndex::__Cr_push_back_T_7444b(&raw mut array_types, GenerateRandomWasmModule_kArrayI8);
+        let a_2 = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false);
+        let a16 = Zone::internal_New_T_102_41a51::<ArrayType>(zone, ArrayType::new(kWasmI16.to_ValueType(), true, a_2));
         let _cmp = CmpEQImpl_46fe(
             GenerateRandomWasmModule_kArrayI16,
             WasmModuleBuilder::AddArrayType(builder, a16, true, kNoSuperType),
         );
         rt::check!(_cmp, V8_Fatal, c"kArrayI16 == builder.AddArrayType(a16, true, kNoSuperType)");
-        vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_70d02(
-            &raw mut array_types,
-            GenerateRandomWasmModule_kArrayI16_.p(),
-        );
+        vector_ModuleTypeIndex::__Cr_push_back_T_7444b(&raw mut array_types, GenerateRandomWasmModule_kArrayI16);
         // Put the following types into random recursive groups.
         {
-            rt::temp!(t_1, map_u8_u8);
-            ModuleGen::GenerateRandomRecursiveGroups(t_1.p(), &raw mut gen_module);
-            map_u8_u8::op_assign(explicit_rec_groups, t_1.live());
+            rt::temp!(t_3, map_u8_u8);
+            ModuleGen::GenerateRandomRecursiveGroups(t_3.p(), &raw mut gen_module);
+            map_u8_u8::__Cr_op_assign_T_7276d(explicit_rec_groups, t_3.live());
         }
         // Add randomly generated structs.
         ModuleGen::GenerateRandomStructs(&raw mut gen_module, explicit_rec_groups, &raw mut struct_types);
@@ -19840,10 +18458,10 @@ pub unsafe fn GenerateRandomWasmModule(
         ModuleGen::GenerateRandomArrays(&raw mut gen_module, explicit_rec_groups, &raw mut array_types);
     }
     // We keep the signature for the first (main) function constant.
-    let kIsFinal: bool = true;
+    let kIsFinal = true;
     let main_sig = CreateSignature(
         zone,
-        VectorOf_ValueType(initializer_list_ValueType {
+        VectorOf_265::<ValueType>(initializer_list::<ValueType> {
             __begin_: &[
                 ValueType { base: kWasmI32.base },
                 ValueType { base: kWasmI32.base },
@@ -19851,17 +18469,17 @@ pub unsafe fn GenerateRandomWasmModule(
             ] as *const [ValueType; 3] as *const ValueType,
             __size_: 3,
         }),
-        VectorOf_ValueType(initializer_list_ValueType {
+        VectorOf_265::<ValueType>(initializer_list::<ValueType> {
             __begin_: &[ValueType { base: kWasmI32.base }] as *const [ValueType; 1] as *const ValueType,
             __size_: 1,
         }),
-    ) as *const FunctionSig;
-    vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_96272(
+    ) as *const Signature<ValueType>;
+    vector_ModuleTypeIndex::__Cr_push_back_T_780bf(
         &raw mut function_signatures,
-        &mut WasmModuleBuilder::ForceAddSignature(builder, main_sig, kIsFinal, kNoSuperType),
+        WasmModuleBuilder::ForceAddSignature(builder, main_sig, kIsFinal, kNoSuperType),
     );
     // Add randomly generated signatures.
-    let reference_existing_types: bool = module_exports.is_null() || !vector_ExportData::empty(module_exports);
+    let reference_existing_types = module_exports.is_null() || !vector_ExportData::empty(module_exports);
     ModuleGen::GenerateRandomFunctionSigs(
         &raw mut gen_module,
         explicit_rec_groups,
@@ -19888,7 +18506,7 @@ pub unsafe fn GenerateRandomWasmModule(
     ModuleGen::FixupTypeDefinitions(&raw mut gen_module, &raw mut types_fixer);
     let mut functions = vector_WasmFunctionBuilder_ptr::new();
     let _functions = rt::guard(&raw mut functions);
-    vector_WasmFunctionBuilder_ptr::reserve(&raw mut functions, num_functions as usize);
+    vector_WasmFunctionBuilder_ptr::__Cr_reserve_usize_4df19(&raw mut functions, num_functions as usize);
     let mut i: u8 = 0;
     while (i as i32) < num_functions {
         // If we are using wasm-gc, we cannot allow signature normalization
@@ -19897,44 +18515,44 @@ pub unsafe fn GenerateRandomWasmModule(
         // canonicalization.
         // TODO(14034): Relax this when we implement proper recursive-group
         // support.
-        vector_WasmFunctionBuilder_ptr::push_back(
+        vector_WasmFunctionBuilder_ptr::__Cr_push_back_T_780bf(
             &raw mut functions,
-            &mut WasmModuleBuilder::AddFunction_ModuleTypeIndex(
+            WasmModuleBuilder::AddFunction_ModuleTypeIndex(
                 builder,
                 *vector_ModuleTypeIndex::op_index(&raw mut function_signatures, i as usize),
             ),
         );
         if !module_exports.is_null() {
             {
-                rt::temp!(t_4, string);
-                rt::temp!(t_5, string);
-                rt::temp!(t_3, string);
                 rt::temp!(t_6, string);
-                rt::temp!(t_2, ExportData);
+                rt::temp!(t_7, string);
+                rt::temp!(t_5, string);
+                rt::temp!(t_8, string);
+                rt::temp!(t_4, ExportData);
                 ExportData::ctor_string(
-                    t_2.p(),
+                    t_4.p(),
                     {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                            t_3.p(),
+                            t_5.p(),
                             {
-                                string::ctor_0(t_4.p(), c"fuzzer_exported_".as_ptr(), rt::zeroed!(allocator_i8));
-                                t_4.live()
+                                string::ctor_0(t_6.p(), c"fuzzer_exported_".as_ptr(), rt::zeroed!(allocator<i8>));
+                                t_6.live()
                             },
                             {
-                                to_string_i32(t_5.p(), i as i32);
-                                t_5.live()
+                                to_string_i32(t_7.p(), i as i32);
+                                t_7.live()
                             },
                         );
-                        t_3.live()
+                        t_5.live()
                     },
                     WasmFunctionBuilder::signature(*vector_WasmFunctionBuilder_ptr::back(&raw mut functions)),
                     {
-                        string::ctor_0(t_6.p(), c"fuzzer_module".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_6.live()
+                        string::ctor_0(t_8.p(), c"fuzzer_module".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t_8.live()
                     },
                     0,
                 );
-                vector_ExportData::push_back(module_exports, t_2.live());
+                vector_ExportData::push_back_ExportData_ref(module_exports, t_4.live());
             }
         }
         i = i.wrapping_add(1);
@@ -19959,10 +18577,10 @@ pub unsafe fn GenerateRandomWasmModule(
         &raw const types_fixer,
     );
     let unused_ = rt::guard(&raw mut parts);
-    let globals: *mut vector_ValueType = get_0_vector_ValueType_vector_u8(&raw mut parts);
-    let mutable_globals: *mut vector_u8 = get_1_vector_ValueType_vector_u8(&raw mut parts);
+    let globals = get_0_vector_ValueType_vector_u8(&raw mut parts);
+    let mutable_globals = get_1_vector_ValueType_vector_u8(&raw mut parts);
     // Add passive data segments.
-    let num_data_segments: i32 = DataRange::get_u8(module_range) as i32 % kMaxPassiveDataSegments;
+    let num_data_segments = DataRange::get_u8(module_range) as i32 % kMaxPassiveDataSegments;
     for _ in 0..num_data_segments {
         GeneratePassiveDataSegment(module_range, builder);
     }
@@ -19994,9 +18612,9 @@ pub unsafe fn GenerateRandomWasmModule(
         );
         let _gen_body = rt::guard(gen_body);
         let sig = WasmFunctionBuilder::signature(f);
-        let return_types = Vector_const_ValueType::new_ValueType_ptr(
-            FunctionSig::returns(sig).begin(),
-            FunctionSig::return_count(sig),
+        let return_types = base_Vector_d161b::<ValueType>::new_T_usize(
+            Signature::<ValueType>::returns(sig).begin(),
+            Signature::<ValueType>::return_count(sig),
         );
         BodyGen::InitializeNonDefaultableLocals(gen_body, &raw mut function_range);
         BodyGen::Generate_Vector_const_ValueType(gen_body, return_types, &raw mut function_range);
@@ -20008,33 +18626,35 @@ pub unsafe fn GenerateRandomWasmModule(
                 f,
             );
         } else if i == 0 {
-            WasmModuleBuilder::AddExport(builder, string_view { __data_: c"main".as_ptr(), __size_: 4 }, f);
+            WasmModuleBuilder::AddExport(
+                builder,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"main".as_ptr(),
+                    __size_: 4,
+                    _of: std::marker::PhantomData,
+                },
+                f,
+            );
         }
     }
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-    VectorOf_u8(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
+    base_VectorOf_T_usize_249_a1b3f::<u8>(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
 }
 
 // Add default array types.
 pub const GenerateRandomWasmModule_kArrayI8: ModuleTypeIndex = ModuleTypeIndex { base: TypeIndex { index: 0 } };
 
-pub static GenerateRandomWasmModule_kArrayI8_: rt::Const<ModuleTypeIndex> =
-    rt::Const::new(GenerateRandomWasmModule_kArrayI8);
-
 pub const GenerateRandomWasmModule_kArrayI16: ModuleTypeIndex = ModuleTypeIndex { base: TypeIndex { index: 1 } };
-
-pub static GenerateRandomWasmModule_kArrayI16_: rt::Const<ModuleTypeIndex> =
-    rt::Const::new(GenerateRandomWasmModule_kArrayI16);
 
 // Used by the initializer expression fuzzer.
 pub unsafe fn GenerateWasmModuleForInitExpressions(
     zone: *mut Zone,
-    data: Vector_const_u8,
+    data: base_Vector_d161b<u8>,
     count: *mut usize,
-) -> Vector_u8 {
+) -> base_Vector_02473<u8> {
     // Don't limit expressions for the initializer expression fuzzer.
-    let options = WasmModuleGenerationOptions { base: EnumSet_WasmModuleGenerationOption { bits_: 3 } };
+    let options = WasmModuleGenerationOptions { base: EnumSet::<u32, i32> { bits_: 3, _of: std::marker::PhantomData } };
     rt::local!(builder, WasmModuleBuilder);
     WasmModuleBuilder::ctor(builder, zone);
     let _builder = rt::guard(builder);
@@ -20053,12 +18673,12 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
     // WasmInitExpr for abstract types.
     let num_structs = 1i32.wrapping_add(DataRange::get_u8(module_range) as i32 % kMaxStructs) as u8;
     let num_arrays = 1i32.wrapping_add(DataRange::get_u8(module_range) as i32 % kMaxArrays) as u8;
-    let num_types: u16 = (num_functions as u16).wrapping_add(num_structs as u16).wrapping_add(num_arrays as u16);
+    let num_types = (num_functions as u16).wrapping_add(num_structs as u16).wrapping_add(num_arrays as u16);
     let mut current_type_index: u8 = 0;
     // Add random-generated types.
-    let last_struct_type: u8 = current_type_index.wrapping_add(num_structs);
+    let last_struct_type = current_type_index.wrapping_add(num_structs);
     while current_type_index < last_struct_type {
-        let mut supertype: ModuleTypeIndex = kNoSuperType;
+        let mut supertype = kNoSuperType;
         let mut num_fields = (DataRange::get_u8(module_range) as i32 % (kMaxStructFields + 1)) as u8;
         let existing_struct_types = current_type_index as u32;
         if existing_struct_types > 0 && DataRange::get_bool(module_range) {
@@ -20075,7 +18695,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
             zone,
             num_fields as u32,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         // Add all fields from super type.
         let mut field_index: u32 = 0;
@@ -20117,12 +18737,12 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
             );
             field_index = field_index.wrapping_add(1);
         }
-        let struct_fuz = StructTypeBase_BuilderImpl_StructType_ValueType_Zone::Build(
+        let struct_fuz = StructTypeBase_BuilderImpl_StructType_ValueType_Zone::wasm_Build_ComputeOffsets_0acf5(
             &raw mut struct_builder,
-            StructTypeBase_BuilderImpl_StructType_ValueType_Zone::kComputeOffsets,
+            kComputeOffsets,
         );
         let index = WasmModuleBuilder::AddStructType(builder, struct_fuz, false, supertype);
-        vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_70d02(&raw mut struct_types, &raw const index);
+        vector_ModuleTypeIndex::__Cr_push_back_T_7444b(&raw mut struct_types, index);
         current_type_index = current_type_index.wrapping_add(1);
     }
     while (current_type_index as i32) < (num_structs as i32).wrapping_add(num_arrays as i32) {
@@ -20136,9 +18756,9 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
             kExcludeSomeGenerics,
             kIncludeS128,
         );
-        let mut supertype: ModuleTypeIndex = kNoSuperType;
+        let mut supertype = kNoSuperType;
         if current_type_index > last_struct_type && DataRange::get_bool(module_range) {
-            let existing_array_types = (current_type_index as i32).wrapping_sub(last_struct_type as i32) as u32;
+            let existing_array_types = (current_type_index as u32).wrapping_sub(last_struct_type as u32);
             supertype = ModuleTypeIndex {
                 base: TypeIndex {
                     index: (last_struct_type as u32)
@@ -20147,10 +18767,12 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
             };
             type_ = (*WasmModuleBuilder::GetArrayType_ModuleTypeIndex(builder, supertype)).element_type();
         }
-        let array_fuz =
-            Zone::New_ArrayType_bb1b(zone, &raw mut type_, &mut true, &mut SharedFlag::base_new_bool_ref_758fd(false));
+        let array_fuz = Zone::internal_New_T_102_41a51::<ArrayType>(
+            zone,
+            ArrayType::new(type_, true, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+        );
         let index = WasmModuleBuilder::AddArrayType(builder, array_fuz, false, supertype);
-        vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_70d02(&raw mut array_types, &raw const index);
+        vector_ModuleTypeIndex::__Cr_push_back_T_7444b(&raw mut array_types, index);
         current_type_index = current_type_index.wrapping_add(1);
     }
     let mut types_fixer = TypesFixer::new();
@@ -20166,7 +18788,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
         );
     }
     // Choose global types and create function signatures.
-    let kIsFinal: bool = true;
+    let kIsFinal = true;
     let mut globals = vector_ValueType::new();
     let _globals = rt::guard(&raw mut globals);
     while (current_type_index as i32) < num_types as i32 {
@@ -20181,10 +18803,10 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
             kExcludeS128,
         );
         TypesFixer::FixupValueType(&raw const types_fixer, &raw mut return_type);
-        vector_ValueType::__Cr_push_back_ValueType_ref_04cbe(&raw mut globals, &raw const return_type);
+        vector_ValueType::__Cr_push_back_T_7444b(&raw mut globals, return_type);
         // Create a new function signature for each global. These functions will be
         // used to compare against the initializer value of the global.
-        let mut sig_builder = SignatureBuilder_FunctionSig_ValueType::new_Zone(zone, 1, 0);
+        let mut sig_builder = SignatureBuilder_FunctionSig_ValueType::new(zone, 1, 0);
         SignatureBuilder_FunctionSig_ValueType::AddReturn(&raw mut sig_builder, return_type);
         let signature_index = WasmModuleBuilder::ForceAddSignature(
             builder,
@@ -20192,53 +18814,51 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
             kIsFinal,
             kNoSuperType,
         );
-        vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_70d02(
-            &raw mut function_signatures,
-            &raw const signature_index,
-        );
+        vector_ModuleTypeIndex::__Cr_push_back_T_7444b(&raw mut function_signatures, signature_index);
         current_type_index = current_type_index.wrapping_add(1);
     }
     let mut functions = vector_WasmFunctionBuilder_ptr::new();
     let _functions = rt::guard(&raw mut functions);
-    vector_WasmFunctionBuilder_ptr::reserve(&raw mut functions, num_functions as usize);
+    vector_WasmFunctionBuilder_ptr::__Cr_reserve_usize_4df19(&raw mut functions, num_functions as usize);
     for i in 0..num_functions {
-        vector_WasmFunctionBuilder_ptr::push_back(
+        vector_WasmFunctionBuilder_ptr::__Cr_push_back_T_780bf(
             &raw mut functions,
-            &mut WasmModuleBuilder::AddFunction_ModuleTypeIndex(
+            WasmModuleBuilder::AddFunction_ModuleTypeIndex(
                 builder,
                 *vector_ModuleTypeIndex::op_index(&raw mut function_signatures, i as usize),
             ),
         );
     }
     // Create globals.
-    let mut mutable_globals = vector_u8::new();
+    let mut mutable_globals = vector_JsType::new();
     let _mutable_globals = rt::guard(&raw mut mutable_globals);
     let mut init_exprs = vector_WasmInitExpr::new();
     let _init_exprs = rt::guard(&raw mut init_exprs);
-    vector_WasmInitExpr::reserve(&raw mut init_exprs, num_globals as usize);
-    vector_u8::reserve(&raw mut mutable_globals, num_globals as usize);
+    vector_WasmInitExpr::__Cr_reserve_usize_4df19(&raw mut init_exprs, num_globals as usize);
+    vector_JsType::__Cr_reserve_usize_4df19(&raw mut mutable_globals, num_globals as usize);
     let _cmp = CmpEQImpl_usize_i32(vector_ValueType::size(&raw const globals), num_globals);
     rt::check!(_cmp, V8_Fatal, c"globals.size() == num_globals");
     let mut mutabilities = DataRange::get_usize(module_range);
     for i in 0..num_globals {
         let mut type_ = *vector_ValueType::op_index(&raw mut globals, i as usize);
         // 50% of globals are immutable.
-        let mutability: bool = (mutabilities & 1) != 0;
+        let mutability = (mutabilities & 1) != 0;
         mutabilities >>= 1;
         let init_expr =
             GenerateInitExpr(zone, module_range, builder, type_, &raw const struct_types, &raw const array_types, 0);
-        vector_WasmInitExpr::push_back(&raw mut init_exprs, &raw const init_expr);
-        let mut buffer = Zone::AllocateVector_i8_i8_array(zone, 8);
-        let len = SNPrintF(span_i8::new_Vector_i8_ref(buffer), c"g%i".as_ptr(), rt::va!(i)) as usize;
+        vector_WasmInitExpr::__Cr_push_back_T_e0fab(&raw mut init_exprs, &raw const init_expr);
+        let mut buffer = Zone::AllocateVector::<i8>(zone, 8);
+        let len = SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer), c"g%i".as_ptr(), rt::va!(i))
+            as usize;
         WasmModuleBuilder::AddExportedGlobal(
             builder,
             type_,
             mutability,
             init_expr,
-            string_view::new_i8_ptr_usize(buffer.begin(), len),
+            basic_string_view::<i8, char_traits_i8>::new_T(buffer.begin(), len),
         );
         if mutability {
-            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut mutable_globals, &mut (i as u8));
+            vector_JsType::__Cr_push_back_T_780bf(&raw mut mutable_globals, i as u8);
         }
     }
     // Create functions containing the initializer of each global as its function
@@ -20249,25 +18869,24 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
             f,
             vector_WasmInitExpr::op_index(&raw mut init_exprs, i as usize),
         );
-        let mut buffer = Zone::AllocateVector_i8_i8_array(zone, 8);
-        let len = SNPrintF(span_i8::new_Vector_i8_ref(buffer), c"f%i".as_ptr(), rt::va!(i)) as usize;
-        WasmModuleBuilder::AddExport(builder, string_view::new_i8_ptr_usize(buffer.begin(), len), f);
+        let mut buffer = Zone::AllocateVector::<i8>(zone, 8);
+        let len = SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer), c"f%i".as_ptr(), rt::va!(i))
+            as usize;
+        WasmModuleBuilder::AddExport(builder, basic_string_view::<i8, char_traits_i8>::new_T(buffer.begin(), len), f);
     }
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-    VectorOf_u8(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
+    base_VectorOf_T_usize_249_a1b3f::<u8>(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
 }
 
-pub unsafe fn HasSameReturns(a: *const FunctionSig, b: *const FunctionSig) -> bool {
-    if FunctionSig::return_count(a) != FunctionSig::return_count(b) {
+pub unsafe fn HasSameReturns(a: *const Signature<ValueType>, b: *const Signature<ValueType>) -> bool {
+    if Signature::<ValueType>::return_count(a) != Signature::<ValueType>::return_count(b) {
         return false;
     }
-    let mut i: usize = 0;
-    while i < FunctionSig::return_count(a) {
-        if !FunctionSig::GetReturn(a, i).op_eq(FunctionSig::GetReturn(b, i)) {
+    for i in 0..Signature::<ValueType>::return_count(a) {
+        if !Signature::<ValueType>::GetReturn(a, i).op_eq(Signature::<ValueType>::GetReturn(b, i)) {
             return false;
         }
-        i = i.wrapping_add(1);
     }
     true
 }
@@ -20275,14 +18894,14 @@ pub unsafe fn HasSameReturns(a: *const FunctionSig, b: *const FunctionSig) -> bo
 pub unsafe fn EmitDeoptAndReturnValues(
     gen_body: *mut BodyGen,
     f: *mut WasmFunctionBuilder,
-    target_sig: *const FunctionSig,
+    target_sig: *const Signature<ValueType>,
     target_sig_index: ModuleTypeIndex,
     global_index: u32,
     table_index: u32,
     use_table64: bool,
     data: *mut DataRange,
 ) {
-    let return_types = FunctionSig::returns(WasmFunctionBuilder::signature(f));
+    let return_types = Signature::<ValueType>::returns(WasmFunctionBuilder::signature(f));
     // Split the return types randomly and generate some values before the
     // deopting call and some afterwards. (This makes sure that we have deopts
     // where there are values on the wasm value stack which are not used by the
@@ -20291,7 +18910,7 @@ pub unsafe fn EmitDeoptAndReturnValues(
     if returns_split != 0 {
         BodyGen::Generate_Vector_const_ValueType(gen_body, return_types.SubVector(0, returns_split as usize), data);
     }
-    BodyGen::Generate_Vector_const_ValueType(gen_body, FunctionSig::parameters(target_sig), data);
+    BodyGen::Generate_Vector_const_ValueType(gen_body, Signature::<ValueType>::parameters(target_sig), data);
     WasmFunctionBuilder::EmitWithU32V(f, kExprGlobalGet, global_index);
     if use_table64 {
         WasmFunctionBuilder::Emit(f, kExprI64UConvertI32);
@@ -20332,7 +18951,7 @@ pub unsafe fn EmitDeoptAndReturnValues(
     }
     BodyGen::ConsumeAndGenerate(
         gen_body,
-        FunctionSig::returns(target_sig),
+        Signature::<ValueType>::returns(target_sig),
         return_types.SubVectorFrom(returns_split as usize),
         data,
     );
@@ -20347,16 +18966,16 @@ pub unsafe fn EmitCallAndReturnValues(
     data: *mut DataRange,
 ) {
     let callee_sig = WasmFunctionBuilder::signature(callee);
-    let callee_index: u32 =
+    let callee_index =
         WasmFunctionBuilder::func_index(callee).wrapping_add(BodyGen::NumImportedFunctions(gen_body) as u32);
-    let return_types = FunctionSig::returns(WasmFunctionBuilder::signature(f));
+    let return_types = Signature::<ValueType>::returns(WasmFunctionBuilder::signature(f));
     // Split the return types randomly and generate some values before the
     // deopting call and some afterwards to create more interesting test cases.
     let returns_split = rt::rem(DataRange::get_u8(data) as usize, return_types.size().wrapping_add(1)) as u32;
     if returns_split != 0 {
         BodyGen::Generate_Vector_const_ValueType(gen_body, return_types.SubVector(0, returns_split as usize), data);
     }
-    BodyGen::Generate_Vector_const_ValueType(gen_body, FunctionSig::parameters(callee_sig), data);
+    BodyGen::Generate_Vector_const_ValueType(gen_body, Signature::<ValueType>::parameters(callee_sig), data);
     // Tail calls can only be emitted if the return types match.
     let same_returns = HasSameReturns(callee_sig, WasmFunctionBuilder::signature(f));
     let option_count = (same_returns as i32).wrapping_add(1).wrapping_mul(3) as usize;
@@ -20415,7 +19034,7 @@ pub unsafe fn EmitCallAndReturnValues(
     }
     BodyGen::ConsumeAndGenerate(
         gen_body,
-        FunctionSig::returns(callee_sig),
+        Signature::<ValueType>::returns(callee_sig),
         return_types.SubVectorFrom(returns_split as usize),
         data,
     );
@@ -20423,12 +19042,12 @@ pub unsafe fn EmitCallAndReturnValues(
 
 pub unsafe fn GenerateWasmModuleForDeopt(
     zone: *mut Zone,
-    data: Vector_const_u8,
+    data: base_Vector_d161b<u8>,
     callees: *mut vector_string,
     inlinees: *mut vector_string,
-) -> Vector_u8 {
+) -> base_Vector_02473<u8> {
     // Don't limit the features for the deopt fuzzer.
-    let options = WasmModuleGenerationOptions { base: EnumSet_WasmModuleGenerationOption { bits_: 3 } };
+    let options = WasmModuleGenerationOptions { base: EnumSet::<u32, i32> { bits_: 3, _of: std::marker::PhantomData } };
     rt::local!(builder, WasmModuleBuilder);
     WasmModuleBuilder::ctor(builder, zone);
     let _builder = rt::guard(builder);
@@ -20444,7 +19063,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
     let kMaxInlinees: i32 = 3;
     // We need at least 2 call targets to be able to trigger a deopt.
     let num_call_targets: i32 = 2i32.wrapping_add(DataRange::get_u8(range) as i32 % kMaxCallTargets.wrapping_sub(1));
-    let num_inlinees: i32 = DataRange::get_u8(range) as i32 % kMaxInlinees.wrapping_add(1);
+    let num_inlinees = DataRange::get_u8(range) as i32 % kMaxInlinees.wrapping_add(1);
     // 1 main function + x inlinees + x callees.
     let num_functions = 1i32.wrapping_add(num_inlinees).wrapping_add(num_call_targets) as u8;
     // 1 signature for all the callees, 1 signature for the main function +
@@ -20455,10 +19074,10 @@ pub unsafe fn GenerateWasmModuleForDeopt(
     // We always add two default array types with mutable i8 and i16 elements,
     // respectively.
     let kNumDefaultArrayTypesForWasmGC: u8 = 2;
-    let num_arrays: u8 =
+    let num_arrays =
         ((DataRange::get_u8(range) as i32 % kMaxArrays) as u8).wrapping_add(kNumDefaultArrayTypesForWasmGC);
     // Just ignoring user-defined signature types in the signatures.
-    let num_types: u16 = (num_structs as u16).wrapping_add(num_arrays as u16);
+    let num_types = (num_structs as u16).wrapping_add(num_arrays as u16);
     let mut gen_module = ModuleGen::new(
         zone,
         options,
@@ -20471,26 +19090,22 @@ pub unsafe fn GenerateWasmModuleForDeopt(
     );
     ModuleGen::GenerateRandomMemories(&raw mut gen_module);
     // Add default array types.
-    let a8 = Zone::New_ArrayType_e936(zone, kWasmI8_.p(), &mut true, &mut SharedFlag::base_new_bool_ref_758fd(false));
+    let a_1 = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false);
+    let a8 = Zone::internal_New_T_102_41a51::<ArrayType>(zone, ArrayType::new(kWasmI8.to_ValueType(), true, a_1));
     let _cmp = CmpEQImpl_46fe(
         GenerateWasmModuleForDeopt_kArrayI8,
         WasmModuleBuilder::AddArrayType(builder, a8, true, kNoSuperType),
     );
     rt::check!(_cmp, V8_Fatal, c"kArrayI8 == builder.AddArrayType(a8, true, kNoSuperType)");
-    vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_70d02(
-        &raw mut array_types,
-        GenerateWasmModuleForDeopt_kArrayI8_.p(),
-    );
-    let a16 = Zone::New_ArrayType_e936(zone, kWasmI16_.p(), &mut true, &mut SharedFlag::base_new_bool_ref_758fd(false));
+    vector_ModuleTypeIndex::__Cr_push_back_T_7444b(&raw mut array_types, GenerateWasmModuleForDeopt_kArrayI8);
+    let a_2 = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false);
+    let a16 = Zone::internal_New_T_102_41a51::<ArrayType>(zone, ArrayType::new(kWasmI16.to_ValueType(), true, a_2));
     let _cmp = CmpEQImpl_46fe(
         GenerateWasmModuleForDeopt_kArrayI16,
         WasmModuleBuilder::AddArrayType(builder, a16, true, kNoSuperType),
     );
     rt::check!(_cmp, V8_Fatal, c"kArrayI16 == builder.AddArrayType(a16, true, kNoSuperType)");
-    vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_70d02(
-        &raw mut array_types,
-        GenerateWasmModuleForDeopt_kArrayI16_.p(),
-    );
+    vector_ModuleTypeIndex::__Cr_push_back_T_7444b(&raw mut array_types, GenerateWasmModuleForDeopt_kArrayI16);
     let mut explicit_rec_groups = rt::room!(map_u8_u8);
     ModuleGen::GenerateRandomRecursiveGroups(&raw mut explicit_rec_groups, &raw mut gen_module);
     let _explicit_rec_groups = rt::guard(&raw mut explicit_rec_groups);
@@ -20501,28 +19116,25 @@ pub unsafe fn GenerateWasmModuleForDeopt(
     rt::local!(return_types, vector_ValueType);
     GenerateTypes(return_types, options, range, num_types as u32);
     let _return_types = rt::guard(return_types);
-    let kIsFinal: bool = true;
-    let target_sig: *const FunctionSig = {
-        rt::temp!(t_1, vector_ValueType);
+    let kIsFinal = true;
+    let target_sig: *const Signature<ValueType> = {
+        rt::temp!(t_3, vector_ValueType);
         CreateSignature(
             WasmModuleBuilder::zone(builder),
-            VectorOf_vector_ValueType({
-                GenerateTypes(t_1.p(), options, range, num_types as u32);
-                t_1.live()
+            base_VectorOf_T_256_c0fd9::<ValueType>({
+                GenerateTypes(t_3.p(), options, range, num_types as u32);
+                t_3.live()
             })
             .to_Vector_const_ValueType_ValueType(),
-            VectorOf_vector_ValueType_ref(return_types).to_Vector_const_ValueType_ValueType(),
+            base_VectorOf_T_256_c0fd9::<ValueType>(return_types).to_Vector_const_ValueType_ValueType(),
         )
     };
     let target_sig_index = WasmModuleBuilder::ForceAddSignature(builder, target_sig, kIsFinal, kNoSuperType);
-    vector_ModuleTypeIndex::reserve(&raw mut function_signatures, num_call_targets as usize);
+    vector_ModuleTypeIndex::__Cr_reserve_usize_4df19(&raw mut function_signatures, num_call_targets as usize);
     for _ in 0..num_call_targets {
         // Simplification: All call targets of a call_ref / call_indirect have the
         // same signature.
-        vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_70d02(
-            &raw mut function_signatures,
-            &raw const target_sig_index,
-        );
+        vector_ModuleTypeIndex::__Cr_push_back_T_7444b(&raw mut function_signatures, target_sig_index);
     }
     // Create signatures for inlinees.
     // Use the same return types with a certain chance. This increases the chance
@@ -20531,43 +19143,43 @@ pub unsafe fn GenerateWasmModuleForDeopt(
     for i in 0..num_inlinees {
         if (use_same_return as i32 & 1i32.wrapping_shl(i as u32)) == 0 {
             {
-                rt::temp!(t_2, vector_ValueType);
-                GenerateTypes(t_2.p(), options, range, num_types as u32);
-                vector_ValueType::op_assign(return_types, t_2.live());
+                rt::temp!(t_4, vector_ValueType);
+                GenerateTypes(t_4.p(), options, range, num_types as u32);
+                vector_ValueType::__Cr_op_assign_T_3184f(return_types, t_4.live());
             }
         }
-        let inlinee_sig: *const FunctionSig = {
-            rt::temp!(t_3, vector_ValueType);
+        let inlinee_sig: *const Signature<ValueType> = {
+            rt::temp!(t_5, vector_ValueType);
             CreateSignature(
                 WasmModuleBuilder::zone(builder),
-                VectorOf_vector_ValueType({
-                    GenerateTypes(t_3.p(), options, range, num_types as u32);
-                    t_3.live()
+                base_VectorOf_T_256_c0fd9::<ValueType>({
+                    GenerateTypes(t_5.p(), options, range, num_types as u32);
+                    t_5.live()
                 })
                 .to_Vector_const_ValueType_ValueType(),
-                VectorOf_vector_ValueType_ref(return_types).to_Vector_const_ValueType_ValueType(),
+                base_VectorOf_T_256_c0fd9::<ValueType>(return_types).to_Vector_const_ValueType_ValueType(),
             )
         };
-        vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_96272(
+        vector_ModuleTypeIndex::__Cr_push_back_T_780bf(
             &raw mut function_signatures,
-            &mut WasmModuleBuilder::ForceAddSignature(builder, inlinee_sig, kIsFinal, kNoSuperType),
+            WasmModuleBuilder::ForceAddSignature(builder, inlinee_sig, kIsFinal, kNoSuperType),
         );
     }
     // Create signature for main function.
     let main_sig = CreateSignature(
         WasmModuleBuilder::zone(builder),
-        VectorOf_ValueType(initializer_list_ValueType {
+        VectorOf_265::<ValueType>(initializer_list::<ValueType> {
             __begin_: &[ValueType { base: kWasmI32.base }] as *const [ValueType; 1] as *const ValueType,
             __size_: 1,
         }),
-        VectorOf_ValueType(initializer_list_ValueType {
+        VectorOf_265::<ValueType>(initializer_list::<ValueType> {
             __begin_: &[ValueType { base: kWasmI32.base }] as *const [ValueType; 1] as *const ValueType,
             __size_: 1,
         }),
-    ) as *const FunctionSig;
-    vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_96272(
+    ) as *const Signature<ValueType>;
+    vector_ModuleTypeIndex::__Cr_push_back_T_780bf(
         &raw mut function_signatures,
-        &mut WasmModuleBuilder::ForceAddSignature(builder, main_sig, kIsFinal, kNoSuperType),
+        WasmModuleBuilder::ForceAddSignature(builder, main_sig, kIsFinal, kNoSuperType),
     );
     // This needs to be done after the signatures are added.
     let num_exceptions: i32 = 1i32.wrapping_add(DataRange::get_u8(range) as i32 % kMaxExceptions);
@@ -20579,11 +19191,11 @@ pub unsafe fn GenerateWasmModuleForDeopt(
     // Add functions to module.
     let mut functions = vector_WasmFunctionBuilder_ptr::new();
     let _functions = rt::guard(&raw mut functions);
-    vector_WasmFunctionBuilder_ptr::reserve(&raw mut functions, num_functions as usize);
+    vector_WasmFunctionBuilder_ptr::__Cr_reserve_usize_4df19(&raw mut functions, num_functions as usize);
     for i in 0..num_functions {
-        vector_WasmFunctionBuilder_ptr::push_back(
+        vector_WasmFunctionBuilder_ptr::__Cr_push_back_T_780bf(
             &raw mut functions,
-            &mut WasmModuleBuilder::AddFunction_ModuleTypeIndex(
+            WasmModuleBuilder::AddFunction_ModuleTypeIndex(
                 builder,
                 *vector_ModuleTypeIndex::op_index(&raw mut function_signatures, i as usize),
             ),
@@ -20608,16 +19220,16 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         if use_table64 { WasmInitExpr::new_isize(0) } else { WasmInitExpr::new_i32(0) },
     );
     for i in 0..num_entries {
-        internal_ZoneVector_Entry_50b6f::emplace_back_Kind_u32(
+        ZoneVector::<WasmModuleBuilder_WasmElemSegment_Entry>::emplace_back_Kind_ref(
             &raw mut (*segment).entries,
             &mut WasmModuleBuilder_WasmElemSegment_Entry::kRefFuncEntry,
             &mut (WasmModuleBuilder::NumImportedFunctions(builder) as u32).wrapping_add(i),
         );
     }
     {
-        rt::local!(t_4, WasmModuleBuilder_WasmElemSegment);
-        WasmModuleBuilder_WasmElemSegment::ctor(t_4, segment);
-        WasmModuleBuilder::AddElementSegment(builder, t_4);
+        rt::local!(t_6, WasmModuleBuilder_WasmElemSegment);
+        WasmModuleBuilder_WasmElemSegment::ctor(t_6, segment);
+        WasmModuleBuilder::AddElementSegment(builder, t_6);
     }
     ModuleGen::GenerateRandomTables(
         &raw mut gen_module,
@@ -20633,7 +19245,11 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         kWasmI32.to_ValueType(),
         true,
         WasmInitExpr::new_i32(0),
-        string_view { __data_: c"call_target_index".as_ptr(), __size_: 17 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"call_target_index".as_ptr(),
+            __size_: 17,
+            _of: std::marker::PhantomData,
+        },
     );
     // Create inlinee bodies.
     for i in 0..num_inlinees {
@@ -20648,7 +19264,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             f,
             &raw const function_signatures,
             &rt::scoped(vector_ValueType::new()).0,
-            &rt::scoped(vector_u8::new()).0,
+            &rt::scoped(vector_JsType::new()).0,
             &raw const struct_types,
             &raw const array_types,
             &raw const strings,
@@ -20661,10 +19277,10 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         if i == 0 {
             // For the inner-most inlinee, emit the deopt point (e.g. a call_ref).
             {
-                rt::temp!(t_5, BodyGen);
-                BodyGen::ctor(t_5.p(), gen_body);
+                rt::temp!(t_7, BodyGen);
+                BodyGen::ctor(t_7.p(), gen_body);
                 EmitDeoptAndReturnValues(
-                    t_5.live(),
+                    t_7.live(),
                     f,
                     target_sig,
                     target_sig_index,
@@ -20676,12 +19292,12 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             }
         } else {
             // All other inlinees call the previous inlinee.
-            let callee_declared_index: u32 = declared_func_index.wrapping_sub(1);
+            let callee_declared_index = declared_func_index.wrapping_sub(1);
             {
-                rt::temp!(t_6, BodyGen);
-                BodyGen::ctor(t_6.p(), gen_body);
+                rt::temp!(t_8, BodyGen);
+                BodyGen::ctor(t_8.p(), gen_body);
                 EmitCallAndReturnValues(
-                    t_6.live(),
+                    t_8.live(),
                     f,
                     *vector_WasmFunctionBuilder_ptr::op_index(&raw mut functions, callee_declared_index as usize),
                     table_index,
@@ -20691,14 +19307,16 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             }
         }
         WasmFunctionBuilder::Emit(f, kExprEnd);
-        let mut buffer = Zone::AllocateVector_i8_i8_array(zone, 32);
-        let mut len = SNPrintF(span_i8::new_Vector_i8_ref(buffer), c"inlinee_%i".as_ptr(), rt::va!(i)) as usize;
-        WasmModuleBuilder::AddExport(builder, string_view::new_i8_ptr_usize(buffer.begin(), len), f);
+        let mut buffer = Zone::AllocateVector::<i8>(zone, 32);
+        let mut len =
+            SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer), c"inlinee_%i".as_ptr(), rt::va!(i))
+                as usize;
+        WasmModuleBuilder::AddExport(builder, basic_string_view::<i8, char_traits_i8>::new_T(buffer.begin(), len), f);
         vector_string::emplace_back_i8_ptr_usize_ref(inlinees, &mut buffer.begin(), &raw mut len);
     }
     // Create main function body.
     {
-        let declared_func_index = (num_functions as i32).wrapping_sub(1) as u32;
+        let declared_func_index = (num_functions as u32).wrapping_sub(1);
         let f = *vector_WasmFunctionBuilder_ptr::op_index(&raw mut functions, declared_func_index as usize);
         let mut function_range = rt::room!(DataRange);
         DataRange::split(&raw mut function_range, range);
@@ -20709,7 +19327,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             f,
             &raw const function_signatures,
             &rt::scoped(vector_ValueType::new()).0,
-            &rt::scoped(vector_u8::new()).0,
+            &rt::scoped(vector_JsType::new()).0,
             &raw const struct_types,
             &raw const array_types,
             &raw const strings,
@@ -20726,10 +19344,10 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         if num_inlinees == 0 {
             // If we don't have any inlinees, directly emit the deopt point.
             {
-                rt::temp!(t_7, BodyGen);
-                BodyGen::ctor(t_7.p(), gen_body);
+                rt::temp!(t_9, BodyGen);
+                BodyGen::ctor(t_9.p(), gen_body);
                 EmitDeoptAndReturnValues(
-                    t_7.live(),
+                    t_9.live(),
                     f,
                     target_sig,
                     target_sig_index,
@@ -20741,12 +19359,12 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             }
         } else {
             // Otherwise call the "outer-most" inlinee.
-            let callee_declared_index: u32 = declared_func_index.wrapping_sub(1);
+            let callee_declared_index = declared_func_index.wrapping_sub(1);
             {
-                rt::temp!(t_8, BodyGen);
-                BodyGen::ctor(t_8.p(), gen_body);
+                rt::temp!(t_10, BodyGen);
+                BodyGen::ctor(t_10.p(), gen_body);
                 EmitCallAndReturnValues(
-                    t_8.live(),
+                    t_10.live(),
                     f,
                     *vector_WasmFunctionBuilder_ptr::op_index(&raw mut functions, callee_declared_index as usize),
                     table_index,
@@ -20756,7 +19374,15 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             }
         }
         WasmFunctionBuilder::Emit(f, kExprEnd);
-        WasmModuleBuilder::AddExport(builder, string_view { __data_: c"main".as_ptr(), __size_: 4 }, f);
+        WasmModuleBuilder::AddExport(
+            builder,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"main".as_ptr(),
+                __size_: 4,
+                _of: std::marker::PhantomData,
+            },
+            f,
+        );
     }
     // Create call target bodies.
     // This is done last as we care much less about the content of these
@@ -20773,7 +19399,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             f,
             &raw const function_signatures,
             &rt::scoped(vector_ValueType::new()).0,
-            &rt::scoped(vector_u8::new()).0,
+            &rt::scoped(vector_JsType::new()).0,
             &raw const struct_types,
             &raw const array_types,
             &raw const strings,
@@ -20783,36 +19409,32 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         );
         let _gen_body_3 = rt::guard(gen_body);
         let sig = WasmFunctionBuilder::signature(f);
-        let target_return_types = Vector_const_ValueType::new_ValueType_ptr(
-            FunctionSig::returns(sig).begin(),
-            FunctionSig::return_count(sig),
+        let target_return_types = base_Vector_d161b::<ValueType>::new_T_usize(
+            Signature::<ValueType>::returns(sig).begin(),
+            Signature::<ValueType>::return_count(sig),
         );
         BodyGen::InitializeNonDefaultableLocals(gen_body, &raw mut function_range);
         BodyGen::Generate_Vector_const_ValueType(gen_body, target_return_types, &raw mut function_range);
         WasmFunctionBuilder::Emit(f, kExprEnd);
-        let mut buffer = Zone::AllocateVector_i8_i8_array(zone, 32);
-        let mut len = SNPrintF(span_i8::new_Vector_i8_ref(buffer), c"callee_%i".as_ptr(), rt::va!(i)) as usize;
-        WasmModuleBuilder::AddExport(builder, string_view::new_i8_ptr_usize(buffer.begin(), len), f);
+        let mut buffer = Zone::AllocateVector::<i8>(zone, 32);
+        let mut len =
+            SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer), c"callee_%i".as_ptr(), rt::va!(i))
+                as usize;
+        WasmModuleBuilder::AddExport(builder, basic_string_view::<i8, char_traits_i8>::new_T(buffer.begin(), len), f);
         vector_string::emplace_back_i8_ptr_usize_ref(callees, &mut buffer.begin(), &raw mut len);
     }
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-    VectorOf_u8(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
+    base_VectorOf_T_usize_249_a1b3f::<u8>(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
 }
 
 // Add default array types.
 pub const GenerateWasmModuleForDeopt_kArrayI8: ModuleTypeIndex = ModuleTypeIndex { base: TypeIndex { index: 0 } };
 
-pub static GenerateWasmModuleForDeopt_kArrayI8_: rt::Const<ModuleTypeIndex> =
-    rt::Const::new(GenerateWasmModuleForDeopt_kArrayI8);
-
 pub const GenerateWasmModuleForDeopt_kArrayI16: ModuleTypeIndex = ModuleTypeIndex { base: TypeIndex { index: 1 } };
 
-pub static GenerateWasmModuleForDeopt_kArrayI16_: rt::Const<ModuleTypeIndex> =
-    rt::Const::new(GenerateWasmModuleForDeopt_kArrayI16);
-
-pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8) -> Vector_u8 {
-    let options = WasmModuleGenerationOptions { base: EnumSet_WasmModuleGenerationOption { bits_: 1 } };
+pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: base_Vector_d161b<u8>) -> base_Vector_02473<u8> {
+    let options = WasmModuleGenerationOptions { base: EnumSet::<u32, i32> { bits_: 1, _of: std::marker::PhantomData } };
     rt::local!(builder, WasmModuleBuilder);
     WasmModuleBuilder::ctor(builder, zone);
     let _builder = rt::guard(builder);
@@ -20852,29 +19474,29 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
     );
     ModuleGen::GenerateRandomMemories(&raw mut gen_module);
     // We keep the signature for the first (main) function constant.
-    let kIsFinal: bool = true;
+    let kIsFinal = true;
     let mut kMainFnSig = rt::room!(FixedSizeSignature_ValueType_1_3);
     {
         let mut t_1 = rt::room!(FixedSizeSignature_ValueType_1);
-        FixedSizeSignature_ValueType::Returns_IndependentValueType(&raw mut t_1, kWasmI32);
+        internal_FixedSizeSignature_bf14f::<ValueType>::Returns_IndependentValueType(&raw mut t_1, kWasmI32);
         FixedSizeSignature_ValueType_1::Params_3008(&raw mut kMainFnSig, &raw mut t_1, kWasmI32, kWasmI32, kWasmI32);
     }
-    vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_96272(
+    vector_ModuleTypeIndex::__Cr_push_back_T_780bf(
         &raw mut function_signatures,
-        &mut WasmModuleBuilder::ForceAddSignature(
+        WasmModuleBuilder::ForceAddSignature(
             builder,
-            &raw mut kMainFnSig as *const FunctionSig,
+            &raw mut kMainFnSig as *const Signature<ValueType>,
             kIsFinal,
             kNoSuperType,
         ),
     );
     // Other function signatures: return void with random params.
     for _ in 1..num_signatures as i32 {
-        let function_sig: *const FunctionSig = {
+        let function_sig: *const Signature<ValueType> = {
             rt::temp!(t_2, vector_ValueType);
             CreateSignature(
                 WasmModuleBuilder::zone(builder),
-                VectorOf_vector_ValueType({
+                base_VectorOf_T_256_c0fd9::<ValueType>({
                     GenerateTypes(t_2.p(), options, module_range, kNumTypes as u32);
                     t_2.live()
                 })
@@ -20882,9 +19504,9 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
                 *GenerateWasmModuleForRevec_kNoReturnType.p(),
             )
         };
-        vector_ModuleTypeIndex::__Cr_push_back_ModuleTypeIndex_ref_96272(
+        vector_ModuleTypeIndex::__Cr_push_back_T_780bf(
             &raw mut function_signatures,
-            &mut WasmModuleBuilder::ForceAddSignature(builder, function_sig, kIsFinal, kNoSuperType),
+            WasmModuleBuilder::ForceAddSignature(builder, function_sig, kIsFinal, kNoSuperType),
         );
     }
     // Add exceptions.
@@ -20898,11 +19520,11 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
     // have typed-function tables.
     let mut functions = vector_WasmFunctionBuilder_ptr::new();
     let _functions = rt::guard(&raw mut functions);
-    vector_WasmFunctionBuilder_ptr::reserve(&raw mut functions, num_functions as usize);
+    vector_WasmFunctionBuilder_ptr::__Cr_reserve_usize_4df19(&raw mut functions, num_functions as usize);
     for i in 0..num_functions {
-        vector_WasmFunctionBuilder_ptr::push_back(
+        vector_WasmFunctionBuilder_ptr::__Cr_push_back_T_780bf(
             &raw mut functions,
-            &mut WasmModuleBuilder::AddFunction_ModuleTypeIndex(
+            WasmModuleBuilder::AddFunction_ModuleTypeIndex(
                 builder,
                 *vector_ModuleTypeIndex::op_index(&raw mut function_signatures, i as usize),
             ),
@@ -20924,10 +19546,10 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
         &raw const types_fixer,
     );
     let unused_ = rt::guard(&raw mut parts);
-    let globals: *mut vector_ValueType = get_0_vector_ValueType_vector_u8(&raw mut parts);
-    let mutable_globals: *mut vector_u8 = get_1_vector_ValueType_vector_u8(&raw mut parts);
+    let globals = get_0_vector_ValueType_vector_u8(&raw mut parts);
+    let mutable_globals = get_1_vector_ValueType_vector_u8(&raw mut parts);
     // Add passive data segments.
-    let num_data_segments: i32 = DataRange::get_u8(module_range) as i32 % kMaxPassiveDataSegments;
+    let num_data_segments = DataRange::get_u8(module_range) as i32 % kMaxPassiveDataSegments;
     for _ in 0..num_data_segments {
         GeneratePassiveDataSegment(module_range, builder);
     }
@@ -20963,7 +19585,10 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
         );
         let _gen_body = rt::guard(gen_body);
         let sig = WasmFunctionBuilder::signature(f);
-        Vector_const_ValueType::new_ValueType_ptr(FunctionSig::returns(sig).begin(), FunctionSig::return_count(sig));
+        base_Vector_d161b::<ValueType>::new_T_usize(
+            Signature::<ValueType>::returns(sig).begin(),
+            Signature::<ValueType>::return_count(sig),
+        );
         BodyGen::InitializeNonDefaultableLocals(gen_body, &raw mut function_range);
         // Atomic operations need to be aligned exactly to their max alignment.
         let align = (DataRange::getPseudoRandom_u8_1(&raw mut function_range) as i32 % (4 + 1)) as u8;
@@ -20973,9 +19598,9 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
         // With a 1/256 chance generate potentially very large offsets.
         if (offset & 0xff) == 0xff {
             offset = if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder(f), kMemoryIndex0 as u32) {
-                DataRange::getPseudoRandom_usize_8(&raw mut function_range) & 0x1ffffffff
+                DataRange::local_getPseudoRandom_154_e177d::<8>(&raw mut function_range) & 0x1ffffffff
             } else {
-                DataRange::getPseudoRandom_u32_4(&raw mut function_range) as usize
+                DataRange::local_getPseudoRandom_154_0eff5::<4>(&raw mut function_range) as usize
             };
         }
         let mut first_data = rt::room!(DataRange);
@@ -20985,10 +19610,10 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
         let index: u32;
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder(f), kMemoryIndex0 as u32) {
             index = WasmFunctionBuilder::AddLocal(f, kWasmI64.to_ValueType());
-            BodyGen::Generate_2(gen_body, &raw mut first_data);
+            BodyGen::Generate::<2>(gen_body, &raw mut first_data);
         } else {
             index = WasmFunctionBuilder::AddLocal(f, kWasmI32.to_ValueType());
-            BodyGen::Generate_1(gen_body, &raw mut first_data);
+            BodyGen::Generate::<1>(gen_body, &raw mut first_data);
         }
         WasmFunctionBuilder::EmitTeeLocal(f, index);
         // Generate the S128 value to be stored.
@@ -20999,7 +19624,7 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
         } else {
             DataRange::split(&raw mut store2_range, &raw mut function_range);
         }
-        BodyGen::Generate_5(gen_body, &raw mut function_range);
+        BodyGen::Generate::<5>(gen_body, &raw mut function_range);
         // Format of the instruction (supports multi-memory):
         // memory_op (align | 0x40) memory_index offset
         WasmFunctionBuilder::EmitWithPrefix(f, kExprS128StoreMem);
@@ -21010,7 +19635,7 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
         // Share the same index, value generated from same
         // DataRange and offset is 16 larger.
         WasmFunctionBuilder::EmitGetLocal(f, index);
-        BodyGen::Generate_5(gen_body, &raw mut store2_range);
+        BodyGen::Generate::<5>(gen_body, &raw mut store2_range);
         WasmFunctionBuilder::EmitWithPrefix(f, kExprS128StoreMem);
         WasmFunctionBuilder::EmitU32V(f, (align | 0x40) as u32);
         WasmFunctionBuilder::EmitU32V(f, kMemoryIndex0 as u32);
@@ -21065,16 +19690,25 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
         }
         WasmFunctionBuilder::Emit(f, kExprEnd);
         if i == 0 {
-            WasmModuleBuilder::AddExport(builder, string_view { __data_: c"main".as_ptr(), __size_: 4 }, f);
+            WasmModuleBuilder::AddExport(
+                builder,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"main".as_ptr(),
+                    __size_: 4,
+                    _of: std::marker::PhantomData,
+                },
+                f,
+            );
         }
     }
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-    VectorOf_u8(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
+    base_VectorOf_T_usize_249_a1b3f::<u8>(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
 }
 
 // Other function signatures: return void with random params.
-pub static GenerateWasmModuleForRevec_kNoReturnType: rt::Const<Vector_const_ValueType> = rt::Const::new(rt::zeroed());
+pub static GenerateWasmModuleForRevec_kNoReturnType: rt::Const<base_Vector_d161b<ValueType>> =
+    rt::Const::new(rt::zeroed());
 
 // Defines what expressions should be generated by the fuzzer besides the MVP
 // ones.
@@ -21086,7 +19720,7 @@ pub const kGenerateWasmGC: WasmModuleGenerationOption = 1;
 #[derive(Clone, Copy)]
 pub struct ExportData {
     pub name: string,
-    pub sig: *const FunctionSig,
+    pub sig: *const Signature<ValueType>,
     pub sig_index: ModuleTypeIndex,
     pub module_name: string,
     pub index: u32,
@@ -21109,15 +19743,15 @@ impl ExportData {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).module_name);
-        string::dtor(&raw mut (*this).name);
+        string::__Cr_dtor_8796b(&raw mut (*this).module_name);
+        string::__Cr_dtor_8796b(&raw mut (*this).name);
     }
 
     #[inline]
     pub unsafe fn ctor_string(
         this: *mut Self,
         name: *mut string,
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
         module_name: *mut string,
         index: u32,
     ) {
@@ -21131,31 +19765,31 @@ impl ExportData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleGenerationOptions {
-    pub base: EnumSet_WasmModuleGenerationOption,
+    pub base: EnumSet<u32, i32>,
 }
 
 impl WasmModuleGenerationOptions {
     // Implicitly construct from a `base::EnumSet` (this allows to use `EnumSet`'s
     // operators on a `WasmModuleGenerationOptions` object).
     #[inline]
-    pub unsafe fn new(options: EnumSet_WasmModuleGenerationOption) -> Self { Self { base: options } }
+    pub unsafe fn new(options: EnumSet<u32, i32>) -> Self { Self { base: options } }
 
     #[inline]
-    pub unsafe fn generate_simd(self) -> bool { self.base.contains(kGenerateSIMD) }
+    pub unsafe fn generate_simd(self) -> bool { self.base.base_contains_T_const_38387(kGenerateSIMD) }
 
     #[inline]
-    pub unsafe fn generate_wasm_gc(self) -> bool { self.base.contains(kGenerateWasmGC) }
+    pub unsafe fn generate_wasm_gc(self) -> bool { self.base.base_contains_T_const_38387(kGenerateWasmGC) }
 
     #[cfg(feature = "testing")]
     #[inline]
-    pub unsafe fn MVP() -> Self { Self::new(EnumSet_WasmModuleGenerationOption::new()) }
+    pub unsafe fn MVP() -> Self { Self::new(EnumSet::<u32, i32>::base_new_a428f()) }
 
     #[inline]
-    pub unsafe fn Simd() -> Self { Self::new(EnumSet_WasmModuleGenerationOption { bits_: 1 }) }
+    pub unsafe fn Simd() -> Self { Self::new(EnumSet::<u32, i32> { bits_: 1, _of: std::marker::PhantomData }) }
 
     #[inline]
-    pub unsafe fn WasmGC() -> Self { Self::new(EnumSet_WasmModuleGenerationOption { bits_: 2 }) }
+    pub unsafe fn WasmGC() -> Self { Self::new(EnumSet::<u32, i32> { bits_: 2, _of: std::marker::PhantomData }) }
 
     #[inline]
-    pub unsafe fn All() -> Self { Self::new(EnumSet_WasmModuleGenerationOption { bits_: 3 }) }
+    pub unsafe fn All() -> Self { Self::new(EnumSet::<u32, i32> { bits_: 3, _of: std::marker::PhantomData }) }
 }

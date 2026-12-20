@@ -21,146 +21,74 @@ use crate::src::zone::zone::Zone;
 // TODO(turbofan): Use this implementation also for RedundancyElimination.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FunctionalList_BranchCondition {
-    pub elements_: *mut FunctionalList_BranchCondition_Cons,
+pub struct FunctionalList<A> {
+    pub elements_: *mut FunctionalList_Cons<A>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FunctionalList_FunctionalList_BranchCondition {
-    pub elements_: *mut FunctionalList_FunctionalList_BranchCondition_Cons,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FunctionalList_FunctionalList_NodeWithType {
-    pub elements_: *mut FunctionalList_FunctionalList_NodeWithType_Cons,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FunctionalList_Constraint {
-    pub elements_: *mut FunctionalList_Constraint_Cons,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FunctionalList_NodeWithType {
-    pub elements_: *mut FunctionalList_NodeWithType_Cons,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FunctionalList_BranchCondition_Cons {
-    pub top: BranchCondition,
-    pub rest: *mut FunctionalList_BranchCondition_Cons,
+pub struct FunctionalList_Cons<A> {
+    pub top: A,
+    pub rest: *mut FunctionalList_Cons<A>,
     pub size: usize,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FunctionalList_FunctionalList_BranchCondition_Cons {
-    pub top: FunctionalList_BranchCondition,
-    pub rest: *mut FunctionalList_FunctionalList_BranchCondition_Cons,
-    pub size: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FunctionalList_FunctionalList_NodeWithType_Cons {
-    pub top: FunctionalList_NodeWithType,
-    pub rest: *mut FunctionalList_FunctionalList_NodeWithType_Cons,
-    pub size: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FunctionalList_Constraint_Cons {
-    pub top: LoopVariableOptimizer_Constraint,
-    pub rest: *mut FunctionalList_Constraint_Cons,
-    pub size: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FunctionalList_NodeWithType_Cons {
-    pub top: NodeWithType,
-    pub rest: *mut FunctionalList_NodeWithType_Cons,
-    pub size: usize,
-}
-
-impl FunctionalList_BranchCondition_Cons {
+impl<A: Copy> FunctionalList_Cons<A> {
     #[inline]
-    pub unsafe fn new(top: BranchCondition, rest: *mut Self) -> Self {
+    pub unsafe fn new(top: A, rest: *mut Self) -> Self {
         Self { top, rest, size: 1usize.wrapping_add(if !rest.is_null() { (*rest).size } else { 0 }) }
     }
 }
 
-impl FunctionalList_FunctionalList_BranchCondition_Cons {
+impl<A: Copy> FunctionalList<A> {
     #[inline]
-    pub unsafe fn new(top: FunctionalList_BranchCondition, rest: *mut Self) -> Self {
-        Self { top, rest, size: 1usize.wrapping_add(if !rest.is_null() { (*rest).size } else { 0 }) }
+    pub unsafe fn new() -> Self { Self { elements_: std::ptr::null_mut::<FunctionalList_Cons<A>>() } }
+
+    #[inline]
+    pub unsafe fn Front(self) -> *const A { &raw const (*self.elements_).top }
+
+    #[inline]
+    pub unsafe fn Rest(self) -> Self {
+        let mut result = self;
+        Self::DropFront(&raw mut result);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn DropFront(this: *mut Self) {
+        let _cmp = CmpGTImpl_usize_i32((*this).Size(), 0);
+        rt::check!(_cmp, V8_Fatal, c"Size() > 0");
+        (*this).elements_ = (*(*this).elements_).rest;
+    }
+
+    #[inline]
+    pub unsafe fn PushFront(this: *mut Self, a: A, zone: *mut Zone) {
+        (*this).elements_ = Zone::internal_New_T_102_41a51::<FunctionalList_Cons<A>>(
+            zone,
+            FunctionalList_Cons::<A>::new(a, (*this).elements_),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Size(self) -> usize { if !self.elements_.is_null() { (*self.elements_).size } else { 0 } }
+
+    #[inline]
+    pub unsafe fn begin(self) -> FunctionalList_iterator<A> { FunctionalList_iterator::<A>::new(self.elements_) }
+
+    #[inline]
+    pub unsafe fn end(self) -> FunctionalList_iterator<A> {
+        FunctionalList_iterator::<A>::new(std::ptr::null_mut::<FunctionalList_Cons<A>>())
     }
 }
 
-impl FunctionalList_FunctionalList_NodeWithType_Cons {
+impl FunctionalList<BranchCondition> {
     #[inline]
-    pub unsafe fn new(top: FunctionalList_NodeWithType, rest: *mut Self) -> Self {
-        Self { top, rest, size: 1usize.wrapping_add(if !rest.is_null() { (*rest).size } else { 0 }) }
-    }
-}
-
-impl FunctionalList_Constraint_Cons {
-    #[inline]
-    pub unsafe fn new(top: LoopVariableOptimizer_Constraint, rest: *mut Self) -> Self {
-        Self { top, rest, size: 1usize.wrapping_add(if !rest.is_null() { (*rest).size } else { 0 }) }
-    }
-}
-
-impl FunctionalList_NodeWithType_Cons {
-    #[inline]
-    pub unsafe fn new(top: NodeWithType, rest: *mut Self) -> Self {
-        Self { top, rest, size: 1usize.wrapping_add(if !rest.is_null() { (*rest).size } else { 0 }) }
-    }
-}
-
-impl FunctionalList_BranchCondition {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { elements_: std::ptr::null_mut::<FunctionalList_BranchCondition_Cons>() } }
-}
-
-impl FunctionalList_FunctionalList_BranchCondition {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { elements_: std::ptr::null_mut::<FunctionalList_FunctionalList_BranchCondition_Cons>() }
-    }
-}
-
-impl FunctionalList_FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { elements_: std::ptr::null_mut::<FunctionalList_FunctionalList_NodeWithType_Cons>() }
-    }
-}
-
-impl FunctionalList_Constraint {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { elements_: std::ptr::null_mut::<FunctionalList_Constraint_Cons>() } }
-}
-
-impl FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { elements_: std::ptr::null_mut::<FunctionalList_NodeWithType_Cons>() } }
-}
-
-impl FunctionalList_BranchCondition {
-    #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool {
+    pub unsafe fn op_eq_FunctionalList_BranchCondition_ref(self, other: Self) -> bool {
         if self.Size() != other.Size() {
             return false;
         }
-        let mut it: FunctionalList_BranchCondition_iterator = self.begin();
-        let mut other_it: FunctionalList_BranchCondition_iterator = other.begin();
+        let mut it = self.begin();
+        let mut other_it = other.begin();
         loop {
             if it.op_eq(other_it) {
                 return true;
@@ -168,62 +96,91 @@ impl FunctionalList_BranchCondition {
             if BranchCondition::op_ne(it.op_deref(), other_it.op_deref()) {
                 return false;
             }
-            FunctionalList_BranchCondition_iterator::op_inc(&raw mut it);
-            FunctionalList_BranchCondition_iterator::op_inc(&raw mut other_it);
+            FunctionalList_iterator::<BranchCondition>::op_inc(&raw mut it);
+            FunctionalList_iterator::<BranchCondition>::op_inc(&raw mut other_it);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn op_ne_FunctionalList_BranchCondition_ref(self, other: Self) -> bool {
+        !self.op_eq_FunctionalList_BranchCondition_ref(other)
+    }
+
+    // If {hint} happens to be exactly what we want to allocate, avoid allocation
+    // by reusing {hint}.
+    #[inline]
+    pub unsafe fn PushFront_BranchCondition(this: *mut Self, a: BranchCondition, zone: *mut Zone, hint: Self) {
+        if hint.Size() == (*this).Size().wrapping_add(1)
+            && BranchCondition::op_eq(hint.Front(), &raw const a)
+            && hint.Rest().op_eq_FunctionalList_BranchCondition_ref(*this)
+        {
+            *this = hint;
+        } else {
+            Self::PushFront(this, a, zone);
         }
     }
 }
 
-impl FunctionalList_FunctionalList_BranchCondition {
+impl FunctionalList<FunctionalList<BranchCondition>> {
     #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool {
+    pub unsafe fn op_eq_FunctionalList_FunctionalList_BranchCondition_ref(self, other: Self) -> bool {
         if self.Size() != other.Size() {
             return false;
         }
-        let mut it: FunctionalList_FunctionalList_BranchCondition_iterator = self.begin();
-        let mut other_it: FunctionalList_FunctionalList_BranchCondition_iterator = other.begin();
+        let mut it = self.begin();
+        let mut other_it = other.begin();
         loop {
             if it.op_eq(other_it) {
                 return true;
             }
-            if (*it.op_deref()).op_ne(*other_it.op_deref()) {
+            if (*it.op_deref()).op_ne_FunctionalList_BranchCondition_ref(*other_it.op_deref()) {
                 return false;
             }
-            FunctionalList_FunctionalList_BranchCondition_iterator::op_inc(&raw mut it);
-            FunctionalList_FunctionalList_BranchCondition_iterator::op_inc(&raw mut other_it);
+            FunctionalList_iterator::<FunctionalList<BranchCondition>>::op_inc(&raw mut it);
+            FunctionalList_iterator::<FunctionalList<BranchCondition>>::op_inc(&raw mut other_it);
         }
+    }
+
+    #[inline]
+    pub unsafe fn op_ne_FunctionalList_FunctionalList_BranchCondition_ref(self, other: Self) -> bool {
+        !self.op_eq_FunctionalList_FunctionalList_BranchCondition_ref(other)
     }
 }
 
-impl FunctionalList_FunctionalList_NodeWithType {
+impl FunctionalList<FunctionalList<NodeWithType>> {
     #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool {
+    pub unsafe fn op_eq_FunctionalList_FunctionalList_NodeWithType_ref(self, other: Self) -> bool {
         if self.Size() != other.Size() {
             return false;
         }
-        let mut it: FunctionalList_FunctionalList_NodeWithType_iterator = self.begin();
-        let mut other_it: FunctionalList_FunctionalList_NodeWithType_iterator = other.begin();
+        let mut it = self.begin();
+        let mut other_it = other.begin();
         loop {
             if it.op_eq(other_it) {
                 return true;
             }
-            if (*it.op_deref()).op_ne(*other_it.op_deref()) {
+            if (*it.op_deref()).op_ne_FunctionalList_NodeWithType_ref(*other_it.op_deref()) {
                 return false;
             }
-            FunctionalList_FunctionalList_NodeWithType_iterator::op_inc(&raw mut it);
-            FunctionalList_FunctionalList_NodeWithType_iterator::op_inc(&raw mut other_it);
+            FunctionalList_iterator::<FunctionalList<NodeWithType>>::op_inc(&raw mut it);
+            FunctionalList_iterator::<FunctionalList<NodeWithType>>::op_inc(&raw mut other_it);
         }
+    }
+
+    #[inline]
+    pub unsafe fn op_ne_FunctionalList_FunctionalList_NodeWithType_ref(self, other: Self) -> bool {
+        !self.op_eq_FunctionalList_FunctionalList_NodeWithType_ref(other)
     }
 }
 
-impl FunctionalList_Constraint {
+impl FunctionalList<LoopVariableOptimizer_Constraint> {
     #[inline]
     pub unsafe fn op_eq(self, other: Self) -> bool {
         if self.Size() != other.Size() {
             return false;
         }
-        let mut it: FunctionalList_Constraint_iterator = self.begin();
-        let mut other_it: FunctionalList_Constraint_iterator = other.begin();
+        let mut it = self.begin();
+        let mut other_it = other.begin();
         loop {
             if it.op_eq(other_it) {
                 return true;
@@ -231,212 +188,14 @@ impl FunctionalList_Constraint {
             if LoopVariableOptimizer_Constraint::op_ne(it.op_deref(), other_it.op_deref()) {
                 return false;
             }
-            FunctionalList_Constraint_iterator::op_inc(&raw mut it);
-            FunctionalList_Constraint_iterator::op_inc(&raw mut other_it);
+            FunctionalList_iterator::<LoopVariableOptimizer_Constraint>::op_inc(&raw mut it);
+            FunctionalList_iterator::<LoopVariableOptimizer_Constraint>::op_inc(&raw mut other_it);
         }
     }
-}
 
-impl FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool {
-        if self.Size() != other.Size() {
-            return false;
-        }
-        let mut it: FunctionalList_NodeWithType_iterator = self.begin();
-        let mut other_it: FunctionalList_NodeWithType_iterator = other.begin();
-        loop {
-            if it.op_eq(other_it) {
-                return true;
-            }
-            if NodeWithType::op_ne(it.op_deref(), other_it.op_deref()) {
-                return false;
-            }
-            FunctionalList_NodeWithType_iterator::op_inc(&raw mut it);
-            FunctionalList_NodeWithType_iterator::op_inc(&raw mut other_it);
-        }
-    }
-}
-
-impl FunctionalList_BranchCondition {
     #[inline]
     pub unsafe fn op_ne(self, other: Self) -> bool { !self.op_eq(other) }
-}
 
-impl FunctionalList_FunctionalList_BranchCondition {
-    #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { !self.op_eq(other) }
-}
-
-impl FunctionalList_FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { !self.op_eq(other) }
-}
-
-impl FunctionalList_Constraint {
-    #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { !self.op_eq(other) }
-}
-
-impl FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { !self.op_eq(other) }
-}
-
-impl FunctionalList_BranchCondition {
-    #[inline]
-    pub unsafe fn Front(self) -> *const BranchCondition { &raw const (*self.elements_).top }
-}
-
-impl FunctionalList_FunctionalList_BranchCondition {
-    #[inline]
-    pub unsafe fn Front(self) -> *const FunctionalList_BranchCondition { &raw const (*self.elements_).top }
-}
-
-impl FunctionalList_FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn Front(self) -> *const FunctionalList_NodeWithType { &raw const (*self.elements_).top }
-}
-
-impl FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn Front(self) -> *const NodeWithType { &raw const (*self.elements_).top }
-}
-
-impl FunctionalList_BranchCondition {
-    #[inline]
-    pub unsafe fn Rest(self) -> Self {
-        let mut result = self;
-        Self::DropFront(&raw mut result);
-        result
-    }
-}
-
-impl FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn Rest(self) -> Self {
-        let mut result = self;
-        Self::DropFront(&raw mut result);
-        result
-    }
-}
-
-impl FunctionalList_BranchCondition {
-    #[inline]
-    pub unsafe fn DropFront(this: *mut Self) {
-        let _cmp = CmpGTImpl_usize_i32((*this).Size(), 0);
-        rt::check!(_cmp, V8_Fatal, c"Size() > 0");
-        (*this).elements_ = (*(*this).elements_).rest;
-    }
-}
-
-impl FunctionalList_FunctionalList_BranchCondition {
-    #[inline]
-    pub unsafe fn DropFront(this: *mut Self) {
-        let _cmp = CmpGTImpl_usize_i32((*this).Size(), 0);
-        rt::check!(_cmp, V8_Fatal, c"Size() > 0");
-        (*this).elements_ = (*(*this).elements_).rest;
-    }
-}
-
-impl FunctionalList_FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn DropFront(this: *mut Self) {
-        let _cmp = CmpGTImpl_usize_i32((*this).Size(), 0);
-        rt::check!(_cmp, V8_Fatal, c"Size() > 0");
-        (*this).elements_ = (*(*this).elements_).rest;
-    }
-}
-
-impl FunctionalList_Constraint {
-    #[inline]
-    pub unsafe fn DropFront(this: *mut Self) {
-        let _cmp = CmpGTImpl_usize_i32((*this).Size(), 0);
-        rt::check!(_cmp, V8_Fatal, c"Size() > 0");
-        (*this).elements_ = (*(*this).elements_).rest;
-    }
-}
-
-impl FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn DropFront(this: *mut Self) {
-        let _cmp = CmpGTImpl_usize_i32((*this).Size(), 0);
-        rt::check!(_cmp, V8_Fatal, c"Size() > 0");
-        (*this).elements_ = (*(*this).elements_).rest;
-    }
-}
-
-impl FunctionalList_BranchCondition {
-    #[inline]
-    pub unsafe fn PushFront(this: *mut Self, mut a: BranchCondition, zone: *mut Zone) {
-        (*this).elements_ = Zone::New_Cons_5311(zone, &raw mut a, &raw mut (*this).elements_);
-    }
-}
-
-impl FunctionalList_FunctionalList_BranchCondition {
-    #[inline]
-    pub unsafe fn PushFront(this: *mut Self, mut a: FunctionalList_BranchCondition, zone: *mut Zone) {
-        (*this).elements_ = Zone::New_Cons_f103(zone, &raw mut a, &raw mut (*this).elements_);
-    }
-}
-
-impl FunctionalList_FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn PushFront(this: *mut Self, mut a: FunctionalList_NodeWithType, zone: *mut Zone) {
-        (*this).elements_ = Zone::New_Cons_9c12(zone, &raw mut a, &raw mut (*this).elements_);
-    }
-}
-
-impl FunctionalList_Constraint {
-    #[inline]
-    pub unsafe fn PushFront(this: *mut Self, mut a: LoopVariableOptimizer_Constraint, zone: *mut Zone) {
-        (*this).elements_ = Zone::New_Cons_Constraint_Cons_ptr_ref(zone, &raw mut a, &raw mut (*this).elements_);
-    }
-}
-
-impl FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn PushFront(this: *mut Self, mut a: NodeWithType, zone: *mut Zone) {
-        (*this).elements_ = Zone::New_Cons_NodeWithType_Cons_ptr_ref(zone, &raw mut a, &raw mut (*this).elements_);
-    }
-}
-
-impl FunctionalList_BranchCondition {
-    // If {hint} happens to be exactly what we want to allocate, avoid allocation
-    // by reusing {hint}.
-    #[inline]
-    pub unsafe fn PushFront_FunctionalList_BranchCondition(
-        this: *mut Self,
-        a: BranchCondition,
-        zone: *mut Zone,
-        hint: Self,
-    ) {
-        if hint.Size() == (*this).Size().wrapping_add(1)
-            && BranchCondition::op_eq(hint.Front(), &raw const a)
-            && hint.Rest().op_eq(*this)
-        {
-            *this = hint;
-        } else {
-            Self::PushFront(this, a, zone);
-        }
-    }
-}
-
-impl FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn PushFront_FunctionalList_NodeWithType(this: *mut Self, a: NodeWithType, zone: *mut Zone, hint: Self) {
-        if hint.Size() == (*this).Size().wrapping_add(1)
-            && NodeWithType::op_eq(hint.Front(), &raw const a)
-            && hint.Rest().op_eq(*this)
-        {
-            *this = hint;
-        } else {
-            Self::PushFront(this, a, zone);
-        }
-    }
-}
-
-impl FunctionalList_Constraint {
     // Drop elements until the current stack is equal to the tail shared with
     // {other}. The shared tail must not only be equal, but also refer to the
     // same memory.
@@ -455,243 +214,66 @@ impl FunctionalList_Constraint {
     }
 }
 
-impl FunctionalList_BranchCondition {
+impl FunctionalList<NodeWithType> {
     #[inline]
-    pub unsafe fn Size(self) -> usize { if !self.elements_.is_null() { (*self.elements_).size } else { 0 } }
-}
+    pub unsafe fn op_eq_FunctionalList_NodeWithType_ref(self, other: Self) -> bool {
+        if self.Size() != other.Size() {
+            return false;
+        }
+        let mut it = self.begin();
+        let mut other_it = other.begin();
+        loop {
+            if it.op_eq(other_it) {
+                return true;
+            }
+            if NodeWithType::op_ne(it.op_deref(), other_it.op_deref()) {
+                return false;
+            }
+            FunctionalList_iterator::<NodeWithType>::op_inc(&raw mut it);
+            FunctionalList_iterator::<NodeWithType>::op_inc(&raw mut other_it);
+        }
+    }
 
-impl FunctionalList_FunctionalList_BranchCondition {
     #[inline]
-    pub unsafe fn Size(self) -> usize { if !self.elements_.is_null() { (*self.elements_).size } else { 0 } }
-}
+    pub unsafe fn op_ne_FunctionalList_NodeWithType_ref(self, other: Self) -> bool {
+        !self.op_eq_FunctionalList_NodeWithType_ref(other)
+    }
 
-impl FunctionalList_FunctionalList_NodeWithType {
     #[inline]
-    pub unsafe fn Size(self) -> usize { if !self.elements_.is_null() { (*self.elements_).size } else { 0 } }
-}
-
-impl FunctionalList_Constraint {
-    #[inline]
-    pub unsafe fn Size(self) -> usize { if !self.elements_.is_null() { (*self.elements_).size } else { 0 } }
-}
-
-impl FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn Size(self) -> usize { if !self.elements_.is_null() { (*self.elements_).size } else { 0 } }
+    pub unsafe fn PushFront_NodeWithType(this: *mut Self, a: NodeWithType, zone: *mut Zone, hint: Self) {
+        if hint.Size() == (*this).Size().wrapping_add(1)
+            && NodeWithType::op_eq(hint.Front(), &raw const a)
+            && hint.Rest().op_eq_FunctionalList_NodeWithType_ref(*this)
+        {
+            *this = hint;
+        } else {
+            Self::PushFront(this, a, zone);
+        }
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FunctionalList_BranchCondition_iterator {
-    pub current_: *mut FunctionalList_BranchCondition_Cons,
+pub struct FunctionalList_iterator<A> {
+    pub current_: *mut FunctionalList_Cons<A>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FunctionalList_FunctionalList_BranchCondition_iterator {
-    pub current_: *mut FunctionalList_FunctionalList_BranchCondition_Cons,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FunctionalList_FunctionalList_NodeWithType_iterator {
-    pub current_: *mut FunctionalList_FunctionalList_NodeWithType_Cons,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FunctionalList_Constraint_iterator {
-    pub current_: *mut FunctionalList_Constraint_Cons,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FunctionalList_NodeWithType_iterator {
-    pub current_: *mut FunctionalList_NodeWithType_Cons,
-}
-
-impl FunctionalList_BranchCondition_iterator {
+impl<A: Copy> FunctionalList_iterator<A> {
     #[inline]
-    pub unsafe fn new(cur: *mut FunctionalList_BranchCondition_Cons) -> Self { Self { current_: cur } }
-}
+    pub unsafe fn new(cur: *mut FunctionalList_Cons<A>) -> Self { Self { current_: cur } }
 
-impl FunctionalList_FunctionalList_BranchCondition_iterator {
     #[inline]
-    pub unsafe fn new(cur: *mut FunctionalList_FunctionalList_BranchCondition_Cons) -> Self { Self { current_: cur } }
-}
+    pub unsafe fn op_deref(self) -> *const A { &raw const (*self.current_).top }
 
-impl FunctionalList_FunctionalList_NodeWithType_iterator {
-    #[inline]
-    pub unsafe fn new(cur: *mut FunctionalList_FunctionalList_NodeWithType_Cons) -> Self { Self { current_: cur } }
-}
-
-impl FunctionalList_Constraint_iterator {
-    #[inline]
-    pub unsafe fn new(cur: *mut FunctionalList_Constraint_Cons) -> Self { Self { current_: cur } }
-}
-
-impl FunctionalList_NodeWithType_iterator {
-    #[inline]
-    pub unsafe fn new(cur: *mut FunctionalList_NodeWithType_Cons) -> Self { Self { current_: cur } }
-}
-
-impl FunctionalList_BranchCondition_iterator {
-    #[inline]
-    pub unsafe fn op_deref(self) -> *const BranchCondition { &raw const (*self.current_).top }
-}
-
-impl FunctionalList_FunctionalList_BranchCondition_iterator {
-    #[inline]
-    pub unsafe fn op_deref(self) -> *const FunctionalList_BranchCondition { &raw const (*self.current_).top }
-}
-
-impl FunctionalList_FunctionalList_NodeWithType_iterator {
-    #[inline]
-    pub unsafe fn op_deref(self) -> *const FunctionalList_NodeWithType { &raw const (*self.current_).top }
-}
-
-impl FunctionalList_Constraint_iterator {
-    #[inline]
-    pub unsafe fn op_deref(self) -> *const LoopVariableOptimizer_Constraint { &raw const (*self.current_).top }
-}
-
-impl FunctionalList_NodeWithType_iterator {
-    #[inline]
-    pub unsafe fn op_deref(self) -> *const NodeWithType { &raw const (*self.current_).top }
-}
-
-impl FunctionalList_BranchCondition_iterator {
     #[inline]
     pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
         (*this).current_ = (*(*this).current_).rest;
         this
     }
-}
 
-impl FunctionalList_FunctionalList_BranchCondition_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        (*this).current_ = (*(*this).current_).rest;
-        this
-    }
-}
-
-impl FunctionalList_FunctionalList_NodeWithType_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        (*this).current_ = (*(*this).current_).rest;
-        this
-    }
-}
-
-impl FunctionalList_Constraint_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        (*this).current_ = (*(*this).current_).rest;
-        this
-    }
-}
-
-impl FunctionalList_NodeWithType_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        (*this).current_ = (*(*this).current_).rest;
-        this
-    }
-}
-
-impl FunctionalList_BranchCondition_iterator {
     #[inline]
     pub unsafe fn op_eq(self, other: Self) -> bool { self.current_ == other.current_ }
-}
 
-impl FunctionalList_FunctionalList_BranchCondition_iterator {
-    #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.current_ == other.current_ }
-}
-
-impl FunctionalList_FunctionalList_NodeWithType_iterator {
-    #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.current_ == other.current_ }
-}
-
-impl FunctionalList_Constraint_iterator {
-    #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.current_ == other.current_ }
-}
-
-impl FunctionalList_NodeWithType_iterator {
-    #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.current_ == other.current_ }
-}
-
-impl FunctionalList_BranchCondition_iterator {
     #[inline]
     pub unsafe fn op_ne(self, other: Self) -> bool { !self.op_eq(other) }
-}
-
-impl FunctionalList_Constraint_iterator {
-    #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { !self.op_eq(other) }
-}
-
-impl FunctionalList_NodeWithType_iterator {
-    #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { !self.op_eq(other) }
-}
-
-impl FunctionalList_BranchCondition {
-    #[inline]
-    pub unsafe fn begin(self) -> FunctionalList_BranchCondition_iterator {
-        FunctionalList_BranchCondition_iterator::new(self.elements_)
-    }
-}
-
-impl FunctionalList_FunctionalList_BranchCondition {
-    #[inline]
-    pub unsafe fn begin(self) -> FunctionalList_FunctionalList_BranchCondition_iterator {
-        FunctionalList_FunctionalList_BranchCondition_iterator::new(self.elements_)
-    }
-}
-
-impl FunctionalList_FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn begin(self) -> FunctionalList_FunctionalList_NodeWithType_iterator {
-        FunctionalList_FunctionalList_NodeWithType_iterator::new(self.elements_)
-    }
-}
-
-impl FunctionalList_Constraint {
-    #[inline]
-    pub unsafe fn begin(self) -> FunctionalList_Constraint_iterator {
-        FunctionalList_Constraint_iterator::new(self.elements_)
-    }
-}
-
-impl FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn begin(self) -> FunctionalList_NodeWithType_iterator {
-        FunctionalList_NodeWithType_iterator::new(self.elements_)
-    }
-}
-
-impl FunctionalList_BranchCondition {
-    #[inline]
-    pub unsafe fn end(self) -> FunctionalList_BranchCondition_iterator {
-        FunctionalList_BranchCondition_iterator::new(std::ptr::null_mut::<FunctionalList_BranchCondition_Cons>())
-    }
-}
-
-impl FunctionalList_Constraint {
-    #[inline]
-    pub unsafe fn end(self) -> FunctionalList_Constraint_iterator {
-        FunctionalList_Constraint_iterator::new(std::ptr::null_mut::<FunctionalList_Constraint_Cons>())
-    }
-}
-
-impl FunctionalList_NodeWithType {
-    #[inline]
-    pub unsafe fn end(self) -> FunctionalList_NodeWithType_iterator {
-        FunctionalList_NodeWithType_iterator::new(std::ptr::null_mut::<FunctionalList_NodeWithType_Cons>())
-    }
 }

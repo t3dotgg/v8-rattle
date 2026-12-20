@@ -4,11 +4,17 @@
 //
 // From test/unittests/compiler/machine-operator-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_085d, unique_ptr_9ea5, unique_ptr_dd56, unique_ptr_f7ca,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::enum_set::EnumSet_Flag_usize;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::tuple::{__Cr_tuple_39ed7, tuple_016c, tuple_ce01, tuple_d5eb};
+use crate::src::base::enum_set::EnumSet;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, machine_representation, machine_semantic};
 use crate::src::compiler::machine_operator::{
     LoadRepresentationOf, MachineOperatorBuilder, MachineOperatorBuilder_AlignmentRequirements,
@@ -17,75 +23,65 @@ use crate::src::compiler::machine_operator::{
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::operator_properties::OperatorProperties;
-use crate::src::compiler::write_barrier_kind::{kFullWriteBarrier, kNoWriteBarrier};
-use crate::src::copies::lib::initializer_list::initializer_list_Flag;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_2cb1, make_unique_5731, make_unique_78fd, make_unique_90af, unique_ptr_085d, unique_ptr_9ea5,
-    unique_ptr_dd56, unique_ptr_f7ca,
-};
+use crate::src::compiler::write_barrier_kind::{WriteBarrierKind, kFullWriteBarrier, kNoWriteBarrier};
 use crate::test_::unittests::copies::lib::tuple::{
     get_0_1598, get_0_9277, get_0_e22a, get_1_e0c7, get_1_f146, get_1_f588, make_tuple_1d46, make_tuple_5cff,
-    tuple_016c, tuple_9d63, tuple_ceac,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    WithParamInterface_0b51, WithParamInterface_0b51_vtable, WithParamInterface_3ae1, WithParamInterface_3ae1_vtable,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_MachineOptionalOperatorTest, GetTypeId_MachinePureOperatorTest, GetTypeId_TestWithZone,
-    SuiteApiResolver_MachineOptionalOperatorTest, SuiteApiResolver_MachinePureOperatorTest,
-    SuiteApiResolver_TestWithZone,
+    FlatTupleBase_15f7, GetTypeId_MachineOptionalOperatorTest, GetTypeId_MachinePureOperatorTest,
+    GetTypeId_TestWithZone,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{CartesianProductHolder_18ad,
-    CartesianProductHolder_7e77, CartesianProductHolder_be97, DefaultParamName_4de0, DefaultParamName_e0b0, ParamGenerator_MachineRepresentation,
-    ParamGenerator_MachineType, ParamGenerator_a254, ParamGenerator_e805, ParameterizedTestSuiteInfo_MachineLoadOperatorTest, ParameterizedTestSuiteInfo_MachineStoreOperatorTest,
-    TestMetaFactoryBase_2f50, TestMetaFactoryBase_b3f4, TestMetaFactory_29b2, TestMetaFactory_55f3, TestMetaFactory_79d6, TestMetaFactory_a70f,
-    TestMetaFactory_b1d1, TestMetaFactory_d2c1, TestMetaFactory_d645, TestMetaFactory_e2d4, TestParamInfo_d5d0, TestParamInfo_d792,
-ValueArray_WriteBarrierKind_2bb7};
-use crate::test_::unittests::test_utils::TestWithZone;
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest,
+    WithParamInterface, WithParamInterface_vtable,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::{
-    Combine_8b8e, Combine_a2e9, Combine_ba4a, ValuesIn_MachineRepresentation_2, ValuesIn_MachineRepresentation_7,
-    ValuesIn_MachineType_11, Values_WriteBarrierKind_0c2f,
+    Combine_8b8e, Combine_a2e9, Combine_ba4a, ValuesIn_MachineRepresentation_array_ref, ValuesIn_MachineType_11,
+    Values_WriteBarrierKind_0c2f,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    AlwaysFalse, CodeLocation, TestFactoryBase,
+    AlwaysFalse, CodeLocation, SuiteApiResolver, SuiteApiResolver_TestWithZone, TestFactoryBase, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::ParameterizedTestSuiteRegistry;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
+    CartesianProductHolder_18ad, CartesianProductHolder_7e77, CartesianProductHolder_be97, ParamGenerator,
+    ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase, TestParamInfo,
+    internal_DefaultParamName_T_384_a79d7, internal_ValueArray_a8cdf,
+};
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorTestWithParam_4707 {
-    pub base_TestWithZone: TestWithZone,
-    pub base_WithParamInterface_0b51: WithParamInterface_0b51,
+    pub base_TestWithZone: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+    pub base_WithParamInterface_0b51: WithParamInterface<tuple_d5eb>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineOperatorTestWithParam_4707_vtable {
-    pub destroy: unsafe fn(*mut MachineOperatorTestWithParam_4707),
-    pub delete: unsafe fn(*mut MachineOperatorTestWithParam_4707),
-    pub SetUp: unsafe fn(*mut MachineOperatorTestWithParam_4707),
-    pub TearDown: unsafe fn(*mut MachineOperatorTestWithParam_4707),
-    pub TestBody: unsafe fn(*mut MachineOperatorTestWithParam_4707),
-    pub Setup: unsafe fn(*mut MachineOperatorTestWithParam_4707) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct MachineOperatorTestWithParam_vtable<T, U> {
+    pub destroy: unsafe fn(*mut U),
+    pub delete: unsafe fn(*mut U),
+    pub SetUp: unsafe fn(*mut U),
+    pub TearDown: unsafe fn(*mut U),
+    pub TestBody: unsafe fn(*mut U),
+    pub Setup: unsafe fn(*mut U) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub _of: std::marker::PhantomData<T>,
 }
 
 pub static MachineOperatorTestWithParam_4707_VTABLE: rt::Const<(
-    rt::VTable<MachineOperatorTestWithParam_4707_vtable>,
-    rt::VTable<WithParamInterface_0b51_vtable>,
+    rt::VTable<MachineOperatorTestWithParam_vtable<tuple_016c, MachineOperatorTestWithParam_4707>>,
+    rt::VTable<WithParamInterface_vtable<tuple_d5eb>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: MachineOperatorTestWithParam_4707_vtable {
+        slots: MachineOperatorTestWithParam_vtable::<tuple_016c, MachineOperatorTestWithParam_4707> {
             destroy: MachineOperatorTestWithParam_4707::dtor,
             delete: |p0| unsafe {
                 MachineOperatorTestWithParam_4707::dtor(p0);
@@ -95,12 +91,13 @@ pub static MachineOperatorTestWithParam_4707_VTABLE: rt::Const<(
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
             TestBody: |p0| rt::pure_virtual(),
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },
     rt::VTable {
         offset_to_top: -120,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_0b51_vtable {
+        slots: WithParamInterface_vtable::<tuple_d5eb> {
             destroy: |p0| unsafe {
                 MachineOperatorTestWithParam_4707::dtor(
                     (p0 as *mut u8).sub(120) as *mut MachineOperatorTestWithParam_4707
@@ -112,6 +109,7 @@ pub static MachineOperatorTestWithParam_4707_VTABLE: rt::Const<(
                 );
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -119,8 +117,10 @@ pub static MachineOperatorTestWithParam_4707_VTABLE: rt::Const<(
 impl MachineOperatorTestWithParam_4707 {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
-        (*this).base_WithParamInterface_0b51 = WithParamInterface_0b51::new();
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+        (*this).base_WithParamInterface_0b51 = WithParamInterface::<tuple_d5eb>::testing_new_75e57();
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorTestWithParam_4707_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_WithParamInterface_0b51.vptr =
@@ -129,37 +129,38 @@ impl MachineOperatorTestWithParam_4707 {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithParamInterface_0b51::dtor(&raw mut (*this).base_WithParamInterface_0b51);
-        TestWithZone::dtor(this as *mut TestWithZone);
+        WithParamInterface::<tuple_d5eb>::testing_dtor_ce820(&raw mut (*this).base_WithParamInterface_0b51);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn representation(this: *const Self) -> MachineRepresentation {
+        *get_0_1598(WithParamInterface::<tuple_d5eb>::testing_GetParam_9adea())
+    }
+
+    #[inline]
+    pub unsafe fn GetParam(this: *const Self) -> *const tuple_016c {
+        get_1_f588(WithParamInterface::<tuple_d5eb>::testing_GetParam_9adea())
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineLoadOperatorTest {
-    pub base_TestWithZone: TestWithZone,
-    pub base_WithParamInterface_3ae1: WithParamInterface_3ae1,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MachineLoadOperatorTest_vtable {
-    pub destroy: unsafe fn(*mut MachineLoadOperatorTest),
-    pub delete: unsafe fn(*mut MachineLoadOperatorTest),
-    pub SetUp: unsafe fn(*mut MachineLoadOperatorTest),
-    pub TearDown: unsafe fn(*mut MachineLoadOperatorTest),
-    pub TestBody: unsafe fn(*mut MachineLoadOperatorTest),
-    pub Setup: unsafe fn(*mut MachineLoadOperatorTest) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub base_TestWithZone: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+    pub base_WithParamInterface_3ae1: WithParamInterface<tuple_ce01>,
 }
 
 pub static MachineLoadOperatorTest_VTABLE: rt::Const<(
-    rt::VTable<MachineLoadOperatorTest_vtable>,
-    rt::VTable<WithParamInterface_3ae1_vtable>,
+    rt::VTable<MachineOperatorTestWithParam_vtable<MachineType, MachineLoadOperatorTest>>,
+    rt::VTable<WithParamInterface_vtable<tuple_ce01>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: MachineLoadOperatorTest_vtable {
+        slots: MachineOperatorTestWithParam_vtable::<MachineType, MachineLoadOperatorTest> {
             destroy: MachineLoadOperatorTest::dtor,
             delete: |p0| unsafe {
                 MachineLoadOperatorTest::dtor(p0);
@@ -169,12 +170,13 @@ pub static MachineLoadOperatorTest_VTABLE: rt::Const<(
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
             TestBody: |p0| rt::pure_virtual(),
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },
     rt::VTable {
         offset_to_top: -120,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_3ae1_vtable {
+        slots: WithParamInterface_vtable::<tuple_ce01> {
             destroy: |p0| unsafe {
                 MachineLoadOperatorTest::dtor((p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest)
             },
@@ -182,6 +184,7 @@ pub static MachineLoadOperatorTest_VTABLE: rt::Const<(
                 MachineLoadOperatorTest::dtor((p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest);
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -189,8 +192,10 @@ pub static MachineLoadOperatorTest_VTABLE: rt::Const<(
 impl MachineLoadOperatorTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
-        (*this).base_WithParamInterface_3ae1 = WithParamInterface_3ae1::new();
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+        (*this).base_WithParamInterface_3ae1 = WithParamInterface::<tuple_ce01>::testing_new_582bb();
         *(this as *mut *const rt::Table) = &raw const MachineLoadOperatorTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_WithParamInterface_3ae1.vptr =
             &raw const MachineLoadOperatorTest_VTABLE.0.1.slots as *const rt::Table;
@@ -198,33 +203,21 @@ impl MachineLoadOperatorTest {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithParamInterface_3ae1::dtor(&raw mut (*this).base_WithParamInterface_3ae1);
-        TestWithZone::dtor(this as *mut TestWithZone);
+        WithParamInterface::<tuple_ce01>::testing_dtor_1a074(&raw mut (*this).base_WithParamInterface_3ae1);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
     }
-}
 
-impl MachineOperatorTestWithParam_4707 {
     #[inline]
     pub unsafe fn representation(this: *const Self) -> MachineRepresentation {
-        *get_0_1598(WithParamInterface_0b51::GetParam())
+        *get_0_9277(WithParamInterface::<tuple_ce01>::testing_GetParam_ab83f())
     }
-}
 
-impl MachineLoadOperatorTest {
     #[inline]
-    pub unsafe fn representation(this: *const Self) -> MachineRepresentation {
-        *get_0_9277(WithParamInterface_3ae1::GetParam())
+    pub unsafe fn GetParam(this: *const Self) -> *const MachineType {
+        get_1_e0c7(WithParamInterface::<tuple_ce01>::testing_GetParam_ab83f())
     }
-}
-
-impl MachineOperatorTestWithParam_4707 {
-    #[inline]
-    pub unsafe fn GetParam(this: *const Self) -> *const tuple_016c { get_1_f588(WithParamInterface_0b51::GetParam()) }
-}
-
-impl MachineLoadOperatorTest {
-    #[inline]
-    pub unsafe fn GetParam(this: *const Self) -> *const MachineType { get_1_e0c7(WithParamInterface_3ae1::GetParam()) }
 }
 
 pub static kMachineReps: rt::Const<[MachineRepresentation; 2]> =
@@ -275,7 +268,7 @@ pub struct MachineLoadOperatorTest_InstancesAreGloballyShared_Test_vtable {
 
 pub static MachineLoadOperatorTest_InstancesAreGloballyShared_Test_VTABLE: rt::Const<(
     rt::VTable<MachineLoadOperatorTest_InstancesAreGloballyShared_Test_vtable>,
-    rt::VTable<WithParamInterface_3ae1_vtable>,
+    rt::VTable<WithParamInterface_vtable<tuple_ce01>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -295,7 +288,7 @@ pub static MachineLoadOperatorTest_InstancesAreGloballyShared_Test_VTABLE: rt::C
     rt::VTable {
         offset_to_top: -120,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_3ae1_vtable {
+        slots: WithParamInterface_vtable::<tuple_ce01> {
             destroy: |p0| unsafe {
                 MachineLoadOperatorTest_InstancesAreGloballyShared_Test::dtor(
                     (p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest_InstancesAreGloballyShared_Test
@@ -307,6 +300,7 @@ pub static MachineLoadOperatorTest_InstancesAreGloballyShared_Test_VTABLE: rt::C
                 );
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -320,51 +314,22 @@ impl MachineLoadOperatorTest_InstancesAreGloballyShared_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_MachineLoadOperatorTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineLoadOperatorTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            57,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MachineLoadOperatorTest".as_ptr(),
-                c"InstancesAreGloballyShared".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_d2c1>()) as *mut TestMetaFactory_d2c1,
-                    TestMetaFactory_d2c1::new(),
-                ) as *mut TestMetaFactoryBase_b3f4,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        57,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<MachineLoadOperatorTest, tuple_ce01>::AddTestPattern_TestMetaFactoryBase_b3f4_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineLoadOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 57);
+                t_2.live()
+            }), c"MachineLoadOperatorTest".as_ptr(), c"InstancesAreGloballyShared".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_ce01>>()) as *mut TestMetaFactory<Self, tuple_ce01>, TestMetaFactory::<Self, tuple_ce01>::internal_new_c70e7()) as *mut TestMetaFactoryBase<tuple_ce01>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 57);
+                t_5.live()
+            });
         }
         0
     }
@@ -382,7 +347,9 @@ impl MachineLoadOperatorTest_InstancesAreGloballyShared_Test {
         rt::local!(machine1, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -390,14 +357,16 @@ impl MachineLoadOperatorTest_InstancesAreGloballyShared_Test {
         rt::local!(machine2, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine1.Load(GetParam())".as_ptr(),
                 c"machine2.Load(GetParam())".as_ptr(),
@@ -465,7 +434,7 @@ pub struct MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test_vtable {
 
 pub static MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test_VTABLE: rt::Const<(
     rt::VTable<MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test_vtable>,
-    rt::VTable<WithParamInterface_3ae1_vtable>,
+    rt::VTable<WithParamInterface_vtable<tuple_ce01>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -485,7 +454,7 @@ pub static MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test_VTABLE: rt::Con
     rt::VTable {
         offset_to_top: -120,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_3ae1_vtable {
+        slots: WithParamInterface_vtable::<tuple_ce01> {
             destroy: |p0| unsafe {
                 MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test::dtor(
                     (p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test
@@ -497,6 +466,7 @@ pub static MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test_VTABLE: rt::Con
                 );
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -510,51 +480,22 @@ impl MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_MachineLoadOperatorTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineLoadOperatorTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            64,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MachineLoadOperatorTest".as_ptr(),
-                c"NumberOfInputsAndOutputs".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_e2d4>()) as *mut TestMetaFactory_e2d4,
-                    TestMetaFactory_e2d4::new(),
-                ) as *mut TestMetaFactoryBase_b3f4,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        64,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<MachineLoadOperatorTest, tuple_ce01>::AddTestPattern_TestMetaFactoryBase_b3f4_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineLoadOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 64);
+                t_2.live()
+            }), c"MachineLoadOperatorTest".as_ptr(), c"NumberOfInputsAndOutputs".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_ce01>>()) as *mut TestMetaFactory<Self, tuple_ce01>, TestMetaFactory::<Self, tuple_ce01>::internal_new_64783()) as *mut TestMetaFactoryBase<tuple_ce01>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 64);
+                t_5.live()
+            });
         }
         0
     }
@@ -572,7 +513,9 @@ impl MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test {
         rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -805,7 +748,7 @@ pub struct MachineLoadOperatorTest_OpcodeIsCorrect_Test_vtable {
 
 pub static MachineLoadOperatorTest_OpcodeIsCorrect_Test_VTABLE: rt::Const<(
     rt::VTable<MachineLoadOperatorTest_OpcodeIsCorrect_Test_vtable>,
-    rt::VTable<WithParamInterface_3ae1_vtable>,
+    rt::VTable<WithParamInterface_vtable<tuple_ce01>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -825,7 +768,7 @@ pub static MachineLoadOperatorTest_OpcodeIsCorrect_Test_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -120,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_3ae1_vtable {
+        slots: WithParamInterface_vtable::<tuple_ce01> {
             destroy: |p0| unsafe {
                 MachineLoadOperatorTest_OpcodeIsCorrect_Test::dtor(
                     (p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest_OpcodeIsCorrect_Test
@@ -837,6 +780,7 @@ pub static MachineLoadOperatorTest_OpcodeIsCorrect_Test_VTABLE: rt::Const<(
                 );
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -850,51 +794,22 @@ impl MachineLoadOperatorTest_OpcodeIsCorrect_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_MachineLoadOperatorTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineLoadOperatorTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            79,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MachineLoadOperatorTest".as_ptr(),
-                c"OpcodeIsCorrect".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_79d6>()) as *mut TestMetaFactory_79d6,
-                    TestMetaFactory_79d6::new(),
-                ) as *mut TestMetaFactoryBase_b3f4,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        79,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<MachineLoadOperatorTest, tuple_ce01>::AddTestPattern_TestMetaFactoryBase_b3f4_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineLoadOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 79);
+                t_2.live()
+            }), c"MachineLoadOperatorTest".as_ptr(), c"OpcodeIsCorrect".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_ce01>>()) as *mut TestMetaFactory<Self, tuple_ce01>, TestMetaFactory::<Self, tuple_ce01>::internal_new_8b347()) as *mut TestMetaFactoryBase<tuple_ce01>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 79);
+                t_5.live()
+            });
         }
         0
     }
@@ -912,7 +827,9 @@ impl MachineLoadOperatorTest_OpcodeIsCorrect_Test {
         rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -983,7 +900,7 @@ pub struct MachineLoadOperatorTest_ParameterIsCorrect_Test_vtable {
 
 pub static MachineLoadOperatorTest_ParameterIsCorrect_Test_VTABLE: rt::Const<(
     rt::VTable<MachineLoadOperatorTest_ParameterIsCorrect_Test_vtable>,
-    rt::VTable<WithParamInterface_3ae1_vtable>,
+    rt::VTable<WithParamInterface_vtable<tuple_ce01>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1003,7 +920,7 @@ pub static MachineLoadOperatorTest_ParameterIsCorrect_Test_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -120,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_3ae1_vtable {
+        slots: WithParamInterface_vtable::<tuple_ce01> {
             destroy: |p0| unsafe {
                 MachineLoadOperatorTest_ParameterIsCorrect_Test::dtor(
                     (p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest_ParameterIsCorrect_Test
@@ -1015,6 +932,7 @@ pub static MachineLoadOperatorTest_ParameterIsCorrect_Test_VTABLE: rt::Const<(
                 );
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -1028,51 +946,22 @@ impl MachineLoadOperatorTest_ParameterIsCorrect_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_MachineLoadOperatorTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineLoadOperatorTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            85,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MachineLoadOperatorTest".as_ptr(),
-                c"ParameterIsCorrect".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_29b2>()) as *mut TestMetaFactory_29b2,
-                    TestMetaFactory_29b2::new(),
-                ) as *mut TestMetaFactoryBase_b3f4,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        85,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<MachineLoadOperatorTest, tuple_ce01>::AddTestPattern_TestMetaFactoryBase_b3f4_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineLoadOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 85);
+                t_2.live()
+            }), c"MachineLoadOperatorTest".as_ptr(), c"ParameterIsCorrect".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_ce01>>()) as *mut TestMetaFactory<Self, tuple_ce01>, TestMetaFactory::<Self, tuple_ce01>::internal_new_c7bad()) as *mut TestMetaFactoryBase<tuple_ce01>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 85);
+                t_5.live()
+            });
         }
         0
     }
@@ -1090,7 +979,9 @@ impl MachineLoadOperatorTest_ParameterIsCorrect_Test {
         rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -1143,18 +1034,18 @@ impl MachineLoadOperatorTest_ParameterIsCorrect_Test {
 
 pub unsafe fn gtest_MachineOperatorTestMachineLoadOperatorTest_EvalGenerateName_(
     ret: *mut string,
-    info: *const TestParamInfo_d792,
+    info: *const TestParamInfo<tuple_ce01>,
 ) {
     if AlwaysFalse() {
-        let mut t = rt::room!(tuple_9d63);
+        let mut t = rt::room!(__Cr_tuple_39ed7<CartesianProductHolder_be97>);
         {
-            rt::temp!(t_2, ParamGenerator_MachineRepresentation);
-            rt::temp!(t_3, ParamGenerator_MachineType);
+            rt::temp!(t_2, ParamGenerator<u8>);
+            rt::temp!(t_3, ParamGenerator<MachineType>);
             rt::temp!(t_1, CartesianProductHolder_be97);
             Combine_ba4a(
                 t_1.p(),
                 {
-                    ValuesIn_MachineRepresentation_2(t_2.p(), kMachineReps.p());
+                    ValuesIn_MachineRepresentation_array_ref::<2>(t_2.p(), kMachineReps.p());
                     t_2.live()
                 },
                 {
@@ -1166,18 +1057,18 @@ pub unsafe fn gtest_MachineOperatorTestMachineLoadOperatorTest_EvalGenerateName_
         }
         let _t = rt::guard(&raw mut t);
     }
-    DefaultParamName_e0b0(ret, *info);
+    internal_DefaultParamName_T_384_a79d7::<tuple_ce01>(ret, *info);
 }
 
-pub unsafe fn gtest_MachineOperatorTestMachineLoadOperatorTest_EvalGenerator_(ret: *mut ParamGenerator_a254) {
+pub unsafe fn gtest_MachineOperatorTestMachineLoadOperatorTest_EvalGenerator_(ret: *mut ParamGenerator<tuple_ce01>) {
     {
-        rt::temp!(t_2, ParamGenerator_MachineRepresentation);
-        rt::temp!(t_3, ParamGenerator_MachineType);
+        rt::temp!(t_2, ParamGenerator<u8>);
+        rt::temp!(t_3, ParamGenerator<MachineType>);
         rt::temp!(t_1, CartesianProductHolder_be97);
         Combine_ba4a(
             t_1.p(),
             {
-                ValuesIn_MachineRepresentation_2(t_2.p(), kMachineReps.p());
+                ValuesIn_MachineRepresentation_array_ref::<2>(t_2.p(), kMachineReps.p());
                 t_2.live()
             },
             {
@@ -1197,11 +1088,11 @@ pub unsafe fn start_gtest_MachineOperatorTestMachineLoadOperatorTest_dummy_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, string);
-        ParameterizedTestSuiteInfo_MachineLoadOperatorTest::AddTestSuiteInstantiation(
+        ParameterizedTestSuiteInfo::<MachineLoadOperatorTest, tuple_ce01>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineLoadOperatorTest(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 {
@@ -1211,7 +1102,7 @@ pub unsafe fn start_gtest_MachineOperatorTestMachineLoadOperatorTest_dummy_() {
                             string::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_3.live()
                         },
@@ -1221,7 +1112,7 @@ pub unsafe fn start_gtest_MachineOperatorTestMachineLoadOperatorTest_dummy_() {
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"MachineOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_4.p(), c"MachineOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_MachineOperatorTestMachineLoadOperatorTest_EvalGenerator_),
@@ -1251,7 +1142,7 @@ pub struct MachineStoreOperatorTest_vtable {
 
 pub static MachineStoreOperatorTest_VTABLE: rt::Const<(
     rt::VTable<MachineStoreOperatorTest_vtable>,
-    rt::VTable<WithParamInterface_0b51_vtable>,
+    rt::VTable<WithParamInterface_vtable<tuple_d5eb>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1271,7 +1162,7 @@ pub static MachineStoreOperatorTest_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -120,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_0b51_vtable {
+        slots: WithParamInterface_vtable::<tuple_d5eb> {
             destroy: |p0| unsafe {
                 MachineStoreOperatorTest::dtor((p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest)
             },
@@ -1279,6 +1170,7 @@ pub static MachineStoreOperatorTest_VTABLE: rt::Const<(
                 MachineStoreOperatorTest::dtor((p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest);
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -1327,7 +1219,7 @@ pub struct MachineStoreOperatorTest_InstancesAreGloballyShared_Test_vtable {
 
 pub static MachineStoreOperatorTest_InstancesAreGloballyShared_Test_VTABLE: rt::Const<(
     rt::VTable<MachineStoreOperatorTest_InstancesAreGloballyShared_Test_vtable>,
-    rt::VTable<WithParamInterface_0b51_vtable>,
+    rt::VTable<WithParamInterface_vtable<tuple_d5eb>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1347,7 +1239,7 @@ pub static MachineStoreOperatorTest_InstancesAreGloballyShared_Test_VTABLE: rt::
     rt::VTable {
         offset_to_top: -120,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_0b51_vtable {
+        slots: WithParamInterface_vtable::<tuple_d5eb> {
             destroy: |p0| unsafe {
                 MachineStoreOperatorTest_InstancesAreGloballyShared_Test::dtor(
                     (p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest_InstancesAreGloballyShared_Test
@@ -1359,6 +1251,7 @@ pub static MachineStoreOperatorTest_InstancesAreGloballyShared_Test_VTABLE: rt::
                 );
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -1372,51 +1265,22 @@ impl MachineStoreOperatorTest_InstancesAreGloballyShared_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_MachineStoreOperatorTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineStoreOperatorTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            115,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MachineStoreOperatorTest".as_ptr(),
-                c"InstancesAreGloballyShared".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_a70f>()) as *mut TestMetaFactory_a70f,
-                    TestMetaFactory_a70f::new(),
-                ) as *mut TestMetaFactoryBase_2f50,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        115,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<MachineStoreOperatorTest, tuple_d5eb>::AddTestPattern_TestMetaFactoryBase_2f50_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineStoreOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 115);
+                t_2.live()
+            }), c"MachineStoreOperatorTest".as_ptr(), c"InstancesAreGloballyShared".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_d5eb>>()) as *mut TestMetaFactory<Self, tuple_d5eb>, TestMetaFactory::<Self, tuple_d5eb>::internal_new_ebcb7()) as *mut TestMetaFactoryBase<tuple_d5eb>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 115);
+                t_5.live()
+            });
         }
         0
     }
@@ -1434,7 +1298,9 @@ impl MachineStoreOperatorTest_InstancesAreGloballyShared_Test {
         rt::local!(machine1, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             MachineOperatorTestWithParam_4707::representation(this as *const MachineOperatorTestWithParam_4707),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -1442,14 +1308,16 @@ impl MachineStoreOperatorTest_InstancesAreGloballyShared_Test {
         rt::local!(machine2, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             MachineOperatorTestWithParam_4707::representation(this as *const MachineOperatorTestWithParam_4707),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine1.Store(GetParam())".as_ptr(),
                 c"machine2.Store(GetParam())".as_ptr(),
@@ -1517,7 +1385,7 @@ pub struct MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test_vtable {
 
 pub static MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test_VTABLE: rt::Const<(
     rt::VTable<MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test_vtable>,
-    rt::VTable<WithParamInterface_0b51_vtable>,
+    rt::VTable<WithParamInterface_vtable<tuple_d5eb>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1537,7 +1405,7 @@ pub static MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test_VTABLE: rt::Co
     rt::VTable {
         offset_to_top: -120,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_0b51_vtable {
+        slots: WithParamInterface_vtable::<tuple_d5eb> {
             destroy: |p0| unsafe {
                 MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test::dtor(
                     (p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test
@@ -1549,6 +1417,7 @@ pub static MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test_VTABLE: rt::Co
                 );
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -1562,51 +1431,22 @@ impl MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_MachineStoreOperatorTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineStoreOperatorTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            122,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MachineStoreOperatorTest".as_ptr(),
-                c"NumberOfInputsAndOutputs".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_b1d1>()) as *mut TestMetaFactory_b1d1,
-                    TestMetaFactory_b1d1::new(),
-                ) as *mut TestMetaFactoryBase_2f50,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        122,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<MachineStoreOperatorTest, tuple_d5eb>::AddTestPattern_TestMetaFactoryBase_2f50_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineStoreOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 122);
+                t_2.live()
+            }), c"MachineStoreOperatorTest".as_ptr(), c"NumberOfInputsAndOutputs".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_d5eb>>()) as *mut TestMetaFactory<Self, tuple_d5eb>, TestMetaFactory::<Self, tuple_d5eb>::internal_new_613d7()) as *mut TestMetaFactoryBase<tuple_d5eb>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 122);
+                t_5.live()
+            });
         }
         0
     }
@@ -1624,7 +1464,9 @@ impl MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test {
         rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             MachineOperatorTestWithParam_4707::representation(this as *const MachineOperatorTestWithParam_4707),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -1857,7 +1699,7 @@ pub struct MachineStoreOperatorTest_OpcodeIsCorrect_Test_vtable {
 
 pub static MachineStoreOperatorTest_OpcodeIsCorrect_Test_VTABLE: rt::Const<(
     rt::VTable<MachineStoreOperatorTest_OpcodeIsCorrect_Test_vtable>,
-    rt::VTable<WithParamInterface_0b51_vtable>,
+    rt::VTable<WithParamInterface_vtable<tuple_d5eb>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1877,7 +1719,7 @@ pub static MachineStoreOperatorTest_OpcodeIsCorrect_Test_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -120,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_0b51_vtable {
+        slots: WithParamInterface_vtable::<tuple_d5eb> {
             destroy: |p0| unsafe {
                 MachineStoreOperatorTest_OpcodeIsCorrect_Test::dtor(
                     (p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest_OpcodeIsCorrect_Test
@@ -1889,6 +1731,7 @@ pub static MachineStoreOperatorTest_OpcodeIsCorrect_Test_VTABLE: rt::Const<(
                 );
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -1902,51 +1745,22 @@ impl MachineStoreOperatorTest_OpcodeIsCorrect_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_MachineStoreOperatorTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineStoreOperatorTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            137,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MachineStoreOperatorTest".as_ptr(),
-                c"OpcodeIsCorrect".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_d645>()) as *mut TestMetaFactory_d645,
-                    TestMetaFactory_d645::new(),
-                ) as *mut TestMetaFactoryBase_2f50,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        137,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<MachineStoreOperatorTest, tuple_d5eb>::AddTestPattern_TestMetaFactoryBase_2f50_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineStoreOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 137);
+                t_2.live()
+            }), c"MachineStoreOperatorTest".as_ptr(), c"OpcodeIsCorrect".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_d5eb>>()) as *mut TestMetaFactory<Self, tuple_d5eb>, TestMetaFactory::<Self, tuple_d5eb>::internal_new_8e89a()) as *mut TestMetaFactoryBase<tuple_d5eb>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 137);
+                t_5.live()
+            });
         }
         0
     }
@@ -1964,7 +1778,9 @@ impl MachineStoreOperatorTest_OpcodeIsCorrect_Test {
         rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             MachineOperatorTestWithParam_4707::representation(this as *const MachineOperatorTestWithParam_4707),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -2035,7 +1851,7 @@ pub struct MachineStoreOperatorTest_ParameterIsCorrect_Test_vtable {
 
 pub static MachineStoreOperatorTest_ParameterIsCorrect_Test_VTABLE: rt::Const<(
     rt::VTable<MachineStoreOperatorTest_ParameterIsCorrect_Test_vtable>,
-    rt::VTable<WithParamInterface_0b51_vtable>,
+    rt::VTable<WithParamInterface_vtable<tuple_d5eb>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -2055,7 +1871,7 @@ pub static MachineStoreOperatorTest_ParameterIsCorrect_Test_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -120,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_0b51_vtable {
+        slots: WithParamInterface_vtable::<tuple_d5eb> {
             destroy: |p0| unsafe {
                 MachineStoreOperatorTest_ParameterIsCorrect_Test::dtor(
                     (p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest_ParameterIsCorrect_Test
@@ -2067,6 +1883,7 @@ pub static MachineStoreOperatorTest_ParameterIsCorrect_Test_VTABLE: rt::Const<(
                 );
                 rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -2080,51 +1897,22 @@ impl MachineStoreOperatorTest_ParameterIsCorrect_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_MachineStoreOperatorTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineStoreOperatorTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            143,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MachineStoreOperatorTest".as_ptr(),
-                c"ParameterIsCorrect".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_55f3>()) as *mut TestMetaFactory_55f3,
-                    TestMetaFactory_55f3::new(),
-                ) as *mut TestMetaFactoryBase_2f50,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        143,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<MachineStoreOperatorTest, tuple_d5eb>::AddTestPattern_TestMetaFactoryBase_2f50_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineStoreOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 143);
+                t_2.live()
+            }), c"MachineStoreOperatorTest".as_ptr(), c"ParameterIsCorrect".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_d5eb>>()) as *mut TestMetaFactory<Self, tuple_d5eb>, TestMetaFactory::<Self, tuple_d5eb>::internal_new_5c816()) as *mut TestMetaFactoryBase<tuple_d5eb>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 143);
+                t_5.live()
+            });
         }
         0
     }
@@ -2142,7 +1930,9 @@ impl MachineStoreOperatorTest_ParameterIsCorrect_Test {
         rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             MachineOperatorTestWithParam_4707::representation(this as *const MachineOperatorTestWithParam_4707),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -2195,27 +1985,27 @@ impl MachineStoreOperatorTest_ParameterIsCorrect_Test {
 
 pub unsafe fn gtest_MachineOperatorTestMachineStoreOperatorTest_EvalGenerateName_(
     ret: *mut string,
-    info: *const TestParamInfo_d5d0,
+    info: *const TestParamInfo<tuple_d5eb>,
 ) {
     if AlwaysFalse() {
-        let mut t = rt::room!(tuple_ceac);
+        let mut t = rt::room!(__Cr_tuple_39ed7<CartesianProductHolder_18ad>);
         {
-            rt::temp!(t_2, ParamGenerator_MachineRepresentation);
-            rt::temp!(t_4, ParamGenerator_MachineRepresentation);
-            let mut t_5 = rt::room!(ValueArray_WriteBarrierKind_2bb7);
+            rt::temp!(t_2, ParamGenerator<u8>);
+            rt::temp!(t_4, ParamGenerator<u8>);
+            let mut t_5 = rt::room!(internal_ValueArray_a8cdf<WriteBarrierKind, FlatTupleBase_15f7>);
             rt::temp!(t_3, CartesianProductHolder_7e77);
             rt::temp!(t_1, CartesianProductHolder_18ad);
             Combine_8b8e(
                 t_1.p(),
                 {
-                    ValuesIn_MachineRepresentation_2(t_2.p(), kMachineReps.p());
+                    ValuesIn_MachineRepresentation_array_ref::<2>(t_2.p(), kMachineReps.p());
                     t_2.live()
                 },
                 {
                     Combine_a2e9(
                         t_3.p(),
                         {
-                            ValuesIn_MachineRepresentation_7(t_4.p(), kRepresentationsForStore.p());
+                            ValuesIn_MachineRepresentation_array_ref::<7>(t_4.p(), kRepresentationsForStore.p());
                             t_4.live()
                         },
                         {
@@ -2230,27 +2020,27 @@ pub unsafe fn gtest_MachineOperatorTestMachineStoreOperatorTest_EvalGenerateName
         }
         let _t = rt::guard(&raw mut t);
     }
-    DefaultParamName_4de0(ret, *info);
+    internal_DefaultParamName_T_384_a79d7::<tuple_d5eb>(ret, *info);
 }
 
-pub unsafe fn gtest_MachineOperatorTestMachineStoreOperatorTest_EvalGenerator_(ret: *mut ParamGenerator_e805) {
+pub unsafe fn gtest_MachineOperatorTestMachineStoreOperatorTest_EvalGenerator_(ret: *mut ParamGenerator<tuple_d5eb>) {
     {
-        rt::temp!(t_2, ParamGenerator_MachineRepresentation);
-        rt::temp!(t_4, ParamGenerator_MachineRepresentation);
-        let mut t_5 = rt::room!(ValueArray_WriteBarrierKind_2bb7);
+        rt::temp!(t_2, ParamGenerator<u8>);
+        rt::temp!(t_4, ParamGenerator<u8>);
+        let mut t_5 = rt::room!(internal_ValueArray_a8cdf<WriteBarrierKind, FlatTupleBase_15f7>);
         rt::temp!(t_3, CartesianProductHolder_7e77);
         rt::temp!(t_1, CartesianProductHolder_18ad);
         Combine_8b8e(
             t_1.p(),
             {
-                ValuesIn_MachineRepresentation_2(t_2.p(), kMachineReps.p());
+                ValuesIn_MachineRepresentation_array_ref::<2>(t_2.p(), kMachineReps.p());
                 t_2.live()
             },
             {
                 Combine_a2e9(
                     t_3.p(),
                     {
-                        ValuesIn_MachineRepresentation_7(t_4.p(), kRepresentationsForStore.p());
+                        ValuesIn_MachineRepresentation_array_ref::<7>(t_4.p(), kRepresentationsForStore.p());
                         t_4.live()
                     },
                     {
@@ -2273,11 +2063,11 @@ pub unsafe fn start_gtest_MachineOperatorTestMachineStoreOperatorTest_dummy_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, string);
-        ParameterizedTestSuiteInfo_MachineStoreOperatorTest::AddTestSuiteInstantiation(
+        ParameterizedTestSuiteInfo::<MachineStoreOperatorTest, tuple_d5eb>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_MachineStoreOperatorTest(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 {
@@ -2287,7 +2077,7 @@ pub unsafe fn start_gtest_MachineOperatorTestMachineStoreOperatorTest_dummy_() {
                             string::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_3.live()
                         },
@@ -2297,7 +2087,7 @@ pub unsafe fn start_gtest_MachineOperatorTestMachineStoreOperatorTest_dummy_() {
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"MachineOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_4.p(), c"MachineOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_MachineOperatorTestMachineStoreOperatorTest_EvalGenerator_),
@@ -3016,7 +2806,7 @@ pub static kPureOperators: rt::Const<[PureOperator; 76]> = rt::Const::new([
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachinePureOperatorTest {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -3050,12 +2840,18 @@ pub static MachinePureOperatorTest_VTABLE: rt::Const<(rt::VTable<MachinePureOper
 impl MachinePureOperatorTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const MachinePureOperatorTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -3103,7 +2899,7 @@ impl MachinePureOperatorTest_PureOperators_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for machine_rep1 in rt::values_in(kMachineReps.p()) {
-            let mut machine_rep1_done: bool = false;
+            let mut machine_rep1_done = false;
             while !machine_rep1_done {
                 {
                     rt::local!(gtest_trace_266, ScopedTrace);
@@ -3114,8 +2910,8 @@ impl MachinePureOperatorTest_PureOperators_Test {
                             c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                             266,
                             Message::op_shl_MachineRepresentation(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<13>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -3134,13 +2930,15 @@ impl MachinePureOperatorTest_PureOperators_Test {
                             rt::local!(machine1, MachineOperatorBuilder);
                             MachineOperatorBuilder::ctor(
                                 machine1,
-                                TestWithZone::zone(this as *mut TestWithZone),
+                                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                                ),
                                 machine_rep1,
                                 MachineOperatorBuilder::kNoFlags,
                                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
                             );
                             for machine_rep2 in rt::values_in(kMachineReps.p()) {
-                                let mut machine_rep2_done: bool = false;
+                                let mut machine_rep2_done = false;
                                 while !machine_rep2_done {
                                     {
                                         rt::local!(gtest_trace_268, ScopedTrace);
@@ -3151,8 +2949,8 @@ impl MachinePureOperatorTest_PureOperators_Test {
                                                 c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                                                 268,
                                                 Message::op_shl_MachineRepresentation(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                        Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
+                                                    Message::op_shl_i8_array_ref::<4>(
+                                                        Message::op_shl_i8_array_ref::<13>(
                                                             {
                                                                 Message::ctor(t_2.p());
                                                                 t_2.live()
@@ -3169,15 +2967,15 @@ impl MachinePureOperatorTest_PureOperators_Test {
                                         while !machine_rep2_done {
                                             {
                                                 rt::local!(machine2, MachineOperatorBuilder);
-                                                MachineOperatorBuilder::ctor(machine2, TestWithZone::zone(this as *mut TestWithZone), machine_rep2, MachineOperatorBuilder::kNoFlags, MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
+                                                MachineOperatorBuilder::ctor(machine2, WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>), machine_rep2, MachineOperatorBuilder::kNoFlags, MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
                                                 for pop in rt::values_in(kPureOperators.p()) {
-                                                    let mut pop_done: bool = false;
+                                                    let mut pop_done = false;
                                                     while !pop_done {
                                                         {
                                                             rt::local!(gtest_trace_270, ScopedTrace);
                                                             {
                                                                 rt::temp!(t_3, Message);
-                                                                ScopedTrace::ctor_Message(gtest_trace_270, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 270, Message::op_shl_PureOperator(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f({
+                                                                ScopedTrace::ctor_Message(gtest_trace_270, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 270, Message::op_shl_PureOperator(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<4>({
                                                                     Message::ctor(t_3.p());
                                                                     t_3.live()
                                                                 }, c"pop".as_ptr() as *const [i8; 4]), c" = ".as_ptr() as *const [i8; 4]), &raw const pop));
@@ -3204,13 +3002,7 @@ impl MachinePureOperatorTest_PureOperators_Test {
                                                                     );
                                                                 {
                                                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                                                    EqHelper::Compare_57a7(
-                                                                        &raw mut gtest_ar,
-                                                                        c"op1".as_ptr(),
-                                                                        c"op2".as_ptr(),
-                                                                        &raw const op1,
-                                                                        &raw const op2,
-                                                                    );
+                                                                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(&raw mut gtest_ar, c"op1".as_ptr(), c"op2".as_ptr(), &raw const op1, &raw const op2);
                                                                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                                                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                                         {
@@ -3314,7 +3106,7 @@ pub unsafe fn start_MachinePureOperatorTest_PureOperators_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_085d);
-        string::ctor_0(t_1.p(), c"MachinePureOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachinePureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PureOperators".as_ptr(),
@@ -3327,7 +3119,7 @@ pub unsafe fn start_MachinePureOperatorTest_PureOperators_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3336,16 +3128,18 @@ pub unsafe fn start_MachinePureOperatorTest_PureOperators_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MachinePureOperatorTest(),
-            SuiteApiResolver_MachinePureOperatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MachinePureOperatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                 265,
             ),
-            SuiteApiResolver_MachinePureOperatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MachinePureOperatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                 265,
             ),
             unique_ptr_085d::release({
-                *t_4.p() = make_unique_90af();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MachinePureOperatorTest_PureOperators_Test>>(
+                    TestFactoryImpl::<MachinePureOperatorTest_PureOperators_Test>::internal_new_7757f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3448,7 +3242,7 @@ pub static kOptionalOperators: rt::Const<[OptionalOperatorEntry; 7]> = rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOptionalOperatorTest {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -3482,12 +3276,18 @@ pub static MachineOptionalOperatorTest_VTABLE: rt::Const<(rt::VTable<MachineOpti
 impl MachineOptionalOperatorTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const MachineOptionalOperatorTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 
     #[inline]
     pub unsafe fn word_rep(this: *mut Self) -> MachineRepresentation { MachineType::PointerRepresentation() }
@@ -3539,7 +3339,7 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for pop in rt::values_in(kOptionalOperators.p()) {
-            let mut pop_done: bool = false;
+            let mut pop_done = false;
             while !pop_done {
                 {
                     rt::local!(gtest_trace_326, ScopedTrace);
@@ -3550,8 +3350,8 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                             c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                             326,
                             Message::op_shl_OptionalOperatorEntry(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<4>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -3567,7 +3367,7 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                     let _gtest_trace_326 = rt::guard(gtest_trace_326);
                     while !pop_done {
                         for machine_rep1 in rt::values_in(kMachineReps.p()) {
-                            let mut machine_rep1_done: bool = false;
+                            let mut machine_rep1_done = false;
                             while !machine_rep1_done {
                                 {
                                     rt::local!(gtest_trace_327, ScopedTrace);
@@ -3578,8 +3378,8 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                                             c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                                             327,
                                             Message::op_shl_MachineRepresentation(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<13>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -3596,15 +3396,15 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                                     while !machine_rep1_done {
                                         {
                                             rt::local!(machine1, MachineOperatorBuilder);
-                                            MachineOperatorBuilder::ctor(machine1, TestWithZone::zone(this as *mut TestWithZone), machine_rep1, EnumSet_Flag_usize::new_initializer_list_Flag(initializer_list_Flag { __begin_: &[pop.enabling_flag] as *const [MachineOperatorBuilder_Flag; 1] as *const MachineOperatorBuilder_Flag, __size_: 1 }), MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
+                                            MachineOperatorBuilder::ctor(machine1, WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>), machine_rep1, EnumSet::<MachineOperatorBuilder_Flag, usize>::new_initializer_list_Flag(initializer_list::<u8> { __begin_: &[pop.enabling_flag] as *const [MachineOperatorBuilder_Flag; 1] as *const MachineOperatorBuilder_Flag, __size_: 1 }), MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
                                             for machine_rep2 in rt::values_in(kMachineReps.p()) {
-                                                let mut machine_rep2_done: bool = false;
+                                                let mut machine_rep2_done = false;
                                                 while !machine_rep2_done {
                                                     {
                                                         rt::local!(gtest_trace_330, ScopedTrace);
                                                         {
                                                             rt::temp!(t_3, Message);
-                                                            ScopedTrace::ctor_Message(gtest_trace_330, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 330, Message::op_shl_MachineRepresentation(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3({
+                                                            ScopedTrace::ctor_Message(gtest_trace_330, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 330, Message::op_shl_MachineRepresentation(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<13>({
                                                                 Message::ctor(t_3.p());
                                                                 t_3.live()
                                                             }, c"machine_rep2".as_ptr() as *const [i8; 13]), c" = ".as_ptr() as *const [i8; 4]), machine_rep2));
@@ -3613,36 +3413,28 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                                                         while !machine_rep2_done {
                                                             {
                                                                 rt::local!(machine2, MachineOperatorBuilder);
-                                                                MachineOperatorBuilder::ctor(machine2, TestWithZone::zone(this as *mut TestWithZone), machine_rep2, EnumSet_Flag_usize::new_initializer_list_Flag(initializer_list_Flag { __begin_: &[pop.enabling_flag] as *const [MachineOperatorBuilder_Flag; 1] as *const MachineOperatorBuilder_Flag, __size_: 1 }), MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
-                                                                let op1: *const Operator =
-                                                                    pop.constructor.get::<unsafe fn(
-                                                                        *mut MachineOperatorBuilder,
-                                                                    )
-                                                                        -> OptionalOperator, _>(
-                                                                        machine1
-                                                                    )(
-                                                                        pop.constructor.adjust(machine1)
-                                                                    )
-                                                                    .op();
-                                                                let op2: *const Operator =
-                                                                    pop.constructor.get::<unsafe fn(
-                                                                        *mut MachineOperatorBuilder,
-                                                                    )
-                                                                        -> OptionalOperator, _>(
-                                                                        machine2
-                                                                    )(
-                                                                        pop.constructor.adjust(machine2)
-                                                                    )
-                                                                    .op();
+                                                                MachineOperatorBuilder::ctor(machine2, WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>), machine_rep2, EnumSet::<MachineOperatorBuilder_Flag, usize>::new_initializer_list_Flag(initializer_list::<u8> { __begin_: &[pop.enabling_flag] as *const [MachineOperatorBuilder_Flag; 1] as *const MachineOperatorBuilder_Flag, __size_: 1 }), MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
+                                                                let op1 = pop.constructor.get::<unsafe fn(
+                                                                    *mut MachineOperatorBuilder,
+                                                                )
+                                                                    -> OptionalOperator, _>(
+                                                                    machine1
+                                                                )(
+                                                                    pop.constructor.adjust(machine1)
+                                                                )
+                                                                .op();
+                                                                let op2 = pop.constructor.get::<unsafe fn(
+                                                                    *mut MachineOperatorBuilder,
+                                                                )
+                                                                    -> OptionalOperator, _>(
+                                                                    machine2
+                                                                )(
+                                                                    pop.constructor.adjust(machine2)
+                                                                )
+                                                                .op();
                                                                 {
                                                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                                                    EqHelper::Compare_57a7(
-                                                                        &raw mut gtest_ar,
-                                                                        c"op1".as_ptr(),
-                                                                        c"op2".as_ptr(),
-                                                                        &raw const op1,
-                                                                        &raw const op2,
-                                                                    );
+                                                                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(&raw mut gtest_ar, c"op1".as_ptr(), c"op2".as_ptr(), &raw const op1, &raw const op2);
                                                                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                                                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                                         {
@@ -3719,7 +3511,7 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                                                                     }
                                                                 }
                                                                 rt::local!(machine3, MachineOperatorBuilder);
-                                                                MachineOperatorBuilder::ctor(machine3, TestWithZone::zone(this as *mut TestWithZone), MachineOptionalOperatorTest::word_rep(this as *mut MachineOptionalOperatorTest), MachineOperatorBuilder::kNoFlags, MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
+                                                                MachineOperatorBuilder::ctor(machine3, WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>), MachineOptionalOperatorTest::word_rep(this as *mut MachineOptionalOperatorTest), MachineOperatorBuilder::kNoFlags, MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport());
                                                                 {
                                                                     let mut gtest_are_ = AssertionResultExpectation {
                                                                         assertion_result: AssertionResult::new_bool_0(
@@ -3746,7 +3538,7 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                                                                             rt::temp!(t_18, AssertHelper);
                                                                             Message::ctor(t_16.p());
                                                                             let a_17 = t_16.live() as *const Message;
-                                                                            AssertHelper::ctor_string_view(t_18.p(), TestPartResult::kNonFatalFailure, string_view { __data_: c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), __size_: 58 }, 341, string::to_string_view({
+                                                                            AssertHelper::ctor_string_view(t_18.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), __size_: 58, _of: std::marker::PhantomData }, 341, string::to_string_view({
                                                                                 GetBoolAssertionFailureMessage(t_19.p(), &raw const gtest_are_.assertion_result, c"(machine1.*pop.constructor)().IsSupported()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                                 t_19.live()
                                                                             }));
@@ -3780,7 +3572,7 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                                                                             rt::temp!(t_22, AssertHelper);
                                                                             Message::ctor(t_20.p());
                                                                             let a_21 = t_20.live() as *const Message;
-                                                                            AssertHelper::ctor_string_view(t_22.p(), TestPartResult::kNonFatalFailure, string_view { __data_: c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), __size_: 58 }, 342, string::to_string_view({
+                                                                            AssertHelper::ctor_string_view(t_22.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), __size_: 58, _of: std::marker::PhantomData }, 342, string::to_string_view({
                                                                                 GetBoolAssertionFailureMessage(t_23.p(), &raw const gtest_are_.assertion_result, c"(machine3.*pop.constructor)().IsSupported()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                                                                 t_23.live()
                                                                             }));
@@ -3816,7 +3608,7 @@ pub unsafe fn start_MachineOptionalOperatorTest_OptionalOperators_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f7ca);
-        string::ctor_0(t_1.p(), c"MachineOptionalOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOptionalOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OptionalOperators".as_ptr(),
@@ -3829,7 +3621,7 @@ pub unsafe fn start_MachineOptionalOperatorTest_OptionalOperators_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3838,16 +3630,18 @@ pub unsafe fn start_MachineOptionalOperatorTest_OptionalOperators_Test_test_info
                 t_2.live()
             },
             GetTypeId_MachineOptionalOperatorTest(),
-            SuiteApiResolver_MachineOptionalOperatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MachineOptionalOperatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                 325,
             ),
-            SuiteApiResolver_MachineOptionalOperatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MachineOptionalOperatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                 325,
             ),
             unique_ptr_f7ca::release({
-                *t_4.p() = make_unique_78fd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MachineOptionalOperatorTest_OptionalOperators_Test>>(
+                    TestFactoryImpl::<MachineOptionalOperatorTest_OptionalOperators_Test>::internal_new_7cc26(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3862,7 +3656,7 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -3899,7 +3693,9 @@ pub static MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test_VTABLE: r
 impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3908,14 +3704,16 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             machine_representation::kWord32,
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word32And()".as_ptr(),
                 c"machine.WordAnd()".as_ptr(),
@@ -3942,7 +3740,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word32Or()".as_ptr(),
                 c"machine.WordOr()".as_ptr(),
@@ -3969,7 +3767,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word32Xor()".as_ptr(),
                 c"machine.WordXor()".as_ptr(),
@@ -3996,7 +3794,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word32Shl()".as_ptr(),
                 c"machine.WordShl()".as_ptr(),
@@ -4023,7 +3821,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word32Shr()".as_ptr(),
                 c"machine.WordShr()".as_ptr(),
@@ -4050,7 +3848,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word32Sar()".as_ptr(),
                 c"machine.WordSar()".as_ptr(),
@@ -4077,7 +3875,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word32Ror()".as_ptr(),
                 c"machine.WordRor()".as_ptr(),
@@ -4104,7 +3902,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word32Equal()".as_ptr(),
                 c"machine.WordEqual()".as_ptr(),
@@ -4131,7 +3929,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Int32Add()".as_ptr(),
                 c"machine.IntAdd()".as_ptr(),
@@ -4158,7 +3956,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Int32Sub()".as_ptr(),
                 c"machine.IntSub()".as_ptr(),
@@ -4185,7 +3983,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Int32Mul()".as_ptr(),
                 c"machine.IntMul()".as_ptr(),
@@ -4212,7 +4010,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Int32Div()".as_ptr(),
                 c"machine.IntDiv()".as_ptr(),
@@ -4239,7 +4037,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Uint32Div()".as_ptr(),
                 c"machine.UintDiv()".as_ptr(),
@@ -4266,7 +4064,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Int32Mod()".as_ptr(),
                 c"machine.IntMod()".as_ptr(),
@@ -4293,7 +4091,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Uint32Mod()".as_ptr(),
                 c"machine.UintMod()".as_ptr(),
@@ -4320,7 +4118,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Int32LessThan()".as_ptr(),
                 c"machine.IntLessThan()".as_ptr(),
@@ -4347,7 +4145,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Int32LessThanOrEqual()".as_ptr(),
                 c"machine.IntLessThanOrEqual()".as_ptr(),
@@ -4384,7 +4182,7 @@ pub unsafe fn start_MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd56);
-        string::ctor_0(t_1.p(), c"MachineOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PseudoOperatorsWhenWordSizeIs32Bit".as_ptr(),
@@ -4397,7 +4195,7 @@ pub unsafe fn start_MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4406,16 +4204,20 @@ pub unsafe fn start_MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test_
                 t_2.live()
             },
             GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                 354,
             ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                 354,
             ),
             unique_ptr_dd56::release({
-                *t_4.p() = make_unique_2cb1();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test>,
+                >(TestFactoryImpl::<
+                    MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test,
+                >::internal_new_fe7bc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4424,13 +4226,17 @@ pub unsafe fn start_MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test_
 
 impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs32Bit_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -4467,7 +4273,9 @@ pub static MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test_VTABLE: r
 impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4476,14 +4284,16 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             machine_representation::kWord64,
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word64And()".as_ptr(),
                 c"machine.WordAnd()".as_ptr(),
@@ -4510,7 +4320,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word64Or()".as_ptr(),
                 c"machine.WordOr()".as_ptr(),
@@ -4537,7 +4347,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word64Xor()".as_ptr(),
                 c"machine.WordXor()".as_ptr(),
@@ -4564,7 +4374,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word64Shl()".as_ptr(),
                 c"machine.WordShl()".as_ptr(),
@@ -4591,7 +4401,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word64Shr()".as_ptr(),
                 c"machine.WordShr()".as_ptr(),
@@ -4618,7 +4428,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word64Sar()".as_ptr(),
                 c"machine.WordSar()".as_ptr(),
@@ -4645,7 +4455,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word64Ror()".as_ptr(),
                 c"machine.WordRor()".as_ptr(),
@@ -4672,7 +4482,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Word64Equal()".as_ptr(),
                 c"machine.WordEqual()".as_ptr(),
@@ -4699,7 +4509,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Int64Add()".as_ptr(),
                 c"machine.IntAdd()".as_ptr(),
@@ -4726,7 +4536,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Int64Sub()".as_ptr(),
                 c"machine.IntSub()".as_ptr(),
@@ -4753,7 +4563,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Int64Mul()".as_ptr(),
                 c"machine.IntMul()".as_ptr(),
@@ -4780,7 +4590,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Int64Div()".as_ptr(),
                 c"machine.IntDiv()".as_ptr(),
@@ -4807,7 +4617,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Uint64Div()".as_ptr(),
                 c"machine.UintDiv()".as_ptr(),
@@ -4834,7 +4644,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Int64Mod()".as_ptr(),
                 c"machine.IntMod()".as_ptr(),
@@ -4861,7 +4671,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Uint64Mod()".as_ptr(),
                 c"machine.UintMod()".as_ptr(),
@@ -4888,7 +4698,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Int64LessThan()".as_ptr(),
                 c"machine.IntLessThan()".as_ptr(),
@@ -4915,7 +4725,7 @@ impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"machine.Int64LessThanOrEqual()".as_ptr(),
                 c"machine.IntLessThanOrEqual()".as_ptr(),
@@ -4952,7 +4762,7 @@ pub unsafe fn start_MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ea5);
-        string::ctor_0(t_1.p(), c"MachineOperatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PseudoOperatorsWhenWordSizeIs64Bit".as_ptr(),
@@ -4965,7 +4775,7 @@ pub unsafe fn start_MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4974,16 +4784,20 @@ pub unsafe fn start_MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test_
                 t_2.live()
             },
             GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                 376,
             ),
-            SuiteApiResolver_TestWithZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
                 376,
             ),
             unique_ptr_9ea5::release({
-                *t_4.p() = make_unique_5731();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test>,
+                >(TestFactoryImpl::<
+                    MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test,
+                >::internal_new_d854a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4992,5 +4806,9 @@ pub unsafe fn start_MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test_
 
 impl MachineOperatorTest_PseudoOperatorsWhenWordSizeIs64Bit_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }

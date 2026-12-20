@@ -3,23 +3,41 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 //
-// From src/base/logging.cc, src/base/logging.h, src/base/logging.rs
+// From src/base/logging.cc, src/base/logging.h
 
 use crate::builtin::__va_list_tag;
-use crate::imports::{fflush, stderr, stdout};
-use crate::lib::__ostream::basic_ostream::{
+use crate::copies::lib::__ostream::basic_ostream::{
     op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8, ostream, ostream_vtable,
 };
+use crate::imports::{fflush, stderr, stdout};
+use crate::lib::__hash_table::{__hash_const_iterator, __hash_node};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_eq_T_T_750d1, __tree_const_iterator};
+use crate::lib::__utility::pair::pair;
 use crate::lib::ctype::isprint;
 use crate::lib::ios::{dec, hex, ios, ios_vtable};
 use crate::lib::sstream::{ostringstream, ostringstream_vtable, stringbuf};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, __hash_map_const_iterator};
+use crate::opaque::__hash_value_type;
 use crate::src::base::abort_mode::{
     ControlledCrashesAreHarmless, DcheckFailuresAreIgnored, FatalErrorsWithNoSecurityImpactShouldExit,
 };
-use crate::src::base::bounded_page_allocator::PageFreeingMode;
 use crate::src::base::platform::platform::OS;
+#[cfg(feature = "v8")]
+use crate::include::v8_local_handle::Local;
+#[cfg(feature = "v8")]
+use crate::include::v8_persistent_handle::{Global, PersistentBase};
+#[cfg(feature = "v8")]
+use crate::src::codegen::tnode::TNode;
+#[cfg(feature = "v8")]
+use crate::src::compiler::node::Node;
+#[cfg(feature = "v8")]
+use crate::src::objects::tagged::{
+    ReadOnly, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Weak, internal_Tagged_351e1, internal_Tagged_91371,
+    internal_Tagged_c3d49, internal_Tagged_c7fbf,
+};
 
 pub static g_print_stack_trace: rt::Global<Option<unsafe fn()>> = rt::Global::new(None);
 
@@ -153,7 +171,7 @@ pub unsafe fn PrintCheckOperand_u8(ret: *mut string, ch: u8) { PrettyPrintChar(r
 #[derive(Clone, Copy)]
 pub struct FailureMessage {
     pub start_marker_: usize,
-    pub message_: [i8; 512],
+    pub message_: [i8; FailureMessage::kMessageBufferSize as usize],
     pub end_marker_: usize,
 }
 
@@ -169,6 +187,8 @@ impl FailureMessage {
     pub const kStartMarker: usize = 0xdecade10;
 
     pub const kEndMarker: usize = 0xdecade11;
+
+    pub const kMessageBufferSize: i32 = 512;
 }
 
 #[inline(never)]
@@ -461,8 +481,8 @@ pub unsafe fn MakeCheckOpString_const_void_ptr_const_void_ptr(
     rhs: *const rt::c_void,
     msg: *const i8,
 ) -> *mut string {
-    let kLhsIsPrintable: bool = true;
-    let kRhsIsPrintable: bool = true;
+    let kLhsIsPrintable = true;
+    let kRhsIsPrintable = true;
     rt::local!(ss, CheckMessageStream);
     CheckMessageStream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -484,18 +504,26 @@ pub unsafe fn MakeCheckOpString_const_void_ptr_const_void_ptr(
             PrintCheckOperand_const_void_ptr(t_2.p(), rhs);
             string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
         }
-        let lhs_str: string_view = if kLhsIsPrintable {
+        let lhs_str: basic_string_view<i8, char_traits_i8> = if kLhsIsPrintable {
             string::to_string_view(tmp_lhs_str)
         } else {
-            string_view { __data_: c"<unprintable>".as_ptr(), __size_: 13 }
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"<unprintable>".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            }
         };
-        let rhs_str: string_view = if kRhsIsPrintable {
+        let rhs_str: basic_string_view<i8, char_traits_i8> = if kRhsIsPrintable {
             string::to_string_view(tmp_rhs_str)
         } else {
-            string_view { __data_: c"<unprintable>".as_ptr(), __size_: 13 }
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"<unprintable>".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            }
         };
         let kMaxInlineLength: usize = 50;
-        if lhs_str.__Cr_size_const_ed89c().max(rhs_str.__Cr_size_const_ed89c()) <= kMaxInlineLength {
+        if lhs_str.size().max(rhs_str.size()) <= kMaxInlineLength {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8(
                     op_shl_char_traits_i8_i8_ptr(
@@ -532,8 +560,8 @@ pub unsafe fn MakeCheckOpString_const_void_ptr_const_void_ptr(
 
 #[inline(never)]
 pub unsafe fn MakeCheckOpString_i32_i32(lhs: i32, rhs: i32, msg: *const i8) -> *mut string {
-    let kLhsIsPrintable: bool = true;
-    let kRhsIsPrintable: bool = true;
+    let kLhsIsPrintable = true;
+    let kRhsIsPrintable = true;
     rt::local!(ss, CheckMessageStream);
     CheckMessageStream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -555,18 +583,26 @@ pub unsafe fn MakeCheckOpString_i32_i32(lhs: i32, rhs: i32, msg: *const i8) -> *
             PrintCheckOperand_i32(t_2.p(), rhs);
             string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
         }
-        let lhs_str: string_view = if kLhsIsPrintable {
+        let lhs_str: basic_string_view<i8, char_traits_i8> = if kLhsIsPrintable {
             string::to_string_view(tmp_lhs_str)
         } else {
-            string_view { __data_: c"<unprintable>".as_ptr(), __size_: 13 }
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"<unprintable>".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            }
         };
-        let rhs_str: string_view = if kRhsIsPrintable {
+        let rhs_str: basic_string_view<i8, char_traits_i8> = if kRhsIsPrintable {
             string::to_string_view(tmp_rhs_str)
         } else {
-            string_view { __data_: c"<unprintable>".as_ptr(), __size_: 13 }
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"<unprintable>".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            }
         };
         let kMaxInlineLength: usize = 50;
-        if lhs_str.__Cr_size_const_ed89c().max(rhs_str.__Cr_size_const_ed89c()) <= kMaxInlineLength {
+        if lhs_str.size().max(rhs_str.size()) <= kMaxInlineLength {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8(
                     op_shl_char_traits_i8_i8_ptr(
@@ -603,8 +639,8 @@ pub unsafe fn MakeCheckOpString_i32_i32(lhs: i32, rhs: i32, msg: *const i8) -> *
 
 #[inline(never)]
 pub unsafe fn MakeCheckOpString_i64_i64(lhs: i64, rhs: i64, msg: *const i8) -> *mut string {
-    let kLhsIsPrintable: bool = true;
-    let kRhsIsPrintable: bool = true;
+    let kLhsIsPrintable = true;
+    let kRhsIsPrintable = true;
     rt::local!(ss, CheckMessageStream);
     CheckMessageStream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -626,18 +662,26 @@ pub unsafe fn MakeCheckOpString_i64_i64(lhs: i64, rhs: i64, msg: *const i8) -> *
             PrintCheckOperand_i64(t_2.p(), rhs);
             string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
         }
-        let lhs_str: string_view = if kLhsIsPrintable {
+        let lhs_str: basic_string_view<i8, char_traits_i8> = if kLhsIsPrintable {
             string::to_string_view(tmp_lhs_str)
         } else {
-            string_view { __data_: c"<unprintable>".as_ptr(), __size_: 13 }
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"<unprintable>".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            }
         };
-        let rhs_str: string_view = if kRhsIsPrintable {
+        let rhs_str: basic_string_view<i8, char_traits_i8> = if kRhsIsPrintable {
             string::to_string_view(tmp_rhs_str)
         } else {
-            string_view { __data_: c"<unprintable>".as_ptr(), __size_: 13 }
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"<unprintable>".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            }
         };
         let kMaxInlineLength: usize = 50;
-        if lhs_str.__Cr_size_const_ed89c().max(rhs_str.__Cr_size_const_ed89c()) <= kMaxInlineLength {
+        if lhs_str.size().max(rhs_str.size()) <= kMaxInlineLength {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8(
                     op_shl_char_traits_i8_i8_ptr(
@@ -674,8 +718,8 @@ pub unsafe fn MakeCheckOpString_i64_i64(lhs: i64, rhs: i64, msg: *const i8) -> *
 
 #[inline(never)]
 pub unsafe fn MakeCheckOpString_isize_isize(lhs: isize, rhs: isize, msg: *const i8) -> *mut string {
-    let kLhsIsPrintable: bool = true;
-    let kRhsIsPrintable: bool = true;
+    let kLhsIsPrintable = true;
+    let kRhsIsPrintable = true;
     rt::local!(ss, CheckMessageStream);
     CheckMessageStream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -697,18 +741,26 @@ pub unsafe fn MakeCheckOpString_isize_isize(lhs: isize, rhs: isize, msg: *const 
             PrintCheckOperand_isize(t_2.p(), rhs);
             string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
         }
-        let lhs_str: string_view = if kLhsIsPrintable {
+        let lhs_str: basic_string_view<i8, char_traits_i8> = if kLhsIsPrintable {
             string::to_string_view(tmp_lhs_str)
         } else {
-            string_view { __data_: c"<unprintable>".as_ptr(), __size_: 13 }
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"<unprintable>".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            }
         };
-        let rhs_str: string_view = if kRhsIsPrintable {
+        let rhs_str: basic_string_view<i8, char_traits_i8> = if kRhsIsPrintable {
             string::to_string_view(tmp_rhs_str)
         } else {
-            string_view { __data_: c"<unprintable>".as_ptr(), __size_: 13 }
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"<unprintable>".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            }
         };
         let kMaxInlineLength: usize = 50;
-        if lhs_str.__Cr_size_const_ed89c().max(rhs_str.__Cr_size_const_ed89c()) <= kMaxInlineLength {
+        if lhs_str.size().max(rhs_str.size()) <= kMaxInlineLength {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8(
                     op_shl_char_traits_i8_i8_ptr(
@@ -745,8 +797,8 @@ pub unsafe fn MakeCheckOpString_isize_isize(lhs: isize, rhs: isize, msg: *const 
 
 #[inline(never)]
 pub unsafe fn MakeCheckOpString_u32_u32(lhs: u32, rhs: u32, msg: *const i8) -> *mut string {
-    let kLhsIsPrintable: bool = true;
-    let kRhsIsPrintable: bool = true;
+    let kLhsIsPrintable = true;
+    let kRhsIsPrintable = true;
     rt::local!(ss, CheckMessageStream);
     CheckMessageStream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -768,18 +820,26 @@ pub unsafe fn MakeCheckOpString_u32_u32(lhs: u32, rhs: u32, msg: *const i8) -> *
             PrintCheckOperand_u32(t_2.p(), rhs);
             string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
         }
-        let lhs_str: string_view = if kLhsIsPrintable {
+        let lhs_str: basic_string_view<i8, char_traits_i8> = if kLhsIsPrintable {
             string::to_string_view(tmp_lhs_str)
         } else {
-            string_view { __data_: c"<unprintable>".as_ptr(), __size_: 13 }
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"<unprintable>".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            }
         };
-        let rhs_str: string_view = if kRhsIsPrintable {
+        let rhs_str: basic_string_view<i8, char_traits_i8> = if kRhsIsPrintable {
             string::to_string_view(tmp_rhs_str)
         } else {
-            string_view { __data_: c"<unprintable>".as_ptr(), __size_: 13 }
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"<unprintable>".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            }
         };
         let kMaxInlineLength: usize = 50;
-        if lhs_str.__Cr_size_const_ed89c().max(rhs_str.__Cr_size_const_ed89c()) <= kMaxInlineLength {
+        if lhs_str.size().max(rhs_str.size()) <= kMaxInlineLength {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8(
                     op_shl_char_traits_i8_i8_ptr(
@@ -816,8 +876,8 @@ pub unsafe fn MakeCheckOpString_u32_u32(lhs: u32, rhs: u32, msg: *const i8) -> *
 
 #[inline(never)]
 pub unsafe fn MakeCheckOpString_u64_u64(lhs: u64, rhs: u64, msg: *const i8) -> *mut string {
-    let kLhsIsPrintable: bool = true;
-    let kRhsIsPrintable: bool = true;
+    let kLhsIsPrintable = true;
+    let kRhsIsPrintable = true;
     rt::local!(ss, CheckMessageStream);
     CheckMessageStream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -839,18 +899,26 @@ pub unsafe fn MakeCheckOpString_u64_u64(lhs: u64, rhs: u64, msg: *const i8) -> *
             PrintCheckOperand_u64(t_2.p(), rhs);
             string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
         }
-        let lhs_str: string_view = if kLhsIsPrintable {
+        let lhs_str: basic_string_view<i8, char_traits_i8> = if kLhsIsPrintable {
             string::to_string_view(tmp_lhs_str)
         } else {
-            string_view { __data_: c"<unprintable>".as_ptr(), __size_: 13 }
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"<unprintable>".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            }
         };
-        let rhs_str: string_view = if kRhsIsPrintable {
+        let rhs_str: basic_string_view<i8, char_traits_i8> = if kRhsIsPrintable {
             string::to_string_view(tmp_rhs_str)
         } else {
-            string_view { __data_: c"<unprintable>".as_ptr(), __size_: 13 }
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"<unprintable>".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            }
         };
         let kMaxInlineLength: usize = 50;
-        if lhs_str.__Cr_size_const_ed89c().max(rhs_str.__Cr_size_const_ed89c()) <= kMaxInlineLength {
+        if lhs_str.size().max(rhs_str.size()) <= kMaxInlineLength {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8(
                     op_shl_char_traits_i8_i8_ptr(
@@ -887,8 +955,8 @@ pub unsafe fn MakeCheckOpString_u64_u64(lhs: u64, rhs: u64, msg: *const i8) -> *
 
 #[inline(never)]
 pub unsafe fn MakeCheckOpString_usize_usize(lhs: usize, rhs: usize, msg: *const i8) -> *mut string {
-    let kLhsIsPrintable: bool = true;
-    let kRhsIsPrintable: bool = true;
+    let kLhsIsPrintable = true;
+    let kRhsIsPrintable = true;
     rt::local!(ss, CheckMessageStream);
     CheckMessageStream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -910,18 +978,26 @@ pub unsafe fn MakeCheckOpString_usize_usize(lhs: usize, rhs: usize, msg: *const 
             PrintCheckOperand_usize(t_2.p(), rhs);
             string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
         }
-        let lhs_str: string_view = if kLhsIsPrintable {
+        let lhs_str: basic_string_view<i8, char_traits_i8> = if kLhsIsPrintable {
             string::to_string_view(tmp_lhs_str)
         } else {
-            string_view { __data_: c"<unprintable>".as_ptr(), __size_: 13 }
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"<unprintable>".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            }
         };
-        let rhs_str: string_view = if kRhsIsPrintable {
+        let rhs_str: basic_string_view<i8, char_traits_i8> = if kRhsIsPrintable {
             string::to_string_view(tmp_rhs_str)
         } else {
-            string_view { __data_: c"<unprintable>".as_ptr(), __size_: 13 }
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"<unprintable>".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            }
         };
         let kMaxInlineLength: usize = 50;
-        if lhs_str.__Cr_size_const_ed89c().max(rhs_str.__Cr_size_const_ed89c()) <= kMaxInlineLength {
+        if lhs_str.size().max(rhs_str.size()) <= kMaxInlineLength {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8(
                     op_shl_char_traits_i8_i8_ptr(
@@ -957,24 +1033,351 @@ pub unsafe fn MakeCheckOpString_usize_usize(lhs: usize, rhs: usize, msg: *const 
 }
 
 #[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_5d25d<T: Copy>(lhs: *mut T, rhs: *mut T) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn CmpEQImpl_usize(lhs: u32, rhs: usize) -> bool { lhs as usize == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_d44c1(lhs: u32, rhs: u32) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_1ec8d<T: Copy, U: Copy>(lhs: *mut T, rhs: *mut U) -> bool { lhs as *mut U == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_2232d<T: Copy, U: Copy>(lhs: *mut T, rhs: *const U) -> bool {
+    lhs as *const U == rhs
+}
+
+#[inline(always)]
 pub unsafe fn CmpEQImpl_bool_bool(lhs: bool, rhs: bool) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_i32_i32(lhs: i32, rhs: i32) -> bool { lhs == rhs }
+pub unsafe fn CmpEQImpl_i8_i32_424(lhs: i8, rhs: i32) -> bool { lhs as i32 == rhs }
+
+#[inline(always)]
+pub unsafe fn CmpEQImpl_u16(lhs: u16, rhs: u32) -> bool { lhs as u32 == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_c67f9<T: Copy>(lhs: *const T, rhs: *const T) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_cac85<T: Copy>(
+    lhs: __tree_const_iterator<T, *mut __Cr___tree_node_c55ed<T, T>>,
+    rhs: __tree_const_iterator<T, *mut __Cr___tree_node_c55ed<T, T>>,
+) -> bool {
+    __Cr_op_eq_T_T_750d1::<T, __Cr___tree_node_c55ed<T, T>>(lhs, rhs)
+}
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_314c1<T: Copy>(lhs: *const T, rhs: *const T) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_c3c0b<T: Copy>(lhs: *const T, rhs: *const T) -> bool { lhs == rhs }
+
+#[cfg(feature = "cctest")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_83201<T: Copy>(lhs: *const Global<T>, rhs: *const Local<T>) -> bool {
+    PersistentBase::<T>::op_eq_125(lhs as *const PersistentBase<T>, rhs)
+}
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_904f3<T: Copy>(lhs: *const T, rhs: *mut T) -> bool { lhs == rhs as *const T }
+
+#[cfg(feature = "tests")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_8b9dd<T: Copy, U: Copy>(lhs: *const Local<T>, rhs: *const Local<U>) -> bool {
+    Local::<T>::op_eq::<U>(lhs, rhs)
+}
+
+#[cfg(feature = "unittests")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_b8453<T: Copy, U: Copy>(lhs: *const Local<T>, rhs: *const Local<U>) -> bool {
+    Local::<T>::op_eq::<U>(lhs, rhs)
+}
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_b3773<T: Copy, U: Copy>(lhs: *const T, rhs: *mut U) -> bool {
+    lhs == rhs as *const T
+}
+
+#[cfg(feature = "unittests")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_4928f<T: Copy>(lhs: TNode<T>, rhs: TNode<T>) -> bool {
+    lhs.to_Node_ptr() == rhs.to_Node_ptr()
+}
+
+#[cfg(feature = "unittests")]
+#[inline(always)]
+pub unsafe fn CmpEQImpl_Node_ptr<T: Copy>(lhs: TNode<T>, rhs: *mut Node) -> bool { lhs.to_Node_ptr() == rhs }
+
+#[cfg(feature = "v8")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_f7a63<T: Copy, U: Copy>(
+    lhs: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    rhs: internal_Tagged_c3d49<U, Tagged_HeapObject>,
+) -> bool {
+    lhs.base.base.op_eq::<1>(rhs.base.base)
+}
+
+#[cfg(feature = "v8")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_f628d<T: Copy, U: Copy>(
+    lhs: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    rhs: internal_Tagged_c3d49<U, Tagged_HeapObject>,
+) -> bool {
+    lhs.base.base.op_eq::<1>(rhs.base.base)
+}
+
+#[cfg(feature = "unittests")]
+#[inline(always)]
+pub unsafe fn CmpEQImpl_T_Tagged_HeapObject_ref_424<T: Copy>(
+    lhs: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    rhs: Tagged_HeapObject,
+) -> bool {
+    lhs.base.base.op_eq::<1>(rhs.base)
+}
+
+#[cfg(feature = "unittests")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_74a09<T: Copy, U: Copy>(
+    lhs: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    rhs: internal_Tagged_c3d49<U, Tagged_HeapObject>,
+) -> bool {
+    lhs.base.base.op_eq::<1>(rhs.base.base)
+}
+
+#[cfg(feature = "unittests")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97<T: Copy>(
+    lhs: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    rhs: Tagged_Object,
+) -> bool {
+    lhs.base.base.op_eq::<1>(rhs.base)
+}
+
+#[cfg(feature = "unittests")]
+#[inline(always)]
+pub unsafe fn CmpEQImpl_Tagged_HeapObject_ref_T_424<T: Copy>(
+    lhs: Tagged_HeapObject,
+    rhs: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+) -> bool {
+    lhs.base.op_eq::<1>(rhs.base.base)
+}
+
+#[cfg(feature = "cctest")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_Tagged_Object_ref_424_242ab<T: Copy>(
+    lhs: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    rhs: Tagged_Object,
+) -> bool {
+    lhs.base.base.op_eq::<1>(rhs.base)
+}
+
+#[cfg(feature = "unittests")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_Tagged_Object_ref_T_424_497c1<T: Copy>(
+    lhs: Tagged_Object,
+    rhs: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+) -> bool {
+    lhs.base.op_eq::<1>(rhs.base.base)
+}
+
+#[cfg(feature = "cctest")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_Tagged_Object_ref_T_424_c2ac7<T: Copy>(
+    lhs: Tagged_Object,
+    rhs: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+) -> bool {
+    lhs.base.op_eq::<1>(rhs.base.base)
+}
+
+#[cfg(feature = "v8")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_Tagged_Object_ref_T_424_fe81d<T: Copy>(
+    lhs: Tagged_Object,
+    rhs: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+) -> bool {
+    lhs.base.op_eq::<1>(rhs.base.base.base)
+}
+
+#[cfg(feature = "cctest")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_Tagged_Object_ref_424_636df<T: Copy>(
+    lhs: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    rhs: Tagged_Object,
+) -> bool {
+    lhs.base.base.base.op_eq::<1>(rhs.base)
+}
+
+#[cfg(feature = "cctest")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_7c839<T: Copy, U: Copy>(
+    lhs: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    rhs: internal_Tagged_c3d49<U, Tagged_HeapObject>,
+) -> bool {
+    lhs.base.base.base.op_eq::<1>(rhs.base.base)
+}
+
+#[cfg(feature = "unittests")]
+#[inline(always)]
+pub unsafe fn CmpEQImpl_Tagged_MaybeObject_ref<T: Copy>(
+    lhs: Tagged_MaybeObject,
+    rhs: internal_Tagged_91371<Weak<T>>,
+) -> bool {
+    lhs.base.op_eq::<0>(rhs.base.base)
+}
+
+#[cfg(feature = "unittests")]
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_62d8f<T: Copy, U: Copy>(
+    lhs: internal_Tagged_351e1<T, Tagged_HeapObject>,
+    rhs: internal_Tagged_c3d49<U, Tagged_HeapObject>,
+) -> bool {
+    lhs.base.base.op_eq::<1>(rhs.base.base)
+}
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_100d3(lhs: i32, rhs: i32) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_a67a9<T: Copy>(lhs: *mut T, rhs: *mut T) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_52daf(lhs: i32, rhs: i32) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_a50cb(lhs: i32, rhs: i32) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_d0d1d(lhs: i8, rhs: i8) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn CmpEQImpl_mutrtcvoid_T_424<T: Copy>(lhs: *mut rt::c_void, rhs: *mut T) -> bool { rhs.is_null() }
+
+#[inline(always)]
+pub unsafe fn CmpEQImpl_T_mutrtcvoid_424<T: Copy>(lhs: *mut T, rhs: *mut rt::c_void) -> bool { lhs.is_null() }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_77f3f<T: Copy, U: Copy>(lhs: *mut T, rhs: *mut U) -> bool { lhs as *mut U == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_16181(lhs: u8, rhs: u8) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_88ed3(lhs: u32, rhs: u32) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_ff5e1<T: Copy>(lhs: *mut T, rhs: *mut T) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_usize_usize(lhs: usize, rhs: usize) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_PageFreeingMode_PageFreeingMode(lhs: PageFreeingMode, rhs: PageFreeingMode) -> bool {
-    lhs == rhs
+pub unsafe fn base_CmpEQImpl_T_T_424_eb435(lhs: u16, rhs: u16) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_d4273(lhs: i32, rhs: i32) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_2e9a3(lhs: u8, rhs: u8) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_cba87(lhs: u32, rhs: u32) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_3247d(lhs: u8, rhs: u8) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_b1995(lhs: u8, rhs: u8) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_870b5(lhs: u32, rhs: u32) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_6562b(lhs: i32, rhs: i32) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_d2581(lhs: i8, rhs: i8) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_acb25<T: Copy, U: Copy>(lhs: *mut T, rhs: *mut U) -> bool { lhs == rhs as *mut T }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_T_424_b1ce5<T: Copy>(lhs: *mut T, rhs: *mut T) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn CmpEQImpl_fn<T: Copy>(lhs: Option<T>, rhs: Option<T>) -> bool {
+    rt::fn_address(lhs) == rt::fn_address(rhs)
 }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_void_ptr_void_ptr(lhs: *mut rt::c_void, rhs: *mut rt::c_void) -> bool { lhs == rhs }
 
 #[inline(always)]
+pub unsafe fn CmpNEImpl_i8(lhs: i8, rhs: i8) -> bool { lhs != rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpNEImpl_T_T_425_d23ed<T: Copy, U: Copy>(
+    lhs: __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>,
+    rhs: __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>,
+) -> bool {
+    !__Cr_op_eq_T_T_7a4cb::<T, U>(lhs, rhs)
+}
+
+#[cfg(feature = "cctest")]
+#[inline(always)]
+pub unsafe fn base_CmpNEImpl_T_T_425_82545<T: Copy>(lhs: *const Local<T>, rhs: *const Local<T>) -> bool {
+    Local::<T>::op_ne(lhs, rhs)
+}
+
+#[cfg(feature = "unittests")]
+#[inline(always)]
+pub unsafe fn base_CmpNEImpl_T_T_425_42c5b<T: Copy>(
+    lhs: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    rhs: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+) -> bool {
+    lhs.base.base.op_ne::<1>(rhs.base.base)
+}
+
+#[cfg(feature = "unittests")]
+#[inline(always)]
+pub unsafe fn CmpNEImpl_Tagged_Object_ref<T: Copy>(
+    lhs: Tagged_Object,
+    rhs: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+) -> bool {
+    lhs.base.op_ne::<1>(rhs.base.base)
+}
+
+#[inline(always)]
+pub unsafe fn base_CmpNEImpl_T_T_425_71631<T: Copy>(lhs: *mut T, rhs: *mut T) -> bool { lhs != rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpNEImpl_T_T_425_f95b9(lhs: u32, rhs: u32) -> bool { lhs != rhs }
+
+#[inline(always)]
 pub unsafe fn CmpNEImpl_usize_usize(lhs: usize, rhs: usize) -> bool { lhs != rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpNEImpl_T_T_425_5d83d<T: Copy>(lhs: *mut T, rhs: *mut T) -> bool { lhs != rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpNEImpl_T_T_425_954ef(lhs: u32, rhs: u32) -> bool { lhs != rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpNEImpl_T_T_425_301d5(lhs: i32, rhs: i32) -> bool { lhs != rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpNEImpl_T_T_425_6be21(lhs: u32, rhs: u32) -> bool { lhs != rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpNEImpl_T_T_425_e82cf(lhs: u8, rhs: u8) -> bool { lhs != rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpNEImpl_T_T_425_f2b8f(lhs: u32, rhs: u32) -> bool { lhs != rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpNEImpl_T_T_425_a9825<T: Copy>(lhs: *mut T, rhs: *mut T) -> bool { lhs != rhs }
 
 #[inline(always)]
 pub unsafe fn CmpNEImpl_void_ptr_mutrtcvoid(lhs: *mut rt::c_void, rhs: *mut rt::c_void) -> bool { !lhs.is_null() }
@@ -991,13 +1394,22 @@ pub unsafe fn CmpLEImpl_i32_i32(lhs: i32, rhs: i32) -> bool { lhs <= rhs }
 pub unsafe fn CmpLEImpl_usize_usize(lhs: usize, rhs: usize) -> bool { lhs <= rhs }
 
 #[inline(always)]
+pub unsafe fn CmpLEImpl(lhs: u16, rhs: u16) -> bool { lhs <= rhs }
+
+#[inline(always)]
 pub unsafe fn CmpLTImpl_i32_i32(lhs: i32, rhs: i32) -> bool { lhs < rhs }
 
 #[inline(always)]
 pub unsafe fn CmpLTImpl_usize_usize(lhs: usize, rhs: usize) -> bool { lhs < rhs }
 
 #[inline(always)]
+pub unsafe fn CmpLTImpl(lhs: i32, rhs: i32) -> bool { lhs < rhs }
+
+#[inline(always)]
 pub unsafe fn CmpGEImpl_usize_usize(lhs: usize, rhs: usize) -> bool { lhs >= rhs }
+
+#[inline(always)]
+pub unsafe fn CmpGEImpl(lhs: u8, rhs: u8) -> bool { lhs >= rhs }
 
 #[inline(always)]
 pub unsafe fn CmpGTImpl_i32_i32(lhs: i32, rhs: i32) -> bool { lhs > rhs }
@@ -1009,13 +1421,40 @@ pub unsafe fn CmpGTImpl_isize_isize(lhs: isize, rhs: isize) -> bool { lhs > rhs 
 pub unsafe fn CmpGTImpl_usize_usize(lhs: usize, rhs: usize) -> bool { lhs > rhs }
 
 #[inline(always)]
+pub unsafe fn CmpEQImpl_i8_u8_443(lhs: i8, rhs: u8) -> bool { lhs >= 0 && lhs as u8 == rhs }
+
+#[inline(always)]
+pub unsafe fn CmpEQImpl_i8_u32_443(lhs: i8, rhs: u32) -> bool { lhs >= 0 && lhs as u8 as u32 == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_i32_T_443_64a3b(lhs: i32, rhs: u32) -> bool { lhs >= 0 && lhs as u32 == rhs }
+
+#[inline(always)]
 pub unsafe fn CmpEQImpl_i32_usize(lhs: i32, rhs: usize) -> bool { lhs >= 0 && lhs as u32 as usize == rhs }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_i32_T_443_fb101(lhs: i32, rhs: u16) -> bool { lhs >= 0 && lhs as u32 == rhs as u32 }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_i32_T_443_090a5(lhs: i32, rhs: u32) -> bool { lhs >= 0 && lhs as u32 == rhs }
+
+#[inline(always)]
+pub unsafe fn CmpEQImpl_isize(lhs: isize, rhs: u32) -> bool { lhs >= 0 && lhs as usize == rhs as usize }
 
 #[inline(always)]
 pub unsafe fn CmpLEImpl_i32_usize(lhs: i32, rhs: usize) -> bool { lhs <= 0 || lhs as u32 as usize <= rhs }
 
 #[inline(always)]
 pub unsafe fn CmpNEImpl_i32_usize(lhs: i32, rhs: usize) -> bool { !CmpEQImpl_i32_usize(lhs, rhs) }
+
+#[inline(always)]
+pub unsafe fn CmpEQImpl_u32(lhs: u32, rhs: i8) -> bool { CmpEQImpl_i8_u32_443(rhs, lhs) }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_i32_455_c5fa3(lhs: u32, rhs: i32) -> bool { base_CmpEQImpl_i32_T_443_64a3b(rhs, lhs) }
+
+#[inline(always)]
+pub unsafe fn base_CmpEQImpl_T_i32_455_d27ad(lhs: u16, rhs: i32) -> bool { base_CmpEQImpl_i32_T_443_fb101(rhs, lhs) }
 
 #[inline(always)]
 pub unsafe fn CmpNEImpl_usize_i32(lhs: usize, rhs: i32) -> bool { CmpNEImpl_i32_usize(rhs, lhs) }

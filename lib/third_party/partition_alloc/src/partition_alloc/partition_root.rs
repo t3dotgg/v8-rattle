@@ -5,23 +5,23 @@
 // From third_party/partition_alloc/src/partition_alloc/partition_root.h
 
 use crate::imports::FreeInline_1;
-use crate::lib::__atomic::atomic::atomic_usize;
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::bucket_lookup::BucketDistribution;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_address_space::PoolOffsetLookup;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_alloc_public_constants::pool_handle;
+use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_bucket::PartitionBucket;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_lock::Lock;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::reservation_offset_table::ReservationOffsetTable;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::scheduler_loop_quarantine::{
-    GlobalSchedulerLoopQuarantineBranch, SanitizedObjectSchedulerLoopQuarantineBranch, SchedulerLoopQuarantineConfig,
-    SchedulerLoopQuarantineRoot,
+    SchedulerLoopQuarantineBranch, SchedulerLoopQuarantineConfig, SchedulerLoopQuarantineRoot,
 };
 use crate::lib::third_party::partition_alloc::src::partition_alloc::tagging::{
     TagViolationReportingMode, tag_violation_reporting_mode,
 };
 use crate::lib::third_party::partition_alloc::src::partition_alloc::thread_cache::kInvalidThreadCacheIndex;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::thread_isolation::thread_isolation::ThreadIsolationOption;
-use crate::opaque::{PartitionDirectMapExtent, PartitionSuperPageExtentEntry};
-use crate::src::d8::copies::lib::array::{array_PartitionBucket_112, array_SlotSpanMetadata_ptr_1024};
+use crate::opaque::{PartitionDirectMapExtent, PartitionSuperPageExtentEntry, SlotSpanMetadata};
 
 // Options struct used to configure PartitionRoot and PartitionAllocator.
 #[repr(C)]
@@ -151,7 +151,7 @@ pub struct PartitionRoot {
     // path of the central allocator.
     pub lock_: Lock,
     // Add last bucket as sentinel.
-    pub buckets_: array_PartitionBucket_112,
+    pub buckets_: __Cr_array_b7f31<PartitionBucket, 112>,
     // All fields below this comment are not accessed on the fast path.
     pub initialized_: bool,
     // Bookkeeping.
@@ -172,21 +172,21 @@ pub struct PartitionRoot {
     // Invariant: max_size_of_allocated_bytes_ <= max_size_of_committed_pages_.
     // Since all operations on the atomic variables have relaxed semantics, we
     // don't check these invariants with DCHECKs.
-    pub total_size_of_committed_pages_: atomic_usize,
-    pub max_size_of_committed_pages_: atomic_usize,
-    pub total_size_of_super_pages_: atomic_usize,
-    pub total_size_of_direct_mapped_pages_: atomic_usize,
-    pub total_size_of_allocated_bytes_: atomic_usize,
-    pub max_size_of_allocated_bytes_: atomic_usize,
+    pub total_size_of_committed_pages_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub max_size_of_committed_pages_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub total_size_of_super_pages_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub total_size_of_direct_mapped_pages_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub total_size_of_allocated_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub max_size_of_allocated_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // Atomic, because system calls can be made without the lock held.
-    pub syscall_count_: atomic_usize,
-    pub syscall_total_time_ns_: atomic_usize,
+    pub syscall_count_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub syscall_total_time_ns_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // TODO(https://crbug.com/475729821): Remove PDFium reference to this variable
     // and rename this to `total_size_of_brp_quarantined_bytes_`.
-    pub total_size_of_brp_quarantined_bytes: atomic_usize,
-    pub total_count_of_brp_quarantined_slots_: atomic_usize,
-    pub cumulative_size_of_brp_quarantined_bytes_: atomic_usize,
-    pub cumulative_count_of_brp_quarantined_slots_: atomic_usize,
+    pub total_size_of_brp_quarantined_bytes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub total_count_of_brp_quarantined_slots_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub cumulative_size_of_brp_quarantined_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub cumulative_count_of_brp_quarantined_slots_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // Slot span memory which has been provisioned, and is currently unused as
     // it's part of an empty SlotSpan. This is not clean memory, since it has
     // either been used for a memory allocation, and/or contains freelist
@@ -206,7 +206,7 @@ pub struct PartitionRoot {
     pub current_extent_: *mut PartitionSuperPageExtentEntry,
     pub first_extent_: *mut PartitionSuperPageExtentEntry,
     pub direct_map_list_: *mut PartitionDirectMapExtent,
-    pub global_empty_slot_span_ring_: array_SlotSpanMetadata_ptr_1024,
+    pub global_empty_slot_span_ring_: __Cr_array_b7f31<*mut SlotSpanMetadata, 1024>,
     pub global_empty_slot_span_ring_index_: i16,
     pub global_empty_slot_span_ring_size_: i16,
     // Integrity check = ~reinterpret_cast<uintptr_t>(this).
@@ -217,14 +217,14 @@ pub struct PartitionRoot {
     pub thread_cache_construction_lock_: Lock,
     pub scheduler_loop_quarantine_branch_capacity_in_bytes_: usize,
     pub scheduler_loop_quarantine_root_: SchedulerLoopQuarantineRoot,
-    pub scheduler_loop_quarantine_: GlobalSchedulerLoopQuarantineBranch,
-    pub scheduler_loop_quarantine_for_sanitized_object_: SanitizedObjectSchedulerLoopQuarantineBranch,
+    pub scheduler_loop_quarantine_: SchedulerLoopQuarantineBranch<0>,
+    pub scheduler_loop_quarantine_for_sanitized_object_: SchedulerLoopQuarantineBranch<1>,
     // Not overriding the global one to only change it for this partition.
     pub now_maybe_overridden_for_testing_: Option<unsafe extern "C" fn() -> usize>,
     pub next_root: *mut PartitionRoot,
     pub prev_root: *mut PartitionRoot,
-    pub intended_leak_size_: atomic_usize,
-    pub total_aligned_alloc_wasted_bytes_: atomic_usize,
+    pub intended_leak_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub total_aligned_alloc_wasted_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
 // Root settings_ accessed on fast paths.

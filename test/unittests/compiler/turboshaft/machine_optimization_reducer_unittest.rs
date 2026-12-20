@@ -4,49 +4,45 @@
 //
 // From test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::small_vector::{SmallVector_OpIndex_32, SmallVector_RegisterRepresentation_2};
-use crate::src::base::vector::VectorOf_e655;
-use crate::src::compiler::turboshaft::graph::{Graph, Graph_OpIndexIterator};
-use crate::src::compiler::turboshaft::index::{
-    ConstOrV_Float64_f64, ConstOrV_Word32_u32, ConstOrV_Word64_usize, OpIndex, V_Word, V_Word32,
-};
-use crate::src::compiler::turboshaft::operations::{
-    ComparisonOp_Kind, ConstantOp, Operation, ReturnOp, ShiftOp, SupportedOperations, comparison_op_kind,
-    constant_op_kind, opcode, overflow_checked_binop_op_kind, shift_op_kind, word_binop_op_kind,
-};
-use crate::src::compiler::turboshaft::representations::{RegisterRepresentation, WordRepresentation};
-use crate::src::compiler::turboshaft::use_map::UseMap;
-use crate::src::copies::base::iterator::iterator_range_OpIndexIterator;
-use crate::src::copies::lib::__memory::allocator::allocator_RegisterRepresentation;
-use crate::src::copies::lib::initializer_list::{initializer_list_RegisterRepresentation, initializer_list_u32};
-use crate::src::flags::flags::FlagValues;
-use crate::test_::unittests::compiler::turboshaft::reducer_test::{ReducerTest, TestInstance};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_79b5_712_679b5, __Cr_unique_ptr_3b70_742c3ef93b2f3b70, __Cr_unique_ptr_52bd_06cc6e73241452bd,
-    make_unique_0016, make_unique_06f3, make_unique_0922, make_unique_0dfe, make_unique_142f, make_unique_26a9,
-    make_unique_9c5a, make_unique_a7be, make_unique_bd2d, make_unique_cf39, make_unique_edfc, unique_ptr_1533,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_3b70_742c3ef93b2f3b70, __Cr_unique_ptr_52bd_06cc6e73241452bd, make_unique_T_712, unique_ptr_1533,
     unique_ptr_54a2, unique_ptr_61d1, unique_ptr_6923, unique_ptr_72a8, unique_ptr_8670, unique_ptr_9082,
     unique_ptr_a2fa, unique_ptr_a61c, unique_ptr_fdde,
 };
-use crate::test_::unittests::copies::lib::initializer_list::initializer_list_Kind;
-use crate::test_::unittests::copies::lib::unordered_set::unordered_set_OpIndex_hash_OpIndex;
-use crate::test_::unittests::copies::src::base::small_vector::{
-    SmallVector_RegisterRepresentation_1, SmallVector_RegisterRepresentation_3, SmallVector_RegisterRepresentation_9,
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::string::string;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_set::unordered_set_OpIndex_hash_OpIndex;
+use crate::src::base::iterator::iterator_range;
+use crate::src::base::small_vector::{
+    SmallVector_OpIndex_32, SmallVector_RegisterRepresentation_1, SmallVector_RegisterRepresentation_2,
+    SmallVector_RegisterRepresentation_3, SmallVector_RegisterRepresentation_9, base_kInlineSize_ac348,
+    base_kInlineSize_be768, base_kInlineSize_c63ae, base_kInlineSize_d423a,
 };
-use crate::test_::unittests::copies::src::base::vector::{VectorOf_2d65, VectorOf_49e8, VectorOf_ce73};
-use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::AssemblerOpInterface_ad9f;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    CmpHelperGE_i32_i32, CmpHelperNE_const_ConstantOp_ptr_mutrtcvoid, CmpHelperNE_const_ReturnOp_ptr_mutrtcvoid,
-    CmpHelperNE_const_ShiftOp_ptr_mutrtcvoid,
+use crate::src::base::vector::base_VectorOf_T_256_5c07f;
+use crate::src::compiler::turboshaft::assembler::{AssemblerOpInterface, GraphEmitter_c6a5, ReducerBase};
+use crate::src::compiler::turboshaft::graph::{Graph, Graph_OpIndexIterator};
+use crate::src::compiler::turboshaft::index::{
+    ConstOrV_Float64_f64, ConstOrV_Word32_u32, ConstOrV_Word64_usize, FloatWithBits, OpIndex, V, Word, WordWithBits,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_ReducerTest, SuiteApiResolver_ReducerTest,
+use crate::src::compiler::turboshaft::operations::{
+    ChangeOp, ComparisonOp_Kind, ConstantOp, MakeTupleOp, OpMaskT_WordBinopOp_ea70, Operation, OperationT, ParameterOp,
+    ProjectionOp, ReturnOp, ShiftOp, SupportedOperations, Word64Add3Op, WordBinopOp, comparison_op_kind,
+    constant_op_kind, opcode, opcode_, overflow_checked_binop_op_kind, shift_op_kind, turboshaft_mask_4d841,
+    word_binop_op_kind,
 };
+use crate::src::compiler::turboshaft::representations::{RegisterRepresentation, WordRepresentation};
+use crate::src::compiler::turboshaft::use_map::UseMap;
+use crate::src::flags::flags::FlagValues;
+use crate::test_::unittests::compiler::turboshaft::reducer_test::{ReducerTest, TestInstance};
+use crate::test_::unittests::copies::src::base::small_vector::base_kInlineSize_b9ba5;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperGE_i32_i32;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ReducerTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -54,7 +50,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -107,31 +103,35 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
         rt::local!(reps, SmallVector_RegisterRepresentation_3);
-        SmallVector_RegisterRepresentation_3::ctor(
+        SmallVector_RegisterRepresentation_3::base_ctor_T_T_d881b::<{ base_kInlineSize_c63ae }>(
             reps,
-            initializer_list_RegisterRepresentation {
+            initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep32, rep32, rep32] as *const [RegisterRepresentation; 3] as *const RegisterRepresentation,
                 __size_: 3,
             },
-            rt::zeroed!(allocator_RegisterRepresentation),
+            rt::zeroed!(allocator<RegisterRepresentation>),
         );
         let _reps = rt::guard(reps);
         rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__05589(
             test,
             this as *mut ReducerTest,
-            VectorOf_2d65(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 3, 3>(reps)
+                .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test_TestBody_Lambda { _empty: 0 },
         );
         let _test = rt::guard(test);
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
-        let mut found_ror: bool = false;
+        let mut found_ror = false;
         let range_1 = Graph::AllOperationIndices(TestInstance::graph(test));
-        let mut begin_1 = iterator_range_OpIndexIterator::begin(&raw const range_1);
-        let end_1 = iterator_range_OpIndexIterator::end(&raw const range_1);
+        let mut begin_1 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_1);
+        let end_1 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_1);
         while begin_1.op_ne(end_1) {
-            let index: OpIndex = begin_1.op_deref();
-            let shift = Operation::TryCast_ShiftOp(Graph::Get(TestInstance::graph(test), index)) as *const ShiftOp;
+            let index = begin_1.op_deref();
+            let shift = Operation::turboshaft_TryCast_1029_2b969::<
+                ShiftOp,
+                { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 },
+            >(Graph::Get(TestInstance::graph(test), index)) as *const ShiftOp;
             if !shift.is_null() {
                 if (*shift).kind == shift_op_kind::kRotateRight {
                     found_ror = true;
@@ -156,11 +156,12 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         53,
                         string::to_string_view({
@@ -190,7 +191,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1533);
-        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReduceToWord32RorWithXorChain".as_ptr(),
@@ -204,7 +205,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -213,16 +214,20 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 16,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 16,
             ),
             unique_ptr_1533::release({
-                *t_4.p() = make_unique_26a9();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test>,
+                >(TestFactoryImpl::<
+                    MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test,
+                >::internal_new_b4678());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -243,56 +248,20 @@ pub struct MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test_Tes
 impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let value = TestInstance::GetParameter_Word32(t, 0);
-        let other1 = TestInstance::GetParameter_Word32(t, 1);
-        let other2 = TestInstance::GetParameter_Word32(t, 2);
-        let shl = AssemblerOpInterface_ad9f::Shift(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            V_Word::new_Word32(value),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_ad9f::Word32Constant(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                7,
-            )),
-            shift_op_kind::kShiftLeft,
-            WordRepresentation::Word32(),
-        );
-        let shr = AssemblerOpInterface_ad9f::Shift(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            V_Word::new_Word32(value),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_ad9f::Word32Constant(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                25,
-            )),
-            shift_op_kind::kShiftRightLogical,
-            WordRepresentation::Word32(),
-        );
-        let xor1 = AssemblerOpInterface_ad9f::WordBinop(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            shl,
-            V_Word::new_Word32(other1),
-            word_binop_op_kind::kBitwiseXor,
-            WordRepresentation::Word32(),
-        );
-        let xor2 = AssemblerOpInterface_ad9f::WordBinop(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            xor1,
-            V_Word::new_Word32(other2),
-            word_binop_op_kind::kBitwiseXor,
-            WordRepresentation::Word32(),
-        );
-        let xor3 = AssemblerOpInterface_ad9f::WordBinop(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            xor2,
-            shr,
-            word_binop_op_kind::kBitwiseXor,
-            WordRepresentation::Word32(),
-        );
+        let value = TestInstance::GetParameter::<WordWithBits<32>>(t, 0);
+        let other1 = TestInstance::GetParameter::<WordWithBits<32>>(t, 1);
+        let other2 = TestInstance::GetParameter::<WordWithBits<32>>(t, 2);
+        let shl = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_ca6e9(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(value), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, 7)), shift_op_kind::kShiftLeft, WordRepresentation::Word32());
+        let shr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_ca6e9(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(value), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, 25)), shift_op_kind::kShiftRightLogical, WordRepresentation::Word32());
+        let xor1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, shl, V::<Word>::new_T::<WordWithBits<32>>(other1), word_binop_op_kind::kBitwiseXor, WordRepresentation::Word32());
+        let xor2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, xor1, V::<Word>::new_T::<WordWithBits<32>>(other2), word_binop_op_kind::kBitwiseXor, WordRepresentation::Word32());
+        let xor3 = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, xor2, shr, word_binop_op_kind::kBitwiseXor, WordRepresentation::Word32());
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"xor3".as_ptr(), rt::zeroed!(allocator_i8));
-            TestInstance::Capture_Word(t, xor3, t_1.live());
+            string::ctor_0(t_1.p(), c"xor3".as_ptr(), rt::zeroed!(allocator<i8>));
+            TestInstance::Capture_T::<Word>(t, xor3, t_1.live());
         }
-        AssemblerOpInterface_ad9f::Return(
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             xor3.base,
         );
@@ -348,31 +317,35 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
         rt::local!(reps, SmallVector_RegisterRepresentation_3);
-        SmallVector_RegisterRepresentation_3::ctor(
+        SmallVector_RegisterRepresentation_3::base_ctor_T_T_d881b::<{ base_kInlineSize_c63ae }>(
             reps,
-            initializer_list_RegisterRepresentation {
+            initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep32, rep32, rep32] as *const [RegisterRepresentation; 3] as *const RegisterRepresentation,
                 __size_: 3,
             },
-            rt::zeroed!(allocator_RegisterRepresentation),
+            rt::zeroed!(allocator<RegisterRepresentation>),
         );
         let _reps = rt::guard(reps);
         rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__f685b(
             test,
             this as *mut ReducerTest,
-            VectorOf_2d65(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 3, 3>(reps)
+                .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test_TestBody_Lambda { _empty: 0 },
         );
         let _test = rt::guard(test);
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
-        let mut found_ror: bool = false;
+        let mut found_ror = false;
         let range_1 = Graph::AllOperationIndices(TestInstance::graph(test));
-        let mut begin_1 = iterator_range_OpIndexIterator::begin(&raw const range_1);
-        let end_1 = iterator_range_OpIndexIterator::end(&raw const range_1);
+        let mut begin_1 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_1);
+        let end_1 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_1);
         while begin_1.op_ne(end_1) {
-            let index: OpIndex = begin_1.op_deref();
-            let shift = Operation::TryCast_ShiftOp(Graph::Get(TestInstance::graph(test), index)) as *const ShiftOp;
+            let index = begin_1.op_deref();
+            let shift = Operation::turboshaft_TryCast_1029_2b969::<
+                ShiftOp,
+                { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 },
+            >(Graph::Get(TestInstance::graph(test), index)) as *const ShiftOp;
             if !shift.is_null() {
                 if (*shift).kind == shift_op_kind::kRotateRight {
                     found_ror = true;
@@ -397,11 +370,12 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         93,
                         string::to_string_view({
@@ -431,7 +405,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8670);
-        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReduceToWord32RorWithOrChain".as_ptr(),
@@ -445,7 +419,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -454,16 +428,20 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 56,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 56,
             ),
             unique_ptr_8670::release({
-                *t_4.p() = make_unique_06f3();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test>,
+                >(TestFactoryImpl::<
+                    MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test,
+                >::internal_new_0249b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -484,56 +462,20 @@ pub struct MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test_Test
 impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let value = TestInstance::GetParameter_Word32(t, 0);
-        let other1 = TestInstance::GetParameter_Word32(t, 1);
-        let other2 = TestInstance::GetParameter_Word32(t, 2);
-        let shl = AssemblerOpInterface_ad9f::Shift(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            V_Word::new_Word32(value),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_ad9f::Word32Constant(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                7,
-            )),
-            shift_op_kind::kShiftLeft,
-            WordRepresentation::Word32(),
-        );
-        let shr = AssemblerOpInterface_ad9f::Shift(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            V_Word::new_Word32(value),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_ad9f::Word32Constant(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                25,
-            )),
-            shift_op_kind::kShiftRightLogical,
-            WordRepresentation::Word32(),
-        );
-        let or1 = AssemblerOpInterface_ad9f::WordBinop(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            shl,
-            V_Word::new_Word32(other1),
-            word_binop_op_kind::kBitwiseOr,
-            WordRepresentation::Word32(),
-        );
-        let or2 = AssemblerOpInterface_ad9f::WordBinop(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            or1,
-            V_Word::new_Word32(other2),
-            word_binop_op_kind::kBitwiseOr,
-            WordRepresentation::Word32(),
-        );
-        let or3 = AssemblerOpInterface_ad9f::WordBinop(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            or2,
-            shr,
-            word_binop_op_kind::kBitwiseOr,
-            WordRepresentation::Word32(),
-        );
+        let value = TestInstance::GetParameter::<WordWithBits<32>>(t, 0);
+        let other1 = TestInstance::GetParameter::<WordWithBits<32>>(t, 1);
+        let other2 = TestInstance::GetParameter::<WordWithBits<32>>(t, 2);
+        let shl = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_ca6e9(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(value), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, 7)), shift_op_kind::kShiftLeft, WordRepresentation::Word32());
+        let shr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_ca6e9(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(value), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, 25)), shift_op_kind::kShiftRightLogical, WordRepresentation::Word32());
+        let or1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, shl, V::<Word>::new_T::<WordWithBits<32>>(other1), word_binop_op_kind::kBitwiseOr, WordRepresentation::Word32());
+        let or2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, or1, V::<Word>::new_T::<WordWithBits<32>>(other2), word_binop_op_kind::kBitwiseOr, WordRepresentation::Word32());
+        let or3 = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, or2, shr, word_binop_op_kind::kBitwiseOr, WordRepresentation::Word32());
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"or3".as_ptr(), rt::zeroed!(allocator_i8));
-            TestInstance::Capture_Word(t, or3, t_1.live());
+            string::ctor_0(t_1.p(), c"or3".as_ptr(), rt::zeroed!(allocator<i8>));
+            TestInstance::Capture_T::<Word>(t, or3, t_1.live());
         }
-        AssemblerOpInterface_ad9f::Return(
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             or3.base,
         );
@@ -589,31 +531,35 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
         rt::local!(reps, SmallVector_RegisterRepresentation_3);
-        SmallVector_RegisterRepresentation_3::ctor(
+        SmallVector_RegisterRepresentation_3::base_ctor_T_T_d881b::<{ base_kInlineSize_c63ae }>(
             reps,
-            initializer_list_RegisterRepresentation {
+            initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep32, rep32, rep32] as *const [RegisterRepresentation; 3] as *const RegisterRepresentation,
                 __size_: 3,
             },
-            rt::zeroed!(allocator_RegisterRepresentation),
+            rt::zeroed!(allocator<RegisterRepresentation>),
         );
         let _reps = rt::guard(reps);
         rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__1e7b8(
             test,
             this as *mut ReducerTest,
-            VectorOf_2d65(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 3, 3>(reps)
+                .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test_TestBody_Lambda { _empty: 0 },
         );
         let _test = rt::guard(test);
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
-        let mut found_ror: bool = false;
+        let mut found_ror = false;
         let range_1 = Graph::AllOperationIndices(TestInstance::graph(test));
-        let mut begin_1 = iterator_range_OpIndexIterator::begin(&raw const range_1);
-        let end_1 = iterator_range_OpIndexIterator::end(&raw const range_1);
+        let mut begin_1 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_1);
+        let end_1 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_1);
         while begin_1.op_ne(end_1) {
-            let index: OpIndex = begin_1.op_deref();
-            let shift = Operation::TryCast_ShiftOp(Graph::Get(TestInstance::graph(test), index)) as *const ShiftOp;
+            let index = begin_1.op_deref();
+            let shift = Operation::turboshaft_TryCast_1029_2b969::<
+                ShiftOp,
+                { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 },
+            >(Graph::Get(TestInstance::graph(test), index)) as *const ShiftOp;
             if !shift.is_null() {
                 if (*shift).kind == shift_op_kind::kRotateRight {
                     found_ror = true;
@@ -638,11 +584,12 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         136,
                         string::to_string_view({
@@ -672,7 +619,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_72a8);
-        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReduceToWord32RorWithXorTree".as_ptr(),
@@ -686,7 +633,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -695,16 +642,20 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 96,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 96,
             ),
             unique_ptr_72a8::release({
-                *t_4.p() = make_unique_0dfe();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test>,
+                >(TestFactoryImpl::<
+                    MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test,
+                >::internal_new_ab362());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -725,56 +676,20 @@ pub struct MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test_Test
 impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let value = TestInstance::GetParameter_Word32(t, 0);
-        let other1 = TestInstance::GetParameter_Word32(t, 1);
-        let other2 = TestInstance::GetParameter_Word32(t, 2);
-        let shl = AssemblerOpInterface_ad9f::Shift(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            V_Word::new_Word32(value),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_ad9f::Word32Constant(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                7,
-            )),
-            shift_op_kind::kShiftLeft,
-            WordRepresentation::Word32(),
-        );
-        let shr = AssemblerOpInterface_ad9f::Shift(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            V_Word::new_Word32(value),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_ad9f::Word32Constant(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                25,
-            )),
-            shift_op_kind::kShiftRightLogical,
-            WordRepresentation::Word32(),
-        );
-        let xor_left = AssemblerOpInterface_ad9f::WordBinop(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            shl,
-            V_Word::new_Word32(other1),
-            word_binop_op_kind::kBitwiseXor,
-            WordRepresentation::Word32(),
-        );
-        let xor_right = AssemblerOpInterface_ad9f::WordBinop(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            V_Word::new_Word32(other2),
-            shr,
-            word_binop_op_kind::kBitwiseXor,
-            WordRepresentation::Word32(),
-        );
-        let xor_root = AssemblerOpInterface_ad9f::WordBinop(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            xor_left,
-            xor_right,
-            word_binop_op_kind::kBitwiseXor,
-            WordRepresentation::Word32(),
-        );
+        let value = TestInstance::GetParameter::<WordWithBits<32>>(t, 0);
+        let other1 = TestInstance::GetParameter::<WordWithBits<32>>(t, 1);
+        let other2 = TestInstance::GetParameter::<WordWithBits<32>>(t, 2);
+        let shl = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_ca6e9(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(value), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, 7)), shift_op_kind::kShiftLeft, WordRepresentation::Word32());
+        let shr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_ca6e9(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(value), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, 25)), shift_op_kind::kShiftRightLogical, WordRepresentation::Word32());
+        let xor_left = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, shl, V::<Word>::new_T::<WordWithBits<32>>(other1), word_binop_op_kind::kBitwiseXor, WordRepresentation::Word32());
+        let xor_right = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(other2), shr, word_binop_op_kind::kBitwiseXor, WordRepresentation::Word32());
+        let xor_root = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, xor_left, xor_right, word_binop_op_kind::kBitwiseXor, WordRepresentation::Word32());
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"xor_root".as_ptr(), rt::zeroed!(allocator_i8));
-            TestInstance::Capture_Word(t, xor_root, t_1.live());
+            string::ctor_0(t_1.p(), c"xor_root".as_ptr(), rt::zeroed!(allocator<i8>));
+            TestInstance::Capture_T::<Word>(t, xor_root, t_1.live());
         }
-        AssemblerOpInterface_ad9f::Return(
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             xor_root.base,
         );
@@ -832,7 +747,7 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operand
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
         rt::local!(reps, SmallVector_RegisterRepresentation_9);
-        SmallVector_RegisterRepresentation_9::ctor(reps);
+        SmallVector_RegisterRepresentation_9::ctor::<{ base_kInlineSize_b9ba5 }>(reps);
         let _reps = rt::guard(reps);
         for _ in 0..9i32 {
             SmallVector_RegisterRepresentation_9::push_back(reps, rep32);
@@ -841,27 +756,30 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operand
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__4b4ed(
             test,
             this as *mut ReducerTest,
-            VectorOf_49e8(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 9, 9>(reps)
+                .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operands_Test_TestBody_Lambda {
                 _empty: 0,
             },
         );
         let _test = rt::guard(test);
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
-        let mut found_ror: bool = false;
+        let mut found_ror = false;
         let mut reachable_xors: i32 = 0;
         rt::local!(worklist, SmallVector_OpIndex_32);
-        SmallVector_OpIndex_32::ctor(worklist);
+        SmallVector_OpIndex_32::ctor::<{ base_kInlineSize_ac348 }>(worklist);
         let _worklist = rt::guard(worklist);
         let range_1 = Graph::AllOperationIndices(TestInstance::graph(test));
-        let mut begin_1 = iterator_range_OpIndexIterator::begin(&raw const range_1);
-        let end_1 = iterator_range_OpIndexIterator::end(&raw const range_1);
+        let mut begin_1 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_1);
+        let end_1 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_1);
         while begin_1.op_ne(end_1) {
-            let index: OpIndex = begin_1.op_deref();
-            if Operation::Is_ReturnOp(Graph::Get(TestInstance::graph(test), index)) {
+            let index = begin_1.op_deref();
+            if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<ReturnOp>::turboshaft_opcode_127d9 }>(
+                Graph::Get(TestInstance::graph(test), index),
+            ) {
                 SmallVector_OpIndex_32::push_back(
                     worklist,
-                    *ReturnOp::return_values(Operation::Cast_ReturnOp(Graph::Get(TestInstance::graph(test), index)))
+                    *ReturnOp::return_values(Operation::Cast::<ReturnOp>(Graph::Get(TestInstance::graph(test), index)))
                         .op_index(0),
                 );
             }
@@ -871,18 +789,26 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operand
         let _visited = rt::guard(&raw mut visited);
         while !SmallVector_OpIndex_32::empty(worklist) {
             let index = *SmallVector_OpIndex_32::back(worklist);
-            SmallVector_OpIndex_32::pop_back(worklist, 1);
-            if !unordered_set_OpIndex_hash_OpIndex::insert(&raw mut visited, &raw const index).second {
+            SmallVector_OpIndex_32::base_pop_back_usize_7af63(worklist, 1);
+            if !unordered_set_OpIndex_hash_OpIndex::__Cr_insert_OpIndex_ref_0a5bd(&raw mut visited, &raw const index)
+                .second
+            {
                 continue;
             }
-            let op: *const Operation = Graph::Get(TestInstance::graph(test), index);
-            let shift = Operation::TryCast_ShiftOp_const(op);
+            let op = Graph::Get(TestInstance::graph(test), index) as *const Operation;
+            let shift = Operation::turboshaft_TryCast_const_1024_c504d::<
+                ShiftOp,
+                { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 },
+            >(op);
             if !shift.is_null() {
                 if (*shift).kind == shift_op_kind::kRotateRight {
                     found_ror = true;
                 }
             } else {
-                let binop = Operation::TryCast_WordBinopOp_const(op);
+                let binop = Operation::turboshaft_TryCast_const_1024_c504d::<
+                    WordBinopOp,
+                    { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e },
+                >(op);
                 if !binop.is_null() {
                     if (*binop).kind == word_binop_op_kind::kBitwiseXor {
                         reachable_xors = reachable_xors.wrapping_add(1);
@@ -910,11 +836,12 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operand
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         196,
                         string::to_string_view({
@@ -972,7 +899,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeM
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3b70_742c3ef93b2f3b70);
-        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReduceToWord32RorWithXorTreeMoreThan8Operands".as_ptr(),
@@ -986,7 +913,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeM
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -995,16 +922,20 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeM
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 140,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 140,
             ),
             __Cr_unique_ptr_3b70_742c3ef93b2f3b70::release({
-                *t_4.p() = make_unique_bd2d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operands_Test>,
+                >(TestFactoryImpl::<
+                    MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operands_Test,
+                >::internal_new_a4659());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1025,45 +956,15 @@ pub struct MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8O
 impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operands_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let value = TestInstance::GetParameter_Word32(t, 0);
-        let shl = AssemblerOpInterface_ad9f::Shift(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            V_Word::new_Word32(value),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_ad9f::Word32Constant(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                7,
-            )),
-            shift_op_kind::kShiftLeft,
-            WordRepresentation::Word32(),
-        );
-        let shr = AssemblerOpInterface_ad9f::Shift(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            V_Word::new_Word32(value),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_ad9f::Word32Constant(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                25,
-            )),
-            shift_op_kind::kShiftRightLogical,
-            WordRepresentation::Word32(),
-        );
+        let value = TestInstance::GetParameter::<WordWithBits<32>>(t, 0);
+        let shl = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_ca6e9(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(value), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, 7)), shift_op_kind::kShiftLeft, WordRepresentation::Word32());
+        let shr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_ca6e9(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(value), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, 25)), shift_op_kind::kShiftRightLogical, WordRepresentation::Word32());
         let mut curr = shl;
         for i in 0..8i32 {
-            curr = AssemblerOpInterface_ad9f::WordBinop(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                curr,
-                V_Word::new_Word32(TestInstance::GetParameter_Word32(t, i.wrapping_add(1))),
-                word_binop_op_kind::kBitwiseXor,
-                WordRepresentation::Word32(),
-            );
+            curr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, curr, V::<Word>::new_T::<WordWithBits<32>>(TestInstance::GetParameter::<WordWithBits<32>>(t, i.wrapping_add(1))), word_binop_op_kind::kBitwiseXor, WordRepresentation::Word32());
         }
-        curr = AssemblerOpInterface_ad9f::WordBinop(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            curr,
-            shr,
-            word_binop_op_kind::kBitwiseXor,
-            WordRepresentation::Word32(),
-        );
-        AssemblerOpInterface_ad9f::Return(
+        curr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, curr, shr, word_binop_op_kind::kBitwiseXor, WordRepresentation::Word32());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             curr.base,
         );
@@ -1119,7 +1020,7 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
         rt::local!(reps, SmallVector_RegisterRepresentation_9);
-        SmallVector_RegisterRepresentation_9::ctor(reps);
+        SmallVector_RegisterRepresentation_9::ctor::<{ base_kInlineSize_b9ba5 }>(reps);
         let _reps = rt::guard(reps);
         for _ in 0..9i32 {
             SmallVector_RegisterRepresentation_9::push_back(reps, rep32);
@@ -1128,27 +1029,30 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__a8742(
             test,
             this as *mut ReducerTest,
-            VectorOf_49e8(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 9, 9>(reps)
+                .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands_Test_TestBody_Lambda {
                 _empty: 0,
             },
         );
         let _test = rt::guard(test);
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
-        let mut found_ror: bool = false;
+        let mut found_ror = false;
         let mut reachable_ors: i32 = 0;
         rt::local!(worklist, SmallVector_OpIndex_32);
-        SmallVector_OpIndex_32::ctor(worklist);
+        SmallVector_OpIndex_32::ctor::<{ base_kInlineSize_ac348 }>(worklist);
         let _worklist = rt::guard(worklist);
         let range_1 = Graph::AllOperationIndices(TestInstance::graph(test));
-        let mut begin_1 = iterator_range_OpIndexIterator::begin(&raw const range_1);
-        let end_1 = iterator_range_OpIndexIterator::end(&raw const range_1);
+        let mut begin_1 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_1);
+        let end_1 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_1);
         while begin_1.op_ne(end_1) {
-            let index: OpIndex = begin_1.op_deref();
-            if Operation::Is_ReturnOp(Graph::Get(TestInstance::graph(test), index)) {
+            let index = begin_1.op_deref();
+            if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<ReturnOp>::turboshaft_opcode_127d9 }>(
+                Graph::Get(TestInstance::graph(test), index),
+            ) {
                 SmallVector_OpIndex_32::push_back(
                     worklist,
-                    *ReturnOp::return_values(Operation::Cast_ReturnOp(Graph::Get(TestInstance::graph(test), index)))
+                    *ReturnOp::return_values(Operation::Cast::<ReturnOp>(Graph::Get(TestInstance::graph(test), index)))
                         .op_index(0),
                 );
             }
@@ -1158,18 +1062,26 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands
         let _visited = rt::guard(&raw mut visited);
         while !SmallVector_OpIndex_32::empty(worklist) {
             let index = *SmallVector_OpIndex_32::back(worklist);
-            SmallVector_OpIndex_32::pop_back(worklist, 1);
-            if !unordered_set_OpIndex_hash_OpIndex::insert(&raw mut visited, &raw const index).second {
+            SmallVector_OpIndex_32::base_pop_back_usize_7af63(worklist, 1);
+            if !unordered_set_OpIndex_hash_OpIndex::__Cr_insert_OpIndex_ref_0a5bd(&raw mut visited, &raw const index)
+                .second
+            {
                 continue;
             }
-            let op: *const Operation = Graph::Get(TestInstance::graph(test), index);
-            let shift = Operation::TryCast_ShiftOp_const(op);
+            let op = Graph::Get(TestInstance::graph(test), index) as *const Operation;
+            let shift = Operation::turboshaft_TryCast_const_1024_c504d::<
+                ShiftOp,
+                { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 },
+            >(op);
             if !shift.is_null() {
                 if (*shift).kind == shift_op_kind::kRotateRight {
                     found_ror = true;
                 }
             } else {
-                let binop = Operation::TryCast_WordBinopOp_const(op);
+                let binop = Operation::turboshaft_TryCast_const_1024_c504d::<
+                    WordBinopOp,
+                    { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e },
+                >(op);
                 if !binop.is_null() {
                     if (*binop).kind == word_binop_op_kind::kBitwiseOr {
                         reachable_ors = reachable_ors.wrapping_add(1);
@@ -1197,11 +1109,12 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         257,
                         string::to_string_view({
@@ -1259,7 +1172,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMo
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9082);
-        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReduceToWord32RorWithOrTreeMoreThan8Operands".as_ptr(),
@@ -1273,7 +1186,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMo
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1282,16 +1195,20 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMo
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 201,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 201,
             ),
             unique_ptr_9082::release({
-                *t_4.p() = make_unique_cf39();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands_Test>,
+                >(TestFactoryImpl::<
+                    MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands_Test,
+                >::internal_new_bc02f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1312,45 +1229,15 @@ pub struct MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Op
 impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let value = TestInstance::GetParameter_Word32(t, 0);
-        let shl = AssemblerOpInterface_ad9f::Shift(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            V_Word::new_Word32(value),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_ad9f::Word32Constant(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                7,
-            )),
-            shift_op_kind::kShiftLeft,
-            WordRepresentation::Word32(),
-        );
-        let shr = AssemblerOpInterface_ad9f::Shift(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            V_Word::new_Word32(value),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_ad9f::Word32Constant(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                25,
-            )),
-            shift_op_kind::kShiftRightLogical,
-            WordRepresentation::Word32(),
-        );
+        let value = TestInstance::GetParameter::<WordWithBits<32>>(t, 0);
+        let shl = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_ca6e9(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(value), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, 7)), shift_op_kind::kShiftLeft, WordRepresentation::Word32());
+        let shr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_ca6e9(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(value), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, 25)), shift_op_kind::kShiftRightLogical, WordRepresentation::Word32());
         let mut curr = shl;
         for i in 0..8i32 {
-            curr = AssemblerOpInterface_ad9f::WordBinop(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                curr,
-                V_Word::new_Word32(TestInstance::GetParameter_Word32(t, i.wrapping_add(1))),
-                word_binop_op_kind::kBitwiseOr,
-                WordRepresentation::Word32(),
-            );
+            curr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, curr, V::<Word>::new_T::<WordWithBits<32>>(TestInstance::GetParameter::<WordWithBits<32>>(t, i.wrapping_add(1))), word_binop_op_kind::kBitwiseOr, WordRepresentation::Word32());
         }
-        curr = AssemblerOpInterface_ad9f::WordBinop(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            curr,
-            shr,
-            word_binop_op_kind::kBitwiseOr,
-            WordRepresentation::Word32(),
-        );
-        AssemblerOpInterface_ad9f::Return(
+        curr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, curr, shr, word_binop_op_kind::kBitwiseOr, WordRepresentation::Word32());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             curr.base,
         );
@@ -1416,13 +1303,13 @@ impl MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test {
         }
         let rep32 = RegisterRepresentation::Word32();
         rt::local!(reps, SmallVector_RegisterRepresentation_2);
-        SmallVector_RegisterRepresentation_2::ctor_initializer_list_RegisterRepresentation(
+        SmallVector_RegisterRepresentation_2::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
             reps,
-            initializer_list_RegisterRepresentation {
+            initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep32, rep32] as *const [RegisterRepresentation; 2] as *const RegisterRepresentation,
                 __size_: 2,
             },
-            rt::zeroed!(allocator_RegisterRepresentation),
+            rt::zeroed!(allocator<RegisterRepresentation>),
         );
         let _reps = rt::guard(reps);
         {
@@ -1430,25 +1317,29 @@ impl MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test {
             *(&raw mut t_1 as *mut u32) = 0x1f;
             *(&raw mut t_1 as *mut u32).add(1) = 0x3f;
             *(&raw mut t_1 as *mut u32).add(2) = 0xffffffff;
-            let range_1 = initializer_list_u32 { __begin_: &raw mut t_1 as *const u32, __size_: 3 };
+            let range_1 = initializer_list::<u32> { __begin_: &raw mut t_1 as *const u32, __size_: 3 };
             for mask in rt::values(range_1.begin(), range_1.end()) {
                 rt::local!(test, TestInstance);
                 ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__c13f5(
                     test,
                     this as *mut ReducerTest,
-                    VectorOf_e655(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+                    base_VectorOf_T_256_5c07f::<RegisterRepresentation, 2, 2>(reps)
+                        .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
                     &MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test_TestBody_Lambda { mask },
                 );
                 let _test = rt::guard(test);
                 TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
                 let shift: *const ShiftOp = {
                     rt::temp!(t_2, string);
-                    string::ctor_0(t_2.p(), c"shift".as_ptr(), rt::zeroed!(allocator_i8));
-                    TestInstance::GetCapturedAs_ShiftOp(test, t_2.live())
+                    string::ctor_0(t_2.p(), c"shift".as_ptr(), rt::zeroed!(allocator<i8>));
+                    TestInstance::GetCapturedAs::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(
+                        test,
+                        t_2.live(),
+                    )
                 };
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    CmpHelperNE_const_ShiftOp_ptr_mutrtcvoid(
+                    internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<ShiftOp>(
                         &raw mut gtest_ar,
                         c"shift".as_ptr(),
                         c"nullptr".as_ptr(),
@@ -1477,7 +1368,10 @@ impl MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Operation::Is_8a47(Graph::Get(
+                        assertion_result: AssertionResult::new_bool_0(Operation::turboshaft_Is_const_1005_782df::<
+                            { turboshaft_mask_4d841 },
+                            { OpMaskT_WordBinopOp_ea70::turboshaft_value_4e65f },
+                        >(Graph::Get(
                             TestInstance::graph(test),
                             ShiftOp::right(shift).base,
                         ))),
@@ -1491,7 +1385,7 @@ impl MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test {
                             rt::temp!(t_8, AssertHelper);
                             Message::ctor(t_6.p());
                             let a_7 = t_6.live() as *const Message;
-                            AssertHelper::ctor_string_view(t_8.p(), TestPartResult::kNonFatalFailure, string_view { __data_: c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(), __size_: 81 }, 296, string::to_string_view({
+                            AssertHelper::ctor_string_view(t_8.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 296, string::to_string_view({
                                 GetBoolAssertionFailureMessage(t_9.p(), &raw const gtest_are_.assertion_result, c"test.graph() .Get(shift->right()) .template Is<Opmask::kWord32BitwiseAnd>()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_9.live()
                             }));
@@ -1513,7 +1407,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_DropRedundantShiftAmountMask_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_61d1);
-        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DropRedundantShiftAmountMask".as_ptr(),
@@ -1527,7 +1421,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_DropRedundantShiftAmountMask_
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1536,16 +1430,20 @@ pub unsafe fn start_MachineOptimizationReducerTest_DropRedundantShiftAmountMask_
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 272,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 272,
             ),
             unique_ptr_61d1::release({
-                *t_4.p() = make_unique_edfc();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test>,
+                >(TestFactoryImpl::<
+                    MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test,
+                >::internal_new_4a94d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1566,38 +1464,15 @@ pub struct MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test_Test
 impl MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let value = TestInstance::GetParameter_Word32(t, 0);
-        let amount = TestInstance::GetParameter_Word32(t, 1);
-        let masked = V_Word32::Cast_Word(AssemblerOpInterface_ad9f::WordBinop(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            V_Word::new_Word32(amount),
-            V_Word::new_Word32(AssemblerOpInterface_ad9f::Word32Constant_u32(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                (*this).mask,
-            )),
-            word_binop_op_kind::kBitwiseAnd,
-            WordRepresentation::Word32(),
-        ));
+        let value = TestInstance::GetParameter::<WordWithBits<32>>(t, 0);
+        let amount = TestInstance::GetParameter::<WordWithBits<32>>(t, 1);
+        let masked = V::<WordWithBits<32>>::Cast_T::<Word>(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(amount), V::<Word>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_u32_5eaab(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, (*this).mask)), word_binop_op_kind::kBitwiseAnd, WordRepresentation::Word32()));
         {
             rt::temp!(t_1, string);
-            AssemblerOpInterface_ad9f::Return(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                TestInstance::Capture_Word(
-                    t,
-                    AssemblerOpInterface_ad9f::Shift(
-                        &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                        V_Word::new_Word32(value),
-                        ConstOrV_Word32_u32::new_Word32(masked),
-                        shift_op_kind::kShiftLeft,
-                        WordRepresentation::Word32(),
-                    ),
-                    {
-                        string::ctor_0(t_1.p(), c"shift".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                )
-                .base,
-            );
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, TestInstance::Capture_T::<Word>(t, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_ca6e9(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(value), ConstOrV_Word32_u32::new_Word32(masked), shift_op_kind::kShiftLeft, WordRepresentation::Word32()), {
+                string::ctor_0(t_1.p(), c"shift".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }).base);
         }
     }
 }
@@ -1654,32 +1529,33 @@ impl MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test {
         }
         let rep32 = RegisterRepresentation::Word32();
         rt::local!(reps, SmallVector_RegisterRepresentation_2);
-        SmallVector_RegisterRepresentation_2::ctor_initializer_list_RegisterRepresentation(
+        SmallVector_RegisterRepresentation_2::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
             reps,
-            initializer_list_RegisterRepresentation {
+            initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep32, rep32] as *const [RegisterRepresentation; 2] as *const RegisterRepresentation,
                 __size_: 2,
             },
-            rt::zeroed!(allocator_RegisterRepresentation),
+            rt::zeroed!(allocator<RegisterRepresentation>),
         );
         let _reps = rt::guard(reps);
         rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__bef2e(
             test,
             this as *mut ReducerTest,
-            VectorOf_e655(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 2, 2>(reps)
+                .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test_TestBody_Lambda { _empty: 0 },
         );
         let _test = rt::guard(test);
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
         let shift: *const ShiftOp = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"shift".as_ptr(), rt::zeroed!(allocator_i8));
-            TestInstance::GetCapturedAs_ShiftOp(test, t_1.live())
+            string::ctor_0(t_1.p(), c"shift".as_ptr(), rt::zeroed!(allocator<i8>));
+            TestInstance::GetCapturedAs::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(test, t_1.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_const_ShiftOp_ptr_mutrtcvoid(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<ShiftOp>(
                 &raw mut gtest_ar,
                 c"shift".as_ptr(),
                 c"nullptr".as_ptr(),
@@ -1707,7 +1583,10 @@ impl MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Operation::Is_8a47(Graph::Get(
+                assertion_result: AssertionResult::new_bool_0(Operation::turboshaft_Is_const_1005_782df::<
+                    { turboshaft_mask_4d841 },
+                    { OpMaskT_WordBinopOp_ea70::turboshaft_value_4e65f },
+                >(Graph::Get(
                     TestInstance::graph(test),
                     ShiftOp::right(shift).base,
                 ))),
@@ -1724,11 +1603,12 @@ impl MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         324,
                         string::to_string_view({
@@ -1758,7 +1638,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_54a2);
-        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"KeepNarrowingShiftAmountMask".as_ptr(),
@@ -1772,7 +1652,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1781,16 +1661,20 @@ pub unsafe fn start_MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 301,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 301,
             ),
             unique_ptr_54a2::release({
-                *t_4.p() = make_unique_9c5a();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test>,
+                >(TestFactoryImpl::<
+                    MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test,
+                >::internal_new_36d2d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1811,38 +1695,15 @@ pub struct MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test_Test
 impl MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let value = TestInstance::GetParameter_Word32(t, 0);
-        let amount = TestInstance::GetParameter_Word32(t, 1);
-        let masked = V_Word32::Cast_Word(AssemblerOpInterface_ad9f::WordBinop(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            V_Word::new_Word32(amount),
-            V_Word::new_Word32(AssemblerOpInterface_ad9f::Word32Constant(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                0x0f,
-            )),
-            word_binop_op_kind::kBitwiseAnd,
-            WordRepresentation::Word32(),
-        ));
+        let value = TestInstance::GetParameter::<WordWithBits<32>>(t, 0);
+        let amount = TestInstance::GetParameter::<WordWithBits<32>>(t, 1);
+        let masked = V::<WordWithBits<32>>::Cast_T::<Word>(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(amount), V::<Word>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, 0x0f)), word_binop_op_kind::kBitwiseAnd, WordRepresentation::Word32()));
         {
             rt::temp!(t_1, string);
-            AssemblerOpInterface_ad9f::Return(
-                &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                TestInstance::Capture_Word(
-                    t,
-                    AssemblerOpInterface_ad9f::Shift(
-                        &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-                        V_Word::new_Word32(value),
-                        ConstOrV_Word32_u32::new_Word32(masked),
-                        shift_op_kind::kShiftLeft,
-                        WordRepresentation::Word32(),
-                    ),
-                    {
-                        string::ctor_0(t_1.p(), c"shift".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                )
-                .base,
-            );
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, TestInstance::Capture_T::<Word>(t, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_ca6e9(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(value), ConstOrV_Word32_u32::new_Word32(masked), shift_op_kind::kShiftLeft, WordRepresentation::Word32()), {
+                string::ctor_0(t_1.p(), c"shift".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }).base);
         }
     }
 }
@@ -1900,20 +1761,21 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
         let mut consumer = OpIndex::new();
         let rep32 = RegisterRepresentation::Word32();
         rt::local!(reps, SmallVector_RegisterRepresentation_2);
-        SmallVector_RegisterRepresentation_2::ctor_initializer_list_RegisterRepresentation(
+        SmallVector_RegisterRepresentation_2::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
             reps,
-            initializer_list_RegisterRepresentation {
+            initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep32, rep32] as *const [RegisterRepresentation; 2] as *const RegisterRepresentation,
                 __size_: 2,
             },
-            rt::zeroed!(allocator_RegisterRepresentation),
+            rt::zeroed!(allocator<RegisterRepresentation>),
         );
         let _reps = rt::guard(reps);
         rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__7986e(
             test,
             this as *mut ReducerTest,
-            VectorOf_e655(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 2, 2>(reps)
+                .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Test_TestBody_Lambda {
                 tuple: &raw mut tuple,
                 rep32: &raw const rep32,
@@ -1923,11 +1785,13 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
             },
         );
         let _test = rt::guard(test);
-        let graph: *const Graph = TestInstance::graph(test);
-        let tuple_op: *const Operation = Graph::Get_const(graph, tuple);
+        let graph = TestInstance::graph(test) as *const Graph;
+        let tuple_op = Graph::Get_const(graph, tuple);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Operation::Is_MakeTupleOp(tuple_op)),
+                assertion_result: AssertionResult::new_bool_0(Operation::turboshaft_Is_const_1005_d8ecd::<
+                    { OperationT::<MakeTupleOp>::turboshaft_opcode_59994 },
+                >(tuple_op)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1941,11 +1805,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         381,
                         string::to_string_view({
@@ -1979,11 +1844,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         382,
                         string::to_string_view({
@@ -2001,11 +1867,13 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                 }
             }
         }
-        let proj0_op: *const Operation = Graph::Get_const(graph, proj0);
-        let proj1_op: *const Operation = Graph::Get_const(graph, proj1);
+        let proj0_op = Graph::Get_const(graph, proj0);
+        let proj1_op = Graph::Get_const(graph, proj1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Operation::Is_ProjectionOp(proj0_op)),
+                assertion_result: AssertionResult::new_bool_0(Operation::turboshaft_Is_const_1005_d8ecd::<
+                    { OperationT::<ProjectionOp>::turboshaft_opcode_f33da },
+                >(proj0_op)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -2019,11 +1887,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         386,
                         string::to_string_view({
@@ -2043,7 +1912,9 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Operation::Is_ProjectionOp(proj1_op)),
+                assertion_result: AssertionResult::new_bool_0(Operation::turboshaft_Is_const_1005_d8ecd::<
+                    { OperationT::<ProjectionOp>::turboshaft_opcode_f33da },
+                >(proj1_op)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -2057,11 +1928,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         387,
                         string::to_string_view({
@@ -2095,11 +1967,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         388,
                         string::to_string_view({
@@ -2133,11 +2006,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         389,
                         string::to_string_view({
@@ -2175,11 +2049,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         390,
                         string::to_string_view({
@@ -2217,11 +2092,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         395,
                         string::to_string_view({
@@ -2308,7 +2184,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCou
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a61c);
-        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MakeTupleOpExcludedFromUseCountAndUseMap".as_ptr(),
@@ -2322,7 +2198,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCou
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2331,16 +2207,20 @@ pub unsafe fn start_MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCou
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 328,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 328,
             ),
             unique_ptr_a61c::release({
-                *t_4.p() = __Cr_make_unique_79b5_712_679b5();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Test>,
+                >(TestFactoryImpl::<
+                    MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Test,
+                >::internal_new_5773f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2366,22 +2246,25 @@ pub struct MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseM
 impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let a = TestInstance::GetParameter_Word32(t, 0);
-        let b = TestInstance::GetParameter_Word32(t, 1);
-        let binop = AssemblerOpInterface_ad9f::OverflowCheckedBinop(
+        let a = TestInstance::GetParameter::<WordWithBits<32>>(t, 0);
+        let b = TestInstance::GetParameter::<WordWithBits<32>>(t, 1);
+        let binop = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::OverflowCheckedBinop(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            V_Word::new_Word32(a),
-            V_Word::new_Word32(b),
+            V::<Word>::new_T::<WordWithBits<32>>(a),
+            V::<Word>::new_T::<WordWithBits<32>>(b),
             overflow_checked_binop_op_kind::kSignedAdd,
             WordRepresentation::Word32(),
         );
         *(*this).tuple = binop.base;
-        let p0 = AssemblerOpInterface_ad9f::Projection_0_Word_Word32(
+        let p0 = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::Projection_V_Tuple_Word_Word32::<Word, 0>(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             binop,
             *(*this).rep32,
         );
-        let p1 = AssemblerOpInterface_ad9f::Projection_1_Word_Word32(
+        let p1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::Projection_V_Tuple_Word_Word32::<
+            WordWithBits<32>,
+            1,
+        >(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             binop,
             *(*this).rep32,
@@ -2406,11 +2289,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         350,
                         string::to_string_view({
@@ -2446,11 +2330,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         353,
                         string::to_string_view({
@@ -2486,11 +2371,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         354,
                         string::to_string_view({
@@ -2509,11 +2395,7 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
             }
         }
         // Adding a temporary consumer increments proj0's saturated_use_count to 1.
-        AssemblerOpInterface_ad9f::Word32Add(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            ConstOrV_Word32_u32::new_Word32(V_Word32::Cast(*(*this).proj0)),
-            ConstOrV_Word32_u32::new_Word32(a),
-        );
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_e5cf1(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word32_u32::new_Word32(V::<WordWithBits<32>>::Cast(*(*this).proj0)), ConstOrV_Word32_u32::new_Word32(a));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -2532,11 +2414,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         358,
                         string::to_string_view({
@@ -2574,11 +2457,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         362,
                         string::to_string_view({
@@ -2597,12 +2481,7 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
             }
         }
         // Adding the actual consumer leaves saturated_use_count at 1.
-        *(*this).consumer = AssemblerOpInterface_ad9f::Word32Add(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            ConstOrV_Word32_u32::new_Word32(V_Word32::Cast(*(*this).proj0)),
-            ConstOrV_Word32_u32::new_Word32(a),
-        )
-        .base;
+        *(*this).consumer = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_e5cf1(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word32_u32::new_Word32(V::<WordWithBits<32>>::Cast(*(*this).proj0)), ConstOrV_Word32_u32::new_Word32(a)).base;
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -2621,11 +2500,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         366,
                         string::to_string_view({
@@ -2663,11 +2543,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         368,
                         string::to_string_view({
@@ -2687,7 +2568,7 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
         }
         // Adding and removing a MakeTupleOp leaves proj0's saturated_use_count
         // unchanged at 1.
-        AssemblerOpInterface_ad9f::MakeTuple_OpIndex(
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_MakeTuple_OpIndex_OpIndex_e9f1a(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             *(*this).proj0,
             *(*this).proj1,
@@ -2711,11 +2592,12 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         374,
                         string::to_string_view({
@@ -2733,7 +2615,7 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                 }
             }
         }
-        AssemblerOpInterface_ad9f::Return(
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             *(*this).consumer,
         );
@@ -2789,31 +2671,34 @@ impl MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let rep64 = RegisterRepresentation::Word64();
         rt::local!(reps, SmallVector_RegisterRepresentation_3);
-        SmallVector_RegisterRepresentation_3::ctor(
+        SmallVector_RegisterRepresentation_3::base_ctor_T_T_d881b::<{ base_kInlineSize_c63ae }>(
             reps,
-            initializer_list_RegisterRepresentation {
+            initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep64, rep64, rep64] as *const [RegisterRepresentation; 3] as *const RegisterRepresentation,
                 __size_: 3,
             },
-            rt::zeroed!(allocator_RegisterRepresentation),
+            rt::zeroed!(allocator<RegisterRepresentation>),
         );
         let _reps = rt::guard(reps);
         rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__efe58(
             test,
             this as *mut ReducerTest,
-            VectorOf_2d65(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 3, 3>(reps)
+                .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test_TestBody_Lambda { _empty: 0 },
         );
         let _test = rt::guard(test);
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
-        let mut found_add3: bool = false;
+        let mut found_add3 = false;
         let range_1 = Graph::AllOperationIndices(TestInstance::graph(test));
-        let mut begin_1 = iterator_range_OpIndexIterator::begin(&raw const range_1);
-        let end_1 = iterator_range_OpIndexIterator::end(&raw const range_1);
+        let mut begin_1 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_1);
+        let end_1 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_1);
         while begin_1.op_ne(end_1) {
-            let index: OpIndex = begin_1.op_deref();
-            if Operation::Is_Word64Add3Op(Graph::Get(TestInstance::graph(test), index)) {
+            let index = begin_1.op_deref();
+            if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<Word64Add3Op>::turboshaft_opcode_01726 }>(
+                Graph::Get(TestInstance::graph(test), index),
+            ) {
                 found_add3 = true;
                 break;
             }
@@ -2835,11 +2720,12 @@ impl MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_:
                                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                     .as_ptr(),
                             __size_: 81,
+                            _of: std::marker::PhantomData,
                         },
                         431,
                         string::to_string_view({
@@ -2870,7 +2756,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWor
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a2fa);
-        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReduceNestedWord64Add128ToWord64Add3".as_ptr(),
@@ -2884,7 +2770,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWor
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2893,16 +2779,20 @@ pub unsafe fn start_MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWor
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 404,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 404,
             ),
             unique_ptr_a2fa::release({
-                *t_4.p() = make_unique_a7be();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test>,
+                >(TestFactoryImpl::<
+                    MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test,
+                >::internal_new_4c314());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2923,40 +2813,28 @@ pub struct MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_T
 impl MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let a = TestInstance::GetParameter_Word64(t, 0);
-        let b = TestInstance::GetParameter_Word64(t, 1);
-        let c = TestInstance::GetParameter_Word64(t, 2);
-        let zero = AssemblerOpInterface_ad9f::Word64Constant(
+        let a = TestInstance::GetParameter::<WordWithBits<64>>(t, 0);
+        let b = TestInstance::GetParameter::<WordWithBits<64>>(t, 1);
+        let c = TestInstance::GetParameter::<WordWithBits<64>>(t, 2);
+        let zero = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word64Constant_usize_0880b(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             0,
         );
-        let add1 = AssemblerOpInterface_ad9f::Add128(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            a,
-            zero,
-            b,
-            zero,
-        );
-        let add1_low = AssemblerOpInterface_ad9f::Projection_0_Word64_Word64(
+        let add1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Add128_V_Word64_V_Word64_V_Word64_V_Word64_29811(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, a, zero, b, zero);
+        let add1_low = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::Projection_V_Word64Pair::<0>(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             add1,
         );
-        let add1_high = AssemblerOpInterface_ad9f::Projection_1_Word64_Word64(
+        let add1_high = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::Projection_V_Word64Pair::<1>(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             add1,
         );
-        let add2 = AssemblerOpInterface_ad9f::Add128(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            add1_low,
-            add1_high,
-            c,
-            zero,
-        );
-        let sum = AssemblerOpInterface_ad9f::Projection_0_Word64_Word64(
+        let add2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Add128_V_Word64_V_Word64_V_Word64_V_Word64_29811(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, add1_low, add1_high, c, zero);
+        let sum = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::Projection_V_Word64Pair::<0>(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             add2,
         );
-        AssemblerOpInterface_ad9f::Return(
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             sum.base,
         );
@@ -3014,35 +2892,38 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test {
             // Word32
             let rep32 = RegisterRepresentation::Word32();
             rt::local!(reps, SmallVector_RegisterRepresentation_1);
-            SmallVector_RegisterRepresentation_1::ctor(
+            SmallVector_RegisterRepresentation_1::base_ctor_T_T_d881b::<{ base_kInlineSize_d423a }>(
                 reps,
-                initializer_list_RegisterRepresentation {
+                initializer_list::<RegisterRepresentation> {
                     __begin_: &[rep32] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
                     __size_: 1,
                 },
-                rt::zeroed!(allocator_RegisterRepresentation),
+                rt::zeroed!(allocator<RegisterRepresentation>),
             );
             let _reps = rt::guard(reps);
             {
                 let mut t_1 = rt::room!([ComparisonOp_Kind; 2]);
                 *(&raw mut t_1 as *mut ComparisonOp_Kind) = comparison_op_kind::kSignedLessThanOrEqual;
                 *(&raw mut t_1 as *mut ComparisonOp_Kind).add(1) = comparison_op_kind::kUnsignedLessThanOrEqual;
-                let range_1 = initializer_list_Kind { __begin_: &raw mut t_1 as *const ComparisonOp_Kind, __size_: 2 };
+                let range_1 = initializer_list::<u8> { __begin_: &raw mut t_1 as *const ComparisonOp_Kind, __size_: 2 };
                 for kind in rt::values(range_1.begin(), range_1.end()) {
                     rt::local!(test, TestInstance);
-                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d777d(test, this as *mut ReducerTest, VectorOf_ce73(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_443 { kind });
+                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d777d(test, this as *mut ReducerTest, base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1, 1>(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_443 { kind });
                     let _test = rt::guard(test);
                     TestInstance::Run_MachineOptimizationReducer(
                         test,
                         FlagValues::turboshaft_trace_reduction.to_bool(),
                     );
-                    let ret_ = Operation::TryCast_ReturnOp(Graph::Get(
+                    let ret_ = Operation::turboshaft_TryCast_1029_2b969::<
+                        ReturnOp,
+                        { OperationT::<ReturnOp>::turboshaft_opcode_127d9 },
+                    >(Graph::Get(
                         TestInstance::graph(test),
                         Graph::LastOperation(TestInstance::graph(test)),
                     )) as *const ReturnOp;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        CmpHelperNE_const_ReturnOp_ptr_mutrtcvoid(
+                        internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<ReturnOp>(
                             &raw mut gtest_ar,
                             c"ret".as_ptr(),
                             c"nullptr".as_ptr(),
@@ -3084,13 +2965,13 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test {
                             return;
                         }
                     }
-                    let constant = Operation::TryCast_ConstantOp(Graph::Get(
+                    let constant = Operation::turboshaft_TryCast_1029_2b969::<ConstantOp, { opcode_ }>(Graph::Get(
                         TestInstance::graph(test),
                         *ReturnOp::return_values(ret_).op_index(0),
                     )) as *const ConstantOp;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        CmpHelperNE_const_ConstantOp_ptr_mutrtcvoid(
+                        internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<ConstantOp>(
                             &raw mut gtest_ar,
                             c"constant".as_ptr(),
                             c"nullptr".as_ptr(),
@@ -3112,7 +2993,7 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test {
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::internal_Compare_Kind_Kind_i8_ptr_i8_ptr_Kind_ref_Kind_ref_1415_3dc62(
+                        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                             &raw mut gtest_ar,
                             c"constant->kind".as_ptr(),
                             c"ConstantOp::Kind::kWord32".as_ptr(),
@@ -3180,35 +3061,39 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test {
             // Word64
             let rep64 = RegisterRepresentation::Word64();
             rt::local!(reps, SmallVector_RegisterRepresentation_1);
-            SmallVector_RegisterRepresentation_1::ctor(
+            SmallVector_RegisterRepresentation_1::base_ctor_T_T_d881b::<{ base_kInlineSize_d423a }>(
                 reps,
-                initializer_list_RegisterRepresentation {
+                initializer_list::<RegisterRepresentation> {
                     __begin_: &[rep64] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
                     __size_: 1,
                 },
-                rt::zeroed!(allocator_RegisterRepresentation),
+                rt::zeroed!(allocator<RegisterRepresentation>),
             );
             let _reps_2 = rt::guard(reps);
             {
                 let mut t_20 = rt::room!([ComparisonOp_Kind; 2]);
                 *(&raw mut t_20 as *mut ComparisonOp_Kind) = comparison_op_kind::kSignedLessThanOrEqual;
                 *(&raw mut t_20 as *mut ComparisonOp_Kind).add(1) = comparison_op_kind::kUnsignedLessThanOrEqual;
-                let range_2 = initializer_list_Kind { __begin_: &raw mut t_20 as *const ComparisonOp_Kind, __size_: 2 };
+                let range_2 =
+                    initializer_list::<u8> { __begin_: &raw mut t_20 as *const ComparisonOp_Kind, __size_: 2 };
                 for kind in rt::values(range_2.begin(), range_2.end()) {
                     rt::local!(test, TestInstance);
-                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d7c7d(test, this as *mut ReducerTest, VectorOf_ce73(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_474 { kind });
+                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d7c7d(test, this as *mut ReducerTest, base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1, 1>(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_474 { kind });
                     let _test_2 = rt::guard(test);
                     TestInstance::Run_MachineOptimizationReducer(
                         test,
                         FlagValues::turboshaft_trace_reduction.to_bool(),
                     );
-                    let ret_ = Operation::TryCast_ReturnOp(Graph::Get(
+                    let ret_ = Operation::turboshaft_TryCast_1029_2b969::<
+                        ReturnOp,
+                        { OperationT::<ReturnOp>::turboshaft_opcode_127d9 },
+                    >(Graph::Get(
                         TestInstance::graph(test),
                         Graph::LastOperation(TestInstance::graph(test)),
                     )) as *const ReturnOp;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        CmpHelperNE_const_ReturnOp_ptr_mutrtcvoid(
+                        internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<ReturnOp>(
                             &raw mut gtest_ar,
                             c"ret".as_ptr(),
                             c"nullptr".as_ptr(),
@@ -3250,13 +3135,13 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test {
                             return;
                         }
                     }
-                    let constant = Operation::TryCast_ConstantOp(Graph::Get(
+                    let constant = Operation::turboshaft_TryCast_1029_2b969::<ConstantOp, { opcode_ }>(Graph::Get(
                         TestInstance::graph(test),
                         *ReturnOp::return_values(ret_).op_index(0),
                     )) as *const ConstantOp;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        CmpHelperNE_const_ConstantOp_ptr_mutrtcvoid(
+                        internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<ConstantOp>(
                             &raw mut gtest_ar,
                             c"constant".as_ptr(),
                             c"nullptr".as_ptr(),
@@ -3278,7 +3163,7 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test {
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::internal_Compare_Kind_Kind_i8_ptr_i8_ptr_Kind_ref_Kind_ref_1415_3dc62(
+                        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                             &raw mut gtest_ar,
                             c"constant->kind".as_ptr(),
                             c"ConstantOp::Kind::kWord32".as_ptr(),
@@ -3354,7 +3239,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_52bd_06cc6e73241452bd);
-        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SelfComparisonLessThanOrEqual".as_ptr(),
@@ -3368,7 +3253,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3377,16 +3262,20 @@ pub unsafe fn start_MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 435,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 435,
             ),
             __Cr_unique_ptr_52bd_06cc6e73241452bd::release({
-                *t_4.p() = make_unique_142f();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test>,
+                >(TestFactoryImpl::<
+                    MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test,
+                >::internal_new_e0289());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3407,15 +3296,9 @@ pub struct MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_Tes
 impl MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_443 {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let x = TestInstance::GetParameter_Word32(t, 0);
-        let cmp = AssemblerOpInterface_ad9f::Comparison(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            x.base,
-            x.base,
-            (*this).kind,
-            RegisterRepresentation::Word32(),
-        );
-        AssemblerOpInterface_ad9f::Return(
+        let x = TestInstance::GetParameter::<WordWithBits<32>>(t, 0);
+        let cmp = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Comparison_OpIndex_OpIndex_Kind_RegisterRepresentation_e2120(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, x.base, x.base, (*this).kind, RegisterRepresentation::Word32());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             cmp.base,
         );
@@ -3431,15 +3314,9 @@ pub struct MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_Tes
 impl MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_474 {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let x = TestInstance::GetParameter_Word64(t, 0);
-        let cmp = AssemblerOpInterface_ad9f::Comparison(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            x.base,
-            x.base,
-            (*this).kind,
-            RegisterRepresentation::Word64(),
-        );
-        AssemblerOpInterface_ad9f::Return(
+        let x = TestInstance::GetParameter::<WordWithBits<64>>(t, 0);
+        let cmp = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Comparison_OpIndex_OpIndex_Kind_RegisterRepresentation_e2120(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, x.base, x.base, (*this).kind, RegisterRepresentation::Word64());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             cmp.base,
         );
@@ -3496,35 +3373,38 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThan_Test {
             // Word32
             let rep32 = RegisterRepresentation::Word32();
             rt::local!(reps, SmallVector_RegisterRepresentation_1);
-            SmallVector_RegisterRepresentation_1::ctor(
+            SmallVector_RegisterRepresentation_1::base_ctor_T_T_d881b::<{ base_kInlineSize_d423a }>(
                 reps,
-                initializer_list_RegisterRepresentation {
+                initializer_list::<RegisterRepresentation> {
                     __begin_: &[rep32] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
                     __size_: 1,
                 },
-                rt::zeroed!(allocator_RegisterRepresentation),
+                rt::zeroed!(allocator<RegisterRepresentation>),
             );
             let _reps = rt::guard(reps);
             {
                 let mut t_1 = rt::room!([ComparisonOp_Kind; 2]);
                 *(&raw mut t_1 as *mut ComparisonOp_Kind) = comparison_op_kind::kSignedLessThan;
                 *(&raw mut t_1 as *mut ComparisonOp_Kind).add(1) = comparison_op_kind::kUnsignedLessThan;
-                let range_1 = initializer_list_Kind { __begin_: &raw mut t_1 as *const ComparisonOp_Kind, __size_: 2 };
+                let range_1 = initializer_list::<u8> { __begin_: &raw mut t_1 as *const ComparisonOp_Kind, __size_: 2 };
                 for kind in rt::values(range_1.begin(), range_1.end()) {
                     rt::local!(test, TestInstance);
-                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__5df87(test, this as *mut ReducerTest, VectorOf_ce73(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_507 { kind });
+                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__5df87(test, this as *mut ReducerTest, base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1, 1>(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_507 { kind });
                     let _test = rt::guard(test);
                     TestInstance::Run_MachineOptimizationReducer(
                         test,
                         FlagValues::turboshaft_trace_reduction.to_bool(),
                     );
-                    let ret_ = Operation::TryCast_ReturnOp(Graph::Get(
+                    let ret_ = Operation::turboshaft_TryCast_1029_2b969::<
+                        ReturnOp,
+                        { OperationT::<ReturnOp>::turboshaft_opcode_127d9 },
+                    >(Graph::Get(
                         TestInstance::graph(test),
                         Graph::LastOperation(TestInstance::graph(test)),
                     )) as *const ReturnOp;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        CmpHelperNE_const_ReturnOp_ptr_mutrtcvoid(
+                        internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<ReturnOp>(
                             &raw mut gtest_ar,
                             c"ret".as_ptr(),
                             c"nullptr".as_ptr(),
@@ -3566,13 +3446,13 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThan_Test {
                             return;
                         }
                     }
-                    let constant = Operation::TryCast_ConstantOp(Graph::Get(
+                    let constant = Operation::turboshaft_TryCast_1029_2b969::<ConstantOp, { opcode_ }>(Graph::Get(
                         TestInstance::graph(test),
                         *ReturnOp::return_values(ret_).op_index(0),
                     )) as *const ConstantOp;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        CmpHelperNE_const_ConstantOp_ptr_mutrtcvoid(
+                        internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<ConstantOp>(
                             &raw mut gtest_ar,
                             c"constant".as_ptr(),
                             c"nullptr".as_ptr(),
@@ -3594,7 +3474,7 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThan_Test {
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::internal_Compare_Kind_Kind_i8_ptr_i8_ptr_Kind_ref_Kind_ref_1415_3dc62(
+                        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                             &raw mut gtest_ar,
                             c"constant->kind".as_ptr(),
                             c"ConstantOp::Kind::kWord32".as_ptr(),
@@ -3662,35 +3542,39 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThan_Test {
             // Word64
             let rep64 = RegisterRepresentation::Word64();
             rt::local!(reps, SmallVector_RegisterRepresentation_1);
-            SmallVector_RegisterRepresentation_1::ctor(
+            SmallVector_RegisterRepresentation_1::base_ctor_T_T_d881b::<{ base_kInlineSize_d423a }>(
                 reps,
-                initializer_list_RegisterRepresentation {
+                initializer_list::<RegisterRepresentation> {
                     __begin_: &[rep64] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
                     __size_: 1,
                 },
-                rt::zeroed!(allocator_RegisterRepresentation),
+                rt::zeroed!(allocator<RegisterRepresentation>),
             );
             let _reps_2 = rt::guard(reps);
             {
                 let mut t_20 = rt::room!([ComparisonOp_Kind; 2]);
                 *(&raw mut t_20 as *mut ComparisonOp_Kind) = comparison_op_kind::kSignedLessThan;
                 *(&raw mut t_20 as *mut ComparisonOp_Kind).add(1) = comparison_op_kind::kUnsignedLessThan;
-                let range_2 = initializer_list_Kind { __begin_: &raw mut t_20 as *const ComparisonOp_Kind, __size_: 2 };
+                let range_2 =
+                    initializer_list::<u8> { __begin_: &raw mut t_20 as *const ComparisonOp_Kind, __size_: 2 };
                 for kind in rt::values(range_2.begin(), range_2.end()) {
                     rt::local!(test, TestInstance);
-                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__3d02b(test, this as *mut ReducerTest, VectorOf_ce73(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_537 { kind });
+                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__3d02b(test, this as *mut ReducerTest, base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1, 1>(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_537 { kind });
                     let _test_2 = rt::guard(test);
                     TestInstance::Run_MachineOptimizationReducer(
                         test,
                         FlagValues::turboshaft_trace_reduction.to_bool(),
                     );
-                    let ret_ = Operation::TryCast_ReturnOp(Graph::Get(
+                    let ret_ = Operation::turboshaft_TryCast_1029_2b969::<
+                        ReturnOp,
+                        { OperationT::<ReturnOp>::turboshaft_opcode_127d9 },
+                    >(Graph::Get(
                         TestInstance::graph(test),
                         Graph::LastOperation(TestInstance::graph(test)),
                     )) as *const ReturnOp;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        CmpHelperNE_const_ReturnOp_ptr_mutrtcvoid(
+                        internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<ReturnOp>(
                             &raw mut gtest_ar,
                             c"ret".as_ptr(),
                             c"nullptr".as_ptr(),
@@ -3732,13 +3616,13 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThan_Test {
                             return;
                         }
                     }
-                    let constant = Operation::TryCast_ConstantOp(Graph::Get(
+                    let constant = Operation::turboshaft_TryCast_1029_2b969::<ConstantOp, { opcode_ }>(Graph::Get(
                         TestInstance::graph(test),
                         *ReturnOp::return_values(ret_).op_index(0),
                     )) as *const ConstantOp;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        CmpHelperNE_const_ConstantOp_ptr_mutrtcvoid(
+                        internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<ConstantOp>(
                             &raw mut gtest_ar,
                             c"constant".as_ptr(),
                             c"nullptr".as_ptr(),
@@ -3760,7 +3644,7 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThan_Test {
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::internal_Compare_Kind_Kind_i8_ptr_i8_ptr_Kind_ref_Kind_ref_1415_3dc62(
+                        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                             &raw mut gtest_ar,
                             c"constant->kind".as_ptr(),
                             c"ConstantOp::Kind::kWord32".as_ptr(),
@@ -3836,7 +3720,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_SelfComparisonLessThan_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fdde);
-        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SelfComparisonLessThan".as_ptr(),
@@ -3850,7 +3734,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_SelfComparisonLessThan_Test_t
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3859,16 +3743,20 @@ pub unsafe fn start_MachineOptimizationReducerTest_SelfComparisonLessThan_Test_t
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 500,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 500,
             ),
             unique_ptr_fdde::release({
-                *t_4.p() = make_unique_0016();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MachineOptimizationReducerTest_SelfComparisonLessThan_Test>,
+                >(TestFactoryImpl::<
+                    MachineOptimizationReducerTest_SelfComparisonLessThan_Test,
+                >::internal_new_8a02a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3889,15 +3777,9 @@ pub struct MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_L
 impl MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_507 {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let x = TestInstance::GetParameter_Word32(t, 0);
-        let cmp = AssemblerOpInterface_ad9f::Comparison(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            x.base,
-            x.base,
-            (*this).kind,
-            RegisterRepresentation::Word32(),
-        );
-        AssemblerOpInterface_ad9f::Return(
+        let x = TestInstance::GetParameter::<WordWithBits<32>>(t, 0);
+        let cmp = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Comparison_OpIndex_OpIndex_Kind_RegisterRepresentation_e2120(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, x.base, x.base, (*this).kind, RegisterRepresentation::Word32());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             cmp.base,
         );
@@ -3913,15 +3795,9 @@ pub struct MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_L
 impl MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_537 {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let x = TestInstance::GetParameter_Word64(t, 0);
-        let cmp = AssemblerOpInterface_ad9f::Comparison(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            x.base,
-            x.base,
-            (*this).kind,
-            RegisterRepresentation::Word64(),
-        );
-        AssemblerOpInterface_ad9f::Return(
+        let x = TestInstance::GetParameter::<WordWithBits<64>>(t, 0);
+        let cmp = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Comparison_OpIndex_OpIndex_Kind_RegisterRepresentation_e2120(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, x.base, x.base, (*this).kind, RegisterRepresentation::Word64());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             cmp.base,
         );
@@ -3977,13 +3853,13 @@ impl MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let rep_f64 = RegisterRepresentation::Float64();
         rt::local!(reps, SmallVector_RegisterRepresentation_1);
-        SmallVector_RegisterRepresentation_1::ctor(
+        SmallVector_RegisterRepresentation_1::base_ctor_T_T_d881b::<{ base_kInlineSize_d423a }>(
             reps,
-            initializer_list_RegisterRepresentation {
+            initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep_f64] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
                 __size_: 1,
             },
-            rt::zeroed!(allocator_RegisterRepresentation),
+            rt::zeroed!(allocator<RegisterRepresentation>),
         );
         let _reps = rt::guard(reps);
         // ReversibleFloat64ToInt64 excludes -0, so converting back to Float64 folds
@@ -3993,20 +3869,24 @@ impl MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test {
             ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__e1479(
                 test,
                 this as *mut ReducerTest,
-                VectorOf_ce73(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+                base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1, 1>(reps)
+                    .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
                 &MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_570 {
                     _empty: 0,
                 },
             );
             let _test = rt::guard(test);
             TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
-            let ret_ = Operation::TryCast_ReturnOp(Graph::Get(
+            let ret_ = Operation::turboshaft_TryCast_1029_2b969::<
+                ReturnOp,
+                { OperationT::<ReturnOp>::turboshaft_opcode_127d9 },
+            >(Graph::Get(
                 TestInstance::graph(test),
                 Graph::LastOperation(TestInstance::graph(test)),
             )) as *const ReturnOp;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperNE_const_ReturnOp_ptr_mutrtcvoid(
+                internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<ReturnOp>(
                     &raw mut gtest_ar,
                     c"ret".as_ptr(),
                     c"nullptr".as_ptr(),
@@ -4064,7 +3944,9 @@ impl MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Operation::Is_ParameterOp(Graph::Get(
+                    assertion_result: AssertionResult::new_bool_0(Operation::turboshaft_Is_const_1005_d8ecd::<
+                        { OperationT::<ParameterOp>::turboshaft_opcode_89d2a },
+                    >(Graph::Get(
                         TestInstance::graph(test),
                         *ReturnOp::return_values(ret_).op_index(0),
                     ))),
@@ -4081,11 +3963,12 @@ impl MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test {
                         AssertHelper::ctor_string_view(
                             t_9.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_:
                                     c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                         .as_ptr(),
                                 __size_: 81,
+                                _of: std::marker::PhantomData,
                             },
                             582,
                             string::to_string_view({
@@ -4111,20 +3994,24 @@ impl MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test {
             ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__a4705(
                 test,
                 this as *mut ReducerTest,
-                VectorOf_ce73(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
+                base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1, 1>(reps)
+                    .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
                 &MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_588 {
                     _empty: 0,
                 },
             );
             let _test_2 = rt::guard(test);
             TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
-            let ret_ = Operation::TryCast_ReturnOp(Graph::Get(
+            let ret_ = Operation::turboshaft_TryCast_1029_2b969::<
+                ReturnOp,
+                { OperationT::<ReturnOp>::turboshaft_opcode_127d9 },
+            >(Graph::Get(
                 TestInstance::graph(test),
                 Graph::LastOperation(TestInstance::graph(test)),
             )) as *const ReturnOp;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperNE_const_ReturnOp_ptr_mutrtcvoid(
+                internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<ReturnOp>(
                     &raw mut gtest_ar,
                     c"ret".as_ptr(),
                     c"nullptr".as_ptr(),
@@ -4182,7 +4069,9 @@ impl MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Operation::Is_ChangeOp(Graph::Get(
+                    assertion_result: AssertionResult::new_bool_0(Operation::turboshaft_Is_const_1005_d8ecd::<
+                        { OperationT::<ChangeOp>::turboshaft_opcode_5ad2a },
+                    >(Graph::Get(
                         TestInstance::graph(test),
                         *ReturnOp::return_values(ret_).op_index(0),
                     ))),
@@ -4199,11 +4088,12 @@ impl MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test {
                         AssertHelper::ctor_string_view(
                             t_19.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_:
                                     c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                         .as_ptr(),
                                 __size_: 81,
+                                _of: std::marker::PhantomData,
                             },
                             600,
                             string::to_string_view({
@@ -4235,7 +4125,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_Float64ToInt64ToFloat64Revers
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6923);
-        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MachineOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64ToInt64ToFloat64Reversibility".as_ptr(),
@@ -4249,7 +4139,7 @@ pub unsafe fn start_MachineOptimizationReducerTest_Float64ToInt64ToFloat64Revers
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4258,16 +4148,20 @@ pub unsafe fn start_MachineOptimizationReducerTest_Float64ToInt64ToFloat64Revers
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 563,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/machine-optimization-reducer-unittest.cc".as_ptr(),
                 563,
             ),
             unique_ptr_6923::release({
-                *t_4.p() = make_unique_0922();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test>,
+                >(TestFactoryImpl::<
+                    MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test,
+                >::internal_new_57c88());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4288,16 +4182,10 @@ pub struct MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_T
 impl MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_570 {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let x = TestInstance::GetParameter_Float64(t, 0);
-        let i64_ = AssemblerOpInterface_ad9f::ReversibleFloat64ToInt64(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            ConstOrV_Float64_f64::new_Float64(x),
-        );
-        let f64_ = AssemblerOpInterface_ad9f::ReversibleInt64ToFloat64(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            ConstOrV_Word64_usize::new_Word64(i64_),
-        );
-        AssemblerOpInterface_ad9f::Return(
+        let x = TestInstance::GetParameter::<FloatWithBits<64>>(t, 0);
+        let i64_ = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ReversibleFloat64ToInt64_ConstOrV_Float64_f64_24fcb(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Float64_f64::new_Float64(x));
+        let f64_ = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ReversibleInt64ToFloat64_ConstOrV_Word64_usize_7a33f(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word64_usize::new_Word64(i64_));
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             f64_.base,
         );
@@ -4313,16 +4201,10 @@ pub struct MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_T
 impl MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_588 {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, t: *mut TestInstance) {
-        let x = TestInstance::GetParameter_Float64(t, 0);
-        let i64_ = AssemblerOpInterface_ad9f::TruncateFloat64ToInt64OverflowUndefined(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            ConstOrV_Float64_f64::new_Float64(x),
-        );
-        let f64_ = AssemblerOpInterface_ad9f::ReversibleInt64ToFloat64(
-            &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
-            ConstOrV_Word64_usize::new_Word64(i64_),
-        );
-        AssemblerOpInterface_ad9f::Return(
+        let x = TestInstance::GetParameter::<FloatWithBits<64>>(t, 0);
+        let i64_ = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_TruncateFloat64ToInt64OverflowUndefined_ConstOrV_Float64_f64_b9b71(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Float64_f64::new_Float64(x));
+        let f64_ = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ReversibleInt64ToFloat64_ConstOrV_Word64_usize_7a33f(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word64_usize::new_Word64(i64_));
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             f64_.base,
         );

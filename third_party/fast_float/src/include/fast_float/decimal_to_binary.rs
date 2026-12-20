@@ -64,10 +64,10 @@ pub unsafe fn power(q: i32) -> i32 {
 // for significant digits already multiplied by 10 ** q.
 #[inline(always)]
 pub unsafe fn compute_error_scaled_binary_format_f64(q: isize, w: usize, lz: i32) -> adjusted_mantissa {
-    let hilz: i32 = (w >> 63) as i32 ^ 1;
+    let hilz = (w >> 63) as i32 ^ 1;
     let mut answer = adjusted_mantissa::new();
     answer.mantissa = w.wrapping_shl(hilz as u32);
-    let bias: i32 = binary_format_f64::mantissa_explicit_bits().wrapping_sub(binary_format_f64::minimum_exponent());
+    let bias = binary_format_f64::mantissa_explicit_bits().wrapping_sub(binary_format_f64::minimum_exponent());
     answer.power2 = power(q as i32)
         .wrapping_add(bias)
         .wrapping_sub(hilz)
@@ -116,8 +116,7 @@ pub unsafe fn compute_float_binary_format_f64(q: isize, mut w: usize) -> adjuste
     // practice, we can win big with the compute_product_approximation if its
     // additional branch is easily predicted. Which is best is data specific.
     let upperbit = (product.high >> 63) as i32;
-    let shift: i32 =
-        upperbit.wrapping_add(64).wrapping_sub(binary_format_f64::mantissa_explicit_bits()).wrapping_sub(3);
+    let shift = upperbit.wrapping_add(64).wrapping_sub(binary_format_f64::mantissa_explicit_bits()).wrapping_sub(3);
     answer.mantissa = product.high.wrapping_shr(shift as u32);
     answer.power2 =
         power(q as i32).wrapping_add(upperbit).wrapping_sub(lz).wrapping_sub(binary_format_f64::minimum_exponent());
@@ -131,7 +130,7 @@ pub unsafe fn compute_float_binary_format_f64(q: isize, mut w: usize) -> adjuste
             return answer;
         }
         // next line is safe because -answer.power2 + 1 < 64
-        let subnormal_shift: i32 = answer.power2.wrapping_neg().wrapping_add(1);
+        let subnormal_shift = answer.power2.wrapping_neg().wrapping_add(1);
         answer.mantissa = answer.mantissa.wrapping_shr(subnormal_shift as u32);
         // A subnormal result can also fall exactly between two floats. With at
         // most 19 digits this never happens for float and double, but it does for

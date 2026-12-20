@@ -43,22 +43,22 @@ use crate::lib::__bit::countl::countl_zero_usize;
 //
 #[inline]
 pub unsafe fn GenerateRealFromBits_f64_GenerateNegativeTag_0(mut bits: usize, exp_bias: i32) -> f64 {
-    let mut exp: i32 = exp_bias.wrapping_add(1024 - 2);
+    let mut exp = exp_bias.wrapping_add(1024 - 2);
     // Determine the sign bit.
     // Depending on the SignedTag, this may use the left-most bit
     // or it may be a constant value.
-    let sign: usize = 1 << (GenerateRealFromBits_f64_GenerateNegativeTag_0_kUintBits - 1);
+    let sign: usize = 1 << ((size_of::<usize>() * 8) as i32 - 1);
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
     let clz = countl_zero_usize(bits);
     bits = bits.wrapping_shl((clz & 63) as u32);
     exp = exp.wrapping_sub(clz);
-    bits = bits.wrapping_shr((63 - GenerateRealFromBits_f64_GenerateNegativeTag_0_kExp) as u32);
+    bits = bits.wrapping_shr((63i32 - (53 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
-    let val: usize = sign
-        | (exp as usize).wrapping_shl(GenerateRealFromBits_f64_GenerateNegativeTag_0_kExp as u32)
-        | (bits & GenerateRealFromBits_f64_GenerateNegativeTag_0_kMask);
+    let val = sign
+        | (exp as usize).wrapping_shl(random_internal_GenerateRealFromBits_kExp_91_3687a as u32)
+        | (bits & random_internal_GenerateRealFromBits_kMask_92_ed3d3);
     // bit_cast to the output-type
     let result: f64 = rt::bit_cast(val);
     result
@@ -66,7 +66,7 @@ pub unsafe fn GenerateRealFromBits_f64_GenerateNegativeTag_0(mut bits: usize, ex
 
 #[inline]
 pub unsafe fn GenerateRealFromBits_f64_GeneratePositiveTag_0(mut bits: usize, exp_bias: i32) -> f64 {
-    let mut exp: i32 = exp_bias.wrapping_add(1024 - 2);
+    let mut exp = exp_bias.wrapping_add(1024 - 2);
     // Determine the sign bit.
     // Depending on the SignedTag, this may use the left-most bit
     // or it may be a constant value.
@@ -76,12 +76,12 @@ pub unsafe fn GenerateRealFromBits_f64_GeneratePositiveTag_0(mut bits: usize, ex
     let clz = countl_zero_usize(bits);
     bits = bits.wrapping_shl((clz & 63) as u32);
     exp = exp.wrapping_sub(clz);
-    bits = bits.wrapping_shr((63 - GenerateRealFromBits_f64_GeneratePositiveTag_0_kExp) as u32);
+    bits = bits.wrapping_shr((63i32 - (53 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
-    let val: usize = sign
-        | (exp as usize).wrapping_shl(GenerateRealFromBits_f64_GeneratePositiveTag_0_kExp as u32)
-        | (bits & GenerateRealFromBits_f64_GeneratePositiveTag_0_kMask);
+    let val = sign
+        | (exp as usize).wrapping_shl(random_internal_GenerateRealFromBits_kExp_91_3687a as u32)
+        | (bits & random_internal_GenerateRealFromBits_kMask_92_ed3d3);
     // bit_cast to the output-type
     let result: f64 = rt::bit_cast(val);
     result
@@ -89,7 +89,7 @@ pub unsafe fn GenerateRealFromBits_f64_GeneratePositiveTag_0(mut bits: usize, ex
 
 #[inline]
 pub unsafe fn GenerateRealFromBits_f64_GeneratePositiveTag_1(mut bits: usize, exp_bias: i32) -> f64 {
-    let mut exp: i32 = exp_bias.wrapping_add(1024 - 2);
+    let mut exp = exp_bias.wrapping_add(1024 - 2);
     // Determine the sign bit.
     // Depending on the SignedTag, this may use the left-most bit
     // or it may be a constant value.
@@ -102,12 +102,12 @@ pub unsafe fn GenerateRealFromBits_f64_GeneratePositiveTag_1(mut bits: usize, ex
     let clz = countl_zero_usize(bits);
     bits = bits.wrapping_shl(clz as u32);
     exp = exp.wrapping_sub(clz);
-    bits = bits.wrapping_shr((63 - GenerateRealFromBits_f64_GeneratePositiveTag_1_kExp) as u32);
+    bits = bits.wrapping_shr((63i32 - (53 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
-    let val: usize = sign
-        | (exp as usize).wrapping_shl(GenerateRealFromBits_f64_GeneratePositiveTag_1_kExp as u32)
-        | (bits & GenerateRealFromBits_f64_GeneratePositiveTag_1_kMask);
+    let val = sign
+        | (exp as usize).wrapping_shl(random_internal_GenerateRealFromBits_kExp_91_3687a as u32)
+        | (bits & random_internal_GenerateRealFromBits_kMask_92_ed3d3);
     // bit_cast to the output-type
     let result: f64 = rt::bit_cast(val);
     result
@@ -115,11 +115,11 @@ pub unsafe fn GenerateRealFromBits_f64_GeneratePositiveTag_1(mut bits: usize, ex
 
 #[inline]
 pub unsafe fn GenerateRealFromBits_f64_GenerateSignedTag_0(mut bits: usize, exp_bias: i32) -> f64 {
-    let mut exp: i32 = exp_bias.wrapping_add(1024 - 2);
+    let mut exp = exp_bias.wrapping_add(1024 - 2);
     // Determine the sign bit.
     // Depending on the SignedTag, this may use the left-most bit
     // or it may be a constant value.
-    let sign: usize = bits & 0x8000000000000000;
+    let sign = bits & 0x8000000000000000;
     // adjust the bits and the exponent to account for removing
     // the leading bit.
     bits = bits & 0x7FFFFFFFFFFFFFFF;
@@ -129,12 +129,12 @@ pub unsafe fn GenerateRealFromBits_f64_GenerateSignedTag_0(mut bits: usize, exp_
     let clz = countl_zero_usize(bits);
     bits = bits.wrapping_shl((clz & 63) as u32);
     exp = exp.wrapping_sub(clz);
-    bits = bits.wrapping_shr((63 - GenerateRealFromBits_f64_GenerateSignedTag_0_kExp) as u32);
+    bits = bits.wrapping_shr((63i32 - (53 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
-    let val: usize = sign
-        | (exp as usize).wrapping_shl(GenerateRealFromBits_f64_GenerateSignedTag_0_kExp as u32)
-        | (bits & GenerateRealFromBits_f64_GenerateSignedTag_0_kMask);
+    let val = sign
+        | (exp as usize).wrapping_shl(random_internal_GenerateRealFromBits_kExp_91_3687a as u32)
+        | (bits & random_internal_GenerateRealFromBits_kMask_92_ed3d3);
     // bit_cast to the output-type
     let result: f64 = rt::bit_cast(val);
     result
@@ -142,22 +142,22 @@ pub unsafe fn GenerateRealFromBits_f64_GenerateSignedTag_0(mut bits: usize, exp_
 
 #[inline]
 pub unsafe fn GenerateRealFromBits_f32_GenerateNegativeTag_0(mut bits: usize, exp_bias: i32) -> f32 {
-    let mut exp: i32 = exp_bias.wrapping_add(128 - 2);
+    let mut exp = exp_bias.wrapping_add(128 - 2);
     // Determine the sign bit.
     // Depending on the SignedTag, this may use the left-most bit
     // or it may be a constant value.
-    let sign: u32 = 1 << (GenerateRealFromBits_f32_GenerateNegativeTag_0_kUintBits - 1);
+    let sign: u32 = 1 << ((size_of::<u32>() * 8) as i32 - 1);
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
     let clz = countl_zero_usize(bits);
     bits = bits.wrapping_shl((clz & 63) as u32);
     exp = exp.wrapping_sub(clz);
-    bits = bits.wrapping_shr((63 - GenerateRealFromBits_f32_GenerateNegativeTag_0_kExp) as u32);
+    bits = bits.wrapping_shr((63i32 - (24 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
-    let val: u32 = sign
-        | (exp as u32).wrapping_shl(GenerateRealFromBits_f32_GenerateNegativeTag_0_kExp as u32)
-        | (bits as u32 & GenerateRealFromBits_f32_GenerateNegativeTag_0_kMask);
+    let val = sign
+        | (exp as u32).wrapping_shl(random_internal_GenerateRealFromBits_kExp_91_58531 as u32)
+        | (bits as u32 & random_internal_GenerateRealFromBits_kMask_92_199ef);
     // bit_cast to the output-type
     let result: f32 = rt::bit_cast(val);
     result
@@ -165,7 +165,7 @@ pub unsafe fn GenerateRealFromBits_f32_GenerateNegativeTag_0(mut bits: usize, ex
 
 #[inline]
 pub unsafe fn GenerateRealFromBits_f32_GeneratePositiveTag_0(mut bits: usize, exp_bias: i32) -> f32 {
-    let mut exp: i32 = exp_bias.wrapping_add(128 - 2);
+    let mut exp = exp_bias.wrapping_add(128 - 2);
     // Determine the sign bit.
     // Depending on the SignedTag, this may use the left-most bit
     // or it may be a constant value.
@@ -175,12 +175,12 @@ pub unsafe fn GenerateRealFromBits_f32_GeneratePositiveTag_0(mut bits: usize, ex
     let clz = countl_zero_usize(bits);
     bits = bits.wrapping_shl((clz & 63) as u32);
     exp = exp.wrapping_sub(clz);
-    bits = bits.wrapping_shr((63 - GenerateRealFromBits_f32_GeneratePositiveTag_0_kExp) as u32);
+    bits = bits.wrapping_shr((63i32 - (24 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
-    let val: u32 = sign
-        | (exp as u32).wrapping_shl(GenerateRealFromBits_f32_GeneratePositiveTag_0_kExp as u32)
-        | (bits as u32 & GenerateRealFromBits_f32_GeneratePositiveTag_0_kMask);
+    let val = sign
+        | (exp as u32).wrapping_shl(random_internal_GenerateRealFromBits_kExp_91_58531 as u32)
+        | (bits as u32 & random_internal_GenerateRealFromBits_kMask_92_199ef);
     // bit_cast to the output-type
     let result: f32 = rt::bit_cast(val);
     result
@@ -188,7 +188,7 @@ pub unsafe fn GenerateRealFromBits_f32_GeneratePositiveTag_0(mut bits: usize, ex
 
 #[inline]
 pub unsafe fn GenerateRealFromBits_f32_GeneratePositiveTag_1(mut bits: usize, exp_bias: i32) -> f32 {
-    let mut exp: i32 = exp_bias.wrapping_add(128 - 2);
+    let mut exp = exp_bias.wrapping_add(128 - 2);
     // Determine the sign bit.
     // Depending on the SignedTag, this may use the left-most bit
     // or it may be a constant value.
@@ -201,52 +201,21 @@ pub unsafe fn GenerateRealFromBits_f32_GeneratePositiveTag_1(mut bits: usize, ex
     let clz = countl_zero_usize(bits);
     bits = bits.wrapping_shl(clz as u32);
     exp = exp.wrapping_sub(clz);
-    bits = bits.wrapping_shr((63 - GenerateRealFromBits_f32_GeneratePositiveTag_1_kExp) as u32);
+    bits = bits.wrapping_shr((63i32 - (24 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
-    let val: u32 = sign
-        | (exp as u32).wrapping_shl(GenerateRealFromBits_f32_GeneratePositiveTag_1_kExp as u32)
-        | (bits as u32 & GenerateRealFromBits_f32_GeneratePositiveTag_1_kMask);
+    let val = sign
+        | (exp as u32).wrapping_shl(random_internal_GenerateRealFromBits_kExp_91_58531 as u32)
+        | (bits as u32 & random_internal_GenerateRealFromBits_kMask_92_199ef);
     // bit_cast to the output-type
     let result: f32 = rt::bit_cast(val);
     result
 }
 
-pub const GenerateRealFromBits_f32_GenerateNegativeTag_0_kExp: i32 = 24 - 1;
+pub const random_internal_GenerateRealFromBits_kExp_91_58531: i32 = 24 - 1;
 
-pub const GenerateRealFromBits_f32_GeneratePositiveTag_0_kExp: i32 = 24 - 1;
+pub const random_internal_GenerateRealFromBits_kExp_91_3687a: i32 = 53 - 1;
 
-pub const GenerateRealFromBits_f32_GeneratePositiveTag_1_kExp: i32 = 24 - 1;
+pub const random_internal_GenerateRealFromBits_kMask_92_199ef: u32 = (1 << (24i32 - 1)) - 1;
 
-pub const GenerateRealFromBits_f64_GeneratePositiveTag_0_kExp: i32 = 53 - 1;
-
-pub const GenerateRealFromBits_f64_GenerateNegativeTag_0_kExp: i32 = 53 - 1;
-
-pub const GenerateRealFromBits_f64_GenerateSignedTag_0_kExp: i32 = 53 - 1;
-
-pub const GenerateRealFromBits_f64_GeneratePositiveTag_1_kExp: i32 = 53 - 1;
-
-pub const GenerateRealFromBits_f32_GenerateNegativeTag_0_kMask: u32 =
-    (1 << GenerateRealFromBits_f32_GenerateNegativeTag_0_kExp) - 1;
-
-pub const GenerateRealFromBits_f32_GeneratePositiveTag_0_kMask: u32 =
-    (1 << GenerateRealFromBits_f32_GeneratePositiveTag_0_kExp) - 1;
-
-pub const GenerateRealFromBits_f32_GeneratePositiveTag_1_kMask: u32 =
-    (1 << GenerateRealFromBits_f32_GeneratePositiveTag_1_kExp) - 1;
-
-pub const GenerateRealFromBits_f64_GeneratePositiveTag_0_kMask: usize =
-    (1 << GenerateRealFromBits_f64_GeneratePositiveTag_0_kExp) - 1;
-
-pub const GenerateRealFromBits_f64_GenerateNegativeTag_0_kMask: usize =
-    (1 << GenerateRealFromBits_f64_GenerateNegativeTag_0_kExp) - 1;
-
-pub const GenerateRealFromBits_f64_GenerateSignedTag_0_kMask: usize =
-    (1 << GenerateRealFromBits_f64_GenerateSignedTag_0_kExp) - 1;
-
-pub const GenerateRealFromBits_f64_GeneratePositiveTag_1_kMask: usize =
-    (1 << GenerateRealFromBits_f64_GeneratePositiveTag_1_kExp) - 1;
-
-pub const GenerateRealFromBits_f32_GenerateNegativeTag_0_kUintBits: i32 = (size_of::<u32>() * 8) as i32;
-
-pub const GenerateRealFromBits_f64_GenerateNegativeTag_0_kUintBits: i32 = (size_of::<usize>() * 8) as i32;
+pub const random_internal_GenerateRealFromBits_kMask_92_ed3d3: usize = (1 << (53i32 - 1)) - 1;

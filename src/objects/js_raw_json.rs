@@ -8,15 +8,15 @@ use crate::include::v8_maybe::kNullMaybe;
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::common::globals::{allocation_type, kThrowOnError, new_js_object_type};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_JSObject, DirectHandle_JSReceiver, DirectHandle_Map, Handle_Object, Handle_String_,
-};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle_AllocationSite, MaybeDirectHandle_JSRawJson, kNullMaybeHandle};
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, kNullMaybeHandle};
 use crate::src::heap::factory::Factory;
-use crate::src::json::json_parser::{JsonParser_u16, JsonParser_u8};
-use crate::src::objects::casting::Cast_JSRawJson_JSObject_DirectHandle;
+use crate::src::json::json_parser::JsonParser;
+use crate::src::objects::allocation_site::AllocationSite;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
 use crate::src::objects::property_details::FROZEN;
 use crate::src::objects::string::String_;
@@ -28,44 +28,44 @@ impl JSRawJson {
         HeapObject::map(&raw const (*this).base.base.base)
             .base
             .base
-            .op_eq_1_usize(Isolate::js_raw_json_map(isolate).op_deref().base.base)
+            .op_eq::<1>(Isolate::js_raw_json_map(isolate).internal_op_deref_const_a21ff().base.base)
     }
 
     // https://tc39.es/proposal-json-parse-with-source/#sec-json.rawjson
-    pub unsafe fn Create(isolate: *mut Isolate, text: Handle_Object) -> MaybeDirectHandle_JSRawJson {
-        let mut json_string = Handle_String_::new();
-        if !Object::ToString_Object_Handle(isolate, text).To_String_(&raw mut json_string) {
-            return MaybeDirectHandle_JSRawJson::new_NullMaybeType(kNullMaybe);
+    pub unsafe fn Create(isolate: *mut Isolate, text: Handle<Object>) -> MaybeDirectHandle<Self> {
+        let mut json_string = Handle::<String_>::new();
+        if !Object::ToString_Object_Handle(isolate, text).internal_To_T_const_80_722a3(&raw mut json_string) {
+            return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
         let flat = String_::Flatten_String__Handle(isolate, json_string, allocation_type::kYoung);
-        if String_::IsOneByteRepresentationUnderneath(flat.op_deref()) {
-            if !JsonParser_u8::CheckRawJson(isolate, flat) {
-                return MaybeDirectHandle_JSRawJson::new();
+        if String_::IsOneByteRepresentationUnderneath(flat.internal_op_deref_const_a21ff()) {
+            if !JsonParser::<u8>::internal_CheckRawJson_Isolate_ptr_Handle_String__8f84d(isolate, flat) {
+                return MaybeDirectHandle::<Self>::new();
             }
-        } else if !JsonParser_u16::CheckRawJson(isolate, flat) {
-            return MaybeDirectHandle_JSRawJson::new();
+        } else if !JsonParser::<u16>::internal_CheckRawJson_Isolate_ptr_Handle_String__236b9(isolate, flat) {
+            return MaybeDirectHandle::<Self>::new();
         }
-        let result = DirectHandle_JSObject::new_JSObject(Factory::NewJSObjectFromMap(
+        let result = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObjectFromMap(
             Isolate::factory(isolate),
-            DirectHandle_Map::new_Map(Isolate::js_raw_json_map(isolate)),
+            DirectHandle::<Map>::internal_new_T_674_f08ef(Isolate::js_raw_json_map(isolate)),
             allocation_type::kYoung,
-            MaybeDirectHandle_AllocationSite::new_NullMaybeHandleType(kNullMaybeHandle),
+            MaybeDirectHandle::<AllocationSite>::new_NullMaybeHandleType(kNullMaybeHandle),
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         JSObject::InObjectPropertyPutAtOffset(
-            result.op_arrow().op_arrow().op_arrow(),
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             size_of::<Self>() as i32,
-            Tagged_Object::new_TaggedImpl_1_usize(flat.op_deref().base.base),
+            Tagged_Object::new_TaggedImpl_1_usize(flat.internal_op_deref_const_a21ff().base.base),
             UPDATE_WRITE_BARRIER,
         );
         JSReceiver::SetIntegrityLevel(
             isolate,
-            DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(result),
+            DirectHandle::<JSReceiver>::new_T_669::<JSObject>(result),
             FROZEN,
             kThrowOnError,
         )
         .Check();
-        MaybeDirectHandle_JSRawJson::new_JSRawJson(Cast_JSRawJson_JSObject_DirectHandle(
+        MaybeDirectHandle::<Self>::new_T_259::<Self>(internal_Cast_T_SourceLocation_520_cef79::<JSObject, Self>(
             result,
             SourceLocation::CurrentIfDebug(),
         ))

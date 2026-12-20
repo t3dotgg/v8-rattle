@@ -4,12 +4,13 @@
 //
 // From test/unittests/heap/object-stats-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__hash_table::__Cr_op_ne_T_T_abc4b;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_e075};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::test_::unittests::copies::lib::__hash_table::op_ne___hash_const_iterator_5ee0_ref;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_3f97, unique_ptr_e075};
-use crate::test_::unittests::copies::lib::unordered_set::unordered_set_const_i8_ptr;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_set::unordered_set_const_i8_ptr;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -19,16 +20,16 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
 };
 
 pub unsafe fn Contains_const_i8_ptr(set: *const unordered_set_const_i8_ptr, needle: *const i8) -> bool {
-    op_ne___hash_const_iterator_5ee0_ref(
-        unordered_set_const_i8_ptr::find(set, &raw const needle),
-        unordered_set_const_i8_ptr::end(set),
+    __Cr_op_ne_T_T_abc4b::<*const i8, *const i8>(
+        unordered_set_const_i8_ptr::find_const(set, &raw const needle),
+        unordered_set_const_i8_ptr::__Cr_end_const_f7e45(set),
     )
 }
 
@@ -77,134 +78,239 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut virtual_types = unordered_set_const_i8_ptr::new();
         let _virtual_types = rt::guard(&raw mut virtual_types);
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"BYTECODE_HANDLER".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"FOR_TESTING".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"FOR_TESTING_JS".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"BUILTIN".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"REGEXP".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"WASM_FUNCTION".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"WASM_TO_CAPI_FUNCTION".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"WASM_TO_JS_FUNCTION".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"JS_TO_WASM_FUNCTION".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"C_WASM_ENTRY".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"INTERPRETED_FUNCTION".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"BASELINE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"MAGLEV".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"TURBOFAN_JS".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"WASM_STACK_ENTRY".as_ptr());
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"BYTECODE_HANDLER".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"FOR_TESTING".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"FOR_TESTING_JS".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"BUILTIN".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"REGEXP".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"WASM_FUNCTION".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"WASM_TO_CAPI_FUNCTION".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"WASM_TO_JS_FUNCTION".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"JS_TO_WASM_FUNCTION".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"C_WASM_ENTRY".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"INTERPRETED_FUNCTION".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"BASELINE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"MAGLEV".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"TURBOFAN_JS".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"WASM_STACK_ENTRY".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"ARRAY_BOILERPLATE_DESCRIPTION_ELEMENTS_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"ARRAY_DICTIONARY_ELEMENTS_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"ARRAY_ELEMENTS_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"BOILERPLATE_ELEMENTS_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"BOILERPLATE_PROPERTY_ARRAY_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"ARRAY_DICTIONARY_ELEMENTS_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"ARRAY_ELEMENTS_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"BOILERPLATE_ELEMENTS_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"BOILERPLATE_PROPERTY_ARRAY_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"BOILERPLATE_PROPERTY_DICTIONARY_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"BYTECODE_ARRAY_CONSTANT_POOL_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"BYTECODE_ARRAY_HANDLER_TABLE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"COW_ARRAY_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"DEOPTIMIZATION_DATA_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"DEPENDENT_CODE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"DEPRECATED_DESCRIPTOR_ARRAY_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"EMBEDDED_OBJECT_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"ENUM_KEYS_CACHE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"ENUM_INDICES_CACHE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"FEEDBACK_VECTOR_ENTRY_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"FEEDBACK_VECTOR_HEADER_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"FEEDBACK_VECTOR_SLOT_CALL_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"BYTECODE_ARRAY_CONSTANT_POOL_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"BYTECODE_ARRAY_HANDLER_TABLE_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"COW_ARRAY_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"DEOPTIMIZATION_DATA_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"DEPENDENT_CODE_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"DEPRECATED_DESCRIPTOR_ARRAY_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"EMBEDDED_OBJECT_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"ENUM_KEYS_CACHE_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"ENUM_INDICES_CACHE_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"FEEDBACK_VECTOR_ENTRY_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"FEEDBACK_VECTOR_HEADER_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"FEEDBACK_VECTOR_SLOT_CALL_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"FEEDBACK_VECTOR_SLOT_CALL_UNUSED_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"FEEDBACK_VECTOR_SLOT_ENUM_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"FEEDBACK_VECTOR_SLOT_LOAD_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"FEEDBACK_VECTOR_SLOT_ENUM_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"FEEDBACK_VECTOR_SLOT_LOAD_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"FEEDBACK_VECTOR_SLOT_LOAD_UNUSED_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"FEEDBACK_VECTOR_SLOT_OTHER_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"FEEDBACK_VECTOR_SLOT_STORE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"FEEDBACK_VECTOR_SLOT_OTHER_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"FEEDBACK_VECTOR_SLOT_STORE_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"FEEDBACK_VECTOR_SLOT_STORE_UNUSED_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"FUNCTION_TEMPLATE_INFO_ENTRIES_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"GLOBAL_ELEMENTS_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"GLOBAL_PROPERTIES_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"JS_ARRAY_BOILERPLATE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"JS_COLLECTION_TABLE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"JS_OBJECT_BOILERPLATE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"JS_UNCOMPILED_FUNCTION_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"MAP_ABANDONED_PROTOTYPE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"MAP_DEPRECATED_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"MAP_DICTIONARY_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"MAP_PROTOTYPE_DICTIONARY_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"MAP_PROTOTYPE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"MAP_STABLE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"NUMBER_STRING_CACHE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"OBJECT_DICTIONARY_ELEMENTS_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"OBJECT_ELEMENTS_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"OBJECT_PROPERTY_ARRAY_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"OBJECT_PROPERTY_DICTIONARY_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"OBJECT_TO_CODE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"OPTIMIZED_CODE_LITERALS_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"OTHER_CONTEXT_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"PROTOTYPE_DESCRIPTOR_ARRAY_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"PROTOTYPE_PROPERTY_ARRAY_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"PROTOTYPE_PROPERTY_DICTIONARY_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"PROTOTYPE_USERS_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"REGEXP_MULTIPLE_CACHE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"RELOC_INFO_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"RETAINED_MAPS_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"SCRIPT_LIST_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"SCRIPT_INFOS_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"GLOBAL_ELEMENTS_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"GLOBAL_PROPERTIES_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"JS_ARRAY_BOILERPLATE_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"JS_COLLECTION_TABLE_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"JS_OBJECT_BOILERPLATE_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"JS_UNCOMPILED_FUNCTION_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"MAP_ABANDONED_PROTOTYPE_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"MAP_DEPRECATED_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"MAP_DICTIONARY_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"MAP_PROTOTYPE_DICTIONARY_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"MAP_PROTOTYPE_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"MAP_STABLE_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"NUMBER_STRING_CACHE_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"OBJECT_DICTIONARY_ELEMENTS_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"OBJECT_ELEMENTS_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"OBJECT_PROPERTY_ARRAY_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"OBJECT_PROPERTY_DICTIONARY_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"OBJECT_TO_CODE_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"OPTIMIZED_CODE_LITERALS_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"OTHER_CONTEXT_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"PROTOTYPE_DESCRIPTOR_ARRAY_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"PROTOTYPE_PROPERTY_ARRAY_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"PROTOTYPE_PROPERTY_DICTIONARY_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"PROTOTYPE_USERS_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"REGEXP_MULTIPLE_CACHE_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"RELOC_INFO_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"RETAINED_MAPS_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"SCRIPT_LIST_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(&raw mut virtual_types, &mut c"SCRIPT_INFOS_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"SCRIPT_SOURCE_EXTERNAL_ONE_BYTE_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"SCRIPT_SOURCE_EXTERNAL_TWO_BYTE_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"SCRIPT_SOURCE_NON_EXTERNAL_ONE_BYTE_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"SCRIPT_SOURCE_NON_EXTERNAL_TWO_BYTE_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"SERIALIZED_OBJECTS_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"STRING_SPLIT_CACHE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"SERIALIZED_OBJECTS_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"STRING_SPLIT_CACHE_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"STRING_EXTERNAL_RESOURCE_ONE_BYTE_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"STRING_EXTERNAL_RESOURCE_TWO_BYTE_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"SOURCE_POSITION_TABLE_TYPE".as_ptr());
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"SOURCE_POSITION_TABLE_TYPE".as_ptr(),
+        );
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"UNCOMPILED_SHARED_FUNCTION_INFO_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"WASTED_DESCRIPTOR_ARRAY_DETAILS_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
             &raw mut virtual_types,
             &mut c"WASTED_DESCRIPTOR_ARRAY_VALUES_TYPE".as_ptr(),
         );
-        unordered_set_const_i8_ptr::insert(&raw mut virtual_types, &mut c"WEAK_NEW_SPACE_OBJECT_TO_CODE_TYPE".as_ptr());
+        unordered_set_const_i8_ptr::__Cr_insert_T_c8969(
+            &raw mut virtual_types,
+            &mut c"WEAK_NEW_SPACE_OBJECT_TO_CODE_TYPE".as_ptr(),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Contains_const_i8_ptr(
@@ -224,9 +330,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -263,9 +370,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -302,9 +410,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -341,9 +450,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -380,9 +490,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -420,9 +531,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -460,9 +572,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -499,9 +612,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -538,9 +652,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -577,9 +692,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -616,9 +732,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -655,9 +772,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -694,9 +812,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -733,9 +852,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -772,9 +892,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -811,9 +932,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_63.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -850,9 +972,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_67.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -889,9 +1012,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_71.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -928,9 +1052,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_75.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -967,9 +1092,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_79.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1006,9 +1132,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_83.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1045,9 +1172,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_87.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1084,9 +1212,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_91.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1123,9 +1252,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_95.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1162,9 +1292,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_99.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1201,9 +1332,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_103.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1240,9 +1372,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1279,9 +1412,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_111.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1318,9 +1452,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_115.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1357,9 +1492,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_119.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1396,9 +1532,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_123.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1435,9 +1572,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_127.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1474,9 +1612,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_131.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1513,9 +1652,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_135.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1552,9 +1692,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_139.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1591,9 +1732,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_143.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1630,9 +1772,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_147.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1669,9 +1812,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_151.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1708,9 +1852,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_155.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1747,9 +1892,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_159.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1786,9 +1932,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_163.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1825,9 +1972,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_167.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1864,9 +2012,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_171.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1903,9 +2052,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_175.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1942,9 +2092,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_179.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -1981,9 +2132,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_183.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2020,9 +2172,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_187.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2059,9 +2212,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_191.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2098,9 +2252,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_195.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2137,9 +2292,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_199.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2176,9 +2332,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_203.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2215,9 +2372,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_207.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2254,9 +2412,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_211.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2293,9 +2452,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_215.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2332,9 +2492,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_219.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2371,9 +2532,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_223.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2410,9 +2572,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_227.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2449,9 +2612,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_231.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2488,9 +2652,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_235.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2527,9 +2692,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_239.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2566,9 +2732,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_243.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2605,9 +2772,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_247.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2644,9 +2812,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_251.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2683,9 +2852,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_255.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2722,9 +2892,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_259.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2761,9 +2932,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_263.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2800,9 +2972,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_267.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2839,9 +3012,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_271.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2878,9 +3052,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_275.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2917,9 +3092,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_279.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2956,9 +3132,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_283.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -2995,9 +3172,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_287.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3035,9 +3213,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_291.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3074,9 +3253,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_295.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3114,9 +3294,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_299.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3153,9 +3334,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_303.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3192,9 +3374,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_307.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3231,9 +3414,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_311.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3270,9 +3454,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_315.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3309,9 +3494,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_319.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3348,9 +3534,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_323.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3387,9 +3574,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_327.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3426,9 +3614,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_331.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3465,9 +3654,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_335.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3504,9 +3694,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_339.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3543,9 +3734,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_343.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3582,9 +3774,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_347.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3621,9 +3814,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_351.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3660,9 +3854,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_355.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3699,9 +3894,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_359.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3738,9 +3934,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_363.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3777,9 +3974,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_367.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3816,9 +4014,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_371.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3855,9 +4054,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_375.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3894,9 +4094,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_379.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3933,9 +4134,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_383.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -3972,9 +4174,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_387.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4011,9 +4214,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_391.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4050,9 +4254,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_395.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4089,9 +4294,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_399.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4128,9 +4334,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_403.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4167,9 +4374,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_407.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4206,9 +4414,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_411.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4245,9 +4454,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_415.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4284,9 +4494,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_419.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4323,9 +4534,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_423.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4362,9 +4574,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_427.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4401,9 +4614,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_431.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4440,9 +4654,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_435.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4479,9 +4694,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_439.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4518,9 +4734,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_443.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4557,9 +4774,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_447.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4596,9 +4814,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_451.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4635,9 +4854,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_455.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4674,9 +4894,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_459.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4713,9 +4934,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_463.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4752,9 +4974,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_467.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4791,9 +5014,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_471.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4830,9 +5054,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_475.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4869,9 +5094,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_479.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4908,9 +5134,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_483.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4947,9 +5174,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_487.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -4986,9 +5214,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_491.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5025,9 +5254,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_495.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5064,9 +5294,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_499.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5103,9 +5334,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_503.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5142,9 +5374,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_507.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5181,9 +5414,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_511.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5220,9 +5454,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_515.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5259,9 +5494,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_519.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5298,9 +5534,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_523.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5337,9 +5574,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_527.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5376,9 +5614,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_531.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5415,9 +5654,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_535.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5454,9 +5694,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_539.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5493,9 +5734,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_543.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5532,9 +5774,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_547.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5571,9 +5814,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_551.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5610,9 +5854,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_555.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5649,9 +5894,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_559.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5688,9 +5934,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_563.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5727,9 +5974,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_567.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5766,9 +6014,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_571.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5805,9 +6054,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_575.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5844,9 +6094,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_579.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5883,9 +6134,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_583.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5922,9 +6174,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_587.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -5961,9 +6214,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_591.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6000,9 +6254,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_595.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6039,9 +6294,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_599.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6078,9 +6334,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_603.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6117,9 +6374,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_607.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6156,9 +6414,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_611.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6195,9 +6454,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_615.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6234,9 +6494,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_619.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6273,9 +6534,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_623.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6312,9 +6574,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_627.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6351,9 +6614,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_631.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6390,9 +6654,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_635.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6429,9 +6694,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_639.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6468,9 +6734,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_643.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6507,9 +6774,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_647.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6546,9 +6814,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_651.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6585,9 +6854,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_655.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6624,9 +6894,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_659.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6663,9 +6934,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_663.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6702,9 +6974,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_667.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6741,9 +7014,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_671.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6780,9 +7054,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_675.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6819,9 +7094,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_679.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6858,9 +7134,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_683.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6897,9 +7174,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_687.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6936,9 +7214,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_691.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -6975,9 +7254,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_695.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7014,9 +7294,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_699.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7053,9 +7334,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_703.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7092,9 +7374,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_707.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7131,9 +7414,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_711.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7170,9 +7454,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_715.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7209,9 +7494,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_719.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7248,9 +7534,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_723.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7287,9 +7574,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_727.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7326,9 +7614,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_731.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7365,9 +7654,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_735.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7404,9 +7694,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_739.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7443,9 +7734,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_743.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7482,9 +7774,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_747.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7521,9 +7814,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_751.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7560,9 +7854,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_755.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7599,9 +7894,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_759.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7638,9 +7934,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_763.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7677,9 +7974,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_767.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7716,9 +8014,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_771.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7755,9 +8054,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_775.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7794,9 +8094,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_779.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7833,9 +8134,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_783.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7872,9 +8174,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_787.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7911,9 +8214,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_791.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7950,9 +8254,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_795.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -7989,9 +8294,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_799.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8028,9 +8334,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_803.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8067,9 +8374,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_807.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8106,9 +8414,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_811.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8145,9 +8454,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_815.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8184,9 +8494,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_819.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8223,9 +8534,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_823.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8262,9 +8574,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_827.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8301,9 +8614,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_831.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8340,9 +8654,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_835.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8379,9 +8694,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_839.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8418,9 +8734,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_843.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8457,9 +8774,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_847.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8496,9 +8814,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_851.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8535,9 +8854,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_855.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8574,9 +8894,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_859.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8613,9 +8934,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_863.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8652,9 +8974,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_867.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8691,9 +9014,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_871.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8730,9 +9054,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_875.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8769,9 +9094,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_879.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8808,9 +9134,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_883.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8847,9 +9174,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_887.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8886,9 +9214,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_891.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8925,9 +9254,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_895.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -8964,9 +9294,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_899.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9003,9 +9334,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_903.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9042,9 +9374,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_907.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9081,9 +9414,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_911.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9120,9 +9454,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_915.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9159,9 +9494,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_919.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9198,9 +9534,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_923.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9237,9 +9574,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_927.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9276,9 +9614,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_931.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9315,9 +9654,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_935.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9354,9 +9694,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_939.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9393,9 +9734,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_943.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9432,9 +9774,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_947.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9471,9 +9814,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_951.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9510,9 +9854,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_955.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9549,9 +9894,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_959.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9588,9 +9934,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_963.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9627,9 +9974,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_967.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9666,9 +10014,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_971.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9705,9 +10054,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_975.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9744,9 +10094,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_979.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9783,9 +10134,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_983.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9822,9 +10174,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_987.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9861,9 +10214,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_991.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9900,9 +10254,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_995.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9939,9 +10294,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_999.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -9978,9 +10334,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1003.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10017,9 +10374,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1007.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10056,9 +10414,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1011.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10095,9 +10454,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1015.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10134,9 +10494,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1019.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10173,9 +10534,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1023.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10212,9 +10574,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1027.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10251,9 +10614,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1031.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10290,9 +10654,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1035.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10329,9 +10694,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1039.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10368,9 +10734,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1043.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10407,9 +10774,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1047.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10446,9 +10814,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1051.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10485,9 +10854,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1055.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10524,9 +10894,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1059.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10563,9 +10934,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1063.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10602,9 +10974,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1067.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10641,9 +11014,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1071.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10680,9 +11054,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1075.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10719,9 +11094,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1079.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10758,9 +11134,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1083.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10797,9 +11174,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1087.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10836,9 +11214,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1091.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10875,9 +11254,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1095.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10914,9 +11294,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1099.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10953,9 +11334,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1103.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -10992,9 +11374,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11031,9 +11414,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1111.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11070,9 +11454,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1115.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11109,9 +11494,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1119.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11148,9 +11534,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1123.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11187,9 +11574,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1127.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11226,9 +11614,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1131.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11265,9 +11654,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1135.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11304,9 +11694,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1139.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11343,9 +11734,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1143.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11382,9 +11774,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1147.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11421,9 +11814,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1151.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11460,9 +11854,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1155.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11499,9 +11894,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1159.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11538,9 +11934,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1163.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11577,9 +11974,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1167.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11616,9 +12014,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1171.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11655,9 +12054,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1175.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11694,9 +12094,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1179.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11733,9 +12134,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1183.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11772,9 +12174,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1187.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11811,9 +12214,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1191.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11850,9 +12254,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1195.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11889,9 +12294,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1199.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11928,9 +12334,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1203.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -11967,9 +12374,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1207.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -12006,9 +12414,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1211.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -12045,9 +12454,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1215.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -12084,9 +12494,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1219.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -12123,9 +12534,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1223.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -12162,9 +12574,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1227.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -12201,9 +12614,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1231.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -12240,9 +12654,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1235.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -12279,9 +12694,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1239.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -12318,9 +12734,10 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                     AssertHelper::ctor_string_view(
                         t_1243.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -12344,47 +12761,50 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
 pub static ObjectStats_NoClashWithInstanceTypes_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_ObjectStats_NoClashWithInstanceTypes_Test_test_info_() {
-    *ObjectStats_NoClashWithInstanceTypes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e075);
-        string::ctor_0(t_1.p(), c"ObjectStats".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"NoClashWithInstanceTypes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *ObjectStats_NoClashWithInstanceTypes_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_e075);
+            string::ctor_0(t_1.p(), c"ObjectStats".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"NoClashWithInstanceTypes".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        25,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                     25,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
-                25,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
-                25,
-            ),
-            unique_ptr_e075::release({
-                *t_4.p() = make_unique_3f97();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
+                    25,
+                ),
+                unique_ptr_e075::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectStats_NoClashWithInstanceTypes_Test>>(
+                        TestFactoryImpl::<ObjectStats_NoClashWithInstanceTypes_Test>::internal_new_bfba1(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl ObjectStats_NoClashWithInstanceTypes_Test {

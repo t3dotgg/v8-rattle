@@ -14,29 +14,25 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/btree.h
 
-use crate::lib::__iterator::next::next_cc47;
-use crate::lib::__type_traits::integral_constant::false_type;
-use crate::lib::__type_traits::is_convertible::is_convertible_bool_weak_ordering;
+use crate::lib::__functional::operations::__Cr_less_755af;
+use crate::lib::__memory::allocator::allocator_pair_const_u32_SmallVector_u8_8;
+use crate::lib::__type_traits::integral_constant::integral_constant;
+use crate::lib::__utility::pair::pair;
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::third_party::abseil_cpp::absl::base::internal::hardening::{
-    HardeningAssert, HardeningAssertGE_i32_i32, HardeningAssertLT_i32_i32, HardeningAssertNonNull_6a61,
-    HardeningAssertNonNull_8208,
+use crate::lib::third_party::abseil_cpp::absl::base::internal::hardening::HardeningAssert;
+use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
+use crate::src::base::small_vector::SmallVector_u8_8;
+use crate::src::copies::lib::__iterator::next::next_cc47;
+use crate::src::copies::lib::third_party::abseil_cpp::absl::base::internal::hardening::{
+    HardeningAssertGE_i32_i32, HardeningAssertLT_i32_i32, HardeningAssertNonNull_6a61, HardeningAssertNonNull_8208,
 };
-use crate::lib::tuple::tuple;
-use crate::src::copies::lib::__functional::operations::less_u32;
-use crate::src::copies::lib::__memory::allocator::allocator_pair_const_u32_SmallVector_u8_8;
-use crate::src::copies::lib::__utility::pair::{
-    pair_4c4b, pair_c891, pair_const_u32_SmallVector_u8_8, pair_f35a, pair_usize_158c,
-};
-use crate::src::copies::lib::tuple::{__Cr_tuple_u32_ref_08377, __Cr_tuple_u32_ref_e6c8d};
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::common_policy_traits::common_policy_traits_e33d;
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::compressed_tuple::CompressedTuple_checked_compare_acec;
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    Allocate_8_1248, Deallocate_8_67bd, SanitizerPoisonObject_1e10, SanitizerPoisonObject_ba12,
-    SanitizerUnpoisonObject_9779, SanitizerUnpoisonObject_99c2, map_slot_type_u32_SmallVector_u8_8,
-};
 use crate::third_party::abseil_cpp::absl::container::btree_map::map_params_impl_u32_SmallVector_u8_8;
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::SanitizerPoisonMemoryRegion;
+use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::common_policy_traits_e33d;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    AlignedType, Allocate, Deallocate, SanitizerPoisonMemoryRegion, SanitizerPoisonObject, SanitizerUnpoisonObject,
+    map_slot_type,
+};
 use crate::third_party::abseil_cpp::absl::container::internal::layout::{
     LayoutWithStaticSizes_6dc5, LayoutWithStaticSizes_8726,
 };
@@ -53,10 +49,10 @@ pub struct checked_compare_base_less_u32_1 {
 
 impl checked_compare_base_less_u32_1 {
     #[inline]
-    pub unsafe fn new(c: less_u32) -> Self { Self { _empty: 0 } }
+    pub unsafe fn new(c: __Cr_less_755af<u32>) -> Self { Self { _empty: 0 } }
 
     #[inline]
-    pub unsafe fn comp(this: *const Self) -> *const less_u32 { this as *const less_u32 }
+    pub unsafe fn comp(this: *const Self) -> *const __Cr_less_755af<u32> { this as *const __Cr_less_755af<u32> }
 }
 
 // Inherit from checked_compare_base to support function pointers and also
@@ -74,7 +70,7 @@ pub struct key_compare_adapter_less_u32_u32_checked_compare {
 
 impl key_compare_adapter_less_u32_u32_checked_compare {
     #[inline]
-    pub unsafe fn new(cmp: less_u32) -> Self {
+    pub unsafe fn new(cmp: __Cr_less_755af<u32>) -> Self {
         let this = Self { _empty: 0 };
         _ = checked_compare_base_less_u32_1::new(cmp);
         this
@@ -82,8 +78,8 @@ impl key_compare_adapter_less_u32_u32_checked_compare {
 
     #[inline]
     pub unsafe fn call_u32_u32_0(this: *const Self, lhs: u32, rhs: u32) -> bool {
-        let lhs_comp_rhs: bool =
-            (*checked_compare_base_less_u32_1::comp(this as *const checked_compare_base_less_u32_1)).call(lhs, rhs);
+        let lhs_comp_rhs = (*checked_compare_base_less_u32_1::comp(this as *const checked_compare_base_less_u32_1))
+            .call_u32_ref(lhs, rhs);
         lhs_comp_rhs
     }
 }
@@ -139,33 +135,24 @@ pub mod match_kind {
 // useful information.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SearchResult_717f {
-    pub value: btree_iterator_d9da,
+pub struct SearchResult<V> {
+    pub value: V,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SearchResult_usize_0 {
-    pub value: usize,
-}
-
-impl SearchResult_usize_0 {
+impl SearchResult<usize> {
     #[inline]
     pub unsafe fn new(v: usize) -> Self { Self { value: v } }
 }
 
-impl SearchResult_717f {
+impl SearchResult<btree_iterator_d9da> {
     #[inline]
-    pub unsafe fn new(v: btree_iterator_d9da, p2: MatchKind) -> Self { Self { value: v } }
+    pub unsafe fn new_btree_iterator_d9da(v: btree_iterator_d9da, p2: MatchKind) -> Self { Self { value: v } }
 
     #[inline]
     pub unsafe fn HasMatch() -> bool { false }
-
-    #[inline]
-    pub unsafe fn IsEq() -> bool { false }
 }
 
-impl SearchResult_usize_0 {
+impl<V: Copy> SearchResult<V> {
     #[inline]
     pub unsafe fn IsEq() -> bool { false }
 }
@@ -199,17 +186,19 @@ impl btree_node_c0b6 {
     // Leaves can have less than kNodeSlots values.
     #[inline]
     pub unsafe fn LeafLayout(slot_count: usize) -> LayoutWithStaticSizes_6dc5 {
-        LayoutWithStaticSizes_6dc5::new(slot_count, 0)
+        LayoutWithStaticSizes_6dc5::new_usize(slot_count, 0)
     }
 
     #[inline]
     pub unsafe fn InternalLayout() -> LayoutWithStaticSizes_8726 { LayoutWithStaticSizes_8726::new() }
 
     #[inline]
-    pub unsafe fn LeafSize(slot_count: usize) -> usize { Self::LeafLayout(slot_count).base.AllocSize() }
+    pub unsafe fn LeafSize(slot_count: usize) -> usize {
+        Self::LeafLayout(slot_count).base.internal_layout_AllocSize_const_4f856()
+    }
 
     #[inline]
-    pub unsafe fn InternalSize() -> usize { Self::InternalLayout().base.AllocSize() }
+    pub unsafe fn InternalSize() -> usize { Self::InternalLayout().base.internal_layout_AllocSize_const_0b01e() }
 
     // N is the index of the type in the Layout definition.
     // ElementType<N> is the Nth type in the Layout definition.
@@ -225,7 +214,7 @@ impl btree_node_c0b6 {
     pub unsafe fn GetField_2(this: *mut Self) -> *mut u8 { Self::InternalLayout().base.Pointer_2_i8(this as *mut i8) }
 
     #[inline]
-    pub unsafe fn GetField_3(this: *mut Self) -> *mut map_slot_type_u32_SmallVector_u8_8 {
+    pub unsafe fn GetField_3(this: *mut Self) -> *mut map_slot_type<u32, SmallVector_u8_8> {
         Self::InternalLayout().base.Pointer_3_i8(this as *mut i8)
     }
 
@@ -250,7 +239,7 @@ impl btree_node_c0b6 {
     }
 
     #[inline]
-    pub unsafe fn GetField_3_const(this: *const Self) -> *const map_slot_type_u32_SmallVector_u8_8 {
+    pub unsafe fn GetField_3_const(this: *const Self) -> *const map_slot_type<u32, SmallVector_u8_8> {
         Self::InternalLayout().base.Pointer_3_const_i8(this as *const i8)
     }
 
@@ -266,22 +255,22 @@ impl btree_node_c0b6 {
     pub unsafe fn mutable_finish(this: *mut Self) -> *mut u8 { Self::GetField_2(this).add(2) }
 
     #[inline]
-    pub unsafe fn slot(this: *mut Self, i: usize) -> *mut map_slot_type_u32_SmallVector_u8_8 {
+    pub unsafe fn slot(this: *mut Self, i: usize) -> *mut map_slot_type<u32, SmallVector_u8_8> {
         Self::GetField_3(this).add(i)
     }
 
     #[inline]
-    pub unsafe fn start_slot(this: *mut Self) -> *mut map_slot_type_u32_SmallVector_u8_8 {
+    pub unsafe fn start_slot(this: *mut Self) -> *mut map_slot_type<u32, SmallVector_u8_8> {
         Self::slot(this, Self::start(this) as usize)
     }
 
     #[inline]
-    pub unsafe fn finish_slot(this: *mut Self) -> *mut map_slot_type_u32_SmallVector_u8_8 {
+    pub unsafe fn finish_slot(this: *mut Self) -> *mut map_slot_type<u32, SmallVector_u8_8> {
         Self::slot(this, Self::finish(this) as usize)
     }
 
     #[inline]
-    pub unsafe fn slot_const(this: *const Self, i: usize) -> *const map_slot_type_u32_SmallVector_u8_8 {
+    pub unsafe fn slot_const(this: *const Self, i: usize) -> *const map_slot_type<u32, SmallVector_u8_8> {
         Self::GetField_3_const(this).add(i)
     }
 
@@ -393,12 +382,12 @@ impl btree_node_c0b6 {
     }
 
     #[inline]
-    pub unsafe fn value(this: *mut Self, i: usize) -> *mut pair_const_u32_SmallVector_u8_8 {
+    pub unsafe fn value(this: *mut Self, i: usize) -> *mut pair<u32, SmallVector_u8_8> {
         common_policy_traits_e33d::element_5a2f(Self::slot(this, i))
     }
 
     #[inline]
-    pub unsafe fn value_const(this: *const Self, i: usize) -> *const pair_const_u32_SmallVector_u8_8 {
+    pub unsafe fn value_const(this: *const Self, i: usize) -> *const pair<u32, SmallVector_u8_8> {
         common_policy_traits_e33d::element_a8e9(Self::slot_const(this, i))
     }
 
@@ -413,11 +402,13 @@ impl btree_node_c0b6 {
     pub unsafe fn mutable_child(this: *mut Self, i: u8) -> *mut *mut Self { Self::GetField_4(this).offset(i as isize) }
 
     #[inline]
-    pub unsafe fn clear_child(this: *mut Self, i: u8) { SanitizerPoisonObject_1e10(Self::mutable_child(this, i)); }
+    pub unsafe fn clear_child(this: *mut Self, i: u8) {
+        SanitizerPoisonObject::<*mut Self>(Self::mutable_child(this, i));
+    }
 
     #[inline]
     pub unsafe fn set_child_noupdate_position(this: *mut Self, i: u8, c: *mut Self) {
-        SanitizerUnpoisonObject_9779(Self::mutable_child(this, i));
+        SanitizerUnpoisonObject::<*mut Self>(Self::mutable_child(this, i));
         *Self::mutable_child(this, i) = c;
     }
 
@@ -439,7 +430,7 @@ impl btree_node_c0b6 {
         this: *const Self,
         k: *const u32,
         comp: *const key_compare_adapter_less_u32_u32_checked_compare,
-    ) -> SearchResult_usize_0 {
+    ) -> SearchResult<usize> {
         Self::linear_search_u32_checked_compare(this, k, comp)
     }
 
@@ -459,15 +450,14 @@ impl btree_node_c0b6 {
         this: *const Self,
         k: *const u32,
         comp: *const key_compare_adapter_less_u32_u32_checked_compare,
-    ) -> SearchResult_usize_0 {
+    ) -> SearchResult<usize> {
         Self::linear_search_impl_u32_checked_compare(
             this,
             k,
             Self::start(this) as usize,
             Self::finish(this) as usize,
             comp,
-            *(&mut rt::zeroed!(is_convertible_bool_weak_ordering) as *mut is_convertible_bool_weak_ordering
-                as *mut false_type),
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
         )
     }
 
@@ -476,15 +466,14 @@ impl btree_node_c0b6 {
         this: *const Self,
         k: *const u32,
         comp: *const upper_bound_adapter_checked_compare,
-    ) -> SearchResult_usize_0 {
+    ) -> SearchResult<usize> {
         Self::linear_search_impl_u32_6c6d(
             this,
             k,
             Self::start(this) as usize,
             Self::finish(this) as usize,
             comp,
-            *(&mut rt::zeroed!(is_convertible_bool_weak_ordering) as *mut is_convertible_bool_weak_ordering
-                as *mut false_type),
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
         )
     }
 
@@ -497,15 +486,15 @@ impl btree_node_c0b6 {
         mut s: usize,
         e: usize,
         comp: *const key_compare_adapter_less_u32_u32_checked_compare,
-        p5: false_type,
-    ) -> SearchResult_usize_0 {
+        p5: integral_constant<bool>,
+    ) -> SearchResult<usize> {
         while s < e {
             if !key_compare_adapter_less_u32_u32_checked_compare::call_u32_u32_0(comp, *Self::key(this, s), *k) {
                 break;
             }
             s = s.wrapping_add(1);
         }
-        SearchResult_usize_0::new(s)
+        SearchResult::<usize>::new(s)
     }
 
     #[inline]
@@ -515,15 +504,15 @@ impl btree_node_c0b6 {
         mut s: usize,
         e: usize,
         comp: *const upper_bound_adapter_checked_compare,
-        p5: false_type,
-    ) -> SearchResult_usize_0 {
+        p5: integral_constant<bool>,
+    ) -> SearchResult<usize> {
         while s < e {
             if !upper_bound_adapter_checked_compare::call_u32_u32(comp, *Self::key(this, s), *k) {
                 break;
             }
             s = s.wrapping_add(1);
         }
-        SearchResult_usize_0::new(s)
+        SearchResult::<usize>::new(s)
     }
 
     // Node allocation/deletion routines.
@@ -537,7 +526,7 @@ impl btree_node_c0b6 {
         Self::set_max_count(this, max_count);
         SanitizerPoisonMemoryRegion(
             Self::start_slot(this) as *const rt::c_void,
-            (max_count as usize).wrapping_mul(size_of::<map_slot_type_u32_SmallVector_u8_8>()),
+            (max_count as usize).wrapping_mul(size_of::<map_slot_type<u32, SmallVector_u8_8>>()),
         );
     }
 
@@ -555,7 +544,11 @@ impl btree_node_c0b6 {
 
     #[inline]
     pub unsafe fn deallocate(size: usize, node: *mut Self, alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8) {
-        Deallocate_8_67bd(alloc_, node as *mut rt::c_void, size);
+        Deallocate::<pair<u32, SmallVector_u8_8>, AlignedType<8, *mut rt::c_void>>(
+            alloc_,
+            node as *mut rt::c_void,
+            size,
+        );
     }
 
     #[inline]
@@ -563,10 +556,10 @@ impl btree_node_c0b6 {
         this: *mut Self,
         i: u8,
         alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
-        args: *mut *mut map_slot_type_u32_SmallVector_u8_8,
+        args: *mut *mut map_slot_type<u32, SmallVector_u8_8>,
     ) {
         Self::next_generation(this);
-        SanitizerUnpoisonObject_99c2(Self::slot(this, i as usize));
+        SanitizerUnpoisonObject::<map_slot_type<u32, SmallVector_u8_8>>(Self::slot(this, i as usize));
         common_policy_traits_e33d::construct_f71a(alloc_, Self::slot(this, i as usize), *args);
     }
 
@@ -576,11 +569,11 @@ impl btree_node_c0b6 {
         i: u8,
         alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
         args: *const piecewise_construct_t,
-        args_4: *mut __Cr_tuple_u32_ref_08377,
-        args_5: *mut tuple,
+        args_4: *mut __Cr_tuple_39ed7<*const u32>,
+        args_5: *mut __Cr_tuple_ae173,
     ) {
         Self::next_generation(this);
-        SanitizerUnpoisonObject_99c2(Self::slot(this, i as usize));
+        SanitizerUnpoisonObject::<map_slot_type<u32, SmallVector_u8_8>>(Self::slot(this, i as usize));
         common_policy_traits_e33d::construct_109f(alloc_, Self::slot(this, i as usize), args, args_4, args_5);
     }
 
@@ -590,11 +583,11 @@ impl btree_node_c0b6 {
         i: u8,
         alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
         args: *const piecewise_construct_t,
-        args_4: *mut __Cr_tuple_u32_ref_e6c8d,
-        args_5: *mut tuple,
+        args_4: *mut __Cr_tuple_39ed7<*mut u32>,
+        args_5: *mut __Cr_tuple_ae173,
     ) {
         Self::next_generation(this);
-        SanitizerUnpoisonObject_99c2(Self::slot(this, i as usize));
+        SanitizerUnpoisonObject::<map_slot_type<u32, SmallVector_u8_8>>(Self::slot(this, i as usize));
         common_policy_traits_e33d::construct_efd3(alloc_, Self::slot(this, i as usize), args, args_4, args_5);
     }
 
@@ -602,7 +595,7 @@ impl btree_node_c0b6 {
     pub unsafe fn value_destroy(this: *mut Self, i: u8, alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8) {
         Self::next_generation(this);
         common_policy_traits_e33d::destroy_af13(alloc_, Self::slot(this, i as usize));
-        SanitizerPoisonObject_ba12(Self::slot(this, i as usize));
+        SanitizerPoisonObject::<map_slot_type<u32, SmallVector_u8_8>>(Self::slot(this, i as usize));
     }
 
     #[inline]
@@ -623,8 +616,8 @@ impl btree_node_c0b6 {
 
     #[inline]
     pub unsafe fn transfer(
-        dest: *mut map_slot_type_u32_SmallVector_u8_8,
-        src: *mut map_slot_type_u32_SmallVector_u8_8,
+        dest: *mut map_slot_type<u32, SmallVector_u8_8>,
+        src: *mut map_slot_type<u32, SmallVector_u8_8>,
         alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
     ) {
         common_policy_traits_e33d::transfer_834a(alloc_, dest, src);
@@ -656,7 +649,7 @@ impl btree_node_c0b6 {
     ) {
         Self::next_generation(this);
         let mut src = Self::slot(src_node, src_i);
-        let end: *mut map_slot_type_u32_SmallVector_u8_8 = src.add(n);
+        let end = src.add(n);
         let mut dest = Self::slot(this, dest_i);
         while src != end {
             Self::transfer(dest, src, alloc_);
@@ -678,7 +671,7 @@ impl btree_node_c0b6 {
     ) {
         Self::next_generation(this);
         let mut src = Self::slot(src_node, src_i.wrapping_add(n));
-        let end: *mut map_slot_type_u32_SmallVector_u8_8 = src.offset((n as isize).wrapping_neg());
+        let end = src.offset((n as isize).wrapping_neg());
         let mut dest = Self::slot(this, dest_i.wrapping_add(n));
         while src != end {
             // If we modified the loop index calculations above to avoid the -1s here,
@@ -691,515 +684,13 @@ impl btree_node_c0b6 {
             dest = dest.sub(1);
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct btree_iterator_generation_info_disabled {
-    pub _empty: u8,
-}
-
-impl btree_iterator_generation_info_disabled {
-    #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { _empty: 0 } }
-
-    #[inline]
-    pub unsafe fn generation() -> u32 { 0 }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct btree_iterator_d9da {
-    // The node in the tree the iterator is pointing at.
-    pub node_: *mut btree_node_c0b6,
-    // The position within the node of the tree the iterator is pointing at.
-    // NOTE: this is an int rather than a field_type because iterators can point
-    // to invalid positions (such as -1) in certain circumstances.
-    pub position_: i32,
-}
-
-impl btree_iterator_d9da {
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).node_ = (*p1).node_;
-        (*this).position_ = (*p1).position_;
-        this
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct btree_iterator_d441 {
-    // The node in the tree the iterator is pointing at.
-    pub node_: *const btree_node_c0b6,
-    // The position within the node of the tree the iterator is pointing at.
-    // NOTE: this is an int rather than a field_type because iterators can point
-    // to invalid positions (such as -1) in certain circumstances.
-    pub position_: i32,
-}
-
-impl btree_iterator_d441 {
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).node_ = (*p1).node_;
-        (*this).position_ = (*p1).position_;
-        this
-    }
-}
-
-impl btree_iterator_d9da {
-    #[inline]
-    pub unsafe fn new(n: *mut btree_node_c0b6) -> Self { Self::new_i32(n, btree_node_c0b6::start(n) as i32) }
-}
-
-impl btree_iterator_d441 {
-    #[inline]
-    pub unsafe fn new(n: *const btree_node_c0b6) -> Self { Self::new_i32(n, btree_node_c0b6::start(n) as i32) }
-}
-
-impl btree_iterator_d9da {
-    #[inline]
-    pub unsafe fn new_i32(n: *mut btree_node_c0b6, p: i32) -> Self {
-        _ = btree_iterator_generation_info_disabled::new(if !n.is_null() {
-            btree_node_c0b6::generation(n)
-        } else {
-            !0
-        });
-        Self { node_: n, position_: p }
-    }
-}
-
-impl btree_iterator_d441 {
-    #[inline]
-    pub unsafe fn new_i32(n: *const btree_node_c0b6, p: i32) -> Self {
-        _ = btree_iterator_generation_info_disabled::new(if !n.is_null() {
-            btree_node_c0b6::generation(n)
-        } else {
-            !0
-        });
-        Self { node_: n, position_: p }
-    }
-
-    // NOTE: this SFINAE allows for implicit conversions from iterator to
-    // const_iterator, but it specifically avoids hiding the copy constructor so
-    // that the trivial one will be used when possible.
-    #[inline]
-    pub unsafe fn new_a783(other: btree_iterator_d9da) -> Self {
-        Self { node_: other.node_, position_: other.position_ }
-    }
-}
-
-impl btree_iterator_d9da {
-    #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.Equals(btree_iterator_d441::new_a783(other)) }
-
-    #[inline]
-    pub unsafe fn op_ne(self, other: btree_iterator_d441) -> bool { !self.Equals(other) }
-}
-
-impl btree_iterator_d441 {
-    #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { !self.Equals(other) }
-}
-
-impl btree_iterator_d9da {
-    // Returns n such that n calls to ++other yields *this.
-    // Precondition: n exists.
-    #[inline]
-    pub unsafe fn op_sub(self, other: btree_iterator_d441) -> isize {
-        if self.node_ as *const btree_node_c0b6 == other.node_ {
-            if btree_node_c0b6::is_leaf(self.node_) {
-                return self.position_.wrapping_sub(other.position_) as isize;
-            }
-            if self.position_ == other.position_ {
-                return 0;
-            }
-        }
-        self.distance_slow(other)
-    }
-}
-
-impl btree_iterator_d441 {
-    #[inline]
-    pub unsafe fn op_sub(self, other: Self) -> isize {
-        if self.node_ == other.node_ {
-            if btree_node_c0b6::is_leaf(self.node_) {
-                return self.position_.wrapping_sub(other.position_) as isize;
-            }
-            if self.position_ == other.position_ {
-                return 0;
-            }
-        }
-        self.distance_slow(other)
-    }
-}
-
-impl btree_iterator_d9da {
-    // Accessors for the key/value the iterator is pointing at.
-    #[inline]
-    pub unsafe fn op_deref(self) -> *mut pair_const_u32_SmallVector_u8_8 {
-        HardeningAssertNonNull_8208(self.node_);
-        HardeningAssertGE_i32_i32(self.position_, btree_node_c0b6::start(self.node_) as i32);
-        if self.position_ >= btree_node_c0b6::finish(self.node_) as i32 {
-            // If this assertion fails, we have tried to dereference an end()
-            // iterator.
-            HardeningAssert(!self.IsEndIterator());
-            HardeningAssertLT_i32_i32(self.position_, btree_node_c0b6::finish(self.node_) as i32);
-        }
-        btree_node_c0b6::value(self.node_, self.position_ as u8 as usize)
-    }
-}
-
-impl btree_iterator_d441 {
-    #[inline]
-    pub unsafe fn op_deref(self) -> *const pair_const_u32_SmallVector_u8_8 {
-        HardeningAssertNonNull_6a61(self.node_);
-        HardeningAssertGE_i32_i32(self.position_, btree_node_c0b6::start(self.node_) as i32);
-        if self.position_ >= btree_node_c0b6::finish(self.node_) as i32 {
-            // If this assertion fails, we have tried to dereference an end()
-            // iterator.
-            HardeningAssert(!self.IsEndIterator());
-            HardeningAssertLT_i32_i32(self.position_, btree_node_c0b6::finish(self.node_) as i32);
-        }
-        btree_node_c0b6::value_const(self.node_, self.position_ as u8 as usize)
-    }
-}
-
-impl btree_iterator_d9da {
-    #[inline]
-    pub unsafe fn op_arrow(self) -> *mut pair_const_u32_SmallVector_u8_8 { self.op_deref() }
-
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        Self::increment(this);
-        this
-    }
-}
-
-impl btree_iterator_d441 {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        Self::increment(this);
-        this
-    }
-}
-
-impl btree_iterator_d9da {
-    #[inline]
-    pub unsafe fn op_dec(this: *mut Self) -> *mut Self {
-        Self::decrement(this);
-        this
-    }
-
-    // This SFINAE allows explicit conversions from const_iterator to
-    // iterator, but also avoids hiding the copy constructor.
-    // NOTE: the const_cast is safe because this constructor is only called by
-    // non-const methods and the container owns the nodes.
-    #[inline]
-    pub unsafe fn new_9a67(other: btree_iterator_d441) -> Self {
-        _ = btree_iterator_generation_info_disabled::new(btree_iterator_generation_info_disabled::generation());
-        Self { node_: other.node_ as *mut btree_node_c0b6, position_: other.position_ }
-    }
-
-    #[inline]
-    pub unsafe fn Equals(self, other: btree_iterator_d441) -> bool {
-        HardeningAssert(
-            ((self.node_.is_null() && other.node_.is_null()) || (!self.node_.is_null() && !other.node_.is_null()))
-                && !c"Comparing default-constructed iterator with non-default-constructed iterator.".as_ptr().is_null(),
-        );
-        self.node_ as *const btree_node_c0b6 == other.node_ && self.position_ == other.position_
-    }
-}
-
-impl btree_iterator_d441 {
-    #[inline]
-    pub unsafe fn Equals(self, other: Self) -> bool {
-        HardeningAssert(
-            ((self.node_.is_null() && other.node_.is_null()) || (!self.node_.is_null() && !other.node_.is_null()))
-                && !c"Comparing default-constructed iterator with non-default-constructed iterator.".as_ptr().is_null(),
-        );
-        self.node_ == other.node_ && self.position_ == other.position_
-    }
-}
-
-impl btree_iterator_d9da {
-    #[inline]
-    pub unsafe fn IsEndIterator(self) -> bool {
-        if self.position_ != btree_node_c0b6::finish(self.node_) as i32 {
-            return false;
-        }
-        let mut node = self.node_;
-        while !btree_node_c0b6::is_root(node) {
-            if btree_node_c0b6::position(node) != btree_node_c0b6::finish(btree_node_c0b6::parent(node)) {
-                return false;
-            }
-            node = btree_node_c0b6::parent(node);
-        }
-        true
-    }
-}
-
-impl btree_iterator_d441 {
-    #[inline]
-    pub unsafe fn IsEndIterator(self) -> bool {
-        if self.position_ != btree_node_c0b6::finish(self.node_) as i32 {
-            return false;
-        }
-        let mut node = self.node_;
-        while !btree_node_c0b6::is_root(node) {
-            if btree_node_c0b6::position(node) != btree_node_c0b6::finish(btree_node_c0b6::parent(node)) {
-                return false;
-            }
-            node = btree_node_c0b6::parent(node);
-        }
-        true
-    }
-}
-
-impl btree_iterator_d9da {
-    // Increment/decrement the iterator.
-    #[inline]
-    pub unsafe fn increment(this: *mut Self) {
-        if btree_node_c0b6::is_leaf((*this).node_) && {
-            (*this).position_ = (*this).position_.wrapping_add(1);
-            (*this).position_
-        } < btree_node_c0b6::finish((*this).node_) as i32
-        {
-            return;
-        }
-        Self::increment_slow(this);
-    }
-}
-
-impl btree_iterator_d441 {
-    #[inline]
-    pub unsafe fn increment(this: *mut Self) {
-        if btree_node_c0b6::is_leaf((*this).node_) && {
-            (*this).position_ = (*this).position_.wrapping_add(1);
-            (*this).position_
-        } < btree_node_c0b6::finish((*this).node_) as i32
-        {
-            return;
-        }
-        Self::increment_slow(this);
-    }
-}
-
-impl btree_iterator_d9da {
-    #[inline]
-    pub unsafe fn decrement(this: *mut Self) {
-        if btree_node_c0b6::is_leaf((*this).node_) && {
-            (*this).position_ = (*this).position_.wrapping_sub(1);
-            (*this).position_
-        } >= btree_node_c0b6::start((*this).node_) as i32
-        {
-            return;
-        }
-        Self::decrement_slow(this);
-    }
-
-    #[inline]
-    pub unsafe fn key(self) -> *const u32 { btree_node_c0b6::key(self.node_, self.position_ as usize) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct btree_9e70 {
-    pub root_: *mut btree_node_c0b6,
-    // A pointer to the rightmost node. Note that the leftmost node is stored as
-    // the root's parent. We use compressed tuple in order to save space because
-    // key_compare and allocator_type are usually empty.
-    pub rightmost_: CompressedTuple_checked_compare_acec,
-    // Number of values.
-    pub size_: usize,
-}
-
-// We use a static empty node for the root/leftmost/rightmost of empty btrees
-// in order to avoid branching in begin()/end().
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct btree_9e70_EmptyNodeType {
-    pub parent: *mut btree_node_c0b6,
-    pub position: u8,
-    pub start: u8,
-    pub finish: u8,
-    // max_count must be != kInternalNodeMaxCount (so that this node is regarded
-    // as a leaf node). max_count() is never called when the tree is empty.
-    pub max_count: u8,
-}
-
-impl btree_9e70 {
-    #[inline]
-    pub unsafe fn EmptyNode() -> *mut btree_node_c0b6 { btree_9e70_EmptyNode_empty_node.p() as *mut btree_node_c0b6 }
-}
-
-pub static btree_9e70_EmptyNode_empty_node: rt::Const<btree_9e70_EmptyNodeType> =
-    rt::Const::new(btree_9e70_EmptyNodeType {
-        parent: btree_9e70_EmptyNode_empty_node.p() as *mut btree_node_c0b6,
-        position: 0,
-        start: 0,
-        finish: 0,
-        max_count: 1,
-    });
-
-pub type btree_9e70_Enum = u32;
-impl btree_9e70 {
-    pub const kNodeSlots: btree_9e70_Enum = btree_node_c0b6::kNodeSlots as u32;
-    pub const kMinNodeValues: btree_9e70_Enum = btree_9e70::kNodeSlots / 2;
-
-    #[inline]
-    pub unsafe fn new(
-        comp: key_compare_adapter_less_u32_u32_checked_compare,
-        alloc_: allocator_pair_const_u32_SmallVector_u8_8,
-    ) -> Self {
-        Self {
-            root_: Self::EmptyNode(),
-            rightmost_: CompressedTuple_checked_compare_acec::new_03f2(comp, alloc_, Self::EmptyNode()),
-            size_: 0,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        // Put static_asserts in destructor to avoid triggering them before the type
-        // is complete.
-        Self::clear(this);
-    }
-
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> btree_iterator_d441 { btree_iterator_d441::new(Self::leftmost(this)) }
-
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> btree_iterator_d9da {
-        btree_iterator_d9da::new_i32(Self::rightmost(this), btree_node_c0b6::finish(Self::rightmost(this)) as i32)
-    }
-
-    #[inline]
-    pub unsafe fn end_const(this: *const Self) -> btree_iterator_d441 {
-        btree_iterator_d441::new_i32(
-            Self::rightmost_const(this),
-            btree_node_c0b6::finish(Self::rightmost_const(this)) as i32,
-        )
-    }
-
-    // Finds the first element whose key is greater than `key`.
-    #[inline]
-    pub unsafe fn upper_bound_u32(this: *mut Self, key: *const u32) -> btree_iterator_d9da {
-        Self::internal_end(this, Self::internal_upper_bound_u32(this, key))
-    }
-
-    #[inline]
-    pub unsafe fn equal_range_u32_const(this: *const Self, key: *const u32) -> pair_4c4b {
-        pair_4c4b::new_0a61(&mut Self::equal_range_u32(this as *mut Self, key))
-    }
-
-    #[inline]
-    pub unsafe fn key_comp(this: *const Self) -> *const key_compare_adapter_less_u32_u32_checked_compare {
-        CompressedTuple_checked_compare_acec::get_0(&raw const (*this).rightmost_)
-    }
-
-    #[inline]
-    pub unsafe fn compare_keys_u32_u32(this: *const Self, a: u32, b: u32) -> bool {
-        key_compare_adapter_less_u32_u32_checked_compare::call_u32_u32_0(Self::key_comp(this), a, b)
-    }
-
-    // Size routines.
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
-
-    #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { (*this).size_ == 0 }
-
-    // Internal accessor routines.
-    #[inline]
-    pub unsafe fn root(this: *mut Self) -> *mut btree_node_c0b6 { (*this).root_ }
-
-    #[inline]
-    pub unsafe fn root_const(this: *const Self) -> *const btree_node_c0b6 { (*this).root_ }
-
-    #[inline]
-    pub unsafe fn mutable_root(this: *mut Self) -> *mut *mut btree_node_c0b6 { &raw mut (*this).root_ }
-
-    #[inline]
-    pub unsafe fn rightmost(this: *mut Self) -> *mut btree_node_c0b6 {
-        *CompressedTuple_checked_compare_acec::get_2(&raw mut (*this).rightmost_)
-    }
-
-    #[inline]
-    pub unsafe fn rightmost_const(this: *const Self) -> *const btree_node_c0b6 {
-        *CompressedTuple_checked_compare_acec::get_2_const(&raw const (*this).rightmost_)
-    }
-
-    #[inline]
-    pub unsafe fn mutable_rightmost(this: *mut Self) -> *mut *mut btree_node_c0b6 {
-        CompressedTuple_checked_compare_acec::get_2(&raw mut (*this).rightmost_)
-    }
-
-    #[inline]
-    pub unsafe fn leftmost(this: *const Self) -> *const btree_node_c0b6 {
-        btree_node_c0b6::parent(Self::root_const(this))
-    }
-
-    // Allocator routines.
-    #[inline]
-    pub unsafe fn mutable_allocator(this: *mut Self) -> *mut allocator_pair_const_u32_SmallVector_u8_8 {
-        CompressedTuple_checked_compare_acec::get_1(&raw mut (*this).rightmost_)
-    }
-
-    // Allocates a correctly aligned node of at least size bytes using the
-    // allocator.
-    #[inline]
-    pub unsafe fn allocate(this: *mut Self, size: usize) -> *mut btree_node_c0b6 {
-        Allocate_8_1248(Self::mutable_allocator(this), size) as *mut btree_node_c0b6
-    }
-
-    // Node creation/deletion routines.
-    #[inline]
-    pub unsafe fn new_internal_node(
-        this: *mut Self,
-        position: u8,
-        parent: *mut btree_node_c0b6,
-    ) -> *mut btree_node_c0b6 {
-        let n = Self::allocate(this, btree_node_c0b6::InternalSize());
-        btree_node_c0b6::init_internal(n, position, parent);
-        n
-    }
-
-    #[inline]
-    pub unsafe fn new_leaf_node(this: *mut Self, position: u8, parent: *mut btree_node_c0b6) -> *mut btree_node_c0b6 {
-        let n = Self::allocate(this, btree_node_c0b6::LeafSize(btree_node_c0b6::kNodeSlots));
-        btree_node_c0b6::init_leaf(n, position, Self::kNodeSlots as u8, parent);
-        n
-    }
-
-    #[inline]
-    pub unsafe fn new_leaf_root_node(this: *mut Self, max_count: u8) -> *mut btree_node_c0b6 {
-        let n = Self::allocate(this, btree_node_c0b6::LeafSize(max_count as usize));
-        btree_node_c0b6::init_leaf(n, 0, max_count, n);
-        n
-    }
-
-    #[inline]
-    pub unsafe fn internal_end(this: *mut Self, iter: btree_iterator_d9da) -> btree_iterator_d9da {
-        if !iter.node_.is_null() { iter } else { Self::end(this) }
-    }
-
-    #[inline]
-    pub unsafe fn internal_end_btree_iterator_d441(
-        this: *const Self,
-        iter: btree_iterator_d441,
-    ) -> btree_iterator_d441 {
-        if !iter.node_.is_null() { iter } else { Self::end_const(this) }
-    }
-}
-
-impl btree_node_c0b6 {
     #[inline]
     pub unsafe fn emplace_value_ed18(
         this: *mut Self,
         i: u8,
         alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
-        args: *mut *mut map_slot_type_u32_SmallVector_u8_8,
+        args: *mut *mut map_slot_type<u32, SmallVector_u8_8>,
     ) {
         // Shift old values to create space for new value and then construct it in
         // place.
@@ -1231,8 +722,8 @@ impl btree_node_c0b6 {
         i: u8,
         alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
         args: *const piecewise_construct_t,
-        args_4: *mut __Cr_tuple_u32_ref_08377,
-        args_5: *mut tuple,
+        args_4: *mut __Cr_tuple_39ed7<*const u32>,
+        args_5: *mut __Cr_tuple_ae173,
     ) {
         // Shift old values to create space for new value and then construct it in
         // place.
@@ -1264,8 +755,8 @@ impl btree_node_c0b6 {
         i: u8,
         alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
         args: *const piecewise_construct_t,
-        args_4: *mut __Cr_tuple_u32_ref_e6c8d,
-        args_5: *mut tuple,
+        args_4: *mut __Cr_tuple_39ed7<*mut u32>,
+        args_5: *mut __Cr_tuple_ae173,
     ) {
         // Shift old values to create space for new value and then construct it in
         // place.
@@ -1301,7 +792,7 @@ impl btree_node_c0b6 {
         // Transfer values after the removed range into their new places.
         Self::value_destroy_n(this, i, to_erase, alloc_);
         let orig_finish = Self::finish(this);
-        let src_i: u8 = i.wrapping_add(to_erase);
+        let src_i = i.wrapping_add(to_erase);
         Self::transfer_n(
             this,
             (orig_finish as i32).wrapping_sub(src_i as i32) as usize,
@@ -1316,7 +807,7 @@ impl btree_node_c0b6 {
                 Self::clear_and_delete(Self::child(this, i.wrapping_add(j).wrapping_add(1)), alloc_);
             }
             // Rotate children after end into new positions.
-            let mut j: u8 = i.wrapping_add(to_erase).wrapping_add(1);
+            let mut j = i.wrapping_add(to_erase).wrapping_add(1);
             while j <= orig_finish {
                 Self::set_child(this, j.wrapping_sub(to_erase), Self::child(this, j));
                 Self::clear_child(this, j);
@@ -1425,7 +916,7 @@ impl btree_node_c0b6 {
         );
         if Self::is_internal(this) {
             // Move the child pointers from the left to the right node.
-            let mut i: u8 = Self::finish(right).wrapping_add(1);
+            let mut i = Self::finish(right).wrapping_add(1);
             while i > Self::start(right) {
                 Self::init_child(right, i.wrapping_sub(1).wrapping_add(to_move), Self::child(right, i.wrapping_sub(1)));
                 Self::clear_child(right, i.wrapping_sub(1));
@@ -1482,7 +973,7 @@ impl btree_node_c0b6 {
         Self::set_child_noupdate_position(Self::parent(this), Self::position(this).wrapping_add(1), dest);
         if Self::is_internal(this) {
             let mut i = Self::start(dest);
-            let mut j: u8 = Self::finish(this).wrapping_add(1);
+            let mut j = Self::finish(this).wrapping_add(1);
             while i <= Self::finish(dest) {
                 Self::init_child(dest, i, Self::child(this, j));
                 Self::clear_child(this, j);
@@ -1512,7 +1003,7 @@ impl btree_node_c0b6 {
         if Self::is_internal(this) {
             // Move the child pointers from the right to the left node.
             let mut i = Self::start(src);
-            let mut j: u8 = Self::finish(this).wrapping_add(1);
+            let mut j = Self::finish(this).wrapping_add(1);
             while i <= Self::finish(src) {
                 Self::init_child(this, j, Self::child(src, i));
                 Self::clear_child(src, i);
@@ -1586,9 +1077,185 @@ impl btree_node_c0b6 {
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct btree_iterator_generation_info_disabled {
+    pub _empty: u8,
+}
+
+impl btree_iterator_generation_info_disabled {
+    #[inline]
+    pub unsafe fn new(p1: u32) -> Self { Self { _empty: 0 } }
+
+    #[inline]
+    pub unsafe fn generation() -> u32 { 0 }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct btree_iterator<Reference, T> {
+    // The node in the tree the iterator is pointing at.
+    pub node_: T,
+    // The position within the node of the tree the iterator is pointing at.
+    // NOTE: this is an int rather than a field_type because iterators can point
+    // to invalid positions (such as -1) in certain circumstances.
+    pub position_: i32,
+    pub _of: std::marker::PhantomData<Reference>,
+}
+
+pub type btree_iterator_d9da = btree_iterator<*mut pair<u32, SmallVector_u8_8>, *mut btree_node_c0b6>;
+
+impl<Reference: Copy, T: Copy> btree_iterator<Reference, T> {
+    #[inline]
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        (*this).node_ = (*p1).node_;
+        (*this).position_ = (*p1).position_;
+        this
+    }
+}
+
+pub type btree_iterator_d441 = btree_iterator<*const pair<u32, SmallVector_u8_8>, *const btree_node_c0b6>;
+
 impl btree_iterator_d9da {
+    #[inline]
+    pub unsafe fn container_internal_new_btree_node_c0b6_ptr_fa467(n: *mut btree_node_c0b6) -> Self {
+        Self::container_internal_new_btree_node_c0b6_ptr_i32_fe7fa(n, btree_node_c0b6::start(n) as i32)
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_new_btree_node_c0b6_ptr_i32_fe7fa(n: *mut btree_node_c0b6, p: i32) -> Self {
+        _ = btree_iterator_generation_info_disabled::new(if !n.is_null() {
+            btree_node_c0b6::generation(n)
+        } else {
+            !0
+        });
+        Self { node_: n, position_: p, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn op_eq(self, other: Self) -> bool {
+        self.container_internal_Equals_btree_iterator_d441_const_327f0(btree_iterator_d441::new_a783(other))
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_op_ne_btree_iterator_d441_ref_const_707a1(
+        self,
+        other: btree_iterator_d441,
+    ) -> bool {
+        !self.container_internal_Equals_btree_iterator_d441_const_327f0(other)
+    }
+
+    // Returns n such that n calls to ++other yields *this.
+    // Precondition: n exists.
+    #[inline]
+    pub unsafe fn container_internal_op_sub_btree_iterator_d441_const_b0e38(self, other: btree_iterator_d441) -> isize {
+        if self.node_ as *const btree_node_c0b6 == other.node_ {
+            if btree_node_c0b6::is_leaf(self.node_) {
+                return self.position_.wrapping_sub(other.position_) as isize;
+            }
+            if self.position_ == other.position_ {
+                return 0;
+            }
+        }
+        self.container_internal_distance_slow_btree_iterator_d441_const_5e57b(other)
+    }
+
+    // Accessors for the key/value the iterator is pointing at.
+    #[inline]
+    pub unsafe fn container_internal_op_deref_const_e61ba(self) -> *mut pair<u32, SmallVector_u8_8> {
+        HardeningAssertNonNull_8208(self.node_);
+        HardeningAssertGE_i32_i32(self.position_, btree_node_c0b6::start(self.node_) as i32);
+        if self.position_ >= btree_node_c0b6::finish(self.node_) as i32 {
+            // If this assertion fails, we have tried to dereference an end()
+            // iterator.
+            HardeningAssert(!self.container_internal_IsEndIterator_const_7f9a0());
+            HardeningAssertLT_i32_i32(self.position_, btree_node_c0b6::finish(self.node_) as i32);
+        }
+        btree_node_c0b6::value(self.node_, self.position_ as u8 as usize)
+    }
+
+    #[inline]
+    pub unsafe fn op_arrow(self) -> *mut pair<u32, SmallVector_u8_8> { self.container_internal_op_deref_const_e61ba() }
+
+    #[inline]
+    pub unsafe fn container_internal_op_inc_4d836(this: *mut Self) -> *mut Self {
+        Self::container_internal_increment_b943d(this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn op_dec(this: *mut Self) -> *mut Self {
+        Self::decrement(this);
+        this
+    }
+
+    // This SFINAE allows explicit conversions from const_iterator to
+    // iterator, but also avoids hiding the copy constructor.
+    // NOTE: the const_cast is safe because this constructor is only called by
+    // non-const methods and the container owns the nodes.
+    #[inline]
+    pub unsafe fn new_9a67(other: btree_iterator_d441) -> Self {
+        _ = btree_iterator_generation_info_disabled::new(btree_iterator_generation_info_disabled::generation());
+        Self { node_: other.node_ as *mut btree_node_c0b6, position_: other.position_, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_Equals_btree_iterator_d441_const_327f0(self, other: btree_iterator_d441) -> bool {
+        HardeningAssert(
+            ((self.node_.is_null() && other.node_.is_null()) || (!self.node_.is_null() && !other.node_.is_null()))
+                && !c"Comparing default-constructed iterator with non-default-constructed iterator.".as_ptr().is_null(),
+        );
+        self.node_ as *const btree_node_c0b6 == other.node_ && self.position_ == other.position_
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_IsEndIterator_const_7f9a0(self) -> bool {
+        if self.position_ != btree_node_c0b6::finish(self.node_) as i32 {
+            return false;
+        }
+        let mut node = self.node_;
+        while !btree_node_c0b6::is_root(node) {
+            if btree_node_c0b6::position(node) != btree_node_c0b6::finish(btree_node_c0b6::parent(node)) {
+                return false;
+            }
+            node = btree_node_c0b6::parent(node);
+        }
+        true
+    }
+
+    // Increment/decrement the iterator.
+    #[inline]
+    pub unsafe fn container_internal_increment_b943d(this: *mut Self) {
+        if btree_node_c0b6::is_leaf((*this).node_) && {
+            (*this).position_ = (*this).position_.wrapping_add(1);
+            (*this).position_
+        } < btree_node_c0b6::finish((*this).node_) as i32
+        {
+            return;
+        }
+        Self::container_internal_increment_slow_206bf(this);
+    }
+
+    #[inline]
+    pub unsafe fn decrement(this: *mut Self) {
+        if btree_node_c0b6::is_leaf((*this).node_) && {
+            (*this).position_ = (*this).position_.wrapping_sub(1);
+            (*this).position_
+        } >= btree_node_c0b6::start((*this).node_) as i32
+        {
+            return;
+        }
+        Self::decrement_slow(this);
+    }
+
+    #[inline]
+    pub unsafe fn key(self) -> *const u32 { btree_node_c0b6::key(self.node_, self.position_ as usize) }
+
     // Note: the implementation here is based on btree_node::clear_and_delete.
-    pub unsafe fn distance_slow(self, other: btree_iterator_d441) -> isize {
+    pub unsafe fn container_internal_distance_slow_btree_iterator_d441_const_5e57b(
+        self,
+        other: btree_iterator_d441,
+    ) -> isize {
         let begin = other;
         let end = btree_iterator_d441::new_a783(self);
         let mut node = begin.node_;
@@ -1645,10 +1312,150 @@ impl btree_iterator_d9da {
             }
         }
     }
+
+    pub unsafe fn container_internal_increment_slow_206bf(this: *mut Self) {
+        let mut node = (*this).node_;
+        let mut position = (*this).position_;
+        if btree_node_c0b6::is_leaf(node) {
+            while position == btree_node_c0b6::finish(node) as i32 && !btree_node_c0b6::is_root(node) {
+                position = btree_node_c0b6::position(node) as i32;
+                node = btree_node_c0b6::parent(node);
+            }
+            // TODO(ezb): assert we aren't incrementing end() instead of handling.
+            if position == btree_node_c0b6::finish(node) as i32 {
+                return;
+            }
+        } else {
+            node = btree_node_c0b6::child(node, position.wrapping_add(1) as u8);
+            while btree_node_c0b6::is_internal(node) {
+                node = btree_node_c0b6::start_child(node);
+            }
+            position = btree_node_c0b6::start(node) as i32;
+        }
+        Self::op_assign(this, &mut Self::container_internal_new_btree_node_c0b6_ptr_i32_fe7fa(node, position));
+    }
+
+    pub unsafe fn decrement_slow(this: *mut Self) {
+        let mut node = (*this).node_;
+        let mut position = (*this).position_;
+        if btree_node_c0b6::is_leaf(node) {
+            while position < btree_node_c0b6::start(node) as i32 && !btree_node_c0b6::is_root(node) {
+                position = (btree_node_c0b6::position(node) as i32).wrapping_sub(1);
+                node = btree_node_c0b6::parent(node);
+            }
+            // TODO(ezb): assert we aren't decrementing begin() instead of handling.
+            if position < btree_node_c0b6::start(node) as i32 {
+                return;
+            }
+        } else {
+            node = btree_node_c0b6::child(node, position as u8);
+            while btree_node_c0b6::is_internal(node) {
+                node = btree_node_c0b6::child(node, btree_node_c0b6::finish(node));
+            }
+            position = (btree_node_c0b6::finish(node) as i32).wrapping_sub(1);
+        }
+        Self::op_assign(this, &mut Self::container_internal_new_btree_node_c0b6_ptr_i32_fe7fa(node, position));
+    }
 }
 
 impl btree_iterator_d441 {
-    pub unsafe fn distance_slow(self, other: Self) -> isize {
+    #[inline]
+    pub unsafe fn container_internal_new_btree_node_c0b6_ptr_f1013(n: *const btree_node_c0b6) -> Self {
+        Self::container_internal_new_btree_node_c0b6_ptr_i32_fb101(n, btree_node_c0b6::start(n) as i32)
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_new_btree_node_c0b6_ptr_i32_fb101(n: *const btree_node_c0b6, p: i32) -> Self {
+        _ = btree_iterator_generation_info_disabled::new(if !n.is_null() {
+            btree_node_c0b6::generation(n)
+        } else {
+            !0
+        });
+        Self { node_: n, position_: p, _of: std::marker::PhantomData }
+    }
+
+    // NOTE: this SFINAE allows for implicit conversions from iterator to
+    // const_iterator, but it specifically avoids hiding the copy constructor so
+    // that the trivial one will be used when possible.
+    #[inline]
+    pub unsafe fn new_a783(other: btree_iterator_d9da) -> Self {
+        Self { node_: other.node_, position_: other.position_, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_op_ne_btree_iterator_d441_ref_const_6a6fd(self, other: Self) -> bool {
+        !self.container_internal_Equals_btree_iterator_d441_const_26a0a(other)
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_op_sub_btree_iterator_d441_const_af95d(self, other: Self) -> isize {
+        if self.node_ == other.node_ {
+            if btree_node_c0b6::is_leaf(self.node_) {
+                return self.position_.wrapping_sub(other.position_) as isize;
+            }
+            if self.position_ == other.position_ {
+                return 0;
+            }
+        }
+        self.container_internal_distance_slow_btree_iterator_d441_const_36c5b(other)
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_op_deref_const_925f1(self) -> *const pair<u32, SmallVector_u8_8> {
+        HardeningAssertNonNull_6a61(self.node_);
+        HardeningAssertGE_i32_i32(self.position_, btree_node_c0b6::start(self.node_) as i32);
+        if self.position_ >= btree_node_c0b6::finish(self.node_) as i32 {
+            // If this assertion fails, we have tried to dereference an end()
+            // iterator.
+            HardeningAssert(!self.container_internal_IsEndIterator_const_f1273());
+            HardeningAssertLT_i32_i32(self.position_, btree_node_c0b6::finish(self.node_) as i32);
+        }
+        btree_node_c0b6::value_const(self.node_, self.position_ as u8 as usize)
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_op_inc_a5053(this: *mut Self) -> *mut Self {
+        Self::container_internal_increment_bbc93(this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_Equals_btree_iterator_d441_const_26a0a(self, other: Self) -> bool {
+        HardeningAssert(
+            ((self.node_.is_null() && other.node_.is_null()) || (!self.node_.is_null() && !other.node_.is_null()))
+                && !c"Comparing default-constructed iterator with non-default-constructed iterator.".as_ptr().is_null(),
+        );
+        self.node_ == other.node_ && self.position_ == other.position_
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_IsEndIterator_const_f1273(self) -> bool {
+        if self.position_ != btree_node_c0b6::finish(self.node_) as i32 {
+            return false;
+        }
+        let mut node = self.node_;
+        while !btree_node_c0b6::is_root(node) {
+            if btree_node_c0b6::position(node) != btree_node_c0b6::finish(btree_node_c0b6::parent(node)) {
+                return false;
+            }
+            node = btree_node_c0b6::parent(node);
+        }
+        true
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_increment_bbc93(this: *mut Self) {
+        if btree_node_c0b6::is_leaf((*this).node_) && {
+            (*this).position_ = (*this).position_.wrapping_add(1);
+            (*this).position_
+        } < btree_node_c0b6::finish((*this).node_) as i32
+        {
+            return;
+        }
+        Self::container_internal_increment_slow_a64b7(this);
+    }
+
+    pub unsafe fn container_internal_distance_slow_btree_iterator_d441_const_36c5b(self, other: Self) -> isize {
         let begin = other;
         let end = self;
         let mut node = begin.node_;
@@ -1705,10 +1512,8 @@ impl btree_iterator_d441 {
             }
         }
     }
-}
 
-impl btree_iterator_d9da {
-    pub unsafe fn increment_slow(this: *mut Self) {
+    pub unsafe fn container_internal_increment_slow_a64b7(this: *mut Self) {
         let mut node = (*this).node_;
         let mut position = (*this).position_;
         if btree_node_c0b6::is_leaf(node) {
@@ -1727,102 +1532,241 @@ impl btree_iterator_d9da {
             }
             position = btree_node_c0b6::start(node) as i32;
         }
-        Self::op_assign(this, &mut Self::new_i32(node, position));
+        Self::op_assign(this, &mut Self::container_internal_new_btree_node_c0b6_ptr_i32_fb101(node, position));
     }
 }
 
-impl btree_iterator_d441 {
-    pub unsafe fn increment_slow(this: *mut Self) {
-        let mut node = (*this).node_;
-        let mut position = (*this).position_;
-        if btree_node_c0b6::is_leaf(node) {
-            while position == btree_node_c0b6::finish(node) as i32 && !btree_node_c0b6::is_root(node) {
-                position = btree_node_c0b6::position(node) as i32;
-                node = btree_node_c0b6::parent(node);
-            }
-            // TODO(ezb): assert we aren't incrementing end() instead of handling.
-            if position == btree_node_c0b6::finish(node) as i32 {
-                return;
-            }
-        } else {
-            node = btree_node_c0b6::child(node, position.wrapping_add(1) as u8);
-            while btree_node_c0b6::is_internal(node) {
-                node = btree_node_c0b6::start_child(node);
-            }
-            position = btree_node_c0b6::start(node) as i32;
-        }
-        Self::op_assign(this, &mut Self::new_i32(node, position));
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct btree_9e70 {
+    pub root_: *mut btree_node_c0b6,
+    // A pointer to the rightmost node. Note that the leftmost node is stored as
+    // the root's parent. We use compressed tuple in order to save space because
+    // key_compare and allocator_type are usually empty.
+    pub rightmost_: CompressedTuple_checked_compare_acec,
+    // Number of values.
+    pub size_: usize,
 }
 
-impl btree_iterator_d9da {
-    pub unsafe fn decrement_slow(this: *mut Self) {
-        let mut node = (*this).node_;
-        let mut position = (*this).position_;
-        if btree_node_c0b6::is_leaf(node) {
-            while position < btree_node_c0b6::start(node) as i32 && !btree_node_c0b6::is_root(node) {
-                position = (btree_node_c0b6::position(node) as i32).wrapping_sub(1);
-                node = btree_node_c0b6::parent(node);
-            }
-            // TODO(ezb): assert we aren't decrementing begin() instead of handling.
-            if position < btree_node_c0b6::start(node) as i32 {
-                return;
-            }
-        } else {
-            node = btree_node_c0b6::child(node, position as u8);
-            while btree_node_c0b6::is_internal(node) {
-                node = btree_node_c0b6::child(node, btree_node_c0b6::finish(node));
-            }
-            position = (btree_node_c0b6::finish(node) as i32).wrapping_sub(1);
-        }
-        Self::op_assign(this, &mut Self::new_i32(node, position));
-    }
+// We use a static empty node for the root/leftmost/rightmost of empty btrees
+// in order to avoid branching in begin()/end().
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct btree_9e70_EmptyNodeType {
+    pub parent: *mut btree_node_c0b6,
+    pub position: u8,
+    pub start: u8,
+    pub finish: u8,
+    // max_count must be != kInternalNodeMaxCount (so that this node is regarded
+    // as a leaf node). max_count() is never called when the tree is empty.
+    pub max_count: u8,
 }
 
 impl btree_9e70 {
-    pub unsafe fn lower_bound_equal_u32(this: *const Self, key: *const u32) -> pair_f35a {
+    #[inline]
+    pub unsafe fn EmptyNode() -> *mut btree_node_c0b6 { btree_9e70_EmptyNode_empty_node.p() as *mut btree_node_c0b6 }
+
+    #[inline]
+    pub unsafe fn new(
+        comp: key_compare_adapter_less_u32_u32_checked_compare,
+        alloc_: allocator_pair_const_u32_SmallVector_u8_8,
+    ) -> Self {
+        Self {
+            root_: Self::EmptyNode(),
+            rightmost_: CompressedTuple_checked_compare_acec::new_03f2(comp, alloc_, Self::EmptyNode()),
+            size_: 0,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        // Put static_asserts in destructor to avoid triggering them before the type
+        // is complete.
+        Self::clear(this);
+    }
+
+    #[inline]
+    pub unsafe fn begin(this: *const Self) -> btree_iterator_d441 {
+        btree_iterator_d441::container_internal_new_btree_node_c0b6_ptr_f1013(Self::leftmost(this))
+    }
+
+    #[inline]
+    pub unsafe fn end(this: *mut Self) -> btree_iterator_d9da {
+        btree_iterator_d9da::container_internal_new_btree_node_c0b6_ptr_i32_fe7fa(
+            Self::rightmost(this),
+            btree_node_c0b6::finish(Self::rightmost(this)) as i32,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn end_const(this: *const Self) -> btree_iterator_d441 {
+        btree_iterator_d441::container_internal_new_btree_node_c0b6_ptr_i32_fb101(
+            Self::rightmost_const(this),
+            btree_node_c0b6::finish(Self::rightmost_const(this)) as i32,
+        )
+    }
+
+    // Finds the first element whose key is greater than `key`.
+    #[inline]
+    pub unsafe fn upper_bound_u32(this: *mut Self, key: *const u32) -> btree_iterator_d9da {
+        Self::internal_end(this, Self::internal_upper_bound_u32(this, key))
+    }
+
+    #[inline]
+    pub unsafe fn equal_range_u32_const(
+        this: *const Self,
+        key: *const u32,
+    ) -> pair<btree_iterator_d441, btree_iterator_d441> {
+        pair::<btree_iterator_d441, btree_iterator_d441>::new_0a61(&mut Self::equal_range_u32(this as *mut Self, key))
+    }
+
+    #[inline]
+    pub unsafe fn key_comp(this: *const Self) -> *const key_compare_adapter_less_u32_u32_checked_compare {
+        CompressedTuple_checked_compare_acec::get_0(&raw const (*this).rightmost_)
+    }
+
+    #[inline]
+    pub unsafe fn compare_keys_u32_u32(this: *const Self, a: u32, b: u32) -> bool {
+        key_compare_adapter_less_u32_u32_checked_compare::call_u32_u32_0(Self::key_comp(this), a, b)
+    }
+
+    // Size routines.
+    #[inline]
+    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
+
+    #[inline]
+    pub unsafe fn empty(this: *const Self) -> bool { (*this).size_ == 0 }
+
+    // Internal accessor routines.
+    #[inline]
+    pub unsafe fn root(this: *mut Self) -> *mut btree_node_c0b6 { (*this).root_ }
+
+    #[inline]
+    pub unsafe fn root_const(this: *const Self) -> *const btree_node_c0b6 { (*this).root_ }
+
+    #[inline]
+    pub unsafe fn mutable_root(this: *mut Self) -> *mut *mut btree_node_c0b6 { &raw mut (*this).root_ }
+
+    #[inline]
+    pub unsafe fn rightmost(this: *mut Self) -> *mut btree_node_c0b6 {
+        *CompressedTuple_checked_compare_acec::get_2(&raw mut (*this).rightmost_)
+    }
+
+    #[inline]
+    pub unsafe fn rightmost_const(this: *const Self) -> *const btree_node_c0b6 {
+        *CompressedTuple_checked_compare_acec::get_2_const(&raw const (*this).rightmost_)
+    }
+
+    #[inline]
+    pub unsafe fn mutable_rightmost(this: *mut Self) -> *mut *mut btree_node_c0b6 {
+        CompressedTuple_checked_compare_acec::get_2(&raw mut (*this).rightmost_)
+    }
+
+    #[inline]
+    pub unsafe fn leftmost(this: *const Self) -> *const btree_node_c0b6 {
+        btree_node_c0b6::parent(Self::root_const(this))
+    }
+
+    // Allocator routines.
+    #[inline]
+    pub unsafe fn mutable_allocator(this: *mut Self) -> *mut allocator_pair_const_u32_SmallVector_u8_8 {
+        CompressedTuple_checked_compare_acec::get_1(&raw mut (*this).rightmost_)
+    }
+
+    // Allocates a correctly aligned node of at least size bytes using the
+    // allocator.
+    #[inline]
+    pub unsafe fn allocate(this: *mut Self, size: usize) -> *mut btree_node_c0b6 {
+        Allocate::<pair<u32, SmallVector_u8_8>, AlignedType<8, *mut rt::c_void>>(Self::mutable_allocator(this), size)
+            as *mut btree_node_c0b6
+    }
+
+    // Node creation/deletion routines.
+    #[inline]
+    pub unsafe fn new_internal_node(
+        this: *mut Self,
+        position: u8,
+        parent: *mut btree_node_c0b6,
+    ) -> *mut btree_node_c0b6 {
+        let n = Self::allocate(this, btree_node_c0b6::InternalSize());
+        btree_node_c0b6::init_internal(n, position, parent);
+        n
+    }
+
+    #[inline]
+    pub unsafe fn new_leaf_node(this: *mut Self, position: u8, parent: *mut btree_node_c0b6) -> *mut btree_node_c0b6 {
+        let n = Self::allocate(this, btree_node_c0b6::LeafSize(btree_node_c0b6::kNodeSlots));
+        btree_node_c0b6::init_leaf(n, position, Self::kNodeSlots as u8, parent);
+        n
+    }
+
+    #[inline]
+    pub unsafe fn new_leaf_root_node(this: *mut Self, max_count: u8) -> *mut btree_node_c0b6 {
+        let n = Self::allocate(this, btree_node_c0b6::LeafSize(max_count as usize));
+        btree_node_c0b6::init_leaf(n, 0, max_count, n);
+        n
+    }
+
+    #[inline]
+    pub unsafe fn internal_end(this: *mut Self, iter: btree_iterator_d9da) -> btree_iterator_d9da {
+        if !iter.node_.is_null() { iter } else { Self::end(this) }
+    }
+
+    #[inline]
+    pub unsafe fn internal_end_btree_iterator_d441(
+        this: *const Self,
+        iter: btree_iterator_d441,
+    ) -> btree_iterator_d441 {
+        if !iter.node_.is_null() { iter } else { Self::end_const(this) }
+    }
+
+    pub unsafe fn lower_bound_equal_u32(this: *const Self, key: *const u32) -> pair<btree_iterator_d9da, bool> {
         let res = Self::internal_lower_bound_u32(this, key);
         let lower = btree_iterator_d9da::new_9a67(Self::internal_end_btree_iterator_d441(
             this,
             btree_iterator_d441::new_a783(res.value),
         ));
-        let equal: bool = if SearchResult_717f::HasMatch() {
-            SearchResult_717f::IsEq()
+        let equal: bool = if SearchResult::<btree_iterator_d9da>::HasMatch() {
+            SearchResult::<btree_iterator_d9da>::IsEq()
         } else {
-            lower.op_ne(Self::end_const(this)) && !Self::compare_keys_u32_u32(this, *key, *lower.key())
+            lower.container_internal_op_ne_btree_iterator_d441_ref_const_707a1(Self::end_const(this))
+                && !Self::compare_keys_u32_u32(this, *key, *lower.key())
         };
-        pair_f35a::new_a9c8(lower, equal)
+        pair::<btree_iterator_d9da, bool>::__Cr_new_T_T_141_d5787(lower, equal)
     }
 
-    pub unsafe fn equal_range_u32(this: *mut Self, key: *const u32) -> pair_c891 {
+    pub unsafe fn equal_range_u32(this: *mut Self, key: *const u32) -> pair<btree_iterator_d9da, btree_iterator_d9da> {
         let lower_and_equal = Self::lower_bound_equal_u32(this, key);
         let lower = lower_and_equal.first;
         if !lower_and_equal.second {
-            return pair_c891::new_1bab(lower, lower);
+            return pair::<btree_iterator_d9da, btree_iterator_d9da>::__Cr_new_T_T_141_d5787(lower, lower);
         }
         let next = next_cc47(lower, 1);
         if !common_params_u32_less_u32_c08a::can_have_multiple_equivalent_keys_u32() {
-            return pair_c891::new_1bab(lower, next);
+            return pair::<btree_iterator_d9da, btree_iterator_d9da>::__Cr_new_T_T_141_d5787(lower, next);
         }
         // Try once more to avoid the call to upper_bound() if there's only one
         // equivalent key. This should prevent all calls to upper_bound() in cases of
         // unique-containers with heterogeneous comparators in which all comparison
         // operators have the same equivalence classes.
         if next.op_eq(Self::end(this)) || Self::compare_keys_u32_u32(this, *key, *next.key()) {
-            return pair_c891::new_1bab(lower, next);
+            return pair::<btree_iterator_d9da, btree_iterator_d9da>::__Cr_new_T_T_141_d5787(lower, next);
         }
         // In this case, we need to call upper_bound() to avoid worst case O(N)
         // behavior if we were to iterate over equal keys.
-        pair_c891::new_3754(lower, Self::upper_bound_u32(this, key))
+        pair::<btree_iterator_d9da, btree_iterator_d9da>::__Cr_new_T_T_155_a811d(
+            lower,
+            Self::upper_bound_u32(this, key),
+        )
     }
 
     pub unsafe fn insert_unique_u32_f88a(
         this: *mut Self,
         key: *const u32,
         args: *const piecewise_construct_t,
-        args_3: *mut __Cr_tuple_u32_ref_08377,
-        args_4: *mut tuple,
-    ) -> pair_f35a {
+        args_3: *mut __Cr_tuple_39ed7<*const u32>,
+        args_4: *mut __Cr_tuple_ae173,
+    ) -> pair<btree_iterator_d9da, bool> {
         if Self::empty(this) {
             let v_1 = Self::new_leaf_root_node(this, 1);
             let p_2 = Self::mutable_rightmost(this);
@@ -1831,28 +1775,31 @@ impl btree_9e70 {
         }
         let res = Self::internal_locate_u32(this, key);
         let iter = res.value;
-        if SearchResult_717f::HasMatch() {
-            if SearchResult_717f::IsEq() {
+        if SearchResult::<btree_iterator_d9da>::HasMatch() {
+            if SearchResult::<btree_iterator_d9da>::IsEq() {
                 // The key already exists in the tree, do nothing.
-                return pair_f35a::new_2511(iter, false);
+                return pair::<btree_iterator_d9da, bool>::__Cr_new_T_T_155_a811d(iter, false);
             }
         } else {
             let last = Self::internal_last_cd79(iter);
             if !last.node_.is_null() && !Self::compare_keys_u32_u32(this, *key, *last.key()) {
                 // The key already exists in the tree, do nothing.
-                return pair_f35a::new_2511(last, false);
+                return pair::<btree_iterator_d9da, bool>::__Cr_new_T_T_155_a811d(last, false);
             }
         }
-        pair_f35a::new_52b1(Self::internal_emplace_e688(this, iter, args, args_3, args_4), true)
+        pair::<btree_iterator_d9da, bool>::__Cr_new_T_T_155_a811d(
+            Self::internal_emplace_e688(this, iter, args, args_3, args_4),
+            true,
+        )
     }
 
     pub unsafe fn insert_unique_u32_2bf9(
         this: *mut Self,
         key: *const u32,
         args: *const piecewise_construct_t,
-        args_3: *mut __Cr_tuple_u32_ref_e6c8d,
-        args_4: *mut tuple,
-    ) -> pair_f35a {
+        args_3: *mut __Cr_tuple_39ed7<*mut u32>,
+        args_4: *mut __Cr_tuple_ae173,
+    ) -> pair<btree_iterator_d9da, bool> {
         if Self::empty(this) {
             let v_1 = Self::new_leaf_root_node(this, 1);
             let p_2 = Self::mutable_rightmost(this);
@@ -1861,19 +1808,22 @@ impl btree_9e70 {
         }
         let res = Self::internal_locate_u32(this, key);
         let iter = res.value;
-        if SearchResult_717f::HasMatch() {
-            if SearchResult_717f::IsEq() {
+        if SearchResult::<btree_iterator_d9da>::HasMatch() {
+            if SearchResult::<btree_iterator_d9da>::IsEq() {
                 // The key already exists in the tree, do nothing.
-                return pair_f35a::new_2511(iter, false);
+                return pair::<btree_iterator_d9da, bool>::__Cr_new_T_T_155_a811d(iter, false);
             }
         } else {
             let last = Self::internal_last_cd79(iter);
             if !last.node_.is_null() && !Self::compare_keys_u32_u32(this, *key, *last.key()) {
                 // The key already exists in the tree, do nothing.
-                return pair_f35a::new_2511(last, false);
+                return pair::<btree_iterator_d9da, bool>::__Cr_new_T_T_155_a811d(last, false);
             }
         }
-        pair_f35a::new_52b1(Self::internal_emplace_f868(this, iter, args, args_3, args_4), true)
+        pair::<btree_iterator_d9da, bool>::__Cr_new_T_T_155_a811d(
+            Self::internal_emplace_f868(this, iter, args, args_3, args_4),
+            true,
+        )
     }
 
     pub unsafe fn erase(this: *mut Self, mut iter: btree_iterator_d9da) -> btree_iterator_d9da {
@@ -1896,7 +1846,7 @@ impl btree_9e70 {
             // Shift values after erased position in leaf. In the internal case, we
             // don't need to do this because the leaf position is the end of the node.
             let transfer_from = iter.position_.wrapping_add(1) as u8;
-            let num_to_transfer: u8 = btree_node_c0b6::finish(iter.node_).wrapping_sub(transfer_from);
+            let num_to_transfer = btree_node_c0b6::finish(iter.node_).wrapping_sub(transfer_from);
             btree_node_c0b6::transfer_n(
                 iter.node_,
                 num_to_transfer as usize,
@@ -1912,7 +1862,7 @@ impl btree_9e70 {
         let mut res = Self::rebalance_after_delete(this, iter);
         // If we erased from an internal node, advance the iterator.
         if internal_delete {
-            btree_iterator_d9da::op_inc(&raw mut res);
+            btree_iterator_d9da::container_internal_op_inc_4d836(&raw mut res);
         }
         res
     }
@@ -1920,7 +1870,7 @@ impl btree_9e70 {
     pub unsafe fn rebalance_after_delete(this: *mut Self, mut iter: btree_iterator_d9da) -> btree_iterator_d9da {
         // Merge/rebalance as we walk back up the tree.
         let mut res = iter;
-        let mut first_iteration: bool = true;
+        let mut first_iteration = true;
         loop {
             if iter.node_ == Self::root(this) {
                 Self::try_shrink(this);
@@ -1949,7 +1899,7 @@ impl btree_9e70 {
         // the iterator.
         if res.position_ == btree_node_c0b6::finish(res.node_) as i32 {
             res.position_ = (btree_node_c0b6::finish(res.node_) as i32).wrapping_sub(1);
-            btree_iterator_d9da::op_inc(&raw mut res);
+            btree_iterator_d9da::container_internal_op_inc_4d836(&raw mut res);
         }
         res
     }
@@ -1962,14 +1912,15 @@ impl btree_9e70 {
         this: *mut Self,
         mut begin: btree_iterator_d9da,
         end: btree_iterator_d9da,
-    ) -> pair_usize_158c {
-        let count = end.op_sub(btree_iterator_d441::new_a783(begin)) as usize;
+    ) -> pair<usize, btree_iterator_d9da> {
+        let count = end.container_internal_op_sub_btree_iterator_d441_const_b0e38(btree_iterator_d441::new_a783(begin))
+            as usize;
         if count == 0 {
-            return pair_usize_158c::new_i32_0e26(0, begin);
+            return pair::<usize, btree_iterator_d9da>::__Cr_new_i32_ref_T_155_16bd7(0, begin);
         }
         if count == (*this).size_ {
             Self::clear(this);
-            return pair_usize_158c::new_usize_ref_f4a7(count, Self::end(this));
+            return pair::<usize, btree_iterator_d9da>::__Cr_new_T_T_155_a811d(count, Self::end(this));
         }
         if begin.node_ == end.node_ {
             btree_node_c0b6::remove_values(
@@ -1980,12 +1931,12 @@ impl btree_9e70 {
             );
             (*this).size_ = (*this).size_.wrapping_sub(count);
             let a_2 = Self::rebalance_after_delete(this, begin);
-            return pair_usize_158c::new_usize_ref_f4a7(count, a_2);
+            return pair::<usize, btree_iterator_d9da>::__Cr_new_T_T_155_a811d(count, a_2);
         }
-        let target_size: usize = (*this).size_.wrapping_sub(count);
+        let target_size = (*this).size_.wrapping_sub(count);
         while (*this).size_ > target_size {
             if btree_node_c0b6::is_leaf(begin.node_) {
-                let remaining_to_erase: usize = (*this).size_.wrapping_sub(target_size);
+                let remaining_to_erase = (*this).size_.wrapping_sub(target_size);
                 let remaining_in_node =
                     (btree_node_c0b6::finish(begin.node_) as i32).wrapping_sub(begin.position_) as usize;
                 let to_erase = remaining_to_erase.min(remaining_in_node) as u8;
@@ -2001,7 +1952,7 @@ impl btree_9e70 {
                 begin = Self::erase(this, begin);
             }
         }
-        pair_usize_158c::new_usize_ref_d06b(count, begin)
+        pair::<usize, btree_iterator_d9da>::__Cr_new_T_T_155_a811d(count, begin)
     }
 
     pub unsafe fn clear(this: *mut Self) {
@@ -2015,8 +1966,8 @@ impl btree_9e70 {
     }
 
     pub unsafe fn rebalance_or_split(this: *mut Self, iter: *mut btree_iterator_d9da) {
-        let node: *mut *mut btree_node_c0b6 = &raw mut (*iter).node_;
-        let insert_position: *mut i32 = &raw mut (*iter).position_;
+        let node = &raw mut (*iter).node_;
+        let insert_position = &raw mut (*iter).position_;
         // First try to make room on the node by rebalancing.
         let mut parent = btree_node_c0b6::parent(*node);
         if *node != Self::root(this) {
@@ -2034,8 +1985,7 @@ impl btree_9e70 {
                     to_move = to_move.max(1);
                     if (*insert_position as u8 as i32).wrapping_sub(to_move as i32)
                         >= btree_node_c0b6::start(*node) as i32
-                        || ((btree_node_c0b6::count(left) as i32).wrapping_add(to_move as i32) as u32)
-                            < Self::kNodeSlots
+                        || (btree_node_c0b6::count(left) as u32).wrapping_add(to_move as u32) < Self::kNodeSlots
                     {
                         btree_node_c0b6::rebalance_right_to_left(left, to_move, *node, Self::mutable_allocator(this));
                         *insert_position = (*insert_position as u8 as i32).wrapping_sub(to_move as i32);
@@ -2062,8 +2012,7 @@ impl btree_9e70 {
                     to_move = to_move.max(1);
                     if *insert_position as u8 as i32
                         <= (btree_node_c0b6::finish(*node) as i32).wrapping_sub(to_move as i32)
-                        || ((btree_node_c0b6::count(right) as i32).wrapping_add(to_move as i32) as u32)
-                            < Self::kNodeSlots
+                        || (btree_node_c0b6::count(right) as u32).wrapping_add(to_move as u32) < Self::kNodeSlots
                     {
                         btree_node_c0b6::rebalance_left_to_right(*node, to_move, right, Self::mutable_allocator(this));
                         if *insert_position > btree_node_c0b6::finish(*node) as i32 {
@@ -2076,7 +2025,10 @@ impl btree_9e70 {
                 }
             }
             if btree_node_c0b6::count(parent) as u32 == Self::kNodeSlots {
-                let mut parent_iter = btree_iterator_d9da::new_i32(parent, btree_node_c0b6::position(*node) as i32);
+                let mut parent_iter = btree_iterator_d9da::container_internal_new_btree_node_c0b6_ptr_i32_fe7fa(
+                    parent,
+                    btree_node_c0b6::position(*node) as i32,
+                );
                 Self::rebalance_or_split(this, &raw mut parent_iter);
                 parent = btree_node_c0b6::parent(*node);
             }
@@ -2216,8 +2168,8 @@ impl btree_9e70 {
         this: *mut Self,
         mut iter: btree_iterator_d9da,
         args: *const piecewise_construct_t,
-        args_3: *mut __Cr_tuple_u32_ref_08377,
-        args_4: *mut tuple,
+        args_3: *mut __Cr_tuple_39ed7<*const u32>,
+        args_4: *mut __Cr_tuple_ae173,
     ) -> btree_iterator_d9da {
         if btree_node_c0b6::is_internal(iter.node_) {
             // We can't insert on an internal node. Instead, we'll insert after the
@@ -2227,19 +2179,23 @@ impl btree_9e70 {
         }
         let max_count = btree_node_c0b6::max_count(iter.node_);
         let mut alloc_ = Self::mutable_allocator(this);
-        let transfer_and_delete = btree_9e70_internal_emplace_e688_Lambda_2932 { alloc_: &raw mut alloc_ };
-        let replace_leaf_root_node = btree_9e70_internal_emplace_e688_Lambda_2941 {
+        let transfer_and_delete = btree_internal_emplace_Lambda_2932::<__Cr_tuple_39ed7<*const u32>> {
+            alloc_: &raw mut alloc_,
+            _of: std::marker::PhantomData,
+        };
+        let replace_leaf_root_node = btree_internal_emplace_Lambda_2941::<__Cr_tuple_39ed7<*const u32>> {
             iter: &raw mut iter,
             this_: this,
             transfer_and_delete: &raw const transfer_and_delete,
+            _of: std::marker::PhantomData,
         };
-        let mut replaced_node: bool = false;
+        let mut replaced_node = false;
         if btree_node_c0b6::count(iter.node_) == max_count {
             // Make room in the leaf for the new item.
             if (max_count as u32) < Self::kNodeSlots {
                 // Insertion into the root where the root is smaller than the full node
                 // size. Simply grow the size of the root node.
-                btree_9e70_internal_emplace_e688_Lambda_2941::call(
+                btree_internal_emplace_Lambda_2941::<__Cr_tuple_39ed7<*const u32>>::call(
                     &raw const replace_leaf_root_node,
                     (Self::kNodeSlots as i32).min(2i32.wrapping_mul(max_count as i32)) as u8,
                 );
@@ -2258,8 +2214,8 @@ impl btree_9e70 {
         this: *mut Self,
         mut iter: btree_iterator_d9da,
         args: *const piecewise_construct_t,
-        args_3: *mut __Cr_tuple_u32_ref_e6c8d,
-        args_4: *mut tuple,
+        args_3: *mut __Cr_tuple_39ed7<*mut u32>,
+        args_4: *mut __Cr_tuple_ae173,
     ) -> btree_iterator_d9da {
         if btree_node_c0b6::is_internal(iter.node_) {
             // We can't insert on an internal node. Instead, we'll insert after the
@@ -2269,19 +2225,23 @@ impl btree_9e70 {
         }
         let max_count = btree_node_c0b6::max_count(iter.node_);
         let mut alloc_ = Self::mutable_allocator(this);
-        let transfer_and_delete = btree_9e70_internal_emplace_f868_Lambda_2932 { alloc_: &raw mut alloc_ };
-        let replace_leaf_root_node = btree_9e70_internal_emplace_f868_Lambda_2941 {
+        let transfer_and_delete = btree_internal_emplace_Lambda_2932::<__Cr_tuple_39ed7<*mut u32>> {
+            alloc_: &raw mut alloc_,
+            _of: std::marker::PhantomData,
+        };
+        let replace_leaf_root_node = btree_internal_emplace_Lambda_2941::<__Cr_tuple_39ed7<*mut u32>> {
             iter: &raw mut iter,
             this_: this,
             transfer_and_delete: &raw const transfer_and_delete,
+            _of: std::marker::PhantomData,
         };
-        let mut replaced_node: bool = false;
+        let mut replaced_node = false;
         if btree_node_c0b6::count(iter.node_) == max_count {
             // Make room in the leaf for the new item.
             if (max_count as u32) < Self::kNodeSlots {
                 // Insertion into the root where the root is smaller than the full node
                 // size. Simply grow the size of the root node.
-                btree_9e70_internal_emplace_f868_Lambda_2941::call(
+                btree_internal_emplace_Lambda_2941::<__Cr_tuple_39ed7<*mut u32>>::call(
                     &raw const replace_leaf_root_node,
                     (Self::kNodeSlots as i32).min(2i32.wrapping_mul(max_count as i32)) as u8,
                 );
@@ -2294,109 +2254,17 @@ impl btree_9e70 {
         (*this).size_ = (*this).size_.wrapping_add(1);
         iter
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct btree_9e70_internal_emplace_f868_Lambda_2932 {
-    pub alloc_: *mut *mut allocator_pair_const_u32_SmallVector_u8_8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct btree_9e70_internal_emplace_e688_Lambda_2932 {
-    pub alloc_: *mut *mut allocator_pair_const_u32_SmallVector_u8_8,
-}
-
-impl btree_9e70_internal_emplace_e688_Lambda_2932 {
     #[inline]
-    pub unsafe fn call(this: *const Self, old_node: *mut btree_node_c0b6, new_node: *mut btree_node_c0b6) {
-        btree_node_c0b6::transfer_n(
-            new_node,
-            btree_node_c0b6::count(old_node) as usize,
-            btree_node_c0b6::start(new_node) as usize,
-            btree_node_c0b6::start(old_node) as usize,
-            old_node,
-            *(*this).alloc_,
+    pub unsafe fn internal_locate_u32(this: *const Self, key: *const u32) -> SearchResult<btree_iterator_d9da> {
+        let mut iter = btree_iterator_d9da::container_internal_new_btree_node_c0b6_ptr_fa467(
+            Self::root_const(this) as *mut btree_node_c0b6
         );
-        btree_node_c0b6::set_finish(new_node, btree_node_c0b6::finish(old_node));
-        btree_node_c0b6::set_finish(old_node, btree_node_c0b6::start(old_node));
-        btree_node_c0b6::set_generation(new_node, btree_node_c0b6::generation(old_node));
-        btree_node_c0b6::clear_and_delete(old_node, *(*this).alloc_);
-    }
-}
-
-impl btree_9e70_internal_emplace_f868_Lambda_2932 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, old_node: *mut btree_node_c0b6, new_node: *mut btree_node_c0b6) {
-        btree_node_c0b6::transfer_n(
-            new_node,
-            btree_node_c0b6::count(old_node) as usize,
-            btree_node_c0b6::start(new_node) as usize,
-            btree_node_c0b6::start(old_node) as usize,
-            old_node,
-            *(*this).alloc_,
-        );
-        btree_node_c0b6::set_finish(new_node, btree_node_c0b6::finish(old_node));
-        btree_node_c0b6::set_finish(old_node, btree_node_c0b6::start(old_node));
-        btree_node_c0b6::set_generation(new_node, btree_node_c0b6::generation(old_node));
-        btree_node_c0b6::clear_and_delete(old_node, *(*this).alloc_);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct btree_9e70_internal_emplace_f868_Lambda_2941 {
-    pub iter: *mut btree_iterator_d9da,
-    pub this_: *mut btree_9e70,
-    pub transfer_and_delete: *const btree_9e70_internal_emplace_f868_Lambda_2932,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct btree_9e70_internal_emplace_e688_Lambda_2941 {
-    pub iter: *mut btree_iterator_d9da,
-    pub this_: *mut btree_9e70,
-    pub transfer_and_delete: *const btree_9e70_internal_emplace_e688_Lambda_2932,
-}
-
-impl btree_9e70_internal_emplace_e688_Lambda_2941 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, new_node_size: u8) {
-        let old_root = (*(*this).iter).node_;
-        let p_1 = &raw mut (*(*this).iter).node_;
-        *p_1 = btree_9e70::new_leaf_root_node((*this).this_, new_node_size);
-        let new_root: *mut btree_node_c0b6 = *p_1;
-        btree_9e70_internal_emplace_e688_Lambda_2932::call((*this).transfer_and_delete, old_root, new_root);
-        let p_2 = btree_9e70::mutable_rightmost((*this).this_);
-        *p_2 = new_root;
-        *btree_9e70::mutable_root((*this).this_) = *p_2;
-    }
-}
-
-impl btree_9e70_internal_emplace_f868_Lambda_2941 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, new_node_size: u8) {
-        let old_root = (*(*this).iter).node_;
-        let p_1 = &raw mut (*(*this).iter).node_;
-        *p_1 = btree_9e70::new_leaf_root_node((*this).this_, new_node_size);
-        let new_root: *mut btree_node_c0b6 = *p_1;
-        btree_9e70_internal_emplace_f868_Lambda_2932::call((*this).transfer_and_delete, old_root, new_root);
-        let p_2 = btree_9e70::mutable_rightmost((*this).this_);
-        *p_2 = new_root;
-        *btree_9e70::mutable_root((*this).this_) = *p_2;
-    }
-}
-
-impl btree_9e70 {
-    #[inline]
-    pub unsafe fn internal_locate_u32(this: *const Self, key: *const u32) -> SearchResult_717f {
-        let mut iter = btree_iterator_d9da::new(Self::root_const(this) as *mut btree_node_c0b6);
         loop {
             let res = btree_node_c0b6::lower_bound_u32(iter.node_, key, Self::key_comp(this));
             iter.position_ = res.value as i32;
-            if SearchResult_usize_0::IsEq() {
-                return SearchResult_717f::new(iter, match_kind::kEq);
+            if SearchResult::<usize>::IsEq() {
+                return SearchResult::<btree_iterator_d9da>::new_btree_iterator_d9da(iter, match_kind::kEq);
             }
             // Note: in the non-key-compare-to case, we don't need to walk all the way
             // down the tree if the keys are equal, but determining equality would
@@ -2409,35 +2277,42 @@ impl btree_9e70 {
         }
         // Note: in the non-key-compare-to case, the key may actually be equivalent
         // here (and the MatchKind::kNe is ignored).
-        SearchResult_717f::new(iter, match_kind::kNe)
+        SearchResult::<btree_iterator_d9da>::new_btree_iterator_d9da(iter, match_kind::kNe)
     }
 
-    pub unsafe fn internal_lower_bound_u32(this: *const Self, key: *const u32) -> SearchResult_717f {
+    pub unsafe fn internal_lower_bound_u32(this: *const Self, key: *const u32) -> SearchResult<btree_iterator_d9da> {
         if !common_params_u32_less_u32_c08a::can_have_multiple_equivalent_keys_u32() {
             let mut ret_ = Self::internal_locate_u32(this, key);
             ret_.value = Self::internal_last_cd79(ret_.value);
             return ret_;
         }
-        let mut iter = btree_iterator_d9da::new(Self::root_const(this) as *mut btree_node_c0b6);
-        let mut res = rt::room!(SearchResult_usize_0);
-        let mut seen_eq: bool = false;
+        let mut iter = btree_iterator_d9da::container_internal_new_btree_node_c0b6_ptr_fa467(
+            Self::root_const(this) as *mut btree_node_c0b6
+        );
+        let mut res = rt::room!(SearchResult<usize>);
+        let mut seen_eq = false;
         loop {
             res = btree_node_c0b6::lower_bound_u32(iter.node_, key, Self::key_comp(this));
             iter.position_ = res.value as i32;
             if btree_node_c0b6::is_leaf(iter.node_) {
                 break;
             }
-            seen_eq = seen_eq || SearchResult_usize_0::IsEq();
+            seen_eq = seen_eq || SearchResult::<usize>::IsEq();
             iter.node_ = btree_node_c0b6::child(iter.node_, iter.position_ as u8);
         }
-        if SearchResult_usize_0::IsEq() {
-            return SearchResult_717f::new(iter, match_kind::kEq);
+        if SearchResult::<usize>::IsEq() {
+            return SearchResult::<btree_iterator_d9da>::new_btree_iterator_d9da(iter, match_kind::kEq);
         }
-        SearchResult_717f::new(Self::internal_last_cd79(iter), if seen_eq { match_kind::kEq } else { match_kind::kNe })
+        SearchResult::<btree_iterator_d9da>::new_btree_iterator_d9da(
+            Self::internal_last_cd79(iter),
+            if seen_eq { match_kind::kEq } else { match_kind::kNe },
+        )
     }
 
     pub unsafe fn internal_upper_bound_u32(this: *const Self, key: *const u32) -> btree_iterator_d9da {
-        let mut iter = btree_iterator_d9da::new(Self::root_const(this) as *mut btree_node_c0b6);
+        let mut iter = btree_iterator_d9da::container_internal_new_btree_node_c0b6_ptr_fa467(
+            Self::root_const(this) as *mut btree_node_c0b6
+        );
         loop {
             iter.position_ = btree_node_c0b6::upper_bound_u32(iter.node_, key, *Self::key_comp(this)) as i32;
             if btree_node_c0b6::is_leaf(iter.node_) {
@@ -2446,5 +2321,72 @@ impl btree_9e70 {
             iter.node_ = btree_node_c0b6::child(iter.node_, iter.position_ as u8);
         }
         Self::internal_last_cd79(iter)
+    }
+}
+
+pub static btree_9e70_EmptyNode_empty_node: rt::Const<btree_9e70_EmptyNodeType> =
+    rt::Const::new(btree_9e70_EmptyNodeType {
+        parent: btree_9e70_EmptyNode_empty_node.p() as *mut btree_node_c0b6,
+        position: 0,
+        start: 0,
+        finish: 0,
+        max_count: 1,
+    });
+
+pub type btree_9e70_Enum = u32;
+impl btree_9e70 {
+    pub const kNodeSlots: btree_9e70_Enum = btree_node_c0b6::kNodeSlots as u32;
+    pub const kMinNodeValues: btree_9e70_Enum = btree_9e70::kNodeSlots / 2;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct btree_internal_emplace_Lambda_2932<Args1> {
+    pub alloc_: *mut *mut allocator_pair_const_u32_SmallVector_u8_8,
+    pub _of: std::marker::PhantomData<Args1>,
+}
+
+impl<T: Copy> btree_internal_emplace_Lambda_2932<__Cr_tuple_39ed7<T>> {
+    #[inline]
+    pub unsafe fn call(this: *const Self, old_node: *mut btree_node_c0b6, new_node: *mut btree_node_c0b6) {
+        btree_node_c0b6::transfer_n(
+            new_node,
+            btree_node_c0b6::count(old_node) as usize,
+            btree_node_c0b6::start(new_node) as usize,
+            btree_node_c0b6::start(old_node) as usize,
+            old_node,
+            *(*this).alloc_,
+        );
+        btree_node_c0b6::set_finish(new_node, btree_node_c0b6::finish(old_node));
+        btree_node_c0b6::set_finish(old_node, btree_node_c0b6::start(old_node));
+        btree_node_c0b6::set_generation(new_node, btree_node_c0b6::generation(old_node));
+        btree_node_c0b6::clear_and_delete(old_node, *(*this).alloc_);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct btree_internal_emplace_Lambda_2941<Args1> {
+    pub iter: *mut btree_iterator_d9da,
+    pub this_: *mut btree_9e70,
+    pub transfer_and_delete: *const btree_internal_emplace_Lambda_2932<Args1>,
+    pub _of: std::marker::PhantomData<Args1>,
+}
+
+impl<T: Copy> btree_internal_emplace_Lambda_2941<__Cr_tuple_39ed7<T>> {
+    #[inline]
+    pub unsafe fn call(this: *const Self, new_node_size: u8) {
+        let old_root = (*(*this).iter).node_;
+        let p_1 = &raw mut (*(*this).iter).node_;
+        *p_1 = btree_9e70::new_leaf_root_node((*this).this_, new_node_size);
+        let new_root = *p_1;
+        btree_internal_emplace_Lambda_2932::<__Cr_tuple_39ed7<T>>::call(
+            (*this).transfer_and_delete,
+            old_root,
+            new_root,
+        );
+        let p_2 = btree_9e70::mutable_rightmost((*this).this_);
+        *p_2 = new_root;
+        *btree_9e70::mutable_root((*this).this_) = *p_2;
     }
 }

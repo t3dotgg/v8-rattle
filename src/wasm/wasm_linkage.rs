@@ -4,6 +4,7 @@
 //
 // From src/wasm/wasm-linkage.h
 
+use crate::lib::array::__Cr_array_8103f;
 use crate::src::codegen::aligned_slot_allocator::AlignedSlotAllocator;
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::{
@@ -12,7 +13,6 @@ use crate::src::codegen::machine_type::{
 use crate::src::codegen::x64::register_x64::{
     Register, XMMRegister, r9, rax, rbx, rcx, rdx, rsi, xmm1, xmm2, xmm3, xmm4, xmm5, xmm6,
 };
-use crate::src::copies::lib::array::array_XMMRegister_0;
 
 // ===========================================================================
 // == x64 ====================================================================
@@ -25,9 +25,9 @@ pub static kFpParamRegisters: rt::Const<[XMMRegister; 6]> = rt::Const::new([xmm1
 
 pub static kFpReturnRegisters: rt::Const<[XMMRegister; 2]> = rt::Const::new([xmm1, xmm2]);
 
-pub static kSimd128ParamRegisters: rt::Const<array_XMMRegister_0> = rt::Const::new(rt::zeroed());
+pub static kSimd128ParamRegisters: rt::Const<__Cr_array_8103f<XMMRegister, 1>> = rt::Const::new(rt::zeroed());
 
-pub static kSimd128ReturnRegisters: rt::Const<array_XMMRegister_0> = rt::Const::new(rt::zeroed());
+pub static kSimd128ReturnRegisters: rt::Const<__Cr_array_8103f<XMMRegister, 1>> = rt::Const::new(rt::zeroed());
 
 pub const kIsFpAlwaysDouble: bool = false;
 
@@ -161,27 +161,21 @@ pub struct LinkageLocationAllocator {
 
 impl LinkageLocationAllocator {
     #[inline]
-    pub unsafe fn new_2_2_0(
-        gp: *const [Register; 2],
-        fp: *const [XMMRegister; 2],
-        simd128: array_XMMRegister_0,
+    pub unsafe fn new<const kNumGpRegs: usize, const N: i32>(
+        gp: *const [Register; kNumGpRegs],
+        fp: *const [XMMRegister; kNumGpRegs],
+        simd128: __Cr_array_8103f<XMMRegister, 1>,
         slot_offset: i32,
     ) -> Self {
         Self {
-            allocator_: LinkageAllocator::new(gp as *const Register, 2, fp as *const XMMRegister, 2, simd128.data(), 0),
-            slot_offset_: slot_offset,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_6_6_0(
-        gp: *const [Register; 6],
-        fp: *const [XMMRegister; 6],
-        simd128: array_XMMRegister_0,
-        slot_offset: i32,
-    ) -> Self {
-        Self {
-            allocator_: LinkageAllocator::new(gp as *const Register, 6, fp as *const XMMRegister, 6, simd128.data(), 0),
+            allocator_: LinkageAllocator::new(
+                gp as *const Register,
+                N,
+                fp as *const XMMRegister,
+                N,
+                simd128.data_const(),
+                0,
+            ),
             slot_offset_: slot_offset,
         }
     }

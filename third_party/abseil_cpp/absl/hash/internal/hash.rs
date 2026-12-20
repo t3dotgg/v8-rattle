@@ -32,14 +32,26 @@
 //
 // From third_party/abseil-cpp/absl/hash/internal/hash.cc, third_party/abseil-cpp/absl/hash/internal/hash.h
 
-use crate::lib::__type_traits::integral_constant::{integral_constant_i32_4, integral_constant_i32_8};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::integer_sequence::integer_sequence_usize_0;
-use crate::lib::__utility::pair::pair_usize_usize;
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::__Cr_vector_a38e9;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::internal::unaligned_access::{UnalignedLoad32, UnalignedLoad64};
 use crate::lib::third_party::abseil_cpp::absl::base::prefetch::PrefetchToLocalCache;
 use crate::lib::third_party::abseil_cpp::absl::numeric::int128::{Uint128High64, Uint128Low64, uint128};
-use crate::lib::tuple::{get_0_usize_ref, tuple_usize_ref};
+use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
+use crate::lib::tuple::{__Cr_get_T_1094_d3529, __Cr_tuple_39ed7};
 use crate::third_party::abseil_cpp::absl::hash::internal::city::CityHash32;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
+#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::index::{AbslHashValue_MixingHashState, OpIndex, V};
+#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEq_Hash;
 
 pub unsafe fn PrefetchFutureDataToLocalCache(ptr: *const u8) {
     PrefetchToLocalCache(ptr.offset((5i32 * 64) as isize) as *const rt::c_void);
@@ -56,16 +68,16 @@ pub unsafe fn Mix32Bytes(ptr: *const u8, current_state: usize) -> usize {
 }
 
 pub unsafe fn LowLevelHash33To64(seed: usize, ptr: *const u8, len: usize) -> usize {
-    let current_state: usize = seed ^ (*kStaticRandomData.p())[0] ^ len;
-    let last_32_ptr: *const u8 = ptr.add(len).sub(32);
+    let current_state = seed ^ (*kStaticRandomData.p())[0] ^ len;
+    let last_32_ptr = ptr.add(len).sub(32);
     Mix32Bytes(last_32_ptr, Mix32Bytes(ptr, current_state))
 }
 
 #[inline(never)]
 pub unsafe fn LowLevelHashLenGt64(seed: usize, data: *const rt::c_void, mut len: usize) -> usize {
     let mut ptr = data as *const u8;
-    let mut current_state: usize = seed ^ (*kStaticRandomData.p())[0] ^ len;
-    let last_32_ptr: *const u8 = ptr.add(len).sub(32);
+    let mut current_state = seed ^ (*kStaticRandomData.p())[0] ^ len;
+    let last_32_ptr = ptr.add(len).sub(32);
     // If we have more than 64 bytes, we're going to handle chunks of 64
     // bytes at a time. We're going to build up four separate hash states
     // which we will then hash together. This avoids short dependency chains.
@@ -131,7 +143,7 @@ pub unsafe fn SplitAndCombineOn32Bit(mut state: usize, mut first: *const u8, mut
         return state;
     }
     // Handle the remainder.
-    CombineContiguousImpl(state, first, len, integral_constant_i32_4 { _empty: 0 })
+    CombineContiguousImpl(state, first, len, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData })
 }
 
 #[inline(always)]
@@ -152,7 +164,12 @@ pub unsafe fn SplitAndCombineOn64Bit(mut state: usize, mut first: *const u8, mut
         return state;
     }
     // Handle the remainder.
-    CombineContiguousImpl_integral_constant_i32_8(state, first, len, integral_constant_i32_8 { _empty: 0 })
+    CombineContiguousImpl_integral_constant_i32_8(
+        state,
+        first,
+        len,
+        integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
+    )
 }
 
 pub unsafe fn CombineLargeContiguousImplOn32BitLengthGt8(state: usize, first: *const u8, len: usize) -> usize {
@@ -251,6 +268,80 @@ pub struct HashStateBase_MixingHashState {
 impl HashStateBase_MixingHashState {
     #[inline]
     pub unsafe fn combine(state: MixingHashState) -> MixingHashState { state }
+
+    pub unsafe fn hash_internal_combine_MixingHashState_T_1676_ac939<T: Copy>(
+        state: MixingHashState,
+        value: *const T,
+    ) -> MixingHashState {
+        Self::combine(HashSelect_HashValueProbe::<*const T>::hash_internal_Invoke_MixingHashState_T_1400_20eaf(
+            state, value,
+        ))
+    }
+
+    #[cfg(feature = "unittests")]
+    pub unsafe fn hash_internal_combine_MixingHashState_T_1676_fa00d<T: Copy>(
+        state: MixingHashState,
+        value: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+    ) -> MixingHashState {
+        Self::combine(HashSelect_HashValueProbe::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>::hash_internal_Invoke_MixingHashState_T_1400_ea0e3(state, value))
+    }
+
+    pub unsafe fn hash_internal_combine_MixingHashState_T_1676_a7deb<T: Copy>(
+        state: MixingHashState,
+        value: *const T,
+    ) -> MixingHashState {
+        Self::combine(HashSelect_UniquelyRepresentedProbe::Invoke::<T>(state, value))
+    }
+
+    #[cfg(feature = "unittests")]
+    pub unsafe fn combine_optional_usize_ref<T: Copy>(
+        state: MixingHashState,
+        value: __Cr_optional_15d95<usize>,
+        values: *const __Cr_vector_a38e9<T, allocator<T>>,
+    ) -> MixingHashState {
+        Self::hash_internal_combine_MixingHashState_T_1676_fbb6f::<T>(
+            HashSelect_HashValueProbe::<__Cr_optional_15d95<usize>>::Invoke_MixingHashState_optional_usize(
+                state, value,
+            ),
+            values,
+        )
+    }
+
+    pub unsafe fn combine_tuple_usize_ref(
+        state: MixingHashState,
+        value: __Cr_tuple_39ed7<*const usize>,
+    ) -> MixingHashState {
+        Self::combine(
+            HashSelect_HashValueProbe::<__Cr_tuple_39ed7<*const usize>>::Invoke_MixingHashState_tuple_usize_ref(
+                state, value,
+            ),
+        )
+    }
+
+    pub unsafe fn hash_internal_combine_MixingHashState_T_1676_fbb6f<T: Copy>(
+        state: MixingHashState,
+        value: *const __Cr_vector_a38e9<T, allocator<T>>,
+    ) -> MixingHashState {
+        Self::combine(HashSelect_HashValueProbe::<__Cr_vector_a38e9<T, allocator<T>>>::hash_internal_Invoke_MixingHashState_T_1400_66b1f(state, value))
+    }
+
+    pub unsafe fn combine_usize(state: MixingHashState, value: *const usize) -> MixingHashState {
+        Self::combine(HashSelect_UniquelyRepresentedProbe::Invoke_MixingHashState_usize(state, value))
+    }
+
+    #[cfg(feature = "v8")]
+    pub unsafe fn hash_internal_combine_MixingHashState_T_1676_2e277<T: Copy>(
+        state: MixingHashState,
+        value: V<T>,
+    ) -> MixingHashState {
+        Self::combine(HashSelect_HashValueProbe::<V<T>>::hash_internal_Invoke_MixingHashState_T_1400_c0c77(
+            state, value,
+        ))
+    }
+
+    pub unsafe fn combine_contiguous<T: Copy>(state: MixingHashState, data: *const T, size: usize) -> MixingHashState {
+        hash_range_or_bytes::<T>(state, data, size)
+    }
 }
 
 #[repr(C)]
@@ -273,30 +364,150 @@ pub struct HashWithSeed {
     pub _empty: u8,
 }
 
+impl HashWithSeed {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn hash_internal_hash_Hash_ref_T_usize_const_402_15df9<T: Copy>(
+        self,
+        hasher: HashEq_Hash<*const T>,
+        value: *const T,
+        seed: usize,
+    ) -> usize {
+        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
+        hasher.container_internal_hash_with_seed_T_usize_const_191_f0b89(value, seed)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn hash_internal_hash_Hash_ref_T_usize_const_402_1f54d<T: Copy, U: Copy>(
+        self,
+        hasher: HashEq_Hash<T>,
+        value: *mut U,
+        seed: usize,
+    ) -> usize {
+        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
+        hasher.container_internal_hash_with_seed_T_usize_const_191_694b7::<U>(value, seed)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn hash_internal_hash_Hash_ref_T_usize_const_402_36d61<T: Copy, U: Copy>(
+        self,
+        hasher: HashEq_Hash<*mut T>,
+        value: *mut U,
+        seed: usize,
+    ) -> usize {
+        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
+        hasher.container_internal_hash_with_seed_T_usize_const_191_efa89::<U>(value, seed)
+    }
+
+    #[inline]
+    pub unsafe fn hash_internal_hash_T_T_usize_const_402_a2a17<T: Copy>(
+        self,
+        hasher: Hash<*const T>,
+        value: *const T,
+        seed: usize,
+    ) -> usize {
+        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
+        HashImpl::<*const T> { _empty: 0, _of: std::marker::PhantomData }
+            .hash_internal_hash_with_seed_T_usize_const_4c8e5(value, seed)
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn hash_internal_hash_T_T_usize_const_402_78539<T: Copy>(
+        self,
+        hasher: Hash<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
+        value: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+        seed: usize,
+    ) -> usize {
+        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
+        HashImpl::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>> { _empty: 0, _of: std::marker::PhantomData }
+            .hash_internal_hash_with_seed_T_usize_const_f59d5(value, seed)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn hash_internal_hash_T_T_usize_const_402_9bf57<T: Copy>(
+        self,
+        hasher: Hash<V<T>>,
+        value: V<T>,
+        seed: usize,
+    ) -> usize {
+        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
+        HashImpl::<V<T>> { _empty: 0, _of: std::marker::PhantomData }
+            .hash_internal_hash_with_seed_T_usize_const_36c8f(value, seed)
+    }
+}
+
 // Convenience function that combines `hash_state` with the byte representation
 // of `value`.
+pub unsafe fn hash_bytes<T: Copy>(hash_state: MixingHashState, value: *const T) -> MixingHashState {
+    let start = value as *const u8;
+    let v = UnalignedLoad32(start as *const rt::c_void) as usize;
+    rt::zeroed!(CombineRaw).call_MixingHashState(hash_state, v)
+}
+
 pub unsafe fn hash_bytes_MixingHashState_usize_0(hash_state: MixingHashState, value: *const usize) -> MixingHashState {
     let start = value as *const u8;
-    let v: usize = UnalignedLoad64(start as *const rt::c_void);
+    let v = UnalignedLoad64(start as *const rt::c_void);
     rt::zeroed!(CombineRaw).call_MixingHashState(hash_state, v)
+}
+
+// AbslHashValue() for hashing pointers
+pub unsafe fn AbslHashValue<T: Copy>(hash_state: MixingHashState, ptr: *const T) -> MixingHashState {
+    let v = ptr as usize;
+    // Due to alignment, pointers tend to have low bits as zero, and the next few
+    // bits follow a pattern since they are also multiples of some base value.
+    // The PointerAlignment test verifies that our mixing is good enough to handle
+    // these cases.
+    HashStateBase_MixingHashState::combine_usize(hash_state, &raw const v)
 }
 
 // Helper function for hashing a tuple. The third argument should
 // be an index_sequence running from 0 to tuple_size<Tuple> - 1.
 pub unsafe fn hash_tuple_MixingHashState_fa2c(
     hash_state: MixingHashState,
-    t: *const tuple_usize_ref,
+    t: *const __Cr_tuple_39ed7<*const usize>,
     p3: integer_sequence_usize_0,
 ) -> MixingHashState {
-    HashStateBase_MixingHashState::combine_usize(hash_state, get_0_usize_ref(t))
+    HashStateBase_MixingHashState::combine_usize(hash_state, __Cr_get_T_1094_d3529::<*const usize>(t))
 }
 
 // AbslHashValue for hashing tuples
 pub unsafe fn AbslHashValue_MixingHashState_usize_ref(
     hash_state: MixingHashState,
-    t: *const tuple_usize_ref,
+    t: *const __Cr_tuple_39ed7<*const usize>,
 ) -> MixingHashState {
     hash_tuple_MixingHashState_fa2c(hash_state, t, rt::zeroed!(integer_sequence_usize_0))
+}
+
+// AbslHashValue for hashing std::vector
+//
+// Do not use this for vector<bool> on platforms that have a working
+// implementation of std::hash. It does not have a .data(), and a fallback for
+// std::hash<> is most likely faster.
+pub unsafe fn AbslHashValue_772<T: Copy>(
+    hash_state: MixingHashState,
+    vector: *const __Cr_vector_a38e9<T, allocator<T>>,
+) -> MixingHashState {
+    HashStateBase_MixingHashState::combine_contiguous::<T>(
+        hash_state,
+        __Cr_vector_a38e9::<T, allocator<T>>::data_const(vector),
+        __Cr_vector_a38e9::<T, allocator<T>>::size(vector),
+    )
+}
+
+// Mixes all values in the range [data, data+size) into the hash state.
+// This overload accepts only uniquely-represented types, and hashes them by
+// hashing the entire range of bytes.
+pub unsafe fn hash_range_or_bytes<T: Copy>(
+    hash_state: MixingHashState,
+    data: *const T,
+    size: usize,
+) -> MixingHashState {
+    let bytes = data as *const u8;
+    MixingHashState::combine_contiguous(hash_state, bytes, size_of::<T>().wrapping_mul(size))
 }
 
 pub const kMul: usize = 0x79d5f9e0de1e8cf5;
@@ -334,8 +545,8 @@ pub unsafe fn Read8(p: *const u8) -> usize { UnalignedLoad64(p as *const rt::c_v
 // The first 8 bytes are in .first, and the rest of the bytes are in .second
 // along with duplicated bytes from .first if len<16.
 #[inline]
-pub unsafe fn Read9To16(p: *const u8, len: usize) -> pair_usize_usize {
-    pair_usize_usize::__Cr_new_usize_usize_0_usize_ref_usize_ref_155_3a6e2(Read8(p), Read8(p.add(len).sub(8)))
+pub unsafe fn Read9To16(p: *const u8, len: usize) -> pair<usize, usize> {
+    pair::<usize, usize>::__Cr_new_T_T_155_a811d(Read8(p), Read8(p.add(len).sub(8)))
 }
 
 // Reads 4 to 8 bytes from p.
@@ -353,7 +564,7 @@ pub unsafe fn Read4To8(p: *const u8, len: usize) -> usize {
     // be permuted differently. We always shift low memory by 32, because that
     // can be pipelined earlier. Reading high memory requires computing
     // `p + len - 4`.
-    let most_significant: usize = (UnalignedLoad32(p as *const rt::c_void) as usize) << 32;
+    let most_significant = (UnalignedLoad32(p as *const rt::c_void) as usize) << 32;
     let least_significant = UnalignedLoad32(p.add(len).sub(4) as *const rt::c_void) as usize;
     most_significant | least_significant
 }
@@ -369,8 +580,8 @@ pub unsafe fn Read1To3(p: *const u8, len: usize) -> u32 {
     // `ABC` is read as `ABC`.
     // We always shift `p[0]` so that it can be pipelined better.
     // Other bytes require extra computation to find indices.
-    let mem0: u32 = ((*p.add(0) as u32) << 16) | *p.add(len.wrapping_sub(1)) as u32;
-    let mem1: u32 = (*p.add(len / 2) as u32) << 8;
+    let mem0 = ((*p.add(0) as u32) << 16) | *p.add(len.wrapping_sub(1)) as u32;
+    let mem1 = (*p.add(len / 2) as u32) << 8;
     mem0 | mem1
 }
 
@@ -406,7 +617,7 @@ pub unsafe fn CombineContiguousImpl17to32(state: usize, first: *const u8, len: u
     // Do two mixes of overlapping 16-byte ranges in parallel to minimize
     // latency.
     let m0 = Mix(Read8(first) ^ (*kStaticRandomData.p())[1], Read8(first.add(8)) ^ state);
-    let tail_16b_ptr: *const u8 = first.add(len.wrapping_sub(16));
+    let tail_16b_ptr = first.add(len.wrapping_sub(16));
     let m1 = Mix(Read8(tail_16b_ptr) ^ (*kStaticRandomData.p())[3], Read8(tail_16b_ptr.add(8)) ^ state);
     m0 ^ m1
 }
@@ -416,7 +627,7 @@ pub unsafe fn CombineContiguousImpl17to32(state: usize, first: *const u8, len: u
 // Dispatch to different implementations of combine_contiguous depending
 // on the value of `sizeof(size_t)`.
 #[inline]
-pub unsafe fn CombineContiguousImpl(state: usize, first: *const u8, len: usize, p4: integral_constant_i32_4) -> usize {
+pub unsafe fn CombineContiguousImpl(state: usize, first: *const u8, len: usize, p4: integral_constant<i32>) -> usize {
     // For large values we use CityHash, for small ones we use custom low latency
     // hash.
     if len <= 8 {
@@ -430,7 +641,7 @@ pub unsafe fn CombineContiguousImpl_integral_constant_i32_8(
     state: usize,
     first: *const u8,
     len: usize,
-    p4: integral_constant_i32_8,
+    p4: integral_constant<i32>,
 ) -> usize {
     // For large values we use LowLevelHash or CityHash depending on the platform,
     // for small ones we use custom low latency hash.
@@ -457,6 +668,11 @@ pub struct HashSelect_UniquelyRepresentedProbe {
 
 impl HashSelect_UniquelyRepresentedProbe {
     #[inline]
+    pub unsafe fn Invoke<T: Copy>(state: MixingHashState, value: *const T) -> MixingHashState {
+        hash_bytes::<T>(state, value)
+    }
+
+    #[inline]
     pub unsafe fn Invoke_MixingHashState_usize(state: MixingHashState, value: *const usize) -> MixingHashState {
         hash_bytes_MixingHashState_usize_0(state, value)
     }
@@ -464,16 +680,71 @@ impl HashSelect_UniquelyRepresentedProbe {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashSelect_HashValueProbe_tuple_usize_ref {
+pub struct HashSelect_HashValueProbe<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-impl HashSelect_HashValueProbe_tuple_usize_ref {
+pub type HashSelect_HashValueProbe_Span_const_i32 = HashSelect_HashValueProbe<Span<i32, *const i32>>;
+
+#[cfg(feature = "v8")]
+pub type HashSelect_HashValueProbe_pair_OpIndex_i32 = HashSelect_HashValueProbe<pair<OpIndex, i32>>;
+
+pub type HashSelect_HashValueProbe_string_view = HashSelect_HashValueProbe<basic_string_view<i8, char_traits_i8>>;
+
+impl<T: Copy> HashSelect_HashValueProbe<*const T> {
     // The std::conditional_t<false, H, T> test is to enable SFINAE by making T
     // be a dependent type.
     #[inline]
-    pub unsafe fn Invoke_MixingHashState(state: MixingHashState, value: tuple_usize_ref) -> MixingHashState {
+    pub unsafe fn hash_internal_Invoke_MixingHashState_T_1400_20eaf(
+        state: MixingHashState,
+        value: *const T,
+    ) -> MixingHashState {
+        AbslHashValue::<T>(state, value)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> HashSelect_HashValueProbe<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>> {
+    #[inline]
+    pub unsafe fn hash_internal_Invoke_MixingHashState_T_1400_ea0e3(
+        state: MixingHashState,
+        value: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+    ) -> MixingHashState {
+        crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::AbslHashValue::<T>(
+            state, value,
+        )
+    }
+}
+
+impl HashSelect_HashValueProbe<__Cr_tuple_39ed7<*const usize>> {
+    #[inline]
+    pub unsafe fn Invoke_MixingHashState_tuple_usize_ref(
+        state: MixingHashState,
+        value: __Cr_tuple_39ed7<*const usize>,
+    ) -> MixingHashState {
         AbslHashValue_MixingHashState_usize_ref(state, &raw const value)
+    }
+}
+
+impl<T: Copy> HashSelect_HashValueProbe<__Cr_vector_a38e9<T, allocator<T>>> {
+    #[inline]
+    pub unsafe fn hash_internal_Invoke_MixingHashState_T_1400_66b1f(
+        state: MixingHashState,
+        value: *const __Cr_vector_a38e9<T, allocator<T>>,
+    ) -> MixingHashState {
+        AbslHashValue_772::<T>(state, value)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> HashSelect_HashValueProbe<V<T>> {
+    #[inline]
+    pub unsafe fn hash_internal_Invoke_MixingHashState_T_1400_c0c77(
+        state: MixingHashState,
+        value: V<T>,
+    ) -> MixingHashState {
+        AbslHashValue_MixingHashState(state, &raw const value.base)
     }
 }
 
@@ -492,7 +763,7 @@ impl MixingHashState {
             hash_state.state_,
             first,
             size,
-            integral_constant_i32_8 { _empty: 0 },
+            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
         ))
     }
 
@@ -500,7 +771,7 @@ impl MixingHashState {
     pub unsafe fn hash_i32(value: i32) -> usize { Self::hash_with_seed_i32_0(value, Self::Seed()) }
 
     #[inline]
-    pub unsafe fn hash_tuple_usize_ref(value: tuple_usize_ref) -> usize {
+    pub unsafe fn hash_tuple_usize_ref(value: __Cr_tuple_39ed7<*const usize>) -> usize {
         Self::hash_with_seed_tuple_usize_ref_0(value, Self::Seed())
     }
 
@@ -513,7 +784,30 @@ impl MixingHashState {
     pub unsafe fn hash_with_seed_i32_0(value: i32, seed: usize) -> usize { CombineRawImpl(seed, value as u32 as usize) }
 
     #[inline]
-    pub unsafe fn hash_with_seed_tuple_usize_ref_0(value: tuple_usize_ref, seed: usize) -> usize {
+    pub unsafe fn hash_internal_hash_with_seed_T_usize_1497_5c31b<T: Copy>(value: *const T, seed: usize) -> usize {
+        HashStateBase_MixingHashState::hash_internal_combine_MixingHashState_T_1676_ac939::<T>(Self::new(seed), value)
+            .state_
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn hash_internal_hash_with_seed_T_usize_1497_62b35<T: Copy>(
+        value: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+        seed: usize,
+    ) -> usize {
+        HashStateBase_MixingHashState::hash_internal_combine_MixingHashState_T_1676_fa00d::<T>(Self::new(seed), value)
+            .state_
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn hash_internal_hash_with_seed_T_usize_1497_6a7b5<T: Copy>(value: V<T>, seed: usize) -> usize {
+        HashStateBase_MixingHashState::hash_internal_combine_MixingHashState_T_1676_2e277::<T>(Self::new(seed), value)
+            .state_
+    }
+
+    #[inline]
+    pub unsafe fn hash_with_seed_tuple_usize_ref_0(value: __Cr_tuple_39ed7<*const usize>, seed: usize) -> usize {
         HashStateBase_MixingHashState::combine_tuple_usize_ref(Self::new(seed), value).state_
     }
 
@@ -534,44 +828,63 @@ impl MixingHashState {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashImpl_i32 {
+pub struct HashImpl<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashImpl_tuple_usize_ref {
-    pub _empty: u8,
-}
+#[cfg(feature = "v8")]
+pub type HashImpl_pair_OpIndex_i32 = HashImpl<pair<OpIndex, i32>>;
 
-impl HashImpl_i32 {
+pub type HashImpl_string_view = HashImpl<basic_string_view<i8, char_traits_i8>>;
+
+impl HashImpl<i32> {
     #[inline]
     pub unsafe fn call(self, value: i32) -> usize { MixingHashState::hash_i32(value) }
 }
 
-impl HashImpl_tuple_usize_ref {
+impl HashImpl<__Cr_tuple_39ed7<*const usize>> {
     #[inline]
-    pub unsafe fn call(self, value: tuple_usize_ref) -> usize { MixingHashState::hash_tuple_usize_ref(value) }
+    pub unsafe fn call_tuple_usize_ref_ref(self, value: __Cr_tuple_39ed7<*const usize>) -> usize {
+        MixingHashState::hash_tuple_usize_ref(value)
+    }
+}
+
+impl<T: Copy> HashImpl<*const T> {
+    #[inline]
+    pub unsafe fn hash_internal_hash_with_seed_T_usize_const_4c8e5(self, value: *const T, seed: usize) -> usize {
+        MixingHashState::hash_internal_hash_with_seed_T_usize_1497_5c31b::<T>(value, seed)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> HashImpl<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>> {
+    #[inline]
+    pub unsafe fn hash_internal_hash_with_seed_T_usize_const_f59d5(
+        self,
+        value: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+        seed: usize,
+    ) -> usize {
+        MixingHashState::hash_internal_hash_with_seed_T_usize_1497_62b35::<T>(value, seed)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> HashImpl<V<T>> {
+    #[inline]
+    pub unsafe fn hash_internal_hash_with_seed_T_usize_const_36c8f(self, value: V<T>, seed: usize) -> usize {
+        MixingHashState::hash_internal_hash_with_seed_T_usize_1497_6a7b5::<T>(value, seed)
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Hash_i32 {
+pub struct Hash<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Hash_tuple_usize_ref {
-    pub _empty: u8,
-}
+#[cfg(feature = "v8")]
+pub type Hash_pair_OpIndex_i32 = Hash<pair<OpIndex, i32>>;
 
-impl HashStateBase_MixingHashState {
-    pub unsafe fn combine_tuple_usize_ref(state: MixingHashState, value: tuple_usize_ref) -> MixingHashState {
-        Self::combine(HashSelect_HashValueProbe_tuple_usize_ref::Invoke_MixingHashState(state, value))
-    }
-
-    pub unsafe fn combine_usize(state: MixingHashState, value: *const usize) -> MixingHashState {
-        Self::combine(HashSelect_UniquelyRepresentedProbe::Invoke_MixingHashState_usize(state, value))
-    }
-}
+pub type Hash_string_view = Hash<basic_string_view<i8, char_traits_i8>>;

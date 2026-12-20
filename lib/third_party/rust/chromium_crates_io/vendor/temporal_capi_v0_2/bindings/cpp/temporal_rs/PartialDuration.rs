@@ -1,8 +1,8 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialDuration.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialDuration.hpp
 
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{OptionF64,
 OptionI64};
-use crate::src::copies::lib::__optional::optional::{optional_f64, optional_isize};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -22,83 +22,113 @@ pub struct capi_PartialDuration {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct temporal_rs_PartialDuration {
-    pub years: optional_isize,
-    pub months: optional_isize,
-    pub weeks: optional_isize,
-    pub days: optional_isize,
-    pub hours: optional_isize,
-    pub minutes: optional_isize,
-    pub seconds: optional_isize,
-    pub milliseconds: optional_isize,
-    pub microseconds: optional_f64,
-    pub nanoseconds: optional_f64,
+    pub years: __Cr_optional_15d95<isize>,
+    pub months: __Cr_optional_15d95<isize>,
+    pub weeks: __Cr_optional_15d95<isize>,
+    pub days: __Cr_optional_15d95<isize>,
+    pub hours: __Cr_optional_15d95<isize>,
+    pub minutes: __Cr_optional_15d95<isize>,
+    pub seconds: __Cr_optional_15d95<isize>,
+    pub milliseconds: __Cr_optional_15d95<isize>,
+    pub microseconds: __Cr_optional_15d95<f64>,
+    pub nanoseconds: __Cr_optional_15d95<f64>,
 }
 
 impl temporal_rs_PartialDuration {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).years = optional_isize::new();
-        (*this).months = optional_isize::new();
-        (*this).weeks = optional_isize::new();
-        (*this).days = optional_isize::new();
-        (*this).hours = optional_isize::new();
-        (*this).minutes = optional_isize::new();
-        (*this).seconds = optional_isize::new();
-        (*this).milliseconds = optional_isize::new();
-        (*this).microseconds = optional_f64::new();
-        (*this).nanoseconds = optional_f64::new();
+        (*this).years = __Cr_optional_15d95::<isize>::__Cr_new_9baca();
+        (*this).months = __Cr_optional_15d95::<isize>::__Cr_new_9baca();
+        (*this).weeks = __Cr_optional_15d95::<isize>::__Cr_new_9baca();
+        (*this).days = __Cr_optional_15d95::<isize>::__Cr_new_9baca();
+        (*this).hours = __Cr_optional_15d95::<isize>::__Cr_new_9baca();
+        (*this).minutes = __Cr_optional_15d95::<isize>::__Cr_new_9baca();
+        (*this).seconds = __Cr_optional_15d95::<isize>::__Cr_new_9baca();
+        (*this).milliseconds = __Cr_optional_15d95::<isize>::__Cr_new_9baca();
+        (*this).microseconds = __Cr_optional_15d95::<f64>::__Cr_new_b53cd();
+        (*this).nanoseconds = __Cr_optional_15d95::<f64>::__Cr_new_b53cd();
     }
 
     #[inline]
     pub unsafe fn AsFFI(this: *const Self) -> capi_PartialDuration {
         capi_PartialDuration {
-            years: if (*this).years.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional_isize::value_const(&raw const (*this).years), is_ok: true }
+            years: if (*this).years.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionI64 {
+                    ok: *__Cr_optional_15d95::<isize>::__Cr_value_const_f94f7(&raw const (*this).years),
+                    is_ok: true,
+                }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
-            months: if (*this).months.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional_isize::value_const(&raw const (*this).months), is_ok: true }
+            months: if (*this).months.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionI64 {
+                    ok: *__Cr_optional_15d95::<isize>::__Cr_value_const_f94f7(&raw const (*this).months),
+                    is_ok: true,
+                }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
-            weeks: if (*this).weeks.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional_isize::value_const(&raw const (*this).weeks), is_ok: true }
+            weeks: if (*this).weeks.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionI64 {
+                    ok: *__Cr_optional_15d95::<isize>::__Cr_value_const_f94f7(&raw const (*this).weeks),
+                    is_ok: true,
+                }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
-            days: if (*this).days.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional_isize::value_const(&raw const (*this).days), is_ok: true }
+            days: if (*this).days.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionI64 {
+                    ok: *__Cr_optional_15d95::<isize>::__Cr_value_const_f94f7(&raw const (*this).days),
+                    is_ok: true,
+                }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
-            hours: if (*this).hours.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional_isize::value_const(&raw const (*this).hours), is_ok: true }
+            hours: if (*this).hours.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionI64 {
+                    ok: *__Cr_optional_15d95::<isize>::__Cr_value_const_f94f7(&raw const (*this).hours),
+                    is_ok: true,
+                }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
-            minutes: if (*this).minutes.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional_isize::value_const(&raw const (*this).minutes), is_ok: true }
+            minutes: if (*this).minutes.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionI64 {
+                    ok: *__Cr_optional_15d95::<isize>::__Cr_value_const_f94f7(&raw const (*this).minutes),
+                    is_ok: true,
+                }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
-            seconds: if (*this).seconds.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional_isize::value_const(&raw const (*this).seconds), is_ok: true }
+            seconds: if (*this).seconds.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionI64 {
+                    ok: *__Cr_optional_15d95::<isize>::__Cr_value_const_f94f7(&raw const (*this).seconds),
+                    is_ok: true,
+                }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
-            milliseconds: if (*this).milliseconds.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional_isize::value_const(&raw const (*this).milliseconds), is_ok: true }
+            milliseconds: if (*this).milliseconds.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionI64 {
+                    ok: *__Cr_optional_15d95::<isize>::__Cr_value_const_f94f7(&raw const (*this).milliseconds),
+                    is_ok: true,
+                }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
-            microseconds: if (*this).microseconds.base.base.base.base.base.has_value() {
-                OptionF64 { ok: *optional_f64::value_const(&raw const (*this).microseconds), is_ok: true }
+            microseconds: if (*this).microseconds.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionF64 {
+                    ok: *__Cr_optional_15d95::<f64>::__Cr_value_const_f94f7(&raw const (*this).microseconds),
+                    is_ok: true,
+                }
             } else {
                 OptionF64 { ok: 0.0, is_ok: false }
             },
-            nanoseconds: if (*this).nanoseconds.base.base.base.base.base.has_value() {
-                OptionF64 { ok: *optional_f64::value_const(&raw const (*this).nanoseconds), is_ok: true }
+            nanoseconds: if (*this).nanoseconds.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionF64 {
+                    ok: *__Cr_optional_15d95::<f64>::__Cr_value_const_f94f7(&raw const (*this).nanoseconds),
+                    is_ok: true,
+                }
             } else {
                 OptionF64 { ok: 0.0, is_ok: false }
             },

@@ -6,15 +6,18 @@
 
 use crate::include::v8_internal::{KB, MB};
 use crate::include::v8_isolate::ResourceConstraints;
+use crate::lib::__algorithm::clamp::{clamp_f64, clamp_usize};
 use crate::lib::__algorithm::max::max_usize;
 use crate::lib::__algorithm::min::min_usize;
-use crate::lib::__atomic::atomic::{__atomic_base_bool_0, __atomic_base_usize_0, atomic_bool, atomic_usize};
+use crate::lib::__atomic::atomic::{
+    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_bool_0, __atomic_base_usize_0,
+};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::base::logging::{CmpGEImpl_usize_usize, V8_Fatal};
 use crate::src::base::numerics::safe_conversions::saturated_cast_usize_eab3;
 use crate::src::common::globals::{HeapGrowingMode, heap_growing_mode};
 use crate::src::copies::base::logging::CmpLTImpl_i32_usize;
-use crate::src::copies::lib::__optional::optional::optional_f64;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::gc_tracer::GCTracer;
@@ -36,7 +39,7 @@ pub unsafe fn SqrtAllocationLimitFactorFromGrowingMode(growing_mode: HeapGrowing
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-impl MemoryController_GlobalMemoryTrait {
+impl<Trait: Copy> MemoryController<Trait> {
     pub unsafe fn ComputeSqrtLimit(
         heap_size_at_last_gc: usize,
         allocation_speed: f64,
@@ -54,129 +57,15 @@ impl MemoryController_GlobalMemoryTrait {
         // by `limit_factor`. We also assume that GC cost (L/s) is proportional to
         // `total_size_excluding_external_at_last_gc_`, which includes young
         // objects and excludes external memory, for both old gen or global limit.
-        let computed_limit: f64 = heap_size_at_last_gc as f64
+        let computed_limit = heap_size_at_last_gc as f64
             + limit_factor * rt::math::sqrt(allocation_speed * total_size_of_objects as f64);
-        let min_limit: f64 =
+        let min_limit =
             (*v8_flags.p()).sqrt_allocation_limits_min_growing_factor.to_f64() * heap_size_at_last_gc as f64;
-        let max_limit: f64 =
+        let max_limit =
             (*v8_flags.p()).sqrt_allocation_limits_max_growing_factor.to_f64() * heap_size_at_last_gc as f64;
-        rt::f64_to_usize(rt::clamp(computed_limit, min_limit, max_limit))
+        rt::f64_to_usize(*clamp_f64(&raw const computed_limit, &raw const min_limit, &raw const max_limit))
     }
-}
 
-impl MemoryController_V8HeapTrait {
-    pub unsafe fn ComputeSqrtLimit(
-        heap_size_at_last_gc: usize,
-        allocation_speed: f64,
-        total_size_of_objects: usize,
-        limit_factor: f64,
-    ) -> usize {
-        // Sqrt heap limit based on https://arxiv.org/abs/2204.10455.
-        // The original formula is `M = L + sqrt(Lg/cs)`
-        // M: Computed Heap limit
-        // L: Live memory, generally assumed to be memory after the last GC
-        // g: Allocation speed
-        // s: GC speed
-        // c: Control parameter (lagrange multiplier)
-        // For simplicity, we assume a constant GC speed, and replace sqrt(1/cs)
-        // by `limit_factor`. We also assume that GC cost (L/s) is proportional to
-        // `total_size_excluding_external_at_last_gc_`, which includes young
-        // objects and excludes external memory, for both old gen or global limit.
-        let computed_limit: f64 = heap_size_at_last_gc as f64
-            + limit_factor * rt::math::sqrt(allocation_speed * total_size_of_objects as f64);
-        let min_limit: f64 =
-            (*v8_flags.p()).sqrt_allocation_limits_min_growing_factor.to_f64() * heap_size_at_last_gc as f64;
-        let max_limit: f64 =
-            (*v8_flags.p()).sqrt_allocation_limits_max_growing_factor.to_f64() * heap_size_at_last_gc as f64;
-        rt::f64_to_usize(rt::clamp(computed_limit, min_limit, max_limit))
-    }
-}
-
-impl MemoryController_GlobalMemoryTrait {
-    pub unsafe fn GrowingFactor(
-        isolate: *mut Isolate,
-        physical_memory: usize,
-        max_heap_size: usize,
-        gc_speed: optional_f64,
-        mutator_speed: f64,
-        growing_mode: HeapGrowingMode,
-    ) -> f64 {
-        let max_factor = Self::MaxGrowingFactor(physical_memory, max_heap_size);
-        let mut factor = Self::DynamicGrowingFactor(gc_speed, mutator_speed, max_factor);
-        match growing_mode {
-            heap_growing_mode::kConservative | heap_growing_mode::kSlow => {
-                factor = rt::min(factor, BaseControllerTrait::kConservativeGrowingFactor);
-            }
-            heap_growing_mode::kMinimal => {
-                factor = BaseControllerTrait::kMinGrowingFactor;
-            }
-            heap_growing_mode::kDefault => {}
-            _ => {}
-        }
-        if (*v8_flags.p()).heap_growing_percent.to_i32() > 0 {
-            factor = 1.0 + (*v8_flags.p()).heap_growing_percent.to_i32() as f64 / 100.0;
-        }
-        if (*v8_flags.p()).trace_gc_verbose.to_bool() {
-            Isolate::PrintWithTimestamp(
-                isolate,
-                c"[%s] factor %.1f based on mu=%.3f, speed_ratio=%.f (gc=%.f, mutator=%.f)\n".as_ptr(),
-                rt::va!(
-                    GlobalMemoryTrait_kName.p() as *const i8,
-                    factor,
-                    BaseControllerTrait::kTargetMutatorUtilization,
-                    optional_f64::value_or_i32_const(&raw const gc_speed, &mut 0) / mutator_speed,
-                    optional_f64::value_or_i32_const(&raw const gc_speed, &mut 0),
-                    mutator_speed
-                ),
-            );
-        }
-        factor
-    }
-}
-
-impl MemoryController_V8HeapTrait {
-    pub unsafe fn GrowingFactor(
-        isolate: *mut Isolate,
-        physical_memory: usize,
-        max_heap_size: usize,
-        gc_speed: optional_f64,
-        mutator_speed: f64,
-        growing_mode: HeapGrowingMode,
-    ) -> f64 {
-        let max_factor = Self::MaxGrowingFactor(physical_memory, max_heap_size);
-        let mut factor = Self::DynamicGrowingFactor(gc_speed, mutator_speed, max_factor);
-        match growing_mode {
-            heap_growing_mode::kConservative | heap_growing_mode::kSlow => {
-                factor = rt::min(factor, BaseControllerTrait::kConservativeGrowingFactor);
-            }
-            heap_growing_mode::kMinimal => {
-                factor = BaseControllerTrait::kMinGrowingFactor;
-            }
-            heap_growing_mode::kDefault => {}
-            _ => {}
-        }
-        if (*v8_flags.p()).heap_growing_percent.to_i32() > 0 {
-            factor = 1.0 + (*v8_flags.p()).heap_growing_percent.to_i32() as f64 / 100.0;
-        }
-        if (*v8_flags.p()).trace_gc_verbose.to_bool() {
-            Isolate::PrintWithTimestamp(
-                isolate,
-                c"[%s] factor %.1f based on mu=%.3f, speed_ratio=%.f (gc=%.f, mutator=%.f)\n".as_ptr(),
-                rt::va!(
-                    V8HeapTrait_kName.p() as *const i8,
-                    factor,
-                    BaseControllerTrait::kTargetMutatorUtilization,
-                    optional_f64::value_or_i32_const(&raw const gc_speed, &mut 0) / mutator_speed,
-                    optional_f64::value_or_i32_const(&raw const gc_speed, &mut 0),
-                    mutator_speed
-                ),
-            );
-        }
-        factor
-    }
-}
-
-impl MemoryController_GlobalMemoryTrait {
     pub unsafe fn MaxGrowingFactor(physical_memory: usize, max_heap_size: usize) -> f64 {
         let kMinSmallFactor: f64 = 1.3;
         let kMaxSmallFactor: f64 = 2.0;
@@ -188,37 +77,14 @@ impl MemoryController_GlobalMemoryTrait {
         if max_heap_size >= max_heap_size_threshold {
             return kHighFactor;
         }
-        let max_size: usize = max_heap_size.max(Heap::kDefaultMinHeapSize);
+        let max_size = max_heap_size.max(Heap::kDefaultMinHeapSize);
         // On smaller devices we linearly scale the factor: C+(D-C)*(X-A)/(B-A)
-        let factor: f64 = kMinSmallFactor
+        let factor = kMinSmallFactor
             + (kMaxSmallFactor - kMinSmallFactor) * max_size.wrapping_sub(Heap::kDefaultMinHeapSize) as f64
                 / max_heap_size_threshold.wrapping_sub(Heap::kDefaultMinHeapSize) as f64;
         factor
     }
-}
 
-impl MemoryController_V8HeapTrait {
-    pub unsafe fn MaxGrowingFactor(physical_memory: usize, max_heap_size: usize) -> f64 {
-        let kMinSmallFactor: f64 = 1.3;
-        let kMaxSmallFactor: f64 = 2.0;
-        let kHighFactor: f64 = 4.0;
-        let max_heap_size_threshold: usize =
-            1024usize.wrapping_mul(Heap::HeapLimitMultiplier(physical_memory)).wrapping_mul(MB as usize);
-        // If we are on a device with lots of memory, we allow a high heap
-        // growing factor.
-        if max_heap_size >= max_heap_size_threshold {
-            return kHighFactor;
-        }
-        let max_size: usize = max_heap_size.max(Heap::kDefaultMinHeapSize);
-        // On smaller devices we linearly scale the factor: C+(D-C)*(X-A)/(B-A)
-        let factor: f64 = kMinSmallFactor
-            + (kMaxSmallFactor - kMinSmallFactor) * max_size.wrapping_sub(Heap::kDefaultMinHeapSize) as f64
-                / max_heap_size_threshold.wrapping_sub(Heap::kDefaultMinHeapSize) as f64;
-        factor
-    }
-}
-
-impl MemoryController_GlobalMemoryTrait {
     // Given GC speed in bytes per ms, the allocation throughput in bytes per ms
     // (mutator speed), this function returns the heap growing factor that will
     // achieve the target_mutator_utilization_ if the GC speed and the mutator speed
@@ -258,13 +124,17 @@ impl MemoryController_GlobalMemoryTrait {
     //   F * (1 - MU / (R * (1 - MU))) = 1
     //   F * (R * (1 - MU) - MU) / (R * (1 - MU)) = 1
     //   F = R * (1 - MU) / (R * (1 - MU) - MU)
-    pub unsafe fn DynamicGrowingFactor(mut gc_speed: optional_f64, mutator_speed: f64, max_factor: f64) -> f64 {
-        if !gc_speed.to_bool() || mutator_speed == 0.0 {
+    pub unsafe fn DynamicGrowingFactor(
+        mut gc_speed: __Cr_optional_15d95<f64>,
+        mutator_speed: f64,
+        max_factor: f64,
+    ) -> f64 {
+        if !gc_speed.__Cr_to_bool_const_b2e93() || mutator_speed == 0.0 {
             return max_factor;
         }
-        let speed_ratio: f64 = *optional_f64::__Cr_op_deref_d173e(&raw mut gc_speed) / mutator_speed;
-        let a: f64 = speed_ratio * (1.0 - BaseControllerTrait::kTargetMutatorUtilization);
-        let b: f64 = speed_ratio * (1.0 - BaseControllerTrait::kTargetMutatorUtilization)
+        let speed_ratio = *__Cr_optional_15d95::<f64>::__Cr_op_deref_67575(&raw mut gc_speed) / mutator_speed;
+        let a = speed_ratio * (1.0 - BaseControllerTrait::kTargetMutatorUtilization);
+        let b = speed_ratio * (1.0 - BaseControllerTrait::kTargetMutatorUtilization)
             - BaseControllerTrait::kTargetMutatorUtilization;
         // The factor is a / b, but we need to check for small b first.
         let mut factor: f64 = if a < b * max_factor { a / b } else { max_factor };
@@ -273,18 +143,86 @@ impl MemoryController_GlobalMemoryTrait {
     }
 }
 
-impl MemoryController_V8HeapTrait {
-    pub unsafe fn DynamicGrowingFactor(mut gc_speed: optional_f64, mutator_speed: f64, max_factor: f64) -> f64 {
-        if !gc_speed.to_bool() || mutator_speed == 0.0 {
-            return max_factor;
+impl MemoryController<GlobalMemoryTrait> {
+    pub unsafe fn internal_GrowingFactor_Isolate_ptr_usize_usize_optional_f64_f64_HeapGr_e79ba(
+        isolate: *mut Isolate,
+        physical_memory: usize,
+        max_heap_size: usize,
+        gc_speed: __Cr_optional_15d95<f64>,
+        mutator_speed: f64,
+        growing_mode: HeapGrowingMode,
+    ) -> f64 {
+        let max_factor = Self::MaxGrowingFactor(physical_memory, max_heap_size);
+        let mut factor = Self::DynamicGrowingFactor(gc_speed, mutator_speed, max_factor);
+        match growing_mode {
+            heap_growing_mode::kConservative | heap_growing_mode::kSlow => {
+                factor = rt::min(factor, BaseControllerTrait::kConservativeGrowingFactor);
+            }
+            heap_growing_mode::kMinimal => {
+                factor = BaseControllerTrait::kMinGrowingFactor;
+            }
+            heap_growing_mode::kDefault => {}
+            _ => {}
         }
-        let speed_ratio: f64 = *optional_f64::__Cr_op_deref_d173e(&raw mut gc_speed) / mutator_speed;
-        let a: f64 = speed_ratio * (1.0 - BaseControllerTrait::kTargetMutatorUtilization);
-        let b: f64 = speed_ratio * (1.0 - BaseControllerTrait::kTargetMutatorUtilization)
-            - BaseControllerTrait::kTargetMutatorUtilization;
-        // The factor is a / b, but we need to check for small b first.
-        let mut factor: f64 = if a < b * max_factor { a / b } else { max_factor };
-        factor = rt::max(factor, BaseControllerTrait::kMinGrowingFactor);
+        if (*v8_flags.p()).heap_growing_percent.to_i32() > 0 {
+            factor = 1.0 + (*v8_flags.p()).heap_growing_percent.to_i32() as f64 / 100.0;
+        }
+        if (*v8_flags.p()).trace_gc_verbose.to_bool() {
+            Isolate::PrintWithTimestamp(
+                isolate,
+                c"[%s] factor %.1f based on mu=%.3f, speed_ratio=%.f (gc=%.f, mutator=%.f)\n".as_ptr(),
+                rt::va!(
+                    GlobalMemoryTrait_kName.p() as *const i8,
+                    factor,
+                    BaseControllerTrait::kTargetMutatorUtilization,
+                    __Cr_optional_15d95::<f64>::value_or_i32_ref_const_557(&raw const gc_speed, &mut 0) / mutator_speed,
+                    __Cr_optional_15d95::<f64>::value_or_i32_ref_const_557(&raw const gc_speed, &mut 0),
+                    mutator_speed
+                ),
+            );
+        }
+        factor
+    }
+}
+
+impl MemoryController<V8HeapTrait> {
+    pub unsafe fn internal_GrowingFactor_Isolate_ptr_usize_usize_optional_f64_f64_HeapGr_73963(
+        isolate: *mut Isolate,
+        physical_memory: usize,
+        max_heap_size: usize,
+        gc_speed: __Cr_optional_15d95<f64>,
+        mutator_speed: f64,
+        growing_mode: HeapGrowingMode,
+    ) -> f64 {
+        let max_factor = Self::MaxGrowingFactor(physical_memory, max_heap_size);
+        let mut factor = Self::DynamicGrowingFactor(gc_speed, mutator_speed, max_factor);
+        match growing_mode {
+            heap_growing_mode::kConservative | heap_growing_mode::kSlow => {
+                factor = rt::min(factor, BaseControllerTrait::kConservativeGrowingFactor);
+            }
+            heap_growing_mode::kMinimal => {
+                factor = BaseControllerTrait::kMinGrowingFactor;
+            }
+            heap_growing_mode::kDefault => {}
+            _ => {}
+        }
+        if (*v8_flags.p()).heap_growing_percent.to_i32() > 0 {
+            factor = 1.0 + (*v8_flags.p()).heap_growing_percent.to_i32() as f64 / 100.0;
+        }
+        if (*v8_flags.p()).trace_gc_verbose.to_bool() {
+            Isolate::PrintWithTimestamp(
+                isolate,
+                c"[%s] factor %.1f based on mu=%.3f, speed_ratio=%.f (gc=%.f, mutator=%.f)\n".as_ptr(),
+                rt::va!(
+                    V8HeapTrait_kName.p() as *const i8,
+                    factor,
+                    BaseControllerTrait::kTargetMutatorUtilization,
+                    __Cr_optional_15d95::<f64>::value_or_i32_ref_const_557(&raw const gc_speed, &mut 0) / mutator_speed,
+                    __Cr_optional_15d95::<f64>::value_or_i32_ref_const_557(&raw const gc_speed, &mut 0),
+                    mutator_speed
+                ),
+            );
+        }
         factor
     }
 }
@@ -302,8 +240,8 @@ impl V8HeapTrait {
         limit = limit
             .max(current_size.wrapping_add(Self::kMinimumAllocationLimitGrowingStep))
             .wrapping_add(new_space_capacity);
-        let halfway_to_the_max: usize = current_size.wrapping_add(max_size) / 2;
-        saturated_cast_usize_eab3(rt::clamp(limit, min_size, halfway_to_the_max))
+        let halfway_to_the_max = current_size.wrapping_add(max_size) / 2;
+        saturated_cast_usize_eab3(*clamp_usize(&raw const limit, &raw const min_size, &raw const halfway_to_the_max))
     }
 }
 
@@ -320,8 +258,8 @@ impl GlobalMemoryTrait {
         limit = limit
             .max(current_size.wrapping_add(Self::kMinimumAllocationLimitGrowingStep))
             .wrapping_add(new_space_capacity);
-        let halfway_to_the_max: usize = current_size.wrapping_add(max_size) / 2;
-        let result: usize = rt::clamp(limit, min_size, halfway_to_the_max);
+        let halfway_to_the_max = current_size.wrapping_add(max_size) / 2;
+        let result = *clamp_usize(&raw const limit, &raw const min_size, &raw const halfway_to_the_max);
         saturated_cast_usize_eab3(result.max(current_size.wrapping_add(Self::kMinimumAllocationLimitGrowingStep)))
     }
 }
@@ -360,20 +298,27 @@ impl HeapLimits {
         (*this).heap_ = heap;
         (*this).initial_max_old_generation_size_ = 0;
         (*this).initial_old_generation_size_ = 0;
-        (*this).using_initial_limit_ = atomic_bool::new_bool(true);
+        (*this).using_initial_limit_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(true);
         (*this).min_old_generation_size_ = 0;
-        (*this).max_old_generation_size_ = atomic_usize::new_usize(0);
+        (*this).max_old_generation_size_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
         (*this).min_global_memory_size_ = 0;
-        (*this).max_global_memory_size_ = atomic_usize::new_usize(0);
+        (*this).max_global_memory_size_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
         (*this).old_generation_size_at_last_gc_ = 0;
         (*this).old_generation_wasted_at_last_gc_ = 0;
         (*this).embedder_size_at_last_gc_ = 0;
         (*this).total_size_excluding_external_at_last_gc_ = 0;
-        (*this).external_memory_low_since_last_gc_ = atomic_usize::new_usize(0);
+        (*this).external_memory_low_since_last_gc_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
         (*this).external_memory_limit_for_interrupt_ =
-            atomic_usize::new_usize(Self::kExternalAllocationLimitForInterrupt);
-        (*this).old_generation_allocation_limit_ = atomic_usize::new_usize(0);
-        (*this).global_allocation_limit_ = atomic_usize::new_usize(0);
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(
+                Self::kExternalAllocationLimitForInterrupt,
+            );
+        (*this).old_generation_allocation_limit_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).global_allocation_limit_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
         (*this).initial_old_generation_size_ = initial_old_generation_size;
         (*this).initial_max_old_generation_size_ = max_old_generation_size;
         Self::SetMaximumSizes(
@@ -393,29 +338,16 @@ impl HeapLimits {
         GCTracer::RecordGCSizeCounters(Self::tracer(this));
         let v8_gc_speed = GCTracer::OldGenerationSpeedInBytesPerMillisecond(Self::tracer(this));
         let v8_mutator_speed = GCTracer::OldGenerationAllocationThroughputInBytesPerMillisecond(Self::tracer(this));
-        let v8_growing_factor = MemoryController_V8HeapTrait::GrowingFactor(
-            Self::isolate(this),
-            Heap::physical_memory((*this).heap_),
-            Self::max_old_generation_size(this),
-            v8_gc_speed,
-            v8_mutator_speed,
-            mode,
-        );
+        let v8_growing_factor = MemoryController::<V8HeapTrait>::internal_GrowingFactor_Isolate_ptr_usize_usize_optional_f64_f64_HeapGr_73963(Self::isolate(this), Heap::physical_memory((*this).heap_), Self::max_old_generation_size(this), v8_gc_speed, v8_mutator_speed, mode);
         let embedder_gc_speed = GCTracer::EmbedderSpeedInBytesPerMillisecond(Self::tracer(this));
         let embedder_speed = GCTracer::EmbedderAllocationThroughputInBytesPerMillisecond(Self::tracer(this));
-        let embedder_growing_factor: f64 =
-            if embedder_gc_speed.base.base.base.base.base.has_value() && embedder_speed > 0.0 {
-                MemoryController_GlobalMemoryTrait::GrowingFactor(
-                    Self::isolate(this),
-                    Heap::physical_memory((*this).heap_),
-                    Self::max_global_memory_size(this),
-                    embedder_gc_speed,
-                    embedder_speed,
-                    mode,
-                )
-            } else {
-                BaseControllerTrait::kMinGrowingFactor
-            };
+        let embedder_growing_factor: f64 = if embedder_gc_speed.base.base.base.base.base.__Cr_has_value_const_bef97()
+            && embedder_speed > 0.0
+        {
+            MemoryController::<GlobalMemoryTrait>::internal_GrowingFactor_Isolate_ptr_usize_usize_optional_f64_f64_HeapGr_e79ba(Self::isolate(this), Heap::physical_memory((*this).heap_), Self::max_global_memory_size(this), embedder_gc_speed, embedder_speed, mode)
+        } else {
+            BaseControllerTrait::kMinGrowingFactor
+        };
         let new_space_capacity = Heap::NewSpaceTargetCapacity((*this).heap_);
         let old_gen_consumed_bytes_at_last_gc = Self::OldGenerationConsumedBytesAtLastGC(this);
         let global_growing_factor: f64 = rt::max(v8_growing_factor, embedder_growing_factor);
@@ -426,16 +358,16 @@ impl HeapLimits {
         let computed_global_allocation_limit: usize;
         if (*v8_flags.p()).sqrt_allocation_limits.to_bool() {
             let limit_factor = SqrtAllocationLimitFactorFromGrowingMode(mode);
-            computed_old_generation_allocation_limit = MemoryController_V8HeapTrait::ComputeSqrtLimit(
+            computed_old_generation_allocation_limit = MemoryController::<V8HeapTrait>::ComputeSqrtLimit(
                 old_gen_consumed_bytes_at_last_gc,
                 v8_mutator_speed,
                 (*this).total_size_excluding_external_at_last_gc_,
                 limit_factor,
             );
-            let global_mutator_speed: f64 = v8_mutator_speed
+            let global_mutator_speed = v8_mutator_speed
                 + embedder_speed
                 + GCTracer::ExternalAllocationThroughputInBytesPerMillisecond(Self::tracer(this));
-            computed_global_allocation_limit = MemoryController_GlobalMemoryTrait::ComputeSqrtLimit(
+            computed_global_allocation_limit = MemoryController::<GlobalMemoryTrait>::ComputeSqrtLimit(
                 global_consumed_bytes_at_last_gc,
                 global_mutator_speed,
                 (*this).total_size_excluding_external_at_last_gc_,
@@ -444,7 +376,7 @@ impl HeapLimits {
         } else {
             computed_old_generation_allocation_limit =
                 rt::f64_to_usize(old_gen_consumed_bytes_at_last_gc as f64 * v8_growing_factor);
-            let global_consumed_bytes_baseline: usize =
+            let global_consumed_bytes_baseline =
                 old_gen_consumed_bytes_at_last_gc.wrapping_add((*this).embedder_size_at_last_gc_);
             computed_global_allocation_limit = rt::f64_to_usize(
                 global_consumed_bytes_baseline as f64 * global_growing_factor
@@ -497,7 +429,7 @@ impl HeapLimits {
         if !Self::using_initial_limit(this) {
             return;
         }
-        let mut new_old_generation_allocation_limit: usize = old_generation_consumed
+        let mut new_old_generation_allocation_limit = old_generation_consumed
             .wrapping_add(V8HeapTrait::kMinimumAllocationLimitGrowingStep)
             .max(rt::f64_to_usize(
                 Self::old_generation_allocation_limit(this) as f64
@@ -505,7 +437,7 @@ impl HeapLimits {
             ));
         new_old_generation_allocation_limit =
             new_old_generation_allocation_limit.min(Self::old_generation_allocation_limit(this));
-        let mut new_global_allocation_limit: usize =
+        let mut new_global_allocation_limit =
             global_consumed.wrapping_add(GlobalMemoryTrait::kMinimumAllocationLimitGrowingStep).max(rt::f64_to_usize(
                 Self::global_allocation_limit(this) as f64
                     * (GCTracer::AverageSurvivalRatio(Self::tracer(this)) / 1e02),
@@ -671,14 +603,9 @@ impl GlobalMemoryTrait {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemoryController_GlobalMemoryTrait {
+pub struct MemoryController<Trait> {
     pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemoryController_V8HeapTrait {
-    pub _empty: u8,
+    pub _of: std::marker::PhantomData<Trait>,
 }
 
 #[repr(C)]
@@ -703,12 +630,20 @@ impl HeapLimitBounds {
 
     #[inline]
     pub unsafe fn bounded_old_generation_allocation_limit(this: *const Self, val: usize) -> usize {
-        rt::clamp(val, (*this).minimum_old_generation_allocation_limit, (*this).maximum_old_generation_allocation_limit)
+        *clamp_usize(
+            &raw const val,
+            &raw const (*this).minimum_old_generation_allocation_limit,
+            &raw const (*this).maximum_old_generation_allocation_limit,
+        )
     }
 
     #[inline]
     pub unsafe fn bounded_global_allocation_limit(this: *const Self, val: usize) -> usize {
-        rt::clamp(val, (*this).minimum_global_allocation_limit, (*this).maximum_global_allocation_limit)
+        *clamp_usize(
+            &raw const val,
+            &raw const (*this).minimum_global_allocation_limit,
+            &raw const (*this).maximum_global_allocation_limit,
+        )
     }
 
     #[inline]
@@ -740,17 +675,17 @@ pub struct HeapLimits {
     // allocation limit in Heap::RecomputeLimits. The old generation allocation
     // limit is then considered to be configured for all subsequent GCs. After the
     // first full GC this field is only ever reset for top context disposals.
-    pub using_initial_limit_: atomic_bool,
+    pub using_initial_limit_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     // Full garbage collections can be skipped if the old generation size
     // is below this threshold.
     pub min_old_generation_size_: usize,
     // If the old generation size exceeds this limit, then V8 will
     // crash with out-of-memory error.
-    pub max_old_generation_size_: atomic_usize,
+    pub max_old_generation_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // TODO(mlippautz): Clarify whether this should take some embedder
     // configurable limit into account.
     pub min_global_memory_size_: usize,
-    pub max_global_memory_size_: atomic_usize,
+    pub max_global_memory_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // The size of objects in old generation after the last MarkCompact GC.
     pub old_generation_size_at_last_gc_: usize,
     // The wasted bytes in old generation after the last MarkCompact GC.
@@ -762,31 +697,40 @@ pub struct HeapLimits {
     // relative cost of a Full GC.
     pub total_size_excluding_external_at_last_gc_: usize,
     // Caches the amount of external memory registered at the last MC.
-    pub external_memory_low_since_last_gc_: atomic_usize,
+    pub external_memory_low_since_last_gc_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // The limit when to trigger memory pressure from the API.
-    pub external_memory_limit_for_interrupt_: atomic_usize,
+    pub external_memory_limit_for_interrupt_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // Limit that triggers a global GC on the next (normally caused) GC.  This
     // is checked when we have already decided to do a GC to help determine
     // which collector to invoke, before expanding a paged space in the old
     // generation and on every allocation in large object space.
-    pub old_generation_allocation_limit_: atomic_usize,
-    pub global_allocation_limit_: atomic_usize,
+    pub old_generation_allocation_limit_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub global_allocation_limit_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
 impl HeapLimits {
     #[inline]
     pub unsafe fn using_initial_limit(this: *const Self) -> bool {
-        __atomic_base_bool_0::load(&raw const (*this).using_initial_limit_.base, memory_order_relaxed)
+        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).using_initial_limit_.base,
+            memory_order_relaxed,
+        )
     }
 
     #[inline]
     pub unsafe fn old_generation_allocation_limit(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).old_generation_allocation_limit_.base.base, memory_order_relaxed)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).old_generation_allocation_limit_.base.base,
+            memory_order_relaxed,
+        )
     }
 
     #[inline]
     pub unsafe fn global_allocation_limit(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).global_allocation_limit_.base.base, memory_order_relaxed)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).global_allocation_limit_.base.base,
+            memory_order_relaxed,
+        )
     }
 
     // This guards against too eager finalization in small heaps.
@@ -832,7 +776,10 @@ impl HeapLimits {
 
     #[inline]
     pub unsafe fn max_global_memory_size(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).max_global_memory_size_.base.base, memory_order_relaxed)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).max_global_memory_size_.base.base,
+            memory_order_relaxed,
+        )
     }
 
     #[inline]
@@ -845,12 +792,15 @@ impl HeapLimits {
 
     #[inline]
     pub unsafe fn max_old_generation_size(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).max_old_generation_size_.base.base, memory_order_relaxed)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).max_old_generation_size_.base.base,
+            memory_order_relaxed,
+        )
     }
 
     #[inline]
     pub unsafe fn external_memory_low_since_last_gc(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).external_memory_low_since_last_gc_.base.base,
             memory_order_relaxed,
         )
@@ -858,7 +808,7 @@ impl HeapLimits {
 
     #[inline]
     pub unsafe fn external_memory_limit_for_interrupt(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).external_memory_limit_for_interrupt_.base.base,
             memory_order_relaxed,
         )

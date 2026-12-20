@@ -6,7 +6,7 @@
 
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage, NormalPage};
-use crate::src::heap::cppgc_internal::heap_visitor::HeapVisitor_SequentialUnmarker;
+use crate::src::heap::cppgc_internal::heap_visitor::HeapVisitor;
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 
 #[repr(C)]
@@ -18,7 +18,7 @@ pub struct SequentialUnmarker {
 impl SequentialUnmarker {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, heap: *mut RawHeap) {
-        HeapVisitor_SequentialUnmarker::Traverse(this as *mut HeapVisitor_SequentialUnmarker, heap);
+        HeapVisitor::<Self>::internal_Traverse_RawHeap_ref_df560(this as *mut HeapVisitor<Self>, heap);
     }
 
     #[inline]

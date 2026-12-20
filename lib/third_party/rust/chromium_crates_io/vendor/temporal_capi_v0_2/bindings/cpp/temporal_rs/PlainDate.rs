@@ -15,11 +15,16 @@ use crate::imports::{
     temporal_rs_PlainDate_with, temporal_rs_PlainDate_with_calendar, temporal_rs_PlainDate_year,
     temporal_rs_PlainDate_year_of_week,
 };
+use crate::lib::__memory::unique_ptr::{
+    unique_ptr_Duration, unique_ptr_PlainDate, unique_ptr_PlainDateTime, unique_ptr_PlainMonthDay,
+    unique_ptr_PlainYearMonth, unique_ptr_ZonedDateTime,
+};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_i32;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::string::string;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::temporal_rs_AnyCalendarKind;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ArithmeticOverflow::ArithmeticOverflow_option;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ArithmeticOverflow::{ArithmeticOverflow_option,
+temporal_rs_ArithmeticOverflow};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Calendar::Calendar;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::DifferenceSettings::temporal_rs_DifferenceSettings;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::DisplayCalendar::temporal_rs_DisplayCalendar;
@@ -31,16 +36,9 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::{capi_TemporalError,
 temporal_rs_TemporalError};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TimeZone::temporal_rs_TimeZone;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{Err__TemporalError,
-    Ok__isize, Ok__unique_ptr_Duration, Ok__unique_ptr_PlainDate, Ok__unique_ptr_PlainDateTime, Ok__unique_ptr_PlainMonthDay, Ok__unique_ptr_PlainYearMonth,
-    Ok__unique_ptr_ZonedDateTime, WriteFromString, result_6482, result_a930, result_ad16, result_c981, result_c9b7, result_ed68,
-result_isize_TemporalError};
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{Err_,
+Ok_, WriteFromString, result_6482, result_a930, result_ad16, result_c981, result_c9b7, result_ed68, result_isize_TemporalError};
 use crate::opaque::{PlainDateTime, PlainMonthDay, PlainYearMonth, ZonedDateTime};
-use crate::src::copies::lib::__memory::unique_ptr::{
-    unique_ptr_Duration, unique_ptr_PlainDate, unique_ptr_PlainDateTime, unique_ptr_PlainMonthDay,
-    unique_ptr_PlainYearMonth, unique_ptr_ZonedDateTime,
-};
-use crate::src::copies::lib::__optional::optional::{optional_ArithmeticOverflow, optional_u8};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -300,17 +298,16 @@ impl PlainDate {
         let mut result = temporal_rs_PlainDate_try_new(year, month, day, calendar.AsFFI());
         *ret = {
             if result.is_ok {
-                result_ad16::new_Ok__unique_ptr_PlainDate_ref(
-                    &mut rt::scoped(Ok__unique_ptr_PlainDate::new(
-                        &mut rt::scoped(unique_ptr_PlainDate::new_default_delete_PlainDate_0_PlainDate_ptr(
-                            Self::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_ad16::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_PlainDate>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_PlainDate::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_ad16::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_ad16::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -319,32 +316,36 @@ impl PlainDate {
     pub unsafe fn from_partial(
         ret: *mut result_ad16,
         partial: temporal_rs_PartialDate,
-        mut overflow: optional_ArithmeticOverflow,
+        mut overflow: __Cr_optional_15d95<temporal_rs_ArithmeticOverflow>,
     ) {
         let mut result = temporal_rs_PlainDate_from_partial(
             temporal_rs_PartialDate::AsFFI(&raw const partial),
-            rt::same_bytes::<ArithmeticOverflow_option, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflow_option {
-                    ok: (*optional_ArithmeticOverflow::value(&raw mut overflow)).AsFFI(),
-                    is_ok: true,
-                }
-            } else {
-                ArithmeticOverflow_option { ok: 0, is_ok: false }
-            }),
+            rt::same_bytes::<ArithmeticOverflow_option, usize>(
+                if overflow.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                    ArithmeticOverflow_option {
+                        ok: (*__Cr_optional_15d95::<temporal_rs_ArithmeticOverflow>::__Cr_value_f7c19(
+                            &raw mut overflow,
+                        ))
+                        .AsFFI(),
+                        is_ok: true,
+                    }
+                } else {
+                    ArithmeticOverflow_option { ok: 0, is_ok: false }
+                },
+            ),
         );
         *ret = {
             if result.is_ok {
-                result_ad16::new_Ok__unique_ptr_PlainDate_ref(
-                    &mut rt::scoped(Ok__unique_ptr_PlainDate::new(
-                        &mut rt::scoped(unique_ptr_PlainDate::new_default_delete_PlainDate_0_PlainDate_ptr(
-                            Self::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_ad16::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_PlainDate>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_PlainDate::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_ad16::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_ad16::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -354,17 +355,16 @@ impl PlainDate {
         let mut result = temporal_rs_PlainDate_from_parsed(ParsedDate::AsFFI(parsed));
         *ret = {
             if result.is_ok {
-                result_ad16::new_Ok__unique_ptr_PlainDate_ref(
-                    &mut rt::scoped(Ok__unique_ptr_PlainDate::new(
-                        &mut rt::scoped(unique_ptr_PlainDate::new_default_delete_PlainDate_0_PlainDate_ptr(
-                            Self::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_ad16::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_PlainDate>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_PlainDate::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_ad16::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_ad16::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -374,33 +374,37 @@ impl PlainDate {
         ret: *mut result_ad16,
         this: *const Self,
         partial: temporal_rs_PartialDate,
-        mut overflow: optional_ArithmeticOverflow,
+        mut overflow: __Cr_optional_15d95<temporal_rs_ArithmeticOverflow>,
     ) {
         let mut result = temporal_rs_PlainDate_with(
             Self::AsFFI(this),
             temporal_rs_PartialDate::AsFFI(&raw const partial),
-            rt::same_bytes::<ArithmeticOverflow_option, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflow_option {
-                    ok: (*optional_ArithmeticOverflow::value(&raw mut overflow)).AsFFI(),
-                    is_ok: true,
-                }
-            } else {
-                ArithmeticOverflow_option { ok: 0, is_ok: false }
-            }),
+            rt::same_bytes::<ArithmeticOverflow_option, usize>(
+                if overflow.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                    ArithmeticOverflow_option {
+                        ok: (*__Cr_optional_15d95::<temporal_rs_ArithmeticOverflow>::__Cr_value_f7c19(
+                            &raw mut overflow,
+                        ))
+                        .AsFFI(),
+                        is_ok: true,
+                    }
+                } else {
+                    ArithmeticOverflow_option { ok: 0, is_ok: false }
+                },
+            ),
         );
         *ret = {
             if result.is_ok {
-                result_ad16::new_Ok__unique_ptr_PlainDate_ref(
-                    &mut rt::scoped(Ok__unique_ptr_PlainDate::new(
-                        &mut rt::scoped(unique_ptr_PlainDate::new_default_delete_PlainDate_0_PlainDate_ptr(
-                            Self::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_ad16::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_PlainDate>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_PlainDate::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_ad16::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_ad16::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -408,7 +412,7 @@ impl PlainDate {
     #[inline]
     pub unsafe fn with_calendar(this: *const Self, calendar: temporal_rs_AnyCalendarKind) -> unique_ptr_PlainDate {
         let result = temporal_rs_PlainDate_with_calendar(Self::AsFFI(this), calendar.AsFFI());
-        unique_ptr_PlainDate::new_default_delete_PlainDate_0_PlainDate_ptr(Self::FromFFI(result))
+        unique_ptr_PlainDate::new_165(Self::FromFFI(result))
     }
 
     #[inline]
@@ -422,33 +426,37 @@ impl PlainDate {
         ret: *mut result_ad16,
         this: *const Self,
         duration: *const Duration,
-        mut overflow: optional_ArithmeticOverflow,
+        mut overflow: __Cr_optional_15d95<temporal_rs_ArithmeticOverflow>,
     ) {
         let mut result = temporal_rs_PlainDate_add(
             Self::AsFFI(this),
             Duration::AsFFI(duration),
-            rt::same_bytes::<ArithmeticOverflow_option, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflow_option {
-                    ok: (*optional_ArithmeticOverflow::value(&raw mut overflow)).AsFFI(),
-                    is_ok: true,
-                }
-            } else {
-                ArithmeticOverflow_option { ok: 0, is_ok: false }
-            }),
+            rt::same_bytes::<ArithmeticOverflow_option, usize>(
+                if overflow.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                    ArithmeticOverflow_option {
+                        ok: (*__Cr_optional_15d95::<temporal_rs_ArithmeticOverflow>::__Cr_value_f7c19(
+                            &raw mut overflow,
+                        ))
+                        .AsFFI(),
+                        is_ok: true,
+                    }
+                } else {
+                    ArithmeticOverflow_option { ok: 0, is_ok: false }
+                },
+            ),
         );
         *ret = {
             if result.is_ok {
-                result_ad16::new_Ok__unique_ptr_PlainDate_ref(
-                    &mut rt::scoped(Ok__unique_ptr_PlainDate::new(
-                        &mut rt::scoped(unique_ptr_PlainDate::new_default_delete_PlainDate_0_PlainDate_ptr(
-                            Self::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_ad16::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_PlainDate>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_PlainDate::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_ad16::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_ad16::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -458,33 +466,37 @@ impl PlainDate {
         ret: *mut result_ad16,
         this: *const Self,
         duration: *const Duration,
-        mut overflow: optional_ArithmeticOverflow,
+        mut overflow: __Cr_optional_15d95<temporal_rs_ArithmeticOverflow>,
     ) {
         let mut result = temporal_rs_PlainDate_subtract(
             Self::AsFFI(this),
             Duration::AsFFI(duration),
-            rt::same_bytes::<ArithmeticOverflow_option, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflow_option {
-                    ok: (*optional_ArithmeticOverflow::value(&raw mut overflow)).AsFFI(),
-                    is_ok: true,
-                }
-            } else {
-                ArithmeticOverflow_option { ok: 0, is_ok: false }
-            }),
+            rt::same_bytes::<ArithmeticOverflow_option, usize>(
+                if overflow.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                    ArithmeticOverflow_option {
+                        ok: (*__Cr_optional_15d95::<temporal_rs_ArithmeticOverflow>::__Cr_value_f7c19(
+                            &raw mut overflow,
+                        ))
+                        .AsFFI(),
+                        is_ok: true,
+                    }
+                } else {
+                    ArithmeticOverflow_option { ok: 0, is_ok: false }
+                },
+            ),
         );
         *ret = {
             if result.is_ok {
-                result_ad16::new_Ok__unique_ptr_PlainDate_ref(
-                    &mut rt::scoped(Ok__unique_ptr_PlainDate::new(
-                        &mut rt::scoped(unique_ptr_PlainDate::new_default_delete_PlainDate_0_PlainDate_ptr(
-                            Self::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_ad16::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_PlainDate>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_PlainDate::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_ad16::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_ad16::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -503,17 +515,16 @@ impl PlainDate {
         );
         *ret = {
             if result.is_ok {
-                result_c981::new_Ok__unique_ptr_Duration_ref(
-                    &mut rt::scoped(Ok__unique_ptr_Duration::new(
-                        &mut rt::scoped(unique_ptr_Duration::new_default_delete_Duration_0_Duration_ptr(
-                            Duration::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_c981::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_Duration>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_Duration::new_165(Duration::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_c981::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_c981::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -532,17 +543,16 @@ impl PlainDate {
         );
         *ret = {
             if result.is_ok {
-                result_c981::new_Ok__unique_ptr_Duration_ref(
-                    &mut rt::scoped(Ok__unique_ptr_Duration::new(
-                        &mut rt::scoped(unique_ptr_Duration::new_default_delete_Duration_0_Duration_ptr(
-                            Duration::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_c981::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_Duration>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_Duration::new_165(Duration::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_c981::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_c981::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -577,7 +587,7 @@ impl PlainDate {
         let _output = rt::guard(ret);
         let mut write = WriteFromString(ret);
         temporal_rs_PlainDate_month_code(Self::AsFFI(this), &raw mut write);
-        _output.forget();
+        core::mem::forget(_output);
     }
 
     #[inline]
@@ -599,24 +609,24 @@ impl PlainDate {
     }
 
     #[inline]
-    pub unsafe fn week_of_year(this: *const Self) -> optional_u8 {
+    pub unsafe fn week_of_year(this: *const Self) -> __Cr_optional_15d95<u8> {
         let result: temporal_rs_PlainDate_week_of_year_result =
             rt::same_bytes(temporal_rs_PlainDate_week_of_year(Self::AsFFI(this)));
         if result.is_ok {
-            optional_u8::__Cr_new_u8_ref_0_u8_ref_389_f5e4b(result.ok)
+            __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(result.ok)
         } else {
-            optional_u8::new_nullopt_t(nullopt)
+            __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt)
         }
     }
 
     #[inline]
-    pub unsafe fn year_of_week(this: *const Self) -> optional_i32 {
+    pub unsafe fn year_of_week(this: *const Self) -> __Cr_optional_15d95<i32> {
         let result: temporal_rs_PlainDate_year_of_week_result =
             rt::same_bytes(temporal_rs_PlainDate_year_of_week(Self::AsFFI(this)));
         if result.is_ok {
-            optional_i32::__Cr_new_i32_ref_0_i32_ref_389_b1f9e(result.ok)
+            __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(result.ok)
         } else {
-            optional_i32::__Cr_new_nullopt_t_c84d6(nullopt)
+            __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt)
         }
     }
 
@@ -656,17 +666,17 @@ impl PlainDate {
         let _output = rt::guard(ret);
         let mut write = WriteFromString(ret);
         temporal_rs_PlainDate_era(Self::AsFFI(this), &raw mut write);
-        _output.forget();
+        core::mem::forget(_output);
     }
 
     #[inline]
-    pub unsafe fn era_year(this: *const Self) -> optional_i32 {
+    pub unsafe fn era_year(this: *const Self) -> __Cr_optional_15d95<i32> {
         let result: temporal_rs_PlainDate_era_year_result =
             rt::same_bytes(temporal_rs_PlainDate_era_year(Self::AsFFI(this)));
         if result.is_ok {
-            optional_i32::__Cr_new_i32_ref_0_i32_ref_389_b1f9e(result.ok)
+            __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(result.ok)
         } else {
-            optional_i32::__Cr_new_nullopt_t_c84d6(nullopt)
+            __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt)
         }
     }
 
@@ -678,9 +688,11 @@ impl PlainDate {
         );
         *ret = {
             if result.is_ok {
-                result_a930::new_Ok__unique_ptr_PlainDateTime_ref(&mut rt::scoped(Ok__unique_ptr_PlainDateTime::new(&mut rt::scoped(unique_ptr_PlainDateTime::new_default_delete_PlainDateTime_0_PlainDateTime_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::PlainDateTime::FromFFI(*result.ok()))).0)).0)
+                result_a930::diplomat_new_T_640c7(&mut rt::scoped(Ok_::<unique_ptr_PlainDateTime>::diplomat_new_T_45ef5(&mut rt::scoped(unique_ptr_PlainDateTime::new_165(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::PlainDateTime::FromFFI(*result.ok()))).0)).0)
             } else {
-                result_a930::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_a930::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -690,9 +702,11 @@ impl PlainDate {
         let mut result = temporal_rs_PlainDate_to_plain_month_day(Self::AsFFI(this));
         *ret = {
             if result.is_ok {
-                result_ed68::new_Ok__unique_ptr_PlainMonthDay_ref(&mut rt::scoped(Ok__unique_ptr_PlainMonthDay::new(&mut rt::scoped(unique_ptr_PlainMonthDay::new_default_delete_PlainMonthDay_0_PlainMonthDay_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainMonthDay::PlainMonthDay::FromFFI(*result.ok()))).0)).0)
+                result_ed68::diplomat_new_T_640c7(&mut rt::scoped(Ok_::<unique_ptr_PlainMonthDay>::diplomat_new_T_45ef5(&mut rt::scoped(unique_ptr_PlainMonthDay::new_165(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainMonthDay::PlainMonthDay::FromFFI(*result.ok()))).0)).0)
             } else {
-                result_ed68::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_ed68::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -702,9 +716,11 @@ impl PlainDate {
         let mut result = temporal_rs_PlainDate_to_plain_year_month(Self::AsFFI(this));
         *ret = {
             if result.is_ok {
-                result_6482::new_Ok__unique_ptr_PlainYearMonth_ref(&mut rt::scoped(Ok__unique_ptr_PlainYearMonth::new(&mut rt::scoped(unique_ptr_PlainYearMonth::new_default_delete_PlainYearMonth_0_PlainYearMonth_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainYearMonth::PlainYearMonth::FromFFI(*result.ok()))).0)).0)
+                result_6482::diplomat_new_T_640c7(&mut rt::scoped(Ok_::<unique_ptr_PlainYearMonth>::diplomat_new_T_45ef5(&mut rt::scoped(unique_ptr_PlainYearMonth::new_165(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainYearMonth::PlainYearMonth::FromFFI(*result.ok()))).0)).0)
             } else {
-                result_6482::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_6482::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -725,9 +741,11 @@ impl PlainDate {
         );
         *ret = {
             if result.is_ok {
-                result_c9b7::new_Ok__unique_ptr_ZonedDateTime_ref(&mut rt::scoped(Ok__unique_ptr_ZonedDateTime::new(&mut rt::scoped(unique_ptr_ZonedDateTime::new_default_delete_ZonedDateTime_0_ZonedDateTime_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::FromFFI(*result.ok()))).0)).0)
+                result_c9b7::diplomat_new_T_640c7(&mut rt::scoped(Ok_::<unique_ptr_ZonedDateTime>::diplomat_new_T_45ef5(&mut rt::scoped(unique_ptr_ZonedDateTime::new_165(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::FromFFI(*result.ok()))).0)).0)
             } else {
-                result_c9b7::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_c9b7::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -736,11 +754,11 @@ impl PlainDate {
     pub unsafe fn epoch_ms_for_utc(this: *const Self) -> result_isize_TemporalError {
         let mut result = temporal_rs_PlainDate_epoch_ms_for_utc(Self::AsFFI(this));
         if result.is_ok {
-            result_isize_TemporalError::new(Ok__isize::new_isize_void(*result.ok()))
+            result_isize_TemporalError::diplomat_new_T_863f9(Ok_::<isize>::new_154(*result.ok()))
         } else {
-            result_isize_TemporalError::new_Err__TemporalError_ref(&mut Err__TemporalError::new(
-                &mut temporal_rs_TemporalError::FromFFI(*result.err()),
-            ))
+            result_isize_TemporalError::diplomat_new_Err__TemporalError_ref_96df9(
+                &mut Err_::<temporal_rs_TemporalError>::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())),
+            )
         }
     }
 
@@ -750,13 +768,13 @@ impl PlainDate {
         let _output = rt::guard(ret);
         let mut write = WriteFromString(ret);
         temporal_rs_PlainDate_to_ixdtf_string(Self::AsFFI(this), display_calendar.AsFFI(), &raw mut write);
-        _output.forget();
+        core::mem::forget(_output);
     }
 
     #[inline]
     pub unsafe fn clone(this: *const Self) -> unique_ptr_PlainDate {
         let result = temporal_rs_PlainDate_clone(Self::AsFFI(this));
-        unique_ptr_PlainDate::new_default_delete_PlainDate_0_PlainDate_ptr(Self::FromFFI(result))
+        unique_ptr_PlainDate::new_165(Self::FromFFI(result))
     }
 
     #[inline]

@@ -14,11 +14,12 @@
 //
 // From third_party/google_benchmark_chrome/src/src/counter.cc
 
-use crate::test_::benchmarks::cpp::copies::lib::__utility::pair::pair_const_string_Counter;
-use crate::test_::benchmarks::cpp::copies::lib::map::{
-    UserCounters, __map_const_iterator_8fea, __map_iterator_0535, op_eq, op_eq___map_const_iterator_8fea_ref, op_ne,
-    op_ne___map_const_iterator_8fea_ref,
+use crate::lib::__tree::{__tree_const_iterator_f38d, __tree_iterator_d769, __tree_node_8d61};
+use crate::lib::map::{
+    UserCounters, __Cr_op_eq_T_T_414b9, __Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_02a41, __Cr_op_ne_T_T_c0603,
+    __map_const_iterator, __map_iterator,
 };
+use crate::lib::string::string;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
 
 pub unsafe fn Finish(c: Counter, iterations: isize, cpu_time: f64, num_threads: f64) -> f64 {
@@ -42,41 +43,45 @@ pub unsafe fn Finish(c: Counter, iterations: isize, cpu_time: f64, num_threads: 
 }
 
 pub unsafe fn Finish_UserCounters_ptr(l: *mut UserCounters, iterations: isize, cpu_time: f64, num_threads: f64) {
-    let range_1: *mut UserCounters = l;
-    let mut begin_1 = UserCounters::begin(range_1);
-    let end_1 = UserCounters::end(range_1);
-    while op_ne(begin_1, end_1) {
-        let c: *mut pair_const_string_Counter = __map_iterator_0535::op_deref(&raw const begin_1);
+    let mut begin_1 = UserCounters::begin::<__tree_node_8d61>(l);
+    let end_1 = UserCounters::end::<__tree_node_8d61>(l);
+    while __Cr_op_ne_T_T_c0603::<string, Counter, __tree_node_8d61>(begin_1, end_1) {
+        let c = __map_iterator::<__tree_iterator_d769>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
         (*c).second.value = Finish((*c).second, iterations, cpu_time, num_threads);
-        __map_iterator_0535::op_inc(&raw mut begin_1);
+        __map_iterator::<__tree_iterator_d769>::op_inc(&raw mut begin_1);
     }
 }
 
 pub unsafe fn Increment(l: *mut UserCounters, r: *const UserCounters) {
     // add counters present in both or just in *l
-    let range_1: *mut UserCounters = l;
-    let mut begin_1 = UserCounters::begin(range_1);
-    let end_1 = UserCounters::end(range_1);
-    while op_ne(begin_1, end_1) {
-        let c: *mut pair_const_string_Counter = __map_iterator_0535::op_deref(&raw const begin_1);
-        let it = UserCounters::find_const(r, &raw const (*c).first);
-        if op_ne___map_const_iterator_8fea_ref(it, UserCounters::end_const(r)) {
+    let mut begin_1 = UserCounters::begin::<__tree_node_8d61>(l);
+    let end_1 = UserCounters::end::<__tree_node_8d61>(l);
+    while __Cr_op_ne_T_T_c0603::<string, Counter, __tree_node_8d61>(begin_1, end_1) {
+        let c = __map_iterator::<__tree_iterator_d769>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
+        let it = UserCounters::__Cr_find_string_ref_const_053df(r, &raw const (*c).first);
+        if __Cr_op_ne_T_T_02a41::<string, Counter, __tree_node_8d61>(it, UserCounters::end_const::<__tree_node_8d61>(r))
+        {
             (*c).second.value = *Counter::to_f64_ref(&raw mut (*c).second)
-                + *Counter::to_f64_ref_const(&raw const (*__map_const_iterator_8fea::op_arrow(&raw const it)).second);
+                + *Counter::to_f64_ref_const(
+                    &raw const (*__map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_arrow_const_d574b(
+                        &raw const it,
+                    ))
+                    .second,
+                );
         }
-        __map_iterator_0535::op_inc(&raw mut begin_1);
+        __map_iterator::<__tree_iterator_d769>::op_inc(&raw mut begin_1);
     }
     // add counters present in r, but not in *l
-    let mut begin_2 = UserCounters::begin_const(r);
-    let end_2 = UserCounters::end_const(r);
-    while op_ne___map_const_iterator_8fea_ref(begin_2, end_2) {
-        let tc: *const pair_const_string_Counter = __map_const_iterator_8fea::op_deref(&raw const begin_2);
-        let it = UserCounters::find(l, &raw const (*tc).first);
-        if op_eq(it, UserCounters::end(l)) {
+    let mut begin_2 = UserCounters::begin_const::<__tree_node_8d61>(r);
+    let end_2 = UserCounters::end_const::<__tree_node_8d61>(r);
+    while __Cr_op_ne_T_T_02a41::<string, Counter, __tree_node_8d61>(begin_2, end_2) {
+        let tc = __map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_deref_const_ff0ab(&raw const begin_2);
+        let it = UserCounters::__Cr_find_string_ref_ad113(l, &raw const (*tc).first);
+        if __Cr_op_eq_T_T_414b9::<string, Counter, __tree_node_8d61>(it, UserCounters::end::<__tree_node_8d61>(l)) {
             let to_1 = UserCounters::__Cr_op_index_string_ref_d70c5(l, &raw const (*tc).first);
             *to_1 = (*tc).second;
         }
-        __map_const_iterator_8fea::op_inc(&raw mut begin_2);
+        __map_const_iterator::<__tree_const_iterator_f38d>::op_inc(&raw mut begin_2);
     }
 }
 
@@ -87,17 +92,17 @@ pub unsafe fn SameNames(l: *const UserCounters, r: *const UserCounters) -> bool 
     if UserCounters::size(l) != UserCounters::size(r) {
         return false;
     }
-    let mut begin_1 = UserCounters::begin_const(l);
-    let end_1 = UserCounters::end_const(l);
-    while op_ne___map_const_iterator_8fea_ref(begin_1, end_1) {
-        let c: *const pair_const_string_Counter = __map_const_iterator_8fea::op_deref(&raw const begin_1);
-        if op_eq___map_const_iterator_8fea_ref(
-            UserCounters::find_const(r, &raw const (*c).first),
-            UserCounters::end_const(r),
+    let mut begin_1 = UserCounters::begin_const::<__tree_node_8d61>(l);
+    let end_1 = UserCounters::end_const::<__tree_node_8d61>(l);
+    while __Cr_op_ne_T_T_02a41::<string, Counter, __tree_node_8d61>(begin_1, end_1) {
+        let c = __map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
+        if __Cr_op_eq_T_T_70eaf::<string, Counter, __tree_node_8d61>(
+            UserCounters::__Cr_find_string_ref_const_053df(r, &raw const (*c).first),
+            UserCounters::end_const::<__tree_node_8d61>(r),
         ) {
             return false;
         }
-        __map_const_iterator_8fea::op_inc(&raw mut begin_1);
+        __map_const_iterator::<__tree_const_iterator_f38d>::op_inc(&raw mut begin_1);
     }
     true
 }

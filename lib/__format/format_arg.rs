@@ -13,31 +13,22 @@ use crate::lib::__format::format_context::format_context;
 use crate::lib::__format::format_functions::__handle_replacement_field_c8a5_Lambda;
 use crate::lib::__format::format_parse_context::format_parse_context;
 use crate::lib::__format::parser_std_format_spec::__substitute_arg_id_format_context_Lambda;
+use crate::lib::__functional::invoke::invoke_Lambda_ref_T_28;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::unreachable::__libcpp_unreachable;
 use crate::lib::__variant::monostate::monostate;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::test_::shared::copies::lib::__functional::invoke::{
-    __Cr_invoke_Lambda_bool_ref_Lambda_ref_bool_ref_28_7a018, __Cr_invoke_Lambda_bool_ref_Lambda_ref_bool_ref_28_b2e24,
-    __Cr_invoke_Lambda_f32_ref_Lambda_ref_f32_ref_28_00198, __Cr_invoke_Lambda_f32_ref_Lambda_ref_f32_ref_28_d244f,
-    __Cr_invoke_Lambda_f64_ref_Lambda_ref_f64_ref_28_323c9, __Cr_invoke_Lambda_f64_ref_Lambda_ref_f64_ref_28_94c1c,
-    __Cr_invoke_Lambda_handle_Lambda_ref_handle_ref_28_af465, __Cr_invoke_Lambda_handle_Lambda_ref_handle_ref_28_f913d,
-    __Cr_invoke_Lambda_i128_ref_Lambda_ref_i128_ref_28_3d5b8, __Cr_invoke_Lambda_i128_ref_Lambda_ref_i128_ref_28_508c2,
     __Cr_invoke_Lambda_i32_ref_Lambda_ref_i32_ref_28_92c37, __Cr_invoke_Lambda_i32_ref_Lambda_ref_i32_ref_28_e2cc9,
     __Cr_invoke_Lambda_i64_ref_Lambda_ref_i64_ref_28_c6d05, __Cr_invoke_Lambda_i64_ref_Lambda_ref_i64_ref_28_ffd4e,
-    __Cr_invoke_Lambda_i8_ptr_ref_Lambda_ref_i8_ptr_ref_28_58a8c,
-    __Cr_invoke_Lambda_i8_ptr_ref_Lambda_ref_i8_ptr_ref_28_7f8c9, __Cr_invoke_Lambda_i8_ref_Lambda_ref_i8_ref_28_e1f87,
-    __Cr_invoke_Lambda_i8_ref_Lambda_ref_i8_ref_28_fa3ba,
     __Cr_invoke_Lambda_monostate_ref_Lambda_ref_monostate_ref_28_a2ba5,
     __Cr_invoke_Lambda_monostate_ref_Lambda_ref_monostate_ref_28_f5870,
     __Cr_invoke_Lambda_rtf80_ref_Lambda_ref_rtf80_ref_28_19503,
-    __Cr_invoke_Lambda_rtf80_ref_Lambda_ref_rtf80_ref_28_b9023,
-    __Cr_invoke_Lambda_string_view_ref_Lambda_ref_string_view_ref_28_92e6b,
-    __Cr_invoke_Lambda_string_view_ref_Lambda_ref_string_view_ref_28_ffc95,
-    __Cr_invoke_Lambda_u128_ref_Lambda_ref_u128_ref_28_4ee4d, __Cr_invoke_Lambda_u128_ref_Lambda_ref_u128_ref_28_da147,
-    __Cr_invoke_Lambda_u32_ref_Lambda_ref_u32_ref_28_2a255, __Cr_invoke_Lambda_u32_ref_Lambda_ref_u32_ref_28_94a6f,
-    __Cr_invoke_Lambda_u64_ref_Lambda_ref_u64_ref_28_d2a9c, __Cr_invoke_Lambda_u64_ref_Lambda_ref_u64_ref_28_e942d,
-    __Cr_invoke_Lambda_void_ptr_ref_Lambda_ref_void_ptr_ref_28_78c05,
-    __Cr_invoke_Lambda_void_ptr_ref_Lambda_ref_void_ptr_ref_28_facc5,
+    __Cr_invoke_Lambda_rtf80_ref_Lambda_ref_rtf80_ref_28_b9023, __Cr_invoke_Lambda_u32_ref_Lambda_ref_u32_ref_28_2a255,
+    __Cr_invoke_Lambda_u32_ref_Lambda_ref_u32_ref_28_94a6f, __Cr_invoke_Lambda_u64_ref_Lambda_ref_u64_ref_28_d2a9c,
+    __Cr_invoke_Lambda_u64_ref_Lambda_ref_u64_ref_28_e942d, invoke_Lambda_bool_ref, invoke_Lambda_f32_ref,
+    invoke_Lambda_f64_ref, invoke_Lambda_handle, invoke_Lambda_i128_ref, invoke_Lambda_i8_ptr_ref,
+    invoke_Lambda_i8_ref, invoke_Lambda_string_view_ref, invoke_Lambda_u128_ref, invoke_Lambda_void_ptr_ref,
 };
 
 // The type stored in @ref basic_format_arg.
@@ -105,15 +96,15 @@ pub unsafe fn __Cr___visit_format_arg_Lambda_format_context_Lambda_ref_basic_for
 ) {
     match __arg.__type_ {
         __arg_t_::__none => {
-            __Cr_invoke_Lambda_monostate_ref_Lambda_ref_monostate_ref_28_f5870(__vis, *__arg.__value_.__monostate_());
+            __Cr_invoke_Lambda_monostate_ref_Lambda_ref_monostate_ref_28_f5870(__vis, monostate { _empty: 0 });
             return;
         }
         __arg_t_::__boolean => {
-            __Cr_invoke_Lambda_bool_ref_Lambda_ref_bool_ref_28_b2e24(__vis, *__arg.__value_.__boolean_());
+            invoke_Lambda_bool_ref(__vis, *__arg.__value_.__boolean_());
             return;
         }
         __arg_t_::__char_type => {
-            __Cr_invoke_Lambda_i8_ref_Lambda_ref_i8_ref_28_fa3ba(__vis, *__arg.__value_.__char_type_());
+            invoke_Lambda_i8_ref(__vis, *__arg.__value_.__char_type_());
             return;
         }
         __arg_t_::__int => {
@@ -125,7 +116,7 @@ pub unsafe fn __Cr___visit_format_arg_Lambda_format_context_Lambda_ref_basic_for
             return;
         }
         __arg_t_::__i128 => {
-            __Cr_invoke_Lambda_i128_ref_Lambda_ref_i128_ref_28_3d5b8(__vis, __arg.__value_.__i128_);
+            invoke_Lambda_i128_ref(__vis, __arg.__value_.__i128_);
             return;
         }
         __arg_t_::__unsigned => {
@@ -137,15 +128,15 @@ pub unsafe fn __Cr___visit_format_arg_Lambda_format_context_Lambda_ref_basic_for
             return;
         }
         __arg_t_::__u128 => {
-            __Cr_invoke_Lambda_u128_ref_Lambda_ref_u128_ref_28_da147(__vis, *__arg.__value_.__u128_());
+            invoke_Lambda_u128_ref(__vis, *__arg.__value_.__u128_());
             return;
         }
         __arg_t_::__float => {
-            __Cr_invoke_Lambda_f32_ref_Lambda_ref_f32_ref_28_00198(__vis, *__arg.__value_.__float_());
+            invoke_Lambda_f32_ref(__vis, *__arg.__value_.__float_());
             return;
         }
         __arg_t_::__double => {
-            __Cr_invoke_Lambda_f64_ref_Lambda_ref_f64_ref_28_94c1c(__vis, *__arg.__value_.__double_());
+            invoke_Lambda_f64_ref(__vis, *__arg.__value_.__double_());
             return;
         }
         __arg_t_::__long_double => {
@@ -153,28 +144,19 @@ pub unsafe fn __Cr___visit_format_arg_Lambda_format_context_Lambda_ref_basic_for
             return;
         }
         __arg_t_::__const_char_type_ptr => {
-            __Cr_invoke_Lambda_i8_ptr_ref_Lambda_ref_i8_ptr_ref_28_58a8c(
-                __vis,
-                *__arg.__value_.__const_char_type_ptr_(),
-            );
+            invoke_Lambda_i8_ptr_ref(__vis, *__arg.__value_.__const_char_type_ptr_());
             return;
         }
         __arg_t_::__string_view => {
-            __Cr_invoke_Lambda_string_view_ref_Lambda_ref_string_view_ref_28_92e6b(
-                __vis,
-                *__arg.__value_.__string_view_(),
-            );
+            invoke_Lambda_string_view_ref(__vis, *__arg.__value_.__string_view_());
             return;
         }
         __arg_t_::__ptr => {
-            __Cr_invoke_Lambda_void_ptr_ref_Lambda_ref_void_ptr_ref_28_facc5(__vis, *__arg.__value_.__ptr_());
+            invoke_Lambda_void_ptr_ref(__vis, *__arg.__value_.__ptr_());
             return;
         }
         __arg_t_::__handle => {
-            __Cr_invoke_Lambda_handle_Lambda_ref_handle_ref_28_af465(
-                __vis,
-                basic_format_arg_format_context_handle::new(__arg.__value_.__handle_()),
-            );
+            invoke_Lambda_handle(__vis, basic_format_arg_format_context_handle::new(__arg.__value_.__handle_()));
             return;
         }
         _ => {}
@@ -188,26 +170,17 @@ pub unsafe fn __Cr___visit_format_arg_Lambda_format_context_Lambda_ref_basic_for
 ) -> u32 {
     match __arg.__type_ {
         __arg_t_::__none => {
-            return __Cr_invoke_Lambda_monostate_ref_Lambda_ref_monostate_ref_28_a2ba5(
-                __vis,
-                *__arg.__value_.__monostate_(),
-            );
+            return __Cr_invoke_Lambda_monostate_ref_Lambda_ref_monostate_ref_28_a2ba5(__vis, monostate { _empty: 0 });
         }
-        __arg_t_::__boolean => {
-            return __Cr_invoke_Lambda_bool_ref_Lambda_ref_bool_ref_28_7a018(__vis, *__arg.__value_.__boolean_());
-        }
-        __arg_t_::__char_type => {
-            return __Cr_invoke_Lambda_i8_ref_Lambda_ref_i8_ref_28_e1f87(__vis, *__arg.__value_.__char_type_());
-        }
+        __arg_t_::__boolean => return invoke_Lambda_ref_T_28::<bool>(__vis, *__arg.__value_.__boolean_()),
+        __arg_t_::__char_type => return invoke_Lambda_ref_T_28::<i8>(__vis, *__arg.__value_.__char_type_()),
         __arg_t_::__int => {
             return __Cr_invoke_Lambda_i32_ref_Lambda_ref_i32_ref_28_e2cc9(__vis, *__arg.__value_.__int_());
         }
         __arg_t_::__long_long => {
             return __Cr_invoke_Lambda_i64_ref_Lambda_ref_i64_ref_28_ffd4e(__vis, *__arg.__value_.__long_long_());
         }
-        __arg_t_::__i128 => {
-            return __Cr_invoke_Lambda_i128_ref_Lambda_ref_i128_ref_28_508c2(__vis, __arg.__value_.__i128_);
-        }
+        __arg_t_::__i128 => return invoke_Lambda_ref_T_28::<i128>(__vis, __arg.__value_.__i128_),
         __arg_t_::__unsigned => {
             return __Cr_invoke_Lambda_u32_ref_Lambda_ref_u32_ref_28_2a255(__vis, *__arg.__value_.__unsigned_());
         }
@@ -217,35 +190,24 @@ pub unsafe fn __Cr___visit_format_arg_Lambda_format_context_Lambda_ref_basic_for
                 *__arg.__value_.__unsigned_long_long_(),
             );
         }
-        __arg_t_::__u128 => {
-            return __Cr_invoke_Lambda_u128_ref_Lambda_ref_u128_ref_28_4ee4d(__vis, *__arg.__value_.__u128_());
-        }
-        __arg_t_::__float => {
-            return __Cr_invoke_Lambda_f32_ref_Lambda_ref_f32_ref_28_d244f(__vis, *__arg.__value_.__float_());
-        }
-        __arg_t_::__double => {
-            return __Cr_invoke_Lambda_f64_ref_Lambda_ref_f64_ref_28_323c9(__vis, *__arg.__value_.__double_());
-        }
+        __arg_t_::__u128 => return invoke_Lambda_ref_T_28::<u128>(__vis, *__arg.__value_.__u128_()),
+        __arg_t_::__float => return invoke_Lambda_ref_T_28::<f32>(__vis, *__arg.__value_.__float_()),
+        __arg_t_::__double => return invoke_Lambda_ref_T_28::<f64>(__vis, *__arg.__value_.__double_()),
         __arg_t_::__long_double => {
             return __Cr_invoke_Lambda_rtf80_ref_Lambda_ref_rtf80_ref_28_19503(__vis, __arg.__value_.__long_double_());
         }
         __arg_t_::__const_char_type_ptr => {
-            return __Cr_invoke_Lambda_i8_ptr_ref_Lambda_ref_i8_ptr_ref_28_7f8c9(
-                __vis,
-                *__arg.__value_.__const_char_type_ptr_(),
-            );
+            return invoke_Lambda_ref_T_28::<*const i8>(__vis, *__arg.__value_.__const_char_type_ptr_());
         }
         __arg_t_::__string_view => {
-            return __Cr_invoke_Lambda_string_view_ref_Lambda_ref_string_view_ref_28_ffc95(
+            return invoke_Lambda_ref_T_28::<basic_string_view<i8, char_traits_i8>>(
                 __vis,
                 *__arg.__value_.__string_view_(),
             );
         }
-        __arg_t_::__ptr => {
-            return __Cr_invoke_Lambda_void_ptr_ref_Lambda_ref_void_ptr_ref_28_78c05(__vis, *__arg.__value_.__ptr_());
-        }
+        __arg_t_::__ptr => return invoke_Lambda_ref_T_28::<*const rt::c_void>(__vis, *__arg.__value_.__ptr_()),
         __arg_t_::__handle => {
-            return __Cr_invoke_Lambda_handle_Lambda_ref_handle_ref_28_f913d(
+            return invoke_Lambda_ref_T_28::<basic_format_arg_format_context_handle>(
                 __vis,
                 basic_format_arg_format_context_handle::new(__arg.__value_.__handle_()),
             );
@@ -303,7 +265,9 @@ impl __basic_format_arg_value_format_context {
     pub unsafe fn __const_char_type_ptr_(&self) -> *mut *const i8 { &raw const *self as *mut *const i8 }
 
     #[inline(always)]
-    pub unsafe fn __string_view_(&self) -> *mut string_view { &raw const *self as *mut string_view }
+    pub unsafe fn __string_view_(&self) -> *mut basic_string_view<i8, char_traits_i8> {
+        &raw const *self as *mut basic_string_view<i8, char_traits_i8>
+    }
 
     #[inline(always)]
     pub unsafe fn __ptr_(&self) -> *mut *const rt::c_void { &raw const *self as *mut *const rt::c_void }
@@ -327,7 +291,7 @@ impl __basic_format_arg_value_format_context {
     pub unsafe fn new() -> Self { Self { __i128_: 0 } }
 
     #[inline]
-    pub unsafe fn new_string_view(__value: string_view) -> Self {
+    pub unsafe fn new_string_view(__value: basic_string_view<i8, char_traits_i8>) -> Self {
         let mut this = Self { __i128_: 0 };
         *this.__string_view_() = __value;
         this

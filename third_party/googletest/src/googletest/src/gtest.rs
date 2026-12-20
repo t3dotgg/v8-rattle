@@ -30,26 +30,51 @@
 // From third_party/googletest/src/googletest/src/gtest.cc
 
 use crate::builtin::__va_list_tag;
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::imports::{
     chrono_now_0b55f, chrono_now_726c2, close, connect, cout, exit, fclose, fflush, freeaddrinfo, from_time_t, fwrite,
     gai_strerror, getaddrinfo, localtime_r, nextafter, remove, socket, stdout, strcmp, strncmp, wcscasecmp, wcscmp,
     wcslen_i32_ptr, wcsstr,
 };
-use crate::lib::__chrono::time_point::{
-    op_sub_steady_clock_5957, op_sub_system_clock_9809, time_point_steady_clock_nanoseconds,
+use crate::lib::__algorithm::for_each::for_each_0944;
+use crate::lib::__algorithm::reverse::__Cr_reverse_T_T_54_97efd;
+use crate::lib::__chrono::duration::{chrono_duration_cast_T_109_e36d3, nanoseconds};
+use crate::lib::__chrono::steady_clock::steady_clock;
+use crate::lib::__chrono::system_clock::system_clock;
+use crate::lib::__chrono::time_point::{op_sub, time_point};
+use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator___hash_node_string_void_ptr_ptr};
+use crate::lib::__iterator::distance::__Cr_distance_T_T_73_d2a2d;
+use crate::lib::__iterator::insert_iterator::inserter;
+use crate::lib::__iterator::wrap_iter::{
+    __Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __Cr_op_sub_T_T_218_d2053, __wrap_iter,
 };
-use crate::lib::__iterator::distance::distance___wrap_iter_string_ptr;
-use crate::lib::__iterator::wrap_iter::{__wrap_iter_const_i8_ptr, op_eq___wrap_iter_const_i8_ptr_ref};
 use crate::lib::__math::traits::{isinf_f64, isnan_f64};
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{
-    op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_default_delete_b7b17, __Cr_unique_ptr_b9cf3, op_eq, unique_ptr_DeathTestFactory, unique_ptr_GTestFlagSaver,
+    unique_ptr_InternalRunDeathTestFlag, unique_ptr_stringstream,
 };
-use crate::lib::__vector::vector::{vector_string, vector_usize};
-use crate::lib::initializer_list::initializer_list_const_i8_ptr;
-use crate::lib::iomanip::{__Cr_setprecision_i32_62ece, setfill_i8, setw};
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{
+    __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_iterator_846b, __tree_iterator_eaa4, __tree_node_050a,
+    __tree_node_2ade,
+};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
+use crate::lib::__vector::vector::{
+    vector_BigO, vector_ElementOfImplCorpusType, vector_Environment_ptr, vector_TestEventListener_ptr,
+    vector_TestInfo_ptr, vector_TestPartResult, vector_TestProperty, vector_TestSuite_ptr, vector_TraceInfo,
+    vector_f64, vector_i32, vector_string, vector_vector_EditType, vector_vector_f64,
+};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::iomanip::{__Cr_setprecision_i32_62ece, op_shl___iom_t5_ref, op_shl_i8_char_traits_i8, setfill_i8, setw};
 use crate::lib::ios::{fixed, hex, showpoint, uppercase};
-use crate::lib::map::map_string_usize;
+use crate::lib::list::{
+    __Cr_op_ne_T_T_7f2bb, __list_const_iterator_pair_i8_const_i8_ptr_void_ptr, list_pair_i8_const_i8_ptr,
+};
+use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_string_1d64, map_string_usize};
 use crate::lib::netdb::addrinfo;
 use crate::lib::set::set_string;
 use crate::lib::sstream::stringstream;
@@ -62,54 +87,22 @@ use crate::lib::string::{
     op_eq_i8_char_traits_i8_allocator_i8_string_ref, strchr_i8_ptr_i32_83a14, string, strstr_i8_ptr_i8_ptr_28cc0,
     wstring,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_string_TestSuite_ptr};
 use crate::lib::unordered_set::unordered_set_string;
 use crate::lib::x86_64_linux_gnu::bits::socket_type::SOCK_STREAM;
 use crate::lib::x86_64_linux_gnu::bits::stdio::vprintf;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_tm::tm;
-use crate::src::copies::lib::__iterator::wrap_iter::op_eq___wrap_iter_const_string_ptr_ref;
 use crate::src::copies::lib::__math::traits::signbit_void_f64;
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::src::copies::lib::__tree::op_ne___tree_const_iterator_string_3d7e_ref;
-use crate::src::copies::lib::__vector::vector::{vector_f64, vector_i32};
-use crate::src::copies::lib::iomanip::op_shl_i8_char_traits_i8;
-use crate::src::copies::lib::map::{__map_iterator_4b37, op_ne___map_iterator_4b37_ref};
 use crate::src::copies::lib::string::op_add_i8_char_traits_i8_allocator_i8_3759;
 use crate::test_::common::copies::lib::__algorithm::any_of::{any_of_058e, any_of___wrap_iter_const_i8_ptr_Lambda};
 use crate::test_::common::copies::lib::__algorithm::find::find_583e;
 use crate::test_::common::copies::lib::__algorithm::find_if::find_if_ee65;
-use crate::test_::common::copies::lib::__algorithm::for_each::for_each_0944;
 use crate::test_::common::copies::lib::__algorithm::move_::{move__1974, move__4951};
 use crate::test_::common::copies::lib::__algorithm::partition::partition___wrap_iter_string_ptr_fn;
-use crate::test_::common::copies::lib::__algorithm::reverse::reverse___wrap_iter_EditType_ptr;
 use crate::test_::common::copies::lib::__algorithm::stable_sort::stable_sort_6f41;
-use crate::test_::common::copies::lib::__chrono::duration::{
-    duration_cast_milliseconds_i64_micro_0, duration_cast_milliseconds_i64_nano_0,
-};
-use crate::test_::common::copies::lib::__hash_table::op_ne___hash_const_iterator___hash_node_string_void_ptr_ptr_ref;
-use crate::test_::common::copies::lib::__iterator::insert_iterator::{
-    inserter_unordered_set_string, inserter_vector_string,
-};
-use crate::test_::common::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_TestProperty_ptr, __wrap_iter_const_EditType_ptr, __wrap_iter_const_TestEventListener_ptr_ptr,
-    __wrap_iter_const_TestSuite_ptr_ptr, op_eq___wrap_iter_TestProperty_ptr_ref,
-    op_eq___wrap_iter_const_EditType_ptr_ref, op_sub_const_EditType_ptr,
-};
-use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    op_eq_6b0e, unique_ptr_DeathTestFactory, unique_ptr_GTestFlagSaver, unique_ptr_InternalRunDeathTestFlag,
-    unique_ptr_const_string, unique_ptr_stringstream,
-};
-use crate::test_::common::copies::lib::__utility::pair::{make_pair_i8_i8_ptr_ref, pair_const_string_fc4f};
-use crate::test_::common::copies::lib::__vector::vector::{
-    vector_EditType, vector_Environment_ptr, vector_TestEventListener_ptr, vector_TestInfo_ptr, vector_TestPartResult,
-    vector_TestProperty, vector_TestSuite_ptr, vector_TraceInfo, vector_vector_EditType, vector_vector_f64,
-};
-use crate::test_::common::copies::lib::list::{
-    __list_const_iterator_pair_i8_const_i8_ptr_void_ptr, list_pair_i8_const_i8_ptr, op_ne,
-};
-use crate::test_::common::copies::lib::map::{__map_iterator_87bd, map_string_1d64, op_ne___map_iterator_87bd_ref};
-use crate::test_::common::copies::lib::unordered_map::{op_eq, unordered_map_string_TestSuite_ptr};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, AssertHelper_AssertHelperData, EmptyTestEventListener, Environment, Environment_vtable, ScopedTrace,
     Test, TestEventListener, TestEventListener_vtable, TestEventListeners, TestInfo, TestProperty, TestResult,
@@ -133,12 +126,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_
     TestPartResult_Type,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTestFactory, DefaultDeathTestFactory,
+    DeathTestFactory, DefaultDeathTestFactory, InternalRunDeathTestFlag,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_filepath::FilePath;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, Double, Float, GetTypeId_Test, Random, TestFactoryBase, TestFactoryBase_vtable, kAdd, kMatch,
-    kRemove, kReplace,
+    CodeLocation, EditType, FloatingPoint, Random, TestFactoryBase, TestFactoryBase_vtable, kAdd, kMatch, kRemove,
+    kReplace,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
     MarkAsIgnored, ParameterizedTestSuiteRegistry, TypeParameterizedTestSuiteRegistry,
@@ -146,7 +139,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{
     Abort, FClose, FOpen, FileNo, GTEST_ERROR, GTEST_FATAL, GTEST_WARNING, GTestLog, GTestMutexLock, GetEnv, IsATTY,
-    Mutex, StrCaseCmp, ThreadLocal_a690, ThreadLocal_vector_TraceInfo,
+    Mutex, StrCaseCmp, ThreadLocal,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_string::String_;
 use crate::third_party::googletest::src::googletest::src::gtest_assertion_result::{AssertionFailure, AssertionSuccess};
@@ -154,15 +147,13 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     FLAGS_gtest_death_test_style, FLAGS_gtest_death_test_use_fork, FLAGS_gtest_internal_run_death_test,
 };
 use crate::third_party::googletest::src::googletest::src::gtest_internal::{
-    CountIf_vector_TestInfo_ptr_fn, CountIf_vector_TestPartResult_fn, CountIf_vector_TestSuite_ptr_fn,
-    DefaultGlobalTestPartResultReporter, DefaultGlobalTestPartResultReporter_VTABLE,
-    DefaultPerThreadTestPartResultReporter, DefaultPerThreadTestPartResultReporter_VTABLE, Delete_Environment,
-    Delete_TestEventListener, Delete_TestInfo, Delete_TestSuite, ForEach_vector_Environment_ptr_fn,
-    ForEach_vector_TestEventListener_ptr_fn, ForEach_vector_TestInfo_ptr_fn, ForEach_vector_TestSuite_ptr_fn,
-    GTestFlagSaver, GetElementOr_i32, GetNextRandomSeed, GetRandomSeedFromFlag, GetUnitTestImpl, OsStackTraceGetter,
-    OsStackTraceGetterInterface, OsStackTraceGetterInterface_vtable, ShuffleRange_i32, Shuffle_i32, StreamingListener,
-    StreamingListener_SocketWriter, TestPropertyKeyIs, TraceInfo, UnitTestImpl, UnitTestImpl_ReactionToSharding,
-    UnitTestImpl_VTABLE, UnitTestImpl_vtable, UnitTestOptions,
+    CountIf, CountIf_vector_TestPartResult_fn, DefaultGlobalTestPartResultReporter,
+    DefaultGlobalTestPartResultReporter_VTABLE, DefaultPerThreadTestPartResultReporter,
+    DefaultPerThreadTestPartResultReporter_VTABLE, Delete_Environment, Delete_TestEventListener, Delete_TestInfo,
+    Delete_TestSuite, ForEach, GTestFlagSaver, GetElementOr_i32, GetNextRandomSeed, GetRandomSeedFromFlag,
+    GetUnitTestImpl, OsStackTraceGetter, OsStackTraceGetterInterface, OsStackTraceGetterInterface_vtable,
+    ShuffleRange_i32, Shuffle_i32, StreamingListener, StreamingListener_SocketWriter, TestPropertyKeyIs, TraceInfo,
+    UnitTestImpl, UnitTestImpl_ReactionToSharding, UnitTestImpl_VTABLE, UnitTestImpl_vtable, UnitTestOptions,
 };
 use crate::third_party::googletest::src::googletest::src::gtest_port::{
     BoolFromGTestEnv, FormatCompilerIndependentFileLocation, FormatFileLocation, Int32FromGTestEnv,
@@ -224,7 +215,7 @@ pub unsafe fn OpenFileForWriting(output_file: *const string) -> *mut _IO_FILE {
     FilePath::RemoveFileName(output_dir, output_file_path);
     let _output_dir = rt::guard(output_dir);
     if FilePath::CreateDirectoriesRecursively(output_dir) {
-        fileout = FOpen(string::c_str(output_file), c"w".as_ptr());
+        fileout = FOpen(string::__Cr_c_str_const_e0295(output_file), c"w".as_ptr());
     }
     if fileout.is_null() {
         {
@@ -309,9 +300,9 @@ pub unsafe fn start_FLAGS_gtest_color() {
     string::ctor_0(
         FLAGS_gtest_color.p(),
         StringFromGTestEnv(c"color".as_ptr(), c"auto".as_ptr()),
-        rt::zeroed!(allocator_i8),
+        rt::zeroed!(allocator<i8>),
     );
-    rt::at_exit(FLAGS_gtest_color.p());
+    rt::at_exit!(FLAGS_gtest_color.p());
 }
 
 pub static FLAGS_gtest_filter: rt::Global<string> = rt::Global::zeroed();
@@ -320,9 +311,9 @@ pub unsafe fn start_FLAGS_gtest_filter() {
     string::ctor_0(
         FLAGS_gtest_filter.p(),
         StringFromGTestEnv(c"filter".as_ptr(), GetDefaultFilter()),
-        rt::zeroed!(allocator_i8),
+        rt::zeroed!(allocator<i8>),
     );
-    rt::at_exit(FLAGS_gtest_filter.p());
+    rt::at_exit!(FLAGS_gtest_filter.p());
 }
 
 pub static FLAGS_gtest_install_failure_signal_handler: rt::Global<bool> = rt::Global::zeroed();
@@ -343,15 +334,15 @@ pub unsafe fn start_FLAGS_gtest_output() {
             FLAGS_gtest_output.p(),
             StringFromGTestEnv(
                 c"output".as_ptr(),
-                string::c_str({
+                string::__Cr_c_str_const_e0295({
                     OutputFlagAlsoCheckEnvVar(t_1.p());
                     t_1.live()
                 }),
             ),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
     }
-    rt::at_exit(FLAGS_gtest_output.p());
+    rt::at_exit!(FLAGS_gtest_output.p());
 }
 
 pub static FLAGS_gtest_brief: rt::Global<bool> = rt::Global::zeroed();
@@ -405,9 +396,9 @@ pub unsafe fn start_FLAGS_gtest_stream_result_to() {
     string::ctor_0(
         FLAGS_gtest_stream_result_to.p(),
         StringFromGTestEnv(c"stream_result_to".as_ptr(), rt::EMPTY.as_ptr()),
-        rt::zeroed!(allocator_i8),
+        rt::zeroed!(allocator<i8>),
     );
-    rt::at_exit(FLAGS_gtest_stream_result_to.p());
+    rt::at_exit!(FLAGS_gtest_stream_result_to.p());
 }
 
 pub static FLAGS_gtest_throw_on_failure: rt::Global<bool> = rt::Global::zeroed();
@@ -434,9 +425,9 @@ pub unsafe fn start_FLAGS_gtest_flagfile() {
     string::ctor_0(
         FLAGS_gtest_flagfile.p(),
         StringFromGTestEnv(c"flagfile".as_ptr(), rt::EMPTY.as_ptr()),
-        rt::zeroed!(allocator_i8),
+        rt::zeroed!(allocator<i8>),
     );
-    rt::at_exit(FLAGS_gtest_flagfile.p());
+    rt::at_exit!(FLAGS_gtest_flagfile.p());
 }
 
 impl Random {
@@ -511,7 +502,7 @@ impl Random {
 pub unsafe fn GTestIsInitialized() -> bool {
     rt::temp!(t_1, vector_string);
     GetArgvs(t_1.p());
-    !vector_string::__Cr_empty_const_18faa(t_1.live())
+    !vector_string::empty(t_1.live())
 }
 
 // Iterates over a vector of TestSuites, keeping a running sum of the
@@ -559,18 +550,26 @@ impl AssertHelper {
         Self::ctor_string_view(
             this,
             type_,
-            if file.is_null() { string_view::__Cr_new_41bb1() } else { string_view::__Cr_new_i8_ptr_1bb49(file) },
+            if file.is_null() {
+                basic_string_view::<i8, char_traits_i8>::new()
+            } else {
+                basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(file)
+            },
             line,
-            if message.is_null() { string_view::__Cr_new_41bb1() } else { string_view::__Cr_new_i8_ptr_1bb49(message) },
+            if message.is_null() {
+                basic_string_view::<i8, char_traits_i8>::new()
+            } else {
+                basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(message)
+            },
         );
     }
 
     pub unsafe fn ctor_string_view(
         this: *mut Self,
         type_: TestPartResult_Type,
-        file: string_view,
+        file: basic_string_view<i8, char_traits_i8>,
         line: i32,
-        message: string_view,
+        message: basic_string_view<i8, char_traits_i8>,
     ) {
         let p_1 = rt::operator_new(size_of::<AssertHelper_AssertHelperData>()) as *mut AssertHelper_AssertHelperData;
         AssertHelper_AssertHelperData::ctor(p_1, type_, file, line, message);
@@ -606,7 +605,7 @@ impl AssertHelper {
                             1,
                         );
                     } else {
-                        string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     }
                     t_2.live()
                 },
@@ -665,7 +664,7 @@ impl FailureTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const FailureTest_VTABLE.0.0.slots as *const rt::Table;
-        string::dtor(&raw mut (*this).error_message_);
+        string::__Cr_dtor_8796b(&raw mut (*this).error_message_);
         CodeLocation::dtor(&raw mut (*this).loc_);
         Test::dtor(this as *mut Test);
     }
@@ -690,7 +689,7 @@ impl FailureTest {
                 AssertHelper::ctor(
                     t_3.p(),
                     TestPartResult::kNonFatalFailure,
-                    string::c_str(&raw const (*this).loc_.file),
+                    string::__Cr_c_str_const_e0295(&raw const (*this).loc_.file),
                     (*this).loc_.line,
                     rt::EMPTY.as_ptr(),
                 );
@@ -715,7 +714,7 @@ impl MarkAsIgnored {
         {
             rt::temp!(t_1, string);
             set_string::__Cr_insert_string_ref_2a76d(GetIgnoredParameterizedTestSuites(), {
-                string::ctor_0(t_1.p(), test_suite, rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), test_suite, rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -725,10 +724,10 @@ impl MarkAsIgnored {
 // If this parameterized test suite has no instantiations (and that
 // has not been marked as okay), emit a test case reporting that.
 pub unsafe fn InsertSyntheticTestCase(name: *const string, location: *mut CodeLocation, has_test_p: bool) {
-    let ignored: *const set_string = GetIgnoredParameterizedTestSuites();
-    if op_ne___tree_const_iterator_string_3d7e_ref(
+    let ignored = GetIgnoredParameterizedTestSuites() as *const set_string;
+    if __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
         set_string::__Cr_find_string_ref_const_cbb86(ignored, name),
-        set_string::__Cr_end_const_45ed6(ignored),
+        set_string::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<string, string>>(ignored),
     ) {
         return;
     }
@@ -766,10 +765,10 @@ pub unsafe fn InsertSyntheticTestCase(name: *const string, location: *mut CodeLo
         rt::temp!(t_6, InsertSyntheticTestCase_Lambda);
         testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_0ccb8(
             c"GoogleTestVerification".as_ptr(),
-            string::c_str(&raw const full_name),
+            string::__Cr_c_str_const_e0295(&raw const full_name),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            string::c_str(&raw const (*location).file),
+            string::__Cr_c_str_const_e0295(&raw const (*location).file),
             (*location).line,
             {
                 let v_7 = t_6.p();
@@ -816,7 +815,7 @@ impl InsertSyntheticTestCase_Lambda {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         CodeLocation::dtor(&raw mut (*this).location);
-        string::dtor(&raw mut (*this).message);
+        string::__Cr_dtor_8796b(&raw mut (*this).message);
     }
 }
 
@@ -847,7 +846,7 @@ impl TypeParameterizedTestSuiteRegistry {
             rt::temp!(t_1, string);
             rt::temp!(t_3, CodeLocation);
             rt::temp!(t_2, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo);
-            string::ctor_0(t_1.p(), test_suite_name, rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), test_suite_name, rt::zeroed!(allocator<i8>));
             map_string_1d64::emplace_string_1702(&raw mut (*this).suites_, t_1.live(), {
                 TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo::ctor(t_2.p(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
@@ -859,13 +858,19 @@ impl TypeParameterizedTestSuiteRegistry {
     }
 
     pub unsafe fn RegisterInstantiation(this: *mut Self, test_suite_name: *const i8) {
-        let it: __map_iterator_87bd = {
+        let it: __map_iterator<__tree_iterator_eaa4> = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), test_suite_name, rt::zeroed!(allocator_i8));
-            map_string_1d64::find(&raw mut (*this).suites_, t_1.live())
+            string::ctor_0(t_1.p(), test_suite_name, rt::zeroed!(allocator<i8>));
+            map_string_1d64::__Cr_find_string_ref_ad113(&raw mut (*this).suites_, t_1.live())
         };
-        if op_ne___map_iterator_87bd_ref(it, map_string_1d64::end(&raw mut (*this).suites_)) {
-            (*__map_iterator_87bd::op_arrow(&raw const it)).second.instantiated = true;
+        if __Cr_op_ne_T_T_c0603::<
+            string,
+            TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo,
+            __tree_node_050a,
+        >(it, map_string_1d64::end::<__tree_node_050a>(&raw mut (*this).suites_))
+        {
+            (*__map_iterator::<__tree_iterator_eaa4>::__Cr_op_arrow_const_f7497(&raw const it)).second.instantiated =
+                true;
         } else {
             {
                 rt::temp!(t_2, GTestLog);
@@ -890,18 +895,24 @@ impl TypeParameterizedTestSuiteRegistry {
     }
 
     pub unsafe fn CheckForInstantiations(this: *mut Self) {
-        let ignored: *const set_string = GetIgnoredParameterizedTestSuites();
-        let mut begin_1 = map_string_1d64::begin(&raw mut (*this).suites_);
-        let end_1 = map_string_1d64::end(&raw mut (*this).suites_);
-        while op_ne___map_iterator_87bd_ref(begin_1, end_1) {
+        let ignored = GetIgnoredParameterizedTestSuites() as *const set_string;
+        let mut begin_1 = map_string_1d64::begin::<__tree_node_050a>(&raw mut (*this).suites_);
+        let end_1 = map_string_1d64::end::<__tree_node_050a>(&raw mut (*this).suites_);
+        while __Cr_op_ne_T_T_c0603::<
+            string,
+            TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo,
+            __tree_node_050a,
+        >(begin_1, end_1)
+        {
             'next: {
-                let testcase: *const pair_const_string_fc4f = __map_iterator_87bd::op_deref(&raw const begin_1);
+                let testcase = __map_iterator::<__tree_iterator_eaa4>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
+                    as *const pair<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>;
                 if (*testcase).second.instantiated {
                     break 'next;
                 }
-                if op_ne___tree_const_iterator_string_3d7e_ref(
+                if __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
                     set_string::__Cr_find_string_ref_const_cbb86(ignored, &raw const (*testcase).first),
-                    set_string::__Cr_end_const_45ed6(ignored),
+                    set_string::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<string, string>>(ignored),
                 ) {
                     break 'next;
                 }
@@ -947,21 +958,21 @@ impl TypeParameterizedTestSuiteRegistry {
                     rt::temp!(t_5, TypeParameterizedTestSuiteRegistry_CheckForInstantiations_Lambda);
                     testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_47abc(
                         c"GoogleTestVerification".as_ptr(),
-                        string::c_str(&raw const full_name),
+                        string::__Cr_c_str_const_e0295(&raw const full_name),
                         std::ptr::null::<i8>(),
                         std::ptr::null::<i8>(),
-                        string::c_str(&raw const (*testcase).second.code_location.file),
+                        string::__Cr_c_str_const_e0295(&raw const (*testcase).second.code_location.file),
                         (*testcase).second.code_location.line,
                         {
                             let v_6 = t_5.p();
                             string::__Cr_ctor_string_ref_366d5(&raw mut (*v_6).message, &raw const message);
-                            pair_const_string_fc4f::ctor(&raw mut (*v_6).testcase, testcase);
+                            pair::<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>::ctor_pair_const_string_fc4f_ref(&raw mut (*v_6).testcase, testcase);
                             t_5.live()
                         },
                     );
                 }
             }
-            __map_iterator_87bd::op_inc(&raw mut begin_1);
+            __map_iterator::<__tree_iterator_eaa4>::op_inc(&raw mut begin_1);
         }
     }
 }
@@ -970,7 +981,7 @@ impl TypeParameterizedTestSuiteRegistry {
 #[derive(Clone, Copy)]
 pub struct TypeParameterizedTestSuiteRegistry_CheckForInstantiations_Lambda {
     pub message: string,
-    pub testcase: pair_const_string_fc4f,
+    pub testcase: pair<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>,
 }
 
 impl rt::Destroy for TypeParameterizedTestSuiteRegistry_CheckForInstantiations_Lambda {
@@ -984,7 +995,7 @@ impl TypeParameterizedTestSuiteRegistry_CheckForInstantiations_Lambda {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, &raw mut (*p1).message);
-        pair_const_string_fc4f::ctor(&raw mut (*this).testcase, &raw const (*p1).testcase);
+        pair::<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>::ctor_pair_const_string_fc4f_ref(&raw mut (*this).testcase, &raw const (*p1).testcase);
     }
 
     #[inline]
@@ -1003,15 +1014,19 @@ impl TypeParameterizedTestSuiteRegistry_CheckForInstantiations_Lambda {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        pair_const_string_fc4f::dtor(&raw mut (*this).testcase);
-        string::dtor(&raw mut (*this).message);
+        pair::<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>::__Cr_dtor_b2f4d(
+            &raw mut (*this).testcase,
+        );
+        string::__Cr_dtor_8796b(&raw mut (*this).message);
     }
 }
 
 // A copy of all command line arguments.  Set by InitGoogleTest().
 pub static g_argvs: rt::Global<vector_string> = rt::Global::zeroed();
 
-pub unsafe fn start_g_argvs() { rt::at_exit(g_argvs.p()); }
+pub unsafe fn start_g_argvs() {
+    rt::at_exit!(g_argvs.p());
+}
 
 pub unsafe fn GetArgvs(ret: *mut vector_string) { vector_string::__Cr_ctor_vector_string_ref_80f08(ret, g_argvs.p()); }
 
@@ -1024,12 +1039,12 @@ pub unsafe fn GetCurrentExecutableName(ret: *mut FilePath) {
     rt::local!(args, vector_string);
     GetArgvs(args);
     let _args = rt::guard(args);
-    if !vector_string::__Cr_empty_const_18faa(args) {
+    if !vector_string::empty(args) {
         {
             rt::temp!(t_2, string);
             rt::temp!(t_1, FilePath);
             FilePath::ctor_string(t_1.p(), {
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), vector_string::__Cr_op_index_usize_63c67(args, 0));
+                string::__Cr_ctor_string_ref_366d5(t_2.p(), vector_string::op_index(args, 0));
                 t_2.live()
             });
             FilePath::Set(result, t_1.live());
@@ -1044,16 +1059,16 @@ impl UnitTestOptions {
         rt::local!(s, string);
         string::__Cr_ctor_string_ref_366d5(s, FLAGS_gtest_output.p());
         let _s = rt::guard(s);
-        let gtest_output_flag = string::c_str(s);
+        let gtest_output_flag = string::__Cr_c_str_const_e0295(s);
         let colon = strchr_i8_ptr_i32_83a14(gtest_output_flag, b':' as i32);
         if colon.is_null() {
-            string::ctor_0(ret, gtest_output_flag, rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, gtest_output_flag, rt::zeroed!(allocator<i8>));
         } else {
             string::ctor_i8_ptr(
                 ret,
                 gtest_output_flag,
                 rt::ptr_diff(colon, gtest_output_flag) as usize,
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
         }
     }
@@ -1064,11 +1079,11 @@ impl UnitTestOptions {
         rt::local!(s, string);
         string::__Cr_ctor_string_ref_366d5(s, FLAGS_gtest_output.p());
         let _s = rt::guard(s);
-        let gtest_output_flag = string::c_str(s);
+        let gtest_output_flag = string::__Cr_c_str_const_e0295(s);
         rt::local!(format, string);
         Self::GetOutputFormat(format);
         let _format = rt::guard(format);
-        if string::empty(format) {
+        if string::__Cr_empty_const_672c8(format) {
             string::op_assign_i8_ptr(format, kDefaultOutputFormat.p() as *const i8);
         }
         let colon = strchr_i8_ptr_i32_83a14(gtest_output_flag, b':' as i32);
@@ -1086,7 +1101,7 @@ impl UnitTestOptions {
                             string::ctor_0(
                                 t_3.p(),
                                 UnitTest::original_working_dir(UnitTest::GetInstance()),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_3.live()
                         });
@@ -1094,13 +1109,13 @@ impl UnitTestOptions {
                     },
                     {
                         FilePath::ctor_string(t_4.p(), {
-                            string::ctor_0(t_5.p(), kDefaultOutputFile.p() as *const i8, rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_5.p(), kDefaultOutputFile.p() as *const i8, rt::zeroed!(allocator<i8>));
                             t_5.live()
                         });
                         t_4.live()
                     },
                     0,
-                    string::c_str(format),
+                    string::__Cr_c_str_const_e0295(format),
                 );
                 string::__Cr_ctor_string_ref_366d5(ret, FilePath::string(t_1.live()));
             }
@@ -1109,7 +1124,7 @@ impl UnitTestOptions {
         rt::local!(output_name, FilePath);
         {
             rt::temp!(t_6, string);
-            string::ctor_0(t_6.p(), colon.add(1), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_6.p(), colon.add(1), rt::zeroed!(allocator<i8>));
             FilePath::ctor_string(output_name, t_6.live());
         }
         let _output_name = rt::guard(output_name);
@@ -1127,7 +1142,7 @@ impl UnitTestOptions {
                             string::ctor_0(
                                 t_9.p(),
                                 UnitTest::original_working_dir(UnitTest::GetInstance()),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_9.live()
                         });
@@ -1135,7 +1150,7 @@ impl UnitTestOptions {
                     },
                     {
                         FilePath::ctor_string(t_10.p(), {
-                            string::ctor_0(t_11.p(), colon.add(1), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_11.p(), colon.add(1), rt::zeroed!(allocator<i8>));
                             t_11.live()
                         });
                         t_10.live()
@@ -1157,7 +1172,7 @@ impl UnitTestOptions {
                 result,
                 output_name,
                 t_12.live(),
-                string::c_str({
+                string::__Cr_c_str_const_e0295({
                     Self::GetOutputFormat(t_13.p());
                     t_13.live()
                 }),
@@ -1175,9 +1190,9 @@ impl UnitTestOptions {
 // This function implements a linear-time string globbing algorithm based on
 // https://research.swtch.com/glob.
 pub unsafe fn PatternMatchesString(name_str: *const string, mut pattern: *const i8, pattern_end: *const i8) -> bool {
-    let mut name = string::c_str(name_str);
+    let mut name = string::__Cr_c_str_const_e0295(name_str);
     let name_begin = name;
-    let name_end: *const i8 = name.add(string::size(name_str));
+    let name_end = name.add(string::__Cr_size_const_a6eef(name_str));
     let mut pattern_next = pattern;
     let mut name_next = name;
     while pattern < pattern_end || name < name_end {
@@ -1221,8 +1236,8 @@ pub unsafe fn PatternMatchesString(name_str: *const string, mut pattern: *const 
 
 pub unsafe fn IsGlobPattern(pattern: *const string) -> bool {
     any_of___wrap_iter_const_i8_ptr_Lambda(
-        string::begin_const(pattern),
-        string::end_const(pattern),
+        string::__Cr_begin_const_a7072(pattern),
+        string::__Cr_end_const_83253(pattern),
         IsGlobPattern_Lambda { _empty: 0 },
     )
 }
@@ -1269,47 +1284,44 @@ impl UnitTestFilter {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            glob_patterns_: vector_string::__Cr_new_5aa64(),
-            exact_match_patterns_: unordered_set_string::__Cr_new_ceb98(),
-        }
+        Self { glob_patterns_: vector_string::new(), exact_match_patterns_: unordered_set_string::new() }
     }
 
     // Constructs a filter from a string of patterns separated by `:`.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, filter: *const string) {
-        (*this).glob_patterns_ = vector_string::__Cr_new_5aa64();
-        (*this).exact_match_patterns_ = unordered_set_string::__Cr_new_ceb98();
+        (*this).glob_patterns_ = vector_string::new();
+        (*this).exact_match_patterns_ = unordered_set_string::new();
         // By design "" filter matches "" string.
-        let mut all_patterns = vector_string::__Cr_new_5aa64();
+        let mut all_patterns = vector_string::new();
         let _all_patterns = rt::guard(&raw mut all_patterns);
         SplitString(filter, b':' as i8, &raw mut all_patterns);
         let exact_match_patterns_begin = partition___wrap_iter_string_ptr_fn(
-            vector_string::__Cr_begin_03773(&raw mut all_patterns),
-            vector_string::__Cr_end_a9b74(&raw mut all_patterns),
+            vector_string::begin(&raw mut all_patterns),
+            vector_string::end(&raw mut all_patterns),
             Some(IsGlobPattern),
         );
-        vector_string::__Cr_reserve_usize_5c159(
+        vector_string::__Cr_reserve_usize_4df19(
             &raw mut (*this).glob_patterns_,
-            distance___wrap_iter_string_ptr(
-                vector_string::__Cr_begin_03773(&raw mut all_patterns),
+            __Cr_distance_T_T_73_d2a2d::<string>(
+                vector_string::begin(&raw mut all_patterns),
                 exact_match_patterns_begin,
             ) as usize,
         );
         move__4951(
-            vector_string::__Cr_begin_03773(&raw mut all_patterns),
+            vector_string::begin(&raw mut all_patterns),
             exact_match_patterns_begin,
-            inserter_vector_string(
+            inserter::<vector_string, __wrap_iter<*mut string>>(
                 &raw mut (*this).glob_patterns_,
-                vector_string::__Cr_begin_03773(&raw mut (*this).glob_patterns_),
+                vector_string::begin(&raw mut (*this).glob_patterns_),
             ),
         );
         move__1974(
             exact_match_patterns_begin,
-            vector_string::__Cr_end_a9b74(&raw mut all_patterns),
-            inserter_unordered_set_string(
+            vector_string::end(&raw mut all_patterns),
+            inserter::<unordered_set_string, __hash_const_iterator___hash_node_string_void_ptr_ptr>(
                 &raw mut (*this).exact_match_patterns_,
-                unordered_set_string::begin(&raw mut (*this).exact_match_patterns_),
+                unordered_set_string::__Cr_begin_aca29(&raw mut (*this).exact_match_patterns_),
             ),
         );
     }
@@ -1318,12 +1330,12 @@ impl UnitTestFilter {
     // the filter.
     #[inline]
     pub unsafe fn MatchesName(this: *const Self, name: *const string) -> bool {
-        op_ne___hash_const_iterator___hash_node_string_void_ptr_ptr_ref(
+        __Cr_op_ne_T_T_abc4b::<string, string>(
             unordered_set_string::__Cr_find_string_ref_const_8771b(&raw const (*this).exact_match_patterns_, name),
-            unordered_set_string::__Cr_end_const_e4a23(&raw const (*this).exact_match_patterns_),
+            unordered_set_string::__Cr_end_const_f7e45(&raw const (*this).exact_match_patterns_),
         ) || any_of_058e(
-            vector_string::__Cr_begin_const_912fb(&raw const (*this).glob_patterns_),
-            vector_string::__Cr_end_const_a4519(&raw const (*this).glob_patterns_),
+            vector_string::begin_const(&raw const (*this).glob_patterns_),
+            vector_string::end_const(&raw const (*this).glob_patterns_),
             UnitTestFilter_MatchesName_Lambda { name },
         )
     }
@@ -1338,7 +1350,11 @@ pub struct UnitTestFilter_MatchesName_Lambda {
 impl UnitTestFilter_MatchesName_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, pattern: *const string) -> bool {
-        PatternMatchesString((*this).name, string::c_str(pattern), string::c_str(pattern).add(string::size(pattern)))
+        PatternMatchesString(
+            (*this).name,
+            string::__Cr_c_str_const_e0295(pattern),
+            string::__Cr_c_str_const_e0295(pattern).add(string::__Cr_size_const_a6eef(pattern)),
+        )
     }
 }
 
@@ -1370,18 +1386,18 @@ impl PositiveAndNegativeUnitTestFilter {
     pub unsafe fn ctor(this: *mut Self, filter: *const string) {
         (*this).positive_filter_ = UnitTestFilter::new();
         (*this).negative_filter_ = UnitTestFilter::new();
-        let mut positive_and_negative_filters = vector_string::__Cr_new_5aa64();
+        let mut positive_and_negative_filters = vector_string::new();
         let _positive_and_negative_filters = rt::guard(&raw mut positive_and_negative_filters);
         // NOTE: `SplitString` always returns a non-empty container.
         SplitString(filter, b'-' as i8, &raw mut positive_and_negative_filters);
-        let positive_filter: *const string = vector_string::front(&raw mut positive_and_negative_filters);
-        if vector_string::__Cr_size_const_b1cb9(&raw const positive_and_negative_filters) > 1 {
+        let positive_filter = vector_string::front(&raw mut positive_and_negative_filters) as *const string;
+        if vector_string::size(&raw const positive_and_negative_filters) > 1 {
             {
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, UnitTestFilter);
                 UnitTestFilter::ctor(t_1.p(), {
-                    if string::empty(positive_filter) {
-                        string::ctor_0(t_2.p(), kUniversalFilter.p() as *const i8, rt::zeroed!(allocator_i8));
+                    if string::__Cr_empty_const_672c8(positive_filter) {
+                        string::ctor_0(t_2.p(), kUniversalFilter.p() as *const i8, rt::zeroed!(allocator<i8>));
                     } else {
                         string::__Cr_ctor_string_ref_366d5(t_2.p(), positive_filter);
                     }
@@ -1395,11 +1411,11 @@ impl PositiveAndNegativeUnitTestFilter {
             rt::local!(negative_filter_string, string);
             string::__Cr_ctor_string_ref_366d5(
                 negative_filter_string,
-                vector_string::__Cr_op_index_usize_63c67(&raw mut positive_and_negative_filters, 1),
+                vector_string::op_index(&raw mut positive_and_negative_filters, 1),
             );
             let _negative_filter_string = rt::guard(negative_filter_string);
             let mut i: usize = 2;
-            while i < vector_string::__Cr_size_const_b1cb9(&raw const positive_and_negative_filters) {
+            while i < vector_string::size(&raw const positive_and_negative_filters) {
                 {
                     rt::temp!(t_4, string);
                     rt::temp!(t_3, string);
@@ -1413,7 +1429,7 @@ impl PositiveAndNegativeUnitTestFilter {
                             );
                             t_4.live()
                         },
-                        vector_string::__Cr_op_index_usize_63c67(&raw mut positive_and_negative_filters, i),
+                        vector_string::op_index(&raw mut positive_and_negative_filters, i),
                     );
                     string::__Cr_op_assign_string_ref_7549b(negative_filter_string, t_3.live());
                 }
@@ -1468,7 +1484,7 @@ impl UnitTestOptions {
         rt::temp!(t_2, string);
         rt::temp!(t_1, UnitTestFilter);
         UnitTestFilter::ctor(t_1.p(), {
-            string::ctor_0(t_2.p(), filter, rt::zeroed!(allocator_i8));
+            string::ctor_0(t_2.p(), filter, rt::zeroed!(allocator<i8>));
             t_2.live()
         });
         UnitTestFilter::MatchesName(t_1.live(), name_str)
@@ -1585,22 +1601,19 @@ pub unsafe fn HasOneFailure(
         } else {
             c"1 non-fatal failure".as_ptr()
         },
-        rt::zeroed!(allocator_i8),
+        rt::zeroed!(allocator<i8>),
     );
     let _expected = rt::guard(expected);
     rt::local!(msg, Message);
     Message::ctor(msg);
     let _msg = rt::guard(msg);
     if TestPartResultArray::size(results) != 1 {
-        Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+        Message::op_shl_i8_array_ref::<10>(
             Message::op_shl_i32(
-                Message::testing_op_shl_i8_array_i8_array_ref_132_a9bf2(
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                Message::op_shl_i8_array_ref::<11>(
+                    Message::op_shl_i8_array_ref::<2>(
                         Message::op_shl_string(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_a9bf2(
-                                msg,
-                                c"Expected: ".as_ptr() as *const [i8; 11],
-                            ),
+                            Message::op_shl_i8_array_ref::<11>(msg, c"Expected: ".as_ptr() as *const [i8; 11]),
                             expected,
                         ),
                         c"\n".as_ptr() as *const [i8; 2],
@@ -1614,7 +1627,7 @@ pub unsafe fn HasOneFailure(
         let mut i: i32 = 0;
         while i < TestPartResultArray::size(results) {
             Message::op_shl_TestPartResult(
-                Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(msg, c"\n".as_ptr() as *const [i8; 2]),
+                Message::op_shl_i8_array_ref::<2>(msg, c"\n".as_ptr() as *const [i8; 2]),
                 TestPartResultArray::GetTestPartResult(results, i),
             );
             i = i.wrapping_add(1);
@@ -1626,7 +1639,7 @@ pub unsafe fn HasOneFailure(
         }
         return;
     }
-    let r: *const TestPartResult = TestPartResultArray::GetTestPartResult(results, 0);
+    let r = TestPartResultArray::GetTestPartResult(results, 0);
     if TestPartResult::type_(r) != type_ {
         {
             rt::temp!(t_3, AssertionResult);
@@ -1634,13 +1647,10 @@ pub unsafe fn HasOneFailure(
             AssertionResult::ctor(
                 ret,
                 AssertionResult::op_shl_TestPartResult(
-                    AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(
-                        AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(
+                    AssertionResult::op_shl::<11>(
+                        AssertionResult::op_shl::<2>(
                             AssertionResult::op_shl_string(
-                                AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(
-                                    t_3.live(),
-                                    c"Expected: ".as_ptr() as *const [i8; 11],
-                                ),
+                                AssertionResult::op_shl::<11>(t_3.live(), c"Expected: ".as_ptr() as *const [i8; 11]),
                                 expected,
                             ),
                             c"\n".as_ptr() as *const [i8; 2],
@@ -1653,19 +1663,19 @@ pub unsafe fn HasOneFailure(
         }
         return;
     }
-    if strstr_i8_ptr_i8_ptr_28cc0(TestPartResult::message(r), string::c_str(substr)).is_null() {
+    if strstr_i8_ptr_i8_ptr_28cc0(TestPartResult::message(r), string::__Cr_c_str_const_e0295(substr)).is_null() {
         {
             rt::temp!(t_4, AssertionResult);
             AssertionFailure(t_4.p());
             AssertionResult::ctor(
                 ret,
                 AssertionResult::op_shl_TestPartResult(
-                    AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(
-                        AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(
+                    AssertionResult::op_shl::<11>(
+                        AssertionResult::op_shl::<3>(
                             AssertionResult::op_shl_string(
-                                AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_3d45f(
+                                AssertionResult::op_shl::<14>(
                                     AssertionResult::op_shl_string(
-                                        AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(
+                                        AssertionResult::op_shl::<11>(
                                             t_4.live(),
                                             c"Expected: ".as_ptr() as *const [i8; 11],
                                         ),
@@ -1737,7 +1747,7 @@ impl SingleFailureChecker {
                 }
             }
         }
-        string::dtor(&raw mut (*this).substr_);
+        string::__Cr_dtor_8796b(&raw mut (*this).substr_);
     }
 }
 
@@ -1787,7 +1797,9 @@ impl UnitTestImpl {
 
     // Returns the test part result reporter for the current thread.
     pub unsafe fn GetTestPartResultReporterForCurrentThread(this: *mut Self) -> *mut TestPartResultReporterInterface {
-        *ThreadLocal_a690::get(&raw const (*this).per_thread_test_part_result_reporter_)
+        *ThreadLocal::<*mut TestPartResultReporterInterface>::internal_get_const_dd890(
+            &raw const (*this).per_thread_test_part_result_reporter_,
+        )
     }
 
     // Sets the test part result reporter for the current thread.
@@ -1795,17 +1807,20 @@ impl UnitTestImpl {
         this: *mut Self,
         reporter: *mut TestPartResultReporterInterface,
     ) {
-        ThreadLocal_a690::set(&raw mut (*this).per_thread_test_part_result_reporter_, reporter);
+        ThreadLocal::<*mut TestPartResultReporterInterface>::set_TestPartResultReporterInterface_ptr_ref(
+            &raw mut (*this).per_thread_test_part_result_reporter_,
+            reporter,
+        );
     }
 
     // Gets the number of successful test suites.
     pub unsafe fn successful_test_suite_count(this: *const Self) -> i32 {
-        CountIf_vector_TestSuite_ptr_fn(&raw const (*this).test_suites_, Some(TestSuitePassed))
+        CountIf::<TestSuite>(&raw const (*this).test_suites_, Some(TestSuitePassed))
     }
 
     // Gets the number of failed test suites.
     pub unsafe fn failed_test_suite_count(this: *const Self) -> i32 {
-        CountIf_vector_TestSuite_ptr_fn(&raw const (*this).test_suites_, Some(TestSuiteFailed))
+        CountIf::<TestSuite>(&raw const (*this).test_suites_, Some(TestSuiteFailed))
     }
 
     // Gets the number of all test suites.
@@ -1816,7 +1831,7 @@ impl UnitTestImpl {
     // Gets the number of all test suites that contain at least one test
     // that should run.
     pub unsafe fn test_suite_to_run_count(this: *const Self) -> i32 {
-        CountIf_vector_TestSuite_ptr_fn(&raw const (*this).test_suites_, Some(ShouldRunTestSuite))
+        CountIf::<TestSuite>(&raw const (*this).test_suites_, Some(ShouldRunTestSuite))
     }
 
     // Gets the number of successful tests.
@@ -1909,7 +1924,7 @@ impl UnitTestImpl {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Timer {
-    pub start_: time_point_steady_clock_nanoseconds,
+    pub start_: time_point<steady_clock, nanoseconds>,
 }
 
 impl Timer {
@@ -1919,7 +1934,7 @@ impl Timer {
     // Return time elapsed in milliseconds since the timer was created.
     #[inline]
     pub unsafe fn Elapsed(this: *mut Self) -> isize {
-        duration_cast_milliseconds_i64_nano_0(op_sub_steady_clock_5957(
+        chrono_duration_cast_T_109_e36d3::<1000000000, 1000000, 1000000>(op_sub::<steady_clock, 1000000000>(
             rt::same_bytes(chrono_now_726c2()),
             (*this).start_,
         ))
@@ -1931,7 +1946,7 @@ impl Timer {
 // around subject to adjustments by the system, to measure elapsed time use
 // Timer instead.
 pub unsafe fn GetTimeInMillis() -> isize {
-    duration_cast_milliseconds_i64_micro_0(op_sub_system_clock_9809(
+    chrono_duration_cast_T_109_e36d3::<1000000, 1000, 1000>(op_sub::<system_clock, 1000000>(
         rt::same_bytes(chrono_now_0b55f()),
         rt::same_bytes(from_time_t(0)),
     ))
@@ -1978,7 +1993,7 @@ pub unsafe fn StreamWideCharsToMessage(wstr: *const i32, length: usize, msg: *mu
 }
 
 pub unsafe fn SplitString(str_: *const string, delimiter: i8, dest: *mut vector_string) {
-    let mut parsed = vector_string::__Cr_new_5aa64();
+    let mut parsed = vector_string::new();
     let _parsed = rt::guard(&raw mut parsed);
     let mut pos: usize = 0;
     while AlwaysTrue() {
@@ -1986,14 +2001,14 @@ pub unsafe fn SplitString(str_: *const string, delimiter: i8, dest: *mut vector_
         if colon == usize::MAX {
             {
                 rt::temp!(t_1, string);
-                string::substr(t_1.p(), str_, pos, usize::MAX);
+                string::__Cr_substr_usize_usize_const_bd081(t_1.p(), str_, pos, usize::MAX);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut parsed, t_1.live());
             }
             break;
         } else {
             {
                 rt::temp!(t_2, string);
-                string::substr(t_2.p(), str_, pos, colon.wrapping_sub(pos));
+                string::__Cr_substr_usize_usize_const_bd081(t_2.p(), str_, pos, colon.wrapping_sub(pos));
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut parsed, t_2.live());
             }
             pos = colon.wrapping_add(1);
@@ -2011,11 +2026,11 @@ impl Message {
     pub unsafe fn ctor(this: *mut Self) {
         let p_1 = rt::operator_new(size_of::<stringstream>()) as *mut stringstream;
         stringstream::ctor(p_1);
-        (*this).ss_ = unique_ptr_stringstream::new_default_delete_stringstream_0(p_1);
+        (*this).ss_ = unique_ptr_stringstream::new_165(p_1);
         // By default, we want there to be enough precision when printing
         // a double to a Message.
-        op_shl_i8_char_traits_i8(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
+        op_shl___iom_t5_ref(
+            ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
             __Cr_setprecision_i32_62ece(15 + 2),
         );
     }
@@ -2037,7 +2052,7 @@ impl Message {
     // Converts the given wide string to a narrow string using the UTF-8
     // encoding, and streams the result to this Message object.
     pub unsafe fn op_shl_wstring_ref(this: *mut Self, wstr: *const wstring) -> *mut Self {
-        StreamWideCharsToMessage(wstring::c_str(wstr), wstring::length(wstr), this);
+        StreamWideCharsToMessage(wstring::__Cr_c_str_const_a6209(wstr), wstring::__Cr_length_const_89a03(wstr), this);
         this
     }
 
@@ -2046,51 +2061,68 @@ impl Message {
     pub unsafe fn GetString(ret: *mut string, this: *const Self) { StringStreamToString(ret, (*this).ss_.get()); }
 }
 
-pub unsafe fn CalculateOptimalEdits(ret: *mut vector_EditType, left: *const vector_usize, right: *const vector_usize) {
+pub unsafe fn CalculateOptimalEdits(
+    ret: *mut vector_BigO,
+    left: *const vector_ElementOfImplCorpusType,
+    right: *const vector_ElementOfImplCorpusType,
+) {
     rt::local!(costs, vector_vector_f64);
     {
         rt::temp!(t_1, vector_f64);
-        vector_vector_f64::ctor(costs, vector_usize::__Cr_size_const_9a6d6(left).wrapping_add(1), {
-            vector_f64::ctor(t_1.p(), vector_usize::__Cr_size_const_9a6d6(right).wrapping_add(1));
-            t_1.live()
-        });
+        vector_vector_f64::__Cr_ctor_usize_T_13443(
+            costs,
+            vector_ElementOfImplCorpusType::size(left).wrapping_add(1),
+            {
+                vector_f64::__Cr_ctor_usize_748cc(t_1.p(), vector_ElementOfImplCorpusType::size(right).wrapping_add(1));
+                t_1.live()
+            },
+        );
     }
     let _costs = rt::guard(costs);
     rt::local!(best_move, vector_vector_EditType);
     {
-        rt::temp!(t_2, vector_EditType);
-        vector_vector_EditType::ctor(best_move, vector_usize::__Cr_size_const_9a6d6(left).wrapping_add(1), {
-            vector_EditType::ctor(t_2.p(), vector_usize::__Cr_size_const_9a6d6(right).wrapping_add(1));
-            t_2.live()
-        });
+        rt::temp!(t_2, vector_BigO);
+        vector_vector_EditType::__Cr_ctor_usize_T_13443(
+            best_move,
+            vector_ElementOfImplCorpusType::size(left).wrapping_add(1),
+            {
+                vector_BigO::__Cr_ctor_usize_44d9b(
+                    t_2.p(),
+                    vector_ElementOfImplCorpusType::size(right).wrapping_add(1),
+                );
+                t_2.live()
+            },
+        );
     }
     let _best_move = rt::guard(best_move);
     // Populate for empty right.
     let mut l_i: usize = 0;
     while l_i < vector_vector_f64::size(costs) {
         *vector_f64::op_index(vector_vector_f64::op_index(costs, l_i), 0) = l_i as f64;
-        *vector_EditType::op_index(vector_vector_EditType::op_index(best_move, l_i), 0) = kRemove;
+        *vector_BigO::op_index(vector_vector_EditType::op_index(best_move, l_i), 0) = kRemove;
         l_i = l_i.wrapping_add(1);
     }
     // Populate for empty left.
     let mut r_i: usize = 1;
     while r_i < vector_f64::size(vector_vector_f64::op_index(costs, 0)) {
         *vector_f64::op_index(vector_vector_f64::op_index(costs, 0), r_i) = r_i as f64;
-        *vector_EditType::op_index(vector_vector_EditType::op_index(best_move, 0), r_i) = kAdd;
+        *vector_BigO::op_index(vector_vector_EditType::op_index(best_move, 0), r_i) = kAdd;
         r_i = r_i.wrapping_add(1);
     }
     let mut l_i: usize = 0;
-    while l_i < vector_usize::__Cr_size_const_9a6d6(left) {
+    while l_i < vector_ElementOfImplCorpusType::size(left) {
         let mut r_i: usize = 0;
-        while r_i < vector_usize::__Cr_size_const_9a6d6(right) {
+        while r_i < vector_ElementOfImplCorpusType::size(right) {
             'next: {
-                if *vector_usize::op_index_const(left, l_i) == *vector_usize::op_index_const(right, r_i) {
+                if *vector_ElementOfImplCorpusType::op_index_const(left, l_i)
+                    == *vector_ElementOfImplCorpusType::op_index_const(right, r_i)
+                {
                     // Found a match. Consume it.
                     *vector_f64::op_index(
                         vector_vector_f64::op_index(costs, l_i.wrapping_add(1)),
                         r_i.wrapping_add(1),
                     ) = *vector_f64::op_index(vector_vector_f64::op_index(costs, l_i), r_i);
-                    *vector_EditType::op_index(
+                    *vector_BigO::op_index(
                         vector_vector_EditType::op_index(best_move, l_i.wrapping_add(1)),
                         r_i.wrapping_add(1),
                     ) = kMatch;
@@ -2104,7 +2136,7 @@ pub unsafe fn CalculateOptimalEdits(ret: *mut vector_EditType, left: *const vect
                         vector_vector_f64::op_index(costs, l_i.wrapping_add(1)),
                         r_i.wrapping_add(1),
                     ) = add + 1.0;
-                    *vector_EditType::op_index(
+                    *vector_BigO::op_index(
                         vector_vector_EditType::op_index(best_move, l_i.wrapping_add(1)),
                         r_i.wrapping_add(1),
                     ) = kAdd;
@@ -2113,7 +2145,7 @@ pub unsafe fn CalculateOptimalEdits(ret: *mut vector_EditType, left: *const vect
                         vector_vector_f64::op_index(costs, l_i.wrapping_add(1)),
                         r_i.wrapping_add(1),
                     ) = remove + 1.0;
-                    *vector_EditType::op_index(
+                    *vector_BigO::op_index(
                         vector_vector_EditType::op_index(best_move, l_i.wrapping_add(1)),
                         r_i.wrapping_add(1),
                     ) = kRemove;
@@ -2124,7 +2156,7 @@ pub unsafe fn CalculateOptimalEdits(ret: *mut vector_EditType, left: *const vect
                         vector_vector_f64::op_index(costs, l_i.wrapping_add(1)),
                         r_i.wrapping_add(1),
                     ) = replace + 1.00001;
-                    *vector_EditType::op_index(
+                    *vector_BigO::op_index(
                         vector_vector_EditType::op_index(best_move, l_i.wrapping_add(1)),
                         r_i.wrapping_add(1),
                     ) = kReplace;
@@ -2135,18 +2167,18 @@ pub unsafe fn CalculateOptimalEdits(ret: *mut vector_EditType, left: *const vect
         l_i = l_i.wrapping_add(1);
     }
     // Reconstruct the best path. We do it in reverse order.
-    *ret = vector_EditType::new();
+    *ret = vector_BigO::new();
     let _best_path = rt::guard(ret);
-    let mut l_i = vector_usize::__Cr_size_const_9a6d6(left);
-    let mut r_i = vector_usize::__Cr_size_const_9a6d6(right);
+    let mut l_i = vector_ElementOfImplCorpusType::size(left);
+    let mut r_i = vector_ElementOfImplCorpusType::size(right);
     while l_i > 0 || r_i > 0 {
-        let move_ = *vector_EditType::op_index(vector_vector_EditType::op_index(best_move, l_i), r_i);
-        vector_EditType::push_back(ret, &raw const move_);
+        let move_ = *vector_BigO::op_index(vector_vector_EditType::op_index(best_move, l_i), r_i);
+        vector_BigO::__Cr_push_back_T_7444b(ret, move_);
         l_i = l_i.wrapping_sub((move_ != kAdd) as usize);
         r_i = r_i.wrapping_sub((move_ != kRemove) as usize);
     }
-    reverse___wrap_iter_EditType_ptr(vector_EditType::begin(ret), vector_EditType::end(ret));
-    _best_path.forget();
+    __Cr_reverse_T_T_54_97efd::<EditType>(vector_BigO::begin(ret), vector_BigO::end(ret));
+    core::mem::forget(_best_path);
 }
 
 // Helper class to convert string into ids with deduplication.
@@ -2163,16 +2195,19 @@ impl rt::Destroy for InternalStrings {
 
 impl InternalStrings {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { map_string_usize::__Cr_ctor_b1dd9(&raw mut (*this).ids_); }
+    pub unsafe fn ctor(this: *mut Self) { map_string_usize::ctor(&raw mut (*this).ids_); }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { map_string_usize::__Cr_dtor_d3438(&raw mut (*this).ids_); }
+    pub unsafe fn dtor(this: *mut Self) { map_string_usize::__Cr_dtor_10063(&raw mut (*this).ids_); }
 
     #[inline]
     pub unsafe fn GetId(this: *mut Self, str_: *const string) -> usize {
-        let it = map_string_usize::find(&raw mut (*this).ids_, str_);
-        if op_ne___map_iterator_4b37_ref(it, map_string_usize::end(&raw mut (*this).ids_)) {
-            return (*__map_iterator_4b37::op_arrow(&raw const it)).second;
+        let it = map_string_usize::__Cr_find_string_ref_ad113(&raw mut (*this).ids_, str_);
+        if __Cr_op_ne_T_T_c0603::<string, usize, __tree_node_2ade>(
+            it,
+            map_string_usize::end::<__tree_node_2ade>(&raw mut (*this).ids_),
+        ) {
+            return (*__map_iterator::<__tree_iterator_846b>::__Cr_op_arrow_const_f7497(&raw const it)).second;
         }
         let id = map_string_usize::size(&raw const (*this).ids_);
         let p_1 = map_string_usize::__Cr_op_index_string_ref_8ef5c(&raw mut (*this).ids_, str_);
@@ -2182,31 +2217,31 @@ impl InternalStrings {
 }
 
 pub unsafe fn CalculateOptimalEdits_vector_string_ref(
-    ret: *mut vector_EditType,
+    ret: *mut vector_BigO,
     left: *const vector_string,
     right: *const vector_string,
 ) {
-    let mut left_ids = vector_usize::__Cr_new_ed013();
+    let mut left_ids = vector_ElementOfImplCorpusType::new();
     let _left_ids = rt::guard(&raw mut left_ids);
-    let mut right_ids = vector_usize::__Cr_new_ed013();
+    let mut right_ids = vector_ElementOfImplCorpusType::new();
     let _right_ids = rt::guard(&raw mut right_ids);
     {
         rt::local!(intern_table, InternalStrings);
         InternalStrings::ctor(intern_table);
         let _intern_table = rt::guard(intern_table);
         let mut i: usize = 0;
-        while i < vector_string::__Cr_size_const_b1cb9(left) {
-            vector_usize::__Cr_push_back_usize_ref_dc848(
+        while i < vector_string::size(left) {
+            vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dc848(
                 &raw mut left_ids,
-                &mut InternalStrings::GetId(intern_table, vector_string::__Cr_op_index_usize_const_b1690(left, i)),
+                InternalStrings::GetId(intern_table, vector_string::op_index_const(left, i)),
             );
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < vector_string::__Cr_size_const_b1cb9(right) {
-            vector_usize::__Cr_push_back_usize_ref_dc848(
+        while i < vector_string::size(right) {
+            vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dc848(
                 &raw mut right_ids,
-                &mut InternalStrings::GetId(intern_table, vector_string::__Cr_op_index_usize_const_b1690(right, i)),
+                InternalStrings::GetId(intern_table, vector_string::op_index_const(right, i)),
             );
             i = i.wrapping_add(1);
         }
@@ -2239,9 +2274,9 @@ impl rt::Destroy for Hunk {
 impl Hunk {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        list_pair_i8_const_i8_ptr::dtor(&raw mut (*this).hunk_removes_);
-        list_pair_i8_const_i8_ptr::dtor(&raw mut (*this).hunk_adds_);
-        list_pair_i8_const_i8_ptr::dtor(&raw mut (*this).hunk_);
+        list_pair_i8_const_i8_ptr::__Cr_dtor_abdb5(&raw mut (*this).hunk_removes_);
+        list_pair_i8_const_i8_ptr::__Cr_dtor_abdb5(&raw mut (*this).hunk_adds_);
+        list_pair_i8_const_i8_ptr::__Cr_dtor_abdb5(&raw mut (*this).hunk_);
     }
 
     #[inline]
@@ -2262,23 +2297,23 @@ impl Hunk {
             b' ' => {
                 (*this).common_ = (*this).common_.wrapping_add(1);
                 Self::FlushEdits(this);
-                list_pair_i8_const_i8_ptr::push_back(
+                list_pair_i8_const_i8_ptr::__Cr_push_back_T_f90a5(
                     &raw mut (*this).hunk_,
-                    &mut make_pair_i8_i8_ptr_ref(b' ' as i8, line),
+                    &mut __Cr_make_pair_T_T_525_9be21::<i8, *const i8>(b' ' as i8, line),
                 );
             }
             b'-' => {
                 (*this).removes_ = (*this).removes_.wrapping_add(1);
-                list_pair_i8_const_i8_ptr::push_back(
+                list_pair_i8_const_i8_ptr::__Cr_push_back_T_f90a5(
                     &raw mut (*this).hunk_removes_,
-                    &mut make_pair_i8_i8_ptr_ref(b'-' as i8, line),
+                    &mut __Cr_make_pair_T_T_525_9be21::<i8, *const i8>(b'-' as i8, line),
                 );
             }
             b'+' => {
                 (*this).adds_ = (*this).adds_.wrapping_add(1);
-                list_pair_i8_const_i8_ptr::push_back(
+                list_pair_i8_const_i8_ptr::__Cr_push_back_T_f90a5(
                     &raw mut (*this).hunk_adds_,
-                    &mut make_pair_i8_i8_ptr_ref(b'+' as i8, line),
+                    &mut __Cr_make_pair_T_T_525_9be21::<i8, *const i8>(b'+' as i8, line),
                 );
             }
             _ => {}
@@ -2289,12 +2324,12 @@ impl Hunk {
     pub unsafe fn PrintTo(this: *mut Self, os: *mut ostream) {
         Self::PrintHeader(this, os);
         Self::FlushEdits(this);
-        let mut it = __list_const_iterator_pair_i8_const_i8_ptr_void_ptr::new(list_pair_i8_const_i8_ptr::begin(
-            &raw mut (*this).hunk_,
-        ));
-        while op_ne(
+        let mut it = __list_const_iterator_pair_i8_const_i8_ptr_void_ptr::__Cr_new_T_0113b(
+            list_pair_i8_const_i8_ptr::begin(&raw mut (*this).hunk_),
+        );
+        while __Cr_op_ne_T_T_7f2bb::<pair<i8, *const i8>>(
             it,
-            __list_const_iterator_pair_i8_const_i8_ptr_void_ptr::new(list_pair_i8_const_i8_ptr::end(
+            __list_const_iterator_pair_i8_const_i8_ptr_void_ptr::__Cr_new_T_0113b(list_pair_i8_const_i8_ptr::end(
                 &raw mut (*this).hunk_,
             )),
         ) {
@@ -2316,14 +2351,14 @@ impl Hunk {
     pub unsafe fn FlushEdits(this: *mut Self) {
         list_pair_i8_const_i8_ptr::splice(
             &raw mut (*this).hunk_,
-            __list_const_iterator_pair_i8_const_i8_ptr_void_ptr::new(list_pair_i8_const_i8_ptr::end(
+            __list_const_iterator_pair_i8_const_i8_ptr_void_ptr::__Cr_new_T_0113b(list_pair_i8_const_i8_ptr::end(
                 &raw mut (*this).hunk_,
             )),
             &raw mut (*this).hunk_removes_,
         );
         list_pair_i8_const_i8_ptr::splice(
             &raw mut (*this).hunk_,
-            __list_const_iterator_pair_i8_const_i8_ptr_void_ptr::new(list_pair_i8_const_i8_ptr::end(
+            __list_const_iterator_pair_i8_const_i8_ptr_void_ptr::__Cr_new_T_0113b(list_pair_i8_const_i8_ptr::end(
                 &raw mut (*this).hunk_,
             )),
             &raw mut (*this).hunk_adds_,
@@ -2336,8 +2371,8 @@ impl Hunk {
     // where the left/right lengths are omitted if unnecessary.
     #[inline]
     pub unsafe fn PrintHeader(this: *const Self, ss: *mut ostream) {
-        let left_length: usize = (*this).removes_.wrapping_add((*this).common_);
-        let right_length: usize = (*this).adds_.wrapping_add((*this).common_);
+        let left_length = (*this).removes_.wrapping_add((*this).common_);
+        let right_length = (*this).adds_.wrapping_add((*this).common_);
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ss, c"@@ ".as_ptr()), c"-".as_ptr()),
             (*this).left_start_,
@@ -2369,7 +2404,7 @@ pub unsafe fn CreateUnifiedDiff(
     right: *const vector_string,
     context: usize,
 ) {
-    rt::local!(edits, vector_EditType);
+    rt::local!(edits, vector_BigO);
     CalculateOptimalEdits_vector_string_ref(edits, left, right);
     let _edits = rt::guard(edits);
     let mut l_i: usize = 0;
@@ -2378,15 +2413,15 @@ pub unsafe fn CreateUnifiedDiff(
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    while edit_i < vector_EditType::size(edits) {
+    while edit_i < vector_BigO::size(edits) {
         // Find first edit.
-        while edit_i < vector_EditType::size(edits) && *vector_EditType::op_index_const(edits, edit_i) == kMatch {
+        while edit_i < vector_BigO::size(edits) && *vector_BigO::op_index_const(edits, edit_i) == kMatch {
             l_i = l_i.wrapping_add(1);
             r_i = r_i.wrapping_add(1);
             edit_i = edit_i.wrapping_add(1);
         }
         // Find the first line to include in the hunk.
-        let prefix_context: usize = l_i.min(context);
+        let prefix_context = l_i.min(context);
         rt::local!(hunk, Hunk);
         Hunk::ctor(
             hunk,
@@ -2399,25 +2434,22 @@ pub unsafe fn CreateUnifiedDiff(
             Hunk::PushLine(
                 hunk,
                 b' ' as i8,
-                string::c_str(vector_string::__Cr_op_index_usize_const_b1690(left, l_i.wrapping_sub(i))),
+                string::__Cr_c_str_const_e0295(vector_string::op_index_const(left, l_i.wrapping_sub(i))),
             );
             i = i.wrapping_sub(1);
         }
         // Iterate the edits until we found enough suffix for the hunk or the input
         // is over.
         let mut n_suffix: usize = 0;
-        while edit_i < vector_EditType::size(edits) {
+        while edit_i < vector_BigO::size(edits) {
             if n_suffix >= context {
                 // Continue only if the next hunk is very close.
-                let mut it: __wrap_iter_const_EditType_ptr =
-                    vector_EditType::begin_const(edits).op_add(edit_i as i32 as isize);
-                while !op_eq___wrap_iter_const_EditType_ptr_ref(it, vector_EditType::end_const(edits))
-                    && *it.op_deref() == kMatch
-                {
-                    __wrap_iter_const_EditType_ptr::op_inc(&raw mut it);
+                let mut it = vector_BigO::begin_const(edits).__Cr_op_add_isize_const_3e81d(edit_i as i32 as isize);
+                while !__Cr_op_eq_T_T_1f82b::<EditType>(it, vector_BigO::end_const(edits)) && *it.op_deref() == kMatch {
+                    __wrap_iter::<*const u32>::__Cr_op_inc_9f5ff(&raw mut it);
                 }
-                if op_eq___wrap_iter_const_EditType_ptr_ref(it, vector_EditType::end_const(edits))
-                    || (op_sub_const_EditType_ptr(it, vector_EditType::begin_const(edits)) as usize)
+                if __Cr_op_eq_T_T_1f82b::<EditType>(it, vector_BigO::end_const(edits))
+                    || (__Cr_op_sub_T_T_218_d2053::<EditType>(it, vector_BigO::begin_const(edits)) as usize)
                         .wrapping_sub(edit_i)
                         >= context
                 {
@@ -2425,21 +2457,21 @@ pub unsafe fn CreateUnifiedDiff(
                     break;
                 }
             }
-            let edit = *vector_EditType::op_index_const(edits, edit_i);
+            let edit = *vector_BigO::op_index_const(edits, edit_i);
             // Reset count when a non match is found.
             n_suffix = if edit == kMatch { n_suffix.wrapping_add(1) } else { 0 };
             if edit == kMatch || edit == kRemove || edit == kReplace {
                 Hunk::PushLine(
                     hunk,
                     if edit == kMatch { b' ' as i8 } else { b'-' as i8 },
-                    string::c_str(vector_string::__Cr_op_index_usize_const_b1690(left, l_i)),
+                    string::__Cr_c_str_const_e0295(vector_string::op_index_const(left, l_i)),
                 );
             }
             if edit == kAdd || edit == kReplace {
                 Hunk::PushLine(
                     hunk,
                     b'+' as i8,
-                    string::c_str(vector_string::__Cr_op_index_usize_const_b1690(right, r_i)),
+                    string::__Cr_c_str_const_e0295(vector_string::op_index_const(right, r_i)),
                 );
             }
             // Advance indices, depending on edit type.
@@ -2460,41 +2492,46 @@ pub unsafe fn CreateUnifiedDiff(
 // escaped. Split them on escaped '\n' boundaries. Leave all other escaped
 // characters the same.
 pub unsafe fn SplitEscapedString(ret: *mut vector_string, str_: *const string) {
-    *ret = vector_string::__Cr_new_5aa64();
+    *ret = vector_string::new();
     let _lines = rt::guard(ret);
     let mut start: usize = 0;
-    let mut end = string::size(str_);
+    let mut end = string::__Cr_size_const_a6eef(str_);
     if end > 2
-        && *string::op_index_const(str_, 0) as u8 == b'"'
-        && *string::op_index_const(str_, end.wrapping_sub(1)) as u8 == b'"'
+        && *string::__Cr_op_index_usize_const_95e27(str_, 0) as u8 == b'"'
+        && *string::__Cr_op_index_usize_const_95e27(str_, end.wrapping_sub(1)) as u8 == b'"'
     {
         start = start.wrapping_add(1);
         end = end.wrapping_sub(1);
     }
-    let mut escaped: bool = false;
+    let mut escaped = false;
     let mut i = start;
     while i.wrapping_add(1) < end {
         if escaped {
             escaped = false;
-            if *string::op_index_const(str_, i) as u8 == b'n' {
+            if *string::__Cr_op_index_usize_const_95e27(str_, i) as u8 == b'n' {
                 {
                     rt::temp!(t_1, string);
-                    string::substr(t_1.p(), str_, start, i.wrapping_sub(start).wrapping_sub(1));
+                    string::__Cr_substr_usize_usize_const_bd081(
+                        t_1.p(),
+                        str_,
+                        start,
+                        i.wrapping_sub(start).wrapping_sub(1),
+                    );
                     vector_string::__Cr_push_back_string_ref_206d1(ret, t_1.live());
                 }
                 start = i.wrapping_add(1);
             }
         } else {
-            escaped = *string::op_index_const(str_, i) == 92;
+            escaped = *string::__Cr_op_index_usize_const_95e27(str_, i) == 92;
         }
         i = i.wrapping_add(1);
     }
     {
         rt::temp!(t_2, string);
-        string::substr(t_2.p(), str_, start, end.wrapping_sub(start));
+        string::__Cr_substr_usize_usize_const_bd081(t_2.p(), str_, start, end.wrapping_sub(start));
         vector_string::__Cr_push_back_string_ref_206d1(ret, t_2.live());
     }
-    _lines.forget();
+    core::mem::forget(_lines);
 }
 
 // Constructs and returns the message for an equality assertion
@@ -2523,54 +2560,42 @@ pub unsafe fn EqFailure(
     rt::local!(msg, Message);
     Message::ctor(msg);
     let _msg = rt::guard(msg);
-    Message::testing_op_shl_i8_array_i8_array_ref_132_774c9(
-        msg,
-        c"Expected equality of these values:".as_ptr() as *const [i8; 35],
-    );
+    Message::op_shl_i8_array_ref::<35>(msg, c"Expected equality of these values:".as_ptr() as *const [i8; 35]);
     Message::op_shl_const_i8(
-        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(msg, c"\n  ".as_ptr() as *const [i8; 4]),
+        Message::op_shl_i8_array_ref::<4>(msg, c"\n  ".as_ptr() as *const [i8; 4]),
         lhs_expression,
     );
     if !op_eq_i8_char_traits_i8_allocator_i8(lhs_value, lhs_expression) {
         Message::op_shl_string(
-            Message::testing_op_shl_i8_array_i8_array_ref_132_a49dc(
-                msg,
-                c"\n    Which is: ".as_ptr() as *const [i8; 16],
-            ),
+            Message::op_shl_i8_array_ref::<16>(msg, c"\n    Which is: ".as_ptr() as *const [i8; 16]),
             lhs_value,
         );
     }
     Message::op_shl_const_i8(
-        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(msg, c"\n  ".as_ptr() as *const [i8; 4]),
+        Message::op_shl_i8_array_ref::<4>(msg, c"\n  ".as_ptr() as *const [i8; 4]),
         rhs_expression,
     );
     if !op_eq_i8_char_traits_i8_allocator_i8(rhs_value, rhs_expression) {
         Message::op_shl_string(
-            Message::testing_op_shl_i8_array_i8_array_ref_132_a49dc(
-                msg,
-                c"\n    Which is: ".as_ptr() as *const [i8; 16],
-            ),
+            Message::op_shl_i8_array_ref::<16>(msg, c"\n    Which is: ".as_ptr() as *const [i8; 16]),
             rhs_value,
         );
     }
     if ignoring_case {
-        Message::testing_op_shl_i8_array_i8_array_ref_132_0e737(msg, c"\nIgnoring case".as_ptr() as *const [i8; 15]);
+        Message::op_shl_i8_array_ref::<15>(msg, c"\nIgnoring case".as_ptr() as *const [i8; 15]);
     }
-    if !string::empty(lhs_value) && !string::empty(rhs_value) {
+    if !string::__Cr_empty_const_672c8(lhs_value) && !string::__Cr_empty_const_672c8(rhs_value) {
         rt::local!(lhs_lines, vector_string);
         SplitEscapedString(lhs_lines, lhs_value);
         let _lhs_lines = rt::guard(lhs_lines);
         rt::local!(rhs_lines, vector_string);
         SplitEscapedString(rhs_lines, rhs_value);
         let _rhs_lines = rt::guard(rhs_lines);
-        if vector_string::__Cr_size_const_b1cb9(lhs_lines) > 1 || vector_string::__Cr_size_const_b1cb9(rhs_lines) > 1 {
+        if vector_string::size(lhs_lines) > 1 || vector_string::size(rhs_lines) > 1 {
             {
                 rt::temp!(t_1, string);
                 Message::op_shl_string(
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
-                        msg,
-                        c"\nWith diff:\n".as_ptr() as *const [i8; 13],
-                    ),
+                    Message::op_shl_i8_array_ref::<13>(msg, c"\nWith diff:\n".as_ptr() as *const [i8; 13]),
                     {
                         CreateUnifiedDiff(t_1.p(), lhs_lines, rhs_lines, 2);
                         t_1.live()
@@ -2599,9 +2624,9 @@ pub unsafe fn GetBoolAssertionFailureMessage(
     Message::ctor(msg);
     let _msg = rt::guard(msg);
     Message::op_shl_const_i8(
-        Message::testing_op_shl_i8_array_i8_array_ref_132_cf70c(
+        Message::op_shl_i8_array_ref::<12>(
             Message::op_shl_const_i8(
-                Message::testing_op_shl_i8_array_i8_array_ref_132_a9bf2(msg, c"Value of: ".as_ptr() as *const [i8; 11]),
+                Message::op_shl_i8_array_ref::<11>(msg, c"Value of: ".as_ptr() as *const [i8; 11]),
                 expression_text,
             ),
             c"\n  Actual: ".as_ptr() as *const [i8; 12],
@@ -2609,16 +2634,16 @@ pub unsafe fn GetBoolAssertionFailureMessage(
         actual_predicate_value,
     );
     if *actual_message.add(0) != 0 {
-        Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+        Message::op_shl_i8_array_ref::<2>(
             Message::op_shl_const_i8(
-                Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(msg, c" (".as_ptr() as *const [i8; 3]),
+                Message::op_shl_i8_array_ref::<3>(msg, c" (".as_ptr() as *const [i8; 3]),
                 actual_message,
             ),
             c")".as_ptr() as *const [i8; 2],
         );
     }
     Message::op_shl_const_i8(
-        Message::testing_op_shl_i8_array_i8_array_ref_132_cf70c(msg, c"\nExpected: ".as_ptr() as *const [i8; 12]),
+        Message::op_shl_i8_array_ref::<12>(msg, c"\nExpected: ".as_ptr() as *const [i8; 12]),
         expected_predicate_value,
     );
     Message::GetString(ret, msg);
@@ -2658,7 +2683,7 @@ pub unsafe fn DoubleNearPredFormat(
     // Find the value which is closest to zero.
     let min_abs: f64 = rt::min(rt::math::fabs(val1), rt::math::fabs(val2));
     // Find the distance to the next double from that value.
-    let epsilon: f64 = nextafter(min_abs, f64::INFINITY) - min_abs;
+    let epsilon = nextafter(min_abs, f64::INFINITY) - min_abs;
     // Detect the case where abs_error is so small that EXPECT_NEAR is
     // effectively the same as EXPECT_EQUAL, and give an informative error
     // message so that the situation can be more easily understood without
@@ -2669,14 +2694,14 @@ pub unsafe fn DoubleNearPredFormat(
         {
             rt::temp!(t_1, AssertionResult);
             AssertionFailure(t_1.p());
-            AssertionResult::ctor(ret, AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_84865(AssertionResult::op_shl_f64(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_c91ee(AssertionResult::op_shl_f64(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_d2212(AssertionResult::op_shl_f64(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_f64(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_323c1(AssertionResult::op_shl_f64(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_54ed0(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_06302(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_88e0c(t_1.live(), c"The difference between ".as_ptr() as *const [i8; 24]), &raw const expr1), c" and ".as_ptr() as *const [i8; 6]), &raw const expr2), c" is ".as_ptr() as *const [i8; 5]), &raw const diff), c", where\n".as_ptr() as *const [i8; 9]), &raw const expr1), c" evaluates to ".as_ptr() as *const [i8; 15]), &raw const val1), c",\n".as_ptr() as *const [i8; 3]), &raw const expr2), c" evaluates to ".as_ptr() as *const [i8; 15]), &raw const val2), c".\nThe abs_error parameter ".as_ptr() as *const [i8; 27]), &raw const abs_error_expr), c" evaluates to ".as_ptr() as *const [i8; 15]), &raw const abs_error), c" which is smaller than the minimum distance between doubles for numbers of this magnitude which is ".as_ptr() as *const [i8; 100]), &raw const epsilon), c", thus making this EXPECT_NEAR check equivalent to EXPECT_EQUAL. Consider using EXPECT_DOUBLE_EQ instead.".as_ptr() as *const [i8; 106]));
+            AssertionResult::ctor(ret, AssertionResult::op_shl::<106>(AssertionResult::op_shl_f64(AssertionResult::op_shl::<100>(AssertionResult::op_shl_f64(AssertionResult::op_shl::<15>(AssertionResult::op_shl_const_i8_ptr(AssertionResult::op_shl::<27>(AssertionResult::op_shl_f64(AssertionResult::op_shl::<15>(AssertionResult::op_shl_const_i8_ptr(AssertionResult::op_shl::<3>(AssertionResult::op_shl_f64(AssertionResult::op_shl::<15>(AssertionResult::op_shl_const_i8_ptr(AssertionResult::op_shl::<9>(AssertionResult::op_shl_f64(AssertionResult::op_shl::<5>(AssertionResult::op_shl_const_i8_ptr(AssertionResult::op_shl::<6>(AssertionResult::op_shl_const_i8_ptr(AssertionResult::op_shl::<24>(t_1.live(), c"The difference between ".as_ptr() as *const [i8; 24]), &raw const expr1), c" and ".as_ptr() as *const [i8; 6]), &raw const expr2), c" is ".as_ptr() as *const [i8; 5]), &raw const diff), c", where\n".as_ptr() as *const [i8; 9]), &raw const expr1), c" evaluates to ".as_ptr() as *const [i8; 15]), &raw const val1), c",\n".as_ptr() as *const [i8; 3]), &raw const expr2), c" evaluates to ".as_ptr() as *const [i8; 15]), &raw const val2), c".\nThe abs_error parameter ".as_ptr() as *const [i8; 27]), &raw const abs_error_expr), c" evaluates to ".as_ptr() as *const [i8; 15]), &raw const abs_error), c" which is smaller than the minimum distance between doubles for numbers of this magnitude which is ".as_ptr() as *const [i8; 100]), &raw const epsilon), c", thus making this EXPECT_NEAR check equivalent to EXPECT_EQUAL. Consider using EXPECT_DOUBLE_EQ instead.".as_ptr() as *const [i8; 106]));
         }
         return;
     }
     {
         rt::temp!(t_2, AssertionResult);
         AssertionFailure(t_2.p());
-        AssertionResult::ctor(ret, AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_f64(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_d9a99(AssertionResult::op_shl_f64(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_f64(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_323c1(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_28ba0(AssertionResult::op_shl_f64(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_54ed0(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_06302(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_88e0c(t_2.live(), c"The difference between ".as_ptr() as *const [i8; 24]), &raw const expr1), c" and ".as_ptr() as *const [i8; 6]), &raw const expr2), c" is ".as_ptr() as *const [i8; 5]), &raw const diff), c", which exceeds ".as_ptr() as *const [i8; 17]), &raw const abs_error_expr), c", where\n".as_ptr() as *const [i8; 9]), &raw const expr1), c" evaluates to ".as_ptr() as *const [i8; 15]), &raw const val1), c",\n".as_ptr() as *const [i8; 3]), &raw const expr2), c" evaluates to ".as_ptr() as *const [i8; 15]), &raw const val2), c", and\n".as_ptr() as *const [i8; 7]), &raw const abs_error_expr), c" evaluates to ".as_ptr() as *const [i8; 15]), &raw const abs_error), c".".as_ptr() as *const [i8; 2]));
+        AssertionResult::ctor(ret, AssertionResult::op_shl::<2>(AssertionResult::op_shl_f64(AssertionResult::op_shl::<15>(AssertionResult::op_shl_const_i8_ptr(AssertionResult::op_shl::<7>(AssertionResult::op_shl_f64(AssertionResult::op_shl::<15>(AssertionResult::op_shl_const_i8_ptr(AssertionResult::op_shl::<3>(AssertionResult::op_shl_f64(AssertionResult::op_shl::<15>(AssertionResult::op_shl_const_i8_ptr(AssertionResult::op_shl::<9>(AssertionResult::op_shl_const_i8_ptr(AssertionResult::op_shl::<17>(AssertionResult::op_shl_f64(AssertionResult::op_shl::<5>(AssertionResult::op_shl_const_i8_ptr(AssertionResult::op_shl::<6>(AssertionResult::op_shl_const_i8_ptr(AssertionResult::op_shl::<24>(t_2.live(), c"The difference between ".as_ptr() as *const [i8; 24]), &raw const expr1), c" and ".as_ptr() as *const [i8; 6]), &raw const expr2), c" is ".as_ptr() as *const [i8; 5]), &raw const diff), c", which exceeds ".as_ptr() as *const [i8; 17]), &raw const abs_error_expr), c", where\n".as_ptr() as *const [i8; 9]), &raw const expr1), c" evaluates to ".as_ptr() as *const [i8; 15]), &raw const val1), c",\n".as_ptr() as *const [i8; 3]), &raw const expr2), c" evaluates to ".as_ptr() as *const [i8; 15]), &raw const val2), c", and\n".as_ptr() as *const [i8; 7]), &raw const abs_error_expr), c" evaluates to ".as_ptr() as *const [i8; 15]), &raw const abs_error), c".".as_ptr() as *const [i8; 2]));
     }
 }
 
@@ -2688,9 +2713,9 @@ pub unsafe fn FloatingPointLE_f64(ret: *mut AssertionResult, expr1: *const i8, e
         return;
     }
     // or if val1 is almost equal to val2.
-    let lhs = Double::new(val1);
-    let rhs = Double::new(val2);
-    if lhs.AlmostEquals(&raw const rhs) {
+    let lhs = FloatingPoint::<f64, usize>::new(val1);
+    let rhs = FloatingPoint::<f64, usize>::new(val2);
+    if lhs.AlmostEquals_Double_ref(&raw const rhs) {
         AssertionSuccess(ret);
         return;
     }
@@ -2698,14 +2723,14 @@ pub unsafe fn FloatingPointLE_f64(ret: *mut AssertionResult, expr1: *const i8, e
     stringstream::ctor(val1_ss);
     let _val1_ss = rt::guard(val1_ss);
     ostream::op_shl_f64(
-        op_shl_i8_char_traits_i8((val1_ss as *mut u8).add(16) as *mut ostream, __Cr_setprecision_i32_62ece(15 + 2)),
+        op_shl___iom_t5_ref((val1_ss as *mut u8).add(16) as *mut ostream, __Cr_setprecision_i32_62ece(15 + 2)),
         val1,
     );
     rt::local!(val2_ss, stringstream);
     stringstream::ctor(val2_ss);
     let _val2_ss = rt::guard(val2_ss);
     ostream::op_shl_f64(
-        op_shl_i8_char_traits_i8((val2_ss as *mut u8).add(16) as *mut ostream, __Cr_setprecision_i32_62ece(15 + 2)),
+        op_shl___iom_t5_ref((val2_ss as *mut u8).add(16) as *mut ostream, __Cr_setprecision_i32_62ece(15 + 2)),
         val2,
     );
     {
@@ -2716,14 +2741,14 @@ pub unsafe fn FloatingPointLE_f64(ret: *mut AssertionResult, expr1: *const i8, e
         AssertionResult::ctor(
             ret,
             AssertionResult::op_shl_string(
-                AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_54ed0(
+                AssertionResult::op_shl::<5>(
                     AssertionResult::op_shl_string(
-                        AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(
-                            AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(
+                        AssertionResult::op_shl::<11>(
+                            AssertionResult::op_shl::<3>(
                                 AssertionResult::op_shl_const_i8_ptr(
-                                    AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_d9a99(
+                                    AssertionResult::op_shl::<7>(
                                         AssertionResult::op_shl_const_i8_ptr(
-                                            AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_4d33f(
+                                            AssertionResult::op_shl::<12>(
                                                 t_1.live(),
                                                 c"Expected: (".as_ptr() as *const [i8; 12],
                                             ),
@@ -2760,8 +2785,8 @@ pub unsafe fn FloatingPointLE_f32(ret: *mut AssertionResult, expr1: *const i8, e
         return;
     }
     // or if val1 is almost equal to val2.
-    let lhs = Float::new(val1);
-    let rhs = Float::new(val2);
+    let lhs = FloatingPoint::<f32, u32>::new(val1);
+    let rhs = FloatingPoint::<f32, u32>::new(val2);
     if lhs.AlmostEquals(&raw const rhs) {
         AssertionSuccess(ret);
         return;
@@ -2770,14 +2795,14 @@ pub unsafe fn FloatingPointLE_f32(ret: *mut AssertionResult, expr1: *const i8, e
     stringstream::ctor(val1_ss);
     let _val1_ss = rt::guard(val1_ss);
     ostream::op_shl_f32(
-        op_shl_i8_char_traits_i8((val1_ss as *mut u8).add(16) as *mut ostream, __Cr_setprecision_i32_62ece(6 + 2)),
+        op_shl___iom_t5_ref((val1_ss as *mut u8).add(16) as *mut ostream, __Cr_setprecision_i32_62ece(6 + 2)),
         val1,
     );
     rt::local!(val2_ss, stringstream);
     stringstream::ctor(val2_ss);
     let _val2_ss = rt::guard(val2_ss);
     ostream::op_shl_f32(
-        op_shl_i8_char_traits_i8((val2_ss as *mut u8).add(16) as *mut ostream, __Cr_setprecision_i32_62ece(6 + 2)),
+        op_shl___iom_t5_ref((val2_ss as *mut u8).add(16) as *mut ostream, __Cr_setprecision_i32_62ece(6 + 2)),
         val2,
     );
     {
@@ -2788,14 +2813,14 @@ pub unsafe fn FloatingPointLE_f32(ret: *mut AssertionResult, expr1: *const i8, e
         AssertionResult::ctor(
             ret,
             AssertionResult::op_shl_string(
-                AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_54ed0(
+                AssertionResult::op_shl::<5>(
                     AssertionResult::op_shl_string(
-                        AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(
-                            AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(
+                        AssertionResult::op_shl::<11>(
+                            AssertionResult::op_shl::<3>(
                                 AssertionResult::op_shl_const_i8_ptr(
-                                    AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_d9a99(
+                                    AssertionResult::op_shl::<7>(
                                         AssertionResult::op_shl_const_i8_ptr(
-                                            AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_4d33f(
+                                            AssertionResult::op_shl::<12>(
                                                 t_1.live(),
                                                 c"Expected: (".as_ptr() as *const [i8; 12],
                                             ),
@@ -2913,15 +2938,15 @@ pub unsafe fn CmpHelperSTRNE(
             AssertionFailure(t_1.p());
             AssertionResult::ctor(
                 ret,
-                AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(
+                AssertionResult::op_shl::<2>(
                     AssertionResult::op_shl_const_i8_ptr(
-                        AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_d9a99(
+                        AssertionResult::op_shl::<7>(
                             AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_f8928(
+                                AssertionResult::op_shl::<13>(
                                     AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_d9a99(
+                                        AssertionResult::op_shl::<7>(
                                             AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_4d33f(
+                                                AssertionResult::op_shl::<12>(
                                                     t_1.live(),
                                                     c"Expected: (".as_ptr() as *const [i8; 12],
                                                 ),
@@ -2962,15 +2987,15 @@ pub unsafe fn CmpHelperSTRCASENE(
             AssertionFailure(t_1.p());
             AssertionResult::ctor(
                 ret,
-                AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(
+                AssertionResult::op_shl::<2>(
                     AssertionResult::op_shl_const_i8_ptr(
-                        AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_d9a99(
+                        AssertionResult::op_shl::<7>(
                             AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_bb788(
+                                AssertionResult::op_shl::<29>(
                                     AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_d9a99(
+                                        AssertionResult::op_shl::<7>(
                                             AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_4d33f(
+                                                AssertionResult::op_shl::<12>(
                                                     t_1.live(),
                                                     c"Expected: (".as_ptr() as *const [i8; 12],
                                                 ),
@@ -3034,12 +3059,67 @@ pub unsafe fn IsSubstringImpl_const_i8_ptr(
         AssertionSuccess(ret);
         return;
     }
-    let is_wide_string: bool = size_of::<i8>() > 1;
+    let is_wide_string = size_of::<i8>() > 1;
     let begin_string_quote: *const i8 = if is_wide_string { c"L\"".as_ptr() } else { c"\"".as_ptr() };
     {
         rt::temp!(t_1, AssertionResult);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_4483d(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_const_i8_ptr(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(t_1.live(), c"Value of: ".as_ptr() as *const [i8; 11]), &raw const needle_expr), c"\n".as_ptr() as *const [i8; 2]), c"  Actual: ".as_ptr() as *const [i8; 11]), &raw const begin_string_quote), needle), c"\"\n".as_ptr() as *const [i8; 3]), c"Expected: ".as_ptr() as *const [i8; 11]), &if expected_to_be_substring { rt::EMPTY.as_ptr() } else { c"not ".as_ptr() }), c"a substring of ".as_ptr() as *const [i8; 16]), &raw const haystack_expr), c"\n".as_ptr() as *const [i8; 2]), c"Which is: ".as_ptr() as *const [i8; 11]), &raw const begin_string_quote), haystack), c"\"".as_ptr() as *const [i8; 2]));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl::<2>(
+                AssertionResult::op_shl_const_i8_ptr(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<11>(
+                            AssertionResult::op_shl::<2>(
+                                AssertionResult::op_shl_const_i8_ptr(
+                                    AssertionResult::op_shl::<16>(
+                                        AssertionResult::op_shl_const_i8_ptr(
+                                            AssertionResult::op_shl::<11>(
+                                                AssertionResult::op_shl::<3>(
+                                                    AssertionResult::op_shl_const_i8_ptr(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<11>(
+                                                                AssertionResult::op_shl::<2>(
+                                                                    AssertionResult::op_shl_const_i8_ptr(
+                                                                        AssertionResult::op_shl::<11>(
+                                                                            t_1.live(),
+                                                                            c"Value of: ".as_ptr() as *const [i8; 11],
+                                                                        ),
+                                                                        &raw const needle_expr,
+                                                                    ),
+                                                                    c"\n".as_ptr() as *const [i8; 2],
+                                                                ),
+                                                                c"  Actual: ".as_ptr() as *const [i8; 11],
+                                                            ),
+                                                            &raw const begin_string_quote,
+                                                        ),
+                                                        needle,
+                                                    ),
+                                                    c"\"\n".as_ptr() as *const [i8; 3],
+                                                ),
+                                                c"Expected: ".as_ptr() as *const [i8; 11],
+                                            ),
+                                            &if expected_to_be_substring {
+                                                rt::EMPTY.as_ptr()
+                                            } else {
+                                                c"not ".as_ptr()
+                                            },
+                                        ),
+                                        c"a substring of ".as_ptr() as *const [i8; 16],
+                                    ),
+                                    &raw const haystack_expr,
+                                ),
+                                c"\n".as_ptr() as *const [i8; 2],
+                            ),
+                            c"Which is: ".as_ptr() as *const [i8; 11],
+                        ),
+                        &raw const begin_string_quote,
+                    ),
+                    haystack,
+                ),
+                c"\"".as_ptr() as *const [i8; 2],
+            ),
+        );
     }
 }
 
@@ -3055,12 +3135,67 @@ pub unsafe fn IsSubstringImpl_const_i32_ptr(
         AssertionSuccess(ret);
         return;
     }
-    let is_wide_string: bool = size_of::<i32>() > 1;
+    let is_wide_string = size_of::<i32>() > 1;
     let begin_string_quote: *const i8 = if is_wide_string { c"L\"".as_ptr() } else { c"\"".as_ptr() };
     {
         rt::temp!(t_1, AssertionResult);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i32_ptr(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_4483d(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_const_i32_ptr(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(t_1.live(), c"Value of: ".as_ptr() as *const [i8; 11]), &raw const needle_expr), c"\n".as_ptr() as *const [i8; 2]), c"  Actual: ".as_ptr() as *const [i8; 11]), &raw const begin_string_quote), needle), c"\"\n".as_ptr() as *const [i8; 3]), c"Expected: ".as_ptr() as *const [i8; 11]), &if expected_to_be_substring { rt::EMPTY.as_ptr() } else { c"not ".as_ptr() }), c"a substring of ".as_ptr() as *const [i8; 16]), &raw const haystack_expr), c"\n".as_ptr() as *const [i8; 2]), c"Which is: ".as_ptr() as *const [i8; 11]), &raw const begin_string_quote), haystack), c"\"".as_ptr() as *const [i8; 2]));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl::<2>(
+                AssertionResult::op_shl_const_i32_ptr(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<11>(
+                            AssertionResult::op_shl::<2>(
+                                AssertionResult::op_shl_const_i8_ptr(
+                                    AssertionResult::op_shl::<16>(
+                                        AssertionResult::op_shl_const_i8_ptr(
+                                            AssertionResult::op_shl::<11>(
+                                                AssertionResult::op_shl::<3>(
+                                                    AssertionResult::op_shl_const_i32_ptr(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<11>(
+                                                                AssertionResult::op_shl::<2>(
+                                                                    AssertionResult::op_shl_const_i8_ptr(
+                                                                        AssertionResult::op_shl::<11>(
+                                                                            t_1.live(),
+                                                                            c"Value of: ".as_ptr() as *const [i8; 11],
+                                                                        ),
+                                                                        &raw const needle_expr,
+                                                                    ),
+                                                                    c"\n".as_ptr() as *const [i8; 2],
+                                                                ),
+                                                                c"  Actual: ".as_ptr() as *const [i8; 11],
+                                                            ),
+                                                            &raw const begin_string_quote,
+                                                        ),
+                                                        needle,
+                                                    ),
+                                                    c"\"\n".as_ptr() as *const [i8; 3],
+                                                ),
+                                                c"Expected: ".as_ptr() as *const [i8; 11],
+                                            ),
+                                            &if expected_to_be_substring {
+                                                rt::EMPTY.as_ptr()
+                                            } else {
+                                                c"not ".as_ptr()
+                                            },
+                                        ),
+                                        c"a substring of ".as_ptr() as *const [i8; 16],
+                                    ),
+                                    &raw const haystack_expr,
+                                ),
+                                c"\n".as_ptr() as *const [i8; 2],
+                            ),
+                            c"Which is: ".as_ptr() as *const [i8; 11],
+                        ),
+                        &raw const begin_string_quote,
+                    ),
+                    haystack,
+                ),
+                c"\"".as_ptr() as *const [i8; 2],
+            ),
+        );
     }
 }
 
@@ -3076,12 +3211,67 @@ pub unsafe fn IsSubstringImpl_string(
         AssertionSuccess(ret);
         return;
     }
-    let is_wide_string: bool = size_of::<i8>() > 1;
+    let is_wide_string = size_of::<i8>() > 1;
     let begin_string_quote: *const i8 = if is_wide_string { c"L\"".as_ptr() } else { c"\"".as_ptr() };
     {
         rt::temp!(t_1, AssertionResult);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_string(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_4483d(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_string(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(t_1.live(), c"Value of: ".as_ptr() as *const [i8; 11]), &raw const needle_expr), c"\n".as_ptr() as *const [i8; 2]), c"  Actual: ".as_ptr() as *const [i8; 11]), &raw const begin_string_quote), needle), c"\"\n".as_ptr() as *const [i8; 3]), c"Expected: ".as_ptr() as *const [i8; 11]), &if expected_to_be_substring { rt::EMPTY.as_ptr() } else { c"not ".as_ptr() }), c"a substring of ".as_ptr() as *const [i8; 16]), &raw const haystack_expr), c"\n".as_ptr() as *const [i8; 2]), c"Which is: ".as_ptr() as *const [i8; 11]), &raw const begin_string_quote), haystack), c"\"".as_ptr() as *const [i8; 2]));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl::<2>(
+                AssertionResult::op_shl_string(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<11>(
+                            AssertionResult::op_shl::<2>(
+                                AssertionResult::op_shl_const_i8_ptr(
+                                    AssertionResult::op_shl::<16>(
+                                        AssertionResult::op_shl_const_i8_ptr(
+                                            AssertionResult::op_shl::<11>(
+                                                AssertionResult::op_shl::<3>(
+                                                    AssertionResult::op_shl_string(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<11>(
+                                                                AssertionResult::op_shl::<2>(
+                                                                    AssertionResult::op_shl_const_i8_ptr(
+                                                                        AssertionResult::op_shl::<11>(
+                                                                            t_1.live(),
+                                                                            c"Value of: ".as_ptr() as *const [i8; 11],
+                                                                        ),
+                                                                        &raw const needle_expr,
+                                                                    ),
+                                                                    c"\n".as_ptr() as *const [i8; 2],
+                                                                ),
+                                                                c"  Actual: ".as_ptr() as *const [i8; 11],
+                                                            ),
+                                                            &raw const begin_string_quote,
+                                                        ),
+                                                        needle,
+                                                    ),
+                                                    c"\"\n".as_ptr() as *const [i8; 3],
+                                                ),
+                                                c"Expected: ".as_ptr() as *const [i8; 11],
+                                            ),
+                                            &if expected_to_be_substring {
+                                                rt::EMPTY.as_ptr()
+                                            } else {
+                                                c"not ".as_ptr()
+                                            },
+                                        ),
+                                        c"a substring of ".as_ptr() as *const [i8; 16],
+                                    ),
+                                    &raw const haystack_expr,
+                                ),
+                                c"\n".as_ptr() as *const [i8; 2],
+                            ),
+                            c"Which is: ".as_ptr() as *const [i8; 11],
+                        ),
+                        &raw const begin_string_quote,
+                    ),
+                    haystack,
+                ),
+                c"\"".as_ptr() as *const [i8; 2],
+            ),
+        );
     }
 }
 
@@ -3097,12 +3287,67 @@ pub unsafe fn IsSubstringImpl_wstring(
         AssertionSuccess(ret);
         return;
     }
-    let is_wide_string: bool = size_of::<i32>() > 1;
+    let is_wide_string = size_of::<i32>() > 1;
     let begin_string_quote: *const i8 = if is_wide_string { c"L\"".as_ptr() } else { c"\"".as_ptr() };
     {
         rt::temp!(t_1, AssertionResult);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_wstring(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_4483d(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_wstring(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_1e040(t_1.live(), c"Value of: ".as_ptr() as *const [i8; 11]), &raw const needle_expr), c"\n".as_ptr() as *const [i8; 2]), c"  Actual: ".as_ptr() as *const [i8; 11]), &raw const begin_string_quote), needle), c"\"\n".as_ptr() as *const [i8; 3]), c"Expected: ".as_ptr() as *const [i8; 11]), &if expected_to_be_substring { rt::EMPTY.as_ptr() } else { c"not ".as_ptr() }), c"a substring of ".as_ptr() as *const [i8; 16]), &raw const haystack_expr), c"\n".as_ptr() as *const [i8; 2]), c"Which is: ".as_ptr() as *const [i8; 11]), &raw const begin_string_quote), haystack), c"\"".as_ptr() as *const [i8; 2]));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl::<2>(
+                AssertionResult::op_shl_wstring(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<11>(
+                            AssertionResult::op_shl::<2>(
+                                AssertionResult::op_shl_const_i8_ptr(
+                                    AssertionResult::op_shl::<16>(
+                                        AssertionResult::op_shl_const_i8_ptr(
+                                            AssertionResult::op_shl::<11>(
+                                                AssertionResult::op_shl::<3>(
+                                                    AssertionResult::op_shl_wstring(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<11>(
+                                                                AssertionResult::op_shl::<2>(
+                                                                    AssertionResult::op_shl_const_i8_ptr(
+                                                                        AssertionResult::op_shl::<11>(
+                                                                            t_1.live(),
+                                                                            c"Value of: ".as_ptr() as *const [i8; 11],
+                                                                        ),
+                                                                        &raw const needle_expr,
+                                                                    ),
+                                                                    c"\n".as_ptr() as *const [i8; 2],
+                                                                ),
+                                                                c"  Actual: ".as_ptr() as *const [i8; 11],
+                                                            ),
+                                                            &raw const begin_string_quote,
+                                                        ),
+                                                        needle,
+                                                    ),
+                                                    c"\"\n".as_ptr() as *const [i8; 3],
+                                                ),
+                                                c"Expected: ".as_ptr() as *const [i8; 11],
+                                            ),
+                                            &if expected_to_be_substring {
+                                                rt::EMPTY.as_ptr()
+                                            } else {
+                                                c"not ".as_ptr()
+                                            },
+                                        ),
+                                        c"a substring of ".as_ptr() as *const [i8; 16],
+                                    ),
+                                    &raw const haystack_expr,
+                                ),
+                                c"\n".as_ptr() as *const [i8; 2],
+                            ),
+                            c"Which is: ".as_ptr() as *const [i8; 11],
+                        ),
+                        &raw const begin_string_quote,
+                    ),
+                    haystack,
+                ),
+                c"\"".as_ptr() as *const [i8; 2],
+            ),
+        );
     }
 }
 
@@ -3203,7 +3448,7 @@ pub const kMaxCodePoint4: u32 = (1 << (3i32 + 3 * 6)) - 1;
 // shifted to the right by n bits.
 #[inline]
 pub unsafe fn ChopLowBits(bits: *mut u32, n: i32) -> u32 {
-    let low_bits: u32 = *bits & 1u32.wrapping_shl(n as u32).wrapping_sub(1);
+    let low_bits = *bits & 1u32.wrapping_shl(n as u32).wrapping_sub(1);
     *bits = (*bits).wrapping_shr(n as u32);
     low_bits
 }
@@ -3247,7 +3492,7 @@ pub unsafe fn CodePointToUtf8(ret: *mut string, mut code_point: u32) {
         (*str_)[1] = (0x80 | ChopLowBits(&raw mut code_point, 6)) as i8;
         (*str_)[0] = (0xF0 | code_point) as i8;
     }
-    string::ctor_0(ret, str_ as *const i8, rt::zeroed!(allocator_i8));
+    string::ctor_0(ret, str_ as *const i8, rt::zeroed!(allocator<i8>));
 }
 
 // Determines if the arguments constitute UTF-16 surrogate pair
@@ -3320,7 +3565,7 @@ impl String_ {
     // NULL will be converted to "(null)".
     pub unsafe fn ShowWideCString(ret: *mut string, wide_c_str: *const i32) {
         if wide_c_str.is_null() {
-            string::ctor_0(ret, c"(null)".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"(null)".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         WideStringToUtf8(ret, wide_c_str, -1);
@@ -3393,13 +3638,13 @@ pub unsafe fn CmpHelperSTRNE_i32_ptr(
         AssertionResult::ctor(
             ret,
             AssertionResult::op_shl_string(
-                AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_54ed0(
+                AssertionResult::op_shl::<5>(
                     AssertionResult::op_shl_string(
-                        AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_4d33f(
+                        AssertionResult::op_shl::<12>(
                             AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_d9a99(
+                                AssertionResult::op_shl::<7>(
                                     AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_4d33f(
+                                        AssertionResult::op_shl::<12>(
                                             t_1.live(),
                                             c"Expected: (".as_ptr() as *const [i8; 12],
                                         ),
@@ -3469,12 +3714,12 @@ impl String_ {
     // Returns true if and only if str ends with the given suffix, ignoring case.
     // Any string is considered to end with an empty suffix.
     pub unsafe fn EndsWithCaseInsensitive(str_: *const string, suffix: *const string) -> bool {
-        let str_len = string::length(str_);
-        let suffix_len = string::length(suffix);
+        let str_len = string::__Cr_length_const_f9999(str_);
+        let suffix_len = string::__Cr_length_const_f9999(suffix);
         str_len >= suffix_len
             && Self::CaseInsensitiveCStringEquals(
-                string::c_str(str_).add(str_len).offset((suffix_len as isize).wrapping_neg()),
-                string::c_str(suffix),
+                string::__Cr_c_str_const_e0295(str_).add(str_len).offset((suffix_len as isize).wrapping_neg()),
+                string::__Cr_c_str_const_e0295(suffix),
             )
     }
 
@@ -3487,7 +3732,7 @@ impl String_ {
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         ostream::op_shl_i32(
-            crate::lib::iomanip::op_shl_i8_char_traits_i8(
+            op_shl_i8_char_traits_i8(
                 crate::lib::iomanip::op_shl_char_traits_i8(
                     (ss as *mut u8).add(16) as *mut ostream,
                     setfill_i8(b'0' as i8),
@@ -3525,7 +3770,7 @@ impl String_ {
         ostream::op_shl_u32(
             ostream::__Cr_op_shl_fn_912af(
                 ostream::__Cr_op_shl_fn_912af(
-                    crate::lib::iomanip::op_shl_i8_char_traits_i8(
+                    op_shl_i8_char_traits_i8(
                         crate::lib::iomanip::op_shl_char_traits_i8(
                             (ss as *mut u8).add(16) as *mut ostream,
                             setfill_i8(b'0' as i8),
@@ -3548,11 +3793,11 @@ pub unsafe fn StringStreamToString(ret: *mut string, ss: *mut stringstream) {
     let mut str_ = rt::room!(string);
     stringstream::str__const(&raw mut str_, ss);
     let _str = rt::guard(&raw mut str_);
-    let start = string::c_str(&raw const str_);
-    let end: *const i8 = start.add(string::length(&raw const str_));
+    let start = string::__Cr_c_str_const_e0295(&raw const str_);
+    let end = start.add(string::__Cr_length_const_f9999(&raw const str_));
     string::ctor(ret);
     let _result = rt::guard(ret);
-    string::reserve(ret, 2isize.wrapping_mul(rt::ptr_diff(end, start)) as usize);
+    string::__Cr_reserve_usize_7eeac(ret, 2isize.wrapping_mul(rt::ptr_diff(end, start)) as usize);
     let mut ch = start;
     while ch != end {
         if *ch == 0 {
@@ -3562,7 +3807,7 @@ pub unsafe fn StringStreamToString(ret: *mut string, ss: *mut stringstream) {
         }
         ch = ch.add(1);
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 // Appends the user-supplied message to the Google-Test-generated message.
@@ -3571,11 +3816,11 @@ pub unsafe fn AppendUserMessage(ret: *mut string, gtest_msg: *const string, user
     rt::local!(user_msg_string, string);
     Message::GetString(user_msg_string, user_msg);
     let _user_msg_string = rt::guard(user_msg_string);
-    if string::empty(user_msg_string) {
+    if string::__Cr_empty_const_672c8(user_msg_string) {
         string::__Cr_ctor_string_ref_366d5(ret, gtest_msg);
         return;
     }
-    if string::empty(gtest_msg) {
+    if string::__Cr_empty_const_672c8(gtest_msg) {
         string::__Cr_ctor_string_ref_366d5(ret, user_msg_string);
         return;
     }
@@ -3599,8 +3844,8 @@ impl TestResult {
 
     // D'tor.
     pub unsafe fn dtor(this: *mut Self) {
-        vector_TestProperty::dtor(&raw mut (*this).test_properties_);
-        vector_TestPartResult::dtor(&raw mut (*this).test_part_results_);
+        vector_TestProperty::__Cr_dtor_eaa43(&raw mut (*this).test_properties_);
+        vector_TestPartResult::__Cr_dtor_3435e(&raw mut (*this).test_part_results_);
         Mutex::dtor(&raw mut (*this).test_properties_mutex_);
     }
 
@@ -3611,7 +3856,7 @@ impl TestResult {
         if i < 0 || i >= Self::total_part_count(this) {
             Abort();
         }
-        vector_TestPartResult::at(&raw const (*this).test_part_results_, i as usize)
+        vector_TestPartResult::__Cr_at_usize_const_2bde3(&raw const (*this).test_part_results_, i as usize)
     }
 
     // Returns the i-th test property. i can range from 0 to
@@ -3621,17 +3866,17 @@ impl TestResult {
         if i < 0 || i >= Self::test_property_count(this) {
             Abort();
         }
-        vector_TestProperty::at(&raw const (*this).test_properties_, i as usize)
+        vector_TestProperty::__Cr_at_usize_const_2bde3(&raw const (*this).test_properties_, i as usize)
     }
 
     // Clears the test part results.
     pub unsafe fn ClearTestPartResults(this: *mut Self) {
-        vector_TestPartResult::clear(&raw mut (*this).test_part_results_);
+        vector_TestPartResult::__Cr_clear_a1a4b(&raw mut (*this).test_part_results_);
     }
 
     // Adds a test part result to the list.
     pub unsafe fn AddTestPartResult(this: *mut Self, test_part_result: *const TestPartResult) {
-        vector_TestPartResult::push_back(&raw mut (*this).test_part_results_, test_part_result);
+        vector_TestPartResult::push_back_TestPartResult_ref(&raw mut (*this).test_part_results_, test_part_result);
     }
 
     // Adds a test property to the list. If a property with the same key as the
@@ -3644,7 +3889,7 @@ impl TestResult {
         rt::local!(lock, GTestMutexLock);
         GTestMutexLock::ctor(lock, &raw mut (*this).test_properties_mutex_.base);
         let _lock = rt::guard(lock);
-        let property_with_matching_key: __wrap_iter_TestProperty_ptr = {
+        let property_with_matching_key: __wrap_iter<*mut TestProperty> = {
             rt::temp!(t_2, string);
             rt::temp!(t_1, TestPropertyKeyIs);
             find_if_ee65(
@@ -3652,23 +3897,23 @@ impl TestResult {
                 vector_TestProperty::end(&raw mut (*this).test_properties_),
                 {
                     TestPropertyKeyIs::ctor(t_1.p(), {
-                        string::ctor_0(t_2.p(), TestProperty::key(test_property), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_2.p(), TestProperty::key(test_property), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     });
                     t_1.live()
                 },
             )
         };
-        if op_eq___wrap_iter_TestProperty_ptr_ref(
+        if __Cr_op_eq_T_T_bc68b::<TestProperty>(
             property_with_matching_key,
             vector_TestProperty::end(&raw mut (*this).test_properties_),
         ) {
-            vector_TestProperty::push_back(&raw mut (*this).test_properties_, test_property);
+            vector_TestProperty::push_back_TestProperty_ref(&raw mut (*this).test_properties_, test_property);
             return;
         }
         TestProperty::SetValue(
             property_with_matching_key.op_arrow(),
-            string_view::__Cr_new_i8_ptr_1bb49(TestProperty::value(test_property)),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(TestProperty::value(test_property)),
         );
     }
 }
@@ -3726,23 +3971,19 @@ pub static kReservedOutputTestCaseAttributes: rt::Const<[*const i8; 10]> = rt::C
     c"timestamp".as_ptr(),
 ]);
 
-pub unsafe fn ArrayAsVector_10(ret: *mut vector_string, array: *const [*const i8; 10]) {
-    vector_string::ctor_const_i8_ptr_ptr_0(ret, array as *const *const i8, (array as *const *const i8).add(10));
-}
-
-pub unsafe fn ArrayAsVector_8(ret: *mut vector_string, array: *const [*const i8; 8]) {
-    vector_string::ctor_const_i8_ptr_ptr_0(ret, array as *const *const i8, (array as *const *const i8).add(8));
+pub unsafe fn ArrayAsVector<const kSize: usize>(ret: *mut vector_string, array: *const [*const i8; kSize]) {
+    vector_string::ctor_const_i8_ptr_ptr_0(ret, array as *const *const i8, (array as *const *const i8).add(kSize));
 }
 
 pub unsafe fn GetReservedAttributesForElement(ret: *mut vector_string, xml_element: *const string) {
     if op_eq_i8_char_traits_i8_allocator_i8(xml_element, c"testsuites".as_ptr()) {
-        ArrayAsVector_8(ret, kReservedTestSuitesAttributes.p());
+        ArrayAsVector::<8>(ret, kReservedTestSuitesAttributes.p());
         return;
     } else if op_eq_i8_char_traits_i8_allocator_i8(xml_element, c"testsuite".as_ptr()) {
-        ArrayAsVector_8(ret, kReservedTestSuiteAttributes.p());
+        ArrayAsVector::<8>(ret, kReservedTestSuiteAttributes.p());
         return;
     } else if op_eq_i8_char_traits_i8_allocator_i8(xml_element, c"testcase".as_ptr()) {
-        ArrayAsVector_8(ret, kReservedTestCaseAttributes.p());
+        ArrayAsVector::<8>(ret, kReservedTestCaseAttributes.p());
         return;
     } else if !IsTrue(false) {
         {
@@ -3763,20 +4004,20 @@ pub unsafe fn GetReservedAttributesForElement(ret: *mut vector_string, xml_eleme
         }
     }
     // This code is unreachable but some compilers may not realizes that.
-    *ret = vector_string::__Cr_new_5aa64();
+    *ret = vector_string::new();
 }
 
 // TODO(jdesprez): Merge the two getReserved attributes once skip is improved
 // This function is only used when file systems are enabled.
 pub unsafe fn GetReservedOutputAttributesForElement(ret: *mut vector_string, xml_element: *const string) {
     if op_eq_i8_char_traits_i8_allocator_i8(xml_element, c"testsuites".as_ptr()) {
-        ArrayAsVector_8(ret, kReservedTestSuitesAttributes.p());
+        ArrayAsVector::<8>(ret, kReservedTestSuitesAttributes.p());
         return;
     } else if op_eq_i8_char_traits_i8_allocator_i8(xml_element, c"testsuite".as_ptr()) {
-        ArrayAsVector_8(ret, kReservedTestSuiteAttributes.p());
+        ArrayAsVector::<8>(ret, kReservedTestSuiteAttributes.p());
         return;
     } else if op_eq_i8_char_traits_i8_allocator_i8(xml_element, c"testcase".as_ptr()) {
-        ArrayAsVector_10(ret, kReservedOutputTestCaseAttributes.p());
+        ArrayAsVector::<10>(ret, kReservedOutputTestCaseAttributes.p());
         return;
     } else if !IsTrue(false) {
         {
@@ -3797,7 +4038,7 @@ pub unsafe fn GetReservedOutputAttributesForElement(ret: *mut vector_string, xml
         }
     }
     // This code is unreachable but some compilers may not realizes that.
-    *ret = vector_string::__Cr_new_5aa64();
+    *ret = vector_string::new();
 }
 
 pub unsafe fn FormatWordList(ret: *mut string, words: *const vector_string) {
@@ -3805,17 +4046,17 @@ pub unsafe fn FormatWordList(ret: *mut string, words: *const vector_string) {
     Message::ctor(word_list);
     let _word_list = rt::guard(word_list);
     let mut i: usize = 0;
-    while i < vector_string::__Cr_size_const_b1cb9(words) {
-        if i > 0 && vector_string::__Cr_size_const_b1cb9(words) > 2 {
-            Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(word_list, c", ".as_ptr() as *const [i8; 3]);
+    while i < vector_string::size(words) {
+        if i > 0 && vector_string::size(words) > 2 {
+            Message::op_shl_i8_array_ref::<3>(word_list, c", ".as_ptr() as *const [i8; 3]);
         }
-        if i == vector_string::__Cr_size_const_b1cb9(words).wrapping_sub(1) {
-            Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e(word_list, c"and ".as_ptr() as *const [i8; 5]);
+        if i == vector_string::size(words).wrapping_sub(1) {
+            Message::op_shl_i8_array_ref::<5>(word_list, c"and ".as_ptr() as *const [i8; 5]);
         }
-        Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+        Message::op_shl_i8_array_ref::<2>(
             Message::op_shl_string(
-                Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(word_list, c"'".as_ptr() as *const [i8; 2]),
-                vector_string::__Cr_op_index_usize_const_b1690(words, i),
+                Message::op_shl_i8_array_ref::<2>(word_list, c"'".as_ptr() as *const [i8; 2]),
+                vector_string::op_index_const(words, i),
             ),
             c"'".as_ptr() as *const [i8; 2],
         );
@@ -3825,26 +4066,22 @@ pub unsafe fn FormatWordList(ret: *mut string, words: *const vector_string) {
 }
 
 pub unsafe fn ValidateTestPropertyName(property_name: *const string, reserved_names: *const vector_string) -> bool {
-    if !op_eq___wrap_iter_const_string_ptr_ref(
-        find_583e(
-            vector_string::__Cr_begin_const_912fb(reserved_names),
-            vector_string::__Cr_end_const_a4519(reserved_names),
-            property_name,
-        ),
-        vector_string::__Cr_end_const_a4519(reserved_names),
+    if !__Cr_op_eq_T_T_1f82b::<string>(
+        find_583e(vector_string::begin_const(reserved_names), vector_string::end_const(reserved_names), property_name),
+        vector_string::end_const(reserved_names),
     ) {
         {
             rt::temp!(t_1, Message);
             rt::temp!(t_2, string);
             rt::temp!(t_4, AssertHelper);
             Message::ctor(t_1.p());
-            let a_3 = Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
-                Message::testing_op_shl_i8_array_i8_array_ref_132_cf70c(
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_6f425(
+            let a_3 = Message::op_shl_i8_array_ref::<2>(
+                Message::op_shl_i8_array_ref::<12>(
+                    Message::op_shl_i8_array_ref::<18>(
                         Message::op_shl_string(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(
+                            Message::op_shl_i8_array_ref::<3>(
                                 Message::op_shl_string(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_8e573(
+                                    Message::op_shl_i8_array_ref::<40>(
                                         t_1.live(),
                                         c"Reserved key used in RecordProperty(): ".as_ptr() as *const [i8; 40],
                                     ),
@@ -3883,7 +4120,7 @@ impl TestResult {
     pub unsafe fn ValidateTestProperty(xml_element: *const string, test_property: *const TestProperty) -> bool {
         rt::temp!(t_1, string);
         rt::temp!(t_2, vector_string);
-        string::ctor_0(t_1.p(), TestProperty::key(test_property), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), TestProperty::key(test_property), rt::zeroed!(allocator<i8>));
         ValidateTestPropertyName(t_1.live(), {
             GetReservedAttributesForElement(t_2.p(), xml_element);
             t_2.live()
@@ -3892,8 +4129,8 @@ impl TestResult {
 
     // Clears the object.
     pub unsafe fn Clear(this: *mut Self) {
-        vector_TestPartResult::clear(&raw mut (*this).test_part_results_);
-        vector_TestProperty::clear(&raw mut (*this).test_properties_);
+        vector_TestPartResult::__Cr_clear_a1a4b(&raw mut (*this).test_part_results_);
+        vector_TestProperty::__Cr_clear_daf32(&raw mut (*this).test_properties_);
         (*this).death_test_count_ = 0;
         (*this).elapsed_time_ = 0;
     }
@@ -3961,7 +4198,7 @@ impl Test {
         (*this).vptr = &raw const Test_VTABLE.0.0.slots as *const rt::Table;
         let p_1 = rt::operator_new(size_of::<GTestFlagSaver>()) as *mut GTestFlagSaver;
         GTestFlagSaver::ctor(p_1);
-        (*this).gtest_flag_saver_ = unique_ptr_GTestFlagSaver::new_default_delete_GTestFlagSaver_0(p_1);
+        (*this).gtest_flag_saver_ = unique_ptr_GTestFlagSaver::new_165(p_1);
     }
 
     // The d'tor restores the states of all flags.  The actual work is
@@ -3969,7 +4206,7 @@ impl Test {
     // visible here.
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const Test_VTABLE.0.0.slots as *const rt::Table;
-        unique_ptr_GTestFlagSaver::dtor(&raw mut (*this).gtest_flag_saver_);
+        unique_ptr_GTestFlagSaver::__Cr_dtor_e2590(&raw mut (*this).gtest_flag_saver_);
     }
 
     // Sets up the test fixture.
@@ -3983,7 +4220,10 @@ impl Test {
     pub unsafe fn TearDown(this: *mut Self) {}
 
     // Allows user supplied key value pairs to be recorded for later output.
-    pub unsafe fn RecordProperty(key: string_view, value: string_view) {
+    pub unsafe fn RecordProperty(
+        key: basic_string_view<i8, char_traits_i8>,
+        value: basic_string_view<i8, char_traits_i8>,
+    ) {
         UnitTest::RecordProperty(UnitTest::GetInstance(), key, value);
     }
 }
@@ -3996,11 +4236,11 @@ pub unsafe fn ReportFailureInUnknownLocation(result_type: TestPartResult_Type, m
         UnitTest::AddTestPartResult(
             UnitTest::GetInstance(),
             result_type,
-            string_view::__Cr_new_41bb1(),
+            basic_string_view::<i8, char_traits_i8>::new(),
             -1,
             message,
             {
-                string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             },
         );
@@ -4027,9 +4267,9 @@ impl Test {
         let this_test_name = TestInfo::name(this_test_info);
         if this_fixture_id != first_fixture_id {
             // Is the first test defined using TEST?
-            let first_is_TEST: bool = first_fixture_id == GetTestTypeId();
+            let first_is_TEST = first_fixture_id == GetTestTypeId();
             // Is this test defined using TEST?
-            let this_is_TEST: bool = this_fixture_id == GetTestTypeId();
+            let this_is_TEST = this_fixture_id == GetTestTypeId();
             if first_is_TEST || this_is_TEST {
                 // Gets the name of the TEST and the name of the TEST_F.  Note
                 // that first_is_TEST and this_is_TEST cannot both be true, as
@@ -4040,7 +4280,7 @@ impl Test {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
-                    let a_3 = Message::testing_op_shl_i8_array_i8_array_ref_132_75f1a(Message::testing_op_shl_i8_array_i8_array_ref_132_40c1c(Message::testing_op_shl_i8_array_i8_array_ref_132_0c75e(Message::op_shl_const_i8(Message::testing_op_shl_i8_array_i8_array_ref_132_75f1a(Message::testing_op_shl_i8_array_i8_array_ref_132_103b2(Message::op_shl_const_i8(Message::testing_op_shl_i8_array_i8_array_ref_132_75f1a(Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(Message::op_shl_const_i8(Message::testing_op_shl_i8_array_i8_array_ref_132_a3283(Message::testing_op_shl_i8_array_i8_array_ref_132_d40d1(Message::testing_op_shl_i8_array_i8_array_ref_132_4fb5a(t_1.live(), c"All tests in the same test suite must use the same test fixture\n".as_ptr() as *const [i8; 65]), c"class, so mixing TEST_F and TEST in the same test suite is\n".as_ptr() as *const [i8; 60]), c"illegal.  In test suite ".as_ptr() as *const [i8; 25]), TestInfo::test_suite_name(this_test_info)), c",\n".as_ptr() as *const [i8; 3]), c"test ".as_ptr() as *const [i8; 6]), TEST_F_name), c" is defined using TEST_F but\n".as_ptr() as *const [i8; 30]), c"test ".as_ptr() as *const [i8; 6]), TEST_name), c" is defined using TEST.  You probably\n".as_ptr() as *const [i8; 39]), c"want to change the TEST to TEST_F or move it to another test\n".as_ptr() as *const [i8; 62]), c"case.".as_ptr() as *const [i8; 6]) as *const Message;
+                    let a_3 = Message::op_shl_i8_array_ref::<6>(Message::op_shl_i8_array_ref::<62>(Message::op_shl_i8_array_ref::<39>(Message::op_shl_const_i8(Message::op_shl_i8_array_ref::<6>(Message::op_shl_i8_array_ref::<30>(Message::op_shl_const_i8(Message::op_shl_i8_array_ref::<6>(Message::op_shl_i8_array_ref::<3>(Message::op_shl_const_i8(Message::op_shl_i8_array_ref::<25>(Message::op_shl_i8_array_ref::<60>(Message::op_shl_i8_array_ref::<65>(t_1.live(), c"All tests in the same test suite must use the same test fixture\n".as_ptr() as *const [i8; 65]), c"class, so mixing TEST_F and TEST in the same test suite is\n".as_ptr() as *const [i8; 60]), c"illegal.  In test suite ".as_ptr() as *const [i8; 25]), TestInfo::test_suite_name(this_test_info)), c",\n".as_ptr() as *const [i8; 3]), c"test ".as_ptr() as *const [i8; 6]), TEST_F_name), c" is defined using TEST_F but\n".as_ptr() as *const [i8; 30]), c"test ".as_ptr() as *const [i8; 6]), TEST_name), c" is defined using TEST.  You probably\n".as_ptr() as *const [i8; 39]), c"want to change the TEST to TEST_F or move it to another test\n".as_ptr() as *const [i8; 62]), c"case.".as_ptr() as *const [i8; 6]) as *const Message;
                     AssertHelper::ctor(
                         t_4.p(),
                         TestPartResult::kNonFatalFailure,
@@ -4055,7 +4295,7 @@ impl Test {
                     rt::temp!(t_5, Message);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_5.p());
-                    let a_7 = Message::testing_op_shl_i8_array_i8_array_ref_132_d40d1(Message::testing_op_shl_i8_array_i8_array_ref_132_51060(Message::testing_op_shl_i8_array_i8_array_ref_132_40c1c(Message::testing_op_shl_i8_array_i8_array_ref_132_51060(Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(Message::op_shl_const_i8(Message::testing_op_shl_i8_array_i8_array_ref_132_a9bf2(Message::op_shl_const_i8(Message::testing_op_shl_i8_array_i8_array_ref_132_6f425(Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(Message::op_shl_const_i8(Message::testing_op_shl_i8_array_i8_array_ref_132_57512(Message::testing_op_shl_i8_array_i8_array_ref_132_4fb5a(t_5.live(), c"All tests in the same test suite must use the same test fixture\n".as_ptr() as *const [i8; 65]), c"class.  However, in test suite ".as_ptr() as *const [i8; 32]), TestInfo::test_suite_name(this_test_info)), c",\n".as_ptr() as *const [i8; 3]), c"you defined test ".as_ptr() as *const [i8; 18]), first_test_name), c" and test ".as_ptr() as *const [i8; 11]), this_test_name), c"\n".as_ptr() as *const [i8; 2]), c"using two different test fixture classes.  This can happen if\n".as_ptr() as *const [i8; 63]), c"the two classes are from different namespaces or translation\n".as_ptr() as *const [i8; 62]), c"units and have the same name.  You should probably rename one\n".as_ptr() as *const [i8; 63]), c"of the classes to put the tests into different test suites.".as_ptr() as *const [i8; 60]) as *const Message;
+                    let a_7 = Message::op_shl_i8_array_ref::<60>(Message::op_shl_i8_array_ref::<63>(Message::op_shl_i8_array_ref::<62>(Message::op_shl_i8_array_ref::<63>(Message::op_shl_i8_array_ref::<2>(Message::op_shl_const_i8(Message::op_shl_i8_array_ref::<11>(Message::op_shl_const_i8(Message::op_shl_i8_array_ref::<18>(Message::op_shl_i8_array_ref::<3>(Message::op_shl_const_i8(Message::op_shl_i8_array_ref::<32>(Message::op_shl_i8_array_ref::<65>(t_5.live(), c"All tests in the same test suite must use the same test fixture\n".as_ptr() as *const [i8; 65]), c"class.  However, in test suite ".as_ptr() as *const [i8; 32]), TestInfo::test_suite_name(this_test_info)), c",\n".as_ptr() as *const [i8; 3]), c"you defined test ".as_ptr() as *const [i8; 18]), first_test_name), c" and test ".as_ptr() as *const [i8; 11]), this_test_name), c"\n".as_ptr() as *const [i8; 2]), c"using two different test fixture classes.  This can happen if\n".as_ptr() as *const [i8; 63]), c"the two classes are from different namespaces or translation\n".as_ptr() as *const [i8; 62]), c"units and have the same name.  You should probably rename one\n".as_ptr() as *const [i8; 63]), c"of the classes to put the tests into different test suites.".as_ptr() as *const [i8; 60]) as *const Message;
                     AssertHelper::ctor(
                         t_8.p(),
                         TestPartResult::kNonFatalFailure,
@@ -4077,43 +4317,27 @@ impl Test {
 // SEH exception.  (Microsoft compilers cannot handle SEH and C++
 // exceptions in the same function.  Therefore, we provide a separate
 // wrapper function for handling SEH exceptions.)
-pub unsafe fn HandleSehExceptionsInMethodIfSupported_Test_void(
-    object: *mut Test,
+pub unsafe fn internal_HandleSehExceptionsInMethodIfSupported_T_member_i8_ptr_2691_6f68d<T: Copy>(
+    object: *mut T,
     method: rt::MemberFn,
     location: *const i8,
 ) {
-    method.get::<unsafe fn(*mut Test), _>(object)(method.adjust(object));
+    method.get::<unsafe fn(*mut T), _>(object)(method.adjust(object));
 }
 
-pub unsafe fn HandleSehExceptionsInMethodIfSupported_TestSuite_void(
-    object: *mut TestSuite,
+pub unsafe fn internal_HandleSehExceptionsInMethodIfSupported_T_member_i8_ptr_2691_b63bd<T: Copy, Result_: Copy>(
+    object: *mut T,
     method: rt::MemberFn,
     location: *const i8,
-) {
-    method.get::<unsafe fn(*mut TestSuite), _>(object)(method.adjust(object));
-}
-
-pub unsafe fn HandleSehExceptionsInMethodIfSupported_TestFactoryBase_Test_ptr(
-    object: *mut TestFactoryBase,
-    method: rt::MemberFn,
-    location: *const i8,
-) -> *mut Test {
-    method.get::<unsafe fn(*mut TestFactoryBase) -> *mut Test, _>(object)(method.adjust(object))
-}
-
-pub unsafe fn HandleSehExceptionsInMethodIfSupported_UnitTestImpl_bool(
-    object: *mut UnitTestImpl,
-    method: rt::MemberFn,
-    location: *const i8,
-) -> bool {
-    method.get::<unsafe fn(*mut UnitTestImpl) -> bool, _>(object)(method.adjust(object))
+) -> Result_ {
+    method.get::<unsafe fn(*mut T) -> Result_, _>(object)(method.adjust(object))
 }
 
 // Runs the given method and catches and reports C++ and/or SEH-style
 // exceptions, if they are supported; returns the default-value for type
 // Result in case of an SEH exception.
-pub unsafe fn HandleExceptionsInMethodIfSupported_Test_void(
-    object: *mut Test,
+pub unsafe fn internal_HandleExceptionsInMethodIfSupported_T_member_i8_ptr_2710_2ec91<T: Copy>(
+    object: *mut T,
     method: rt::MemberFn,
     location: *const i8,
 ) {
@@ -4141,17 +4365,17 @@ pub unsafe fn HandleExceptionsInMethodIfSupported_Test_void(
     // the check early, sacrificing the ability to affect Google Test's
     // exception handling in the method where the exception is thrown.
     if UnitTestImpl::catch_exceptions(GetUnitTestImpl()) {
-        HandleSehExceptionsInMethodIfSupported_Test_void(object, method, location);
+        internal_HandleSehExceptionsInMethodIfSupported_T_member_i8_ptr_2691_6f68d::<T>(object, method, location);
     } else {
-        method.get::<unsafe fn(*mut Test), _>(object)(method.adjust(object));
+        method.get::<unsafe fn(*mut T), _>(object)(method.adjust(object));
     }
 }
 
-pub unsafe fn HandleExceptionsInMethodIfSupported_TestSuite_void(
-    object: *mut TestSuite,
+pub unsafe fn internal_HandleExceptionsInMethodIfSupported_T_member_i8_ptr_2710_606cf<T: Copy, Result_: Copy>(
+    object: *mut T,
     method: rt::MemberFn,
     location: *const i8,
-) {
+) -> Result_ {
     // NOTE: The user code can affect the way in which Google Test handles
     // exceptions by setting GTEST_FLAG(catch_exceptions), but only before
     // RUN_ALL_TESTS() starts. It is technically possible to check the flag
@@ -4176,79 +4400,11 @@ pub unsafe fn HandleExceptionsInMethodIfSupported_TestSuite_void(
     // the check early, sacrificing the ability to affect Google Test's
     // exception handling in the method where the exception is thrown.
     if UnitTestImpl::catch_exceptions(GetUnitTestImpl()) {
-        HandleSehExceptionsInMethodIfSupported_TestSuite_void(object, method, location);
+        internal_HandleSehExceptionsInMethodIfSupported_T_member_i8_ptr_2691_b63bd::<T, Result_>(
+            object, method, location,
+        )
     } else {
-        method.get::<unsafe fn(*mut TestSuite), _>(object)(method.adjust(object));
-    }
-}
-
-pub unsafe fn HandleExceptionsInMethodIfSupported_TestFactoryBase_Test_ptr(
-    object: *mut TestFactoryBase,
-    method: rt::MemberFn,
-    location: *const i8,
-) -> *mut Test {
-    // NOTE: The user code can affect the way in which Google Test handles
-    // exceptions by setting GTEST_FLAG(catch_exceptions), but only before
-    // RUN_ALL_TESTS() starts. It is technically possible to check the flag
-    // after the exception is caught and either report or re-throw the
-    // exception based on the flag's value:
-    //
-    // try {
-    //   // Perform the test method.
-    // } catch (...) {
-    //   if (GTEST_FLAG_GET(catch_exceptions))
-    //     // Report the exception as failure.
-    //   else
-    //     throw;  // Re-throws the original exception.
-    // }
-    //
-    // However, the purpose of this flag is to allow the program to drop into
-    // the debugger when the exception is thrown. On most platforms, once the
-    // control enters the catch block, the exception origin information is
-    // lost and the debugger will stop the program at the point of the
-    // re-throw in this function -- instead of at the point of the original
-    // throw statement in the code under test.  For this reason, we perform
-    // the check early, sacrificing the ability to affect Google Test's
-    // exception handling in the method where the exception is thrown.
-    if UnitTestImpl::catch_exceptions(GetUnitTestImpl()) {
-        HandleSehExceptionsInMethodIfSupported_TestFactoryBase_Test_ptr(object, method, location)
-    } else {
-        method.get::<unsafe fn(*mut TestFactoryBase) -> *mut Test, _>(object)(method.adjust(object))
-    }
-}
-
-pub unsafe fn HandleExceptionsInMethodIfSupported_UnitTestImpl_bool(
-    object: *mut UnitTestImpl,
-    method: rt::MemberFn,
-    location: *const i8,
-) -> bool {
-    // NOTE: The user code can affect the way in which Google Test handles
-    // exceptions by setting GTEST_FLAG(catch_exceptions), but only before
-    // RUN_ALL_TESTS() starts. It is technically possible to check the flag
-    // after the exception is caught and either report or re-throw the
-    // exception based on the flag's value:
-    //
-    // try {
-    //   // Perform the test method.
-    // } catch (...) {
-    //   if (GTEST_FLAG_GET(catch_exceptions))
-    //     // Report the exception as failure.
-    //   else
-    //     throw;  // Re-throws the original exception.
-    // }
-    //
-    // However, the purpose of this flag is to allow the program to drop into
-    // the debugger when the exception is thrown. On most platforms, once the
-    // control enters the catch block, the exception origin information is
-    // lost and the debugger will stop the program at the point of the
-    // re-throw in this function -- instead of at the point of the original
-    // throw statement in the code under test.  For this reason, we perform
-    // the check early, sacrificing the ability to affect Google Test's
-    // exception handling in the method where the exception is thrown.
-    if UnitTestImpl::catch_exceptions(GetUnitTestImpl()) {
-        HandleSehExceptionsInMethodIfSupported_UnitTestImpl_bool(object, method, location)
-    } else {
-        method.get::<unsafe fn(*mut UnitTestImpl) -> bool, _>(object)(method.adjust(object))
+        method.get::<unsafe fn(*mut T) -> Result_, _>(object)(method.adjust(object))
     }
 }
 
@@ -4261,7 +4417,7 @@ impl Test {
         let impl_ = GetUnitTestImpl();
         let this_1 = UnitTestImpl::os_stack_trace_getter(impl_);
         OsStackTraceGetter::UponLeavingGTest(this_1 as *mut OsStackTraceGetter);
-        HandleExceptionsInMethodIfSupported_Test_void(
+        internal_HandleExceptionsInMethodIfSupported_T_member_i8_ptr_2710_2ec91::<Self>(
             this,
             rt::MemberFn::new(Self::SetUp_by_pointer as unsafe fn(*mut Self)),
             c"SetUp()".as_ptr(),
@@ -4271,7 +4427,7 @@ impl Test {
         if !Self::HasFatalFailure() && !Self::IsSkipped() {
             let this_2 = UnitTestImpl::os_stack_trace_getter(impl_);
             OsStackTraceGetter::UponLeavingGTest(this_2 as *mut OsStackTraceGetter);
-            HandleExceptionsInMethodIfSupported_Test_void(
+            internal_HandleExceptionsInMethodIfSupported_T_member_i8_ptr_2710_2ec91::<Self>(
                 this,
                 rt::MemberFn::new(Self::TestBody_by_pointer as unsafe fn(*mut Self)),
                 c"the test body".as_ptr(),
@@ -4282,7 +4438,7 @@ impl Test {
         // failed.
         let this_3 = UnitTestImpl::os_stack_trace_getter(impl_);
         OsStackTraceGetter::UponLeavingGTest(this_3 as *mut OsStackTraceGetter);
-        HandleExceptionsInMethodIfSupported_Test_void(
+        internal_HandleExceptionsInMethodIfSupported_T_member_i8_ptr_2710_2ec91::<Self>(
             this,
             rt::MemberFn::new(Self::TearDown_by_pointer as unsafe fn(*mut Self)),
             c"TearDown()".as_ptr(),
@@ -4318,21 +4474,20 @@ impl TestInfo {
     ) {
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, a_test_suite_name);
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name_, a_name);
-        (*this).type_param_ = unique_ptr_const_string::new_default_delete_const_string_0(if !a_type_param.is_null() {
+        (*this).type_param_ = __Cr_unique_ptr_b9cf3::<string>::new_165(if !a_type_param.is_null() {
             let p_1 = rt::operator_new(size_of::<string>()) as *mut string;
-            string::ctor_0(p_1, a_type_param, rt::zeroed!(allocator_i8));
+            string::ctor_0(p_1, a_type_param, rt::zeroed!(allocator<i8>));
             p_1
         } else {
             std::ptr::null_mut::<string>()
         });
-        (*this).value_param_ =
-            unique_ptr_const_string::new_default_delete_const_string_0(if !a_value_param.is_null() {
-                let p_2 = rt::operator_new(size_of::<string>()) as *mut string;
-                string::ctor_0(p_2, a_value_param, rt::zeroed!(allocator_i8));
-                p_2
-            } else {
-                std::ptr::null_mut::<string>()
-            });
+        (*this).value_param_ = __Cr_unique_ptr_b9cf3::<string>::new_165(if !a_value_param.is_null() {
+            let p_2 = rt::operator_new(size_of::<string>()) as *mut string;
+            string::ctor_0(p_2, a_value_param, rt::zeroed!(allocator<i8>));
+            p_2
+        } else {
+            std::ptr::null_mut::<string>()
+        });
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).location_, a_code_location);
         (*this).fixture_class_id_ = fixture_class_id;
         (*this).should_run_ = false;
@@ -4350,10 +4505,10 @@ impl TestInfo {
         }
         TestResult::dtor(&raw mut (*this).result_);
         CodeLocation::dtor(&raw mut (*this).location_);
-        unique_ptr_const_string::dtor(&raw mut (*this).value_param_);
-        unique_ptr_const_string::dtor(&raw mut (*this).type_param_);
-        string::dtor(&raw mut (*this).name_);
-        string::dtor(&raw mut (*this).test_suite_name_);
+        __Cr_unique_ptr_b9cf3::<string>::__Cr_dtor_b8d58(&raw mut (*this).value_param_);
+        __Cr_unique_ptr_b9cf3::<string>::__Cr_dtor_b8d58(&raw mut (*this).type_param_);
+        string::__Cr_dtor_8796b(&raw mut (*this).name_);
+        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
     }
 }
 
@@ -4396,7 +4551,7 @@ pub unsafe fn MakeAndRegisterTestInfo(
             p_1,
             t_2.live(),
             {
-                string::ctor_0(t_3.p(), name, rt::zeroed!(allocator_i8));
+                string::ctor_0(t_3.p(), name, rt::zeroed!(allocator<i8>));
                 t_3.live()
             },
             type_param,
@@ -4418,18 +4573,18 @@ pub unsafe fn ReportInvalidTestSuiteType(test_suite_name: *const i8, code_locati
     rt::local!(errors, Message);
     Message::ctor(errors);
     let _errors = rt::guard(errors);
-    Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
-        Message::testing_op_shl_i8_array_i8_array_ref_132_11a16(
-            Message::testing_op_shl_i8_array_i8_array_ref_132_40c1c(
-                Message::testing_op_shl_i8_array_i8_array_ref_132_40c1c(
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_51060(
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
+    Message::op_shl_i8_array_ref::<13>(
+        Message::op_shl_i8_array_ref::<68>(
+            Message::op_shl_i8_array_ref::<62>(
+                Message::op_shl_i8_array_ref::<62>(
+                    Message::op_shl_i8_array_ref::<63>(
+                        Message::op_shl_i8_array_ref::<13>(
                             Message::op_shl_const_i8(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_57512(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_4fb5a(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(
+                                Message::op_shl_i8_array_ref::<32>(
+                                    Message::op_shl_i8_array_ref::<65>(
+                                        Message::op_shl_i8_array_ref::<3>(
                                             Message::op_shl_const_i8(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_b55bc(
+                                                Message::op_shl_i8_array_ref::<38>(
                                                     errors,
                                                     c"Attempted redefinition of test suite ".as_ptr()
                                                         as *const [i8; 38],
@@ -4470,7 +4625,11 @@ pub unsafe fn ReportInvalidTestSuiteType(test_suite_name: *const i8, code_locati
         op_shl_i8_char_traits_i8_allocator_i8(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(GTestLog::GetStream(t_1.live()), {
-                    FormatFileLocation(t_2.p(), string::c_str(&raw const (*code_location).file), (*code_location).line);
+                    FormatFileLocation(
+                        t_2.p(),
+                        string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                        (*code_location).line,
+                    );
                     t_2.live()
                 }),
                 c" ".as_ptr(),
@@ -4517,7 +4676,7 @@ impl TestInfo {
         let mut timer = Timer::new();
         UnitTest::UponLeavingGTest(UnitTest::GetInstance());
         // Creates the test object.
-        let test = HandleExceptionsInMethodIfSupported_TestFactoryBase_Test_ptr(
+        let test = internal_HandleExceptionsInMethodIfSupported_T_member_i8_ptr_2710_606cf::<TestFactoryBase, *mut Test>(
             (*this).factory_,
             rt::MemberFn::new(TestFactoryBase::CreateTest_by_pointer as unsafe fn(*mut TestFactoryBase) -> *mut Test),
             c"the test fixture's constructor".as_ptr(),
@@ -4533,7 +4692,7 @@ impl TestInfo {
         if !test.is_null() {
             // Deletes the test object.
             UnitTest::UponLeavingGTest(UnitTest::GetInstance());
-            HandleExceptionsInMethodIfSupported_Test_void(
+            internal_HandleExceptionsInMethodIfSupported_T_member_i8_ptr_2710_2ec91::<Test>(
                 test,
                 rt::MemberFn::new(Test::DeleteSelf_ as unsafe fn(*mut Test)),
                 c"the test fixture's destructor".as_ptr(),
@@ -4560,9 +4719,13 @@ impl TestInfo {
         TestPartResult::ctor_Type(
             test_part_result,
             TestPartResult::kSkip,
-            string_view::__Cr_new_i8_ptr_1bb49(Self::file(this)),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(Self::file(this)),
             Self::line(this),
-            string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: rt::EMPTY.as_ptr(),
+                __size_: 0,
+                _of: std::marker::PhantomData,
+            },
         );
         let _test_part_result = rt::guard(test_part_result);
         let this_1 = UnitTestImpl::GetTestPartResultReporterForCurrentThread(GetUnitTestImpl());
@@ -4579,37 +4742,37 @@ impl TestInfo {
 impl TestSuite {
     // Gets the number of successful tests in this test suite.
     pub unsafe fn successful_test_count(this: *const Self) -> i32 {
-        CountIf_vector_TestInfo_ptr_fn(&raw const (*this).test_info_list_, Some(Self::TestPassed))
+        CountIf::<TestInfo>(&raw const (*this).test_info_list_, Some(Self::TestPassed))
     }
 
     // Gets the number of successful tests in this test suite.
     pub unsafe fn skipped_test_count(this: *const Self) -> i32 {
-        CountIf_vector_TestInfo_ptr_fn(&raw const (*this).test_info_list_, Some(Self::TestSkipped))
+        CountIf::<TestInfo>(&raw const (*this).test_info_list_, Some(Self::TestSkipped))
     }
 
     // Gets the number of failed tests in this test suite.
     pub unsafe fn failed_test_count(this: *const Self) -> i32 {
-        CountIf_vector_TestInfo_ptr_fn(&raw const (*this).test_info_list_, Some(Self::TestFailed))
+        CountIf::<TestInfo>(&raw const (*this).test_info_list_, Some(Self::TestFailed))
     }
 
     // Gets the number of disabled tests that will be reported in the XML report.
     pub unsafe fn reportable_disabled_test_count(this: *const Self) -> i32 {
-        CountIf_vector_TestInfo_ptr_fn(&raw const (*this).test_info_list_, Some(Self::TestReportableDisabled))
+        CountIf::<TestInfo>(&raw const (*this).test_info_list_, Some(Self::TestReportableDisabled))
     }
 
     // Gets the number of disabled tests in this test suite.
     pub unsafe fn disabled_test_count(this: *const Self) -> i32 {
-        CountIf_vector_TestInfo_ptr_fn(&raw const (*this).test_info_list_, Some(Self::TestDisabled))
+        CountIf::<TestInfo>(&raw const (*this).test_info_list_, Some(Self::TestDisabled))
     }
 
     // Gets the number of tests to be printed in the XML report.
     pub unsafe fn reportable_test_count(this: *const Self) -> i32 {
-        CountIf_vector_TestInfo_ptr_fn(&raw const (*this).test_info_list_, Some(Self::TestReportable))
+        CountIf::<TestInfo>(&raw const (*this).test_info_list_, Some(Self::TestReportable))
     }
 
     // Get the number of tests in this test suite that should run.
     pub unsafe fn test_to_run_count(this: *const Self) -> i32 {
-        CountIf_vector_TestInfo_ptr_fn(&raw const (*this).test_info_list_, Some(Self::ShouldRunTest))
+        CountIf::<TestInfo>(&raw const (*this).test_info_list_, Some(Self::ShouldRunTest))
     }
 
     // Gets the number of all tests.
@@ -4635,9 +4798,9 @@ impl TestSuite {
     ) {
         (*this).vptr = &raw const TestSuite_VTABLE.0.0.slots as *const rt::Table;
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, a_name);
-        (*this).type_param_ = unique_ptr_const_string::new_default_delete_const_string_0(if !a_type_param.is_null() {
+        (*this).type_param_ = __Cr_unique_ptr_b9cf3::<string>::new_165(if !a_type_param.is_null() {
             let p_1 = rt::operator_new(size_of::<string>()) as *mut string;
-            string::ctor_0(p_1, a_type_param, rt::zeroed!(allocator_i8));
+            string::ctor_0(p_1, a_type_param, rt::zeroed!(allocator<i8>));
             p_1
         } else {
             std::ptr::null_mut::<string>()
@@ -4656,12 +4819,12 @@ impl TestSuite {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const TestSuite_VTABLE.0.0.slots as *const rt::Table;
         // Deletes every Test in the collection.
-        ForEach_vector_TestInfo_ptr_fn(&raw const (*this).test_info_list_, Some(Delete_TestInfo));
+        ForEach::<TestInfo>(&raw const (*this).test_info_list_, Some(Delete_TestInfo));
         TestResult::dtor(&raw mut (*this).ad_hoc_test_result_);
-        vector_i32::dtor(&raw mut (*this).test_indices_);
-        vector_TestInfo_ptr::dtor(&raw mut (*this).test_info_list_);
-        unique_ptr_const_string::dtor(&raw mut (*this).type_param_);
-        string::dtor(&raw mut (*this).name_);
+        vector_i32::__Cr_dtor_6810b(&raw mut (*this).test_indices_);
+        vector_TestInfo_ptr::__Cr_dtor_6810b(&raw mut (*this).test_info_list_);
+        __Cr_unique_ptr_b9cf3::<string>::__Cr_dtor_b8d58(&raw mut (*this).type_param_);
+        string::__Cr_dtor_8796b(&raw mut (*this).name_);
     }
 
     // Returns the i-th test among all the tests. i can range from 0 to
@@ -4689,10 +4852,10 @@ impl TestSuite {
     // Adds a test to this test suite.  Will delete the test upon
     // destruction of the TestSuite object.
     pub unsafe fn AddTestInfo(this: *mut Self, test_info: *mut TestInfo) {
-        vector_TestInfo_ptr::push_back(&raw mut (*this).test_info_list_, &raw const test_info);
-        vector_i32::__Cr_push_back_i32_ref_f0add(
+        vector_TestInfo_ptr::__Cr_push_back_T_7444b(&raw mut (*this).test_info_list_, test_info);
+        vector_i32::__Cr_push_back_T_780bf(
             &raw mut (*this).test_indices_,
-            &mut (vector_i32::size(&raw const (*this).test_indices_) as i32),
+            vector_i32::size(&raw const (*this).test_indices_) as i32,
         );
     }
 
@@ -4722,12 +4885,12 @@ impl TestSuite {
         ((**(repeater as *const *const TestEventListener_vtable)).OnTestSuiteStart)(repeater, this);
         ((**(repeater as *const *const TestEventListener_vtable)).OnTestCaseStart)(repeater, this);
         UnitTest::UponLeavingGTest(UnitTest::GetInstance());
-        HandleExceptionsInMethodIfSupported_TestSuite_void(
+        internal_HandleExceptionsInMethodIfSupported_T_member_i8_ptr_2710_2ec91::<Self>(
             this,
             rt::MemberFn::new(Self::RunSetUpTestSuite as unsafe fn(*mut Self)),
             c"SetUpTestSuite()".as_ptr(),
         );
-        let skip_all: bool =
+        let skip_all =
             TestResult::Failed(Self::ad_hoc_test_result(this)) || TestResult::Skipped(Self::ad_hoc_test_result(this));
         (*this).start_timestamp_ = GetTimeInMillis();
         let mut timer = Timer::new();
@@ -4739,7 +4902,7 @@ impl TestSuite {
                 TestInfo::Run(Self::GetMutableTestInfo(this, i));
             }
             if *FLAGS_gtest_fail_fast.p() && TestResult::Failed(TestInfo::result(Self::GetMutableTestInfo(this, i))) {
-                let mut j: i32 = i.wrapping_add(1);
+                let mut j = i.wrapping_add(1);
                 while j < Self::total_test_count(this) {
                     TestInfo::Skip(Self::GetMutableTestInfo(this, j));
                     j = j.wrapping_add(1);
@@ -4750,7 +4913,7 @@ impl TestSuite {
         }
         (*this).elapsed_time_ = Timer::Elapsed(&raw mut timer);
         UnitTest::UponLeavingGTest(UnitTest::GetInstance());
-        HandleExceptionsInMethodIfSupported_TestSuite_void(
+        internal_HandleExceptionsInMethodIfSupported_T_member_i8_ptr_2710_2ec91::<Self>(
             this,
             rt::MemberFn::new(Self::RunTearDownTestSuite as unsafe fn(*mut Self)),
             c"TearDownTestSuite()".as_ptr(),
@@ -4804,7 +4967,7 @@ impl TestSuite {
     // Clears the results of all tests in this test suite.
     pub unsafe fn ClearResult(this: *mut Self) {
         TestResult::Clear(&raw mut (*this).ad_hoc_test_result_);
-        ForEach_vector_TestInfo_ptr_fn(&raw const (*this).test_info_list_, Some(TestInfo::ClearTestResult));
+        ForEach::<TestInfo>(&raw const (*this).test_info_list_, Some(TestInfo::ClearTestResult));
     }
 
     // Shuffles the tests in this test suite.
@@ -4888,7 +5051,7 @@ pub unsafe fn PrintTestPartResultToString(ret: *mut string, test_part_result: *c
             ret,
             Message::op_shl_const_i8(
                 Message::op_shl_const_i8(
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                    Message::op_shl_i8_array_ref::<2>(
                         Message::op_shl_string(t_1.live(), {
                             FormatFileLocation(
                                 t_2.p(),
@@ -4912,7 +5075,7 @@ pub unsafe fn PrintTestPartResult(test_part_result: *const TestPartResult) {
     rt::local!(result, string);
     PrintTestPartResultToString(result, test_part_result);
     let _result = rt::guard(result);
-    rt::printf(c"%s\n".as_ptr(), rt::va!(string::c_str(result)));
+    rt::printf(c"%s\n".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(result)));
     fflush(*stdout.p());
 }
 
@@ -4932,7 +5095,7 @@ pub unsafe fn ShouldUseColor(stdout_is_tty: bool) -> bool {
     rt::local!(c, string);
     string::__Cr_ctor_string_ref_366d5(c, FLAGS_gtest_color.p());
     let _c = rt::guard(c);
-    let gtest_color = string::c_str(c);
+    let gtest_color = string::__Cr_c_str_const_e0295(c);
     if String_::CaseInsensitiveCStringEquals(gtest_color, c"auto".as_ptr()) {
         // On non-Windows platforms, we rely on the TERM variable.
         let term = GetEnv(c"TERM".as_ptr());
@@ -4952,11 +5115,11 @@ pub unsafe fn ShouldUseColor(stdout_is_tty: bool) -> bool {
                     || String_::CStringEquals(term, c"cygwin".as_ptr())
                     || String_::EndsWithCaseInsensitive(
                         {
-                            string::ctor_0(t_1.p(), term, rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_1.p(), term, rt::zeroed!(allocator<i8>));
                             t_1.live()
                         },
                         {
-                            string::ctor_0(t_2.p(), c"-256color".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_2.p(), c"-256color".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                     ))
@@ -4976,7 +5139,7 @@ pub unsafe fn ColoredPrintf(color: GTestColor, fmt: *const i8, va_: rt::Varargs)
         *ColoredPrintf_in_color_mode.start() = ShouldUseColor(IsATTY(FileNo(*stdout.p())) != 0);
         ColoredPrintf_in_color_mode_guard.end();
     }
-    let use_color: bool = *ColoredPrintf_in_color_mode.p() && color != g_test_color::kDefault;
+    let use_color = *ColoredPrintf_in_color_mode.p() && color != g_test_color::kDefault;
     if !use_color {
         vprintf(fmt, &raw mut args as *mut __va_list_tag);
         return;
@@ -5111,7 +5274,7 @@ impl PrettyUnitTestResultPrinter {
         rt::local!(f, string);
         string::__Cr_ctor_string_ref_366d5(f, FLAGS_gtest_filter.p());
         let _f = rt::guard(f);
-        let filter = string::c_str(f);
+        let filter = string::__Cr_c_str_const_e0295(f);
         // Prints the filter if it's not *.  This reminds the user that some
         // tests may be skipped.
         if !String_::CStringEquals(filter, kUniversalFilter.p() as *const i8) {
@@ -5143,11 +5306,11 @@ impl PrettyUnitTestResultPrinter {
             rt::printf(
                 c"Running %s from %s.\n".as_ptr(),
                 rt::va!(
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         FormatTestCount(t_1.p(), UnitTest::test_to_run_count(unit_test));
                         t_1.live()
                     }),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         FormatTestSuiteCount(t_2.p(), UnitTest::test_suite_to_run_count(unit_test));
                         t_2.live()
                     })
@@ -5168,7 +5331,7 @@ impl PrettyUnitTestResultPrinter {
         FormatCountableNoun(counts, TestSuite::test_to_run_count(test_case), c"test".as_ptr(), c"tests".as_ptr());
         let _counts = rt::guard(counts);
         ColoredPrintf(g_test_color::kGreen, c"[----------] ".as_ptr(), rt::va!());
-        rt::printf(c"%s from %s".as_ptr(), rt::va!(string::c_str(counts), TestSuite::name(test_case)));
+        rt::printf(c"%s from %s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(counts), TestSuite::name(test_case)));
         if TestSuite::type_param(test_case).is_null() {
             rt::printf(c"\n".as_ptr(), rt::va!());
         } else {
@@ -5225,7 +5388,7 @@ impl PrettyUnitTestResultPrinter {
                 rt::temp!(t_1, string);
                 rt::printf(
                     c" (%s ms)\n".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::__Cr_c_str_const_e0295({
                         StreamableToString_isize(t_1.p(), {
                             t_2 = TestResult::elapsed_time(TestInfo::result(test_info));
                             &raw const t_2
@@ -5254,9 +5417,9 @@ impl PrettyUnitTestResultPrinter {
             rt::printf(
                 c"%s from %s (%s ms total)\n\n".as_ptr(),
                 rt::va!(
-                    string::c_str(counts),
+                    string::__Cr_c_str_const_e0295(counts),
                     TestSuite::name(test_case),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         StreamableToString_isize(t_1.p(), {
                             t_2 = TestSuite::elapsed_time(test_case);
                             &raw const t_2
@@ -5283,7 +5446,7 @@ impl PrettyUnitTestResultPrinter {
             rt::temp!(t_1, string);
             rt::printf(
                 c"%s, listed below:\n".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     FormatTestCount(t_1.p(), failed_test_count);
                     t_1.live()
                 })),
@@ -5292,14 +5455,14 @@ impl PrettyUnitTestResultPrinter {
         let mut i: i32 = 0;
         while i < UnitTest::total_test_suite_count(unit_test) {
             'next: {
-                let test_suite: *const TestSuite = UnitTest::GetTestSuite(unit_test, i);
+                let test_suite = UnitTest::GetTestSuite(unit_test, i);
                 if !TestSuite::should_run(test_suite) || TestSuite::failed_test_count(test_suite) == 0 {
                     break 'next;
                 }
                 let mut j: i32 = 0;
                 while j < TestSuite::total_test_count(test_suite) {
                     'next2: {
-                        let test_info: *const TestInfo = TestSuite::GetTestInfo(test_suite, j);
+                        let test_info = TestSuite::GetTestInfo(test_suite, j);
                         if !TestInfo::should_run(test_info) || !TestResult::Failed(TestInfo::result(test_info)) {
                             break 'next2;
                         }
@@ -5326,7 +5489,7 @@ impl PrettyUnitTestResultPrinter {
         let mut i: i32 = 0;
         while i < UnitTest::total_test_suite_count(unit_test) {
             'next: {
-                let test_suite: *const TestSuite = UnitTest::GetTestSuite(unit_test, i);
+                let test_suite = UnitTest::GetTestSuite(unit_test, i);
                 if !TestSuite::should_run(test_suite) {
                     break 'next;
                 }
@@ -5361,14 +5524,14 @@ impl PrettyUnitTestResultPrinter {
         let mut i: i32 = 0;
         while i < UnitTest::total_test_suite_count(unit_test) {
             'next: {
-                let test_suite: *const TestSuite = UnitTest::GetTestSuite(unit_test, i);
+                let test_suite = UnitTest::GetTestSuite(unit_test, i);
                 if !TestSuite::should_run(test_suite) || TestSuite::skipped_test_count(test_suite) == 0 {
                     break 'next;
                 }
                 let mut j: i32 = 0;
                 while j < TestSuite::total_test_count(test_suite) {
                     'next2: {
-                        let test_info: *const TestInfo = TestSuite::GetTestInfo(test_suite, j);
+                        let test_info = TestSuite::GetTestInfo(test_suite, j);
                         if !TestInfo::should_run(test_info) || !TestResult::Skipped(TestInfo::result(test_info)) {
                             break 'next2;
                         }
@@ -5391,11 +5554,11 @@ impl PrettyUnitTestResultPrinter {
             rt::printf(
                 c"%s from %s ran.".as_ptr(),
                 rt::va!(
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         FormatTestCount(t_1.p(), UnitTest::test_to_run_count(unit_test));
                         t_1.live()
                     }),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         FormatTestSuiteCount(t_2.p(), UnitTest::test_suite_to_run_count(unit_test));
                         t_2.live()
                     })
@@ -5408,7 +5571,7 @@ impl PrettyUnitTestResultPrinter {
                 rt::temp!(t_3, string);
                 rt::printf(
                     c" (%s ms total)".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::__Cr_c_str_const_e0295({
                         StreamableToString_isize(t_3.p(), {
                             t_4 = UnitTest::elapsed_time(unit_test);
                             &raw const t_4
@@ -5424,7 +5587,7 @@ impl PrettyUnitTestResultPrinter {
             rt::temp!(t_5, string);
             rt::printf(
                 c"%s.\n".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     FormatTestCount(t_5.p(), UnitTest::successful_test_count(unit_test));
                     t_5.live()
                 })),
@@ -5437,7 +5600,7 @@ impl PrettyUnitTestResultPrinter {
                 rt::temp!(t_6, string);
                 rt::printf(
                     c"%s, listed below:\n".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::__Cr_c_str_const_e0295({
                         FormatTestCount(t_6.p(), skipped_test_count);
                         t_6.live()
                     })),
@@ -5600,7 +5763,7 @@ impl BriefUnitTestResultPrinter {
                     rt::temp!(t_1, string);
                     rt::printf(
                         c" (%s ms)\n".as_ptr(),
-                        rt::va!(string::c_str({
+                        rt::va!(string::__Cr_c_str_const_e0295({
                             StreamableToString_isize(t_1.p(), {
                                 t_2 = TestResult::elapsed_time(TestInfo::result(test_info));
                                 &raw const t_2
@@ -5624,11 +5787,11 @@ impl BriefUnitTestResultPrinter {
             rt::printf(
                 c"%s from %s ran.".as_ptr(),
                 rt::va!(
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         FormatTestCount(t_1.p(), UnitTest::test_to_run_count(unit_test));
                         t_1.live()
                     }),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         FormatTestSuiteCount(t_2.p(), UnitTest::test_suite_to_run_count(unit_test));
                         t_2.live()
                     })
@@ -5641,7 +5804,7 @@ impl BriefUnitTestResultPrinter {
                 rt::temp!(t_3, string);
                 rt::printf(
                     c" (%s ms total)".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::__Cr_c_str_const_e0295({
                         StreamableToString_isize(t_3.p(), {
                             t_4 = UnitTest::elapsed_time(unit_test);
                             &raw const t_4
@@ -5657,7 +5820,7 @@ impl BriefUnitTestResultPrinter {
             rt::temp!(t_5, string);
             rt::printf(
                 c"%s.\n".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     FormatTestCount(t_5.p(), UnitTest::successful_test_count(unit_test));
                     t_5.live()
                 })),
@@ -5670,7 +5833,7 @@ impl BriefUnitTestResultPrinter {
                 rt::temp!(t_6, string);
                 rt::printf(
                     c"%s.\n".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::__Cr_c_str_const_e0295({
                         FormatTestCount(t_6.p(), skipped_test_count);
                         t_6.live()
                     })),
@@ -5781,23 +5944,24 @@ impl TestEventRepeater {
 
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const TestEventRepeater_VTABLE.0.0.slots as *const rt::Table;
-        ForEach_vector_TestEventListener_ptr_fn(&raw const (*this).listeners_, Some(Delete_TestEventListener));
-        vector_TestEventListener_ptr::dtor(&raw mut (*this).listeners_);
+        ForEach::<TestEventListener>(&raw const (*this).listeners_, Some(Delete_TestEventListener));
+        vector_TestEventListener_ptr::__Cr_dtor_6810b(&raw mut (*this).listeners_);
         TestEventListener::dtor(this as *mut TestEventListener);
     }
 
     pub unsafe fn Append(this: *mut Self, listener: *mut TestEventListener) {
-        vector_TestEventListener_ptr::push_back(&raw mut (*this).listeners_, &raw const listener);
+        vector_TestEventListener_ptr::__Cr_push_back_T_7444b(&raw mut (*this).listeners_, listener);
     }
 
     pub unsafe fn Release(this: *mut Self, listener: *mut TestEventListener) -> *mut TestEventListener {
         let mut i: usize = 0;
         while i < vector_TestEventListener_ptr::size(&raw const (*this).listeners_) {
             if *vector_TestEventListener_ptr::op_index(&raw mut (*this).listeners_, i) == listener {
-                vector_TestEventListener_ptr::erase(
+                vector_TestEventListener_ptr::__Cr_erase_T_95407(
                     &raw mut (*this).listeners_,
-                    __wrap_iter_const_TestEventListener_ptr_ptr::new_TestEventListener_ptr_ptr_0(
-                        vector_TestEventListener_ptr::begin(&raw mut (*this).listeners_).op_add(i as i32 as isize),
+                    __wrap_iter::<*const *mut TestEventListener>::new_T_56(
+                        vector_TestEventListener_ptr::begin(&raw mut (*this).listeners_)
+                            .__Cr_op_add_isize_const_972f5(i as i32 as isize),
                     ),
                 );
                 return listener;
@@ -6084,7 +6248,7 @@ impl XmlUnitTestResultPrinter {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const XmlUnitTestResultPrinter_VTABLE.0.0.slots as *const rt::Table;
-        string::dtor(&raw mut (*this).output_file_);
+        string::__Cr_dtor_8796b(&raw mut (*this).output_file_);
         EmptyTestEventListener::dtor(this as *mut EmptyTestEventListener);
     }
 
@@ -6106,8 +6270,8 @@ impl XmlUnitTestResultPrinter {
     pub unsafe fn ctor(this: *mut Self, output_file: *const i8) {
         *(this as *mut EmptyTestEventListener) = EmptyTestEventListener::new();
         (*this).base.base.vptr = &raw const XmlUnitTestResultPrinter_VTABLE.0.0.slots as *const rt::Table;
-        string::ctor_0(&raw mut (*this).output_file_, output_file, rt::zeroed!(allocator_i8));
-        if string::empty(&raw const (*this).output_file_) {
+        string::ctor_0(&raw mut (*this).output_file_, output_file, rt::zeroed!(allocator<i8>));
+        if string::__Cr_empty_const_672c8(&raw const (*this).output_file_) {
             {
                 rt::temp!(t_1, GTestLog);
                 GTestLog::ctor(
@@ -6136,7 +6300,7 @@ impl XmlUnitTestResultPrinter {
             rt::fprintf(
                 xmlout,
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     StringStreamToString(t_1.p(), stream);
                     t_1.live()
                 })),
@@ -6156,7 +6320,7 @@ impl XmlUnitTestResultPrinter {
             rt::fprintf(
                 xmlout,
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     StringStreamToString(t_1.p(), stream);
                     t_1.live()
                 })),
@@ -6180,34 +6344,28 @@ impl XmlUnitTestResultPrinter {
         Message::ctor(m);
         let _m = rt::guard(m);
         let mut i: usize = 0;
-        while i < string::size(str_) {
-            let ch = *string::op_index_const(str_, i);
+        while i < string::__Cr_size_const_a6eef(str_) {
+            let ch = *string::__Cr_op_index_usize_const_95e27(str_, i);
             match ch as u8 {
                 b'<' => {
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e(m, c"&lt;".as_ptr() as *const [i8; 5]);
+                    Message::op_shl_i8_array_ref::<5>(m, c"&lt;".as_ptr() as *const [i8; 5]);
                 }
                 b'>' => {
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e(m, c"&gt;".as_ptr() as *const [i8; 5]);
+                    Message::op_shl_i8_array_ref::<5>(m, c"&gt;".as_ptr() as *const [i8; 5]);
                 }
                 b'&' => {
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_75f1a(m, c"&amp;".as_ptr() as *const [i8; 6]);
+                    Message::op_shl_i8_array_ref::<6>(m, c"&amp;".as_ptr() as *const [i8; 6]);
                 }
                 b'\'' => {
                     if is_attribute {
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17(
-                            m,
-                            c"&apos;".as_ptr() as *const [i8; 7],
-                        );
+                        Message::op_shl_i8_array_ref::<7>(m, c"&apos;".as_ptr() as *const [i8; 7]);
                     } else {
                         Message::testing_op_shl_i8_i8_ref_132_fc2ee(m, 39);
                     }
                 }
                 b'"' => {
                     if is_attribute {
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17(
-                            m,
-                            c"&quot;".as_ptr() as *const [i8; 7],
-                        );
+                        Message::op_shl_i8_array_ref::<7>(m, c"&quot;".as_ptr() as *const [i8; 7]);
                     } else {
                         Message::testing_op_shl_i8_i8_ref_132_fc2ee(m, b'"' as i8);
                     }
@@ -6217,12 +6375,9 @@ impl XmlUnitTestResultPrinter {
                         if is_attribute && Self::IsNormalizableWhitespace(ch as u8) {
                             {
                                 rt::temp!(t_1, string);
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<2>(
                                     Message::op_shl_string(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                            m,
-                                            c"&#x".as_ptr() as *const [i8; 4],
-                                        ),
+                                        Message::op_shl_i8_array_ref::<4>(m, c"&#x".as_ptr() as *const [i8; 4]),
                                         {
                                             String_::FormatByte(t_1.p(), ch as u8);
                                             t_1.live()
@@ -6248,15 +6403,15 @@ impl XmlUnitTestResultPrinter {
     pub unsafe fn RemoveInvalidXmlCharacters(ret: *mut string, str_: *const string) {
         string::ctor(ret);
         let _output = rt::guard(ret);
-        string::reserve(ret, string::size(str_));
-        let mut it = string::begin_const(str_);
-        while !op_eq___wrap_iter_const_i8_ptr_ref(it, string::end_const(str_)) {
-            if Self::IsValidXmlCharacter(*it.__Cr_op_deref_const_ec9da() as u8) {
-                string::push_back(ret, *it.__Cr_op_deref_const_ec9da());
+        string::__Cr_reserve_usize_7eeac(ret, string::__Cr_size_const_a6eef(str_));
+        let mut it = string::__Cr_begin_const_a7072(str_);
+        while !__Cr_op_eq_T_T_1f82b::<i8>(it, string::__Cr_end_const_83253(str_)) {
+            if Self::IsValidXmlCharacter(*it.op_deref() as u8) {
+                string::push_back(ret, *it.op_deref());
             }
-            __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut it);
+            __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut it);
         }
-        _output.forget();
+        core::mem::forget(_output);
     }
 }
 
@@ -6269,7 +6424,7 @@ pub unsafe fn FormatTimeInMillisAsSeconds(ret: *mut string, ms: isize) {
     // Sets precision so that we won't have many trailing zeros (e.g., 300 ms
     // will be just 0.3, 410 ms 0.41, and so on)
     ostream::__Cr_op_shl_fn_912af(
-        op_shl_i8_char_traits_i8(
+        op_shl___iom_t5_ref(
             ostream::__Cr_op_shl_fn_912af((ss as *mut u8).add(16) as *mut ostream, Some(fixed)),
             __Cr_setprecision_i32_62ece(if ms % 1000 == 0 {
                 0
@@ -6296,7 +6451,7 @@ pub unsafe fn PortableLocaltime(seconds: isize, out: *mut tm) -> bool {
 pub unsafe fn FormatEpochTimeInMillisAsIso8601(ret: *mut string, ms: isize) {
     let mut time_struct = rt::room!(tm);
     if !PortableLocaltime(ms / 1000, &raw mut time_struct) {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     // YYYY-MM-DDThh:mm:ss.sss
@@ -6435,13 +6590,9 @@ impl XmlUnitTestResultPrinter {
         rt::local!(allowed_names, vector_string);
         GetReservedOutputAttributesForElement(allowed_names, element_name);
         let _allowed_names = rt::guard(allowed_names);
-        if !IsTrue(!op_eq___wrap_iter_const_string_ptr_ref(
-            find_583e(
-                vector_string::__Cr_begin_const_912fb(allowed_names),
-                vector_string::__Cr_end_const_a4519(allowed_names),
-                name,
-            ),
-            vector_string::__Cr_end_const_a4519(allowed_names),
+        if !IsTrue(!__Cr_op_eq_T_T_1f82b::<string>(
+            find_583e(vector_string::begin_const(allowed_names), vector_string::end_const(allowed_names), name),
+            vector_string::end_const(allowed_names),
         )) {
             {
                 rt::temp!(t_1, GTestLog);
@@ -6483,16 +6634,16 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(
                 stream,
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 {
-                    string::ctor_0(t_3.p(), c"NonTestSuiteFailure".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c"NonTestSuiteFailure".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
             );
@@ -6501,16 +6652,16 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_4, string);
             rt::temp!(t_5, string);
             rt::temp!(t_6, string);
-            string::ctor_0(t_4.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(
                 stream,
                 t_4.live(),
                 {
-                    string::ctor_0(t_5.p(), c"tests".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_5.p(), c"tests".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
                 {
-                    string::ctor_0(t_6.p(), c"1".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_6.p(), c"1".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 },
             );
@@ -6519,16 +6670,16 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
             rt::temp!(t_9, string);
-            string::ctor_0(t_7.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_7.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(
                 stream,
                 t_7.live(),
                 {
-                    string::ctor_0(t_8.p(), c"failures".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_8.p(), c"failures".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_8.live()
                 },
                 {
-                    string::ctor_0(t_9.p(), c"1".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_9.p(), c"1".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_9.live()
                 },
             );
@@ -6537,16 +6688,16 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_10, string);
             rt::temp!(t_11, string);
             rt::temp!(t_12, string);
-            string::ctor_0(t_10.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_10.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(
                 stream,
                 t_10.live(),
                 {
-                    string::ctor_0(t_11.p(), c"disabled".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_11.p(), c"disabled".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_11.live()
                 },
                 {
-                    string::ctor_0(t_12.p(), c"0".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_12.p(), c"0".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_12.live()
                 },
             );
@@ -6555,16 +6706,16 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_13, string);
             rt::temp!(t_14, string);
             rt::temp!(t_15, string);
-            string::ctor_0(t_13.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_13.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(
                 stream,
                 t_13.live(),
                 {
-                    string::ctor_0(t_14.p(), c"skipped".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_14.p(), c"skipped".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_14.live()
                 },
                 {
-                    string::ctor_0(t_15.p(), c"0".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_15.p(), c"0".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_15.live()
                 },
             );
@@ -6573,16 +6724,16 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_16, string);
             rt::temp!(t_17, string);
             rt::temp!(t_18, string);
-            string::ctor_0(t_16.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_16.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(
                 stream,
                 t_16.live(),
                 {
-                    string::ctor_0(t_17.p(), c"errors".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_17.p(), c"errors".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_17.live()
                 },
                 {
-                    string::ctor_0(t_18.p(), c"0".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_18.p(), c"0".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_18.live()
                 },
             );
@@ -6591,12 +6742,12 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_19, string);
             rt::temp!(t_20, string);
             rt::temp!(t_21, string);
-            string::ctor_0(t_19.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_19.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(
                 stream,
                 t_19.live(),
                 {
-                    string::ctor_0(t_20.p(), c"time".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_20.p(), c"time".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_20.live()
                 },
                 {
@@ -6609,12 +6760,12 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_22, string);
             rt::temp!(t_23, string);
             rt::temp!(t_24, string);
-            string::ctor_0(t_22.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_22.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(
                 stream,
                 t_22.live(),
                 {
-                    string::ctor_0(t_23.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_23.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_23.live()
                 },
                 {
@@ -6637,16 +6788,16 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), c"testcase".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"testcase".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(
                 stream,
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 {
-                    string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
             );
@@ -6655,16 +6806,16 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_4, string);
             rt::temp!(t_5, string);
             rt::temp!(t_6, string);
-            string::ctor_0(t_4.p(), c"testcase".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"testcase".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(
                 stream,
                 t_4.live(),
                 {
-                    string::ctor_0(t_5.p(), c"status".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_5.p(), c"status".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
                 {
-                    string::ctor_0(t_6.p(), c"run".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_6.p(), c"run".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 },
             );
@@ -6673,16 +6824,16 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
             rt::temp!(t_9, string);
-            string::ctor_0(t_7.p(), c"testcase".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_7.p(), c"testcase".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(
                 stream,
                 t_7.live(),
                 {
-                    string::ctor_0(t_8.p(), c"result".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_8.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_8.live()
                 },
                 {
-                    string::ctor_0(t_9.p(), c"completed".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_9.p(), c"completed".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_9.live()
                 },
             );
@@ -6691,16 +6842,16 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_10, string);
             rt::temp!(t_11, string);
             rt::temp!(t_12, string);
-            string::ctor_0(t_10.p(), c"testcase".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_10.p(), c"testcase".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(
                 stream,
                 t_10.live(),
                 {
-                    string::ctor_0(t_11.p(), c"classname".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_11.p(), c"classname".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_11.live()
                 },
                 {
-                    string::ctor_0(t_12.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_12.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     t_12.live()
                 },
             );
@@ -6709,12 +6860,12 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_13, string);
             rt::temp!(t_14, string);
             rt::temp!(t_15, string);
-            string::ctor_0(t_13.p(), c"testcase".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_13.p(), c"testcase".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(
                 stream,
                 t_13.live(),
                 {
-                    string::ctor_0(t_14.p(), c"time".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_14.p(), c"time".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_14.live()
                 },
                 {
@@ -6727,12 +6878,12 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_16, string);
             rt::temp!(t_17, string);
             rt::temp!(t_18, string);
-            string::ctor_0(t_16.p(), c"testcase".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_16.p(), c"testcase".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(
                 stream,
                 t_16.live(),
                 {
-                    string::ctor_0(t_17.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_17.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_17.live()
                 },
                 {
@@ -6747,9 +6898,9 @@ impl XmlUnitTestResultPrinter {
 
     // Prints an XML representation of a TestInfo object.
     pub unsafe fn OutputXmlTestInfo(stream: *mut ostream, test_suite_name: *const i8, test_info: *const TestInfo) {
-        let result: *const TestResult = TestInfo::result(test_info);
+        let result = TestInfo::result(test_info);
         rt::local!(kTestsuite, string);
-        string::ctor_0(kTestsuite, c"testcase".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(kTestsuite, c"testcase".as_ptr(), rt::zeroed!(allocator<i8>));
         let _kTestsuite = rt::guard(kTestsuite);
         if TestInfo::is_in_another_shard(test_info) {
             return;
@@ -6758,9 +6909,9 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuite, t_1.live(), {
-                string::ctor_0(t_2.p(), TestInfo::name(test_info), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), TestInfo::name(test_info), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
         }
@@ -6768,9 +6919,9 @@ impl XmlUnitTestResultPrinter {
             {
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, string);
-                string::ctor_0(t_3.p(), c"value_param".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_3.p(), c"value_param".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputXmlAttribute(stream, kTestsuite, t_3.live(), {
-                    string::ctor_0(t_4.p(), TestInfo::value_param(test_info), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), TestInfo::value_param(test_info), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 });
             }
@@ -6779,9 +6930,9 @@ impl XmlUnitTestResultPrinter {
             {
                 rt::temp!(t_5, string);
                 rt::temp!(t_6, string);
-                string::ctor_0(t_5.p(), c"type_param".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_5.p(), c"type_param".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputXmlAttribute(stream, kTestsuite, t_5.live(), {
-                    string::ctor_0(t_6.p(), TestInfo::type_param(test_info), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_6.p(), TestInfo::type_param(test_info), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 });
             }
@@ -6789,9 +6940,9 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
-            string::ctor_0(t_7.p(), c"file".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_7.p(), c"file".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuite, t_7.live(), {
-                string::ctor_0(t_8.p(), TestInfo::file(test_info), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_8.p(), TestInfo::file(test_info), rt::zeroed!(allocator<i8>));
                 t_8.live()
             });
         }
@@ -6799,7 +6950,7 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_9, string);
             let mut t_11 = rt::room!(i32);
             rt::temp!(t_10, string);
-            string::ctor_0(t_9.p(), c"line".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_9.p(), c"line".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuite, t_9.live(), {
                 StreamableToString_i32(t_10.p(), {
                     t_11 = TestInfo::line(test_info);
@@ -6815,12 +6966,12 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_12, string);
             rt::temp!(t_13, string);
-            string::ctor_0(t_12.p(), c"status".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_12.p(), c"status".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuite, t_12.live(), {
                 string::ctor_0(
                     t_13.p(),
                     if TestInfo::should_run(test_info) { c"run".as_ptr() } else { c"notrun".as_ptr() },
-                    rt::zeroed!(allocator_i8),
+                    rt::zeroed!(allocator<i8>),
                 );
                 t_13.live()
             });
@@ -6828,7 +6979,7 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_14, string);
             rt::temp!(t_15, string);
-            string::ctor_0(t_14.p(), c"result".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_14.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuite, t_14.live(), {
                 string::ctor_0(
                     t_15.p(),
@@ -6837,7 +6988,7 @@ impl XmlUnitTestResultPrinter {
                     } else {
                         c"suppressed".as_ptr()
                     },
-                    rt::zeroed!(allocator_i8),
+                    rt::zeroed!(allocator<i8>),
                 );
                 t_15.live()
             });
@@ -6845,7 +6996,7 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_16, string);
             rt::temp!(t_17, string);
-            string::ctor_0(t_16.p(), c"time".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_16.p(), c"time".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuite, t_16.live(), {
                 FormatTimeInMillisAsSeconds(t_17.p(), TestResult::elapsed_time(result));
                 t_17.live()
@@ -6854,7 +7005,7 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_18, string);
             rt::temp!(t_19, string);
-            string::ctor_0(t_18.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_18.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuite, t_18.live(), {
                 FormatEpochTimeInMillisAsIso8601(t_19.p(), TestResult::start_timestamp(result));
                 t_19.live()
@@ -6863,9 +7014,9 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_20, string);
             rt::temp!(t_21, string);
-            string::ctor_0(t_20.p(), c"classname".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_20.p(), c"classname".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuite, t_20.live(), {
-                string::ctor_0(t_21.p(), test_suite_name, rt::zeroed!(allocator_i8));
+                string::ctor_0(t_21.p(), test_suite_name, rt::zeroed!(allocator<i8>));
                 t_21.live()
             });
         }
@@ -6877,7 +7028,7 @@ impl XmlUnitTestResultPrinter {
         let mut skips: i32 = 0;
         let mut i: i32 = 0;
         while i < TestResult::total_part_count(result) {
-            let part: *const TestPartResult = TestResult::GetTestPartResult(result, i);
+            let part = TestResult::GetTestPartResult(result, i);
             if TestPartResult::failed(part) {
                 failures = failures.wrapping_add(1);
                 if failures == 1 && skips == 0 {
@@ -6928,7 +7079,7 @@ impl XmlUnitTestResultPrinter {
                 {
                     rt::temp!(t_4, string);
                     Self::RemoveInvalidXmlCharacters(t_4.p(), &raw const detail);
-                    Self::OutputXmlCDataSection(stream, string::c_str(t_4.live()));
+                    Self::OutputXmlCDataSection(stream, string::__Cr_c_str_const_e0295(t_4.live()));
                 }
                 op_shl_char_traits_i8_i8_ptr(stream, c"</failure>\n".as_ptr());
             } else if TestPartResult::skipped(part) {
@@ -6981,7 +7132,7 @@ impl XmlUnitTestResultPrinter {
                 {
                     rt::temp!(t_8, string);
                     Self::RemoveInvalidXmlCharacters(t_8.p(), &raw const detail);
-                    Self::OutputXmlCDataSection(stream, string::c_str(t_8.live()));
+                    Self::OutputXmlCDataSection(stream, string::__Cr_c_str_const_e0295(t_8.live()));
                 }
                 op_shl_char_traits_i8_i8_ptr(stream, c"</skipped>\n".as_ptr());
             }
@@ -6995,7 +7146,7 @@ impl XmlUnitTestResultPrinter {
             }
             {
                 rt::temp!(t_9, string);
-                string::ctor_0(t_9.p(), c"      ".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_9.p(), c"      ".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputXmlTestProperties(stream, result, t_9.live());
             }
             op_shl_char_traits_i8_i8_ptr(stream, c"    </testcase>\n".as_ptr());
@@ -7005,15 +7156,15 @@ impl XmlUnitTestResultPrinter {
     // Prints an XML representation of a TestSuite object
     pub unsafe fn PrintXmlTestSuite(stream: *mut ostream, test_suite: *const TestSuite) {
         rt::local!(kTestsuite, string);
-        string::ctor_0(kTestsuite, c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(kTestsuite, c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
         let _kTestsuite = rt::guard(kTestsuite);
         op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(stream, c"  <".as_ptr()), kTestsuite);
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuite, t_1.live(), {
-                string::ctor_0(t_2.p(), TestSuite::name(test_suite), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), TestSuite::name(test_suite), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
         }
@@ -7021,7 +7172,7 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_3, string);
             let mut t_5 = rt::room!(i32);
             rt::temp!(t_4, string);
-            string::ctor_0(t_3.p(), c"tests".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_3.p(), c"tests".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuite, t_3.live(), {
                 StreamableToString_i32(t_4.p(), {
                     t_5 = TestSuite::reportable_test_count(test_suite);
@@ -7035,7 +7186,7 @@ impl XmlUnitTestResultPrinter {
                 rt::temp!(t_6, string);
                 let mut t_8 = rt::room!(i32);
                 rt::temp!(t_7, string);
-                string::ctor_0(t_6.p(), c"failures".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_6.p(), c"failures".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputXmlAttribute(stream, kTestsuite, t_6.live(), {
                     StreamableToString_i32(t_7.p(), {
                         t_8 = TestSuite::failed_test_count(test_suite);
@@ -7048,7 +7199,7 @@ impl XmlUnitTestResultPrinter {
                 rt::temp!(t_9, string);
                 let mut t_11 = rt::room!(i32);
                 rt::temp!(t_10, string);
-                string::ctor_0(t_9.p(), c"disabled".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_9.p(), c"disabled".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputXmlAttribute(stream, kTestsuite, t_9.live(), {
                     StreamableToString_i32(t_10.p(), {
                         t_11 = TestSuite::reportable_disabled_test_count(test_suite);
@@ -7061,7 +7212,7 @@ impl XmlUnitTestResultPrinter {
                 rt::temp!(t_12, string);
                 let mut t_14 = rt::room!(i32);
                 rt::temp!(t_13, string);
-                string::ctor_0(t_12.p(), c"skipped".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_12.p(), c"skipped".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputXmlAttribute(stream, kTestsuite, t_12.live(), {
                     StreamableToString_i32(t_13.p(), {
                         t_14 = TestSuite::skipped_test_count(test_suite);
@@ -7073,16 +7224,16 @@ impl XmlUnitTestResultPrinter {
             {
                 rt::temp!(t_15, string);
                 rt::temp!(t_16, string);
-                string::ctor_0(t_15.p(), c"errors".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_15.p(), c"errors".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputXmlAttribute(stream, kTestsuite, t_15.live(), {
-                    string::ctor_0(t_16.p(), c"0".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_16.p(), c"0".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_16.live()
                 });
             }
             {
                 rt::temp!(t_17, string);
                 rt::temp!(t_18, string);
-                string::ctor_0(t_17.p(), c"time".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_17.p(), c"time".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputXmlAttribute(stream, kTestsuite, t_17.live(), {
                     FormatTimeInMillisAsSeconds(t_18.p(), TestSuite::elapsed_time(test_suite));
                     t_18.live()
@@ -7091,7 +7242,7 @@ impl XmlUnitTestResultPrinter {
             {
                 rt::temp!(t_19, string);
                 rt::temp!(t_20, string);
-                string::ctor_0(t_19.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_19.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputXmlAttribute(stream, kTestsuite, t_19.live(), {
                     FormatEpochTimeInMillisAsIso8601(t_20.p(), TestSuite::start_timestamp(test_suite));
                     t_20.live()
@@ -7102,7 +7253,7 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_21, string);
             Self::OutputXmlTestProperties(stream, TestSuite::ad_hoc_test_result(test_suite), {
-                string::ctor_0(t_21.p(), c"    ".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_21.p(), c"    ".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_21.live()
             });
         }
@@ -7125,7 +7276,7 @@ impl XmlUnitTestResultPrinter {
     // Prints an XML summary of unit_test to output stream out.
     pub unsafe fn PrintXmlUnitTest(stream: *mut ostream, unit_test: *const UnitTest) {
         rt::local!(kTestsuites, string);
-        string::ctor_0(kTestsuites, c"testsuites".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(kTestsuites, c"testsuites".as_ptr(), rt::zeroed!(allocator<i8>));
         let _kTestsuites = rt::guard(kTestsuites);
         op_shl_char_traits_i8_i8_ptr(stream, c"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n".as_ptr());
         op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(stream, c"<".as_ptr()), kTestsuites);
@@ -7133,7 +7284,7 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_1, string);
             let mut t_3 = rt::room!(i32);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"tests".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"tests".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuites, t_1.live(), {
                 StreamableToString_i32(t_2.p(), {
                     t_3 = UnitTest::reportable_test_count(unit_test);
@@ -7146,7 +7297,7 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_4, string);
             let mut t_6 = rt::room!(i32);
             rt::temp!(t_5, string);
-            string::ctor_0(t_4.p(), c"failures".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"failures".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuites, t_4.live(), {
                 StreamableToString_i32(t_5.p(), {
                     t_6 = UnitTest::failed_test_count(unit_test);
@@ -7159,7 +7310,7 @@ impl XmlUnitTestResultPrinter {
             rt::temp!(t_7, string);
             let mut t_9 = rt::room!(i32);
             rt::temp!(t_8, string);
-            string::ctor_0(t_7.p(), c"disabled".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_7.p(), c"disabled".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuites, t_7.live(), {
                 StreamableToString_i32(t_8.p(), {
                     t_9 = UnitTest::reportable_disabled_test_count(unit_test);
@@ -7171,16 +7322,16 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_10, string);
             rt::temp!(t_11, string);
-            string::ctor_0(t_10.p(), c"errors".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_10.p(), c"errors".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuites, t_10.live(), {
-                string::ctor_0(t_11.p(), c"0".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_11.p(), c"0".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_11.live()
             });
         }
         {
             rt::temp!(t_12, string);
             rt::temp!(t_13, string);
-            string::ctor_0(t_12.p(), c"time".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_12.p(), c"time".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuites, t_12.live(), {
                 FormatTimeInMillisAsSeconds(t_13.p(), UnitTest::elapsed_time(unit_test));
                 t_13.live()
@@ -7189,7 +7340,7 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_14, string);
             rt::temp!(t_15, string);
-            string::ctor_0(t_14.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_14.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuites, t_14.live(), {
                 FormatEpochTimeInMillisAsIso8601(t_15.p(), UnitTest::start_timestamp(unit_test));
                 t_15.live()
@@ -7200,7 +7351,7 @@ impl XmlUnitTestResultPrinter {
                 rt::temp!(t_16, string);
                 let mut t_18 = rt::room!(i32);
                 rt::temp!(t_17, string);
-                string::ctor_0(t_16.p(), c"random_seed".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_16.p(), c"random_seed".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputXmlAttribute(stream, kTestsuites, t_16.live(), {
                     StreamableToString_i32(t_17.p(), {
                         t_18 = UnitTest::random_seed(unit_test);
@@ -7213,9 +7364,9 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_19, string);
             rt::temp!(t_20, string);
-            string::ctor_0(t_19.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_19.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuites, t_19.live(), {
-                string::ctor_0(t_20.p(), c"AllTests".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_20.p(), c"AllTests".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_20.live()
             });
         }
@@ -7223,7 +7374,7 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_21, string);
             Self::OutputXmlTestProperties(stream, UnitTest::ad_hoc_test_result(unit_test), {
-                string::ctor_0(t_21.p(), c"  ".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_21.p(), c"  ".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_21.live()
             });
         }
@@ -7247,7 +7398,7 @@ impl XmlUnitTestResultPrinter {
 
     pub unsafe fn PrintXmlTestsList(stream: *mut ostream, test_suites: *const vector_TestSuite_ptr) {
         rt::local!(kTestsuites, string);
-        string::ctor_0(kTestsuites, c"testsuites".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(kTestsuites, c"testsuites".as_ptr(), rt::zeroed!(allocator<i8>));
         let _kTestsuites = rt::guard(kTestsuites);
         op_shl_char_traits_i8_i8_ptr(stream, c"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n".as_ptr());
         op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(stream, c"<".as_ptr()), kTestsuites);
@@ -7261,7 +7412,7 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"tests".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"tests".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuites, t_1.live(), {
                 StreamableToString_i32(t_2.p(), &raw const total_tests);
                 t_2.live()
@@ -7270,9 +7421,9 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
-            string::ctor_0(t_3.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_3.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputXmlAttribute(stream, kTestsuites, t_3.live(), {
-                string::ctor_0(t_4.p(), c"AllTests".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_4.p(), c"AllTests".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             });
         }
@@ -7291,10 +7442,10 @@ impl XmlUnitTestResultPrinter {
 
     pub unsafe fn OutputXmlTestProperties(stream: *mut ostream, result: *const TestResult, indent: *const string) {
         rt::local!(kProperties, string);
-        string::ctor_0(kProperties, c"properties".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(kProperties, c"properties".as_ptr(), rt::zeroed!(allocator<i8>));
         let _kProperties = rt::guard(kProperties);
         rt::local!(kProperty, string);
-        string::ctor_0(kProperty, c"property".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(kProperty, c"property".as_ptr(), rt::zeroed!(allocator<i8>));
         let _kProperty = rt::guard(kProperty);
         if TestResult::test_property_count(result) <= 0 {
             return;
@@ -7308,7 +7459,7 @@ impl XmlUnitTestResultPrinter {
         );
         let mut i: i32 = 0;
         while i < TestResult::test_property_count(result) {
-            let property: *const TestProperty = TestResult::GetTestProperty(result, i);
+            let property = TestResult::GetTestProperty(result, i);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(stream, indent), c"  <".as_ptr()),
                 kProperty,
@@ -7321,7 +7472,7 @@ impl XmlUnitTestResultPrinter {
                         op_shl_char_traits_i8_i8_ptr(stream, c" name=\"".as_ptr()),
                         {
                             Self::EscapeXmlAttribute(t_1.p(), {
-                                string::ctor_0(t_2.p(), TestProperty::key(property), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_2.p(), TestProperty::key(property), rt::zeroed!(allocator<i8>));
                                 t_2.live()
                             });
                             t_1.live()
@@ -7338,7 +7489,7 @@ impl XmlUnitTestResultPrinter {
                         op_shl_char_traits_i8_i8_ptr(stream, c" value=\"".as_ptr()),
                         {
                             Self::EscapeXmlAttribute(t_3.p(), {
-                                string::ctor_0(t_4.p(), TestProperty::value(property), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_4.p(), TestProperty::value(property), rt::zeroed!(allocator<i8>));
                                 t_4.live()
                             });
                             t_3.live()
@@ -7456,7 +7607,7 @@ impl JsonUnitTestResultPrinter {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const JsonUnitTestResultPrinter_VTABLE.0.0.slots as *const rt::Table;
-        string::dtor(&raw mut (*this).output_file_);
+        string::__Cr_dtor_8796b(&raw mut (*this).output_file_);
         EmptyTestEventListener::dtor(this as *mut EmptyTestEventListener);
     }
 
@@ -7464,8 +7615,8 @@ impl JsonUnitTestResultPrinter {
     pub unsafe fn ctor(this: *mut Self, output_file: *const i8) {
         *(this as *mut EmptyTestEventListener) = EmptyTestEventListener::new();
         (*this).base.base.vptr = &raw const JsonUnitTestResultPrinter_VTABLE.0.0.slots as *const rt::Table;
-        string::ctor_0(&raw mut (*this).output_file_, output_file, rt::zeroed!(allocator_i8));
-        if string::empty(&raw const (*this).output_file_) {
+        string::ctor_0(&raw mut (*this).output_file_, output_file, rt::zeroed!(allocator<i8>));
+        if string::__Cr_empty_const_672c8(&raw const (*this).output_file_) {
             {
                 rt::temp!(t_1, GTestLog);
                 GTestLog::ctor(
@@ -7493,7 +7644,7 @@ impl JsonUnitTestResultPrinter {
             rt::fprintf(
                 jsonout,
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     StringStreamToString(t_1.p(), stream);
                     t_1.live()
                 })),
@@ -7508,36 +7659,33 @@ impl JsonUnitTestResultPrinter {
         Message::ctor(m);
         let _m = rt::guard(m);
         let mut i: usize = 0;
-        while i < string::size(str_) {
-            let ch = *string::op_index_const(str_, i);
+        while i < string::__Cr_size_const_a6eef(str_) {
+            let ch = *string::__Cr_op_index_usize_const_95e27(str_, i);
             match ch as u8 {
                 b'\\' | b'"' | b'/' => {
                     Message::testing_op_shl_i8_i8_ref_132_fc2ee(Message::testing_op_shl_i8_i8_ref_132_fc2ee(m, 92), ch);
                 }
                 8 => {
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(m, c"\\b".as_ptr() as *const [i8; 3]);
+                    Message::op_shl_i8_array_ref::<3>(m, c"\\b".as_ptr() as *const [i8; 3]);
                 }
                 b'\t' => {
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(m, c"\\t".as_ptr() as *const [i8; 3]);
+                    Message::op_shl_i8_array_ref::<3>(m, c"\\t".as_ptr() as *const [i8; 3]);
                 }
                 b'\n' => {
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(m, c"\\n".as_ptr() as *const [i8; 3]);
+                    Message::op_shl_i8_array_ref::<3>(m, c"\\n".as_ptr() as *const [i8; 3]);
                 }
                 12 => {
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(m, c"\\f".as_ptr() as *const [i8; 3]);
+                    Message::op_shl_i8_array_ref::<3>(m, c"\\f".as_ptr() as *const [i8; 3]);
                 }
                 b'\r' => {
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(m, c"\\r".as_ptr() as *const [i8; 3]);
+                    Message::op_shl_i8_array_ref::<3>(m, c"\\r".as_ptr() as *const [i8; 3]);
                 }
                 _ => {
                     if (ch as u8) < b' ' || ch == 127 {
                         {
                             rt::temp!(t_1, string);
                             Message::op_shl_string(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e(
-                                    m,
-                                    c"\\u00".as_ptr() as *const [i8; 5],
-                                ),
+                                Message::op_shl_i8_array_ref::<5>(m, c"\\u00".as_ptr() as *const [i8; 5]),
                                 {
                                     String_::FormatByte(t_1.p(), ch as u8);
                                     t_1.live()
@@ -7572,7 +7720,7 @@ pub unsafe fn FormatTimeInMillisAsDuration(ret: *mut string, ms: isize) {
 pub unsafe fn FormatEpochTimeInMillisAsRFC3339(ret: *mut string, ms: isize) {
     let mut time_struct = rt::room!(tm);
     if !PortableLocaltime(ms / 1000, &raw mut time_struct) {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     // YYYY-MM-DDThh:mm:ss
@@ -7673,7 +7821,7 @@ pub unsafe fn FormatEpochTimeInMillisAsRFC3339(ret: *mut string, ms: isize) {
 
 #[inline]
 pub unsafe fn Indent(ret: *mut string, width: usize) {
-    string::ctor_0_usize(ret, width, b' ' as i8, rt::zeroed!(allocator_i8));
+    string::ctor_0_usize_i8_allocator_i8_ref_1051(ret, width, b' ' as i8, rt::zeroed!(allocator<i8>));
 }
 
 impl JsonUnitTestResultPrinter {
@@ -7688,13 +7836,9 @@ impl JsonUnitTestResultPrinter {
         rt::local!(allowed_names, vector_string);
         GetReservedOutputAttributesForElement(allowed_names, element_name);
         let _allowed_names = rt::guard(allowed_names);
-        if !IsTrue(!op_eq___wrap_iter_const_string_ptr_ref(
-            find_583e(
-                vector_string::__Cr_begin_const_912fb(allowed_names),
-                vector_string::__Cr_end_const_a4519(allowed_names),
-                name,
-            ),
-            vector_string::__Cr_end_const_a4519(allowed_names),
+        if !IsTrue(!__Cr_op_eq_T_T_1f82b::<string>(
+            find_583e(vector_string::begin_const(allowed_names), vector_string::end_const(allowed_names), name),
+            vector_string::end_const(allowed_names),
         )) {
             {
                 rt::temp!(t_1, GTestLog);
@@ -7745,13 +7889,9 @@ impl JsonUnitTestResultPrinter {
         rt::local!(allowed_names, vector_string);
         GetReservedOutputAttributesForElement(allowed_names, element_name);
         let _allowed_names = rt::guard(allowed_names);
-        if !IsTrue(!op_eq___wrap_iter_const_string_ptr_ref(
-            find_583e(
-                vector_string::__Cr_begin_const_912fb(allowed_names),
-                vector_string::__Cr_end_const_a4519(allowed_names),
-                name,
-            ),
-            vector_string::__Cr_end_const_a4519(allowed_names),
+        if !IsTrue(!__Cr_op_eq_T_T_1f82b::<string>(
+            find_583e(vector_string::begin_const(allowed_names), vector_string::end_const(allowed_names), name),
+            vector_string::end_const(allowed_names),
         )) {
             {
                 rt::temp!(t_1, GTestLog);
@@ -7801,16 +7941,16 @@ impl JsonUnitTestResultPrinter {
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
             rt::temp!(t_5, string);
-            string::ctor_0(t_2.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_2.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 t_2.live(),
                 {
-                    string::ctor_0(t_3.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 {
-                    string::ctor_0(t_4.p(), c"NonTestSuiteFailure".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), c"NonTestSuiteFailure".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 {
@@ -7824,12 +7964,12 @@ impl JsonUnitTestResultPrinter {
             rt::temp!(t_6, string);
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
-            string::ctor_0(t_6.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_6.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey(
                 stream,
                 t_6.live(),
                 {
-                    string::ctor_0(t_7.p(), c"tests".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_7.p(), c"tests".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
                 },
                 1,
@@ -7845,12 +7985,12 @@ impl JsonUnitTestResultPrinter {
                 rt::temp!(t_9, string);
                 rt::temp!(t_10, string);
                 rt::temp!(t_11, string);
-                string::ctor_0(t_9.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_9.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputJsonKey(
                     stream,
                     t_9.live(),
                     {
-                        string::ctor_0(t_10.p(), c"failures".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_10.p(), c"failures".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_10.live()
                     },
                     1,
@@ -7865,12 +8005,12 @@ impl JsonUnitTestResultPrinter {
                 rt::temp!(t_12, string);
                 rt::temp!(t_13, string);
                 rt::temp!(t_14, string);
-                string::ctor_0(t_12.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_12.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputJsonKey(
                     stream,
                     t_12.live(),
                     {
-                        string::ctor_0(t_13.p(), c"disabled".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_13.p(), c"disabled".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_13.live()
                     },
                     0,
@@ -7885,12 +8025,12 @@ impl JsonUnitTestResultPrinter {
                 rt::temp!(t_15, string);
                 rt::temp!(t_16, string);
                 rt::temp!(t_17, string);
-                string::ctor_0(t_15.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_15.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputJsonKey(
                     stream,
                     t_15.live(),
                     {
-                        string::ctor_0(t_16.p(), c"skipped".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_16.p(), c"skipped".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_16.live()
                     },
                     0,
@@ -7905,12 +8045,12 @@ impl JsonUnitTestResultPrinter {
                 rt::temp!(t_18, string);
                 rt::temp!(t_19, string);
                 rt::temp!(t_20, string);
-                string::ctor_0(t_18.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_18.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputJsonKey(
                     stream,
                     t_18.live(),
                     {
-                        string::ctor_0(t_19.p(), c"errors".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_19.p(), c"errors".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_19.live()
                     },
                     0,
@@ -7926,12 +8066,12 @@ impl JsonUnitTestResultPrinter {
                 rt::temp!(t_22, string);
                 rt::temp!(t_23, string);
                 rt::temp!(t_24, string);
-                string::ctor_0(t_21.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_21.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputJsonKey_string_ref(
                     stream,
                     t_21.live(),
                     {
-                        string::ctor_0(t_22.p(), c"time".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_22.p(), c"time".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_22.live()
                     },
                     {
@@ -7950,12 +8090,12 @@ impl JsonUnitTestResultPrinter {
                 rt::temp!(t_26, string);
                 rt::temp!(t_27, string);
                 rt::temp!(t_28, string);
-                string::ctor_0(t_25.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_25.p(), c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputJsonKey_string_ref(
                     stream,
                     t_25.live(),
                     {
-                        string::ctor_0(t_26.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_26.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_26.live()
                     },
                     {
@@ -8015,16 +8155,16 @@ impl JsonUnitTestResultPrinter {
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
             rt::temp!(t_5, string);
-            string::ctor_0(t_2.p(), c"testcase".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_2.p(), c"testcase".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 t_2.live(),
                 {
-                    string::ctor_0(t_3.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 {
-                    string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 {
@@ -8039,16 +8179,16 @@ impl JsonUnitTestResultPrinter {
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
             rt::temp!(t_9, string);
-            string::ctor_0(t_6.p(), c"testcase".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_6.p(), c"testcase".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 t_6.live(),
                 {
-                    string::ctor_0(t_7.p(), c"status".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_7.p(), c"status".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
                 },
                 {
-                    string::ctor_0(t_8.p(), c"RUN".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_8.p(), c"RUN".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_8.live()
                 },
                 {
@@ -8063,16 +8203,16 @@ impl JsonUnitTestResultPrinter {
             rt::temp!(t_11, string);
             rt::temp!(t_12, string);
             rt::temp!(t_13, string);
-            string::ctor_0(t_10.p(), c"testcase".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_10.p(), c"testcase".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 t_10.live(),
                 {
-                    string::ctor_0(t_11.p(), c"result".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_11.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_11.live()
                 },
                 {
-                    string::ctor_0(t_12.p(), c"COMPLETED".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_12.p(), c"COMPLETED".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_12.live()
                 },
                 {
@@ -8087,12 +8227,12 @@ impl JsonUnitTestResultPrinter {
             rt::temp!(t_15, string);
             rt::temp!(t_16, string);
             rt::temp!(t_17, string);
-            string::ctor_0(t_14.p(), c"testcase".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_14.p(), c"testcase".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 t_14.live(),
                 {
-                    string::ctor_0(t_15.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_15.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_15.live()
                 },
                 {
@@ -8111,12 +8251,12 @@ impl JsonUnitTestResultPrinter {
             rt::temp!(t_19, string);
             rt::temp!(t_20, string);
             rt::temp!(t_21, string);
-            string::ctor_0(t_18.p(), c"testcase".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_18.p(), c"testcase".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 t_18.live(),
                 {
-                    string::ctor_0(t_19.p(), c"time".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_19.p(), c"time".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_19.live()
                 },
                 {
@@ -8135,16 +8275,16 @@ impl JsonUnitTestResultPrinter {
             rt::temp!(t_23, string);
             rt::temp!(t_24, string);
             rt::temp!(t_25, string);
-            string::ctor_0(t_22.p(), c"testcase".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_22.p(), c"testcase".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 t_22.live(),
                 {
-                    string::ctor_0(t_23.p(), c"classname".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_23.p(), c"classname".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_23.live()
                 },
                 {
-                    string::ctor_0(t_24.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_24.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     t_24.live()
                 },
                 {
@@ -8169,9 +8309,9 @@ impl JsonUnitTestResultPrinter {
 
     // Prints a JSON representation of a TestInfo object.
     pub unsafe fn OutputJsonTestInfo(stream: *mut ostream, test_suite_name: *const i8, test_info: *const TestInfo) {
-        let result: *const TestResult = TestInfo::result(test_info);
+        let result = TestInfo::result(test_info);
         rt::local!(kTestsuite, string);
-        string::ctor_0(kTestsuite, c"testcase".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(kTestsuite, c"testcase".as_ptr(), rt::zeroed!(allocator<i8>));
         let _kTestsuite = rt::guard(kTestsuite);
         let mut kIndent = rt::room!(string);
         Indent(&raw mut kIndent, 10);
@@ -8184,13 +8324,13 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 kTestsuite,
                 t_2.live(),
                 {
-                    string::ctor_0(t_3.p(), TestInfo::name(test_info), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), TestInfo::name(test_info), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const kIndent,
@@ -8201,13 +8341,13 @@ impl JsonUnitTestResultPrinter {
             {
                 rt::temp!(t_4, string);
                 rt::temp!(t_5, string);
-                string::ctor_0(t_4.p(), c"value_param".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_4.p(), c"value_param".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputJsonKey_string_ref(
                     stream,
                     kTestsuite,
                     t_4.live(),
                     {
-                        string::ctor_0(t_5.p(), TestInfo::value_param(test_info), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), TestInfo::value_param(test_info), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     },
                     &raw const kIndent,
@@ -8219,13 +8359,13 @@ impl JsonUnitTestResultPrinter {
             {
                 rt::temp!(t_6, string);
                 rt::temp!(t_7, string);
-                string::ctor_0(t_6.p(), c"type_param".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_6.p(), c"type_param".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputJsonKey_string_ref(
                     stream,
                     kTestsuite,
                     t_6.live(),
                     {
-                        string::ctor_0(t_7.p(), TestInfo::type_param(test_info), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_7.p(), TestInfo::type_param(test_info), rt::zeroed!(allocator<i8>));
                         t_7.live()
                     },
                     &raw const kIndent,
@@ -8236,13 +8376,13 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_8, string);
             rt::temp!(t_9, string);
-            string::ctor_0(t_8.p(), c"file".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_8.p(), c"file".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 kTestsuite,
                 t_8.live(),
                 {
-                    string::ctor_0(t_9.p(), TestInfo::file(test_info), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_9.p(), TestInfo::file(test_info), rt::zeroed!(allocator<i8>));
                     t_9.live()
                 },
                 &raw const kIndent,
@@ -8251,7 +8391,7 @@ impl JsonUnitTestResultPrinter {
         }
         {
             rt::temp!(t_10, string);
-            string::ctor_0(t_10.p(), c"line".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_10.p(), c"line".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey(stream, kTestsuite, t_10.live(), TestInfo::line(test_info), &raw const kIndent, false);
         }
         if *FLAGS_gtest_list_tests.p() {
@@ -8272,7 +8412,7 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_12, string);
             rt::temp!(t_13, string);
-            string::ctor_0(t_12.p(), c"status".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_12.p(), c"status".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 kTestsuite,
@@ -8281,7 +8421,7 @@ impl JsonUnitTestResultPrinter {
                     string::ctor_0(
                         t_13.p(),
                         if TestInfo::should_run(test_info) { c"RUN".as_ptr() } else { c"NOTRUN".as_ptr() },
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_13.live()
                 },
@@ -8292,7 +8432,7 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_14, string);
             rt::temp!(t_15, string);
-            string::ctor_0(t_14.p(), c"result".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_14.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 kTestsuite,
@@ -8305,7 +8445,7 @@ impl JsonUnitTestResultPrinter {
                         } else {
                             c"SUPPRESSED".as_ptr()
                         },
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_15.live()
                 },
@@ -8316,7 +8456,7 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_16, string);
             rt::temp!(t_17, string);
-            string::ctor_0(t_16.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_16.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 kTestsuite,
@@ -8332,7 +8472,7 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_18, string);
             rt::temp!(t_19, string);
-            string::ctor_0(t_18.p(), c"time".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_18.p(), c"time".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 kTestsuite,
@@ -8348,13 +8488,13 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_20, string);
             rt::temp!(t_21, string);
-            string::ctor_0(t_20.p(), c"classname".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_20.p(), c"classname".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 kTestsuite,
                 t_20.live(),
                 {
-                    string::ctor_0(t_21.p(), test_suite_name, rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_21.p(), test_suite_name, rt::zeroed!(allocator<i8>));
                     t_21.live()
                 },
                 &raw const kIndent,
@@ -8376,7 +8516,7 @@ impl JsonUnitTestResultPrinter {
         let mut failures: i32 = 0;
         let mut i: i32 = 0;
         while i < TestResult::total_part_count(result) {
-            let part: *const TestPartResult = TestResult::GetTestPartResult(result, i);
+            let part = TestResult::GetTestPartResult(result, i);
             if TestPartResult::failed(part) {
                 op_shl_char_traits_i8_i8_ptr(stream, c",\n".as_ptr());
                 failures = failures.wrapping_add(1);
@@ -8461,7 +8601,7 @@ impl JsonUnitTestResultPrinter {
         let mut skipped: i32 = 0;
         let mut i: i32 = 0;
         while i < TestResult::total_part_count(result) {
-            let part: *const TestPartResult = TestResult::GetTestPartResult(result, i);
+            let part = TestResult::GetTestPartResult(result, i);
             if TestPartResult::skipped(part) {
                 op_shl_char_traits_i8_i8_ptr(stream, c",\n".as_ptr());
                 skipped = skipped.wrapping_add(1);
@@ -8552,7 +8692,7 @@ impl JsonUnitTestResultPrinter {
     // Prints an JSON representation of a TestSuite object
     pub unsafe fn PrintJsonTestSuite(stream: *mut ostream, test_suite: *const TestSuite) {
         rt::local!(kTestsuite, string);
-        string::ctor_0(kTestsuite, c"testsuite".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(kTestsuite, c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
         let _kTestsuite = rt::guard(kTestsuite);
         let mut kIndent = rt::room!(string);
         Indent(&raw mut kIndent, 6);
@@ -8565,13 +8705,13 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 kTestsuite,
                 t_2.live(),
                 {
-                    string::ctor_0(t_3.p(), TestSuite::name(test_suite), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), TestSuite::name(test_suite), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const kIndent,
@@ -8580,7 +8720,7 @@ impl JsonUnitTestResultPrinter {
         }
         {
             rt::temp!(t_4, string);
-            string::ctor_0(t_4.p(), c"tests".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"tests".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey(
                 stream,
                 kTestsuite,
@@ -8593,7 +8733,7 @@ impl JsonUnitTestResultPrinter {
         if !*FLAGS_gtest_list_tests.p() {
             {
                 rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"failures".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_5.p(), c"failures".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputJsonKey(
                     stream,
                     kTestsuite,
@@ -8605,7 +8745,7 @@ impl JsonUnitTestResultPrinter {
             }
             {
                 rt::temp!(t_6, string);
-                string::ctor_0(t_6.p(), c"disabled".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_6.p(), c"disabled".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputJsonKey(
                     stream,
                     kTestsuite,
@@ -8617,13 +8757,13 @@ impl JsonUnitTestResultPrinter {
             }
             {
                 rt::temp!(t_7, string);
-                string::ctor_0(t_7.p(), c"errors".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_7.p(), c"errors".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputJsonKey(stream, kTestsuite, t_7.live(), 0, &raw const kIndent, true);
             }
             {
                 rt::temp!(t_8, string);
                 rt::temp!(t_9, string);
-                string::ctor_0(t_8.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_8.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputJsonKey_string_ref(
                     stream,
                     kTestsuite,
@@ -8639,7 +8779,7 @@ impl JsonUnitTestResultPrinter {
             {
                 rt::temp!(t_10, string);
                 rt::temp!(t_11, string);
-                string::ctor_0(t_10.p(), c"time".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_10.p(), c"time".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputJsonKey_string_ref(
                     stream,
                     kTestsuite,
@@ -8671,7 +8811,7 @@ impl JsonUnitTestResultPrinter {
             ),
             c"\": [\n".as_ptr(),
         );
-        let mut comma: bool = false;
+        let mut comma = false;
         let mut i: i32 = 0;
         while i < TestSuite::total_test_count(test_suite) {
             if TestInfo::is_reportable(TestSuite::GetTestInfo(test_suite, i)) {
@@ -8716,7 +8856,7 @@ impl JsonUnitTestResultPrinter {
     // Prints a JSON summary of unit_test to output stream out.
     pub unsafe fn PrintJsonUnitTest(stream: *mut ostream, unit_test: *const UnitTest) {
         rt::local!(kTestsuites, string);
-        string::ctor_0(kTestsuites, c"testsuites".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(kTestsuites, c"testsuites".as_ptr(), rt::zeroed!(allocator<i8>));
         let _kTestsuites = rt::guard(kTestsuites);
         let mut kIndent = rt::room!(string);
         Indent(&raw mut kIndent, 2);
@@ -8724,7 +8864,7 @@ impl JsonUnitTestResultPrinter {
         op_shl_char_traits_i8_i8_ptr(stream, c"{\n".as_ptr());
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"tests".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"tests".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey(
                 stream,
                 kTestsuites,
@@ -8736,7 +8876,7 @@ impl JsonUnitTestResultPrinter {
         }
         {
             rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), c"failures".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_2.p(), c"failures".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey(
                 stream,
                 kTestsuites,
@@ -8748,7 +8888,7 @@ impl JsonUnitTestResultPrinter {
         }
         {
             rt::temp!(t_3, string);
-            string::ctor_0(t_3.p(), c"disabled".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_3.p(), c"disabled".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey(
                 stream,
                 kTestsuites,
@@ -8760,13 +8900,13 @@ impl JsonUnitTestResultPrinter {
         }
         {
             rt::temp!(t_4, string);
-            string::ctor_0(t_4.p(), c"errors".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"errors".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey(stream, kTestsuites, t_4.live(), 0, &raw const kIndent, true);
         }
         if *FLAGS_gtest_shuffle.p() {
             {
                 rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"random_seed".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_5.p(), c"random_seed".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputJsonKey(
                     stream,
                     kTestsuites,
@@ -8780,7 +8920,7 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_6, string);
             rt::temp!(t_7, string);
-            string::ctor_0(t_6.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_6.p(), c"timestamp".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 kTestsuites,
@@ -8796,7 +8936,7 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_8, string);
             rt::temp!(t_9, string);
-            string::ctor_0(t_8.p(), c"time".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_8.p(), c"time".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 kTestsuites,
@@ -8817,13 +8957,13 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_11, string);
             rt::temp!(t_12, string);
-            string::ctor_0(t_11.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_11.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 kTestsuites,
                 t_11.live(),
                 {
-                    string::ctor_0(t_12.p(), c"AllTests".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_12.p(), c"AllTests".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_12.live()
                 },
                 &raw const kIndent,
@@ -8840,7 +8980,7 @@ impl JsonUnitTestResultPrinter {
             ),
             c"\": [\n".as_ptr(),
         );
-        let mut comma: bool = false;
+        let mut comma = false;
         let mut i: i32 = 0;
         while i < UnitTest::total_test_suite_count(unit_test) {
             if TestSuite::reportable_test_count(UnitTest::GetTestSuite(unit_test, i)) > 0 {
@@ -8875,7 +9015,7 @@ impl JsonUnitTestResultPrinter {
 
     pub unsafe fn PrintJsonTestList(stream: *mut ostream, test_suites: *const vector_TestSuite_ptr) {
         rt::local!(kTestsuites, string);
-        string::ctor_0(kTestsuites, c"testsuites".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(kTestsuites, c"testsuites".as_ptr(), rt::zeroed!(allocator<i8>));
         let _kTestsuites = rt::guard(kTestsuites);
         let mut kIndent = rt::room!(string);
         Indent(&raw mut kIndent, 2);
@@ -8890,19 +9030,19 @@ impl JsonUnitTestResultPrinter {
         }
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"tests".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"tests".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey(stream, kTestsuites, t_1.live(), total_tests, &raw const kIndent, true);
         }
         {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::OutputJsonKey_string_ref(
                 stream,
                 kTestsuites,
                 t_2.live(),
                 {
-                    string::ctor_0(t_3.p(), c"AllTests".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c"AllTests".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const kIndent,
@@ -8947,18 +9087,18 @@ impl JsonUnitTestResultPrinter {
         let _attributes = rt::guard(attributes);
         let mut i: i32 = 0;
         while i < TestResult::test_property_count(result) {
-            let property: *const TestProperty = TestResult::GetTestProperty(result, i);
+            let property = TestResult::GetTestProperty(result, i);
             {
                 rt::temp!(t_3, string);
                 rt::temp!(t_2, string);
-                Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                Message::op_shl_i8_array_ref::<2>(
                     Message::op_shl_string(
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                        Message::op_shl_i8_array_ref::<2>(
+                            Message::op_shl_i8_array_ref::<4>(
                                 Message::op_shl_const_i8(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         Message::op_shl_string(
-                                            Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(
+                                            Message::op_shl_i8_array_ref::<3>(
                                                 attributes,
                                                 c",\n".as_ptr() as *const [i8; 3],
                                             ),
@@ -8974,7 +9114,7 @@ impl JsonUnitTestResultPrinter {
                         ),
                         {
                             Self::EscapeJson(t_2.p(), {
-                                string::ctor_0(t_3.p(), TestProperty::value(property), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_3.p(), TestProperty::value(property), rt::zeroed!(allocator<i8>));
                                 t_3.live()
                             });
                             t_2.live()
@@ -8998,7 +9138,7 @@ impl StreamingListener {
     pub unsafe fn UrlEncode(ret: *mut string, mut str_: *const i8) {
         string::ctor(ret);
         let _result = rt::guard(ret);
-        string::reserve(ret, rt::strlen(str_).wrapping_add(1));
+        string::__Cr_reserve_usize_7eeac(ret, rt::strlen(str_).wrapping_add(1));
         let mut ch = *str_;
         while ch != 0 {
             match ch as u8 {
@@ -9017,7 +9157,7 @@ impl StreamingListener {
             str_ = str_.add(1);
             ch = *str_;
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 }
 
@@ -9049,8 +9189,8 @@ impl StreamingListener_SocketWriter {
         // Use the getaddrinfo() to get a linked list of IP addresses for
         // the given host name.
         let error_num = getaddrinfo(
-            string::c_str(&raw const (*this).host_name_),
-            string::c_str(&raw const (*this).port_num_),
+            string::__Cr_c_str_const_e0295(&raw const (*this).host_name_),
+            string::__Cr_c_str_const_e0295(&raw const (*this).port_num_),
             &raw const hints,
             &raw mut servinfo,
         );
@@ -9118,7 +9258,7 @@ pub static OsStackTraceGetterInterface_kElidedFramesMarker: rt::Const<*const i8>
 
 impl OsStackTraceGetter {
     pub unsafe fn CurrentStackTrace(ret: *mut string, this: *mut Self, max_depth: i32, skip_count: i32) {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     }
 
     pub unsafe fn UponLeavingGTest(this: *mut Self) {}
@@ -9143,14 +9283,15 @@ impl ScopedPrematureExitFile {
         string::ctor_0(
             &raw mut (*this).premature_exit_filepath_,
             if !premature_exit_filepath.is_null() { premature_exit_filepath } else { rt::EMPTY.as_ptr() },
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
         // If a path to the premature-exit file is specified...
-        if !string::empty(&raw const (*this).premature_exit_filepath_) {
+        if !string::__Cr_empty_const_672c8(&raw const (*this).premature_exit_filepath_) {
             // create the file with a single "0" character in it.  I/O
             // errors are ignored as there's nothing better we can do and we
             // don't want to fail the test because of this.
-            let pfile = FOpen(string::c_str(&raw const (*this).premature_exit_filepath_), c"w".as_ptr());
+            let pfile =
+                FOpen(string::__Cr_c_str_const_e0295(&raw const (*this).premature_exit_filepath_), c"w".as_ptr());
             if !pfile.is_null() {
                 fwrite(c"0".as_ptr() as *const rt::c_void, 1, 1, pfile);
                 fclose(pfile);
@@ -9162,8 +9303,8 @@ impl ScopedPrematureExitFile {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        if !string::empty(&raw const (*this).premature_exit_filepath_) {
-            let retval = remove(string::c_str(&raw const (*this).premature_exit_filepath_));
+        if !string::__Cr_empty_const_672c8(&raw const (*this).premature_exit_filepath_) {
+            let retval = remove(string::__Cr_c_str_const_e0295(&raw const (*this).premature_exit_filepath_));
             if retval != 0 {
                 {
                     rt::temp!(t_1, GTestLog);
@@ -9189,7 +9330,7 @@ impl ScopedPrematureExitFile {
                 }
             }
         }
-        string::dtor(&raw mut (*this).premature_exit_filepath_);
+        string::__Cr_dtor_8796b(&raw mut (*this).premature_exit_filepath_);
     }
 }
 
@@ -9295,7 +9436,7 @@ impl UnitTest {
     pub unsafe fn GetInstance() -> *mut Self {
         if UnitTest_GetInstance_instance_guard.begin() {
             Self::ctor(UnitTest_GetInstance_instance.p());
-            rt::at_exit(UnitTest_GetInstance_instance.p());
+            rt::at_exit!(UnitTest_GetInstance_instance.p());
             UnitTest_GetInstance_instance_guard.end();
         }
         UnitTest_GetInstance_instance.p()
@@ -9458,7 +9599,7 @@ impl UnitTest {
         if env.is_null() {
             return std::ptr::null_mut::<Environment>();
         }
-        vector_Environment_ptr::push_back(UnitTestImpl::environments((*this).impl_), &raw const env);
+        vector_Environment_ptr::__Cr_push_back_T_7444b(UnitTestImpl::environments((*this).impl_), env);
         env
     }
 
@@ -9469,7 +9610,7 @@ impl UnitTest {
     pub unsafe fn AddTestPartResult(
         this: *mut Self,
         result_type: TestPartResult_Type,
-        file_name: string_view,
+        file_name: basic_string_view<i8, char_traits_i8>,
         line_number: i32,
         message: *const string,
         os_stack_trace: *const string,
@@ -9482,26 +9623,24 @@ impl UnitTest {
         GTestMutexLock::ctor(lock, &raw mut (*this).mutex_.base);
         let _lock = rt::guard(lock);
         if !vector_TraceInfo::empty(UnitTestImpl::gtest_trace_stack((*this).impl_)) {
-            Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
-                Message::testing_op_shl_i8_array_i8_array_ref_132_cf70c(
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(msg, c"\n".as_ptr() as *const [i8; 2]),
+            Message::op_shl_i8_array_ref::<8>(
+                Message::op_shl_i8_array_ref::<12>(
+                    Message::op_shl_i8_array_ref::<2>(msg, c"\n".as_ptr() as *const [i8; 2]),
                     c"Google Test".as_ptr() as *const [i8; 12],
                 ),
                 c" trace:".as_ptr() as *const [i8; 8],
             );
             let mut i = vector_TraceInfo::size(UnitTestImpl::gtest_trace_stack((*this).impl_));
             while i > 0 {
-                let trace: *const TraceInfo =
-                    vector_TraceInfo::op_index(UnitTestImpl::gtest_trace_stack((*this).impl_), i.wrapping_sub(1));
+                let trace =
+                    vector_TraceInfo::op_index(UnitTestImpl::gtest_trace_stack((*this).impl_), i.wrapping_sub(1))
+                        as *const TraceInfo;
                 {
                     rt::temp!(t_1, string);
                     Message::op_shl_string(
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                        Message::op_shl_i8_array_ref::<2>(
                             Message::op_shl_string(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
-                                    msg,
-                                    c"\n".as_ptr() as *const [i8; 2],
-                                ),
+                                Message::op_shl_i8_array_ref::<2>(msg, c"\n".as_ptr() as *const [i8; 2]),
                                 {
                                     FormatFileLocation(t_1.p(), (*trace).file, (*trace).line);
                                     t_1.live()
@@ -9515,13 +9654,11 @@ impl UnitTest {
                 i = i.wrapping_sub(1);
             }
         }
-        if !string::c_str(os_stack_trace).is_null() && !string::empty(os_stack_trace) {
-            Message::op_shl_string(
-                Message::testing_op_shl_i8_array_i8_array_ref_132_0e737(msg, kStackTraceMarker.p()),
-                os_stack_trace,
-            );
+        if !string::__Cr_c_str_const_e0295(os_stack_trace).is_null() && !string::__Cr_empty_const_672c8(os_stack_trace)
+        {
+            Message::op_shl_string(Message::op_shl_i8_array_ref::<15>(msg, kStackTraceMarker.p()), os_stack_trace);
         } else {
-            Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(msg, c"\n".as_ptr() as *const [i8; 2]);
+            Message::op_shl_i8_array_ref::<2>(msg, c"\n".as_ptr() as *const [i8; 2]);
         }
         rt::local!(result, TestPartResult);
         {
@@ -9532,7 +9669,9 @@ impl UnitTest {
                 result_type,
                 file_name,
                 line_number,
-                string_view::__Cr_new_i8_ptr_1bb49(string::c_str(t_2.live())),
+                basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295(
+                    t_2.live(),
+                )),
             );
         }
         let _result = rt::guard(result);
@@ -9560,7 +9699,11 @@ impl UnitTest {
     // from SetUpTestSuite or TearDownTestSuite, or to the global property set
     // when invoked elsewhere.  If the result already contains a property with
     // the same key, the value will be updated.
-    pub unsafe fn RecordProperty(this: *mut Self, key: string_view, value: string_view) {
+    pub unsafe fn RecordProperty(
+        this: *mut Self,
+        key: basic_string_view<i8, char_traits_i8>,
+        value: basic_string_view<i8, char_traits_i8>,
+    ) {
         {
             rt::temp!(t_1, TestProperty);
             UnitTestImpl::RecordProperty((*this).impl_, {
@@ -9576,7 +9719,7 @@ impl UnitTest {
     // We don't protect this under mutex_, as we only support calling it
     // from the main thread.
     pub unsafe fn Run(this: *mut Self) -> i32 {
-        let in_death_test_child_process: bool = !string::empty(FLAGS_gtest_internal_run_death_test.p());
+        let in_death_test_child_process = !string::__Cr_empty_const_672c8(FLAGS_gtest_internal_run_death_test.p());
         // If we are in the child process of a death test, don't
         // create/delete the premature exit file, as doing so is unnecessary
         // and will confuse the parent process.  Otherwise, create/delete
@@ -9598,7 +9741,7 @@ impl UnitTest {
         // Captures the value of GTEST_FLAG(catch_exceptions).  This value will be
         // used for the duration of the program.
         UnitTestImpl::set_catch_exceptions(Self::impl_(this), *FLAGS_gtest_catch_exceptions.p());
-        if HandleExceptionsInMethodIfSupported_UnitTestImpl_bool(
+        if internal_HandleExceptionsInMethodIfSupported_T_member_i8_ptr_2710_606cf::<UnitTestImpl, bool>(
             Self::impl_(this),
             rt::MemberFn::new(UnitTestImpl::RunAllTests as unsafe fn(*mut UnitTestImpl) -> bool),
             c"auxiliary test code (environments or event listeners)".as_ptr(),
@@ -9673,7 +9816,7 @@ impl UnitTest {
         rt::local!(lock, GTestMutexLock);
         GTestMutexLock::ctor(lock, &raw mut (*this).mutex_.base);
         let _lock = rt::guard(lock);
-        vector_TraceInfo::push_back(UnitTestImpl::gtest_trace_stack((*this).impl_), trace);
+        vector_TraceInfo::push_back_TraceInfo_ref(UnitTestImpl::gtest_trace_stack((*this).impl_), trace);
     }
 
     // Pops a trace from the per-thread Google Test trace stack.
@@ -9681,7 +9824,7 @@ impl UnitTest {
         rt::local!(lock, GTestMutexLock);
         GTestMutexLock::ctor(lock, &raw mut (*this).mutex_.base);
         let _lock = rt::guard(lock);
-        vector_TraceInfo::pop_back(UnitTestImpl::gtest_trace_stack((*this).impl_));
+        vector_TraceInfo::__Cr_pop_back_112d2(UnitTestImpl::gtest_trace_stack((*this).impl_));
     }
 }
 
@@ -9698,16 +9841,18 @@ impl UnitTestImpl {
         (*this).global_test_part_result_reporter_ =
             &raw mut (*this).default_global_test_part_result_reporter_ as *mut TestPartResultReporterInterface;
         Mutex::ctor(&raw mut (*this).global_test_part_result_reporter_mutex_);
-        (*this).per_thread_test_part_result_reporter_ = ThreadLocal_a690::new(
-            &(&raw mut (*this).default_per_thread_test_part_result_reporter_ as *mut TestPartResultReporterInterface),
-        );
+        (*this).per_thread_test_part_result_reporter_ =
+            ThreadLocal::<*mut TestPartResultReporterInterface>::new_TestPartResultReporterInterface_ptr_ref(
+                &(&raw mut (*this).default_per_thread_test_part_result_reporter_
+                    as *mut TestPartResultReporterInterface),
+            );
         (*this).environments_ = vector_Environment_ptr::new();
         (*this).test_suites_ = vector_TestSuite_ptr::new();
         (*this).test_suites_by_name_ = unordered_map_string_TestSuite_ptr::new();
         (*this).test_suite_indices_ = vector_i32::new();
         (*this).parameterized_test_registry_ = ParameterizedTestSuiteRegistry::new();
         TypeParameterizedTestSuiteRegistry::ctor(&raw mut (*this).type_parameterized_test_registry_);
-        set_string::__Cr_ctor_82420(&raw mut (*this).ignored_parameterized_test_suites_);
+        set_string::ctor(&raw mut (*this).ignored_parameterized_test_suites_);
         (*this).parameterized_tests_registered_ = false;
         (*this).last_death_test_suite_ = -1;
         (*this).current_test_suite_ = std::ptr::null_mut::<TestSuite>();
@@ -9720,12 +9865,12 @@ impl UnitTestImpl {
         (*this).random_ = Random::new(0);
         (*this).start_timestamp_ = 0;
         (*this).elapsed_time_ = 0;
-        (*this).internal_run_death_test_flag_ = unique_ptr_InternalRunDeathTestFlag::new_3161();
-        (*this).death_test_factory_ = unique_ptr_DeathTestFactory::new_9d75(rt::new_at(
+        (*this).internal_run_death_test_flag_ = unique_ptr_InternalRunDeathTestFlag::new_157();
+        (*this).death_test_factory_ = unique_ptr_DeathTestFactory::new_165(rt::new_at(
             rt::operator_new(size_of::<DefaultDeathTestFactory>()) as *mut DefaultDeathTestFactory,
             DefaultDeathTestFactory::new(),
         ) as *mut DeathTestFactory);
-        (*this).gtest_trace_stack_ = ThreadLocal_vector_TraceInfo::new();
+        (*this).gtest_trace_stack_ = ThreadLocal::<vector_TraceInfo>::internal_new_38ca7();
         (*this).catch_exceptions_ = false;
         TestEventListeners::SetDefaultResultPrinter(
             Self::listeners(this),
@@ -9739,27 +9884,29 @@ impl UnitTestImpl {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const UnitTestImpl_VTABLE.0.0.slots as *const rt::Table;
         // Deletes every TestSuite.
-        ForEach_vector_TestSuite_ptr_fn(&raw const (*this).test_suites_, Some(Delete_TestSuite));
+        ForEach::<TestSuite>(&raw const (*this).test_suites_, Some(Delete_TestSuite));
         // Deletes every Environment.
-        ForEach_vector_Environment_ptr_fn(&raw const (*this).environments_, Some(Delete_Environment));
+        ForEach::<Environment>(&raw const (*this).environments_, Some(Delete_Environment));
         if !(*this).os_stack_trace_getter_.is_null() {
             ((**((*this).os_stack_trace_getter_ as *const *const OsStackTraceGetterInterface_vtable)).delete)(
                 (*this).os_stack_trace_getter_,
             );
         }
-        ThreadLocal_vector_TraceInfo::dtor(&raw mut (*this).gtest_trace_stack_);
-        unique_ptr_DeathTestFactory::dtor(&raw mut (*this).death_test_factory_);
-        unique_ptr_InternalRunDeathTestFlag::dtor(&raw mut (*this).internal_run_death_test_flag_);
+        ThreadLocal::<vector_TraceInfo>::dtor(&raw mut (*this).gtest_trace_stack_);
+        unique_ptr_DeathTestFactory::__Cr_dtor_e0b73(&raw mut (*this).death_test_factory_);
+        unique_ptr_InternalRunDeathTestFlag::__Cr_dtor_cc208(&raw mut (*this).internal_run_death_test_flag_);
         TestEventListeners::dtor(&raw mut (*this).listeners_);
         TestResult::dtor(&raw mut (*this).ad_hoc_test_result_);
-        set_string::__Cr_dtor_33749(&raw mut (*this).ignored_parameterized_test_suites_);
+        set_string::__Cr_dtor_f64a5(&raw mut (*this).ignored_parameterized_test_suites_);
         TypeParameterizedTestSuiteRegistry::dtor(&raw mut (*this).type_parameterized_test_registry_);
         ParameterizedTestSuiteRegistry::dtor(&raw mut (*this).parameterized_test_registry_);
-        vector_i32::dtor(&raw mut (*this).test_suite_indices_);
-        unordered_map_string_TestSuite_ptr::dtor(&raw mut (*this).test_suites_by_name_);
-        vector_TestSuite_ptr::dtor(&raw mut (*this).test_suites_);
-        vector_Environment_ptr::dtor(&raw mut (*this).environments_);
-        ThreadLocal_a690::dtor(&raw mut (*this).per_thread_test_part_result_reporter_);
+        vector_i32::__Cr_dtor_6810b(&raw mut (*this).test_suite_indices_);
+        unordered_map_string_TestSuite_ptr::__Cr_dtor_6a15f(&raw mut (*this).test_suites_by_name_);
+        vector_TestSuite_ptr::__Cr_dtor_6810b(&raw mut (*this).test_suites_);
+        vector_Environment_ptr::__Cr_dtor_6810b(&raw mut (*this).environments_);
+        ThreadLocal::<*mut TestPartResultReporterInterface>::dtor(
+            &raw mut (*this).per_thread_test_part_result_reporter_,
+        );
         Mutex::dtor(&raw mut (*this).global_test_part_result_reporter_mutex_);
         DefaultPerThreadTestPartResultReporter::dtor(&raw mut (*this).default_per_thread_test_part_result_reporter_);
         DefaultGlobalTestPartResultReporter::dtor(&raw mut (*this).default_global_test_part_result_reporter_);
@@ -9791,7 +9938,10 @@ impl UnitTestImpl {
     // Disables event forwarding if the control is currently in a death test
     // subprocess. Must not be called before InitGoogleTest.
     pub unsafe fn SuppressTestEventsIfInSubprocess(this: *mut Self) {
-        if !op_eq_6b0e((*this).internal_run_death_test_flag_, std::ptr::null_mut::<rt::c_void>()) {
+        if !op_eq::<InternalRunDeathTestFlag, __Cr_default_delete_b7b17<InternalRunDeathTestFlag>>(
+            (*this).internal_run_death_test_flag_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             TestEventListeners::SuppressEventForwarding(Self::listeners(this), true);
         }
     }
@@ -9811,7 +9961,7 @@ impl UnitTestImpl {
                         let p_1 =
                             rt::operator_new(size_of::<XmlUnitTestResultPrinter>()) as *mut XmlUnitTestResultPrinter;
                         UnitTestOptions::GetAbsolutePathToOutputFile(t_2.p());
-                        XmlUnitTestResultPrinter::ctor(p_1, string::c_str(t_2.live()));
+                        XmlUnitTestResultPrinter::ctor(p_1, string::__Cr_c_str_const_e0295(t_2.live()));
                         p_1
                     })
                     .base
@@ -9827,14 +9977,14 @@ impl UnitTestImpl {
                         let p_3 =
                             rt::operator_new(size_of::<JsonUnitTestResultPrinter>()) as *mut JsonUnitTestResultPrinter;
                         UnitTestOptions::GetAbsolutePathToOutputFile(t_4.p());
-                        JsonUnitTestResultPrinter::ctor(p_3, string::c_str(t_4.live()));
+                        JsonUnitTestResultPrinter::ctor(p_3, string::__Cr_c_str_const_e0295(t_4.live()));
                         p_3
                     })
                     .base
                     .base,
                 );
             }
-        } else if !string::empty(output_format) {
+        } else if !string::__Cr_empty_const_672c8(output_format) {
             {
                 rt::temp!(t_5, GTestLog);
                 GTestLog::ctor(
@@ -9860,8 +10010,8 @@ impl UnitTestImpl {
     // Initializes event listeners for streaming test results in string form.
     // Must not be called before InitGoogleTest.
     pub unsafe fn ConfigureStreamingOutput(this: *mut Self) {
-        let target: *const string = FLAGS_gtest_stream_result_to.p();
-        if !string::empty(target) {
+        let target = FLAGS_gtest_stream_result_to.p() as *const string;
+        if !string::__Cr_empty_const_672c8(target) {
             let pos = string::find(target, b':' as i8, 0);
             if pos != usize::MAX {
                 {
@@ -9873,11 +10023,16 @@ impl UnitTestImpl {
                             rt::operator_new(size_of::<StreamingListener>()) as *mut StreamingListener,
                             StreamingListener::new(
                                 {
-                                    string::substr(t_2.p(), target, 0, pos);
+                                    string::__Cr_substr_usize_usize_const_bd081(t_2.p(), target, 0, pos);
                                     t_2.live()
                                 },
                                 {
-                                    string::substr(t_3.p(), target, pos.wrapping_add(1), usize::MAX);
+                                    string::__Cr_substr_usize_usize_const_bd081(
+                                        t_3.p(),
+                                        target,
+                                        pos.wrapping_add(1),
+                                        usize::MAX,
+                                    );
                                     t_3.live()
                                 },
                             ),
@@ -9966,19 +10121,26 @@ impl UnitTestImpl {
         // the one being requested now.
         if !vector_TestSuite_ptr::empty(&raw const (*this).test_suites_)
             && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
-                &raw const (**vector_TestSuite_ptr::rbegin(&raw mut (*this).test_suites_).op_deref()).name_,
+                &raw const (**vector_TestSuite_ptr::rbegin(&raw mut (*this).test_suites_).__Cr_op_deref_const_390b9())
+                    .name_,
                 test_suite_name,
             )
         {
-            return *vector_TestSuite_ptr::rbegin(&raw mut (*this).test_suites_).op_deref();
+            return *vector_TestSuite_ptr::rbegin(&raw mut (*this).test_suites_).__Cr_op_deref_const_390b9();
         }
         // Fall back to searching the collection.
-        let item_it = unordered_map_string_TestSuite_ptr::find(&raw mut (*this).test_suites_by_name_, test_suite_name);
-        if !op_eq(item_it, unordered_map_string_TestSuite_ptr::end(&raw mut (*this).test_suites_by_name_)) {
+        let item_it = unordered_map_string_TestSuite_ptr::__Cr_find_string_ref_58c91(
+            &raw mut (*this).test_suites_by_name_,
+            test_suite_name,
+        );
+        if !__Cr_op_eq_T_T_95895::<string, *mut TestSuite>(
+            item_it,
+            unordered_map_string_TestSuite_ptr::end(&raw mut (*this).test_suites_by_name_),
+        ) {
             return (*item_it.op_arrow()).second;
         }
         // Not found. Create a new instance.
-        let new_test_suite: *mut TestSuite = rt::operator_new(size_of::<TestSuite>()) as *mut TestSuite;
+        let new_test_suite = rt::operator_new(size_of::<TestSuite>()) as *mut TestSuite;
         TestSuite::ctor(new_test_suite, test_suite_name, type_param, set_up_tc, tear_down_tc);
         unordered_map_string_TestSuite_ptr::emplace_string_ref_TestSuite_ptr_ref(
             &raw mut (*this).test_suites_by_name_,
@@ -9988,7 +10150,7 @@ impl UnitTestImpl {
         rt::local!(death_test_suite_filter, UnitTestFilter);
         {
             rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), kDeathTestSuiteFilter.p() as *const i8, rt::zeroed!(allocator_i8));
+            string::ctor_0(t_2.p(), kDeathTestSuiteFilter.p() as *const i8, rt::zeroed!(allocator<i8>));
             UnitTestFilter::ctor(death_test_suite_filter, t_2.live());
         }
         let _death_test_suite_filter = rt::guard(death_test_suite_filter);
@@ -9999,21 +10161,21 @@ impl UnitTestImpl {
             // been shuffled.  Otherwise we may end up running a death test
             // after a non-death test.
             (*this).last_death_test_suite_ = (*this).last_death_test_suite_.wrapping_add(1);
-            vector_TestSuite_ptr::insert(
+            vector_TestSuite_ptr::__Cr_insert_T_T_d1c23(
                 &raw mut (*this).test_suites_,
-                __wrap_iter_const_TestSuite_ptr_ptr::new_TestSuite_ptr_ptr_0(
+                __wrap_iter::<*const *mut TestSuite>::new_T_56(
                     vector_TestSuite_ptr::begin(&raw mut (*this).test_suites_)
-                        .op_add((*this).last_death_test_suite_ as isize),
+                        .__Cr_op_add_isize_const_972f5((*this).last_death_test_suite_ as isize),
                 ),
                 &raw const new_test_suite,
             );
         } else {
             // No.  Appends to the end of the list.
-            vector_TestSuite_ptr::push_back(&raw mut (*this).test_suites_, &raw const new_test_suite);
+            vector_TestSuite_ptr::__Cr_push_back_T_7444b(&raw mut (*this).test_suites_, new_test_suite);
         }
-        vector_i32::__Cr_push_back_i32_ref_f0add(
+        vector_i32::__Cr_push_back_T_780bf(
             &raw mut (*this).test_suite_indices_,
-            &mut (vector_i32::size(&raw const (*this).test_suite_indices_) as i32),
+            vector_i32::size(&raw const (*this).test_suite_indices_) as i32,
         );
         new_test_suite
     }
@@ -10036,8 +10198,10 @@ pub unsafe fn AppendToTestWarningsOutputFile(str_: *const string) {
     if file.is_null() {
         return;
     }
-    if !IsTrue(fwrite(string::data_const(str_) as *const rt::c_void, 1, string::size(str_), file) == string::size(str_))
-    {
+    if !IsTrue(
+        fwrite(string::__Cr_data_const_40dc9(str_) as *const rt::c_void, 1, string::__Cr_size_const_a6eef(str_), file)
+            == string::__Cr_size_const_a6eef(str_),
+    ) {
         {
             rt::temp!(t_1, GTestLog);
             GTestLog::ctor(
@@ -10126,7 +10290,7 @@ impl UnitTestImpl {
                                         string::ctor_0(
                                             t_4.p(),
                                             UnitTestImpl_RunAllTests_kNoTestLinkedMessage.p() as *const i8,
-                                            rt::zeroed!(allocator_i8),
+                                            rt::zeroed!(allocator<i8>),
                                         );
                                         t_4.live()
                                     },
@@ -10149,12 +10313,15 @@ impl UnitTestImpl {
         WriteToShardStatusFileIfNeeded();
         // True if and only if we are in a subprocess for running a thread-safe-style
         // death test.
-        let in_subprocess_for_death_test: bool =
-            !op_eq_6b0e((*this).internal_run_death_test_flag_, std::ptr::null_mut::<rt::c_void>());
+        let in_subprocess_for_death_test =
+            !op_eq::<InternalRunDeathTestFlag, __Cr_default_delete_b7b17<InternalRunDeathTestFlag>>(
+                (*this).internal_run_death_test_flag_,
+                std::ptr::null_mut::<rt::c_void>(),
+            );
         let should_shard = ShouldShard(in_subprocess_for_death_test);
         // Compares the full test names with the filter to decide which
         // tests to run.
-        let has_tests_to_run: bool = Self::FilterTests(
+        let has_tests_to_run = Self::FilterTests(
             this,
             if should_shard { Self::HONOR_SHARDING_PROTOCOL } else { Self::IGNORE_SHARDING_PROTOCOL },
         ) > 0;
@@ -10166,7 +10333,7 @@ impl UnitTestImpl {
         }
         (*this).random_seed_ = GetRandomSeedFromFlag(*FLAGS_gtest_random_seed.p());
         // True if and only if at least one test has failed.
-        let mut failed: bool = false;
+        let mut failed = false;
         let repeater = TestEventListeners::repeater(Self::listeners(this));
         (*this).start_timestamp_ = GetTimeInMillis();
         ((**(repeater as *const *const TestEventListener_vtable)).OnTestProgramStart)(repeater, (*this).parent_);
@@ -10174,14 +10341,14 @@ impl UnitTestImpl {
         // when we are inside the subprocess of a death test.
         let repeat: i32 = if in_subprocess_for_death_test { 1 } else { *FLAGS_gtest_repeat.p() };
         // Repeats forever if the repeat count is negative.
-        let gtest_repeat_forever: bool = repeat < 0;
+        let gtest_repeat_forever = repeat < 0;
         // Should test environments be set up and torn down for each repeat, or only
         // set up on the first and torn down on the last iteration? If there is no
         // "last" iteration because the tests will repeat forever, always recreate the
         // environments to avoid leaks in case one of the environments is using
         // resources that are external to this process. Without this check there would
         // be no way to clean up those external resources automatically.
-        let recreate_environments_when_repeating: bool =
+        let recreate_environments_when_repeating =
             *FLAGS_gtest_recreate_environments_when_repeating.p() || gtest_repeat_forever;
         let mut i: i32 = 0;
         while gtest_repeat_forever || i != repeat {
@@ -10212,7 +10379,7 @@ impl UnitTestImpl {
                         repeater,
                         (*this).parent_,
                     );
-                    ForEach_vector_Environment_ptr_fn(&raw const (*this).environments_, Some(SetUpEnvironment));
+                    ForEach::<Environment>(&raw const (*this).environments_, Some(SetUpEnvironment));
                     ((**(repeater as *const *const TestEventListener_vtable)).OnEnvironmentsSetUpEnd)(
                         repeater,
                         (*this).parent_,
@@ -10223,19 +10390,19 @@ impl UnitTestImpl {
                 if Test::IsSkipped() {
                     // Emit diagnostics when global set-up calls skip, as it will not be
                     // emitted by default.
-                    let test_result: *mut TestResult = Self::current_test_result(GetUnitTestImpl());
+                    let test_result = Self::current_test_result(GetUnitTestImpl());
                     let mut j: i32 = 0;
                     while j < TestResult::total_part_count(test_result) {
-                        let test_part_result: *const TestPartResult = TestResult::GetTestPartResult(test_result, j);
+                        let test_part_result = TestResult::GetTestPartResult(test_result, j);
                         if TestPartResult::type_(test_part_result) == TestPartResult::kSkip {
                             rt::local!(result, string);
                             string::ctor_0(
                                 result,
                                 TestPartResult::message(test_part_result),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             let _result = rt::guard(result);
-                            rt::printf(c"%s\n".as_ptr(), rt::va!(string::c_str(result)));
+                            rt::printf(c"%s\n".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(result)));
                         }
                         j = j.wrapping_add(1);
                     }
@@ -10246,7 +10413,7 @@ impl UnitTestImpl {
                         TestSuite::Run(Self::GetMutableSuiteCase(this, test_index));
                         if *FLAGS_gtest_fail_fast.p() && TestSuite::Failed(Self::GetMutableSuiteCase(this, test_index))
                         {
-                            let mut j: i32 = test_index.wrapping_add(1);
+                            let mut j = test_index.wrapping_add(1);
                             while j < Self::total_test_suite_count(this) {
                                 TestSuite::Skip(Self::GetMutableSuiteCase(this, j));
                                 j = j.wrapping_add(1);
@@ -10315,10 +10482,10 @@ impl UnitTestImpl {
         }
         ((**(repeater as *const *const TestEventListener_vtable)).OnTestProgramEnd)(repeater, (*this).parent_);
         // Destroy environments in normal code, not in static teardown.
-        let delete_environment_on_teardown: bool = true;
+        let delete_environment_on_teardown = true;
         if delete_environment_on_teardown {
-            ForEach_vector_Environment_ptr_fn(&raw const (*this).environments_, Some(Delete_Environment));
-            vector_Environment_ptr::clear(&raw mut (*this).environments_);
+            ForEach::<Environment>(&raw const (*this).environments_, Some(Delete_Environment));
+            vector_Environment_ptr::__Cr_clear_b473f(&raw mut (*this).environments_);
         }
         // Try to warn the user if no tests matched the test filter.
         if Self::ShouldWarnIfNoTestsMatchFilter(this) {
@@ -10329,7 +10496,7 @@ impl UnitTestImpl {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                     t_5.p(),
                     {
-                        string::ctor_0(t_6.p(), c"filter \"".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_6.p(), c"filter \"".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_6.live()
                     },
                     FLAGS_gtest_filter.p(),
@@ -10344,7 +10511,7 @@ impl UnitTestImpl {
             ColoredPrintf(
                 g_test_color::kRed,
                 c"WARNING: %s".as_ptr(),
-                rt::va!(string::c_str(&raw const filter_warning)),
+                rt::va!(string::__Cr_c_str_const_e0295(&raw const filter_warning)),
             );
             AppendToTestWarningsOutputFile(&raw const filter_warning);
         }
@@ -10408,13 +10575,13 @@ pub unsafe fn ShouldShard(in_subprocess_for_death_test: bool) -> bool {
         let mut msg: Message = {
             rt::temp!(t_1, Message);
             Message::ctor(t_1.p());
-            Message::new(Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
-                Message::testing_op_shl_i8_array_i8_array_ref_132_690e6(
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_7b53c(
+            Message::new(Message::op_shl_i8_array_ref::<9>(
+                Message::op_shl_i8_array_ref::<19>(
+                    Message::op_shl_i8_array_ref::<17>(
                         Message::op_shl_i32(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_6f425(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_a256a(
+                            Message::op_shl_i8_array_ref::<4>(
+                                Message::op_shl_i8_array_ref::<18>(
+                                    Message::op_shl_i8_array_ref::<28>(
                                         t_1.live(),
                                         c"Invalid sharding: you have ".as_ptr() as *const [i8; 28],
                                     ),
@@ -10437,7 +10604,7 @@ pub unsafe fn ShouldShard(in_subprocess_for_death_test: bool) -> bool {
             ColoredPrintf(
                 g_test_color::kRed,
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     Message::GetString(t_2.p(), &raw const msg);
                     t_2.live()
                 })),
@@ -10449,13 +10616,13 @@ pub unsafe fn ShouldShard(in_subprocess_for_death_test: bool) -> bool {
         let mut msg: Message = {
             rt::temp!(t_3, Message);
             Message::ctor(t_3.p());
-            Message::new(Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
-                Message::testing_op_shl_i8_array_i8_array_ref_132_6f425(
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_7b53c(
+            Message::new(Message::op_shl_i8_array_ref::<9>(
+                Message::op_shl_i8_array_ref::<18>(
+                    Message::op_shl_i8_array_ref::<17>(
                         Message::op_shl_i32(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_690e6(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_a256a(
+                            Message::op_shl_i8_array_ref::<4>(
+                                Message::op_shl_i8_array_ref::<19>(
+                                    Message::op_shl_i8_array_ref::<28>(
                                         t_3.live(),
                                         c"Invalid sharding: you have ".as_ptr() as *const [i8; 28],
                                     ),
@@ -10478,7 +10645,7 @@ pub unsafe fn ShouldShard(in_subprocess_for_death_test: bool) -> bool {
             ColoredPrintf(
                 g_test_color::kRed,
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     Message::GetString(t_4.p(), &raw const msg);
                     t_4.live()
                 })),
@@ -10490,19 +10657,19 @@ pub unsafe fn ShouldShard(in_subprocess_for_death_test: bool) -> bool {
         let mut msg: Message = {
             rt::temp!(t_5, Message);
             Message::ctor(t_5.p());
-            Message::new(Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(
+            Message::new(Message::op_shl_i8_array_ref::<3>(
                 Message::op_shl_i32(
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_690e6(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(
+                    Message::op_shl_i8_array_ref::<2>(
+                        Message::op_shl_i8_array_ref::<19>(
+                            Message::op_shl_i8_array_ref::<3>(
                                 Message::op_shl_i32(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_6f425(
-                                            Message::testing_op_shl_i8_array_i8_array_ref_132_a49dc(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_690e6(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                        Message::testing_op_shl_i8_array_i8_array_ref_132_6f425(
-                                                            Message::testing_op_shl_i8_array_i8_array_ref_132_774c9(
+                                    Message::op_shl_i8_array_ref::<2>(
+                                        Message::op_shl_i8_array_ref::<18>(
+                                            Message::op_shl_i8_array_ref::<16>(
+                                                Message::op_shl_i8_array_ref::<19>(
+                                                    Message::op_shl_i8_array_ref::<4>(
+                                                        Message::op_shl_i8_array_ref::<18>(
+                                                            Message::op_shl_i8_array_ref::<35>(
                                                                 t_5.live(),
                                                                 c"Invalid sharding: we require 0 <= ".as_ptr()
                                                                     as *const [i8; 35],
@@ -10538,7 +10705,7 @@ pub unsafe fn ShouldShard(in_subprocess_for_death_test: bool) -> bool {
             ColoredPrintf(
                 g_test_color::kRed,
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     Message::GetString(t_6.p(), &raw const msg);
                     t_6.live()
                 })),
@@ -10564,7 +10731,7 @@ pub unsafe fn Int32FromEnvOrDie(var: *const i8, default_val: i32) -> i32 {
         Message::ctor(t_1.p());
         !ParseInt32(
             Message::op_shl_const_i8(
-                Message::testing_op_shl_i8_array_i8_array_ref_132_774c9(
+                Message::op_shl_i8_array_ref::<35>(
                     t_1.live(),
                     c"The value of environment variable ".as_ptr() as *const [i8; 35],
                 ),
@@ -10606,7 +10773,7 @@ impl UnitTestImpl {
         rt::local!(disable_test_filter, UnitTestFilter);
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), kDisableTestFilter.p() as *const i8, rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), kDisableTestFilter.p() as *const i8, rt::zeroed!(allocator<i8>));
             UnitTestFilter::ctor(disable_test_filter, t_1.live());
         }
         let _disable_test_filter = rt::guard(disable_test_filter);
@@ -10620,26 +10787,26 @@ impl UnitTestImpl {
             vector_TestSuite_ptr::begin(&raw mut (*this).test_suites_).__i_,
             vector_TestSuite_ptr::end(&raw mut (*this).test_suites_).__i_,
         ) {
-            let test_suite_name: *const string = &raw const (*test_suite).name_;
+            let test_suite_name = &raw const (*test_suite).name_;
             TestSuite::set_should_run(test_suite, false);
-            let range_2: *mut vector_TestInfo_ptr = TestSuite::test_info_list(test_suite);
+            let range_2 = TestSuite::test_info_list(test_suite);
             for test_info in
                 rt::values(vector_TestInfo_ptr::begin(range_2).__i_, vector_TestInfo_ptr::end(range_2).__i_)
             {
-                let test_name: *const string = &raw const (*test_info).name_;
+                let test_name = &raw const (*test_info).name_;
                 // A test is disabled if test suite name or test name matches
                 // kDisableTestFilter.
-                let is_disabled: bool = UnitTestFilter::MatchesName(disable_test_filter, test_suite_name)
+                let is_disabled = UnitTestFilter::MatchesName(disable_test_filter, test_suite_name)
                     || UnitTestFilter::MatchesName(disable_test_filter, test_name);
                 (*test_info).is_disabled_ = is_disabled;
                 let matches_filter =
                     PositiveAndNegativeUnitTestFilter::MatchesTest(gtest_flag_filter, test_suite_name, test_name);
                 (*test_info).matches_filter_ = matches_filter;
-                let is_runnable: bool = (*FLAGS_gtest_also_run_disabled_tests.p() || !is_disabled) && matches_filter;
-                let is_in_another_shard: bool = shard_tests != Self::IGNORE_SHARDING_PROTOCOL
+                let is_runnable = (*FLAGS_gtest_also_run_disabled_tests.p() || !is_disabled) && matches_filter;
+                let is_in_another_shard = shard_tests != Self::IGNORE_SHARDING_PROTOCOL
                     && !ShouldRunTestOnShard(total_shards, shard_index, num_runnable_tests);
                 (*test_info).is_in_another_shard_ = is_in_another_shard;
-                let is_selected: bool = is_runnable && !is_in_another_shard;
+                let is_selected = is_runnable && !is_in_another_shard;
                 num_runnable_tests = num_runnable_tests.wrapping_add(is_runnable as i32);
                 num_selected_tests = num_selected_tests.wrapping_add(is_selected as i32);
                 (*test_info).should_run_ = is_selected;
@@ -10666,12 +10833,12 @@ impl UnitTestImpl {
             vector_TestSuite_ptr::begin_const(&raw const (*this).test_suites_).__i_,
             vector_TestSuite_ptr::end_const(&raw const (*this).test_suites_).__i_,
         ) {
-            let test_suite_name: *const string = &raw const (*test_suite).name_;
-            let range_2: *mut vector_TestInfo_ptr = TestSuite::test_info_list(test_suite);
+            let test_suite_name = &raw const (*test_suite).name_;
+            let range_2 = TestSuite::test_info_list(test_suite);
             for test_info in
                 rt::values(vector_TestInfo_ptr::begin(range_2).__i_, vector_TestInfo_ptr::end(range_2).__i_)
             {
-                let test_name: *const string = &raw const (*test_info).name_;
+                let test_name = &raw const (*test_info).name_;
                 if PositiveAndNegativeUnitTestFilter::MatchesTest(gtest_flag_filter, test_suite_name, test_name) {
                     return false;
                 }
@@ -10714,7 +10881,7 @@ impl UnitTestImpl {
             vector_TestSuite_ptr::begin(&raw mut (*this).test_suites_).__i_,
             vector_TestSuite_ptr::end(&raw mut (*this).test_suites_).__i_,
         ) {
-            let mut printed_test_suite_name: bool = false;
+            let mut printed_test_suite_name = false;
             let mut j: usize = 0;
             while j < vector_TestInfo_ptr::size(TestSuite::test_info_list(test_suite)) {
                 let test_info =
@@ -10764,7 +10931,7 @@ impl UnitTestImpl {
                     rt::temp!(t_2, XmlUnitTestResultPrinter);
                     XmlUnitTestResultPrinter::ctor(
                         t_2.p(),
-                        string::c_str({
+                        string::__Cr_c_str_const_e0295({
                             UnitTestOptions::GetAbsolutePathToOutputFile(t_3.p());
                             t_3.live()
                         }),
@@ -10781,7 +10948,7 @@ impl UnitTestImpl {
                     rt::temp!(t_4, JsonUnitTestResultPrinter);
                     JsonUnitTestResultPrinter::ctor(
                         t_4.p(),
-                        string::c_str({
+                        string::__Cr_c_str_const_e0295({
                             UnitTestOptions::GetAbsolutePathToOutputFile(t_5.p());
                             t_5.live()
                         }),
@@ -10798,7 +10965,7 @@ impl UnitTestImpl {
                 rt::fprintf(
                     fileout,
                     c"%s".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::__Cr_c_str_const_e0295({
                         StringStreamToString(t_6.p(), stream);
                         t_6.live()
                     })),
@@ -10928,7 +11095,7 @@ pub unsafe fn ParseFlagValue(str_: *const i8, flag_name: *const i8, def_optional
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
-                string::ctor_0(t_2.p(), c"--".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"--".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             c"gtest_".as_ptr(),
@@ -10936,12 +11103,12 @@ pub unsafe fn ParseFlagValue(str_: *const i8, flag_name: *const i8, def_optional
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut flag_str, t_1.live(), flag_name);
     }
     let _flag_str = rt::guard(&raw mut flag_str);
-    let flag_len = string::length(&raw const flag_str);
-    if strncmp(str_, string::c_str(&raw const flag_str), flag_len) != 0 {
+    let flag_len = string::__Cr_length_const_f9999(&raw const flag_str);
+    if strncmp(str_, string::__Cr_c_str_const_e0295(&raw const flag_str), flag_len) != 0 {
         return std::ptr::null::<i8>();
     }
     // Skips the flag name.
-    let flag_end: *const i8 = str_.add(flag_len);
+    let flag_end = str_.add(flag_len);
     // When def_optional is true, it's OK to not have a "=value" part.
     if def_optional && *flag_end.add(0) == 0 {
         return flag_end;
@@ -10995,10 +11162,7 @@ pub unsafe fn ParseFlag(str_: *const i8, flag_name: *const i8, value: *mut i32) 
         Message::ctor(t_1.p());
         ParseInt32(
             Message::op_shl_const_i8(
-                Message::testing_op_shl_i8_array_i8_array_ref_132_e1e74(
-                    t_1.live(),
-                    c"The value of flag --".as_ptr() as *const [i8; 21],
-                ),
+                Message::op_shl_i8_array_ref::<21>(t_1.live(), c"The value of flag --".as_ptr() as *const [i8; 21]),
                 flag_name,
             ),
             value_str,
@@ -11047,7 +11211,7 @@ pub unsafe fn HasGoogleTestFlagPrefix(mut str_: *const i8) -> bool {
 //   @D    changes to the default terminal text color.
 //
 pub unsafe fn PrintColorEncoded(mut str_: *const i8) {
-    let mut color: GTestColor = g_test_color::kDefault;
+    let mut color = g_test_color::kDefault;
     // Conceptually, we split the string into segments divided by escape
     // sequences.  Then we print one segment at a time.  At the end of
     // each iteration, the str pointer advances to the beginning of the
@@ -11063,8 +11227,8 @@ pub unsafe fn PrintColorEncoded(mut str_: *const i8) {
             ColoredPrintf(
                 color,
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
-                    string::ctor_const_i8_ptr_0(t_1.p(), str_, p, rt::zeroed!(allocator_i8));
+                rt::va!(string::__Cr_c_str_const_e0295({
+                    string::ctor_const_i8_ptr_0(t_1.p(), str_, p, rt::zeroed!(allocator<i8>));
                     t_1.live()
                 })),
             );
@@ -11243,7 +11407,7 @@ pub unsafe fn ParseGoogleTestFlag(arg: *const i8) -> bool {
 }
 
 pub unsafe fn LoadFlagsFromFile(path: *const string) {
-    let flagfile = FOpen(string::c_str(path), c"r".as_ptr());
+    let flagfile = FOpen(string::__Cr_c_str_const_e0295(path), c"r".as_ptr());
     if flagfile.is_null() {
         {
             rt::temp!(t_1, GTestLog);
@@ -11266,16 +11430,16 @@ pub unsafe fn LoadFlagsFromFile(path: *const string) {
     ReadEntireFile(contents, flagfile);
     let _contents = rt::guard(contents);
     FClose(flagfile);
-    let mut lines = vector_string::__Cr_new_5aa64();
+    let mut lines = vector_string::new();
     let _lines = rt::guard(&raw mut lines);
     SplitString(contents, b'\n' as i8, &raw mut lines);
     let mut i: usize = 0;
-    while i < vector_string::__Cr_size_const_b1cb9(&raw const lines) {
+    while i < vector_string::size(&raw const lines) {
         'next: {
-            if string::empty(vector_string::__Cr_op_index_usize_63c67(&raw mut lines, i)) {
+            if string::__Cr_empty_const_672c8(vector_string::op_index(&raw mut lines, i)) {
                 break 'next;
             }
-            if !ParseGoogleTestFlag(string::c_str(vector_string::__Cr_op_index_usize_63c67(&raw mut lines, i))) {
+            if !ParseGoogleTestFlag(string::__Cr_c_str_const_e0295(vector_string::op_index(&raw mut lines, i))) {
                 *g_help_flag.p() = true;
             }
         }
@@ -11305,8 +11469,8 @@ pub unsafe fn ParseGoogleTestFlagsOnlyImpl_i8(argc: *mut i32, argv: *mut *mut i8
             let mut arg_string = rt::room!(string);
             StreamableToString_i8_ptr(&raw mut arg_string, argv.offset(i as isize));
             let _arg_string = rt::guard(&raw mut arg_string);
-            let arg = string::c_str(&raw const arg_string);
-            let mut remove_flag: bool = false;
+            let arg = string::__Cr_c_str_const_e0295(&raw const arg_string);
+            let mut remove_flag = false;
             if ParseGoogleTestFlag(arg) {
                 remove_flag = true;
             } else if ParseFlagFileFlag(arg) {
@@ -11320,7 +11484,7 @@ pub unsafe fn ParseGoogleTestFlagsOnlyImpl_i8(argc: *mut i32, argv: *mut *mut i8
             }
             if remove_flag {
                 // Shift the remainder of the argv list left by one.
-                let mut j: i32 = i.wrapping_add(1);
+                let mut j = i.wrapping_add(1);
                 while j < *argc {
                     *argv.offset(j.wrapping_sub(1) as isize) = *argv.offset(j as isize);
                     j = j.wrapping_add(1);
@@ -11351,8 +11515,8 @@ pub unsafe fn ParseGoogleTestFlagsOnlyImpl_i32(argc: *mut i32, argv: *mut *mut i
             let mut arg_string = rt::room!(string);
             StreamableToString_i32_ptr(&raw mut arg_string, argv.offset(i as isize));
             let _arg_string = rt::guard(&raw mut arg_string);
-            let arg = string::c_str(&raw const arg_string);
-            let mut remove_flag: bool = false;
+            let arg = string::__Cr_c_str_const_e0295(&raw const arg_string);
+            let mut remove_flag = false;
             if ParseGoogleTestFlag(arg) {
                 remove_flag = true;
             } else if ParseFlagFileFlag(arg) {
@@ -11366,7 +11530,7 @@ pub unsafe fn ParseGoogleTestFlagsOnlyImpl_i32(argc: *mut i32, argv: *mut *mut i
             }
             if remove_flag {
                 // Shift the remainder of the argv list left by one.
-                let mut j: i32 = i.wrapping_add(1);
+                let mut j = i.wrapping_add(1);
                 while j < *argc {
                     *argv.offset(j.wrapping_sub(1) as isize) = *argv.offset(j as isize);
                     j = j.wrapping_add(1);
@@ -11478,7 +11642,7 @@ pub unsafe fn InitGoogleTest() {
     let mut argc: i32 = 1;
     let arg0: *const i8 = c"dummy".as_ptr();
     let mut argv0 = arg0 as *mut i8;
-    let argv: *mut *mut i8 = &raw mut argv0;
+    let argv = &raw mut argv0;
     InitGoogleTestImpl_i8(&raw mut argc, argv);
 }
 
@@ -11488,7 +11652,7 @@ pub unsafe fn InitGoogleTest() {
 // environment variable value.
 pub unsafe fn GetDirFromEnv(
     ret: *mut string,
-    environment_variables: initializer_list_const_i8_ptr,
+    environment_variables: initializer_list<*const i8>,
     fallback: *const i8,
     separator: i8,
 ) {
@@ -11498,22 +11662,22 @@ pub unsafe fn GetDirFromEnv(
             if *value.add(rt::strlen(value).wrapping_sub(1)) != separator {
                 {
                     rt::temp!(t_1, string);
-                    string::ctor_0(t_1.p(), value, rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), value, rt::zeroed!(allocator<i8>));
                     string::__Cr_ctor_string_ref_366d5(ret, string::append_usize_i8(t_1.live(), 1, separator));
                 }
                 return;
             }
-            string::ctor_0(ret, value, rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, value, rt::zeroed!(allocator<i8>));
             return;
         }
     }
-    string::ctor_0(ret, fallback, rt::zeroed!(allocator_i8));
+    string::ctor_0(ret, fallback, rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn TempDir(ret: *mut string) {
     GetDirFromEnv(
         ret,
-        initializer_list_const_i8_ptr {
+        initializer_list::<*const i8> {
             __begin_: &[c"TEST_TMPDIR".as_ptr(), c"TMPDIR".as_ptr()] as *const [*const i8; 2] as *const *const i8,
             __size_: 2,
         },
@@ -11531,7 +11695,7 @@ pub unsafe fn GetCurrentExecutableDirectory(ret: *mut string) {
         rt::temp!(t_1, string);
         string::__Cr_ctor_string_ref_366d5(
             t_1.p(),
-            vector_string::__Cr_op_index_usize_63c67(
+            vector_string::op_index(
                 {
                     GetArgvs(t_2.p());
                     t_2.live()
@@ -11554,11 +11718,11 @@ pub unsafe fn SrcDir(ret: *mut string) {
         rt::temp!(t_1, string);
         GetDirFromEnv(
             ret,
-            initializer_list_const_i8_ptr {
+            initializer_list::<*const i8> {
                 __begin_: &[c"TEST_SRCDIR".as_ptr()] as *const [*const i8; 1] as *const *const i8,
                 __size_: 1,
             },
-            string::c_str({
+            string::__Cr_c_str_const_e0295({
                 GetCurrentExecutableDirectory(t_1.p());
                 t_1.live()
             }),

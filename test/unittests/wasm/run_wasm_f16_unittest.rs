@@ -8,20 +8,42 @@ use crate::lib::__math::abs::abs;
 use crate::lib::__math::fma::fma;
 use crate::lib::__math::roots::sqrt;
 use crate::lib::__math::traits::isnan;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_025a_7025a, __Cr_unique_ptr_22e4_c22e4, __Cr_unique_ptr_2dfb_e2dfb, __Cr_unique_ptr_372e_7372e,
+    __Cr_unique_ptr_37d2_637d2, __Cr_unique_ptr_4357_d4357, __Cr_unique_ptr_5da8_35da8, __Cr_unique_ptr_6d0b_e6d0b,
+    __Cr_unique_ptr_89f1_e89f1, __Cr_unique_ptr_8dbc_e8dbc, __Cr_unique_ptr_90c4_190c4, __Cr_unique_ptr_9293_39293,
+    __Cr_unique_ptr_a96e_6a96e, make_unique_T_712, unique_ptr_049d, unique_ptr_0ada, unique_ptr_11ed, unique_ptr_13c7,
+    unique_ptr_1400, unique_ptr_1523, unique_ptr_154f, unique_ptr_157e, unique_ptr_1b3b, unique_ptr_1c87,
+    unique_ptr_1d62, unique_ptr_1e62, unique_ptr_1ec4, unique_ptr_2818, unique_ptr_281b, unique_ptr_2c3e,
+    unique_ptr_2d1f, unique_ptr_3a2d, unique_ptr_3c15, unique_ptr_3cab, unique_ptr_3d1f, unique_ptr_416d,
+    unique_ptr_422c, unique_ptr_445f, unique_ptr_4591, unique_ptr_4663, unique_ptr_49dd, unique_ptr_5060,
+    unique_ptr_5592, unique_ptr_5786, unique_ptr_60f9, unique_ptr_60fb, unique_ptr_613c, unique_ptr_6255,
+    unique_ptr_6484, unique_ptr_64be, unique_ptr_6cb7, unique_ptr_75cc, unique_ptr_77af, unique_ptr_7bf0,
+    unique_ptr_7eb6, unique_ptr_7ec5, unique_ptr_8046, unique_ptr_8500, unique_ptr_8585, unique_ptr_8649,
+    unique_ptr_8740, unique_ptr_89fa, unique_ptr_8a5a, unique_ptr_8ad0, unique_ptr_8f90, unique_ptr_903c,
+    unique_ptr_90eb, unique_ptr_9574, unique_ptr_9667, unique_ptr_9806, unique_ptr_999b, unique_ptr_9d42,
+    unique_ptr_9de1, unique_ptr_a480, unique_ptr_a69a, unique_ptr_b0a0, unique_ptr_b16f, unique_ptr_b957,
+    unique_ptr_be03, unique_ptr_c15e, unique_ptr_c316, unique_ptr_c557, unique_ptr_d1e1, unique_ptr_d21b,
+    unique_ptr_d291, unique_ptr_d828, unique_ptr_d9e1, unique_ptr_e664, unique_ptr_e7ae, unique_ptr_e972,
+    unique_ptr_f1b5, unique_ptr_f6d7, unique_ptr_f799, unique_ptr_f889, unique_ptr_fabb, unique_ptr_fc1a,
+    unique_ptr_fd08, unique_ptr_fd1e,
+};
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{
+    V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_eb435, base_CmpEQImpl_i32_T_443_fb101,
+};
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
+use crate::src::base::vector::{base_ArrayVector_T_243_ac2ff, base_Vector_d161b};
 use crate::src::codegen::cpu_features::{CpuFeatures, F16C};
 use crate::src::codegen::x64::assembler_x64::UseAvx10_1;
 use crate::src::common::globals::{kMaxInt16, kMaxUInt16, kMinInt16};
 use crate::src::common::simd128::Simd128;
-use crate::src::copies::base::logging::{CmpEQImpl_i32_u16, CmpEQImpl_u16_u16};
-use crate::src::copies::base::macros::{bit_cast_i32_f32, bit_cast_u32_f32};
 use crate::src::copies::base::overflowing_math::Divide_f32;
-use crate::src::copies::lib::array::array_f32_4;
-use crate::src::copies::lib::initializer_list::{initializer_list_bool, initializer_list_const_u8, initializer_list_i32};
-use crate::src::flags::flags::{FlagValue_bool, v8_flags};
+use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::src::numbers::conversions::DoubleToFloat16;
 use crate::src::utils::utils::{JSMax_f32, JSMin_f32};
 use crate::src::wasm::value_type::{kWasmF32, kWasmS128};
@@ -41,72 +63,25 @@ use crate::test_::common::copies::src::base::logging::CmpEQImpl_f32_f32;
 use crate::test_::common::value_helper::ValueHelper;
 use crate::test_::common::wasm::wasm_macro_gen::ExtractPrefixedOpcodeBytes;
 use crate::test_::common::wasm::wasm_run_utils::{
-    TestExecutionTier, TestingModuleBuilder, WasmRunnerBase, test_execution_tier,
+    CommonWasmRunner_i32_f32_f32_f32, TestExecutionTier, TestingModuleBuilder, WasmRunnerBase, test_execution_tier,
+    wasm_CommonWasmRunner_43501, wasm_CommonWasmRunner_ed68f,
 };
-use crate::test_::shared::copies::test_::common::wasm::wasm_run_utils::CommonWasmRunner_i32;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_0a69_712_00a69, __Cr_make_unique_1000_712_a1000, __Cr_make_unique_1ec3_712_61ec3,
-    __Cr_make_unique_4900_712_64900, __Cr_make_unique_72ab_712_e72ab, __Cr_make_unique_8c04_712_08c04,
-    __Cr_make_unique_9484_712_09484, __Cr_make_unique_c4b9_712_8c4b9, __Cr_make_unique_ce38_712_7ce38,
-    __Cr_make_unique_ce38_712_bce38, __Cr_make_unique_de05_712_6de05, __Cr_make_unique_f053_712_1f053,
-    __Cr_make_unique_f081_712_ff081, __Cr_make_unique_f73f_712_8f73f, __Cr_unique_ptr_025a_7025a,
-    __Cr_unique_ptr_22e4_c22e4, __Cr_unique_ptr_2dfb_e2dfb, __Cr_unique_ptr_372e_7372e, __Cr_unique_ptr_37d2_637d2,
-    __Cr_unique_ptr_4357_d4357, __Cr_unique_ptr_5da8_35da8, __Cr_unique_ptr_6d0b_e6d0b, __Cr_unique_ptr_89f1_e89f1,
-    __Cr_unique_ptr_8dbc_e8dbc, __Cr_unique_ptr_90c4_190c4, __Cr_unique_ptr_9293_39293, __Cr_unique_ptr_a96e_6a96e,
-    make_unique_01c4, make_unique_0618, make_unique_071f, make_unique_07dc, make_unique_0803, make_unique_098f,
-    make_unique_0b30, make_unique_10f9, make_unique_11bd, make_unique_1762, make_unique_1a2f, make_unique_1c5f,
-    make_unique_1ec9, make_unique_209e, make_unique_2206, make_unique_2334, make_unique_2a60, make_unique_2c57,
-    make_unique_3190, make_unique_33e7, make_unique_35b7, make_unique_3add, make_unique_3aef, make_unique_3af4,
-    make_unique_3af9, make_unique_4c3a, make_unique_5009, make_unique_5197, make_unique_51a3, make_unique_5f5e,
-    make_unique_6449, make_unique_6c23, make_unique_6c56, make_unique_701c, make_unique_71db, make_unique_7458,
-    make_unique_745f, make_unique_7487, make_unique_77bd, make_unique_7e27, make_unique_819e, make_unique_8389,
-    make_unique_852e, make_unique_89df, make_unique_8b29, make_unique_8bd2, make_unique_8f98, make_unique_90cf,
-    make_unique_94a5, make_unique_96d2, make_unique_9e13, make_unique_a0df, make_unique_a139, make_unique_a2a4,
-    make_unique_a3c6, make_unique_a424, make_unique_a496, make_unique_a560, make_unique_a566, make_unique_a746,
-    make_unique_a9a3, make_unique_ab4f, make_unique_abaf, make_unique_ac19, make_unique_ac33, make_unique_ace7,
-    make_unique_b3dd, make_unique_b654, make_unique_bee8, make_unique_c5cc, make_unique_c73d, make_unique_c809,
-    make_unique_c96d, make_unique_c9da, make_unique_d77c, make_unique_d9cc, make_unique_da85, make_unique_df95,
-    make_unique_e9c3, make_unique_ed2e, make_unique_f0fa, make_unique_f722, make_unique_ff01, unique_ptr_049d,
-    unique_ptr_0ada, unique_ptr_11ed, unique_ptr_13c7, unique_ptr_1400, unique_ptr_1523, unique_ptr_154f,
-    unique_ptr_157e, unique_ptr_1b3b, unique_ptr_1c87, unique_ptr_1d62, unique_ptr_1e62, unique_ptr_1ec4,
-    unique_ptr_2818, unique_ptr_281b, unique_ptr_2c3e, unique_ptr_2d1f, unique_ptr_3a2d, unique_ptr_3c15,
-    unique_ptr_3cab, unique_ptr_3d1f, unique_ptr_416d, unique_ptr_422c, unique_ptr_445f, unique_ptr_4591,
-    unique_ptr_4663, unique_ptr_49dd, unique_ptr_5060, unique_ptr_5592, unique_ptr_5786, unique_ptr_60f9,
-    unique_ptr_60fb, unique_ptr_613c, unique_ptr_6255, unique_ptr_6484, unique_ptr_64be, unique_ptr_6cb7,
-    unique_ptr_75cc, unique_ptr_77af, unique_ptr_7bf0, unique_ptr_7eb6, unique_ptr_7ec5, unique_ptr_8046,
-    unique_ptr_8500, unique_ptr_8585, unique_ptr_8649, unique_ptr_8740, unique_ptr_89fa, unique_ptr_8a5a,
-    unique_ptr_8ad0, unique_ptr_8f90, unique_ptr_903c, unique_ptr_90eb, unique_ptr_9574, unique_ptr_9667,
-    unique_ptr_9806, unique_ptr_999b, unique_ptr_9d42, unique_ptr_9de1, unique_ptr_a480, unique_ptr_a69a,
-    unique_ptr_b0a0, unique_ptr_b16f, unique_ptr_b957, unique_ptr_be03, unique_ptr_c15e, unique_ptr_c316,
-    unique_ptr_c557, unique_ptr_d1e1, unique_ptr_d21b, unique_ptr_d291, unique_ptr_d828, unique_ptr_d9e1,
-    unique_ptr_e664, unique_ptr_e7ae, unique_ptr_e972, unique_ptr_f1b5, unique_ptr_f6d7, unique_ptr_f799,
-    unique_ptr_f889, unique_ptr_fabb, unique_ptr_fc1a, unique_ptr_fd08, unique_ptr_fd1e,
-};
-use crate::test_::unittests::copies::lib::array::array_i16_8;
 use crate::test_::unittests::copies::src::base::bits::Unsigned_i16;
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_f32_i32, CmpEQImpl_i16_i16, CmpEQImpl_u16_i16};
-use crate::test_::unittests::copies::src::base::vector::{ArrayVector_FMOperation_5, Vector_const_FMOperation};
-use crate::test_::unittests::copies::test_::common::wasm::wasm_run_utils::{
-    CommonWasmRunner_f32, CommonWasmRunner_i32_f32, CommonWasmRunner_i32_f32_f32_f32, CommonWasmRunner_i32_f64,
-    CommonWasmRunner_i32_i32,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmExecutionTestBase, SuiteApiResolver_WasmExecutionTestBase,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmExecutionTestBase;
 use crate::test_::unittests::wasm::wasm_runner::{
-    WasmExecutionTestBase, WasmRunner_f32, WasmRunner_i32, WasmRunner_i32_f32, WasmRunner_i32_f32_f32_f32,
-    WasmRunner_i32_f64, WasmRunner_i32_i32,
+    WasmExecutionTestBase, WasmRunner_i32_f32_f32_f32, wasm_WasmRunner_2f23b, wasm_WasmRunner_97b6d,
 };
 use crate::test_::unittests::wasm::wasm_simd_utils::{
     CheckFloat16LaneResult, CheckFloat16LaneResult_f32, CheckFloatResult, IsCanonical_u16, Maximum_f32, Minimum_f32,
-    PlatformCanRepresent_f32, RunF16x8BinOpTest, RunF16x8CompareOpTest, RunF16x8UnOpTest,
+    PlatformCanRepresent, RunF16x8BinOpTest, RunF16x8CompareOpTest, RunF16x8UnOpTest,
 };
 use crate::third_party::fp16::src::include::fp16::fp16::{fp16_ieee_from_fp32_value, fp16_ieee_to_fp32_value};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -164,7 +139,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16Load_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_422c);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16Load".as_ptr(),
@@ -177,7 +152,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16Load_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -186,16 +161,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16Load_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 24,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 24,
             ),
             unique_ptr_422c::release({
-                *t_4.p() = __Cr_make_unique_1000_712_a1000();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16Load_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16Load_Test>::internal_new_31b24(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -261,7 +238,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16Load_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8585);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16Load".as_ptr(),
@@ -274,7 +251,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16Load_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -283,16 +260,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16Load_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 24,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 24,
             ),
             unique_ptr_8585::release({
-                *t_4.p() = __Cr_make_unique_ce38_712_bce38();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16Load_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16Load_Test>::internal_new_dae87(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -305,18 +284,18 @@ impl RunWasmF16Test_RunWasmTurbofan_F16Load_Test {
 }
 
 pub unsafe fn RunWasm_F16Load(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(r, WasmRunner_f32);
-    WasmRunner_f32::ctor(r, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(r, wasm_WasmRunner_2f23b<f32>);
+    wasm_WasmRunner_2f23b::<f32>::wasm_ctor_TestExecutionTier_91_89529(r, execution_tier);
     let _r = rt::guard(r);
-    let memory = TestingModuleBuilder::AddMemoryElems_u16(
+    let memory = TestingModuleBuilder::AddMemoryElems::<u16>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         4,
         address_type::kI32,
     );
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
                 (4i32 & ((1 << 7) - 1)) as u8,
@@ -328,12 +307,15 @@ pub unsafe fn RunWasm_F16Load(execution_tier: TestExecutionTier) {
             __size_: 6,
         },
     );
-    TestingModuleBuilder::WriteMemory_u16(
+    TestingModuleBuilder::WriteMemory::<u16>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         memory.add(2),
         fp16_ieee_from_fp32_value(2.75f64 as f32),
     );
-    let _cmp = CmpEQImpl_f32_f32(2.75, CommonWasmRunner_f32::Call(r as *mut CommonWasmRunner_f32));
+    let _cmp = CmpEQImpl_f32_f32(
+        2.75,
+        wasm_CommonWasmRunner_43501::<f32>::wasm_Call_6b94f(r as *mut wasm_CommonWasmRunner_43501<f32>),
+    );
     rt::check!(_cmp, V8_Fatal, c"2.75f == r.Call()");
 }
 
@@ -391,7 +373,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16Store_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b16f);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16Store".as_ptr(),
@@ -404,7 +386,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16Store_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -413,16 +395,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16Store_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 33,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 33,
             ),
             unique_ptr_b16f::release({
-                *t_4.p() = make_unique_c9da();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16Store_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16Store_Test>::internal_new_ef796(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -488,7 +472,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16Store_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6cb7);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16Store".as_ptr(),
@@ -501,7 +485,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16Store_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -510,16 +494,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16Store_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 33,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 33,
             ),
             unique_ptr_6cb7::release({
-                *t_4.p() = make_unique_2c57();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16Store_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16Store_Test>::internal_new_cd1d8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -532,26 +518,26 @@ impl RunWasmF16Test_RunWasmTurbofan_F16Store_Test {
 }
 
 pub unsafe fn RunWasm_F16Store(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(r, WasmRunner_i32);
-    WasmRunner_i32::ctor(r, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(r, wasm_WasmRunner_2f23b<i32>);
+    wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(r, execution_tier);
     let _r = rt::guard(r);
-    let memory = TestingModuleBuilder::AddMemoryElems_u16(
+    let memory = TestingModuleBuilder::AddMemoryElems::<u16>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         4,
         address_type::kI32,
     );
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
                 (4i32 & ((1 << 7) - 1)) as u8,
                 kExprF32Const as u8,
-                bit_cast_i32_f32(&(2.75f64 as f32)) as u8,
-                (bit_cast_u32_f32(&(2.75f64 as f32)) >> 8) as u8,
-                (bit_cast_u32_f32(&(2.75f64 as f32)) >> 16) as u8,
-                (bit_cast_u32_f32(&(2.75f64 as f32)) >> 24) as u8,
+                base_bit_cast_T_144_2b5b3::<f32, i32>(&(2.75f64 as f32)) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&(2.75f64 as f32)) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&(2.75f64 as f32)) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&(2.75f64 as f32)) >> 24) as u8,
                 kNumericPrefix as u8,
                 kExprF32StoreMemF16 as u8,
                 0,
@@ -562,9 +548,9 @@ pub unsafe fn RunWasm_F16Store(execution_tier: TestExecutionTier) {
             __size_: 13,
         },
     );
-    CommonWasmRunner_i32::Call(r as *mut CommonWasmRunner_i32);
-    let _cmp = CmpEQImpl_u16_u16(
-        TestingModuleBuilder::ReadMemory_u16(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(2)),
+    wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(r as *mut wasm_CommonWasmRunner_43501<i32>);
+    let _cmp = base_CmpEQImpl_T_T_424_eb435(
+        TestingModuleBuilder::ReadMemory::<u16>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(2)),
         fp16_ieee_from_fp32_value(2.75f64 as f32),
     );
     rt::check!(_cmp, V8_Fatal, c"r.builder().ReadMemory(&memory[2]) == fp16_ieee_from_fp32_value(2.75)");
@@ -624,7 +610,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Splat_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d1f);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Splat".as_ptr(),
@@ -637,7 +623,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Splat_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -646,16 +632,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Splat_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 42,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 42,
             ),
             unique_ptr_2d1f::release({
-                *t_4.p() = make_unique_c73d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Splat_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Splat_Test>::internal_new_74bb0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -722,7 +710,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Splat_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_37d2_637d2);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Splat".as_ptr(),
@@ -735,7 +723,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Splat_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -744,16 +732,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Splat_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 42,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 42,
             ),
             __Cr_unique_ptr_37d2_637d2::release({
-                *t_4.p() = __Cr_make_unique_1ec3_712_61ec3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Splat_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Splat_Test>::internal_new_e358d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -766,9 +756,9 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8Splat_Test {
 }
 
 pub unsafe fn RunWasm_F16x8Splat(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(r, WasmRunner_i32_f32);
-    WasmRunner_i32_f32::ctor(r, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(r, wasm_WasmRunner_97b6d<i32, f32>);
+    wasm_WasmRunner_97b6d::<i32, f32>::wasm_ctor_TestExecutionTier_91_e7d5e(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold output vector.
     let g =
@@ -776,7 +766,7 @@ pub unsafe fn RunWasm_F16x8Splat(execution_tier: TestExecutionTier) {
     let param1: u8 = 0;
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprLocalGet as u8,
                 param1,
@@ -793,12 +783,16 @@ pub unsafe fn RunWasm_F16x8Splat(execution_tier: TestExecutionTier) {
     );
     let range_1 = ValueHelper::float32_vector();
     for x in rt::values(range_1.begin(), range_1.end()) {
-        CommonWasmRunner_i32_f32::Call(r as *mut CommonWasmRunner_i32_f32, x);
+        wasm_CommonWasmRunner_ed68f::<i32, f32>::wasm_Call_f32_e05ee(
+            r as *mut wasm_CommonWasmRunner_ed68f<i32, f32>,
+            x,
+        );
         let expected = fp16_ieee_from_fp32_value(x);
         let actual =
             WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g));
         for i in 0..8i32 {
-            let actual_lane = *array_i16_8::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
+            let actual_lane =
+                *__Cr_array_b7f31::<i16, 8>::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
             if isnan(x) {
                 rt::check!(
                     crate::test_::unittests::wasm::wasm_simd_utils::isnan(actual_lane),
@@ -806,7 +800,7 @@ pub unsafe fn RunWasm_F16x8Splat(execution_tier: TestExecutionTier) {
                     c"isnan(actual_lane)"
                 );
             } else {
-                let _cmp = CmpEQImpl_u16_u16(actual_lane, expected);
+                let _cmp = base_CmpEQImpl_T_T_424_eb435(actual_lane, expected);
                 rt::check!(_cmp, V8_Fatal, c"actual_lane == expected");
             }
         }
@@ -868,7 +862,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ReplaceLane_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1523);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8ReplaceLane".as_ptr(),
@@ -881,7 +875,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ReplaceLane_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -890,16 +884,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ReplaceLane_Test_test_inf
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 66,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 66,
             ),
             unique_ptr_1523::release({
-                *t_4.p() = make_unique_da85();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8ReplaceLane_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8ReplaceLane_Test>::internal_new_1900b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -967,7 +963,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ReplaceLane_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4663);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8ReplaceLane".as_ptr(),
@@ -980,7 +976,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ReplaceLane_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -989,16 +985,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ReplaceLane_Test_test_in
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 66,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 66,
             ),
             unique_ptr_4663::release({
-                *t_4.p() = make_unique_819e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8ReplaceLane_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8ReplaceLane_Test>::internal_new_d6b3c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1011,9 +1009,9 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8ReplaceLane_Test {
 }
 
 pub unsafe fn RunWasm_F16x8ReplaceLane(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(r, WasmRunner_i32);
-    WasmRunner_i32::ctor(r, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(r, wasm_WasmRunner_2f23b<i32>);
+    wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(r, execution_tier);
     let _r = rt::guard(r);
     // Set up a global to hold output vector.
     let g =
@@ -1021,84 +1019,84 @@ pub unsafe fn RunWasm_F16x8ReplaceLane(execution_tier: TestExecutionTier) {
     // Build function to replace each lane with its (FP) index.
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprF32Const as u8,
-                bit_cast_i32_f32(&3.14159) as u8,
-                (bit_cast_u32_f32(&3.14159) >> 8) as u8,
-                (bit_cast_u32_f32(&3.14159) >> 16) as u8,
-                (bit_cast_u32_f32(&3.14159) >> 24) as u8,
+                base_bit_cast_T_144_2b5b3::<f32, i32>(&3.14159) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&3.14159) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&3.14159) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&3.14159) >> 24) as u8,
                 kSimdPrefix as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprF32Const as u8,
-                bit_cast_i32_f32(&0.0) as u8,
-                (bit_cast_u32_f32(&0.0) >> 8) as u8,
-                (bit_cast_u32_f32(&0.0) >> 16) as u8,
-                (bit_cast_u32_f32(&0.0) >> 24) as u8,
+                base_bit_cast_T_144_2b5b3::<f32, i32>(&0.0) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&0.0) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&0.0) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&0.0) >> 24) as u8,
                 kSimdPrefix as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 >> 7) & ((1 << 7) - 1)) as u8,
                 0u8,
                 kExprF32Const as u8,
-                bit_cast_i32_f32(&1.0) as u8,
-                (bit_cast_u32_f32(&1.0) >> 8) as u8,
-                (bit_cast_u32_f32(&1.0) >> 16) as u8,
-                (bit_cast_u32_f32(&1.0) >> 24) as u8,
+                base_bit_cast_T_144_2b5b3::<f32, i32>(&1.0) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&1.0) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&1.0) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&1.0) >> 24) as u8,
                 kSimdPrefix as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 >> 7) & ((1 << 7) - 1)) as u8,
                 1u8,
                 kExprF32Const as u8,
-                bit_cast_i32_f32(&2.0) as u8,
-                (bit_cast_u32_f32(&2.0) >> 8) as u8,
-                (bit_cast_u32_f32(&2.0) >> 16) as u8,
-                (bit_cast_u32_f32(&2.0) >> 24) as u8,
+                base_bit_cast_T_144_2b5b3::<f32, i32>(&2.0) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&2.0) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&2.0) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&2.0) >> 24) as u8,
                 kSimdPrefix as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 >> 7) & ((1 << 7) - 1)) as u8,
                 2u8,
                 kExprF32Const as u8,
-                bit_cast_i32_f32(&3.0) as u8,
-                (bit_cast_u32_f32(&3.0) >> 8) as u8,
-                (bit_cast_u32_f32(&3.0) >> 16) as u8,
-                (bit_cast_u32_f32(&3.0) >> 24) as u8,
+                base_bit_cast_T_144_2b5b3::<f32, i32>(&3.0) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&3.0) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&3.0) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&3.0) >> 24) as u8,
                 kSimdPrefix as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 >> 7) & ((1 << 7) - 1)) as u8,
                 3u8,
                 kExprF32Const as u8,
-                bit_cast_i32_f32(&4.0) as u8,
-                (bit_cast_u32_f32(&4.0) >> 8) as u8,
-                (bit_cast_u32_f32(&4.0) >> 16) as u8,
-                (bit_cast_u32_f32(&4.0) >> 24) as u8,
+                base_bit_cast_T_144_2b5b3::<f32, i32>(&4.0) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&4.0) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&4.0) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&4.0) >> 24) as u8,
                 kSimdPrefix as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 >> 7) & ((1 << 7) - 1)) as u8,
                 4u8,
                 kExprF32Const as u8,
-                bit_cast_i32_f32(&5.0) as u8,
-                (bit_cast_u32_f32(&5.0) >> 8) as u8,
-                (bit_cast_u32_f32(&5.0) >> 16) as u8,
-                (bit_cast_u32_f32(&5.0) >> 24) as u8,
+                base_bit_cast_T_144_2b5b3::<f32, i32>(&5.0) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&5.0) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&5.0) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&5.0) >> 24) as u8,
                 kSimdPrefix as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 >> 7) & ((1 << 7) - 1)) as u8,
                 5u8,
                 kExprF32Const as u8,
-                bit_cast_i32_f32(&6.0) as u8,
-                (bit_cast_u32_f32(&6.0) >> 8) as u8,
-                (bit_cast_u32_f32(&6.0) >> 16) as u8,
-                (bit_cast_u32_f32(&6.0) >> 24) as u8,
+                base_bit_cast_T_144_2b5b3::<f32, i32>(&6.0) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&6.0) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&6.0) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&6.0) >> 24) as u8,
                 kSimdPrefix as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 >> 7) & ((1 << 7) - 1)) as u8,
                 6u8,
                 kExprF32Const as u8,
-                bit_cast_i32_f32(&7.0) as u8,
-                (bit_cast_u32_f32(&7.0) >> 8) as u8,
-                (bit_cast_u32_f32(&7.0) >> 16) as u8,
-                (bit_cast_u32_f32(&7.0) >> 24) as u8,
+                base_bit_cast_T_144_2b5b3::<f32, i32>(&7.0) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&7.0) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&7.0) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&7.0) >> 24) as u8,
                 kSimdPrefix as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprF16x8ReplaceLane) as i32 >> 7) & ((1 << 7) - 1)) as u8,
@@ -1111,13 +1109,13 @@ pub unsafe fn RunWasm_F16x8ReplaceLane(execution_tier: TestExecutionTier) {
             __size_: 84,
         },
     );
-    CommonWasmRunner_i32::Call(r as *mut CommonWasmRunner_i32);
+    wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(r as *mut wasm_CommonWasmRunner_43501<i32>);
     let actual =
         WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g));
     for i in 0..8i32 {
         let _cmp = CmpEQImpl_u16_i16(
             fp16_ieee_from_fp32_value(i as f32),
-            *array_i16_8::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize),
+            *__Cr_array_b7f31::<i16, 8>::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize),
         );
         rt::check!(_cmp, V8_Fatal, c"fp16_ieee_from_fp32_value(static_cast<float>(i)) == actual.to_i16x8()[i]");
     }
@@ -1178,7 +1176,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ExtractLane_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f1b5);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8ExtractLane".as_ptr(),
@@ -1191,7 +1189,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ExtractLane_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1200,16 +1198,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ExtractLane_Test_test_inf
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 109,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 109,
             ),
             unique_ptr_f1b5::release({
-                *t_4.p() = make_unique_3190();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8ExtractLane_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8ExtractLane_Test>::internal_new_19288(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1277,7 +1277,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ExtractLane_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9806);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8ExtractLane".as_ptr(),
@@ -1290,7 +1290,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ExtractLane_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1299,16 +1299,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ExtractLane_Test_test_in
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 109,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 109,
             ),
             unique_ptr_9806::release({
-                *t_4.p() = make_unique_2334();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8ExtractLane_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8ExtractLane_Test>::internal_new_bb0f6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1321,16 +1323,16 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8ExtractLane_Test {
 }
 
 pub unsafe fn RunWasm_F16x8ExtractLane(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(r, WasmRunner_i32);
-    WasmRunner_i32::ctor(r, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(r, wasm_WasmRunner_2f23b<i32>);
+    wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(r, execution_tier);
     let _r = rt::guard(r);
     let g =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     rt::local!(globals, [*const WasmGlobal; 8]);
-    rt::local!(g_val, array_i16_8);
+    rt::local!(g_val, __Cr_array_b7f31<i16, 8>);
     for i in 0..8i32 {
-        *array_i16_8::op_index(g_val, i as usize) = fp16_ieee_from_fp32_value(i as f32) as i16;
+        *__Cr_array_b7f31::<i16, 8>::op_index(g_val, i as usize) = fp16_ieee_from_fp32_value(i as f32) as i16;
         *(globals as *mut *const WasmGlobal).offset(i as isize) =
             TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmF32.to_ValueType());
     }
@@ -1341,7 +1343,7 @@ pub unsafe fn RunWasm_F16x8ExtractLane(execution_tier: TestExecutionTier) {
     });
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprGlobalGet as u8,
                 0u8,
@@ -1413,7 +1415,7 @@ pub unsafe fn RunWasm_F16x8ExtractLane(execution_tier: TestExecutionTier) {
             __size_: 66,
         },
     );
-    CommonWasmRunner_i32::Call(r as *mut CommonWasmRunner_i32);
+    wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(r as *mut wasm_CommonWasmRunner_43501<i32>);
     for i in 0..8i32 {
         let _cmp = CmpEQImpl_f32_i32(
             WasmValue::to_f32(&TestingModuleBuilder::ReadGlobal(
@@ -1492,7 +1494,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Abs_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c316);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Abs".as_ptr(),
@@ -1505,7 +1507,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Abs_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1514,16 +1516,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Abs_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
             unique_ptr_c316::release({
-                *t_4.p() = make_unique_a139();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Abs_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Abs_Test>::internal_new_d4f72(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1589,7 +1593,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ceil_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d1e1);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Ceil".as_ptr(),
@@ -1602,7 +1606,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ceil_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1611,16 +1615,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ceil_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
             unique_ptr_d1e1::release({
-                *t_4.p() = make_unique_701c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Ceil_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Ceil_Test>::internal_new_0f4c4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1686,7 +1692,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Floor_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8dbc_e8dbc);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Floor".as_ptr(),
@@ -1699,7 +1705,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Floor_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1708,16 +1714,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Floor_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
             __Cr_unique_ptr_8dbc_e8dbc::release({
-                *t_4.p() = make_unique_a9a3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Floor_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Floor_Test>::internal_new_7bf28(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1784,7 +1792,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8NearestInt_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3cab);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8NearestInt".as_ptr(),
@@ -1797,7 +1805,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8NearestInt_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1806,16 +1814,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8NearestInt_Test_test_info
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
             unique_ptr_3cab::release({
-                *t_4.p() = make_unique_ac33();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8NearestInt_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8NearestInt_Test>::internal_new_37b23(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1881,7 +1891,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Neg_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_157e);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Neg".as_ptr(),
@@ -1894,7 +1904,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Neg_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1903,16 +1913,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Neg_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
             unique_ptr_157e::release({
-                *t_4.p() = make_unique_852e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Neg_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Neg_Test>::internal_new_93247(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1978,7 +1990,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Sqrt_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ada);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Sqrt".as_ptr(),
@@ -1991,7 +2003,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Sqrt_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2000,16 +2012,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Sqrt_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
             unique_ptr_0ada::release({
-                *t_4.p() = make_unique_e9c3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Sqrt_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Sqrt_Test>::internal_new_a96e1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2075,7 +2089,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Trunc_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fabb);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Trunc".as_ptr(),
@@ -2088,7 +2102,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Trunc_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2097,16 +2111,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Trunc_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
             unique_ptr_fabb::release({
-                *t_4.p() = make_unique_6c23();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Trunc_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Trunc_Test>::internal_new_2b25a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2172,7 +2188,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Abs_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_999b);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Abs".as_ptr(),
@@ -2185,7 +2201,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Abs_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2194,16 +2210,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Abs_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
             unique_ptr_999b::release({
-                *t_4.p() = make_unique_f0fa();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Abs_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Abs_Test>::internal_new_47f0e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2269,7 +2287,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ceil_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75cc);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Ceil".as_ptr(),
@@ -2282,7 +2300,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ceil_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2291,16 +2309,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ceil_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
             unique_ptr_75cc::release({
-                *t_4.p() = make_unique_8bd2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Ceil_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Ceil_Test>::internal_new_59794(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2367,7 +2387,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Floor_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e664);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Floor".as_ptr(),
@@ -2380,7 +2400,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Floor_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2389,16 +2409,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Floor_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
             unique_ptr_e664::release({
-                *t_4.p() = make_unique_d9cc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Floor_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Floor_Test>::internal_new_9be076b8ef5e19f9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2465,7 +2487,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8NearestInt_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d828);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8NearestInt".as_ptr(),
@@ -2478,7 +2500,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8NearestInt_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2487,16 +2509,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8NearestInt_Test_test_inf
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
             unique_ptr_d828::release({
-                *t_4.p() = make_unique_0803();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8NearestInt_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8NearestInt_Test>::internal_new_30e76(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2562,7 +2586,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Neg_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_22e4_c22e4);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Neg".as_ptr(),
@@ -2575,7 +2599,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Neg_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2584,16 +2608,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Neg_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
             __Cr_unique_ptr_22e4_c22e4::release({
-                *t_4.p() = make_unique_abaf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Neg_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Neg_Test>::internal_new_16ff7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2659,7 +2685,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Sqrt_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6d0b_e6d0b);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Sqrt".as_ptr(),
@@ -2672,7 +2698,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Sqrt_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2681,16 +2707,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Sqrt_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
             __Cr_unique_ptr_6d0b_e6d0b::release({
-                *t_4.p() = make_unique_5197();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Sqrt_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Sqrt_Test>::internal_new_72617(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2757,7 +2785,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Trunc_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_13c7);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Trunc".as_ptr(),
@@ -2770,7 +2798,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Trunc_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2779,16 +2807,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Trunc_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 157,
             ),
             unique_ptr_13c7::release({
-                *t_4.p() = make_unique_11bd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Trunc_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Trunc_Test>::internal_new_de0be(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2801,37 +2831,37 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8Trunc_Test {
 }
 
 pub unsafe fn RunWasm_F16x8Abs(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8UnOpTest(execution_tier, kExprF16x8Abs, Some(AbsF16), true);
 }
 
 pub unsafe fn RunWasm_F16x8Ceil(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8UnOpTest(execution_tier, kExprF16x8Ceil, Some(CeilF16), true);
 }
 
 pub unsafe fn RunWasm_F16x8Floor(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8UnOpTest(execution_tier, kExprF16x8Floor, Some(FloorF16), true);
 }
 
 pub unsafe fn RunWasm_F16x8NearestInt(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8UnOpTest(execution_tier, kExprF16x8NearestInt, Some(NearestIntF16), true);
 }
 
 pub unsafe fn RunWasm_F16x8Neg(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8UnOpTest(execution_tier, kExprF16x8Neg, Some(NegF16), true);
 }
 
 pub unsafe fn RunWasm_F16x8Sqrt(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8UnOpTest(execution_tier, kExprF16x8Sqrt, Some(SqrtF16), true);
 }
 
 pub unsafe fn RunWasm_F16x8Trunc(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8UnOpTest(execution_tier, kExprF16x8Trunc, Some(TruncF16), true);
 }
 
@@ -2894,7 +2924,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8SqrtRaw_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_49dd);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8SqrtRaw".as_ptr(),
@@ -2907,7 +2937,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8SqrtRaw_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2916,16 +2946,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8SqrtRaw_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 162,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 162,
             ),
             unique_ptr_49dd::release({
-                *t_4.p() = __Cr_make_unique_de05_712_6de05();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8SqrtRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8SqrtRaw_Test>::internal_new_c204e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2992,7 +3024,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8SqrtRaw_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_90c4_190c4);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8SqrtRaw".as_ptr(),
@@ -3005,7 +3037,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8SqrtRaw_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3014,16 +3046,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8SqrtRaw_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 162,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 162,
             ),
             __Cr_unique_ptr_90c4_190c4::release({
-                *t_4.p() = make_unique_a746();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8SqrtRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8SqrtRaw_Test>::internal_new_26f53(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3036,21 +3070,21 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8SqrtRaw_Test {
 }
 
 pub unsafe fn RunWasm_F16x8SqrtRaw(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(runner, WasmRunner_i32);
-    WasmRunner_i32::ctor(runner, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(runner, wasm_WasmRunner_2f23b<i32>);
+    wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(runner, execution_tier);
     let _runner = rt::guard(runner);
     let kLanes: i32 = 8;
-    let mut memory = TestingModuleBuilder::AddMemoryElems_u16(
+    let mut memory = TestingModuleBuilder::AddMemoryElems::<u16>(
         WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
-        5i32.wrapping_mul(kLanes) as u32,
+        (5i32 * 8) as u32,
         address_type::kI32,
     );
     let input = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let root = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     WasmRunnerBase::Build_initializer_list_const_u8(
         runner as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
@@ -3146,14 +3180,14 @@ pub unsafe fn RunWasm_F16x8SqrtRaw(execution_tier: TestExecutionTier) {
         check_lane: &raw mut check_lane,
     };
     for lane in 0..kLanes {
-        let test: *const RunWasm_F16x8SqrtRaw_Struct =
+        let test =
             (RunWasm_F16x8SqrtRaw_rounding_cases.p() as *const RunWasm_F16x8SqrtRaw_Struct).offset(lane as isize);
-        let _cmp = CmpEQImpl_u16_u16(
+        let _cmp = base_CmpEQImpl_T_T_424_eb435(
             (*test).expected,
             RunWasm_F16x8SqrtRaw_Lambda_181::call(&raw const square_root, (*test).input),
         );
         rt::check!(_cmp, V8_Fatal, c"test.expected == square_root(test.input)");
-        TestingModuleBuilder::WriteMemory_u16(
+        TestingModuleBuilder::WriteMemory::<u16>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             memory.offset(lane as isize),
             (*test).input,
@@ -3161,10 +3195,10 @@ pub unsafe fn RunWasm_F16x8SqrtRaw(execution_tier: TestExecutionTier) {
     }
     RunWasm_F16x8SqrtRaw_Lambda_196::call(&raw const check);
     for lane in 0..kLanes {
-        let _cmp = CmpEQImpl_u16_u16(
+        let _cmp = base_CmpEQImpl_T_T_424_eb435(
             (*(RunWasm_F16x8SqrtRaw_rounding_cases.p() as *const RunWasm_F16x8SqrtRaw_Struct).offset(lane as isize))
                 .expected,
-            TestingModuleBuilder::ReadMemory_u16(
+            TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                 memory.offset(kLanes.wrapping_add(lane) as isize),
             ),
@@ -3201,11 +3235,11 @@ impl RunWasm_F16x8SqrtRaw_Lambda_185 {
     #[inline]
     pub unsafe fn call(this: *const Self, input_bits: u16, expected: u16, actual: u16) {
         if !crate::test_::unittests::wasm::wasm_simd_utils::isnan(expected) {
-            let _cmp = CmpEQImpl_u16_u16(expected, actual);
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(expected, actual);
             rt::check!(_cmp, V8_Fatal, c"expected == actual");
             return;
         }
-        let _cmp = CmpEQImpl_i32_i32(0x7e00, (actual & 0x7e00) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0x7e00, (actual & 0x7e00) as i32);
         rt::check!(_cmp, V8_Fatal, c"0x7e00 == actual & 0x7e00");
         if !crate::test_::unittests::wasm::wasm_simd_utils::isnan(input_bits) || IsCanonical_u16(input_bits) {
             rt::check!(IsCanonical_u16(actual), V8_Fatal, c"IsCanonical(actual)");
@@ -3216,7 +3250,7 @@ impl RunWasm_F16x8SqrtRaw_Lambda_185 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasm_F16x8SqrtRaw_Lambda_196 {
-    pub runner: *mut WasmRunner_i32,
+    pub runner: *mut wasm_WasmRunner_2f23b<i32>,
     pub memory: *mut *mut u16,
     pub square_root: *mut RunWasm_F16x8SqrtRaw_Lambda_181,
     pub check_lane: *mut RunWasm_F16x8SqrtRaw_Lambda_185,
@@ -3225,15 +3259,20 @@ pub struct RunWasm_F16x8SqrtRaw_Lambda_196 {
 impl RunWasm_F16x8SqrtRaw_Lambda_196 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32::Call((*this).runner as *mut CommonWasmRunner_i32));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(
+                (*this).runner as *mut wasm_CommonWasmRunner_43501<i32>,
+            ),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == runner.Call()");
         for lane in 0..8i32 {
-            let input_bits = TestingModuleBuilder::ReadMemory_u16(
+            let input_bits = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
                 (*(*this).memory).offset(lane as isize),
             );
             let expected_root = RunWasm_F16x8SqrtRaw_Lambda_181::call((*this).square_root, input_bits);
-            let actual_root = TestingModuleBuilder::ReadMemory_u16(
+            let actual_root = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
                 (*(*this).memory).offset(8i32.wrapping_add(lane) as isize),
             );
@@ -3242,25 +3281,25 @@ impl RunWasm_F16x8SqrtRaw_Lambda_196 {
                 (*this).check_lane,
                 actual_root,
                 RunWasm_F16x8SqrtRaw_Lambda_181::call((*this).square_root, expected_root),
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(2i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((2i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             RunWasm_F16x8SqrtRaw_Lambda_185::call(
                 (*this).check_lane,
                 input_bits,
                 expected_root,
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(3i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((3i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
-            let _cmp = CmpEQImpl_u16_u16(
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(
                 input_bits,
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(4i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((4i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"input_bits == runner.builder().ReadMemory(&memory[4 * kLanes + lane])");
@@ -3291,21 +3330,21 @@ pub unsafe fn RunF16x8RoundRaw(
     opcode: WasmOpcode,
     round: Option<unsafe fn(u16) -> u16>,
 ) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(runner, WasmRunner_i32);
-    WasmRunner_i32::ctor(runner, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(runner, wasm_WasmRunner_2f23b<i32>);
+    wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(runner, execution_tier);
     let _runner = rt::guard(runner);
     let kLanes: i32 = 8;
-    let memory = TestingModuleBuilder::AddMemoryElems_u16(
+    let memory = TestingModuleBuilder::AddMemoryElems::<u16>(
         WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
-        5i32.wrapping_mul(kLanes) as u32,
+        (5i32 * 8) as u32,
         address_type::kI32,
     );
     let input = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     let rounded = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     WasmRunnerBase::Build_initializer_list_const_u8(
         runner as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
@@ -3396,18 +3435,21 @@ pub unsafe fn RunF16x8RoundRaw(
     let mut offset: usize = 0;
     while offset < size_of::<[i8; 24]>() {
         for lane in 0..kLanes {
-            TestingModuleBuilder::WriteMemory_u16(
+            TestingModuleBuilder::WriteMemory::<u16>(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
                 *(RunF16x8RoundRaw_kInputs.p() as *const u16).add(offset.wrapping_add(lane as usize)),
             );
         }
-        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32::Call(runner as *mut CommonWasmRunner_i32));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(runner as *mut wasm_CommonWasmRunner_43501<i32>),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == runner.Call()");
         for lane in 0..kLanes {
             let input_bits = *(RunF16x8RoundRaw_kInputs.p() as *const u16).add(offset.wrapping_add(lane as usize));
             let expected: u16 = rt::known(round)(input_bits);
-            let actual = TestingModuleBuilder::ReadMemory_u16(
+            let actual = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                 memory.offset(kLanes.wrapping_add(lane) as isize),
             );
@@ -3416,25 +3458,25 @@ pub unsafe fn RunF16x8RoundRaw(
                 &raw const check_lane,
                 actual,
                 rt::known(round)(expected),
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
-                    memory.offset(2i32.wrapping_mul(kLanes).wrapping_add(lane) as isize),
+                    memory.offset((2i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             RunF16x8RoundRaw_Lambda::call(
                 &raw const check_lane,
                 input_bits,
                 expected,
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
-                    memory.offset(3i32.wrapping_mul(kLanes).wrapping_add(lane) as isize),
+                    memory.offset((3i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
-            let _cmp = CmpEQImpl_u16_u16(
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(
                 input_bits,
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
-                    memory.offset(4i32.wrapping_mul(kLanes).wrapping_add(lane) as isize),
+                    memory.offset((4i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"input_bits == runner.builder().ReadMemory(&memory[4 * kLanes + lane])");
@@ -3453,11 +3495,11 @@ impl RunF16x8RoundRaw_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, input_bits: u16, expected: u16, actual: u16) {
         if !crate::test_::unittests::wasm::wasm_simd_utils::isnan(expected) {
-            let _cmp = CmpEQImpl_u16_u16(expected, actual);
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(expected, actual);
             rt::check!(_cmp, V8_Fatal, c"expected == actual");
             return;
         }
-        let _cmp = CmpEQImpl_i32_i32(0x7e00, (actual & 0x7e00) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0x7e00, (actual & 0x7e00) as i32);
         rt::check!(_cmp, V8_Fatal, c"0x7e00 == actual & 0x7e00");
         if !crate::test_::unittests::wasm::wasm_simd_utils::isnan(input_bits) || IsCanonical_u16(input_bits) {
             rt::check!(IsCanonical_u16(actual), V8_Fatal, c"IsCanonical(actual)");
@@ -3525,7 +3567,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8CeilRaw_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_60f9);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8CeilRaw".as_ptr(),
@@ -3538,7 +3580,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8CeilRaw_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3547,16 +3589,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8CeilRaw_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 286,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 286,
             ),
             unique_ptr_60f9::release({
-                *t_4.p() = make_unique_8b29();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8CeilRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8CeilRaw_Test>::internal_new_a4f90(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3623,7 +3667,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8CeilRaw_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8649);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8CeilRaw".as_ptr(),
@@ -3636,7 +3680,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8CeilRaw_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3645,16 +3689,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8CeilRaw_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 286,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 286,
             ),
             unique_ptr_8649::release({
-                *t_4.p() = make_unique_b3dd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8CeilRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8CeilRaw_Test>::internal_new_aae08(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3725,7 +3771,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8FloorRaw_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_049d);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8FloorRaw".as_ptr(),
@@ -3738,7 +3784,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8FloorRaw_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3747,16 +3793,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8FloorRaw_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 290,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 290,
             ),
             unique_ptr_049d::release({
-                *t_4.p() = make_unique_f722();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8FloorRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8FloorRaw_Test>::internal_new_75a5e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3823,7 +3871,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8FloorRaw_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d62);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8FloorRaw".as_ptr(),
@@ -3836,7 +3884,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8FloorRaw_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3845,16 +3893,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8FloorRaw_Test_test_info_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 290,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 290,
             ),
             unique_ptr_1d62::release({
-                *t_4.p() = make_unique_6449();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8FloorRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8FloorRaw_Test>::internal_new_95859(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3925,7 +3975,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8TruncRaw_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1400);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8TruncRaw".as_ptr(),
@@ -3938,7 +3988,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8TruncRaw_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3947,16 +3997,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8TruncRaw_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 294,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 294,
             ),
             unique_ptr_1400::release({
-                *t_4.p() = make_unique_3aef();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8TruncRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8TruncRaw_Test>::internal_new_621bc(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4023,7 +4075,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8TruncRaw_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6255);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8TruncRaw".as_ptr(),
@@ -4036,7 +4088,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8TruncRaw_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4045,16 +4097,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8TruncRaw_Test_test_info_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 294,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 294,
             ),
             unique_ptr_6255::release({
-                *t_4.p() = make_unique_07dc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8TruncRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8TruncRaw_Test>::internal_new_958d7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4127,7 +4181,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8NearestIntRaw_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_903c);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8NearestIntRaw".as_ptr(),
@@ -4140,7 +4194,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8NearestIntRaw_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4149,16 +4203,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8NearestIntRaw_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 298,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 298,
             ),
             unique_ptr_903c::release({
-                *t_4.p() = make_unique_35b7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8NearestIntRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8NearestIntRaw_Test>::internal_new_06e8a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4227,7 +4283,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8NearestIntRaw_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e7ae);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8NearestIntRaw".as_ptr(),
@@ -4240,7 +4296,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8NearestIntRaw_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4249,16 +4305,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8NearestIntRaw_Test_test_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 298,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 298,
             ),
             unique_ptr_e7ae::release({
-                *t_4.p() = make_unique_209e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8NearestIntRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8NearestIntRaw_Test>::internal_new_1aa9b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4352,7 +4410,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Eq_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_613c);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Eq".as_ptr(),
@@ -4365,7 +4423,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Eq_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4374,16 +4432,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Eq_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
             unique_ptr_613c::release({
-                *t_4.p() = make_unique_3af9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Eq_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Eq_Test>::internal_new_25423(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4449,7 +4509,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ge_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a2d);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Ge".as_ptr(),
@@ -4462,7 +4522,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ge_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4471,16 +4531,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ge_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
             unique_ptr_3a2d::release({
-                *t_4.p() = __Cr_make_unique_c4b9_712_8c4b9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Ge_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Ge_Test>::internal_new_bdcef(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4546,7 +4608,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Gt_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_90eb);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Gt".as_ptr(),
@@ -4559,7 +4621,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Gt_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4568,16 +4630,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Gt_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
             unique_ptr_90eb::release({
-                *t_4.p() = make_unique_a0df();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Gt_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Gt_Test>::internal_new_3b3b3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4643,7 +4707,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Le_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6d7);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Le".as_ptr(),
@@ -4656,7 +4720,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Le_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4665,16 +4729,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Le_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
             unique_ptr_f6d7::release({
-                *t_4.p() = make_unique_96d2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Le_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Le_Test>::internal_new_b020e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4740,7 +4806,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Lt_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9de1);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Lt".as_ptr(),
@@ -4753,7 +4819,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Lt_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4762,16 +4828,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Lt_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
             unique_ptr_9de1::release({
-                *t_4.p() = make_unique_1762();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Lt_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Lt_Test>::internal_new_469f2(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4837,7 +4905,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ne_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_11ed);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Ne".as_ptr(),
@@ -4850,7 +4918,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ne_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4859,16 +4927,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ne_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
             unique_ptr_11ed::release({
-                *t_4.p() = make_unique_c5cc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Ne_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Ne_Test>::internal_new_fd57a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4934,7 +5004,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Eq_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ec4);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Eq".as_ptr(),
@@ -4947,7 +5017,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Eq_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4956,16 +5026,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Eq_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
             unique_ptr_1ec4::release({
-                *t_4.p() = make_unique_10f9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Eq_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Eq_Test>::internal_new_e767a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5031,7 +5103,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ge_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_372e_7372e);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Ge".as_ptr(),
@@ -5044,7 +5116,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ge_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5053,16 +5125,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ge_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
             __Cr_unique_ptr_372e_7372e::release({
-                *t_4.p() = make_unique_a2a4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Ge_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Ge_Test>::internal_new_47bbe(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5128,7 +5202,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Gt_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9293_39293);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Gt".as_ptr(),
@@ -5141,7 +5215,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Gt_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5150,16 +5224,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Gt_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
             __Cr_unique_ptr_9293_39293::release({
-                *t_4.p() = make_unique_7487();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Gt_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Gt_Test>::internal_new_b91b1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5225,7 +5301,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Le_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f799);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Le".as_ptr(),
@@ -5238,7 +5314,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Le_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5247,16 +5323,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Le_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
             unique_ptr_f799::release({
-                *t_4.p() = make_unique_01c4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Le_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Le_Test>::internal_new_fbdf0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5322,7 +5400,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Lt_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e972);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Lt".as_ptr(),
@@ -5335,7 +5413,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Lt_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5344,16 +5422,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Lt_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
             unique_ptr_e972::release({
-                *t_4.p() = make_unique_5f5e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Lt_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Lt_Test>::internal_new_ce83a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5419,7 +5499,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ne_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ec5);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Ne".as_ptr(),
@@ -5432,7 +5512,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ne_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5441,16 +5521,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ne_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 319,
             ),
             unique_ptr_7ec5::release({
-                *t_4.p() = make_unique_33e7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Ne_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Ne_Test>::internal_new_29ecc(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5463,32 +5545,32 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8Ne_Test {
 }
 
 pub unsafe fn RunWasm_F16x8Eq(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8CompareOpTest(execution_tier, kExprF16x8Eq, Some(Eq));
 }
 
 pub unsafe fn RunWasm_F16x8Ge(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8CompareOpTest(execution_tier, kExprF16x8Ge, Some(Ge));
 }
 
 pub unsafe fn RunWasm_F16x8Gt(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8CompareOpTest(execution_tier, kExprF16x8Gt, Some(Gt));
 }
 
 pub unsafe fn RunWasm_F16x8Le(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8CompareOpTest(execution_tier, kExprF16x8Le, Some(Le));
 }
 
 pub unsafe fn RunWasm_F16x8Lt(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8CompareOpTest(execution_tier, kExprF16x8Lt, Some(Lt));
 }
 
 pub unsafe fn RunWasm_F16x8Ne(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8CompareOpTest(execution_tier, kExprF16x8Ne, Some(Ne));
 }
 
@@ -5580,7 +5662,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Add_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8046);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Add".as_ptr(),
@@ -5593,7 +5675,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Add_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5602,16 +5684,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Add_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             unique_ptr_8046::release({
-                *t_4.p() = make_unique_6c56();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Add_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Add_Test>::internal_new_56a6a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5677,7 +5761,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Div_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_281b);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Div".as_ptr(),
@@ -5690,7 +5774,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Div_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5699,16 +5783,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Div_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             unique_ptr_281b::release({
-                *t_4.p() = __Cr_make_unique_0a69_712_00a69();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Div_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Div_Test>::internal_new_685a5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5774,7 +5860,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Max_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c87);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Max".as_ptr(),
@@ -5787,7 +5873,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Max_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5796,16 +5882,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Max_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             unique_ptr_1c87::release({
-                *t_4.p() = make_unique_1ec9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Max_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Max_Test>::internal_new_d25aa(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5871,7 +5959,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Min_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9667);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Min".as_ptr(),
@@ -5884,7 +5972,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Min_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5893,16 +5981,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Min_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             unique_ptr_9667::release({
-                *t_4.p() = make_unique_1c5f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Min_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Min_Test>::internal_new_1d589(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5968,7 +6058,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Mul_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_64be);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Mul".as_ptr(),
@@ -5981,7 +6071,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Mul_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5990,16 +6080,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Mul_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             unique_ptr_64be::release({
-                *t_4.p() = make_unique_7458();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Mul_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Mul_Test>::internal_new_d89c8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6065,7 +6157,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Pmax_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_89fa);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Pmax".as_ptr(),
@@ -6078,7 +6170,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Pmax_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6087,16 +6179,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Pmax_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             unique_ptr_89fa::release({
-                *t_4.p() = __Cr_make_unique_f053_712_1f053();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Pmax_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Pmax_Test>::internal_new_18f24(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6162,7 +6256,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Pmin_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_416d);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Pmin".as_ptr(),
@@ -6175,7 +6269,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Pmin_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6184,16 +6278,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Pmin_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             unique_ptr_416d::release({
-                *t_4.p() = make_unique_ff01();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Pmin_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Pmin_Test>::internal_new_de702(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6259,7 +6355,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Sub_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_025a_7025a);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Sub".as_ptr(),
@@ -6272,7 +6368,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Sub_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6281,16 +6377,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Sub_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             __Cr_unique_ptr_025a_7025a::release({
-                *t_4.p() = make_unique_4c3a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Sub_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Sub_Test>::internal_new_03052(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6356,7 +6454,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Add_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7bf0);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Add".as_ptr(),
@@ -6369,7 +6467,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Add_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6378,16 +6476,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Add_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             unique_ptr_7bf0::release({
-                *t_4.p() = make_unique_0b30();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Add_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Add_Test>::internal_new_6a8c3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6453,7 +6553,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Div_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4357_d4357);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Div".as_ptr(),
@@ -6466,7 +6566,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Div_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6475,16 +6575,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Div_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             __Cr_unique_ptr_4357_d4357::release({
-                *t_4.p() = make_unique_bee8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Div_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Div_Test>::internal_new_b2a08(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6550,7 +6652,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Max_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7eb6);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Max".as_ptr(),
@@ -6563,7 +6665,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Max_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6572,16 +6674,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Max_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             unique_ptr_7eb6::release({
-                *t_4.p() = __Cr_make_unique_9484_712_09484();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Max_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Max_Test>::internal_new_2cb7e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6647,7 +6751,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Min_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5da8_35da8);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Min".as_ptr(),
@@ -6660,7 +6764,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Min_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6669,16 +6773,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Min_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             __Cr_unique_ptr_5da8_35da8::release({
-                *t_4.p() = make_unique_1a2f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Min_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Min_Test>::internal_new_caa3c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6744,7 +6850,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Mul_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d291);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Mul".as_ptr(),
@@ -6757,7 +6863,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Mul_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6766,16 +6872,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Mul_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             unique_ptr_d291::release({
-                *t_4.p() = make_unique_ac19();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Mul_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Mul_Test>::internal_new_5e9973ae963e9d19(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6841,7 +6949,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Pmax_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc1a);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Pmax".as_ptr(),
@@ -6854,7 +6962,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Pmax_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6863,16 +6971,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Pmax_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             unique_ptr_fc1a::release({
-                *t_4.p() = make_unique_2206();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Pmax_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Pmax_Test>::internal_new_97c3e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6938,7 +7048,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Pmin_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d9e1);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Pmin".as_ptr(),
@@ -6951,7 +7061,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Pmin_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6960,16 +7070,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Pmin_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             unique_ptr_d9e1::release({
-                *t_4.p() = make_unique_a496();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Pmin_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Pmin_Test>::internal_new_106b5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7035,7 +7147,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Sub_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2dfb_e2dfb);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Sub".as_ptr(),
@@ -7048,7 +7160,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Sub_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7057,16 +7169,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Sub_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 348,
             ),
             __Cr_unique_ptr_2dfb_e2dfb::release({
-                *t_4.p() = make_unique_0618();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Sub_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Sub_Test>::internal_new_a22b2(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7079,42 +7193,42 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8Sub_Test {
 }
 
 pub unsafe fn RunWasm_F16x8Add(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8BinOpTest(execution_tier, kExprF16x8Add, Some(AddF16));
 }
 
 pub unsafe fn RunWasm_F16x8Div(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8BinOpTest(execution_tier, kExprF16x8Div, Some(DivF16));
 }
 
 pub unsafe fn RunWasm_F16x8Max(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8BinOpTest(execution_tier, kExprF16x8Max, Some(MaxF16));
 }
 
 pub unsafe fn RunWasm_F16x8Min(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8BinOpTest(execution_tier, kExprF16x8Min, Some(MinF16));
 }
 
 pub unsafe fn RunWasm_F16x8Mul(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8BinOpTest(execution_tier, kExprF16x8Mul, Some(MulF16));
 }
 
 pub unsafe fn RunWasm_F16x8Pmax(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8BinOpTest(execution_tier, kExprF16x8Pmax, Some(PmaxF16));
 }
 
 pub unsafe fn RunWasm_F16x8Pmin(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8BinOpTest(execution_tier, kExprF16x8Pmin, Some(PminF16));
 }
 
 pub unsafe fn RunWasm_F16x8Sub(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     RunF16x8BinOpTest(execution_tier, kExprF16x8Sub, Some(SubF16));
 }
 
@@ -7177,7 +7291,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8AddRaw_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5060);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8AddRaw".as_ptr(),
@@ -7190,7 +7304,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8AddRaw_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7199,16 +7313,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8AddRaw_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 353,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 353,
             ),
             unique_ptr_5060::release({
-                *t_4.p() = make_unique_3af4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8AddRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8AddRaw_Test>::internal_new_a3c27(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7275,7 +7391,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8AddRaw_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9574);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8AddRaw".as_ptr(),
@@ -7288,7 +7404,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8AddRaw_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7297,16 +7413,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8AddRaw_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 353,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 353,
             ),
             unique_ptr_9574::release({
-                *t_4.p() = make_unique_ace7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8AddRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8AddRaw_Test>::internal_new_a259d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7319,15 +7437,15 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8AddRaw_Test {
 }
 
 pub unsafe fn RunWasm_F16x8AddRaw(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(r, WasmRunner_i32);
-    WasmRunner_i32::ctor(r, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(r, wasm_WasmRunner_2f23b<i32>);
+    wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(r, execution_tier);
     let _r = rt::guard(r);
     let kLanes: i32 = 8;
     // Two inputs and three outputs: a+b, a+a, and (a+b)+a.
-    let mut memory = TestingModuleBuilder::AddMemoryElems_u16(
+    let mut memory = TestingModuleBuilder::AddMemoryElems::<u16>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        5i32.wrapping_mul(kLanes) as u32,
+        (5i32 * 8) as u32,
         address_type::kI32,
     );
     let lhs = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -7335,7 +7453,7 @@ pub unsafe fn RunWasm_F16x8AddRaw(execution_tier: TestExecutionTier) {
     let sum = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
@@ -7431,13 +7549,13 @@ pub unsafe fn RunWasm_F16x8AddRaw(execution_tier: TestExecutionTier) {
         let mut j: usize = 0;
         while j < size_of::<[i8; 33]>() {
             for lane in 0..kLanes {
-                TestingModuleBuilder::WriteMemory_u16(
+                TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset(lane as isize),
                     *(RunWasm_F16x8AddRaw_inputs.p() as *const u16)
                         .add(i.wrapping_add(lane as usize) % size_of::<[i8; 33]>()),
                 );
-                TestingModuleBuilder::WriteMemory_u16(
+                TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset(kLanes.wrapping_add(lane) as isize),
                     *(RunWasm_F16x8AddRaw_inputs.p() as *const u16)
@@ -7452,8 +7570,8 @@ pub unsafe fn RunWasm_F16x8AddRaw(execution_tier: TestExecutionTier) {
     rt::local!(rng, RandomNumberGenerator);
     RandomNumberGenerator::ctor_isize(rng, (*v8_flags.p()).random_seed.to_i32() as isize);
     for _ in 0..512i32 {
-        for lane in 0..2i32.wrapping_mul(kLanes) {
-            TestingModuleBuilder::WriteMemory_u16(
+        for lane in 0..2i32 * 8 {
+            TestingModuleBuilder::WriteMemory::<u16>(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
                 RandomNumberGenerator::NextInt_i32(rng, 65536) as u16,
@@ -7473,11 +7591,11 @@ impl RunWasm_F16x8AddRaw_Lambda_376 {
     #[inline]
     pub unsafe fn call(this: *const Self, a: u16, b: u16, expected: u16, actual: u16) {
         if !crate::test_::unittests::wasm::wasm_simd_utils::isnan(expected) {
-            let _cmp = CmpEQImpl_u16_u16(expected, actual);
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(expected, actual);
             rt::check!(_cmp, V8_Fatal, c"expected == actual");
             return;
         }
-        let _cmp = CmpEQImpl_i32_i32(0x7e00, (actual & 0x7e00) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0x7e00, (actual & 0x7e00) as i32);
         rt::check!(_cmp, V8_Fatal, c"0x7e00 == actual & 0x7e00");
         if (!crate::test_::unittests::wasm::wasm_simd_utils::isnan(a) || IsCanonical_u16(a))
             && (!crate::test_::unittests::wasm::wasm_simd_utils::isnan(b) || IsCanonical_u16(b))
@@ -7490,7 +7608,7 @@ impl RunWasm_F16x8AddRaw_Lambda_376 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasm_F16x8AddRaw_Lambda_390 {
-    pub r: *mut WasmRunner_i32,
+    pub r: *mut wasm_WasmRunner_2f23b<i32>,
     pub memory: *mut *mut u16,
     pub check_lane: *mut RunWasm_F16x8AddRaw_Lambda_376,
 }
@@ -7498,21 +7616,24 @@ pub struct RunWasm_F16x8AddRaw_Lambda_390 {
 impl RunWasm_F16x8AddRaw_Lambda_390 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32::Call((*this).r as *mut CommonWasmRunner_i32));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11((*this).r as *mut wasm_CommonWasmRunner_43501<i32>),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == r.Call()");
         for lane in 0..8i32 {
-            let a = TestingModuleBuilder::ReadMemory_u16(
+            let a = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder((*this).r as *mut WasmRunnerBase),
                 (*(*this).memory).offset(lane as isize),
             );
-            let b = TestingModuleBuilder::ReadMemory_u16(
+            let b = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder((*this).r as *mut WasmRunnerBase),
                 (*(*this).memory).offset(8i32.wrapping_add(lane) as isize),
             );
             let expected_sum = AddF16(a, b);
-            let actual_sum = TestingModuleBuilder::ReadMemory_u16(
+            let actual_sum = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder((*this).r as *mut WasmRunnerBase),
-                (*(*this).memory).offset(2i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                (*(*this).memory).offset((2i32 * 8).wrapping_add(lane) as isize),
             );
             RunWasm_F16x8AddRaw_Lambda_376::call((*this).check_lane, a, b, expected_sum, actual_sum);
             RunWasm_F16x8AddRaw_Lambda_376::call(
@@ -7520,9 +7641,9 @@ impl RunWasm_F16x8AddRaw_Lambda_390 {
                 a,
                 a,
                 AddF16(a, a),
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).r as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(3i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((3i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             // Use the already-checked intermediate's actual NaN class.
@@ -7531,9 +7652,9 @@ impl RunWasm_F16x8AddRaw_Lambda_390 {
                 actual_sum,
                 a,
                 AddF16(expected_sum, a),
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).r as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(4i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((4i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
         }
@@ -7602,7 +7723,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8SubRaw_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2818);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8SubRaw".as_ptr(),
@@ -7615,7 +7736,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8SubRaw_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7624,16 +7745,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8SubRaw_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 439,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 439,
             ),
             unique_ptr_2818::release({
-                *t_4.p() = make_unique_a3c6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8SubRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8SubRaw_Test>::internal_new_00ff4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7700,7 +7823,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8SubRaw_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_60fb);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8SubRaw".as_ptr(),
@@ -7713,7 +7836,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8SubRaw_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7722,16 +7845,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8SubRaw_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 439,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 439,
             ),
             unique_ptr_60fb::release({
-                *t_4.p() = make_unique_8f98();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8SubRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8SubRaw_Test>::internal_new_1f579(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7744,14 +7869,14 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8SubRaw_Test {
 }
 
 pub unsafe fn RunWasm_F16x8SubRaw(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(runner, WasmRunner_i32);
-    WasmRunner_i32::ctor(runner, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(runner, wasm_WasmRunner_2f23b<i32>);
+    wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(runner, execution_tier);
     let _runner = rt::guard(runner);
     let kLanes: i32 = 8;
-    let mut memory = TestingModuleBuilder::AddMemoryElems_u16(
+    let mut memory = TestingModuleBuilder::AddMemoryElems::<u16>(
         WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
-        10i32.wrapping_mul(kLanes) as u32,
+        (10i32 * 8) as u32,
         address_type::kI32,
     );
     let lhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -7759,7 +7884,7 @@ pub unsafe fn RunWasm_F16x8SubRaw(execution_tier: TestExecutionTier) {
     let difference = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     WasmRunnerBase::Build_initializer_list_const_u8(
         runner as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
@@ -7948,13 +8073,13 @@ pub unsafe fn RunWasm_F16x8SubRaw(execution_tier: TestExecutionTier) {
         let mut right: usize = 0;
         while right < size_of::<[i8; 33]>() {
             for lane in 0..kLanes {
-                TestingModuleBuilder::WriteMemory_u16(
+                TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(lane as isize),
                     *(RunWasm_F16x8SubRaw_inputs.p() as *const u16)
                         .add(left.wrapping_add(lane as usize) % size_of::<[i8; 33]>()),
                 );
-                TestingModuleBuilder::WriteMemory_u16(
+                TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(kLanes.wrapping_add(lane) as isize),
                     *(RunWasm_F16x8SubRaw_inputs.p() as *const u16)
@@ -7969,8 +8094,8 @@ pub unsafe fn RunWasm_F16x8SubRaw(execution_tier: TestExecutionTier) {
     rt::local!(rng, RandomNumberGenerator);
     RandomNumberGenerator::ctor_isize(rng, (*v8_flags.p()).random_seed.to_i32() as isize);
     for _ in 0..512i32 {
-        for lane in 0..2i32.wrapping_mul(kLanes) {
-            TestingModuleBuilder::WriteMemory_u16(
+        for lane in 0..2i32 * 8 {
+            TestingModuleBuilder::WriteMemory::<u16>(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
                 RandomNumberGenerator::NextInt_i32(rng, 65536) as u16,
@@ -7990,11 +8115,11 @@ impl RunWasm_F16x8SubRaw_Lambda_473 {
     #[inline]
     pub unsafe fn call(this: *const Self, lhs_bits: u16, rhs_bits: u16, expected: u16, actual: u16) {
         if !crate::test_::unittests::wasm::wasm_simd_utils::isnan(expected) {
-            let _cmp = CmpEQImpl_u16_u16(expected, actual);
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(expected, actual);
             rt::check!(_cmp, V8_Fatal, c"expected == actual");
             return;
         }
-        let _cmp = CmpEQImpl_i32_i32(0x7e00, (actual & 0x7e00) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0x7e00, (actual & 0x7e00) as i32);
         rt::check!(_cmp, V8_Fatal, c"0x7e00 == actual & 0x7e00");
         if (!crate::test_::unittests::wasm::wasm_simd_utils::isnan(lhs_bits) || IsCanonical_u16(lhs_bits))
             && (!crate::test_::unittests::wasm::wasm_simd_utils::isnan(rhs_bits) || IsCanonical_u16(rhs_bits))
@@ -8007,7 +8132,7 @@ impl RunWasm_F16x8SubRaw_Lambda_473 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasm_F16x8SubRaw_Lambda_485 {
-    pub runner: *mut WasmRunner_i32,
+    pub runner: *mut wasm_WasmRunner_2f23b<i32>,
     pub memory: *mut *mut u16,
     pub check_lane: *mut RunWasm_F16x8SubRaw_Lambda_473,
 }
@@ -8015,21 +8140,26 @@ pub struct RunWasm_F16x8SubRaw_Lambda_485 {
 impl RunWasm_F16x8SubRaw_Lambda_485 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32::Call((*this).runner as *mut CommonWasmRunner_i32));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(
+                (*this).runner as *mut wasm_CommonWasmRunner_43501<i32>,
+            ),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == runner.Call()");
         for lane in 0..8i32 {
-            let lhs_bits = TestingModuleBuilder::ReadMemory_u16(
+            let lhs_bits = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
                 (*(*this).memory).offset(lane as isize),
             );
-            let rhs_bits = TestingModuleBuilder::ReadMemory_u16(
+            let rhs_bits = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
                 (*(*this).memory).offset(8i32.wrapping_add(lane) as isize),
             );
             let expected_difference = SubF16(lhs_bits, rhs_bits);
-            let actual_difference = TestingModuleBuilder::ReadMemory_u16(
+            let actual_difference = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                (*(*this).memory).offset(2i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                (*(*this).memory).offset((2i32 * 8).wrapping_add(lane) as isize),
             );
             RunWasm_F16x8SubRaw_Lambda_473::call(
                 (*this).check_lane,
@@ -8043,9 +8173,9 @@ impl RunWasm_F16x8SubRaw_Lambda_485 {
                 lhs_bits,
                 lhs_bits,
                 SubF16(lhs_bits, lhs_bits),
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(3i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((3i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             RunWasm_F16x8SubRaw_Lambda_473::call(
@@ -8053,9 +8183,9 @@ impl RunWasm_F16x8SubRaw_Lambda_485 {
                 rhs_bits,
                 lhs_bits,
                 SubF16(rhs_bits, lhs_bits),
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(4i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((4i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             RunWasm_F16x8SubRaw_Lambda_473::call(
@@ -8063,42 +8193,42 @@ impl RunWasm_F16x8SubRaw_Lambda_485 {
                 lhs_bits,
                 actual_difference,
                 SubF16(lhs_bits, expected_difference),
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(5i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((5i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             {
                 let mut t_1 = rt::room!([i32; 2]);
                 *(&raw mut t_1 as *mut i32) = 6;
                 *(&raw mut t_1 as *mut i32).add(1) = 7;
-                let range_1 = initializer_list_i32 { __begin_: &raw mut t_1 as *const i32, __size_: 2 };
+                let range_1 = initializer_list::<i32> { __begin_: &raw mut t_1 as *const i32, __size_: 2 };
                 for slot in rt::values(range_1.begin(), range_1.end()) {
                     RunWasm_F16x8SubRaw_Lambda_473::call(
                         (*this).check_lane,
                         lhs_bits,
                         rhs_bits,
                         expected_difference,
-                        TestingModuleBuilder::ReadMemory_u16(
+                        TestingModuleBuilder::ReadMemory::<u16>(
                             WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
                             (*(*this).memory).offset(slot.wrapping_mul(8).wrapping_add(lane) as isize),
                         ),
                     );
                 }
             }
-            let _cmp = CmpEQImpl_u16_u16(
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(
                 lhs_bits,
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(8i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((8i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"lhs_bits == runner.builder().ReadMemory(&memory[8 * kLanes + lane])");
-            let _cmp = CmpEQImpl_u16_u16(
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(
                 rhs_bits,
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(9i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((9i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"rhs_bits == runner.builder().ReadMemory(&memory[9 * kLanes + lane])");
@@ -8167,7 +8297,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MulRaw_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd08);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8MulRaw".as_ptr(),
@@ -8180,7 +8310,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MulRaw_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8189,16 +8319,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MulRaw_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 540,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 540,
             ),
             unique_ptr_fd08::release({
-                *t_4.p() = make_unique_3add();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8MulRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8MulRaw_Test>::internal_new_5f729(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8265,7 +8397,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MulRaw_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9d42);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8MulRaw".as_ptr(),
@@ -8278,7 +8410,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MulRaw_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8287,16 +8419,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MulRaw_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 540,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 540,
             ),
             unique_ptr_9d42::release({
-                *t_4.p() = __Cr_make_unique_4900_712_64900();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8MulRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8MulRaw_Test>::internal_new_b2308(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8309,14 +8443,14 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8MulRaw_Test {
 }
 
 pub unsafe fn RunWasm_F16x8MulRaw(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(runner, WasmRunner_i32);
-    WasmRunner_i32::ctor(runner, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(runner, wasm_WasmRunner_2f23b<i32>);
+    wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(runner, execution_tier);
     let _runner = rt::guard(runner);
     let kLanes: i32 = 8;
-    let mut memory = TestingModuleBuilder::AddMemoryElems_u16(
+    let mut memory = TestingModuleBuilder::AddMemoryElems::<u16>(
         WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
-        9i32.wrapping_mul(kLanes) as u32,
+        (9i32 * 8) as u32,
         address_type::kI32,
     );
     let lhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -8324,7 +8458,7 @@ pub unsafe fn RunWasm_F16x8MulRaw(execution_tier: TestExecutionTier) {
     let product = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     WasmRunnerBase::Build_initializer_list_const_u8(
         runner as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
@@ -8491,16 +8625,15 @@ pub unsafe fn RunWasm_F16x8MulRaw(execution_tier: TestExecutionTier) {
     let mut check_lane = RunWasm_F16x8MulRaw_Lambda_571 { _empty: 0 };
     let check = RunWasm_F16x8MulRaw_Lambda_583 { runner, memory: &raw mut memory, check_lane: &raw mut check_lane };
     for lane in 0..kLanes {
-        let test: *const RunWasm_F16x8MulRaw_Struct =
-            (RunWasm_F16x8MulRaw_rounding_cases.p() as *const RunWasm_F16x8MulRaw_Struct).offset(lane as isize);
-        let _cmp = CmpEQImpl_u16_u16((*test).expected, MulF16((*test).lhs, (*test).rhs));
+        let test = (RunWasm_F16x8MulRaw_rounding_cases.p() as *const RunWasm_F16x8MulRaw_Struct).offset(lane as isize);
+        let _cmp = base_CmpEQImpl_T_T_424_eb435((*test).expected, MulF16((*test).lhs, (*test).rhs));
         rt::check!(_cmp, V8_Fatal, c"test.expected == MulF16(test.lhs, test.rhs)");
-        TestingModuleBuilder::WriteMemory_u16(
+        TestingModuleBuilder::WriteMemory::<u16>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             memory.offset(lane as isize),
             (*test).lhs,
         );
-        TestingModuleBuilder::WriteMemory_u16(
+        TestingModuleBuilder::WriteMemory::<u16>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             memory.offset(kLanes.wrapping_add(lane) as isize),
             (*test).rhs,
@@ -8508,12 +8641,12 @@ pub unsafe fn RunWasm_F16x8MulRaw(execution_tier: TestExecutionTier) {
     }
     RunWasm_F16x8MulRaw_Lambda_583::call(&raw const check);
     for lane in 0..kLanes {
-        let _cmp = CmpEQImpl_u16_u16(
+        let _cmp = base_CmpEQImpl_T_T_424_eb435(
             (*(RunWasm_F16x8MulRaw_rounding_cases.p() as *const RunWasm_F16x8MulRaw_Struct).offset(lane as isize))
                 .expected,
-            TestingModuleBuilder::ReadMemory_u16(
+            TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
-                memory.offset(2i32.wrapping_mul(kLanes).wrapping_add(lane) as isize),
+                memory.offset((2i32 * 8).wrapping_add(lane) as isize),
             ),
         );
         rt::check!(
@@ -8527,13 +8660,13 @@ pub unsafe fn RunWasm_F16x8MulRaw(execution_tier: TestExecutionTier) {
         let mut right: usize = 0;
         while right < size_of::<[i8; 40]>() {
             for lane in 0..kLanes {
-                TestingModuleBuilder::WriteMemory_u16(
+                TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(lane as isize),
                     *(RunWasm_F16x8MulRaw_inputs.p() as *const u16)
                         .add(left.wrapping_add(lane as usize) % size_of::<[i8; 40]>()),
                 );
-                TestingModuleBuilder::WriteMemory_u16(
+                TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(kLanes.wrapping_add(lane) as isize),
                     *(RunWasm_F16x8MulRaw_inputs.p() as *const u16)
@@ -8548,8 +8681,8 @@ pub unsafe fn RunWasm_F16x8MulRaw(execution_tier: TestExecutionTier) {
     rt::local!(rng, RandomNumberGenerator);
     RandomNumberGenerator::ctor_isize(rng, (*v8_flags.p()).random_seed.to_i32() as isize);
     for _ in 0..512i32 {
-        for lane in 0..2i32.wrapping_mul(kLanes) {
-            TestingModuleBuilder::WriteMemory_u16(
+        for lane in 0..2i32 * 8 {
+            TestingModuleBuilder::WriteMemory::<u16>(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
                 RandomNumberGenerator::NextInt_i32(rng, 65536) as u16,
@@ -8569,11 +8702,11 @@ impl RunWasm_F16x8MulRaw_Lambda_571 {
     #[inline]
     pub unsafe fn call(this: *const Self, lhs_bits: u16, rhs_bits: u16, expected: u16, actual: u16) {
         if !crate::test_::unittests::wasm::wasm_simd_utils::isnan(expected) {
-            let _cmp = CmpEQImpl_u16_u16(expected, actual);
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(expected, actual);
             rt::check!(_cmp, V8_Fatal, c"expected == actual");
             return;
         }
-        let _cmp = CmpEQImpl_i32_i32(0x7e00, (actual & 0x7e00) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0x7e00, (actual & 0x7e00) as i32);
         rt::check!(_cmp, V8_Fatal, c"0x7e00 == actual & 0x7e00");
         if (!crate::test_::unittests::wasm::wasm_simd_utils::isnan(lhs_bits) || IsCanonical_u16(lhs_bits))
             && (!crate::test_::unittests::wasm::wasm_simd_utils::isnan(rhs_bits) || IsCanonical_u16(rhs_bits))
@@ -8586,7 +8719,7 @@ impl RunWasm_F16x8MulRaw_Lambda_571 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasm_F16x8MulRaw_Lambda_583 {
-    pub runner: *mut WasmRunner_i32,
+    pub runner: *mut wasm_WasmRunner_2f23b<i32>,
     pub memory: *mut *mut u16,
     pub check_lane: *mut RunWasm_F16x8MulRaw_Lambda_571,
 }
@@ -8594,21 +8727,26 @@ pub struct RunWasm_F16x8MulRaw_Lambda_583 {
 impl RunWasm_F16x8MulRaw_Lambda_583 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32::Call((*this).runner as *mut CommonWasmRunner_i32));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(
+                (*this).runner as *mut wasm_CommonWasmRunner_43501<i32>,
+            ),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == runner.Call()");
         for lane in 0..8i32 {
-            let lhs_bits = TestingModuleBuilder::ReadMemory_u16(
+            let lhs_bits = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
                 (*(*this).memory).offset(lane as isize),
             );
-            let rhs_bits = TestingModuleBuilder::ReadMemory_u16(
+            let rhs_bits = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
                 (*(*this).memory).offset(8i32.wrapping_add(lane) as isize),
             );
             let expected_product = MulF16(lhs_bits, rhs_bits);
-            let actual_product = TestingModuleBuilder::ReadMemory_u16(
+            let actual_product = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                (*(*this).memory).offset(2i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                (*(*this).memory).offset((2i32 * 8).wrapping_add(lane) as isize),
             );
             RunWasm_F16x8MulRaw_Lambda_571::call(
                 (*this).check_lane,
@@ -8622,9 +8760,9 @@ impl RunWasm_F16x8MulRaw_Lambda_583 {
                 lhs_bits,
                 lhs_bits,
                 MulF16(lhs_bits, lhs_bits),
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(3i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((3i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             RunWasm_F16x8MulRaw_Lambda_571::call(
@@ -8632,42 +8770,42 @@ impl RunWasm_F16x8MulRaw_Lambda_583 {
                 lhs_bits,
                 actual_product,
                 MulF16(lhs_bits, expected_product),
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(4i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((4i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             {
                 let mut t_1 = rt::room!([i32; 2]);
                 *(&raw mut t_1 as *mut i32) = 5;
                 *(&raw mut t_1 as *mut i32).add(1) = 6;
-                let range_1 = initializer_list_i32 { __begin_: &raw mut t_1 as *const i32, __size_: 2 };
+                let range_1 = initializer_list::<i32> { __begin_: &raw mut t_1 as *const i32, __size_: 2 };
                 for slot in rt::values(range_1.begin(), range_1.end()) {
                     RunWasm_F16x8MulRaw_Lambda_571::call(
                         (*this).check_lane,
                         lhs_bits,
                         rhs_bits,
                         expected_product,
-                        TestingModuleBuilder::ReadMemory_u16(
+                        TestingModuleBuilder::ReadMemory::<u16>(
                             WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
                             (*(*this).memory).offset(slot.wrapping_mul(8).wrapping_add(lane) as isize),
                         ),
                     );
                 }
             }
-            let _cmp = CmpEQImpl_u16_u16(
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(
                 lhs_bits,
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(7i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((7i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"lhs_bits == runner.builder().ReadMemory(&memory[7 * kLanes + lane])");
-            let _cmp = CmpEQImpl_u16_u16(
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(
                 rhs_bits,
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(8i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((8i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"rhs_bits == runner.builder().ReadMemory(&memory[8 * kLanes + lane])");
@@ -8755,7 +8893,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DivRaw_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1e62);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8DivRaw".as_ptr(),
@@ -8768,7 +8906,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DivRaw_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8777,16 +8915,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DivRaw_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 657,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 657,
             ),
             unique_ptr_1e62::release({
-                *t_4.p() = make_unique_a566();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8DivRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8DivRaw_Test>::internal_new_2e4bd(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8853,7 +8993,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DivRaw_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b3b);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8DivRaw".as_ptr(),
@@ -8866,7 +9006,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DivRaw_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8875,16 +9015,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DivRaw_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 657,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 657,
             ),
             unique_ptr_1b3b::release({
-                *t_4.p() = make_unique_d77c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8DivRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8DivRaw_Test>::internal_new_61f2c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8897,14 +9039,14 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8DivRaw_Test {
 }
 
 pub unsafe fn RunWasm_F16x8DivRaw(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(runner, WasmRunner_i32);
-    WasmRunner_i32::ctor(runner, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(runner, wasm_WasmRunner_2f23b<i32>);
+    wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(runner, execution_tier);
     let _runner = rt::guard(runner);
     let kLanes: i32 = 8;
-    let mut memory = TestingModuleBuilder::AddMemoryElems_u16(
+    let mut memory = TestingModuleBuilder::AddMemoryElems::<u16>(
         WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
-        10i32.wrapping_mul(kLanes) as u32,
+        (10i32 * 8) as u32,
         address_type::kI32,
     );
     let lhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -8912,7 +9054,7 @@ pub unsafe fn RunWasm_F16x8DivRaw(execution_tier: TestExecutionTier) {
     let quotient = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     WasmRunnerBase::Build_initializer_list_const_u8(
         runner as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
@@ -9103,19 +9245,18 @@ pub unsafe fn RunWasm_F16x8DivRaw(execution_tier: TestExecutionTier) {
         check_lane: &raw mut check_lane,
     };
     for lane in 0..kLanes {
-        let test: *const RunWasm_F16x8DivRaw_Struct =
-            (RunWasm_F16x8DivRaw_rounding_cases.p() as *const RunWasm_F16x8DivRaw_Struct).offset(lane as isize);
-        let _cmp = CmpEQImpl_u16_u16(
+        let test = (RunWasm_F16x8DivRaw_rounding_cases.p() as *const RunWasm_F16x8DivRaw_Struct).offset(lane as isize);
+        let _cmp = base_CmpEQImpl_T_T_424_eb435(
             (*test).expected,
             RunWasm_F16x8DivRaw_Lambda_691::call(&raw const divide, (*test).lhs, (*test).rhs),
         );
         rt::check!(_cmp, V8_Fatal, c"test.expected == divide(test.lhs, test.rhs)");
-        TestingModuleBuilder::WriteMemory_u16(
+        TestingModuleBuilder::WriteMemory::<u16>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             memory.offset(lane as isize),
             (*test).lhs,
         );
-        TestingModuleBuilder::WriteMemory_u16(
+        TestingModuleBuilder::WriteMemory::<u16>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             memory.offset(kLanes.wrapping_add(lane) as isize),
             (*test).rhs,
@@ -9123,12 +9264,12 @@ pub unsafe fn RunWasm_F16x8DivRaw(execution_tier: TestExecutionTier) {
     }
     RunWasm_F16x8DivRaw_Lambda_708::call(&raw const check);
     for lane in 0..kLanes {
-        let _cmp = CmpEQImpl_u16_u16(
+        let _cmp = base_CmpEQImpl_T_T_424_eb435(
             (*(RunWasm_F16x8DivRaw_rounding_cases.p() as *const RunWasm_F16x8DivRaw_Struct).offset(lane as isize))
                 .expected,
-            TestingModuleBuilder::ReadMemory_u16(
+            TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
-                memory.offset(2i32.wrapping_mul(kLanes).wrapping_add(lane) as isize),
+                memory.offset((2i32 * 8).wrapping_add(lane) as isize),
             ),
         );
         rt::check!(
@@ -9142,13 +9283,13 @@ pub unsafe fn RunWasm_F16x8DivRaw(execution_tier: TestExecutionTier) {
         let mut right: usize = 0;
         while right < size_of::<[i8; 48]>() {
             for lane in 0..kLanes {
-                TestingModuleBuilder::WriteMemory_u16(
+                TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(lane as isize),
                     *(RunWasm_F16x8DivRaw_inputs.p() as *const u16)
                         .add(left.wrapping_add(lane as usize) % size_of::<[i8; 48]>()),
                 );
-                TestingModuleBuilder::WriteMemory_u16(
+                TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(kLanes.wrapping_add(lane) as isize),
                     *(RunWasm_F16x8DivRaw_inputs.p() as *const u16)
@@ -9163,8 +9304,8 @@ pub unsafe fn RunWasm_F16x8DivRaw(execution_tier: TestExecutionTier) {
     rt::local!(rng, RandomNumberGenerator);
     RandomNumberGenerator::ctor_isize(rng, (*v8_flags.p()).random_seed.to_i32() as isize);
     for _ in 0..512i32 {
-        for lane in 0..2i32.wrapping_mul(kLanes) {
-            TestingModuleBuilder::WriteMemory_u16(
+        for lane in 0..2i32 * 8 {
+            TestingModuleBuilder::WriteMemory::<u16>(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
                 RandomNumberGenerator::NextInt_i32(rng, 65536) as u16,
@@ -9199,11 +9340,11 @@ impl RunWasm_F16x8DivRaw_Lambda_696 {
     #[inline]
     pub unsafe fn call(this: *const Self, lhs_bits: u16, rhs_bits: u16, expected: u16, actual: u16) {
         if !crate::test_::unittests::wasm::wasm_simd_utils::isnan(expected) {
-            let _cmp = CmpEQImpl_u16_u16(expected, actual);
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(expected, actual);
             rt::check!(_cmp, V8_Fatal, c"expected == actual");
             return;
         }
-        let _cmp = CmpEQImpl_i32_i32(0x7e00, (actual & 0x7e00) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0x7e00, (actual & 0x7e00) as i32);
         rt::check!(_cmp, V8_Fatal, c"0x7e00 == actual & 0x7e00");
         if (!crate::test_::unittests::wasm::wasm_simd_utils::isnan(lhs_bits) || IsCanonical_u16(lhs_bits))
             && (!crate::test_::unittests::wasm::wasm_simd_utils::isnan(rhs_bits) || IsCanonical_u16(rhs_bits))
@@ -9216,7 +9357,7 @@ impl RunWasm_F16x8DivRaw_Lambda_696 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasm_F16x8DivRaw_Lambda_708 {
-    pub runner: *mut WasmRunner_i32,
+    pub runner: *mut wasm_WasmRunner_2f23b<i32>,
     pub memory: *mut *mut u16,
     pub divide: *mut RunWasm_F16x8DivRaw_Lambda_691,
     pub check_lane: *mut RunWasm_F16x8DivRaw_Lambda_696,
@@ -9225,21 +9366,26 @@ pub struct RunWasm_F16x8DivRaw_Lambda_708 {
 impl RunWasm_F16x8DivRaw_Lambda_708 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32::Call((*this).runner as *mut CommonWasmRunner_i32));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(
+                (*this).runner as *mut wasm_CommonWasmRunner_43501<i32>,
+            ),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == runner.Call()");
         for lane in 0..8i32 {
-            let lhs_bits = TestingModuleBuilder::ReadMemory_u16(
+            let lhs_bits = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
                 (*(*this).memory).offset(lane as isize),
             );
-            let rhs_bits = TestingModuleBuilder::ReadMemory_u16(
+            let rhs_bits = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
                 (*(*this).memory).offset(8i32.wrapping_add(lane) as isize),
             );
             let expected_quotient = RunWasm_F16x8DivRaw_Lambda_691::call((*this).divide, lhs_bits, rhs_bits);
-            let actual_quotient = TestingModuleBuilder::ReadMemory_u16(
+            let actual_quotient = TestingModuleBuilder::ReadMemory::<u16>(
                 WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                (*(*this).memory).offset(2i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                (*(*this).memory).offset((2i32 * 8).wrapping_add(lane) as isize),
             );
             RunWasm_F16x8DivRaw_Lambda_696::call(
                 (*this).check_lane,
@@ -9253,9 +9399,9 @@ impl RunWasm_F16x8DivRaw_Lambda_708 {
                 lhs_bits,
                 lhs_bits,
                 RunWasm_F16x8DivRaw_Lambda_691::call((*this).divide, lhs_bits, lhs_bits),
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(3i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((3i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             RunWasm_F16x8DivRaw_Lambda_696::call(
@@ -9263,23 +9409,23 @@ impl RunWasm_F16x8DivRaw_Lambda_708 {
                 lhs_bits,
                 actual_quotient,
                 RunWasm_F16x8DivRaw_Lambda_691::call((*this).divide, lhs_bits, expected_quotient),
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(4i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((4i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             {
                 let mut t_1 = rt::room!([i32; 2]);
                 *(&raw mut t_1 as *mut i32) = 5;
                 *(&raw mut t_1 as *mut i32).add(1) = 6;
-                let range_1 = initializer_list_i32 { __begin_: &raw mut t_1 as *const i32, __size_: 2 };
+                let range_1 = initializer_list::<i32> { __begin_: &raw mut t_1 as *const i32, __size_: 2 };
                 for slot in rt::values(range_1.begin(), range_1.end()) {
                     RunWasm_F16x8DivRaw_Lambda_696::call(
                         (*this).check_lane,
                         lhs_bits,
                         rhs_bits,
                         expected_quotient,
-                        TestingModuleBuilder::ReadMemory_u16(
+                        TestingModuleBuilder::ReadMemory::<u16>(
                             WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
                             (*(*this).memory).offset(slot.wrapping_mul(8).wrapping_add(lane) as isize),
                         ),
@@ -9291,24 +9437,24 @@ impl RunWasm_F16x8DivRaw_Lambda_708 {
                 rhs_bits,
                 lhs_bits,
                 RunWasm_F16x8DivRaw_Lambda_691::call((*this).divide, rhs_bits, lhs_bits),
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(7i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((7i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
-            let _cmp = CmpEQImpl_u16_u16(
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(
                 lhs_bits,
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(8i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((8i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"lhs_bits == runner.builder().ReadMemory(&memory[8 * kLanes + lane])");
-            let _cmp = CmpEQImpl_u16_u16(
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(
                 rhs_bits,
-                TestingModuleBuilder::ReadMemory_u16(
+                TestingModuleBuilder::ReadMemory::<u16>(
                     WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
-                    (*(*this).memory).offset(9i32.wrapping_mul(8).wrapping_add(lane) as isize),
+                    (*(*this).memory).offset((9i32 * 8).wrapping_add(lane) as isize),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"rhs_bits == runner.builder().ReadMemory(&memory[9 * kLanes + lane])");
@@ -9343,14 +9489,14 @@ pub static RunWasm_F16x8DivRaw_inputs: rt::Const<[u16; 48]> = rt::Const::new([
 ]);
 
 pub unsafe fn RunF16x8PminPmaxRaw(execution_tier: TestExecutionTier, is_min: bool) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(runner, WasmRunner_i32);
-    WasmRunner_i32::ctor(runner, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(runner, wasm_WasmRunner_2f23b<i32>);
+    wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(runner, execution_tier);
     let _runner = rt::guard(runner);
     let kLanes: i32 = 8;
-    let mut memory = TestingModuleBuilder::AddMemoryElems_u16(
+    let mut memory = TestingModuleBuilder::AddMemoryElems::<u16>(
         WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
-        11i32.wrapping_mul(kLanes) as u32,
+        (11i32 * 8) as u32,
         address_type::kI32,
     );
     let lhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -9359,7 +9505,7 @@ pub unsafe fn RunF16x8PminPmaxRaw(execution_tier: TestExecutionTier, is_min: boo
     let opcode: WasmOpcode = if is_min { kExprF16x8Pmin } else { kExprF16x8Pmax };
     WasmRunnerBase::Build_initializer_list_const_u8(
         runner as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
@@ -9575,8 +9721,7 @@ pub unsafe fn RunF16x8PminPmaxRaw(execution_tier: TestExecutionTier, is_min: boo
             __size_: 210,
         },
     );
-    let native: bool =
-        UseAvx10_1() && (execution_tier == test_execution_tier::kLiftoff || CpuFeatures::IsSupported(F16C));
+    let native = UseAvx10_1() && (execution_tier == test_execution_tier::kLiftoff || CpuFeatures::IsSupported(F16C));
     let mut check_lane = RunF16x8PminPmaxRaw_Lambda_830 { is_min, native };
     let check = RunF16x8PminPmaxRaw_Lambda_842 { runner, memory: &raw mut memory, check_lane: &raw mut check_lane };
     let mut left: usize = 0;
@@ -9584,12 +9729,12 @@ pub unsafe fn RunF16x8PminPmaxRaw(execution_tier: TestExecutionTier, is_min: boo
         let mut right: usize = 0;
         while right < size_of::<[i8; 32]>() {
             for lane in 0..kLanes {
-                TestingModuleBuilder::WriteMemory_u16(
+                TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(lane as isize),
                     *(RunF16x8PminPmaxRaw_inputs.p() as *const u16).add(left.wrapping_add(lane as usize)),
                 );
-                TestingModuleBuilder::WriteMemory_u16(
+                TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(kLanes.wrapping_add(lane) as isize),
                     *(RunF16x8PminPmaxRaw_inputs.p() as *const u16)
@@ -9604,8 +9749,8 @@ pub unsafe fn RunF16x8PminPmaxRaw(execution_tier: TestExecutionTier, is_min: boo
     rt::local!(rng, RandomNumberGenerator);
     RandomNumberGenerator::ctor_isize(rng, (*v8_flags.p()).random_seed.to_i32() as isize);
     for _ in 0..512i32 {
-        for lane in 0..2i32.wrapping_mul(kLanes) {
-            TestingModuleBuilder::WriteMemory_u16(
+        for lane in 0..2i32 * 8 {
+            TestingModuleBuilder::WriteMemory::<u16>(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
                 RandomNumberGenerator::NextInt_i32(rng, 65536) as u16,
@@ -9630,7 +9775,7 @@ impl RunF16x8PminPmaxRaw_Lambda_830 {
         let select_rhs: bool = if (*this).is_min { rhs_value < lhs_value } else { lhs_value < rhs_value };
         let expected: u16 = if select_rhs { rhs_bits } else { lhs_bits };
         if (*this).native || !crate::test_::unittests::wasm::wasm_simd_utils::isnan(expected) {
-            let _cmp = CmpEQImpl_u16_u16(expected, actual);
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(expected, actual);
             rt::check!(_cmp, V8_Fatal, c"expected == actual");
             return;
         }
@@ -9648,7 +9793,7 @@ impl RunF16x8PminPmaxRaw_Lambda_830 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunF16x8PminPmaxRaw_Lambda_842 {
-    pub runner: *mut WasmRunner_i32,
+    pub runner: *mut wasm_WasmRunner_2f23b<i32>,
     pub memory: *mut *mut u16,
     pub check_lane: *mut RunF16x8PminPmaxRaw_Lambda_830,
 }
@@ -9656,7 +9801,12 @@ pub struct RunF16x8PminPmaxRaw_Lambda_842 {
 impl RunF16x8PminPmaxRaw_Lambda_842 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32::Call((*this).runner as *mut CommonWasmRunner_i32));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(
+                (*this).runner as *mut wasm_CommonWasmRunner_43501<i32>,
+            ),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == runner.Call()");
         let mut lane: i32 = 0;
         while lane < 8 {
@@ -9703,9 +9853,15 @@ impl RunF16x8PminPmaxRaw_Lambda_842 {
                 rhs_bits,
                 RunF16x8PminPmaxRaw_Lambda_call_Lambda::call(&raw const read, 7),
             );
-            let _cmp = CmpEQImpl_u16_u16(lhs_bits, RunF16x8PminPmaxRaw_Lambda_call_Lambda::call(&raw const read, 8));
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(
+                lhs_bits,
+                RunF16x8PminPmaxRaw_Lambda_call_Lambda::call(&raw const read, 8),
+            );
             rt::check!(_cmp, V8_Fatal, c"lhs_bits == read(8)");
-            let _cmp = CmpEQImpl_u16_u16(rhs_bits, RunF16x8PminPmaxRaw_Lambda_call_Lambda::call(&raw const read, 9));
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(
+                rhs_bits,
+                RunF16x8PminPmaxRaw_Lambda_call_Lambda::call(&raw const read, 9),
+            );
             rt::check!(_cmp, V8_Fatal, c"rhs_bits == read(9)");
             RunF16x8PminPmaxRaw_Lambda_830::call(
                 (*this).check_lane,
@@ -9721,7 +9877,7 @@ impl RunF16x8PminPmaxRaw_Lambda_842 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunF16x8PminPmaxRaw_Lambda_call_Lambda {
-    pub runner: *mut WasmRunner_i32,
+    pub runner: *mut wasm_WasmRunner_2f23b<i32>,
     pub memory: *mut *mut u16,
     pub lane: *mut i32,
 }
@@ -9729,7 +9885,7 @@ pub struct RunF16x8PminPmaxRaw_Lambda_call_Lambda {
 impl RunF16x8PminPmaxRaw_Lambda_call_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, slot: i32) -> u16 {
-        TestingModuleBuilder::ReadMemory_u16(
+        TestingModuleBuilder::ReadMemory::<u16>(
             WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
             (*(*this).memory).offset(slot.wrapping_mul(8).wrapping_add(*(*this).lane) as isize),
         )
@@ -9797,7 +9953,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8PminRaw_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b957);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8PminRaw".as_ptr(),
@@ -9810,7 +9966,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8PminRaw_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9819,16 +9975,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8PminRaw_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 888,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 888,
             ),
             unique_ptr_b957::release({
-                *t_4.p() = make_unique_7e27();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8PminRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8PminRaw_Test>::internal_new_9aef5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9895,7 +10053,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8PminRaw_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a69a);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8PminRaw".as_ptr(),
@@ -9908,7 +10066,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8PminRaw_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9917,16 +10075,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8PminRaw_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 888,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 888,
             ),
             unique_ptr_a69a::release({
-                *t_4.p() = __Cr_make_unique_f081_712_ff081();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8PminRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8PminRaw_Test>::internal_new_a0829(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9995,7 +10155,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8PmaxRaw_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f889);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8PmaxRaw".as_ptr(),
@@ -10008,7 +10168,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8PmaxRaw_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10017,16 +10177,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8PmaxRaw_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 892,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 892,
             ),
             unique_ptr_f889::release({
-                *t_4.p() = make_unique_77bd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8PmaxRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8PmaxRaw_Test>::internal_new_51604(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10093,7 +10255,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8PmaxRaw_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8740);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8PmaxRaw".as_ptr(),
@@ -10106,7 +10268,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8PmaxRaw_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10115,16 +10277,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8PmaxRaw_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 892,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 892,
             ),
             unique_ptr_8740::release({
-                *t_4.p() = make_unique_2a60();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8PmaxRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8PmaxRaw_Test>::internal_new_f88e6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10139,14 +10303,14 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8PmaxRaw_Test {
 pub unsafe fn RunWasm_F16x8PmaxRaw(execution_tier: TestExecutionTier) { RunF16x8PminPmaxRaw(execution_tier, false); }
 
 pub unsafe fn RunF16x8MinMaxRaw(execution_tier: TestExecutionTier, is_min: bool) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(runner, WasmRunner_i32);
-    WasmRunner_i32::ctor(runner, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(runner, wasm_WasmRunner_2f23b<i32>);
+    wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(runner, execution_tier);
     let _runner = rt::guard(runner);
     let kLanes: i32 = 8;
-    let mut memory = TestingModuleBuilder::AddMemoryElems_u16(
+    let mut memory = TestingModuleBuilder::AddMemoryElems::<u16>(
         WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
-        11i32.wrapping_mul(kLanes) as u32,
+        (11i32 * 8) as u32,
         address_type::kI32,
     );
     let lhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -10155,7 +10319,7 @@ pub unsafe fn RunF16x8MinMaxRaw(execution_tier: TestExecutionTier, is_min: bool)
     let opcode: WasmOpcode = if is_min { kExprF16x8Min } else { kExprF16x8Max };
     WasmRunnerBase::Build_initializer_list_const_u8(
         runner as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
@@ -10378,12 +10542,12 @@ pub unsafe fn RunF16x8MinMaxRaw(execution_tier: TestExecutionTier, is_min: bool)
         let mut right: usize = 0;
         while right < size_of::<[i8; 32]>() {
             for lane in 0..kLanes {
-                TestingModuleBuilder::WriteMemory_u16(
+                TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(lane as isize),
                     *(RunF16x8MinMaxRaw_inputs.p() as *const u16).add(left.wrapping_add(lane as usize)),
                 );
-                TestingModuleBuilder::WriteMemory_u16(
+                TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(kLanes.wrapping_add(lane) as isize),
                     *(RunF16x8MinMaxRaw_inputs.p() as *const u16)
@@ -10398,8 +10562,8 @@ pub unsafe fn RunF16x8MinMaxRaw(execution_tier: TestExecutionTier, is_min: bool)
     rt::local!(rng, RandomNumberGenerator);
     RandomNumberGenerator::ctor_isize(rng, (*v8_flags.p()).random_seed.to_i32() as isize);
     for _ in 0..512i32 {
-        for lane in 0..2i32.wrapping_mul(kLanes) {
-            TestingModuleBuilder::WriteMemory_u16(
+        for lane in 0..2i32 * 8 {
+            TestingModuleBuilder::WriteMemory::<u16>(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
                 RandomNumberGenerator::NextInt_i32(rng, 65536) as u16,
@@ -10420,11 +10584,11 @@ impl RunF16x8MinMaxRaw_Lambda_936 {
     pub unsafe fn call(this: *const Self, lhs_bits: u16, rhs_bits: u16, actual: u16) {
         let expected: u16 = if (*this).is_min { MinF16(lhs_bits, rhs_bits) } else { MaxF16(lhs_bits, rhs_bits) };
         if !crate::test_::unittests::wasm::wasm_simd_utils::isnan(expected) {
-            let _cmp = CmpEQImpl_u16_u16(expected, actual);
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(expected, actual);
             rt::check!(_cmp, V8_Fatal, c"expected == actual");
             return;
         }
-        let _cmp = CmpEQImpl_i32_i32(0x7e00, (actual & 0x7e00) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0x7e00, (actual & 0x7e00) as i32);
         rt::check!(_cmp, V8_Fatal, c"0x7e00 == actual & 0x7e00");
         if (!crate::test_::unittests::wasm::wasm_simd_utils::isnan(lhs_bits) || IsCanonical_u16(lhs_bits))
             && (!crate::test_::unittests::wasm::wasm_simd_utils::isnan(rhs_bits) || IsCanonical_u16(rhs_bits))
@@ -10437,7 +10601,7 @@ impl RunF16x8MinMaxRaw_Lambda_936 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunF16x8MinMaxRaw_Lambda_949 {
-    pub runner: *mut WasmRunner_i32,
+    pub runner: *mut wasm_WasmRunner_2f23b<i32>,
     pub memory: *mut *mut u16,
     pub check_lane: *mut RunF16x8MinMaxRaw_Lambda_936,
 }
@@ -10445,7 +10609,12 @@ pub struct RunF16x8MinMaxRaw_Lambda_949 {
 impl RunF16x8MinMaxRaw_Lambda_949 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32::Call((*this).runner as *mut CommonWasmRunner_i32));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(
+                (*this).runner as *mut wasm_CommonWasmRunner_43501<i32>,
+            ),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == runner.Call()");
         let mut lane: i32 = 0;
         while lane < 8 {
@@ -10492,9 +10661,11 @@ impl RunF16x8MinMaxRaw_Lambda_949 {
                 rhs_bits,
                 RunF16x8MinMaxRaw_Lambda_call_Lambda::call(&raw const read, 7),
             );
-            let _cmp = CmpEQImpl_u16_u16(lhs_bits, RunF16x8MinMaxRaw_Lambda_call_Lambda::call(&raw const read, 8));
+            let _cmp =
+                base_CmpEQImpl_T_T_424_eb435(lhs_bits, RunF16x8MinMaxRaw_Lambda_call_Lambda::call(&raw const read, 8));
             rt::check!(_cmp, V8_Fatal, c"lhs_bits == read(8)");
-            let _cmp = CmpEQImpl_u16_u16(rhs_bits, RunF16x8MinMaxRaw_Lambda_call_Lambda::call(&raw const read, 9));
+            let _cmp =
+                base_CmpEQImpl_T_T_424_eb435(rhs_bits, RunF16x8MinMaxRaw_Lambda_call_Lambda::call(&raw const read, 9));
             rt::check!(_cmp, V8_Fatal, c"rhs_bits == read(9)");
             RunF16x8MinMaxRaw_Lambda_936::call(
                 (*this).check_lane,
@@ -10510,7 +10681,7 @@ impl RunF16x8MinMaxRaw_Lambda_949 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunF16x8MinMaxRaw_Lambda_call_Lambda {
-    pub runner: *mut WasmRunner_i32,
+    pub runner: *mut wasm_WasmRunner_2f23b<i32>,
     pub memory: *mut *mut u16,
     pub lane: *mut i32,
 }
@@ -10518,7 +10689,7 @@ pub struct RunF16x8MinMaxRaw_Lambda_call_Lambda {
 impl RunF16x8MinMaxRaw_Lambda_call_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, slot: i32) -> u16 {
-        TestingModuleBuilder::ReadMemory_u16(
+        TestingModuleBuilder::ReadMemory::<u16>(
             WasmRunnerBase::builder((*this).runner as *mut WasmRunnerBase),
             (*(*this).memory).offset(slot.wrapping_mul(8).wrapping_add(*(*this).lane) as isize),
         )
@@ -10586,7 +10757,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MinRaw_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5786);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8MinRaw".as_ptr(),
@@ -10599,7 +10770,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MinRaw_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10608,16 +10779,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MinRaw_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 995,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 995,
             ),
             unique_ptr_5786::release({
-                *t_4.p() = __Cr_make_unique_f73f_712_8f73f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8MinRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8MinRaw_Test>::internal_new_3a6e9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10684,7 +10857,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MinRaw_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd1e);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8MinRaw".as_ptr(),
@@ -10697,7 +10870,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MinRaw_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10706,16 +10879,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MinRaw_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 995,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 995,
             ),
             unique_ptr_fd1e::release({
-                *t_4.p() = make_unique_c96d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8MinRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8MinRaw_Test>::internal_new_9027b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10784,7 +10959,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MaxRaw_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8a5a);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8MaxRaw".as_ptr(),
@@ -10797,7 +10972,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MaxRaw_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10806,16 +10981,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MaxRaw_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 999,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 999,
             ),
             unique_ptr_8a5a::release({
-                *t_4.p() = make_unique_51a3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8MaxRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8MaxRaw_Test>::internal_new_6e70f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10882,7 +11059,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MaxRaw_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c557);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8MaxRaw".as_ptr(),
@@ -10895,7 +11072,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MaxRaw_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10904,16 +11081,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MaxRaw_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 999,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 999,
             ),
             unique_ptr_c557::release({
-                *t_4.p() = make_unique_89df();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8MaxRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8MaxRaw_Test>::internal_new_00a05(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10983,7 +11162,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ConvertI16x8_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_445f);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8ConvertI16x8".as_ptr(),
@@ -10996,7 +11175,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ConvertI16x8_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11005,16 +11184,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ConvertI16x8_Test_test_in
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1003,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1003,
             ),
             unique_ptr_445f::release({
-                *t_4.p() = make_unique_5009();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8ConvertI16x8_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8ConvertI16x8_Test>::internal_new_705fd(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11083,7 +11264,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ConvertI16x8_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4591);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8ConvertI16x8".as_ptr(),
@@ -11096,7 +11277,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ConvertI16x8_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11105,16 +11286,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ConvertI16x8_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1003,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1003,
             ),
             unique_ptr_4591::release({
-                *t_4.p() = __Cr_make_unique_72ab_712_e72ab();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8ConvertI16x8_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8ConvertI16x8_Test>::internal_new_7369b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11127,9 +11310,9 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8ConvertI16x8_Test {
 }
 
 pub unsafe fn RunWasm_F16x8ConvertI16x8(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(r, WasmRunner_i32_i32);
-    WasmRunner_i32_i32::ctor(r, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(r, wasm_WasmRunner_97b6d<i32, i32>);
+    wasm_WasmRunner_97b6d::<i32, i32>::wasm_ctor_TestExecutionTier_91_7322b(r, execution_tier);
     let _r = rt::guard(r);
     // Create two output vectors to hold signed and unsigned results.
     let g0 =
@@ -11141,7 +11324,7 @@ pub unsafe fn RunWasm_F16x8ConvertI16x8(execution_tier: TestExecutionTier) {
     let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprLocalGet as u8,
                 value,
@@ -11172,7 +11355,10 @@ pub unsafe fn RunWasm_F16x8ConvertI16x8(execution_tier: TestExecutionTier) {
     );
     let range_1 = ValueHelper::int16_vector();
     for x in rt::values(range_1.begin(), range_1.end()) {
-        CommonWasmRunner_i32_i32::Call(r as *mut CommonWasmRunner_i32_i32, x as i32);
+        wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_Call_i32_70a3e(
+            r as *mut wasm_CommonWasmRunner_ed68f<i32, i32>,
+            x as i32,
+        );
         let expected_signed = fp16_ieee_from_fp32_value(x as f32);
         let expected_unsigned = fp16_ieee_from_fp32_value(x as u16 as f32);
         let actual0 = WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(
@@ -11184,14 +11370,17 @@ pub unsafe fn RunWasm_F16x8ConvertI16x8(execution_tier: TestExecutionTier) {
             g1,
         ));
         for i in 0..8i32 {
-            let _cmp = CmpEQImpl_u16_u16(
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(
                 expected_signed,
-                Unsigned_i16(*array_i16_8::op_index(&mut Simd128::to_i16x8(&raw const actual0), i as usize)),
+                Unsigned_i16(*__Cr_array_b7f31::<i16, 8>::op_index(
+                    &mut Simd128::to_i16x8(&raw const actual0),
+                    i as usize,
+                )),
             );
             rt::check!(_cmp, V8_Fatal, c"expected_signed == base::bits::Unsigned(actual0.to_i16x8()[i])");
             let _cmp = CmpEQImpl_u16_i16(
                 expected_unsigned,
-                *array_i16_8::op_index(&mut Simd128::to_i16x8(&raw const actual1), i as usize),
+                *__Cr_array_b7f31::<i16, 8>::op_index(&mut Simd128::to_i16x8(&raw const actual1), i as usize),
             );
             rt::check!(_cmp, V8_Fatal, c"expected_unsigned == actual1.to_i16x8()[i]");
         }
@@ -11278,7 +11467,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_I16x8ConvertF16x8_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c15);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I16x8ConvertF16x8".as_ptr(),
@@ -11291,7 +11480,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_I16x8ConvertF16x8_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11300,16 +11489,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_I16x8ConvertF16x8_Test_test_in
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1048,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1048,
             ),
             unique_ptr_3c15::release({
-                *t_4.p() = make_unique_90cf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_I16x8ConvertF16x8_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_I16x8ConvertF16x8_Test>::internal_new_4eb24(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11378,7 +11569,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_I16x8ConvertF16x8_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d21b);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I16x8ConvertF16x8".as_ptr(),
@@ -11391,7 +11582,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_I16x8ConvertF16x8_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11400,16 +11591,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_I16x8ConvertF16x8_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1048,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1048,
             ),
             unique_ptr_d21b::release({
-                *t_4.p() = make_unique_8389();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_I16x8ConvertF16x8_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_I16x8ConvertF16x8_Test>::internal_new_06bdf(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11422,9 +11615,9 @@ impl RunWasmF16Test_RunWasmTurbofan_I16x8ConvertF16x8_Test {
 }
 
 pub unsafe fn RunWasm_I16x8ConvertF16x8(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(r, WasmRunner_i32_f32);
-    WasmRunner_i32_f32::ctor(r, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(r, wasm_WasmRunner_97b6d<i32, f32>);
+    wasm_WasmRunner_97b6d::<i32, f32>::wasm_ctor_TestExecutionTier_91_e7d5e(r, execution_tier);
     let _r = rt::guard(r);
     // Create two output vectors to hold signed and unsigned results.
     let g0 =
@@ -11436,7 +11629,7 @@ pub unsafe fn RunWasm_I16x8ConvertF16x8(execution_tier: TestExecutionTier) {
     let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprLocalGet as u8,
                 value,
@@ -11467,10 +11660,13 @@ pub unsafe fn RunWasm_I16x8ConvertF16x8(execution_tier: TestExecutionTier) {
     );
     let range_1 = ValueHelper::float32_vector();
     for x in rt::values(range_1.begin(), range_1.end()) {
-        if !PlatformCanRepresent_f32(x) {
+        if !PlatformCanRepresent::<f32>(x) {
             continue;
         }
-        CommonWasmRunner_i32_f32::Call(r as *mut CommonWasmRunner_i32_f32, x);
+        wasm_CommonWasmRunner_ed68f::<i32, f32>::wasm_Call_f32_e05ee(
+            r as *mut wasm_CommonWasmRunner_ed68f<i32, f32>,
+            x,
+        );
         let expected_signed = ConvertToInt(fp16_ieee_from_fp32_value(x), false);
         let expected_unsigned = ConvertToInt(fp16_ieee_from_fp32_value(x), true) as u16;
         let actual0 = WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(
@@ -11484,12 +11680,15 @@ pub unsafe fn RunWasm_I16x8ConvertF16x8(execution_tier: TestExecutionTier) {
         for i in 0..8i32 {
             let _cmp = CmpEQImpl_i16_i16(
                 expected_signed,
-                *array_i16_8::op_index(&mut Simd128::to_i16x8(&raw const actual0), i as usize),
+                *__Cr_array_b7f31::<i16, 8>::op_index(&mut Simd128::to_i16x8(&raw const actual0), i as usize),
             );
             rt::check!(_cmp, V8_Fatal, c"expected_signed == actual0.to_i16x8()[i]");
-            let _cmp = CmpEQImpl_u16_u16(
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(
                 expected_unsigned,
-                Unsigned_i16(*array_i16_8::op_index(&mut Simd128::to_i16x8(&raw const actual1), i as usize)),
+                Unsigned_i16(*__Cr_array_b7f31::<i16, 8>::op_index(
+                    &mut Simd128::to_i16x8(&raw const actual1),
+                    i as usize,
+                )),
             );
             rt::check!(_cmp, V8_Fatal, c"expected_unsigned == base::bits::Unsigned(actual1.to_i16x8()[i])");
         }
@@ -11553,7 +11752,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF32x4Zero_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5592);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8DemoteF32x4Zero".as_ptr(),
@@ -11566,7 +11765,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF32x4Zero_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11575,16 +11774,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF32x4Zero_Test_test
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1079,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1079,
             ),
             unique_ptr_5592::release({
-                *t_4.p() = __Cr_make_unique_ce38_712_7ce38();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF32x4Zero_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF32x4Zero_Test>::internal_new_31d13(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11653,7 +11854,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF32x4Zero_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2c3e);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8DemoteF32x4Zero".as_ptr(),
@@ -11666,7 +11867,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF32x4Zero_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11675,16 +11876,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF32x4Zero_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1079,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1079,
             ),
             unique_ptr_2c3e::release({
-                *t_4.p() = make_unique_ed2e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF32x4Zero_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF32x4Zero_Test>::internal_new_d7c5e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11697,15 +11900,15 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF32x4Zero_Test {
 }
 
 pub unsafe fn RunWasm_F16x8DemoteF32x4Zero(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(r, WasmRunner_i32_f32);
-    WasmRunner_i32_f32::ctor(r, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(r, wasm_WasmRunner_97b6d<i32, f32>);
+    wasm_WasmRunner_97b6d::<i32, f32>::wasm_ctor_TestExecutionTier_91_e7d5e(r, execution_tier);
     let _r = rt::guard(r);
     let g =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprLocalGet as u8,
                 0,
@@ -11725,16 +11928,21 @@ pub unsafe fn RunWasm_F16x8DemoteF32x4Zero(execution_tier: TestExecutionTier) {
     );
     let range_1 = ValueHelper::float32_vector();
     for x in rt::values(range_1.begin(), range_1.end()) {
-        CommonWasmRunner_i32_f32::Call(r as *mut CommonWasmRunner_i32_f32, x);
+        wasm_CommonWasmRunner_ed68f::<i32, f32>::wasm_Call_f32_e05ee(
+            r as *mut wasm_CommonWasmRunner_ed68f<i32, f32>,
+            x,
+        );
         let expected = fp16_ieee_from_fp32_value(x);
         let actual =
             WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g));
         for i in 0..4i32 {
-            let actual_lane = *array_i16_8::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
+            let actual_lane =
+                *__Cr_array_b7f31::<i16, 8>::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
             CheckFloat16LaneResult(x, x, expected, actual_lane, true);
         }
         for i in 4..8i32 {
-            let actual_lane = *array_i16_8::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
+            let actual_lane =
+                *__Cr_array_b7f31::<i16, 8>::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
             CheckFloat16LaneResult(x, x, 0, actual_lane, true);
         }
     }
@@ -11797,7 +12005,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF64x2Zero_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d1f);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8DemoteF64x2Zero".as_ptr(),
@@ -11810,7 +12018,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF64x2Zero_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11819,16 +12027,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF64x2Zero_Test_test
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1103,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1103,
             ),
             unique_ptr_3d1f::release({
-                *t_4.p() = make_unique_098f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF64x2Zero_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF64x2Zero_Test>::internal_new_e47ba(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11897,7 +12107,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF64x2Zero_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b0a0);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8DemoteF64x2Zero".as_ptr(),
@@ -11910,7 +12120,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF64x2Zero_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11919,16 +12129,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF64x2Zero_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1103,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1103,
             ),
             unique_ptr_b0a0::release({
-                *t_4.p() = make_unique_94a5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF64x2Zero_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF64x2Zero_Test>::internal_new_3d47f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11941,15 +12153,15 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF64x2Zero_Test {
 }
 
 pub unsafe fn RunWasm_F16x8DemoteF64x2Zero(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(r, WasmRunner_i32_f64);
-    WasmRunner_i32_f64::ctor(r, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(r, wasm_WasmRunner_97b6d<i32, f64>);
+    wasm_WasmRunner_97b6d::<i32, f64>::wasm_ctor_TestExecutionTier_91_e8812(r, execution_tier);
     let _r = rt::guard(r);
     let g =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprLocalGet as u8,
                 0,
@@ -11969,16 +12181,21 @@ pub unsafe fn RunWasm_F16x8DemoteF64x2Zero(execution_tier: TestExecutionTier) {
     );
     let range_1 = ValueHelper::float64_vector();
     for x in rt::values(range_1.begin(), range_1.end()) {
-        CommonWasmRunner_i32_f64::Call(r as *mut CommonWasmRunner_i32_f64, x);
+        wasm_CommonWasmRunner_ed68f::<i32, f64>::wasm_Call_f64_a7b7b(
+            r as *mut wasm_CommonWasmRunner_ed68f<i32, f64>,
+            x,
+        );
         let expected = DoubleToFloat16(x);
         let actual =
             WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g));
         for i in 0..2i32 {
-            let actual_lane = *array_i16_8::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
+            let actual_lane =
+                *__Cr_array_b7f31::<i16, 8>::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
             CheckFloat16LaneResult(x as f32, x as f32, expected, actual_lane, true);
         }
         for i in 2..8i32 {
-            let actual_lane = *array_i16_8::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
+            let actual_lane =
+                *__Cr_array_b7f31::<i16, 8>::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
             CheckFloat16LaneResult(x as f32, x as f32, 0, actual_lane, true);
         }
     }
@@ -12041,7 +12258,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F32x4PromoteLowF16x8_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_89f1_e89f1);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F32x4PromoteLowF16x8".as_ptr(),
@@ -12054,7 +12271,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F32x4PromoteLowF16x8_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12063,16 +12280,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F32x4PromoteLowF16x8_Test_test
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1127,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1127,
             ),
             __Cr_unique_ptr_89f1_e89f1::release({
-                *t_4.p() = make_unique_071f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F32x4PromoteLowF16x8_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F32x4PromoteLowF16x8_Test>::internal_new_ae5c8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12141,7 +12360,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F32x4PromoteLowF16x8_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a96e_6a96e);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F32x4PromoteLowF16x8".as_ptr(),
@@ -12154,7 +12373,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F32x4PromoteLowF16x8_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12163,16 +12382,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F32x4PromoteLowF16x8_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1127,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1127,
             ),
             __Cr_unique_ptr_a96e_6a96e::release({
-                *t_4.p() = make_unique_df95();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F32x4PromoteLowF16x8_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F32x4PromoteLowF16x8_Test>::internal_new_137a6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12185,15 +12406,15 @@ impl RunWasmF16Test_RunWasmTurbofan_F32x4PromoteLowF16x8_Test {
 }
 
 pub unsafe fn RunWasm_F32x4PromoteLowF16x8(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(r, WasmRunner_i32_f32);
-    WasmRunner_i32_f32::ctor(r, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(r, wasm_WasmRunner_97b6d<i32, f32>);
+    wasm_WasmRunner_97b6d::<i32, f32>::wasm_ctor_TestExecutionTier_91_e7d5e(r, execution_tier);
     let _r = rt::guard(r);
     let g =
         TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprLocalGet as u8,
                 0,
@@ -12213,12 +12434,16 @@ pub unsafe fn RunWasm_F32x4PromoteLowF16x8(execution_tier: TestExecutionTier) {
     );
     let range_1 = ValueHelper::float32_vector();
     for x in rt::values(range_1.begin(), range_1.end()) {
-        CommonWasmRunner_i32_f32::Call(r as *mut CommonWasmRunner_i32_f32, x);
+        wasm_CommonWasmRunner_ed68f::<i32, f32>::wasm_Call_f32_e05ee(
+            r as *mut wasm_CommonWasmRunner_ed68f<i32, f32>,
+            x,
+        );
         let expected = fp16_ieee_to_fp32_value(fp16_ieee_from_fp32_value(x));
         let actual =
             WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g));
         for i in 0..4i32 {
-            let actual_lane = *array_f32_4::op_index(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+            let actual_lane =
+                *__Cr_array_b7f31::<f32, 4>::op_index(&mut Simd128::to_f32x4(&raw const actual), i as usize);
             CheckFloatResult(x, x, expected, actual_lane, true);
         }
     }
@@ -12289,26 +12514,26 @@ impl RunWasmF16Test_F16x8FmaReference_Test {
             let mut t_1 = rt::room!([bool; 2]);
             *(&raw mut t_1 as *mut bool) = false;
             *(&raw mut t_1 as *mut bool).add(1) = true;
-            let range_1 = initializer_list_bool { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
+            let range_1 = initializer_list::<bool> { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
             for negate in rt::values(range_1.begin(), range_1.end()) {
                 let sign = if negate { 0x8000i32 } else { 0i32 } as u16;
-                let _cmp = CmpEQImpl_i32_u16(0x3e01, FmaF16(0x3e00 ^ sign, 0x3c01, 0x8001, negate, false));
+                let _cmp = base_CmpEQImpl_i32_T_443_fb101(0x3e01, FmaF16(0x3e00 ^ sign, 0x3c01, 0x8001, negate, false));
                 rt::check!(_cmp, V8_Fatal, c"0x3e01 == FmaF16(0x3e00 ^ sign, 0x3c01, 0x8001, negate)");
-                let _cmp = CmpEQImpl_i32_u16(0x3e02, FmaF16(0x3e00 ^ sign, 0x3c01, 0x8001, negate, true));
+                let _cmp = base_CmpEQImpl_i32_T_443_fb101(0x3e02, FmaF16(0x3e00 ^ sign, 0x3c01, 0x8001, negate, true));
                 rt::check!(_cmp, V8_Fatal, c"0x3e02 == FmaF16(0x3e00 ^ sign, 0x3c01, 0x8001, negate, true)");
-                let _cmp = CmpEQImpl_i32_u16(0x3e05, FmaF16(0x3e00 ^ sign, 0x3c03, 1, negate, false));
+                let _cmp = base_CmpEQImpl_i32_T_443_fb101(0x3e05, FmaF16(0x3e00 ^ sign, 0x3c03, 1, negate, false));
                 rt::check!(_cmp, V8_Fatal, c"0x3e05 == FmaF16(0x3e00 ^ sign, 0x3c03, 0x0001, negate)");
-                let _cmp = CmpEQImpl_i32_u16(0x3e04, FmaF16(0x3e00 ^ sign, 0x3c03, 1, negate, true));
+                let _cmp = base_CmpEQImpl_i32_T_443_fb101(0x3e04, FmaF16(0x3e00 ^ sign, 0x3c03, 1, negate, true));
                 rt::check!(_cmp, V8_Fatal, c"0x3e04 == FmaF16(0x3e00 ^ sign, 0x3c03, 0x0001, negate, true)");
-                let _cmp = CmpEQImpl_i32_u16(0x8010, FmaF16(0x3c01 ^ sign, 0x3bfe, 0xbc00, negate, false));
+                let _cmp = base_CmpEQImpl_i32_T_443_fb101(0x8010, FmaF16(0x3c01 ^ sign, 0x3bfe, 0xbc00, negate, false));
                 rt::check!(_cmp, V8_Fatal, c"0x8010 == FmaF16(0x3c01 ^ sign, 0x3bfe, 0xbc00, negate)");
-                let _cmp = CmpEQImpl_i32_u16(0, FmaF16(0x3c00 ^ sign, 0x3c00, 0xbc00, negate, false));
+                let _cmp = base_CmpEQImpl_i32_T_443_fb101(0, FmaF16(0x3c00 ^ sign, 0x3c00, 0xbc00, negate, false));
                 rt::check!(_cmp, V8_Fatal, c"0x0000 == FmaF16(0x3c00 ^ sign, 0x3c00, 0xbc00, negate)");
-                let _cmp = CmpEQImpl_i32_u16(0x8000, FmaF16(0x8000 ^ sign, 0x3c00, 0x8000, negate, false));
+                let _cmp = base_CmpEQImpl_i32_T_443_fb101(0x8000, FmaF16(0x8000 ^ sign, 0x3c00, 0x8000, negate, false));
                 rt::check!(_cmp, V8_Fatal, c"0x8000 == FmaF16(0x8000 ^ sign, 0x3c00, 0x8000, negate)");
-                let _cmp = CmpEQImpl_i32_u16(0, FmaF16(1 ^ sign, 0x3800, 0, negate, false));
+                let _cmp = base_CmpEQImpl_i32_T_443_fb101(0, FmaF16(1 ^ sign, 0x3800, 0, negate, false));
                 rt::check!(_cmp, V8_Fatal, c"0x0000 == FmaF16(0x0001 ^ sign, 0x3800, 0x0000, negate)");
-                let _cmp = CmpEQImpl_i32_u16(2, FmaF16(3 ^ sign, 0x3800, 0, negate, false));
+                let _cmp = base_CmpEQImpl_i32_T_443_fb101(2, FmaF16(3 ^ sign, 0x3800, 0, negate, false));
                 rt::check!(_cmp, V8_Fatal, c"0x0002 == FmaF16(0x0003 ^ sign, 0x3800, 0x0000, negate)");
             }
         }
@@ -12323,7 +12548,7 @@ pub unsafe fn start_RunWasmF16Test_F16x8FmaReference_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_be03);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"F16x8FmaReference".as_ptr(),
@@ -12336,7 +12561,7 @@ pub unsafe fn start_RunWasmF16Test_F16x8FmaReference_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12345,16 +12570,20 @@ pub unsafe fn start_RunWasmF16Test_F16x8FmaReference_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1165,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1165,
             ),
             unique_ptr_be03::release({
-                *t_4.p() = make_unique_a424();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_F16x8FmaReference_Test>>(TestFactoryImpl::<
+                        RunWasmF16Test_F16x8FmaReference_Test,
+                    >::internal_new_dd3ec(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12367,15 +12596,15 @@ impl RunWasmF16Test_F16x8FmaReference_Test {
 }
 
 pub unsafe fn RunF16x8FmaRaw(execution_tier: TestExecutionTier, negate: bool) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
-    rt::local!(r, WasmRunner_i32);
-    WasmRunner_i32::ctor(r, execution_tier);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    rt::local!(r, wasm_WasmRunner_2f23b<i32>);
+    wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(r, execution_tier);
     let _r = rt::guard(r);
     let kLanes: i32 = 8;
     // Three inputs, thirteen FMA results, and three copies of the live inputs.
-    let mut memory = TestingModuleBuilder::AddMemoryElems_u16(
+    let mut memory = TestingModuleBuilder::AddMemoryElems::<u16>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        19i32.wrapping_mul(kLanes) as u32,
+        (19i32 * 8) as u32,
         address_type::kI32,
     );
     let a = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
@@ -12385,7 +12614,7 @@ pub unsafe fn RunF16x8FmaRaw(execution_tier: TestExecutionTier, negate: bool) {
     let opcode: WasmOpcode = if negate { kExprF16x8Qfms } else { kExprF16x8Qfma };
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
@@ -12818,7 +13047,7 @@ pub unsafe fn RunF16x8FmaRaw(execution_tier: TestExecutionTier, negate: bool) {
             if negate && input == 0 {
                 bits ^= 0x8000;
             }
-            TestingModuleBuilder::WriteMemory_u16(
+            TestingModuleBuilder::WriteMemory::<u16>(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 memory.offset(input.wrapping_mul(kLanes).wrapping_add(lane) as isize),
                 bits,
@@ -12831,19 +13060,19 @@ pub unsafe fn RunF16x8FmaRaw(execution_tier: TestExecutionTier, negate: bool) {
             let mut acc: usize = 0;
             while acc < size_of::<[i8; 30]>() {
                 for lane in 0..kLanes {
-                    TestingModuleBuilder::WriteMemory_u16(
+                    TestingModuleBuilder::WriteMemory::<u16>(
                         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                         memory.offset(lane as isize),
                         lhs,
                     );
-                    TestingModuleBuilder::WriteMemory_u16(
+                    TestingModuleBuilder::WriteMemory::<u16>(
                         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                         memory.offset(kLanes.wrapping_add(lane) as isize),
                         rhs,
                     );
-                    TestingModuleBuilder::WriteMemory_u16(
+                    TestingModuleBuilder::WriteMemory::<u16>(
                         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                        memory.offset(2i32.wrapping_mul(kLanes).wrapping_add(lane) as isize),
+                        memory.offset((2i32 * 8).wrapping_add(lane) as isize),
                         *(RunF16x8FmaRaw_edges.p() as *const u16)
                             .add(acc.wrapping_add(lane as usize) % size_of::<[i8; 30]>()),
                     );
@@ -12856,8 +13085,8 @@ pub unsafe fn RunF16x8FmaRaw(execution_tier: TestExecutionTier, negate: bool) {
     rt::local!(rng, RandomNumberGenerator);
     RandomNumberGenerator::ctor_isize(rng, 0xf16f00);
     for _ in 0..1024i32 {
-        for lane in 0..3i32.wrapping_mul(kLanes) {
-            TestingModuleBuilder::WriteMemory_u16(
+        for lane in 0..3i32 * 8 {
+            TestingModuleBuilder::WriteMemory::<u16>(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 memory.offset(lane as isize),
                 RandomNumberGenerator::NextInt_i32(rng, 65536) as u16,
@@ -12880,13 +13109,13 @@ impl RunF16x8FmaRaw_Lambda_1261 {
         let fused = FmaF16(lhs, rhs, acc, (*this).negate, false);
         let widened = FmaF16(lhs, rhs, acc, (*this).negate, true);
         if !crate::test_::unittests::wasm::wasm_simd_utils::isnan(fused) {
-            let native: bool = UseAvx10_1()
+            let native = UseAvx10_1()
                 && ((*this).execution_tier == test_execution_tier::kLiftoff || CpuFeatures::IsSupported(F16C));
-            let _cmp = CmpEQImpl_u16_u16(if native { fused } else { widened }, actual);
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(if native { fused } else { widened }, actual);
             rt::check!(_cmp, V8_Fatal, c"native ? fused : widened == actual");
             return;
         }
-        let _cmp = CmpEQImpl_i32_i32(0x7e00, (actual & 0x7e00) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0x7e00, (actual & 0x7e00) as i32);
         rt::check!(_cmp, V8_Fatal, c"0x7e00 == actual & 0x7e00");
         if (!crate::test_::unittests::wasm::wasm_simd_utils::isnan(lhs) || IsCanonical_u16(lhs))
             && (!crate::test_::unittests::wasm::wasm_simd_utils::isnan(rhs) || IsCanonical_u16(rhs))
@@ -12900,7 +13129,7 @@ impl RunF16x8FmaRaw_Lambda_1261 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunF16x8FmaRaw_Lambda_1285 {
-    pub r: *mut WasmRunner_i32,
+    pub r: *mut wasm_WasmRunner_2f23b<i32>,
     pub memory: *mut *mut u16,
     pub check_lane: *mut RunF16x8FmaRaw_Lambda_1261,
 }
@@ -12908,7 +13137,10 @@ pub struct RunF16x8FmaRaw_Lambda_1285 {
 impl RunF16x8FmaRaw_Lambda_1285 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32::Call((*this).r as *mut CommonWasmRunner_i32));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11((*this).r as *mut wasm_CommonWasmRunner_43501<i32>),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == r.Call()");
         let mut lane: i32 = 0;
         while lane < 8 {
@@ -12959,11 +13191,11 @@ impl RunF16x8FmaRaw_Lambda_1285 {
                 RunF16x8FmaRaw_Lambda_call_Lambda::call(&raw const read, 3),
                 RunF16x8FmaRaw_Lambda_call_Lambda::call(&raw const read, 8),
             );
-            let _cmp = CmpEQImpl_u16_u16(lhs, RunF16x8FmaRaw_Lambda_call_Lambda::call(&raw const read, 9));
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(lhs, RunF16x8FmaRaw_Lambda_call_Lambda::call(&raw const read, 9));
             rt::check!(_cmp, V8_Fatal, c"lhs == read(9)");
-            let _cmp = CmpEQImpl_u16_u16(rhs, RunF16x8FmaRaw_Lambda_call_Lambda::call(&raw const read, 10));
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(rhs, RunF16x8FmaRaw_Lambda_call_Lambda::call(&raw const read, 10));
             rt::check!(_cmp, V8_Fatal, c"rhs == read(10)");
-            let _cmp = CmpEQImpl_u16_u16(acc, RunF16x8FmaRaw_Lambda_call_Lambda::call(&raw const read, 11));
+            let _cmp = base_CmpEQImpl_T_T_424_eb435(acc, RunF16x8FmaRaw_Lambda_call_Lambda::call(&raw const read, 11));
             rt::check!(_cmp, V8_Fatal, c"acc == read(11)");
             RunF16x8FmaRaw_Lambda_1261::call(
                 (*this).check_lane,
@@ -13022,7 +13254,7 @@ impl RunF16x8FmaRaw_Lambda_1285 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunF16x8FmaRaw_Lambda_call_Lambda {
-    pub r: *mut WasmRunner_i32,
+    pub r: *mut wasm_WasmRunner_2f23b<i32>,
     pub memory: *mut *mut u16,
     pub lane: *mut i32,
 }
@@ -13030,7 +13262,7 @@ pub struct RunF16x8FmaRaw_Lambda_call_Lambda {
 impl RunF16x8FmaRaw_Lambda_call_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, slot: i32) -> u16 {
-        TestingModuleBuilder::ReadMemory_u16(
+        TestingModuleBuilder::ReadMemory::<u16>(
             WasmRunnerBase::builder((*this).r as *mut WasmRunnerBase),
             (*(*this).memory).offset(slot.wrapping_mul(8).wrapping_add(*(*this).lane) as isize),
         )
@@ -13109,7 +13341,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8QfmaRaw_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8500);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8QfmaRaw".as_ptr(),
@@ -13122,7 +13354,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8QfmaRaw_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13131,16 +13363,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8QfmaRaw_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1354,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1354,
             ),
             unique_ptr_8500::release({
-                *t_4.p() = make_unique_71db();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8QfmaRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8QfmaRaw_Test>::internal_new_23eb3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13207,7 +13441,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8QfmaRaw_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c15e);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8QfmaRaw".as_ptr(),
@@ -13220,7 +13454,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8QfmaRaw_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13229,16 +13463,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8QfmaRaw_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1354,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1354,
             ),
             unique_ptr_c15e::release({
-                *t_4.p() = make_unique_c809();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8QfmaRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8QfmaRaw_Test>::internal_new_63a42(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13307,7 +13543,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8QfmsRaw_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f90);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8QfmsRaw".as_ptr(),
@@ -13320,7 +13556,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8QfmsRaw_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13329,16 +13565,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8QfmsRaw_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1355,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1355,
             ),
             unique_ptr_8f90::release({
-                *t_4.p() = make_unique_745f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8QfmsRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8QfmsRaw_Test>::internal_new_29971(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13405,7 +13643,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8QfmsRaw_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8ad0);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8QfmsRaw".as_ptr(),
@@ -13418,7 +13656,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8QfmsRaw_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13427,16 +13665,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8QfmsRaw_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1355,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1355,
             ),
             unique_ptr_8ad0::release({
-                *t_4.p() = make_unique_ab4f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8QfmsRaw_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8QfmsRaw_Test>::internal_new_e2604(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13474,8 +13714,8 @@ pub static qfma_array: rt::Global<[FMOperation; 5]> = rt::Global::new([
     FMOperation { a: 2.0, b: 3.0, c: f32::from_bits(0xFFC00000), fused_result: qNan },
 ]);
 
-pub unsafe fn qfma_vector() -> Vector_const_FMOperation {
-    ArrayVector_FMOperation_5(qfma_array.p()).to_Vector_const_FMOperation_FMOperation()
+pub unsafe fn qfma_vector() -> base_Vector_d161b<FMOperation> {
+    base_ArrayVector_T_243_ac2ff::<FMOperation, 5>(qfma_array.p()).to_Vector_const_FMOperation_FMOperation()
 }
 
 // Fused Multiply-Subtract performs -(a * b) + c.
@@ -13487,8 +13727,8 @@ pub static qfms_array: rt::Global<[FMOperation; 5]> = rt::Global::new([
     FMOperation { a: 2.0, b: 3.0, c: f32::from_bits(0xFFC00000), fused_result: qNan },
 ]);
 
-pub unsafe fn qfms_vector() -> Vector_const_FMOperation {
-    ArrayVector_FMOperation_5(qfms_array.p()).to_Vector_const_FMOperation_FMOperation()
+pub unsafe fn qfms_vector() -> base_Vector_d161b<FMOperation> {
+    base_ArrayVector_T_243_ac2ff::<FMOperation, 5>(qfms_array.p()).to_Vector_const_FMOperation_FMOperation()
 }
 
 #[repr(C)]
@@ -13545,7 +13785,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Qfma_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6484);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Qfma".as_ptr(),
@@ -13558,7 +13798,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Qfma_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13567,16 +13807,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Qfma_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1404,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1404,
             ),
             unique_ptr_6484::release({
-                *t_4.p() = __Cr_make_unique_8c04_712_08c04();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Qfma_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Qfma_Test>::internal_new_f45fb(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13642,7 +13884,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Qfma_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77af);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Qfma".as_ptr(),
@@ -13655,7 +13897,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Qfma_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13664,16 +13906,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Qfma_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1404,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1404,
             ),
             unique_ptr_77af::release({
-                *t_4.p() = make_unique_9e13();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Qfma_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Qfma_Test>::internal_new_4d913(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13686,9 +13930,9 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8Qfma_Test {
 }
 
 pub unsafe fn RunWasm_F16x8Qfma(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     rt::local!(r, WasmRunner_i32_f32_f32_f32);
-    WasmRunner_i32_f32_f32_f32::ctor(r, execution_tier);
+    WasmRunner_i32_f32_f32_f32::wasm_ctor_TestExecutionTier_91_da8d6(r, execution_tier);
     let _r = rt::guard(r);
     // Set up global to hold output.
     let g =
@@ -13698,7 +13942,7 @@ pub unsafe fn RunWasm_F16x8Qfma(execution_tier: TestExecutionTier) {
     let value3: u8 = 2;
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprLocalGet as u8,
                 value1,
@@ -13728,12 +13972,13 @@ pub unsafe fn RunWasm_F16x8Qfma(execution_tier: TestExecutionTier) {
     );
     let range_1 = qfma_vector();
     for x in rt::values(range_1.begin(), range_1.end()) {
-        CommonWasmRunner_i32_f32_f32_f32::Call(r as *mut CommonWasmRunner_i32_f32_f32_f32, x.a, x.b, x.c);
+        CommonWasmRunner_i32_f32_f32_f32::Call_f32_f32_f32(r as *mut CommonWasmRunner_i32_f32_f32_f32, x.a, x.b, x.c);
         let expected = fp16_ieee_from_fp32_value(x.fused_result);
         let actual =
             WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g));
         for i in 0..8i32 {
-            let actual_lane = *array_i16_8::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
+            let actual_lane =
+                *__Cr_array_b7f31::<i16, 8>::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
             CheckFloat16LaneResult_f32(x.a, x.b, x.c, expected, actual_lane, true);
         }
     }
@@ -13793,7 +14038,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Qfms_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a480);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Qfms".as_ptr(),
@@ -13806,7 +14051,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Qfms_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13815,16 +14060,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Qfms_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1428,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1428,
             ),
             unique_ptr_a480::release({
-                *t_4.p() = make_unique_a560();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmLiftoff_F16x8Qfms_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmLiftoff_F16x8Qfms_Test>::internal_new_fa4c1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13890,7 +14137,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Qfms_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_154f);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Qfms".as_ptr(),
@@ -13903,7 +14150,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Qfms_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13912,16 +14159,18 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Qfms_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1428,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                 1428,
             ),
             unique_ptr_154f::release({
-                *t_4.p() = make_unique_b654();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmF16Test_RunWasmTurbofan_F16x8Qfms_Test>>(
+                    TestFactoryImpl::<RunWasmF16Test_RunWasmTurbofan_F16x8Qfms_Test>::internal_new_27646(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13934,9 +14183,9 @@ impl RunWasmF16Test_RunWasmTurbofan_F16x8Qfms_Test {
 }
 
 pub unsafe fn RunWasm_F16x8Qfms(execution_tier: TestExecutionTier) {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_fp16, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_fp16, true);
     rt::local!(r, WasmRunner_i32_f32_f32_f32);
-    WasmRunner_i32_f32_f32_f32::ctor(r, execution_tier);
+    WasmRunner_i32_f32_f32_f32::wasm_ctor_TestExecutionTier_91_da8d6(r, execution_tier);
     let _r = rt::guard(r);
     // Set up global to hold output.
     let g =
@@ -13946,7 +14195,7 @@ pub unsafe fn RunWasm_F16x8Qfms(execution_tier: TestExecutionTier) {
     let value3: u8 = 2;
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprLocalGet as u8,
                 value1,
@@ -13976,12 +14225,13 @@ pub unsafe fn RunWasm_F16x8Qfms(execution_tier: TestExecutionTier) {
     );
     let range_1 = qfms_vector();
     for x in rt::values(range_1.begin(), range_1.end()) {
-        CommonWasmRunner_i32_f32_f32_f32::Call(r as *mut CommonWasmRunner_i32_f32_f32_f32, x.a, x.b, x.c);
+        CommonWasmRunner_i32_f32_f32_f32::Call_f32_f32_f32(r as *mut CommonWasmRunner_i32_f32_f32_f32, x.a, x.b, x.c);
         let expected = fp16_ieee_from_fp32_value(x.fused_result);
         let actual =
             WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g));
         for i in 0..8i32 {
-            let actual_lane = *array_i16_8::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
+            let actual_lane =
+                *__Cr_array_b7f31::<i16, 8>::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
             CheckFloat16LaneResult_f32(x.a, x.b, x.c, expected, actual_lane, true);
         }
     }

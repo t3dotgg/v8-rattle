@@ -12,28 +12,36 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/frac256.h
-use crate::third_party::llvm_libc::src::src::__support::CPP::array::array_usize_4;
-use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt_256_0;
+use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
+use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 use crate::third_party::llvm_libc::src::src::__support::frac128::Frac128;
 use crate::third_party::llvm_libc::src::src::__support::frac64::Frac64;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Frac256 {
-    pub base: BigInt_256_0,
+    pub base: BigInt<256, 4>,
 }
 
 impl Frac256 {
     #[inline]
-    pub unsafe fn new(p1: *const array_usize_4) -> Self { Self { base: BigInt_256_0::new(p1) } }
+    pub unsafe fn new(p1: *const array<4>) -> Self { Self { base: BigInt::<256, 4>::new_array_usize_4_ref(p1) } }
 
     #[inline]
     pub unsafe fn ctor_usize_array_ref(this: *mut Self, p1: *const [usize; 4]) {
-        BigInt_256_0::ctor_4(this as *mut BigInt_256_0, p1);
+        BigInt::<256, 4>::ctor_usize_array_ref::<{ BigInt::<256, 4>::__llvm_libc_cr_WORD_COUNT_d24bf }>(
+            this as *mut BigInt<256, 4>,
+            p1,
+        );
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: i32) { BigInt_256_0::ctor_i32_void(this as *mut BigInt_256_0, p1); }
+    pub unsafe fn ctor(this: *mut Self, p1: i32) {
+        BigInt::<256, 4>::ctor::<{ BigInt::<256, 4>::__llvm_libc_cr_WORD_COUNT_d24bf }>(
+            this as *mut BigInt<256, 4>,
+            p1,
+        );
+    }
 
     #[inline]
     pub unsafe fn to_frac128(this: *const Self) -> Frac128 {
@@ -41,8 +49,8 @@ impl Frac256 {
         {
             rt::local!(v_1, Frac128);
             t_2 = [
-                *array_usize_4::op_index_const(&raw const (*this).base.val, 2),
-                *array_usize_4::op_index_const(&raw const (*this).base.val, 3),
+                *array::<4>::op_index_const(&raw const (*this).base.val, 2),
+                *array::<4>::op_index_const(&raw const (*this).base.val, 3),
             ];
             Frac128::ctor_usize_array_ref(v_1, &raw const t_2);
             *v_1
@@ -52,31 +60,32 @@ impl Frac256 {
     #[inline]
     pub unsafe fn to_frac64(this: *const Self) -> Frac64 {
         rt::local!(v_1, Frac64);
-        Frac64::ctor(v_1, *array_usize_4::op_index_const(&raw const (*this).base.val, 3));
+        Frac64::ctor(v_1, *array::<4>::op_index_const(&raw const (*this).base.val, 3));
         *v_1
     }
 
     #[inline]
     pub unsafe fn op_add(this: *const Self, other: *const Self) -> Self {
-        let r = BigInt_256_0::op_add(&{ (*this).base }, &mut { (*other).base });
+        let r = BigInt::<256, 4>::op_add(&{ (*this).base }, &mut { (*other).base });
         Self::new(&raw const r.val)
     }
 
     #[inline]
     pub unsafe fn op_sub(this: *const Self, other: *const Self) -> Self {
-        let r =
-            BigInt_256_0::__llvm_libc_cr_op_sub_BigInt_256_0_ref_const_5ee2d(&{ (*this).base }, &mut { (*other).base });
+        let r = BigInt::<256, 4>::__llvm_libc_cr_op_sub_BigInt_256_0_ref_const_5ee2d(&{ (*this).base }, &mut {
+            (*other).base
+        });
         Self::new(&raw const r.val)
     }
 
     #[inline]
     pub unsafe fn op_mul(this: *const Self, other: *const Self) -> Self {
-        let r = BigInt_256_0::quick_mul_hi(this as *const BigInt_256_0, &{ (*other).base });
+        let r = BigInt::<256, 4>::quick_mul_hi::<3>(this as *const BigInt<256, 4>, &{ (*other).base });
         Self::new(&raw const r.val)
     }
 
     #[inline]
     pub unsafe fn op_shl(this: *const Self, s: usize) -> Self {
-        Self::new(&BigInt_256_0::op_shl(&{ (*this).base }, s).val)
+        Self::new(&BigInt::<256, 4>::__llvm_libc_cr_op_shl_usize_const_af6fc(&{ (*this).base }, s).val)
     }
 }

@@ -9,55 +9,53 @@ use crate::imports::{
     tmpfile,
 };
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
+use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{FunctionCallbackInfo_Value, ReturnValue_Value};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{
-    Local_Context, Local_Data, Local_Function, Local_FunctionTemplate, Local_Object, Local_ObjectTemplate,
-    Local_Signature, Local_Value, MaybeLocal_ObjectTemplate, MaybeLocal_Value,
-};
-use crate::include::v8_maybe::Maybe_u32;
+use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{None_, Object, side_effect_type};
-use crate::include::v8_platform::{VirtualAddressSpace_vtable, page_permissions};
-use crate::include::v8_primitive::Integer;
+use crate::include::v8_platform::{SharedMemoryHandle, VirtualAddressSpace_vtable, page_permissions};
+use crate::include::v8_primitive::{Integer, String_};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Template, constructor_behavior};
+use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, Template, constructor_behavior};
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_ccd3_3ccd3, __Cr_unique_ptr_dee1_7dee1, make_unique_T_712, unique_ptr_2ccf, unique_ptr_4bff,
+    unique_ptr_4f44, unique_ptr_6b32, unique_ptr_793e, unique_ptr_8230, unique_ptr_8ee9, unique_ptr_DeathTest,
+    unique_ptr_a888, unique_ptr_b2aa, unique_ptr_c291, unique_ptr_fc27,
+};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{PlatformSharedMemoryHandle, optional_MemoryRegion, optional_i32};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_SharedLibraryAddress;
 use crate::lib::string::{string, strstr_i8_ptr_i8_ptr_f5909};
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::lib::x86_64_linux_gnu::sys::sysmacros::gnu_dev_makedev;
 use crate::src::api::api::ValidateCallbackInfo_Value;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpEQImpl_void_ptr_void_ptr, V8_Fatal};
+use crate::src::base::logging::{
+    CmpEQImpl_void_ptr_void_ptr, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3,
+};
 use crate::src::base::page_allocator::PageAllocator;
 use crate::src::base::platform::platform::{OS, Stack, Stack_StackSlot, Thread, Thread_Options, os_memory_permission};
-use crate::src::base::platform::platform_linux::{GetSharedLibraryAddresses, SignalSafeMapsParser};
+use crate::src::base::platform::platform_linux::{GetSharedLibraryAddresses, MemoryRegion, SignalSafeMapsParser};
 use crate::src::base::virtual_address_space::VirtualAddressSpace;
-use crate::src::copies::base::logging::CmpEQImpl_u32_u32;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_1110_712_31110, __Cr_make_unique_ab3a_712_7ab3a, __Cr_unique_ptr_ccd3_3ccd3,
-    __Cr_unique_ptr_dee1_7dee1, make_unique_2b1b, make_unique_2d60, make_unique_44bd, make_unique_4c71,
-    make_unique_7519, make_unique_94d0, make_unique_b733, make_unique_cd9d, make_unique_ea14, make_unique_f2ce,
-    make_unique_fa29, make_unique_i32_i32_0, unique_ptr_2ccf, unique_ptr_4bff, unique_ptr_4f44, unique_ptr_6b32,
-    unique_ptr_793e, unique_ptr_8230, unique_ptr_8ee9, unique_ptr_DeathTest, unique_ptr_a888, unique_ptr_b2aa,
-    unique_ptr_c291, unique_ptr_fc27,
-};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperGE_void_ptr_StackSlot, CmpHelperLE_usize_usize, CmpHelperLE_void_ptr_StackSlot, CmpHelperLT_usize_usize,
     CmpHelperNE_mutrtcvoid_StackSlot, CmpHelperNE_mutrtcvoid_void_ptr,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_ThreadLocalStorageTest, SuiteApiResolver_ThreadLocalStorageTest,
-    internal_GetTypeId_TestWithIsolate_417_8eb79, internal_SuiteApiResolver_TestWithIsolate_cab0e,
+    GetTypeId_ThreadLocalStorageTest, internal_GetTypeId_TestWithIsolate_417_8eb79,
 };
-use crate::test_::unittests::test_utils::v8_TestWithIsolate;
+use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp, Test_vtable,
 };
@@ -71,7 +69,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_Test, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     AlwaysTrue, CmpHelperSTREQ, GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -162,7 +160,7 @@ pub unsafe fn start_OS_GetCurrentProcessId_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b32);
-        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetCurrentProcessId".as_ptr(),
@@ -175,7 +173,7 @@ pub unsafe fn start_OS_GetCurrentProcessId_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -184,16 +182,19 @@ pub unsafe fn start_OS_GetCurrentProcessId_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 51,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 51,
             ),
             unique_ptr_6b32::release({
-                *t_4.p() = make_unique_4c71();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<OS_GetCurrentProcessId_Test>>(TestFactoryImpl::<
+                    OS_GetCurrentProcessId_Test,
+                >::internal_new_5e3ac(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -264,9 +265,10 @@ impl OS_RemapPages_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         65,
                         string::to_string_view({
@@ -292,11 +294,11 @@ impl OS_RemapPages_Test {
             size,
             OS::AllocatePageSize(),
             os_memory_permission::kReadWrite,
-            PlatformSharedMemoryHandle::new(nullopt),
+            __Cr_optional_15d95::<SharedMemoryHandle>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_void_ptr_0(remapped_data),
+                assertion_result: AssertionResult::testing_new_T_168_6fdf1::<rt::c_void>(remapped_data),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -310,9 +312,10 @@ impl OS_RemapPages_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         72,
                         string::to_string_view({
@@ -352,9 +355,10 @@ impl OS_RemapPages_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         75,
                         string::to_string_view({
@@ -412,7 +416,7 @@ pub unsafe fn start_OS_RemapPages_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ccf);
-        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RemapPages".as_ptr(),
@@ -425,7 +429,7 @@ pub unsafe fn start_OS_RemapPages_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -434,16 +438,19 @@ pub unsafe fn start_OS_RemapPages_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 62,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 62,
             ),
             unique_ptr_2ccf::release({
-                *t_4.p() = __Cr_make_unique_1110_712_31110();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<OS_RemapPages_Test>>(TestFactoryImpl::<
+                    OS_RemapPages_Test,
+                >::internal_new_b066a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -504,7 +511,6 @@ impl OS_GetRandomMmapAddr_Test {
         // Large enough (> 10 MB icudtl.dat) that a hint near UINTPTR_MAX on 32-bit
         // builds would overflow TASK_SIZE and cause mmap() to fail with EINVAL.
         let kLargeAllocSize: usize = 64 * 1024 * 1024;
-        let kMinHeadroom: usize = 256 * 1024 * 1024;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -570,7 +576,7 @@ impl OS_GetRandomMmapAddr_Test {
                     c"addr".as_ptr(),
                     c"std::numeric_limits<uintptr_t>::max() - kMinHeadroom".as_ptr(),
                     &raw const addr,
-                    &usize::MAX.wrapping_sub(kMinHeadroom),
+                    &(usize::MAX - 256 * 1024 * 1024),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -645,9 +651,10 @@ impl OS_GetRandomMmapAddr_Test {
                         AssertHelper::ctor_string_view(
                             t_15.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                                 __size_: 55,
+                                _of: std::marker::PhantomData,
                             },
                             101,
                             string::to_string_view({
@@ -677,7 +684,7 @@ pub unsafe fn start_OS_GetRandomMmapAddr_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a888);
-        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetRandomMmapAddr".as_ptr(),
@@ -690,7 +697,7 @@ pub unsafe fn start_OS_GetRandomMmapAddr_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -699,16 +706,19 @@ pub unsafe fn start_OS_GetRandomMmapAddr_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 82,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 82,
             ),
             unique_ptr_a888::release({
-                *t_4.p() = make_unique_ea14();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<OS_GetRandomMmapAddr_Test>>(TestFactoryImpl::<
+                    OS_GetRandomMmapAddr_Test,
+                >::internal_new_ecd83(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -766,7 +776,7 @@ impl OS_GetSharedLibraryAddresses_Test {
         let fp = tmpfile();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new__IO_FILE_ptr_0(fp),
+                assertion_result: AssertionResult::testing_new_T_168_6fdf1::<_IO_FILE>(fp),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -780,9 +790,10 @@ impl OS_GetSharedLibraryAddresses_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         109,
                         string::to_string_view({
@@ -864,7 +875,7 @@ impl OS_GetSharedLibraryAddresses_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_f39dd(
+            EqHelper::Compare_string_ref::<35>(
                 &raw mut gtest_ar,
                 c"shared_library_addresses[0].library_path".as_ptr(),
                 c"\"/lib/x86_64-linux-gnu/libc-2.33.so\"".as_ptr(),
@@ -918,7 +929,7 @@ impl OS_GetSharedLibraryAddresses_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_c1b44(
+            EqHelper::Compare_string_ref::<29>(
                 &raw mut gtest_ar,
                 c"shared_library_addresses[1].library_path".as_ptr(),
                 c"\"/path/to/SomeApplication.apk\"".as_ptr(),
@@ -981,7 +992,7 @@ pub unsafe fn start_OS_GetSharedLibraryAddresses_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_793e);
-        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetSharedLibraryAddresses".as_ptr(),
@@ -994,7 +1005,7 @@ pub unsafe fn start_OS_GetSharedLibraryAddresses_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1003,16 +1014,19 @@ pub unsafe fn start_OS_GetSharedLibraryAddresses_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 107,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 107,
             ),
             unique_ptr_793e::release({
-                *t_4.p() = make_unique_b733();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<OS_GetSharedLibraryAddresses_Test>>(TestFactoryImpl::<
+                    OS_GetSharedLibraryAddresses_Test,
+                >::internal_new_edaf2(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1087,9 +1101,10 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         137,
                         string::to_string_view({
@@ -1109,16 +1124,16 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
             }
         }
         let mut stack_var: i32 = 42;
-        let mut heap_var = make_unique_i32_i32_0(42);
+        let mut heap_var = make_unique_T_712::<i32>(42);
         let _heap_var = rt::guard(&raw mut heap_var);
         let stack_addr = &raw mut stack_var as usize;
         let heap_addr = heap_var.get() as usize;
-        let mut found_stack: bool = false;
-        let mut found_heap: bool = false;
-        let mut found_entry: bool = false;
+        let mut found_stack = false;
+        let mut found_heap = false;
+        let mut found_entry = false;
         loop {
             let mut entry = SignalSafeMapsParser::Next(parser);
-            if !optional_MemoryRegion::to_bool(&raw const entry) {
+            if !__Cr_optional_15d95::<MemoryRegion>::__Cr_to_bool_const_58295(&raw const entry) {
                 break;
             }
             found_entry = true;
@@ -1128,8 +1143,8 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                     &raw mut gtest_ar,
                     c"entry->start".as_ptr(),
                     c"entry->end".as_ptr(),
-                    &raw const (*optional_MemoryRegion::op_arrow(&raw mut entry)).start,
-                    &raw const (*optional_MemoryRegion::op_arrow(&raw mut entry)).end,
+                    &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).start,
+                    &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).end,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1149,14 +1164,14 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                     }
                 }
             }
-            if stack_addr >= (*optional_MemoryRegion::op_arrow(&raw mut entry)).start
-                && stack_addr < (*optional_MemoryRegion::op_arrow(&raw mut entry)).end
+            if stack_addr >= (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).start
+                && stack_addr < (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).end
             {
                 found_stack = true;
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(
-                            (*optional_MemoryRegion::op_arrow(&raw mut entry)).permissions
+                            (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).permissions
                                 == page_permissions::kReadWrite,
                         ),
                         expected_result: true,
@@ -1172,9 +1187,10 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                             AssertHelper::ctor_string_view(
                                 t_10.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                                     __size_: 55,
+                                    _of: std::marker::PhantomData,
                                 },
                                 154,
                                 string::to_string_view({
@@ -1193,14 +1209,14 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                     }
                 }
             }
-            if heap_addr >= (*optional_MemoryRegion::op_arrow(&raw mut entry)).start
-                && heap_addr < (*optional_MemoryRegion::op_arrow(&raw mut entry)).end
+            if heap_addr >= (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).start
+                && heap_addr < (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).end
             {
                 found_heap = true;
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(
-                            (*optional_MemoryRegion::op_arrow(&raw mut entry)).permissions
+                            (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).permissions
                                 == page_permissions::kReadWrite,
                         ),
                         expected_result: true,
@@ -1216,9 +1232,10 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                             AssertHelper::ctor_string_view(
                                 t_14.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                                     __size_: 55,
+                                    _of: std::marker::PhantomData,
                                 },
                                 158,
                                 string::to_string_view({
@@ -1254,9 +1271,10 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                     AssertHelper::ctor_string_view(
                         t_18.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         161,
                         string::to_string_view({
@@ -1290,9 +1308,10 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                     AssertHelper::ctor_string_view(
                         t_22.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         162,
                         string::to_string_view({
@@ -1326,9 +1345,10 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                     AssertHelper::ctor_string_view(
                         t_26.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         163,
                         string::to_string_view({
@@ -1357,7 +1377,7 @@ pub unsafe fn start_OS_SignalSafeMapsParserForCurrentProcess_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4bff);
-        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SignalSafeMapsParserForCurrentProcess".as_ptr(),
@@ -1370,7 +1390,7 @@ pub unsafe fn start_OS_SignalSafeMapsParserForCurrentProcess_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1379,16 +1399,18 @@ pub unsafe fn start_OS_SignalSafeMapsParserForCurrentProcess_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 135,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 135,
             ),
             unique_ptr_4bff::release({
-                *t_4.p() = make_unique_2d60();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<OS_SignalSafeMapsParserForCurrentProcess_Test>>(
+                    TestFactoryImpl::<OS_SignalSafeMapsParserForCurrentProcess_Test>::internal_new_2e470(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1447,7 +1469,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
         let fp = tmpfile();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new__IO_FILE_ptr_0(fp),
+                assertion_result: AssertionResult::testing_new_T_168_6fdf1::<_IO_FILE>(fp),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1461,9 +1483,10 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         170,
                         string::to_string_view({
@@ -1508,9 +1531,10 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         194,
                         string::to_string_view({
@@ -1535,7 +1559,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->start".as_ptr(),
                 c"0x123456000000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).start,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).start,
                 &0x123456000000,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1562,7 +1586,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->end".as_ptr(),
                 c"0x123456001000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).end,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).end,
                 &0x123456001000,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1587,15 +1611,16 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_15, string);
-                EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_9c1b3(
+                EqHelper::Compare_string_ref::<5>(
                     &raw mut gtest_ar,
                     c"std::string(region->raw_permissions)".as_ptr(),
                     c"\"r-xp\"".as_ptr(),
                     {
                         string::ctor_0(
                             t_15.p(),
-                            &raw mut (*optional_MemoryRegion::op_arrow(&raw mut region)).raw_permissions as *const i8,
-                            rt::zeroed!(allocator_i8),
+                            &raw mut (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region))
+                                .raw_permissions as *const i8,
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_15.live()
                     },
@@ -1622,11 +1647,11 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_PagePermissions_PagePermissions(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b08af(
                 &raw mut gtest_ar,
                 c"region->permissions".as_ptr(),
                 c"PagePermissions::kReadExecute".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).permissions,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).permissions,
                 &page_permissions::kReadExecute,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -1653,7 +1678,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->offset".as_ptr(),
                 c"0x00026000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).offset,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).offset,
                 &0x00026000,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -1680,7 +1705,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->dev".as_ptr(),
                 c"gnu_dev_makedev (0xfe, 0x01)".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).dev,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).dev,
                 &gnu_dev_makedev(0xfe, 1),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -1707,7 +1732,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->inode".as_ptr(),
                 c"12583839u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).inode,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).inode,
                 &12583839,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -1734,7 +1759,8 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->pathname".as_ptr(),
                 c"\"/lib/x86_64-linux-gnu/libc-2.33.so\"".as_ptr(),
-                &raw mut (*optional_MemoryRegion::op_arrow(&raw mut region)).pathname as *const i8,
+                &raw mut (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).pathname
+                    as *const i8,
                 c"/lib/x86_64-linux-gnu/libc-2.33.so".as_ptr(),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -1773,9 +1799,10 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                     AssertHelper::ctor_string_view(
                         t_36.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         206,
                         string::to_string_view({
@@ -1800,7 +1827,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->start".as_ptr(),
                 c"0x123456100000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).start,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).start,
                 &0x123456100000,
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
@@ -1827,7 +1854,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->end".as_ptr(),
                 c"0x123456200000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).end,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).end,
                 &0x123456200000,
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -1852,15 +1879,16 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_44, string);
-                EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_9c1b3(
+                EqHelper::Compare_string_ref::<5>(
                     &raw mut gtest_ar,
                     c"std::string(region->raw_permissions)".as_ptr(),
                     c"\"r--p\"".as_ptr(),
                     {
                         string::ctor_0(
                             t_44.p(),
-                            &raw mut (*optional_MemoryRegion::op_arrow(&raw mut region)).raw_permissions as *const i8,
-                            rt::zeroed!(allocator_i8),
+                            &raw mut (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region))
+                                .raw_permissions as *const i8,
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_44.live()
                     },
@@ -1887,11 +1915,11 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_PagePermissions_PagePermissions(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b08af(
                 &raw mut gtest_ar,
                 c"region->permissions".as_ptr(),
                 c"PagePermissions::kRead".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).permissions,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).permissions,
                 &page_permissions::kRead,
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
@@ -1918,7 +1946,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->dev".as_ptr(),
                 c"gnu_dev_makedev (0x103, 0x104)".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).dev,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).dev,
                 &gnu_dev_makedev(0x103, 0x104),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
@@ -1945,7 +1973,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->inode".as_ptr(),
                 c"22u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).inode,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).inode,
                 &22,
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
@@ -1972,7 +2000,8 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->pathname".as_ptr(),
                 c"\"/usr/local/bin/node\"".as_ptr(),
-                &raw mut (*optional_MemoryRegion::op_arrow(&raw mut region)).pathname as *const i8,
+                &raw mut (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).pathname
+                    as *const i8,
                 c"/usr/local/bin/node".as_ptr(),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -2011,9 +2040,10 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                     AssertHelper::ctor_string_view(
                         t_62.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         217,
                         string::to_string_view({
@@ -2038,7 +2068,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->start".as_ptr(),
                 c"0x123456300000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).start,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).start,
                 &0x123456300000,
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -2065,7 +2095,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->end".as_ptr(),
                 c"0x123456302000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).end,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).end,
                 &0x123456302000,
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
@@ -2088,11 +2118,11 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_PagePermissions_PagePermissions(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b08af(
                 &raw mut gtest_ar,
                 c"region->permissions".as_ptr(),
                 c"PagePermissions::kReadWrite".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).permissions,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).permissions,
                 &page_permissions::kReadWrite,
             );
             let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
@@ -2119,7 +2149,8 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->pathname".as_ptr(),
                 c"\"[heap]\"".as_ptr(),
-                &raw mut (*optional_MemoryRegion::op_arrow(&raw mut region)).pathname as *const i8,
+                &raw mut (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).pathname
+                    as *const i8,
                 c"[heap]".as_ptr(),
             );
             let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
@@ -2158,9 +2189,10 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                     AssertHelper::ctor_string_view(
                         t_78.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         225,
                         string::to_string_view({
@@ -2185,7 +2217,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->start".as_ptr(),
                 c"0x123456400000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).start,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).start,
                 &0x123456400000,
             );
             let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
@@ -2212,7 +2244,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->end".as_ptr(),
                 c"0x123458400000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).end,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).end,
                 &0x123458400000,
             );
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
@@ -2235,11 +2267,11 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_PagePermissions_PagePermissions(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b08af(
                 &raw mut gtest_ar,
                 c"region->permissions".as_ptr(),
                 c"PagePermissions::kReadWrite".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).permissions,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).permissions,
                 &page_permissions::kReadWrite,
             );
             let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
@@ -2266,7 +2298,8 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->pathname".as_ptr(),
                 c"\"\"".as_ptr(),
-                &raw mut (*optional_MemoryRegion::op_arrow(&raw mut region)).pathname as *const i8,
+                &raw mut (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).pathname
+                    as *const i8,
                 rt::EMPTY.as_ptr(),
             );
             let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
@@ -2305,9 +2338,10 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                     AssertHelper::ctor_string_view(
                         t_94.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         233,
                         string::to_string_view({
@@ -2332,7 +2366,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->start".as_ptr(),
                 c"0x123458500000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).start,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).start,
                 &0x123458500000,
             );
             let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
@@ -2359,7 +2393,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->end".as_ptr(),
                 c"0x123458501000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).end,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).end,
                 &0x123458501000,
             );
             let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
@@ -2382,11 +2416,11 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_PagePermissions_PagePermissions(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b08af(
                 &raw mut gtest_ar,
                 c"region->permissions".as_ptr(),
                 c"PagePermissions::kWrite".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).permissions,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).permissions,
                 &page_permissions::kWrite,
             );
             let _gtest_ar_26 = rt::guard(&raw mut gtest_ar);
@@ -2425,9 +2459,10 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         240,
                         string::to_string_view({
@@ -2452,7 +2487,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->start".as_ptr(),
                 c"0x123458600000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).start,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).start,
                 &0x123458600000,
             );
             let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
@@ -2479,7 +2514,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->end".as_ptr(),
                 c"0x123458610000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).end,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).end,
                 &0x123458610000,
             );
             let _gtest_ar_28 = rt::guard(&raw mut gtest_ar);
@@ -2502,11 +2537,11 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_PagePermissions_PagePermissions(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b08af(
                 &raw mut gtest_ar,
                 c"region->permissions".as_ptr(),
                 c"PagePermissions::kExecute".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).permissions,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).permissions,
                 &page_permissions::kExecute,
             );
             let _gtest_ar_29 = rt::guard(&raw mut gtest_ar);
@@ -2545,9 +2580,10 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                     AssertHelper::ctor_string_view(
                         t_120.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         247,
                         string::to_string_view({
@@ -2572,7 +2608,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->start".as_ptr(),
                 c"0x123458700000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).start,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).start,
                 &0x123458700000,
             );
             let _gtest_ar_30 = rt::guard(&raw mut gtest_ar);
@@ -2599,7 +2635,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->end".as_ptr(),
                 c"0x123458703000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).end,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).end,
                 &0x123458703000,
             );
             let _gtest_ar_31 = rt::guard(&raw mut gtest_ar);
@@ -2622,11 +2658,11 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_PagePermissions_PagePermissions(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b08af(
                 &raw mut gtest_ar,
                 c"region->permissions".as_ptr(),
                 c"PagePermissions::kWriteExecute".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).permissions,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).permissions,
                 &page_permissions::kWriteExecute,
             );
             let _gtest_ar_32 = rt::guard(&raw mut gtest_ar);
@@ -2665,9 +2701,10 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                     AssertHelper::ctor_string_view(
                         t_133.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         254,
                         string::to_string_view({
@@ -2692,7 +2729,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->start".as_ptr(),
                 c"0x123458800000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).start,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).start,
                 &0x123458800000,
             );
             let _gtest_ar_33 = rt::guard(&raw mut gtest_ar);
@@ -2719,7 +2756,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                 &raw mut gtest_ar,
                 c"region->end".as_ptr(),
                 c"0x123458900000u".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).end,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).end,
                 &0x123458900000,
             );
             let _gtest_ar_34 = rt::guard(&raw mut gtest_ar);
@@ -2742,11 +2779,11 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_PagePermissions_PagePermissions(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b08af(
                 &raw mut gtest_ar,
                 c"region->permissions".as_ptr(),
                 c"PagePermissions::kNoAccess".as_ptr(),
-                &raw const (*optional_MemoryRegion::op_arrow(&raw mut region)).permissions,
+                &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region)).permissions,
                 &page_permissions::kNoAccess,
             );
             let _gtest_ar_35 = rt::guard(&raw mut gtest_ar);
@@ -2785,9 +2822,10 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                     AssertHelper::ctor_string_view(
                         t_146.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         261,
                         string::to_string_view({
@@ -2817,7 +2855,7 @@ pub unsafe fn start_OS_SignalSafeMapsParserForCustomMapsFile_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c291);
-        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SignalSafeMapsParserForCustomMapsFile".as_ptr(),
@@ -2830,7 +2868,7 @@ pub unsafe fn start_OS_SignalSafeMapsParserForCustomMapsFile_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2839,16 +2877,18 @@ pub unsafe fn start_OS_SignalSafeMapsParserForCustomMapsFile_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 168,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 168,
             ),
             unique_ptr_c291::release({
-                *t_4.p() = make_unique_f2ce();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<OS_SignalSafeMapsParserForCustomMapsFile_Test>>(
+                    TestFactoryImpl::<OS_SignalSafeMapsParserForCustomMapsFile_Test>::internal_new_51cc6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2916,8 +2956,8 @@ impl OS_SignalSafeMapsParserCustomName_Test {
             crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base),
             crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base),
             page_permissions::kReadWrite,
-            optional_i32::__Cr_new_nullopt_t_c84d6(nullopt),
-            PlatformSharedMemoryHandle::new(nullopt),
+            __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt),
+            __Cr_optional_15d95::<SharedMemoryHandle>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
         let _subspace = rt::guard(&raw mut subspace);
         // If we can't allocate a subspace, we can't run this test.
@@ -2930,7 +2970,7 @@ impl OS_SignalSafeMapsParserCustomName_Test {
             rt::temp!(t_2, string);
             let this_1 = subspace.op_arrow();
             !((**(this_1 as *const *const VirtualAddressSpace_vtable)).SetName)(this_1, {
-                string::ctor_0(t_2.p(), kName, rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), kName, rt::zeroed!(allocator<i8>));
                 t_2.live()
             })
         } {
@@ -2955,9 +2995,10 @@ impl OS_SignalSafeMapsParserCustomName_Test {
                     AssertHelper::ctor_string_view(
                         t_5.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         285,
                         string::to_string_view({
@@ -2976,14 +3017,15 @@ impl OS_SignalSafeMapsParserCustomName_Test {
                 return;
             }
         }
-        let mut found: bool = false;
+        let mut found = false;
         loop {
             let mut entry = SignalSafeMapsParser::Next(parser);
-            if !optional_MemoryRegion::to_bool(&raw const entry) {
+            if !__Cr_optional_15d95::<MemoryRegion>::__Cr_to_bool_const_58295(&raw const entry) {
                 break;
             }
             if !strstr_i8_ptr_i8_ptr_f5909(
-                &raw mut (*optional_MemoryRegion::op_arrow(&raw mut entry)).pathname as *mut i8,
+                &raw mut (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).pathname
+                    as *mut i8,
                 kName,
             )
             .is_null()
@@ -2995,7 +3037,7 @@ impl OS_SignalSafeMapsParserCustomName_Test {
                         &raw mut gtest_ar,
                         c"entry->start".as_ptr(),
                         c"subspace->base()".as_ptr(),
-                        &raw const (*optional_MemoryRegion::op_arrow(&raw mut entry)).start,
+                        &raw const (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).start,
                         &crate::include::v8_platform::VirtualAddressSpace::base(subspace.op_arrow()),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3035,9 +3077,10 @@ impl OS_SignalSafeMapsParserCustomName_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         295,
                         string::to_string_view({
@@ -3061,47 +3104,50 @@ impl OS_SignalSafeMapsParserCustomName_Test {
 pub static OS_SignalSafeMapsParserCustomName_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_OS_SignalSafeMapsParserCustomName_Test_test_info_() {
-    *OS_SignalSafeMapsParserCustomName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8ee9);
-        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SignalSafeMapsParserCustomName".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *OS_SignalSafeMapsParserCustomName_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_8ee9);
+            string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SignalSafeMapsParserCustomName".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        267,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                     267,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                267,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                267,
-            ),
-            unique_ptr_8ee9::release({
-                *t_4.p() = make_unique_94d0();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                    267,
+                ),
+                unique_ptr_8ee9::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<OS_SignalSafeMapsParserCustomName_Test>>(
+                        TestFactoryImpl::<OS_SignalSafeMapsParserCustomName_Test>::internal_new_fc532(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl OS_SignalSafeMapsParserCustomName_Test {
@@ -3365,7 +3411,7 @@ pub unsafe fn start_ThreadLocalStorageTest_DoTest_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc27);
-        string::ctor_0(t_1.p(), c"ThreadLocalStorageTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ThreadLocalStorageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoTest".as_ptr(),
@@ -3378,7 +3424,7 @@ pub unsafe fn start_ThreadLocalStorageTest_DoTest_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3387,16 +3433,19 @@ pub unsafe fn start_ThreadLocalStorageTest_DoTest_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ThreadLocalStorageTest(),
-            SuiteApiResolver_ThreadLocalStorageTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ThreadLocalStorageTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 352,
             ),
-            SuiteApiResolver_ThreadLocalStorageTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ThreadLocalStorageTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 352,
             ),
             unique_ptr_fc27::release({
-                *t_4.p() = __Cr_make_unique_ab3a_712_7ab3a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ThreadLocalStorageTest_DoTest_Test>>(TestFactoryImpl::<
+                    ThreadLocalStorageTest_DoTest_Test,
+                >::internal_new_0894e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3488,7 +3537,7 @@ pub unsafe fn start_StackTest_GetStackStart_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ccd3_3ccd3);
-        string::ctor_0(t_1.p(), c"StackTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetStackStart".as_ptr(),
@@ -3501,7 +3550,7 @@ pub unsafe fn start_StackTest_GetStackStart_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3510,16 +3559,19 @@ pub unsafe fn start_StackTest_GetStackStart_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 358,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 358,
             ),
             __Cr_unique_ptr_ccd3_3ccd3::release({
-                *t_4.p() = make_unique_fa29();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StackTest_GetStackStart_Test>>(TestFactoryImpl::<
+                    StackTest_GetStackStart_Test,
+                >::internal_new_5922a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3607,47 +3659,50 @@ impl StackTest_GetCurrentStackPosition_Test {
 pub static StackTest_GetCurrentStackPosition_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_StackTest_GetCurrentStackPosition_Test_test_info_() {
-    *StackTest_GetCurrentStackPosition_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4f44);
-        string::ctor_0(t_1.p(), c"StackTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GetCurrentStackPosition".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *StackTest_GetCurrentStackPosition_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_4f44);
+            string::ctor_0(t_1.p(), c"StackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"GetCurrentStackPosition".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        360,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                     360,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                360,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                360,
-            ),
-            unique_ptr_4f44::release({
-                *t_4.p() = make_unique_2b1b();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                    360,
+                ),
+                unique_ptr_4f44::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<StackTest_GetCurrentStackPosition_Test>>(
+                        TestFactoryImpl::<StackTest_GetCurrentStackPosition_Test>::internal_new_4d46b(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl StackTest_GetCurrentStackPosition_Test {
@@ -3792,7 +3847,7 @@ pub unsafe fn start_StackTest_StackVariableInBounds_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dee1_7dee1);
-        string::ctor_0(t_1.p(), c"StackTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StackVariableInBounds".as_ptr(),
@@ -3805,7 +3860,7 @@ pub unsafe fn start_StackTest_StackVariableInBounds_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3814,16 +3869,20 @@ pub unsafe fn start_StackTest_StackVariableInBounds_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 365,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                 365,
             ),
             __Cr_unique_ptr_dee1_7dee1::release({
-                *t_4.p() = make_unique_cd9d();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<StackTest_StackVariableInBounds_Test>>(TestFactoryImpl::<
+                        StackTest_StackVariableInBounds_Test,
+                    >::internal_new_b6421(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3885,9 +3944,11 @@ impl SetDataReadOnlyTest_SetDataReadOnly_Test {
             SetDataReadOnlyTest_SetDataReadOnly_Test_TestBody_test_data.p() as *mut rt::c_void,
             size_of::<SetDataReadOnlyTest_SetDataReadOnly_Test_TestBody_TestData>(),
         );
-        let _cmp = CmpEQImpl_i32_i32(25, (*SetDataReadOnlyTest_SetDataReadOnly_Test_TestBody_test_data.p()).x);
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(25, (*SetDataReadOnlyTest_SetDataReadOnly_Test_TestBody_test_data.p()).x);
         rt::check!(_cmp, V8_Fatal, c"25 == test_data.x");
-        let _cmp = CmpEQImpl_i32_i32(41, (*SetDataReadOnlyTest_SetDataReadOnly_Test_TestBody_test_data.p()).y);
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(41, (*SetDataReadOnlyTest_SetDataReadOnly_Test_TestBody_test_data.p()).y);
         rt::check!(_cmp, V8_Fatal, c"41 == test_data.y");
         loop {
             if jump == 0 && AlwaysTrue() {
@@ -3909,7 +3970,7 @@ impl SetDataReadOnlyTest_SetDataReadOnly_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -3970,7 +4031,7 @@ impl SetDataReadOnlyTest_SetDataReadOnly_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr_2 = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr_2 = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -4017,47 +4078,50 @@ impl SetDataReadOnlyTest_SetDataReadOnly_Test {
 pub static SetDataReadOnlyTest_SetDataReadOnly_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SetDataReadOnlyTest_SetDataReadOnly_Test_test_info_() {
-    *SetDataReadOnlyTest_SetDataReadOnly_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8230);
-        string::ctor_0(t_1.p(), c"SetDataReadOnlyTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SetDataReadOnly".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SetDataReadOnlyTest_SetDataReadOnly_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_8230);
+            string::ctor_0(t_1.p(), c"SetDataReadOnlyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SetDataReadOnly".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        378,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_Test(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                     378,
-                );
-                t_2.live()
-            },
-            GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                378,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                378,
-            ),
-            unique_ptr_8230::release({
-                *t_4.p() = make_unique_44bd();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                    378,
+                ),
+                unique_ptr_8230::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SetDataReadOnlyTest_SetDataReadOnly_Test>>(
+                        TestFactoryImpl::<SetDataReadOnlyTest_SetDataReadOnly_Test>::internal_new_591ec(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SetDataReadOnlyTest_SetDataReadOnly_Test {
@@ -4075,19 +4139,26 @@ pub struct SetDataReadOnlyTest_SetDataReadOnly_Test_TestBody_TestData {
 
 pub static sp_addr: rt::Global<usize> = rt::Global::new(0);
 
-pub unsafe fn GetStackPointerCallback(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn GetStackPointerCallback(info: *const FunctionCallbackInfo<Value>) {
     *sp_addr.p() = rt::stack_pointer();
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    ReturnValue_Value::Set_Integer(
-        &mut FunctionCallbackInfo_Value::GetReturnValue(info),
-        Integer::NewFromUnsigned(FunctionCallbackInfo_Value::GetIsolate(info), *sp_addr.p() as u32),
+    ReturnValue::<Value>::Set_T::<Integer>(
+        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        Integer::NewFromUnsigned(
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            *sp_addr.p() as u32,
+        ),
     );
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PlatformTest_StackAlignment_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -4121,25 +4192,33 @@ pub static PlatformTest_StackAlignment_Test_VTABLE: rt::Const<(rt::VTable<Platfo
 impl PlatformTest_StackAlignment_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const PlatformTest_StackAlignment_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let global_template = ObjectTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            Local_FunctionTemplate::new(),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            Local::<FunctionTemplate>::new(),
         );
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&raw const global_template) as *mut Template,
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<ObjectTemplate>::op_arrow(&raw const global_template) as *mut Template,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"get_stack_pointer".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 Some(GetStackPointerCallback),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -4151,10 +4230,12 @@ impl PlatformTest_StackAlignment_Test {
             None_,
         );
         let context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new_ObjectTemplate(global_template),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -4163,33 +4244,42 @@ impl PlatformTest_StackAlignment_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"function foo() {  return get_stack_pointer();}".as_ptr(),
         );
-        let global_object = Context::Global(Local_Context::op_arrow(&raw const context));
-        let foo =
-            Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&raw const global_object),
-                Isolate::GetCurrentContext(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
-                Local_Value::new_String_(v8_TestWithIsolate::NewString(
-                    this as *mut v8_TestWithIsolate,
-                    c"foo".as_ptr(),
+        let global_object = Context::Global(Local::<Context>::op_arrow(&raw const context));
+        let foo = Local::<Function>::v8_Cast_T_416_d5435::<Value>(MaybeLocal::<Value>::ToLocalChecked(
+            &mut Object::Get_Local_Context_Local_Value(
+                Local::<Object>::op_arrow(&raw const global_object),
+                Isolate::GetCurrentContext(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 )),
-            )));
-        let result = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
-            Local_Function::op_arrow(&raw const foo),
-            Isolate::GetCurrentContext(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
-            Local_Value::new_Object(global_object),
-            0,
-            std::ptr::null_mut::<Local_Value>(),
+                Local::<Value>::new_T_373::<String_>(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        c"foo".as_ptr(),
+                    ),
+                ),
+            ),
         ));
-        let _cmp = CmpEQImpl_u32_u32(
+        let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
+            Local::<Function>::op_arrow(&raw const foo),
+            Isolate::GetCurrentContext(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
+            Local::<Value>::new_T_373::<Object>(global_object),
+            0,
+            std::ptr::null_mut::<Local<Value>>(),
+        ));
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             0,
             rt::rem(
-                Maybe_u32::FromJust(&mut Value::Uint32Value(
-                    Local_Value::op_arrow(&raw const result),
-                    Isolate::GetCurrentContext(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)),
+                Maybe::<u32>::v8_FromJust_d919d(&mut Value::Uint32Value(
+                    Local::<Value>::op_arrow(&raw const result),
+                    Isolate::GetCurrentContext(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    )),
                 )),
                 OS::ActivationFrameAlignment() as u32,
             ),
@@ -4206,45 +4296,25 @@ pub unsafe fn start_PlatformTest_StackAlignment_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b2aa);
-        string::ctor_0(t_1.p(), c"PlatformTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"StackAlignment".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    413,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                413,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                413,
-            ),
-            unique_ptr_b2aa::release({
-                *t_4.p() = make_unique_7519();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"PlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"StackAlignment".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 413);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), 413), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), 413), unique_ptr_b2aa::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<PlatformTest_StackAlignment_Test>>(TestFactoryImpl::<PlatformTest_StackAlignment_Test>::internal_new_e04c6());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl PlatformTest_StackAlignment_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }

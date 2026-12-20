@@ -1,5 +1,8 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialZonedDateTime.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialZonedDateTime.hpp
 
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __optional_storage_base_TimeZone, __optional_storage_base_string_view, optional_string_view,
+};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDate::{capi_PartialDate,
 temporal_rs_PartialDate};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialTime::{capi_PartialTime,
@@ -9,9 +12,6 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 };
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatStringView,
 OptionStringView};
-use crate::src::copies::lib::__optional::optional::{
-    __optional_storage_base_TimeZone, __optional_storage_base_string_view, optional_TimeZone, optional_string_view,
-};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -28,7 +28,7 @@ pub struct temporal_rs_PartialZonedDateTime {
     pub date: temporal_rs_PartialDate,
     pub time: temporal_rs_PartialTime,
     pub offset: optional_string_view,
-    pub timezone: optional_TimeZone,
+    pub timezone: __Cr_optional_15d95<temporal_rs_TimeZone>,
 }
 
 impl temporal_rs_PartialZonedDateTime {
@@ -36,8 +36,8 @@ impl temporal_rs_PartialZonedDateTime {
     pub unsafe fn ctor(this: *mut Self) {
         (*this).date = temporal_rs_PartialDate::new();
         (*this).time = temporal_rs_PartialTime::new();
-        (*this).offset = optional_string_view::new();
-        (*this).timezone = optional_TimeZone::new();
+        (*this).offset = optional_string_view::__Cr_new_0c043();
+        (*this).timezone = __Cr_optional_15d95::<temporal_rs_TimeZone>::__Cr_new_0c043();
     }
 
     #[inline]
@@ -45,24 +45,28 @@ impl temporal_rs_PartialZonedDateTime {
         capi_PartialZonedDateTime {
             date: temporal_rs_PartialDate::AsFFI(&raw const (*this).date),
             time: temporal_rs_PartialTime::AsFFI(&raw const (*this).time),
-            offset: if __optional_storage_base_string_view::has_value(
+            offset: if __optional_storage_base_string_view::__Cr_has_value_const_8f61d(
                 &raw const (*this).offset.base.base.base.base.base,
             ) {
                 OptionStringView {
                     ok: DiplomatStringView {
-                        data: (*optional_string_view::value_const(&raw const (*this).offset)).__Cr_data_const_6cc5d(),
-                        len: (*optional_string_view::value_const(&raw const (*this).offset)).__Cr_size_const_ed89c(),
+                        data: (*optional_string_view::__Cr_value_const_80a6b(&raw const (*this).offset)).data(),
+                        len: (*optional_string_view::__Cr_value_const_80a6b(&raw const (*this).offset)).size(),
                     },
                     is_ok: true,
                 }
             } else {
                 OptionStringView { ok: DiplomatStringView { data: std::ptr::null::<i8>(), len: 0 }, is_ok: false }
             },
-            timezone: if __optional_storage_base_TimeZone::has_value(
+            timezone: if __optional_storage_base_TimeZone::__Cr_has_value_const_8f61d(
                 &raw const (*this).timezone.base.base.base.base.base,
             ) {
                 TimeZone_option {
-                    ok: temporal_rs_TimeZone::AsFFI(optional_TimeZone::value_const(&raw const (*this).timezone)),
+                    ok: temporal_rs_TimeZone::AsFFI(
+                        __Cr_optional_15d95::<temporal_rs_TimeZone>::__Cr_value_const_80a6b(
+                            &raw const (*this).timezone,
+                        ),
+                    ),
                     is_ok: true,
                 }
             } else {

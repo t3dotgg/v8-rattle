@@ -56,3 +56,36 @@ impl CustomSpaceBase {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 }
+
+// *
+// Base class custom spaces should directly inherit from. The class inheriting
+// from `CustomSpace` must define `kSpaceIndex` as unique space index. These
+// indices need for form a sequence starting at 0.
+//
+// Example:
+// \code
+// class CustomSpace1 : public CustomSpace<CustomSpace1> {
+// public:
+//  static constexpr CustomSpaceIndex kSpaceIndex = 0;
+// };
+// class CustomSpace2 : public CustomSpace<CustomSpace2> {
+// public:
+//  static constexpr CustomSpaceIndex kSpaceIndex = 1;
+// };
+// \endcode
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CustomSpace<ConcreteCustomSpace> {
+    pub base: CustomSpaceBase,
+    pub _of: std::marker::PhantomData<ConcreteCustomSpace>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CustomSpace_vtable<ConcreteCustomSpace> {
+    pub destroy: unsafe fn(*mut CustomSpace<ConcreteCustomSpace>),
+    pub delete: unsafe fn(*mut CustomSpace<ConcreteCustomSpace>),
+    pub GetCustomSpaceIndex: unsafe fn(*const CustomSpace<ConcreteCustomSpace>) -> CustomSpaceIndex,
+    pub IsCompactable: unsafe fn(*const CustomSpace<ConcreteCustomSpace>) -> bool,
+    pub _of: std::marker::PhantomData<ConcreteCustomSpace>,
+}

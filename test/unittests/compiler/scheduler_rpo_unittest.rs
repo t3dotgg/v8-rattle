@@ -4,32 +4,29 @@
 //
 // From test/unittests/compiler/scheduler-rpo-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_1a9f_11a9f, __Cr_unique_ptr_1d34_a1d34, __Cr_unique_ptr_67e8_367e8, __Cr_unique_ptr_8fa4_58fa4,
+    __Cr_unique_ptr_997f_9997f, make_unique_T_712, unique_ptr_124e, unique_ptr_1848, unique_ptr_2bd3, unique_ptr_315b,
+    unique_ptr_5791, unique_ptr_5b3d, unique_ptr_73c8, unique_ptr_8c27, unique_ptr_9acb, unique_ptr_TestLoop,
+    unique_ptr_a260, unique_ptr_a29d, unique_ptr_af9e, unique_ptr_b89a, unique_ptr_be30, unique_ptr_d791,
+    unique_ptr_df83, unique_ptr_ee75,
+};
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpGTImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{
+    CmpGTImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpNEImpl_T_T_425_71631,
+};
 use crate::src::compiler::schedule::{BasicBlock, BasicBlock_Id, Schedule};
 use crate::src::compiler::scheduler::Scheduler;
 use crate::src::copies::base::logging::CmpGEImpl_i32_i32;
-use crate::src::zone::zone_containers::internal_ZoneVector_BasicBlock_ptr_6b328;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_046b_712_0046b, __Cr_make_unique_2898_712_d2898, __Cr_make_unique_2935_712_02935,
-    __Cr_make_unique_2ea1_712_22ea1, __Cr_unique_ptr_1d34_a1d34, __Cr_unique_ptr_67e8_367e8,
-    __Cr_unique_ptr_8fa4_58fa4, __Cr_unique_ptr_997f_9997f, make_unique_11a7, make_unique_2876, make_unique_2a09,
-    make_unique_2ce2, make_unique_319c, make_unique_3b69, make_unique_84b2, make_unique_90ce, make_unique_9c65,
-    make_unique_9d5a, make_unique_af40, make_unique_c0a3, make_unique_c259, make_unique_dad2, make_unique_dd53,
-    make_unique_e87d, make_unique_e958, make_unique_f983, unique_ptr_124e, unique_ptr_1848, unique_ptr_1a9f,
-    unique_ptr_2bd3, unique_ptr_315b, unique_ptr_5791, unique_ptr_5b3d, unique_ptr_73c8, unique_ptr_8c27,
-    unique_ptr_9acb, unique_ptr_TestLoop, unique_ptr_a260, unique_ptr_a29d, unique_ptr_af9e, unique_ptr_b89a,
-    unique_ptr_be30, unique_ptr_d791, unique_ptr_df83, unique_ptr_ee75,
+use crate::src::copies::lib::tuple::__tuple_impl_8f24;
+use crate::src::zone::zone_containers::ZoneVector;
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::AnyOf_i32_i32;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_SchedulerRPOTest;
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithZoneMixin};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    PredicateFormatterFromMatcher_2e3d, VariadicMatcher, internal_MakePredicateFormatterFromMatcher_T_1737_827cb,
 };
-use crate::test_::unittests::copies::src::base::logging::CmpNEImpl_BasicBlock_ptr_BasicBlock_ptr;
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    AnyOf_i32_i32, MakePredicateFormatterFromMatcher_750e, PredicateFormatterFromMatcher_2e3d,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_SchedulerRPOTest, SuiteApiResolver_SchedulerRPOTest,
-};
-use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -37,14 +34,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SchedulerRPOTest {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -76,40 +73,42 @@ pub static SchedulerRPOTest_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTest_vtabl
 
 impl SchedulerRPOTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const SchedulerRPOTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn CheckRPONumbers(
         this: *mut Self,
-        order: *mut internal_ZoneVector_BasicBlock_ptr_6b328,
+        order: *mut ZoneVector<*mut BasicBlock>,
         expected: usize,
         loops_allowed: bool,
     ) {
-        rt::check!(
-            expected == internal_ZoneVector_BasicBlock_ptr_6b328::size(order),
-            V8_Fatal,
-            c"expected == order->size()"
-        );
-        for i in 0..internal_ZoneVector_BasicBlock_ptr_6b328::size(order) as i32 {
+        rt::check!(expected == ZoneVector::<*mut BasicBlock>::size(order), V8_Fatal, c"expected == order->size()");
+        for i in 0..ZoneVector::<*mut BasicBlock>::size(order) as i32 {
             rt::check!(
-                BasicBlock::rpo_number(*internal_ZoneVector_BasicBlock_ptr_6b328::at(order, i as usize)) == i,
+                BasicBlock::rpo_number(*ZoneVector::<*mut BasicBlock>::at(order, i as usize)) == i,
                 V8_Fatal,
                 c"order->at(i)->rpo_number() == i"
             );
             if !loops_allowed {
                 rt::check!(
-                    BasicBlock::loop_end(*internal_ZoneVector_BasicBlock_ptr_6b328::at(order, i as usize)).is_null(),
+                    BasicBlock::loop_end(*ZoneVector::<*mut BasicBlock>::at(order, i as usize)).is_null(),
                     V8_Fatal,
                     c"!order->at(i)->loop_end()"
                 );
                 rt::check!(
-                    BasicBlock::loop_header(*internal_ZoneVector_BasicBlock_ptr_6b328::at(order, i as usize)).is_null(),
+                    BasicBlock::loop_header(*ZoneVector::<*mut BasicBlock>::at(order, i as usize)).is_null(),
                     V8_Fatal,
                     c"!order->at(i)->loop_header()"
                 );
@@ -120,7 +119,7 @@ impl SchedulerRPOTest {
     #[inline]
     pub unsafe fn CheckLoop(
         this: *mut Self,
-        order: *mut internal_ZoneVector_BasicBlock_ptr_6b328,
+        order: *mut ZoneVector<*mut BasicBlock>,
         blocks: *mut *mut BasicBlock,
         body_size: i32,
     ) {
@@ -129,8 +128,10 @@ impl SchedulerRPOTest {
         rt::check!(!end.is_null(), V8_Fatal, c"end");
         let _cmp = CmpGTImpl_i32_i32(BasicBlock::rpo_number(end), 0);
         rt::check!(_cmp, V8_Fatal, c"end->rpo_number() > 0");
-        let _cmp =
-            CmpEQImpl_i32_i32(body_size, BasicBlock::rpo_number(end).wrapping_sub(BasicBlock::rpo_number(header)));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            body_size,
+            BasicBlock::rpo_number(end).wrapping_sub(BasicBlock::rpo_number(header)),
+        );
         rt::check!(_cmp, V8_Fatal, c"body_size == end->rpo_number() - header->rpo_number()");
         for i in 0..body_size {
             let _cmp =
@@ -151,8 +152,8 @@ impl SchedulerRPOTest {
             );
         }
         if BasicBlock::rpo_number(header) > 0 {
-            let _cmp = CmpNEImpl_BasicBlock_ptr_BasicBlock_ptr(
-                BasicBlock::loop_header(*internal_ZoneVector_BasicBlock_ptr_6b328::at(
+            let _cmp = base_CmpNEImpl_T_T_425_71631::<BasicBlock>(
+                BasicBlock::loop_header(*ZoneVector::<*mut BasicBlock>::at(
                     order,
                     BasicBlock::rpo_number(header).wrapping_sub(1) as usize,
                 )),
@@ -160,9 +161,9 @@ impl SchedulerRPOTest {
             );
             rt::check!(_cmp, V8_Fatal, c"order->at(header->rpo_number() - 1)->loop_header() != header");
         }
-        if BasicBlock::rpo_number(end) < internal_ZoneVector_BasicBlock_ptr_6b328::size(order) as i32 {
-            let _cmp = CmpNEImpl_BasicBlock_ptr_BasicBlock_ptr(
-                BasicBlock::loop_header(*internal_ZoneVector_BasicBlock_ptr_6b328::at(
+        if BasicBlock::rpo_number(end) < ZoneVector::<*mut BasicBlock>::size(order) as i32 {
+            let _cmp = base_CmpNEImpl_T_T_425_71631::<BasicBlock>(
+                BasicBlock::loop_header(*ZoneVector::<*mut BasicBlock>::at(
                     order,
                     BasicBlock::rpo_number(end) as usize,
                 )),
@@ -200,7 +201,7 @@ impl SchedulerRPOTest_TestLoop {
 impl SchedulerRPOTest {
     #[inline]
     pub unsafe fn CreateLoop(this: *mut Self, schedule: *mut Schedule, count: i32) -> *mut SchedulerRPOTest_TestLoop {
-        let loop_: *mut SchedulerRPOTest_TestLoop = rt::new_at(
+        let loop_ = rt::new_at(
             rt::operator_new(size_of::<SchedulerRPOTest_TestLoop>()) as *mut SchedulerRPOTest_TestLoop,
             rt::zeroed!(SchedulerRPOTest_TestLoop),
         );
@@ -270,12 +271,29 @@ impl SchedulerRPOTest_Degenerate1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        Schedule::ctor(
+            schedule,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 1, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"schedule.start()".as_ptr(), c"order->at(0)".as_ptr(), &Schedule::start(schedule), internal_ZoneVector_BasicBlock_ptr_6b328::at(order, 0));
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<BasicBlock>(
+                &raw mut gtest_ar,
+                c"schedule.start()".as_ptr(),
+                c"order->at(0)".as_ptr(),
+                &Schedule::start(schedule),
+                ZoneVector::<*mut BasicBlock>::at(order, 0),
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -305,7 +323,7 @@ pub unsafe fn start_SchedulerRPOTest_Degenerate1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_af9e);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Degenerate1".as_ptr(),
@@ -318,7 +336,7 @@ pub unsafe fn start_SchedulerRPOTest_Degenerate1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -327,16 +345,19 @@ pub unsafe fn start_SchedulerRPOTest_Degenerate1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 77,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 77,
             ),
             unique_ptr_af9e::release({
-                *t_4.p() = make_unique_c0a3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_Degenerate1_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_Degenerate1_Test,
+                >::internal_new_8c108(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -393,13 +414,30 @@ impl SchedulerRPOTest_Degenerate2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        Schedule::ctor(
+            schedule,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
         Schedule::AddGoto(schedule, Schedule::start(schedule), Schedule::end(schedule));
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 2, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"schedule.start()".as_ptr(), c"order->at(0)".as_ptr(), &Schedule::start(schedule), internal_ZoneVector_BasicBlock_ptr_6b328::at(order, 0));
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<BasicBlock>(
+                &raw mut gtest_ar,
+                c"schedule.start()".as_ptr(),
+                c"order->at(0)".as_ptr(),
+                &Schedule::start(schedule),
+                ZoneVector::<*mut BasicBlock>::at(order, 0),
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -420,7 +458,13 @@ impl SchedulerRPOTest_Degenerate2_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_BasicBlock_ptr_BasicBlock_ptr_i8_ptr_i8_ptr_BasicBlock_ptr_ref_BasicBlock_ptr_0de03(&raw mut gtest_ar, c"schedule.end()".as_ptr(), c"order->at(1)".as_ptr(), &Schedule::end(schedule), internal_ZoneVector_BasicBlock_ptr_6b328::at(order, 1));
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<BasicBlock>(
+                &raw mut gtest_ar,
+                c"schedule.end()".as_ptr(),
+                c"order->at(1)".as_ptr(),
+                &Schedule::end(schedule),
+                ZoneVector::<*mut BasicBlock>::at(order, 1),
+            );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -450,7 +494,7 @@ pub unsafe fn start_SchedulerRPOTest_Degenerate2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a29d);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Degenerate2".as_ptr(),
@@ -463,7 +507,7 @@ pub unsafe fn start_SchedulerRPOTest_Degenerate2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -472,16 +516,19 @@ pub unsafe fn start_SchedulerRPOTest_Degenerate2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 84,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 84,
             ),
             unique_ptr_a29d::release({
-                *t_4.p() = make_unique_af40();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_Degenerate2_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_Degenerate2_Test,
+                >::internal_new_e3a72(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -537,7 +584,13 @@ impl SchedulerRPOTest_Line_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         for i in 0..10i32 {
             rt::local!(schedule, Schedule);
-            Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+            Schedule::ctor(
+                schedule,
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+                0,
+            );
             let mut last = Schedule::start(schedule);
             for _ in 0..i {
                 let block = Schedule::NewBasicBlock(schedule);
@@ -545,7 +598,12 @@ impl SchedulerRPOTest_Line_Test {
                 Schedule::AddGoto(schedule, last, block);
                 last = block;
             }
-            let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+            let order = Scheduler::ComputeSpecialRPO(
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+                schedule,
+            );
             SchedulerRPOTest::CheckRPONumbers(
                 this as *mut SchedulerRPOTest,
                 order,
@@ -598,7 +656,7 @@ pub unsafe fn start_SchedulerRPOTest_Line_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9acb);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Line".as_ptr(),
@@ -611,7 +669,7 @@ pub unsafe fn start_SchedulerRPOTest_Line_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -620,16 +678,19 @@ pub unsafe fn start_SchedulerRPOTest_Line_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 94,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 94,
             ),
             unique_ptr_9acb::release({
-                *t_4.p() = make_unique_84b2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_Line_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_Line_Test,
+                >::internal_new_60bb5(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -685,9 +746,20 @@ impl SchedulerRPOTest_SelfLoop_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        Schedule::ctor(
+            schedule,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
         Schedule::AddSuccessorForTesting(schedule, Schedule::start(schedule), Schedule::start(schedule));
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 1, true);
         let mut loop_: [*mut BasicBlock; 1] = [Schedule::start(schedule)];
         SchedulerRPOTest::CheckLoop(this as *mut SchedulerRPOTest, order, &raw mut loop_ as *mut *mut BasicBlock, 1);
@@ -702,7 +774,7 @@ pub unsafe fn start_SchedulerRPOTest_SelfLoop_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_124e);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SelfLoop".as_ptr(),
@@ -715,7 +787,7 @@ pub unsafe fn start_SchedulerRPOTest_SelfLoop_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -724,16 +796,19 @@ pub unsafe fn start_SchedulerRPOTest_SelfLoop_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 117,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 117,
             ),
             unique_ptr_124e::release({
-                *t_4.p() = make_unique_c259();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_SelfLoop_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_SelfLoop_Test,
+                >::internal_new_e8b37(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -789,11 +864,22 @@ impl SchedulerRPOTest_EntryLoop_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        Schedule::ctor(
+            schedule,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
         let body = Schedule::NewBasicBlock(schedule);
         Schedule::AddSuccessorForTesting(schedule, Schedule::start(schedule), body);
         Schedule::AddSuccessorForTesting(schedule, body, Schedule::start(schedule));
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 2, true);
         let mut loop_: [*mut BasicBlock; 2] = [Schedule::start(schedule), body];
         SchedulerRPOTest::CheckLoop(this as *mut SchedulerRPOTest, order, &raw mut loop_ as *mut *mut BasicBlock, 2);
@@ -808,7 +894,7 @@ pub unsafe fn start_SchedulerRPOTest_EntryLoop_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_67e8_367e8);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EntryLoop".as_ptr(),
@@ -821,7 +907,7 @@ pub unsafe fn start_SchedulerRPOTest_EntryLoop_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -830,16 +916,19 @@ pub unsafe fn start_SchedulerRPOTest_EntryLoop_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 126,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 126,
             ),
             __Cr_unique_ptr_67e8_367e8::release({
-                *t_4.p() = make_unique_3b69();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_EntryLoop_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_EntryLoop_Test,
+                >::internal_new_e6b7b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -895,19 +984,27 @@ impl SchedulerRPOTest_EndLoop_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
-            this as *mut SchedulerRPOTest,
+        Schedule::ctor(
             schedule,
-            2,
-        ));
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
+        let mut loop1 =
+            unique_ptr_TestLoop::new_165(SchedulerRPOTest::CreateLoop(this as *mut SchedulerRPOTest, schedule, 2));
         let _loop1 = rt::guard(&raw mut loop1);
         Schedule::AddSuccessorForTesting(
             schedule,
             Schedule::start(schedule),
             SchedulerRPOTest_TestLoop::header(loop1.op_arrow()),
         );
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 3, true);
         SchedulerRPOTest::CheckLoop(
             this as *mut SchedulerRPOTest,
@@ -926,7 +1023,7 @@ pub unsafe fn start_SchedulerRPOTest_EndLoop_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b89a);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EndLoop".as_ptr(),
@@ -939,7 +1036,7 @@ pub unsafe fn start_SchedulerRPOTest_EndLoop_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -948,16 +1045,19 @@ pub unsafe fn start_SchedulerRPOTest_EndLoop_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 137,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 137,
             ),
             unique_ptr_b89a::release({
-                *t_4.p() = make_unique_2876();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_EndLoop_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_EndLoop_Test,
+                >::internal_new_6cfd0(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1014,12 +1114,15 @@ impl SchedulerRPOTest_EndLoopNested_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
-            this as *mut SchedulerRPOTest,
+        Schedule::ctor(
             schedule,
-            2,
-        ));
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
+        let mut loop1 =
+            unique_ptr_TestLoop::new_165(SchedulerRPOTest::CreateLoop(this as *mut SchedulerRPOTest, schedule, 2));
         let _loop1 = rt::guard(&raw mut loop1);
         Schedule::AddSuccessorForTesting(
             schedule,
@@ -1031,7 +1134,12 @@ impl SchedulerRPOTest_EndLoopNested_Test {
             SchedulerRPOTest_TestLoop::last(loop1.op_arrow()),
             Schedule::start(schedule),
         );
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 3, true);
         SchedulerRPOTest::CheckLoop(
             this as *mut SchedulerRPOTest,
@@ -1050,7 +1158,7 @@ pub unsafe fn start_SchedulerRPOTest_EndLoopNested_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_315b);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EndLoopNested".as_ptr(),
@@ -1063,7 +1171,7 @@ pub unsafe fn start_SchedulerRPOTest_EndLoopNested_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1072,16 +1180,20 @@ pub unsafe fn start_SchedulerRPOTest_EndLoopNested_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 146,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 146,
             ),
             unique_ptr_315b::release({
-                *t_4.p() = __Cr_make_unique_2ea1_712_22ea1();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_EndLoopNested_Test>>(TestFactoryImpl::<
+                        SchedulerRPOTest_EndLoopNested_Test,
+                    >::internal_new_7ab4e(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1137,7 +1249,13 @@ impl SchedulerRPOTest_Diamond_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        Schedule::ctor(
+            schedule,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
         let A = Schedule::start(schedule);
         let B = Schedule::NewBasicBlock(schedule);
         let C = Schedule::NewBasicBlock(schedule);
@@ -1146,7 +1264,12 @@ impl SchedulerRPOTest_Diamond_Test {
         Schedule::AddSuccessorForTesting(schedule, A, C);
         Schedule::AddSuccessorForTesting(schedule, B, D);
         Schedule::AddSuccessorForTesting(schedule, C, D);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 4, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1179,7 +1302,9 @@ impl SchedulerRPOTest_Diamond_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher_2e3d::call_i32(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_750e(AnyOf_i32_i32(1, 2)),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<VariadicMatcher<i32, __tuple_impl_8f24>>(
+                    AnyOf_i32_i32(1, 2),
+                ),
                 c"B->rpo_number()".as_ptr(),
                 &BasicBlock::rpo_number(B),
             );
@@ -1205,7 +1330,9 @@ impl SchedulerRPOTest_Diamond_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher_2e3d::call_i32(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_750e(AnyOf_i32_i32(1, 2)),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<VariadicMatcher<i32, __tuple_impl_8f24>>(
+                    AnyOf_i32_i32(1, 2),
+                ),
                 c"C->rpo_number()".as_ptr(),
                 &BasicBlock::rpo_number(C),
             );
@@ -1265,7 +1392,7 @@ pub unsafe fn start_SchedulerRPOTest_Diamond_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1848);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Diamond".as_ptr(),
@@ -1278,7 +1405,7 @@ pub unsafe fn start_SchedulerRPOTest_Diamond_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1287,16 +1414,19 @@ pub unsafe fn start_SchedulerRPOTest_Diamond_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 156,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 156,
             ),
             unique_ptr_1848::release({
-                *t_4.p() = __Cr_make_unique_2898_712_d2898();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_Diamond_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_Diamond_Test,
+                >::internal_new_3caa4(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1351,7 +1481,13 @@ impl SchedulerRPOTest_Loop1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        Schedule::ctor(
+            schedule,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
         let A = Schedule::start(schedule);
         let B = Schedule::NewBasicBlock(schedule);
         let C = Schedule::NewBasicBlock(schedule);
@@ -1360,7 +1496,12 @@ impl SchedulerRPOTest_Loop1_Test {
         Schedule::AddSuccessorForTesting(schedule, B, C);
         Schedule::AddSuccessorForTesting(schedule, C, B);
         Schedule::AddSuccessorForTesting(schedule, C, D);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 4, true);
         let mut loop_: [*mut BasicBlock; 2] = [B, C];
         SchedulerRPOTest::CheckLoop(this as *mut SchedulerRPOTest, order, &raw mut loop_ as *mut *mut BasicBlock, 2);
@@ -1375,7 +1516,7 @@ pub unsafe fn start_SchedulerRPOTest_Loop1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a260);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Loop1".as_ptr(),
@@ -1388,7 +1529,7 @@ pub unsafe fn start_SchedulerRPOTest_Loop1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1397,16 +1538,19 @@ pub unsafe fn start_SchedulerRPOTest_Loop1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 178,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 178,
             ),
             unique_ptr_a260::release({
-                *t_4.p() = make_unique_e958();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_Loop1_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_Loop1_Test,
+                >::internal_new_96100(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1461,7 +1605,13 @@ impl SchedulerRPOTest_Loop2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        Schedule::ctor(
+            schedule,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
         let A = Schedule::start(schedule);
         let B = Schedule::NewBasicBlock(schedule);
         let C = Schedule::NewBasicBlock(schedule);
@@ -1470,7 +1620,12 @@ impl SchedulerRPOTest_Loop2_Test {
         Schedule::AddSuccessorForTesting(schedule, B, C);
         Schedule::AddSuccessorForTesting(schedule, C, B);
         Schedule::AddSuccessorForTesting(schedule, B, D);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 4, true);
         let mut loop_: [*mut BasicBlock; 2] = [B, C];
         SchedulerRPOTest::CheckLoop(this as *mut SchedulerRPOTest, order, &raw mut loop_ as *mut *mut BasicBlock, 2);
@@ -1485,7 +1640,7 @@ pub unsafe fn start_SchedulerRPOTest_Loop2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_997f_9997f);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Loop2".as_ptr(),
@@ -1498,7 +1653,7 @@ pub unsafe fn start_SchedulerRPOTest_Loop2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1507,16 +1662,19 @@ pub unsafe fn start_SchedulerRPOTest_Loop2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 197,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 197,
             ),
             __Cr_unique_ptr_997f_9997f::release({
-                *t_4.p() = make_unique_f983();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_Loop2_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_Loop2_Test,
+                >::internal_new_05aa6(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1572,7 +1730,13 @@ impl SchedulerRPOTest_LoopN_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         for i in 0..11i32 {
             rt::local!(schedule, Schedule);
-            Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+            Schedule::ctor(
+                schedule,
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+                0,
+            );
             let A = Schedule::start(schedule);
             let B = Schedule::NewBasicBlock(schedule);
             let C = Schedule::NewBasicBlock(schedule);
@@ -1619,7 +1783,12 @@ impl SchedulerRPOTest_LoopN_Test {
             if i == 10 {
                 Schedule::AddSuccessorForTesting(schedule, F, G);
             }
-            let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+            let order = Scheduler::ComputeSpecialRPO(
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+                schedule,
+            );
             SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 7, true);
             let mut loop_: [*mut BasicBlock; 5] = [B, C, D, E, F];
             SchedulerRPOTest::CheckLoop(
@@ -1640,7 +1809,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopN_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8fa4_58fa4);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopN".as_ptr(),
@@ -1653,7 +1822,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopN_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1662,16 +1831,19 @@ pub unsafe fn start_SchedulerRPOTest_LoopN_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 216,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 216,
             ),
             __Cr_unique_ptr_8fa4_58fa4::release({
-                *t_4.p() = make_unique_11a7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_LoopN_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_LoopN_Test,
+                >::internal_new_a7f6a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1727,7 +1899,13 @@ impl SchedulerRPOTest_LoopNest1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        Schedule::ctor(
+            schedule,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
         let A = Schedule::start(schedule);
         let B = Schedule::NewBasicBlock(schedule);
         let C = Schedule::NewBasicBlock(schedule);
@@ -1741,7 +1919,12 @@ impl SchedulerRPOTest_LoopNest1_Test {
         Schedule::AddSuccessorForTesting(schedule, D, E);
         Schedule::AddSuccessorForTesting(schedule, E, B);
         Schedule::AddSuccessorForTesting(schedule, E, F);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 6, true);
         let mut loop1: [*mut BasicBlock; 4] = [B, C, D, E];
         SchedulerRPOTest::CheckLoop(this as *mut SchedulerRPOTest, order, &raw mut loop1 as *mut *mut BasicBlock, 4);
@@ -1758,7 +1941,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopNest1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5791);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopNest1".as_ptr(),
@@ -1771,7 +1954,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopNest1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1780,16 +1963,19 @@ pub unsafe fn start_SchedulerRPOTest_LoopNest1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 256,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 256,
             ),
             unique_ptr_5791::release({
-                *t_4.p() = make_unique_9d5a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_LoopNest1_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_LoopNest1_Test,
+                >::internal_new_d46ea(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1845,7 +2031,13 @@ impl SchedulerRPOTest_LoopNest2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        Schedule::ctor(
+            schedule,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
         let A = Schedule::start(schedule);
         let B = Schedule::NewBasicBlock(schedule);
         let C = Schedule::NewBasicBlock(schedule);
@@ -1864,7 +2056,12 @@ impl SchedulerRPOTest_LoopNest2_Test {
         Schedule::AddSuccessorForTesting(schedule, E, D);
         Schedule::AddSuccessorForTesting(schedule, F, C);
         Schedule::AddSuccessorForTesting(schedule, G, B);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 8, true);
         let mut loop1: [*mut BasicBlock; 6] = [B, C, D, E, F, G];
         SchedulerRPOTest::CheckLoop(this as *mut SchedulerRPOTest, order, &raw mut loop1 as *mut *mut BasicBlock, 6);
@@ -1883,7 +2080,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopNest2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b3d);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopNest2".as_ptr(),
@@ -1896,7 +2093,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopNest2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1905,16 +2102,19 @@ pub unsafe fn start_SchedulerRPOTest_LoopNest2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 283,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 283,
             ),
             unique_ptr_5b3d::release({
-                *t_4.p() = __Cr_make_unique_2935_712_02935();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_LoopNest2_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_LoopNest2_Test,
+                >::internal_new_028c4(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1971,18 +2171,18 @@ impl SchedulerRPOTest_LoopFollow1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
-            this as *mut SchedulerRPOTest,
+        Schedule::ctor(
             schedule,
-            1,
-        ));
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
+        let mut loop1 =
+            unique_ptr_TestLoop::new_165(SchedulerRPOTest::CreateLoop(this as *mut SchedulerRPOTest, schedule, 1));
         let _loop1 = rt::guard(&raw mut loop1);
-        let mut loop2 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
-            this as *mut SchedulerRPOTest,
-            schedule,
-            1,
-        ));
+        let mut loop2 =
+            unique_ptr_TestLoop::new_165(SchedulerRPOTest::CreateLoop(this as *mut SchedulerRPOTest, schedule, 1));
         let _loop2 = rt::guard(&raw mut loop2);
         let A = Schedule::start(schedule);
         let E = Schedule::end(schedule);
@@ -1993,7 +2193,12 @@ impl SchedulerRPOTest_LoopFollow1_Test {
             SchedulerRPOTest_TestLoop::header(loop2.op_arrow()),
         );
         Schedule::AddSuccessorForTesting(schedule, SchedulerRPOTest_TestLoop::last(loop2.op_arrow()), E);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -2001,7 +2206,7 @@ impl SchedulerRPOTest_LoopFollow1_Test {
                 c"schedule.BasicBlockCount()".as_ptr(),
                 c"order->size()".as_ptr(),
                 &Schedule::BasicBlockCount(schedule),
-                &internal_ZoneVector_BasicBlock_ptr_6b328::size(order),
+                &ZoneVector::<*mut BasicBlock>::size(order),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2044,7 +2249,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopFollow1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1d34_a1d34);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopFollow1".as_ptr(),
@@ -2057,7 +2262,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopFollow1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2066,16 +2271,19 @@ pub unsafe fn start_SchedulerRPOTest_LoopFollow1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 319,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 319,
             ),
             __Cr_unique_ptr_1d34_a1d34::release({
-                *t_4.p() = make_unique_319c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_LoopFollow1_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_LoopFollow1_Test,
+                >::internal_new_07274(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2132,18 +2340,18 @@ impl SchedulerRPOTest_LoopFollow2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
-            this as *mut SchedulerRPOTest,
+        Schedule::ctor(
             schedule,
-            1,
-        ));
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
+        let mut loop1 =
+            unique_ptr_TestLoop::new_165(SchedulerRPOTest::CreateLoop(this as *mut SchedulerRPOTest, schedule, 1));
         let _loop1 = rt::guard(&raw mut loop1);
-        let mut loop2 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
-            this as *mut SchedulerRPOTest,
-            schedule,
-            1,
-        ));
+        let mut loop2 =
+            unique_ptr_TestLoop::new_165(SchedulerRPOTest::CreateLoop(this as *mut SchedulerRPOTest, schedule, 1));
         let _loop2 = rt::guard(&raw mut loop2);
         let A = Schedule::start(schedule);
         let S = Schedule::NewBasicBlock(schedule);
@@ -2152,7 +2360,12 @@ impl SchedulerRPOTest_LoopFollow2_Test {
         Schedule::AddSuccessorForTesting(schedule, SchedulerRPOTest_TestLoop::header(loop1.op_arrow()), S);
         Schedule::AddSuccessorForTesting(schedule, S, SchedulerRPOTest_TestLoop::header(loop2.op_arrow()));
         Schedule::AddSuccessorForTesting(schedule, SchedulerRPOTest_TestLoop::last(loop2.op_arrow()), E);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -2160,7 +2373,7 @@ impl SchedulerRPOTest_LoopFollow2_Test {
                 c"schedule.BasicBlockCount()".as_ptr(),
                 c"order->size()".as_ptr(),
                 &Schedule::BasicBlockCount(schedule),
-                &internal_ZoneVector_BasicBlock_ptr_6b328::size(order),
+                &ZoneVector::<*mut BasicBlock>::size(order),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2203,7 +2416,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopFollow2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8c27);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopFollow2".as_ptr(),
@@ -2216,7 +2429,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopFollow2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2225,16 +2438,19 @@ pub unsafe fn start_SchedulerRPOTest_LoopFollow2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 339,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 339,
             ),
             unique_ptr_8c27::release({
-                *t_4.p() = make_unique_dad2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_LoopFollow2_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_LoopFollow2_Test,
+                >::internal_new_cc205(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2293,14 +2509,20 @@ impl SchedulerRPOTest_LoopFollowN_Test {
         for size in 1..5i32 {
             for exit in 0..size {
                 rt::local!(schedule, Schedule);
-                Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-                let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
+                Schedule::ctor(
+                    schedule,
+                    WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                        this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
+                    0,
+                );
+                let mut loop1 = unique_ptr_TestLoop::new_165(SchedulerRPOTest::CreateLoop(
                     this as *mut SchedulerRPOTest,
                     schedule,
                     size,
                 ));
                 let _loop1 = rt::guard(&raw mut loop1);
-                let mut loop2 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
+                let mut loop2 = unique_ptr_TestLoop::new_165(SchedulerRPOTest::CreateLoop(
                     this as *mut SchedulerRPOTest,
                     schedule,
                     size,
@@ -2315,7 +2537,12 @@ impl SchedulerRPOTest_LoopFollowN_Test {
                     SchedulerRPOTest_TestLoop::header(loop2.op_arrow()),
                 );
                 Schedule::AddSuccessorForTesting(schedule, *(*loop2.op_arrow()).nodes.offset(exit as isize), E);
-                let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+                let order = Scheduler::ComputeSpecialRPO(
+                    WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                        this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
+                    schedule,
+                );
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_usize_usize(
@@ -2323,7 +2550,7 @@ impl SchedulerRPOTest_LoopFollowN_Test {
                         c"schedule.BasicBlockCount()".as_ptr(),
                         c"order->size()".as_ptr(),
                         &Schedule::BasicBlockCount(schedule),
-                        &internal_ZoneVector_BasicBlock_ptr_6b328::size(order),
+                        &ZoneVector::<*mut BasicBlock>::size(order),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2368,7 +2595,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopFollowN_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d791);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopFollowN".as_ptr(),
@@ -2381,7 +2608,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopFollowN_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2390,16 +2617,19 @@ pub unsafe fn start_SchedulerRPOTest_LoopFollowN_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 361,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 361,
             ),
             unique_ptr_d791::release({
-                *t_4.p() = make_unique_9c65();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_LoopFollowN_Test>>(TestFactoryImpl::<
+                    SchedulerRPOTest_LoopFollowN_Test,
+                >::internal_new_341b6(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2456,18 +2686,18 @@ impl SchedulerRPOTest_NestedLoopFollow1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
-        let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
-            this as *mut SchedulerRPOTest,
+        Schedule::ctor(
             schedule,
-            1,
-        ));
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
+        let mut loop1 =
+            unique_ptr_TestLoop::new_165(SchedulerRPOTest::CreateLoop(this as *mut SchedulerRPOTest, schedule, 1));
         let _loop1 = rt::guard(&raw mut loop1);
-        let mut loop2 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
-            this as *mut SchedulerRPOTest,
-            schedule,
-            1,
-        ));
+        let mut loop2 =
+            unique_ptr_TestLoop::new_165(SchedulerRPOTest::CreateLoop(this as *mut SchedulerRPOTest, schedule, 1));
         let _loop2 = rt::guard(&raw mut loop2);
         let A = Schedule::start(schedule);
         let B = Schedule::NewBasicBlock(schedule);
@@ -2483,7 +2713,12 @@ impl SchedulerRPOTest_NestedLoopFollow1_Test {
         Schedule::AddSuccessorForTesting(schedule, SchedulerRPOTest_TestLoop::last(loop2.op_arrow()), C);
         Schedule::AddSuccessorForTesting(schedule, C, E);
         Schedule::AddSuccessorForTesting(schedule, C, B);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -2491,7 +2726,7 @@ impl SchedulerRPOTest_NestedLoopFollow1_Test {
                 c"schedule.BasicBlockCount()".as_ptr(),
                 c"order->size()".as_ptr(),
                 &Schedule::BasicBlockCount(schedule),
-                &internal_ZoneVector_BasicBlock_ptr_6b328::size(order),
+                &ZoneVector::<*mut BasicBlock>::size(order),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2532,47 +2767,50 @@ impl SchedulerRPOTest_NestedLoopFollow1_Test {
 pub static SchedulerRPOTest_NestedLoopFollow1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SchedulerRPOTest_NestedLoopFollow1_Test_test_info_() {
-    *SchedulerRPOTest_NestedLoopFollow1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_df83);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"NestedLoopFollow1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SchedulerRPOTest_NestedLoopFollow1_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_df83);
+            string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"NestedLoopFollow1".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        382,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SchedulerRPOTest(),
+                SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     382,
-                );
-                t_2.live()
-            },
-            GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                382,
-            ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                382,
-            ),
-            unique_ptr_df83::release({
-                *t_4.p() = make_unique_e87d();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
+                    382,
+                ),
+                unique_ptr_df83::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_NestedLoopFollow1_Test>>(
+                        TestFactoryImpl::<SchedulerRPOTest_NestedLoopFollow1_Test>::internal_new_68a87(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SchedulerRPOTest_NestedLoopFollow1_Test {
@@ -2628,10 +2866,16 @@ impl SchedulerRPOTest_LoopBackedges1_Test {
         for i in 0..size {
             for j in 0..size {
                 rt::local!(schedule, Schedule);
-                Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+                Schedule::ctor(
+                    schedule,
+                    WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                        this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
+                    0,
+                );
                 let A = Schedule::start(schedule);
                 let E = Schedule::end(schedule);
-                let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
+                let mut loop1 = unique_ptr_TestLoop::new_165(SchedulerRPOTest::CreateLoop(
                     this as *mut SchedulerRPOTest,
                     schedule,
                     size,
@@ -2645,7 +2889,12 @@ impl SchedulerRPOTest_LoopBackedges1_Test {
                     SchedulerRPOTest_TestLoop::header(loop1.op_arrow()),
                 );
                 Schedule::AddSuccessorForTesting(schedule, *(*loop1.op_arrow()).nodes.offset(j as isize), E);
-                let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+                let order = Scheduler::ComputeSpecialRPO(
+                    WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                        this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
+                    schedule,
+                );
                 SchedulerRPOTest::CheckRPONumbers(
                     this as *mut SchedulerRPOTest,
                     order,
@@ -2671,7 +2920,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopBackedges1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_73c8);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopBackedges1".as_ptr(),
@@ -2684,7 +2933,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopBackedges1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2693,16 +2942,20 @@ pub unsafe fn start_SchedulerRPOTest_LoopBackedges1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 410,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 410,
             ),
             unique_ptr_73c8::release({
-                *t_4.p() = make_unique_2a09();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_LoopBackedges1_Test>>(TestFactoryImpl::<
+                        SchedulerRPOTest_LoopBackedges1_Test,
+                    >::internal_new_697d2(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2762,11 +3015,17 @@ impl SchedulerRPOTest_LoopOutedges1_Test {
         for i in 0..size {
             for j in 0..size {
                 rt::local!(schedule, Schedule);
-                Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+                Schedule::ctor(
+                    schedule,
+                    WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                        this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
+                    0,
+                );
                 let A = Schedule::start(schedule);
                 let D = Schedule::NewBasicBlock(schedule);
                 let E = Schedule::end(schedule);
-                let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
+                let mut loop1 = unique_ptr_TestLoop::new_165(SchedulerRPOTest::CreateLoop(
                     this as *mut SchedulerRPOTest,
                     schedule,
                     size,
@@ -2781,7 +3040,12 @@ impl SchedulerRPOTest_LoopOutedges1_Test {
                 );
                 Schedule::AddSuccessorForTesting(schedule, *(*loop1.op_arrow()).nodes.offset(j as isize), D);
                 Schedule::AddSuccessorForTesting(schedule, D, E);
-                let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+                let order = Scheduler::ComputeSpecialRPO(
+                    WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                        this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
+                    schedule,
+                );
                 SchedulerRPOTest::CheckRPONumbers(
                     this as *mut SchedulerRPOTest,
                     order,
@@ -2806,8 +3070,8 @@ pub unsafe fn start_SchedulerRPOTest_LoopOutedges1_Test_test_info_() {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1a9f);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_1a9f_11a9f);
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopOutedges1".as_ptr(),
@@ -2820,7 +3084,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopOutedges1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2829,16 +3093,20 @@ pub unsafe fn start_SchedulerRPOTest_LoopOutedges1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 432,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 432,
             ),
-            unique_ptr_1a9f::release({
-                *t_4.p() = make_unique_dd53();
+            __Cr_unique_ptr_1a9f_11a9f::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_LoopOutedges1_Test>>(TestFactoryImpl::<
+                        SchedulerRPOTest_LoopOutedges1_Test,
+                    >::internal_new_7f388(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2897,10 +3165,16 @@ impl SchedulerRPOTest_LoopOutedges2_Test {
         let size: i32 = 8;
         for _ in 0..size {
             rt::local!(schedule, Schedule);
-            Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+            Schedule::ctor(
+                schedule,
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+                0,
+            );
             let A = Schedule::start(schedule);
             let E = Schedule::end(schedule);
-            let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
+            let mut loop1 = unique_ptr_TestLoop::new_165(SchedulerRPOTest::CreateLoop(
                 this as *mut SchedulerRPOTest,
                 schedule,
                 size,
@@ -2913,7 +3187,12 @@ impl SchedulerRPOTest_LoopOutedges2_Test {
                 Schedule::AddSuccessorForTesting(schedule, *(*loop1.op_arrow()).nodes.offset(j as isize), O);
                 Schedule::AddSuccessorForTesting(schedule, O, E);
             }
-            let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+            let order = Scheduler::ComputeSpecialRPO(
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+                schedule,
+            );
             SchedulerRPOTest::CheckRPONumbers(
                 this as *mut SchedulerRPOTest,
                 order,
@@ -2938,7 +3217,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopOutedges2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee75);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopOutedges2".as_ptr(),
@@ -2951,7 +3230,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopOutedges2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2960,16 +3239,20 @@ pub unsafe fn start_SchedulerRPOTest_LoopOutedges2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 456,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 456,
             ),
             unique_ptr_ee75::release({
-                *t_4.p() = make_unique_2ce2();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_LoopOutedges2_Test>>(TestFactoryImpl::<
+                        SchedulerRPOTest_LoopOutedges2_Test,
+                    >::internal_new_0ebb8(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3028,10 +3311,16 @@ impl SchedulerRPOTest_LoopOutloops1_Test {
         let size: i32 = 8;
         for _ in 0..size {
             rt::local!(schedule, Schedule);
-            Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+            Schedule::ctor(
+                schedule,
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+                0,
+            );
             let A = Schedule::start(schedule);
             let E = Schedule::end(schedule);
-            let mut loop1 = unique_ptr_TestLoop::new_default_delete_TestLoop_0(SchedulerRPOTest::CreateLoop(
+            let mut loop1 = unique_ptr_TestLoop::new_165(SchedulerRPOTest::CreateLoop(
                 this as *mut SchedulerRPOTest,
                 schedule,
                 size,
@@ -3054,7 +3343,12 @@ impl SchedulerRPOTest_LoopOutloops1_Test {
                     E,
                 );
             }
-            let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+            let order = Scheduler::ComputeSpecialRPO(
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+                schedule,
+            );
             SchedulerRPOTest::CheckRPONumbers(
                 this as *mut SchedulerRPOTest,
                 order,
@@ -3095,7 +3389,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopOutloops1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2bd3);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopOutloops1".as_ptr(),
@@ -3108,7 +3402,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopOutloops1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3117,16 +3411,20 @@ pub unsafe fn start_SchedulerRPOTest_LoopOutloops1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 479,
             ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                 479,
             ),
             unique_ptr_2bd3::release({
-                *t_4.p() = __Cr_make_unique_046b_712_0046b();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_LoopOutloops1_Test>>(TestFactoryImpl::<
+                        SchedulerRPOTest_LoopOutloops1_Test,
+                    >::internal_new_e6fbd(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3183,7 +3481,13 @@ impl SchedulerRPOTest_LoopMultibackedge_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(schedule, Schedule);
-        Schedule::ctor(schedule, TestWithZone::zone(this as *mut TestWithZone), 0);
+        Schedule::ctor(
+            schedule,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            0,
+        );
         let A = Schedule::start(schedule);
         let B = Schedule::NewBasicBlock(schedule);
         let C = Schedule::NewBasicBlock(schedule);
@@ -3196,7 +3500,12 @@ impl SchedulerRPOTest_LoopMultibackedge_Test {
         Schedule::AddSuccessorForTesting(schedule, C, B);
         Schedule::AddSuccessorForTesting(schedule, D, B);
         Schedule::AddSuccessorForTesting(schedule, E, B);
-        let order = Scheduler::ComputeSpecialRPO(TestWithZone::zone(this as *mut TestWithZone), schedule);
+        let order = Scheduler::ComputeSpecialRPO(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            schedule,
+        );
         SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, 5, true);
         let mut loop1: [*mut BasicBlock; 4] = [B, C, D, E];
         SchedulerRPOTest::CheckLoop(this as *mut SchedulerRPOTest, order, &raw mut loop1 as *mut *mut BasicBlock, 4);
@@ -3206,47 +3515,50 @@ impl SchedulerRPOTest_LoopMultibackedge_Test {
 pub static SchedulerRPOTest_LoopMultibackedge_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SchedulerRPOTest_LoopMultibackedge_Test_test_info_() {
-    *SchedulerRPOTest_LoopMultibackedge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_be30);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"LoopMultibackedge".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SchedulerRPOTest_LoopMultibackedge_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_be30);
+            string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"LoopMultibackedge".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        508,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SchedulerRPOTest(),
+                SuiteApiResolver::<SchedulerRPOTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     508,
-                );
-                t_2.live()
-            },
-            GetTypeId_SchedulerRPOTest(),
-            SuiteApiResolver_SchedulerRPOTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                508,
-            ),
-            SuiteApiResolver_SchedulerRPOTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
-                508,
-            ),
-            unique_ptr_be30::release({
-                *t_4.p() = make_unique_90ce();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SchedulerRPOTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
+                    508,
+                ),
+                unique_ptr_be30::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerRPOTest_LoopMultibackedge_Test>>(
+                        TestFactoryImpl::<SchedulerRPOTest_LoopMultibackedge_Test>::internal_new_c4cff(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SchedulerRPOTest_LoopMultibackedge_Test {

@@ -3,6 +3,7 @@ pub mod bind_front;
 pub mod function;
 pub mod hash;
 pub mod identity;
+#[cfg(feature = "v8")]
 pub mod invoke;
 pub mod operations;
 #[cfg(feature = "v8")]

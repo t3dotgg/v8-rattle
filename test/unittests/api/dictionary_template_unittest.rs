@@ -7,35 +7,32 @@
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{
-    HandleScope, Local_DictionaryTemplate, Local_Integer, Local_Name, Local_Number, Local_Object, Local_String_,
-    Local_Value, MaybeLocal_ObjectTemplate, MaybeLocal_String_, MaybeLocal_Value,
-};
-use crate::include::v8_maybe::Maybe_bool;
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::Object;
-use crate::include::v8_primitive::{Int32, Integer, Number, String_, new_string_type};
+use crate::include::v8_primitive::{Int32, Integer, Name, Number, String_, new_string_type};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::DictionaryTemplate;
+use crate::include::v8_template::{DictionaryTemplate, ObjectTemplate};
 use crate::include::v8_value::Value;
 use crate::lib::__math::traits::isnan_f64;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::macros::bit_cast_f64_usize;
-use crate::src::common::globals::kHoleNanInt64_;
-use crate::src::copies::lib::span::{span_MaybeLocal_Value, span_const_string_view};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_0ecd_712_b0ecd, __Cr_unique_ptr_8462_58462, make_unique_0e91, make_unique_1045, make_unique_3080,
-    make_unique_441f, make_unique_5fdf, unique_ptr_1bee, unique_ptr_2457, unique_ptr_441f, unique_ptr_d1ad,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_8462_58462, make_unique_T_712, unique_ptr_1bee, unique_ptr_2457, unique_ptr_441f, unique_ptr_d1ad,
     unique_ptr_f86c,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, SuiteApiResolver_TestWithContext,
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::span::{span_MaybeLocal_Value, span_const_string_view};
+use crate::lib::string::string;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
+use crate::src::common::globals::kHoleNanInt64_;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
+use crate::test_::unittests::test_utils::{
+    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -45,20 +42,20 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
-pub unsafe fn v8_str(isolate: *mut Isolate, x: *const i8) -> Local_String_ {
-    MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(isolate, x, new_string_type::kNormal, -1))
+pub unsafe fn v8_str(isolate: *mut Isolate, x: *const i8) -> Local<String_> {
+    MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, x, new_string_type::kNormal, -1))
 }
 
-pub unsafe fn v8_int(isolate: *mut Isolate, x: i32) -> Local_Integer { Integer::New(isolate, x) }
+pub unsafe fn v8_int(isolate: *mut Isolate, x: i32) -> Local<Integer> { Integer::New(isolate, x) }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -95,29 +92,39 @@ pub static DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test_
 impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        )));
         let tpl = DictionaryTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            span_const_string_view::new_2(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            span_const_string_view::__Cr_new_T_452_73aef::<2>(
                 DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test_TestBody_property_names.p(),
             ),
         );
-        let mut values: [MaybeLocal_Value; 2] = {
-            let mut v_1 = rt::room!([MaybeLocal_Value; 2]);
-            rt::construct_array(&raw mut v_1 as *mut MaybeLocal_Value, 2usize, |e_2| *e_2 = MaybeLocal_Value::new());
+        let mut values: [MaybeLocal<Value>; 2] = {
+            let mut v_1 = rt::room!([MaybeLocal<Value>; 2]);
+            rt::construct_array(&raw mut v_1 as *mut MaybeLocal<Value>, 2usize, |e_2| {
+                *e_2 = MaybeLocal::<Value>::new()
+            });
             v_1
         };
         let instance = DictionaryTemplate::NewInstance(
-            Local_DictionaryTemplate::op_arrow(&raw const tpl),
-            TestWithContext::context(this as *const TestWithContext),
-            span_MaybeLocal_Value::new_2(&raw mut values),
+            Local::<DictionaryTemplate>::op_arrow(&raw const tpl),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            span_MaybeLocal_Value::__Cr_new_T_452_e3f5f::<2>(&raw mut values),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -135,9 +142,10 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
                     AssertHelper::ctor_string_view(
                         t_5.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         35,
                         string::to_string_view({
@@ -157,12 +165,18 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe_bool::ToChecked(
+                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_ToChecked_const_dd023(
                     &Object::HasOwnProperty_Local_Name(
-                        Local_Object::op_arrow(&raw const instance),
-                        TestWithContext::context(this as *const TestWithContext),
-                        Local_Name::new_String_(v8_str(
-                            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                        Local::<Object>::op_arrow(&raw const instance),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Name>::new_T_373::<String_>(v8_str(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            ),
                             c"a".as_ptr(),
                         )),
                     ),
@@ -180,9 +194,10 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         37,
                         string::to_string_view({
@@ -202,12 +217,18 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe_bool::ToChecked(
+                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_ToChecked_const_dd023(
                     &Object::HasOwnProperty_Local_Name(
-                        Local_Object::op_arrow(&raw const instance),
-                        TestWithContext::context(this as *const TestWithContext),
-                        Local_Name::new_String_(v8_str(
-                            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                        Local::<Object>::op_arrow(&raw const instance),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Name>::new_T_373::<String_>(v8_str(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            ),
                             c"b".as_ptr(),
                         )),
                     ),
@@ -225,9 +246,10 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         39,
                         string::to_string_view({
@@ -257,7 +279,7 @@ pub unsafe fn start_DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutVal
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_441f);
-        string::ctor_0(t_1.p(), c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetPropertiesAndInstantiateWithoutValues".as_ptr(),
@@ -270,7 +292,7 @@ pub unsafe fn start_DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutVal
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -279,16 +301,20 @@ pub unsafe fn start_DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutVal
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                 27,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                 27,
             ),
             unique_ptr_441f::release({
-                *t_4.p() = __Cr_make_unique_0ecd_712_b0ecd();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test>,
+                >(TestFactoryImpl::<
+                    DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test,
+                >::internal_new_7f53a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -297,20 +323,24 @@ pub unsafe fn start_DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutVal
 
 impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 pub static DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test_TestBody_property_names: rt::Const<
-    [string_view; 2],
+    [basic_string_view<i8, char_traits_i8>; 2],
 > = rt::Const::new([
-    string_view { __data_: c"a".as_ptr(), __size_: 1 },
-    string_view { __data_: c"b".as_ptr(), __size_: 1 },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"a".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"b".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
 ]);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeValues_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -347,31 +377,41 @@ pub static DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeValues_Test
 impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeValues_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeValues_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        )));
         let tpl = DictionaryTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            span_const_string_view::new_2(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            span_const_string_view::__Cr_new_T_452_73aef::<2>(
                 DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeValues_Test_TestBody_property_names.p(),
             ),
         );
-        let mut values: [MaybeLocal_Value; 2] = [
-            MaybeLocal_Value::new(),
-            MaybeLocal_Value::new_String_(v8_str(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let mut values: [MaybeLocal<Value>; 2] = [
+            MaybeLocal::<Value>::new(),
+            MaybeLocal::<Value>::v8_new_T_741_5ce1d::<String_>(v8_str(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"b_value".as_ptr(),
             )),
         ];
         let instance = DictionaryTemplate::NewInstance(
-            Local_DictionaryTemplate::op_arrow(&raw const tpl),
-            TestWithContext::context(this as *const TestWithContext),
-            span_MaybeLocal_Value::new_2(&raw mut values),
+            Local::<DictionaryTemplate>::op_arrow(&raw const tpl),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            span_MaybeLocal_Value::__Cr_new_T_452_e3f5f::<2>(&raw mut values),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -389,9 +429,10 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeValues_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         50,
                         string::to_string_view({
@@ -411,12 +452,18 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeValues_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe_bool::ToChecked(
+                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_ToChecked_const_dd023(
                     &Object::HasOwnProperty_Local_Name(
-                        Local_Object::op_arrow(&raw const instance),
-                        TestWithContext::context(this as *const TestWithContext),
-                        Local_Name::new_String_(v8_str(
-                            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                        Local::<Object>::op_arrow(&raw const instance),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Name>::new_T_373::<String_>(v8_str(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            ),
                             c"a".as_ptr(),
                         )),
                     ),
@@ -434,9 +481,10 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeValues_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         52,
                         string::to_string_view({
@@ -456,12 +504,18 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeValues_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe_bool::ToChecked(
+                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_ToChecked_const_dd023(
                     &Object::HasOwnProperty_Local_Name(
-                        Local_Object::op_arrow(&raw const instance),
-                        TestWithContext::context(this as *const TestWithContext),
-                        Local_Name::new_String_(v8_str(
-                            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                        Local::<Object>::op_arrow(&raw const instance),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Name>::new_T_373::<String_>(v8_str(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            ),
                             c"b".as_ptr(),
                         )),
                     ),
@@ -479,9 +533,10 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeValues_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         54,
                         string::to_string_view({
@@ -511,7 +566,7 @@ pub unsafe fn start_DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeVa
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8462_58462);
-        string::ctor_0(t_1.p(), c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetPropertiesAndInstantiateWithSomeValues".as_ptr(),
@@ -524,7 +579,7 @@ pub unsafe fn start_DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeVa
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -533,16 +588,20 @@ pub unsafe fn start_DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeVa
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                 42,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                 42,
             ),
             __Cr_unique_ptr_8462_58462::release({
-                *t_4.p() = make_unique_0e91();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeValues_Test>,
+                >(TestFactoryImpl::<
+                    DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeValues_Test,
+                >::internal_new_4a16f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -551,20 +610,24 @@ pub unsafe fn start_DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeVa
 
 impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeValues_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 pub static DictionaryTemplateTest_SetPropertiesAndInstantiateWithSomeValues_Test_TestBody_property_names: rt::Const<
-    [string_view; 2],
+    [basic_string_view<i8, char_traits_i8>; 2],
 > = rt::Const::new([
-    string_view { __data_: c"a".as_ptr(), __size_: 1 },
-    string_view { __data_: c"b".as_ptr(), __size_: 1 },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"a".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"b".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
 ]);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllValues_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -601,34 +664,46 @@ pub static DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllValues_Test_
 impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllValues_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllValues_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        )));
         let tpl = DictionaryTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            span_const_string_view::new_2(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            span_const_string_view::__Cr_new_T_452_73aef::<2>(
                 DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllValues_Test_TestBody_property_names.p(),
             ),
         );
-        let mut values: [MaybeLocal_Value; 2] = [
-            MaybeLocal_Value::new_String_(v8_str(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let mut values: [MaybeLocal<Value>; 2] = [
+            MaybeLocal::<Value>::v8_new_T_741_5ce1d::<String_>(v8_str(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"a_value".as_ptr(),
             )),
-            MaybeLocal_Value::new_String_(v8_str(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            MaybeLocal::<Value>::v8_new_T_741_5ce1d::<String_>(v8_str(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"b_value".as_ptr(),
             )),
         ];
         let instance = DictionaryTemplate::NewInstance(
-            Local_DictionaryTemplate::op_arrow(&raw const tpl),
-            TestWithContext::context(this as *const TestWithContext),
-            span_MaybeLocal_Value::new_2(&raw mut values),
+            Local::<DictionaryTemplate>::op_arrow(&raw const tpl),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            span_MaybeLocal_Value::__Cr_new_T_452_e3f5f::<2>(&raw mut values),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -646,9 +721,10 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllValues_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         66,
                         string::to_string_view({
@@ -668,12 +744,18 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllValues_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe_bool::ToChecked(
+                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_ToChecked_const_dd023(
                     &Object::HasOwnProperty_Local_Name(
-                        Local_Object::op_arrow(&raw const instance),
-                        TestWithContext::context(this as *const TestWithContext),
-                        Local_Name::new_String_(v8_str(
-                            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                        Local::<Object>::op_arrow(&raw const instance),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Name>::new_T_373::<String_>(v8_str(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            ),
                             c"a".as_ptr(),
                         )),
                     ),
@@ -691,9 +773,10 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllValues_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         68,
                         string::to_string_view({
@@ -713,12 +796,18 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllValues_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe_bool::ToChecked(
+                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_ToChecked_const_dd023(
                     &Object::HasOwnProperty_Local_Name(
-                        Local_Object::op_arrow(&raw const instance),
-                        TestWithContext::context(this as *const TestWithContext),
-                        Local_Name::new_String_(v8_str(
-                            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                        Local::<Object>::op_arrow(&raw const instance),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Name>::new_T_373::<String_>(v8_str(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            ),
                             c"b".as_ptr(),
                         )),
                     ),
@@ -736,9 +825,10 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllValues_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         70,
                         string::to_string_view({
@@ -768,7 +858,7 @@ pub unsafe fn start_DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllVal
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2457);
-        string::ctor_0(t_1.p(), c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetPropertiesAndInstantiateWithAllValues".as_ptr(),
@@ -781,7 +871,7 @@ pub unsafe fn start_DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllVal
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -790,16 +880,20 @@ pub unsafe fn start_DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllVal
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                 57,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                 57,
             ),
             unique_ptr_2457::release({
-                *t_4.p() = make_unique_5fdf();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllValues_Test>,
+                >(TestFactoryImpl::<
+                    DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllValues_Test,
+                >::internal_new_07f17());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -808,20 +902,24 @@ pub unsafe fn start_DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllVal
 
 impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllValues_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 pub static DictionaryTemplateTest_SetPropertiesAndInstantiateWithAllValues_Test_TestBody_property_names: rt::Const<
-    [string_view; 2],
+    [basic_string_view<i8, char_traits_i8>; 2],
 > = rt::Const::new([
-    string_view { __data_: c"a".as_ptr(), __size_: 1 },
-    string_view { __data_: c"b".as_ptr(), __size_: 1 },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"a".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"b".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
 ]);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DictionaryTemplateTest_TestPropertyTransitionWithDifferentRepresentation_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -858,39 +956,53 @@ pub static DictionaryTemplateTest_TestPropertyTransitionWithDifferentRepresentat
 impl DictionaryTemplateTest_TestPropertyTransitionWithDifferentRepresentation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DictionaryTemplateTest_TestPropertyTransitionWithDifferentRepresentation_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        )));
         let tpl = DictionaryTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            span_const_string_view::new_2(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            span_const_string_view::__Cr_new_T_452_73aef::<2>(
                 DictionaryTemplateTest_TestPropertyTransitionWithDifferentRepresentation_Test_TestBody_property_names
                     .p(),
             ),
         );
         let kBoxedInt: i32 = 1 << 31;
-        let mut values: [MaybeLocal_Value; 2] = [
-            MaybeLocal_Value::new(),
-            MaybeLocal_Value::new_Integer(v8_int(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let mut values: [MaybeLocal<Value>; 2] = [
+            MaybeLocal::<Value>::new(),
+            MaybeLocal::<Value>::v8_new_T_741_5ce1d::<Integer>(v8_int(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 kBoxedInt,
             )),
         ];
         let instance1 = DictionaryTemplate::NewInstance(
-            Local_DictionaryTemplate::op_arrow(&raw const tpl),
-            TestWithContext::context(this as *const TestWithContext),
-            span_MaybeLocal_Value::new_2(&raw mut values),
+            Local::<DictionaryTemplate>::op_arrow(&raw const tpl),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            span_MaybeLocal_Value::__Cr_new_T_452_e3f5f::<2>(&raw mut values),
         );
-        let value1 = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&raw const instance1),
-            TestWithContext::context(this as *const TestWithContext),
-            Local_Value::new_String_(v8_str(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let value1 = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+            Local::<Object>::op_arrow(&raw const instance1),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            Local::<Value>::new_T_373::<String_>(v8_str(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"a".as_ptr(),
             )),
         ));
@@ -900,7 +1012,7 @@ impl DictionaryTemplateTest_TestPropertyTransitionWithDifferentRepresentation_Te
                 &raw mut gtest_ar,
                 c"Int32::Cast(*value1)->Value()".as_ptr(),
                 c"kBoxedInt".as_ptr(),
-                &Int32::Value(Int32::Cast(Local_Value::op_deref(&raw const value1) as *mut Data)),
+                &Int32::Value(Int32::Cast(Local::<Value>::op_deref(&raw const value1) as *mut Data)),
                 &raw const kBoxedInt,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -923,18 +1035,28 @@ impl DictionaryTemplateTest_TestPropertyTransitionWithDifferentRepresentation_Te
         }
         // Now transition from a boxed int to a SMI.
         let kSmi: i32 = 42;
-        values[1] =
-            MaybeLocal_Value::new_Integer(v8_int(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), kSmi));
+        values[1] = MaybeLocal::<Value>::v8_new_T_741_5ce1d::<Integer>(v8_int(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            kSmi,
+        ));
         let instance2 = DictionaryTemplate::NewInstance(
-            Local_DictionaryTemplate::op_arrow(&raw const tpl),
-            TestWithContext::context(this as *const TestWithContext),
-            span_MaybeLocal_Value::new_2(&raw mut values),
+            Local::<DictionaryTemplate>::op_arrow(&raw const tpl),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            span_MaybeLocal_Value::__Cr_new_T_452_e3f5f::<2>(&raw mut values),
         );
-        let value2 = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&raw const instance2),
-            TestWithContext::context(this as *const TestWithContext),
-            Local_Value::new_String_(v8_str(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let value2 = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+            Local::<Object>::op_arrow(&raw const instance2),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            Local::<Value>::new_T_373::<String_>(v8_str(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"a".as_ptr(),
             )),
         ));
@@ -944,7 +1066,7 @@ impl DictionaryTemplateTest_TestPropertyTransitionWithDifferentRepresentation_Te
                 &raw mut gtest_ar,
                 c"Int32::Cast(*value2)->Value()".as_ptr(),
                 c"kSmi".as_ptr(),
-                &Int32::Value(Int32::Cast(Local_Value::op_deref(&raw const value2) as *mut Data)),
+                &Int32::Value(Int32::Cast(Local::<Value>::op_deref(&raw const value2) as *mut Data)),
                 &raw const kSmi,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -966,20 +1088,28 @@ impl DictionaryTemplateTest_TestPropertyTransitionWithDifferentRepresentation_Te
             }
         }
         // Now from SMI back to a boxed int again, just in case.
-        values[1] = MaybeLocal_Value::new_Integer(v8_int(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        values[1] = MaybeLocal::<Value>::v8_new_T_741_5ce1d::<Integer>(v8_int(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kBoxedInt,
         ));
         let instance3 = DictionaryTemplate::NewInstance(
-            Local_DictionaryTemplate::op_arrow(&raw const tpl),
-            TestWithContext::context(this as *const TestWithContext),
-            span_MaybeLocal_Value::new_2(&raw mut values),
+            Local::<DictionaryTemplate>::op_arrow(&raw const tpl),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            span_MaybeLocal_Value::__Cr_new_T_452_e3f5f::<2>(&raw mut values),
         );
-        let value3 = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&raw const instance3),
-            TestWithContext::context(this as *const TestWithContext),
-            Local_Value::new_String_(v8_str(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let value3 = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+            Local::<Object>::op_arrow(&raw const instance3),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            Local::<Value>::new_T_373::<String_>(v8_str(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"a".as_ptr(),
             )),
         ));
@@ -989,7 +1119,7 @@ impl DictionaryTemplateTest_TestPropertyTransitionWithDifferentRepresentation_Te
                 &raw mut gtest_ar,
                 c"Int32::Cast(*value3)->Value()".as_ptr(),
                 c"kBoxedInt".as_ptr(),
-                &Int32::Value(Int32::Cast(Local_Value::op_deref(&raw const value3) as *mut Data)),
+                &Int32::Value(Int32::Cast(Local::<Value>::op_deref(&raw const value3) as *mut Data)),
                 &raw const kBoxedInt,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1023,7 +1153,7 @@ pub unsafe fn start_DictionaryTemplateTest_TestPropertyTransitionWithDifferentRe
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f86c);
-        string::ctor_0(t_1.p(), c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestPropertyTransitionWithDifferentRepresentation".as_ptr(),
@@ -1036,7 +1166,7 @@ pub unsafe fn start_DictionaryTemplateTest_TestPropertyTransitionWithDifferentRe
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1045,16 +1175,20 @@ pub unsafe fn start_DictionaryTemplateTest_TestPropertyTransitionWithDifferentRe
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                 74,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                 74,
             ),
             unique_ptr_f86c::release({
-                *t_4.p() = make_unique_441f();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DictionaryTemplateTest_TestPropertyTransitionWithDifferentRepresentation_Test>,
+                >(TestFactoryImpl::<
+                    DictionaryTemplateTest_TestPropertyTransitionWithDifferentRepresentation_Test,
+                >::internal_new_55db1());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1063,19 +1197,23 @@ pub unsafe fn start_DictionaryTemplateTest_TestPropertyTransitionWithDifferentRe
 
 impl DictionaryTemplateTest_TestPropertyTransitionWithDifferentRepresentation_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 pub static DictionaryTemplateTest_TestPropertyTransitionWithDifferentRepresentation_Test_TestBody_property_names:
-    rt::Const<[string_view; 2]> = rt::Const::new([
-    string_view { __data_: c"q".as_ptr(), __size_: 1 },
-    string_view { __data_: c"a".as_ptr(), __size_: 1 },
+    rt::Const<[basic_string_view<i8, char_traits_i8>; 2]> = rt::Const::new([
+    basic_string_view::<i8, char_traits_i8> { __data_: c"q".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"a".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
 ]);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DictionaryTemplateTest_PrototypeContext_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1110,50 +1248,70 @@ pub static DictionaryTemplateTest_PrototypeContext_Test_VTABLE: rt::Const<(
 impl DictionaryTemplateTest_PrototypeContext_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DictionaryTemplateTest_PrototypeContext_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _handle_scope =
-            rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         let tpl = DictionaryTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            span_const_string_view::new_2(DictionaryTemplateTest_PrototypeContext_Test_TestBody_property_names.p()),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            span_const_string_view::__Cr_new_T_452_73aef::<2>(
+                DictionaryTemplateTest_PrototypeContext_Test_TestBody_property_names.p(),
+            ),
         );
-        let mut fast_values: [MaybeLocal_Value; 2] = [
-            MaybeLocal_Value::new_String_(v8_str(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let mut fast_values: [MaybeLocal<Value>; 2] = [
+            MaybeLocal::<Value>::v8_new_T_741_5ce1d::<String_>(v8_str(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"a_value".as_ptr(),
             )),
-            MaybeLocal_Value::new_String_(v8_str(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            MaybeLocal::<Value>::v8_new_T_741_5ce1d::<String_>(v8_str(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"b_value".as_ptr(),
             )),
         ];
-        let mut slow_values: [MaybeLocal_Value; 2] = [
-            MaybeLocal_Value::new(),
-            MaybeLocal_Value::new_String_(v8_str(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let mut slow_values: [MaybeLocal<Value>; 2] = [
+            MaybeLocal::<Value>::new(),
+            MaybeLocal::<Value>::v8_new_T_741_5ce1d::<String_>(v8_str(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"b_value".as_ptr(),
             )),
         ];
         let instance1 = DictionaryTemplate::NewInstance(
-            Local_DictionaryTemplate::op_arrow(&raw const tpl),
-            TestWithContext::context(this as *const TestWithContext),
-            span_MaybeLocal_Value::new_2(&raw mut fast_values),
+            Local::<DictionaryTemplate>::op_arrow(&raw const tpl),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            span_MaybeLocal_Value::__Cr_new_T_452_e3f5f::<2>(&raw mut fast_values),
         );
-        let object1 = Object::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let instance2: Local_Object;
-        let instance3: Local_Object;
-        let object2: Local_Object;
+        let object1 = Object::New(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
+        let instance2: Local<Object>;
+        let instance3: Local<Object>;
+        let object2: Local<Object>;
         {
             let context2 = Context::New(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal_ObjectTemplate::new(),
-                MaybeLocal_Value::new(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 std::ptr::null_mut::<MicrotaskQueue>(),
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1163,22 +1321,24 @@ impl DictionaryTemplateTest_PrototypeContext_Test {
             Context_Scope::ctor(scope, context2);
             let _scope = rt::guard(scope);
             instance2 = DictionaryTemplate::NewInstance(
-                Local_DictionaryTemplate::op_arrow(&raw const tpl),
+                Local::<DictionaryTemplate>::op_arrow(&raw const tpl),
                 context2,
-                span_MaybeLocal_Value::new_2(&raw mut fast_values),
+                span_MaybeLocal_Value::__Cr_new_T_452_e3f5f::<2>(&raw mut fast_values),
             );
             instance3 = DictionaryTemplate::NewInstance(
-                Local_DictionaryTemplate::op_arrow(&raw const tpl),
+                Local::<DictionaryTemplate>::op_arrow(&raw const tpl),
                 context2,
-                span_MaybeLocal_Value::new_2(&raw mut slow_values),
+                span_MaybeLocal_Value::__Cr_new_T_452_e3f5f::<2>(&raw mut slow_values),
             );
-            object2 = Object::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+            object2 = Object::New(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ));
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Local_Value::op_eq_Value(
-                    &Object::GetPrototype(Local_Object::op_arrow(&raw const instance1)),
-                    &Object::GetPrototype(Local_Object::op_arrow(&raw const object1)),
+                assertion_result: AssertionResult::new_bool_0(Local::<Value>::op_eq::<Value>(
+                    &Object::GetPrototype(Local::<Object>::op_arrow(&raw const instance1)),
+                    &Object::GetPrototype(Local::<Object>::op_arrow(&raw const object1)),
                 )),
                 expected_result: true,
             };
@@ -1193,9 +1353,10 @@ impl DictionaryTemplateTest_PrototypeContext_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         131,
                         string::to_string_view({
@@ -1215,9 +1376,9 @@ impl DictionaryTemplateTest_PrototypeContext_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Local_Value::op_eq_Value(
-                    &Object::GetPrototype(Local_Object::op_arrow(&raw const instance2)),
-                    &Object::GetPrototype(Local_Object::op_arrow(&raw const object2)),
+                assertion_result: AssertionResult::new_bool_0(Local::<Value>::op_eq::<Value>(
+                    &Object::GetPrototype(Local::<Object>::op_arrow(&raw const instance2)),
+                    &Object::GetPrototype(Local::<Object>::op_arrow(&raw const object2)),
                 )),
                 expected_result: true,
             };
@@ -1232,9 +1393,10 @@ impl DictionaryTemplateTest_PrototypeContext_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         132,
                         string::to_string_view({
@@ -1254,9 +1416,9 @@ impl DictionaryTemplateTest_PrototypeContext_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Local_Value::op_eq_Value(
-                    &Object::GetPrototype(Local_Object::op_arrow(&raw const instance1)),
-                    &Object::GetPrototype(Local_Object::op_arrow(&raw const instance2)),
+                assertion_result: AssertionResult::new_bool_0(Local::<Value>::op_eq::<Value>(
+                    &Object::GetPrototype(Local::<Object>::op_arrow(&raw const instance1)),
+                    &Object::GetPrototype(Local::<Object>::op_arrow(&raw const instance2)),
                 )),
                 expected_result: false,
             };
@@ -1271,9 +1433,10 @@ impl DictionaryTemplateTest_PrototypeContext_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         134,
                         string::to_string_view({
@@ -1293,9 +1456,9 @@ impl DictionaryTemplateTest_PrototypeContext_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Local_Value::op_eq_Value(
-                    &Object::GetPrototype(Local_Object::op_arrow(&raw const instance2)),
-                    &Object::GetPrototype(Local_Object::op_arrow(&raw const instance3)),
+                assertion_result: AssertionResult::new_bool_0(Local::<Value>::op_eq::<Value>(
+                    &Object::GetPrototype(Local::<Object>::op_arrow(&raw const instance2)),
+                    &Object::GetPrototype(Local::<Object>::op_arrow(&raw const instance3)),
                 )),
                 expected_result: true,
             };
@@ -1310,9 +1473,10 @@ impl DictionaryTemplateTest_PrototypeContext_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         135,
                         string::to_string_view({
@@ -1341,7 +1505,7 @@ pub unsafe fn start_DictionaryTemplateTest_PrototypeContext_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d1ad);
-        string::ctor_0(t_1.p(), c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrototypeContext".as_ptr(),
@@ -1354,7 +1518,7 @@ pub unsafe fn start_DictionaryTemplateTest_PrototypeContext_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1363,16 +1527,18 @@ pub unsafe fn start_DictionaryTemplateTest_PrototypeContext_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                 106,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                 106,
             ),
             unique_ptr_d1ad::release({
-                *t_4.p() = make_unique_3080();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DictionaryTemplateTest_PrototypeContext_Test>>(
+                    TestFactoryImpl::<DictionaryTemplateTest_PrototypeContext_Test>::internal_new_69859(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1381,19 +1547,24 @@ pub unsafe fn start_DictionaryTemplateTest_PrototypeContext_Test_test_info_() {
 
 impl DictionaryTemplateTest_PrototypeContext_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
-pub static DictionaryTemplateTest_PrototypeContext_Test_TestBody_property_names: rt::Const<[string_view; 2]> =
-    rt::Const::new([
-        string_view { __data_: c"a".as_ptr(), __size_: 1 },
-        string_view { __data_: c"b".as_ptr(), __size_: 1 },
-    ]);
+pub static DictionaryTemplateTest_PrototypeContext_Test_TestBody_property_names: rt::Const<
+    [basic_string_view<i8, char_traits_i8>; 2],
+> = rt::Const::new([
+    basic_string_view::<i8, char_traits_i8> { __data_: c"a".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"b".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+]);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DictionaryTemplateTest_HoleNanCanonicalization_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1429,30 +1600,40 @@ pub static DictionaryTemplateTest_HoleNanCanonicalization_Test_VTABLE: rt::Const
 impl DictionaryTemplateTest_HoleNanCanonicalization_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DictionaryTemplateTest_HoleNanCanonicalization_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _handle_scope =
-            rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         let tpl = DictionaryTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            span_const_string_view::new_1(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            span_const_string_view::__Cr_new_T_452_73aef::<1>(
                 DictionaryTemplateTest_HoleNanCanonicalization_Test_TestBody_property_names.p(),
             ),
         );
         // 1. Create first instance with a normal double to seed the map cache with
         // double representation and const property details.
-        let mut values1: [MaybeLocal_Value; 1] = [MaybeLocal_Value::new_Number(Number::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let mut values1: [MaybeLocal<Value>; 1] = [MaybeLocal::<Value>::v8_new_T_741_5ce1d::<Number>(Number::New(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             1.25,
         ))];
         let instance1 = DictionaryTemplate::NewInstance(
-            Local_DictionaryTemplate::op_arrow(&raw const tpl),
-            TestWithContext::context(this as *const TestWithContext),
-            span_MaybeLocal_Value::new_1(&raw mut values1),
+            Local::<DictionaryTemplate>::op_arrow(&raw const tpl),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            span_MaybeLocal_Value::__Cr_new_T_452_e3f5f::<1>(&raw mut values1),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1470,9 +1651,10 @@ impl DictionaryTemplateTest_HoleNanCanonicalization_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         149,
                         string::to_string_view({
@@ -1491,15 +1673,19 @@ impl DictionaryTemplateTest_HoleNanCanonicalization_Test {
             }
         }
         // 2. Create second instance reusing cached map with the hole-NaN bit pattern.
-        let hole_nan = bit_cast_f64_usize(kHoleNanInt64_.p());
-        let mut values2: [MaybeLocal_Value; 1] = [MaybeLocal_Value::new_Number(Number::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let hole_nan = base_bit_cast_T_144_2b5b3::<usize, f64>(kHoleNanInt64_.p());
+        let mut values2: [MaybeLocal<Value>; 1] = [MaybeLocal::<Value>::v8_new_T_741_5ce1d::<Number>(Number::New(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             hole_nan,
         ))];
         let instance2 = DictionaryTemplate::NewInstance(
-            Local_DictionaryTemplate::op_arrow(&raw const tpl),
-            TestWithContext::context(this as *const TestWithContext),
-            span_MaybeLocal_Value::new_1(&raw mut values2),
+            Local::<DictionaryTemplate>::op_arrow(&raw const tpl),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            span_MaybeLocal_Value::__Cr_new_T_452_e3f5f::<1>(&raw mut values2),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1517,9 +1703,10 @@ impl DictionaryTemplateTest_HoleNanCanonicalization_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         155,
                         string::to_string_view({
@@ -1537,17 +1724,21 @@ impl DictionaryTemplateTest_HoleNanCanonicalization_Test {
                 }
             }
         }
-        let value2 = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&raw const instance2),
-            TestWithContext::context(this as *const TestWithContext),
-            Local_Value::new_String_(v8_str(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let value2 = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+            Local::<Object>::op_arrow(&raw const instance2),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            Local::<Value>::new_T_373::<String_>(v8_str(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"a".as_ptr(),
             )),
         ));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Value::IsNumber(Local_Value::op_arrow(
+                assertion_result: AssertionResult::new_bool_0(Value::IsNumber(Local::<Value>::op_arrow(
                     &raw const value2,
                 ))),
                 expected_result: true,
@@ -1563,9 +1754,10 @@ impl DictionaryTemplateTest_HoleNanCanonicalization_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         159,
                         string::to_string_view({
@@ -1583,7 +1775,7 @@ impl DictionaryTemplateTest_HoleNanCanonicalization_Test {
                 }
             }
         }
-        let val2 = Number::Value(Local_Number::op_arrow(&value2.As_Number()));
+        let val2 = Number::Value(Local::<Number>::op_arrow(&value2.v8_As_const_432_fa655::<Number>()));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(isnan_f64(val2)),
@@ -1600,9 +1792,10 @@ impl DictionaryTemplateTest_HoleNanCanonicalization_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         161,
                         string::to_string_view({
@@ -1622,16 +1815,24 @@ impl DictionaryTemplateTest_HoleNanCanonicalization_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe_bool::ToChecked(
+                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_ToChecked_const_dd023(
                     &Object::Set_Local_Context_Local_Value_Local_Value(
-                        Local_Object::op_arrow(&raw const instance2),
-                        TestWithContext::context(this as *const TestWithContext),
-                        Local_Value::new_String_(v8_str(
-                            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                        Local::<Object>::op_arrow(&raw const instance2),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Value>::new_T_373::<String_>(v8_str(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            ),
                             c"a".as_ptr(),
                         )),
-                        Local_Value::new_Number(Number::New(
-                            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                        Local::<Value>::new_T_373::<Number>(Number::New(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            ),
                             42.5,
                         )),
                     ),
@@ -1649,9 +1850,10 @@ impl DictionaryTemplateTest_HoleNanCanonicalization_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         167,
                         string::to_string_view({
@@ -1663,11 +1865,15 @@ impl DictionaryTemplateTest_HoleNanCanonicalization_Test {
                 }
             }
         }
-        let value2_mutated = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&raw const instance2),
-            TestWithContext::context(this as *const TestWithContext),
-            Local_Value::new_String_(v8_str(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let value2_mutated = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+            Local::<Object>::op_arrow(&raw const instance2),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            Local::<Value>::new_T_373::<String_>(v8_str(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"a".as_ptr(),
             )),
         ));
@@ -1677,7 +1883,7 @@ impl DictionaryTemplateTest_HoleNanCanonicalization_Test {
                 &raw mut gtest_ar,
                 c"value2_mutated.As<v8::Number>()->Value()".as_ptr(),
                 c"42.5".as_ptr(),
-                &Number::Value(Local_Number::op_arrow(&value2_mutated.As_Number())),
+                &Number::Value(Local::<Number>::op_arrow(&value2_mutated.v8_As_const_432_fa655::<Number>())),
                 &42.5,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1709,7 +1915,7 @@ pub unsafe fn start_DictionaryTemplateTest_HoleNanCanonicalization_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1bee);
-        string::ctor_0(t_1.p(), c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HoleNanCanonicalization".as_ptr(),
@@ -1722,7 +1928,7 @@ pub unsafe fn start_DictionaryTemplateTest_HoleNanCanonicalization_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1731,16 +1937,18 @@ pub unsafe fn start_DictionaryTemplateTest_HoleNanCanonicalization_Test_test_inf
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                 138,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
                 138,
             ),
             unique_ptr_1bee::release({
-                *t_4.p() = make_unique_1045();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DictionaryTemplateTest_HoleNanCanonicalization_Test>>(
+                    TestFactoryImpl::<DictionaryTemplateTest_HoleNanCanonicalization_Test>::internal_new_97457(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1749,8 +1957,17 @@ pub unsafe fn start_DictionaryTemplateTest_HoleNanCanonicalization_Test_test_inf
 
 impl DictionaryTemplateTest_HoleNanCanonicalization_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
-pub static DictionaryTemplateTest_HoleNanCanonicalization_Test_TestBody_property_names: rt::Const<[string_view; 1]> =
-    rt::Const::new([string_view { __data_: c"a".as_ptr(), __size_: 1 }]);
+pub static DictionaryTemplateTest_HoleNanCanonicalization_Test_TestBody_property_names: rt::Const<
+    [basic_string_view<i8, char_traits_i8>; 1],
+> = rt::Const::new([basic_string_view::<i8, char_traits_i8> {
+    __data_: c"a".as_ptr(),
+    __size_: 1,
+    _of: std::marker::PhantomData,
+}]);

@@ -6,15 +6,14 @@
 
 use crate::include::v8_platform::{TaskRunner, Task_vtable};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, unique_ptr_IdleTask};
+use crate::lib::__vector::vector::{vector_WorkerThread_ptr, vector_unique_ptr_WorkerThread};
+use crate::lib::queue::queue_unique_ptr_Task;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::condition_variable::ConditionVariable;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::{Thread, Thread_Options, Thread_Priority};
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Task_abff1, make_unique_WorkerThread_383b, unique_ptr_IdleTask,
-};
-use crate::src::copies::lib::__vector::vector::{vector_WorkerThread_ptr, vector_unique_ptr_WorkerThread};
-use crate::src::copies::lib::queue::queue_unique_ptr_Task;
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_WorkerThread_0;
 use crate::src::libplatform::delayed_task_queue::{DelayedTaskQueue, DelayedTaskQueue_MaybeNextTask};
 
 impl DefaultWorkerThreadsTaskRunner {
@@ -34,19 +33,19 @@ impl DefaultWorkerThreadsTaskRunner {
         (*this).task_queue_ = queue_unique_ptr_Task::new();
         (*this).time_function_ = time_function;
         for _ in 0..thread_pool_size {
-            vector_unique_ptr_WorkerThread::push_back(
+            vector_unique_ptr_WorkerThread::__Cr_push_back_T_73067(
                 &raw mut (*this).thread_pool_,
-                &mut rt::scoped(make_unique_WorkerThread_383b(this, priority)).0,
+                &mut rt::scoped(make_unique_WorkerThread_0(this, priority)).0,
             );
         }
     }
 
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const DefaultWorkerThreadsTaskRunner_VTABLE.0.0.slots as *const rt::Table;
-        queue_unique_ptr_Task::dtor(&raw mut (*this).task_queue_);
+        queue_unique_ptr_Task::__Cr_dtor_85011(&raw mut (*this).task_queue_);
         DelayedTaskQueue::dtor(&raw mut (*this).queue_);
-        vector_unique_ptr_WorkerThread::dtor(&raw mut (*this).thread_pool_);
-        vector_WorkerThread_ptr::dtor(&raw mut (*this).idle_threads_);
+        vector_unique_ptr_WorkerThread::__Cr_dtor_823b8(&raw mut (*this).thread_pool_);
+        vector_WorkerThread_ptr::__Cr_dtor_6810b(&raw mut (*this).idle_threads_);
         Mutex::dtor(&raw mut (*this).lock_);
         TaskRunner::dtor(this as *mut TaskRunner);
     }
@@ -55,18 +54,18 @@ impl DefaultWorkerThreadsTaskRunner {
 
     pub unsafe fn Terminate(this: *mut Self) {
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
             (*this).terminated_ = true;
             DelayedTaskQueue::Terminate(&raw mut (*this).queue_);
-            vector_WorkerThread_ptr::clear(&raw mut (*this).idle_threads_);
+            vector_WorkerThread_ptr::__Cr_clear_b473f(&raw mut (*this).idle_threads_);
         }
         // Clearing the thread pool lets all worker threads join.
-        vector_unique_ptr_WorkerThread::clear(&raw mut (*this).thread_pool_);
+        vector_unique_ptr_WorkerThread::__Cr_clear_f7412(&raw mut (*this).thread_pool_);
     }
 
     pub unsafe fn PostTaskImpl(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1, location: *const SourceLocation) {
         let _task = rt::guard(&raw mut task);
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
         if (*this).terminated_ {
             return;
         }
@@ -75,7 +74,7 @@ impl DefaultWorkerThreadsTaskRunner {
             DefaultWorkerThreadsTaskRunner_WorkerThread::Notify(*vector_WorkerThread_ptr::back(
                 &raw mut (*this).idle_threads_,
             ));
-            vector_WorkerThread_ptr::pop_back(&raw mut (*this).idle_threads_);
+            vector_WorkerThread_ptr::__Cr_pop_back_a6347(&raw mut (*this).idle_threads_);
         }
     }
 
@@ -86,7 +85,7 @@ impl DefaultWorkerThreadsTaskRunner {
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
         if (*this).terminated_ {
             return;
         }
@@ -99,7 +98,7 @@ impl DefaultWorkerThreadsTaskRunner {
             DefaultWorkerThreadsTaskRunner_WorkerThread::Notify(*vector_WorkerThread_ptr::back(
                 &raw mut (*this).idle_threads_,
             ));
-            vector_WorkerThread_ptr::pop_back(&raw mut (*this).idle_threads_);
+            vector_WorkerThread_ptr::__Cr_pop_back_a6347(&raw mut (*this).idle_threads_);
         }
     }
 
@@ -139,7 +138,7 @@ impl DefaultWorkerThreadsTaskRunner_WorkerThread {
     }
 
     pub unsafe fn Run(this: *mut Self) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(*this).runner_).lock_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(*this).runner_).lock_));
         loop {
             let mut next_task = DelayedTaskQueue::TryGetNext(&raw mut (*(*this).runner_).queue_);
             let _next_task = rt::guard(&raw mut next_task);
@@ -152,14 +151,14 @@ impl DefaultWorkerThreadsTaskRunner_WorkerThread {
                 }
                 DelayedTaskQueue_MaybeNextTask::kTerminated => return,
                 DelayedTaskQueue_MaybeNextTask::kWaitIndefinite => {
-                    vector_WorkerThread_ptr::push_back(&raw mut (*(*this).runner_).idle_threads_, &mut { this });
+                    vector_WorkerThread_ptr::__Cr_push_back_T_780bf(&raw mut (*(*this).runner_).idle_threads_, this);
                     ConditionVariable::Wait(&raw mut (*this).condition_var_, &raw mut (*(*this).runner_).lock_);
                 }
                 DelayedTaskQueue_MaybeNextTask::kWaitDelayed => {
                     // WaitFor unfortunately doesn't care about our fake time and will wait
                     // the 'real' amount of time, based on whatever clock the system call
                     // uses.
-                    vector_WorkerThread_ptr::push_back(&raw mut (*(*this).runner_).idle_threads_, &mut { this });
+                    vector_WorkerThread_ptr::__Cr_push_back_T_780bf(&raw mut (*(*this).runner_).idle_threads_, this);
                     ConditionVariable::WaitFor(
                         &raw mut (*this).condition_var_,
                         &raw mut (*(*this).runner_).lock_,

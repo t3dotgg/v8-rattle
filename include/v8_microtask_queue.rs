@@ -4,7 +4,7 @@
 //
 // From include/v8-microtask-queue.h
 
-use crate::include::cppgc::garbage_collected::GarbageCollected_MicrotaskQueue;
+use crate::include::cppgc::garbage_collected::GarbageCollected;
 use crate::include::cppgc::name_provider::NameProvider;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_isolate::Isolate;
@@ -59,7 +59,7 @@ pub static MicrotaskQueue_VTABLE: rt::Const<(rt::VTable<MicrotaskQueue_vtable>,)
         destroy: MicrotaskQueue::dtor,
         delete: |p0| unsafe {
             MicrotaskQueue::dtor(p0);
-            GarbageCollected_MicrotaskQueue::op_delete(p0 as *mut rt::c_void);
+            GarbageCollected::<MicrotaskQueue>::op_delete(p0 as *mut rt::c_void);
         },
         GetHumanReadableName: |p0| rt::pure_virtual(),
         Trace: MicrotaskQueue::Trace,

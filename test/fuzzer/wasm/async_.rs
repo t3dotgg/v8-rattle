@@ -9,18 +9,20 @@ use crate::include::v8_context::Context_Scope;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::Isolate_Scope;
 use crate::include::v8_local_handle::HandleScope;
-use crate::lib::__memory::shared_ptr::shared_ptr_CompilationResultResolver;
-use crate::src::base::unique_array::{UniqueArray_const_u8, UniqueArray_u8, UniqueCopyOf_u8};
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_usize};
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValue_u32, v8_flags};
-use crate::src::handles::handles::{DirectHandle_JSAny, DirectHandle_WasmModuleObject};
+use crate::src::flags::flags::{FlagValue, v8_flags};
+use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::union::JSAny;
 use crate::src::wasm::wasm_engine::{CompilationResultResolver, GetWasmEngine, WasmEngine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
-use crate::test_::common::copies::lib::__memory::shared_ptr::make_shared_0845;
+use crate::src::wasm::wasm_objects::WasmModuleObject;
 use crate::test_::common::wasm::fuzzer_common::{
     CompileTimeImportsForFuzzing, EnableExperimentalWasmFeatures, ExecuteAgainstReference,
     kDefaultMaxFuzzerExecutedInstructions,
 };
+use crate::test_::fuzzer::copies::lib::__memory::shared_ptr::make_shared_0845;
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
 
 #[repr(C)]
@@ -71,14 +73,14 @@ impl AsyncFuzzerResolver {
     }
 
     #[inline]
-    pub unsafe fn OnCompilationSucceeded(this: *mut Self, module: DirectHandle_WasmModuleObject) {
+    pub unsafe fn OnCompilationSucceeded(this: *mut Self, module: DirectHandle<WasmModuleObject>) {
         *(*this).done_ = true;
         (*this).fuzzing_return_value_ =
             ExecuteAgainstReference((*this).isolate_, module, kDefaultMaxFuzzerExecutedInstructions);
     }
 
     #[inline]
-    pub unsafe fn OnCompilationFailed(this: *mut Self, error_reason: DirectHandle_JSAny) { *(*this).done_ = true; }
+    pub unsafe fn OnCompilationFailed(this: *mut Self, error_reason: DirectHandle<JSAny>) { *(*this).done_ = true; }
 }
 
 #[cfg(feature = "v8_simple_wasm_async_fuzzer")]
@@ -92,8 +94,8 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     let support = FuzzerSupport::Get();
     let isolate = FuzzerSupport::GetIsolate(support);
     // Set some more flags.
-    FlagValue_u32::Set(&raw mut (*v8_flags.p()).wasm_max_mem_pages, 32);
-    FlagValue_u32::Set(&raw mut (*v8_flags.p()).wasm_max_table_size, 100);
+    FlagValue::<u32>::Set_u32(&raw mut (*v8_flags.p()).wasm_max_mem_pages, 32);
+    FlagValue::<u32>::Set_u32(&raw mut (*v8_flags.p()).wasm_max_table_size, 100);
     let i_isolate = isolate as *mut Isolate;
     let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
     // Clear any exceptions from a prior run.
@@ -111,21 +113,21 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     rt::local!(try_catch, TryCatch);
     TryCatch::ctor(try_catch, isolate);
     let _try_catch = rt::guard(try_catch);
-    let mut done: bool = false;
+    let mut done = false;
     let enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
     let kAPIMethodName: *const i8 = c"WasmAsyncFuzzer.compile".as_ptr();
-    rt::local!(bytes, UniqueArray_const_u8);
+    rt::local!(bytes, UniqueArray<u8, *const u8>);
     {
-        rt::temp!(t_1, UniqueArray_u8);
-        UniqueCopyOf_u8(t_1.p(), data, size);
-        UniqueArray_const_u8::ctor_u8(bytes, t_1.live());
+        rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+        UniqueCopyOf_usize::<u8>(t_1.p(), data, size);
+        UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
     }
     let _bytes = rt::guard(bytes);
     let mut resolver = make_shared_0845(i_isolate, &raw mut done);
     let _resolver = rt::guard(&raw mut resolver);
     {
         rt::temp!(t_2, CompileTimeImports);
-        rt::temp!(t_3, UniqueArray_const_u8);
+        rt::temp!(t_3, UniqueArray<u8, *const u8>);
         WasmEngine::AsyncCompile(
             GetWasmEngine(),
             i_isolate,
@@ -134,9 +136,11 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
                 CompileTimeImportsForFuzzing(t_2.p());
                 t_2.live()
             },
-            shared_ptr_CompilationResultResolver::new_AsyncFuzzerResolver_0(resolver),
+            shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_407_d4e4d::<
+                AsyncFuzzerResolver,
+            >(resolver),
             {
-                UniqueArray_const_u8::ctor_const_u8(t_3.p(), bytes);
+                UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_3.p(), bytes);
                 t_3.live()
             },
             kAPIMethodName,

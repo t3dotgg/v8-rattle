@@ -28,18 +28,17 @@
 // From test/unittests/utils/version-unittest.cc
 
 use crate::imports::strcmp;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_1aa0_f1aa0, make_unique_T_712, unique_ptr_ca29};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::base::vector::Vector_i8;
-use crate::src::copies::lib::array::array_i8_128;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::base::vector::base_Vector_02473;
 use crate::src::utils::version::{
     Version, Version_build_, Version_candidate_, Version_embedder_, Version_major_, Version_minor_, Version_patch_,
     Version_soname_,
 };
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_9aa4_712_29aa4, __Cr_unique_ptr_1aa0_f1aa0, make_unique_4cdb, unique_ptr_ca29,
-};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
 use crate::test_::unittests::copies::src::base::hashing::hash_combine_i32_i32_i32_i32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_54916;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -49,7 +48,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_Test, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -83,26 +82,36 @@ pub unsafe fn CheckVersion(
 ) {
     // Test version without specific SONAME.
     SetVersion(major, minor, build, patch, embedder, candidate, rt::EMPTY.as_ptr());
-    Version::GetString(Vector_i8::new_i8_128(CheckVersion_version_str.p()));
-    let _cmp = CmpEQImpl_i32_i32(0, strcmp(expected_version_string, array_i8_128::data(CheckVersion_version_str.p())));
+    Version::GetString(base_Vector_02473::<i8>::new_T_64::<128>(CheckVersion_version_str.p()));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        0,
+        strcmp(expected_version_string, __Cr_array_b7f31::<i8, 128>::data(CheckVersion_version_str.p())),
+    );
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(expected_version_string, version_str.data())");
-    Version::GetSONAME(Vector_i8::new_i8_128(CheckVersion_soname_str.p()));
-    let _cmp = CmpEQImpl_i32_i32(0, strcmp(expected_generic_soname, array_i8_128::data(CheckVersion_soname_str.p())));
+    Version::GetSONAME(base_Vector_02473::<i8>::new_T_64::<128>(CheckVersion_soname_str.p()));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        0,
+        strcmp(expected_generic_soname, __Cr_array_b7f31::<i8, 128>::data(CheckVersion_soname_str.p())),
+    );
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(expected_generic_soname, soname_str.data())");
     // Test version with specific SONAME.
     let soname: *const i8 = c"libv8.so.1".as_ptr();
     SetVersion(major, minor, build, patch, embedder, candidate, soname);
-    Version::GetString(Vector_i8::new_i8_128(CheckVersion_version_str.p()));
-    let _cmp = CmpEQImpl_i32_i32(0, strcmp(expected_version_string, array_i8_128::data(CheckVersion_version_str.p())));
+    Version::GetString(base_Vector_02473::<i8>::new_T_64::<128>(CheckVersion_version_str.p()));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        0,
+        strcmp(expected_version_string, __Cr_array_b7f31::<i8, 128>::data(CheckVersion_version_str.p())),
+    );
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(expected_version_string, version_str.data())");
-    Version::GetSONAME(Vector_i8::new_i8_128(CheckVersion_soname_str.p()));
-    let _cmp = CmpEQImpl_i32_i32(0, strcmp(soname, array_i8_128::data(CheckVersion_soname_str.p())));
+    Version::GetSONAME(base_Vector_02473::<i8>::new_T_64::<128>(CheckVersion_soname_str.p()));
+    let _cmp =
+        base_CmpEQImpl_T_T_424_52daf(0, strcmp(soname, __Cr_array_b7f31::<i8, 128>::data(CheckVersion_soname_str.p())));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(soname, soname_str.data())");
 }
 
-pub static CheckVersion_version_str: rt::Global<array_i8_128> = rt::Global::zeroed();
+pub static CheckVersion_version_str: rt::Global<__Cr_array_b7f31<i8, 128>> = rt::Global::zeroed();
 
-pub static CheckVersion_soname_str: rt::Global<array_i8_128> = rt::Global::zeroed();
+pub static CheckVersion_soname_str: rt::Global<__Cr_array_b7f31<i8, 128>> = rt::Global::zeroed();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -241,7 +250,7 @@ pub unsafe fn start_VersionTest_VersionString_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ca29);
-        string::ctor_0(t_1.p(), c"VersionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"VersionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VersionString".as_ptr(),
@@ -254,7 +263,7 @@ pub unsafe fn start_VersionTest_VersionString_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -263,13 +272,19 @@ pub unsafe fn start_VersionTest_VersionString_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/utils/version-unittest.cc".as_ptr(), 75),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
+                75,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                 75,
             ),
             unique_ptr_ca29::release({
-                *t_4.p() = __Cr_make_unique_9aa4_712_29aa4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<VersionTest_VersionString_Test>>(TestFactoryImpl::<
+                    VersionTest_VersionString_Test,
+                >::internal_new_cb258(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -449,7 +464,7 @@ pub unsafe fn start_VersionTest_VersionHash_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1aa0_f1aa0);
-        string::ctor_0(t_1.p(), c"VersionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"VersionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VersionHash".as_ptr(),
@@ -462,7 +477,7 @@ pub unsafe fn start_VersionTest_VersionHash_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -471,13 +486,19 @@ pub unsafe fn start_VersionTest_VersionHash_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/utils/version-unittest.cc".as_ptr(), 98),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
+                98,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                 98,
             ),
             __Cr_unique_ptr_1aa0_f1aa0::release({
-                *t_4.p() = make_unique_4cdb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<VersionTest_VersionHash_Test>>(TestFactoryImpl::<
+                    VersionTest_VersionHash_Test,
+                >::internal_new_1ea98(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

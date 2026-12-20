@@ -9,21 +9,22 @@ use crate::include::v8_internal::MB;
 use crate::include::v8_platform::{TaskRunner, Task_vtable, task_priority};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185};
-use crate::lib::__memory::shared_ptr::shared_ptr_TaskRunner;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, unique_ptr_MemoryReducerBase};
+use crate::lib::__optional::optional::{__Cr___optional_destruct_base_48189, __Cr_optional_15d95};
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_39b01, __Cr_source_location___impl_value_4c1cf, source_location,
 };
+use crate::lib::tuple::tuple_6dc3;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::{CmpLEImpl_i32_i32, V8_Fatal};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::common::globals::{garbage_collection_reason, garbage_collector};
-use crate::src::copies::base::flags::GCFlags;
 use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Task_abff1, make_unique_97e6, make_unique_MemoryReducer_Heap_ptr_ref_0,
-    make_unique_TimerTask_MemoryReducer_ptr_0, make_unique_TimerTask_f29f, unique_ptr_MemoryReducerBase,
+    make_unique_LimitBasedMemoryReducer_0, make_unique_MemoryReducer_0, make_unique_TimerTask_0,
+    make_unique_TimerTask_0_LimitBasedMemoryReducer_ptr,
 };
-use crate::src::copies::lib::__optional::optional::{__optional_destruct_base_TimeTicks_1, optional_TimeTicks};
-use crate::src::copies::lib::__utility::pair::pair_6a47;
-use crate::src::copies::lib::tuple::{tie_e81a, tuple_6dc3};
+use crate::src::copies::lib::tuple::tie_e81a;
 use crate::src::execution::isolate::{Isolate, SetCurrentIsolateScope};
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::gc_tracer::GCTracer;
@@ -50,10 +51,12 @@ impl MemoryReducerBase {
 
     pub unsafe fn Create(heap: *mut Heap) -> unique_ptr_MemoryReducerBase {
         if (*v8_flags.p()).memory_reducer_limit_based.to_bool() {
-            unique_ptr_MemoryReducerBase::new_98dc(&mut rt::scoped(make_unique_97e6(heap)).0)
+            unique_ptr_MemoryReducerBase::__Cr_new_T_192_5224d::<LimitBasedMemoryReducer>(
+                &mut rt::scoped(make_unique_LimitBasedMemoryReducer_0(heap)).0,
+            )
         } else {
-            unique_ptr_MemoryReducerBase::new_MemoryReducer_40a1(
-                &mut rt::scoped(make_unique_MemoryReducer_Heap_ptr_ref_0(heap)).0,
+            unique_ptr_MemoryReducerBase::__Cr_new_T_192_5224d::<MemoryReducer>(
+                &mut rt::scoped(make_unique_MemoryReducer_0(heap)).0,
             )
         }
     }
@@ -153,7 +156,7 @@ impl MemoryReducer {
             }
             Heap::StartIncrementalMarking(
                 MemoryReducerBase::heap(this as *mut MemoryReducerBase),
-                GCFlags::new_GCFlag(gc_flag::kReduceMemoryFootprint),
+                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kReduceMemoryFootprint),
                 garbage_collection_reason::kMemoryReducer,
                 kGCCallbackFlagCollectAllExternalMemory,
                 garbage_collector::MARK_COMPACTOR,
@@ -349,9 +352,7 @@ impl MemoryReducer {
         let kSlackMs: f64 = 1e02;
         TaskRunner::PostDelayedTask(
             (*this).base.task_runner_.op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_TimerTask_4d8e(
-                &mut rt::scoped(make_unique_TimerTask_MemoryReducer_ptr_0(this)).0,
-            ),
+            __Cr_unique_ptr_Task_abff1::new_TimerTask_4d8e(&mut rt::scoped(make_unique_TimerTask_0(this)).0),
             (delay_ms + kSlackMs) / 1000.0,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_39b01.p() }),
         );
@@ -365,7 +366,7 @@ impl LimitBasedMemoryReducer {
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
         MemoryReducerBase::ctor(this as *mut MemoryReducerBase, heap);
         (*this).base.vptr = &raw const LimitBasedMemoryReducer_VTABLE.0.0.slots as *const rt::Table;
-        (*this).desired_run_time_ = optional_TimeTicks::new();
+        (*this).desired_run_time_ = __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043();
     }
 
     pub unsafe fn NotifyMarkCompact(this: *mut Self, committed_memory_before: usize) {
@@ -376,7 +377,7 @@ impl LimitBasedMemoryReducer {
     }
 
     pub unsafe fn NotifyPossibleGarbage(this: *mut Self) {
-        if !(*this).desired_run_time_.base.base.base.base.base.has_value() {
+        if !(*this).desired_run_time_.base.base.base.base.base.__Cr_has_value_const_bef97() {
             Self::ScheduleTimer(
                 this,
                 TimeDelta::FromMilliseconds((*v8_flags.p()).memory_reducer_delay_ms.to_u32() as isize),
@@ -390,17 +391,19 @@ impl LimitBasedMemoryReducer {
         if Heap::IsTearingDown((*this).base.heap_) {
             return;
         }
-        if !(*this).desired_run_time_.base.base.base.base.base.has_value() {
+        if !(*this).desired_run_time_.base.base.base.base.base.__Cr_has_value_const_bef97() {
             TaskRunner::PostDelayedTask(
                 (*this).base.task_runner_.op_arrow(),
-                __Cr_unique_ptr_Task_abff1::new_TimerTask_4aeb(&mut rt::scoped(make_unique_TimerTask_f29f(this)).0),
+                __Cr_unique_ptr_Task_abff1::new_TimerTask_4aeb(
+                    &mut rt::scoped(make_unique_TimerTask_0_LimitBasedMemoryReducer_ptr(this)).0,
+                ),
                 TimeDelta::InSecondsF(&raw const delay),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4c1cf.p() }),
             );
         }
-        optional_TimeTicks::op_assign_TimeTicks_0(
+        __Cr_optional_15d95::<TimeTicks>::__Cr_op_assign_T_444_1bbeb(
             &raw mut (*this).desired_run_time_,
-            TimeTicks::Now().base.op_add(delay),
+            TimeTicks::Now().base.time_internal_op_add_TimeDelta_const_e8bf3(delay),
         );
     }
 }
@@ -418,8 +421,10 @@ impl LimitBasedMemoryReducer_TimerTask {
     }
 
     pub unsafe fn RunInternal(this: *mut Self) {
-        let desired_run_time = *optional_TimeTicks::op_deref(&raw mut (*(*this).memory_reducer_).desired_run_time_);
-        __optional_destruct_base_TimeTicks_1::reset(
+        let desired_run_time = *__Cr_optional_15d95::<TimeTicks>::__Cr_op_deref_67575(
+            &raw mut (*(*this).memory_reducer_).desired_run_time_,
+        );
+        __Cr___optional_destruct_base_48189::<TimeTicks>::reset(
             &raw mut (*(*this).memory_reducer_).desired_run_time_.base.base.base.base.base.base,
         );
         let now = TimeTicks::Now();
@@ -469,14 +474,14 @@ impl LimitBasedMemoryReducer_TimerTask {
                 c"MemoryReducer".as_ptr(),
             );
             let mut limit: Heap_IncrementalMarkingLimit = 0;
-            let mut t_2: pair_6a47 = Heap::IncrementalMarkingLimitReached(heap);
+            let mut t_2 = Heap::IncrementalMarkingLimitReached(heap);
             tuple_6dc3::op_assign_2082(&mut tie_e81a(&raw mut limit, &raw mut reason), &raw mut t_2);
             limit != heap_incremental_marking_limit::kNoLimit
         };
         if should_start_marking {
             Heap::StartIncrementalMarking(
                 heap,
-                GCFlags::new_GCFlag(gc_flag::kReduceMemoryFootprint),
+                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kReduceMemoryFootprint),
                 garbage_collection_reason::kMemoryReducer,
                 kGCCallbackFlagCollectAllExternalMemory,
                 garbage_collector::MARK_COMPACTOR,
@@ -501,7 +506,7 @@ pub struct MemoryReducerBase_vtable {
 pub struct MemoryReducerBase {
     pub vptr: *const rt::Table,
     pub heap_: *mut Heap,
-    pub task_runner_: shared_ptr_TaskRunner,
+    pub task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
 }
 
 pub static MemoryReducerBase_VTABLE: rt::Const<(rt::VTable<MemoryReducerBase_vtable>,)> =
@@ -524,7 +529,7 @@ impl MemoryReducerBase {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const MemoryReducerBase_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr_TaskRunner::dtor(&raw mut (*this).task_runner_);
+        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).task_runner_);
     }
 
     #[inline]
@@ -787,7 +792,7 @@ impl MemoryReducer_TimerTask {
 #[derive(Clone, Copy)]
 pub struct LimitBasedMemoryReducer {
     pub base: MemoryReducerBase,
-    pub desired_run_time_: optional_TimeTicks,
+    pub desired_run_time_: __Cr_optional_15d95<TimeTicks>,
 }
 
 #[repr(C)]
@@ -822,7 +827,7 @@ impl LimitBasedMemoryReducer {
 
     #[inline]
     pub unsafe fn is_scheduled(this: *const Self) -> bool {
-        (*this).desired_run_time_.base.base.base.base.base.has_value()
+        (*this).desired_run_time_.base.base.base.base.base.__Cr_has_value_const_bef97()
     }
 }
 

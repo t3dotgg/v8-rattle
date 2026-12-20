@@ -24,8 +24,8 @@ pub struct GraphAndBuilders {
 
 impl GraphAndBuilders {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, mut zone: *mut Zone) {
-        (*this).main_graph_ = Zone::New_TFGraph_Zone_ptr_ref(zone, &raw mut zone);
+    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
+        (*this).main_graph_ = Zone::New_TFGraph(zone, zone);
         CommonOperatorBuilder::ctor(&raw mut (*this).main_common_, zone);
         MachineOperatorBuilder::ctor(
             &raw mut (*this).main_machine_,

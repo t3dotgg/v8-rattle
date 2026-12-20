@@ -8,115 +8,45 @@
 // From src/base/numerics/safe_conversions.h
 
 use crate::src::base::numerics::safe_conversions::{
-    IsValueInRangeForNumericType_i32_f64, IsValueInRangeForNumericType_u16_i32, IsValueInRangeForNumericType_u32_f64,
-    SaturationDefaultLimits_u32, SaturationDefaultLimits_u8,
+    IsValueInRangeForNumericType, IsValueInRangeForNumericType_i32_f64, IsValueInRangeForNumericType_u32_f64,
+    SaturationDefaultLimits, internal_IsValueInRangeFastOp_376b3, internal_IsValueInRangeFastOp_6658b,
+    internal_IsValueInRangeFastOp_a74c5, internal_SaturateFastOp_10ebf, internal_SaturateFastOp_baa83,
+    internal_is_supported_2abb5, internal_is_supported_2bdda, internal_is_supported_5ed1e, internal_is_supported_64d47,
+    internal_is_supported_ed883,
 };
 use crate::src::base::numerics::safe_conversions_impl::{
-    CheckOnFailure, IsValueNegative_i16, IsValueNegative_i32, IsValueNegative_isize, RangeCheck,
+    CheckOnFailure, DstRangeRelationToSrcRange_isize, IsValueNegative_i16, IsValueNegative_i32, IsValueNegative_isize,
+    RangeCheck, internal_CommonMaxOrMin_bool_691_27dd5, internal_CommonMaxOrMin_bool_691_4b453,
+    internal_DstRangeRelationToSrcRange_f64_329_5ce6f, internal_DstRangeRelationToSrcRange_i16_329_172d3,
+    internal_DstRangeRelationToSrcRange_i16_329_b169d, internal_DstRangeRelationToSrcRange_i32_329_69f27,
+    internal_DstRangeRelationToSrcRange_i32_329_a4199, internal_kIsMaxInRangeForNumericType_ce41c,
+    kIsMinInRangeForNumericType,
 };
 use crate::test_::unittests::copies::src::base::numerics::safe_conversions_impl::{
-    CommonMaxOrMin_i16_i32, CommonMaxOrMin_i16_isize, CommonMaxOrMin_i8_i16, CommonMaxOrMin_u16_i32,
-    CommonMaxOrMin_u8_i16, DstRangeRelationToSrcRange_i16_4626,
-    DstRangeRelationToSrcRange_i16_SaturationDefaultLimits_i32, DstRangeRelationToSrcRange_i16_numeric_limits_i32,
-    DstRangeRelationToSrcRange_i16_numeric_limits_isize, DstRangeRelationToSrcRange_i32_numeric_limits_f32,
-    DstRangeRelationToSrcRange_i8_SaturationDefaultLimits_i16, DstRangeRelationToSrcRange_i8_numeric_limits_i16,
-    DstRangeRelationToSrcRange_u16_SaturationDefaultLimits_i32,
-    DstRangeRelationToSrcRange_u32_SaturationDefaultLimits_f64, DstRangeRelationToSrcRange_u32_numeric_limits_f32,
-    DstRangeRelationToSrcRange_u8_SaturationDefaultLimits_i16, DstRangeRelationToSrcRange_u8_numeric_limits_i16,
-    as_unsigned_i16_u16, kCommonMax_i16_u8, kIsMaxInRangeForNumericType_i16_i32, kIsMaxInRangeForNumericType_i16_isize,
-    kIsMaxInRangeForNumericType_i8_i16, kIsMaxInRangeForNumericType_u16_i32, kIsMaxInRangeForNumericType_u8_i16,
-    kIsMinInRangeForNumericType_i16_i32, kIsMinInRangeForNumericType_i16_isize, kIsMinInRangeForNumericType_i8_i16,
-    kIsMinInRangeForNumericType_u16_i32, kIsMinInRangeForNumericType_u8_i16,
+    CommonMaxOrMin_i8_i16, CommonMaxOrMin_u16_i32, DstRangeRelationToSrcRange_i32_numeric_limits_f32,
+    DstRangeRelationToSrcRange_u32_numeric_limits_f32, as_unsigned_i16_u16, kCommonMax_i16_i32, kCommonMax_i16_isize,
+    kCommonMax_i16_u8, kCommonMax_u8_i16, kCommonMin_i16_i32, kCommonMin_i16_isize, kCommonMin_u8_i16,
 };
 
-// The following special case a few specific integer conversions where we can
-// eke out better performance than range checking.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IsValueInRangeFastOp_i32_f32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IsValueInRangeFastOp_u32_f32 {
-    pub _empty: u8,
-}
-
-impl IsValueInRangeFastOp_i32_f32 {
-    pub const is_supported: bool = false;
-}
-
-impl IsValueInRangeFastOp_u32_f32 {
-    pub const is_supported: bool = false;
-}
-
-impl IsValueInRangeFastOp_i32_f32 {
+impl internal_IsValueInRangeFastOp_a74c5<i16, i32> {
     #[inline]
-    pub unsafe fn Do(p1: f32) -> bool {
-        // Force a compile failure if instantiated.
-        CheckOnFailure::HandleFailure_bool()
-    }
-}
-
-impl IsValueInRangeFastOp_u32_f32 {
-    #[inline]
-    pub unsafe fn Do(p1: f32) -> bool {
-        // Force a compile failure if instantiated.
-        CheckOnFailure::HandleFailure_bool()
-    }
-}
-
-// Signed to signed range comparison.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IsValueInRangeFastOp_i16_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IsValueInRangeFastOp_i16_isize {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IsValueInRangeFastOp_i8_i16 {
-    pub _empty: u8,
-}
-
-impl IsValueInRangeFastOp_i16_i32 {
-    pub const is_supported: bool = true;
-}
-
-impl IsValueInRangeFastOp_i16_isize {
-    pub const is_supported: bool = true;
-}
-
-impl IsValueInRangeFastOp_i8_i16 {
-    pub const is_supported: bool = true;
-}
-
-impl IsValueInRangeFastOp_i16_i32 {
-    #[inline]
-    pub unsafe fn Do(value: i32) -> bool {
+    pub unsafe fn Do_i32(value: i32) -> bool {
         // Just downcast to the smaller type, sign extend it back to the original
         // type, and then see if it matches the original value.
         value == value as i16 as i32
     }
 }
 
-impl IsValueInRangeFastOp_i16_isize {
+impl internal_IsValueInRangeFastOp_a74c5<i16, isize> {
     #[inline]
-    pub unsafe fn Do(value: isize) -> bool {
+    pub unsafe fn internal_Do_isize_e459d(value: isize) -> bool {
         // Just downcast to the smaller type, sign extend it back to the original
         // type, and then see if it matches the original value.
         value == value as i16 as isize
     }
 }
 
-impl IsValueInRangeFastOp_i8_i16 {
+impl internal_IsValueInRangeFastOp_a74c5<i8, i16> {
     #[inline]
     pub unsafe fn Do(value: i16) -> bool {
         // Just downcast to the smaller type, sign extend it back to the original
@@ -125,16 +55,7 @@ impl IsValueInRangeFastOp_i8_i16 {
     }
 }
 
-// Signed to unsigned range comparison.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IsValueInRangeFastOp_u8_i16 {
-    pub _empty: u8,
-}
-
-impl IsValueInRangeFastOp_u8_i16 {
-    pub const is_supported: bool = true;
-
+impl internal_IsValueInRangeFastOp_376b3<u8, i16> {
     #[inline]
     pub unsafe fn Do(value: i16) -> bool {
         // We cast a signed as unsigned to overflow negative values to the top,
@@ -148,8 +69,8 @@ impl IsValueInRangeFastOp_u8_i16 {
 #[inline]
 pub unsafe fn IsValueInRangeForNumericType_i32_f32(value: f32) -> bool {
     let underlying_value = value;
-    if IsValueInRangeFastOp_i32_f32::is_supported {
-        IsValueInRangeFastOp_i32_f32::Do(underlying_value)
+    if internal_is_supported_2bdda {
+        internal_IsValueInRangeFastOp_6658b::<i32, f32>::Do(underlying_value)
     } else {
         DstRangeRelationToSrcRange_i32_numeric_limits_f32(underlying_value).IsValid()
     }
@@ -158,48 +79,48 @@ pub unsafe fn IsValueInRangeForNumericType_i32_f32(value: f32) -> bool {
 #[inline]
 pub unsafe fn IsValueInRangeForNumericType_i16_i32(value: i32) -> bool {
     let underlying_value = value;
-    if IsValueInRangeFastOp_i16_i32::is_supported {
-        IsValueInRangeFastOp_i16_i32::Do(underlying_value)
+    if internal_is_supported_2abb5 {
+        internal_IsValueInRangeFastOp_a74c5::<i16, i32>::Do_i32(underlying_value)
     } else {
-        DstRangeRelationToSrcRange_i16_numeric_limits_i32(underlying_value).IsValid()
+        internal_DstRangeRelationToSrcRange_i32_329_a4199(underlying_value).IsValid()
     }
 }
 
 #[inline]
 pub unsafe fn IsValueInRangeForNumericType_i16_isize(value: isize) -> bool {
     let underlying_value = value;
-    if IsValueInRangeFastOp_i16_isize::is_supported {
-        IsValueInRangeFastOp_i16_isize::Do(underlying_value)
+    if internal_is_supported_2abb5 {
+        internal_IsValueInRangeFastOp_a74c5::<i16, isize>::internal_Do_isize_e459d(underlying_value)
     } else {
-        DstRangeRelationToSrcRange_i16_numeric_limits_isize(underlying_value).IsValid()
+        DstRangeRelationToSrcRange_isize(underlying_value).IsValid()
     }
 }
 
 #[inline]
 pub unsafe fn IsValueInRangeForNumericType_i8_i16(value: i16) -> bool {
     let underlying_value = value;
-    if IsValueInRangeFastOp_i8_i16::is_supported {
-        IsValueInRangeFastOp_i8_i16::Do(underlying_value)
+    if internal_is_supported_2abb5 {
+        internal_IsValueInRangeFastOp_a74c5::<i8, i16>::Do(underlying_value)
     } else {
-        DstRangeRelationToSrcRange_i8_numeric_limits_i16(underlying_value).IsValid()
+        internal_DstRangeRelationToSrcRange_i16_329_172d3(underlying_value).IsValid()
     }
 }
 
 #[inline]
 pub unsafe fn IsValueInRangeForNumericType_u8_i16(value: i16) -> bool {
     let underlying_value = value;
-    if IsValueInRangeFastOp_u8_i16::is_supported {
-        IsValueInRangeFastOp_u8_i16::Do(underlying_value)
+    if internal_is_supported_ed883 {
+        internal_IsValueInRangeFastOp_376b3::<u8, i16>::Do(underlying_value)
     } else {
-        DstRangeRelationToSrcRange_u8_numeric_limits_i16(underlying_value).IsValid()
+        internal_DstRangeRelationToSrcRange_i16_329_b169d(underlying_value).IsValid()
     }
 }
 
 #[inline]
 pub unsafe fn IsValueInRangeForNumericType_u32_f32(value: f32) -> bool {
     let underlying_value = value;
-    if IsValueInRangeFastOp_u32_f32::is_supported {
-        IsValueInRangeFastOp_u32_f32::Do(underlying_value)
+    if internal_is_supported_2bdda {
+        internal_IsValueInRangeFastOp_6658b::<u32, f32>::Do(underlying_value)
     } else {
         DstRangeRelationToSrcRange_u32_numeric_limits_f32(underlying_value).IsValid()
     }
@@ -215,7 +136,7 @@ pub unsafe fn checked_cast_i32_CheckOnFailure_f64(value: f64) -> i32 {
     if IsValueInRangeForNumericType_i32_f64(value) {
         return rt::f64_to_i32(value);
     }
-    CheckOnFailure::HandleFailure_i32()
+    CheckOnFailure::HandleFailure::<i32>()
 }
 
 #[inline]
@@ -225,7 +146,7 @@ pub unsafe fn checked_cast_i32_CheckOnFailure_f32(value: f32) -> i32 {
     if IsValueInRangeForNumericType_i32_f32(value) {
         return rt::f32_to_i32(value);
     }
-    CheckOnFailure::HandleFailure_i32()
+    CheckOnFailure::HandleFailure::<i32>()
 }
 
 #[inline]
@@ -235,7 +156,7 @@ pub unsafe fn checked_cast_u32_CheckOnFailure_f64(value: f64) -> u32 {
     if IsValueInRangeForNumericType_u32_f64(value) {
         return rt::f64_to_u32(value);
     }
-    CheckOnFailure::HandleFailure_u32()
+    CheckOnFailure::HandleFailure::<u32>()
 }
 
 #[inline]
@@ -245,63 +166,36 @@ pub unsafe fn checked_cast_u32_CheckOnFailure_f32(value: f32) -> u32 {
     if IsValueInRangeForNumericType_u32_f32(value) {
         return rt::f32_to_u32(value);
     }
-    CheckOnFailure::HandleFailure_u32()
+    CheckOnFailure::HandleFailure::<u32>()
 }
 
-// Default boundaries for integral/float: max/infinity, lowest/-infinity, 0/NaN.
-// You may provide your own limits (e.g. to saturated_cast) so long as you
-// implement all of the static constexpr member functions in the class below.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SaturationDefaultLimits_i16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SaturationDefaultLimits_i8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SaturationDefaultLimits_u16 {
-    pub _empty: u8,
-}
-
-impl SaturationDefaultLimits_u32 {
+impl SaturationDefaultLimits<u32> {
     #[inline]
-    pub unsafe fn NaN() -> u32 { 0 }
+    pub unsafe fn internal_NaN_2189c() -> u32 { 0 }
 }
 
-impl SaturationDefaultLimits_i16 {
+impl SaturationDefaultLimits<i16> {
     #[inline]
-    pub unsafe fn Overflow() -> i16 { i16::MAX }
+    pub unsafe fn internal_Overflow_bd87c() -> i16 { i16::MAX }
+
+    #[inline]
+    pub unsafe fn internal_Underflow_e408b() -> i16 { i16::MIN }
 }
 
-impl SaturationDefaultLimits_i8 {
+impl SaturationDefaultLimits<i8> {
     #[inline]
-    pub unsafe fn Overflow() -> i8 { i8::MAX }
+    pub unsafe fn internal_Overflow_c2b6e() -> i8 { i8::MAX }
+
+    #[inline]
+    pub unsafe fn internal_Underflow_29b0e() -> i8 { i8::MIN }
 }
 
-impl SaturationDefaultLimits_u16 {
+impl SaturationDefaultLimits<u16> {
     #[inline]
-    pub unsafe fn Overflow() -> u16 { u16::MAX }
-}
+    pub unsafe fn internal_Overflow_6a48d() -> u16 { u16::MAX }
 
-impl SaturationDefaultLimits_i16 {
     #[inline]
-    pub unsafe fn Underflow() -> i16 { i16::MIN }
-}
-
-impl SaturationDefaultLimits_i8 {
-    #[inline]
-    pub unsafe fn Underflow() -> i8 { i8::MIN }
-}
-
-impl SaturationDefaultLimits_u16 {
-    #[inline]
-    pub unsafe fn Underflow() -> u16 { u16::MIN }
+    pub unsafe fn internal_Underflow_54833() -> u16 { u16::MIN }
 }
 
 #[inline]
@@ -309,9 +203,13 @@ pub unsafe fn saturated_cast_impl_i16_SaturationDefaultLimits_i32(value: i32, co
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
     if !constraint.IsOverflowFlagSet() {
-        if !constraint.IsUnderflowFlagSet() { value as i16 } else { SaturationDefaultLimits_i16::Underflow() }
+        if !constraint.IsUnderflowFlagSet() {
+            value as i16
+        } else {
+            SaturationDefaultLimits::<i16>::internal_Underflow_e408b()
+        }
     } else {
-        SaturationDefaultLimits_i16::Overflow()
+        SaturationDefaultLimits::<i16>::internal_Overflow_bd87c()
     }
 }
 
@@ -320,9 +218,13 @@ pub unsafe fn saturated_cast_impl_i16_f37a(value: isize, constraint: RangeCheck)
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
     if !constraint.IsOverflowFlagSet() {
-        if !constraint.IsUnderflowFlagSet() { value as i16 } else { SaturationDefaultLimits_i16::Underflow() }
+        if !constraint.IsUnderflowFlagSet() {
+            value as i16
+        } else {
+            SaturationDefaultLimits::<i16>::internal_Underflow_e408b()
+        }
     } else {
-        SaturationDefaultLimits_i16::Overflow()
+        SaturationDefaultLimits::<i16>::internal_Overflow_bd87c()
     }
 }
 
@@ -331,9 +233,13 @@ pub unsafe fn saturated_cast_impl_i8_SaturationDefaultLimits_i16(value: i16, con
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
     if !constraint.IsOverflowFlagSet() {
-        if !constraint.IsUnderflowFlagSet() { value as i8 } else { SaturationDefaultLimits_i8::Underflow() }
+        if !constraint.IsUnderflowFlagSet() {
+            value as i8
+        } else {
+            SaturationDefaultLimits::<i8>::internal_Underflow_29b0e()
+        }
     } else {
-        SaturationDefaultLimits_i8::Overflow()
+        SaturationDefaultLimits::<i8>::internal_Overflow_c2b6e()
     }
 }
 
@@ -342,9 +248,13 @@ pub unsafe fn saturated_cast_impl_u8_SaturationDefaultLimits_i16(value: i16, con
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
     if !constraint.IsOverflowFlagSet() {
-        if !constraint.IsUnderflowFlagSet() { value as u8 } else { SaturationDefaultLimits_u8::Underflow() }
+        if !constraint.IsUnderflowFlagSet() {
+            value as u8
+        } else {
+            SaturationDefaultLimits::<u8>::internal_Underflow_d8f7a()
+        }
     } else {
-        SaturationDefaultLimits_u8::Overflow()
+        SaturationDefaultLimits::<u8>::internal_Overflow_b7f3b()
     }
 }
 
@@ -353,11 +263,15 @@ pub unsafe fn saturated_cast_impl_u32_SaturationDefaultLimits_f64(value: f64, co
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
     if !constraint.IsOverflowFlagSet() {
-        if !constraint.IsUnderflowFlagSet() { rt::f64_to_u32(value) } else { SaturationDefaultLimits_u32::Underflow() }
+        if !constraint.IsUnderflowFlagSet() {
+            rt::f64_to_u32(value)
+        } else {
+            SaturationDefaultLimits::<u32>::internal_Underflow_a7ad3()
+        }
     } else if !constraint.IsUnderflowFlagSet() {
-        SaturationDefaultLimits_u32::Overflow()
+        SaturationDefaultLimits::<u32>::internal_Overflow_bb64e()
     } else {
-        SaturationDefaultLimits_u32::NaN()
+        SaturationDefaultLimits::<u32>::internal_NaN_2189c()
     }
 }
 
@@ -366,89 +280,24 @@ pub unsafe fn saturated_cast_impl_u16_SaturationDefaultLimits_i32(value: i32, co
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
     if !constraint.IsOverflowFlagSet() {
-        if !constraint.IsUnderflowFlagSet() { value as u16 } else { SaturationDefaultLimits_u16::Underflow() }
+        if !constraint.IsUnderflowFlagSet() {
+            value as u16
+        } else {
+            SaturationDefaultLimits::<u16>::internal_Underflow_54833()
+        }
     } else {
-        SaturationDefaultLimits_u16::Overflow()
+        SaturationDefaultLimits::<u16>::internal_Overflow_6a48d()
     }
 }
 
-// We can reduce the number of conditions and get slightly better performance
-// for normal signed and unsigned integer ranges. And in the specific case of
-// Arm, we can use the optimized saturation instructions.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SaturateFastOp_u32_f64 {
-    pub _empty: u8,
-}
-
-impl SaturateFastOp_u32_f64 {
-    pub const is_supported: bool = false;
-
+impl internal_SaturateFastOp_baa83<i16, i32> {
     #[inline]
-    pub unsafe fn Do(p1: f64) -> u32 {
-        // Force a compile failure if instantiated.
-        CheckOnFailure::HandleFailure_u32()
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SaturateFastOp_i16_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SaturateFastOp_i16_isize {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SaturateFastOp_i8_i16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SaturateFastOp_u8_i16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SaturateFastOp_u16_i32 {
-    pub _empty: u8,
-}
-
-impl SaturateFastOp_i16_i32 {
-    pub const is_supported: bool = true;
-}
-
-impl SaturateFastOp_i16_isize {
-    pub const is_supported: bool = true;
-}
-
-impl SaturateFastOp_i8_i16 {
-    pub const is_supported: bool = true;
-}
-
-impl SaturateFastOp_u8_i16 {
-    pub const is_supported: bool = true;
-}
-
-impl SaturateFastOp_u16_i32 {
-    pub const is_supported: bool = true;
-}
-
-impl SaturateFastOp_i16_i32 {
-    #[inline]
-    pub unsafe fn Do(value: i32) -> i16 {
+    pub unsafe fn internal_Do_i32_77d8d(value: i32) -> i16 {
         // The exact order of the following is structured to hit the correct
         // optimization heuristics across compilers. Do not change without
         // checking the emitted code.
-        let saturated = CommonMaxOrMin_i16_i32(
-            kIsMaxInRangeForNumericType_i16_i32 || (!kIsMinInRangeForNumericType_i16_i32 && IsValueNegative_i32(value)),
+        let saturated = internal_CommonMaxOrMin_bool_691_4b453::<{ kCommonMin_i16_i32 }, { kCommonMax_i16_i32 }>(
+            internal_kIsMaxInRangeForNumericType_ce41c || (!kIsMinInRangeForNumericType && IsValueNegative_i32(value)),
         );
         if IsValueInRangeForNumericType_i16_i32(value) {
             return value as i16;
@@ -457,15 +306,15 @@ impl SaturateFastOp_i16_i32 {
     }
 }
 
-impl SaturateFastOp_i16_isize {
+impl internal_SaturateFastOp_baa83<i16, isize> {
     #[inline]
-    pub unsafe fn Do(value: isize) -> i16 {
+    pub unsafe fn Do_isize(value: isize) -> i16 {
         // The exact order of the following is structured to hit the correct
         // optimization heuristics across compilers. Do not change without
         // checking the emitted code.
-        let saturated = CommonMaxOrMin_i16_isize(
-            kIsMaxInRangeForNumericType_i16_isize
-                || (!kIsMinInRangeForNumericType_i16_isize && IsValueNegative_isize(value)),
+        let saturated = internal_CommonMaxOrMin_bool_691_4b453::<{ kCommonMin_i16_isize }, { kCommonMax_i16_isize }>(
+            internal_kIsMaxInRangeForNumericType_ce41c
+                || (!kIsMinInRangeForNumericType && IsValueNegative_isize(value)),
         );
         if IsValueInRangeForNumericType_i16_isize(value) {
             return value as i16;
@@ -474,14 +323,14 @@ impl SaturateFastOp_i16_isize {
     }
 }
 
-impl SaturateFastOp_i8_i16 {
+impl internal_SaturateFastOp_baa83<i8, i16> {
     #[inline]
-    pub unsafe fn Do(value: i16) -> i8 {
+    pub unsafe fn internal_Do_i16_38216(value: i16) -> i8 {
         // The exact order of the following is structured to hit the correct
         // optimization heuristics across compilers. Do not change without
         // checking the emitted code.
         let saturated = CommonMaxOrMin_i8_i16(
-            kIsMaxInRangeForNumericType_i8_i16 || (!kIsMinInRangeForNumericType_i8_i16 && IsValueNegative_i16(value)),
+            internal_kIsMaxInRangeForNumericType_ce41c || (!kIsMinInRangeForNumericType && IsValueNegative_i16(value)),
         );
         if IsValueInRangeForNumericType_i8_i16(value) {
             return value as i8;
@@ -490,14 +339,14 @@ impl SaturateFastOp_i8_i16 {
     }
 }
 
-impl SaturateFastOp_u8_i16 {
+impl internal_SaturateFastOp_baa83<u8, i16> {
     #[inline]
-    pub unsafe fn Do(value: i16) -> u8 {
+    pub unsafe fn internal_Do_i16_677b0(value: i16) -> u8 {
         // The exact order of the following is structured to hit the correct
         // optimization heuristics across compilers. Do not change without
         // checking the emitted code.
-        let saturated = CommonMaxOrMin_u8_i16(
-            kIsMaxInRangeForNumericType_u8_i16 || (!kIsMinInRangeForNumericType_u8_i16 && IsValueNegative_i16(value)),
+        let saturated = internal_CommonMaxOrMin_bool_691_27dd5::<{ kCommonMin_u8_i16 }, { kCommonMax_u8_i16 }>(
+            internal_kIsMaxInRangeForNumericType_ce41c || (!kIsMinInRangeForNumericType && IsValueNegative_i16(value)),
         );
         if IsValueInRangeForNumericType_u8_i16(value) {
             return value as u8;
@@ -506,16 +355,16 @@ impl SaturateFastOp_u8_i16 {
     }
 }
 
-impl SaturateFastOp_u16_i32 {
+impl internal_SaturateFastOp_baa83<u16, i32> {
     #[inline]
-    pub unsafe fn Do(value: i32) -> u16 {
+    pub unsafe fn internal_Do_i32_bdf7f(value: i32) -> u16 {
         // The exact order of the following is structured to hit the correct
         // optimization heuristics across compilers. Do not change without
         // checking the emitted code.
         let saturated = CommonMaxOrMin_u16_i32(
-            kIsMaxInRangeForNumericType_u16_i32 || (!kIsMinInRangeForNumericType_u16_i32 && IsValueNegative_i32(value)),
+            internal_kIsMaxInRangeForNumericType_ce41c || (!kIsMinInRangeForNumericType && IsValueNegative_i32(value)),
         );
-        if IsValueInRangeForNumericType_u16_i32(value) {
+        if IsValueInRangeForNumericType(value) {
             return value as u16;
         }
         saturated
@@ -529,12 +378,12 @@ impl SaturateFastOp_u16_i32 {
 #[inline]
 pub unsafe fn saturated_cast_i16_SaturationDefaultLimits_i32(value: i32) -> i16 {
     let underlying_value = value;
-    if SaturateFastOp_i16_i32::is_supported {
-        SaturateFastOp_i16_i32::Do(underlying_value)
+    if internal_is_supported_5ed1e {
+        internal_SaturateFastOp_baa83::<i16, i32>::internal_Do_i32_77d8d(underlying_value)
     } else {
         saturated_cast_impl_i16_SaturationDefaultLimits_i32(
             underlying_value,
-            DstRangeRelationToSrcRange_i16_SaturationDefaultLimits_i32(underlying_value),
+            internal_DstRangeRelationToSrcRange_i32_329_a4199(underlying_value),
         )
     }
 }
@@ -542,22 +391,22 @@ pub unsafe fn saturated_cast_i16_SaturationDefaultLimits_i32(value: i32) -> i16 
 #[inline]
 pub unsafe fn saturated_cast_i16_5783(value: isize) -> i16 {
     let underlying_value = value;
-    if SaturateFastOp_i16_isize::is_supported {
-        SaturateFastOp_i16_isize::Do(underlying_value)
+    if internal_is_supported_5ed1e {
+        internal_SaturateFastOp_baa83::<i16, isize>::Do_isize(underlying_value)
     } else {
-        saturated_cast_impl_i16_f37a(underlying_value, DstRangeRelationToSrcRange_i16_4626(underlying_value))
+        saturated_cast_impl_i16_f37a(underlying_value, DstRangeRelationToSrcRange_isize(underlying_value))
     }
 }
 
 #[inline]
 pub unsafe fn saturated_cast_i8_SaturationDefaultLimits_i16(value: i16) -> i8 {
     let underlying_value = value;
-    if SaturateFastOp_i8_i16::is_supported {
-        SaturateFastOp_i8_i16::Do(underlying_value)
+    if internal_is_supported_5ed1e {
+        internal_SaturateFastOp_baa83::<i8, i16>::internal_Do_i16_38216(underlying_value)
     } else {
         saturated_cast_impl_i8_SaturationDefaultLimits_i16(
             underlying_value,
-            DstRangeRelationToSrcRange_i8_SaturationDefaultLimits_i16(underlying_value),
+            internal_DstRangeRelationToSrcRange_i16_329_172d3(underlying_value),
         )
     }
 }
@@ -565,12 +414,12 @@ pub unsafe fn saturated_cast_i8_SaturationDefaultLimits_i16(value: i16) -> i8 {
 #[inline]
 pub unsafe fn saturated_cast_u8_SaturationDefaultLimits_i16(value: i16) -> u8 {
     let underlying_value = value;
-    if SaturateFastOp_u8_i16::is_supported {
-        SaturateFastOp_u8_i16::Do(underlying_value)
+    if internal_is_supported_5ed1e {
+        internal_SaturateFastOp_baa83::<u8, i16>::internal_Do_i16_677b0(underlying_value)
     } else {
         saturated_cast_impl_u8_SaturationDefaultLimits_i16(
             underlying_value,
-            DstRangeRelationToSrcRange_u8_SaturationDefaultLimits_i16(underlying_value),
+            internal_DstRangeRelationToSrcRange_i16_329_b169d(underlying_value),
         )
     }
 }
@@ -578,12 +427,12 @@ pub unsafe fn saturated_cast_u8_SaturationDefaultLimits_i16(value: i16) -> u8 {
 #[inline]
 pub unsafe fn saturated_cast_u32_SaturationDefaultLimits_f64(value: f64) -> u32 {
     let underlying_value = value;
-    if SaturateFastOp_u32_f64::is_supported {
-        SaturateFastOp_u32_f64::Do(underlying_value)
+    if internal_is_supported_64d47 {
+        internal_SaturateFastOp_10ebf::<u32>::Do(underlying_value)
     } else {
         saturated_cast_impl_u32_SaturationDefaultLimits_f64(
             underlying_value,
-            DstRangeRelationToSrcRange_u32_SaturationDefaultLimits_f64(underlying_value),
+            internal_DstRangeRelationToSrcRange_f64_329_5ce6f(underlying_value),
         )
     }
 }
@@ -591,12 +440,12 @@ pub unsafe fn saturated_cast_u32_SaturationDefaultLimits_f64(value: f64) -> u32 
 #[inline]
 pub unsafe fn saturated_cast_u16_SaturationDefaultLimits_i32(value: i32) -> u16 {
     let underlying_value = value;
-    if SaturateFastOp_u16_i32::is_supported {
-        SaturateFastOp_u16_i32::Do(underlying_value)
+    if internal_is_supported_5ed1e {
+        internal_SaturateFastOp_baa83::<u16, i32>::internal_Do_i32_bdf7f(underlying_value)
     } else {
         saturated_cast_impl_u16_SaturationDefaultLimits_i32(
             underlying_value,
-            DstRangeRelationToSrcRange_u16_SaturationDefaultLimits_i32(underlying_value),
+            internal_DstRangeRelationToSrcRange_i32_329_69f27(underlying_value),
         )
     }
 }

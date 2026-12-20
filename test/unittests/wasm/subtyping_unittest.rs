@@ -4,15 +4,21 @@
 //
 // From test/unittests/wasm/subtyping-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::access::{__Cr_begin_T_23_2e67b, __Cr_end_T_28_45b61};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_936b};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::vector_ValueType;
+use crate::lib::initializer_list::{initializer_list, initializer_list_pair_ValueType_bool};
 use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
-use crate::lib::string_view::string_view;
-use crate::src::base::strong_alias::SharedFlag;
-use crate::src::codegen::signature::FunctionSig;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_ValueType_ptr;
-use crate::src::copies::lib::__vector::vector::vector_ValueType;
-use crate::src::copies::lib::initializer_list::initializer_list_ValueType;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::SharedFlagTag;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::codegen::signature::Signature;
 use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer};
+use crate::src::wasm::struct_types::{StructTypeBase_BuilderImpl_StructType_95ee, kComputeOffsets};
 use crate::src::wasm::value_type::{
     GenericKind, IndependentHeapType, ModuleTypeIndex, Nullability, TypeIndex, ValueType, ValueTypeBase, generic_kind,
     kAnySubtype, kExact, kNoSuperType, kNonNullable, kNullable, kWasmAnyRef, kWasmAnyRef_, kWasmArrayRef,
@@ -32,19 +38,8 @@ use crate::src::wasm::wasm_subtyping::{
     ValidSubtypeDefinition,
 };
 use crate::src::zone::accounting_allocator::AccountingAllocator;
-use crate::test_::unittests::copies::lib::__iterator::access::{
-    begin_const_ValueType_35, begin_const_ValueType_7, end_const_ValueType_35, end_const_ValueType_7,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_826d, unique_ptr_936b};
-use crate::test_::unittests::copies::lib::__utility::pair::pair_ValueType_bool;
-use crate::test_::unittests::copies::lib::initializer_list::{
-    initializer_list_IndependentHeapType, initializer_list_WasmModule_ptr, initializer_list_pair_ValueType_bool,
-};
-use crate::test_::unittests::copies::src::wasm::struct_types::StructTypeBase_BuilderImpl_StructType_95ee;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmSubtypingTest, SuiteApiResolver_WasmSubtypingTest,
-};
-use crate::test_::unittests::test_utils::TestWithPlatform;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmSubtypingTest;
+use crate::test_::unittests::test_utils::WithDefaultPlatformMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -54,14 +49,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmSubtypingTest {
-    pub base: TestWithPlatform,
+    pub base: WithDefaultPlatformMixin<Test>,
 }
 
 #[repr(C)]
@@ -95,60 +90,62 @@ pub static WasmSubtypingTest_VTABLE: rt::Const<(rt::VTable<WasmSubtypingTest_vta
 impl WasmSubtypingTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr = &raw const WasmSubtypingTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithPlatform::dtor(this as *mut TestWithPlatform); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    }
 }
 
 #[inline]
-pub unsafe fn refS(index: u32, shared: SharedFlag) -> ValueType {
+pub unsafe fn refS(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
     ValueType::Ref_ModuleTypeIndex(ModuleTypeIndex { base: TypeIndex { index } }, shared, ref_type_kind::kStruct)
 }
 
 #[inline]
-pub unsafe fn refA(index: u32, shared: SharedFlag) -> ValueType {
+pub unsafe fn refA(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
     ValueType::Ref_ModuleTypeIndex(ModuleTypeIndex { base: TypeIndex { index } }, shared, ref_type_kind::kArray)
 }
 
 #[inline]
-pub unsafe fn refF(index: u32, shared: SharedFlag) -> ValueType {
+pub unsafe fn refF(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
     ValueType::Ref_ModuleTypeIndex(ModuleTypeIndex { base: TypeIndex { index } }, shared, ref_type_kind::kFunction)
 }
 
 #[inline]
-pub unsafe fn refC(index: u32, shared: SharedFlag) -> ValueType {
+pub unsafe fn refC(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
     ValueType::Ref_ModuleTypeIndex(ModuleTypeIndex { base: TypeIndex { index } }, shared, ref_type_kind::kCont)
 }
 
 #[inline]
-pub unsafe fn refNullS(index: u32, shared: SharedFlag) -> ValueType {
+pub unsafe fn refNullS(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
     ValueType::RefNull_ModuleTypeIndex(ModuleTypeIndex { base: TypeIndex { index } }, shared, ref_type_kind::kStruct)
 }
 
 #[inline]
-pub unsafe fn refNullA(index: u32, shared: SharedFlag) -> ValueType {
+pub unsafe fn refNullA(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
     ValueType::RefNull_ModuleTypeIndex(ModuleTypeIndex { base: TypeIndex { index } }, shared, ref_type_kind::kArray)
 }
 
 #[inline]
-pub unsafe fn refNullF(index: u32, shared: SharedFlag) -> ValueType {
+pub unsafe fn refNullF(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
     ValueType::RefNull_ModuleTypeIndex(ModuleTypeIndex { base: TypeIndex { index } }, shared, ref_type_kind::kFunction)
 }
 
 #[inline]
-pub unsafe fn refNullC(index: u32, shared: SharedFlag) -> ValueType {
+pub unsafe fn refNullC(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
     ValueType::RefNull_ModuleTypeIndex(ModuleTypeIndex { base: TypeIndex { index } }, shared, ref_type_kind::kCont)
 }
 
-pub unsafe fn mut_(type_: ValueType) -> pair_ValueType_bool {
-    pair_ValueType_bool::new_ValueType_ref_bool_0(type_, true)
+pub unsafe fn mut_(type_: ValueType) -> pair<ValueType, bool> {
+    pair::<ValueType, bool>::__Cr_new_T_T_155_a811d(type_, true)
 }
 
-pub unsafe fn immut(type_: ValueType) -> pair_ValueType_bool {
-    pair_ValueType_bool::new_ValueType_ref_bool_0(type_, false)
+pub unsafe fn immut(type_: ValueType) -> pair<ValueType, bool> {
+    pair::<ValueType, bool>::__Cr_new_T_T_155_a811d(type_, false)
 }
 
 pub unsafe fn DefineStruct(
@@ -156,10 +153,10 @@ pub unsafe fn DefineStruct(
     fields: initializer_list_pair_ValueType_bool,
     supertype: ModuleTypeIndex,
     is_final: bool,
-    is_shared: SharedFlag,
+    is_shared: StrongAlias<SharedFlagTag, bool>,
     in_singleton_rec_group: bool,
 ) {
-    let mut builder = StructTypeBase_BuilderImpl_StructType_95ee::new(
+    let mut builder = StructTypeBase_BuilderImpl_StructType_95ee::new_WasmModuleSignatureStorage_ptr(
         &raw mut (*module).signature_storage,
         fields.size() as u32,
         false,
@@ -170,10 +167,7 @@ pub unsafe fn DefineStruct(
     }
     WasmModule::AddStructTypeForTesting(
         module,
-        StructTypeBase_BuilderImpl_StructType_95ee::Build(
-            &raw mut builder,
-            StructTypeBase_BuilderImpl_StructType_95ee::kComputeOffsets,
-        ),
+        StructTypeBase_BuilderImpl_StructType_95ee::wasm_Build_ComputeOffsets_11f0c(&raw mut builder, kComputeOffsets),
         supertype,
         is_final,
         is_shared,
@@ -185,10 +179,10 @@ pub unsafe fn DefineStruct(
 
 pub unsafe fn DefineArray(
     module: *mut WasmModule,
-    mut element_type: pair_ValueType_bool,
+    mut element_type: pair<ValueType, bool>,
     supertype: ModuleTypeIndex,
     is_final: bool,
-    mut is_shared: SharedFlag,
+    mut is_shared: StrongAlias<SharedFlagTag, bool>,
     in_singleton_rec_group: bool,
 ) {
     WasmModule::AddArrayTypeForTesting(
@@ -210,16 +204,16 @@ pub unsafe fn DefineArray(
 
 pub unsafe fn DefineSignature(
     module: *mut WasmModule,
-    params: initializer_list_ValueType,
-    returns: initializer_list_ValueType,
+    params: initializer_list<ValueType>,
+    returns: initializer_list<ValueType>,
     supertype: ModuleTypeIndex,
     is_final: bool,
-    is_shared: SharedFlag,
+    is_shared: StrongAlias<SharedFlagTag, bool>,
     in_singleton_rec_group: bool,
 ) {
     WasmModule::AddSignatureForTesting(
         module,
-        FunctionSig::Build_WasmModuleSignatureStorage(&raw mut (*module).signature_storage, returns, params),
+        Signature::<ValueType>::Build_WasmModuleSignatureStorage(&raw mut (*module).signature_storage, returns, params),
         supertype,
         is_final,
         is_shared,
@@ -234,14 +228,11 @@ pub unsafe fn DefineCont(
     mut cont: ModuleTypeIndex,
     supertype: ModuleTypeIndex,
     is_final: bool,
-    is_shared: SharedFlag,
+    is_shared: StrongAlias<SharedFlagTag, bool>,
 ) {
     WasmModule::AddContTypeForTesting(
         module,
-        WasmModuleSignatureStorage::New_ContType_ModuleTypeIndex_ref(
-            &raw mut (*module).signature_storage,
-            &raw mut cont,
-        ),
+        WasmModuleSignatureStorage::New(&raw mut (*module).signature_storage, &raw mut cont),
         supertype,
         is_final,
         is_shared,
@@ -301,7 +292,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             *(&raw mut t_1 as *mut *mut WasmModule) = module1;
             *(&raw mut t_1 as *mut *mut WasmModule).add(1) = module2;
             let range_1 =
-                initializer_list_WasmModule_ptr { __begin_: &raw mut t_1 as *const *mut WasmModule, __size_: 2 };
+                initializer_list::<*mut WasmModule> { __begin_: &raw mut t_1 as *const *mut WasmModule, __size_: 2 };
             for module in rt::values(range_1.begin(), range_1.end()) {
                 // Three mutually recursive types.
                 // 0
@@ -309,15 +300,15 @@ impl WasmSubtypingTest_Subtyping_Test {
                     module,
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[
-                            mut_(refA(2, SharedFlag::base_new_bool_ref_758fd(false))),
-                            immut(refNullA(2, SharedFlag::base_new_bool_ref_758fd(false))),
-                        ] as *const [pair_ValueType_bool; 2]
-                            as *const pair_ValueType_bool,
+                            mut_(refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                            immut(refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                        ] as *const [pair<ValueType, bool>; 2]
+                            as *const pair<ValueType, bool>,
                         __size_: 2,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 // 1
@@ -325,34 +316,34 @@ impl WasmSubtypingTest_Subtyping_Test {
                     module,
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[
-                            mut_(refA(2, SharedFlag::base_new_bool_ref_758fd(false))),
-                            immut(refA(2, SharedFlag::base_new_bool_ref_758fd(false))),
-                        ] as *const [pair_ValueType_bool; 2]
-                            as *const pair_ValueType_bool,
+                            mut_(refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                            immut(refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                        ] as *const [pair<ValueType, bool>; 2]
+                            as *const pair<ValueType, bool>,
                         __size_: 2,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 0 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 // 2
                 DefineArray(
                     module,
-                    immut(refS(0, SharedFlag::base_new_bool_ref_758fd(false))),
+                    immut(refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 TypeCanonicalizer::AddRecursiveGroup_WasmModule_ptr(GetTypeCanonicalizer(), module, 3);
                 // 3
                 DefineArray(
                     module,
-                    immut(refS(1, SharedFlag::base_new_bool_ref_758fd(false))),
+                    immut(refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
                     ModuleTypeIndex { base: TypeIndex { index: 2 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 4
@@ -360,16 +351,16 @@ impl WasmSubtypingTest_Subtyping_Test {
                     module,
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[
-                            mut_(refA(2, SharedFlag::base_new_bool_ref_758fd(false))),
-                            immut(refA(3, SharedFlag::base_new_bool_ref_758fd(false))),
+                            mut_(refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                            immut(refA(3, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
                             immut(kWasmF64.to_ValueType()),
-                        ] as *const [pair_ValueType_bool; 3]
-                            as *const pair_ValueType_bool,
+                        ] as *const [pair<ValueType, bool>; 3]
+                            as *const pair<ValueType, bool>,
                         __size_: 3,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 1 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 5
@@ -377,15 +368,15 @@ impl WasmSubtypingTest_Subtyping_Test {
                     module,
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[
-                            mut_(refNullA(2, SharedFlag::base_new_bool_ref_758fd(false))),
-                            immut(refA(2, SharedFlag::base_new_bool_ref_758fd(false))),
-                        ] as *const [pair_ValueType_bool; 2]
-                            as *const pair_ValueType_bool,
+                            mut_(refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                            immut(refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                        ] as *const [pair<ValueType, bool>; 2]
+                            as *const pair<ValueType, bool>,
                         __size_: 2,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 6
@@ -394,7 +385,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     mut_(kWasmI32.to_ValueType()),
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 7
@@ -403,7 +394,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     immut(kWasmI32.to_ValueType()),
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 8
@@ -412,14 +403,14 @@ impl WasmSubtypingTest_Subtyping_Test {
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[
                             mut_(kWasmI32.to_ValueType()),
-                            immut(refNullS(8, SharedFlag::base_new_bool_ref_758fd(false))),
-                        ] as *const [pair_ValueType_bool; 2]
-                            as *const pair_ValueType_bool,
+                            immut(refNullS(8, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                        ] as *const [pair<ValueType, bool>; 2]
+                            as *const pair<ValueType, bool>,
                         __size_: 2,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 9
@@ -428,127 +419,127 @@ impl WasmSubtypingTest_Subtyping_Test {
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[
                             mut_(kWasmI32.to_ValueType()),
-                            immut(refNullS(8, SharedFlag::base_new_bool_ref_758fd(false))),
-                        ] as *const [pair_ValueType_bool; 2]
-                            as *const pair_ValueType_bool,
+                            immut(refNullS(8, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                        ] as *const [pair<ValueType, bool>; 2]
+                            as *const pair<ValueType, bool>,
                         __size_: 2,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 8 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 10
                 DefineSignature(
                     module,
-                    initializer_list_ValueType::new(),
-                    initializer_list_ValueType::new(),
+                    initializer_list::<ValueType>::new(),
+                    initializer_list::<ValueType>::new(),
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 11
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 12
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType(), kWasmI32.to_ValueType()] as *const [ValueType; 2]
                             as *const ValueType,
                         __size_: 2,
                     },
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 13
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
-                        __begin_: &[refS(1, SharedFlag::base_new_bool_ref_758fd(false))] as *const [ValueType; 1]
-                            as *const ValueType,
+                    initializer_list::<ValueType> {
+                        __begin_: &[refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))]
+                            as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 14
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
-                        __begin_: &[refS(0, SharedFlag::base_new_bool_ref_758fd(false))] as *const [ValueType; 1]
-                            as *const ValueType,
+                    initializer_list::<ValueType> {
+                        __begin_: &[refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))]
+                            as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 13 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 15
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
-                        __begin_: &[refS(0, SharedFlag::base_new_bool_ref_758fd(false))] as *const [ValueType; 1]
-                            as *const ValueType,
+                    initializer_list::<ValueType> {
+                        __begin_: &[refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))]
+                            as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
-                    initializer_list_ValueType {
-                        __begin_: &[refS(0, SharedFlag::base_new_bool_ref_758fd(false))] as *const [ValueType; 1]
-                            as *const ValueType,
+                    initializer_list::<ValueType> {
+                        __begin_: &[refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))]
+                            as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 16
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
-                        __begin_: &[refS(0, SharedFlag::base_new_bool_ref_758fd(false))] as *const [ValueType; 1]
-                            as *const ValueType,
+                    initializer_list::<ValueType> {
+                        __begin_: &[refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))]
+                            as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
-                    initializer_list_ValueType {
-                        __begin_: &[refS(4, SharedFlag::base_new_bool_ref_758fd(false))] as *const [ValueType; 1]
-                            as *const ValueType,
+                    initializer_list::<ValueType> {
+                        __begin_: &[refS(4, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))]
+                            as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 15 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 17
@@ -557,14 +548,14 @@ impl WasmSubtypingTest_Subtyping_Test {
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[
                             mut_(kWasmI32.to_ValueType()),
-                            immut(refNullS(17, SharedFlag::base_new_bool_ref_758fd(false))),
-                        ] as *const [pair_ValueType_bool; 2]
-                            as *const pair_ValueType_bool,
+                            immut(refNullS(17, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                        ] as *const [pair<ValueType, bool>; 2]
+                            as *const pair<ValueType, bool>,
                         __size_: 2,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // Rec. group.
@@ -574,55 +565,55 @@ impl WasmSubtypingTest_Subtyping_Test {
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[
                             mut_(kWasmI32.to_ValueType()),
-                            immut(refNullS(17, SharedFlag::base_new_bool_ref_758fd(false))),
-                        ] as *const [pair_ValueType_bool; 2]
-                            as *const pair_ValueType_bool,
+                            immut(refNullS(17, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                        ] as *const [pair<ValueType, bool>; 2]
+                            as *const pair<ValueType, bool>,
                         __size_: 2,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 17 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 // 19
                 DefineArray(
                     module,
-                    mut_(refNullF(21, SharedFlag::base_new_bool_ref_758fd(false))),
+                    mut_(refNullF(21, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 // 20
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 // 21
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 20 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 TypeCanonicalizer::AddRecursiveGroup_WasmModule_ptr(GetTypeCanonicalizer(), module, 4);
@@ -633,55 +624,55 @@ impl WasmSubtypingTest_Subtyping_Test {
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[
                             mut_(kWasmI32.to_ValueType()),
-                            immut(refNullS(17, SharedFlag::base_new_bool_ref_758fd(false))),
-                        ] as *const [pair_ValueType_bool; 2]
-                            as *const pair_ValueType_bool,
+                            immut(refNullS(17, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                        ] as *const [pair<ValueType, bool>; 2]
+                            as *const pair<ValueType, bool>,
                         __size_: 2,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 17 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 // 23
                 DefineArray(
                     module,
-                    mut_(refNullF(25, SharedFlag::base_new_bool_ref_758fd(false))),
+                    mut_(refNullF(25, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 // 24
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 // 25
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 24 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 TypeCanonicalizer::AddRecursiveGroup_WasmModule_ptr(GetTypeCanonicalizer(), module, 4);
@@ -693,55 +684,55 @@ impl WasmSubtypingTest_Subtyping_Test {
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[
                             mut_(kWasmI32.to_ValueType()),
-                            immut(refNullS(17, SharedFlag::base_new_bool_ref_758fd(false))),
-                        ] as *const [pair_ValueType_bool; 2]
-                            as *const pair_ValueType_bool,
+                            immut(refNullS(17, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                        ] as *const [pair<ValueType, bool>; 2]
+                            as *const pair<ValueType, bool>,
                         __size_: 2,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 17 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 // 27
                 DefineArray(
                     module,
-                    mut_(refNullF(29, SharedFlag::base_new_bool_ref_758fd(false))),
+                    mut_(refNullF(29, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 // 28
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 // 29
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 20 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 TypeCanonicalizer::AddRecursiveGroup_WasmModule_ptr(GetTypeCanonicalizer(), module, 4);
@@ -751,14 +742,14 @@ impl WasmSubtypingTest_Subtyping_Test {
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[
                             mut_(kWasmI32.to_ValueType()),
-                            immut(refNullS(18, SharedFlag::base_new_bool_ref_758fd(false))),
-                        ] as *const [pair_ValueType_bool; 2]
-                            as *const pair_ValueType_bool,
+                            immut(refNullS(18, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                        ] as *const [pair<ValueType, bool>; 2]
+                            as *const pair<ValueType, bool>,
                         __size_: 2,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 18 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 31
@@ -766,16 +757,16 @@ impl WasmSubtypingTest_Subtyping_Test {
                     module,
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[
-                            mut_(refA(2, SharedFlag::base_new_bool_ref_758fd(false))),
-                            immut(refNullA(2, SharedFlag::base_new_bool_ref_758fd(false))),
+                            mut_(refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
+                            immut(refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))),
                             immut(kWasmS128.to_ValueType()),
-                        ] as *const [pair_ValueType_bool; 3]
-                            as *const pair_ValueType_bool,
+                        ] as *const [pair<ValueType, bool>; 3]
+                            as *const pair<ValueType, bool>,
                         __size_: 3,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 1 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // Final types
@@ -783,13 +774,13 @@ impl WasmSubtypingTest_Subtyping_Test {
                 DefineStruct(
                     module,
                     initializer_list_pair_ValueType_bool {
-                        __begin_: &[mut_(kWasmI32.to_ValueType())] as *const [pair_ValueType_bool; 1]
-                            as *const pair_ValueType_bool,
+                        __begin_: &[mut_(kWasmI32.to_ValueType())] as *const [pair<ValueType, bool>; 1]
+                            as *const pair<ValueType, bool>,
                         __size_: 1,
                     },
                     kNoSuperType,
                     true,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 33
@@ -797,39 +788,39 @@ impl WasmSubtypingTest_Subtyping_Test {
                     module,
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[mut_(kWasmI32.to_ValueType()), mut_(kWasmI64.to_ValueType())]
-                            as *const [pair_ValueType_bool; 2]
-                            as *const pair_ValueType_bool,
+                            as *const [pair<ValueType, bool>; 2]
+                            as *const pair<ValueType, bool>,
                         __size_: 2,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 32 } },
                     true,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 34
                 DefineStruct(
                     module,
                     initializer_list_pair_ValueType_bool {
-                        __begin_: &[mut_(kWasmI32.to_ValueType())] as *const [pair_ValueType_bool; 1]
-                            as *const pair_ValueType_bool,
+                        __begin_: &[mut_(kWasmI32.to_ValueType())] as *const [pair<ValueType, bool>; 1]
+                            as *const pair<ValueType, bool>,
                         __size_: 1,
                     },
                     kNoSuperType,
                     true,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 35
                 DefineStruct(
                     module,
                     initializer_list_pair_ValueType_bool {
-                        __begin_: &[mut_(kWasmI32.to_ValueType())] as *const [pair_ValueType_bool; 1]
-                            as *const pair_ValueType_bool,
+                        __begin_: &[mut_(kWasmI32.to_ValueType())] as *const [pair<ValueType, bool>; 1]
+                            as *const pair<ValueType, bool>,
                         __size_: 1,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // Shared types.
@@ -837,13 +828,13 @@ impl WasmSubtypingTest_Subtyping_Test {
                 DefineStruct(
                     module,
                     initializer_list_pair_ValueType_bool {
-                        __begin_: &[mut_(kWasmI32.to_ValueType())] as *const [pair_ValueType_bool; 1]
-                            as *const pair_ValueType_bool,
+                        __begin_: &[mut_(kWasmI32.to_ValueType())] as *const [pair<ValueType, bool>; 1]
+                            as *const pair<ValueType, bool>,
                         __size_: 1,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 37
@@ -851,26 +842,26 @@ impl WasmSubtypingTest_Subtyping_Test {
                     module,
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[mut_(kWasmI32.to_ValueType()), mut_(kWasmI64.to_ValueType())]
-                            as *const [pair_ValueType_bool; 2]
-                            as *const pair_ValueType_bool,
+                            as *const [pair<ValueType, bool>; 2]
+                            as *const pair<ValueType, bool>,
                         __size_: 2,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 36 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     true,
                 );
                 // 38
                 DefineStruct(
                     module,
                     initializer_list_pair_ValueType_bool {
-                        __begin_: &[mut_(kWasmI32.to_ValueType())] as *const [pair_ValueType_bool; 1]
-                            as *const pair_ValueType_bool,
+                        __begin_: &[mut_(kWasmI32.to_ValueType())] as *const [pair<ValueType, bool>; 1]
+                            as *const pair<ValueType, bool>,
                         __size_: 1,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(true),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true),
                     true,
                 );
                 // 39
@@ -878,77 +869,77 @@ impl WasmSubtypingTest_Subtyping_Test {
                     module,
                     initializer_list_pair_ValueType_bool {
                         __begin_: &[mut_(kWasmI32.to_ValueType()), mut_(kWasmI64.to_ValueType())]
-                            as *const [pair_ValueType_bool; 2]
-                            as *const pair_ValueType_bool,
+                            as *const [pair<ValueType, bool>; 2]
+                            as *const pair<ValueType, bool>,
                         __size_: 2,
                     },
                     ModuleTypeIndex { base: TypeIndex { index: 38 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(true),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true),
                     true,
                 );
                 // 40
                 DefineStruct(
                     module,
                     initializer_list_pair_ValueType_bool {
-                        __begin_: &[mut_(kWasmI32.to_ValueType())] as *const [pair_ValueType_bool; 1]
-                            as *const pair_ValueType_bool,
+                        __begin_: &[mut_(kWasmI32.to_ValueType())] as *const [pair<ValueType, bool>; 1]
+                            as *const pair<ValueType, bool>,
                         __size_: 1,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(true),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true),
                     true,
                 );
                 // 41
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(true),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true),
                     true,
                 );
                 // Continuation types (switching group)
                 // 42
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
-                    initializer_list_ValueType {
-                        __begin_: &[refNullC(45, SharedFlag::base_new_bool_ref_758fd(false))] as *const [ValueType; 1]
-                            as *const ValueType,
+                    initializer_list::<ValueType> {
+                        __begin_: &[refNullC(45, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))]
+                            as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 // 43
                 DefineSignature(
                     module,
-                    initializer_list_ValueType {
-                        __begin_: &[refNullC(44, SharedFlag::base_new_bool_ref_758fd(false))] as *const [ValueType; 1]
-                            as *const ValueType,
+                    initializer_list::<ValueType> {
+                        __begin_: &[refNullC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))]
+                            as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
-                    initializer_list_ValueType {
+                    initializer_list::<ValueType> {
                         __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                         __size_: 1,
                     },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     false,
                 );
                 // 44
@@ -957,7 +948,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     ModuleTypeIndex { base: TypeIndex { index: 42 } },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 );
                 // 45
                 DefineCont(
@@ -965,7 +956,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     ModuleTypeIndex { base: TypeIndex { index: 43 } },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 );
                 TypeCanonicalizer::AddRecursiveGroup_WasmModule_ptr(GetTypeCanonicalizer(), module, 4);
                 // Continuation types, functions outside the group
@@ -975,7 +966,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     ModuleTypeIndex { base: TypeIndex { index: 42 } },
                     kNoSuperType,
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 );
                 // 47
                 DefineCont(
@@ -983,7 +974,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     ModuleTypeIndex { base: TypeIndex { index: 43 } },
                     ModuleTypeIndex { base: TypeIndex { index: 45 } },
                     false,
-                    SharedFlag::base_new_bool_ref_758fd(false),
+                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 );
                 TypeCanonicalizer::AddRecursiveGroup_WasmModule_ptr(GetTypeCanonicalizer(), module, 2);
             }
@@ -1070,9 +1061,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                             AssertHelper::ctor_string_view(
                                 t_10.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                     __size_: 47,
+                                    _of: std::marker::PhantomData,
                                 },
                                 305,
                                 string::to_string_view({
@@ -1110,9 +1102,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                             AssertHelper::ctor_string_view(
                                 t_14.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                     __size_: 47,
+                                    _of: std::marker::PhantomData,
                                 },
                                 305,
                                 string::to_string_view({
@@ -1148,9 +1141,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                             AssertHelper::ctor_string_view(
                                 t_18.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                     __size_: 47,
+                                    _of: std::marker::PhantomData,
                                 },
                                 306,
                                 string::to_string_view({
@@ -1188,9 +1182,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                             AssertHelper::ctor_string_view(
                                 t_22.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                     __size_: 47,
+                                    _of: std::marker::PhantomData,
                                 },
                                 306,
                                 string::to_string_view({
@@ -1211,32 +1206,31 @@ impl WasmSubtypingTest_Subtyping_Test {
             }
         }
         for ref_type in rt::values_in(WasmSubtypingTest_Subtyping_Test_TestBody_ref_types.p()) {
-            let inexact_ref_type: ValueType = ref_type.AsExact(kAnySubtype);
-            let is_defined_func: bool = inexact_ref_type
-                .op_eq(refNullF(11, SharedFlag::base_new_bool_ref_758fd(false)))
-                || inexact_ref_type.op_eq(refF(11, SharedFlag::base_new_bool_ref_758fd(false)));
-            let is_defined_struct: bool = inexact_ref_type
-                .op_eq(refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)))
-                || inexact_ref_type.op_eq(refS(0, SharedFlag::base_new_bool_ref_758fd(false)));
-            let is_defined_array: bool = inexact_ref_type
-                .op_eq(refNullA(2, SharedFlag::base_new_bool_ref_758fd(false)))
-                || inexact_ref_type.op_eq(refA(2, SharedFlag::base_new_bool_ref_758fd(false)));
-            let is_defined_cont: bool = inexact_ref_type
-                .op_eq(refNullC(44, SharedFlag::base_new_bool_ref_758fd(false)))
-                || inexact_ref_type.op_eq(refC(44, SharedFlag::base_new_bool_ref_758fd(false)));
-            let is_extern: bool = kWasmExternRef.base.op_eq(ref_type)
+            let inexact_ref_type = ref_type.AsExact(kAnySubtype);
+            let is_defined_func = inexact_ref_type
+                .op_eq(refNullF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)))
+                || inexact_ref_type.op_eq(refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)));
+            let is_defined_struct = inexact_ref_type
+                .op_eq(refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)))
+                || inexact_ref_type.op_eq(refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)));
+            let is_defined_array = inexact_ref_type
+                .op_eq(refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)))
+                || inexact_ref_type.op_eq(refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)));
+            let is_defined_cont = inexact_ref_type
+                .op_eq(refNullC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)))
+                || inexact_ref_type.op_eq(refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)));
+            let is_extern = kWasmExternRef.base.op_eq(ref_type)
                 || kWasmNullExternRef.base.op_eq(ref_type)
                 || kWasmRefNullExternString.base.op_eq(ref_type);
-            let is_any_func: bool =
+            let is_any_func =
                 kWasmFuncRef.base.op_eq(ref_type) || kWasmNullFuncRef.base.op_eq(ref_type) || is_defined_func;
-            let is_string_view: bool = kWasmStringViewIter.base.op_eq(ref_type)
+            let is_string_view = kWasmStringViewIter.base.op_eq(ref_type)
                 || kWasmStringViewWtf8.base.op_eq(ref_type)
                 || kWasmStringViewWtf16.base.op_eq(ref_type);
-            let is_any_cont: bool =
+            let is_any_cont =
                 kWasmContRef.base.op_eq(ref_type) || kWasmNullContRef.base.op_eq(ref_type) || is_defined_cont;
-            let is_exn: bool = kWasmExnRef.base.op_eq(ref_type) || kWasmNullExnRef.base.op_eq(ref_type);
-            let is_waitqueue: bool =
-                kWasmWaitqueueRef.base.op_eq(ref_type) || kWasmNullWaitqueueRef.base.op_eq(ref_type);
+            let is_exn = kWasmExnRef.base.op_eq(ref_type) || kWasmNullExnRef.base.op_eq(ref_type);
+            let is_waitqueue = kWasmWaitqueueRef.base.op_eq(ref_type) || kWasmNullWaitqueueRef.base.op_eq(ref_type);
             rt::local!(gtest_trace_335, ScopedTrace);
             {
                 rt::temp!(t_25, string);
@@ -1504,9 +1498,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                         AssertHelper::ctor_string_view(
                             t_52.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                 __size_: 47,
+                                _of: std::marker::PhantomData,
                             },
                             353,
                             string::to_string_view({
@@ -1544,9 +1539,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                         AssertHelper::ctor_string_view(
                             t_56.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                 __size_: 47,
+                                _of: std::marker::PhantomData,
                             },
                             353,
                             string::to_string_view({
@@ -2221,9 +2217,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                                 AssertHelper::ctor_string_view(
                                     t_120.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                         __size_: 47,
+                                        _of: std::marker::PhantomData,
                                     },
                                     386,
                                     string::to_string_view({
@@ -2259,9 +2256,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                                 AssertHelper::ctor_string_view(
                                     t_124.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                         __size_: 47,
+                                        _of: std::marker::PhantomData,
                                     },
                                     387,
                                     string::to_string_view({
@@ -2298,9 +2296,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                                 AssertHelper::ctor_string_view(
                                     t_128.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                         __size_: 47,
+                                        _of: std::marker::PhantomData,
                                     },
                                     389,
                                     string::to_string_view({
@@ -2336,9 +2335,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                                 AssertHelper::ctor_string_view(
                                     t_132.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                         __size_: 47,
+                                        _of: std::marker::PhantomData,
                                     },
                                     390,
                                     string::to_string_view({
@@ -2366,24 +2366,24 @@ impl WasmSubtypingTest_Subtyping_Test {
             *(&raw mut t_134 as *mut IndependentHeapType).add(1) = kWasmI31Ref;
             *(&raw mut t_134 as *mut IndependentHeapType).add(2) = kWasmArrayRef;
             *(&raw mut t_134 as *mut IndependentHeapType).add(3) = kWasmExnRef;
-            let range_8 = initializer_list_IndependentHeapType {
+            let range_8 = initializer_list::<IndependentHeapType> {
                 __begin_: &raw mut t_134 as *const IndependentHeapType,
                 __size_: 4,
             };
             for at_8 in rt::each(range_8.begin(), range_8.end()) {
-                let type_1: ValueType = (*at_8).base.to_ValueType();
+                let type_1 = (*at_8).base.to_ValueType();
                 {
                     let mut t_135 = rt::room!([IndependentHeapType; 4]);
                     *(&raw mut t_135 as *mut IndependentHeapType) = kWasmFuncRef;
                     *(&raw mut t_135 as *mut IndependentHeapType).add(1) = kWasmI31Ref;
                     *(&raw mut t_135 as *mut IndependentHeapType).add(2) = kWasmArrayRef;
                     *(&raw mut t_135 as *mut IndependentHeapType).add(3) = kWasmExnRef;
-                    let range_9 = initializer_list_IndependentHeapType {
+                    let range_9 = initializer_list::<IndependentHeapType> {
                         __begin_: &raw mut t_135 as *const IndependentHeapType,
                         __size_: 4,
                     };
                     for at_9 in rt::each(range_9.begin(), range_9.end()) {
-                        let type_2: ValueType = (*at_9).base.to_ValueType();
+                        let type_2 = (*at_9).base.to_ValueType();
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             EqHelper::Compare_bool_bool(
@@ -2447,8 +2447,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refA(2, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: false,
@@ -2464,9 +2464,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_144.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         405,
                         string::to_string_view({
@@ -2487,8 +2488,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refNullA(3, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refNullS(1, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refNullA(3, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refNullS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: false,
@@ -2504,9 +2505,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_148.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         406,
                         string::to_string_view({
@@ -2528,8 +2530,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -2545,9 +2547,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_152.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         408,
                         string::to_string_view({
@@ -2569,8 +2572,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -2586,9 +2589,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_156.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         408,
                         string::to_string_view({
@@ -2610,8 +2614,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refS(0, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -2629,9 +2633,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_160.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         408,
                         string::to_string_view({
@@ -2652,8 +2657,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refA(2, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refNullA(2, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -2669,9 +2674,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_164.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         409,
                         string::to_string_view({
@@ -2693,8 +2699,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refA(2, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullA(2, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -2710,9 +2716,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_168.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         409,
                         string::to_string_view({
@@ -2734,8 +2741,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refA(2, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refNullA(2, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -2753,9 +2760,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_172.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         409,
                         string::to_string_view({
@@ -2776,8 +2784,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: false,
@@ -2793,9 +2801,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_176.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         411,
                         string::to_string_view({
@@ -2817,8 +2826,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refS(0, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -2836,9 +2845,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_180.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         411,
                         string::to_string_view({
@@ -2859,8 +2869,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refNullA(2, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refA(2, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: false,
@@ -2876,9 +2886,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_184.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         412,
                         string::to_string_view({
@@ -2900,8 +2911,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refNullA(2, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refA(2, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -2919,9 +2930,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_188.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         412,
                         string::to_string_view({
@@ -2942,8 +2954,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refA(3, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refNullA(2, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refA(3, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -2959,9 +2971,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_192.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         415,
                         string::to_string_view({
@@ -2983,8 +2996,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refA(3, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullA(2, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refA(3, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -3000,9 +3013,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_196.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         415,
                         string::to_string_view({
@@ -3024,8 +3038,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refA(3, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refNullA(2, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refA(3, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -3043,9 +3057,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_200.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         415,
                         string::to_string_view({
@@ -3066,8 +3081,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refNullS(4, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refNullS(4, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -3083,9 +3098,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_204.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         417,
                         string::to_string_view({
@@ -3107,8 +3123,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refNullS(4, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(4, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -3124,9 +3140,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_208.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         417,
                         string::to_string_view({
@@ -3148,8 +3165,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refNullS(4, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refNullS(4, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -3167,9 +3184,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_212.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         417,
                         string::to_string_view({
@@ -3190,8 +3208,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refS(5, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refS(5, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: false,
@@ -3207,9 +3225,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_216.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         419,
                         string::to_string_view({
@@ -3230,8 +3249,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refS(1, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -3247,9 +3266,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_220.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         421,
                         string::to_string_view({
@@ -3270,8 +3290,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refS(1, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -3287,9 +3307,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_224.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         421,
                         string::to_string_view({
@@ -3311,8 +3332,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refS(1, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refS(0, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -3330,9 +3351,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_228.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         421,
                         string::to_string_view({
@@ -3353,8 +3375,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refNullS(4, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refNullS(1, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refNullS(4, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refNullS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -3370,9 +3392,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_232.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         423,
                         string::to_string_view({
@@ -3394,8 +3417,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refNullS(4, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(1, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(4, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -3411,9 +3434,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_236.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         423,
                         string::to_string_view({
@@ -3435,8 +3459,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refNullS(4, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refNullS(1, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refNullS(4, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refNullS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -3454,9 +3478,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_240.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         423,
                         string::to_string_view({
@@ -3477,8 +3502,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refA(7, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refA(6, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refA(7, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refA(6, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: false,
@@ -3494,9 +3519,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_244.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         425,
                         string::to_string_view({
@@ -3517,8 +3543,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refA(6, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refA(7, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refA(6, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refA(7, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: false,
@@ -3534,9 +3560,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_248.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         426,
                         string::to_string_view({
@@ -3557,8 +3584,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refS(9, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refS(8, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refS(9, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refS(8, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -3574,9 +3601,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_252.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         428,
                         string::to_string_view({
@@ -3597,8 +3625,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refS(9, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refS(8, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refS(9, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refS(8, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -3614,9 +3642,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_256.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         428,
                         string::to_string_view({
@@ -3638,8 +3667,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refS(9, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refS(8, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refS(9, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refS(8, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -3657,9 +3686,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_260.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         428,
                         string::to_string_view({
@@ -3680,8 +3710,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refF(10, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refF(10, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: false,
@@ -3697,9 +3727,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_264.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         432,
                         string::to_string_view({
@@ -3720,8 +3751,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refF(12, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refF(12, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: false,
@@ -3737,9 +3768,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_268.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         434,
                         string::to_string_view({
@@ -3760,8 +3792,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refF(14, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refF(13, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refF(14, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refF(13, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -3777,9 +3809,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_272.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         436,
                         string::to_string_view({
@@ -3800,8 +3833,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refF(14, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refF(13, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refF(14, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refF(13, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -3817,9 +3850,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_276.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         436,
                         string::to_string_view({
@@ -3841,8 +3875,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refF(14, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refF(13, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refF(14, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refF(13, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -3860,9 +3894,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_280.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         436,
                         string::to_string_view({
@@ -3883,8 +3918,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refF(16, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refF(15, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refF(16, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refF(15, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -3900,9 +3935,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_284.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         438,
                         string::to_string_view({
@@ -3923,8 +3959,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refF(16, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refF(15, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refF(16, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refF(15, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -3940,9 +3976,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_288.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         438,
                         string::to_string_view({
@@ -3964,8 +4001,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refF(16, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refF(15, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refF(16, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refF(15, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -3983,9 +4020,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_292.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         438,
                         string::to_string_view({
@@ -4006,8 +4044,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refF(10, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refF(10, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refF(10, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refF(10, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -4023,9 +4061,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_296.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         440,
                         string::to_string_view({
@@ -4046,8 +4085,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refF(10, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refF(10, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refF(10, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refF(10, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -4063,9 +4102,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_300.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         440,
                         string::to_string_view({
@@ -4087,8 +4127,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refF(10, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refF(10, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refF(10, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refF(10, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -4106,9 +4146,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_304.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         440,
                         string::to_string_view({
@@ -4129,8 +4170,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -4146,9 +4187,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_308.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         441,
                         string::to_string_view({
@@ -4169,8 +4211,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -4186,9 +4228,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_312.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         441,
                         string::to_string_view({
@@ -4210,8 +4253,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refF(11, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refF(11, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -4229,9 +4272,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_316.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         441,
                         string::to_string_view({
@@ -4252,8 +4296,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refC(44, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refC(44, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -4269,9 +4313,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_320.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         444,
                         string::to_string_view({
@@ -4292,8 +4337,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refC(44, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refC(44, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -4309,9 +4354,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_324.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         444,
                         string::to_string_view({
@@ -4333,8 +4379,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refC(44, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refC(44, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -4352,9 +4398,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_328.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         444,
                         string::to_string_view({
@@ -4375,8 +4422,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refC(44, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refC(45, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refC(45, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: false,
@@ -4392,9 +4439,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_332.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         445,
                         string::to_string_view({
@@ -4415,8 +4463,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refC(45, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refC(45, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refC(45, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refC(45, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -4432,9 +4480,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_336.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         446,
                         string::to_string_view({
@@ -4455,8 +4504,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refC(45, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refC(45, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refC(45, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refC(45, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -4472,9 +4521,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_340.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         446,
                         string::to_string_view({
@@ -4496,8 +4546,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refC(45, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refC(45, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refC(45, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refC(45, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -4515,9 +4565,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_344.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         446,
                         string::to_string_view({
@@ -4538,8 +4589,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refC(45, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refC(44, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refC(45, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: false,
@@ -4555,9 +4606,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_348.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         447,
                         string::to_string_view({
@@ -4582,8 +4634,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refF(11), refC(44), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
                 &Intersection(
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refC(44, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
@@ -4614,8 +4666,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refNullC(44), refNullC(45), module1).type".as_ptr(),
                 c"kWasmNullContRef".as_ptr(),
                 &Intersection(
-                    refNullC(44, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullC(45, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullC(45, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
@@ -4646,12 +4698,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refNullC(44), kWasmContRef, module1).type".as_ptr(),
                 c"refNullC(44)".as_ptr(),
                 &Intersection(
-                    refNullC(44, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     kWasmContRef.base.to_ValueType(),
                     module1,
                 )
                 .type_,
-                &refNullC(44, SharedFlag::base_new_bool_ref_758fd(false)),
+                &refNullC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
             );
             let _gtest_ar_35 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4678,12 +4730,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refC(44), kWasmContRef, module1).type".as_ptr(),
                 c"refC(44)".as_ptr(),
                 &Intersection(
-                    refC(44, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     kWasmContRef.base.to_ValueType(),
                     module1,
                 )
                 .type_,
-                &refC(44, SharedFlag::base_new_bool_ref_758fd(false)),
+                &refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
             );
             let _gtest_ar_36 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4710,8 +4762,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refC(44), refC(45), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
                 &Intersection(
-                    refC(44, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refC(45, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refC(45, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
@@ -4742,7 +4794,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refNullC(44), kWasmNullContRef, module1).type".as_ptr(),
                 c"kWasmNullContRef".as_ptr(),
                 &Intersection(
-                    refNullC(44, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     kWasmNullContRef.base.to_ValueType(),
                     module1,
                 )
@@ -4828,7 +4880,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Union(refNullC(44), kWasmContRef, module1).type".as_ptr(),
                 c"kWasmContRef".as_ptr(),
                 &Union(
-                    refNullC(44, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     kWasmContRef.base.to_ValueType(),
                     module1,
                 )
@@ -4859,8 +4911,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 &raw mut gtest_ar,
                 c"Union(refC(44), kWasmContRef, module1).type".as_ptr(),
                 c"kWasmContRef".as_ptr(),
-                &Union(refC(44, SharedFlag::base_new_bool_ref_758fd(false)), kWasmContRef.base.to_ValueType(), module1)
-                    .type_,
+                &Union(
+                    refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    kWasmContRef.base.to_ValueType(),
+                    module1,
+                )
+                .type_,
                 kWasmContRef_.p(),
             );
             let _gtest_ar_42 = rt::guard(&raw mut gtest_ar);
@@ -4888,8 +4944,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Union(refNullC(44), refNullC(45), module1).type".as_ptr(),
                 c"kWasmContRef".as_ptr(),
                 &Union(
-                    refNullC(44, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullC(45, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullC(45, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
@@ -4920,8 +4976,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Union(refC(44), refC(45), module1).type".as_ptr(),
                 c"kWasmContRef.AsNonNull()".as_ptr(),
                 &Union(
-                    refC(44, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refC(45, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refC(45, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
@@ -4952,12 +5008,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Union(refNullC(44), kWasmNullContRef, module1).type".as_ptr(),
                 c"refNullC(44)".as_ptr(),
                 &Union(
-                    refNullC(44, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     kWasmNullContRef.base.to_ValueType(),
                     module1,
                 )
                 .type_,
-                &refNullC(44, SharedFlag::base_new_bool_ref_758fd(false)),
+                &refNullC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
             );
             let _gtest_ar_45 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5007,8 +5063,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
-                    refNullS(18, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(22, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(18, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(22, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -5024,9 +5080,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_394.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         469,
                         string::to_string_view({
@@ -5047,8 +5104,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes_WasmModule_ptr(
-                    refNullS(18, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(22, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(18, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(22, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                     module2,
                 )),
@@ -5065,9 +5122,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_398.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         469,
                         string::to_string_view({
@@ -5088,8 +5146,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
-                    refNullA(19, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullA(23, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullA(19, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullA(23, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -5105,9 +5163,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_402.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         470,
                         string::to_string_view({
@@ -5128,8 +5187,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes_WasmModule_ptr(
-                    refNullA(19, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullA(23, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullA(19, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullA(23, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                     module2,
                 )),
@@ -5146,9 +5205,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_406.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         470,
                         string::to_string_view({
@@ -5169,8 +5229,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
-                    refNullF(20, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullF(24, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullF(20, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullF(24, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -5186,9 +5246,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_410.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         471,
                         string::to_string_view({
@@ -5209,8 +5270,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes_WasmModule_ptr(
-                    refNullF(20, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullF(24, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullF(20, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullF(24, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                     module2,
                 )),
@@ -5227,9 +5288,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_414.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         471,
                         string::to_string_view({
@@ -5250,8 +5312,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
-                    refNullF(21, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullF(25, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullF(21, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullF(25, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -5267,9 +5329,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_418.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         472,
                         string::to_string_view({
@@ -5290,8 +5353,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes_WasmModule_ptr(
-                    refNullF(21, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullF(25, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullF(21, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullF(25, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                     module2,
                 )),
@@ -5308,9 +5371,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_422.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         472,
                         string::to_string_view({
@@ -5331,8 +5395,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
-                    refNullS(18, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(26, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(18, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(26, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: false,
@@ -5348,9 +5412,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_426.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         474,
                         string::to_string_view({
@@ -5371,8 +5436,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes_WasmModule_ptr(
-                    refNullS(18, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(26, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(18, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(26, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                     module2,
                 )),
@@ -5389,9 +5454,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_430.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         474,
                         string::to_string_view({
@@ -5412,8 +5478,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
-                    refNullA(19, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullA(27, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullA(19, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullA(27, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: false,
@@ -5429,9 +5495,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_434.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         475,
                         string::to_string_view({
@@ -5452,8 +5519,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes_WasmModule_ptr(
-                    refNullA(19, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullA(27, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullA(19, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullA(27, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                     module2,
                 )),
@@ -5470,9 +5537,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_438.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         475,
                         string::to_string_view({
@@ -5493,8 +5561,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
-                    refNullF(20, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullF(28, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullF(20, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullF(28, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: false,
@@ -5510,9 +5578,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_442.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         476,
                         string::to_string_view({
@@ -5533,8 +5602,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes_WasmModule_ptr(
-                    refNullF(20, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullF(28, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullF(20, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullF(28, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                     module2,
                 )),
@@ -5551,9 +5620,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_446.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         476,
                         string::to_string_view({
@@ -5574,8 +5644,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
-                    refNullF(21, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullF(29, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullF(21, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullF(29, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: false,
@@ -5591,9 +5661,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_450.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         477,
                         string::to_string_view({
@@ -5614,8 +5685,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes_WasmModule_ptr(
-                    refNullF(21, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullF(29, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullF(21, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullF(29, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                     module2,
                 )),
@@ -5632,9 +5703,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_454.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         477,
                         string::to_string_view({
@@ -5655,8 +5727,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
-                    refNullS(18, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(17, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(18, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(17, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: false,
@@ -5672,9 +5744,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_458.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         481,
                         string::to_string_view({
@@ -5695,8 +5768,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes_WasmModule_ptr(
-                    refNullS(18, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(17, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(18, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(17, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                     module2,
                 )),
@@ -5713,9 +5786,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_462.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         481,
                         string::to_string_view({
@@ -5736,8 +5810,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refS(30, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refS(18, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refS(30, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refS(18, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -5753,9 +5827,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_466.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         484,
                         string::to_string_view({
@@ -5776,8 +5851,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refS(30, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refS(18, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refS(30, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refS(18, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -5793,9 +5868,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_470.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         484,
                         string::to_string_view({
@@ -5817,8 +5893,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refS(30, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refS(18, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refS(30, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refS(18, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -5836,9 +5912,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_474.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         484,
                         string::to_string_view({
@@ -5859,8 +5936,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refS(30, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refS(22, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refS(30, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refS(22, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -5876,9 +5953,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_478.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         485,
                         string::to_string_view({
@@ -5899,8 +5977,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refS(30, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refS(22, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refS(30, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refS(22, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -5916,9 +5994,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_482.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         485,
                         string::to_string_view({
@@ -5940,8 +6019,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refS(30, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refS(22, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refS(30, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refS(22, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -5959,9 +6038,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_486.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         485,
                         string::to_string_view({
@@ -5982,8 +6062,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refS(30, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refS(26, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refS(30, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refS(26, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: false,
@@ -5999,9 +6079,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_490.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         486,
                         string::to_string_view({
@@ -6023,8 +6104,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refS(30, SharedFlag::base_new_bool_ref_758fd(false)),
-                        refS(26, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refS(30, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                        refS(26, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         module1,
                         module2,
                     ),
@@ -6042,9 +6123,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_494.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         486,
                         string::to_string_view({
@@ -6065,8 +6147,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refS(33, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refS(32, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refS(33, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refS(32, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: false,
@@ -6082,9 +6164,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_498.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         491,
                         string::to_string_view({
@@ -6105,8 +6188,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
-                    refNullS(32, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(34, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(32, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(34, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -6122,9 +6205,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_502.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         492,
                         string::to_string_view({
@@ -6145,8 +6229,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes_WasmModule_ptr(
-                    refNullS(32, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(34, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(32, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(34, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                     module2,
                 )),
@@ -6163,9 +6247,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_506.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         492,
                         string::to_string_view({
@@ -6186,8 +6271,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
-                    refNullS(32, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(35, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(32, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(35, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: false,
@@ -6203,9 +6288,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_510.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         494,
                         string::to_string_view({
@@ -6226,8 +6312,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes_WasmModule_ptr(
-                    refNullS(32, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(35, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(32, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(35, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                     module2,
                 )),
@@ -6244,9 +6330,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_514.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         494,
                         string::to_string_view({
@@ -6267,8 +6354,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refS(39, SharedFlag::base_new_bool_ref_758fd(true)).ref_index(),
-                    refS(38, SharedFlag::base_new_bool_ref_758fd(true)).ref_index(),
+                    refS(39, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)).ref_index(),
+                    refS(38, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)).ref_index(),
                     module1,
                 )),
                 expected_result: true,
@@ -6284,9 +6371,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_518.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         498,
                         string::to_string_view({
@@ -6301,8 +6389,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refS(39, SharedFlag::base_new_bool_ref_758fd(true)),
-                    refS(38, SharedFlag::base_new_bool_ref_758fd(true)),
+                    refS(39, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
+                    refS(38, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                     module1,
                 )),
                 expected_result: true,
@@ -6318,9 +6406,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_522.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         498,
                         string::to_string_view({
@@ -6343,8 +6432,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refS(39, SharedFlag::base_new_bool_ref_758fd(true)),
-                        refS(38, SharedFlag::base_new_bool_ref_758fd(true)),
+                        refS(39, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
+                        refS(38, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                         module1,
                         module2,
                     ),
@@ -6362,9 +6451,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_526.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         498,
                         string::to_string_view({
@@ -6379,8 +6469,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refS(39, SharedFlag::base_new_bool_ref_758fd(true)).ref_index(),
-                    refS(36, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
+                    refS(39, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)).ref_index(),
+                    refS(36, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
                     module1,
                 )),
                 expected_result: false,
@@ -6396,9 +6486,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_530.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         500,
                         string::to_string_view({
@@ -6413,8 +6504,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
-                    refS(37, SharedFlag::base_new_bool_ref_758fd(false)).ref_index(),
-                    refS(38, SharedFlag::base_new_bool_ref_758fd(true)).ref_index(),
+                    refS(37, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).ref_index(),
+                    refS(38, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)).ref_index(),
                     module1,
                 )),
                 expected_result: false,
@@ -6430,9 +6521,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_534.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         501,
                         string::to_string_view({
@@ -6447,8 +6539,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
-                    refNullS(38, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(40, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(38, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(40, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )),
                 expected_result: true,
@@ -6464,9 +6556,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_538.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         504,
                         string::to_string_view({
@@ -6487,8 +6580,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes_WasmModule_ptr(
-                    refNullS(38, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(40, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(38, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(40, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                     module2,
                 )),
@@ -6505,9 +6598,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_542.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         504,
                         string::to_string_view({
@@ -6528,8 +6622,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
-                    refNullS(36, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(38, SharedFlag::base_new_bool_ref_758fd(true)),
+                    refNullS(36, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(38, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                     module1,
                 )),
                 expected_result: false,
@@ -6545,9 +6639,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_546.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         505,
                         string::to_string_view({
@@ -6562,8 +6657,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes_WasmModule_ptr(
-                    refNullS(36, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(38, SharedFlag::base_new_bool_ref_758fd(true)),
+                    refNullS(36, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(38, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                     module1,
                     module2,
                 )),
@@ -6580,9 +6675,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_550.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         505,
                         string::to_string_view({
@@ -6596,57 +6692,84 @@ impl WasmSubtypingTest_Subtyping_Test {
         }
         // Abstract types.
         let Gen: Option<unsafe fn(GenericKind, Nullability, u8) -> ValueType> = Some(ValueType::Generic_plain);
-        let kRefAny: ValueType = kWasmAnyRef.AsNonNull().base.to_ValueType();
-        let kRefAnyShared: ValueType =
-            rt::known(Gen)(generic_kind::kAny, kNonNullable, rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)));
-        let kRefEq: ValueType = kWasmEqRef.AsNonNull().base.to_ValueType();
-        let kRefEqShared: ValueType =
-            rt::known(Gen)(generic_kind::kEq, kNonNullable, rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)));
-        let kRefI31Shared: ValueType =
-            rt::known(Gen)(generic_kind::kI31, kNonNullable, rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)));
+        let kRefAny = kWasmAnyRef.AsNonNull().base.to_ValueType();
+        let kRefAnyShared: ValueType = rt::known(Gen)(
+            generic_kind::kAny,
+            kNonNullable,
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
+        );
+        let kRefEq = kWasmEqRef.AsNonNull().base.to_ValueType();
+        let kRefEqShared: ValueType = rt::known(Gen)(
+            generic_kind::kEq,
+            kNonNullable,
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
+        );
+        let kRefI31Shared: ValueType = rt::known(Gen)(
+            generic_kind::kI31,
+            kNonNullable,
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
+        );
         let kRefStructShared: ValueType = rt::known(Gen)(
             generic_kind::kStruct,
             kNonNullable,
-            rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)),
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
         );
         let kRefArrayShared: ValueType = rt::known(Gen)(
             generic_kind::kArray,
             kNonNullable,
-            rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)),
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
         );
         let kRefNoneShared: ValueType = rt::known(Gen)(
             generic_kind::kNone,
             kNonNullable,
-            rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)),
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
         );
-        let kRefFunc: ValueType = kWasmFuncRef.AsNonNull().base.to_ValueType();
+        let kRefFunc = kWasmFuncRef.AsNonNull().base.to_ValueType();
         let kRefFuncShared: ValueType = rt::known(Gen)(
             generic_kind::kFunc,
             kNonNullable,
-            rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)),
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
         );
         let kRefNoFuncShared: ValueType = rt::known(Gen)(
             generic_kind::kNoFunc,
             kNonNullable,
-            rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)),
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
         );
         let kRefNoExternShared: ValueType = rt::known(Gen)(
             generic_kind::kNoExtern,
             kNonNullable,
-            rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)),
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
         );
-        let kRefNullFuncShared: ValueType =
-            rt::known(Gen)(generic_kind::kFunc, kNullable, rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)));
-        let kRefNullEqShared: ValueType =
-            rt::known(Gen)(generic_kind::kEq, kNullable, rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)));
-        let kRefNullExternShared: ValueType =
-            rt::known(Gen)(generic_kind::kExtern, kNullable, rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)));
-        let kRefNullNoneShared: ValueType =
-            rt::known(Gen)(generic_kind::kNone, kNullable, rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)));
-        let kRefNullNoFuncShared: ValueType =
-            rt::known(Gen)(generic_kind::kNoFunc, kNullable, rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)));
-        let kRefNullI31Shared: ValueType =
-            rt::known(Gen)(generic_kind::kI31, kNullable, rt::same_bytes(SharedFlag::base_new_bool_ref_758fd(true)));
+        let kRefNullFuncShared: ValueType = rt::known(Gen)(
+            generic_kind::kFunc,
+            kNullable,
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
+        );
+        let kRefNullEqShared: ValueType = rt::known(Gen)(
+            generic_kind::kEq,
+            kNullable,
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
+        );
+        let kRefNullExternShared: ValueType = rt::known(Gen)(
+            generic_kind::kExtern,
+            kNullable,
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
+        );
+        let kRefNullNoneShared: ValueType = rt::known(Gen)(
+            generic_kind::kNone,
+            kNullable,
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
+        );
+        let kRefNullNoFuncShared: ValueType = rt::known(Gen)(
+            generic_kind::kNoFunc,
+            kNullable,
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
+        );
+        let kRefNullI31Shared: ValueType = rt::known(Gen)(
+            generic_kind::kI31,
+            kNullable,
+            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
@@ -6667,9 +6790,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_554.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         530,
                         string::to_string_view({
@@ -6710,9 +6834,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_558.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         530,
                         string::to_string_view({
@@ -6750,9 +6875,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_562.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         531,
                         string::to_string_view({
@@ -6793,9 +6919,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_566.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         531,
                         string::to_string_view({
@@ -6833,9 +6960,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_570.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         532,
                         string::to_string_view({
@@ -6876,9 +7004,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_574.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         532,
                         string::to_string_view({
@@ -6916,9 +7045,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_578.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         533,
                         string::to_string_view({
@@ -6959,9 +7089,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_582.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         533,
                         string::to_string_view({
@@ -6999,9 +7130,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_586.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         534,
                         string::to_string_view({
@@ -7042,9 +7174,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_590.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         534,
                         string::to_string_view({
@@ -7082,9 +7215,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_594.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         535,
                         string::to_string_view({
@@ -7125,9 +7259,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_598.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         535,
                         string::to_string_view({
@@ -7148,7 +7283,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refS(40, SharedFlag::base_new_bool_ref_758fd(true)),
+                    refS(40, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                     kRefNullEqShared,
                     module1,
                 )),
@@ -7165,9 +7300,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_602.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         536,
                         string::to_string_view({
@@ -7189,7 +7325,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refS(40, SharedFlag::base_new_bool_ref_758fd(true)),
+                        refS(40, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                         kRefNullEqShared,
                         module1,
                         module2,
@@ -7208,9 +7344,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_606.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         536,
                         string::to_string_view({
@@ -7232,7 +7369,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                     kRefNullNoneShared,
-                    refNullS(40, SharedFlag::base_new_bool_ref_758fd(true)),
+                    refNullS(40, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                     module1,
                 )),
                 expected_result: true,
@@ -7248,9 +7385,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_610.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         537,
                         string::to_string_view({
@@ -7273,7 +7411,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
                         kRefNullNoneShared,
-                        refNullS(40, SharedFlag::base_new_bool_ref_758fd(true)),
+                        refNullS(40, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                         module1,
                         module2,
                     ),
@@ -7291,9 +7429,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_614.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         537,
                         string::to_string_view({
@@ -7315,7 +7454,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refS(40, SharedFlag::base_new_bool_ref_758fd(true)),
+                    refS(40, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                     kWasmEqRef.base.to_ValueType(),
                     module1,
                 )),
@@ -7332,9 +7471,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_618.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         538,
                         string::to_string_view({
@@ -7356,7 +7496,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refS(40, SharedFlag::base_new_bool_ref_758fd(true)),
+                        refS(40, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                         kWasmEqRef.base.to_ValueType(),
                         module1,
                         module2,
@@ -7375,9 +7515,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_622.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         538,
                         string::to_string_view({
@@ -7398,7 +7539,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refS(40, SharedFlag::base_new_bool_ref_758fd(true)),
+                    refS(40, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                     kRefNullExternShared,
                     module1,
                 )),
@@ -7415,9 +7556,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_626.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         539,
                         string::to_string_view({
@@ -7439,7 +7581,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refS(40, SharedFlag::base_new_bool_ref_758fd(true)),
+                        refS(40, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                         kRefNullExternShared,
                         module1,
                         module2,
@@ -7458,9 +7600,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_630.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         539,
                         string::to_string_view({
@@ -7482,7 +7625,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refF(41, SharedFlag::base_new_bool_ref_758fd(true)),
+                    refF(41, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                     kRefNullFuncShared,
                     module1,
                 )),
@@ -7499,9 +7642,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_634.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         540,
                         string::to_string_view({
@@ -7523,7 +7667,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refF(41, SharedFlag::base_new_bool_ref_758fd(true)),
+                        refF(41, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                         kRefNullFuncShared,
                         module1,
                         module2,
@@ -7542,9 +7686,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_638.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         540,
                         string::to_string_view({
@@ -7567,7 +7712,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                     kRefNullNoFuncShared,
-                    refNullF(41, SharedFlag::base_new_bool_ref_758fd(true)),
+                    refNullF(41, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                     module1,
                 )),
                 expected_result: true,
@@ -7583,9 +7728,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_642.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         541,
                         string::to_string_view({
@@ -7608,7 +7754,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
                         kRefNullNoFuncShared,
-                        refNullF(41, SharedFlag::base_new_bool_ref_758fd(true)),
+                        refNullF(41, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                         module1,
                         module2,
                     ),
@@ -7626,9 +7772,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_646.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         541,
                         string::to_string_view({
@@ -7651,7 +7798,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                     kRefNullNoFuncShared,
-                    refF(41, SharedFlag::base_new_bool_ref_758fd(true)),
+                    refF(41, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                     module1,
                 )),
                 expected_result: false,
@@ -7667,9 +7814,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_650.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         542,
                         string::to_string_view({
@@ -7692,7 +7840,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
                         kRefNullNoFuncShared,
-                        refF(41, SharedFlag::base_new_bool_ref_758fd(true)),
+                        refF(41, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                         module1,
                         module2,
                     ),
@@ -7710,9 +7858,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_654.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         542,
                         string::to_string_view({
@@ -7734,7 +7883,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refF(41, SharedFlag::base_new_bool_ref_758fd(true)),
+                    refF(41, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                     kWasmSharedAnyRef.base.to_ValueType(),
                     module1,
                 )),
@@ -7751,9 +7900,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_658.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         543,
                         string::to_string_view({
@@ -7775,7 +7925,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refF(41, SharedFlag::base_new_bool_ref_758fd(true)),
+                        refF(41, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                         kWasmSharedAnyRef.base.to_ValueType(),
                         module1,
                         module2,
@@ -7794,9 +7944,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_662.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         543,
                         string::to_string_view({
@@ -7818,7 +7969,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refF(41, SharedFlag::base_new_bool_ref_758fd(true)),
+                    refF(41, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                     kWasmFuncRef.base.to_ValueType(),
                     module1,
                 )),
@@ -7835,9 +7986,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_666.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         544,
                         string::to_string_view({
@@ -7859,7 +8011,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refF(41, SharedFlag::base_new_bool_ref_758fd(true)),
+                        refF(41, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)),
                         kWasmFuncRef.base.to_ValueType(),
                         module1,
                         module2,
@@ -7878,9 +8030,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_670.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         544,
                         string::to_string_view({
@@ -7901,7 +8054,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     kRefStructShared,
                     module1,
                 )),
@@ -7918,9 +8071,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_674.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         545,
                         string::to_string_view({
@@ -7942,7 +8096,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refS(0, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         kRefStructShared,
                         module1,
                         module2,
@@ -7961,9 +8115,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_678.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         545,
                         string::to_string_view({
@@ -7984,7 +8139,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refA(2, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     kRefArrayShared,
                     module1,
                 )),
@@ -8001,9 +8156,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_682.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         546,
                         string::to_string_view({
@@ -8025,7 +8181,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refA(2, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         kRefArrayShared,
                         module1,
                         module2,
@@ -8044,9 +8200,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_686.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         546,
                         string::to_string_view({
@@ -8067,7 +8224,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-                    refF(10, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refF(10, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     kRefFuncShared,
                     module1,
                 )),
@@ -8084,9 +8241,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_690.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         547,
                         string::to_string_view({
@@ -8108,7 +8266,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
-                        refF(10, SharedFlag::base_new_bool_ref_758fd(false)),
+                        refF(10, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                         kRefFuncShared,
                         module1,
                         module2,
@@ -8127,9 +8285,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_694.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         547,
                         string::to_string_view({
@@ -8281,7 +8440,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 );
             }
             let _gtest_trace_568 = rt::guard(gtest_trace_568);
-            let inexact_type: ValueType = type_.AsExact(kAnySubtype);
+            let inexact_type = type_.AsExact(kAnySubtype);
             if kWasmStringViewIter.base.op_eq(type_)
                 || kWasmStringViewWtf8.base.op_eq(type_)
                 || kWasmStringViewWtf16.base.op_eq(type_)
@@ -8342,8 +8501,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             } else if kWasmFuncRef.base.op_eq(type_)
                 || kWasmNullFuncRef.base.op_eq(type_)
-                || inexact_type.op_eq(refF(11, SharedFlag::base_new_bool_ref_758fd(false)))
-                || inexact_type.op_eq(refNullF(11, SharedFlag::base_new_bool_ref_758fd(false)))
+                || inexact_type.op_eq(refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)))
+                || inexact_type.op_eq(refNullF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)))
                 || kWasmExternRef.base.op_eq(type_)
                 || kWasmNullExternRef.base.op_eq(type_)
                 || kWasmRefNullExternString.base.op_eq(type_)
@@ -8353,8 +8512,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 || kWasmNullExnRef.base.op_eq(type_)
                 || kWasmWaitqueueRef.base.op_eq(type_)
                 || kWasmNullWaitqueueRef.base.op_eq(type_)
-                || inexact_type.op_eq(refNullC(44, SharedFlag::base_new_bool_ref_758fd(false)))
-                || inexact_type.op_eq(refC(44, SharedFlag::base_new_bool_ref_758fd(false)))
+                || inexact_type.op_eq(refNullC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)))
+                || inexact_type.op_eq(refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)))
             {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -8532,12 +8691,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Union(refF(11), refF(11).AsExact(), module1).type".as_ptr(),
                 c"refF(11)".as_ptr(),
                 &Union(
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
                     module1,
                 )
                 .type_,
-                &refF(11, SharedFlag::base_new_bool_ref_758fd(false)),
+                &refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
             );
             let _gtest_ar_59 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8564,12 +8723,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refF(11), refF(11).AsExact(), module1).type".as_ptr(),
                 c"refF(11).AsExact()".as_ptr(),
                 &Intersection(
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
                     module1,
                 )
                 .type_,
-                &refF(11, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                &refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
             );
             let _gtest_ar_60 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8596,12 +8755,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Union(refNullS(0), refNullS(0).AsExact(), module1).type".as_ptr(),
                 c"refNullS(0)".as_ptr(),
                 &Union(
-                    refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                    refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
                     module1,
                 )
                 .type_,
-                &refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)),
+                &refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
             );
             let _gtest_ar_61 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8628,12 +8787,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refNullS(0), refNullS(0).AsExact(), module1).type".as_ptr(),
                 c"refNullS(0).AsExact()".as_ptr(),
                 &Intersection(
-                    refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                    refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
                     module1,
                 )
                 .type_,
-                &refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                &refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
             );
             let _gtest_ar_62 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8661,11 +8820,11 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"refNullF(11).AsExact()".as_ptr(),
                 &Union(
                     kWasmNullFuncRef.base.to_ValueType(),
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
                     module1,
                 )
                 .type_,
-                &refNullF(11, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                &refNullF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
             );
             let _gtest_ar_63 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8693,7 +8852,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"kWasmBottom".as_ptr(),
                 &Intersection(
                     kWasmNullFuncRef.base.to_ValueType(),
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
                     module1,
                 )
                 .type_,
@@ -8724,12 +8883,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Union(refF(11).AsExact(), refNullF(11).AsExact(), module1).type".as_ptr(),
                 c"refNullF(11).AsExact()".as_ptr(),
                 &Union(
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
-                    refNullF(11, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
+                    refNullF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
                     module1,
                 )
                 .type_,
-                &refNullF(11, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                &refNullF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
             );
             let _gtest_ar_65 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8756,12 +8915,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refF(11).AsExact(), refNullF(11).AsExact(), module1).type".as_ptr(),
                 c"refF(11).AsExact()".as_ptr(),
                 &Intersection(
-                    refF(11, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
-                    refNullF(11, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                    refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
+                    refNullF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
                     module1,
                 )
                 .type_,
-                &refF(11, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                &refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
             );
             let _gtest_ar_66 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11201,9 +11360,9 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
-        let struct_type = refS(0, SharedFlag::base_new_bool_ref_758fd(false));
-        let array_type = refA(2, SharedFlag::base_new_bool_ref_758fd(false));
-        let function_type = refF(11, SharedFlag::base_new_bool_ref_758fd(false));
+        let struct_type = refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
+        let array_type = refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
+        let function_type = refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_ValueType_IndependentHeapType(
@@ -12993,12 +13152,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Union(refNullS(4), refS(1), module1).type".as_ptr(),
                 c"refNullS(1)".as_ptr(),
                 &Union(
-                    refNullS(4, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refS(1, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(4, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
-                &refNullS(1, SharedFlag::base_new_bool_ref_758fd(false)),
+                &refNullS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
             );
             let _gtest_ar_220 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13025,12 +13184,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refNullS(4), refS(1), module1).type".as_ptr(),
                 c"refS(4)".as_ptr(),
                 &Intersection(
-                    refNullS(4, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refS(1, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(4, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
-                &refS(4, SharedFlag::base_new_bool_ref_758fd(false)),
+                &refS(4, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
             );
             let _gtest_ar_221 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13057,12 +13216,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refNullS(1), refNullS(4), module1).type".as_ptr(),
                 c"refNullS(4)".as_ptr(),
                 &Intersection(
-                    refNullS(1, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullS(4, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refNullS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullS(4, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
-                &refNullS(4, SharedFlag::base_new_bool_ref_758fd(false)),
+                &refNullS(4, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
             );
             let _gtest_ar_222 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13089,12 +13248,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refS(0), refS(1), module1).type".as_ptr(),
                 c"refS(1)".as_ptr(),
                 &Intersection(
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refS(1, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
-                &refS(1, SharedFlag::base_new_bool_ref_758fd(false)),
+                &refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
             );
             let _gtest_ar_223 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13121,8 +13280,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refS(0).AsExact(), refS(1), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
                 &Intersection(
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
-                    refS(1, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
+                    refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
@@ -13153,12 +13312,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refS(0), refS(1).AsExact(), module1).type".as_ptr(),
                 c"refS(1).AsExact()".as_ptr(),
                 &Intersection(
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refS(1, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
                     module1,
                 )
                 .type_,
-                &refS(1, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                &refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
             );
             let _gtest_ar_225 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13185,8 +13344,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refS(0).AsExact(), refS(1).AsExact(), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
                 &Intersection(
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
-                    refS(1, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
+                    refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
                     module1,
                 )
                 .type_,
@@ -13217,12 +13376,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Union(refS(4), refS(31), module1).type".as_ptr(),
                 c"refS(1)".as_ptr(),
                 &Union(
-                    refS(4, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refS(31, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refS(4, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refS(31, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
-                &refS(1, SharedFlag::base_new_bool_ref_758fd(false)),
+                &refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
             );
             let _gtest_ar_227 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13249,8 +13408,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refS(4), refS(31), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
                 &Intersection(
-                    refS(4, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refS(31, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refS(4, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refS(31, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
@@ -13281,8 +13440,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Union(refA(6), refNullA(2), module1).type".as_ptr(),
                 c"kWasmArrayRef".as_ptr(),
                 &Union(
-                    refA(6, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullA(2, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refA(6, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
@@ -13313,8 +13472,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refA(6), refNullA(2), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
                 &Intersection(
-                    refA(6, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullA(2, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refA(6, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
@@ -13345,8 +13504,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Union(refS(0), refS(17), module1).type".as_ptr(),
                 c"kWasmStructRef.AsNonNull()".as_ptr(),
                 &Union(
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refS(17, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refS(17, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
@@ -13377,8 +13536,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refS(0), refS(17), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
                 &Intersection(
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refS(17, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refS(17, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
@@ -13409,8 +13568,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Union(refF(10), refNullF(11), module1).type".as_ptr(),
                 c"kWasmFuncRef".as_ptr(),
                 &Union(
-                    refF(10, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullF(11, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refF(10, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
@@ -13441,8 +13600,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Intersection(refF(10), refNullF(11), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
                 &Intersection(
-                    refF(10, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refNullF(11, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refF(10, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refNullF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
@@ -13467,8 +13626,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             }
         }
         // Shared types
-        let struct_shared = refS(40, SharedFlag::base_new_bool_ref_758fd(true));
-        let function_shared = refF(41, SharedFlag::base_new_bool_ref_758fd(true));
+        let struct_shared = refS(40, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true));
+        let function_shared = refF(41, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_ValueType_ValueType(
@@ -14134,9 +14293,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1335.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         851,
                         string::to_string_view({
@@ -14170,9 +14330,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1339.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         852,
                         string::to_string_view({
@@ -14221,7 +14382,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_1344, string);
-                EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_a67b9(
+                EqHelper::Compare_string_ref::<7>(
                     &raw mut gtest_ar,
                     c"kWasmI31Ref.name()".as_ptr(),
                     c"\"i31ref\"".as_ptr(),
@@ -14266,9 +14427,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1350.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         855,
                         string::to_string_view({
@@ -14302,9 +14464,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1354.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         857,
                         string::to_string_view({
@@ -14338,9 +14501,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1358.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         858,
                         string::to_string_view({
@@ -14389,7 +14553,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_1363, string);
-                EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_1cbb8(
+                EqHelper::Compare_string_ref::<10>(
                     &raw mut gtest_ar,
                     c"kWasmRefI31.name()".as_ptr(),
                     c"\"(ref i31)\"".as_ptr(),
@@ -14434,9 +14598,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1369.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         861,
                         string::to_string_view({
@@ -14470,9 +14635,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1373.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         863,
                         string::to_string_view({
@@ -14506,9 +14672,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1377.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         864,
                         string::to_string_view({
@@ -14557,7 +14724,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_1382, string);
-                EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_4bd5d(
+                EqHelper::Compare_string_ref::<6>(
                     &raw mut gtest_ar,
                     c"kWasmEqRef.name()".as_ptr(),
                     c"\"eqref\"".as_ptr(),
@@ -14602,9 +14769,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1388.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         868,
                         string::to_string_view({
@@ -14638,9 +14806,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1392.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         869,
                         string::to_string_view({
@@ -14689,7 +14858,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_1397, string);
-                EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_a67b9(
+                EqHelper::Compare_string_ref::<7>(
                     &raw mut gtest_ar,
                     c"kWasmAnyRef.name()".as_ptr(),
                     c"\"anyref\"".as_ptr(),
@@ -14734,9 +14903,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1403.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         873,
                         string::to_string_view({
@@ -14770,9 +14940,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1407.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         874,
                         string::to_string_view({
@@ -14821,7 +14992,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_1412, string);
-                EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_19b00(
+                EqHelper::Compare_string_ref::<8>(
                     &raw mut gtest_ar,
                     c"kWasmNullRef.name()".as_ptr(),
                     c"\"nullref\"".as_ptr(),
@@ -14920,9 +15091,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1424.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         880,
                         string::to_string_view({
@@ -14956,9 +15128,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1428.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         881,
                         string::to_string_view({
@@ -14992,9 +15165,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1432.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         882,
                         string::to_string_view({
@@ -15067,13 +15241,13 @@ impl WasmSubtypingTest_Subtyping_Test {
             }
         }
         // Finer-grained union/intersection cases with can_be_i31:
-        let struct_or_i31: ValueType = refS(0, SharedFlag::base_new_bool_ref_758fd(false)).AsCanBeI31(true);
-        let array_or_i31: ValueType = refA(2, SharedFlag::base_new_bool_ref_758fd(false)).AsCanBeI31(true);
+        let struct_or_i31 = refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsCanBeI31(true);
+        let array_or_i31 = refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsCanBeI31(true);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_1440, string);
-                EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_e73d8(
+                EqHelper::Compare_string_ref::<12>(
                     &raw mut gtest_ar,
                     c"struct_or_i31.name()".as_ptr(),
                     c"\"(ref 0)|i31\"".as_ptr(),
@@ -15108,8 +15282,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 &raw mut gtest_ar,
                 c"Union(refS(0), kWasmRefI31, module1).type".as_ptr(),
                 c"struct_or_i31".as_ptr(),
-                &Union(refS(0, SharedFlag::base_new_bool_ref_758fd(false)), kWasmRefI31.base.to_ValueType(), module1)
-                    .type_,
+                &Union(
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    kWasmRefI31.base.to_ValueType(),
+                    module1,
+                )
+                .type_,
                 &raw const struct_or_i31,
             );
             let _gtest_ar_274 = rt::guard(&raw mut gtest_ar);
@@ -15137,12 +15315,12 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Union(refS(0).AsExact(), kWasmRefI31, module1).type".as_ptr(),
                 c"refS(0).AsExact().AsCanBeI31()".as_ptr(),
                 &Union(
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact),
                     kWasmRefI31.base.to_ValueType(),
                     module1,
                 )
                 .type_,
-                &refS(0, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact).AsCanBeI31(true),
+                &refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact).AsCanBeI31(true),
             );
             let _gtest_ar_275 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -15163,12 +15341,12 @@ impl WasmSubtypingTest_Subtyping_Test {
             }
         }
         // Union of struct and array is eq WITHOUT i31:
-        let eq_no_i31: ValueType = kWasmEqRef.AsNonNull().AsNonI31().base.to_ValueType();
+        let eq_no_i31 = kWasmEqRef.AsNonNull().AsNonI31().base.to_ValueType();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_1450, string);
-                EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_b87ef(
+                EqHelper::Compare_string_ref::<15>(
                     &raw mut gtest_ar,
                     c"eq_no_i31.name()".as_ptr(),
                     c"\"(ref eq)∖i31\"".as_ptr(),
@@ -15204,8 +15382,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 c"Union(refS(0), refA(2), module1).type".as_ptr(),
                 c"eq_no_i31".as_ptr(),
                 &Union(
-                    refS(0, SharedFlag::base_new_bool_ref_758fd(false)),
-                    refA(2, SharedFlag::base_new_bool_ref_758fd(false)),
+                    refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                    refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
                     module1,
                 )
                 .type_,
@@ -15245,9 +15423,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1459.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         897,
                         string::to_string_view({
@@ -15285,9 +15464,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1463.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         899,
                         string::to_string_view({
@@ -15406,9 +15586,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1476.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         906,
                         string::to_string_view({
@@ -15447,9 +15628,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1480.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         909,
                         string::to_string_view({
@@ -15462,10 +15644,10 @@ impl WasmSubtypingTest_Subtyping_Test {
             }
         }
         // Subtyping and intersection with struct hierarchy ($1 <: $0):
-        let s0 = refS(0, SharedFlag::base_new_bool_ref_758fd(false));
-        let s1 = refS(1, SharedFlag::base_new_bool_ref_758fd(false));
-        let s0_i31: ValueType = s0.AsCanBeI31(true);
-        let s1_i31: ValueType = s1.AsCanBeI31(true);
+        let s0 = refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
+        let s1 = refS(1, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
+        let s0_i31 = s0.AsCanBeI31(true);
+        let s1_i31 = s1.AsCanBeI31(true);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
@@ -15484,9 +15666,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1484.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         916,
                         string::to_string_view({
@@ -15522,9 +15705,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1488.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         916,
                         string::to_string_view({
@@ -15562,9 +15746,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1492.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         917,
                         string::to_string_view({
@@ -15605,9 +15790,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1496.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         917,
                         string::to_string_view({
@@ -15643,9 +15829,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1500.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         918,
                         string::to_string_view({
@@ -15681,9 +15868,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1504.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         918,
                         string::to_string_view({
@@ -15719,9 +15907,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1508.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         919,
                         string::to_string_view({
@@ -15757,9 +15946,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1512.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         919,
                         string::to_string_view({
@@ -15795,9 +15985,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1516.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         920,
                         string::to_string_view({
@@ -15833,9 +16024,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1520.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         920,
                         string::to_string_view({
@@ -15873,9 +16065,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                     AssertHelper::ctor_string_view(
                         t_1524.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         922,
                         string::to_string_view({
@@ -15951,42 +16144,48 @@ impl WasmSubtypingTest_Subtyping_Test {
         // commutativity).
         let mut test_types = vector_ValueType::new();
         let _test_types = rt::guard(&raw mut test_types);
-        vector_ValueType::reserve(&raw mut test_types, size_of::<[i8; 7]>() + size_of::<[i8; 35]>() + 20);
-        vector_ValueType::insert_const_ValueType_ptr_0(
+        vector_ValueType::__Cr_reserve_usize_4df19(
             &raw mut test_types,
-            __wrap_iter_const_ValueType_ptr::new_ValueType_ptr_0(vector_ValueType::end(&raw mut test_types)),
-            begin_const_ValueType_7(WasmSubtypingTest_Subtyping_Test_TestBody_numeric_types.p()),
-            end_const_ValueType_7(WasmSubtypingTest_Subtyping_Test_TestBody_numeric_types.p()),
+            size_of::<[i8; 7]>() + size_of::<[i8; 35]>() + 20,
         );
-        vector_ValueType::insert_const_ValueType_ptr_0(
+        vector_ValueType::__Cr_insert_T_T_T_539_8ec91(
             &raw mut test_types,
-            __wrap_iter_const_ValueType_ptr::new_ValueType_ptr_0(vector_ValueType::end(&raw mut test_types)),
-            begin_const_ValueType_35(WasmSubtypingTest_Subtyping_Test_TestBody_ref_types.p()),
-            end_const_ValueType_35(WasmSubtypingTest_Subtyping_Test_TestBody_ref_types.p()),
+            __wrap_iter::<*const ValueType>::new_T_56(vector_ValueType::end(&raw mut test_types)),
+            __Cr_begin_T_23_2e67b::<ValueType, 7>(WasmSubtypingTest_Subtyping_Test_TestBody_numeric_types.p()),
+            __Cr_end_T_28_45b61::<ValueType, 7>(WasmSubtypingTest_Subtyping_Test_TestBody_numeric_types.p()),
         );
-        vector_ValueType::__Cr_push_back_ValueType_ref_ed90f(&raw mut test_types, &mut kWasmBottom.base.to_ValueType());
-        vector_ValueType::__Cr_push_back_ValueType_ref_ed90f(&raw mut test_types, &mut kWasmTop.base.to_ValueType());
+        vector_ValueType::__Cr_insert_T_T_T_539_8ec91(
+            &raw mut test_types,
+            __wrap_iter::<*const ValueType>::new_T_56(vector_ValueType::end(&raw mut test_types)),
+            __Cr_begin_T_23_2e67b::<ValueType, 35>(WasmSubtypingTest_Subtyping_Test_TestBody_ref_types.p()),
+            __Cr_end_T_28_45b61::<ValueType, 35>(WasmSubtypingTest_Subtyping_Test_TestBody_ref_types.p()),
+        );
+        vector_ValueType::__Cr_push_back_T_780bf(&raw mut test_types, kWasmBottom.base.to_ValueType());
+        vector_ValueType::__Cr_push_back_T_780bf(&raw mut test_types, kWasmTop.base.to_ValueType());
         {
             rt::local!(t_1532, [ValueType; 14]);
-            *(t_1532 as *mut ValueType) = refNullS(0, SharedFlag::base_new_bool_ref_758fd(false));
-            *(t_1532 as *mut ValueType).add(1) = refS(0, SharedFlag::base_new_bool_ref_758fd(false));
+            *(t_1532 as *mut ValueType) = refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
+            *(t_1532 as *mut ValueType).add(1) = refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
             *(t_1532 as *mut ValueType).add(2) =
-                refNullS(0, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact);
-            *(t_1532 as *mut ValueType).add(3) = refS(0, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact);
-            *(t_1532 as *mut ValueType).add(4) = refNullA(2, SharedFlag::base_new_bool_ref_758fd(false));
-            *(t_1532 as *mut ValueType).add(5) = refA(2, SharedFlag::base_new_bool_ref_758fd(false));
+                refNullS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact);
+            *(t_1532 as *mut ValueType).add(3) =
+                refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact);
+            *(t_1532 as *mut ValueType).add(4) =
+                refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
+            *(t_1532 as *mut ValueType).add(5) = refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
             *(t_1532 as *mut ValueType).add(6) =
-                refNullA(2, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact);
-            *(t_1532 as *mut ValueType).add(7) = refA(2, SharedFlag::base_new_bool_ref_758fd(false)).AsExact(kExact);
+                refNullA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact);
+            *(t_1532 as *mut ValueType).add(7) =
+                refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)).AsExact(kExact);
             *(t_1532 as *mut ValueType).add(8) = kWasmStructRef.base.to_ValueType();
             *(t_1532 as *mut ValueType).add(9) = kWasmStructRef.AsNonNull().base.to_ValueType();
             *(t_1532 as *mut ValueType).add(10) = kWasmArrayRef.base.to_ValueType();
             *(t_1532 as *mut ValueType).add(11) = kWasmArrayRef.AsNonNull().base.to_ValueType();
             *(t_1532 as *mut ValueType).add(12) = kWasmStringRef.base.to_ValueType();
             *(t_1532 as *mut ValueType).add(13) = kWasmRefString.base.to_ValueType();
-            let range_15 = initializer_list_ValueType { __begin_: t_1532 as *const ValueType, __size_: 14 };
+            let range_15 = initializer_list::<ValueType> { __begin_: t_1532 as *const ValueType, __size_: 14 };
             for base in rt::values(range_15.begin(), range_15.end()) {
-                vector_ValueType::__Cr_push_back_ValueType_ref_ed90f(&raw mut test_types, &mut base.AsCanBeI31(true));
+                vector_ValueType::__Cr_push_back_T_780bf(&raw mut test_types, base.AsCanBeI31(true));
             }
         }
         {
@@ -15995,9 +16194,9 @@ impl WasmSubtypingTest_Subtyping_Test {
             *(&raw mut t_1533 as *mut ValueType).add(1) = kWasmEqRef.AsNonNull().base.to_ValueType();
             *(&raw mut t_1533 as *mut ValueType).add(2) = kWasmAnyRef.base.to_ValueType();
             *(&raw mut t_1533 as *mut ValueType).add(3) = kWasmAnyRef.AsNonNull().base.to_ValueType();
-            let range_16 = initializer_list_ValueType { __begin_: &raw mut t_1533 as *const ValueType, __size_: 4 };
+            let range_16 = initializer_list::<ValueType> { __begin_: &raw mut t_1533 as *const ValueType, __size_: 4 };
             for base in rt::values(range_16.begin(), range_16.end()) {
-                vector_ValueType::__Cr_push_back_ValueType_ref_ed90f(&raw mut test_types, &mut base.AsNonI31());
+                vector_ValueType::__Cr_push_back_T_780bf(&raw mut test_types, base.AsNonI31());
             }
         }
         for type_a in rt::values(
@@ -16226,9 +16425,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                                 AssertHelper::ctor_string_view(
                                     t_1558.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                         __size_: 47,
+                                        _of: std::marker::PhantomData,
                                     },
                                     967,
                                     string::to_string_view({
@@ -16267,9 +16467,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                             AssertHelper::ctor_string_view(
                                 t_1562.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                     __size_: 47,
+                                    _of: std::marker::PhantomData,
                                 },
                                 972,
                                 string::to_string_view({
@@ -16305,9 +16506,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                             AssertHelper::ctor_string_view(
                                 t_1566.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                     __size_: 47,
+                                    _of: std::marker::PhantomData,
                                 },
                                 973,
                                 string::to_string_view({
@@ -16346,9 +16548,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                             AssertHelper::ctor_string_view(
                                 t_1570.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                     __size_: 47,
+                                    _of: std::marker::PhantomData,
                                 },
                                 977,
                                 string::to_string_view({
@@ -16385,9 +16588,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                             AssertHelper::ctor_string_view(
                                 t_1574.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                     __size_: 47,
+                                    _of: std::marker::PhantomData,
                                 },
                                 978,
                                 string::to_string_view({
@@ -16641,9 +16845,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                                     AssertHelper::ctor_string_view(
                                         t_1601.p(),
                                         TestPartResult::kNonFatalFailure,
-                                        string_view {
+                                        basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                             __size_: 47,
+                                            _of: std::marker::PhantomData,
                                         },
                                         1011,
                                         string::to_string_view({
@@ -16686,9 +16891,10 @@ impl WasmSubtypingTest_Subtyping_Test {
                                     AssertHelper::ctor_string_view(
                                         t_1605.p(),
                                         TestPartResult::kNonFatalFailure,
-                                        string_view {
+                                        basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                                             __size_: 47,
+                                            _of: std::marker::PhantomData,
                                         },
                                         1019,
                                         string::to_string_view({
@@ -16728,7 +16934,7 @@ pub unsafe fn start_WasmSubtypingTest_Subtyping_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_936b);
-        string::ctor_0(t_1.p(), c"WasmSubtypingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmSubtypingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Subtyping".as_ptr(),
@@ -16741,7 +16947,7 @@ pub unsafe fn start_WasmSubtypingTest_Subtyping_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -16750,16 +16956,19 @@ pub unsafe fn start_WasmSubtypingTest_Subtyping_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmSubtypingTest(),
-            SuiteApiResolver_WasmSubtypingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmSubtypingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                 107,
             ),
-            SuiteApiResolver_WasmSubtypingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmSubtypingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                 107,
             ),
             unique_ptr_936b::release({
-                *t_4.p() = make_unique_826d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmSubtypingTest_Subtyping_Test>>(TestFactoryImpl::<
+                    WasmSubtypingTest_Subtyping_Test,
+                >::internal_new_5ac9b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

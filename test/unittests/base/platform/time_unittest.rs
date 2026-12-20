@@ -8,23 +8,19 @@ use crate::lib::__compare::ordering::{
     _CmpUnspecifiedParam, __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4,
     __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143,
 };
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::platform::elapsed_timer::ElapsedTimer;
-use crate::src::base::platform::platform::OS;
-use crate::src::base::platform::time::{
-    ThreadTicks, Time, TimeBase_Time, TimeDelta, TimeTicks, op_add, op_add_TimeTicks_ref,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_a1be_712_0a1be, __Cr_unique_ptr_ff42_cff42, make_unique_0a72, make_unique_10cf, make_unique_2963,
-    make_unique_3047, make_unique_6b37, make_unique_6e93, make_unique_7593, make_unique_910e, make_unique_9516,
-    make_unique_TestFactoryImpl_Time_Max_Test_0, make_unique_cdfa, make_unique_db6b, make_unique_e398,
-    make_unique_fce6, make_unique_fd1d, unique_ptr_09aa, unique_ptr_1552, unique_ptr_1d01, unique_ptr_2665,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_ff42_cff42, make_unique_T_712, unique_ptr_09aa, unique_ptr_1552, unique_ptr_1d01, unique_ptr_2665,
     unique_ptr_3400, unique_ptr_3a9a, unique_ptr_64b7, unique_ptr_8024, unique_ptr_TestFactoryImpl_Time_JsTime_Test,
     unique_ptr_TestFactoryImpl_Time_Max_Test, unique_ptr_b033, unique_ptr_b425, unique_ptr_cc6b, unique_ptr_e6a2,
     unique_ptr_f0e2,
 };
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string::string;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::platform::elapsed_timer::ElapsedTimer;
+use crate::src::base::platform::platform::OS;
+use crate::src::base::platform::time::{ThreadTicks, Time, TimeBase, TimeDelta, TimeTicks, op_add, op_add_TimeTicks_ref};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperGE_TimeDelta_TimeDelta, CmpHelperGE_TimeTicks_TimeTicks, CmpHelperGE_isize_i32,
     CmpHelperGT_ThreadTicks_ThreadTicks, CmpHelperGT_TimeDelta_TimeDelta, CmpHelperGT_Time_Time, CmpHelperGT_isize_i32,
@@ -40,7 +36,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -155,7 +151,7 @@ pub unsafe fn start_TimeDelta_ZeroMinMax_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2665);
-        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ZeroMinMax".as_ptr(),
@@ -168,7 +164,7 @@ pub unsafe fn start_TimeDelta_ZeroMinMax_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -177,16 +173,19 @@ pub unsafe fn start_TimeDelta_ZeroMinMax_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 27,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 27,
             ),
             unique_ptr_2665::release({
-                *t_4.p() = make_unique_0a72();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TimeDelta_ZeroMinMax_Test>>(TestFactoryImpl::<
+                    TimeDelta_ZeroMinMax_Test,
+                >::internal_new_00592(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -469,7 +468,7 @@ pub unsafe fn start_TimeDelta_MaxConversions_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a9a);
-        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaxConversions".as_ptr(),
@@ -482,7 +481,7 @@ pub unsafe fn start_TimeDelta_MaxConversions_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -491,16 +490,19 @@ pub unsafe fn start_TimeDelta_MaxConversions_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 44,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 44,
             ),
             unique_ptr_3a9a::release({
-                *t_4.p() = make_unique_9516();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TimeDelta_MaxConversions_Test>>(TestFactoryImpl::<
+                    TimeDelta_MaxConversions_Test,
+                >::internal_new_93a51(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -891,7 +893,7 @@ pub unsafe fn start_TimeDelta_NumericOperators_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f0e2);
-        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumericOperators".as_ptr(),
@@ -904,7 +906,7 @@ pub unsafe fn start_TimeDelta_NumericOperators_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -913,16 +915,19 @@ pub unsafe fn start_TimeDelta_NumericOperators_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 95,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 95,
             ),
             unique_ptr_f0e2::release({
-                *t_4.p() = make_unique_910e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TimeDelta_NumericOperators_Test>>(TestFactoryImpl::<
+                    TimeDelta_NumericOperators_Test,
+                >::internal_new_0b9ac(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -973,8 +978,8 @@ impl TimeDelta_DISABLED_Overflows_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Some sanity checks. static_assert's used were possible to verify constexpr
         // evaluation at the same time.
-        let large_delta: TimeDelta = TimeDelta::Max().op_sub(TimeDelta::FromMilliseconds(1));
-        let large_negative: TimeDelta = large_delta.op_neg();
+        let large_delta = TimeDelta::Max().op_sub(TimeDelta::FromMilliseconds(1));
+        let large_negative = large_delta.op_neg();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGT_TimeDelta_TimeDelta(
@@ -1018,9 +1023,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         138,
                         string::to_string_view({
@@ -1054,9 +1060,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         139,
                         string::to_string_view({
@@ -1091,9 +1098,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         143,
                         string::to_string_view({
@@ -1127,9 +1135,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         144,
                         string::to_string_view({
@@ -1163,9 +1172,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         145,
                         string::to_string_view({
@@ -1199,9 +1209,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         146,
                         string::to_string_view({
@@ -1235,9 +1246,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         147,
                         string::to_string_view({
@@ -1271,9 +1283,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         148,
                         string::to_string_view({
@@ -1310,9 +1323,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         153,
                         string::to_string_view({
@@ -1348,9 +1362,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         156,
                         string::to_string_view({
@@ -1386,9 +1401,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         160,
                         string::to_string_view({
@@ -1424,9 +1440,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         163,
                         string::to_string_view({
@@ -1462,9 +1479,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         167,
                         string::to_string_view({
@@ -1499,9 +1517,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_61.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         170,
                         string::to_string_view({
@@ -1536,9 +1555,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_67.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         171,
                         string::to_string_view({
@@ -1558,7 +1578,9 @@ impl TimeDelta_DISABLED_Overflows_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Time::Now().base.op_add(large_delta).base.IsMax()),
+                assertion_result: AssertionResult::new_bool_0(
+                    Time::Now().base.time_internal_op_add_TimeDelta_const_a10ed(large_delta).base.IsMax(),
+                ),
                 expected_result: true,
             };
             let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
@@ -1572,9 +1594,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_71.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         172,
                         string::to_string_view({
@@ -1594,7 +1617,9 @@ impl TimeDelta_DISABLED_Overflows_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TimeTicks::Now().base.op_add(large_delta).base.IsMax()),
+                assertion_result: AssertionResult::new_bool_0(
+                    TimeTicks::Now().base.time_internal_op_add_TimeDelta_const_e8bf3(large_delta).base.IsMax(),
+                ),
                 expected_result: true,
             };
             let _gtest_are__17 = rt::guard(&raw mut gtest_are_);
@@ -1608,9 +1633,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                     AssertHelper::ctor_string_view(
                         t_75.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         173,
                         string::to_string_view({
@@ -1636,7 +1662,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                 c"kOneSecond".as_ptr(),
                 c"(time_now + kOneSecond) - time_now".as_ptr(),
                 &raw const kOneSecond,
-                &time_now.base.op_add(kOneSecond).base.op_sub(time_now),
+                &time_now.base.time_internal_op_add_TimeDelta_const_a10ed(kOneSecond).base.op_sub(time_now),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1663,7 +1689,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                 c"-kOneSecond".as_ptr(),
                 c"(time_now - kOneSecond) - time_now".as_ptr(),
                 &kOneSecond.op_neg(),
-                &time_now.base.op_sub_TimeDelta(kOneSecond).base.op_sub(time_now),
+                &time_now.base.time_internal_op_sub_TimeDelta_const_ee9ac(kOneSecond).base.op_sub(time_now),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1691,7 +1717,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                 c"-kOneSecond".as_ptr(),
                 c"(ticks_now - kOneSecond) - ticks_now".as_ptr(),
                 &kOneSecond.op_neg(),
-                &ticks_now.base.op_sub(kOneSecond).base.op_sub_TimeTicks(ticks_now),
+                &ticks_now.base.time_internal_op_sub_TimeDelta_const_5745c(kOneSecond).base.op_sub_TimeTicks(ticks_now),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1718,7 +1744,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                 c"kOneSecond".as_ptr(),
                 c"(ticks_now + kOneSecond) - ticks_now".as_ptr(),
                 &raw const kOneSecond,
-                &ticks_now.base.op_add(kOneSecond).base.op_sub_TimeTicks(ticks_now),
+                &ticks_now.base.time_internal_op_add_TimeDelta_const_e8bf3(kOneSecond).base.op_sub_TimeTicks(ticks_now),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1755,7 +1781,7 @@ pub unsafe fn start_TimeDelta_DISABLED_Overflows_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e6a2);
-        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DISABLED_Overflows".as_ptr(),
@@ -1768,7 +1794,7 @@ pub unsafe fn start_TimeDelta_DISABLED_Overflows_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1777,16 +1803,19 @@ pub unsafe fn start_TimeDelta_DISABLED_Overflows_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 127,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 127,
             ),
             unique_ptr_e6a2::release({
-                *t_4.p() = make_unique_fce6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TimeDelta_DISABLED_Overflows_Test>>(TestFactoryImpl::<
+                    TimeDelta_DISABLED_Overflows_Test,
+                >::internal_new_af65d(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2202,7 +2231,7 @@ pub unsafe fn start_TimeDelta_FromAndIn_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d01);
-        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FromAndIn".as_ptr(),
@@ -2215,7 +2244,7 @@ pub unsafe fn start_TimeDelta_FromAndIn_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2224,16 +2253,19 @@ pub unsafe fn start_TimeDelta_FromAndIn_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 184,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 184,
             ),
             unique_ptr_1d01::release({
-                *t_4.p() = make_unique_3047();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TimeDelta_FromAndIn_Test>>(TestFactoryImpl::<
+                    TimeDelta_FromAndIn_Test,
+                >::internal_new_cbb46(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2280,7 +2312,7 @@ pub static Time_Max_Test_VTABLE: rt::Const<(rt::VTable<Time_Max_Test_vtable>,)> 
 
 impl Time_Max_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let max = TimeBase_Time::Max();
+        let max = TimeBase::<Time>::Max();
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(max.base.IsMax()),
@@ -2297,9 +2329,10 @@ impl Time_Max_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         215,
                         string::to_string_view({
@@ -2324,7 +2357,7 @@ impl Time_Max_Test {
                 c"max".as_ptr(),
                 c"Time::Max()".as_ptr(),
                 &raw const max,
-                &TimeBase_Time::Max(),
+                &TimeBase::<Time>::Max(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2409,7 +2442,7 @@ pub unsafe fn start_Time_Max_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_Time_Max_Test);
-        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Max".as_ptr(),
@@ -2422,7 +2455,7 @@ pub unsafe fn start_Time_Max_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2431,16 +2464,18 @@ pub unsafe fn start_Time_Max_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 213,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 213,
             ),
             unique_ptr_TestFactoryImpl_Time_Max_Test::release({
-                *t_4.p() = make_unique_TestFactoryImpl_Time_Max_Test_0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Time_Max_Test>>(
+                    TestFactoryImpl::<Time_Max_Test>::internal_new_77100(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2488,7 +2523,7 @@ pub static Time_MaxConversions_Test_VTABLE: rt::Const<(rt::VTable<Time_MaxConver
 
 impl Time_MaxConversions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let t = TimeBase_Time::Max();
+        let t = TimeBase::<Time>::Max();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare(
@@ -2533,7 +2568,7 @@ pub unsafe fn start_Time_MaxConversions_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_64b7);
-        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaxConversions".as_ptr(),
@@ -2546,7 +2581,7 @@ pub unsafe fn start_Time_MaxConversions_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2555,16 +2590,19 @@ pub unsafe fn start_Time_MaxConversions_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 221,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 221,
             ),
             unique_ptr_64b7::release({
-                *t_4.p() = make_unique_10cf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Time_MaxConversions_Test>>(TestFactoryImpl::<
+                    Time_MaxConversions_Test,
+                >::internal_new_63ec6(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2656,7 +2694,7 @@ pub unsafe fn start_Time_JsTime_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_Time_JsTime_Test);
-        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JsTime".as_ptr(),
@@ -2669,7 +2707,7 @@ pub unsafe fn start_Time_JsTime_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2678,16 +2716,18 @@ pub unsafe fn start_Time_JsTime_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 255,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 255,
             ),
             unique_ptr_TestFactoryImpl_Time_JsTime_Test::release({
-                *t_4.p() = make_unique_fd1d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Time_JsTime_Test>>(
+                    TestFactoryImpl::<Time_JsTime_Test>::internal_new_670be(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2752,9 +2792,10 @@ impl Time_Timespec_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         264,
                         string::to_string_view({
@@ -2883,7 +2924,7 @@ impl Time_Timespec_Test {
                 }
             }
         }
-        let max = TimeBase_Time::Max();
+        let max = TimeBase::<Time>::Max();
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(max.base.IsMax()),
@@ -2900,9 +2941,10 @@ impl Time_Timespec_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         273,
                         string::to_string_view({
@@ -2964,7 +3006,7 @@ pub unsafe fn start_Time_Timespec_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1552);
-        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Timespec".as_ptr(),
@@ -2977,7 +3019,7 @@ pub unsafe fn start_Time_Timespec_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2986,16 +3028,19 @@ pub unsafe fn start_Time_Timespec_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 262,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 262,
             ),
             unique_ptr_1552::release({
-                *t_4.p() = make_unique_db6b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Time_Timespec_Test>>(TestFactoryImpl::<
+                    Time_Timespec_Test,
+                >::internal_new_4e700(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3060,9 +3105,10 @@ impl Time_Timeval_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         280,
                         string::to_string_view({
@@ -3191,7 +3237,7 @@ impl Time_Timeval_Test {
                 }
             }
         }
-        let max = TimeBase_Time::Max();
+        let max = TimeBase::<Time>::Max();
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(max.base.IsMax()),
@@ -3208,9 +3254,10 @@ impl Time_Timeval_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         289,
                         string::to_string_view({
@@ -3272,7 +3319,7 @@ pub unsafe fn start_Time_Timeval_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b033);
-        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Timeval".as_ptr(),
@@ -3285,7 +3332,7 @@ pub unsafe fn start_Time_Timeval_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3294,16 +3341,18 @@ pub unsafe fn start_Time_Timeval_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 278,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 278,
             ),
             unique_ptr_b033::release({
-                *t_4.p() = make_unique_2963();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Time_Timeval_Test>>(
+                    TestFactoryImpl::<Time_Timeval_Test>::internal_new_f20c1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3371,7 +3420,7 @@ pub unsafe fn ResolutionTest_Time(Now: Option<unsafe fn() -> Time>, target_granu
         if !(__Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4(
             delta.op_cmp(target_granularity),
             _CmpUnspecifiedParam { _empty: 0 },
-        ) && !ElapsedTimer::HasExpired(&raw const timer, ResolutionTest_Time_kExpirationTimeout))
+        ) && !ElapsedTimer::HasExpired(&raw const timer, ResolutionTest_kExpirationTimeout))
         {
             break;
         }
@@ -3461,7 +3510,7 @@ pub unsafe fn ResolutionTest_TimeTicks(Now: Option<unsafe fn() -> TimeTicks>, ta
         if !(__Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4(
             delta.op_cmp(target_granularity),
             _CmpUnspecifiedParam { _empty: 0 },
-        ) && !ElapsedTimer::HasExpired(&raw const timer, ResolutionTest_TimeTicks_kExpirationTimeout))
+        ) && !ElapsedTimer::HasExpired(&raw const timer, ResolutionTest_kExpirationTimeout))
         {
             break;
         }
@@ -3501,9 +3550,7 @@ pub unsafe fn ResolutionTest_TimeTicks(Now: Option<unsafe fn() -> TimeTicks>, ta
 // context switch could easily exceed our limit. So, we iterate on this
 // several times. As long as we're able to detect the fine-granularity
 // timers at least once, then the test has succeeded.
-pub const ResolutionTest_Time_kExpirationTimeout: TimeDelta = TimeDelta { delta_: 1000000 };
-
-pub const ResolutionTest_TimeTicks_kExpirationTimeout: TimeDelta = TimeDelta { delta_: 1000000 };
+pub const ResolutionTest_kExpirationTimeout: TimeDelta = TimeDelta { delta_: 1000000 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3560,7 +3607,7 @@ pub unsafe fn start_Time_NowResolution_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc6b);
-        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NowResolution".as_ptr(),
@@ -3573,7 +3620,7 @@ pub unsafe fn start_Time_NowResolution_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3582,16 +3629,19 @@ pub unsafe fn start_Time_NowResolution_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 345,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 345,
             ),
             unique_ptr_cc6b::release({
-                *t_4.p() = make_unique_6b37();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Time_NowResolution_Test>>(TestFactoryImpl::<
+                    Time_NowResolution_Test,
+                >::internal_new_d9afc(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3668,7 +3718,7 @@ pub unsafe fn start_TimeTicks_NowResolution_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_09aa);
-        string::ctor_0(t_1.p(), c"TimeTicks".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NowResolution".as_ptr(),
@@ -3681,7 +3731,7 @@ pub unsafe fn start_TimeTicks_NowResolution_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3690,16 +3740,19 @@ pub unsafe fn start_TimeTicks_NowResolution_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 352,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 352,
             ),
             unique_ptr_09aa::release({
-                *t_4.p() = __Cr_make_unique_a1be_712_0a1be();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TimeTicks_NowResolution_Test>>(TestFactoryImpl::<
+                    TimeTicks_NowResolution_Test,
+                >::internal_new_c4909(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3825,7 +3878,7 @@ pub unsafe fn start_TimeTicks_IsMonotonic_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8024);
-        string::ctor_0(t_1.p(), c"TimeTicks".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsMonotonic".as_ptr(),
@@ -3838,7 +3891,7 @@ pub unsafe fn start_TimeTicks_IsMonotonic_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3847,16 +3900,19 @@ pub unsafe fn start_TimeTicks_IsMonotonic_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 362,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 362,
             ),
             unique_ptr_8024::release({
-                *t_4.p() = make_unique_6e93();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TimeTicks_IsMonotonic_Test>>(TestFactoryImpl::<
+                    TimeTicks_IsMonotonic_Test,
+                >::internal_new_1eb91(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4106,7 +4162,7 @@ pub unsafe fn start_ElapsedTimer_StartStop_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b425);
-        string::ctor_0(t_1.p(), c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StartStop".as_ptr(),
@@ -4119,7 +4175,7 @@ pub unsafe fn start_ElapsedTimer_StartStop_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4128,16 +4184,19 @@ pub unsafe fn start_ElapsedTimer_StartStop_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 384,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 384,
             ),
             unique_ptr_b425::release({
-                *t_4.p() = make_unique_cdfa();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ElapsedTimer_StartStop_Test>>(TestFactoryImpl::<
+                    ElapsedTimer_StartStop_Test,
+                >::internal_new_a295d(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4199,9 +4258,9 @@ impl ElapsedTimer_StartStopArgs_Test {
         ElapsedTimer::Start_TimeTicks(&raw mut timer2, now);
         Sleep(wait_time);
         now = TimeTicks::Now();
-        let mut delta1: TimeDelta = timer1.Elapsed_TimeTicks(now);
+        let mut delta1 = timer1.Elapsed_TimeTicks(now);
         Sleep(wait_time);
-        let mut delta2: TimeDelta = timer2.Elapsed_TimeTicks(now);
+        let mut delta2 = timer2.Elapsed_TimeTicks(now);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGE_TimeDelta_TimeDelta(
@@ -4417,7 +4476,7 @@ pub unsafe fn start_ElapsedTimer_StartStopArgs_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3400);
-        string::ctor_0(t_1.p(), c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StartStopArgs".as_ptr(),
@@ -4430,7 +4489,7 @@ pub unsafe fn start_ElapsedTimer_StartStopArgs_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4439,16 +4498,19 @@ pub unsafe fn start_ElapsedTimer_StartStopArgs_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 425,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 425,
             ),
             unique_ptr_3400::release({
-                *t_4.p() = make_unique_7593();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ElapsedTimer_StartStopArgs_Test>>(TestFactoryImpl::<
+                    ElapsedTimer_StartStopArgs_Test,
+                >::internal_new_67dbf(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4531,7 +4593,7 @@ impl ThreadTicks_ThreadNow_Test {
             }
             let mut iterations_count: i32 = 0;
             let limit_ms: i32 = 10;
-            let limit_us: i32 = limit_ms.wrapping_mul(1000);
+            let limit_us = limit_ms.wrapping_mul(1000);
             // Some systems have low resolution thread timers, this code makes sure
             // that thread time has progressed by at least one tick.
             // Limit waiting to 10ms to prevent infinite loops.
@@ -4604,7 +4666,7 @@ impl ThreadTicks_ThreadNow_Test {
                     break;
                 }
             }
-            let delta_thread: TimeDelta = end_thread.base.op_sub(begin_thread);
+            let delta_thread = end_thread.base.op_sub_ThreadTicks(begin_thread);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperGT_isize_i32(
@@ -4633,7 +4695,7 @@ impl ThreadTicks_ThreadNow_Test {
                 }
             }
             // But the thread time is at least 9ms less than clock time.
-            let difference: TimeDelta = delta.op_sub(delta_thread);
+            let difference = delta.op_sub(delta_thread);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperGE_isize_i32(
@@ -4679,7 +4741,7 @@ pub unsafe fn start_ThreadTicks_ThreadNow_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ff42_cff42);
-        string::ctor_0(t_1.p(), c"ThreadTicks".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ThreadTicks".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ThreadNow".as_ptr(),
@@ -4692,7 +4754,7 @@ pub unsafe fn start_ThreadTicks_ThreadNow_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4701,16 +4763,19 @@ pub unsafe fn start_ThreadTicks_ThreadNow_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 489,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 489,
             ),
             __Cr_unique_ptr_ff42_cff42::release({
-                *t_4.p() = make_unique_e398();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ThreadTicks_ThreadNow_Test>>(TestFactoryImpl::<
+                    ThreadTicks_ThreadNow_Test,
+                >::internal_new_20ce5(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

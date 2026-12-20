@@ -6,7 +6,7 @@
 // From third_party/jsoncpp/source/include/json/value.h
 
 use crate::imports::Json_dtor_2e845;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::unique_ptr_array_string_3;
+use crate::lib::__memory::unique_ptr::unique_ptr_array_string_3;
 use crate::test_::unittests::copies::lib::map::map_CZString_Value;
 
 // * \brief Type of the value held by a Value object.
@@ -68,6 +68,40 @@ pub struct Value {
 impl rt::Destroy for Value {
     #[inline(always)]
     unsafe fn destroy(this: *mut Value) { Json_dtor_2e845(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Value_CZString {
+    pub cstr_: *const i8,
+    pub index_: u32,
+}
+
+impl Value_CZString {
+    #[inline(always)]
+    pub unsafe fn storage_(&self) -> *mut Value_CZString_StringStorage {
+        (&raw const *self as *mut u8).add(8) as *mut Value_CZString_StringStorage
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Value_CZString_StringStorage {
+    pub bits: u32,
+}
+
+impl Value_CZString_StringStorage {
+    #[inline(always)]
+    pub unsafe fn policy_(&self) -> u32 { rt::bits_get(&raw const self.bits, 0, 2) as u32 }
+
+    #[inline(always)]
+    pub unsafe fn set_policy_(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 0, 2, value as u32) }
+
+    #[inline(always)]
+    pub unsafe fn length_(&self) -> u32 { rt::bits_get(&raw const self.bits, 2, 30) as u32 }
+
+    #[inline(always)]
+    pub unsafe fn set_length_(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 2, 30, value as u32) }
 }
 
 #[repr(C)]

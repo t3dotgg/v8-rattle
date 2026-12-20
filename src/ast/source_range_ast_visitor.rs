@@ -4,6 +4,8 @@
 //
 // From src/ast/source-range-ast-visitor.cc, src/ast/source-range-ast-visitor.h
 
+use crate::lib::__hash_table::__Cr_op_ne_T_T_abc4b;
+use crate::lib::unordered_set::unordered_set_i32;
 use crate::src::ast::ast::{
     AstNode, Block, CaseClause, Expression, FunctionLiteral, ReturnStatement, Statement, SwitchStatement,
     TryCatchStatement, TryFinallyStatement,
@@ -11,12 +13,10 @@ use crate::src::ast::ast::{
 use crate::src::ast::ast_source_ranges::{
     AstNodeSourceRanges, AstNodeSourceRanges_vtable, SourceRange, SourceRangeMap, source_range_kind,
 };
-use crate::src::ast::ast_traversal_visitor::AstTraversalVisitor_SourceRangeAstVisitor;
+use crate::src::ast::ast_traversal_visitor::AstTraversalVisitor;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::lib::__hash_table::op_ne___hash_const_iterator___hash_node_i32_void_ptr_ptr_ref;
-use crate::src::copies::lib::unordered_set::unordered_set_i32;
 use crate::src::zone::zone::ZoneObject;
-use crate::src::zone::zone_list::{ZoneList_CaseClause_ptr, ZoneList_Statement_ptr};
+use crate::src::zone::zone_list::ZoneList;
 
 impl SourceRangeAstVisitor {
     pub unsafe fn ctor(
@@ -25,17 +25,13 @@ impl SourceRangeAstVisitor {
         root: *mut Expression,
         source_range_map: *mut SourceRangeMap,
     ) {
-        *(this as *mut AstTraversalVisitor_SourceRangeAstVisitor) =
-            AstTraversalVisitor_SourceRangeAstVisitor::new(stack_limit, root as *mut AstNode);
+        *(this as *mut AstTraversalVisitor<Self>) = AstTraversalVisitor::<Self>::new(stack_limit, root as *mut AstNode);
         (*this).source_range_map_ = source_range_map;
         (*this).continuation_positions_ = unordered_set_i32::new();
     }
 
     pub unsafe fn VisitBlock(this: *mut Self, stmt: *mut Block) {
-        AstTraversalVisitor_SourceRangeAstVisitor::VisitBlock(
-            this as *mut AstTraversalVisitor_SourceRangeAstVisitor,
-            stmt,
-        );
+        AstTraversalVisitor::<Self>::internal_VisitBlock_Block_ptr_955a8(this as *mut AstTraversalVisitor<Self>, stmt);
         let stmts = Block::statements(stmt);
         let enclosingSourceRanges = SourceRangeMap::Find((*this).source_range_map_, stmt as *mut ZoneObject);
         if !enclosingSourceRanges.is_null() {
@@ -52,20 +48,20 @@ impl SourceRangeAstVisitor {
     }
 
     pub unsafe fn VisitSwitchStatement(this: *mut Self, stmt: *mut SwitchStatement) {
-        AstTraversalVisitor_SourceRangeAstVisitor::VisitSwitchStatement(
-            this as *mut AstTraversalVisitor_SourceRangeAstVisitor,
+        AstTraversalVisitor::<Self>::internal_VisitSwitchStatement_SwitchStatement_ptr_5653b(
+            this as *mut AstTraversalVisitor<Self>,
             stmt,
         );
         let clauses = SwitchStatement::cases(stmt);
-        let range_1: *mut ZoneList_CaseClause_ptr = clauses;
-        for clause in rt::values(ZoneList_CaseClause_ptr::begin(range_1), ZoneList_CaseClause_ptr::end(range_1)) {
+        for clause in rt::values(ZoneList::<*mut CaseClause>::begin(clauses), ZoneList::<*mut CaseClause>::end(clauses))
+        {
             Self::MaybeRemoveLastContinuationRange(this, CaseClause::statements(clause));
         }
     }
 
     pub unsafe fn VisitFunctionLiteral(this: *mut Self, expr: *mut FunctionLiteral) {
-        AstTraversalVisitor_SourceRangeAstVisitor::VisitFunctionLiteral(
-            this as *mut AstTraversalVisitor_SourceRangeAstVisitor,
+        AstTraversalVisitor::<Self>::internal_VisitFunctionLiteral_FunctionLiteral_ptr_91fa7(
+            this as *mut AstTraversalVisitor<Self>,
             expr,
         );
         let stmts = FunctionLiteral::body(expr);
@@ -73,8 +69,8 @@ impl SourceRangeAstVisitor {
     }
 
     pub unsafe fn VisitTryCatchStatement(this: *mut Self, stmt: *mut TryCatchStatement) {
-        AstTraversalVisitor_SourceRangeAstVisitor::VisitTryCatchStatement(
-            this as *mut AstTraversalVisitor_SourceRangeAstVisitor,
+        AstTraversalVisitor::<Self>::internal_VisitTryCatchStatement_TryCatchStatement_ptr_ca129(
+            this as *mut AstTraversalVisitor<Self>,
             stmt,
         );
         Self::MaybeRemoveContinuationRange(this, &raw mut (*(*stmt).base.try_block()).base.base);
@@ -82,8 +78,8 @@ impl SourceRangeAstVisitor {
     }
 
     pub unsafe fn VisitTryFinallyStatement(this: *mut Self, stmt: *mut TryFinallyStatement) {
-        AstTraversalVisitor_SourceRangeAstVisitor::VisitTryFinallyStatement(
-            this as *mut AstTraversalVisitor_SourceRangeAstVisitor,
+        AstTraversalVisitor::<Self>::internal_VisitTryFinallyStatement_TryFinallyStatement_ptr_79edb(
+            this as *mut AstTraversalVisitor<Self>,
             stmt,
         );
         Self::MaybeRemoveContinuationRange(this, &raw mut (*(*stmt).base.try_block()).base.base);
@@ -100,13 +96,16 @@ impl SourceRangeAstVisitor {
         }
         let mut continuation: SourceRange =
             ((**(range as *const *const AstNodeSourceRanges_vtable)).GetRange)(range, source_range_kind::kContinuation);
-        if op_ne___hash_const_iterator___hash_node_i32_void_ptr_ptr_ref(
-            unordered_set_i32::find(&raw mut (*this).continuation_positions_, &raw const continuation.start),
-            unordered_set_i32::end(&raw mut (*this).continuation_positions_),
+        if __Cr_op_ne_T_T_abc4b::<i32, i32>(
+            unordered_set_i32::find_i32_ref(&raw mut (*this).continuation_positions_, &raw const continuation.start),
+            unordered_set_i32::__Cr_end_58833(&raw mut (*this).continuation_positions_),
         ) {
             ((**(range as *const *const AstNodeSourceRanges_vtable)).RemoveContinuationRange)(range);
         } else {
-            unordered_set_i32::emplace_i32_ref(&raw mut (*this).continuation_positions_, &raw mut continuation.start);
+            unordered_set_i32::emplace::<*mut i32>(
+                &raw mut (*this).continuation_positions_,
+                &raw mut continuation.start,
+            );
         }
         true
     }
@@ -135,19 +134,19 @@ impl SourceRangeAstVisitor {
         }
     }
 
-    pub unsafe fn MaybeRemoveLastContinuationRange(this: *mut Self, statements: *mut ZoneList_Statement_ptr) {
-        if ZoneList_Statement_ptr::is_empty(statements) {
+    pub unsafe fn MaybeRemoveLastContinuationRange(this: *mut Self, statements: *mut ZoneList<*mut Statement>) {
+        if ZoneList::<*mut Statement>::is_empty(statements) {
             return;
         }
-        Self::MaybeRemoveContinuationRange(this, *ZoneList_Statement_ptr::last(statements));
+        Self::MaybeRemoveContinuationRange(this, *ZoneList::<*mut Statement>::last(statements));
     }
 }
 
-pub unsafe fn FindLastNonSyntheticStatement(statements: *mut ZoneList_Statement_ptr) -> *mut Statement {
-    let mut i: i32 = ZoneList_Statement_ptr::length(statements).wrapping_sub(1);
+pub unsafe fn FindLastNonSyntheticStatement(statements: *mut ZoneList<*mut Statement>) -> *mut Statement {
+    let mut i = ZoneList::<*mut Statement>::length(statements).wrapping_sub(1);
     while i >= 0 {
         'next: {
-            let stmt = *ZoneList_Statement_ptr::at(statements, i);
+            let stmt = *ZoneList::<*mut Statement>::at(statements, i);
             if (*stmt).base.IsReturnStatement()
                 && ReturnStatement::is_synthetic_async_return(AstNode::AsReturnStatement(stmt as *mut AstNode))
             {
@@ -189,7 +188,7 @@ impl SourceRangeAstVisitor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceRangeAstVisitor {
-    pub base: AstTraversalVisitor_SourceRangeAstVisitor,
+    pub base: AstTraversalVisitor<SourceRangeAstVisitor>,
     pub source_range_map_: *mut SourceRangeMap,
     pub continuation_positions_: unordered_set_i32,
 }
@@ -202,7 +201,7 @@ impl rt::Destroy for SourceRangeAstVisitor {
 impl SourceRangeAstVisitor {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_set_i32::dtor(&raw mut (*this).continuation_positions_);
-        AstTraversalVisitor_SourceRangeAstVisitor::dtor(this as *mut AstTraversalVisitor_SourceRangeAstVisitor);
+        unordered_set_i32::__Cr_dtor_eee2f(&raw mut (*this).continuation_positions_);
+        AstTraversalVisitor::<Self>::dtor(this as *mut AstTraversalVisitor<Self>);
     }
 }

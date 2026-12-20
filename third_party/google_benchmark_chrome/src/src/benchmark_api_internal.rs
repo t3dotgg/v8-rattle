@@ -1,13 +1,12 @@
 // From third_party/google_benchmark_chrome/src/src/benchmark_api_internal.cc, third_party/google_benchmark_chrome/src/src/benchmark_api_internal.h
 
-use crate::lib::__vector::vector::vector_string;
-use crate::lib::string::string;
-use crate::src::copies::lib::__vector::vector::{vector_i32, vector_isize};
-use crate::test_::benchmarks::cpp::copies::lib::__functional::function::{
-    __Cr_function_fn_2f4cc, __Cr_function_fn_77202, op_eq_void_State_ref,
+use crate::lib::__functional::function::{
+    __Cr_function_703b7, __Cr_function_8eaa9, __Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9, __policy_storage,
 };
-use crate::test_::benchmarks::cpp::copies::lib::__vector::vector::vector_Statistics;
-use crate::test_::benchmarks::cpp::copies::lib::map::UserCounters;
+use crate::lib::__memory::unique_ptr::unique_ptr_ThreadRunnerBase;
+use crate::lib::__vector::vector::{vector_Statistics, vector_i32, vector_isize, vector_string};
+use crate::lib::map::UserCounters;
+use crate::lib::string::string;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Benchmark_vtable};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::ProfilerManager;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkName;
@@ -48,26 +47,29 @@ impl BenchmarkInstance {
         (*this).min_warmup_time_ = (*(*this).benchmark_).min_warmup_time_;
         (*this).iterations_ = (*(*this).benchmark_).iterations_;
         (*this).threads_ = thread_count;
-        (*this).setup_ =
-            __Cr_function_fn_77202::__Cr_new_function_fn_ref_bb931(&raw const (*(*this).benchmark_).setup_);
+        (*this).setup_ = __Cr_function_703b7::<*const __policy_storage, *const State>::__Cr_new_function_fn_ref_bb931(
+            &raw const (*(*this).benchmark_).setup_,
+        );
         (*this).teardown_ =
-            __Cr_function_fn_77202::__Cr_new_function_fn_ref_bb931(&raw const (*(*this).benchmark_).teardown_);
+            __Cr_function_703b7::<*const __policy_storage, *const State>::__Cr_new_function_fn_ref_bb931(
+                &raw const (*(*this).benchmark_).teardown_,
+            );
         string::__Cr_op_assign_string_ref_d0e05(
             &raw mut (*this).name_.function_name,
             &raw const (*(*this).benchmark_).name_,
         );
         let mut arg_i: usize = 0;
         for arg in rt::each(vector_isize::begin_const(args).__i_, vector_isize::end_const(args).__i_) {
-            if !string::empty(&raw const (*this).name_.args) {
+            if !string::__Cr_empty_const_672c8(&raw const (*this).name_.args) {
                 string::op_add_assign(&raw mut (*this).name_.args, b'/' as i8);
             }
-            if arg_i < vector_string::__Cr_size_const_b1cb9(&raw const (*benchmark).arg_names_) {
-                let arg_name: *const string =
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut (*(*this).benchmark_).arg_names_, arg_i);
-                if !string::empty(arg_name) {
+            if arg_i < vector_string::size(&raw const (*benchmark).arg_names_) {
+                let arg_name =
+                    vector_string::op_index(&raw mut (*(*this).benchmark_).arg_names_, arg_i) as *const string;
+                if !string::__Cr_empty_const_672c8(arg_name) {
                     {
                         rt::temp!(t_1, string);
-                        StrFormat(t_1.p(), c"%s:".as_ptr(), rt::va!(string::c_str(arg_name)));
+                        StrFormat(t_1.p(), c"%s:".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(arg_name)));
                         string::op_add_assign_string_ref(&raw mut (*this).name_.args, t_1.live());
                     }
                 }
@@ -111,12 +113,12 @@ impl BenchmarkInstance {
             string::op_assign_i8_ptr(&raw mut (*this).name_.time_type, c"process_time".as_ptr());
         }
         if (*(*this).benchmark_).use_manual_time_ {
-            if !string::empty(&raw const (*this).name_.time_type) {
+            if !string::__Cr_empty_const_672c8(&raw const (*this).name_.time_type) {
                 string::op_add_assign(&raw mut (*this).name_.time_type, b'/' as i8);
             }
             string::op_add_assign_i8_ptr(&raw mut (*this).name_.time_type, c"manual_time".as_ptr());
         } else if (*(*this).benchmark_).use_real_time_ {
-            if !string::empty(&raw const (*this).name_.time_type) {
+            if !string::__Cr_empty_const_672c8(&raw const (*this).name_.time_type) {
                 string::op_add_assign(&raw mut (*this).name_.time_type, b'/' as i8);
             }
             string::op_add_assign_i8_ptr(&raw mut (*this).name_.time_type, c"real_time".as_ptr());
@@ -158,11 +160,14 @@ impl BenchmarkInstance {
         }
         let _st = rt::guard(ret);
         ((**((*this).benchmark_ as *const *const Benchmark_vtable)).Run)((*this).benchmark_, ret);
-        _st.forget();
+        core::mem::forget(_st);
     }
 
     pub unsafe fn Setup(this: *const Self) {
-        if !op_eq_void_State_ref(&raw const (*this).setup_, std::ptr::null_mut::<rt::c_void>()) {
+        if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*const __policy_storage, *const State>(
+            &raw const (*this).setup_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             rt::local!(st, State);
             {
                 rt::temp!(t_1, string);
@@ -181,12 +186,18 @@ impl BenchmarkInstance {
                 );
             }
             let _st = rt::guard(st);
-            __Cr_function_fn_77202::call(&raw const (*this).setup_, st);
+            __Cr_function_703b7::<*const __policy_storage, *const State>::__Cr_call_T_const_fdabb(
+                &raw const (*this).setup_,
+                st,
+            );
         }
     }
 
     pub unsafe fn Teardown(this: *const Self) {
-        if !op_eq_void_State_ref(&raw const (*this).teardown_, std::ptr::null_mut::<rt::c_void>()) {
+        if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*const __policy_storage, *const State>(
+            &raw const (*this).teardown_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             rt::local!(st, State);
             {
                 rt::temp!(t_1, string);
@@ -205,7 +216,10 @@ impl BenchmarkInstance {
                 );
             }
             let _st = rt::guard(st);
-            __Cr_function_fn_77202::call(&raw const (*this).teardown_, st);
+            __Cr_function_703b7::<*const __policy_storage, *const State>::__Cr_call_T_const_fdabb(
+                &raw const (*this).teardown_,
+                st,
+            );
         }
     }
 }
@@ -233,8 +247,8 @@ pub struct BenchmarkInstance {
     pub min_warmup_time_: f64,
     pub iterations_: isize,
     pub threads_: i32,
-    pub setup_: __Cr_function_fn_77202,
-    pub teardown_: __Cr_function_fn_77202,
+    pub setup_: __Cr_function_703b7<*const __policy_storage, *const State>,
+    pub teardown_: __Cr_function_703b7<*const __policy_storage, *const State>,
 }
 
 impl rt::Destroy for BenchmarkInstance {
@@ -257,22 +271,27 @@ impl BenchmarkInstance {
         (*this).use_manual_time_ = (*p1).use_manual_time_;
         (*this).complexity_ = (*p1).complexity_;
         (*this).complexity_lambda_ = (*p1).complexity_lambda_;
-        UserCounters::__Cr_ctor_UserCounters_ref_eb1eb(&raw mut (*this).counters_, &raw mut (*p1).counters_);
+        UserCounters::ctor_T(&raw mut (*this).counters_, &raw mut (*p1).counters_);
         (*this).statistics_ = (*p1).statistics_;
         (*this).repetitions_ = (*p1).repetitions_;
         (*this).min_time_ = (*p1).min_time_;
         (*this).min_warmup_time_ = (*p1).min_warmup_time_;
         (*this).iterations_ = (*p1).iterations_;
         (*this).threads_ = (*p1).threads_;
-        (*this).setup_ = __Cr_function_fn_77202::__Cr_new_function_fn_ref_c3ba3(&raw mut (*p1).setup_);
-        (*this).teardown_ = __Cr_function_fn_77202::__Cr_new_function_fn_ref_c3ba3(&raw mut (*p1).teardown_);
+        (*this).setup_ = __Cr_function_703b7::<*const __policy_storage, *const State>::__Cr_new_function_fn_ref_c3ba3(
+            &raw mut (*p1).setup_,
+        );
+        (*this).teardown_ =
+            __Cr_function_703b7::<*const __policy_storage, *const State>::__Cr_new_function_fn_ref_c3ba3(
+                &raw mut (*p1).teardown_,
+            );
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr_function_fn_77202::dtor(&raw mut (*this).teardown_);
-        __Cr_function_fn_77202::dtor(&raw mut (*this).setup_);
-        UserCounters::dtor(&raw mut (*this).counters_);
+        __Cr_function_703b7::<*const __policy_storage, *const State>::__Cr_dtor_2baba(&raw mut (*this).teardown_);
+        __Cr_function_703b7::<*const __policy_storage, *const State>::__Cr_dtor_2baba(&raw mut (*this).setup_);
+        UserCounters::__Cr_dtor_10063(&raw mut (*this).counters_);
         BenchmarkName::dtor(&raw mut (*this).name_);
     }
 
@@ -327,7 +346,9 @@ impl BenchmarkInstance {
     pub unsafe fn threads(this: *const Self) -> i32 { (*this).threads_ }
 
     #[inline]
-    pub unsafe fn GetUserThreadRunnerFactory(this: *const Self) -> *const __Cr_function_fn_2f4cc {
+    pub unsafe fn GetUserThreadRunnerFactory(
+        this: *const Self,
+    ) -> *const __Cr_function_8eaa9<i32, unique_ptr_ThreadRunnerBase> {
         &raw const (*(*this).benchmark_).threadrunner_
     }
 }

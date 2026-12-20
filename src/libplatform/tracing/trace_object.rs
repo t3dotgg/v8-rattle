@@ -5,8 +5,8 @@
 // From src/libplatform/tracing/trace-object.cc
 
 use crate::include::libplatform::v8_tracing::{TraceObject, TraceObject_ArgValue, kTraceMaxNumArgs};
+use crate::lib::__memory::unique_ptr::unique_ptr_ConvertableToTraceFormat;
 use crate::src::base::platform::platform::OS;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_ConvertableToTraceFormat;
 
 #[inline(always)]
 pub unsafe fn GetAllocLength(str_: *const i8) -> usize {
@@ -64,14 +64,14 @@ impl TraceObject {
                 *arg_values.offset(i as isize);
             *(&raw mut (*this).arg_types_ as *mut u8).offset(i as isize) = *arg_types.offset(i as isize);
             if *arg_types.offset(i as isize) == 8 {
-                unique_ptr_ConvertableToTraceFormat::op_assign(
+                unique_ptr_ConvertableToTraceFormat::op_assign_unique_ptr_ConvertableToTraceFormat_ref(
                     (&raw mut (*this).arg_convertables_ as *mut unique_ptr_ConvertableToTraceFormat).offset(i as isize),
                     arg_convertables.offset(i as isize),
                 );
             }
             i = i.wrapping_add(1);
         }
-        let copy: bool = (flags & (1i32 << 0) as u32) != 0;
+        let copy = (flags & (1 << 0)) != 0;
         // Allocate a long string to fit all string copies.
         let mut alloc_size: usize = 0;
         if copy {
@@ -86,7 +86,7 @@ impl TraceObject {
                 i = i.wrapping_add(1);
             }
         }
-        let mut arg_is_copy = rt::room!([bool; 2]);
+        let mut arg_is_copy = rt::room!([bool; kTraceMaxNumArgs as usize]);
         for i in 0..(*this).num_args_ {
             // We only take a copy of arg_vals if they are of type COPY_STRING.
             *(&raw mut arg_is_copy as *mut bool).offset(i as isize) =
@@ -104,7 +104,7 @@ impl TraceObject {
                 rt::operator_delete((*this).parameter_copy_storage_ as *mut rt::c_void);
             }
             (*this).parameter_copy_storage_ = rt::operator_new(rt::array_size::<i8>(alloc_size, 0)) as *mut i8;
-            let mut ptr: *mut i8 = (*this).parameter_copy_storage_;
+            let mut ptr = (*this).parameter_copy_storage_;
             if copy {
                 CopyTraceObjectParameter(&raw mut ptr, &raw mut (*this).name_);
                 CopyTraceObjectParameter(&raw mut ptr, &raw mut (*this).scope_);

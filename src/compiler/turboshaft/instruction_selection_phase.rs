@@ -4,13 +4,17 @@
 //
 // From src/compiler/turboshaft/instruction-selection-phase.cc, src/compiler/turboshaft/instruction-selection-phase.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
 use crate::lib::ios::ios_base;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::iterator::{DerefPtrIterator, iterator_range};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{SmallVector_Block_ptr_4, SmallVector_const_Block_ptr_4};
-use crate::src::base::vector::VectorOf_ZoneVector_u32_ref;
+use crate::src::base::small_vector::{SmallVector_Block_ptr_4, SmallVector_const_Block_ptr_4, base_kInlineSize_b0ac7};
+use crate::src::base::vector::base_VectorOf_T_256_de741;
 use crate::src::builtins::profile_data_reader::ProfileDataFromFile;
 use crate::src::codegen::cpu_features::CpuFeatures;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
@@ -23,22 +27,19 @@ use crate::src::compiler::turbofan_graph_visualizer::{
     InstructionSequenceAsJSON, TurboJsonFile, op_shl_InstructionSequenceAsJSON_ref,
 };
 use crate::src::compiler::turboshaft::graph::{
-    Block, Graph, Graph_OperationIterator_Operation_Graph, PredecessorIterator, block_custom_data_kind,
+    Block, Graph, Graph_OperationIterator, PredecessorIterator, block_custom_data_kind,
 };
-use crate::src::compiler::turboshaft::operations::{IsUnlikelySuccessor, Operation, SuccessorBlocks_Block_ref};
+use crate::src::compiler::turboshaft::index::BlockIndex;
+use crate::src::compiler::turboshaft::operations::{
+    BranchOp, IsUnlikelySuccessor, Operation, OperationT, SuccessorBlocks_Block_ref,
+};
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::compiler::turboshaft::sidetable::{FixedBlockSidetable_BlockData, FixedSidetable_BlockData_BlockIndex};
-use crate::src::copies::base::iterator::{DerefPtrIterator_Block, iterator_range_2d0e};
-use crate::src::copies::lib::__optional::optional::optional_BailoutReason;
-use crate::src::copies::lib::__utility::pair::{get_0_const_Block_ptr_usize, get_1_const_Block_ptr_usize};
+use crate::src::compiler::turboshaft::sidetable::{FixedBlockSidetable, FixedSidetable};
 use crate::src::diagnostics::code_tracer::{CodeTracer, CodeTracer_StreamScope};
 use crate::src::flags::flags::v8_flags;
 use crate::src::utils::sparse_bit_vector::SparseBitVector;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    ZoneVector_const_Block_ptr, ZoneVector_pair_const_Block_ptr_usize, ZoneVector_u32,
-    internal_ZoneVector_LoopInfo_c4d53, internal_ZoneVector_SpecialRPOStackFrame_17c42,
-};
+use crate::src::zone::zone_containers::{ZoneVector, ZoneVector_pair_const_Block_ptr_usize};
 
 pub unsafe fn TraceSequence(
     info: *mut OptimizedCompilationInfo,
@@ -110,14 +111,17 @@ pub unsafe fn TraceSequence(
 }
 
 impl TurboshaftSpecialRPONumberer {
-    pub unsafe fn ComputeSpecialRPO(ret: *mut ZoneVector_u32, this: *mut Self) {
-        let mut stack = internal_ZoneVector_SpecialRPOStackFrame_17c42::new(Self::zone(this));
+    pub unsafe fn ComputeSpecialRPO(ret: *mut ZoneVector<u32>, this: *mut Self) {
+        let mut stack = ZoneVector::<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame>::new(Self::zone(this));
         let _stack = rt::guard(&raw mut stack);
         let mut backedges = ZoneVector_pair_const_Block_ptr_usize::new(Self::zone(this));
         // Determined empirically on a large Wasm module. Since they are allocated
         // only once per function compilation, the memory usage is not critical.
-        internal_ZoneVector_SpecialRPOStackFrame_17c42::reserve(&raw mut stack, 64);
-        ZoneVector_pair_const_Block_ptr_usize::reserve(&raw mut backedges, 32);
+        ZoneVector::<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame>::internal_reserve_usize_e909e(
+            &raw mut stack,
+            64,
+        );
+        ZoneVector_pair_const_Block_ptr_usize::internal_reserve_usize_6018d(&raw mut backedges, 32);
         let mut num_loops: usize = 0;
         let Push = TurboshaftSpecialRPONumberer_ComputeSpecialRPO_Lambda { this_: this, stack: &raw mut stack };
         let entry = Graph::StartBlock_const((*this).graph_);
@@ -127,9 +131,8 @@ impl TurboshaftSpecialRPONumberer {
             &raw const Push,
             Graph::StartBlock_const((*this).graph_),
         );
-        while !internal_ZoneVector_SpecialRPOStackFrame_17c42::empty(&raw const stack) {
-            let frame: *mut TurboshaftSpecialRPONumberer_SpecialRPOStackFrame =
-                internal_ZoneVector_SpecialRPOStackFrame_17c42::back(&raw mut stack);
+        while !ZoneVector::<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame>::empty(&raw const stack) {
+            let frame = ZoneVector::<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame>::back(&raw mut stack);
             if (*frame).index < SmallVector_Block_ptr_4::size(&raw const (*frame).successors) {
                 // Process the next successor.
                 let v_1 = (*frame).index;
@@ -139,7 +142,7 @@ impl TurboshaftSpecialRPONumberer {
                     continue;
                 }
                 if Self::rpo_number(this, succ) == Self::kBlockOnStack {
-                    ZoneVector_pair_const_Block_ptr_usize::emplace_back_Block_ptr_ref_usize(
+                    ZoneVector_pair_const_Block_ptr_usize::emplace_back_T(
                         &raw mut backedges,
                         &raw mut (*frame).block,
                         &mut (*frame).index.wrapping_sub(1),
@@ -153,7 +156,9 @@ impl TurboshaftSpecialRPONumberer {
                 // Finished with all successors; pop the stack and add the block.
                 order = Self::PushFront(this, order, (*frame).block);
                 Self::set_rpo_number(this, (*frame).block, Self::kBlockVisited1);
-                internal_ZoneVector_SpecialRPOStackFrame_17c42::pop_back(&raw mut stack);
+                ZoneVector::<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame>::internal_pop_back_aa185(
+                    &raw mut stack,
+                );
             }
         }
         // If no loops were encountered, then the order we computed was correct.
@@ -172,9 +177,8 @@ impl TurboshaftSpecialRPONumberer {
             &raw const Push,
             Graph::StartBlock_const((*this).graph_),
         );
-        while !internal_ZoneVector_SpecialRPOStackFrame_17c42::empty(&raw const stack) {
-            let frame: *mut TurboshaftSpecialRPONumberer_SpecialRPOStackFrame =
-                internal_ZoneVector_SpecialRPOStackFrame_17c42::back(&raw mut stack);
+        while !ZoneVector::<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame>::empty(&raw const stack) {
+            let frame = ZoneVector::<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame>::back(&raw mut stack);
             let block = (*frame).block;
             let mut succ: *const Block = std::ptr::null::<Block>();
             if (*frame).index < SmallVector_Block_ptr_4::size(&raw const (*frame).successors) {
@@ -193,9 +197,9 @@ impl TurboshaftSpecialRPONumberer {
                     loop_ = (*loop_).prev;
                 }
                 // Use the next outgoing edge if there are any.
-                let outgoing_index: usize =
+                let outgoing_index =
                     (*frame).index.wrapping_sub(SmallVector_Block_ptr_4::size(&raw const (*frame).successors));
-                let info = internal_ZoneVector_LoopInfo_c4d53::op_index(
+                let info = ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::op_index(
                     &raw mut (*this).loops_,
                     Self::loop_number(this, block),
                 );
@@ -220,7 +224,7 @@ impl TurboshaftSpecialRPONumberer {
                     // Push the successor onto the stack.
                     TurboshaftSpecialRPONumberer_ComputeSpecialRPO_Lambda::call(&raw const Push, succ);
                     if Self::has_loop_number(this, succ) {
-                        let next = internal_ZoneVector_LoopInfo_c4d53::op_index(
+                        let next = ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::op_index(
                             &raw mut (*this).loops_,
                             Self::loop_number(this, succ),
                         );
@@ -233,13 +237,13 @@ impl TurboshaftSpecialRPONumberer {
                 // Finish with all successors of the current block.
                 if Self::has_loop_number(this, block) {
                     // If we are going to pop a loop header, then add its entire body.
-                    let info = internal_ZoneVector_LoopInfo_c4d53::op_index(
+                    let info = ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::op_index(
                         &raw mut (*this).loops_,
                         Self::loop_number(this, block),
                     );
                     let mut b = (*info).start;
                     loop {
-                        if (*FixedSidetable_BlockData_BlockIndex::op_index(
+                        if (*FixedSidetable::<TurboshaftSpecialRPONumberer_BlockData, BlockIndex>::op_index_BlockIndex(
                             &raw mut (*this).block_data_.base,
                             Block::index(b),
                         ))
@@ -250,11 +254,7 @@ impl TurboshaftSpecialRPONumberer {
                             (*info).end = order;
                             break;
                         }
-                        b = (*FixedSidetable_BlockData_BlockIndex::op_index(
-                            &raw mut (*this).block_data_.base,
-                            Block::index(b),
-                        ))
-                        .rpo_next;
+                        b = (*FixedSidetable::<TurboshaftSpecialRPONumberer_BlockData, BlockIndex>::op_index_BlockIndex(&raw mut (*this).block_data_.base, Block::index(b))).rpo_next;
                     }
                     order = (*info).start;
                 } else {
@@ -262,7 +262,9 @@ impl TurboshaftSpecialRPONumberer {
                     order = Self::PushFront(this, order, block);
                     Self::set_rpo_number(this, block, Self::kBlockVisited2);
                 }
-                internal_ZoneVector_SpecialRPOStackFrame_17c42::pop_back(&raw mut stack);
+                ZoneVector::<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame>::internal_pop_back_aa185(
+                    &raw mut stack,
+                );
             }
         }
         Self::ComputeBlockPermutation(ret, this, entry);
@@ -273,7 +275,7 @@ impl TurboshaftSpecialRPONumberer {
 #[derive(Clone, Copy)]
 pub struct TurboshaftSpecialRPONumberer_ComputeSpecialRPO_Lambda {
     pub this_: *mut TurboshaftSpecialRPONumberer,
-    pub stack: *mut internal_ZoneVector_SpecialRPOStackFrame_17c42,
+    pub stack: *mut ZoneVector<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame>,
 }
 
 impl TurboshaftSpecialRPONumberer_ComputeSpecialRPO_Lambda {
@@ -282,7 +284,7 @@ impl TurboshaftSpecialRPONumberer_ComputeSpecialRPO_Lambda {
         rt::local!(succs, SmallVector_Block_ptr_4);
         SuccessorBlocks_Block_ref(succs, block, (*(*this).this_).graph_);
         let _succs = rt::guard(succs);
-        internal_ZoneVector_SpecialRPOStackFrame_17c42::emplace_back_Block_ptr_ref_41c2(
+        ZoneVector::<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame>::emplace_back_Block_ptr_ref_41c2(
             (*this).stack,
             &raw mut block,
             &mut 0,
@@ -299,19 +301,23 @@ impl TurboshaftSpecialRPONumberer {
         num_loops: usize,
         backedges: *mut ZoneVector_pair_const_Block_ptr_usize,
     ) {
-        let mut stack = ZoneVector_const_Block_ptr::new(Self::zone(this));
+        let mut stack = ZoneVector::<*const Block>::new(Self::zone(this));
         // Extend loop information vector.
         {
             rt::temp!(t_1, TurboshaftSpecialRPONumberer_LoopInfo);
             let v_2 = t_1.p();
             (*v_2).header = std::ptr::null::<Block>();
             (*v_2).outgoing = rt::zeroed!(SmallVector_const_Block_ptr_4);
-            SmallVector_const_Block_ptr_4::ctor(&raw mut (*v_2).outgoing);
+            SmallVector_const_Block_ptr_4::ctor::<{ base_kInlineSize_b0ac7 }>(&raw mut (*v_2).outgoing);
             (*v_2).members = std::ptr::null_mut::<SparseBitVector>();
             (*v_2).prev = std::ptr::null_mut::<TurboshaftSpecialRPONumberer_LoopInfo>();
             (*v_2).end = std::ptr::null::<Block>();
             (*v_2).start = std::ptr::null::<Block>();
-            internal_ZoneVector_LoopInfo_c4d53::resize(&raw mut (*this).loops_, num_loops, t_1.live());
+            ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::resize_LoopInfo_ref(
+                &raw mut (*this).loops_,
+                num_loops,
+                t_1.live(),
+            );
         }
         // Compute loop membership starting from backedges.
         // O(max(loop_depth) * |loop|)
@@ -320,48 +326,57 @@ impl TurboshaftSpecialRPONumberer {
             ZoneVector_pair_const_Block_ptr_usize::end(backedges),
         ) {
             let mut parts = *at_1;
-            let backedge: *mut *const Block = get_0_const_Block_ptr_usize(&raw mut parts);
-            let header_index: *mut usize = get_1_const_Block_ptr_usize(&raw mut parts);
+            let backedge = __Cr_get_T_610_8d36b::<*const Block, usize>(&raw mut parts);
+            let header_index = __Cr_get_T_610_04e97::<*const Block, usize>(&raw mut parts);
             let header: *const Block = {
                 rt::temp!(t_3, SmallVector_Block_ptr_4);
                 SuccessorBlocks_Block_ref(t_3.p(), *backedge, (*this).graph_);
                 *SmallVector_Block_ptr_4::op_index(t_3.live(), *header_index)
             };
             let loop_num = Self::loop_number(this, header);
-            (*internal_ZoneVector_LoopInfo_c4d53::op_index(&raw mut (*this).loops_, loop_num)).header = header;
-            (*internal_ZoneVector_LoopInfo_c4d53::op_index(&raw mut (*this).loops_, loop_num)).members =
-                Zone::New_SparseBitVector_Zone_ptr(Self::zone(this), &mut Self::zone(this));
+            (*ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::op_index(&raw mut (*this).loops_, loop_num))
+                .header = header;
+            (*ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::op_index(&raw mut (*this).loops_, loop_num))
+                .members = Zone::internal_New_T_102_41a51::<SparseBitVector>(
+                Self::zone(this),
+                SparseBitVector::new(Self::zone(this)),
+            );
             if *backedge != header {
                 SparseBitVector::Add(
-                    (*internal_ZoneVector_LoopInfo_c4d53::op_index(&raw mut (*this).loops_, loop_num)).members,
+                    (*ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::op_index(&raw mut (*this).loops_, loop_num))
+                        .members,
                     Block::index(*backedge).id() as i32,
                 );
-                ZoneVector_const_Block_ptr::internal_push_back_Block_ptr_ref_1a030(&raw mut stack, backedge);
+                ZoneVector::<*const Block>::internal_push_back_T_8c5cf(&raw mut stack, backedge);
             }
             // Propagate loop membership backwards. All predecessors of M up to the
             // loop header H are members of the loop too. O(|blocks between M and H|).
-            while !ZoneVector_const_Block_ptr::empty(&raw const stack) {
-                let block = *ZoneVector_const_Block_ptr::back(&raw mut stack);
-                ZoneVector_const_Block_ptr::pop_back(&raw mut stack);
+            while !ZoneVector::<*const Block>::empty(&raw const stack) {
+                let block = *ZoneVector::<*const Block>::back(&raw mut stack);
+                ZoneVector::<*const Block>::internal_pop_back_25ff7(&raw mut stack);
                 let range_2 = Block::PredecessorsIterable(block);
-                let mut begin_2: PredecessorIterator = range_2.begin();
-                let end_2: PredecessorIterator = range_2.end();
+                let mut begin_2 = range_2.begin();
+                let end_2 = range_2.end();
                 while begin_2.op_ne(end_2) {
-                    let pred: *const Block = begin_2.op_deref();
+                    let pred = begin_2.op_deref();
                     if pred != header {
                         if !SparseBitVector::Contains(
-                            (*internal_ZoneVector_LoopInfo_c4d53::op_index(&raw mut (*this).loops_, loop_num)).members,
+                            (*ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::op_index(
+                                &raw mut (*this).loops_,
+                                loop_num,
+                            ))
+                            .members,
                             Block::index(pred).id() as i32,
                         ) {
                             SparseBitVector::Add(
-                                (*internal_ZoneVector_LoopInfo_c4d53::op_index(&raw mut (*this).loops_, loop_num))
-                                    .members,
+                                (*ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::op_index(
+                                    &raw mut (*this).loops_,
+                                    loop_num,
+                                ))
+                                .members,
                                 Block::index(pred).id() as i32,
                             );
-                            ZoneVector_const_Block_ptr::internal_push_back_Block_ptr_ref_1a030(
-                                &raw mut stack,
-                                &raw const pred,
-                            );
+                            ZoneVector::<*const Block>::internal_push_back_T_8c5cf(&raw mut stack, &raw const pred);
                         }
                     }
                     PredecessorIterator::op_inc(&raw mut begin_2);
@@ -370,16 +385,22 @@ impl TurboshaftSpecialRPONumberer {
         }
     }
 
-    pub unsafe fn ComputeBlockPermutation(ret: *mut ZoneVector_u32, this: *mut Self, entry: *const Block) {
-        *ret = ZoneVector_u32::new_usize_Zone_ptr(Graph::block_count((*this).graph_) as usize, Self::zone(this));
+    pub unsafe fn ComputeBlockPermutation(ret: *mut ZoneVector<u32>, this: *mut Self, entry: *const Block) {
+        *ret = ZoneVector::<u32>::internal_new_usize_Zone_ptr_bf0ce(
+            Graph::block_count((*this).graph_) as usize,
+            Self::zone(this),
+        );
         let mut i: usize = 0;
         let mut b = entry;
         while !b.is_null() {
             let v_1 = i;
             i = v_1.wrapping_add(1);
-            *ZoneVector_u32::op_index(ret, v_1) = Block::index(b).id();
-            b = (*FixedSidetable_BlockData_BlockIndex::op_index(&raw mut (*this).block_data_.base, Block::index(b)))
-                .rpo_next;
+            *ZoneVector::<u32>::op_index(ret, v_1) = Block::index(b).id();
+            b = (*FixedSidetable::<TurboshaftSpecialRPONumberer_BlockData, BlockIndex>::op_index_BlockIndex(
+                &raw mut (*this).block_data_.base,
+                Block::index(b),
+            ))
+            .rpo_next;
         }
     }
 }
@@ -387,10 +408,10 @@ impl TurboshaftSpecialRPONumberer {
 pub unsafe fn PropagateDeferred(graph: *mut Graph) {
     Block::set_custom_data(Graph::StartBlock(graph), 0, block_custom_data_kind::kDeferredInSchedule);
     let range_1 = Graph::blocks(graph);
-    let mut begin_1: DerefPtrIterator_Block = range_1.begin();
-    let end_1: DerefPtrIterator_Block = range_1.end();
+    let mut begin_1 = range_1.base_begin_const_9c209();
+    let end_1 = range_1.base_end_const_3780d();
     while !begin_1.op_eq(end_1) {
-        let block: *mut Block = begin_1.op_deref();
+        let block = begin_1.op_deref();
         let mut predecessor = Block::LastPredecessor(block) as *const Block;
         if !predecessor.is_null() {
             if Block::IsLoop(block) {
@@ -405,9 +426,8 @@ pub unsafe fn PropagateDeferred(graph: *mut Graph) {
                 // This block has only a single predecessor. Due to edge-split form, those
                 // are the only blocks that can be the target of a branch-like op which
                 // might potentially provide a BranchHint to defer this block.
-                let is_deferred: bool =
-                    Block::get_custom_data(predecessor, block_custom_data_kind::kDeferredInSchedule) != 0
-                        || IsUnlikelySuccessor(predecessor, block, graph);
+                let is_deferred = Block::get_custom_data(predecessor, block_custom_data_kind::kDeferredInSchedule) != 0
+                    || IsUnlikelySuccessor(predecessor, block, graph);
                 Block::set_custom_data(block, is_deferred as u32, block_custom_data_kind::kDeferredInSchedule);
             } else {
                 Block::set_custom_data(block, true as u32, block_custom_data_kind::kDeferredInSchedule);
@@ -422,7 +442,7 @@ pub unsafe fn PropagateDeferred(graph: *mut Graph) {
                 }
             }
         }
-        DerefPtrIterator_Block::op_inc(&raw mut begin_1);
+        DerefPtrIterator::<*mut Block>::op_inc(&raw mut begin_1);
     }
 }
 
@@ -433,17 +453,21 @@ impl ProfileApplicationPhase {
         temp_zone: *mut Zone,
         profile: *const ProfileDataFromFile,
     ) {
-        let graph: *mut Graph = PipelineData::graph(data);
+        let graph = PipelineData::graph(data);
         // Update hints based on PGO execution counts.
         let range_1 = Graph::AllOperations(graph);
-        let mut begin_1 = iterator_range_2d0e::begin(&raw const range_1);
-        let end_1 = iterator_range_2d0e::end(&raw const range_1);
+        let mut begin_1 =
+            iterator_range::<Graph_OperationIterator<*mut Graph>>::base_begin_const_1eae7(&raw const range_1);
+        let end_1 = iterator_range::<Graph_OperationIterator<*mut Graph>>::base_end_const_5cd47(&raw const range_1);
         while begin_1.op_ne(end_1) {
-            let op: *mut Operation = Graph_OperationIterator_Operation_Graph::op_deref(&raw mut begin_1);
-            let branch = Operation::TryCast_BranchOp(op);
+            let op = Graph_OperationIterator::<*mut Graph>::turboshaft_op_deref_5b53e(&raw mut begin_1);
+            let branch = Operation::turboshaft_TryCast_1029_2b969::<
+                BranchOp,
+                { OperationT::<BranchOp>::turboshaft_opcode_5cf51 },
+            >(op);
             if !branch.is_null() {
-                let true_block_id: u32 = Block::index((*branch).if_true).id();
-                let false_block_id: u32 = Block::index((*branch).if_false).id();
+                let true_block_id = Block::index((*branch).if_true).id();
+                let false_block_id = Block::index((*branch).if_false).id();
                 let true_count = ProfileDataFromFile::GetExecutedCount(profile, true_block_id as usize);
                 let false_count = ProfileDataFromFile::GetExecutedCount(profile, false_block_id as usize);
                 if true_count == 0 {
@@ -451,8 +475,8 @@ impl ProfileApplicationPhase {
                 } else if false_count == 0 {
                     (*branch).hint = branch_hint::kTrue;
                 } else if (*branch).hint != branch_hint::kNone {
-                    let max_count: usize = true_count.max(false_count);
-                    let min_count: usize = true_count.min(false_count);
+                    let max_count = true_count.max(false_count);
+                    let min_count = true_count.min(false_count);
                     // This ratio references the existing get_hints script where 40 was an
                     // expirical number. The intention is to clear some inconsistent hint to
                     // not breaking the positioning order unexpectedly. It can be tweaked
@@ -462,18 +486,18 @@ impl ProfileApplicationPhase {
                     }
                 }
             }
-            Graph_OperationIterator_Operation_Graph::op_inc(&raw mut begin_1);
+            Graph_OperationIterator::<*mut Graph>::turboshaft_op_inc_42595(&raw mut begin_1);
         }
         // Apply PGO block counts.
         let range_2 = Graph::blocks(graph);
-        let mut begin_2: DerefPtrIterator_Block = range_2.begin();
-        let end_2: DerefPtrIterator_Block = range_2.end();
+        let mut begin_2 = range_2.base_begin_const_9c209();
+        let end_2 = range_2.base_end_const_3780d();
         while !begin_2.op_eq(end_2) {
-            let block: *mut Block = begin_2.op_deref();
-            let block_id: u32 = Block::index(block).id();
+            let block = begin_2.op_deref();
+            let block_id = Block::index(block).id();
             let count = ProfileDataFromFile::GetExecutedCount(profile, block_id as usize);
             Block::set_pgo_execution_count(block, count);
-            DerefPtrIterator_Block::op_inc(&raw mut begin_2);
+            DerefPtrIterator::<*mut Block>::op_inc(&raw mut begin_2);
         }
         Graph::set_has_profile(graph);
     }
@@ -481,14 +505,14 @@ impl ProfileApplicationPhase {
 
 impl SpecialRPOSchedulingPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let graph: *mut Graph = PipelineData::graph(data);
+        let graph = PipelineData::graph(data);
         // Compute special RPO order....
         let mut numberer = TurboshaftSpecialRPONumberer::new(graph, temp_zone);
         let _numberer = rt::guard(&raw mut numberer);
         if !PipelineData::graph_has_special_rpo(data) {
-            rt::local!(schedule, ZoneVector_u32);
+            rt::local!(schedule, ZoneVector<u32>);
             TurboshaftSpecialRPONumberer::ComputeSpecialRPO(schedule, &raw mut numberer);
-            Graph::ReorderBlocks(graph, VectorOf_ZoneVector_u32_ref(schedule));
+            Graph::ReorderBlocks(graph, base_VectorOf_T_256_de741::<u32>(schedule));
             PipelineData::set_graph_has_special_rpo(data);
         }
         // Determine deferred blocks.
@@ -504,8 +528,8 @@ impl InstructionSelectionPhase {
         call_descriptor: *const CallDescriptor,
         linkage: *mut Linkage,
         code_tracer: *mut CodeTracer,
-    ) -> optional_BailoutReason {
-        let graph: *mut Graph = PipelineData::graph(data);
+    ) -> __Cr_optional_15d95<u8> {
+        let graph = PipelineData::graph(data);
         // Initialize an instruction sequence.
         PipelineData::InitializeInstructionComponent(data, call_descriptor);
         // Run the actual instruction selection.
@@ -556,7 +580,7 @@ impl InstructionSelectionPhase {
         );
         let _selector = rt::guard(selector);
         let bailout = InstructionSelector::SelectInstructions(selector);
-        if bailout.to_bool() {
+        if bailout.__Cr_to_bool_const_b2e93() {
             return bailout;
         }
         TraceSequence(
@@ -566,7 +590,7 @@ impl InstructionSelectionPhase {
             code_tracer,
             c"after instruction selection".as_ptr(),
         );
-        optional_BailoutReason::new_nullopt_t(nullopt)
+        __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt)
     }
 }
 
@@ -586,8 +610,8 @@ impl InstructionSelectionPhase {
 #[derive(Clone, Copy)]
 pub struct TurboshaftSpecialRPONumberer {
     pub graph_: *const Graph,
-    pub block_data_: FixedBlockSidetable_BlockData,
-    pub loops_: internal_ZoneVector_LoopInfo_c4d53,
+    pub block_data_: FixedBlockSidetable<TurboshaftSpecialRPONumberer_BlockData>,
+    pub loops_: ZoneVector<TurboshaftSpecialRPONumberer_LoopInfo>,
 }
 
 impl rt::Destroy for TurboshaftSpecialRPONumberer {
@@ -597,7 +621,9 @@ impl rt::Destroy for TurboshaftSpecialRPONumberer {
 
 impl TurboshaftSpecialRPONumberer {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_ZoneVector_LoopInfo_c4d53::dtor(&raw mut (*this).loops_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::internal_dtor_fd070(&raw mut (*this).loops_);
+    }
 
     // Numbering for BasicBlock::rpo_number for this block traversal:
     pub const kBlockOnStack: i32 = -2;
@@ -622,14 +648,14 @@ impl TurboshaftSpecialRPONumberer_SpecialRPOStackFrame {
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
         (*this).block = (*p1).block;
         (*this).index = (*p1).index;
-        SmallVector_Block_ptr_4::ctor_SmallVector_Block_ptr_4_ref(
+        SmallVector_Block_ptr_4::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }>(
             &raw mut (*this).successors,
             &raw mut (*p1).successors,
         );
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_Block_ptr_4::dtor(&raw mut (*this).successors); }
+    pub unsafe fn dtor(this: *mut Self) { SmallVector_Block_ptr_4::base_dtor_3888b(&raw mut (*this).successors); }
 
     #[inline]
     pub unsafe fn ctor_Block_ptr(
@@ -640,7 +666,10 @@ impl TurboshaftSpecialRPONumberer_SpecialRPOStackFrame {
     ) {
         (*this).block = block;
         (*this).index = index;
-        SmallVector_Block_ptr_4::ctor_SmallVector_Block_ptr_4_ref(&raw mut (*this).successors, successors);
+        SmallVector_Block_ptr_4::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }>(
+            &raw mut (*this).successors,
+            successors,
+        );
     }
 }
 
@@ -666,7 +695,7 @@ impl TurboshaftSpecialRPONumberer_LoopInfo {
     #[inline]
     pub unsafe fn turboshaft_ctor_LoopInfo_ref_8a743(this: *mut Self, p1: *const Self) {
         (*this).header = (*p1).header;
-        SmallVector_const_Block_ptr_4::base_ctor_SmallVector_const_Block_ptr_4_ref_f880c(
+        SmallVector_const_Block_ptr_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
             &raw mut (*this).outgoing,
             &raw const (*p1).outgoing,
         );
@@ -679,7 +708,7 @@ impl TurboshaftSpecialRPONumberer_LoopInfo {
     #[inline]
     pub unsafe fn turboshaft_ctor_LoopInfo_ref_98742(this: *mut Self, p1: *mut Self) {
         (*this).header = (*p1).header;
-        SmallVector_const_Block_ptr_4::base_ctor_SmallVector_const_Block_ptr_4_ref_49cb6(
+        SmallVector_const_Block_ptr_4::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }>(
             &raw mut (*this).outgoing,
             &raw mut (*p1).outgoing,
         );
@@ -690,7 +719,7 @@ impl TurboshaftSpecialRPONumberer_LoopInfo {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_const_Block_ptr_4::dtor(&raw mut (*this).outgoing); }
+    pub unsafe fn dtor(this: *mut Self) { SmallVector_const_Block_ptr_4::base_dtor_3888b(&raw mut (*this).outgoing); }
 
     #[inline]
     pub unsafe fn AddOutgoing(this: *mut Self, zone: *mut Zone, block: *const Block) {
@@ -724,52 +753,74 @@ impl TurboshaftSpecialRPONumberer {
     pub unsafe fn new(graph: *const Graph, zone: *mut Zone) -> Self {
         Self {
             graph_: graph,
-            block_data_: FixedBlockSidetable_BlockData::new(Graph::block_count(graph) as usize, zone),
-            loops_: internal_ZoneVector_LoopInfo_c4d53::new(zone),
+            block_data_:
+                FixedBlockSidetable::<TurboshaftSpecialRPONumberer_BlockData>::turboshaft_new_usize_Zone_ptr_b923c(
+                    Graph::block_count(graph) as usize,
+                    zone,
+                ),
+            loops_: ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::new(zone),
         }
     }
 
     #[inline]
     pub unsafe fn rpo_number(this: *const Self, block: *const Block) -> i32 {
-        (*FixedSidetable_BlockData_BlockIndex::op_index_const(&raw const (*this).block_data_.base, Block::index(block)))
-            .rpo_number
+        (*FixedSidetable::<TurboshaftSpecialRPONumberer_BlockData, BlockIndex>::op_index_BlockIndex_const(
+            &raw const (*this).block_data_.base,
+            Block::index(block),
+        ))
+        .rpo_number
     }
 
     #[inline]
     pub unsafe fn set_rpo_number(this: *mut Self, block: *const Block, rpo_number: i32) {
-        (*FixedSidetable_BlockData_BlockIndex::op_index(&raw mut (*this).block_data_.base, Block::index(block)))
-            .rpo_number = rpo_number;
+        (*FixedSidetable::<TurboshaftSpecialRPONumberer_BlockData, BlockIndex>::op_index_BlockIndex(
+            &raw mut (*this).block_data_.base,
+            Block::index(block),
+        ))
+        .rpo_number = rpo_number;
     }
 
     #[inline]
     pub unsafe fn has_loop_number(this: *const Self, block: *const Block) -> bool {
-        (*FixedSidetable_BlockData_BlockIndex::op_index_const(&raw const (*this).block_data_.base, Block::index(block)))
-            .loop_number
+        (*FixedSidetable::<TurboshaftSpecialRPONumberer_BlockData, BlockIndex>::op_index_BlockIndex_const(
+            &raw const (*this).block_data_.base,
+            Block::index(block),
+        ))
+        .loop_number
             != TurboshaftSpecialRPONumberer_BlockData::kNoLoopNumber
     }
 
     #[inline]
     pub unsafe fn loop_number(this: *const Self, block: *const Block) -> usize {
-        (*FixedSidetable_BlockData_BlockIndex::op_index_const(&raw const (*this).block_data_.base, Block::index(block)))
-            .loop_number
+        (*FixedSidetable::<TurboshaftSpecialRPONumberer_BlockData, BlockIndex>::op_index_BlockIndex_const(
+            &raw const (*this).block_data_.base,
+            Block::index(block),
+        ))
+        .loop_number
     }
 
     #[inline]
     pub unsafe fn set_loop_number(this: *mut Self, block: *const Block, loop_number: usize) {
-        (*FixedSidetable_BlockData_BlockIndex::op_index(&raw mut (*this).block_data_.base, Block::index(block)))
-            .loop_number = loop_number;
+        (*FixedSidetable::<TurboshaftSpecialRPONumberer_BlockData, BlockIndex>::op_index_BlockIndex(
+            &raw mut (*this).block_data_.base,
+            Block::index(block),
+        ))
+        .loop_number = loop_number;
     }
 
     #[inline]
     pub unsafe fn PushFront(this: *mut Self, head: *const Block, block: *const Block) -> *const Block {
-        (*FixedSidetable_BlockData_BlockIndex::op_index(&raw mut (*this).block_data_.base, Block::index(block)))
-            .rpo_next = head;
+        (*FixedSidetable::<TurboshaftSpecialRPONumberer_BlockData, BlockIndex>::op_index_BlockIndex(
+            &raw mut (*this).block_data_.base,
+            Block::index(block),
+        ))
+        .rpo_next = head;
         block
     }
 
     #[inline]
     pub unsafe fn zone(this: *const Self) -> *mut Zone {
-        internal_ZoneVector_LoopInfo_c4d53::zone(&raw const (*this).loops_)
+        ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::zone(&raw const (*this).loops_)
     }
 }
 
@@ -784,8 +835,12 @@ impl ProfileApplicationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftProfileApplication".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftProfileApplication".as_ptr(), __size_: 28 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftProfileApplication".as_ptr(),
+            __size_: 28,
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
@@ -800,8 +855,12 @@ impl SpecialRPOSchedulingPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftSpecialRPOScheduling".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftSpecialRPOScheduling".as_ptr(), __size_: 30 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftSpecialRPOScheduling".as_ptr(),
+            __size_: 30,
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
@@ -816,7 +875,11 @@ impl InstructionSelectionPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftInstructionSelection".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftInstructionSelection".as_ptr(), __size_: 30 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftInstructionSelection".as_ptr(),
+            __size_: 30,
+            _of: std::marker::PhantomData,
+        }
     }
 }

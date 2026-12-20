@@ -9,17 +9,17 @@
 //
 // From third_party/libc++/src/include/__numeric/accumulate.h
 
-use crate::lib::__iterator::wrap_iter::{__wrap_iter_usize_ptr, op_eq};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 
 #[inline]
 pub unsafe fn accumulate___wrap_iter_usize_ptr_u64(
-    mut __first: __wrap_iter_usize_ptr,
-    __last: __wrap_iter_usize_ptr,
+    mut __first: __wrap_iter<*mut usize>,
+    __last: __wrap_iter<*mut usize>,
     mut __init: u64,
 ) -> u64 {
-    while !op_eq(__first, __last) {
-        __init = __init.wrapping_add(*__first.__Cr_op_deref_const_74620() as u64);
-        __wrap_iter_usize_ptr::__Cr_op_inc_53a73(&raw mut __first);
+    while !__Cr_op_eq_T_T_bc68b::<usize>(__first, __last) {
+        __init = __init.wrapping_add(*__first.op_deref() as u64);
+        __wrap_iter::<*mut usize>::__Cr_op_inc_0be8d(&raw mut __first);
     }
     __init
 }

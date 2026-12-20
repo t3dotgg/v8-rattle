@@ -20,7 +20,7 @@
 
 #[inline]
 pub unsafe fn gnu_dev_makedev(__major: u32, __minor: u32) -> usize {
-    let mut dev: usize = ((__major & 0x00000fff) as usize) << 8;
+    let mut dev = ((__major & 0x00000fff) as usize) << 8;
     dev |= ((__major & 0xfffff000) as usize) << 32;
     dev |= (__minor & 0x000000ff) as usize;
     dev |= ((__minor & 0xffffff00) as usize) << 12;

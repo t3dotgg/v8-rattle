@@ -14,7 +14,7 @@
   --rattle FOLDER   Rattle, with build/rattle and library/ ($RATTLE, default: ~/rattle/now)
   --clang FOLDER    LLVM with bin/clang, bin/clang++, bin/ld.lld and clang's runtime, for C and C++ and to link ($CLANG, default: the folder of the `clang` in $PATH)
   --rustc PROGRAM   a Rust compiler for the third-party crates ($RUSTC, default: rustc)
-  --sysroot FOLDER  C's headers for the third-party libraries (default: this system's)
+  --sysroot FOLDER  C's headers for the third-party libraries ($SYSROOT, default: this system's)
   -j N              how many processes and threads
 
 What it does, each step only if something that it reads has changed:
@@ -100,8 +100,8 @@ class Build:
         self.lock = open(f'{self.work}/lock', 'w')
         fcntl.flock(self.lock, fcntl.LOCK_EX)  # until this process ends
         self.keys, self.contents = {}, {}  # of each step what it read, and of each file that a step wrote its size and time with a hash
-        if os.path.exists(f'{self.work}/keys.json'):
-            with open(f'{self.work}/keys.json') as f:
+        if os.path.exists(f'{self.work}/steps.json'):
+            with open(f'{self.work}/steps.json') as f:
                 self.keys, self.contents = json.load(f)
 
     # ------------------------------------------------------------------------------------------------------------ steps
@@ -118,9 +118,9 @@ class Build:
         return self.contents[path][1]
 
     def step(self, name, reads, work, writes):
-        """Calls `work` unless a run with the same `reads`, files or texts, ended well."""
+        """Calls `work` unless a run with the same `reads`, files or texts, ended well. With another build.py too all but the libraries is made again, whose options are in `reads`."""
         key = hashlib.blake2b(digest_size=16)
-        for it in reads:
+        for it in reads if name.startswith('third_party/') else [*reads, os.path.abspath(__file__)]:
             for path in sorted(files_below(it)) if it.startswith('/') else []:
                 key.update(f'{path} {self.state(path)}\n'.encode())
             key.update(f'{it}\n'.encode())
@@ -133,7 +133,7 @@ class Build:
             note = work()
         print(f'{time.time() - start:7.1f} s {self.memory / 1e6:5.1f} GB  {name}{f": {note}" if note else ""}', flush=True)
         self.keys[name] = key
-        write(f'{self.work}/keys.json', json.dumps([self.keys, self.contents], indent=0))
+        write(f'{self.work}/steps.json', json.dumps([self.keys, self.contents], indent=0))
         return True
 
     def run(self, command, cwd=source, env=None):
@@ -233,7 +233,7 @@ class Build:
         return [word for it in paths for word in ('--interface', f'{it}.rti', '--codegen-interface', f'{it}.rtc')]
 
     def runtime(self):
-        """Rattle's library, and rt/, which V8's code uses for what C++ and libc have."""
+        """Rattle's own library."""
         at = f'{self.work}/rattle'
         self.library = [f'{at}/{it}' for it in library]
         os.makedirs(at, exist_ok=True)
@@ -245,21 +245,24 @@ class Build:
                 self.compile('bodies', crate, '--output', f'{at}/{crate}.rtb', '--export-output', f'{at}/{crate}.rtg', *self.interfaces(below), root)
                 self.compile('object', crate, '-O3', '--output', f'{at}/{crate}.rts', f'{at}/{crate}.rtb', *(f'{it}.rtb' for it in below))
 
-        def rt(how):
-            to = self.rt(how)
+        self.step('rattle', [f'{self.rattle}/build/rattle', f'{self.rattle}/library'], rattle_library, [f'{it}.rts' for it in self.library])
+
+    def rt(self, how, is_library):
+        """rt/: what C++ and libc have, for V8's code. In a program it also has the heap for all of it, C's `malloc` included. A library takes the heap of the program that loads it."""
+        name = 'rt-of-libraries' if is_library else 'rt'
+        to = f'{self.work}/{how}/{name}/rt'
+
+        def work():
             os.makedirs(os.path.dirname(to), exist_ok=True)
-            flags = ['--feature', 'rt/rattle', *(['--no-debug-assertions', 'rt'] if how == 'release' else []), *self.interfaces([f'{at}/core', f'{at}/std'])]
+            uses = [f'{self.work}/rattle/{it}' for it in ('core', 'std', *([] if is_library else ['heap']))]
+            flags = ['--feature', 'rt/rattle', *([] if is_library else ['--feature', 'rt/heap']), *(['--no-debug-assertions', 'rt'] if how == 'release' else []), *self.interfaces(uses)]
             self.compile('interface', 'rt', *flags, '--output', f'{to}.rti', '--codegen-output', f'{to}.rtc', 'rt/lib.rs')
             self.compile('bodies', 'rt', *flags, '--output', f'{to}.rtb', '--export-output', f'{to}.rtg', 'rt/lib.rs')
             if how == 'dev':
                 self.compile('object', 'rt', '--output', f'{to}.rts', f'{to}.rtb', *(f'{it}.rtg' for it in self.library))
 
-        self.step('rattle', [f'{self.rattle}/build/rattle', f'{self.rattle}/library'], rattle_library, [f'{it}.rts' for it in self.library])
-        for how in sorted({'dev', self.how}):
-            self.step(f'{how}/rt', [f'{it}.rti' for it in self.library] + [f'{source}/rt', f'{self.rattle}/build/rattle'], lambda: rt(how), [f'{self.rt(how)}.rtb'])
-
-    def rt(self, how):
-        return f'{self.work}/{how}/rt/rt'
+        self.step(f'{how}/{name}', [f'{it}.rti' for it in self.library] + [f'{source}/rt', f'{self.rattle}/build/rattle'], work, [f'{to}.rtb'])
+        return to
 
     def modules(self):
         """A folder with the crate as one: links to the source, and beside them what the generators write."""
@@ -293,11 +296,11 @@ class Build:
     def program(self, name, how, to):
         """Makes a program, or finds that it is as it should be, and puts it into the folder `to`. Gives its path."""
         count = self.count if to == self.together else None
-        features, way, rt = self.plan['programs'][name], f'count-{count}' if count else how, self.rt(how)
+        is_library = name.endswith('.so')
+        features, way, rt = self.plan['programs'][name], f'count-{count}' if count else how, self.rt(how, is_library)
         at, checked = f'{self.work}/{way}/{name}', f'{self.work}/{how}/{name}/v8.rtb'
         for it in at, os.path.dirname(checked):
             os.makedirs(it, exist_ok=True)
-        is_library = name.endswith('.so')
         builtins = f'{self.work}/embedded.S' if name in self.plan['with builtins'] and not is_library else f'{source}/src/snapshot/embedded/embedded-empty.S'
         by_profile = how == 'release' and self.profile is not None
         by_order = by_profile and count != 'blocks'
@@ -319,7 +322,7 @@ class Build:
 
         def image():
             self.compile('imports', 'v8', '--output', f'{at}/imports.o', *objects)
-            native = [it for it in files_below(f'{source}/rt/native') if it.endswith(('.c', '.S'))] + [f'{source}/natives.c', builtins, *([f'{source}/tools/profile/counters.c'] if count else [])]
+            native = [it for it in files_below(f'{source}/rt/native') if it.endswith(('.c', '.S')) and not (is_library and '/heap/' in it)] + [f'{source}/natives.c', builtins, *([f'{source}/tools/profile/counters.c'] if count else [])]
             own = [f'{at}/{os.path.basename(it)}.o' for it in native]
             flags = ['-O2', '-fPIC', '-fno-omit-frame-pointer', '-ffunction-sections', '-fdata-sections', *(['-DRT_LIBRARY', '-fvisibility=hidden'] if is_library else [])]
             kind, libraries = ['-static-pie', '-Wl,-z,pack-relative-relocs'], ['-Wl,--start-lib', *self.objects, '-Wl,--end-lib']
@@ -430,7 +433,7 @@ class Build:
 
         def work():
             try:
-                self.run([mksnapshot, *(it.replace('$SOURCE', source) for it in self.plan['mksnapshot'])], cwd=self.work)
+                said = self.run([mksnapshot, *(it.replace('$SOURCE', source) for it in self.plan['mksnapshot'])], cwd=self.work)
             except Failed:
                 if not self.options.renew:
                     raise
@@ -441,6 +444,8 @@ class Build:
                     self.listed(roots, 'the read-only heap has other objects')
                 write(of_source, text.replace('IS_OUT_OF_DATE: bool = false', 'IS_OUT_OF_DATE: bool = true'))
                 raise Renewed(f'{of_source} says that it is out of date')
+            changed = sorted(set(re.findall(r'Rejected profile data for (\S+) due', said)))
+            return f'{len(changed)} builtins have changed since their profile was made (README.md): {", ".join(changed)}'[:300] if changed else ''
 
         self.step('snapshot', [mksnapshot, f'{source}/tools/builtins-pgo', ' '.join(self.plan['mksnapshot'])], work, [f'{self.work}/embedded.S', f'{self.work}/snapshot_blob.bin', roots])
         self.listed(roots, 'the read-only heap has other objects')
@@ -481,7 +486,7 @@ def arguments(words=None):
     p.add_argument('--rattle', default=os.environ.get('RATTLE', '~/rattle/now'))
     p.add_argument('--clang', default=os.environ.get('CLANG'))
     p.add_argument('--rustc', default=os.environ.get('RUSTC', 'rustc'))
-    p.add_argument('--sysroot')
+    p.add_argument('--sysroot', default=os.environ.get('SYSROOT'))
     p.add_argument('-j', type=int)
     return p.parse_args(words)
 

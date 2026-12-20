@@ -8,18 +8,19 @@
 //
 // From third_party/libc++/src/include/__algorithm/fill_n.h
 
-use crate::test_::common::copies::lib::__iterator::back_insert_iterator::back_insert_iterator_vector_usize;
+use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
+use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 
 #[inline]
 pub unsafe fn __fill_n_7417(
-    mut __first: back_insert_iterator_vector_usize,
+    mut __first: back_insert_iterator<vector_ElementOfImplCorpusType>,
     mut __n: i32,
     __value: *const usize,
-) -> back_insert_iterator_vector_usize {
+) -> back_insert_iterator<vector_ElementOfImplCorpusType> {
     while __n > 0 {
-        back_insert_iterator_vector_usize::op_assign(
-            back_insert_iterator_vector_usize::op_deref(&raw mut __first),
-            __value,
+        back_insert_iterator::<vector_ElementOfImplCorpusType>::op_assign_usize_ref(
+            back_insert_iterator::<vector_ElementOfImplCorpusType>::op_deref(&raw mut __first),
+            *__value,
         );
         __n = __n.wrapping_sub(1);
     }
@@ -28,9 +29,9 @@ pub unsafe fn __fill_n_7417(
 
 #[inline]
 pub unsafe fn fill_n_3afc(
-    __first: back_insert_iterator_vector_usize,
+    __first: back_insert_iterator<vector_ElementOfImplCorpusType>,
     __n: i32,
     __value: *const usize,
-) -> back_insert_iterator_vector_usize {
+) -> back_insert_iterator<vector_ElementOfImplCorpusType> {
     __fill_n_7417(__first, __n, __value)
 }

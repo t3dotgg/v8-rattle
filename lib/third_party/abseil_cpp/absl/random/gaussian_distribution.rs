@@ -32,7 +32,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct gaussian_distribution_base {
-    pub fast_u64_: FastUniformBits,
+    pub fast_u64_: FastUniformBits<usize>,
 }
 
 impl gaussian_distribution_base {
@@ -56,113 +56,64 @@ impl gaussian_distribution_base {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct gaussian_distribution_base_Tables {
-    pub x: [f64; 129],
-    pub f: [f64; 129],
+    pub x: [f64; gaussian_distribution_base::kMask + 2],
+    pub f: [f64; gaussian_distribution_base::kMask + 2],
 }
 
 // absl::gaussian_distribution:
 // Generates a number conforming to a Gaussian distribution.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct gaussian_distribution {
+pub struct gaussian_distribution<RealType> {
     pub base: gaussian_distribution_base,
-    pub param_: gaussian_distribution_param_type,
+    pub param_: gaussian_distribution_param_type<RealType>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct gaussian_distribution_f32 {
-    pub base: gaussian_distribution_base,
-    pub param_: gaussian_distribution_f32_param_type,
+pub struct gaussian_distribution_param_type<RealType> {
+    pub mean_: RealType,
+    pub stddev_: RealType,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct gaussian_distribution_param_type {
-    pub mean_: f64,
-    pub stddev_: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct gaussian_distribution_f32_param_type {
-    pub mean_: f32,
-    pub stddev_: f32,
-}
-
-impl gaussian_distribution_param_type {
+impl<RealType: Copy> gaussian_distribution_param_type<RealType> {
     #[inline]
-    pub unsafe fn new(mean: f64, stddev: f64) -> Self { Self { mean_: mean, stddev_: stddev } }
-}
+    pub unsafe fn new(mean: RealType, stddev: RealType) -> Self { Self { mean_: mean, stddev_: stddev } }
 
-impl gaussian_distribution_f32_param_type {
-    #[inline]
-    pub unsafe fn new(mean: f32, stddev: f32) -> Self { Self { mean_: mean, stddev_: stddev } }
-}
-
-impl gaussian_distribution_param_type {
     // Returns the mean distribution parameter.  The mean specifies the location
     // of the peak.  The default value is 0.0.
     #[inline]
-    pub unsafe fn mean(self) -> f64 { self.mean_ }
-}
+    pub unsafe fn mean(self) -> RealType { self.mean_ }
 
-impl gaussian_distribution_f32_param_type {
-    #[inline]
-    pub unsafe fn mean(self) -> f32 { self.mean_ }
-}
-
-impl gaussian_distribution_param_type {
     // Returns the deviation distribution parameter.  The default value is 1.0.
     #[inline]
-    pub unsafe fn stddev(self) -> f64 { self.stddev_ }
+    pub unsafe fn stddev(self) -> RealType { self.stddev_ }
 }
 
-impl gaussian_distribution_f32_param_type {
+impl<RealType: Copy> gaussian_distribution<RealType> {
     #[inline]
-    pub unsafe fn stddev(self) -> f32 { self.stddev_ }
-}
-
-impl gaussian_distribution {
-    #[inline]
-    pub unsafe fn new(mean: f64, stddev: f64) -> Self {
+    pub unsafe fn new(mean: RealType, stddev: RealType) -> Self {
         Self {
             base: rt::room!(gaussian_distribution_base),
-            param_: gaussian_distribution_param_type::new(mean, stddev),
+            param_: gaussian_distribution_param_type::<RealType>::new(mean, stddev),
         }
     }
 }
 
-impl gaussian_distribution_f32 {
-    #[inline]
-    pub unsafe fn new(mean: f32, stddev: f32) -> Self {
-        Self {
-            base: rt::room!(gaussian_distribution_base),
-            param_: gaussian_distribution_f32_param_type::new(mean, stddev),
-        }
-    }
-}
-
-impl gaussian_distribution {
+impl gaussian_distribution<f64> {
     // Generating functions
     #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> f64 {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, (*this).param_)
-    }
-}
-
-impl gaussian_distribution_f32 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> f32 {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, (*this).param_)
-    }
-}
-
-impl gaussian_distribution {
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_135_85bc0(
         this: *mut Self,
         g: *mut FuzzingMockStream,
-        p: gaussian_distribution_param_type,
+    ) -> f64 {
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_176_5a7a5(this, g, (*this).param_)
+    }
+
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_176_5a7a5(
+        this: *mut Self,
+        g: *mut FuzzingMockStream,
+        p: gaussian_distribution_param_type<f64>,
     ) -> f64 {
         p.mean()
             + p.stddev()
@@ -170,11 +121,19 @@ impl gaussian_distribution {
     }
 }
 
-impl gaussian_distribution_f32 {
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+impl gaussian_distribution<f32> {
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_135_9e5d8(
         this: *mut Self,
         g: *mut FuzzingMockStream,
-        p: gaussian_distribution_f32_param_type,
+    ) -> f32 {
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_176_24f61(this, g, (*this).param_)
+    }
+
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_176_24f61(
+        this: *mut Self,
+        g: *mut FuzzingMockStream,
+        p: gaussian_distribution_param_type<f32>,
     ) -> f32 {
         p.mean()
             + p.stddev()
@@ -193,11 +152,17 @@ impl gaussian_distribution_base {
             // kRInv = 1/r, U(0, 1)
             x = Self::kRInv
                 * log_f64(GenerateRealFromBits_f64_GeneratePositiveTag_0(
-                    FastUniformBits::call_FuzzingMockStream(&raw mut (*this).fast_u64_, g),
+                    FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
+                        &raw mut (*this).fast_u64_,
+                        g,
+                    ),
                     0,
                 ));
             y = -log_f64(GenerateRealFromBits_f64_GeneratePositiveTag_0(
-                FastUniformBits::call_FuzzingMockStream(&raw mut (*this).fast_u64_, g),
+                FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
+                    &raw mut (*this).fast_u64_,
+                    g,
+                ),
                 0,
             ));
             if !(y + y < x * x) {
@@ -214,10 +179,13 @@ impl gaussian_distribution_base {
             // These bits are unused when the generated double is > 1/2^5.
             // This may introduce some bias from the duplicated low bits of small
             // values (those smaller than 1/2^5, which all end up on the left tail).
-            let bits = FastUniformBits::call_FuzzingMockStream(&raw mut (*this).fast_u64_, g);
+            let bits = FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
+                &raw mut (*this).fast_u64_,
+                g,
+            );
             let i = (bits & Self::kMask) as i32;
             let j = GenerateRealFromBits_f64_GenerateSignedTag_0(bits, 0);
-            let x: f64 = j * *(&raw const (*zg_.p()).x as *const f64).offset(i as isize);
+            let x = j * *(&raw const (*zg_.p()).x as *const f64).offset(i as isize);
             // Rectangular box. Handles >97% of all cases.
             // For any given box, this handles between 75% and 99% of values.
             // Equivalent to U(01) < (x[i+1] / x[i]), and when i == 0, ~93.5%
@@ -231,7 +199,10 @@ impl gaussian_distribution_base {
             }
             // i > 0: Wedge samples using precomputed values.
             let v = GenerateRealFromBits_f64_GeneratePositiveTag_0(
-                FastUniformBits::call_FuzzingMockStream(&raw mut (*this).fast_u64_, g),
+                FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
+                    &raw mut (*this).fast_u64_,
+                    g,
+                ),
                 0,
             );
             if *(&raw const (*zg_.p()).f as *const f64).offset(i.wrapping_add(1) as isize)

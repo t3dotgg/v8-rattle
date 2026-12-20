@@ -30,149 +30,61 @@ pub unsafe fn accumulate_u128(base: i32, mut digits: *const u8, mut size: usize)
 // A static buffer to hold the digits for a T.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DigitBuffer_u128_10 {
-    pub digits: [u8; 42],
+pub struct DigitBuffer<const base: i32, const N: usize> {
+    pub digits: [u8; N],
     pub size: usize,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DigitBuffer_u128_16 {
-    pub digits: [u8; 32],
-    pub size: usize,
+impl DigitBuffer<10, 42> {
+    pub const internal_BITS_PER_DIGIT_66800: usize = 3;
+
+    pub const internal_MAX_DIGITS_ed9c5: usize = size_of::<u128>() * 8 / Self::internal_BITS_PER_DIGIT_66800;
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DigitBuffer_u128_2 {
-    pub digits: [u8; 128],
-    pub size: usize,
+impl DigitBuffer<16, 32> {
+    pub const internal_BITS_PER_DIGIT_84aeb: usize = 4;
+
+    pub const internal_MAX_DIGITS_e1e1c: usize = size_of::<u128>() * 8 / Self::internal_BITS_PER_DIGIT_84aeb;
 }
 
-impl DigitBuffer_u128_10 {
-    pub const BITS_PER_DIGIT: usize = 3;
-}
+impl DigitBuffer<2, 128> {
+    pub const internal_BITS_PER_DIGIT_9bb46: usize = 1;
 
-impl DigitBuffer_u128_16 {
-    pub const BITS_PER_DIGIT: usize = 4;
-}
+    pub const internal_MAX_DIGITS_d49e4: usize = size_of::<u128>() * 8 / Self::internal_BITS_PER_DIGIT_9bb46;
 
-impl DigitBuffer_u128_2 {
-    pub const BITS_PER_DIGIT: usize = 1;
-}
-
-impl DigitBuffer_u128_10 {
-    pub const MAX_DIGITS: usize = size_of::<u128>() * 8 / Self::BITS_PER_DIGIT;
-}
-
-impl DigitBuffer_u128_16 {
-    pub const MAX_DIGITS: usize = size_of::<u128>() * 8 / Self::BITS_PER_DIGIT;
-}
-
-impl DigitBuffer_u128_2 {
-    pub const MAX_DIGITS: usize = size_of::<u128>() * 8 / Self::BITS_PER_DIGIT;
-}
-
-impl DigitBuffer_u128_10 {
-    pub const INVALID_DIGIT: u8 = 255;
-}
-
-impl DigitBuffer_u128_16 {
-    pub const INVALID_DIGIT: u8 = 255;
-}
-
-impl DigitBuffer_u128_2 {
-    pub const INVALID_DIGIT: u8 = 255;
-}
-
-impl DigitBuffer_u128_10 {
-    #[inline]
-    pub unsafe fn new(mut str_: *const i8) -> Self {
-        let mut this = Self { digits: [0; 42], size: 0 };
-        while *str_ != 0 {
-            Self::push(&raw mut this, *str_);
-            str_ = str_.add(1);
-        }
-        this
-    }
-}
-
-impl DigitBuffer_u128_16 {
-    #[inline]
-    pub unsafe fn new(mut str_: *const i8) -> Self {
-        let mut this = Self { digits: [0; 32], size: 0 };
-        while *str_ != 0 {
-            Self::push(&raw mut this, *str_);
-            str_ = str_.add(1);
-        }
-        this
-    }
-}
-
-impl DigitBuffer_u128_2 {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, mut str_: *const i8) {
         (*this).digits = [0; 128];
         (*this).size = 0;
         while *str_ != 0 {
-            Self::push(this, *str_);
+            Self::push::<{ Self::internal_MAX_DIGITS_d49e4 }>(this, *str_);
             str_ = str_.add(1);
         }
     }
 }
 
-impl DigitBuffer_u128_10 {
-    #[inline]
-    pub unsafe fn push(this: *mut Self, c: i8) {
-        if c == 39 {
-            return;
-        }
-        let b36_val = b36_char_to_int(c);
-        let value =
-            if b36_val < 10 && (b36_val != 0 || c as u8 == b'0') { b36_val } else { Self::INVALID_DIGIT as i32 } as u8;
-        if value == Self::INVALID_DIGIT || (*this).size >= Self::MAX_DIGITS {
-            // During constant evaluation `__builtin_unreachable` will halt the
-            // compiler as it is not executable. This is preferable over `assert` that
-            // will only trigger in debug mode. Also we can't use `static_assert`
-            // because `value` and `size` are not constant.
-            rt::unreachable();
-        }
-        *(&raw mut (*this).digits as *mut u8).add((*this).size) = value;
-        (*this).size = (*this).size.wrapping_add(1);
-    }
-}
+pub const INVALID_DIGIT: u8 = 255;
 
-impl DigitBuffer_u128_16 {
+impl<const base: i32, const N: usize> DigitBuffer<base, N> {
     #[inline]
-    pub unsafe fn push(this: *mut Self, c: i8) {
-        if c == 39 {
-            return;
+    pub unsafe fn new<const M: usize>(mut str_: *const i8) -> Self {
+        let mut this = Self { digits: [0; N], size: 0 };
+        while *str_ != 0 {
+            Self::push::<M>(&raw mut this, *str_);
+            str_ = str_.add(1);
         }
-        let b36_val = b36_char_to_int(c);
-        let value =
-            if b36_val < 16 && (b36_val != 0 || c as u8 == b'0') { b36_val } else { Self::INVALID_DIGIT as i32 } as u8;
-        if value == Self::INVALID_DIGIT || (*this).size >= Self::MAX_DIGITS {
-            // During constant evaluation `__builtin_unreachable` will halt the
-            // compiler as it is not executable. This is preferable over `assert` that
-            // will only trigger in debug mode. Also we can't use `static_assert`
-            // because `value` and `size` are not constant.
-            rt::unreachable();
-        }
-        *(&raw mut (*this).digits as *mut u8).add((*this).size) = value;
-        (*this).size = (*this).size.wrapping_add(1);
+        this
     }
-}
 
-impl DigitBuffer_u128_2 {
     #[inline]
-    pub unsafe fn push(this: *mut Self, c: i8) {
+    pub unsafe fn push<const M: usize>(this: *mut Self, c: i8) {
         if c == 39 {
             return;
         }
         let b36_val = b36_char_to_int(c);
         let value =
-            if b36_val < 2 && (b36_val != 0 || c as u8 == b'0') { b36_val } else { Self::INVALID_DIGIT as i32 } as u8;
-        if value == Self::INVALID_DIGIT || (*this).size >= Self::MAX_DIGITS {
+            if b36_val < base && (b36_val != 0 || c as u8 == b'0') { b36_val } else { INVALID_DIGIT as i32 } as u8;
+        if value == INVALID_DIGIT || (*this).size >= M {
             // During constant evaluation `__builtin_unreachable` will halt the
             // compiler as it is not executable. This is preferable over `assert` that
             // will only trigger in debug mode. Also we can't use `static_assert`
@@ -194,21 +106,15 @@ pub struct Parser_u128 {
 
 impl Parser_u128 {
     #[inline]
-    pub unsafe fn parse_10(str_: *const i8) -> u128 {
-        let buffer = DigitBuffer_u128_10::new(str_);
-        accumulate_u128(10, &raw const buffer.digits as *const u8, buffer.size)
-    }
-
-    #[inline]
-    pub unsafe fn parse_16(str_: *const i8) -> u128 {
-        let buffer = DigitBuffer_u128_16::new(str_);
-        accumulate_u128(16, &raw const buffer.digits as *const u8, buffer.size)
+    pub unsafe fn parse<const base: i32, const N: usize, const M: usize>(str_: *const i8) -> u128 {
+        let buffer = DigitBuffer::<base, N>::new::<M>(str_);
+        accumulate_u128(base, &raw const buffer.digits as *const u8, buffer.size)
     }
 
     #[inline]
     pub unsafe fn parse_2(str_: *const i8) -> u128 {
-        rt::local!(buffer, DigitBuffer_u128_2);
-        DigitBuffer_u128_2::ctor(buffer, str_);
+        rt::local!(buffer, DigitBuffer<2, 128>);
+        DigitBuffer::<2, 128>::ctor(buffer, str_);
         accumulate_u128(2, &raw const (*buffer).digits as *const u8, (*buffer).size)
     }
 }
@@ -224,10 +130,10 @@ pub unsafe fn parse_with_prefix_u128(ptr: *const i8) -> u128 {
             return Parser_u128::parse_2(ptr.add(2));
         }
         if *ptr.add(1) as u8 == b'x' {
-            return Parser_u128::parse_16(ptr.add(2));
+            return Parser_u128::parse::<16, 32, { DigitBuffer::<16, 32>::internal_MAX_DIGITS_e1e1c }>(ptr.add(2));
         }
     }
-    Parser_u128::parse_10(ptr)
+    Parser_u128::parse::<10, 42, { DigitBuffer::<10, 42>::internal_MAX_DIGITS_ed9c5 }>(ptr)
 }
 
 #[inline]

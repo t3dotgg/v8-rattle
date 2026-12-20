@@ -9,9 +9,9 @@ use crate::lib::__algorithm::max::max_f64;
 use crate::lib::__algorithm::min::min_f64;
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, op_ge_strong_ordering};
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::ring_buffer::BytesAndDurationBuffer;
-use crate::src::copies::lib::__optional::optional::{optional_TimeDelta, optional_f64};
+use crate::src::base::ring_buffer::RingBuffer;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -35,18 +35,22 @@ impl BytesAndDuration {
 // bound non-zero speeds.
 #[inline]
 pub unsafe fn AverageSpeed(
-    buffer: *const BytesAndDurationBuffer,
+    buffer: *const RingBuffer<BytesAndDuration>,
     initial: BytesAndDuration,
-    selected_duration: optional_TimeDelta,
+    selected_duration: __Cr_optional_15d95<TimeDelta>,
     min_non_empty_speed: usize,
     max_speed: usize,
-) -> optional_f64 {
-    let sum = BytesAndDurationBuffer::Reduce_Lambda(buffer, AverageSpeed_Lambda { selected_duration }, initial);
+) -> __Cr_optional_15d95<f64> {
+    let sum = RingBuffer::<BytesAndDuration>::Reduce_Lambda_BytesAndDuration_ref(
+        buffer,
+        AverageSpeed_Lambda { selected_duration },
+        initial,
+    );
     let duration = sum.duration;
     if duration.IsZero() {
-        return optional_f64::new_nullopt_t(nullopt);
+        return __Cr_optional_15d95::<f64>::__Cr_new_nullopt_t_d2055(nullopt);
     }
-    optional_f64::__Cr_new_f64_ref_0_f64_ref_389_bb003(*max_f64(
+    __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(*max_f64(
         min_f64(&(sum.bytes as f64 / TimeDelta::InMillisecondsF(&raw const duration)), &(max_speed as f64)),
         &(min_non_empty_speed as f64),
     ))
@@ -55,15 +59,17 @@ pub unsafe fn AverageSpeed(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AverageSpeed_Lambda {
-    pub selected_duration: optional_TimeDelta,
+    pub selected_duration: __Cr_optional_15d95<TimeDelta>,
 }
 
 impl AverageSpeed_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, a: *const BytesAndDuration, b: *const BytesAndDuration) -> BytesAndDuration {
-        if (*this).selected_duration.base.base.base.base.base.has_value()
+        if (*this).selected_duration.base.base.base.base.base.__Cr_has_value_const_bef97()
             && op_ge_strong_ordering(
-                (*a).duration.op_cmp(*optional_TimeDelta::value_const(&raw const (*this).selected_duration)),
+                (*a).duration.op_cmp(*__Cr_optional_15d95::<TimeDelta>::__Cr_value_const_f94f7(
+                    &raw const (*this).selected_duration,
+                )),
                 _CmpUnspecifiedParam { _empty: 0 },
             )
         {
@@ -95,7 +101,7 @@ impl SmoothedBytesAndDuration {
         if bytes_and_duration.duration.IsZero() {
             return;
         }
-        let new_throughput: f64 =
+        let new_throughput =
             bytes_and_duration.bytes as f64 / TimeDelta::InMillisecondsF(&raw const bytes_and_duration.duration);
         let decay: TimeDelta =
             if new_throughput >= (*this).throughput_ { (*this).increase_decay_ } else { (*this).decrease_decay_ };

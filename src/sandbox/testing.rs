@@ -5,37 +5,39 @@
 // From src/sandbox/testing.cc, src/sandbox/testing.h
 
 use crate::instance_types;
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::imports::{_exit, pthread_attr_getstack, pthread_getattr_np, pthread_self, sigemptyset, stderr, sysconf, write};
 use crate::include::v8_exception::Exception;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_Value, MaybeLocal_String_};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_platform::page_permissions;
 use crate::include::v8_primitive::{String_, new_string_type};
-use crate::lib::__atomic::atomic::{__atomic_base_bool_0, atomic_bool};
+use crate::include::v8_value::Value;
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{optional_MemoryRegion, optional_i32};
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_map::{
+    __Cr_op_eq_T_T_95895, unordered_map_InstanceType_fa78, unordered_map_string_InstanceType, unordered_map_string_i32,
+};
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
 use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_attr_t;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::siginfo_consts::SI_KERNEL;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::lib::x86_64_linux_gnu::sys::ucontext::ucontext_t;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::lazy_instance::LeakyObject;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_a50cb, base_CmpNEImpl_T_T_425_301d5};
 use crate::src::base::platform::memory_protection_key::MemoryProtectionKey;
 use crate::src::base::platform::platform::OS;
-use crate::src::base::platform::platform_linux::SignalSafeMapsParser;
-use crate::src::copies::base::lazy_instance::{LeakyObject_785b, LeakyObject_dc6b};
-use crate::src::copies::base::logging::{CmpNEImpl_Mode_Mode, base_CmpEQImpl_Mode_Mode_Mode_Mode_424_ed4cc};
-use crate::src::copies::lib::unordered_map::{
-    op_eq___hash_map_iterator_2f15_ref, op_eq___hash_map_iterator_b739_ref, unordered_map_InstanceType_fa78,
-    unordered_map_string_InstanceType, unordered_map_string_i32,
-};
+use crate::src::base::platform::platform_linux::{MemoryRegion, SignalSafeMapsParser};
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
@@ -71,17 +73,17 @@ use rt::offset_of;
 
 pub static SandboxTesting_mode_: rt::Global<SandboxTesting_Mode> = rt::Global::new(sandbox_testing_mode::kDisabled);
 
-pub unsafe fn ThrowTypeError(isolate: *mut Isolate, message: string_view) {
+pub unsafe fn ThrowTypeError(isolate: *mut Isolate, message: basic_string_view<i8, char_traits_i8>) {
     Isolate::ThrowException(
         isolate,
         Exception::TypeError(
-            MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+            MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
                 isolate,
-                message.__Cr_data_const_6cc5d(),
+                message.data(),
                 new_string_type::kNormal,
-                message.__Cr_size_const_ed89c() as i32,
+                message.size() as i32,
             )),
-            Local_Value::new(),
+            Local::<Value>::new(),
         ),
     );
 }
@@ -95,20 +97,15 @@ pub unsafe fn PrintToStderr(output: *const i8) {
 pub unsafe fn GetAccessType(context: *mut rt::c_void) -> SandboxTesting_MemoryAccessType {
     let ctx = context as *mut ucontext_t;
     // See the X86-64 architecture manual for the error code bits.
-    let err: i64 = (*ctx).uc_mcontext.gregs[19];
-    if (err & (1i32 << GetAccessType_kWriteAccessBit) as i64) != 0 {
+    let err = (*ctx).uc_mcontext.gregs[19];
+    if (err & (1i32 << 1) as i64) != 0 {
         return sandbox_testing_memory_access_type::kWrite;
     }
-    if (err & (1i32 << GetAccessType_kInstructionFetchBit) as i64) != 0 {
+    if (err & (1i32 << 4) as i64) != 0 {
         return sandbox_testing_memory_access_type::kExecute;
     }
     sandbox_testing_memory_access_type::kRead
 }
-
-// See the X86-64 architecture manual for the error code bits.
-pub const GetAccessType_kWriteAccessBit: i64 = 1;
-
-pub const GetAccessType_kInstructionFetchBit: i64 = 4;
 
 pub unsafe fn IsCrashInSafeMemoryRegion(faultaddr: usize, access_type: SandboxTesting_MemoryAccessType) -> bool {
     // If we don't have the known-safe memory regions (or cannot access them,
@@ -128,11 +125,11 @@ pub unsafe fn IsCrashInSafeMemoryRegion(faultaddr: usize, access_type: SandboxTe
     }
     loop {
         let mut entry = SignalSafeMapsParser::Next(parser);
-        if !optional_MemoryRegion::to_bool(&raw const entry) {
+        if !__Cr_optional_15d95::<MemoryRegion>::__Cr_to_bool_const_58295(&raw const entry) {
             break;
         }
-        if faultaddr >= (*optional_MemoryRegion::op_arrow(&raw mut entry)).start
-            && faultaddr < (*optional_MemoryRegion::op_arrow(&raw mut entry)).end
+        if faultaddr >= (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).start
+            && faultaddr < (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).end
         {
             // With in-sandbox corruption it is possible to cause (safe) access
             // violations inside the pointer table memory mappings. Unfortunately,
@@ -141,13 +138,15 @@ pub unsafe fn IsCrashInSafeMemoryRegion(faultaddr: usize, access_type: SandboxTe
             // should never see access violations on non-anonymous mappings, so we
             // can check for that here. Anonymous mappings will either not have a
             // name/path at all, or it will be something like [anon:foo-bar].
-            if (*optional_MemoryRegion::op_arrow(&raw mut entry)).pathname[0] != 0
-                && (*optional_MemoryRegion::op_arrow(&raw mut entry)).pathname[0] as u8 != b'['
+            if (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).pathname[0] != 0
+                && (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).pathname[0] as u8 != b'['
             {
                 return false;
             }
-            return (*optional_MemoryRegion::op_arrow(&raw mut entry)).permissions == page_permissions::kNoAccess
-                || (*optional_MemoryRegion::op_arrow(&raw mut entry)).permissions == page_permissions::kRead;
+            return (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).permissions
+                == page_permissions::kNoAccess
+                || (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).permissions
+                    == page_permissions::kRead;
         }
     }
     PrintToStderr(
@@ -175,7 +174,7 @@ pub static g_old_handlers: rt::Global<[sigaction; 65]> = rt::Global::zeroed();
 
 pub static kSignalsToHandle: rt::Const<[i32; 5]> = rt::Const::new([6, 5, 7, 4, 11]);
 
-pub static g_is_sandbox_violation: rt::Global<atomic_bool> = rt::Global::zeroed();
+pub static g_is_sandbox_violation: rt::Global<__Cr_atomic_d82f7<bool, __atomic_base_bool_0>> = rt::Global::zeroed();
 
 pub unsafe fn ReportSandboxViolation() {
     if __atomic_base_bool_0::exchange(
@@ -230,7 +229,7 @@ pub unsafe fn CrashFilter(signal: i32, info: *mut siginfo_t, context: *mut rt::c
     let faultaddr = (*(*info)._sifields._sigfault()).si_addr as usize;
     // Conservatively assume we're dealing with a write access. We'll determine
     // the actual access type when we know the type of signal we caught.
-    let mut access_type: SandboxTesting_MemoryAccessType = sandbox_testing_memory_access_type::kWrite;
+    let mut access_type = sandbox_testing_memory_access_type::kWrite;
     match signal {
         6 => {
             // SIGABRT often indicates a failed CHECK or similar, which is harmless.
@@ -347,7 +346,7 @@ pub unsafe fn CrashFilter(signal: i32, info: *mut siginfo_t, context: *mut rt::c
                 // smaller guard regions so here we're conservative and assume that the
                 // guard region consists only of a single page.
                 let kMinStackGuardRegionSize = sysconf(_SC_PAGESIZE as i32) as usize;
-                let stack_guard_region_start: usize = stack_base.wrapping_sub(kMinStackGuardRegionSize);
+                let stack_guard_region_start = stack_base.wrapping_sub(kMinStackGuardRegionSize);
                 let stack_guard_region_end = stack_base;
                 if pthread_error == 0 && stack_guard_region_start <= faultaddr && faultaddr < stack_guard_region_end {
                     FilterCrash(c"Caught harmless stack overflow.".as_ptr());
@@ -394,7 +393,7 @@ pub unsafe fn InstallCrashFilter() {
     *(*action).__sigaction_handler.sa_sigaction() =
         rt::c_callback(Some(CrashFilter as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
     sigemptyset(&raw mut (*action).sa_mask);
-    let mut success: bool = true;
+    let mut success = true;
     for signal in rt::values_in(kSignalsToHandle.p()) {
         success &= rt::sigaction(
             signal,
@@ -407,10 +406,9 @@ pub unsafe fn InstallCrashFilter() {
 
 impl SandboxTesting {
     pub unsafe fn Enable(mode: SandboxTesting_Mode) {
-        let _cmp =
-            base_CmpEQImpl_Mode_Mode_Mode_Mode_424_ed4cc(*SandboxTesting_mode_.p(), sandbox_testing_mode::kDisabled);
+        let _cmp = base_CmpEQImpl_T_T_424_a50cb(*SandboxTesting_mode_.p(), sandbox_testing_mode::kDisabled);
         rt::check!(_cmp, V8_Fatal, c"mode_ == Mode::kDisabled");
-        let _cmp = CmpNEImpl_Mode_Mode(mode, sandbox_testing_mode::kDisabled);
+        let _cmp = base_CmpNEImpl_T_T_425_301d5(mode, sandbox_testing_mode::kDisabled);
         rt::check!(_cmp, V8_Fatal, c"mode != Mode::kDisabled");
         rt::check!(Sandbox::is_initialized(Sandbox::current()), V8_Fatal, c"Sandbox::current()->is_initialized()");
         *SandboxTesting_mode_.p() = mode;
@@ -440,249 +438,276 @@ impl SandboxTesting {
         // it would be nice to somehow automatically generate this map from the
         // object definitions and also support the class inheritance hierarchy.
         if SandboxTesting_GetInstanceTypeMap_g_known_instance_types_guard.begin() {
-            LeakyObject_785b::ctor(SandboxTesting_GetInstanceTypeMap_g_known_instance_types.p());
+            LeakyObject::<unordered_map_string_InstanceType, 40>::base_ctor_233_999d1(
+                SandboxTesting_GetInstanceTypeMap_g_known_instance_types.p(),
+            );
             SandboxTesting_GetInstanceTypeMap_g_known_instance_types_guard.end();
         }
-        let types: *mut unordered_map_string_InstanceType =
-            LeakyObject_785b::get(SandboxTesting_GetInstanceTypeMap_g_known_instance_types.p());
-        let is_initialized: bool = unordered_map_string_InstanceType::size(types) != 0;
+        let types = LeakyObject::<unordered_map_string_InstanceType, 40>::base_get_79fc9(
+            SandboxTesting_GetInstanceTypeMap_g_known_instance_types.p(),
+        );
+        let is_initialized = unordered_map_string_InstanceType::size(types) != 0;
         if !is_initialized {
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"JS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_1.live()) = instance_types::JS_OBJECT_TYPE;
+                string::ctor_0(t_1.p(), c"JS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_1.live()) =
+                    instance_types::JS_OBJECT_TYPE;
             }
             {
                 rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"JS_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_2.live()) = instance_types::JS_FUNCTION_TYPE;
+                string::ctor_0(t_2.p(), c"JS_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_2.live()) =
+                    instance_types::JS_FUNCTION_TYPE;
             }
             {
                 rt::temp!(t_3, string);
-                string::ctor_0(t_3.p(), c"JS_BOUND_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_3.live()) =
+                string::ctor_0(t_3.p(), c"JS_BOUND_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_3.live()) =
                     instance_types::JS_BOUND_FUNCTION_TYPE;
             }
             {
                 rt::temp!(t_4, string);
-                string::ctor_0(t_4.p(), c"JS_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_4.live()) = instance_types::JS_ARRAY_TYPE;
+                string::ctor_0(t_4.p(), c"JS_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_4.live()) =
+                    instance_types::JS_ARRAY_TYPE;
             }
             {
                 rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"JS_ARRAY_BUFFER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_5.live()) = instance_types::JS_ARRAY_BUFFER_TYPE;
+                string::ctor_0(t_5.p(), c"JS_ARRAY_BUFFER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_5.live()) =
+                    instance_types::JS_ARRAY_BUFFER_TYPE;
             }
             {
                 rt::temp!(t_6, string);
-                string::ctor_0(t_6.p(), c"HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_6.live()) = instance_types::HEAP_NUMBER_TYPE;
+                string::ctor_0(t_6.p(), c"HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_6.live()) =
+                    instance_types::HEAP_NUMBER_TYPE;
             }
             {
                 rt::temp!(t_7, string);
-                string::ctor_0(t_7.p(), c"FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_7.live()) = instance_types::FOREIGN_TYPE;
+                string::ctor_0(t_7.p(), c"FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_7.live()) =
+                    instance_types::FOREIGN_TYPE;
             }
             {
                 rt::temp!(t_8, string);
-                string::ctor_0(t_8.p(), c"JS_REG_EXP_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_8.live()) = instance_types::JS_REG_EXP_TYPE;
+                string::ctor_0(t_8.p(), c"JS_REG_EXP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_8.live()) =
+                    instance_types::JS_REG_EXP_TYPE;
             }
             {
                 rt::temp!(t_9, string);
-                string::ctor_0(t_9.p(), c"JS_TYPED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_9.live()) = instance_types::JS_TYPED_ARRAY_TYPE;
+                string::ctor_0(t_9.p(), c"JS_TYPED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_9.live()) =
+                    instance_types::JS_TYPED_ARRAY_TYPE;
             }
             {
                 rt::temp!(t_10, string);
-                string::ctor_0(t_10.p(), c"SEQ_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_10.live()) =
+                string::ctor_0(t_10.p(), c"SEQ_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_10.live()) =
                     instance_types::SEQ_ONE_BYTE_STRING_TYPE;
             }
             {
                 rt::temp!(t_11, string);
-                string::ctor_0(t_11.p(), c"SEQ_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_11.live()) =
+                string::ctor_0(t_11.p(), c"SEQ_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_11.live()) =
                     instance_types::SEQ_TWO_BYTE_STRING_TYPE;
             }
             {
                 rt::temp!(t_12, string);
-                string::ctor_0(t_12.p(), c"INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_12.live()) =
+                string::ctor_0(t_12.p(), c"INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_12.live()) =
                     instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE;
             }
             {
                 rt::temp!(t_13, string);
-                string::ctor_0(t_13.p(), c"UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_13.live()) =
+                string::ctor_0(
+                    t_13.p(),
+                    c"UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_13.live()) =
                     instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE;
             }
             {
                 rt::temp!(t_14, string);
-                string::ctor_0(t_14.p(), c"SLICED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_14.live()) =
+                string::ctor_0(t_14.p(), c"SLICED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_14.live()) =
                     instance_types::SLICED_ONE_BYTE_STRING_TYPE;
             }
             {
                 rt::temp!(t_15, string);
-                string::ctor_0(t_15.p(), c"CONS_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_15.live()) =
+                string::ctor_0(t_15.p(), c"CONS_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_15.live()) =
                     instance_types::CONS_ONE_BYTE_STRING_TYPE;
             }
             {
                 rt::temp!(t_16, string);
-                string::ctor_0(t_16.p(), c"THIN_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_16.live()) =
+                string::ctor_0(t_16.p(), c"THIN_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_16.live()) =
                     instance_types::THIN_ONE_BYTE_STRING_TYPE;
             }
             {
                 rt::temp!(t_17, string);
-                string::ctor_0(t_17.p(), c"FREE_SPACE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_17.live()) = instance_types::FREE_SPACE_TYPE;
+                string::ctor_0(t_17.p(), c"FREE_SPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_17.live()) =
+                    instance_types::FREE_SPACE_TYPE;
             }
             {
                 rt::temp!(t_18, string);
-                string::ctor_0(t_18.p(), c"SHARED_FUNCTION_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_18.live()) =
+                string::ctor_0(t_18.p(), c"SHARED_FUNCTION_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_18.live()) =
                     instance_types::SHARED_FUNCTION_INFO_TYPE;
             }
             {
                 rt::temp!(t_19, string);
-                string::ctor_0(t_19.p(), c"SCRIPT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_19.live()) = instance_types::SCRIPT_TYPE;
+                string::ctor_0(t_19.p(), c"SCRIPT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_19.live()) =
+                    instance_types::SCRIPT_TYPE;
             }
             {
                 rt::temp!(t_20, string);
-                string::ctor_0(t_20.p(), c"JS_PROMISE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_20.live()) = instance_types::JS_PROMISE_TYPE;
+                string::ctor_0(t_20.p(), c"JS_PROMISE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_20.live()) =
+                    instance_types::JS_PROMISE_TYPE;
             }
             {
                 rt::temp!(t_21, string);
-                string::ctor_0(t_21.p(), c"PROMISE_REACTION".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_21.live()) =
+                string::ctor_0(t_21.p(), c"PROMISE_REACTION".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_21.live()) =
                     instance_types::PROMISE_REACTION_TYPE;
             }
             {
                 rt::temp!(t_22, string);
-                string::ctor_0(t_22.p(), c"JS_FUNCTION".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_22.live()) = instance_types::JS_FUNCTION_TYPE;
+                string::ctor_0(t_22.p(), c"JS_FUNCTION".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_22.live()) =
+                    instance_types::JS_FUNCTION_TYPE;
             }
             {
                 rt::temp!(t_23, string);
-                string::ctor_0(t_23.p(), c"SHARED_FUNCTION_INFO".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_23.live()) =
+                string::ctor_0(t_23.p(), c"SHARED_FUNCTION_INFO".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_23.live()) =
                     instance_types::SHARED_FUNCTION_INFO_TYPE;
             }
             {
                 rt::temp!(t_24, string);
-                string::ctor_0(t_24.p(), c"FEEDBACK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_24.live()) = instance_types::FEEDBACK_CELL_TYPE;
+                string::ctor_0(t_24.p(), c"FEEDBACK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_24.live()) =
+                    instance_types::FEEDBACK_CELL_TYPE;
             }
             {
                 rt::temp!(t_25, string);
-                string::ctor_0(t_25.p(), c"FEEDBACK_VECTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_25.live()) = instance_types::FEEDBACK_VECTOR_TYPE;
+                string::ctor_0(t_25.p(), c"FEEDBACK_VECTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_25.live()) =
+                    instance_types::FEEDBACK_VECTOR_TYPE;
             }
             {
                 rt::temp!(t_26, string);
-                string::ctor_0(t_26.p(), c"FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_26.live()) = instance_types::FIXED_ARRAY_TYPE;
+                string::ctor_0(t_26.p(), c"FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_26.live()) =
+                    instance_types::FIXED_ARRAY_TYPE;
             }
             {
                 rt::temp!(t_27, string);
-                string::ctor_0(t_27.p(), c"FIXED_DOUBLE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_27.live()) =
+                string::ctor_0(t_27.p(), c"FIXED_DOUBLE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_27.live()) =
                     instance_types::FIXED_DOUBLE_ARRAY_TYPE;
             }
             {
                 rt::temp!(t_28, string);
-                string::ctor_0(t_28.p(), c"WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_28.live()) =
+                string::ctor_0(t_28.p(), c"WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_28.live()) =
                     instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE;
             }
-            let mut context_type: u16 = instance_types::FIRST_CONTEXT_TYPE;
+            let mut context_type = instance_types::FIRST_CONTEXT_TYPE;
             while context_type as i32 <= instance_types::LAST_CONTEXT_TYPE as i32 {
                 let instance_type = context_type;
                 {
                     rt::temp!(t_29, string);
                     ToString(t_29.p(), instance_type);
-                    *unordered_map_string_InstanceType::op_index(types, t_29.live()) = instance_type;
+                    *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_29.live()) =
+                        instance_type;
                 }
                 context_type = context_type.wrapping_add(1);
             }
             {
                 rt::temp!(t_30, string);
-                string::ctor_0(t_30.p(), c"SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_30.live()) = instance_types::SCOPE_INFO_TYPE;
+                string::ctor_0(t_30.p(), c"SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_30.live()) =
+                    instance_types::SCOPE_INFO_TYPE;
             }
             {
                 rt::temp!(t_31, string);
-                string::ctor_0(t_31.p(), c"MAP_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_31.live()) = instance_types::MAP_TYPE;
+                string::ctor_0(t_31.p(), c"MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_31.live()) =
+                    instance_types::MAP_TYPE;
             }
             {
                 rt::temp!(t_32, string);
-                string::ctor_0(t_32.p(), c"CLASS_BOILERPLATE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_32.live()) =
+                string::ctor_0(t_32.p(), c"CLASS_BOILERPLATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_32.live()) =
                     instance_types::CLASS_BOILERPLATE_TYPE;
             }
             {
                 rt::temp!(t_33, string);
-                string::ctor_0(t_33.p(), c"WASM_CONTINUATION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_33.live()) =
+                string::ctor_0(t_33.p(), c"WASM_CONTINUATION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_33.live()) =
                     instance_types::WASM_CONTINUATION_OBJECT_TYPE;
             }
             {
                 rt::temp!(t_34, string);
-                string::ctor_0(t_34.p(), c"WASM_FUNC_REF_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_34.live()) = instance_types::WASM_FUNC_REF_TYPE;
+                string::ctor_0(t_34.p(), c"WASM_FUNC_REF_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_34.live()) =
+                    instance_types::WASM_FUNC_REF_TYPE;
             }
             {
                 rt::temp!(t_35, string);
-                string::ctor_0(t_35.p(), c"WASM_GLOBAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_35.live()) =
+                string::ctor_0(t_35.p(), c"WASM_GLOBAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_35.live()) =
                     instance_types::WASM_GLOBAL_OBJECT_TYPE;
             }
             {
                 rt::temp!(t_36, string);
-                string::ctor_0(t_36.p(), c"WASM_INSTANCE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_36.live()) =
+                string::ctor_0(t_36.p(), c"WASM_INSTANCE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_36.live()) =
                     instance_types::WASM_INSTANCE_OBJECT_TYPE;
             }
             {
                 rt::temp!(t_37, string);
-                string::ctor_0(t_37.p(), c"WASM_MEMORY_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_37.live()) =
+                string::ctor_0(t_37.p(), c"WASM_MEMORY_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_37.live()) =
                     instance_types::WASM_MEMORY_OBJECT_TYPE;
             }
             {
                 rt::temp!(t_38, string);
-                string::ctor_0(t_38.p(), c"WASM_MODULE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_38.live()) =
+                string::ctor_0(t_38.p(), c"WASM_MODULE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_38.live()) =
                     instance_types::WASM_MODULE_OBJECT_TYPE;
             }
             {
                 rt::temp!(t_39, string);
-                string::ctor_0(t_39.p(), c"WASM_RESUME_DATA".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_39.live()) =
+                string::ctor_0(t_39.p(), c"WASM_RESUME_DATA".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_39.live()) =
                     instance_types::WASM_RESUME_DATA_TYPE;
             }
             {
                 rt::temp!(t_40, string);
-                string::ctor_0(t_40.p(), c"WASM_STACK_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_40.live()) =
+                string::ctor_0(t_40.p(), c"WASM_STACK_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_40.live()) =
                     instance_types::WASM_STACK_OBJECT_TYPE;
             }
             {
                 rt::temp!(t_41, string);
-                string::ctor_0(t_41.p(), c"WASM_TABLE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_41.live()) =
+                string::ctor_0(t_41.p(), c"WASM_TABLE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_41.live()) =
                     instance_types::WASM_TABLE_OBJECT_TYPE;
             }
             {
                 rt::temp!(t_42, string);
-                string::ctor_0(t_42.p(), c"WASM_TAG_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
-                *unordered_map_string_InstanceType::op_index(types, t_42.live()) = instance_types::WASM_TAG_OBJECT_TYPE;
+                string::ctor_0(t_42.p(), c"WASM_TAG_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+                *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_42.live()) =
+                    instance_types::WASM_TAG_OBJECT_TYPE;
             }
         }
         types
@@ -693,8 +718,9 @@ impl SandboxTesting {
 // and extended (e.g. when adding a js test for the sandbox). In the future,
 // it would be nice to somehow automatically generate this map from the
 // object definitions and also support the class inheritance hierarchy.
-pub static SandboxTesting_GetInstanceTypeMap_g_known_instance_types: rt::Global<LeakyObject_785b> =
-    rt::Global::zeroed();
+pub static SandboxTesting_GetInstanceTypeMap_g_known_instance_types: rt::Global<
+    LeakyObject<unordered_map_string_InstanceType, 40>,
+> = rt::Global::zeroed();
 
 pub static SandboxTesting_GetInstanceTypeMap_g_known_instance_types_guard: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -705,12 +731,15 @@ impl SandboxTesting {
         // it would be nice to somehow automatically generate this map from the
         // object definitions and also support the class inheritance hierarchy.
         if SandboxTesting_GetFieldOffsetMap_g_known_fields_guard.begin() {
-            LeakyObject_dc6b::ctor(SandboxTesting_GetFieldOffsetMap_g_known_fields.p());
+            LeakyObject::<unordered_map_InstanceType_fa78, 40>::base_ctor_233_999d1(
+                SandboxTesting_GetFieldOffsetMap_g_known_fields.p(),
+            );
             SandboxTesting_GetFieldOffsetMap_g_known_fields_guard.end();
         }
-        let fields: *mut unordered_map_InstanceType_fa78 =
-            LeakyObject_dc6b::get(SandboxTesting_GetFieldOffsetMap_g_known_fields.p());
-        let is_initialized: bool = unordered_map_InstanceType_fa78::size(fields) != 0;
+        let fields = LeakyObject::<unordered_map_InstanceType_fa78, 40>::base_get_79fc9(
+            SandboxTesting_GetFieldOffsetMap_g_known_fields.p(),
+        );
+        let is_initialized = unordered_map_InstanceType_fa78::size(fields) != 0;
         if !is_initialized {
             {
                 rt::temp!(t_1, string);
@@ -720,7 +749,7 @@ impl SandboxTesting {
                         &mut instance_types::MAP_TYPE,
                     ),
                     {
-                        string::ctor_0(t_1.p(), c"instance_type".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_1.p(), c"instance_type".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                 ) = offset_of!(Map, instance_type_) as i32;
@@ -733,7 +762,7 @@ impl SandboxTesting {
                         &mut instance_types::HEAP_NUMBER_TYPE,
                     ),
                     {
-                        string::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                 ) = offset_of!(HeapNumber, value_) as i32;
@@ -746,7 +775,7 @@ impl SandboxTesting {
                         &mut instance_types::FIXED_DOUBLE_ARRAY_TYPE,
                     ),
                     {
-                        string::ctor_0(t_3.p(), c"length".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ) = offset_of!(FixedDoubleArray, base.base.length_) as i32;
@@ -759,10 +788,10 @@ impl SandboxTesting {
                         &mut instance_types::FIXED_DOUBLE_ARRAY_TYPE,
                     ),
                     {
-                        string::ctor_0(t_4.p(), c"data".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_4.p(), c"data".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
                     },
-                ) = PrimitiveArrayBase_FixedDoubleArray_f64::OffsetOfElementAt(0);
+                ) = PrimitiveArrayBase_FixedDoubleArray_f64::internal_OffsetOfElementAt_i32_73d83(0);
             }
             {
                 rt::temp!(t_5, string);
@@ -772,7 +801,7 @@ impl SandboxTesting {
                         &mut instance_types::JS_FUNCTION_TYPE,
                     ),
                     {
-                        string::ctor_0(t_5.p(), c"dispatch_handle".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"dispatch_handle".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     },
                 ) = offset_of!(JSFunction, dispatch_handle_) as i32;
@@ -785,7 +814,7 @@ impl SandboxTesting {
                         &mut instance_types::JS_FUNCTION_TYPE,
                     ),
                     {
-                        string::ctor_0(t_6.p(), c"shared_function_info".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_6.p(), c"shared_function_info".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_6.live()
                     },
                 ) = offset_of!(JSFunction, shared_function_info_) as i32;
@@ -798,7 +827,7 @@ impl SandboxTesting {
                         &mut instance_types::JS_FUNCTION_TYPE,
                     ),
                     {
-                        string::ctor_0(t_7.p(), c"feedback_cell".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_7.p(), c"feedback_cell".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_7.live()
                     },
                 ) = offset_of!(JSFunction, feedback_cell_) as i32;
@@ -811,7 +840,7 @@ impl SandboxTesting {
                         &mut instance_types::JS_FUNCTION_TYPE,
                     ),
                     {
-                        string::ctor_0(t_8.p(), c"context".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_8.p(), c"context".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_8.live()
                     },
                 ) = offset_of!(JSFunction, context_) as i32;
@@ -824,7 +853,7 @@ impl SandboxTesting {
                         &mut instance_types::JS_BOUND_FUNCTION_TYPE,
                     ),
                     {
-                        string::ctor_0(t_9.p(), c"bound_arguments".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_9.p(), c"bound_arguments".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_9.live()
                     },
                 ) = offset_of!(JSBoundFunction, bound_arguments_) as i32;
@@ -837,7 +866,7 @@ impl SandboxTesting {
                         &mut instance_types::JS_ARRAY_TYPE,
                     ),
                     {
-                        string::ctor_0(t_10.p(), c"elements".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_10.p(), c"elements".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_10.live()
                     },
                 ) = offset_of!(JSObject, elements_) as i32;
@@ -850,7 +879,7 @@ impl SandboxTesting {
                         &mut instance_types::JS_ARRAY_TYPE,
                     ),
                     {
-                        string::ctor_0(t_11.p(), c"length".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_11.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_11.live()
                     },
                 ) = offset_of!(JSArray, length_) as i32;
@@ -863,7 +892,7 @@ impl SandboxTesting {
                         &mut instance_types::JS_ARRAY_BUFFER_TYPE,
                     ),
                     {
-                        string::ctor_0(t_12.p(), c"extension".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_12.p(), c"extension".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_12.live()
                     },
                 ) = offset_of!(JSArrayBuffer, extension_) as i32;
@@ -876,7 +905,7 @@ impl SandboxTesting {
                         &mut instance_types::FOREIGN_TYPE,
                     ),
                     {
-                        string::ctor_0(t_13.p(), c"foreign_address".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_13.p(), c"foreign_address".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_13.live()
                     },
                 ) = offset_of!(Foreign, foreign_address_) as i32;
@@ -889,7 +918,7 @@ impl SandboxTesting {
                         &mut instance_types::JS_REG_EXP_TYPE,
                     ),
                     {
-                        string::ctor_0(t_14.p(), c"data".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_14.p(), c"data".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_14.live()
                     },
                 ) = offset_of!(JSRegExp, data_) as i32;
@@ -902,7 +931,7 @@ impl SandboxTesting {
                         &mut instance_types::JS_TYPED_ARRAY_TYPE,
                     ),
                     {
-                        string::ctor_0(t_15.p(), c"byte_length".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_15.p(), c"byte_length".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_15.live()
                     },
                 ) = offset_of!(JSArrayBufferView, raw_byte_length_) as i32;
@@ -915,7 +944,7 @@ impl SandboxTesting {
                         &mut instance_types::JS_TYPED_ARRAY_TYPE,
                     ),
                     {
-                        string::ctor_0(t_16.p(), c"byte_offset".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_16.p(), c"byte_offset".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_16.live()
                     },
                 ) = offset_of!(JSArrayBufferView, raw_byte_offset_) as i32;
@@ -928,7 +957,7 @@ impl SandboxTesting {
                         &mut instance_types::JS_TYPED_ARRAY_TYPE,
                     ),
                     {
-                        string::ctor_0(t_17.p(), c"external_pointer".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_17.p(), c"external_pointer".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_17.live()
                     },
                 ) = offset_of!(JSTypedArray, external_pointer_) as i32;
@@ -941,69 +970,71 @@ impl SandboxTesting {
                         &mut instance_types::JS_TYPED_ARRAY_TYPE,
                     ),
                     {
-                        string::ctor_0(t_18.p(), c"base_pointer".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_18.p(), c"base_pointer".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_18.live()
                     },
                 ) = offset_of!(JSTypedArray, base_pointer_) as i32;
             }
-            let mut string_type: u16 = instance_types::FIRST_STRING_TYPE;
-            while string_type as i32 <= LAST_STRING_TYPE as i32 {
-                let instance_type = string_type;
-                {
-                    rt::temp!(t_19, string);
-                    *unordered_map_string_i32::__Cr_op_index_string_ref_53ee8(
-                        unordered_map_InstanceType_fa78::__Cr_op_index_InstanceType_ref_33b21(
-                            fields,
-                            &raw const instance_type,
-                        ),
-                        {
-                            string::ctor_0(t_19.p(), c"length".as_ptr(), rt::zeroed!(allocator_i8));
-                            t_19.live()
-                        },
-                    ) = offset_of!(crate::src::objects::string::String_, length_) as i32;
-                }
-                {
-                    rt::temp!(t_20, string);
-                    *unordered_map_string_i32::__Cr_op_index_string_ref_53ee8(
-                        unordered_map_InstanceType_fa78::__Cr_op_index_InstanceType_ref_33b21(
-                            fields,
-                            &raw const instance_type,
-                        ),
-                        {
-                            string::ctor_0(t_20.p(), c"hash".as_ptr(), rt::zeroed!(allocator_i8));
-                            t_20.live()
-                        },
-                    ) = offset_of!(crate::src::objects::string::String_, base.raw_hash_field_) as i32;
-                }
-                if IsExternalString_InstanceType(instance_type) {
+            {
+                let mut string_type = instance_types::FIRST_STRING_TYPE;
+                while string_type as i32 <= LAST_STRING_TYPE as i32 {
+                    let instance_type = string_type;
                     {
-                        rt::temp!(t_21, string);
+                        rt::temp!(t_19, string);
                         *unordered_map_string_i32::__Cr_op_index_string_ref_53ee8(
                             unordered_map_InstanceType_fa78::__Cr_op_index_InstanceType_ref_33b21(
                                 fields,
                                 &raw const instance_type,
                             ),
                             {
-                                string::ctor_0(t_21.p(), c"resource".as_ptr(), rt::zeroed!(allocator_i8));
-                                t_21.live()
+                                string::ctor_0(t_19.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
+                                t_19.live()
                             },
-                        ) = offset_of!(ExternalString, base.resource_) as i32;
+                        ) = offset_of!(crate::src::objects::string::String_, length_) as i32;
                     }
                     {
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_20, string);
                         *unordered_map_string_i32::__Cr_op_index_string_ref_53ee8(
                             unordered_map_InstanceType_fa78::__Cr_op_index_InstanceType_ref_33b21(
                                 fields,
                                 &raw const instance_type,
                             ),
                             {
-                                string::ctor_0(t_22.p(), c"resource_data".as_ptr(), rt::zeroed!(allocator_i8));
-                                t_22.live()
+                                string::ctor_0(t_20.p(), c"hash".as_ptr(), rt::zeroed!(allocator<i8>));
+                                t_20.live()
                             },
-                        ) = offset_of!(ExternalString, resource_data_) as i32;
+                        ) = offset_of!(crate::src::objects::string::String_, base.raw_hash_field_) as i32;
                     }
+                    if IsExternalString_InstanceType(instance_type) {
+                        {
+                            rt::temp!(t_21, string);
+                            *unordered_map_string_i32::__Cr_op_index_string_ref_53ee8(
+                                unordered_map_InstanceType_fa78::__Cr_op_index_InstanceType_ref_33b21(
+                                    fields,
+                                    &raw const instance_type,
+                                ),
+                                {
+                                    string::ctor_0(t_21.p(), c"resource".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    t_21.live()
+                                },
+                            ) = offset_of!(ExternalString, base.resource_) as i32;
+                        }
+                        {
+                            rt::temp!(t_22, string);
+                            *unordered_map_string_i32::__Cr_op_index_string_ref_53ee8(
+                                unordered_map_InstanceType_fa78::__Cr_op_index_InstanceType_ref_33b21(
+                                    fields,
+                                    &raw const instance_type,
+                                ),
+                                {
+                                    string::ctor_0(t_22.p(), c"resource_data".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    t_22.live()
+                                },
+                            ) = offset_of!(ExternalString, resource_data_) as i32;
+                        }
+                    }
+                    string_type = string_type.wrapping_add(1);
                 }
-                string_type = string_type.wrapping_add(1);
             }
             {
                 rt::temp!(t_23, string);
@@ -1013,7 +1044,7 @@ impl SandboxTesting {
                         &mut instance_types::SLICED_ONE_BYTE_STRING_TYPE,
                     ),
                     {
-                        string::ctor_0(t_23.p(), c"parent".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_23.p(), c"parent".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_23.live()
                     },
                 ) = offset_of!(SlicedString, parent_) as i32;
@@ -1026,7 +1057,7 @@ impl SandboxTesting {
                         &mut instance_types::SLICED_ONE_BYTE_STRING_TYPE,
                     ),
                     {
-                        string::ctor_0(t_24.p(), c"offset".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_24.p(), c"offset".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_24.live()
                     },
                 ) = offset_of!(SlicedString, offset_) as i32;
@@ -1039,7 +1070,7 @@ impl SandboxTesting {
                         &mut instance_types::CONS_ONE_BYTE_STRING_TYPE,
                     ),
                     {
-                        string::ctor_0(t_25.p(), c"first".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_25.p(), c"first".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_25.live()
                     },
                 ) = offset_of!(ConsString, first_) as i32;
@@ -1052,7 +1083,7 @@ impl SandboxTesting {
                         &mut instance_types::CONS_ONE_BYTE_STRING_TYPE,
                     ),
                     {
-                        string::ctor_0(t_26.p(), c"second".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_26.p(), c"second".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_26.live()
                     },
                 ) = offset_of!(ConsString, second_) as i32;
@@ -1065,7 +1096,7 @@ impl SandboxTesting {
                         &mut instance_types::THIN_ONE_BYTE_STRING_TYPE,
                     ),
                     {
-                        string::ctor_0(t_27.p(), c"actual".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_27.p(), c"actual".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_27.live()
                     },
                 ) = offset_of!(ThinString, actual_) as i32;
@@ -1078,7 +1109,7 @@ impl SandboxTesting {
                         &mut instance_types::SEQ_ONE_BYTE_STRING_TYPE,
                     ),
                     {
-                        string::ctor_0(t_28.p(), c"chars".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_28.p(), c"chars".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_28.live()
                     },
                 ) = size_of::<SeqOneByteString>() as i32;
@@ -1091,7 +1122,7 @@ impl SandboxTesting {
                         &mut instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE,
                     ),
                     {
-                        string::ctor_0(t_29.p(), c"chars".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_29.p(), c"chars".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_29.live()
                     },
                 ) = size_of::<SeqOneByteString>() as i32;
@@ -1104,7 +1135,7 @@ impl SandboxTesting {
                         &mut instance_types::FREE_SPACE_TYPE,
                     ),
                     {
-                        string::ctor_0(t_30.p(), c"size_in_tagged".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_30.p(), c"size_in_tagged".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_30.live()
                     },
                 ) = offset_of!(FreeSpace, size_in_tagged_) as i32;
@@ -1117,7 +1148,7 @@ impl SandboxTesting {
                         &mut instance_types::FREE_SPACE_TYPE,
                     ),
                     {
-                        string::ctor_0(t_31.p(), c"next".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_31.p(), c"next".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_31.live()
                     },
                 ) = offset_of!(FreeSpace, next_) as i32;
@@ -1130,7 +1161,7 @@ impl SandboxTesting {
                         &mut instance_types::SHARED_FUNCTION_INFO_TYPE,
                     ),
                     {
-                        string::ctor_0(t_32.p(), c"trusted_function_data".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_32.p(), c"trusted_function_data".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_32.live()
                     },
                 ) = offset_of!(SharedFunctionInfo, trusted_function_data_) as i32;
@@ -1143,7 +1174,7 @@ impl SandboxTesting {
                         &mut instance_types::SHARED_FUNCTION_INFO_TYPE,
                     ),
                     {
-                        string::ctor_0(t_33.p(), c"length".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_33.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_33.live()
                     },
                 ) = offset_of!(SharedFunctionInfo, length_) as i32;
@@ -1156,7 +1187,7 @@ impl SandboxTesting {
                         &mut instance_types::SHARED_FUNCTION_INFO_TYPE,
                     ),
                     {
-                        string::ctor_0(t_34.p(), c"formal_parameter_count".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_34.p(), c"formal_parameter_count".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_34.live()
                     },
                 ) = offset_of!(SharedFunctionInfo, formal_parameter_count_) as i32;
@@ -1169,7 +1200,7 @@ impl SandboxTesting {
                         &mut instance_types::SHARED_FUNCTION_INFO_TYPE,
                     ),
                     {
-                        string::ctor_0(t_35.p(), c"function_data".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_35.p(), c"function_data".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_35.live()
                     },
                 ) = offset_of!(SharedFunctionInfo, untrusted_function_data_) as i32;
@@ -1182,7 +1213,7 @@ impl SandboxTesting {
                         &mut instance_types::SHARED_FUNCTION_INFO_TYPE,
                     ),
                     {
-                        string::ctor_0(t_36.p(), c"script".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_36.p(), c"script".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_36.live()
                     },
                 ) = offset_of!(SharedFunctionInfo, script_) as i32;
@@ -1195,7 +1226,7 @@ impl SandboxTesting {
                         &mut instance_types::SHARED_FUNCTION_INFO_TYPE,
                     ),
                     {
-                        string::ctor_0(t_37.p(), c"unique_id".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_37.p(), c"unique_id".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_37.live()
                     },
                 ) = offset_of!(SharedFunctionInfo, unique_id_) as i32;
@@ -1208,7 +1239,7 @@ impl SandboxTesting {
                         &mut instance_types::SCRIPT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_38.p(), c"source".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_38.p(), c"source".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_38.live()
                     },
                 ) = offset_of!(Script, source_) as i32;
@@ -1221,7 +1252,7 @@ impl SandboxTesting {
                         &mut instance_types::SCRIPT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_39.p(), c"wasm_managed_native_module".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_39.p(), c"wasm_managed_native_module".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_39.live()
                     },
                 ) = offset_of!(Script, eval_from_position_) as i32;
@@ -1234,7 +1265,7 @@ impl SandboxTesting {
                         &mut instance_types::JS_PROMISE_TYPE,
                     ),
                     {
-                        string::ctor_0(t_40.p(), c"reactions_or_result".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_40.p(), c"reactions_or_result".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_40.live()
                     },
                 ) = offset_of!(JSPromise, reactions_or_result_) as i32;
@@ -1247,7 +1278,7 @@ impl SandboxTesting {
                         &mut instance_types::PROMISE_REACTION_TYPE,
                     ),
                     {
-                        string::ctor_0(t_41.p(), c"fulfill_handler".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_41.p(), c"fulfill_handler".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_41.live()
                     },
                 ) = offset_of!(PromiseReaction, fulfill_handler_) as i32;
@@ -1260,7 +1291,7 @@ impl SandboxTesting {
                         &mut instance_types::PROMISE_REACTION_TYPE,
                     ),
                     {
-                        string::ctor_0(t_42.p(), c"reject_handler".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_42.p(), c"reject_handler".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_42.live()
                     },
                 ) = offset_of!(PromiseReaction, reject_handler_) as i32;
@@ -1273,7 +1304,7 @@ impl SandboxTesting {
                         &mut instance_types::FEEDBACK_CELL_TYPE,
                     ),
                     {
-                        string::ctor_0(t_43.p(), c"value".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_43.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_43.live()
                     },
                 ) = offset_of!(FeedbackCell, value_) as i32;
@@ -1286,7 +1317,7 @@ impl SandboxTesting {
                         &mut instance_types::FEEDBACK_VECTOR_TYPE,
                     ),
                     {
-                        string::ctor_0(t_44.p(), c"length".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_44.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_44.live()
                     },
                 ) = offset_of!(FeedbackVector, length_) as i32;
@@ -1299,7 +1330,7 @@ impl SandboxTesting {
                         &mut instance_types::FEEDBACK_VECTOR_TYPE,
                     ),
                     {
-                        string::ctor_0(t_45.p(), c"data".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_45.p(), c"data".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_45.live()
                     },
                 ) = FeedbackVector::kRawFeedbackSlotsOffset;
@@ -1312,7 +1343,7 @@ impl SandboxTesting {
                         &mut instance_types::FIXED_ARRAY_TYPE,
                     ),
                     {
-                        string::ctor_0(t_46.p(), c"length".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_46.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_46.live()
                     },
                 ) = offset_of!(FixedArray, base.base.length_) as i32;
@@ -1325,7 +1356,7 @@ impl SandboxTesting {
                         &mut instance_types::FIXED_ARRAY_TYPE,
                     ),
                     {
-                        string::ctor_0(t_47.p(), c"data".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_47.p(), c"data".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_47.live()
                     },
                 ) = FixedArrayBase::kHeaderSize as i32;
@@ -1338,12 +1369,12 @@ impl SandboxTesting {
                         &mut instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE,
                     ),
                     {
-                        string::ctor_0(t_48.p(), c"length".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_48.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_48.live()
                     },
                 ) = offset_of!(WeakFixedArray, base.base.length_) as i32;
             }
-            let mut context_type: u16 = instance_types::FIRST_CONTEXT_TYPE;
+            let mut context_type = instance_types::FIRST_CONTEXT_TYPE;
             while context_type as i32 <= instance_types::LAST_CONTEXT_TYPE as i32 {
                 let instance_type = context_type;
                 {
@@ -1354,7 +1385,7 @@ impl SandboxTesting {
                             &raw const instance_type,
                         ),
                         {
-                            string::ctor_0(t_49.p(), c"scope_info".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_49.p(), c"scope_info".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_49.live()
                         },
                     ) = Context::kScopeInfoOffset;
@@ -1367,7 +1398,7 @@ impl SandboxTesting {
                             &raw const instance_type,
                         ),
                         {
-                            string::ctor_0(t_50.p(), c"previous".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_50.p(), c"previous".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_50.live()
                         },
                     ) = Context::kPreviousOffset;
@@ -1382,7 +1413,7 @@ impl SandboxTesting {
                         &mut instance_types::NATIVE_CONTEXT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_51.p(), c"microtask_queue".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_51.p(), c"microtask_queue".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_51.live()
                     },
                 ) = NativeContext::kMicrotaskQueueOffset as i32;
@@ -1395,7 +1426,7 @@ impl SandboxTesting {
                         &mut instance_types::SCOPE_INFO_TYPE,
                     ),
                     {
-                        string::ctor_0(t_52.p(), c"flags".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_52.p(), c"flags".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_52.live()
                     },
                 ) = offset_of!(ScopeInfo, flags_) as i32;
@@ -1408,7 +1439,7 @@ impl SandboxTesting {
                         &mut instance_types::SCOPE_INFO_TYPE,
                     ),
                     {
-                        string::ctor_0(t_53.p(), c"parameter_count".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_53.p(), c"parameter_count".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_53.live()
                     },
                 ) = offset_of!(ScopeInfo, parameter_count_) as i32;
@@ -1421,7 +1452,7 @@ impl SandboxTesting {
                         &mut instance_types::SCOPE_INFO_TYPE,
                     ),
                     {
-                        string::ctor_0(t_54.p(), c"context_local_count".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_54.p(), c"context_local_count".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_54.live()
                     },
                 ) = offset_of!(ScopeInfo, context_local_count_) as i32;
@@ -1434,7 +1465,7 @@ impl SandboxTesting {
                         &mut instance_types::CLASS_BOILERPLATE_TYPE,
                     ),
                     {
-                        string::ctor_0(t_55.p(), c"instance_properties_template".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_55.p(), c"instance_properties_template".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_55.live()
                     },
                 ) = offset_of!(ClassBoilerplate, instance_properties_template_) as i32;
@@ -1447,7 +1478,7 @@ impl SandboxTesting {
                         &mut instance_types::JS_SEGMENTS_TYPE,
                     ),
                     {
-                        string::ctor_0(t_56.p(), c"icu_iterator_with_text".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_56.p(), c"icu_iterator_with_text".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_56.live()
                     },
                 ) = offset_of!(JSSegments, icu_iterator_with_text_) as i32;
@@ -1460,7 +1491,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_CONTINUATION_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_57.p(), c"stack_obj".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_57.p(), c"stack_obj".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_57.live()
                     },
                 ) = offset_of!(WasmContinuationObject, stack_obj_) as i32;
@@ -1473,7 +1504,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_FUNC_REF_TYPE,
                     ),
                     {
-                        string::ctor_0(t_58.p(), c"trusted_internal".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_58.p(), c"trusted_internal".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_58.live()
                     },
                 ) = offset_of!(WasmFuncRef, trusted_internal_) as i32;
@@ -1486,7 +1517,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_GLOBAL_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_59.p(), c"buffer".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_59.p(), c"buffer".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_59.live()
                     },
                 ) = offset_of!(WasmGlobalObject, buffer_) as i32;
@@ -1499,7 +1530,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_GLOBAL_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_60.p(), c"raw_type".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_60.p(), c"raw_type".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_60.live()
                     },
                 ) = offset_of!(WasmGlobalObject, raw_type_) as i32;
@@ -1512,7 +1543,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_INSTANCE_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_61.p(), c"module_object".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_61.p(), c"module_object".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_61.live()
                     },
                 ) = offset_of!(WasmInstanceObject, module_object_) as i32;
@@ -1525,7 +1556,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_INSTANCE_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_62.p(), c"trusted_data".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_62.p(), c"trusted_data".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_62.live()
                     },
                 ) = offset_of!(WasmInstanceObject, trusted_data_) as i32;
@@ -1538,7 +1569,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_MEMORY_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_63.p(), c"array_buffer".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_63.p(), c"array_buffer".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_63.live()
                     },
                 ) = offset_of!(WasmMemoryObject, array_buffer_) as i32;
@@ -1551,7 +1582,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_MEMORY_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_64.p(), c"instances".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_64.p(), c"instances".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_64.live()
                     },
                 ) = offset_of!(WasmMemoryObject, instances_) as i32;
@@ -1564,7 +1595,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_MEMORY_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_65.p(), c"managed_backing_store".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_65.p(), c"managed_backing_store".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_65.live()
                     },
                 ) = offset_of!(WasmMemoryObject, managed_backing_store_) as i32;
@@ -1577,7 +1608,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_MODULE_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_66.p(), c"managed_native_module".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_66.p(), c"managed_native_module".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_66.live()
                     },
                 ) = offset_of!(WasmModuleObject, managed_native_module_) as i32;
@@ -1590,7 +1621,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_MODULE_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_67.p(), c"script".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_67.p(), c"script".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_67.live()
                     },
                 ) = offset_of!(WasmModuleObject, script_) as i32;
@@ -1603,7 +1634,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_RESUME_DATA_TYPE,
                     ),
                     {
-                        string::ctor_0(t_68.p(), c"trusted_suspender".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_68.p(), c"trusted_suspender".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_68.live()
                     },
                 ) = offset_of!(WasmResumeData, trusted_suspender_) as i32;
@@ -1616,7 +1647,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_STACK_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_69.p(), c"stack".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_69.p(), c"stack".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_69.live()
                     },
                 ) = offset_of!(WasmStackObject, stack_) as i32;
@@ -1629,7 +1660,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_TABLE_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_70.p(), c"current_length".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_70.p(), c"current_length".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_70.live()
                     },
                 ) = offset_of!(WasmTableObject, current_length_) as i32;
@@ -1642,7 +1673,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_TABLE_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_71.p(), c"entries".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_71.p(), c"entries".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_71.live()
                     },
                 ) = offset_of!(WasmTableObject, entries_) as i32;
@@ -1655,7 +1686,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_TABLE_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_72.p(), c"maximum_length".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_72.p(), c"maximum_length".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_72.live()
                     },
                 ) = offset_of!(WasmTableObject, maximum_length_) as i32;
@@ -1668,7 +1699,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_TABLE_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_73.p(), c"raw_type".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_73.p(), c"raw_type".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_73.live()
                     },
                 ) = offset_of!(WasmTableObject, raw_type_) as i32;
@@ -1681,7 +1712,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_TABLE_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_74.p(), c"trusted_data".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_74.p(), c"trusted_data".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_74.live()
                     },
                 ) = offset_of!(WasmTableObject, trusted_data_) as i32;
@@ -1694,7 +1725,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_TABLE_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_75.p(), c"trusted_dispatch_table".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_75.p(), c"trusted_dispatch_table".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_75.live()
                     },
                 ) = offset_of!(WasmTableObject, trusted_dispatch_table_) as i32;
@@ -1707,7 +1738,7 @@ impl SandboxTesting {
                         &mut instance_types::WASM_TAG_OBJECT_TYPE,
                     ),
                     {
-                        string::ctor_0(t_76.p(), c"tag".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_76.p(), c"tag".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_76.live()
                     },
                 ) = offset_of!(WasmTagObject, tag_) as i32;
@@ -1721,7 +1752,9 @@ impl SandboxTesting {
 // and extended (e.g. when adding a js test for the sandbox). In the future,
 // it would be nice to somehow automatically generate this map from the
 // object definitions and also support the class inheritance hierarchy.
-pub static SandboxTesting_GetFieldOffsetMap_g_known_fields: rt::Global<LeakyObject_dc6b> = rt::Global::zeroed();
+pub static SandboxTesting_GetFieldOffsetMap_g_known_fields: rt::Global<
+    LeakyObject<unordered_map_InstanceType_fa78, 40>,
+> = rt::Global::zeroed();
 
 pub static SandboxTesting_GetFieldOffsetMap_g_known_fields_guard: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -1730,10 +1763,13 @@ impl SandboxTesting {
         isolate_for_errors: *mut Isolate,
         instance_type: InstanceType,
         field_name: *const string,
-    ) -> optional_i32 {
-        let all_fields: *mut unordered_map_InstanceType_fa78 = Self::GetFieldOffsetMap();
-        let fields_it = unordered_map_InstanceType_fa78::find(all_fields, &raw const instance_type);
-        if op_eq___hash_map_iterator_b739_ref(fields_it, unordered_map_InstanceType_fa78::end(all_fields)) {
+    ) -> __Cr_optional_15d95<i32> {
+        let all_fields = Self::GetFieldOffsetMap();
+        let fields_it = unordered_map_InstanceType_fa78::find_InstanceType_ref(all_fields, &raw const instance_type);
+        if __Cr_op_eq_T_T_95895::<InstanceType, unordered_map_string_i32>(
+            fields_it,
+            unordered_map_InstanceType_fa78::end(all_fields),
+        ) {
             rt::local!(error, ostringstream);
             ostringstream::ctor(error);
             let _error = rt::guard(error);
@@ -1751,11 +1787,11 @@ impl SandboxTesting {
                 );
             }
             ThrowTypeError(isolate_for_errors, ostringstream::view(error));
-            return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
+            return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
         }
-        let obj_fields: *mut unordered_map_string_i32 = &raw mut (*fields_it.op_arrow()).second;
-        let offset_it = unordered_map_string_i32::find(obj_fields, field_name);
-        if op_eq___hash_map_iterator_2f15_ref(offset_it, unordered_map_string_i32::end(obj_fields)) {
+        let obj_fields = &raw mut (*fields_it.op_arrow()).second;
+        let offset_it = unordered_map_string_i32::__Cr_find_string_ref_58c91(obj_fields, field_name);
+        if __Cr_op_eq_T_T_95895::<string, i32>(offset_it, unordered_map_string_i32::end(obj_fields)) {
             rt::local!(error, ostringstream);
             ostringstream::ctor(error);
             let _error_2 = rt::guard(error);
@@ -1779,9 +1815,9 @@ impl SandboxTesting {
                 );
             }
             ThrowTypeError(isolate_for_errors, ostringstream::view(error));
-            return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
+            return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
         }
-        optional_i32::__Cr_new_i32_ref_0_i32_ref_389_b1f9e((*offset_it.op_arrow()).second)
+        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd((*offset_it.op_arrow()).second)
     }
 }
 

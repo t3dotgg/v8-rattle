@@ -15,14 +15,12 @@
 // From third_party/abseil-cpp/absl/random/discrete_distribution.h
 
 use crate::imports::InitDiscreteDistribution;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__random::mersenne_twister_engine::mt19937;
+use crate::lib::__vector::vector::{vector_f64, vector_pair_f64_usize};
 use crate::lib::third_party::abseil_cpp::absl::random::bernoulli_distribution::bernoulli_distribution;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::third_party::abseil_cpp::absl::random::uniform_int_distribution::uniform_int_distribution;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_f64_ptr;
-use crate::src::copies::lib::__vector::vector::vector_f64;
-use crate::test_::common::copies::lib::__random::mersenne_twister_engine::mt19937;
-use crate::test_::unittests::copies::lib::__utility::pair::pair_f64_usize;
-use crate::test_::unittests::copies::lib::__vector::vector::vector_pair_f64_usize;
 
 // absl::discrete_distribution
 //
@@ -71,67 +69,12 @@ impl discrete_distribution {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { discrete_distribution_param_type::dtor(&raw mut (*this).param_); }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct discrete_distribution_param_type {
-    pub p_: vector_f64,
-    pub q_: vector_pair_f64_usize,
-}
-
-impl discrete_distribution_param_type {
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        vector_f64::op_assign(&raw mut (*this).p_, &raw mut (*p1).p_);
-        vector_pair_f64_usize::op_assign(&raw mut (*this).q_, &raw mut (*p1).q_);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self {
-        Self {
-            p_: vector_f64::new_vector_f64_ref(&raw mut (*p1).p_),
-            q_: vector_pair_f64_usize::new_vector_pair_f64_usize_ref(&raw mut (*p1).q_),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_param_type_ref(this: *mut Self, p1: *const Self) {
-        vector_f64::ctor_vector_f64_ref(&raw mut (*this).p_, &raw const (*p1).p_);
-        vector_pair_f64_usize::ctor(&raw mut (*this).q_, &raw const (*p1).q_);
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_pair_f64_usize::dtor(&raw mut (*this).q_);
-        vector_f64::dtor(&raw mut (*this).p_);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).p_ = vector_f64::new();
-        (*this).q_ = vector_pair_f64_usize::new();
-        Self::init(this);
-    }
-
-    #[inline]
-    pub unsafe fn ctor___wrap_iter_f64_ptr(this: *mut Self, begin: __wrap_iter_f64_ptr, end: __wrap_iter_f64_ptr) {
-        vector_f64::ctor___wrap_iter_f64_ptr_0(&raw mut (*this).p_, begin, end);
-        (*this).q_ = vector_pair_f64_usize::new();
-        Self::init(this);
-    }
-
-    #[inline]
-    pub unsafe fn n(this: *const Self) -> usize { vector_f64::size(&raw const (*this).p_).wrapping_sub(1) }
-}
-
-impl discrete_distribution {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) { discrete_distribution_param_type::ctor(&raw mut (*this).param_); }
 
     #[inline]
-    pub unsafe fn ctor___wrap_iter_f64_ptr(this: *mut Self, begin: __wrap_iter_f64_ptr, end: __wrap_iter_f64_ptr) {
+    pub unsafe fn ctor___wrap_iter_f64_ptr(this: *mut Self, begin: __wrap_iter<*mut f64>, end: __wrap_iter<*mut f64>) {
         discrete_distribution_param_type::ctor___wrap_iter_f64_ptr(&raw mut (*this).param_, begin, end);
     }
 
@@ -145,34 +88,17 @@ impl discrete_distribution {
     pub unsafe fn call_mt19937(this: *mut Self, g: *mut mt19937) -> i32 {
         Self::call_mt19937_param_type_ref(this, g, &raw const (*this).param_)
     }
-}
 
-impl discrete_distribution_param_type {
-    pub unsafe fn init(this: *mut Self) {
-        if vector_f64::empty(&raw const (*this).p_) {
-            vector_f64::__Cr_push_back_f64_ref_12cf7(&raw mut (*this).p_, &mut 1.0);
-            vector_pair_f64_usize::emplace_back_f64_i32(&raw mut (*this).q_, &mut 1.0, &mut 0);
-        } else {
-            {
-                rt::temp!(t_1, vector_pair_f64_usize);
-                InitDiscreteDistribution(t_1.p(), &raw mut (*this).p_);
-                vector_pair_f64_usize::op_assign(&raw mut (*this).q_, t_1.live());
-            }
-        }
-    }
-}
-
-impl discrete_distribution {
     pub unsafe fn call_BitGenRef_param_type_ref(
         this: *mut Self,
         g: *mut BitGenRef,
         p: *const discrete_distribution_param_type,
     ) -> i32 {
-        let idx = uniform_int_distribution::call_BitGenRef(
-            &mut uniform_int_distribution::new(0, discrete_distribution_param_type::n(p) as i32),
+        let idx = uniform_int_distribution::<i32, u32>::absl_call_BitGenRef_BitGenRef_ref_122_4a898(
+            &mut uniform_int_distribution::<i32, u32>::new_i32(0, discrete_distribution_param_type::n(p) as i32),
             g,
         );
-        let q: *const pair_f64_usize = vector_pair_f64_usize::op_index(&raw const (*p).q_, idx as usize);
+        let q = vector_pair_f64_usize::op_index_const(&raw const (*p).q_, idx as usize);
         let selected = bernoulli_distribution::call_BitGenRef(&mut bernoulli_distribution::new((*q).first), g);
         if selected { idx } else { (*q).second as i32 }
     }
@@ -182,12 +108,78 @@ impl discrete_distribution {
         g: *mut mt19937,
         p: *const discrete_distribution_param_type,
     ) -> i32 {
-        let idx = uniform_int_distribution::call_mt19937(
-            &mut uniform_int_distribution::new(0, discrete_distribution_param_type::n(p) as i32),
+        let idx = uniform_int_distribution::<i32, u32>::call_mt19937(
+            &mut uniform_int_distribution::<i32, u32>::new_i32(0, discrete_distribution_param_type::n(p) as i32),
             g,
         );
-        let q: *const pair_f64_usize = vector_pair_f64_usize::op_index(&raw const (*p).q_, idx as usize);
+        let q = vector_pair_f64_usize::op_index_const(&raw const (*p).q_, idx as usize);
         let selected = bernoulli_distribution::call_mt19937(&mut bernoulli_distribution::new((*q).first), g);
         if selected { idx } else { (*q).second as i32 }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct discrete_distribution_param_type {
+    pub p_: vector_f64,
+    pub q_: vector_pair_f64_usize,
+}
+
+impl discrete_distribution_param_type {
+    #[inline]
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        vector_f64::__Cr_op_assign_T_3184f(&raw mut (*this).p_, &raw mut (*p1).p_);
+        vector_pair_f64_usize::__Cr_op_assign_T_3184f(&raw mut (*this).q_, &raw mut (*p1).q_);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new(p1: *mut Self) -> Self {
+        Self {
+            p_: vector_f64::__Cr_new_T_8c437(&raw mut (*p1).p_),
+            q_: vector_pair_f64_usize::__Cr_new_T_8c437(&raw mut (*p1).q_),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn ctor_param_type_ref(this: *mut Self, p1: *const Self) {
+        vector_f64::__Cr_ctor_T_b7b0f(&raw mut (*this).p_, &raw const (*p1).p_);
+        vector_pair_f64_usize::__Cr_ctor_T_0fdd7(&raw mut (*this).q_, &raw const (*p1).q_);
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_pair_f64_usize::__Cr_dtor_6810b(&raw mut (*this).q_);
+        vector_f64::__Cr_dtor_6810b(&raw mut (*this).p_);
+    }
+
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        (*this).p_ = vector_f64::new();
+        (*this).q_ = vector_pair_f64_usize::new();
+        Self::init(this);
+    }
+
+    #[inline]
+    pub unsafe fn ctor___wrap_iter_f64_ptr(this: *mut Self, begin: __wrap_iter<*mut f64>, end: __wrap_iter<*mut f64>) {
+        vector_f64::__Cr_ctor_T_T_211_53e97(&raw mut (*this).p_, begin, end);
+        (*this).q_ = vector_pair_f64_usize::new();
+        Self::init(this);
+    }
+
+    #[inline]
+    pub unsafe fn n(this: *const Self) -> usize { vector_f64::size(&raw const (*this).p_).wrapping_sub(1) }
+
+    pub unsafe fn init(this: *mut Self) {
+        if vector_f64::empty(&raw const (*this).p_) {
+            vector_f64::__Cr_push_back_T_780bf(&raw mut (*this).p_, 1.0);
+            vector_pair_f64_usize::emplace_back_f64_i32(&raw mut (*this).q_, 1.0, 0);
+        } else {
+            {
+                rt::temp!(t_1, vector_pair_f64_usize);
+                InitDiscreteDistribution(t_1.p(), &raw mut (*this).p_);
+                vector_pair_f64_usize::__Cr_op_assign_T_3184f(&raw mut (*this).q_, t_1.live());
+            }
+        }
     }
 }

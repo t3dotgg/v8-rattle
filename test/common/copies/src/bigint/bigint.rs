@@ -4,7 +4,9 @@
 //
 // From src/bigint/bigint-inl.h
 
-use crate::src::bigint::bigint::{FromStringAccumulator, kCharBits, kCharValue, kDigitBits};
+use crate::src::bigint::bigint::{
+    FromStringAccumulator, FromStringAccumulator_Parse_kInlineThreshold, kCharBits, kCharValue, kDigitBits,
+};
 
 impl FromStringAccumulator {
     #[inline(always)]
@@ -12,7 +14,7 @@ impl FromStringAccumulator {
         (*this).radix_ = radix as u8;
         let char_bits = *(kCharBits.p() as *const u8).add(radix >> 2) as i32;
         let mut bits_left: i32 = 0;
-        let mut done: bool = false;
+        let mut done = false;
         loop {
             let mut part: usize = 0;
             bits_left = kDigitBits;
@@ -61,7 +63,7 @@ impl FromStringAccumulator {
         (*this).radix_ = radix as u8;
         let char_bits = *(kCharBits.p() as *const u8).add(radix >> 2) as i32;
         let mut bits_left: i32 = 0;
-        let mut done: bool = false;
+        let mut done = false;
         loop {
             let mut part: usize = 0;
             bits_left = kDigitBits;
@@ -105,12 +107,11 @@ impl FromStringAccumulator {
         let mut current = start;
         // The max supported radix is 36, and Math.log2(36) == 5.169..., so we
         // need at most 5.17 bits per char.
-        (*this).inline_everything_ =
-            rt::ptr_diff(end, start) as u32 <= FromStringAccumulator_Parse_i8_ptr_kInlineThreshold;
+        (*this).inline_everything_ = rt::ptr_diff(end, start) as u32 <= FromStringAccumulator_Parse_kInlineThreshold;
         if !(*this).inline_everything_ && (radix & radix.wrapping_sub(1)) == 0 {
             return Self::ParsePowerTwo_i8_ptr(this, start, end, radix);
         }
-        let mut done: bool = false;
+        let mut done = false;
         loop {
             let mut multiplier: usize = 1;
             let mut part: usize = 0;
@@ -152,12 +153,11 @@ impl FromStringAccumulator {
         let mut current = start;
         // The max supported radix is 36, and Math.log2(36) == 5.169..., so we
         // need at most 5.17 bits per char.
-        (*this).inline_everything_ =
-            rt::ptr_diff(end, start) as u32 <= FromStringAccumulator_Parse_const_i8_ptr_kInlineThreshold;
+        (*this).inline_everything_ = rt::ptr_diff(end, start) as u32 <= FromStringAccumulator_Parse_kInlineThreshold;
         if !(*this).inline_everything_ && (radix & radix.wrapping_sub(1)) == 0 {
             return Self::ParsePowerTwo_const_i8_ptr(this, start, end, radix);
         }
-        let mut done: bool = false;
+        let mut done = false;
         loop {
             let mut multiplier: usize = 1;
             let mut part: usize = 0;
@@ -194,11 +194,3 @@ impl FromStringAccumulator {
         current
     }
 }
-
-// The max supported radix is 36, and Math.log2(36) == 5.169..., so we
-// need at most 5.17 bits per char.
-pub const FromStringAccumulator_Parse_const_i8_ptr_kInlineThreshold: u32 =
-    FromStringAccumulator::kStackParts * kDigitBits as u32 * 100 / 517;
-
-pub const FromStringAccumulator_Parse_i8_ptr_kInlineThreshold: u32 =
-    FromStringAccumulator::kStackParts * kDigitBits as u32 * 100 / 517;

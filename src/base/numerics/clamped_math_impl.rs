@@ -7,8 +7,8 @@
 //
 // From src/base/numerics/clamped_math_impl.h
 
-use crate::src::base::numerics::checked_math_impl::CheckedMulOp_i32_u32;
-use crate::src::base::numerics::safe_conversions_impl::{CommonMaxOrMin_u32_u32, IsValueNegative_i32, IsValueNegative_u32};
+use crate::src::base::numerics::checked_math_impl::CheckedMulOp;
+use crate::src::base::numerics::safe_conversions_impl::{CommonMaxOrMin_u32_u32, IsValueNegative, IsValueNegative_i32};
 use crate::src::base::numerics::safe_math_clang_gcc_impl::ClampedMulFastOp_i32_u32;
 
 #[repr(C)]
@@ -24,8 +24,8 @@ impl ClampedMulOp_i32_u32 {
             return ClampedMulFastOp_i32_u32::Do_u32(x, y);
         }
         let mut result: u32 = 0;
-        let saturated = CommonMaxOrMin_u32_u32(IsValueNegative_i32(x) ^ IsValueNegative_u32(y));
-        if CheckedMulOp_i32_u32::Do_u32(x, y, &raw mut result) {
+        let saturated = CommonMaxOrMin_u32_u32(IsValueNegative_i32(x) ^ IsValueNegative::<u32>(y));
+        if CheckedMulOp::<i32, u32>::Do_u32(x, y, &raw mut result) {
             return result;
         }
         saturated

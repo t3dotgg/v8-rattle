@@ -4,24 +4,25 @@
 //
 // From test/bigint/bigint-shell.cc
 
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::imports::{GetCurrentTimeNanos, __errno_location, cerr, cout, strcmp, strncmp, strtol};
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3dab3, unique_ptr_i8_array};
+use crate::lib::__utility::pair::__Cr_get_T_610_8d36b;
 use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::bigint::bigint::{
     BitLength, Compare, CountLeadingZeros_usize, DefaultPlatform, Digits, DivideResultLength, FromStringAccumulator,
-    ModuloSmall, MultiplyResultLength, MultiplySchoolbook, Platform, Processor, RWDigits,
+    ModuloSmall, MultiplyResultLength, MultiplySchoolbook, Platform, Processor, Processor_Destroyer, RWDigits,
     RWDigits_WritableDigitReference, kBarrettThreshold, kBurnikelThreshold, kDigitBits, kFftThreshold,
     kFromStringLargeThreshold, kKaratsubaThreshold, kNewtonInversionThreshold, kToStringFastThreshold, kToomThreshold,
 };
 use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits, Storage};
 use crate::src::bigint::div_helpers::{InvertNewtonScratchSpace, LeftShift};
 use crate::src::bigint::tostring::ToStringResultLength;
-use crate::src::copies::lib::__utility::pair::get_0_bool_usize;
 use crate::test_::common::copies::lib::__math::logarithms::log2_i32_0;
-use crate::test_::common::copies::lib::__memory::unique_ptr::unique_ptr_Processor_Destroyer;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
 pub unsafe fn PrintHelp(argv: *mut *mut i8) -> i32 {
@@ -253,14 +254,14 @@ pub static kConversionChars: rt::Const<[i8; 37]> = rt::Const::new(rt::chars(b"01
 pub unsafe fn FormatHex(ret: *mut string, mut X: Digits) {
     Digits::Normalize(&raw mut X);
     if Digits::len(&raw mut X) == 0 {
-        string::ctor_0(ret, c"0".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let mut msd = Digits::msd(&raw mut X);
     let msd_leading_zeros = CountLeadingZeros_usize(msd);
     let bit_length =
         Digits::len(&raw mut X).wrapping_mul(kDigitBits as u32).wrapping_sub(msd_leading_zeros as u32) as usize;
-    let chars: usize = (bit_length.wrapping_sub(1) / 4).wrapping_add(1);
+    let chars = (bit_length.wrapping_sub(1) / 4).wrapping_add(1);
     if chars > 100000 {
         {
             rt::temp!(t_2, string);
@@ -270,7 +271,7 @@ pub unsafe fn FormatHex(ret: *mut string, mut X: Digits) {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
-                    string::ctor_0(t_2.p(), c"<BigInt with ".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"<BigInt with ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 {
@@ -279,16 +280,16 @@ pub unsafe fn FormatHex(ret: *mut string, mut X: Digits) {
                 },
             );
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(ret, t_1.live(), {
-                string::ctor_0(t_4.p(), c" bits>".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_4.p(), c" bits>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             });
         }
         return;
     }
-    let mut result = unique_ptr_i8_array::new_i8_ptr_496f(rt::operator_new(rt::array_size::<i8>(chars, 0)) as *mut i8);
+    let mut result = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(chars, 0)) as *mut i8);
     let _result = rt::guard(&raw mut result);
     for i in 0..chars {
-        *result.op_index(i) = b'?' as i8;
+        *result.__Cr_op_index_usize_const_49957(i) = b'?' as i8;
     }
     // Print the number into the string, starting from the last position.
     let mut pos = chars.wrapping_sub(1) as i32;
@@ -296,7 +297,7 @@ pub unsafe fn FormatHex(ret: *mut string, mut X: Digits) {
     while i < Digits::len(&raw mut X).wrapping_sub(1) {
         let mut d = Digits::op_index(&raw mut X, i);
         for _ in 0..kCharsPerDigit {
-            *result.op_index({
+            *result.__Cr_op_index_usize_const_49957({
                 let v_6 = pos;
                 pos = v_6.wrapping_sub(1);
                 v_6
@@ -306,7 +307,7 @@ pub unsafe fn FormatHex(ret: *mut string, mut X: Digits) {
         i = i.wrapping_add(1);
     }
     while msd != 0 {
-        *result.op_index({
+        *result.__Cr_op_index_usize_const_49957({
             let v_7 = pos;
             pos = v_7.wrapping_sub(1);
             v_7
@@ -314,7 +315,7 @@ pub unsafe fn FormatHex(ret: *mut string, mut X: Digits) {
         msd = msd >> 4;
     }
     rt::check!(pos == -1, V8_Fatal, c"pos == -1");
-    string::ctor_i8_ptr(ret, result.get(), chars, rt::zeroed!(allocator_i8));
+    string::ctor_i8_ptr(ret, result.get(), chars, rt::zeroed!(allocator<i8>));
 }
 
 #[repr(C)]
@@ -333,7 +334,7 @@ impl rt::Destroy for ThresholdRunner {
 
 impl ThresholdRunner {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).line_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).line_); }
 }
 
 pub type ThresholdRunner_Which = u32;
@@ -349,7 +350,12 @@ impl ThresholdRunner {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, processor: *mut ProcessorImpl, rng: *mut RNG) {
-        string::ctor_0_usize(&raw mut (*this).line_, 101, b' ' as i8, rt::zeroed!(allocator_i8));
+        string::ctor_0_usize_i8_allocator_i8_ref_1051(
+            &raw mut (*this).line_,
+            101,
+            b' ' as i8,
+            rt::zeroed!(allocator<i8>),
+        );
         (*this).prev_pos_star_ = 0;
         (*this).processor_ = processor;
         (*this).rng_ = rng;
@@ -440,13 +446,13 @@ impl ThresholdRunner {
         );
         op_shl_char_traits_i8_i8_ptr(cout.p(), c"#########################################################\n".as_ptr());
         let min: u32 = rt::f64_to_u32(estimate as f64 * 0.5);
-        let mut max: u32 = estimate.wrapping_mul(2);
-        let mut delta: u32 = max.wrapping_sub(min) / 100;
+        let mut max = estimate.wrapping_mul(2);
+        let mut delta = max.wrapping_sub(min) / 100;
         if delta == 0 {
             delta = 1;
         }
-        let mut finding_lower: bool = true;
-        let mut finding_upper: bool = true;
+        let mut finding_lower = true;
+        let mut finding_upper = true;
         let mut lower: u32 = 0;
         let mut upper: u32 = 0;
         // Over-allocate all storage to support bumping {max} by up to 2x if
@@ -738,11 +744,11 @@ impl ThresholdRunner {
     pub unsafe fn Plot(this: *mut Self, base: isize, other: isize) {
         let percent: i32 = rt::f64_to_i32(100.0 * other as f64 / base as f64);
         let pos_bar: i32 = 50;
-        let mut pos_star: i32 = percent.wrapping_sub(50).max(0);
+        let mut pos_star = percent.wrapping_sub(50).max(0);
         pos_star = pos_star.min(100);
-        *string::op_index(&raw mut (*this).line_, (*this).prev_pos_star_ as usize) = b' ' as i8;
-        *string::op_index(&raw mut (*this).line_, pos_bar as usize) = b'|' as i8;
-        *string::op_index(&raw mut (*this).line_, pos_star as usize) = b'*' as i8;
+        *string::__Cr_op_index_usize_7901d(&raw mut (*this).line_, (*this).prev_pos_star_ as usize) = b' ' as i8;
+        *string::__Cr_op_index_usize_7901d(&raw mut (*this).line_, pos_bar as usize) = b'|' as i8;
+        *string::__Cr_op_index_usize_7901d(&raw mut (*this).line_, pos_star as usize) = b'*' as i8;
         (*this).prev_pos_star_ = pos_star;
     }
 }
@@ -756,7 +762,7 @@ pub struct Runner {
     pub runs_: i32,
     pub random_seed_: isize,
     pub rng_: RNG,
-    pub processor_: unique_ptr_Processor_Destroyer,
+    pub processor_: __Cr_unique_ptr_3dab3<Processor, Processor_Destroyer>,
     pub platform_: *mut Platform,
 }
 
@@ -767,7 +773,9 @@ impl rt::Destroy for Runner {
 
 impl Runner {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_Processor_Destroyer::dtor(&raw mut (*this).processor_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_unique_ptr_3dab3::<Processor, Processor_Destroyer>::__Cr_dtor_7d814(&raw mut (*this).processor_);
+    }
 
     #[inline]
     pub unsafe fn new() -> Self {
@@ -778,7 +786,7 @@ impl Runner {
             runs_: 1,
             random_seed_: 314159265359,
             rng_: rt::zeroed!(RNG),
-            processor_: unique_ptr_Processor_Destroyer::new_Destroyer_0(),
+            processor_: __Cr_unique_ptr_3dab3::<Processor, Processor_Destroyer>::new_157(),
             platform_: std::ptr::null_mut::<Platform>(),
         }
     }
@@ -786,7 +794,7 @@ impl Runner {
     #[inline]
     pub unsafe fn Initialize(this: *mut Self) {
         RNG::Initialize(&raw mut (*this).rng_, (*this).random_seed_);
-        unique_ptr_Processor_Destroyer::reset(
+        __Cr_unique_ptr_3dab3::<Processor, Processor_Destroyer>::reset_Processor_ptr(
             &raw mut (*this).processor_,
             Processor::New(rt::new_at(
                 rt::operator_new(size_of::<DefaultPlatform>()) as *mut DefaultPlatform,
@@ -924,7 +932,7 @@ impl Runner {
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Expected: ".as_ptr()),
                     {
-                        string::ctor_i8_ptr(t_2.p(), expected, expected_length as usize, rt::zeroed!(allocator_i8));
+                        string::ctor_i8_ptr(t_2.p(), expected, expected_length as usize, rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                 ),
@@ -937,7 +945,7 @@ impl Runner {
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Actual:   ".as_ptr()),
                     {
-                        string::ctor_i8_ptr(t_3.p(), actual, actual_length as usize, rt::zeroed!(allocator_i8));
+                        string::ctor_i8_ptr(t_3.p(), actual, actual_length as usize, rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -965,7 +973,7 @@ impl Runner {
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Input:    ".as_ptr()),
                     {
-                        string::ctor_i8_ptr(t_1.p(), input, input_length as usize, rt::zeroed!(allocator_i8));
+                        string::ctor_i8_ptr(t_1.p(), input, input_length as usize, rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                 ),
@@ -1077,7 +1085,7 @@ impl Runner {
     pub unsafe fn TestKaratsuba(this: *mut Self, count: *mut i32) {
         // Calling {MultiplyKaratsuba} directly is only valid if
         // left_size >= right_size and right_size >= kKaratsubaThreshold.
-        let kMin: u32 = kKaratsubaThreshold;
+        let kMin = kKaratsubaThreshold;
         let kMax: u32 = 3 * kKaratsubaThreshold;
         let mut right_size = kMin;
         while right_size <= kMax {
@@ -1113,8 +1121,8 @@ impl Runner {
     pub unsafe fn TestToom(this: *mut Self, count: *mut i32) {
         // {MultiplyToomCook} works fine even below the threshold, so we can
         // save some time by starting small.
-        let kMin: u32 = kToomThreshold - 60;
-        let kMax: u32 = kToomThreshold + 10;
+        let kMin = kToomThreshold - 60;
+        let kMax = kToomThreshold + 10;
         let mut right_size = kMin;
         while right_size <= kMax {
             let mut left_size = right_size;
@@ -1157,9 +1165,9 @@ impl Runner {
         // we test a few random samples. With build bots running 24/7, we'll
         // get decent coverage over time.
         let mut random_bits = RNG::NextUint64(&raw mut (*this).rng_);
-        let min: u32 = kFftThreshold.wrapping_sub((random_bits & 511) as u32);
+        let min = kFftThreshold.wrapping_sub((random_bits & 511) as u32);
         random_bits >>= 10;
-        let max: u32 = kFftThreshold.wrapping_add((random_bits & 1023) as u32);
+        let max = kFftThreshold.wrapping_add((random_bits & 1023) as u32);
         random_bits >>= 10;
         // If delta is too small, then this run gets too slow. If it happened
         // to be zero, we'd even loop forever!
@@ -1214,7 +1222,7 @@ impl Runner {
     #[inline]
     pub unsafe fn TestBurnikel(this: *mut Self, count: *mut i32) {
         // Start small to save test execution time.
-        let kMin: u32 = kBurnikelThreshold / 2;
+        let kMin = kBurnikelThreshold / 2;
         let kMax: u32 = 2 * kBurnikelThreshold;
         let mut right_size = kMin;
         while right_size <= kMax {
@@ -1307,7 +1315,7 @@ impl Runner {
                             );
                             let mut parts =
                                 ModuloSmall(&raw mut R_exp.base, &raw mut A.base.base, &raw mut B.base.base);
-                            let done: *mut bool = get_0_bool_usize(&raw mut parts);
+                            let done = __Cr_get_T_610_8d36b::<bool, usize>(&raw mut parts);
                             if !*done {
                                 Processor::ModuloLarge(
                                     Self::processor(this) as *mut Processor,
@@ -1370,12 +1378,12 @@ impl Runner {
     pub unsafe fn TestBarrett(this: *mut Self, count: *mut i32) {
         // We pick a range around kBurnikelThreshold (instead of kBarrettThreshold)
         // to save test execution time.
-        let kMin: u32 = kBurnikelThreshold / 2;
+        let kMin = kBurnikelThreshold / 2;
         let kMax: u32 = 2 * kBurnikelThreshold;
         // {DivideBarrett(A, B)} requires that A.len > B.len!
         let mut right_size = kMin;
         while right_size <= kMax {
-            let mut left_size: u32 = right_size.wrapping_add(1);
+            let mut left_size = right_size.wrapping_add(1);
             while left_size <= kMax {
                 Self::TestBarrett_Internal(this, left_size, right_size);
                 if (*this).error_ {
@@ -1388,9 +1396,9 @@ impl Runner {
         }
         // We also test one random large case.
         let mut random_bits = RNG::NextUint64(&raw mut (*this).rng_);
-        let mut right_size: u32 = kBarrettThreshold.wrapping_add((random_bits & 0x3FF) as u32);
+        let mut right_size = kBarrettThreshold.wrapping_add((random_bits & 0x3FF) as u32);
         random_bits >>= 10;
-        let mut left_size: u32 = right_size.wrapping_add(1).wrapping_add((random_bits & 0x3FFF) as u32);
+        let mut left_size = right_size.wrapping_add(1).wrapping_add((random_bits & 0x3FFF) as u32);
         random_bits >>= 14;
         Self::TestBarrett_Internal(this, left_size, right_size);
         if (*this).error_ {
@@ -1401,8 +1409,8 @@ impl Runner {
 
     #[inline]
     pub unsafe fn TestToString(this: *mut Self, count: *mut i32) {
-        let kMin: u32 = kToStringFastThreshold / 2;
-        let kMax: u32 = kToStringFastThreshold * 2;
+        let kMin = kToStringFastThreshold / 2;
+        let kMax = kToStringFastThreshold * 2;
         for size in kMin..kMax {
             let mut X = ScratchDigits::new(size, (*this).platform_);
             let _X = rt::guard(&raw mut X);
@@ -1413,12 +1421,12 @@ impl Runner {
                     let chars_required = ToStringResultLength(X.base.base, radix, false);
                     let mut result_len = chars_required;
                     let mut reference_len = chars_required;
-                    let mut result = unique_ptr_i8_array::new_i8_ptr_496f(rt::operator_new(rt::array_size::<i8>(
+                    let mut result = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(
                         result_len as usize,
                         0,
                     )) as *mut i8);
                     let _result = rt::guard(&raw mut result);
-                    let mut reference = unique_ptr_i8_array::new_i8_ptr_496f(rt::operator_new(rt::array_size::<i8>(
+                    let mut reference = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(
                         reference_len as usize,
                         0,
                     )) as *mut i8);
@@ -1463,8 +1471,8 @@ impl Runner {
     #[inline]
     pub unsafe fn TestFromString(this: *mut Self, count: *mut i32) {
         let kMaxDigits: u32 = 1 << 20;
-        let kMin: u32 = kFromStringLargeThreshold / 2;
-        let kMax: u32 = kFromStringLargeThreshold * 2;
+        let kMin = kFromStringLargeThreshold / 2;
+        let kMax = kFromStringLargeThreshold * 2;
         for size in kMin..kMax {
             // To keep test execution times low, test one random radix every time.
             // Generally, radixes 2 through 36 (inclusive) are supported; however
@@ -1478,10 +1486,8 @@ impl Runner {
             let radix = *(Runner_TestFromString_radixes.p() as *const u8).offset(radix_index as isize) as i32;
             let num_chars: i32 =
                 rt::f64_to_i32(rt::math::round(size.wrapping_mul(kDigitBits as u32) as f64 / log2_i32_0(radix)));
-            let mut chars = unique_ptr_i8_array::new_i8_ptr_496f(rt::operator_new(rt::array_size::<i8>(
-                num_chars as usize,
-                0,
-            )) as *mut i8);
+            let mut chars =
+                unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(num_chars as usize, 0)) as *mut i8);
             let _chars = rt::guard(&raw mut chars);
             Self::GenerateRandomString(this, chars.get(), num_chars, radix);
             let mut accumulator = FromStringAccumulator::new(kMaxDigits, (*this).platform_);
@@ -1538,7 +1544,7 @@ impl Runner {
                     let radix = 1i32.wrapping_shl(bits as u32) as u32;
                     let chars_required = ToStringResultLength(X.base.base, radix as i32, false);
                     let mut string_len = chars_required;
-                    let mut chars = unique_ptr_i8_array::new_i8_ptr_496f(rt::operator_new(rt::array_size::<i8>(
+                    let mut chars = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(
                         string_len as usize,
                         0,
                     )) as *mut i8);
@@ -1555,10 +1561,10 @@ impl Runner {
                     // Fill any remaining allocated characters with garbage to test that
                     // too.
                     for i in string_len..chars_required {
-                        *chars.op_index(i as usize) = b'?' as i8;
+                        *chars.__Cr_op_index_usize_const_49957(i as usize) = b'?' as i8;
                     }
                     let start = chars.get() as *const i8;
-                    let end: *const i8 = start.offset(chars_required as isize);
+                    let end = start.offset(chars_required as isize);
                     let mut accumulator = FromStringAccumulator::new(kMaxDigits, (*this).platform_);
                     let _accumulator = rt::guard(&raw mut accumulator);
                     FromStringAccumulator::Parse_const_i8_ptr(&raw mut accumulator, start, end, radix as usize);

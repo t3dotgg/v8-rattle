@@ -9,118 +9,55 @@
 //
 // From third_party/libc++/src/include/tuple
 
-use crate::lib::tuple::{__Cr___tuple_leaf_0_usize_ref_0_0486f, __forward_args, __tuple_leaf_0_usize_0};
+use crate::lib::__type_traits::type_list::__type_list_usize_isize_isize;
+use crate::lib::tuple::{
+    __Cr___tuple_leaf_ee905, __forward_args, tuple_usize_isize_isize, tuple_usize_ref_isize_ref_isize_ref,
+};
 use crate::src::copies::lib::__utility::integer_sequence::__integer_sequence_usize_0_1_2;
 use crate::src::copies::lib::tuple::__swallow_i32_i32_i32;
-use crate::tools::debug_helper::copies::lib::__type_traits::type_list::__type_list_usize_isize_isize;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __tuple_leaf_1_isize_ref_0 {
-    pub __value_: *mut isize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __tuple_leaf_1_isize_0 {
-    pub __value_: isize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __tuple_leaf_2_isize_ref_0 {
-    pub __value_: *mut isize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __tuple_leaf_2_isize_0 {
-    pub __value_: isize,
-}
-
-impl __tuple_leaf_0_usize_0 {
+impl __Cr___tuple_leaf_ee905<0, usize> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __value_: 0 } }
-}
-
-impl __tuple_leaf_1_isize_0 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { __value_: 0 } }
-}
-
-impl __tuple_leaf_2_isize_0 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { __value_: 0 } }
-}
-
-impl __tuple_leaf_0_usize_0 {
-    #[inline]
-    pub unsafe fn __Cr_new_usize_ref_0_usize_ref_373_39646(__t: usize) -> Self { Self { __value_: __t } }
-}
-
-impl __tuple_leaf_1_isize_ref_0 {
-    #[inline]
-    pub unsafe fn new_isize_ref_0(__t: *mut isize) -> Self { Self { __value_: __t } }
-}
-
-impl __tuple_leaf_1_isize_0 {
-    #[inline]
-    pub unsafe fn new_isize_ref_0(__t: isize) -> Self { Self { __value_: __t } }
-}
-
-impl __tuple_leaf_2_isize_ref_0 {
-    #[inline]
-    pub unsafe fn new_isize_ref_0(__t: *mut isize) -> Self { Self { __value_: __t } }
-}
-
-impl __tuple_leaf_2_isize_0 {
-    #[inline]
-    pub unsafe fn new_isize_ref_0(__t: isize) -> Self { Self { __value_: __t } }
-}
-
-impl __tuple_leaf_1_isize_ref_0 {
-    #[inline]
-    pub unsafe fn get(this: *mut Self) -> *mut isize { (*this).__value_ }
-}
-
-impl __tuple_leaf_1_isize_0 {
-    #[inline]
-    pub unsafe fn get(this: *mut Self) -> *mut isize { &raw mut (*this).__value_ }
-}
-
-impl __tuple_leaf_2_isize_ref_0 {
-    #[inline]
-    pub unsafe fn get(this: *mut Self) -> *mut isize { (*this).__value_ }
-}
-
-impl __tuple_leaf_2_isize_0 {
-    #[inline]
-    pub unsafe fn get(this: *mut Self) -> *mut isize { &raw mut (*this).__value_ }
+    pub unsafe fn __Cr_new_f37c5() -> Self { Self { __value_: 0 } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_0448 {
-    pub base___tuple_leaf_0_usize_ref_0: __Cr___tuple_leaf_0_usize_ref_0_0486f,
-    pub base___tuple_leaf_1_isize_ref_0: __tuple_leaf_1_isize_ref_0,
-    pub base___tuple_leaf_2_isize_ref_0: __tuple_leaf_2_isize_ref_0,
+    pub base___tuple_leaf_0_usize_ref_0: __Cr___tuple_leaf_ee905<0, *mut usize>,
+    pub base___tuple_leaf_1_isize_ref_0: __Cr___tuple_leaf_ee905<1, *mut isize>,
+    pub base___tuple_leaf_2_isize_ref_0: __Cr___tuple_leaf_ee905<2, *mut isize>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_a571 {
-    pub base___tuple_leaf_0_usize_0: __tuple_leaf_0_usize_0,
-    pub base___tuple_leaf_1_isize_0: __tuple_leaf_1_isize_0,
-    pub base___tuple_leaf_2_isize_0: __tuple_leaf_2_isize_0,
+    pub base___tuple_leaf_0_usize_0: __Cr___tuple_leaf_ee905<0, usize>,
+    pub base___tuple_leaf_1_isize_0: __Cr___tuple_leaf_ee905<1, isize>,
+    pub base___tuple_leaf_2_isize_0: __Cr___tuple_leaf_ee905<2, isize>,
 }
 
 impl __tuple_impl_a571 {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base___tuple_leaf_0_usize_0: __tuple_leaf_0_usize_0::new(),
-            base___tuple_leaf_1_isize_0: __tuple_leaf_1_isize_0::new(),
-            base___tuple_leaf_2_isize_0: __tuple_leaf_2_isize_0::new(),
+            base___tuple_leaf_0_usize_0: __Cr___tuple_leaf_ee905::<0, usize>::__Cr_new_f37c5(),
+            base___tuple_leaf_1_isize_0: __Cr___tuple_leaf_ee905::<1, isize>::__Cr_new_bdbdf(),
+            base___tuple_leaf_2_isize_0: __Cr___tuple_leaf_ee905::<2, isize>::__Cr_new_bdbdf(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn new_usize_ref_isize_ref_isize_ref(
+        p1: __forward_args,
+        __args: usize,
+        __args_3: isize,
+        __args_4: isize,
+    ) -> Self {
+        Self {
+            base___tuple_leaf_0_usize_0: __Cr___tuple_leaf_ee905::<0, usize>::__Cr_new_T_373_ff57d(__args),
+            base___tuple_leaf_1_isize_0: __Cr___tuple_leaf_ee905::<1, isize>::__Cr_new_T_373_ff57d(__args_3),
+            base___tuple_leaf_2_isize_0: __Cr___tuple_leaf_ee905::<2, isize>::__Cr_new_T_373_ff57d(__args_4),
         }
     }
 }
@@ -134,26 +71,9 @@ impl __tuple_impl_0448 {
         __args_4: *mut isize,
     ) -> Self {
         Self {
-            base___tuple_leaf_0_usize_ref_0:
-                __Cr___tuple_leaf_0_usize_ref_0_0486f::__Cr_new_usize_ref_0_usize_ref_373_01601(__args),
-            base___tuple_leaf_1_isize_ref_0: __tuple_leaf_1_isize_ref_0::new_isize_ref_0(__args_3),
-            base___tuple_leaf_2_isize_ref_0: __tuple_leaf_2_isize_ref_0::new_isize_ref_0(__args_4),
-        }
-    }
-}
-
-impl __tuple_impl_a571 {
-    #[inline]
-    pub unsafe fn new_usize_ref_isize_ref_isize_ref(
-        p1: __forward_args,
-        __args: usize,
-        __args_3: isize,
-        __args_4: isize,
-    ) -> Self {
-        Self {
-            base___tuple_leaf_0_usize_0: __tuple_leaf_0_usize_0::__Cr_new_usize_ref_0_usize_ref_373_39646(__args),
-            base___tuple_leaf_1_isize_0: __tuple_leaf_1_isize_0::new_isize_ref_0(__args_3),
-            base___tuple_leaf_2_isize_0: __tuple_leaf_2_isize_0::new_isize_ref_0(__args_4),
+            base___tuple_leaf_0_usize_ref_0: __Cr___tuple_leaf_ee905::<0, *mut usize>::__Cr_new_T_373_ff57d(__args),
+            base___tuple_leaf_1_isize_ref_0: __Cr___tuple_leaf_ee905::<1, *mut isize>::__Cr_new_T_373_ff57d(__args_3),
+            base___tuple_leaf_2_isize_ref_0: __Cr___tuple_leaf_ee905::<2, *mut isize>::__Cr_new_T_373_ff57d(__args_4),
         }
     }
 }
@@ -179,40 +99,11 @@ pub unsafe fn __memberwise_forward_assign_f3d2(
     );
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct tuple_usize_ref_isize_ref_isize_ref {
-    pub __base_: __tuple_impl_0448,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct tuple_usize_isize_isize {
-    pub __base_: __tuple_impl_a571,
-}
-
 impl tuple_usize_isize_isize {
     // tuple() constructors (including allocator_arg_t variants)
     #[inline]
-    pub unsafe fn new_61d7() -> Self { Self { __base_: __tuple_impl_a571::new() } }
-}
+    pub unsafe fn new_61d7() -> Self { Self { __base_: __tuple_impl_a571::new(), _of: std::marker::PhantomData } }
 
-impl tuple_usize_ref_isize_ref_isize_ref {
-    // tuple(const T&...) constructors (including allocator_arg_t variants)
-    #[inline]
-    pub unsafe fn new__And_0(__t: *mut usize, __t_2: *mut isize, __t_3: *mut isize) -> Self {
-        Self {
-            __base_: __tuple_impl_0448::new_usize_ref_isize_ref_isize_ref(
-                __forward_args { _empty: 0 },
-                __t,
-                __t_2,
-                __t_3,
-            ),
-        }
-    }
-}
-
-impl tuple_usize_isize_isize {
     #[inline]
     pub unsafe fn new_usize_ref_isize_ref_isize_ref_0(__u: usize, __u_2: isize, __u_3: isize) -> Self {
         Self {
@@ -222,11 +113,26 @@ impl tuple_usize_isize_isize {
                 __u_2,
                 __u_3,
             ),
+            _of: std::marker::PhantomData,
         }
     }
 }
 
 impl tuple_usize_ref_isize_ref_isize_ref {
+    // tuple(const T&...) constructors (including allocator_arg_t variants)
+    #[inline]
+    pub unsafe fn new__And_0_usize_ref(__t: *mut usize, __t_2: *mut isize, __t_3: *mut isize) -> Self {
+        Self {
+            __base_: __tuple_impl_0448::new_usize_ref_isize_ref_isize_ref(
+                __forward_args { _empty: 0 },
+                __t,
+                __t_2,
+                __t_3,
+            ),
+            _of: std::marker::PhantomData,
+        }
+    }
+
     #[inline]
     pub unsafe fn op_assign_usize_isize_isize_0(this: *mut Self, __tuple: *mut tuple_usize_isize_isize) -> *mut Self {
         __memberwise_forward_assign_f3d2(
@@ -241,32 +147,32 @@ impl tuple_usize_ref_isize_ref_isize_ref {
 
 #[inline]
 pub unsafe fn get_0_usize_ref_isize_ref_isize_ref(__t: *mut tuple_usize_ref_isize_ref_isize_ref) -> *mut usize {
-    __Cr___tuple_leaf_0_usize_ref_0_0486f::__Cr_get_40ac1(&raw mut (*__t).__base_.base___tuple_leaf_0_usize_ref_0)
+    __Cr___tuple_leaf_ee905::<0, *mut usize>::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_0_usize_ref_0)
 }
 
 #[inline]
 pub unsafe fn get_0_usize_isize_isize(__t: *mut tuple_usize_isize_isize) -> *mut usize {
-    __tuple_leaf_0_usize_0::__Cr_get_0f54c(&raw mut (*__t).__base_.base___tuple_leaf_0_usize_0)
+    __Cr___tuple_leaf_ee905::<0, usize>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_usize_0)
 }
 
 #[inline]
 pub unsafe fn get_1_usize_ref_isize_ref_isize_ref(__t: *mut tuple_usize_ref_isize_ref_isize_ref) -> *mut isize {
-    __tuple_leaf_1_isize_ref_0::get(&raw mut (*__t).__base_.base___tuple_leaf_1_isize_ref_0)
+    __Cr___tuple_leaf_ee905::<1, *mut isize>::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_1_isize_ref_0)
 }
 
 #[inline]
 pub unsafe fn get_1_usize_isize_isize(__t: *mut tuple_usize_isize_isize) -> *mut isize {
-    __tuple_leaf_1_isize_0::get(&raw mut (*__t).__base_.base___tuple_leaf_1_isize_0)
+    __Cr___tuple_leaf_ee905::<1, isize>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_isize_0)
 }
 
 #[inline]
 pub unsafe fn get_2_usize_ref_isize_ref_isize_ref(__t: *mut tuple_usize_ref_isize_ref_isize_ref) -> *mut isize {
-    __tuple_leaf_2_isize_ref_0::get(&raw mut (*__t).__base_.base___tuple_leaf_2_isize_ref_0)
+    __Cr___tuple_leaf_ee905::<2, *mut isize>::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_2_isize_ref_0)
 }
 
 #[inline]
 pub unsafe fn get_2_usize_isize_isize(__t: *mut tuple_usize_isize_isize) -> *mut isize {
-    __tuple_leaf_2_isize_0::get(&raw mut (*__t).__base_.base___tuple_leaf_2_isize_0)
+    __Cr___tuple_leaf_ee905::<2, isize>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_2_isize_0)
 }
 
 #[inline]
@@ -275,7 +181,7 @@ pub unsafe fn tie_usize_isize_isize(
     __t_2: *mut isize,
     __t_3: *mut isize,
 ) -> tuple_usize_ref_isize_ref_isize_ref {
-    tuple_usize_ref_isize_ref_isize_ref::new__And_0(__t, __t_2, __t_3)
+    tuple_usize_ref_isize_ref_isize_ref::new__And_0_usize_ref(__t, __t_2, __t_3)
 }
 
 #[inline]

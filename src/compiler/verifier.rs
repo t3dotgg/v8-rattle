@@ -4,12 +4,15 @@
 //
 // From src/compiler/verifier.cc, src/compiler/verifier.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::queue::queue_BasicBlock_ptr_69c1;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
+use crate::lib::unordered_set::unordered_set_i32;
 use crate::src::base::logging::{
-    CmpEQImpl_i32_i32, CmpEQImpl_i32_usize, CmpGEImpl_usize_usize, CmpGTImpl_i32_i32, CmpLEImpl_i32_i32,
-    CmpLTImpl_i32_i32, V8_Fatal,
+    CmpEQImpl_i32_usize, CmpGEImpl_usize_usize, CmpGTImpl_i32_i32, CmpLEImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal,
+    base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3, base_CmpEQImpl_T_T_424_904f3,
+    base_CmpEQImpl_T_T_424_b1ce5, base_CmpNEImpl_T_T_425_f2b8f,
 };
 use crate::src::common::globals::kMaxSafeInteger;
 use crate::src::compiler::all_nodes::AllNodes;
@@ -23,7 +26,7 @@ use crate::src::compiler::js_operator::{
     LoadGlobalParameters, LoadGlobalParametersOf, PropertyAccess, PropertyAccessOf, StoreGlobalParameters,
     StoreGlobalParametersOf,
 };
-use crate::src::compiler::node::{Edge, Node, Node_Inputs_const_iterator, Node_UseEdges_iterator, Node_Uses_const_iterator};
+use crate::src::compiler::node::{Node, Node_Inputs_const_iterator, Node_UseEdges_iterator, Node_Uses_const_iterator};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::operator::{Operator, op_shl};
@@ -34,19 +37,13 @@ use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::type_cache::TypeCache;
 use crate::src::copies::base::logging::{
-    CmpEQImpl_5758, CmpEQImpl_BasicBlock_ptr_BasicBlock_ptr, CmpEQImpl_Value_Value, CmpEQImpl_u16_usize,
-    CmpEQImpl_usize_i32, CmpGEImpl_i32_i32, CmpNEImpl_Node_ptr_Node_ptr, CmpNEImpl_Value_Value,
+    CmpEQImpl_u16_usize, CmpEQImpl_usize_i32, CmpGEImpl_i32_i32, CmpNEImpl_Node_ptr_Node_ptr,
 };
-use crate::src::copies::lib::queue::queue_BasicBlock_ptr_69c1;
-use crate::src::copies::lib::unordered_set::unordered_set_i32;
 use crate::src::flags::flags::v8_flags;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::utils::bit_vector::{BitVector, BitVector_IteratorBase, BitVector_Iterator_};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    ZoneQueue_BasicBlock_ptr, ZoneVector_BitVector_ptr, internal_ZoneVector_BasicBlock_ptr_6b328,
-    internal_ZoneVector_Node_ptr_45226,
-};
+use crate::src::zone::zone_containers::{ZoneQueue, ZoneVector};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -95,7 +92,7 @@ impl Verifier_Visitor {
                 rt::temp!(t_1, string);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),
@@ -139,7 +136,7 @@ impl Verifier_Visitor {
                 rt::temp!(t_1, string);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),
@@ -202,7 +199,7 @@ impl Verifier_Visitor {
                 rt::temp!(t_1, string);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),
@@ -252,7 +249,7 @@ impl Verifier_Visitor {
                 rt::temp!(t_1, string);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),
@@ -264,20 +261,20 @@ impl Verifier_Visitor {
     pub unsafe fn CheckSwitch(this: *mut Self, node: *mut Node, all: *const AllNodes) {
         // Count the number of {kIfValue} uses.
         let mut case_count: i32 = 0;
-        let mut expect_default: bool = true;
+        let mut expect_default = true;
         // Data structure to check that each {kIfValue} has a unique value.
         let mut if_value_parameters = unordered_set_i32::new();
         let _if_value_parameters = rt::guard(&raw mut if_value_parameters);
         let uses = Node::uses(node);
-        let mut begin_1: Node_Uses_const_iterator = uses.begin();
-        let end_1: Node_Uses_const_iterator = uses.end();
+        let mut begin_1 = uses.begin();
+        let end_1 = uses.end();
         while begin_1.op_ne(end_1) {
             let use_ = begin_1.op_deref() as *const Node;
             rt::check!(AllNodes::IsLive(all, use_), V8_Fatal, c"all.IsLive(use)");
             match Node::opcode(use_) {
                 IrOpcode::kIfValue => {
                     rt::check!(
-                        unordered_set_i32::emplace_i32(
+                        unordered_set_i32::emplace::<i32>(
                             &raw mut if_value_parameters,
                             &mut (*IfValueParametersOf(Node::op(use_))).value()
                         )
@@ -301,7 +298,8 @@ impl Verifier_Visitor {
             Node_Uses_const_iterator::op_inc(&raw mut begin_1);
         }
         rt::check!(!expect_default, V8_Fatal, c"!expect_default");
-        let _cmp = CmpEQImpl_i32_i32(Operator::ControlOutputCount(Node::op(node)), case_count.wrapping_add(1));
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(Operator::ControlOutputCount(Node::op(node)), case_count.wrapping_add(1));
         rt::check!(_cmp, V8_Fatal, c"node->op()->ControlOutputCount() == case_count + 1");
         Self::CheckNotTyped(this, node);
     }
@@ -313,11 +311,11 @@ impl Verifier_Visitor {
         let effect_count = Operator::EffectInputCount(Node::op(node));
         let control_count = Operator::ControlInputCount(Node::op(node));
         // Verify number of inputs matches up.
-        let mut input_count: i32 = value_count.wrapping_add(context_count).wrapping_add(frame_state_count);
+        let mut input_count = value_count.wrapping_add(context_count).wrapping_add(frame_state_count);
         if (*this).check_inputs == Verifier::kAll {
             input_count = input_count.wrapping_add(effect_count.wrapping_add(control_count));
         }
-        let _cmp = CmpEQImpl_i32_i32(input_count, Node::InputCount(node));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(input_count, Node::InputCount(node));
         rt::check!(_cmp, V8_Fatal, c"input_count == node->InputCount()");
         // If this node has any effect outputs, make sure that it is
         // consumed as an effect input somewhere else.
@@ -369,16 +367,16 @@ impl Verifier_Visitor {
                 let mut discovered_direct_use: *mut Node = std::ptr::null_mut::<Node>();
                 let mut total_number_of_control_uses: i32 = 0;
                 let range_1 = Node::use_edges(node);
-                let mut begin_1: Node_UseEdges_iterator = range_1.begin();
-                let end_1: Node_UseEdges_iterator = range_1.end();
+                let mut begin_1 = range_1.begin();
+                let end_1 = range_1.end();
                 while begin_1.op_ne(end_1) {
                     'next: {
-                        let edge: Edge = begin_1.op_deref();
+                        let edge = begin_1.op_deref();
                         if !NodeProperties::IsControlEdge(edge) {
                             break 'next;
                         }
                         total_number_of_control_uses = total_number_of_control_uses.wrapping_add(1);
-                        let control_use: *mut Node = edge.from();
+                        let control_use = edge.from();
                         if Node::opcode(control_use) == IrOpcode::kIfSuccess {
                             rt::check!(
                                 discovered_if_success.is_null(),
@@ -432,7 +430,7 @@ impl Verifier_Visitor {
         }
         match Node::opcode(node) {
             IrOpcode::kStart => {
-                let _cmp = CmpEQImpl_i32_i32(0, input_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, input_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == input_count");
                 // Type is a tuple.
                 // TODO(rossberg): Multiple outputs are currently typed as Internal.
@@ -444,14 +442,14 @@ impl Verifier_Visitor {
                 let mut param_indices = unordered_set_i32::new();
                 let _param_indices = rt::guard(&raw mut param_indices);
                 let range_2 = Node::uses(node);
-                let mut begin_2: Node_Uses_const_iterator = range_2.begin();
-                let end_2: Node_Uses_const_iterator = range_2.end();
+                let mut begin_2 = range_2.begin();
+                let end_2 = range_2.end();
                 while begin_2.op_ne(end_2) {
-                    let use_: *mut Node = begin_2.op_deref();
+                    let use_ = begin_2.op_deref();
                     if AllNodes::IsLive(all, use_) && Node::opcode(use_) == IrOpcode::kParameter {
                         let index = ParameterIndexOf(Node::op(use_));
                         let _cmp = CmpEQImpl_usize_i32(
-                            unordered_set_i32::count(&raw const param_indices, &raw const index),
+                            unordered_set_i32::count_i32_ref(&raw const param_indices, &raw const index),
                             0,
                         );
                         rt::check!(_cmp, V8_Fatal, c"param_indices.count(index) == 0");
@@ -461,16 +459,16 @@ impl Verifier_Visitor {
                 }
             }
             IrOpcode::kEnd => {
-                let _cmp = CmpEQImpl_i32_i32(0, Operator::ValueOutputCount(Node::op(node)));
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, Operator::ValueOutputCount(Node::op(node)));
                 rt::check!(_cmp, V8_Fatal, c"0 == node->op()->ValueOutputCount()");
-                let _cmp = CmpEQImpl_i32_i32(0, Operator::EffectOutputCount(Node::op(node)));
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, Operator::EffectOutputCount(Node::op(node)));
                 rt::check!(_cmp, V8_Fatal, c"0 == node->op()->EffectOutputCount()");
-                let _cmp = CmpEQImpl_i32_i32(0, Operator::ControlOutputCount(Node::op(node)));
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, Operator::ControlOutputCount(Node::op(node)));
                 rt::check!(_cmp, V8_Fatal, c"0 == node->op()->ControlOutputCount()");
                 // All inputs are graph terminators.
                 let range_3 = Node::inputs(node);
-                let mut begin_3: Node_Inputs_const_iterator = range_3.begin();
-                let end_3: Node_Inputs_const_iterator = range_3.end();
+                let mut begin_3 = range_3.begin();
+                let end_3 = range_3.end();
                 while begin_3.op_ne(end_3) {
                     let input = begin_3.op_deref() as *const Node;
                     rt::check!(
@@ -494,13 +492,13 @@ impl Verifier_Visitor {
             IrOpcode::kUnreachable => {
                 Self::CheckTypeIs(this, node, Type::None_());
                 let range_4 = Node::use_edges(node);
-                let mut begin_4: Node_UseEdges_iterator = range_4.begin();
-                let end_4: Node_UseEdges_iterator = range_4.end();
+                let mut begin_4 = range_4.begin();
+                let end_4 = range_4.end();
                 while begin_4.op_ne(end_4) {
-                    let edge: Edge = begin_4.op_deref();
-                    let use_: *mut Node = edge.from();
+                    let edge = begin_4.op_deref();
+                    let use_ = edge.from();
                     if NodeProperties::IsValueEdge(edge) && AllNodes::IsLive(all, use_) {
-                        let _cmp = CmpEQImpl_Value_Value(IrOpcode::kDeadValue, Node::opcode(use_));
+                        let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kDeadValue, Node::opcode(use_));
                         rt::check!(_cmp, V8_Fatal, c"IrOpcode::kDeadValue == use->opcode()");
                     }
                     Node_UseEdges_iterator::op_inc(&raw mut begin_4);
@@ -511,8 +509,8 @@ impl Verifier_Visitor {
                 let mut count_true: i32 = 0;
                 let mut count_false: i32 = 0;
                 let range_5 = Node::uses(node);
-                let mut begin_5: Node_Uses_const_iterator = range_5.begin();
-                let end_5: Node_Uses_const_iterator = range_5.end();
+                let mut begin_5 = range_5.begin();
+                let end_5 = range_5.end();
                 while begin_5.op_ne(end_5) {
                     let use_ = begin_5.op_deref() as *const Node;
                     rt::check!(AllNodes::IsLive(all, use_) && (Node::opcode(use_) == IrOpcode::kIfTrue || Node::opcode(use_) == IrOpcode::kIfFalse), V8_Fatal, c"all.IsLive(use) && (use->opcode() == IrOpcode::kIfTrue || use->opcode() == IrOpcode::kIfFalse)");
@@ -524,9 +522,9 @@ impl Verifier_Visitor {
                     }
                     Node_Uses_const_iterator::op_inc(&raw mut begin_5);
                 }
-                let _cmp = CmpEQImpl_i32_i32(1, count_true);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(1, count_true);
                 rt::check!(_cmp, V8_Fatal, c"1 == count_true");
-                let _cmp = CmpEQImpl_i32_i32(1, count_false);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(1, count_false);
                 rt::check!(_cmp, V8_Fatal, c"1 == count_false");
                 match (*BranchParametersOf(Node::op(node))).semantics() {
                     branch_semantics::kJS | branch_semantics::kUnspecified => {
@@ -542,7 +540,7 @@ impl Verifier_Visitor {
             }
             IrOpcode::kIfTrue | IrOpcode::kIfFalse => {
                 let control = NodeProperties::GetControlInput(node, 0);
-                let _cmp = CmpEQImpl_Value_Value(IrOpcode::kBranch, Node::opcode(control));
+                let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kBranch, Node::opcode(control));
                 rt::check!(_cmp, V8_Fatal, c"IrOpcode::kBranch == control->opcode()");
                 Self::CheckNotTyped(this, node);
             }
@@ -570,21 +568,23 @@ impl Verifier_Visitor {
                 Self::CheckSwitch(this, node, all);
             }
             IrOpcode::kIfValue | IrOpcode::kIfDefault => {
-                let _cmp =
-                    CmpEQImpl_Value_Value(IrOpcode::kSwitch, Node::opcode(NodeProperties::GetControlInput(node, 0)));
+                let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+                    IrOpcode::kSwitch,
+                    Node::opcode(NodeProperties::GetControlInput(node, 0)),
+                );
                 rt::check!(_cmp, V8_Fatal, c"IrOpcode::kSwitch == NodeProperties::GetControlInput(node)->opcode()");
                 Self::CheckNotTyped(this, node);
             }
             IrOpcode::kLoop => {
-                let _cmp = CmpEQImpl_i32_i32(control_count, input_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(control_count, input_count);
                 rt::check!(_cmp, V8_Fatal, c"control_count == input_count");
                 Self::CheckNotTyped(this, node);
                 // All loops need to be connected to a {Terminate} node to ensure they
                 // stay connected to the graph end.
-                let mut has_terminate: bool = false;
+                let mut has_terminate = false;
                 let range_6 = Node::uses(node);
-                let mut begin_6: Node_Uses_const_iterator = range_6.begin();
-                let end_6: Node_Uses_const_iterator = range_6.end();
+                let mut begin_6 = range_6.begin();
+                let end_6 = range_6.end();
                 while begin_6.op_ne(end_6) {
                     let use_ = begin_6.op_deref() as *const Node;
                     if AllNodes::IsLive(all, use_) && Node::opcode(use_) == IrOpcode::kTerminate {
@@ -596,7 +596,7 @@ impl Verifier_Visitor {
                 rt::check!(has_terminate, V8_Fatal, c"has_terminate");
             }
             IrOpcode::kMerge => {
-                let _cmp = CmpEQImpl_i32_i32(control_count, input_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(control_count, input_count);
                 rt::check!(_cmp, V8_Fatal, c"control_count == input_count");
                 Self::CheckNotTyped(this, node);
             }
@@ -611,12 +611,12 @@ impl Verifier_Visitor {
             IrOpcode::kDeoptimize | IrOpcode::kReturn | IrOpcode::kThrow => {
                 // Deoptimize, Return and Throw uses are End.
                 let range_7 = Node::uses(node);
-                let mut begin_7: Node_Uses_const_iterator = range_7.begin();
-                let end_7: Node_Uses_const_iterator = range_7.end();
+                let mut begin_7 = range_7.begin();
+                let end_7 = range_7.end();
                 while begin_7.op_ne(end_7) {
                     let use_ = begin_7.op_deref() as *const Node;
                     if AllNodes::IsLive(all, use_) {
-                        let _cmp = CmpEQImpl_Value_Value(IrOpcode::kEnd, Node::opcode(use_));
+                        let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kEnd, Node::opcode(use_));
                         rt::check!(_cmp, V8_Fatal, c"IrOpcode::kEnd == use->opcode()");
                     }
                     Node_Uses_const_iterator::op_inc(&raw mut begin_7);
@@ -624,23 +624,25 @@ impl Verifier_Visitor {
                 Self::CheckNotTyped(this, node);
             }
             IrOpcode::kTerminate => {
-                let _cmp = CmpEQImpl_i32_i32(1, control_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(1, control_count);
                 rt::check!(_cmp, V8_Fatal, c"1 == control_count");
-                let _cmp = CmpEQImpl_i32_i32(1, effect_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(1, effect_count);
                 rt::check!(_cmp, V8_Fatal, c"1 == effect_count");
-                let _cmp = CmpEQImpl_i32_i32(2, input_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(2, input_count);
                 rt::check!(_cmp, V8_Fatal, c"2 == input_count");
-                let _cmp =
-                    CmpEQImpl_Value_Value(IrOpcode::kLoop, Node::opcode(NodeProperties::GetControlInput(node, 0)));
+                let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+                    IrOpcode::kLoop,
+                    Node::opcode(NodeProperties::GetControlInput(node, 0)),
+                );
                 rt::check!(_cmp, V8_Fatal, c"IrOpcode::kLoop == NodeProperties::GetControlInput(node)->opcode()");
                 // Terminate uses are End.
                 let range_8 = Node::uses(node);
-                let mut begin_8: Node_Uses_const_iterator = range_8.begin();
-                let end_8: Node_Uses_const_iterator = range_8.end();
+                let mut begin_8 = range_8.begin();
+                let end_8 = range_8.end();
                 while begin_8.op_ne(end_8) {
                     let use_ = begin_8.op_deref() as *const Node;
                     if AllNodes::IsLive(all, use_) {
-                        let _cmp = CmpEQImpl_Value_Value(IrOpcode::kEnd, Node::opcode(use_));
+                        let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kEnd, Node::opcode(use_));
                         rt::check!(_cmp, V8_Fatal, c"IrOpcode::kEnd == use->opcode()");
                     }
                     Node_Uses_const_iterator::op_inc(&raw mut begin_8);
@@ -648,7 +650,7 @@ impl Verifier_Visitor {
                 Self::CheckNotTyped(this, node);
             }
             IrOpcode::kParameter => {
-                let _cmp = CmpEQImpl_i32_i32(1, input_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(1, input_count);
                 rt::check!(_cmp, V8_Fatal, c"1 == input_count");
                 // Parameter has an input that produces enough values.
                 let index = ParameterIndexOf(Node::op(node));
@@ -660,7 +662,7 @@ impl Verifier_Visitor {
                 Self::CheckTypeIs(this, node, Type::Any());
             }
             IrOpcode::kInt32Constant | IrOpcode::kInt64Constant => {
-                let _cmp = CmpEQImpl_i32_i32(0, input_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, input_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == input_count");
                 // Wasm numeric constants have types. However, since wasm only gets
                 // verified in untyped mode, we do not need to check that the types match.
@@ -670,7 +672,7 @@ impl Verifier_Visitor {
                 }
             }
             IrOpcode::kFloat32Constant | IrOpcode::kFloat64Constant => {
-                let _cmp = CmpEQImpl_i32_i32(0, input_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, input_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == input_count");
                 // Wasm numeric constants have types. However, since wasm only gets
                 // verified in untyped mode, we do not need to check that the types match.
@@ -682,29 +684,29 @@ impl Verifier_Visitor {
             IrOpcode::kTaggedIndexConstant
             | IrOpcode::kRelocatableInt32Constant
             | IrOpcode::kRelocatableInt64Constant => {
-                let _cmp = CmpEQImpl_i32_i32(0, input_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, input_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == input_count");
                 Self::CheckNotTyped(this, node);
             }
             IrOpcode::kNumberConstant => {
-                let _cmp = CmpEQImpl_i32_i32(0, input_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, input_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == input_count");
                 Self::CheckTypeIs(this, node, Type::Number());
             }
             IrOpcode::kHeapConstant | IrOpcode::kCompressedHeapConstant | IrOpcode::kTrustedHeapConstant => {
-                let _cmp = CmpEQImpl_i32_i32(0, input_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, input_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == input_count");
                 Self::CheckTypeIs(this, node, Type::Any());
             }
             IrOpcode::kExternalConstant | IrOpcode::kPointerConstant => {
-                let _cmp = CmpEQImpl_i32_i32(0, input_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, input_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == input_count");
                 Self::CheckTypeIs(this, node, Type::ExternalPointer());
             }
             IrOpcode::kOsrValue => {
-                let _cmp = CmpEQImpl_i32_i32(1, control_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(1, control_count);
                 rt::check!(_cmp, V8_Fatal, c"1 == control_count");
-                let _cmp = CmpEQImpl_i32_i32(1, input_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(1, input_count);
                 rt::check!(_cmp, V8_Fatal, c"1 == input_count");
                 // Type is merged from other values in the graph and could be any.
                 Self::CheckTypeIs(this, node, Type::Any());
@@ -718,11 +720,11 @@ impl Verifier_Visitor {
                 Self::CheckTypeIs(this, node, Type::Any());
             }
             IrOpcode::kSelect => {
-                let _cmp = CmpEQImpl_i32_i32(0, effect_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, effect_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == effect_count");
-                let _cmp = CmpEQImpl_i32_i32(0, control_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, control_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == control_count");
-                let _cmp = CmpEQImpl_i32_i32(3, value_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(3, value_count);
                 rt::check!(_cmp, V8_Fatal, c"3 == value_count");
                 match (*SelectParametersOf(Node::op(node))).semantics() {
                     branch_semantics::kJS | branch_semantics::kUnspecified => {
@@ -737,14 +739,14 @@ impl Verifier_Visitor {
                 Self::CheckTypeIs(this, node, Type::Any());
             }
             IrOpcode::kPhi => {
-                let _cmp = CmpEQImpl_i32_i32(0, effect_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, effect_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == effect_count");
-                let _cmp = CmpEQImpl_i32_i32(1, control_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(1, control_count);
                 rt::check!(_cmp, V8_Fatal, c"1 == control_count");
                 let control = NodeProperties::GetControlInput(node, 0);
-                let _cmp = CmpEQImpl_i32_i32(value_count, Operator::ControlInputCount(Node::op(control)));
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(value_count, Operator::ControlInputCount(Node::op(control)));
                 rt::check!(_cmp, V8_Fatal, c"value_count == control->op()->ControlInputCount()");
-                let _cmp = CmpEQImpl_i32_i32(input_count, 1i32.wrapping_add(value_count));
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(input_count, 1i32.wrapping_add(value_count));
                 rt::check!(_cmp, V8_Fatal, c"input_count == 1 + value_count");
                 // Type must be subsumed by all input types.
                 // TODO(rossberg): for now at least, narrowing does not really hold.
@@ -756,24 +758,24 @@ impl Verifier_Visitor {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             IrOpcode::kEffectPhi => {
-                let _cmp = CmpEQImpl_i32_i32(0, value_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, value_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == value_count");
-                let _cmp = CmpEQImpl_i32_i32(1, control_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(1, control_count);
                 rt::check!(_cmp, V8_Fatal, c"1 == control_count");
                 let control = NodeProperties::GetControlInput(node, 0);
-                let _cmp = CmpEQImpl_i32_i32(effect_count, Operator::ControlInputCount(Node::op(control)));
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(effect_count, Operator::ControlInputCount(Node::op(control)));
                 rt::check!(_cmp, V8_Fatal, c"effect_count == control->op()->ControlInputCount()");
-                let _cmp = CmpEQImpl_i32_i32(input_count, 1i32.wrapping_add(effect_count));
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(input_count, 1i32.wrapping_add(effect_count));
                 rt::check!(_cmp, V8_Fatal, c"input_count == 1 + effect_count");
                 // If the control input is a Merge, then make sure that at least one of
                 // its usages is non-phi.
                 if Node::opcode(control) == IrOpcode::kMerge {
-                    let mut non_phi_use_found: bool = false;
+                    let mut non_phi_use_found = false;
                     let range_9 = Node::uses(control);
-                    let mut begin_9: Node_Uses_const_iterator = range_9.begin();
-                    let end_9: Node_Uses_const_iterator = range_9.end();
+                    let mut begin_9 = range_9.begin();
+                    let end_9 = range_9.end();
                     while begin_9.op_ne(end_9) {
-                        let use_: *mut Node = begin_9.op_deref();
+                        let use_ = begin_9.op_deref();
                         if AllNodes::IsLive(all, use_)
                             && Node::opcode(use_) != IrOpcode::kEffectPhi
                             && Node::opcode(use_) != IrOpcode::kPhi
@@ -786,24 +788,24 @@ impl Verifier_Visitor {
                 }
             }
             IrOpcode::kLoopExit => {
-                let _cmp = CmpEQImpl_i32_i32(2, control_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(2, control_count);
                 rt::check!(_cmp, V8_Fatal, c"2 == control_count");
                 let loop_ = NodeProperties::GetControlInput(node, 1);
-                let _cmp = CmpEQImpl_Value_Value(IrOpcode::kLoop, Node::opcode(loop_));
+                let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kLoop, Node::opcode(loop_));
                 rt::check!(_cmp, V8_Fatal, c"IrOpcode::kLoop == loop->opcode()");
             }
             IrOpcode::kLoopExitValue => {
-                let _cmp = CmpEQImpl_i32_i32(1, control_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(1, control_count);
                 rt::check!(_cmp, V8_Fatal, c"1 == control_count");
                 let loop_exit = NodeProperties::GetControlInput(node, 0);
-                let _cmp = CmpEQImpl_Value_Value(IrOpcode::kLoopExit, Node::opcode(loop_exit));
+                let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kLoopExit, Node::opcode(loop_exit));
                 rt::check!(_cmp, V8_Fatal, c"IrOpcode::kLoopExit == loop_exit->opcode()");
             }
             IrOpcode::kLoopExitEffect => {
-                let _cmp = CmpEQImpl_i32_i32(1, control_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(1, control_count);
                 rt::check!(_cmp, V8_Fatal, c"1 == control_count");
                 let loop_exit = NodeProperties::GetControlInput(node, 0);
-                let _cmp = CmpEQImpl_Value_Value(IrOpcode::kLoopExit, Node::opcode(loop_exit));
+                let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kLoopExit, Node::opcode(loop_exit));
                 rt::check!(_cmp, V8_Fatal, c"IrOpcode::kLoopExit == loop_exit->opcode()");
             }
             IrOpcode::kCheckpoint => {
@@ -825,13 +827,13 @@ impl Verifier_Visitor {
                 }
             }
             IrOpcode::kFrameState => {
-                let _cmp = CmpEQImpl_i32_i32(5, value_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(5, value_count);
                 rt::check!(_cmp, V8_Fatal, c"5 == value_count");
-                let _cmp = CmpEQImpl_i32_i32(0, control_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, control_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == control_count");
-                let _cmp = CmpEQImpl_i32_i32(0, effect_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, effect_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == effect_count");
-                let _cmp = CmpEQImpl_i32_i32(6, input_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(6, input_count);
                 rt::check!(_cmp, V8_Fatal, c"6 == input_count");
                 let state = FrameState::new(node);
                 rt::check!(Node::opcode(state.parameters()) == IrOpcode::kStateValues || Node::opcode(state.parameters()) == IrOpcode::kTypedStateValues, V8_Fatal, c"state.parameters()->opcode() == IrOpcode::kStateValues || state.parameters()->opcode() == IrOpcode::kTypedStateValues");
@@ -853,9 +855,9 @@ impl Verifier_Visitor {
                     StateValuesAccess::size(&StateValuesAccess::new(state.locals())),
                 );
                 rt::check!(_cmp, V8_Fatal, c"func_info->local_count() == StateValuesAccess(state.locals()).size()");
-                let accumulator: *mut Node = state.stack();
+                let accumulator = state.stack();
                 if FrameStateFunctionInfo::type_(func_info) == frame_state_type::kUnoptimizedFunction {
-                    let _cmp = CmpNEImpl_Value_Value(Node::opcode(accumulator), IrOpcode::kStateValues);
+                    let _cmp = base_CmpNEImpl_T_T_425_f2b8f(Node::opcode(accumulator), IrOpcode::kStateValues);
                     rt::check!(_cmp, V8_Fatal, c"accumulator->opcode() != IrOpcode::kStateValues");
                     if Node::opcode(accumulator) == IrOpcode::kTypedStateValues {
                         let _cmp =
@@ -2023,7 +2025,7 @@ impl Verifier_Visitor {
                 Self::CheckTypeIs(this, node, TypeGuardTypeOf(Node::op(node)));
             }
             IrOpcode::kDateNow => {
-                let _cmp = CmpEQImpl_i32_i32(0, value_count);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, value_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == value_count");
                 Self::CheckTypeIs(this, node, Type::Number());
             }
@@ -2041,16 +2043,16 @@ impl Verifier_Visitor {
                 Self::CheckValueInputIs(this, node, 0, Type::Any());
             }
             IrOpcode::kGetContinuationPreservedEmbedderData => {
-                let _cmp = CmpEQImpl_i32_i32(value_count, 0);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(value_count, 0);
                 rt::check!(_cmp, V8_Fatal, c"value_count == 0");
-                let _cmp = CmpEQImpl_i32_i32(effect_count, 1);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(effect_count, 1);
                 rt::check!(_cmp, V8_Fatal, c"effect_count == 1");
                 Self::CheckTypeIs(this, node, Type::Any());
             }
             IrOpcode::kSetContinuationPreservedEmbedderData => {
-                let _cmp = CmpEQImpl_i32_i32(value_count, 1);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(value_count, 1);
                 rt::check!(_cmp, V8_Fatal, c"value_count == 1");
-                let _cmp = CmpEQImpl_i32_i32(effect_count, 1);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(effect_count, 1);
                 rt::check!(_cmp, V8_Fatal, c"effect_count == 1");
                 Self::CheckValueInputIs(this, node, 0, Type::Any());
                 Self::CheckNotTyped(this, node);
@@ -2627,25 +2629,25 @@ impl Verifier {
         rt::local!(all, AllNodes);
         AllNodes::ctor(all, zone, graph, true);
         for node in rt::values(
-            internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*all).reachable),
-            internal_ZoneVector_Node_ptr_45226::end(&raw mut (*all).reachable),
+            ZoneVector::<*mut Node>::begin(&raw mut (*all).reachable),
+            ZoneVector::<*mut Node>::end(&raw mut (*all).reachable),
         ) {
             Verifier_Visitor::Check(&raw mut visitor, node, all);
         }
         // Check the uniqueness of projections.
         for proj in rt::values(
-            internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*all).reachable),
-            internal_ZoneVector_Node_ptr_45226::end(&raw mut (*all).reachable),
+            ZoneVector::<*mut Node>::begin(&raw mut (*all).reachable),
+            ZoneVector::<*mut Node>::end(&raw mut (*all).reachable),
         ) {
             if Node::opcode(proj) != IrOpcode::kProjection {
                 continue;
             }
             let node = Node::InputAt(proj, 0);
             let range_3 = Node::uses(node);
-            let mut begin_3: Node_Uses_const_iterator = range_3.begin();
-            let end_3: Node_Uses_const_iterator = range_3.end();
+            let mut begin_3 = range_3.begin();
+            let end_3 = range_3.end();
             while begin_3.op_ne(end_3) {
-                let other: *mut Node = begin_3.op_deref();
+                let other = begin_3.op_deref();
                 if AllNodes::IsLive(all, other)
                     && other != proj
                     && Node::opcode(other) == IrOpcode::kProjection
@@ -2703,7 +2705,7 @@ pub unsafe fn Dominates(schedule: *mut Schedule, dominator: *mut Node, dominatee
 }
 
 pub unsafe fn CheckInputsDominate(schedule: *mut Schedule, block: *mut BasicBlock, node: *mut Node, mut use_pos: i32) {
-    let mut j: i32 = Operator::ValueInputCount(Node::op(node)).wrapping_sub(1);
+    let mut j = Operator::ValueInputCount(Node::op(node)).wrapping_sub(1);
     while j >= 0 {
         let mut use_block = block;
         if Node::opcode(node) == IrOpcode::kPhi {
@@ -2752,47 +2754,50 @@ impl ScheduleVerifier {
         rt::local!(tmp_zone, Zone);
         Zone::ctor(tmp_zone, Zone::allocator(Schedule::zone(schedule)), c"Run".as_ptr());
         let _tmp_zone = rt::guard(tmp_zone);
-        let mut zone = tmp_zone;
+        let zone = tmp_zone;
         let start = Schedule::start(schedule);
         let rpo_order = Schedule::rpo_order(schedule);
-        let _cmp = CmpGEImpl_usize_usize(count, internal_ZoneVector_BasicBlock_ptr_6b328::size(rpo_order));
+        let _cmp = CmpGEImpl_usize_usize(count, ZoneVector::<*mut BasicBlock>::size(rpo_order));
         rt::check!(_cmp, V8_Fatal, c"count >= rpo_order->size()");
-        let mut b = internal_ZoneVector_BasicBlock_ptr_6b328::begin(rpo_order);
-        while b != internal_ZoneVector_BasicBlock_ptr_6b328::end(rpo_order) {
+        let mut b = ZoneVector::<*mut BasicBlock>::begin(rpo_order);
+        while b != ZoneVector::<*mut BasicBlock>::end(rpo_order) {
             let _cmp =
-                CmpEQImpl_BasicBlock_ptr_BasicBlock_ptr(*b, Schedule::GetBlockById(schedule, BasicBlock::id(*b)));
+                base_CmpEQImpl_T_T_424_b1ce5::<BasicBlock>(*b, Schedule::GetBlockById(schedule, BasicBlock::id(*b)));
             rt::check!(_cmp, V8_Fatal, c"(*b) == schedule->GetBlockById((*b)->id())");
             // All predecessors and successors should be in rpo and in this schedule.
-            let range_1: *mut internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::predecessors(*b);
-            for at_1 in rt::each(
-                internal_ZoneVector_BasicBlock_ptr_6b328::begin(range_1),
-                internal_ZoneVector_BasicBlock_ptr_6b328::end(range_1),
-            ) {
+            let range_1 = BasicBlock::predecessors(*b);
+            for at_1 in
+                rt::each(ZoneVector::<*mut BasicBlock>::begin(range_1), ZoneVector::<*mut BasicBlock>::end(range_1))
+            {
                 let predecessor = *at_1 as *const BasicBlock;
                 let _cmp = CmpGEImpl_i32_i32(BasicBlock::rpo_number(predecessor), 0);
                 rt::check!(_cmp, V8_Fatal, c"predecessor->rpo_number() >= 0");
-                let _cmp = CmpEQImpl_5758(predecessor, Schedule::GetBlockById(schedule, BasicBlock::id(predecessor)));
+                let _cmp = base_CmpEQImpl_T_T_424_904f3::<BasicBlock>(
+                    predecessor,
+                    Schedule::GetBlockById(schedule, BasicBlock::id(predecessor)),
+                );
                 rt::check!(_cmp, V8_Fatal, c"predecessor == schedule->GetBlockById(predecessor->id())");
             }
-            let range_2: *mut internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::successors(*b);
-            for at_2 in rt::each(
-                internal_ZoneVector_BasicBlock_ptr_6b328::begin(range_2),
-                internal_ZoneVector_BasicBlock_ptr_6b328::end(range_2),
-            ) {
+            let range_2 = BasicBlock::successors(*b);
+            for at_2 in
+                rt::each(ZoneVector::<*mut BasicBlock>::begin(range_2), ZoneVector::<*mut BasicBlock>::end(range_2))
+            {
                 let successor = *at_2 as *const BasicBlock;
                 let _cmp = CmpGEImpl_i32_i32(BasicBlock::rpo_number(successor), 0);
                 rt::check!(_cmp, V8_Fatal, c"successor->rpo_number() >= 0");
-                let _cmp = CmpEQImpl_5758(successor, Schedule::GetBlockById(schedule, BasicBlock::id(successor)));
+                let _cmp = base_CmpEQImpl_T_T_424_904f3::<BasicBlock>(
+                    successor,
+                    Schedule::GetBlockById(schedule, BasicBlock::id(successor)),
+                );
                 rt::check!(_cmp, V8_Fatal, c"successor == schedule->GetBlockById(successor->id())");
             }
             b = b.add(1);
         }
-        let _cmp =
-            CmpEQImpl_BasicBlock_ptr_BasicBlock_ptr(start, *internal_ZoneVector_BasicBlock_ptr_6b328::at(rpo_order, 0));
+        let _cmp = base_CmpEQImpl_T_T_424_b1ce5::<BasicBlock>(start, *ZoneVector::<*mut BasicBlock>::at(rpo_order, 0));
         rt::check!(_cmp, V8_Fatal, c"start == rpo_order->at(0)");
-        for b in 0..internal_ZoneVector_BasicBlock_ptr_6b328::size(rpo_order) {
-            let block = *internal_ZoneVector_BasicBlock_ptr_6b328::at(rpo_order, b);
-            let _cmp = CmpEQImpl_i32_i32(b as i32, BasicBlock::rpo_number(block));
+        for b in 0..ZoneVector::<*mut BasicBlock>::size(rpo_order) {
+            let block = *ZoneVector::<*mut BasicBlock>::at(rpo_order, b);
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(b as i32, BasicBlock::rpo_number(block));
             rt::check!(_cmp, V8_Fatal, c"static_cast<int>(b) == block->rpo_number()");
             let dom = BasicBlock::dominator(block);
             if b == 0 {
@@ -2807,19 +2812,19 @@ impl ScheduleVerifier {
         rt::local!(marked, BitVector);
         BitVector::ctor_i32(marked, count as i32, zone);
         {
-            let mut queue = ZoneQueue_BasicBlock_ptr::new(zone);
+            let mut queue = ZoneQueue::<*mut BasicBlock>::new(zone);
             let _queue = rt::guard(&raw mut queue);
-            queue_BasicBlock_ptr_69c1::push(&raw mut queue.base, &raw const start);
+            queue_BasicBlock_ptr_69c1::__Cr_push_T_64019(&raw mut queue.base, &raw const start);
             BitVector::Add(marked, BasicBlock::id(start).ToInt());
-            while !queue_BasicBlock_ptr_69c1::empty(&raw const queue.base) {
-                let block = *queue_BasicBlock_ptr_69c1::front(&raw mut queue.base);
-                queue_BasicBlock_ptr_69c1::pop(&raw mut queue.base);
+            while !queue_BasicBlock_ptr_69c1::__Cr_empty_const_58325(&raw const queue.base) {
+                let block = *queue_BasicBlock_ptr_69c1::__Cr_front_c336d::<64>(&raw mut queue.base);
+                queue_BasicBlock_ptr_69c1::__Cr_pop_d05ad::<64>(&raw mut queue.base);
                 let mut s: usize = 0;
                 while s < BasicBlock::SuccessorCount(block) {
                     let succ = BasicBlock::SuccessorAt(block, s);
                     if !BitVector::Contains(marked, BasicBlock::id(succ).ToInt()) {
                         BitVector::Add(marked, BasicBlock::id(succ).ToInt());
-                        queue_BasicBlock_ptr_69c1::push(&raw mut queue.base, &raw const succ);
+                        queue_BasicBlock_ptr_69c1::__Cr_push_T_64019(&raw mut queue.base, &raw const succ);
                     }
                     s = s.wrapping_add(1);
                 }
@@ -2831,40 +2836,37 @@ impl ScheduleVerifier {
             if BitVector::Contains(marked, i) {
                 let _cmp = CmpGEImpl_i32_i32(BasicBlock::rpo_number(block), 0);
                 rt::check!(_cmp, V8_Fatal, c"block->rpo_number() >= 0");
-                let _cmp = CmpEQImpl_BasicBlock_ptr_BasicBlock_ptr(
+                let _cmp = base_CmpEQImpl_T_T_424_b1ce5::<BasicBlock>(
                     block,
-                    *internal_ZoneVector_BasicBlock_ptr_6b328::at(rpo_order, BasicBlock::rpo_number(block) as usize),
+                    *ZoneVector::<*mut BasicBlock>::at(rpo_order, BasicBlock::rpo_number(block) as usize),
                 );
                 rt::check!(_cmp, V8_Fatal, c"block == rpo_order->at(block->rpo_number())");
             }
         }
         // Verify RPO blocks are marked.
-        for b in 0..internal_ZoneVector_BasicBlock_ptr_6b328::size(rpo_order) {
+        for b in 0..ZoneVector::<*mut BasicBlock>::size(rpo_order) {
             rt::check!(
-                BitVector::Contains(
-                    marked,
-                    BasicBlock::id(*internal_ZoneVector_BasicBlock_ptr_6b328::at(rpo_order, b)).ToInt()
-                ),
+                BitVector::Contains(marked, BasicBlock::id(*ZoneVector::<*mut BasicBlock>::at(rpo_order, b)).ToInt()),
                 V8_Fatal,
                 c"marked.Contains(rpo_order->at(b)->id().ToInt())"
             );
         }
         {
             // Verify the dominance relation.
-            let mut dominators = ZoneVector_BitVector_ptr::new(zone);
-            ZoneVector_BitVector_ptr::resize(&raw mut dominators, count, &std::ptr::null_mut::<BitVector>());
+            let mut dominators = ZoneVector::<*mut BitVector>::new(zone);
+            ZoneVector::<*mut BitVector>::resize_T(&raw mut dominators, count, &std::ptr::null_mut::<BitVector>());
             // Compute a set of all the nodes that dominate a given node by using
             // a forward fixpoint. O(n^2).
-            let mut queue = ZoneQueue_BasicBlock_ptr::new(zone);
+            let mut queue = ZoneQueue::<*mut BasicBlock>::new(zone);
             let _queue_2 = rt::guard(&raw mut queue);
-            queue_BasicBlock_ptr_69c1::push(&raw mut queue.base, &raw const start);
-            *ZoneVector_BitVector_ptr::op_index(&raw mut dominators, BasicBlock::id(start).ToSize()) =
-                Zone::New_BitVector_i32_Zone_ptr_ref(zone, &mut (count as i32), &raw mut zone);
-            while !queue_BasicBlock_ptr_69c1::empty(&raw const queue.base) {
-                let block = *queue_BasicBlock_ptr_69c1::front(&raw mut queue.base);
-                queue_BasicBlock_ptr_69c1::pop(&raw mut queue.base);
+            queue_BasicBlock_ptr_69c1::__Cr_push_T_64019(&raw mut queue.base, &raw const start);
+            *ZoneVector::<*mut BitVector>::op_index(&raw mut dominators, BasicBlock::id(start).ToSize()) =
+                Zone::New_BitVector(zone, count as i32, zone);
+            while !queue_BasicBlock_ptr_69c1::__Cr_empty_const_58325(&raw const queue.base) {
+                let block = *queue_BasicBlock_ptr_69c1::__Cr_front_c336d::<64>(&raw mut queue.base);
+                queue_BasicBlock_ptr_69c1::__Cr_pop_d05ad::<64>(&raw mut queue.base);
                 let block_doms =
-                    *ZoneVector_BitVector_ptr::op_index(&raw mut dominators, BasicBlock::id(block).ToSize());
+                    *ZoneVector::<*mut BitVector>::op_index(&raw mut dominators, BasicBlock::id(block).ToSize());
                 let idom = BasicBlock::dominator(block);
                 if !idom.is_null() && !BitVector::Contains(block_doms, BasicBlock::id(idom).ToInt()) {
                     V8_Fatal(
@@ -2876,15 +2878,15 @@ impl ScheduleVerifier {
                 while s < BasicBlock::SuccessorCount(block) {
                     let succ = BasicBlock::SuccessorAt(block, s);
                     let mut succ_doms =
-                        *ZoneVector_BitVector_ptr::op_index(&raw mut dominators, BasicBlock::id(succ).ToSize());
+                        *ZoneVector::<*mut BitVector>::op_index(&raw mut dominators, BasicBlock::id(succ).ToSize());
                     if succ_doms.is_null() {
                         // First time visiting the node. S.doms = B U B.doms
-                        succ_doms = Zone::New_BitVector_i32_Zone_ptr_ref(zone, &mut (count as i32), &raw mut zone);
+                        succ_doms = Zone::New_BitVector(zone, count as i32, zone);
                         BitVector::CopyFrom(succ_doms, block_doms);
                         BitVector::Add(succ_doms, BasicBlock::id(block).ToInt());
-                        *ZoneVector_BitVector_ptr::op_index(&raw mut dominators, BasicBlock::id(succ).ToSize()) =
+                        *ZoneVector::<*mut BitVector>::op_index(&raw mut dominators, BasicBlock::id(succ).ToSize()) =
                             succ_doms;
-                        queue_BasicBlock_ptr_69c1::push(&raw mut queue.base, &raw const succ);
+                        queue_BasicBlock_ptr_69c1::__Cr_push_T_64019(&raw mut queue.base, &raw const succ);
                     } else {
                         // Nth time visiting the successor. S.doms = S.doms ^ (B U B.doms)
                         let had = BitVector::Contains(succ_doms, BasicBlock::id(block).ToInt());
@@ -2892,7 +2894,7 @@ impl ScheduleVerifier {
                             BitVector::Remove(succ_doms, BasicBlock::id(block).ToInt());
                         }
                         if BitVector::IntersectIsChanged(succ_doms, block_doms) {
-                            queue_BasicBlock_ptr_69c1::push(&raw mut queue.base, &raw const succ);
+                            queue_BasicBlock_ptr_69c1::__Cr_push_T_64019(&raw mut queue.base, &raw const succ);
                         }
                         if had {
                             BitVector::Add(succ_doms, BasicBlock::id(block).ToInt());
@@ -2902,8 +2904,8 @@ impl ScheduleVerifier {
                 }
             }
             // Verify the immediateness of dominators.
-            let mut b = internal_ZoneVector_BasicBlock_ptr_6b328::begin(rpo_order);
-            while b != internal_ZoneVector_BasicBlock_ptr_6b328::end(rpo_order) {
+            let mut b = ZoneVector::<*mut BasicBlock>::begin(rpo_order);
+            while b != ZoneVector::<*mut BasicBlock>::end(rpo_order) {
                 'next: {
                     let block = *b;
                     let idom = BasicBlock::dominator(block);
@@ -2911,16 +2913,18 @@ impl ScheduleVerifier {
                         break 'next;
                     }
                     let block_doms =
-                        *ZoneVector_BitVector_ptr::op_index(&raw mut dominators, BasicBlock::id(block).ToSize());
-                    let range_3: *mut BitVector = block_doms;
-                    let mut begin_3 = BitVector::begin(range_3);
-                    let end_3 = BitVector::end(range_3);
+                        *ZoneVector::<*mut BitVector>::op_index(&raw mut dominators, BasicBlock::id(block).ToSize());
+                    let mut begin_3 = BitVector::begin(block_doms);
+                    let end_3 = BitVector::end(block_doms);
                     while !BitVector_IteratorBase::op_eq(&raw const begin_3.base, &raw const end_3.base) {
                         let id = BitVector_IteratorBase::op_deref(&raw const begin_3.base);
                         let dom = Schedule::GetBlockById(schedule, BasicBlock_Id::FromInt(id));
                         if dom != idom
                             && !BitVector::Contains(
-                                *ZoneVector_BitVector_ptr::op_index(&raw mut dominators, BasicBlock::id(idom).ToSize()),
+                                *ZoneVector::<*mut BitVector>::op_index(
+                                    &raw mut dominators,
+                                    BasicBlock::id(idom).ToSize(),
+                                ),
                                 BasicBlock::id(dom).ToInt(),
                             )
                         {
@@ -2936,8 +2940,8 @@ impl ScheduleVerifier {
             }
         }
         // Verify phis are placed in the block of their control input.
-        let mut b = internal_ZoneVector_BasicBlock_ptr_6b328::begin(rpo_order);
-        while b != internal_ZoneVector_BasicBlock_ptr_6b328::end(rpo_order) {
+        let mut b = ZoneVector::<*mut BasicBlock>::begin(rpo_order);
+        while b != ZoneVector::<*mut BasicBlock>::end(rpo_order) {
             let mut i = BasicBlock::begin(*b) as *const *mut Node;
             while i != BasicBlock::end(*b) as *const *mut Node {
                 'next: {
@@ -2954,7 +2958,7 @@ impl ScheduleVerifier {
                             V8_Fatal,
                             c"control->opcode() == IrOpcode::kMerge || control->opcode() == IrOpcode::kLoop"
                         );
-                        let _cmp = CmpEQImpl_BasicBlock_ptr_BasicBlock_ptr(*b, Schedule::block(schedule, control));
+                        let _cmp = base_CmpEQImpl_T_T_424_b1ce5::<BasicBlock>(*b, Schedule::block(schedule, control));
                         rt::check!(_cmp, V8_Fatal, c"(*b) == schedule->block(control)");
                     }
                 }
@@ -2963,13 +2967,13 @@ impl ScheduleVerifier {
             b = b.add(1);
         }
         // Verify that all uses are dominated by their definitions.
-        let mut b = internal_ZoneVector_BasicBlock_ptr_6b328::begin(rpo_order);
-        while b != internal_ZoneVector_BasicBlock_ptr_6b328::end(rpo_order) {
+        let mut b = ZoneVector::<*mut BasicBlock>::begin(rpo_order);
+        while b != ZoneVector::<*mut BasicBlock>::end(rpo_order) {
             let block = *b;
             // Check inputs to control for this block.
             let control = BasicBlock::control_input(block);
             if !control.is_null() {
-                let _cmp = CmpEQImpl_BasicBlock_ptr_BasicBlock_ptr(block, Schedule::block(schedule, control));
+                let _cmp = base_CmpEQImpl_T_T_424_b1ce5::<BasicBlock>(block, Schedule::block(schedule, control));
                 rt::check!(_cmp, V8_Fatal, c"block == schedule->block(control)");
                 CheckInputsDominate(schedule, block, control, (BasicBlock::NodeCount(block) as i32).wrapping_sub(1));
             }

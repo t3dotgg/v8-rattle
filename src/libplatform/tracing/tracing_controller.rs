@@ -9,16 +9,16 @@ use crate::include::libplatform::v8_tracing::{
     TraceBuffer, TraceConfig, TraceObject, TracingController, TracingController_VTABLE,
 };
 use crate::include::v8_platform::{TracingController_TraceStateObserver, TracingController_TraceStateObserver_vtable};
-use crate::lib::__atomic::atomic::{__atomic_base_bool_0, atomic_bool};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_release, memory_order_seq_cst};
-use crate::src::base::atomicops::{Acquire_Load_isize, Relaxed_Store_i8, Release_Store_isize};
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
-use crate::src::base::platform::time::{ThreadTicks, TimeTicks};
-use crate::src::copies::lib::__hash_table::{__hash_const_iterator_d6f4, op_ne___hash_const_iterator_d6f4_ref};
-use crate::src::copies::lib::__memory::unique_ptr::{
+use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator_d6f4};
+use crate::lib::__memory::unique_ptr::{
     unique_ptr_ConvertableToTraceFormat, unique_ptr_Mutex, unique_ptr_TraceBuffer, unique_ptr_TraceConfig,
 };
-use crate::src::copies::lib::unordered_set::unordered_set_TraceStateObserver_ptr;
+use crate::lib::unordered_set::unordered_set_TraceStateObserver_ptr;
+use crate::src::base::atomicops::{Acquire_Load_isize, Relaxed_Store_i8, Release_Store_isize};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::time::{ThreadTicks, TimeTicks};
 use crate::src::libplatform::tracing::trace_buffer::TraceBufferRingBuffer;
 
 pub const kMaxCategoryGroups: usize = 200;
@@ -29,7 +29,7 @@ pub const kMaxCategoryGroups: usize = 200;
 // only with char enabled pointers from g_category_group_enabled, and we can
 // convert internally to determine the category name from the char enabled
 // pointer.
-pub static g_category_groups: rt::Global<[*const i8; 200]> = rt::Global::new(rt::filled(
+pub static g_category_groups: rt::Global<[*const i8; kMaxCategoryGroups]> = rt::Global::new(rt::filled(
     [
         c"toplevel".as_ptr(),
         c"tracing categories exhausted; must increase kMaxCategoryGroups".as_ptr(),
@@ -39,7 +39,7 @@ pub static g_category_groups: rt::Global<[*const i8; 200]> = rt::Global::new(rt:
 ));
 
 // The enabled flag is char instead of bool so that the API can be used from C.
-pub static g_category_group_enabled: rt::Global<[u8; 200]> = rt::Global::zeroed();
+pub static g_category_group_enabled: rt::Global<[u8; kMaxCategoryGroups]> = rt::Global::zeroed();
 
 // Metadata category not used in V8.
 // const int g_category_metadata = 2;
@@ -53,14 +53,14 @@ impl TracingController {
         *(this as *mut crate::include::v8_platform::TracingController) =
             crate::include::v8_platform::TracingController::new();
         (*this).base.vptr = &raw const TracingController_VTABLE.0.0.slots as *const rt::Table;
-        (*this).mutex_ = unique_ptr_Mutex::new_default_delete_Mutex_0();
-        (*this).trace_config_ = unique_ptr_TraceConfig::new_default_delete_TraceConfig_0();
-        (*this).recording_ = atomic_bool::new_bool(false);
+        (*this).mutex_ = unique_ptr_Mutex::new_157();
+        (*this).trace_config_ = unique_ptr_TraceConfig::new_157();
+        (*this).recording_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
         (*this).observers_ = unordered_set_TraceStateObserver_ptr::new();
-        (*this).trace_buffer_ = unique_ptr_TraceBuffer::new_default_delete_TraceBuffer_0();
+        (*this).trace_buffer_ = unique_ptr_TraceBuffer::new_157();
         let p_1 = rt::operator_new(size_of::<Mutex>()) as *mut Mutex;
         Mutex::ctor(p_1);
-        unique_ptr_Mutex::reset(&raw mut (*this).mutex_, p_1);
+        unique_ptr_Mutex::reset_Mutex_ptr(&raw mut (*this).mutex_, p_1);
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -68,7 +68,7 @@ impl TracingController {
         Self::StopTracing(this);
         {
             // Free memory for category group names allocated via strdup.
-            let _lock = rt::scoped(MutexGuard::new((*this).mutex_.get()));
+            let _lock = rt::scoped(LockGuard::<Mutex>::new((*this).mutex_.get()));
             let mut i = (*g_category_index.p()).wrapping_sub(1) as usize;
             while i >= g_num_builtin_categories as usize {
                 let group = *(g_category_groups.p() as *mut *const i8).add(i);
@@ -78,17 +78,17 @@ impl TracingController {
             }
             *g_category_index.p() = g_num_builtin_categories as isize;
         }
-        unique_ptr_TraceBuffer::dtor(&raw mut (*this).trace_buffer_);
-        unordered_set_TraceStateObserver_ptr::dtor(&raw mut (*this).observers_);
-        unique_ptr_TraceConfig::dtor(&raw mut (*this).trace_config_);
-        unique_ptr_Mutex::dtor(&raw mut (*this).mutex_);
+        unique_ptr_TraceBuffer::__Cr_dtor_b5e06(&raw mut (*this).trace_buffer_);
+        unordered_set_TraceStateObserver_ptr::__Cr_dtor_eee2f(&raw mut (*this).observers_);
+        unique_ptr_TraceConfig::__Cr_dtor_83b9c(&raw mut (*this).trace_config_);
+        unique_ptr_Mutex::__Cr_dtor_902a4(&raw mut (*this).mutex_);
         crate::include::v8_platform::TracingController::dtor(
             this as *mut crate::include::v8_platform::TracingController,
         );
     }
 
     pub unsafe fn Initialize(this: *mut Self, trace_buffer: *mut TraceBuffer) {
-        unique_ptr_TraceBuffer::reset(&raw mut (*this).trace_buffer_, trace_buffer);
+        unique_ptr_TraceBuffer::reset_TraceBuffer_ptr(&raw mut (*this).trace_buffer_, trace_buffer);
     }
 
     pub unsafe fn CurrentTimestampMicroseconds(this: *mut Self) -> isize { TimeTicks::Now().base.ToInternalValue() }
@@ -149,13 +149,16 @@ impl TracingController {
     ) -> usize {
         let cpu_now_us: isize = Self::CurrentCpuTimestampMicroseconds(this);
         let mut handle: usize = 0;
-        if __atomic_base_bool_0::load(&raw const (*this).recording_.base, memory_order_acquire) {
+        if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).recording_.base,
+            memory_order_acquire,
+        ) {
             let this_1 = (*this).trace_buffer_.op_arrow();
             let trace_object: *mut TraceObject =
                 TraceBufferRingBuffer::AddTraceEvent(this_1 as *mut TraceBufferRingBuffer, &raw mut handle);
             if !trace_object.is_null() {
                 {
-                    let _lock = rt::scoped(MutexGuard::new((*this).mutex_.get()));
+                    let _lock = rt::scoped(LockGuard::<Mutex>::new((*this).mutex_.get()));
                     TraceObject::Initialize(
                         trace_object,
                         phase,
@@ -201,23 +204,28 @@ impl TracingController {
         // category_group_enabled in g_category_group_enabled array.
         let category_begin = g_category_group_enabled.p() as *mut u8 as usize;
         let category_ptr = category_group_enabled as usize;
-        let category_index: usize = category_ptr.wrapping_sub(category_begin);
+        let category_index = category_ptr.wrapping_sub(category_begin);
         *(g_category_groups.p() as *mut *const i8).add(category_index)
     }
 
     pub unsafe fn StartTracing(this: *mut Self, trace_config: *mut TraceConfig) {
-        unique_ptr_TraceConfig::reset(&raw mut (*this).trace_config_, trace_config);
+        unique_ptr_TraceConfig::reset_TraceConfig_ptr(&raw mut (*this).trace_config_, trace_config);
         __atomic_base_bool_0::store(&raw mut (*this).recording_.base, true, memory_order_release);
         let mut observers_copy = unordered_set_TraceStateObserver_ptr::new();
         let _observers_copy = rt::guard(&raw mut observers_copy);
         {
-            let _lock = rt::scoped(MutexGuard::new((*this).mutex_.get()));
+            let _lock = rt::scoped(LockGuard::<Mutex>::new((*this).mutex_.get()));
             Self::UpdateCategoryGroupEnabledFlags(this);
-            unordered_set_TraceStateObserver_ptr::op_assign(&raw mut observers_copy, &raw const (*this).observers_);
+            unordered_set_TraceStateObserver_ptr::op_assign_unordered_set_TraceStateObserver_ptr_ref(
+                &raw mut observers_copy,
+                &raw const (*this).observers_,
+            );
         }
-        let mut begin_1 = unordered_set_TraceStateObserver_ptr::begin(&raw mut observers_copy);
-        let end_1 = unordered_set_TraceStateObserver_ptr::end(&raw mut observers_copy);
-        while op_ne___hash_const_iterator_d6f4_ref(begin_1, end_1) {
+        let mut begin_1 = unordered_set_TraceStateObserver_ptr::__Cr_begin_aca29(&raw mut observers_copy);
+        let end_1 = unordered_set_TraceStateObserver_ptr::__Cr_end_58833(&raw mut observers_copy);
+        while __Cr_op_ne_T_T_abc4b::<*mut TracingController_TraceStateObserver, *mut TracingController_TraceStateObserver>(
+            begin_1, end_1,
+        ) {
             let o = *begin_1.op_deref();
             ((**(o as *const *const TracingController_TraceStateObserver_vtable)).OnTraceEnabled)(o);
             __hash_const_iterator_d6f4::op_inc(&raw mut begin_1);
@@ -225,7 +233,7 @@ impl TracingController {
     }
 
     pub unsafe fn StopTracing(this: *mut Self) {
-        let mut expected: bool = true;
+        let mut expected = true;
         if !__atomic_base_bool_0::compare_exchange_strong(
             &raw mut (*this).recording_.base,
             &raw mut expected,
@@ -238,18 +246,23 @@ impl TracingController {
         let mut observers_copy = unordered_set_TraceStateObserver_ptr::new();
         let _observers_copy = rt::guard(&raw mut observers_copy);
         {
-            let _lock = rt::scoped(MutexGuard::new((*this).mutex_.get()));
-            unordered_set_TraceStateObserver_ptr::op_assign(&raw mut observers_copy, &raw const (*this).observers_);
+            let _lock = rt::scoped(LockGuard::<Mutex>::new((*this).mutex_.get()));
+            unordered_set_TraceStateObserver_ptr::op_assign_unordered_set_TraceStateObserver_ptr_ref(
+                &raw mut observers_copy,
+                &raw const (*this).observers_,
+            );
         }
-        let mut begin_1 = unordered_set_TraceStateObserver_ptr::begin(&raw mut observers_copy);
-        let end_1 = unordered_set_TraceStateObserver_ptr::end(&raw mut observers_copy);
-        while op_ne___hash_const_iterator_d6f4_ref(begin_1, end_1) {
+        let mut begin_1 = unordered_set_TraceStateObserver_ptr::__Cr_begin_aca29(&raw mut observers_copy);
+        let end_1 = unordered_set_TraceStateObserver_ptr::__Cr_end_58833(&raw mut observers_copy);
+        while __Cr_op_ne_T_T_abc4b::<*mut TracingController_TraceStateObserver, *mut TracingController_TraceStateObserver>(
+            begin_1, end_1,
+        ) {
             let o = *begin_1.op_deref();
             ((**(o as *const *const TracingController_TraceStateObserver_vtable)).OnTraceDisabled)(o);
             __hash_const_iterator_d6f4::op_inc(&raw mut begin_1);
         }
         {
-            let _lock_2 = rt::scoped(MutexGuard::new((*this).mutex_.get()));
+            let _lock_2 = rt::scoped(LockGuard::<Mutex>::new((*this).mutex_.get()));
             let this_1 = (*this).trace_buffer_.op_arrow();
             TraceBufferRingBuffer::Flush(this_1 as *mut TraceBufferRingBuffer);
         }
@@ -258,8 +271,10 @@ impl TracingController {
     pub unsafe fn UpdateCategoryGroupEnabledFlag(this: *mut Self, category_index: usize) {
         let mut enabled_flag: u8 = 0;
         let category_group = *(g_category_groups.p() as *mut *const i8).add(category_index);
-        if __atomic_base_bool_0::load(&raw const (*this).recording_.base, memory_order_acquire)
-            && TraceConfig::IsCategoryGroupEnabled((*this).trace_config_.op_arrow(), category_group)
+        if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).recording_.base,
+            memory_order_acquire,
+        ) && TraceConfig::IsCategoryGroupEnabled((*this).trace_config_.op_arrow(), category_group)
         {
             enabled_flag |= Self::ENABLED_FOR_RECORDING as u8;
         }
@@ -267,8 +282,10 @@ impl TracingController {
         // TODO(primiano): this is a temporary workaround for catapult:#2341,
         // to guarantee that metadata events are always added even if the category
         // filter is "-*". See crbug.com/618054 for more details and long-term fix.
-        if __atomic_base_bool_0::load(&raw const (*this).recording_.base, memory_order_acquire)
-            && strcmp(category_group, c"__metadata".as_ptr()) == 0
+        if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).recording_.base,
+            memory_order_acquire,
+        ) && strcmp(category_group, c"__metadata".as_ptr()) == 0
         {
             enabled_flag |= Self::ENABLED_FOR_RECORDING as u8;
         }
@@ -292,7 +309,7 @@ impl TracingController {
             }
         }
         // Slow path. Grab the lock.
-        let _lock = rt::scoped(MutexGuard::new((*this).mutex_.get()));
+        let _lock = rt::scoped(LockGuard::<Mutex>::new((*this).mutex_.get()));
         // Check the list again with lock in hand.
         category_index = Acquire_Load_isize(g_category_index.p()) as usize;
         for i in 0..category_index {
@@ -322,9 +339,12 @@ impl TracingController {
 
     pub unsafe fn AddTraceStateObserver(this: *mut Self, observer: *mut TracingController_TraceStateObserver) {
         {
-            let _lock = rt::scoped(MutexGuard::new((*this).mutex_.get()));
-            unordered_set_TraceStateObserver_ptr::insert(&raw mut (*this).observers_, &raw const observer);
-            if !__atomic_base_bool_0::load(&raw const (*this).recording_.base, memory_order_acquire) {
+            let _lock = rt::scoped(LockGuard::<Mutex>::new((*this).mutex_.get()));
+            unordered_set_TraceStateObserver_ptr::__Cr_insert_T_f4005(&raw mut (*this).observers_, &raw const observer);
+            if !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).recording_.base,
+                memory_order_acquire,
+            ) {
                 return;
             }
         }
@@ -333,7 +353,7 @@ impl TracingController {
     }
 
     pub unsafe fn RemoveTraceStateObserver(this: *mut Self, observer: *mut TracingController_TraceStateObserver) {
-        let _lock = rt::scoped(MutexGuard::new((*this).mutex_.get()));
-        unordered_set_TraceStateObserver_ptr::erase(&raw mut (*this).observers_, &raw const observer);
+        let _lock = rt::scoped(LockGuard::<Mutex>::new((*this).mutex_.get()));
+        unordered_set_TraceStateObserver_ptr::__Cr_erase_T_df66b(&raw mut (*this).observers_, &raw const observer);
     }
 }

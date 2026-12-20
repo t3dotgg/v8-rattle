@@ -4,15 +4,17 @@
 //
 // From test/wasm-api-tests/regressions.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_cd44};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::codegen::signature::FunctionSig;
-use crate::src::copies::lib::initializer_list::initializer_list_const_u8;
+use crate::lib::string_view::basic_string_view;
+use crate::src::codegen::signature::Signature;
 use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_module_builder::{WasmFunctionBuilder, WasmModuleBuilder, wasm_module_builder_import_encoding};
 use crate::src::wasm::wasm_opcodes::{kExprEnd, kExprUnreachable};
-use crate::test_::common::copies::lib::__memory::unique_ptr::{make_unique_3fbe, unique_ptr_cd44};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCapiTest;
 use crate::test_::wasm_api_tests::wasm_api_test::WasmCapiTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -21,7 +23,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_WasmCapiTest, SuiteApiResolver_WasmCapiTest, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -61,12 +63,12 @@ pub static WasmCapiTest_Regressions_Test_VTABLE: rt::Const<(rt::VTable<WasmCapiT
 
 impl WasmCapiTest_Regressions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let sig = FunctionSig::new(0, 0, std::ptr::null::<ValueType>());
+        let sig = Signature::<ValueType>::new(0, 0, std::ptr::null::<ValueType>());
         let start_func =
             WasmModuleBuilder::AddFunction(WasmCapiTest::builder(this as *mut WasmCapiTest), &raw const sig);
         WasmFunctionBuilder::EmitCode(
             start_func,
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprUnreachable as u8, kExprEnd as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
@@ -74,9 +76,13 @@ impl WasmCapiTest_Regressions_Test {
         WasmModuleBuilder::MarkStartFunction(WasmCapiTest::builder(this as *mut WasmCapiTest), start_func);
         WasmModuleBuilder::AddImport_FunctionSig_ptr(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            string_view { __data_: c"dummy".as_ptr(), __size_: 5 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"dummy".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
             &raw const sig,
-            string_view::__Cr_new_41bb1(),
+            basic_string_view::<i8, char_traits_i8>::new(),
             false,
             wasm_module_builder_import_encoding::kRegular,
         );
@@ -128,7 +134,7 @@ pub unsafe fn start_WasmCapiTest_Regressions_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cd44);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regressions".as_ptr(),
@@ -141,7 +147,7 @@ pub unsafe fn start_WasmCapiTest_Regressions_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/regressions.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -150,16 +156,19 @@ pub unsafe fn start_WasmCapiTest_Regressions_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmCapiTest(),
-            SuiteApiResolver_WasmCapiTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmCapiTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/wasm-api-tests/regressions.cc".as_ptr(),
                 11,
             ),
-            SuiteApiResolver_WasmCapiTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmCapiTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/wasm-api-tests/regressions.cc".as_ptr(),
                 11,
             ),
             unique_ptr_cd44::release({
-                *t_4.p() = make_unique_3fbe();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCapiTest_Regressions_Test>>(TestFactoryImpl::<
+                    WasmCapiTest_Regressions_Test,
+                >::internal_new_8120e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

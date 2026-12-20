@@ -54,149 +54,153 @@ use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::
 //
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct uniform_real_distribution {
-    pub param_: uniform_real_distribution_param_type,
-    pub fast_u64_: FastUniformBits,
+pub struct uniform_real_distribution<RealType> {
+    pub param_: uniform_real_distribution_param_type<RealType>,
+    pub fast_u64_: FastUniformBits<usize>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct uniform_real_distribution_f32 {
-    pub param_: uniform_real_distribution_f32_param_type,
-    pub fast_u64_: FastUniformBits,
+pub struct uniform_real_distribution_param_type<RealType> {
+    pub lo_: RealType,
+    pub hi_: RealType,
+    pub range_: RealType,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_real_distribution_param_type {
-    pub lo_: f64,
-    pub hi_: f64,
-    pub range_: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_real_distribution_f32_param_type {
-    pub lo_: f32,
-    pub hi_: f32,
-    pub range_: f32,
-}
-
-impl uniform_real_distribution_param_type {
+impl uniform_real_distribution_param_type<f64> {
     #[inline]
-    pub unsafe fn new(lo: f64, hi: f64) -> Self { Self { lo_: lo, hi_: hi, range_: hi - lo } }
+    pub unsafe fn new_f64(lo: f64, hi: f64) -> Self { Self { lo_: lo, hi_: hi, range_: hi - lo } }
+
+    #[inline]
+    pub unsafe fn absl_a_const_e61c9(this: *const Self) -> f64 { (*this).lo_ }
+
+    #[inline]
+    pub unsafe fn absl_b_const_448fd(this: *const Self) -> f64 { (*this).hi_ }
 }
 
-impl uniform_real_distribution_f32_param_type {
+impl uniform_real_distribution_param_type<f32> {
     #[inline]
     pub unsafe fn new(lo: f32, hi: f32) -> Self { Self { lo_: lo, hi_: hi, range_: hi - lo } }
-}
 
-impl uniform_real_distribution_param_type {
     #[inline]
-    pub unsafe fn a(this: *const Self) -> f64 { (*this).lo_ }
-}
+    pub unsafe fn absl_a_const_da796(self) -> f32 { self.lo_ }
 
-impl uniform_real_distribution_f32_param_type {
     #[inline]
-    pub unsafe fn a(self) -> f32 { self.lo_ }
+    pub unsafe fn absl_b_const_29eec(self) -> f32 { self.hi_ }
 }
 
-impl uniform_real_distribution_param_type {
-    #[inline]
-    pub unsafe fn b(this: *const Self) -> f64 { (*this).hi_ }
-}
-
-impl uniform_real_distribution_f32_param_type {
-    #[inline]
-    pub unsafe fn b(self) -> f32 { self.hi_ }
-}
-
-impl uniform_real_distribution {
+impl uniform_real_distribution<f64> {
     #[inline]
     pub unsafe fn new() -> Self { Self::new_f64(0.0, 1.0) }
 
     #[inline]
     pub unsafe fn new_f64(lo: f64, hi: f64) -> Self {
-        Self { param_: uniform_real_distribution_param_type::new(lo, hi), fast_u64_: rt::room!(FastUniformBits) }
+        Self {
+            param_: uniform_real_distribution_param_type::<f64>::new_f64(lo, hi),
+            fast_u64_: rt::room!(FastUniformBits<usize>),
+        }
     }
-}
 
-impl uniform_real_distribution_f32 {
-    #[inline]
-    pub unsafe fn new(lo: f32, hi: f32) -> Self {
-        Self { param_: uniform_real_distribution_f32_param_type::new(lo, hi), fast_u64_: rt::room!(FastUniformBits) }
-    }
-}
-
-impl uniform_real_distribution {
     #[inline]
     pub unsafe fn call_BitGenRef(this: *mut Self, gen_: *mut BitGenRef) -> f64 {
         Self::call_BitGenRef_param_type_ref(this, gen_, &raw const (*this).param_)
     }
 
     #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, gen_: *mut FuzzingMockStream) -> f64 {
-        Self::call_FuzzingMockStream_param_type_ref(this, gen_, &raw const (*this).param_)
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
+        this: *mut Self,
+        gen_: *mut FuzzingMockStream,
+    ) -> f64 {
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_157_bc922(
+            this,
+            gen_,
+            &raw const (*this).param_,
+        )
     }
-}
 
-impl uniform_real_distribution_f32 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, gen_: *mut FuzzingMockStream) -> f32 {
-        Self::call_FuzzingMockStream_param_type_ref(this, gen_, &raw const (*this).param_)
-    }
-}
-
-impl uniform_real_distribution {
     pub unsafe fn call_BitGenRef_param_type_ref(
         this: *mut Self,
         gen_: *mut BitGenRef,
-        p: *const uniform_real_distribution_param_type,
+        p: *const uniform_real_distribution_param_type<f64>,
     ) -> f64 {
         loop {
             let sample = GenerateRealFromBits_f64_GeneratePositiveTag_1(
-                FastUniformBits::call_BitGenRef(&raw mut (*this).fast_u64_, gen_),
+                FastUniformBits::<usize>::random_internal_call_BitGenRef_BitGenRef_ref_122_a8f79(
+                    &raw mut (*this).fast_u64_,
+                    gen_,
+                ),
                 0,
             );
-            let res: f64 = uniform_real_distribution_param_type::a(p) + sample * (*p).range_;
-            if res < uniform_real_distribution_param_type::b(p) || (*p).range_ <= 0.0 || !isfinite_f64((*p).range_) {
+            let res = uniform_real_distribution_param_type::<f64>::absl_a_const_e61c9(p) + sample * (*p).range_;
+            if res < uniform_real_distribution_param_type::<f64>::absl_b_const_448fd(p)
+                || (*p).range_ <= 0.0
+                || !isfinite_f64((*p).range_)
+            {
                 return res;
             }
         }
     }
 
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_157_bc922(
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
-        p: *const uniform_real_distribution_param_type,
+        p: *const uniform_real_distribution_param_type<f64>,
     ) -> f64 {
         loop {
             let sample = GenerateRealFromBits_f64_GeneratePositiveTag_1(
-                FastUniformBits::call_FuzzingMockStream(&raw mut (*this).fast_u64_, gen_),
+                FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
+                    &raw mut (*this).fast_u64_,
+                    gen_,
+                ),
                 0,
             );
-            let res: f64 = uniform_real_distribution_param_type::a(p) + sample * (*p).range_;
-            if res < uniform_real_distribution_param_type::b(p) || (*p).range_ <= 0.0 || !isfinite_f64((*p).range_) {
+            let res = uniform_real_distribution_param_type::<f64>::absl_a_const_e61c9(p) + sample * (*p).range_;
+            if res < uniform_real_distribution_param_type::<f64>::absl_b_const_448fd(p)
+                || (*p).range_ <= 0.0
+                || !isfinite_f64((*p).range_)
+            {
                 return res;
             }
         }
     }
 }
 
-impl uniform_real_distribution_f32 {
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+impl uniform_real_distribution<f32> {
+    #[inline]
+    pub unsafe fn new_f32(lo: f32, hi: f32) -> Self {
+        Self {
+            param_: uniform_real_distribution_param_type::<f32>::new(lo, hi),
+            fast_u64_: rt::room!(FastUniformBits<usize>),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_40049(
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
-        p: *const uniform_real_distribution_f32_param_type,
+    ) -> f32 {
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_157_f830d(
+            this,
+            gen_,
+            &raw const (*this).param_,
+        )
+    }
+
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_157_f830d(
+        this: *mut Self,
+        gen_: *mut FuzzingMockStream,
+        p: *const uniform_real_distribution_param_type<f32>,
     ) -> f32 {
         loop {
             let sample = GenerateRealFromBits_f32_GeneratePositiveTag_1(
-                FastUniformBits::call_FuzzingMockStream(&raw mut (*this).fast_u64_, gen_),
+                FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
+                    &raw mut (*this).fast_u64_,
+                    gen_,
+                ),
                 0,
             );
-            let res: f32 = (*p).a() + sample * (*p).range_;
-            if res < (*p).b() || (*p).range_ <= 0.0 || !isfinite((*p).range_) {
+            let res = (*p).absl_a_const_da796() + sample * (*p).range_;
+            if res < (*p).absl_b_const_29eec() || (*p).range_ <= 0.0 || !isfinite((*p).range_) {
                 return res;
             }
         }

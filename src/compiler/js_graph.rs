@@ -6,19 +6,15 @@
 
 use crate::builtin_definitions::builtin;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::bit_cast_usize_f64;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::code_factory::CodeFactory;
-use crate::src::codegen::tnode::{
-    TNode_Boolean, TNode_Code, TNode_False, TNode_FixedArray, TNode_Hole, TNode_Map, TNode_Null, TNode_Number,
-    TNode_String_, TNode_True, TNode_Undefined, TNode_UntaggedT,
-};
+use crate::src::codegen::machine_type::MachineType;
+use crate::src::codegen::tnode::{TNode, TNode_Number, UntaggedT};
 use crate::src::common::globals::{ArgvMode, argv_mode};
 use crate::src::compiler::common_node_cache::CommonNodeCache;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, SparseInputMask};
-use crate::src::compiler::heap_refs::{
-    HeapNumberRef, HeapObjectRef, ObjectRef, OddballType, StringRef, hole_type, oddball_type,
-};
+use crate::src::compiler::heap_refs::{HeapNumberRef, HeapObjectRef, ObjectRef, StringRef, hole_type, oddball_type};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::js_operator::JSOperatorBuilder;
 use crate::src::compiler::machine_graph::MachineGraph;
@@ -27,13 +23,23 @@ use crate::src::compiler::node::Node;
 use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::Handle_HeapObject;
+use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::code::Code;
+use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::hole::{
+    HashTableHole, Hole, OptimizedOut, PromiseHole, PropertyCellHole, StaleRegister, TdzHole, TheHole,
+    UninitializedHole,
+};
+use crate::src::objects::map::Map;
+use crate::src::objects::oddball::{Boolean, False, Null, True, Undefined};
 use crate::src::objects::oddball_predicates::{IsAnyHole_Tagged_HeapObject, IsTrue};
+use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::internal_ZoneVector_Node_ptr_45226;
+use crate::src::zone::zone_containers::ZoneVector;
 
 impl JSGraph {
     pub unsafe fn CEntryStubConstant(
@@ -56,7 +62,7 @@ impl JSGraph {
                 } else {
                     *ptr = Self::HeapConstantNoHole(
                         this,
-                        Handle_HeapObject::new_Code(CodeFactory::CEntry(
+                        Handle::<HeapObject>::new_T_172::<Code>(CodeFactory::CEntry(
                             Self::isolate(this),
                             result_size,
                             argv_mode,
@@ -77,7 +83,7 @@ impl JSGraph {
             } else {
                 *ptr = Self::HeapConstantNoHole(
                     this,
-                    Handle_HeapObject::new_Code(CodeFactory::CEntry(
+                    Handle::<HeapObject>::new_T_172::<Code>(CodeFactory::CEntry(
                         Self::isolate(this),
                         result_size,
                         argv_mode,
@@ -90,7 +96,7 @@ impl JSGraph {
         }
         Self::HeapConstantNoHole(
             this,
-            Handle_HeapObject::new_Code(CodeFactory::CEntry(
+            Handle::<HeapObject>::new_T_172::<Code>(CodeFactory::CEntry(
                 Self::isolate(this),
                 result_size,
                 argv_mode,
@@ -148,14 +154,14 @@ impl JSGraph {
             }
             _ => {}
         }
-        let oddball_type: OddballType =
+        let oddball_type =
             HeapObjectRef::GetHeapObjectType(&ObjectRef::AsHeapObject(&raw const ref_), broker).oddball_type();
         if oddball_type == oddball_type::kUndefined {
             Self::UndefinedConstant(this).to_Node_ptr()
         } else if oddball_type == oddball_type::kNull {
             Self::NullConstant(this).to_Node_ptr()
         } else if oddball_type == oddball_type::kBoolean {
-            if IsTrue(ObjectRef::object(&raw const ref_).op_deref()) {
+            if IsTrue(ObjectRef::object(&raw const ref_).internal_op_deref_const_2e33d()) {
                 Self::TrueConstant(this).to_Node_ptr()
             } else {
                 Self::FalseConstant(this).to_Node_ptr()
@@ -174,7 +180,7 @@ impl JSGraph {
     }
 
     pub unsafe fn ConstantNoHole(this: *mut Self, value: f64) -> *mut Node {
-        Self::ConstantNoHole_Float64(this, Float64::FromBits(bit_cast_usize_f64(&raw const value)))
+        Self::ConstantNoHole_Float64(this, Float64::FromBits(base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const value)))
     }
 
     pub unsafe fn ConstantNoHole_Float64(this: *mut Self, value: Float64) -> *mut Node {
@@ -204,8 +210,12 @@ impl JSGraph {
         *loc
     }
 
-    pub unsafe fn HeapConstantNoHole(this: *mut Self, value: Handle_HeapObject) -> *mut Node {
-        rt::check!(!IsAnyHole_Tagged_HeapObject(value.op_deref()), V8_Fatal, c"!IsAnyHole(*value)");
+    pub unsafe fn HeapConstantNoHole(this: *mut Self, value: Handle<HeapObject>) -> *mut Node {
+        rt::check!(
+            !IsAnyHole_Tagged_HeapObject(value.internal_op_deref_const_34859()),
+            V8_Fatal,
+            c"!IsAnyHole(*value)"
+        );
         let loc = CommonNodeCache::FindHeapConstant(&raw mut (*this).base.cache_, value);
         if (*loc).is_null() {
             *loc = TFGraph::NewNode(
@@ -219,7 +229,7 @@ impl JSGraph {
         *loc
     }
 
-    pub unsafe fn HeapConstantMaybeHole(this: *mut Self, value: Handle_HeapObject) -> *mut Node {
+    pub unsafe fn HeapConstantMaybeHole(this: *mut Self, value: Handle<HeapObject>) -> *mut Node {
         let loc = CommonNodeCache::FindHeapConstant(&raw mut (*this).base.cache_, value);
         if (*loc).is_null() {
             *loc = TFGraph::NewNode(
@@ -233,7 +243,7 @@ impl JSGraph {
         *loc
     }
 
-    pub unsafe fn HeapConstantHole(this: *mut Self, value: Handle_HeapObject) -> *mut Node {
+    pub unsafe fn HeapConstantHole(this: *mut Self, value: Handle<HeapObject>) -> *mut Node {
         let loc = CommonNodeCache::FindHeapConstant(&raw mut (*this).base.cache_, value);
         if (*loc).is_null() {
             *loc = TFGraph::NewNode(
@@ -247,7 +257,7 @@ impl JSGraph {
         *loc
     }
 
-    pub unsafe fn TrustedHeapConstant(this: *mut Self, value: Handle_HeapObject) -> *mut Node {
+    pub unsafe fn TrustedHeapConstant(this: *mut Self, value: Handle<HeapObject>) -> *mut Node {
         // TODO(pthier): Consider also caching trusted constants. Right now they are
         // only used for RegExp data as part of RegExp literals and it should be
         // uncommon for the same literal to appear multiple times.
@@ -260,263 +270,161 @@ impl JSGraph {
         )
     }
 
-    pub unsafe fn GetCachedNodes(this: *mut Self, nodes: *mut internal_ZoneVector_Node_ptr_45226) {
+    pub unsafe fn GetCachedNodes(this: *mut Self, nodes: *mut ZoneVector<*mut Node>) {
         CommonNodeCache::GetCachedNodes(&raw mut (*this).base.cache_, nodes);
         if !(*this).AllocateInYoungGenerationStubConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(
                 nodes,
                 &raw const (*this).AllocateInYoungGenerationStubConstant_,
             );
         }
         if !(*this).AllocateInOldGenerationStubConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(
                 nodes,
                 &raw const (*this).AllocateInOldGenerationStubConstant_,
             );
         }
         if !(*this).WasmAllocateInYoungGenerationStubConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(
                 nodes,
                 &raw const (*this).WasmAllocateInYoungGenerationStubConstant_,
             );
         }
         if !(*this).WasmAllocateInOldGenerationStubConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(
                 nodes,
                 &raw const (*this).WasmAllocateInOldGenerationStubConstant_,
             );
         }
         if !(*this).ArrayConstructorStubConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(
                 nodes,
                 &raw const (*this).ArrayConstructorStubConstant_,
             );
         }
         if !(*this).BigIntMapConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).BigIntMapConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).BigIntMapConstant_);
         }
         if !(*this).BooleanMapConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).BooleanMapConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).BooleanMapConstant_);
         }
         if !(*this).ToNumberBuiltinConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).ToNumberBuiltinConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).ToNumberBuiltinConstant_);
         }
         if !(*this).PlainPrimitiveToNumberBuiltinConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(
                 nodes,
                 &raw const (*this).PlainPrimitiveToNumberBuiltinConstant_,
             );
         }
         if !(*this).EmptyFixedArrayConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).EmptyFixedArrayConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).EmptyFixedArrayConstant_);
         }
         if !(*this).EmptyStringConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).EmptyStringConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).EmptyStringConstant_);
         }
         if !(*this).FixedArrayMapConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).FixedArrayMapConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).FixedArrayMapConstant_);
         }
         if !(*this).PropertyArrayMapConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).PropertyArrayMapConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).PropertyArrayMapConstant_);
         }
         if !(*this).FixedDoubleArrayMapConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).FixedDoubleArrayMapConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).FixedDoubleArrayMapConstant_);
         }
         if !(*this).WeakFixedArrayMapConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).WeakFixedArrayMapConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).WeakFixedArrayMapConstant_);
         }
         if !(*this).HeapNumberMapConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).HeapNumberMapConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).HeapNumberMapConstant_);
         }
         if !(*this).UndefinedConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).UndefinedConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).UndefinedConstant_);
         }
         if !(*this).TheHoleConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).TheHoleConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).TheHoleConstant_);
         }
         if !(*this).PropertyCellHoleConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).PropertyCellHoleConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).PropertyCellHoleConstant_);
         }
         if !(*this).HashTableHoleConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).HashTableHoleConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).HashTableHoleConstant_);
         }
         if !(*this).PromiseHoleConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).PromiseHoleConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).PromiseHoleConstant_);
         }
         if !(*this).TdzHoleConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).TdzHoleConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).TdzHoleConstant_);
         }
         if !(*this).UninitializedConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).UninitializedConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).UninitializedConstant_);
         }
         if !(*this).OptimizedOutConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).OptimizedOutConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).OptimizedOutConstant_);
         }
         if !(*this).StaleRegisterConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).StaleRegisterConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).StaleRegisterConstant_);
         }
         if !(*this).TrueConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).TrueConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).TrueConstant_);
         }
         if !(*this).FalseConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).FalseConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).FalseConstant_);
         }
         if !(*this).NullConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).NullConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).NullConstant_);
         }
         if !(*this).ZeroConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).ZeroConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).ZeroConstant_);
         }
         if !(*this).MinusZeroConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).MinusZeroConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).MinusZeroConstant_);
         }
         if !(*this).OneConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).OneConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).OneConstant_);
         }
         if !(*this).MinusOneConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).MinusOneConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).MinusOneConstant_);
         }
         if !(*this).NaNConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).NaNConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).NaNConstant_);
         }
         if !(*this).EmptyStateValues_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).EmptyStateValues_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).EmptyStateValues_);
         }
         if !(*this).SingleDeadTypedStateValues_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).SingleDeadTypedStateValues_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).SingleDeadTypedStateValues_);
         }
         if !(*this).ExternalObjectMapConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).ExternalObjectMapConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).ExternalObjectMapConstant_);
         }
         if !(*this).ContextCellMapConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).ContextCellMapConstant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).ContextCellMapConstant_);
         }
         if !(*this).CEntryStub1Constant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).CEntryStub1Constant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).CEntryStub1Constant_);
         }
         if !(*this).CEntryStub2Constant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).CEntryStub2Constant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).CEntryStub2Constant_);
         }
         if !(*this).CEntryStub3Constant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                nodes,
-                &raw const (*this).CEntryStub3Constant_,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(nodes, &raw const (*this).CEntryStub3Constant_);
         }
         if !(*this).CEntryStub1WithBuiltinExitFrameConstant_.is_null() {
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(
                 nodes,
                 &raw const (*this).CEntryStub1WithBuiltinExitFrameConstant_,
             );
         }
     }
 
-    pub unsafe fn AllocateInYoungGenerationStubConstant(this: *mut Self) -> TNode_Code {
-        TNode_Code::UncheckedCast(if !(*this).AllocateInYoungGenerationStubConstant_.is_null() {
+    pub unsafe fn AllocateInYoungGenerationStubConstant(this: *mut Self) -> TNode<Code> {
+        TNode::<Code>::UncheckedCast(if !(*this).AllocateInYoungGenerationStubConstant_.is_null() {
             (*this).AllocateInYoungGenerationStubConstant_
         } else {
             (*this).AllocateInYoungGenerationStubConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Code(Builtins::code_handle(
+                Handle::<HeapObject>::new_T_172::<Code>(Builtins::code_handle(
                     Isolate::builtins(Self::isolate(this)),
                     builtin::AllocateInYoungGeneration,
                 )),
@@ -525,13 +433,13 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn AllocateInOldGenerationStubConstant(this: *mut Self) -> TNode_Code {
-        TNode_Code::UncheckedCast(if !(*this).AllocateInOldGenerationStubConstant_.is_null() {
+    pub unsafe fn AllocateInOldGenerationStubConstant(this: *mut Self) -> TNode<Code> {
+        TNode::<Code>::UncheckedCast(if !(*this).AllocateInOldGenerationStubConstant_.is_null() {
             (*this).AllocateInOldGenerationStubConstant_
         } else {
             (*this).AllocateInOldGenerationStubConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Code(Builtins::code_handle(
+                Handle::<HeapObject>::new_T_172::<Code>(Builtins::code_handle(
                     Isolate::builtins(Self::isolate(this)),
                     builtin::AllocateInOldGeneration,
                 )),
@@ -540,13 +448,13 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn WasmAllocateInYoungGenerationStubConstant(this: *mut Self) -> TNode_Code {
-        TNode_Code::UncheckedCast(if !(*this).WasmAllocateInYoungGenerationStubConstant_.is_null() {
+    pub unsafe fn WasmAllocateInYoungGenerationStubConstant(this: *mut Self) -> TNode<Code> {
+        TNode::<Code>::UncheckedCast(if !(*this).WasmAllocateInYoungGenerationStubConstant_.is_null() {
             (*this).WasmAllocateInYoungGenerationStubConstant_
         } else {
             (*this).WasmAllocateInYoungGenerationStubConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Code(Builtins::code_handle(
+                Handle::<HeapObject>::new_T_172::<Code>(Builtins::code_handle(
                     Isolate::builtins(Self::isolate(this)),
                     builtin::WasmAllocateInYoungGeneration,
                 )),
@@ -555,13 +463,13 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn WasmAllocateInOldGenerationStubConstant(this: *mut Self) -> TNode_Code {
-        TNode_Code::UncheckedCast(if !(*this).WasmAllocateInOldGenerationStubConstant_.is_null() {
+    pub unsafe fn WasmAllocateInOldGenerationStubConstant(this: *mut Self) -> TNode<Code> {
+        TNode::<Code>::UncheckedCast(if !(*this).WasmAllocateInOldGenerationStubConstant_.is_null() {
             (*this).WasmAllocateInOldGenerationStubConstant_
         } else {
             (*this).WasmAllocateInOldGenerationStubConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Code(Builtins::code_handle(
+                Handle::<HeapObject>::new_T_172::<Code>(Builtins::code_handle(
                     Isolate::builtins(Self::isolate(this)),
                     builtin::WasmAllocateInOldGeneration,
                 )),
@@ -570,13 +478,13 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn ArrayConstructorStubConstant(this: *mut Self) -> TNode_Code {
-        TNode_Code::UncheckedCast(if !(*this).ArrayConstructorStubConstant_.is_null() {
+    pub unsafe fn ArrayConstructorStubConstant(this: *mut Self) -> TNode<Code> {
+        TNode::<Code>::UncheckedCast(if !(*this).ArrayConstructorStubConstant_.is_null() {
             (*this).ArrayConstructorStubConstant_
         } else {
             (*this).ArrayConstructorStubConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Code(Builtins::code_handle(
+                Handle::<HeapObject>::new_T_172::<Code>(Builtins::code_handle(
                     Isolate::builtins(Self::isolate(this)),
                     builtin::ArrayConstructorImpl,
                 )),
@@ -585,41 +493,41 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn BigIntMapConstant(this: *mut Self) -> TNode_Map {
-        TNode_Map::UncheckedCast(if !(*this).BigIntMapConstant_.is_null() {
+    pub unsafe fn BigIntMapConstant(this: *mut Self) -> TNode<Map> {
+        TNode::<Map>::UncheckedCast(if !(*this).BigIntMapConstant_.is_null() {
             (*this).BigIntMapConstant_
         } else {
             (*this).BigIntMapConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Map(FactoryBase_Factory::bigint_map(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<Map>(FactoryBase::<Factory>::internal_bigint_map_37d76(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).BigIntMapConstant_
         })
     }
 
-    pub unsafe fn BooleanMapConstant(this: *mut Self) -> TNode_Map {
-        TNode_Map::UncheckedCast(if !(*this).BooleanMapConstant_.is_null() {
+    pub unsafe fn BooleanMapConstant(this: *mut Self) -> TNode<Map> {
+        TNode::<Map>::UncheckedCast(if !(*this).BooleanMapConstant_.is_null() {
             (*this).BooleanMapConstant_
         } else {
             (*this).BooleanMapConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Map(FactoryBase_Factory::boolean_map(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<Map>(FactoryBase::<Factory>::internal_boolean_map_177c2(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).BooleanMapConstant_
         })
     }
 
-    pub unsafe fn ToNumberBuiltinConstant(this: *mut Self) -> TNode_Code {
-        TNode_Code::UncheckedCast(if !(*this).ToNumberBuiltinConstant_.is_null() {
+    pub unsafe fn ToNumberBuiltinConstant(this: *mut Self) -> TNode<Code> {
+        TNode::<Code>::UncheckedCast(if !(*this).ToNumberBuiltinConstant_.is_null() {
             (*this).ToNumberBuiltinConstant_
         } else {
             (*this).ToNumberBuiltinConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Code(Builtins::code_handle(
+                Handle::<HeapObject>::new_T_172::<Code>(Builtins::code_handle(
                     Isolate::builtins(Self::isolate(this)),
                     builtin::ToNumber,
                 )),
@@ -628,13 +536,13 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn PlainPrimitiveToNumberBuiltinConstant(this: *mut Self) -> TNode_Code {
-        TNode_Code::UncheckedCast(if !(*this).PlainPrimitiveToNumberBuiltinConstant_.is_null() {
+    pub unsafe fn PlainPrimitiveToNumberBuiltinConstant(this: *mut Self) -> TNode<Code> {
+        TNode::<Code>::UncheckedCast(if !(*this).PlainPrimitiveToNumberBuiltinConstant_.is_null() {
             (*this).PlainPrimitiveToNumberBuiltinConstant_
         } else {
             (*this).PlainPrimitiveToNumberBuiltinConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Code(Builtins::code_handle(
+                Handle::<HeapObject>::new_T_172::<Code>(Builtins::code_handle(
                     Isolate::builtins(Self::isolate(this)),
                     builtin::PlainPrimitiveToNumber,
                 )),
@@ -643,267 +551,280 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn EmptyFixedArrayConstant(this: *mut Self) -> TNode_FixedArray {
-        TNode_FixedArray::UncheckedCast(if !(*this).EmptyFixedArrayConstant_.is_null() {
+    pub unsafe fn EmptyFixedArrayConstant(this: *mut Self) -> TNode<FixedArray> {
+        TNode::<FixedArray>::UncheckedCast(if !(*this).EmptyFixedArrayConstant_.is_null() {
             (*this).EmptyFixedArrayConstant_
         } else {
             (*this).EmptyFixedArrayConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
-                    Self::factory(this) as *mut FactoryBase_Factory
-                )),
+                Handle::<HeapObject>::new_T_172::<FixedArray>(
+                    FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
+                        Self::factory(this) as *mut FactoryBase<Factory>
+                    ),
+                ),
             );
             (*this).EmptyFixedArrayConstant_
         })
     }
 
-    pub unsafe fn EmptyStringConstant(this: *mut Self) -> TNode_String_ {
-        TNode_String_::UncheckedCast(if !(*this).EmptyStringConstant_.is_null() {
+    pub unsafe fn EmptyStringConstant(this: *mut Self) -> TNode<String_> {
+        TNode::<String_>::UncheckedCast(if !(*this).EmptyStringConstant_.is_null() {
             (*this).EmptyStringConstant_
         } else {
             (*this).EmptyStringConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_InternalizedString(FactoryBase_Factory::empty_string(
-                    Self::factory(this) as *mut FactoryBase_Factory
-                )),
+                Handle::<HeapObject>::new_T_172::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_empty_string_2ea47(
+                        Self::factory(this) as *mut FactoryBase<Factory>
+                    ),
+                ),
             );
             (*this).EmptyStringConstant_
         })
     }
 
-    pub unsafe fn FixedArrayMapConstant(this: *mut Self) -> TNode_Map {
-        TNode_Map::UncheckedCast(if !(*this).FixedArrayMapConstant_.is_null() {
+    pub unsafe fn FixedArrayMapConstant(this: *mut Self) -> TNode<Map> {
+        TNode::<Map>::UncheckedCast(if !(*this).FixedArrayMapConstant_.is_null() {
             (*this).FixedArrayMapConstant_
         } else {
             (*this).FixedArrayMapConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Map(FactoryBase_Factory::fixed_array_map(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<Map>(FactoryBase::<Factory>::internal_fixed_array_map_3c2a8(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).FixedArrayMapConstant_
         })
     }
 
-    pub unsafe fn PropertyArrayMapConstant(this: *mut Self) -> TNode_Map {
-        TNode_Map::UncheckedCast(if !(*this).PropertyArrayMapConstant_.is_null() {
+    pub unsafe fn PropertyArrayMapConstant(this: *mut Self) -> TNode<Map> {
+        TNode::<Map>::UncheckedCast(if !(*this).PropertyArrayMapConstant_.is_null() {
             (*this).PropertyArrayMapConstant_
         } else {
             (*this).PropertyArrayMapConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Map(FactoryBase_Factory::property_array_map(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<Map>(FactoryBase::<Factory>::internal_property_array_map_d84ab(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).PropertyArrayMapConstant_
         })
     }
 
-    pub unsafe fn FixedDoubleArrayMapConstant(this: *mut Self) -> TNode_Map {
-        TNode_Map::UncheckedCast(if !(*this).FixedDoubleArrayMapConstant_.is_null() {
+    pub unsafe fn FixedDoubleArrayMapConstant(this: *mut Self) -> TNode<Map> {
+        TNode::<Map>::UncheckedCast(if !(*this).FixedDoubleArrayMapConstant_.is_null() {
             (*this).FixedDoubleArrayMapConstant_
         } else {
             (*this).FixedDoubleArrayMapConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Map(FactoryBase_Factory::fixed_double_array_map(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<Map>(FactoryBase::<Factory>::internal_fixed_double_array_map_4c8de(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).FixedDoubleArrayMapConstant_
         })
     }
 
-    pub unsafe fn WeakFixedArrayMapConstant(this: *mut Self) -> TNode_Map {
-        TNode_Map::UncheckedCast(if !(*this).WeakFixedArrayMapConstant_.is_null() {
+    pub unsafe fn WeakFixedArrayMapConstant(this: *mut Self) -> TNode<Map> {
+        TNode::<Map>::UncheckedCast(if !(*this).WeakFixedArrayMapConstant_.is_null() {
             (*this).WeakFixedArrayMapConstant_
         } else {
             (*this).WeakFixedArrayMapConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Map(FactoryBase_Factory::weak_fixed_array_map(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<Map>(FactoryBase::<Factory>::internal_weak_fixed_array_map_f38d9(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).WeakFixedArrayMapConstant_
         })
     }
 
-    pub unsafe fn HeapNumberMapConstant(this: *mut Self) -> TNode_Map {
-        TNode_Map::UncheckedCast(if !(*this).HeapNumberMapConstant_.is_null() {
+    pub unsafe fn HeapNumberMapConstant(this: *mut Self) -> TNode<Map> {
+        TNode::<Map>::UncheckedCast(if !(*this).HeapNumberMapConstant_.is_null() {
             (*this).HeapNumberMapConstant_
         } else {
             (*this).HeapNumberMapConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Map(FactoryBase_Factory::heap_number_map(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<Map>(FactoryBase::<Factory>::internal_heap_number_map_285fb(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).HeapNumberMapConstant_
         })
     }
 
-    pub unsafe fn UndefinedConstant(this: *mut Self) -> TNode_Undefined {
-        TNode_Undefined::UncheckedCast(if !(*this).UndefinedConstant_.is_null() {
+    pub unsafe fn UndefinedConstant(this: *mut Self) -> TNode<Undefined> {
+        TNode::<Undefined>::UncheckedCast(if !(*this).UndefinedConstant_.is_null() {
             (*this).UndefinedConstant_
         } else {
             (*this).UndefinedConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Undefined(FactoryBase_Factory::undefined_value(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).UndefinedConstant_
         })
     }
 
-    pub unsafe fn TheHoleConstant(this: *mut Self) -> TNode_Hole {
-        TNode_Hole::UncheckedCast(if !(*this).TheHoleConstant_.is_null() {
+    pub unsafe fn TheHoleConstant(this: *mut Self) -> TNode<Hole> {
+        TNode::<Hole>::UncheckedCast(if !(*this).TheHoleConstant_.is_null() {
             (*this).TheHoleConstant_
         } else {
             (*this).TheHoleConstant_ = Self::HeapConstantHole(
                 this,
-                Handle_HeapObject::new_TheHole(FactoryBase_Factory::the_hole_value(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<TheHole>(FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).TheHoleConstant_
         })
     }
 
-    pub unsafe fn PropertyCellHoleConstant(this: *mut Self) -> TNode_Hole {
-        TNode_Hole::UncheckedCast(if !(*this).PropertyCellHoleConstant_.is_null() {
+    pub unsafe fn PropertyCellHoleConstant(this: *mut Self) -> TNode<Hole> {
+        TNode::<Hole>::UncheckedCast(if !(*this).PropertyCellHoleConstant_.is_null() {
             (*this).PropertyCellHoleConstant_
         } else {
             (*this).PropertyCellHoleConstant_ = Self::HeapConstantHole(
                 this,
-                Handle_HeapObject::new_PropertyCellHole(FactoryBase_Factory::property_cell_hole_value(Self::factory(
-                    this,
-                )
-                    as *mut FactoryBase_Factory)),
+                Handle::<HeapObject>::new_T_172::<PropertyCellHole>(
+                    FactoryBase::<Factory>::internal_property_cell_hole_value_befc0(
+                        Self::factory(this) as *mut FactoryBase<Factory>
+                    ),
+                ),
             );
             (*this).PropertyCellHoleConstant_
         })
     }
 
-    pub unsafe fn HashTableHoleConstant(this: *mut Self) -> TNode_Hole {
-        TNode_Hole::UncheckedCast(if !(*this).HashTableHoleConstant_.is_null() {
+    pub unsafe fn HashTableHoleConstant(this: *mut Self) -> TNode<Hole> {
+        TNode::<Hole>::UncheckedCast(if !(*this).HashTableHoleConstant_.is_null() {
             (*this).HashTableHoleConstant_
         } else {
             (*this).HashTableHoleConstant_ = Self::HeapConstantHole(
                 this,
-                Handle_HeapObject::new_HashTableHole(FactoryBase_Factory::hash_table_hole_value(
-                    Self::factory(this) as *mut FactoryBase_Factory
-                )),
+                Handle::<HeapObject>::new_T_172::<HashTableHole>(
+                    FactoryBase::<Factory>::internal_hash_table_hole_value_ee685(
+                        Self::factory(this) as *mut FactoryBase<Factory>
+                    ),
+                ),
             );
             (*this).HashTableHoleConstant_
         })
     }
 
-    pub unsafe fn PromiseHoleConstant(this: *mut Self) -> TNode_Hole {
-        TNode_Hole::UncheckedCast(if !(*this).PromiseHoleConstant_.is_null() {
+    pub unsafe fn PromiseHoleConstant(this: *mut Self) -> TNode<Hole> {
+        TNode::<Hole>::UncheckedCast(if !(*this).PromiseHoleConstant_.is_null() {
             (*this).PromiseHoleConstant_
         } else {
             (*this).PromiseHoleConstant_ = Self::HeapConstantHole(
                 this,
-                Handle_HeapObject::new_PromiseHole(FactoryBase_Factory::promise_hole_value(
-                    Self::factory(this) as *mut FactoryBase_Factory
-                )),
+                Handle::<HeapObject>::new_T_172::<PromiseHole>(
+                    FactoryBase::<Factory>::internal_promise_hole_value_874c4(
+                        Self::factory(this) as *mut FactoryBase<Factory>
+                    ),
+                ),
             );
             (*this).PromiseHoleConstant_
         })
     }
 
-    pub unsafe fn TdzHoleConstant(this: *mut Self) -> TNode_Hole {
-        TNode_Hole::UncheckedCast(if !(*this).TdzHoleConstant_.is_null() {
+    pub unsafe fn TdzHoleConstant(this: *mut Self) -> TNode<Hole> {
+        TNode::<Hole>::UncheckedCast(if !(*this).TdzHoleConstant_.is_null() {
             (*this).TdzHoleConstant_
         } else {
             (*this).TdzHoleConstant_ = Self::HeapConstantHole(
                 this,
-                Handle_HeapObject::new_TdzHole(FactoryBase_Factory::tdz_hole_value(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<TdzHole>(FactoryBase::<Factory>::internal_tdz_hole_value_5b974(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).TdzHoleConstant_
         })
     }
 
-    pub unsafe fn UninitializedConstant(this: *mut Self) -> TNode_Hole {
-        TNode_Hole::UncheckedCast(if !(*this).UninitializedConstant_.is_null() {
+    pub unsafe fn UninitializedConstant(this: *mut Self) -> TNode<Hole> {
+        TNode::<Hole>::UncheckedCast(if !(*this).UninitializedConstant_.is_null() {
             (*this).UninitializedConstant_
         } else {
             (*this).UninitializedConstant_ = Self::HeapConstantHole(
                 this,
-                Handle_HeapObject::new_UninitializedHole(FactoryBase_Factory::uninitialized_value(
-                    Self::factory(this) as *mut FactoryBase_Factory
-                )),
+                Handle::<HeapObject>::new_T_172::<UninitializedHole>(
+                    FactoryBase::<Factory>::internal_uninitialized_value_c9595(
+                        Self::factory(this) as *mut FactoryBase<Factory>
+                    ),
+                ),
             );
             (*this).UninitializedConstant_
         })
     }
 
-    pub unsafe fn OptimizedOutConstant(this: *mut Self) -> TNode_Hole {
-        TNode_Hole::UncheckedCast(if !(*this).OptimizedOutConstant_.is_null() {
+    pub unsafe fn OptimizedOutConstant(this: *mut Self) -> TNode<Hole> {
+        TNode::<Hole>::UncheckedCast(if !(*this).OptimizedOutConstant_.is_null() {
             (*this).OptimizedOutConstant_
         } else {
             (*this).OptimizedOutConstant_ = Self::HeapConstantHole(
                 this,
-                Handle_HeapObject::new_OptimizedOut(FactoryBase_Factory::optimized_out(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<OptimizedOut>(FactoryBase::<Factory>::internal_optimized_out_aef14(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).OptimizedOutConstant_
         })
     }
 
-    pub unsafe fn StaleRegisterConstant(this: *mut Self) -> TNode_Hole {
-        TNode_Hole::UncheckedCast(if !(*this).StaleRegisterConstant_.is_null() {
+    pub unsafe fn StaleRegisterConstant(this: *mut Self) -> TNode<Hole> {
+        TNode::<Hole>::UncheckedCast(if !(*this).StaleRegisterConstant_.is_null() {
             (*this).StaleRegisterConstant_
         } else {
             (*this).StaleRegisterConstant_ = Self::HeapConstantHole(
                 this,
-                Handle_HeapObject::new_StaleRegister(FactoryBase_Factory::stale_register(
-                    Self::factory(this) as *mut FactoryBase_Factory
-                )),
+                Handle::<HeapObject>::new_T_172::<StaleRegister>(
+                    FactoryBase::<Factory>::internal_stale_register_98bc0(
+                        Self::factory(this) as *mut FactoryBase<Factory>
+                    ),
+                ),
             );
             (*this).StaleRegisterConstant_
         })
     }
 
-    pub unsafe fn TrueConstant(this: *mut Self) -> TNode_True {
-        TNode_True::UncheckedCast(if !(*this).TrueConstant_.is_null() {
+    pub unsafe fn TrueConstant(this: *mut Self) -> TNode<True> {
+        TNode::<True>::UncheckedCast(if !(*this).TrueConstant_.is_null() {
             (*this).TrueConstant_
         } else {
             (*this).TrueConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_True(FactoryBase_Factory::true_value(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).TrueConstant_
         })
     }
 
-    pub unsafe fn FalseConstant(this: *mut Self) -> TNode_False {
-        TNode_False::UncheckedCast(if !(*this).FalseConstant_.is_null() {
+    pub unsafe fn FalseConstant(this: *mut Self) -> TNode<False> {
+        TNode::<False>::UncheckedCast(if !(*this).FalseConstant_.is_null() {
             (*this).FalseConstant_
         } else {
             (*this).FalseConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_False(FactoryBase_Factory::false_value(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).FalseConstant_
         })
     }
 
-    pub unsafe fn NullConstant(this: *mut Self) -> TNode_Null {
-        TNode_Null::UncheckedCast(if !(*this).NullConstant_.is_null() {
+    pub unsafe fn NullConstant(this: *mut Self) -> TNode<Null> {
+        TNode::<Null>::UncheckedCast(if !(*this).NullConstant_.is_null() {
             (*this).NullConstant_
         } else {
             (*this).NullConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Null(FactoryBase_Factory::null_value(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).NullConstant_
@@ -955,8 +876,8 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn EmptyStateValues(this: *mut Self) -> TNode_UntaggedT {
-        TNode_UntaggedT::UncheckedCast(if !(*this).EmptyStateValues_.is_null() {
+    pub unsafe fn EmptyStateValues(this: *mut Self) -> TNode<UntaggedT> {
+        TNode::<UntaggedT>::UncheckedCast(if !(*this).EmptyStateValues_.is_null() {
             (*this).EmptyStateValues_
         } else {
             (*this).EmptyStateValues_ = TFGraph::NewNode(
@@ -971,20 +892,21 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn SingleDeadTypedStateValues(this: *mut Self) -> TNode_UntaggedT {
-        let mut t_1: i32 = 0;
-        let mut t_2 = rt::room!(*mut Zone);
-        TNode_UntaggedT::UncheckedCast(if !(*this).SingleDeadTypedStateValues_.is_null() {
+    pub unsafe fn SingleDeadTypedStateValues(this: *mut Self) -> TNode<UntaggedT> {
+        TNode::<UntaggedT>::UncheckedCast(if !(*this).SingleDeadTypedStateValues_.is_null() {
             (*this).SingleDeadTypedStateValues_
         } else {
             (*this).SingleDeadTypedStateValues_ = TFGraph::NewNode(
                 MachineGraph::graph(this as *const MachineGraph),
                 CommonOperatorBuilder::TypedStateValues(
                     MachineGraph::common(this as *const MachineGraph),
-                    Zone::New_2832(TFGraph::zone(MachineGraph::graph(this as *const MachineGraph)), &raw mut t_1, {
-                        t_2 = TFGraph::zone(MachineGraph::graph(this as *const MachineGraph));
-                        &raw mut t_2
-                    }),
+                    Zone::internal_New_T_102_41a51::<ZoneVector<MachineType>>(
+                        TFGraph::zone(MachineGraph::graph(this as *const MachineGraph)),
+                        ZoneVector::<MachineType>::internal_new_usize_Zone_ptr_a01d3(
+                            0,
+                            TFGraph::zone(MachineGraph::graph(this as *const MachineGraph)),
+                        ),
+                    ),
                     SparseInputMask::new(SparseInputMask::kEndMarker << 1),
                 ),
             );
@@ -992,28 +914,28 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn ExternalObjectMapConstant(this: *mut Self) -> TNode_Map {
-        TNode_Map::UncheckedCast(if !(*this).ExternalObjectMapConstant_.is_null() {
+    pub unsafe fn ExternalObjectMapConstant(this: *mut Self) -> TNode<Map> {
+        TNode::<Map>::UncheckedCast(if !(*this).ExternalObjectMapConstant_.is_null() {
             (*this).ExternalObjectMapConstant_
         } else {
             (*this).ExternalObjectMapConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Map(FactoryBase_Factory::external_map(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<Map>(FactoryBase::<Factory>::internal_external_map_cca78(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).ExternalObjectMapConstant_
         })
     }
 
-    pub unsafe fn ContextCellMapConstant(this: *mut Self) -> TNode_Map {
-        TNode_Map::UncheckedCast(if !(*this).ContextCellMapConstant_.is_null() {
+    pub unsafe fn ContextCellMapConstant(this: *mut Self) -> TNode<Map> {
+        TNode::<Map>::UncheckedCast(if !(*this).ContextCellMapConstant_.is_null() {
             (*this).ContextCellMapConstant_
         } else {
             (*this).ContextCellMapConstant_ = Self::HeapConstantNoHole(
                 this,
-                Handle_HeapObject::new_Map(FactoryBase_Factory::context_cell_map(
-                    Self::factory(this) as *mut FactoryBase_Factory
+                Handle::<HeapObject>::new_T_172::<Map>(FactoryBase::<Factory>::internal_context_cell_map_06705(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
             (*this).ContextCellMapConstant_
@@ -1148,11 +1070,11 @@ impl JSGraph {
 
     // Creates a HeapConstant node for either true or false.
     #[inline]
-    pub unsafe fn BooleanConstant(this: *mut Self, is_true: bool) -> TNode_Boolean {
+    pub unsafe fn BooleanConstant(this: *mut Self, is_true: bool) -> TNode<Boolean> {
         if is_true {
-            TNode_Boolean::new_True(Self::TrueConstant(this))
+            TNode::<Boolean>::new_T::<True>(Self::TrueConstant(this))
         } else {
-            TNode_Boolean::new_False(Self::FalseConstant(this))
+            TNode::<Boolean>::new_T::<False>(Self::FalseConstant(this))
         }
     }
 

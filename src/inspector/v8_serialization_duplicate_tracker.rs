@@ -6,27 +6,26 @@
 
 use crate::gen_::src::inspector::protocol::Protocol::DictionaryValue;
 use crate::include::v8_container::Map;
+use crate::include::v8_context::Context;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_Context, Local_Int32, Local_Map, Local_String_, Local_Value, MaybeLocal_Value};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_primitive::{Int32, Integer, String_};
 use crate::include::v8_value::Value;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_DictionaryValue;
-use crate::src::copies::lib::__vector::vector::vector_DictionaryValue_ptr;
+use crate::lib::__memory::unique_ptr::unique_ptr_DictionaryValue;
+use crate::lib::__vector::vector::vector_DictionaryValue_ptr;
 use crate::src::inspector::string_16::String16;
 
 impl V8SerializationDuplicateTracker {
     pub unsafe fn LinkExistingOrCreate(
         this: *mut Self,
-        v8Value: Local_Value,
+        v8Value: Local<Value>,
         isKnown: *mut bool,
     ) -> unique_ptr_DictionaryValue {
         // Look up whether this V8 value was already serialized.
         let mut maybeKnownSerializedValue: *mut DictionaryValue = std::ptr::null_mut::<DictionaryValue>();
         // Bail out if the V8 Map lookup failed (e.g. on stack overflow).
         if !Self::FindKnownSerializedValue(this, v8Value, &raw mut maybeKnownSerializedValue) {
-            return unique_ptr_DictionaryValue::new_default_delete_DictionaryValue_0_mutrtcvoid(std::ptr::null_mut::<
-                rt::c_void,
-            >());
+            return unique_ptr_DictionaryValue::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let mut result = DictionaryValue::create();
         let _result = rt::guard(&raw mut result);
@@ -36,9 +35,7 @@ impl V8SerializationDuplicateTracker {
             // `weakLocalObjectReference` can be set later.
             if !Self::SetKnownSerializedValue(this, v8Value, result.get()) {
                 // Bail out if storing into the V8 Map failed (e.g. on stack overflow).
-                return unique_ptr_DictionaryValue::new_default_delete_DictionaryValue_0_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>(),
-                );
+                return unique_ptr_DictionaryValue::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
         } else {
             *isKnown = true;
@@ -113,17 +110,17 @@ impl V8SerializationDuplicateTracker {
 
     pub unsafe fn SetKnownSerializedValue(
         this: *mut Self,
-        v8Value: Local_Value,
+        v8Value: Local<Value>,
         serializedValue: *mut DictionaryValue,
     ) -> bool {
         // Don't store the raw `serializedValue` pointer in the (in-sandbox) map,
         // but only its index into `m_serializedValues`.
         let index = vector_DictionaryValue_ptr::size(&raw const (*this).m_serializedValues) as i32;
         if Map::Set(
-            Local_Map::op_arrow(&raw const (*this).m_v8ObjectToSerializedDictionary),
+            Local::<Map>::op_arrow(&raw const (*this).m_v8ObjectToSerializedDictionary),
             (*this).m_context,
             v8Value,
-            Local_Value::new_Integer(Integer::New(Isolate::GetCurrent(), index)),
+            Local::<Value>::new_T_373::<Integer>(Integer::New(Isolate::GetCurrent(), index)),
         )
         .IsEmpty()
         {
@@ -131,20 +128,20 @@ impl V8SerializationDuplicateTracker {
             return false;
         }
         // Record the serialized dictionary on success.
-        vector_DictionaryValue_ptr::push_back(&raw mut (*this).m_serializedValues, &raw const serializedValue);
+        vector_DictionaryValue_ptr::__Cr_push_back_T_7444b(&raw mut (*this).m_serializedValues, serializedValue);
         true
     }
 
     pub unsafe fn FindKnownSerializedValue(
         this: *mut Self,
-        v8Value: Local_Value,
+        v8Value: Local<Value>,
         result: *mut *mut DictionaryValue,
     ) -> bool {
-        let mut knownValue = Local_Value::new();
+        let mut knownValue = Local::<Value>::new();
         // Abort lookup if Map::Get fails due to an exception or stack overflow.
-        if !MaybeLocal_Value::ToLocal_Value(
+        if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
             &Map::Get(
-                Local_Map::op_arrow(&raw const (*this).m_v8ObjectToSerializedDictionary),
+                Local::<Map>::op_arrow(&raw const (*this).m_v8ObjectToSerializedDictionary),
                 (*this).m_context,
                 v8Value,
             ),
@@ -153,13 +150,13 @@ impl V8SerializationDuplicateTracker {
             return false;
         }
         // Treat a non-Int32 entry (e.g. undefined when absent) as not found.
-        if !Value::IsInt32(Local_Value::op_arrow(&raw const knownValue)) {
+        if !Value::IsInt32(Local::<Value>::op_arrow(&raw const knownValue)) {
             *result = std::ptr::null_mut::<DictionaryValue>();
             return true;
         }
         // The map lives in the sandbox and might have been corrupted, so the index
         // must be treated as untrusted and bounds-checked.
-        let index = Int32::Value(Local_Int32::op_arrow(&knownValue.As_Int32()));
+        let index = Int32::Value(Local::<Int32>::op_arrow(&knownValue.v8_As_const_432_fa655::<Int32>()));
         if index < 0 || index as usize >= vector_DictionaryValue_ptr::size(&raw const (*this).m_serializedValues) {
             *result = std::ptr::null_mut::<DictionaryValue>();
             return true;
@@ -168,7 +165,7 @@ impl V8SerializationDuplicateTracker {
         true
     }
 
-    pub unsafe fn ctor(this: *mut Self, context: Local_Context) {
+    pub unsafe fn ctor(this: *mut Self, context: Local<Context>) {
         (*this).m_budget = ProtocolValueBudget::new();
         (*this).m_context = context;
         (*this).m_counter = 1;
@@ -201,8 +198,8 @@ impl ProtocolValueBudget {
     }
 
     #[inline]
-    pub unsafe fn takeCharacters(this: *mut Self, string: Local_String_) -> bool {
-        let length = String_::Length(Local_String_::op_arrow(&raw const string)) as u32;
+    pub unsafe fn takeCharacters(this: *mut Self, string: Local<String_>) -> bool {
+        let length = String_::Length(Local::<String_>::op_arrow(&raw const string)) as u32;
         if length > (*this).characters {
             return false;
         }
@@ -215,7 +212,7 @@ impl ProtocolValueBudget {
 #[derive(Clone, Copy)]
 pub struct V8SerializationDuplicateTracker {
     pub m_budget: ProtocolValueBudget,
-    pub m_context: Local_Context,
+    pub m_context: Local<Context>,
     pub m_counter: i32,
     // Maps v8 value to the index of the corresponding serialized value in
     // `m_serializedValues`. The map lives in sandbox-corruptible memory, so it
@@ -223,7 +220,7 @@ pub struct V8SerializationDuplicateTracker {
     // that are range-checked on lookup, so that a corrupted or replayed map
     // value can at worst alias another serialized value of the same
     // serialization, but never produce a dangling pointer.
-    pub m_v8ObjectToSerializedDictionary: Local_Map,
+    pub m_v8ObjectToSerializedDictionary: Local<Map>,
     // Serialized values registered during this serialization. The values are
     // owned by the resulting protocol tree, which outlives this tracker.
     pub m_serializedValues: vector_DictionaryValue_ptr,
@@ -236,10 +233,12 @@ impl rt::Destroy for V8SerializationDuplicateTracker {
 
 impl V8SerializationDuplicateTracker {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_DictionaryValue_ptr::dtor(&raw mut (*this).m_serializedValues); }
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_DictionaryValue_ptr::__Cr_dtor_6810b(&raw mut (*this).m_serializedValues);
+    }
 
     #[inline]
-    pub unsafe fn takeCharacters(this: *mut Self, string: Local_String_) -> bool {
+    pub unsafe fn takeCharacters(this: *mut Self, string: Local<String_>) -> bool {
         ProtocolValueBudget::takeCharacters(&raw mut (*this).m_budget, string)
     }
 

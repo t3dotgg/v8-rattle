@@ -23,14 +23,15 @@
 // From third_party/icu/source/common/unicode/unistr.h
 
 use crate::imports::{UnicodeString_VTABLE, doAppend, doEquals, doReplace, toUTF8, unBogus};
+use crate::lib::__string::char_traits::char_traits_u16;
 use crate::lib::string::string;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::bytestream::StringByteSink_string;
 use crate::lib::third_party::icu::source::common::unicode::char16ptr::{
     toU16StringView, toU16StringViewNullable_u16_array_void,
 };
 use crate::lib::third_party::icu::source::common::unicode::rep::Replaceable;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
-use crate::src::copies::lib::string_view::u16string_view;
 
 impl UnicodeString {
     // *
@@ -49,7 +50,7 @@ impl UnicodeString {
     // @stable ICU 76
     #[inline]
     pub unsafe fn op_eq_u16_array_void(this: *const Self, text: *const [u16; 4]) -> bool {
-        let sv = toU16StringView(u16string_view::new(text as *const u16));
+        let sv = toU16StringView(basic_string_view::<u16, char_traits_u16>::new_u16_ptr(text as *const u16));
         let mut len: u32 = 0;
         Self::isBogus(this) == 0
             && {
@@ -91,7 +92,12 @@ impl UnicodeString {
     #[inline]
     pub unsafe fn op_assign_u16_array_void(this: *mut Self, src: *const [u16; 7]) -> *mut Self {
         unBogus(this);
-        doReplace(this, 0, Self::length(this), toU16StringView(u16string_view::new(src as *const u16)))
+        doReplace(
+            this,
+            0,
+            Self::length(this),
+            toU16StringView(basic_string_view::<u16, char_traits_u16>::new_u16_ptr(src as *const u16)),
+        )
     }
 
     // *

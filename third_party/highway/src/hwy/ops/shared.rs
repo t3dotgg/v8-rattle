@@ -51,71 +51,32 @@
 // D().MaxLanes() for a constexpr upper bound. Both are powers of two.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Simd_i16_8_0 {
+pub struct Simd<Lane, const N: usize> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Lane>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Simd_i8_16_0 {
-    pub _empty: u8,
-}
+// Upper bound on the number of lanes (tight if !HWY_HAVE_SCALABLE). In the
+// common case, N == kWhole, but if kFrac is nonzero, we deduct it from kPow2.
+// E.g. Rebind<uint32_t, Simd<uint8_t, 1, 0>> is Simd<uint32_t, 0x200001, 2>.
+// The resulting number of lanes is still 1 because this N represents 1/4
+// (the ratio of the sizes). Note that RVV requires kPow2 to be the ratio of
+// the sizes so that the correct LMUL overloads are chosen, even if N is
+// small enough that it would fit in an LMUL=1 vector.
+//
+// Cannot be an enum because GCC warns when using enums and non-enums in the
+// same expression. Cannot be a static constexpr function (MSVC limitation).
+// Rounded up to one so this is a valid array length.
+//
+// Do not use this directly - only 'public' so it is visible from the accessor
+// macro required by MSVC.
+pub const kPrivateLanes: usize = 16;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Simd_u8_16_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Simd_u32_4_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Simd_u16_8_0 {
-    pub _empty: u8,
-}
-
-impl Simd_i8_16_0 {
-    // Upper bound on the number of lanes (tight if !HWY_HAVE_SCALABLE). In the
-    // common case, N == kWhole, but if kFrac is nonzero, we deduct it from kPow2.
-    // E.g. Rebind<uint32_t, Simd<uint8_t, 1, 0>> is Simd<uint32_t, 0x200001, 2>.
-    // The resulting number of lanes is still 1 because this N represents 1/4
-    // (the ratio of the sizes). Note that RVV requires kPow2 to be the ratio of
-    // the sizes so that the correct LMUL overloads are chosen, even if N is
-    // small enough that it would fit in an LMUL=1 vector.
-    //
-    // Cannot be an enum because GCC warns when using enums and non-enums in the
-    // same expression. Cannot be a static constexpr function (MSVC limitation).
-    // Rounded up to one so this is a valid array length.
-    //
-    // Do not use this directly - only 'public' so it is visible from the accessor
-    // macro required by MSVC.
-    pub const kPrivateLanes: usize = 16;
-}
-
-impl Simd_u8_16_0 {
-    pub const kPrivateLanes: usize = 16;
-}
-
-impl Simd_u16_8_0 {
+impl Simd<u16, 8> {
     pub const kPrivateLanes: usize = 8;
 }
 
-impl Simd_i8_16_0 {
+impl<Lane: Copy, const N: usize> Simd<Lane, N> {
     #[inline]
-    pub unsafe fn MaxLanes(self) -> usize { Self::kPrivateLanes }
-}
-
-impl Simd_u8_16_0 {
-    #[inline]
-    pub unsafe fn MaxLanes(self) -> usize { Self::kPrivateLanes }
-}
-
-impl Simd_u16_8_0 {
-    #[inline]
-    pub unsafe fn MaxLanes(self) -> usize { Self::kPrivateLanes }
+    pub unsafe fn MaxLanes<const M: usize>(self) -> usize { M }
 }

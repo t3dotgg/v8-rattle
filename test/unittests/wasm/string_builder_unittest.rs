@@ -4,12 +4,10 @@
 //
 // From test/unittests/wasm/string-builder-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_0e38, unique_ptr_77a5, unique_ptr_f7ac};
 use crate::lib::string::string;
 use crate::src::wasm::string_builder::{StringBuilder, op_shl_i32, op_shl_i8_ptr};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_2538, make_unique_4a41, make_unique_e7b5, unique_ptr_0e38, unique_ptr_77a5, unique_ptr_f7ac,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_const_i8_ptr_const_i8_ptr;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -18,7 +16,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{CmpHelperSTREQ, GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -79,12 +77,12 @@ impl StringBuilder_Simple_Test {
                     &raw mut gtest_ar,
                     c"std::string(sb.start(), sb.length()).c_str()".as_ptr(),
                     c"\"foobar-42\\n\"".as_ptr(),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         string::ctor_i8_ptr(
                             t_1.p(),
                             StringBuilder::start(sb),
                             StringBuilder::length(sb),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_1.live()
                     }),
@@ -120,7 +118,7 @@ pub unsafe fn start_StringBuilder_Simple_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77a5);
-        string::ctor_0(t_1.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Simple".as_ptr(),
@@ -133,7 +131,7 @@ pub unsafe fn start_StringBuilder_Simple_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -142,16 +140,19 @@ pub unsafe fn start_StringBuilder_Simple_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
                 12,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
                 12,
             ),
             unique_ptr_77a5::release({
-                *t_4.p() = make_unique_4a41();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringBuilder_Simple_Test>>(TestFactoryImpl::<
+                    StringBuilder_Simple_Test,
+                >::internal_new_ba87d(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -242,7 +243,7 @@ impl StringBuilder_DontLeak_Test {
             }
         }
         // Still don't leak on further growth.
-        StringBuilder::allocate(sb, kMoreThanStackBufferSize.wrapping_mul(4));
+        StringBuilder::allocate(sb, 300 * 4);
     }
 }
 
@@ -254,7 +255,7 @@ pub unsafe fn start_StringBuilder_DontLeak_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f7ac);
-        string::ctor_0(t_1.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DontLeak".as_ptr(),
@@ -267,7 +268,7 @@ pub unsafe fn start_StringBuilder_DontLeak_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -276,16 +277,19 @@ pub unsafe fn start_StringBuilder_DontLeak_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
                 19,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
                 19,
             ),
             unique_ptr_f7ac::release({
-                *t_4.p() = make_unique_e7b5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringBuilder_DontLeak_Test>>(TestFactoryImpl::<
+                    StringBuilder_DontLeak_Test,
+                >::internal_new_0920d(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -360,7 +364,7 @@ pub unsafe fn start_StringBuilder_SuperLongStrings_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e38);
-        string::ctor_0(t_1.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SuperLongStrings".as_ptr(),
@@ -373,7 +377,7 @@ pub unsafe fn start_StringBuilder_SuperLongStrings_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -382,16 +386,20 @@ pub unsafe fn start_StringBuilder_SuperLongStrings_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
                 32,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
                 32,
             ),
             unique_ptr_0e38::release({
-                *t_4.p() = make_unique_2538();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<StringBuilder_SuperLongStrings_Test>>(TestFactoryImpl::<
+                        StringBuilder_SuperLongStrings_Test,
+                    >::internal_new_8024d(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

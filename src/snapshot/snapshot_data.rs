@@ -4,21 +4,21 @@
 //
 // From src/snapshot/snapshot-data.cc, src/snapshot/snapshot-data.h
 
-use crate::src::base::memory::{ReadLittleEndianValue_u32, WriteLittleEndianValue_u32};
+use crate::lib::__vector::vector::vector_JsType;
+use crate::src::base::memory::{ReadLittleEndianValue_usize, WriteLittleEndianValue_usize};
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_CheckOnFailure_usize;
-use crate::src::base::vector::Vector_const_u8;
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
 use crate::src::common::globals::kUInt32Size;
 use crate::src::copies::lib::__algorithm::fill_n::fill_n_u8_ptr_u32_i32;
-use crate::src::copies::lib::__vector::vector::vector_u8;
 use crate::src::snapshot::serializer::Serializer;
 use crate::src::snapshot::trusted_section_serializer::TrustedSectionSerializer;
-use crate::src::utils::allocation::{DeleteArray_u8, NewArray_u8};
-use crate::src::utils::memcopy::CopyBytes_u8;
+use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_f1433};
+use crate::src::utils::memcopy::CopyBytes;
 
 impl SerializedData {
     pub unsafe fn AllocateData(this: *mut Self, size: u32) {
-        (*this).data_ = NewArray_u8(size as usize);
+        (*this).data_ = NewArray::<u8>(size as usize);
         (*this).size_ = size;
         (*this).owns_data_ = true;
     }
@@ -26,13 +26,13 @@ impl SerializedData {
     pub unsafe fn AllocateWithPayload(
         this: *mut Self,
         header_size: u32,
-        untrusted_payload: *const vector_u8,
-        external_references_payload: *const vector_u8,
-        trusted_payload: *const vector_u8,
+        untrusted_payload: *const vector_JsType,
+        external_references_payload: *const vector_JsType,
+        trusted_payload: *const vector_JsType,
     ) {
-        let trusted_length: usize =
-            vector_u8::size(external_references_payload).wrapping_add(vector_u8::size(trusted_payload));
-        let payload_length: usize = trusted_length.wrapping_add(vector_u8::size(untrusted_payload));
+        let trusted_length =
+            vector_JsType::size(external_references_payload).wrapping_add(vector_JsType::size(trusted_payload));
+        let payload_length = trusted_length.wrapping_add(vector_JsType::size(untrusted_payload));
         Self::AllocateData(
             this,
             checked_cast_u32_CheckOnFailure_usize((header_size as usize).wrapping_add(payload_length)),
@@ -45,7 +45,7 @@ impl SerializedData {
             Self::kTrustedPayloadLengthOffset,
             checked_cast_u32_CheckOnFailure_usize(trusted_length),
         );
-        let mut end: *mut u8 = (*this).data_.offset(header_size as isize);
+        let mut end = (*this).data_.offset(header_size as isize);
         let append = SerializedData_AllocateWithPayload_Lambda { end: &raw mut end };
         SerializedData_AllocateWithPayload_Lambda::call(&raw const append, external_references_payload);
         SerializedData_AllocateWithPayload_Lambda::call(&raw const append, trusted_payload);
@@ -61,12 +61,12 @@ pub struct SerializedData_AllocateWithPayload_Lambda {
 
 impl SerializedData_AllocateWithPayload_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, bytes: *const vector_u8) {
-        if vector_u8::empty(bytes) {
+    pub unsafe fn call(this: *const Self, bytes: *const vector_JsType) {
+        if vector_JsType::empty(bytes) {
             return;
         }
-        CopyBytes_u8(*(*this).end, vector_u8::data_const(bytes), vector_u8::size(bytes));
-        *(*this).end = (*(*this).end).add(vector_u8::size(bytes));
+        CopyBytes::<u8>(*(*this).end, vector_JsType::data_const(bytes), vector_JsType::size(bytes));
+        *(*this).end = (*(*this).end).add(vector_JsType::size(bytes));
     }
 }
 
@@ -75,7 +75,7 @@ impl SnapshotData {
         let made_1 = SerializedData::new();
         rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 21usize);
         (*this).base.vptr = &raw const SnapshotData_VTABLE.0.0.slots as *const rt::Table;
-        let empty = vector_u8::new();
+        let empty = vector_JsType::new();
         let trusted = Serializer::trusted_serializer_const(serializer);
         SerializedData::AllocateWithPayload(
             this as *mut SerializedData,
@@ -90,29 +90,29 @@ impl SnapshotData {
         );
     }
 
-    pub unsafe fn Payload(this: *const Self) -> Vector_const_u8 {
+    pub unsafe fn Payload(this: *const Self) -> base_Vector_d161b<u8> {
         let payload = (*this).base.data_.offset(Self::kHeaderSize as isize) as *const u8;
         let length =
             SerializedData::GetHeaderValue(this as *const SerializedData, SerializedData::kPayloadLengthOffset);
-        Vector_const_u8::new_u8_ptr(payload, length as usize)
+        base_Vector_d161b::<u8>::new_T_usize(payload, length as usize)
     }
 
-    pub unsafe fn UntrustedPayload(this: *const Self) -> Vector_const_u8 {
+    pub unsafe fn UntrustedPayload(this: *const Self) -> base_Vector_d161b<u8> {
         let trusted_length =
             SerializedData::GetHeaderValue(this as *const SerializedData, SerializedData::kTrustedPayloadLengthOffset);
         let payload =
             (*this).base.data_.offset(Self::kHeaderSize as isize).offset(trusted_length as isize) as *const u8;
-        let length: u32 =
+        let length =
             SerializedData::GetHeaderValue(this as *const SerializedData, SerializedData::kPayloadLengthOffset)
                 .wrapping_sub(trusted_length);
-        Vector_const_u8::new_u8_ptr(payload, length as usize)
+        base_Vector_d161b::<u8>::new_T_usize(payload, length as usize)
     }
 
-    pub unsafe fn TrustedPayload(this: *const Self) -> Vector_const_u8 {
+    pub unsafe fn TrustedPayload(this: *const Self) -> base_Vector_d161b<u8> {
         let payload = (*this).base.data_.offset(Self::kHeaderSize as isize) as *const u8;
         let length =
             SerializedData::GetHeaderValue(this as *const SerializedData, SerializedData::kTrustedPayloadLengthOffset);
-        Vector_const_u8::new_u8_ptr(payload, length as usize)
+        base_Vector_d161b::<u8>::new_T_usize(payload, length as usize)
     }
 }
 
@@ -182,7 +182,7 @@ impl SerializedData {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const SerializedData_VTABLE.0.0.slots as *const rt::Table;
         if (*this).owns_data_ {
-            DeleteArray_u8((*this).data_);
+            internal_DeleteArray_T_63_f1433::<u8>((*this).data_);
         }
     }
 
@@ -208,12 +208,12 @@ pub static SerializedData_kMagicNumber_: rt::Const<u32> = rt::Const::new(Seriali
 impl SerializedData {
     #[inline]
     pub unsafe fn SetHeaderValue(this: *mut Self, offset: u32, value: u32) {
-        WriteLittleEndianValue_u32(((*this).data_ as usize).wrapping_add(offset as usize), value);
+        WriteLittleEndianValue_usize::<u32>(((*this).data_ as usize).wrapping_add(offset as usize), value);
     }
 
     #[inline]
     pub unsafe fn GetHeaderValue(this: *const Self, offset: u32) -> u32 {
-        ReadLittleEndianValue_u32(((*this).data_ as usize).wrapping_add(offset as usize))
+        ReadLittleEndianValue_usize::<u32>(((*this).data_ as usize).wrapping_add(offset as usize))
     }
 
     #[inline]
@@ -234,7 +234,7 @@ pub struct SnapshotData {
 pub struct SnapshotData_vtable {
     pub destroy: unsafe fn(*mut SnapshotData),
     pub delete: unsafe fn(*mut SnapshotData),
-    pub Payload: unsafe fn(*const SnapshotData) -> Vector_const_u8,
+    pub Payload: unsafe fn(*const SnapshotData) -> base_Vector_d161b<u8>,
 }
 
 impl rt::Destroy for SnapshotData {
@@ -261,15 +261,15 @@ impl SnapshotData {
 
     // Used when consuming.
     #[inline]
-    pub unsafe fn new(snapshot: Vector_const_u8) -> Self {
+    pub unsafe fn new(snapshot: base_Vector_d161b<u8>) -> Self {
         let mut this = Self { base: SerializedData::new_u8_ptr(snapshot.begin() as *mut u8, snapshot.length()) };
         this.base.vptr = &raw const SnapshotData_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn RawData(this: *const Self) -> Vector_const_u8 {
-        Vector_const_u8::new_u8_ptr((*this).base.data_, (*this).base.size_ as usize)
+    pub unsafe fn RawData(this: *const Self) -> base_Vector_d161b<u8> {
+        base_Vector_d161b::<u8>::new_T_usize((*this).base.data_, (*this).base.size_ as usize)
     }
 
     // The header has no entries other than those of SerializedData.

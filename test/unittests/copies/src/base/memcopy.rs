@@ -4,9 +4,8 @@
 //
 // From src/base/memcopy.h
 
-use crate::lib::__atomic::atomic_ref::{atomic_ref_i32, atomic_ref_u16, atomic_ref_u8, atomic_ref_usize};
+use crate::lib::__atomic::atomic_ref::atomic_ref;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::test_::unittests::copies::lib::__atomic::atomic_ref::atomic_ref_i8;
 
 // Helper to replicate an integral `value` across all bytes of a uintptr_t word.
 #[inline]
@@ -39,7 +38,7 @@ pub unsafe fn Relaxed_Memset_i32(mut destination: *mut i32, value: i32, mut coun
     let kElementsPerWord: usize = size_of::<usize>() / size_of::<i32>();
     // Prologue: store elements until `destination` is word-aligned.
     while destination as usize % size_of::<usize>() != 0 && count > 0 {
-        atomic_ref_i32::new(destination).base.store(value, memory_order_relaxed);
+        atomic_ref::<i32>::new_i32_ref(destination).base.store_i32(value, memory_order_relaxed);
         destination = destination.add(1);
         count = count.wrapping_sub(1);
     }
@@ -47,7 +46,7 @@ pub unsafe fn Relaxed_Memset_i32(mut destination: *mut i32, value: i32, mut coun
     // __atomic_store_n.
     let word_val = ReplicateValueWord_i32(value);
     let word_dest = destination as *mut usize;
-    let words: usize = count / kElementsPerWord;
+    let words = count / kElementsPerWord;
     for w in 0..words {
         rt::atomic_store(word_dest.add(w), word_val, 0i32);
     }
@@ -55,7 +54,7 @@ pub unsafe fn Relaxed_Memset_i32(mut destination: *mut i32, value: i32, mut coun
     count = count.wrapping_sub(words.wrapping_mul(kElementsPerWord));
     // Epilogue: store remaining trailing elements.
     while count > 0 {
-        atomic_ref_i32::new(destination).base.store(value, memory_order_relaxed);
+        atomic_ref::<i32>::new_i32_ref(destination).base.store_i32(value, memory_order_relaxed);
         destination = destination.add(1);
         count = count.wrapping_sub(1);
     }
@@ -66,7 +65,7 @@ pub unsafe fn Relaxed_Memset_i8(mut destination: *mut i8, value: i8, mut count: 
     let kElementsPerWord: usize = size_of::<usize>() / size_of::<i8>();
     // Prologue: store elements until `destination` is word-aligned.
     while destination as usize % size_of::<usize>() != 0 && count > 0 {
-        atomic_ref_i8::new(destination).base.store(value, memory_order_relaxed);
+        atomic_ref::<i8>::new(destination).base.store(value, memory_order_relaxed);
         destination = destination.add(1);
         count = count.wrapping_sub(1);
     }
@@ -74,7 +73,7 @@ pub unsafe fn Relaxed_Memset_i8(mut destination: *mut i8, value: i8, mut count: 
     // __atomic_store_n.
     let word_val = ReplicateValueWord_i8(value);
     let word_dest = destination as *mut usize;
-    let words: usize = count / kElementsPerWord;
+    let words = count / kElementsPerWord;
     for w in 0..words {
         rt::atomic_store(word_dest.add(w), word_val, 0i32);
     }
@@ -82,7 +81,7 @@ pub unsafe fn Relaxed_Memset_i8(mut destination: *mut i8, value: i8, mut count: 
     count = count.wrapping_sub(words.wrapping_mul(kElementsPerWord));
     // Epilogue: store remaining trailing elements.
     while count > 0 {
-        atomic_ref_i8::new(destination).base.store(value, memory_order_relaxed);
+        atomic_ref::<i8>::new(destination).base.store(value, memory_order_relaxed);
         destination = destination.add(1);
         count = count.wrapping_sub(1);
     }
@@ -93,7 +92,7 @@ pub unsafe fn Relaxed_Memset_u8(mut destination: *mut u8, value: u8, mut count: 
     let kElementsPerWord: usize = size_of::<usize>() / size_of::<u8>();
     // Prologue: store elements until `destination` is word-aligned.
     while destination as usize % size_of::<usize>() != 0 && count > 0 {
-        atomic_ref_u8::new(destination).base.store(value, memory_order_relaxed);
+        atomic_ref::<u8>::new_u8_ref(destination).base.store_u8(value, memory_order_relaxed);
         destination = destination.add(1);
         count = count.wrapping_sub(1);
     }
@@ -101,7 +100,7 @@ pub unsafe fn Relaxed_Memset_u8(mut destination: *mut u8, value: u8, mut count: 
     // __atomic_store_n.
     let word_val = ReplicateValueWord_u8(value);
     let word_dest = destination as *mut usize;
-    let words: usize = count / kElementsPerWord;
+    let words = count / kElementsPerWord;
     for w in 0..words {
         rt::atomic_store(word_dest.add(w), word_val, 0i32);
     }
@@ -109,7 +108,7 @@ pub unsafe fn Relaxed_Memset_u8(mut destination: *mut u8, value: u8, mut count: 
     count = count.wrapping_sub(words.wrapping_mul(kElementsPerWord));
     // Epilogue: store remaining trailing elements.
     while count > 0 {
-        atomic_ref_u8::new(destination).base.store(value, memory_order_relaxed);
+        atomic_ref::<u8>::new_u8_ref(destination).base.store_u8(value, memory_order_relaxed);
         destination = destination.add(1);
         count = count.wrapping_sub(1);
     }
@@ -118,7 +117,7 @@ pub unsafe fn Relaxed_Memset_u8(mut destination: *mut u8, value: u8, mut count: 
 #[inline(always)]
 pub unsafe fn Relaxed_Memset_usize(destination: *mut usize, value: usize, count: usize) {
     for i in 0..count {
-        atomic_ref_usize::new(destination.add(i)).base.store(value, memory_order_relaxed);
+        atomic_ref::<usize>::new_usize_ref(destination.add(i)).base.store_usize(value, memory_order_relaxed);
     }
 }
 
@@ -127,7 +126,7 @@ pub unsafe fn Relaxed_Memset_u16(mut destination: *mut u16, value: u16, mut coun
     let kElementsPerWord: usize = size_of::<usize>() / size_of::<u16>();
     // Prologue: store elements until `destination` is word-aligned.
     while destination as usize % size_of::<usize>() != 0 && count > 0 {
-        atomic_ref_u16::new(destination).base.store(value, memory_order_relaxed);
+        atomic_ref::<u16>::new_u16_ref(destination).base.store_u16(value, memory_order_relaxed);
         destination = destination.add(1);
         count = count.wrapping_sub(1);
     }
@@ -135,7 +134,7 @@ pub unsafe fn Relaxed_Memset_u16(mut destination: *mut u16, value: u16, mut coun
     // __atomic_store_n.
     let word_val = ReplicateValueWord_u16(value);
     let word_dest = destination as *mut usize;
-    let words: usize = count / kElementsPerWord;
+    let words = count / kElementsPerWord;
     for w in 0..words {
         rt::atomic_store(word_dest.add(w), word_val, 0i32);
     }
@@ -143,7 +142,7 @@ pub unsafe fn Relaxed_Memset_u16(mut destination: *mut u16, value: u16, mut coun
     count = count.wrapping_sub(words.wrapping_mul(kElementsPerWord));
     // Epilogue: store remaining trailing elements.
     while count > 0 {
-        atomic_ref_u16::new(destination).base.store(value, memory_order_relaxed);
+        atomic_ref::<u16>::new_u16_ref(destination).base.store_u16(value, memory_order_relaxed);
         destination = destination.add(1);
         count = count.wrapping_sub(1);
     }

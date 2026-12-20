@@ -8,8 +8,8 @@
 //
 // From third_party/libc++/src/include/__random/mersenne_twister_engine.h
 
+use crate::lib::__random::mersenne_twister_engine::mt19937;
 use crate::lib::__random::seed_seq::seed_seq;
-use crate::test_::common::copies::lib::__random::mersenne_twister_engine::mt19937;
 
 impl mt19937 {
     #[inline]

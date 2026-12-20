@@ -11,7 +11,7 @@ use crate::src::objects::heap_object::HeapObject;
 #[derive(Clone, Copy)]
 pub struct Hole {
     pub base: HeapObject,
-    pub payload_: [i8; 65536],
+    pub payload_: [i8; Hole::kPayloadSize as usize],
 }
 
 impl Hole {

@@ -115,7 +115,7 @@ impl BZ {
     // Returns Q(uotient) and R(emainder) for A/B, with B having two thirds
     // the size of A = [A1, A2, A3].
     pub unsafe fn D3n2n(this: *mut Self, Q: RWDigits, R: RWDigits, A1A2: Digits, A3: Digits, mut B: Digits) {
-        let n: u32 = Digits::len(&raw mut B) / 2;
+        let n = Digits::len(&raw mut B) / 2;
         // 1. Split A into three parts A = [A1, A2, A3] with Ai < 2^(kDigitBits * n).
         let A1 = Digits::new_Digits(A1A2, n, n);
         // 2. Split B into two parts B = [B1, B2] with Bi < 2^(kDigitBits * n).
@@ -222,10 +222,10 @@ impl ProcessorImpl {
         let m = 1i32.wrapping_shl(BitLength((s / kBurnikelThreshold) as i32) as u32) as u32;
         // 2. Set j = roundup(s/m) and n = j * m.
         let j: u32 = rt::div(s.wrapping_sub(1), m).wrapping_add(1);
-        let n: u32 = j.wrapping_mul(m);
+        let n = j.wrapping_mul(m);
         // 3. Set sigma = max{tao | 2^tao * B < 2^(kDigitBits * n)}.
         let sigma = CountLeadingZeros_usize(Digits::op_index(&raw mut B, s.wrapping_sub(1)));
-        let digit_shift: u32 = n.wrapping_sub(s);
+        let digit_shift = n.wrapping_sub(s);
         // 4. Set B = B * 2^sigma to normalize B. Shift A by the same amount.
         // Usage of temp: B[n], Z[2n], Ri[n], Qi[n].
         let mut temp = ScratchDigits::new(n.wrapping_mul(5), Processor::platform(this as *mut Processor));
@@ -258,7 +258,7 @@ impl ProcessorImpl {
         let t: u32 = rt::div(r.wrapping_sub(1), n).wrapping_add(1).max(2);
         // 6. Split A conceptually into t blocks.
         // 7. Set Z_(t-2) = [A_(t-1), A_(t-2)].
-        let z_len: u32 = n.wrapping_mul(2);
+        let z_len = n.wrapping_mul(2);
         let mut Z = RWDigits::new_RWDigits(temp.base, n, z_len);
         PutAt(Z, Digits::op_add(&raw mut A, n.wrapping_mul(t.wrapping_sub(2))), z_len);
         // 8. For i from t-2 downto 0 do:

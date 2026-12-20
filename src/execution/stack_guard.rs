@@ -5,16 +5,17 @@
 // From src/execution/stack-guard.cc, src/execution/stack-guard.h
 
 use crate::include::v8_internal::KB;
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_6013};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::src::base::atomicops::{
     Relaxed_CompareAndSwap_isize, Relaxed_Load_i8, Relaxed_Load_isize, Relaxed_Store_i8, Relaxed_Store_isize,
 };
-use crate::src::base::macros::bit_cast_usize_isize;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::platform::platform::Stack;
 use crate::src::baseline::baseline_batch_compiler::BaselineBatchCompiler;
+use crate::src::common::assert_scope::DisallowSideEffectsInInterruptHandler;
 use crate::src::common::globals::kSystemPointerSize;
 use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileDispatcher;
-use crate::src::copies::lib::__optional::optional::optional_2d65;
-use crate::src::copies::lib::array::array_InterruptLevel_3;
 use crate::src::debug::debug::Debug;
 use crate::src::execution::futex_emulation::FutexWaitListNode;
 use crate::src::execution::interrupts_scope::InterruptsScope;
@@ -41,7 +42,7 @@ impl StackGuard {
         } else {
             StackGuard_ThreadLocal::set_jslimit(&raw mut (*this).thread_local_, (*this).thread_local_.real_jslimit_);
         }
-        let mut range_1 = array_InterruptLevel_3 {
+        let mut range_1 = __Cr_array_b7f31::<i32, 3> {
             __elems_: [
                 stack_guard_interrupt_level::kNoGC,
                 stack_guard_interrupt_level::kNoHeapWrites,
@@ -49,8 +50,8 @@ impl StackGuard {
             ],
         };
         for level_ in rt::values(
-            array_InterruptLevel_3::begin(&raw mut range_1).__i_,
-            array_InterruptLevel_3::end(&raw mut range_1).__i_,
+            __Cr_array_b7f31::<i32, 3>::begin(&raw mut range_1).__i_,
+            __Cr_array_b7f31::<i32, 3>::end(&raw mut range_1).__i_,
         ) {
             StackGuard_ThreadLocal::set_interrupt_requested(
                 &raw mut (*this).thread_local_,
@@ -96,7 +97,7 @@ impl StackGuard {
         let _access = rt::guard(&raw mut access);
         if (*scope).mode_ == InterruptsScope::kPostponeInterrupts {
             // Intercept already requested interrupts.
-            let intercepted: u32 = (*this).thread_local_.interrupt_flags_ & (*scope).intercept_mask_;
+            let intercepted = (*this).thread_local_.interrupt_flags_ & (*scope).intercept_mask_;
             (*scope).intercepted_flags_ = intercepted;
             (*this).thread_local_.interrupt_flags_ &= !intercepted;
         } else {
@@ -241,7 +242,7 @@ impl StackGuard {
 impl StackGuard_ThreadLocal {
     pub unsafe fn Initialize(this: *mut Self, isolate: *mut Isolate, lock: *const ExecutionAccess) {
         let kLimitSize = (*v8_flags.p()).stack_size.to_i32().wrapping_mul(KB) as usize;
-        let limit: usize = Stack::GetStackStart().to_usize().wrapping_sub(kLimitSize);
+        let limit = Stack::GetStackStart().to_usize().wrapping_sub(kLimitSize);
         (*this).real_jslimit_ = SimulatorStack::JsLimitFromCLimit(isolate, limit);
         Self::set_jslimit(this, SimulatorStack::JsLimitFromCLimit(isolate, limit));
         (*this).interrupt_scopes_ = std::ptr::null_mut::<InterruptsScope>();
@@ -262,7 +263,7 @@ impl StackGuard {
 }
 
 pub unsafe fn TestAndClear(bitfield: *mut i32, mask: i32) -> bool {
-    let result: bool = (*bitfield & mask) != 0;
+    let result = (*bitfield & mask) != 0;
     *bitfield &= !mask;
     result
 }
@@ -280,10 +281,11 @@ impl StackGuard {
         // Temporary backmergeable fix until debugger/inspector reentrancy through
         // restricted interrupts is addressed properly (at which point full
         // DisallowJSObjectModification can be enforced here).
-        let mut no_side_effects = optional_2d65::new();
+        let mut no_side_effects =
+            __Cr_optional_695cf::<DisallowSideEffectsInInterruptHandler, __optional_move_base_6013>::__Cr_new_5e35f();
         let _no_side_effects = rt::guard(&raw mut no_side_effects);
         if level_ != stack_guard_interrupt_level::kAnyEffect {
-            optional_2d65::emplace_Isolate_ptr_ref_0(&raw mut no_side_effects, &raw mut (*this).isolate_);
+            __Cr_optional_695cf::<DisallowSideEffectsInInterruptHandler, __optional_move_base_6013>::__Cr_emplace_Isolate_ptr_ref_0_Isolate_ptr_ref_467_ec6c9(&raw mut no_side_effects, &raw mut (*this).isolate_);
         }
         if TestAndClear(&raw mut interrupt_flags, Self::TERMINATE_EXECUTION as i32) {
             return Isolate::TerminateExecution((*this).isolate_);
@@ -367,6 +369,8 @@ pub mod stack_guard_interrupt_level {
 }
 
 impl StackGuard {
+    pub const kNumberOfInterruptLevels: i32 = 3;
+
     #[inline]
     pub unsafe fn CheckGC(this: *mut Self) -> bool { Self::CheckInterrupt(this, Self::GC_REQUEST) }
 
@@ -566,7 +570,7 @@ pub struct StackGuard_ThreadLocal {
     pub padding2_: usize,
     // Interrupt request bytes can be read without any lock.
     // Writing requires the ExecutionAccess lock.
-    pub interrupt_requested_: [i8; 3],
+    pub interrupt_requested_: [i8; StackGuard::kNumberOfInterruptLevels as usize],
     pub interrupt_scopes_: *mut InterruptsScope,
     pub interrupt_flags_: u32,
 }
@@ -587,7 +591,7 @@ impl StackGuard_ThreadLocal {
 
     #[inline]
     pub unsafe fn jslimit(this: *mut Self) -> usize {
-        bit_cast_usize_isize(&Relaxed_Load_isize(&raw const (*this).jslimit_))
+        base_bit_cast_T_144_2b5b3::<isize, usize>(&Relaxed_Load_isize(&raw const (*this).jslimit_))
     }
 
     #[inline]

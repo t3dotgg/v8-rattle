@@ -7,12 +7,16 @@
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__functional::function::__Cr_function_7c2b3;
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::source_location::source_location;
+use crate::src::base::bit_field::{
+    BitField_bool_3_1_u8, BitField_bool_6_1, BitField_u32_0_8, base_kMask_65ab0, base_kShift_185f4, base_kShift_20d63,
+};
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::builtins::builtins::{Builtin, Builtins, Generate, builtins_call_or_construct_mode};
-use crate::src::builtins::copies::lib::__functional::function::{__Cr_function_fn_a1118, __Cr_function_fn_f13ba};
-use crate::src::builtins::copies::lib::__optional::optional::{optional_TNode_JSAny, optional_TNode_Map};
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_0685e, __Cr_source_location___impl_value_0722f,
     __Cr_source_location___impl_value_0971b, __Cr_source_location___impl_value_151b9,
@@ -40,17 +44,9 @@ use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_f50ea, __Cr_source_location___impl_value_f68b2,
     __Cr_source_location___impl_value_fd3fd, __Cr_source_location___impl_value_ff726,
 };
-use crate::src::builtins::copies::src::base::flags::Flags_AllocationFlag_u8;
 use crate::src::builtins::copies::src::codegen::tnode::{
-    TNode_FeedbackVector, TNode_FixedDoubleArray, TNode_FunctionTemplateInfo, TNode_JSReceiver,
-    TNode_Union_FeedbackVector_Undefined,
-};
-use crate::src::builtins::copies::src::compiler::code_assembler::{
-    CodeAssembler_CheckedNode_FixedArrayBase_1, CodeAssembler_CheckedNode_HeapObject_1,
-    CodeAssembler_CheckedNode_JSAnyNotSmi_1, CodeAssembler_CheckedNode_JSAny_1, CodeAssembler_CheckedNode_Object_1,
-    TypedCodeAssemblerVariable_FixedArrayBase, TypedCodeAssemblerVariable_HeapObject,
-    TypedCodeAssemblerVariable_Int32T, TypedCodeAssemblerVariable_JSArray, TypedCodeAssemblerVariable_Smi,
-    TypedCodeAssemblerVariable_Uint32T,
+    PhiMachineRepresentationOf_FixedArrayBase, PhiMachineRepresentationOf_HeapObject,
+    PhiMachineRepresentationOf_JSArray, PhiMachineRepresentationOf_JSReceiver, PhiMachineRepresentationOf_Smi,
 };
 use crate::src::codegen::code_stub_assembler::{CodeStubArguments, CodeStubAssembler, code_stub_assembler_allocation_flag};
 use crate::src::codegen::interface_descriptors::{
@@ -67,29 +63,46 @@ use crate::src::codegen::interface_descriptors::{
     JSTrampolineDescriptor_ParameterIndices,
 };
 use crate::src::codegen::tnode::{
-    TNode_0ae0, TNode_Context, TNode_FixedArrayBase, TNode_HeapObject, TNode_Int32T, TNode_IntegralT, TNode_JSAny,
-    TNode_JSDispatchHandleT, TNode_JSObject, TNode_MaybeObject, TNode_Object, TNode_Uint32T, TNode_UintPtrT,
-    TNode_Word32T,
+    BoolT, Int32T, IntegralT, JSDispatchHandleT, PhiMachineRepresentationOf, RawPtrT, TNode,
+    TNode_Union_FeedbackVector_Undefined, Uint16T, Uint32T, UintPtrT, Word32T,
 };
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::common::globals::{JSParameterCount, branch_hint, call_api_callback_mode, convert_receiver_mode, goto_hint};
 use crate::src::common::message_template::message_template;
-use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable};
-use crate::src::copies::lib::__optional::optional::optional_TNode_Object;
+use crate::src::compiler::code_assembler::{
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable,
+    CodeAssembler_CheckedNode_FixedArrayBase_1, CodeAssembler_CheckedNode_HeapObject_1,
+    CodeAssembler_CheckedNode_JSAnyNotSmi_1, CodeAssembler_CheckedNode_JSAny_1, CodeAssembler_CheckedNode_Object_1,
+    TypedCodeAssemblerVariable,
+};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::protectors::Protectors;
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::contexts::Context;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::arguments::JSArgumentsObject;
+use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::elements_kind::{
-    ElementsKind, HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS, LAST_ANY_NONEXTENSIBLE_ELEMENTS_KIND, LAST_FAST_ELEMENTS_KIND,
+    HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS, LAST_ANY_NONEXTENSIBLE_ELEMENTS_KIND, LAST_FAST_ELEMENTS_KIND,
     PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS,
 };
+use crate::src::objects::feedback_vector::FeedbackVector;
+use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::map::Map;
-use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::name::Symbol;
+use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
+use crate::src::objects::oddball::{Null, Undefined};
 use crate::src::objects::property_cell::PropertyCell;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::InternalizedString;
+use crate::src::objects::tagged::ReadOnly;
 use crate::src::objects::templates::{FunctionTemplateInfo, FunctionTemplateRareData};
+use crate::src::objects::union::{JSAny, JSAnyNotSmi, MaybeObject, Union_Smi_Object_aab6, internal_Union_e13b5};
 use crate::src::runtime::runtime::Runtime;
 use rt::offset_of;
 
@@ -200,7 +213,7 @@ impl Call_ReceiverIsNullOrUndefined_Baseline_CompactAssembler {
         CallOrConstructBuiltinsAssembler::CallReceiver_a848(
             this as *mut CallOrConstructBuiltinsAssembler,
             builtin::Call_ReceiverIsNullOrUndefined,
-            optional_TNode_JSAny::new_TNode_ReadOnly_Undefined_ref_0(receiver),
+            __Cr_optional_15d95::<TNode<JSAny>>::__Cr_new_T_389_224b1::<ReadOnly<Undefined>>(receiver),
         );
     }
 
@@ -251,32 +264,24 @@ impl Call_ReceiverIsNullOrUndefined_BaselineAssembler {
     }
 
     pub unsafe fn GenerateCall_ReceiverIsNullOrUndefined_BaselineImpl(this: *mut Self) {
-        let argc = Self::UncheckedParameter_Int32T(this, CallTrampoline_BaselineDescriptor::kActualArgumentsCount);
-        let slot = Self::UncheckedParameter_UintPtrT(this, CallTrampoline_BaselineDescriptor::kSlot);
+        let argc = Self::UncheckedParameter::<Int32T>(this, CallTrampoline_BaselineDescriptor::kActualArgumentsCount);
+        let slot = Self::UncheckedParameter::<UintPtrT>(this, CallTrampoline_BaselineDescriptor::kSlot);
         let receiver = CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base);
         CallOrConstructBuiltinsAssembler::CallReceiver_f687(
             this as *mut CallOrConstructBuiltinsAssembler,
             builtin::Call_ReceiverIsNullOrUndefined,
             argc,
             slot,
-            optional_TNode_JSAny::new_TNode_ReadOnly_Undefined_ref_0(receiver),
+            __Cr_optional_15d95::<TNode<JSAny>>::__Cr_new_T_389_224b1::<ReadOnly<Undefined>>(receiver),
         );
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CallTrampoline_BaselineDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: CallTrampoline_BaselineDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -327,7 +332,7 @@ impl Call_ReceiverIsNotNullOrUndefined_Baseline_CompactAssembler {
         CallOrConstructBuiltinsAssembler::CallReceiver_a848(
             this as *mut CallOrConstructBuiltinsAssembler,
             builtin::Call_ReceiverIsNotNullOrUndefined,
-            optional_TNode_JSAny::new(nullopt),
+            __Cr_optional_15d95::<TNode<JSAny>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
     }
 
@@ -378,31 +383,23 @@ impl Call_ReceiverIsNotNullOrUndefined_BaselineAssembler {
     }
 
     pub unsafe fn GenerateCall_ReceiverIsNotNullOrUndefined_BaselineImpl(this: *mut Self) {
-        let argc = Self::UncheckedParameter_Int32T(this, CallTrampoline_BaselineDescriptor::kActualArgumentsCount);
-        let slot = Self::UncheckedParameter_UintPtrT(this, CallTrampoline_BaselineDescriptor::kSlot);
+        let argc = Self::UncheckedParameter::<Int32T>(this, CallTrampoline_BaselineDescriptor::kActualArgumentsCount);
+        let slot = Self::UncheckedParameter::<UintPtrT>(this, CallTrampoline_BaselineDescriptor::kSlot);
         CallOrConstructBuiltinsAssembler::CallReceiver_f687(
             this as *mut CallOrConstructBuiltinsAssembler,
             builtin::Call_ReceiverIsNotNullOrUndefined,
             argc,
             slot,
-            optional_TNode_JSAny::new(nullopt),
+            __Cr_optional_15d95::<TNode<JSAny>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CallTrampoline_BaselineDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: CallTrampoline_BaselineDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -453,7 +450,7 @@ impl Call_ReceiverIsAny_Baseline_CompactAssembler {
         CallOrConstructBuiltinsAssembler::CallReceiver_a848(
             this as *mut CallOrConstructBuiltinsAssembler,
             builtin::Call_ReceiverIsAny,
-            optional_TNode_JSAny::new(nullopt),
+            __Cr_optional_15d95::<TNode<JSAny>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
     }
 
@@ -499,31 +496,23 @@ impl Call_ReceiverIsAny_BaselineAssembler {
     }
 
     pub unsafe fn GenerateCall_ReceiverIsAny_BaselineImpl(this: *mut Self) {
-        let argc = Self::UncheckedParameter_Int32T(this, CallTrampoline_BaselineDescriptor::kActualArgumentsCount);
-        let slot = Self::UncheckedParameter_UintPtrT(this, CallTrampoline_BaselineDescriptor::kSlot);
+        let argc = Self::UncheckedParameter::<Int32T>(this, CallTrampoline_BaselineDescriptor::kActualArgumentsCount);
+        let slot = Self::UncheckedParameter::<UintPtrT>(this, CallTrampoline_BaselineDescriptor::kSlot);
         CallOrConstructBuiltinsAssembler::CallReceiver_f687(
             this as *mut CallOrConstructBuiltinsAssembler,
             builtin::Call_ReceiverIsAny,
             argc,
             slot,
-            optional_TNode_JSAny::new(nullopt),
+            __Cr_optional_15d95::<TNode<JSAny>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CallTrampoline_BaselineDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: CallTrampoline_BaselineDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -578,7 +567,8 @@ impl Call_ReceiverIsNullOrUndefined_WithFeedbackAssembler {
             CallTrampoline_WithFeedbackDescriptor::kFunction,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_de6a0.p() }),
         );
-        let argc = Self::UncheckedParameter_Int32T(this, CallTrampoline_WithFeedbackDescriptor::kActualArgumentsCount);
+        let argc =
+            Self::UncheckedParameter::<Int32T>(this, CallTrampoline_WithFeedbackDescriptor::kActualArgumentsCount);
         let context = Self::Parameter_Context(
             this,
             CallTrampoline_WithFeedbackDescriptor::kContext,
@@ -589,28 +579,28 @@ impl Call_ReceiverIsNullOrUndefined_WithFeedbackAssembler {
             CallTrampoline_WithFeedbackDescriptor::kFeedbackVector,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_96aed.p() }),
         );
-        let slot = Self::UncheckedParameter_UintPtrT(this, CallTrampoline_WithFeedbackDescriptor::kSlot);
+        let slot = Self::UncheckedParameter::<UintPtrT>(this, CallTrampoline_WithFeedbackDescriptor::kSlot);
         let receiver = Self::Parameter_JSAny(
             this,
             CallTrampoline_WithFeedbackDescriptor::kReceiver,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ebf23.p() }),
         );
         {
-            rt::temp!(t_1, __Cr_function_fn_a1118);
-            __Cr_function_fn_a1118::__Cr_ctor_Lambda_void_Lambda_647_8a4ec(t_1.p(), Call_ReceiverIsNullOrUndefined_WithFeedbackAssembler_GenerateCall_ReceiverIsNullOrUndefined_WithFeedbackImpl_Lambda { receiver });
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<JSAny>>);
+            __Cr_function_7c2b3::<TNode<JSAny>>::__Cr_ctor_Lambda_void_Lambda_647_8a4ec(t_1.p(), Call_ReceiverIsNullOrUndefined_WithFeedbackAssembler_GenerateCall_ReceiverIsNullOrUndefined_WithFeedbackImpl_Lambda { receiver });
             TorqueGeneratedExportedMacrosAssembler::CollectCallFeedback(
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
                 target,
                 t_1.live(),
                 context,
-                TNode_Union_FeedbackVector_Undefined::new_FeedbackVector(feedback_vector),
+                TNode_Union_FeedbackVector_Undefined::new_T::<FeedbackVector>(feedback_vector),
                 slot,
             );
         }
-        CodeAssembler::TailCallBuiltin_TNode_JSAny_TNode_Int32T(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_1481::<JSAny, Int32T>(
             &raw mut (*this).base.base.base_CodeAssembler,
             builtin::Call_ReceiverIsNullOrUndefined,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             target,
             argc,
         );
@@ -621,7 +611,7 @@ impl Call_ReceiverIsNullOrUndefined_WithFeedbackAssembler {
         this: *mut Self,
         index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -630,7 +620,7 @@ impl Call_ReceiverIsNullOrUndefined_WithFeedbackAssembler {
         this: *mut Self,
         index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_FeedbackVector {
+    ) -> TNode<FeedbackVector> {
         CodeAssembler::Parameter_FeedbackVector(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -639,24 +629,16 @@ impl Call_ReceiverIsNullOrUndefined_WithFeedbackAssembler {
         this: *mut Self,
         index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -669,14 +651,14 @@ impl Call_ReceiverIsNullOrUndefined_WithFeedbackAssembler {
 #[derive(Clone, Copy)]
 pub struct Call_ReceiverIsNullOrUndefined_WithFeedbackAssembler_GenerateCall_ReceiverIsNullOrUndefined_WithFeedbackImpl_Lambda
 {
-    pub receiver: TNode_JSAny,
+    pub receiver: TNode<JSAny>,
 }
 
 impl
     Call_ReceiverIsNullOrUndefined_WithFeedbackAssembler_GenerateCall_ReceiverIsNullOrUndefined_WithFeedbackImpl_Lambda
 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_JSAny { (*this).receiver }
+    pub unsafe fn call(this: *const Self) -> TNode<JSAny> { (*this).receiver }
 }
 
 impl Generate {
@@ -723,7 +705,8 @@ impl Call_ReceiverIsNotNullOrUndefined_WithFeedbackAssembler {
             CallTrampoline_WithFeedbackDescriptor::kFunction,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_41472.p() }),
         );
-        let argc = Self::UncheckedParameter_Int32T(this, CallTrampoline_WithFeedbackDescriptor::kActualArgumentsCount);
+        let argc =
+            Self::UncheckedParameter::<Int32T>(this, CallTrampoline_WithFeedbackDescriptor::kActualArgumentsCount);
         let context = Self::Parameter_Context(
             this,
             CallTrampoline_WithFeedbackDescriptor::kContext,
@@ -734,28 +717,28 @@ impl Call_ReceiverIsNotNullOrUndefined_WithFeedbackAssembler {
             CallTrampoline_WithFeedbackDescriptor::kFeedbackVector,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1e0ec.p() }),
         );
-        let slot = Self::UncheckedParameter_UintPtrT(this, CallTrampoline_WithFeedbackDescriptor::kSlot);
+        let slot = Self::UncheckedParameter::<UintPtrT>(this, CallTrampoline_WithFeedbackDescriptor::kSlot);
         let receiver = Self::Parameter_JSAny(
             this,
             CallTrampoline_WithFeedbackDescriptor::kReceiver,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8f4ec.p() }),
         );
         {
-            rt::temp!(t_1, __Cr_function_fn_a1118);
-            __Cr_function_fn_a1118::__Cr_ctor_Lambda_void_Lambda_647_7efee(t_1.p(), Call_ReceiverIsNotNullOrUndefined_WithFeedbackAssembler_GenerateCall_ReceiverIsNotNullOrUndefined_WithFeedbackImpl_Lambda { receiver });
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<JSAny>>);
+            __Cr_function_7c2b3::<TNode<JSAny>>::__Cr_ctor_Lambda_void_Lambda_647_7efee(t_1.p(), Call_ReceiverIsNotNullOrUndefined_WithFeedbackAssembler_GenerateCall_ReceiverIsNotNullOrUndefined_WithFeedbackImpl_Lambda { receiver });
             TorqueGeneratedExportedMacrosAssembler::CollectCallFeedback(
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
                 target,
                 t_1.live(),
                 context,
-                TNode_Union_FeedbackVector_Undefined::new_FeedbackVector(feedback_vector),
+                TNode_Union_FeedbackVector_Undefined::new_T::<FeedbackVector>(feedback_vector),
                 slot,
             );
         }
-        CodeAssembler::TailCallBuiltin_TNode_JSAny_TNode_Int32T(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_1481::<JSAny, Int32T>(
             &raw mut (*this).base.base.base_CodeAssembler,
             builtin::Call_ReceiverIsNotNullOrUndefined,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             target,
             argc,
         );
@@ -766,7 +749,7 @@ impl Call_ReceiverIsNotNullOrUndefined_WithFeedbackAssembler {
         this: *mut Self,
         index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -775,7 +758,7 @@ impl Call_ReceiverIsNotNullOrUndefined_WithFeedbackAssembler {
         this: *mut Self,
         index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_FeedbackVector {
+    ) -> TNode<FeedbackVector> {
         CodeAssembler::Parameter_FeedbackVector(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -784,24 +767,16 @@ impl Call_ReceiverIsNotNullOrUndefined_WithFeedbackAssembler {
         this: *mut Self,
         index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -814,12 +789,12 @@ impl Call_ReceiverIsNotNullOrUndefined_WithFeedbackAssembler {
 #[derive(Clone, Copy)]
 pub struct Call_ReceiverIsNotNullOrUndefined_WithFeedbackAssembler_GenerateCall_ReceiverIsNotNullOrUndefined_WithFeedbackImpl_Lambda
 {
-    pub receiver: TNode_JSAny,
+    pub receiver: TNode<JSAny>,
 }
 
 impl Call_ReceiverIsNotNullOrUndefined_WithFeedbackAssembler_GenerateCall_ReceiverIsNotNullOrUndefined_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_JSAny { (*this).receiver }
+    pub unsafe fn call(this: *const Self) -> TNode<JSAny> { (*this).receiver }
 }
 
 impl Generate {
@@ -863,7 +838,8 @@ impl Call_ReceiverIsAny_WithFeedbackAssembler {
             CallTrampoline_WithFeedbackDescriptor::kFunction,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_27275.p() }),
         );
-        let argc = Self::UncheckedParameter_Int32T(this, CallTrampoline_WithFeedbackDescriptor::kActualArgumentsCount);
+        let argc =
+            Self::UncheckedParameter::<Int32T>(this, CallTrampoline_WithFeedbackDescriptor::kActualArgumentsCount);
         let context = Self::Parameter_Context(
             this,
             CallTrampoline_WithFeedbackDescriptor::kContext,
@@ -874,15 +850,15 @@ impl Call_ReceiverIsAny_WithFeedbackAssembler {
             CallTrampoline_WithFeedbackDescriptor::kFeedbackVector,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b0f01.p() }),
         );
-        let slot = Self::UncheckedParameter_UintPtrT(this, CallTrampoline_WithFeedbackDescriptor::kSlot);
+        let slot = Self::UncheckedParameter::<UintPtrT>(this, CallTrampoline_WithFeedbackDescriptor::kSlot);
         let receiver = Self::Parameter_JSAny(
             this,
             CallTrampoline_WithFeedbackDescriptor::kReceiver,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5223a.p() }),
         );
         {
-            rt::temp!(t_1, __Cr_function_fn_a1118);
-            __Cr_function_fn_a1118::__Cr_ctor_Lambda_void_Lambda_647_27cb6(
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<JSAny>>);
+            __Cr_function_7c2b3::<TNode<JSAny>>::__Cr_ctor_Lambda_void_Lambda_647_27cb6(
                 t_1.p(),
                 Call_ReceiverIsAny_WithFeedbackAssembler_GenerateCall_ReceiverIsAny_WithFeedbackImpl_Lambda {
                     receiver,
@@ -893,14 +869,14 @@ impl Call_ReceiverIsAny_WithFeedbackAssembler {
                 target,
                 t_1.live(),
                 context,
-                TNode_Union_FeedbackVector_Undefined::new_FeedbackVector(feedback_vector),
+                TNode_Union_FeedbackVector_Undefined::new_T::<FeedbackVector>(feedback_vector),
                 slot,
             );
         }
-        CodeAssembler::TailCallBuiltin_TNode_JSAny_TNode_Int32T(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_1481::<JSAny, Int32T>(
             &raw mut (*this).base.base.base_CodeAssembler,
             builtin::Call_ReceiverIsAny,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             target,
             argc,
         );
@@ -911,7 +887,7 @@ impl Call_ReceiverIsAny_WithFeedbackAssembler {
         this: *mut Self,
         index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -920,7 +896,7 @@ impl Call_ReceiverIsAny_WithFeedbackAssembler {
         this: *mut Self,
         index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_FeedbackVector {
+    ) -> TNode<FeedbackVector> {
         CodeAssembler::Parameter_FeedbackVector(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -929,24 +905,16 @@ impl Call_ReceiverIsAny_WithFeedbackAssembler {
         this: *mut Self,
         index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: CallTrampoline_WithFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -958,21 +926,21 @@ impl Call_ReceiverIsAny_WithFeedbackAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Call_ReceiverIsAny_WithFeedbackAssembler_GenerateCall_ReceiverIsAny_WithFeedbackImpl_Lambda {
-    pub receiver: TNode_JSAny,
+    pub receiver: TNode<JSAny>,
 }
 
 impl Call_ReceiverIsAny_WithFeedbackAssembler_GenerateCall_ReceiverIsAny_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_JSAny { (*this).receiver }
+    pub unsafe fn call(this: *const Self) -> TNode<JSAny> { (*this).receiver }
 }
 
 impl CallOrConstructBuiltinsAssembler {
     pub unsafe fn CallOrConstructWithArrayLike(
         this: *mut Self,
-        target: TNode_JSAny,
-        mut new_target: optional_TNode_Object,
-        arguments_list: TNode_Object,
-        context: TNode_Context,
+        target: TNode<JSAny>,
+        mut new_target: __Cr_optional_15d95<TNode<Object>>,
+        arguments_list: TNode<Object>,
+        context: TNode<Context>,
     ) {
         rt::local!(if_done, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_done, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -998,7 +966,7 @@ impl CallOrConstructBuiltinsAssembler {
         CodeAssemblerLabel::ctor(if_runtime, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_runtime = rt::guard(if_runtime);
         // Perform appropriate checks on {target} (and {new_target} first).
-        if !new_target.to_bool() {
+        if !new_target.__Cr_to_bool_const_b2e93() {
             // Check that {target} is Callable.
             rt::local!(if_target_callable, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
@@ -1016,18 +984,18 @@ impl CallOrConstructBuiltinsAssembler {
             let _if_target_not_callable = rt::guard(if_target_not_callable);
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_JSAny(target),
+                    TNode::<MaybeObject>::new_T::<JSAny>(target),
                 )),
                 if_target_not_callable,
                 goto_hint::kNone,
             );
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsCallable(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsCallable(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_JSAny(
+                    CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                         &raw mut (*this).base.base_CodeAssembler,
                         target,
                         rt::EMPTY.as_ptr(),
@@ -1038,17 +1006,17 @@ impl CallOrConstructBuiltinsAssembler {
                 branch_hint::kNone,
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_target_not_callable);
-            CodeAssembler::CallRuntime_Object_9fb2(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<JSAny, InternalizedString, Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 Runtime::kThrowTargetNonFunction,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 target,
-                CodeAssembler::HeapConstantNoHole_InternalizedString(
+                CodeAssembler::HeapConstantNoHole::<InternalizedString>(
                     &raw mut (*this).base.base_CodeAssembler,
-                    FactoryBase_Factory::Function_prototype_apply_string(Isolate::factory(CodeAssembler::isolate(
-                        &raw const (*this).base.base_CodeAssembler,
-                    ))
-                        as *mut FactoryBase_Factory),
+                    FactoryBase::<Factory>::internal_Function_prototype_apply_string_750fe(Isolate::factory(
+                        CodeAssembler::isolate(&raw const (*this).base.base_CodeAssembler),
+                    )
+                        as *mut FactoryBase<Factory>),
                 ),
             );
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
@@ -1071,18 +1039,18 @@ impl CallOrConstructBuiltinsAssembler {
             let _if_target_not_constructor = rt::guard(if_target_not_constructor);
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_JSAny(target),
+                    TNode::<MaybeObject>::new_T::<JSAny>(target),
                 )),
                 if_target_not_constructor,
                 goto_hint::kNone,
             );
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsConstructor(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsConstructor(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_JSAny(
+                    CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                         &raw mut (*this).base.base_CodeAssembler,
                         target,
                         rt::EMPTY.as_ptr(),
@@ -1093,10 +1061,10 @@ impl CallOrConstructBuiltinsAssembler {
                 branch_hint::kNone,
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_target_not_constructor);
-            CodeAssembler::CallRuntime_Object_TNode_JSAny(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<JSAny, Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 Runtime::kThrowNotConstructor,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 target,
             );
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
@@ -1118,51 +1086,51 @@ impl CallOrConstructBuiltinsAssembler {
             let _if_new_target_not_constructor = rt::guard(if_new_target_not_constructor);
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(*optional_TNode_Object::op_deref(&raw mut new_target)),
+                    TNode::<MaybeObject>::new_T::<Object>(*__Cr_optional_15d95::<TNode<Object>>::__Cr_op_deref_67575(
+                        &raw mut new_target,
+                    )),
                 )),
                 if_new_target_not_constructor,
                 goto_hint::kNone,
             );
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsConstructor(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsConstructor(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                        &mut CodeAssembler::Cast_Object(
-                            &raw mut (*this).base.base_CodeAssembler,
-                            *optional_TNode_Object::op_deref(&raw mut new_target),
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        &raw mut (*this).base.base_CodeAssembler,
+                        *__Cr_optional_15d95::<TNode<Object>>::__Cr_op_deref_67575(&raw mut new_target),
+                        rt::EMPTY.as_ptr(),
+                    )),
                 )),
                 if_new_target_constructor,
                 if_new_target_not_constructor,
                 branch_hint::kNone,
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_new_target_not_constructor);
-            CodeAssembler::CallRuntime_Object_TNode_Object(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 Runtime::kThrowNotConstructor,
-                TNode_Object::new_Context(context),
-                *optional_TNode_Object::op_deref(&raw mut new_target),
+                TNode::<Object>::new_T::<Context>(context),
+                *__Cr_optional_15d95::<TNode<Object>>::__Cr_op_deref_67575(&raw mut new_target),
             );
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_new_target_constructor);
         }
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(arguments_list),
+                TNode::<MaybeObject>::new_T::<Object>(arguments_list),
             )),
             if_runtime,
             goto_hint::kNone,
         );
         let arguments_list_map = CodeStubAssembler::LoadMap(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 arguments_list,
                 rt::EMPTY.as_ptr(),
@@ -1171,42 +1139,42 @@ impl CallOrConstructBuiltinsAssembler {
         let native_context = CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, context);
         // Check if {arguments_list} is an (unmodified) arguments object.
         let sloppy_arguments_map =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Map_Map(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                    TNode_Context::new_NativeContext(native_context),
+                    TNode::<Context>::new_T::<NativeContext>(native_context),
                     Context::SLOPPY_ARGUMENTS_MAP_INDEX as i32,
                 ),
                 rt::EMPTY.as_ptr(),
             ));
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Map(arguments_list_map),
-                TNode_0ae0::new_Map(sloppy_arguments_map),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Map>(arguments_list_map),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Map>(sloppy_arguments_map),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ff726.p() }),
             )),
             if_arguments,
             goto_hint::kNone,
         );
         let strict_arguments_map =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Map_Map(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                    TNode_Context::new_NativeContext(native_context),
+                    TNode::<Context>::new_T::<NativeContext>(native_context),
                     Context::STRICT_ARGUMENTS_MAP_INDEX as i32,
                 ),
                 rt::EMPTY.as_ptr(),
             ));
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Map(arguments_list_map),
-                TNode_0ae0::new_Map(strict_arguments_map),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Map>(arguments_list_map),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Map>(strict_arguments_map),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_76c74.p() }),
             )),
             if_arguments,
@@ -1215,7 +1183,7 @@ impl CallOrConstructBuiltinsAssembler {
         // Check if {arguments_list} is a fast JSArray.
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSArrayMap(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSArrayMap(
                 this as *mut CodeStubAssembler,
                 arguments_list_map,
             )),
@@ -1223,17 +1191,23 @@ impl CallOrConstructBuiltinsAssembler {
             if_runtime,
             branch_hint::kNone,
         );
-        rt::local!(var_elements, TypedCodeAssemblerVariable_FixedArrayBase);
-        TypedCodeAssemblerVariable_FixedArrayBase::ctor(var_elements, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_elements, TypedCodeAssemblerVariable<FixedArrayBase>);
+        TypedCodeAssemblerVariable::<FixedArrayBase>::ctor::<{ PhiMachineRepresentationOf_FixedArrayBase }>(
+            var_elements,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_elements = rt::guard(var_elements);
-        rt::local!(var_length, TypedCodeAssemblerVariable_Uint32T);
-        TypedCodeAssemblerVariable_Uint32T::ctor(var_length, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_length, TypedCodeAssemblerVariable<Uint32T>);
+        TypedCodeAssemblerVariable::<Uint32T>::ctor::<{ PhiMachineRepresentationOf }>(
+            var_length,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_length = rt::guard(var_length);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_array);
         let kind = CodeStubAssembler::LoadMapElementsKind(this as *mut CodeStubAssembler, arguments_list_map);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsElementsKindGreaterThan(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsElementsKindGreaterThan(
                 this as *mut CodeStubAssembler,
                 kind,
                 LAST_ANY_NONEXTENSIBLE_ELEMENTS_KIND,
@@ -1241,24 +1215,23 @@ impl CallOrConstructBuiltinsAssembler {
             if_runtime,
             goto_hint::kNone,
         );
-        let js_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSObject_JSObject(&mut CodeAssembler::Cast_Object(
-                &raw mut (*this).base.base_CodeAssembler,
-                arguments_list,
-                rt::EMPTY.as_ptr(),
-            ));
+        let js_object = CodeAssembler_CheckedNode_Object_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
+            &raw mut (*this).base.base_CodeAssembler,
+            arguments_list,
+            rt::EMPTY.as_ptr(),
+        ));
         // Try to extract the elements from a JSArray object.
-        TypedCodeAssemblerVariable_FixedArrayBase::op_assign(
+        TypedCodeAssemblerVariable::<FixedArrayBase>::op_assign(
             var_elements,
             CodeStubAssembler::LoadElements(this as *mut CodeStubAssembler, js_object),
         );
-        TypedCodeAssemblerVariable_Uint32T::op_assign(
+        TypedCodeAssemblerVariable::<Uint32T>::op_assign(
             var_length,
             CodeAssembler::Unsigned_TNode_Word32T(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(CodeStubAssembler::LoadAndUntagToWord32ObjectField(
+                TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::LoadAndUntagToWord32ObjectField(
                     this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_JSObject(js_object),
+                    TNode::<HeapObject>::new_T::<JSObject>(js_object),
                     offset_of!(JSArray, length_) as i32,
                 )),
             ),
@@ -1266,7 +1239,7 @@ impl CallOrConstructBuiltinsAssembler {
         // Holey arrays and double backing stores need special treatment.
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_Int32T(CodeAssembler::Word32And_TNode_Int32T(
+            TNode::<IntegralT>::new_T::<Int32T>(CodeAssembler::Word32And_TNode_Int32T(
                 &raw mut (*this).base.base_CodeAssembler,
                 kind,
                 CodeAssembler::Int32Constant(&raw mut (*this).base.base_CodeAssembler, 1),
@@ -1280,7 +1253,7 @@ impl CallOrConstructBuiltinsAssembler {
         // protector is intact and our prototype is the Array.prototype actually.
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsPrototypeInitialArrayPrototype(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsPrototypeInitialArrayPrototype(
                 this as *mut CodeStubAssembler,
                 context,
                 arguments_list_map,
@@ -1290,7 +1263,7 @@ impl CallOrConstructBuiltinsAssembler {
         );
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsNoElementsProtectorCellInvalid(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsNoElementsProtectorCellInvalid(
                 this as *mut CodeStubAssembler,
             )),
             if_runtime,
@@ -1299,7 +1272,7 @@ impl CallOrConstructBuiltinsAssembler {
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_arguments);
         let js_arguments = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArgumentsObject_JSArgumentsObject(
-            &mut CodeAssembler::Cast_Object(
+            &mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 arguments_list,
                 rt::EMPTY.as_ptr(),
@@ -1310,28 +1283,31 @@ impl CallOrConstructBuiltinsAssembler {
             CodeStubAssembler::LoadJSArgumentsObjectLength(this as *mut CodeStubAssembler, context, js_arguments);
         let elements = CodeStubAssembler::LoadElements(
             this as *mut CodeStubAssembler,
-            TNode_JSObject::new_JSArgumentsObject(js_arguments),
+            TNode::<JSObject>::new_T::<JSArgumentsObject>(js_arguments),
         );
         let elements_length = CodeStubAssembler::LoadFixedArrayBaseLength(this as *mut CodeStubAssembler, elements);
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(length),
-                TNode_0ae0::new_Smi(CodeStubAssembler::SmiTag(this as *mut CodeStubAssembler, elements_length)),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(length),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Smi>(CodeStubAssembler::SmiTag(
+                    this as *mut CodeStubAssembler,
+                    elements_length,
+                )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_94108.p() }),
             )),
             if_runtime,
             goto_hint::kNone,
         );
-        TypedCodeAssemblerVariable_FixedArrayBase::op_assign(var_elements, elements);
-        TypedCodeAssemblerVariable_Uint32T::op_assign(
+        TypedCodeAssemblerVariable::<FixedArrayBase>::op_assign(var_elements, elements);
+        TypedCodeAssemblerVariable::<Uint32T>::op_assign(
             var_length,
             CodeAssembler::Unsigned_TNode_Word32T(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+                TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         length,
                         rt::EMPTY.as_ptr(),
@@ -1342,26 +1318,24 @@ impl CallOrConstructBuiltinsAssembler {
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, if_done);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_runtime);
         // Ask the runtime to create the list (actually a FixedArray).
-        TypedCodeAssemblerVariable_FixedArrayBase::op_assign(
+        TypedCodeAssemblerVariable::<FixedArrayBase>::op_assign(
             var_elements,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArrayBase_FixedArrayBase(
-                &mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArrayBase(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base_CodeAssembler,
+                CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
-                    CodeAssembler::CallRuntime_Object_TNode_Object(
-                        &raw mut (*this).base.base_CodeAssembler,
-                        Runtime::kCreateListFromArrayLike,
-                        TNode_Object::new_Context(context),
-                        arguments_list,
-                    ),
-                    rt::EMPTY.as_ptr(),
+                    Runtime::kCreateListFromArrayLike,
+                    TNode::<Object>::new_T::<Context>(context),
+                    arguments_list,
                 ),
-            ),
+                rt::EMPTY.as_ptr(),
+            )),
         );
-        TypedCodeAssemblerVariable_Uint32T::op_assign(
+        TypedCodeAssemblerVariable::<Uint32T>::op_assign(
             var_length,
             CodeStubAssembler::LoadFixedArrayBaseLengthAsUint32(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable_FixedArrayBase::value(var_elements),
+                TypedCodeAssemblerVariable::<FixedArrayBase>::value(var_elements),
             ),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, if_done);
@@ -1383,7 +1357,7 @@ impl CallOrConstructBuiltinsAssembler {
             let _if_double = rt::guard(if_double);
             let args_count =
                 CodeAssembler::Int32Constant(&raw mut (*this).base.base_CodeAssembler, JSParameterCount(0));
-            let length = TypedCodeAssemblerVariable_Uint32T::value(var_length);
+            let length = TypedCodeAssemblerVariable::<Uint32T>::value(var_length);
             {
                 rt::local!(normalize_done, CodeAssemblerLabel);
                 CodeAssemblerLabel::ctor(
@@ -1394,10 +1368,10 @@ impl CallOrConstructBuiltinsAssembler {
                 let _normalize_done = rt::guard(normalize_done);
                 CodeAssembler::GotoIfNot(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                         &raw mut (*this).base.base_CodeAssembler,
-                        TNode_Word32T::new_Uint32T(length),
-                        TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                        TNode::<Word32T>::new_T::<Uint32T>(length),
+                        TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                             &raw mut (*this).base.base_CodeAssembler,
                             0,
                         )),
@@ -1408,44 +1382,55 @@ impl CallOrConstructBuiltinsAssembler {
                 // Make sure we don't accidentally pass along the
                 // empty_fixed_double_array since the tailed-called stubs cannot handle
                 // the normalization yet.
-                TypedCodeAssemblerVariable_FixedArrayBase::op_assign(
+                TypedCodeAssemblerVariable::<FixedArrayBase>::op_assign(
                     var_elements,
-                    TNode_FixedArrayBase::new_ReadOnly_FixedArray(CodeStubAssembler::EmptyFixedArrayConstant(
+                    TNode::<FixedArrayBase>::new_T::<ReadOnly<FixedArray>>(CodeStubAssembler::EmptyFixedArrayConstant(
                         this as *mut CodeStubAssembler,
                     )),
                 );
                 CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, normalize_done);
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, normalize_done);
             }
-            let elements = TypedCodeAssemblerVariable_FixedArrayBase::value(var_elements);
+            let elements = TypedCodeAssemblerVariable::<FixedArrayBase>::value(var_elements);
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsFixedDoubleArray(
+                TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsFixedDoubleArray(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                    TNode_HeapObject::new_FixedArrayBase(elements),
+                    TNode::<HeapObject>::new_T::<FixedArrayBase>(elements),
                 )),
                 if_double,
                 if_not_double,
                 branch_hint::kNone,
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_not_double);
-            if !new_target.to_bool() {
-                CodeAssembler::TailCallBuiltin_TNode_JSAny_eacf(
+            if !new_target.__Cr_to_bool_const_b2e93() {
+                CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<
+                    JSAny,
+                    Int32T,
+                    Uint32T,
+                    FixedArrayBase,
+                >(
                     &raw mut (*this).base.base_CodeAssembler,
                     builtin::CallVarargs,
-                    TNode_Object::new_Context(context),
+                    TNode::<Object>::new_T::<Context>(context),
                     target,
                     args_count,
                     length,
                     elements,
                 );
             } else {
-                CodeAssembler::TailCallBuiltin_TNode_JSAny_b998(
+                CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_T_1481::<
+                    JSAny,
+                    Object,
+                    Int32T,
+                    Uint32T,
+                    FixedArrayBase,
+                >(
                     &raw mut (*this).base.base_CodeAssembler,
                     builtin::ConstructVarargs,
-                    TNode_Object::new_Context(context),
+                    TNode::<Object>::new_T::<Context>(context),
                     target,
-                    *optional_TNode_Object::op_deref(&raw mut new_target),
+                    *__Cr_optional_15d95::<TNode<Object>>::__Cr_op_deref_67575(&raw mut new_target),
                     args_count,
                     length,
                     elements,
@@ -1458,13 +1443,13 @@ impl CallOrConstructBuiltinsAssembler {
                 this,
                 target,
                 new_target,
-                CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedDoubleArray_FixedDoubleArray(
-                    &mut CodeAssembler::Cast_FixedArrayBase(
-                        &raw mut (*this).base.base_CodeAssembler,
-                        elements,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedDoubleArray(&mut CodeAssembler::Cast_T::<
+                    FixedArrayBase,
+                >(
+                    &raw mut (*this).base.base_CodeAssembler,
+                    elements,
+                    rt::EMPTY.as_ptr(),
+                )),
                 length,
                 args_count,
                 context,
@@ -1478,54 +1463,60 @@ impl CallOrConstructBuiltinsAssembler {
     // on whether {new_target} was passed.
     pub unsafe fn CallOrConstructDoubleVarargs(
         this: *mut Self,
-        target: TNode_JSAny,
-        mut new_target: optional_TNode_Object,
-        elements: TNode_FixedDoubleArray,
-        length: TNode_Uint32T,
-        args_count: TNode_Int32T,
-        context: TNode_Context,
-        kind: TNode_Int32T,
+        target: TNode<JSAny>,
+        mut new_target: __Cr_optional_15d95<TNode<Object>>,
+        elements: TNode<FixedDoubleArray>,
+        length: TNode<Uint32T>,
+        args_count: TNode<Int32T>,
+        context: TNode<Context>,
+        kind: TNode<Int32T>,
     ) {
-        let new_kind: ElementsKind = PACKED_ELEMENTS;
-        let barrier_mode: WriteBarrierMode = UPDATE_WRITE_BARRIER;
+        let new_kind = PACKED_ELEMENTS;
+        let barrier_mode = UPDATE_WRITE_BARRIER;
         let intptr_length = CodeAssembler::ChangeInt32ToIntPtr(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Word32T::new_Uint32T(length),
+            TNode::<Word32T>::new_T::<Uint32T>(length),
         );
         // Allocate a new FixedArray of Objects.
-        let new_elements = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray_FixedArray(
-            &mut CodeAssembler::Cast_FixedArrayBase(
+        let new_elements = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(
+            &mut CodeAssembler::Cast_T::<FixedArrayBase>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeStubAssembler::AllocateFixedArray_IntPtrT(
                     this as *mut CodeStubAssembler,
                     new_kind,
                     intptr_length,
-                    Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
-                    optional_TNode_Map::new(nullopt),
+                    Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                    __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                 ),
                 rt::EMPTY.as_ptr(),
             ),
         );
         // CopyFixedArrayElements does not distinguish between holey and packed for
         // its first argument, so we don't need to dispatch on {kind} here.
-        CodeStubAssembler::internal_CopyFixedArrayElements_IntPtrT_ElementsKind_TNode_FixedArrayBase_ElementsKind__66291(this as *mut CodeStubAssembler, PACKED_DOUBLE_ELEMENTS, TNode_FixedArrayBase::new_FixedDoubleArray(elements), new_kind, TNode_FixedArrayBase::new_FixedArray(new_elements), intptr_length, intptr_length, barrier_mode);
-        if !new_target.to_bool() {
-            CodeAssembler::TailCallBuiltin_TNode_JSAny_9466(
+        CodeStubAssembler::internal_CopyFixedArrayElements_IntPtrT_ElementsKind_TNode_FixedArrayBase_ElementsKind__66291(this as *mut CodeStubAssembler, PACKED_DOUBLE_ELEMENTS, TNode::<FixedArrayBase>::new_T::<FixedDoubleArray>(elements), new_kind, TNode::<FixedArrayBase>::new_T::<FixedArray>(new_elements), intptr_length, intptr_length, barrier_mode);
+        if !new_target.__Cr_to_bool_const_b2e93() {
+            CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<JSAny, Int32T, Uint32T, FixedArray>(
                 &raw mut (*this).base.base_CodeAssembler,
                 builtin::CallVarargs,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 target,
                 args_count,
                 length,
                 new_elements,
             );
         } else {
-            CodeAssembler::TailCallBuiltin_TNode_JSAny_2492(
+            CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_T_1481::<
+                JSAny,
+                Object,
+                Int32T,
+                Uint32T,
+                FixedArray,
+            >(
                 &raw mut (*this).base.base_CodeAssembler,
                 builtin::ConstructVarargs,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 target,
-                *optional_TNode_Object::op_deref(&raw mut new_target),
+                *__Cr_optional_15d95::<TNode<Object>>::__Cr_op_deref_67575(&raw mut new_target),
                 args_count,
                 length,
                 new_elements,
@@ -1535,11 +1526,11 @@ impl CallOrConstructBuiltinsAssembler {
 
     pub unsafe fn CallOrConstructWithSpread(
         this: *mut Self,
-        target: TNode_JSAny,
-        mut new_target: optional_TNode_Object,
-        maybe_spread: TNode_JSAny,
-        args_count: TNode_Int32T,
-        context: TNode_Context,
+        target: TNode<JSAny>,
+        mut new_target: __Cr_optional_15d95<TNode<Object>>,
+        maybe_spread: TNode<JSAny>,
+        args_count: TNode<Int32T>,
+        context: TNode<Context>,
     ) {
         rt::local!(if_smiorobject, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
@@ -1554,20 +1545,29 @@ impl CallOrConstructBuiltinsAssembler {
         rt::local!(if_generic, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_generic, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_generic = rt::guard(if_generic);
-        rt::local!(var_js_array, TypedCodeAssemblerVariable_JSArray);
-        TypedCodeAssemblerVariable_JSArray::ctor(var_js_array, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_js_array, TypedCodeAssemblerVariable<JSArray>);
+        TypedCodeAssemblerVariable::<JSArray>::ctor::<{ PhiMachineRepresentationOf_JSArray }>(
+            var_js_array,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_js_array = rt::guard(var_js_array);
-        rt::local!(var_elements, TypedCodeAssemblerVariable_FixedArrayBase);
-        TypedCodeAssemblerVariable_FixedArrayBase::ctor(var_elements, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_elements, TypedCodeAssemblerVariable<FixedArrayBase>);
+        TypedCodeAssemblerVariable::<FixedArrayBase>::ctor::<{ PhiMachineRepresentationOf_FixedArrayBase }>(
+            var_elements,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_elements = rt::guard(var_elements);
-        rt::local!(var_elements_kind, TypedCodeAssemblerVariable_Int32T);
-        TypedCodeAssemblerVariable_Int32T::ctor(var_elements_kind, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_elements_kind, TypedCodeAssemblerVariable<Int32T>);
+        TypedCodeAssemblerVariable::<Int32T>::ctor::<{ PhiMachineRepresentationOf }>(
+            var_elements_kind,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_elements_kind = rt::guard(var_elements_kind);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_JSAny(maybe_spread),
+                TNode::<MaybeObject>::new_T::<JSAny>(maybe_spread),
             )),
             if_generic,
             goto_hint::kNone,
@@ -1581,33 +1581,36 @@ impl CallOrConstructBuiltinsAssembler {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _check_next = rt::guard(check_next);
-            let spread =
-                CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi_JSAnyNotSmi(&mut CodeAssembler::Cast_JSAny(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    maybe_spread,
-                    rt::EMPTY.as_ptr(),
-                ));
+            let spread = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
+                &raw mut (*this).base.base_CodeAssembler,
+                maybe_spread,
+                rt::EMPTY.as_ptr(),
+            ));
             // TODO(ishell): unify checking code with CastFastJSArray() or
             // Cast<FastJSArrayForReadWithNoCustomIteration>() Torque macros.
-            let spread_map =
-                CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, TNode_HeapObject::new_JSAnyNotSmi(spread));
+            let spread_map = CodeStubAssembler::LoadMap(
+                this as *mut CodeStubAssembler,
+                TNode::<HeapObject>::new_T::<JSAnyNotSmi>(spread),
+            );
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSArrayMap(this as *mut CodeStubAssembler, spread_map)),
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSArrayMap(
+                    this as *mut CodeStubAssembler,
+                    spread_map,
+                )),
                 check_next,
                 goto_hint::kNone,
             );
-            let spread_array = CodeAssembler_CheckedNode_JSAnyNotSmi_1::to_TNode_JSArray_JSArray(
-                &mut CodeAssembler::Cast_JSAnyNotSmi(
+            let spread_array =
+                CodeAssembler_CheckedNode_JSAnyNotSmi_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<JSAnyNotSmi>(
                     &raw mut (*this).base.base_CodeAssembler,
                     spread,
                     rt::EMPTY.as_ptr(),
-                ),
-            );
+                ));
             // Check that we have the original Array.prototype.
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsPrototypeInitialArrayPrototype(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsPrototypeInitialArrayPrototype(
                     this as *mut CodeStubAssembler,
                     context,
                     spread_map,
@@ -1618,7 +1621,7 @@ impl CallOrConstructBuiltinsAssembler {
             // Check that there are no elements on the Array.prototype chain.
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsNoElementsProtectorCellInvalid(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsNoElementsProtectorCellInvalid(
                     this as *mut CodeStubAssembler,
                 )),
                 if_generic,
@@ -1629,14 +1632,14 @@ impl CallOrConstructBuiltinsAssembler {
             let protector_cell = CodeStubAssembler::ArrayIteratorProtectorConstant(this as *mut CodeStubAssembler);
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                     this as *mut CodeStubAssembler,
-                    TNode_0ae0::new_Object(CodeStubAssembler::LoadObjectField(
+                    TNode::<Union_Smi_Object_aab6>::new_T::<Object>(CodeStubAssembler::LoadObjectField(
                         this as *mut CodeStubAssembler,
-                        TNode_HeapObject::new_PropertyCell(protector_cell),
+                        TNode::<HeapObject>::new_T::<PropertyCell>(protector_cell),
                         offset_of!(PropertyCell, value_) as i32,
                     )),
-                    TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(
+                    TNode::<Union_Smi_Object_aab6>::new_T::<Smi>(CodeAssembler::SmiConstant(
                         &raw mut (*this).base.base_CodeAssembler,
                         Protectors::kProtectorInvalid,
                     )),
@@ -1647,19 +1650,19 @@ impl CallOrConstructBuiltinsAssembler {
             );
             // The fast-path accesses the {spread} elements directly.
             let spread_kind = CodeStubAssembler::LoadMapElementsKind(this as *mut CodeStubAssembler, spread_map);
-            TypedCodeAssemblerVariable_JSArray::op_assign(var_js_array, spread_array);
-            TypedCodeAssemblerVariable_Int32T::op_assign(var_elements_kind, spread_kind);
-            TypedCodeAssemblerVariable_FixedArrayBase::op_assign(
+            TypedCodeAssemblerVariable::<JSArray>::op_assign(var_js_array, spread_array);
+            TypedCodeAssemblerVariable::<Int32T>::op_assign(var_elements_kind, spread_kind);
+            TypedCodeAssemblerVariable::<FixedArrayBase>::op_assign(
                 var_elements,
                 CodeStubAssembler::LoadElements(
                     this as *mut CodeStubAssembler,
-                    TNode_JSObject::new_JSArray(spread_array),
+                    TNode::<JSObject>::new_T::<JSArray>(spread_array),
                 ),
             );
             // Check elements kind of {spread}.
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsElementsKindLessThanOrEqual(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsElementsKindLessThanOrEqual(
                     this as *mut CodeStubAssembler,
                     spread_kind,
                     HOLEY_ELEMENTS,
@@ -1669,7 +1672,7 @@ impl CallOrConstructBuiltinsAssembler {
             );
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsElementsKindLessThanOrEqual(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsElementsKindLessThanOrEqual(
                     this as *mut CodeStubAssembler,
                     spread_kind,
                     LAST_FAST_ELEMENTS_KIND,
@@ -1679,7 +1682,7 @@ impl CallOrConstructBuiltinsAssembler {
             );
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsElementsKindLessThanOrEqual(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsElementsKindLessThanOrEqual(
                     this as *mut CodeStubAssembler,
                     spread_kind,
                     LAST_ANY_NONEXTENSIBLE_ELEMENTS_KIND,
@@ -1706,12 +1709,11 @@ impl CallOrConstructBuiltinsAssembler {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _check_next_2 = rt::guard(check_next);
-            let spread =
-                CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi_JSAnyNotSmi(&mut CodeAssembler::Cast_JSAny(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    maybe_spread,
-                    rt::EMPTY.as_ptr(),
-                ));
+            let spread = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
+                &raw mut (*this).base.base_CodeAssembler,
+                maybe_spread,
+                rt::EMPTY.as_ptr(),
+            ));
             CodeStubAssembler::BranchIfFastIterableToListInterceptor(
                 this as *mut CodeStubAssembler,
                 spread,
@@ -1719,33 +1721,36 @@ impl CallOrConstructBuiltinsAssembler {
                 check_next,
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_fast);
-            let list = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray_JSArray(&mut CodeAssembler::Cast_Object(
+            let list = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
-                CodeAssembler::CallRuntime_Object_TNode_JSAnyNotSmi(
+                CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<JSAnyNotSmi, Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     Runtime::kIterableToListWithInterceptor,
-                    TNode_Object::new_Context(context),
+                    TNode::<Object>::new_T::<Context>(context),
                     spread,
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-            TypedCodeAssemblerVariable_JSArray::op_assign(var_js_array, list);
-            TypedCodeAssemblerVariable_FixedArrayBase::op_assign(
+            TypedCodeAssemblerVariable::<JSArray>::op_assign(var_js_array, list);
+            TypedCodeAssemblerVariable::<FixedArrayBase>::op_assign(
                 var_elements,
-                CodeStubAssembler::LoadElements(this as *mut CodeStubAssembler, TNode_JSObject::new_JSArray(list)),
+                CodeStubAssembler::LoadElements(
+                    this as *mut CodeStubAssembler,
+                    TNode::<JSObject>::new_T::<JSArray>(list),
+                ),
             );
-            TypedCodeAssemblerVariable_Int32T::op_assign(
+            TypedCodeAssemblerVariable::<Int32T>::op_assign(
                 var_elements_kind,
                 CodeStubAssembler::LoadElementsKind(
                     this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_JSArray(list),
+                    TNode::<HeapObject>::new_T::<JSArray>(list),
                 ),
             );
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsDoubleElementsKind_TNode_Int32T(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsDoubleElementsKind_TNode_Int32T(
                     this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable_Int32T::value(var_elements_kind),
+                    TypedCodeAssemblerVariable::<Int32T>::value(var_elements_kind),
                 )),
                 if_double,
                 if_smiorobject,
@@ -1777,65 +1782,71 @@ impl CallOrConstructBuiltinsAssembler {
                 CodeAssemblerLabel::kDeferred,
             );
             let _throw_spread_error = rt::guard(throw_spread_error);
-            rt::local!(message_id, TypedCodeAssemblerVariable_Smi);
-            TypedCodeAssemblerVariable_Smi::ctor(message_id, &raw mut (*this).base.base_CodeAssembler);
+            rt::local!(message_id, TypedCodeAssemblerVariable<Smi>);
+            TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+                message_id,
+                &raw mut (*this).base.base_CodeAssembler,
+            );
             let _message_id = rt::guard(message_id);
             let spread = maybe_spread;
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsNullOrUndefined(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsNullOrUndefined(
                     this as *mut CodeStubAssembler,
-                    TNode_Object::new_JSAny(spread),
+                    TNode::<Object>::new_T::<JSAny>(spread),
                 )),
                 if_iterator_is_null_or_undefined,
                 goto_hint::kNone,
             );
-            let iterator_fn = TNode_Object::new_JSAny(CodeStubAssembler::GetProperty_TNode_Object(
+            let iterator_fn = TNode::<Object>::new_T::<JSAny>(CodeStubAssembler::GetProperty_TNode_Object(
                 this as *mut CodeStubAssembler,
                 context,
                 spread,
-                TNode_Object::new_ReadOnly_Symbol(CodeStubAssembler::IteratorSymbolConstant(
+                TNode::<Object>::new_T::<ReadOnly<Symbol>>(CodeStubAssembler::IteratorSymbolConstant(
                     this as *mut CodeStubAssembler,
                 )),
             ));
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsCallable(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsCallable(
                     this as *mut CodeStubAssembler,
                     iterator_fn,
                 )),
                 if_iterator_fn_not_callable,
                 goto_hint::kNone,
             );
-            let list = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray_JSArray(&mut CodeAssembler::Cast_Object(
+            let list = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
-                CodeAssembler::CallBuiltin_Object_TNode_JSAny_TNode_Object(
+                CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<JSAny, Object, Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     builtin::IterableToListMayPreserveHoles,
-                    TNode_Object::new_Context(context),
+                    TNode::<Object>::new_T::<Context>(context),
                     spread,
                     iterator_fn,
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-            TypedCodeAssemblerVariable_JSArray::op_assign(var_js_array, list);
-            TypedCodeAssemblerVariable_FixedArrayBase::op_assign(
+            TypedCodeAssemblerVariable::<JSArray>::op_assign(var_js_array, list);
+            TypedCodeAssemblerVariable::<FixedArrayBase>::op_assign(
                 var_elements,
-                CodeStubAssembler::LoadElements(this as *mut CodeStubAssembler, TNode_JSObject::new_JSArray(list)),
+                CodeStubAssembler::LoadElements(
+                    this as *mut CodeStubAssembler,
+                    TNode::<JSObject>::new_T::<JSArray>(list),
+                ),
             );
-            TypedCodeAssemblerVariable_Int32T::op_assign(
+            TypedCodeAssemblerVariable::<Int32T>::op_assign(
                 var_elements_kind,
                 CodeStubAssembler::LoadElementsKind(
                     this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_JSArray(list),
+                    TNode::<HeapObject>::new_T::<JSArray>(list),
                 ),
             );
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeAssembler::Int32LessThan(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Int32LessThan(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_Word32T::new_Int32T(TypedCodeAssemblerVariable_Int32T::value(var_elements_kind)),
-                    TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                    TNode::<Word32T>::new_T::<Int32T>(TypedCodeAssemblerVariable::<Int32T>::value(var_elements_kind)),
+                    TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                         &raw mut (*this).base.base_CodeAssembler,
                         PACKED_DOUBLE_ELEMENTS as i32,
                     )),
@@ -1845,7 +1856,7 @@ impl CallOrConstructBuiltinsAssembler {
                 branch_hint::kNone,
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_iterator_fn_not_callable);
-            TypedCodeAssemblerVariable_Smi::op_assign(
+            TypedCodeAssemblerVariable::<Smi>::op_assign(
                 message_id,
                 CodeAssembler::SmiConstant(
                     &raw mut (*this).base.base_CodeAssembler,
@@ -1854,7 +1865,7 @@ impl CallOrConstructBuiltinsAssembler {
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, throw_spread_error);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_iterator_is_null_or_undefined);
-            TypedCodeAssemblerVariable_Smi::op_assign(
+            TypedCodeAssemblerVariable::<Smi>::op_assign(
                 message_id,
                 CodeAssembler::SmiConstant(
                     &raw mut (*this).base.base_CodeAssembler,
@@ -1863,11 +1874,11 @@ impl CallOrConstructBuiltinsAssembler {
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, throw_spread_error);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, throw_spread_error);
-            CodeAssembler::CallRuntime_Object_TNode_Smi_TNode_JSAny(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<Smi, JSAny, Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 Runtime::kThrowSpreadArgError,
-                TNode_Object::new_Context(context),
-                TypedCodeAssemblerVariable_Smi::value(message_id),
+                TNode::<Object>::new_T::<Context>(context),
+                TypedCodeAssemblerVariable::<Smi>::value(message_id),
                 spread,
             );
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
@@ -1875,27 +1886,33 @@ impl CallOrConstructBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_smiorobject);
         let length = CodeStubAssembler::LoadAndUntagToWord32ObjectField(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_JSArray(TypedCodeAssemblerVariable_JSArray::value(var_js_array)),
+            TNode::<HeapObject>::new_T::<JSArray>(TypedCodeAssemblerVariable::<JSArray>::value(var_js_array)),
             offset_of!(JSArray, length_) as i32,
         );
-        let elements = TypedCodeAssemblerVariable_FixedArrayBase::value(var_elements);
-        if !new_target.to_bool() {
-            CodeAssembler::TailCallBuiltin_TNode_JSAny_a4c0(
+        let elements = TypedCodeAssemblerVariable::<FixedArrayBase>::value(var_elements);
+        if !new_target.__Cr_to_bool_const_b2e93() {
+            CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_1481::<JSAny, Int32T, Int32T, FixedArrayBase>(
                 &raw mut (*this).base.base_CodeAssembler,
                 builtin::CallVarargs,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 target,
                 args_count,
                 length,
                 elements,
             );
         } else {
-            CodeAssembler::TailCallBuiltin_TNode_JSAny_6192(
+            CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_T_1481::<
+                JSAny,
+                Object,
+                Int32T,
+                Int32T,
+                FixedArrayBase,
+            >(
                 &raw mut (*this).base.base_CodeAssembler,
                 builtin::ConstructVarargs,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 target,
-                *optional_TNode_Object::op_deref(&raw mut new_target),
+                *__Cr_optional_15d95::<TNode<Object>>::__Cr_op_deref_67575(&raw mut new_target),
                 args_count,
                 length,
                 elements,
@@ -1904,18 +1921,21 @@ impl CallOrConstructBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_double);
         let length = CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeStubAssembler::LoadAndUntagToWord32ObjectField(
+            TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::LoadAndUntagToWord32ObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_JSArray(TypedCodeAssemblerVariable_JSArray::value(var_js_array)),
+                TNode::<HeapObject>::new_T::<JSArray>(TypedCodeAssemblerVariable::<JSArray>::value(var_js_array)),
                 offset_of!(JSArray, length_) as i32,
             )),
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_Word32T::new_Uint32T(length),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(&raw mut (*this).base.base_CodeAssembler, 0)),
+                TNode::<Word32T>::new_T::<Uint32T>(length),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
+                    &raw mut (*this).base.base_CodeAssembler,
+                    0,
+                )),
             )),
             if_smiorobject,
             goto_hint::kNone,
@@ -1924,38 +1944,38 @@ impl CallOrConstructBuiltinsAssembler {
             this,
             target,
             new_target,
-            CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedDoubleArray_FixedDoubleArray(
-                &mut CodeAssembler::Cast_FixedArrayBase(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    TypedCodeAssemblerVariable_FixedArrayBase::value(var_elements),
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedDoubleArray(&mut CodeAssembler::Cast_T::<
+                FixedArrayBase,
+            >(
+                &raw mut (*this).base.base_CodeAssembler,
+                TypedCodeAssemblerVariable::<FixedArrayBase>::value(var_elements),
+                rt::EMPTY.as_ptr(),
+            )),
             length,
             args_count,
             context,
-            TypedCodeAssemblerVariable_Int32T::value(var_elements_kind),
+            TypedCodeAssemblerVariable::<Int32T>::value(var_elements_kind),
         );
     }
 
-    pub unsafe fn CallReceiver_a848(this: *mut Self, id: Builtin, receiver: optional_TNode_JSAny) {
-        let bitfield = CodeAssembler::UncheckedParameter_Word32T(
+    pub unsafe fn CallReceiver_a848(this: *mut Self, id: Builtin, receiver: __Cr_optional_15d95<TNode<JSAny>>) {
+        let bitfield = CodeAssembler::UncheckedParameter::<Word32T>(
             &raw mut (*this).base.base_CodeAssembler,
             CallTrampoline_Baseline_CompactDescriptor::kBitField,
         );
         let argc = CodeAssembler::Signed_TNode_Word32T(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Word32T::new_Uint32T(CodeStubAssembler::DecodeWord32_BitField_u32_0_8(
-                this as *mut CodeStubAssembler,
-                bitfield,
-            )),
+            TNode::<Word32T>::new_T::<Uint32T>(CodeStubAssembler::DecodeWord32::<
+                { base_kShift_185f4 },
+                { BitField_u32_0_8::base_kMask_d61aa },
+            >(this as *mut CodeStubAssembler, bitfield)),
         );
         let slot = CodeAssembler::ChangeUint32ToWord(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Word32T::new_Uint32T(CodeStubAssembler::DecodeWord32_BitField_usize_8_24(
-                this as *mut CodeStubAssembler,
-                bitfield,
-            )),
+            TNode::<Word32T>::new_T::<Uint32T>(CodeStubAssembler::DecodeWord32::<
+                { base_kShift_20d63 },
+                { base_kMask_65ab0 },
+            >(this as *mut CodeStubAssembler, bitfield)),
         );
         Self::CallReceiver_2213(this, id, argc, slot, receiver);
     }
@@ -1963,9 +1983,9 @@ impl CallOrConstructBuiltinsAssembler {
     pub unsafe fn CallReceiver_f687(
         this: *mut Self,
         id: Builtin,
-        argc: TNode_Int32T,
-        slot: TNode_UintPtrT,
-        maybe_receiver: optional_TNode_JSAny,
+        argc: TNode<Int32T>,
+        slot: TNode<UintPtrT>,
+        maybe_receiver: __Cr_optional_15d95<TNode<JSAny>>,
     ) {
         let target = CodeAssembler::Parameter_JSAny(
             &raw mut (*this).base.base_CodeAssembler,
@@ -1974,24 +1994,29 @@ impl CallOrConstructBuiltinsAssembler {
         );
         let context = CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler);
         let feedback_vector = CodeStubAssembler::LoadFeedbackVectorFromBaseline(this as *mut CodeStubAssembler);
-        rt::local!(receiver, __Cr_function_fn_a1118);
-        __Cr_function_fn_a1118::__Cr_ctor_Lambda_void_Lambda_647_cafb0(
+        rt::local!(receiver, __Cr_function_7c2b3<TNode<JSAny>>);
+        __Cr_function_7c2b3::<TNode<JSAny>>::__Cr_ctor_Lambda_void_Lambda_647_cafb0(
             receiver,
-            CallOrConstructBuiltinsAssembler_CallReceiver_f687_Lambda { this_: this, maybe_receiver, argc },
+            CallOrConstructBuiltinsAssembler_CallReceiver_Lambda::<CallTrampoline_BaselineDescriptor> {
+                this_: this,
+                maybe_receiver,
+                argc,
+                _of: std::marker::PhantomData,
+            },
         );
         let _receiver = rt::guard(receiver);
         TorqueGeneratedExportedMacrosAssembler::CollectCallFeedback(
             &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
             target,
-            &mut rt::scoped(__Cr_function_fn_a1118::__Cr_new_function_fn_ref_28cb7(receiver)).0,
+            &mut rt::scoped(__Cr_function_7c2b3::<TNode<JSAny>>::__Cr_new_function_fn_ref_28cb7(receiver)).0,
             context,
-            TNode_Union_FeedbackVector_Undefined::new_FeedbackVector(feedback_vector),
+            TNode_Union_FeedbackVector_Undefined::new_T::<FeedbackVector>(feedback_vector),
             slot,
         );
-        CodeAssembler::TailCallBuiltin_TNode_JSAny_TNode_Int32T(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_1481::<JSAny, Int32T>(
             &raw mut (*this).base.base_CodeAssembler,
             id,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             target,
             argc,
         );
@@ -2000,9 +2025,9 @@ impl CallOrConstructBuiltinsAssembler {
     pub unsafe fn CallReceiver_2213(
         this: *mut Self,
         id: Builtin,
-        argc: TNode_Int32T,
-        slot: TNode_UintPtrT,
-        maybe_receiver: optional_TNode_JSAny,
+        argc: TNode<Int32T>,
+        slot: TNode<UintPtrT>,
+        maybe_receiver: __Cr_optional_15d95<TNode<JSAny>>,
     ) {
         let target = CodeAssembler::Parameter_JSAny(
             &raw mut (*this).base.base_CodeAssembler,
@@ -2011,24 +2036,29 @@ impl CallOrConstructBuiltinsAssembler {
         );
         let context = CodeStubAssembler::LoadContextFromBaseline(this as *mut CodeStubAssembler);
         let feedback_vector = CodeStubAssembler::LoadFeedbackVectorFromBaseline(this as *mut CodeStubAssembler);
-        rt::local!(receiver, __Cr_function_fn_a1118);
-        __Cr_function_fn_a1118::__Cr_ctor_Lambda_void_Lambda_647_e242b(
+        rt::local!(receiver, __Cr_function_7c2b3<TNode<JSAny>>);
+        __Cr_function_7c2b3::<TNode<JSAny>>::__Cr_ctor_Lambda_void_Lambda_647_e242b(
             receiver,
-            CallOrConstructBuiltinsAssembler_CallReceiver_2213_Lambda { this_: this, maybe_receiver, argc },
+            CallOrConstructBuiltinsAssembler_CallReceiver_Lambda::<CallTrampoline_Baseline_CompactDescriptor> {
+                this_: this,
+                maybe_receiver,
+                argc,
+                _of: std::marker::PhantomData,
+            },
         );
         let _receiver = rt::guard(receiver);
         TorqueGeneratedExportedMacrosAssembler::CollectCallFeedback(
             &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
             target,
-            &mut rt::scoped(__Cr_function_fn_a1118::__Cr_new_function_fn_ref_28cb7(receiver)).0,
+            &mut rt::scoped(__Cr_function_7c2b3::<TNode<JSAny>>::__Cr_new_function_fn_ref_28cb7(receiver)).0,
             context,
-            TNode_Union_FeedbackVector_Undefined::new_FeedbackVector(feedback_vector),
+            TNode_Union_FeedbackVector_Undefined::new_T::<FeedbackVector>(feedback_vector),
             slot,
         );
-        CodeAssembler::TailCallBuiltin_TNode_JSAny_TNode_Int32T(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_1481::<JSAny, Int32T>(
             &raw mut (*this).base.base_CodeAssembler,
             id,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             target,
             argc,
         );
@@ -2037,38 +2067,18 @@ impl CallOrConstructBuiltinsAssembler {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CallOrConstructBuiltinsAssembler_CallReceiver_2213_Lambda {
+pub struct CallOrConstructBuiltinsAssembler_CallReceiver_Lambda<Descriptor> {
     pub this_: *mut CallOrConstructBuiltinsAssembler,
-    pub maybe_receiver: optional_TNode_JSAny,
-    pub argc: TNode_Int32T,
+    pub maybe_receiver: __Cr_optional_15d95<TNode<JSAny>>,
+    pub argc: TNode<Int32T>,
+    pub _of: std::marker::PhantomData<Descriptor>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CallOrConstructBuiltinsAssembler_CallReceiver_f687_Lambda {
-    pub this_: *mut CallOrConstructBuiltinsAssembler,
-    pub maybe_receiver: optional_TNode_JSAny,
-    pub argc: TNode_Int32T,
-}
-
-impl CallOrConstructBuiltinsAssembler_CallReceiver_2213_Lambda {
+impl<Descriptor: Copy> CallOrConstructBuiltinsAssembler_CallReceiver_Lambda<Descriptor> {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_JSAny {
-        if (*this).maybe_receiver.to_bool() {
-            *optional_TNode_JSAny::op_deref(&raw const (*this).maybe_receiver)
-        } else {
-            rt::local!(args, CodeStubArguments);
-            CodeStubArguments::ctor(args, (*this).this_ as *mut CodeStubAssembler, (*this).argc);
-            CodeStubArguments::GetReceiver(args)
-        }
-    }
-}
-
-impl CallOrConstructBuiltinsAssembler_CallReceiver_f687_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_JSAny {
-        if (*this).maybe_receiver.to_bool() {
-            *optional_TNode_JSAny::op_deref(&raw const (*this).maybe_receiver)
+    pub unsafe fn call(this: *const Self) -> TNode<JSAny> {
+        if (*this).maybe_receiver.__Cr_to_bool_const_b2e93() {
+            *__Cr_optional_15d95::<TNode<JSAny>>::__Cr_op_deref_const_d5249(&raw const (*this).maybe_receiver)
         } else {
             rt::local!(args, CodeStubArguments);
             CodeStubArguments::ctor(args, (*this).this_ as *mut CodeStubAssembler, (*this).argc);
@@ -2116,7 +2126,7 @@ impl CallWithArrayLikeAssembler {
             CallWithArrayLikeDescriptor::kTarget,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_2d9af.p() }),
         );
-        let new_target = optional_TNode_Object::new_nullopt_t(nullopt);
+        let new_target = __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt);
         let arguments_list = Self::Parameter_Object(
             this,
             CallWithArrayLikeDescriptor::kArgumentsList,
@@ -2141,7 +2151,7 @@ impl CallWithArrayLikeAssembler {
         this: *mut Self,
         index: CallWithArrayLikeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2150,7 +2160,7 @@ impl CallWithArrayLikeAssembler {
         this: *mut Self,
         index: CallWithArrayLikeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2159,7 +2169,7 @@ impl CallWithArrayLikeAssembler {
         this: *mut Self,
         index: CallWithArrayLikeDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2210,7 +2220,7 @@ impl CallWithArrayLike_WithFeedbackAssembler {
             CallWithArrayLike_WithFeedbackDescriptor::kTarget,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0722f.p() }),
         );
-        let new_target = optional_TNode_Object::new_nullopt_t(nullopt);
+        let new_target = __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt);
         let arguments_list = Self::Parameter_Object(
             this,
             CallWithArrayLike_WithFeedbackDescriptor::kArgumentsList,
@@ -2233,8 +2243,8 @@ impl CallWithArrayLike_WithFeedbackAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c2fb7.p() }),
         );
         {
-            rt::temp!(t_1, __Cr_function_fn_a1118);
-            __Cr_function_fn_a1118::__Cr_ctor_Lambda_void_Lambda_647_9bd9c(
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<JSAny>>);
+            __Cr_function_7c2b3::<TNode<JSAny>>::__Cr_ctor_Lambda_void_Lambda_647_9bd9c(
                 t_1.p(),
                 CallWithArrayLike_WithFeedbackAssembler_GenerateCallWithArrayLike_WithFeedbackImpl_Lambda { receiver },
             );
@@ -2243,7 +2253,7 @@ impl CallWithArrayLike_WithFeedbackAssembler {
                 target,
                 t_1.live(),
                 context,
-                TNode_Union_FeedbackVector_Undefined::new_FeedbackVector(feedback_vector),
+                TNode_Union_FeedbackVector_Undefined::new_T::<FeedbackVector>(feedback_vector),
                 slot,
             );
         }
@@ -2261,7 +2271,7 @@ impl CallWithArrayLike_WithFeedbackAssembler {
         this: *mut Self,
         index: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2270,7 +2280,7 @@ impl CallWithArrayLike_WithFeedbackAssembler {
         this: *mut Self,
         index: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_FeedbackVector {
+    ) -> TNode<FeedbackVector> {
         CodeAssembler::Parameter_FeedbackVector(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2279,7 +2289,7 @@ impl CallWithArrayLike_WithFeedbackAssembler {
         this: *mut Self,
         index: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2288,7 +2298,7 @@ impl CallWithArrayLike_WithFeedbackAssembler {
         this: *mut Self,
         index: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2296,8 +2306,8 @@ impl CallWithArrayLike_WithFeedbackAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -2309,12 +2319,12 @@ impl CallWithArrayLike_WithFeedbackAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallWithArrayLike_WithFeedbackAssembler_GenerateCallWithArrayLike_WithFeedbackImpl_Lambda {
-    pub receiver: TNode_JSAny,
+    pub receiver: TNode<JSAny>,
 }
 
 impl CallWithArrayLike_WithFeedbackAssembler_GenerateCallWithArrayLike_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_JSAny { (*this).receiver }
+    pub unsafe fn call(this: *const Self) -> TNode<JSAny> { (*this).receiver }
 }
 
 impl Generate {
@@ -2356,7 +2366,7 @@ impl CallWithSpreadAssembler {
             CallWithSpreadDescriptor::kTarget,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f1e50.p() }),
         );
-        let new_target = optional_TNode_Object::new_nullopt_t(nullopt);
+        let new_target = __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt);
         let spread = Self::Parameter_JSAny(
             this,
             CallWithSpreadDescriptor::kSpread,
@@ -2383,7 +2393,7 @@ impl CallWithSpreadAssembler {
         this: *mut Self,
         index: CallWithSpreadDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2392,7 +2402,7 @@ impl CallWithSpreadAssembler {
         this: *mut Self,
         index: CallWithSpreadDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2400,8 +2410,8 @@ impl CallWithSpreadAssembler {
     pub unsafe fn UncheckedParameter_Int32T(
         this: *mut Self,
         index: CallWithSpreadDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<Int32T> {
+        CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -2449,21 +2459,21 @@ impl CallWithSpread_BaselineAssembler {
             CallWithSpread_BaselineDescriptor::kTarget,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a20b9.p() }),
         );
-        let new_target = optional_TNode_Object::new_nullopt_t(nullopt);
+        let new_target = __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt);
         let spread = Self::Parameter_JSAny(
             this,
             CallWithSpread_BaselineDescriptor::kSpread,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1b2a4.p() }),
         );
-        let args_count = Self::UncheckedParameter_Int32T(this, CallWithSpread_BaselineDescriptor::kArgumentsCount);
+        let args_count = Self::UncheckedParameter::<Int32T>(this, CallWithSpread_BaselineDescriptor::kArgumentsCount);
         let context = CodeStubAssembler::LoadContextFromBaseline(&raw mut (*this).base.base);
         let feedback_vector = CodeStubAssembler::LoadFeedbackVectorFromBaseline(&raw mut (*this).base.base);
-        let slot = Self::UncheckedParameter_UintPtrT(this, CallWithSpread_BaselineDescriptor::kSlot);
+        let slot = Self::UncheckedParameter::<UintPtrT>(this, CallWithSpread_BaselineDescriptor::kSlot);
         rt::local!(args, CodeStubArguments);
         CodeStubArguments::ctor(args, &raw mut (*this).base.base, args_count);
         {
-            rt::temp!(t_1, __Cr_function_fn_a1118);
-            __Cr_function_fn_a1118::__Cr_ctor_Lambda_void_Lambda_647_6a24d(
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<JSAny>>);
+            __Cr_function_7c2b3::<TNode<JSAny>>::__Cr_ctor_Lambda_void_Lambda_647_6a24d(
                 t_1.p(),
                 CallWithSpread_BaselineAssembler_GenerateCallWithSpread_BaselineImpl_Lambda { args: *args },
             );
@@ -2472,7 +2482,7 @@ impl CallWithSpread_BaselineAssembler {
                 target,
                 t_1.live(),
                 context,
-                TNode_Union_FeedbackVector_Undefined::new_FeedbackVector(feedback_vector),
+                TNode_Union_FeedbackVector_Undefined::new_T::<FeedbackVector>(feedback_vector),
                 slot,
             );
         }
@@ -2491,24 +2501,16 @@ impl CallWithSpread_BaselineAssembler {
         this: *mut Self,
         index: CallWithSpread_BaselineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CallWithSpread_BaselineDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: CallWithSpread_BaselineDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -2525,7 +2527,7 @@ pub struct CallWithSpread_BaselineAssembler_GenerateCallWithSpread_BaselineImpl_
 
 impl CallWithSpread_BaselineAssembler_GenerateCallWithSpread_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_JSAny { CodeStubArguments::GetReceiver(&raw const (*this).args) }
+    pub unsafe fn call(this: *const Self) -> TNode<JSAny> { CodeStubArguments::GetReceiver(&raw const (*this).args) }
 }
 
 impl Generate {
@@ -2569,13 +2571,14 @@ impl CallWithSpread_WithFeedbackAssembler {
             CallWithSpread_WithFeedbackDescriptor::kTarget,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_713de.p() }),
         );
-        let new_target = optional_TNode_Object::new_nullopt_t(nullopt);
+        let new_target = __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt);
         let spread = Self::Parameter_JSAny(
             this,
             CallWithSpread_WithFeedbackDescriptor::kSpread,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_aa38c.p() }),
         );
-        let args_count = Self::UncheckedParameter_Int32T(this, CallWithSpread_WithFeedbackDescriptor::kArgumentsCount);
+        let args_count =
+            Self::UncheckedParameter::<Int32T>(this, CallWithSpread_WithFeedbackDescriptor::kArgumentsCount);
         let context = Self::Parameter_Context(
             this,
             CallWithSpread_WithFeedbackDescriptor::kContext,
@@ -2586,15 +2589,15 @@ impl CallWithSpread_WithFeedbackAssembler {
             CallWithSpread_WithFeedbackDescriptor::kFeedbackVector,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_733cf.p() }),
         );
-        let slot = Self::UncheckedParameter_UintPtrT(this, CallWithSpread_WithFeedbackDescriptor::kSlot);
+        let slot = Self::UncheckedParameter::<UintPtrT>(this, CallWithSpread_WithFeedbackDescriptor::kSlot);
         let receiver = Self::Parameter_JSAny(
             this,
             CallWithSpread_WithFeedbackDescriptor::kReceiver,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7194a.p() }),
         );
         {
-            rt::temp!(t_1, __Cr_function_fn_a1118);
-            __Cr_function_fn_a1118::__Cr_ctor_Lambda_void_Lambda_647_6dc5e(
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<JSAny>>);
+            __Cr_function_7c2b3::<TNode<JSAny>>::__Cr_ctor_Lambda_void_Lambda_647_6dc5e(
                 t_1.p(),
                 CallWithSpread_WithFeedbackAssembler_GenerateCallWithSpread_WithFeedbackImpl_Lambda { receiver },
             );
@@ -2603,7 +2606,7 @@ impl CallWithSpread_WithFeedbackAssembler {
                 target,
                 t_1.live(),
                 context,
-                TNode_Union_FeedbackVector_Undefined::new_FeedbackVector(feedback_vector),
+                TNode_Union_FeedbackVector_Undefined::new_T::<FeedbackVector>(feedback_vector),
                 slot,
             );
         }
@@ -2622,7 +2625,7 @@ impl CallWithSpread_WithFeedbackAssembler {
         this: *mut Self,
         index: CallWithSpread_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2631,7 +2634,7 @@ impl CallWithSpread_WithFeedbackAssembler {
         this: *mut Self,
         index: CallWithSpread_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_FeedbackVector {
+    ) -> TNode<FeedbackVector> {
         CodeAssembler::Parameter_FeedbackVector(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2640,24 +2643,16 @@ impl CallWithSpread_WithFeedbackAssembler {
         this: *mut Self,
         index: CallWithSpread_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CallWithSpread_WithFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_UintPtrT(
-        this: *mut Self,
-        index: CallWithSpread_WithFeedbackDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -2669,25 +2664,25 @@ impl CallWithSpread_WithFeedbackAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallWithSpread_WithFeedbackAssembler_GenerateCallWithSpread_WithFeedbackImpl_Lambda {
-    pub receiver: TNode_JSAny,
+    pub receiver: TNode<JSAny>,
 }
 
 impl CallWithSpread_WithFeedbackAssembler_GenerateCallWithSpread_WithFeedbackImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_JSAny { (*this).receiver }
+    pub unsafe fn call(this: *const Self) -> TNode<JSAny> { (*this).receiver }
 }
 
 impl CallOrConstructBuiltinsAssembler {
     pub unsafe fn GetCompatibleReceiver(
         this: *mut Self,
-        receiver: TNode_JSReceiver,
-        signature: TNode_HeapObject,
-        context: TNode_Context,
-    ) -> TNode_JSReceiver {
-        rt::local!(var_holder, TypedCodeAssemblerVariable_HeapObject);
-        TypedCodeAssemblerVariable_HeapObject::ctor_TNode_HeapObject(
+        receiver: TNode<JSReceiver>,
+        signature: TNode<HeapObject>,
+        context: TNode<Context>,
+    ) -> TNode<JSReceiver> {
+        rt::local!(var_holder, TypedCodeAssemblerVariable<HeapObject>);
+        TypedCodeAssemblerVariable::<HeapObject>::ctor_T::<{ PhiMachineRepresentationOf_HeapObject }>(
             var_holder,
-            TNode_HeapObject::new_JSReceiver(receiver),
+            TNode::<HeapObject>::new_T::<JSReceiver>(receiver),
             &raw mut (*this).base.base_CodeAssembler,
         );
         let _var_holder = rt::guard(var_holder);
@@ -2717,11 +2712,11 @@ impl CallOrConstructBuiltinsAssembler {
             // bother checking that the template is a FunctionTemplateInfo here,
             // but instead do that as part of the template loop below. The only
             // thing we care about is that the template is actually a HeapObject.
-            let holder = TypedCodeAssemblerVariable_HeapObject::value(var_holder);
-            rt::local!(var_template, TypedCodeAssemblerVariable_HeapObject);
-            TypedCodeAssemblerVariable_HeapObject::ctor_TNode_HeapObject(
+            let holder = TypedCodeAssemblerVariable::<HeapObject>::value(var_holder);
+            rt::local!(var_template, TypedCodeAssemblerVariable<HeapObject>);
+            TypedCodeAssemblerVariable::<HeapObject>::ctor_T::<{ PhiMachineRepresentationOf_HeapObject }>(
                 var_template,
-                TNode_HeapObject::new_Map(CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, holder)),
+                TNode::<HeapObject>::new_T::<Map>(CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, holder)),
                 &raw mut (*this).base.base_CodeAssembler,
             );
             let _var_template = rt::guard(var_template);
@@ -2757,14 +2752,14 @@ impl CallOrConstructBuiltinsAssembler {
             // initial map, which cannot be the case for API instances.
             let constructor = CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable_HeapObject::value(var_template),
+                TypedCodeAssemblerVariable::<HeapObject>::value(var_template),
                 offset_of!(Map, constructor_or_back_pointer_or_native_context_) as i32,
             );
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(constructor),
+                    TNode::<MaybeObject>::new_T::<Object>(constructor),
                 )),
                 holder_next,
                 goto_hint::kNone,
@@ -2782,9 +2777,9 @@ impl CallOrConstructBuiltinsAssembler {
             //     the template loop below (non-FunctionTemplateInfo objects
             //     will be ruled out there).
             //
-            TypedCodeAssemblerVariable_HeapObject::op_assign(
+            TypedCodeAssemblerVariable::<HeapObject>::op_assign(
                 var_template,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     constructor,
                     rt::EMPTY.as_ptr(),
@@ -2792,22 +2787,22 @@ impl CallOrConstructBuiltinsAssembler {
             );
             let template_type = CodeStubAssembler::LoadInstanceType(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable_HeapObject::value(var_template),
+                TypedCodeAssemblerVariable::<HeapObject>::value(var_template),
             );
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSFunctionInstanceType(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSFunctionInstanceType(
                     this as *mut CodeStubAssembler,
-                    TNode_Int32T::new_Uint16T(template_type),
+                    TNode::<Int32T>::new_T::<Uint16T>(template_type),
                 )),
                 template_from_closure,
                 goto_hint::kNone,
             );
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsMapInstanceType(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsMapInstanceType(
                     this as *mut CodeStubAssembler,
-                    TNode_Int32T::new_Uint16T(template_type),
+                    TNode::<Int32T>::new_T::<Uint16T>(template_type),
                 )),
                 template_map_loop,
                 template_loop,
@@ -2821,7 +2816,7 @@ impl CallOrConstructBuiltinsAssembler {
             // will be ruled out automatically by the template loop below.
             let template_shared = CodeStubAssembler::LoadObjectField_SharedFunctionInfo(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable_HeapObject::value(var_template),
+                TypedCodeAssemblerVariable::<HeapObject>::value(var_template),
                 offset_of!(JSFunction, shared_function_info_) as i32,
             );
             let template_data = TorqueGeneratedExportedMacrosAssembler::LoadSharedFunctionInfoUntrustedFunctionData(
@@ -2830,16 +2825,16 @@ impl CallOrConstructBuiltinsAssembler {
             );
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(template_data),
+                    TNode::<MaybeObject>::new_T::<Object>(template_data),
                 )),
                 holder_next,
                 goto_hint::kNone,
             );
-            TypedCodeAssemblerVariable_HeapObject::op_assign(
+            TypedCodeAssemblerVariable::<HeapObject>::op_assign(
                 var_template,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     template_data,
                     rt::EMPTY.as_ptr(),
@@ -2851,13 +2846,13 @@ impl CallOrConstructBuiltinsAssembler {
             // following the chain of parent templates until it hits the
             // end, in which case we continue with the next holder (the
             // hidden prototype) if there's any.
-            let current = TypedCodeAssemblerVariable_HeapObject::value(var_template);
+            let current = TypedCodeAssemblerVariable::<HeapObject>::value(var_template);
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                     this as *mut CodeStubAssembler,
-                    TNode_0ae0::new_HeapObject(current),
-                    TNode_0ae0::new_HeapObject(signature),
+                    TNode::<Union_Smi_Object_aab6>::new_T::<HeapObject>(current),
+                    TNode::<Union_Smi_Object_aab6>::new_T::<HeapObject>(signature),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1b949.p() }),
                 )),
                 holder_found,
@@ -2865,9 +2860,9 @@ impl CallOrConstructBuiltinsAssembler {
             );
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsFunctionTemplateInfoMap(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsFunctionTemplateInfoMap(
                     this as *mut CodeStubAssembler,
-                    TNode_Object::new_Map(CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, current)),
+                    TNode::<Object>::new_T::<Map>(CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, current)),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_151b9.p() }),
                 )),
                 holder_next,
@@ -2880,15 +2875,15 @@ impl CallOrConstructBuiltinsAssembler {
             );
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndefined(
                     this as *mut CodeStubAssembler,
-                    TNode_Object::new_HeapObject(current_rare),
+                    TNode::<Object>::new_T::<HeapObject>(current_rare),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_97840.p() }),
                 )),
                 holder_next,
                 goto_hint::kNone,
             );
-            TypedCodeAssemblerVariable_HeapObject::op_assign(
+            TypedCodeAssemblerVariable::<HeapObject>::op_assign(
                 var_template,
                 CodeStubAssembler::LoadObjectField_HeapObject(
                     this as *mut CodeStubAssembler,
@@ -2903,16 +2898,15 @@ impl CallOrConstructBuiltinsAssembler {
             // JSObject in that case), or throw an illegal invocation exception,
             // since the receiver did not pass the {signature} check.
             let holder_map = CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, holder);
-            TypedCodeAssemblerVariable_HeapObject::op_assign(
+            TypedCodeAssemblerVariable::<HeapObject>::op_assign(
                 var_holder,
-                TNode_HeapObject::new_JSPrototype(CodeStubAssembler::LoadMapPrototype(
-                    this as *mut CodeStubAssembler,
-                    holder_map,
-                )),
+                TNode::<HeapObject>::new_T::<internal_Union_e13b5<JSReceiver, Null>>(
+                    CodeStubAssembler::LoadMapPrototype(this as *mut CodeStubAssembler, holder_map),
+                ),
             );
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSGlobalProxyMap(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSGlobalProxyMap(
                     this as *mut CodeStubAssembler,
                     holder_map,
                 )),
@@ -2928,9 +2922,9 @@ impl CallOrConstructBuiltinsAssembler {
             );
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, holder_found);
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSReceiver_JSReceiver(&mut CodeAssembler::Cast_HeapObject(
+        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<HeapObject>(
             &raw mut (*this).base.base_CodeAssembler,
-            TypedCodeAssemblerVariable_HeapObject::value(var_holder),
+            TypedCodeAssemblerVariable::<HeapObject>::value(var_holder),
             rt::EMPTY.as_ptr(),
         ))
     }
@@ -2955,10 +2949,10 @@ impl CallOrConstructBuiltinsAssembler {
     pub unsafe fn CallFunctionTemplate(
         this: *mut Self,
         mode: CallOrConstructBuiltinsAssembler_CallFunctionTemplateMode,
-        function_template_info: TNode_FunctionTemplateInfo,
-        argc: TNode_Int32T,
-        mut context: TNode_Context,
-        topmost_script_having_context: TNode_Object,
+        function_template_info: TNode<FunctionTemplateInfo>,
+        argc: TNode<Int32T>,
+        mut context: TNode<Context>,
+        topmost_script_having_context: TNode<Object>,
     ) {
         rt::local!(args, CodeStubArguments);
         CodeStubArguments::ctor(args, this as *mut CodeStubAssembler, argc);
@@ -2975,15 +2969,16 @@ impl CallOrConstructBuiltinsAssembler {
         // on whether the "needs access check" bit is set on the receiver
         // _and_ the {function_template_info} doesn't have the "accepts
         // any receiver" bit set.
-        let mut receiver =
-            CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSReceiver_JSReceiver(&mut CodeAssembler::Cast_JSAny(
-                &raw mut (*this).base.base_CodeAssembler,
-                CodeStubArguments::GetReceiver(args),
-                rt::EMPTY.as_ptr(),
-            ));
+        let mut receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAny>(
+            &raw mut (*this).base.base_CodeAssembler,
+            CodeStubArguments::GetReceiver(args),
+            rt::EMPTY.as_ptr(),
+        ));
         if Self::IsAccessCheckRequired(mode) {
-            let receiver_map =
-                CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, TNode_HeapObject::new_JSReceiver(receiver));
+            let receiver_map = CodeStubAssembler::LoadMap(
+                this as *mut CodeStubAssembler,
+                TNode::<HeapObject>::new_T::<JSReceiver>(receiver),
+            );
             rt::local!(receiver_needs_access_check, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
                 receiver_needs_access_check,
@@ -3000,9 +2995,11 @@ impl CallOrConstructBuiltinsAssembler {
             let _receiver_done = rt::guard(receiver_done);
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetWord32_BitField_bool_3_1_u8(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::internal_IsSetWord32_TNode_Word32T_3401_592cf::<
+                    { BitField_bool_3_1_u8::base_kMask_3f4ff },
+                >(
                     this as *mut CodeStubAssembler,
-                    TNode_Word32T::new_Int32T(CodeStubAssembler::LoadMapBitField(
+                    TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::LoadMapBitField(
                         this as *mut CodeStubAssembler,
                         receiver_map,
                     )),
@@ -3012,24 +3009,26 @@ impl CallOrConstructBuiltinsAssembler {
             );
             let function_template_info_flags = CodeStubAssembler::LoadObjectField_Uint32T(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_FunctionTemplateInfo(function_template_info),
+                TNode::<HeapObject>::new_T::<FunctionTemplateInfo>(function_template_info),
                 offset_of!(FunctionTemplateInfo, flag_) as i32,
             );
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetWord32_BitField_bool_6_1(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::internal_IsSetWord32_TNode_Word32T_3401_342b1::<
+                    { BitField_bool_6_1::base_kMask_f0941 },
+                >(
                     this as *mut CodeStubAssembler,
-                    TNode_Word32T::new_Uint32T(function_template_info_flags),
+                    TNode::<Word32T>::new_T::<Uint32T>(function_template_info_flags),
                 )),
                 receiver_done,
                 receiver_needs_access_check,
                 branch_hint::kNone,
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, receiver_needs_access_check);
-            CodeAssembler::CallRuntime_Object_TNode_JSReceiver(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<JSReceiver, Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 Runtime::kAccessCheck,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 receiver,
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, receiver_done);
@@ -3037,80 +3036,82 @@ impl CallOrConstructBuiltinsAssembler {
         }
         // Figure out the API holder for the {receiver} depending on the
         // {mode} and the signature on the {function_template_info}.
-        let mut holder = TNode_JSReceiver::new();
-        match mode {
-            call_or_construct_builtins_assembler_call_function_template_mode::kCheckAccess => {
-                // We did the access check (including the ToObject) above, so
-                // {receiver} is a JSReceiver at this point, and we don't need
-                // to perform any "compatible receiver check", so {holder} is
-                // actually the {receiver}.
-                holder = receiver;
-            }
-            call_or_construct_builtins_assembler_call_function_template_mode::kCheckAccessAndCompatibleReceiver
-            | call_or_construct_builtins_assembler_call_function_template_mode::kCheckCompatibleReceiver => {
-                // The {function_template_info} has a signature, so look for a compatible
-                // holder in the receiver's hidden prototype chain.
-                let mut signature = CodeStubAssembler::LoadObjectField_HeapObject(
-                    this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_FunctionTemplateInfo(function_template_info),
-                    offset_of!(FunctionTemplateInfo, signature_) as i32,
-                );
-                // TODO(ishell, http://crbug.com/326505377): rename to
-                // CheckCompatibleReceiverOrThrow().
-                holder = Self::GetCompatibleReceiver(this, receiver, signature, context);
-            }
-            call_or_construct_builtins_assembler_call_function_template_mode::kGeneric => {
-                // If the {function_template_info} doesn't specify any signature, we
-                // just use the receiver as the holder for the API callback, otherwise
-                // we need to look for a compatible holder in the receiver's hidden
-                // prototype chain.
-                let mut signature = CodeStubAssembler::LoadObjectField_HeapObject(
-                    this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_FunctionTemplateInfo(function_template_info),
-                    offset_of!(FunctionTemplateInfo, signature_) as i32,
-                );
-                {
-                    rt::temp!(t_1, __Cr_function_fn_f13ba);
-                    rt::temp!(t_2, __Cr_function_fn_f13ba);
-                    holder = CodeStubAssembler::Select_JSReceiver(
-                        this as *mut CodeStubAssembler,
-                        CodeStubAssembler::IsUndefined(
-                            this as *mut CodeStubAssembler,
-                            TNode_Object::new_HeapObject(signature),
-                            SourceLocation::Current(source_location {
-                                __ptr_: __Cr_source_location___impl_value_cbc5d.p(),
-                            }),
-                        ),
-                        {
-                            __Cr_function_fn_f13ba::__Cr_ctor_Lambda_void_Lambda_647_69de4(
-                                t_1.p(),
-                                CallOrConstructBuiltinsAssembler_CallFunctionTemplate_Lambda_822 {
-                                    receiver: &raw mut receiver,
-                                },
-                            );
-                            t_1.live()
-                        },
-                        {
-                            __Cr_function_fn_f13ba::__Cr_ctor_Lambda_void_Lambda_647_07eda(
-                                t_2.p(),
-                                CallOrConstructBuiltinsAssembler_CallFunctionTemplate_Lambda_823 {
-                                    this_: this,
-                                    receiver: &raw mut receiver,
-                                    signature: &raw mut signature,
-                                    context: &raw mut context,
-                                },
-                            );
-                            t_2.live()
-                        },
-                        branch_hint::kNone,
-                    );
+        let mut holder = TNode::<JSReceiver>::new();
+        {
+            match mode {
+                call_or_construct_builtins_assembler_call_function_template_mode::kCheckAccess => {
+                    // We did the access check (including the ToObject) above, so
+                    // {receiver} is a JSReceiver at this point, and we don't need
+                    // to perform any "compatible receiver check", so {holder} is
+                    // actually the {receiver}.
+                    holder = receiver;
                 }
+                call_or_construct_builtins_assembler_call_function_template_mode::kCheckAccessAndCompatibleReceiver
+                | call_or_construct_builtins_assembler_call_function_template_mode::kCheckCompatibleReceiver => {
+                    // The {function_template_info} has a signature, so look for a compatible
+                    // holder in the receiver's hidden prototype chain.
+                    let mut signature = CodeStubAssembler::LoadObjectField_HeapObject(
+                        this as *mut CodeStubAssembler,
+                        TNode::<HeapObject>::new_T::<FunctionTemplateInfo>(function_template_info),
+                        offset_of!(FunctionTemplateInfo, signature_) as i32,
+                    );
+                    // TODO(ishell, http://crbug.com/326505377): rename to
+                    // CheckCompatibleReceiverOrThrow().
+                    holder = Self::GetCompatibleReceiver(this, receiver, signature, context);
+                }
+                call_or_construct_builtins_assembler_call_function_template_mode::kGeneric => {
+                    // If the {function_template_info} doesn't specify any signature, we
+                    // just use the receiver as the holder for the API callback, otherwise
+                    // we need to look for a compatible holder in the receiver's hidden
+                    // prototype chain.
+                    let mut signature = CodeStubAssembler::LoadObjectField_HeapObject(
+                        this as *mut CodeStubAssembler,
+                        TNode::<HeapObject>::new_T::<FunctionTemplateInfo>(function_template_info),
+                        offset_of!(FunctionTemplateInfo, signature_) as i32,
+                    );
+                    {
+                        rt::temp!(t_1, __Cr_function_7c2b3<TNode<JSReceiver>>);
+                        rt::temp!(t_2, __Cr_function_7c2b3<TNode<JSReceiver>>);
+                        holder = CodeStubAssembler::Select::<JSReceiver, { PhiMachineRepresentationOf_JSReceiver }>(
+                            this as *mut CodeStubAssembler,
+                            CodeStubAssembler::IsUndefined(
+                                this as *mut CodeStubAssembler,
+                                TNode::<Object>::new_T::<HeapObject>(signature),
+                                SourceLocation::Current(source_location {
+                                    __ptr_: __Cr_source_location___impl_value_cbc5d.p(),
+                                }),
+                            ),
+                            {
+                                __Cr_function_7c2b3::<TNode<JSReceiver>>::__Cr_ctor_Lambda_void_Lambda_647_69de4(
+                                    t_1.p(),
+                                    CallOrConstructBuiltinsAssembler_CallFunctionTemplate_Lambda_822 {
+                                        receiver: &raw mut receiver,
+                                    },
+                                );
+                                t_1.live()
+                            },
+                            {
+                                __Cr_function_7c2b3::<TNode<JSReceiver>>::__Cr_ctor_Lambda_void_Lambda_647_07eda(
+                                    t_2.p(),
+                                    CallOrConstructBuiltinsAssembler_CallFunctionTemplate_Lambda_823 {
+                                        this_: this,
+                                        receiver: &raw mut receiver,
+                                        signature: &raw mut signature,
+                                        context: &raw mut context,
+                                    },
+                                );
+                                t_2.live()
+                            },
+                            branch_hint::kNone,
+                        );
+                    }
+                }
+                _ => {}
             }
-            _ => {}
         }
         let callback_data = CodeStubAssembler::LoadObjectField(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_FunctionTemplateInfo(function_template_info),
+            TNode::<HeapObject>::new_T::<FunctionTemplateInfo>(function_template_info),
             offset_of!(FunctionTemplateInfo, callback_data_) as i32,
         );
         // If the function doesn't have an associated C++ code to execute, just
@@ -3126,7 +3127,7 @@ impl CallOrConstructBuiltinsAssembler {
             let _if_continue = rt::guard(if_continue);
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsTheHole(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsTheHole(
                     this as *mut CodeStubAssembler,
                     callback_data,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e8a91.p() }),
@@ -3134,16 +3135,16 @@ impl CallOrConstructBuiltinsAssembler {
                 if_continue,
                 goto_hint::kNone,
             );
-            CodeStubArguments::PopAndReturn(args, TNode_JSAny::new_JSReceiver(receiver));
+            CodeStubArguments::PopAndReturn(args, TNode::<JSAny>::new_T::<JSReceiver>(receiver));
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_continue);
         }
         // Perform the actual API callback invocation via CallApiCallback.
         match mode {
             call_or_construct_builtins_assembler_call_function_template_mode::kGeneric => {
-                CodeAssembler::TailCallBuiltin_TNode_Int32T_1f64(
+                CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_1481::<Int32T, Object, FunctionTemplateInfo>(
                     &raw mut (*this).base.base_CodeAssembler,
                     builtin::CallApiCallbackGeneric,
-                    TNode_Object::new_Context(context),
+                    TNode::<Object>::new_T::<Context>(context),
                     CodeStubAssembler::TruncateIntPtrToInt32(
                         this as *mut CodeStubAssembler,
                         CodeStubArguments::GetLengthWithoutReceiver(args),
@@ -3159,10 +3160,10 @@ impl CallOrConstructBuiltinsAssembler {
                     this as *mut CodeStubAssembler,
                     function_template_info,
                 );
-                CodeAssembler::TailCallBuiltin_TNode_RawPtrT_9796(
+                CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_1481::<RawPtrT, Int32T, FunctionTemplateInfo>(
                     &raw mut (*this).base.base_CodeAssembler,
                     builtin::CallApiCallbackOptimized,
-                    TNode_Object::new_Context(context),
+                    TNode::<Object>::new_T::<Context>(context),
                     callback_address,
                     CodeStubAssembler::TruncateIntPtrToInt32(
                         this as *mut CodeStubAssembler,
@@ -3179,26 +3180,26 @@ impl CallOrConstructBuiltinsAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallOrConstructBuiltinsAssembler_CallFunctionTemplate_Lambda_822 {
-    pub receiver: *mut TNode_JSReceiver,
+    pub receiver: *mut TNode<JSReceiver>,
 }
 
 impl CallOrConstructBuiltinsAssembler_CallFunctionTemplate_Lambda_822 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_JSReceiver { *(*this).receiver }
+    pub unsafe fn call(this: *const Self) -> TNode<JSReceiver> { *(*this).receiver }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallOrConstructBuiltinsAssembler_CallFunctionTemplate_Lambda_823 {
     pub this_: *mut CallOrConstructBuiltinsAssembler,
-    pub receiver: *mut TNode_JSReceiver,
-    pub signature: *mut TNode_HeapObject,
-    pub context: *mut TNode_Context,
+    pub receiver: *mut TNode<JSReceiver>,
+    pub signature: *mut TNode<HeapObject>,
+    pub context: *mut TNode<Context>,
 }
 
 impl CallOrConstructBuiltinsAssembler_CallFunctionTemplate_Lambda_823 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_JSReceiver {
+    pub unsafe fn call(this: *const Self) -> TNode<JSReceiver> {
         CallOrConstructBuiltinsAssembler::GetCompatibleReceiver(
             (*this).this_,
             *(*this).receiver,
@@ -3249,11 +3250,11 @@ impl CallFunctionTemplate_GenericAssembler {
             CallFunctionTemplateGenericDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f68b2.p() }),
         );
-        let function_template_info = Self::UncheckedParameter_FunctionTemplateInfo(
+        let function_template_info = Self::UncheckedParameter::<FunctionTemplateInfo>(
             this,
             CallFunctionTemplateGenericDescriptor::kFunctionTemplateInfo,
         );
-        let argc = Self::UncheckedParameter_Int32T(this, CallFunctionTemplateGenericDescriptor::kArgumentsCount);
+        let argc = Self::UncheckedParameter::<Int32T>(this, CallFunctionTemplateGenericDescriptor::kArgumentsCount);
         // This builtin is called from IC where the topmost script-having context is
         // known precisely and from Builtin::kHandleApiCallOrConstruct where the
         // caller context is not guranteed to be known.
@@ -3277,7 +3278,7 @@ impl CallFunctionTemplate_GenericAssembler {
         this: *mut Self,
         index: CallFunctionTemplateGenericDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -3286,24 +3287,16 @@ impl CallFunctionTemplate_GenericAssembler {
         this: *mut Self,
         index: CallFunctionTemplateGenericDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_FunctionTemplateInfo(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CallFunctionTemplateGenericDescriptor_ParameterIndices,
-    ) -> TNode_FunctionTemplateInfo {
-        CodeAssembler::UncheckedParameter_FunctionTemplateInfo(&raw mut (*this).base.base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
-        this: *mut Self,
-        index: CallFunctionTemplateGenericDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -3356,9 +3349,11 @@ impl CallFunctionTemplate_CheckAccessAssembler {
             CallFunctionTemplateDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4d1d4.p() }),
         );
-        let function_template_info =
-            Self::UncheckedParameter_FunctionTemplateInfo(this, CallFunctionTemplateDescriptor::kFunctionTemplateInfo);
-        let argc = Self::UncheckedParameter_Int32T(this, CallFunctionTemplateDescriptor::kArgumentsCount);
+        let function_template_info = Self::UncheckedParameter::<FunctionTemplateInfo>(
+            this,
+            CallFunctionTemplateDescriptor::kFunctionTemplateInfo,
+        );
+        let argc = Self::UncheckedParameter::<Int32T>(this, CallFunctionTemplateDescriptor::kArgumentsCount);
         // This builtin is called from optimized code where the topmost script-having
         // context is always equal to the current context because we don't inline
         // calls cross context.
@@ -3369,7 +3364,7 @@ impl CallFunctionTemplate_CheckAccessAssembler {
             function_template_info,
             argc,
             context,
-            TNode_Object::new_Context(topmost_script_having_context),
+            TNode::<Object>::new_T::<Context>(topmost_script_having_context),
         );
     }
 
@@ -3378,24 +3373,16 @@ impl CallFunctionTemplate_CheckAccessAssembler {
         this: *mut Self,
         index: CallFunctionTemplateDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_FunctionTemplateInfo(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CallFunctionTemplateDescriptor_ParameterIndices,
-    ) -> TNode_FunctionTemplateInfo {
-        CodeAssembler::UncheckedParameter_FunctionTemplateInfo(&raw mut (*this).base.base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
-        this: *mut Self,
-        index: CallFunctionTemplateDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -3450,9 +3437,11 @@ impl CallFunctionTemplate_CheckCompatibleReceiverAssembler {
             CallFunctionTemplateDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_33017.p() }),
         );
-        let function_template_info =
-            Self::UncheckedParameter_FunctionTemplateInfo(this, CallFunctionTemplateDescriptor::kFunctionTemplateInfo);
-        let argc = Self::UncheckedParameter_Int32T(this, CallFunctionTemplateDescriptor::kArgumentsCount);
+        let function_template_info = Self::UncheckedParameter::<FunctionTemplateInfo>(
+            this,
+            CallFunctionTemplateDescriptor::kFunctionTemplateInfo,
+        );
+        let argc = Self::UncheckedParameter::<Int32T>(this, CallFunctionTemplateDescriptor::kArgumentsCount);
         // This builtin is called from optimized code where the topmost script-having
         // context is always equal to the current context because we don't inline
         // calls cross context.
@@ -3463,7 +3452,7 @@ impl CallFunctionTemplate_CheckCompatibleReceiverAssembler {
             function_template_info,
             argc,
             context,
-            TNode_Object::new_Context(topmost_script_having_context),
+            TNode::<Object>::new_T::<Context>(topmost_script_having_context),
         );
     }
 
@@ -3472,24 +3461,16 @@ impl CallFunctionTemplate_CheckCompatibleReceiverAssembler {
         this: *mut Self,
         index: CallFunctionTemplateDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_FunctionTemplateInfo(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CallFunctionTemplateDescriptor_ParameterIndices,
-    ) -> TNode_FunctionTemplateInfo {
-        CodeAssembler::UncheckedParameter_FunctionTemplateInfo(&raw mut (*this).base.base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
-        this: *mut Self,
-        index: CallFunctionTemplateDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -3542,9 +3523,11 @@ impl CallFunctionTemplate_CheckAccessAndCompatibleReceiverAssembler {
             CallFunctionTemplateDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d1b91.p() }),
         );
-        let function_template_info =
-            Self::UncheckedParameter_FunctionTemplateInfo(this, CallFunctionTemplateDescriptor::kFunctionTemplateInfo);
-        let argc = Self::UncheckedParameter_Int32T(this, CallFunctionTemplateDescriptor::kArgumentsCount);
+        let function_template_info = Self::UncheckedParameter::<FunctionTemplateInfo>(
+            this,
+            CallFunctionTemplateDescriptor::kFunctionTemplateInfo,
+        );
+        let argc = Self::UncheckedParameter::<Int32T>(this, CallFunctionTemplateDescriptor::kArgumentsCount);
         // This builtin is called from optimized code where the topmost script-having
         // context is always equal to the current context because we don't inline
         // calls cross context.
@@ -3555,7 +3538,7 @@ impl CallFunctionTemplate_CheckAccessAndCompatibleReceiverAssembler {
             function_template_info,
             argc,
             context,
-            TNode_Object::new_Context(topmost_script_having_context),
+            TNode::<Object>::new_T::<Context>(topmost_script_having_context),
         );
     }
 
@@ -3564,24 +3547,16 @@ impl CallFunctionTemplate_CheckAccessAndCompatibleReceiverAssembler {
         this: *mut Self,
         index: CallFunctionTemplateDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_FunctionTemplateInfo(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: CallFunctionTemplateDescriptor_ParameterIndices,
-    ) -> TNode_FunctionTemplateInfo {
-        CodeAssembler::UncheckedParameter_FunctionTemplateInfo(&raw mut (*this).base.base.base_CodeAssembler, index)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
-        this: *mut Self,
-        index: CallFunctionTemplateDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -3634,8 +3609,9 @@ impl HandleApiCallOrConstructAssembler {
             JSTrampolineDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9f16a.p() }),
         );
-        let argc = Self::UncheckedParameter_Int32T(this, JSTrampolineDescriptor::kActualArgumentsCount);
-        let dispatch_handle = Self::UncheckedParameter_JSDispatchHandleT(this, JSTrampolineDescriptor::kDispatchHandle);
+        let argc = Self::UncheckedParameter::<Int32T>(this, JSTrampolineDescriptor::kActualArgumentsCount);
+        let dispatch_handle =
+            Self::UncheckedParameter::<JSDispatchHandleT>(this, JSTrampolineDescriptor::kDispatchHandle);
         rt::local!(if_call, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
             if_call,
@@ -3652,7 +3628,7 @@ impl HandleApiCallOrConstructAssembler {
         let _if_construct = rt::guard(if_construct);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndefined(
                 &raw mut (*this).base.base,
                 new_target,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_57244.p() }),
@@ -3664,23 +3640,21 @@ impl HandleApiCallOrConstructAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_call);
         let shared = TorqueGeneratedExportedMacrosAssembler::LoadJSFunctionSharedFunctionInfo(
             &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-            CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSFunction_JSFunction(&mut CodeAssembler::Cast_JSAny(
+            CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<JSAny>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 target,
                 rt::EMPTY.as_ptr(),
             )),
         );
         let function_template_info =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_FunctionTemplateInfo_FunctionTemplateInfo(
-                &mut CodeAssembler::Cast_Object(
-                    &raw mut (*this).base.base.base_CodeAssembler,
-                    TorqueGeneratedExportedMacrosAssembler::LoadSharedFunctionInfoUntrustedFunctionData(
-                        &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                        shared,
-                    ),
-                    rt::EMPTY.as_ptr(),
+            CodeAssembler_CheckedNode_Object_1::to_TNode_FunctionTemplateInfo(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base.base_CodeAssembler,
+                TorqueGeneratedExportedMacrosAssembler::LoadSharedFunctionInfoUntrustedFunctionData(
+                    &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
+                    shared,
                 ),
-            );
+                rt::EMPTY.as_ptr(),
+            ));
         // The topmost script-having context is not guaranteed to be equal to
         // current context at this point. For example, if target function was
         // called via Function.prototype.call or other similar builtins, or if it
@@ -3688,13 +3662,13 @@ impl HandleApiCallOrConstructAssembler {
         // kNoContext in order to ensure that Isolate::GetIncumbentContext()
         // does the right thing (by taking a slow path).
         let topmost_script_having_context =
-            TNode_Object::new_Smi(CodeStubAssembler::NoContextConstant(&raw mut (*this).base.base));
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::NoContextConstant(&raw mut (*this).base.base));
         // Tail call to the stub while leaving all the incoming JS arguments on
         // the stack.
-        CodeAssembler::TailCallBuiltin_aba5(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_1481::<FunctionTemplateInfo, Int32T, Object>(
             &raw mut (*this).base.base.base_CodeAssembler,
             builtin::CallFunctionTemplate_Generic,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             function_template_info,
             argc,
             topmost_script_having_context,
@@ -3705,8 +3679,8 @@ impl HandleApiCallOrConstructAssembler {
         CodeAssembler::TailCallJSBuiltin(
             &raw mut (*this).base.base.base_CodeAssembler,
             builtin::HandleApiConstruct,
-            TNode_Object::new_Context(context),
-            TNode_Object::new_JSAny(target),
+            TNode::<Object>::new_T::<Context>(context),
+            TNode::<Object>::new_T::<JSAny>(target),
             new_target,
             argc,
             dispatch_handle,
@@ -3723,7 +3697,7 @@ impl HandleApiCallOrConstructAssembler {
         this: *mut Self,
         index: JSTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index as i32, loc)
     }
 
@@ -3732,7 +3706,7 @@ impl HandleApiCallOrConstructAssembler {
         this: *mut Self,
         index: JSTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index as i32, loc)
     }
 
@@ -3741,24 +3715,16 @@ impl HandleApiCallOrConstructAssembler {
         this: *mut Self,
         index: JSTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index as i32, loc)
     }
 
     #[inline]
-    pub unsafe fn UncheckedParameter_Int32T(
+    pub unsafe fn UncheckedParameter<T: Copy>(
         this: *mut Self,
         index: JSTrampolineDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index as i32)
-    }
-
-    #[inline]
-    pub unsafe fn UncheckedParameter_JSDispatchHandleT(
-        this: *mut Self,
-        index: JSTrampolineDescriptor_ParameterIndices,
-    ) -> TNode_JSDispatchHandleT {
-        CodeAssembler::UncheckedParameter_JSDispatchHandleT(&raw mut (*this).base.base.base_CodeAssembler, index as i32)
+    ) -> TNode<T> {
+        CodeAssembler::UncheckedParameter::<T>(&raw mut (*this).base.base.base_CodeAssembler, index as i32)
     }
 
     #[inline]

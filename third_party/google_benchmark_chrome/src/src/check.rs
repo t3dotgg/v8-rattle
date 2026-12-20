@@ -1,14 +1,12 @@
 // From third_party/google_benchmark_chrome/src/src/check.cc, third_party/google_benchmark_chrome/src/src/check.h
 
+use crate::copies::lib::__ostream::basic_ostream::flush_i8_char_traits_i8;
 use crate::imports::{abort, cerr, cout};
-use crate::lib::__ostream::basic_ostream::flush_i8_char_traits_i8;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::stdlib::abort_plain;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::third_party::google_benchmark_chrome::src::src::log::{
-    GetErrorLogInstance, LogType, internal_op_shl_i8_array_LogType_ref_i8_array_ref_32_31e6a,
-    internal_op_shl_i8_array_LogType_ref_i8_array_ref_32_5d1e3,
-    internal_op_shl_i8_array_LogType_ref_i8_array_ref_32_791d1,
-    internal_op_shl_i8_array_LogType_ref_i8_array_ref_32_7df6b, op_shl_i32, op_shl_i8, op_shl_string_view,
+    GetErrorLogInstance, LogType, op_shl, op_shl_i32, op_shl_i8, op_shl_string_view,
 };
 
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
@@ -40,15 +38,21 @@ impl rt::Destroy for CheckHandler {
 
 impl CheckHandler {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, check: string_view, file: string_view, func: string_view, line: i32) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        check: basic_string_view<i8, char_traits_i8>,
+        file: basic_string_view<i8, char_traits_i8>,
+        func: basic_string_view<i8, char_traits_i8>,
+        line: i32,
+    ) {
         (*this).log_ = GetErrorLogInstance();
-        internal_op_shl_i8_array_LogType_ref_i8_array_ref_32_791d1(
+        op_shl::<11>(
             op_shl_string_view(
-                internal_op_shl_i8_array_LogType_ref_i8_array_ref_32_5d1e3(
+                op_shl::<10>(
                     op_shl_string_view(
-                        internal_op_shl_i8_array_LogType_ref_i8_array_ref_32_7df6b(
+                        op_shl::<3>(
                             op_shl_i32(
-                                internal_op_shl_i8_array_LogType_ref_i8_array_ref_32_31e6a(
+                                op_shl::<2>(
                                     op_shl_string_view((*this).log_, &raw const file),
                                     c":".as_ptr() as *const [i8; 2],
                                 ),

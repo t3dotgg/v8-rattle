@@ -6,29 +6,26 @@
 
 use crate::include::v8_internal::{GB, MB, kNullAddress, kPtrComprCageBaseAlignment};
 use crate::include::v8_platform::{PageAllocator, PageAllocator_vtable};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d8969, __atomic_base_u8_ptr_0};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_release};
-use crate::lib::__vector::vector::vector_usize;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__vector::vector::{vector_AddressRegion, vector_ElementOfImplCorpusType};
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_usize_vector_usize};
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::bounded_page_allocator::{BoundedPageAllocator, page_freeing_mode, page_initialization_mode};
+use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::{
     CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, CmpGEImpl_usize_usize, CmpGTImpl_usize_usize, CmpLEImpl_i32_i32,
     CmpLEImpl_usize_usize, CmpLTImpl_usize_usize, CmpNEImpl_usize_usize, V8_Fatal,
 };
 use crate::src::base::macros::{IsAligned_usize_usize, RoundDown_usize, RoundUp_usize};
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::{OS, os_memory_permission};
 use crate::src::codegen::x64::constants_x64::kMaxPCRelativeCodeRangeInMB;
 use crate::src::common::code_memory_access::{RwxMemoryWriteScope, ThreadIsolation};
 use crate::src::common::globals::{kContiguousReadOnlyReservationSize, kMinimumCodeRangeSize, kReservedCodeRangePages};
-use crate::src::copies::base::lazy_instance::LeakyObject_CodeRangeAddressHint;
 use crate::src::copies::base::logging::CmpLEImpl_usize_i32;
 use crate::src::copies::base::macros::{RoundDown_4294967296_usize, RoundUp_4294967296_usize};
-use crate::src::copies::lib::__atomic::atomic::{__atomic_base_u8_ptr_0, atomic_u8_ptr};
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_AddressRegion_ptr, __wrap_iter_const_AddressRegion_ptr, op_eq___wrap_iter_AddressRegion_ptr_ref,
-};
-use crate::src::copies::lib::__vector::vector::vector_AddressRegion;
-use crate::src::copies::lib::unordered_map::{op_eq___hash_map_iterator_b199_ref, unordered_map_usize_vector_usize};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::memory_allocator::MemoryAllocator;
@@ -39,16 +36,16 @@ use crate::src::utils::allocation::{
 };
 use crate::src::utils::utils::PrintF;
 
-pub static GetCodeRangeAddressHint_object: rt::Global<LeakyObject_CodeRangeAddressHint> = rt::Global::zeroed();
+pub static GetCodeRangeAddressHint_object: rt::Global<LeakyObject<CodeRangeAddressHint, 48>> = rt::Global::zeroed();
 
 pub static GetCodeRangeAddressHint_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetCodeRangeAddressHint() -> *mut CodeRangeAddressHint {
     if GetCodeRangeAddressHint_object_guard.begin() {
-        LeakyObject_CodeRangeAddressHint::ctor(GetCodeRangeAddressHint_object.p());
+        LeakyObject::<CodeRangeAddressHint, 48>::base_ctor_233_0cf91(GetCodeRangeAddressHint_object.p());
         GetCodeRangeAddressHint_object_guard.end();
     }
-    LeakyObject_CodeRangeAddressHint::get(GetCodeRangeAddressHint_object.p())
+    LeakyObject::<CodeRangeAddressHint, 48>::base_get_79fc9(GetCodeRangeAddressHint_object.p())
 }
 
 pub unsafe fn FunctionInStaticBinaryForAddressHint() {}
@@ -64,14 +61,14 @@ impl RedZones {
             BoundedPageAllocator::begin((*this).allocator_),
             BoundedPageAllocator::size((*this).allocator_),
         );
-        let overlap: AddressRegion = allocator_region.GetOverlap(region);
+        let overlap = allocator_region.GetOverlap(region);
         if overlap.size() == 0 {
             return false;
         }
         let _cmp =
             CmpEQImpl_i32_usize(0, rt::rem(overlap.size(), BoundedPageAllocator::AllocatePageSize((*this).allocator_)));
         rt::check!(_cmp, V8_Fatal, c"0 == overlap.size() % allocator_->AllocatePageSize()");
-        vector_AddressRegion::emplace_back_AddressRegion_ref(&raw mut (*this).red_zones_, &raw const overlap);
+        vector_AddressRegion::__Cr_emplace_back_T_1088_2584d(&raw mut (*this).red_zones_, overlap);
         rt::check!(
             BoundedPageAllocator::AllocatePagesAt(
                 (*this).allocator_,
@@ -93,15 +90,15 @@ impl RedZones {
             return false;
         }
         let allocate_page_size: usize = BoundedPageAllocator::AllocatePageSize((*this).allocator_);
-        let mut did_remove_region: bool = false;
+        let mut did_remove_region = false;
         let mut new_red_zones = vector_AddressRegion::new();
         let _new_red_zones = rt::guard(&raw mut new_red_zones);
         let mut it = vector_AddressRegion::begin(&raw mut (*this).red_zones_);
-        while !op_eq___wrap_iter_AddressRegion_ptr_ref(it, vector_AddressRegion::end(&raw mut (*this).red_zones_)) {
+        while !__Cr_op_eq_T_T_bc68b::<AddressRegion>(it, vector_AddressRegion::end(&raw mut (*this).red_zones_)) {
             let red_zone_region = *it.op_deref();
-            let overlap: AddressRegion = red_zone_region.GetOverlap(needle);
+            let overlap = red_zone_region.GetOverlap(needle);
             if overlap.size() == 0 {
-                __wrap_iter_AddressRegion_ptr::op_inc(&raw mut it);
+                __wrap_iter::<*mut AddressRegion>::__Cr_op_inc_0be8d(&raw mut it);
                 continue;
             }
             let _cmp = CmpEQImpl_i32_usize(0, rt::rem(overlap.size(), allocate_page_size));
@@ -111,9 +108,9 @@ impl RedZones {
                 red_zone_region.begin() as *mut rt::c_void,
                 red_zone_region.size(),
             );
-            it = vector_AddressRegion::erase(
+            it = vector_AddressRegion::__Cr_erase_T_95407(
                 &raw mut (*this).red_zones_,
-                __wrap_iter_const_AddressRegion_ptr::new_AddressRegion_ptr_0(it),
+                __wrap_iter::<*const AddressRegion>::new_T_56(it),
             );
             did_remove_region = true;
             // If the overlap was the whole region, we just need to remove the entry and
@@ -143,11 +140,9 @@ impl RedZones {
             }
         }
         // Add the new red zones.
-        vector_AddressRegion::insert___wrap_iter_AddressRegion_ptr_0(
+        vector_AddressRegion::__Cr_insert_T_T_T_539_c4e87(
             &raw mut (*this).red_zones_,
-            __wrap_iter_const_AddressRegion_ptr::new_AddressRegion_ptr_0(vector_AddressRegion::end(
-                &raw mut (*this).red_zones_,
-            )),
+            __wrap_iter::<*const AddressRegion>::new_T_56(vector_AddressRegion::end(&raw mut (*this).red_zones_)),
             vector_AddressRegion::begin(&raw mut new_red_zones),
             vector_AddressRegion::end(&raw mut new_red_zones),
         );
@@ -165,7 +160,7 @@ pub struct RedZones_TryRemove_Lambda {
 
 impl RedZones_TryRemove_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, mut red_zone_begin: usize, mut red_zone_size: usize) {
+    pub unsafe fn call(this: *const Self, red_zone_begin: usize, red_zone_size: usize) {
         let _cmp = CmpEQImpl_i32_usize(0, rt::rem(red_zone_size, (*this).allocate_page_size));
         rt::check!(_cmp, V8_Fatal, c"0 == red_zone_size % allocate_page_size");
         rt::check!(
@@ -178,45 +173,47 @@ impl RedZones_TryRemove_Lambda {
             V8_Fatal,
             c"allocator_->AllocatePagesAt(red_zone_begin, red_zone_size, PageAllocator::kNoAccess)"
         );
-        vector_AddressRegion::emplace_back_usize_ref_usize_ref(
-            (*this).new_red_zones,
-            &raw mut red_zone_begin,
-            &raw mut red_zone_size,
-        );
+        vector_AddressRegion::emplace_back_usize_ref_usize_ref((*this).new_red_zones, red_zone_begin, red_zone_size);
     }
 }
 
 impl CodeRangeAddressHint {
     pub unsafe fn GetAddressHint(this: *mut Self, code_range_size: usize, allocate_page_size: usize) -> usize {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        let it = unordered_map_usize_vector_usize::find(&raw mut (*this).recently_freed_, &raw const code_range_size);
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        let it = unordered_map_usize_vector_usize::__Cr_find_usize_ref_d1561(
+            &raw mut (*this).recently_freed_,
+            &raw const code_range_size,
+        );
         // No recently freed region has been found, try to provide a hint for placing
         // a code region.
-        if op_eq___hash_map_iterator_b199_ref(
+        if __Cr_op_eq_T_T_95895::<usize, vector_ElementOfImplCorpusType>(
             it,
             unordered_map_usize_vector_usize::end(&raw mut (*this).recently_freed_),
-        ) || vector_usize::__Cr_empty_const_71c0d(&raw const (*it.op_arrow()).second)
+        ) || vector_ElementOfImplCorpusType::empty(&raw const (*it.op_arrow()).second)
         {
             return RoundUp_usize(
                 rt::fn_address(FunctionInStaticBinaryForAddressHint as unsafe fn()),
                 allocate_page_size as isize,
             );
         }
-        let result: usize = *vector_usize::__Cr_back_90a77(&raw mut (*it.op_arrow()).second);
+        let result = *vector_ElementOfImplCorpusType::back(&raw mut (*it.op_arrow()).second);
         rt::check!(
             IsAligned_usize_usize(result, allocate_page_size),
             V8_Fatal,
             c"IsAligned(result, allocate_page_size)"
         );
-        vector_usize::pop_back(&raw mut (*it.op_arrow()).second);
+        vector_ElementOfImplCorpusType::__Cr_pop_back_a6347(&raw mut (*it.op_arrow()).second);
         result
     }
 
     pub unsafe fn NotifyFreedCodeRange(this: *mut Self, code_range_start: usize, code_range_size: usize) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        vector_usize::__Cr_push_back_usize_ref_dd770(
-            unordered_map_usize_vector_usize::op_index(&raw mut (*this).recently_freed_, &raw const code_range_size),
-            &raw const code_range_start,
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dd770(
+            unordered_map_usize_vector_usize::__Cr_op_index_usize_ref_9143f(
+                &raw mut (*this).recently_freed_,
+                &raw const code_range_size,
+            ),
+            code_range_start,
         );
     }
 }
@@ -277,7 +274,7 @@ impl CodeRange {
         // For configurations with enabled pointer compression and shared external
         // code range we can afford trying harder to allocate code range near .text
         // section.
-        let kShouldTryHarder: bool = (*v8_flags.p()).better_code_range_allocation.to_bool();
+        let kShouldTryHarder = (*v8_flags.p()).better_code_range_allocation.to_bool();
         if kShouldTryHarder {
             rt::local!(candidate_cage, VirtualMemoryCage);
             VirtualMemoryCage::ctor(candidate_cage);
@@ -373,7 +370,7 @@ impl CodeRange {
             // If the start of the reservation is not kPageSize-aligned then
             // there's a non-allocatable region before the area controlled by
             // the BoundedPageAllocator. Use it if it's big enough.
-            let non_allocatable_size: usize = BoundedPageAllocator::begin((*this).base.page_allocator_.op_arrow())
+            let non_allocatable_size = BoundedPageAllocator::begin((*this).base.page_allocator_.op_arrow())
                 .wrapping_sub(VirtualMemoryCage::base(this as *const VirtualMemoryCage));
             if (*v8_flags.p()).trace_code_range_allocation.to_bool() {
                 PrintF(
@@ -419,20 +416,20 @@ impl CodeRange {
         rt::check!(_cmp, V8_Fatal, c"0 == excluded_allocatable_area_size % allocate_page_size");
         let _cmp = CmpEQImpl_i32_usize(0, rt::rem(kContiguousReadOnlyReservationSize, allocate_page_size));
         rt::check!(_cmp, V8_Fatal, c"0 == kContiguousReadOnlyReservationSize % allocate_page_size");
-        let allocatable_begin: usize = BoundedPageAllocator::begin((*this).base.page_allocator_.op_arrow())
+        let allocatable_begin = BoundedPageAllocator::begin((*this).base.page_allocator_.op_arrow())
             .wrapping_add(excluded_allocatable_area_size);
-        let allocatable_end: usize = BoundedPageAllocator::begin((*this).base.page_allocator_.op_arrow())
+        let allocatable_end = BoundedPageAllocator::begin((*this).base.page_allocator_.op_arrow())
             .wrapping_add(BoundedPageAllocator::size((*this).base.page_allocator_.op_arrow()));
         let window_begin = RoundDown_4294967296_usize(allocatable_begin);
         let window_end = RoundUp_4294967296_usize(allocatable_end);
         let mut number_of_red_zones: i32 = 0;
         let mut current = window_begin;
         while current <= window_end {
-            let red_zone_start: usize = current.max(allocatable_begin);
-            let red_zone_end: usize = current.wrapping_add(kContiguousReadOnlyReservationSize).min(allocatable_end);
+            let red_zone_start = current.max(allocatable_begin);
+            let red_zone_end = current.wrapping_add(kContiguousReadOnlyReservationSize).min(allocatable_end);
             if red_zone_start < red_zone_end {
                 number_of_red_zones = number_of_red_zones.wrapping_add(1);
-                let red_zone_size: usize = red_zone_end.wrapping_sub(red_zone_start);
+                let red_zone_size = red_zone_end.wrapping_sub(red_zone_start);
                 let _cmp =
                     CmpLTImpl_usize_usize(red_zone_size, VirtualMemoryCage::size(this as *const VirtualMemoryCage));
                 rt::check!(_cmp, V8_Fatal, c"red_zone_size < size()");
@@ -463,7 +460,7 @@ impl CodeRange {
         if params.page_initialization_mode == page_initialization_mode::kRecommitOnly {
             let base = BoundedPageAllocator::begin((*this).base.page_allocator_.op_arrow())
                 .wrapping_add(excluded_allocatable_area_size) as *mut rt::c_void;
-            let size: usize = BoundedPageAllocator::size((*this).base.page_allocator_.op_arrow())
+            let size = BoundedPageAllocator::size((*this).base.page_allocator_.op_arrow())
                 .wrapping_sub(excluded_allocatable_area_size);
             if ThreadIsolation::Enabled() {
                 if !ThreadIsolation::MakeExecutable(base as usize, size) {
@@ -512,7 +509,7 @@ impl CodeRange {
         };
         // Fulfil requirement (a).
         let max_size: usize = usize::MAX;
-        let radius: usize = radius_in_megabytes.wrapping_mul(MB as usize);
+        let radius = radius_in_megabytes.wrapping_mul(MB as usize);
         let mut region_start = RoundUp_usize(embedded_blob_code_end.wrapping_sub(radius), allocate_page_size as isize);
         if region_start > embedded_blob_code_end {
             // |region_start| underflowed.
@@ -527,7 +524,7 @@ impl CodeRange {
         // Fulfil requirement (b).
         let k4GB: usize = 4 * GB as usize;
         let four_gb_cage_start = RoundDown_usize(embedded_blob_code_start, k4GB as isize);
-        let four_gb_cage_end: usize = four_gb_cage_start.wrapping_add(k4GB);
+        let four_gb_cage_end = four_gb_cage_start.wrapping_add(k4GB);
         region_start = region_start.max(four_gb_cage_start);
         region_end = region_end.min(four_gb_cage_end);
         AddressRegion::new_usize(region_start, region_end.wrapping_sub(region_start))
@@ -550,7 +547,7 @@ impl CodeRange {
         embedded_blob_code: *const u8,
         embedded_blob_code_size: usize,
     ) -> *mut u8 {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).remap_embedded_builtins_mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).remap_embedded_builtins_mutex_));
         // Remap embedded builtins into the end of the address range controlled by
         // the BoundedPageAllocator.
         let code_region = AddressRegion::new_usize(
@@ -560,8 +557,10 @@ impl CodeRange {
         let _cmp = CmpNEImpl_usize_usize(code_region.begin(), kNullAddress);
         rt::check!(_cmp, V8_Fatal, c"code_region.begin() != kNullAddress");
         rt::check!(!code_region.is_empty(), V8_Fatal, c"!code_region.is_empty()");
-        let mut embedded_blob_code_copy =
-            __atomic_base_u8_ptr_0::load(&raw const (*this).embedded_blob_code_copy_.base, memory_order_acquire);
+        let mut embedded_blob_code_copy = __atomic_base_u8_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).embedded_blob_code_copy_.base,
+            memory_order_acquire,
+        );
         if !embedded_blob_code_copy.is_null() {
             return embedded_blob_code_copy;
         }
@@ -572,9 +571,8 @@ impl CodeRange {
         // by PC-relative addressing from biggest possible region.  Start near the
         // end and step downward if the target is already occupied (e.g. by code
         // compiled before the blob was created, or by a red zone).
-        let max_pc_relative_code_range: usize = kMaxPCRelativeCodeRangeInMB * MB as usize;
-        let mut blob_offset: usize =
-            max_pc_relative_code_range.min(code_region.size()).wrapping_sub(allocate_code_size);
+        let max_pc_relative_code_range = kMaxPCRelativeCodeRangeInMB * MB as usize;
+        let mut blob_offset = max_pc_relative_code_range.min(code_region.size()).wrapping_sub(allocate_code_size);
         let mut blob_begin: usize = 0;
         loop {
             blob_begin = code_region.begin().wrapping_add(blob_offset);
@@ -611,9 +609,9 @@ impl CodeRange {
             // The re-embedded code blob might not be reachable from the end part of
             // the code range, so ensure that code pages will never be allocated in
             // the "unreachable" area.
-            let unreachable_start: usize = (embedded_blob_code_copy as usize).wrapping_add(max_pc_relative_code_range);
+            let unreachable_start = (embedded_blob_code_copy as usize).wrapping_add(max_pc_relative_code_range);
             if code_region.contains(unreachable_start) {
-                let unreachable_size: usize = code_region.end().wrapping_sub(unreachable_start);
+                let unreachable_size = code_region.end().wrapping_sub(unreachable_start);
                 RedZones::TryRemove(
                     &raw mut (*this).red_zones_,
                     AddressRegion::new_usize(unreachable_start, unreachable_size),
@@ -749,7 +747,7 @@ impl rt::Destroy for RedZones {
 
 impl RedZones {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_AddressRegion::dtor(&raw mut (*this).red_zones_); }
+    pub unsafe fn dtor(this: *mut Self) { vector_AddressRegion::__Cr_dtor_6810b(&raw mut (*this).red_zones_); }
 
     #[inline]
     pub unsafe fn new() -> Self {
@@ -762,7 +760,7 @@ impl RedZones {
     #[inline]
     pub unsafe fn Reset(this: *mut Self) {
         (*this).allocator_ = std::ptr::null_mut::<BoundedPageAllocator>();
-        vector_AddressRegion::clear(&raw mut (*this).red_zones_);
+        vector_AddressRegion::__Cr_clear_b473f(&raw mut (*this).red_zones_);
     }
 
     #[inline]
@@ -801,7 +799,7 @@ impl CodeRangeAddressHint {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_map_usize_vector_usize::dtor(&raw mut (*this).recently_freed_);
+        unordered_map_usize_vector_usize::__Cr_dtor_9c003(&raw mut (*this).recently_freed_);
         Mutex::dtor(&raw mut (*this).mutex_);
     }
 }
@@ -842,7 +840,7 @@ pub struct CodeRange {
     pub base: VirtualMemoryCage,
     // Used when short builtin calls are enabled, where embedded builtins are
     // copied into the CodeRange so calls can be nearer.
-    pub embedded_blob_code_copy_: atomic_u8_ptr,
+    pub embedded_blob_code_copy_: __Cr_atomic_d8969<*mut u8>,
     // When sharing a CodeRange among Isolates, calls to RemapEmbeddedBuiltins may
     // race during Isolate::Init.
     pub remap_embedded_builtins_mutex_: Mutex,
@@ -874,7 +872,7 @@ impl CodeRange {
     pub unsafe fn ctor(this: *mut Self) {
         VirtualMemoryCage::ctor(this as *mut VirtualMemoryCage);
         (*this).base.vptr = &raw const CodeRange_VTABLE.0.0.slots as *const rt::Table;
-        (*this).embedded_blob_code_copy_ = atomic_u8_ptr::new(std::ptr::null_mut::<u8>());
+        (*this).embedded_blob_code_copy_ = __Cr_atomic_d8969::<*mut u8>::new_T(std::ptr::null_mut::<u8>());
         Mutex::ctor(&raw mut (*this).remap_embedded_builtins_mutex_);
         (*this).red_zones_ = RedZones::new();
     }
@@ -900,6 +898,9 @@ impl CodeRange {
         // created by itself, i.e. without contention. Additionally, the first
         // Isolate usually remaps builtins on machines with enough memory, not
         // subsequent Isolates in the same process.
-        __atomic_base_u8_ptr_0::load(&raw const (*this).embedded_blob_code_copy_.base, memory_order_acquire)
+        __atomic_base_u8_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).embedded_blob_code_copy_.base,
+            memory_order_acquire,
+        )
     }
 }

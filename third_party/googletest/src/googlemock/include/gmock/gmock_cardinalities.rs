@@ -29,8 +29,8 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/gmock-cardinalities.h
 
-use crate::lib::__ostream::basic_ostream::ostream;
-use crate::test_::common::copies::lib::__memory::shared_ptr::shared_ptr_const_CardinalityInterface;
+use crate::copies::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::third_party::googletest::src::googlemock::src::gmock_cardinalities::BetweenCardinalityImpl;
 
 // The implementation of a cardinality.
@@ -93,7 +93,7 @@ impl CardinalityInterface {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Cardinality {
-    pub impl_: shared_ptr_const_CardinalityInterface,
+    pub impl_: shared_ptr<CardinalityInterface, *const CardinalityInterface>,
 }
 
 impl rt::Destroy for Cardinality {
@@ -104,17 +104,26 @@ impl rt::Destroy for Cardinality {
 impl Cardinality {
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: Self) -> *mut Self {
-        shared_ptr_const_CardinalityInterface::op_assign(&raw mut (*this).impl_, p1.impl_);
+        shared_ptr::<CardinalityInterface, *const CardinalityInterface>::__Cr_op_assign_T_ad9e7(
+            &raw mut (*this).impl_,
+            p1.impl_,
+        );
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { shared_ptr_const_CardinalityInterface::dtor(&raw mut (*this).impl_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        shared_ptr::<CardinalityInterface, *const CardinalityInterface>::dtor(&raw mut (*this).impl_);
+    }
 
     // Constructs a Cardinality from its implementation.
     #[inline]
     pub unsafe fn new(impl_: *const CardinalityInterface) -> Self {
-        Self { impl_: shared_ptr_const_CardinalityInterface::new_const_CardinalityInterface_0(impl_) }
+        Self {
+            impl_: shared_ptr::<CardinalityInterface, *const CardinalityInterface>::new_const_CardinalityInterface_0(
+                impl_,
+            ),
+        }
     }
 
     // Conservative estimate on the lower/upper bound of the number of

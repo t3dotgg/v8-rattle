@@ -10,41 +10,38 @@ use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle_AccessorInfo, DirectHandle_Object, DirectHandle_Script, UncheckedCast_AccessorInfo_Object,
-};
+use crate::src::handles::handles::{DirectHandle, UncheckedCast};
 use crate::src::heap::allocation_result::allocation_origin;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::logging::local_logger::LocalLogger;
+use crate::src::objects::api_callbacks::AccessorInfo;
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::Object;
 use crate::src::objects::script::Script;
 use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::src::roots::roots::{ReadOnlyRoots, root_index};
 
 impl LocalFactory {
     #[inline]
-    pub unsafe fn function_length_accessor(this: *mut Self) -> DirectHandle_AccessorInfo {
-        DirectHandle_AccessorInfo::new_AccessorInfo(UncheckedCast_AccessorInfo_Object(Isolate::root_handle(
-            (*Self::isolate(this)).isolate_,
-            root_index::kFunctionLengthAccessor,
-        )))
+    pub unsafe fn function_length_accessor(this: *mut Self) -> DirectHandle<AccessorInfo> {
+        DirectHandle::<AccessorInfo>::internal_new_T_674_f08ef(UncheckedCast::<Object, AccessorInfo>(
+            Isolate::root_handle((*Self::isolate(this)).isolate_, root_index::kFunctionLengthAccessor),
+        ))
     }
 
     #[inline]
-    pub unsafe fn function_name_accessor(this: *mut Self) -> DirectHandle_AccessorInfo {
-        DirectHandle_AccessorInfo::new_AccessorInfo(UncheckedCast_AccessorInfo_Object(Isolate::root_handle(
-            (*Self::isolate(this)).isolate_,
-            root_index::kFunctionNameAccessor,
-        )))
+    pub unsafe fn function_name_accessor(this: *mut Self) -> DirectHandle<AccessorInfo> {
+        DirectHandle::<AccessorInfo>::internal_new_T_674_f08ef(UncheckedCast::<Object, AccessorInfo>(
+            Isolate::root_handle((*Self::isolate(this)).isolate_, root_index::kFunctionNameAccessor),
+        ))
     }
 
     #[inline]
-    pub unsafe fn function_prototype_accessor(this: *mut Self) -> DirectHandle_AccessorInfo {
-        DirectHandle_AccessorInfo::new_AccessorInfo(UncheckedCast_AccessorInfo_Object(Isolate::root_handle(
-            (*Self::isolate(this)).isolate_,
-            root_index::kFunctionPrototypeAccessor,
-        )))
+    pub unsafe fn function_prototype_accessor(this: *mut Self) -> DirectHandle<AccessorInfo> {
+        DirectHandle::<AccessorInfo>::internal_new_T_674_f08ef(UncheckedCast::<Object, AccessorInfo>(
+            Isolate::root_handle((*Self::isolate(this)).isolate_, root_index::kFunctionPrototypeAccessor),
+        ))
     }
 
     #[inline]
@@ -58,7 +55,7 @@ impl LocalFactory {
         (*this).roots_ = ReadOnlyRoots::new_Isolate_ptr(isolate);
     }
 
-    pub unsafe fn ProcessNewScript(this: *mut Self, script: DirectHandle_Script, script_event_type: ScriptEventType) {
+    pub unsafe fn ProcessNewScript(this: *mut Self, script: DirectHandle<Script>, script_event_type: ScriptEventType) {
         // TODO(leszeks): Actually add the script to the main Isolate's script list,
         // in a thread-safe way.
         //
@@ -69,7 +66,7 @@ impl LocalFactory {
         //
         // For now, prevent accidentally creating more scripts that don't get added to
         // the script list with a simple DCHECK.
-        let script_id = Script::id(script.op_arrow().op_arrow().op_arrow());
+        let script_id = Script::id(script.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         if (*v8_flags.p()).log.to_bool() {
             LocalLogger::ScriptEvent(LocalIsolate::v8_file_logger(Self::isolate(this)), script_event_type, script_id);
         }
@@ -106,12 +103,12 @@ impl LocalFactory {
     // The parser shouldn't allow the LocalFactory to get into a state where
     // it generates errors.
     #[inline]
-    pub unsafe fn NewInvalidStringLengthError(this: *mut Self) -> DirectHandle_Object {
+    pub unsafe fn NewInvalidStringLengthError(this: *mut Self) -> DirectHandle<Object> {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     #[inline]
-    pub unsafe fn NewRangeError(this: *mut Self, template_index: MessageTemplate) -> DirectHandle_Object {
+    pub unsafe fn NewRangeError(this: *mut Self, template_index: MessageTemplate) -> DirectHandle<Object> {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 

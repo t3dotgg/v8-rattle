@@ -10,7 +10,16 @@ use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi};
 
 impl TaggedArrayBase_ArrayList_Object_HeapObject {
     #[inline]
-    pub unsafe fn set_Object_enable_if_0(this: *mut Self, index: u32, value: Tagged_Smi) {
-        Self::set(this, index, Tagged_Object::new_TaggedImpl_1_usize(value.base), SKIP_WRITE_BARRIER);
+    pub unsafe fn internal_set_Object_enable_if_0_u32_Tagged_Smi_81_ecedf(
+        this: *mut Self,
+        index: u32,
+        value: Tagged_Smi,
+    ) {
+        Self::internal_set_u32_Tagged_Object_WriteBarrierMode_3f38a(
+            this,
+            index,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base),
+            SKIP_WRITE_BARRIER,
+        );
     }
 }

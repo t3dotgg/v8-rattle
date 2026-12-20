@@ -6,32 +6,31 @@
 
 use crate::include::libplatform::libplatform::{idle_task_support, in_process_stack_dumping};
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
-use crate::include::v8_local_handle::{MaybeLocal_ObjectTemplate, MaybeLocal_Value};
+use crate::include::v8_local_handle::MaybeLocal;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_template::ObjectTemplate;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_Platform_41566, __Cr_unique_ptr_TracingController_f7ec3, make_unique_T_712, unique_ptr_395b,
+};
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Platform_41566, __Cr_unique_ptr_TracingController_f7ec3,
-};
-use crate::src::flags::flags::{FlagList, FlagValue_bool, v8_flags};
+use crate::src::flags::flags::{FlagList, FlagValue, v8_flags};
 use crate::src::handles::handles::HandleScope;
 use crate::src::init::v8::V8;
 use crate::src::libplatform::default_platform::NewSingleThreadedDefaultPlatform;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_94b2, unique_ptr_395b};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_43c8, SuiteApiResolver_cb4f,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_43c8;
 use crate::test_::unittests::heap::heap_utils::InvokeMemoryReducingMajorGCs;
 use crate::test_::unittests::test_utils::WithIsolateScopeMixin_af6f;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -76,13 +75,13 @@ impl WithSingleThreadedDefaultPlatformMixin_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const WithSingleThreadedDefaultPlatformMixin_Test_VTABLE.0.0.slots as *const rt::Table;
-        (*this).platform_ = __Cr_unique_ptr_Platform_41566::new_default_delete_Platform_0();
-        __Cr_unique_ptr_Platform_41566::op_assign(
+        (*this).platform_ = __Cr_unique_ptr_Platform_41566::new_157();
+        __Cr_unique_ptr_Platform_41566::op_assign_unique_ptr_Platform_ref(
             &raw mut (*this).platform_,
             &mut rt::scoped(NewSingleThreadedDefaultPlatform(
                 idle_task_support::kDisabled,
                 in_process_stack_dumping::kDisabled,
-                __Cr_unique_ptr_TracingController_f7ec3::new_a289(),
+                __Cr_unique_ptr_TracingController_f7ec3::new_157(),
             ))
             .0,
         );
@@ -97,7 +96,7 @@ impl WithSingleThreadedDefaultPlatformMixin_Test {
         rt::check!(!(*this).platform_.get().is_null(), V8_Fatal, c"(platform_.get()) != nullptr");
         crate::include::v8_initialization::V8::Dispose();
         crate::include::v8_initialization::V8::DisposePlatform();
-        __Cr_unique_ptr_Platform_41566::dtor(&raw mut (*this).platform_);
+        __Cr_unique_ptr_Platform_41566::__Cr_dtor_d5f60(&raw mut (*this).platform_);
         Test::dtor(this as *mut Test);
     }
 }
@@ -140,17 +139,19 @@ pub static SingleThreadedDefaultPlatformTest_VTABLE: rt::Const<
 impl SingleThreadedDefaultPlatformTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_af6f::ctor(this as *mut WithIsolateScopeMixin_af6f);
+        WithIsolateScopeMixin_af6f::v8_ctor_970e1(this as *mut WithIsolateScopeMixin_af6f);
         *(this as *mut *const rt::Table) =
             &raw const SingleThreadedDefaultPlatformTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_af6f::dtor(this as *mut WithIsolateScopeMixin_af6f); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_af6f::v8_dtor_1ab9e(this as *mut WithIsolateScopeMixin_af6f);
+    }
 
     #[inline]
     pub unsafe fn SetUpTestSuite() {
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).single_threaded, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).single_threaded, true);
         FlagList::EnforceFlagImplications();
     }
 
@@ -212,8 +213,8 @@ impl SingleThreadedDefaultPlatformTest_SingleThreadedDefaultPlatform_Test {
             let env = Context::New(
                 WithIsolateScopeMixin_af6f::isolate(this as *const WithIsolateScopeMixin_af6f),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal_ObjectTemplate::new(),
-                MaybeLocal_Value::new(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 std::ptr::null_mut::<MicrotaskQueue>(),
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -244,7 +245,7 @@ pub unsafe fn start_SingleThreadedDefaultPlatformTest_SingleThreadedDefaultPlatf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_395b);
-        string::ctor_0(t_1.p(), c"SingleThreadedDefaultPlatformTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SingleThreadedDefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedDefaultPlatform".as_ptr(),
@@ -257,7 +258,7 @@ pub unsafe fn start_SingleThreadedDefaultPlatformTest_SingleThreadedDefaultPlatf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/single-threaded-default-platform-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -266,16 +267,20 @@ pub unsafe fn start_SingleThreadedDefaultPlatformTest_SingleThreadedDefaultPlatf
                 t_2.live()
             },
             GetTypeId_43c8(),
-            SuiteApiResolver_cb4f::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SingleThreadedDefaultPlatformTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_de66d(
                 c"../../test/unittests/libplatform/single-threaded-default-platform-unittest.cc".as_ptr(),
                 52,
             ),
-            SuiteApiResolver_cb4f::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SingleThreadedDefaultPlatformTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_dd973(
                 c"../../test/unittests/libplatform/single-threaded-default-platform-unittest.cc".as_ptr(),
                 52,
             ),
             unique_ptr_395b::release({
-                *t_4.p() = make_unique_94b2();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SingleThreadedDefaultPlatformTest_SingleThreadedDefaultPlatform_Test>,
+                >(TestFactoryImpl::<
+                    SingleThreadedDefaultPlatformTest_SingleThreadedDefaultPlatform_Test,
+                >::internal_new_f41df());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

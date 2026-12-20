@@ -29,8 +29,10 @@
 //
 // From third_party/googletest/src/googlemock/src/gmock-cardinalities.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_cardinalities::{
@@ -195,9 +197,9 @@ impl BetweenCardinalityImpl {
 #[inline]
 pub unsafe fn FormatTimes(ret: *mut string, n: i32) {
     if n == 1 {
-        string::ctor_0(ret, c"once".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, c"once".as_ptr(), rt::zeroed!(allocator<i8>));
     } else if n == 2 {
-        string::ctor_0(ret, c"twice".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, c"twice".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     } else {
         rt::local!(ss, stringstream);

@@ -4,8 +4,6 @@
 //
 // From src/compiler/node-marker.cc, src/compiler/node-marker.h
 
-use crate::src::compiler::escape_analysis::EffectGraphReducer_State;
-use crate::src::compiler::graph_reducer::GraphReducer_State;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::turbofan_graph::TFGraph;
 
@@ -59,108 +57,50 @@ impl NodeMarkerBase {
 // NodeMarker.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NodeMarker_bool {
+pub struct NodeMarker<State> {
     pub base: NodeMarkerBase,
+    pub _of: std::marker::PhantomData<State>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NodeMarker_usize {
-    pub base: NodeMarkerBase,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct compiler_NodeMarker_State_13705 {
-    pub base: NodeMarkerBase,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct compiler_NodeMarker_State_f4848 {
-    pub base: NodeMarkerBase,
-}
-
-impl NodeMarker_bool {
+impl<State: Copy> NodeMarker<State> {
     #[inline(always)]
     pub unsafe fn ctor(this: *mut Self, graph: *mut TFGraph, num_states: u32) {
         NodeMarkerBase::ctor(this as *mut NodeMarkerBase, graph, num_states);
     }
 }
 
-impl NodeMarker_usize {
+impl NodeMarker<bool> {
     #[inline(always)]
-    pub unsafe fn ctor(this: *mut Self, graph: *mut TFGraph, num_states: u32) {
-        NodeMarkerBase::ctor(this as *mut NodeMarkerBase, graph, num_states);
-    }
-}
-
-impl compiler_NodeMarker_State_13705 {
-    #[inline(always)]
-    pub unsafe fn ctor(this: *mut Self, graph: *mut TFGraph, num_states: u32) {
-        NodeMarkerBase::ctor(this as *mut NodeMarkerBase, graph, num_states);
-    }
-}
-
-impl compiler_NodeMarker_State_f4848 {
-    #[inline(always)]
-    pub unsafe fn ctor(this: *mut Self, graph: *mut TFGraph, num_states: u32) {
-        NodeMarkerBase::ctor(this as *mut NodeMarkerBase, graph, num_states);
-    }
-}
-
-impl NodeMarker_bool {
-    #[inline(always)]
-    pub unsafe fn Get(this: *mut Self, node: *const Node) -> bool {
+    pub unsafe fn compiler_Get_Node_ptr_4777c(this: *mut Self, node: *const Node) -> bool {
         NodeMarkerBase::Get(this as *mut NodeMarkerBase, node) != 0
     }
-}
 
-impl NodeMarker_usize {
-    #[inline(always)]
-    pub unsafe fn Get(this: *mut Self, node: *const Node) -> usize {
-        NodeMarkerBase::Get(this as *mut NodeMarkerBase, node) as usize
-    }
-}
-
-impl compiler_NodeMarker_State_13705 {
-    #[inline(always)]
-    pub unsafe fn Get(this: *mut Self, node: *const Node) -> EffectGraphReducer_State {
-        NodeMarkerBase::Get(this as *mut NodeMarkerBase, node) as EffectGraphReducer_State
-    }
-}
-
-impl compiler_NodeMarker_State_f4848 {
-    #[inline(always)]
-    pub unsafe fn Get(this: *mut Self, node: *const Node) -> GraphReducer_State {
-        NodeMarkerBase::Get(this as *mut NodeMarkerBase, node) as GraphReducer_State
-    }
-}
-
-impl NodeMarker_bool {
     #[inline(always)]
     pub unsafe fn Set(this: *mut Self, node: *mut Node, state: bool) {
         NodeMarkerBase::Set(this as *mut NodeMarkerBase, node, state as u32);
     }
 }
 
-impl NodeMarker_usize {
+impl NodeMarker<usize> {
     #[inline(always)]
-    pub unsafe fn Set(this: *mut Self, node: *mut Node, state: usize) {
+    pub unsafe fn compiler_Get_Node_ptr_33fb6(this: *mut Self, node: *const Node) -> usize {
+        NodeMarkerBase::Get(this as *mut NodeMarkerBase, node) as usize
+    }
+
+    #[inline(always)]
+    pub unsafe fn Set_usize(this: *mut Self, node: *mut Node, state: usize) {
         NodeMarkerBase::Set(this as *mut NodeMarkerBase, node, state as u32);
     }
 }
 
-impl compiler_NodeMarker_State_13705 {
+impl NodeMarker<u8> {
     #[inline(always)]
-    pub unsafe fn Set(this: *mut Self, node: *mut Node, state: EffectGraphReducer_State) {
-        NodeMarkerBase::Set(this as *mut NodeMarkerBase, node, state as u32);
+    pub unsafe fn compiler_Get_Node_ptr_55569(this: *mut Self, node: *const Node) -> u8 {
+        NodeMarkerBase::Get(this as *mut NodeMarkerBase, node) as u8
     }
-}
 
-impl compiler_NodeMarker_State_f4848 {
     #[inline(always)]
-    pub unsafe fn Set(this: *mut Self, node: *mut Node, state: GraphReducer_State) {
+    pub unsafe fn Set_State(this: *mut Self, node: *mut Node, state: u8) {
         NodeMarkerBase::Set(this as *mut NodeMarkerBase, node, state as u32);
     }
 }

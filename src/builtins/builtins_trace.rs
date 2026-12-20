@@ -6,32 +6,37 @@
 
 use crate::include::v8_platform::{ConvertableToTraceFormat, TracingController_vtable};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__memory::unique_ptr::{make_unique_usize, unique_ptr_JsonTraceValue, unique_ptr_u8_array};
 use crate::lib::string::string;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::message_template::message_template;
-use crate::src::copies::base::flags::Flags_Utf8EncodingFlag_i32;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_u8_array_0, unique_ptr_JsonTraceValue, unique_ptr_u8_array,
-};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{DirectHandle_Object, DirectHandle_String_, HandleScope, Handle_JSAny, Handle_Object};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::json::json_stringifier::JsonStringify;
 use crate::src::numbers::conversions::DoubleToInt32;
-use crate::src::objects::casting::{Cast_JSAny_Object_Handle, Cast_Number_Object_Tagged, Cast_String__Object_DirectHandle};
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d4b93,
+    internal_Cast_Tagged_Object_SourceLocation_520_4a3b5,
+};
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::IsString;
 use crate::src::objects::object_predicates::IsNumber;
 use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{IsNullOrUndefined, IsUndefined};
+use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{String_, string__utf8_encoding_flag};
 use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
-use crate::src::tracing::trace_event::{AddTraceEventImpl, SetTraceValue_JsonTraceValue, TraceEventHelper, kNoId};
+use crate::src::tracing::trace_event::{AddTraceEventImpl, SetTraceValue_T, TraceEventHelper, kNoId};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -52,21 +57,21 @@ impl rt::Destroy for MaybeUtf8 {
 
 impl MaybeUtf8 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_u8_array::dtor(&raw mut (*this).allocated_); }
+    pub unsafe fn dtor(this: *mut Self) { unique_ptr_u8_array::__Cr_dtor_1d923(&raw mut (*this).allocated_); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, string: DirectHandle_String_) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, string: DirectHandle<String_>) {
         (*this).buf_ = &raw mut (*this).data_ as *mut u8;
-        (*this).allocated_ = unique_ptr_u8_array::new_default_delete_u8_array_0();
+        (*this).allocated_ = unique_ptr_u8_array::__Cr_new_435_2f58f();
         // String::Utf8Length will also flatten the string if necessary.
-        let len: usize = String_::Utf8Length(isolate, string).wrapping_add(1);
+        let len = String_::Utf8Length(isolate, string).wrapping_add(1);
         Self::AllocateSufficientSpace(this, len);
         let written_length = String_::WriteUtf8(
             isolate,
             string,
             (*this).buf_ as *mut i8,
             len,
-            Flags_Utf8EncodingFlag_i32::new_Utf8EncodingFlag(string__utf8_encoding_flag::kNullTerminate),
+            Flags::<i32, i32>::base_new_T_a7beb(string__utf8_encoding_flag::kNullTerminate),
             std::ptr::null_mut::<usize>(),
         );
         let _cmp = CmpEQImpl_usize_usize(written_length, len);
@@ -79,9 +84,9 @@ impl MaybeUtf8 {
     #[inline]
     pub unsafe fn AllocateSufficientSpace(this: *mut Self, len: usize) {
         if len.wrapping_add(1) > 100 {
-            unique_ptr_u8_array::op_assign(
+            unique_ptr_u8_array::__Cr_op_assign_T_2ad63(
                 &raw mut (*this).allocated_,
-                &mut rt::scoped(make_unique_u8_array_0(len.wrapping_add(1))).0,
+                &mut rt::scoped(make_unique_usize::<u8>(len.wrapping_add(1))).0,
             );
             (*this).buf_ = (*this).allocated_.get();
         }
@@ -120,12 +125,12 @@ impl JsonTraceValue {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const JsonTraceValue_VTABLE.0.0.slots as *const rt::Table;
-        string::dtor(&raw mut (*this).data_);
+        string::__Cr_dtor_8796b(&raw mut (*this).data_);
         ConvertableToTraceFormat::dtor(this as *mut ConvertableToTraceFormat);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, object: DirectHandle_String_) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, object: DirectHandle<String_>) {
         *(this as *mut ConvertableToTraceFormat) = ConvertableToTraceFormat::new();
         (*this).base.vptr = &raw const JsonTraceValue_VTABLE.0.0.slots as *const rt::Table;
         string::ctor(&raw mut (*this).data_);
@@ -145,7 +150,7 @@ impl JsonTraceValue {
     }
 }
 
-pub unsafe fn GetCategoryGroupEnabled(isolate: *mut Isolate, string: DirectHandle_String_) -> *const u8 {
+pub unsafe fn GetCategoryGroupEnabled(isolate: *mut Isolate, string: DirectHandle<String_>) -> *const u8 {
     rt::local!(category, MaybeUtf8);
     MaybeUtf8::ctor(category, isolate, string);
     let _category = rt::guard(category);
@@ -158,20 +163,20 @@ pub unsafe fn GetCategoryGroupEnabled(isolate: *mut Isolate, string: DirectHandl
 
 pub unsafe fn Builtin_Impl_IsTraceCategoryEnabled(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let category = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1));
+    let category = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     if (*v8_flags.p()).fuzzing.to_bool() {
         // Category handling has many CHECKs we don't want to hit.
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
         );
     }
-    if !IsString(category.op_deref()) {
+    if !IsString(category.internal_op_deref_const_1a7e3()) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError(Isolate::factory(isolate__), message_template::kTraceEventCategoryError)
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
             ),
@@ -179,9 +184,10 @@ pub unsafe fn Builtin_Impl_IsTraceCategoryEnabled(args: BuiltinArguments, isolat
             false,
         );
     }
-    let enabled: bool =
-        *GetCategoryGroupEnabled(isolate, Cast_String__Object_DirectHandle(category, SourceLocation::CurrentIfDebug()))
-            != 0;
+    let enabled = *GetCategoryGroupEnabled(
+        isolate,
+        internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(category, SourceLocation::CurrentIfDebug()),
+    ) != 0;
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).boolean_value(enabled).base.base.base)
 }
 
@@ -194,12 +200,12 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let phase_arg = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1));
-    let category = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2));
-    let name_arg = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 3));
-    let id_arg = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 4));
-    let data_arg = Cast_JSAny_Object_Handle(
-        BuiltinArguments::atOrUndefined(&raw const args, isolate, 5),
+    let phase_arg = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
+    let category = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
+    let name_arg = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3));
+    let id_arg = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 4));
+    let data_arg = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSAny>(
+        args.atOrUndefined(isolate, 5),
         SourceLocation::CurrentIfDebug(),
     );
     if (*v8_flags.p()).fuzzing.to_bool() {
@@ -208,13 +214,13 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
             ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
         );
     }
-    if !IsString(category.op_deref()) {
+    if !IsString(category.internal_op_deref_const_1a7e3()) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError(Isolate::factory(isolate__), message_template::kTraceEventCategoryError)
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
             ),
@@ -222,20 +228,22 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
             false,
         );
     }
-    let category_group_enabled =
-        GetCategoryGroupEnabled(isolate, Cast_String__Object_DirectHandle(category, SourceLocation::CurrentIfDebug()));
+    let category_group_enabled = GetCategoryGroupEnabled(
+        isolate,
+        internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(category, SourceLocation::CurrentIfDebug()),
+    );
     if *category_group_enabled == 0 {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
         );
     }
-    if !IsNumber(phase_arg.op_deref()) {
+    if !IsNumber(phase_arg.internal_op_deref_const_1a7e3()) {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kTraceEventPhaseError)
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
             ),
@@ -243,17 +251,20 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
             false,
         );
     }
-    let phase = DoubleToInt32(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
-        phase_arg.op_deref(),
-        SourceLocation::CurrentIfDebug(),
-    ))) as i8;
-    if !IsString(name_arg.op_deref()) {
+    let phase =
+        DoubleToInt32(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(
+            phase_arg.internal_op_deref_const_1a7e3(),
+            SourceLocation::CurrentIfDebug(),
+        ))) as i8;
+    if !IsString(name_arg.internal_op_deref_const_1a7e3()) {
         let isolate___3 = isolate;
         return Isolate::Throw(
             isolate___3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError(Isolate::factory(isolate___3), message_template::kTraceEventNameError)
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
             ),
@@ -261,16 +272,16 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
             false,
         );
     }
-    let mut flags = (1i32 << 0) as u32;
+    let mut flags: u32 = 1 << 0;
     let mut id: i32 = 0;
-    if !IsNullOrUndefined(id_arg.op_deref()) {
-        if !IsNumber(id_arg.op_deref()) {
+    if !IsNullOrUndefined(id_arg.internal_op_deref_const_1a7e3()) {
+        if !IsNumber(id_arg.internal_op_deref_const_1a7e3()) {
             let isolate___4 = isolate;
             return Isolate::Throw(
                 isolate___4,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewTypeError(Isolate::factory(isolate___4), message_template::kTraceEventIDError)
-                        .op_deref()
+                        .internal_op_deref_const_a21ff()
                         .base
                         .base,
                 ),
@@ -278,20 +289,23 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
                 false,
             );
         }
-        flags |= (1i32 << 1) as u32;
-        id = DoubleToInt32(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
-            id_arg.op_deref(),
+        flags |= 1 << 1;
+        id = DoubleToInt32(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(
+            id_arg.internal_op_deref_const_1a7e3(),
             SourceLocation::CurrentIfDebug(),
         )));
     }
-    let name_str = Cast_String__Object_DirectHandle(name_arg, SourceLocation::CurrentIfDebug());
-    if String_::length(name_str.op_arrow().op_arrow().op_arrow()) == 0 {
+    let name_str =
+        internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(name_arg, SourceLocation::CurrentIfDebug());
+    if String_::length(name_str.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
         let isolate___5 = isolate;
         return Isolate::Throw(
             isolate___5,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError(Isolate::factory(isolate___5), message_template::kTraceEventNameLengthError)
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
             ),
@@ -304,27 +318,27 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
     let _name = rt::guard(name);
     // We support passing one additional trace event argument with the
     // name "data". Any JSON serializable value may be passed.
-    let mut arg_json = DirectHandle_Object::new();
-    let mut has_arg: bool = false;
-    if !IsUndefined(data_arg.op_deref().base) {
+    let mut arg_json = DirectHandle::<Object>::new();
+    let mut has_arg = false;
+    if !IsUndefined(data_arg.internal_op_deref_const_fd519().base) {
         let isolate___6 = isolate;
         if !JsonStringify(
             isolate,
             data_arg,
-            Handle_JSAny::new_Undefined(FactoryBase_Factory::undefined_value(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            Handle::<JSAny>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
-            Handle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
         )
-        .To_Object(&raw mut arg_json)
+        .internal_To_T_const_289_0bbc7(&raw mut arg_json)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
             );
         }
-        if IsString(arg_json.op_deref()) {
+        if IsString(arg_json.internal_op_deref_const_1a7e3()) {
             has_arg = true;
         }
     }
@@ -335,11 +349,11 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
         JsonTraceValue::ctor(
             p_1,
             isolate,
-            Cast_String__Object_DirectHandle(arg_json, SourceLocation::CurrentIfDebug()),
+            internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(arg_json, SourceLocation::CurrentIfDebug()),
         );
-        let mut traced_value = unique_ptr_JsonTraceValue::new_default_delete_JsonTraceValue_0(p_1);
+        let mut traced_value = unique_ptr_JsonTraceValue::new_165(p_1);
         let _traced_value = rt::guard(&raw mut traced_value);
-        SetTraceValue_JsonTraceValue(
+        SetTraceValue_T::<JsonTraceValue>(
             unique_ptr_JsonTraceValue::new(&raw mut traced_value),
             &raw mut arg_type,
             &raw mut arg_value,

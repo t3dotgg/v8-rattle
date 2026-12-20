@@ -10,8 +10,7 @@
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::__utility::pair::pair_i32_i32;
-use crate::src::copies::lib::__utility::pair::pair_u32_u32;
+use crate::lib::__utility::pair::pair;
 use crate::test_::common::copies::lib::__algorithm::push_heap::{__sift_up_5d22, __sift_up_5d46, __sift_up_828c};
 use crate::test_::common::copies::lib::__algorithm::sift_down::{
     __floyd_sift_down_9e70, __floyd_sift_down_bd4d, __floyd_sift_down_ce16,
@@ -28,15 +27,15 @@ pub unsafe fn __pop_heap_3d91(
     __len: isize,
 ) {
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
-    let comp_ref: *mut InstructionStatistics_WriteTo_Lambda_148 = __comp;
+    let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_ref_0_Entry_ptr_ref_117_d7525(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(__first);
         let mut hole = __floyd_sift_down_bd4d(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
             *hole = top;
         } else {
-            *hole = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_ref_0_Entry_ptr_ref_117_d7525(__last);
+            *hole = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(__last);
             hole = hole.add(1);
             *__last = top;
             __sift_up_5d46(__first, hole, comp_ref, rt::ptr_diff(hole, __first));
@@ -46,26 +45,26 @@ pub unsafe fn __pop_heap_3d91(
 
 #[inline]
 pub unsafe fn __pop_heap_05f8(
-    __first: *mut pair_i32_i32,
-    mut __last: *mut pair_i32_i32,
+    __first: *mut pair<i32, i32>,
+    mut __last: *mut pair<i32, i32>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
     __len: isize,
 ) {
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
-    let comp_ref: *mut InstructionStatistics_WriteTo_Lambda_205 = __comp;
+    let comp_ref = __comp;
     if __len > 1 {
-        let mut top = *_IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_ref_0(__first);
+        let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(__first);
         let mut hole = __floyd_sift_down_ce16(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
-            pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(hole, &raw mut top);
+            pair::<i32, i32>::__Cr_op_assign_T_a1b69(hole, &raw mut top);
         } else {
-            pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(
+            pair::<i32, i32>::__Cr_op_assign_T_a1b69(
                 hole,
-                _IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_ref_0(__last),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(__last),
             );
             hole = hole.add(1);
-            pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(__last, &raw mut top);
+            pair::<i32, i32>::__Cr_op_assign_T_a1b69(__last, &raw mut top);
             __sift_up_828c(__first, hole, comp_ref, rt::ptr_diff(hole, __first));
         }
     }
@@ -73,26 +72,26 @@ pub unsafe fn __pop_heap_05f8(
 
 #[inline]
 pub unsafe fn __pop_heap_88a6(
-    __first: *mut pair_u32_u32,
-    mut __last: *mut pair_u32_u32,
+    __first: *mut pair<u32, u32>,
+    mut __last: *mut pair<u32, u32>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
     __len: isize,
 ) {
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
-    let comp_ref: *mut Option<unsafe fn(usize, usize) -> bool> = __comp;
+    let comp_ref = __comp;
     if __len > 1 {
-        let mut top = *_IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_ref_0(__first);
+        let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(__first);
         let mut hole = __floyd_sift_down_9e70(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
-            pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(hole, &raw mut top);
+            pair::<u32, u32>::__Cr_op_assign_T_a1b69(hole, &raw mut top);
         } else {
-            pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(
+            pair::<u32, u32>::__Cr_op_assign_T_a1b69(
                 hole,
-                _IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_ref_0(__last),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(__last),
             );
             hole = hole.add(1);
-            pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(__last, &raw mut top);
+            pair::<u32, u32>::__Cr_op_assign_T_a1b69(__last, &raw mut top);
             __sift_up_5d22(__first, hole, comp_ref, rt::ptr_diff(hole, __first));
         }
     }

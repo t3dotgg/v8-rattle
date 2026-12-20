@@ -18,8 +18,9 @@ use crate::imports::{
     WithPerror, abort, absl_lock, absl_unlock, ctor_i8_ptr_i32_i8_ptr, dup, dup2, fclose, fcntl_c695b, fcntl_cfb6d,
     fdopen, fileno, fopen, getenv, stderr, stdout, write,
 };
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::strings::string_view::NullSafeStringView;
@@ -120,7 +121,7 @@ pub unsafe fn Silence(fd: i32) {
                 104,
                 c"tmp".as_ptr(),
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_14(
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                 WithPerror(LogMessage::InternalStream(t_1.live() as *mut LogMessage)),
                 c"fopen() error".as_ptr() as *const [i8; 14],
             ));
@@ -135,7 +136,7 @@ pub unsafe fn Silence(fd: i32) {
                 105,
                 c"dup2(fileno(tmp), fd) != -1".as_ptr(),
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_13(
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<13>(
                 WithPerror(LogMessage::InternalStream(t_2.live() as *mut LogMessage)),
                 c"dup2() error".as_ptr() as *const [i8; 13],
             ));
@@ -150,7 +151,7 @@ pub unsafe fn Silence(fd: i32) {
                 106,
                 c"fclose(tmp) == 0".as_ptr(),
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_15(
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<15>(
                 WithPerror(LogMessage::InternalStream(t_3.live() as *mut LogMessage)),
                 c"fclose() error".as_ptr() as *const [i8; 15],
             ));
@@ -173,7 +174,7 @@ pub unsafe fn DupAndSilence(fd: i32) {
                 115,
                 c"fd == 1 || fd == 2".as_ptr(),
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_45(
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<45>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                 c"DupAndSilence only accepts stderr or stdout.".as_ptr() as *const [i8; 45],
             ));
@@ -189,7 +190,7 @@ pub unsafe fn DupAndSilence(fd: i32) {
                     118,
                     c"GetStdoutFdDup() != -1".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_24(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<24>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
                     c"GetStdoutFdDup() fails.".as_ptr() as *const [i8; 24],
                 ));
@@ -205,7 +206,7 @@ pub unsafe fn DupAndSilence(fd: i32) {
                     120,
                     c"stdout_file_".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_31(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<31>(
                     WithPerror(LogMessage::InternalStream(t_3.live() as *mut LogMessage)),
                     c"fdopen(GetStdoutFdDup()) error".as_ptr() as *const [i8; 31],
                 ));
@@ -221,7 +222,7 @@ pub unsafe fn DupAndSilence(fd: i32) {
                     122,
                     c"GetStderrFdDup() != -1".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_24(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<24>(
                     LogMessage::InternalStream(t_4.live() as *mut LogMessage),
                     c"GetStderrFdDup() fails.".as_ptr() as *const [i8; 24],
                 ));
@@ -237,7 +238,7 @@ pub unsafe fn DupAndSilence(fd: i32) {
                     124,
                     c"file".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_31(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<31>(
                     WithPerror(LogMessage::InternalStream(t_5.live() as *mut LogMessage)),
                     c"fdopen(GetStderrFdDup()) error".as_ptr() as *const [i8; 31],
                 ));
@@ -273,7 +274,7 @@ pub unsafe fn RestoreTargetStdoutAndStderr() {
                 146,
                 c"silenced_stderr != stderr".as_ptr(),
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_68(
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<68>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                 c"RestoreStderr was called without calling DupandSilenceStderr first.".as_ptr() as *const [i8; 68],
             ));
@@ -314,7 +315,7 @@ pub unsafe fn RestoreTargetStdoutAndStderr() {
                 150,
                 c"stdout_file_ != stdout".as_ptr(),
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_68(
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<68>(
                 LogMessage::InternalStream(t_4.live() as *mut LogMessage),
                 c"RestoreStdout was called without calling DupandSilenceStdout first.".as_ptr() as *const [i8; 68],
             ));
@@ -352,12 +353,12 @@ pub unsafe fn RestoreTargetStdoutAndStderr() {
 pub unsafe fn IsSilenceTargetEnabled() -> bool {
     op_eq_i8_char_traits_i8_1(
         NullSafeStringView(getenv(c"FUZZTEST_SILENCE_TARGET".as_ptr())),
-        string_view { __data_: c"1".as_ptr(), __size_: 1 },
+        basic_string_view::<i8, char_traits_i8> { __data_: c"1".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
     )
 }
 
 pub unsafe fn Abort(file: *const i8, line: i32, message: *const string) {
-    rt::fprintf(GetStderr(), c"%s:%d: %s\n".as_ptr(), rt::va!(file, line, string::c_str(message)));
+    rt::fprintf(GetStderr(), c"%s:%d: %s\n".as_ptr(), rt::va!(file, line, string::__Cr_c_str_const_e0295(message)));
     abort()
 }
 

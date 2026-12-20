@@ -12,18 +12,13 @@ use crate::lib::__compare::ordering::{
     _CmpUnspecifiedParam, __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4,
     __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185,
 };
-use crate::src::copies::lib::__vector::vector::__Cr_vector_u16_afb8d;
+use crate::lib::__utility::default_three_way_comparator::__Cr___default_three_way_comparator_958c5;
+use crate::lib::__vector::vector::vector_u16;
 use crate::test_::common::copies::lib::__vector::comparison::op_cmp_u16_allocator_u16;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __default_three_way_comparator_vector_u16_vector_u16 {
-    pub _empty: u8,
-}
-
-impl __default_three_way_comparator_vector_u16_vector_u16 {
+impl __Cr___default_three_way_comparator_958c5<vector_u16, vector_u16> {
     #[inline]
-    pub unsafe fn call(__lhs: *const __Cr_vector_u16_afb8d, __rhs: *const __Cr_vector_u16_afb8d) -> i32 {
+    pub unsafe fn call_vector_u16_ref(__lhs: *const vector_u16, __rhs: *const vector_u16) -> i32 {
         let res = op_cmp_u16_allocator_u16(__lhs, __rhs);
         if __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(res, _CmpUnspecifiedParam { _empty: 0 }) {
             return -1;

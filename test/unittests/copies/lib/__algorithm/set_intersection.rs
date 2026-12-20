@@ -8,35 +8,17 @@
 //
 // From third_party/libc++/src/include/__algorithm/set_intersection.h
 
-use crate::lib::__algorithm::comp::__less;
+use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::__iterator::iterator_traits::{bidirectional_iterator_tag, forward_iterator_tag};
-use crate::src::copies::lib::__tree::{
-    __tree_const_iterator_usize_1501, op_eq___tree_const_iterator_usize_1501_ref,
-    op_ne___tree_const_iterator_usize_1501_ref,
+use crate::lib::__algorithm::set_intersection::__set_intersection_result_3317;
+use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
+use crate::lib::__iterator::iterator_traits::forward_iterator_tag;
+use crate::lib::__tree::{
+    __Cr___tree_node_c55ed, __Cr_op_eq_T_T_750d1, __Cr_op_ne_T_T_76893, __tree_const_iterator_usize_1501,
 };
-use crate::test_::common::copies::lib::__iterator::back_insert_iterator::back_insert_iterator_vector_usize;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 use crate::test_::unittests::copies::lib::__algorithm::lower_bound::__lower_bound_onesided_16b3;
-use crate::test_::unittests::copies::lib::__utility::swap::swap_3ccb;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __set_intersection_result_3317 {
-    pub __in1_: __tree_const_iterator_usize_1501,
-    pub __in2_: __tree_const_iterator_usize_1501,
-    pub __out_: back_insert_iterator_vector_usize,
-}
-
-impl __set_intersection_result_3317 {
-    #[inline]
-    pub unsafe fn new(
-        __in_iter1: __tree_const_iterator_usize_1501,
-        __in_iter2: __tree_const_iterator_usize_1501,
-        __out_iter: back_insert_iterator_vector_usize,
-    ) -> Self {
-        Self { __in1_: __in_iter1, __in2_: __in_iter2, __out_: __out_iter }
-    }
-}
 
 // Helper for __set_intersection() with one-sided binary search: populate result and advance input iterators if they
 // are found to potentially contain the same value in two consecutive calls. This function is very intimately related to
@@ -47,13 +29,13 @@ pub unsafe fn __set_intersection_add_output_if_equal_a323(
     __may_be_equal: bool,
     __first1: *mut __tree_const_iterator_usize_1501,
     __first2: *mut __tree_const_iterator_usize_1501,
-    __result: *mut back_insert_iterator_vector_usize,
+    __result: *mut back_insert_iterator<vector_ElementOfImplCorpusType>,
     __prev_may_be_equal: *mut bool,
 ) {
     if __may_be_equal && *__prev_may_be_equal {
-        back_insert_iterator_vector_usize::op_assign(
-            back_insert_iterator_vector_usize::op_deref(__result),
-            __tree_const_iterator_usize_1501::op_deref(__first1),
+        back_insert_iterator::<vector_ElementOfImplCorpusType>::op_assign_usize_ref(
+            back_insert_iterator::<vector_ElementOfImplCorpusType>::op_deref(__result),
+            *__tree_const_iterator_usize_1501::__Cr_op_deref_const_5e1ef(__first1),
         );
         __tree_const_iterator_usize_1501::op_inc(__first1);
         __tree_const_iterator_usize_1501::op_inc(__first2);
@@ -81,41 +63,41 @@ pub unsafe fn __set_intersection_2947(
     __last1: __tree_const_iterator_usize_1501,
     mut __first2: __tree_const_iterator_usize_1501,
     __last2: __tree_const_iterator_usize_1501,
-    mut __result: back_insert_iterator_vector_usize,
-    __comp: *mut __less,
+    mut __result: back_insert_iterator<vector_ElementOfImplCorpusType>,
+    __comp: *mut __Cr___less_9257e,
     p7: forward_iterator_tag,
     p8: forward_iterator_tag,
 ) -> __set_intersection_result_3317 {
-    let mut prev_may_be_equal: bool = false;
-    while op_ne___tree_const_iterator_usize_1501_ref(__first2, __last2) {
+    let mut prev_may_be_equal = false;
+    while __Cr_op_ne_T_T_76893::<usize, __Cr___tree_node_c55ed<usize, usize>>(__first2, __last2) {
         let mut first1_next = __lower_bound_onesided_16b3(
             __first1,
             __last1,
-            __tree_const_iterator_usize_1501::op_deref(&raw const __first2),
+            __tree_const_iterator_usize_1501::__Cr_op_deref_const_5e1ef(&raw const __first2),
             __comp,
         );
-        swap_3ccb(&raw mut first1_next, &raw mut __first1);
+        __Cr_swap_T_T_41_4e003::<__tree_const_iterator_usize_1501>(&raw mut first1_next, &raw mut __first1);
         // keeping in mind that a==b iff !(a<b) && !(b<a):
         // if we can't advance __first1, that means !(*__first1 < *_first2), therefore __may_be_equal==true
         __set_intersection_add_output_if_equal_a323(
-            op_eq___tree_const_iterator_usize_1501_ref(__first1, first1_next),
+            __Cr_op_eq_T_T_750d1::<usize, __Cr___tree_node_c55ed<usize, usize>>(__first1, first1_next),
             &raw mut __first1,
             &raw mut __first2,
             &raw mut __result,
             &raw mut prev_may_be_equal,
         );
-        if op_eq___tree_const_iterator_usize_1501_ref(__first1, __last1) {
+        if __Cr_op_eq_T_T_750d1::<usize, __Cr___tree_node_c55ed<usize, usize>>(__first1, __last1) {
             break;
         }
         let mut first2_next = __lower_bound_onesided_16b3(
             __first2,
             __last2,
-            __tree_const_iterator_usize_1501::op_deref(&raw const __first1),
+            __tree_const_iterator_usize_1501::__Cr_op_deref_const_5e1ef(&raw const __first1),
             __comp,
         );
-        swap_3ccb(&raw mut first2_next, &raw mut __first2);
+        __Cr_swap_T_T_41_4e003::<__tree_const_iterator_usize_1501>(&raw mut first2_next, &raw mut __first2);
         __set_intersection_add_output_if_equal_a323(
-            op_eq___tree_const_iterator_usize_1501_ref(__first2, first2_next),
+            __Cr_op_eq_T_T_750d1::<usize, __Cr___tree_node_c55ed<usize, usize>>(__first2, first2_next),
             &raw mut __first1,
             &raw mut __first2,
             &raw mut __result,
@@ -123,8 +105,8 @@ pub unsafe fn __set_intersection_2947(
         );
     }
     __set_intersection_result_3317::new(
-        _IterOps__ClassicAlgPolicy::next_2768(__first1, __last1),
-        _IterOps__ClassicAlgPolicy::next_2768(__first2, __last2),
+        _IterOps__ClassicAlgPolicy::next::<__tree_const_iterator_usize_1501>(__first1, __last1),
+        _IterOps__ClassicAlgPolicy::next::<__tree_const_iterator_usize_1501>(__first2, __last2),
         __result,
     )
 }
@@ -135,8 +117,8 @@ pub unsafe fn __set_intersection_a93a(
     __last1: __tree_const_iterator_usize_1501,
     __first2: __tree_const_iterator_usize_1501,
     __last2: __tree_const_iterator_usize_1501,
-    __result: back_insert_iterator_vector_usize,
-    __comp: *mut __less,
+    __result: back_insert_iterator<vector_ElementOfImplCorpusType>,
+    __comp: *mut __Cr___less_9257e,
 ) -> __set_intersection_result_3317 {
     __set_intersection_2947(
         __first1,
@@ -145,8 +127,8 @@ pub unsafe fn __set_intersection_a93a(
         __last2,
         __result,
         __comp,
-        *(&mut rt::zeroed!(bidirectional_iterator_tag) as *mut bidirectional_iterator_tag as *mut forward_iterator_tag),
-        *(&mut rt::zeroed!(bidirectional_iterator_tag) as *mut bidirectional_iterator_tag as *mut forward_iterator_tag),
+        forward_iterator_tag { _empty: 0 },
+        forward_iterator_tag { _empty: 0 },
     )
 }
 
@@ -156,7 +138,7 @@ pub unsafe fn set_intersection_5152(
     __last1: __tree_const_iterator_usize_1501,
     __first2: __tree_const_iterator_usize_1501,
     __last2: __tree_const_iterator_usize_1501,
-    __result: back_insert_iterator_vector_usize,
-) -> back_insert_iterator_vector_usize {
-    __set_intersection_a93a(__first1, __last1, __first2, __last2, __result, &mut rt::zeroed!(__less)).__out_
+    __result: back_insert_iterator<vector_ElementOfImplCorpusType>,
+) -> back_insert_iterator<vector_ElementOfImplCorpusType> {
+    __set_intersection_a93a(__first1, __last1, __first2, __last2, __result, &mut rt::zeroed!(__Cr___less_9257e)).__out_
 }

@@ -6,19 +6,21 @@
 
 use crate::include::v8_function::Function;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_Function, Local_String_, Local_Value, MaybeLocal_Value, v8_Local_Script_dacc5};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::api::api::{Utils, v8_ToApiHandle_Script_DirectHandle_Object_315_a5df6};
+use crate::include::v8_value::Value;
+use crate::lib::__memory::unique_ptr::{unique_ptr_FrameInspector, unique_ptr_ScopeIterator, unique_ptr_StackTraceIterator};
+use crate::lib::__vector::vector::{vector_Handle_SharedFunctionInfo, vector_WasmFunction};
+use crate::opaque::AllowAllocationTag;
+use crate::src::api::api::{ToApiHandle, Utils};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::AllowAllocation;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_64cd, unique_ptr_FrameInspector, unique_ptr_ScopeIterator, unique_ptr_StackTraceIterator,
-};
-use crate::src::copies::lib::__vector::vector::{vector_Handle_SharedFunctionInfo, vector_WasmFunction};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_DebugScopeIterator_0;
 use crate::src::debug::debug::Debug;
 use crate::src::debug::debug_evaluate::DebugEvaluate;
 use crate::src::debug::debug_frames::FrameInspector;
 use crate::src::debug::debug_interface::{Script, StackTraceIterator};
+use crate::src::debug::debug_scope_iterator::DebugScopeIterator;
 use crate::src::debug::debug_scopes::ScopeIterator;
 use crate::src::debug::debug_wasm_objects::GetWasmScopeIterator;
 use crate::src::debug::interface_types::Location;
@@ -28,29 +30,31 @@ use crate::src::execution::frames::{
 };
 use crate::src::execution::interrupts_scope::SafeForInterruptsScope;
 use crate::src::execution::stack_guard::StackGuard;
-use crate::src::handles::handles::{
-    DirectHandle_Context, DirectHandle_JSFunction, DirectHandle_Object, Handle_SharedFunctionInfo,
-    handle_SharedFunctionInfo,
+use crate::src::handles::handles::{DirectHandle, Handle, internal_handle_T_Isolate_ptr_72_3c72b};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::casting::{Cast_Context_Object_Tagged, Cast_Script_Object_DirectHandle};
 use crate::src::objects::contexts::Context;
 use crate::src::objects::function_kind::{IsResumableFunction, function_kind};
 use crate::src::objects::heap_object::{IsContext, IsScript};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
+use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::IsTdzHole;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::Tagged_String_;
+use crate::src::objects::string::{InternalizedString, String_};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
 
 impl StackTraceIterator {
     pub unsafe fn Create(isolate: *mut Isolate, index: i32) -> unique_ptr_StackTraceIterator {
         let p_1 = rt::operator_new(size_of::<DebugStackTraceIterator>()) as *mut DebugStackTraceIterator;
         DebugStackTraceIterator::ctor(p_1, isolate as *mut crate::src::execution::isolate::Isolate, index);
-        unique_ptr_StackTraceIterator::new_432d(p_1 as *mut Self)
+        unique_ptr_StackTraceIterator::new_165(p_1 as *mut Self)
     }
 }
 
@@ -64,7 +68,7 @@ impl DebugStackTraceIterator {
             isolate,
             Debug::break_frame_id(crate::src::execution::isolate::Isolate::debug(isolate)),
         );
-        (*this).frame_inspector_ = unique_ptr_FrameInspector::new_default_delete_FrameInspector_0();
+        (*this).frame_inspector_ = unique_ptr_FrameInspector::new_157();
         (*this).is_top_frame_ = true;
         (*this).resumable_fn_on_stack_ = false;
         if DebuggableStackFrameIterator::done(&raw const (*this).iterator_) {
@@ -79,7 +83,7 @@ impl DebugStackTraceIterator {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_FrameInspector::dtor(&raw mut (*this).frame_inspector_);
+        unique_ptr_FrameInspector::__Cr_dtor_47d80(&raw mut (*this).frame_inspector_);
         StackTraceIterator::dtor(this as *mut StackTraceIterator);
     }
 
@@ -112,11 +116,14 @@ impl DebugStackTraceIterator {
                     (*this).inlined_frame_index_,
                     (*this).isolate_,
                 );
-                unique_ptr_FrameInspector::reset(&raw mut (*this).frame_inspector_, p_2);
+                unique_ptr_FrameInspector::reset_FrameInspector_ptr(&raw mut (*this).frame_inspector_, p_2);
                 break;
             }
             (*this).is_top_frame_ = false;
-            unique_ptr_FrameInspector::reset(&raw mut (*this).frame_inspector_, std::ptr::null_mut::<FrameInspector>());
+            unique_ptr_FrameInspector::reset_FrameInspector_ptr(
+                &raw mut (*this).frame_inspector_,
+                std::ptr::null_mut::<FrameInspector>(),
+            );
             DebuggableStackFrameIterator::Advance(&raw mut (*this).iterator_);
             if DebuggableStackFrameIterator::done(&raw const (*this).iterator_) {
                 break;
@@ -126,11 +133,17 @@ impl DebugStackTraceIterator {
     }
 
     pub unsafe fn GetContextId(this: *const Self) -> i32 {
-        let context = DirectHandle_Object::new_Object(FrameInspector::GetContext((*this).frame_inspector_.op_arrow()));
-        if IsContext(context.op_deref()) {
+        let context = DirectHandle::<Object>::internal_new_T_674_f08ef(FrameInspector::GetContext(
+            (*this).frame_inspector_.op_arrow(),
+        ));
+        if IsContext(context.internal_op_deref_const_1a7e3()) {
             let value = Context::debug_context_id(
                 Context::native_context(
-                    Cast_Context_Object_Tagged(context.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<Context>(
+                        context.internal_op_deref_const_1a7e3(),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
                 )
                 .op_arrow() as *const Context,
             )
@@ -142,11 +155,13 @@ impl DebugStackTraceIterator {
         0
     }
 
-    pub unsafe fn GetReceiver(this: *const Self) -> MaybeLocal_Value {
+    pub unsafe fn GetReceiver(this: *const Self) -> MaybeLocal<Value> {
         if FrameInspector::IsJavaScript((*this).frame_inspector_.op_arrow())
             && SharedFunctionInfo::kind(
                 JSFunction::shared(
-                    FrameInspector::GetFunction((*this).frame_inspector_.op_arrow()).op_arrow().op_arrow(),
+                    FrameInspector::GetFunction((*this).frame_inspector_.op_arrow())
+                        .internal_op_arrow_const_e867b()
+                        .op_arrow(),
                 )
                 .op_arrow(),
             ) == function_kind::kArrowFunction
@@ -154,17 +169,17 @@ impl DebugStackTraceIterator {
             // FrameInspector is not able to get receiver for arrow function.
             // So let's try to fetch it using same logic as is used to retrieve 'this'
             // during DebugEvaluate::Local.
-            let function = DirectHandle_JSFunction::new_JSFunction(FrameInspector::GetFunction(
+            let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(FrameInspector::GetFunction(
                 (*this).frame_inspector_.op_arrow(),
             ));
-            let context = DirectHandle_Context::new_Tagged_Context_Isolate_ptr(
-                JSFunction::context(function.op_arrow().op_arrow().op_arrow()),
+            let context = DirectHandle::<Context>::internal_new_T_Isolate_ptr_439a9(
+                JSFunction::context(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 (*this).isolate_,
             );
             // Arrow function defined in top level function without references to
             // variables may have NativeContext as context.
-            if !Context::IsFunctionContext(context.op_arrow().op_arrow().op_arrow()) {
-                return MaybeLocal_Value::new();
+            if !Context::IsFunctionContext(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+                return MaybeLocal::<Value>::new();
             }
             rt::local!(scope_iterator, ScopeIterator);
             ScopeIterator::ctor(scope_iterator, (*this).isolate_, (*this).frame_inspector_.get());
@@ -172,40 +187,45 @@ impl DebugStackTraceIterator {
             // We lookup this variable in function context only when it is used in arrow
             // function otherwise V8 can optimize it out.
             if !ScopeIterator::ClosureScopeHasThisReference(scope_iterator) {
-                return MaybeLocal_Value::new();
+                return MaybeLocal::<Value>::new();
             }
             let slot_index = ScopeInfo::ContextSlotIndex(
-                Context::scope_info(context.op_arrow().op_arrow().op_arrow()).op_arrow(),
-                Tagged_String_::new_InternalizedString(
-                    FactoryBase_Factory::this_string(
-                        crate::src::execution::isolate::Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
+                Context::scope_info(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
+                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_this_string_85240(
+                        crate::src::execution::isolate::Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>,
                     )
-                    .op_deref(),
+                    .internal_op_deref_const_a21ff(),
                 ),
             );
             if slot_index < 0 {
-                return MaybeLocal_Value::new();
+                return MaybeLocal::<Value>::new();
             }
-            let value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
-                Context::GetNoCell(context.op_arrow().op_arrow().op_arrow(), slot_index),
+            let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
+                Context::GetNoCell(context.op_arrow().internal_op_arrow_const_e867b().op_arrow(), slot_index),
                 (*this).isolate_,
             );
-            if IsTdzHole(value.op_deref()) {
-                return MaybeLocal_Value::new();
+            if IsTdzHole(value.internal_op_deref_const_1a7e3()) {
+                return MaybeLocal::<Value>::new();
             }
-            return MaybeLocal_Value::new_Value(Utils::ToLocal_DirectHandle_Object(value));
+            return MaybeLocal::<Value>::v8_new_T_741_65e77(Utils::ToLocal_DirectHandle_Object(value));
         }
-        let value = DirectHandle_Object::new_Object(FrameInspector::GetReceiver((*this).frame_inspector_.op_arrow()));
-        if value.is_null() || (IsSmi_Tagged_Object(value.op_deref()) || !IsTdzHole(value.op_deref())) {
-            return MaybeLocal_Value::new_Value(Utils::ToLocal_DirectHandle_Object(value));
+        let value = DirectHandle::<Object>::internal_new_T_674_f08ef(FrameInspector::GetReceiver(
+            (*this).frame_inspector_.op_arrow(),
+        ));
+        if value.is_null()
+            || (IsSmi_Tagged_Object(value.internal_op_deref_const_1a7e3())
+                || !IsTdzHole(value.internal_op_deref_const_1a7e3()))
+        {
+            return MaybeLocal::<Value>::v8_new_T_741_65e77(Utils::ToLocal_DirectHandle_Object(value));
         }
-        MaybeLocal_Value::new()
+        MaybeLocal::<Value>::new()
     }
 
-    pub unsafe fn GetReturnValue(this: *const Self) -> Local_Value {
+    pub unsafe fn GetReturnValue(this: *const Self) -> Local<Value> {
         rt::check!(!Self::Done(this), V8_Fatal, c"!Done()");
         if (*this).frame_inspector_.to_bool() && FrameInspector::IsWasm((*this).frame_inspector_.op_arrow()) {
-            return Local_Value::new();
+            return Local::<Value>::new();
         }
         rt::check!(
             !DebuggableStackFrameIterator::frame(&raw const (*this).iterator_).is_null(),
@@ -222,24 +242,29 @@ impl DebugStackTraceIterator {
                 DebuggableStackFrameIterator::javascript_frame(&raw const (*this).iterator_),
             )
         {
-            return Local_Value::new();
+            return Local::<Value>::new();
         }
         Utils::ToLocal_Handle_Object(Debug::return_value_handle(crate::src::execution::isolate::Isolate::debug(
             (*this).isolate_,
         )))
     }
 
-    pub unsafe fn GetFunctionDebugName(this: *const Self) -> Local_String_ {
+    pub unsafe fn GetFunctionDebugName(this: *const Self) -> Local<crate::include::v8_primitive::String_> {
         Utils::ToLocal_DirectHandle_String_(FrameInspector::GetFunctionName((*this).frame_inspector_.op_arrow()))
     }
 
-    pub unsafe fn GetScript(this: *const Self) -> v8_Local_Script_dacc5 {
-        let value = DirectHandle_Object::new_Script(FrameInspector::GetScript((*this).frame_inspector_.op_arrow()));
-        if !IsScript(value.op_deref()) {
-            return v8_Local_Script_dacc5::new();
+    pub unsafe fn GetScript(this: *const Self) -> Local<Script> {
+        let value = DirectHandle::<Object>::internal_new_T_674_84c5b::<crate::src::objects::script::Script>(
+            FrameInspector::GetScript((*this).frame_inspector_.op_arrow()),
+        );
+        if !IsScript(value.internal_op_deref_const_1a7e3()) {
+            return Local::<Script>::new();
         }
-        v8_ToApiHandle_Script_DirectHandle_Object_315_a5df6(DirectHandle_Object::new_Script_DirectHandle_Script(
-            Cast_Script_Object_DirectHandle(value, SourceLocation::CurrentIfDebug()),
+        ToApiHandle::<Script>(DirectHandle::<Object>::new_T_669::<crate::src::objects::script::Script>(
+            internal_Cast_T_SourceLocation_520_cef79::<Object, crate::src::objects::script::Script>(
+                value,
+                SourceLocation::CurrentIfDebug(),
+            ),
         ))
     }
 
@@ -253,7 +278,7 @@ impl DebugStackTraceIterator {
             };
         }
         Script::GetSourceLocation(
-            v8_Local_Script_dacc5::op_arrow(&raw const script),
+            Local::<Script>::op_arrow(&raw const script),
             FrameInspector::GetSourcePosition((*this).frame_inspector_.op_arrow()),
         )
     }
@@ -265,8 +290,8 @@ impl DebugStackTraceIterator {
                 rt::local!(v_1, Location);
                 Location::ctor_i32(
                     v_1,
-                    Function::GetScriptLineNumber(Local_Function::op_arrow(&raw const func)),
-                    Function::GetScriptColumnNumber(Local_Function::op_arrow(&raw const func)),
+                    Function::GetScriptLineNumber(Local::<Function>::op_arrow(&raw const func)),
+                    Function::GetScriptColumnNumber(Local::<Function>::op_arrow(&raw const func)),
                 );
                 *v_1
             };
@@ -282,10 +307,9 @@ impl DebugStackTraceIterator {
                 FrameSummary::Get(t_2.p(), frame as *const CommonFrame, (*this).inlined_frame_index_);
                 FrameSummary_WasmFrameSummary::function_index(FrameSummary::AsWasm(t_2.live()))
             };
-            let offset: u32 =
-                (*vector_WasmFunction::op_index_const(&raw const (*module).functions, func_index as usize))
-                    .code
-                    .offset();
+            let offset = (*vector_WasmFunction::op_index_const(&raw const (*module).functions, func_index as usize))
+                .code
+                .offset();
             return {
                 rt::local!(v_3, Location);
                 Location::ctor_i32(v_3, 0, offset as i32);
@@ -299,19 +323,23 @@ impl DebugStackTraceIterator {
         }
     }
 
-    pub unsafe fn GetFunction(this: *const Self) -> Local_Function {
+    pub unsafe fn GetFunction(this: *const Self) -> Local<Function> {
         if !FrameInspector::IsJavaScript((*this).frame_inspector_.op_arrow()) {
-            return Local_Function::new();
+            return Local::<Function>::new();
         }
         Utils::ToLocal_Handle_JSFunction(FrameInspector::GetFunction((*this).frame_inspector_.op_arrow()))
     }
 
-    pub unsafe fn GetSharedFunctionInfo(this: *const Self) -> Handle_SharedFunctionInfo {
+    pub unsafe fn GetSharedFunctionInfo(this: *const Self) -> Handle<SharedFunctionInfo> {
         if !FrameInspector::IsJavaScript((*this).frame_inspector_.op_arrow()) {
-            return Handle_SharedFunctionInfo::new();
+            return Handle::<SharedFunctionInfo>::new();
         }
-        handle_SharedFunctionInfo(
-            JSFunction::shared(FrameInspector::GetFunction((*this).frame_inspector_.op_arrow()).op_arrow().op_arrow()),
+        internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(
+            JSFunction::shared(
+                FrameInspector::GetFunction((*this).frame_inspector_.op_arrow())
+                    .internal_op_arrow_const_e867b()
+                    .op_arrow(),
+            ),
             (*this).isolate_,
         )
     }
@@ -322,8 +350,8 @@ impl DebugStackTraceIterator {
                 &raw const (*this).iterator_,
             ) as *mut StackFrame));
         }
-        unique_ptr_ScopeIterator::new_ee23(
-            &mut rt::scoped(make_unique_64cd((*this).isolate_, (*this).frame_inspector_.get())).0,
+        unique_ptr_ScopeIterator::__Cr_new_T_192_5224d::<DebugScopeIterator>(
+            &mut rt::scoped(make_unique_DebugScopeIterator_0((*this).isolate_, (*this).frame_inspector_.get())).0,
         )
     }
 
@@ -355,7 +383,7 @@ impl DebugStackTraceIterator {
         ((**(this_1 as *const *const CommonFrame_vtable)).Summarize)(
             summaries,
             this_1,
-            rt::same_bytes(AllowAllocation::new(true)),
+            rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         );
         let _summaries = rt::guard(summaries);
         (*this).inlined_frame_index_ = FrameSummaries::size(summaries);
@@ -373,7 +401,7 @@ impl DebugStackTraceIterator {
             vector_Handle_SharedFunctionInfo::begin(&raw mut shareds).__i_,
             vector_Handle_SharedFunctionInfo::end(&raw mut shareds).__i_,
         ) {
-            if IsResumableFunction(SharedFunctionInfo::kind((*shared).op_arrow().op_arrow())) {
+            if IsResumableFunction(SharedFunctionInfo::kind((*shared).internal_op_arrow_const_e867b().op_arrow())) {
                 (*this).resumable_fn_on_stack_ = true;
                 return;
             }
@@ -382,11 +410,11 @@ impl DebugStackTraceIterator {
 
     pub unsafe fn Evaluate(
         this: *mut Self,
-        source: Local_String_,
+        source: Local<crate::include::v8_primitive::String_>,
         throw_on_side_effect: bool,
         scope_index: i32,
-    ) -> MaybeLocal_Value {
-        let mut value = DirectHandle_Object::new();
+    ) -> MaybeLocal<Value> {
+        let mut value = DirectHandle::<Object>::new();
         rt::local!(safe_for_interrupt_scope, SafeForInterruptsScope);
         SafeForInterruptsScope::ctor(safe_for_interrupt_scope, (*this).isolate_, StackGuard::ALL_INTERRUPTS);
         let _safe_for_interrupt_scope = rt::guard(safe_for_interrupt_scope);
@@ -394,15 +422,18 @@ impl DebugStackTraceIterator {
             (*this).isolate_,
             StackFrame::id(DebuggableStackFrameIterator::frame(&raw const (*this).iterator_) as *const StackFrame),
             (*this).inlined_frame_index_,
-            Utils::OpenDirectHandle_String__ptr(Local_String_::op_deref(&raw const source), false),
+            Utils::OpenDirectHandle_String__ptr(
+                Local::<crate::include::v8_primitive::String_>::op_deref(&raw const source),
+                false,
+            ),
             throw_on_side_effect,
             scope_index,
         )
-        .ToHandle_Object(&raw mut value)
+        .internal_ToHandle_T_const_282_87837(&raw mut value)
         {
-            return MaybeLocal_Value::new();
+            return MaybeLocal::<Value>::new();
         }
-        MaybeLocal_Value::new_Value(Utils::ToLocal_DirectHandle_Object(value))
+        MaybeLocal::<Value>::v8_new_T_741_65e77(Utils::ToLocal_DirectHandle_Object(value))
     }
 
     pub unsafe fn PrepareRestart(this: *mut Self) {
@@ -436,16 +467,16 @@ pub struct DebugStackTraceIterator_vtable {
     pub Done: unsafe fn(*const DebugStackTraceIterator) -> bool,
     pub Advance: unsafe fn(*mut DebugStackTraceIterator),
     pub GetContextId: unsafe fn(*const DebugStackTraceIterator) -> i32,
-    pub GetReceiver: unsafe fn(*const DebugStackTraceIterator) -> MaybeLocal_Value,
-    pub GetReturnValue: unsafe fn(*const DebugStackTraceIterator) -> Local_Value,
-    pub GetFunctionDebugName: unsafe fn(*const DebugStackTraceIterator) -> Local_String_,
-    pub GetScript: unsafe fn(*const DebugStackTraceIterator) -> v8_Local_Script_dacc5,
+    pub GetReceiver: unsafe fn(*const DebugStackTraceIterator) -> MaybeLocal<Value>,
+    pub GetReturnValue: unsafe fn(*const DebugStackTraceIterator) -> Local<Value>,
+    pub GetFunctionDebugName: unsafe fn(*const DebugStackTraceIterator) -> Local<crate::include::v8_primitive::String_>,
+    pub GetScript: unsafe fn(*const DebugStackTraceIterator) -> Local<Script>,
     pub GetSourceLocation: unsafe fn(*const DebugStackTraceIterator) -> Location,
     pub GetFunctionLocation: unsafe fn(*const DebugStackTraceIterator) -> Location,
-    pub GetFunction: unsafe fn(*const DebugStackTraceIterator) -> Local_Function,
+    pub GetFunction: unsafe fn(*const DebugStackTraceIterator) -> Local<Function>,
     pub GetScopeIterator: unsafe fn(*const DebugStackTraceIterator) -> unique_ptr_ScopeIterator,
     pub CanBeRestarted: unsafe fn(*const DebugStackTraceIterator) -> bool,
-    pub Evaluate: unsafe fn(*mut DebugStackTraceIterator, usize, bool, i32) -> MaybeLocal_Value,
+    pub Evaluate: unsafe fn(*mut DebugStackTraceIterator, usize, bool, i32) -> MaybeLocal<Value>,
 }
 
 impl rt::Destroy for DebugStackTraceIterator {

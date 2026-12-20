@@ -52,15 +52,9 @@
 // From third_party/abseil-cpp/absl/status/status.h
 
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::StringifySink;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::SourceLocation;
-use crate::third_party::abseil_cpp::absl::status::status::{
-    MakeErrorStringRvalueImpl_13, MakeErrorStringRvalueImpl_2, MakeErrorStringRvalueImpl_3,
-    MakeErrorStringRvalueImpl_5, MakeErrorStringRvalueImpl_8, MakeErrorStringRvalueImpl_9, MakeErrorStringViewImpl_11,
-    MakeErrorStringViewImpl_2, MakeErrorStringViewImpl_3, MakeErrorStringViewImpl_8, MakeErrorStringViewImpl_9, Status,
-    status_to_string_mode,
-};
+use crate::third_party::abseil_cpp::absl::status::status::{MakeErrorFromStringRvalue, Status, status_to_string_mode};
 
 // Support `absl::StrCat`, `absl::StrFormat`, etc.
 #[inline]
@@ -72,114 +66,26 @@ pub unsafe fn AbslStringify_StringifySink(sink: *mut StringifySink, status: *con
     }
 }
 
-pub unsafe fn MakeErrorFromStringView_9(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    MakeErrorStringViewImpl_9(ret, message, loc);
-    let _out = rt::guard(ret);
-    // -Wassume warning complains about potential side effects of `ok()`, so use a
-    // local to avoid that.
-    _out.forget();
-}
-
-pub unsafe fn MakeErrorFromStringView_3(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    MakeErrorStringViewImpl_3(ret, message, loc);
-    let _out = rt::guard(ret);
-    // -Wassume warning complains about potential side effects of `ok()`, so use a
-    // local to avoid that.
-    _out.forget();
-}
-
-pub unsafe fn MakeErrorFromStringView_11(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    MakeErrorStringViewImpl_11(ret, message, loc);
-    let _out = rt::guard(ret);
-    // -Wassume warning complains about potential side effects of `ok()`, so use a
-    // local to avoid that.
-    _out.forget();
-}
-
-pub unsafe fn MakeErrorFromStringView_8(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    MakeErrorStringViewImpl_8(ret, message, loc);
-    let _out = rt::guard(ret);
-    // -Wassume warning complains about potential side effects of `ok()`, so use a
-    // local to avoid that.
-    _out.forget();
-}
-
-pub unsafe fn MakeErrorFromStringView_2(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    MakeErrorStringViewImpl_2(ret, message, loc);
-    let _out = rt::guard(ret);
-    // -Wassume warning complains about potential side effects of `ok()`, so use a
-    // local to avoid that.
-    _out.forget();
-}
-
-pub unsafe fn MakeErrorFromStringRvalue_9_string(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    MakeErrorStringRvalueImpl_9(ret, message, loc);
-    let _out = rt::guard(ret);
-    // -Wassume warning complains about potential side effects of `ok()`, so use a
-    // local to avoid that.
-    _out.forget();
-}
-
-pub unsafe fn MakeErrorFromStringRvalue_13_string(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    MakeErrorStringRvalueImpl_13(ret, message, loc);
-    let _out = rt::guard(ret);
-    // -Wassume warning complains about potential side effects of `ok()`, so use a
-    // local to avoid that.
-    _out.forget();
-}
-
-pub unsafe fn MakeErrorFromStringRvalue_3_string(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    MakeErrorStringRvalueImpl_3(ret, message, loc);
-    let _out = rt::guard(ret);
-    // -Wassume warning complains about potential side effects of `ok()`, so use a
-    // local to avoid that.
-    _out.forget();
-}
-
-pub unsafe fn MakeErrorFromStringRvalue_5_string(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    MakeErrorStringRvalueImpl_5(ret, message, loc);
-    let _out = rt::guard(ret);
-    // -Wassume warning complains about potential side effects of `ok()`, so use a
-    // local to avoid that.
-    _out.forget();
-}
-
-pub unsafe fn MakeErrorFromStringRvalue_8_string(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    MakeErrorStringRvalueImpl_8(ret, message, loc);
-    let _out = rt::guard(ret);
-    // -Wassume warning complains about potential side effects of `ok()`, so use a
-    // local to avoid that.
-    _out.forget();
-}
-
-pub unsafe fn MakeErrorFromStringRvalue_2_string(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    MakeErrorStringRvalueImpl_2(ret, message, loc);
-    let _out = rt::guard(ret);
-    // -Wassume warning complains about potential side effects of `ok()`, so use a
-    // local to avoid that.
-    _out.forget();
-}
-
 pub unsafe fn FailedPreconditionError_string_void(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    MakeErrorFromStringRvalue_9_string(ret, message, loc);
+    MakeErrorFromStringRvalue::<9>(ret, message, loc);
 }
 
 pub unsafe fn InternalError_string_void(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    MakeErrorFromStringRvalue_13_string(ret, message, loc);
+    MakeErrorFromStringRvalue::<13>(ret, message, loc);
 }
 
 pub unsafe fn InvalidArgumentError_string_void(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    MakeErrorFromStringRvalue_3_string(ret, message, loc);
+    MakeErrorFromStringRvalue::<3>(ret, message, loc);
 }
 
 pub unsafe fn NotFoundError_string_void(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    MakeErrorFromStringRvalue_5_string(ret, message, loc);
+    MakeErrorFromStringRvalue::<5>(ret, message, loc);
 }
 
 pub unsafe fn ResourceExhaustedError_string_void(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    MakeErrorFromStringRvalue_8_string(ret, message, loc);
+    MakeErrorFromStringRvalue::<8>(ret, message, loc);
 }
 
 pub unsafe fn UnknownError_string_void(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    MakeErrorFromStringRvalue_2_string(ret, message, loc);
+    MakeErrorFromStringRvalue::<2>(ret, message, loc);
 }

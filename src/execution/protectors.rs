@@ -8,7 +8,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::factory::Factory;
-use crate::src::objects::casting::Cast_PropertyCell_Object_Tagged;
+use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::smi::Smi;
@@ -18,7 +18,7 @@ use crate::src::utils::utils::PrintF;
 impl Protectors {
     #[inline]
     pub unsafe fn IsArrayBufferDetachingIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kArrayBufferDetachingProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -28,7 +28,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsArrayBufferMutableIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kArrayBufferMutableProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -38,7 +38,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsArrayIteratorLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kArrayIteratorProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -48,7 +48,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsArraySpeciesLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kArraySpeciesProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -58,7 +58,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsIsConcatSpreadableLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kIsConcatSpreadableProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -68,7 +68,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsMapIteratorLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kMapIteratorProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -78,7 +78,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsMegaDOMIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kMegaDOMProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -88,7 +88,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsNoDateTimeConfigurationChangeIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kNoDateTimeConfigurationChangeProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -98,7 +98,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsNoElementsIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kNoElementsProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -108,7 +108,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsNoProfilingIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kNoProfilingProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -118,7 +118,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsNoUndetectableObjectsIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kNoUndetectableObjectsProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -128,7 +128,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsNumberStringNotRegexpLikeIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kNumberStringNotRegexpLikeProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -138,7 +138,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsPromiseHookIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kPromiseHookProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -148,7 +148,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsPromiseResolveLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kPromiseResolveProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -158,7 +158,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsPromiseSpeciesLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kPromiseSpeciesProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -168,7 +168,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsPromiseThenLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kPromiseThenProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -178,7 +178,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsRegExpSpeciesLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kRegExpSpeciesProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -188,7 +188,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsSetIteratorLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kSetIteratorProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -198,7 +198,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsStringIteratorLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kStringIteratorProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -208,7 +208,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsStringLengthOverflowLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kStringLengthProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -218,7 +218,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsStringWrapperToPrimitiveIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kStringWrapperToPrimitiveProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -228,7 +228,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn IsTypedArraySpeciesLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = Cast_PropertyCell_Object_Tagged(
+        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
             Isolate::root(isolate, root_index::kTypedArraySpeciesProtector),
             SourceLocation::CurrentIfDebug(),
         );
@@ -249,7 +249,9 @@ impl Protectors {
         }
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedArrayBufferDetachingProtector);
         PropertyCell::InvalidateProtector(
-            Factory::array_buffer_detaching_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::array_buffer_detaching_protector(Isolate::factory(isolate))
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
             isolate,
         );
     }
@@ -260,7 +262,9 @@ impl Protectors {
         }
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedArrayBufferMutableProtector);
         PropertyCell::InvalidateProtector(
-            Factory::array_buffer_mutable_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::array_buffer_mutable_protector(Isolate::factory(isolate))
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
             isolate,
         );
     }
@@ -274,7 +278,7 @@ impl Protectors {
             crate::include::v8_isolate::Isolate::kInvalidatedArrayIteratorLookupChainProtector,
         );
         PropertyCell::InvalidateProtector(
-            Factory::array_iterator_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::array_iterator_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
             isolate,
         );
     }
@@ -285,7 +289,7 @@ impl Protectors {
         }
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedArraySpeciesLookupChainProtector);
         PropertyCell::InvalidateProtector(
-            Factory::array_species_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::array_species_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
             isolate,
         );
     }
@@ -299,7 +303,9 @@ impl Protectors {
             crate::include::v8_isolate::Isolate::kInvalidatedIsConcatSpreadableLookupChainProtector,
         );
         PropertyCell::InvalidateProtector(
-            Factory::is_concat_spreadable_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::is_concat_spreadable_protector(Isolate::factory(isolate))
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
             isolate,
         );
     }
@@ -310,7 +316,7 @@ impl Protectors {
         }
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedMapIteratorLookupChainProtector);
         PropertyCell::InvalidateProtector(
-            Factory::map_iterator_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::map_iterator_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
             isolate,
         );
     }
@@ -321,7 +327,7 @@ impl Protectors {
         }
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedMegaDOMProtector);
         PropertyCell::InvalidateProtector(
-            Factory::mega_dom_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::mega_dom_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
             isolate,
         );
     }
@@ -335,7 +341,9 @@ impl Protectors {
             crate::include::v8_isolate::Isolate::kInvalidatedNoDateTimeConfigurationChangeProtector,
         );
         PropertyCell::InvalidateProtector(
-            Factory::no_date_time_configuration_change_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::no_date_time_configuration_change_protector(Isolate::factory(isolate))
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
             isolate,
         );
     }
@@ -346,7 +354,7 @@ impl Protectors {
         }
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedNoElementsProtector);
         PropertyCell::InvalidateProtector(
-            Factory::no_elements_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::no_elements_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
             isolate,
         );
     }
@@ -357,7 +365,7 @@ impl Protectors {
         }
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedNoProfilingProtector);
         PropertyCell::InvalidateProtector(
-            Factory::no_profiling_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::no_profiling_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
             isolate,
         );
     }
@@ -368,7 +376,9 @@ impl Protectors {
         }
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedNoUndetectableObjectsProtector);
         PropertyCell::InvalidateProtector(
-            Factory::no_undetectable_objects_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::no_undetectable_objects_protector(Isolate::factory(isolate))
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
             isolate,
         );
     }
@@ -382,7 +392,9 @@ impl Protectors {
             crate::include::v8_isolate::Isolate::kInvalidatedNumberStringNotRegexpLikeProtector,
         );
         PropertyCell::InvalidateProtector(
-            Factory::number_string_not_regexp_like_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::number_string_not_regexp_like_protector(Isolate::factory(isolate))
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
             isolate,
         );
     }
@@ -393,7 +405,7 @@ impl Protectors {
         }
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedPromiseHookProtector);
         PropertyCell::InvalidateProtector(
-            Factory::promise_hook_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::promise_hook_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
             isolate,
         );
     }
@@ -407,7 +419,7 @@ impl Protectors {
             crate::include::v8_isolate::Isolate::kInvalidatedPromiseResolveLookupChainProtector,
         );
         PropertyCell::InvalidateProtector(
-            Factory::promise_resolve_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::promise_resolve_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
             isolate,
         );
     }
@@ -421,7 +433,7 @@ impl Protectors {
             crate::include::v8_isolate::Isolate::kInvalidatedPromiseSpeciesLookupChainProtector,
         );
         PropertyCell::InvalidateProtector(
-            Factory::promise_species_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::promise_species_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
             isolate,
         );
     }
@@ -432,7 +444,7 @@ impl Protectors {
         }
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedPromiseThenLookupChainProtector);
         PropertyCell::InvalidateProtector(
-            Factory::promise_then_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::promise_then_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
             isolate,
         );
     }
@@ -446,7 +458,7 @@ impl Protectors {
             crate::include::v8_isolate::Isolate::kInvalidatedRegExpSpeciesLookupChainProtector,
         );
         PropertyCell::InvalidateProtector(
-            Factory::regexp_species_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::regexp_species_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
             isolate,
         );
     }
@@ -457,7 +469,7 @@ impl Protectors {
         }
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedSetIteratorLookupChainProtector);
         PropertyCell::InvalidateProtector(
-            Factory::set_iterator_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::set_iterator_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
             isolate,
         );
     }
@@ -471,7 +483,7 @@ impl Protectors {
             crate::include::v8_isolate::Isolate::kInvalidatedStringIteratorLookupChainProtector,
         );
         PropertyCell::InvalidateProtector(
-            Factory::string_iterator_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::string_iterator_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
             isolate,
         );
     }
@@ -485,7 +497,7 @@ impl Protectors {
             crate::include::v8_isolate::Isolate::kInvalidatedStringLengthOverflowLookupChainProtector,
         );
         PropertyCell::InvalidateProtector(
-            Factory::string_length_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::string_length_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
             isolate,
         );
     }
@@ -499,7 +511,9 @@ impl Protectors {
             crate::include::v8_isolate::Isolate::kInvalidatedStringWrapperToPrimitiveProtector,
         );
         PropertyCell::InvalidateProtector(
-            Factory::string_wrapper_to_primitive_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::string_wrapper_to_primitive_protector(Isolate::factory(isolate))
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
             isolate,
         );
     }
@@ -513,7 +527,9 @@ impl Protectors {
             crate::include::v8_isolate::Isolate::kInvalidatedTypedArraySpeciesLookupChainProtector,
         );
         PropertyCell::InvalidateProtector(
-            Factory::typed_array_species_protector(Isolate::factory(isolate)).op_arrow().op_arrow(),
+            Factory::typed_array_species_protector(Isolate::factory(isolate))
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
             isolate,
         );
     }

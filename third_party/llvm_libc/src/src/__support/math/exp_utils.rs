@@ -30,7 +30,7 @@ use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 #[inline]
 pub unsafe fn ziv_test_denorm_0(hi: i32, mid: f64, lo: f64, mut err: f64) -> optional_f64 {
     // Scaling factor = 1/(min normal number) = 2^1022
-    let scale_up: i32 = hi.wrapping_add(1022);
+    let scale_up = hi.wrapping_add(1022);
     let mid_hi = scale_exp2_f64(mid, scale_up);
     let lo_scaled: f64 = if lo != 0.0 { scale_exp2_f64(lo, scale_up) } else { 0.0 };
     let mut extra_factor: f64 = 0.0;
@@ -45,10 +45,10 @@ pub unsafe fn ziv_test_denorm_0(hi: i32, mid: f64, lo: f64, mut err: f64) -> opt
     // By adding 1.0, the results will have similar rounding points as denormal
     // outputs.
     let err_scaled = scale_exp2_f64(err, scale_up);
-    let lo_u: f64 = lo_scaled + err_scaled;
-    let lo_l: f64 = lo_scaled - err_scaled;
-    let upper: f64 = extra_factor + (mid_hi + lo_u);
-    let lower: f64 = extra_factor + (mid_hi + lo_l);
+    let lo_u = lo_scaled + err_scaled;
+    let lo_l = lo_scaled - err_scaled;
+    let upper = extra_factor + (mid_hi + lo_u);
+    let lower = extra_factor + (mid_hi + lo_l);
     if upper == lower {
         return optional_f64::cpp_new_f64_ref_246da(scale_exp2_f64(upper, scale_down));
     }
@@ -273,7 +273,7 @@ pub unsafe fn exp_denorm(x: f64, hi: i32, r_hi: f64, lo_u: f64, err_d: f64, log2
 pub unsafe fn exp2_eval(x: f64, u: NumberPair_f64, hi: i32, idx: u32, err_d: f64, log2_base: *const ExpBase192) -> f64 {
     let exp2_mid = *(EXP2_MID.p() as *const NumberPair_f64).offset(idx as isize);
     // p ~ (exp(u) - 1 - u) / u^2
-    let u2: f64 = u.hi * u.hi;
+    let u2 = u.hi * u.hi;
     let p = exp_poly(u.hi, u2);
     // r_hi = round(exp2_mid.hi * (1 + u.hi))
     let r_hi = multiply_add(exp2_mid.hi, u.hi, exp2_mid.hi);
@@ -285,8 +285,8 @@ pub unsafe fn exp2_eval(x: f64, u: NumberPair_f64, hi: i32, idx: u32, err_d: f64
     // parallel:
     //   mid_u = mid_lo + err_d
     //   mid_l = mid_lo - err_d
-    let mid_u: f64 = mid_lo + err_d;
-    let mid_l: f64 = mid_lo - err_d;
+    let mid_u = mid_lo + err_d;
+    let mid_l = mid_lo - err_d;
     // tail_{u,l} ~ exp2_mid.hi * (u.lo + u^2 * P(u)) + exp2_mid.lo * (1 + u.hi)
     //              +/- err_d
     let tail_u = multiply_add(exp2_mid.hi, poly_lo, mid_u);
@@ -294,11 +294,11 @@ pub unsafe fn exp2_eval(x: f64, u: NumberPair_f64, hi: i32, idx: u32, err_d: f64
     // r_lo = exp2_mid.hi * (1 + u.hi) - r_hi (exact to within 2^-105)
     let r_lo = multiply_add(exp2_mid.hi, u.hi, exp2_mid.hi - r_hi);
     // lo_{u,l} ~ r_lo + tail +/- err_d
-    let lo_u: f64 = r_lo + tail_u;
-    let lo_l: f64 = r_lo + tail_l;
+    let lo_u = r_lo + tail_u;
+    let lo_l = r_lo + tail_l;
     // Ziv's rounding test in the current rounding mode:
-    let upper: f64 = r_hi + lo_u;
-    let lower: f64 = r_hi + lo_l;
+    let upper = r_hi + lo_u;
+    let lower = r_hi + lo_l;
     if upper == lower && hi > -1022 {
         return scale_exp2_f64(upper, hi);
     }

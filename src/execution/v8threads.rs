@@ -6,11 +6,11 @@
 
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_locker::{Locker, Unlocker};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_ThreadId_0};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::src::base::atomicops::Relaxed_Store_isize;
 use crate::src::base::platform::mutex::Mutex;
 use crate::src::base::thread_id::ThreadId;
-use crate::src::copies::lib::__atomic::atomic::{__atomic_base_ThreadId_0, atomic_ThreadId};
 use crate::src::debug::debug::Debug;
 use crate::src::execution::isolate::{ExecutionAccess, Isolate_PerIsolateThreadData};
 use crate::src::execution::stack_guard::StackGuard;
@@ -20,7 +20,7 @@ use crate::src::init::bootstrapper::Bootstrapper;
 use crate::src::objects::objects::Relocatable;
 use crate::src::objects::visitors::RootVisitor;
 use crate::src::regexp::regexp_stack::Stack;
-use crate::src::utils::allocation::{DeleteArray_i8, NewArray_i8};
+use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_f1433};
 
 // Track whether this V8 instance has ever called v8::Locker. This allows the
 // API code to verify that the lock is always held when V8 is being entered.
@@ -173,9 +173,9 @@ impl ThreadState {
         (*this).thread_manager_ = thread_manager;
     }
 
-    pub unsafe fn dtor(this: *mut Self) { DeleteArray_i8((*this).data_); }
+    pub unsafe fn dtor(this: *mut Self) { internal_DeleteArray_T_63_f1433::<i8>((*this).data_); }
 
-    pub unsafe fn AllocateSpace(this: *mut Self) { (*this).data_ = NewArray_i8(ArchiveSpacePerThread() as usize); }
+    pub unsafe fn AllocateSpace(this: *mut Self) { (*this).data_ = NewArray::<i8>(ArchiveSpacePerThread() as usize); }
 
     pub unsafe fn Unlink(this: *mut Self) {
         (*(*this).next_).previous_ = (*this).previous_;
@@ -199,7 +199,7 @@ impl ThreadManager {
     pub unsafe fn GetFreeThreadState(this: *mut Self) -> *mut ThreadState {
         let gotten = (*(*this).free_anchor_).next_;
         if gotten == (*this).free_anchor_ {
-            let new_thread_state: *mut ThreadState = rt::operator_new(size_of::<ThreadState>()) as *mut ThreadState;
+            let new_thread_state = rt::operator_new(size_of::<ThreadState>()) as *mut ThreadState;
             ThreadState::ctor(new_thread_state, this);
             ThreadState::AllocateSpace(new_thread_state);
             return new_thread_state;
@@ -228,7 +228,8 @@ impl ThreadManager {
     // defined as 0.)
     pub unsafe fn ctor(this: *mut Self, isolate: *mut crate::src::execution::isolate::Isolate) {
         Mutex::ctor(&raw mut (*this).mutex_);
-        (*this).mutex_owner_ = atomic_ThreadId::new(ThreadId::Invalid());
+        (*this).mutex_owner_ =
+            __Cr_atomic_d82f7::<ThreadId, __atomic_base_ThreadId_0>::__Cr_new_T_e4ee5(ThreadId::Invalid());
         (*this).lazily_archived_thread_ = ThreadId::Invalid();
         (*this).lazily_archived_thread_state_ = std::ptr::null_mut::<ThreadState>();
         (*this).free_anchor_ = std::ptr::null_mut::<ThreadState>();
@@ -404,7 +405,7 @@ impl ThreadVisitor {
 #[derive(Clone, Copy)]
 pub struct ThreadManager {
     pub mutex_: Mutex,
-    pub mutex_owner_: atomic_ThreadId,
+    pub mutex_owner_: __Cr_atomic_d82f7<ThreadId, __atomic_base_ThreadId_0>,
     pub lazily_archived_thread_: ThreadId,
     pub lazily_archived_thread_state_: *mut ThreadState,
     // In the following two lists there is always at least one object on the list.
@@ -420,12 +421,19 @@ pub struct ThreadManager {
 impl ThreadManager {
     #[inline]
     pub unsafe fn IsLockedByCurrentThread(this: *const Self) -> bool {
-        __atomic_base_ThreadId_0::load(&raw const (*this).mutex_owner_.base, memory_order_relaxed)
-            .op_eq(ThreadId::Current())
+        __atomic_base_ThreadId_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).mutex_owner_.base,
+            memory_order_relaxed,
+        )
+        .op_eq(ThreadId::Current())
     }
 
     #[inline]
     pub unsafe fn IsLockedByThread(this: *const Self, id: ThreadId) -> bool {
-        __atomic_base_ThreadId_0::load(&raw const (*this).mutex_owner_.base, memory_order_relaxed).op_eq(id)
+        __atomic_base_ThreadId_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).mutex_owner_.base,
+            memory_order_relaxed,
+        )
+        .op_eq(id)
     }
 }

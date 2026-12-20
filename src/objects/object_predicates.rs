@@ -16,10 +16,10 @@ use crate::src::objects::heap_object::{
 use crate::src::objects::map::Map;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi};
-use crate::src::objects::tagged_impl::{TaggedImpl_0_usize, TaggedImpl_1_usize};
+use crate::src::objects::tagged_impl::TaggedImpl;
 
 #[inline(always)]
-pub unsafe fn IsZero(obj: Tagged_Object) -> bool { obj.base.op_eq_1_usize(Smi::zero().base) }
+pub unsafe fn IsZero(obj: Tagged_Object) -> bool { obj.base.op_eq::<1>(Smi::zero().base) }
 
 #[inline(always)]
 pub unsafe fn IsJSObjectThatCanBeTrackedAsPrototype(obj: Tagged_Object) -> bool {
@@ -105,13 +105,13 @@ pub unsafe fn IsShared(obj: Tagged_Object) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn IsObject_1_usize(obj: TaggedImpl_1_usize) -> bool { obj.IsObject() }
+pub unsafe fn IsObject_1_usize(obj: TaggedImpl<1, usize>) -> bool { obj.IsObject() }
 
 #[inline(always)]
-pub unsafe fn IsSmi_0_usize(obj: TaggedImpl_0_usize) -> bool { obj.IsSmi() }
+pub unsafe fn IsSmi_0_usize(obj: TaggedImpl<0, usize>) -> bool { obj.internal_IsSmi_const_be119() }
 
 #[inline(always)]
-pub unsafe fn IsSmi_Tagged_Object(obj: Tagged_Object) -> bool { obj.base.IsSmi() }
+pub unsafe fn IsSmi_Tagged_Object(obj: Tagged_Object) -> bool { obj.base.internal_IsSmi_const_be119() }
 
 #[inline(always)]
 pub unsafe fn IsSmi(obj: Tagged_Smi) -> bool { true }

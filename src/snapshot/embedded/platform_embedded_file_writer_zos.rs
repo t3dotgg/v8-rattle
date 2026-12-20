@@ -26,9 +26,13 @@ pub unsafe fn hlasmPrintLine(fp: *mut _IO_FILE, fmt: *const i8, va_: rt::Varargs
     let mut offset: i32 = 0;
     let mut ap = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut ap as *mut rt::VaList, va_);
-    let mut ret_: i32 = vsnprintf(buffer as *mut i8, size_of::<[i8; 4096]>(), fmt, &raw mut ap as *mut __va_list_tag);
+    let mut ret_ = vsnprintf(buffer as *mut i8, size_of::<[i8; 4096]>(), fmt, &raw mut ap as *mut __va_list_tag);
     if *(hlasmPrintLine_indent.p() as *mut i8) == 0 {
-        rt::memset_inline(hlasmPrintLine_indent.p() as *mut rt::c_void, b' ' as i32, size_of::<[i8; 15]>());
+        rt::memset_inline(
+            hlasmPrintLine_indent.p() as *mut rt::c_void,
+            b' ' as i32,
+            size_of::<[i8; kAsmContIndentLen as usize]>(),
+        );
     }
     if ret_ > kAsmMaxLineLen && (*buffer)[71] as u8 != b'\n' {
         offset = offset.wrapping_add(fwrite(
@@ -74,7 +78,7 @@ pub unsafe fn hlasmPrintLine(fp: *mut _IO_FILE, fmt: *const i8, va_: rt::Varargs
     ret_
 }
 
-pub static hlasmPrintLine_indent: rt::Global<[i8; 15]> = rt::Global::zeroed();
+pub static hlasmPrintLine_indent: rt::Global<[i8; kAsmContIndentLen as usize]> = rt::Global::zeroed();
 
 impl PlatformEmbeddedFileWriterZOS {
     pub unsafe fn DeclareLabelProlog(this: *mut Self, name: *const i8) {

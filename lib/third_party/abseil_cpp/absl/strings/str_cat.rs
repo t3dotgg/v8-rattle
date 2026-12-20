@@ -94,10 +94,12 @@
 // From third_party/abseil-cpp/absl/strings/str_cat.h
 
 use crate::imports::{AppendPieces, FastIntToBuffer_u32};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::initializer_list::initializer_list_string_view;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::third_party::abseil_cpp::absl::strings::numbers::kFastToBufferSize;
 use crate::lib::third_party::abseil_cpp::absl::strings::string_view::NullSafeStringView;
 #[cfg(feature = "unittests")]
 use crate::imports::{FastIntToBuffer, FastIntToBuffer_isize, FastIntToBuffer_usize};
@@ -105,15 +107,15 @@ use crate::imports::{FastIntToBuffer, FastIntToBuffer_isize, FastIntToBuffer_usi
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AlphaNum {
-    pub piece_: string_view,
-    pub digits_: [i8; 32],
+    pub piece_: basic_string_view<i8, char_traits_i8>,
+    pub digits_: [i8; kFastToBufferSize as usize],
 }
 
 impl AlphaNum {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn ctor(this: *mut Self, x: i32) {
-        (*this).piece_ = string_view::new_i8_ptr_usize(
+        (*this).piece_ = basic_string_view::<i8, char_traits_i8>::new_T(
             &raw mut (*this).digits_ as *const i8,
             rt::ptr_diff(FastIntToBuffer(x, &raw mut (*this).digits_ as *mut i8), &raw const (*this).digits_[0])
                 as usize,
@@ -122,7 +124,7 @@ impl AlphaNum {
 
     #[inline]
     pub unsafe fn ctor_u32(this: *mut Self, x: u32) {
-        (*this).piece_ = string_view::new_i8_ptr_usize(
+        (*this).piece_ = basic_string_view::<i8, char_traits_i8>::new_T(
             &raw mut (*this).digits_ as *const i8,
             rt::ptr_diff(FastIntToBuffer_u32(x, &raw mut (*this).digits_ as *mut i8), &raw const (*this).digits_[0])
                 as usize,
@@ -132,7 +134,7 @@ impl AlphaNum {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn ctor_isize(this: *mut Self, x: isize) {
-        (*this).piece_ = string_view::new_i8_ptr_usize(
+        (*this).piece_ = basic_string_view::<i8, char_traits_i8>::new_T(
             &raw mut (*this).digits_ as *const i8,
             rt::ptr_diff(FastIntToBuffer_isize(x, &raw mut (*this).digits_ as *mut i8), &raw const (*this).digits_[0])
                 as usize,
@@ -142,7 +144,7 @@ impl AlphaNum {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn ctor_usize(this: *mut Self, x: usize) {
-        (*this).piece_ = string_view::new_i8_ptr_usize(
+        (*this).piece_ = basic_string_view::<i8, char_traits_i8>::new_T(
             &raw mut (*this).digits_ as *const i8,
             rt::ptr_diff(FastIntToBuffer_usize(x, &raw mut (*this).digits_ as *mut i8), &raw const (*this).digits_[0])
                 as usize,
@@ -155,7 +157,9 @@ impl AlphaNum {
     }
 
     #[inline]
-    pub unsafe fn new_string_view(pc: string_view) -> Self { Self { piece_: pc, digits_: rt::room!([i8; 32]) } }
+    pub unsafe fn new_string_view(pc: basic_string_view<i8, char_traits_i8>) -> Self {
+        Self { piece_: pc, digits_: rt::room!([i8; 32]) }
+    }
 
     #[inline]
     pub unsafe fn new_allocator_i8(str_: *const string) -> Self {
@@ -163,19 +167,19 @@ impl AlphaNum {
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).piece_.__Cr_size_const_ed89c() }
+    pub unsafe fn size(this: *const Self) -> usize { (*this).piece_.size() }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const i8 { (*this).piece_.__Cr_data_const_6cc5d() }
+    pub unsafe fn data(this: *const Self) -> *const i8 { (*this).piece_.data() }
 
     #[inline]
-    pub unsafe fn Piece(this: *const Self) -> string_view { (*this).piece_ }
+    pub unsafe fn Piece(this: *const Self) -> basic_string_view<i8, char_traits_i8> { (*this).piece_ }
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn StrCat(ret: *mut string, a: *const AlphaNum) {
-    string::ctor_i8_ptr(ret, AlphaNum::data(a), AlphaNum::size(a), rt::zeroed!(allocator_i8));
+    string::ctor_i8_ptr(ret, AlphaNum::data(a), AlphaNum::size(a), rt::zeroed!(allocator<i8>));
 }
 
 // Support 5 or more arguments
@@ -197,7 +201,8 @@ pub unsafe fn StrAppend(
                 AlphaNum::Piece(c),
                 AlphaNum::Piece(d),
                 AlphaNum::Piece(e),
-            ] as *const [string_view; 5] as *const string_view,
+            ] as *const [basic_string_view<i8, char_traits_i8>; 5]
+                as *const basic_string_view<i8, char_traits_i8>,
             __size_: 5,
         },
     );

@@ -7,11 +7,13 @@
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::common::globals::AllocationType;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_ConsString, DirectHandle_String_, Handle_ConsString, Handle_String_};
-use crate::src::objects::casting::{Cast_ConsString_String__Tagged, Cast_ThinString_String__Tagged};
-use crate::src::objects::string::{ConsString, StringShape, String_, ThinString};
-use crate::src::objects::tagged::Tagged_String_;
-use crate::test_::unittests::copies::src::objects::casting::{Cast_ConsString_ConsString_Handle, Cast_ConsString_bc43};
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1,
+    internal_Cast_T_SourceLocation_520_d4b93,
+};
+use crate::src::objects::string::{ConsString, InternalizedString, StringShape, String_, ThinString};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 
 impl String_ {
     // Note that RegExpExecInternal currently relies on this to in-place flatten
@@ -20,21 +22,27 @@ impl String_ {
     #[inline(always)]
     pub unsafe fn Flatten_ConsString_DirectHandle(
         isolate: *mut Isolate,
-        string: DirectHandle_ConsString,
+        string: DirectHandle<ConsString>,
         allocation: AllocationType,
-    ) -> DirectHandle_String_ {
-        let mut s = Tagged_String_::new_ConsString(string.op_deref());
+    ) -> DirectHandle<Self> {
+        let mut s = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_2b277::<ConsString>(
+            string.internal_op_deref_const_6bcd5(),
+        );
         let mut shape = StringShape::new_Tagged_String_(s);
         // Shortcut already-flat strings.
         if shape.IsDirect() {
-            return DirectHandle_String_::new_ConsString(string);
+            return DirectHandle::<Self>::new_T_669::<ConsString>(string);
         }
         if shape.IsCons() {
-            let cons = Cast_ConsString_String__Tagged(s, SourceLocation::CurrentIfDebug());
+            let cons =
+                internal_Cast_T_SourceLocation_520_d1ea1::<Self, ConsString>(s, SourceLocation::CurrentIfDebug());
             if !ConsString::IsFlat(cons.op_arrow()) {
                 let result = Self::SlowFlatten_DirectHandle(
                     isolate,
-                    Cast_ConsString_bc43(string, SourceLocation::CurrentIfDebug()),
+                    internal_Cast_T_SourceLocation_520_cef79::<ConsString, ConsString>(
+                        string,
+                        SourceLocation::CurrentIfDebug(),
+                    ),
                     allocation,
                 );
                 return result;
@@ -43,32 +51,41 @@ impl String_ {
             shape = StringShape::new_Tagged_String_(s);
         }
         if shape.IsThin() {
-            Tagged_String_::op_assign_InternalizedString(
+            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
                 &raw mut s,
-                ThinString::actual(Cast_ThinString_String__Tagged(s, SourceLocation::CurrentIfDebug()).op_arrow()),
+                ThinString::actual(
+                    internal_Cast_T_SourceLocation_520_d1ea1::<Self, ThinString>(s, SourceLocation::CurrentIfDebug())
+                        .op_arrow(),
+                ),
             );
         }
-        DirectHandle_String_::new_Tagged_String__Isolate_ptr(s, isolate)
+        DirectHandle::<Self>::internal_new_T_Isolate_ptr_439a9(s, isolate)
     }
 
     #[inline(always)]
     pub unsafe fn Flatten_ConsString_Handle(
         isolate: *mut Isolate,
-        string: Handle_ConsString,
+        string: Handle<ConsString>,
         allocation: AllocationType,
-    ) -> Handle_String_ {
-        let mut s = Tagged_String_::new_ConsString(string.op_deref());
+    ) -> Handle<Self> {
+        let mut s = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_2b277::<ConsString>(
+            string.internal_op_deref_const_a21ff(),
+        );
         let mut shape = StringShape::new_Tagged_String_(s);
         // Shortcut already-flat strings.
         if shape.IsDirect() {
-            return Handle_String_::new_ConsString(string);
+            return Handle::<Self>::new_T_172::<ConsString>(string);
         }
         if shape.IsCons() {
-            let cons = Cast_ConsString_String__Tagged(s, SourceLocation::CurrentIfDebug());
+            let cons =
+                internal_Cast_T_SourceLocation_520_d1ea1::<Self, ConsString>(s, SourceLocation::CurrentIfDebug());
             if !ConsString::IsFlat(cons.op_arrow()) {
                 let result = Self::SlowFlatten_Handle(
                     isolate,
-                    Cast_ConsString_ConsString_Handle(string, SourceLocation::CurrentIfDebug()),
+                    internal_Cast_T_SourceLocation_520_d4b93::<ConsString, ConsString>(
+                        string,
+                        SourceLocation::CurrentIfDebug(),
+                    ),
                     allocation,
                 );
                 return result;
@@ -77,11 +94,14 @@ impl String_ {
             shape = StringShape::new_Tagged_String_(s);
         }
         if shape.IsThin() {
-            Tagged_String_::op_assign_InternalizedString(
+            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
                 &raw mut s,
-                ThinString::actual(Cast_ThinString_String__Tagged(s, SourceLocation::CurrentIfDebug()).op_arrow()),
+                ThinString::actual(
+                    internal_Cast_T_SourceLocation_520_d1ea1::<Self, ThinString>(s, SourceLocation::CurrentIfDebug())
+                        .op_arrow(),
+                ),
             );
         }
-        Handle_String_::new_Tagged_String__Isolate_ptr(s, isolate)
+        Handle::<Self>::internal_new_T_Isolate_ptr_8d6f3(s, isolate)
     }
 }

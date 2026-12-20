@@ -4,20 +4,20 @@
 //
 // From src/interpreter/bytecode-flags-and-tokens.cc, src/interpreter/bytecode-flags-and-tokens.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::ast::ast::Literal;
 use crate::src::ast::ast_value_factory::AstStringConstants;
 use crate::src::base::bit_field::{
-    BitField_LanguageMode_0_1, BitField_LanguageMode_0_1_u8, BitField_bool_0_1_u8, BitField_bool_1_1,
-    BitField_bool_1_1_u8, BitField_bool_5_1_u8, BitField_i32_0_5_u8,
+    BitField_bool_0_1, BitField_bool_0_1_u8, BitField_bool_1_1, BitField_bool_1_1_u8, BitField_bool_5_1_u8,
+    BitField_i32_0_5_u8, base_kShift_185f4, base_kShift_41d33, base_kShift_aba77,
 };
 use crate::src::common::globals::{LanguageMode, LookupHoistingMode};
 
 impl CreateArrayLiteralFlags {
     // static
     pub unsafe fn Encode(use_fast_shallow_clone: bool, runtime_flags: i32) -> u8 {
-        let mut result = BitField_i32_0_5_u8::encode(runtime_flags);
-        result |= BitField_bool_5_1_u8::encode(use_fast_shallow_clone);
+        let mut result = BitField_i32_0_5_u8::base_encode_i32_d7a86(runtime_flags);
+        result |= BitField_bool_5_1_u8::base_encode_bool_14005::<{ base_kShift_aba77 }>(use_fast_shallow_clone);
         result
     }
 }
@@ -25,15 +25,17 @@ impl CreateArrayLiteralFlags {
 impl CreateObjectLiteralFlags {
     // static
     pub unsafe fn Encode(runtime_flags: i32, fast_clone_supported: bool) -> u8 {
-        let mut result = BitField_i32_0_5_u8::encode(runtime_flags);
-        result |= BitField_bool_5_1_u8::encode(fast_clone_supported);
+        let mut result = BitField_i32_0_5_u8::base_encode_i32_d7a86(runtime_flags);
+        result |= BitField_bool_5_1_u8::base_encode_bool_14005::<{ base_kShift_aba77 }>(fast_clone_supported);
         result
     }
 }
 
 impl CreateClosureFlags {
     // static
-    pub unsafe fn Encode(is_function_scope: bool) -> u8 { BitField_bool_0_1_u8::encode(is_function_scope) }
+    pub unsafe fn Encode(is_function_scope: bool) -> u8 {
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(is_function_scope)
+    }
 }
 
 impl TestTypeOfFlags {
@@ -94,14 +96,19 @@ pub unsafe fn op_shl(os: *mut ostream, type_: TestTypeOfFlags_LiteralFlag) -> *m
 impl StoreLookupSlotFlags {
     // static
     pub unsafe fn Encode(language_mode: LanguageMode, lookup_hoisting_mode: LookupHoistingMode) -> u8 {
-        BitField_LanguageMode_0_1_u8::encode(language_mode) | BitField_bool_1_1_u8::encode(lookup_hoisting_mode != 0)
+        BitField_bool_0_1_u8::base_encode_LanguageMode_ddffa(language_mode)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(lookup_hoisting_mode != 0)
     }
 
     // static
-    pub unsafe fn GetLanguageMode(flags: u8) -> LanguageMode { BitField_LanguageMode_0_1_u8::decode(flags) }
+    pub unsafe fn GetLanguageMode(flags: u8) -> LanguageMode {
+        BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_78c06 }>(flags)
+    }
 
     // static
-    pub unsafe fn IsLookupHoistingMode(flags: u8) -> bool { BitField_bool_1_1_u8::decode(flags) }
+    pub unsafe fn IsLookupHoistingMode(flags: u8) -> bool {
+        BitField_bool_1_1_u8::base_decode_u8_9a98b::<{ BitField_bool_1_1_u8::base_kMask_66d35 }>(flags)
+    }
 }
 
 #[repr(C)]
@@ -156,8 +163,9 @@ pub struct ResolveEvalFlags {
 impl ResolveEvalFlags {
     #[inline]
     pub unsafe fn Encode(language_mode: LanguageMode, private_name_lookup_skips_outer_class: bool) -> i32 {
-        (BitField_LanguageMode_0_1::encode(language_mode)
-            | BitField_bool_1_1::encode(private_name_lookup_skips_outer_class)) as i32
+        (BitField_bool_0_1::base_encode_LanguageMode_dc14f::<{ base_kShift_185f4 }>(language_mode)
+            | BitField_bool_1_1::base_encode_bool_2f93b::<{ base_kShift_41d33 }>(private_name_lookup_skips_outer_class))
+            as i32
     }
 }
 

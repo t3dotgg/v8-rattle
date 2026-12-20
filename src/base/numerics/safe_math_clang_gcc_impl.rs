@@ -11,73 +11,18 @@ use crate::src::base::numerics::safe_conversions_impl::CheckOnFailure;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CheckedMulFastAsmOp_i32_i32 {
+pub struct CheckedMulFastAsmOp<T, U> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<(T, U)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CheckedMulFastAsmOp_i32_u32 {
-    pub _empty: u8,
-}
+pub const is_supported: bool = false;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CheckedMulFastAsmOp_u32_usize {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CheckedMulFastAsmOp_usize_usize {
-    pub _empty: u8,
-}
-
-impl CheckedMulFastAsmOp_i32_i32 {
-    pub const is_supported: bool = false;
-}
-
-impl CheckedMulFastAsmOp_i32_u32 {
-    pub const is_supported: bool = false;
-}
-
-impl CheckedMulFastAsmOp_u32_usize {
-    pub const is_supported: bool = false;
-}
-
-impl CheckedMulFastAsmOp_usize_usize {
-    pub const is_supported: bool = false;
-}
-
-impl CheckedMulFastAsmOp_i32_i32 {
+impl<T: Copy, U: Copy> CheckedMulFastAsmOp<T, U> {
     #[inline]
-    pub unsafe fn Do_i32(p1: i32, p2: i32, p3: *mut i32) -> bool {
+    pub unsafe fn Do<V: Copy>(p1: T, p2: U, p3: *mut V) -> bool {
         // Force a compile failure if instantiated.
-        CheckOnFailure::HandleFailure_bool()
-    }
-}
-
-impl CheckedMulFastAsmOp_i32_u32 {
-    #[inline]
-    pub unsafe fn Do_u32(p1: i32, p2: u32, p3: *mut u32) -> bool {
-        // Force a compile failure if instantiated.
-        CheckOnFailure::HandleFailure_bool()
-    }
-}
-
-impl CheckedMulFastAsmOp_u32_usize {
-    #[inline]
-    pub unsafe fn Do_u32(p1: u32, p2: usize, p3: *mut u32) -> bool {
-        // Force a compile failure if instantiated.
-        CheckOnFailure::HandleFailure_bool()
-    }
-}
-
-impl CheckedMulFastAsmOp_usize_usize {
-    #[inline]
-    pub unsafe fn Do_usize(p1: usize, p2: usize, p3: *mut usize) -> bool {
-        // Force a compile failure if instantiated.
-        CheckOnFailure::HandleFailure_bool()
+        CheckOnFailure::HandleFailure::<bool>()
     }
 }
 
@@ -93,30 +38,25 @@ impl ClampedMulFastAsmOp_i32_u32 {
     #[inline]
     pub unsafe fn Do_u32(p1: i32, p2: u32) -> u32 {
         // Force a compile failure if instantiated.
-        CheckOnFailure::HandleFailure_u32()
+        CheckOnFailure::HandleFailure::<u32>()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CheckedAddFastOp_i32_i32 {
+pub struct CheckedAddFastOp<U> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<U>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CheckedAddFastOp_i32_u32 {
-    pub _empty: u8,
-}
-
-impl CheckedAddFastOp_i32_i32 {
+impl CheckedAddFastOp<i32> {
     #[inline(always)]
     pub unsafe fn Do_i32(x: i32, y: i32, result: *mut i32) -> bool { !rt::add_overflow(x, y, result) }
 }
 
-impl CheckedAddFastOp_i32_u32 {
+impl CheckedAddFastOp<u32> {
     #[inline(always)]
-    pub unsafe fn Do_i32(x: i32, y: u32, result: *mut i32) -> bool {
+    pub unsafe fn Do_i32_u32(x: i32, y: u32, result: *mut i32) -> bool {
         let wide_1 = (x as i128).wrapping_add(y as i128);
         *result = wide_1 as i32;
         !(*result as i128 != wide_1)
@@ -125,44 +65,27 @@ impl CheckedAddFastOp_i32_u32 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CheckedMulFastOp_i32_i32 {
+pub struct CheckedMulFastOp<T, U> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<(T, U)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CheckedMulFastOp_i32_u32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CheckedMulFastOp_u32_usize {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CheckedMulFastOp_usize_usize {
-    pub _empty: u8,
-}
-
-impl CheckedMulFastOp_i32_i32 {
+impl CheckedMulFastOp<i32, i32> {
     #[inline(always)]
     pub unsafe fn Do_i32(x: i32, y: i32, result: *mut i32) -> bool {
-        if CheckedMulFastAsmOp_i32_i32::is_supported {
-            CheckedMulFastAsmOp_i32_i32::Do_i32(x, y, result)
+        if is_supported {
+            CheckedMulFastAsmOp::<i32, i32>::Do::<i32>(x, y, result)
         } else {
             !rt::mul_overflow(x, y, result)
         }
     }
 }
 
-impl CheckedMulFastOp_i32_u32 {
+impl CheckedMulFastOp<i32, u32> {
     #[inline(always)]
     pub unsafe fn Do_u32(x: i32, y: u32, result: *mut u32) -> bool {
-        if CheckedMulFastAsmOp_i32_u32::is_supported {
-            CheckedMulFastAsmOp_i32_u32::Do_u32(x, y, result)
+        if is_supported {
+            CheckedMulFastAsmOp::<i32, u32>::Do::<u32>(x, y, result)
         } else {
             let wide_1 = (x as i128).wrapping_mul(y as i128);
             *result = wide_1 as u32;
@@ -171,11 +94,11 @@ impl CheckedMulFastOp_i32_u32 {
     }
 }
 
-impl CheckedMulFastOp_u32_usize {
+impl CheckedMulFastOp<u32, usize> {
     #[inline(always)]
-    pub unsafe fn Do_u32(x: u32, y: usize, result: *mut u32) -> bool {
-        if CheckedMulFastAsmOp_u32_usize::is_supported {
-            CheckedMulFastAsmOp_u32_usize::Do_u32(x, y, result)
+    pub unsafe fn Do_u32_u32(x: u32, y: usize, result: *mut u32) -> bool {
+        if is_supported {
+            CheckedMulFastAsmOp::<u32, usize>::Do::<u32>(x, y, result)
         } else {
             let wide_1 = (x as i128).wrapping_mul(y as i128);
             *result = wide_1 as u32;
@@ -184,11 +107,11 @@ impl CheckedMulFastOp_u32_usize {
     }
 }
 
-impl CheckedMulFastOp_usize_usize {
+impl CheckedMulFastOp<usize, usize> {
     #[inline(always)]
     pub unsafe fn Do_usize(x: usize, y: usize, result: *mut usize) -> bool {
-        if CheckedMulFastAsmOp_usize_usize::is_supported {
-            CheckedMulFastAsmOp_usize_usize::Do_usize(x, y, result)
+        if is_supported {
+            CheckedMulFastAsmOp::<usize, usize>::Do::<usize>(x, y, result)
         } else {
             !rt::mul_overflow(x, y, result)
         }

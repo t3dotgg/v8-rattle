@@ -4,6 +4,9 @@
 //
 // From include/v8-snapshot.h
 
+use crate::include::v8_context::Context;
+use crate::include::v8_internal::ValueHelper;
+use crate::include::v8_local_handle::Local;
 use crate::src::snapshot::snapshot::SnapshotCreatorImpl;
 
 #[repr(C)]
@@ -154,4 +157,24 @@ pub type SnapshotCreator_FunctionCodeHandling = i32;
 pub mod snapshot_creator_function_code_handling {
     pub const kClear: i32 = 0;
     pub const kKeep: i32 = 1;
+}
+
+impl SnapshotCreator {
+    #[inline(always)]
+    pub unsafe fn AddData_Local_Context_T_291<T: Copy>(
+        this: *mut Self,
+        context: Local<Context>,
+        object: Local<T>,
+    ) -> usize {
+        Self::AddData_Local_Context_usize(
+            this,
+            context,
+            ValueHelper::ValueAsAddress::<T>(Local::<T>::op_deref(&raw const object)),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn AddData_T<T: Copy>(this: *mut Self, object: Local<T>) -> usize {
+        Self::AddData(this, ValueHelper::ValueAsAddress::<T>(Local::<T>::op_deref(&raw const object)))
+    }
 }

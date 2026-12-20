@@ -6,7 +6,7 @@
 
 use crate::include::v8_snapshot::StartupData;
 use crate::src::base::lazy_instance::LazyMutex;
-use crate::src::base::platform::mutex::MutexGuard;
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::flags::flags::v8_flags;
 use crate::src::snapshot::snapshot::Snapshot;
 
@@ -24,7 +24,8 @@ pub static external_startup_blob: rt::Global<StartupData> = rt::Global::zeroed()
     feature = "metagen"
 )))]
 pub unsafe fn SetSnapshotFromFile(snapshot_blob: *mut StartupData) {
-    let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::Pointer(external_startup_data_mutex.p())));
+    let _lock_guard =
+        rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(external_startup_data_mutex.p())));
     *external_startup_blob.p() = *snapshot_blob;
 }
 
@@ -52,7 +53,8 @@ impl Snapshot {
         feature = "metagen"
     )))]
     pub unsafe fn DefaultSnapshotBlob() -> *const StartupData {
-        let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::Pointer(external_startup_data_mutex.p())));
+        let _lock_guard =
+            rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(external_startup_data_mutex.p())));
         external_startup_blob.p()
     }
 }

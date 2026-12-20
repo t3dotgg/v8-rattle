@@ -4,13 +4,13 @@
 //
 // From src/base/bits.cc, src/base/bits.h
 
-use crate::src::base::macros::{bit_cast_i32_u32, bit_cast_u32_i32, bit_cast_usize_isize};
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 #[cfg(feature = "v8")]
 use crate::src::copies::base::bits::{CountLeadingZeros_u32_32, CountLeadingZeros_usize_64, CountTrailingZeros_u32_32};
 
 pub unsafe fn SignedMulHigh32(lhs: i32, rhs: i32) -> i32 {
-    let value: isize = (lhs as isize).wrapping_mul(rhs as isize);
-    bit_cast_i32_u32(&((bit_cast_usize_isize(&raw const value) >> 32) as u32))
+    let value = (lhs as isize).wrapping_mul(rhs as isize);
+    base_bit_cast_T_144_2b5b3::<u32, i32>(&((base_bit_cast_T_144_2b5b3::<isize, usize>(&raw const value) >> 32) as u32))
 }
 
 // The algorithm used is described in section 8.2 of
@@ -18,39 +18,42 @@ pub unsafe fn SignedMulHigh32(lhs: i32, rhs: i32) -> i32 {
 // It assumes that a right shift on a signed integer is an arithmetic shift.
 pub unsafe fn SignedMulHigh64(u: isize, v: isize) -> isize {
     let u0 = (u & 0xFFFFFFFF) as usize;
-    let u1: isize = u >> 32;
+    let u1 = u >> 32;
     let v0 = (v & 0xFFFFFFFF) as usize;
-    let v1: isize = v >> 32;
-    let w0: usize = u0.wrapping_mul(v0);
+    let v1 = v >> 32;
+    let w0 = u0.wrapping_mul(v0);
     let t = (u1 as usize).wrapping_mul(v0).wrapping_add(w0 >> 32) as isize;
-    let mut w1: isize = t & 0xFFFFFFFF;
-    let w2: isize = t >> 32;
-    w1 = u0.wrapping_mul(v1 as usize).wrapping_add(w1 as usize) as isize;
+    let mut w1 = t & 0xFFFFFFFF;
+    let w2 = t >> 32;
+    w1 = (u0 as isize).wrapping_mul(v1).wrapping_add(w1);
     u1.wrapping_mul(v1).wrapping_add(w2).wrapping_add(w1 >> 32)
 }
 
 // The algorithm used is described in section 8.2 of
 //   Hacker's Delight, by Henry S. Warren, Jr.
 pub unsafe fn UnsignedMulHigh64(u: usize, v: usize) -> usize {
-    let u0: usize = u & 0xFFFFFFFF;
-    let u1: usize = u >> 32;
-    let v0: usize = v & 0xFFFFFFFF;
-    let v1: usize = v >> 32;
-    let w0: usize = u0.wrapping_mul(v0);
-    let t: usize = u1.wrapping_mul(v0).wrapping_add(w0 >> 32);
-    let mut w1: usize = t & 0xFFFFFFFF;
-    let w2: usize = t >> 32;
+    let u0 = u & 0xFFFFFFFF;
+    let u1 = u >> 32;
+    let v0 = v & 0xFFFFFFFF;
+    let v1 = v >> 32;
+    let w0 = u0.wrapping_mul(v0);
+    let t = u1.wrapping_mul(v0).wrapping_add(w0 >> 32);
+    let mut w1 = t & 0xFFFFFFFF;
+    let w2 = t >> 32;
     w1 = u0.wrapping_mul(v1).wrapping_add(w1);
     u1.wrapping_mul(v1).wrapping_add(w2).wrapping_add(w1 >> 32)
 }
 
 pub unsafe fn UnsignedMulHigh32(lhs: u32, rhs: u32) -> u32 {
-    let value: usize = (lhs as usize).wrapping_mul(rhs as usize);
+    let value = (lhs as usize).wrapping_mul(rhs as usize);
     (value >> 32) as u32
 }
 
 pub unsafe fn SignedMulHighAndAdd32(lhs: i32, rhs: i32, acc: i32) -> i32 {
-    bit_cast_i32_u32(&bit_cast_u32_i32(&raw const acc).wrapping_add(bit_cast_u32_i32(&SignedMulHigh32(lhs, rhs))))
+    base_bit_cast_T_144_2b5b3::<u32, i32>(
+        &base_bit_cast_T_144_2b5b3::<i32, u32>(&raw const acc)
+            .wrapping_add(base_bit_cast_T_144_2b5b3::<i32, u32>(&SignedMulHigh32(lhs, rhs))),
+    )
 }
 
 pub unsafe fn SignedDiv32(lhs: i32, rhs: i32) -> i32 {

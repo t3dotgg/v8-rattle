@@ -9,211 +9,221 @@ use crate::include::v8_array_buffer::{
     backing_store_initialization_mode,
 };
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
-use crate::include::v8_local_handle::{
-    HandleScope, Local_ArrayBuffer, Local_ArrayBufferBase, Local_ArrayBufferView, Local_Context, Local_DataView,
-    Local_Float32Array, Local_Float64Array, Local_Int16Array, Local_Int32Array, Local_Int8Array, Local_Object,
-    Local_ObjectTemplate, Local_SharedArrayBuffer, Local_TypedArray, Local_Uint16Array, Local_Uint32Array,
-    Local_Uint8Array, Local_Uint8ClampedArray, Local_Value, MaybeLocal_Value,
-};
-use crate::include::v8_maybe::{Maybe_bool, Maybe_i32, Maybe_isize};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::kEmbedderDataTypeTagDefault;
-use crate::include::v8_primitive::Integer;
+use crate::include::v8_primitive::{Integer, String_};
 use crate::include::v8_source_location::SourceLocation;
+use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_typed_array::{
     Float32Array, Float64Array, Int16Array, Int32Array, Int8Array, TypedArray, Uint16Array, Uint32Array, Uint8Array,
     Uint8ClampedArray,
 };
 use crate::include::v8_value::Value;
 use crate::lib::__math::traits::isnan_f64;
-use crate::lib::span::span_i8;
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{
-    CmpEQImpl_bool_bool, CmpEQImpl_i32_i32, CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, CmpEQImpl_void_ptr_void_ptr,
-    V8_Fatal,
+    CmpEQImpl_bool_bool, CmpEQImpl_i32_usize, CmpEQImpl_usize, CmpEQImpl_usize_usize, CmpEQImpl_void_ptr_void_ptr,
+    V8_Fatal, base_CmpEQImpl_T_T_424_52daf,
 };
 use crate::src::base::strings::SNPrintF;
-use crate::src::builtins::copies::lib::array::array_i8_1024;
 use crate::src::common::globals::{
     ExternalArrayType, kExternalFloat32Array, kExternalFloat64Array, kExternalInt16Array, kExternalInt32Array,
     kExternalInt8Array, kExternalUint16Array, kExternalUint32Array, kExternalUint8Array, kExternalUint8ClampedArray,
 };
-use crate::src::copies::base::logging::{CmpEQImpl_isize_isize, CmpEQImpl_u32_usize};
-use crate::src::copies::lib::array::array_i8_128;
+use crate::src::copies::base::logging::CmpEQImpl_isize_isize;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValue_bool, v8_flags};
-use crate::src::handles::handles::DirectHandle_JSAny;
-use crate::src::objects::casting::Cast_Number_Object_Tagged;
+use crate::src::flags::flags::{FlagValue, v8_flags};
+use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_4a3b5;
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSTypedArray};
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 use crate::test_::cctest::cctest::{CcTest, CompileRun, LocalContext, RegisterThreadedTest, v8_str};
 use crate::test_::cctest::heap::heap_utils::InvokeMajorGC;
-use crate::test_::cctest::test_api::CheckInternalFieldsAreZero_ArrayBufferView;
+use crate::test_::cctest::test_api::CheckInternalFieldsAreZero;
 
-pub unsafe fn CheckElementValue(isolate: *mut Isolate, expected: i32, obj: DirectHandle_JSAny, offset: i32) {
-    let element: Tagged_Object = Object::GetElement(isolate, obj, offset as u32).ToHandleChecked().op_deref();
-    let _cmp = CmpEQImpl_i32_i32(expected, Smi::ToInt(element));
+pub unsafe fn CheckElementValue(isolate: *mut Isolate, expected: i32, obj: DirectHandle<JSAny>, offset: i32) {
+    let element = Object::GetElement(isolate, obj, offset as u32).ToHandleChecked().internal_op_deref_const_2e33d();
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(expected, Smi::ToInt(element));
     rt::check!(_cmp, V8_Fatal, c"expected == i::Smi::ToInt(element)");
 }
 
 pub unsafe fn ObjectWithExternalArrayTestHelper_f64(
     v8_isolate: *mut crate::include::v8_isolate::Isolate,
-    context: Local_Context,
-    obj: Local_TypedArray,
+    context: Local<Context>,
+    obj: Local<TypedArray>,
     element_count: i32,
     array_type: ExternalArrayType,
     low: isize,
     high: isize,
 ) {
-    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local_TypedArray::op_deref(&raw const obj), false);
+    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local::<TypedArray>::op_deref(&raw const obj), false);
     let isolate = v8_isolate as *mut Isolate;
-    Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_TypedArray::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
-        context,
-        Local_Value::new_String_(v8_str(c"field".as_ptr())),
-        Local_Value::new_Integer(Integer::New(v8_isolate, 1503)),
-    ));
-    rt::check!(
-        Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+    Maybe::<bool>::v8_FromJust_d919d(
+        &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<TypedArray>::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
             context,
-            Local_Value::new_String_(v8_str(c"ext_array".as_ptr())),
-            Local_Value::new_TypedArray(obj)
-        )),
+            Local::<Value>::new_T_373::<String_>(v8_str(c"field".as_ptr())),
+            Local::<Value>::new_T_373::<Integer>(Integer::New(v8_isolate, 1503)),
+        ),
+    );
+    rt::check!(
+        Maybe::<bool>::v8_FromJust_d919d(
+            &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+                Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                    &raw const context
+                ))),
+                context,
+                Local::<Value>::new_T_373::<String_>(v8_str(c"ext_array".as_ptr())),
+                Local::<Value>::new_T_373::<TypedArray>(obj)
+            )
+        ),
         V8_Fatal,
         c"context->Global()->Set(context, v8_str(\"ext_array\"), obj).FromJust()"
     );
     let mut result = CompileRun(c"ext_array.field".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1503,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1503 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == result->Int32Value(context).FromJust()");
     // Check assigned smis
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned smis
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i] = ext_array[i] = -i;}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned smis in reverse order
     result = CompileRun(c"for (var i = 8; --i >= 0; ) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned HeapNumbers
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i] = ext_array[i] = (-i * 0.5);}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers
     result = CompileRun(c"for (var i = 0; i < 16; i+=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers in reverse order
     result = CompileRun(c"for (var i = 14; i >= 0; i-=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::local!(test_buf, array_i8_1024);
+    rt::local!(test_buf, __Cr_array_b7f31<i8, 1024>);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(low));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(high));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"high == result->IntegerValue(context).FromJust()");
     // Check misprediction of type in IC.
     result = CompileRun(c"var tmp_array = ext_array;var sum = 0;for (var i = 0; i < 8; i++) {  tmp_array[i] = i;  sum += tmp_array[i];  if (i == 4) {    tmp_array = {};  }}sum;".as_ptr());
     // Force GC to trigger verification.
     InvokeMajorGC(CcTest::heap());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        span_i8::new_i8_1024(test_buf),
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
     );
-    result = CompileRun(array_i8_1024::data(test_buf));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(span_i8::new_i8_1024(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Check other boundary conditions, values and operations.
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[7] = undefined;}ext_array[7];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
     if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
-        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
+        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Smi, HeapNumber>>(Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7).ToHandleChecked().internal_op_deref_const_2e33d(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7);
     }
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[6] = '2.3';}ext_array[6];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == result->Int32Value(context).FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        rt::f64_to_i32(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
-            Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 6)
+        rt::f64_to_i32(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(
+            Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 6)
                 .ToHandleChecked()
-                .op_deref(),
+                .internal_op_deref_const_2e33d(),
             SourceLocation::CurrentIfDebug(),
         ))),
     );
@@ -222,91 +232,95 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f64(
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
         let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             expected_value,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"expected_value == result->Int32Value(context).FromJust()");
-        CheckElementValue(
-            isolate,
-            expected_value,
-            DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj),
-            5,
-        );
+        CheckElementValue(isolate, expected_value, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = -Infinity;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         // Check truncation behavior of integral arrays.
         let unsigned_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [0, 10];".as_ptr();
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type == kExternalUint8Array
+        let is_unsigned = array_type == kExternalUint8Array
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
-        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
-        SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
-        result = CompileRun(array_i8_1024::data(test_buf));
+        let is_pixel_data = array_type == kExternalUint8ClampedArray;
+        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
-            Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+            Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
             V8_Fatal,
             c"result->BooleanValue(v8_isolate)"
         );
     }
-    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().op_arrow().op_arrow()) as *mut f64;
+    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut f64;
     for i in 0..element_count {
         *data_ptr.offset(i as isize) = i as f64;
     }
-    let old_natives_flag_sentry: bool = (*v8_flags.p()).allow_natives_syntax.to_bool();
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    let old_natives_flag_sentry = (*v8_flags.p()).allow_natives_syntax.to_bool();
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     // Test complex assignments
     result = CompileRun(c"function ee_op_test_complex_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (ext_array[i] += 1);   sum += (ext_array[i] -= 1); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_complex_func);sum=0;sum=ee_op_test_complex_func(sum);sum=ee_op_test_complex_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_complex_func);sum=ee_op_test_complex_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
     // Test count operations
     result = CompileRun(c"function ee_op_test_count_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (++ext_array[i]);   sum += (--ext_array[i]); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_count_func);sum=0;sum=ee_op_test_count_func(sum);sum=ee_op_test_count_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_count_func);sum=ee_op_test_count_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
     result = CompileRun(c"ext_array[3] = 33;delete ext_array[3];ext_array[3];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         33,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"33 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[0] = 10; ext_array[1] = 11;ext_array[2] = 12; ext_array[3] = 13;try { ext_array.__defineGetter__('2', function() { return 120; }); }catch (e) { }ext_array[2];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         12,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"12 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"var js_array = new Array(40);js_array[0] = 77;js_array;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
@@ -317,28 +331,28 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f64(
         c"ext_array[1] = 23;ext_array.__proto__ = [];js_array.__proto__ = ext_array;js_array.concat(ext_array);"
             .as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"77 == v8::Object::Cast(*result) ->Get(context, v8_str(\"0\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"1".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"1".as_ptr())),
                 ),
             )),
             context,
@@ -346,170 +360,184 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f64(
     );
     rt::check!(_cmp, V8_Fatal, c"23 == v8::Object::Cast(*result) ->Get(context, v8_str(\"1\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
     result = CompileRun(c"ext_array[1] = 23;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"23 == result->Int32Value(context).FromJust()");
 }
 
 pub unsafe fn ObjectWithExternalArrayTestHelper_f32(
     v8_isolate: *mut crate::include::v8_isolate::Isolate,
-    context: Local_Context,
-    obj: Local_TypedArray,
+    context: Local<Context>,
+    obj: Local<TypedArray>,
     element_count: i32,
     array_type: ExternalArrayType,
     low: isize,
     high: isize,
 ) {
-    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local_TypedArray::op_deref(&raw const obj), false);
+    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local::<TypedArray>::op_deref(&raw const obj), false);
     let isolate = v8_isolate as *mut Isolate;
-    Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_TypedArray::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
-        context,
-        Local_Value::new_String_(v8_str(c"field".as_ptr())),
-        Local_Value::new_Integer(Integer::New(v8_isolate, 1503)),
-    ));
-    rt::check!(
-        Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+    Maybe::<bool>::v8_FromJust_d919d(
+        &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<TypedArray>::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
             context,
-            Local_Value::new_String_(v8_str(c"ext_array".as_ptr())),
-            Local_Value::new_TypedArray(obj)
-        )),
+            Local::<Value>::new_T_373::<String_>(v8_str(c"field".as_ptr())),
+            Local::<Value>::new_T_373::<Integer>(Integer::New(v8_isolate, 1503)),
+        ),
+    );
+    rt::check!(
+        Maybe::<bool>::v8_FromJust_d919d(
+            &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+                Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                    &raw const context
+                ))),
+                context,
+                Local::<Value>::new_T_373::<String_>(v8_str(c"ext_array".as_ptr())),
+                Local::<Value>::new_T_373::<TypedArray>(obj)
+            )
+        ),
         V8_Fatal,
         c"context->Global()->Set(context, v8_str(\"ext_array\"), obj).FromJust()"
     );
     let mut result = CompileRun(c"ext_array.field".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1503,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1503 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == result->Int32Value(context).FromJust()");
     // Check assigned smis
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned smis
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i] = ext_array[i] = -i;}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned smis in reverse order
     result = CompileRun(c"for (var i = 8; --i >= 0; ) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned HeapNumbers
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i] = ext_array[i] = (-i * 0.5);}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers
     result = CompileRun(c"for (var i = 0; i < 16; i+=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers in reverse order
     result = CompileRun(c"for (var i = 14; i >= 0; i-=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::local!(test_buf, array_i8_1024);
+    rt::local!(test_buf, __Cr_array_b7f31<i8, 1024>);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(low));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(high));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"high == result->IntegerValue(context).FromJust()");
     // Check misprediction of type in IC.
     result = CompileRun(c"var tmp_array = ext_array;var sum = 0;for (var i = 0; i < 8; i++) {  tmp_array[i] = i;  sum += tmp_array[i];  if (i == 4) {    tmp_array = {};  }}sum;".as_ptr());
     // Force GC to trigger verification.
     InvokeMajorGC(CcTest::heap());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        span_i8::new_i8_1024(test_buf),
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
     );
-    result = CompileRun(array_i8_1024::data(test_buf));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(span_i8::new_i8_1024(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Check other boundary conditions, values and operations.
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[7] = undefined;}ext_array[7];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
     if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
-        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
+        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Smi, HeapNumber>>(Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7).ToHandleChecked().internal_op_deref_const_2e33d(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7);
     }
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[6] = '2.3';}ext_array[6];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == result->Int32Value(context).FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        rt::f64_to_i32(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
-            Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 6)
+        rt::f64_to_i32(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(
+            Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 6)
                 .ToHandleChecked()
-                .op_deref(),
+                .internal_op_deref_const_2e33d(),
             SourceLocation::CurrentIfDebug(),
         ))),
     );
@@ -518,91 +546,95 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f32(
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
         let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             expected_value,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"expected_value == result->Int32Value(context).FromJust()");
-        CheckElementValue(
-            isolate,
-            expected_value,
-            DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj),
-            5,
-        );
+        CheckElementValue(isolate, expected_value, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = -Infinity;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         // Check truncation behavior of integral arrays.
         let unsigned_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [0, 10];".as_ptr();
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type == kExternalUint8Array
+        let is_unsigned = array_type == kExternalUint8Array
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
-        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
-        SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
-        result = CompileRun(array_i8_1024::data(test_buf));
+        let is_pixel_data = array_type == kExternalUint8ClampedArray;
+        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
-            Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+            Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
             V8_Fatal,
             c"result->BooleanValue(v8_isolate)"
         );
     }
-    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().op_arrow().op_arrow()) as *mut f32;
+    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut f32;
     for i in 0..element_count {
         *data_ptr.offset(i as isize) = i as f32;
     }
-    let old_natives_flag_sentry: bool = (*v8_flags.p()).allow_natives_syntax.to_bool();
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    let old_natives_flag_sentry = (*v8_flags.p()).allow_natives_syntax.to_bool();
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     // Test complex assignments
     result = CompileRun(c"function ee_op_test_complex_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (ext_array[i] += 1);   sum += (ext_array[i] -= 1); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_complex_func);sum=0;sum=ee_op_test_complex_func(sum);sum=ee_op_test_complex_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_complex_func);sum=ee_op_test_complex_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
     // Test count operations
     result = CompileRun(c"function ee_op_test_count_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (++ext_array[i]);   sum += (--ext_array[i]); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_count_func);sum=0;sum=ee_op_test_count_func(sum);sum=ee_op_test_count_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_count_func);sum=ee_op_test_count_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
     result = CompileRun(c"ext_array[3] = 33;delete ext_array[3];ext_array[3];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         33,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"33 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[0] = 10; ext_array[1] = 11;ext_array[2] = 12; ext_array[3] = 13;try { ext_array.__defineGetter__('2', function() { return 120; }); }catch (e) { }ext_array[2];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         12,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"12 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"var js_array = new Array(40);js_array[0] = 77;js_array;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
@@ -613,28 +645,28 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f32(
         c"ext_array[1] = 23;ext_array.__proto__ = [];js_array.__proto__ = ext_array;js_array.concat(ext_array);"
             .as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"77 == v8::Object::Cast(*result) ->Get(context, v8_str(\"0\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"1".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"1".as_ptr())),
                 ),
             )),
             context,
@@ -642,170 +674,184 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f32(
     );
     rt::check!(_cmp, V8_Fatal, c"23 == v8::Object::Cast(*result) ->Get(context, v8_str(\"1\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
     result = CompileRun(c"ext_array[1] = 23;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"23 == result->Int32Value(context).FromJust()");
 }
 
 pub unsafe fn ObjectWithExternalArrayTestHelper_i32(
     v8_isolate: *mut crate::include::v8_isolate::Isolate,
-    context: Local_Context,
-    obj: Local_TypedArray,
+    context: Local<Context>,
+    obj: Local<TypedArray>,
     element_count: i32,
     array_type: ExternalArrayType,
     low: isize,
     high: isize,
 ) {
-    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local_TypedArray::op_deref(&raw const obj), false);
+    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local::<TypedArray>::op_deref(&raw const obj), false);
     let isolate = v8_isolate as *mut Isolate;
-    Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_TypedArray::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
-        context,
-        Local_Value::new_String_(v8_str(c"field".as_ptr())),
-        Local_Value::new_Integer(Integer::New(v8_isolate, 1503)),
-    ));
-    rt::check!(
-        Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+    Maybe::<bool>::v8_FromJust_d919d(
+        &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<TypedArray>::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
             context,
-            Local_Value::new_String_(v8_str(c"ext_array".as_ptr())),
-            Local_Value::new_TypedArray(obj)
-        )),
+            Local::<Value>::new_T_373::<String_>(v8_str(c"field".as_ptr())),
+            Local::<Value>::new_T_373::<Integer>(Integer::New(v8_isolate, 1503)),
+        ),
+    );
+    rt::check!(
+        Maybe::<bool>::v8_FromJust_d919d(
+            &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+                Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                    &raw const context
+                ))),
+                context,
+                Local::<Value>::new_T_373::<String_>(v8_str(c"ext_array".as_ptr())),
+                Local::<Value>::new_T_373::<TypedArray>(obj)
+            )
+        ),
         V8_Fatal,
         c"context->Global()->Set(context, v8_str(\"ext_array\"), obj).FromJust()"
     );
     let mut result = CompileRun(c"ext_array.field".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1503,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1503 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == result->Int32Value(context).FromJust()");
     // Check assigned smis
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned smis
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i] = ext_array[i] = -i;}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned smis in reverse order
     result = CompileRun(c"for (var i = 8; --i >= 0; ) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned HeapNumbers
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i] = ext_array[i] = (-i * 0.5);}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers
     result = CompileRun(c"for (var i = 0; i < 16; i+=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers in reverse order
     result = CompileRun(c"for (var i = 14; i >= 0; i-=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::local!(test_buf, array_i8_1024);
+    rt::local!(test_buf, __Cr_array_b7f31<i8, 1024>);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(low));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(high));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"high == result->IntegerValue(context).FromJust()");
     // Check misprediction of type in IC.
     result = CompileRun(c"var tmp_array = ext_array;var sum = 0;for (var i = 0; i < 8; i++) {  tmp_array[i] = i;  sum += tmp_array[i];  if (i == 4) {    tmp_array = {};  }}sum;".as_ptr());
     // Force GC to trigger verification.
     InvokeMajorGC(CcTest::heap());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        span_i8::new_i8_1024(test_buf),
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
     );
-    result = CompileRun(array_i8_1024::data(test_buf));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(span_i8::new_i8_1024(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Check other boundary conditions, values and operations.
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[7] = undefined;}ext_array[7];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
     if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
-        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
+        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Smi, HeapNumber>>(Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7).ToHandleChecked().internal_op_deref_const_2e33d(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7);
     }
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[6] = '2.3';}ext_array[6];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == result->Int32Value(context).FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        rt::f64_to_i32(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
-            Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 6)
+        rt::f64_to_i32(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(
+            Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 6)
                 .ToHandleChecked()
-                .op_deref(),
+                .internal_op_deref_const_2e33d(),
             SourceLocation::CurrentIfDebug(),
         ))),
     );
@@ -814,91 +860,95 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i32(
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
         let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             expected_value,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"expected_value == result->Int32Value(context).FromJust()");
-        CheckElementValue(
-            isolate,
-            expected_value,
-            DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj),
-            5,
-        );
+        CheckElementValue(isolate, expected_value, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = -Infinity;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         // Check truncation behavior of integral arrays.
         let unsigned_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [0, 10];".as_ptr();
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type == kExternalUint8Array
+        let is_unsigned = array_type == kExternalUint8Array
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
-        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
-        SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
-        result = CompileRun(array_i8_1024::data(test_buf));
+        let is_pixel_data = array_type == kExternalUint8ClampedArray;
+        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
-            Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+            Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
             V8_Fatal,
             c"result->BooleanValue(v8_isolate)"
         );
     }
-    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().op_arrow().op_arrow()) as *mut i32;
+    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut i32;
     for i in 0..element_count {
         *data_ptr.offset(i as isize) = i;
     }
-    let old_natives_flag_sentry: bool = (*v8_flags.p()).allow_natives_syntax.to_bool();
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    let old_natives_flag_sentry = (*v8_flags.p()).allow_natives_syntax.to_bool();
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     // Test complex assignments
     result = CompileRun(c"function ee_op_test_complex_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (ext_array[i] += 1);   sum += (ext_array[i] -= 1); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_complex_func);sum=0;sum=ee_op_test_complex_func(sum);sum=ee_op_test_complex_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_complex_func);sum=ee_op_test_complex_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
     // Test count operations
     result = CompileRun(c"function ee_op_test_count_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (++ext_array[i]);   sum += (--ext_array[i]); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_count_func);sum=0;sum=ee_op_test_count_func(sum);sum=ee_op_test_count_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_count_func);sum=ee_op_test_count_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
     result = CompileRun(c"ext_array[3] = 33;delete ext_array[3];ext_array[3];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         33,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"33 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[0] = 10; ext_array[1] = 11;ext_array[2] = 12; ext_array[3] = 13;try { ext_array.__defineGetter__('2', function() { return 120; }); }catch (e) { }ext_array[2];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         12,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"12 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"var js_array = new Array(40);js_array[0] = 77;js_array;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
@@ -909,28 +959,28 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i32(
         c"ext_array[1] = 23;ext_array.__proto__ = [];js_array.__proto__ = ext_array;js_array.concat(ext_array);"
             .as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"77 == v8::Object::Cast(*result) ->Get(context, v8_str(\"0\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"1".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"1".as_ptr())),
                 ),
             )),
             context,
@@ -938,170 +988,184 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i32(
     );
     rt::check!(_cmp, V8_Fatal, c"23 == v8::Object::Cast(*result) ->Get(context, v8_str(\"1\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
     result = CompileRun(c"ext_array[1] = 23;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"23 == result->Int32Value(context).FromJust()");
 }
 
 pub unsafe fn ObjectWithExternalArrayTestHelper_i16(
     v8_isolate: *mut crate::include::v8_isolate::Isolate,
-    context: Local_Context,
-    obj: Local_TypedArray,
+    context: Local<Context>,
+    obj: Local<TypedArray>,
     element_count: i32,
     array_type: ExternalArrayType,
     low: isize,
     high: isize,
 ) {
-    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local_TypedArray::op_deref(&raw const obj), false);
+    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local::<TypedArray>::op_deref(&raw const obj), false);
     let isolate = v8_isolate as *mut Isolate;
-    Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_TypedArray::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
-        context,
-        Local_Value::new_String_(v8_str(c"field".as_ptr())),
-        Local_Value::new_Integer(Integer::New(v8_isolate, 1503)),
-    ));
-    rt::check!(
-        Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+    Maybe::<bool>::v8_FromJust_d919d(
+        &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<TypedArray>::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
             context,
-            Local_Value::new_String_(v8_str(c"ext_array".as_ptr())),
-            Local_Value::new_TypedArray(obj)
-        )),
+            Local::<Value>::new_T_373::<String_>(v8_str(c"field".as_ptr())),
+            Local::<Value>::new_T_373::<Integer>(Integer::New(v8_isolate, 1503)),
+        ),
+    );
+    rt::check!(
+        Maybe::<bool>::v8_FromJust_d919d(
+            &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+                Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                    &raw const context
+                ))),
+                context,
+                Local::<Value>::new_T_373::<String_>(v8_str(c"ext_array".as_ptr())),
+                Local::<Value>::new_T_373::<TypedArray>(obj)
+            )
+        ),
         V8_Fatal,
         c"context->Global()->Set(context, v8_str(\"ext_array\"), obj).FromJust()"
     );
     let mut result = CompileRun(c"ext_array.field".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1503,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1503 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == result->Int32Value(context).FromJust()");
     // Check assigned smis
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned smis
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i] = ext_array[i] = -i;}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned smis in reverse order
     result = CompileRun(c"for (var i = 8; --i >= 0; ) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned HeapNumbers
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i] = ext_array[i] = (-i * 0.5);}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers
     result = CompileRun(c"for (var i = 0; i < 16; i+=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers in reverse order
     result = CompileRun(c"for (var i = 14; i >= 0; i-=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::local!(test_buf, array_i8_1024);
+    rt::local!(test_buf, __Cr_array_b7f31<i8, 1024>);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(low));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(high));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"high == result->IntegerValue(context).FromJust()");
     // Check misprediction of type in IC.
     result = CompileRun(c"var tmp_array = ext_array;var sum = 0;for (var i = 0; i < 8; i++) {  tmp_array[i] = i;  sum += tmp_array[i];  if (i == 4) {    tmp_array = {};  }}sum;".as_ptr());
     // Force GC to trigger verification.
     InvokeMajorGC(CcTest::heap());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        span_i8::new_i8_1024(test_buf),
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
     );
-    result = CompileRun(array_i8_1024::data(test_buf));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(span_i8::new_i8_1024(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Check other boundary conditions, values and operations.
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[7] = undefined;}ext_array[7];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
     if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
-        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
+        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Smi, HeapNumber>>(Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7).ToHandleChecked().internal_op_deref_const_2e33d(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7);
     }
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[6] = '2.3';}ext_array[6];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == result->Int32Value(context).FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        rt::f64_to_i32(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
-            Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 6)
+        rt::f64_to_i32(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(
+            Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 6)
                 .ToHandleChecked()
-                .op_deref(),
+                .internal_op_deref_const_2e33d(),
             SourceLocation::CurrentIfDebug(),
         ))),
     );
@@ -1110,91 +1174,95 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i16(
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
         let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             expected_value,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"expected_value == result->Int32Value(context).FromJust()");
-        CheckElementValue(
-            isolate,
-            expected_value,
-            DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj),
-            5,
-        );
+        CheckElementValue(isolate, expected_value, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = -Infinity;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         // Check truncation behavior of integral arrays.
         let unsigned_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [0, 10];".as_ptr();
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type == kExternalUint8Array
+        let is_unsigned = array_type == kExternalUint8Array
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
-        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
-        SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
-        result = CompileRun(array_i8_1024::data(test_buf));
+        let is_pixel_data = array_type == kExternalUint8ClampedArray;
+        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
-            Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+            Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
             V8_Fatal,
             c"result->BooleanValue(v8_isolate)"
         );
     }
-    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().op_arrow().op_arrow()) as *mut i16;
+    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut i16;
     for i in 0..element_count {
         *data_ptr.offset(i as isize) = i as i16;
     }
-    let old_natives_flag_sentry: bool = (*v8_flags.p()).allow_natives_syntax.to_bool();
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    let old_natives_flag_sentry = (*v8_flags.p()).allow_natives_syntax.to_bool();
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     // Test complex assignments
     result = CompileRun(c"function ee_op_test_complex_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (ext_array[i] += 1);   sum += (ext_array[i] -= 1); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_complex_func);sum=0;sum=ee_op_test_complex_func(sum);sum=ee_op_test_complex_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_complex_func);sum=ee_op_test_complex_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
     // Test count operations
     result = CompileRun(c"function ee_op_test_count_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (++ext_array[i]);   sum += (--ext_array[i]); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_count_func);sum=0;sum=ee_op_test_count_func(sum);sum=ee_op_test_count_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_count_func);sum=ee_op_test_count_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
     result = CompileRun(c"ext_array[3] = 33;delete ext_array[3];ext_array[3];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         33,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"33 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[0] = 10; ext_array[1] = 11;ext_array[2] = 12; ext_array[3] = 13;try { ext_array.__defineGetter__('2', function() { return 120; }); }catch (e) { }ext_array[2];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         12,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"12 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"var js_array = new Array(40);js_array[0] = 77;js_array;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
@@ -1205,28 +1273,28 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i16(
         c"ext_array[1] = 23;ext_array.__proto__ = [];js_array.__proto__ = ext_array;js_array.concat(ext_array);"
             .as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"77 == v8::Object::Cast(*result) ->Get(context, v8_str(\"0\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"1".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"1".as_ptr())),
                 ),
             )),
             context,
@@ -1234,170 +1302,184 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i16(
     );
     rt::check!(_cmp, V8_Fatal, c"23 == v8::Object::Cast(*result) ->Get(context, v8_str(\"1\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
     result = CompileRun(c"ext_array[1] = 23;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"23 == result->Int32Value(context).FromJust()");
 }
 
 pub unsafe fn ObjectWithExternalArrayTestHelper_i8(
     v8_isolate: *mut crate::include::v8_isolate::Isolate,
-    context: Local_Context,
-    obj: Local_TypedArray,
+    context: Local<Context>,
+    obj: Local<TypedArray>,
     element_count: i32,
     array_type: ExternalArrayType,
     low: isize,
     high: isize,
 ) {
-    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local_TypedArray::op_deref(&raw const obj), false);
+    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local::<TypedArray>::op_deref(&raw const obj), false);
     let isolate = v8_isolate as *mut Isolate;
-    Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_TypedArray::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
-        context,
-        Local_Value::new_String_(v8_str(c"field".as_ptr())),
-        Local_Value::new_Integer(Integer::New(v8_isolate, 1503)),
-    ));
-    rt::check!(
-        Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+    Maybe::<bool>::v8_FromJust_d919d(
+        &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<TypedArray>::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
             context,
-            Local_Value::new_String_(v8_str(c"ext_array".as_ptr())),
-            Local_Value::new_TypedArray(obj)
-        )),
+            Local::<Value>::new_T_373::<String_>(v8_str(c"field".as_ptr())),
+            Local::<Value>::new_T_373::<Integer>(Integer::New(v8_isolate, 1503)),
+        ),
+    );
+    rt::check!(
+        Maybe::<bool>::v8_FromJust_d919d(
+            &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+                Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                    &raw const context
+                ))),
+                context,
+                Local::<Value>::new_T_373::<String_>(v8_str(c"ext_array".as_ptr())),
+                Local::<Value>::new_T_373::<TypedArray>(obj)
+            )
+        ),
         V8_Fatal,
         c"context->Global()->Set(context, v8_str(\"ext_array\"), obj).FromJust()"
     );
     let mut result = CompileRun(c"ext_array.field".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1503,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1503 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == result->Int32Value(context).FromJust()");
     // Check assigned smis
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned smis
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i] = ext_array[i] = -i;}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned smis in reverse order
     result = CompileRun(c"for (var i = 8; --i >= 0; ) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned HeapNumbers
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i] = ext_array[i] = (-i * 0.5);}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers
     result = CompileRun(c"for (var i = 0; i < 16; i+=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers in reverse order
     result = CompileRun(c"for (var i = 14; i >= 0; i-=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::local!(test_buf, array_i8_1024);
+    rt::local!(test_buf, __Cr_array_b7f31<i8, 1024>);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(low));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(high));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"high == result->IntegerValue(context).FromJust()");
     // Check misprediction of type in IC.
     result = CompileRun(c"var tmp_array = ext_array;var sum = 0;for (var i = 0; i < 8; i++) {  tmp_array[i] = i;  sum += tmp_array[i];  if (i == 4) {    tmp_array = {};  }}sum;".as_ptr());
     // Force GC to trigger verification.
     InvokeMajorGC(CcTest::heap());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        span_i8::new_i8_1024(test_buf),
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
     );
-    result = CompileRun(array_i8_1024::data(test_buf));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(span_i8::new_i8_1024(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Check other boundary conditions, values and operations.
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[7] = undefined;}ext_array[7];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
     if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
-        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
+        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Smi, HeapNumber>>(Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7).ToHandleChecked().internal_op_deref_const_2e33d(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7);
     }
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[6] = '2.3';}ext_array[6];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == result->Int32Value(context).FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        rt::f64_to_i32(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
-            Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 6)
+        rt::f64_to_i32(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(
+            Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 6)
                 .ToHandleChecked()
-                .op_deref(),
+                .internal_op_deref_const_2e33d(),
             SourceLocation::CurrentIfDebug(),
         ))),
     );
@@ -1406,91 +1488,95 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i8(
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
         let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             expected_value,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"expected_value == result->Int32Value(context).FromJust()");
-        CheckElementValue(
-            isolate,
-            expected_value,
-            DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj),
-            5,
-        );
+        CheckElementValue(isolate, expected_value, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = -Infinity;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         // Check truncation behavior of integral arrays.
         let unsigned_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [0, 10];".as_ptr();
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type == kExternalUint8Array
+        let is_unsigned = array_type == kExternalUint8Array
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
-        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
-        SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
-        result = CompileRun(array_i8_1024::data(test_buf));
+        let is_pixel_data = array_type == kExternalUint8ClampedArray;
+        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
-            Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+            Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
             V8_Fatal,
             c"result->BooleanValue(v8_isolate)"
         );
     }
-    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().op_arrow().op_arrow()) as *mut i8;
+    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut i8;
     for i in 0..element_count {
         *data_ptr.offset(i as isize) = i as i8;
     }
-    let old_natives_flag_sentry: bool = (*v8_flags.p()).allow_natives_syntax.to_bool();
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    let old_natives_flag_sentry = (*v8_flags.p()).allow_natives_syntax.to_bool();
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     // Test complex assignments
     result = CompileRun(c"function ee_op_test_complex_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (ext_array[i] += 1);   sum += (ext_array[i] -= 1); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_complex_func);sum=0;sum=ee_op_test_complex_func(sum);sum=ee_op_test_complex_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_complex_func);sum=ee_op_test_complex_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
     // Test count operations
     result = CompileRun(c"function ee_op_test_count_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (++ext_array[i]);   sum += (--ext_array[i]); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_count_func);sum=0;sum=ee_op_test_count_func(sum);sum=ee_op_test_count_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_count_func);sum=ee_op_test_count_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
     result = CompileRun(c"ext_array[3] = 33;delete ext_array[3];ext_array[3];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         33,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"33 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[0] = 10; ext_array[1] = 11;ext_array[2] = 12; ext_array[3] = 13;try { ext_array.__defineGetter__('2', function() { return 120; }); }catch (e) { }ext_array[2];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         12,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"12 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"var js_array = new Array(40);js_array[0] = 77;js_array;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
@@ -1501,28 +1587,28 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i8(
         c"ext_array[1] = 23;ext_array.__proto__ = [];js_array.__proto__ = ext_array;js_array.concat(ext_array);"
             .as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"77 == v8::Object::Cast(*result) ->Get(context, v8_str(\"0\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"1".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"1".as_ptr())),
                 ),
             )),
             context,
@@ -1530,170 +1616,184 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i8(
     );
     rt::check!(_cmp, V8_Fatal, c"23 == v8::Object::Cast(*result) ->Get(context, v8_str(\"1\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
     result = CompileRun(c"ext_array[1] = 23;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"23 == result->Int32Value(context).FromJust()");
 }
 
 pub unsafe fn ObjectWithExternalArrayTestHelper_u8(
     v8_isolate: *mut crate::include::v8_isolate::Isolate,
-    context: Local_Context,
-    obj: Local_TypedArray,
+    context: Local<Context>,
+    obj: Local<TypedArray>,
     element_count: i32,
     array_type: ExternalArrayType,
     low: isize,
     high: isize,
 ) {
-    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local_TypedArray::op_deref(&raw const obj), false);
+    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local::<TypedArray>::op_deref(&raw const obj), false);
     let isolate = v8_isolate as *mut Isolate;
-    Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_TypedArray::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
-        context,
-        Local_Value::new_String_(v8_str(c"field".as_ptr())),
-        Local_Value::new_Integer(Integer::New(v8_isolate, 1503)),
-    ));
-    rt::check!(
-        Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+    Maybe::<bool>::v8_FromJust_d919d(
+        &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<TypedArray>::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
             context,
-            Local_Value::new_String_(v8_str(c"ext_array".as_ptr())),
-            Local_Value::new_TypedArray(obj)
-        )),
+            Local::<Value>::new_T_373::<String_>(v8_str(c"field".as_ptr())),
+            Local::<Value>::new_T_373::<Integer>(Integer::New(v8_isolate, 1503)),
+        ),
+    );
+    rt::check!(
+        Maybe::<bool>::v8_FromJust_d919d(
+            &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+                Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                    &raw const context
+                ))),
+                context,
+                Local::<Value>::new_T_373::<String_>(v8_str(c"ext_array".as_ptr())),
+                Local::<Value>::new_T_373::<TypedArray>(obj)
+            )
+        ),
         V8_Fatal,
         c"context->Global()->Set(context, v8_str(\"ext_array\"), obj).FromJust()"
     );
     let mut result = CompileRun(c"ext_array.field".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1503,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1503 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == result->Int32Value(context).FromJust()");
     // Check assigned smis
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned smis
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i] = ext_array[i] = -i;}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned smis in reverse order
     result = CompileRun(c"for (var i = 8; --i >= 0; ) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned HeapNumbers
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i] = ext_array[i] = (-i * 0.5);}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers
     result = CompileRun(c"for (var i = 0; i < 16; i+=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers in reverse order
     result = CompileRun(c"for (var i = 14; i >= 0; i-=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::local!(test_buf, array_i8_1024);
+    rt::local!(test_buf, __Cr_array_b7f31<i8, 1024>);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(low));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(high));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"high == result->IntegerValue(context).FromJust()");
     // Check misprediction of type in IC.
     result = CompileRun(c"var tmp_array = ext_array;var sum = 0;for (var i = 0; i < 8; i++) {  tmp_array[i] = i;  sum += tmp_array[i];  if (i == 4) {    tmp_array = {};  }}sum;".as_ptr());
     // Force GC to trigger verification.
     InvokeMajorGC(CcTest::heap());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        span_i8::new_i8_1024(test_buf),
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
     );
-    result = CompileRun(array_i8_1024::data(test_buf));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(span_i8::new_i8_1024(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Check other boundary conditions, values and operations.
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[7] = undefined;}ext_array[7];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
     if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
-        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
+        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Smi, HeapNumber>>(Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7).ToHandleChecked().internal_op_deref_const_2e33d(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7);
     }
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[6] = '2.3';}ext_array[6];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == result->Int32Value(context).FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        rt::f64_to_i32(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
-            Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 6)
+        rt::f64_to_i32(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(
+            Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 6)
                 .ToHandleChecked()
-                .op_deref(),
+                .internal_op_deref_const_2e33d(),
             SourceLocation::CurrentIfDebug(),
         ))),
     );
@@ -1702,91 +1802,95 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u8(
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
         let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             expected_value,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"expected_value == result->Int32Value(context).FromJust()");
-        CheckElementValue(
-            isolate,
-            expected_value,
-            DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj),
-            5,
-        );
+        CheckElementValue(isolate, expected_value, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = -Infinity;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         // Check truncation behavior of integral arrays.
         let unsigned_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [0, 10];".as_ptr();
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type == kExternalUint8Array
+        let is_unsigned = array_type == kExternalUint8Array
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
-        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
-        SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
-        result = CompileRun(array_i8_1024::data(test_buf));
+        let is_pixel_data = array_type == kExternalUint8ClampedArray;
+        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
-            Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+            Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
             V8_Fatal,
             c"result->BooleanValue(v8_isolate)"
         );
     }
-    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().op_arrow().op_arrow()) as *mut u8;
+    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u8;
     for i in 0..element_count {
         *data_ptr.offset(i as isize) = i as u8;
     }
-    let old_natives_flag_sentry: bool = (*v8_flags.p()).allow_natives_syntax.to_bool();
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    let old_natives_flag_sentry = (*v8_flags.p()).allow_natives_syntax.to_bool();
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     // Test complex assignments
     result = CompileRun(c"function ee_op_test_complex_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (ext_array[i] += 1);   sum += (ext_array[i] -= 1); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_complex_func);sum=0;sum=ee_op_test_complex_func(sum);sum=ee_op_test_complex_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_complex_func);sum=ee_op_test_complex_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
     // Test count operations
     result = CompileRun(c"function ee_op_test_count_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (++ext_array[i]);   sum += (--ext_array[i]); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_count_func);sum=0;sum=ee_op_test_count_func(sum);sum=ee_op_test_count_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_count_func);sum=ee_op_test_count_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
     result = CompileRun(c"ext_array[3] = 33;delete ext_array[3];ext_array[3];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         33,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"33 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[0] = 10; ext_array[1] = 11;ext_array[2] = 12; ext_array[3] = 13;try { ext_array.__defineGetter__('2', function() { return 120; }); }catch (e) { }ext_array[2];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         12,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"12 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"var js_array = new Array(40);js_array[0] = 77;js_array;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
@@ -1797,28 +1901,28 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u8(
         c"ext_array[1] = 23;ext_array.__proto__ = [];js_array.__proto__ = ext_array;js_array.concat(ext_array);"
             .as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"77 == v8::Object::Cast(*result) ->Get(context, v8_str(\"0\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"1".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"1".as_ptr())),
                 ),
             )),
             context,
@@ -1826,170 +1930,184 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u8(
     );
     rt::check!(_cmp, V8_Fatal, c"23 == v8::Object::Cast(*result) ->Get(context, v8_str(\"1\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
     result = CompileRun(c"ext_array[1] = 23;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"23 == result->Int32Value(context).FromJust()");
 }
 
 pub unsafe fn ObjectWithExternalArrayTestHelper_u32(
     v8_isolate: *mut crate::include::v8_isolate::Isolate,
-    context: Local_Context,
-    obj: Local_TypedArray,
+    context: Local<Context>,
+    obj: Local<TypedArray>,
     element_count: i32,
     array_type: ExternalArrayType,
     low: isize,
     high: isize,
 ) {
-    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local_TypedArray::op_deref(&raw const obj), false);
+    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local::<TypedArray>::op_deref(&raw const obj), false);
     let isolate = v8_isolate as *mut Isolate;
-    Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_TypedArray::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
-        context,
-        Local_Value::new_String_(v8_str(c"field".as_ptr())),
-        Local_Value::new_Integer(Integer::New(v8_isolate, 1503)),
-    ));
-    rt::check!(
-        Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+    Maybe::<bool>::v8_FromJust_d919d(
+        &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<TypedArray>::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
             context,
-            Local_Value::new_String_(v8_str(c"ext_array".as_ptr())),
-            Local_Value::new_TypedArray(obj)
-        )),
+            Local::<Value>::new_T_373::<String_>(v8_str(c"field".as_ptr())),
+            Local::<Value>::new_T_373::<Integer>(Integer::New(v8_isolate, 1503)),
+        ),
+    );
+    rt::check!(
+        Maybe::<bool>::v8_FromJust_d919d(
+            &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+                Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                    &raw const context
+                ))),
+                context,
+                Local::<Value>::new_T_373::<String_>(v8_str(c"ext_array".as_ptr())),
+                Local::<Value>::new_T_373::<TypedArray>(obj)
+            )
+        ),
         V8_Fatal,
         c"context->Global()->Set(context, v8_str(\"ext_array\"), obj).FromJust()"
     );
     let mut result = CompileRun(c"ext_array.field".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1503,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1503 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == result->Int32Value(context).FromJust()");
     // Check assigned smis
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned smis
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i] = ext_array[i] = -i;}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned smis in reverse order
     result = CompileRun(c"for (var i = 8; --i >= 0; ) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned HeapNumbers
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i] = ext_array[i] = (-i * 0.5);}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers
     result = CompileRun(c"for (var i = 0; i < 16; i+=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers in reverse order
     result = CompileRun(c"for (var i = 14; i >= 0; i-=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::local!(test_buf, array_i8_1024);
+    rt::local!(test_buf, __Cr_array_b7f31<i8, 1024>);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(low));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(high));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"high == result->IntegerValue(context).FromJust()");
     // Check misprediction of type in IC.
     result = CompileRun(c"var tmp_array = ext_array;var sum = 0;for (var i = 0; i < 8; i++) {  tmp_array[i] = i;  sum += tmp_array[i];  if (i == 4) {    tmp_array = {};  }}sum;".as_ptr());
     // Force GC to trigger verification.
     InvokeMajorGC(CcTest::heap());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        span_i8::new_i8_1024(test_buf),
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
     );
-    result = CompileRun(array_i8_1024::data(test_buf));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(span_i8::new_i8_1024(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Check other boundary conditions, values and operations.
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[7] = undefined;}ext_array[7];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
     if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
-        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
+        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Smi, HeapNumber>>(Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7).ToHandleChecked().internal_op_deref_const_2e33d(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7);
     }
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[6] = '2.3';}ext_array[6];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == result->Int32Value(context).FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        rt::f64_to_i32(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
-            Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 6)
+        rt::f64_to_i32(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(
+            Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 6)
                 .ToHandleChecked()
-                .op_deref(),
+                .internal_op_deref_const_2e33d(),
             SourceLocation::CurrentIfDebug(),
         ))),
     );
@@ -1998,91 +2116,95 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u32(
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
         let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             expected_value,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"expected_value == result->Int32Value(context).FromJust()");
-        CheckElementValue(
-            isolate,
-            expected_value,
-            DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj),
-            5,
-        );
+        CheckElementValue(isolate, expected_value, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = -Infinity;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         // Check truncation behavior of integral arrays.
         let unsigned_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [0, 10];".as_ptr();
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type == kExternalUint8Array
+        let is_unsigned = array_type == kExternalUint8Array
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
-        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
-        SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
-        result = CompileRun(array_i8_1024::data(test_buf));
+        let is_pixel_data = array_type == kExternalUint8ClampedArray;
+        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
-            Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+            Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
             V8_Fatal,
             c"result->BooleanValue(v8_isolate)"
         );
     }
-    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().op_arrow().op_arrow()) as *mut u32;
+    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u32;
     for i in 0..element_count {
         *data_ptr.offset(i as isize) = i as u32;
     }
-    let old_natives_flag_sentry: bool = (*v8_flags.p()).allow_natives_syntax.to_bool();
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    let old_natives_flag_sentry = (*v8_flags.p()).allow_natives_syntax.to_bool();
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     // Test complex assignments
     result = CompileRun(c"function ee_op_test_complex_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (ext_array[i] += 1);   sum += (ext_array[i] -= 1); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_complex_func);sum=0;sum=ee_op_test_complex_func(sum);sum=ee_op_test_complex_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_complex_func);sum=ee_op_test_complex_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
     // Test count operations
     result = CompileRun(c"function ee_op_test_count_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (++ext_array[i]);   sum += (--ext_array[i]); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_count_func);sum=0;sum=ee_op_test_count_func(sum);sum=ee_op_test_count_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_count_func);sum=ee_op_test_count_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
     result = CompileRun(c"ext_array[3] = 33;delete ext_array[3];ext_array[3];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         33,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"33 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[0] = 10; ext_array[1] = 11;ext_array[2] = 12; ext_array[3] = 13;try { ext_array.__defineGetter__('2', function() { return 120; }); }catch (e) { }ext_array[2];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         12,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"12 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"var js_array = new Array(40);js_array[0] = 77;js_array;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
@@ -2093,28 +2215,28 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u32(
         c"ext_array[1] = 23;ext_array.__proto__ = [];js_array.__proto__ = ext_array;js_array.concat(ext_array);"
             .as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"77 == v8::Object::Cast(*result) ->Get(context, v8_str(\"0\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"1".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"1".as_ptr())),
                 ),
             )),
             context,
@@ -2122,170 +2244,184 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u32(
     );
     rt::check!(_cmp, V8_Fatal, c"23 == v8::Object::Cast(*result) ->Get(context, v8_str(\"1\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
     result = CompileRun(c"ext_array[1] = 23;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"23 == result->Int32Value(context).FromJust()");
 }
 
 pub unsafe fn ObjectWithExternalArrayTestHelper_u16(
     v8_isolate: *mut crate::include::v8_isolate::Isolate,
-    context: Local_Context,
-    obj: Local_TypedArray,
+    context: Local<Context>,
+    obj: Local<TypedArray>,
     element_count: i32,
     array_type: ExternalArrayType,
     low: isize,
     high: isize,
 ) {
-    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local_TypedArray::op_deref(&raw const obj), false);
+    let jsobj = Utils::OpenDirectHandle_TypedArray_ptr(Local::<TypedArray>::op_deref(&raw const obj), false);
     let isolate = v8_isolate as *mut Isolate;
-    Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_TypedArray::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
-        context,
-        Local_Value::new_String_(v8_str(c"field".as_ptr())),
-        Local_Value::new_Integer(Integer::New(v8_isolate, 1503)),
-    ));
-    rt::check!(
-        Maybe_bool::FromJust(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+    Maybe::<bool>::v8_FromJust_d919d(
+        &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<TypedArray>::op_arrow(&raw const obj) as *mut crate::include::v8_object::Object,
             context,
-            Local_Value::new_String_(v8_str(c"ext_array".as_ptr())),
-            Local_Value::new_TypedArray(obj)
-        )),
+            Local::<Value>::new_T_373::<String_>(v8_str(c"field".as_ptr())),
+            Local::<Value>::new_T_373::<Integer>(Integer::New(v8_isolate, 1503)),
+        ),
+    );
+    rt::check!(
+        Maybe::<bool>::v8_FromJust_d919d(
+            &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
+                Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                    &raw const context
+                ))),
+                context,
+                Local::<Value>::new_T_373::<String_>(v8_str(c"ext_array".as_ptr())),
+                Local::<Value>::new_T_373::<TypedArray>(obj)
+            )
+        ),
         V8_Fatal,
         c"context->Global()->Set(context, v8_str(\"ext_array\"), obj).FromJust()"
     );
     let mut result = CompileRun(c"ext_array.field".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1503,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1503 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[1]".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == result->Int32Value(context).FromJust()");
     // Check assigned smis
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned smis
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i] = ext_array[i] = -i;}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned smis in reverse order
     result = CompileRun(c"for (var i = 8; --i >= 0; ) {  ext_array[i] = i;}var sum = 0;for (var i = 0; i < 8; i++) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check pass through of assigned HeapNumbers
     result = CompileRun(
         c"var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i] = ext_array[i] = (-i * 0.5);}sum;".as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         -28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"-28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers
     result = CompileRun(c"for (var i = 0; i < 16; i+=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Check assigned HeapNumbers in reverse order
     result = CompileRun(c"for (var i = 14; i >= 0; i-=2) {  ext_array[i] = (i * 0.5);}var sum = 0;for (var i = 0; i < 16; i+=2) {  sum += ext_array[i];}sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
-    rt::local!(test_buf, array_i8_1024);
+    rt::local!(test_buf, __Cr_array_b7f31<i8, 1024>);
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(low));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(span_i8::new_i8_1024(test_buf), boundary_program, rt::va!(high));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
-        Maybe_isize::FromJust(&mut Value::IntegerValue(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+            Local::<Value>::op_arrow(&raw const result),
+            context,
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"high == result->IntegerValue(context).FromJust()");
     // Check misprediction of type in IC.
     result = CompileRun(c"var tmp_array = ext_array;var sum = 0;for (var i = 0; i < 8; i++) {  tmp_array[i] = i;  sum += tmp_array[i];  if (i == 4) {    tmp_array = {};  }}sum;".as_ptr());
     // Force GC to trigger verification.
     InvokeMajorGC(CcTest::heap());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        span_i8::new_i8_1024(test_buf),
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
     );
-    result = CompileRun(array_i8_1024::data(test_buf));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(span_i8::new_i8_1024(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
-    result = CompileRun(array_i8_1024::data(test_buf));
+    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
-        !Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+        !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
         V8_Fatal,
         c"!result->BooleanValue(v8_isolate)"
     );
     // Check other boundary conditions, values and operations.
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[7] = undefined;}ext_array[7];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
     if array_type == kExternalFloat64Array || array_type == kExternalFloat32Array {
-        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7).ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
+        rt::check!(isnan_f64(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Smi, HeapNumber>>(Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7).ToHandleChecked().internal_op_deref_const_2e33d(), SourceLocation::CurrentIfDebug()))), V8_Fatal, c"std::isnan(i::Object::NumberValue(Cast<i::Number>( *i::Object::GetElement(isolate, jsobj, 7).ToHandleChecked())))");
     } else {
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 7);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 7);
     }
     result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[6] = '2.3';}ext_array[6];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == result->Int32Value(context).FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        rt::f64_to_i32(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
-            Object::GetElement(isolate, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 6)
+        rt::f64_to_i32(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(
+            Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 6)
                 .ToHandleChecked()
-                .op_deref(),
+                .internal_op_deref_const_2e33d(),
             SourceLocation::CurrentIfDebug(),
         ))),
     );
@@ -2294,91 +2430,95 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u16(
         // Though the specification doesn't state it, be explicit about
         // converting NaNs and +/-Infinity to zero.
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = NaN;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = Infinity;}ext_array[5];".as_ptr());
         let expected_value: i32 = if array_type == kExternalUint8ClampedArray { 255 } else { 0 };
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             expected_value,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"expected_value == result->Int32Value(context).FromJust()");
-        CheckElementValue(
-            isolate,
-            expected_value,
-            DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj),
-            5,
-        );
+        CheckElementValue(isolate, expected_value, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         result = CompileRun(c"for (var i = 0; i < 8; i++) {  ext_array[i] = 5;}for (var i = 0; i < 8; i++) {  ext_array[i] = -Infinity;}ext_array[5];".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == result->Int32Value(context).FromJust()");
-        CheckElementValue(isolate, 0, DirectHandle_JSAny::new_JSTypedArray_DirectHandle_JSTypedArray(jsobj), 5);
+        CheckElementValue(isolate, 0, DirectHandle::<JSAny>::new_T_669::<JSTypedArray>(jsobj), 5);
         // Check truncation behavior of integral arrays.
         let unsigned_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [0, 10];".as_ptr();
         let signed_data: *const i8 =
             c"var source_data = [0.6, 10.6, -0.6, -10.6];var expected_results = [0, 10, 0, -10];".as_ptr();
         let pixel_data: *const i8 = c"var source_data = [0.6, 10.6];var expected_results = [1, 11];".as_ptr();
-        let is_unsigned: bool = array_type == kExternalUint8Array
+        let is_unsigned = array_type == kExternalUint8Array
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
-        let is_pixel_data: bool = array_type == kExternalUint8ClampedArray;
-        SNPrintF(span_i8::new_i8_1024(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
-        result = CompileRun(array_i8_1024::data(test_buf));
+        let is_pixel_data = array_type == kExternalUint8ClampedArray;
+        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
-            Value::BooleanValue(Local_Value::op_arrow(&raw const result), v8_isolate),
+            Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
             V8_Fatal,
             c"result->BooleanValue(v8_isolate)"
         );
     }
-    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().op_arrow().op_arrow()) as *mut u16;
+    let data_ptr = JSTypedArray::DataPtr(jsobj.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u16;
     for i in 0..element_count {
         *data_ptr.offset(i as isize) = i as u16;
     }
-    let old_natives_flag_sentry: bool = (*v8_flags.p()).allow_natives_syntax.to_bool();
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    let old_natives_flag_sentry = (*v8_flags.p()).allow_natives_syntax.to_bool();
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     // Test complex assignments
     result = CompileRun(c"function ee_op_test_complex_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (ext_array[i] += 1);   sum += (ext_array[i] -= 1); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_complex_func);sum=0;sum=ee_op_test_complex_func(sum);sum=ee_op_test_complex_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_complex_func);sum=ee_op_test_complex_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
     // Test count operations
     result = CompileRun(c"function ee_op_test_count_func(sum) { for (var i = 0; i < 40; ++i) {   sum += (++ext_array[i]);   sum += (--ext_array[i]); }  return sum;};%PrepareFunctionForOptimization(ee_op_test_count_func);sum=0;sum=ee_op_test_count_func(sum);sum=ee_op_test_count_func(sum);%OptimizeFunctionOnNextCall(ee_op_test_count_func);sum=ee_op_test_count_func(sum);sum;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         4800,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"4800 == result->Int32Value(context).FromJust()");
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, old_natives_flag_sentry);
     result = CompileRun(c"ext_array[3] = 33;delete ext_array[3];ext_array[3];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         33,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"33 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"ext_array[0] = 10; ext_array[1] = 11;ext_array[2] = 12; ext_array[3] = 13;try { ext_array.__defineGetter__('2', function() { return 120; }); }catch (e) { }ext_array[2];".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         12,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"12 == result->Int32Value(context).FromJust()");
     result = CompileRun(c"var js_array = new Array(40);js_array[0] = 77;js_array;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
@@ -2389,28 +2529,28 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u16(
         c"ext_array[1] = 23;ext_array.__proto__ = [];js_array.__proto__ = ext_array;js_array.concat(ext_array);"
             .as_ptr(),
     );
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         77,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"0".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"0".as_ptr())),
                 ),
             )),
             context,
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"77 == v8::Object::Cast(*result) ->Get(context, v8_str(\"0\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                    crate::include::v8_object::Object::Cast(Local_Value::op_deref(&raw const result)),
+                    crate::include::v8_object::Object::Cast(Local::<Value>::op_deref(&raw const result)),
                     context,
-                    Local_Value::new_String_(v8_str(c"1".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(v8_str(c"1".as_ptr())),
                 ),
             )),
             context,
@@ -2418,9 +2558,9 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u16(
     );
     rt::check!(_cmp, V8_Fatal, c"23 == v8::Object::Cast(*result) ->Get(context, v8_str(\"1\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
     result = CompileRun(c"ext_array[1] = 23;".as_ptr());
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         23,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(Local::<Value>::op_arrow(&raw const result), context)),
     );
     rt::check!(_cmp, V8_Fatal, c"23 == result->Int32Value(context).FromJust()");
 }
@@ -2435,8 +2575,8 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_ArrayBuffer(
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -2446,39 +2586,45 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_ArrayBuffer(
         (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<f64>()),
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let ta =
-        Float64Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), 2 * size_of::<f64>(), kElementCount as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Float64Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    let ta = Float64Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab),
+        2 * size_of::<f64>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Float64Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Float64Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Float64Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<f64>(),
-        ArrayBufferView::ByteOffset(Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Float64Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<f64>()),
-        ArrayBufferView::ByteLength(Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Float64Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Float64Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
     );
     let _cmp = CmpEQImpl_bool_bool(
         false,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Float64Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
         ))),
     );
     rt::check!(
@@ -2487,125 +2633,19 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_ArrayBuffer(
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Float64Array>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut f64 = (BackingStore::Data(
-        rt::scoped(
-            ArrayBufferBase::GetBackingStore(Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase),
-        )
-        .0
-        .op_arrow(),
-    ) as *mut f64)
-        .add(2);
-    for i in 0..kElementCount {
-        *data.offset(i as isize) = i as f64;
-    }
-    ObjectWithExternalArrayTestHelper_f64(
-        LocalContext::isolate(env),
-        LocalContext::local(env),
-        Local_TypedArray::new_Float64Array(ta),
-        kElementCount,
-        array_type,
-        low,
-        high,
-    );
-    // TODO(v8:11111): Use API functions for testing these, once they're exposed
-    // via the API.
-    let i_ta = Utils::OpenDirectHandle_Float64Array_ptr(Local_Float64Array::op_deref(&raw const ta), false);
-    rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
-        V8_Fatal,
-        c"!i_ta->is_length_tracking()"
-    );
-    rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
-        V8_Fatal,
-        c"!i_ta->is_backed_by_rab()"
-    );
-}
-
-pub unsafe fn TypedArrayTestHelper_f64_Float64Array_a566(array_type: ExternalArrayType, low: isize, high: isize) {
-    let kElementCount: i32 = 50;
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
-    );
-    let _env = rt::guard(env);
-    let isolate = LocalContext::isolate(env);
-    let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let ab = SharedArrayBuffer::New_usize(
-        isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<f64>()),
-        backing_store_initialization_mode::kZeroInitialized,
-    );
-    let ta = Float64Array::New(
-        Local_ArrayBufferBase::new_SharedArrayBuffer(ab),
-        2 * size_of::<f64>(),
-        kElementCount as usize,
-    );
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Float64Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
-        kElementCount,
-        TypedArray::Length(Local_Float64Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
-    );
-    rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
-    let _cmp = CmpEQImpl_usize_usize(
-        2 * size_of::<f64>(),
-        ArrayBufferView::ByteOffset(Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
-    );
-    rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
-    let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<f64>()),
-        ArrayBufferView::ByteLength(Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
-    );
-    rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
-    rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
-        )),
-        V8_Fatal,
-        c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
-    );
-    let _cmp = CmpEQImpl_bool_bool(
-        true,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
-        ))),
-    );
-    rt::check!(
-        _cmp,
-        V8_Fatal,
-        c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
-    );
-    rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Float64Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
-        )),
-        V8_Fatal,
-        c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
-    );
-    let data: *mut f64 = (BackingStore::Data(
+    let data = (BackingStore::Data(
         rt::scoped(ArrayBufferBase::GetBackingStore(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
         ))
         .0
         .op_arrow(),
@@ -2617,7 +2657,7 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_a566(array_type: ExternalArr
     ObjectWithExternalArrayTestHelper_f64(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Float64Array(ta),
+        Local::<TypedArray>::new_T_373::<Float64Array>(ta),
         kElementCount,
         array_type,
         low,
@@ -2625,14 +2665,131 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_a566(array_type: ExternalArr
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Float64Array_ptr(Local_Float64Array::op_deref(&raw const ta), false);
+    let i_ta = Utils::OpenDirectHandle_Float64Array_ptr(Local::<Float64Array>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
+        V8_Fatal,
+        c"!i_ta->is_backed_by_rab()"
+    );
+}
+
+pub unsafe fn TypedArrayTestHelper_f64_Float64Array_a566(array_type: ExternalArrayType, low: isize, high: isize) {
+    let kElementCount: i32 = 50;
+    rt::local!(env, LocalContext);
+    LocalContext::ctor(
+        env,
+        std::ptr::null_mut::<ExtensionConfiguration>(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
+    );
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
+    let _handle_scope = rt::scoped(HandleScope::new(isolate));
+    let ab = SharedArrayBuffer::New_usize(
+        isolate,
+        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<f64>()),
+        backing_store_initialization_mode::kZeroInitialized,
+    );
+    let ta = Float64Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab),
+        2 * size_of::<f64>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Float64Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        kElementCount,
+        TypedArray::Length(Local::<Float64Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+    );
+    rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
+    let _cmp = CmpEQImpl_usize_usize(
+        2 * size_of::<f64>(),
+        ArrayBufferView::ByteOffset(Local::<Float64Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
+    );
+    rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
+    let _cmp = CmpEQImpl_usize_usize(
+        (kElementCount as usize).wrapping_mul(size_of::<f64>()),
+        ArrayBufferView::ByteLength(Local::<Float64Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
+    );
+    rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
+    rt::check!(
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
+            LocalContext::local(env),
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Float64Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
+        )),
+        V8_Fatal,
+        c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
+    );
+    let _cmp = CmpEQImpl_bool_bool(
+        true,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Float64Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ))),
+    );
+    rt::check!(
+        _cmp,
+        V8_Fatal,
+        c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
+    );
+    rt::check!(
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
+            LocalContext::local(env),
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Float64Array>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
+        )),
+        V8_Fatal,
+        c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
+    );
+    let data = (BackingStore::Data(
+        rt::scoped(ArrayBufferBase::GetBackingStore(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
+        ))
+        .0
+        .op_arrow(),
+    ) as *mut f64)
+        .add(2);
+    for i in 0..kElementCount {
+        *data.offset(i as isize) = i as f64;
+    }
+    ObjectWithExternalArrayTestHelper_f64(
+        LocalContext::isolate(env),
+        LocalContext::local(env),
+        Local::<TypedArray>::new_T_373::<Float64Array>(ta),
+        kElementCount,
+        array_type,
+        low,
+        high,
+    );
+    // TODO(v8:11111): Use API functions for testing these, once they're exposed
+    // via the API.
+    let i_ta = Utils::OpenDirectHandle_Float64Array_ptr(Local::<Float64Array>::op_deref(&raw const ta), false);
+    rt::check!(
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
+        V8_Fatal,
+        c"!i_ta->is_length_tracking()"
+    );
+    rt::check!(
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -2648,8 +2805,8 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_ArrayBuffer(
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -2659,39 +2816,45 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_ArrayBuffer(
         (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<f32>()),
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let ta =
-        Float32Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), 2 * size_of::<f32>(), kElementCount as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Float32Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    let ta = Float32Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab),
+        2 * size_of::<f32>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Float32Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Float32Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Float32Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<f32>(),
-        ArrayBufferView::ByteOffset(Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Float32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<f32>()),
-        ArrayBufferView::ByteLength(Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Float32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Float32Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
     );
     let _cmp = CmpEQImpl_bool_bool(
         false,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Float32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
         ))),
     );
     rt::check!(
@@ -2700,125 +2863,19 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_ArrayBuffer(
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Float32Array>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut f32 = (BackingStore::Data(
-        rt::scoped(
-            ArrayBufferBase::GetBackingStore(Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase),
-        )
-        .0
-        .op_arrow(),
-    ) as *mut f32)
-        .add(2);
-    for i in 0..kElementCount {
-        *data.offset(i as isize) = i as f32;
-    }
-    ObjectWithExternalArrayTestHelper_f32(
-        LocalContext::isolate(env),
-        LocalContext::local(env),
-        Local_TypedArray::new_Float32Array(ta),
-        kElementCount,
-        array_type,
-        low,
-        high,
-    );
-    // TODO(v8:11111): Use API functions for testing these, once they're exposed
-    // via the API.
-    let i_ta = Utils::OpenDirectHandle_Float32Array_ptr(Local_Float32Array::op_deref(&raw const ta), false);
-    rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
-        V8_Fatal,
-        c"!i_ta->is_length_tracking()"
-    );
-    rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
-        V8_Fatal,
-        c"!i_ta->is_backed_by_rab()"
-    );
-}
-
-pub unsafe fn TypedArrayTestHelper_f32_Float32Array_3967(array_type: ExternalArrayType, low: isize, high: isize) {
-    let kElementCount: i32 = 50;
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
-    );
-    let _env = rt::guard(env);
-    let isolate = LocalContext::isolate(env);
-    let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let ab = SharedArrayBuffer::New_usize(
-        isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<f32>()),
-        backing_store_initialization_mode::kZeroInitialized,
-    );
-    let ta = Float32Array::New(
-        Local_ArrayBufferBase::new_SharedArrayBuffer(ab),
-        2 * size_of::<f32>(),
-        kElementCount as usize,
-    );
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Float32Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
-        kElementCount,
-        TypedArray::Length(Local_Float32Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
-    );
-    rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
-    let _cmp = CmpEQImpl_usize_usize(
-        2 * size_of::<f32>(),
-        ArrayBufferView::ByteOffset(Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
-    );
-    rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
-    let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<f32>()),
-        ArrayBufferView::ByteLength(Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
-    );
-    rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
-    rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
-        )),
-        V8_Fatal,
-        c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
-    );
-    let _cmp = CmpEQImpl_bool_bool(
-        true,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
-        ))),
-    );
-    rt::check!(
-        _cmp,
-        V8_Fatal,
-        c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
-    );
-    rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Float32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
-        )),
-        V8_Fatal,
-        c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
-    );
-    let data: *mut f32 = (BackingStore::Data(
+    let data = (BackingStore::Data(
         rt::scoped(ArrayBufferBase::GetBackingStore(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
         ))
         .0
         .op_arrow(),
@@ -2830,7 +2887,7 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_3967(array_type: ExternalArr
     ObjectWithExternalArrayTestHelper_f32(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Float32Array(ta),
+        Local::<TypedArray>::new_T_373::<Float32Array>(ta),
         kElementCount,
         array_type,
         low,
@@ -2838,14 +2895,131 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_3967(array_type: ExternalArr
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Float32Array_ptr(Local_Float32Array::op_deref(&raw const ta), false);
+    let i_ta = Utils::OpenDirectHandle_Float32Array_ptr(Local::<Float32Array>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
+        V8_Fatal,
+        c"!i_ta->is_backed_by_rab()"
+    );
+}
+
+pub unsafe fn TypedArrayTestHelper_f32_Float32Array_3967(array_type: ExternalArrayType, low: isize, high: isize) {
+    let kElementCount: i32 = 50;
+    rt::local!(env, LocalContext);
+    LocalContext::ctor(
+        env,
+        std::ptr::null_mut::<ExtensionConfiguration>(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
+    );
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
+    let _handle_scope = rt::scoped(HandleScope::new(isolate));
+    let ab = SharedArrayBuffer::New_usize(
+        isolate,
+        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<f32>()),
+        backing_store_initialization_mode::kZeroInitialized,
+    );
+    let ta = Float32Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab),
+        2 * size_of::<f32>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Float32Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        kElementCount,
+        TypedArray::Length(Local::<Float32Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+    );
+    rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
+    let _cmp = CmpEQImpl_usize_usize(
+        2 * size_of::<f32>(),
+        ArrayBufferView::ByteOffset(Local::<Float32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
+    );
+    rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
+    let _cmp = CmpEQImpl_usize_usize(
+        (kElementCount as usize).wrapping_mul(size_of::<f32>()),
+        ArrayBufferView::ByteLength(Local::<Float32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
+    );
+    rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
+    rt::check!(
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
+            LocalContext::local(env),
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Float32Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
+        )),
+        V8_Fatal,
+        c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
+    );
+    let _cmp = CmpEQImpl_bool_bool(
+        true,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Float32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ))),
+    );
+    rt::check!(
+        _cmp,
+        V8_Fatal,
+        c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
+    );
+    rt::check!(
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
+            LocalContext::local(env),
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Float32Array>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
+        )),
+        V8_Fatal,
+        c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
+    );
+    let data = (BackingStore::Data(
+        rt::scoped(ArrayBufferBase::GetBackingStore(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
+        ))
+        .0
+        .op_arrow(),
+    ) as *mut f32)
+        .add(2);
+    for i in 0..kElementCount {
+        *data.offset(i as isize) = i as f32;
+    }
+    ObjectWithExternalArrayTestHelper_f32(
+        LocalContext::isolate(env),
+        LocalContext::local(env),
+        Local::<TypedArray>::new_T_373::<Float32Array>(ta),
+        kElementCount,
+        array_type,
+        low,
+        high,
+    );
+    // TODO(v8:11111): Use API functions for testing these, once they're exposed
+    // via the API.
+    let i_ta = Utils::OpenDirectHandle_Float32Array_ptr(Local::<Float32Array>::op_deref(&raw const ta), false);
+    rt::check!(
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
+        V8_Fatal,
+        c"!i_ta->is_length_tracking()"
+    );
+    rt::check!(
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -2857,8 +3031,8 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_ArrayBuffer(array_type: Extern
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -2868,38 +3042,45 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_ArrayBuffer(array_type: Extern
         (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<i32>()),
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let ta = Int32Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), 2 * size_of::<i32>(), kElementCount as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Int32Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    let ta = Int32Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab),
+        2 * size_of::<i32>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Int32Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Int32Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Int32Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<i32>(),
-        ArrayBufferView::ByteOffset(Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Int32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<i32>()),
-        ArrayBufferView::ByteLength(Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Int32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Int32Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
     );
     let _cmp = CmpEQImpl_bool_bool(
         false,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Int32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
         ))),
     );
     rt::check!(
@@ -2908,20 +3089,20 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_ArrayBuffer(array_type: Extern
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Int32Array>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut i32 = (BackingStore::Data(
-        rt::scoped(
-            ArrayBufferBase::GetBackingStore(Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase),
-        )
+    let data = (BackingStore::Data(
+        rt::scoped(ArrayBufferBase::GetBackingStore(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
+        ))
         .0
         .op_arrow(),
     ) as *mut i32)
@@ -2932,7 +3113,7 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_ArrayBuffer(array_type: Extern
     ObjectWithExternalArrayTestHelper_i32(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Int32Array(ta),
+        Local::<TypedArray>::new_T_373::<Int32Array>(ta),
         kElementCount,
         array_type,
         low,
@@ -2940,14 +3121,18 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_ArrayBuffer(array_type: Extern
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Int32Array_ptr(Local_Int32Array::op_deref(&raw const ta), false);
+    let i_ta = Utils::OpenDirectHandle_Int32Array_ptr(Local::<Int32Array>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -2963,8 +3148,8 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_SharedArrayBuffer(
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -2974,39 +3159,45 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_SharedArrayBuffer(
         (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<i32>()),
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let ta =
-        Int32Array::New(Local_ArrayBufferBase::new_SharedArrayBuffer(ab), 2 * size_of::<i32>(), kElementCount as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Int32Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    let ta = Int32Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab),
+        2 * size_of::<i32>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Int32Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Int32Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Int32Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<i32>(),
-        ArrayBufferView::ByteOffset(Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Int32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<i32>()),
-        ArrayBufferView::ByteLength(Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Int32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Int32Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
     );
     let _cmp = CmpEQImpl_bool_bool(
         true,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Int32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
         ))),
     );
     rt::check!(
@@ -3015,19 +3206,19 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_SharedArrayBuffer(
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Int32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Int32Array>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut i32 = (BackingStore::Data(
+    let data = (BackingStore::Data(
         rt::scoped(ArrayBufferBase::GetBackingStore(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
         ))
         .0
         .op_arrow(),
@@ -3039,7 +3230,7 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_SharedArrayBuffer(
     ObjectWithExternalArrayTestHelper_i32(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Int32Array(ta),
+        Local::<TypedArray>::new_T_373::<Int32Array>(ta),
         kElementCount,
         array_type,
         low,
@@ -3047,14 +3238,18 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_SharedArrayBuffer(
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Int32Array_ptr(Local_Int32Array::op_deref(&raw const ta), false);
+    let i_ta = Utils::OpenDirectHandle_Int32Array_ptr(Local::<Int32Array>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -3066,8 +3261,8 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_ArrayBuffer(array_type: Extern
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3077,38 +3272,45 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_ArrayBuffer(array_type: Extern
         (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<i16>()),
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let ta = Int16Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), 2 * size_of::<i16>(), kElementCount as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Int16Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    let ta = Int16Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab),
+        2 * size_of::<i16>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Int16Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Int16Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Int16Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<i16>(),
-        ArrayBufferView::ByteOffset(Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Int16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<i16>()),
-        ArrayBufferView::ByteLength(Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Int16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Int16Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
     );
     let _cmp = CmpEQImpl_bool_bool(
         false,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Int16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
         ))),
     );
     rt::check!(
@@ -3117,20 +3319,20 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_ArrayBuffer(array_type: Extern
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Int16Array>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut i16 = (BackingStore::Data(
-        rt::scoped(
-            ArrayBufferBase::GetBackingStore(Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase),
-        )
+    let data = (BackingStore::Data(
+        rt::scoped(ArrayBufferBase::GetBackingStore(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
+        ))
         .0
         .op_arrow(),
     ) as *mut i16)
@@ -3141,7 +3343,7 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_ArrayBuffer(array_type: Extern
     ObjectWithExternalArrayTestHelper_i16(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Int16Array(ta),
+        Local::<TypedArray>::new_T_373::<Int16Array>(ta),
         kElementCount,
         array_type,
         low,
@@ -3149,14 +3351,18 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_ArrayBuffer(array_type: Extern
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Int16Array_ptr(Local_Int16Array::op_deref(&raw const ta), false);
+    let i_ta = Utils::OpenDirectHandle_Int16Array_ptr(Local::<Int16Array>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -3172,8 +3378,8 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_SharedArrayBuffer(
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3183,39 +3389,45 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_SharedArrayBuffer(
         (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<i16>()),
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let ta =
-        Int16Array::New(Local_ArrayBufferBase::new_SharedArrayBuffer(ab), 2 * size_of::<i16>(), kElementCount as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Int16Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    let ta = Int16Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab),
+        2 * size_of::<i16>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Int16Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Int16Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Int16Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<i16>(),
-        ArrayBufferView::ByteOffset(Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Int16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<i16>()),
-        ArrayBufferView::ByteLength(Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Int16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Int16Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
     );
     let _cmp = CmpEQImpl_bool_bool(
         true,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Int16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
         ))),
     );
     rt::check!(
@@ -3224,19 +3436,19 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_SharedArrayBuffer(
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Int16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Int16Array>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut i16 = (BackingStore::Data(
+    let data = (BackingStore::Data(
         rt::scoped(ArrayBufferBase::GetBackingStore(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
         ))
         .0
         .op_arrow(),
@@ -3248,7 +3460,7 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_SharedArrayBuffer(
     ObjectWithExternalArrayTestHelper_i16(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Int16Array(ta),
+        Local::<TypedArray>::new_T_373::<Int16Array>(ta),
         kElementCount,
         array_type,
         low,
@@ -3256,14 +3468,18 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_SharedArrayBuffer(
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Int16Array_ptr(Local_Int16Array::op_deref(&raw const ta), false);
+    let i_ta = Utils::OpenDirectHandle_Int16Array_ptr(Local::<Int16Array>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -3275,8 +3491,8 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_ArrayBuffer(array_type: External
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3286,38 +3502,45 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_ArrayBuffer(array_type: External
         (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<i8>()),
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let ta = Int8Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), 2 * size_of::<i8>(), kElementCount as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Int8Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    let ta = Int8Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab),
+        2 * size_of::<i8>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Int8Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Int8Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Int8Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<i8>(),
-        ArrayBufferView::ByteOffset(Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Int8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<i8>()),
-        ArrayBufferView::ByteLength(Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Int8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Int8Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
     );
     let _cmp = CmpEQImpl_bool_bool(
         false,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Int8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
         ))),
     );
     rt::check!(
@@ -3326,20 +3549,20 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_ArrayBuffer(array_type: External
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(
+                Local::<Int8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut i8 = (BackingStore::Data(
-        rt::scoped(
-            ArrayBufferBase::GetBackingStore(Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase),
-        )
+    let data = (BackingStore::Data(
+        rt::scoped(ArrayBufferBase::GetBackingStore(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
+        ))
         .0
         .op_arrow(),
     ) as *mut i8)
@@ -3350,7 +3573,7 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_ArrayBuffer(array_type: External
     ObjectWithExternalArrayTestHelper_i8(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Int8Array(ta),
+        Local::<TypedArray>::new_T_373::<Int8Array>(ta),
         kElementCount,
         array_type,
         low,
@@ -3358,14 +3581,18 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_ArrayBuffer(array_type: External
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Int8Array_ptr(Local_Int8Array::op_deref(&raw const ta), false);
+    let i_ta = Utils::OpenDirectHandle_Int8Array_ptr(Local::<Int8Array>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -3381,8 +3608,8 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_SharedArrayBuffer(
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3392,39 +3619,45 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_SharedArrayBuffer(
         (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<i8>()),
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let ta =
-        Int8Array::New(Local_ArrayBufferBase::new_SharedArrayBuffer(ab), 2 * size_of::<i8>(), kElementCount as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Int8Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    let ta = Int8Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab),
+        2 * size_of::<i8>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Int8Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Int8Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Int8Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<i8>(),
-        ArrayBufferView::ByteOffset(Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Int8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<i8>()),
-        ArrayBufferView::ByteLength(Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Int8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Int8Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
     );
     let _cmp = CmpEQImpl_bool_bool(
         true,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Int8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
         ))),
     );
     rt::check!(
@@ -3433,19 +3666,19 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_SharedArrayBuffer(
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Int8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(
+                Local::<Int8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut i8 = (BackingStore::Data(
+    let data = (BackingStore::Data(
         rt::scoped(ArrayBufferBase::GetBackingStore(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
         ))
         .0
         .op_arrow(),
@@ -3457,7 +3690,7 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_SharedArrayBuffer(
     ObjectWithExternalArrayTestHelper_i8(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Int8Array(ta),
+        Local::<TypedArray>::new_T_373::<Int8Array>(ta),
         kElementCount,
         array_type,
         low,
@@ -3465,14 +3698,18 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_SharedArrayBuffer(
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Int8Array_ptr(Local_Int8Array::op_deref(&raw const ta), false);
+    let i_ta = Utils::OpenDirectHandle_Int8Array_ptr(Local::<Int8Array>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -3484,8 +3721,8 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_ArrayBuffer(array_type: Externa
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3495,38 +3732,45 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_ArrayBuffer(array_type: Externa
         (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u8>()),
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let ta = Uint8Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), 2 * size_of::<u8>(), kElementCount as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint8Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    let ta = Uint8Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab),
+        2 * size_of::<u8>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint8Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Uint8Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Uint8Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<u8>(),
-        ArrayBufferView::ByteOffset(Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Uint8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<u8>()),
-        ArrayBufferView::ByteLength(Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Uint8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Uint8Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
     );
     let _cmp = CmpEQImpl_bool_bool(
         false,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Uint8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
         ))),
     );
     rt::check!(
@@ -3535,20 +3779,20 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_ArrayBuffer(array_type: Externa
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Uint8Array>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut u8 = (BackingStore::Data(
-        rt::scoped(
-            ArrayBufferBase::GetBackingStore(Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase),
-        )
+    let data = (BackingStore::Data(
+        rt::scoped(ArrayBufferBase::GetBackingStore(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
+        ))
         .0
         .op_arrow(),
     ) as *mut u8)
@@ -3559,7 +3803,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_ArrayBuffer(array_type: Externa
     ObjectWithExternalArrayTestHelper_u8(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Uint8Array(ta),
+        Local::<TypedArray>::new_T_373::<Uint8Array>(ta),
         kElementCount,
         array_type,
         low,
@@ -3567,14 +3811,18 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_ArrayBuffer(array_type: Externa
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Uint8Array_ptr(Local_Uint8Array::op_deref(&raw const ta), false);
+    let i_ta = Utils::OpenDirectHandle_Uint8Array_ptr(Local::<Uint8Array>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -3590,8 +3838,8 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_SharedArrayBuffer(
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3601,39 +3849,45 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_SharedArrayBuffer(
         (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u8>()),
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let ta =
-        Uint8Array::New(Local_ArrayBufferBase::new_SharedArrayBuffer(ab), 2 * size_of::<u8>(), kElementCount as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint8Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    let ta = Uint8Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab),
+        2 * size_of::<u8>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint8Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Uint8Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Uint8Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<u8>(),
-        ArrayBufferView::ByteOffset(Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Uint8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<u8>()),
-        ArrayBufferView::ByteLength(Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Uint8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Uint8Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
     );
     let _cmp = CmpEQImpl_bool_bool(
         true,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Uint8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
         ))),
     );
     rt::check!(
@@ -3642,19 +3896,19 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_SharedArrayBuffer(
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Uint8Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Uint8Array>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut u8 = (BackingStore::Data(
+    let data = (BackingStore::Data(
         rt::scoped(ArrayBufferBase::GetBackingStore(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
         ))
         .0
         .op_arrow(),
@@ -3666,7 +3920,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_SharedArrayBuffer(
     ObjectWithExternalArrayTestHelper_u8(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Uint8Array(ta),
+        Local::<TypedArray>::new_T_373::<Uint8Array>(ta),
         kElementCount,
         array_type,
         low,
@@ -3674,14 +3928,18 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_SharedArrayBuffer(
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Uint8Array_ptr(Local_Uint8Array::op_deref(&raw const ta), false);
+    let i_ta = Utils::OpenDirectHandle_Uint8Array_ptr(Local::<Uint8Array>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -3697,8 +3955,8 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8ClampedArray_ArrayBuffer(
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3708,30 +3966,35 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8ClampedArray_ArrayBuffer(
         (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u8>()),
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let ta =
-        Uint8ClampedArray::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), 2 * size_of::<u8>(), kElementCount as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint8ClampedArray(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    let ta = Uint8ClampedArray::New(
+        Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab),
+        2 * size_of::<u8>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint8ClampedArray>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Uint8ClampedArray>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<u8>(),
-        ArrayBufferView::ByteOffset(Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Uint8ClampedArray>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<u8>()),
-        ArrayBufferView::ByteLength(Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Uint8ClampedArray>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(
+                Local::<Uint8ClampedArray>::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
         )),
         V8_Fatal,
@@ -3739,9 +4002,12 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8ClampedArray_ArrayBuffer(
     );
     let _cmp = CmpEQImpl_bool_bool(
         false,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView,
-        ))),
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(Local::<
+            Uint8ClampedArray,
+        >::op_arrow(
+            &raw const ta
+        )
+            as *mut ArrayBufferView))),
     );
     rt::check!(
         _cmp,
@@ -3749,20 +4015,20 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8ClampedArray_ArrayBuffer(
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Uint8ClampedArray>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut u8 = (BackingStore::Data(
-        rt::scoped(
-            ArrayBufferBase::GetBackingStore(Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase),
-        )
+    let data = (BackingStore::Data(
+        rt::scoped(ArrayBufferBase::GetBackingStore(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
+        ))
         .0
         .op_arrow(),
     ) as *mut u8)
@@ -3773,7 +4039,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8ClampedArray_ArrayBuffer(
     ObjectWithExternalArrayTestHelper_u8(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Uint8ClampedArray(ta),
+        Local::<TypedArray>::new_T_373::<Uint8ClampedArray>(ta),
         kElementCount,
         array_type,
         low,
@@ -3781,14 +4047,19 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8ClampedArray_ArrayBuffer(
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Uint8ClampedArray_ptr(Local_Uint8ClampedArray::op_deref(&raw const ta), false);
+    let i_ta =
+        Utils::OpenDirectHandle_Uint8ClampedArray_ptr(Local::<Uint8ClampedArray>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -3800,8 +4071,8 @@ pub unsafe fn TypedArrayTestHelper_u8_1f1f(array_type: ExternalArrayType, low: i
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3812,32 +4083,34 @@ pub unsafe fn TypedArrayTestHelper_u8_1f1f(array_type: ExternalArrayType, low: i
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Uint8ClampedArray::New(
-        Local_ArrayBufferBase::new_SharedArrayBuffer(ab),
+        Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab),
         2 * size_of::<u8>(),
         kElementCount as usize,
     );
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint8ClampedArray(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint8ClampedArray>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Uint8ClampedArray>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<u8>(),
-        ArrayBufferView::ByteOffset(Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Uint8ClampedArray>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<u8>()),
-        ArrayBufferView::ByteLength(Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Uint8ClampedArray>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(
+                Local::<Uint8ClampedArray>::op_arrow(&raw const ta) as *mut ArrayBufferView
             ))
         )),
         V8_Fatal,
@@ -3845,9 +4118,12 @@ pub unsafe fn TypedArrayTestHelper_u8_1f1f(array_type: ExternalArrayType, low: i
     );
     let _cmp = CmpEQImpl_bool_bool(
         true,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView,
-        ))),
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(Local::<
+            Uint8ClampedArray,
+        >::op_arrow(
+            &raw const ta
+        )
+            as *mut ArrayBufferView))),
     );
     rt::check!(
         _cmp,
@@ -3855,19 +4131,19 @@ pub unsafe fn TypedArrayTestHelper_u8_1f1f(array_type: ExternalArrayType, low: i
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Uint8ClampedArray::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Uint8ClampedArray>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut u8 = (BackingStore::Data(
+    let data = (BackingStore::Data(
         rt::scoped(ArrayBufferBase::GetBackingStore(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
         ))
         .0
         .op_arrow(),
@@ -3879,7 +4155,7 @@ pub unsafe fn TypedArrayTestHelper_u8_1f1f(array_type: ExternalArrayType, low: i
     ObjectWithExternalArrayTestHelper_u8(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Uint8ClampedArray(ta),
+        Local::<TypedArray>::new_T_373::<Uint8ClampedArray>(ta),
         kElementCount,
         array_type,
         low,
@@ -3887,14 +4163,19 @@ pub unsafe fn TypedArrayTestHelper_u8_1f1f(array_type: ExternalArrayType, low: i
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Uint8ClampedArray_ptr(Local_Uint8ClampedArray::op_deref(&raw const ta), false);
+    let i_ta =
+        Utils::OpenDirectHandle_Uint8ClampedArray_ptr(Local::<Uint8ClampedArray>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -3906,8 +4187,8 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_ArrayBuffer(array_type: Exter
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -3917,38 +4198,45 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_ArrayBuffer(array_type: Exter
         (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u32>()),
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let ta = Uint32Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), 2 * size_of::<u32>(), kElementCount as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint32Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    let ta = Uint32Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab),
+        2 * size_of::<u32>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint32Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Uint32Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Uint32Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<u32>(),
-        ArrayBufferView::ByteOffset(Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Uint32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<u32>()),
-        ArrayBufferView::ByteLength(Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Uint32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Uint32Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
     );
     let _cmp = CmpEQImpl_bool_bool(
         false,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Uint32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
         ))),
     );
     rt::check!(
@@ -3957,20 +4245,20 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_ArrayBuffer(array_type: Exter
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Uint32Array>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut u32 = (BackingStore::Data(
-        rt::scoped(
-            ArrayBufferBase::GetBackingStore(Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase),
-        )
+    let data = (BackingStore::Data(
+        rt::scoped(ArrayBufferBase::GetBackingStore(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
+        ))
         .0
         .op_arrow(),
     ) as *mut u32)
@@ -3981,7 +4269,7 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_ArrayBuffer(array_type: Exter
     ObjectWithExternalArrayTestHelper_u32(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Uint32Array(ta),
+        Local::<TypedArray>::new_T_373::<Uint32Array>(ta),
         kElementCount,
         array_type,
         low,
@@ -3989,14 +4277,18 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_ArrayBuffer(array_type: Exter
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Uint32Array_ptr(Local_Uint32Array::op_deref(&raw const ta), false);
+    let i_ta = Utils::OpenDirectHandle_Uint32Array_ptr(Local::<Uint32Array>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -4008,8 +4300,8 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_0a9e(array_type: ExternalArra
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -4020,41 +4312,44 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_0a9e(array_type: ExternalArra
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Uint32Array::New(
-        Local_ArrayBufferBase::new_SharedArrayBuffer(ab),
+        Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab),
         2 * size_of::<u32>(),
         kElementCount as usize,
     );
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint32Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint32Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Uint32Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Uint32Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<u32>(),
-        ArrayBufferView::ByteOffset(Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Uint32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<u32>()),
-        ArrayBufferView::ByteLength(Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Uint32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Uint32Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
     );
     let _cmp = CmpEQImpl_bool_bool(
         true,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Uint32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
         ))),
     );
     rt::check!(
@@ -4063,19 +4358,19 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_0a9e(array_type: ExternalArra
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Uint32Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Uint32Array>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut u32 = (BackingStore::Data(
+    let data = (BackingStore::Data(
         rt::scoped(ArrayBufferBase::GetBackingStore(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
         ))
         .0
         .op_arrow(),
@@ -4087,7 +4382,7 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_0a9e(array_type: ExternalArra
     ObjectWithExternalArrayTestHelper_u32(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Uint32Array(ta),
+        Local::<TypedArray>::new_T_373::<Uint32Array>(ta),
         kElementCount,
         array_type,
         low,
@@ -4095,14 +4390,18 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_0a9e(array_type: ExternalArra
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Uint32Array_ptr(Local_Uint32Array::op_deref(&raw const ta), false);
+    let i_ta = Utils::OpenDirectHandle_Uint32Array_ptr(Local::<Uint32Array>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -4114,8 +4413,8 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_ArrayBuffer(array_type: Exter
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -4125,38 +4424,45 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_ArrayBuffer(array_type: Exter
         (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u16>()),
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let ta = Uint16Array::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), 2 * size_of::<u16>(), kElementCount as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint16Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
+    let ta = Uint16Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab),
+        2 * size_of::<u16>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint16Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kElementCount,
-        TypedArray::Length(Local_Uint16Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+        TypedArray::Length(Local::<Uint16Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
     let _cmp = CmpEQImpl_usize_usize(
         2 * size_of::<u16>(),
-        ArrayBufferView::ByteOffset(Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Uint16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
         (kElementCount as usize).wrapping_mul(size_of::<u16>()),
-        ArrayBufferView::ByteLength(Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Uint16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Uint16Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
     );
     let _cmp = CmpEQImpl_bool_bool(
         false,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Uint16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
         ))),
     );
     rt::check!(
@@ -4165,125 +4471,19 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_ArrayBuffer(array_type: Exter
         c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Uint16Array>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
     );
-    let data: *mut u16 = (BackingStore::Data(
-        rt::scoped(
-            ArrayBufferBase::GetBackingStore(Local_ArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase),
-        )
-        .0
-        .op_arrow(),
-    ) as *mut u16)
-        .add(2);
-    for i in 0..kElementCount {
-        *data.offset(i as isize) = i as u16;
-    }
-    ObjectWithExternalArrayTestHelper_u16(
-        LocalContext::isolate(env),
-        LocalContext::local(env),
-        Local_TypedArray::new_Uint16Array(ta),
-        kElementCount,
-        array_type,
-        low,
-        high,
-    );
-    // TODO(v8:11111): Use API functions for testing these, once they're exposed
-    // via the API.
-    let i_ta = Utils::OpenDirectHandle_Uint16Array_ptr(Local_Uint16Array::op_deref(&raw const ta), false);
-    rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
-        V8_Fatal,
-        c"!i_ta->is_length_tracking()"
-    );
-    rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
-        V8_Fatal,
-        c"!i_ta->is_backed_by_rab()"
-    );
-}
-
-pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_9de9(array_type: ExternalArrayType, low: isize, high: isize) {
-    let kElementCount: i32 = 50;
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
-    );
-    let _env = rt::guard(env);
-    let isolate = LocalContext::isolate(env);
-    let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let ab = SharedArrayBuffer::New_usize(
-        isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u16>()),
-        backing_store_initialization_mode::kZeroInitialized,
-    );
-    let ta = Uint16Array::New(
-        Local_ArrayBufferBase::new_SharedArrayBuffer(ab),
-        2 * size_of::<u16>(),
-        kElementCount as usize,
-    );
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint16Array(ta));
-    let _cmp = CmpEQImpl_i32_i32(
-        kElementCount,
-        TypedArray::Length(Local_Uint16Array::op_arrow(&raw const ta) as *mut TypedArray) as i32,
-    );
-    rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
-    let _cmp = CmpEQImpl_usize_usize(
-        2 * size_of::<u16>(),
-        ArrayBufferView::ByteOffset(Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
-    );
-    rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
-    let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<u16>()),
-        ArrayBufferView::ByteLength(Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView),
-    );
-    rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
-    rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
-        )),
-        V8_Fatal,
-        c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
-    );
-    let _cmp = CmpEQImpl_bool_bool(
-        true,
-        ArrayBufferBase::IsShared(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView,
-        ))),
-    );
-    rt::check!(
-        _cmp,
-        V8_Fatal,
-        c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
-    );
-    rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
-            LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_Uint16Array::op_arrow(&raw const ta) as *mut ArrayBufferView
-            ))
-        )),
-        V8_Fatal,
-        c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
-    );
-    let data: *mut u16 = (BackingStore::Data(
+    let data = (BackingStore::Data(
         rt::scoped(ArrayBufferBase::GetBackingStore(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *mut ArrayBufferBase
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
         ))
         .0
         .op_arrow(),
@@ -4295,7 +4495,7 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_9de9(array_type: ExternalArra
     ObjectWithExternalArrayTestHelper_u16(
         LocalContext::isolate(env),
         LocalContext::local(env),
-        Local_TypedArray::new_Uint16Array(ta),
+        Local::<TypedArray>::new_T_373::<Uint16Array>(ta),
         kElementCount,
         array_type,
         low,
@@ -4303,14 +4503,131 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_9de9(array_type: ExternalArra
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_ta = Utils::OpenDirectHandle_Uint16Array_ptr(Local_Uint16Array::op_deref(&raw const ta), false);
+    let i_ta = Utils::OpenDirectHandle_Uint16Array_ptr(Local::<Uint16Array>::op_deref(&raw const ta), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_ta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
+        V8_Fatal,
+        c"!i_ta->is_backed_by_rab()"
+    );
+}
+
+pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_9de9(array_type: ExternalArrayType, low: isize, high: isize) {
+    let kElementCount: i32 = 50;
+    rt::local!(env, LocalContext);
+    LocalContext::ctor(
+        env,
+        std::ptr::null_mut::<ExtensionConfiguration>(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
+    );
+    let _env = rt::guard(env);
+    let isolate = LocalContext::isolate(env);
+    let _handle_scope = rt::scoped(HandleScope::new(isolate));
+    let ab = SharedArrayBuffer::New_usize(
+        isolate,
+        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u16>()),
+        backing_store_initialization_mode::kZeroInitialized,
+    );
+    let ta = Uint16Array::New(
+        Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab),
+        2 * size_of::<u16>(),
+        kElementCount as usize,
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint16Array>(ta),
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        kElementCount,
+        TypedArray::Length(Local::<Uint16Array>::op_arrow(&raw const ta) as *mut TypedArray) as i32,
+    );
+    rt::check!(_cmp, V8_Fatal, c"kElementCount == static_cast<int>(ta->Length())");
+    let _cmp = CmpEQImpl_usize_usize(
+        2 * size_of::<u16>(),
+        ArrayBufferView::ByteOffset(Local::<Uint16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
+    );
+    rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
+    let _cmp = CmpEQImpl_usize_usize(
+        (kElementCount as usize).wrapping_mul(size_of::<u16>()),
+        ArrayBufferView::ByteLength(Local::<Uint16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
+    );
+    rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
+    rt::check!(
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
+            LocalContext::local(env),
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<Uint16Array>::op_arrow(
+                &raw const ta
+            )
+                as *mut ArrayBufferView))
+        )),
+        V8_Fatal,
+        c"ab->Equals(env.local(), ta->GetBuffer()).FromJust()"
+    );
+    let _cmp = CmpEQImpl_bool_bool(
+        true,
+        ArrayBufferBase::IsShared(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+            Local::<Uint16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView,
+        ))),
+    );
+    rt::check!(
+        _cmp,
+        V8_Fatal,
+        c"(std::is_same_v<ArrayBufferType, v8::SharedArrayBuffer>) == ta->GetBuffer()->IsShared()"
+    );
+    rt::check!(
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
+            LocalContext::local(env),
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(Local::<Uint16Array>::op_arrow(
+                &raw const ta
+            ) as *mut ArrayBufferView))
+        )),
+        V8_Fatal,
+        c"ab->Equals(env.local(), ta->Buffer()).FromJust()"
+    );
+    let data = (BackingStore::Data(
+        rt::scoped(ArrayBufferBase::GetBackingStore(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
+        ))
+        .0
+        .op_arrow(),
+    ) as *mut u16)
+        .add(2);
+    for i in 0..kElementCount {
+        *data.offset(i as isize) = i as u16;
+    }
+    ObjectWithExternalArrayTestHelper_u16(
+        LocalContext::isolate(env),
+        LocalContext::local(env),
+        Local::<TypedArray>::new_T_373::<Uint16Array>(ta),
+        kElementCount,
+        array_type,
+        low,
+        high,
+    );
+    // TODO(v8:11111): Use API functions for testing these, once they're exposed
+    // via the API.
+    let i_ta = Utils::OpenDirectHandle_Uint16Array_ptr(Local::<Uint16Array>::op_deref(&raw const ta), false);
+    rt::check!(
+        !JSArrayBufferView::is_length_tracking(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
+        V8_Fatal,
+        c"!i_ta->is_length_tracking()"
+    );
+    rt::check!(
+        !JSArrayBufferView::is_backed_by_rab(
+            i_ta.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_ta->is_backed_by_rab()"
     );
@@ -4337,7 +4654,7 @@ pub unsafe fn start_register_test_Uint8Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_Uint8Array.p());
+    rt::at_exit!(register_test_Uint8Array.p());
 }
 
 pub unsafe fn TestInt8Array() {
@@ -4363,7 +4680,7 @@ pub unsafe fn start_register_test_Int8Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_Int8Array.p());
+    rt::at_exit!(register_test_Int8Array.p());
 }
 
 pub unsafe fn TestUint16Array() { TypedArrayTestHelper_u16_Uint16Array_ArrayBuffer(kExternalUint16Array, 0, 0xFFFF); }
@@ -4387,7 +4704,7 @@ pub unsafe fn start_register_test_Uint16Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_Uint16Array.p());
+    rt::at_exit!(register_test_Uint16Array.p());
 }
 
 pub unsafe fn TestInt16Array() {
@@ -4413,7 +4730,7 @@ pub unsafe fn start_register_test_Int16Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_Int16Array.p());
+    rt::at_exit!(register_test_Int16Array.p());
 }
 
 pub unsafe fn TestUint32Array() {
@@ -4439,7 +4756,7 @@ pub unsafe fn start_register_test_Uint32Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_Uint32Array.p());
+    rt::at_exit!(register_test_Uint32Array.p());
 }
 
 pub unsafe fn TestInt32Array() {
@@ -4469,7 +4786,7 @@ pub unsafe fn start_register_test_Int32Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_Int32Array.p());
+    rt::at_exit!(register_test_Int32Array.p());
 }
 
 pub unsafe fn TestFloat32Array() {
@@ -4495,7 +4812,7 @@ pub unsafe fn start_register_test_Float32Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_Float32Array.p());
+    rt::at_exit!(register_test_Float32Array.p());
 }
 
 pub unsafe fn TestFloat64Array() {
@@ -4521,7 +4838,7 @@ pub unsafe fn start_register_test_Float64Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_Float64Array.p());
+    rt::at_exit!(register_test_Float64Array.p());
 }
 
 pub unsafe fn TestUint8ClampedArray() {
@@ -4551,7 +4868,7 @@ pub unsafe fn start_register_test_Uint8ClampedArray() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_Uint8ClampedArray.p());
+    rt::at_exit!(register_test_Uint8ClampedArray.p());
 }
 
 pub unsafe fn TestDataView() {
@@ -4560,8 +4877,8 @@ pub unsafe fn TestDataView() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -4571,35 +4888,38 @@ pub unsafe fn TestDataView() {
         2i32.wrapping_add(kSize) as usize,
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let dv = DataView::New(Local_ArrayBufferBase::new_ArrayBuffer(ab), 2, kSize as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_DataView(dv));
-    let _cmp = CmpEQImpl_u32_usize(
+    let dv = DataView::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab), 2, kSize as usize);
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<DataView>(dv),
+    );
+    let _cmp = CmpEQImpl_usize(
         2,
-        ArrayBufferView::ByteOffset(Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<DataView>::op_arrow(&raw const dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2u == dv->ByteOffset()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kSize,
-        ArrayBufferView::ByteLength(Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteLength(Local::<DataView>::op_arrow(&raw const dv) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kSize == static_cast<int>(dv->ByteLength())");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<DataView>::op_arrow(
+                &raw const dv
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), dv->GetBuffer()).FromJust()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_ArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(
+                Local::<DataView>::op_arrow(&raw const dv) as *mut ArrayBufferView
             ))
         )),
         V8_Fatal,
@@ -4607,14 +4927,18 @@ pub unsafe fn TestDataView() {
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_dv = Utils::OpenDirectHandle_DataView_ptr(Local_DataView::op_deref(&raw const dv), false);
+    let i_dv = Utils::OpenDirectHandle_DataView_ptr(Local::<DataView>::op_deref(&raw const dv), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_dv.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_dv.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_dv->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_dv.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_dv.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_dv->is_backed_by_rab()"
     );
@@ -4639,7 +4963,7 @@ pub unsafe fn start_register_test_DataView() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_DataView.p());
+    rt::at_exit!(register_test_DataView.p());
 }
 
 pub unsafe fn TestSharedUint8Array() {
@@ -4665,7 +4989,7 @@ pub unsafe fn start_register_test_SharedUint8Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedUint8Array.p());
+    rt::at_exit!(register_test_SharedUint8Array.p());
 }
 
 pub unsafe fn TestSharedInt8Array() {
@@ -4691,7 +5015,7 @@ pub unsafe fn start_register_test_SharedInt8Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedInt8Array.p());
+    rt::at_exit!(register_test_SharedInt8Array.p());
 }
 
 pub unsafe fn TestSharedUint16Array() { TypedArrayTestHelper_u16_Uint16Array_9de9(kExternalUint16Array, 0, 0xFFFF); }
@@ -4719,7 +5043,7 @@ pub unsafe fn start_register_test_SharedUint16Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedUint16Array.p());
+    rt::at_exit!(register_test_SharedUint16Array.p());
 }
 
 pub unsafe fn TestSharedInt16Array() {
@@ -4749,7 +5073,7 @@ pub unsafe fn start_register_test_SharedInt16Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedInt16Array.p());
+    rt::at_exit!(register_test_SharedInt16Array.p());
 }
 
 pub unsafe fn TestSharedUint32Array() {
@@ -4779,7 +5103,7 @@ pub unsafe fn start_register_test_SharedUint32Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedUint32Array.p());
+    rt::at_exit!(register_test_SharedUint32Array.p());
 }
 
 pub unsafe fn TestSharedInt32Array() {
@@ -4809,7 +5133,7 @@ pub unsafe fn start_register_test_SharedInt32Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedInt32Array.p());
+    rt::at_exit!(register_test_SharedInt32Array.p());
 }
 
 pub unsafe fn TestSharedFloat32Array() { TypedArrayTestHelper_f32_Float32Array_3967(kExternalFloat32Array, -500, 500); }
@@ -4837,7 +5161,7 @@ pub unsafe fn start_register_test_SharedFloat32Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedFloat32Array.p());
+    rt::at_exit!(register_test_SharedFloat32Array.p());
 }
 
 pub unsafe fn TestSharedFloat64Array() { TypedArrayTestHelper_f64_Float64Array_a566(kExternalFloat64Array, -500, 500); }
@@ -4865,7 +5189,7 @@ pub unsafe fn start_register_test_SharedFloat64Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedFloat64Array.p());
+    rt::at_exit!(register_test_SharedFloat64Array.p());
 }
 
 pub unsafe fn TestSharedUint8ClampedArray() { TypedArrayTestHelper_u8_1f1f(kExternalUint8ClampedArray, 0, 0xFF); }
@@ -4893,7 +5217,7 @@ pub unsafe fn start_register_test_SharedUint8ClampedArray() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedUint8ClampedArray.p());
+    rt::at_exit!(register_test_SharedUint8ClampedArray.p());
 }
 
 pub unsafe fn TestSharedDataView() {
@@ -4902,8 +5226,8 @@ pub unsafe fn TestSharedDataView() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -4913,35 +5237,38 @@ pub unsafe fn TestSharedDataView() {
         2i32.wrapping_add(kSize) as usize,
         backing_store_initialization_mode::kZeroInitialized,
     );
-    let dv = DataView::New(Local_ArrayBufferBase::new_SharedArrayBuffer(ab), 2, kSize as usize);
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_DataView(dv));
-    let _cmp = CmpEQImpl_u32_usize(
+    let dv = DataView::New(Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab), 2, kSize as usize);
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<DataView>(dv),
+    );
+    let _cmp = CmpEQImpl_usize(
         2,
-        ArrayBufferView::ByteOffset(Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<DataView>::op_arrow(&raw const dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2u == dv->ByteOffset()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         kSize,
-        ArrayBufferView::ByteLength(Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView) as i32,
+        ArrayBufferView::ByteLength(Local::<DataView>::op_arrow(&raw const dv) as *mut ArrayBufferView) as i32,
     );
     rt::check!(_cmp, V8_Fatal, c"kSize == static_cast<int>(dv->ByteLength())");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBufferBase(ArrayBufferView::GetBuffer(
-                Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView
-            ))
+            Local::<Value>::new_T_373::<ArrayBufferBase>(ArrayBufferView::GetBuffer(Local::<DataView>::op_arrow(
+                &raw const dv
+            )
+                as *mut ArrayBufferView))
         )),
         V8_Fatal,
         c"ab->Equals(env.local(), dv->GetBuffer()).FromJust()"
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_SharedArrayBuffer::op_arrow(&raw const ab) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *const Value,
             LocalContext::local(env),
-            Local_Value::new_ArrayBuffer(ArrayBufferView::Buffer(
-                Local_DataView::op_arrow(&raw const dv) as *mut ArrayBufferView
+            Local::<Value>::new_T_373::<ArrayBuffer>(ArrayBufferView::Buffer(
+                Local::<DataView>::op_arrow(&raw const dv) as *mut ArrayBufferView
             ))
         )),
         V8_Fatal,
@@ -4949,14 +5276,18 @@ pub unsafe fn TestSharedDataView() {
     );
     // TODO(v8:11111): Use API functions for testing these, once they're exposed
     // via the API.
-    let i_dv = Utils::OpenDirectHandle_DataView_ptr(Local_DataView::op_deref(&raw const dv), false);
+    let i_dv = Utils::OpenDirectHandle_DataView_ptr(Local::<DataView>::op_deref(&raw const dv), false);
     rt::check!(
-        !JSArrayBufferView::is_length_tracking(i_dv.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_length_tracking(
+            i_dv.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_dv->is_length_tracking()"
     );
     rt::check!(
-        !JSArrayBufferView::is_backed_by_rab(i_dv.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+        !JSArrayBufferView::is_backed_by_rab(
+            i_dv.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        ),
         V8_Fatal,
         c"!i_dv->is_backed_by_rab()"
     );
@@ -4981,7 +5312,7 @@ pub unsafe fn start_register_test_SharedDataView() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SharedDataView.p());
+    rt::at_exit!(register_test_SharedDataView.p());
 }
 
 pub unsafe fn TestIsUint8Array() {
@@ -4989,20 +5320,22 @@ pub unsafe fn TestIsUint8Array() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Uint8Array(ab)".as_ptr());
     rt::check!(
-        Value::IsArrayBufferView(Local_Value::op_arrow(&raw const result)),
+        Value::IsArrayBufferView(Local::<Value>::op_arrow(&raw const result)),
         V8_Fatal,
         c"result->IsArrayBufferView()"
     );
-    rt::check!(Value::IsUint8Array(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsUint8Array()");
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint8Array(result.As_Uint8Array()));
+    rt::check!(Value::IsUint8Array(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsUint8Array()");
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint8Array>(result.v8_As_const_432_fa655::<Uint8Array>()),
+    );
 }
 
 pub static register_IsUint8Array: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -5024,7 +5357,7 @@ pub unsafe fn start_register_test_IsUint8Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_IsUint8Array.p());
+    rt::at_exit!(register_test_IsUint8Array.p());
 }
 
 pub unsafe fn TestIsInt8Array() {
@@ -5032,20 +5365,22 @@ pub unsafe fn TestIsInt8Array() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Int8Array(ab)".as_ptr());
     rt::check!(
-        Value::IsArrayBufferView(Local_Value::op_arrow(&raw const result)),
+        Value::IsArrayBufferView(Local::<Value>::op_arrow(&raw const result)),
         V8_Fatal,
         c"result->IsArrayBufferView()"
     );
-    rt::check!(Value::IsInt8Array(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsInt8Array()");
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Int8Array(result.As_Int8Array()));
+    rt::check!(Value::IsInt8Array(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsInt8Array()");
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Int8Array>(result.v8_As_const_432_fa655::<Int8Array>()),
+    );
 }
 
 pub static register_IsInt8Array: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -5067,7 +5402,7 @@ pub unsafe fn start_register_test_IsInt8Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_IsInt8Array.p());
+    rt::at_exit!(register_test_IsInt8Array.p());
 }
 
 pub unsafe fn TestIsUint16Array() {
@@ -5075,20 +5410,22 @@ pub unsafe fn TestIsUint16Array() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Uint16Array(ab)".as_ptr());
     rt::check!(
-        Value::IsArrayBufferView(Local_Value::op_arrow(&raw const result)),
+        Value::IsArrayBufferView(Local::<Value>::op_arrow(&raw const result)),
         V8_Fatal,
         c"result->IsArrayBufferView()"
     );
-    rt::check!(Value::IsUint16Array(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsUint16Array()");
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint16Array(result.As_Uint16Array()));
+    rt::check!(Value::IsUint16Array(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsUint16Array()");
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint16Array>(result.v8_As_const_432_fa655::<Uint16Array>()),
+    );
 }
 
 pub static register_IsUint16Array: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -5110,7 +5447,7 @@ pub unsafe fn start_register_test_IsUint16Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_IsUint16Array.p());
+    rt::at_exit!(register_test_IsUint16Array.p());
 }
 
 pub unsafe fn TestIsInt16Array() {
@@ -5118,20 +5455,22 @@ pub unsafe fn TestIsInt16Array() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Int16Array(ab)".as_ptr());
     rt::check!(
-        Value::IsArrayBufferView(Local_Value::op_arrow(&raw const result)),
+        Value::IsArrayBufferView(Local::<Value>::op_arrow(&raw const result)),
         V8_Fatal,
         c"result->IsArrayBufferView()"
     );
-    rt::check!(Value::IsInt16Array(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsInt16Array()");
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Int16Array(result.As_Int16Array()));
+    rt::check!(Value::IsInt16Array(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsInt16Array()");
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Int16Array>(result.v8_As_const_432_fa655::<Int16Array>()),
+    );
 }
 
 pub static register_IsInt16Array: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -5153,7 +5492,7 @@ pub unsafe fn start_register_test_IsInt16Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_IsInt16Array.p());
+    rt::at_exit!(register_test_IsInt16Array.p());
 }
 
 pub unsafe fn TestIsUint32Array() {
@@ -5161,20 +5500,22 @@ pub unsafe fn TestIsUint32Array() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Uint32Array(ab)".as_ptr());
     rt::check!(
-        Value::IsArrayBufferView(Local_Value::op_arrow(&raw const result)),
+        Value::IsArrayBufferView(Local::<Value>::op_arrow(&raw const result)),
         V8_Fatal,
         c"result->IsArrayBufferView()"
     );
-    rt::check!(Value::IsUint32Array(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsUint32Array()");
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint32Array(result.As_Uint32Array()));
+    rt::check!(Value::IsUint32Array(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsUint32Array()");
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint32Array>(result.v8_As_const_432_fa655::<Uint32Array>()),
+    );
 }
 
 pub static register_IsUint32Array: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -5196,7 +5537,7 @@ pub unsafe fn start_register_test_IsUint32Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_IsUint32Array.p());
+    rt::at_exit!(register_test_IsUint32Array.p());
 }
 
 pub unsafe fn TestIsInt32Array() {
@@ -5204,20 +5545,22 @@ pub unsafe fn TestIsInt32Array() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Int32Array(ab)".as_ptr());
     rt::check!(
-        Value::IsArrayBufferView(Local_Value::op_arrow(&raw const result)),
+        Value::IsArrayBufferView(Local::<Value>::op_arrow(&raw const result)),
         V8_Fatal,
         c"result->IsArrayBufferView()"
     );
-    rt::check!(Value::IsInt32Array(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsInt32Array()");
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Int32Array(result.As_Int32Array()));
+    rt::check!(Value::IsInt32Array(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsInt32Array()");
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Int32Array>(result.v8_As_const_432_fa655::<Int32Array>()),
+    );
 }
 
 pub static register_IsInt32Array: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -5239,7 +5582,7 @@ pub unsafe fn start_register_test_IsInt32Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_IsInt32Array.p());
+    rt::at_exit!(register_test_IsInt32Array.p());
 }
 
 pub unsafe fn TestIsFloat32Array() {
@@ -5247,20 +5590,26 @@ pub unsafe fn TestIsFloat32Array() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Float32Array(ab)".as_ptr());
     rt::check!(
-        Value::IsArrayBufferView(Local_Value::op_arrow(&raw const result)),
+        Value::IsArrayBufferView(Local::<Value>::op_arrow(&raw const result)),
         V8_Fatal,
         c"result->IsArrayBufferView()"
     );
-    rt::check!(Value::IsFloat32Array(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsFloat32Array()");
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Float32Array(result.As_Float32Array()));
+    rt::check!(
+        Value::IsFloat32Array(Local::<Value>::op_arrow(&raw const result)),
+        V8_Fatal,
+        c"result->IsFloat32Array()"
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Float32Array>(result.v8_As_const_432_fa655::<Float32Array>()),
+    );
 }
 
 pub static register_IsFloat32Array: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -5282,7 +5631,7 @@ pub unsafe fn start_register_test_IsFloat32Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_IsFloat32Array.p());
+    rt::at_exit!(register_test_IsFloat32Array.p());
 }
 
 pub unsafe fn TestIsFloat64Array() {
@@ -5290,20 +5639,26 @@ pub unsafe fn TestIsFloat64Array() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Float64Array(ab)".as_ptr());
     rt::check!(
-        Value::IsArrayBufferView(Local_Value::op_arrow(&raw const result)),
+        Value::IsArrayBufferView(Local::<Value>::op_arrow(&raw const result)),
         V8_Fatal,
         c"result->IsArrayBufferView()"
     );
-    rt::check!(Value::IsFloat64Array(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsFloat64Array()");
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Float64Array(result.As_Float64Array()));
+    rt::check!(
+        Value::IsFloat64Array(Local::<Value>::op_arrow(&raw const result)),
+        V8_Fatal,
+        c"result->IsFloat64Array()"
+    );
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Float64Array>(result.v8_As_const_432_fa655::<Float64Array>()),
+    );
 }
 
 pub static register_IsFloat64Array: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -5325,7 +5680,7 @@ pub unsafe fn start_register_test_IsFloat64Array() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_IsFloat64Array.p());
+    rt::at_exit!(register_test_IsFloat64Array.p());
 }
 
 pub unsafe fn TestIsUint8ClampedArray() {
@@ -5333,26 +5688,26 @@ pub unsafe fn TestIsUint8ClampedArray() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new Uint8ClampedArray(ab)".as_ptr());
     rt::check!(
-        Value::IsArrayBufferView(Local_Value::op_arrow(&raw const result)),
+        Value::IsArrayBufferView(Local::<Value>::op_arrow(&raw const result)),
         V8_Fatal,
         c"result->IsArrayBufferView()"
     );
     rt::check!(
-        Value::IsUint8ClampedArray(Local_Value::op_arrow(&raw const result)),
+        Value::IsUint8ClampedArray(Local::<Value>::op_arrow(&raw const result)),
         V8_Fatal,
         c"result->IsUint8ClampedArray()"
     );
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_Uint8ClampedArray(
-        result.As_Uint8ClampedArray(),
-    ));
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<Uint8ClampedArray>(result.v8_As_const_432_fa655::<Uint8ClampedArray>()),
+    );
 }
 
 pub static register_IsUint8ClampedArray: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -5378,7 +5733,7 @@ pub unsafe fn start_register_test_IsUint8ClampedArray() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_IsUint8ClampedArray.p());
+    rt::at_exit!(register_test_IsUint8ClampedArray.p());
 }
 
 pub unsafe fn TestIsDataView() {
@@ -5386,20 +5741,22 @@ pub unsafe fn TestIsDataView() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let result = CompileRun(c"var ab = new ArrayBuffer(128);new DataView(ab)".as_ptr());
     rt::check!(
-        Value::IsArrayBufferView(Local_Value::op_arrow(&raw const result)),
+        Value::IsArrayBufferView(Local::<Value>::op_arrow(&raw const result)),
         V8_Fatal,
         c"result->IsArrayBufferView()"
     );
-    rt::check!(Value::IsDataView(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsDataView()");
-    CheckInternalFieldsAreZero_ArrayBufferView(Local_ArrayBufferView::new_DataView(result.As_DataView()));
+    rt::check!(Value::IsDataView(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsDataView()");
+    CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
+        Local::<ArrayBufferView>::new_T_373::<DataView>(result.v8_As_const_432_fa655::<DataView>()),
+    );
 }
 
 pub static register_IsDataView: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -5421,7 +5778,7 @@ pub unsafe fn start_register_test_IsDataView() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_IsDataView.p());
+    rt::at_exit!(register_test_IsDataView.p());
 }
 
 pub unsafe fn TestInternalFieldsOnTypedArray() {
@@ -5429,8 +5786,8 @@ pub unsafe fn TestInternalFieldsOnTypedArray() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -5440,12 +5797,12 @@ pub unsafe fn TestInternalFieldsOnTypedArray() {
     Context_Scope::ctor(context_scope, context);
     let _context_scope = rt::guard(context_scope);
     let buffer = ArrayBuffer::New_usize(isolate, 1, backing_store_initialization_mode::kZeroInitialized);
-    let array = Uint8Array::New(Local_ArrayBufferBase::new_ArrayBuffer(buffer), 0, 1);
+    let array = Uint8Array::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(buffer), 0, 1);
     for i in 0..ArrayBufferView::kInternalFieldCount {
         let _cmp = CmpEQImpl_void_ptr_void_ptr(
             std::ptr::null_mut::<rt::c_void>(),
             crate::include::v8_object::Object::GetAlignedPointerFromInternalField(
-                Local_Uint8Array::op_arrow(&raw const array) as *mut crate::include::v8_object::Object,
+                Local::<Uint8Array>::op_arrow(&raw const array) as *mut crate::include::v8_object::Object,
                 i,
                 kEmbedderDataTypeTagDefault,
             ),
@@ -5467,7 +5824,7 @@ pub unsafe fn start_register_test_InternalFieldsOnTypedArray() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_InternalFieldsOnTypedArray.p());
+    rt::at_exit!(register_test_InternalFieldsOnTypedArray.p());
 }
 
 pub unsafe fn TestInternalFieldsOnDataView() {
@@ -5475,8 +5832,8 @@ pub unsafe fn TestInternalFieldsOnDataView() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -5486,12 +5843,12 @@ pub unsafe fn TestInternalFieldsOnDataView() {
     Context_Scope::ctor(context_scope, context);
     let _context_scope = rt::guard(context_scope);
     let buffer = ArrayBuffer::New_usize(isolate, 1, backing_store_initialization_mode::kZeroInitialized);
-    let array = DataView::New(Local_ArrayBufferBase::new_ArrayBuffer(buffer), 0, 1);
+    let array = DataView::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(buffer), 0, 1);
     for i in 0..ArrayBufferView::kInternalFieldCount {
         let _cmp = CmpEQImpl_void_ptr_void_ptr(
             std::ptr::null_mut::<rt::c_void>(),
             crate::include::v8_object::Object::GetAlignedPointerFromInternalField(
-                Local_DataView::op_arrow(&raw const array) as *mut crate::include::v8_object::Object,
+                Local::<DataView>::op_arrow(&raw const array) as *mut crate::include::v8_object::Object,
                 i,
                 kEmbedderDataTypeTagDefault,
             ),
@@ -5513,7 +5870,7 @@ pub unsafe fn start_register_test_InternalFieldsOnDataView() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_InternalFieldsOnDataView.p());
+    rt::at_exit!(register_test_InternalFieldsOnDataView.p());
 }
 
 pub unsafe fn TestDetachedArrayBufferViewsPretendOffsetAndLengthAreZero() {
@@ -5521,8 +5878,8 @@ pub unsafe fn TestDetachedArrayBufferViewsPretendOffsetAndLengthAreZero() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -5531,113 +5888,125 @@ pub unsafe fn TestDetachedArrayBufferViewsPretendOffsetAndLengthAreZero() {
     rt::local!(context_scope, Context_Scope);
     Context_Scope::ctor(context_scope, context);
     let _context_scope = rt::guard(context_scope);
-    let buffer =
-        Local_ArrayBuffer::Cast_Value(CompileRun(c"let ab = new ArrayBuffer(100, {maxByteLength: 200}); ab".as_ptr()));
-    let fixed_length_ta = Uint16Array::New(Local_ArrayBufferBase::new_ArrayBuffer(buffer), 2, 1);
+    let buffer = Local::<ArrayBuffer>::v8_Cast_T_416_d5435::<Value>(CompileRun(
+        c"let ab = new ArrayBuffer(100, {maxByteLength: 200}); ab".as_ptr(),
+    ));
+    let fixed_length_ta = Uint16Array::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(buffer), 2, 1);
     // Length-tracking TypedArrays cannot (yet) be constructed via the API.
-    let length_tracking_ta = Local_Uint16Array::Cast_Value(CompileRun(c"new Uint16Array(ab, 2)".as_ptr()));
+    let length_tracking_ta =
+        Local::<Uint16Array>::v8_Cast_T_416_d5435::<Value>(CompileRun(c"new Uint16Array(ab, 2)".as_ptr()));
     // RAB/GSAB-backed DataViews cannot (yet) be constructed via the API.
-    let fixed_length_dv = Local_DataView::Cast_Value(CompileRun(c"new DataView(ab, 1, 1)".as_ptr()));
-    let length_tracking_dv = Local_DataView::Cast_Value(CompileRun(c"new DataView(ab, 1)".as_ptr()));
+    let fixed_length_dv =
+        Local::<DataView>::v8_Cast_T_416_d5435::<Value>(CompileRun(c"new DataView(ab, 1, 1)".as_ptr()));
+    let length_tracking_dv =
+        Local::<DataView>::v8_Cast_T_416_d5435::<Value>(CompileRun(c"new DataView(ab, 1)".as_ptr()));
     let _cmp = CmpEQImpl_i32_usize(
         2,
-        ArrayBufferView::ByteOffset(Local_Uint16Array::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Uint16Array>::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == fixed_length_ta->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         2,
-        ArrayBufferView::ByteOffset(Local_Uint16Array::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(
+            Local::<Uint16Array>::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView
+        ),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == length_tracking_ta->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         1,
-        ArrayBufferView::ByteOffset(Local_DataView::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<DataView>::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == fixed_length_dv->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         1,
-        ArrayBufferView::ByteOffset(Local_DataView::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<DataView>::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == length_tracking_dv->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         2,
-        ArrayBufferView::ByteLength(Local_Uint16Array::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Uint16Array>::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == fixed_length_ta->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         98,
-        ArrayBufferView::ByteLength(Local_Uint16Array::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(
+            Local::<Uint16Array>::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView
+        ),
     );
     rt::check!(_cmp, V8_Fatal, c"98 == length_tracking_ta->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         1,
-        ArrayBufferView::ByteLength(Local_DataView::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<DataView>::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == fixed_length_dv->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         99,
-        ArrayBufferView::ByteLength(Local_DataView::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<DataView>::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"99 == length_tracking_dv->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         1,
-        TypedArray::Length(Local_Uint16Array::op_arrow(&raw const fixed_length_ta) as *mut TypedArray),
+        TypedArray::Length(Local::<Uint16Array>::op_arrow(&raw const fixed_length_ta) as *mut TypedArray),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == fixed_length_ta->Length()");
     let _cmp = CmpEQImpl_i32_usize(
         49,
-        TypedArray::Length(Local_Uint16Array::op_arrow(&raw const length_tracking_ta) as *mut TypedArray),
+        TypedArray::Length(Local::<Uint16Array>::op_arrow(&raw const length_tracking_ta) as *mut TypedArray),
     );
     rt::check!(_cmp, V8_Fatal, c"49 == length_tracking_ta->Length()");
-    ArrayBuffer::Detach_Local_Value(Local_ArrayBuffer::op_arrow(&raw const buffer), Local_Value::new()).Check();
+    ArrayBuffer::Detach_Local_Value(Local::<ArrayBuffer>::op_arrow(&raw const buffer), Local::<Value>::new()).Check();
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteOffset(Local_Uint16Array::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Uint16Array>::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == fixed_length_ta->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteOffset(Local_Uint16Array::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(
+            Local::<Uint16Array>::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView
+        ),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == length_tracking_ta->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteOffset(Local_DataView::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<DataView>::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == fixed_length_dv->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteOffset(Local_DataView::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<DataView>::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == length_tracking_dv->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteLength(Local_Uint16Array::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Uint16Array>::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == fixed_length_ta->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteLength(Local_Uint16Array::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(
+            Local::<Uint16Array>::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView
+        ),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == length_tracking_ta->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteLength(Local_DataView::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<DataView>::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == fixed_length_dv->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteLength(Local_DataView::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<DataView>::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == length_tracking_dv->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        TypedArray::Length(Local_Uint16Array::op_arrow(&raw const fixed_length_ta) as *mut TypedArray),
+        TypedArray::Length(Local::<Uint16Array>::op_arrow(&raw const fixed_length_ta) as *mut TypedArray),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == fixed_length_ta->Length()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        TypedArray::Length(Local_Uint16Array::op_arrow(&raw const length_tracking_ta) as *mut TypedArray),
+        TypedArray::Length(Local::<Uint16Array>::op_arrow(&raw const length_tracking_ta) as *mut TypedArray),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == length_tracking_ta->Length()");
 }
@@ -5656,7 +6025,7 @@ pub unsafe fn start_register_test_DetachedArrayBufferViewsPretendOffsetAndLength
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_DetachedArrayBufferViewsPretendOffsetAndLengthAreZero.p());
+    rt::at_exit!(register_test_DetachedArrayBufferViewsPretendOffsetAndLengthAreZero.p());
 }
 
 pub unsafe fn TestOutOfBoundsArrayBufferViewsPretendOffsetAndLengthAreZero() {
@@ -5664,8 +6033,8 @@ pub unsafe fn TestOutOfBoundsArrayBufferViewsPretendOffsetAndLengthAreZero() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -5674,113 +6043,125 @@ pub unsafe fn TestOutOfBoundsArrayBufferViewsPretendOffsetAndLengthAreZero() {
     rt::local!(context_scope, Context_Scope);
     Context_Scope::ctor(context_scope, context);
     let _context_scope = rt::guard(context_scope);
-    let buffer =
-        Local_ArrayBuffer::Cast_Value(CompileRun(c"let ab = new ArrayBuffer(100, {maxByteLength: 200}); ab".as_ptr()));
-    let fixed_length_ta = Uint16Array::New(Local_ArrayBufferBase::new_ArrayBuffer(buffer), 2, 1);
+    let buffer = Local::<ArrayBuffer>::v8_Cast_T_416_d5435::<Value>(CompileRun(
+        c"let ab = new ArrayBuffer(100, {maxByteLength: 200}); ab".as_ptr(),
+    ));
+    let fixed_length_ta = Uint16Array::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(buffer), 2, 1);
     // Length-tracking TypedArrays cannot (yet) be constructed via the API.
-    let length_tracking_ta = Local_Uint16Array::Cast_Value(CompileRun(c"new Uint16Array(ab, 2)".as_ptr()));
+    let length_tracking_ta =
+        Local::<Uint16Array>::v8_Cast_T_416_d5435::<Value>(CompileRun(c"new Uint16Array(ab, 2)".as_ptr()));
     // RAB/GSAB-backed DataViews cannot (yet) be constructed via the API.
-    let fixed_length_dv = Local_DataView::Cast_Value(CompileRun(c"new DataView(ab, 1, 1)".as_ptr()));
-    let length_tracking_dv = Local_DataView::Cast_Value(CompileRun(c"new DataView(ab, 1)".as_ptr()));
+    let fixed_length_dv =
+        Local::<DataView>::v8_Cast_T_416_d5435::<Value>(CompileRun(c"new DataView(ab, 1, 1)".as_ptr()));
+    let length_tracking_dv =
+        Local::<DataView>::v8_Cast_T_416_d5435::<Value>(CompileRun(c"new DataView(ab, 1)".as_ptr()));
     let _cmp = CmpEQImpl_i32_usize(
         2,
-        ArrayBufferView::ByteOffset(Local_Uint16Array::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Uint16Array>::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == fixed_length_ta->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         2,
-        ArrayBufferView::ByteOffset(Local_Uint16Array::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(
+            Local::<Uint16Array>::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView
+        ),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == length_tracking_ta->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         1,
-        ArrayBufferView::ByteOffset(Local_DataView::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<DataView>::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == fixed_length_dv->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         1,
-        ArrayBufferView::ByteOffset(Local_DataView::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<DataView>::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == length_tracking_dv->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         2,
-        ArrayBufferView::ByteLength(Local_Uint16Array::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Uint16Array>::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == fixed_length_ta->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         98,
-        ArrayBufferView::ByteLength(Local_Uint16Array::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(
+            Local::<Uint16Array>::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView
+        ),
     );
     rt::check!(_cmp, V8_Fatal, c"98 == length_tracking_ta->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         1,
-        ArrayBufferView::ByteLength(Local_DataView::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<DataView>::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == fixed_length_dv->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         99,
-        ArrayBufferView::ByteLength(Local_DataView::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<DataView>::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"99 == length_tracking_dv->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         1,
-        TypedArray::Length(Local_Uint16Array::op_arrow(&raw const fixed_length_ta) as *mut TypedArray),
+        TypedArray::Length(Local::<Uint16Array>::op_arrow(&raw const fixed_length_ta) as *mut TypedArray),
     );
     rt::check!(_cmp, V8_Fatal, c"1 == fixed_length_ta->Length()");
     let _cmp = CmpEQImpl_i32_usize(
         49,
-        TypedArray::Length(Local_Uint16Array::op_arrow(&raw const length_tracking_ta) as *mut TypedArray),
+        TypedArray::Length(Local::<Uint16Array>::op_arrow(&raw const length_tracking_ta) as *mut TypedArray),
     );
     rt::check!(_cmp, V8_Fatal, c"49 == length_tracking_ta->Length()");
     CompileRun(c"ab.resize(0)".as_ptr());
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteOffset(Local_Uint16Array::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<Uint16Array>::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == fixed_length_ta->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteOffset(Local_Uint16Array::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(
+            Local::<Uint16Array>::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView
+        ),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == length_tracking_ta->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteOffset(Local_DataView::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<DataView>::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == fixed_length_dv->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteOffset(Local_DataView::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteOffset(Local::<DataView>::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == length_tracking_dv->ByteOffset()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteLength(Local_Uint16Array::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<Uint16Array>::op_arrow(&raw const fixed_length_ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == fixed_length_ta->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteLength(Local_Uint16Array::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(
+            Local::<Uint16Array>::op_arrow(&raw const length_tracking_ta) as *mut ArrayBufferView
+        ),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == length_tracking_ta->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteLength(Local_DataView::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<DataView>::op_arrow(&raw const fixed_length_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == fixed_length_dv->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        ArrayBufferView::ByteLength(Local_DataView::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
+        ArrayBufferView::ByteLength(Local::<DataView>::op_arrow(&raw const length_tracking_dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == length_tracking_dv->ByteLength()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        TypedArray::Length(Local_Uint16Array::op_arrow(&raw const fixed_length_ta) as *mut TypedArray),
+        TypedArray::Length(Local::<Uint16Array>::op_arrow(&raw const fixed_length_ta) as *mut TypedArray),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == fixed_length_ta->Length()");
     let _cmp = CmpEQImpl_i32_usize(
         0,
-        TypedArray::Length(Local_Uint16Array::op_arrow(&raw const length_tracking_ta) as *mut TypedArray),
+        TypedArray::Length(Local::<Uint16Array>::op_arrow(&raw const length_tracking_ta) as *mut TypedArray),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == length_tracking_ta->Length()");
 }
@@ -5799,7 +6180,7 @@ pub unsafe fn start_register_test_OutOfBoundsArrayBufferViewsPretendOffsetAndLen
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OutOfBoundsArrayBufferViewsPretendOffsetAndLengthAreZero.p());
+    rt::at_exit!(register_test_OutOfBoundsArrayBufferViewsPretendOffsetAndLengthAreZero.p());
 }
 
 pub unsafe fn TestOnHeapHasBuffer(array_name: *const i8, elem_size: usize) {
@@ -5807,42 +6188,54 @@ pub unsafe fn TestOnHeapHasBuffer(array_name: *const i8, elem_size: usize) {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(source, array_i8_128);
+    rt::local!(source, __Cr_array_b7f31<i8, 128>);
     // Test on-heap sizes.
     let mut size: usize = 0;
     while size <= JSTypedArray::kMaxSizeInHeap {
         let length: usize = rt::div(size, elem_size);
-        SNPrintF(span_i8::new_i8_128(source), c"new %sArray(%zu)".as_ptr(), rt::va!(array_name, length));
-        let typed_array = Local_TypedArray::Cast_Value(CompileRun(array_i8_128::data(source)));
+        SNPrintF(
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<128>(source),
+            c"new %sArray(%zu)".as_ptr(),
+            rt::va!(array_name, length),
+        );
+        let typed_array =
+            Local::<TypedArray>::v8_Cast_T_416_d5435::<Value>(CompileRun(__Cr_array_b7f31::<i8, 128>::data(source)));
         let _cmp =
-            CmpEQImpl_usize_usize(length, TypedArray::Length(Local_TypedArray::op_arrow(&raw const typed_array)));
+            CmpEQImpl_usize_usize(length, TypedArray::Length(Local::<TypedArray>::op_arrow(&raw const typed_array)));
         rt::check!(_cmp, V8_Fatal, c"length == typed_array->Length()");
         rt::check!(
-            !ArrayBufferView::HasBuffer(Local_TypedArray::op_arrow(&raw const typed_array) as *const ArrayBufferView),
+            !ArrayBufferView::HasBuffer(Local::<TypedArray>::op_arrow(&raw const typed_array) as *const ArrayBufferView),
             V8_Fatal,
             c"!typed_array->HasBuffer()"
         );
         // Get the buffer and check its length.
         let i_typed_array =
-            Utils::OpenDirectHandle_TypedArray_ptr(Local_TypedArray::op_deref(&raw const typed_array), false);
-        let i_array_buffer1 =
-            JSTypedArray::GetBuffer(i_typed_array.op_arrow().op_arrow().op_arrow(), LocalContext::i_isolate(env));
-        let _cmp = CmpEQImpl_usize_usize(size, JSArrayBuffer::byte_length(i_array_buffer1.op_arrow().op_arrow()));
+            Utils::OpenDirectHandle_TypedArray_ptr(Local::<TypedArray>::op_deref(&raw const typed_array), false);
+        let i_array_buffer1 = JSTypedArray::GetBuffer(
+            i_typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            LocalContext::i_isolate(env),
+        );
+        let _cmp = CmpEQImpl_usize_usize(
+            size,
+            JSArrayBuffer::byte_length(i_array_buffer1.internal_op_arrow_const_e867b().op_arrow()),
+        );
         rt::check!(_cmp, V8_Fatal, c"size == i_array_buffer1->byte_length()");
         rt::check!(
-            ArrayBufferView::HasBuffer(Local_TypedArray::op_arrow(&raw const typed_array) as *const ArrayBufferView),
+            ArrayBufferView::HasBuffer(Local::<TypedArray>::op_arrow(&raw const typed_array) as *const ArrayBufferView),
             V8_Fatal,
             c"typed_array->HasBuffer()"
         );
         // Should have the same buffer each time.
-        let i_array_buffer2 =
-            JSTypedArray::GetBuffer(i_typed_array.op_arrow().op_arrow().op_arrow(), LocalContext::i_isolate(env));
+        let i_array_buffer2 = JSTypedArray::GetBuffer(
+            i_typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            LocalContext::i_isolate(env),
+        );
         rt::check!(
             i_array_buffer1.base.is_identical_to(i_array_buffer2.base),
             V8_Fatal,
@@ -5857,35 +6250,42 @@ pub unsafe fn TestOffHeapHasBuffer(array_name: *const i8, elem_size: usize) {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(source, array_i8_128);
+    rt::local!(source, __Cr_array_b7f31<i8, 128>);
     // Test off-heap sizes.
-    let mut size: usize = JSTypedArray::kMaxSizeInHeap;
+    let mut size = JSTypedArray::kMaxSizeInHeap;
     for _ in 0..3i32 {
         let length: usize = 1usize.wrapping_add(rt::div(size, elem_size));
-        SNPrintF(span_i8::new_i8_128(source), c"new %sArray(%zu)".as_ptr(), rt::va!(array_name, length));
-        let typed_array = Local_TypedArray::Cast_Value(CompileRun(array_i8_128::data(source)));
+        SNPrintF(
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<128>(source),
+            c"new %sArray(%zu)".as_ptr(),
+            rt::va!(array_name, length),
+        );
+        let typed_array =
+            Local::<TypedArray>::v8_Cast_T_416_d5435::<Value>(CompileRun(__Cr_array_b7f31::<i8, 128>::data(source)));
         let _cmp =
-            CmpEQImpl_usize_usize(length, TypedArray::Length(Local_TypedArray::op_arrow(&raw const typed_array)));
+            CmpEQImpl_usize_usize(length, TypedArray::Length(Local::<TypedArray>::op_arrow(&raw const typed_array)));
         rt::check!(_cmp, V8_Fatal, c"length == typed_array->Length()");
         rt::check!(
-            ArrayBufferView::HasBuffer(Local_TypedArray::op_arrow(&raw const typed_array) as *const ArrayBufferView),
+            ArrayBufferView::HasBuffer(Local::<TypedArray>::op_arrow(&raw const typed_array) as *const ArrayBufferView),
             V8_Fatal,
             c"typed_array->HasBuffer()"
         );
         // Get the buffer and check its length.
         let i_typed_array =
-            Utils::OpenDirectHandle_TypedArray_ptr(Local_TypedArray::op_deref(&raw const typed_array), false);
-        let i_array_buffer1 =
-            JSTypedArray::GetBuffer(i_typed_array.op_arrow().op_arrow().op_arrow(), LocalContext::i_isolate(env));
+            Utils::OpenDirectHandle_TypedArray_ptr(Local::<TypedArray>::op_deref(&raw const typed_array), false);
+        let i_array_buffer1 = JSTypedArray::GetBuffer(
+            i_typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            LocalContext::i_isolate(env),
+        );
         let _cmp = CmpEQImpl_usize_usize(
             length.wrapping_mul(elem_size),
-            JSArrayBuffer::byte_length(i_array_buffer1.op_arrow().op_arrow()),
+            JSArrayBuffer::byte_length(i_array_buffer1.internal_op_arrow_const_e867b().op_arrow()),
         );
         rt::check!(_cmp, V8_Fatal, c"length * elem_size == i_array_buffer1->byte_length()");
         size = size.wrapping_mul(2);
@@ -5909,7 +6309,7 @@ pub unsafe fn start_register_test_OffHeap_Uint8_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OffHeap_Uint8_HasBuffer.p());
+    rt::at_exit!(register_test_OffHeap_Uint8_HasBuffer.p());
 }
 
 pub static register_test_OnHeap_Uint8Array_HasBuffer: rt::Global<CcTest> = rt::Global::zeroed();
@@ -5925,7 +6325,7 @@ pub unsafe fn start_register_test_OnHeap_Uint8Array_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OnHeap_Uint8Array_HasBuffer.p());
+    rt::at_exit!(register_test_OnHeap_Uint8Array_HasBuffer.p());
 }
 
 pub unsafe fn TestOffHeap_Int8_HasBuffer() { TestOffHeapHasBuffer(c"Int8".as_ptr(), 1); }
@@ -5945,7 +6345,7 @@ pub unsafe fn start_register_test_OffHeap_Int8_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OffHeap_Int8_HasBuffer.p());
+    rt::at_exit!(register_test_OffHeap_Int8_HasBuffer.p());
 }
 
 pub static register_test_OnHeap_Int8Array_HasBuffer: rt::Global<CcTest> = rt::Global::zeroed();
@@ -5961,7 +6361,7 @@ pub unsafe fn start_register_test_OnHeap_Int8Array_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OnHeap_Int8Array_HasBuffer.p());
+    rt::at_exit!(register_test_OnHeap_Int8Array_HasBuffer.p());
 }
 
 pub unsafe fn TestOffHeap_Uint16_HasBuffer() { TestOffHeapHasBuffer(c"Uint16".as_ptr(), 2); }
@@ -5981,7 +6381,7 @@ pub unsafe fn start_register_test_OffHeap_Uint16_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OffHeap_Uint16_HasBuffer.p());
+    rt::at_exit!(register_test_OffHeap_Uint16_HasBuffer.p());
 }
 
 pub static register_test_OnHeap_Uint16Array_HasBuffer: rt::Global<CcTest> = rt::Global::zeroed();
@@ -5997,7 +6397,7 @@ pub unsafe fn start_register_test_OnHeap_Uint16Array_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OnHeap_Uint16Array_HasBuffer.p());
+    rt::at_exit!(register_test_OnHeap_Uint16Array_HasBuffer.p());
 }
 
 pub unsafe fn TestOffHeap_Int16_HasBuffer() { TestOffHeapHasBuffer(c"Int16".as_ptr(), 2); }
@@ -6017,7 +6417,7 @@ pub unsafe fn start_register_test_OffHeap_Int16_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OffHeap_Int16_HasBuffer.p());
+    rt::at_exit!(register_test_OffHeap_Int16_HasBuffer.p());
 }
 
 pub static register_test_OnHeap_Int16Array_HasBuffer: rt::Global<CcTest> = rt::Global::zeroed();
@@ -6033,7 +6433,7 @@ pub unsafe fn start_register_test_OnHeap_Int16Array_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OnHeap_Int16Array_HasBuffer.p());
+    rt::at_exit!(register_test_OnHeap_Int16Array_HasBuffer.p());
 }
 
 pub unsafe fn TestOffHeap_Uint32_HasBuffer() { TestOffHeapHasBuffer(c"Uint32".as_ptr(), 4); }
@@ -6053,7 +6453,7 @@ pub unsafe fn start_register_test_OffHeap_Uint32_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OffHeap_Uint32_HasBuffer.p());
+    rt::at_exit!(register_test_OffHeap_Uint32_HasBuffer.p());
 }
 
 pub static register_test_OnHeap_Uint32Array_HasBuffer: rt::Global<CcTest> = rt::Global::zeroed();
@@ -6069,7 +6469,7 @@ pub unsafe fn start_register_test_OnHeap_Uint32Array_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OnHeap_Uint32Array_HasBuffer.p());
+    rt::at_exit!(register_test_OnHeap_Uint32Array_HasBuffer.p());
 }
 
 pub unsafe fn TestOffHeap_Int32_HasBuffer() { TestOffHeapHasBuffer(c"Int32".as_ptr(), 4); }
@@ -6089,7 +6489,7 @@ pub unsafe fn start_register_test_OffHeap_Int32_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OffHeap_Int32_HasBuffer.p());
+    rt::at_exit!(register_test_OffHeap_Int32_HasBuffer.p());
 }
 
 pub static register_test_OnHeap_Int32Array_HasBuffer: rt::Global<CcTest> = rt::Global::zeroed();
@@ -6105,7 +6505,7 @@ pub unsafe fn start_register_test_OnHeap_Int32Array_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OnHeap_Int32Array_HasBuffer.p());
+    rt::at_exit!(register_test_OnHeap_Int32Array_HasBuffer.p());
 }
 
 pub unsafe fn TestOffHeap_Float32_HasBuffer() { TestOffHeapHasBuffer(c"Float32".as_ptr(), 4); }
@@ -6125,7 +6525,7 @@ pub unsafe fn start_register_test_OffHeap_Float32_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OffHeap_Float32_HasBuffer.p());
+    rt::at_exit!(register_test_OffHeap_Float32_HasBuffer.p());
 }
 
 pub static register_test_OnHeap_Float32Array_HasBuffer: rt::Global<CcTest> = rt::Global::zeroed();
@@ -6141,7 +6541,7 @@ pub unsafe fn start_register_test_OnHeap_Float32Array_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OnHeap_Float32Array_HasBuffer.p());
+    rt::at_exit!(register_test_OnHeap_Float32Array_HasBuffer.p());
 }
 
 pub unsafe fn TestOffHeap_Float64_HasBuffer() { TestOffHeapHasBuffer(c"Float64".as_ptr(), 8); }
@@ -6161,7 +6561,7 @@ pub unsafe fn start_register_test_OffHeap_Float64_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OffHeap_Float64_HasBuffer.p());
+    rt::at_exit!(register_test_OffHeap_Float64_HasBuffer.p());
 }
 
 pub static register_test_OnHeap_Float64Array_HasBuffer: rt::Global<CcTest> = rt::Global::zeroed();
@@ -6177,5 +6577,5 @@ pub unsafe fn start_register_test_OnHeap_Float64Array_HasBuffer() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_OnHeap_Float64Array_HasBuffer.p());
+    rt::at_exit!(register_test_OnHeap_Float64Array_HasBuffer.p());
 }

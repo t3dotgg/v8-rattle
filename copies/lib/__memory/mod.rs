@@ -1,1 +1,1 @@
-pub mod uninitialized_algorithms;
+pub mod destroy;

@@ -4,7 +4,7 @@
 //
 // From src/base/cpu/cpu-x86.cc
 
-use crate::lib::__utility::swap::__Cr_swap_i32_i32_ref_i32_ref_41_ae0a1;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::src::base::cpu::cpu::CPU;
 
 #[inline(always)]
@@ -37,7 +37,7 @@ impl CPU {
         // before using memcpy to copy these three array elements to cpu_string.
         __cpuid(&raw mut cpu_info as *mut i32, 0);
         let num_ids = cpu_info[0] as u32;
-        __Cr_swap_i32_i32_ref_i32_ref_41_ae0a1(&raw mut cpu_info[2], &raw mut cpu_info[3]);
+        __Cr_swap_T_T_41_4e003::<i32>(&raw mut cpu_info[2], &raw mut cpu_info[3]);
         rt::memcpy_inline(
             &raw mut (*this).vendor_ as *mut rt::c_void,
             (&raw mut cpu_info as *mut i32).add(1) as *const rt::c_void,
@@ -93,7 +93,7 @@ impl CPU {
             // This is checking for any hypervisor. Hypervisors may choose not to
             // announce themselves. Hypervisors trap CPUID and sometimes return
             // different results to underlying hardware.
-            (*this).is_running_in_vm_ = (cpu_info[2] as u32 & 0x80000000) != 0;
+            (*this).is_running_in_vm_ = (cpu_info[2] & i32::MIN) != 0;
             if (*this).family_ == 6 {
                 match (*this).model_ {
                     28 | 38 | 54 | 39 | 53 | 55 | 74 | 77 | 76 | 110 => {

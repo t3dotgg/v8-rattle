@@ -5,10 +5,10 @@
 // From third_party/inspector_protocol/crdtp/json_platform_v8.cc
 
 use crate::lib::__math::traits::isfinite_f64;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::string::string;
-use crate::src::base::vector::Vector_i8;
-use crate::src::copies::lib::array::array_i8_100;
+use crate::src::base::vector::base_Vector_02473;
 use crate::src::numbers::conversions::{DoubleToStringView, NO_CONVERSION_FLAG, StringToDouble};
 
 // Parses |str| into |result|. Returns false iff there are
@@ -20,10 +20,10 @@ pub unsafe fn StrToD(str_: *const i8, result: *mut f64) -> bool {
 
 // Prints |value| in a format suitable for JSON.
 pub unsafe fn DToStr(ret: *mut string, value: f64) {
-    rt::local!(buffer, array_i8_100);
+    rt::local!(buffer, __Cr_array_b7f31<i8, 100>);
     string::ctor_string_view_0(
         ret,
-        DoubleToStringView(value, Vector_i8::new_i8_100(buffer)),
-        rt::zeroed!(allocator_i8),
+        DoubleToStringView(value, base_Vector_02473::<i8>::new_T_64::<100>(buffer)),
+        rt::zeroed!(allocator<i8>),
     );
 }

@@ -4,11 +4,11 @@
 //
 // From src/heap/base/incremental-marking-schedule.cc, src/heap/base/incremental-marking-schedule.h
 
-use crate::lib::__atomic::atomic::{__atomic_base_usize_0, __atomic_base_usize_1, atomic_usize};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
+use crate::lib::__memory::unique_ptr::unique_ptr_IncrementalMarkingSchedule;
+use crate::lib::__optional::optional::{__Cr___optional_destruct_base_48189, __Cr_optional_15d95};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_IncrementalMarkingSchedule;
-use crate::src::copies::lib::__optional::optional::{__optional_destruct_base_TimeDelta_1, optional_TimeDelta};
 
 pub const kTimeDeltaForPredictableSchedule: TimeDelta = TimeDelta { delta_: 1000 };
 
@@ -19,7 +19,7 @@ impl IncrementalMarkingSchedule {
     pub unsafe fn Create(predictable_schedule: bool) -> unique_ptr_IncrementalMarkingSchedule {
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(p_1, 0, predictable_schedule);
-        unique_ptr_IncrementalMarkingSchedule::new_3588(p_1)
+        unique_ptr_IncrementalMarkingSchedule::new_165(p_1)
     }
 
     // static
@@ -29,23 +29,24 @@ impl IncrementalMarkingSchedule {
     ) -> unique_ptr_IncrementalMarkingSchedule {
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(p_1, min_marked_bytes_per_step, predictable_schedule);
-        unique_ptr_IncrementalMarkingSchedule::new_3588(p_1)
+        unique_ptr_IncrementalMarkingSchedule::new_165(p_1)
     }
 
     pub unsafe fn ctor(this: *mut Self, min_marked_bytes_per_step: usize, predictable_schedule: bool) {
         (*this).incremental_marking_start_time_ = TimeTicks::new();
         (*this).mutator_thread_marked_bytes_ = 0;
-        (*this).concurrently_marked_bytes_ = atomic_usize::new_usize(0);
+        (*this).concurrently_marked_bytes_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
         (*this).last_estimated_live_bytes_ = 0;
         (*this).ephemeron_pairs_flushing_ratio_target_ = 0.25;
         (*this).current_step_ = IncrementalMarkingSchedule_StepInfo::new();
         (*this).min_marked_bytes_per_step_ = min_marked_bytes_per_step;
         (*this).predictable_schedule_ = predictable_schedule;
-        (*this).elapsed_time_override_ = optional_TimeDelta::new();
+        (*this).elapsed_time_override_ = __Cr_optional_15d95::<TimeDelta>::__Cr_new_0c043();
         (*this).last_concurrently_marked_bytes_ = 0;
         (*this).last_concurrently_marked_bytes_update_ = TimeTicks::new();
         if (*this).predictable_schedule_ {
-            optional_TimeDelta::__Cr_emplace_TimeDelta_ref_0_TimeDelta_ref_467_2bfb5(
+            __Cr_optional_15d95::<TimeDelta>::__Cr_emplace_T_467_d6367(
                 &raw mut (*this).elapsed_time_override_,
                 kTimeDeltaForPredictableSchedule_.p(),
             );
@@ -71,7 +72,7 @@ impl IncrementalMarkingSchedule {
     }
 
     pub unsafe fn AddConcurrentlyMarkedBytes(this: *mut Self, marked_bytes: usize) {
-        __atomic_base_usize_1::fetch_add(
+        __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
             &raw mut (*this).concurrently_marked_bytes_.base,
             marked_bytes,
             memory_order_relaxed,
@@ -83,19 +84,23 @@ impl IncrementalMarkingSchedule {
     }
 
     pub unsafe fn GetConcurrentlyMarkedBytes(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).concurrently_marked_bytes_.base.base, memory_order_relaxed)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).concurrently_marked_bytes_.base.base,
+            memory_order_relaxed,
+        )
     }
 
     pub unsafe fn GetElapsedTimeSinceMarkingStart(this: *mut Self) -> TimeDelta {
-        if (*this).elapsed_time_override_.base.base.base.base.base.has_value() {
-            let elapsed_time = *optional_TimeDelta::op_deref(&raw mut (*this).elapsed_time_override_);
+        if (*this).elapsed_time_override_.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            let elapsed_time =
+                *__Cr_optional_15d95::<TimeDelta>::__Cr_op_deref_67575(&raw mut (*this).elapsed_time_override_);
             if (*this).predictable_schedule_ {
-                optional_TimeDelta::op_assign_TimeDelta_ref_0(
+                __Cr_optional_15d95::<TimeDelta>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut (*this).elapsed_time_override_,
                     kTimeDeltaForPredictableSchedule,
                 );
             } else {
-                __optional_destruct_base_TimeDelta_1::reset(
+                __Cr___optional_destruct_base_48189::<TimeDelta>::reset(
                     &raw mut (*this).elapsed_time_override_.base.base.base.base.base.base,
                 );
             }
@@ -168,7 +173,7 @@ impl IncrementalMarkingSchedule {
     }
 
     pub unsafe fn SetElapsedTimeForTesting(this: *mut Self, mut elapsed_time: TimeDelta) {
-        optional_TimeDelta::__Cr_emplace_TimeDelta_ref_0_TimeDelta_ref_467_d52fd(
+        __Cr_optional_15d95::<TimeDelta>::__Cr_emplace_T_467_7cb11(
             &raw mut (*this).elapsed_time_override_,
             &raw mut elapsed_time,
         );
@@ -189,13 +194,13 @@ impl IncrementalMarkingSchedule {
 pub struct IncrementalMarkingSchedule {
     pub incremental_marking_start_time_: TimeTicks,
     pub mutator_thread_marked_bytes_: usize,
-    pub concurrently_marked_bytes_: atomic_usize,
+    pub concurrently_marked_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub last_estimated_live_bytes_: usize,
     pub ephemeron_pairs_flushing_ratio_target_: f64,
     pub current_step_: IncrementalMarkingSchedule_StepInfo,
     pub min_marked_bytes_per_step_: usize,
     pub predictable_schedule_: bool,
-    pub elapsed_time_override_: optional_TimeDelta,
+    pub elapsed_time_override_: __Cr_optional_15d95<TimeDelta>,
     pub last_concurrently_marked_bytes_: usize,
     pub last_concurrently_marked_bytes_update_: TimeTicks,
 }

@@ -8,94 +8,40 @@
 //
 // From third_party/libc++/src/include/__algorithm/lower_bound.h
 
-use crate::lib::__algorithm::comp::__less;
+use crate::lib::__algorithm::comp::__Cr___less_9257e;
+use crate::lib::__algorithm::half_positive::__half_positive;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__functional::identity::__identity;
-use crate::src::copies::lib::__algorithm::half_positive::__half_positive_isize_0;
-use crate::src::copies::lib::__tree::{
-    __tree_const_iterator_usize_1501, op_eq___tree_const_iterator_usize_1501_ref,
-    op_ne___tree_const_iterator_usize_1501_ref,
+use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_pair_usize_i32_ptr};
+use crate::lib::__tree::{
+    __Cr___tree_node_c55ed, __Cr_op_eq_T_T_750d1, __Cr_op_ne_T_T_76893, __tree_const_iterator_usize_1501,
 };
-use crate::src::copies::lib::__type_traits::invoke::{
-    __Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_5a6cc, __invoke___less_ref_usize_ref_usize_ref,
+use crate::lib::__type_traits::invoke::{__invoke___identity_ref, __invoke___less_ref_pair_usize_i32_ref_pair_usize_i32_re};
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::vector_i16;
+use crate::src::copies::lib::__type_traits::invoke::__invoke___less_ref_usize_ref_usize_ref;
+use crate::test_::unittests::copies::lib::__type_traits::invoke::__invoke_Lambda_ref_96a4;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::{
+    RegexpDFA_NextState_Lambda, RegexpDFA_State_StateTransition,
 };
-use crate::src::copies::lib::__utility::pair::pair_usize_i32;
-use crate::src::copies::lib::__vector::vector::vector_i16;
-use crate::src::copies::lib::span::span_const_u8;
-use crate::test_::unittests::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_StateTransition_ptr, __wrap_iter_fb81, __wrap_iter_pair_usize_i32_ptr,
-};
-use crate::test_::unittests::copies::lib::__type_traits::invoke::{
-    __invoke_Lambda_ref_96a4, __invoke_Lambda_ref_c82a, __invoke___identity_ref_033d, __invoke___identity_ref_b832,
-    __invoke___identity_ref_d597, __invoke___identity_ref_i32_ptr_ref, __invoke___less_ref_0a3a,
-    __invoke___less_ref_17b7, __invoke___less_ref_6428,
-};
-use crate::test_::unittests::copies::third_party::inspector_protocol::crdtp::find_by_first::FindByFirst_TestObject_Lambda;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::RegexpDFA_NextState_Lambda;
-
-#[inline]
-pub unsafe fn __lower_bound_bisecting_0876(
-    mut __first: *mut *mut i32,
-    __value: *const *const i32,
-    mut __len: isize,
-    __comp: *mut __less,
-    __proj: *mut __identity,
-) -> *mut *mut i32 {
-    while __len != 0 {
-        let l2 = __half_positive_isize_0(__len);
-        let mut m = __first;
-        _IterOps__ClassicAlgPolicy::advance_i32_ptr_ptr_isize(&raw mut m, l2);
-        if __invoke___less_ref_17b7(*__comp, *__invoke___identity_ref_i32_ptr_ref(*__proj, m), *__value) {
-            m = m.add(1);
-            __first = m;
-            __len = __len.wrapping_sub(l2.wrapping_add(1));
-        } else {
-            __len = l2;
-        }
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn __lower_bound_bisecting_13f2(
-    mut __first: *mut *mut i32,
-    __value: *const *mut i32,
-    mut __len: isize,
-    __comp: *mut __less,
-    __proj: *mut __identity,
-) -> *mut *mut i32 {
-    while __len != 0 {
-        let l2 = __half_positive_isize_0(__len);
-        let mut m = __first;
-        _IterOps__ClassicAlgPolicy::advance_i32_ptr_ptr_isize(&raw mut m, l2);
-        if __invoke___less_ref_0a3a(*__comp, *__invoke___identity_ref_i32_ptr_ref(*__proj, m), *__value) {
-            m = m.add(1);
-            __first = m;
-            __len = __len.wrapping_sub(l2.wrapping_add(1));
-        } else {
-            __len = l2;
-        }
-    }
-    __first
-}
 
 #[inline]
 pub unsafe fn __lower_bound_bisecting_81f6(
     mut __first: __tree_const_iterator_usize_1501,
     __value: *const usize,
     mut __len: isize,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
     __proj: *mut __identity,
 ) -> __tree_const_iterator_usize_1501 {
     while __len != 0 {
-        let l2 = __half_positive_isize_0(__len);
+        let l2 = __half_positive(__len);
         let mut m = __first;
         _IterOps__ClassicAlgPolicy::advance_594e(&raw mut m, l2);
         if __invoke___less_ref_usize_ref_usize_ref(
             *__comp,
-            *__Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_5a6cc(
+            *__invoke___identity_ref::<*const usize>(
                 *__proj,
-                __tree_const_iterator_usize_1501::op_deref(&raw const m),
+                __tree_const_iterator_usize_1501::__Cr_op_deref_const_5e1ef(&raw const m),
             ),
             *__value,
         ) {
@@ -110,40 +56,22 @@ pub unsafe fn __lower_bound_bisecting_81f6(
 
 #[inline]
 pub unsafe fn __lower_bound_bisecting_cabe(
-    mut __first: __wrap_iter_const_StateTransition_ptr,
+    mut __first: __wrap_iter<*const RegexpDFA_State_StateTransition>,
     __value: *const vector_i16,
     mut __len: isize,
     __comp: *mut RegexpDFA_NextState_Lambda,
     __proj: *mut __identity,
-) -> __wrap_iter_const_StateTransition_ptr {
+) -> __wrap_iter<*const RegexpDFA_State_StateTransition> {
     while __len != 0 {
-        let l2 = __half_positive_isize_0(__len);
+        let l2 = __half_positive(__len);
         let mut m = __first;
-        _IterOps__ClassicAlgPolicy::advance_44fa(&raw mut m, l2);
-        if __invoke_Lambda_ref_96a4(__comp, __invoke___identity_ref_d597(*__proj, m.op_deref()), __value) {
-            __first = *__wrap_iter_const_StateTransition_ptr::op_inc(&raw mut m);
-            __len = __len.wrapping_sub(l2.wrapping_add(1));
-        } else {
-            __len = l2;
-        }
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn __lower_bound_bisecting_8f2c(
-    mut __first: __wrap_iter_fb81,
-    __value: *const span_const_u8,
-    mut __len: isize,
-    __comp: *mut FindByFirst_TestObject_Lambda,
-    __proj: *mut __identity,
-) -> __wrap_iter_fb81 {
-    while __len != 0 {
-        let l2 = __half_positive_isize_0(__len);
-        let mut m = __first;
-        _IterOps__ClassicAlgPolicy::advance_8fcc(&raw mut m, l2);
-        if __invoke_Lambda_ref_c82a(__comp, __invoke___identity_ref_033d(*__proj, m.op_deref()), *__value) {
-            __first = *__wrap_iter_fb81::op_inc(&raw mut m);
+        _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_f96ff::<RegexpDFA_State_StateTransition>(&raw mut m, l2);
+        if __invoke_Lambda_ref_96a4(
+            __comp,
+            __invoke___identity_ref::<*const RegexpDFA_State_StateTransition>(*__proj, m.op_deref()),
+            __value,
+        ) {
+            __first = *__wrap_iter::<*const RegexpDFA_State_StateTransition>::__Cr_op_inc_9f5ff(&raw mut m);
             __len = __len.wrapping_sub(l2.wrapping_add(1));
         } else {
             __len = l2;
@@ -155,17 +83,21 @@ pub unsafe fn __lower_bound_bisecting_8f2c(
 #[inline]
 pub unsafe fn __lower_bound_bisecting_92d9(
     mut __first: __wrap_iter_pair_usize_i32_ptr,
-    __value: *const pair_usize_i32,
+    __value: *const pair<usize, i32>,
     mut __len: isize,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
     __proj: *mut __identity,
 ) -> __wrap_iter_pair_usize_i32_ptr {
     while __len != 0 {
-        let l2 = __half_positive_isize_0(__len);
+        let l2 = __half_positive(__len);
         let mut m = __first;
-        _IterOps__ClassicAlgPolicy::advance_0eb2(&raw mut m, l2);
-        if __invoke___less_ref_6428(*__comp, *__invoke___identity_ref_b832(*__proj, m.op_deref()), *__value) {
-            __first = *__wrap_iter_pair_usize_i32_ptr::op_inc(&raw mut m);
+        _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_0a279::<pair<usize, i32>>(&raw mut m, l2);
+        if __invoke___less_ref_pair_usize_i32_ref_pair_usize_i32_re(
+            *__comp,
+            *__invoke___identity_ref::<*mut pair<usize, i32>>(*__proj, m.op_deref()),
+            *__value,
+        ) {
+            __first = *__wrap_iter_pair_usize_i32_ptr::__Cr_op_inc_0be8d(&raw mut m);
             __len = __len.wrapping_sub(l2.wrapping_add(1));
         } else {
             __len = l2;
@@ -188,29 +120,29 @@ pub unsafe fn __lower_bound_onesided_16b3(
     mut __first: __tree_const_iterator_usize_1501,
     __last: __tree_const_iterator_usize_1501,
     __value: *const usize,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
 ) -> __tree_const_iterator_usize_1501 {
     // step = 0, ensuring we can always short-circuit when distance is 1 later on
-    if op_eq___tree_const_iterator_usize_1501_ref(__first, __last)
+    if __Cr_op_eq_T_T_750d1::<usize, __Cr___tree_node_c55ed<usize, usize>>(__first, __last)
         || !__invoke___less_ref_usize_ref_usize_ref(
             *__comp,
-            *__tree_const_iterator_usize_1501::op_deref(&raw const __first),
+            *__tree_const_iterator_usize_1501::__Cr_op_deref_const_5e1ef(&raw const __first),
             *__value,
         )
     {
         return __first;
     }
     let mut step: isize = 1;
-    while op_ne___tree_const_iterator_usize_1501_ref(__first, __last) {
+    while __Cr_op_ne_T_T_76893::<usize, __Cr___tree_node_c55ed<usize, usize>>(__first, __last) {
         let mut it = __first;
-        let dist: isize =
+        let dist =
             step.wrapping_sub(_IterOps__ClassicAlgPolicy::__advance_to_c954(&raw mut it, step, &raw const __last));
         // once we reach the last range where needle can be we must start
         // looking inwards, bisecting that range
-        if op_eq___tree_const_iterator_usize_1501_ref(it, __last)
+        if __Cr_op_eq_T_T_750d1::<usize, __Cr___tree_node_c55ed<usize, usize>>(it, __last)
             || !__invoke___less_ref_usize_ref_usize_ref(
                 *__comp,
-                *__tree_const_iterator_usize_1501::op_deref(&raw const it),
+                *__tree_const_iterator_usize_1501::__Cr_op_deref_const_5e1ef(&raw const it),
                 *__value,
             )
         {
@@ -230,145 +162,48 @@ pub unsafe fn __lower_bound_onesided_16b3(
 }
 
 #[inline]
-pub unsafe fn __lower_bound_e1ea(
-    __first: *mut *mut i32,
-    __last: *mut *mut i32,
-    __value: *const *const i32,
-    __comp: *mut __less,
-    __proj: *mut __identity,
-) -> *mut *mut i32 {
-    let dist = _IterOps__ClassicAlgPolicy::distance_i32_ptr_ptr(__first, __last);
-    __lower_bound_bisecting_0876(__first, __value, dist, __comp, __proj)
-}
-
-#[inline]
-pub unsafe fn __lower_bound_b4eb(
-    __first: *mut *mut i32,
-    __last: *mut *mut i32,
-    __value: *const *mut i32,
-    __comp: *mut __less,
-    __proj: *mut __identity,
-) -> *mut *mut i32 {
-    let dist = _IterOps__ClassicAlgPolicy::distance_i32_ptr_ptr(__first, __last);
-    __lower_bound_bisecting_13f2(__first, __value, dist, __comp, __proj)
-}
-
-#[inline]
 pub unsafe fn __lower_bound_f399(
-    __first: __wrap_iter_const_StateTransition_ptr,
-    __last: __wrap_iter_const_StateTransition_ptr,
+    __first: __wrap_iter<*const RegexpDFA_State_StateTransition>,
+    __last: __wrap_iter<*const RegexpDFA_State_StateTransition>,
     __value: *const vector_i16,
     __comp: *mut RegexpDFA_NextState_Lambda,
     __proj: *mut __identity,
-) -> __wrap_iter_const_StateTransition_ptr {
-    let dist = _IterOps__ClassicAlgPolicy::distance_5df2(__first, __last);
+) -> __wrap_iter<*const RegexpDFA_State_StateTransition> {
+    let dist =
+        _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_2cfd9::<RegexpDFA_State_StateTransition>(__first, __last);
     __lower_bound_bisecting_cabe(__first, __value, dist, __comp, __proj)
-}
-
-#[inline]
-pub unsafe fn __lower_bound_1e11(
-    __first: __wrap_iter_fb81,
-    __last: __wrap_iter_fb81,
-    __value: *const span_const_u8,
-    __comp: *mut FindByFirst_TestObject_Lambda,
-    __proj: *mut __identity,
-) -> __wrap_iter_fb81 {
-    let dist = _IterOps__ClassicAlgPolicy::distance_a269(__first, __last);
-    __lower_bound_bisecting_8f2c(__first, __value, dist, __comp, __proj)
 }
 
 #[inline]
 pub unsafe fn __lower_bound_6449(
     __first: __wrap_iter_pair_usize_i32_ptr,
     __last: __wrap_iter_pair_usize_i32_ptr,
-    __value: *const pair_usize_i32,
-    __comp: *mut __less,
+    __value: *const pair<usize, i32>,
+    __comp: *mut __Cr___less_9257e,
     __proj: *mut __identity,
 ) -> __wrap_iter_pair_usize_i32_ptr {
-    let dist = _IterOps__ClassicAlgPolicy::distance___wrap_iter_pair_usize_i32_ptr(__first, __last);
+    let dist = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<pair<usize, i32>>(__first, __last);
     __lower_bound_bisecting_92d9(__first, __value, dist, __comp, __proj)
 }
 
 #[inline]
-pub unsafe fn lower_bound_i32_ptr_ptr_const_i32_ptr___less(
-    __first: *mut *mut i32,
-    __last: *mut *mut i32,
-    __value: *const *const i32,
-    mut __comp: __less,
-) -> *mut *mut i32 {
-    let mut proj: __identity = rt::zeroed!(__identity);
-    __lower_bound_e1ea(__first, __last, __value, &raw mut __comp, &raw mut proj)
-}
-
-#[inline]
-pub unsafe fn lower_bound_i32_ptr_ptr_i32_ptr___less_ref(
-    __first: *mut *mut i32,
-    __last: *mut *mut i32,
-    __value: *const *mut i32,
-    __comp: *mut __less,
-) -> *mut *mut i32 {
-    let mut proj: __identity = rt::zeroed!(__identity);
-    __lower_bound_b4eb(__first, __last, __value, __comp, &raw mut proj)
-}
-
-#[inline]
-pub unsafe fn lower_bound_i32_ptr_ptr_i32_ptr___less(
-    __first: *mut *mut i32,
-    __last: *mut *mut i32,
-    __value: *const *mut i32,
-    mut __comp: __less,
-) -> *mut *mut i32 {
-    let mut proj: __identity = rt::zeroed!(__identity);
-    __lower_bound_b4eb(__first, __last, __value, &raw mut __comp, &raw mut proj)
-}
-
-#[inline]
 pub unsafe fn lower_bound_7de0(
-    __first: __wrap_iter_const_StateTransition_ptr,
-    __last: __wrap_iter_const_StateTransition_ptr,
+    __first: __wrap_iter<*const RegexpDFA_State_StateTransition>,
+    __last: __wrap_iter<*const RegexpDFA_State_StateTransition>,
     __value: *const vector_i16,
     mut __comp: RegexpDFA_NextState_Lambda,
-) -> __wrap_iter_const_StateTransition_ptr {
+) -> __wrap_iter<*const RegexpDFA_State_StateTransition> {
     let mut proj: __identity = rt::zeroed!(__identity);
     __lower_bound_f399(__first, __last, __value, &raw mut __comp, &raw mut proj)
-}
-
-#[inline]
-pub unsafe fn lower_bound_f81b(
-    __first: __wrap_iter_fb81,
-    __last: __wrap_iter_fb81,
-    __value: *const span_const_u8,
-    mut __comp: FindByFirst_TestObject_Lambda,
-) -> __wrap_iter_fb81 {
-    let mut proj: __identity = rt::zeroed!(__identity);
-    __lower_bound_1e11(__first, __last, __value, &raw mut __comp, &raw mut proj)
 }
 
 #[inline]
 pub unsafe fn lower_bound_4f59(
     __first: __wrap_iter_pair_usize_i32_ptr,
     __last: __wrap_iter_pair_usize_i32_ptr,
-    __value: *const pair_usize_i32,
-    mut __comp: __less,
+    __value: *const pair<usize, i32>,
+    mut __comp: __Cr___less_9257e,
 ) -> __wrap_iter_pair_usize_i32_ptr {
     let mut proj: __identity = rt::zeroed!(__identity);
     __lower_bound_6449(__first, __last, __value, &raw mut __comp, &raw mut proj)
-}
-
-#[inline]
-pub unsafe fn lower_bound_i32_ptr_ptr_const_i32_ptr(
-    __first: *mut *mut i32,
-    __last: *mut *mut i32,
-    __value: *const *const i32,
-) -> *mut *mut i32 {
-    lower_bound_i32_ptr_ptr_const_i32_ptr___less(__first, __last, __value, rt::zeroed!(__less))
-}
-
-#[inline]
-pub unsafe fn lower_bound_i32_ptr_ptr_i32_ptr(
-    __first: *mut *mut i32,
-    __last: *mut *mut i32,
-    __value: *const *mut i32,
-) -> *mut *mut i32 {
-    lower_bound_i32_ptr_ptr_i32_ptr___less(__first, __last, __value, rt::zeroed!(__less))
 }

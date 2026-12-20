@@ -7,27 +7,25 @@
 use crate::include::cppgc::common::StackStartScope;
 use crate::include::cppgc::heap::StackStartMarker;
 use crate::include::v8_cppgc::{CppHeap, CppHeapCreateParams};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_CppHeap_ec652, make_unique_T_712, unique_ptr_1b85, unique_ptr_371c, unique_ptr_4856,
+    unique_ptr_8efd,
+};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_unique_ptr_CustomSpaceBase;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__memory::unique_ptr::__Cr_unique_ptr_CppHeap_ec652;
-use crate::src::copies::lib::__optional::optional::optional_StackStartMarker;
-use crate::src::copies::lib::__vector::vector::vector_unique_ptr_CustomSpaceBase;
+use crate::lib::string_view::basic_string_view;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::base::stack::Stack;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::heap::Heap;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_0bd4, make_unique_26e7, make_unique_2a01, make_unique_5c61, unique_ptr_1b85, unique_ptr_371c,
-    unique_ptr_4856, unique_ptr_8efd,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperLT_const_void_ptr_StackSlot, CmpHelperLT_const_void_ptr_const_void_ptr,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_CppHeapStackStartMarkerTest, SuiteApiResolver_CppHeapStackStartMarkerTest,
-};
-use crate::test_::unittests::test_utils::{IsolateWrapper, TestWithPlatform, kNoCounters};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_CppHeapStackStartMarkerTest;
+use crate::test_::unittests::test_utils::{IsolateWrapper, WithDefaultPlatformMixin, kNoCounters};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -37,14 +35,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeapStackStartMarkerTest {
-    pub base: TestWithPlatform,
+    pub base: WithDefaultPlatformMixin<Test>,
 }
 
 #[repr(C)]
@@ -78,12 +76,14 @@ pub static CppHeapStackStartMarkerTest_VTABLE: rt::Const<(rt::VTable<CppHeapStac
 impl CppHeapStackStartMarkerTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr = &raw const CppHeapStackStartMarkerTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithPlatform::dtor(this as *mut TestWithPlatform); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    }
 }
 
 #[repr(C)]
@@ -135,8 +135,11 @@ impl CppHeapStackStartMarkerTest_StackStartMarkerIsUsed_Test {
         let marker = StackStartMarker::new();
         let mut params = CppHeapCreateParams::new(&mut rt::scoped(vector_unique_ptr_CustomSpaceBase::new()).0);
         let _params = rt::guard(&raw mut params);
-        optional_StackStartMarker::op_assign_StackStartMarker_ref_0(&raw mut params.stack_start_marker, marker);
-        let mut cpp_heap = CppHeap::Create(TestWithPlatform::platform(&raw const (*this).base.base), &raw const params);
+        __Cr_optional_15d95::<StackStartMarker>::__Cr_op_assign_T_444_1bbeb(&raw mut params.stack_start_marker, marker);
+        let mut cpp_heap = CppHeap::Create(
+            WithDefaultPlatformMixin::<Test>::platform(&raw const (*this).base.base),
+            &raw const params,
+        );
         let _cpp_heap = rt::guard(&raw mut cpp_heap);
         let internal_heap = crate::src::heap::cppgc_js::cpp_heap::CppHeap::From(cpp_heap.get());
         {
@@ -173,7 +176,7 @@ impl CppHeapStackStartMarkerTest_StackStartMarkerIsUsed_Test {
                 c"marker.stack_start()".as_ptr(),
                 c"internal_heap->stack_start_marker()->stack_start()".as_ptr(),
                 &marker.stack_start(),
-                &(*optional_StackStartMarker::op_arrow(&mut HeapBase::stack_start_marker(
+                &(*__Cr_optional_15d95::<StackStartMarker>::__Cr_op_arrow_020a9(&mut HeapBase::stack_start_marker(
                     internal_heap as *mut HeapBase,
                 )))
                 .stack_start(),
@@ -235,7 +238,7 @@ pub unsafe fn start_CppHeapStackStartMarkerTest_StackStartMarkerIsUsed_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8efd);
-        string::ctor_0(t_1.p(), c"CppHeapStackStartMarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CppHeapStackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StackStartMarkerIsUsed".as_ptr(),
@@ -248,7 +251,7 @@ pub unsafe fn start_CppHeapStackStartMarkerTest_StackStartMarkerIsUsed_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -257,16 +260,18 @@ pub unsafe fn start_CppHeapStackStartMarkerTest_StackStartMarkerIsUsed_Test_test
                 t_2.live()
             },
             GetTypeId_CppHeapStackStartMarkerTest(),
-            SuiteApiResolver_CppHeapStackStartMarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<CppHeapStackStartMarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
                 26,
             ),
-            SuiteApiResolver_CppHeapStackStartMarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<CppHeapStackStartMarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
                 26,
             ),
             unique_ptr_8efd::release({
-                *t_4.p() = make_unique_5c61();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CppHeapStackStartMarkerTest_StackStartMarkerIsUsed_Test>>(
+                    TestFactoryImpl::<CppHeapStackStartMarkerTest_StackStartMarkerIsUsed_Test>::internal_new_f9f9c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -330,7 +335,7 @@ impl CppHeapStackStartMarkerTest_DefaultWithoutStackStartMarker_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    params.stack_start_marker.base.base.base.base.base.has_value(),
+                    params.stack_start_marker.base.base.base.base.base.__Cr_has_value_const_bef97(),
                 ),
                 expected_result: false,
             };
@@ -345,10 +350,11 @@ impl CppHeapStackStartMarkerTest_DefaultWithoutStackStartMarker_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc"
                                 .as_ptr(),
                             __size_: 74,
+                            _of: std::marker::PhantomData,
                         },
                         43,
                         string::to_string_view({
@@ -366,7 +372,10 @@ impl CppHeapStackStartMarkerTest_DefaultWithoutStackStartMarker_Test {
                 }
             }
         }
-        let mut cpp_heap = CppHeap::Create(TestWithPlatform::platform(&raw const (*this).base.base), &raw const params);
+        let mut cpp_heap = CppHeap::Create(
+            WithDefaultPlatformMixin::<Test>::platform(&raw const (*this).base.base),
+            &raw const params,
+        );
         let _cpp_heap = rt::guard(&raw mut cpp_heap);
         let internal_heap = crate::src::heap::cppgc_js::cpp_heap::CppHeap::From(cpp_heap.get());
         {
@@ -399,7 +408,13 @@ impl CppHeapStackStartMarkerTest_DefaultWithoutStackStartMarker_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    HeapBase::stack_start_marker(internal_heap as *mut HeapBase).base.base.base.base.base.has_value(),
+                    HeapBase::stack_start_marker(internal_heap as *mut HeapBase)
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .__Cr_has_value_const_bef97(),
                 ),
                 expected_result: false,
             };
@@ -414,10 +429,11 @@ impl CppHeapStackStartMarkerTest_DefaultWithoutStackStartMarker_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc"
                                 .as_ptr(),
                             __size_: 74,
+                            _of: std::marker::PhantomData,
                         },
                         51,
                         string::to_string_view({
@@ -447,7 +463,7 @@ pub unsafe fn start_CppHeapStackStartMarkerTest_DefaultWithoutStackStartMarker_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_371c);
-        string::ctor_0(t_1.p(), c"CppHeapStackStartMarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CppHeapStackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DefaultWithoutStackStartMarker".as_ptr(),
@@ -460,7 +476,7 @@ pub unsafe fn start_CppHeapStackStartMarkerTest_DefaultWithoutStackStartMarker_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -469,16 +485,20 @@ pub unsafe fn start_CppHeapStackStartMarkerTest_DefaultWithoutStackStartMarker_T
                 t_2.live()
             },
             GetTypeId_CppHeapStackStartMarkerTest(),
-            SuiteApiResolver_CppHeapStackStartMarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<CppHeapStackStartMarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
                 41,
             ),
-            SuiteApiResolver_CppHeapStackStartMarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<CppHeapStackStartMarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
                 41,
             ),
             unique_ptr_371c::release({
-                *t_4.p() = make_unique_2a01();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<CppHeapStackStartMarkerTest_DefaultWithoutStackStartMarker_Test>,
+                >(TestFactoryImpl::<
+                    CppHeapStackStartMarkerTest_DefaultWithoutStackStartMarker_Test,
+                >::internal_new_b0fdc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -540,8 +560,11 @@ impl CppHeapStackStartMarkerTest_IsolateUsesStackStartMarker_Test {
         let marker = StackStartMarker::new();
         let mut params = CppHeapCreateParams::new(&mut rt::scoped(vector_unique_ptr_CustomSpaceBase::new()).0);
         let _params = rt::guard(&raw mut params);
-        optional_StackStartMarker::op_assign_StackStartMarker_ref_0(&raw mut params.stack_start_marker, marker);
-        let mut cpp_heap = CppHeap::Create(TestWithPlatform::platform(&raw const (*this).base.base), &raw const params);
+        __Cr_optional_15d95::<StackStartMarker>::__Cr_op_assign_T_444_1bbeb(&raw mut params.stack_start_marker, marker);
+        let mut cpp_heap = CppHeap::Create(
+            WithDefaultPlatformMixin::<Test>::platform(&raw const (*this).base.base),
+            &raw const params,
+        );
         let _cpp_heap = rt::guard(&raw mut cpp_heap);
         let expected_stack_start = marker.stack_start() as *const rt::c_void;
         IsolateWrapper::set_cpp_heap_for_next_isolate(__Cr_unique_ptr_CppHeap_ec652::new(&raw mut cpp_heap));
@@ -588,7 +611,7 @@ pub unsafe fn start_CppHeapStackStartMarkerTest_IsolateUsesStackStartMarker_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b85);
-        string::ctor_0(t_1.p(), c"CppHeapStackStartMarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CppHeapStackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsolateUsesStackStartMarker".as_ptr(),
@@ -601,7 +624,7 @@ pub unsafe fn start_CppHeapStackStartMarkerTest_IsolateUsesStackStartMarker_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -610,16 +633,20 @@ pub unsafe fn start_CppHeapStackStartMarkerTest_IsolateUsesStackStartMarker_Test
                 t_2.live()
             },
             GetTypeId_CppHeapStackStartMarkerTest(),
-            SuiteApiResolver_CppHeapStackStartMarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<CppHeapStackStartMarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
                 54,
             ),
-            SuiteApiResolver_CppHeapStackStartMarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<CppHeapStackStartMarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
                 54,
             ),
             unique_ptr_1b85::release({
-                *t_4.p() = make_unique_26e7();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<CppHeapStackStartMarkerTest_IsolateUsesStackStartMarker_Test>,
+                >(TestFactoryImpl::<
+                    CppHeapStackStartMarkerTest_IsolateUsesStackStartMarker_Test,
+                >::internal_new_a6c40());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -715,8 +742,10 @@ impl CppHeapStackStartMarkerTest_StackStartScopeIsUsedByCppHeapAndIsolate_Test {
             }
             let mut params = CppHeapCreateParams::new(&mut rt::scoped(vector_unique_ptr_CustomSpaceBase::new()).0);
             let _params = rt::guard(&raw mut params);
-            let mut cpp_heap =
-                CppHeap::Create(TestWithPlatform::platform(&raw const (*this).base.base), &raw const params);
+            let mut cpp_heap = CppHeap::Create(
+                WithDefaultPlatformMixin::<Test>::platform(&raw const (*this).base.base),
+                &raw const params,
+            );
             let _cpp_heap = rt::guard(&raw mut cpp_heap);
             let internal_heap = crate::src::heap::cppgc_js::cpp_heap::CppHeap::From(cpp_heap.get());
             {
@@ -819,7 +848,7 @@ pub unsafe fn start_CppHeapStackStartMarkerTest_StackStartScopeIsUsedByCppHeapAn
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4856);
-        string::ctor_0(t_1.p(), c"CppHeapStackStartMarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CppHeapStackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StackStartScopeIsUsedByCppHeapAndIsolate".as_ptr(),
@@ -832,7 +861,7 @@ pub unsafe fn start_CppHeapStackStartMarkerTest_StackStartScopeIsUsedByCppHeapAn
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -841,16 +870,20 @@ pub unsafe fn start_CppHeapStackStartMarkerTest_StackStartScopeIsUsedByCppHeapAn
                 t_2.live()
             },
             GetTypeId_CppHeapStackStartMarkerTest(),
-            SuiteApiResolver_CppHeapStackStartMarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<CppHeapStackStartMarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
                 71,
             ),
-            SuiteApiResolver_CppHeapStackStartMarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<CppHeapStackStartMarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
                 71,
             ),
             unique_ptr_4856::release({
-                *t_4.p() = make_unique_0bd4();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<CppHeapStackStartMarkerTest_StackStartScopeIsUsedByCppHeapAndIsolate_Test>,
+                >(TestFactoryImpl::<
+                    CppHeapStackStartMarkerTest_StackStartScopeIsUsedByCppHeapAndIsolate_Test,
+                >::internal_new_133ee());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

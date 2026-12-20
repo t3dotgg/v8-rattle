@@ -22,46 +22,45 @@
 //
 // From third_party/abseil-cpp/absl/memory/memory.h
 
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__memory::allocator::{allocator_i32, allocator_string_view};
-use crate::src::copies::lib::__memory::allocator_traits::{
-    allocator_traits_allocator_i32, allocator_traits_allocator_string_view,
-};
-use crate::test_::unittests::copies::lib::__memory::allocator::allocator_InstCond;
-use crate::test_::unittests::copies::lib::__memory::allocator_traits::allocator_traits_allocator_InstCond;
+use crate::lib::__memory::allocator::{allocator, allocator_string_view};
+use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::third_party::re2::src::re2::onepass::InstCond;
 
 pub unsafe fn ConstructRange_allocator_i32_i32_ptr_i32(
-    alloc_: *mut allocator_i32,
+    alloc_: *mut allocator<i32>,
     first: *mut i32,
     last: *mut i32,
     args: *const i32,
 ) {
     let mut cur = first;
     while cur != last {
-        allocator_traits_allocator_i32::__Cr_construct_i32_i32_ref_0_allocator_i32_ref_i32_ptr_i32_ref_361_8e4a2(
-            *alloc_, cur, *args,
-        );
+        allocator_traits::<allocator<i32>>::__Cr_construct_T_T_T_361_17111::<allocator<i32>, i32>(*alloc_, cur, *args);
         cur = cur.add(1);
     }
 }
 
 pub unsafe fn ConstructRange_allocator_InstCond_InstCond_ptr(
-    alloc_: *mut allocator_InstCond,
+    alloc_: *mut allocator<InstCond>,
     first: *mut InstCond,
     last: *mut InstCond,
 ) {
     let mut cur = first;
     while cur != last {
-        allocator_traits_allocator_InstCond::construct_InstCond_0(*alloc_, cur);
+        allocator_traits::<allocator<InstCond>>::__Cr_construct_T_T_361_564e9::<InstCond>(*alloc_, cur);
         cur = cur.add(1);
     }
 }
 
-pub unsafe fn ConstructRange_53ac(alloc_: *mut allocator_string_view, first: *mut string_view, last: *mut string_view) {
+pub unsafe fn ConstructRange_53ac(
+    alloc_: *mut allocator_string_view,
+    first: *mut basic_string_view<i8, char_traits_i8>,
+    last: *mut basic_string_view<i8, char_traits_i8>,
+) {
     let mut cur = first;
     while cur != last {
-        allocator_traits_allocator_string_view::construct_string_view_0(*alloc_, cur);
+        allocator_traits::<allocator_string_view>::construct_string_view_0(*alloc_, cur);
         cur = cur.add(1);
     }
 }

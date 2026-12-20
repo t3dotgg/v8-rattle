@@ -5,31 +5,42 @@
 // From src/interpreter/constant-array-builder.cc, src/interpreter/constant-array-builder.h
 
 use crate::lib::__math::traits::isnan_f64;
+use crate::lib::__tree::{
+    __tree_iterator_26cf, __tree_iterator_3062, __tree_node_954c, __tree_node___value_type_f64_u32_void_ptr,
+};
+use crate::lib::map::{__Cr_op_eq_T_T_414b9, __map_iterator, map_Tagged_Smi_u32_a618, map_f64_u32_less_f64_d453};
 use crate::src::ast::ast_value_factory::{AstBigInt, AstConsString, AstRawString};
 use crate::src::ast::scopes::Scope;
-use crate::src::base::hashmap::{KeyEqualityMatcher_isize, TemplateHashMapImpl_isize_u32_a66c};
+use crate::src::base::hashing::base_hash_value_T_275_ea9b3;
+use crate::src::base::hashmap::{KeyEqualityMatcher, TemplateHashMapImpl_isize_u32_a66c};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{allocation_type, kBitsPerByte, kMaxUInt32};
-use crate::src::copies::base::hashing::{hash_value_const_Scope, hash_value_const_i8};
-use crate::src::copies::lib::map::{
-    __map_iterator_5295, __map_iterator_d8a7, map_Tagged_Smi_u32_a618, map_f64_u32_less_f64_d453,
-    op_eq___map_iterator_5295_ref, op_eq___map_iterator_d8a7_ref,
-};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::{
-    DirectHandle_Object, Handle_Object, Handle_TrustedFixedArray, handle_Smi, handle_Smi_LocalIsolate_ptr,
-};
-use crate::src::handles::maybe_handles::MaybeHandle_Object;
-use crate::src::heap::factory_base::{FactoryBase_Factory, FactoryBase_LocalFactory};
+use crate::src::handles::handles::{DirectHandle, Handle, handle_Smi, handle_Smi_LocalIsolate_ptr};
+use crate::src::handles::maybe_handles::MaybeHandle;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::local_factory::LocalFactory;
 use crate::src::interpreter::bytecode_operands::{OperandSize, operand_size};
 use crate::src::numbers::conversions::{BigIntLiteral_Isolate, BigIntLiteral_LocalIsolate};
-use crate::src::objects::fixed_array::TaggedArrayBase_bb52;
-use crate::src::objects::slots::MemsetTagged_CompressedObjectSlot;
+use crate::src::objects::bigint::BigInt;
+use crate::src::objects::compressed_slots::CompressedObjectSlot;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_bb52, TrustedFixedArray, kDefaultMode};
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::hole::TheHole;
+use crate::src::objects::literal_objects::{ArrayBoilerplateDescription, ObjectBoilerplateDescription};
+use crate::src::objects::name::Symbol;
+use crate::src::objects::objects::Object;
+use crate::src::objects::scope_info::ScopeInfo;
+use crate::src::objects::slots::MemsetTagged_T;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::tagged::{Tagged_MaybeObject, Tagged_Smi};
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
 use crate::src::zone::zone_containers::{
-    ZoneMap_Tagged_Smi_u32, ZoneMap_f64_u32, ZoneVector_pair_Tagged_Smi_u32, internal_ZoneVector_Entry_22a65,
+    ZoneMap_Tagged_Smi_u32, ZoneMap_f64_u32, ZoneVector, ZoneVector_pair_Tagged_Smi_u32,
 };
 
 impl ConstantArrayBuilder_ConstantArraySlice {
@@ -44,7 +55,7 @@ impl ConstantArrayBuilder_ConstantArraySlice {
         (*this).capacity_ = capacity;
         (*this).reserved_ = 0;
         (*this).operand_size_ = operand_size;
-        (*this).constants_ = internal_ZoneVector_Entry_22a65::new(zone);
+        (*this).constants_ = ZoneVector::<ConstantArrayBuilder_Entry>::new(zone);
     }
 
     pub unsafe fn Reserve(this: *mut Self) { (*this).reserved_ = (*this).reserved_.wrapping_add(1); }
@@ -52,22 +63,25 @@ impl ConstantArrayBuilder_ConstantArraySlice {
     pub unsafe fn Unreserve(this: *mut Self) { (*this).reserved_ = (*this).reserved_.wrapping_sub(1); }
 
     pub unsafe fn Allocate(this: *mut Self, entry: ConstantArrayBuilder_Entry, count: usize) -> usize {
-        let index = internal_ZoneVector_Entry_22a65::size(&raw const (*this).constants_);
+        let index = ZoneVector::<ConstantArrayBuilder_Entry>::size(&raw const (*this).constants_);
         for _ in 0..count {
-            internal_ZoneVector_Entry_22a65::push_back(&raw mut (*this).constants_, &raw const entry);
+            ZoneVector::<ConstantArrayBuilder_Entry>::internal_push_back_T_8c5cf(
+                &raw mut (*this).constants_,
+                &raw const entry,
+            );
         }
         index.wrapping_add(Self::start_index(this))
     }
 
     pub unsafe fn At(this: *mut Self, index: usize) -> *mut ConstantArrayBuilder_Entry {
-        internal_ZoneVector_Entry_22a65::op_index(
+        ZoneVector::<ConstantArrayBuilder_Entry>::op_index(
             &raw mut (*this).constants_,
             index.wrapping_sub(Self::start_index(this)),
         )
     }
 
     pub unsafe fn At_const(this: *const Self, index: usize) -> *const ConstantArrayBuilder_Entry {
-        internal_ZoneVector_Entry_22a65::op_index_const(
+        ZoneVector::<ConstantArrayBuilder_Entry>::op_index_const(
             &raw const (*this).constants_,
             index.wrapping_sub(Self::start_index(this)),
         )
@@ -75,11 +89,11 @@ impl ConstantArrayBuilder_ConstantArraySlice {
 }
 
 impl ConstantArrayBuilder {
-    pub unsafe fn ctor(this: *mut Self, mut zone: *mut Zone) {
-        TemplateHashMapImpl_isize_u32_a66c::ctor(
+    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
+        TemplateHashMapImpl_isize_u32_a66c::ctor_u32_T_ZoneAllocationPolicy(
             &raw mut (*this).constants_map_,
             16,
-            rt::zeroed!(KeyEqualityMatcher_isize),
+            rt::zeroed!(KeyEqualityMatcher<isize>),
             ZoneAllocationPolicy::new_Zone_ptr(zone),
         );
         ZoneMap_Tagged_Smi_u32::ctor(&raw mut (*this).smi_map_, zone);
@@ -93,26 +107,15 @@ impl ConstantArrayBuilder {
         (*this).iterator_symbol_ = -1;
         (*this).interpreter_trampoline_symbol_ = -1;
         (*this).nan_value_ = -1;
-        (*this).idx_slice_[0] = Zone::New_6f66(
+        (*this).idx_slice_[0] = Zone::New_ConstantArraySlice(zone, zone, 0, Self::k8BitCapacity, operand_size::kByte);
+        (*this).idx_slice_[1] =
+            Zone::New_ConstantArraySlice(zone, zone, Self::k8BitCapacity, Self::k16BitCapacity, operand_size::kShort);
+        (*this).idx_slice_[2] = Zone::New_ConstantArraySlice(
             zone,
-            &raw mut zone,
-            &mut 0,
-            ConstantArrayBuilder_k8BitCapacity_.p(),
-            &mut operand_size::kByte,
-        );
-        (*this).idx_slice_[1] = Zone::New_7f07(
             zone,
-            &raw mut zone,
-            ConstantArrayBuilder_k8BitCapacity_.p(),
-            ConstantArrayBuilder_k16BitCapacity_.p(),
-            &mut operand_size::kShort,
-        );
-        (*this).idx_slice_[2] = Zone::New_f0c6(
-            zone,
-            &raw mut zone,
-            &mut (Self::k8BitCapacity + Self::k16BitCapacity),
-            ConstantArrayBuilder_k32BitCapacity_.p(),
-            &mut operand_size::kQuad,
+            Self::k8BitCapacity + Self::k16BitCapacity,
+            Self::k32BitCapacity,
+            operand_size::kQuad,
         );
     }
 
@@ -138,52 +141,55 @@ impl ConstantArrayBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn At_Isolate(this: *const Self, index: usize, isolate: *mut Isolate) -> MaybeHandle_Object {
+    pub unsafe fn At_Isolate(this: *const Self, index: usize, isolate: *mut Isolate) -> MaybeHandle<Object> {
         let slice = Self::IndexToSlice(this, index) as *const ConstantArrayBuilder_ConstantArraySlice;
         if index
             < ConstantArrayBuilder_ConstantArraySlice::start_index(slice)
                 .wrapping_add(ConstantArrayBuilder_ConstantArraySlice::size(slice))
         {
-            let entry: *const ConstantArrayBuilder_Entry =
-                ConstantArrayBuilder_ConstantArraySlice::At_const(slice, index);
+            let entry = ConstantArrayBuilder_ConstantArraySlice::At_const(slice, index);
             if !(*entry).IsDeferred() {
-                return MaybeHandle_Object::new_Object(ConstantArrayBuilder_Entry::ToHandle_Isolate(entry, isolate));
-            }
-        }
-        MaybeHandle_Object::new()
-    }
-
-    pub unsafe fn At_LocalIsolate(this: *const Self, index: usize, isolate: *mut LocalIsolate) -> MaybeHandle_Object {
-        let slice = Self::IndexToSlice(this, index) as *const ConstantArrayBuilder_ConstantArraySlice;
-        if index
-            < ConstantArrayBuilder_ConstantArraySlice::start_index(slice)
-                .wrapping_add(ConstantArrayBuilder_ConstantArraySlice::size(slice))
-        {
-            let entry: *const ConstantArrayBuilder_Entry =
-                ConstantArrayBuilder_ConstantArraySlice::At_const(slice, index);
-            if !(*entry).IsDeferred() {
-                return MaybeHandle_Object::new_Object(ConstantArrayBuilder_Entry::ToHandle_LocalIsolate(
+                return MaybeHandle::<Object>::new_T_39::<Object>(ConstantArrayBuilder_Entry::ToHandle_Isolate(
                     entry, isolate,
                 ));
             }
         }
-        MaybeHandle_Object::new()
+        MaybeHandle::<Object>::new()
     }
 
-    pub unsafe fn ToFixedArray_Isolate(this: *mut Self, isolate: *mut Isolate) -> Handle_TrustedFixedArray {
+    pub unsafe fn At_LocalIsolate(this: *const Self, index: usize, isolate: *mut LocalIsolate) -> MaybeHandle<Object> {
+        let slice = Self::IndexToSlice(this, index) as *const ConstantArrayBuilder_ConstantArraySlice;
+        if index
+            < ConstantArrayBuilder_ConstantArraySlice::start_index(slice)
+                .wrapping_add(ConstantArrayBuilder_ConstantArraySlice::size(slice))
+        {
+            let entry = ConstantArrayBuilder_ConstantArraySlice::At_const(slice, index);
+            if !(*entry).IsDeferred() {
+                return MaybeHandle::<Object>::new_T_39::<Object>(ConstantArrayBuilder_Entry::ToHandle_LocalIsolate(
+                    entry, isolate,
+                ));
+            }
+        }
+        MaybeHandle::<Object>::new()
+    }
+
+    pub unsafe fn ToFixedArray_Isolate(this: *mut Self, isolate: *mut Isolate) -> Handle<TrustedFixedArray> {
         let array_len = Self::size(this) as u32;
-        let fixed_array = FactoryBase_Factory::NewTrustedFixedArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        let fixed_array = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             array_len,
             allocation_type::kTrusted,
         );
-        MemsetTagged_CompressedObjectSlot(
-            TaggedArrayBase_bb52::RawFieldOfFirstElement(
-                fixed_array.op_arrow().op_arrow() as *const TaggedArrayBase_bb52
+        MemsetTagged_T::<CompressedObjectSlot>(
+            TaggedArrayBase_bb52::internal_RawFieldOfFirstElement_const_2a123(
+                fixed_array.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_bb52,
             )
             .base,
-            Tagged_MaybeObject::new_TheHole(
-                FactoryBase_Factory::the_hole_value(Isolate::factory(isolate) as *mut FactoryBase_Factory).op_deref(),
+            Tagged_MaybeObject::internal_new_T_674_e6ea9::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                )
+                .internal_op_deref_const_a21ff(),
             ),
             array_len as usize,
         );
@@ -193,24 +199,25 @@ impl ConstantArrayBuilder {
             // Copy objects from slice into array.
             let mut i: usize = 0;
             while i < ConstantArrayBuilder_ConstantArraySlice::size(slice) {
-                let value = DirectHandle_Object::new_Object(ConstantArrayBuilder_Entry::ToHandle_Isolate(
-                    ConstantArrayBuilder_ConstantArraySlice::At_const(
-                        slice,
-                        ConstantArrayBuilder_ConstantArraySlice::start_index(slice).wrapping_add(i),
-                    ),
-                    isolate,
-                ));
-                TaggedArrayBase_bb52::set(
-                    fixed_array.op_arrow().op_arrow() as *mut TaggedArrayBase_bb52,
+                let value =
+                    DirectHandle::<Object>::internal_new_T_674_f08ef(ConstantArrayBuilder_Entry::ToHandle_Isolate(
+                        ConstantArrayBuilder_ConstantArraySlice::At_const(
+                            slice,
+                            ConstantArrayBuilder_ConstantArraySlice::start_index(slice).wrapping_add(i),
+                        ),
+                        isolate,
+                    ));
+                TaggedArrayBase_bb52::internal_set_u32_Tagged_Object_WriteBarrierMode_c304f(
+                    fixed_array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_bb52,
                     array_index,
-                    value.op_deref(),
-                    TaggedArrayBase_bb52::kDefaultMode,
+                    value.internal_op_deref_const_1a7e3(),
+                    kDefaultMode,
                 );
                 array_index = array_index.wrapping_add(1);
                 i = i.wrapping_add(1);
             }
             // Leave holes where reservations led to unused slots.
-            let padding: usize = ConstantArrayBuilder_ConstantArraySlice::capacity(slice)
+            let padding = ConstantArrayBuilder_ConstantArraySlice::capacity(slice)
                 .wrapping_sub(ConstantArrayBuilder_ConstantArraySlice::size(slice));
             if array_len.wrapping_sub(array_index) as usize <= padding {
                 break;
@@ -220,23 +227,23 @@ impl ConstantArrayBuilder {
         fixed_array
     }
 
-    pub unsafe fn ToFixedArray_LocalIsolate(this: *mut Self, isolate: *mut LocalIsolate) -> Handle_TrustedFixedArray {
+    pub unsafe fn ToFixedArray_LocalIsolate(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<TrustedFixedArray> {
         let array_len = Self::size(this) as u32;
-        let fixed_array = FactoryBase_LocalFactory::NewTrustedFixedArray(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+        let fixed_array = FactoryBase::<LocalFactory>::internal_NewTrustedFixedArray_u32_AllocationType_5587c(
+            LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             array_len,
             allocation_type::kTrusted,
         );
-        MemsetTagged_CompressedObjectSlot(
-            TaggedArrayBase_bb52::RawFieldOfFirstElement(
-                fixed_array.op_arrow().op_arrow() as *const TaggedArrayBase_bb52
+        MemsetTagged_T::<CompressedObjectSlot>(
+            TaggedArrayBase_bb52::internal_RawFieldOfFirstElement_const_2a123(
+                fixed_array.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_bb52,
             )
             .base,
-            Tagged_MaybeObject::new_TheHole(
-                FactoryBase_LocalFactory::the_hole_value(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory
+            Tagged_MaybeObject::internal_new_T_674_e6ea9::<TheHole>(
+                FactoryBase::<LocalFactory>::internal_the_hole_value_f51a5(
+                    LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
                 )
-                .op_deref(),
+                .internal_op_deref_const_a21ff(),
             ),
             array_len as usize,
         );
@@ -246,24 +253,26 @@ impl ConstantArrayBuilder {
             // Copy objects from slice into array.
             let mut i: usize = 0;
             while i < ConstantArrayBuilder_ConstantArraySlice::size(slice) {
-                let value = DirectHandle_Object::new_Object(ConstantArrayBuilder_Entry::ToHandle_LocalIsolate(
-                    ConstantArrayBuilder_ConstantArraySlice::At_const(
-                        slice,
-                        ConstantArrayBuilder_ConstantArraySlice::start_index(slice).wrapping_add(i),
+                let value = DirectHandle::<Object>::internal_new_T_674_f08ef(
+                    ConstantArrayBuilder_Entry::ToHandle_LocalIsolate(
+                        ConstantArrayBuilder_ConstantArraySlice::At_const(
+                            slice,
+                            ConstantArrayBuilder_ConstantArraySlice::start_index(slice).wrapping_add(i),
+                        ),
+                        isolate,
                     ),
-                    isolate,
-                ));
-                TaggedArrayBase_bb52::set(
-                    fixed_array.op_arrow().op_arrow() as *mut TaggedArrayBase_bb52,
+                );
+                TaggedArrayBase_bb52::internal_set_u32_Tagged_Object_WriteBarrierMode_c304f(
+                    fixed_array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_bb52,
                     array_index,
-                    value.op_deref(),
-                    TaggedArrayBase_bb52::kDefaultMode,
+                    value.internal_op_deref_const_1a7e3(),
+                    kDefaultMode,
                 );
                 array_index = array_index.wrapping_add(1);
                 i = i.wrapping_add(1);
             }
             // Leave holes where reservations led to unused slots.
-            let padding: usize = ConstantArrayBuilder_ConstantArraySlice::capacity(slice)
+            let padding = ConstantArrayBuilder_ConstantArraySlice::capacity(slice)
                 .wrapping_sub(ConstantArrayBuilder_ConstantArraySlice::size(slice));
             if array_len.wrapping_sub(array_index) as usize <= padding {
                 break;
@@ -274,25 +283,30 @@ impl ConstantArrayBuilder {
     }
 
     pub unsafe fn Insert_Tagged_Smi(this: *mut Self, smi: Tagged_Smi) -> usize {
-        let entry = map_Tagged_Smi_u32_a618::find(&raw mut (*this).smi_map_.base, &raw const smi);
-        if op_eq___map_iterator_d8a7_ref(entry, map_Tagged_Smi_u32_a618::end(&raw mut (*this).smi_map_.base)) {
+        let entry = map_Tagged_Smi_u32_a618::find_Tagged_Smi_ref(&raw mut (*this).smi_map_.base, &raw const smi);
+        if __Cr_op_eq_T_T_414b9::<Tagged_Smi, u32, __tree_node_954c>(
+            entry,
+            map_Tagged_Smi_u32_a618::end(&raw mut (*this).smi_map_.base),
+        ) {
             return Self::AllocateReservedEntry(this, smi) as usize;
         }
-        (*__map_iterator_d8a7::op_arrow(&raw const entry)).second as usize
+        (*__map_iterator::<__tree_iterator_26cf>::__Cr_op_arrow_const_f7497(&raw const entry)).second as usize
     }
 
     pub unsafe fn Insert(this: *mut Self, number: f64) -> usize {
         if isnan_f64(number) {
             return Self::InsertNaN(this);
         }
-        let entry = map_f64_u32_less_f64_d453::find(&raw mut (*this).heap_number_map_.base, &raw const number);
-        if op_eq___map_iterator_5295_ref(entry, map_f64_u32_less_f64_d453::end(&raw mut (*this).heap_number_map_.base))
-        {
+        let entry = map_f64_u32_less_f64_d453::find_f64_ref(&raw mut (*this).heap_number_map_.base, &raw const number);
+        if __Cr_op_eq_T_T_414b9::<f64, u32, __tree_node___value_type_f64_u32_void_ptr>(
+            entry,
+            map_f64_u32_less_f64_d453::end(&raw mut (*this).heap_number_map_.base),
+        ) {
             let index = Self::AllocateIndex(this, ConstantArrayBuilder_Entry::new_f64(number));
             *map_f64_u32_less_f64_d453::op_index(&raw mut (*this).heap_number_map_.base, &raw const number) = index;
             return index as usize;
         }
-        (*__map_iterator_5295::op_arrow(&raw const entry)).second as usize
+        (*__map_iterator::<__tree_iterator_3062>::__Cr_op_arrow_const_f7497(&raw const entry)).second as usize
     }
 
     pub unsafe fn Insert_AstRawString_ptr(this: *mut Self, mut raw_string: *const AstRawString) -> usize {
@@ -359,7 +373,7 @@ impl ConstantArrayBuilder {
         (*TemplateHashMapImpl_isize_u32_a66c::base_LookupOrInsert_Lambda_isize_ref_u32_Lambda_ref_234_1bc2c(
             &raw mut (*this).constants_map_,
             &(bigint.c_str() as usize as isize),
-            hash_value_const_i8(bigint.c_str()) as u32,
+            base_hash_value_T_275_ea9b3::<i8>(bigint.c_str()) as u32,
             &ConstantArrayBuilder_Insert_Lambda_272 { this_: this, bigint: &raw mut bigint },
         ))
         .value as usize
@@ -385,7 +399,7 @@ impl ConstantArrayBuilder {
         (*TemplateHashMapImpl_isize_u32_a66c::base_LookupOrInsert_Lambda_isize_ref_u32_Lambda_ref_234_2ab44(
             &raw mut (*this).constants_map_,
             &(scope as usize as isize),
-            hash_value_const_Scope(scope) as u32,
+            base_hash_value_T_275_ea9b3::<Scope>(scope) as u32,
             &ConstantArrayBuilder_Insert_Lambda_280 { this_: this, scope: &raw mut scope },
         ))
         .value as usize
@@ -523,7 +537,7 @@ impl ConstantArrayBuilder {
         Self::AllocateIndexArray(this, ConstantArrayBuilder_Entry::UninitializedJumpTableSmi(), size) as usize
     }
 
-    pub unsafe fn SetDeferredAt(this: *mut Self, index: usize, object: Handle_Object) {
+    pub unsafe fn SetDeferredAt(this: *mut Self, index: usize, object: Handle<Object>) {
         let slice = Self::IndexToSlice(this, index);
         ConstantArrayBuilder_Entry::SetDeferred(ConstantArrayBuilder_ConstantArraySlice::At(slice, index), object);
     }
@@ -565,19 +579,23 @@ impl ConstantArrayBuilder {
 
     pub unsafe fn AllocateReservedEntry(this: *mut Self, value: Tagged_Smi) -> u32 {
         let index = Self::AllocateIndex(this, ConstantArrayBuilder_Entry::new_Tagged_Smi(value));
-        *map_Tagged_Smi_u32_a618::op_index(&raw mut (*this).smi_map_.base, &raw const value) = index;
+        *map_Tagged_Smi_u32_a618::op_index_Tagged_Smi_ref(&raw mut (*this).smi_map_.base, &raw const value) = index;
         index
     }
 
     pub unsafe fn CommitReservedEntry(this: *mut Self, operand_size: OperandSize, value: Tagged_Smi) -> usize {
         Self::DiscardReservedEntry(this, operand_size);
-        let entry = map_Tagged_Smi_u32_a618::find(&raw mut (*this).smi_map_.base, &raw const value);
+        let entry = map_Tagged_Smi_u32_a618::find_Tagged_Smi_ref(&raw mut (*this).smi_map_.base, &raw const value);
         let mut index: usize;
-        if op_eq___map_iterator_d8a7_ref(entry, map_Tagged_Smi_u32_a618::end(&raw mut (*this).smi_map_.base)) {
+        if __Cr_op_eq_T_T_414b9::<Tagged_Smi, u32, __tree_node_954c>(
+            entry,
+            map_Tagged_Smi_u32_a618::end(&raw mut (*this).smi_map_.base),
+        ) {
             index = Self::AllocateReservedEntry(this, value) as usize;
         } else {
             let slice = Self::OperandSizeToSlice(this, operand_size);
-            index = (*__map_iterator_d8a7::op_arrow(&raw const entry)).second as usize;
+            index =
+                (*__map_iterator::<__tree_iterator_26cf>::__Cr_op_arrow_const_f7497(&raw const entry)).second as usize;
             if index > ConstantArrayBuilder_ConstantArraySlice::max_index(slice) {
                 // The object is already in the constant array, but may have an
                 // index too big for the reserved operand_size. So, duplicate
@@ -594,86 +612,96 @@ impl ConstantArrayBuilder {
 }
 
 impl ConstantArrayBuilder_Entry {
-    pub unsafe fn ToHandle_Isolate(this: *const Self, isolate: *mut Isolate) -> Handle_Object {
+    pub unsafe fn ToHandle_Isolate(this: *const Self, isolate: *mut Isolate) -> Handle<Object> {
         match (*this).tag_ {
             constant_array_builder_entry_tag::kDeferred => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             constant_array_builder_entry_tag::kHandle => return (*this).handle_,
             constant_array_builder_entry_tag::kSmi | constant_array_builder_entry_tag::kJumpTableSmi => {
-                return Handle_Object::new_Smi(handle_Smi(*(*this).smi_(), isolate));
+                return Handle::<Object>::new_T_172::<Smi>(handle_Smi(*(*this).smi_(), isolate));
             }
             constant_array_builder_entry_tag::kUninitializedJumpTableSmi => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             constant_array_builder_entry_tag::kRawString => {
-                return Handle_Object::new_InternalizedString(AstRawString::string(*(*this).raw_string_()));
+                return Handle::<Object>::new_T_172::<InternalizedString>(AstRawString::string(*(*this).raw_string_()));
             }
             constant_array_builder_entry_tag::kConsString => {
-                return Handle_Object::new_String_(AstConsString::AllocateFlat_Isolate(
+                return Handle::<Object>::new_T_172::<String_>(AstConsString::AllocateFlat_Isolate(
                     *(*this).cons_string_(),
                     isolate,
                 ));
             }
             constant_array_builder_entry_tag::kHeapNumber => {
-                return Handle_Object::new_Number(FactoryBase_Factory::NewNumber_1(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                    *(*this).heap_number_(),
-                ));
+                return Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
+                    FactoryBase::<Factory>::NewNumber::<1>(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        *(*this).heap_number_(),
+                    ),
+                );
             }
             constant_array_builder_entry_tag::kBigInt => {
                 // This should never fail: the parser will never create a BigInt
                 // literal that cannot be allocated.
-                return Handle_Object::new_BigInt(
+                return Handle::<Object>::new_T_172::<BigInt>(
                     BigIntLiteral_Isolate(isolate, (*(*this).bigint_()).c_str()).ToHandleChecked(),
                 );
             }
             constant_array_builder_entry_tag::kScope => {
-                return Handle_Object::new_ScopeInfo(Scope::scope_info(*(*this).scope_()));
+                return Handle::<Object>::new_T_172::<ScopeInfo>(Scope::scope_info(*(*this).scope_()));
             }
             constant_array_builder_entry_tag::kAsyncIteratorSymbol => {
-                return Handle_Object::new_Symbol(FactoryBase_Factory::async_iterator_symbol(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory
-                ));
-            }
-            constant_array_builder_entry_tag::kClassFieldsSymbol => {
-                return Handle_Object::new_Symbol(FactoryBase_Factory::class_fields_symbol(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory
-                ));
-            }
-            constant_array_builder_entry_tag::kEmptyObjectBoilerplateDescription => {
-                return Handle_Object::new_ObjectBoilerplateDescription(
-                    FactoryBase_Factory::empty_object_boilerplate_description(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory
+                return Handle::<Object>::new_T_172::<Symbol>(
+                    FactoryBase::<Factory>::internal_async_iterator_symbol_2dd71(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
                     ),
                 );
             }
+            constant_array_builder_entry_tag::kClassFieldsSymbol => {
+                return Handle::<Object>::new_T_172::<Symbol>(
+                    FactoryBase::<Factory>::internal_class_fields_symbol_0dead(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ),
+                );
+            }
+            constant_array_builder_entry_tag::kEmptyObjectBoilerplateDescription => {
+                return Handle::<Object>::new_T_172::<ObjectBoilerplateDescription>(
+                    FactoryBase::<Factory>::internal_empty_object_boilerplate_description_6aae4(Isolate::factory(
+                        isolate,
+                    )
+                        as *mut FactoryBase<Factory>),
+                );
+            }
             constant_array_builder_entry_tag::kEmptyArrayBoilerplateDescription => {
-                return Handle_Object::new_ArrayBoilerplateDescription(
-                    FactoryBase_Factory::empty_array_boilerplate_description(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory
+                return Handle::<Object>::new_T_172::<ArrayBoilerplateDescription>(
+                    FactoryBase::<Factory>::internal_empty_array_boilerplate_description_8d682(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     ),
                 );
             }
             constant_array_builder_entry_tag::kEmptyFixedArray => {
-                return Handle_Object::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory
-                ));
+                return Handle::<Object>::new_T_172::<FixedArray>(
+                    FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ),
+                );
             }
             constant_array_builder_entry_tag::kIteratorSymbol => {
-                return Handle_Object::new_Symbol(FactoryBase_Factory::iterator_symbol(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory
+                return Handle::<Object>::new_T_172::<Symbol>(FactoryBase::<Factory>::internal_iterator_symbol_b0d00(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ));
             }
             constant_array_builder_entry_tag::kInterpreterTrampolineSymbol => {
-                return Handle_Object::new_Symbol(FactoryBase_Factory::interpreter_trampoline_symbol(Isolate::factory(
-                    isolate,
-                )
-                    as *mut FactoryBase_Factory));
+                return Handle::<Object>::new_T_172::<Symbol>(
+                    FactoryBase::<Factory>::internal_interpreter_trampoline_symbol_0f875(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ),
+                );
             }
             constant_array_builder_entry_tag::kNaN => {
-                return Handle_Object::new_HeapNumber(FactoryBase_Factory::nan_value(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory
+                return Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::internal_nan_value_cf2f3(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ));
             }
             _ => {}
@@ -681,88 +709,101 @@ impl ConstantArrayBuilder_Entry {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn ToHandle_LocalIsolate(this: *const Self, isolate: *mut LocalIsolate) -> Handle_Object {
+    pub unsafe fn ToHandle_LocalIsolate(this: *const Self, isolate: *mut LocalIsolate) -> Handle<Object> {
         match (*this).tag_ {
             constant_array_builder_entry_tag::kDeferred => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             constant_array_builder_entry_tag::kHandle => return (*this).handle_,
             constant_array_builder_entry_tag::kSmi | constant_array_builder_entry_tag::kJumpTableSmi => {
-                return Handle_Object::new_Smi(handle_Smi_LocalIsolate_ptr(*(*this).smi_(), isolate));
+                return Handle::<Object>::new_T_172::<Smi>(handle_Smi_LocalIsolate_ptr(*(*this).smi_(), isolate));
             }
             constant_array_builder_entry_tag::kUninitializedJumpTableSmi => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             constant_array_builder_entry_tag::kRawString => {
-                return Handle_Object::new_InternalizedString(AstRawString::string(*(*this).raw_string_()));
+                return Handle::<Object>::new_T_172::<InternalizedString>(AstRawString::string(*(*this).raw_string_()));
             }
             constant_array_builder_entry_tag::kConsString => {
-                return Handle_Object::new_String_(AstConsString::AllocateFlat_LocalIsolate(
+                return Handle::<Object>::new_T_172::<String_>(AstConsString::AllocateFlat_LocalIsolate(
                     *(*this).cons_string_(),
                     isolate,
                 ));
             }
             constant_array_builder_entry_tag::kHeapNumber => {
-                return Handle_Object::new_Number(FactoryBase_LocalFactory::NewNumber_1(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-                    *(*this).heap_number_(),
-                ));
+                return Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
+                    FactoryBase::<LocalFactory>::NewNumber_1(
+                        LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
+                        *(*this).heap_number_(),
+                    ),
+                );
             }
             constant_array_builder_entry_tag::kBigInt => {
                 // This should never fail: the parser will never create a BigInt
                 // literal that cannot be allocated.
-                return Handle_Object::new_BigInt(
+                return Handle::<Object>::new_T_172::<BigInt>(
                     BigIntLiteral_LocalIsolate(isolate, (*(*this).bigint_()).c_str()).ToHandleChecked(),
                 );
             }
             constant_array_builder_entry_tag::kScope => {
-                return Handle_Object::new_ScopeInfo(Scope::scope_info(*(*this).scope_()));
+                return Handle::<Object>::new_T_172::<ScopeInfo>(Scope::scope_info(*(*this).scope_()));
             }
             constant_array_builder_entry_tag::kAsyncIteratorSymbol => {
-                return Handle_Object::new_Symbol(FactoryBase_LocalFactory::async_iterator_symbol(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-                ));
+                return Handle::<Object>::new_T_172::<Symbol>(
+                    FactoryBase::<LocalFactory>::internal_async_iterator_symbol_329fc(
+                        LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
+                    ),
+                );
             }
             constant_array_builder_entry_tag::kClassFieldsSymbol => {
-                return Handle_Object::new_Symbol(FactoryBase_LocalFactory::class_fields_symbol(LocalIsolate::factory(
-                    isolate,
-                )
-                    as *mut FactoryBase_LocalFactory));
+                return Handle::<Object>::new_T_172::<Symbol>(
+                    FactoryBase::<LocalFactory>::internal_class_fields_symbol_5c34a(
+                        LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
+                    ),
+                );
             }
             constant_array_builder_entry_tag::kEmptyObjectBoilerplateDescription => {
-                return Handle_Object::new_ObjectBoilerplateDescription(
-                    FactoryBase_LocalFactory::empty_object_boilerplate_description(
-                        LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory
+                return Handle::<Object>::new_T_172::<ObjectBoilerplateDescription>(
+                    FactoryBase::<LocalFactory>::internal_empty_object_boilerplate_description_50a13(
+                        LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
                     ),
                 );
             }
             constant_array_builder_entry_tag::kEmptyArrayBoilerplateDescription => {
-                return Handle_Object::new_ArrayBoilerplateDescription(
-                    FactoryBase_LocalFactory::empty_array_boilerplate_description(
-                        LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory
+                return Handle::<Object>::new_T_172::<ArrayBoilerplateDescription>(
+                    FactoryBase::<LocalFactory>::internal_empty_array_boilerplate_description_1c0e1(
+                        LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
                     ),
                 );
             }
             constant_array_builder_entry_tag::kEmptyFixedArray => {
-                return Handle_Object::new_FixedArray(FactoryBase_LocalFactory::empty_fixed_array(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-                ));
+                return Handle::<Object>::new_T_172::<FixedArray>(
+                    FactoryBase::<LocalFactory>::internal_empty_fixed_array_a6cf8(
+                        LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
+                    ),
+                );
             }
             constant_array_builder_entry_tag::kIteratorSymbol => {
-                return Handle_Object::new_Symbol(FactoryBase_LocalFactory::iterator_symbol(LocalIsolate::factory(
-                    isolate,
-                )
-                    as *mut FactoryBase_LocalFactory));
+                return Handle::<Object>::new_T_172::<Symbol>(
+                    FactoryBase::<LocalFactory>::internal_iterator_symbol_2f42e(
+                        LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
+                    ),
+                );
             }
             constant_array_builder_entry_tag::kInterpreterTrampolineSymbol => {
-                return Handle_Object::new_Symbol(FactoryBase_LocalFactory::interpreter_trampoline_symbol(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-                ));
+                return Handle::<Object>::new_T_172::<Symbol>(
+                    FactoryBase::<LocalFactory>::internal_interpreter_trampoline_symbol_3da41(LocalIsolate::factory(
+                        isolate,
+                    )
+                        as *mut FactoryBase<LocalFactory>),
+                );
             }
             constant_array_builder_entry_tag::kNaN => {
-                return Handle_Object::new_HeapNumber(FactoryBase_LocalFactory::nan_value(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-                ));
+                return Handle::<Object>::new_T_172::<HeapNumber>(
+                    FactoryBase::<LocalFactory>::internal_nan_value_04a48(
+                        LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
+                    ),
+                );
             }
             _ => {}
         }
@@ -806,30 +847,18 @@ impl ConstantArrayBuilder {
 
     // Capacity of the 8-bit operand slice.
     pub const k8BitCapacity: usize = (1u32 << kBitsPerByte) as usize;
-}
 
-pub static ConstantArrayBuilder_k8BitCapacity_: rt::Const<usize> = rt::Const::new(ConstantArrayBuilder::k8BitCapacity);
-
-impl ConstantArrayBuilder {
     // Capacity of the 16-bit operand slice.
     pub const k16BitCapacity: usize = (1u32 << (2 * kBitsPerByte)) as usize - Self::k8BitCapacity;
-}
 
-pub static ConstantArrayBuilder_k16BitCapacity_: rt::Const<usize> =
-    rt::Const::new(ConstantArrayBuilder::k16BitCapacity);
-
-impl ConstantArrayBuilder {
     // Capacity of the 32-bit operand slice.
     pub const k32BitCapacity: usize = kMaxUInt32 as usize - Self::k16BitCapacity - Self::k8BitCapacity + 1;
 }
 
-pub static ConstantArrayBuilder_k32BitCapacity_: rt::Const<usize> =
-    rt::Const::new(ConstantArrayBuilder::k32BitCapacity);
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstantArrayBuilder_Entry {
-    pub handle_: Handle_Object,
+    pub handle_: Handle<Object>,
     pub tag_: ConstantArrayBuilder_Entry_Tag,
 }
 
@@ -856,42 +885,42 @@ impl ConstantArrayBuilder_Entry {
 impl ConstantArrayBuilder_Entry {
     #[inline]
     pub unsafe fn new_Tagged_Smi(smi: Tagged_Smi) -> Self {
-        let mut this = Self { handle_: rt::room!(Handle_Object), tag_: constant_array_builder_entry_tag::kSmi };
+        let mut this = Self { handle_: rt::room!(Handle<Object>), tag_: constant_array_builder_entry_tag::kSmi };
         *this.smi_() = smi;
         this
     }
 
     #[inline]
     pub unsafe fn new_f64(heap_number: f64) -> Self {
-        let mut this = Self { handle_: rt::room!(Handle_Object), tag_: constant_array_builder_entry_tag::kHeapNumber };
+        let mut this = Self { handle_: rt::room!(Handle<Object>), tag_: constant_array_builder_entry_tag::kHeapNumber };
         *this.heap_number_() = heap_number;
         this
     }
 
     #[inline]
     pub unsafe fn new_AstRawString_ptr(raw_string: *const AstRawString) -> Self {
-        let mut this = Self { handle_: rt::room!(Handle_Object), tag_: constant_array_builder_entry_tag::kRawString };
+        let mut this = Self { handle_: rt::room!(Handle<Object>), tag_: constant_array_builder_entry_tag::kRawString };
         *this.raw_string_() = raw_string;
         this
     }
 
     #[inline]
     pub unsafe fn new_AstConsString_ptr(cons_string: *const AstConsString) -> Self {
-        let mut this = Self { handle_: rt::room!(Handle_Object), tag_: constant_array_builder_entry_tag::kConsString };
+        let mut this = Self { handle_: rt::room!(Handle<Object>), tag_: constant_array_builder_entry_tag::kConsString };
         *this.cons_string_() = cons_string;
         this
     }
 
     #[inline]
     pub unsafe fn new_AstBigInt(bigint: AstBigInt) -> Self {
-        let mut this = Self { handle_: rt::room!(Handle_Object), tag_: constant_array_builder_entry_tag::kBigInt };
+        let mut this = Self { handle_: rt::room!(Handle<Object>), tag_: constant_array_builder_entry_tag::kBigInt };
         *this.bigint_() = bigint;
         this
     }
 
     #[inline]
     pub unsafe fn new_Scope_ptr(scope: *const Scope) -> Self {
-        let mut this = Self { handle_: rt::room!(Handle_Object), tag_: constant_array_builder_entry_tag::kScope };
+        let mut this = Self { handle_: rt::room!(Handle<Object>), tag_: constant_array_builder_entry_tag::kScope };
         *this.scope_() = scope;
         this
     }
@@ -938,7 +967,7 @@ impl ConstantArrayBuilder_Entry {
     pub unsafe fn IsDeferred(self) -> bool { self.tag_ == constant_array_builder_entry_tag::kDeferred }
 
     #[inline]
-    pub unsafe fn SetDeferred(this: *mut Self, handle: Handle_Object) {
+    pub unsafe fn SetDeferred(this: *mut Self, handle: Handle<Object>) {
         (*this).tag_ = constant_array_builder_entry_tag::kHandle;
         (*this).handle_ = handle;
     }
@@ -951,7 +980,7 @@ impl ConstantArrayBuilder_Entry {
 
     #[inline]
     pub unsafe fn new(tag: ConstantArrayBuilder_Entry_Tag) -> Self {
-        Self { handle_: rt::room!(Handle_Object), tag_: tag }
+        Self { handle_: rt::room!(Handle<Object>), tag_: tag }
     }
 }
 
@@ -984,7 +1013,7 @@ pub struct ConstantArrayBuilder_ConstantArraySlice {
     pub capacity_: usize,
     pub reserved_: usize,
     pub operand_size_: OperandSize,
-    pub constants_: internal_ZoneVector_Entry_22a65,
+    pub constants_: ZoneVector<ConstantArrayBuilder_Entry>,
 }
 
 impl ConstantArrayBuilder_ConstantArraySlice {
@@ -1001,7 +1030,7 @@ impl ConstantArrayBuilder_ConstantArraySlice {
 
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
-        internal_ZoneVector_Entry_22a65::size(&raw const (*this).constants_)
+        ZoneVector::<ConstantArrayBuilder_Entry>::size(&raw const (*this).constants_)
     }
 
     #[inline]

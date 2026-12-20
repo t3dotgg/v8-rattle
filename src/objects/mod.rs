@@ -15,8 +15,6 @@ pub mod code_kind;
 pub mod compilation_cache_table;
 pub mod compressed_slots;
 pub mod contexts;
-#[cfg(feature = "metagen")]
-pub mod copies;
 pub mod cpp_heap_external_object;
 pub mod cpp_heap_object_wrapper;
 pub mod data_handler;
@@ -160,5 +158,6 @@ pub mod trusted_object;
 pub mod turbofan_types;
 pub mod turboshaft_types;
 pub mod type_hints;
+pub mod union;
 pub mod value_serializer;
 pub mod visitors;

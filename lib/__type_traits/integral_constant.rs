@@ -10,29 +10,17 @@
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct false_type {
+pub struct integral_constant<_Tp> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<_Tp>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct true_type {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct integral_constant_i32_4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct integral_constant_i32_8 {
-    pub _empty: u8,
-}
-
-impl true_type {
+impl integral_constant<bool> {
     #[inline]
-    pub unsafe fn __Cr_to_bool_const_2a3e1(self) -> bool { true }
+    pub unsafe fn to_bool<const __v: bool>(self) -> bool { __v }
+}
+
+impl integral_constant<usize> {
+    #[inline]
+    pub unsafe fn to_usize<const __v: usize>(self) -> usize { __v }
 }

@@ -5,22 +5,16 @@
 //
 // From src/codegen/jump-table-info.cc, src/codegen/jump-table-info.h
 
-use crate::src::base::memory::{ReadUnalignedValue_i32, ReadUnalignedValue_u32};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__vector::vector::vector_JumpTableInfoEntry;
+use crate::src::base::memory::base_ReadUnalignedValue_usize_28_77a81;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::common::globals::{kInt32Size, kUInt32Size};
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_JumpTableInfoEntry_ptr, op_eq___wrap_iter_JumpTableInfoEntry_ptr_ref,
-};
-use crate::src::copies::lib::__vector::vector::vector_JumpTableInfoEntry;
 use rt::offset_of;
 
 impl JumpTableInfoWriter {
-    pub unsafe fn Add(this: *mut Self, mut pc_offset: u32, mut target: i32) {
-        vector_JumpTableInfoEntry::emplace_back_u32_ref_i32_ref(
-            &raw mut (*this).entries_,
-            &raw mut pc_offset,
-            &raw mut target,
-        );
+    pub unsafe fn Add(this: *mut Self, pc_offset: u32, target: i32) {
+        vector_JumpTableInfoEntry::emplace_back_u32_ref_i32_ref(&raw mut (*this).entries_, pc_offset, target);
     }
 
     pub unsafe fn entry_count(this: *const Self) -> usize {
@@ -33,13 +27,11 @@ impl JumpTableInfoWriter {
 
     pub unsafe fn Emit(this: *mut Self, assm: *mut Assembler) {
         let mut i = vector_JumpTableInfoEntry::begin(&raw mut (*this).entries_);
-        while !op_eq___wrap_iter_JumpTableInfoEntry_ptr_ref(
-            i,
-            vector_JumpTableInfoEntry::end(&raw mut (*this).entries_),
-        ) {
+        while !__Cr_op_eq_T_T_bc68b::<JumpTableInfoEntry>(i, vector_JumpTableInfoEntry::end(&raw mut (*this).entries_))
+        {
             Assembler::dd(assm, (*i.op_arrow()).pc_offset);
             Assembler::dd(assm, (*i.op_arrow()).target as u32);
-            __wrap_iter_JumpTableInfoEntry_ptr::op_inc(&raw mut i);
+            __wrap_iter::<*mut JumpTableInfoEntry>::__Cr_op_inc_0be8d(&raw mut i);
         }
     }
 }
@@ -52,11 +44,15 @@ impl JumpTableInfoIterator {
     }
 
     pub unsafe fn GetPCOffset(this: *const Self) -> u32 {
-        ReadUnalignedValue_u32((*this).cursor_.wrapping_add(offset_of!(JumpTableInfoEntry, pc_offset)))
+        base_ReadUnalignedValue_usize_28_77a81::<u32>(
+            (*this).cursor_.wrapping_add(offset_of!(JumpTableInfoEntry, pc_offset)),
+        )
     }
 
     pub unsafe fn GetTarget(this: *const Self) -> i32 {
-        ReadUnalignedValue_i32((*this).cursor_.wrapping_add(offset_of!(JumpTableInfoEntry, target)))
+        base_ReadUnalignedValue_usize_28_77a81::<i32>(
+            (*this).cursor_.wrapping_add(offset_of!(JumpTableInfoEntry, target)),
+        )
     }
 
     pub unsafe fn Next(this: *mut Self) {
@@ -98,7 +94,7 @@ impl JumpTableInfoWriter {
     pub unsafe fn new() -> Self { Self { entries_: vector_JumpTableInfoEntry::new() } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_JumpTableInfoEntry::dtor(&raw mut (*this).entries_); }
+    pub unsafe fn dtor(this: *mut Self) { vector_JumpTableInfoEntry::__Cr_dtor_6810b(&raw mut (*this).entries_); }
 }
 
 // Used during disassembly.

@@ -8,35 +8,15 @@
 //
 // From third_party/libc++/src/include/__string/char_traits.h
 
-use crate::imports::__libcpp_verbose_abort_87ddb;
-use crate::lib::__string::char_traits::{char_traits_i8, char_traits_u16};
-use crate::src::copies::lib::__algorithm::find_end::{
-    __find_end_classic_const_i8_ptr_const_i8_ptr_fn, __find_end_classic_const_u16_ptr_const_u16_ptr_fn,
-};
-use crate::src::copies::lib::__string::constexpr_c_functions::__Cr___constexpr_memmove_u16_const_u16_u16_ptr_u16_ptr___element_count_207_86631;
-use crate::src::copies::lib::__utility::is_pointer_in_range::__is_pointer_in_range_u16_u16_0;
+use crate::lib::__algorithm::find_end::__Cr___find_end_classic_T_T_T_T_fn_ref_185_a724b;
+use crate::lib::__string::char_traits::{__char_traits_base, char_traits_i8, char_traits_u16};
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __char_traits_base_u16_u16_65535 {
-    pub _empty: u8,
-}
-
-impl __char_traits_base_u16_u16_65535 {
+impl __char_traits_base<u16, u16> {
     #[inline]
-    pub unsafe fn assign(__lhs: *mut u16, __rhs: u16) { *__lhs = __rhs; }
-
-    #[inline]
-    pub unsafe fn eq(__lhs: u16, __rhs: u16) -> bool { __lhs == __rhs }
+    pub unsafe fn eq_u16(__lhs: u16, __rhs: u16) -> bool { __lhs == __rhs }
 
     #[inline]
     pub unsafe fn lt(__lhs: u16, __rhs: u16) -> bool { __lhs < __rhs }
-
-    #[inline]
-    pub unsafe fn copy(__dest: *mut u16, __src: *const u16, __n: usize) -> *mut u16 {
-        rt::check!(!__is_pointer_in_range_u16_u16_0(__dest, __dest.add(__n), __src), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"char_traits.h:213: libc++ Hardening assertion !std::__is_pointer_in_range(__dest, __dest + __n, __src) failed: char_traits::copy: source and destination ranges overlap\n".as_ptr()));
-        __Cr___constexpr_memmove_u16_const_u16_u16_ptr_u16_ptr___element_count_207_86631(__dest, __src, __n)
-    }
 }
 
 // __str_find
@@ -198,7 +178,7 @@ pub unsafe fn __str_rfind_i8_usize_4210(__p: *const i8, __sz: usize, __c: i8, mu
     } else {
         __pos = __sz;
     }
-    let mut ps: *const i8 = __p.add(__pos);
+    let mut ps = __p.add(__pos);
     while ps != __p {
         ps = ps.sub(1);
         if char_traits_i8::__Cr_eq_i8_i8_c43fb(*ps, __c) {
@@ -222,7 +202,7 @@ pub unsafe fn __str_rfind_i8_usize_bf41(
     } else {
         __pos = __sz;
     }
-    let r = __find_end_classic_const_i8_ptr_const_i8_ptr_fn(
+    let r = __Cr___find_end_classic_T_T_T_T_fn_ref_185_a724b::<i8>(
         __p,
         __p.add(__pos),
         __s,
@@ -249,12 +229,12 @@ pub unsafe fn __str_rfind_u16_usize_7807(
     } else {
         __pos = __sz;
     }
-    let r = __find_end_classic_const_u16_ptr_const_u16_ptr_fn(
+    let r = __Cr___find_end_classic_T_T_T_T_fn_ref_185_a724b::<u16>(
         __p,
         __p.add(__pos),
         __s,
         __s.add(__n),
-        Some(__char_traits_base_u16_u16_65535::eq),
+        Some(__char_traits_base::<u16, u16>::eq_u16),
     );
     if __n > 0 && r == __p.add(__pos) {
         return usize::MAX;

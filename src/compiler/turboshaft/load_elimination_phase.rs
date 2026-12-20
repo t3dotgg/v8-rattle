@@ -4,9 +4,10 @@
 //
 // From src/compiler/turboshaft/load-elimination-phase.cc, src/compiler/turboshaft/load-elimination-phase.h
 
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
-use crate::src::compiler::turboshaft::copying_phase::CopyingPhase_46cf;
+use crate::src::compiler::turboshaft::copying_phase::turboshaft_CopyingPhase_9d35b;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::flags::flags::FlagValues;
 use crate::src::zone::zone::Zone;
@@ -20,7 +21,7 @@ impl LoadEliminationPhase {
             FlagValues::turboshaft_trace_load_elimination.to_bool(),
         );
         let _unparked_scope = rt::guard(unparked_scope);
-        CopyingPhase_46cf::Run(data, temp_zone);
+        turboshaft_CopyingPhase_9d35b::turboshaft_Run_PipelineData_ptr_Zone_ptr_69652(data, temp_zone);
     }
 }
 
@@ -35,7 +36,11 @@ impl LoadEliminationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftLoadElimination".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftLoadElimination".as_ptr(), __size_: 25 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftLoadElimination".as_ptr(),
+            __size_: 25,
+            _of: std::marker::PhantomData,
+        }
     }
 }

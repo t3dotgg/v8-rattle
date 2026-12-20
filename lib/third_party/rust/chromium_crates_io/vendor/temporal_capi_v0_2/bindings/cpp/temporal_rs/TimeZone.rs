@@ -5,13 +5,14 @@ use crate::imports::{
     temporal_rs_TimeZone_try_from_offset_str, temporal_rs_TimeZone_try_from_str_with_provider,
     temporal_rs_TimeZone_utc_with_provider, temporal_rs_TimeZone_zero,
 };
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Provider::Provider;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::{capi_TemporalError,
 temporal_rs_TemporalError};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatStringView,
-Err__TemporalError, Ok__TimeZone, Ok__string, WriteFromString, result_TimeZone_TemporalError, result_string_TemporalError};
+Err_, Ok_, WriteFromString, result_TimeZone_TemporalError, result_string_TemporalError};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -100,47 +101,60 @@ impl temporal_rs_TimeZone_utc_with_provider_result {
 impl temporal_rs_TimeZone {
     #[inline]
     pub unsafe fn try_from_identifier_str_with_provider(
-        ident: string_view,
+        ident: basic_string_view<i8, char_traits_i8>,
         p: *const Provider,
     ) -> result_TimeZone_TemporalError {
         let mut result = temporal_rs_TimeZone_try_from_identifier_str_with_provider(
-            DiplomatStringView { data: ident.__Cr_data_const_6cc5d(), len: ident.__Cr_size_const_ed89c() },
+            DiplomatStringView { data: ident.data(), len: ident.size() },
             Provider::AsFFI(p),
         );
         if result.is_ok {
-            result_TimeZone_TemporalError::new(&mut Ok__TimeZone::new(&mut Self::FromFFI(*result.ok())))
+            result_TimeZone_TemporalError::new_Ok__TimeZone_ref(&mut Ok_::<Self>::new_TimeZone_ref(&mut Self::FromFFI(
+                *result.ok(),
+            )))
         } else {
-            result_TimeZone_TemporalError::new_Err__TemporalError_ref(&mut Err__TemporalError::new(
+            result_TimeZone_TemporalError::diplomat_new_Err__TemporalError_ref_48ed9(&mut Err_::<
+                temporal_rs_TemporalError,
+            >::new(
                 &mut temporal_rs_TemporalError::FromFFI(result.err),
             ))
         }
     }
 
     #[inline]
-    pub unsafe fn try_from_offset_str(ident: string_view) -> result_TimeZone_TemporalError {
-        let mut result = temporal_rs_TimeZone_try_from_offset_str(DiplomatStringView {
-            data: ident.__Cr_data_const_6cc5d(),
-            len: ident.__Cr_size_const_ed89c(),
-        });
+    pub unsafe fn try_from_offset_str(ident: basic_string_view<i8, char_traits_i8>) -> result_TimeZone_TemporalError {
+        let mut result =
+            temporal_rs_TimeZone_try_from_offset_str(DiplomatStringView { data: ident.data(), len: ident.size() });
         if result.is_ok {
-            result_TimeZone_TemporalError::new(&mut Ok__TimeZone::new(&mut Self::FromFFI(*result.ok())))
+            result_TimeZone_TemporalError::new_Ok__TimeZone_ref(&mut Ok_::<Self>::new_TimeZone_ref(&mut Self::FromFFI(
+                *result.ok(),
+            )))
         } else {
-            result_TimeZone_TemporalError::new_Err__TemporalError_ref(&mut Err__TemporalError::new(
+            result_TimeZone_TemporalError::diplomat_new_Err__TemporalError_ref_48ed9(&mut Err_::<
+                temporal_rs_TemporalError,
+            >::new(
                 &mut temporal_rs_TemporalError::FromFFI(result.err),
             ))
         }
     }
 
     #[inline]
-    pub unsafe fn try_from_str_with_provider(ident: string_view, p: *const Provider) -> result_TimeZone_TemporalError {
+    pub unsafe fn try_from_str_with_provider(
+        ident: basic_string_view<i8, char_traits_i8>,
+        p: *const Provider,
+    ) -> result_TimeZone_TemporalError {
         let mut result = temporal_rs_TimeZone_try_from_str_with_provider(
-            DiplomatStringView { data: ident.__Cr_data_const_6cc5d(), len: ident.__Cr_size_const_ed89c() },
+            DiplomatStringView { data: ident.data(), len: ident.size() },
             Provider::AsFFI(p),
         );
         if result.is_ok {
-            result_TimeZone_TemporalError::new(&mut Ok__TimeZone::new(&mut Self::FromFFI(*result.ok())))
+            result_TimeZone_TemporalError::new_Ok__TimeZone_ref(&mut Ok_::<Self>::new_TimeZone_ref(&mut Self::FromFFI(
+                *result.ok(),
+            )))
         } else {
-            result_TimeZone_TemporalError::new_Err__TemporalError_ref(&mut Err__TemporalError::new(
+            result_TimeZone_TemporalError::diplomat_new_Err__TemporalError_ref_48ed9(&mut Err_::<
+                temporal_rs_TemporalError,
+            >::new(
                 &mut temporal_rs_TemporalError::FromFFI(result.err),
             ))
         }
@@ -159,12 +173,14 @@ impl temporal_rs_TimeZone {
         let result =
             temporal_rs_TimeZone_identifier_with_provider(Self::AsFFI(this), Provider::AsFFI(p), &raw mut write);
         {
-            rt::temp!(t_1, Ok__string);
+            rt::temp!(t_1, Ok_<string>);
             if result.is_ok {
-                Ok__string::ctor(t_1.p(), output);
+                Ok_::<string>::ctor(t_1.p(), output);
                 result_string_TemporalError::ctor(ret, t_1.live());
             } else {
-                *ret = result_string_TemporalError::new(&mut Err__TemporalError::new(
+                *ret = result_string_TemporalError::diplomat_new_Err__TemporalError_ref_b56be(&mut Err_::<
+                    temporal_rs_TemporalError,
+                >::new(
                     &mut temporal_rs_TemporalError::FromFFI(result.err),
                 ));
             }
@@ -175,9 +191,13 @@ impl temporal_rs_TimeZone {
     pub unsafe fn utc_with_provider(p: *const Provider) -> result_TimeZone_TemporalError {
         let mut result = temporal_rs_TimeZone_utc_with_provider(Provider::AsFFI(p));
         if result.is_ok {
-            result_TimeZone_TemporalError::new(&mut Ok__TimeZone::new(&mut Self::FromFFI(*result.ok())))
+            result_TimeZone_TemporalError::new_Ok__TimeZone_ref(&mut Ok_::<Self>::new_TimeZone_ref(&mut Self::FromFFI(
+                *result.ok(),
+            )))
         } else {
-            result_TimeZone_TemporalError::new_Err__TemporalError_ref(&mut Err__TemporalError::new(
+            result_TimeZone_TemporalError::diplomat_new_Err__TemporalError_ref_48ed9(&mut Err_::<
+                temporal_rs_TemporalError,
+            >::new(
                 &mut temporal_rs_TemporalError::FromFFI(result.err),
             ))
         }

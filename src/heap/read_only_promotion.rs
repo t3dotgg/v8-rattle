@@ -5,35 +5,35 @@
 // From src/heap/read-only-promotion.cc, src/heap/read-only-promotion.h
 
 use crate::builtin_definitions::builtin;
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::cout;
 use crate::include::cppgc::common::embedder_stack_state;
-use crate::include::v8_internal::{ExternalPointerTag, kNullTrustedPointerHandle};
+use crate::include::v8_internal::{ExternalPointerTag, TagRange, kNullTrustedPointerHandle};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__hash_table::{
+    __Cr_op_eq_T_T_6fbb5, __Cr_op_ne_T_T_abc4b, __hash_const_iterator, __hash_const_iterator_d0c6, __hash_iterator,
+    __hash_node_0ddd, __hash_node_6bfd,
+};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::src::base::enum_set::EnumSet_SkipRoot;
-use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
-use crate::src::base::strong_alias::{ClearFreedMemoryMode, JSDispatchHandle, SafeHeapObjectSize, SharedFlag};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_610_04e97, __Cr_get_T_610_76855};
+use crate::lib::__vector::vector::vector_Tagged_HeapObject;
+use crate::lib::unordered_map::{
+    __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __hash_map_const_iterator, __hash_map_iterator, unordered_map_b4e5,
+    unordered_map_u32_u32, unordered_map_usize_CallReaction,
+};
+use crate::lib::unordered_set::unordered_set_21b2;
+use crate::opaque::{ClearFreedMemoryModeTag, HeapObjectSizeTag, JSDispatchHandleAliasTag, SharedFlagTag};
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal, base_CmpNEImpl_T_T_425_301d5};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::external_reference_encoder::ExternalReferenceEncoder;
 use crate::src::codegen::reloc_info::RelocInfo;
-use crate::src::common::assert_scope::{DisallowGarbageCollection, DisallowJavascriptExecution};
+use crate::src::common::assert_scope::{DisallowJavascriptExecution, internal_PerThreadAssertScopeEmpty_a2f5d};
 use crate::src::common::globals::{PtrComprCageBase, TrustedPointerMode, kAcquireLoad, kTaggedAligned};
-use crate::src::copies::base::logging::CmpNEImpl_Builtin_Builtin;
-use crate::src::copies::include::v8_internal::TrustedPointerTagRange;
-use crate::src::copies::lib::__hash_table::{
-    __hash_const_iterator_d0c6, op_eq___hash_const_iterator_d0c6_ref, op_ne___hash_const_iterator_d0c6_ref,
-};
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_Tagged_HeapObject_ptr;
-use crate::src::copies::lib::__optional::optional::{optional_AllocationType, optional_Tagged_HeapObject};
-use crate::src::copies::lib::__utility::pair::{get_0_const_u32_u32, get_0_f34b, get_1_5873, get_1_6482};
-use crate::src::copies::lib::__vector::vector::vector_Tagged_HeapObject;
-use crate::src::copies::lib::unordered_map::{
-    __hash_map_const_iterator_88bd, __hash_map_iterator_95a2, op_eq___hash_map_const_iterator_88bd_ref,
-    op_eq___hash_map_iterator_9483_ref, op_eq___hash_map_iterator_95a2_ref, unordered_map_b4e5, unordered_map_u32_u32,
-    unordered_map_usize_u32,
-};
-use crate::src::copies::lib::unordered_set::unordered_set_21b2;
+use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::heap::{
@@ -43,18 +43,15 @@ use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::heap::read_only_spaces::ReadOnlySpace;
 use crate::src::heap::safepoint::SafepointScope;
 use crate::src::heap::visit_object::VisitObject;
+use crate::src::objects::api_callbacks::{AccessCheckInfo, AccessorInfo, InterceptorInfo};
 use crate::src::objects::casting::{
-    Cast_11b0, Cast_26ba, Cast_AccessCheckInfo_b8ae, Cast_AccessorInfo_HeapObject_Tagged,
-    Cast_ArrayList_HeapObject_Tagged, Cast_CodeWrapper_HeapObject_Tagged, Cast_HeapObject_Object_Tagged,
-    Cast_InterceptorInfo_77c6, Cast_JSExternalObject_d129, Cast_ScopeInfo_HeapObject_Tagged,
-    Cast_Symbol_HeapObject_Tagged, Cast_d483, Cast_ee0f, Is_Code_ExposedTrustedObject,
-    TrustedCast_Code_ExposedTrustedObject_Tagged, TrustedCast_Code_HeapObject_Tagged, TrustedCast_cd9e,
-    TryCast_TemplateInfo_HeapObject_Tagged,
+    Cast_HeapObject_Object_Tagged, TrustedCast_Tagged_HeapObject, TryCast_TemplateInfo_HeapObject_Tagged,
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Is_T_202_6239f,
+    internal_TrustedCast_T_SourceLocation_390_8b37f,
 };
 use crate::src::objects::code::{Code, CodeWrapper};
-use crate::src::objects::compressed_slots::{
-    CompressedMaybeObjectSlot, CompressedObjectSlot, InstructionStreamSlot, OffHeapObjectSlot,
-};
+use crate::src::objects::compressed_slots::{CompressedMaybeObjectSlot, CompressedObjectSlot, OffHeapCompressedObjectSlot};
+use crate::src::objects::fixed_array::ArrayList;
 use crate::src::objects::heap_object::{HeapObject, IsCode_Tagged_HeapObject, IsExposedTrustedObject};
 use crate::src::objects::instance_type::{
     IsAccessCheckInfo_InstanceType, IsAccessorInfo_InstanceType, IsArrayList_InstanceType, IsCodeWrapper_InstanceType,
@@ -62,21 +59,22 @@ use crate::src::objects::instance_type::{
     IsInterceptorInfo_InstanceType, IsJSExternalObject_InstanceType, IsObjectTemplateInfo_InstanceType,
     IsScopeInfo_InstanceType, IsSharedFunctionInfo_InstanceType, IsSymbol_InstanceType,
 };
+use crate::src::objects::js_objects::JSExternalObject;
 use crate::src::objects::map::Map;
+use crate::src::objects::name::Symbol;
 use crate::src::objects::object_predicates::IsHeapObject;
 use crate::src::objects::objects::op_shl_InstanceType;
+use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::{
     ExternalPointerSlot, FullObjectSlot, SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_FullObjectSlot_usize_8,
-    SlotBase_OffHeapObjectSlot_u32_4, TrustedPointerSlot,
+    SlotBase_OffHeapObjectSlot_u32_4, TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::tagged::{
-    MakeWeak_HeapObject, Tagged_AccessCheckInfo, Tagged_AccessorInfo, Tagged_ArrayList, Tagged_Code,
-    Tagged_CodeWrapper, Tagged_ExposedTrustedObject, Tagged_FunctionTemplateInfo, Tagged_FunctionTemplateRareData,
-    Tagged_HeapObject, Tagged_InterceptorInfo, Tagged_JSExternalObject, Tagged_MaybeObject, Tagged_Object,
-    Tagged_ObjectTemplateInfo, Tagged_ScopeInfo, Tagged_SharedFunctionInfo, Tagged_Symbol, Tagged_TemplateInfo,
+    MakeWeak_HeapObject, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49,
 };
-use crate::src::objects::templates::TemplateInfo;
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::templates::{FunctionTemplateInfo, FunctionTemplateRareData, ObjectTemplateInfo, TemplateInfo};
 use crate::src::objects::trusted_object::ExposedTrustedObject;
 use crate::src::objects::visitors::{ObjectVisitor, Root, RootVisitor, RootVisitor_vtable};
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -89,11 +87,11 @@ use crate::src::utils::ostreams::{AsHex, op_shl};
 use rt::offset_of;
 
 pub unsafe fn Contains_unordered_set_21b2_ref(s: *const unordered_set_21b2, o: Tagged_HeapObject) -> bool {
-    unordered_set_21b2::count(s, &raw const o) != 0
+    unordered_set_21b2::count_Tagged_HeapObject_ref(s, &raw const o) != 0
 }
 
 pub unsafe fn Contains(s: *const unordered_map_b4e5, o: Tagged_HeapObject) -> bool {
-    unordered_map_b4e5::count(s, &raw const o) != 0
+    unordered_map_b4e5::count_Tagged_HeapObject_ref(s, &raw const o) != 0
 }
 
 pub type PromoRecommendation = i32;
@@ -121,16 +119,16 @@ impl rt::Destroy for Committee {
 impl Committee {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_set_21b2::dtor(&raw mut (*this).promo_deferred_);
-        unordered_set_21b2::dtor(&raw mut (*this).promo_rejected_);
-        unordered_set_21b2::dtor(&raw mut (*this).promo_accepted_);
+        unordered_set_21b2::__Cr_dtor_eee2f(&raw mut (*this).promo_deferred_);
+        unordered_set_21b2::__Cr_dtor_eee2f(&raw mut (*this).promo_rejected_);
+        unordered_set_21b2::__Cr_dtor_eee2f(&raw mut (*this).promo_accepted_);
     }
 
     #[inline]
     pub unsafe fn DeterminePromotees_Isolate_ptr(
         ret: *mut vector_Tagged_HeapObject,
         isolate: *mut Isolate,
-        no_gc: DisallowGarbageCollection,
+        no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
         safepoint_scope: *const SafepointScope,
     ) {
         {
@@ -191,7 +189,7 @@ impl Committee {
                 let _visited = rt::guard(&raw mut visited);
                 if !Self::EvaluateSubgraph(
                     this,
-                    optional_Tagged_HeapObject::new(nullopt),
+                    __Cr_optional_15d95::<Tagged_HeapObject>::__Cr_new_nullopt_t_7c9c5(nullopt),
                     o,
                     &raw mut accepted_subgraph,
                     &raw mut visited,
@@ -207,14 +205,14 @@ impl Committee {
                 }
                 unordered_set_21b2::insert_7f04(
                     &raw mut (*this).promo_accepted_,
-                    unordered_set_21b2::begin(&raw mut accepted_subgraph),
-                    unordered_set_21b2::end(&raw mut accepted_subgraph),
+                    unordered_set_21b2::__Cr_begin_aca29(&raw mut accepted_subgraph),
+                    unordered_set_21b2::__Cr_end_58833(&raw mut accepted_subgraph),
                 );
-                vector_Tagged_HeapObject::insert_7f28(
+                vector_Tagged_HeapObject::__Cr_insert_T_T_T_539_c4e87(
                     &raw mut promo_accepted_list,
-                    __wrap_iter_const_Tagged_HeapObject_ptr::new_Tagged_HeapObject_ptr_0(
-                        vector_Tagged_HeapObject::end(&raw mut promo_accepted_list),
-                    ),
+                    __wrap_iter::<*const Tagged_HeapObject>::new_T_56(vector_Tagged_HeapObject::end(
+                        &raw mut promo_accepted_list,
+                    )),
                     vector_Tagged_HeapObject::begin(&raw mut accepted_subgraph_list),
                     vector_Tagged_HeapObject::end(&raw mut accepted_subgraph_list),
                 );
@@ -222,9 +220,9 @@ impl Committee {
             o = HeapObjectIterator::Next(it);
         }
         if (*v8_flags.p()).trace_read_only_promotion.to_bool() {
-            let mut begin_1 = unordered_set_21b2::begin(&raw mut (*this).promo_deferred_);
-            let end_1 = unordered_set_21b2::end(&raw mut (*this).promo_deferred_);
-            while op_ne___hash_const_iterator_d0c6_ref(begin_1, end_1) {
+            let mut begin_1 = unordered_set_21b2::__Cr_begin_aca29(&raw mut (*this).promo_deferred_);
+            let end_1 = unordered_set_21b2::__Cr_end_58833(&raw mut (*this).promo_deferred_);
+            while __Cr_op_ne_T_T_abc4b::<Tagged_HeapObject, Tagged_HeapObject>(begin_1, end_1) {
                 let mut o = *begin_1.op_deref();
                 Self::LogRejectedPromotionForNoMatchingHost(this, o);
                 __hash_const_iterator_d0c6::op_inc(&raw mut begin_1);
@@ -237,7 +235,10 @@ impl Committee {
         let _seen_promotees = rt::guard(&raw mut seen_promotees);
         *ret = vector_Tagged_HeapObject::new();
         let _promotees = rt::guard(ret);
-        vector_Tagged_HeapObject::reserve(ret, vector_Tagged_HeapObject::size(&raw const promo_accepted_list));
+        vector_Tagged_HeapObject::__Cr_reserve_usize_4df19(
+            ret,
+            vector_Tagged_HeapObject::size(&raw const promo_accepted_list),
+        );
         for o in rt::values(
             vector_Tagged_HeapObject::begin(&raw mut promo_accepted_list).__i_,
             vector_Tagged_HeapObject::end(&raw mut promo_accepted_list).__i_,
@@ -245,15 +246,15 @@ impl Committee {
             if Contains_unordered_set_21b2_ref(&raw const seen_promotees, o) {
                 continue;
             }
-            unordered_set_21b2::insert(&raw mut seen_promotees, &raw const o);
-            vector_Tagged_HeapObject::push_back(ret, &raw const o);
+            unordered_set_21b2::__Cr_insert_Tagged_HeapObject_ref_ae648(&raw mut seen_promotees, &raw const o);
+            vector_Tagged_HeapObject::__Cr_push_back_T_7444b(ret, o);
         }
         let _cmp = CmpEQImpl_usize_usize(
             vector_Tagged_HeapObject::size(ret),
-            unordered_set_21b2::size(&raw const (*this).promo_accepted_),
+            unordered_set_21b2::__Cr_size_const_25261(&raw const (*this).promo_accepted_),
         );
         rt::check!(_cmp, V8_Fatal, c"promotees.size() == promo_accepted_.size()");
-        _promotees.forget();
+        core::mem::forget(_promotees);
     }
 
     // Returns `false` if the subgraph rooted at `o` is rejected.
@@ -262,7 +263,7 @@ impl Committee {
     #[inline]
     pub unsafe fn EvaluateSubgraph(
         this: *mut Self,
-        maybe_host: optional_Tagged_HeapObject,
+        maybe_host: __Cr_optional_15d95<Tagged_HeapObject>,
         o: Tagged_HeapObject,
         accepted_subgraph: *mut unordered_set_21b2,
         visited: *mut unordered_set_21b2,
@@ -280,27 +281,33 @@ impl Committee {
         if Contains_unordered_set_21b2_ref(visited, o) {
             return true;
         }
-        unordered_set_21b2::insert(visited, &raw const o);
+        unordered_set_21b2::__Cr_insert_Tagged_HeapObject_ref_ae648(visited, &raw const o);
         let recommendation = Self::GetPromoRecommendation(this, (*this).isolate_, o);
         match recommendation {
             promo_recommendation::kPromote => {}
             promo_recommendation::kReject => {
-                let parts = unordered_set_21b2::insert(&raw mut (*this).promo_rejected_, &raw const o);
-                let inserted: *const bool = get_1_6482(&raw const parts);
+                let parts = unordered_set_21b2::__Cr_insert_Tagged_HeapObject_ref_ae648(
+                    &raw mut (*this).promo_rejected_,
+                    &raw const o,
+                );
+                let inserted = __Cr_get_T_604_94f2d::<__hash_const_iterator_d0c6, bool>(&raw const parts);
                 if (*v8_flags.p()).trace_read_only_promotion.to_bool() && *inserted {
                     Self::LogRejectedPromotionForFailedPredicate(o);
                 }
                 return false;
             }
             promo_recommendation::kMatchHost => {
-                if !maybe_host.base.base.base.base.base.has_value() {
-                    unordered_set_21b2::insert(&raw mut (*this).promo_deferred_, &raw const o);
-                    unordered_set_21b2::erase(visited, &raw const o);
+                if !maybe_host.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                    unordered_set_21b2::__Cr_insert_Tagged_HeapObject_ref_ae648(
+                        &raw mut (*this).promo_deferred_,
+                        &raw const o,
+                    );
+                    unordered_set_21b2::erase_Tagged_HeapObject_ref(visited, &raw const o);
                     return false;
                 }
                 // This object is referenced by another promotion candidate, so
                 // let this one be promoted too.
-                unordered_set_21b2::erase(&raw mut (*this).promo_deferred_, &raw const o);
+                unordered_set_21b2::erase_Tagged_HeapObject_ref(&raw mut (*this).promo_deferred_, &raw const o);
             }
             _ => {}
         }
@@ -308,8 +315,11 @@ impl Committee {
         let mut v = Committee_CandidateVisitor::new(this, accepted_subgraph, visited, promotees, maybe_host);
         VisitObject((*this).isolate_, o, &raw mut v as *mut ObjectVisitor);
         if !Committee_CandidateVisitor::all_slots_are_promo_candidates(&raw const v) {
-            let parts_2 = unordered_set_21b2::insert(&raw mut (*this).promo_rejected_, &raw const o);
-            let inserted: *const bool = get_1_6482(&raw const parts_2);
+            let parts_2 = unordered_set_21b2::__Cr_insert_Tagged_HeapObject_ref_ae648(
+                &raw mut (*this).promo_rejected_,
+                &raw const o,
+            );
+            let inserted = __Cr_get_T_604_94f2d::<__hash_const_iterator_d0c6, bool>(&raw const parts_2);
             if (*v8_flags.p()).trace_read_only_promotion.to_bool() && *inserted {
                 Self::LogRejectedPromotionForInvalidSubgraph(
                     this,
@@ -317,14 +327,14 @@ impl Committee {
                     Committee_CandidateVisitor::first_rejected_slot_offset(&raw const v),
                 );
             }
-            let mut info = Tagged_TemplateInfo::new();
+            let mut info = internal_Tagged_c3d49::<TemplateInfo, Tagged_HeapObject>::new();
             if TryCast_TemplateInfo_HeapObject_Tagged(o, &raw mut info) {
                 rt::check!(!TemplateInfo::should_promote_to_read_only(info.op_arrow()), V8_Fatal, c"v8::Template was asked to be promoted to read only space but it wasn't possible. Use --trace-read-only-promotion for debugging.");
             }
             return false;
         }
-        unordered_set_21b2::insert(accepted_subgraph, &raw const o);
-        vector_Tagged_HeapObject::push_back(promotees, &raw const o);
+        unordered_set_21b2::__Cr_insert_Tagged_HeapObject_ref_ae648(accepted_subgraph, &raw const o);
+        vector_Tagged_HeapObject::__Cr_push_back_T_7444b(promotees, o);
         true
     }
 
@@ -339,79 +349,112 @@ impl Committee {
             Self::GetPromoRecommendationAccessCheckInfo(
                 committee,
                 isolate,
-                Cast_AccessCheckInfo_b8ae(o, SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<AccessCheckInfo>(
+                    o,
+                    SourceLocation::CurrentIfDebug(),
+                ),
             )
         } else if IsAccessorInfo_InstanceType(itype) {
             Self::GetPromoRecommendationAccessorInfo(
                 committee,
                 isolate,
-                Cast_AccessorInfo_HeapObject_Tagged(o, SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<AccessorInfo>(
+                    o,
+                    SourceLocation::CurrentIfDebug(),
+                ),
             )
         } else if IsArrayList_InstanceType(itype) {
             Self::GetPromoRecommendationArrayList(
                 committee,
                 isolate,
-                Cast_ArrayList_HeapObject_Tagged(o, SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ArrayList>(
+                    o,
+                    SourceLocation::CurrentIfDebug(),
+                ),
             )
         } else if IsCode_InstanceType(itype) {
             Self::GetPromoRecommendationCode(
                 committee,
                 isolate,
-                TrustedCast_Code_HeapObject_Tagged(o, SourceLocation::CurrentIfDebug()),
+                TrustedCast_Tagged_HeapObject::<Code>(o, SourceLocation::CurrentIfDebug()),
             )
         } else if IsCodeWrapper_InstanceType(itype) {
             Self::GetPromoRecommendationCodeWrapper(
                 committee,
                 isolate,
-                Cast_CodeWrapper_HeapObject_Tagged(o, SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<CodeWrapper>(
+                    o,
+                    SourceLocation::CurrentIfDebug(),
+                ),
             )
         } else if IsJSExternalObject_InstanceType(itype) {
             Self::GetPromoRecommendationJSExternalObject(
                 committee,
                 isolate,
-                Cast_JSExternalObject_d129(o, SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSExternalObject>(
+                    o,
+                    SourceLocation::CurrentIfDebug(),
+                ),
             )
         } else if IsObjectTemplateInfo_InstanceType(itype) {
             Self::GetPromoRecommendationObjectTemplateInfo(
                 committee,
                 isolate,
-                Cast_ee0f(o, SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ObjectTemplateInfo>(
+                    o,
+                    SourceLocation::CurrentIfDebug(),
+                ),
             )
         } else if IsFunctionTemplateInfo_InstanceType(itype) {
             Self::GetPromoRecommendationFunctionTemplateInfo(
                 committee,
                 isolate,
-                Cast_26ba(o, SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FunctionTemplateInfo>(
+                    o,
+                    SourceLocation::CurrentIfDebug(),
+                ),
             )
         } else if IsFunctionTemplateRareData_InstanceType(itype) {
             Self::GetPromoRecommendationFunctionTemplateRareData(
                 committee,
                 isolate,
-                Cast_11b0(o, SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FunctionTemplateRareData>(
+                    o,
+                    SourceLocation::CurrentIfDebug(),
+                ),
             )
         } else if IsInterceptorInfo_InstanceType(itype) {
             Self::GetPromoRecommendationInterceptorInfo(
                 committee,
                 isolate,
-                Cast_InterceptorInfo_77c6(o, SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<InterceptorInfo>(
+                    o,
+                    SourceLocation::CurrentIfDebug(),
+                ),
             )
         } else if IsScopeInfo_InstanceType(itype) {
             Self::GetPromoRecommendationScopeInfo(
                 committee,
                 isolate,
-                Cast_ScopeInfo_HeapObject_Tagged(o, SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ScopeInfo>(
+                    o,
+                    SourceLocation::CurrentIfDebug(),
+                ),
             )
         } else if IsSharedFunctionInfo_InstanceType(itype) {
             Self::GetPromoRecommendationSharedFunctionInfo(
                 committee,
                 isolate,
-                Cast_d483(o, SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
+                    o,
+                    SourceLocation::CurrentIfDebug(),
+                ),
             )
         } else if IsSymbol_InstanceType(itype) {
             Self::GetPromoRecommendationSymbol(
                 committee,
                 isolate,
-                Cast_Symbol_HeapObject_Tagged(o, SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Symbol>(o, SourceLocation::CurrentIfDebug()),
             )
         } else {
             promo_recommendation::kReject
@@ -422,7 +465,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationAccessCheckInfo(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: Tagged_AccessCheckInfo,
+        o: internal_Tagged_c3d49<AccessCheckInfo, Tagged_HeapObject>,
     ) -> PromoRecommendation {
         promo_recommendation::kPromote
     }
@@ -431,7 +474,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationAccessorInfo(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: Tagged_AccessorInfo,
+        o: internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject>,
     ) -> PromoRecommendation {
         promo_recommendation::kPromote
     }
@@ -440,7 +483,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationArrayList(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: Tagged_ArrayList,
+        o: internal_Tagged_c3d49<ArrayList, Tagged_HeapObject>,
     ) -> PromoRecommendation {
         promo_recommendation::kMatchHost
     }
@@ -449,7 +492,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationJSExternalObject(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: Tagged_JSExternalObject,
+        o: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
     ) -> PromoRecommendation {
         promo_recommendation::kMatchHost
     }
@@ -458,11 +501,11 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationFunctionTemplateInfo(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: Tagged_FunctionTemplateInfo,
+        o: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
     ) -> PromoRecommendation {
         // This flag is set by the embedder explicitly by calling
         // v8::FunctionTemplate::SealAndPrepareForPromotionToReadOnly(..).
-        if TemplateInfo::should_promote_to_read_only(&raw const (*o.op_arrow()).base.base) {
+        if TemplateInfo::should_promote_to_read_only(o.op_arrow() as *const TemplateInfo) {
             promo_recommendation::kPromote
         } else {
             promo_recommendation::kReject
@@ -473,7 +516,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationFunctionTemplateRareData(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: Tagged_FunctionTemplateRareData,
+        o: internal_Tagged_c3d49<FunctionTemplateRareData, Tagged_HeapObject>,
     ) -> PromoRecommendation {
         promo_recommendation::kPromote
     }
@@ -482,7 +525,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationCode(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: Tagged_Code,
+        o: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
     ) -> PromoRecommendation {
         if Builtins::kCodeObjectsAreInROSpace && Code::is_builtin(o.op_arrow()) {
             promo_recommendation::kPromote
@@ -495,7 +538,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationCodeWrapper(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: Tagged_CodeWrapper,
+        o: internal_Tagged_c3d49<CodeWrapper, Tagged_HeapObject>,
     ) -> PromoRecommendation {
         Self::GetPromoRecommendationCode(
             committee,
@@ -508,7 +551,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationInterceptorInfo(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: Tagged_InterceptorInfo,
+        o: internal_Tagged_c3d49<InterceptorInfo, Tagged_HeapObject>,
     ) -> PromoRecommendation {
         promo_recommendation::kPromote
     }
@@ -517,11 +560,11 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationObjectTemplateInfo(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: Tagged_ObjectTemplateInfo,
+        o: internal_Tagged_c3d49<ObjectTemplateInfo, Tagged_HeapObject>,
     ) -> PromoRecommendation {
         // This flag is set by the embedder explicitly by calling
         // v8::ObjectTemplate::SealAndPrepareForPromotionToReadOnly(..).
-        if TemplateInfo::should_promote_to_read_only(&raw const (*o.op_arrow()).base.base) {
+        if TemplateInfo::should_promote_to_read_only(o.op_arrow() as *const TemplateInfo) {
             promo_recommendation::kPromote
         } else {
             promo_recommendation::kReject
@@ -532,7 +575,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationScopeInfo(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: Tagged_ScopeInfo,
+        o: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
     ) -> PromoRecommendation {
         promo_recommendation::kPromote
     }
@@ -541,7 +584,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationSharedFunctionInfo(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: Tagged_SharedFunctionInfo,
+        o: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) -> PromoRecommendation {
         // Only internal SFIs are guaranteed to remain immutable.
         if SharedFunctionInfo::has_script(o.op_arrow(), kAcquireLoad) {
@@ -558,7 +601,7 @@ impl Committee {
         if SharedFunctionInfo::HasBuiltinId(o.op_arrow())
             && SharedFunctionInfo::builtin_id(o.op_arrow()) != builtin::Illegal
         {
-            let _cmp = CmpNEImpl_Builtin_Builtin(SharedFunctionInfo::builtin_id(o.op_arrow()), builtin::CompileLazy);
+            let _cmp = base_CmpNEImpl_T_T_425_301d5(SharedFunctionInfo::builtin_id(o.op_arrow()), builtin::CompileLazy);
             rt::check!(_cmp, V8_Fatal, c"o->builtin_id() != Builtin::kCompileLazy");
             return promo_recommendation::kPromote;
         }
@@ -573,7 +616,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationSymbol(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: Tagged_Symbol,
+        o: internal_Tagged_c3d49<Symbol, Tagged_HeapObject>,
     ) -> PromoRecommendation {
         promo_recommendation::kPromote
     }
@@ -589,7 +632,7 @@ pub struct Committee_CandidateVisitor {
     pub accepted_subgraph_: *mut unordered_set_21b2,
     pub visited_: *mut unordered_set_21b2,
     pub promotees_: *mut vector_Tagged_HeapObject,
-    pub maybe_host_: optional_Tagged_HeapObject,
+    pub maybe_host_: __Cr_optional_15d95<Tagged_HeapObject>,
     pub first_rejected_slot_offset_: i32,
 }
 
@@ -746,7 +789,7 @@ impl Committee_CandidateVisitor {
         accepted_subgraph: *mut unordered_set_21b2,
         visited: *mut unordered_set_21b2,
         promotees: *mut vector_Tagged_HeapObject,
-        maybe_host: optional_Tagged_HeapObject,
+        maybe_host: __Cr_optional_15d95<Tagged_HeapObject>,
     ) -> Self {
         let mut this = Self {
             base: ObjectVisitor::new(),
@@ -782,15 +825,20 @@ impl Committee_CandidateVisitor {
         let mut slot = start;
         while slot.base.op_lt(end.base) {
             'next: {
-                let maybe_object: Tagged_MaybeObject =
+                let maybe_object =
                     slot.load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr((*(*this).committee_).isolate_));
                 let mut heap_object = Tagged_HeapObject::new();
-                if !maybe_object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
+                if !maybe_object
+                    .base
+                    .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+                        &raw mut heap_object,
+                    )
+                {
                     break 'next;
                 }
                 if !Committee::EvaluateSubgraph(
                     (*this).committee_,
-                    optional_Tagged_HeapObject::new_Tagged_HeapObject_ref_0(host),
+                    __Cr_optional_15d95::<Tagged_HeapObject>::__Cr_new_T_389_124fd(host),
                     heap_object,
                     (*this).accepted_subgraph_,
                     (*this).visited_,
@@ -800,7 +848,10 @@ impl Committee_CandidateVisitor {
                     return;
                 }
             }
-            SlotBase_CompressedMaybeObjectSlot_u32_4::op_post_inc(&raw mut slot.base, 0);
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot.base,
+                0,
+            );
         }
     }
 
@@ -814,18 +865,23 @@ impl Committee_CandidateVisitor {
         Self::VisitPointers_CompressedMaybeObjectSlot(
             this,
             host,
-            CompressedMaybeObjectSlot::new_CompressedObjectSlot(start.base),
-            CompressedMaybeObjectSlot::new_CompressedObjectSlot(end.base),
+            CompressedMaybeObjectSlot::new_T::<CompressedObjectSlot>(start.base),
+            CompressedMaybeObjectSlot::new_T::<CompressedObjectSlot>(end.base),
         );
     }
 
     #[inline]
-    pub unsafe fn VisitInstructionStreamPointer(this: *mut Self, host: Tagged_Code, slot: InstructionStreamSlot) {}
+    pub unsafe fn VisitInstructionStreamPointer(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
+    ) {
+    }
 
     #[inline]
     pub unsafe fn VisitMapPointer(this: *mut Self, host: Tagged_HeapObject) {
         let slot = HeapObject::RawMaybeWeakField(host.op_arrow(), offset_of!(HeapObject, map_) as i32);
-        Self::VisitPointers_CompressedMaybeObjectSlot(this, host, slot, slot.base.op_add(1));
+        Self::VisitPointers_CompressedMaybeObjectSlot(this, host, slot, slot.base.internal_op_add_u32_const_28566(1));
     }
 
     #[inline]
@@ -838,7 +894,7 @@ impl Committee_CandidateVisitor {
         if !Self::all_slots_are_promo_candidates(this) {
             return;
         }
-        let handle: u32 = slot.Relaxed_LoadHandle();
+        let handle = slot.Relaxed_LoadHandle();
         if handle == kNullTrustedPointerHandle {
             return;
         }
@@ -852,7 +908,7 @@ impl Committee_CandidateVisitor {
             Cast_HeapObject_Object_Tagged(Tagged_Object::new_usize(obj_addr), SourceLocation::CurrentIfDebug());
         if !Committee::EvaluateSubgraph(
             (*this).committee_,
-            optional_Tagged_HeapObject::new_Tagged_HeapObject_ref_0(host),
+            __Cr_optional_15d95::<Tagged_HeapObject>::__Cr_new_T_389_124fd(host),
             heap_object,
             (*this).accepted_subgraph_,
             (*this).visited_,
@@ -867,9 +923,9 @@ impl Committee {
     #[inline]
     pub unsafe fn LogAcceptedPromotionSet(os: *const unordered_set_21b2) {
         op_shl_char_traits_i8_i8_ptr(cout.p(), c"ro-promotion: accepted set {".as_ptr());
-        let mut begin_1 = unordered_set_21b2::begin_const(os);
-        let end_1 = unordered_set_21b2::end_const(os);
-        while op_ne___hash_const_iterator_d0c6_ref(begin_1, end_1) {
+        let mut begin_1 = unordered_set_21b2::__Cr_begin_const_3158d(os);
+        let end_1 = unordered_set_21b2::__Cr_end_const_f7e45(os);
+        while __Cr_op_ne_T_T_abc4b::<Tagged_HeapObject, Tagged_HeapObject>(begin_1, end_1) {
             let o = *begin_1.op_deref();
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_void_ptr(cout.p(), o.base.ptr() as *mut rt::c_void),
@@ -958,10 +1014,14 @@ impl Committee {
             c" ".as_ptr(),
         );
         let slot = HeapObject::RawMaybeWeakField(o.op_arrow(), first_rejected_slot_offset);
-        let maybe_object: Tagged_MaybeObject =
-            slot.load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr((*this).isolate_));
+        let maybe_object = slot.load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr((*this).isolate_));
         let mut heap_object = Tagged_HeapObject::new();
-        if maybe_object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
+        if maybe_object
+            .base
+            .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+                &raw mut heap_object,
+            )
+        {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_InstanceType(
@@ -1000,14 +1060,18 @@ impl ReadOnlyPromotionImpl {
             vector_Tagged_HeapObject::end_const(promotees).__i_,
         ) {
             let size = HeapObject::SafeSize(src.op_arrow());
-            let mut dst: Tagged_HeapObject = ReadOnlySpace::AllocateRaw(
+            let mut dst = ReadOnlySpace::AllocateRaw(
                 rospace,
-                *SafeHeapObjectSize::value_const(&raw const size) as i32,
+                *StrongAlias::<HeapObjectSizeTag, u32>::value_const(&raw const size) as i32,
                 kTaggedAligned,
             )
             .ToObjectChecked();
             Heap::CopyBlock(dst.address(), src.address(), size);
-            unordered_map_b4e5::emplace_cfc5(moves, &raw mut src, &raw mut dst);
+            unordered_map_b4e5::emplace_Tagged_HeapObject_ref_T_1090::<*mut Tagged_HeapObject>(
+                moves,
+                &raw mut src,
+                &raw mut dst,
+            );
             if (*v8_flags.p()).trace_read_only_promotion_verbose.to_bool() {
                 Self::LogPromotedObject(src, dst);
             }
@@ -1039,7 +1103,7 @@ impl ReadOnlyPromotionImpl {
         Heap::IterateRoots(
             heap,
             &raw mut (*v).base_RootVisitor,
-            EnumSet_SkipRoot::new(),
+            EnumSet::<i32, i32>::base_new_a428f(),
             heap_iterate_roots_mode::kMainIsolate,
         );
         // Iterate all objects on the mutable heap.
@@ -1054,18 +1118,18 @@ impl ReadOnlyPromotionImpl {
             o = HeapObjectIterator::Next(it);
         }
         // Iterate all objects we just copied into RO space.
-        let mut begin_1 = unordered_map_b4e5::begin(moves);
-        let end_1 = unordered_map_b4e5::end(moves);
-        while !op_eq___hash_map_const_iterator_88bd_ref(begin_1, end_1) {
+        let mut begin_1 = unordered_map_b4e5::begin_const(moves);
+        let end_1 = unordered_map_b4e5::end_const(moves);
+        while !__Cr_op_eq_T_T_7a4cb::<Tagged_HeapObject, Tagged_HeapObject>(begin_1, end_1) {
             let mut parts = *begin_1.op_deref();
-            let dst: *mut Tagged_HeapObject = get_1_5873(&raw mut parts);
+            let dst = __Cr_get_T_610_04e97::<Tagged_HeapObject, Tagged_HeapObject>(&raw mut parts);
             VisitObject(isolate, *dst, v as *mut ObjectVisitor);
-            __hash_map_const_iterator_88bd::op_inc(&raw mut begin_1);
+            __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_0ddd>>::op_inc(&raw mut begin_1);
         }
         ReadOnlyPromotionImpl_UpdatePointersVisitor::ZapOldCodePointerTableEntries(v);
         // Iterate all entries in the JSDispatchTable as they could contain
         // pointers to promoted Code objects.
-        let jdt: *mut JSDispatchTable = Isolate::js_dispatch_table(isolate);
+        let jdt = Isolate::js_dispatch_table(isolate);
         JSDispatchTable::internal_IterateActiveEntriesIn_Lambda_Space_ptr_Lambda_453_ec271(
             jdt,
             Heap::js_dispatch_table_space(heap),
@@ -1084,10 +1148,13 @@ pub struct ReadOnlyPromotionImpl_UpdatePointers_Lambda {
 
 impl ReadOnlyPromotionImpl_UpdatePointers_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, handle: JSDispatchHandle) {
+    pub unsafe fn call(this: *const Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) {
         let old_code = JSDispatchTable::GetCode((*this).jdt, handle);
-        let it = unordered_map_b4e5::find((*this).moves, &raw const old_code.base);
-        if op_eq___hash_map_const_iterator_88bd_ref(it, unordered_map_b4e5::end((*this).moves)) {
+        let it = unordered_map_b4e5::find_Tagged_HeapObject_ref_const((*this).moves, &raw const old_code.base);
+        if __Cr_op_eq_T_T_7a4cb::<Tagged_HeapObject, Tagged_HeapObject>(
+            it,
+            unordered_map_b4e5::end_const((*this).moves),
+        ) {
             return;
         }
         let new_code = (*it.op_arrow()).second;
@@ -1096,7 +1163,7 @@ impl ReadOnlyPromotionImpl_UpdatePointers_Lambda {
         JSDispatchTable::SetCodeNoWriteBarrier(
             (*this).jdt,
             handle,
-            TrustedCast_Code_HeapObject_Tagged(new_code, SourceLocation::CurrentIfDebug()),
+            TrustedCast_Tagged_HeapObject::<Code>(new_code, SourceLocation::CurrentIfDebug()),
             *(*this).isolate,
         );
     }
@@ -1115,20 +1182,20 @@ impl ReadOnlyPromotionImpl {
         // objects related to trusted space). The verifier won't compute liveness
         // and instead just iterates linearly over pages. Without this change the
         // verifier would fail on this now-dead object.
-        let mut begin_1 = unordered_map_b4e5::begin(moves);
-        let end_1 = unordered_map_b4e5::end(moves);
-        while !op_eq___hash_map_const_iterator_88bd_ref(begin_1, end_1) {
+        let mut begin_1 = unordered_map_b4e5::begin_const(moves);
+        let end_1 = unordered_map_b4e5::end_const(moves);
+        while !__Cr_op_eq_T_T_7a4cb::<Tagged_HeapObject, Tagged_HeapObject>(begin_1, end_1) {
             let mut parts = *begin_1.op_deref();
-            let src: *const Tagged_HeapObject = get_0_f34b(&raw mut parts);
+            let src = __Cr_get_T_610_76855::<Tagged_HeapObject, Tagged_HeapObject>(&raw mut parts);
             rt::check!(!HeapLayout::InReadOnlySpace(*src), V8_Fatal, c"!HeapLayout::InReadOnlySpace(src)");
             Heap::CreateFillerObjectAt(
                 Isolate::heap(isolate),
                 (*src).address(),
                 HeapObject::Size((*src).op_arrow()),
-                ClearFreedMemoryMode::new(false),
-                optional_AllocationType::new(),
+                StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
+                __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
             );
-            __hash_map_const_iterator_88bd::op_inc(&raw mut begin_1);
+            __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_0ddd>>::op_inc(&raw mut begin_1);
         }
     }
 }
@@ -1142,7 +1209,7 @@ pub struct ReadOnlyPromotionImpl_UpdatePointersVisitor {
     pub moves_: *const unordered_map_b4e5,
     pub promoted_objects_: unordered_set_21b2,
     pub code_pointer_moves_: unordered_map_u32_u32,
-    pub promoted_code_to_handle_: unordered_map_usize_u32,
+    pub promoted_code_to_handle_: unordered_map_usize_CallReaction,
 }
 
 #[repr(C)]
@@ -1372,9 +1439,9 @@ pub static ReadOnlyPromotionImpl_UpdatePointersVisitor_VTABLE: rt::Const<(
 impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_map_usize_u32::dtor(&raw mut (*this).promoted_code_to_handle_);
-        unordered_map_u32_u32::dtor(&raw mut (*this).code_pointer_moves_);
-        unordered_set_21b2::dtor(&raw mut (*this).promoted_objects_);
+        unordered_map_usize_CallReaction::__Cr_dtor_0fbf7(&raw mut (*this).promoted_code_to_handle_);
+        unordered_map_u32_u32::__Cr_dtor_0fbf7(&raw mut (*this).code_pointer_moves_);
+        unordered_set_21b2::__Cr_dtor_eee2f(&raw mut (*this).promoted_objects_);
         RootVisitor::dtor(&raw mut (*this).base_RootVisitor);
         ObjectVisitor::dtor(this as *mut ObjectVisitor);
     }
@@ -1391,18 +1458,20 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         (*this).moves_ = moves;
         (*this).promoted_objects_ = unordered_set_21b2::new();
         (*this).code_pointer_moves_ = unordered_map_u32_u32::new();
-        (*this).promoted_code_to_handle_ = unordered_map_usize_u32::new();
-        let range_1: *const unordered_map_b4e5 = (*this).moves_;
-        let mut begin_1 = unordered_map_b4e5::begin(range_1);
-        let end_1 = unordered_map_b4e5::end(range_1);
-        while !op_eq___hash_map_const_iterator_88bd_ref(begin_1, end_1) {
+        (*this).promoted_code_to_handle_ = unordered_map_usize_CallReaction::new();
+        let mut begin_1 = unordered_map_b4e5::begin_const((*this).moves_);
+        let end_1 = unordered_map_b4e5::end_const((*this).moves_);
+        while !__Cr_op_eq_T_T_7a4cb::<Tagged_HeapObject, Tagged_HeapObject>(begin_1, end_1) {
             let mut parts = *begin_1.op_deref();
-            let dst: *mut Tagged_HeapObject = get_1_5873(&raw mut parts);
+            let dst = __Cr_get_T_610_04e97::<Tagged_HeapObject, Tagged_HeapObject>(&raw mut parts);
             unordered_set_21b2::emplace_Tagged_HeapObject_ref(&raw mut (*this).promoted_objects_, dst);
             if IsExposedTrustedObject(*dst) {
-                Self::PromoteTrustedPointerEntryFor(this, TrustedCast_cd9e(*dst, SourceLocation::CurrentIfDebug()));
+                Self::PromoteTrustedPointerEntryFor(
+                    this,
+                    TrustedCast_Tagged_HeapObject::<ExposedTrustedObject>(*dst, SourceLocation::CurrentIfDebug()),
+                );
             }
-            __hash_map_const_iterator_88bd::op_inc(&raw mut begin_1);
+            __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_0ddd>>::op_inc(&raw mut begin_1);
         }
     }
 
@@ -1418,7 +1487,7 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         let mut slot = start;
         while slot.base.op_lt(end.base) {
             Self::ProcessSlot(this, root, slot);
-            SlotBase_FullObjectSlot_usize_8::op_post_inc(&raw mut slot.base, 0);
+            SlotBase_FullObjectSlot_usize_8::op_post_inc::<{ internal_kSlotDataSize_e5c4a }>(&raw mut slot.base, 0);
         }
     }
 
@@ -1433,7 +1502,10 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         let mut slot = start;
         while slot.base.op_lt(end.base) {
             Self::ProcessSlot_Tagged_HeapObject(this, host, slot);
-            SlotBase_CompressedMaybeObjectSlot_u32_4::op_post_inc(&raw mut slot.base, 0);
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot.base,
+                0,
+            );
         }
     }
 
@@ -1447,13 +1519,18 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         Self::VisitPointers_CompressedMaybeObjectSlot(
             this,
             host,
-            CompressedMaybeObjectSlot::new_CompressedObjectSlot(start.base),
-            CompressedMaybeObjectSlot::new_CompressedObjectSlot(end.base),
+            CompressedMaybeObjectSlot::new_T::<CompressedObjectSlot>(start.base),
+            CompressedMaybeObjectSlot::new_T::<CompressedObjectSlot>(end.base),
         );
     }
 
     #[inline]
-    pub unsafe fn VisitInstructionStreamPointer(this: *mut Self, host: Tagged_Code, slot: InstructionStreamSlot) {}
+    pub unsafe fn VisitInstructionStreamPointer(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
+    ) {
+    }
 
     #[inline]
     pub unsafe fn VisitMapPointer(this: *mut Self, host: Tagged_HeapObject) {
@@ -1466,9 +1543,9 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
 
     #[inline]
     pub unsafe fn VisitExternalPointer(this: *mut Self, host: Tagged_HeapObject, mut slot: ExternalPointerSlot) {
-        if op_eq___hash_const_iterator_d0c6_ref(
-            unordered_set_21b2::find(&raw mut (*this).promoted_objects_, &raw const host),
-            unordered_set_21b2::end(&raw mut (*this).promoted_objects_),
+        if __Cr_op_eq_T_T_6fbb5::<Tagged_HeapObject, Tagged_HeapObject>(
+            unordered_set_21b2::find_Tagged_HeapObject_ref(&raw mut (*this).promoted_objects_, &raw const host),
+            unordered_set_21b2::__Cr_end_58833(&raw mut (*this).promoted_objects_),
         ) {
             return;
         }
@@ -1519,15 +1596,17 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         this: *mut Self,
         root: Root,
         description: *const i8,
-        start: OffHeapObjectSlot,
-        end: OffHeapObjectSlot,
+        start: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
+        end: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
     ) {
         // We shouldn't have moved any string table contents (which is what
         // OffHeapObjectSlot currently refers to).
         let mut slot = start;
         while slot.base.base.op_lt(end.base.base) {
             'next: {
-                let o: Tagged_Object = slot.base.load(PtrComprCageBase::new_Isolate_ptr((*this).isolate_));
+                let o = slot
+                    .base
+                    .internal_load_PtrComprCageBase_const_df077(PtrComprCageBase::new_Isolate_ptr((*this).isolate_));
                 if !IsHeapObject(o) {
                     break 'next;
                 }
@@ -1537,7 +1616,10 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
                     c"!Contains(*moves_, Cast<HeapObject>(o))"
                 );
             }
-            SlotBase_OffHeapObjectSlot_u32_4::op_post_inc(&raw mut slot.base.base, 0);
+            SlotBase_OffHeapObjectSlot_u32_4::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot.base.base,
+                0,
+            );
         }
     }
 
@@ -1545,28 +1627,30 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
     pub unsafe fn ZapOldCodePointerTableEntries(this: *mut Self) {
         let tpt = IsolateForSandbox::GetTrustedPointerTableFor(
             &mut IsolateForSandbox::new_Isolate((*this).isolate_),
-            TrustedPointerTagRange::new(kCodeTrustedPointerTag),
+            TagRange::new(kCodeTrustedPointerTag),
         );
         let mut begin_1 = unordered_map_u32_u32::begin(&raw mut (*this).code_pointer_moves_);
         let end_1 = unordered_map_u32_u32::end(&raw mut (*this).code_pointer_moves_);
-        while !op_eq___hash_map_iterator_95a2_ref(begin_1, end_1) {
+        while !__Cr_op_eq_T_T_95895::<u32, u32>(begin_1, end_1) {
             let mut parts = *begin_1.op_deref();
-            let old_handle: *const u32 = get_0_const_u32_u32(&raw mut parts);
+            let old_handle = __Cr_get_T_610_76855::<u32, u32>(&raw mut parts);
             TrustedPointerTable::Zap(tpt, *old_handle);
-            __hash_map_iterator_95a2::op_inc(&raw mut begin_1);
+            __hash_map_iterator::<__hash_iterator<*mut __hash_node_6bfd>>::op_inc(&raw mut begin_1);
         }
     }
 
     #[inline]
     pub unsafe fn ProcessSlot(this: *mut Self, root: Root, slot: FullObjectSlot) {
-        let old_slot_value_obj: Tagged_Object =
-            slot.load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr((*this).isolate_));
+        let old_slot_value_obj = slot.load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr((*this).isolate_));
         if !IsHeapObject(old_slot_value_obj) {
             return;
         }
         let old_slot_value = Cast_HeapObject_Object_Tagged(old_slot_value_obj, SourceLocation::CurrentIfDebug());
-        let it = unordered_map_b4e5::find((*this).moves_, &raw const old_slot_value);
-        if op_eq___hash_map_const_iterator_88bd_ref(it, unordered_map_b4e5::end((*this).moves_)) {
+        let it = unordered_map_b4e5::find_Tagged_HeapObject_ref_const((*this).moves_, &raw const old_slot_value);
+        if __Cr_op_eq_T_T_7a4cb::<Tagged_HeapObject, Tagged_HeapObject>(
+            it,
+            unordered_map_b4e5::end_const((*this).moves_),
+        ) {
             return;
         }
         let new_slot_value = (*it.op_arrow()).second;
@@ -1582,18 +1666,25 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         host: Tagged_HeapObject,
         slot: CompressedMaybeObjectSlot,
     ) {
-        let old_value: Tagged_MaybeObject =
-            slot.load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr((*this).isolate_));
+        let old_value = slot.load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr((*this).isolate_));
         let mut old_slot_value = Tagged_HeapObject::new();
-        if !old_value.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut old_slot_value) {
+        if !old_value
+            .base
+            .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+                &raw mut old_slot_value,
+            )
+        {
             return;
         }
-        let it = unordered_map_b4e5::find((*this).moves_, &raw const old_slot_value);
-        if op_eq___hash_map_const_iterator_88bd_ref(it, unordered_map_b4e5::end((*this).moves_)) {
+        let it = unordered_map_b4e5::find_Tagged_HeapObject_ref_const((*this).moves_, &raw const old_slot_value);
+        if __Cr_op_eq_T_T_7a4cb::<Tagged_HeapObject, Tagged_HeapObject>(
+            it,
+            unordered_map_b4e5::end_const((*this).moves_),
+        ) {
             return;
         }
         let new_slot_value = (*it.op_arrow()).second;
-        slot.store(if old_value.base.IsWeak() {
+        slot.store(if old_value.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             Tagged_MaybeObject::new_Weak_HeapObject(MakeWeak_HeapObject(new_slot_value))
         } else {
             Tagged_MaybeObject::new_HeapObject(new_slot_value)
@@ -1605,7 +1696,7 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
 
     #[inline]
     pub unsafe fn VisitCodePointer(this: *mut Self, host: Tagged_HeapObject, slot: TrustedPointerSlot) {
-        let old_handle: u32 = slot.Relaxed_LoadHandle();
+        let old_handle = slot.Relaxed_LoadHandle();
         if old_handle == kNullTrustedPointerHandle {
             return;
         }
@@ -1616,14 +1707,22 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         let old_obj_addr = TrustedPointerTable::Get(tpt, old_handle, slot.tag_range());
         let old_obj =
             Cast_HeapObject_Object_Tagged(Tagged_Object::new_usize(old_obj_addr), SourceLocation::CurrentIfDebug());
-        let it = unordered_map_b4e5::find((*this).moves_, &raw const old_obj);
-        if !op_eq___hash_map_const_iterator_88bd_ref(it, unordered_map_b4e5::end((*this).moves_)) {
-            let promoted_obj = TrustedCast_cd9e((*it.op_arrow()).second, SourceLocation::CurrentIfDebug());
-            let it2 =
-                unordered_map_usize_u32::find(&raw mut (*this).promoted_code_to_handle_, &promoted_obj.base.address());
-            if !op_eq___hash_map_iterator_9483_ref(
+        let it = unordered_map_b4e5::find_Tagged_HeapObject_ref_const((*this).moves_, &raw const old_obj);
+        if !__Cr_op_eq_T_T_7a4cb::<Tagged_HeapObject, Tagged_HeapObject>(
+            it,
+            unordered_map_b4e5::end_const((*this).moves_),
+        ) {
+            let promoted_obj = TrustedCast_Tagged_HeapObject::<ExposedTrustedObject>(
+                (*it.op_arrow()).second,
+                SourceLocation::CurrentIfDebug(),
+            );
+            let it2 = unordered_map_usize_CallReaction::__Cr_find_usize_ref_ddded(
+                &raw mut (*this).promoted_code_to_handle_,
+                &promoted_obj.base.address(),
+            );
+            if !__Cr_op_eq_T_T_95895::<usize, u32>(
                 it2,
-                unordered_map_usize_u32::end(&raw mut (*this).promoted_code_to_handle_),
+                unordered_map_usize_CallReaction::end(&raw mut (*this).promoted_code_to_handle_),
             ) {
                 let new_handle = (*it2.op_arrow()).second;
                 slot.Relaxed_StoreHandle(new_handle);
@@ -1633,7 +1732,8 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
             }
         } else if HeapLayout::InReadOnlySpace(old_obj) {
             let new_handle = ExposedTrustedObject::self_trusted_pointer_handle(
-                TrustedCast_cd9e(old_obj, SourceLocation::CurrentIfDebug()).op_arrow(),
+                TrustedCast_Tagged_HeapObject::<ExposedTrustedObject>(old_obj, SourceLocation::CurrentIfDebug())
+                    .op_arrow(),
             );
             slot.Relaxed_StoreHandle(new_handle);
             if (*v8_flags.p()).trace_read_only_promotion_verbose.to_bool() {
@@ -1644,30 +1744,35 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
     }
 
     #[inline]
-    pub unsafe fn PromoteTrustedPointerEntryFor(this: *mut Self, obj: Tagged_ExposedTrustedObject) {
-        rt::check!(HeapLayout::InReadOnlySpace(obj.base), V8_Fatal, c"HeapLayout::InReadOnlySpace(obj)");
-        let instance_type = Map::instance_type(HeapObject::map(&raw const (*obj.op_arrow()).base.base).op_arrow());
-        let shared = SharedFlag::base_new_bool_ref_758fd(HeapLayout::InAnySharedSpace(obj.base));
+    pub unsafe fn PromoteTrustedPointerEntryFor(
+        this: *mut Self,
+        obj: internal_Tagged_c3d49<ExposedTrustedObject, Tagged_HeapObject>,
+    ) {
+        {
+            rt::check!(HeapLayout::InReadOnlySpace(obj.base), V8_Fatal, c"HeapLayout::InReadOnlySpace(obj)");
+        }
+        let instance_type = Map::instance_type(HeapObject::map(obj.op_arrow() as *const HeapObject).op_arrow());
+        let shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(HeapLayout::InAnySharedSpace(obj.base));
         let tag = TrustedPointerTagFromInstanceType(instance_type, shared);
         let slot = HeapObject::RawTrustedPointerField(
-            &raw const (*obj.op_arrow()).base.base,
+            obj.op_arrow() as *const HeapObject,
             offset_of!(ExposedTrustedObject, self_trusted_pointer_) as i32,
-            TrustedPointerTagRange::new(tag),
+            TagRange::new(tag),
         );
-        let mut old_handle: u32 = slot.Relaxed_LoadHandle();
+        let mut old_handle = slot.Relaxed_LoadHandle();
         if old_handle == kNullTrustedPointerHandle {
             return;
         }
         let tpt = IsolateForSandbox::GetTrustedPointerTableFor(
             &mut IsolateForSandbox::new_Isolate((*this).isolate_),
-            TrustedPointerTagRange::new(tag),
+            TagRange::new(tag),
         );
         // To preserve the 1:1 relation between slots and table entries,
         // allocate a new entry (in the trusted_pointer_space of the RO heap) now.
         // The slot will be updated later, when the object is visited.
         let space = IsolateForSandbox::GetTrustedPointerTableSpaceFor(
             &mut IsolateForSandbox::new_Isolate((*this).isolate_),
-            TrustedPointerTagRange::new(tag),
+            TagRange::new(tag),
             slot.base.address(),
         );
         rt::local!(no_js, DisallowJavascriptExecution);
@@ -1681,20 +1786,23 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         let mut new_handle =
             TrustedPointerTable::AllocateAndInitializeEntry(tpt, space, obj.base.base.ptr(), tag, scope);
         TrustedPointerPublishingScope::MarkSuccess(scope);
-        unordered_map_u32_u32::emplace_u32_ref_u32_ref(
+        unordered_map_u32_u32::emplace_u32_ref(
             &raw mut (*this).code_pointer_moves_,
             &raw mut old_handle,
             &raw mut new_handle,
         );
-        unordered_map_usize_u32::emplace_usize_u32_ref(
+        unordered_map_usize_CallReaction::emplace_usize_ref::<usize>(
             &raw mut (*this).promoted_code_to_handle_,
             &mut obj.base.address(),
             &raw mut new_handle,
         );
         if (*v8_flags.p()).trace_read_only_promotion_verbose.to_bool() {
-            if Is_Code_ExposedTrustedObject(obj) {
+            if internal_Is_T_202_6239f::<ExposedTrustedObject>(obj) {
                 ReadOnlyPromotionImpl::LogPromotedCodePointerTableEntry(
-                    TrustedCast_Code_ExposedTrustedObject_Tagged(obj, SourceLocation::CurrentIfDebug()),
+                    internal_TrustedCast_T_SourceLocation_390_8b37f::<ExposedTrustedObject, Code>(
+                        obj,
+                        SourceLocation::CurrentIfDebug(),
+                    ),
                     old_handle,
                     new_handle,
                 );
@@ -1867,7 +1975,11 @@ impl ReadOnlyPromotionImpl {
     }
 
     #[inline]
-    pub unsafe fn LogPromotedCodePointerTableEntry(code: Tagged_Code, old_handle: u32, new_handle: u32) {
+    pub unsafe fn LogPromotedCodePointerTableEntry(
+        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        old_handle: u32,
+        new_handle: u32,
+    ) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
@@ -1898,7 +2010,7 @@ impl ReadOnlyPromotion {
     pub unsafe fn Promote(
         isolate: *mut Isolate,
         safepoint_scope: *const SafepointScope,
-        no_gc: *const DisallowGarbageCollection,
+        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
         // Visit the mutable heap and determine the set of objects that can be
         // promoted to RO space.

@@ -9,12 +9,6 @@ use crate::experimental::redline::base::flags::Flags;
 use crate::experimental::redline::base::log::{Log, log_level};
 use crate::experimental::redline::base::v8_runtime::{InitializeV8, SyntaxChecker};
 use crate::experimental::redline::commands::command::{Command, kExitFailure, kExitOk, kExitUsage};
-use crate::experimental::redline::copies::lib::__functional::function::__Cr_function_fn_59488;
-use crate::experimental::redline::copies::lib::__memory::shared_ptr::{op_eq_Program, shared_ptr_Program};
-use crate::experimental::redline::copies::lib::__memory::unique_ptr::{op_eq_ScriptRunner_0dd2, unique_ptr_ScriptRunner};
-use crate::experimental::redline::copies::lib::__vector::vector::{
-    vector_Reducer_ptr, vector_const_Component_ptr, vector_unique_ptr_Reducer,
-};
 use crate::experimental::redline::core_::component::{Component, FormatStatsTable};
 use crate::experimental::redline::core_::program::{Lineage, Program};
 use crate::experimental::redline::engine::prelude::DefaultPrelude;
@@ -28,16 +22,22 @@ use crate::experimental::redline::fast::tree::Tree;
 use crate::experimental::redline::minimizer::minimizer::{Minimizer, MinimizerOptions, Reducer};
 use crate::imports::{fputs, stderr};
 use crate::lib::__algorithm::set_difference::set_difference_99f2;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__functional::function::__Cr_function_8eaa9;
+use crate::lib::__iterator::back_insert_iterator::back_inserter;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::{__Cr_op_eq_T_mutrtcvoid_1005_5d793, shared_ptr};
+use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, op_eq, unique_ptr_ScriptRunner};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{
+    vector_BigO, vector_JsType, vector_Reducer_ptr, vector_const_Component_ptr, vector_string,
+    vector_unique_ptr_Reducer,
+};
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, op_eq_i8_char_traits_i8_allocator_i8,
     op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
 };
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__iterator::back_insert_iterator::back_inserter_vector_u32;
-use crate::src::copies::lib::__vector::vector::{vector_u32, vector_u8};
+use crate::lib::string_view::basic_string_view;
 
 pub static kLog: rt::Const<[i8; 9]> = rt::Const::new(rt::chars(b"minimize"));
 
@@ -47,9 +47,17 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
     rt::local!(minimizer, Minimizer);
     Minimizer::ctor(minimizer, MinimizerOptions::new());
     let _minimizer = rt::guard(minimizer);
-    if Flags::GetBool(flags, string_view { __data_: c"list".as_ptr(), __size_: 4 }, false) {
+    if Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"list".as_ptr(),
+            __size_: 4,
+            _of: std::marker::PhantomData,
+        },
+        false,
+    ) {
         rt::printf(c"reducers (default order):\n".as_ptr(), rt::va!());
-        let range_1: *const vector_unique_ptr_Reducer = Minimizer::reducers(minimizer);
+        let range_1 = Minimizer::reducers(minimizer);
         for reducer in rt::each(
             vector_unique_ptr_Reducer::begin_const(range_1).__i_,
             vector_unique_ptr_Reducer::end_const(range_1).__i_,
@@ -59,15 +67,15 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                 rt::printf(
                     c"  %-12s %s\n".as_ptr(),
                     rt::va!(
-                        string::c_str(Component::name((*reducer).op_arrow() as *const Component)),
-                        string::c_str({
+                        string::__Cr_c_str_const_e0295(Component::name((*reducer).op_arrow() as *const Component)),
+                        string::__Cr_c_str_const_e0295({
                             string::ctor_string_view_0(
                                 t_1.p(),
                                 {
                                     let this_2 = (*reducer).op_arrow() as *const Reducer;
                                     Reducer::description(this_2)
                                 },
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_1.live()
                         })
@@ -77,11 +85,11 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         }
         return kExitOk;
     }
-    if vector_string::__Cr_size_const_b1cb9(Flags::positional(flags)) != 1 {
+    if vector_string::size(Flags::positional(flags)) != 1 {
         fputs(kUsage.p() as *const i8, *stderr.p());
         return kExitUsage;
     }
-    let path: *const string = vector_string::__Cr_op_index_usize_const_b1690(Flags::positional(flags), 0);
+    let path = vector_string::op_index_const(Flags::positional(flags), 0);
     rt::local!(source, string);
     string::ctor(source);
     let _source = rt::guard(source);
@@ -89,7 +97,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
     string::ctor(error);
     let _error = rt::guard(error);
     if !ReadFileToString(path, source, error) {
-        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
+        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
         return kExitFailure;
     }
     rt::local!(lineage, Lineage);
@@ -97,7 +105,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
     let _lineage = rt::guard(lineage);
     string::op_assign_i8_ptr(&raw mut (*lineage).origin, c"import".as_ptr());
     string::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).detail, path);
-    let mut program: shared_ptr_Program = {
+    let mut program: shared_ptr<Program, *mut Program> = {
         rt::temp!(t_3, Lineage);
         Program::Parse(
             string::to_string_view(source),
@@ -109,12 +117,12 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         )
     };
     let _program = rt::guard(&raw mut program);
-    if op_eq_Program(program, std::ptr::null_mut::<rt::c_void>()) {
+    if __Cr_op_eq_T_mutrtcvoid_1005_5d793::<Program>(program, std::ptr::null_mut::<rt::c_void>()) {
         Log(
             log_level::kError,
             kLog.p() as *const i8,
             c"%s: %s".as_ptr(),
-            rt::va!(string::c_str(path), string::c_str(error)),
+            rt::va!(string::__Cr_c_str_const_e0295(path), string::__Cr_c_str_const_e0295(error)),
         );
         return kExitFailure;
     }
@@ -122,39 +130,57 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
     let _reducers = rt::guard(&raw mut reducers);
     {
         rt::local!(range_2, vector_string);
-        Flags::GetList(range_2, flags, string_view { __data_: c"reducer".as_ptr(), __size_: 7 }, b',' as i8);
+        Flags::GetList(
+            range_2,
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"reducer".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
+            b',' as i8,
+        );
         let ___range2 = rt::guard(range_2);
-        for name in rt::each(vector_string::__Cr_begin_03773(range_2).__i_, vector_string::__Cr_end_a9b74(range_2).__i_)
-        {
+        for name in rt::each(vector_string::begin(range_2).__i_, vector_string::end(range_2).__i_) {
             let reducer = Minimizer::Find(minimizer, string::to_string_view(name));
             if reducer.is_null() {
                 Log(
                     log_level::kError,
                     kLog.p() as *const i8,
                     c"unknown reducer '%s' (see --list)".as_ptr(),
-                    rt::va!(string::c_str(name)),
+                    rt::va!(string::__Cr_c_str_const_e0295(name)),
                 );
                 return kExitUsage;
             }
-            vector_Reducer_ptr::__Cr_push_back_Reducer_ptr_ref_fdece(&raw mut reducers, &raw const reducer);
+            vector_Reducer_ptr::__Cr_push_back_T_7444b(&raw mut reducers, reducer);
         }
     }
     if vector_Reducer_ptr::empty(&raw const reducers) {
-        let range_3: *const vector_unique_ptr_Reducer = Minimizer::reducers(minimizer);
+        let range_3 = Minimizer::reducers(minimizer);
         for reducer in rt::each(
             vector_unique_ptr_Reducer::begin_const(range_3).__i_,
             vector_unique_ptr_Reducer::end_const(range_3).__i_,
         ) {
-            vector_Reducer_ptr::__Cr_push_back_Reducer_ptr_ref_9a472(&raw mut reducers, &mut (*reducer).get());
+            vector_Reducer_ptr::__Cr_push_back_T_780bf(&raw mut reducers, (*reducer).get());
         }
     }
     let mut options = MinimizerOptions::new();
-    options.max_tests =
-        Flags::GetInt(flags, string_view { __data_: c"max-tests".as_ptr(), __size_: 9 }, options.max_tests as isize)
-            as i32;
+    options.max_tests = Flags::GetInt(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"max-tests".as_ptr(),
+            __size_: 9,
+            _of: std::marker::PhantomData,
+        },
+        options.max_tests as isize,
+    ) as i32;
     options.max_time_ms = Flags::GetInt(
         flags,
-        string_view { __data_: c"max-time-ms".as_ptr(), __size_: 11 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"max-time-ms".as_ptr(),
+            __size_: 11,
+            _of: std::marker::PhantomData,
+        },
         options.max_time_ms as isize,
     ) as usize;
     rt::local!(configured, Minimizer);
@@ -165,10 +191,19 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
     rt::local!(oracle_name, string);
     {
         rt::temp!(t_4, string);
-        Flags::GetString(oracle_name, flags, string_view { __data_: c"oracle".as_ptr(), __size_: 6 }, {
-            string::ctor_0(t_4.p(), c"edges".as_ptr(), rt::zeroed!(allocator_i8));
-            t_4.live()
-        });
+        Flags::GetString(
+            oracle_name,
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"oracle".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_4.p(), c"edges".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_4.live()
+            },
+        );
     }
     let _oracle_name = rt::guard(oracle_name);
     rt::local!(prelude, string);
@@ -177,38 +212,56 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
     rt::local!(prelude_flag, string);
     {
         rt::temp!(t_5, string);
-        Flags::GetString(prelude_flag, flags, string_view { __data_: c"prelude".as_ptr(), __size_: 7 }, {
-            string::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            t_5.live()
-        });
+        Flags::GetString(
+            prelude_flag,
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"prelude".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                t_5.live()
+            },
+        );
     }
     let _prelude_flag = rt::guard(prelude_flag);
-    if string::empty(prelude_flag) {
+    if string::__Cr_empty_const_672c8(prelude_flag) {
         {
             rt::temp!(t_6, string);
-            string::ctor_string_view_0(t_6.p(), DefaultPrelude(), rt::zeroed!(allocator_i8));
+            string::ctor_string_view_0(t_6.p(), DefaultPrelude(), rt::zeroed!(allocator<i8>));
             string::__Cr_op_assign_string_ref_7549b(prelude, t_6.live());
         }
     } else if !op_eq_i8_char_traits_i8_allocator_i8(prelude_flag, c"none".as_ptr())
         && !ReadFileToString(prelude_flag, prelude, error)
     {
-        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
+        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
         return kExitFailure;
     }
     if {
         rt::temp!(t_8, string);
         rt::temp!(t_7, string);
-        Flags::GetString(t_7.p(), flags, string_view { __data_: c"v8-flags".as_ptr(), __size_: 8 }, {
-            string::ctor_0(
-                t_8.p(),
-                c"--allow-natives-syntax --js-staging --js-decorators".as_ptr(),
-                rt::zeroed!(allocator_i8),
-            );
-            t_8.live()
-        });
+        Flags::GetString(
+            t_7.p(),
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"v8-flags".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(
+                    t_8.p(),
+                    c"--allow-natives-syntax --js-staging --js-decorators".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
+                t_8.live()
+            },
+        );
         !InitializeV8(t_7.live(), error)
     } {
-        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
+        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
         return kExitFailure;
     }
     rt::local!(checker, SyntaxChecker);
@@ -218,15 +271,15 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
     TargetOptions::ctor(target);
     let _target = rt::guard(target);
     if !TargetOptions::FromFlags(flags, target, error) {
-        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
+        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
         return kExitUsage;
     }
     let mut runner = ScriptRunner::Create(target, 0, error);
     let _runner = rt::guard(&raw mut runner);
-    if op_eq_ScriptRunner_0dd2(runner, std::ptr::null_mut::<rt::c_void>())
+    if op_eq::<ScriptRunner, __Cr_default_delete_b7b17<ScriptRunner>>(runner, std::ptr::null_mut::<rt::c_void>())
         || !ScriptRunner::Initialize(runner.op_arrow(), error)
     {
-        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
+        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
         return kExitFailure;
     }
     let mut execute = Run_Lambda_149 { prelude, runner: &raw mut runner };
@@ -238,19 +291,26 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
     if !Run_Lambda_161::call(&raw const execute_full, Program::source(program.op_arrow()), first) {
         return kExitFailure;
     }
-    let mut probe_timeout_us: usize =
-        (Flags::GetInt(flags, string_view { __data_: c"probe-timeout-ms".as_ptr(), __size_: 16 }, 0) as usize)
-            .wrapping_mul(1000);
+    let mut probe_timeout_us = (Flags::GetInt(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probe-timeout-ms".as_ptr(),
+            __size_: 16,
+            _of: std::marker::PhantomData,
+        },
+        0,
+    ) as usize)
+        .wrapping_mul(1000);
     if probe_timeout_us == 0 {
         probe_timeout_us = 5usize.wrapping_mul((*first).exec_time_us).wrapping_add(20_000).max(50_000);
     }
     probe_timeout_us = probe_timeout_us.min((*target).timeout_us);
-    let mut edges = vector_u32::new();
+    let mut edges = vector_BigO::new();
     let _edges = rt::guard(&raw mut edges);
     rt::local!(expected_output, string);
     string::ctor(expected_output);
     let _expected_output = rt::guard(expected_output);
-    let mut oracle = __Cr_function_fn_59488::new();
+    let mut oracle = __Cr_function_8eaa9::<*const string, bool>::__Cr_new_5d296();
     let _oracle = rt::guard(&raw mut oracle);
     if op_eq_i8_char_traits_i8_allocator_i8(oracle_name, c"edges".as_ptr()) {
         if !Execution::succeeded(first) {
@@ -269,11 +329,19 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             return kExitFailure;
         }
         {
-            rt::temp!(t_9, vector_u32);
+            rt::temp!(t_9, vector_BigO);
             CoverageMap::CurrentEdges(t_9.p(), ScriptRunner::coverage(runner.op_arrow()));
-            vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut edges, t_9.live());
+            vector_BigO::__Cr_op_assign_T_3184f(&raw mut edges, t_9.live());
         }
-        let reruns = Flags::GetInt(flags, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, 2) as i32;
+        let reruns = Flags::GetInt(
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"reruns".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
+            2,
+        ) as i32;
         for i in 0..reruns {
             rt::local!(again, Execution);
             Execution::ctor(again);
@@ -289,43 +357,55 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                 );
                 return kExitFailure;
             }
-            rt::local!(missing, vector_u32);
+            rt::local!(missing, vector_BigO);
             CoverageMap::MissingEdges(missing, ScriptRunner::coverage(runner.op_arrow()), &raw const edges);
             let _missing = rt::guard(missing);
-            if !vector_u32::empty(missing) {
-                let mut kept = vector_u32::new();
+            if !vector_BigO::empty(missing) {
+                let mut kept = vector_BigO::new();
                 let _kept = rt::guard(&raw mut kept);
                 set_difference_99f2(
-                    vector_u32::begin(&raw mut edges),
-                    vector_u32::end(&raw mut edges),
-                    vector_u32::begin(missing),
-                    vector_u32::end(missing),
-                    back_inserter_vector_u32(&raw mut kept),
+                    vector_BigO::begin(&raw mut edges),
+                    vector_BigO::end(&raw mut edges),
+                    vector_BigO::begin(missing),
+                    vector_BigO::end(missing),
+                    back_inserter::<vector_BigO>(&raw mut kept),
                 );
-                vector_u32::swap(&raw mut edges, &raw mut kept);
+                vector_BigO::swap(&raw mut edges, &raw mut kept);
             }
         }
-        let settled = vector_u32::size(&raw const edges);
+        let settled = vector_BigO::size(&raw const edges);
         // Subtract everything the baseline programs reach in any of their runs.
         rt::local!(baselines, vector_string);
-        Flags::GetList(baselines, flags, string_view { __data_: c"baseline".as_ptr(), __size_: 8 }, b',' as i8);
+        Flags::GetList(
+            baselines,
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"baseline".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
+            b',' as i8,
+        );
         let _baselines = rt::guard(baselines);
-        if !vector_string::__Cr_empty_const_18faa(baselines) {
-            rt::local!(seen, vector_u8);
-            vector_u8::ctor_u8_ref(
+        if !vector_string::empty(baselines) {
+            rt::local!(seen, vector_JsType);
+            vector_JsType::__Cr_ctor_usize_T_653eb(
                 seen,
                 CoverageMap::num_edges(ScriptRunner::coverage(runner.op_arrow())).wrapping_add(1) as usize,
                 &0,
             );
             let _seen = rt::guard(seen);
-            for baseline_path in
-                rt::each(vector_string::__Cr_begin_03773(baselines).__i_, vector_string::__Cr_end_a9b74(baselines).__i_)
-            {
+            for baseline_path in rt::each(vector_string::begin(baselines).__i_, vector_string::end(baselines).__i_) {
                 rt::local!(baseline, string);
                 string::ctor(baseline);
                 let _baseline = rt::guard(baseline);
                 if !ReadFileToString(baseline_path, baseline, error) {
-                    Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
+                    Log(
+                        log_level::kError,
+                        kLog.p() as *const i8,
+                        c"%s".as_ptr(),
+                        rt::va!(string::__Cr_c_str_const_e0295(error)),
+                    );
                     return kExitFailure;
                 }
                 let mut i: i32 = 0;
@@ -338,12 +418,12 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                             return kExitFailure;
                         }
                         {
-                            rt::local!(range_5, vector_u32);
+                            rt::local!(range_5, vector_BigO);
                             CoverageMap::CurrentEdges(range_5, ScriptRunner::coverage(runner.op_arrow()));
                             let ___range6 = rt::guard(range_5);
-                            for edge in rt::values(vector_u32::begin(range_5).__i_, vector_u32::end(range_5).__i_) {
-                                if (edge as usize) < vector_u8::size(seen) {
-                                    *vector_u8::op_index(seen, edge as usize) = 1;
+                            for edge in rt::values(vector_BigO::begin(range_5).__i_, vector_BigO::end(range_5).__i_) {
+                                if (edge as usize) < vector_JsType::size(seen) {
+                                    *vector_JsType::op_index(seen, edge as usize) = 1;
                                 }
                             }
                         }
@@ -351,20 +431,20 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                     i = i.wrapping_add(1);
                 }
             }
-            let mut remaining = vector_u32::new();
+            let mut remaining = vector_BigO::new();
             let _remaining = rt::guard(&raw mut remaining);
-            for edge in rt::values(vector_u32::begin(&raw mut edges).__i_, vector_u32::end(&raw mut edges).__i_) {
-                if edge as usize >= vector_u8::size(seen) || *vector_u8::op_index(seen, edge as usize) == 0 {
-                    vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut remaining, &raw const edge);
+            for edge in rt::values(vector_BigO::begin(&raw mut edges).__i_, vector_BigO::end(&raw mut edges).__i_) {
+                if edge as usize >= vector_JsType::size(seen) || *vector_JsType::op_index(seen, edge as usize) == 0 {
+                    vector_BigO::__Cr_push_back_T_7444b(&raw mut remaining, edge);
                 }
             }
-            vector_u32::swap(&raw mut edges, &raw mut remaining);
-            if vector_u32::empty(&raw const edges) {
+            vector_BigO::swap(&raw mut edges, &raw mut remaining);
+            if vector_BigO::empty(&raw const edges) {
                 Log(
                     log_level::kError,
                     kLog.p() as *const i8,
                     c"the program reaches no edge beyond the %zu baseline program(s)".as_ptr(),
-                    rt::va!(vector_string::__Cr_size_const_b1cb9(baselines)),
+                    rt::va!(vector_string::size(baselines)),
                 );
                 return kExitFailure;
             }
@@ -374,18 +454,14 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             kLog.p() as *const i8,
             c"preserving %zu edges (%zu settled over %d re-runs%s); probe timeout %llu ms".as_ptr(),
             rt::va!(
-                vector_u32::size(&raw const edges),
+                vector_BigO::size(&raw const edges),
                 settled,
                 reruns,
-                if vector_string::__Cr_empty_const_18faa(baselines) {
-                    rt::EMPTY.as_ptr()
-                } else {
-                    c", minus the baseline".as_ptr()
-                },
+                if vector_string::empty(baselines) { rt::EMPTY.as_ptr() } else { c", minus the baseline".as_ptr() },
                 (probe_timeout_us / 1000) as u64
             ),
         );
-        __Cr_function_fn_59488::__Cr_op_assign_Lambda_void_Lambda_ref_675_3e1bf(
+        __Cr_function_8eaa9::<*const string, bool>::__Cr_op_assign_Lambda_void_Lambda_ref_675_3e1bf(
             &raw mut oracle,
             &mut Run_Lambda_254 {
                 execute: &raw mut execute,
@@ -404,7 +480,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             );
             return kExitFailure;
         }
-        __Cr_function_fn_59488::__Cr_op_assign_Lambda_void_Lambda_ref_675_56900(
+        __Cr_function_8eaa9::<*const string, bool>::__Cr_op_assign_Lambda_void_Lambda_ref_675_56900(
             &raw mut oracle,
             &mut Run_Lambda_265 { execute: &raw mut execute, probe_timeout_us: &raw mut probe_timeout_us },
         );
@@ -416,7 +492,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         rt::local!(signature, string);
         Execution::ExceptionSignature(signature, first);
         let _signature = rt::guard(signature);
-        if string::empty(signature) {
+        if string::__Cr_empty_const_672c8(signature) {
             Log(
                 log_level::kInfo,
                 kLog.p() as *const i8,
@@ -428,7 +504,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                 log_level::kInfo,
                 kLog.p() as *const i8,
                 c"preserving the failure `%s`".as_ptr(),
-                rt::va!(string::c_str(signature)),
+                rt::va!(string::__Cr_c_str_const_e0295(signature)),
             );
         }
         {
@@ -437,11 +513,14 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             string::__Cr_ctor_string_ref_366d5(&raw mut (*v_11).signature, signature);
             (*v_11).execute = &raw mut execute;
             (*v_11).probe_timeout_us = &raw mut probe_timeout_us;
-            __Cr_function_fn_59488::__Cr_op_assign_Lambda_void_Lambda_ref_675_68b21(&raw mut oracle, t_10.live());
+            __Cr_function_8eaa9::<*const string, bool>::__Cr_op_assign_Lambda_void_Lambda_ref_675_68b21(
+                &raw mut oracle,
+                t_10.live(),
+            );
         }
     } else if op_eq_i8_char_traits_i8_allocator_i8(oracle_name, c"output".as_ptr()) {
         string::__Cr_op_assign_string_ref_d0e05(expected_output, &raw const (*first).stdout_output);
-        __Cr_function_fn_59488::__Cr_op_assign_Lambda_void_Lambda_ref_675_1687d(
+        __Cr_function_8eaa9::<*const string, bool>::__Cr_op_assign_Lambda_void_Lambda_ref_675_1687d(
             &raw mut oracle,
             &mut Run_Lambda_290 {
                 execute: &raw mut execute,
@@ -455,7 +534,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             log_level::kError,
             kLog.p() as *const i8,
             c"unknown oracle '%s'".as_ptr(),
-            rt::va!(string::c_str(oracle_name)),
+            rt::va!(string::__Cr_c_str_const_e0295(oracle_name)),
         );
         return kExitUsage;
     }
@@ -467,41 +546,66 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
     let _minimized = rt::guard(minimized);
     // Verify the result once more (a few attempts: the target is not fully
     // deterministic, see the fuzzer's determinism check).
-    let mut holds: bool = false;
+    let mut holds = false;
     let mut attempt: i32 = 0;
     while attempt < 3 && !holds {
-        holds = __Cr_function_fn_59488::call(&raw const oracle, minimized);
+        holds = __Cr_function_8eaa9::<*const string, bool>::__Cr_call_T_const_a7ced(&raw const oracle, minimized);
         attempt = attempt.wrapping_add(1);
     }
     rt::local!(out_path, string);
     {
         rt::temp!(t_12, string);
-        Flags::GetString(out_path, flags, string_view { __data_: c"out".as_ptr(), __size_: 3 }, {
-            string::ctor_0(t_12.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            t_12.live()
-        });
+        Flags::GetString(
+            out_path,
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"out".as_ptr(),
+                __size_: 3,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_12.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                t_12.live()
+            },
+        );
     }
     let _out_path = rt::guard(out_path);
-    if !string::empty(out_path) {
+    if !string::__Cr_empty_const_672c8(out_path) {
         if !WriteStringToFile(out_path, string::to_string_view(minimized), error) {
-            Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
+            Log(
+                log_level::kError,
+                kLog.p() as *const i8,
+                c"%s".as_ptr(),
+                rt::va!(string::__Cr_c_str_const_e0295(error)),
+            );
             return kExitFailure;
         }
     } else {
-        rt::printf(c"%s\n".as_ptr(), rt::va!(string::c_str(minimized)));
+        rt::printf(c"%s\n".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(minimized)));
     }
     let mut components = vector_const_Component_ptr::new();
     let _components = rt::guard(&raw mut components);
-    vector_const_Component_ptr::reserve(&raw mut components, vector_Reducer_ptr::size(&raw const reducers));
+    vector_const_Component_ptr::__Cr_reserve_usize_4df19(
+        &raw mut components,
+        vector_Reducer_ptr::size(&raw const reducers),
+    );
     for reducer in
         rt::values(vector_Reducer_ptr::begin(&raw mut reducers).__i_, vector_Reducer_ptr::end(&raw mut reducers).__i_)
     {
-        vector_const_Component_ptr::push_back(&raw mut components, &mut (reducer as *const Component));
+        vector_const_Component_ptr::__Cr_push_back_T_780bf(&raw mut components, reducer as *const Component);
     }
     {
         rt::temp!(t_13, string);
-        FormatStatsTable(t_13.p(), string_view { __data_: c"reducers".as_ptr(), __size_: 8 }, &raw const components);
-        fputs(string::c_str(t_13.live()), *stderr.p());
+        FormatStatsTable(
+            t_13.p(),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"reducers".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
+            &raw const components,
+        );
+        fputs(string::__Cr_c_str_const_e0295(t_13.live()), *stderr.p());
     }
     Log(
         log_level::kInfo,
@@ -545,7 +649,7 @@ impl Run_Lambda_149 {
         let mut script = rt::room!(string);
         {
             rt::temp!(t_1, string);
-            if string::empty((*this).prelude) {
+            if string::__Cr_empty_const_672c8((*this).prelude) {
                 string::__Cr_ctor_string_ref_366d5(&raw mut script, candidate);
             } else {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), (*this).prelude, c"\n".as_ptr());
@@ -571,7 +675,7 @@ impl Run_Lambda_149 {
                 log_level::kWarning,
                 kLog.p() as *const i8,
                 c"execution failed: %s".as_ptr(),
-                rt::va!(string::c_str(exec_error)),
+                rt::va!(string::__Cr_c_str_const_e0295(exec_error)),
             );
             return false;
         }
@@ -599,7 +703,7 @@ pub struct Run_Lambda_254 {
     pub execute: *mut Run_Lambda_149,
     pub probe_timeout_us: *mut usize,
     pub runner: *mut unique_ptr_ScriptRunner,
-    pub edges: *mut vector_u32,
+    pub edges: *mut vector_BigO,
 }
 
 impl Run_Lambda_254 {
@@ -680,7 +784,7 @@ impl Run_Lambda_282 {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).signature); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).signature); }
 }
 
 #[repr(C)]

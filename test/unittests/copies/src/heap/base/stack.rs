@@ -4,54 +4,44 @@
 //
 // From src/heap/base/stack.h
 
-use crate::src::base::platform::mutex::MutexGuard;
-use crate::src::copies::lib::map::{__map_iterator_cf98, map_i32_Segment, op_ne___map_iterator_cf98_ref};
-use crate::src::heap::base::stack::{Stack, Stack_Segment};
-use crate::test_::unittests::copies::lib::__utility::pair::{
-    __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_39c06,
-    __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_4538f,
-    __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_4d703,
-    __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_61fcd,
-    __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_6ad26,
-    __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_7dff6,
-    __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_8a5c3,
-    __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_0183a,
-    __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_48cd4,
-    __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_4f305,
-    __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_9d0f7,
-    __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_ab6e3,
-    __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_b6b7b,
-    __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_e1e1e, __Cr_pair_i32_Lambda_ptr_4c677,
-    __Cr_pair_i32_Lambda_ptr_54fa1, __Cr_pair_i32_Lambda_ptr_5a888, __Cr_pair_i32_Lambda_ptr_a5b87,
-    __Cr_pair_i32_Lambda_ptr_cabd9, __Cr_pair_i32_Lambda_ptr_cfd65, __Cr_pair_i32_Lambda_ptr_d3a69,
+use crate::lib::__tree::{__tree_iterator_50e4, __tree_node_cc8f};
+use crate::lib::__utility::pair::{
+    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_pair_i32_Lambda_ptr_4c677, __Cr_pair_i32_Lambda_ptr_54fa1,
+    __Cr_pair_i32_Lambda_ptr_5a888, __Cr_pair_i32_Lambda_ptr_a5b87, __Cr_pair_i32_Lambda_ptr_cabd9,
+    __Cr_pair_i32_Lambda_ptr_cfd65, __Cr_pair_i32_Lambda_ptr_d3a69,
 };
-use crate::test_::unittests::copies::src::heap::local_heap::{
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_217b8,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_22203,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_31451,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_393ed,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_406ec,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_4b066,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_5a84f,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_915f8,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_aa28c,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_abec7,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_b11be,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_cbd8d,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_e1fd5,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_eaed0,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_f112d,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_f4a37,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_fc8f9,
-    internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_14a78,
-    internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_16247,
-    internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_1af33,
-    internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_27e1b,
-    internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_3700d,
-    internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_874e6,
-    internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_b13ff,
+use crate::lib::__vector::vector::{vector_1b15, vector_1f53, vector_unique_ptr_InfiniteLooperThread};
+use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_i32_Segment};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::heap::base::stack::{Stack, Stack_Segment};
+use crate::src::heap::local_heap::{LocalHeap_ExecuteMainThreadWhileParked_Lambda, LocalHeap_ExecuteWhileParked_Lambda};
+use crate::src::heap::parked_scope::ParkingThread_ParkedJoinAll_Lambda;
+use crate::test_::unittests::api::isolate_unittest::IsolateTest_CrashKeyCallbacksWorkerThread_Test_TestBody_Lambda;
+use crate::test_::unittests::heap::concurrent_allocation_unittest::{
+    ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadIsParked_Test_TestBody_Lambda,
+    ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadParksAndUnparks_Test_TestBody_Lambda_335,
+    ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadParksAndUnparks_Test_TestBody_Lambda_339,
+    ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadRunsWithSafepoints_Test_TestBody_Lambda,
+    ConcurrentBlackAllocationThread_Run_Lambda,
 };
 use crate::test_::unittests::heap::cppgc::marking_verifier_unittest::MarkingVerifierTest_VerifyMarking_Lambda;
+use crate::test_::unittests::heap::heap_allocator_unittest::HeapAllocatorTest_BackgroundLightRetryAtHeapLimit_Test_TestBody_Lambda;
+use crate::test_::unittests::heap::heap_unittest::TestWithHeapInternals_GarbageCollectionWithLocalHeap_Test_TestBody_Lambda;
+use crate::test_::unittests::heap::local_handles_unittest::LocalHandlesThread_Run_Lambda;
+use crate::test_::unittests::heap::persistent_handles_unittest::PersistentHandlesThread_Run_Lambda;
+use crate::test_::unittests::heap::shared_heap_unittest::{
+    ConcurrentThread_Run_Lambda, SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_TestBody_Lambda,
+    SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_TestBody_Lambda,
+    SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_TestBody_Lambda,
+    SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test_TestBody_Lambda,
+    SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_TestBody_Lambda,
+    SharedHeapTest_SharedCollectionWithMultipleClients_Test_TestBody_Lambda,
+    SharedHeapTest_SharedCollectionWithOneClient_Test_TestBody_Lambda, StateWithHandle, StateWithRawPointer,
+};
+use crate::test_::unittests::strings::shared_strings_unittest::{
+    IsolateParkOnDisposeWrapper_dtor_Lambda,
+    SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_TestBody_Lambda,
+};
 
 impl Stack {
     // Push callee-saved registers to the stack, set the stack marker to the
@@ -59,7 +49,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_ef517(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_14a78,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<PersistentHandlesThread_Run_Lambda>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -71,7 +61,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_13e33(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_1af33,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoinAll_Lambda<vector_1f53>>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -83,7 +73,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_43c6a(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_874e6,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoinAll_Lambda<vector_1b15>>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -95,7 +85,9 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_ab49d(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_3700d,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<
+            ParkingThread_ParkedJoinAll_Lambda<vector_unique_ptr_InfiniteLooperThread>,
+        >,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -107,7 +99,9 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_155d4(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_16247,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<
+            TestWithHeapInternals_GarbageCollectionWithLocalHeap_Test_TestBody_Lambda,
+        >,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -119,7 +113,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_b8dfe(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_b13ff,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<ConcurrentBlackAllocationThread_Run_Lambda>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -131,7 +125,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_94cdf(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_27e1b,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<LocalHandlesThread_Run_Lambda>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -143,7 +137,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_86207(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_e1fd5,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadParksAndUnparks_Test_TestBody_Lambda_339>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -155,7 +149,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_ca19f(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_4b066,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<ConcurrentThread_Run_Lambda<StateWithRawPointer>>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -167,7 +161,9 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_3c6f4(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_31451,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+            SharedHeapTest_SharedCollectionWithMultipleClients_Test_TestBody_Lambda,
+        >,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -179,7 +175,9 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_3a550(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_f4a37,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+            SharedHeapTest_SharedCollectionWithOneClient_Test_TestBody_Lambda,
+        >,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -191,7 +189,9 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_24267(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_393ed,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+            IsolateTest_CrashKeyCallbacksWorkerThread_Test_TestBody_Lambda,
+        >,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -203,7 +203,9 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_0dde8(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_abec7,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+            HeapAllocatorTest_BackgroundLightRetryAtHeapLimit_Test_TestBody_Lambda,
+        >,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -215,7 +217,9 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_b7ae7(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_cbd8d,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+            SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_TestBody_Lambda,
+        >,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -227,7 +231,9 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_813e3(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_f112d,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+            SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test_TestBody_Lambda,
+        >,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -239,7 +245,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_86ed2(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_b11be,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<IsolateParkOnDisposeWrapper_dtor_Lambda>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -251,7 +257,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_2fd94(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_fc8f9,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<ConcurrentThread_Run_Lambda<StateWithHandle>>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -263,7 +269,9 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_21539(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_915f8,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+            SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_TestBody_Lambda,
+        >,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -275,7 +283,9 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_423c0(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_217b8,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+            SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_TestBody_Lambda,
+        >,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -287,7 +297,9 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_03faf(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_aa28c,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+            ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadIsParked_Test_TestBody_Lambda,
+        >,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -299,7 +311,9 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_1e547(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_5a84f,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+            SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_TestBody_Lambda,
+        >,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -311,7 +325,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_ee804(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_22203,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadRunsWithSafepoints_Test_TestBody_Lambda>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -323,7 +337,9 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_506f7(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_406ec,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+            SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_TestBody_Lambda,
+        >,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -335,7 +351,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_a9f3a(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_eaed0,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadParksAndUnparks_Test_TestBody_Lambda_335>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -360,9 +376,9 @@ impl Stack {
     pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_4bdae(
         this: *mut Self,
         thread: i32,
-        mut callback: internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_14a78,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<PersistentHandlesThread_Run_Lambda>,
     ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_d3a69::new_i32_ref_Lambda_ptr_0(thread, &raw mut callback);
+        let mut info = __Cr_pair_i32_Lambda_ptr_d3a69::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
         Self::TrampolineCallbackHelper(
             this,
             &raw mut info as *mut rt::c_void,
@@ -374,9 +390,9 @@ impl Stack {
     pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_8fb98(
         this: *mut Self,
         thread: i32,
-        mut callback: internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_1af33,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoinAll_Lambda<vector_1f53>>,
     ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_a5b87::new_i32_ref_Lambda_ptr_0(thread, &raw mut callback);
+        let mut info = __Cr_pair_i32_Lambda_ptr_a5b87::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
         Self::TrampolineCallbackHelper(
             this,
             &raw mut info as *mut rt::c_void,
@@ -388,9 +404,9 @@ impl Stack {
     pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_8a197(
         this: *mut Self,
         thread: i32,
-        mut callback: internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_874e6,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoinAll_Lambda<vector_1b15>>,
     ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_4c677::new_i32_ref_Lambda_ptr_0(thread, &raw mut callback);
+        let mut info = __Cr_pair_i32_Lambda_ptr_4c677::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
         Self::TrampolineCallbackHelper(
             this,
             &raw mut info as *mut rt::c_void,
@@ -402,9 +418,11 @@ impl Stack {
     pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_7e5f6(
         this: *mut Self,
         thread: i32,
-        mut callback: internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_3700d,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<
+            ParkingThread_ParkedJoinAll_Lambda<vector_unique_ptr_InfiniteLooperThread>,
+        >,
     ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_54fa1::new_i32_ref_Lambda_ptr_0(thread, &raw mut callback);
+        let mut info = __Cr_pair_i32_Lambda_ptr_54fa1::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
         Self::TrampolineCallbackHelper(
             this,
             &raw mut info as *mut rt::c_void,
@@ -416,9 +434,11 @@ impl Stack {
     pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_68443(
         this: *mut Self,
         thread: i32,
-        mut callback: internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_16247,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<
+            TestWithHeapInternals_GarbageCollectionWithLocalHeap_Test_TestBody_Lambda,
+        >,
     ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_cabd9::new_i32_ref_Lambda_ptr_0(thread, &raw mut callback);
+        let mut info = __Cr_pair_i32_Lambda_ptr_cabd9::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
         Self::TrampolineCallbackHelper(
             this,
             &raw mut info as *mut rt::c_void,
@@ -430,9 +450,9 @@ impl Stack {
     pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_9b528(
         this: *mut Self,
         thread: i32,
-        mut callback: internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_b13ff,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<ConcurrentBlackAllocationThread_Run_Lambda>,
     ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_cfd65::new_i32_ref_Lambda_ptr_0(thread, &raw mut callback);
+        let mut info = __Cr_pair_i32_Lambda_ptr_cfd65::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
         Self::TrampolineCallbackHelper(
             this,
             &raw mut info as *mut rt::c_void,
@@ -444,9 +464,9 @@ impl Stack {
     pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_a6a7e(
         this: *mut Self,
         thread: i32,
-        mut callback: internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_27e1b,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<LocalHandlesThread_Run_Lambda>,
     ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_5a888::new_i32_ref_Lambda_ptr_0(thread, &raw mut callback);
+        let mut info = __Cr_pair_i32_Lambda_ptr_5a888::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
         Self::TrampolineCallbackHelper(
             this,
             &raw mut info as *mut rt::c_void,
@@ -467,8 +487,8 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_14a78;
-        internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_14a78::call(callback);
+        let callback = argument as *mut LocalHeap_ExecuteWhileParked_Lambda<PersistentHandlesThread_Run_Lambda>;
+        LocalHeap_ExecuteWhileParked_Lambda::<PersistentHandlesThread_Run_Lambda>::internal_call_44823(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -485,8 +505,11 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_1af33;
-        internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_1af33::call(callback);
+        let callback =
+            argument as *mut LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoinAll_Lambda<vector_1f53>>;
+        LocalHeap_ExecuteWhileParked_Lambda::<ParkingThread_ParkedJoinAll_Lambda<vector_1f53>>::internal_call_4d45d(
+            callback,
+        );
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -503,8 +526,11 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_874e6;
-        internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_874e6::call(callback);
+        let callback =
+            argument as *mut LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoinAll_Lambda<vector_1b15>>;
+        LocalHeap_ExecuteWhileParked_Lambda::<ParkingThread_ParkedJoinAll_Lambda<vector_1b15>>::internal_call_c4b33(
+            callback,
+        );
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -521,8 +547,11 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_3700d;
-        internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_3700d::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteWhileParked_Lambda<
+                ParkingThread_ParkedJoinAll_Lambda<vector_unique_ptr_InfiniteLooperThread>,
+            >;
+        LocalHeap_ExecuteWhileParked_Lambda::<ParkingThread_ParkedJoinAll_Lambda<vector_unique_ptr_InfiniteLooperThread>>::internal_call_c4b33(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -539,8 +568,11 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_16247;
-        internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_16247::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteWhileParked_Lambda<
+                TestWithHeapInternals_GarbageCollectionWithLocalHeap_Test_TestBody_Lambda,
+            >;
+        LocalHeap_ExecuteWhileParked_Lambda::<TestWithHeapInternals_GarbageCollectionWithLocalHeap_Test_TestBody_Lambda>::internal_call_b6073(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -557,8 +589,10 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_b13ff;
-        internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_b13ff::call(callback);
+        let callback = argument as *mut LocalHeap_ExecuteWhileParked_Lambda<ConcurrentBlackAllocationThread_Run_Lambda>;
+        LocalHeap_ExecuteWhileParked_Lambda::<ConcurrentBlackAllocationThread_Run_Lambda>::internal_call_f8eda(
+            callback,
+        );
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -575,8 +609,8 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_27e1b;
-        internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_27e1b::call(callback);
+        let callback = argument as *mut LocalHeap_ExecuteWhileParked_Lambda<LocalHandlesThread_Run_Lambda>;
+        LocalHeap_ExecuteWhileParked_Lambda::<LocalHandlesThread_Run_Lambda>::internal_call_9daf9(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -593,8 +627,8 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_e1fd5;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_e1fd5::call(callback);
+        let callback = argument as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadParksAndUnparks_Test_TestBody_Lambda_339>;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadParksAndUnparks_Test_TestBody_Lambda_339>::internal_call_6b8de(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -611,8 +645,9 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_4b066;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_4b066::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<ConcurrentThread_Run_Lambda<StateWithRawPointer>>;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<ConcurrentThread_Run_Lambda<StateWithRawPointer>>::internal_call_a7025(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -629,8 +664,13 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_31451;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_31451::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+                SharedHeapTest_SharedCollectionWithMultipleClients_Test_TestBody_Lambda,
+            >;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<
+            SharedHeapTest_SharedCollectionWithMultipleClients_Test_TestBody_Lambda,
+        >::internal_call_04e26(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -647,8 +687,13 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_f4a37;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_f4a37::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+                SharedHeapTest_SharedCollectionWithOneClient_Test_TestBody_Lambda,
+            >;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<
+            SharedHeapTest_SharedCollectionWithOneClient_Test_TestBody_Lambda,
+        >::internal_call_075a5(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -665,8 +710,11 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_393ed;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_393ed::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+                IsolateTest_CrashKeyCallbacksWorkerThread_Test_TestBody_Lambda,
+            >;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<IsolateTest_CrashKeyCallbacksWorkerThread_Test_TestBody_Lambda>::internal_call_e6bf8(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -683,8 +731,13 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_abec7;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_abec7::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+                HeapAllocatorTest_BackgroundLightRetryAtHeapLimit_Test_TestBody_Lambda,
+            >;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<
+            HeapAllocatorTest_BackgroundLightRetryAtHeapLimit_Test_TestBody_Lambda,
+        >::internal_call_88ceb(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -701,8 +754,13 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_cbd8d;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_cbd8d::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+                SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_TestBody_Lambda,
+            >;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<
+            SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_TestBody_Lambda,
+        >::internal_call_ba6a3(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -719,8 +777,13 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_f112d;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_f112d::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+                SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test_TestBody_Lambda,
+            >;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<
+            SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test_TestBody_Lambda,
+        >::internal_call_276a1(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -737,8 +800,11 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_b11be;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_b11be::call(callback);
+        let callback =
+            argument as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<IsolateParkOnDisposeWrapper_dtor_Lambda>;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<IsolateParkOnDisposeWrapper_dtor_Lambda>::internal_call_9d83c(
+            callback,
+        );
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -755,8 +821,9 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_fc8f9;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_fc8f9::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<ConcurrentThread_Run_Lambda<StateWithHandle>>;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<ConcurrentThread_Run_Lambda<StateWithHandle>>::internal_call_a7025(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -773,8 +840,13 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_915f8;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_915f8::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+                SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_TestBody_Lambda,
+            >;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<
+            SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_TestBody_Lambda,
+        >::internal_call_c23bf(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -791,8 +863,13 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_217b8;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_217b8::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+                SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_TestBody_Lambda,
+            >;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<
+            SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_TestBody_Lambda,
+        >::internal_call_8670e(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -809,8 +886,13 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_aa28c;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_aa28c::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+                ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadIsParked_Test_TestBody_Lambda,
+            >;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<
+            ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadIsParked_Test_TestBody_Lambda,
+        >::internal_call_5fdd5(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -827,8 +909,13 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_5a84f;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_5a84f::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+                SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_TestBody_Lambda,
+            >;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<
+            SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_TestBody_Lambda,
+        >::internal_call_b3930(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -845,8 +932,8 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_22203;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_22203::call(callback);
+        let callback = argument as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadRunsWithSafepoints_Test_TestBody_Lambda>;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadRunsWithSafepoints_Test_TestBody_Lambda>::internal_call_53d2c(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -863,8 +950,13 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_406ec;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_406ec::call(callback);
+        let callback = argument
+            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<
+                SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_TestBody_Lambda,
+            >;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<
+            SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_TestBody_Lambda,
+        >::internal_call_4ce64(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -881,8 +973,8 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_eaed0;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_eaed0::call(callback);
+        let callback = argument as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadParksAndUnparks_Test_TestBody_Lambda_335>;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadParksAndUnparks_Test_TestBody_Lambda_335>::internal_call_95816(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -911,16 +1003,25 @@ impl Stack {
         stack_end: *const rt::c_void,
     ) {
         let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_a5b87);
-        let thread: *mut i32 = __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_39c06(&raw mut parts);
-        let callback: *mut *mut internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_1af33 =
-            __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_ab6e3(&raw mut parts);
-        let background_stacks: *mut map_i32_Segment = &raw mut (*stack).background_stacks_;
+        let thread = __Cr_get_T_610_8d36b::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoinAll_Lambda<vector_1f53>>,
+        >(&raw mut parts);
+        let callback = __Cr_get_T_610_04e97::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoinAll_Lambda<vector_1f53>>,
+        >(&raw mut parts);
+        let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::find(background_stacks, thread);
-            if op_ne___map_iterator_cf98_ref(it, map_i32_Segment::end(background_stacks)) {
-                previous_segment = (*__map_iterator_cf98::op_arrow(&raw const it)).second;
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
+                it,
+                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
+            ) {
+                previous_segment =
+                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
             }
             // This implicitly uses the current values (if applicable) for:
             // - asan_fake_start
@@ -935,15 +1036,17 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::op_index(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
         }
-        internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_1af33::call(*callback);
+        LocalHeap_ExecuteWhileParked_Lambda::<ParkingThread_ParkedJoinAll_Lambda<vector_1f53>>::internal_call_4d45d(
+            *callback,
+        );
         {
-            let _guard_2 = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
+            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::op_index(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
             } else {
-                map_i32_Segment::erase(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
             }
         }
     }
@@ -955,16 +1058,25 @@ impl Stack {
         stack_end: *const rt::c_void,
     ) {
         let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_cfd65);
-        let thread: *mut i32 = __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_6ad26(&raw mut parts);
-        let callback: *mut *mut internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_b13ff =
-            __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_48cd4(&raw mut parts);
-        let background_stacks: *mut map_i32_Segment = &raw mut (*stack).background_stacks_;
+        let thread = __Cr_get_T_610_8d36b::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<ConcurrentBlackAllocationThread_Run_Lambda>,
+        >(&raw mut parts);
+        let callback = __Cr_get_T_610_04e97::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<ConcurrentBlackAllocationThread_Run_Lambda>,
+        >(&raw mut parts);
+        let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::find(background_stacks, thread);
-            if op_ne___map_iterator_cf98_ref(it, map_i32_Segment::end(background_stacks)) {
-                previous_segment = (*__map_iterator_cf98::op_arrow(&raw const it)).second;
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
+                it,
+                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
+            ) {
+                previous_segment =
+                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
             }
             // This implicitly uses the current values (if applicable) for:
             // - asan_fake_start
@@ -979,15 +1091,17 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::op_index(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
         }
-        internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_b13ff::call(*callback);
+        LocalHeap_ExecuteWhileParked_Lambda::<ConcurrentBlackAllocationThread_Run_Lambda>::internal_call_f8eda(
+            *callback,
+        );
         {
-            let _guard_2 = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
+            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::op_index(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
             } else {
-                map_i32_Segment::erase(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
             }
         }
     }
@@ -999,16 +1113,29 @@ impl Stack {
         stack_end: *const rt::c_void,
     ) {
         let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_54fa1);
-        let thread: *mut i32 = __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_4538f(&raw mut parts);
-        let callback: *mut *mut internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_3700d =
-            __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_e1e1e(&raw mut parts);
-        let background_stacks: *mut map_i32_Segment = &raw mut (*stack).background_stacks_;
+        let thread = __Cr_get_T_610_8d36b::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<
+                ParkingThread_ParkedJoinAll_Lambda<vector_unique_ptr_InfiniteLooperThread>,
+            >,
+        >(&raw mut parts);
+        let callback = __Cr_get_T_610_04e97::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<
+                ParkingThread_ParkedJoinAll_Lambda<vector_unique_ptr_InfiniteLooperThread>,
+            >,
+        >(&raw mut parts);
+        let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::find(background_stacks, thread);
-            if op_ne___map_iterator_cf98_ref(it, map_i32_Segment::end(background_stacks)) {
-                previous_segment = (*__map_iterator_cf98::op_arrow(&raw const it)).second;
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
+                it,
+                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
+            ) {
+                previous_segment =
+                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
             }
             // This implicitly uses the current values (if applicable) for:
             // - asan_fake_start
@@ -1023,15 +1150,15 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::op_index(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
         }
-        internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_3700d::call(*callback);
+        LocalHeap_ExecuteWhileParked_Lambda::<ParkingThread_ParkedJoinAll_Lambda<vector_unique_ptr_InfiniteLooperThread>>::internal_call_c4b33(*callback);
         {
-            let _guard_2 = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
+            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::op_index(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
             } else {
-                map_i32_Segment::erase(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
             }
         }
     }
@@ -1043,16 +1170,25 @@ impl Stack {
         stack_end: *const rt::c_void,
     ) {
         let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_4c677);
-        let thread: *mut i32 = __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_8a5c3(&raw mut parts);
-        let callback: *mut *mut internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_874e6 =
-            __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_0183a(&raw mut parts);
-        let background_stacks: *mut map_i32_Segment = &raw mut (*stack).background_stacks_;
+        let thread = __Cr_get_T_610_8d36b::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoinAll_Lambda<vector_1b15>>,
+        >(&raw mut parts);
+        let callback = __Cr_get_T_610_04e97::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoinAll_Lambda<vector_1b15>>,
+        >(&raw mut parts);
+        let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::find(background_stacks, thread);
-            if op_ne___map_iterator_cf98_ref(it, map_i32_Segment::end(background_stacks)) {
-                previous_segment = (*__map_iterator_cf98::op_arrow(&raw const it)).second;
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
+                it,
+                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
+            ) {
+                previous_segment =
+                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
             }
             // This implicitly uses the current values (if applicable) for:
             // - asan_fake_start
@@ -1067,15 +1203,17 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::op_index(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
         }
-        internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_874e6::call(*callback);
+        LocalHeap_ExecuteWhileParked_Lambda::<ParkingThread_ParkedJoinAll_Lambda<vector_1b15>>::internal_call_c4b33(
+            *callback,
+        );
         {
-            let _guard_2 = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
+            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::op_index(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
             } else {
-                map_i32_Segment::erase(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
             }
         }
     }
@@ -1087,16 +1225,25 @@ impl Stack {
         stack_end: *const rt::c_void,
     ) {
         let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_d3a69);
-        let thread: *mut i32 = __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_4d703(&raw mut parts);
-        let callback: *mut *mut internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_14a78 =
-            __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_9d0f7(&raw mut parts);
-        let background_stacks: *mut map_i32_Segment = &raw mut (*stack).background_stacks_;
+        let thread = __Cr_get_T_610_8d36b::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<PersistentHandlesThread_Run_Lambda>,
+        >(&raw mut parts);
+        let callback = __Cr_get_T_610_04e97::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<PersistentHandlesThread_Run_Lambda>,
+        >(&raw mut parts);
+        let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::find(background_stacks, thread);
-            if op_ne___map_iterator_cf98_ref(it, map_i32_Segment::end(background_stacks)) {
-                previous_segment = (*__map_iterator_cf98::op_arrow(&raw const it)).second;
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
+                it,
+                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
+            ) {
+                previous_segment =
+                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
             }
             // This implicitly uses the current values (if applicable) for:
             // - asan_fake_start
@@ -1111,15 +1258,15 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::op_index(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
         }
-        internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_14a78::call(*callback);
+        LocalHeap_ExecuteWhileParked_Lambda::<PersistentHandlesThread_Run_Lambda>::internal_call_44823(*callback);
         {
-            let _guard_2 = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
+            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::op_index(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
             } else {
-                map_i32_Segment::erase(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
             }
         }
     }
@@ -1131,16 +1278,24 @@ impl Stack {
         stack_end: *const rt::c_void,
     ) {
         let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_5a888);
-        let thread: *mut i32 = __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_61fcd(&raw mut parts);
-        let callback: *mut *mut internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_27e1b =
-            __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_4f305(&raw mut parts);
-        let background_stacks: *mut map_i32_Segment = &raw mut (*stack).background_stacks_;
+        let thread = __Cr_get_T_610_8d36b::<i32, *mut LocalHeap_ExecuteWhileParked_Lambda<LocalHandlesThread_Run_Lambda>>(
+            &raw mut parts,
+        );
+        let callback = __Cr_get_T_610_04e97::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<LocalHandlesThread_Run_Lambda>,
+        >(&raw mut parts);
+        let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::find(background_stacks, thread);
-            if op_ne___map_iterator_cf98_ref(it, map_i32_Segment::end(background_stacks)) {
-                previous_segment = (*__map_iterator_cf98::op_arrow(&raw const it)).second;
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
+                it,
+                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
+            ) {
+                previous_segment =
+                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
             }
             // This implicitly uses the current values (if applicable) for:
             // - asan_fake_start
@@ -1155,15 +1310,15 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::op_index(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
         }
-        internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_27e1b::call(*callback);
+        LocalHeap_ExecuteWhileParked_Lambda::<LocalHandlesThread_Run_Lambda>::internal_call_9daf9(*callback);
         {
-            let _guard_2 = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
+            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::op_index(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
             } else {
-                map_i32_Segment::erase(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
             }
         }
     }
@@ -1175,16 +1330,29 @@ impl Stack {
         stack_end: *const rt::c_void,
     ) {
         let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_cabd9);
-        let thread: *mut i32 = __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_7dff6(&raw mut parts);
-        let callback: *mut *mut internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_16247 =
-            __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_b6b7b(&raw mut parts);
-        let background_stacks: *mut map_i32_Segment = &raw mut (*stack).background_stacks_;
+        let thread = __Cr_get_T_610_8d36b::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<
+                TestWithHeapInternals_GarbageCollectionWithLocalHeap_Test_TestBody_Lambda,
+            >,
+        >(&raw mut parts);
+        let callback = __Cr_get_T_610_04e97::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<
+                TestWithHeapInternals_GarbageCollectionWithLocalHeap_Test_TestBody_Lambda,
+            >,
+        >(&raw mut parts);
+        let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::find(background_stacks, thread);
-            if op_ne___map_iterator_cf98_ref(it, map_i32_Segment::end(background_stacks)) {
-                previous_segment = (*__map_iterator_cf98::op_arrow(&raw const it)).second;
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
+                it,
+                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
+            ) {
+                previous_segment =
+                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
             }
             // This implicitly uses the current values (if applicable) for:
             // - asan_fake_start
@@ -1199,15 +1367,15 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::op_index(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
         }
-        internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_16247::call(*callback);
+        LocalHeap_ExecuteWhileParked_Lambda::<TestWithHeapInternals_GarbageCollectionWithLocalHeap_Test_TestBody_Lambda>::internal_call_b6073(*callback);
         {
-            let _guard_2 = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
+            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::op_index(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
             } else {
-                map_i32_Segment::erase(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
             }
         }
     }

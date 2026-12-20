@@ -4,17 +4,17 @@
 //
 // From src/heap/spaces-inl.h, src/heap/spaces.cc, src/heap/spaces.h
 
-use crate::lib::variant::{get_02cc, get_PageIterator_e16c, variant_PageIterator_LargePageIterator};
+use crate::lib::__memory::unique_ptr::{unique_ptr_FreeList, unique_ptr_ObjectIterator};
+use crate::lib::variant::{__Cr_get_T_1393_0fdf7, __Cr_get_T_1393_53ea5, variant_PageIterator_LargePageIterator};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{AllocationSpace, FIRST_MUTABLE_SPACE, LAST_MUTABLE_SPACE};
-use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_FreeList, unique_ptr_ObjectIterator};
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::base_space::{BaseSpace, BaseSpace_vtable};
 use crate::src::heap::free_list::FreeList;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::large_page::LargePage;
 use crate::src::heap::large_spaces::LargeObjectSpace;
-use crate::src::heap::list::{ListNode_MutablePage, List_MutablePage};
+use crate::src::heap::list::{List, ListNode};
 use crate::src::heap::main_allocator::{AllocatorPolicy, MainAllocator};
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::normal_page::NormalPage;
@@ -22,61 +22,58 @@ use crate::src::heap::paged_spaces::{OldGenerationMemoryChunkIterator, PagedSpac
 use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::src::utils::allocation::Malloced;
 
-impl ConstLargePageIterator {
+impl PageIteratorImpl<LargePage, *const LargePage> {
     #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
+    pub unsafe fn internal_op_inc_3275c(this: *mut Self) -> *mut Self {
         (*this).p_ = LargePage::next_page_const((*this).p_);
         this
     }
 }
 
-impl ConstPageIterator {
+impl PageIteratorImpl<NormalPage, *const NormalPage> {
     #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
+    pub unsafe fn internal_op_inc_91afd(this: *mut Self) -> *mut Self {
         (*this).p_ = NormalPage::next_page_const((*this).p_);
         this
     }
+
+    #[inline]
+    pub unsafe fn internal_op_post_inc_i32_32e5e(this: *mut Self, p1: i32) -> Self {
+        let tmp = *this;
+        Self::internal_op_inc_91afd(this);
+        tmp
+    }
+
+    #[inline]
+    pub unsafe fn op_eq(self, rhs: Self) -> bool { rhs.p_ == self.p_ }
 }
 
-impl LargePageIterator {
+impl PageIteratorImpl<LargePage, *mut LargePage> {
     #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
+    pub unsafe fn internal_op_inc_79d15(this: *mut Self) -> *mut Self {
         (*this).p_ = LargePage::next_page((*this).p_);
         this
     }
+
+    #[inline]
+    pub unsafe fn internal_op_post_inc_i32_b3744(this: *mut Self, p1: i32) -> Self {
+        let tmp = *this;
+        Self::internal_op_inc_79d15(this);
+        tmp
+    }
 }
 
-impl PageIterator {
+impl PageIteratorImpl<NormalPage, *mut NormalPage> {
     #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
+    pub unsafe fn internal_op_inc_eee87(this: *mut Self) -> *mut Self {
         (*this).p_ = NormalPage::next_page((*this).p_);
         this
     }
-}
 
-impl ConstPageIterator {
     #[inline]
-    pub unsafe fn op_post_inc(this: *mut Self, p1: i32) -> Self {
+    pub unsafe fn internal_op_post_inc_i32_97e02(this: *mut Self, p1: i32) -> Self {
         let tmp = *this;
-        Self::op_inc(this);
-        tmp
-    }
-}
-
-impl LargePageIterator {
-    #[inline]
-    pub unsafe fn op_post_inc(this: *mut Self, p1: i32) -> Self {
-        let tmp = *this;
-        Self::op_inc(this);
-        tmp
-    }
-}
-
-impl PageIterator {
-    #[inline]
-    pub unsafe fn op_post_inc(this: *mut Self, p1: i32) -> Self {
-        let tmp = *this;
-        Self::op_inc(this);
+        Self::internal_op_inc_eee87(this);
         tmp
     }
 }
@@ -87,7 +84,7 @@ impl OldGenerationMemoryChunkIterator {
         Self {
             heap_: heap,
             state_: Self::kOldSpace,
-            iterator_: variant_PageIterator_LargePageIterator::new_PageIterator_0_0_1830(PagedSpaceBase::begin(
+            iterator_: variant_PageIterator_LargePageIterator::__Cr_new_T_1199_190ad(PagedSpaceBase::begin(
                 Heap::old_space(heap) as *mut PagedSpaceBase,
             )),
         }
@@ -119,23 +116,34 @@ impl OldGenerationMemoryChunkIterator {
                                             Self::kTrustedLargeObjectSpace => break 'case2,
                                             _ => break 'case,
                                         }
-                                        let iterator: *mut PageIterator =
-                                            get_PageIterator_e16c(&raw mut (*this).iterator_);
-                                        if (*iterator).op_ne(PagedSpaceBase::end(
-                                            Heap::old_space((*this).heap_) as *mut PagedSpaceBase
+                                        let iterator =
+                                            __Cr_get_T_1393_0fdf7::<
+                                                PageIteratorImpl<NormalPage, *mut NormalPage>,
+                                                PageIteratorImpl<LargePage, *mut LargePage>,
+                                            >(&raw mut (*this).iterator_);
+                                        if (*iterator).internal_op_ne_T_const_55b61(PagedSpaceBase::end(
+                                            Heap::old_space((*this).heap_) as *mut PagedSpaceBase,
                                         )) {
-                                            return PageIterator::op_deref(&mut PageIterator::op_post_inc(iterator, 0))
-                                                as *mut MutablePage;
+                                            return PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(&mut PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_post_inc_i32_97e02(iterator, 0)) as *mut MutablePage;
                                         }
                                         (*this).state_ = Self::kCodeSpace;
-                                        variant_PageIterator_LargePageIterator::op_assign_PageIterator_0_PageIterator_0_0(&raw mut (*this).iterator_, &mut PagedSpaceBase::begin(Heap::code_space((*this).heap_) as *mut PagedSpaceBase));
+                                        variant_PageIterator_LargePageIterator::op_assign(
+                                            &raw mut (*this).iterator_,
+                                            &mut PagedSpaceBase::begin(
+                                                Heap::code_space((*this).heap_) as *mut PagedSpaceBase
+                                            ),
+                                        );
                                     }
-                                    let iterator: *mut PageIterator = get_PageIterator_e16c(&raw mut (*this).iterator_);
-                                    if (*iterator).op_ne(PagedSpaceBase::end(
-                                        Heap::code_space((*this).heap_) as *mut PagedSpaceBase
-                                    )) {
-                                        return PageIterator::op_deref(&mut PageIterator::op_post_inc(iterator, 0))
-                                            as *mut MutablePage;
+                                    let iterator = __Cr_get_T_1393_0fdf7::<
+                                        PageIteratorImpl<NormalPage, *mut NormalPage>,
+                                        PageIteratorImpl<LargePage, *mut LargePage>,
+                                    >(&raw mut (*this).iterator_);
+                                    if (*iterator).internal_op_ne_T_const_55b61(PagedSpaceBase::end(Heap::code_space(
+                                        (*this).heap_,
+                                    )
+                                        as *mut PagedSpaceBase))
+                                    {
+                                        return PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(&mut PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_post_inc_i32_97e02(iterator, 0)) as *mut MutablePage;
                                     }
                                     (*this).state_ = Self::kLargeObjectSpace;
                                     variant_PageIterator_LargePageIterator::op_assign_da0e(
@@ -145,12 +153,16 @@ impl OldGenerationMemoryChunkIterator {
                                         ),
                                     );
                                 }
-                                let iterator: *mut LargePageIterator = get_02cc(&raw mut (*this).iterator_);
-                                if (*iterator).op_ne(LargeObjectSpace::end(
-                                    Heap::lo_space((*this).heap_) as *mut LargeObjectSpace
-                                )) {
-                                    return LargePageIterator::op_deref(&mut LargePageIterator::op_post_inc(iterator, 0))
-                                        as *mut MutablePage;
+                                let iterator = __Cr_get_T_1393_53ea5::<
+                                    PageIteratorImpl<NormalPage, *mut NormalPage>,
+                                    PageIteratorImpl<LargePage, *mut LargePage>,
+                                >(&raw mut (*this).iterator_);
+                                if (*iterator)
+                                    .internal_op_ne_T_const_55b61(LargeObjectSpace::end(
+                                        Heap::lo_space((*this).heap_) as *mut LargeObjectSpace
+                                    ))
+                                {
+                                    return PageIteratorImpl::<LargePage, *mut LargePage>::op_deref(&mut PageIteratorImpl::<LargePage, *mut LargePage>::internal_op_post_inc_i32_b3744(iterator, 0)) as *mut MutablePage;
                                 }
                                 (*this).state_ = Self::kCodeLargeObjectSpace;
                                 variant_PageIterator_LargePageIterator::op_assign_da0e(
@@ -160,25 +172,41 @@ impl OldGenerationMemoryChunkIterator {
                                     ),
                                 );
                             }
-                            let iterator: *mut LargePageIterator = get_02cc(&raw mut (*this).iterator_);
-                            if (*iterator).op_ne(LargeObjectSpace::end(
-                                Heap::code_lo_space((*this).heap_) as *mut LargeObjectSpace
-                            )) {
-                                return LargePageIterator::op_deref(&mut LargePageIterator::op_post_inc(iterator, 0))
-                                    as *mut MutablePage;
+                            let iterator = __Cr_get_T_1393_53ea5::<
+                                PageIteratorImpl<NormalPage, *mut NormalPage>,
+                                PageIteratorImpl<LargePage, *mut LargePage>,
+                            >(&raw mut (*this).iterator_);
+                            if (*iterator)
+                                .internal_op_ne_T_const_55b61(LargeObjectSpace::end(
+                                    Heap::code_lo_space((*this).heap_) as *mut LargeObjectSpace
+                                ))
+                            {
+                                return PageIteratorImpl::<LargePage, *mut LargePage>::op_deref(
+                                    &mut PageIteratorImpl::<LargePage, *mut LargePage>::internal_op_post_inc_i32_b3744(
+                                        iterator, 0,
+                                    ),
+                                ) as *mut MutablePage;
                             }
                             (*this).state_ = Self::kTrustedSpace;
-                            variant_PageIterator_LargePageIterator::op_assign_PageIterator_0_PageIterator_0_0(
+                            variant_PageIterator_LargePageIterator::op_assign(
                                 &raw mut (*this).iterator_,
                                 &mut PagedSpaceBase::begin(Heap::trusted_space((*this).heap_) as *mut PagedSpaceBase),
                             );
                         }
-                        let iterator: *mut PageIterator = get_PageIterator_e16c(&raw mut (*this).iterator_);
+                        let iterator = __Cr_get_T_1393_0fdf7::<
+                            PageIteratorImpl<NormalPage, *mut NormalPage>,
+                            PageIteratorImpl<LargePage, *mut LargePage>,
+                        >(&raw mut (*this).iterator_);
                         if (*iterator)
-                            .op_ne(PagedSpaceBase::end(Heap::trusted_space((*this).heap_) as *mut PagedSpaceBase))
+                            .internal_op_ne_T_const_55b61(PagedSpaceBase::end(
+                                Heap::trusted_space((*this).heap_) as *mut PagedSpaceBase
+                            ))
                         {
-                            return PageIterator::op_deref(&mut PageIterator::op_post_inc(iterator, 0))
-                                as *mut MutablePage;
+                            return PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(
+                                &mut PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_post_inc_i32_97e02(
+                                    iterator, 0,
+                                ),
+                            ) as *mut MutablePage;
                         }
                         (*this).state_ = Self::kTrustedLargeObjectSpace;
                         variant_PageIterator_LargePageIterator::op_assign_da0e(
@@ -186,12 +214,20 @@ impl OldGenerationMemoryChunkIterator {
                             &mut LargeObjectSpace::begin(Heap::trusted_lo_space((*this).heap_) as *mut LargeObjectSpace),
                         );
                     }
-                    let iterator: *mut LargePageIterator = get_02cc(&raw mut (*this).iterator_);
+                    let iterator = __Cr_get_T_1393_53ea5::<
+                        PageIteratorImpl<NormalPage, *mut NormalPage>,
+                        PageIteratorImpl<LargePage, *mut LargePage>,
+                    >(&raw mut (*this).iterator_);
                     if (*iterator)
-                        .op_ne(LargeObjectSpace::end(Heap::trusted_lo_space((*this).heap_) as *mut LargeObjectSpace))
+                        .internal_op_ne_T_const_55b61(LargeObjectSpace::end(
+                            Heap::trusted_lo_space((*this).heap_) as *mut LargeObjectSpace
+                        ))
                     {
-                        return LargePageIterator::op_deref(&mut LargePageIterator::op_post_inc(iterator, 0))
-                            as *mut MutablePage;
+                        return PageIteratorImpl::<LargePage, *mut LargePage>::op_deref(
+                            &mut PageIteratorImpl::<LargePage, *mut LargePage>::internal_op_post_inc_i32_b3744(
+                                iterator, 0,
+                            ),
+                        ) as *mut MutablePage;
                     }
                     (*this).state_ = Self::kFinished;
                 }
@@ -222,7 +258,7 @@ impl MemoryChunkIterator {
     #[inline(always)]
     pub unsafe fn Next(this: *mut Self) -> *mut MutablePage {
         let chunk = (*this).current_chunk_;
-        (*this).current_chunk_ = ListNode_MutablePage::next(MutablePage::list_node(chunk));
+        (*this).current_chunk_ = ListNode::<MutablePage>::next(MutablePage::list_node(chunk));
         chunk
     }
 }
@@ -286,7 +322,7 @@ pub struct Space_vtable {
     pub last_page: unsafe fn(*mut Space) -> *mut MutablePage,
     pub first_page_2: unsafe fn(*const Space) -> *const MutablePage,
     pub last_page_2: unsafe fn(*const Space) -> *const MutablePage,
-    pub memory_chunk_list: unsafe fn(*mut Space) -> *mut List_MutablePage,
+    pub memory_chunk_list: unsafe fn(*mut Space) -> *mut List<MutablePage>,
     pub InitializePage: unsafe fn(*mut Space, *mut MutablePage) -> *mut NormalPage,
     pub NotifyBlackAreaCreated: unsafe fn(*mut Space, usize),
     pub NotifyBlackAreaDestroyed: unsafe fn(*mut Space, usize),
@@ -297,7 +333,7 @@ pub struct Space_vtable {
 pub struct Space {
     pub base: BaseSpace,
     // The List manages the pages that belong to the given space.
-    pub memory_chunk_list_: List_MutablePage,
+    pub memory_chunk_list_: List<MutablePage>,
     pub free_list_: unique_ptr_FreeList,
 }
 
@@ -333,7 +369,7 @@ impl Space {
         let _free_list = rt::guard(&raw mut free_list);
         let mut this = Self {
             base: BaseSpace::new(heap, id),
-            memory_chunk_list_: List_MutablePage::new(),
+            memory_chunk_list_: List::<MutablePage>::new(),
             free_list_: unique_ptr_FreeList::new(&raw mut free_list),
         };
         this.base.vptr = &raw const Space_VTABLE.0.0.slots as *const rt::Table;
@@ -343,7 +379,7 @@ impl Space {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const Space_VTABLE.0.0.slots as *const rt::Table;
-        unique_ptr_FreeList::dtor(&raw mut (*this).free_list_);
+        unique_ptr_FreeList::__Cr_dtor_e449d(&raw mut (*this).free_list_);
         BaseSpace::dtor(this as *mut BaseSpace);
     }
 
@@ -356,26 +392,26 @@ impl Space {
 
     #[inline]
     pub unsafe fn first_page(this: *mut Self) -> *mut MutablePage {
-        List_MutablePage::front(&raw mut (*this).memory_chunk_list_)
+        List::<MutablePage>::front(&raw mut (*this).memory_chunk_list_)
     }
 
     #[inline]
     pub unsafe fn last_page(this: *mut Self) -> *mut MutablePage {
-        List_MutablePage::back(&raw mut (*this).memory_chunk_list_)
+        List::<MutablePage>::back(&raw mut (*this).memory_chunk_list_)
     }
 
     #[inline]
     pub unsafe fn first_page_const(this: *const Self) -> *const MutablePage {
-        List_MutablePage::front_const(&raw const (*this).memory_chunk_list_)
+        List::<MutablePage>::front_const(&raw const (*this).memory_chunk_list_)
     }
 
     #[inline]
     pub unsafe fn last_page_const(this: *const Self) -> *const MutablePage {
-        List_MutablePage::back_const(&raw const (*this).memory_chunk_list_)
+        List::<MutablePage>::back_const(&raw const (*this).memory_chunk_list_)
     }
 
     #[inline]
-    pub unsafe fn memory_chunk_list(this: *mut Self) -> *mut List_MutablePage { &raw mut (*this).memory_chunk_list_ }
+    pub unsafe fn memory_chunk_list(this: *mut Self) -> *mut List<MutablePage> { &raw mut (*this).memory_chunk_list_ }
 
     #[inline]
     pub unsafe fn InitializePage(this: *mut Self, chunk: *mut MutablePage) -> *mut NormalPage {
@@ -438,91 +474,27 @@ impl ObjectIterator {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConstLargePageIterator {
-    pub p_: *const LargePage,
+pub struct PageIteratorImpl<PageType, T> {
+    pub p_: T,
+    pub _of: std::marker::PhantomData<PageType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConstPageIterator {
-    pub p_: *const NormalPage,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LargePageIterator {
-    pub p_: *mut LargePage,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PageIterator {
-    pub p_: *mut NormalPage,
-}
-
-impl ConstLargePageIterator {
+impl<PageType: Copy, T: Copy> PageIteratorImpl<PageType, T> {
     #[inline]
-    pub unsafe fn new(p: *const LargePage) -> Self { Self { p_: p } }
+    pub unsafe fn new(p: T) -> Self { Self { p_: p, _of: std::marker::PhantomData } }
+
+    #[inline]
+    pub unsafe fn op_deref(this: *mut Self) -> T { (*this).p_ }
 }
 
-impl ConstPageIterator {
+impl<PageType: Copy> PageIteratorImpl<PageType, *const PageType> {
     #[inline]
-    pub unsafe fn new(p: *const NormalPage) -> Self { Self { p_: p } }
+    pub unsafe fn internal_op_ne_T_const_fff1b(self, rhs: Self) -> bool { rhs.p_ != self.p_ }
 }
 
-impl LargePageIterator {
+impl<PageType: Copy> PageIteratorImpl<PageType, *mut PageType> {
     #[inline]
-    pub unsafe fn new(p: *mut LargePage) -> Self { Self { p_: p } }
-}
-
-impl PageIterator {
-    #[inline]
-    pub unsafe fn new(p: *mut NormalPage) -> Self { Self { p_: p } }
-}
-
-impl ConstLargePageIterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *const LargePage { (*this).p_ }
-}
-
-impl ConstPageIterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *const NormalPage { (*this).p_ }
-}
-
-impl LargePageIterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut LargePage { (*this).p_ }
-}
-
-impl PageIterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut NormalPage { (*this).p_ }
-}
-
-impl ConstPageIterator {
-    #[inline]
-    pub unsafe fn op_eq(self, rhs: Self) -> bool { rhs.p_ == self.p_ }
-}
-
-impl ConstLargePageIterator {
-    #[inline]
-    pub unsafe fn op_ne(self, rhs: Self) -> bool { rhs.p_ != self.p_ }
-}
-
-impl ConstPageIterator {
-    #[inline]
-    pub unsafe fn op_ne(self, rhs: Self) -> bool { rhs.p_ != self.p_ }
-}
-
-impl LargePageIterator {
-    #[inline]
-    pub unsafe fn op_ne(self, rhs: Self) -> bool { rhs.p_ != self.p_ }
-}
-
-impl PageIterator {
-    #[inline]
-    pub unsafe fn op_ne(self, rhs: Self) -> bool { rhs.p_ != self.p_ }
+    pub unsafe fn internal_op_ne_T_const_55b61(self, rhs: Self) -> bool { rhs.p_ != self.p_ }
 }
 
 #[repr(C)]
@@ -537,10 +509,14 @@ impl PageRange {
     pub unsafe fn new(begin: *mut NormalPage, end: *mut NormalPage) -> Self { Self { begin_: begin, end_: end } }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> PageIterator { PageIterator::new((*this).begin_) }
+    pub unsafe fn begin(this: *mut Self) -> PageIteratorImpl<NormalPage, *mut NormalPage> {
+        PageIteratorImpl::<NormalPage, *mut NormalPage>::new((*this).begin_)
+    }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> PageIterator { PageIterator::new((*this).end_) }
+    pub unsafe fn end(this: *mut Self) -> PageIteratorImpl<NormalPage, *mut NormalPage> {
+        PageIteratorImpl::<NormalPage, *mut NormalPage>::new((*this).end_)
+    }
 }
 
 #[repr(C)]
@@ -555,10 +531,14 @@ impl ConstPageRange {
     pub unsafe fn new(begin: *const NormalPage, end: *const NormalPage) -> Self { Self { begin_: begin, end_: end } }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> ConstPageIterator { ConstPageIterator::new((*this).begin_) }
+    pub unsafe fn begin(this: *mut Self) -> PageIteratorImpl<NormalPage, *const NormalPage> {
+        PageIteratorImpl::<NormalPage, *const NormalPage>::new((*this).begin_)
+    }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> ConstPageIterator { ConstPageIterator::new((*this).end_) }
+    pub unsafe fn end(this: *mut Self) -> PageIteratorImpl<NormalPage, *const NormalPage> {
+        PageIteratorImpl::<NormalPage, *const NormalPage>::new((*this).end_)
+    }
 }
 
 #[repr(C)]
@@ -576,7 +556,7 @@ pub struct SpaceWithLinearArea_vtable {
     pub last_page: unsafe fn(*mut SpaceWithLinearArea) -> *mut MutablePage,
     pub first_page_2: unsafe fn(*const SpaceWithLinearArea) -> *const MutablePage,
     pub last_page_2: unsafe fn(*const SpaceWithLinearArea) -> *const MutablePage,
-    pub memory_chunk_list: unsafe fn(*mut SpaceWithLinearArea) -> *mut List_MutablePage,
+    pub memory_chunk_list: unsafe fn(*mut SpaceWithLinearArea) -> *mut List<MutablePage>,
     pub InitializePage: unsafe fn(*mut SpaceWithLinearArea, *mut MutablePage) -> *mut NormalPage,
     pub NotifyBlackAreaCreated: unsafe fn(*mut SpaceWithLinearArea, usize),
     pub NotifyBlackAreaDestroyed: unsafe fn(*mut SpaceWithLinearArea, usize),

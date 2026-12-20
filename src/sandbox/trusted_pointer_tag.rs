@@ -5,11 +5,12 @@
 // From src/sandbox/trusted-pointer-tag.h
 
 use crate::instance_types;
+use crate::include::v8_internal::TagRange;
+use crate::opaque::SharedFlagTag;
 use crate::src::base::bits::IsPowerOfTwo_i32;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::SharedFlag;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::copies::base::bits::IsPowerOfTwo_TrustedPointerTag;
-use crate::src::copies::include::v8_internal::TrustedPointerTagRange;
 use crate::src::objects::instance_type::InstanceType;
 
 pub const kTrustedPointerTableTagMask: usize = 0xfe00_0000_0000_0000;
@@ -57,7 +58,7 @@ pub const kLastTrustedPointerTag: TrustedPointerTag = 0x7f;
 pub unsafe fn IsFastTrustedPointerTag(tag: TrustedPointerTag) -> bool { IsPowerOfTwo_TrustedPointerTag(tag) }
 
 #[inline(always)]
-pub unsafe fn IsFastTrustedPointerTagRange(tag_range: TrustedPointerTagRange) -> bool {
+pub unsafe fn IsFastTrustedPointerTagRange(tag_range: TagRange) -> bool {
     // A tag range is "fast" (i.e. can be untagged via a single mask) if either:
     // 1. It contains a single tag which is "fast" (a power of two).
     // 2. It starts at 1 and ends at a power-of-two minus one.
@@ -76,43 +77,46 @@ pub unsafe fn IsFastTrustedPointerTagRange(tag_range: TrustedPointerTagRange) ->
 }
 
 #[inline(always)]
-pub unsafe fn ComputeUntaggingMaskForFastTrustedPointerTag(tag_range: TrustedPointerTagRange) -> usize {
+pub unsafe fn ComputeUntaggingMaskForFastTrustedPointerTag(tag_range: TagRange) -> usize {
     !((tag_range.last as usize).wrapping_shl(kTrustedPointerTableTagShift as u32) | kTrustedPointerTableMarkBit)
 }
 
-pub const kAllSharedTrustedPointerTags: TrustedPointerTagRange =
-    TrustedPointerTagRange { first: kFirstSharedTrustedPointerTag, last: kLastSharedTrustedPointerTag };
+pub const kAllSharedTrustedPointerTags: TagRange =
+    TagRange { first: kFirstSharedTrustedPointerTag, last: kLastSharedTrustedPointerTag };
 
-pub const kAllTrustedPointerTags: TrustedPointerTagRange =
-    TrustedPointerTagRange { first: kFirstSharedTrustedPointerTag, last: kLastTrustedPointerFastTag };
+pub const kAllTrustedPointerTags: TagRange =
+    TagRange { first: kFirstSharedTrustedPointerTag, last: kLastTrustedPointerFastTag };
 
-pub const kAllTrustedPointerTagsIncludingUnpublished: TrustedPointerTagRange =
-    TrustedPointerTagRange { first: kFirstSharedTrustedPointerTag, last: kUnpublishedTrustedPointerTag };
+pub const kAllTrustedPointerTagsIncludingUnpublished: TagRange =
+    TagRange { first: kFirstSharedTrustedPointerTag, last: kUnpublishedTrustedPointerTag };
 
-pub const kWasmFunctionDataTrustedPointerTagRange: TrustedPointerTagRange = TrustedPointerTagRange {
-    first: kWasmExportedFunctionDataTrustedPointerTag,
-    last: kWasmCapiFunctionDataTrustedPointerTag,
-};
+pub const kWasmFunctionDataTrustedPointerTagRange: TagRange =
+    TagRange { first: kWasmExportedFunctionDataTrustedPointerTag, last: kWasmCapiFunctionDataTrustedPointerTag };
 
-pub const kSFITrustedDataTrustedPointerRange: TrustedPointerTagRange =
-    TrustedPointerTagRange { first: kFirstSFITrustedDataTag, last: kLastSFITrustedDataTag };
+pub const kSFITrustedDataTrustedPointerRange: TagRange =
+    TagRange { first: kFirstSFITrustedDataTag, last: kLastSFITrustedDataTag };
 
 #[inline(always)]
-pub unsafe fn IsSharedTrustedPointerType(tag_range: TrustedPointerTagRange) -> bool {
-    kAllSharedTrustedPointerTags.Contains_TrustedPointerTagRange(tag_range)
+pub unsafe fn IsSharedTrustedPointerType(tag_range: TagRange) -> bool {
+    kAllSharedTrustedPointerTags.internal_Contains_T_const_78c23(tag_range)
 }
 
 #[inline(always)]
-pub unsafe fn IsValidTrustedPointerTag(tag: TrustedPointerTag) -> bool { kAllTrustedPointerTags.Contains(tag) }
+pub unsafe fn IsValidTrustedPointerTag(tag: TrustedPointerTag) -> bool {
+    kAllTrustedPointerTags.internal_Contains_T_const_a3e8b(tag)
+}
 
 #[inline(always)]
 pub unsafe fn IsTrustedSpaceMigrationInProgressForObjectsWithTag(tag: TrustedPointerTag) -> bool { false }
 
 #[inline(always)]
-pub unsafe fn ExternalPointerCanBeEmpty(tag_range: TrustedPointerTagRange) -> bool { false }
+pub unsafe fn ExternalPointerCanBeEmpty(tag_range: TagRange) -> bool { false }
 
 #[inline(always)]
-pub unsafe fn TrustedPointerTagFromInstanceType(instance_type: InstanceType, shared: SharedFlag) -> TrustedPointerTag {
+pub unsafe fn TrustedPointerTagFromInstanceType(
+    instance_type: InstanceType,
+    shared: StrongAlias<SharedFlagTag, bool>,
+) -> TrustedPointerTag {
     match instance_type {
         instance_types::CODE_TYPE => kCodeTrustedPointerTag,
         instance_types::BYTECODE_ARRAY_TYPE => kBytecodeArrayTrustedPointerTag,
@@ -132,14 +136,14 @@ pub unsafe fn TrustedPointerTagFromInstanceType(instance_type: InstanceType, sha
             kRegExpDataTrustedPointerTag
         }
         instance_types::WASM_DISPATCH_TABLE_TYPE => {
-            if *SharedFlag::to_bool_ref(&raw const shared) {
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
                 kSharedWasmDispatchTableTrustedPointerTag
             } else {
                 kWasmDispatchTableTrustedPointerTag
             }
         }
         instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE => {
-            if *SharedFlag::to_bool_ref(&raw const shared) {
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
                 kSharedWasmTrustedInstanceDataTrustedPointerTag
             } else {
                 kWasmTrustedInstanceDataTrustedPointerTag

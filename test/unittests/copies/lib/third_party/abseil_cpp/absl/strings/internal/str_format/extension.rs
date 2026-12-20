@@ -15,9 +15,10 @@
 //
 // From third_party/abseil-cpp/absl/strings/internal/str_format/extension.h
 
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::copies::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::extension::{
     FormatRawSinkImpl, FormatSinkImpl,
 };
@@ -54,26 +55,40 @@ impl FormatRawSinkImpl {
     pub unsafe fn Extract_FormatRawSink(s: FormatRawSink) -> Self { s.sink_ }
 
     #[inline]
-    pub unsafe fn Flush_FormatSink(r: *mut rt::c_void, s: string_view) {
+    pub unsafe fn Flush_FormatSink(r: *mut rt::c_void, s: basic_string_view<i8, char_traits_i8>) {
         InvokeFlush_FormatSink(r as *mut FormatSink, s);
     }
 
-    pub unsafe extern "C" fn Flush_FormatSink_c(p0: *mut rt::c_void, p1: string_view) { Self::Flush_FormatSink(p0, p1) }
+    pub unsafe extern "C" fn Flush_FormatSink_c(p0: *mut rt::c_void, p1: basic_string_view<i8, char_traits_i8>) {
+        Self::Flush_FormatSink(p0, p1)
+    }
 
     #[inline]
-    pub unsafe fn Flush_FILESink(r: *mut rt::c_void, s: string_view) { InvokeFlush_FILESink(r as *mut FILESink, s); }
+    pub unsafe fn Flush_FILESink(r: *mut rt::c_void, s: basic_string_view<i8, char_traits_i8>) {
+        InvokeFlush_FILESink(r as *mut FILESink, s);
+    }
 
-    pub unsafe extern "C" fn Flush_FILESink_c(p0: *mut rt::c_void, p1: string_view) { Self::Flush_FILESink(p0, p1) }
+    pub unsafe extern "C" fn Flush_FILESink_c(p0: *mut rt::c_void, p1: basic_string_view<i8, char_traits_i8>) {
+        Self::Flush_FILESink(p0, p1)
+    }
 
     #[inline]
-    pub unsafe fn Flush_ostream(r: *mut rt::c_void, s: string_view) { InvokeFlush_ostream(r as *mut ostream, s); }
+    pub unsafe fn Flush_ostream(r: *mut rt::c_void, s: basic_string_view<i8, char_traits_i8>) {
+        InvokeFlush_ostream(r as *mut ostream, s);
+    }
 
-    pub unsafe extern "C" fn Flush_ostream_c(p0: *mut rt::c_void, p1: string_view) { Self::Flush_ostream(p0, p1) }
+    pub unsafe extern "C" fn Flush_ostream_c(p0: *mut rt::c_void, p1: basic_string_view<i8, char_traits_i8>) {
+        Self::Flush_ostream(p0, p1)
+    }
 
     #[inline]
-    pub unsafe fn Flush_string(r: *mut rt::c_void, s: string_view) { InvokeFlush_string(r as *mut string, s); }
+    pub unsafe fn Flush_string(r: *mut rt::c_void, s: basic_string_view<i8, char_traits_i8>) {
+        InvokeFlush_string(r as *mut string, s);
+    }
 
-    pub unsafe extern "C" fn Flush_string_c(p0: *mut rt::c_void, p1: string_view) { Self::Flush_string(p0, p1) }
+    pub unsafe extern "C" fn Flush_string_c(p0: *mut rt::c_void, p1: basic_string_view<i8, char_traits_i8>) {
+        Self::Flush_string(p0, p1)
+    }
 }
 
 impl FormatSinkImpl {

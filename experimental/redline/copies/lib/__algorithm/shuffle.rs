@@ -8,46 +8,47 @@
 //
 // From third_party/libc++/src/include/__algorithm/shuffle.h
 
-use crate::experimental::redline::copies::lib::__random::mersenne_twister_engine::mt19937_64;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185};
-use crate::lib::__iterator::wrap_iter::__wrap_iter_string_ptr;
-use crate::lib::__random::uniform_int_distribution::{
-    uniform_int_distribution_isize, uniform_int_distribution_isize_param_type,
-};
-use crate::src::copies::lib::__iterator::wrap_iter::{op_cmp_string_ptr, op_sub_string_ptr};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_cmp_T_T_200_76589, __Cr_op_sub_T_T_218_cf9af, __wrap_iter};
+use crate::lib::__random::mersenne_twister_engine::mt19937_64;
+use crate::lib::__random::uniform_int_distribution::{uniform_int_distribution, uniform_int_distribution_param_type};
+use crate::lib::string::string;
 
 pub unsafe fn __shuffle_8ab6(
-    mut __first: __wrap_iter_string_ptr,
-    __last_sentinel: __wrap_iter_string_ptr,
+    mut __first: __wrap_iter<*mut string>,
+    __last_sentinel: __wrap_iter<*mut string>,
     __g: *mut mt19937_64,
-) -> __wrap_iter_string_ptr {
-    let original_last = _IterOps__ClassicAlgPolicy::next___wrap_iter_string_ptr(__first, __last_sentinel);
+) -> __wrap_iter<*mut string> {
+    let original_last = _IterOps__ClassicAlgPolicy::next::<__wrap_iter<*mut string>>(__first, __last_sentinel);
     let mut last = original_last;
-    let mut d = op_sub_string_ptr(last, __first);
+    let mut d = __Cr_op_sub_T_T_218_cf9af::<string>(last, __first);
     if d > 1 {
-        let mut uid = uniform_int_distribution_isize::new();
-        __wrap_iter_string_ptr::__Cr_op_dec_9a447(&raw mut last);
+        let mut uid = uniform_int_distribution::<isize>::new();
+        __wrap_iter::<*mut string>::__Cr_op_dec_62b7f(&raw mut last);
         d = d.wrapping_sub(1);
         while __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
-            op_cmp_string_ptr(__first, last),
+            __Cr_op_cmp_T_T_200_76589::<string>(__first, last),
             _CmpUnspecifiedParam { _empty: 0 },
         ) {
-            let i = uniform_int_distribution_isize::call_mt19937_64(
+            let i = uniform_int_distribution::<isize>::call_mt19937_64(
                 &raw mut uid,
                 __g,
-                &uniform_int_distribution_isize_param_type::new(0, d),
+                &uniform_int_distribution_param_type::<isize>::new(0, d),
             );
             if i != 0 {
-                _IterOps__ClassicAlgPolicy::iter_swap_fecd(__first, __first.__Cr_op_add_isize_const_20106(i));
+                _IterOps__ClassicAlgPolicy::iter_swap___wrap_iter_string_ptr_ref(
+                    __first,
+                    __first.__Cr_op_add_isize_const_972f5(i),
+                );
             }
-            __wrap_iter_string_ptr::__Cr_op_inc_949d8(&raw mut __first);
+            __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut __first);
             d = d.wrapping_sub(1);
         }
     }
     original_last
 }
 
-pub unsafe fn shuffle_82f6(__first: __wrap_iter_string_ptr, __last: __wrap_iter_string_ptr, __g: *mut mt19937_64) {
+pub unsafe fn shuffle_82f6(__first: __wrap_iter<*mut string>, __last: __wrap_iter<*mut string>, __g: *mut mt19937_64) {
     __shuffle_8ab6(__first, __last, __g);
 }

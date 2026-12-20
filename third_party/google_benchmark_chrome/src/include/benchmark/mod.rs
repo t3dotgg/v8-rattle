@@ -1,9 +1,17 @@
+#[cfg(feature = "benchmarks")]
 pub mod benchmark_api;
+#[cfg(feature = "benchmarks")]
 pub mod counter;
+#[cfg(feature = "benchmarks")]
 pub mod managers;
+#[cfg(feature = "benchmarks")]
 pub mod reporter;
+#[cfg(feature = "benchmarks")]
 pub mod state;
 pub mod statistics;
+#[cfg(feature = "benchmarks")]
 pub mod sysinfo;
+#[cfg(feature = "benchmarks")]
 pub mod types;
+#[cfg(feature = "benchmarks")]
 pub mod utils;

@@ -4,13 +4,14 @@
 //
 // From src/compiler/turboshaft/wasm-revec-phase.cc, src/compiler/turboshaft/wasm-revec-phase.h
 
-use crate::lib::string_view::string_view;
+use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
-use crate::src::compiler::turboshaft::copying_phase::CopyingPhase_WasmRevecReducer;
+use crate::src::compiler::turboshaft::copying_phase::turboshaft_CopyingPhase_383cb;
 use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::wasm_revec_reducer::WasmRevecAnalyzer;
-use crate::src::copies::lib::__functional::function::__Cr_function_fn_13cec;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::zone::zone::Zone;
@@ -30,7 +31,7 @@ impl WasmRevecPhase {
                 FlagValues::turboshaft_trace_reduction.to_bool(),
             );
             let _scope = rt::guard(scope);
-            CopyingPhase_WasmRevecReducer::Run(data, temp_zone);
+            turboshaft_CopyingPhase_383cb::turboshaft_Run_PipelineData_ptr_Zone_ptr_69a02(data, temp_zone);
             let isolate = Isolate::TryGetCurrent();
             let revec_observer_for_test: *mut WasmRevecVerifier = if !isolate.is_null() {
                 Isolate::wasm_revec_verifier_for_test(isolate)
@@ -48,24 +49,33 @@ impl WasmRevecPhase {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmRevecVerifier {
-    pub handler_: __Cr_function_fn_13cec,
+    pub handler_: __Cr_function_703b7<*const __policy_storage, *const Graph>,
 }
 
 impl WasmRevecVerifier {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_13cec::dtor(&raw mut (*this).handler_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_function_703b7::<*const __policy_storage, *const Graph>::__Cr_dtor_38cdc(&raw mut (*this).handler_);
+    }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new(handler: *mut __Cr_function_fn_13cec) -> Self {
-        Self { handler_: __Cr_function_fn_13cec::new(handler) }
+    pub unsafe fn new(handler: *mut __Cr_function_703b7<*const __policy_storage, *const Graph>) -> Self {
+        Self {
+            handler_: __Cr_function_703b7::<*const __policy_storage, *const Graph>::__Cr_new_function_fn_ref_1357f(
+                handler,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn Verify(this: *mut Self, graph: *const Graph) {
-        if __Cr_function_fn_13cec::to_bool(&raw const (*this).handler_) {
-            __Cr_function_fn_13cec::call(&raw const (*this).handler_, graph);
+        if __Cr_function_703b7::<*const __policy_storage, *const Graph>::to_bool(&raw const (*this).handler_) {
+            __Cr_function_703b7::<*const __policy_storage, *const Graph>::__Cr_call_T_const_fdabb(
+                &raw const (*this).handler_,
+                graph,
+            );
         }
     }
 }
@@ -81,7 +91,11 @@ impl WasmRevecPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftWasmRevec".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftWasmRevec".as_ptr(), __size_: 19 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftWasmRevec".as_ptr(),
+            __size_: 19,
+            _of: std::marker::PhantomData,
+        }
     }
 }

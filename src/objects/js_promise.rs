@@ -5,21 +5,31 @@
 // From src/objects/js-promise-inl.h, src/objects/js-promise.h
 
 use crate::include::v8_promise::Promise_PromiseState;
-use crate::src::base::bit_field::BitField_u32_5_26;
-use crate::src::objects::bit_field_group::internal_BitFieldGroup_Flags_u32_71816;
+use crate::src::base::bit_field::{
+    BitField_PromiseState_0_2, BitField_bool_2_1, BitField_bool_3_1, BitField_bool_4_1, BitField_u32_5_26,
+    base_kShift_148a0, base_kShift_185f4, base_kShift_26d4c, base_kShift_aba77, base_kShift_e82a8,
+};
+use crate::src::objects::bit_field_group::BitFieldGroup;
 use crate::src::objects::js_function::JSFunctionWithPrototype;
 use crate::src::objects::js_objects::JSObjectWithEmbedderSlots;
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::tagged::{Tagged_5473, Tagged_Object};
-use crate::src::objects::tagged_field::{TaggedMember_d500, internal_SmiBitFieldMember_Flags_2f7be};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_351e1};
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_d500};
+use crate::src::objects::union::Union_Smi_79d6;
 
 impl JSPromise {
     #[inline]
-    pub unsafe fn reactions_or_result(this: *const Self) -> Tagged_5473 { (*this).reactions_or_result_.load() }
+    pub unsafe fn reactions_or_result(this: *const Self) -> internal_Tagged_351e1<Union_Smi_79d6, Tagged_Object> {
+        (*this).reactions_or_result_.internal_load_const_8b84d()
+    }
 
     #[inline]
-    pub unsafe fn set_reactions_or_result(this: *mut Self, value: Tagged_5473, mode: WriteBarrierMode) {
-        TaggedMember_d500::store(
+    pub unsafe fn set_reactions_or_result(
+        this: *mut Self,
+        value: internal_Tagged_351e1<Union_Smi_79d6, Tagged_Object>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_d500::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).reactions_or_result_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -28,37 +38,62 @@ impl JSPromise {
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> JSPromise_Flags { (*this).flags_.load() }
+    pub unsafe fn flags(this: *const Self) -> JSPromise_Flags { (*this).flags_.internal_load_const_7f269() }
 
     #[inline]
     pub unsafe fn set_flags(this: *mut Self, value: JSPromise_Flags) {
-        internal_SmiBitFieldMember_Flags_2f7be::store(&raw mut (*this).flags_, value);
+        SmiBitFieldMember::<JSPromise_Flags>::internal_store_Flags_782a9(&raw mut (*this).flags_, value);
     }
 
     #[inline]
     pub unsafe fn is_native_resolver_invoked(this: *const Self) -> bool {
-        Self::flags(this).base.get_BitField_bool_2_1()
+        Self::flags(this).base.internal_get_const_64_fa84f::<2, { BitField_bool_2_1::base_kMask_79836 }>()
     }
 
     #[inline]
     pub unsafe fn set_is_native_resolver_invoked(this: *mut Self, value: bool) {
-        Self::set_flags(this, Self::flags(this).base.with_BitField_bool_2_1(value));
+        Self::set_flags(
+            this,
+            Self::flags(this)
+                .base
+                .internal_with_bool_const_70_1409d::<2, { BitField_bool_2_1::base_kMask_79836 }, { base_kShift_e82a8 }>(
+                    value,
+                ),
+        );
     }
 
     #[inline]
-    pub unsafe fn has_handler(this: *const Self) -> bool { Self::flags(this).base.get_BitField_bool_3_1() }
+    pub unsafe fn has_handler(this: *const Self) -> bool {
+        Self::flags(this).base.internal_get_const_64_fa84f::<3, { BitField_bool_3_1::base_kMask_5ca20 }>()
+    }
 
     #[inline]
     pub unsafe fn set_has_handler(this: *mut Self, value: bool) {
-        Self::set_flags(this, Self::flags(this).base.with_BitField_bool_3_1(value));
+        Self::set_flags(
+            this,
+            Self::flags(this)
+                .base
+                .internal_with_bool_const_70_1409d::<3, { BitField_bool_3_1::base_kMask_5ca20 }, { base_kShift_26d4c }>(
+                    value,
+                ),
+        );
     }
 
     #[inline]
-    pub unsafe fn is_silent(this: *const Self) -> bool { Self::flags(this).base.get_BitField_bool_4_1() }
+    pub unsafe fn is_silent(this: *const Self) -> bool {
+        Self::flags(this).base.internal_get_const_64_fa84f::<4, { BitField_bool_4_1::base_kMask_3af7d }>()
+    }
 
     #[inline]
     pub unsafe fn set_is_silent(this: *mut Self, value: bool) {
-        Self::set_flags(this, Self::flags(this).base.with_BitField_bool_4_1(value));
+        Self::set_flags(
+            this,
+            Self::flags(this)
+                .base
+                .internal_with_bool_const_70_1409d::<4, { BitField_bool_4_1::base_kMask_3af7d }, { base_kShift_148a0 }>(
+                    value,
+                ),
+        );
     }
 
     // static
@@ -66,7 +101,7 @@ impl JSPromise {
     pub unsafe fn GetNextAsyncTaskId(mut async_task_id: u32) -> u32 {
         loop {
             async_task_id = async_task_id.wrapping_add(1);
-            async_task_id &= BitField_u32_5_26::kMax;
+            async_task_id &= BitField_u32_5_26::base_kMax_25d48;
             if async_task_id != Self::kInvalidAsyncTaskId {
                 break;
             }
@@ -101,7 +136,7 @@ pub struct JSPromise {
     // Smi 0 terminated list of PromiseReaction objects in case the JSPromise
     // was not settled yet, otherwise the result.
     pub reactions_or_result_: TaggedMember_d500,
-    pub flags_: internal_SmiBitFieldMember_Flags_2f7be,
+    pub flags_: SmiBitFieldMember<JSPromise_Flags>,
 }
 
 impl JSPromise {
@@ -112,18 +147,20 @@ impl JSPromise {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSPromise_Flags {
-    pub base: internal_BitFieldGroup_Flags_u32_71816,
+    pub base: BitFieldGroup<JSPromise_Flags, u32>,
 }
 
 impl JSPromise_Flags {
     #[inline]
-    pub unsafe fn new_u32(p1: u32) -> Self { Self { base: internal_BitFieldGroup_Flags_u32_71816::new_u32(p1) } }
+    pub unsafe fn new_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: internal_BitFieldGroup_Flags_u32_71816::new() } }
+    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::internal_new_19a1f() } }
 
     #[inline]
-    pub unsafe fn status(self) -> Promise_PromiseState { self.base.get_BitField_PromiseState_0_2() }
+    pub unsafe fn status(self) -> Promise_PromiseState {
+        self.base.internal_get_const_64_3de9d::<0, 2, { BitField_PromiseState_0_2::base_kMask_0f890 }, { base_kShift_185f4 }>()
+    }
 
     #[inline]
     pub unsafe fn with_status(self, value: Promise_PromiseState) -> Self {
@@ -131,7 +168,9 @@ impl JSPromise_Flags {
     }
 
     #[inline]
-    pub unsafe fn async_task_id(self) -> u32 { self.base.get_BitField_u32_5_26() }
+    pub unsafe fn async_task_id(self) -> u32 {
+        self.base.internal_get_const_64_3de9d::<5, 26, { BitField_u32_5_26::base_kMask_1f547 }, { base_kShift_aba77 }>()
+    }
 
     #[inline]
     pub unsafe fn with_async_task_id(self, value: u32) -> Self { self.base.with_BitField_u32_5_26(value) }

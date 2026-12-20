@@ -58,6 +58,7 @@ unsafe extern "C" {
     pub fn free(ptr: *mut c_void);
     pub fn posix_memalign(memptr: *mut *mut c_void, alignment: usize, size: usize) -> i32;
     pub fn aligned_alloc(alignment: usize, size: usize) -> *mut c_void;
+    pub fn malloc_usable_size(ptr: *mut c_void) -> usize;
     pub fn abort() -> !;
     pub fn exit(status: i32) -> !;
     pub fn atexit(func: Option<unsafe extern "C" fn()>) -> i32;

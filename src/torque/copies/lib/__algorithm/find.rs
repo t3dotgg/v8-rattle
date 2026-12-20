@@ -9,16 +9,19 @@
 //
 // From third_party/libc++/src/include/__algorithm/find.h
 
+use crate::lib::__algorithm::find::{__find_generic_Lambda, __find_generic_const_i8_ptr_ptr_62c5_Lambda};
+use crate::lib::__algorithm::unwrap_iter::{
+    __Cr___rewrap_iter_T_T_75_b84a3, __Cr___rewrap_iter_T_T_75_fbe6d, __Cr___unwrap_iter_T_62_5a597,
+    __Cr___unwrap_iter_T_62_94129,
+};
 use crate::lib::__functional::identity::__identity;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::torque::copies::lib::__algorithm::find_if::{
     __find_if_Type_ptr_ptr_3482, __find_if_const_i8_ptr_ptr_7357, __find_if_const_i8_ptr_ptr_b40b,
 };
-use crate::src::torque::copies::lib::__algorithm::unwrap_iter::{
-    __rewrap_iter_5859, __rewrap_iter_const_i8_ptr_ptr_8184, __unwrap_iter_68ea, __unwrap_iter_const_i8_ptr_ptr_5734,
-};
-use crate::src::torque::copies::lib::__iterator::wrap_iter::__wrap_iter_Type_ptr_ptr;
 use crate::src::torque::copies::lib::string_view::op_eq_i8_char_traits_i8_1;
 use crate::src::torque::types::Type;
 
@@ -33,7 +36,7 @@ pub unsafe fn __find_generic_const_i8_ptr_ptr_09ec(
     __find_if_const_i8_ptr_ptr_7357(
         __first,
         __last,
-        &mut __find_generic_const_i8_ptr_ptr_09ec_Lambda { __value },
+        &mut __find_generic_Lambda::<*const *const i8, string> { __value, _of: std::marker::PhantomData },
         __proj,
     )
 }
@@ -42,13 +45,13 @@ pub unsafe fn __find_generic_const_i8_ptr_ptr_09ec(
 pub unsafe fn __find_generic_const_i8_ptr_ptr_62c5(
     __first: *const *const i8,
     __last: *const *const i8,
-    __value: *const string_view,
+    __value: *const basic_string_view<i8, char_traits_i8>,
     __proj: __identity,
 ) -> *const *const i8 {
     __find_if_const_i8_ptr_ptr_b40b(
         __first,
         __last,
-        &mut __find_generic_const_i8_ptr_ptr_62c5_Lambda { __value },
+        &mut __find_generic_const_i8_ptr_ptr_62c5_Lambda { __value, _of: std::marker::PhantomData },
         __proj,
     )
 }
@@ -60,44 +63,29 @@ pub unsafe fn __find_generic_Type_ptr_ptr_740c(
     __value: *const *const Type,
     __proj: __identity,
 ) -> *mut *const Type {
-    __find_if_Type_ptr_ptr_3482(__first, __last, &mut __find_generic_Type_ptr_ptr_740c_Lambda { __value }, __proj)
+    __find_if_Type_ptr_ptr_3482(
+        __first,
+        __last,
+        &mut __find_generic_Lambda::<*mut *const Type, *const Type> { __value, _of: std::marker::PhantomData },
+        __proj,
+    )
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __find_generic_const_i8_ptr_ptr_62c5_Lambda {
-    pub __value: *const string_view,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __find_generic_const_i8_ptr_ptr_09ec_Lambda {
-    pub __value: *const string,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __find_generic_Type_ptr_ptr_740c_Lambda {
-    pub __value: *const *const Type,
-}
-
-impl __find_generic_const_i8_ptr_ptr_09ec_Lambda {
+impl __find_generic_Lambda<*const *const i8, string> {
     #[inline]
-    pub unsafe fn call_i8_ptr_ref(this: *const Self, __val: *const i8) -> bool {
+    pub unsafe fn __Cr_call_i8_ptr_ref_i8_ptr_ref_const_55_29f4c(this: *const Self, __val: *const i8) -> bool {
         op_eq_i8_char_traits_i8_allocator_i8((*this).__value, __val)
     }
 }
 
 impl __find_generic_const_i8_ptr_ptr_62c5_Lambda {
     #[inline]
-    pub unsafe fn call_i8_ptr_ref(this: *const Self, __val: *const i8) -> bool {
-        op_eq_i8_char_traits_i8_1(*(*this).__value, string_view::__Cr_new_i8_ptr_5b92d(__val))
+    pub unsafe fn __Cr_call_i8_ptr_ref_i8_ptr_ref_const_55_43c67(this: *const Self, __val: *const i8) -> bool {
+        op_eq_i8_char_traits_i8_1(
+            *(*this).__value,
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_5b92d(__val),
+        )
     }
-}
-
-impl __find_generic_Type_ptr_ptr_740c_Lambda {
-    #[inline]
-    pub unsafe fn call_Type_ptr_ref(this: *const Self, __val: *const Type) -> bool { __val == *(*this).__value }
 }
 
 #[inline]
@@ -114,7 +102,7 @@ pub unsafe fn __find_const_i8_ptr_ptr_44de(
 pub unsafe fn __find_const_i8_ptr_ptr_7599(
     __first: *const *const i8,
     __last: *const *const i8,
-    __value: *const string_view,
+    __value: *const basic_string_view<i8, char_traits_i8>,
     __proj: __identity,
 ) -> *const *const i8 {
     __find_generic_const_i8_ptr_ptr_62c5(__first, __last, __value, __proj)
@@ -140,11 +128,11 @@ pub unsafe fn find_const_i8_ptr_ptr_string(
     __value: *const string,
 ) -> *const *const i8 {
     let proj = rt::room!(__identity);
-    __rewrap_iter_const_i8_ptr_ptr_8184(
+    __Cr___rewrap_iter_T_T_75_fbe6d::<*const i8>(
         __first,
         __find_const_i8_ptr_ptr_44de(
-            __unwrap_iter_const_i8_ptr_ptr_5734(__first),
-            __unwrap_iter_const_i8_ptr_ptr_5734(__last),
+            __Cr___unwrap_iter_T_62_5a597::<*const *const i8>(__first),
+            __Cr___unwrap_iter_T_62_5a597::<*const *const i8>(__last),
             __value,
             proj,
         ),
@@ -155,14 +143,14 @@ pub unsafe fn find_const_i8_ptr_ptr_string(
 pub unsafe fn find_const_i8_ptr_ptr_string_view(
     __first: *const *const i8,
     __last: *const *const i8,
-    __value: *const string_view,
+    __value: *const basic_string_view<i8, char_traits_i8>,
 ) -> *const *const i8 {
     let proj = rt::room!(__identity);
-    __rewrap_iter_const_i8_ptr_ptr_8184(
+    __Cr___rewrap_iter_T_T_75_fbe6d::<*const i8>(
         __first,
         __find_const_i8_ptr_ptr_7599(
-            __unwrap_iter_const_i8_ptr_ptr_5734(__first),
-            __unwrap_iter_const_i8_ptr_ptr_5734(__last),
+            __Cr___unwrap_iter_T_62_5a597::<*const *const i8>(__first),
+            __Cr___unwrap_iter_T_62_5a597::<*const *const i8>(__last),
             __value,
             proj,
         ),
@@ -171,13 +159,18 @@ pub unsafe fn find_const_i8_ptr_ptr_string_view(
 
 #[inline]
 pub unsafe fn find_7944(
-    __first: __wrap_iter_Type_ptr_ptr,
-    __last: __wrap_iter_Type_ptr_ptr,
+    __first: __wrap_iter<*mut *const Type>,
+    __last: __wrap_iter<*mut *const Type>,
     __value: *const *const Type,
-) -> __wrap_iter_Type_ptr_ptr {
+) -> __wrap_iter<*mut *const Type> {
     let proj = rt::room!(__identity);
-    __rewrap_iter_5859(
+    __Cr___rewrap_iter_T_T_75_b84a3::<*const Type>(
         __first,
-        __find_const_Type_ptr_af47(__unwrap_iter_68ea(__first), __unwrap_iter_68ea(__last), __value, proj),
+        __find_const_Type_ptr_af47(
+            __Cr___unwrap_iter_T_62_94129::<*mut *const Type>(__first),
+            __Cr___unwrap_iter_T_62_94129::<*mut *const Type>(__last),
+            __value,
+            proj,
+        ),
     )
 }

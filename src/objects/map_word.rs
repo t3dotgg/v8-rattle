@@ -5,18 +5,21 @@
 // From src/objects/map-word-inl.h, src/objects/map-word.h
 
 use crate::include::v8_internal::{kSmiTag, kSmiTagMask};
-use crate::src::common::globals::kObjectAlignment;
-use crate::src::objects::casting::UncheckedCast_Map_Object;
+use crate::src::common::globals::{kObjectAlignment, kObjectAlignmentBits};
+use crate::src::objects::casting::internal_UncheckedCast_Tagged_Object_244_56155;
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::map::Map;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Map, Tagged_Object, Tagged_Smi};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 
 impl MapWord {
     #[inline]
-    pub unsafe fn FromMap(map: Tagged_Map) -> Self { Self::new(map.base.base.ptr()) }
+    pub unsafe fn FromMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> Self { Self::new(map.base.base.ptr()) }
 
     #[inline]
-    pub unsafe fn ToMap(self) -> Tagged_Map { UncheckedCast_Map_Object(Tagged_Object::new_usize(self.value_)) }
+    pub unsafe fn ToMap(self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+        internal_UncheckedCast_Tagged_Object_244_56155::<Map>(Tagged_Object::new_usize(self.value_))
+    }
 
     #[inline]
     pub unsafe fn IsForwardingAddress(self) -> bool {
@@ -32,7 +35,7 @@ impl MapWord {
         // Smi representing a diff from the source object address in kObjectAlignment
         // chunks.
         let diff = object.base.ptr().wrapping_sub(map_word_host.base.ptr()) as isize;
-        let map_word = Self::new(Smi::FromIntptr(diff / kObjectAlignment).base.ptr());
+        let map_word = Self::new(Smi::FromIntptr(diff.wrapping_shr(kObjectAlignmentBits as u32)).base.ptr());
         map_word
     }
 
@@ -42,8 +45,8 @@ impl MapWord {
         // pointers are encoded as Smi representing a diff from the source object
         // address in kObjectAlignment chunks. This is required as we are using
         // multiple pointer compression cages in these scenarios.
-        let diff: isize = (Tagged_Smi::new_usize(self.value_).value() as isize).wrapping_mul(kObjectAlignment);
-        let address: usize = map_word_host.address().wrapping_add(diff as usize);
+        let diff = (Tagged_Smi::new_usize(self.value_).value() as isize).wrapping_mul(kObjectAlignment);
+        let address = map_word_host.address().wrapping_add(diff as usize);
         HeapObject::FromAddress(address)
     }
 }

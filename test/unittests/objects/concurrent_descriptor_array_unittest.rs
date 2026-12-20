@@ -4,43 +4,41 @@
 //
 // From test/unittests/objects/concurrent-descriptor-array-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_ConcurrentSearchThread_5e1dc, make_unique_T_712, unique_ptr_8c83, unique_ptr_PersistentHandles,
+    unique_ptr_aaa7,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_Handle_JSObject;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::platform::platform::{Stack, Stack_PreventNonDefaultParameters, Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::common::globals::{allocation_type, kAcquireLoad, new_js_object_type, thread_kind};
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_Handle_JSObject_ptr;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
-use crate::src::copies::lib::__vector::vector::vector_Handle_JSObject;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handle_scope_implementer::kHandleBlockSize;
-use crate::src::handles::handles::{
-    DirectHandle_DescriptorArray, DirectHandle_JSFunction, DirectHandle_JSObject, DirectHandle_Map, DirectHandle_Name,
-    DirectHandle_Object, DirectHandle_String_, HandleScope, Handle_Name,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::handles::local_handles::LocalHandleScope;
 use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::heap::parked_scope::UnparkedScope;
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
-use crate::src::objects::name::IsUniqueName;
+use crate::src::objects::name::{IsUniqueName, Name};
+use crate::src::objects::objects::Object;
 use crate::src::objects::property_details::NONE;
-use crate::test_::unittests::copies::lib::__iterator::wrap_iter::op_eq___wrap_iter_Handle_JSObject_ptr_ref;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_ConcurrentSearchThread_5e1dc, make_unique_b45a, make_unique_c859, unique_ptr_8c83, unique_ptr_aaa7,
-};
+use crate::src::objects::string::{InternalizedString, String_};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperGT_i32_i32;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, SuiteApiResolver_TestWithContext,
-};
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
+use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -50,7 +48,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -63,7 +61,7 @@ pub struct ConcurrentSearchThread {
     pub heap_: *mut Heap,
     pub handles_: vector_Handle_JSObject,
     pub ph_: unique_ptr_PersistentHandles,
-    pub name_: Handle_Name,
+    pub name_: Handle<Name>,
     pub sema_started_: *mut Semaphore,
 }
 
@@ -96,8 +94,8 @@ pub static ConcurrentSearchThread_VTABLE: rt::Const<(rt::VTable<ConcurrentSearch
 impl ConcurrentSearchThread {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_PersistentHandles::dtor(&raw mut (*this).ph_);
-        vector_Handle_JSObject::dtor(&raw mut (*this).handles_);
+        unique_ptr_PersistentHandles::__Cr_dtor_6d1e6(&raw mut (*this).ph_);
+        vector_Handle_JSObject::__Cr_dtor_6810b(&raw mut (*this).handles_);
         Thread::dtor(this as *mut Thread);
     }
 
@@ -107,14 +105,14 @@ impl ConcurrentSearchThread {
         heap: *mut Heap,
         handles: *mut vector_Handle_JSObject,
         mut ph: unique_ptr_PersistentHandles,
-        name: Handle_Name,
+        name: Handle<Name>,
         sema_started: *mut Semaphore,
     ) {
         let _ph = rt::guard(&raw mut ph);
         Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"ThreadWithLocalHeap".as_ptr(), 0));
         (*this).base.vptr = &raw const ConcurrentSearchThread_VTABLE.0.0.slots as *const rt::Table;
         (*this).heap_ = heap;
-        (*this).handles_ = vector_Handle_JSObject::new_vector_Handle_JSObject_ref(handles);
+        (*this).handles_ = vector_Handle_JSObject::__Cr_new_T_8c437(handles);
         (*this).ph_ = unique_ptr_PersistentHandles::new(&raw mut ph);
         (*this).name_ = name;
         (*this).sema_started_ = sema_started;
@@ -136,9 +134,9 @@ impl ConcurrentSearchThread {
         LocalHandleScope::ctor(scope, local_heap);
         let _scope = rt::guard(scope);
         for _ in 0..kNumHandles {
-            vector_Handle_JSObject::__Cr_push_back_Handle_JSObject_ref_b1333(
+            vector_Handle_JSObject::__Cr_push_back_T_780bf(
                 &raw mut (*this).handles_,
-                &mut LocalHeap::NewPersistentHandle_JSObject_Handle(
+                LocalHeap::internal_NewPersistentHandle_T_99_c82a9::<JSObject>(
                     local_heap,
                     *vector_Handle_JSObject::op_index(&raw mut (*this).handles_, 0),
                 ),
@@ -147,11 +145,13 @@ impl ConcurrentSearchThread {
         Semaphore::Signal((*this).sema_started_);
         let mut begin_1 = vector_Handle_JSObject::begin(&raw mut (*this).handles_);
         let end_1 = vector_Handle_JSObject::end(&raw mut (*this).handles_);
-        while !op_eq___wrap_iter_Handle_JSObject_ptr_ref(begin_1, end_1) {
-            let handle = DirectHandle_JSObject::new_JSObject(*begin_1.op_deref());
+        while !__Cr_op_eq_T_T_bc68b::<Handle<JSObject>>(begin_1, end_1) {
+            let handle = DirectHandle::<JSObject>::internal_new_T_674_f08ef(*begin_1.op_deref());
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(IsUniqueName((*this).name_.op_deref())),
+                    assertion_result: AssertionResult::new_bool_0(IsUniqueName(
+                        (*this).name_.internal_op_deref_const_a21ff(),
+                    )),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -165,10 +165,11 @@ impl ConcurrentSearchThread {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/objects/concurrent-descriptor-array-unittest.cc"
                                     .as_ptr(),
                                 __size_: 68,
+                                _of: std::marker::PhantomData,
                             },
                             53,
                             string::to_string_view({
@@ -186,19 +187,22 @@ impl ConcurrentSearchThread {
                     }
                 }
             }
-            let map = DirectHandle_Map::new_Tagged_Map_LocalHeap_ptr(
-                HeapObject::map(&raw const (*handle.op_arrow().op_arrow().op_arrow()).base.base),
+            let map = DirectHandle::<Map>::new_T_LocalHeap_ptr(
+                HeapObject::map(handle.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
                 local_heap,
             );
-            let descriptors = DirectHandle_DescriptorArray::new_LocalHeap_ptr(
-                Map::instance_descriptors_AcquireLoadTag(map.op_arrow().op_arrow().op_arrow(), kAcquireLoad),
+            let descriptors = DirectHandle::<DescriptorArray>::new_T_LocalHeap_ptr(
+                Map::instance_descriptors_AcquireLoadTag(
+                    map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    kAcquireLoad,
+                ),
                 local_heap,
             );
-            let is_background_thread: bool = true;
+            let is_background_thread = true;
             let number = DescriptorArray::Search_Tagged_Map(
-                descriptors.op_arrow().op_arrow().op_arrow(),
-                (*this).name_.op_deref(),
-                map.op_deref(),
+                descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                (*this).name_.internal_op_deref_const_a21ff(),
+                map.internal_op_deref_const_6bcd5(),
                 is_background_thread,
             );
             {
@@ -217,10 +221,11 @@ impl ConcurrentSearchThread {
                         AssertHelper::ctor_string_view(
                             t_7.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/objects/concurrent-descriptor-array-unittest.cc"
                                     .as_ptr(),
                                 __size_: 68,
+                                _of: std::marker::PhantomData,
                             },
                             61,
                             string::to_string_view({
@@ -238,7 +243,7 @@ impl ConcurrentSearchThread {
                     }
                 }
             }
-            __wrap_iter_Handle_JSObject_ptr::op_inc(&raw mut begin_1);
+            __wrap_iter::<*mut Handle<JSObject>>::__Cr_op_inc_0be8d(&raw mut begin_1);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -273,7 +278,7 @@ impl ConcurrentSearchThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -310,24 +315,33 @@ pub static ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test_VTABLE: rt:
 impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ph = Isolate::NewPersistentHandles(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let mut ph =
+            Isolate::NewPersistentHandles(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ));
         let _ph = rt::guard(&raw mut ph);
         let mut handles = vector_Handle_JSObject::new();
         let _handles = rt::guard(&raw mut handles);
-        let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         let _handle_scope =
-            rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-        let function = DirectHandle_JSFunction::new_JSFunction(Factory::NewFunctionForTesting(
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
+        let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory::NewFunctionForTesting(
             factory,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(factory as *mut FactoryBase<Factory>),
+            ),
         ));
         let js_object = Factory::NewJSObject(
             factory,
@@ -335,27 +349,33 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test {
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         );
-        let name = v8_TestWithIsolate::MakeString(this as *mut v8_TestWithIsolate, c"property".as_ptr());
-        let value = DirectHandle_Object::new_String_(v8_TestWithIsolate::MakeString(
-            this as *mut v8_TestWithIsolate,
+        let name = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::MakeString(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"property".as_ptr(),
+        );
+        let value = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(WithIsolateScopeMixin::<
+            WithIsolateMixin_TestWithPlatform,
+        >::MakeString(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"dummy_value".as_ptr(),
         ));
         // For the default constructor function no in-object properties are reserved
         // hence adding a single property will initialize the property-array.
         JSObject::DefinePropertyOrElementIgnoreAttributes(
-            DirectHandle_JSObject::new_JSObject(js_object),
-            DirectHandle_Name::new_String_(name),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(js_object),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name),
             value,
             NONE,
         )
         .Check();
         for _ in 0..kNumHandles {
-            vector_Handle_JSObject::__Cr_push_back_Handle_JSObject_ref_b1333(
+            vector_Handle_JSObject::__Cr_push_back_T_780bf(
                 &raw mut handles,
-                &mut PersistentHandles::NewHandle_JSObject(ph.op_arrow(), js_object),
+                PersistentHandles::NewHandle_44::<JSObject>(ph.op_arrow(), js_object),
             );
         }
-        let persistent_name = Handle_Name::new_String_(PersistentHandles::NewHandle_String_(ph.op_arrow(), name));
+        let persistent_name =
+            Handle::<Name>::new_T_172::<String_>(PersistentHandles::NewHandle_44::<String_>(ph.op_arrow(), name));
         rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
@@ -365,16 +385,18 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test {
             let p_1 = rt::operator_new(size_of::<ConcurrentSearchThread>()) as *mut ConcurrentSearchThread;
             ConcurrentSearchThread::ctor(
                 p_1,
-                Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )),
                 {
-                    *t_2.p() = vector_Handle_JSObject::new_vector_Handle_JSObject_ref(&raw mut handles);
+                    *t_2.p() = vector_Handle_JSObject::__Cr_new_T_8c437(&raw mut handles);
                     t_2.live()
                 },
                 unique_ptr_PersistentHandles::new(&raw mut ph),
                 persistent_name,
                 sema_started,
             );
-            __Cr_unique_ptr_ConcurrentSearchThread_5e1dc::new_1d01(p_1)
+            __Cr_unique_ptr_ConcurrentSearchThread_5e1dc::new_165(p_1)
         };
         let _thread = rt::guard(&raw mut thread);
         {
@@ -393,9 +415,10 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test {
                     AssertHelper::ctor_string_view(
                         t_5.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/objects/concurrent-descriptor-array-unittest.cc".as_ptr(),
                             __size_: 68,
+                            _of: std::marker::PhantomData,
                         },
                         106,
                         string::to_string_view({
@@ -416,15 +439,20 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test {
         Semaphore::Wait(sema_started);
         // Exercise descriptor in main thread too.
         for i in 0..7i32 {
-            let filler_name =
-                v8_TestWithIsolate::MakeName(this as *mut v8_TestWithIsolate, c"filler_property_".as_ptr(), i);
-            let filler_value = DirectHandle_Object::new_String_(v8_TestWithIsolate::MakeString(
-                this as *mut v8_TestWithIsolate,
+            let filler_name = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::MakeName(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                c"filler_property_".as_ptr(),
+                i,
+            );
+            let filler_value = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::MakeString(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 c"dummy_value".as_ptr(),
             ));
             JSObject::DefinePropertyOrElementIgnoreAttributes(
-                DirectHandle_JSObject::new_JSObject(js_object),
-                DirectHandle_Name::new_String__DirectHandle_String_(filler_name),
+                DirectHandle::<JSObject>::internal_new_T_674_f08ef(js_object),
+                DirectHandle::<Name>::new_T_669::<String_>(filler_name),
                 filler_value,
                 NONE,
             )
@@ -437,7 +465,8 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test {
                 c"js_object->map()->NumberOfOwnDescriptors()".as_ptr(),
                 c"8".as_ptr(),
                 &Map::NumberOfOwnDescriptors(
-                    HeapObject::map(&raw const (*js_object.op_arrow().op_arrow()).base.base).op_arrow(),
+                    HeapObject::map(js_object.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                        .op_arrow(),
                 ),
                 &8,
             );
@@ -472,7 +501,7 @@ pub unsafe fn start_ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8c83);
-        string::ctor_0(t_1.p(), c"ConcurrentDescriptorArrayTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConcurrentDescriptorArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LinearSearchFlatObject".as_ptr(),
@@ -485,7 +514,7 @@ pub unsafe fn start_ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-descriptor-array-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -494,16 +523,20 @@ pub unsafe fn start_ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test_te
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-descriptor-array-unittest.cc".as_ptr(),
                 76,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-descriptor-array-unittest.cc".as_ptr(),
                 76,
             ),
             unique_ptr_8c83::release({
-                *t_4.p() = make_unique_c859();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test>,
+                >(TestFactoryImpl::<
+                    ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test,
+                >::internal_new_e7cf2());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -512,13 +545,17 @@ pub unsafe fn start_ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test_te
 
 impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -555,25 +592,34 @@ pub static ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Tes
 impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ph = Isolate::NewPersistentHandles(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let mut ph =
+            Isolate::NewPersistentHandles(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ));
         let _ph = rt::guard(&raw mut ph);
         let mut handles = vector_Handle_JSObject::new();
         let _handles = rt::guard(&raw mut handles);
-        let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         let _handle_scope =
-            rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-        let function = DirectHandle_JSFunction::new_JSFunction(Factory::NewFunctionForTesting(
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
+        let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory::NewFunctionForTesting(
             factory,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(factory as *mut FactoryBase<Factory>),
+            ),
         ));
         let js_object = Factory::NewJSObject(
             factory,
@@ -581,16 +627,21 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test {
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         );
-        let name = v8_TestWithIsolate::MakeString(this as *mut v8_TestWithIsolate, c"property".as_ptr());
-        let value = DirectHandle_Object::new_String_(v8_TestWithIsolate::MakeString(
-            this as *mut v8_TestWithIsolate,
+        let name = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::MakeString(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"property".as_ptr(),
+        );
+        let value = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(WithIsolateScopeMixin::<
+            WithIsolateMixin_TestWithPlatform,
+        >::MakeString(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"dummy_value".as_ptr(),
         ));
         // For the default constructor function no in-object properties are reserved
         // hence adding a single property will initialize the property-array.
         JSObject::DefinePropertyOrElementIgnoreAttributes(
-            DirectHandle_JSObject::new_JSObject(js_object),
-            DirectHandle_Name::new_String_(name),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(js_object),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name),
             value,
             NONE,
         )
@@ -599,15 +650,20 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test {
         // since we are going search in a background thread, we force a linear search
         // that is safe to do in the background.
         for i in 0..10i32 {
-            let filler_name =
-                v8_TestWithIsolate::MakeName(this as *mut v8_TestWithIsolate, c"filler_property_".as_ptr(), i);
-            let filler_value = DirectHandle_Object::new_String_(v8_TestWithIsolate::MakeString(
-                this as *mut v8_TestWithIsolate,
+            let filler_name = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::MakeName(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                c"filler_property_".as_ptr(),
+                i,
+            );
+            let filler_value = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::MakeString(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 c"dummy_value".as_ptr(),
             ));
             JSObject::DefinePropertyOrElementIgnoreAttributes(
-                DirectHandle_JSObject::new_JSObject(js_object),
-                DirectHandle_Name::new_String__DirectHandle_String_(filler_name),
+                DirectHandle::<JSObject>::internal_new_T_674_f08ef(js_object),
+                DirectHandle::<Name>::new_T_669::<String_>(filler_name),
                 filler_value,
                 NONE,
             )
@@ -620,7 +676,8 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test {
                 c"js_object->map()->NumberOfOwnDescriptors()".as_ptr(),
                 c"8".as_ptr(),
                 &Map::NumberOfOwnDescriptors(
-                    HeapObject::map(&raw const (*js_object.op_arrow().op_arrow()).base.base).op_arrow(),
+                    HeapObject::map(js_object.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                        .op_arrow(),
                 ),
                 &8,
             );
@@ -643,12 +700,13 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test {
             }
         }
         for _ in 0..kNumHandles {
-            vector_Handle_JSObject::__Cr_push_back_Handle_JSObject_ref_b1333(
+            vector_Handle_JSObject::__Cr_push_back_T_780bf(
                 &raw mut handles,
-                &mut PersistentHandles::NewHandle_JSObject(ph.op_arrow(), js_object),
+                PersistentHandles::NewHandle_44::<JSObject>(ph.op_arrow(), js_object),
             );
         }
-        let persistent_name = Handle_Name::new_String_(PersistentHandles::NewHandle_String_(ph.op_arrow(), name));
+        let persistent_name =
+            Handle::<Name>::new_T_172::<String_>(PersistentHandles::NewHandle_44::<String_>(ph.op_arrow(), name));
         rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
@@ -658,16 +716,18 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test {
             let p_4 = rt::operator_new(size_of::<ConcurrentSearchThread>()) as *mut ConcurrentSearchThread;
             ConcurrentSearchThread::ctor(
                 p_4,
-                Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )),
                 {
-                    *t_5.p() = vector_Handle_JSObject::new_vector_Handle_JSObject_ref(&raw mut handles);
+                    *t_5.p() = vector_Handle_JSObject::__Cr_new_T_8c437(&raw mut handles);
                     t_5.live()
                 },
                 unique_ptr_PersistentHandles::new(&raw mut ph),
                 persistent_name,
                 sema_started,
             );
-            __Cr_unique_ptr_ConcurrentSearchThread_5e1dc::new_1d01(p_4)
+            __Cr_unique_ptr_ConcurrentSearchThread_5e1dc::new_165(p_4)
         };
         let _thread = rt::guard(&raw mut thread);
         {
@@ -686,9 +746,10 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/objects/concurrent-descriptor-array-unittest.cc".as_ptr(),
                             __size_: 68,
+                            _of: std::marker::PhantomData,
                         },
                         166,
                         string::to_string_view({
@@ -709,15 +770,20 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test {
         Semaphore::Wait(sema_started);
         // Exercise descriptor in main thread too.
         for i in 10..20i32 {
-            let filler_name =
-                v8_TestWithIsolate::MakeName(this as *mut v8_TestWithIsolate, c"filler_property_".as_ptr(), i);
-            let filler_value = DirectHandle_Object::new_String_(v8_TestWithIsolate::MakeString(
-                this as *mut v8_TestWithIsolate,
+            let filler_name = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::MakeName(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                c"filler_property_".as_ptr(),
+                i,
+            );
+            let filler_value = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::MakeString(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 c"dummy_value".as_ptr(),
             ));
             JSObject::DefinePropertyOrElementIgnoreAttributes(
-                DirectHandle_JSObject::new_JSObject(js_object),
-                DirectHandle_Name::new_String__DirectHandle_String_(filler_name),
+                DirectHandle::<JSObject>::internal_new_T_674_f08ef(js_object),
+                DirectHandle::<Name>::new_T_669::<String_>(filler_name),
                 filler_value,
                 NONE,
             )
@@ -736,7 +802,7 @@ pub unsafe fn start_ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyEle
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aaa7);
-        string::ctor_0(t_1.p(), c"ConcurrentDescriptorArrayTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConcurrentDescriptorArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LinearSearchFlatObject_ManyElements".as_ptr(),
@@ -749,7 +815,7 @@ pub unsafe fn start_ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyEle
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-descriptor-array-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -758,16 +824,20 @@ pub unsafe fn start_ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyEle
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-descriptor-array-unittest.cc".as_ptr(),
                 124,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-descriptor-array-unittest.cc".as_ptr(),
                 124,
             ),
             unique_ptr_aaa7::release({
-                *t_4.p() = make_unique_b45a();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test>,
+                >(TestFactoryImpl::<
+                    ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test,
+                >::internal_new_59701());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -776,5 +846,9 @@ pub unsafe fn start_ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyEle
 
 impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

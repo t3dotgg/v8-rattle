@@ -10,25 +10,20 @@ use crate::include::v8_internal::{
     SmiValuesAre31Bits, SmiValuesAre32Bits, kBoundedSizeShift, kHeapObjectTag, kWeakHeapObjectTag,
 };
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__iterator::reverse_iterator::{op_ne_reverse_iterator___iterator_0_ref, reverse_iterator};
 use crate::lib::__ranges::transform_view::{
-    ranges_op_eq___iterator_0_ref___iterator_0_ref_66558, ranges_op_eq___iterator_0_ref___iterator_0_ref_a6d27,
-    ranges_op_eq___iterator_0_ref___iterator_0_ref_afdb8, ranges_op_eq___iterator_0_ref___iterator_0_ref_b66ee,
-    ranges_op_eq___iterator_0_ref___iterator_0_ref_b9e51, ranges_transform_view_iota_view_i32_i32_Lambda_0f59d,
-    ranges_transform_view_iota_view_i32_i32_Lambda_36afc, ranges_transform_view_iota_view_i32_i32_Lambda_5fc42,
-    ranges_transform_view_iota_view_i32_i32_Lambda_6f327, ranges_transform_view_iota_view_i32_i32_Lambda_7571d,
-    ranges_transform_view_iota_view_i32_i32_Lambda_7688c, ranges_transform_view_iota_view_i32_i32_Lambda_7d220,
-    ranges_transform_view_iota_view_i32_i32_Lambda_9a615,
-    ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_06745,
-    ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_14ffe,
-    ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_166de,
-    ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_6ea95,
-    ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_bb770,
-    ranges_transform_view_iota_view_i32_i32_Lambda_c552a, ranges_transform_view_iota_view_i32_i32_Lambda_e8d4e,
-    ranges_transform_view_iota_view_i32_i32_Lambda_f3d51, ranges_transform_view_iota_view_i32_i32_Lambda_fa815,
+    op_eq, ranges_transform_view_iota_view_i32_i32_Lambda_36afc, ranges_transform_view_iota_view_i32_i32_Lambda_c552a,
+    ranges_transform_view_iota_view_i32_i32_Lambda_fa815, transform_view, transform_view___iterator,
 };
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::{__Cr_source_location___impl_value_47706, source_location};
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::bit_field::{BitField_bool_0_1_u8, BitField_bool_1_1_u8};
+use crate::src::base::iterator::{
+    base_Reversed_T_104_278d1, base_iterator_range_reverse_iterator___iterator_0_88a41,
+    base_iterator_range_reverse_iterator___iterator_0_a78be, base_iterator_range_reverse_iterator___iterator_0_c7bb1,
+    iterator_range, make_iterator_range,
+};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::bailout_reason::{AbortReason, abort_reason};
@@ -37,8 +32,8 @@ use crate::src::codegen::label::{Label, Label_Distance};
 use crate::src::codegen::machine_type::{MachineRepresentation, machine_representation};
 use crate::src::codegen::macro_assembler::comparison_mode;
 use crate::src::codegen::macro_assembler_base::MacroAssemblerBase;
-use crate::src::codegen::register_base::RegisterBase_Register_16;
-use crate::src::codegen::reglist_base::{RegListBase_Register, RegListBase_XMMRegister};
+use crate::src::codegen::register_base::RegisterBase;
+use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::reloc_info::RelocInfo;
 use crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::{
     SharedMacroAssemblerBase, SharedMacroAssembler_MacroAssembler,
@@ -64,76 +59,21 @@ use crate::src::common::globals::{
 use crate::src::common::operation::{Operation, operation};
 use crate::src::compiler::backend::instruction::{AllocatedOperand, InstructionOperand};
 use crate::src::compiler::heap_refs::{HeapObjectRef, NativeContextRef};
-use crate::src::copies::base::iterator::{
-    Reversed_b0fc, base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_0249e,
-    base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_0ee79,
-    base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_1b053,
-    base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_3c832,
-    base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_64dd7,
-    base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_77557,
-    base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_93681,
-    base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_d9e1c,
-    base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_e2ba6,
-    base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_e668c,
-    base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_eadb4,
-    base_iterator_range___iterator_0_0b7e2, base_iterator_range___iterator_0_0fa23,
-    base_iterator_range___iterator_0_10fc9, base_iterator_range___iterator_0_1f4e4,
-    base_iterator_range___iterator_0_3ad27, base_iterator_range___iterator_0_624ac,
-    base_iterator_range___iterator_0_62f3c, base_iterator_range___iterator_0_77685,
-    base_iterator_range___iterator_0_d88f0, base_iterator_range___iterator_0_e5073,
-    base_iterator_range___iterator_0_eb411, base_iterator_range_reverse_iterator___iterator_0_5f1b0,
-    base_iterator_range_reverse_iterator___iterator_0_6e3c0, base_iterator_range_reverse_iterator___iterator_0_88a41,
-    base_iterator_range_reverse_iterator___iterator_0_93e99, base_iterator_range_reverse_iterator___iterator_0_98799,
-    base_iterator_range_reverse_iterator___iterator_0_a266b, base_iterator_range_reverse_iterator___iterator_0_a78be,
-    base_iterator_range_reverse_iterator___iterator_0_b68d9, base_iterator_range_reverse_iterator___iterator_0_c7bb1,
-    base_iterator_range_reverse_iterator___iterator_0_e6088, base_iterator_range_reverse_iterator___iterator_0_e7f7b,
-    base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_02d06,
-    base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_155fd,
-    base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_32517,
-    base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_34b06,
-    base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_6fbe7,
-    base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_abe52,
-    base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_aeb56,
-    base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_cb71a,
-    base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_d2bd2,
-    base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_dc2c6,
-    base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_f30bd, iterator_range_RepeatIterator_Register,
-};
+use crate::src::copies::base::iterator::Reversed_b0fc;
 use crate::src::copies::base::logging::CmpLEImpl_u32_u32;
-use crate::src::copies::lib::__iterator::reverse_iterator::{
-    __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_2b004,
-    __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_30d43,
-    __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_37028,
-    __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_445b4,
-    __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_4aafa,
-    __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_63a8d,
-    __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_89eb9,
-    __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_a542b,
-    __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_e5c2e,
-    __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_f905c,
-    __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_f96a5,
-    __Cr_reverse_iterator___iterator_0_1dca0, __Cr_reverse_iterator___iterator_0_51cba,
-    __Cr_reverse_iterator___iterator_0_55d60, __Cr_reverse_iterator___iterator_0_660d0,
-    __Cr_reverse_iterator___iterator_0_6e30a, __Cr_reverse_iterator___iterator_0_70b00,
-    __Cr_reverse_iterator___iterator_0_91708, __Cr_reverse_iterator___iterator_0_98e4b,
-    __Cr_reverse_iterator___iterator_0_9fa39, __Cr_reverse_iterator___iterator_0_d6a9d,
-    __Cr_reverse_iterator___iterator_0_df85a, op_ne_3a39, reverse_iterator_RepeatIterator_Register,
-};
+use crate::src::copies::lib::__iterator::reverse_iterator::op_ne_3a39;
 use crate::src::deoptimizer::deoptimize_reason::deoptimize_reason;
 use crate::src::execution::frame_constants::StandardFrameConstants;
 use crate::src::execution::frames::{StackFrame, StackFrame_Type};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data_fields::isolate_field_id;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::handles::handles::{
-    Handle_FeedbackCell, Handle_FeedbackVector, Handle_FunctionTemplateInfo, Handle_HeapObject, Handle_Map,
-    Handle_Name, Handle_Object, Handle_SharedFunctionInfo,
-};
+use crate::src::handles::handles::Handle;
 use crate::src::maglev::maglev_assembler::{
     AllocateBuiltin, AllocateSlow_Register_plain, AllocateSlow_i32_plain, MaglevAssembler,
     MaglevAssembler_CharCodeMaskMode, MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
-    MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope_SavedData, MapCompare, SaveRegisterStateForCall,
-    SpaceAllocationLimitAddress, SpaceAllocationTopAddress, StackSlot, ZoneLabelRef,
+    MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope_SavedData, MapCompare, RepeatIterator_Register,
+    SaveRegisterStateForCall, SpaceAllocationLimitAddress, SpaceAllocationTopAddress, StackSlot, ZoneLabelRef,
     maglev_assembler_char_code_mask_mode,
 };
 use crate::src::maglev::maglev_basic_block::BasicBlock;
@@ -141,10 +81,13 @@ use crate::src::maglev::maglev_code_gen_state::{MaglevCodeGenState, ToRegister_I
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_ir::{
     BuiltinStringPrototypeCharCodeOrCodePointAt, BuiltinStringPrototypeCharCodeOrCodePointAt_Mode,
-    CheckTypedArrayValid, ConstInput, HeapConstant, Input, NodeBase, RegisterSnapshot, RootConstant, SmiConstant,
-    ValueNode, opcode,
+    CallBuiltin_stack_args_Lambda, CallWithSpread_args_no_spread_Lambda, CheckTypedArrayValid, ConstInput,
+    ConstructWithSpread_args_no_spread_Lambda, HeapConstant, Input, NodeBase, RegisterSnapshot, RootConstant,
+    SmiConstant, ValueNode, VarargsNodeTMixin_args_from_to_Lambda, maglev_kFixedInputCount_8db4f, opcode,
 };
-use crate::src::objects::contexts::ContextCell;
+use crate::src::objects::contexts::{ContextCell, NativeContext};
+use crate::src::objects::feedback_cell::FeedbackCell;
+use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::heap_number::HeapNumber;
@@ -155,9 +98,12 @@ use crate::src::objects::instance_type::{
 };
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSTypedArray};
 use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ConsString, SeqOneByteString, SeqTwoByteString, SlicedString, String_, ThinString};
 use crate::src::objects::tagged::{Tagged_Smi, Tagged_TaggedIndex};
+use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::roots::roots::{RootIndex, RootsTable, root_index};
 use crate::src::runtime::runtime::Runtime;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
@@ -195,8 +141,8 @@ pub unsafe fn ScaleFactorFromInt(n: i32) -> ScaleFactor {
 pub struct MaglevAssembler_TemporaryRegisterScope {
     pub masm_: *mut MaglevAssembler,
     pub prev_scope_: *mut MaglevAssembler_TemporaryRegisterScope,
-    pub available_: RegListBase_Register,
-    pub available_double_: RegListBase_XMMRegister,
+    pub available_: RegListBase<Register>,
+    pub available_double_: RegListBase<XMMRegister>,
     pub has_scratch_register_: bool,
     pub has_double_scratch_register_: bool,
 }
@@ -291,8 +237,12 @@ impl MaglevAssembler_TemporaryRegisterScope {
 impl MapCompare {
     #[inline]
     pub unsafe fn new(masm: *mut MaglevAssembler, object: Register, map_count: usize) -> Self {
-        let mut this =
-            Self { masm_: masm, object_: object, map_count_: map_count, map_: RegisterBase_Register_16::no_reg() };
+        let mut this = Self {
+            masm_: masm,
+            object_: object,
+            map_count_: map_count,
+            map_: RegisterBase::<Register>::internal_no_reg_c6fc0(),
+        };
         if this.map_count_ != 1 {
             this.map_ = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
                 MaglevAssembler::scratch_register_scope(this.masm_)
@@ -306,7 +256,7 @@ impl MapCompare {
     #[inline]
     pub unsafe fn Generate(
         this: *mut Self,
-        map: Handle_Map,
+        map: Handle<Map>,
         cond: Condition,
         if_true: *mut Label,
         distance: Label_Distance,
@@ -315,14 +265,14 @@ impl MapCompare {
             MacroAssembler::Cmp_Operand_Handle_Object(
                 (*this).masm_ as *mut MacroAssembler,
                 FieldOperand((*this).object_, offset_of!(HeapObject, map_) as i32),
-                Handle_Object::new_Map(map),
+                Handle::<Object>::new_T_172::<Map>(map),
             );
             MaglevAssembler::JumpIf((*this).masm_, cond, if_true, distance);
         } else {
             MaglevAssembler::CompareTaggedAndJumpIf_Handle_HeapObject(
                 (*this).masm_,
                 (*this).map_,
-                Handle_HeapObject::new_Map(map),
+                Handle::<HeapObject>::new_T_172::<Map>(map),
                 cond,
                 if_true,
                 distance,
@@ -364,346 +314,190 @@ pub unsafe fn PushInput(masm: *mut MaglevAssembler, input: ConstInput) {
 }
 
 #[inline]
-pub unsafe fn PushIterator_51ad(
-    masm: *mut MaglevAssembler,
-    mut range: ranges_transform_view_iota_view_i32_i32_Lambda_7571d,
-) {
-    let mut begin_1 = ranges_transform_view_iota_view_i32_i32_Lambda_7571d::begin(&raw mut range);
-    let end_1 = ranges_transform_view_iota_view_i32_i32_Lambda_7571d::end(&raw mut range);
-    while !ranges_op_eq___iterator_0_ref___iterator_0_ref_b9e51(begin_1, end_1) {
-        let value: Input = begin_1.op_deref();
+pub unsafe fn PushIterator_51ad(masm: *mut MaglevAssembler, mut range: transform_view<CallBuiltin_stack_args_Lambda>) {
+    let mut begin_1 = transform_view::<CallBuiltin_stack_args_Lambda>::begin(&raw mut range);
+    let end_1 = transform_view::<CallBuiltin_stack_args_Lambda>::end(&raw mut range);
+    while !op_eq::<CallBuiltin_stack_args_Lambda>(begin_1, end_1) {
+        let value = begin_1.ranges_op_deref_const_024fd();
         MaglevAssembler::Push_Input(masm, value);
-        ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_06745::op_inc(&raw mut begin_1);
+        transform_view___iterator::<CallBuiltin_stack_args_Lambda>::op_inc(&raw mut begin_1);
     }
 }
 
 #[inline]
 pub unsafe fn PushIterator_ff35(
     masm: *mut MaglevAssembler,
-    mut range: ranges_transform_view_iota_view_i32_i32_Lambda_9a615,
+    mut range: transform_view<CallWithSpread_args_no_spread_Lambda>,
 ) {
-    let mut begin_1 = ranges_transform_view_iota_view_i32_i32_Lambda_9a615::begin(&raw mut range);
-    let end_1 = ranges_transform_view_iota_view_i32_i32_Lambda_9a615::end(&raw mut range);
-    while !ranges_op_eq___iterator_0_ref___iterator_0_ref_afdb8(begin_1, end_1) {
-        let value: Input = begin_1.op_deref();
+    let mut begin_1 = transform_view::<CallWithSpread_args_no_spread_Lambda>::begin(&raw mut range);
+    let end_1 = transform_view::<CallWithSpread_args_no_spread_Lambda>::end(&raw mut range);
+    while !op_eq::<CallWithSpread_args_no_spread_Lambda>(begin_1, end_1) {
+        let value = begin_1.ranges_op_deref_const_1564e();
         MaglevAssembler::Push_Input(masm, value);
-        ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_14ffe::op_inc(&raw mut begin_1);
+        transform_view___iterator::<CallWithSpread_args_no_spread_Lambda>::op_inc(&raw mut begin_1);
     }
 }
 
 #[inline]
 pub unsafe fn PushIterator_352c(
     masm: *mut MaglevAssembler,
-    mut range: ranges_transform_view_iota_view_i32_i32_Lambda_5fc42,
+    mut range: transform_view<ConstructWithSpread_args_no_spread_Lambda>,
 ) {
-    let mut begin_1 = ranges_transform_view_iota_view_i32_i32_Lambda_5fc42::begin(&raw mut range);
-    let end_1 = ranges_transform_view_iota_view_i32_i32_Lambda_5fc42::end(&raw mut range);
-    while !ranges_op_eq___iterator_0_ref___iterator_0_ref_66558(begin_1, end_1) {
-        let value: Input = begin_1.op_deref();
+    let mut begin_1 = transform_view::<ConstructWithSpread_args_no_spread_Lambda>::begin(&raw mut range);
+    let end_1 = transform_view::<ConstructWithSpread_args_no_spread_Lambda>::end(&raw mut range);
+    while !op_eq::<ConstructWithSpread_args_no_spread_Lambda>(begin_1, end_1) {
+        let value = begin_1.ranges_op_deref_const_97f99();
         MaglevAssembler::Push_Input(masm, value);
-        ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_bb770::op_inc(&raw mut begin_1);
+        transform_view___iterator::<ConstructWithSpread_args_no_spread_Lambda>::op_inc(&raw mut begin_1);
     }
 }
 
 #[inline]
-pub unsafe fn PushIterator_f581(
+pub unsafe fn PushIterator<const N: usize, T: Copy, const M: usize>(
     masm: *mut MaglevAssembler,
-    mut range: ranges_transform_view_iota_view_i32_i32_Lambda_e8d4e,
+    mut range: transform_view<VarargsNodeTMixin_args_from_to_Lambda<N, T>>,
 ) {
-    let mut begin_1 = ranges_transform_view_iota_view_i32_i32_Lambda_e8d4e::begin(&raw mut range);
-    let end_1 = ranges_transform_view_iota_view_i32_i32_Lambda_e8d4e::end(&raw mut range);
-    while !ranges_op_eq___iterator_0_ref___iterator_0_ref_a6d27(begin_1, end_1) {
-        let value: Input = begin_1.op_deref();
+    let mut begin_1 = transform_view::<VarargsNodeTMixin_args_from_to_Lambda<N, T>>::begin(&raw mut range);
+    let end_1 = transform_view::<VarargsNodeTMixin_args_from_to_Lambda<N, T>>::end(&raw mut range);
+    while !op_eq::<VarargsNodeTMixin_args_from_to_Lambda<N, T>>(begin_1, end_1) {
+        let value = begin_1.ranges_op_deref_const_09d0d::<M>();
         MaglevAssembler::Push_Input(masm, value);
-        ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_166de::op_inc(&raw mut begin_1);
-    }
-}
-
-#[inline]
-pub unsafe fn PushIterator_b24a(
-    masm: *mut MaglevAssembler,
-    mut range: ranges_transform_view_iota_view_i32_i32_Lambda_7d220,
-) {
-    let mut begin_1 = ranges_transform_view_iota_view_i32_i32_Lambda_7d220::begin(&raw mut range);
-    let end_1 = ranges_transform_view_iota_view_i32_i32_Lambda_7d220::end(&raw mut range);
-    while !ranges_op_eq___iterator_0_ref___iterator_0_ref_b66ee(begin_1, end_1) {
-        let value: Input = begin_1.op_deref();
-        MaglevAssembler::Push_Input(masm, value);
-        ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_6ea95::op_inc(&raw mut begin_1);
+        transform_view___iterator::<VarargsNodeTMixin_args_from_to_Lambda<N, T>>::op_inc(&raw mut begin_1);
     }
 }
 
 #[inline]
 pub unsafe fn detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_01273(
     masm: *mut MaglevAssembler,
-    mut range: base_iterator_range___iterator_0_d88f0,
+    mut range: iterator_range<transform_view___iterator<CallBuiltin_stack_args_Lambda>>,
 ) {
-    let range_1 = base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_e668c(&raw mut range);
-    let mut begin_1 = base_iterator_range_reverse_iterator___iterator_0_88a41::begin(&raw const range_1);
-    let end_1 = base_iterator_range_reverse_iterator___iterator_0_88a41::end(&raw const range_1);
-    while __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_37028(begin_1, end_1) {
-        let item: Input = begin_1.op_deref();
+    let range_1 = base_Reversed_T_104_278d1::<transform_view___iterator<CallBuiltin_stack_args_Lambda>>(&raw mut range);
+    let mut begin_1 =
+        base_iterator_range_reverse_iterator___iterator_0_88a41::base_begin_const_1eae7(&raw const range_1);
+    let end_1 = base_iterator_range_reverse_iterator___iterator_0_88a41::base_end_const_5cd47(&raw const range_1);
+    while op_ne_reverse_iterator___iterator_0_ref::<CallBuiltin_stack_args_Lambda>(begin_1, end_1) {
+        let item = begin_1.__Cr_op_deref_const_44529();
         MaglevAssembler::Push_Input(masm, item);
-        __Cr_reverse_iterator___iterator_0_6e30a::op_inc(&raw mut begin_1);
+        reverse_iterator::<transform_view___iterator<CallBuiltin_stack_args_Lambda>>::__Cr_op_inc_607db(
+            &raw mut begin_1,
+        );
     }
 }
 
 #[inline]
 pub unsafe fn detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_5a6fc(
     masm: *mut MaglevAssembler,
-    mut range: base_iterator_range___iterator_0_77685,
+    mut range: iterator_range<transform_view___iterator<CallWithSpread_args_no_spread_Lambda>>,
 ) {
-    let range_1 = base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_1b053(&raw mut range);
-    let mut begin_1 = base_iterator_range_reverse_iterator___iterator_0_a78be::begin(&raw const range_1);
-    let end_1 = base_iterator_range_reverse_iterator___iterator_0_a78be::end(&raw const range_1);
-    while __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_30d43(begin_1, end_1) {
-        let item: Input = begin_1.op_deref();
+    let range_1 =
+        base_Reversed_T_104_278d1::<transform_view___iterator<CallWithSpread_args_no_spread_Lambda>>(&raw mut range);
+    let mut begin_1 =
+        base_iterator_range_reverse_iterator___iterator_0_a78be::base_begin_const_1eae7(&raw const range_1);
+    let end_1 = base_iterator_range_reverse_iterator___iterator_0_a78be::base_end_const_5cd47(&raw const range_1);
+    while op_ne_reverse_iterator___iterator_0_ref::<CallWithSpread_args_no_spread_Lambda>(begin_1, end_1) {
+        let item = begin_1.__Cr_op_deref_const_0b921();
         MaglevAssembler::Push_Input(masm, item);
-        __Cr_reverse_iterator___iterator_0_51cba::op_inc(&raw mut begin_1);
+        reverse_iterator::<transform_view___iterator<CallWithSpread_args_no_spread_Lambda>>::__Cr_op_inc_607db(
+            &raw mut begin_1,
+        );
     }
 }
 
 #[inline]
 pub unsafe fn detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_65213(
     masm: *mut MaglevAssembler,
-    mut range: base_iterator_range___iterator_0_62f3c,
+    mut range: iterator_range<transform_view___iterator<ConstructWithSpread_args_no_spread_Lambda>>,
 ) {
-    let range_1 = base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_0ee79(&raw mut range);
-    let mut begin_1 = base_iterator_range_reverse_iterator___iterator_0_c7bb1::begin(&raw const range_1);
-    let end_1 = base_iterator_range_reverse_iterator___iterator_0_c7bb1::end(&raw const range_1);
-    while __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_f905c(begin_1, end_1) {
-        let item: Input = begin_1.op_deref();
+    let range_1 = base_Reversed_T_104_278d1::<transform_view___iterator<ConstructWithSpread_args_no_spread_Lambda>>(
+        &raw mut range,
+    );
+    let mut begin_1 =
+        base_iterator_range_reverse_iterator___iterator_0_c7bb1::base_begin_const_1eae7(&raw const range_1);
+    let end_1 = base_iterator_range_reverse_iterator___iterator_0_c7bb1::base_end_const_5cd47(&raw const range_1);
+    while op_ne_reverse_iterator___iterator_0_ref::<ConstructWithSpread_args_no_spread_Lambda>(begin_1, end_1) {
+        let item = begin_1.__Cr_op_deref_const_cf6be();
         MaglevAssembler::Push_Input(masm, item);
-        __Cr_reverse_iterator___iterator_0_55d60::op_inc(&raw mut begin_1);
+        reverse_iterator::<transform_view___iterator<ConstructWithSpread_args_no_spread_Lambda>>::__Cr_op_inc_607db(
+            &raw mut begin_1,
+        );
     }
 }
 
 #[inline]
-pub unsafe fn PushIteratorReverse___iterator_0_66fc(
+pub unsafe fn PushIteratorReverse_iterator_range_RepeatIterator_Register<T: Copy>(
     masm: *mut MaglevAssembler,
-    mut range: base_iterator_range___iterator_0_0fa23,
-    args: iterator_range_RepeatIterator_Register,
+    mut range: iterator_range<transform_view___iterator<VarargsNodeTMixin_args_from_to_Lambda<4, T>>>,
+    args: iterator_range<RepeatIterator_Register>,
 ) {
-    PushAllHelper_b6eb::PushReverse(masm, args);
-    let range_1 = base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_d9e1c(&raw mut range);
-    let mut begin_1 = base_iterator_range_reverse_iterator___iterator_0_5f1b0::begin(&raw const range_1);
-    let end_1 = base_iterator_range_reverse_iterator___iterator_0_5f1b0::end(&raw const range_1);
-    while __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_89eb9(begin_1, end_1) {
-        let item: Input = begin_1.op_deref();
+    detail_PushAllHelper_623dd::<iterator_range<RepeatIterator_Register>>::PushReverse_iterator_range_RepeatIterator_Register(masm, args);
+    let range_1 = base_Reversed_T_104_278d1::<transform_view___iterator<VarargsNodeTMixin_args_from_to_Lambda<4, T>>>(
+        &raw mut range,
+    );
+    let mut begin_1 = iterator_range::<
+        reverse_iterator<transform_view___iterator<VarargsNodeTMixin_args_from_to_Lambda<4, T>>>,
+    >::base_begin_const_1eae7(&raw const range_1);
+    let end_1 = iterator_range::<
+        reverse_iterator<transform_view___iterator<VarargsNodeTMixin_args_from_to_Lambda<4, T>>>,
+    >::base_end_const_5cd47(&raw const range_1);
+    while op_ne_reverse_iterator___iterator_0_ref::<VarargsNodeTMixin_args_from_to_Lambda<4, T>>(begin_1, end_1) {
+        let item = begin_1.__Cr_op_deref_const_c8f8f::<{ maglev_kFixedInputCount_8db4f }>();
         MaglevAssembler::Push_Input(masm, item);
-        __Cr_reverse_iterator___iterator_0_98e4b::op_inc(&raw mut begin_1);
+        reverse_iterator::<transform_view___iterator<VarargsNodeTMixin_args_from_to_Lambda<4, T>>>::__Cr_op_inc_607db(
+            &raw mut begin_1,
+        );
     }
 }
 
 #[inline]
-pub unsafe fn PushIteratorReverse___iterator_0_9173(
+pub unsafe fn PushIteratorReverse<const N: usize, T: Copy, const M: usize>(
     masm: *mut MaglevAssembler,
-    mut range: base_iterator_range___iterator_0_0b7e2,
-    args: iterator_range_RepeatIterator_Register,
+    mut range: iterator_range<transform_view___iterator<VarargsNodeTMixin_args_from_to_Lambda<N, T>>>,
 ) {
-    PushAllHelper_b6eb::PushReverse(masm, args);
-    let range_1 = base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_93681(&raw mut range);
-    let mut begin_1 = base_iterator_range_reverse_iterator___iterator_0_6e3c0::begin(&raw const range_1);
-    let end_1 = base_iterator_range_reverse_iterator___iterator_0_6e3c0::end(&raw const range_1);
-    while __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_f96a5(begin_1, end_1) {
-        let item: Input = begin_1.op_deref();
+    let range_1 = base_Reversed_T_104_278d1::<transform_view___iterator<VarargsNodeTMixin_args_from_to_Lambda<N, T>>>(
+        &raw mut range,
+    );
+    let mut begin_1 = iterator_range::<
+        reverse_iterator<transform_view___iterator<VarargsNodeTMixin_args_from_to_Lambda<N, T>>>,
+    >::base_begin_const_1eae7(&raw const range_1);
+    let end_1 = iterator_range::<
+        reverse_iterator<transform_view___iterator<VarargsNodeTMixin_args_from_to_Lambda<N, T>>>,
+    >::base_end_const_5cd47(&raw const range_1);
+    while op_ne_reverse_iterator___iterator_0_ref::<VarargsNodeTMixin_args_from_to_Lambda<N, T>>(begin_1, end_1) {
+        let item = begin_1.__Cr_op_deref_const_c8f8f::<M>();
         MaglevAssembler::Push_Input(masm, item);
-        __Cr_reverse_iterator___iterator_0_70b00::op_inc(&raw mut begin_1);
-    }
-}
-
-#[inline]
-pub unsafe fn PushIteratorReverse___iterator_0_3f55(
-    masm: *mut MaglevAssembler,
-    mut range: base_iterator_range___iterator_0_10fc9,
-    args: iterator_range_RepeatIterator_Register,
-) {
-    PushAllHelper_b6eb::PushReverse(masm, args);
-    let range_1 = base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_0249e(&raw mut range);
-    let mut begin_1 = base_iterator_range_reverse_iterator___iterator_0_b68d9::begin(&raw const range_1);
-    let end_1 = base_iterator_range_reverse_iterator___iterator_0_b68d9::end(&raw const range_1);
-    while __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_a542b(begin_1, end_1) {
-        let item: Input = begin_1.op_deref();
-        MaglevAssembler::Push_Input(masm, item);
-        __Cr_reverse_iterator___iterator_0_d6a9d::op_inc(&raw mut begin_1);
-    }
-}
-
-#[inline]
-pub unsafe fn detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_c7961(
-    masm: *mut MaglevAssembler,
-    mut range: base_iterator_range___iterator_0_e5073,
-) {
-    let range_1 = base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_eadb4(&raw mut range);
-    let mut begin_1 = base_iterator_range_reverse_iterator___iterator_0_a266b::begin(&raw const range_1);
-    let end_1 = base_iterator_range_reverse_iterator___iterator_0_a266b::end(&raw const range_1);
-    while __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_445b4(begin_1, end_1) {
-        let item: Input = begin_1.op_deref();
-        MaglevAssembler::Push_Input(masm, item);
-        __Cr_reverse_iterator___iterator_0_91708::op_inc(&raw mut begin_1);
-    }
-}
-
-#[inline]
-pub unsafe fn detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_7fc84(
-    masm: *mut MaglevAssembler,
-    mut range: base_iterator_range___iterator_0_0fa23,
-) {
-    let range_1 = base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_d9e1c(&raw mut range);
-    let mut begin_1 = base_iterator_range_reverse_iterator___iterator_0_5f1b0::begin(&raw const range_1);
-    let end_1 = base_iterator_range_reverse_iterator___iterator_0_5f1b0::end(&raw const range_1);
-    while __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_89eb9(begin_1, end_1) {
-        let item: Input = begin_1.op_deref();
-        MaglevAssembler::Push_Input(masm, item);
-        __Cr_reverse_iterator___iterator_0_98e4b::op_inc(&raw mut begin_1);
-    }
-}
-
-#[inline]
-pub unsafe fn detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_82b9c(
-    masm: *mut MaglevAssembler,
-    mut range: base_iterator_range___iterator_0_eb411,
-) {
-    let range_1 = base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_e2ba6(&raw mut range);
-    let mut begin_1 = base_iterator_range_reverse_iterator___iterator_0_98799::begin(&raw const range_1);
-    let end_1 = base_iterator_range_reverse_iterator___iterator_0_98799::end(&raw const range_1);
-    while __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_63a8d(begin_1, end_1) {
-        let item: Input = begin_1.op_deref();
-        MaglevAssembler::Push_Input(masm, item);
-        __Cr_reverse_iterator___iterator_0_9fa39::op_inc(&raw mut begin_1);
-    }
-}
-
-#[inline]
-pub unsafe fn detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_4035c(
-    masm: *mut MaglevAssembler,
-    mut range: base_iterator_range___iterator_0_1f4e4,
-) {
-    let range_1 = base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_3c832(&raw mut range);
-    let mut begin_1 = base_iterator_range_reverse_iterator___iterator_0_e6088::begin(&raw const range_1);
-    let end_1 = base_iterator_range_reverse_iterator___iterator_0_e6088::end(&raw const range_1);
-    while __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_e5c2e(begin_1, end_1) {
-        let item: Input = begin_1.op_deref();
-        MaglevAssembler::Push_Input(masm, item);
-        __Cr_reverse_iterator___iterator_0_660d0::op_inc(&raw mut begin_1);
-    }
-}
-
-#[inline]
-pub unsafe fn detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_4668a(
-    masm: *mut MaglevAssembler,
-    mut range: base_iterator_range___iterator_0_0b7e2,
-) {
-    let range_1 = base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_93681(&raw mut range);
-    let mut begin_1 = base_iterator_range_reverse_iterator___iterator_0_6e3c0::begin(&raw const range_1);
-    let end_1 = base_iterator_range_reverse_iterator___iterator_0_6e3c0::end(&raw const range_1);
-    while __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_f96a5(begin_1, end_1) {
-        let item: Input = begin_1.op_deref();
-        MaglevAssembler::Push_Input(masm, item);
-        __Cr_reverse_iterator___iterator_0_70b00::op_inc(&raw mut begin_1);
-    }
-}
-
-#[inline]
-pub unsafe fn detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_c1f9a(
-    masm: *mut MaglevAssembler,
-    mut range: base_iterator_range___iterator_0_624ac,
-) {
-    let range_1 = base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_64dd7(&raw mut range);
-    let mut begin_1 = base_iterator_range_reverse_iterator___iterator_0_e7f7b::begin(&raw const range_1);
-    let end_1 = base_iterator_range_reverse_iterator___iterator_0_e7f7b::end(&raw const range_1);
-    while __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_4aafa(begin_1, end_1) {
-        let item: Input = begin_1.op_deref();
-        MaglevAssembler::Push_Input(masm, item);
-        __Cr_reverse_iterator___iterator_0_1dca0::op_inc(&raw mut begin_1);
-    }
-}
-
-#[inline]
-pub unsafe fn detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_3591b(
-    masm: *mut MaglevAssembler,
-    mut range: base_iterator_range___iterator_0_3ad27,
-) {
-    let range_1 = base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_77557(&raw mut range);
-    let mut begin_1 = base_iterator_range_reverse_iterator___iterator_0_93e99::begin(&raw const range_1);
-    let end_1 = base_iterator_range_reverse_iterator___iterator_0_93e99::end(&raw const range_1);
-    while __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_2b004(begin_1, end_1) {
-        let item: Input = begin_1.op_deref();
-        MaglevAssembler::Push_Input(masm, item);
-        __Cr_reverse_iterator___iterator_0_df85a::op_inc(&raw mut begin_1);
-    }
-}
-
-#[inline]
-pub unsafe fn detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_b0b37(
-    masm: *mut MaglevAssembler,
-    mut range: base_iterator_range___iterator_0_10fc9,
-) {
-    let range_1 = base_Reversed_iterator_range___iterator_0_iterator_range___iterator_0_ref_104_0249e(&raw mut range);
-    let mut begin_1 = base_iterator_range_reverse_iterator___iterator_0_b68d9::begin(&raw const range_1);
-    let end_1 = base_iterator_range_reverse_iterator___iterator_0_b68d9::end(&raw const range_1);
-    while __Cr_op_ne___iterator_0___iterator_0_reverse_iterator___iterator_0_ref_reverse_itera_a542b(begin_1, end_1) {
-        let item: Input = begin_1.op_deref();
-        MaglevAssembler::Push_Input(masm, item);
-        __Cr_reverse_iterator___iterator_0_d6a9d::op_inc(&raw mut begin_1);
+        reverse_iterator::<transform_view___iterator<VarargsNodeTMixin_args_from_to_Lambda<N, T>>>::__Cr_op_inc_607db(
+            &raw mut begin_1,
+        );
     }
 }
 
 #[inline]
 pub unsafe fn PushIteratorReverse_RepeatIterator_Register(
     masm: *mut MaglevAssembler,
-    range: iterator_range_RepeatIterator_Register,
+    range: iterator_range<RepeatIterator_Register>,
 ) {
     let range_1 = Reversed_b0fc(range);
-    let mut begin_1: reverse_iterator_RepeatIterator_Register = range_1.begin();
-    let end_1: reverse_iterator_RepeatIterator_Register = range_1.end();
+    let mut begin_1 = range_1.base_begin_const_9c209();
+    let end_1 = range_1.base_end_const_3780d();
     while op_ne_3a39(begin_1, end_1) {
-        let item: Register = begin_1.op_deref();
+        let item = begin_1.__Cr_op_deref_const_bd78f();
         MaglevAssembler::Push_Register(masm, item);
-        reverse_iterator_RepeatIterator_Register::op_inc(&raw mut begin_1);
+        reverse_iterator::<RepeatIterator_Register>::__Cr_op_inc_5e3d2(&raw mut begin_1);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushAllHelper_Input_5126 {
+pub struct detail_PushAllHelper_bb16d<Args1> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Args1>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushAllHelper_Input_3515 {
+pub struct detail_PushAllHelper_8c20d<Args1> {
     pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Input_bb18 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Input_f14a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Input_c3ba {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Input_1fba {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Input_665b {
-    pub _empty: u8,
+    pub _of: std::marker::PhantomData<Args1>,
 }
 
 #[repr(C)]
@@ -717,206 +511,65 @@ impl PushAllHelper_Input {
     pub unsafe fn Push(masm: *mut MaglevAssembler, arg: Input) { PushInput(masm, ConstInput::new(arg)); }
 }
 
-impl PushAllHelper_Input_5126 {
+impl<T: Copy> detail_PushAllHelper_bb16d<transform_view<VarargsNodeTMixin_args_from_to_Lambda<4, T>>> {
     #[inline]
     pub unsafe fn PushReverse(
         masm: *mut MaglevAssembler,
         arg: Input,
-        args: ranges_transform_view_iota_view_i32_i32_Lambda_36afc,
-        args_4: iterator_range_RepeatIterator_Register,
+        args: transform_view<VarargsNodeTMixin_args_from_to_Lambda<4, T>>,
+        args_4: iterator_range<RepeatIterator_Register>,
     ) {
-        PushAllHelper_df4b::PushReverse(masm, args, args_4);
+        detail_PushAllHelper_b89b3::<
+            transform_view<VarargsNodeTMixin_args_from_to_Lambda<4, T>>,
+            iterator_range<RepeatIterator_Register>,
+        >::PushReverse_transform_view_iota_view_i32_i32_Lambda(masm, args, args_4);
         PushInput(masm, ConstInput::new(arg));
     }
 }
 
-impl PushAllHelper_Input_bb18 {
+impl<const N: usize, T: Copy> detail_PushAllHelper_8c20d<transform_view<VarargsNodeTMixin_args_from_to_Lambda<N, T>>> {
     #[inline]
-    pub unsafe fn PushReverse(
+    pub unsafe fn PushReverse<const M: usize>(
         masm: *mut MaglevAssembler,
         arg: Input,
-        args: ranges_transform_view_iota_view_i32_i32_Lambda_fa815,
-        args_4: iterator_range_RepeatIterator_Register,
+        args: transform_view<VarargsNodeTMixin_args_from_to_Lambda<N, T>>,
     ) {
-        PushAllHelper_09c0::PushReverse(masm, args, args_4);
-        PushInput(masm, ConstInput::new(arg));
-    }
-}
-
-impl PushAllHelper_Input_3515 {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        arg: Input,
-        args: ranges_transform_view_iota_view_i32_i32_Lambda_c552a,
-        args_4: iterator_range_RepeatIterator_Register,
-    ) {
-        PushAllHelper_a30a::PushReverse(masm, args, args_4);
-        PushInput(masm, ConstInput::new(arg));
-    }
-}
-
-impl PushAllHelper_Input_665b {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        arg: Input,
-        args: ranges_transform_view_iota_view_i32_i32_Lambda_36afc,
-    ) {
-        PushAllHelper_da98::PushReverse(masm, args);
-        PushInput(masm, ConstInput::new(arg));
-    }
-}
-
-impl PushAllHelper_Input_f14a {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        arg: Input,
-        args: ranges_transform_view_iota_view_i32_i32_Lambda_0f59d,
-    ) {
-        PushAllHelper_6038::PushReverse(masm, args);
-        PushInput(masm, ConstInput::new(arg));
-    }
-}
-
-impl PushAllHelper_Input_1fba {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        arg: Input,
-        args: ranges_transform_view_iota_view_i32_i32_Lambda_fa815,
-    ) {
-        PushAllHelper_df39::PushReverse(masm, args);
-        PushInput(masm, ConstInput::new(arg));
-    }
-}
-
-impl PushAllHelper_Input_c3ba {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        arg: Input,
-        args: ranges_transform_view_iota_view_i32_i32_Lambda_c552a,
-    ) {
-        PushAllHelper_1bdf::PushReverse(masm, args);
+        detail_PushAllHelper_623dd::<transform_view<VarargsNodeTMixin_args_from_to_Lambda<N, T>>>::detail_PushReverse_MaglevAssembler_ptr_transform_view_iota_view_i3_14027::<M>(masm, args);
         PushInput(masm, ConstInput::new(arg));
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushAllHelper_d331 {
+pub struct detail_PushAllHelper_623dd<Args0> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Args0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushAllHelper_af4d {
+pub struct detail_PushAllHelper_b89b3<Args0, Args1> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<(Args0, Args1)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_a4f9 {
-    pub _empty: u8,
-}
+pub type PushAllHelper_09c0 = detail_PushAllHelper_b89b3<
+    ranges_transform_view_iota_view_i32_i32_Lambda_fa815,
+    iterator_range<RepeatIterator_Register>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_09c0 {
-    pub _empty: u8,
-}
+pub type PushAllHelper_a30a = detail_PushAllHelper_b89b3<
+    ranges_transform_view_iota_view_i32_i32_Lambda_c552a,
+    iterator_range<RepeatIterator_Register>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_a30a {
-    pub _empty: u8,
-}
+pub type PushAllHelper_df4b = detail_PushAllHelper_b89b3<
+    ranges_transform_view_iota_view_i32_i32_Lambda_36afc,
+    iterator_range<RepeatIterator_Register>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_df4b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_6038 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_da98 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_a0d0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_dbf3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_0f1e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_d41e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_8ed8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_1bdf {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_df39 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_b6eb {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Handle_FeedbackCell {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_7f3a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Handle_FeedbackVector {
-    pub _empty: u8,
-}
+pub type PushAllHelper_7f3a =
+    detail_PushAllHelper_b89b3<Handle<FeedbackVector>, transform_view<CallBuiltin_stack_args_Lambda>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -924,124 +577,128 @@ pub struct PushAllHelper_65b1 {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Handle_Map {
-    pub _empty: u8,
-}
+pub type PushAllHelper_984d = detail_PushAllHelper_b89b3<Handle<SharedFunctionInfo>, Handle<FeedbackCell>>;
+
+pub type PushAllHelper_Register_Handle_Map = detail_PushAllHelper_b89b3<Register, Handle<Map>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushAllHelper_Handle_Name {
+pub struct detail_PushAllHelper_0b79b<Args0, Args1, Args2> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<(Args0, Args1, Args2)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_984d {
-    pub _empty: u8,
-}
+pub type PushAllHelper_Register_Register_Register = detail_PushAllHelper_0b79b<Register, Register, Register>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Operand {
-    pub _empty: u8,
-}
+pub type PushAllHelper_Tagged_Smi_d70a =
+    detail_PushAllHelper_0b79b<Tagged_Smi, Handle<FeedbackVector>, transform_view<CallBuiltin_stack_args_Lambda>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Register_Handle_Map {
-    pub _empty: u8,
-}
+pub type PushAllHelper_b6a4 = detail_PushAllHelper_0b79b<
+    Tagged_TaggedIndex,
+    Handle<FeedbackVector>,
+    transform_view<CallBuiltin_stack_args_Lambda>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Register_Register_Register {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Register_Register {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Register {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Tagged_Smi_d70a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Tagged_Smi {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_b6a4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushAllHelper_Tagged_TaggedIndex {
-    pub _empty: u8,
-}
-
-impl PushAllHelper_d331 {
+impl detail_PushAllHelper_623dd<transform_view<CallBuiltin_stack_args_Lambda>> {
     #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: ranges_transform_view_iota_view_i32_i32_Lambda_7571d) {
+    pub unsafe fn detail_Push_MaglevAssembler_ptr_transform_view_iota_view_i3_fcb7f(
+        masm: *mut MaglevAssembler,
+        arg: transform_view<CallBuiltin_stack_args_Lambda>,
+    ) {
         PushIterator_51ad(masm, arg);
     }
+
+    #[inline]
+    pub unsafe fn detail_PushReverse_MaglevAssembler_ptr_transform_view_iota_view_i3_cb24b(
+        masm: *mut MaglevAssembler,
+        mut arg: transform_view<CallBuiltin_stack_args_Lambda>,
+    ) {
+        detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_01273(
+            masm,
+            make_iterator_range::<transform_view___iterator<CallBuiltin_stack_args_Lambda>>(
+                transform_view::<CallBuiltin_stack_args_Lambda>::begin(&raw mut arg),
+                transform_view::<CallBuiltin_stack_args_Lambda>::end(&raw mut arg),
+            ),
+        );
+    }
 }
 
-impl PushAllHelper_af4d {
+impl detail_PushAllHelper_623dd<transform_view<CallWithSpread_args_no_spread_Lambda>> {
     #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: ranges_transform_view_iota_view_i32_i32_Lambda_9a615) {
+    pub unsafe fn detail_Push_MaglevAssembler_ptr_transform_view_iota_view_i3_98a68(
+        masm: *mut MaglevAssembler,
+        arg: transform_view<CallWithSpread_args_no_spread_Lambda>,
+    ) {
         PushIterator_ff35(masm, arg);
     }
+
+    #[inline]
+    pub unsafe fn detail_PushReverse_MaglevAssembler_ptr_transform_view_iota_view_i3_a4aaf(
+        masm: *mut MaglevAssembler,
+        mut arg: transform_view<CallWithSpread_args_no_spread_Lambda>,
+    ) {
+        detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_5a6fc(
+            masm,
+            make_iterator_range::<transform_view___iterator<CallWithSpread_args_no_spread_Lambda>>(
+                transform_view::<CallWithSpread_args_no_spread_Lambda>::begin(&raw mut arg),
+                transform_view::<CallWithSpread_args_no_spread_Lambda>::end(&raw mut arg),
+            ),
+        );
+    }
 }
 
-impl PushAllHelper_a4f9 {
+impl detail_PushAllHelper_623dd<transform_view<ConstructWithSpread_args_no_spread_Lambda>> {
     #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: ranges_transform_view_iota_view_i32_i32_Lambda_5fc42) {
+    pub unsafe fn detail_Push_MaglevAssembler_ptr_transform_view_iota_view_i3_b70bb(
+        masm: *mut MaglevAssembler,
+        arg: transform_view<ConstructWithSpread_args_no_spread_Lambda>,
+    ) {
         PushIterator_352c(masm, arg);
     }
-}
 
-impl PushAllHelper_d41e {
     #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: ranges_transform_view_iota_view_i32_i32_Lambda_e8d4e) {
-        PushIterator_f581(masm, arg);
+    pub unsafe fn detail_PushReverse_MaglevAssembler_ptr_transform_view_iota_view_i3_cbc8f(
+        masm: *mut MaglevAssembler,
+        mut arg: transform_view<ConstructWithSpread_args_no_spread_Lambda>,
+    ) {
+        detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_65213(
+            masm,
+            make_iterator_range::<transform_view___iterator<ConstructWithSpread_args_no_spread_Lambda>>(
+                transform_view::<ConstructWithSpread_args_no_spread_Lambda>::begin(&raw mut arg),
+                transform_view::<ConstructWithSpread_args_no_spread_Lambda>::end(&raw mut arg),
+            ),
+        );
     }
 }
 
-impl PushAllHelper_dbf3 {
+impl<const N: usize, T: Copy> detail_PushAllHelper_623dd<transform_view<VarargsNodeTMixin_args_from_to_Lambda<N, T>>> {
     #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: ranges_transform_view_iota_view_i32_i32_Lambda_7d220) {
-        PushIterator_b24a(masm, arg);
+    pub unsafe fn detail_Push_MaglevAssembler_ptr_transform_view_iota_view_i3_f43a5<const M: usize>(
+        masm: *mut MaglevAssembler,
+        arg: transform_view<VarargsNodeTMixin_args_from_to_Lambda<N, T>>,
+    ) {
+        PushIterator::<N, T, M>(masm, arg);
+    }
+
+    #[inline]
+    pub unsafe fn detail_PushReverse_MaglevAssembler_ptr_transform_view_iota_view_i3_14027<const M: usize>(
+        masm: *mut MaglevAssembler,
+        mut arg: transform_view<VarargsNodeTMixin_args_from_to_Lambda<N, T>>,
+    ) {
+        PushIteratorReverse::<N, T, M>(
+            masm,
+            make_iterator_range::<transform_view___iterator<VarargsNodeTMixin_args_from_to_Lambda<N, T>>>(
+                transform_view::<VarargsNodeTMixin_args_from_to_Lambda<N, T>>::begin(&raw mut arg),
+                transform_view::<VarargsNodeTMixin_args_from_to_Lambda<N, T>>::end(&raw mut arg),
+            ),
+        );
     }
 }
 
-impl PushAllHelper_Handle_FeedbackCell {
+impl<T: Copy> detail_PushAllHelper_623dd<Handle<T>> {
     #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: Handle_FeedbackCell) {
-        MacroAssembler::Push_Handle_HeapObject(masm as *mut MacroAssembler, Handle_HeapObject::new_FeedbackCell(arg));
-    }
-}
-
-impl PushAllHelper_Handle_FeedbackVector {
-    #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: Handle_FeedbackVector) {
-        MacroAssembler::Push_Handle_HeapObject(masm as *mut MacroAssembler, Handle_HeapObject::new_FeedbackVector(arg));
+    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: Handle<T>) {
+        MacroAssembler::Push_Handle_HeapObject(masm as *mut MacroAssembler, Handle::<HeapObject>::new_T_172::<T>(arg));
     }
 }
 
@@ -1049,56 +706,46 @@ impl PushAllHelper_65b1 {
     #[inline]
     pub unsafe fn Push(
         masm: *mut MaglevAssembler,
-        arg: Handle_FunctionTemplateInfo,
+        arg: Handle<FunctionTemplateInfo>,
         args: Register,
         args_4: Register,
         args_5: Register,
     ) {
         MacroAssembler::Push_Handle_HeapObject(
             masm as *mut MacroAssembler,
-            Handle_HeapObject::new_FunctionTemplateInfo(arg),
+            Handle::<HeapObject>::new_T_172::<FunctionTemplateInfo>(arg),
         );
         PushAllHelper_Register_Register_Register::Push(masm, args, args_4, args_5);
     }
 }
 
-impl PushAllHelper_Handle_Map {
-    #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: Handle_Map) {
-        MacroAssembler::Push_Handle_HeapObject(masm as *mut MacroAssembler, Handle_HeapObject::new_Map(arg));
-    }
-}
-
-impl PushAllHelper_Handle_Name {
-    #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: Handle_Name) {
-        MacroAssembler::Push_Handle_HeapObject(masm as *mut MacroAssembler, Handle_HeapObject::new_Name(arg));
-    }
-}
-
 impl PushAllHelper_984d {
     #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: Handle_SharedFunctionInfo, args: Handle_FeedbackCell) {
+    pub unsafe fn Push_Handle_SharedFunctionInfo(
+        masm: *mut MaglevAssembler,
+        arg: Handle<SharedFunctionInfo>,
+        args: Handle<FeedbackCell>,
+    ) {
         MacroAssembler::Push_Handle_HeapObject(
             masm as *mut MacroAssembler,
-            Handle_HeapObject::new_SharedFunctionInfo(arg),
+            Handle::<HeapObject>::new_T_172::<SharedFunctionInfo>(arg),
         );
-        PushAllHelper_Handle_FeedbackCell::Push(masm, args);
+        detail_PushAllHelper_623dd::<Handle<FeedbackCell>>::Push(masm, args);
     }
 }
 
-impl PushAllHelper_Operand {
+impl detail_PushAllHelper_623dd<Operand> {
     #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: Operand) {
+    pub unsafe fn Push_Operand(masm: *mut MaglevAssembler, arg: Operand) {
         MacroAssembler::Push(masm as *mut MacroAssembler, arg);
     }
 }
 
 impl PushAllHelper_Register_Handle_Map {
     #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: Register, args: Handle_Map) {
+    pub unsafe fn Push_Handle_Map(masm: *mut MaglevAssembler, arg: Register, args: Handle<Map>) {
         MacroAssembler::Push_Register(masm as *mut MacroAssembler, arg);
-        PushAllHelper_Handle_Map::Push(masm, args);
+        detail_PushAllHelper_623dd::<Handle<Map>>::Push(masm, args);
     }
 }
 
@@ -1106,272 +753,68 @@ impl PushAllHelper_Register_Register_Register {
     #[inline]
     pub unsafe fn Push(masm: *mut MaglevAssembler, arg: Register, args: Register, args_4: Register) {
         MacroAssembler::Push_Register(masm as *mut MacroAssembler, arg);
-        PushAllHelper_Register_Register::Push(masm, args, args_4);
+        detail_PushAllHelper_b89b3::<Register, Register>::Push(masm, args, args_4);
     }
 }
 
-impl PushAllHelper_Register_Register {
+impl detail_PushAllHelper_b89b3<Register, Register> {
     #[inline]
     pub unsafe fn Push(masm: *mut MaglevAssembler, arg: Register, args: Register) {
         MacroAssembler::Push_Register(masm as *mut MacroAssembler, arg);
-        PushAllHelper_Register::Push(masm, args);
+        detail_PushAllHelper_623dd::<Register>::Push_Register(masm, args);
     }
 }
 
-impl PushAllHelper_Register {
+impl detail_PushAllHelper_623dd<Register> {
     #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: Register) {
+    pub unsafe fn Push_Register(masm: *mut MaglevAssembler, arg: Register) {
         MacroAssembler::Push_Register(masm as *mut MacroAssembler, arg);
     }
 }
 
-impl PushAllHelper_Tagged_Smi {
+impl detail_PushAllHelper_623dd<Tagged_Smi> {
     #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: Tagged_Smi) {
+    pub unsafe fn Push_Tagged_Smi(masm: *mut MaglevAssembler, arg: Tagged_Smi) {
         MacroAssembler::Push_Tagged_Smi(masm as *mut MacroAssembler, arg);
     }
 }
 
-impl PushAllHelper_Tagged_TaggedIndex {
+impl detail_PushAllHelper_623dd<Tagged_TaggedIndex> {
     #[inline]
-    pub unsafe fn Push(masm: *mut MaglevAssembler, arg: Tagged_TaggedIndex) {
+    pub unsafe fn Push_Tagged_TaggedIndex(masm: *mut MaglevAssembler, arg: Tagged_TaggedIndex) {
         MacroAssembler::Push_Tagged_TaggedIndex(masm as *mut MacroAssembler, arg);
     }
 }
 
-impl PushAllHelper_d331 {
+impl<T: Copy>
+    detail_PushAllHelper_b89b3<
+        transform_view<VarargsNodeTMixin_args_from_to_Lambda<4, T>>,
+        iterator_range<RepeatIterator_Register>,
+    >
+{
     #[inline]
-    pub unsafe fn PushReverse(
+    pub unsafe fn PushReverse_transform_view_iota_view_i32_i32_Lambda(
         masm: *mut MaglevAssembler,
-        mut arg: ranges_transform_view_iota_view_i32_i32_Lambda_7571d,
+        mut arg: transform_view<VarargsNodeTMixin_args_from_to_Lambda<4, T>>,
+        args: iterator_range<RepeatIterator_Register>,
     ) {
-        detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_01273(
+        PushIteratorReverse_iterator_range_RepeatIterator_Register::<T>(
             masm,
-            base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_d2bd2(
-                ranges_transform_view_iota_view_i32_i32_Lambda_7571d::begin(&raw mut arg),
-                ranges_transform_view_iota_view_i32_i32_Lambda_7571d::end(&raw mut arg),
-            ),
-        );
-    }
-}
-
-impl PushAllHelper_af4d {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        mut arg: ranges_transform_view_iota_view_i32_i32_Lambda_9a615,
-    ) {
-        detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_5a6fc(
-            masm,
-            base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_f30bd(
-                ranges_transform_view_iota_view_i32_i32_Lambda_9a615::begin(&raw mut arg),
-                ranges_transform_view_iota_view_i32_i32_Lambda_9a615::end(&raw mut arg),
-            ),
-        );
-    }
-}
-
-impl PushAllHelper_a4f9 {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        mut arg: ranges_transform_view_iota_view_i32_i32_Lambda_5fc42,
-    ) {
-        detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_65213(
-            masm,
-            base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_02d06(
-                ranges_transform_view_iota_view_i32_i32_Lambda_5fc42::begin(&raw mut arg),
-                ranges_transform_view_iota_view_i32_i32_Lambda_5fc42::end(&raw mut arg),
-            ),
-        );
-    }
-}
-
-impl PushAllHelper_df4b {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        mut arg: ranges_transform_view_iota_view_i32_i32_Lambda_36afc,
-        args: iterator_range_RepeatIterator_Register,
-    ) {
-        PushIteratorReverse___iterator_0_66fc(
-            masm,
-            base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_32517(
-                ranges_transform_view_iota_view_i32_i32_Lambda_36afc::begin(&raw mut arg),
-                ranges_transform_view_iota_view_i32_i32_Lambda_36afc::end(&raw mut arg),
+            make_iterator_range::<transform_view___iterator<VarargsNodeTMixin_args_from_to_Lambda<4, T>>>(
+                transform_view::<VarargsNodeTMixin_args_from_to_Lambda<4, T>>::begin(&raw mut arg),
+                transform_view::<VarargsNodeTMixin_args_from_to_Lambda<4, T>>::end(&raw mut arg),
             ),
             args,
         );
     }
 }
 
-impl PushAllHelper_09c0 {
+impl detail_PushAllHelper_623dd<iterator_range<RepeatIterator_Register>> {
     #[inline]
-    pub unsafe fn PushReverse(
+    pub unsafe fn PushReverse_iterator_range_RepeatIterator_Register(
         masm: *mut MaglevAssembler,
-        mut arg: ranges_transform_view_iota_view_i32_i32_Lambda_fa815,
-        args: iterator_range_RepeatIterator_Register,
+        arg: iterator_range<RepeatIterator_Register>,
     ) {
-        PushIteratorReverse___iterator_0_9173(
-            masm,
-            base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_155fd(
-                ranges_transform_view_iota_view_i32_i32_Lambda_fa815::begin(&raw mut arg),
-                ranges_transform_view_iota_view_i32_i32_Lambda_fa815::end(&raw mut arg),
-            ),
-            args,
-        );
-    }
-}
-
-impl PushAllHelper_a30a {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        mut arg: ranges_transform_view_iota_view_i32_i32_Lambda_c552a,
-        args: iterator_range_RepeatIterator_Register,
-    ) {
-        PushIteratorReverse___iterator_0_3f55(
-            masm,
-            base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_aeb56(
-                ranges_transform_view_iota_view_i32_i32_Lambda_c552a::begin(&raw mut arg),
-                ranges_transform_view_iota_view_i32_i32_Lambda_c552a::end(&raw mut arg),
-            ),
-            args,
-        );
-    }
-}
-
-impl PushAllHelper_da98 {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        mut arg: ranges_transform_view_iota_view_i32_i32_Lambda_36afc,
-    ) {
-        detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_7fc84(
-            masm,
-            base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_32517(
-                ranges_transform_view_iota_view_i32_i32_Lambda_36afc::begin(&raw mut arg),
-                ranges_transform_view_iota_view_i32_i32_Lambda_36afc::end(&raw mut arg),
-            ),
-        );
-    }
-}
-
-impl PushAllHelper_8ed8 {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        mut arg: ranges_transform_view_iota_view_i32_i32_Lambda_7688c,
-    ) {
-        detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_4035c(
-            masm,
-            base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_abe52(
-                ranges_transform_view_iota_view_i32_i32_Lambda_7688c::begin(&raw mut arg),
-                ranges_transform_view_iota_view_i32_i32_Lambda_7688c::end(&raw mut arg),
-            ),
-        );
-    }
-}
-
-impl PushAllHelper_6038 {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        mut arg: ranges_transform_view_iota_view_i32_i32_Lambda_0f59d,
-    ) {
-        detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_3591b(
-            masm,
-            base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_34b06(
-                ranges_transform_view_iota_view_i32_i32_Lambda_0f59d::begin(&raw mut arg),
-                ranges_transform_view_iota_view_i32_i32_Lambda_0f59d::end(&raw mut arg),
-            ),
-        );
-    }
-}
-
-impl PushAllHelper_dbf3 {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        mut arg: ranges_transform_view_iota_view_i32_i32_Lambda_7d220,
-    ) {
-        detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_82b9c(
-            masm,
-            base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_cb71a(
-                ranges_transform_view_iota_view_i32_i32_Lambda_7d220::begin(&raw mut arg),
-                ranges_transform_view_iota_view_i32_i32_Lambda_7d220::end(&raw mut arg),
-            ),
-        );
-    }
-}
-
-impl PushAllHelper_0f1e {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        mut arg: ranges_transform_view_iota_view_i32_i32_Lambda_f3d51,
-    ) {
-        detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_c7961(
-            masm,
-            base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_6fbe7(
-                ranges_transform_view_iota_view_i32_i32_Lambda_f3d51::begin(&raw mut arg),
-                ranges_transform_view_iota_view_i32_i32_Lambda_f3d51::end(&raw mut arg),
-            ),
-        );
-    }
-}
-
-impl PushAllHelper_a0d0 {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        mut arg: ranges_transform_view_iota_view_i32_i32_Lambda_6f327,
-    ) {
-        detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_c1f9a(
-            masm,
-            base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_dc2c6(
-                ranges_transform_view_iota_view_i32_i32_Lambda_6f327::begin(&raw mut arg),
-                ranges_transform_view_iota_view_i32_i32_Lambda_6f327::end(&raw mut arg),
-            ),
-        );
-    }
-}
-
-impl PushAllHelper_df39 {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        mut arg: ranges_transform_view_iota_view_i32_i32_Lambda_fa815,
-    ) {
-        detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_4668a(
-            masm,
-            base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_155fd(
-                ranges_transform_view_iota_view_i32_i32_Lambda_fa815::begin(&raw mut arg),
-                ranges_transform_view_iota_view_i32_i32_Lambda_fa815::end(&raw mut arg),
-            ),
-        );
-    }
-}
-
-impl PushAllHelper_1bdf {
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut MaglevAssembler,
-        mut arg: ranges_transform_view_iota_view_i32_i32_Lambda_c552a,
-    ) {
-        detail_PushIteratorReverse___iterator_0_MaglevAssembler_ptr_iterator_range___iterator_0_b0b37(
-            masm,
-            base_make_iterator_range___iterator_0___iterator_0___iterator_0_66_aeb56(
-                ranges_transform_view_iota_view_i32_i32_Lambda_c552a::begin(&raw mut arg),
-                ranges_transform_view_iota_view_i32_i32_Lambda_c552a::end(&raw mut arg),
-            ),
-        );
-    }
-}
-
-impl PushAllHelper_b6eb {
-    #[inline]
-    pub unsafe fn PushReverse(masm: *mut MaglevAssembler, arg: iterator_range_RepeatIterator_Register) {
         PushIteratorReverse_RepeatIterator_Register(masm, arg);
     }
 }
@@ -1380,18 +823,18 @@ impl PushAllHelper_7f3a {
     #[inline]
     pub unsafe fn PushReverse(
         masm: *mut MaglevAssembler,
-        arg: Handle_FeedbackVector,
-        args: ranges_transform_view_iota_view_i32_i32_Lambda_7571d,
+        arg: Handle<FeedbackVector>,
+        args: transform_view<CallBuiltin_stack_args_Lambda>,
     ) {
-        PushAllHelper_d331::PushReverse(masm, args);
-        MaglevAssembler::Push_Handle_FeedbackVector(masm, arg);
+        detail_PushAllHelper_623dd::<transform_view<CallBuiltin_stack_args_Lambda>>::detail_PushReverse_MaglevAssembler_ptr_transform_view_iota_view_i3_cb24b(masm, args);
+        MaglevAssembler::Push::<FeedbackVector>(masm, arg);
     }
 }
 
-impl PushAllHelper_Handle_FeedbackVector {
+impl detail_PushAllHelper_623dd<Handle<FeedbackVector>> {
     #[inline]
-    pub unsafe fn PushReverse(masm: *mut MaglevAssembler, arg: Handle_FeedbackVector) {
-        MaglevAssembler::Push_Handle_FeedbackVector(masm, arg);
+    pub unsafe fn PushReverse(masm: *mut MaglevAssembler, arg: Handle<FeedbackVector>) {
+        MaglevAssembler::Push::<FeedbackVector>(masm, arg);
     }
 }
 
@@ -1400,8 +843,8 @@ impl PushAllHelper_Tagged_Smi_d70a {
     pub unsafe fn PushReverse(
         masm: *mut MaglevAssembler,
         arg: Tagged_Smi,
-        args: Handle_FeedbackVector,
-        args_4: ranges_transform_view_iota_view_i32_i32_Lambda_7571d,
+        args: Handle<FeedbackVector>,
+        args_4: transform_view<CallBuiltin_stack_args_Lambda>,
     ) {
         PushAllHelper_7f3a::PushReverse(masm, args, args_4);
         MaglevAssembler::Push_Tagged_Smi(masm, arg);
@@ -1410,11 +853,11 @@ impl PushAllHelper_Tagged_Smi_d70a {
 
 impl PushAllHelper_b6a4 {
     #[inline]
-    pub unsafe fn PushReverse(
+    pub unsafe fn PushReverse_Tagged_TaggedIndex(
         masm: *mut MaglevAssembler,
         arg: Tagged_TaggedIndex,
-        args: Handle_FeedbackVector,
-        args_4: ranges_transform_view_iota_view_i32_i32_Lambda_7571d,
+        args: Handle<FeedbackVector>,
+        args_4: transform_view<CallBuiltin_stack_args_Lambda>,
     ) {
         PushAllHelper_7f3a::PushReverse(masm, args, args_4);
         MaglevAssembler::Push_Tagged_TaggedIndex(masm, arg);
@@ -1423,39 +866,72 @@ impl PushAllHelper_b6a4 {
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn Push_2d29(this: *mut Self, vals: ranges_transform_view_iota_view_i32_i32_Lambda_7571d) {
-        PushAllHelper_d331::Push(this, vals);
+    pub unsafe fn Push_2d29(this: *mut Self, vals: transform_view<CallBuiltin_stack_args_Lambda>) {
+        detail_PushAllHelper_623dd::<transform_view<CallBuiltin_stack_args_Lambda>>::detail_Push_MaglevAssembler_ptr_transform_view_iota_view_i3_fcb7f(this, vals);
     }
 
     #[inline]
-    pub unsafe fn Push_7490(this: *mut Self, vals: ranges_transform_view_iota_view_i32_i32_Lambda_9a615) {
-        PushAllHelper_af4d::Push(this, vals);
+    pub unsafe fn Push_7490(this: *mut Self, vals: transform_view<CallWithSpread_args_no_spread_Lambda>) {
+        detail_PushAllHelper_623dd::<transform_view<CallWithSpread_args_no_spread_Lambda>>::detail_Push_MaglevAssembler_ptr_transform_view_iota_view_i3_98a68(this, vals);
     }
 
     #[inline]
-    pub unsafe fn Push_4a04(this: *mut Self, vals: ranges_transform_view_iota_view_i32_i32_Lambda_5fc42) {
-        PushAllHelper_a4f9::Push(this, vals);
+    pub unsafe fn Push_4a04(this: *mut Self, vals: transform_view<ConstructWithSpread_args_no_spread_Lambda>) {
+        detail_PushAllHelper_623dd::<transform_view<ConstructWithSpread_args_no_spread_Lambda>>::detail_Push_MaglevAssembler_ptr_transform_view_iota_view_i3_b70bb(this, vals);
     }
 
     #[inline]
-    pub unsafe fn Push_588c(this: *mut Self, vals: ranges_transform_view_iota_view_i32_i32_Lambda_e8d4e) {
-        PushAllHelper_d41e::Push(this, vals);
+    pub unsafe fn Push_transform_view_iota_view_i32_i32_Lambda<const N: usize, T: Copy, const M: usize>(
+        this: *mut Self,
+        vals: transform_view<VarargsNodeTMixin_args_from_to_Lambda<N, T>>,
+    ) {
+        detail_PushAllHelper_623dd::<transform_view<VarargsNodeTMixin_args_from_to_Lambda<N, T>>>::detail_Push_MaglevAssembler_ptr_transform_view_iota_view_i3_f43a5::<M>(this, vals);
     }
 
     #[inline]
-    pub unsafe fn Push_2234(this: *mut Self, vals: ranges_transform_view_iota_view_i32_i32_Lambda_7d220) {
-        PushAllHelper_dbf3::Push(this, vals);
+    pub unsafe fn Push<T: Copy>(this: *mut Self, vals: Handle<T>) {
+        detail_PushAllHelper_623dd::<Handle<T>>::Push(this, vals);
     }
 
     #[inline]
-    pub unsafe fn Push_Handle_FeedbackVector(this: *mut Self, vals: Handle_FeedbackVector) {
-        PushAllHelper_Handle_FeedbackVector::Push(this, vals);
+    pub unsafe fn PushReverse<const N: usize, T: Copy, const M: usize>(
+        this: *mut Self,
+        vals: transform_view<VarargsNodeTMixin_args_from_to_Lambda<N, T>>,
+    ) {
+        detail_PushAllHelper_623dd::<transform_view<VarargsNodeTMixin_args_from_to_Lambda<N, T>>>::detail_PushReverse_MaglevAssembler_ptr_transform_view_iota_view_i3_14027::<M>(this, vals);
+    }
+
+    #[inline]
+    pub unsafe fn PushReverse_Input_transform_view_iota_view_i32_i32_Lambda_i<T: Copy>(
+        this: *mut Self,
+        vals: Input,
+        vals_2: transform_view<VarargsNodeTMixin_args_from_to_Lambda<4, T>>,
+        vals_3: iterator_range<RepeatIterator_Register>,
+    ) {
+        detail_PushAllHelper_bb16d::<transform_view<VarargsNodeTMixin_args_from_to_Lambda<4, T>>>::PushReverse(
+            this, vals, vals_2, vals_3,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn PushReverse_Input_transform_view_iota_view_i32_i32_Lambda_2<
+        const N: usize,
+        T: Copy,
+        const M: usize,
+    >(
+        this: *mut Self,
+        vals: Input,
+        vals_2: transform_view<VarargsNodeTMixin_args_from_to_Lambda<N, T>>,
+    ) {
+        detail_PushAllHelper_8c20d::<transform_view<VarargsNodeTMixin_args_from_to_Lambda<N, T>>>::PushReverse::<M>(
+            this, vals, vals_2,
+        );
     }
 
     #[inline]
     pub unsafe fn Push_efe1(
         this: *mut Self,
-        vals: Handle_FunctionTemplateInfo,
+        vals: Handle<FunctionTemplateInfo>,
         vals_2: Register,
         vals_3: Register,
         vals_4: Register,
@@ -1464,86 +940,69 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn Push_Handle_Name(this: *mut Self, vals: Handle_Name) { PushAllHelper_Handle_Name::Push(this, vals); }
-
-    #[inline]
-    pub unsafe fn Push_7faa(this: *mut Self, vals: Handle_SharedFunctionInfo, vals_2: Handle_FeedbackCell) {
-        PushAllHelper_984d::Push(this, vals, vals_2);
+    pub unsafe fn Push_7faa(this: *mut Self, vals: Handle<SharedFunctionInfo>, vals_2: Handle<FeedbackCell>) {
+        PushAllHelper_984d::Push_Handle_SharedFunctionInfo(this, vals, vals_2);
     }
 
     #[inline]
-    pub unsafe fn Push_Operand(this: *mut Self, vals: Operand) { PushAllHelper_Operand::Push(this, vals); }
+    pub unsafe fn Push_Operand(this: *mut Self, vals: Operand) {
+        detail_PushAllHelper_623dd::<Operand>::Push_Operand(this, vals);
+    }
 
     #[inline]
-    pub unsafe fn Push_Register_Handle_Map(this: *mut Self, vals: Register, vals_2: Handle_Map) {
-        PushAllHelper_Register_Handle_Map::Push(this, vals, vals_2);
+    pub unsafe fn Push_Register_Handle_Map(this: *mut Self, vals: Register, vals_2: Handle<Map>) {
+        PushAllHelper_Register_Handle_Map::Push_Handle_Map(this, vals, vals_2);
     }
 
     #[inline]
     pub unsafe fn Push_Register_Register(this: *mut Self, vals: Register, vals_2: Register) {
-        PushAllHelper_Register_Register::Push(this, vals, vals_2);
+        detail_PushAllHelper_b89b3::<Register, Register>::Push(this, vals, vals_2);
     }
 
     #[inline]
-    pub unsafe fn Push_Register(this: *mut Self, vals: Register) { PushAllHelper_Register::Push(this, vals); }
+    pub unsafe fn Push_Register(this: *mut Self, vals: Register) {
+        detail_PushAllHelper_623dd::<Register>::Push_Register(this, vals);
+    }
 
     #[inline]
-    pub unsafe fn Push_Tagged_Smi(this: *mut Self, vals: Tagged_Smi) { PushAllHelper_Tagged_Smi::Push(this, vals); }
+    pub unsafe fn Push_Tagged_Smi(this: *mut Self, vals: Tagged_Smi) {
+        detail_PushAllHelper_623dd::<Tagged_Smi>::Push_Tagged_Smi(this, vals);
+    }
 
     #[inline]
     pub unsafe fn Push_Tagged_TaggedIndex(this: *mut Self, vals: Tagged_TaggedIndex) {
-        PushAllHelper_Tagged_TaggedIndex::Push(this, vals);
+        detail_PushAllHelper_623dd::<Tagged_TaggedIndex>::Push_Tagged_TaggedIndex(this, vals);
     }
 
     #[inline]
     pub unsafe fn Push_Input(this: *mut Self, vals: Input) { PushAllHelper_Input::Push(this, vals); }
 
     #[inline]
-    pub unsafe fn PushReverse_d677(this: *mut Self, vals: ranges_transform_view_iota_view_i32_i32_Lambda_7571d) {
-        PushAllHelper_d331::PushReverse(this, vals);
+    pub unsafe fn PushReverse_d677(this: *mut Self, vals: transform_view<CallBuiltin_stack_args_Lambda>) {
+        detail_PushAllHelper_623dd::<transform_view<CallBuiltin_stack_args_Lambda>>::detail_PushReverse_MaglevAssembler_ptr_transform_view_iota_view_i3_cb24b(this, vals);
     }
 
     #[inline]
-    pub unsafe fn PushReverse_32ab(this: *mut Self, vals: ranges_transform_view_iota_view_i32_i32_Lambda_9a615) {
-        PushAllHelper_af4d::PushReverse(this, vals);
+    pub unsafe fn PushReverse_32ab(this: *mut Self, vals: transform_view<CallWithSpread_args_no_spread_Lambda>) {
+        detail_PushAllHelper_623dd::<transform_view<CallWithSpread_args_no_spread_Lambda>>::detail_PushReverse_MaglevAssembler_ptr_transform_view_iota_view_i3_a4aaf(this, vals);
     }
 
     #[inline]
-    pub unsafe fn PushReverse_9676(this: *mut Self, vals: ranges_transform_view_iota_view_i32_i32_Lambda_5fc42) {
-        PushAllHelper_a4f9::PushReverse(this, vals);
+    pub unsafe fn PushReverse_9676(this: *mut Self, vals: transform_view<ConstructWithSpread_args_no_spread_Lambda>) {
+        detail_PushAllHelper_623dd::<transform_view<ConstructWithSpread_args_no_spread_Lambda>>::detail_PushReverse_MaglevAssembler_ptr_transform_view_iota_view_i3_cbc8f(this, vals);
     }
 
     #[inline]
-    pub unsafe fn PushReverse_ea25(this: *mut Self, vals: ranges_transform_view_iota_view_i32_i32_Lambda_7688c) {
-        PushAllHelper_8ed8::PushReverse(this, vals);
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_9e70(this: *mut Self, vals: ranges_transform_view_iota_view_i32_i32_Lambda_7d220) {
-        PushAllHelper_dbf3::PushReverse(this, vals);
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_acb2(this: *mut Self, vals: ranges_transform_view_iota_view_i32_i32_Lambda_f3d51) {
-        PushAllHelper_0f1e::PushReverse(this, vals);
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_e08d(this: *mut Self, vals: ranges_transform_view_iota_view_i32_i32_Lambda_6f327) {
-        PushAllHelper_a0d0::PushReverse(this, vals);
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_Handle_FeedbackVector(this: *mut Self, vals: Handle_FeedbackVector) {
-        PushAllHelper_Handle_FeedbackVector::PushReverse(this, vals);
+    pub unsafe fn PushReverse_Handle_FeedbackVector(this: *mut Self, vals: Handle<FeedbackVector>) {
+        detail_PushAllHelper_623dd::<Handle<FeedbackVector>>::PushReverse(this, vals);
     }
 
     #[inline]
     pub unsafe fn PushReverse_Tagged_Smi_a75c(
         this: *mut Self,
         vals: Tagged_Smi,
-        vals_2: Handle_FeedbackVector,
-        vals_3: ranges_transform_view_iota_view_i32_i32_Lambda_7571d,
+        vals_2: Handle<FeedbackVector>,
+        vals_3: transform_view<CallBuiltin_stack_args_Lambda>,
     ) {
         PushAllHelper_Tagged_Smi_d70a::PushReverse(this, vals, vals_2, vals_3);
     }
@@ -1552,76 +1011,10 @@ impl MaglevAssembler {
     pub unsafe fn PushReverse_ee47(
         this: *mut Self,
         vals: Tagged_TaggedIndex,
-        vals_2: Handle_FeedbackVector,
-        vals_3: ranges_transform_view_iota_view_i32_i32_Lambda_7571d,
+        vals_2: Handle<FeedbackVector>,
+        vals_3: transform_view<CallBuiltin_stack_args_Lambda>,
     ) {
-        PushAllHelper_b6a4::PushReverse(this, vals, vals_2, vals_3);
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_Input_10fb(
-        this: *mut Self,
-        vals: Input,
-        vals_2: ranges_transform_view_iota_view_i32_i32_Lambda_36afc,
-        vals_3: iterator_range_RepeatIterator_Register,
-    ) {
-        PushAllHelper_Input_5126::PushReverse(this, vals, vals_2, vals_3);
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_Input_545d(
-        this: *mut Self,
-        vals: Input,
-        vals_2: ranges_transform_view_iota_view_i32_i32_Lambda_fa815,
-        vals_3: iterator_range_RepeatIterator_Register,
-    ) {
-        PushAllHelper_Input_bb18::PushReverse(this, vals, vals_2, vals_3);
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_Input_1f41(
-        this: *mut Self,
-        vals: Input,
-        vals_2: ranges_transform_view_iota_view_i32_i32_Lambda_c552a,
-        vals_3: iterator_range_RepeatIterator_Register,
-    ) {
-        PushAllHelper_Input_3515::PushReverse(this, vals, vals_2, vals_3);
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_Input_cd46(
-        this: *mut Self,
-        vals: Input,
-        vals_2: ranges_transform_view_iota_view_i32_i32_Lambda_36afc,
-    ) {
-        PushAllHelper_Input_665b::PushReverse(this, vals, vals_2);
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_Input_ab7b(
-        this: *mut Self,
-        vals: Input,
-        vals_2: ranges_transform_view_iota_view_i32_i32_Lambda_0f59d,
-    ) {
-        PushAllHelper_Input_f14a::PushReverse(this, vals, vals_2);
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_Input_5428(
-        this: *mut Self,
-        vals: Input,
-        vals_2: ranges_transform_view_iota_view_i32_i32_Lambda_fa815,
-    ) {
-        PushAllHelper_Input_1fba::PushReverse(this, vals, vals_2);
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_Input_558b(
-        this: *mut Self,
-        vals: Input,
-        vals_2: ranges_transform_view_iota_view_i32_i32_Lambda_c552a,
-    ) {
-        PushAllHelper_Input_c3ba::PushReverse(this, vals, vals_2);
+        PushAllHelper_b6a4::PushReverse_Tagged_TaggedIndex(this, vals, vals_2, vals_3);
     }
 
     #[inline]
@@ -1645,7 +1038,7 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn CheckInt32IsSmi(this: *mut Self, obj: Register, fail: *mut Label, mut scratch: Register) {
         rt::check!(!SmiValuesAre32Bits(), V8_Fatal, c"!SmiValuesAre32Bits()");
-        if scratch.base.op_eq(RegisterBase_Register_16::no_reg().base) {
+        if scratch.base.op_eq(RegisterBase::<Register>::internal_no_reg_c6fc0().base) {
             scratch = kScratchRegister;
         }
         Assembler::movl_Register_Register(this as *mut Assembler, scratch, obj);
@@ -1756,7 +1149,7 @@ impl MaglevAssembler {
         if JSTypedArray::kMaxSizeInHeap == 0 {
             return;
         }
-        let base: Register = kScratchRegister;
+        let base = kScratchRegister;
         Assembler::movl_Register_Operand(
             this as *mut Assembler,
             base,
@@ -2002,7 +1395,7 @@ impl MaglevAssembler {
                 MacroAssembler::StoreTaggedField_Immediate(
                     this as *mut MacroAssembler,
                     FieldOperand(object, offset),
-                    Immediate::new_Tagged_Smi(SmiConstant::value(NodeBase::Cast_SmiConstant(
+                    Immediate::new_Tagged_Smi(SmiConstant::value(NodeBase::Cast::<SmiConstant>(
                         &raw mut (*constant).base.base,
                     ))),
                 );
@@ -2013,7 +1406,7 @@ impl MaglevAssembler {
                     FieldOperand(object, offset),
                     Immediate::new(MacroAssemblerBase::ReadOnlyRootPtr(
                         this as *mut MacroAssemblerBase,
-                        RootConstant::index(NodeBase::Cast_RootConstant(&raw mut (*constant).base.base)),
+                        RootConstant::index(NodeBase::Cast::<RootConstant>(&raw mut (*constant).base.base)),
                     ) as i32),
                 );
             }
@@ -2022,7 +1415,7 @@ impl MaglevAssembler {
                     this,
                     object,
                     offset,
-                    HeapObjectRef::object(&HeapConstant::object(NodeBase::Cast_HeapConstant(
+                    HeapObjectRef::object(&HeapConstant::object(NodeBase::Cast::<HeapConstant>(
                         &raw mut (*constant).base.base,
                     ))),
                 );
@@ -2038,7 +1431,7 @@ impl MaglevAssembler {
         this: *mut Self,
         object: Register,
         offset: i32,
-        constant: Handle_HeapObject,
+        constant: Handle<HeapObject>,
     ) {
         let mut root_index: RootIndex = 0;
         if RootsTable::IsRootHandle_HeapObject(
@@ -2314,7 +1707,7 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn Move_Handle_HeapObject(this: *mut Self, dst: Register, obj: Handle_HeapObject) {
+    pub unsafe fn Move_Handle_HeapObject(this: *mut Self, dst: Register, obj: Handle<HeapObject>) {
         if Self::TryLoadRoot(this, dst, obj) {
             return;
         }
@@ -2327,7 +1720,7 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn MoveTagged(this: *mut Self, dst: Register, obj: Handle_HeapObject) {
+    pub unsafe fn MoveTagged(this: *mut Self, dst: Register, obj: Handle<HeapObject>) {
         MacroAssembler::Move_Register_Handle_HeapObject_Mode(
             this as *mut MacroAssembler,
             dst,
@@ -2582,12 +1975,14 @@ impl MaglevAssembler {
         Assembler::andl_Register_Immediate(
             this as *mut Assembler,
             scratch,
-            Immediate::new(BitField_bool_1_1_u8::kMask as i32 | BitField_bool_0_1_u8::kMask as i32),
+            Immediate::new(
+                BitField_bool_1_1_u8::base_kMask_66d35 as i32 | BitField_bool_0_1_u8::base_kMask_b9260 as i32,
+            ),
         );
         Assembler::cmpl_Register_Immediate(
             this as *mut Assembler,
             scratch,
-            Immediate::new(BitField_bool_0_1_u8::kMask as i32),
+            Immediate::new(BitField_bool_0_1_u8::base_kMask_b9260 as i32),
         );
         kEqual
     }
@@ -2597,7 +1992,9 @@ impl MaglevAssembler {
         Assembler::testb_Immediate(
             this as *mut Assembler,
             FieldOperand(map, offset_of!(Map, bit_field_) as i32),
-            Immediate::new(BitField_bool_1_1_u8::kMask as i32 | BitField_bool_0_1_u8::kMask as i32),
+            Immediate::new(
+                BitField_bool_1_1_u8::base_kMask_66d35 as i32 | BitField_bool_0_1_u8::base_kMask_b9260 as i32,
+            ),
         );
         kEqual
     }
@@ -2895,7 +2292,11 @@ impl MaglevAssembler {
         Self::JumpIf(this, not_zero, &raw mut fallthrough, Label::kNear);
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"--deopt-every-n-times hit, jump to eager deopt".as_ptr(), __size_: 46 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"--deopt-every-n-times hit, jump to eager deopt".as_ptr(),
+                __size_: 46,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_47706.p() }),
         );
         // mov and jmp do not modify flags.
@@ -3438,12 +2839,16 @@ impl MaglevAssembler {
     pub unsafe fn CompareTaggedAndJumpIf_Handle_HeapObject(
         this: *mut Self,
         r1: Register,
-        obj: Handle_HeapObject,
+        obj: Handle<HeapObject>,
         cond: Condition,
         target: *mut Label,
         distance: Label_Distance,
     ) {
-        MacroAssembler::Cmp_Handle_Object(this as *mut MacroAssembler, r1, Handle_Object::new_HeapObject(obj));
+        MacroAssembler::Cmp_Handle_Object(
+            this as *mut MacroAssembler,
+            r1,
+            Handle::<Object>::new_T_172::<HeapObject>(obj),
+        );
         Self::JumpIf(this, cond, target, distance);
     }
 
@@ -3634,7 +3039,7 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn FunctionEntryStackCheck(this: *mut Self, stack_check_offset: i32) -> Condition {
-        let mut stack_cmp_reg: Register = rsp;
+        let mut stack_cmp_reg = rsp;
         if stack_check_offset > kStackLimitSlackForDeoptimizationInBytes {
             stack_cmp_reg = kScratchRegister;
             Assembler::leaq_Register_Operand(this as *mut Assembler, stack_cmp_reg, {
@@ -3762,7 +3167,7 @@ pub unsafe fn AllocateRaw_i32(
     let top = SpaceAllocationTopAddress(alloc_type);
     let limit = SpaceAllocationLimitAddress(alloc_type);
     let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
-    let new_top: Register = kScratchRegister;
+    let new_top = kScratchRegister;
     MaglevAssembler::Move_Register_Operand(
         masm,
         object,
@@ -3808,7 +3213,7 @@ pub unsafe fn AllocateRaw_Register(
     let top = SpaceAllocationTopAddress(alloc_type);
     let limit = SpaceAllocationLimitAddress(alloc_type);
     let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
-    let new_top: Register = kScratchRegister;
+    let new_top = kScratchRegister;
     MaglevAssembler::Move_Register_Operand(
         masm,
         object,
@@ -3989,7 +3394,7 @@ impl MaglevAssembler_StringFromCharCode_Lambda {
             MaglevAssembler::Move_Register(masm, scratch, char_code);
             char_code = scratch;
         }
-        RegListBase_Register::set(&raw mut register_snapshot.live_registers, char_code);
+        RegListBase::<Register>::set(&raw mut register_snapshot.live_registers, char_code);
         MaglevAssembler::AllocateTwoByteString(masm, register_snapshot, result, 1);
         Assembler::movw(
             masm as *mut Assembler,
@@ -4278,7 +3683,9 @@ impl MaglevAssembler_StringCharCodeOrCodePointAt_Lambda {
             MaglevAssembler::Move_Handle_HeapObject(
                 masm,
                 kContextRegister,
-                Handle_HeapObject::new_NativeContext(NativeContextRef::object(&MaglevAssembler::native_context(masm))),
+                Handle::<HeapObject>::new_T_172::<NativeContext>(NativeContextRef::object(
+                    &MaglevAssembler::native_context(masm),
+                )),
             );
             // This call does not throw nor can deopt.
             if mode == BuiltinStringPrototypeCharCodeOrCodePointAt::kCodePointAt {
@@ -4386,7 +3793,7 @@ impl MaglevAssembler_TruncateDoubleToInt32_Lambda {
         // With V8_X64_16BYTE_STACK_ALIGNMENT, reserve 16 bytes instead of 8 so
         // that rsp stays 16-byte aligned at the call (the extra 8 bytes sit
         // above the double; DoubleToI still finds its argument at [rsp]).
-        let kScratchSize: i32 = kDoubleSize;
+        let kScratchSize = kDoubleSize;
         MacroAssembler::AllocateStackSpace(masm as *mut MacroAssembler, kScratchSize);
         SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
             masm as *mut SharedMacroAssemblerBase,
@@ -4438,7 +3845,7 @@ impl MaglevAssembler {
         MacroAssembler::Cmp(this as *mut MacroAssembler, dst, 0);
         Assembler::j_Label_ptr(this as *mut Assembler, not_zero, &raw mut check_done, Label::kFar);
         // In case of 0, we need to check the high bits for the IEEE -0 pattern.
-        let high_word32_of_input: Register = kScratchRegister;
+        let high_word32_of_input = kScratchRegister;
         SharedMacroAssembler_MacroAssembler::Pextrd(
             this as *mut SharedMacroAssembler_MacroAssembler,
             high_word32_of_input,
@@ -4451,7 +3858,7 @@ impl MaglevAssembler {
     }
 
     pub unsafe fn TryTruncateDoubleToUint32(this: *mut Self, dst: Register, src: XMMRegister, fail: *mut Label) {
-        let converted_back: XMMRegister = kScratchDoubleReg;
+        let converted_back = kScratchDoubleReg;
         // Convert the input float64 value to int64.
         MacroAssembler::Cvttsd2siq_XMMRegister(this as *mut MacroAssembler, dst, src);
         // Truncate and zero extend to uint32.
@@ -4472,7 +3879,7 @@ impl MaglevAssembler {
         MacroAssembler::Cmp(this as *mut MacroAssembler, dst, 0);
         Assembler::j_Label_ptr(this as *mut Assembler, not_zero, &raw mut check_done, Label::kFar);
         // In case of 0, we need to check the high bits for the IEEE -0 pattern.
-        let high_word32_of_input: Register = kScratchRegister;
+        let high_word32_of_input = kScratchRegister;
         SharedMacroAssembler_MacroAssembler::Pextrd(
             this as *mut SharedMacroAssembler_MacroAssembler,
             high_word32_of_input,
@@ -4526,13 +3933,13 @@ impl MaglevAssembler {
             this as *mut Assembler,
             kScratchRegister,
             Immediate::new(
-                source_frame_size
-                    .wrapping_mul(kSystemPointerSize as u32)
-                    .wrapping_add(StandardFrameConstants::kFixedFrameSizeFromFp as u32) as i32,
+                (source_frame_size as i32)
+                    .wrapping_mul(kSystemPointerSize)
+                    .wrapping_add(StandardFrameConstants::kFixedFrameSizeFromFp),
             ),
         );
         MacroAssembler::SbxCheck(this as *mut MacroAssembler, equal, abort_reason::kOsrUnexpectedStackSize);
-        let target_frame_size: u32 = Graph::tagged_stack_slots(graph).wrapping_add(Graph::untagged_stack_slots(graph));
+        let target_frame_size = Graph::tagged_stack_slots(graph).wrapping_add(Graph::untagged_stack_slots(graph));
         let _cmp = CmpLEImpl_u32_u32(source_frame_size, target_frame_size);
         rt::check!(_cmp, V8_Fatal, c"source_frame_size <= target_frame_size");
         if source_frame_size < target_frame_size {
@@ -4545,7 +3952,7 @@ impl MaglevAssembler {
             for _ in 0..additional_tagged as usize {
                 Assembler::pushq_Register(this as *mut Assembler, kScratchRegister);
             }
-            let size_so_far: u32 = source_frame_size.wrapping_add(additional_tagged);
+            let size_so_far = source_frame_size.wrapping_add(additional_tagged);
             let _cmp = CmpLEImpl_u32_u32(size_so_far, target_frame_size);
             rt::check!(_cmp, V8_Fatal, c"size_so_far <= target_frame_size");
             if size_so_far < target_frame_size {
@@ -4591,7 +3998,7 @@ impl MaglevAssembler {
                 }
             } else {
                 // Extract the first few slots to round to the unroll size.
-                let first_slots: i32 = tagged_slots % kLoopUnrollSize;
+                let first_slots = tagged_slots % kLoopUnrollSize;
                 for _ in 0..first_slots {
                     Assembler::pushq_Register(this as *mut Assembler, rax);
                 }
@@ -4611,7 +4018,7 @@ impl MaglevAssembler {
             Assembler::subq_Register_Immediate(
                 this as *mut Assembler,
                 rsp,
-                Immediate::new(Graph::untagged_stack_slots(graph).wrapping_mul(kSystemPointerSize as u32) as i32),
+                Immediate::new((Graph::untagged_stack_slots(graph) as i32).wrapping_mul(kSystemPointerSize)),
             );
         }
     }

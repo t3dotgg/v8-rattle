@@ -4,6 +4,9 @@
 //
 // From src/compiler/loop-unrolling.cc, src/compiler/loop-unrolling.h
 
+use crate::lib::__hash_table::__hash_const_iterator_8a8b;
+use crate::lib::unordered_set::unordered_set_Node_ptr_a740;
+use crate::src::base::iterator::make_iterator_range;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, LoopExitValueRepresentationOf};
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
@@ -14,10 +17,8 @@ use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::base::iterator::make_iterator_range_a7a0;
-use crate::src::copies::lib::unordered_set::unordered_set_Node_ptr_a740;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneUnorderedSet_Node_ptr, internal_ZoneVector_Node_ptr_45226};
+use crate::src::zone::zone_containers::{ZoneUnorderedSet_Node_ptr, ZoneVector};
 
 pub unsafe fn UnrollLoop(
     loop_node: *mut Node,
@@ -34,16 +35,17 @@ pub unsafe fn UnrollLoop(
         return;
     }
     let unrolling_count = unrolling_count_heuristic(
-        unordered_set_Node_ptr_a740::size(loop_ as *const unordered_set_Node_ptr_a740) as u32,
+        unordered_set_Node_ptr_a740::__Cr_size_const_87a48(loop_ as *const unordered_set_Node_ptr_a740) as u32,
         depth,
     );
     if unrolling_count == 0 {
         return;
     }
-    let iteration_count: u32 = unrolling_count.wrapping_add(1);
-    let copied_size: u32 = (unordered_set_Node_ptr_a740::size(loop_ as *const unordered_set_Node_ptr_a740) as u32)
+    let iteration_count = unrolling_count.wrapping_add(1);
+    let copied_size = (unordered_set_Node_ptr_a740::__Cr_size_const_87a48(loop_ as *const unordered_set_Node_ptr_a740)
+        as u32)
         .wrapping_mul(iteration_count);
-    let mut copies = internal_ZoneVector_Node_ptr_45226::new(tmp_zone);
+    let mut copies = ZoneVector::<*mut Node>::new(tmp_zone);
     rt::local!(copier, NodeCopier);
     NodeCopier::ctor(copier, graph, copied_size, &raw mut copies, unrolling_count);
     SourcePositionTable::AddDecorator(source_positions);
@@ -52,9 +54,9 @@ pub unsafe fn UnrollLoop(
         graph,
         tmp_zone,
         TFGraph::NewNode(graph, CommonOperatorBuilder::Dead(common)),
-        make_iterator_range_a7a0(
-            unordered_set_Node_ptr_a740::begin(loop_ as *mut unordered_set_Node_ptr_a740),
-            unordered_set_Node_ptr_a740::end(loop_ as *mut unordered_set_Node_ptr_a740),
+        make_iterator_range::<__hash_const_iterator_8a8b>(
+            unordered_set_Node_ptr_a740::__Cr_begin_cd7a7(loop_ as *mut unordered_set_Node_ptr_a740),
+            unordered_set_Node_ptr_a740::__Cr_end_03469(loop_ as *mut unordered_set_Node_ptr_a740),
         ),
         source_positions,
         node_origins,
@@ -62,10 +64,9 @@ pub unsafe fn UnrollLoop(
     SourcePositionTable::RemoveDecorator(source_positions);
     // The terminator nodes in the copies need to get connected to the graph's end
     // node, except Terminate nodes which will be deleted anyway.
-    for node in rt::values(
-        internal_ZoneVector_Node_ptr_45226::begin(&raw mut copies),
-        internal_ZoneVector_Node_ptr_45226::end(&raw mut copies),
-    ) {
+    for node in
+        rt::values(ZoneVector::<*mut Node>::begin(&raw mut copies), ZoneVector::<*mut Node>::end(&raw mut copies))
+    {
         if IrOpcode::IsGraphTerminator(Node::opcode(node))
             && Node::opcode(node) != IrOpcode::kTerminate
             && Node::UseCount(node) == 0
@@ -74,10 +75,10 @@ pub unsafe fn UnrollLoop(
         }
     }
     let range_2 = Node::uses(loop_node);
-    let mut begin_2: Node_Uses_const_iterator = range_2.begin();
-    let end_2: Node_Uses_const_iterator = range_2.end();
+    let mut begin_2 = range_2.begin();
+    let end_2 = range_2.end();
     while begin_2.op_ne(end_2) {
-        let node: *mut Node = begin_2.op_deref();
+        let node = begin_2.op_deref();
         match Node::opcode(node) {
             IrOpcode::kBranch => 'switch: {
                 // ** Step 1: Remove stack checks from all but the first iteration of the
@@ -88,10 +89,10 @@ pub unsafe fn UnrollLoop(
                 }
                 for i in 0..unrolling_count {
                     let range_3 = Node::use_edges(NodeCopier::map_u32(copier, stack_check, i));
-                    let mut begin_3: Node_UseEdges_iterator = range_3.begin();
-                    let end_3: Node_UseEdges_iterator = range_3.end();
+                    let mut begin_3 = range_3.begin();
+                    let end_3 = range_3.end();
                     while begin_3.op_ne(end_3) {
-                        let mut use_edge: Edge = begin_3.op_deref();
+                        let mut use_edge = begin_3.op_deref();
                         if NodeProperties::IsValueEdge(use_edge) {
                             Edge::UpdateTo(
                                 &raw mut use_edge,
@@ -113,10 +114,7 @@ pub unsafe fn UnrollLoop(
                 // ** Step 2: Create merges for loop exits. **
                 if Node::InputAt(node, 1) == loop_node {
                     // Create a merge node from all iteration exits.
-                    let merge_inputs = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-                        tmp_zone,
-                        iteration_count as usize,
-                    );
+                    let merge_inputs = Zone::AllocateArray::<*mut Node>(tmp_zone, iteration_count as usize);
                     *merge_inputs.add(0) = node;
                     for i in 1..iteration_count {
                         *merge_inputs.offset(i as isize) = NodeCopier::map_u32(copier, node, i.wrapping_sub(1));
@@ -130,12 +128,12 @@ pub unsafe fn UnrollLoop(
                     );
                     // Replace all uses of the loop exit with the merge node.
                     let range_4 = Node::use_edges(node);
-                    let mut begin_4: Node_UseEdges_iterator = range_4.begin();
-                    let end_4: Node_UseEdges_iterator = range_4.end();
+                    let mut begin_4 = range_4.begin();
+                    let end_4 = range_4.end();
                     while begin_4.op_ne(end_4) {
-                        let mut use_edge: Edge = begin_4.op_deref();
-                        let use_: *mut Node = use_edge.from();
-                        if unordered_set_Node_ptr_a740::count(
+                        let mut use_edge = begin_4.op_deref();
+                        let use_ = use_edge.from();
+                        if unordered_set_Node_ptr_a740::count_Node_ptr_ref(
                             loop_ as *const unordered_set_Node_ptr_a740,
                             &raw const use_,
                         ) == 1
@@ -152,10 +150,8 @@ pub unsafe fn UnrollLoop(
                                     iteration_count as i32,
                                 )
                             };
-                            let phi_inputs = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-                                tmp_zone,
-                                iteration_count.wrapping_add(1) as usize,
-                            );
+                            let phi_inputs =
+                                Zone::AllocateArray::<*mut Node>(tmp_zone, iteration_count.wrapping_add(1) as usize);
                             *phi_inputs.add(0) = use_;
                             for i in 1..iteration_count {
                                 *phi_inputs.offset(i as isize) = NodeCopier::map_u32(copier, use_, i.wrapping_sub(1));
@@ -194,7 +190,7 @@ pub unsafe fn UnrollLoop(
     while input_index < Node::InputCount(loop_node) {
         let last_iteration_input =
             Node::InputAt(NodeCopier::map_u32(copier, loop_node, unrolling_count.wrapping_sub(1)), input_index);
-        let mut copy_index: u32 = unrolling_count.wrapping_sub(1);
+        let mut copy_index = unrolling_count.wrapping_sub(1);
         while copy_index > 0 {
             Node::ReplaceInput(
                 NodeCopier::map_u32(copier, loop_node, copy_index),
@@ -220,10 +216,10 @@ pub unsafe fn UnrollLoop(
     }
     // 3b) Rewire phis and loop exits.
     let range_5 = Node::uses(loop_node);
-    let mut begin_5: Node_Uses_const_iterator = range_5.begin();
-    let end_5: Node_Uses_const_iterator = range_5.end();
+    let mut begin_5 = range_5.begin();
+    let end_5 = range_5.end();
     while begin_5.op_ne(end_5) {
-        let use_: *mut Node = begin_5.op_deref();
+        let use_ = begin_5.op_deref();
         if NodeProperties::IsPhi(use_) {
             let count: i32 = if Node::opcode(use_) == IrOpcode::kPhi {
                 Operator::ValueInputCount(Node::op(use_))
@@ -235,7 +231,7 @@ pub unsafe fn UnrollLoop(
             for input_index in 1..count {
                 let last_iteration_input =
                     Node::InputAt(NodeCopier::map_u32(copier, use_, unrolling_count.wrapping_sub(1)), input_index);
-                let mut copy_index: u32 = unrolling_count.wrapping_sub(1);
+                let mut copy_index = unrolling_count.wrapping_sub(1);
                 while copy_index > 0 {
                     Node::ReplaceInput(
                         NodeCopier::map_u32(copier, use_, copy_index),

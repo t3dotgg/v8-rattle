@@ -4,20 +4,18 @@
 //
 // From include/v8-object.h
 
-use crate::include::cppgc::garbage_collected::GarbageCollected_Wrappable;
+use crate::include::cppgc::garbage_collected::GarbageCollected;
 use crate::include::cppgc::name_provider::NameProvider;
 use crate::include::cppgc::visitor::Visitor;
+use crate::include::v8_data::Data;
 use crate::include::v8_handle_base::IndirectHandleBase;
-use crate::include::v8_internal::{Internals, ValueHelper};
+use crate::include::v8_internal::{Internals, TagRange, ValueHelper};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_Data, Local_Object};
-use crate::include::v8_persistent_handle::PersistentBase_Object;
-use crate::include::v8_sandbox::{ReadCppHeapPointerField_TaskInfo, ReadCppHeapPointerField_WasmMemoryMapDescriptor};
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_persistent_handle::PersistentBase;
+use crate::include::v8_sandbox::ReadCppHeapPointerField;
 use crate::include::v8_value::Value;
 use crate::src::api::api::PropertyDescriptor_PrivateData;
-use crate::src::copies::include::v8_internal::CppHeapPointerTagRange;
-use crate::src::inspector::v8_console::TaskInfo;
-use crate::src::wasm::wasm_memory_map_descriptor::WasmMemoryMapDescriptor;
 
 pub const kEmbedderDataTypeTagDefault: u16 = 0;
 
@@ -157,18 +155,18 @@ pub struct Object {
 
 impl Object {
     #[inline(always)]
-    pub unsafe fn InternalFieldCount_PersistentBase_Object_ref(object: *const PersistentBase_Object) -> i32 {
-        Self::InternalFieldCount(IndirectHandleBase::value_Object_0(object as *const IndirectHandleBase))
+    pub unsafe fn InternalFieldCount_PersistentBase_Object_ref(object: *const PersistentBase<Self>) -> i32 {
+        Self::InternalFieldCount(IndirectHandleBase::value::<Self>(object as *const IndirectHandleBase))
     }
 
     #[inline(always)]
     pub unsafe fn GetAlignedPointerFromInternalField_PersistentBase_Object_ref(
-        object: *const PersistentBase_Object,
+        object: *const PersistentBase<Self>,
         index: i32,
         tag: u16,
     ) -> *mut rt::c_void {
         Self::GetAlignedPointerFromInternalField(
-            IndirectHandleBase::value_Object_0(object as *const IndirectHandleBase),
+            IndirectHandleBase::value::<Self>(object as *const IndirectHandleBase),
             index,
             tag,
         )
@@ -211,7 +209,7 @@ pub static Object_Wrappable_VTABLE: rt::Const<(rt::VTable<Object_Wrappable_vtabl
         destroy: Object_Wrappable::dtor,
         delete: |p0| unsafe {
             Object_Wrappable::dtor(p0);
-            GarbageCollected_Wrappable::op_delete(p0 as *mut rt::c_void);
+            GarbageCollected::<Object_Wrappable>::op_delete(p0 as *mut rt::c_void);
         },
         GetHumanReadableName: Object_Wrappable::GetHumanReadableName,
         GetWrapperTypeInfo: Object_Wrappable::GetWrapperTypeInfo,
@@ -244,22 +242,22 @@ impl Object_Wrappable {
 
 impl Object {
     #[inline(always)]
-    pub unsafe fn GetInternalField(this: *mut Self, index: i32) -> Local_Data {
-        let obj = ValueHelper::ValueAsAddress_Object(this);
+    pub unsafe fn GetInternalField(this: *mut Self, index: i32) -> Local<Data> {
+        let obj = ValueHelper::ValueAsAddress::<Self>(this);
         // Fast path: If the object is a plain JSObject, which is the common case, we
         // know where to find the internal fields and can return the value directly.
         let instance_type = Internals::GetInstanceType(obj);
         if Internals::CanHaveInternalField(instance_type) {
-            let offset: i32 = Internals::kJSAPIObjectWithEmbedderSlotsHeaderSize
+            let offset = Internals::kJSAPIObjectWithEmbedderSlotsHeaderSize
                 .wrapping_add(Internals::kEmbedderDataSlotSize.wrapping_mul(index));
             // The tagged payload lives in the low kTaggedSize half of the slot (at
             // kTaggedPayloadOffset == 0). Read it as a 32-bit field so the correct half
             // is picked on both little and big endian targets. A full width read plus
             // truncation would return the CppHeap pointer half on big endian.
-            let compressed = Internals::ReadRawField_u32(obj, offset);
+            let compressed = Internals::ReadRawField::<u32>(obj, offset);
             let value = Internals::DecompressTaggedField(obj, compressed);
             let isolate = Internals::GetCurrentIsolate();
-            return Local_Data::New(isolate, value);
+            return Local::<Data>::New_usize(isolate, value);
         }
         Self::SlowGetInternalField(this, index)
     }
@@ -281,33 +279,21 @@ impl Object {
 
     // static
     #[inline(always)]
-    pub unsafe fn Unwrap_28417_TaskInfo(isolate: *mut Isolate, wrapper: *const Local_Object) -> *mut TaskInfo {
-        let tag_range = CppHeapPointerTagRange::new_CppHeapPointerTag(28417, 28417);
-        let obj = ValueHelper::ValueAsAddress_Object(Local_Object::op_deref(wrapper));
-        ReadCppHeapPointerField_TaskInfo(isolate, obj, Internals::kJSObjectHeaderSize, tag_range)
-    }
-
-    #[inline(always)]
-    pub unsafe fn Unwrap_28418_WasmMemoryMapDescriptor(
-        isolate: *mut Isolate,
-        wrapper: *const Local_Object,
-    ) -> *mut WasmMemoryMapDescriptor {
-        let tag_range = CppHeapPointerTagRange::new_CppHeapPointerTag(28418, 28418);
-        let obj = ValueHelper::ValueAsAddress_Object(Local_Object::op_deref(wrapper));
-        ReadCppHeapPointerField_WasmMemoryMapDescriptor(isolate, obj, Internals::kJSObjectHeaderSize, tag_range)
+    pub unsafe fn Unwrap<T: Copy, const tag: u16>(isolate: *mut Isolate, wrapper: *const Local<Self>) -> *mut T {
+        let tag_range = TagRange::new_T(tag, tag);
+        let obj = ValueHelper::ValueAsAddress::<Self>(Local::<Self>::op_deref(wrapper));
+        ReadCppHeapPointerField::<T>(isolate, obj, Internals::kJSObjectHeaderSize, tag_range)
     }
 
     // static
     #[inline(always)]
-    pub unsafe fn Wrap_28417(isolate: *mut Isolate, wrapper: *const Local_Object, wrappable: *mut Object_Wrappable) {
-        let obj = ValueHelper::ValueAsAddress_Object(Local_Object::op_deref(wrapper));
-        Self::Wrap(isolate, obj, 28417, wrappable as *mut rt::c_void);
-    }
-
-    #[inline(always)]
-    pub unsafe fn Wrap_28418(isolate: *mut Isolate, wrapper: *const Local_Object, wrappable: *mut Object_Wrappable) {
-        let obj = ValueHelper::ValueAsAddress_Object(Local_Object::op_deref(wrapper));
-        Self::Wrap(isolate, obj, 28418, wrappable as *mut rt::c_void);
+    pub unsafe fn Wrap_Local_Object_ref<const tag: u16>(
+        isolate: *mut Isolate,
+        wrapper: *const Local<Self>,
+        wrappable: *mut Object_Wrappable,
+    ) {
+        let obj = ValueHelper::ValueAsAddress::<Self>(Local::<Self>::op_deref(wrapper));
+        Self::Wrap(isolate, obj, tag, wrappable as *mut rt::c_void);
     }
 
     #[inline(always)]

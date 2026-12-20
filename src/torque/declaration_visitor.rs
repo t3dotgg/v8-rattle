@@ -4,58 +4,49 @@
 //
 // From src/torque/declaration-visitor.cc, src/torque/declaration-visitor.h
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_string;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__vector::vector::{
+    GenericParameters, __Cr_vector_Identifier_ptr_91199, vector_Declarable_ptr, vector_Declaration_ptr,
+    vector_GenericCallable_ptr, vector_Namespace_ptr, vector_TypeExpression_ptr, vector_const_Type_ptr,
+    vector_optional_const_Type_ptr, vector_unique_ptr_Declarable,
+};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
+use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::{FatalNoSecurityImpact, kUnimplementedCodeMessage};
 use crate::src::torque::ast::{
     AbstractTypeDeclaration, Ast, AstNode, BitFieldStructDeclaration, BuiltinDeclaration, CallableDeclaration,
     ClassDeclaration, ConstDeclaration, CppIncludeDeclaration, Declaration, ExternConstDeclaration,
     ExternalBuiltinDeclaration, ExternalMacroDeclaration, ExternalRuntimeDeclaration, GenericCallableDeclaration,
     GenericTypeDeclaration, IntrinsicDeclaration, MacroDeclaration, NamespaceDeclaration, SpecializationDeclaration,
-    StructDeclaration, TorqueBuiltinDeclaration, TorqueMacroDeclaration, TypeAliasDeclaration, TypeDeclaration,
-    ast_node_kind, op_shl,
+    Statement, StructDeclaration, TorqueBuiltinDeclaration, TorqueMacroDeclaration, TypeAliasDeclaration,
+    TypeDeclaration, ast_node_kind, op_shl,
 };
-use crate::src::torque::copies::lib::__optional::optional::{optional_3c68, optional_Statement_ptr};
-use crate::src::torque::copies::lib::__vector::vector::{
-    GenericParameters, vector_Declarable_ptr, vector_Declaration_ptr, vector_GenericCallable_ptr,
-    vector_Identifier_ptr, vector_Namespace_ptr, vector_TypeExpression_ptr, vector_const_Type_ptr,
-    vector_optional_const_Type_ptr, vector_unique_ptr_Declarable,
-};
-use crate::src::torque::copies::src::base::contextual::{
-    ContextualVariable_CurrentScope_Scope_ptr, ContextualVariable_CurrentScope_Scope_ptr_Scope,
-    ContextualVariable_e4cb, ContextualVariable_e4cb_Scope,
-};
-use crate::src::torque::copies::src::base::flags::Flags_Flag_i32;
 use crate::src::torque::declarable::{
-    Builtin, Builtin_Kind, Callable, Declarable, ExternConstant, GenericCallable, GenericDeclarable_Callable_ptr_6e9c,
-    Intrinsic, Macro, Namespace, QualifiedName, Scope, SpecializationRequester, TypeAlias, Value, builtin_flag,
-    op_shl_GenericCallable_ref,
+    Builtin, Builtin_Kind, Callable, CurrentScope, Declarable, ExternConstant, GenericCallable, GenericDeclarable,
+    Intrinsic, Macro, Namespace, NamespaceConstant, QualifiedName, RuntimeFunction, Scope, SpecializationRequester,
+    TypeAlias, Value, builtin_flag, op_shl_GenericCallable_ref,
 };
 use crate::src::torque::declarations::{Declarations, FilterDeclarables_Namespace};
 use crate::src::torque::global_context::GlobalContext;
 use crate::src::torque::kythe_data::KytheData;
 use crate::src::torque::server_data::LanguageServerData;
-use crate::src::torque::source_positions::SourcePosition;
+use crate::src::torque::source_positions::{CurrentSourcePosition, SourcePosition};
 use crate::src::torque::type_inference::TypeArgumentInference;
 use crate::src::torque::type_oracle::TypeOracle;
 use crate::src::torque::type_visitor::TypeVisitor;
-use crate::src::torque::types::{
-    Signature, SpecializationKey_GenericCallable, Type, Type_vtable, op_shl_Signature_ref, parameter_mode,
-};
+use crate::src::torque::types::{Signature, SpecializationKey, Type, Type_vtable, op_shl_Signature_ref, parameter_mode};
 use crate::src::torque::utils::{
-    Error_i8_array_ref_05e5, Error_i8_array_ref_1cbd, Error_i8_array_ref_1f99, Error_i8_array_ref_6f2b, MessageBuilder,
-    ReportError_i8_array_ref_66da, ReportError_i8_array_ref_7f49, ReportError_string,
-    torque_Error_i8_array_ref_i8_array_ref_80_0ae3a, torque_Error_i8_array_ref_i8_array_ref_80_4779a,
-    torque_Error_i8_array_ref_i8_array_ref_80_9383d,
-    torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_024da,
-    torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_7dc0c,
-    torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_aea4f,
-    torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_f983b,
-    torque_ReportError_i8_array_ref_i8_array_ref_95_0ed79,
+    Error_i8_array_ref_1cbd, Error_i8_array_ref_1f99, Error_i8_array_ref_80,
+    Error_i8_array_ref_Identifier_ptr_ref_i8_array_ref_80, Error_i8_array_ref_Type_ref_i8_array_ref_80, MessageBuilder,
+    ReportError, ReportError_i8_array_ref_66da, ReportError_i8_array_ref_7f49, ReportError_i8_array_ref_Type_ref_95,
+    ReportError_string,
 };
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
@@ -85,8 +76,8 @@ pub unsafe fn GetOrCreateNamespace(name: *const string) -> *mut Namespace {
 
 impl PredeclarationVisitor {
     pub unsafe fn Predeclare_Declaration_ptr(decl: *mut Declaration) {
-        rt::local!(scope, ContextualVariable_e4cb_Scope);
-        ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
+        rt::local!(scope, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
+        ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_39(
             scope,
             &raw mut (*decl).base.pos,
         );
@@ -133,8 +124,8 @@ impl PredeclarationVisitor {
 
 impl DeclarationVisitor {
     pub unsafe fn Visit_Declaration_ptr(decl: *mut Declaration) {
-        rt::local!(scope, ContextualVariable_e4cb_Scope);
-        ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
+        rt::local!(scope, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
+        ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_39(
             scope,
             &raw mut (*decl).base.pos,
         );
@@ -215,8 +206,8 @@ impl DeclarationVisitor {
         external_name: *mut string,
         readable_name: *mut string,
         signature: *mut Signature,
-        use_counter_name: *mut optional_string,
-        body: optional_Statement_ptr,
+        use_counter_name: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        body: __Cr_optional_15d95<*mut Statement>,
     ) -> *mut Builtin {
         let javascript = (*decl).javascript_linkage;
         let varargs = (*decl).base.parameters.has_varargs;
@@ -227,8 +218,8 @@ impl DeclarationVisitor {
         } else {
             Builtin::kFixedArgsJavaScript
         };
-        let mut has_custom_interface_descriptor: bool = false;
-        let mut supports_tsa: bool = false;
+        let mut has_custom_interface_descriptor = false;
+        let mut supports_tsa = false;
         if (*(decl as *mut AstNode)).kind == ast_node_kind::kTorqueBuiltinDeclaration {
             has_custom_interface_descriptor =
                 (*(decl as *mut TorqueBuiltinDeclaration)).has_custom_interface_descriptor;
@@ -237,7 +228,7 @@ impl DeclarationVisitor {
         if varargs && !javascript {
             {
                 rt::temp!(t_1, MessageBuilder);
-                Error_i8_array_ref_05e5(
+                Error_i8_array_ref_Identifier_ptr_ref_i8_array_ref_80::<25, 28>(
                     t_1.p(),
                     c"Rest parameters require ".as_ptr() as *const [i8; 25],
                     &raw mut (*decl).base.name,
@@ -255,7 +246,7 @@ impl DeclarationVisitor {
                     rt::temp!(t_2, MessageBuilder);
                     MessageBuilder::Position(
                         {
-                            torque_Error_i8_array_ref_i8_array_ref_80_0ae3a(
+                            Error_i8_array_ref_80::<60>(
                                 t_2.p(),
                                 c"Return type of JavaScript-linkage builtins has to be JSAny.".as_ptr()
                                     as *const [i8; 60],
@@ -289,7 +280,7 @@ impl DeclarationVisitor {
                             rt::temp!(t_4, MessageBuilder);
                             MessageBuilder::Position(
                                 {
-                                    torque_Error_i8_array_ref_i8_array_ref_80_4779a(
+                                    Error_i8_array_ref_80::<75>(
                                         t_4.p(),
                                         c"Parameters of JavaScript-linkage builtins have to be a supertype of JSAny."
                                             .as_ptr() as *const [i8; 75],
@@ -309,13 +300,13 @@ impl DeclarationVisitor {
         let mut i: usize = 0;
         while i < vector_const_Type_ptr::size(Signature::types(signature)) {
             let parameter_type = *vector_const_Type_ptr::op_index_const(Signature::types(signature), i);
-            if Type::StructSupertype(parameter_type).to_bool() {
+            if Type::StructSupertype(parameter_type).__Cr_to_bool_const_b2e93() {
                 {
                     rt::temp!(t_5, MessageBuilder);
                     rt::ok!(Error_i8_array_ref_1cbd(
                         t_5.p(),
                         c"Builtin do not support structs as arguments, but argument ".as_ptr() as *const [i8; 59],
-                        vector_Identifier_ptr::op_index(&raw mut (*signature).parameter_names, i),
+                        __Cr_vector_Identifier_ptr_91199::op_index(&raw mut (*signature).parameter_names, i),
                         c" has type ".as_ptr() as *const [i8; 11],
                         *vector_const_Type_ptr::op_index_const(Signature::types(signature), i),
                         c".".as_ptr() as *const [i8; 2]
@@ -327,17 +318,17 @@ impl DeclarationVisitor {
                 if !has_custom_interface_descriptor {
                     {
                         rt::temp!(t_6, MessageBuilder);
-                        rt::ok!(Error_i8_array_ref_1f99(t_6.p(), c"Builtin ".as_ptr() as *const [i8; 9], external_name, c" needs a custom interface descriptor, because it uses type ".as_ptr() as *const [i8; 60], parameter_type, c" for argument ".as_ptr() as *const [i8; 15], vector_Identifier_ptr::op_index(&raw mut (*signature).parameter_names, i), c". One reason being that the default descriptor defines xmm0 to be the first floating point argument register, which is current used as scratch on ia32 and cannot be allocated.".as_ptr() as *const [i8; 176]));
+                        rt::ok!(Error_i8_array_ref_1f99(t_6.p(), c"Builtin ".as_ptr() as *const [i8; 9], external_name, c" needs a custom interface descriptor, because it uses type ".as_ptr() as *const [i8; 60], parameter_type, c" for argument ".as_ptr() as *const [i8; 15], __Cr_vector_Identifier_ptr_91199::op_index(&raw mut (*signature).parameter_names, i), c". One reason being that the default descriptor defines xmm0 to be the first floating point argument register, which is current used as scratch on ia32 and cannot be allocated.".as_ptr() as *const [i8; 176]));
                         t_6.live();
                     }
                 }
             }
             i = i.wrapping_add(1);
         }
-        if Type::StructSupertype((*signature).return_type).to_bool() && javascript {
+        if Type::StructSupertype((*signature).return_type).__Cr_to_bool_const_b2e93() && javascript {
             {
                 rt::temp!(t_7, MessageBuilder);
-                rt::ok!(Error_i8_array_ref_6f2b(
+                rt::ok!(Error_i8_array_ref_Type_ref_i8_array_ref_80::<72, 2>(
                     t_7.p(),
                     c"Builtins with JS linkage cannot return structs, but the return type is ".as_ptr()
                         as *const [i8; 72],
@@ -350,25 +341,25 @@ impl DeclarationVisitor {
         if (*signature).return_type == rt::ok!(TypeOracle::GetVoidType()) {
             {
                 rt::temp!(t_8, MessageBuilder);
-                torque_Error_i8_array_ref_i8_array_ref_80_9383d(
+                Error_i8_array_ref_80::<39>(
                     t_8.p(),
                     c"Builtins cannot have return type void.".as_ptr() as *const [i8; 39],
                 );
                 t_8.live();
             }
         }
-        let mut flags = Flags_Flag_i32::new_Flag(builtin_flag::kNone);
+        let mut flags: Flags<i32, i32> = Flags::<i32, i32>::base_new_T_a7beb(builtin_flag::kNone);
         if has_custom_interface_descriptor {
-            Flags_Flag_i32::op_or_assign(&raw mut flags, builtin_flag::kCustomInterfaceDescriptor);
+            Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, builtin_flag::kCustomInterfaceDescriptor);
         }
         if supports_tsa {
-            Flags_Flag_i32::op_or_assign(&raw mut flags, builtin_flag::kSupportsTSA);
+            Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, builtin_flag::kSupportsTSA);
         }
         let builtin: *mut Builtin = {
             rt::temp!(t_9, string);
             rt::temp!(t_10, string);
             rt::temp!(t_11, Signature);
-            rt::temp!(t_12, optional_string);
+            rt::temp!(t_12, __Cr_optional_695cf<string, __optional_move_base_string_0>);
             Declarations::CreateBuiltin(
                 {
                     string::__Cr_ctor_string_ref_c350e(t_9.p(), external_name);
@@ -385,7 +376,10 @@ impl DeclarationVisitor {
                     t_11.live()
                 },
                 {
-                    optional_string::__Cr_ctor_optional_string_ref_aba3b(t_12.p(), use_counter_name);
+                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
+                        t_12.p(),
+                        use_counter_name,
+                    );
                     t_12.live()
                 },
                 body,
@@ -401,7 +395,7 @@ impl DeclarationVisitor {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, Signature);
-            rt::temp!(t_4, optional_string);
+            rt::temp!(t_4, __Cr_optional_695cf<string, __optional_move_base_string_0>);
             rt::ok!(Self::CreateBuiltin(
                 decl as *mut BuiltinDeclaration,
                 {
@@ -417,14 +411,15 @@ impl DeclarationVisitor {
                     t_3.live()
                 },
                 {
-                    *t_4.p() = optional_string::__Cr_new_nullopt_t_8e6df(nullopt);
+                    *t_4.p() =
+                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
                     t_4.live()
                 },
-                optional_Statement_ptr::new_nullopt_t(nullopt)
+                __Cr_optional_15d95::<*mut Statement>::__Cr_new_nullopt_t_f4201(nullopt)
             ))
         };
         Declarable::SetIdentifierPosition(builtin as *mut Declarable, &raw const (*(*decl).base.base.name).base.pos);
-        Declarations::Declare_Builtin(&raw const (*(*decl).base.base.name).value, builtin);
+        Declarations::Declare::<Builtin>(&raw const (*(*decl).base.base.name).value, builtin);
     }
 
     pub unsafe fn Visit_ExternalRuntimeDeclaration_ptr(decl: *mut ExternalRuntimeDeclaration) {
@@ -433,7 +428,7 @@ impl DeclarationVisitor {
         let _signature = rt::guard(signature);
         if vector_const_Type_ptr::empty(&raw const (*signature).parameter_types.types) {
             {
-                torque_ReportError_i8_array_ref_i8_array_ref_95_0ed79(
+                ReportError::<85>(
                     c"Missing parameters for runtime function, at least the context parameter is required.".as_ptr()
                         as *const [i8; 85],
                 );
@@ -446,7 +441,7 @@ impl DeclarationVisitor {
                 == rt::ok!(TypeOracle::GetNoContextType()))
         {
             {
-                torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_7dc0c(c"first parameter to runtime functions has to be the context and have type Context or NoContext, but found type ".as_ptr() as *const [i8; 111], *vector_const_Type_ptr::op_index(&raw mut (*signature).parameter_types.types, 0));
+                ReportError_i8_array_ref_Type_ref_95::<111>(c"first parameter to runtime functions has to be the context and have type Context or NoContext, but found type ".as_ptr() as *const [i8; 111], *vector_const_Type_ptr::op_index(&raw mut (*signature).parameter_types.types, 0));
                 return rt::nothing();
             };
         }
@@ -457,7 +452,7 @@ impl DeclarationVisitor {
             || (*signature).return_type == rt::ok!(TypeOracle::GetNeverType()))
         {
             {
-                torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_aea4f(
+                ReportError_i8_array_ref_Type_ref_95::<72>(
                     c"runtime functions can only return strong tagged values, but found type ".as_ptr()
                         as *const [i8; 72],
                     (*signature).return_type,
@@ -474,7 +469,7 @@ impl DeclarationVisitor {
                 rt::ok!(TypeOracle::GetStrongTaggedType()),
             ) {
                 {
-                    torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_024da(
+                    ReportError_i8_array_ref_Type_ref_95::<74>(
                         c"runtime functions can only take strong tagged parameters, but found type ".as_ptr()
                             as *const [i8; 74],
                         parameter_type,
@@ -483,7 +478,8 @@ impl DeclarationVisitor {
                 };
             }
         }
-        let function = rt::ok!(Declarations::DeclareRuntimeFunction(&raw const (*(*decl).base.name).value, signature));
+        let function: *mut RuntimeFunction =
+            rt::ok!(Declarations::DeclareRuntimeFunction(&raw const (*(*decl).base.name).value, signature));
         Declarable::SetIdentifierPosition(function as *mut Declarable, &raw const (*(*decl).base.name).base.pos);
         Declarable::SetPosition(function as *mut Declarable, &raw const (*(decl as *mut AstNode)).pos);
         if GlobalContext::collect_kythe_data() {
@@ -493,14 +489,14 @@ impl DeclarationVisitor {
 
     pub unsafe fn Visit_ExternalMacroDeclaration_ptr(decl: *mut ExternalMacroDeclaration) {
         let macro_: *mut Macro = {
-            rt::temp!(t_1, optional_string);
+            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
             rt::temp!(t_2, Signature);
-            rt::temp!(t_3, optional_string);
+            rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
             rt::ok!(Declarations::DeclareMacro(
                 &raw const (*(*decl).base.base.name).value,
                 true,
                 {
-                    optional_string::__Cr_ctor_string_ref_0_string_ref_389_cfa48(
+                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(
                         t_1.p(),
                         &raw mut (*decl).external_assembler_name,
                     );
@@ -510,9 +506,12 @@ impl DeclarationVisitor {
                     rt::ok!(TypeVisitor::MakeSignature(t_2.p(), decl as *const CallableDeclaration));
                     t_2.live()
                 },
-                optional_Statement_ptr::new_nullopt_t(nullopt),
+                __Cr_optional_15d95::<*mut Statement>::__Cr_new_nullopt_t_f4201(nullopt),
                 {
-                    optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_3.p(), &raw const (*decl).base.op);
+                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
+                        t_3.p(),
+                        &raw const (*decl).base.op,
+                    );
                     t_3.live()
                 },
                 true
@@ -529,15 +528,16 @@ impl DeclarationVisitor {
         rt::local!(signature, Signature);
         rt::ok!(TypeVisitor::MakeSignature(signature, decl as *const CallableDeclaration));
         let _signature = rt::guard(signature);
-        if optional_string::__Cr_to_bool_const_cd2ea(&raw const (*decl).use_counter_name)
-            && (vector_const_Type_ptr::empty(Signature::types(signature))
-                || (*vector_const_Type_ptr::op_index_const(Signature::types(signature), 0)
-                    != rt::ok!(TypeOracle::GetNativeContextType())
-                    && *vector_const_Type_ptr::op_index_const(Signature::types(signature), 0)
-                        != rt::ok!(TypeOracle::GetContextType())))
+        if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(
+            &raw const (*decl).use_counter_name,
+        ) && (vector_const_Type_ptr::empty(Signature::types(signature))
+            || (*vector_const_Type_ptr::op_index_const(Signature::types(signature), 0)
+                != rt::ok!(TypeOracle::GetNativeContextType())
+                && *vector_const_Type_ptr::op_index_const(Signature::types(signature), 0)
+                    != rt::ok!(TypeOracle::GetContextType())))
         {
             {
-                torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_f983b(c"@incrementUseCounter requires the builtin's first parameter to be of type Context or NativeContext, but found type ".as_ptr() as *const [i8; 116], *vector_const_Type_ptr::op_index_const(Signature::types(signature), 0));
+                ReportError_i8_array_ref_Type_ref_95::<116>(c"@incrementUseCounter requires the builtin's first parameter to be of type Context or NativeContext, but found type ".as_ptr() as *const [i8; 116], *vector_const_Type_ptr::op_index_const(Signature::types(signature), 0));
                 return rt::nothing();
             };
         }
@@ -545,7 +545,7 @@ impl DeclarationVisitor {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, Signature);
-            rt::temp!(t_4, optional_string);
+            rt::temp!(t_4, __Cr_optional_695cf<string, __optional_move_base_string_0>);
             rt::ok!(Self::CreateBuiltin(
                 decl as *mut BuiltinDeclaration,
                 {
@@ -561,7 +561,10 @@ impl DeclarationVisitor {
                     t_3.live()
                 },
                 {
-                    optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_4.p(), &raw const (*decl).use_counter_name);
+                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
+                        t_4.p(),
+                        &raw const (*decl).use_counter_name,
+                    );
                     t_4.live()
                 },
                 (*decl).body
@@ -572,19 +575,20 @@ impl DeclarationVisitor {
         if GlobalContext::collect_kythe_data() {
             KytheData::AddFunctionDefinition(builtin as *mut Callable);
         }
-        Declarations::Declare_Builtin(&raw const (*(*decl).base.name).value, builtin);
+        Declarations::Declare::<Builtin>(&raw const (*(*decl).base.name).value, builtin);
     }
 
     pub unsafe fn Visit_TorqueMacroDeclaration_ptr(decl: *mut TorqueMacroDeclaration) {
         let macro_: *mut Macro = {
-            rt::temp!(t_3, optional_string);
+            rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
             rt::temp!(t_1, Signature);
-            rt::temp!(t_2, optional_string);
+            rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
             rt::ok!(Declarations::DeclareMacro(
                 &raw const (*(*decl).base.base.name).value,
                 (*decl).export_to_csa,
                 {
-                    *t_3.p() = optional_string::__Cr_new_nullopt_t_8e6df(nullopt);
+                    *t_3.p() =
+                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
                     t_3.live()
                 },
                 {
@@ -593,7 +597,10 @@ impl DeclarationVisitor {
                 },
                 (*decl).body,
                 {
-                    optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_2.p(), &raw const (*decl).base.op);
+                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
+                        t_2.p(),
+                        &raw const (*decl).base.op,
+                    );
                     t_2.live()
                 },
                 true
@@ -620,7 +627,7 @@ impl DeclarationVisitor {
     }
 
     pub unsafe fn Visit_ConstDeclaration_ptr(decl: *mut ConstDeclaration) {
-        let constant = rt::ok!(Declarations::DeclareNamespaceConstant(
+        let constant: *mut NamespaceConstant = rt::ok!(Declarations::DeclareNamespaceConstant(
             (*decl).name,
             rt::ok!(TypeVisitor::ComputeType((*decl).type_)),
             (*decl).expression
@@ -669,7 +676,7 @@ impl DeclarationVisitor {
             }
             rt::local!(generic_signature_with_types, Signature);
             {
-                rt::temp!(t_3, SpecializationKey_GenericCallable);
+                rt::temp!(t_3, SpecializationKey<GenericCallable>);
                 rt::ok!(Self::MakeSpecializedSignature(generic_signature_with_types, {
                     let v_4 = t_3.p();
                     (*v_4).generic = generic;
@@ -773,7 +780,7 @@ impl DeclarationVisitor {
                 vector_GenericCallable_ptr::end(generic_list).__i_,
             ) {
                 {
-                    rt::temp!(t_8, SpecializationKey_GenericCallable);
+                    rt::temp!(t_8, SpecializationKey<GenericCallable>);
                     rt::temp!(t_7, Signature);
                     rt::ok!(op_shl_Signature_ref(
                         op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\n  ".as_ptr()),
@@ -809,11 +816,12 @@ impl DeclarationVisitor {
                 Declarable::IdentifierPosition(matching_generic as *const Declarable),
             );
         }
-        let generic_declaration = GenericDeclarable_Callable_ptr_6e9c::declaration(
-            matching_generic as *const GenericDeclarable_Callable_ptr_6e9c,
-        );
+        let generic_declaration: *mut CallableDeclaration =
+            GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::torque_declaration_const_b53fb(
+                matching_generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
+            );
         {
-            rt::temp!(t_11, SpecializationKey_GenericCallable);
+            rt::temp!(t_11, SpecializationKey<GenericCallable>);
             rt::ok!(Self::Specialize(
                 {
                     let v_12 = t_11.p();
@@ -825,15 +833,15 @@ impl DeclarationVisitor {
                     t_11.live()
                 },
                 generic_declaration,
-                optional_3c68::new_c9fe(decl),
-                optional_Statement_ptr::new_Statement_ptr_ref_0((*decl).body),
+                __Cr_optional_15d95::<*const SpecializationDeclaration>::new_c9fe(decl),
+                __Cr_optional_15d95::<*mut Statement>::__Cr_new_T_389_124fd((*decl).body),
                 (*(decl as *mut AstNode)).pos
             ));
         }
     }
 
     pub unsafe fn Visit_ExternConstDeclaration_ptr(decl: *mut ExternConstDeclaration) {
-        let type_ = rt::ok!(TypeVisitor::ComputeType((*decl).type_));
+        let type_: *const Type = rt::ok!(TypeVisitor::ComputeType((*decl).type_));
         if !((**(type_ as *const *const Type_vtable)).IsConstexpr)(type_) {
             rt::local!(stream, stringstream);
             stringstream::ctor(stream);
@@ -884,10 +892,13 @@ impl DeclarationVisitor {
         }
     }
 
-    pub unsafe fn DeclareSpecializedTypes(key: *const SpecializationKey_GenericCallable) {
+    pub unsafe fn DeclareSpecializedTypes(key: *const SpecializationKey<GenericCallable>) {
         let mut i: usize = 0;
-        let generic_parameter_count = GenericParameters::size(GenericDeclarable_Callable_ptr_6e9c::generic_parameters(
-            (*key).generic as *const GenericDeclarable_Callable_ptr_6e9c,
+        let generic_parameter_count: usize = GenericParameters::size(GenericDeclarable::<
+            *mut Callable,
+            *mut GenericCallableDeclaration,
+        >::torque_generic_parameters_const_cb39d(
+            (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
         ));
         if generic_parameter_count != vector_const_Type_ptr::size(&raw const (*key).specialized_types) {
             rt::local!(stream, stringstream);
@@ -902,8 +913,9 @@ impl DeclarationVisitor {
                                     (stream as *mut u8).add(16) as *mut ostream,
                                     c"Wrong generic argument count for specialization of \"".as_ptr(),
                                 ),
-                                GenericDeclarable_Callable_ptr_6e9c::name(
-                                    (*key).generic as *const GenericDeclarable_Callable_ptr_6e9c,
+                                GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name(
+                                    (*key).generic
+                                        as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
                                 ),
                             ),
                             c"\", expected: ".as_ptr(),
@@ -929,22 +941,16 @@ impl DeclarationVisitor {
             vector_const_Type_ptr::begin_const(&raw const (*key).specialized_types).__i_,
             vector_const_Type_ptr::end_const(&raw const (*key).specialized_types).__i_,
         ) {
-            let generic_type_name = (*GenericParameters::op_index(
-                GenericDeclarable_Callable_ptr_6e9c::generic_parameters(
-                    (*key).generic as *const GenericDeclarable_Callable_ptr_6e9c,
-                ),
-                i,
-            ))
-            .name;
+            let generic_type_name = (*GenericParameters::op_index_const(GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::torque_generic_parameters_const_cb39d((*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>), i)).name;
             i = i.wrapping_add(1);
-            let alias = rt::ok!(Declarations::DeclareType(generic_type_name, type_));
+            let alias: *mut TypeAlias = rt::ok!(Declarations::DeclareType(generic_type_name, type_));
             Declarable::SetIsUserDefined(alias as *mut Declarable, false);
         }
     }
 
-    pub unsafe fn MakeSpecializedSignature(ret: *mut Signature, key: *const SpecializationKey_GenericCallable) {
-        rt::local!(generic_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
-        ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Scope_ptr(
+    pub unsafe fn MakeSpecializedSignature(ret: *mut Signature, key: *const SpecializationKey<GenericCallable>) {
+        rt::local!(generic_scope, ContextualVariable_Scope<CurrentScope, *mut Scope>);
+        ContextualVariable_Scope::<CurrentScope, *mut Scope>::ctor_Scope_ptr_ref(
             generic_scope,
             Declarable::ParentScope((*key).generic as *const Declarable),
         );
@@ -955,36 +961,41 @@ impl DeclarationVisitor {
         {
             rt::temp!(t_1, string);
             Namespace::ctor(tmp_namespace, {
-                string::ctor_0(t_1.p(), c"_tmp".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"_tmp".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
         let _tmp_namespace = rt::guard(tmp_namespace);
-        rt::local!(tmp_namespace_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
-        ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Namespace_ptr(tmp_namespace_scope, tmp_namespace);
+        rt::local!(tmp_namespace_scope, ContextualVariable_Scope<CurrentScope, *mut Scope>);
+        ContextualVariable_Scope::<CurrentScope, *mut Scope>::base_ctor_T_39_a03a3::<Namespace>(
+            tmp_namespace_scope,
+            tmp_namespace,
+        );
         let _tmp_namespace_scope = rt::guard(tmp_namespace_scope);
         rt::ok!(Self::DeclareSpecializedTypes(key));
         rt::ok!(TypeVisitor::MakeSignature(
             ret,
-            GenericDeclarable_Callable_ptr_6e9c::declaration(
-                (*key).generic as *const GenericDeclarable_Callable_ptr_6e9c
+            GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::torque_declaration_const_b53fb(
+                (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>
             )
         ));
     }
 
-    pub unsafe fn SpecializeImplicit(key: *const SpecializationKey_GenericCallable) -> *mut Callable {
-        let body = GenericCallable::CallableBody((*key).generic);
-        if !body.to_bool()
-            && IntrinsicDeclaration::DynamicCast(GenericDeclarable_Callable_ptr_6e9c::declaration(
-                (*key).generic as *const GenericDeclarable_Callable_ptr_6e9c,
-            ) as *mut AstNode)
+    pub unsafe fn SpecializeImplicit(key: *const SpecializationKey<GenericCallable>) -> *mut Callable {
+        let body: __Cr_optional_15d95<*mut Statement> = GenericCallable::CallableBody((*key).generic);
+        if !body.__Cr_to_bool_const_b2e93()
+            && IntrinsicDeclaration::DynamicCast(
+                GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::torque_declaration_const_b53fb(
+                    (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
+                ) as *mut AstNode,
+            )
             .is_null()
         {
             {
                 ReportError_i8_array_ref_66da(
                     c"missing specialization of ".as_ptr() as *const [i8; 27],
-                    GenericDeclarable_Callable_ptr_6e9c::name(
-                        (*key).generic as *const GenericDeclarable_Callable_ptr_6e9c,
+                    GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name(
+                        (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
                     ),
                     c" with types <".as_ptr() as *const [i8; 14],
                     &raw const (*key).specialized_types,
@@ -999,55 +1010,58 @@ impl DeclarationVisitor {
             rt::temp!(t_1, string);
             SpecializationRequester::ctor_SourcePosition(
                 requester,
-                *ContextualVariable_e4cb::Get(),
-                *ContextualVariable_CurrentScope_Scope_ptr::Get(),
+                *ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56(),
+                *ContextualVariable::<CurrentScope, *mut Scope>::base_Get_20bd7(),
                 {
-                    string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
             );
         }
         let _requester = rt::guard(requester);
-        rt::local!(generic_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
-        ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Scope_ptr(
+        rt::local!(generic_scope, ContextualVariable_Scope<CurrentScope, *mut Scope>);
+        ContextualVariable_Scope::<CurrentScope, *mut Scope>::ctor_Scope_ptr_ref(
             generic_scope,
             Declarable::ParentScope((*key).generic as *const Declarable),
         );
         let _generic_scope = rt::guard(generic_scope);
-        let result = rt::ok!(Self::Specialize(
+        let result: *mut Callable = rt::ok!(Self::Specialize(
             key,
-            GenericDeclarable_Callable_ptr_6e9c::declaration(
-                (*key).generic as *const GenericDeclarable_Callable_ptr_6e9c
+            GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::torque_declaration_const_b53fb(
+                (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>
             ),
-            optional_3c68::new(nullopt),
+            __Cr_optional_15d95::<*const SpecializationDeclaration>::__Cr_new_nullopt_t_f9edb(nullopt),
             body,
-            *ContextualVariable_e4cb::Get()
+            *ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56()
         ));
         Declarable::SetIsUserDefined(result as *mut Declarable, false);
         string::__Cr_op_assign_string_ref_d0e05(&raw mut (*requester).name, Callable::ReadableName(result));
         Scope::SetSpecializationRequester(result as *mut Scope, requester);
-        rt::local!(callable_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
-        ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Callable_ptr_ref(callable_scope, result);
+        rt::local!(callable_scope, ContextualVariable_Scope<CurrentScope, *mut Scope>);
+        ContextualVariable_Scope::<CurrentScope, *mut Scope>::base_ctor_T_39_a03a3::<Callable>(callable_scope, result);
         let _callable_scope = rt::guard(callable_scope);
         rt::ok!(Self::DeclareSpecializedTypes(key));
         result
     }
 
     pub unsafe fn Specialize(
-        key: *const SpecializationKey_GenericCallable,
+        key: *const SpecializationKey<GenericCallable>,
         declaration: *mut CallableDeclaration,
-        mut explicit_specialization: optional_3c68,
-        mut body: optional_Statement_ptr,
+        mut explicit_specialization: __Cr_optional_15d95<*const SpecializationDeclaration>,
+        mut body: __Cr_optional_15d95<*mut Statement>,
         mut position: SourcePosition,
     ) -> *mut Callable {
-        rt::local!(pos_scope, ContextualVariable_e4cb_Scope);
-        ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
+        rt::local!(pos_scope, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
+        ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_39(
             pos_scope,
             &raw mut position,
         );
         let _pos_scope = rt::guard(pos_scope);
-        let generic_parameter_count = GenericParameters::size(GenericDeclarable_Callable_ptr_6e9c::generic_parameters(
-            (*key).generic as *const GenericDeclarable_Callable_ptr_6e9c,
+        let generic_parameter_count: usize = GenericParameters::size(GenericDeclarable::<
+            *mut Callable,
+            *mut GenericCallableDeclaration,
+        >::torque_generic_parameters_const_cb39d(
+            (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
         ));
         if generic_parameter_count != vector_const_Type_ptr::size(&raw const (*key).specialized_types) {
             rt::local!(stream, stringstream);
@@ -1099,30 +1113,16 @@ impl DeclarationVisitor {
                 }
             }
         }
-        if GenericDeclarable_Callable_ptr_6e9c::GetSpecialization(
-            (*key).generic as *const GenericDeclarable_Callable_ptr_6e9c,
-            &raw const (*key).specialized_types,
-        )
-        .to_bool()
-        {
-            {
-                ReportError_i8_array_ref_7f49(
-                    c"cannot redeclare specialization of ".as_ptr() as *const [i8; 36],
-                    GenericDeclarable_Callable_ptr_6e9c::name(
-                        (*key).generic as *const GenericDeclarable_Callable_ptr_6e9c,
-                    ),
-                    c" with types <".as_ptr() as *const [i8; 14],
-                    &raw const (*key).specialized_types,
-                    c">".as_ptr() as *const [i8; 2],
-                );
-                return rt::nothing();
-            };
+        if GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::torque_GetSpecialization_vector_const_Type_ptr_ref_const_07010((*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>, &raw const (*key).specialized_types).__Cr_to_bool_const_b2e93() {
+            { ReportError_i8_array_ref_7f49(c"cannot redeclare specialization of ".as_ptr() as *const [i8; 36], GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name((*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>), c" with types <".as_ptr() as *const [i8; 14], &raw const (*key).specialized_types, c">".as_ptr() as *const [i8; 2]); return rt::nothing() };
         }
         rt::local!(type_signature, Signature);
-        if explicit_specialization.to_bool() {
+        if explicit_specialization.__Cr_to_bool_const_b2e93() {
             rt::ok!(TypeVisitor::MakeSignature(
                 type_signature,
-                *optional_3c68::op_deref(&raw mut explicit_specialization) as *const CallableDeclaration
+                *__Cr_optional_15d95::<*const SpecializationDeclaration>::__Cr_op_deref_67575(
+                    &raw mut explicit_specialization
+                ) as *const CallableDeclaration
             ));
         } else {
             rt::ok!(Self::MakeSpecializedSignature(type_signature, key));
@@ -1145,7 +1145,7 @@ impl DeclarationVisitor {
             ),
             c"<".as_ptr(),
         );
-        let mut first: bool = true;
+        let mut first = true;
         for t in rt::values(
             vector_const_Type_ptr::begin_const(&raw const (*key).specialized_types).__i_,
             vector_const_Type_ptr::end_const(&raw const (*key).specialized_types).__i_,
@@ -1176,9 +1176,9 @@ impl DeclarationVisitor {
                         Signature::torque_ctor_Signature_ref_a3ed6(t_6.p(), type_signature);
                         t_6.live()
                     },
-                    optional_Statement_ptr::new_Statement_ptr_ref_0(*optional_Statement_ptr::__Cr_op_deref_e0d32(
-                        &raw mut body
-                    )),
+                    __Cr_optional_15d95::<*mut Statement>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<*mut Statement>::__Cr_op_deref_67575(&raw mut body)
+                    ),
                     true
                 )) as *mut Callable
             }
@@ -1186,23 +1186,28 @@ impl DeclarationVisitor {
             rt::ok!(Declarations::CreateIntrinsic(&raw const (*(*declaration).name).value, type_signature))
                 as *mut Callable
         } else {
-            let builtin = BuiltinDeclaration::cast(declaration as *mut AstNode);
-            let mut use_counter_name = optional_string::__Cr_new_590fe();
+            let builtin: *mut BuiltinDeclaration = BuiltinDeclaration::cast(declaration as *mut AstNode);
+            let mut use_counter_name: __Cr_optional_695cf<string, __optional_move_base_string_0> =
+                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
             let _use_counter_name = rt::guard(&raw mut use_counter_name);
-            let torque_builtin = TorqueBuiltinDeclaration::DynamicCast(builtin as *mut AstNode);
+            let torque_builtin: *mut TorqueBuiltinDeclaration =
+                TorqueBuiltinDeclaration::DynamicCast(builtin as *mut AstNode);
             if !torque_builtin.is_null() {
-                optional_string::__Cr_op_assign_optional_string_ref_956fb(
+                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_assign_optional_string_ref_956fb(
                     &raw mut use_counter_name,
                     &raw const (*torque_builtin).use_counter_name,
                 );
             } else {
-                optional_string::__Cr_op_assign_nullopt_t_e8149(&raw mut use_counter_name, nullopt);
+                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_assign_nullopt_t_8daeb(
+                    &raw mut use_counter_name,
+                    nullopt,
+                );
             }
             {
                 rt::temp!(t_7, string);
                 rt::temp!(t_8, string);
                 rt::temp!(t_9, Signature);
-                rt::temp!(t_10, optional_string);
+                rt::temp!(t_10, __Cr_optional_695cf<string, __optional_move_base_string_0>);
                 rt::ok!(Self::CreateBuiltin(
                     builtin,
                     {
@@ -1218,19 +1223,25 @@ impl DeclarationVisitor {
                         t_9.live()
                     },
                     {
-                        optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_10.p(), &raw const use_counter_name);
+                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(t_10.p(), &raw const use_counter_name);
                         t_10.live()
                     },
-                    optional_Statement_ptr::new_Statement_ptr_ref_0(*optional_Statement_ptr::__Cr_op_deref_e0d32(
-                        &raw mut body
-                    ))
+                    __Cr_optional_15d95::<*mut Statement>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<*mut Statement>::__Cr_op_deref_67575(&raw mut body)
+                    )
                 )) as *mut Callable
             }
         };
         Declarable::SetIdentifierPosition(
             callable as *mut Declarable,
-            if explicit_specialization.to_bool() {
-                &raw mut (*(**optional_3c68::op_deref(&raw mut explicit_specialization)).base.name).base.pos
+            if explicit_specialization.__Cr_to_bool_const_b2e93() {
+                &raw mut (*(**__Cr_optional_15d95::<*const SpecializationDeclaration>::__Cr_op_deref_67575(
+                    &raw mut explicit_specialization,
+                ))
+                .base
+                .name)
+                    .base
+                    .pos
             } else {
                 &raw mut (*(*declaration).name).base.pos
             },
@@ -1238,8 +1249,8 @@ impl DeclarationVisitor {
         if GlobalContext::collect_kythe_data() && Intrinsic::DynamicCast(callable as *mut Declarable).is_null() {
             KytheData::AddFunctionDefinition(callable);
         }
-        rt::ok!(GenericDeclarable_Callable_ptr_6e9c::AddSpecialization(
-            (*key).generic as *mut GenericDeclarable_Callable_ptr_6e9c,
+        rt::ok!(GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::AddSpecialization_Callable_ptr(
+            (*key).generic as *mut GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
             &raw const (*key).specialized_types,
             callable
         ));
@@ -1252,17 +1263,17 @@ impl PredeclarationVisitor {
         let all_declarables: *const vector_unique_ptr_Declarable = GlobalContext::AllDeclarables();
         let mut i: usize = 0;
         while i < vector_unique_ptr_Declarable::size(all_declarables) {
-            let declarable: *mut Declarable = (*vector_unique_ptr_Declarable::op_index(all_declarables, i)).get();
+            let declarable: *mut Declarable = (*vector_unique_ptr_Declarable::op_index_const(all_declarables, i)).get();
             let alias = TypeAlias::DynamicCast(declarable) as *const TypeAlias;
             if !alias.is_null() {
-                rt::local!(scope_activator, ContextualVariable_CurrentScope_Scope_ptr_Scope);
-                ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Scope_ptr(
+                rt::local!(scope_activator, ContextualVariable_Scope<CurrentScope, *mut Scope>);
+                ContextualVariable_Scope::<CurrentScope, *mut Scope>::ctor_Scope_ptr_ref(
                     scope_activator,
                     Declarable::ParentScope(alias as *const Declarable),
                 );
                 let _scope_activator = rt::guard(scope_activator);
-                rt::local!(position_activator, ContextualVariable_e4cb_Scope);
-                ContextualVariable_e4cb_Scope::ctor_SourcePosition(
+                rt::local!(position_activator, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
+                ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_39(
                     position_activator,
                     &mut Declarable::Position(alias as *const Declarable),
                 );
@@ -1283,8 +1294,8 @@ pub struct PredeclarationVisitor {
 impl PredeclarationVisitor {
     #[inline]
     pub unsafe fn Predeclare(ast: *mut Ast) {
-        rt::local!(current_namespace, ContextualVariable_CurrentScope_Scope_ptr_Scope);
-        ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Namespace_ptr(
+        rt::local!(current_namespace, ContextualVariable_Scope<CurrentScope, *mut Scope>);
+        ContextualVariable_Scope::<CurrentScope, *mut Scope>::base_ctor_T_39_a03a3::<Namespace>(
             current_namespace,
             GlobalContext::GetDefaultNamespace(),
         );
@@ -1298,22 +1309,23 @@ impl PredeclarationVisitor {
 
     #[inline]
     pub unsafe fn Predeclare_NamespaceDeclaration_ptr(decl: *mut NamespaceDeclaration) {
-        rt::local!(current_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
-        ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Namespace_ptr(
+        rt::local!(current_scope, ContextualVariable_Scope<CurrentScope, *mut Scope>);
+        ContextualVariable_Scope::<CurrentScope, *mut Scope>::base_ctor_T_39_a03a3::<Namespace>(
             current_scope,
             rt::ok!(GetOrCreateNamespace(&raw const (*decl).name)),
         );
         let _current_scope = rt::guard(current_scope);
-        let range_1: *mut vector_Declaration_ptr = &raw mut (*decl).declarations;
-        for child in rt::values(vector_Declaration_ptr::begin(range_1).__i_, vector_Declaration_ptr::end(range_1).__i_)
-        {
+        for child in rt::values(
+            vector_Declaration_ptr::begin(&raw mut (*decl).declarations).__i_,
+            vector_Declaration_ptr::end(&raw mut (*decl).declarations).__i_,
+        ) {
             rt::ok!(Self::Predeclare_Declaration_ptr(child));
         }
     }
 
     #[inline]
     pub unsafe fn Predeclare_TypeDeclaration_ptr(decl: *mut TypeDeclaration) {
-        let alias = rt::ok!(Declarations::PredeclareTypeAlias((*decl).name, decl, false));
+        let alias: *mut TypeAlias = rt::ok!(Declarations::PredeclareTypeAlias((*decl).name, decl, false));
         Declarable::SetPosition(alias as *mut Declarable, &raw const (*decl).base.base.pos);
         Declarable::SetIdentifierPosition(alias as *mut Declarable, &raw const (*(*decl).name).base.pos);
         if GlobalContext::collect_kythe_data() {
@@ -1323,7 +1335,8 @@ impl PredeclarationVisitor {
 
     #[inline]
     pub unsafe fn Predeclare_StructDeclaration_ptr(decl: *mut StructDeclaration) {
-        let alias = rt::ok!(Declarations::PredeclareTypeAlias((*decl).base.name, decl as *mut TypeDeclaration, false));
+        let alias: *mut TypeAlias =
+            rt::ok!(Declarations::PredeclareTypeAlias((*decl).base.name, decl as *mut TypeDeclaration, false));
         Declarable::SetPosition(alias as *mut Declarable, &raw const (*(decl as *mut AstNode)).pos);
         Declarable::SetIdentifierPosition(alias as *mut Declarable, &raw const (*(*decl).base.name).base.pos);
         if GlobalContext::collect_kythe_data() {
@@ -1351,8 +1364,8 @@ pub struct DeclarationVisitor {
 impl DeclarationVisitor {
     #[inline]
     pub unsafe fn Visit(ast: *mut Ast) {
-        rt::local!(current_namespace, ContextualVariable_CurrentScope_Scope_ptr_Scope);
-        ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Namespace_ptr(
+        rt::local!(current_namespace, ContextualVariable_Scope<CurrentScope, *mut Scope>);
+        ContextualVariable_Scope::<CurrentScope, *mut Scope>::base_ctor_T_39_a03a3::<Namespace>(
             current_namespace,
             GlobalContext::GetDefaultNamespace(),
         );
@@ -1366,15 +1379,16 @@ impl DeclarationVisitor {
 
     #[inline]
     pub unsafe fn Visit_NamespaceDeclaration_ptr(decl: *mut NamespaceDeclaration) {
-        rt::local!(current_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
-        ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Namespace_ptr(
+        rt::local!(current_scope, ContextualVariable_Scope<CurrentScope, *mut Scope>);
+        ContextualVariable_Scope::<CurrentScope, *mut Scope>::base_ctor_T_39_a03a3::<Namespace>(
             current_scope,
             rt::ok!(GetOrCreateNamespace(&raw const (*decl).name)),
         );
         let _current_scope = rt::guard(current_scope);
-        let range_1: *mut vector_Declaration_ptr = &raw mut (*decl).declarations;
-        for child in rt::values(vector_Declaration_ptr::begin(range_1).__i_, vector_Declaration_ptr::end(range_1).__i_)
-        {
+        for child in rt::values(
+            vector_Declaration_ptr::begin(&raw mut (*decl).declarations).__i_,
+            vector_Declaration_ptr::end(&raw mut (*decl).declarations).__i_,
+        ) {
             rt::ok!(Self::Visit_Declaration_ptr(child));
         }
     }

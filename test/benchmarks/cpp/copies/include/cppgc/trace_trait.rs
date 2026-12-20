@@ -4,41 +4,25 @@
 //
 // From include/cppgc/trace-trait.h
 
+use crate::include::cppgc::trace_trait::TraceTraitBase;
 use crate::include::cppgc::visitor::Visitor;
-use crate::test_::benchmarks::cpp::bindings::ManagedWrappableBase;
+use crate::test_::benchmarks::cpp::bindings::{ManagedGlobalWrappable, ManagedWrappableBase, ManagedWrappableValue};
 
-// *
-// Trait specifying how the garbage collector processes an object of type T.
-//
-// Advanced users may override handling by creating a specialization for their
-// type.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ManagedGlobalWrappable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ManagedWrappableValue {
-    pub _empty: u8,
-}
-
-impl TraceTraitBase_ManagedGlobalWrappable {
+impl TraceTraitBase<ManagedGlobalWrappable> {
     // *
     // Function invoking the tracing for an object of type T.
     //
     // \param visitor The visitor to dispatch to.
     // \param self The object to invoke tracing on.
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_05fd7(visitor: *mut Visitor, self_: *const rt::c_void) {
         ManagedWrappableBase::Trace(self_ as *const ManagedWrappableBase, visitor);
     }
 }
 
-impl TraceTraitBase_ManagedWrappableValue {
+impl TraceTraitBase<ManagedWrappableValue> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_823db(visitor: *mut Visitor, self_: *const rt::c_void) {
         ManagedWrappableBase::Trace(self_ as *const ManagedWrappableBase, visitor);
     }
 }

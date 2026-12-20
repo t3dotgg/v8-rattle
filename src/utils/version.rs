@@ -5,10 +5,10 @@
 //
 // From src/utils/version.cc, src/utils/version.h
 
-use crate::lib::span::span_i8;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::src::base::hashing::Hasher;
 use crate::src::base::strings::SNPrintF;
-use crate::src::base::vector::{OneByteVector, Vector_i8};
+use crate::src::base::vector::{OneByteVector, base_Vector_02473};
 
 pub static Version_major_: rt::Global<i32> = rt::Global::new(15);
 
@@ -41,11 +41,11 @@ impl Version {
     }
 
     // Calculate the V8 version string.
-    pub unsafe fn GetString(str_: Vector_i8) {
+    pub unsafe fn GetString(str_: base_Vector_02473<i8>) {
         let candidate: *const i8 = if Self::IsCandidate() { c" (candidate)".as_ptr() } else { rt::EMPTY.as_ptr() };
         if Self::GetPatch() > 0 {
             SNPrintF(
-                span_i8::new_Vector_i8_ref(str_),
+                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(str_),
                 c"%d.%d.%d.%d%s%s".as_ptr(),
                 rt::va!(
                     Self::GetMajor(),
@@ -58,7 +58,7 @@ impl Version {
             );
         } else {
             SNPrintF(
-                span_i8::new_Vector_i8_ref(str_),
+                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(str_),
                 c"%d.%d.%d%s%s".as_ptr(),
                 rt::va!(Self::GetMajor(), Self::GetMinor(), Self::GetBuild(), Self::GetEmbedder(), candidate),
             );
@@ -66,13 +66,13 @@ impl Version {
     }
 
     // Calculate the SONAME for the V8 shared library.
-    pub unsafe fn GetSONAME(str_: Vector_i8) {
+    pub unsafe fn GetSONAME(str_: base_Vector_02473<i8>) {
         if (*Version_soname_.p()).is_null() || **Version_soname_.p() == 0 {
             // Generate generic SONAME if no specific SONAME is defined.
             let candidate: *const i8 = if Self::IsCandidate() { c"-candidate".as_ptr() } else { rt::EMPTY.as_ptr() };
             if Self::GetPatch() > 0 {
                 SNPrintF(
-                    span_i8::new_Vector_i8_ref(str_),
+                    __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(str_),
                     c"libv8-%d.%d.%d.%d%s%s.so".as_ptr(),
                     rt::va!(
                         Self::GetMajor(),
@@ -85,14 +85,18 @@ impl Version {
                 );
             } else {
                 SNPrintF(
-                    span_i8::new_Vector_i8_ref(str_),
+                    __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(str_),
                     c"libv8-%d.%d.%d%s%s.so".as_ptr(),
                     rt::va!(Self::GetMajor(), Self::GetMinor(), Self::GetBuild(), Self::GetEmbedder(), candidate),
                 );
             }
         } else {
             // Use specific SONAME.
-            SNPrintF(span_i8::new_Vector_i8_ref(str_), c"%s".as_ptr(), rt::va!(*Version_soname_.p()));
+            SNPrintF(
+                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(str_),
+                c"%s".as_ptr(),
+                rt::va!(*Version_soname_.p()),
+            );
         }
     }
 }

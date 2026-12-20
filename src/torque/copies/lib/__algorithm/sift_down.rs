@@ -8,13 +8,13 @@
 //
 // From third_party/libc++/src/include/__algorithm/sift_down.h
 
-use crate::lib::__algorithm::comp::__less;
+use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::string::string;
 use crate::src::torque::types::ObjectSlotKind;
 
 #[inline]
-pub unsafe fn __sift_down_9c0a(__first: *mut string, __comp: *mut __less, __len: isize, mut __start: isize) {
+pub unsafe fn __sift_down_9c0a(__first: *mut string, __comp: *mut __Cr___less_9257e, __len: isize, mut __start: isize) {
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
@@ -41,14 +41,14 @@ pub unsafe fn __sift_down_9c0a(__first: *mut string, __comp: *mut __less, __len:
     rt::local!(top, string);
     string::__Cr_ctor_string_ref_c350e(
         top,
-        _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_0_string_ptr_ref_117_e3516(__first.offset(__start)),
+        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first.offset(__start)),
     );
     let ___top = rt::guard(top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
         string::__Cr_op_assign_string_ref_7549b(
             __first.offset(__start),
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_0_string_ptr_ref_117_e3516(__first.offset(child)),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first.offset(child)),
         );
         __start = child;
         if __len.wrapping_sub(2) / 2 < child {
@@ -73,7 +73,12 @@ pub unsafe fn __sift_down_9c0a(__first: *mut string, __comp: *mut __less, __len:
 }
 
 #[inline]
-pub unsafe fn __sift_down_c1be(__first: *mut ObjectSlotKind, __comp: *mut __less, __len: isize, mut __start: isize) {
+pub unsafe fn __sift_down_c1be(
+    __first: *mut ObjectSlotKind,
+    __comp: *mut __Cr___less_9257e,
+    __len: isize,
+    mut __start: isize,
+) {
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
@@ -82,20 +87,21 @@ pub unsafe fn __sift_down_c1be(__first: *mut ObjectSlotKind, __comp: *mut __less
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
-        && (*__comp).call_ObjectSlotKind_ObjectSlotKind(*__first.offset(child), *__first.offset(child.wrapping_add(1)))
+        && (*__comp).__Cr_call_T_T_const_42_177b5(*__first.offset(child), *__first.offset(child.wrapping_add(1)))
     {
         // right-child exists and is greater than left-child
         child = child.wrapping_add(1);
     }
     // check if we are in heap-order
-    if (*__comp).call_ObjectSlotKind_ObjectSlotKind(*__first.offset(child), *__first.offset(__start)) {
+    if (*__comp).__Cr_call_T_T_const_42_177b5(*__first.offset(child), *__first.offset(__start)) {
         // we are, __start is larger than its largest child
         return;
     }
-    let top = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_0(__first.offset(__start));
+    let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(__first.offset(__start));
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        *__first.offset(__start) = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_0(__first.offset(child));
+        *__first.offset(__start) =
+            *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(__first.offset(child));
         __start = child;
         if __len.wrapping_sub(2) / 2 < child {
             break;
@@ -103,13 +109,12 @@ pub unsafe fn __sift_down_c1be(__first: *mut ObjectSlotKind, __comp: *mut __less
         // recompute the child based off of the updated parent
         child = 2isize.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
-            && (*__comp)
-                .call_ObjectSlotKind_ObjectSlotKind(*__first.offset(child), *__first.offset(child.wrapping_add(1)))
+            && (*__comp).__Cr_call_T_T_const_42_177b5(*__first.offset(child), *__first.offset(child.wrapping_add(1)))
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
-        if (*__comp).call_ObjectSlotKind_ObjectSlotKind(*__first.offset(child), top) {
+        if (*__comp).__Cr_call_T_T_const_42_177b5(*__first.offset(child), top) {
             break;
         }
     }
@@ -117,7 +122,11 @@ pub unsafe fn __sift_down_c1be(__first: *mut ObjectSlotKind, __comp: *mut __less
 }
 
 #[inline]
-pub unsafe fn __floyd_sift_down_7922(__first: *mut string, __comp: *mut __less, __len: isize) -> *mut string {
+pub unsafe fn __floyd_sift_down_7922(
+    __first: *mut string,
+    __comp: *mut __Cr___less_9257e,
+    __len: isize,
+) -> *mut string {
     let mut hole = __first;
     let mut child_i = __first;
     let mut child: isize = 0;
@@ -134,7 +143,7 @@ pub unsafe fn __floyd_sift_down_7922(__first: *mut string, __comp: *mut __less, 
         // swap __hole with its largest child
         string::__Cr_op_assign_string_ref_7549b(
             hole,
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(child_i),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(child_i),
         );
         hole = child_i;
         // if __hole is now a leaf, we're done
@@ -147,7 +156,7 @@ pub unsafe fn __floyd_sift_down_7922(__first: *mut string, __comp: *mut __less, 
 #[inline]
 pub unsafe fn __floyd_sift_down_5f21(
     __first: *mut ObjectSlotKind,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
     __len: isize,
 ) -> *mut ObjectSlotKind {
     let mut hole = __first;
@@ -156,13 +165,13 @@ pub unsafe fn __floyd_sift_down_5f21(
     loop {
         child_i = child_i.offset(child.wrapping_add(1));
         child = 2isize.wrapping_mul(child).wrapping_add(1);
-        if child.wrapping_add(1) < __len && (*__comp).call_ObjectSlotKind_ObjectSlotKind(*child_i, *child_i.add(1)) {
+        if child.wrapping_add(1) < __len && (*__comp).__Cr_call_T_T_const_42_177b5(*child_i, *child_i.add(1)) {
             // right-child exists and is greater than left-child
             child_i = child_i.add(1);
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        *hole = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_ref_0(child_i);
+        *hole = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(child_i);
         hole = child_i;
         // if __hole is now a leaf, we're done
         if child > __len.wrapping_sub(2) / 2 {

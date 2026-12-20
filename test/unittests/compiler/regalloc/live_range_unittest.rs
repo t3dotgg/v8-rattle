@@ -4,41 +4,37 @@
 //
 // From test/unittests/compiler/regalloc/live-range-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__utility::pair::pair_i32_i32;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_3a57_83a57, __Cr_unique_ptr_64d9_c64d9, __Cr_unique_ptr_81e2_b81e2, __Cr_unique_ptr_da76_3da76,
+    make_unique_T_712, unique_ptr_06fa, unique_ptr_25d2, unique_ptr_2853, unique_ptr_4d9b, unique_ptr_56ae,
+    unique_ptr_634c, unique_ptr_93af, unique_ptr_DeathTest, unique_ptr_a476, unique_ptr_a7e8, unique_ptr_a863,
+    unique_ptr_a8ee, unique_ptr_bfa5, unique_ptr_c0fa, unique_ptr_c26a, unique_ptr_c963, unique_ptr_e469,
+    unique_ptr_ef2e, unique_ptr_f0df, unique_ptr_f556, unique_ptr_f597,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{__Cr___tree_node_51565, __Cr_op_ne_T_T_76893, __tree_const_iterator_i32_50d3};
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::vector_pair_i32_i32;
+use crate::lib::set::set_i32;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::codegen::machine_type::machine_representation;
+use crate::src::compiler::backend::instruction::InstructionOperand;
 use crate::src::compiler::backend::register_allocator::{
-    LifetimePosition, LiveRange, TopLevelLiveRange, UseInterval, UseIntervalVector, UsePosition, use_position_hint_type,
+    DoubleEndedSplitVector, LifetimePosition, LiveRange, TopLevelLiveRange, UseInterval, UsePosition,
+    use_position_hint_type,
 };
 use crate::src::copies::base::logging::CmpEQImpl_usize_i32;
-use crate::src::copies::lib::__tree::{__tree_const_iterator_i32_50d3, op_ne___tree_const_iterator_i32_50d3_ref};
-use crate::src::copies::lib::__vector::vector::vector_pair_i32_i32;
-use crate::src::copies::lib::set::set_i32;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_2b48_712_a2b48, __Cr_make_unique_621a_712_8621a, __Cr_make_unique_6b31_712_e6b31,
-    __Cr_make_unique_a575_712_5a575, __Cr_unique_ptr_3a57_83a57, __Cr_unique_ptr_64d9_c64d9,
-    __Cr_unique_ptr_81e2_b81e2, __Cr_unique_ptr_da76_3da76, make_unique_0518, make_unique_16cc, make_unique_18ed,
-    make_unique_3536, make_unique_3caa, make_unique_6edb, make_unique_9136, make_unique_9ca0, make_unique_9d20,
-    make_unique_a6b0, make_unique_ae95, make_unique_b597, make_unique_c377, make_unique_ce05, make_unique_d400,
-    make_unique_e017, make_unique_e5d4, make_unique_f1b0, make_unique_fa9d, make_unique_fddc, unique_ptr_06fa,
-    unique_ptr_25d2, unique_ptr_2853, unique_ptr_4d9b, unique_ptr_56ae, unique_ptr_634c, unique_ptr_93af,
-    unique_ptr_DeathTest, unique_ptr_a476, unique_ptr_a7e8, unique_ptr_a863, unique_ptr_a8ee, unique_ptr_bfa5,
-    unique_ptr_c0fa, unique_ptr_c26a, unique_ptr_c963, unique_ptr_e469, unique_ptr_ef2e, unique_ptr_f0df,
-    unique_ptr_f556, unique_ptr_f597,
-};
-use crate::test_::unittests::copies::src::compiler::backend::register_allocator::DoubleEndedSplitVector_i32;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_mutrtcvoid_LiveRange_ptr;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_DoubleEndedSplitVectorTest, GetTypeId_LiveRangeUnitTest, SuiteApiResolver_DoubleEndedSplitVectorTest,
-    SuiteApiResolver_LiveRangeUnitTest,
+    GetTypeId_DoubleEndedSplitVectorTest, GetTypeId_LiveRangeUnitTest,
 };
-use crate::test_::unittests::test_utils::TestWithZone;
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -50,7 +46,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     AlwaysTrue, GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo,
@@ -79,8 +75,8 @@ impl rt::Destroy for TestRangeBuilder {
 impl TestRangeBuilder {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        set_i32::dtor(&raw mut (*this).uses_);
-        vector_pair_i32_i32::dtor(&raw mut (*this).pairs_);
+        set_i32::__Cr_dtor_92975(&raw mut (*this).uses_);
+        vector_pair_i32_i32::__Cr_dtor_6810b(&raw mut (*this).pairs_);
     }
 
     #[inline]
@@ -93,9 +89,9 @@ impl TestRangeBuilder {
 
     #[inline]
     pub unsafe fn Add(this: *mut Self, start: i32, end: i32) -> *mut Self {
-        vector_pair_i32_i32::push_back(
+        vector_pair_i32_i32::__Cr_push_back_T_780bf(
             &raw mut (*this).pairs_,
-            &mut pair_i32_i32::__Cr_new_i32_ref_i32_ref_0_i32_ref_i32_ref_155_9faf6(start, end),
+            pair::<i32, i32>::__Cr_new_T_T_155_a811d(start, end),
         );
         this
     }
@@ -113,15 +109,11 @@ impl TestRangeBuilder {
 
     #[inline]
     pub unsafe fn Build(this: *mut Self) -> *mut TopLevelLiveRange {
-        let range = Zone::New_c4d4(
-            (*this).zone_,
-            &raw mut (*this).id_,
-            &mut machine_representation::kTagged,
-            &raw mut (*this).zone_,
-        );
+        let range =
+            Zone::New_TopLevelLiveRange((*this).zone_, (*this).id_, machine_representation::kTagged, (*this).zone_);
         // Traverse the provided interval specifications backwards, because that is
         // what LiveRange expects.
-        let mut i: i32 = (vector_pair_i32_i32::size(&raw const (*this).pairs_) as i32).wrapping_sub(1);
+        let mut i = (vector_pair_i32_i32::size(&raw const (*this).pairs_) as i32).wrapping_sub(1);
         while i >= 0 {
             let pair = *vector_pair_i32_i32::op_index(&raw mut (*this).pairs_, i as usize);
             let start = LifetimePosition::FromInt(pair.first);
@@ -130,21 +122,21 @@ impl TestRangeBuilder {
             TopLevelLiveRange::AddUseInterval(range, start, end, (*this).zone_);
             i = i.wrapping_sub(1);
         }
-        let mut begin_1 = set_i32::begin(&raw mut (*this).uses_);
-        let end_1 = set_i32::end(&raw mut (*this).uses_);
-        while op_ne___tree_const_iterator_i32_50d3_ref(begin_1, end_1) {
-            let pos = *__tree_const_iterator_i32_50d3::op_deref(&raw const begin_1);
-            let use_position = Zone::New_UsePosition_759b(
+        let mut begin_1 = set_i32::__Cr_begin_23251::<__Cr___tree_node_51565<i32, i32>>(&raw mut (*this).uses_);
+        let end_1 = set_i32::__Cr_end_f4c17::<__Cr___tree_node_51565<i32, i32>>(&raw mut (*this).uses_);
+        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32, i32>>(begin_1, end_1) {
+            let pos = *__tree_const_iterator_i32_50d3::__Cr_op_deref_const_d92db(&raw const begin_1);
+            let use_position = Zone::New_UsePosition(
                 (*this).zone_,
-                &mut LifetimePosition::FromInt(pos),
-                &mut std::ptr::null_mut::<rt::c_void>(),
-                &mut std::ptr::null_mut::<rt::c_void>(),
-                &mut use_position_hint_type::kNone,
+                LifetimePosition::FromInt(pos),
+                std::ptr::null_mut::<InstructionOperand>(),
+                std::ptr::null_mut::<rt::c_void>(),
+                use_position_hint_type::kNone,
             );
             TopLevelLiveRange::AddUsePosition(range, use_position, (*this).zone_);
             __tree_const_iterator_i32_50d3::op_inc(&raw mut begin_1);
         }
-        vector_pair_i32_i32::clear(&raw mut (*this).pairs_);
+        vector_pair_i32_i32::__Cr_clear_b473f(&raw mut (*this).pairs_);
         range
     }
 }
@@ -152,7 +144,7 @@ impl TestRangeBuilder {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiveRangeUnitTest {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -186,17 +178,29 @@ pub static LiveRangeUnitTest_VTABLE: rt::Const<(rt::VTable<LiveRangeUnitTest_vta
 impl LiveRangeUnitTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const LiveRangeUnitTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 
     // Split helper, to avoid int->LifetimePosition conversion nuisance.
     #[inline]
     pub unsafe fn Split(this: *mut Self, range: *mut LiveRange, pos: i32) -> *mut LiveRange {
-        LiveRange::SplitAt(range, LifetimePosition::FromInt(pos), TestWithZone::zone(this as *mut TestWithZone))
+        LiveRange::SplitAt(
+            range,
+            LifetimePosition::FromInt(pos),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        )
     }
 
     // Ranges first and second match structurally.
@@ -207,10 +211,10 @@ impl LiveRangeUnitTest {
         {
             return false;
         }
-        let mut i1 = UseIntervalVector::begin_const(LiveRange::intervals(first));
-        let mut i2 = UseIntervalVector::begin_const(LiveRange::intervals(second));
-        while i1 != UseIntervalVector::end_const(LiveRange::intervals(first))
-            && i2 != UseIntervalVector::end_const(LiveRange::intervals(second))
+        let mut i1 = DoubleEndedSplitVector::<UseInterval>::begin_const(LiveRange::intervals(first));
+        let mut i2 = DoubleEndedSplitVector::<UseInterval>::begin_const(LiveRange::intervals(second));
+        while i1 != DoubleEndedSplitVector::<UseInterval>::end_const(LiveRange::intervals(first))
+            && i2 != DoubleEndedSplitVector::<UseInterval>::end_const(LiveRange::intervals(second))
         {
             if UseInterval::op_ne(i1, i2) {
                 return false;
@@ -218,8 +222,8 @@ impl LiveRangeUnitTest {
             i1 = i1.add(1);
             i2 = i2.add(1);
         }
-        if i1 != UseIntervalVector::end_const(LiveRange::intervals(first))
-            || i2 != UseIntervalVector::end_const(LiveRange::intervals(second))
+        if i1 != DoubleEndedSplitVector::<UseInterval>::end_const(LiveRange::intervals(first))
+            || i2 != DoubleEndedSplitVector::<UseInterval>::end_const(LiveRange::intervals(second))
         {
             return false;
         }
@@ -288,17 +292,23 @@ impl LiveRangeUnitTest_InvalidConstruction_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Build a range manually, because the builder guards against empty cases.
-        let range = Zone::New_22b6(
-            TestWithZone::zone(this as *mut TestWithZone),
-            &mut 1,
-            &mut machine_representation::kTagged,
-            &mut TestWithZone::zone(this as *mut TestWithZone),
+        let range = Zone::New_TopLevelLiveRange(
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            1,
+            machine_representation::kTagged,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         TopLevelLiveRange::AddUseInterval(
             range,
             LifetimePosition::FromInt(0),
             LifetimePosition::FromInt(0),
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
     }
 }
@@ -311,7 +321,7 @@ pub unsafe fn start_LiveRangeUnitTest_InvalidConstruction_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a8ee);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidConstruction".as_ptr(),
@@ -324,7 +334,7 @@ pub unsafe fn start_LiveRangeUnitTest_InvalidConstruction_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -333,16 +343,18 @@ pub unsafe fn start_LiveRangeUnitTest_InvalidConstruction_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 120,
             ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 120,
             ),
             unique_ptr_a8ee::release({
-                *t_4.p() = __Cr_make_unique_6b31_712_e6b31();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiveRangeUnitTest_InvalidConstruction_Test>>(
+                    TestFactoryImpl::<LiveRangeUnitTest_InvalidConstruction_Test>::internal_new_f3ff1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -401,7 +413,12 @@ impl LiveRangeUnitTest_SplitInvalidStart_Test {
         let mut jump: i32 = 0;
         let range: *mut TopLevelLiveRange = {
             rt::temp!(t_1, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_1.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_1.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build_i32(t_1.live(), 0, 1)
         };
         loop {
@@ -424,7 +441,7 @@ impl LiveRangeUnitTest_SplitInvalidStart_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -471,47 +488,50 @@ impl LiveRangeUnitTest_SplitInvalidStart_Test {
 pub static LiveRangeUnitTest_SplitInvalidStart_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_LiveRangeUnitTest_SplitInvalidStart_Test_test_info_() {
-    *LiveRangeUnitTest_SplitInvalidStart_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a476);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SplitInvalidStart".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *LiveRangeUnitTest_SplitInvalidStart_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_a476);
+            string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SplitInvalidStart".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        130,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_LiveRangeUnitTest(),
+                SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                     130,
-                );
-                t_2.live()
-            },
-            GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                130,
-            ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                130,
-            ),
-            unique_ptr_a476::release({
-                *t_4.p() = make_unique_d400();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
+                    130,
+                ),
+                unique_ptr_a476::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiveRangeUnitTest_SplitInvalidStart_Test>>(
+                        TestFactoryImpl::<LiveRangeUnitTest_SplitInvalidStart_Test>::internal_new_d1686(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl LiveRangeUnitTest_SplitInvalidStart_Test {
@@ -567,7 +587,12 @@ impl LiveRangeUnitTest_DISABLED_InvalidSplitEnd_Test {
         let mut jump: i32 = 0;
         let range: *mut TopLevelLiveRange = {
             rt::temp!(t_1, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_1.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_1.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build_i32(t_1.live(), 0, 1)
         };
         loop {
@@ -590,7 +615,7 @@ impl LiveRangeUnitTest_DISABLED_InvalidSplitEnd_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -642,7 +667,7 @@ pub unsafe fn start_LiveRangeUnitTest_DISABLED_InvalidSplitEnd_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_06fa);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DISABLED_InvalidSplitEnd".as_ptr(),
@@ -655,7 +680,7 @@ pub unsafe fn start_LiveRangeUnitTest_DISABLED_InvalidSplitEnd_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -664,16 +689,18 @@ pub unsafe fn start_LiveRangeUnitTest_DISABLED_InvalidSplitEnd_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 135,
             ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 135,
             ),
             unique_ptr_06fa::release({
-                *t_4.p() = make_unique_e017();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiveRangeUnitTest_DISABLED_InvalidSplitEnd_Test>>(
+                    TestFactoryImpl::<LiveRangeUnitTest_DISABLED_InvalidSplitEnd_Test>::internal_new_3e1a1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -733,7 +760,12 @@ impl LiveRangeUnitTest_DISABLED_SplitInvalidPreStart_Test {
         let mut jump: i32 = 0;
         let range: *mut TopLevelLiveRange = {
             rt::temp!(t_1, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_1.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_1.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build_i32(t_1.live(), 1, 2)
         };
         loop {
@@ -756,7 +788,7 @@ impl LiveRangeUnitTest_DISABLED_SplitInvalidPreStart_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -809,7 +841,7 @@ pub unsafe fn start_LiveRangeUnitTest_DISABLED_SplitInvalidPreStart_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c963);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DISABLED_SplitInvalidPreStart".as_ptr(),
@@ -822,7 +854,7 @@ pub unsafe fn start_LiveRangeUnitTest_DISABLED_SplitInvalidPreStart_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -831,16 +863,18 @@ pub unsafe fn start_LiveRangeUnitTest_DISABLED_SplitInvalidPreStart_Test_test_in
                 t_2.live()
             },
             GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 140,
             ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 140,
             ),
             unique_ptr_c963::release({
-                *t_4.p() = __Cr_make_unique_621a_712_8621a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiveRangeUnitTest_DISABLED_SplitInvalidPreStart_Test>>(
+                    TestFactoryImpl::<LiveRangeUnitTest_DISABLED_SplitInvalidPreStart_Test>::internal_new_3eb97(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -900,7 +934,12 @@ impl LiveRangeUnitTest_DISABLED_SplitInvalidPostEnd_Test {
         let mut jump: i32 = 0;
         let range: *mut TopLevelLiveRange = {
             rt::temp!(t_1, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_1.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_1.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build_i32(t_1.live(), 0, 1)
         };
         loop {
@@ -923,7 +962,7 @@ impl LiveRangeUnitTest_DISABLED_SplitInvalidPostEnd_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -975,7 +1014,7 @@ pub unsafe fn start_LiveRangeUnitTest_DISABLED_SplitInvalidPostEnd_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c26a);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DISABLED_SplitInvalidPostEnd".as_ptr(),
@@ -988,7 +1027,7 @@ pub unsafe fn start_LiveRangeUnitTest_DISABLED_SplitInvalidPostEnd_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -997,16 +1036,16 @@ pub unsafe fn start_LiveRangeUnitTest_DISABLED_SplitInvalidPostEnd_Test_test_inf
                 t_2.live()
             },
             GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 145,
             ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 145,
             ),
             unique_ptr_c26a::release({
-                *t_4.p() = make_unique_9136();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiveRangeUnitTest_DISABLED_SplitInvalidPostEnd_Test>>(TestFactoryImpl::<LiveRangeUnitTest_DISABLED_SplitInvalidPostEnd_Test>::internal_new_0ce99521dfbddc57());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1066,13 +1105,18 @@ impl LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range: *mut TopLevelLiveRange = {
             rt::temp!(t_1, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_1.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_1.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build_i32(t_1.live(), 0, 2)
         };
         let child = LiveRangeUnitTest::Split(this as *mut LiveRangeUnitTest, range as *mut LiveRange, 1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_LiveRange_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<LiveRange>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -1099,7 +1143,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_LiveRange_ptr_LiveRange_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<LiveRange>(
                 &raw mut gtest_ar,
                 c"child".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -1126,12 +1170,22 @@ impl LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test {
         }
         let expected_top: *mut LiveRange = {
             rt::temp!(t_8, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_8.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_8.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build_i32(t_8.live(), 0, 1) as *mut LiveRange
         };
         let expected_bottom: *mut LiveRange = {
             rt::temp!(t_9, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_9.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_9.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build_i32(t_9.live(), 1, 2) as *mut LiveRange
         };
         {
@@ -1154,9 +1208,10 @@ impl LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         159,
                         string::to_string_view({
@@ -1194,9 +1249,10 @@ impl LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         160,
                         string::to_string_view({
@@ -1226,7 +1282,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ef2e);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitSingleIntervalNoUsePositions".as_ptr(),
@@ -1239,7 +1295,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1248,16 +1304,18 @@ pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test_tes
                 t_2.live()
             },
             GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 150,
             ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 150,
             ),
             unique_ptr_ef2e::release({
-                *t_4.p() = make_unique_ae95();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test>>(
+                    TestFactoryImpl::<LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test>::internal_new_f5a53(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1318,13 +1376,18 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range: *mut TopLevelLiveRange = {
             rt::temp!(t_1, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_1.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_1.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::Add(TestRangeBuilder::Add(t_1.live(), 0, 2), 4, 6))
         };
         let child = LiveRangeUnitTest::Split(this as *mut LiveRangeUnitTest, range as *mut LiveRange, 3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_LiveRange_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<LiveRange>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -1351,7 +1414,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_LiveRange_ptr_LiveRange_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<LiveRange>(
                 &raw mut gtest_ar,
                 c"child".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -1378,12 +1441,22 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Test {
         }
         let expected_top: *mut LiveRange = {
             rt::temp!(t_8, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_8.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_8.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build_i32(t_8.live(), 0, 2) as *mut LiveRange
         };
         let expected_bottom: *mut LiveRange = {
             rt::temp!(t_9, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_9.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_9.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build_i32(t_9.live(), 4, 6) as *mut LiveRange
         };
         {
@@ -1406,9 +1479,10 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         173,
                         string::to_string_view({
@@ -1446,9 +1520,10 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         174,
                         string::to_string_view({
@@ -1478,7 +1553,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_634c);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitManyIntervalNoUsePositionsBetween".as_ptr(),
@@ -1491,7 +1566,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1500,16 +1575,20 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Tes
                 t_2.live()
             },
             GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 163,
             ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 163,
             ),
             unique_ptr_634c::release({
-                *t_4.p() = make_unique_9ca0();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Test>,
+                >(TestFactoryImpl::<
+                    LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Test,
+                >::internal_new_4ccfd());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1569,13 +1648,18 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range: *mut TopLevelLiveRange = {
             rt::temp!(t_1, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_1.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_1.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::Add(TestRangeBuilder::Add(t_1.live(), 0, 2), 4, 6))
         };
         let child = LiveRangeUnitTest::Split(this as *mut LiveRangeUnitTest, range as *mut LiveRange, 1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_LiveRange_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<LiveRange>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -1602,7 +1686,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_LiveRange_ptr_LiveRange_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<LiveRange>(
                 &raw mut gtest_ar,
                 c"child".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -1629,12 +1713,22 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test {
         }
         let expected_top: *mut LiveRange = {
             rt::temp!(t_8, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_8.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_8.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build_i32(t_8.live(), 0, 1) as *mut LiveRange
         };
         let expected_bottom: *mut LiveRange = {
             rt::temp!(t_9, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_9.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_9.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::Add(TestRangeBuilder::Add(t_9.live(), 1, 2), 4, 6))
                 as *mut LiveRange
         };
@@ -1658,9 +1752,10 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         188,
                         string::to_string_view({
@@ -1698,9 +1793,10 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         189,
                         string::to_string_view({
@@ -1730,7 +1826,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25d2);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitManyIntervalNoUsePositionsFront".as_ptr(),
@@ -1743,7 +1839,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1752,16 +1848,20 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test_
                 t_2.live()
             },
             GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 177,
             ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 177,
             ),
             unique_ptr_25d2::release({
-                *t_4.p() = make_unique_18ed();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test>,
+                >(TestFactoryImpl::<
+                    LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test,
+                >::internal_new_9cedd());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1821,13 +1921,18 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range: *mut TopLevelLiveRange = {
             rt::temp!(t_1, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_1.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_1.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::Add(TestRangeBuilder::Add(t_1.live(), 0, 2), 4, 6))
         };
         let child = LiveRangeUnitTest::Split(this as *mut LiveRangeUnitTest, range as *mut LiveRange, 5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_LiveRange_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<LiveRange>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -1854,7 +1959,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_LiveRange_ptr_LiveRange_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<LiveRange>(
                 &raw mut gtest_ar,
                 c"child".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -1881,13 +1986,23 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test {
         }
         let expected_top: *mut LiveRange = {
             rt::temp!(t_8, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_8.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_8.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::Add(TestRangeBuilder::Add(t_8.live(), 0, 2), 4, 5))
                 as *mut LiveRange
         };
         let expected_bottom: *mut LiveRange = {
             rt::temp!(t_9, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_9.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_9.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build_i32(t_9.live(), 5, 6) as *mut LiveRange
         };
         {
@@ -1910,9 +2025,10 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         203,
                         string::to_string_view({
@@ -1950,9 +2066,10 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         204,
                         string::to_string_view({
@@ -1982,7 +2099,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3a57_83a57);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitManyIntervalNoUsePositionsAfter".as_ptr(),
@@ -1995,7 +2112,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2004,16 +2121,20 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test_
                 t_2.live()
             },
             GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 192,
             ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 192,
             ),
             __Cr_unique_ptr_3a57_83a57::release({
-                *t_4.p() = make_unique_9d20();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test>,
+                >(TestFactoryImpl::<
+                    LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test,
+                >::internal_new_cfe37());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2073,7 +2194,12 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range: *mut TopLevelLiveRange = {
             rt::temp!(t_1, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_1.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_1.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(
                 TestRangeBuilder::AddUse(TestRangeBuilder::Add(t_1.live(), 0, 3), 0),
                 2,
@@ -2082,7 +2208,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test {
         let child = LiveRangeUnitTest::Split(this as *mut LiveRangeUnitTest, range as *mut LiveRange, 1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_LiveRange_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<LiveRange>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -2109,7 +2235,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_LiveRange_ptr_LiveRange_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<LiveRange>(
                 &raw mut gtest_ar,
                 c"child".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -2136,13 +2262,23 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test {
         }
         let expected_top: *mut LiveRange = {
             rt::temp!(t_8, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_8.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_8.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(TestRangeBuilder::Add(t_8.live(), 0, 1), 0))
                 as *mut LiveRange
         };
         let expected_bottom: *mut LiveRange = {
             rt::temp!(t_9, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_9.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_9.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(TestRangeBuilder::Add(t_9.live(), 1, 3), 2))
                 as *mut LiveRange
         };
@@ -2166,9 +2302,10 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         220,
                         string::to_string_view({
@@ -2206,9 +2343,10 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         221,
                         string::to_string_view({
@@ -2238,7 +2376,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c0fa);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitSingleIntervalUsePositions".as_ptr(),
@@ -2251,7 +2389,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2260,16 +2398,18 @@ pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test_test_
                 t_2.live()
             },
             GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 207,
             ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 207,
             ),
             unique_ptr_c0fa::release({
-                *t_4.p() = make_unique_c377();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test>>(
+                    TestFactoryImpl::<LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test>::internal_new_0e650(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2329,7 +2469,12 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range: *mut TopLevelLiveRange = {
             rt::temp!(t_1, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_1.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_1.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(
                 TestRangeBuilder::AddUse(TestRangeBuilder::Add(t_1.live(), 0, 3), 0),
                 2,
@@ -2338,7 +2483,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test {
         let child = LiveRangeUnitTest::Split(this as *mut LiveRangeUnitTest, range as *mut LiveRange, 2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_LiveRange_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<LiveRange>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -2365,7 +2510,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_LiveRange_ptr_LiveRange_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<LiveRange>(
                 &raw mut gtest_ar,
                 c"child".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -2392,7 +2537,12 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test {
         }
         let expected_top: *mut LiveRange = {
             rt::temp!(t_8, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_8.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_8.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(
                 TestRangeBuilder::AddUse(TestRangeBuilder::Add(t_8.live(), 0, 2), 0),
                 2,
@@ -2400,7 +2550,12 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test {
         };
         let expected_bottom: *mut LiveRange = {
             rt::temp!(t_9, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_9.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_9.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build_i32(t_9.live(), 2, 3) as *mut LiveRange
         };
         {
@@ -2423,9 +2578,10 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         236,
                         string::to_string_view({
@@ -2463,9 +2619,10 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         237,
                         string::to_string_view({
@@ -2495,7 +2652,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_81e2_b81e2);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitSingleIntervalUsePositionsAtPos".as_ptr(),
@@ -2508,7 +2665,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2517,16 +2674,20 @@ pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test_
                 t_2.live()
             },
             GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 224,
             ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 224,
             ),
             __Cr_unique_ptr_81e2_b81e2::release({
-                *t_4.p() = make_unique_f1b0();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test>,
+                >(TestFactoryImpl::<
+                    LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test,
+                >::internal_new_625ca());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2586,7 +2747,12 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range: *mut TopLevelLiveRange = {
             rt::temp!(t_1, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_1.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_1.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(
                 TestRangeBuilder::AddUse(TestRangeBuilder::Add(TestRangeBuilder::Add(t_1.live(), 0, 2), 4, 6), 1),
                 5,
@@ -2595,7 +2761,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test {
         let child = LiveRangeUnitTest::Split(this as *mut LiveRangeUnitTest, range as *mut LiveRange, 3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_LiveRange_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<LiveRange>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -2622,7 +2788,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_LiveRange_ptr_LiveRange_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<LiveRange>(
                 &raw mut gtest_ar,
                 c"child".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -2649,13 +2815,23 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test {
         }
         let expected_top: *mut LiveRange = {
             rt::temp!(t_8, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_8.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_8.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(TestRangeBuilder::Add(t_8.live(), 0, 2), 1))
                 as *mut LiveRange
         };
         let expected_bottom: *mut LiveRange = {
             rt::temp!(t_9, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_9.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_9.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(TestRangeBuilder::Add(t_9.live(), 4, 6), 5))
                 as *mut LiveRange
         };
@@ -2679,9 +2855,10 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         252,
                         string::to_string_view({
@@ -2719,9 +2896,10 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         253,
                         string::to_string_view({
@@ -2751,7 +2929,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a863);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitManyIntervalUsePositionsBetween".as_ptr(),
@@ -2764,7 +2942,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2773,16 +2951,20 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test_
                 t_2.live()
             },
             GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 240,
             ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 240,
             ),
             unique_ptr_a863::release({
-                *t_4.p() = __Cr_make_unique_2b48_712_a2b48();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test>,
+                >(TestFactoryImpl::<
+                    LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test,
+                >::internal_new_d657b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2843,7 +3025,12 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range: *mut TopLevelLiveRange = {
             rt::temp!(t_1, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_1.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_1.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(
                 TestRangeBuilder::AddUse(TestRangeBuilder::Add(TestRangeBuilder::Add(t_1.live(), 0, 2), 4, 6), 1),
                 4,
@@ -2852,7 +3039,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test {
         let child = LiveRangeUnitTest::Split(this as *mut LiveRangeUnitTest, range as *mut LiveRange, 4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_LiveRange_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<LiveRange>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -2879,7 +3066,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_LiveRange_ptr_LiveRange_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<LiveRange>(
                 &raw mut gtest_ar,
                 c"child".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -2906,13 +3093,23 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test {
         }
         let expected_top: *mut LiveRange = {
             rt::temp!(t_8, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_8.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_8.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(TestRangeBuilder::Add(t_8.live(), 0, 2), 1))
                 as *mut LiveRange
         };
         let expected_bottom: *mut LiveRange = {
             rt::temp!(t_9, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_9.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_9.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(TestRangeBuilder::Add(t_9.live(), 4, 6), 4))
                 as *mut LiveRange
         };
@@ -2936,9 +3133,10 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         268,
                         string::to_string_view({
@@ -2976,9 +3174,10 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         269,
                         string::to_string_view({
@@ -3008,7 +3207,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_93af);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitManyIntervalUsePositionsAtInterval".as_ptr(),
@@ -3021,7 +3220,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3030,16 +3229,20 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Te
                 t_2.live()
             },
             GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 256,
             ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 256,
             ),
             unique_ptr_93af::release({
-                *t_4.p() = make_unique_fa9d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test>,
+                >(TestFactoryImpl::<
+                    LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test,
+                >::internal_new_5a95c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3099,7 +3302,12 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range: *mut TopLevelLiveRange = {
             rt::temp!(t_1, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_1.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_1.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(
                 TestRangeBuilder::AddUse(TestRangeBuilder::Add(TestRangeBuilder::Add(t_1.live(), 0, 2), 4, 6), 1),
                 5,
@@ -3108,7 +3316,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test {
         let child = LiveRangeUnitTest::Split(this as *mut LiveRangeUnitTest, range as *mut LiveRange, 1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_LiveRange_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<LiveRange>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -3135,7 +3343,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_LiveRange_ptr_LiveRange_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<LiveRange>(
                 &raw mut gtest_ar,
                 c"child".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -3162,13 +3370,23 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test {
         }
         let expected_top: *mut LiveRange = {
             rt::temp!(t_8, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_8.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_8.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(TestRangeBuilder::Add(t_8.live(), 0, 1), 1))
                 as *mut LiveRange
         };
         let expected_bottom: *mut LiveRange = {
             rt::temp!(t_9, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_9.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_9.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(
                 TestRangeBuilder::Add(TestRangeBuilder::Add(t_9.live(), 1, 2), 4, 6),
                 5,
@@ -3194,9 +3412,10 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         284,
                         string::to_string_view({
@@ -3234,9 +3453,10 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         285,
                         string::to_string_view({
@@ -3266,7 +3486,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f556);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitManyIntervalUsePositionsFront".as_ptr(),
@@ -3279,7 +3499,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3288,16 +3508,20 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test_te
                 t_2.live()
             },
             GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 272,
             ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 272,
             ),
             unique_ptr_f556::release({
-                *t_4.p() = make_unique_a6b0();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test>,
+                >(TestFactoryImpl::<
+                    LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test,
+                >::internal_new_ae2c1());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3357,7 +3581,12 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range: *mut TopLevelLiveRange = {
             rt::temp!(t_1, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_1.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_1.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(
                 TestRangeBuilder::AddUse(TestRangeBuilder::Add(TestRangeBuilder::Add(t_1.live(), 0, 2), 4, 6), 1),
                 5,
@@ -3366,7 +3595,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test {
         let child = LiveRangeUnitTest::Split(this as *mut LiveRangeUnitTest, range as *mut LiveRange, 5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_LiveRange_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<LiveRange>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -3393,7 +3622,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_LiveRange_ptr_LiveRange_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<LiveRange>(
                 &raw mut gtest_ar,
                 c"child".as_ptr(),
                 c"range->next()".as_ptr(),
@@ -3420,7 +3649,12 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test {
         }
         let expected_top: *mut LiveRange = {
             rt::temp!(t_8, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_8.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_8.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build(TestRangeBuilder::AddUse(
                 TestRangeBuilder::AddUse(TestRangeBuilder::Add(TestRangeBuilder::Add(t_8.live(), 0, 2), 4, 5), 1),
                 5,
@@ -3428,7 +3662,12 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test {
         };
         let expected_bottom: *mut LiveRange = {
             rt::temp!(t_9, TestRangeBuilder);
-            TestRangeBuilder::ctor(t_9.p(), TestWithZone::zone(this as *mut TestWithZone));
+            TestRangeBuilder::ctor(
+                t_9.p(),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+            );
             TestRangeBuilder::Build_i32(t_9.live(), 5, 6) as *mut LiveRange
         };
         {
@@ -3451,9 +3690,10 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         299,
                         string::to_string_view({
@@ -3491,9 +3731,10 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         300,
                         string::to_string_view({
@@ -3523,7 +3764,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_64d9_c64d9);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitManyIntervalUsePositionsAfter".as_ptr(),
@@ -3536,7 +3777,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3545,16 +3786,20 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test_te
                 t_2.live()
             },
             GetTypeId_LiveRangeUnitTest(),
-            SuiteApiResolver_LiveRangeUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 288,
             ),
-            SuiteApiResolver_LiveRangeUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LiveRangeUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 288,
             ),
             __Cr_unique_ptr_64d9_c64d9::release({
-                *t_4.p() = make_unique_3536();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test>,
+                >(TestFactoryImpl::<
+                    LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test,
+                >::internal_new_b33b3());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3569,7 +3814,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DoubleEndedSplitVectorTest {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -3603,12 +3848,18 @@ pub static DoubleEndedSplitVectorTest_VTABLE: rt::Const<(rt::VTable<DoubleEndedS
 impl DoubleEndedSplitVectorTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const DoubleEndedSplitVectorTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -3655,16 +3906,28 @@ impl DoubleEndedSplitVectorTest_PushFront_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vec = DoubleEndedSplitVector_i32::new();
-        DoubleEndedSplitVector_i32::push_front(&raw mut vec, TestWithZone::zone(this as *mut TestWithZone), &0);
-        DoubleEndedSplitVector_i32::push_front(&raw mut vec, TestWithZone::zone(this as *mut TestWithZone), &1);
+        let mut vec = DoubleEndedSplitVector::<i32>::new();
+        DoubleEndedSplitVector::<i32>::push_front(
+            &raw mut vec,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            &0,
+        );
+        DoubleEndedSplitVector::<i32>::push_front(
+            &raw mut vec,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            &1,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"vec.front()".as_ptr(),
                 c"1".as_ptr(),
-                DoubleEndedSplitVector_i32::front(&raw mut vec),
+                DoubleEndedSplitVector::<i32>::front(&raw mut vec),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3691,7 +3954,7 @@ impl DoubleEndedSplitVectorTest_PushFront_Test {
                 &raw mut gtest_ar,
                 c"vec.back()".as_ptr(),
                 c"0".as_ptr(),
-                DoubleEndedSplitVector_i32::back(&raw mut vec),
+                DoubleEndedSplitVector::<i32>::back(&raw mut vec),
                 &0,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -3713,23 +3976,35 @@ impl DoubleEndedSplitVectorTest_PushFront_Test {
             }
         }
         // Subsequent `push_front` should grow the backing allocation super-linearly.
-        DoubleEndedSplitVector_i32::push_front(&raw mut vec, TestWithZone::zone(this as *mut TestWithZone), &2);
-        let _cmp = CmpEQImpl_usize_i32(DoubleEndedSplitVector_i32::capacity(&raw const vec), 4);
+        DoubleEndedSplitVector::<i32>::push_front(
+            &raw mut vec,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            &2,
+        );
+        let _cmp = CmpEQImpl_usize_i32(DoubleEndedSplitVector::<i32>::capacity(&raw const vec), 4);
         rt::check!(_cmp, V8_Fatal, c"vec.capacity() == 4");
         // As long as there is remaining capacity, `push_front` should not copy or
         // reallocate.
-        let address_of_0 = DoubleEndedSplitVector_i32::back(&raw mut vec);
-        let _cmp = CmpEQImpl_i32_i32(*address_of_0, 0);
+        let address_of_0 = DoubleEndedSplitVector::<i32>::back(&raw mut vec);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(*address_of_0, 0);
         rt::check!(_cmp, V8_Fatal, c"*address_of_0 == 0");
-        DoubleEndedSplitVector_i32::push_front(&raw mut vec, TestWithZone::zone(this as *mut TestWithZone), &3);
+        DoubleEndedSplitVector::<i32>::push_front(
+            &raw mut vec,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            &3,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_ptr_i32_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<i32>(
                 &raw mut gtest_ar,
                 c"address_of_0".as_ptr(),
                 c"&vec.back()".as_ptr(),
                 &raw const address_of_0,
-                &DoubleEndedSplitVector_i32::back(&raw mut vec),
+                &DoubleEndedSplitVector::<i32>::back(&raw mut vec),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3755,47 +4030,50 @@ impl DoubleEndedSplitVectorTest_PushFront_Test {
 pub static DoubleEndedSplitVectorTest_PushFront_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DoubleEndedSplitVectorTest_PushFront_Test_test_info_() {
-    *DoubleEndedSplitVectorTest_PushFront_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f597);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"PushFront".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *DoubleEndedSplitVectorTest_PushFront_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_f597);
+            string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"PushFront".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        305,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_DoubleEndedSplitVectorTest(),
+                SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                     305,
-                );
-                t_2.live()
-            },
-            GetTypeId_DoubleEndedSplitVectorTest(),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                305,
-            ),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                305,
-            ),
-            unique_ptr_f597::release({
-                *t_4.p() = make_unique_6edb();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
+                    305,
+                ),
+                unique_ptr_f597::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleEndedSplitVectorTest_PushFront_Test>>(
+                        TestFactoryImpl::<DoubleEndedSplitVectorTest_PushFront_Test>::internal_new_159b4(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DoubleEndedSplitVectorTest_PushFront_Test {
@@ -3847,17 +4125,29 @@ impl DoubleEndedSplitVectorTest_PopFront_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vec = DoubleEndedSplitVector_i32::new();
-        DoubleEndedSplitVector_i32::push_front(&raw mut vec, TestWithZone::zone(this as *mut TestWithZone), &0);
-        DoubleEndedSplitVector_i32::push_front(&raw mut vec, TestWithZone::zone(this as *mut TestWithZone), &1);
-        DoubleEndedSplitVector_i32::pop_front(&raw mut vec);
+        let mut vec = DoubleEndedSplitVector::<i32>::new();
+        DoubleEndedSplitVector::<i32>::push_front(
+            &raw mut vec,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            &0,
+        );
+        DoubleEndedSplitVector::<i32>::push_front(
+            &raw mut vec,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            &1,
+        );
+        DoubleEndedSplitVector::<i32>::pop_front(&raw mut vec);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
                 &raw mut gtest_ar,
                 c"vec.size()".as_ptr(),
                 c"1u".as_ptr(),
-                &DoubleEndedSplitVector_i32::size(&raw const vec),
+                &DoubleEndedSplitVector::<i32>::size(&raw const vec),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3884,7 +4174,7 @@ impl DoubleEndedSplitVectorTest_PopFront_Test {
                 &raw mut gtest_ar,
                 c"vec.front()".as_ptr(),
                 c"0".as_ptr(),
-                DoubleEndedSplitVector_i32::front(&raw mut vec),
+                DoubleEndedSplitVector::<i32>::front(&raw mut vec),
                 &0,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -3911,47 +4201,50 @@ impl DoubleEndedSplitVectorTest_PopFront_Test {
 pub static DoubleEndedSplitVectorTest_PopFront_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DoubleEndedSplitVectorTest_PopFront_Test_test_info_() {
-    *DoubleEndedSplitVectorTest_PopFront_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2853);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"PopFront".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *DoubleEndedSplitVectorTest_PopFront_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_2853);
+            string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"PopFront".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        325,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_DoubleEndedSplitVectorTest(),
+                SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                     325,
-                );
-                t_2.live()
-            },
-            GetTypeId_DoubleEndedSplitVectorTest(),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                325,
-            ),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                325,
-            ),
-            unique_ptr_2853::release({
-                *t_4.p() = make_unique_e5d4();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
+                    325,
+                ),
+                unique_ptr_2853::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleEndedSplitVectorTest_PopFront_Test>>(
+                        TestFactoryImpl::<DoubleEndedSplitVectorTest_PopFront_Test>::internal_new_6d296(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DoubleEndedSplitVectorTest_PopFront_Test {
@@ -4003,38 +4296,50 @@ impl DoubleEndedSplitVectorTest_Insert_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vec = DoubleEndedSplitVector_i32::new();
+        let mut vec = DoubleEndedSplitVector::<i32>::new();
         // Inserts with `direction = kFrontOrBack` should not reallocate when
         // there is space at either the front or back.
-        DoubleEndedSplitVector_i32::insert_1(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &0,
         );
-        DoubleEndedSplitVector_i32::insert_1(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &1,
         );
-        DoubleEndedSplitVector_i32::insert_1(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &2,
         );
-        let _cmp = CmpEQImpl_usize_i32(DoubleEndedSplitVector_i32::capacity(&raw const vec), 4);
+        let _cmp = CmpEQImpl_usize_i32(DoubleEndedSplitVector::<i32>::capacity(&raw const vec), 4);
         rt::check!(_cmp, V8_Fatal, c"vec.capacity() == 4");
-        let memory_before = Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone));
-        DoubleEndedSplitVector_i32::insert_1(
+        let memory_before = Zone::allocation_size(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ));
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &3,
         );
-        let used_memory: usize =
-            Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone)).wrapping_sub(memory_before);
+        let used_memory = Zone::allocation_size(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ))
+        .wrapping_sub(memory_before);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -4068,47 +4373,50 @@ impl DoubleEndedSplitVectorTest_Insert_Test {
 pub static DoubleEndedSplitVectorTest_Insert_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DoubleEndedSplitVectorTest_Insert_Test_test_info_() {
-    *DoubleEndedSplitVectorTest_Insert_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a7e8);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Insert".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *DoubleEndedSplitVectorTest_Insert_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_a7e8);
+            string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Insert".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        335,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_DoubleEndedSplitVectorTest(),
+                SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                     335,
-                );
-                t_2.live()
-            },
-            GetTypeId_DoubleEndedSplitVectorTest(),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                335,
-            ),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                335,
-            ),
-            unique_ptr_a7e8::release({
-                *t_4.p() = make_unique_3caa();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
+                    335,
+                ),
+                unique_ptr_a7e8::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleEndedSplitVectorTest_Insert_Test>>(
+                        TestFactoryImpl::<DoubleEndedSplitVectorTest_Insert_Test>::internal_new_09771(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DoubleEndedSplitVectorTest_Insert_Test {
@@ -4160,44 +4468,52 @@ impl DoubleEndedSplitVectorTest_InsertFront_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vec = DoubleEndedSplitVector_i32::new();
+        let mut vec = DoubleEndedSplitVector::<i32>::new();
         // Inserts with `direction = kFront` should only copy elements to the left
         // of the insert position, if there is space at the front.
-        DoubleEndedSplitVector_i32::insert_0(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_6f1b1(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::begin(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::begin(&raw mut vec),
             &0,
         );
-        DoubleEndedSplitVector_i32::insert_0(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_6f1b1(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::begin(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::begin(&raw mut vec),
             &1,
         );
-        DoubleEndedSplitVector_i32::insert_0(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_6f1b1(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::begin(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::begin(&raw mut vec),
             &2,
         );
-        let address_of_0 = DoubleEndedSplitVector_i32::back(&raw mut vec);
-        let _cmp = CmpEQImpl_i32_i32(*address_of_0, 0);
+        let address_of_0 = DoubleEndedSplitVector::<i32>::back(&raw mut vec);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(*address_of_0, 0);
         rt::check!(_cmp, V8_Fatal, c"*address_of_0 == 0");
-        DoubleEndedSplitVector_i32::insert_0(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_6f1b1(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::begin(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::begin(&raw mut vec),
             &3,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_ptr_i32_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<i32>(
                 &raw mut gtest_ar,
                 c"address_of_0".as_ptr(),
                 c"&vec.back()".as_ptr(),
                 &raw const address_of_0,
-                &DoubleEndedSplitVector_i32::back(&raw mut vec),
+                &DoubleEndedSplitVector::<i32>::back(&raw mut vec),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4228,7 +4544,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_InsertFront_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_da76_3da76);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertFront".as_ptr(),
@@ -4241,7 +4557,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_InsertFront_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4250,16 +4566,18 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_InsertFront_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DoubleEndedSplitVectorTest(),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 351,
             ),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 351,
             ),
             __Cr_unique_ptr_da76_3da76::release({
-                *t_4.p() = make_unique_0518();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleEndedSplitVectorTest_InsertFront_Test>>(
+                    TestFactoryImpl::<DoubleEndedSplitVectorTest_InsertFront_Test>::internal_new_403da(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4315,34 +4633,40 @@ impl DoubleEndedSplitVectorTest_SplitAtBegin_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vec = DoubleEndedSplitVector_i32::new();
-        DoubleEndedSplitVector_i32::insert_1(
+        let mut vec = DoubleEndedSplitVector::<i32>::new();
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &0,
         );
-        DoubleEndedSplitVector_i32::insert_1(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &1,
         );
-        DoubleEndedSplitVector_i32::insert_1(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &2,
         );
         let all_split_begin =
-            DoubleEndedSplitVector_i32::SplitAt(&raw mut vec, DoubleEndedSplitVector_i32::begin(&raw mut vec));
+            DoubleEndedSplitVector::<i32>::SplitAt(&raw mut vec, DoubleEndedSplitVector::<i32>::begin(&raw mut vec));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
                 &raw mut gtest_ar,
                 c"all_split_begin.size()".as_ptr(),
                 c"3u".as_ptr(),
-                &DoubleEndedSplitVector_i32::size(&raw const all_split_begin),
+                &DoubleEndedSplitVector::<i32>::size(&raw const all_split_begin),
                 &3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4369,7 +4693,7 @@ impl DoubleEndedSplitVectorTest_SplitAtBegin_Test {
                 &raw mut gtest_ar,
                 c"vec.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &DoubleEndedSplitVector_i32::size(&raw const vec),
+                &DoubleEndedSplitVector::<i32>::size(&raw const vec),
                 &0,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -4401,7 +4725,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtBegin_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d9b);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitAtBegin".as_ptr(),
@@ -4414,7 +4738,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtBegin_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4423,16 +4747,18 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtBegin_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DoubleEndedSplitVectorTest(),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 366,
             ),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 366,
             ),
             unique_ptr_4d9b::release({
-                *t_4.p() = __Cr_make_unique_a575_712_5a575();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleEndedSplitVectorTest_SplitAtBegin_Test>>(
+                    TestFactoryImpl::<DoubleEndedSplitVectorTest_SplitAtBegin_Test>::internal_new_24be8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4488,34 +4814,40 @@ impl DoubleEndedSplitVectorTest_SplitAtEnd_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vec = DoubleEndedSplitVector_i32::new();
-        DoubleEndedSplitVector_i32::insert_1(
+        let mut vec = DoubleEndedSplitVector::<i32>::new();
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &0,
         );
-        DoubleEndedSplitVector_i32::insert_1(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &1,
         );
-        DoubleEndedSplitVector_i32::insert_1(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &2,
         );
         let empty_split_end =
-            DoubleEndedSplitVector_i32::SplitAt(&raw mut vec, DoubleEndedSplitVector_i32::end(&raw mut vec));
+            DoubleEndedSplitVector::<i32>::SplitAt(&raw mut vec, DoubleEndedSplitVector::<i32>::end(&raw mut vec));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
                 &raw mut gtest_ar,
                 c"empty_split_end.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &DoubleEndedSplitVector_i32::size(&raw const empty_split_end),
+                &DoubleEndedSplitVector::<i32>::size(&raw const empty_split_end),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4542,7 +4874,7 @@ impl DoubleEndedSplitVectorTest_SplitAtEnd_Test {
                 &raw mut gtest_ar,
                 c"vec.size()".as_ptr(),
                 c"3u".as_ptr(),
-                &DoubleEndedSplitVector_i32::size(&raw const vec),
+                &DoubleEndedSplitVector::<i32>::size(&raw const vec),
                 &3,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -4574,7 +4906,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtEnd_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f0df);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitAtEnd".as_ptr(),
@@ -4587,7 +4919,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtEnd_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4596,16 +4928,18 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtEnd_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DoubleEndedSplitVectorTest(),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 378,
             ),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 378,
             ),
             unique_ptr_f0df::release({
-                *t_4.p() = make_unique_b597();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleEndedSplitVectorTest_SplitAtEnd_Test>>(
+                    TestFactoryImpl::<DoubleEndedSplitVectorTest_SplitAtEnd_Test>::internal_new_992be(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4661,34 +4995,42 @@ impl DoubleEndedSplitVectorTest_SplitAtMiddle_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vec = DoubleEndedSplitVector_i32::new();
-        DoubleEndedSplitVector_i32::insert_1(
+        let mut vec = DoubleEndedSplitVector::<i32>::new();
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &0,
         );
-        DoubleEndedSplitVector_i32::insert_1(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &1,
         );
-        DoubleEndedSplitVector_i32::insert_1(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &2,
         );
-        let mut split_off =
-            DoubleEndedSplitVector_i32::SplitAt(&raw mut vec, DoubleEndedSplitVector_i32::begin(&raw mut vec).add(1));
+        let mut split_off = DoubleEndedSplitVector::<i32>::SplitAt(
+            &raw mut vec,
+            DoubleEndedSplitVector::<i32>::begin(&raw mut vec).add(1),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
                 &raw mut gtest_ar,
                 c"split_off.size()".as_ptr(),
                 c"2u".as_ptr(),
-                &DoubleEndedSplitVector_i32::size(&raw const split_off),
+                &DoubleEndedSplitVector::<i32>::size(&raw const split_off),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4715,7 +5057,7 @@ impl DoubleEndedSplitVectorTest_SplitAtMiddle_Test {
                 &raw mut gtest_ar,
                 c"split_off[0]".as_ptr(),
                 c"1".as_ptr(),
-                DoubleEndedSplitVector_i32::op_index(&raw mut split_off, 0),
+                DoubleEndedSplitVector::<i32>::op_index(&raw mut split_off, 0),
                 &1,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -4742,7 +5084,7 @@ impl DoubleEndedSplitVectorTest_SplitAtMiddle_Test {
                 &raw mut gtest_ar,
                 c"split_off[1]".as_ptr(),
                 c"2".as_ptr(),
-                DoubleEndedSplitVector_i32::op_index(&raw mut split_off, 1),
+                DoubleEndedSplitVector::<i32>::op_index(&raw mut split_off, 1),
                 &2,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -4769,7 +5111,7 @@ impl DoubleEndedSplitVectorTest_SplitAtMiddle_Test {
                 &raw mut gtest_ar,
                 c"vec.size()".as_ptr(),
                 c"1u".as_ptr(),
-                &DoubleEndedSplitVector_i32::size(&raw const vec),
+                &DoubleEndedSplitVector::<i32>::size(&raw const vec),
                 &1,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -4796,7 +5138,7 @@ impl DoubleEndedSplitVectorTest_SplitAtMiddle_Test {
                 &raw mut gtest_ar,
                 c"vec[0]".as_ptr(),
                 c"0".as_ptr(),
-                DoubleEndedSplitVector_i32::op_index(&raw mut vec, 0),
+                DoubleEndedSplitVector::<i32>::op_index(&raw mut vec, 0),
                 &0,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -4828,7 +5170,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtMiddle_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e469);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitAtMiddle".as_ptr(),
@@ -4841,7 +5183,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtMiddle_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4850,16 +5192,18 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtMiddle_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DoubleEndedSplitVectorTest(),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 390,
             ),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 390,
             ),
             unique_ptr_e469::release({
-                *t_4.p() = make_unique_ce05();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleEndedSplitVectorTest_SplitAtMiddle_Test>>(
+                    TestFactoryImpl::<DoubleEndedSplitVectorTest_SplitAtMiddle_Test>::internal_new_9eb08(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4915,32 +5259,50 @@ impl DoubleEndedSplitVectorTest_AppendCheap_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vec = DoubleEndedSplitVector_i32::new();
-        DoubleEndedSplitVector_i32::insert_1(
+        let mut vec = DoubleEndedSplitVector::<i32>::new();
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &0,
         );
-        DoubleEndedSplitVector_i32::insert_1(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &1,
         );
-        DoubleEndedSplitVector_i32::insert_1(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &2,
         );
-        let split_off =
-            DoubleEndedSplitVector_i32::SplitAt(&raw mut vec, DoubleEndedSplitVector_i32::begin(&raw mut vec).add(1));
+        let split_off = DoubleEndedSplitVector::<i32>::SplitAt(
+            &raw mut vec,
+            DoubleEndedSplitVector::<i32>::begin(&raw mut vec).add(1),
+        );
         // `Append`s of just split vectors should not allocate.
-        let memory_before = Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone));
-        DoubleEndedSplitVector_i32::Append(&raw mut vec, TestWithZone::zone(this as *mut TestWithZone), split_off);
-        let used_memory: usize =
-            Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone)).wrapping_sub(memory_before);
+        let memory_before = Zone::allocation_size(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ));
+        DoubleEndedSplitVector::<i32>::Append(
+            &raw mut vec,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            split_off,
+        );
+        let used_memory = Zone::allocation_size(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ))
+        .wrapping_sub(memory_before);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -4974,7 +5336,7 @@ impl DoubleEndedSplitVectorTest_AppendCheap_Test {
                 &raw mut gtest_ar,
                 c"vec[0]".as_ptr(),
                 c"0".as_ptr(),
-                DoubleEndedSplitVector_i32::op_index(&raw mut vec, 0),
+                DoubleEndedSplitVector::<i32>::op_index(&raw mut vec, 0),
                 &0,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -5001,7 +5363,7 @@ impl DoubleEndedSplitVectorTest_AppendCheap_Test {
                 &raw mut gtest_ar,
                 c"vec[1]".as_ptr(),
                 c"1".as_ptr(),
-                DoubleEndedSplitVector_i32::op_index(&raw mut vec, 1),
+                DoubleEndedSplitVector::<i32>::op_index(&raw mut vec, 1),
                 &1,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -5028,7 +5390,7 @@ impl DoubleEndedSplitVectorTest_AppendCheap_Test {
                 &raw mut gtest_ar,
                 c"vec[2]".as_ptr(),
                 c"2".as_ptr(),
-                DoubleEndedSplitVector_i32::op_index(&raw mut vec, 2),
+                DoubleEndedSplitVector::<i32>::op_index(&raw mut vec, 2),
                 &2,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -5060,7 +5422,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_AppendCheap_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bfa5);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AppendCheap".as_ptr(),
@@ -5073,7 +5435,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_AppendCheap_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5082,16 +5444,18 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_AppendCheap_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DoubleEndedSplitVectorTest(),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 405,
             ),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 405,
             ),
             unique_ptr_bfa5::release({
-                *t_4.p() = make_unique_fddc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleEndedSplitVectorTest_AppendCheap_Test>>(
+                    TestFactoryImpl::<DoubleEndedSplitVectorTest_AppendCheap_Test>::internal_new_f36a6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5148,35 +5512,47 @@ impl DoubleEndedSplitVectorTest_AppendGeneralCase_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut vec = DoubleEndedSplitVector_i32::new();
-        DoubleEndedSplitVector_i32::insert_1(
+        let mut vec = DoubleEndedSplitVector::<i32>::new();
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &0,
         );
-        DoubleEndedSplitVector_i32::insert_1(
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut vec,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut vec),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut vec),
             &1,
         );
-        let mut other = DoubleEndedSplitVector_i32::new();
-        DoubleEndedSplitVector_i32::insert_1(
+        let mut other = DoubleEndedSplitVector::<i32>::new();
+        DoubleEndedSplitVector::<i32>::compiler_insert_Zone_ptr_T_T_600_d4947(
             &raw mut other,
-            TestWithZone::zone(this as *mut TestWithZone),
-            DoubleEndedSplitVector_i32::end(&raw mut other),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            DoubleEndedSplitVector::<i32>::end(&raw mut other),
             &2,
         );
         // May allocate.
-        DoubleEndedSplitVector_i32::Append(&raw mut vec, TestWithZone::zone(this as *mut TestWithZone), other);
+        DoubleEndedSplitVector::<i32>::Append(
+            &raw mut vec,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            other,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
                 &raw mut gtest_ar,
                 c"vec[0]".as_ptr(),
                 c"0".as_ptr(),
-                DoubleEndedSplitVector_i32::op_index(&raw mut vec, 0),
+                DoubleEndedSplitVector::<i32>::op_index(&raw mut vec, 0),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5203,7 +5579,7 @@ impl DoubleEndedSplitVectorTest_AppendGeneralCase_Test {
                 &raw mut gtest_ar,
                 c"vec[1]".as_ptr(),
                 c"1".as_ptr(),
-                DoubleEndedSplitVector_i32::op_index(&raw mut vec, 1),
+                DoubleEndedSplitVector::<i32>::op_index(&raw mut vec, 1),
                 &1,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -5230,7 +5606,7 @@ impl DoubleEndedSplitVectorTest_AppendGeneralCase_Test {
                 &raw mut gtest_ar,
                 c"vec[2]".as_ptr(),
                 c"2".as_ptr(),
-                DoubleEndedSplitVector_i32::op_index(&raw mut vec, 2),
+                DoubleEndedSplitVector::<i32>::op_index(&raw mut vec, 2),
                 &2,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -5262,7 +5638,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_AppendGeneralCase_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_56ae);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AppendGeneralCase".as_ptr(),
@@ -5275,7 +5651,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_AppendGeneralCase_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5284,16 +5660,18 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_AppendGeneralCase_Test_test_info_
                 t_2.live()
             },
             GetTypeId_DoubleEndedSplitVectorTest(),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 425,
             ),
-            SuiteApiResolver_DoubleEndedSplitVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DoubleEndedSplitVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                 425,
             ),
             unique_ptr_56ae::release({
-                *t_4.p() = make_unique_16cc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleEndedSplitVectorTest_AppendGeneralCase_Test>>(
+                    TestFactoryImpl::<DoubleEndedSplitVectorTest_AppendGeneralCase_Test>::internal_new_94aea(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

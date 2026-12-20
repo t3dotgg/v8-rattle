@@ -6,28 +6,32 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::DirectHandle_JSAny;
-use crate::src::handles::maybe_handles::MaybeDirectHandle_String_;
-use crate::src::objects::casting::{Cast_Object_JSAny_DirectHandle, Cast_String__JSAny_DirectHandle};
+use crate::src::handles::handles::DirectHandle;
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
 use crate::src::objects::heap_object::IsString;
 use crate::src::objects::objects::Object;
+use crate::src::objects::string::String_;
+use crate::src::objects::union::JSAny;
 
 impl Object {
     // static
     #[inline]
     pub unsafe fn ToString_JSAny_DirectHandle(
         isolate: *mut Isolate,
-        input: DirectHandle_JSAny,
-    ) -> MaybeDirectHandle_String_ {
-        if IsString(input.op_deref().base) {
-            return MaybeDirectHandle_String_::new_String__DirectHandle_String_(Cast_String__JSAny_DirectHandle(
-                input,
-                SourceLocation::CurrentIfDebug(),
+        input: DirectHandle<JSAny>,
+    ) -> MaybeDirectHandle<String_> {
+        if IsString(input.internal_op_deref_const_8c205().base) {
+            return MaybeDirectHandle::<String_>::new_T_259::<String_>(internal_Cast_T_SourceLocation_520_cef79::<
+                JSAny,
+                String_,
+            >(
+                input, SourceLocation::CurrentIfDebug()
             ));
         }
         Self::ConvertToString_DirectHandle(
             isolate,
-            Cast_Object_JSAny_DirectHandle(input, SourceLocation::CurrentIfDebug()),
+            internal_Cast_T_SourceLocation_520_cef79::<JSAny, Self>(input, SourceLocation::CurrentIfDebug()),
         )
     }
 }

@@ -9,36 +9,38 @@
 //
 // From third_party/libc++/src/include/__algorithm/count_if.h
 
+use crate::include::v8_local_handle::MaybeLocal;
+use crate::include::v8_value::Value;
 use crate::lib::__functional::identity::__identity;
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_MaybeLocal_Value_ptr, op_eq___wrap_iter_MaybeLocal_Value_ptr_ref,
-};
-use crate::src::copies::lib::__type_traits::invoke::{
-    __invoke_Lambda_ref_MaybeLocal_Value_ref, __invoke___identity_ref_a2c2,
-};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__type_traits::invoke::__invoke___identity_ref;
+use crate::src::copies::lib::__type_traits::invoke::__invoke_Lambda_ref_MaybeLocal_Value_ref;
 use crate::src::objects::templates::DictionaryTemplateInfo_NewInstance_Lambda;
 
 #[inline]
 pub unsafe fn __count_if_ec85(
-    mut __first: __wrap_iter_MaybeLocal_Value_ptr,
-    __last: __wrap_iter_MaybeLocal_Value_ptr,
+    mut __first: __wrap_iter<*mut MaybeLocal<Value>>,
+    __last: __wrap_iter<*mut MaybeLocal<Value>>,
     __pred: *mut DictionaryTemplateInfo_NewInstance_Lambda,
     __proj: __identity,
 ) -> isize {
     let mut counter: isize = 0;
-    while !op_eq___wrap_iter_MaybeLocal_Value_ptr_ref(__first, __last) {
-        if __invoke_Lambda_ref_MaybeLocal_Value_ref(__pred, *__invoke___identity_ref_a2c2(__proj, __first.op_deref())) {
+    while !__Cr_op_eq_T_T_bc68b::<MaybeLocal<Value>>(__first, __last) {
+        if __invoke_Lambda_ref_MaybeLocal_Value_ref(
+            __pred,
+            *__invoke___identity_ref::<*mut MaybeLocal<Value>>(__proj, __first.op_deref()),
+        ) {
             counter = counter.wrapping_add(1);
         }
-        __wrap_iter_MaybeLocal_Value_ptr::op_inc(&raw mut __first);
+        __wrap_iter::<*mut MaybeLocal<Value>>::__Cr_op_inc_0be8d(&raw mut __first);
     }
     counter
 }
 
 #[inline]
 pub unsafe fn count_if_0785(
-    __first: __wrap_iter_MaybeLocal_Value_ptr,
-    __last: __wrap_iter_MaybeLocal_Value_ptr,
+    __first: __wrap_iter<*mut MaybeLocal<Value>>,
+    __last: __wrap_iter<*mut MaybeLocal<Value>>,
     mut __pred: DictionaryTemplateInfo_NewInstance_Lambda,
 ) -> isize {
     let proj = rt::room!(__identity);

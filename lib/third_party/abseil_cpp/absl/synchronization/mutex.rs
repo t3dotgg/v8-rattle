@@ -193,12 +193,12 @@ impl CondVar {
 
 impl Mutex {
     #[inline]
-    pub unsafe fn new() -> Self { Self { mu_: atomic_isize::new(0) } }
+    pub unsafe fn new() -> Self { Self { mu_: atomic_isize::__Cr_new_T_c444d(0) } }
 }
 
 impl CondVar {
     #[inline]
-    pub unsafe fn new() -> Self { Self { cv_: atomic_isize::new(0) } }
+    pub unsafe fn new() -> Self { Self { cv_: atomic_isize::__Cr_new_T_c444d(0) } }
 }
 
 // Possible modes of operation for the deadlock detector in debug mode.

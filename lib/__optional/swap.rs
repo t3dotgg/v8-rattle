@@ -9,22 +9,13 @@
 //
 // From third_party/libc++/src/include/__optional/swap.h
 
-use crate::src::torque::copies::lib::__optional::optional::{
-    optional_Binding_LocalLabel_ptr, optional_Binding_LocalValue_ptr,
-};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::src::torque::implementation_visitor::Binding;
 
 #[inline]
-pub unsafe fn swap_Binding_LocalLabel_ptr_0(
-    __x: *mut optional_Binding_LocalLabel_ptr,
-    __y: *mut optional_Binding_LocalLabel_ptr,
+pub unsafe fn swap<T: Copy>(
+    __x: *mut __Cr_optional_15d95<*mut Binding<T>>,
+    __y: *mut __Cr_optional_15d95<*mut Binding<T>>,
 ) {
-    optional_Binding_LocalLabel_ptr::swap(__x, __y);
-}
-
-#[inline]
-pub unsafe fn swap_Binding_LocalValue_ptr_0(
-    __x: *mut optional_Binding_LocalValue_ptr,
-    __y: *mut optional_Binding_LocalValue_ptr,
-) {
-    optional_Binding_LocalValue_ptr::swap(__x, __y);
+    __Cr_optional_15d95::<*mut Binding<T>>::swap(__x, __y);
 }

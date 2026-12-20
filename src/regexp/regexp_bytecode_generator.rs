@@ -7,23 +7,31 @@
 
 use crate::include::v8_internal::{KB, MB};
 use crate::lib::__bit::bit_ceil::bit_ceil_usize;
-use crate::lib::string_view::string_view;
-use crate::lib::tuple::tuple;
-use crate::src::base::bounds::IsInRange_i32_i32;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{__tree_const_iterator_5da7, __tree_node___value_type_i32_i32_void_ptr};
+use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_i32_i32_less_i32_9142};
+use crate::lib::string_view::basic_string_view;
+use crate::lib::tuple::{
+    __Cr_get_T_1086_a7505, __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_5e5fd,
+    __Cr_tuple_640ff, __Cr_tuple_ae173, make_tuple_StandardCharacterSet_ref, make_tuple_u16_ref_Label_ptr_ref_1148,
+    make_tuple_u16_ref_u16_ref_Label_ptr_ref_1148, make_tuple_u16_ref_u16_ref_u16_ref_Label_ptr_ref_1148,
+    make_tuple_u32_ref_Label_ptr_ref_1148, make_tuple_u32_ref_u32_ref_Label_ptr_ref_1148, tuple_i32_i32_4cc9,
+    tuple_i32_i32_u32_u32_056c, tuple_i32_i32_u32_u32_3a6f, tuple_u16_u16_u16_Label_ptr,
+};
+use crate::src::base::bounds::base_IsInRange_T_T_T_20_45e13;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::vector::Vector_const_Label_ptr;
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::codegen::label::Label;
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::common::globals::{allocation_type, kBitsPerByte, kInt32Size};
-use crate::src::copies::base::flags::Flags;
 use crate::src::copies::base::macros::RoundUp_1048576_usize;
-use crate::src::copies::lib::map::{
-    __map_const_iterator_7d36, map_i32_i32_less_i32_9142, op_ne___map_const_iterator_7d36_ref,
-};
 use crate::src::copies::lib::tuple::{
-    get_0_Label_ptr, get_0_Label_ptr_Handle_ByteArray, get_0_StandardCharacterSet_Label_ptr, get_0_i32,
-    get_0_i32_Label_ptr, get_0_i32_StackCheckFlag, get_0_i32_i32, get_0_i32_i32_0feb, get_0_i32_i32_Label_ptr,
-    get_0_i32_i32_a706, get_0_i32_i32_u32_4a44, get_0_i32_i32_u32_da8a, get_0_i32_i32_u32_e3bb, get_0_u16_Label_ptr,
+    __tuple_impl_1c37, __tuple_impl_1f97, __tuple_impl_209a, __tuple_impl_2582, __tuple_impl_3e9c, __tuple_impl_69f0,
+    __tuple_impl_8f24, __tuple_impl_92d4, __tuple_impl_979d, __tuple_impl_e7bd, __tuple_impl_eb53, __tuple_impl_fdf0,
+    get_0_Label_ptr_Handle_ByteArray, get_0_StandardCharacterSet_Label_ptr, get_0_i32_Label_ptr,
+    get_0_i32_StackCheckFlag, get_0_i32_i32, get_0_i32_i32_0feb, get_0_i32_i32_Label_ptr, get_0_i32_i32_a706,
+    get_0_i32_i32_u32_4a44, get_0_i32_i32_u32_da8a, get_0_i32_i32_u32_e3bb, get_0_u16_Label_ptr,
     get_0_u16_u16_Label_ptr, get_0_u16_u16_u16_Label_ptr, get_0_u32_Label_ptr, get_0_u32_u32_Label_ptr,
     get_10_i32_i32_9f64, get_10_i32_i32_u32_c27a, get_11_i32_i32_bc46, get_11_i32_i32_u32_a05b, get_12_i32_i32_5b12,
     get_13_i32_i32_0b54, get_14_i32_i32_f0f8, get_15_i32_i32_813c, get_16_i32_i32_2262, get_17_i32_i32_4913,
@@ -38,49 +46,31 @@ use crate::src::copies::lib::tuple::{
     get_4_i32_i32_u32_40d0, get_4_i32_i32_u32_a5f2, get_5_i32_i32_979b, get_5_i32_i32_bd57, get_5_i32_i32_u32_51c6,
     get_5_i32_i32_u32_7da0, get_5_i32_i32_u32_e1b2, get_6_i32_i32_174e, get_6_i32_i32_u32_b372, get_6_i32_i32_u32_f727,
     get_7_i32_i32_1996, get_7_i32_i32_u32_42aa, get_8_i32_i32_6614, get_8_i32_i32_u32_e807, get_9_i32_i32_9b31,
-    get_9_i32_i32_u32_c659, make_tuple, make_tuple_Label_ptr_ref, make_tuple_Label_ptr_ref_1ac2, make_tuple_f0ea,
-    make_tuple_i32_ref, make_tuple_i32_ref_Label_ptr_ref, make_tuple_i32_ref_StackCheckFlag_ref,
-    make_tuple_i32_ref_i32_ref, make_tuple_i32_ref_i32_ref_0420, make_tuple_i32_ref_i32_ref_1ecb,
-    make_tuple_i32_ref_i32_ref_5948, make_tuple_i32_ref_i32_ref_759c, make_tuple_i32_ref_i32_ref_Label_ptr_ref,
-    make_tuple_i32_ref_i32_ref_c6f5, make_tuple_u16_ref_Label_ptr_ref, make_tuple_u16_ref_u16_ref_Label_ptr_ref,
-    make_tuple_u16_ref_u16_ref_f569, make_tuple_u32_ref_Label_ptr_ref, make_tuple_u32_ref_u32_ref_Label_ptr_ref,
-    tuple_Label_ptr, tuple_Label_ptr_Handle_ByteArray, tuple_StandardCharacterSet_Label_ptr, tuple_i32,
-    tuple_i32_Label_ptr, tuple_i32_StackCheckFlag, tuple_i32_i32, tuple_i32_i32_4cc9, tuple_i32_i32_7f20,
-    tuple_i32_i32_Label_ptr, tuple_i32_i32_u32_i32_1dca, tuple_i32_i32_u32_u32_056c, tuple_i32_i32_u32_u32_3a6f,
-    tuple_u16_Label_ptr, tuple_u16_u16_Label_ptr, tuple_u16_u16_u16_Label_ptr, tuple_u32_Label_ptr,
-    tuple_u32_u32_Label_ptr,
+    get_9_i32_i32_u32_c659, make_tuple, make_tuple_Label_ptr_ref_1ac2, make_tuple_i32_ref_Label_ptr_ref,
+    make_tuple_i32_ref_StackCheckFlag_ref, make_tuple_i32_ref_i32_ref, make_tuple_i32_ref_i32_ref_0420,
+    make_tuple_i32_ref_i32_ref_1ecb, make_tuple_i32_ref_i32_ref_5948, make_tuple_i32_ref_i32_ref_759c,
+    make_tuple_i32_ref_i32_ref_Label_ptr_ref, make_tuple_i32_ref_i32_ref_c6f5,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle_HeapObject, DirectHandle_RegExpData, DirectHandle_TrustedByteArray, Handle_ByteArray,
-};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::fixed_primitive_array::{
-    PrimitiveArrayBase_ByteArray_u8, PrimitiveArrayBase_TrustedByteArray_4388,
+    ByteArray, PrimitiveArrayBase_ByteArray_u8, PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray,
 };
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::js_regexp::RegExpData;
 use crate::src::regexp::regexp::RegExp;
-use crate::src::regexp::regexp_ast::StandardCharacterSet;
+use crate::src::regexp::regexp_ast::{CharacterRange, StandardCharacterSet};
 use crate::src::regexp::regexp_bytecode_peephole::BytecodePeepholeOptimization;
 use crate::src::regexp::regexp_bytecodes::{
-    Bytecode, BytecodeOperandsBase_1, BytecodeOperandsBase_10, BytecodeOperandsBase_11_7_8, BytecodeOperandsBase_12_7,
-    BytecodeOperandsBase_13, BytecodeOperandsBase_14, BytecodeOperandsBase_15_5, BytecodeOperandsBase_16_4,
-    BytecodeOperandsBase_17_5_6_4, BytecodeOperandsBase_18_5_4, BytecodeOperandsBase_19_9_4,
-    BytecodeOperandsBase_20_3_4, BytecodeOperandsBase_21_3_4, BytecodeOperandsBase_22_3_2_4,
-    BytecodeOperandsBase_23_3_2_4, BytecodeOperandsBase_24_3_3_3_4, BytecodeOperandsBase_25_3_3_4,
-    BytecodeOperandsBase_26_3_3_4, BytecodeOperandsBase_27_3_4, BytecodeOperandsBase_28_3_4,
-    BytecodeOperandsBase_29_7_1_4, BytecodeOperandsBase_2_4, BytecodeOperandsBase_30_7_1_4,
-    BytecodeOperandsBase_31_7_4, BytecodeOperandsBase_32_5_4, BytecodeOperandsBase_33_5_4, BytecodeOperandsBase_34_4,
-    BytecodeOperandsBase_35_5, BytecodeOperandsBase_36_0, BytecodeOperandsBase_37_5, BytecodeOperandsBase_38_4_10,
-    BytecodeOperandsBase_39_5_6_4, BytecodeOperandsBase_3_7_5, BytecodeOperandsBase_40_5,
-    BytecodeOperandsBase_41_5_6_4, BytecodeOperandsBase_42_5, BytecodeOperandsBase_43_2_4, BytecodeOperandsBase_44_2_4,
-    BytecodeOperandsBase_45_2_2_4, BytecodeOperandsBase_46_2_2_4, BytecodeOperandsBase_47_5_4,
-    BytecodeOperandsBase_48_7_4, BytecodeOperandsBase_49_7_4, BytecodeOperandsBase_4_7, BytecodeOperandsBase_50_7_4,
-    BytecodeOperandsBase_51_7_4, BytecodeOperandsBase_52_7_4, BytecodeOperandsBase_53_7_4,
-    BytecodeOperandsBase_54_5_5_10_6_4_4, BytecodeOperandsBase_55_5_5_3_2_6_4_4, BytecodeOperandsBase_56_5_5_3_6_4_4,
-    BytecodeOperandsBase_57_5_5_3_3_6_4_4, BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4, BytecodeOperandsBase_5_7,
-    BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1, BytecodeOperandsBase_6_7, BytecodeOperandsBase_7_7_1,
-    BytecodeOperandsBase_8_7_7, BytecodeOperandsBase_9_7_5, Bytecodes, OperandTypeTraits_3,
+    Bytecode, BytecodeOperandsBase_11_7_8, BytecodeOperandsBase_19_9_4, BytecodeOperandsBase_24_3_3_3_4,
+    BytecodeOperandsBase_38_4_10, BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4,
+    BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1, BytecodeOperandsBase_7_7_1, BytecodeOperandsBase_8_7_7, Bytecodes,
+    OperandTypeTraits_3, detail_BytecodeOperandsBase_03665, detail_BytecodeOperandsBase_05177,
+    detail_BytecodeOperandsBase_076af, detail_BytecodeOperandsBase_6a15d, detail_BytecodeOperandsBase_d20ab,
+    detail_BytecodeOperandsBase_dbcd1,
 };
 use crate::src::regexp::regexp_macro_assembler::{
     RegExpMacroAssembler, RegExpMacroAssembler_GlobalMode, RegExpMacroAssembler_IrregexpImplementation,
@@ -88,48 +78,268 @@ use crate::src::regexp::regexp_macro_assembler::{
 };
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneMap_i32_i32, ZoneVector_u8};
-use crate::src::zone::zone_list::ZoneList_CharacterRange;
+use crate::src::zone::zone_containers::{ZoneVector, internal_ZoneMap_10317};
+use crate::src::zone::zone_list::ZoneList;
 
 impl BytecodeWriter {
     #[inline]
-    pub unsafe fn Emit_i8(this: *mut Self, value: i8, offset: i32) {
-        let new_pc_within_bc: i32 = (*this).pc_.wrapping_add(offset);
-        *(ZoneVector_u8::data(&raw mut (*this).buffer_).offset(new_pc_within_bc as isize) as *mut i8) = value;
+    pub unsafe fn Emit_T<T: Copy>(this: *mut Self, value: T, offset: i32) {
+        let new_pc_within_bc = (*this).pc_.wrapping_add(offset);
+        *(ZoneVector::<u8>::data(&raw mut (*this).buffer_).offset(new_pc_within_bc as isize) as *mut T) = value;
     }
 
-    #[inline]
-    pub unsafe fn Emit_i32(this: *mut Self, value: i32, offset: i32) {
-        let new_pc_within_bc: i32 = (*this).pc_.wrapping_add(offset);
-        *(ZoneVector_u8::data(&raw mut (*this).buffer_).offset(new_pc_within_bc as isize) as *mut i32) = value;
+    pub unsafe fn regexp_Emit_i32_Label_ptr_107_1b9ab<const bytecode: u8>(
+        this: *mut Self,
+        args: i32,
+        args_2: *mut Label,
+    ) {
+        let mut arguments_tuple = make_tuple_i32_ref_Label_ptr_ref(args, args_2);
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_6a15d::<bytecode, 5, 4>::detail_ForEachOperandWithIndex_Lambda_ref_223_9201b(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bytecode, i32, *mut Label, __tuple_impl_fdf0> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
+        Self::Finalize(this, bytecode);
     }
 
-    #[inline]
-    pub unsafe fn Emit_i16(this: *mut Self, value: i16, offset: i32) {
-        let new_pc_within_bc: i32 = (*this).pc_.wrapping_add(offset);
-        *(ZoneVector_u8::data(&raw mut (*this).buffer_).offset(new_pc_within_bc as isize) as *mut i16) = value;
+    pub unsafe fn regexp_Emit_i32_107_078df<const bytecode: u8, const N: u8>(this: *mut Self, args: i32) {
+        let mut arguments_tuple = __Cr_make_tuple_T_1148_7d1d1::<i32>(args);
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_076af::<bytecode, N>::detail_ForEachOperandWithIndex_Lambda_ref_223_f34cb(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_b9613::<bytecode, i32> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+            },
+        );
+        Self::Finalize(this, bytecode);
+    }
+
+    pub unsafe fn Emit_i32_i32_107<const bytecode: u8>(this: *mut Self, args: i32, args_2: i32) {
+        let mut arguments_tuple = make_tuple_i32_ref_i32_ref(args, args_2);
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_6a15d::<bytecode, 7, 5>::detail_ForEachOperandWithIndex_Lambda_ref_223_1bc03(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bytecode, i32, i32, __tuple_impl_8f24> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
+        Self::Finalize(this, bytecode);
+    }
+
+    pub unsafe fn regexp_Emit_u32_u32_Label_ptr_107_a4915<const bytecode: u8>(
+        this: *mut Self,
+        args: u32,
+        args_2: u32,
+        args_3: *mut Label,
+    ) {
+        let mut arguments_tuple = make_tuple_u32_ref_u32_ref_Label_ptr_ref_1148(args, args_2, args_3);
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_05177::<bytecode, 2, 2>::detail_ForEachOperandWithIndex_Lambda_ref_223_f894b(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bytecode, u32, __tuple_impl_eb53> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
+        Self::Finalize(this, bytecode);
+    }
+
+    pub unsafe fn regexp_Emit_u32_Label_ptr_107_ad0ad<const bytecode: u8>(
+        this: *mut Self,
+        args: u32,
+        args_2: *mut Label,
+    ) {
+        let mut arguments_tuple = make_tuple_u32_ref_Label_ptr_ref_1148(args, args_2);
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_6a15d::<bytecode, 2, 4>::detail_ForEachOperandWithIndex_Lambda_ref_223_12247(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bytecode, u32, *mut Label, __tuple_impl_92d4> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
+        Self::Finalize(this, bytecode);
+    }
+
+    pub unsafe fn regexp_Emit_u32_Label_ptr_107_4dd89<const bytecode: u8>(
+        this: *mut Self,
+        args: u32,
+        args_2: *mut Label,
+    ) {
+        let mut arguments_tuple = make_tuple_u32_ref_Label_ptr_ref_1148(args, args_2);
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_6a15d::<bytecode, 3, 4>::detail_ForEachOperandWithIndex_Lambda_ref_223_c1bbf(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bytecode, u32, *mut Label, __tuple_impl_92d4> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
+        Self::Finalize(this, bytecode);
+    }
+
+    pub unsafe fn regexp_Emit_u32_u32_Label_ptr_107_423ff<const bytecode: u8>(
+        this: *mut Self,
+        args: u32,
+        args_2: u32,
+        args_3: *mut Label,
+    ) {
+        let mut arguments_tuple = make_tuple_u32_ref_u32_ref_Label_ptr_ref_1148(args, args_2, args_3);
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_05177::<bytecode, 3, 2>::detail_ForEachOperandWithIndex_Lambda_ref_223_739c5(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bytecode, u32, __tuple_impl_eb53> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
+        Self::Finalize(this, bytecode);
+    }
+
+    pub unsafe fn Emit_u16_Label_ptr_107<const bytecode: u8>(this: *mut Self, args: u16, args_2: *mut Label) {
+        let mut arguments_tuple = make_tuple_u16_ref_Label_ptr_ref_1148(args, args_2);
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_6a15d::<bytecode, 3, 4>::detail_ForEachOperandWithIndex_Lambda_ref_223_eeb83(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bytecode, u16, *mut Label, __tuple_impl_2582> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
+        Self::Finalize(this, bytecode);
+    }
+
+    pub unsafe fn Emit_u16_u16_Label_ptr_107<const bytecode: u8>(
+        this: *mut Self,
+        args: u16,
+        args_2: u16,
+        args_3: *mut Label,
+    ) {
+        let mut arguments_tuple = make_tuple_u16_ref_u16_ref_Label_ptr_ref_1148(args, args_2, args_3);
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_05177::<bytecode, 3, 3>::detail_ForEachOperandWithIndex_Lambda_ref_223_51049(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bytecode, u16, __tuple_impl_3e9c> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
+        Self::Finalize(this, bytecode);
+    }
+
+    pub unsafe fn Emit_Label_ptr<const bytecode: u8>(this: *mut Self, args: *mut Label) {
+        let mut arguments_tuple = __Cr_make_tuple_T_1148_7d1d1::<*mut Label>(args);
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_076af::<bytecode, 4>::detail_ForEachOperandWithIndex_Lambda_ref_223_75fe3(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_b9613::<bytecode, *mut Label> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+            },
+        );
+        Self::Finalize(this, bytecode);
+    }
+
+    pub unsafe fn regexp_Emit_i32_Label_ptr_107_b4033<const bytecode: u8>(
+        this: *mut Self,
+        args: i32,
+        args_2: *mut Label,
+    ) {
+        let mut arguments_tuple = make_tuple_i32_ref_Label_ptr_ref(args, args_2);
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_6a15d::<bytecode, 7, 4>::detail_ForEachOperandWithIndex_Lambda_ref_223_1d07d(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bytecode, i32, *mut Label, __tuple_impl_fdf0> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
+        Self::Finalize(this, bytecode);
+    }
+
+    pub unsafe fn Emit<const bytecode: u8>(this: *mut Self) {
+        let mut arguments_tuple = make_tuple();
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_dbcd1::<bytecode>::ForEachOperandWithIndex(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_78147::<bytecode> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+            },
+        );
+        Self::Finalize(this, bytecode);
+    }
+
+    pub unsafe fn regexp_Emit_i32_i32_Label_ptr_107_2061f<const bytecode: u8>(
+        this: *mut Self,
+        args: i32,
+        args_2: i32,
+        args_3: *mut Label,
+    ) {
+        let mut arguments_tuple = make_tuple_i32_ref_i32_ref_Label_ptr_ref(args, args_2, args_3);
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_05177::<bytecode, 7, 1>::detail_ForEachOperandWithIndex_Lambda_ref_223_1c049(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bytecode, i32, __tuple_impl_209a> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
+        Self::Finalize(this, bytecode);
+    }
+
+    pub unsafe fn regexp_Emit_i32_i32_Label_ptr_107_3b61f<const bytecode: u8>(
+        this: *mut Self,
+        args: i32,
+        args_2: i32,
+        args_3: *mut Label,
+    ) {
+        let mut arguments_tuple = make_tuple_i32_ref_i32_ref_Label_ptr_ref(args, args_2, args_3);
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_05177::<bytecode, 5, 6>::detail_ForEachOperandWithIndex_Lambda_ref_223_7061b(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bytecode, i32, __tuple_impl_209a> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
+        Self::Finalize(this, bytecode);
+    }
+
+    pub unsafe fn regexp_Emit_i32_107_88e03<const bytecode: u8>(this: *mut Self, args: i32) {
+        let mut arguments_tuple = __Cr_make_tuple_T_1148_7d1d1::<i32>(args);
+        Self::EmitBytecode(this, bytecode);
+        detail_BytecodeOperandsBase_076af::<bytecode, 7>::detail_ForEachOperandWithIndex_Lambda_ref_223_9ab11(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_b9613::<bytecode, i32> {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+            },
+        );
+        Self::Finalize(this, bytecode);
+    }
+
+    pub unsafe fn GetCheckedBasicOperandValue<T: Copy>(this: *mut Self, value: T) -> T { value }
+
+    pub unsafe fn GetCheckedBasicOperandValue_i32(this: *mut Self, value: i32) -> i16 { value as i16 }
+
+    pub unsafe fn EmitOperand<T: Copy>(this: *mut Self, value: T, offset: i32) {
+        Self::Emit_T::<T>(this, Self::GetCheckedBasicOperandValue::<T>(this, value), offset);
+    }
+
+    pub unsafe fn EmitOperand_i32(this: *mut Self, value: i32, offset: i32) {
+        Self::Emit_T::<i16>(this, Self::GetCheckedBasicOperandValue_i32(this, value), offset);
     }
 
     #[inline]
     pub unsafe fn Emit_u8(this: *mut Self, value: u8, offset: i32) {
-        let new_pc_within_bc: i32 = (*this).pc_.wrapping_add(offset);
-        *ZoneVector_u8::data(&raw mut (*this).buffer_).offset(new_pc_within_bc as isize) = value;
-    }
-
-    #[inline]
-    pub unsafe fn Emit_u32(this: *mut Self, value: u32, offset: i32) {
-        let new_pc_within_bc: i32 = (*this).pc_.wrapping_add(offset);
-        *(ZoneVector_u8::data(&raw mut (*this).buffer_).offset(new_pc_within_bc as isize) as *mut u32) = value;
-    }
-
-    #[inline]
-    pub unsafe fn Emit_u16(this: *mut Self, value: u16, offset: i32) {
-        let new_pc_within_bc: i32 = (*this).pc_.wrapping_add(offset);
-        *(ZoneVector_u8::data(&raw mut (*this).buffer_).offset(new_pc_within_bc as isize) as *mut u16) = value;
+        let new_pc_within_bc = (*this).pc_.wrapping_add(offset);
+        *ZoneVector::<u8>::data(&raw mut (*this).buffer_).offset(new_pc_within_bc as isize) = value;
     }
 
     pub unsafe fn OverwriteValue_u32(this: *mut Self, value: u32, absolute_offset: i32) {
-        *(ZoneVector_u8::data(&raw mut (*this).buffer_).offset(absolute_offset as isize) as *mut u32) = value;
+        *(ZoneVector::<u8>::data(&raw mut (*this).buffer_).offset(absolute_offset as isize) as *mut u32) = value;
     }
 
     #[inline]
@@ -140,8 +350,8 @@ impl BytecodeWriter {
 
     #[inline]
     pub unsafe fn EnsureCapacity(this: *mut Self, size_delta: usize) {
-        let required_size: usize = ((*this).pc_ as usize).wrapping_add(size_delta);
-        let mut size = ZoneVector_u8::size(&raw const (*this).buffer_);
+        let required_size = ((*this).pc_ as usize).wrapping_add(size_delta);
+        let mut size = ZoneVector::<u8>::size(&raw const (*this).buffer_);
         if size >= required_size {
             return;
         }
@@ -167,20 +377,20 @@ pub const kMaxSingleCharValue: i32 = OperandTypeTraits_3::kMaxValue as i32;
 impl BytecodeWriter {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
         (*this).vptr = &raw const BytecodeWriter_VTABLE.0.0.slots as *const rt::Table;
-        (*this).buffer_ = ZoneVector_u8::new(zone);
+        (*this).buffer_ = ZoneVector::<u8>::new(zone);
         (*this).pc_ = 0;
-        ZoneMap_i32_i32::ctor(&raw mut (*this).jump_edges_, zone);
+        internal_ZoneMap_10317::<i32, i32>::ctor(&raw mut (*this).jump_edges_, zone);
     }
 
     pub unsafe fn ExpandBuffer(this: *mut Self, new_size: usize) {
         // TODO(jgruber): It's not necessary to default-initialize new elements.
-        ZoneVector_u8::resize(&raw mut (*this).buffer_, new_size);
+        ZoneVector::<u8>::internal_resize_usize_c794b(&raw mut (*this).buffer_, new_size);
     }
 
     pub unsafe fn EmitRawBytecodeStream(this: *mut Self, data: *const u8, len: i32) {
         Self::EnsureCapacity(this, len as usize);
         MemCopy(
-            ZoneVector_u8::data(&raw mut (*this).buffer_).offset((*this).pc_ as isize) as *mut rt::c_void,
+            ZoneVector::<u8>::data(&raw mut (*this).buffer_).offset((*this).pc_ as isize) as *mut rt::c_void,
             data as *const rt::c_void,
             len as usize,
         );
@@ -197,30 +407,38 @@ impl BytecodeWriter {
         let start_pc = (*this).pc_;
         Self::EmitRawBytecodeStream(
             this,
-            ZoneVector_u8::data_const(Self::buffer_const(src_writer)).offset(src_offset as isize),
+            ZoneVector::<u8>::data_const(Self::buffer_const(src_writer)).offset(src_offset as isize),
             length,
         );
         // Copy jumps in range.
-        let src_edges: *const ZoneMap_i32_i32 = Self::jump_edges_const(src_writer);
+        let src_edges = Self::jump_edges_const(src_writer);
         let mut jump_iter = map_i32_i32_less_i32_9142::lower_bound_const(
             src_edges as *const map_i32_i32_less_i32_9142,
             &raw const src_offset,
         );
         // Iterate over all jumps that start in the copied range.
-        while op_ne___map_const_iterator_7d36_ref(
+        while __Cr_op_ne_T_T_02a41::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
             jump_iter,
             map_i32_i32_less_i32_9142::end_const(src_edges as *const map_i32_i32_less_i32_9142),
-        ) && (*__map_const_iterator_7d36::op_arrow(&raw const jump_iter)).first < src_offset.wrapping_add(length)
+        ) && (*__map_const_iterator::<__tree_const_iterator_5da7>::__Cr_op_arrow_const_58c93(
+            &raw const jump_iter,
+        ))
+        .first
+            < src_offset.wrapping_add(length)
         {
-            let old_source = (*__map_const_iterator_7d36::op_arrow(&raw const jump_iter)).first;
-            let mut old_target = (*__map_const_iterator_7d36::op_arrow(&raw const jump_iter)).second;
-            let mut new_source: i32 = start_pc.wrapping_add(old_source.wrapping_sub(src_offset));
-            map_i32_i32_less_i32_9142::__Cr_emplace_i32_ref_i32_ref_i32_ref_i32_ref_1185_05874(
+            let old_source =
+                (*__map_const_iterator::<__tree_const_iterator_5da7>::__Cr_op_arrow_const_58c93(&raw const jump_iter))
+                    .first;
+            let mut old_target =
+                (*__map_const_iterator::<__tree_const_iterator_5da7>::__Cr_op_arrow_const_58c93(&raw const jump_iter))
+                    .second;
+            let mut new_source = start_pc.wrapping_add(old_source.wrapping_sub(src_offset));
+            map_i32_i32_less_i32_9142::__Cr_emplace_i32_ref_T_1185_fd7fd::<*mut i32, *mut i32>(
                 &raw mut (*this).jump_edges_.base,
                 &raw mut new_source,
                 &raw mut old_target,
             );
-            __map_const_iterator_7d36::op_post_inc(&raw mut jump_iter, 0);
+            __map_const_iterator::<__tree_const_iterator_5da7>::op_post_inc(&raw mut jump_iter, 0);
         }
     }
 
@@ -259,278 +477,17 @@ impl BytecodeGenerator {
 }
 
 impl BytecodeWriter {
-    pub unsafe fn Emit_47_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 47);
-        BytecodeOperandsBase_47_5_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_47_i32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 47);
-    }
-
-    pub unsafe fn Emit_15_i32(this: *mut Self, args: i32) {
-        let mut arguments_tuple = make_tuple_i32_ref(args);
-        Self::EmitBytecode(this, 15);
-        BytecodeOperandsBase_15_5::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_15_i32_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 15);
-    }
-
-    pub unsafe fn Emit_9_i32_i32(this: *mut Self, args: i32, args_2: i32) {
-        let mut arguments_tuple = make_tuple_i32_ref_i32_ref(args, args_2);
-        Self::EmitBytecode(this, 9);
-        BytecodeOperandsBase_9_7_5::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_9_i32_i32_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 9);
-    }
-
-    pub unsafe fn Emit_45_u32_u32_Label_ptr(this: *mut Self, args: u32, args_2: u32, args_3: *mut Label) {
-        let mut arguments_tuple = make_tuple_u32_ref_u32_ref_Label_ptr_ref(args, args_2, args_3);
-        Self::EmitBytecode(this, 45);
-        BytecodeOperandsBase_45_2_2_4::ForEachOperandWithIndex_Lambda(
-            &mut BytecodeWriter_Emit_45_u32_u32_Label_ptr_Lambda {
-                arguments_tuple: &raw mut arguments_tuple,
-                this_: this,
-            },
-        );
-        Self::Finalize(this, 45);
-    }
-
-    pub unsafe fn Emit_46_u32_u32_Label_ptr(this: *mut Self, args: u32, args_2: u32, args_3: *mut Label) {
-        let mut arguments_tuple = make_tuple_u32_ref_u32_ref_Label_ptr_ref(args, args_2, args_3);
-        Self::EmitBytecode(this, 46);
-        BytecodeOperandsBase_46_2_2_4::ForEachOperandWithIndex_Lambda(
-            &mut BytecodeWriter_Emit_46_u32_u32_Label_ptr_Lambda {
-                arguments_tuple: &raw mut arguments_tuple,
-                this_: this,
-            },
-        );
-        Self::Finalize(this, 46);
-    }
-
-    pub unsafe fn Emit_36_i32(this: *mut Self, args: i32) {
-        let mut arguments_tuple = make_tuple_i32_ref(args);
-        Self::EmitBytecode(this, 36);
-        BytecodeOperandsBase_36_0::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_36_i32_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 36);
-    }
-
-    pub unsafe fn Emit_43_u32_Label_ptr(this: *mut Self, args: u32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_u32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 43);
-        BytecodeOperandsBase_43_2_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_43_u32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 43);
-    }
-
-    pub unsafe fn Emit_32_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 32);
-        BytecodeOperandsBase_32_5_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_32_i32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 32);
-    }
-
-    pub unsafe fn Emit_38_Label_ptr_Handle_ByteArray(this: *mut Self, args: *mut Label, args_2: Handle_ByteArray) {
+    pub unsafe fn Emit_38_Label_ptr_Handle_ByteArray(this: *mut Self, args: *mut Label, args_2: Handle<ByteArray>) {
         let mut arguments_tuple = make_tuple_Label_ptr_ref_1ac2(args, args_2);
         Self::EmitBytecode(this, 38);
-        BytecodeOperandsBase_38_4_10::ForEachOperandWithIndex_Lambda(
+        BytecodeOperandsBase_38_4_10::detail_ForEachOperandWithIndex_Lambda_Lambda_ref_223_8150d(
             &mut BytecodeWriter_Emit_38_Label_ptr_Handle_ByteArray_Lambda {
                 arguments_tuple: &raw mut arguments_tuple,
                 this_: this,
+                _of: std::marker::PhantomData,
             },
         );
         Self::Finalize(this, 38);
-    }
-
-    pub unsafe fn Emit_20_u32_Label_ptr(this: *mut Self, args: u32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_u32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 20);
-        BytecodeOperandsBase_20_3_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_20_u32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 20);
-    }
-
-    pub unsafe fn Emit_22_u32_u32_Label_ptr(this: *mut Self, args: u32, args_2: u32, args_3: *mut Label) {
-        let mut arguments_tuple = make_tuple_u32_ref_u32_ref_Label_ptr_ref(args, args_2, args_3);
-        Self::EmitBytecode(this, 22);
-        BytecodeOperandsBase_22_3_2_4::ForEachOperandWithIndex_Lambda(
-            &mut BytecodeWriter_Emit_22_u32_u32_Label_ptr_Lambda {
-                arguments_tuple: &raw mut arguments_tuple,
-                this_: this,
-            },
-        );
-        Self::Finalize(this, 22);
-    }
-
-    pub unsafe fn Emit_28_u16_Label_ptr(this: *mut Self, args: u16, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_u16_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 28);
-        BytecodeOperandsBase_28_3_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_28_u16_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 28);
-    }
-
-    pub unsafe fn Emit_25_u16_u16_Label_ptr(this: *mut Self, args: u16, args_2: u16, args_3: *mut Label) {
-        let mut arguments_tuple = make_tuple_u16_ref_u16_ref_Label_ptr_ref(args, args_2, args_3);
-        Self::EmitBytecode(this, 25);
-        BytecodeOperandsBase_25_3_3_4::ForEachOperandWithIndex_Lambda(
-            &mut BytecodeWriter_Emit_25_u16_u16_Label_ptr_Lambda {
-                arguments_tuple: &raw mut arguments_tuple,
-                this_: this,
-            },
-        );
-        Self::Finalize(this, 25);
-    }
-
-    pub unsafe fn Emit_27_u16_Label_ptr(this: *mut Self, args: u16, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_u16_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 27);
-        BytecodeOperandsBase_27_3_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_27_u16_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 27);
-    }
-
-    pub unsafe fn Emit_26_u16_u16_Label_ptr(this: *mut Self, args: u16, args_2: u16, args_3: *mut Label) {
-        let mut arguments_tuple = make_tuple_u16_ref_u16_ref_Label_ptr_ref(args, args_2, args_3);
-        Self::EmitBytecode(this, 26);
-        BytecodeOperandsBase_26_3_3_4::ForEachOperandWithIndex_Lambda(
-            &mut BytecodeWriter_Emit_26_u16_u16_Label_ptr_Lambda {
-                arguments_tuple: &raw mut arguments_tuple,
-                this_: this,
-            },
-        );
-        Self::Finalize(this, 26);
-    }
-
-    pub unsafe fn Emit_34_Label_ptr(this: *mut Self, args: *mut Label) {
-        let mut arguments_tuple = make_tuple_Label_ptr_ref(args);
-        Self::EmitBytecode(this, 34);
-        BytecodeOperandsBase_34_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_34_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 34);
-    }
-
-    pub unsafe fn Emit_44_u32_Label_ptr(this: *mut Self, args: u32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_u32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 44);
-        BytecodeOperandsBase_44_2_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_44_u32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 44);
-    }
-
-    pub unsafe fn Emit_33_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 33);
-        BytecodeOperandsBase_33_5_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_33_i32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 33);
-    }
-
-    pub unsafe fn Emit_48_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 48);
-        BytecodeOperandsBase_48_7_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_48_i32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 48);
-    }
-
-    pub unsafe fn Emit_51_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 51);
-        BytecodeOperandsBase_51_7_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_51_i32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 51);
-    }
-
-    pub unsafe fn Emit_49_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 49);
-        BytecodeOperandsBase_49_7_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_49_i32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 49);
-    }
-
-    pub unsafe fn Emit_52_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 52);
-        BytecodeOperandsBase_52_7_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_52_i32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 52);
-    }
-
-    pub unsafe fn Emit_50_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 50);
-        BytecodeOperandsBase_50_7_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_50_i32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 50);
-    }
-
-    pub unsafe fn Emit_53_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 53);
-        BytecodeOperandsBase_53_7_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_53_i32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 53);
-    }
-
-    pub unsafe fn Emit_21_u32_Label_ptr(this: *mut Self, args: u32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_u32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 21);
-        BytecodeOperandsBase_21_3_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_21_u32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 21);
-    }
-
-    pub unsafe fn Emit_23_u32_u32_Label_ptr(this: *mut Self, args: u32, args_2: u32, args_3: *mut Label) {
-        let mut arguments_tuple = make_tuple_u32_ref_u32_ref_Label_ptr_ref(args, args_2, args_3);
-        Self::EmitBytecode(this, 23);
-        BytecodeOperandsBase_23_3_2_4::ForEachOperandWithIndex_Lambda(
-            &mut BytecodeWriter_Emit_23_u32_u32_Label_ptr_Lambda {
-                arguments_tuple: &raw mut arguments_tuple,
-                this_: this,
-            },
-        );
-        Self::Finalize(this, 23);
     }
 
     pub unsafe fn Emit_24_u16_u16_u16_Label_ptr(
@@ -540,7 +497,7 @@ impl BytecodeWriter {
         args_3: u16,
         args_4: *mut Label,
     ) {
-        let mut arguments_tuple = make_tuple_u16_ref_u16_ref_f569(args, args_2, args_3, args_4);
+        let mut arguments_tuple = make_tuple_u16_ref_u16_ref_u16_ref_Label_ptr_ref_1148(args, args_2, args_3, args_4);
         Self::EmitBytecode(this, 24);
         BytecodeOperandsBase_24_3_3_3_4::ForEachOperandWithIndex_Lambda(
             &mut BytecodeWriter_Emit_24_u16_u16_u16_Label_ptr_Lambda {
@@ -551,245 +508,55 @@ impl BytecodeWriter {
         Self::Finalize(this, 24);
     }
 
-    pub unsafe fn Emit_18_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 18);
-        BytecodeOperandsBase_18_5_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_18_i32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 18);
-    }
-
     pub unsafe fn Emit_19_c001(this: *mut Self, args: StandardCharacterSet, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_f0ea(args, args_2);
+        let mut arguments_tuple = make_tuple_StandardCharacterSet_ref(args, args_2);
         Self::EmitBytecode(this, 19);
-        BytecodeOperandsBase_19_9_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_19_c001_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
+        BytecodeOperandsBase_19_9_4::detail_ForEachOperandWithIndex_Lambda_Lambda_ref_223_35cfb(
+            &mut BytecodeWriter_Emit_19_c001_Lambda {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
         Self::Finalize(this, 19);
     }
 
     pub unsafe fn Emit_8_i32_i32(this: *mut Self, args: i32, args_2: i32) {
         let mut arguments_tuple = make_tuple_i32_ref_i32_ref(args, args_2);
         Self::EmitBytecode(this, 8);
-        BytecodeOperandsBase_8_7_7::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_8_i32_i32_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
+        BytecodeOperandsBase_8_7_7::detail_ForEachOperandWithIndex_Lambda_Lambda_ref_223_375ae(
+            &mut BytecodeWriter_Emit_8_i32_i32_Lambda {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
         Self::Finalize(this, 8);
-    }
-
-    pub unsafe fn Emit_13(this: *mut Self) {
-        let mut arguments_tuple = make_tuple();
-        Self::EmitBytecode(this, 13);
-        BytecodeOperandsBase_13::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_13_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 13);
-    }
-
-    pub unsafe fn Emit_16_Label_ptr(this: *mut Self, args: *mut Label) {
-        let mut arguments_tuple = make_tuple_Label_ptr_ref(args);
-        Self::EmitBytecode(this, 16);
-        BytecodeOperandsBase_16_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_16_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 16);
-    }
-
-    pub unsafe fn Emit_31_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_Label_ptr_ref(args, args_2);
-        Self::EmitBytecode(this, 31);
-        BytecodeOperandsBase_31_7_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_31_i32_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 31);
-    }
-
-    pub unsafe fn Emit_30_i32_i32_Label_ptr(this: *mut Self, args: i32, args_2: i32, args_3: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_i32_ref_Label_ptr_ref(args, args_2, args_3);
-        Self::EmitBytecode(this, 30);
-        BytecodeOperandsBase_30_7_1_4::ForEachOperandWithIndex_Lambda(
-            &mut BytecodeWriter_Emit_30_i32_i32_Label_ptr_Lambda {
-                arguments_tuple: &raw mut arguments_tuple,
-                this_: this,
-            },
-        );
-        Self::Finalize(this, 30);
-    }
-
-    pub unsafe fn Emit_29_i32_i32_Label_ptr(this: *mut Self, args: i32, args_2: i32, args_3: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_i32_ref_Label_ptr_ref(args, args_2, args_3);
-        Self::EmitBytecode(this, 29);
-        BytecodeOperandsBase_29_7_1_4::ForEachOperandWithIndex_Lambda(
-            &mut BytecodeWriter_Emit_29_i32_i32_Label_ptr_Lambda {
-                arguments_tuple: &raw mut arguments_tuple,
-                this_: this,
-            },
-        );
-        Self::Finalize(this, 29);
-    }
-
-    pub unsafe fn Emit_39_i32_i32_Label_ptr(this: *mut Self, args: i32, args_2: i32, args_3: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_i32_ref_Label_ptr_ref(args, args_2, args_3);
-        Self::EmitBytecode(this, 39);
-        BytecodeOperandsBase_39_5_6_4::ForEachOperandWithIndex_Lambda(
-            &mut BytecodeWriter_Emit_39_i32_i32_Label_ptr_Lambda {
-                arguments_tuple: &raw mut arguments_tuple,
-                this_: this,
-            },
-        );
-        Self::Finalize(this, 39);
-    }
-
-    pub unsafe fn Emit_40_i32(this: *mut Self, args: i32) {
-        let mut arguments_tuple = make_tuple_i32_ref(args);
-        Self::EmitBytecode(this, 40);
-        BytecodeOperandsBase_40_5::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_40_i32_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 40);
-    }
-
-    pub unsafe fn Emit_41_i32_i32_Label_ptr(this: *mut Self, args: i32, args_2: i32, args_3: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_i32_ref_Label_ptr_ref(args, args_2, args_3);
-        Self::EmitBytecode(this, 41);
-        BytecodeOperandsBase_41_5_6_4::ForEachOperandWithIndex_Lambda(
-            &mut BytecodeWriter_Emit_41_i32_i32_Label_ptr_Lambda {
-                arguments_tuple: &raw mut arguments_tuple,
-                this_: this,
-            },
-        );
-        Self::Finalize(this, 41);
-    }
-
-    pub unsafe fn Emit_42_i32(this: *mut Self, args: i32) {
-        let mut arguments_tuple = make_tuple_i32_ref(args);
-        Self::EmitBytecode(this, 42);
-        BytecodeOperandsBase_42_5::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_42_i32_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 42);
-    }
-
-    pub unsafe fn Emit_17_i32_i32_Label_ptr(this: *mut Self, args: i32, args_2: i32, args_3: *mut Label) {
-        let mut arguments_tuple = make_tuple_i32_ref_i32_ref_Label_ptr_ref(args, args_2, args_3);
-        Self::EmitBytecode(this, 17);
-        BytecodeOperandsBase_17_5_6_4::ForEachOperandWithIndex_Lambda(
-            &mut BytecodeWriter_Emit_17_i32_i32_Label_ptr_Lambda {
-                arguments_tuple: &raw mut arguments_tuple,
-                this_: this,
-            },
-        );
-        Self::Finalize(this, 17);
-    }
-
-    pub unsafe fn Emit_37_i32(this: *mut Self, args: i32) {
-        let mut arguments_tuple = make_tuple_i32_ref(args);
-        Self::EmitBytecode(this, 37);
-        BytecodeOperandsBase_37_5::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_37_i32_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 37);
-    }
-
-    pub unsafe fn Emit_10(this: *mut Self) {
-        let mut arguments_tuple = make_tuple();
-        Self::EmitBytecode(this, 10);
-        BytecodeOperandsBase_10::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_10_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 10);
-    }
-
-    pub unsafe fn Emit_12_i32(this: *mut Self, args: i32) {
-        let mut arguments_tuple = make_tuple_i32_ref(args);
-        Self::EmitBytecode(this, 12);
-        BytecodeOperandsBase_12_7::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_12_i32_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 12);
-    }
-
-    pub unsafe fn Emit_2_Label_ptr(this: *mut Self, args: *mut Label) {
-        let mut arguments_tuple = make_tuple_Label_ptr_ref(args);
-        Self::EmitBytecode(this, 2);
-        BytecodeOperandsBase_2_4::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_2_Label_ptr_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 2);
-    }
-
-    pub unsafe fn Emit_1(this: *mut Self) {
-        let mut arguments_tuple = make_tuple();
-        Self::EmitBytecode(this, 1);
-        BytecodeOperandsBase_1::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_1_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 1);
     }
 
     pub unsafe fn Emit_11_i32_StackCheckFlag(this: *mut Self, args: i32, args_2: RegExpMacroAssembler_StackCheckFlag) {
         let mut arguments_tuple = make_tuple_i32_ref_StackCheckFlag_ref(args, args_2);
         Self::EmitBytecode(this, 11);
-        BytecodeOperandsBase_11_7_8::ForEachOperandWithIndex_Lambda(
+        BytecodeOperandsBase_11_7_8::detail_ForEachOperandWithIndex_Lambda_Lambda_ref_223_1762c(
             &mut BytecodeWriter_Emit_11_i32_StackCheckFlag_Lambda {
                 arguments_tuple: &raw mut arguments_tuple,
                 this_: this,
+                _of: std::marker::PhantomData,
             },
         );
         Self::Finalize(this, 11);
     }
 
-    pub unsafe fn Emit_4_i32(this: *mut Self, args: i32) {
-        let mut arguments_tuple = make_tuple_i32_ref(args);
-        Self::EmitBytecode(this, 4);
-        BytecodeOperandsBase_4_7::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_4_i32_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 4);
-    }
-
-    pub unsafe fn Emit_6_i32(this: *mut Self, args: i32) {
-        let mut arguments_tuple = make_tuple_i32_ref(args);
-        Self::EmitBytecode(this, 6);
-        BytecodeOperandsBase_6_7::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_6_i32_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 6);
-    }
-
-    pub unsafe fn Emit_35_i32(this: *mut Self, args: i32) {
-        let mut arguments_tuple = make_tuple_i32_ref(args);
-        Self::EmitBytecode(this, 35);
-        BytecodeOperandsBase_35_5::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_35_i32_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 35);
-    }
-
     pub unsafe fn Emit_7_i32_i32(this: *mut Self, args: i32, args_2: i32) {
         let mut arguments_tuple = make_tuple_i32_ref_i32_ref(args, args_2);
         Self::EmitBytecode(this, 7);
-        BytecodeOperandsBase_7_7_1::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_7_i32_i32_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
+        BytecodeOperandsBase_7_7_1::detail_ForEachOperandWithIndex_Lambda_Lambda_ref_223_780d9(
+            &mut BytecodeWriter_Emit_7_i32_i32_Lambda {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
         Self::Finalize(this, 7);
     }
 
@@ -797,15 +564,19 @@ impl BytecodeWriter {
         this: *mut Self,
         args: i32,
         args_2: i32,
-        args_3: Handle_ByteArray,
+        args_3: Handle<ByteArray>,
         args_4: i32,
         args_5: *mut Label,
         args_6: *mut Label,
     ) {
         let mut arguments_tuple = make_tuple_i32_ref_i32_ref_5948(args, args_2, args_3, args_4, args_5, args_6);
         Self::EmitBytecode(this, 54);
-        BytecodeOperandsBase_54_5_5_10_6_4_4::ForEachOperandWithIndex_Lambda(
-            &mut BytecodeWriter_Emit_54_i32_i32_d4b5_Lambda { arguments_tuple: &raw mut arguments_tuple, this_: this },
+        detail_BytecodeOperandsBase_03665::<54, 10>::detail_ForEachOperandWithIndex_Lambda_Lambda_ref_223_1bc0e(
+            &mut BytecodeWriter_Emit_54_i32_i32_d4b5_Lambda {
+                arguments_tuple: &raw mut arguments_tuple,
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
         );
         Self::Finalize(this, 54);
     }
@@ -821,10 +592,11 @@ impl BytecodeWriter {
     ) {
         let mut arguments_tuple = make_tuple_i32_ref_i32_ref_1ecb(args, args_2, args_3, args_4, args_5, args_6);
         Self::EmitBytecode(this, 56);
-        BytecodeOperandsBase_56_5_5_3_6_4_4::ForEachOperandWithIndex_Lambda(
+        detail_BytecodeOperandsBase_03665::<56, 3>::detail_ForEachOperandWithIndex_Lambda_Lambda_ref_223_33fa9(
             &mut BytecodeWriter_Emit_56_i32_i32_u32_d910_Lambda {
                 arguments_tuple: &raw mut arguments_tuple,
                 this_: this,
+                _of: std::marker::PhantomData,
             },
         );
         Self::Finalize(this, 56);
@@ -842,8 +614,8 @@ impl BytecodeWriter {
     ) {
         let mut arguments_tuple = make_tuple_i32_ref_i32_ref_759c(args, args_2, args_3, args_4, args_5, args_6, args_7);
         Self::EmitBytecode(this, 55);
-        BytecodeOperandsBase_55_5_5_3_2_6_4_4::ForEachOperandWithIndex_Lambda(
-            &mut BytecodeWriter_Emit_55_i32_i32_u32_c59e_Lambda {
+        detail_BytecodeOperandsBase_d20ab::<55, 2>::detail_ForEachOperandWithIndex_Lambda_Lambda_ref_223_8110a(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_440fd::<55> {
                 arguments_tuple: &raw mut arguments_tuple,
                 this_: this,
             },
@@ -863,8 +635,8 @@ impl BytecodeWriter {
     ) {
         let mut arguments_tuple = make_tuple_i32_ref_i32_ref_759c(args, args_2, args_3, args_4, args_5, args_6, args_7);
         Self::EmitBytecode(this, 57);
-        BytecodeOperandsBase_57_5_5_3_3_6_4_4::ForEachOperandWithIndex_Lambda(
-            &mut BytecodeWriter_Emit_57_i32_i32_u32_2cfd_Lambda {
+        detail_BytecodeOperandsBase_d20ab::<57, 3>::detail_ForEachOperandWithIndex_Lambda_Lambda_ref_223_0879e(
+            &mut regexp_BytecodeWriter_Emit_Lambda_114_440fd::<57> {
                 arguments_tuple: &raw mut arguments_tuple,
                 this_: this,
             },
@@ -904,7 +676,7 @@ impl BytecodeWriter {
         this: *mut Self,
         args: i32,
         args_2: i32,
-        args_3: Handle_ByteArray,
+        args_3: Handle<ByteArray>,
         args_4: i32,
         args_5: *mut Label,
         args_6: i32,
@@ -933,170 +705,86 @@ impl BytecodeWriter {
         );
         Self::Finalize(this, 60);
     }
-
-    pub unsafe fn Emit_14(this: *mut Self) {
-        let mut arguments_tuple = make_tuple();
-        Self::EmitBytecode(this, 14);
-        BytecodeOperandsBase_14::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_14_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 14);
-    }
-
-    pub unsafe fn Emit_3_i32_i32(this: *mut Self, args: i32, args_2: i32) {
-        let mut arguments_tuple = make_tuple_i32_ref_i32_ref(args, args_2);
-        Self::EmitBytecode(this, 3);
-        BytecodeOperandsBase_3_7_5::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_3_i32_i32_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 3);
-    }
-
-    pub unsafe fn Emit_5_i32(this: *mut Self, args: i32) {
-        let mut arguments_tuple = make_tuple_i32_ref(args);
-        Self::EmitBytecode(this, 5);
-        BytecodeOperandsBase_5_7::ForEachOperandWithIndex_Lambda(&mut BytecodeWriter_Emit_5_i32_Lambda {
-            arguments_tuple: &raw mut arguments_tuple,
-            this_: this,
-        });
-        Self::Finalize(this, 5);
-    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_16_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_Label_ptr,
+pub struct regexp_BytecodeWriter_Emit_Lambda_114_b9613<const bytecode: u8, Args0> {
+    pub arguments_tuple: *mut __Cr_tuple_39ed7<Args0>,
     pub this_: *mut BytecodeWriter,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_34_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_Label_ptr,
+pub struct regexp_BytecodeWriter_Emit_Lambda_114_95dbb<const bytecode: u8, Args0, Args1, T> {
+    pub arguments_tuple: *mut __Cr_tuple_273e7<Args0, Args1, T>,
     pub this_: *mut BytecodeWriter,
+    pub _of: std::marker::PhantomData<(Args0, Args1)>,
 }
+
+pub type BytecodeWriter_Emit_3_i32_i32_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<3, i32, i32, __tuple_impl_8f24>;
+
+pub type BytecodeWriter_Emit_7_i32_i32_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<7, i32, i32, __tuple_impl_8f24>;
+
+pub type BytecodeWriter_Emit_8_i32_i32_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<8, i32, i32, __tuple_impl_8f24>;
+
+pub type BytecodeWriter_Emit_9_i32_i32_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<9, i32, i32, __tuple_impl_8f24>;
+
+pub type BytecodeWriter_Emit_27_u16_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<27, u16, *mut Label, __tuple_impl_2582>;
+
+pub type BytecodeWriter_Emit_28_u16_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<28, u16, *mut Label, __tuple_impl_2582>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_2_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_Label_ptr,
+pub struct regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<const bytecode: u8, Args0, T> {
+    pub arguments_tuple: *mut __Cr_tuple_5e5fd<Args0, Args0, *mut Label, T>,
     pub this_: *mut BytecodeWriter,
+    pub _of: std::marker::PhantomData<Args0>,
 }
+
+pub type BytecodeWriter_Emit_29_i32_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<29, i32, __tuple_impl_209a>;
+
+pub type BytecodeWriter_Emit_30_i32_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<30, i32, __tuple_impl_209a>;
+
+pub type BytecodeWriter_Emit_17_i32_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<17, i32, __tuple_impl_209a>;
+
+pub type BytecodeWriter_Emit_39_i32_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<39, i32, __tuple_impl_209a>;
+
+pub type BytecodeWriter_Emit_41_i32_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<41, i32, __tuple_impl_209a>;
+
+pub type BytecodeWriter_Emit_21_u32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<21, u32, *mut Label, __tuple_impl_92d4>;
+
+pub type BytecodeWriter_Emit_43_u32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<43, u32, *mut Label, __tuple_impl_92d4>;
+
+pub type BytecodeWriter_Emit_44_u32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<44, u32, *mut Label, __tuple_impl_92d4>;
+
+pub type BytecodeWriter_Emit_20_u32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<20, u32, *mut Label, __tuple_impl_92d4>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_3_i32_i32_Lambda {
-    pub arguments_tuple: *mut tuple_i32_i32,
+pub struct regexp_BytecodeWriter_Emit_Lambda_114_979ff<const bytecode: u8, Args2, T> {
+    pub arguments_tuple: *mut __Cr_tuple_640ff<i32, i32, Args2, i32, *mut Label, *mut Label, T>,
     pub this_: *mut BytecodeWriter,
+    pub _of: std::marker::PhantomData<Args2>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_7_i32_i32_Lambda {
-    pub arguments_tuple: *mut tuple_i32_i32,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_8_i32_i32_Lambda {
-    pub arguments_tuple: *mut tuple_i32_i32,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_9_i32_i32_Lambda {
-    pub arguments_tuple: *mut tuple_i32_i32,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_27_u16_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_u16_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_28_u16_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_u16_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_29_i32_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_30_i32_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_17_i32_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_39_i32_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_41_i32_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_21_u32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_u32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_43_u32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_u32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_44_u32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_u32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_20_u32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_u32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_56_i32_i32_u32_d910_Lambda {
-    pub arguments_tuple: *mut tuple_i32_i32_u32_i32_1dca,
-    pub this_: *mut BytecodeWriter,
-}
+pub type BytecodeWriter_Emit_56_i32_i32_u32_d910_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_979ff<56, u32, __tuple_impl_e7bd>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1112,264 +800,82 @@ pub struct BytecodeWriter_Emit_60_i32_i32_68af_Lambda {
     pub this_: *mut BytecodeWriter,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_54_i32_i32_d4b5_Lambda {
-    pub arguments_tuple: *mut tuple_i32_i32_7f20,
-    pub this_: *mut BytecodeWriter,
-}
+pub type BytecodeWriter_Emit_54_i32_i32_d4b5_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_979ff<54, Handle<ByteArray>, __tuple_impl_1f97>;
+
+pub type BytecodeWriter_Emit_26_u16_u16_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<26, u16, __tuple_impl_3e9c>;
+
+pub type BytecodeWriter_Emit_25_u16_u16_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<25, u16, __tuple_impl_3e9c>;
+
+pub type BytecodeWriter_Emit_23_u32_u32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<23, u32, __tuple_impl_eb53>;
+
+pub type BytecodeWriter_Emit_46_u32_u32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<46, u32, __tuple_impl_eb53>;
+
+pub type BytecodeWriter_Emit_22_u32_u32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<22, u32, __tuple_impl_eb53>;
+
+pub type BytecodeWriter_Emit_45_u32_u32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<45, u32, __tuple_impl_eb53>;
+
+pub type BytecodeWriter_Emit_53_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<53, i32, *mut Label, __tuple_impl_fdf0>;
+
+pub type BytecodeWriter_Emit_49_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<49, i32, *mut Label, __tuple_impl_fdf0>;
+
+pub type BytecodeWriter_Emit_32_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<32, i32, *mut Label, __tuple_impl_fdf0>;
+
+pub type BytecodeWriter_Emit_52_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<52, i32, *mut Label, __tuple_impl_fdf0>;
+
+pub type BytecodeWriter_Emit_18_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<18, i32, *mut Label, __tuple_impl_fdf0>;
+
+pub type BytecodeWriter_Emit_31_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<31, i32, *mut Label, __tuple_impl_fdf0>;
+
+pub type BytecodeWriter_Emit_47_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<47, i32, *mut Label, __tuple_impl_fdf0>;
+
+pub type BytecodeWriter_Emit_50_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<50, i32, *mut Label, __tuple_impl_fdf0>;
+
+pub type BytecodeWriter_Emit_33_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<33, i32, *mut Label, __tuple_impl_fdf0>;
+
+pub type BytecodeWriter_Emit_51_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<51, i32, *mut Label, __tuple_impl_fdf0>;
+
+pub type BytecodeWriter_Emit_48_i32_Label_ptr_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<48, i32, *mut Label, __tuple_impl_fdf0>;
+
+pub type BytecodeWriter_Emit_19_c001_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<19, StandardCharacterSet, *mut Label, __tuple_impl_1c37>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_26_u16_u16_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_u16_u16_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_25_u16_u16_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_u16_u16_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_42_i32_Lambda {
-    pub arguments_tuple: *mut tuple_i32,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_12_i32_Lambda {
-    pub arguments_tuple: *mut tuple_i32,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_40_i32_Lambda {
-    pub arguments_tuple: *mut tuple_i32,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_5_i32_Lambda {
-    pub arguments_tuple: *mut tuple_i32,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_6_i32_Lambda {
-    pub arguments_tuple: *mut tuple_i32,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_35_i32_Lambda {
-    pub arguments_tuple: *mut tuple_i32,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_15_i32_Lambda {
-    pub arguments_tuple: *mut tuple_i32,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_37_i32_Lambda {
-    pub arguments_tuple: *mut tuple_i32,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_4_i32_Lambda {
-    pub arguments_tuple: *mut tuple_i32,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_36_i32_Lambda {
-    pub arguments_tuple: *mut tuple_i32,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_23_u32_u32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_u32_u32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_46_u32_u32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_u32_u32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_22_u32_u32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_u32_u32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_45_u32_u32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_u32_u32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_53_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_49_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_32_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_52_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_18_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_31_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_47_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_50_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_33_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_51_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_48_i32_Label_ptr_Lambda {
-    pub arguments_tuple: *mut tuple_i32_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_19_c001_Lambda {
-    pub arguments_tuple: *mut tuple_StandardCharacterSet_Label_ptr,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_57_i32_i32_u32_2cfd_Lambda {
+pub struct regexp_BytecodeWriter_Emit_Lambda_114_440fd<const bytecode: u8> {
     pub arguments_tuple: *mut tuple_i32_i32_u32_u32_3a6f,
     pub this_: *mut BytecodeWriter,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_55_i32_i32_u32_c59e_Lambda {
-    pub arguments_tuple: *mut tuple_i32_i32_u32_u32_3a6f,
+pub struct regexp_BytecodeWriter_Emit_Lambda_114_78147<const bytecode: u8> {
+    pub arguments_tuple: *mut __Cr_tuple_ae173,
     pub this_: *mut BytecodeWriter,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_14_Lambda {
-    pub arguments_tuple: *mut tuple,
-    pub this_: *mut BytecodeWriter,
-}
+pub type BytecodeWriter_Emit_38_Label_ptr_Handle_ByteArray_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<38, *mut Label, Handle<ByteArray>, __tuple_impl_69f0>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_13_Lambda {
-    pub arguments_tuple: *mut tuple,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_10_Lambda {
-    pub arguments_tuple: *mut tuple,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_1_Lambda {
-    pub arguments_tuple: *mut tuple,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_38_Label_ptr_Handle_ByteArray_Lambda {
-    pub arguments_tuple: *mut tuple_Label_ptr_Handle_ByteArray,
-    pub this_: *mut BytecodeWriter,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWriter_Emit_11_i32_StackCheckFlag_Lambda {
-    pub arguments_tuple: *mut tuple_i32_StackCheckFlag,
-    pub this_: *mut BytecodeWriter,
-}
+pub type BytecodeWriter_Emit_11_i32_StackCheckFlag_Lambda =
+    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<11, i32, RegExpMacroAssembler_StackCheckFlag, __tuple_impl_979d>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1378,106 +884,32 @@ pub struct BytecodeWriter_Emit_59_i32_i32_u32_7bde_Lambda {
     pub this_: *mut BytecodeWriter,
 }
 
-impl BytecodeWriter_Emit_15_i32_Lambda {
+impl<const bytecode: u8> regexp_BytecodeWriter_Emit_Lambda_114_b9613<bytecode, i32> {
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_829e3(this: *const Self) {
         let offset: i32 = 2;
-        let value = *get_0_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        let value = *__Cr_get_T_1086_a7505::<i32>((*this).arguments_tuple);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
-}
 
-impl BytecodeWriter_Emit_36_i32_Lambda {
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_497cd(this: *const Self) {
         let offset: i32 = 2;
-        let value = *get_0_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_0_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_40_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_42_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_37_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_12_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32((*this).arguments_tuple);
+        let value = *__Cr_get_T_1086_a7505::<i32>((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
     }
 }
 
-impl BytecodeWriter_Emit_4_i32_Lambda {
+impl<const bytecode: u8> regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bytecode, i32, i32, __tuple_impl_8f24> {
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_6_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_35_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_5_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_9_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_3d84f(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_i32_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_ebe5b(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_i32_i32((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
@@ -1486,14 +918,7 @@ impl BytecodeWriter_Emit_9_i32_i32_Lambda {
 
 impl BytecodeWriter_Emit_8_i32_i32_Lambda {
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
+    pub unsafe fn regexp_call_1_1_const_114_be6c1(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_i32_i32((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
@@ -1502,74 +927,51 @@ impl BytecodeWriter_Emit_8_i32_i32_Lambda {
 
 impl BytecodeWriter_Emit_7_i32_i32_Lambda {
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
+    pub unsafe fn regexp_call_1_1_const_114_1a828(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_i32_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_1_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_3_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_i32((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<i32>((*this).this_, value, offset);
     }
 }
 
 impl BytecodeWriter_Emit_56_i32_i32_u32_d910_Lambda {
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
+    pub unsafe fn regexp_call_1_1_const_114_c2c8f(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_i32_i32_u32_6218((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_3_3(this: *const Self) {
+    pub unsafe fn regexp_call_3_3_const_114_dba4c(this: *const Self) {
         let offset: i32 = 8;
         let value = *get_3_i32_i32_u32_91c1((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_6_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<i32>((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
+    pub unsafe fn regexp_call_2_2_const_114_dcc2b(this: *const Self) {
         let offset: i32 = 6;
         let value = *get_2_i32_i32_u32_c166((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_3_u32((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_0_0_const_114_77a9f(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_i32_i32_u32_4a44((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_4_4(this: *const Self) {
+    pub unsafe fn regexp_call_4_4_const_114_c2553(this: *const Self) {
         let offset: i32 = 12;
         let value = *get_4_i32_i32_u32_a5f2((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_5_5(this: *const Self) {
+    pub unsafe fn regexp_call_5_5_const_114_2f733(this: *const Self) {
         let offset: i32 = 16;
         let value = *get_5_i32_i32_u32_7da0((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
@@ -1581,63 +983,63 @@ impl BytecodeWriter_Emit_59_i32_i32_u32_7bde_Lambda {
     pub unsafe fn call_1_1(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_i32_i32_u32_47ef((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_2_2(this: *const Self) {
         let offset: i32 = 8;
         let value = *get_2_i32_i32_u32_0142((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_3_3(this: *const Self) {
         let offset: i32 = 12;
         let value = *get_3_i32_i32_u32_dec9((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_5_5(this: *const Self) {
         let offset: i32 = 20;
         let value = *get_5_i32_i32_u32_e1b2((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_7_7(this: *const Self) {
         let offset: i32 = 28;
         let value = *get_7_i32_i32_u32_42aa((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_0_0(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_i32_i32_u32_da8a((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_6_6(this: *const Self) {
         let offset: i32 = 24;
         let value = *get_6_i32_i32_u32_b372((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_8_8(this: *const Self) {
         let offset: i32 = 32;
         let value = *get_8_i32_i32_u32_e807((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_4_4(this: *const Self) {
         let offset: i32 = 16;
         let value = *get_4_i32_i32_u32_25e4((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_6_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<i32>((*this).this_, value, offset);
     }
 
     #[inline]
@@ -1662,105 +1064,65 @@ impl BytecodeWriter_Emit_59_i32_i32_u32_7bde_Lambda {
     }
 }
 
-impl BytecodeWriter_Emit_55_i32_i32_u32_c59e_Lambda {
+impl<const bytecode: u8> regexp_BytecodeWriter_Emit_Lambda_114_440fd<bytecode> {
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_23a39(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_i32_i32_u32_15db((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_4_4(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_25005(this: *const Self) {
         let offset: i32 = 12;
         let value = *get_4_i32_i32_u32_40d0((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_6_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<i32>((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_5a141(this: *const Self) {
         let offset: i32 = 6;
         let value = *get_2_i32_i32_u32_8999((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_3_u32((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_d31d1(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_i32_i32_u32_e3bb((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_3_3(this: *const Self) {
-        let offset: i32 = 8;
-        let value = *get_3_i32_i32_u32_368d((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_5_5(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_3edd3(this: *const Self) {
         let offset: i32 = 16;
         let value = *get_5_i32_i32_u32_51c6((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_6_6(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_5239f(this: *const Self) {
         let offset: i32 = 20;
         let value = *get_6_i32_i32_u32_f727((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
 }
 
-impl BytecodeWriter_Emit_57_i32_i32_u32_2cfd_Lambda {
+impl regexp_BytecodeWriter_Emit_Lambda_114_440fd<55> {
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_i32_u32_15db((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+    pub unsafe fn regexp_call_3_3_const_114_30bbc(this: *const Self) {
+        let offset: i32 = 8;
+        let value = *get_3_i32_i32_u32_368d((*this).arguments_tuple);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
+}
 
+impl regexp_BytecodeWriter_Emit_Lambda_114_440fd<57> {
     #[inline]
-    pub unsafe fn call_4_4(this: *const Self) {
-        let offset: i32 = 12;
-        let value = *get_4_i32_i32_u32_40d0((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_6_i32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
-        let offset: i32 = 6;
-        let value = *get_2_i32_i32_u32_8999((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_3_u32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_3_3(this: *const Self) {
+    pub unsafe fn regexp_call_3_3_const_114_f6d12(this: *const Self) {
         let offset: i32 = 8;
         let value = *get_3_i32_i32_u32_368d((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_3_u32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_i32_u32_e3bb((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_5_5(this: *const Self) {
-        let offset: i32 = 16;
-        let value = *get_5_i32_i32_u32_51c6((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_6_6(this: *const Self) {
-        let offset: i32 = 20;
-        let value = *get_6_i32_i32_u32_f727((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
 }
 
@@ -1769,14 +1131,14 @@ impl BytecodeWriter_Emit_60_i32_i32_68af_Lambda {
     pub unsafe fn call_1_1(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_i32_i32_762b((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_0_0(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_i32_i32_0feb((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
@@ -1790,14 +1152,14 @@ impl BytecodeWriter_Emit_60_i32_i32_68af_Lambda {
     pub unsafe fn call_3_3(this: *const Self) {
         let offset: i32 = 24;
         let value = *get_3_i32_i32_e24e((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_6_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<i32>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_5_5(this: *const Self) {
         let offset: i32 = 32;
         let value = *get_5_i32_i32_979b((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
@@ -1811,49 +1173,49 @@ impl BytecodeWriter_Emit_60_i32_i32_68af_Lambda {
     pub unsafe fn call_6_6(this: *const Self) {
         let offset: i32 = 36;
         let value = *get_6_i32_i32_174e((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_7_7(this: *const Self) {
         let offset: i32 = 40;
         let value = *get_7_i32_i32_1996((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_8_8(this: *const Self) {
         let offset: i32 = 44;
         let value = *get_8_i32_i32_6614((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_9_9(this: *const Self) {
         let offset: i32 = 48;
         let value = *get_9_i32_i32_9b31((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_6_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<i32>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_10_10(this: *const Self) {
         let offset: i32 = 52;
         let value = *get_10_i32_i32_9f64((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_11_11(this: *const Self) {
         let offset: i32 = 56;
         let value = *get_11_i32_i32_bc46((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_12_12(this: *const Self) {
         let offset: i32 = 60;
         let value = *get_12_i32_i32_5b12((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
@@ -1867,14 +1229,14 @@ impl BytecodeWriter_Emit_60_i32_i32_68af_Lambda {
     pub unsafe fn call_14_14(this: *const Self) {
         let offset: i32 = 68;
         let value = *get_14_i32_i32_f0f8((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_15_15(this: *const Self) {
         let offset: i32 = 72;
         let value = *get_15_i32_i32_813c((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
@@ -1888,14 +1250,14 @@ impl BytecodeWriter_Emit_60_i32_i32_68af_Lambda {
     pub unsafe fn call_17_17(this: *const Self) {
         let offset: i32 = 80;
         let value = *get_17_i32_i32_4913((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_18_18(this: *const Self) {
         let offset: i32 = 84;
         let value = *get_18_i32_i32_488d((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
@@ -1908,333 +1270,95 @@ impl BytecodeWriter_Emit_60_i32_i32_68af_Lambda {
 
 impl BytecodeWriter_Emit_54_i32_i32_d4b5_Lambda {
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
+    pub unsafe fn regexp_call_1_1_const_114_7f216(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_i32_i32_d149((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_3_3(this: *const Self) {
+    pub unsafe fn regexp_call_3_3_const_114_f418b(this: *const Self) {
         let offset: i32 = 24;
         let value = *get_3_i32_i32_8312((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_6_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<i32>((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_0_0_const_114_4fa19(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_i32_i32_a706((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_4_4(this: *const Self) {
+    pub unsafe fn regexp_call_4_4_const_114_f41fa(this: *const Self) {
         let offset: i32 = 28;
         let value = *get_4_i32_i32_04db((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_5_5(this: *const Self) {
+    pub unsafe fn regexp_call_5_5_const_114_6b9b7(this: *const Self) {
         let offset: i32 = 32;
         let value = *get_5_i32_i32_bd57((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
+    pub unsafe fn regexp_call_2_2_const_114_13f59(this: *const Self) {
         let offset: i32 = 8;
         let value = *get_2_i32_i32_de83((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_10_Handle_ByteArray((*this).this_, value, offset);
     }
 }
 
-impl BytecodeWriter_Emit_30_i32_i32_Label_ptr_Lambda {
+impl<const bytecode: u8> regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bytecode, i32, __tuple_impl_209a> {
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_93871(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_i32_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_1_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<i32>((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_9de7f(this: *const Self) {
         let offset: i32 = 8;
         let value = *get_2_i32_i32_Label_ptr((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_a9825(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_i32_i32_Label_ptr((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
     }
-}
-
-impl BytecodeWriter_Emit_29_i32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_1_i32((*this).this_, value, offset);
-    }
 
     #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
-        let offset: i32 = 8;
-        let value = *get_2_i32_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_adef9(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_i32_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 }
 
-impl BytecodeWriter_Emit_39_i32_i32_Label_ptr_Lambda {
+impl<const bytecode: u8> regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bytecode, i32, *mut Label, __tuple_impl_fdf0> {
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_6_i32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
-        let offset: i32 = 8;
-        let value = *get_2_i32_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_41_i32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_6_i32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
-        let offset: i32 = 8;
-        let value = *get_2_i32_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_17_i32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_6_i32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
-        let offset: i32 = 8;
-        let value = *get_2_i32_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_47_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_33a77(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand_i32((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_33_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_48_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_9f073(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_i32_Label_ptr((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_51_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_49_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_52_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_50_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_53_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_18_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_5_i32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_31_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_i32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_a0995(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_i32_Label_ptr((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
@@ -2243,173 +1367,70 @@ impl BytecodeWriter_Emit_31_i32_Label_ptr_Lambda {
 
 impl BytecodeWriter_Emit_11_i32_StackCheckFlag_Lambda {
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_0_0_const_114_f37f2(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_i32_StackCheckFlag((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_7_i32((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
+    pub unsafe fn regexp_call_1_1_const_114_d7e47(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_i32_StackCheckFlag((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_8_StackCheckFlag((*this).this_, value, offset);
     }
 }
 
-impl BytecodeWriter_Emit_45_u32_u32_Label_ptr_Lambda {
+impl<const bytecode: u8> regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bytecode, u32, __tuple_impl_eb53> {
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_3344d(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_0_u32_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 8;
+    pub unsafe fn regexp_call_const_114_86415<const N: i32>(this: *const Self) {
+        let offset: i32 = N;
         let value = *get_1_u32_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
-        let offset: i32 = 12;
+    pub unsafe fn regexp_call_const_114_754d7<const N: i32>(this: *const Self) {
+        let offset: i32 = N;
         let value = *get_2_u32_u32_Label_ptr((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
-}
-
-impl BytecodeWriter_Emit_46_u32_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_0_u32_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
-    }
 
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 8;
-        let value = *get_1_u32_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
-        let offset: i32 = 12;
-        let value = *get_2_u32_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_22_u32_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_11d73(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_u32_u32_Label_ptr((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_3_u32((*this).this_, value, offset);
     }
-
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_u32_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
-        let offset: i32 = 8;
-        let value = *get_2_u32_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
 }
 
-impl BytecodeWriter_Emit_23_u32_u32_Label_ptr_Lambda {
+impl<const bytecode: u8> regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bytecode, u32, *mut Label, __tuple_impl_92d4> {
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_u32_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_3_u32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_u32_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
-        let offset: i32 = 8;
-        let value = *get_2_u32_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_43_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_3075f(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_0_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u32>((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 8;
+    pub unsafe fn regexp_call_const_114_6a487<const N: i32>(this: *const Self) {
+        let offset: i32 = N;
         let value = *get_1_u32_Label_ptr((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
-}
 
-impl BytecodeWriter_Emit_20_u32_Label_ptr_Lambda {
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_0dc39(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_u32_Label_ptr((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_3_u32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_44_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_0_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_2_u32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 8;
-        let value = *get_1_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_21_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_3_u32((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_u32_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
 }
 
@@ -2418,21 +1439,21 @@ impl BytecodeWriter_Emit_24_u16_u16_u16_Label_ptr_Lambda {
     pub unsafe fn call_0_0(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_u16_u16_u16_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_3_u16((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u16>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_2_2(this: *const Self) {
         let offset: i32 = 6;
         let value = *get_2_u16_u16_u16_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_3_u16((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u16>((*this).this_, value, offset);
     }
 
     #[inline]
     pub unsafe fn call_1_1(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_u16_u16_u16_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_3_u16((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u16>((*this).this_, value, offset);
     }
 
     #[inline]
@@ -2443,121 +1464,64 @@ impl BytecodeWriter_Emit_24_u16_u16_u16_Label_ptr_Lambda {
     }
 }
 
-impl BytecodeWriter_Emit_25_u16_u16_Label_ptr_Lambda {
+impl<const bytecode: u8> regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bytecode, u16, __tuple_impl_3e9c> {
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_bbaa5(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_u16_u16_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_3_u16((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u16>((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_26acd(this: *const Self) {
         let offset: i32 = 8;
         let value = *get_2_u16_u16_Label_ptr((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_d6af1(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_u16_u16_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_3_u16((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u16>((*this).this_, value, offset);
     }
 }
 
-impl BytecodeWriter_Emit_26_u16_u16_Label_ptr_Lambda {
+impl<const bytecode: u8> regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bytecode, u16, *mut Label, __tuple_impl_2582> {
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_u16_u16_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_3_u16((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_2_2(this: *const Self) {
-        let offset: i32 = 8;
-        let value = *get_2_u16_u16_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_1_u16_u16_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_3_u16((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_28_u16_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_c9a55(this: *const Self) {
         let offset: i32 = 2;
         let value = *get_0_u16_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_3_u16((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<u16>((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_47e3b(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_u16_Label_ptr((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
 }
 
-impl BytecodeWriter_Emit_27_u16_Label_ptr_Lambda {
+impl<const bytecode: u8> regexp_BytecodeWriter_Emit_Lambda_114_b9613<bytecode, *mut Label> {
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 2;
-        let value = *get_0_u16_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_3_u16((*this).this_, value, offset);
-    }
-
-    #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
+    pub unsafe fn regexp_call_const_114_69d3f(this: *const Self) {
         let offset: i32 = 4;
-        let value = *get_1_u16_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_34_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_0_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_16_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_0_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
-    }
-}
-
-impl BytecodeWriter_Emit_2_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
-        let offset: i32 = 4;
-        let value = *get_0_Label_ptr((*this).arguments_tuple);
+        let value = *__Cr_get_T_1086_a7505::<*mut Label>((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
 }
 
 impl BytecodeWriter_Emit_38_Label_ptr_Handle_ByteArray_Lambda {
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_0_0_const_114_a6521(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_0_Label_ptr_Handle_ByteArray((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
+    pub unsafe fn regexp_call_1_1_const_114_e6246(this: *const Self) {
         let offset: i32 = 8;
         let value = *get_1_Label_ptr_Handle_ByteArray((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_10_Handle_ByteArray((*this).this_, value, offset);
@@ -2566,14 +1530,14 @@ impl BytecodeWriter_Emit_38_Label_ptr_Handle_ByteArray_Lambda {
 
 impl BytecodeWriter_Emit_19_c001_Lambda {
     #[inline]
-    pub unsafe fn call_0_0(this: *const Self) {
+    pub unsafe fn regexp_call_0_0_const_114_a35d7(this: *const Self) {
         let offset: i32 = 1;
         let value = *get_0_StandardCharacterSet_Label_ptr((*this).arguments_tuple);
-        BytecodeWriter::EmitOperand_9_StandardCharacterSet((*this).this_, value, offset);
+        BytecodeWriter::EmitOperand::<StandardCharacterSet>((*this).this_, value, offset);
     }
 
     #[inline]
-    pub unsafe fn call_1_1(this: *const Self) {
+    pub unsafe fn regexp_call_1_1_const_114_842a1(this: *const Self) {
         let offset: i32 = 4;
         let value = *get_1_StandardCharacterSet_Label_ptr((*this).arguments_tuple);
         BytecodeWriter::EmitOperand_4_Label_ptr((*this).this_, value, offset);
@@ -2581,91 +1545,25 @@ impl BytecodeWriter_Emit_19_c001_Lambda {
 }
 
 impl BytecodeWriter {
-    pub unsafe fn GetCheckedBasicOperandValue_6_i32(this: *mut Self, value: i32) -> i32 { value }
-
     pub unsafe fn GetCheckedBasicOperandValue_3_u32(this: *mut Self, value: u32) -> u16 { value as u16 }
-
-    pub unsafe fn GetCheckedBasicOperandValue_3_u16(this: *mut Self, value: u16) -> u16 { value }
-
-    pub unsafe fn GetCheckedBasicOperandValue_0_i32(this: *mut Self, value: i32) -> i16 { value as i16 }
-
-    pub unsafe fn GetCheckedBasicOperandValue_0_i16(this: *mut Self, value: i16) -> i16 { value }
-
-    pub unsafe fn GetCheckedBasicOperandValue_1_i32(this: *mut Self, value: i32) -> i32 { value }
-
-    pub unsafe fn GetCheckedBasicOperandValue_4_u32(this: *mut Self, value: u32) -> u32 { value }
-
-    pub unsafe fn GetCheckedBasicOperandValue_5_i32(this: *mut Self, value: i32) -> i16 { value as i16 }
-
-    pub unsafe fn GetCheckedBasicOperandValue_5_i16(this: *mut Self, value: i16) -> i16 { value }
 
     pub unsafe fn GetCheckedBasicOperandValue_7_i32(this: *mut Self, value: i32) -> u16 { value as u16 }
 
-    pub unsafe fn GetCheckedBasicOperandValue_7_u16(this: *mut Self, value: u16) -> u16 { value }
-
-    pub unsafe fn GetCheckedBasicOperandValue_8_StackCheckFlag(
-        this: *mut Self,
-        value: RegExpMacroAssembler_StackCheckFlag,
-    ) -> u8 {
-        value
-    }
-
-    pub unsafe fn GetCheckedBasicOperandValue_9_StandardCharacterSet(
-        this: *mut Self,
-        value: StandardCharacterSet,
-    ) -> i8 {
-        value
-    }
-
-    pub unsafe fn GetCheckedBasicOperandValue_2_u32(this: *mut Self, value: u32) -> u32 { value }
-
-    pub unsafe fn EmitOperand_6_i32(this: *mut Self, value: i32, offset: i32) {
-        Self::Emit_i32(this, Self::GetCheckedBasicOperandValue_6_i32(this, value), offset);
-    }
-
     pub unsafe fn EmitOperand_3_u32(this: *mut Self, value: u32, offset: i32) {
-        Self::Emit_u16(this, Self::GetCheckedBasicOperandValue_3_u32(this, value), offset);
-    }
-
-    pub unsafe fn EmitOperand_3_u16(this: *mut Self, value: u16, offset: i32) {
-        Self::Emit_u16(this, Self::GetCheckedBasicOperandValue_3_u16(this, value), offset);
-    }
-
-    pub unsafe fn EmitOperand_0_i32(this: *mut Self, value: i32, offset: i32) {
-        Self::Emit_i16(this, Self::GetCheckedBasicOperandValue_0_i32(this, value), offset);
-    }
-
-    pub unsafe fn EmitOperand_0_i16(this: *mut Self, value: i16, offset: i32) {
-        Self::Emit_i16(this, Self::GetCheckedBasicOperandValue_0_i16(this, value), offset);
-    }
-
-    pub unsafe fn EmitOperand_1_i32(this: *mut Self, value: i32, offset: i32) {
-        Self::Emit_i32(this, Self::GetCheckedBasicOperandValue_1_i32(this, value), offset);
+        Self::Emit_T::<u16>(this, Self::GetCheckedBasicOperandValue_3_u32(this, value), offset);
     }
 
     pub unsafe fn EmitOperand_4_u32(this: *mut Self, value: u32, offset: i32) {
-        map_i32_i32_less_i32_9142::emplace_i32_i32(
+        map_i32_i32_less_i32_9142::__Cr_emplace_i32_ref_T_1185_fd7fd::<i32, i32>(
             &raw mut (*this).jump_edges_.base,
             &mut (*this).pc_.wrapping_add(offset),
             &mut (value as i32),
         );
-        Self::Emit_u32(this, Self::GetCheckedBasicOperandValue_4_u32(this, value), offset);
-    }
-
-    pub unsafe fn EmitOperand_5_i32(this: *mut Self, value: i32, offset: i32) {
-        Self::Emit_i16(this, Self::GetCheckedBasicOperandValue_5_i32(this, value), offset);
-    }
-
-    pub unsafe fn EmitOperand_5_i16(this: *mut Self, value: i16, offset: i32) {
-        Self::Emit_i16(this, Self::GetCheckedBasicOperandValue_5_i16(this, value), offset);
+        Self::Emit_T::<u32>(this, Self::GetCheckedBasicOperandValue::<u32>(this, value), offset);
     }
 
     pub unsafe fn EmitOperand_7_i32(this: *mut Self, value: i32, offset: i32) {
-        Self::Emit_u16(this, Self::GetCheckedBasicOperandValue_7_i32(this, value), offset);
-    }
-
-    pub unsafe fn EmitOperand_7_u16(this: *mut Self, value: u16, offset: i32) {
-        Self::Emit_u16(this, Self::GetCheckedBasicOperandValue_7_u16(this, value), offset);
+        Self::Emit_T::<u16>(this, Self::GetCheckedBasicOperandValue_7_i32(this, value), offset);
     }
 
     pub unsafe fn EmitOperand_8_StackCheckFlag(
@@ -2673,28 +1571,27 @@ impl BytecodeWriter {
         value: RegExpMacroAssembler_StackCheckFlag,
         offset: i32,
     ) {
-        Self::Emit_u8(this, Self::GetCheckedBasicOperandValue_8_StackCheckFlag(this, value), offset);
-    }
-
-    pub unsafe fn EmitOperand_9_StandardCharacterSet(this: *mut Self, value: StandardCharacterSet, offset: i32) {
-        Self::Emit_i8(this, Self::GetCheckedBasicOperandValue_9_StandardCharacterSet(this, value), offset);
-    }
-
-    pub unsafe fn EmitOperand_2_u32(this: *mut Self, value: u32, offset: i32) {
-        Self::Emit_u32(this, Self::GetCheckedBasicOperandValue_2_u32(this, value), offset);
+        Self::Emit_u8(
+            this,
+            Self::GetCheckedBasicOperandValue::<RegExpMacroAssembler_StackCheckFlag>(this, value),
+            offset,
+        );
     }
 
     pub unsafe fn PatchJump(this: *mut Self, target: i32, absolute_offset: i32) {
         Self::OverwriteValue_u32(this, target as u32, absolute_offset);
-        *map_i32_i32_less_i32_9142::op_index(&raw mut (*this).jump_edges_.base, &raw const absolute_offset) = target;
+        *map_i32_i32_less_i32_9142::__Cr_op_index_i32_ref_73ce8(
+            &raw mut (*this).jump_edges_.base,
+            &raw const absolute_offset,
+        ) = target;
     }
 
     pub unsafe fn EmitOperand_4_Label_ptr(this: *mut Self, label: *mut Label, offset: i32) {
-        let current_pc: i32 = (*this).pc_.wrapping_add(offset);
+        let current_pc = (*this).pc_.wrapping_add(offset);
         let mut pos: i32 = 0;
         if (*label).is_bound() {
             pos = (*label).pos();
-            map_i32_i32_less_i32_9142::__Cr_emplace_i32_ref_i32_ref_i32_ref_i32_ref_1185_94913(
+            map_i32_i32_less_i32_9142::emplace_i32_ref_i32_ref(
                 &raw mut (*this).jump_edges_.base,
                 &raw const current_pc,
                 &raw mut pos,
@@ -2705,16 +1602,16 @@ impl BytecodeWriter {
             }
             Label::link_to(label, current_pc, Label::kFar);
         }
-        Self::Emit_u32(this, pos as u32, offset);
+        Self::Emit_T::<u32>(this, pos as u32, offset);
     }
 
-    pub unsafe fn EmitOperand_10_Handle_ByteArray(this: *mut Self, table: Handle_ByteArray, offset: i32) {
+    pub unsafe fn EmitOperand_10_Handle_ByteArray(this: *mut Self, table: Handle<ByteArray>, offset: i32) {
         let mut i: i32 = 0;
         while i < RegExpMacroAssembler::kTableSize {
             let mut byte: u8 = 0;
             for j in 0..kBitsPerByte {
-                if PrimitiveArrayBase_ByteArray_u8::get(
-                    table.op_arrow().op_arrow() as *const PrimitiveArrayBase_ByteArray_u8,
+                if PrimitiveArrayBase_ByteArray_u8::internal_get_i32_const_ed5bf(
+                    table.internal_op_arrow_const_e867b().op_arrow() as *const PrimitiveArrayBase_ByteArray_u8,
                     i.wrapping_add(j),
                 ) != 0
                 {
@@ -2730,7 +1627,7 @@ impl BytecodeWriter {
         // The emitted table operand is 16 bytes long.
         let cursor = src as *const u32;
         for i in 0..BytecodeWriter_EmitOperand_10_const_u8_ptr_kWordCount {
-            Self::Emit_u32(this, *cursor.offset(i as isize), offset.wrapping_add(i.wrapping_mul(kInt32Size)));
+            Self::Emit_T::<u32>(this, *cursor.offset(i as isize), offset.wrapping_add(i.wrapping_mul(kInt32Size)));
         }
     }
 }
@@ -2739,269 +1636,301 @@ pub const BytecodeWriter_EmitOperand_10_const_u8_ptr_kWordCount: i32 =
     RegExpMacroAssembler::kTableSize / (kBitsPerByte * kInt32Size);
 
 impl BytecodeGenerator {
-    pub unsafe fn Emit_47_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
+    pub unsafe fn regexp_Emit_i32_Label_ptr_228_d40e1<const bytecode: u8>(
+        this: *mut Self,
+        args: i32,
+        args_2: *mut Label,
+    ) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_47_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_47_i32_Label_ptr(
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, i32, *mut Label> {
+            this_: this,
+            _of: std::marker::PhantomData,
+        };
+        BytecodeWriter::regexp_Emit_i32_Label_ptr_107_1b9ab::<bytecode>(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_47_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_47_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
-        );
-    }
-
-    pub unsafe fn Emit_15_i32(this: *mut Self, args: i32) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_15_i32_Lambda { this_: this };
-        BytecodeWriter::Emit_15_i32(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_15_i32_Lambda::call_i32(&raw const fix_label, args),
-        );
-    }
-
-    pub unsafe fn Emit_9_i32_i32(this: *mut Self, args: i32, args_2: i32) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_9_i32_i32_Lambda { this_: this };
-        BytecodeWriter::Emit_9_i32_i32(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_9_i32_i32_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_9_i32_i32_Lambda::call_i32(&raw const fix_label, args_2),
-        );
-    }
-
-    pub unsafe fn Emit_45_u32_u32_Label_ptr(this: *mut Self, args: u32, args_2: u32, args_3: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_45_u32_u32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_45_u32_u32_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_45_u32_u32_Label_ptr_Lambda::call_u32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_45_u32_u32_Label_ptr_Lambda::call_u32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_45_u32_u32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_3),
-        );
-    }
-
-    pub unsafe fn Emit_46_u32_u32_Label_ptr(this: *mut Self, args: u32, args_2: u32, args_3: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_46_u32_u32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_46_u32_u32_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_46_u32_u32_Label_ptr_Lambda::call_u32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_46_u32_u32_Label_ptr_Lambda::call_u32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_46_u32_u32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_3),
-        );
-    }
-
-    pub unsafe fn Emit_36_i32(this: *mut Self, args: i32) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_36_i32_Lambda { this_: this };
-        BytecodeWriter::Emit_36_i32(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_36_i32_Lambda::call_i32(&raw const fix_label, args),
-        );
-    }
-
-    pub unsafe fn Emit_43_u32_Label_ptr(this: *mut Self, args: u32, args_2: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_43_u32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_43_u32_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_43_u32_Label_ptr_Lambda::call_u32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_43_u32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
-        );
-    }
-
-    pub unsafe fn Emit_32_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_32_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_32_i32_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_32_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_32_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
-        );
-    }
-
-    pub unsafe fn Emit_38_Label_ptr_Handle_ByteArray(this: *mut Self, args: *mut Label, args_2: Handle_ByteArray) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_38_Label_ptr_Handle_ByteArray_Lambda { this_: this };
-        BytecodeWriter::Emit_38_Label_ptr_Handle_ByteArray(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_38_Label_ptr_Handle_ByteArray_Lambda::call_Label_ptr(&raw const fix_label, args),
-            BytecodeGenerator_Emit_38_Label_ptr_Handle_ByteArray_Lambda::call_Handle_ByteArray(
+            regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, i32, *mut Label>::call::<i32>(
+                &raw const fix_label,
+                args,
+            ),
+            regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, i32, *mut Label>::call_Label_ptr(
                 &raw const fix_label,
                 args_2,
             ),
         );
     }
 
-    pub unsafe fn Emit_20_u32_Label_ptr(this: *mut Self, args: u32, args_2: *mut Label) {
+    pub unsafe fn regexp_Emit_i32_228_91347<const bytecode: u8, const N: u8>(this: *mut Self, args: i32) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_20_u32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_20_u32_Label_ptr(
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_42f89::<bytecode, i32> {
+            this_: this,
+            _of: std::marker::PhantomData,
+        };
+        BytecodeWriter::regexp_Emit_i32_107_078df::<bytecode, N>(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_20_u32_Label_ptr_Lambda::call_u32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_20_u32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_42f89::<bytecode, i32>::call(&raw const fix_label, args),
         );
     }
 
-    pub unsafe fn Emit_22_u32_u32_Label_ptr(this: *mut Self, args: u32, args_2: u32, args_3: *mut Label) {
+    pub unsafe fn Emit_i32_i32_228<const bytecode: u8>(this: *mut Self, args: i32, args_2: i32) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_22_u32_u32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_22_u32_u32_Label_ptr(
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, i32, i32> {
+            this_: this,
+            _of: std::marker::PhantomData,
+        };
+        BytecodeWriter::Emit_i32_i32_107::<bytecode>(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_22_u32_u32_Label_ptr_Lambda::call_u32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_22_u32_u32_Label_ptr_Lambda::call_u32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_22_u32_u32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_3),
+            regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, i32, i32>::call::<i32>(
+                &raw const fix_label,
+                args,
+            ),
+            regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, i32, i32>::call::<i32>(
+                &raw const fix_label,
+                args_2,
+            ),
         );
     }
 
-    pub unsafe fn Emit_28_u16_Label_ptr(this: *mut Self, args: u16, args_2: *mut Label) {
+    pub unsafe fn regexp_Emit_u32_u32_Label_ptr_228_aa965<const bytecode: u8>(
+        this: *mut Self,
+        args: u32,
+        args_2: u32,
+        args_3: *mut Label,
+    ) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_28_u16_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_28_u16_Label_ptr(
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, u32> {
+            this_: this,
+            _of: std::marker::PhantomData,
+        };
+        BytecodeWriter::regexp_Emit_u32_u32_Label_ptr_107_a4915::<bytecode>(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_28_u16_Label_ptr_Lambda::call_u16(&raw const fix_label, args),
-            BytecodeGenerator_Emit_28_u16_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, u32>::call(&raw const fix_label, args),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, u32>::call(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, u32>::call_Label_ptr(
+                &raw const fix_label,
+                args_3,
+            ),
         );
     }
 
-    pub unsafe fn Emit_25_u16_u16_Label_ptr(this: *mut Self, args: u16, args_2: u16, args_3: *mut Label) {
+    pub unsafe fn regexp_Emit_u32_Label_ptr_228_4524d<const bytecode: u8>(
+        this: *mut Self,
+        args: u32,
+        args_2: *mut Label,
+    ) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_25_u16_u16_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_25_u16_u16_Label_ptr(
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, u32, *mut Label> {
+            this_: this,
+            _of: std::marker::PhantomData,
+        };
+        BytecodeWriter::regexp_Emit_u32_Label_ptr_107_ad0ad::<bytecode>(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_25_u16_u16_Label_ptr_Lambda::call_u16(&raw const fix_label, args),
-            BytecodeGenerator_Emit_25_u16_u16_Label_ptr_Lambda::call_u16(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_25_u16_u16_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_3),
+            regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, u32, *mut Label>::call::<u32>(
+                &raw const fix_label,
+                args,
+            ),
+            regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, u32, *mut Label>::call_Label_ptr(
+                &raw const fix_label,
+                args_2,
+            ),
         );
     }
 
-    pub unsafe fn Emit_27_u16_Label_ptr(this: *mut Self, args: u16, args_2: *mut Label) {
+    pub unsafe fn regexp_Emit_u32_Label_ptr_228_a73ef<const bytecode: u8>(
+        this: *mut Self,
+        args: u32,
+        args_2: *mut Label,
+    ) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_27_u16_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_27_u16_Label_ptr(
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, u32, *mut Label> {
+            this_: this,
+            _of: std::marker::PhantomData,
+        };
+        BytecodeWriter::regexp_Emit_u32_Label_ptr_107_4dd89::<bytecode>(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_27_u16_Label_ptr_Lambda::call_u16(&raw const fix_label, args),
-            BytecodeGenerator_Emit_27_u16_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, u32, *mut Label>::call::<u32>(
+                &raw const fix_label,
+                args,
+            ),
+            regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, u32, *mut Label>::call_Label_ptr(
+                &raw const fix_label,
+                args_2,
+            ),
         );
     }
 
-    pub unsafe fn Emit_26_u16_u16_Label_ptr(this: *mut Self, args: u16, args_2: u16, args_3: *mut Label) {
+    pub unsafe fn regexp_Emit_u32_u32_Label_ptr_228_12b47<const bytecode: u8>(
+        this: *mut Self,
+        args: u32,
+        args_2: u32,
+        args_3: *mut Label,
+    ) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_26_u16_u16_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_26_u16_u16_Label_ptr(
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, u32> {
+            this_: this,
+            _of: std::marker::PhantomData,
+        };
+        BytecodeWriter::regexp_Emit_u32_u32_Label_ptr_107_423ff::<bytecode>(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_26_u16_u16_Label_ptr_Lambda::call_u16(&raw const fix_label, args),
-            BytecodeGenerator_Emit_26_u16_u16_Label_ptr_Lambda::call_u16(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_26_u16_u16_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_3),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, u32>::call(&raw const fix_label, args),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, u32>::call(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, u32>::call_Label_ptr(
+                &raw const fix_label,
+                args_3,
+            ),
         );
     }
 
-    pub unsafe fn Emit_34_Label_ptr(this: *mut Self, args: *mut Label) {
+    pub unsafe fn Emit_u16_Label_ptr_228<const bytecode: u8>(this: *mut Self, args: u16, args_2: *mut Label) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_34_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_34_Label_ptr(
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, u16, *mut Label> {
+            this_: this,
+            _of: std::marker::PhantomData,
+        };
+        BytecodeWriter::Emit_u16_Label_ptr_107::<bytecode>(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_34_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args),
+            regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, u16, *mut Label>::call::<u16>(
+                &raw const fix_label,
+                args,
+            ),
+            regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, u16, *mut Label>::call_Label_ptr(
+                &raw const fix_label,
+                args_2,
+            ),
         );
     }
 
-    pub unsafe fn Emit_44_u32_Label_ptr(this: *mut Self, args: u32, args_2: *mut Label) {
+    pub unsafe fn Emit_u16_u16_Label_ptr_228<const bytecode: u8>(
+        this: *mut Self,
+        args: u16,
+        args_2: u16,
+        args_3: *mut Label,
+    ) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_44_u32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_44_u32_Label_ptr(
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, u16> {
+            this_: this,
+            _of: std::marker::PhantomData,
+        };
+        BytecodeWriter::Emit_u16_u16_Label_ptr_107::<bytecode>(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_44_u32_Label_ptr_Lambda::call_u32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_44_u32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, u16>::call(&raw const fix_label, args),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, u16>::call(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, u16>::call_Label_ptr(
+                &raw const fix_label,
+                args_3,
+            ),
         );
     }
 
-    pub unsafe fn Emit_33_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
+    pub unsafe fn Emit_Label_ptr<const bytecode: u8>(this: *mut Self, args: *mut Label) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_33_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_33_i32_Label_ptr(
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_42f89::<bytecode, *mut Label> {
+            this_: this,
+            _of: std::marker::PhantomData,
+        };
+        BytecodeWriter::Emit_Label_ptr::<bytecode>(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_33_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_33_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_42f89::<bytecode, *mut Label>::call_Label_ptr(
+                &raw const fix_label,
+                args,
+            ),
         );
     }
 
-    pub unsafe fn Emit_48_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
+    pub unsafe fn regexp_Emit_i32_Label_ptr_228_6b80b<const bytecode: u8>(
+        this: *mut Self,
+        args: i32,
+        args_2: *mut Label,
+    ) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_48_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_48_i32_Label_ptr(
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, i32, *mut Label> {
+            this_: this,
+            _of: std::marker::PhantomData,
+        };
+        BytecodeWriter::regexp_Emit_i32_Label_ptr_107_b4033::<bytecode>(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_48_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_48_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, i32, *mut Label>::call::<i32>(
+                &raw const fix_label,
+                args,
+            ),
+            regexp_BytecodeGenerator_Emit_Lambda_230_fce5b::<bytecode, i32, *mut Label>::call_Label_ptr(
+                &raw const fix_label,
+                args_2,
+            ),
         );
     }
 
-    pub unsafe fn Emit_51_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
+    pub unsafe fn Emit<const bytecode: u8>(this: *mut Self) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_51_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_51_i32_Label_ptr(
+        BytecodeWriter::Emit::<bytecode>(&raw mut (*this).base_BytecodeWriter);
+    }
+
+    pub unsafe fn regexp_Emit_i32_i32_Label_ptr_228_1af6b<const bytecode: u8>(
+        this: *mut Self,
+        args: i32,
+        args_2: i32,
+        args_3: *mut Label,
+    ) {
+        // Converts nullptr labels into our internal backtrack_ label.
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, i32> {
+            this_: this,
+            _of: std::marker::PhantomData,
+        };
+        BytecodeWriter::regexp_Emit_i32_i32_Label_ptr_107_2061f::<bytecode>(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_51_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_51_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, i32>::call(&raw const fix_label, args),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, i32>::call(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, i32>::call_Label_ptr(
+                &raw const fix_label,
+                args_3,
+            ),
         );
     }
 
-    pub unsafe fn Emit_49_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
+    pub unsafe fn regexp_Emit_i32_i32_Label_ptr_228_2500d<const bytecode: u8>(
+        this: *mut Self,
+        args: i32,
+        args_2: i32,
+        args_3: *mut Label,
+    ) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_49_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_49_i32_Label_ptr(
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, i32> {
+            this_: this,
+            _of: std::marker::PhantomData,
+        };
+        BytecodeWriter::regexp_Emit_i32_i32_Label_ptr_107_3b61f::<bytecode>(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_49_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_49_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, i32>::call(&raw const fix_label, args),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, i32>::call(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_b712b::<bytecode, i32>::call_Label_ptr(
+                &raw const fix_label,
+                args_3,
+            ),
         );
     }
 
-    pub unsafe fn Emit_52_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
+    pub unsafe fn regexp_Emit_i32_228_9f6a5<const bytecode: u8>(this: *mut Self, args: i32) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_52_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_52_i32_Label_ptr(
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_42f89::<bytecode, i32> {
+            this_: this,
+            _of: std::marker::PhantomData,
+        };
+        BytecodeWriter::regexp_Emit_i32_107_88e03::<bytecode>(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_52_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_52_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_42f89::<bytecode, i32>::call(&raw const fix_label, args),
         );
     }
 
-    pub unsafe fn Emit_50_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
+    pub unsafe fn Emit_38_Label_ptr_Handle_ByteArray(this: *mut Self, args: *mut Label, args_2: Handle<ByteArray>) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_50_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_50_i32_Label_ptr(
+        let fix_label =
+            BytecodeGenerator_Emit_38_Label_ptr_Handle_ByteArray_Lambda { this_: this, _of: std::marker::PhantomData };
+        BytecodeWriter::Emit_38_Label_ptr_Handle_ByteArray(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_50_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_50_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
-        );
-    }
-
-    pub unsafe fn Emit_53_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_53_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_53_i32_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_53_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_53_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
-        );
-    }
-
-    pub unsafe fn Emit_21_u32_Label_ptr(this: *mut Self, args: u32, args_2: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_21_u32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_21_u32_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_21_u32_Label_ptr_Lambda::call_u32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_21_u32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
-        );
-    }
-
-    pub unsafe fn Emit_23_u32_u32_Label_ptr(this: *mut Self, args: u32, args_2: u32, args_3: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_23_u32_u32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_23_u32_u32_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_23_u32_u32_Label_ptr_Lambda::call_u32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_23_u32_u32_Label_ptr_Lambda::call_u32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_23_u32_u32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_3),
+            BytecodeGenerator_Emit_38_Label_ptr_Handle_ByteArray_Lambda::call_Label_ptr(&raw const fix_label, args),
+            BytecodeGenerator_Emit_38_Label_ptr_Handle_ByteArray_Lambda::call::<Handle<ByteArray>>(
+                &raw const fix_label,
+                args_2,
+            ),
         );
     }
 
@@ -3023,214 +1952,47 @@ impl BytecodeGenerator {
         );
     }
 
-    pub unsafe fn Emit_18_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_18_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_18_i32_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_18_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_18_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
-        );
-    }
-
     pub unsafe fn Emit_19_3ddf(this: *mut Self, args: StandardCharacterSet, args_2: *mut Label) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_19_3ddf_Lambda { this_: this };
+        let fix_label = BytecodeGenerator_Emit_19_3ddf_Lambda { this_: this, _of: std::marker::PhantomData };
         BytecodeWriter::Emit_19_c001(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_19_3ddf_Lambda::call_StandardCharacterSet(&raw const fix_label, args),
+            BytecodeGenerator_Emit_19_3ddf_Lambda::call::<StandardCharacterSet>(&raw const fix_label, args),
             BytecodeGenerator_Emit_19_3ddf_Lambda::call_Label_ptr(&raw const fix_label, args_2),
         );
     }
 
     pub unsafe fn Emit_8_i32_i32(this: *mut Self, args: i32, args_2: i32) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_8_i32_i32_Lambda { this_: this };
+        let fix_label = BytecodeGenerator_Emit_8_i32_i32_Lambda { this_: this, _of: std::marker::PhantomData };
         BytecodeWriter::Emit_8_i32_i32(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_8_i32_i32_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_8_i32_i32_Lambda::call_i32(&raw const fix_label, args_2),
+            BytecodeGenerator_Emit_8_i32_i32_Lambda::call::<i32>(&raw const fix_label, args),
+            BytecodeGenerator_Emit_8_i32_i32_Lambda::call::<i32>(&raw const fix_label, args_2),
         );
-    }
-
-    pub unsafe fn Emit_13(this: *mut Self) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        BytecodeWriter::Emit_13(&raw mut (*this).base_BytecodeWriter);
-    }
-
-    pub unsafe fn Emit_16_Label_ptr(this: *mut Self, args: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_16_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_16_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_16_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args),
-        );
-    }
-
-    pub unsafe fn Emit_31_i32_Label_ptr(this: *mut Self, args: i32, args_2: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_31_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_31_i32_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_31_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_31_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_2),
-        );
-    }
-
-    pub unsafe fn Emit_30_i32_i32_Label_ptr(this: *mut Self, args: i32, args_2: i32, args_3: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_30_i32_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_30_i32_i32_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_30_i32_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_30_i32_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_30_i32_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_3),
-        );
-    }
-
-    pub unsafe fn Emit_29_i32_i32_Label_ptr(this: *mut Self, args: i32, args_2: i32, args_3: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_29_i32_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_29_i32_i32_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_29_i32_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_29_i32_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_29_i32_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_3),
-        );
-    }
-
-    pub unsafe fn Emit_39_i32_i32_Label_ptr(this: *mut Self, args: i32, args_2: i32, args_3: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_39_i32_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_39_i32_i32_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_39_i32_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_39_i32_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_39_i32_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_3),
-        );
-    }
-
-    pub unsafe fn Emit_40_i32(this: *mut Self, args: i32) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_40_i32_Lambda { this_: this };
-        BytecodeWriter::Emit_40_i32(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_40_i32_Lambda::call_i32(&raw const fix_label, args),
-        );
-    }
-
-    pub unsafe fn Emit_41_i32_i32_Label_ptr(this: *mut Self, args: i32, args_2: i32, args_3: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_41_i32_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_41_i32_i32_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_41_i32_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_41_i32_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_41_i32_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_3),
-        );
-    }
-
-    pub unsafe fn Emit_42_i32(this: *mut Self, args: i32) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_42_i32_Lambda { this_: this };
-        BytecodeWriter::Emit_42_i32(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_42_i32_Lambda::call_i32(&raw const fix_label, args),
-        );
-    }
-
-    pub unsafe fn Emit_17_i32_i32_Label_ptr(this: *mut Self, args: i32, args_2: i32, args_3: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_17_i32_i32_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_17_i32_i32_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_17_i32_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_17_i32_i32_Label_ptr_Lambda::call_i32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_17_i32_i32_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args_3),
-        );
-    }
-
-    pub unsafe fn Emit_37_i32(this: *mut Self, args: i32) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_37_i32_Lambda { this_: this };
-        BytecodeWriter::Emit_37_i32(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_37_i32_Lambda::call_i32(&raw const fix_label, args),
-        );
-    }
-
-    pub unsafe fn Emit_10(this: *mut Self) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        BytecodeWriter::Emit_10(&raw mut (*this).base_BytecodeWriter);
-    }
-
-    pub unsafe fn Emit_12_i32(this: *mut Self, args: i32) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_12_i32_Lambda { this_: this };
-        BytecodeWriter::Emit_12_i32(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_12_i32_Lambda::call_i32(&raw const fix_label, args),
-        );
-    }
-
-    pub unsafe fn Emit_2_Label_ptr(this: *mut Self, args: *mut Label) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_2_Label_ptr_Lambda { this_: this };
-        BytecodeWriter::Emit_2_Label_ptr(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_2_Label_ptr_Lambda::call_Label_ptr(&raw const fix_label, args),
-        );
-    }
-
-    pub unsafe fn Emit_1(this: *mut Self) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        BytecodeWriter::Emit_1(&raw mut (*this).base_BytecodeWriter);
     }
 
     pub unsafe fn Emit_11_i32_StackCheckFlag(this: *mut Self, args: i32, args_2: RegExpMacroAssembler_StackCheckFlag) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_11_i32_StackCheckFlag_Lambda { this_: this };
+        let fix_label =
+            BytecodeGenerator_Emit_11_i32_StackCheckFlag_Lambda { this_: this, _of: std::marker::PhantomData };
         BytecodeWriter::Emit_11_i32_StackCheckFlag(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_11_i32_StackCheckFlag_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_11_i32_StackCheckFlag_Lambda::call_StackCheckFlag(&raw const fix_label, args_2),
-        );
-    }
-
-    pub unsafe fn Emit_4_i32(this: *mut Self, args: i32) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_4_i32_Lambda { this_: this };
-        BytecodeWriter::Emit_4_i32(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_4_i32_Lambda::call_i32(&raw const fix_label, args),
-        );
-    }
-
-    pub unsafe fn Emit_6_i32(this: *mut Self, args: i32) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_6_i32_Lambda { this_: this };
-        BytecodeWriter::Emit_6_i32(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_6_i32_Lambda::call_i32(&raw const fix_label, args),
-        );
-    }
-
-    pub unsafe fn Emit_35_i32(this: *mut Self, args: i32) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_35_i32_Lambda { this_: this };
-        BytecodeWriter::Emit_35_i32(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_35_i32_Lambda::call_i32(&raw const fix_label, args),
+            BytecodeGenerator_Emit_11_i32_StackCheckFlag_Lambda::call::<i32>(&raw const fix_label, args),
+            BytecodeGenerator_Emit_11_i32_StackCheckFlag_Lambda::call::<RegExpMacroAssembler_StackCheckFlag>(
+                &raw const fix_label,
+                args_2,
+            ),
         );
     }
 
     pub unsafe fn Emit_7_i32_i32(this: *mut Self, args: i32, args_2: i32) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_7_i32_i32_Lambda { this_: this };
+        let fix_label = BytecodeGenerator_Emit_7_i32_i32_Lambda { this_: this, _of: std::marker::PhantomData };
         BytecodeWriter::Emit_7_i32_i32(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_7_i32_i32_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_7_i32_i32_Lambda::call_i32(&raw const fix_label, args_2),
+            BytecodeGenerator_Emit_7_i32_i32_Lambda::call::<i32>(&raw const fix_label, args),
+            BytecodeGenerator_Emit_7_i32_i32_Lambda::call::<i32>(&raw const fix_label, args_2),
         );
     }
 
@@ -3238,19 +2000,19 @@ impl BytecodeGenerator {
         this: *mut Self,
         args: i32,
         args_2: i32,
-        args_3: Handle_ByteArray,
+        args_3: Handle<ByteArray>,
         args_4: i32,
         args_5: *mut Label,
         args_6: *mut Label,
     ) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda { this_: this };
+        let fix_label = BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda { this_: this, _of: std::marker::PhantomData };
         BytecodeWriter::Emit_54_i32_i32_d4b5(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda::call_i32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda::call_Handle_ByteArray(&raw const fix_label, args_3),
-            BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda::call_i32(&raw const fix_label, args_4),
+            BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda::call::<i32>(&raw const fix_label, args),
+            BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda::call::<i32>(&raw const fix_label, args_2),
+            BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda::call::<Handle<ByteArray>>(&raw const fix_label, args_3),
+            BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda::call::<i32>(&raw const fix_label, args_4),
             BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda::call_Label_ptr(&raw const fix_label, args_5),
             BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda::call_Label_ptr(&raw const fix_label, args_6),
         );
@@ -3266,15 +2028,16 @@ impl BytecodeGenerator {
         args_6: *mut Label,
     ) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_56_i32_i32_u32_fe3d_Lambda { this_: this };
+        let fix_label =
+            regexp_BytecodeGenerator_Emit_Lambda_230_ac52d::<56, u32> { this_: this, _of: std::marker::PhantomData };
         BytecodeWriter::Emit_56_i32_i32_u32_d910(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_56_i32_i32_u32_fe3d_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_56_i32_i32_u32_fe3d_Lambda::call_i32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_56_i32_i32_u32_fe3d_Lambda::call_u32(&raw const fix_label, args_3),
-            BytecodeGenerator_Emit_56_i32_i32_u32_fe3d_Lambda::call_i32(&raw const fix_label, args_4),
-            BytecodeGenerator_Emit_56_i32_i32_u32_fe3d_Lambda::call_Label_ptr(&raw const fix_label, args_5),
-            BytecodeGenerator_Emit_56_i32_i32_u32_fe3d_Lambda::call_Label_ptr(&raw const fix_label, args_6),
+            regexp_BytecodeGenerator_Emit_Lambda_230_ac52d::<56, u32>::call::<i32>(&raw const fix_label, args),
+            regexp_BytecodeGenerator_Emit_Lambda_230_ac52d::<56, u32>::call::<i32>(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_ac52d::<56, u32>::call::<u32>(&raw const fix_label, args_3),
+            regexp_BytecodeGenerator_Emit_Lambda_230_ac52d::<56, u32>::call::<i32>(&raw const fix_label, args_4),
+            regexp_BytecodeGenerator_Emit_Lambda_230_ac52d::<56, u32>::call_Label_ptr(&raw const fix_label, args_5),
+            regexp_BytecodeGenerator_Emit_Lambda_230_ac52d::<56, u32>::call_Label_ptr(&raw const fix_label, args_6),
         );
     }
 
@@ -3289,16 +2052,16 @@ impl BytecodeGenerator {
         args_7: *mut Label,
     ) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_55_i32_i32_u32_82e6_Lambda { this_: this };
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<55> { this_: this };
         BytecodeWriter::Emit_55_i32_i32_u32_c59e(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_55_i32_i32_u32_82e6_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_55_i32_i32_u32_82e6_Lambda::call_i32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_55_i32_i32_u32_82e6_Lambda::call_u32(&raw const fix_label, args_3),
-            BytecodeGenerator_Emit_55_i32_i32_u32_82e6_Lambda::call_u32(&raw const fix_label, args_4),
-            BytecodeGenerator_Emit_55_i32_i32_u32_82e6_Lambda::call_i32(&raw const fix_label, args_5),
-            BytecodeGenerator_Emit_55_i32_i32_u32_82e6_Lambda::call_Label_ptr(&raw const fix_label, args_6),
-            BytecodeGenerator_Emit_55_i32_i32_u32_82e6_Lambda::call_Label_ptr(&raw const fix_label, args_7),
+            regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<55>::call::<i32>(&raw const fix_label, args),
+            regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<55>::call::<i32>(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<55>::call::<u32>(&raw const fix_label, args_3),
+            regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<55>::call::<u32>(&raw const fix_label, args_4),
+            regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<55>::call::<i32>(&raw const fix_label, args_5),
+            regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<55>::call_Label_ptr(&raw const fix_label, args_6),
+            regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<55>::call_Label_ptr(&raw const fix_label, args_7),
         );
     }
 
@@ -3313,16 +2076,16 @@ impl BytecodeGenerator {
         args_7: *mut Label,
     ) {
         // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_57_i32_i32_u32_3e0a_Lambda { this_: this };
+        let fix_label = regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<57> { this_: this };
         BytecodeWriter::Emit_57_i32_i32_u32_2cfd(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_57_i32_i32_u32_3e0a_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_57_i32_i32_u32_3e0a_Lambda::call_i32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_57_i32_i32_u32_3e0a_Lambda::call_u32(&raw const fix_label, args_3),
-            BytecodeGenerator_Emit_57_i32_i32_u32_3e0a_Lambda::call_u32(&raw const fix_label, args_4),
-            BytecodeGenerator_Emit_57_i32_i32_u32_3e0a_Lambda::call_i32(&raw const fix_label, args_5),
-            BytecodeGenerator_Emit_57_i32_i32_u32_3e0a_Lambda::call_Label_ptr(&raw const fix_label, args_6),
-            BytecodeGenerator_Emit_57_i32_i32_u32_3e0a_Lambda::call_Label_ptr(&raw const fix_label, args_7),
+            regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<57>::call::<i32>(&raw const fix_label, args),
+            regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<57>::call::<i32>(&raw const fix_label, args_2),
+            regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<57>::call::<u32>(&raw const fix_label, args_3),
+            regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<57>::call::<u32>(&raw const fix_label, args_4),
+            regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<57>::call::<i32>(&raw const fix_label, args_5),
+            regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<57>::call_Label_ptr(&raw const fix_label, args_6),
+            regexp_BytecodeGenerator_Emit_Lambda_230_3f87f::<57>::call_Label_ptr(&raw const fix_label, args_7),
         );
     }
 
@@ -3345,15 +2108,15 @@ impl BytecodeGenerator {
         let fix_label = BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda { this_: this };
         BytecodeWriter::Emit_59_i32_i32_u32_7bde(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call_i32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call_u32(&raw const fix_label, args_3),
-            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call_u32(&raw const fix_label, args_4),
-            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call_i32(&raw const fix_label, args_5),
-            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call_u32(&raw const fix_label, args_6),
-            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call_u32(&raw const fix_label, args_7),
-            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call_u32(&raw const fix_label, args_8),
-            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call_u32(&raw const fix_label, args_9),
+            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call::<i32>(&raw const fix_label, args),
+            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call::<i32>(&raw const fix_label, args_2),
+            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call::<u32>(&raw const fix_label, args_3),
+            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call::<u32>(&raw const fix_label, args_4),
+            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call::<i32>(&raw const fix_label, args_5),
+            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call::<u32>(&raw const fix_label, args_6),
+            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call::<u32>(&raw const fix_label, args_7),
+            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call::<u32>(&raw const fix_label, args_8),
+            BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call::<u32>(&raw const fix_label, args_9),
             BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call_Label_ptr(&raw const fix_label, args_10),
             BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call_Label_ptr(&raw const fix_label, args_11),
             BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda::call_Label_ptr(&raw const fix_label, args_12),
@@ -3364,7 +2127,7 @@ impl BytecodeGenerator {
         this: *mut Self,
         args: i32,
         args_2: i32,
-        args_3: Handle_ByteArray,
+        args_3: Handle<ByteArray>,
         args_4: i32,
         args_5: *mut Label,
         args_6: i32,
@@ -3387,165 +2150,75 @@ impl BytecodeGenerator {
         let fix_label = BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda { this_: this };
         BytecodeWriter::Emit_60_i32_i32_68af(
             &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_i32(&raw const fix_label, args_2),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_Handle_ByteArray(&raw const fix_label, args_3),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_i32(&raw const fix_label, args_4),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<i32>(&raw const fix_label, args),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<i32>(&raw const fix_label, args_2),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<Handle<ByteArray>>(&raw const fix_label, args_3),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<i32>(&raw const fix_label, args_4),
             BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_Label_ptr(&raw const fix_label, args_5),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_i32(&raw const fix_label, args_6),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_u32(&raw const fix_label, args_7),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_u32(&raw const fix_label, args_8),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_i32(&raw const fix_label, args_9),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_i32(&raw const fix_label, args_10),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_i32(&raw const fix_label, args_11),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_u32(&raw const fix_label, args_12),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_u32(&raw const fix_label, args_13),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<i32>(&raw const fix_label, args_6),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<u32>(&raw const fix_label, args_7),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<u32>(&raw const fix_label, args_8),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<i32>(&raw const fix_label, args_9),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<i32>(&raw const fix_label, args_10),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<i32>(&raw const fix_label, args_11),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<u32>(&raw const fix_label, args_12),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<u32>(&raw const fix_label, args_13),
             BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_Label_ptr(&raw const fix_label, args_14),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_u32(&raw const fix_label, args_15),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_u32(&raw const fix_label, args_16),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<u32>(&raw const fix_label, args_15),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<u32>(&raw const fix_label, args_16),
             BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_Label_ptr(&raw const fix_label, args_17),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_u32(&raw const fix_label, args_18),
-            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_u32(&raw const fix_label, args_19),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<u32>(&raw const fix_label, args_18),
+            BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call::<u32>(&raw const fix_label, args_19),
             BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda::call_Label_ptr(&raw const fix_label, args_20),
         );
     }
-
-    pub unsafe fn Emit_14(this: *mut Self) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        BytecodeWriter::Emit_14(&raw mut (*this).base_BytecodeWriter);
-    }
-
-    pub unsafe fn Emit_3_i32_i32(this: *mut Self, args: i32, args_2: i32) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_3_i32_i32_Lambda { this_: this };
-        BytecodeWriter::Emit_3_i32_i32(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_3_i32_i32_Lambda::call_i32(&raw const fix_label, args),
-            BytecodeGenerator_Emit_3_i32_i32_Lambda::call_i32(&raw const fix_label, args_2),
-        );
-    }
-
-    pub unsafe fn Emit_5_i32(this: *mut Self, args: i32) {
-        // Converts nullptr labels into our internal backtrack_ label.
-        let fix_label = BytecodeGenerator_Emit_5_i32_Lambda { this_: this };
-        BytecodeWriter::Emit_5_i32(
-            &raw mut (*this).base_BytecodeWriter,
-            BytecodeGenerator_Emit_5_i32_Lambda::call_i32(&raw const fix_label, args),
-        );
-    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_27_u16_Label_ptr_Lambda {
+pub struct regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<const bytecode: u8, Args0, Args1> {
     pub this_: *mut BytecodeGenerator,
+    pub _of: std::marker::PhantomData<(Args0, Args1)>,
 }
+
+pub type BytecodeGenerator_Emit_27_u16_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<27, u16, *mut Label>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_30_i32_i32_Label_ptr_Lambda {
+pub struct regexp_BytecodeGenerator_Emit_Lambda_230_b712b<const bytecode: u8, Args0> {
     pub this_: *mut BytecodeGenerator,
+    pub _of: std::marker::PhantomData<Args0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda {
+pub struct regexp_BytecodeGenerator_Emit_Lambda_230_ac52d<const bytecode: u8, Args2> {
     pub this_: *mut BytecodeGenerator,
+    pub _of: std::marker::PhantomData<Args2>,
 }
+
+pub type BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_ac52d<54, Handle<ByteArray>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_25_u16_u16_Label_ptr_Lambda {
+pub struct regexp_BytecodeGenerator_Emit_Lambda_230_42f89<const bytecode: u8, Args0> {
     pub this_: *mut BytecodeGenerator,
+    pub _of: std::marker::PhantomData<Args0>,
 }
+
+pub type BytecodeGenerator_Emit_7_i32_i32_Lambda = regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<7, i32, i32>;
+
+pub type BytecodeGenerator_Emit_31_i32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<31, i32, *mut Label>;
+
+pub type BytecodeGenerator_Emit_53_i32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<53, i32, *mut Label>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_40_i32_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_22_u32_u32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_7_i32_i32_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_42_i32_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_23_u32_u32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_31_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_37_i32_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_26_u16_u16_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_34_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_53_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_56_i32_i32_u32_fe3d_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_55_i32_i32_u32_82e6_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_6_i32_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_57_i32_i32_u32_3e0a_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_45_u32_u32_Label_ptr_Lambda {
+pub struct regexp_BytecodeGenerator_Emit_Lambda_230_3f87f<const bytecode: u8> {
     pub this_: *mut BytecodeGenerator,
 }
 
@@ -3555,89 +2228,26 @@ pub struct BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda {
     pub this_: *mut BytecodeGenerator,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_17_i32_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_47_i32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<47, i32, *mut Label>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_47_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_49_i32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<49, i32, *mut Label>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_49_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_3_i32_i32_Lambda = regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<3, i32, i32>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_3_i32_i32_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_28_u16_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<28, u16, *mut Label>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_28_u16_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_8_i32_i32_Lambda = regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<8, i32, i32>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_15_i32_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_18_i32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<18, i32, *mut Label>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_29_i32_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_20_u32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<20, u32, *mut Label>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_8_i32_i32_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_18_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_39_i32_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_20_u32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_16_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_36_i32_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_9_i32_i32_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_9_i32_i32_Lambda = regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<9, i32, i32>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3645,95 +2255,35 @@ pub struct BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda {
     pub this_: *mut BytecodeGenerator,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_5_i32_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_44_u32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<44, u32, *mut Label>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_44_u32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_48_i32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<48, i32, *mut Label>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_48_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_32_i32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<32, i32, *mut Label>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_4_i32_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_11_i32_StackCheckFlag_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<11, i32, RegExpMacroAssembler_StackCheckFlag>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_32_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_21_u32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<21, u32, *mut Label>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_11_i32_StackCheckFlag_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_51_i32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<51, i32, *mut Label>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_21_u32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_19_3ddf_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<19, StandardCharacterSet, *mut Label>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_51_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_50_i32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<50, i32, *mut Label>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_19_3ddf_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_43_u32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<43, u32, *mut Label>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_50_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_12_i32_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_43_u32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_41_i32_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_35_i32_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_33_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_33_i32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<33, i32, *mut Label>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3741,106 +2291,33 @@ pub struct BytecodeGenerator_Emit_24_u16_u16_u16_Label_ptr_Lambda {
     pub this_: *mut BytecodeGenerator,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_2_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_52_i32_Label_ptr_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<52, i32, *mut Label>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_46_u32_u32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
+pub type BytecodeGenerator_Emit_38_Label_ptr_Handle_ByteArray_Lambda =
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<38, *mut Label, Handle<ByteArray>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_52_i32_Label_ptr_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGenerator_Emit_38_Label_ptr_Handle_ByteArray_Lambda {
-    pub this_: *mut BytecodeGenerator,
-}
-
-impl BytecodeGenerator_Emit_40_i32_Lambda {
+impl<const bytecode: u8> regexp_BytecodeGenerator_Emit_Lambda_230_42f89<bytecode, i32> {
     #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
+    pub unsafe fn call(this: *const Self, arg: i32) -> i32 { arg }
 }
 
-impl BytecodeGenerator_Emit_42_i32_Lambda {
+impl<const bytecode: u8, Args0: Copy, Args1: Copy>
+    regexp_BytecodeGenerator_Emit_Lambda_230_fce5b<bytecode, Args0, Args1>
+{
     #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_37_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_6_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_15_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_36_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_5_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_4_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_12_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_35_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_7_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_3_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_8_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_9_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_56_i32_i32_u32_fe3d_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
+    pub unsafe fn call<arg_auto: Copy>(this: *const Self, arg: arg_auto) -> arg_auto { arg }
 
     #[inline]
-    pub unsafe fn call_u32(this: *const Self, arg: u32) -> u32 { arg }
+    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
+        let l = arg;
+        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
+    }
+}
+
+impl<const bytecode: u8, Args2: Copy> regexp_BytecodeGenerator_Emit_Lambda_230_ac52d<bytecode, Args2> {
+    #[inline]
+    pub unsafe fn call<arg_auto: Copy>(this: *const Self, arg: arg_auto) -> arg_auto { arg }
 
     #[inline]
     pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
@@ -3851,10 +2328,7 @@ impl BytecodeGenerator_Emit_56_i32_i32_u32_fe3d_Lambda {
 
 impl BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda {
     #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-
-    #[inline]
-    pub unsafe fn call_u32(this: *const Self, arg: u32) -> u32 { arg }
+    pub unsafe fn call<arg_auto: Copy>(this: *const Self, arg: arg_auto) -> arg_auto { arg }
 
     #[inline]
     pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
@@ -3863,35 +2337,10 @@ impl BytecodeGenerator_Emit_59_i32_i32_u32_9c0c_Lambda {
     }
 }
 
-impl BytecodeGenerator_Emit_55_i32_i32_u32_82e6_Lambda {
+impl<const bytecode: u8> regexp_BytecodeGenerator_Emit_Lambda_230_3f87f<bytecode> {
     #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
+    pub unsafe fn call<arg_auto: Copy>(this: *const Self, arg: arg_auto) -> arg_auto { arg }
 
-impl BytecodeGenerator_Emit_57_i32_i32_u32_3e0a_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_55_i32_i32_u32_82e6_Lambda {
-    #[inline]
-    pub unsafe fn call_u32(this: *const Self, arg: u32) -> u32 { arg }
-}
-
-impl BytecodeGenerator_Emit_57_i32_i32_u32_3e0a_Lambda {
-    #[inline]
-    pub unsafe fn call_u32(this: *const Self, arg: u32) -> u32 { arg }
-}
-
-impl BytecodeGenerator_Emit_55_i32_i32_u32_82e6_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_57_i32_i32_u32_3e0a_Lambda {
     #[inline]
     pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
         let l = arg;
@@ -3901,13 +2350,7 @@ impl BytecodeGenerator_Emit_57_i32_i32_u32_3e0a_Lambda {
 
 impl BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda {
     #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-
-    #[inline]
-    pub unsafe fn call_u32(this: *const Self, arg: u32) -> u32 { arg }
-
-    #[inline]
-    pub unsafe fn call_Handle_ByteArray(this: *const Self, arg: Handle_ByteArray) -> Handle_ByteArray { arg }
+    pub unsafe fn call<arg_auto: Copy>(this: *const Self, arg: arg_auto) -> arg_auto { arg }
 
     #[inline]
     pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
@@ -3916,338 +2359,10 @@ impl BytecodeGenerator_Emit_60_i32_i32_a6ee_Lambda {
     }
 }
 
-impl BytecodeGenerator_Emit_54_i32_i32_83fc_Lambda {
+impl<const bytecode: u8, Args0: Copy> regexp_BytecodeGenerator_Emit_Lambda_230_b712b<bytecode, Args0> {
     #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
+    pub unsafe fn call(this: *const Self, arg: Args0) -> Args0 { arg }
 
-    #[inline]
-    pub unsafe fn call_Handle_ByteArray(this: *const Self, arg: Handle_ByteArray) -> Handle_ByteArray { arg }
-
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_30_i32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_17_i32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_29_i32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_39_i32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_41_i32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_30_i32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_17_i32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_29_i32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_39_i32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_41_i32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_31_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_53_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_47_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_49_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_18_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_48_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_51_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_50_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_33_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_52_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-}
-
-impl BytecodeGenerator_Emit_31_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_53_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_47_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_49_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_18_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_48_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_32_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_51_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_50_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_33_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_52_i32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_11_i32_StackCheckFlag_Lambda {
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, arg: i32) -> i32 { arg }
-
-    #[inline]
-    pub unsafe fn call_StackCheckFlag(
-        this: *const Self,
-        arg: RegExpMacroAssembler_StackCheckFlag,
-    ) -> RegExpMacroAssembler_StackCheckFlag {
-        arg
-    }
-}
-
-impl BytecodeGenerator_Emit_22_u32_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_u32(this: *const Self, arg: u32) -> u32 { arg }
-}
-
-impl BytecodeGenerator_Emit_23_u32_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_u32(this: *const Self, arg: u32) -> u32 { arg }
-}
-
-impl BytecodeGenerator_Emit_45_u32_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_u32(this: *const Self, arg: u32) -> u32 { arg }
-}
-
-impl BytecodeGenerator_Emit_46_u32_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_u32(this: *const Self, arg: u32) -> u32 { arg }
-}
-
-impl BytecodeGenerator_Emit_22_u32_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_23_u32_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_45_u32_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_46_u32_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_20_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_u32(this: *const Self, arg: u32) -> u32 { arg }
-}
-
-impl BytecodeGenerator_Emit_44_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_u32(this: *const Self, arg: u32) -> u32 { arg }
-}
-
-impl BytecodeGenerator_Emit_21_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_u32(this: *const Self, arg: u32) -> u32 { arg }
-}
-
-impl BytecodeGenerator_Emit_43_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_u32(this: *const Self, arg: u32) -> u32 { arg }
-}
-
-impl BytecodeGenerator_Emit_20_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_44_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_21_u32_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_43_u32_Label_ptr_Lambda {
     #[inline]
     pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
         let l = arg;
@@ -4266,103 +2381,11 @@ impl BytecodeGenerator_Emit_24_u16_u16_u16_Label_ptr_Lambda {
     }
 }
 
-impl BytecodeGenerator_Emit_25_u16_u16_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_u16(this: *const Self, arg: u16) -> u16 { arg }
-}
-
-impl BytecodeGenerator_Emit_26_u16_u16_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_u16(this: *const Self, arg: u16) -> u16 { arg }
-}
-
-impl BytecodeGenerator_Emit_25_u16_u16_Label_ptr_Lambda {
+impl<const bytecode: u8> regexp_BytecodeGenerator_Emit_Lambda_230_42f89<bytecode, *mut Label> {
     #[inline]
     pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
         let l = arg;
         if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_26_u16_u16_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_27_u16_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_u16(this: *const Self, arg: u16) -> u16 { arg }
-}
-
-impl BytecodeGenerator_Emit_28_u16_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_u16(this: *const Self, arg: u16) -> u16 { arg }
-}
-
-impl BytecodeGenerator_Emit_27_u16_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_28_u16_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_34_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_16_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_2_Label_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_38_Label_ptr_Handle_ByteArray_Lambda {
-    #[inline]
-    pub unsafe fn call_Handle_ByteArray(this: *const Self, arg: Handle_ByteArray) -> Handle_ByteArray { arg }
-
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-}
-
-impl BytecodeGenerator_Emit_19_3ddf_Lambda {
-    #[inline]
-    pub unsafe fn call_Label_ptr(this: *const Self, arg: *mut Label) -> *mut Label {
-        let l = arg;
-        if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack_ }
-    }
-
-    #[inline]
-    pub unsafe fn call_StandardCharacterSet(this: *const Self, arg: StandardCharacterSet) -> StandardCharacterSet {
-        arg
     }
 }
 
@@ -4370,17 +2393,17 @@ impl BytecodeGenerator {
     pub unsafe fn Bind(this: *mut Self, l: *mut Label) {
         (*this).advance_current_end_ = Self::kInvalidPC;
         if (*l).is_linked() {
-            let mut pos: i32 = (*l).pos();
+            let mut pos = (*l).pos();
             while pos != 0 {
                 let mut fixup = pos;
-                pos = *(ZoneVector_u8::data(&raw mut (*this).base_BytecodeWriter.buffer_).offset(fixup as isize)
+                pos = *(ZoneVector::<u8>::data(&raw mut (*this).base_BytecodeWriter.buffer_).offset(fixup as isize)
                     as *mut i32);
                 BytecodeWriter::OverwriteValue_u32(
                     &raw mut (*this).base_BytecodeWriter,
                     (*this).base_BytecodeWriter.pc_ as u32,
                     fixup,
                 );
-                map_i32_i32_less_i32_9142::__Cr_emplace_i32_ref_i32_ref_i32_ref_i32_ref_1185_05874(
+                map_i32_i32_less_i32_9142::__Cr_emplace_i32_ref_T_1185_fd7fd::<*mut i32, *mut i32>(
                     BytecodeWriter::jump_edges(&raw mut (*this).base_BytecodeWriter) as *mut map_i32_i32_less_i32_9142,
                     &raw mut fixup,
                     &raw mut (*this).base_BytecodeWriter.pc_,
@@ -4390,7 +2413,9 @@ impl BytecodeGenerator {
         Label::bind_to(l, (*this).base_BytecodeWriter.pc_);
     }
 
-    pub unsafe fn PopRegister(this: *mut Self, register_index: i32) { Self::Emit_12_i32(this, register_index); }
+    pub unsafe fn PopRegister(this: *mut Self, register_index: i32) {
+        Self::regexp_Emit_i32_228_9f6a5::<12>(this, register_index);
+    }
 
     pub unsafe fn PushRegister(
         this: *mut Self,
@@ -4401,7 +2426,7 @@ impl BytecodeGenerator {
     }
 
     pub unsafe fn WriteCurrentPositionToRegister(this: *mut Self, register_index: i32, cp_offset: i32) {
-        Self::Emit_3_i32_i32(this, register_index, cp_offset);
+        Self::Emit_i32_i32_228::<3>(this, register_index, cp_offset);
     }
 
     pub unsafe fn ClearRegisters(this: *mut Self, reg_from: i32, reg_to: i32) {
@@ -4409,30 +2434,32 @@ impl BytecodeGenerator {
     }
 
     pub unsafe fn ReadCurrentPositionFromRegister(this: *mut Self, register_index: i32) {
-        Self::Emit_4_i32(this, register_index);
+        Self::regexp_Emit_i32_228_9f6a5::<4>(this, register_index);
     }
 
     pub unsafe fn WriteStackPointerToRegister(this: *mut Self, register_index: i32) {
-        Self::Emit_5_i32(this, register_index);
+        Self::regexp_Emit_i32_228_9f6a5::<5>(this, register_index);
     }
 
     pub unsafe fn ReadStackPointerFromRegister(this: *mut Self, register_index: i32) {
-        Self::Emit_6_i32(this, register_index);
+        Self::regexp_Emit_i32_228_9f6a5::<6>(this, register_index);
     }
 
-    pub unsafe fn SetCurrentPositionFromEnd(this: *mut Self, by: i32) { Self::Emit_35_i32(this, by); }
+    pub unsafe fn SetCurrentPositionFromEnd(this: *mut Self, by: i32) {
+        Self::regexp_Emit_i32_228_91347::<35, 5>(this, by);
+    }
 
     pub unsafe fn SetRegister(this: *mut Self, register_index: i32, to: i32) {
         Self::Emit_7_i32_i32(this, register_index, to);
     }
 
     pub unsafe fn AdvanceRegister(this: *mut Self, register_index: i32, by: i32) {
-        Self::Emit_9_i32_i32(this, register_index, by);
+        Self::Emit_i32_i32_228::<9>(this, register_index, by);
     }
 
-    pub unsafe fn PopCurrentPosition(this: *mut Self) { Self::Emit_10(this); }
+    pub unsafe fn PopCurrentPosition(this: *mut Self) { Self::Emit::<10>(this); }
 
-    pub unsafe fn PushCurrentPosition(this: *mut Self) { Self::Emit_1(this); }
+    pub unsafe fn PushCurrentPosition(this: *mut Self) { Self::Emit::<1>(this); }
 
     pub unsafe fn Backtrack(this: *mut Self) {
         let error_code: i32 = if RegExpMacroAssembler::can_fallback(this as *const RegExpMacroAssembler) {
@@ -4440,42 +2467,42 @@ impl BytecodeGenerator {
         } else {
             RegExp::RE_FAILURE
         };
-        Self::Emit_36_i32(this, error_code);
+        Self::regexp_Emit_i32_228_91347::<36, 0>(this, error_code);
     }
 
     pub unsafe fn GoTo(this: *mut Self, label: *mut Label) {
         if (*this).advance_current_end_ == (*this).base_BytecodeWriter.pc_ {
             // Fuse the preceding AdvanceCurrentPosition into kAdvanceCpAndGoto.
             BytecodeWriter::ResetPc(&raw mut (*this).base_BytecodeWriter, (*this).advance_current_start_);
-            Self::Emit_47_i32_Label_ptr(this, (*this).advance_current_offset_, label);
+            Self::regexp_Emit_i32_Label_ptr_228_d40e1::<47>(this, (*this).advance_current_offset_, label);
             (*this).advance_current_end_ = Self::kInvalidPC;
         } else {
-            Self::Emit_16_Label_ptr(this, label);
+            Self::Emit_Label_ptr::<16>(this, label);
         }
     }
 
-    pub unsafe fn PushBacktrack(this: *mut Self, label: *mut Label) { Self::Emit_2_Label_ptr(this, label); }
+    pub unsafe fn PushBacktrack(this: *mut Self, label: *mut Label) { Self::Emit_Label_ptr::<2>(this, label); }
 
     pub unsafe fn Succeed(this: *mut Self) -> bool {
-        Self::Emit_14(this);
+        Self::Emit::<14>(this);
         false
     }
 
-    pub unsafe fn Fail(this: *mut Self) { Self::Emit_13(this); }
+    pub unsafe fn Fail(this: *mut Self) { Self::Emit::<13>(this); }
 
     pub unsafe fn AdvanceCurrentPosition(this: *mut Self, by: i32) {
         (*this).advance_current_start_ = (*this).base_BytecodeWriter.pc_;
         (*this).advance_current_offset_ = by;
-        Self::Emit_15_i32(this, by);
+        Self::regexp_Emit_i32_228_91347::<15, 5>(this, by);
         (*this).advance_current_end_ = (*this).base_BytecodeWriter.pc_;
     }
 
     pub unsafe fn CheckFixedLengthLoop(this: *mut Self, on_tos_equals_current_position: *mut Label) {
-        Self::Emit_34_Label_ptr(this, on_tos_equals_current_position);
+        Self::Emit_Label_ptr::<34>(this, on_tos_equals_current_position);
     }
 
     pub unsafe fn CheckPosition(this: *mut Self, cp_offset: i32, on_outside_input: *mut Label) {
-        Self::Emit_18_i32_Label_ptr(this, cp_offset, on_outside_input);
+        Self::regexp_Emit_i32_Label_ptr_228_d40e1::<18>(this, cp_offset, on_outside_input);
     }
 
     pub unsafe fn CheckSpecialClassRanges(this: *mut Self, type_: StandardCharacterSet, on_no_match: *mut Label) {
@@ -4491,56 +2518,60 @@ impl BytecodeGenerator {
         bounds_check_offset: i32,
     ) {
         rt::check!(
-            IsInRange_i32_i32(cp_offset, RegExpMacroAssembler::kMinCPOffset, RegExpMacroAssembler::kMaxCPOffset),
+            base_IsInRange_T_T_T_20_45e13(
+                cp_offset,
+                RegExpMacroAssembler::kMinCPOffset,
+                RegExpMacroAssembler::kMaxCPOffset
+            ),
             V8_Fatal,
             c"base::IsInRange(cp_offset, kMinCPOffset, kMaxCPOffset)"
         );
         if check_bounds {
             if characters == 4 {
-                Self::Emit_41_i32_i32_Label_ptr(this, cp_offset, bounds_check_offset, on_failure);
+                Self::regexp_Emit_i32_i32_Label_ptr_228_2500d::<41>(this, cp_offset, bounds_check_offset, on_failure);
             } else if characters == 2 {
-                Self::Emit_39_i32_i32_Label_ptr(this, cp_offset, bounds_check_offset, on_failure);
+                Self::regexp_Emit_i32_i32_Label_ptr_228_2500d::<39>(this, cp_offset, bounds_check_offset, on_failure);
             } else {
-                Self::Emit_17_i32_i32_Label_ptr(this, cp_offset, bounds_check_offset, on_failure);
+                Self::regexp_Emit_i32_i32_Label_ptr_228_2500d::<17>(this, cp_offset, bounds_check_offset, on_failure);
             }
         } else if characters == 4 {
-            Self::Emit_42_i32(this, cp_offset);
+            Self::regexp_Emit_i32_228_91347::<42, 5>(this, cp_offset);
         } else if characters == 2 {
-            Self::Emit_40_i32(this, cp_offset);
+            Self::regexp_Emit_i32_228_91347::<40, 5>(this, cp_offset);
         } else {
-            Self::Emit_37_i32(this, cp_offset);
+            Self::regexp_Emit_i32_228_91347::<37, 5>(this, cp_offset);
         }
     }
 
     pub unsafe fn CheckCharacterLT(this: *mut Self, limit: u16, on_less: *mut Label) {
-        Self::Emit_27_u16_Label_ptr(this, limit, on_less);
+        Self::Emit_u16_Label_ptr_228::<27>(this, limit, on_less);
     }
 
     pub unsafe fn CheckCharacterGT(this: *mut Self, limit: u16, on_greater: *mut Label) {
-        Self::Emit_28_u16_Label_ptr(this, limit, on_greater);
+        Self::Emit_u16_Label_ptr_228::<28>(this, limit, on_greater);
     }
 
     pub unsafe fn CheckCharacter(this: *mut Self, c: u32, on_equal: *mut Label) {
         if c > kMaxSingleCharValue as u32 {
-            Self::Emit_43_u32_Label_ptr(this, c, on_equal);
+            Self::regexp_Emit_u32_Label_ptr_228_4524d::<43>(this, c, on_equal);
         } else {
-            Self::Emit_20_u32_Label_ptr(this, c, on_equal);
+            Self::regexp_Emit_u32_Label_ptr_228_a73ef::<20>(this, c, on_equal);
         }
     }
 
     pub unsafe fn CheckAtStart(this: *mut Self, cp_offset: i32, on_at_start: *mut Label) {
-        Self::Emit_32_i32_Label_ptr(this, cp_offset, on_at_start);
+        Self::regexp_Emit_i32_Label_ptr_228_d40e1::<32>(this, cp_offset, on_at_start);
     }
 
     pub unsafe fn CheckNotAtStart(this: *mut Self, cp_offset: i32, on_not_at_start: *mut Label) {
-        Self::Emit_33_i32_Label_ptr(this, cp_offset, on_not_at_start);
+        Self::regexp_Emit_i32_Label_ptr_228_d40e1::<33>(this, cp_offset, on_not_at_start);
     }
 
     pub unsafe fn CheckNotCharacter(this: *mut Self, c: u32, on_not_equal: *mut Label) {
         if c > kMaxSingleCharValue as u32 {
-            Self::Emit_44_u32_Label_ptr(this, c, on_not_equal);
+            Self::regexp_Emit_u32_Label_ptr_228_4524d::<44>(this, c, on_not_equal);
         } else {
-            Self::Emit_21_u32_Label_ptr(this, c, on_not_equal);
+            Self::regexp_Emit_u32_Label_ptr_228_a73ef::<21>(this, c, on_not_equal);
         }
     }
 
@@ -4549,9 +2580,9 @@ impl BytecodeGenerator {
         // (with the last 2 being 0 after masking them), but not emit AndCheck4Chars.
         // This is rather confusing and should be changed.
         if c > kMaxSingleCharValue as u32 {
-            Self::Emit_45_u32_u32_Label_ptr(this, c, mask, on_equal);
+            Self::regexp_Emit_u32_u32_Label_ptr_228_aa965::<45>(this, c, mask, on_equal);
         } else {
-            Self::Emit_22_u32_u32_Label_ptr(this, c, mask, on_equal);
+            Self::regexp_Emit_u32_u32_Label_ptr_228_12b47::<22>(this, c, mask, on_equal);
         }
     }
 
@@ -4560,9 +2591,9 @@ impl BytecodeGenerator {
         // (with the last 2 being 0 after masking them), but not emit AndCheck4Chars.
         // This is rather confusing and should be changed.
         if c > kMaxSingleCharValue as u32 {
-            Self::Emit_46_u32_u32_Label_ptr(this, c, mask, on_not_equal);
+            Self::regexp_Emit_u32_u32_Label_ptr_228_aa965::<46>(this, c, mask, on_not_equal);
         } else {
-            Self::Emit_23_u32_u32_Label_ptr(this, c, mask, on_not_equal);
+            Self::regexp_Emit_u32_u32_Label_ptr_228_12b47::<23>(this, c, mask, on_not_equal);
         }
     }
 
@@ -4577,22 +2608,22 @@ impl BytecodeGenerator {
     }
 
     pub unsafe fn CheckCharacterInRange(this: *mut Self, from: u16, to: u16, on_in_range: *mut Label) {
-        Self::Emit_25_u16_u16_Label_ptr(this, from, to, on_in_range);
+        Self::Emit_u16_u16_Label_ptr_228::<25>(this, from, to, on_in_range);
     }
 
     pub unsafe fn CheckCharacterNotInRange(this: *mut Self, from: u16, to: u16, on_not_in_range: *mut Label) {
-        Self::Emit_26_u16_u16_Label_ptr(this, from, to, on_not_in_range);
+        Self::Emit_u16_u16_Label_ptr_228::<26>(this, from, to, on_not_in_range);
     }
 
-    pub unsafe fn CheckBitInTable(this: *mut Self, table: Handle_ByteArray, on_bit_set: *mut Label) {
+    pub unsafe fn CheckBitInTable(this: *mut Self, table: Handle<ByteArray>, on_bit_set: *mut Label) {
         Self::Emit_38_Label_ptr_Handle_ByteArray(this, on_bit_set, table);
     }
 
     pub unsafe fn SkipUntilBitInTable(
         this: *mut Self,
         cp_offset: i32,
-        table: Handle_ByteArray,
-        nibble_table: Handle_ByteArray,
+        table: Handle<ByteArray>,
+        nibble_table: Handle<ByteArray>,
         advance_by: i32,
         bounds_check_offset: i32,
         on_match: *mut Label,
@@ -4670,7 +2701,7 @@ impl BytecodeGenerator {
         cp_offset: i32,
         advance_by: i32,
         character: u32,
-        table: Handle_ByteArray,
+        table: Handle<ByteArray>,
         bounds_check_offset: i32,
         on_match: *mut Label,
         on_no_match: *mut Label,
@@ -4735,9 +2766,9 @@ impl BytecodeGenerator {
         on_not_equal: *mut Label,
     ) {
         if read_backward {
-            Self::Emit_51_i32_Label_ptr(this, start_reg, on_not_equal);
+            Self::regexp_Emit_i32_Label_ptr_228_6b80b::<51>(this, start_reg, on_not_equal);
         } else {
-            Self::Emit_48_i32_Label_ptr(this, start_reg, on_not_equal);
+            Self::regexp_Emit_i32_Label_ptr_228_6b80b::<48>(this, start_reg, on_not_equal);
         }
     }
 
@@ -4750,33 +2781,37 @@ impl BytecodeGenerator {
     ) {
         if read_backward {
             if unicode {
-                Self::Emit_53_i32_Label_ptr(this, start_reg, on_not_equal);
+                Self::regexp_Emit_i32_Label_ptr_228_6b80b::<53>(this, start_reg, on_not_equal);
             } else {
-                Self::Emit_52_i32_Label_ptr(this, start_reg, on_not_equal);
+                Self::regexp_Emit_i32_Label_ptr_228_6b80b::<52>(this, start_reg, on_not_equal);
             }
         } else if unicode {
-            Self::Emit_50_i32_Label_ptr(this, start_reg, on_not_equal);
+            Self::regexp_Emit_i32_Label_ptr_228_6b80b::<50>(this, start_reg, on_not_equal);
         } else {
-            Self::Emit_49_i32_Label_ptr(this, start_reg, on_not_equal);
+            Self::regexp_Emit_i32_Label_ptr_228_6b80b::<49>(this, start_reg, on_not_equal);
         }
     }
 
     pub unsafe fn IfRegisterLT(this: *mut Self, register_index: i32, comparand: i32, on_less_than: *mut Label) {
-        Self::Emit_29_i32_i32_Label_ptr(this, register_index, comparand, on_less_than);
+        Self::regexp_Emit_i32_i32_Label_ptr_228_1af6b::<29>(this, register_index, comparand, on_less_than);
     }
 
     pub unsafe fn IfRegisterGE(this: *mut Self, register_index: i32, comparand: i32, on_greater_or_equal: *mut Label) {
-        Self::Emit_30_i32_i32_Label_ptr(this, register_index, comparand, on_greater_or_equal);
+        Self::regexp_Emit_i32_i32_Label_ptr_228_1af6b::<30>(this, register_index, comparand, on_greater_or_equal);
     }
 
     pub unsafe fn IfRegisterEqPos(this: *mut Self, register_index: i32, on_equal: *mut Label) {
-        Self::Emit_31_i32_Label_ptr(this, register_index, on_equal);
+        Self::regexp_Emit_i32_Label_ptr_228_6b80b::<31>(this, register_index, on_equal);
     }
 
-    pub unsafe fn GetCode(this: *mut Self, re_data: DirectHandle_RegExpData, flags: Flags) -> DirectHandle_HeapObject {
+    pub unsafe fn GetCode(
+        this: *mut Self,
+        re_data: DirectHandle<RegExpData>,
+        flags: Flags<i32, i32>,
+    ) -> DirectHandle<HeapObject> {
         Self::Bind(this, &raw mut (*this).backtrack_);
         Self::Backtrack(this);
-        let array: DirectHandle_TrustedByteArray;
+        let array: DirectHandle<TrustedByteArray>;
         if (*v8_flags.p()).regexp_peephole_optimization.to_bool() {
             array = BytecodePeepholeOptimization::OptimizeBytecode(
                 (*this).isolate_,
@@ -4785,19 +2820,22 @@ impl BytecodeGenerator {
                 &raw mut (*this).base_BytecodeWriter,
             );
         } else {
-            array = DirectHandle_TrustedByteArray::new_TrustedByteArray(FactoryBase_Factory::NewTrustedByteArray(
-                Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
-                (*this).base_BytecodeWriter.pc_ as u32,
-                allocation_type::kTrusted,
-            ));
+            array = DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_NewTrustedByteArray_u32_AllocationType_a67e0(
+                    Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>,
+                    (*this).base_BytecodeWriter.pc_ as u32,
+                    allocation_type::kTrusted,
+                ),
+            );
             BytecodeWriter::CopyBufferTo(
                 &raw const (*this).base_BytecodeWriter,
-                PrimitiveArrayBase_TrustedByteArray_4388::begin(
-                    array.op_arrow().op_arrow().op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
+                PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut PrimitiveArrayBase_TrustedByteArray_4388,
                 ),
             );
         }
-        DirectHandle_HeapObject::new_TrustedByteArray(array)
+        DirectHandle::<HeapObject>::new_T_669::<TrustedByteArray>(array)
     }
 }
 
@@ -4805,7 +2843,7 @@ impl BytecodeWriter {
     pub unsafe fn CopyBufferTo(this: *const Self, a: *mut u8) {
         MemCopy(
             a as *mut rt::c_void,
-            ZoneVector_u8::data_const(&raw const (*this).buffer_) as *const rt::c_void,
+            ZoneVector::<u8>::data_const(&raw const (*this).buffer_) as *const rt::c_void,
             Self::length(this) as usize,
         );
     }
@@ -4822,7 +2860,7 @@ pub struct BytecodeWriter_vtable {
 #[derive(Clone, Copy)]
 pub struct BytecodeWriter {
     pub vptr: *const rt::Table,
-    pub buffer_: ZoneVector_u8,
+    pub buffer_: ZoneVector<u8>,
     // The program counter. Always points at the beginning of a bytecode while
     // we generate the ByteArray. Points to the end when we are done.
     pub pc_: i32,
@@ -4830,7 +2868,7 @@ pub struct BytecodeWriter {
     // BytecodePeepholeOptimization).
     // Key: jump source (offset in buffer_ where jump destination is stored).
     // Value: jump destination (offset in buffer_ to jump to).
-    pub jump_edges_: ZoneMap_i32_i32,
+    pub jump_edges_: internal_ZoneMap_10317<i32, i32>,
 }
 
 impl rt::Destroy for BytecodeWriter {
@@ -4854,7 +2892,7 @@ impl BytecodeWriter {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const BytecodeWriter_VTABLE.0.0.slots as *const rt::Table;
-        ZoneMap_i32_i32::dtor(&raw mut (*this).jump_edges_);
+        internal_ZoneMap_10317::<i32, i32>::dtor(&raw mut (*this).jump_edges_);
     }
 
     // Bytecode buffer access.
@@ -4863,19 +2901,21 @@ impl BytecodeWriter {
     pub unsafe fn pc(this: *const Self) -> i32 { (*this).pc_ }
 
     #[inline]
-    pub unsafe fn buffer(this: *mut Self) -> *mut ZoneVector_u8 { &raw mut (*this).buffer_ }
+    pub unsafe fn buffer(this: *mut Self) -> *mut ZoneVector<u8> { &raw mut (*this).buffer_ }
 
     #[inline]
-    pub unsafe fn buffer_const(this: *const Self) -> *const ZoneVector_u8 { &raw const (*this).buffer_ }
+    pub unsafe fn buffer_const(this: *const Self) -> *const ZoneVector<u8> { &raw const (*this).buffer_ }
 
     #[inline]
     pub unsafe fn length(this: *const Self) -> u32 { (*this).pc_ as u32 }
 
     #[inline]
-    pub unsafe fn jump_edges(this: *mut Self) -> *mut ZoneMap_i32_i32 { &raw mut (*this).jump_edges_ }
+    pub unsafe fn jump_edges(this: *mut Self) -> *mut internal_ZoneMap_10317<i32, i32> { &raw mut (*this).jump_edges_ }
 
     #[inline]
-    pub unsafe fn jump_edges_const(this: *const Self) -> *const ZoneMap_i32_i32 { &raw const (*this).jump_edges_ }
+    pub unsafe fn jump_edges_const(this: *const Self) -> *const internal_ZoneMap_10317<i32, i32> {
+        &raw const (*this).jump_edges_
+    }
 
     // The buffer into which code and relocation info are generated.
     pub const kInitialBufferSizeInBytes: i32 = 1 * KB;
@@ -4901,7 +2941,7 @@ pub struct BytecodeGenerator {
 pub struct BytecodeGenerator_vtable {
     pub destroy: unsafe fn(*mut BytecodeGenerator),
     pub delete: unsafe fn(*mut BytecodeGenerator),
-    pub GetCode: unsafe fn(*mut BytecodeGenerator, usize, u32) -> DirectHandle_HeapObject,
+    pub GetCode: unsafe fn(*mut BytecodeGenerator, usize, u32) -> DirectHandle<HeapObject>,
     pub AbortedCodeGeneration: unsafe fn(*mut BytecodeGenerator),
     pub AdvanceCurrentPosition: unsafe fn(*mut BytecodeGenerator, i32),
     pub AdvanceRegister: unsafe fn(*mut BytecodeGenerator, i32, i32),
@@ -4922,9 +2962,9 @@ pub struct BytecodeGenerator_vtable {
     pub CheckCharacterInRange: unsafe fn(*mut BytecodeGenerator, u16, u16, *mut Label),
     pub CheckCharacterNotInRange: unsafe fn(*mut BytecodeGenerator, u16, u16, *mut Label),
     pub CheckCharacterInRangeArray:
-        unsafe fn(*mut BytecodeGenerator, *const ZoneList_CharacterRange, *mut Label) -> bool,
+        unsafe fn(*mut BytecodeGenerator, *const ZoneList<CharacterRange>, *mut Label) -> bool,
     pub CheckCharacterNotInRangeArray:
-        unsafe fn(*mut BytecodeGenerator, *const ZoneList_CharacterRange, *mut Label) -> bool,
+        unsafe fn(*mut BytecodeGenerator, *const ZoneList<CharacterRange>, *mut Label) -> bool,
     pub CheckBitInTable: unsafe fn(*mut BytecodeGenerator, usize, *mut Label),
     pub SkipUntilBitInTable: unsafe fn(*mut BytecodeGenerator, i32, usize, usize, i32, i32, *mut Label, *mut Label),
     pub SkipUntilBitInTableUseSimd: unsafe fn(*mut BytecodeGenerator, i32) -> bool,
@@ -4959,7 +2999,7 @@ pub struct BytecodeGenerator_vtable {
     pub SkipUntilOneOfMasked3: unsafe fn(*mut BytecodeGenerator, *const RegExpMacroAssembler_SkipUntilOneOfMasked3Args),
     pub CanTableSwitchOnBits: unsafe fn(*mut BytecodeGenerator) -> bool,
     pub TableSwitchOnBits: unsafe fn(*mut BytecodeGenerator, i32, i32, *mut Label),
-    pub EmitTableSwitchTable: unsafe fn(*mut BytecodeGenerator, *mut Label, Vector_const_Label_ptr),
+    pub EmitTableSwitchTable: unsafe fn(*mut BytecodeGenerator, *mut Label, base_Vector_d161b<*mut Label>),
     pub CheckPosition: unsafe fn(*mut BytecodeGenerator, i32, *mut Label),
     pub CheckSpecialClassRanges: unsafe fn(*mut BytecodeGenerator, StandardCharacterSet, *mut Label),
     pub BindJumpTarget: unsafe fn(*mut BytecodeGenerator, *mut Label),
@@ -4982,7 +3022,7 @@ pub struct BytecodeGenerator_vtable {
     pub WriteCurrentPositionToRegister: unsafe fn(*mut BytecodeGenerator, i32, i32),
     pub ClearRegisters: unsafe fn(*mut BytecodeGenerator, i32, i32),
     pub WriteStackPointerToRegister: unsafe fn(*mut BytecodeGenerator, i32),
-    pub RecordComment: unsafe fn(*mut BytecodeGenerator, string_view),
+    pub RecordComment: unsafe fn(*mut BytecodeGenerator, basic_string_view<i8, char_traits_i8>),
     pub masm: unsafe fn(*mut BytecodeGenerator) -> *mut MacroAssembler,
     pub Implementation: unsafe fn(*mut BytecodeGenerator) -> RegExpMacroAssembler_IrregexpImplementation,
     pub set_backtrack_limit: unsafe fn(*mut BytecodeGenerator, u32),
@@ -5149,7 +3189,7 @@ impl BytecodeGenerator {
     #[inline]
     pub unsafe fn CheckCharacterInRangeArray(
         this: *mut Self,
-        ranges: *const ZoneList_CharacterRange,
+        ranges: *const ZoneList<CharacterRange>,
         on_in_range: *mut Label,
     ) -> bool {
         // Disabled in the interpreter, because 1) there is no constant pool that
@@ -5165,14 +3205,14 @@ impl BytecodeGenerator {
     #[inline]
     pub unsafe fn CheckCharacterNotInRangeArray(
         this: *mut Self,
-        ranges: *const ZoneList_CharacterRange,
+        ranges: *const ZoneList<CharacterRange>,
         on_not_in_range: *mut Label,
     ) -> bool {
         false
     }
 
     #[inline]
-    pub unsafe fn RecordComment(this: *mut Self, comment: string_view) {}
+    pub unsafe fn RecordComment(this: *mut Self, comment: basic_string_view<i8, char_traits_i8>) {}
 
     #[inline]
     pub unsafe fn masm(this: *mut Self) -> *mut MacroAssembler { std::ptr::null_mut::<MacroAssembler>() }

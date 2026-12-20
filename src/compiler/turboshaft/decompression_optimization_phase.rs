@@ -4,7 +4,8 @@
 //
 // From src/compiler/turboshaft/decompression-optimization-phase.cc, src/compiler/turboshaft/decompression-optimization-phase.h
 
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::turboshaft::decompression_optimization::RunDecompressionOptimization;
 use crate::src::compiler::turboshaft::phase::{PipelineData, turboshaft_pipeline_kind};
@@ -34,7 +35,11 @@ impl DecompressionOptimizationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftDecompressionOptimization".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftDecompressionOptimization".as_ptr(), __size_: 35 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftDecompressionOptimization".as_ptr(),
+            __size_: 35,
+            _of: std::marker::PhantomData,
+        }
     }
 }

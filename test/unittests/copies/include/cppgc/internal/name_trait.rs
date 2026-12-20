@@ -4,318 +4,83 @@
 //
 // From include/cppgc/internal/name-trait.h
 
+use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
 use crate::include::cppgc::internal::name_trait::{
-    HeapObjectName, HeapObjectNameForUnnamedObject, NameBuffer_43, NameBuffer_47, NameBuffer_50, NameBuffer_51,
-    heap_object_name_for_unnamed_object,
+    HeapObjectName, HeapObjectNameForUnnamedObject, NameBuffer, NameTrait, NameTrait_CompactableHolder_1,
+    NameTrait_CompactableHolder_10, NameTrait_CompactableHolder_3, NameTrait_GCedWithInlinedArray_Large,
+    NameTrait_GCedWithInlinedArray_Small, heap_object_name_for_unnamed_object,
 };
-use crate::include::cppgc::name_provider::{NameProvider, NameProvider_kHiddenName, NameProvider_vtable};
-use crate::test_::shared::copies::include::cppgc::internal::name_trait::{
-    NameBuffer_25, NameBuffer_28, NameBuffer_31, NameBuffer_46, NameBuffer_53,
+use crate::include::cppgc::name_provider::{NameProvider, NameProvider_kHiddenName};
+use crate::test_::unittests::execution::thread_termination_unittest::ConsoleImpl;
+use crate::test_::unittests::heap::cppgc::allocation_unittest::{
+    AlignedCustomPadding_16, CallbackInCtor,
+    CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject,
+    CustomPadding_16, DoubleWordAligned, HeapAllocatedArray, LargeDoubleWordAligned,
+    LargeObjectCheckingPayloadForZeroMemory, LargeSampledObject, MovableSampledGCed, MovableSampledHolder,
+    SampledObject,
 };
-use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed;
+use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::{
+    ConcurrentlyTraceable, GCedHolder, GCedWithCallback, Mixin, NotConcurrentlyTraceable, WeakTableBacking,
+    WeakTableHolder,
+};
+use crate::test_::unittests::heap::cppgc::concurrent_sweeper_unittest::{Finalizable, NonFinalizable};
+use crate::test_::unittests::heap::cppgc::custom_spaces_unittest::{
+    CompactableGCed, CustomGCed1, CustomGCed2, CustomGCedFinal1, CustomGCedFinal2, CustomGCedWithDoubleWordAlignment,
+    DefaultCompactableGCed, NotCompactableGCed, RegularGCed,
+};
+use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{
+    EphemeronHolder, EphemeronHolderForKeyWithCallback, EphemeronHolderWithMixins, KeyWithCallback,
+};
+use crate::test_::unittests::heap::cppgc::explicit_management_unittest::DynamicallySized;
+use crate::test_::unittests::heap::cppgc::garbage_collected_unittest::{
+    CheckGCedWithMixinInConstructionBeforeInitializerList, CheckObjectInConstructionBeforeInitializerList,
+    GCedWithMixin, GCedWithMixinWithPostConstructionCallback, GCedWithPostConstructionCallback,
+};
+use crate::test_::unittests::heap::cppgc::gc_info_unittest::{
+    BaseWithVirtualDestructor, BasicType, ChildOfBaseWithVirtualDestructor, OtherBasicType,
+};
+use crate::test_::unittests::heap::cppgc::heap_unittest::{
+    Cloner, ExpectAtomicPause, Foo, GCed, GCedExpectSweepingOnOwningThread, GCedWithFinalizer, LargeObjectGCDuringCtor,
+};
+use crate::test_::unittests::heap::cppgc::marker_unittest::{ObjectWithEphemeronPair, SimpleObject};
+use crate::test_::unittests::heap::cppgc::marking_verifier_unittest::{
+    GCedWithCallbackAndChild, Holder_GCedWithCallbackAndChild,
+};
+use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::{
+    GCedWithDestructor, GCedWithInConstructionCallback, GCedWithInConstructionCallbackWithMember,
+    GCedWithMixinWithInConstructionCallback,
+};
+use crate::test_::unittests::heap::cppgc::member_unittest::{DerivedGCed, GCedWithConstWeakMember, GCedWithMembers};
+use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
+    GCedWithCustomWeakCallback, InConstructionWithYoungRef, NestedInConstructionWithYoungRef_0, SimpleGCed,
+};
+use crate::test_::unittests::heap::cppgc::name_trait_unittest::{ClassWithName, NoName, OtherNoName};
+use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{DestructionCounter, TraceCounter};
+use crate::test_::unittests::heap::cppgc::prefinalizer_unittest::{
+    GCedInherited, GCedWithMixins, LinkedNode, MutatingPrefinalizer,
+};
+use crate::test_::unittests::heap::cppgc::sweeper_unittest::{AllocatingFinalizer, GCInDestructor, Holder};
+use crate::test_::unittests::heap::cppgc::visitor_unittest::{
+    GCedMixinApplication, GCedWithComposite, GCedWithCompositeWithVtable, GCedWithMultipleComposite,
+    GCedWithMultipleCompositeUninitializedVtable, GCedWithMultipleMember, MixinInstanceWithoutTrace,
+};
+use crate::test_::unittests::heap::cppgc::weak_container_unittest::{NonTraceableGCed, TraceableGCed};
+use crate::test_::unittests::heap::cppgc::workloads_unittest::{
+    DynamicallySizedObject, PointsBack, SubClass, SubData, SuperClass,
+};
+use crate::test_::unittests::heap::cppgc::write_barrier_unittest::{Child, GCedWithInlinedArray, ParentWithMixinPointer};
+use crate::test_::unittests::heap::cppgc_js::traced_reference_unittest::ResettingPreFinalizer;
+use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{
+    BaseWithoutName, CompactableHolder, EphemeronContainer, EphemeronContainerBacking, EphemeronKey, EphemeronValue,
+    ExternalData, ExternalDataWithJSRef, GCedWithCppHeapExternalJSRef, GCedWithDynamicName, GCedWithJSRef,
+    GCedWithTracedReference, GCedWithWeakMember, WrappedContext,
+};
+use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
+    GCedWithHeapRef, InConstructionObjectReferringToGlobalHandle, ResetReferenceInDestructorObject, WrappedData,
+    WrappedWithConservativeGCInCtor,
+};
+use crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable;
 use crate::test_::unittests::snapshot::serialize_unittest::DummyWrappable;
-
-// Provides constexpr c-string storage for a name of fixed |Size| characters.
-// Automatically appends terminating 0 byte.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_108 {
-    pub name: [i8; 109],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_112 {
-    pub name: [i8; 113],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_113 {
-    pub name: [i8; 114],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_116 {
-    pub name: [i8; 117],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_120 {
-    pub name: [i8; 121],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_122 {
-    pub name: [i8; 123],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_128 {
-    pub name: [i8; 129],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_136 {
-    pub name: [i8; 137],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_156 {
-    pub name: [i8; 157],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_15 {
-    pub name: [i8; 16],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_17 {
-    pub name: [i8; 18],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_26 {
-    pub name: [i8; 27],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_27 {
-    pub name: [i8; 28],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_30 {
-    pub name: [i8; 31],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_32 {
-    pub name: [i8; 33],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_39 {
-    pub name: [i8; 40],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_41 {
-    pub name: [i8; 42],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_44 {
-    pub name: [i8; 45],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_45 {
-    pub name: [i8; 46],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_48 {
-    pub name: [i8; 49],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_49 {
-    pub name: [i8; 50],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_52 {
-    pub name: [i8; 53],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_54 {
-    pub name: [i8; 55],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_55 {
-    pub name: [i8; 56],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_56 {
-    pub name: [i8; 57],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_57 {
-    pub name: [i8; 58],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_58 {
-    pub name: [i8; 59],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_59 {
-    pub name: [i8; 60],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_60 {
-    pub name: [i8; 61],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_61 {
-    pub name: [i8; 62],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_62 {
-    pub name: [i8; 63],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_63 {
-    pub name: [i8; 64],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_64 {
-    pub name: [i8; 65],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_65 {
-    pub name: [i8; 66],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_66 {
-    pub name: [i8; 67],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_67 {
-    pub name: [i8; 68],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_68 {
-    pub name: [i8; 69],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_69 {
-    pub name: [i8; 70],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_70 {
-    pub name: [i8; 71],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_72 {
-    pub name: [i8; 73],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_73 {
-    pub name: [i8; 74],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_79 {
-    pub name: [i8; 80],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_80 {
-    pub name: [i8; 81],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_81 {
-    pub name: [i8; 82],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_84 {
-    pub name: [i8; 85],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_86 {
-    pub name: [i8; 87],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_88 {
-    pub name: [i8; 89],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_93 {
-    pub name: [i8; 94],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_96 {
-    pub name: [i8; 97],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_97 {
-    pub name: [i8; 98],
-}
 
 pub unsafe fn GetTypename_LargeNormalObject() -> *const i8 {
     // NameBuffer is an indirection that is needed to make sure that only a
@@ -377,18 +142,6 @@ pub unsafe fn GetTypename_988d() -> *const i8 {
     &raw const (*GetTypename_988d_buffer.p()).name as *const i8
 }
 
-pub unsafe fn internal_GetTypename_Child_36_33090() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_Child_buffer_48_3cd57.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_Child_36_21da4() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_Child_buffer_48_91d30.p()).name as *const i8
-}
-
 pub unsafe fn GetTypename_ChildOfBaseWithVirtualDestructor() -> *const i8 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
@@ -417,18 +170,6 @@ pub unsafe fn GetTypename_Cloner_WeakCrossThreadPersistent() -> *const i8 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
     &raw const (*GetTypename_Cloner_WeakCrossThreadPersistent_buffer.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_CompactableGCed_36_89998() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_CompactableGCed_buffer_48_be027.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_CompactableGCed_36_0ae50() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_CompactableGCed_buffer_48_ca50b.p()).name as *const i8
 }
 
 pub unsafe fn GetTypename_CompactableHolder_10() -> *const i8 {
@@ -495,18 +236,6 @@ pub unsafe fn GetTypename_DefaultCompactableGCed() -> *const i8 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
     &raw const (*GetTypename_DefaultCompactableGCed_buffer.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_DerivedGCed_36_c4fcc() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_DerivedGCed_buffer_48_a8aee.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_DerivedGCed_36_5558a() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_DerivedGCed_buffer_48_43e01.p()).name as *const i8
 }
 
 pub unsafe fn GetTypename_DestructionCounter() -> *const i8 {
@@ -581,66 +310,6 @@ pub unsafe fn GetTypename_GCInDestructor() -> *const i8 {
     &raw const (*GetTypename_GCInDestructor_buffer.p()).name as *const i8
 }
 
-pub unsafe fn internal_GetTypename_GCed_128_36_0edb3() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_128_buffer_48_cf1cf.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_128_36_fbcf3() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_128_buffer_48_18cca.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_128_36_10d10() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_128_buffer_48_02a3c.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_131072_36_eacc8() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_131072_buffer_48_91475.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_131072_36_39518() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_131072_buffer_48_cb9cf.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_131072_36_6b8cd() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_131072_buffer_48_48d8c.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_1_36_a0bcb() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_1_buffer_48_62537.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_1_36_767ab() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_1_buffer_48_370b5.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_1_36_01b0c() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_1_buffer_48_a560f.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_1_36_905be() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_1_buffer_48_15a94.p()).name as *const i8
-}
-
 pub unsafe fn GetTypename_GCed_240() -> *const i8 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
@@ -653,160 +322,10 @@ pub unsafe fn GetTypename_GCed_256() -> *const i8 {
     &raw const (*GetTypename_GCed_256_buffer.p()).name as *const i8
 }
 
-pub unsafe fn internal_GetTypename_GCed_32_36_4fe5c() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_32_buffer_48_fe4e4.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_32_36_f151a() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_32_buffer_48_22562.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_32_36_a4e2a() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_32_buffer_48_a088e.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_64_36_5f767() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_64_buffer_48_14861.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_64_36_9c43a() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_64_buffer_48_6b449.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_64_36_1ecaf() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_64_buffer_48_b9711.p()).name as *const i8
-}
-
 pub unsafe fn GetTypename_GCed_65536() -> *const i8 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
     &raw const (*GetTypename_GCed_65536_buffer.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_8_36_43815() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_8_buffer_48_08ce6.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_8_36_d56a9() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_8_buffer_48_62d04.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_a2b94() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_021ad.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_69d34() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_89195.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_ab246() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_315a9.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_be6a7() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_0335a.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_4fa77() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_f5039.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_d12aa() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_40732.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_47989() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_ee148.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_02b36() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_3a3b1.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_0145a() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_dc09a.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_d9418() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_4c587.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_09442() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_e55e1.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_ec3bc() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_5cd6f.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_5c19c() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_ed6cb.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_28b76() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_139ec.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_6d506() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_561ff.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_22397() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_aa9d2.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCed_36_259ea() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_30bad.p()).name as *const i8
 }
 
 pub unsafe fn GetTypename_GCedExpectSweepingOnOwningThread() -> *const i8 {
@@ -851,24 +370,6 @@ pub unsafe fn GetTypename_GCedMixinApplication() -> *const i8 {
     &raw const (*GetTypename_GCedMixinApplication_buffer.p()).name as *const i8
 }
 
-pub unsafe fn internal_GetTypename_GCedWithCallback_36_5af3a() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCedWithCallback_buffer_48_520e8.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCedWithCallback_36_52335() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCedWithCallback_buffer_48_0807b.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCedWithCallback_36_20f28() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCedWithCallback_buffer_48_a3fd5.p()).name as *const i8
-}
-
 pub unsafe fn GetTypename_GCedWithCallbackAndChild() -> *const i8 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
@@ -891,18 +392,6 @@ pub unsafe fn GetTypename_GCedWithConstWeakMember() -> *const i8 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
     &raw const (*GetTypename_GCedWithConstWeakMember_buffer.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCedWithCustomWeakCallback_36_6d388() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCedWithCustomWeakCallback_buffer_48_0d4be.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCedWithCustomWeakCallback_36_16787() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCedWithCustomWeakCallback_buffer_48_38b2a.p()).name as *const i8
 }
 
 pub unsafe fn GetTypename_GCedWithDestructor() -> *const i8 {
@@ -951,42 +440,6 @@ pub unsafe fn GetTypename_GCedWithMembers() -> *const i8 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
     &raw const (*GetTypename_GCedWithMembers_buffer.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCedWithMixin_36_cbdfa() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCedWithMixin_buffer_48_7590a.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCedWithMixin_36_03774() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCedWithMixin_buffer_48_aa291.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCedWithMixin_36_75dbf() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCedWithMixin_buffer_48_f1aaa.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCedWithMixin_36_b809b() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCedWithMixin_buffer_48_1458f.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCedWithMixin_36_f823c() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCedWithMixin_buffer_48_16039.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_GCedWithMixin_36_14afd() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCedWithMixin_buffer_48_9f6a9.p()).name as *const i8
 }
 
 pub unsafe fn GetTypename_2a10() -> *const i8 {
@@ -1047,18 +500,6 @@ pub unsafe fn GetTypename_Holder_GCedWithCallbackAndChild() -> *const i8 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
     &raw const (*GetTypename_Holder_GCedWithCallbackAndChild_buffer.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_Holder_36_97d59() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_Holder_buffer_48_340ae.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_Holder_36_218dc() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_Holder_buffer_48_9c93f.p()).name as *const i8
 }
 
 pub unsafe fn GetTypename_InConstructionWithYoungRef_1() -> *const i8 {
@@ -1301,10 +742,10 @@ pub unsafe fn GetTypename_ExternalDataWithJSRef() -> *const i8 {
     &raw const (*GetTypename_ExternalDataWithJSRef_buffer.p()).name as *const i8
 }
 
-pub unsafe fn internal_GetTypename_GCed_36_a3703() -> *const i8 {
+pub unsafe fn GetTypename_GCed() -> *const i8 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_GCed_buffer_48_55ef5.p()).name as *const i8
+    &raw const (*GetTypename_GCed_buffer.p()).name as *const i8
 }
 
 pub unsafe fn GetTypename_GCedWithCppHeapExternalJSRef() -> *const i8 {
@@ -1347,18 +788,6 @@ pub unsafe fn GetTypename_ResettingPreFinalizer() -> *const i8 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
     &raw const (*GetTypename_ResettingPreFinalizer_buffer.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_Wrappable_36_2d977() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_Wrappable_buffer_48_d872a.p()).name as *const i8
-}
-
-pub unsafe fn internal_GetTypename_Wrappable_36_4a4de() -> *const i8 {
-    // NameBuffer is an indirection that is needed to make sure that only a
-    // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*internal_GetTypename_Wrappable_buffer_48_7c2de.p()).name as *const i8
 }
 
 pub unsafe fn GetTypename_WrappedData() -> *const i8 {
@@ -1405,3700 +834,543 @@ pub unsafe fn GetTypename_EphemeronValue() -> *const i8 {
 
 // NameBuffer is an indirection that is needed to make sure that only a
 // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-pub static GetTypename_EphemeronContainerBacking_buffer: rt::Const<NameBuffer_39> =
-    rt::Const::new(NameBuffer_39 { name: rt::chars(b"v8::internal::EphemeronContainerBacking") });
+pub static GetTypename_EphemeronContainerBacking_buffer: rt::Const<NameBuffer<39, 40>> =
+    rt::Const::new(NameBuffer::<39, 40> { name: rt::chars(b"v8::internal::EphemeronContainerBacking") });
 
-pub static internal_GetTypename_GCed_1_buffer_48_62537: rt::Const<NameBuffer_47> =
-    rt::Const::new(NameBuffer_47 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<1>") });
+pub static internal_GetTypename_buffer_48_62537: rt::Const<NameBuffer<47, 48>> =
+    rt::Const::new(NameBuffer::<47, 48> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<1>") });
 
-pub static internal_GetTypename_GCed_1_buffer_48_370b5: rt::Const<NameBuffer_47> =
-    rt::Const::new(NameBuffer_47 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<1>") });
+pub static internal_GetTypename_buffer_48_08ce6: rt::Const<NameBuffer<47, 48>> =
+    rt::Const::new(NameBuffer::<47, 48> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<8>") });
 
-pub static internal_GetTypename_GCed_1_buffer_48_a560f: rt::Const<NameBuffer_47> =
-    rt::Const::new(NameBuffer_47 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<1>") });
+pub static GetTypename_SubData_buffer: rt::Const<NameBuffer<47, 48>> =
+    rt::Const::new(NameBuffer::<47, 48> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SubData") });
 
-pub static internal_GetTypename_GCed_1_buffer_48_15a94: rt::Const<NameBuffer_47> =
-    rt::Const::new(NameBuffer_47 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<1>") });
+pub static GetTypename_LargeNormalObject_buffer: rt::Const<NameBuffer<17, 18>> =
+    rt::Const::new(NameBuffer::<17, 18> { name: rt::chars(b"LargeNormalObject") });
 
-pub static internal_GetTypename_GCed_8_buffer_48_08ce6: rt::Const<NameBuffer_47> =
-    rt::Const::new(NameBuffer_47 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<8>") });
+pub static GetTypename_BaseWithVirtualDestructor_buffer: rt::Const<NameBuffer<65, 66>> =
+    rt::Const::new(NameBuffer::<65, 66> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::BaseWithVirtualDestructor"),
+    });
 
-pub static internal_GetTypename_GCed_8_buffer_48_62d04: rt::Const<NameBuffer_47> =
-    rt::Const::new(NameBuffer_47 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<8>") });
-
-pub static GetTypename_SubData_buffer: rt::Const<NameBuffer_47> =
-    rt::Const::new(NameBuffer_47 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SubData") });
-
-pub static GetTypename_LargeNormalObject_buffer: rt::Const<NameBuffer_17> =
-    rt::Const::new(NameBuffer_17 { name: rt::chars(b"LargeNormalObject") });
-
-pub static GetTypename_BaseWithVirtualDestructor_buffer: rt::Const<NameBuffer_65> = rt::Const::new(NameBuffer_65 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::BaseWithVirtualDestructor"),
-});
-
-pub static GetTypename_Cloner_Persistent_buffer: rt::Const<NameBuffer_65> = rt::Const::new(NameBuffer_65 {
+pub static GetTypename_Cloner_Persistent_buffer: rt::Const<NameBuffer<65, 66>> = rt::Const::new(NameBuffer::<65, 66> {
     name: rt::chars(b"cppgc::internal::(anonymous namespace)::Cloner<cppgc::Persistent>"),
 });
 
-pub static GetTypename_EphemeronHolderWithMixins_buffer: rt::Const<NameBuffer_65> = rt::Const::new(NameBuffer_65 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::EphemeronHolderWithMixins"),
-});
-
-pub static GetTypename_GCedWithMultipleComposite_buffer: rt::Const<NameBuffer_65> = rt::Const::new(NameBuffer_65 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMultipleComposite"),
-});
-
-pub static GetTypename_MixinInstanceWithoutTrace_buffer: rt::Const<NameBuffer_65> = rt::Const::new(NameBuffer_65 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::MixinInstanceWithoutTrace"),
-});
-
-pub static GetTypename_GCedWithCppHeapExternalJSRef_buffer: rt::Const<NameBuffer_65> = rt::Const::new(NameBuffer_65 {
-    name: rt::chars(b"v8::internal::(anonymous namespace)::GCedWithCppHeapExternalJSRef"),
-});
-
-pub static GetTypename_CompactableHolder_1_buffer: rt::Const<NameBuffer_60> =
-    rt::Const::new(NameBuffer_60 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::CompactableHolder<1>") });
-
-pub static GetTypename_CompactableHolder_3_buffer: rt::Const<NameBuffer_60> =
-    rt::Const::new(NameBuffer_60 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::CompactableHolder<3>") });
-
-pub static GetTypename_GCedMixinApplication_buffer: rt::Const<NameBuffer_60> =
-    rt::Const::new(NameBuffer_60 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedMixinApplication") });
-
-pub static GetTypename_GCedWithInlinedArray_buffer: rt::Const<NameBuffer_60> =
-    rt::Const::new(NameBuffer_60 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithInlinedArray") });
-
-pub static GetTypename_MutatingPrefinalizer_buffer: rt::Const<NameBuffer_60> =
-    rt::Const::new(NameBuffer_60 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::MutatingPrefinalizer") });
-
-pub static GetTypename_GCedWithTracedReference_buffer: rt::Const<NameBuffer_60> =
-    rt::Const::new(NameBuffer_60 { name: rt::chars(b"v8::internal::(anonymous namespace)::GCedWithTracedReference") });
-
-pub static internal_GetTypename_GCedWithCustomWeakCallback_buffer_48_0d4be: rt::Const<NameBuffer_66> =
-    rt::Const::new(NameBuffer_66 {
-        name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithCustomWeakCallback"),
+pub static GetTypename_EphemeronHolderWithMixins_buffer: rt::Const<NameBuffer<65, 66>> =
+    rt::Const::new(NameBuffer::<65, 66> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::EphemeronHolderWithMixins"),
     });
 
-pub static internal_GetTypename_GCedWithCustomWeakCallback_buffer_48_38b2a: rt::Const<NameBuffer_66> =
-    rt::Const::new(NameBuffer_66 {
-        name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithCustomWeakCallback"),
+pub static GetTypename_GCedWithMultipleComposite_buffer: rt::Const<NameBuffer<65, 66>> =
+    rt::Const::new(NameBuffer::<65, 66> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMultipleComposite"),
     });
 
-pub static GetTypename_CustomGCedFinal1_buffer: rt::Const<NameBuffer_56> =
-    rt::Const::new(NameBuffer_56 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::CustomGCedFinal1") });
+pub static GetTypename_MixinInstanceWithoutTrace_buffer: rt::Const<NameBuffer<65, 66>> =
+    rt::Const::new(NameBuffer::<65, 66> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::MixinInstanceWithoutTrace"),
+    });
 
-pub static GetTypename_CustomGCedFinal2_buffer: rt::Const<NameBuffer_56> =
-    rt::Const::new(NameBuffer_56 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::CustomGCedFinal2") });
+pub static GetTypename_GCedWithCppHeapExternalJSRef_buffer: rt::Const<NameBuffer<65, 66>> =
+    rt::Const::new(NameBuffer::<65, 66> {
+        name: rt::chars(b"v8::internal::(anonymous namespace)::GCedWithCppHeapExternalJSRef"),
+    });
 
-pub static GetTypename_DynamicallySized_buffer: rt::Const<NameBuffer_56> =
-    rt::Const::new(NameBuffer_56 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::DynamicallySized") });
+pub static GetTypename_CompactableHolder_1_buffer: rt::Const<NameBuffer<60, 61>> =
+    rt::Const::new(NameBuffer::<60, 61> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::CompactableHolder<1>"),
+    });
 
-pub static internal_GetTypename_GCedWithCallback_buffer_48_520e8: rt::Const<NameBuffer_56> =
-    rt::Const::new(NameBuffer_56 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithCallback") });
+pub static GetTypename_CompactableHolder_3_buffer: rt::Const<NameBuffer<60, 61>> =
+    rt::Const::new(NameBuffer::<60, 61> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::CompactableHolder<3>"),
+    });
 
-pub static internal_GetTypename_GCedWithCallback_buffer_48_0807b: rt::Const<NameBuffer_56> =
-    rt::Const::new(NameBuffer_56 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithCallback") });
+pub static GetTypename_GCedMixinApplication_buffer: rt::Const<NameBuffer<60, 61>> =
+    rt::Const::new(NameBuffer::<60, 61> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedMixinApplication"),
+    });
 
-pub static internal_GetTypename_GCedWithCallback_buffer_48_a3fd5: rt::Const<NameBuffer_56> =
-    rt::Const::new(NameBuffer_56 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithCallback") });
+pub static GetTypename_GCedWithInlinedArray_buffer: rt::Const<NameBuffer<60, 61>> =
+    rt::Const::new(NameBuffer::<60, 61> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithInlinedArray"),
+    });
 
-pub static GetTypename_NonTraceableGCed_buffer: rt::Const<NameBuffer_56> =
-    rt::Const::new(NameBuffer_56 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::NonTraceableGCed") });
+pub static GetTypename_MutatingPrefinalizer_buffer: rt::Const<NameBuffer<60, 61>> =
+    rt::Const::new(NameBuffer::<60, 61> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::MutatingPrefinalizer"),
+    });
 
-pub static GetTypename_WeakTableBacking_buffer: rt::Const<NameBuffer_56> =
-    rt::Const::new(NameBuffer_56 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::WeakTableBacking") });
+pub static GetTypename_GCedWithTracedReference_buffer: rt::Const<NameBuffer<60, 61>> =
+    rt::Const::new(NameBuffer::<60, 61> {
+        name: rt::chars(b"v8::internal::(anonymous namespace)::GCedWithTracedReference"),
+    });
 
-pub static GetTypename_CompactableHolder_buffer: rt::Const<NameBuffer_31> =
-    rt::Const::new(NameBuffer_31 { name: rt::chars(b"v8::internal::CompactableHolder") });
-
-pub static GetTypename_GCedHolder_ConcurrentlyTraceable_buffer: rt::Const<NameBuffer_113> = rt::Const::new(NameBuffer_113 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedHolder<cppgc::internal::(anonymous namespace)::ConcurrentlyTraceable>") });
-
-pub static GetTypename_GCedWithConstWeakMember_buffer: rt::Const<NameBuffer_63> = rt::Const::new(NameBuffer_63 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithConstWeakMember"),
+pub static internal_GetTypename_buffer_48_0d4be: rt::Const<NameBuffer<66, 67>> = rt::Const::new(NameBuffer::<66, 67> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithCustomWeakCallback"),
 });
 
-pub static GetTypename_LargeObjectGCDuringCtor_buffer: rt::Const<NameBuffer_63> = rt::Const::new(NameBuffer_63 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::LargeObjectGCDuringCtor"),
+pub static GetTypename_CustomGCedFinal1_buffer: rt::Const<NameBuffer<56, 57>> = rt::Const::new(NameBuffer::<56, 57> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::CustomGCedFinal1"),
 });
 
-pub static GetTypename_ObjectWithEphemeronPair_buffer: rt::Const<NameBuffer_63> = rt::Const::new(NameBuffer_63 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::ObjectWithEphemeronPair"),
+pub static GetTypename_CustomGCedFinal2_buffer: rt::Const<NameBuffer<56, 57>> = rt::Const::new(NameBuffer::<56, 57> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::CustomGCedFinal2"),
 });
 
-pub static GetTypename_MovableSampledGCed_buffer: rt::Const<NameBuffer_25> =
-    rt::Const::new(NameBuffer_25 { name: rt::chars(b"cppgc::MovableSampledGCed") });
-
-pub static GetTypename_DefaultCompactableGCed_buffer: rt::Const<NameBuffer_62> = rt::Const::new(NameBuffer_62 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::DefaultCompactableGCed"),
+pub static GetTypename_DynamicallySized_buffer: rt::Const<NameBuffer<56, 57>> = rt::Const::new(NameBuffer::<56, 57> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::DynamicallySized"),
 });
 
-pub static GetTypename_DynamicallySizedObject_buffer: rt::Const<NameBuffer_62> = rt::Const::new(NameBuffer_62 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::DynamicallySizedObject"),
+pub static internal_GetTypename_buffer_48_520e8: rt::Const<NameBuffer<56, 57>> = rt::Const::new(NameBuffer::<56, 57> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithCallback"),
 });
 
-pub static GetTypename_LargeDoubleWordAligned_buffer: rt::Const<NameBuffer_62> = rt::Const::new(NameBuffer_62 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::LargeDoubleWordAligned"),
+pub static GetTypename_NonTraceableGCed_buffer: rt::Const<NameBuffer<56, 57>> = rt::Const::new(NameBuffer::<56, 57> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::NonTraceableGCed"),
 });
 
-pub static GetTypename_LargeNonFinalizable_buffer: rt::Const<NameBuffer_62> = rt::Const::new(NameBuffer_62 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::NonFinalizable<131072>"),
+pub static GetTypename_WeakTableBacking_buffer: rt::Const<NameBuffer<56, 57>> = rt::Const::new(NameBuffer::<56, 57> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::WeakTableBacking"),
 });
 
-pub static GetTypename_ParentWithMixinPointer_buffer: rt::Const<NameBuffer_62> = rt::Const::new(NameBuffer_62 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::ParentWithMixinPointer"),
-});
+pub static GetTypename_CompactableHolder_buffer: rt::Const<NameBuffer<31, 32>> =
+    rt::Const::new(NameBuffer::<31, 32> { name: rt::chars(b"v8::internal::CompactableHolder") });
 
-pub static GetTypename_832a_buffer: rt::Const<NameBuffer_81> = rt::Const::new(NameBuffer_81 {
+pub static GetTypename_GCedHolder_ConcurrentlyTraceable_buffer: rt::Const<NameBuffer<113, 114>> = rt::Const::new(NameBuffer::<113, 114> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedHolder<cppgc::internal::(anonymous namespace)::ConcurrentlyTraceable>") });
+
+pub static GetTypename_GCedWithConstWeakMember_buffer: rt::Const<NameBuffer<63, 64>> =
+    rt::Const::new(NameBuffer::<63, 64> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithConstWeakMember"),
+    });
+
+pub static GetTypename_LargeObjectGCDuringCtor_buffer: rt::Const<NameBuffer<63, 64>> =
+    rt::Const::new(NameBuffer::<63, 64> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::LargeObjectGCDuringCtor"),
+    });
+
+pub static GetTypename_ObjectWithEphemeronPair_buffer: rt::Const<NameBuffer<63, 64>> =
+    rt::Const::new(NameBuffer::<63, 64> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::ObjectWithEphemeronPair"),
+    });
+
+pub static GetTypename_MovableSampledGCed_buffer: rt::Const<NameBuffer<25, 26>> =
+    rt::Const::new(NameBuffer::<25, 26> { name: rt::chars(b"cppgc::MovableSampledGCed") });
+
+pub static GetTypename_DefaultCompactableGCed_buffer: rt::Const<NameBuffer<62, 63>> =
+    rt::Const::new(NameBuffer::<62, 63> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::DefaultCompactableGCed"),
+    });
+
+pub static GetTypename_DynamicallySizedObject_buffer: rt::Const<NameBuffer<62, 63>> =
+    rt::Const::new(NameBuffer::<62, 63> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::DynamicallySizedObject"),
+    });
+
+pub static GetTypename_LargeDoubleWordAligned_buffer: rt::Const<NameBuffer<62, 63>> =
+    rt::Const::new(NameBuffer::<62, 63> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::LargeDoubleWordAligned"),
+    });
+
+pub static GetTypename_LargeNonFinalizable_buffer: rt::Const<NameBuffer<62, 63>> =
+    rt::Const::new(NameBuffer::<62, 63> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::NonFinalizable<131072>"),
+    });
+
+pub static GetTypename_ParentWithMixinPointer_buffer: rt::Const<NameBuffer<62, 63>> =
+    rt::Const::new(NameBuffer::<62, 63> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::ParentWithMixinPointer"),
+    });
+
+pub static GetTypename_832a_buffer: rt::Const<NameBuffer<81, 82>> = rt::Const::new(NameBuffer::<81, 82> {
     name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMixinWithPostConstructionCallback"),
 });
 
-pub static GetTypename_LinkedNode_buffer: rt::Const<NameBuffer_50> =
-    rt::Const::new(NameBuffer_50 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::LinkedNode") });
+pub static GetTypename_LinkedNode_buffer: rt::Const<NameBuffer<50, 51>> =
+    rt::Const::new(NameBuffer::<50, 51> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::LinkedNode") });
 
-pub static GetTypename_PointsBack_buffer: rt::Const<NameBuffer_50> =
-    rt::Const::new(NameBuffer_50 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::PointsBack") });
+pub static GetTypename_PointsBack_buffer: rt::Const<NameBuffer<50, 51>> =
+    rt::Const::new(NameBuffer::<50, 51> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::PointsBack") });
 
-pub static GetTypename_SuperClass_buffer: rt::Const<NameBuffer_50> =
-    rt::Const::new(NameBuffer_50 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SuperClass") });
+pub static GetTypename_SuperClass_buffer: rt::Const<NameBuffer<50, 51>> =
+    rt::Const::new(NameBuffer::<50, 51> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SuperClass") });
 
-pub static GetTypename_GCedWithJSRef_buffer: rt::Const<NameBuffer_50> =
-    rt::Const::new(NameBuffer_50 { name: rt::chars(b"v8::internal::(anonymous namespace)::GCedWithJSRef") });
+pub static GetTypename_GCedWithJSRef_buffer: rt::Const<NameBuffer<50, 51>> =
+    rt::Const::new(NameBuffer::<50, 51> { name: rt::chars(b"v8::internal::(anonymous namespace)::GCedWithJSRef") });
 
-pub static GetTypename_Cloner_CrossThreadPersistent_buffer: rt::Const<NameBuffer_84> = rt::Const::new(NameBuffer_84 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::Cloner<cppgc::subtle::CrossThreadPersistent>"),
-});
+pub static GetTypename_Cloner_CrossThreadPersistent_buffer: rt::Const<NameBuffer<84, 85>> =
+    rt::Const::new(NameBuffer::<84, 85> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::Cloner<cppgc::subtle::CrossThreadPersistent>"),
+    });
 
-pub static GetTypename_cb4f_buffer: rt::Const<NameBuffer_84> = rt::Const::new(NameBuffer_84 {
+pub static GetTypename_cb4f_buffer: rt::Const<NameBuffer<84, 85>> = rt::Const::new(NameBuffer::<84, 85> {
     name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMultipleCompositeUninitializedVtable"),
 });
 
-pub static GetTypename_2757_buffer: rt::Const<NameBuffer_80> = rt::Const::new(NameBuffer_80 {
+pub static GetTypename_2757_buffer: rt::Const<NameBuffer<80, 81>> = rt::Const::new(NameBuffer::<80, 81> {
     name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithInConstructionCallbackWithMember"),
 });
 
-pub static GetTypename_f67a_buffer: rt::Const<NameBuffer_80> = rt::Const::new(NameBuffer_80 {
+pub static GetTypename_f67a_buffer: rt::Const<NameBuffer<80, 81>> = rt::Const::new(NameBuffer::<80, 81> {
     name: rt::chars(b"v8::internal::(anonymous namespace)::InConstructionObjectReferringToGlobalHandle"),
 });
 
-pub static GetTypename_CallbackInCtor_buffer: rt::Const<NameBuffer_54> =
-    rt::Const::new(NameBuffer_54 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::CallbackInCtor") });
+pub static GetTypename_CallbackInCtor_buffer: rt::Const<NameBuffer<54, 55>> =
+    rt::Const::new(NameBuffer::<54, 55> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::CallbackInCtor") });
 
-pub static GetTypename_GCInDestructor_buffer: rt::Const<NameBuffer_54> =
-    rt::Const::new(NameBuffer_54 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCInDestructor") });
+pub static GetTypename_GCInDestructor_buffer: rt::Const<NameBuffer<54, 55>> =
+    rt::Const::new(NameBuffer::<54, 55> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCInDestructor") });
 
-pub static GetTypename_GCedWithMixins_buffer: rt::Const<NameBuffer_54> =
-    rt::Const::new(NameBuffer_54 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMixins") });
+pub static GetTypename_GCedWithMixins_buffer: rt::Const<NameBuffer<54, 55>> =
+    rt::Const::new(NameBuffer::<54, 55> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMixins") });
 
-pub static GetTypename_OtherBasicType_buffer: rt::Const<NameBuffer_54> =
-    rt::Const::new(NameBuffer_54 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::OtherBasicType") });
+pub static GetTypename_OtherBasicType_buffer: rt::Const<NameBuffer<54, 55>> =
+    rt::Const::new(NameBuffer::<54, 55> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::OtherBasicType") });
 
-pub static GetTypename_SimpleGCed_16_buffer: rt::Const<NameBuffer_54> =
-    rt::Const::new(NameBuffer_54 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SimpleGCed<16>") });
+pub static GetTypename_SimpleGCed_16_buffer: rt::Const<NameBuffer<54, 55>> =
+    rt::Const::new(NameBuffer::<54, 55> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SimpleGCed<16>") });
 
-pub static GetTypename_Small_buffer: rt::Const<NameBuffer_54> =
-    rt::Const::new(NameBuffer_54 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SimpleGCed<64>") });
+pub static GetTypename_Small_buffer: rt::Const<NameBuffer<54, 55>> =
+    rt::Const::new(NameBuffer::<54, 55> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SimpleGCed<64>") });
 
-pub static GetTypename_GCedHolder_GCedWithCallback_buffer: rt::Const<NameBuffer_108> = rt::Const::new(NameBuffer_108 {
-    name: rt::chars(
-        b"cppgc::internal::(anonymous namespace)::GCedHolder<cppgc::internal::(anonymous namespace)::GCedWithCallback>",
-    ),
-});
+pub static GetTypename_GCedHolder_GCedWithCallback_buffer: rt::Const<NameBuffer<108, 109>> = rt::Const::new(NameBuffer::<108, 109> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedHolder<cppgc::internal::(anonymous namespace)::GCedWithCallback>") });
 
-pub static GetTypename_988d_buffer: rt::Const<NameBuffer_86> = rt::Const::new(NameBuffer_86 {
+pub static GetTypename_988d_buffer: rt::Const<NameBuffer<86, 87>> = rt::Const::new(NameBuffer::<86, 87> {
     name: rt::chars(b"cppgc::internal::(anonymous namespace)::CheckObjectInConstructionBeforeInitializerList"),
 });
 
-pub static GetTypename_EphemeronContainer_buffer: rt::Const<NameBuffer_32> =
-    rt::Const::new(NameBuffer_32 { name: rt::chars(b"v8::internal::EphemeronContainer") });
+pub static GetTypename_EphemeronContainer_buffer: rt::Const<NameBuffer<32, 33>> =
+    rt::Const::new(NameBuffer::<32, 33> { name: rt::chars(b"v8::internal::EphemeronContainer") });
 
-pub static GetTypename_GCedHolder_GCed_buffer: rt::Const<NameBuffer_96> = rt::Const::new(NameBuffer_96 {
+pub static GetTypename_GCedHolder_GCed_buffer: rt::Const<NameBuffer<96, 97>> = rt::Const::new(NameBuffer::<96, 97> {
     name: rt::chars(
         b"cppgc::internal::(anonymous namespace)::GCedHolder<cppgc::internal::(anonymous namespace)::GCed>",
     ),
 });
 
-pub static GetTypename_InConstructionWithYoungRef_1_buffer: rt::Const<NameBuffer_122> = rt::Const::new(NameBuffer_122 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::InConstructionWithYoungRef<cppgc::internal::(anonymous namespace)::GCType::kMajor>") });
+pub static GetTypename_InConstructionWithYoungRef_1_buffer: rt::Const<NameBuffer<122, 123>> = rt::Const::new(NameBuffer::<122, 123> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::InConstructionWithYoungRef<cppgc::internal::(anonymous namespace)::GCType::kMajor>") });
 
-pub static GetTypename_InConstructionWithYoungRef_0_buffer: rt::Const<NameBuffer_122> = rt::Const::new(NameBuffer_122 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::InConstructionWithYoungRef<cppgc::internal::(anonymous namespace)::GCType::kMinor>") });
+pub static GetTypename_InConstructionWithYoungRef_0_buffer: rt::Const<NameBuffer<122, 123>> = rt::Const::new(NameBuffer::<122, 123> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::InConstructionWithYoungRef<cppgc::internal::(anonymous namespace)::GCType::kMinor>") });
 
-pub static internal_GetTypename_GCed_buffer_48_021ad: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
+pub static internal_GetTypename_buffer_48_021ad: rt::Const<NameBuffer<44, 45>> =
+    rt::Const::new(NameBuffer::<44, 45> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
 
-pub static internal_GetTypename_GCed_buffer_48_89195: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
+pub static GetTypename_SampledObject_buffer: rt::Const<NameBuffer<53, 54>> =
+    rt::Const::new(NameBuffer::<53, 54> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SampledObject") });
 
-pub static internal_GetTypename_GCed_buffer_48_315a9: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
+pub static GetTypename_TraceableGCed_buffer: rt::Const<NameBuffer<53, 54>> =
+    rt::Const::new(NameBuffer::<53, 54> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::TraceableGCed") });
 
-pub static internal_GetTypename_GCed_buffer_48_0335a: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
+pub static GetTypename_DestructionCounter_buffer: rt::Const<NameBuffer<58, 59>> =
+    rt::Const::new(NameBuffer::<58, 59> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::DestructionCounter"),
+    });
 
-pub static internal_GetTypename_GCed_buffer_48_f5039: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
+pub static GetTypename_GCedWithDestructor_buffer: rt::Const<NameBuffer<58, 59>> =
+    rt::Const::new(NameBuffer::<58, 59> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithDestructor"),
+    });
 
-pub static internal_GetTypename_GCed_buffer_48_40732: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
+pub static GetTypename_HeapAllocatedArray_buffer: rt::Const<NameBuffer<58, 59>> =
+    rt::Const::new(NameBuffer::<58, 59> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::HeapAllocatedArray"),
+    });
 
-pub static internal_GetTypename_GCed_buffer_48_ee148: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
+pub static GetTypename_LargeSampledObject_buffer: rt::Const<NameBuffer<58, 59>> =
+    rt::Const::new(NameBuffer::<58, 59> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::LargeSampledObject"),
+    });
 
-pub static internal_GetTypename_GCed_buffer_48_3a3b1: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
+pub static GetTypename_NormalNonFinalizable_buffer: rt::Const<NameBuffer<58, 59>> =
+    rt::Const::new(NameBuffer::<58, 59> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::NonFinalizable<32>"),
+    });
 
-pub static internal_GetTypename_GCed_buffer_48_dc09a: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
+pub static GetTypename_NotCompactableGCed_buffer: rt::Const<NameBuffer<58, 59>> =
+    rt::Const::new(NameBuffer::<58, 59> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::NotCompactableGCed"),
+    });
 
-pub static internal_GetTypename_GCed_buffer_48_4c587: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
+pub static GetTypename_Large_buffer: rt::Const<NameBuffer<58, 59>> = rt::Const::new(NameBuffer::<58, 59> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::SimpleGCed<131072>"),
+});
 
-pub static internal_GetTypename_GCed_buffer_48_e55e1: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
+pub static GetTypename_ExternalDataWithJSRef_buffer: rt::Const<NameBuffer<58, 59>> =
+    rt::Const::new(NameBuffer::<58, 59> {
+        name: rt::chars(b"v8::internal::(anonymous namespace)::ExternalDataWithJSRef"),
+    });
 
-pub static internal_GetTypename_GCed_buffer_48_5cd6f: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
+pub static GetTypename_ResettingPreFinalizer_buffer: rt::Const<NameBuffer<58, 59>> =
+    rt::Const::new(NameBuffer::<58, 59> {
+        name: rt::chars(b"v8::internal::(anonymous namespace)::ResettingPreFinalizer"),
+    });
 
-pub static internal_GetTypename_GCed_buffer_48_ed6cb: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
-
-pub static internal_GetTypename_GCed_buffer_48_139ec: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
-
-pub static internal_GetTypename_GCed_buffer_48_561ff: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
-
-pub static internal_GetTypename_GCed_buffer_48_aa9d2: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
-
-pub static internal_GetTypename_GCed_buffer_48_30bad: rt::Const<NameBuffer_44> =
-    rt::Const::new(NameBuffer_44 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed") });
-
-pub static internal_GetTypename_GCedWithMixin_buffer_48_7590a: rt::Const<NameBuffer_53> =
-    rt::Const::new(NameBuffer_53 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMixin") });
-
-pub static internal_GetTypename_GCedWithMixin_buffer_48_aa291: rt::Const<NameBuffer_53> =
-    rt::Const::new(NameBuffer_53 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMixin") });
-
-pub static internal_GetTypename_GCedWithMixin_buffer_48_f1aaa: rt::Const<NameBuffer_53> =
-    rt::Const::new(NameBuffer_53 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMixin") });
-
-pub static internal_GetTypename_GCedWithMixin_buffer_48_1458f: rt::Const<NameBuffer_53> =
-    rt::Const::new(NameBuffer_53 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMixin") });
-
-pub static internal_GetTypename_GCedWithMixin_buffer_48_16039: rt::Const<NameBuffer_53> =
-    rt::Const::new(NameBuffer_53 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMixin") });
-
-pub static internal_GetTypename_GCedWithMixin_buffer_48_9f6a9: rt::Const<NameBuffer_53> =
-    rt::Const::new(NameBuffer_53 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMixin") });
-
-pub static GetTypename_SampledObject_buffer: rt::Const<NameBuffer_53> =
-    rt::Const::new(NameBuffer_53 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SampledObject") });
-
-pub static GetTypename_TraceableGCed_buffer: rt::Const<NameBuffer_53> =
-    rt::Const::new(NameBuffer_53 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::TraceableGCed") });
-
-pub static GetTypename_DestructionCounter_buffer: rt::Const<NameBuffer_58> =
-    rt::Const::new(NameBuffer_58 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::DestructionCounter") });
-
-pub static GetTypename_GCedWithDestructor_buffer: rt::Const<NameBuffer_58> =
-    rt::Const::new(NameBuffer_58 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithDestructor") });
-
-pub static GetTypename_HeapAllocatedArray_buffer: rt::Const<NameBuffer_58> =
-    rt::Const::new(NameBuffer_58 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::HeapAllocatedArray") });
-
-pub static GetTypename_LargeSampledObject_buffer: rt::Const<NameBuffer_58> =
-    rt::Const::new(NameBuffer_58 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::LargeSampledObject") });
-
-pub static GetTypename_NormalNonFinalizable_buffer: rt::Const<NameBuffer_58> =
-    rt::Const::new(NameBuffer_58 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::NonFinalizable<32>") });
-
-pub static GetTypename_NotCompactableGCed_buffer: rt::Const<NameBuffer_58> =
-    rt::Const::new(NameBuffer_58 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::NotCompactableGCed") });
-
-pub static GetTypename_Large_buffer: rt::Const<NameBuffer_58> =
-    rt::Const::new(NameBuffer_58 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SimpleGCed<131072>") });
-
-pub static GetTypename_ExternalDataWithJSRef_buffer: rt::Const<NameBuffer_58> =
-    rt::Const::new(NameBuffer_58 { name: rt::chars(b"v8::internal::(anonymous namespace)::ExternalDataWithJSRef") });
-
-pub static GetTypename_ResettingPreFinalizer_buffer: rt::Const<NameBuffer_58> =
-    rt::Const::new(NameBuffer_58 { name: rt::chars(b"v8::internal::(anonymous namespace)::ResettingPreFinalizer") });
-
-pub static GetTypename_6ba5_buffer: rt::Const<NameBuffer_93> = rt::Const::new(NameBuffer_93 {
+pub static GetTypename_6ba5_buffer: rt::Const<NameBuffer<93, 94>> = rt::Const::new(NameBuffer::<93, 94> {
     name: rt::chars(b"cppgc::internal::(anonymous namespace)::CheckGCedWithMixinInConstructionBeforeInitializerList"),
 });
 
-pub static GetTypename_4eb6_buffer: rt::Const<NameBuffer_128> = rt::Const::new(NameBuffer_128 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::NestedInConstructionWithYoungRef<cppgc::internal::(anonymous namespace)::GCType::kMinor>") });
+pub static GetTypename_4eb6_buffer: rt::Const<NameBuffer<128, 129>> = rt::Const::new(NameBuffer::<128, 129> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::NestedInConstructionWithYoungRef<cppgc::internal::(anonymous namespace)::GCType::kMinor>") });
 
-pub static internal_GetTypename_CompactableGCed_buffer_48_be027: rt::Const<NameBuffer_55> =
-    rt::Const::new(NameBuffer_55 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::CompactableGCed") });
+pub static internal_GetTypename_buffer_48_be027: rt::Const<NameBuffer<55, 56>> = rt::Const::new(NameBuffer::<55, 56> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::CompactableGCed"),
+});
 
-pub static internal_GetTypename_CompactableGCed_buffer_48_ca50b: rt::Const<NameBuffer_55> =
-    rt::Const::new(NameBuffer_55 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::CompactableGCed") });
+pub static GetTypename_EphemeronHolder_buffer: rt::Const<NameBuffer<55, 56>> = rt::Const::new(NameBuffer::<55, 56> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::EphemeronHolder"),
+});
 
-pub static GetTypename_EphemeronHolder_buffer: rt::Const<NameBuffer_55> =
-    rt::Const::new(NameBuffer_55 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::EphemeronHolder") });
+pub static GetTypename_NormalFinalizable_buffer: rt::Const<NameBuffer<55, 56>> = rt::Const::new(NameBuffer::<55, 56> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::Finalizable<32>"),
+});
 
-pub static GetTypename_NormalFinalizable_buffer: rt::Const<NameBuffer_55> =
-    rt::Const::new(NameBuffer_55 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::Finalizable<32>") });
+pub static GetTypename_GCedWithMembers_buffer: rt::Const<NameBuffer<55, 56>> = rt::Const::new(NameBuffer::<55, 56> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMembers"),
+});
 
-pub static GetTypename_GCedWithMembers_buffer: rt::Const<NameBuffer_55> =
-    rt::Const::new(NameBuffer_55 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMembers") });
+pub static GetTypename_KeyWithCallback_buffer: rt::Const<NameBuffer<55, 56>> = rt::Const::new(NameBuffer::<55, 56> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::KeyWithCallback"),
+});
 
-pub static GetTypename_KeyWithCallback_buffer: rt::Const<NameBuffer_55> =
-    rt::Const::new(NameBuffer_55 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::KeyWithCallback") });
+pub static GetTypename_WeakTableHolder_buffer: rt::Const<NameBuffer<55, 56>> = rt::Const::new(NameBuffer::<55, 56> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::WeakTableHolder"),
+});
 
-pub static GetTypename_WeakTableHolder_buffer: rt::Const<NameBuffer_55> =
-    rt::Const::new(NameBuffer_55 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::WeakTableHolder") });
+pub static GetTypename_MovableSampledHolder_buffer: rt::Const<NameBuffer<27, 28>> =
+    rt::Const::new(NameBuffer::<27, 28> { name: rt::chars(b"cppgc::MovableSampledHolder") });
 
-pub static GetTypename_MovableSampledHolder_buffer: rt::Const<NameBuffer_27> =
-    rt::Const::new(NameBuffer_27 { name: rt::chars(b"cppgc::MovableSampledHolder") });
+pub static GetTypename_EphemeronKey_buffer: rt::Const<NameBuffer<26, 27>> =
+    rt::Const::new(NameBuffer::<26, 27> { name: rt::chars(b"v8::internal::EphemeronKey") });
 
-pub static GetTypename_EphemeronKey_buffer: rt::Const<NameBuffer_26> =
-    rt::Const::new(NameBuffer_26 { name: rt::chars(b"v8::internal::EphemeronKey") });
+pub static GetTypename_3c32_buffer: rt::Const<NameBuffer<136, 137>> = rt::Const::new(NameBuffer::<136, 137> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMultipleMember<cppgc::Member, cppgc::internal::(anonymous namespace)::GCedWithComposite>") });
 
-pub static GetTypename_3c32_buffer: rt::Const<NameBuffer_136> = rt::Const::new(NameBuffer_136 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMultipleMember<cppgc::Member, cppgc::internal::(anonymous namespace)::GCedWithComposite>") });
-
-pub static GetTypename_2a10_buffer: rt::Const<NameBuffer_79> = rt::Const::new(NameBuffer_79 {
+pub static GetTypename_2a10_buffer: rt::Const<NameBuffer<79, 80>> = rt::Const::new(NameBuffer::<79, 80> {
     name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMixinWithInConstructionCallback"),
 });
 
-pub static GetTypename_0665_buffer: rt::Const<NameBuffer_79> = rt::Const::new(NameBuffer_79 {
+pub static GetTypename_0665_buffer: rt::Const<NameBuffer<79, 80>> = rt::Const::new(NameBuffer::<79, 80> {
     name: rt::chars(b"cppgc::internal::(anonymous namespace)::LargeObjectCheckingPayloadForZeroMemory"),
 });
 
-pub static internal_GetTypename_GCed_131072_buffer_48_91475: rt::Const<NameBuffer_52> =
-    rt::Const::new(NameBuffer_52 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<131072>") });
+pub static internal_GetTypename_buffer_48_91475: rt::Const<NameBuffer<52, 53>> =
+    rt::Const::new(NameBuffer::<52, 53> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<131072>") });
 
-pub static internal_GetTypename_GCed_131072_buffer_48_cb9cf: rt::Const<NameBuffer_52> =
-    rt::Const::new(NameBuffer_52 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<131072>") });
+pub static GetTypename_SimpleObject_buffer: rt::Const<NameBuffer<52, 53>> =
+    rt::Const::new(NameBuffer::<52, 53> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SimpleObject") });
 
-pub static internal_GetTypename_GCed_131072_buffer_48_48d8c: rt::Const<NameBuffer_52> =
-    rt::Const::new(NameBuffer_52 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<131072>") });
+pub static GetTypename_TraceCounter_buffer: rt::Const<NameBuffer<52, 53>> =
+    rt::Const::new(NameBuffer::<52, 53> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::TraceCounter") });
 
-pub static GetTypename_SimpleObject_buffer: rt::Const<NameBuffer_52> =
-    rt::Const::new(NameBuffer_52 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SimpleObject") });
+pub static GetTypename_BaseWithoutName_buffer: rt::Const<NameBuffer<52, 53>> =
+    rt::Const::new(NameBuffer::<52, 53> { name: rt::chars(b"v8::internal::(anonymous namespace)::BaseWithoutName") });
 
-pub static GetTypename_TraceCounter_buffer: rt::Const<NameBuffer_52> =
-    rt::Const::new(NameBuffer_52 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::TraceCounter") });
+pub static GetTypename_GCedWithHeapRef_buffer: rt::Const<NameBuffer<52, 53>> =
+    rt::Const::new(NameBuffer::<52, 53> { name: rt::chars(b"v8::internal::(anonymous namespace)::GCedWithHeapRef") });
 
-pub static GetTypename_BaseWithoutName_buffer: rt::Const<NameBuffer_52> =
-    rt::Const::new(NameBuffer_52 { name: rt::chars(b"v8::internal::(anonymous namespace)::BaseWithoutName") });
-
-pub static GetTypename_GCedWithHeapRef_buffer: rt::Const<NameBuffer_52> =
-    rt::Const::new(NameBuffer_52 { name: rt::chars(b"v8::internal::(anonymous namespace)::GCedWithHeapRef") });
-
-pub static GetTypename_8cf8_buffer: rt::Const<NameBuffer_73> = rt::Const::new(NameBuffer_73 {
+pub static GetTypename_8cf8_buffer: rt::Const<NameBuffer<73, 74>> = rt::Const::new(NameBuffer::<73, 74> {
     name: rt::chars(b"cppgc::internal::(anonymous namespace)::CustomGCedWithDoubleWordAlignment"),
 });
 
-pub static GetTypename_95e1_buffer: rt::Const<NameBuffer_73> = rt::Const::new(NameBuffer_73 {
+pub static GetTypename_95e1_buffer: rt::Const<NameBuffer<73, 74>> = rt::Const::new(NameBuffer::<73, 74> {
     name: rt::chars(b"cppgc::internal::(anonymous namespace)::EphemeronHolderForKeyWithCallback"),
 });
 
-pub static GetTypename_Foo_buffer: rt::Const<NameBuffer_43> =
-    rt::Const::new(NameBuffer_43 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::Foo") });
+pub static GetTypename_Foo_buffer: rt::Const<NameBuffer<43, 44>> =
+    rt::Const::new(NameBuffer::<43, 44> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::Foo") });
 
-pub static GetTypename_1389_buffer: rt::Const<NameBuffer_116> = rt::Const::new(NameBuffer_116 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedHolder<cppgc::internal::(anonymous namespace)::NotConcurrentlyTraceable>") });
+pub static GetTypename_1389_buffer: rt::Const<NameBuffer<116, 117>> = rt::Const::new(NameBuffer::<116, 117> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedHolder<cppgc::internal::(anonymous namespace)::NotConcurrentlyTraceable>") });
 
-pub static GetTypename_GCedWithInlinedArray_Small_buffer: rt::Const<NameBuffer_116> = rt::Const::new(NameBuffer_116 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithInlinedArray<cppgc::internal::(anonymous namespace)::SimpleGCed<64>>") });
+pub static GetTypename_GCedWithInlinedArray_Small_buffer: rt::Const<NameBuffer<116, 117>> = rt::Const::new(NameBuffer::<116, 117> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithInlinedArray<cppgc::internal::(anonymous namespace)::SimpleGCed<64>>") });
 
-pub static GetTypename_GCedWithInlinedArray_Large_buffer: rt::Const<NameBuffer_120> = rt::Const::new(NameBuffer_120 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithInlinedArray<cppgc::internal::(anonymous namespace)::SimpleGCed<131072>>") });
+pub static GetTypename_GCedWithInlinedArray_Large_buffer: rt::Const<NameBuffer<120, 121>> = rt::Const::new(NameBuffer::<120, 121> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithInlinedArray<cppgc::internal::(anonymous namespace)::SimpleGCed<131072>>") });
 
-pub static GetTypename_BasicType_buffer: rt::Const<NameBuffer_49> =
-    rt::Const::new(NameBuffer_49 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::BasicType") });
+pub static GetTypename_BasicType_buffer: rt::Const<NameBuffer<49, 50>> =
+    rt::Const::new(NameBuffer::<49, 50> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::BasicType") });
 
-pub static internal_GetTypename_GCed_128_buffer_48_cf1cf: rt::Const<NameBuffer_49> =
-    rt::Const::new(NameBuffer_49 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<128>") });
+pub static internal_GetTypename_buffer_48_cf1cf: rt::Const<NameBuffer<49, 50>> =
+    rt::Const::new(NameBuffer::<49, 50> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<128>") });
 
-pub static internal_GetTypename_GCed_128_buffer_48_18cca: rt::Const<NameBuffer_49> =
-    rt::Const::new(NameBuffer_49 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<128>") });
+pub static GetTypename_GCed_240_buffer: rt::Const<NameBuffer<49, 50>> =
+    rt::Const::new(NameBuffer::<49, 50> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<240>") });
 
-pub static internal_GetTypename_GCed_128_buffer_48_02a3c: rt::Const<NameBuffer_49> =
-    rt::Const::new(NameBuffer_49 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<128>") });
+pub static GetTypename_GCed_256_buffer: rt::Const<NameBuffer<49, 50>> =
+    rt::Const::new(NameBuffer::<49, 50> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<256>") });
 
-pub static GetTypename_GCed_240_buffer: rt::Const<NameBuffer_49> =
-    rt::Const::new(NameBuffer_49 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<240>") });
+pub static GetTypename_ExternalData_buffer: rt::Const<NameBuffer<49, 50>> =
+    rt::Const::new(NameBuffer::<49, 50> { name: rt::chars(b"v8::internal::(anonymous namespace)::ExternalData") });
 
-pub static GetTypename_GCed_256_buffer: rt::Const<NameBuffer_49> =
-    rt::Const::new(NameBuffer_49 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<256>") });
+pub static GetTypename_ConsoleImpl_buffer: rt::Const<NameBuffer<15, 16>> =
+    rt::Const::new(NameBuffer::<15, 16> { name: rt::chars(b"v8::ConsoleImpl") });
 
-pub static GetTypename_ExternalData_buffer: rt::Const<NameBuffer_49> =
-    rt::Const::new(NameBuffer_49 { name: rt::chars(b"v8::internal::(anonymous namespace)::ExternalData") });
-
-pub static GetTypename_ConsoleImpl_buffer: rt::Const<NameBuffer_15> =
-    rt::Const::new(NameBuffer_15 { name: rt::chars(b"v8::ConsoleImpl") });
-
-pub static GetTypename_ChildOfBaseWithVirtualDestructor_buffer: rt::Const<NameBuffer_72> =
-    rt::Const::new(NameBuffer_72 {
+pub static GetTypename_ChildOfBaseWithVirtualDestructor_buffer: rt::Const<NameBuffer<72, 73>> =
+    rt::Const::new(NameBuffer::<72, 73> {
         name: rt::chars(b"cppgc::internal::(anonymous namespace)::ChildOfBaseWithVirtualDestructor"),
     });
 
-pub static GetTypename_GCedExpectSweepingOnOwningThread_buffer: rt::Const<NameBuffer_72> =
-    rt::Const::new(NameBuffer_72 {
+pub static GetTypename_GCedExpectSweepingOnOwningThread_buffer: rt::Const<NameBuffer<72, 73>> =
+    rt::Const::new(NameBuffer::<72, 73> {
         name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedExpectSweepingOnOwningThread"),
     });
 
-pub static GetTypename_GCedWithPostConstructionCallback_buffer: rt::Const<NameBuffer_72> =
-    rt::Const::new(NameBuffer_72 {
+pub static GetTypename_GCedWithPostConstructionCallback_buffer: rt::Const<NameBuffer<72, 73>> =
+    rt::Const::new(NameBuffer::<72, 73> {
         name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithPostConstructionCallback"),
     });
 
-pub static GetTypename_Holder_GCedWithCallbackAndChild_buffer: rt::Const<NameBuffer_112> = rt::Const::new(NameBuffer_112 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::Holder<cppgc::internal::(anonymous namespace)::GCedWithCallbackAndChild>") });
+pub static GetTypename_Holder_GCedWithCallbackAndChild_buffer: rt::Const<NameBuffer<112, 113>> = rt::Const::new(NameBuffer::<112, 113> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::Holder<cppgc::internal::(anonymous namespace)::GCedWithCallbackAndChild>") });
 
-pub static GetTypename_GCedWithCompositeWithVtable_buffer: rt::Const<NameBuffer_67> = rt::Const::new(NameBuffer_67 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithCompositeWithVtable"),
+pub static GetTypename_GCedWithCompositeWithVtable_buffer: rt::Const<NameBuffer<67, 68>> =
+    rt::Const::new(NameBuffer::<67, 68> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithCompositeWithVtable"),
+    });
+
+pub static internal_GetTypename_buffer_48_3cd57: rt::Const<NameBuffer<45, 46>> =
+    rt::Const::new(NameBuffer::<45, 46> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::Child") });
+
+pub static GetTypename_CompactableHolder_10_buffer: rt::Const<NameBuffer<61, 62>> =
+    rt::Const::new(NameBuffer::<61, 62> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::CompactableHolder<10>"),
+    });
+
+pub static GetTypename_ConcurrentlyTraceable_buffer: rt::Const<NameBuffer<61, 62>> =
+    rt::Const::new(NameBuffer::<61, 62> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::ConcurrentlyTraceable"),
+    });
+
+pub static internal_GetTypename_buffer_48_fe4e4: rt::Const<NameBuffer<48, 49>> =
+    rt::Const::new(NameBuffer::<48, 49> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<32>") });
+
+pub static internal_GetTypename_buffer_48_14861: rt::Const<NameBuffer<48, 49>> =
+    rt::Const::new(NameBuffer::<48, 49> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<64>") });
+
+pub static GetTypename_SubClass_buffer: rt::Const<NameBuffer<48, 49>> =
+    rt::Const::new(NameBuffer::<48, 49> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SubClass") });
+
+pub static GetTypename_WrappedData_buffer: rt::Const<NameBuffer<48, 49>> =
+    rt::Const::new(NameBuffer::<48, 49> { name: rt::chars(b"v8::internal::(anonymous namespace)::WrappedData") });
+
+pub static GetTypename_CustomPadding_16_buffer: rt::Const<NameBuffer<57, 58>> = rt::Const::new(NameBuffer::<57, 58> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::CustomPadding<16>"),
 });
 
-pub static internal_GetTypename_Child_buffer_48_3cd57: rt::Const<NameBuffer_45> =
-    rt::Const::new(NameBuffer_45 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::Child") });
-
-pub static internal_GetTypename_Child_buffer_48_91d30: rt::Const<NameBuffer_45> =
-    rt::Const::new(NameBuffer_45 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::Child") });
-
-pub static GetTypename_CompactableHolder_10_buffer: rt::Const<NameBuffer_61> =
-    rt::Const::new(NameBuffer_61 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::CompactableHolder<10>") });
-
-pub static GetTypename_ConcurrentlyTraceable_buffer: rt::Const<NameBuffer_61> =
-    rt::Const::new(NameBuffer_61 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::ConcurrentlyTraceable") });
-
-pub static internal_GetTypename_GCed_32_buffer_48_fe4e4: rt::Const<NameBuffer_48> =
-    rt::Const::new(NameBuffer_48 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<32>") });
-
-pub static internal_GetTypename_GCed_32_buffer_48_22562: rt::Const<NameBuffer_48> =
-    rt::Const::new(NameBuffer_48 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<32>") });
-
-pub static internal_GetTypename_GCed_32_buffer_48_a088e: rt::Const<NameBuffer_48> =
-    rt::Const::new(NameBuffer_48 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<32>") });
-
-pub static internal_GetTypename_GCed_64_buffer_48_14861: rt::Const<NameBuffer_48> =
-    rt::Const::new(NameBuffer_48 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<64>") });
-
-pub static internal_GetTypename_GCed_64_buffer_48_6b449: rt::Const<NameBuffer_48> =
-    rt::Const::new(NameBuffer_48 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<64>") });
-
-pub static internal_GetTypename_GCed_64_buffer_48_b9711: rt::Const<NameBuffer_48> =
-    rt::Const::new(NameBuffer_48 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<64>") });
-
-pub static GetTypename_SubClass_buffer: rt::Const<NameBuffer_48> =
-    rt::Const::new(NameBuffer_48 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::SubClass") });
-
-pub static GetTypename_WrappedData_buffer: rt::Const<NameBuffer_48> =
-    rt::Const::new(NameBuffer_48 { name: rt::chars(b"v8::internal::(anonymous namespace)::WrappedData") });
-
-pub static GetTypename_CustomPadding_16_buffer: rt::Const<NameBuffer_57> =
-    rt::Const::new(NameBuffer_57 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::CustomPadding<16>") });
-
-pub static GetTypename_DoubleWordAligned_buffer: rt::Const<NameBuffer_57> =
-    rt::Const::new(NameBuffer_57 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::DoubleWordAligned") });
-
-pub static GetTypename_ExpectAtomicPause_buffer: rt::Const<NameBuffer_57> =
-    rt::Const::new(NameBuffer_57 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::ExpectAtomicPause") });
-
-pub static GetTypename_GCedWithComposite_buffer: rt::Const<NameBuffer_57> =
-    rt::Const::new(NameBuffer_57 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithComposite") });
-
-pub static GetTypename_GCedWithFinalizer_buffer: rt::Const<NameBuffer_57> =
-    rt::Const::new(NameBuffer_57 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithFinalizer") });
-
-pub static GetTypename_EphemeronValue_buffer: rt::Const<NameBuffer_28> =
-    rt::Const::new(NameBuffer_28 { name: rt::chars(b"v8::internal::EphemeronValue") });
-
-pub static GetTypename_CustomGCed1_buffer: rt::Const<NameBuffer_51> =
-    rt::Const::new(NameBuffer_51 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::CustomGCed1") });
-
-pub static GetTypename_CustomGCed2_buffer: rt::Const<NameBuffer_51> =
-    rt::Const::new(NameBuffer_51 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::CustomGCed2") });
-
-pub static internal_GetTypename_DerivedGCed_buffer_48_a8aee: rt::Const<NameBuffer_51> =
-    rt::Const::new(NameBuffer_51 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::DerivedGCed") });
-
-pub static internal_GetTypename_DerivedGCed_buffer_48_43e01: rt::Const<NameBuffer_51> =
-    rt::Const::new(NameBuffer_51 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::DerivedGCed") });
-
-pub static GetTypename_GCed_65536_buffer: rt::Const<NameBuffer_51> =
-    rt::Const::new(NameBuffer_51 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<65536>") });
-
-pub static GetTypename_OtherNoName_buffer: rt::Const<NameBuffer_51> =
-    rt::Const::new(NameBuffer_51 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::OtherNoName") });
-
-pub static GetTypename_RegularGCed_buffer: rt::Const<NameBuffer_51> =
-    rt::Const::new(NameBuffer_51 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::RegularGCed") });
-
-pub static GetTypename_Cloner_WeakPersistent_buffer: rt::Const<NameBuffer_69> = rt::Const::new(NameBuffer_69 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::Cloner<cppgc::WeakPersistent>"),
+pub static GetTypename_DoubleWordAligned_buffer: rt::Const<NameBuffer<57, 58>> = rt::Const::new(NameBuffer::<57, 58> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::DoubleWordAligned"),
 });
 
-pub static GetTypename_ResetReferenceInDestructorObject_buffer: rt::Const<NameBuffer_69> =
-    rt::Const::new(NameBuffer_69 {
+pub static GetTypename_ExpectAtomicPause_buffer: rt::Const<NameBuffer<57, 58>> = rt::Const::new(NameBuffer::<57, 58> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::ExpectAtomicPause"),
+});
+
+pub static GetTypename_GCedWithComposite_buffer: rt::Const<NameBuffer<57, 58>> = rt::Const::new(NameBuffer::<57, 58> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithComposite"),
+});
+
+pub static GetTypename_GCedWithFinalizer_buffer: rt::Const<NameBuffer<57, 58>> = rt::Const::new(NameBuffer::<57, 58> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithFinalizer"),
+});
+
+pub static GetTypename_EphemeronValue_buffer: rt::Const<NameBuffer<28, 29>> =
+    rt::Const::new(NameBuffer::<28, 29> { name: rt::chars(b"v8::internal::EphemeronValue") });
+
+pub static GetTypename_CustomGCed1_buffer: rt::Const<NameBuffer<51, 52>> =
+    rt::Const::new(NameBuffer::<51, 52> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::CustomGCed1") });
+
+pub static GetTypename_CustomGCed2_buffer: rt::Const<NameBuffer<51, 52>> =
+    rt::Const::new(NameBuffer::<51, 52> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::CustomGCed2") });
+
+pub static internal_GetTypename_buffer_48_a8aee: rt::Const<NameBuffer<51, 52>> =
+    rt::Const::new(NameBuffer::<51, 52> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::DerivedGCed") });
+
+pub static GetTypename_GCed_65536_buffer: rt::Const<NameBuffer<51, 52>> =
+    rt::Const::new(NameBuffer::<51, 52> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCed<65536>") });
+
+pub static GetTypename_OtherNoName_buffer: rt::Const<NameBuffer<51, 52>> =
+    rt::Const::new(NameBuffer::<51, 52> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::OtherNoName") });
+
+pub static GetTypename_RegularGCed_buffer: rt::Const<NameBuffer<51, 52>> =
+    rt::Const::new(NameBuffer::<51, 52> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::RegularGCed") });
+
+pub static GetTypename_Cloner_WeakPersistent_buffer: rt::Const<NameBuffer<69, 70>> =
+    rt::Const::new(NameBuffer::<69, 70> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::Cloner<cppgc::WeakPersistent>"),
+    });
+
+pub static GetTypename_ResetReferenceInDestructorObject_buffer: rt::Const<NameBuffer<69, 70>> =
+    rt::Const::new(NameBuffer::<69, 70> {
         name: rt::chars(b"v8::internal::(anonymous namespace)::ResetReferenceInDestructorObject"),
     });
 
-pub static internal_GetTypename_Holder_buffer_48_340ae: rt::Const<NameBuffer_46> =
-    rt::Const::new(NameBuffer_46 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::Holder") });
+pub static GetTypename_NoName_buffer: rt::Const<NameBuffer<46, 47>> =
+    rt::Const::new(NameBuffer::<46, 47> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::NoName") });
 
-pub static internal_GetTypename_Holder_buffer_48_9c93f: rt::Const<NameBuffer_46> =
-    rt::Const::new(NameBuffer_46 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::Holder") });
+pub static internal_GetTypename_buffer_48_d872a: rt::Const<NameBuffer<46, 47>> =
+    rt::Const::new(NameBuffer::<46, 47> { name: rt::chars(b"v8::internal::(anonymous namespace)::Wrappable") });
 
-pub static GetTypename_NoName_buffer: rt::Const<NameBuffer_46> =
-    rt::Const::new(NameBuffer_46 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::NoName") });
-
-pub static internal_GetTypename_Wrappable_buffer_48_d872a: rt::Const<NameBuffer_46> =
-    rt::Const::new(NameBuffer_46 { name: rt::chars(b"v8::internal::(anonymous namespace)::Wrappable") });
-
-pub static internal_GetTypename_Wrappable_buffer_48_7c2de: rt::Const<NameBuffer_46> =
-    rt::Const::new(NameBuffer_46 { name: rt::chars(b"v8::internal::(anonymous namespace)::Wrappable") });
-
-pub static GetTypename_WrappedWithConservativeGCInCtor_buffer: rt::Const<NameBuffer_68> =
-    rt::Const::new(NameBuffer_68 {
+pub static GetTypename_WrappedWithConservativeGCInCtor_buffer: rt::Const<NameBuffer<68, 69>> =
+    rt::Const::new(NameBuffer::<68, 69> {
         name: rt::chars(b"v8::internal::(anonymous namespace)::WrappedWithConservativeGCInCtor"),
     });
 
-pub static GetTypename_Cloner_WeakCrossThreadPersistent_buffer: rt::Const<NameBuffer_88> =
-    rt::Const::new(NameBuffer_88 {
+pub static GetTypename_Cloner_WeakCrossThreadPersistent_buffer: rt::Const<NameBuffer<88, 89>> =
+    rt::Const::new(NameBuffer::<88, 89> {
         name: rt::chars(b"cppgc::internal::(anonymous namespace)::Cloner<cppgc::subtle::WeakCrossThreadPersistent>"),
     });
 
-pub static GetTypename_GCedInherited_buffer: rt::Const<NameBuffer_30> =
-    rt::Const::new(NameBuffer_30 { name: rt::chars(b"cppgc::internal::GCedInherited") });
+pub static GetTypename_GCedInherited_buffer: rt::Const<NameBuffer<30, 31>> =
+    rt::Const::new(NameBuffer::<30, 31> { name: rt::chars(b"cppgc::internal::GCedInherited") });
 
-pub static GetTypename_GCedWithInConstructionCallback_buffer: rt::Const<NameBuffer_70> =
-    rt::Const::new(NameBuffer_70 {
+pub static GetTypename_GCedWithInConstructionCallback_buffer: rt::Const<NameBuffer<70, 71>> =
+    rt::Const::new(NameBuffer::<70, 71> {
         name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithInConstructionCallback"),
     });
 
-pub static GetTypename_AlignedCustomPadding_16_buffer: rt::Const<NameBuffer_64> = rt::Const::new(NameBuffer_64 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::AlignedCustomPadding<16>"),
-});
+pub static GetTypename_AlignedCustomPadding_16_buffer: rt::Const<NameBuffer<64, 65>> =
+    rt::Const::new(NameBuffer::<64, 65> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::AlignedCustomPadding<16>"),
+    });
 
-pub static GetTypename_GCedWithCallbackAndChild_buffer: rt::Const<NameBuffer_64> = rt::Const::new(NameBuffer_64 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithCallbackAndChild"),
-});
+pub static GetTypename_GCedWithCallbackAndChild_buffer: rt::Const<NameBuffer<64, 65>> =
+    rt::Const::new(NameBuffer::<64, 65> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithCallbackAndChild"),
+    });
 
-pub static GetTypename_NotConcurrentlyTraceable_buffer: rt::Const<NameBuffer_64> = rt::Const::new(NameBuffer_64 {
-    name: rt::chars(b"cppgc::internal::(anonymous namespace)::NotConcurrentlyTraceable"),
-});
+pub static GetTypename_NotConcurrentlyTraceable_buffer: rt::Const<NameBuffer<64, 65>> =
+    rt::Const::new(NameBuffer::<64, 65> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::NotConcurrentlyTraceable"),
+    });
 
-pub static GetTypename_GCedHolder_Mixin_buffer: rt::Const<NameBuffer_97> = rt::Const::new(NameBuffer_97 {
+pub static GetTypename_GCedHolder_Mixin_buffer: rt::Const<NameBuffer<97, 98>> = rt::Const::new(NameBuffer::<97, 98> {
     name: rt::chars(
         b"cppgc::internal::(anonymous namespace)::GCedHolder<cppgc::internal::(anonymous namespace)::Mixin>",
     ),
 });
 
-pub static internal_GetTypename_GCed_buffer_48_55ef5: rt::Const<NameBuffer_41> =
-    rt::Const::new(NameBuffer_41 { name: rt::chars(b"v8::internal::(anonymous namespace)::GCed") });
+pub static GetTypename_GCed_buffer: rt::Const<NameBuffer<41, 42>> =
+    rt::Const::new(NameBuffer::<41, 42> { name: rt::chars(b"v8::internal::(anonymous namespace)::GCed") });
 
-pub static GetTypename_33b2_buffer: rt::Const<NameBuffer_156> = rt::Const::new(NameBuffer_156 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMultipleMember<cppgc::subtle::UncompressedMember, cppgc::internal::(anonymous namespace)::GCedWithComposite>") });
+pub static GetTypename_33b2_buffer: rt::Const<NameBuffer<156, 157>> = rt::Const::new(NameBuffer::<156, 157> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMultipleMember<cppgc::subtle::UncompressedMember, cppgc::internal::(anonymous namespace)::GCedWithComposite>") });
 
-pub static GetTypename_AllocatingFinalizer_buffer: rt::Const<NameBuffer_59> =
-    rt::Const::new(NameBuffer_59 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::AllocatingFinalizer") });
+pub static GetTypename_AllocatingFinalizer_buffer: rt::Const<NameBuffer<59, 60>> =
+    rt::Const::new(NameBuffer::<59, 60> {
+        name: rt::chars(b"cppgc::internal::(anonymous namespace)::AllocatingFinalizer"),
+    });
 
-pub static GetTypename_LargeFinalizable_buffer: rt::Const<NameBuffer_59> =
-    rt::Const::new(NameBuffer_59 { name: rt::chars(b"cppgc::internal::(anonymous namespace)::Finalizable<131072>") });
+pub static GetTypename_LargeFinalizable_buffer: rt::Const<NameBuffer<59, 60>> = rt::Const::new(NameBuffer::<59, 60> {
+    name: rt::chars(b"cppgc::internal::(anonymous namespace)::Finalizable<131072>"),
+});
 
-// Trait that specifies how the garbage collector retrieves the name for a
-// given object.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_LargeNormalObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_MovableSampledGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_MovableSampledHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_AlignedCustomPadding_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_AllocatingFinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_BaseWithVirtualDestructor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_BasicType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_CallbackInCtor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_9d88 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_bdfb {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_Child_483af {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_Child_149f7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_ChildOfBaseWithVirtualDestructor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_ClassWithName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_Cloner_Persistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_Cloner_WeakPersistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_Cloner_CrossThreadPersistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_Cloner_WeakCrossThreadPersistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_CompactableGCed_def29 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_CompactableGCed_c28c3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_CompactableHolder_10 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_CompactableHolder_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_CompactableHolder_3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_ConcurrentlyTraceable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_CustomGCed1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_CustomGCed2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_CustomGCedFinal1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_CustomGCedFinal2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_04ec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_CustomPadding_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_DefaultCompactableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_DerivedGCed_d6816 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_DerivedGCed_044cd {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_DestructionCounter {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_DoubleWordAligned {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_DynamicallySized {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_DynamicallySizedObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_EphemeronHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_c2ff {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_EphemeronHolderWithMixins {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_ExpectAtomicPause {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_LargeFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_NormalFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_Foo {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCInDestructor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_128_be521 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_128_76b31 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_128_8799e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_131072_3dac0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_131072_bb7f1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_131072_97e4e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_1_8d5ad {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_1_1440e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_1_7bb41 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_1_5c7ff {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCed_240 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCed_256 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_32_f8d6c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_32_430b9 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_32_24d77 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_64_e8181 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_64_fb428 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_64_bc3c5 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCed_65536 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_8_5319d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_8_5ebf5 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_645e8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_fb6ad {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_094be {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_15a40 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_313ec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_20c10 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_54a3f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_7dc20 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_e1a11 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_a1bbc {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_e7be3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_baaf8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_eddb9 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_571f5 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_77f3c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_fbcf5 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_9c81c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedExpectSweepingOnOwningThread {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedHolder_ConcurrentlyTraceable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedHolder_GCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedHolder_GCedWithCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedHolder_Mixin {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_4606 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedMixinApplication {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCedWithCallback_4f908 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCedWithCallback_e447e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCedWithCallback_57542 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithCallbackAndChild {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithComposite {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithCompositeWithVtable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithConstWeakMember {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCedWithCustomWeakCallback_f1564 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCedWithCustomWeakCallback_87850 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithDestructor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithFinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithInConstructionCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_c7df {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithInlinedArray_Large {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithInlinedArray_Small {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithInlinedArray {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithMembers {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCedWithMixin_029b9 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCedWithMixin_17fa3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCedWithMixin_993c4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCedWithMixin_f2cd0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCedWithMixin_86c8d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCedWithMixin_4b973 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_411b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_9b28 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithMixins {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithMultipleComposite {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_5a8b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_11be {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_8e90 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithPostConstructionCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_HeapAllocatedArray {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_Holder_GCedWithCallbackAndChild {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_Holder_5403e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_Holder_91046 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_InConstructionWithYoungRef_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_InConstructionWithYoungRef_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_KeyWithCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_LargeDoubleWordAligned {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_016e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_LargeObjectGCDuringCtor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_LargeSampledObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_LinkedNode {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_MixinInstanceWithoutTrace {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_MutatingPrefinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_733d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_NoName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_LargeNonFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_NormalNonFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_NonTraceableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_NotCompactableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_NotConcurrentlyTraceable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_ObjectWithEphemeronPair {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_OtherBasicType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_OtherNoName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_ParentWithMixinPointer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_PointsBack {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_RegularGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_SampledObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_Large {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_SimpleGCed_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_Small {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_SimpleObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_SubClass {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_SubData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_SuperClass {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_TraceCounter {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_TraceableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_WeakTableBacking {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_WeakTableHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedInherited {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_ConsoleImpl {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_BaseWithoutName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_ExternalData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_ExternalDataWithJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_9a3e5 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_GCed_815fc {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithCppHeapExternalJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithDynamicName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithHeapRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithTracedReference {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_2ec2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_ResetReferenceInDestructorObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_ResettingPreFinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_Wrappable_a8a31 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_Wrappable_b4df7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_WrappedContext {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_WrappedData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_WrappedWithConservativeGCInCtor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_NameTrait_CompactableGCed_f634e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_CompactableHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_EphemeronContainer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_EphemeronContainerBacking {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_EphemeronKey {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_EphemeronValue {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithWeakMember {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_DummyWrappable {
-    pub _empty: u8,
-}
-
-impl NameTrait_LargeNormalObject {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_MovableSampledGCed {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_MovableSampledHolder {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_AlignedCustomPadding_16 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_AllocatingFinalizer {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_BaseWithVirtualDestructor {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_BasicType {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_CallbackInCtor {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_9d88 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_bdfb {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_Child_149f7 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_Child_483af {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_ChildOfBaseWithVirtualDestructor {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_ClassWithName {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj as *const NameProvider, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_Cloner_Persistent {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_Cloner_WeakPersistent {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_Cloner_CrossThreadPersistent {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_Cloner_WeakCrossThreadPersistent {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_CompactableGCed_c28c3 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_CompactableGCed_def29 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_CompactableHolder_10 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_CompactableHolder_1 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_CompactableHolder_3 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_ConcurrentlyTraceable {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_CustomGCed1 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_CustomGCed2 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_CustomGCedFinal1 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_CustomGCedFinal2 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_04ec {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_CustomPadding_16 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_DefaultCompactableGCed {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_DerivedGCed_044cd {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_DerivedGCed_d6816 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_DestructionCounter {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_DoubleWordAligned {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_DynamicallySized {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_DynamicallySizedObject {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_EphemeronHolder {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_c2ff {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_EphemeronHolderWithMixins {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_ExpectAtomicPause {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_LargeFinalizable {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_NormalFinalizable {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_Foo {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCInDestructor {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_128_8799e {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_128_76b31 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_128_be521 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_131072_97e4e {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_131072_bb7f1 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_131072_3dac0 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_1_7bb41 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_1_1440e {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_1_8d5ad {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_1_5c7ff {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCed_240 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCed_256 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_32_f8d6c {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_32_24d77 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_32_430b9 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_64_fb428 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_64_bc3c5 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_64_e8181 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCed_65536 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_8_5ebf5 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_8_5319d {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_15a40 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_a1bbc {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_7dc20 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_54a3f {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_baaf8 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_9c81c {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_fbcf5 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_fb6ad {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_313ec {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_e7be3 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_094be {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_20c10 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_eddb9 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_571f5 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_645e8 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_e1a11 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_77f3c {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedExpectSweepingOnOwningThread {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedHolder_ConcurrentlyTraceable {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedHolder_GCed {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedHolder_GCedWithCallback {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedHolder_Mixin {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_4606 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedMixinApplication {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCedWithCallback_e447e {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCedWithCallback_57542 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCedWithCallback_4f908 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithCallbackAndChild {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithComposite {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithCompositeWithVtable {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithConstWeakMember {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCedWithCustomWeakCallback_f1564 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCedWithCustomWeakCallback_87850 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithDestructor {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithFinalizer {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithInConstructionCallback {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_c7df {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithInlinedArray_Large {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithInlinedArray_Small {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithInlinedArray {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithMembers {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCedWithMixin_993c4 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCedWithMixin_f2cd0 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCedWithMixin_86c8d {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCedWithMixin_4b973 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCedWithMixin_17fa3 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCedWithMixin_029b9 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_411b {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_9b28 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithMixins {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithMultipleComposite {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_5a8b {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_11be {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_8e90 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithPostConstructionCallback {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_HeapAllocatedArray {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_Holder_GCedWithCallbackAndChild {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_Holder_5403e {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_Holder_91046 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_InConstructionWithYoungRef_1 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_InConstructionWithYoungRef_0 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_KeyWithCallback {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_LargeDoubleWordAligned {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_016e {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_LargeObjectGCDuringCtor {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_LargeSampledObject {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_LinkedNode {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_MixinInstanceWithoutTrace {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_MutatingPrefinalizer {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_733d {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_NoName {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_LargeNonFinalizable {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_NormalNonFinalizable {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_NonTraceableGCed {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_NotCompactableGCed {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_NotConcurrentlyTraceable {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_ObjectWithEphemeronPair {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_OtherBasicType {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_OtherNoName {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_ParentWithMixinPointer {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_PointsBack {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_RegularGCed {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_SampledObject {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_Large {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_SimpleGCed_16 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_Small {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_SimpleObject {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_SubClass {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_SubData {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_SuperClass {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_TraceCounter {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_TraceableGCed {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_WeakTableBacking {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_WeakTableHolder {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedInherited {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_ConsoleImpl {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_BaseWithoutName {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_ExternalData {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_ExternalDataWithJSRef {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_GCed_9a3e5 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(
-            if (obj as *const GCed).is_null() {
-                std::ptr::null::<NameProvider>()
-            } else {
-                &raw const (*(obj as *const GCed)).base_NameProvider
-            },
-            name_retrieval_mode,
-        )
-    }
-}
-
-impl internal_NameTrait_GCed_815fc {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithCppHeapExternalJSRef {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithDynamicName {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj as *const NameProvider, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithHeapRef {
+impl NameTrait<CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject> {
     #[inline]
-    pub unsafe fn GetName(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4cf7e(
         obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithJSRef {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithTracedReference {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_2ec2 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_ResetReferenceInDestructorObject {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_ResettingPreFinalizer {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_Wrappable_a8a31 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_Wrappable_b4df7 {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_WrappedContext {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj as *const NameProvider, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_WrappedData {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_WrappedWithConservativeGCInCtor {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl internal_NameTrait_CompactableGCed_f634e {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj as *const NameProvider, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_CompactableHolder {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_EphemeronContainer {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_EphemeronContainerBacking {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_EphemeronKey {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_EphemeronValue {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_GCedWithWeakMember {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj as *const NameProvider, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_DummyWrappable {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(&raw const (*(obj as *const DummyWrappable)).base.base, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_ClassWithName {
-    #[inline]
-    pub unsafe fn GetNameFor(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName {
-        // Objects inheriting from `NameProvider` are not considered unnamed as
-        // users already provided a name for them.
-        HeapObjectName {
-            value: ((**(name_provider as *const *const NameProvider_vtable)).GetHumanReadableName)(name_provider),
-            name_was_hidden: false,
-        }
-    }
-}
-
-impl internal_NameTrait_GCed_9a3e5 {
-    #[inline]
-    pub unsafe fn GetNameFor(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName {
-        // Objects inheriting from `NameProvider` are not considered unnamed as
-        // users already provided a name for them.
-        HeapObjectName {
-            value: ((**(name_provider as *const *const NameProvider_vtable)).GetHumanReadableName)(name_provider),
-            name_was_hidden: false,
-        }
-    }
-}
-
-impl NameTrait_GCedWithDynamicName {
-    #[inline]
-    pub unsafe fn GetNameFor(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName {
-        // Objects inheriting from `NameProvider` are not considered unnamed as
-        // users already provided a name for them.
-        HeapObjectName {
-            value: ((**(name_provider as *const *const NameProvider_vtable)).GetHumanReadableName)(name_provider),
-            name_was_hidden: false,
-        }
-    }
-}
-
-impl NameTrait_WrappedContext {
-    #[inline]
-    pub unsafe fn GetNameFor(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName {
-        // Objects inheriting from `NameProvider` are not considered unnamed as
-        // users already provided a name for them.
-        HeapObjectName {
-            value: ((**(name_provider as *const *const NameProvider_vtable)).GetHumanReadableName)(name_provider),
-            name_was_hidden: false,
-        }
-    }
-}
-
-impl internal_NameTrait_CompactableGCed_f634e {
-    #[inline]
-    pub unsafe fn GetNameFor(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName {
-        // Objects inheriting from `NameProvider` are not considered unnamed as
-        // users already provided a name for them.
-        HeapObjectName {
-            value: ((**(name_provider as *const *const NameProvider_vtable)).GetHumanReadableName)(name_provider),
-            name_was_hidden: false,
-        }
-    }
-}
-
-impl NameTrait_GCedWithWeakMember {
-    #[inline]
-    pub unsafe fn GetNameFor(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName {
-        // Objects inheriting from `NameProvider` are not considered unnamed as
-        // users already provided a name for them.
-        HeapObjectName {
-            value: ((**(name_provider as *const *const NameProvider_vtable)).GetHumanReadableName)(name_provider),
-            name_was_hidden: false,
-        }
-    }
-}
-
-impl NameTrait_DummyWrappable {
-    #[inline]
-    pub unsafe fn GetNameFor(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName {
-        // Objects inheriting from `NameProvider` are not considered unnamed as
-        // users already provided a name for them.
-        HeapObjectName {
-            value: ((**(name_provider as *const *const NameProvider_vtable)).GetHumanReadableName)(name_provider),
-            name_was_hidden: false,
-        }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_680cd(obj, name_retrieval_mode)
     }
-}
 
-impl NameTrait_LargeNormalObject {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_680cd(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5109,9 +1381,17 @@ impl NameTrait_LargeNormalObject {
     }
 }
 
-impl NameTrait_MovableSampledGCed {
+impl NameTrait<MovableSampledGCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d4d08(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_114b5(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_114b5(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5122,9 +1402,17 @@ impl NameTrait_MovableSampledGCed {
     }
 }
 
-impl NameTrait_MovableSampledHolder {
+impl NameTrait<MovableSampledHolder> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8dc69(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_0f7fe(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_0f7fe(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5135,9 +1423,17 @@ impl NameTrait_MovableSampledHolder {
     }
 }
 
-impl NameTrait_AlignedCustomPadding_16 {
+impl NameTrait<AlignedCustomPadding_16> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_20f31(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_0b985(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_0b985(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5148,9 +1444,17 @@ impl NameTrait_AlignedCustomPadding_16 {
     }
 }
 
-impl NameTrait_AllocatingFinalizer {
+impl NameTrait<AllocatingFinalizer> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_927d9(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_246a9(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_246a9(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5161,9 +1465,17 @@ impl NameTrait_AllocatingFinalizer {
     }
 }
 
-impl NameTrait_BaseWithVirtualDestructor {
+impl NameTrait<BaseWithVirtualDestructor> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_000d7(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_010d7(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_010d7(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5174,9 +1486,17 @@ impl NameTrait_BaseWithVirtualDestructor {
     }
 }
 
-impl NameTrait_BasicType {
+impl NameTrait<BasicType> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ae3f0(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2db15(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2db15(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5187,9 +1507,17 @@ impl NameTrait_BasicType {
     }
 }
 
-impl NameTrait_CallbackInCtor {
+impl NameTrait<CallbackInCtor> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_48ce2(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_81b61(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_81b61(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5200,9 +1528,17 @@ impl NameTrait_CallbackInCtor {
     }
 }
 
-impl NameTrait_9d88 {
+impl NameTrait<CheckGCedWithMixinInConstructionBeforeInitializerList> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_9060d(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_d8402(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_d8402(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5213,9 +1549,17 @@ impl NameTrait_9d88 {
     }
 }
 
-impl NameTrait_bdfb {
+impl NameTrait<CheckObjectInConstructionBeforeInitializerList> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_24c28(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_3971e(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_3971e(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5226,35 +1570,37 @@ impl NameTrait_bdfb {
     }
 }
 
-impl internal_NameTrait_Child_483af {
+impl NameTrait<Child> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_bcfe6(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_Child_36_21da4(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_6a183(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_Child_149f7 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::persistent_family_unittest::Child> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e9c79(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_Child_36_33090(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_6a183(obj, name_retrieval_mode)
     }
 }
 
-impl NameTrait_ChildOfBaseWithVirtualDestructor {
+impl NameTrait<ChildOfBaseWithVirtualDestructor> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c4336(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_aaaf3(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_aaaf3(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5265,9 +1611,51 @@ impl NameTrait_ChildOfBaseWithVirtualDestructor {
     }
 }
 
-impl NameTrait_Cloner_Persistent {
+impl NameTrait<ClassWithName> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_cb615(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::GetNameFor_NameProvider_ptr(obj as *const NameProvider, name_retrieval_mode)
+    }
+}
+
+impl NameTrait<Cloner> {
+    #[inline]
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ace25(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_65c09(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_605b1(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_c0e51(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_61e2b(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_1f1b1(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_5d755(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_112c6(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_65c09(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5276,11 +1664,9 @@ impl NameTrait_Cloner_Persistent {
         }
         HeapObjectName { value: GetTypename_Cloner_Persistent(), name_was_hidden: false }
     }
-}
 
-impl NameTrait_Cloner_WeakPersistent {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_c0e51(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5289,11 +1675,9 @@ impl NameTrait_Cloner_WeakPersistent {
         }
         HeapObjectName { value: GetTypename_Cloner_WeakPersistent(), name_was_hidden: false }
     }
-}
 
-impl NameTrait_Cloner_CrossThreadPersistent {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_1f1b1(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5302,11 +1686,9 @@ impl NameTrait_Cloner_CrossThreadPersistent {
         }
         HeapObjectName { value: GetTypename_Cloner_CrossThreadPersistent(), name_was_hidden: false }
     }
-}
 
-impl NameTrait_Cloner_WeakCrossThreadPersistent {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_112c6(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5317,35 +1699,37 @@ impl NameTrait_Cloner_WeakCrossThreadPersistent {
     }
 }
 
-impl internal_NameTrait_CompactableGCed_c28c3 {
+impl NameTrait<CompactableGCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_665e1(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_CompactableGCed_36_89998(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_0c993(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_CompactableGCed_def29 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_355cb(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_CompactableGCed_36_0ae50(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_0c993(obj, name_retrieval_mode)
     }
 }
 
 impl NameTrait_CompactableHolder_10 {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_083f4(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_8cf9b(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_8cf9b(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5358,7 +1742,15 @@ impl NameTrait_CompactableHolder_10 {
 
 impl NameTrait_CompactableHolder_1 {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_2e744(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_bdf9b(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_bdf9b(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5371,7 +1763,15 @@ impl NameTrait_CompactableHolder_1 {
 
 impl NameTrait_CompactableHolder_3 {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4e3bc(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_cd0c9(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_cd0c9(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5382,9 +1782,17 @@ impl NameTrait_CompactableHolder_3 {
     }
 }
 
-impl NameTrait_ConcurrentlyTraceable {
+impl NameTrait<ConcurrentlyTraceable> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_45967(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_684b0(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_684b0(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5395,9 +1803,17 @@ impl NameTrait_ConcurrentlyTraceable {
     }
 }
 
-impl NameTrait_CustomGCed1 {
+impl NameTrait<CustomGCed1> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_1eed0(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_55f89(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_55f89(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5408,9 +1824,17 @@ impl NameTrait_CustomGCed1 {
     }
 }
 
-impl NameTrait_CustomGCed2 {
+impl NameTrait<CustomGCed2> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7d3e0(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_86aa9(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_86aa9(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5421,9 +1845,17 @@ impl NameTrait_CustomGCed2 {
     }
 }
 
-impl NameTrait_CustomGCedFinal1 {
+impl NameTrait<CustomGCedFinal1> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_90b87(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2474f(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2474f(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5434,9 +1866,17 @@ impl NameTrait_CustomGCedFinal1 {
     }
 }
 
-impl NameTrait_CustomGCedFinal2 {
+impl NameTrait<CustomGCedFinal2> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_0eb00(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_e762a(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_e762a(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5447,9 +1887,17 @@ impl NameTrait_CustomGCedFinal2 {
     }
 }
 
-impl NameTrait_04ec {
+impl NameTrait<CustomGCedWithDoubleWordAlignment> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c8a40(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9f443(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9f443(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5460,9 +1908,17 @@ impl NameTrait_04ec {
     }
 }
 
-impl NameTrait_CustomPadding_16 {
+impl NameTrait<CustomPadding_16> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_dedb0(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_53201(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_53201(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5473,9 +1929,17 @@ impl NameTrait_CustomPadding_16 {
     }
 }
 
-impl NameTrait_DefaultCompactableGCed {
+impl NameTrait<DefaultCompactableGCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d2c22(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_beb3e(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_beb3e(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5486,35 +1950,37 @@ impl NameTrait_DefaultCompactableGCed {
     }
 }
 
-impl internal_NameTrait_DerivedGCed_044cd {
+impl NameTrait<DerivedGCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_b44fb(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_DerivedGCed_36_c4fcc(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_081e3(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_DerivedGCed_d6816 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7459f(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_DerivedGCed_36_5558a(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_081e3(obj, name_retrieval_mode)
     }
 }
 
-impl NameTrait_DestructionCounter {
+impl NameTrait<DestructionCounter> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_bcaad(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ce2b6(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ce2b6(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5525,9 +1991,17 @@ impl NameTrait_DestructionCounter {
     }
 }
 
-impl NameTrait_DoubleWordAligned {
+impl NameTrait<DoubleWordAligned> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_de861(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_61f14(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_61f14(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5538,9 +2012,17 @@ impl NameTrait_DoubleWordAligned {
     }
 }
 
-impl NameTrait_DynamicallySized {
+impl NameTrait<DynamicallySized> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_61e36(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ab291(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ab291(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5551,9 +2033,17 @@ impl NameTrait_DynamicallySized {
     }
 }
 
-impl NameTrait_DynamicallySizedObject {
+impl NameTrait<DynamicallySizedObject> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8a5ca(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_8000f(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_8000f(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5564,9 +2054,17 @@ impl NameTrait_DynamicallySizedObject {
     }
 }
 
-impl NameTrait_EphemeronHolder {
+impl NameTrait<EphemeronHolder> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_636fc(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_c092b(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_c092b(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5577,9 +2075,17 @@ impl NameTrait_EphemeronHolder {
     }
 }
 
-impl NameTrait_c2ff {
+impl NameTrait<EphemeronHolderForKeyWithCallback> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d2203(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9d2d6(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9d2d6(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5590,9 +2096,17 @@ impl NameTrait_c2ff {
     }
 }
 
-impl NameTrait_EphemeronHolderWithMixins {
+impl NameTrait<EphemeronHolderWithMixins> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_069ff(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_6532b(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_6532b(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5603,9 +2117,17 @@ impl NameTrait_EphemeronHolderWithMixins {
     }
 }
 
-impl NameTrait_ExpectAtomicPause {
+impl NameTrait<ExpectAtomicPause> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_636ae(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_177a2(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_177a2(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5616,9 +2138,17 @@ impl NameTrait_ExpectAtomicPause {
     }
 }
 
-impl NameTrait_LargeFinalizable {
+impl NameTrait<Finalizable<131072>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_f0c08(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_dc93c(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_dc93c(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5629,9 +2159,17 @@ impl NameTrait_LargeFinalizable {
     }
 }
 
-impl NameTrait_NormalFinalizable {
+impl NameTrait<Finalizable<32>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4000b(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_cfd33(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_cfd33(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5642,9 +2180,17 @@ impl NameTrait_NormalFinalizable {
     }
 }
 
-impl NameTrait_Foo {
+impl NameTrait<Foo> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_665b9(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_6cb15(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_6cb15(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5655,9 +2201,17 @@ impl NameTrait_Foo {
     }
 }
 
-impl NameTrait_GCInDestructor {
+impl NameTrait<GCInDestructor> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c00f7(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_6247f(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_6247f(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5668,139 +2222,117 @@ impl NameTrait_GCInDestructor {
     }
 }
 
-impl internal_NameTrait_GCed_128_76b31 {
+impl NameTrait<GCed<128>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d6e32(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_128_36_fbcf3(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_e4671(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_128_8799e {
+impl NameTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_f1414(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_128_36_0edb3(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_e4671(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_128_be521 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ad170(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_128_36_10d10(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_e4671(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_131072_bb7f1 {
+impl NameTrait<GCed<131072>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_dc0a2(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_131072_36_eacc8(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_89a61(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_131072_97e4e {
+impl NameTrait<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d095b(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_131072_36_6b8cd(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_89a61(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_131072_3dac0 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_33172(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_131072_36_39518(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_89a61(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_1_1440e {
+impl NameTrait<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_45346(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_1_36_a0bcb(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_bf8c5(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_1_8d5ad {
+impl NameTrait<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_87a25(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_1_36_905be(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_bf8c5(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_1_7bb41 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_55ec3(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_1_36_767ab(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_bf8c5(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_1_5c7ff {
+impl NameTrait<GCed<1>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e41e1(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_1_36_01b0c(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_bf8c5(obj, name_retrieval_mode)
     }
 }
 
-impl NameTrait_GCed_240 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_aaf58(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_44fb8(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_44fb8(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5811,9 +2343,17 @@ impl NameTrait_GCed_240 {
     }
 }
 
-impl NameTrait_GCed_256 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_f7a12(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_587f6(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_587f6(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5824,87 +2364,77 @@ impl NameTrait_GCed_256 {
     }
 }
 
-impl internal_NameTrait_GCed_32_24d77 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4152e(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_32_36_4fe5c(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_8a637(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_32_f8d6c {
+impl NameTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_66594(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_32_36_f151a(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_8a637(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_32_430b9 {
+impl NameTrait<GCed<32>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_0234c(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_32_36_a4e2a(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_8a637(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_64_fb428 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d5861(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_64_36_1ecaf(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_a3701(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_64_e8181 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_97f65(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_64_36_9c43a(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_a3701(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_64_bc3c5 {
+impl NameTrait<GCed<64>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d9859(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_64_36_5f767(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_a3701(obj, name_retrieval_mode)
     }
 }
 
-impl NameTrait_GCed_65536 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_cc68d(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_1da0d(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_1da0d(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -5915,256 +2445,207 @@ impl NameTrait_GCed_65536 {
     }
 }
 
-impl internal_NameTrait_GCed_8_5319d {
+impl NameTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_b762a(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_8_36_43815(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_4a85b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_8_5ebf5 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_2608f(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_8_36_d56a9(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_4a85b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_baaf8 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e239d(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_d9418(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_645e8 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_001b9(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_6d506(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_313ec {
+impl NameTrait<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_1b7ec(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_02b36(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_fbcf5 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_82f53(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_47989(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_094be {
+impl NameTrait<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_84dc1(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_259ea(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_571f5 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::testing_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_2a048(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_d12aa(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_eddb9 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_64de4(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_0145a(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_54a3f {
+impl NameTrait<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_49284(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_5c19c(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_15a40 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::allocation_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_a9fa1(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_22397(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_20c10 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c8be3(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_ab246(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_fb6ad {
+impl NameTrait<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_85790(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_09442(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_e7be3 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_baa10(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_4fa77(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_a1bbc {
+impl NameTrait<crate::test_::unittests::heap::cppgc::member_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_51cab(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_ec3bc(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_7dc20 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_17e64(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_28b76(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_9c81c {
+impl NameTrait<crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_5989c(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_69d34(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_77f3c {
+impl NameTrait<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8dda3(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_be6a7(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCed_e1a11 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::marker_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ada4d(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCed_36_a2b94(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ff14b(obj, name_retrieval_mode)
     }
 }
 
-impl NameTrait_GCedExpectSweepingOnOwningThread {
+impl NameTrait<GCedExpectSweepingOnOwningThread> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_0ea0d(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_e2cb1(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_e2cb1(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6175,9 +2656,17 @@ impl NameTrait_GCedExpectSweepingOnOwningThread {
     }
 }
 
-impl NameTrait_GCedHolder_ConcurrentlyTraceable {
+impl NameTrait<GCedHolder<ConcurrentlyTraceable>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_31e5e(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ffa8f(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ffa8f(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6188,9 +2677,17 @@ impl NameTrait_GCedHolder_ConcurrentlyTraceable {
     }
 }
 
-impl NameTrait_GCedHolder_GCed {
+impl NameTrait<GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_2bc29(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_3ca47(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_3ca47(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6201,9 +2698,17 @@ impl NameTrait_GCedHolder_GCed {
     }
 }
 
-impl NameTrait_GCedHolder_GCedWithCallback {
+impl NameTrait<GCedHolder<GCedWithCallback>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_1850b(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_b1936(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_b1936(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6214,9 +2719,17 @@ impl NameTrait_GCedHolder_GCedWithCallback {
     }
 }
 
-impl NameTrait_GCedHolder_Mixin {
+impl NameTrait<GCedHolder<Mixin>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e270f(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_b5eec(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_b5eec(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6227,9 +2740,17 @@ impl NameTrait_GCedHolder_Mixin {
     }
 }
 
-impl NameTrait_4606 {
+impl NameTrait<GCedHolder<NotConcurrentlyTraceable>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_98ee0(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_37d9e(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_37d9e(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6240,9 +2761,17 @@ impl NameTrait_4606 {
     }
 }
 
-impl NameTrait_GCedMixinApplication {
+impl NameTrait<GCedMixinApplication> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_77b77(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_75d8b(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_75d8b(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6253,48 +2782,47 @@ impl NameTrait_GCedMixinApplication {
     }
 }
 
-impl internal_NameTrait_GCedWithCallback_57542 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_6239f(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCedWithCallback_36_5af3a(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_14559(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCedWithCallback_e447e {
+impl NameTrait<GCedWithCallback> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ed0bb(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCedWithCallback_36_20f28(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_14559(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCedWithCallback_4f908 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_31994(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCedWithCallback_36_52335(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_14559(obj, name_retrieval_mode)
     }
 }
 
-impl NameTrait_GCedWithCallbackAndChild {
+impl NameTrait<GCedWithCallbackAndChild> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_0423b(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_b6a44(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_b6a44(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6305,9 +2833,17 @@ impl NameTrait_GCedWithCallbackAndChild {
     }
 }
 
-impl NameTrait_GCedWithComposite {
+impl NameTrait<GCedWithComposite> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ca172(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_186bd(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_186bd(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6318,9 +2854,17 @@ impl NameTrait_GCedWithComposite {
     }
 }
 
-impl NameTrait_GCedWithCompositeWithVtable {
+impl NameTrait<GCedWithCompositeWithVtable> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d0895(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_12a0a(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_12a0a(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6331,9 +2875,17 @@ impl NameTrait_GCedWithCompositeWithVtable {
     }
 }
 
-impl NameTrait_GCedWithConstWeakMember {
+impl NameTrait<GCedWithConstWeakMember> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_fe3f3(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_38ee5(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_38ee5(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6344,35 +2896,37 @@ impl NameTrait_GCedWithConstWeakMember {
     }
 }
 
-impl internal_NameTrait_GCedWithCustomWeakCallback_f1564 {
+impl NameTrait<GCedWithCustomWeakCallback> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ad014(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCedWithCustomWeakCallback_36_16787(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_d513d(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCedWithCustomWeakCallback_87850 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::visitor_unittest::GCedWithCustomWeakCallback> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_455b1(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCedWithCustomWeakCallback_36_6d388(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_d513d(obj, name_retrieval_mode)
     }
 }
 
-impl NameTrait_GCedWithDestructor {
+impl NameTrait<GCedWithDestructor> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_b771d(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_3b391(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_3b391(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6383,9 +2937,17 @@ impl NameTrait_GCedWithDestructor {
     }
 }
 
-impl NameTrait_GCedWithFinalizer {
+impl NameTrait<GCedWithFinalizer> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_a0a74(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_83b8d(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_83b8d(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6396,9 +2958,17 @@ impl NameTrait_GCedWithFinalizer {
     }
 }
 
-impl NameTrait_GCedWithInConstructionCallback {
+impl NameTrait<GCedWithInConstructionCallback> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_dd974(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_be05f(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_be05f(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6409,9 +2979,17 @@ impl NameTrait_GCedWithInConstructionCallback {
     }
 }
 
-impl NameTrait_c7df {
+impl NameTrait<GCedWithInConstructionCallbackWithMember> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ef59e(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_4e9d7(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_4e9d7(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6424,7 +3002,15 @@ impl NameTrait_c7df {
 
 impl NameTrait_GCedWithInlinedArray_Large {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ac6bc(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_6beab(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_6beab(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6437,7 +3023,15 @@ impl NameTrait_GCedWithInlinedArray_Large {
 
 impl NameTrait_GCedWithInlinedArray_Small {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e60a3(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9175e(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9175e(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6448,9 +3042,17 @@ impl NameTrait_GCedWithInlinedArray_Small {
     }
 }
 
-impl NameTrait_GCedWithInlinedArray {
+impl NameTrait<GCedWithInlinedArray> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_5bcb6(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_c374a(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_c374a(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6461,9 +3063,17 @@ impl NameTrait_GCedWithInlinedArray {
     }
 }
 
-impl NameTrait_GCedWithMembers {
+impl NameTrait<GCedWithMembers> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_96d12(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9f684(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9f684(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6474,87 +3084,77 @@ impl NameTrait_GCedWithMembers {
     }
 }
 
-impl internal_NameTrait_GCedWithMixin_4b973 {
+impl NameTrait<GCedWithMixin> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_ef2cc(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCedWithMixin_36_03774(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2dd7f(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCedWithMixin_86c8d {
+impl NameTrait<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCedWithMixin> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e0ebf(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCedWithMixin_36_f823c(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2dd7f(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCedWithMixin_029b9 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d9a07(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCedWithMixin_36_b809b(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2dd7f(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCedWithMixin_17fa3 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_579e4(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCedWithMixin_36_14afd(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2dd7f(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCedWithMixin_f2cd0 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4d904(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCedWithMixin_36_75dbf(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2dd7f(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_GCedWithMixin_993c4 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e3729(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_GCedWithMixin_36_cbdfa(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2dd7f(obj, name_retrieval_mode)
     }
 }
 
-impl NameTrait_411b {
+impl NameTrait<GCedWithMixinWithInConstructionCallback> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_15e1f(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_80681(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_80681(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6565,9 +3165,17 @@ impl NameTrait_411b {
     }
 }
 
-impl NameTrait_9b28 {
+impl NameTrait<GCedWithMixinWithPostConstructionCallback> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_bc208(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_dd2db(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_dd2db(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6578,9 +3186,17 @@ impl NameTrait_9b28 {
     }
 }
 
-impl NameTrait_GCedWithMixins {
+impl NameTrait<GCedWithMixins> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_325bc(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_b1086(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_b1086(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6591,9 +3207,17 @@ impl NameTrait_GCedWithMixins {
     }
 }
 
-impl NameTrait_GCedWithMultipleComposite {
+impl NameTrait<GCedWithMultipleComposite> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_a5685(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_189d0(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_189d0(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6604,9 +3228,17 @@ impl NameTrait_GCedWithMultipleComposite {
     }
 }
 
-impl NameTrait_5a8b {
+impl NameTrait<GCedWithMultipleCompositeUninitializedVtable> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7cb86(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_7fe63(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_7fe63(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6617,9 +3249,17 @@ impl NameTrait_5a8b {
     }
 }
 
-impl NameTrait_11be {
+impl NameTrait<GCedWithMultipleMember<CompressedPointer>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_45cce(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_1cd11(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_1cd11(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6630,9 +3270,17 @@ impl NameTrait_11be {
     }
 }
 
-impl NameTrait_8e90 {
+impl NameTrait<GCedWithMultipleMember<RawPointer>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_bf3f1(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_f8cc9(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_f8cc9(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6643,9 +3291,17 @@ impl NameTrait_8e90 {
     }
 }
 
-impl NameTrait_GCedWithPostConstructionCallback {
+impl NameTrait<GCedWithPostConstructionCallback> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_421f1(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_33918(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_33918(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6656,9 +3312,17 @@ impl NameTrait_GCedWithPostConstructionCallback {
     }
 }
 
-impl NameTrait_HeapAllocatedArray {
+impl NameTrait<HeapAllocatedArray> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e9f7e(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2800d(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2800d(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6669,9 +3333,17 @@ impl NameTrait_HeapAllocatedArray {
     }
 }
 
-impl NameTrait_Holder_GCedWithCallbackAndChild {
+impl NameTrait<Holder_GCedWithCallbackAndChild> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_2619f(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_4bde7(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_4bde7(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6682,35 +3354,37 @@ impl NameTrait_Holder_GCedWithCallbackAndChild {
     }
 }
 
-impl internal_NameTrait_Holder_5403e {
+impl NameTrait<Holder> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_16865(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_Holder_36_218dc(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_40717(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_Holder_91046 {
+impl NameTrait<crate::test_::unittests::heap::cppgc::marker_unittest::Holder> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_a056a(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_Holder_36_97d59(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_40717(obj, name_retrieval_mode)
     }
 }
 
-impl NameTrait_InConstructionWithYoungRef_1 {
+impl NameTrait<InConstructionWithYoungRef<1>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_b6baa(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_37a92(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_37a92(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6721,9 +3395,17 @@ impl NameTrait_InConstructionWithYoungRef_1 {
     }
 }
 
-impl NameTrait_InConstructionWithYoungRef_0 {
+impl NameTrait<InConstructionWithYoungRef<0>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7b7a6(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_33dbb(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_33dbb(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6734,9 +3416,17 @@ impl NameTrait_InConstructionWithYoungRef_0 {
     }
 }
 
-impl NameTrait_KeyWithCallback {
+impl NameTrait<KeyWithCallback> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_fee8f(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_b8ba9(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_b8ba9(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6747,9 +3437,17 @@ impl NameTrait_KeyWithCallback {
     }
 }
 
-impl NameTrait_LargeDoubleWordAligned {
+impl NameTrait<LargeDoubleWordAligned> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_506b8(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_fec33(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_fec33(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6760,9 +3458,17 @@ impl NameTrait_LargeDoubleWordAligned {
     }
 }
 
-impl NameTrait_016e {
+impl NameTrait<LargeObjectCheckingPayloadForZeroMemory> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_6b1cd(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2caab(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2caab(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6773,9 +3479,17 @@ impl NameTrait_016e {
     }
 }
 
-impl NameTrait_LargeObjectGCDuringCtor {
+impl NameTrait<LargeObjectGCDuringCtor> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_57e63(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_f8271(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_f8271(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6786,9 +3500,17 @@ impl NameTrait_LargeObjectGCDuringCtor {
     }
 }
 
-impl NameTrait_LargeSampledObject {
+impl NameTrait<LargeSampledObject> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7e4ad(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_70f02(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_70f02(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6799,9 +3521,17 @@ impl NameTrait_LargeSampledObject {
     }
 }
 
-impl NameTrait_LinkedNode {
+impl NameTrait<LinkedNode> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_10822(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2d842(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2d842(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6812,9 +3542,17 @@ impl NameTrait_LinkedNode {
     }
 }
 
-impl NameTrait_MixinInstanceWithoutTrace {
+impl NameTrait<MixinInstanceWithoutTrace> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_772e5(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2ddf8(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_2ddf8(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6825,9 +3563,17 @@ impl NameTrait_MixinInstanceWithoutTrace {
     }
 }
 
-impl NameTrait_MutatingPrefinalizer {
+impl NameTrait<MutatingPrefinalizer> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_66167(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_1bdc8(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_1bdc8(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6838,9 +3584,17 @@ impl NameTrait_MutatingPrefinalizer {
     }
 }
 
-impl NameTrait_733d {
+impl NameTrait<NestedInConstructionWithYoungRef_0> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_b5a79(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_42057(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_42057(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6851,9 +3605,17 @@ impl NameTrait_733d {
     }
 }
 
-impl NameTrait_NoName {
+impl NameTrait<NoName> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_66028(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9b1f5(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9b1f5(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6864,9 +3626,17 @@ impl NameTrait_NoName {
     }
 }
 
-impl NameTrait_LargeNonFinalizable {
+impl NameTrait<NonFinalizable<131072>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8e398(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_6e94e(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_6e94e(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6877,9 +3647,17 @@ impl NameTrait_LargeNonFinalizable {
     }
 }
 
-impl NameTrait_NormalNonFinalizable {
+impl NameTrait<NonFinalizable<32>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8bd18(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_b6f11(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_b6f11(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6890,9 +3668,17 @@ impl NameTrait_NormalNonFinalizable {
     }
 }
 
-impl NameTrait_NonTraceableGCed {
+impl NameTrait<NonTraceableGCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_5679d(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_dd6e9(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_dd6e9(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6903,9 +3689,17 @@ impl NameTrait_NonTraceableGCed {
     }
 }
 
-impl NameTrait_NotCompactableGCed {
+impl NameTrait<NotCompactableGCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_50ff5(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_d7e4f(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_d7e4f(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6916,9 +3710,17 @@ impl NameTrait_NotCompactableGCed {
     }
 }
 
-impl NameTrait_NotConcurrentlyTraceable {
+impl NameTrait<NotConcurrentlyTraceable> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_abde6(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_0217f(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_0217f(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6929,9 +3731,17 @@ impl NameTrait_NotConcurrentlyTraceable {
     }
 }
 
-impl NameTrait_ObjectWithEphemeronPair {
+impl NameTrait<ObjectWithEphemeronPair> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_60162(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_fd8e6(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_fd8e6(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6942,9 +3752,17 @@ impl NameTrait_ObjectWithEphemeronPair {
     }
 }
 
-impl NameTrait_OtherBasicType {
+impl NameTrait<OtherBasicType> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8f115(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9c411(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9c411(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6955,9 +3773,17 @@ impl NameTrait_OtherBasicType {
     }
 }
 
-impl NameTrait_OtherNoName {
+impl NameTrait<OtherNoName> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_04dbd(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_a81cf(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_a81cf(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6968,9 +3794,17 @@ impl NameTrait_OtherNoName {
     }
 }
 
-impl NameTrait_ParentWithMixinPointer {
+impl NameTrait<ParentWithMixinPointer> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_3e265(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_79695(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_79695(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6981,9 +3815,17 @@ impl NameTrait_ParentWithMixinPointer {
     }
 }
 
-impl NameTrait_PointsBack {
+impl NameTrait<PointsBack> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4fbac(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_df87c(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_df87c(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -6994,9 +3836,17 @@ impl NameTrait_PointsBack {
     }
 }
 
-impl NameTrait_RegularGCed {
+impl NameTrait<RegularGCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_2da7c(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_60088(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_60088(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7007,9 +3857,17 @@ impl NameTrait_RegularGCed {
     }
 }
 
-impl NameTrait_SampledObject {
+impl NameTrait<SampledObject> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_37e00(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_28f30(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_28f30(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7020,9 +3878,17 @@ impl NameTrait_SampledObject {
     }
 }
 
-impl NameTrait_Large {
+impl NameTrait<SimpleGCed<131072>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_a9d28(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_e9ae7(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_e9ae7(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7033,9 +3899,17 @@ impl NameTrait_Large {
     }
 }
 
-impl NameTrait_SimpleGCed_16 {
+impl NameTrait<SimpleGCed<16>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_890fd(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_f086c(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_f086c(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7046,9 +3920,17 @@ impl NameTrait_SimpleGCed_16 {
     }
 }
 
-impl NameTrait_Small {
+impl NameTrait<SimpleGCed<64>> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8c502(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_6450e(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_6450e(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7059,9 +3941,17 @@ impl NameTrait_Small {
     }
 }
 
-impl NameTrait_SimpleObject {
+impl NameTrait<SimpleObject> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7eca0(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_edd93(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_edd93(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7072,9 +3962,17 @@ impl NameTrait_SimpleObject {
     }
 }
 
-impl NameTrait_SubClass {
+impl NameTrait<SubClass> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4804a(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_bcffe(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_bcffe(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7085,9 +3983,17 @@ impl NameTrait_SubClass {
     }
 }
 
-impl NameTrait_SubData {
+impl NameTrait<SubData> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_444c6(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_1d458(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_1d458(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7098,9 +4004,17 @@ impl NameTrait_SubData {
     }
 }
 
-impl NameTrait_SuperClass {
+impl NameTrait<SuperClass> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_bbeb2(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_d4cd7(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_d4cd7(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7111,9 +4025,17 @@ impl NameTrait_SuperClass {
     }
 }
 
-impl NameTrait_TraceCounter {
+impl NameTrait<TraceCounter> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_fafd8(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_d12be(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_d12be(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7124,9 +4046,17 @@ impl NameTrait_TraceCounter {
     }
 }
 
-impl NameTrait_TraceableGCed {
+impl NameTrait<TraceableGCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_12ab1(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_16311(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_16311(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7137,9 +4067,17 @@ impl NameTrait_TraceableGCed {
     }
 }
 
-impl NameTrait_WeakTableBacking {
+impl NameTrait<WeakTableBacking> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_9c06f(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9cd9a(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9cd9a(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7150,9 +4088,17 @@ impl NameTrait_WeakTableBacking {
     }
 }
 
-impl NameTrait_WeakTableHolder {
+impl NameTrait<WeakTableHolder> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8f6c5(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_4a750(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_4a750(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7163,9 +4109,17 @@ impl NameTrait_WeakTableHolder {
     }
 }
 
-impl NameTrait_GCedInherited {
+impl NameTrait<GCedInherited> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4551a(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ddf10(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_ddf10(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7176,9 +4130,17 @@ impl NameTrait_GCedInherited {
     }
 }
 
-impl NameTrait_ConsoleImpl {
+impl NameTrait<ConsoleImpl> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_d013b(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_16113(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_16113(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7189,9 +4151,17 @@ impl NameTrait_ConsoleImpl {
     }
 }
 
-impl NameTrait_BaseWithoutName {
+impl NameTrait<BaseWithoutName> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_a1cb8(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9fd2e(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9fd2e(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7202,9 +4172,17 @@ impl NameTrait_BaseWithoutName {
     }
 }
 
-impl NameTrait_ExternalData {
+impl NameTrait<ExternalData> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c354c(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_fce4c(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_fce4c(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7215,9 +4193,17 @@ impl NameTrait_ExternalData {
     }
 }
 
-impl NameTrait_ExternalDataWithJSRef {
+impl NameTrait<ExternalDataWithJSRef> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_19dcb(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_17408(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_17408(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7228,22 +4214,57 @@ impl NameTrait_ExternalDataWithJSRef {
     }
 }
 
-impl internal_NameTrait_GCed_815fc {
+impl NameTrait<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c26aa(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::GetNameFor_NameProvider_ptr(
+            if (obj as *const crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed).is_null() {
+                std::ptr::null::<NameProvider>()
+            } else {
+                &raw const (*(obj
+                    as *const crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed))
+                    .base_NameProvider
+            },
+            name_retrieval_mode,
+        )
+    }
+}
+
+impl NameTrait<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_fad04(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_3e7e9(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_3e7e9(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
             return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
         }
-        HeapObjectName { value: internal_GetTypename_GCed_36_a3703(), name_was_hidden: false }
+        HeapObjectName { value: GetTypename_GCed(), name_was_hidden: false }
     }
 }
 
-impl NameTrait_GCedWithCppHeapExternalJSRef {
+impl NameTrait<GCedWithCppHeapExternalJSRef> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_4e067(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_05aef(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_05aef(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7254,9 +4275,27 @@ impl NameTrait_GCedWithCppHeapExternalJSRef {
     }
 }
 
-impl NameTrait_GCedWithHeapRef {
+impl NameTrait<GCedWithDynamicName> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_04bf5(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::GetNameFor_NameProvider_ptr(obj as *const NameProvider, name_retrieval_mode)
+    }
+}
+
+impl NameTrait<GCedWithHeapRef> {
+    #[inline]
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_362f3(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9133b(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9133b(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7267,9 +4306,17 @@ impl NameTrait_GCedWithHeapRef {
     }
 }
 
-impl NameTrait_GCedWithJSRef {
+impl NameTrait<GCedWithJSRef> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_5ba36(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_30cbe(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_30cbe(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7280,9 +4327,17 @@ impl NameTrait_GCedWithJSRef {
     }
 }
 
-impl NameTrait_GCedWithTracedReference {
+impl NameTrait<GCedWithTracedReference> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_7c83a(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_19c7e(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_19c7e(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7293,9 +4348,17 @@ impl NameTrait_GCedWithTracedReference {
     }
 }
 
-impl NameTrait_2ec2 {
+impl NameTrait<InConstructionObjectReferringToGlobalHandle> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_07911(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_482ef(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_482ef(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7306,9 +4369,17 @@ impl NameTrait_2ec2 {
     }
 }
 
-impl NameTrait_ResetReferenceInDestructorObject {
+impl NameTrait<ResetReferenceInDestructorObject> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8f293(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_80917(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_80917(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7319,9 +4390,17 @@ impl NameTrait_ResetReferenceInDestructorObject {
     }
 }
 
-impl NameTrait_ResettingPreFinalizer {
+impl NameTrait<ResettingPreFinalizer> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_621f3(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_79e08(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_79e08(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7332,35 +4411,47 @@ impl NameTrait_ResettingPreFinalizer {
     }
 }
 
-impl internal_NameTrait_Wrappable_a8a31 {
+impl NameTrait<Wrappable> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_1b976(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_Wrappable_36_4a4de(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_e0ffb(obj, name_retrieval_mode)
     }
 }
 
-impl internal_NameTrait_Wrappable_b4df7 {
+impl NameTrait<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable> {
     #[inline]
-    pub unsafe fn GetNameFor(
-        p1: *const rt::c_void,
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_18467(
+        obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        if name_retrieval_mode == heap_object_name_for_unnamed_object::kUseHiddenName {
-            return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
-        }
-        HeapObjectName { value: internal_GetTypename_Wrappable_36_2d977(), name_was_hidden: false }
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_e0ffb(obj, name_retrieval_mode)
     }
 }
 
-impl NameTrait_WrappedData {
+impl NameTrait<WrappedContext> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_edaf5(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::GetNameFor_NameProvider_ptr(obj as *const NameProvider, name_retrieval_mode)
+    }
+}
+
+impl NameTrait<WrappedData> {
+    #[inline]
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_11f42(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_d5c36(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_d5c36(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7371,9 +4462,17 @@ impl NameTrait_WrappedData {
     }
 }
 
-impl NameTrait_WrappedWithConservativeGCInCtor {
+impl NameTrait<WrappedWithConservativeGCInCtor> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_b91f7(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_49234(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_49234(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7384,9 +4483,27 @@ impl NameTrait_WrappedWithConservativeGCInCtor {
     }
 }
 
-impl NameTrait_CompactableHolder {
+impl NameTrait<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_50ebc(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::GetNameFor_NameProvider_ptr(obj as *const NameProvider, name_retrieval_mode)
+    }
+}
+
+impl NameTrait<CompactableHolder> {
+    #[inline]
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_78975(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_86a6d(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_86a6d(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7397,9 +4514,17 @@ impl NameTrait_CompactableHolder {
     }
 }
 
-impl NameTrait_EphemeronContainer {
+impl NameTrait<EphemeronContainer> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_3cffa(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_515b7(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_515b7(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7410,9 +4535,17 @@ impl NameTrait_EphemeronContainer {
     }
 }
 
-impl NameTrait_EphemeronContainerBacking {
+impl NameTrait<EphemeronContainerBacking> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_a6d68(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9172a(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9172a(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7423,9 +4556,17 @@ impl NameTrait_EphemeronContainerBacking {
     }
 }
 
-impl NameTrait_EphemeronKey {
+impl NameTrait<EphemeronKey> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_282e9(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_3df9f(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_3df9f(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7436,9 +4577,17 @@ impl NameTrait_EphemeronKey {
     }
 }
 
-impl NameTrait_EphemeronValue {
+impl NameTrait<EphemeronValue> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_e967f(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_45d3e(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_45d3e(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -7446,5 +4595,25 @@ impl NameTrait_EphemeronValue {
             return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
         }
         HeapObjectName { value: GetTypename_EphemeronValue(), name_was_hidden: false }
+    }
+}
+
+impl NameTrait<GCedWithWeakMember> {
+    #[inline]
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_6909f(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::GetNameFor_NameProvider_ptr(obj as *const NameProvider, name_retrieval_mode)
+    }
+}
+
+impl NameTrait<DummyWrappable> {
+    #[inline]
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_5d46a(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::GetNameFor_NameProvider_ptr(obj as *const NameProvider, name_retrieval_mode)
     }
 }

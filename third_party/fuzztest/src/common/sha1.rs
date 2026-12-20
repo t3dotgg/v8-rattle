@@ -41,11 +41,11 @@ pub unsafe fn sha1_rol32(number: u32, bits: u8) -> u32 {
 
 pub unsafe fn sha1_hashBlock(s: *mut sha1nfo) {
     let mut t: u32 = 0;
-    let mut a: u32 = (*s).state[0];
-    let mut b: u32 = (*s).state[1];
-    let mut c: u32 = (*s).state[2];
-    let mut d: u32 = (*s).state[3];
-    let mut e: u32 = (*s).state[4];
+    let mut a = (*s).state[0];
+    let mut b = (*s).state[1];
+    let mut c = (*s).state[2];
+    let mut d = (*s).state[3];
+    let mut e = (*s).state[4];
     let mut i: u8 = 0;
     while i < 80 {
         if i >= 16 {

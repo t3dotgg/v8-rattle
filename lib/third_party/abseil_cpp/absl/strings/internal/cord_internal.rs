@@ -15,7 +15,7 @@
 // From third_party/abseil-cpp/absl/strings/internal/cord_internal.h
 
 use crate::imports::IncrementOverflow;
-use crate::lib::__atomic::atomic::{__atomic_base_i32_1, atomic_i32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, atomic_i32};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 
 // Compact class for tracking the reference count and state flags for CordRep
@@ -30,7 +30,7 @@ impl RefcountAndFlags {
     // Increments the reference count. Imposes no memory ordering.
     #[inline]
     pub unsafe fn Increment(this: *mut Self) {
-        let prev_count = __atomic_base_i32_1::fetch_add(
+        let prev_count = __Cr___atomic_base_b8bb1::<i32>::fetch_add(
             &raw mut (*this).count_.base,
             Self::kRefIncrement as i32,
             memory_order_relaxed,

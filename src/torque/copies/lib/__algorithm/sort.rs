@@ -9,47 +9,40 @@
 // From third_party/libc++/src/include/__algorithm/sort.h
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
-use crate::lib::__algorithm::comp::__less;
+use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::__iterator::wrap_iter::__wrap_iter_string_ptr;
+use crate::lib::__algorithm::unwrap_iter::__Cr___unwrap_iter_T_62_94129;
+use crate::lib::__bit::bit_log2::__bit_log2;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__type_traits::make_unsigned::__to_unsigned_like_isize;
-use crate::lib::__utility::pair::pair_string_ptr_bool;
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
 use crate::lib::string::string;
 use crate::src::torque::copies::lib::__algorithm::partial_sort::{__partial_sort_1239, __partial_sort_c611};
-use crate::src::torque::copies::lib::__algorithm::unwrap_iter::{__unwrap_iter_15f7, __unwrap_iter_859b};
-use crate::src::torque::copies::lib::__bit::bit_log2::__bit_log2_usize;
-use crate::src::torque::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_ExternMacro_ptr_ptr, __wrap_iter_ObjectSlotKind_ptr, op_eq___wrap_iter_ExternMacro_ptr_ptr_ref,
-};
-use crate::src::torque::copies::lib::__utility::pair::{
-    make_pair_ObjectSlotKind_ptr_ref_bool_ref, make_pair_string_ptr_ref_bool_ref, pair_ObjectSlotKind_ptr_bool,
-};
+use crate::src::torque::declarable::ExternMacro;
 use crate::src::torque::rust_generator::NameOverloads_Lambda_1474;
 use crate::src::torque::types::ObjectSlotKind;
 
 #[inline]
-pub unsafe fn __sort3_0199(__x: *mut string, __y: *mut string, __z: *mut string, __c: *mut __less) -> bool {
+pub unsafe fn __sort3_0199(__x: *mut string, __y: *mut string, __z: *mut string, __c: *mut __Cr___less_9257e) -> bool {
     if !(*__c).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__y, __x) {
         if !(*__c).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__z, __y) {
             return false;
         }
         // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__y, __z);
         if (*__c).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__y, __x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__x, __y);
+            _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __y);
         }
         return true;
     }
     if (*__c).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__z, __y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__x, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __z);
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(
-        __x, __y,
-    );
+    _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __y);
     // x < y && x <= z
     if (*__c).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__z, __y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__y, __z);
     }
     true
 }
@@ -59,27 +52,27 @@ pub unsafe fn __sort3_fada(
     __x: *mut ObjectSlotKind,
     __y: *mut ObjectSlotKind,
     __z: *mut ObjectSlotKind,
-    __c: *mut __less,
+    __c: *mut __Cr___less_9257e,
 ) -> bool {
-    if !(*__c).call_ObjectSlotKind_ObjectSlotKind(*__y, *__x) {
-        if !(*__c).call_ObjectSlotKind_ObjectSlotKind(*__z, *__y) {
+    if !(*__c).__Cr_call_T_T_const_42_177b5(*__y, *__x) {
+        if !(*__c).__Cr_call_T_T_const_42_177b5(*__z, *__y) {
             return false;
         }
         // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__y, __z);
-        if (*__c).call_ObjectSlotKind_ObjectSlotKind(*__y, *__x) {
-            _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__x, __y);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__y, __z);
+        if (*__c).__Cr_call_T_T_const_42_177b5(*__y, *__x) {
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x, __y);
         }
         return true;
     }
-    if (*__c).call_ObjectSlotKind_ObjectSlotKind(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__x, __z);
+    if (*__c).__Cr_call_T_T_const_42_177b5(*__z, *__y) {
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x, __z);
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x, __y);
     // x < y && x <= z
-    if (*__c).call_ObjectSlotKind_ObjectSlotKind(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__y, __z);
+    if (*__c).__Cr_call_T_T_const_42_177b5(*__z, *__y) {
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__y, __z);
     }
     true
 }
@@ -90,15 +83,15 @@ pub unsafe fn __sort4_b682(
     __x2: *mut string,
     __x3: *mut string,
     __x4: *mut string,
-    __c: *mut __less,
+    __c: *mut __Cr___less_9257e,
 ) {
     __sort3_0199(__x1, __x2, __x3, __c);
     if (*__c).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__x4, __x3) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__x3, __x4);
+        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x3, __x4);
         if (*__c).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__x3, __x2) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__x2, __x3);
+            _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x2, __x3);
             if (*__c).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__x2, __x1) {
-                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__x1, __x2);
+                _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x1, __x2);
             }
         }
     }
@@ -110,15 +103,15 @@ pub unsafe fn __sort4_521a(
     __x2: *mut ObjectSlotKind,
     __x3: *mut ObjectSlotKind,
     __x4: *mut ObjectSlotKind,
-    __c: *mut __less,
+    __c: *mut __Cr___less_9257e,
 ) {
     __sort3_fada(__x1, __x2, __x3, __c);
-    if (*__c).call_ObjectSlotKind_ObjectSlotKind(*__x4, *__x3) {
-        _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__x3, __x4);
-        if (*__c).call_ObjectSlotKind_ObjectSlotKind(*__x3, *__x2) {
-            _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__x2, __x3);
-            if (*__c).call_ObjectSlotKind_ObjectSlotKind(*__x2, *__x1) {
-                _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__x1, __x2);
+    if (*__c).__Cr_call_T_T_const_42_177b5(*__x4, *__x3) {
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x3, __x4);
+        if (*__c).__Cr_call_T_T_const_42_177b5(*__x3, *__x2) {
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x2, __x3);
+            if (*__c).__Cr_call_T_T_const_42_177b5(*__x2, *__x1) {
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x1, __x2);
             }
         }
     }
@@ -131,17 +124,17 @@ pub unsafe fn __sort5_4fca(
     __x3: *mut string,
     __x4: *mut string,
     __x5: *mut string,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
 ) {
     __sort4_b682(__x1, __x2, __x3, __x4, __comp);
     if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__x5, __x4) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__x4, __x5);
+        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x4, __x5);
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__x4, __x3) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__x3, __x4);
+            _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x3, __x4);
             if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__x3, __x2) {
-                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__x2, __x3);
+                _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x2, __x3);
                 if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__x2, __x1) {
-                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__x1, __x2);
+                    _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x1, __x2);
                 }
             }
         }
@@ -155,17 +148,17 @@ pub unsafe fn __sort5_716c(
     __x3: *mut ObjectSlotKind,
     __x4: *mut ObjectSlotKind,
     __x5: *mut ObjectSlotKind,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
 ) {
     __sort4_521a(__x1, __x2, __x3, __x4, __comp);
-    if (*__comp).call_ObjectSlotKind_ObjectSlotKind(*__x5, *__x4) {
-        _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__x4, __x5);
-        if (*__comp).call_ObjectSlotKind_ObjectSlotKind(*__x4, *__x3) {
-            _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__x3, __x4);
-            if (*__comp).call_ObjectSlotKind_ObjectSlotKind(*__x3, *__x2) {
-                _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__x2, __x3);
-                if (*__comp).call_ObjectSlotKind_ObjectSlotKind(*__x2, *__x1) {
-                    _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__x1, __x2);
+    if (*__comp).__Cr_call_T_T_const_42_177b5(*__x5, *__x4) {
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x4, __x5);
+        if (*__comp).__Cr_call_T_T_const_42_177b5(*__x4, *__x3) {
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x3, __x4);
+            if (*__comp).__Cr_call_T_T_const_42_177b5(*__x3, *__x2) {
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x2, __x3);
+                if (*__comp).__Cr_call_T_T_const_42_177b5(*__x2, *__x1) {
+                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x1, __x2);
                 }
             }
         }
@@ -175,30 +168,30 @@ pub unsafe fn __sort5_716c(
 // Sort the iterator range [__first, __last) using the comparator __comp using
 // the insertion sort algorithm.
 pub unsafe fn __insertion_sort_8fef(
-    __first: __wrap_iter_ExternMacro_ptr_ptr,
-    __last: __wrap_iter_ExternMacro_ptr_ptr,
+    __first: __wrap_iter<*mut *const ExternMacro>,
+    __last: __wrap_iter<*mut *const ExternMacro>,
     __comp: *mut NameOverloads_Lambda_1474,
 ) {
-    if op_eq___wrap_iter_ExternMacro_ptr_ptr_ref(__first, __last) {
+    if __Cr_op_eq_T_T_bc68b::<*const ExternMacro>(__first, __last) {
         return;
     }
     let mut i = __first;
-    __wrap_iter_ExternMacro_ptr_ptr::op_inc(&raw mut i);
-    while !op_eq___wrap_iter_ExternMacro_ptr_ptr_ref(i, __last) {
+    __wrap_iter::<*mut *const ExternMacro>::__Cr_op_inc_0be8d(&raw mut i);
+    while !__Cr_op_eq_T_T_bc68b::<*const ExternMacro>(i, __last) {
         let mut j = i;
-        __wrap_iter_ExternMacro_ptr_ptr::op_dec(&raw mut j);
+        __wrap_iter::<*mut *const ExternMacro>::__Cr_op_dec_62b7f(&raw mut j);
         if NameOverloads_Lambda_1474::call(__comp, *i.op_deref(), *j.op_deref()) {
-            let t = *_IterOps__ClassicAlgPolicy::__iter_move_f1c3(i);
+            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<*const ExternMacro>(i);
             let mut k = j;
             j = i;
             loop {
-                *j.op_deref() = *_IterOps__ClassicAlgPolicy::__iter_move_f1c3(k);
+                *j.op_deref() = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<*const ExternMacro>(k);
                 j = k;
-                if !(!op_eq___wrap_iter_ExternMacro_ptr_ptr_ref(j, __first)
+                if !(!__Cr_op_eq_T_T_bc68b::<*const ExternMacro>(j, __first)
                     && NameOverloads_Lambda_1474::call(
                         __comp,
                         t,
-                        *(*__wrap_iter_ExternMacro_ptr_ptr::op_dec(&raw mut k)).op_deref(),
+                        *(*__wrap_iter::<*mut *const ExternMacro>::__Cr_op_dec_62b7f(&raw mut k)).op_deref(),
                     ))
                 {
                     break;
@@ -206,11 +199,11 @@ pub unsafe fn __insertion_sort_8fef(
             }
             *j.op_deref() = t;
         }
-        __wrap_iter_ExternMacro_ptr_ptr::op_inc(&raw mut i);
+        __wrap_iter::<*mut *const ExternMacro>::__Cr_op_inc_0be8d(&raw mut i);
     }
 }
 
-pub unsafe fn __insertion_sort_2f29(__first: *mut string, __last: *mut string, __comp: *mut __less) {
+pub unsafe fn __insertion_sort_2f29(__first: *mut string, __last: *mut string, __comp: *mut __Cr___less_9257e) {
     if __first == __last {
         return;
     }
@@ -223,7 +216,7 @@ pub unsafe fn __insertion_sort_2f29(__first: *mut string, __last: *mut string, _
             rt::local!(t, string);
             string::__Cr_ctor_string_ref_c350e(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(i),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
             );
             let ___t = rt::guard(t);
             let mut k = j;
@@ -231,7 +224,7 @@ pub unsafe fn __insertion_sort_2f29(__first: *mut string, __last: *mut string, _
             loop {
                 string::__Cr_op_assign_string_ref_7549b(
                     j,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(k),
                 );
                 j = k;
                 if !(j != __first && {
@@ -248,7 +241,11 @@ pub unsafe fn __insertion_sort_2f29(__first: *mut string, __last: *mut string, _
     }
 }
 
-pub unsafe fn __insertion_sort_b869(__first: *mut ObjectSlotKind, __last: *mut ObjectSlotKind, __comp: *mut __less) {
+pub unsafe fn __insertion_sort_b869(
+    __first: *mut ObjectSlotKind,
+    __last: *mut ObjectSlotKind,
+    __comp: *mut __Cr___less_9257e,
+) {
     if __first == __last {
         return;
     }
@@ -257,17 +254,17 @@ pub unsafe fn __insertion_sort_b869(__first: *mut ObjectSlotKind, __last: *mut O
     while i != __last {
         let mut j = i;
         j = j.sub(1);
-        if (*__comp).call_ObjectSlotKind_ObjectSlotKind(*i, *j) {
-            let t = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_ref_0(i);
+        if (*__comp).__Cr_call_T_T_const_42_177b5(*i, *j) {
+            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_ref_0(k);
+                *j = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(k);
                 j = k;
                 if !(j != __first && {
                     k = k.sub(1);
                     let p_2 = k as *const ObjectSlotKind;
-                    (*__comp).call_ObjectSlotKind_ObjectSlotKind(t, *p_2)
+                    (*__comp).__Cr_call_T_T_const_42_177b5(t, *p_2)
                 }) {
                     break;
                 }
@@ -283,19 +280,23 @@ pub unsafe fn __insertion_sort_b869(__first: *mut ObjectSlotKind, __last: *mut O
 // The implementation below has no bounds check (unguarded) for the inner loop.
 // Assumes that there is an element in the position (__first - 1) and that each
 // element in the input range is greater or equal to the element at __first - 1.
-pub unsafe fn __insertion_sort_unguarded_5199(__first: *mut string, __last: *mut string, __comp: *mut __less) {
+pub unsafe fn __insertion_sort_unguarded_5199(
+    __first: *mut string,
+    __last: *mut string,
+    __comp: *mut __Cr___less_9257e,
+) {
     if __first == __last {
         return;
     }
-    let leftmost: *mut string = __first.sub(1);
-    let mut i: *mut string = __first.add(1);
+    let leftmost = __first.sub(1);
+    let mut i = __first.add(1);
     while i != __last {
-        let mut j: *mut string = i.sub(1);
+        let mut j = i.sub(1);
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(i, j) {
             rt::local!(t, string);
             string::__Cr_ctor_string_ref_c350e(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(i),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
             );
             let ___t = rt::guard(t);
             let mut k = j;
@@ -303,7 +304,7 @@ pub unsafe fn __insertion_sort_unguarded_5199(__first: *mut string, __last: *mut
             loop {
                 string::__Cr_op_assign_string_ref_7549b(
                     j,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(k),
                 );
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -322,26 +323,26 @@ pub unsafe fn __insertion_sort_unguarded_5199(__first: *mut string, __last: *mut
 pub unsafe fn __insertion_sort_unguarded_dacc(
     __first: *mut ObjectSlotKind,
     __last: *mut ObjectSlotKind,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
 ) {
     if __first == __last {
         return;
     }
-    let leftmost: *mut ObjectSlotKind = __first.sub(1);
-    let mut i: *mut ObjectSlotKind = __first.add(1);
+    let leftmost = __first.sub(1);
+    let mut i = __first.add(1);
     while i != __last {
-        let mut j: *mut ObjectSlotKind = i.sub(1);
-        if (*__comp).call_ObjectSlotKind_ObjectSlotKind(*i, *j) {
-            let t = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_ref_0(i);
+        let mut j = i.sub(1);
+        if (*__comp).__Cr_call_T_T_const_42_177b5(*i, *j) {
+            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_ref_0(k);
+                *j = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(k);
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 k = k.sub(1);
                 let p_2 = k as *const ObjectSlotKind;
-                if !(*__comp).call_ObjectSlotKind_ObjectSlotKind(t, *p_2) {
+                if !(*__comp).__Cr_call_T_T_const_42_177b5(t, *p_2) {
                     break;
                 }
             }
@@ -354,7 +355,7 @@ pub unsafe fn __insertion_sort_unguarded_dacc(
 pub unsafe fn __insertion_sort_incomplete_ed75(
     __first: *mut string,
     mut __last: *mut string,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
 ) -> bool {
     match rt::ptr_diff(__last, __first) {
         0 | 1 => return true,
@@ -362,7 +363,7 @@ pub unsafe fn __insertion_sort_incomplete_ed75(
             __last = __last.sub(1);
             let a_1 = __last as *const string;
             if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(a_1, __first) {
-                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__first, __last);
+                _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __last);
             }
             return true;
         }
@@ -407,17 +408,17 @@ pub unsafe fn __insertion_sort_incomplete_ed75(
         }
         _ => {}
     }
-    let mut j: *mut string = __first.add(2);
+    let mut j = __first.add(2);
     __sort3_0199(__first, __first.add(1), j, __comp);
     let limit: u32 = 8;
     let mut count: u32 = 0;
-    let mut i: *mut string = j.add(1);
+    let mut i = j.add(1);
     while i != __last {
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(i, j) {
             rt::local!(t, string);
             string::__Cr_ctor_string_ref_c350e(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(i),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
             );
             let ___t = rt::guard(t);
             let mut k = j;
@@ -425,7 +426,7 @@ pub unsafe fn __insertion_sort_incomplete_ed75(
             loop {
                 string::__Cr_op_assign_string_ref_7549b(
                     j,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(k),
                 );
                 j = k;
                 if !(j != __first && {
@@ -452,7 +453,7 @@ pub unsafe fn __insertion_sort_incomplete_ed75(
 pub unsafe fn __insertion_sort_incomplete_5b93(
     __first: *mut ObjectSlotKind,
     mut __last: *mut ObjectSlotKind,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
 ) -> bool {
     match rt::ptr_diff(__last, __first) {
         0 | 1 => return true,
@@ -460,8 +461,8 @@ pub unsafe fn __insertion_sort_incomplete_5b93(
             __last = __last.sub(1);
             let p_1 = __last as *const ObjectSlotKind;
             let p_2 = __first as *const ObjectSlotKind;
-            if (*__comp).call_ObjectSlotKind_ObjectSlotKind(*p_1, *p_2) {
-                _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__first, __last);
+            if (*__comp).__Cr_call_T_T_const_42_177b5(*p_1, *p_2) {
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__first, __last);
             }
             return true;
         }
@@ -506,23 +507,23 @@ pub unsafe fn __insertion_sort_incomplete_5b93(
         }
         _ => {}
     }
-    let mut j: *mut ObjectSlotKind = __first.add(2);
+    let mut j = __first.add(2);
     __sort3_fada(__first, __first.add(1), j, __comp);
     let limit: u32 = 8;
     let mut count: u32 = 0;
-    let mut i: *mut ObjectSlotKind = j.add(1);
+    let mut i = j.add(1);
     while i != __last {
-        if (*__comp).call_ObjectSlotKind_ObjectSlotKind(*i, *j) {
-            let t = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_ref_0(i);
+        if (*__comp).__Cr_call_T_T_const_42_177b5(*i, *j) {
+            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_ref_0(k);
+                *j = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(k);
                 j = k;
                 if !(j != __first && {
                     k = k.sub(1);
                     let p_4 = k as *const ObjectSlotKind;
-                    (*__comp).call_ObjectSlotKind_ObjectSlotKind(t, *p_4)
+                    (*__comp).__Cr_call_T_T_const_42_177b5(t, *p_4)
                 }) {
                     break;
                 }
@@ -548,14 +549,14 @@ pub unsafe fn __insertion_sort_incomplete_5b93(
 pub unsafe fn __partition_with_equals_on_right_df57(
     mut __first: *mut string,
     mut __last: *mut string,
-    __comp: *mut __less,
-) -> pair_string_ptr_bool {
+    __comp: *mut __Cr___less_9257e,
+) -> pair<*mut string, bool> {
     let begin = __first;
     let end = __last;
     rt::local!(pivot, string);
     string::__Cr_ctor_string_ref_c350e(
         pivot,
-        _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(__first),
+        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first),
     );
     let ___pivot = rt::guard(pivot);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -590,12 +591,12 @@ pub unsafe fn __partition_with_equals_on_right_df57(
     // If the first element greater than or equal to the pivot is at or after the
     // last element less than the pivot, then we have covered the entire range
     // without swapping elements.  This implies the range is already partitioned.
-    let already_partitioned: bool = __first >= __last;
+    let already_partitioned = __first >= __last;
     // Go through the remaining elements.  Swap pairs of elements (one to the
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__first, __last);
+        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -612,32 +613,32 @@ pub unsafe fn __partition_with_equals_on_right_df57(
         }
     }
     // Move the pivot to its correct position.
-    let pivot_pos: *mut string = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
         string::__Cr_op_assign_string_ref_7549b(
             begin,
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(pivot_pos),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(pivot_pos),
         );
     }
     string::__Cr_op_assign_string_ref_7549b(pivot_pos, pivot);
-    make_pair_string_ptr_ref_bool_ref(pivot_pos, already_partitioned)
+    __Cr_make_pair_T_T_525_9be21::<*mut string, bool>(pivot_pos, already_partitioned)
 }
 
 pub unsafe fn __partition_with_equals_on_right_da03(
     mut __first: *mut ObjectSlotKind,
     mut __last: *mut ObjectSlotKind,
-    __comp: *mut __less,
-) -> pair_ObjectSlotKind_ptr_bool {
+    __comp: *mut __Cr___less_9257e,
+) -> pair<*mut u8, bool> {
     let begin = __first;
     let end = __last;
-    let pivot = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_ref_0(__first);
+    let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
     loop {
         __first = __first.add(1);
         rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-        if !(*__comp).call_ObjectSlotKind_ObjectSlotKind(*__first, pivot) {
+        if !(*__comp).__Cr_call_T_T_const_42_177b5(*__first, pivot) {
             break;
         }
     }
@@ -647,7 +648,7 @@ pub unsafe fn __partition_with_equals_on_right_da03(
             && !{
                 __last = __last.sub(1);
                 let p_1 = __last as *const ObjectSlotKind;
-                (*__comp).call_ObjectSlotKind_ObjectSlotKind(*p_1, pivot)
+                (*__comp).__Cr_call_T_T_const_42_177b5(*p_1, pivot)
             }
         {}
     } else {
@@ -655,7 +656,7 @@ pub unsafe fn __partition_with_equals_on_right_da03(
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if (*__comp).call_ObjectSlotKind_ObjectSlotKind(*__last, pivot) {
+            if (*__comp).__Cr_call_T_T_const_42_177b5(*__last, pivot) {
                 break;
             }
         }
@@ -663,34 +664,34 @@ pub unsafe fn __partition_with_equals_on_right_da03(
     // If the first element greater than or equal to the pivot is at or after the
     // last element less than the pivot, then we have covered the entire range
     // without swapping elements.  This implies the range is already partitioned.
-    let already_partitioned: bool = __first >= __last;
+    let already_partitioned = __first >= __last;
     // Go through the remaining elements.  Swap pairs of elements (one to the
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__first, __last);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if !(*__comp).call_ObjectSlotKind_ObjectSlotKind(*__first, pivot) {
+            if !(*__comp).__Cr_call_T_T_const_42_177b5(*__first, pivot) {
                 break;
             }
         }
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if (*__comp).call_ObjectSlotKind_ObjectSlotKind(*__last, pivot) {
+            if (*__comp).__Cr_call_T_T_const_42_177b5(*__last, pivot) {
                 break;
             }
         }
     }
     // Move the pivot to its correct position.
-    let pivot_pos: *mut ObjectSlotKind = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        *begin = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_ref_0(pivot_pos);
+        *begin = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(pivot_pos);
     }
     *pivot_pos = pivot;
-    make_pair_ObjectSlotKind_ptr_ref_bool_ref(pivot_pos, already_partitioned)
+    __Cr_make_pair_T_T_525_9be21::<*mut ObjectSlotKind, bool>(pivot_pos, already_partitioned)
 }
 
 // Similar to the above function.  Elements equivalent to the pivot are put to
@@ -698,14 +699,14 @@ pub unsafe fn __partition_with_equals_on_right_da03(
 pub unsafe fn __partition_with_equals_on_left_7c07(
     mut __first: *mut string,
     mut __last: *mut string,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
 ) -> *mut string {
     let begin = __first;
     let end = __last;
     rt::local!(pivot, string);
     string::__Cr_ctor_string_ref_c350e(
         pivot,
-        _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(__first),
+        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first),
     );
     let ___pivot = rt::guard(pivot);
     if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(pivot, __last.sub(1)) {
@@ -737,7 +738,7 @@ pub unsafe fn __partition_with_equals_on_left_7c07(
         }
     }
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__first, __last);
+        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -753,11 +754,11 @@ pub unsafe fn __partition_with_equals_on_left_7c07(
             }
         }
     }
-    let pivot_pos: *mut string = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
         string::__Cr_op_assign_string_ref_7549b(
             begin,
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_string_ptr_ref_0_string_ptr_ref_117_b7a65(pivot_pos),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(pivot_pos),
         );
     }
     string::__Cr_op_assign_string_ref_7549b(pivot_pos, pivot);
@@ -767,17 +768,17 @@ pub unsafe fn __partition_with_equals_on_left_7c07(
 pub unsafe fn __partition_with_equals_on_left_4c44(
     mut __first: *mut ObjectSlotKind,
     mut __last: *mut ObjectSlotKind,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
 ) -> *mut ObjectSlotKind {
     let begin = __first;
     let end = __last;
-    let pivot = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_ref_0(__first);
-    if (*__comp).call_ObjectSlotKind_ObjectSlotKind(pivot, *__last.sub(1)) {
+    let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(__first);
+    if (*__comp).__Cr_call_T_T_const_42_177b5(pivot, *__last.sub(1)) {
         // Guarded.
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if (*__comp).call_ObjectSlotKind_ObjectSlotKind(pivot, *__first) {
+            if (*__comp).__Cr_call_T_T_const_42_177b5(pivot, *__first) {
                 break;
             }
         }
@@ -786,7 +787,7 @@ pub unsafe fn __partition_with_equals_on_left_4c44(
             __first = __first.add(1);
             __first
         } < __last
-            && !(*__comp).call_ObjectSlotKind_ObjectSlotKind(pivot, *__first)
+            && !(*__comp).__Cr_call_T_T_const_42_177b5(pivot, *__first)
         {}
     }
     if __first < __last {
@@ -795,31 +796,31 @@ pub unsafe fn __partition_with_equals_on_left_4c44(
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if !(*__comp).call_ObjectSlotKind_ObjectSlotKind(pivot, *__last) {
+            if !(*__comp).__Cr_call_T_T_const_42_177b5(pivot, *__last) {
                 break;
             }
         }
     }
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__first, __last);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if (*__comp).call_ObjectSlotKind_ObjectSlotKind(pivot, *__first) {
+            if (*__comp).__Cr_call_T_T_const_42_177b5(pivot, *__first) {
                 break;
             }
         }
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if !(*__comp).call_ObjectSlotKind_ObjectSlotKind(pivot, *__last) {
+            if !(*__comp).__Cr_call_T_T_const_42_177b5(pivot, *__last) {
                 break;
             }
         }
     }
-    let pivot_pos: *mut ObjectSlotKind = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        *begin = *_IterOps__ClassicAlgPolicy::__iter_move_ObjectSlotKind_ptr_ref_0(pivot_pos);
+        *begin = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(pivot_pos);
     }
     *pivot_pos = pivot;
     __first
@@ -835,7 +836,7 @@ pub unsafe fn __partition_with_equals_on_left_4c44(
 pub unsafe fn __introsort_74f8(
     mut __first: *mut string,
     mut __last: *mut string,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
@@ -849,7 +850,7 @@ pub unsafe fn __introsort_74f8(
                 __last = __last.sub(1);
                 let a_1 = __last as *const string;
                 if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(a_1, __first) {
-                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_ref_string_ptr_ref_string_ptr_ref_137_29873(__first, __last);
+                    _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __last);
                 }
                 return;
             }
@@ -909,7 +910,7 @@ pub unsafe fn __introsort_74f8(
             return;
         }
         __depth = __depth.wrapping_sub(1);
-        let half_len: isize = len / 2;
+        let half_len = len / 2;
         // Use Tuckey's ninther technique or median of 3 for pivot selection
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
@@ -922,7 +923,7 @@ pub unsafe fn __introsort_74f8(
                 __first.offset(half_len.wrapping_add(1)),
                 __comp,
             );
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_string_ptr_ref_string_ptr_string_ptr_ref_string_ptr_ref_137_6ac29(__first, __first.offset(half_len));
+            _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __first.offset(half_len));
         } else {
             __sort3_0199(__first.offset(half_len), __first, __last.sub(1), __comp);
         }
@@ -941,12 +942,12 @@ pub unsafe fn __introsort_74f8(
             continue;
         }
         // Use bitset partition only if asked for.
-        let ret_ = __partition_with_equals_on_right_df57(__first, __last, __comp);
+        let ret_: pair<*mut string, bool> = __partition_with_equals_on_right_df57(__first, __last, __comp);
         let mut i = ret_.first;
         // [__first, __i) < *__i and *__i <= [__i+1, __last)
         // If we were given a perfect partition, see if insertion sort is quick...
         if ret_.second {
-            let fs = __insertion_sort_incomplete_ed75(__first, i, __comp);
+            let fs: bool = __insertion_sort_incomplete_ed75(__first, i, __comp);
             if __insertion_sort_incomplete_ed75(i.add(1), __last, __comp) {
                 if fs {
                     return;
@@ -970,7 +971,7 @@ pub unsafe fn __introsort_74f8(
 pub unsafe fn __introsort_16a6(
     mut __first: *mut ObjectSlotKind,
     mut __last: *mut ObjectSlotKind,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
@@ -984,8 +985,8 @@ pub unsafe fn __introsort_16a6(
                 __last = __last.sub(1);
                 let p_1 = __last as *const ObjectSlotKind;
                 let p_2 = __first as *const ObjectSlotKind;
-                if (*__comp).call_ObjectSlotKind_ObjectSlotKind(*p_1, *p_2) {
-                    _IterOps__ClassicAlgPolicy::iter_swap_1e5d(__first, __last);
+                if (*__comp).__Cr_call_T_T_const_42_177b5(*p_1, *p_2) {
+                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__first, __last);
                 }
                 return;
             }
@@ -1045,7 +1046,7 @@ pub unsafe fn __introsort_16a6(
             return;
         }
         __depth = __depth.wrapping_sub(1);
-        let half_len: isize = len / 2;
+        let half_len = len / 2;
         // Use Tuckey's ninther technique or median of 3 for pivot selection
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
@@ -1058,7 +1059,10 @@ pub unsafe fn __introsort_16a6(
                 __first.offset(half_len.wrapping_add(1)),
                 __comp,
             );
-            _IterOps__ClassicAlgPolicy::iter_swap_eac9(__first, __first.offset(half_len));
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(
+                __first,
+                __first.offset(half_len),
+            );
         } else {
             __sort3_fada(__first.offset(half_len), __first, __last.sub(1), __comp);
         }
@@ -1070,17 +1074,17 @@ pub unsafe fn __introsort_16a6(
         // assuming the equal elements are put on the left side when
         // partitioned.  This also means that we do not need to sort the left
         // side of the partition.
-        if !__leftmost && !(*__comp).call_ObjectSlotKind_ObjectSlotKind(*__first.sub(1), *__first) {
+        if !__leftmost && !(*__comp).__Cr_call_T_T_const_42_177b5(*__first.sub(1), *__first) {
             __first = __partition_with_equals_on_left_4c44(__first, __last, __comp);
             continue;
         }
         // Use bitset partition only if asked for.
-        let ret_ = __partition_with_equals_on_right_da03(__first, __last, __comp);
+        let ret_: pair<*mut u8, bool> = __partition_with_equals_on_right_da03(__first, __last, __comp);
         let mut i = ret_.first;
         // [__first, __i) < *__i and *__i <= [__i+1, __last)
         // If we were given a perfect partition, see if insertion sort is quick...
         if ret_.second {
-            let fs = __insertion_sort_incomplete_5b93(__first, i, __comp);
+            let fs: bool = __insertion_sort_incomplete_5b93(__first, i, __comp);
             if __insertion_sort_incomplete_5b93(i.add(1), __last, __comp) {
                 if fs {
                     return;
@@ -1102,12 +1106,11 @@ pub unsafe fn __introsort_16a6(
 }
 
 #[inline]
-pub unsafe fn __sort_dispatch_3297(__first: *mut string, __last: *mut string, __comp: *mut __less) {
+pub unsafe fn __sort_dispatch_3297(__first: *mut string, __last: *mut string, __comp: *mut __Cr___less_9257e) {
     if __first == __last {
         return;
     }
-    let depth_limit =
-        2usize.wrapping_mul(__bit_log2_usize(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
+    let depth_limit = 2usize.wrapping_mul(__bit_log2(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
     // Only use bitset partitioning for arithmetic types.  We should also check
     // that the default comparator is in use so that we are sure that there are no
     // branches in the comparator.
@@ -1115,12 +1118,15 @@ pub unsafe fn __sort_dispatch_3297(__first: *mut string, __last: *mut string, __
 }
 
 #[inline]
-pub unsafe fn __sort_dispatch_4815(__first: *mut ObjectSlotKind, __last: *mut ObjectSlotKind, __comp: *mut __less) {
+pub unsafe fn __sort_dispatch_4815(
+    __first: *mut ObjectSlotKind,
+    __last: *mut ObjectSlotKind,
+    __comp: *mut __Cr___less_9257e,
+) {
     if __first == __last {
         return;
     }
-    let depth_limit =
-        2usize.wrapping_mul(__bit_log2_usize(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
+    let depth_limit = 2usize.wrapping_mul(__bit_log2(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
     // Only use bitset partitioning for arithmetic types.  We should also check
     // that the default comparator is in use so that we are sure that there are no
     // branches in the comparator.
@@ -1128,46 +1134,51 @@ pub unsafe fn __sort_dispatch_4815(__first: *mut ObjectSlotKind, __last: *mut Ob
 }
 
 #[inline]
-pub unsafe fn __sort_impl_a3f7(__first: __wrap_iter_string_ptr, __last: __wrap_iter_string_ptr, __comp: *mut __less) {
-    __sort_dispatch_3297(__unwrap_iter_15f7(__first), __unwrap_iter_15f7(__last), __comp);
+pub unsafe fn __sort_impl_a3f7(
+    __first: __wrap_iter<*mut string>,
+    __last: __wrap_iter<*mut string>,
+    __comp: *mut __Cr___less_9257e,
+) {
+    __sort_dispatch_3297(
+        __Cr___unwrap_iter_T_62_94129::<*mut string>(__first),
+        __Cr___unwrap_iter_T_62_94129::<*mut string>(__last),
+        __comp,
+    );
 }
 
 #[inline]
 pub unsafe fn __sort_impl_d544(
-    __first: __wrap_iter_ObjectSlotKind_ptr,
-    __last: __wrap_iter_ObjectSlotKind_ptr,
-    __comp: *mut __less,
+    __first: __wrap_iter<*mut u8>,
+    __last: __wrap_iter<*mut u8>,
+    __comp: *mut __Cr___less_9257e,
 ) {
-    __sort_dispatch_4815(__unwrap_iter_859b(__first), __unwrap_iter_859b(__last), __comp);
+    __sort_dispatch_4815(
+        __Cr___unwrap_iter_T_62_94129::<*mut ObjectSlotKind>(__first),
+        __Cr___unwrap_iter_T_62_94129::<*mut ObjectSlotKind>(__last),
+        __comp,
+    );
 }
 
 #[inline]
 pub unsafe fn sort___wrap_iter_string_ptr___less(
-    __first: __wrap_iter_string_ptr,
-    __last: __wrap_iter_string_ptr,
-    mut __comp: __less,
+    __first: __wrap_iter<*mut string>,
+    __last: __wrap_iter<*mut string>,
+    mut __comp: __Cr___less_9257e,
 ) {
     __sort_impl_a3f7(__first, __last, &raw mut __comp);
 }
 
 #[inline]
-pub unsafe fn sort_70dc(
-    __first: __wrap_iter_ObjectSlotKind_ptr,
-    __last: __wrap_iter_ObjectSlotKind_ptr,
-    mut __comp: __less,
-) {
+pub unsafe fn sort_70dc(__first: __wrap_iter<*mut u8>, __last: __wrap_iter<*mut u8>, mut __comp: __Cr___less_9257e) {
     __sort_impl_d544(__first, __last, &raw mut __comp);
 }
 
 #[inline]
-pub unsafe fn sort___wrap_iter_string_ptr(__first: __wrap_iter_string_ptr, __last: __wrap_iter_string_ptr) {
-    sort___wrap_iter_string_ptr___less(__first, __last, rt::zeroed!(__less));
+pub unsafe fn sort___wrap_iter_string_ptr(__first: __wrap_iter<*mut string>, __last: __wrap_iter<*mut string>) {
+    sort___wrap_iter_string_ptr___less(__first, __last, rt::zeroed!(__Cr___less_9257e));
 }
 
 #[inline]
-pub unsafe fn sort___wrap_iter_ObjectSlotKind_ptr(
-    __first: __wrap_iter_ObjectSlotKind_ptr,
-    __last: __wrap_iter_ObjectSlotKind_ptr,
-) {
-    sort_70dc(__first, __last, rt::zeroed!(__less));
+pub unsafe fn sort___wrap_iter_ObjectSlotKind_ptr(__first: __wrap_iter<*mut u8>, __last: __wrap_iter<*mut u8>) {
+    sort_70dc(__first, __last, rt::zeroed!(__Cr___less_9257e));
 }

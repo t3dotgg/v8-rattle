@@ -4,42 +4,26 @@
 //
 // From include/cppgc/internal/finalizer-trait.h
 
+use crate::include::cppgc::internal::finalizer_trait::{FinalizerTrait, FinalizerTraitImpl, FinalizerTraitImpl_Destructor};
 use crate::src::d8::d8_console::{D8Console, D8Console_vtable};
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FinalizerTraitImpl_D8Console_1 {
-    pub _empty: u8,
-}
-
-// Dispatch to regular destructor.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FinalizerTraitImpl_D8Console_1_Destructor {
-    pub _empty: u8,
-}
-
-impl FinalizerTraitImpl_D8Console_1_Destructor {
+impl FinalizerTraitImpl_Destructor<D8Console> {
     #[inline]
-    pub unsafe fn Call(obj: *mut rt::c_void) {
+    pub unsafe fn internal_Call_void_ptr_8aad4(obj: *mut rt::c_void) {
         ((**(obj as *const *const D8Console_vtable)).destroy)(obj as *mut D8Console);
     }
 }
 
-impl FinalizerTraitImpl_D8Console_1 {
+impl FinalizerTraitImpl<D8Console> {
     #[inline]
-    pub unsafe fn Finalize(obj: *mut rt::c_void) { FinalizerTraitImpl_D8Console_1_Destructor::Call(obj); }
+    pub unsafe fn internal_Finalize_void_ptr_ef595(obj: *mut rt::c_void) {
+        FinalizerTraitImpl_Destructor::<D8Console>::internal_Call_void_ptr_8aad4(obj);
+    }
 }
 
-// The FinalizerTrait is used to determine if a type requires finalization and
-// what finalization means.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FinalizerTrait_D8Console {
-    pub _empty: u8,
-}
-
-impl FinalizerTrait_D8Console {
+impl FinalizerTrait<D8Console> {
     #[inline]
-    pub unsafe fn Finalize(obj: *mut rt::c_void) { FinalizerTraitImpl_D8Console_1::Finalize(obj); }
+    pub unsafe fn internal_Finalize_void_ptr_0daa4(obj: *mut rt::c_void) {
+        FinalizerTraitImpl::<D8Console>::internal_Finalize_void_ptr_ef595(obj);
+    }
 }

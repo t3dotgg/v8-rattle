@@ -14,99 +14,53 @@
 //
 // From third_party/abseil-cpp/absl/functional/internal/function_ref.h
 
-use crate::lib::third_party::abseil_cpp::absl::functional::internal::function_ref::VoidPtr;
-use crate::src::api::api::Isolate_RetryCustomAllocate_Lambda;
-use crate::src::codegen::x64::register_x64::Register;
-use crate::src::compiler::heap_refs::JSFunctionRef;
-use crate::src::compiler::turboshaft::wasm_wrappers::{
-    WasmWrapperTSGraphBuilder_f352_BuildWasmStackEntryWrapper_Lambda_675,
-    WasmWrapperTSGraphBuilder_f352_BuildWasmStackEntryWrapper_Lambda_695,
-};
-use crate::src::copies::lib::__functional::invoke::{
-    __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_1fa9b,
+use crate::lib::__functional::invoke::{
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_3ec4a,
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_3f852,
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_4906a,
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_56f85,
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_60a92,
-    __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_70db8,
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_72a03,
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_7d6df,
-    __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_8eb70,
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_9bf41,
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_9fbe8,
-    __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_adc7e,
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_af4fb,
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_b821c,
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_c1e6b,
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_cb888,
-    __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_d6188,
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_e0853,
-    __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_e0891,
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_ec92e,
     __Cr_invoke_Lambda_ref_Lambda_ref_28_01ea9, __Cr_invoke_Lambda_ref_Lambda_ref_28_06a87,
     __Cr_invoke_Lambda_ref_Lambda_ref_28_07c51, __Cr_invoke_Lambda_ref_Lambda_ref_28_07cbc,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_09ee7, __Cr_invoke_Lambda_ref_Lambda_ref_28_0a2f3,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_0a346, __Cr_invoke_Lambda_ref_Lambda_ref_28_0b69e,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_14b8c, __Cr_invoke_Lambda_ref_Lambda_ref_28_16350,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_16d5a, __Cr_invoke_Lambda_ref_Lambda_ref_28_1e4e9,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_20ec2, __Cr_invoke_Lambda_ref_Lambda_ref_28_2672b,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_26d49, __Cr_invoke_Lambda_ref_Lambda_ref_28_2c473,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_2c687, __Cr_invoke_Lambda_ref_Lambda_ref_28_2fde0,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_3094c, __Cr_invoke_Lambda_ref_Lambda_ref_28_314e3,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_3153e, __Cr_invoke_Lambda_ref_Lambda_ref_28_333fe,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_0b69e, __Cr_invoke_Lambda_ref_Lambda_ref_28_14b8c,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_1e4e9, __Cr_invoke_Lambda_ref_Lambda_ref_28_2672b,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_2c473, __Cr_invoke_Lambda_ref_Lambda_ref_28_2c687,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_3094c, __Cr_invoke_Lambda_ref_Lambda_ref_28_333fe,
     __Cr_invoke_Lambda_ref_Lambda_ref_28_34c4a, __Cr_invoke_Lambda_ref_Lambda_ref_28_37e8d,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_38fd3, __Cr_invoke_Lambda_ref_Lambda_ref_28_3d1d4,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_3e0db, __Cr_invoke_Lambda_ref_Lambda_ref_28_40d5c,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_418e9, __Cr_invoke_Lambda_ref_Lambda_ref_28_432ab,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_470b9, __Cr_invoke_Lambda_ref_Lambda_ref_28_4b36c,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_4bd76, __Cr_invoke_Lambda_ref_Lambda_ref_28_4cdb8,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_50605, __Cr_invoke_Lambda_ref_Lambda_ref_28_5275a,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_5306d, __Cr_invoke_Lambda_ref_Lambda_ref_28_55242,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_59b3e, __Cr_invoke_Lambda_ref_Lambda_ref_28_5e296,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_5ee94, __Cr_invoke_Lambda_ref_Lambda_ref_28_60d14,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_64651, __Cr_invoke_Lambda_ref_Lambda_ref_28_66cb7,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_3e0db, __Cr_invoke_Lambda_ref_Lambda_ref_28_432ab,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_50605, __Cr_invoke_Lambda_ref_Lambda_ref_28_522f1,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_5275a, __Cr_invoke_Lambda_ref_Lambda_ref_28_66cb7,
     __Cr_invoke_Lambda_ref_Lambda_ref_28_699f9, __Cr_invoke_Lambda_ref_Lambda_ref_28_6ac79,
     __Cr_invoke_Lambda_ref_Lambda_ref_28_6b56d, __Cr_invoke_Lambda_ref_Lambda_ref_28_6d2c2,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_6e5e6, __Cr_invoke_Lambda_ref_Lambda_ref_28_71b02,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_74c6b, __Cr_invoke_Lambda_ref_Lambda_ref_28_79c39,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_7f4b4, __Cr_invoke_Lambda_ref_Lambda_ref_28_800ba,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_81228, __Cr_invoke_Lambda_ref_Lambda_ref_28_83b6c,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_6e5e6, __Cr_invoke_Lambda_ref_Lambda_ref_28_74c6b,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_800ba, __Cr_invoke_Lambda_ref_Lambda_ref_28_83b6c,
     __Cr_invoke_Lambda_ref_Lambda_ref_28_8fd9f, __Cr_invoke_Lambda_ref_Lambda_ref_28_9328c,
     __Cr_invoke_Lambda_ref_Lambda_ref_28_93bfa, __Cr_invoke_Lambda_ref_Lambda_ref_28_94139,
     __Cr_invoke_Lambda_ref_Lambda_ref_28_94396, __Cr_invoke_Lambda_ref_Lambda_ref_28_949dd,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_94eef, __Cr_invoke_Lambda_ref_Lambda_ref_28_9567a,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_96520, __Cr_invoke_Lambda_ref_Lambda_ref_28_96e59,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_9c428, __Cr_invoke_Lambda_ref_Lambda_ref_28_9e29f,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_a2423, __Cr_invoke_Lambda_ref_Lambda_ref_28_a49b9,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_a947a, __Cr_invoke_Lambda_ref_Lambda_ref_28_afaa9,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_b00a3, __Cr_invoke_Lambda_ref_Lambda_ref_28_b0957,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_b52ad, __Cr_invoke_Lambda_ref_Lambda_ref_28_b52c9,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_b6328, __Cr_invoke_Lambda_ref_Lambda_ref_28_b6fd9,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_b7f4f, __Cr_invoke_Lambda_ref_Lambda_ref_28_b8c6b,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_b98c2, __Cr_invoke_Lambda_ref_Lambda_ref_28_b9f9f,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_ba6b7, __Cr_invoke_Lambda_ref_Lambda_ref_28_bab44,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_bb338, __Cr_invoke_Lambda_ref_Lambda_ref_28_bb89d,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_bd3c2, __Cr_invoke_Lambda_ref_Lambda_ref_28_bd7c6,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_bdd74, __Cr_invoke_Lambda_ref_Lambda_ref_28_bde8e,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_bef54, __Cr_invoke_Lambda_ref_Lambda_ref_28_c0127,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_c4bfe, __Cr_invoke_Lambda_ref_Lambda_ref_28_c4dac,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_c8c74, __Cr_invoke_Lambda_ref_Lambda_ref_28_c9d65,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_cb9cc, __Cr_invoke_Lambda_ref_Lambda_ref_28_ce640,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_d0090, __Cr_invoke_Lambda_ref_Lambda_ref_28_d09df,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_d4ebc, __Cr_invoke_Lambda_ref_Lambda_ref_28_d6b05,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_d78be, __Cr_invoke_Lambda_ref_Lambda_ref_28_d79e0,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_94eef, __Cr_invoke_Lambda_ref_Lambda_ref_28_96520,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_96e59, __Cr_invoke_Lambda_ref_Lambda_ref_28_a49b9,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_b52c9, __Cr_invoke_Lambda_ref_Lambda_ref_28_b8c6b,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_b9f9f, __Cr_invoke_Lambda_ref_Lambda_ref_28_bb338,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_bb89d, __Cr_invoke_Lambda_ref_Lambda_ref_28_bd3c2,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_c4dac, __Cr_invoke_Lambda_ref_Lambda_ref_28_d0090,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_d4ebc, __Cr_invoke_Lambda_ref_Lambda_ref_28_d79e0,
     __Cr_invoke_Lambda_ref_Lambda_ref_28_d7e3a, __Cr_invoke_Lambda_ref_Lambda_ref_28_da459,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_db356, __Cr_invoke_Lambda_ref_Lambda_ref_28_dbdba,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_e33f0, __Cr_invoke_Lambda_ref_Lambda_ref_28_e3475,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_e453f, __Cr_invoke_Lambda_ref_Lambda_ref_28_e8272,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_eae8b, __Cr_invoke_Lambda_ref_Lambda_ref_28_eb7cf,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_ee580, __Cr_invoke_Lambda_ref_Lambda_ref_28_f0345,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_f0a54, __Cr_invoke_Lambda_ref_Lambda_ref_28_f2588,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_f2ede, __Cr_invoke_Lambda_ref_Lambda_ref_28_f37ec,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_db356, __Cr_invoke_Lambda_ref_Lambda_ref_28_e3475,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_e8272, __Cr_invoke_Lambda_ref_Lambda_ref_28_eae8b,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_eb7cf, __Cr_invoke_Lambda_ref_Lambda_ref_28_ee580,
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_f0a54, __Cr_invoke_Lambda_ref_Lambda_ref_28_f37ec,
     __Cr_invoke_Lambda_ref_Lambda_ref_28_f39e3, __Cr_invoke_Lambda_ref_Lambda_ref_28_f5695,
     __Cr_invoke_Lambda_ref_Lambda_ref_28_f58b5, __Cr_invoke_Lambda_ref_Lambda_ref_28_f9306,
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_fe788,
     __Cr_invoke_Lambda_ref_Register_Register_Lambda_ref_Register_ref_Register_ref_28_18f6b,
     __Cr_invoke_Lambda_ref_Register_Register_Lambda_ref_Register_ref_Register_ref_28_63634,
     __Cr_invoke_Lambda_ref_ValueNode_ptr_Lambda_ref_ValueNode_ptr_ref_28_1b7c4,
@@ -126,216 +80,121 @@ use crate::src::copies::lib::__functional::invoke::{
     __Cr_invoke_Lambda_ref_usize_i32_Lambda_ref_usize_ref_i32_ref_28_c3ba1,
     __Cr_invoke_Lambda_ref_usize_i32_Lambda_ref_usize_ref_i32_ref_28_ece50, invoke_0050, invoke_0118, invoke_01f3,
     invoke_0258, invoke_027e, invoke_02ee, invoke_0327, invoke_0384, invoke_03ff, invoke_0412, invoke_044e,
-    invoke_046b, invoke_04ee, invoke_059e, invoke_063a, invoke_0664, invoke_0756, invoke_07a4, invoke_0a56,
-    invoke_0b35, invoke_0b60, invoke_0c66, invoke_0ca9, invoke_0cd8, invoke_0e4a, invoke_0e6f, invoke_0ee4,
-    invoke_0ef4, invoke_0f84, invoke_0fe3, invoke_1033, invoke_1070, invoke_10cc, invoke_1190, invoke_1223,
-    invoke_1251, invoke_134c, invoke_1419, invoke_142d, invoke_1476, invoke_1481, invoke_153a, invoke_1549,
-    invoke_15b8, invoke_16cd, invoke_1751, invoke_1951, invoke_1a03, invoke_1adb, invoke_1b91, invoke_1bbb,
-    invoke_1d3f, invoke_1d61, invoke_1d8d, invoke_1ea7, invoke_1f6a, invoke_1fed, invoke_2002, invoke_20fa,
-    invoke_215a, invoke_2228, invoke_226d, invoke_22f3, invoke_2315, invoke_2451, invoke_2452, invoke_2472,
-    invoke_2581, invoke_25b5, invoke_25e3, invoke_2618, invoke_280b, invoke_283c, invoke_298d, invoke_2afc,
-    invoke_2b0b, invoke_2b37, invoke_2b78, invoke_2c82, invoke_2caf, invoke_2e3a, invoke_2eb0, invoke_2f26,
-    invoke_2f4c, invoke_3048, invoke_3183, invoke_3231, invoke_331c, invoke_34e8, invoke_363a, invoke_3758,
-    invoke_389f, invoke_38ba, invoke_39f7, invoke_3a0b, invoke_3abd, invoke_3b2b, invoke_3d05, invoke_3d99,
-    invoke_3db6, invoke_3ece, invoke_3f5b, invoke_3f92, invoke_40a4, invoke_4122, invoke_41cd, invoke_41ee,
-    invoke_430e, invoke_4322, invoke_4463, invoke_4489, invoke_44d8, invoke_4500, invoke_453c, invoke_4590,
-    invoke_4793, invoke_47d3, invoke_49c2, invoke_4aba, invoke_4b23, invoke_4c82, invoke_4d1a, invoke_4d71,
-    invoke_4d84, invoke_4dd0, invoke_4eb1, invoke_5053, invoke_5072, invoke_50f9, invoke_5142, invoke_521f,
-    invoke_5278, invoke_5393, invoke_5462, invoke_5522, invoke_55f9, invoke_566c, invoke_590d, invoke_59fe,
-    invoke_5a7e, invoke_5bbe, invoke_5be6, invoke_5c96, invoke_5cdc, invoke_5d8a, invoke_5e0f, invoke_5f4b,
-    invoke_6051, invoke_60c3, invoke_6111, invoke_6120, invoke_616d, invoke_6171, invoke_61ad, invoke_61b8,
-    invoke_6204, invoke_6431, invoke_6559, invoke_65f3, invoke_6693, invoke_68c1, invoke_6a12, invoke_6b6d,
-    invoke_6c65, invoke_6cad, invoke_6cdc, invoke_6d16, invoke_6e35, invoke_6e56, invoke_6e91, invoke_701d,
-    invoke_706a, invoke_708f, invoke_70b8, invoke_7196, invoke_71d9, invoke_7207, invoke_726d, invoke_72cd,
-    invoke_7327, invoke_73d4, invoke_740c, invoke_7436, invoke_7483, invoke_74f2, invoke_7572, invoke_757b,
-    invoke_75a3, invoke_76a9, invoke_770b, invoke_7793, invoke_7908, invoke_7910, invoke_79bc, invoke_7a81,
-    invoke_7a92, invoke_7bf1, invoke_7ddd, invoke_7e7b, invoke_7ef4, invoke_7f74, invoke_7fc1, invoke_7fce,
-    invoke_8054, invoke_81f6, invoke_826a, invoke_82c3, invoke_83ac, invoke_8461, invoke_851f, invoke_853f,
-    invoke_8559, invoke_858d, invoke_8605, invoke_86dd, invoke_88d5, invoke_894e, invoke_89a6, invoke_8a6d,
-    invoke_8b12, invoke_8bcb, invoke_8bdf, invoke_8c33, invoke_8cba, invoke_8cde, invoke_8ce2, invoke_8d4e,
+    invoke_046b, invoke_04ee, invoke_059e, invoke_063a, invoke_0756, invoke_07a4, invoke_0a56, invoke_0b35,
+    invoke_0b60, invoke_0c66, invoke_0ca9, invoke_0cd8, invoke_0e4a, invoke_0e6f, invoke_0ee4, invoke_0ef4,
+    invoke_0f84, invoke_0fe3, invoke_1070, invoke_10cc, invoke_1190, invoke_1223, invoke_1251, invoke_134c,
+    invoke_1419, invoke_142d, invoke_1476, invoke_1481, invoke_153a, invoke_1549, invoke_15b8, invoke_16cd,
+    invoke_1751, invoke_1951, invoke_1a03, invoke_1adb, invoke_1b91, invoke_1bbb, invoke_1d3f, invoke_1d61,
+    invoke_1ea7, invoke_1f6a, invoke_1fed, invoke_2002, invoke_20fa, invoke_215a, invoke_226d, invoke_22f3,
+    invoke_2315, invoke_2451, invoke_2452, invoke_2472, invoke_2581, invoke_25b5, invoke_25e3, invoke_2618,
+    invoke_280b, invoke_283c, invoke_298d, invoke_2b0b, invoke_2b37, invoke_2b78, invoke_2c82, invoke_2e3a,
+    invoke_2eb0, invoke_2f26, invoke_2f4c, invoke_3183, invoke_3231, invoke_331c, invoke_34e8, invoke_363a,
+    invoke_3758, invoke_389f, invoke_38ba, invoke_39f7, invoke_3abd, invoke_3d05, invoke_3d99, invoke_3db6,
+    invoke_3ece, invoke_3f5b, invoke_3f92, invoke_40a4, invoke_4122, invoke_41cd, invoke_41ee, invoke_430e,
+    invoke_4322, invoke_4463, invoke_4489, invoke_44d8, invoke_4500, invoke_453c, invoke_4590, invoke_4793,
+    invoke_47d3, invoke_49c2, invoke_4aba, invoke_4b23, invoke_4c82, invoke_4d1a, invoke_4d71, invoke_4d84,
+    invoke_4dd0, invoke_4eb1, invoke_5053, invoke_5072, invoke_5142, invoke_521f, invoke_5278, invoke_5462,
+    invoke_5522, invoke_55f9, invoke_566c, invoke_590d, invoke_59fe, invoke_5a7e, invoke_5bbe, invoke_5be6,
+    invoke_5c96, invoke_5cdc, invoke_5e0f, invoke_5f4b, invoke_6051, invoke_60c3, invoke_6111, invoke_6120,
+    invoke_616d, invoke_61ad, invoke_61b8, invoke_6204, invoke_6431, invoke_6559, invoke_65f3, invoke_6693,
+    invoke_68c1, invoke_6a12, invoke_6b6d, invoke_6c65, invoke_6cad, invoke_6cdc, invoke_6d16, invoke_6e35,
+    invoke_6e91, invoke_701d, invoke_706a, invoke_708f, invoke_70b8, invoke_7196, invoke_71d9, invoke_7207,
+    invoke_726d, invoke_72cd, invoke_7327, invoke_73d4, invoke_740c, invoke_7436, invoke_7483, invoke_74f2,
+    invoke_7572, invoke_757b, invoke_75a3, invoke_76a9, invoke_770b, invoke_7793, invoke_7908, invoke_7910,
+    invoke_79bc, invoke_7a81, invoke_7a92, invoke_7bf1, invoke_7ddd, invoke_7e7b, invoke_7ef4, invoke_7f74,
+    invoke_7fc1, invoke_7fce, invoke_8054, invoke_81f6, invoke_826a, invoke_82c3, invoke_83ac, invoke_8461,
+    invoke_851f, invoke_853f, invoke_8559, invoke_858d, invoke_8605, invoke_86dd, invoke_88d5, invoke_894e,
+    invoke_89a6, invoke_8a6d, invoke_8b12, invoke_8bcb, invoke_8bdf, invoke_8c33, invoke_8cde, invoke_8d4e,
     invoke_8ddc, invoke_8e02, invoke_8e09, invoke_8e25, invoke_8e58, invoke_8f2c, invoke_8f32, invoke_9014,
     invoke_90c3, invoke_90d7, invoke_9154, invoke_9171, invoke_9287, invoke_92c7, invoke_936c, invoke_9451,
-    invoke_94a6, invoke_95b7, invoke_9614, invoke_961c, invoke_968e, invoke_96de, invoke_9747, invoke_9749,
-    invoke_97b1, invoke_9805, invoke_9881, invoke_9a20, invoke_9a38, invoke_9a71, invoke_9a95, invoke_9beb,
-    invoke_9c0a, invoke_9dbf, invoke_9dd7, invoke_9e3c, invoke_9ec3, invoke_Lambda_ref_26ce, invoke_Lambda_ref_af54,
+    invoke_94a6, invoke_95b7, invoke_961c, invoke_968e, invoke_96de, invoke_9747, invoke_9749, invoke_97b1,
+    invoke_9805, invoke_9881, invoke_9a20, invoke_9a38, invoke_9a71, invoke_9a95, invoke_9beb, invoke_9c0a,
+    invoke_9dbf, invoke_9dd7, invoke_9e3c, invoke_9ec3, invoke_Lambda_ref_26ce, invoke_Lambda_ref_af54,
     invoke_Lambda_ref_d316, invoke_Lambda_ref_da3c, invoke_Lambda_ref_f24c, invoke_Lambda_ref_f26f,
     invoke_Lambda_ref_faae, invoke_a06e, invoke_a102, invoke_a16c, invoke_a1f1, invoke_a2b8, invoke_a2be, invoke_a503,
     invoke_a51c, invoke_a58b, invoke_a5e4, invoke_a603, invoke_a78e, invoke_a8ba, invoke_a93d, invoke_a969,
-    invoke_a9b5, invoke_a9e6, invoke_ab25, invoke_ab86, invoke_abf7, invoke_ad87, invoke_ada0, invoke_aee0,
-    invoke_aef7, invoke_af7c, invoke_af9d, invoke_afb4, invoke_b182, invoke_b1bb, invoke_b1d8, invoke_b264,
-    invoke_b44e, invoke_b49a, invoke_b502, invoke_b5ce, invoke_b72f, invoke_b758, invoke_b80b, invoke_b8f3,
-    invoke_b924, invoke_b957, invoke_b999, invoke_ba04, invoke_ba2f, invoke_bab7, invoke_baf3, invoke_bb37,
-    invoke_bbe1, invoke_bc04, invoke_bca1, invoke_bd0f, invoke_bd3e, invoke_bdfc, invoke_be2c, invoke_beaa,
-    invoke_bff8, invoke_bffa, invoke_c07a, invoke_c09a, invoke_c0b4, invoke_c0f7, invoke_c107, invoke_c115,
-    invoke_c135, invoke_c31d, invoke_c423, invoke_c425, invoke_c55a, invoke_c6a1, invoke_c73c, invoke_c809,
-    invoke_c8b1, invoke_c8cd, invoke_c930, invoke_cab7, invoke_cae7, invoke_cb30, invoke_cbe7, invoke_cced,
-    invoke_cd22, invoke_cd51, invoke_cdf9, invoke_ce09, invoke_ce6c, invoke_ce75, invoke_d052, invoke_d129,
-    invoke_d1ba, invoke_d2ae, invoke_d2ee, invoke_d2f9, invoke_d400, invoke_d7b3, invoke_d827, invoke_d85f,
-    invoke_d8d2, invoke_d98f, invoke_da50, invoke_da61, invoke_da67, invoke_dbc0, invoke_dbd5, invoke_dd93,
-    invoke_dded, invoke_df44, invoke_df9e, invoke_e1a3, invoke_e283, invoke_e2c0, invoke_e322, invoke_e359,
-    invoke_e40d, invoke_e4f3, invoke_e531, invoke_e569, invoke_e573, invoke_e5dc, invoke_e6f4, invoke_e759,
-    invoke_e7fb, invoke_e8ae, invoke_ea3e, invoke_eac5, invoke_eae1, invoke_eb23, invoke_eb47, invoke_eb50,
-    invoke_ed46, invoke_ed51, invoke_ee19, invoke_eec0, invoke_eee4, invoke_ef48, invoke_efa2, invoke_f2b6,
-    invoke_f3b0, invoke_f3b0_HashKey_Hash_CheckFloat64IsSmi_ptr_1_0_ref, invoke_f3fb, invoke_f552, invoke_f604,
-    invoke_f683, invoke_f6de, invoke_f7d4, invoke_f842, invoke_f90d, invoke_f93a, invoke_f98a, invoke_fb44,
-    invoke_fc54, invoke_fccc, invoke_fd8c, invoke_fd8f, invoke_fe37, invoke_fe5c, invoke_fe97,
+    invoke_a9b5, invoke_a9e6, invoke_ab25, invoke_ab86, invoke_abf7, invoke_ad87, invoke_aee0, invoke_aef7,
+    invoke_af7c, invoke_af9d, invoke_afb4, invoke_b182, invoke_b1bb, invoke_b1d8, invoke_b264, invoke_b44e,
+    invoke_b49a, invoke_b502, invoke_b5ce, invoke_b72f, invoke_b80b, invoke_b8f3, invoke_b924, invoke_b957,
+    invoke_b999, invoke_ba04, invoke_ba2f, invoke_bab7, invoke_baf3, invoke_bb37, invoke_bbe1, invoke_bc04,
+    invoke_bca1, invoke_bd0f, invoke_bd3e, invoke_bdfc, invoke_be2c, invoke_beaa, invoke_bff8, invoke_bffa,
+    invoke_c07a, invoke_c0b4, invoke_c0f7, invoke_c107, invoke_c115, invoke_c135, invoke_c31d, invoke_c423,
+    invoke_c425, invoke_c6a1, invoke_c73c, invoke_c8b1, invoke_c8cd, invoke_c930, invoke_cab7, invoke_cae7,
+    invoke_cb30, invoke_cbe7, invoke_cced, invoke_cd22, invoke_cd51, invoke_cdf9, invoke_ce09, invoke_ce6c,
+    invoke_ce75, invoke_d052, invoke_d129, invoke_d1ba, invoke_d2ae, invoke_d2ee, invoke_d2f9, invoke_d400,
+    invoke_d7b3, invoke_d827, invoke_d85f, invoke_d8d2, invoke_d98f, invoke_da50, invoke_da61, invoke_da67,
+    invoke_dbc0, invoke_dbd5, invoke_dd93, invoke_dded, invoke_df44, invoke_df9e, invoke_e1a3, invoke_e283,
+    invoke_e2c0, invoke_e322, invoke_e359, invoke_e40d, invoke_e4f3, invoke_e531, invoke_e569, invoke_e573,
+    invoke_e5dc, invoke_e6f4, invoke_e759, invoke_e7fb, invoke_e8ae, invoke_ea3e, invoke_eac5, invoke_eb23,
+    invoke_eb50, invoke_ed46, invoke_ed51, invoke_ee19, invoke_eee4, invoke_ef48, invoke_f2b6, invoke_f3b0,
+    invoke_f3b0_HashKey_Hash_CheckFloat64IsSmi_ptr_1_0_ref, invoke_f3fb, invoke_f552, invoke_f604, invoke_f683,
+    invoke_f6de, invoke_f7d4, invoke_f842, invoke_f90d, invoke_f93a, invoke_f98a, invoke_fc54, invoke_fccc,
+    invoke_fd8c, invoke_fe37, invoke_fe5c, invoke_fe97,
 };
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    HashKey_8aa7, HashKey_96a3, HashKey_Hash_023b, HashKey_Hash_0358, HashKey_Hash_05a1, HashKey_Hash_085d,
-    HashKey_Hash_08b6, HashKey_Hash_09ae, HashKey_Hash_0ba6, HashKey_Hash_0e9a, HashKey_Hash_0ef8, HashKey_Hash_0f0e,
-    HashKey_Hash_0f34, HashKey_Hash_1082, HashKey_Hash_10c6, HashKey_Hash_11e3, HashKey_Hash_1367, HashKey_Hash_1443,
-    HashKey_Hash_15de, HashKey_Hash_1650, HashKey_Hash_1817, HashKey_Hash_1a35, HashKey_Hash_1abf, HashKey_Hash_1bc7,
-    HashKey_Hash_1d54, HashKey_Hash_1f32, HashKey_Hash_1f99, HashKey_Hash_225d, HashKey_Hash_2283, HashKey_Hash_240e,
-    HashKey_Hash_2910, HashKey_Hash_2a64, HashKey_Hash_2a7e, HashKey_Hash_2c09, HashKey_Hash_2cb1, HashKey_Hash_2db9,
-    HashKey_Hash_30c5, HashKey_Hash_30d6, HashKey_Hash_30d9, HashKey_Hash_30fa, HashKey_Hash_31ea, HashKey_Hash_3269,
-    HashKey_Hash_3710, HashKey_Hash_3c15, HashKey_Hash_3d57, HashKey_Hash_3e90, HashKey_Hash_413b, HashKey_Hash_43ad,
-    HashKey_Hash_455f, HashKey_Hash_457d, HashKey_Hash_4743, HashKey_Hash_4871, HashKey_Hash_496f, HashKey_Hash_4a8f,
-    HashKey_Hash_4afa, HashKey_Hash_4d49, HashKey_Hash_4d9e, HashKey_Hash_54dd, HashKey_Hash_5519, HashKey_Hash_5624,
-    HashKey_Hash_5678, HashKey_Hash_5746, HashKey_Hash_5763, HashKey_Hash_5784, HashKey_Hash_58f8, HashKey_Hash_5958,
-    HashKey_Hash_5b5a, HashKey_Hash_5cd2, HashKey_Hash_5db1, HashKey_Hash_6315, HashKey_Hash_6345, HashKey_Hash_659b,
-    HashKey_Hash_65c4, HashKey_Hash_680a, HashKey_Hash_6a1f, HashKey_Hash_6a3e, HashKey_Hash_6a83, HashKey_Hash_6b5d,
-    HashKey_Hash_6dd0, HashKey_Hash_6f2c, HashKey_Hash_6f70, HashKey_Hash_702c, HashKey_Hash_7145, HashKey_Hash_73c4,
-    HashKey_Hash_743b, HashKey_Hash_74d4, HashKey_Hash_75d3, HashKey_Hash_75e8, HashKey_Hash_75ee, HashKey_Hash_760f,
-    HashKey_Hash_77aa, HashKey_Hash_77ee, HashKey_Hash_789b, HashKey_Hash_79b9, HashKey_Hash_7a0e, HashKey_Hash_7e5d,
-    HashKey_Hash_8271, HashKey_Hash_8377, HashKey_Hash_8440, HashKey_Hash_84d8, HashKey_Hash_876d, HashKey_Hash_88ad,
-    HashKey_Hash_89f8, HashKey_Hash_8a1e, HashKey_Hash_8a9a, HashKey_Hash_8bee, HashKey_Hash_8ea2, HashKey_Hash_8f0e,
-    HashKey_Hash_8f1e, HashKey_Hash_8f59, HashKey_Hash_901d, HashKey_Hash_9160, HashKey_Hash_9445, HashKey_Hash_986c,
-    HashKey_Hash_9909, HashKey_Hash_9963, HashKey_Hash_9987, HashKey_Hash_9ab0, HashKey_Hash_9b15, HashKey_Hash_9f32,
-    HashKey_Hash_Abort_ptr_1_0, HashKey_Hash_AllocationBlock_ptr_1_0, HashKey_Hash_ArgumentsElements_ptr_1_0,
-    HashKey_Hash_ArgumentsLength_ptr_1_0, HashKey_Hash_AssertInt32_ptr_1_0, HashKey_Hash_AssertPeeled_ptr_1_0,
-    HashKey_Hash_AssertRangeFloat64_ptr_1_0, HashKey_Hash_AssertRangeInt32_ptr_1_0, HashKey_Hash_AssumeMap_ptr_1_0,
-    HashKey_Hash_AssumeType_ptr_1_0, HashKey_Hash_BasicBlock_ptr_1_0, HashKey_Hash_BigIntCompare_ptr_1_0,
-    HashKey_Hash_BigIntNegate_ptr_1_0, HashKey_Hash_BlockIndex_BlockIndex_1_0, HashKey_Hash_Block_ptr_1_0,
-    HashKey_Hash_BranchIfJSReceiver_ptr_1_0, HashKey_Hash_BranchIfSmi_ptr_1_0, HashKey_Hash_CallBuiltin_ptr_1_0,
-    HashKey_Hash_CallForwardVarargs_ptr_1_0, HashKey_Hash_CallKnownBuiltin_ptr_1_0,
-    HashKey_Hash_CallKnownJSFunction_ptr_1_0, HashKey_Hash_CallRuntime_ptr_1_0, HashKey_Hash_CallSelf_ptr_1_0,
-    HashKey_Hash_CallWithArrayLike_ptr_1_0, HashKey_Hash_CallWithSpread_ptr_1_0, HashKey_Hash_Call_ptr_1_0,
-    HashKey_Hash_CheckDynamicValue_ptr_1_0, HashKey_Hash_CheckFloat64IsSmi_ptr_1_0,
-    HashKey_Hash_CheckHeapObject_ptr_1_0, HashKey_Hash_CheckHomomorphicMap_ptr_1_0,
-    HashKey_Hash_CheckInstanceType_ptr_1_0, HashKey_Hash_CheckInt32Condition_ptr_1_0,
-    HashKey_Hash_CheckInt32IsSmi_ptr_1_0, HashKey_Hash_CheckIntPtrIsSmi_ptr_1_0, HashKey_Hash_CheckMaglevType_ptr_1_0,
-    HashKey_Hash_CheckMaps_ptr_1_0, HashKey_Hash_CheckNotHole_ptr_1_0, HashKey_Hash_CheckNotUndefined_ptr_1_0,
-    HashKey_Hash_CheckNumber_ptr_1_0, HashKey_Hash_CheckSmi_ptr_1_0, HashKey_Hash_CheckString_ptr_1_0,
-    HashKey_Hash_CheckSymbol_ptr_1_0, HashKey_Hash_CheckUint32IsSmi_ptr_1_0, HashKey_Hash_CheckValue_ptr_1_0,
-    HashKey_Hash_CheckedSmiDecrement_ptr_1_0, HashKey_Hash_CheckedSmiIncrement_ptr_1_0,
-    HashKey_Hash_CheckedSmiTagInt32_ptr_1_0, HashKey_Hash_CheckedSmiTagIntPtr_ptr_1_0,
-    HashKey_Hash_CheckedSmiTagUint32_ptr_1_0, HashKey_Hash_CheckedSmiUntag_ptr_1_0,
-    HashKey_Hash_CheckpointedJump_ptr_1_0, HashKey_Hash_ConsStringMap_ptr_1_0, HashKey_Hash_ConstantGapMove_ptr_1_0,
-    HashKey_Hash_ConstructWithSpread_ptr_1_0, HashKey_Hash_Construct_ptr_1_0, HashKey_Hash_ConvertReceiver_ptr_1_0,
-    HashKey_Hash_CreateArrayLiteral_ptr_1_0, HashKey_Hash_CreateClosure_ptr_1_0,
-    HashKey_Hash_CreateObjectLiteral_ptr_1_0, HashKey_Hash_CreateRegExpLiteral_ptr_1_0, HashKey_Hash_DeadValue_ptr_1_0,
-    HashKey_Hash_Dead_ptr_1_0, HashKey_Hash_DebugBreak_ptr_1_0, HashKey_Hash_DeleteProperty_ptr_1_0,
-    HashKey_Hash_DeoptFrame_ptr_1_0, HashKey_Hash_Deopt_ptr_1_0, HashKey_Hash_FastCreateClosure_ptr_1_0,
-    HashKey_Hash_Float64Abs_ptr_1_0, HashKey_Hash_Float64Add_ptr_1_0, HashKey_Hash_Float64Compare_ptr_1_0,
-    HashKey_Hash_Float64Constant_ptr_1_0, HashKey_Hash_Float64Divide_ptr_1_0, HashKey_Hash_Float64Exponentiate_ptr_1_0,
-    HashKey_Hash_Float64Ieee754Unary_ptr_1_0, HashKey_Hash_Float64Max_ptr_1_0, HashKey_Hash_Float64Min_ptr_1_0,
-    HashKey_Hash_Float64Modulus_ptr_1_0, HashKey_Hash_Float64Multiply_ptr_1_0, HashKey_Hash_Float64Negate_ptr_1_0,
-    HashKey_Hash_Float64Round_ptr_1_0, HashKey_Hash_Float64SameValue_ptr_1_0, HashKey_Hash_Float64Sqrt_ptr_1_0,
-    HashKey_Hash_Float64Subtract_ptr_1_0, HashKey_Hash_Float64ToBoolean_ptr_1_0, HashKey_Hash_Float64ToString_ptr_1_0,
-    HashKey_Hash_Float64ToTagged_ptr_1_0, HashKey_Hash_ForInNext_ptr_1_0, HashKey_Hash_ForInPrepare_ptr_1_0,
-    HashKey_Hash_FulfillPromise_ptr_1_0, HashKey_Hash_GapMove_ptr_1_0, HashKey_Hash_GeneratorStore_ptr_1_0,
-    HashKey_Hash_GenericAdd_ptr_1_0, HashKey_Hash_GenericBitwiseAnd_ptr_1_0, HashKey_Hash_GenericBitwiseNot_ptr_1_0,
-    HashKey_Hash_GenericBitwiseOr_ptr_1_0, HashKey_Hash_GenericBitwiseXor_ptr_1_0,
-    HashKey_Hash_GenericDecrement_ptr_1_0, HashKey_Hash_GenericDivide_ptr_1_0, HashKey_Hash_GenericEqual_ptr_1_0,
-    HashKey_Hash_GenericExponentiate_ptr_1_0, HashKey_Hash_GenericGreaterThan_ptr_1_0,
-    HashKey_Hash_GenericIncrement_ptr_1_0, HashKey_Hash_GenericLessThan_ptr_1_0, HashKey_Hash_GenericModulus_ptr_1_0,
-    HashKey_Hash_GenericMultiply_ptr_1_0, HashKey_Hash_GenericNegate_ptr_1_0, HashKey_Hash_GenericShiftLeft_ptr_1_0,
-    HashKey_Hash_GenericShiftRight_ptr_1_0, HashKey_Hash_GenericStrictEqual_ptr_1_0,
-    HashKey_Hash_GenericSubtract_ptr_1_0, HashKey_Hash_GetIterator_ptr_1_0, HashKey_Hash_GetKeyedGeneric_ptr_1_0,
-    HashKey_Hash_GetTemplateObject_ptr_1_0, HashKey_Hash_HasInPrototypeChain_ptr_1_0,
-    HashKey_Hash_HeapConstant_ptr_1_0, HashKey_Hash_Identity_ptr_1_0, HashKey_Hash_InitialValue_ptr_1_0,
-    HashKey_Hash_InlinedAllocation_ptr_1_0, HashKey_Hash_Int32Add_ptr_1_0, HashKey_Hash_Int32BitwiseAnd_ptr_1_0,
-    HashKey_Hash_Int32BitwiseNot_ptr_1_0, HashKey_Hash_Int32BitwiseOr_ptr_1_0, HashKey_Hash_Int32BitwiseXor_ptr_1_0,
-    HashKey_Hash_Int32Compare_ptr_1_0, HashKey_Hash_Int32Constant_ptr_1_0, HashKey_Hash_Int32Decrement_ptr_1_0,
-    HashKey_Hash_Int32Divide_ptr_1_0, HashKey_Hash_Int32Increment_ptr_1_0, HashKey_Hash_Int32Multiply_ptr_1_0,
-    HashKey_Hash_Int32ShiftLeft_ptr_1_0, HashKey_Hash_Int32ShiftRight_ptr_1_0, HashKey_Hash_Int32Subtract_ptr_1_0,
-    HashKey_Hash_Int32ToBoolean_ptr_1_0, HashKey_Hash_Int32ToNumber_ptr_1_0, HashKey_Hash_Int32ToString_ptr_1_0,
-    HashKey_Hash_Int32ToUint8Clamped_ptr_1_0, HashKey_Hash_IntPtrConstant_ptr_1_0,
-    HashKey_Hash_IntPtrToBoolean_ptr_1_0, HashKey_Hash_IntPtrToNumber_ptr_1_0, HashKey_Hash_Isolate_ptr_1_0,
-    HashKey_Hash_JumpLoop_ptr_1_0, HashKey_Hash_Jump_ptr_1_0, HashKey_Hash_LoadContextSlot_ptr_1_0,
-    HashKey_Hash_LoadDictionaryField_ptr_1_0, HashKey_Hash_LoadEnumCacheLength_ptr_1_0,
-    HashKey_Hash_LoadFloat64_ptr_1_0, HashKey_Hash_LoadGlobal_ptr_1_0, HashKey_Hash_LoadInt32_ptr_1_0,
-    HashKey_Hash_LoadNamedGeneric_ptr_1_0, HashKey_Hash_LogicalNot_ptr_1_0, HashKey_Hash_MapPrototypeGet_ptr_1_0,
-    HashKey_Hash_MigrateMapIfNeeded_ptr_1_0, HashKey_Hash_NewConsString_ptr_1_0, HashKey_Hash_NormalPage_ptr_1_0,
-    HashKey_Hash_NumberToString_ptr_1_0, HashKey_Hash_ObjectField_ObjectField_1_0, HashKey_Hash_ObjectIsArray_ptr_1_0,
-    HashKey_Hash_OpIndex_OpIndex_1_0, HashKey_Hash_ProcessWasmArgument_ptr_1_0, HashKey_Hash_RegisterInput_ptr_1_0,
-    HashKey_Hash_RestLength_ptr_1_0, HashKey_Hash_Retain_ptr_1_0, HashKey_Hash_Return_ptr_1_0,
-    HashKey_Hash_ReturnedValue_ptr_1_0, HashKey_Hash_RootConstant_ptr_1_0, HashKey_Hash_SetKeyedGeneric_ptr_1_0,
-    HashKey_Hash_SetNamedGeneric_ptr_1_0, HashKey_Hash_SetPendingMessage_ptr_1_0, HashKey_Hash_SetPrototypeHas_ptr_1_0,
-    HashKey_Hash_SmiConstant_ptr_1_0, HashKey_Hash_SmiToString_ptr_1_0, HashKey_Hash_StoreFloat64_ptr_1_0,
-    HashKey_Hash_StoreGlobal_ptr_1_0, HashKey_Hash_StoreInt32_ptr_1_0, HashKey_Hash_StoreMap_ptr_1_0,
-    HashKey_Hash_StoreSmiContextCell_ptr_1_0, HashKey_Hash_StringAt_ptr_1_0, HashKey_Hash_StringConcat_ptr_1_0,
-    HashKey_Hash_StringEqual_ptr_1_0, HashKey_Hash_StringIndexOf_ptr_1_0, HashKey_Hash_StringLength_ptr_1_0,
-    HashKey_Hash_StringSlice_ptr_1_0, HashKey_Hash_StringSubstring_ptr_1_0, HashKey_Hash_Switch_ptr_1_0,
-    HashKey_Hash_TaggedEqual_ptr_1_0, HashKey_Hash_TaggedIndexConstant_ptr_1_0, HashKey_Hash_TaggedNotEqual_ptr_1_0,
-    HashKey_Hash_TestInstanceOf_ptr_1_0, HashKey_Hash_TestTypeOf_ptr_1_0, HashKey_Hash_TestUndetectable_ptr_1_0,
-    HashKey_Hash_ThrowIfNotCallable_ptr_1_0, HashKey_Hash_Throw_ptr_1_0, HashKey_Hash_ToBooleanLogicalNot_ptr_1_0,
-    HashKey_Hash_ToBoolean_ptr_1_0, HashKey_Hash_ToName_ptr_1_0, HashKey_Hash_ToNumberOrNumeric_ptr_1_0,
-    HashKey_Hash_ToObject_ptr_1_0, HashKey_Hash_ToString_ptr_1_0, HashKey_Hash_Trap_ptr_1_0,
-    HashKey_Hash_TrustedConstant_ptr_1_0, HashKey_Hash_Uint32Constant_ptr_1_0, HashKey_Hash_Uint32ToNumber_ptr_1_0,
-    HashKey_Hash_UnsafeInt32ToUint32_ptr_1_0, HashKey_Hash_UnsafeSmiTagFloat64_ptr_1_0,
-    HashKey_Hash_UnsafeSmiTagInt32_ptr_1_0, HashKey_Hash_UnsafeSmiTagIntPtr_ptr_1_0,
-    HashKey_Hash_UnsafeSmiTagUint32_ptr_1_0, HashKey_Hash_UnsafeSmiUntag_ptr_1_0,
-    HashKey_Hash_UnwrapStringWrapper_ptr_1_0, HashKey_Hash_UpdateJSArrayLength_ptr_1_0,
-    HashKey_Hash_V_None__V_None__1_0, HashKey_Hash_V_String__V_String__1_0, HashKey_Hash_ValueNode_ptr_1_0,
-    HashKey_Hash_WeakMapPrototypeGet_ptr_1_0, HashKey_Hash_a21e, HashKey_Hash_a3fd, HashKey_Hash_a507,
-    HashKey_Hash_a900, HashKey_Hash_a94a, HashKey_Hash_a9dc, HashKey_Hash_ab4e, HashKey_Hash_ae49, HashKey_Hash_b218,
-    HashKey_Hash_b365, HashKey_Hash_b3e4, HashKey_Hash_b739, HashKey_Hash_bfcc, HashKey_Hash_c041, HashKey_Hash_c3d4,
-    HashKey_Hash_c614, HashKey_Hash_c6c4, HashKey_Hash_c6f9, HashKey_Hash_c7bb, HashKey_Hash_c8af, HashKey_Hash_cbeb,
-    HashKey_Hash_cd65, HashKey_Hash_cde9, HashKey_Hash_cf4b, HashKey_Hash_const_AllocateOp_ptr_1_0,
-    HashKey_Hash_const_AstRawString_ptr_1_0, HashKey_Hash_const_BasicBlock_ptr_1_0,
-    HashKey_Hash_const_Instruction_ptr_1_0, HashKey_Hash_const_NodeBase_ptr_1_0, HashKey_Hash_const_PackNode_ptr_1_0,
-    HashKey_Hash_d36a, HashKey_Hash_d3cf, HashKey_Hash_d3ea, HashKey_Hash_d6f9, HashKey_Hash_d7d3, HashKey_Hash_db35,
-    HashKey_Hash_dd00, HashKey_Hash_dd82, HashKey_Hash_df4c, HashKey_Hash_e132, HashKey_Hash_e137, HashKey_Hash_e1b1,
-    HashKey_Hash_e2a5, HashKey_Hash_e4ff, HashKey_Hash_e533, HashKey_Hash_e8bf, HashKey_Hash_e9e4, HashKey_Hash_ea4a,
-    HashKey_Hash_eade, HashKey_Hash_eafa, HashKey_Hash_ecd3, HashKey_Hash_ed95, HashKey_Hash_ef4b, HashKey_Hash_ef65,
-    HashKey_Hash_f08b, HashKey_Hash_f44b, HashKey_Hash_f4e9, HashKey_Hash_f6d3, HashKey_Hash_f7a3, HashKey_Hash_f7d6,
-    HashKey_Hash_fa41, HashKey_Hash_fb54, HashKey_Hash_ff0f, HashKey_Hash_ff29, HashKey_Hash_i32_i32_1_0,
-    HashKey_Hash_u32_u32_1_0, HashKey_Hash_usize_usize_1_0, HashKey_Hasher_93d2,
-    HashKey_Hasher_Tagged_ExternalString_0_8, HashKey_Hasher_Tagged_HeapObject_0_8, HashKey_Hasher_Tagged_JSObject_0_8,
-    HashKey_Hasher_Tagged_String__0_8, HashKey_Hasher_c28c, HashKey_StringHash_string_view_1_0, HashKey_d413,
-    HashKey_d41a, HashKey_e0ec, container_internal_HashKey_Hash_HeapObjectHeader_ptr_1_0_a17f6,
-    container_internal_HashKey_Hash_HeapObjectHeader_ptr_1_0_d32be,
-    container_internal_HashKey_Hash_LoadTaggedField_ptr_1_0_1c3a4,
-    container_internal_HashKey_Hash_LoadTaggedField_ptr_1_0_a034f, container_internal_HashKey_Hash_Phi_ptr_1_0_63fad,
-    container_internal_HashKey_Hash_Phi_ptr_1_0_700d5, container_internal_HashKey_Hash_VirtualObject_ptr_1_0_18328,
-    container_internal_HashKey_Hash_VirtualObject_ptr_1_0_9145d,
+use crate::lib::third_party::abseil_cpp::absl::functional::internal::function_ref::{
+    VoidPtr, functional_internal_InvokeObject_VoidPtr_73_02925, functional_internal_InvokeObject_VoidPtr_73_1cb57,
+    functional_internal_InvokeObject_VoidPtr_73_2330f, functional_internal_InvokeObject_VoidPtr_73_273c3,
+    functional_internal_InvokeObject_VoidPtr_73_2bf7f, functional_internal_InvokeObject_VoidPtr_73_4cb01,
+    functional_internal_InvokeObject_VoidPtr_73_553fb, functional_internal_InvokeObject_VoidPtr_73_56625,
+    functional_internal_InvokeObject_VoidPtr_73_5f75f, functional_internal_InvokeObject_VoidPtr_73_69831,
+    functional_internal_InvokeObject_VoidPtr_73_6d3ad, functional_internal_InvokeObject_VoidPtr_73_6da79,
+    functional_internal_InvokeObject_VoidPtr_73_74867, functional_internal_InvokeObject_VoidPtr_73_8260d,
+    functional_internal_InvokeObject_VoidPtr_73_883f7, functional_internal_InvokeObject_VoidPtr_73_8917d,
+    functional_internal_InvokeObject_VoidPtr_73_8d57d, functional_internal_InvokeObject_VoidPtr_73_9af4f,
+    functional_internal_InvokeObject_VoidPtr_73_9bc07, functional_internal_InvokeObject_VoidPtr_73_a0291,
+    functional_internal_InvokeObject_VoidPtr_73_c033b, functional_internal_InvokeObject_VoidPtr_73_d63ad,
+    functional_internal_InvokeObject_VoidPtr_73_daa5d, functional_internal_InvokeObject_VoidPtr_73_dfa5f,
+    functional_internal_InvokeObject_VoidPtr_73_f5153, functional_internal_InvokeObject_VoidPtr_73_fc717,
+    functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_416cb,
+    functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_e6221,
+    functional_internal_InvokeObject_VoidPtr_usize_73_06c21, functional_internal_InvokeObject_VoidPtr_usize_73_13d23,
+    functional_internal_InvokeObject_VoidPtr_usize_73_58561, functional_internal_InvokeObject_VoidPtr_usize_73_67971,
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b,
+};
+use crate::src::api::api::Isolate_RetryCustomAllocate_Lambda;
+use crate::src::ast::ast_value_factory::AstRawString;
+use crate::src::base::functional::function_ref::FunctionRef;
+use crate::src::codegen::x64::register_x64::Register;
+use crate::src::compiler::backend::instruction::Instruction;
+use crate::src::compiler::heap_refs::JSFunctionRef;
+use crate::src::compiler::turboshaft::graph::Block;
+use crate::src::compiler::turboshaft::index::None_;
+use crate::src::compiler::turboshaft::operations::AllocateOp;
+use crate::src::compiler::turboshaft::wasm_revec_reducer::PackNode;
+use crate::src::compiler::turboshaft::wasm_wrappers::{
+    WasmWrapperTSGraphBuilder_f352_BuildWasmStackEntryWrapper_Lambda_675,
+    WasmWrapperTSGraphBuilder_f352_BuildWasmStackEntryWrapper_Lambda_695,
 };
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::HashtableFreeFunctionsAccess_EraseIf_Lambda_5511_Lambda;
+use crate::src::execution::isolate::Isolate;
+use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::object_allocator::{
     ObjectAllocator_OutOfLineAllocateImpl_Lambda_184, ObjectAllocator_OutOfLineAllocateImpl_Lambda_221,
 };
-use crate::src::heap::factory_base::{
-    FactoryBase_Factory_NewJSDispatchHandle_Lambda, FactoryBase_LocalFactory_NewJSDispatchHandle_Lambda,
-};
+use crate::src::heap::factory::Factory;
 use crate::src::heap::heap::{Heap_AllocateExternalBackingStore_Lambda, Heap_CollectGarbageWithRetry_Lambda};
 use crate::src::heap::heap_allocator::HeapAllocator_AllocateRawSlowPath_Lambda;
+use crate::src::heap::local_factory::LocalFactory;
+use crate::src::heap::normal_page::NormalPage;
+use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_graph_builder::{
-    MaglevGraphBuilder_BuildCallKnownJSFunction_Lambda_11115, MaglevGraphBuilder_BuildCallKnownJSFunction_Lambda_11137,
+    MaglevGraphBuilder, MaglevGraphBuilder_BuildCallKnownJSFunction_Lambda_11115,
+    MaglevGraphBuilder_BuildCallKnownJSFunction_Lambda_11137,
     MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11233,
     MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11238,
     MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11242,
     MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5284,
     MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5333,
     MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5337,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14129,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14134,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14135,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14129,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14134,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14135,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14129,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14134,
-    MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14135, MaglevGraphBuilder_Lambda_1172,
-    MaglevGraphBuilder_Lambda_1182, MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4926,
+    MaglevGraphBuilder_BuildGetKeyedProperty_Lambda, MaglevGraphBuilder_Lambda_1172, MaglevGraphBuilder_Lambda_1182,
+    MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4926,
     MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4938,
     MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4942,
     MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5167,
     MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5189,
     MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5194,
-    MaglevGraphBuilder_TryBuildNamedAccess_FunctionRef_fn_ref_Lambda,
-    MaglevGraphBuilder_TryBuildNewConsString_Lambda_1950, MaglevGraphBuilder_TryBuildNewConsString_Lambda_1955,
-    MaglevGraphBuilder_TryBuildNewConsString_Lambda_1956,
+    MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda, MaglevGraphBuilder_TryBuildNewConsString_Lambda_1950,
+    MaglevGraphBuilder_TryBuildNewConsString_Lambda_1955, MaglevGraphBuilder_TryBuildNewConsString_Lambda_1956,
     MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1958,
     MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7844, MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7855,
     MaglevGraphBuilder_TryReduceArrayMap_Lambda_7908, MaglevGraphBuilder_TryReduceArrayMap_Lambda_7922,
@@ -356,116 +215,166 @@ use crate::src::maglev::maglev_graph_builder::{
     MaglevGraphBuilder_TryReduceReflectHas_Lambda_10631, MaglevGraphBuilder_TryReduceReflectHas_Lambda_10635,
     MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3169, MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3172,
     MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3176, MaglevGraphBuilder_VisitDefineKeyedOwnProperty_Lambda,
-    MaglevGraphBuilder_VisitSetKeyedProperty_Lambda, MaglevGraphBuilder_VisitSetPrivateField_Lambda,
+    MaglevGraphBuilder_VisitDefineNamedOwnPropertyHelper_Lambda,
+    MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda, MaglevGraphBuilder_VisitGetPrivateField_Lambda,
+    MaglevGraphBuilder_VisitSetKeyedProperty_Lambda, MaglevGraphBuilder_VisitSetNamedProperty_Lambda,
+    MaglevGraphBuilder_VisitSetPrivateField_Lambda, Subgraph_MaglevGraphBuilder,
     maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_45e06,
     maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_b30ee,
     maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_f07b9,
-    maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_38d0e,
-    maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_4c8a9,
-    maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_5c7ff,
-    maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_90181,
-    maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_a9797,
-    maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_e4008,
     maglev_MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1964_23bda,
     maglev_MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1964_59f3d,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_2150c,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_71620,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_dc62f,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_b56ff,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_edba5,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_ef63e,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_02dd2,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_4c40d,
-    maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_deb26,
     maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_2d407,
     maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_d8846,
     maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_edef0,
 };
-use crate::src::maglev::maglev_graph_optimizer::MaglevGraphOptimizer_VisitCall_Lambda_1724;
-use crate::src::maglev::maglev_ir::{Node, ValueNode};
+use crate::src::maglev::maglev_graph_optimizer::{
+    MaglevGraphOptimizer, MaglevGraphOptimizer_VisitCall_Lambda_1724, Subgraph_MaglevGraphOptimizer,
+};
+use crate::src::maglev::maglev_ir::{
+    DeoptFrame, InlinedAllocation, LoadTaggedField, Node, NodeBase, Phi, ValueNode, VirtualObject,
+};
 use crate::src::maglev::maglev_loop_peeler::MaglevLoopPeeler_RemovePeeledBodyValuesFromBackedgeKNAs_Lambda;
 use crate::src::maglev::maglev_reducer::{
-    BranchResult, MaglevReducer_MaglevGraphBuilder_BranchBuilder,
-    MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_4546,
-    MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_4547,
-    MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_call_Lambda_4553,
-    MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_call_Lambda_4556,
-    MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_4527,
-    MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_4528,
-    MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_call_Lambda_4534,
-    MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_call_Lambda_4535,
-    MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope, MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope,
-    MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
-    MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
-    MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
-    MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharAt_Lambda_6767,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharAt_Lambda_6768,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharCodeAt_Lambda_6824,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharCodeAt_Lambda_6825,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCodePointAt_Lambda_6873,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCodePointAt_Lambda_6874,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeSlice_Lambda_6907,
-    MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeSlice_Lambda_6908,
-    MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_4546,
-    MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_4547,
-    MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_call_Lambda_4553,
-    MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_call_Lambda_4556,
-    MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_4527,
-    MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_4528,
-    MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_call_Lambda_4534,
-    MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_call_Lambda_4535,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharAt_Lambda_6767,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharAt_Lambda_6768,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharCodeAt_Lambda_6824,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharCodeAt_Lambda_6825,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCodePointAt_Lambda_6873,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCodePointAt_Lambda_6874,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeSlice_Lambda_6907,
-    MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeSlice_Lambda_6908, ReduceResult,
-    maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Max_Lambda_4503_a86eb,
-    maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Max_Lambda_4503_c7d23,
-    maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Min_Lambda_4517_6f18c,
-    maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Min_Lambda_4517_fdbb7,
-    maglev_MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_d82c9,
-    maglev_MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f9bc4,
-    maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_09181,
-    maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_43b22,
-    maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_77e96,
-    maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_fe757,
-    maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Max_Lambda_4503_8c606,
-    maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Max_Lambda_4503_c1b86,
-    maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Min_Lambda_4517_0fb8c,
-    maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Min_Lambda_4517_d3eaa,
-    maglev_MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_6bf0d,
-    maglev_MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f2321,
-    maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_36fe0,
-    maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_813d3,
-    maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_914a4,
-    maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_c3ac6,
+    BranchResult, MaglevReducer_BuildFloat64Sign_Lambda_4547, MaglevReducer_BuildInt32Sign_Lambda_4528,
+    MaglevReducer_EagerDeoptFrameScope, MaglevReducer_LazyDeoptFrameScope,
+    MaglevReducer_MaglevGraphBuilder_BranchBuilder, MaglevReducer_TryReduceArrayIncludes_Lambda,
+    MaglevReducer_TryReduceArrayIndexOf_Lambda, MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
+    MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
+    MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767,
+    MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824,
+    MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873,
+    MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908, ReduceResult,
+    maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113,
 };
 use crate::src::objects::backing_store::{
     BackingStore_TryAllocateAndPartiallyCommitMemory_Lambda_366,
     BackingStore_TryAllocateAndPartiallyCommitMemory_Lambda_386,
 };
+use crate::src::objects::cpp_heap_external_object::CppHeapExternalObject;
+use crate::src::objects::js_objects::JSObject;
+use crate::src::objects::managed::CppGCManagedBase;
+use crate::src::objects::string::{ExternalString, String_};
 use crate::src::regexp::x64::regexp_macro_assembler_x64::{
     RegExpMacroAssemblerX64_SkipUntilBitInTable_Lambda_756, RegExpMacroAssemblerX64_SkipUntilOneOfMasked3_Lambda,
 };
-use crate::src::wasm::stacks::{
-    GetBufferSizeAndAlignmentFor_CanonicalValueType_Lambda, GetBufferSizeAndAlignmentFor_ValueType_Lambda,
-    StackMemory_IterateWasmFXRoots_Lambda,
-};
+use crate::src::wasm::stacks::{GetBufferSizeAndAlignmentFor_Lambda, StackMemory_IterateWasmFXRoots_Lambda};
 use crate::src::wasm::turboshaft_graph_interface::{
     TurboshaftGraphBuildingInterface_ContBind_Lambda, TurboshaftGraphBuildingInterface_ResumeHandler_Lambda,
     TurboshaftGraphBuildingInterface_Resume_Lambda, TurboshaftGraphBuildingInterface_Suspend_Lambda_4531,
     TurboshaftGraphBuildingInterface_Suspend_Lambda_4544, TurboshaftGraphBuildingInterface_Switch_Lambda,
     TurboshaftGraphBuildingInterface_UnpackResumeReturns_Lambda,
 };
+use crate::src::wasm::value_type::{CanonicalValueType, ValueType};
 use crate::src::wasm::wasm_code_manager::WasmCodeManager_NewNativeModule_Lambda;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    HashKey_8aa7, HashKey_96a3, HashKey_Hash_023b, HashKey_Hash_0358, HashKey_Hash_05a1, HashKey_Hash_085d,
+    HashKey_Hash_08b6, HashKey_Hash_09ae, HashKey_Hash_0ba6, HashKey_Hash_0e9a, HashKey_Hash_0ef8, HashKey_Hash_0f0e,
+    HashKey_Hash_0f34, HashKey_Hash_1082, HashKey_Hash_10c6, HashKey_Hash_11e3, HashKey_Hash_1367, HashKey_Hash_1443,
+    HashKey_Hash_15de, HashKey_Hash_1650, HashKey_Hash_1817, HashKey_Hash_1a35, HashKey_Hash_1abf, HashKey_Hash_1bc7,
+    HashKey_Hash_1d54, HashKey_Hash_1f32, HashKey_Hash_1f99, HashKey_Hash_225d, HashKey_Hash_2283, HashKey_Hash_240e,
+    HashKey_Hash_2910, HashKey_Hash_2a64, HashKey_Hash_2a7e, HashKey_Hash_2c09, HashKey_Hash_2cb1, HashKey_Hash_2db9,
+    HashKey_Hash_30c5, HashKey_Hash_30d6, HashKey_Hash_30d9, HashKey_Hash_30fa, HashKey_Hash_31ea, HashKey_Hash_3269,
+    HashKey_Hash_3710, HashKey_Hash_3c15, HashKey_Hash_3d57, HashKey_Hash_3e90, HashKey_Hash_413b, HashKey_Hash_43ad,
+    HashKey_Hash_455f, HashKey_Hash_457d, HashKey_Hash_4743, HashKey_Hash_4871, HashKey_Hash_496f, HashKey_Hash_4a8f,
+    HashKey_Hash_4afa, HashKey_Hash_4d49, HashKey_Hash_4d9e, HashKey_Hash_54dd, HashKey_Hash_5519, HashKey_Hash_5624,
+    HashKey_Hash_5678, HashKey_Hash_5746, HashKey_Hash_5763, HashKey_Hash_5784, HashKey_Hash_58f8, HashKey_Hash_5958,
+    HashKey_Hash_5b5a, HashKey_Hash_5cd2, HashKey_Hash_5db1, HashKey_Hash_6315, HashKey_Hash_6345, HashKey_Hash_659b,
+    HashKey_Hash_65c4, HashKey_Hash_680a, HashKey_Hash_6a1f, HashKey_Hash_6a3e, HashKey_Hash_6a83, HashKey_Hash_6b5d,
+    HashKey_Hash_6dd0, HashKey_Hash_6f2c, HashKey_Hash_6f70, HashKey_Hash_702c, HashKey_Hash_7145, HashKey_Hash_73c4,
+    HashKey_Hash_743b, HashKey_Hash_74d4, HashKey_Hash_75d3, HashKey_Hash_75e8, HashKey_Hash_75ee, HashKey_Hash_760f,
+    HashKey_Hash_77aa, HashKey_Hash_77ee, HashKey_Hash_789b, HashKey_Hash_79b9, HashKey_Hash_7a0e, HashKey_Hash_7e5d,
+    HashKey_Hash_8271, HashKey_Hash_8377, HashKey_Hash_8440, HashKey_Hash_84d8, HashKey_Hash_876d, HashKey_Hash_88ad,
+    HashKey_Hash_89f8, HashKey_Hash_8a1e, HashKey_Hash_8a9a, HashKey_Hash_8bee, HashKey_Hash_8ea2, HashKey_Hash_8f0e,
+    HashKey_Hash_8f59, HashKey_Hash_901d, HashKey_Hash_9160, HashKey_Hash_9445, HashKey_Hash_986c, HashKey_Hash_9909,
+    HashKey_Hash_9963, HashKey_Hash_9987, HashKey_Hash_9ab0, HashKey_Hash_9b15, HashKey_Hash_9f32,
+    HashKey_Hash_Abort_ptr_1_0, HashKey_Hash_AllocationBlock_ptr_1_0, HashKey_Hash_ArgumentsElements_ptr_1_0,
+    HashKey_Hash_ArgumentsLength_ptr_1_0, HashKey_Hash_AssertInt32_ptr_1_0, HashKey_Hash_AssertPeeled_ptr_1_0,
+    HashKey_Hash_AssertRangeFloat64_ptr_1_0, HashKey_Hash_AssertRangeInt32_ptr_1_0, HashKey_Hash_AssumeMap_ptr_1_0,
+    HashKey_Hash_AssumeType_ptr_1_0, HashKey_Hash_BigIntCompare_ptr_1_0, HashKey_Hash_BigIntNegate_ptr_1_0,
+    HashKey_Hash_BlockIndex_BlockIndex_1_0, HashKey_Hash_BranchIfJSReceiver_ptr_1_0, HashKey_Hash_BranchIfSmi_ptr_1_0,
+    HashKey_Hash_CallBuiltin_ptr_1_0, HashKey_Hash_CallForwardVarargs_ptr_1_0, HashKey_Hash_CallKnownBuiltin_ptr_1_0,
+    HashKey_Hash_CallKnownJSFunction_ptr_1_0, HashKey_Hash_CallRuntime_ptr_1_0, HashKey_Hash_CallSelf_ptr_1_0,
+    HashKey_Hash_CallWithArrayLike_ptr_1_0, HashKey_Hash_CallWithSpread_ptr_1_0, HashKey_Hash_Call_ptr_1_0,
+    HashKey_Hash_CheckDynamicValue_ptr_1_0, HashKey_Hash_CheckFloat64IsSmi_ptr_1_0,
+    HashKey_Hash_CheckHeapObject_ptr_1_0, HashKey_Hash_CheckHomomorphicMap_ptr_1_0,
+    HashKey_Hash_CheckInstanceType_ptr_1_0, HashKey_Hash_CheckInt32Condition_ptr_1_0,
+    HashKey_Hash_CheckInt32IsSmi_ptr_1_0, HashKey_Hash_CheckIntPtrIsSmi_ptr_1_0, HashKey_Hash_CheckMaglevType_ptr_1_0,
+    HashKey_Hash_CheckMaps_ptr_1_0, HashKey_Hash_CheckNotHole_ptr_1_0, HashKey_Hash_CheckNotUndefined_ptr_1_0,
+    HashKey_Hash_CheckNumber_ptr_1_0, HashKey_Hash_CheckSmi_ptr_1_0, HashKey_Hash_CheckString_ptr_1_0,
+    HashKey_Hash_CheckSymbol_ptr_1_0, HashKey_Hash_CheckUint32IsSmi_ptr_1_0, HashKey_Hash_CheckValue_ptr_1_0,
+    HashKey_Hash_CheckedSmiDecrement_ptr_1_0, HashKey_Hash_CheckedSmiIncrement_ptr_1_0,
+    HashKey_Hash_CheckedSmiTagInt32_ptr_1_0, HashKey_Hash_CheckedSmiTagIntPtr_ptr_1_0,
+    HashKey_Hash_CheckedSmiTagUint32_ptr_1_0, HashKey_Hash_CheckedSmiUntag_ptr_1_0,
+    HashKey_Hash_CheckpointedJump_ptr_1_0, HashKey_Hash_ConsStringMap_ptr_1_0, HashKey_Hash_ConstantGapMove_ptr_1_0,
+    HashKey_Hash_ConstructWithSpread_ptr_1_0, HashKey_Hash_Construct_ptr_1_0, HashKey_Hash_ConvertReceiver_ptr_1_0,
+    HashKey_Hash_CreateArrayLiteral_ptr_1_0, HashKey_Hash_CreateClosure_ptr_1_0,
+    HashKey_Hash_CreateObjectLiteral_ptr_1_0, HashKey_Hash_CreateRegExpLiteral_ptr_1_0, HashKey_Hash_DeadValue_ptr_1_0,
+    HashKey_Hash_Dead_ptr_1_0, HashKey_Hash_DebugBreak_ptr_1_0, HashKey_Hash_DeleteProperty_ptr_1_0,
+    HashKey_Hash_Deopt_ptr_1_0, HashKey_Hash_FastCreateClosure_ptr_1_0, HashKey_Hash_Float64Abs_ptr_1_0,
+    HashKey_Hash_Float64Add_ptr_1_0, HashKey_Hash_Float64Compare_ptr_1_0, HashKey_Hash_Float64Constant_ptr_1_0,
+    HashKey_Hash_Float64Divide_ptr_1_0, HashKey_Hash_Float64Exponentiate_ptr_1_0,
+    HashKey_Hash_Float64Ieee754Unary_ptr_1_0, HashKey_Hash_Float64Max_ptr_1_0, HashKey_Hash_Float64Min_ptr_1_0,
+    HashKey_Hash_Float64Modulus_ptr_1_0, HashKey_Hash_Float64Multiply_ptr_1_0, HashKey_Hash_Float64Negate_ptr_1_0,
+    HashKey_Hash_Float64Round_ptr_1_0, HashKey_Hash_Float64SameValue_ptr_1_0, HashKey_Hash_Float64Sqrt_ptr_1_0,
+    HashKey_Hash_Float64Subtract_ptr_1_0, HashKey_Hash_Float64ToBoolean_ptr_1_0, HashKey_Hash_Float64ToString_ptr_1_0,
+    HashKey_Hash_Float64ToTagged_ptr_1_0, HashKey_Hash_ForInNext_ptr_1_0, HashKey_Hash_ForInPrepare_ptr_1_0,
+    HashKey_Hash_FulfillPromise_ptr_1_0, HashKey_Hash_GapMove_ptr_1_0, HashKey_Hash_GeneratorStore_ptr_1_0,
+    HashKey_Hash_GenericAdd_ptr_1_0, HashKey_Hash_GenericBitwiseAnd_ptr_1_0, HashKey_Hash_GenericBitwiseNot_ptr_1_0,
+    HashKey_Hash_GenericBitwiseOr_ptr_1_0, HashKey_Hash_GenericBitwiseXor_ptr_1_0,
+    HashKey_Hash_GenericDecrement_ptr_1_0, HashKey_Hash_GenericDivide_ptr_1_0, HashKey_Hash_GenericEqual_ptr_1_0,
+    HashKey_Hash_GenericExponentiate_ptr_1_0, HashKey_Hash_GenericGreaterThan_ptr_1_0,
+    HashKey_Hash_GenericIncrement_ptr_1_0, HashKey_Hash_GenericLessThan_ptr_1_0, HashKey_Hash_GenericModulus_ptr_1_0,
+    HashKey_Hash_GenericMultiply_ptr_1_0, HashKey_Hash_GenericNegate_ptr_1_0, HashKey_Hash_GenericShiftLeft_ptr_1_0,
+    HashKey_Hash_GenericShiftRight_ptr_1_0, HashKey_Hash_GenericStrictEqual_ptr_1_0,
+    HashKey_Hash_GenericSubtract_ptr_1_0, HashKey_Hash_GetIterator_ptr_1_0, HashKey_Hash_GetKeyedGeneric_ptr_1_0,
+    HashKey_Hash_GetTemplateObject_ptr_1_0, HashKey_Hash_HasInPrototypeChain_ptr_1_0,
+    HashKey_Hash_HeapConstant_ptr_1_0, HashKey_Hash_Identity_ptr_1_0, HashKey_Hash_InitialValue_ptr_1_0,
+    HashKey_Hash_Int32Add_ptr_1_0, HashKey_Hash_Int32BitwiseAnd_ptr_1_0, HashKey_Hash_Int32BitwiseNot_ptr_1_0,
+    HashKey_Hash_Int32BitwiseOr_ptr_1_0, HashKey_Hash_Int32BitwiseXor_ptr_1_0, HashKey_Hash_Int32Compare_ptr_1_0,
+    HashKey_Hash_Int32Constant_ptr_1_0, HashKey_Hash_Int32Decrement_ptr_1_0, HashKey_Hash_Int32Divide_ptr_1_0,
+    HashKey_Hash_Int32Increment_ptr_1_0, HashKey_Hash_Int32Multiply_ptr_1_0, HashKey_Hash_Int32ShiftLeft_ptr_1_0,
+    HashKey_Hash_Int32ShiftRight_ptr_1_0, HashKey_Hash_Int32Subtract_ptr_1_0, HashKey_Hash_Int32ToBoolean_ptr_1_0,
+    HashKey_Hash_Int32ToNumber_ptr_1_0, HashKey_Hash_Int32ToString_ptr_1_0, HashKey_Hash_Int32ToUint8Clamped_ptr_1_0,
+    HashKey_Hash_IntPtrConstant_ptr_1_0, HashKey_Hash_IntPtrToBoolean_ptr_1_0, HashKey_Hash_IntPtrToNumber_ptr_1_0,
+    HashKey_Hash_JumpLoop_ptr_1_0, HashKey_Hash_Jump_ptr_1_0, HashKey_Hash_LoadContextSlot_ptr_1_0,
+    HashKey_Hash_LoadDictionaryField_ptr_1_0, HashKey_Hash_LoadEnumCacheLength_ptr_1_0,
+    HashKey_Hash_LoadFloat64_ptr_1_0, HashKey_Hash_LoadGlobal_ptr_1_0, HashKey_Hash_LoadInt32_ptr_1_0,
+    HashKey_Hash_LoadNamedGeneric_ptr_1_0, HashKey_Hash_LogicalNot_ptr_1_0, HashKey_Hash_MapPrototypeGet_ptr_1_0,
+    HashKey_Hash_MigrateMapIfNeeded_ptr_1_0, HashKey_Hash_NewConsString_ptr_1_0, HashKey_Hash_NumberToString_ptr_1_0,
+    HashKey_Hash_ObjectField_ObjectField_1_0, HashKey_Hash_ObjectIsArray_ptr_1_0, HashKey_Hash_OpIndex_OpIndex_1_0,
+    HashKey_Hash_ProcessWasmArgument_ptr_1_0, HashKey_Hash_RegisterInput_ptr_1_0, HashKey_Hash_RestLength_ptr_1_0,
+    HashKey_Hash_Retain_ptr_1_0, HashKey_Hash_Return_ptr_1_0, HashKey_Hash_ReturnedValue_ptr_1_0,
+    HashKey_Hash_RootConstant_ptr_1_0, HashKey_Hash_SetKeyedGeneric_ptr_1_0, HashKey_Hash_SetNamedGeneric_ptr_1_0,
+    HashKey_Hash_SetPendingMessage_ptr_1_0, HashKey_Hash_SetPrototypeHas_ptr_1_0, HashKey_Hash_SmiConstant_ptr_1_0,
+    HashKey_Hash_SmiToString_ptr_1_0, HashKey_Hash_StoreFloat64_ptr_1_0, HashKey_Hash_StoreGlobal_ptr_1_0,
+    HashKey_Hash_StoreInt32_ptr_1_0, HashKey_Hash_StoreMap_ptr_1_0, HashKey_Hash_StoreSmiContextCell_ptr_1_0,
+    HashKey_Hash_StringAt_ptr_1_0, HashKey_Hash_StringConcat_ptr_1_0, HashKey_Hash_StringEqual_ptr_1_0,
+    HashKey_Hash_StringIndexOf_ptr_1_0, HashKey_Hash_StringLength_ptr_1_0, HashKey_Hash_StringSlice_ptr_1_0,
+    HashKey_Hash_StringSubstring_ptr_1_0, HashKey_Hash_Switch_ptr_1_0, HashKey_Hash_TaggedEqual_ptr_1_0,
+    HashKey_Hash_TaggedIndexConstant_ptr_1_0, HashKey_Hash_TaggedNotEqual_ptr_1_0, HashKey_Hash_TestInstanceOf_ptr_1_0,
+    HashKey_Hash_TestTypeOf_ptr_1_0, HashKey_Hash_TestUndetectable_ptr_1_0, HashKey_Hash_ThrowIfNotCallable_ptr_1_0,
+    HashKey_Hash_Throw_ptr_1_0, HashKey_Hash_ToBooleanLogicalNot_ptr_1_0, HashKey_Hash_ToBoolean_ptr_1_0,
+    HashKey_Hash_ToName_ptr_1_0, HashKey_Hash_ToNumberOrNumeric_ptr_1_0, HashKey_Hash_ToObject_ptr_1_0,
+    HashKey_Hash_ToString_ptr_1_0, HashKey_Hash_Trap_ptr_1_0, HashKey_Hash_TrustedConstant_ptr_1_0,
+    HashKey_Hash_Uint32Constant_ptr_1_0, HashKey_Hash_Uint32ToNumber_ptr_1_0, HashKey_Hash_UnsafeInt32ToUint32_ptr_1_0,
+    HashKey_Hash_UnsafeSmiTagFloat64_ptr_1_0, HashKey_Hash_UnsafeSmiTagInt32_ptr_1_0,
+    HashKey_Hash_UnsafeSmiTagIntPtr_ptr_1_0, HashKey_Hash_UnsafeSmiTagUint32_ptr_1_0,
+    HashKey_Hash_UnsafeSmiUntag_ptr_1_0, HashKey_Hash_UnwrapStringWrapper_ptr_1_0,
+    HashKey_Hash_UpdateJSArrayLength_ptr_1_0, HashKey_Hash_WeakMapPrototypeGet_ptr_1_0, HashKey_Hash_a21e,
+    HashKey_Hash_a3fd, HashKey_Hash_a507, HashKey_Hash_a900, HashKey_Hash_a94a, HashKey_Hash_a9dc, HashKey_Hash_ab4e,
+    HashKey_Hash_ae49, HashKey_Hash_b218, HashKey_Hash_b365, HashKey_Hash_b3e4, HashKey_Hash_b739, HashKey_Hash_bfcc,
+    HashKey_Hash_c041, HashKey_Hash_c3d4, HashKey_Hash_c614, HashKey_Hash_c6c4, HashKey_Hash_c6f9, HashKey_Hash_c7bb,
+    HashKey_Hash_c8af, HashKey_Hash_cbeb, HashKey_Hash_cd65, HashKey_Hash_cde9, HashKey_Hash_cf4b, HashKey_Hash_d36a,
+    HashKey_Hash_d3cf, HashKey_Hash_d3ea, HashKey_Hash_d6f9, HashKey_Hash_d7d3, HashKey_Hash_db35, HashKey_Hash_dd00,
+    HashKey_Hash_dd82, HashKey_Hash_df4c, HashKey_Hash_e132, HashKey_Hash_e137, HashKey_Hash_e1b1, HashKey_Hash_e2a5,
+    HashKey_Hash_e4ff, HashKey_Hash_e533, HashKey_Hash_e8bf, HashKey_Hash_e9e4, HashKey_Hash_ea4a, HashKey_Hash_eade,
+    HashKey_Hash_eafa, HashKey_Hash_ecd3, HashKey_Hash_ed95, HashKey_Hash_ef4b, HashKey_Hash_ef65, HashKey_Hash_f08b,
+    HashKey_Hash_f44b, HashKey_Hash_f4e9, HashKey_Hash_f6d3, HashKey_Hash_f7a3, HashKey_Hash_f7d6, HashKey_Hash_fa41,
+    HashKey_Hash_fb54, HashKey_Hash_ff0f, HashKey_Hash_ff29, HashKey_Hash_i32_i32_1_0, HashKey_Hash_u32_u32_1_0,
+    HashKey_Hash_usize_usize_1_0, HashKey_Hasher_Tagged_HeapObject_0_8, HashKey_StringHash_string_view_1_0,
+    HashKey_d413, HashKey_d41a, HashKey_e0ec, container_internal_HashKey_Hash_LoadTaggedField_ptr_1_0_1c3a4,
+};
 use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::ctrl_t;
 
 pub unsafe fn InvokeObject_Lambda_ref_void_753f_plain(p0: usize, p1: *const ctrl_t, p2: *mut rt::c_void) {
@@ -481,100 +390,80 @@ pub unsafe fn InvokeObject_Lambda_ref_void_753f(ptr: VoidPtr, args: *const ctrl_
     invoke_Lambda_ref_d316(ptr.obj as *mut HashtableFreeFunctionsAccess_EraseIf_Lambda_5511_Lambda, args, args_3);
 }
 
-pub unsafe fn InvokeObject_b41f_plain(p0: usize, p1: usize) -> usize { InvokeObject_b41f(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_b41f(ptr: VoidPtr, args: usize) -> usize {
-    invoke_6171(ptr.obj as *mut HashKey_Hash_8f1e, args)
+pub unsafe fn InvokeObject_b41f_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_06c21::<HeapObjectHeader>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_d252_plain(p0: usize, p1: usize) -> usize { InvokeObject_d252(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_d252(ptr: VoidPtr, args: usize) -> usize {
-    invoke_9614(ptr.obj as *mut container_internal_HashKey_Hash_HeapObjectHeader_ptr_1_0_a17f6, args)
+pub unsafe fn InvokeObject_d252_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b::<*const HeapObjectHeader, HeapObjectHeader>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
-pub unsafe fn InvokeObject_e36a_plain(p0: usize, p1: usize) -> usize { InvokeObject_e36a(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_e36a(ptr: VoidPtr, args: usize) -> usize {
-    invoke_8ce2(ptr.obj as *mut HashKey_Hash_const_AstRawString_ptr_1_0, args)
+pub unsafe fn InvokeObject_e36a_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_06c21::<AstRawString>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_edb8_plain(p0: usize, p1: usize) -> usize { InvokeObject_edb8(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_edb8(ptr: VoidPtr, args: usize) -> usize {
-    invoke_2caf(ptr.obj as *mut HashKey_Hash_const_Instruction_ptr_1_0, args)
+pub unsafe fn InvokeObject_edb8_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_06c21::<Instruction>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_dd04_plain(p0: usize, p1: usize) -> usize { InvokeObject_dd04(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_dd04(ptr: VoidPtr, args: usize) -> usize {
-    invoke_fd8f(ptr.obj as *mut HashKey_Hash_const_AllocateOp_ptr_1_0, args)
+pub unsafe fn InvokeObject_dd04_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_06c21::<AllocateOp>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_ff84_plain(p0: usize, p1: usize) -> usize { InvokeObject_ff84(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_ff84(ptr: VoidPtr, args: usize) -> usize {
-    invoke_1d8d(ptr.obj as *mut HashKey_Hash_const_PackNode_ptr_1_0, args)
+pub unsafe fn InvokeObject_ff84_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_06c21::<PackNode>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_4bfd_plain(p0: usize, p1: usize) -> usize { InvokeObject_4bfd(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_4bfd(ptr: VoidPtr, args: usize) -> usize {
-    invoke_6e56(ptr.obj as *mut HashKey_Hash_const_BasicBlock_ptr_1_0, args)
+pub unsafe fn InvokeObject_4bfd_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_06c21::<BasicBlock>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_c335_plain(p0: usize, p1: usize) -> usize { InvokeObject_c335(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_c335(ptr: VoidPtr, args: usize) -> usize {
-    invoke_5d8a(ptr.obj as *mut HashKey_Hash_const_NodeBase_ptr_1_0, args)
+pub unsafe fn InvokeObject_c335_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_06c21::<NodeBase>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_1b77_plain(p0: usize, p1: usize) -> usize { InvokeObject_1b77(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_1b77(ptr: VoidPtr, args: usize) -> usize {
-    invoke_5393(ptr.obj as *mut container_internal_HashKey_Hash_HeapObjectHeader_ptr_1_0_d32be, args)
+pub unsafe fn InvokeObject_1b77_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b::<*mut HeapObjectHeader, HeapObjectHeader>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
-pub unsafe fn InvokeObject_7409_plain(p0: usize, p1: usize) -> usize { InvokeObject_7409(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_7409(ptr: VoidPtr, args: usize) -> usize {
-    invoke_50f9(ptr.obj as *mut HashKey_Hash_Isolate_ptr_1_0, args)
+pub unsafe fn InvokeObject_7409_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b::<*mut Isolate, Isolate>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_03b5_plain(p0: usize, p1: usize) -> usize { InvokeObject_03b5(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_03b5(ptr: VoidPtr, args: usize) -> usize {
-    invoke_fb44(ptr.obj as *mut HashKey_Hash_NormalPage_ptr_1_0, args)
+pub unsafe fn InvokeObject_03b5_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b::<*mut NormalPage, NormalPage>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_60d8_plain(p0: usize, p1: usize) -> usize { InvokeObject_60d8(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_60d8(ptr: VoidPtr, args: usize) -> usize {
-    invoke_c809(ptr.obj as *mut HashKey_Hash_Block_ptr_1_0, args)
+pub unsafe fn InvokeObject_60d8_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b::<*mut Block, Block>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_0902_plain(p0: usize, p1: usize) -> usize { InvokeObject_0902(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_0902(ptr: VoidPtr, args: usize) -> usize {
-    invoke_c55a(ptr.obj as *mut HashKey_Hash_BasicBlock_ptr_1_0, args)
+pub unsafe fn InvokeObject_0902_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b::<*mut BasicBlock, BasicBlock>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_47a2_plain(p0: usize, p1: usize) -> usize { InvokeObject_47a2(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_47a2(ptr: VoidPtr, args: usize) -> usize {
-    invoke_eae1(ptr.obj as *mut HashKey_Hash_DeoptFrame_ptr_1_0, args)
+pub unsafe fn InvokeObject_47a2_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b::<*mut DeoptFrame, DeoptFrame>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_23bc_plain(p0: usize, p1: usize) -> usize { InvokeObject_23bc(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_23bc(ptr: VoidPtr, args: usize) -> usize {
-    invoke_3a0b(ptr.obj as *mut HashKey_Hash_InlinedAllocation_ptr_1_0, args)
+pub unsafe fn InvokeObject_23bc_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b::<*mut InlinedAllocation, InlinedAllocation>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
-pub unsafe fn InvokeObject_d851_plain(p0: usize, p1: usize) -> usize { InvokeObject_d851(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_d851(ptr: VoidPtr, args: usize) -> usize {
-    invoke_ada0(ptr.obj as *mut container_internal_HashKey_Hash_LoadTaggedField_ptr_1_0_a034f, args)
+pub unsafe fn InvokeObject_d851_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b::<*mut LoadTaggedField, LoadTaggedField>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn InvokeObject_0228_plain(p0: usize, p1: usize) -> usize { InvokeObject_0228(rt::same_bytes(p0), p1) }
@@ -2847,10 +2736,8 @@ pub unsafe fn InvokeObject_c1e7(ptr: VoidPtr, args: usize) -> usize {
     invoke_0b60(ptr.obj as *mut HashKey_Hash_UpdateJSArrayLength_ptr_1_0, args)
 }
 
-pub unsafe fn InvokeObject_bfd8_plain(p0: usize, p1: usize) -> usize { InvokeObject_bfd8(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_bfd8(ptr: VoidPtr, args: usize) -> usize {
-    invoke_2228(ptr.obj as *mut container_internal_HashKey_Hash_VirtualObject_ptr_1_0_9145d, args)
+pub unsafe fn InvokeObject_bfd8_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_13d23::<NodeBase, VirtualObject>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_ea6a_plain(p0: usize, p1: usize) -> usize { InvokeObject_ea6a(rt::same_bytes(p0), p1) }
@@ -2859,28 +2746,20 @@ pub unsafe fn InvokeObject_ea6a(ptr: VoidPtr, args: usize) -> usize {
     invoke_1a03(ptr.obj as *mut HashKey_Hash_WeakMapPrototypeGet_ptr_1_0, args)
 }
 
-pub unsafe fn InvokeObject_285e_plain(p0: usize, p1: usize) -> usize { InvokeObject_285e(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_285e(ptr: VoidPtr, args: usize) -> usize {
-    invoke_efa2(ptr.obj as *mut container_internal_HashKey_Hash_Phi_ptr_1_0_700d5, args)
+pub unsafe fn InvokeObject_285e_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b::<*mut Phi, Phi>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_a2fa_plain(p0: usize, p1: usize) -> usize { InvokeObject_a2fa(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_a2fa(ptr: VoidPtr, args: usize) -> usize {
-    invoke_8cba(ptr.obj as *mut container_internal_HashKey_Hash_Phi_ptr_1_0_63fad, args)
+pub unsafe fn InvokeObject_a2fa_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_13d23::<ValueNode, Phi>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_cd86_plain(p0: usize, p1: usize) -> usize { InvokeObject_cd86(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_cd86(ptr: VoidPtr, args: usize) -> usize {
-    invoke_3b2b(ptr.obj as *mut HashKey_Hash_ValueNode_ptr_1_0, args)
+pub unsafe fn InvokeObject_cd86_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b::<*mut ValueNode, ValueNode>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_15e0_plain(p0: usize, p1: usize) -> usize { InvokeObject_15e0(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_15e0(ptr: VoidPtr, args: usize) -> usize {
-    invoke_0664(ptr.obj as *mut container_internal_HashKey_Hash_VirtualObject_ptr_1_0_18328, args)
+pub unsafe fn InvokeObject_15e0_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b::<*mut VirtualObject, VirtualObject>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_cff6_plain(p0: usize, p1: usize) -> usize { InvokeObject_cff6(rt::same_bytes(p0), p1) }
@@ -2931,16 +2810,12 @@ pub unsafe fn InvokeObject_6b8d(ptr: VoidPtr, args: usize) -> usize {
     invoke_e759(ptr.obj as *mut HashKey_Hash_OpIndex_OpIndex_1_0, args)
 }
 
-pub unsafe fn InvokeObject_19cc_plain(p0: usize, p1: usize) -> usize { InvokeObject_19cc(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_19cc(ptr: VoidPtr, args: usize) -> usize {
-    invoke_2afc(ptr.obj as *mut HashKey_Hash_V_String__V_String__1_0, args)
+pub unsafe fn InvokeObject_19cc_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_67971::<String_>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_dda4_plain(p0: usize, p1: usize) -> usize { InvokeObject_dda4(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_dda4(ptr: VoidPtr, args: usize) -> usize {
-    invoke_3048(ptr.obj as *mut HashKey_Hash_V_None__V_None__1_0, args)
+pub unsafe fn InvokeObject_dda4_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_67971::<None_>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_04b5_plain(p0: usize, p1: usize) -> usize { InvokeObject_04b5(rt::same_bytes(p0), p1) }
@@ -2957,22 +2832,16 @@ pub unsafe fn InvokeObject_9fff_plain(p0: usize, p1: usize) -> usize { InvokeObj
 
 pub unsafe fn InvokeObject_9fff(ptr: VoidPtr, args: usize) -> usize { invoke_8054(ptr.obj as *mut HashKey_e0ec, args) }
 
-pub unsafe fn InvokeObject_950c_plain(p0: usize, p1: usize) -> usize { InvokeObject_950c(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_950c(ptr: VoidPtr, args: usize) -> usize {
-    invoke_c09a(ptr.obj as *mut HashKey_Hasher_c28c, args)
+pub unsafe fn InvokeObject_950c_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_58561::<CppGCManagedBase>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_2c7a_plain(p0: usize, p1: usize) -> usize { InvokeObject_2c7a(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_2c7a(ptr: VoidPtr, args: usize) -> usize {
-    invoke_eec0(ptr.obj as *mut HashKey_Hasher_93d2, args)
+pub unsafe fn InvokeObject_2c7a_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_58561::<CppHeapExternalObject>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_36a0_plain(p0: usize, p1: usize) -> usize { InvokeObject_36a0(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_36a0(ptr: VoidPtr, args: usize) -> usize {
-    invoke_1033(ptr.obj as *mut HashKey_Hasher_Tagged_ExternalString_0_8, args)
+pub unsafe fn InvokeObject_36a0_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_58561::<ExternalString>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_00cf_plain(p0: usize, p1: usize) -> usize { InvokeObject_00cf(rt::same_bytes(p0), p1) }
@@ -2981,16 +2850,12 @@ pub unsafe fn InvokeObject_00cf(ptr: VoidPtr, args: usize) -> usize {
     invoke_7483(ptr.obj as *mut HashKey_Hasher_Tagged_HeapObject_0_8, args)
 }
 
-pub unsafe fn InvokeObject_bbbb_plain(p0: usize, p1: usize) -> usize { InvokeObject_bbbb(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_bbbb(ptr: VoidPtr, args: usize) -> usize {
-    invoke_b758(ptr.obj as *mut HashKey_Hasher_Tagged_JSObject_0_8, args)
+pub unsafe fn InvokeObject_bbbb_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_58561::<JSObject>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_70d6_plain(p0: usize, p1: usize) -> usize { InvokeObject_70d6(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_70d6(ptr: VoidPtr, args: usize) -> usize {
-    invoke_eb47(ptr.obj as *mut HashKey_Hasher_Tagged_String__0_8, args)
+pub unsafe fn InvokeObject_70d6_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_58561::<String_>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_ec14b(p0: usize) -> bool {
@@ -3059,27 +2924,19 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_bool_VoidPtr_73_2f5c0(
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_9276f(p0: usize) -> bool {
-    functional_internal_InvokeObject_Lambda_ref_bool_VoidPtr_73_a52cf(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_fc717::<LocalFactory>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_f8cd2(p0: usize) -> bool {
-    functional_internal_InvokeObject_Lambda_ref_bool_VoidPtr_73_fd7e9(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_fc717::<Factory>(rt::same_bytes(p0))
 }
 
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_bool_VoidPtr_73_a52cf(ptr: VoidPtr) -> bool {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_d78be(ptr.obj as *const FactoryBase_LocalFactory_NewJSDispatchHandle_Lambda)
+pub unsafe fn functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_c9764(p0: usize) -> bool {
+    functional_internal_InvokeObject_Lambda_ref_bool_VoidPtr_73_f64a2(rt::same_bytes(p0))
 }
 
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_bool_VoidPtr_73_fd7e9(ptr: VoidPtr) -> bool {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_418e9(ptr.obj as *const FactoryBase_Factory_NewJSDispatchHandle_Lambda)
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_36ece(p0: usize) -> bool {
-    functional_internal_InvokeObject_Lambda_ref_bool_VoidPtr_73_3c7f9(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_bool_VoidPtr_73_3c7f9(ptr: VoidPtr) -> bool {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_c8c74(ptr.obj as *const HeapAllocator_AllocateRawSlowPath_Lambda)
+pub unsafe fn functional_internal_InvokeObject_Lambda_ref_bool_VoidPtr_73_f64a2(ptr: VoidPtr) -> bool {
+    __Cr_invoke_Lambda_ref_Lambda_ref_28_522f1(ptr.obj as *const HeapAllocator_AllocateRawSlowPath_Lambda)
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_bool_plain_VoidPtr_73_73d0b(p0: usize) -> bool {
@@ -3333,144 +3190,57 @@ pub unsafe fn InvokeObject_Lambda_ref_d223_plain(
     p0: usize,
     p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
 ) -> BranchResult {
-    InvokeObject_Lambda_ref_d223(rt::same_bytes(p0), p1)
+    functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_416cb::<2>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_262f_plain(
     p0: usize,
     p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
 ) -> BranchResult {
-    InvokeObject_Lambda_ref_262f(rt::same_bytes(p0), p1)
+    functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_416cb::<1>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_b05c_plain(
     p0: usize,
     p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
 ) -> BranchResult {
-    InvokeObject_Lambda_ref_b05c(rt::same_bytes(p0), p1)
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_d223(
-    ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
-) -> BranchResult {
-    __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_70db8(
-        ptr.obj as *const MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14129,
-        args,
-    )
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_b05c(
-    ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
-) -> BranchResult {
-    __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_adc7e(
-        ptr.obj as *const MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14129,
-        args,
-    )
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_262f(
-    ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
-) -> BranchResult {
-    __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_1fa9b(
-        ptr.obj as *const MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14129,
-        args,
-    )
+    functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_416cb::<0>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_66738(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_c9a6b(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_6da79::<2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_29415(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_ef130(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_6da79::<0>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_d4f8b(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_03b25(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_03b25(ptr: VoidPtr) -> ReduceResult {
-    ReduceResult::new_Node_ptr(
-        &raw mut (*__Cr_invoke_Lambda_ref_Lambda_ref_28_b7f4f(
-            ptr.obj as *const MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14134,
-        ))
-        .base
-        .base
-        .base
-        .base
-        .base,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_ef130(ptr: VoidPtr) -> ReduceResult {
-    ReduceResult::new_Node_ptr(
-        &raw mut (*__Cr_invoke_Lambda_ref_Lambda_ref_28_ba6b7(
-            ptr.obj as *const MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14134,
-        ))
-        .base
-        .base
-        .base
-        .base
-        .base,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_c9a6b(ptr: VoidPtr) -> ReduceResult {
-    ReduceResult::new_Node_ptr(
-        &raw mut (*__Cr_invoke_Lambda_ref_Lambda_ref_28_b6328(
-            ptr.obj as *const MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14134,
-        ))
-        .base
-        .base
-        .base
-        .base
-        .base,
-    )
+    functional_internal_InvokeObject_VoidPtr_73_6da79::<1>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_f01be(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_d11cc(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_2330f::<2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_37df4(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_6565f(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_2330f::<1>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ebf51(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_3b15d(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_6565f(ptr: VoidPtr) -> ReduceResult {
-    ReduceResult::new_Node_ptr(__Cr_invoke_Lambda_ref_Lambda_ref_28_bdd74(
-        ptr.obj as *const MaglevGraphBuilder_BuildVirtualArgumentsObject_1_Lambda_14135,
-    ) as *mut Node)
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_d11cc(ptr: VoidPtr) -> ReduceResult {
-    ReduceResult::new_Node_ptr(__Cr_invoke_Lambda_ref_Lambda_ref_28_5e296(
-        ptr.obj as *const MaglevGraphBuilder_BuildVirtualArgumentsObject_2_Lambda_14135,
-    ) as *mut Node)
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_3b15d(ptr: VoidPtr) -> ReduceResult {
-    ReduceResult::new_Node_ptr(__Cr_invoke_Lambda_ref_Lambda_ref_28_3d1d4(
-        ptr.obj as *const MaglevGraphBuilder_BuildVirtualArgumentsObject_0_Lambda_14135,
-    ) as *mut Node)
+    functional_internal_InvokeObject_VoidPtr_73_2330f::<0>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_bc233(
@@ -3755,84 +3525,56 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_278ce(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_d205b(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_69831::<MaglevGraphBuilder_VisitGetPrivateField_Lambda>(rt::same_bytes(
+        p0,
+    ))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_cec99(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_57abe(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_69831::<FunctionRef<unsafe fn(usize) -> ReduceResult>>(rt::same_bytes(
+        p0,
+    ))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ea39b(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_01d66(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_69831::<MaglevGraphBuilder_VisitSetNamedProperty_Lambda>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ccf54(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_6ad97(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_69831::<MaglevGraphBuilder_BuildGetKeyedProperty_Lambda>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_c0f66(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_a24a0(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_69831::<MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_4102a(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_2e8dd(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_69831::<MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_c1552(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_25e0b(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_d205b(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_55242(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_38d0e,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_6ad97(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_16d5a(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_5c7ff,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_2e8dd(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_ce640(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_90181,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_01d66(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_cb9cc(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_a9797,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_25e0b(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_afaa9(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_e4008,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_a24a0(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_f2ede(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildNamedAccess_Lambda_ref_Lambda_4725_4c8a9,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_57abe(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_dbdba(
-        ptr.obj as *const MaglevGraphBuilder_TryBuildNamedAccess_FunctionRef_fn_ref_Lambda,
+    functional_internal_InvokeObject_VoidPtr_73_69831::<MaglevGraphBuilder_VisitDefineNamedOwnPropertyHelper_Lambda>(
+        rt::same_bytes(p0),
     )
 }
 
@@ -3963,122 +3705,75 @@ pub unsafe fn InvokeObject_Lambda_ref_6680_plain(
     p0: usize,
     p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
 ) -> BranchResult {
-    InvokeObject_Lambda_ref_6680(rt::same_bytes(p0), p1)
+    functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_e6221::<
+        MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_2c6e_plain(
     p0: usize,
     p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
 ) -> BranchResult {
-    InvokeObject_Lambda_ref_2c6e(rt::same_bytes(p0), p1)
+    functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_e6221::<
+        MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_fac6_plain(
     p0: usize,
     p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
 ) -> BranchResult {
-    InvokeObject_Lambda_ref_fac6(rt::same_bytes(p0), p1)
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_fac6(
-    ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
-) -> BranchResult {
-    __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_8eb70(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_2150c,
-        args,
-    )
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_2c6e(
-    ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
-) -> BranchResult {
-    __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_d6188(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_dc62f,
-        args,
-    )
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_6680(
-    ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
-) -> BranchResult {
-    __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_e0891(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6385_71620,
-        args,
+    functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_e6221::<MaglevGraphBuilder_BuildGetKeyedProperty_Lambda>(
+        rt::same_bytes(p0),
+        p1,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_f737f(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_47741(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_8d57d::<MaglevGraphBuilder_BuildGetKeyedProperty_Lambda>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_1f7a4(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_cf0fb(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_8d57d::<MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_df391(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_55443(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_cf0fb(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_e33f0(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_b56ff,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_55443(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_c9d65(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_ef63e,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_47741(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_d09df(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6389_edba5,
+    functional_internal_InvokeObject_VoidPtr_73_8d57d::<MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda>(
+        rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_d7ca9(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_42ae4(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_daa5d::<MaglevGraphBuilder_BuildGetKeyedProperty_Lambda>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_30cc3(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_95846(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_daa5d::<MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_8150b(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_024fa(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_024fa(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_9c428(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_4c40d,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_95846(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_c4bfe(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_deb26,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_42ae4(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_64651(
-        ptr.obj as *const maglev_MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_ref_Lambda_6390_02dd2,
+    functional_internal_InvokeObject_VoidPtr_73_daa5d::<MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda>(
+        rt::same_bytes(p0),
     )
 }
 
@@ -4113,7 +3808,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_5edf_plain(
-    p0: *mut MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope,
+    p0: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     p1: usize,
     p2: usize,
     p3: *mut ValueNode,
@@ -4127,7 +3822,7 @@ pub unsafe fn InvokeObject_Lambda_ref_5edf_plain(
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_5edf(
-    ret: *mut MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope,
+    ret: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     ptr: VoidPtr,
     args: JSFunctionRef,
     args_3: *mut ValueNode,
@@ -4151,7 +3846,7 @@ pub unsafe fn InvokeObject_Lambda_ref_5edf(
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_e675_plain(
-    p0: *mut MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope,
+    p0: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     p1: usize,
     p2: usize,
     p3: *mut ValueNode,
@@ -4165,7 +3860,7 @@ pub unsafe fn InvokeObject_Lambda_ref_e675_plain(
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_e675(
-    ret: *mut MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope,
+    ret: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     ptr: VoidPtr,
     args: JSFunctionRef,
     args_3: *mut ValueNode,
@@ -4208,7 +3903,7 @@ pub unsafe fn InvokeObject_Lambda_ref_26b8(ptr: VoidPtr, args: *mut ValueNode, a
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_4e66_plain(
-    p0: *mut MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope,
+    p0: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     p1: usize,
     p2: usize,
     p3: *mut ValueNode,
@@ -4222,7 +3917,7 @@ pub unsafe fn InvokeObject_Lambda_ref_4e66_plain(
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_4e66(
-    ret: *mut MaglevReducer_MaglevGraphBuilder_LazyDeoptFrameScope,
+    ret: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     ptr: VoidPtr,
     args: JSFunctionRef,
     args_3: *mut ValueNode,
@@ -4246,7 +3941,7 @@ pub unsafe fn InvokeObject_Lambda_ref_4e66(
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_1d60_plain(
-    p0: *mut MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope,
+    p0: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     p1: usize,
     p2: usize,
     p3: *mut ValueNode,
@@ -4260,7 +3955,7 @@ pub unsafe fn InvokeObject_Lambda_ref_1d60_plain(
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_1d60(
-    ret: *mut MaglevReducer_MaglevGraphBuilder_EagerDeoptFrameScope,
+    ret: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     ptr: VoidPtr,
     args: JSFunctionRef,
     args_3: *mut ValueNode,
@@ -4326,87 +4021,75 @@ pub unsafe fn InvokeObject_Lambda_ref_bool_ValueNode_ptr(ptr: VoidPtr, args: *mu
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ccb93(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_d8fd5(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_8917d::<
+        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
+    >(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_c1139(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_388a8(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_8917d::<
+        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
+    >(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_a814b(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_2d6c4(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_883f7::<
+        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    >(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0d1ea(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_ff6b9(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_d63ad::<
+        MaglevGraphBuilder,
+        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    >(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0251b(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_7c4fd(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_d63ad::<
+        MaglevGraphOptimizer,
+        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
+    >(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_b8a23(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_aacc1(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_883f7::<
+        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    >(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_89ee9(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_1b0bb(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_d63ad::<
+        MaglevGraphBuilder,
+        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    >(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_7595e(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_5b5dc(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_7c4fd(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_4b36c(ptr.obj as *const maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_813d3)
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_1b0bb(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_bd7c6(ptr.obj as *const maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_fe757)
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_d8fd5(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_d6b05(ptr.obj as *const maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_914a4)
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_aacc1(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_b52ad(ptr.obj as *const maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_09181)
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_5b5dc(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_314e3(ptr.obj as *const maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_36fe0)
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_388a8(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_b0957(ptr.obj as *const maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_c3ac6)
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_2d6c4(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_60d14(ptr.obj as *const maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_77e96)
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_ff6b9(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_9567a(ptr.obj as *const maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_43b22)
+    functional_internal_InvokeObject_VoidPtr_73_d63ad::<
+        MaglevGraphOptimizer,
+        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
+    >(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_5a8e8(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_16fc4(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_c033b::<MaglevGraphBuilder>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_73bd4(
@@ -4418,7 +4101,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_93ac5(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_8895a(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_c033b::<MaglevGraphOptimizer>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_16030(
@@ -4430,28 +4113,20 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_1e485(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_3e0db(
         ptr.obj
-            as *const maglev_MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_d82c9,
+            as *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<
+                MaglevGraphBuilder,
+                Subgraph_MaglevGraphBuilder,
+            >,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_3123b(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_bb89d(
         ptr.obj
-            as *const maglev_MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f2321,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_8895a(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_26d49(
-        ptr.obj
-            as *const maglev_MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_6bf0d,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_16fc4(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_40d5c(
-        ptr.obj
-            as *const maglev_MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_f9bc4,
+            as *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<
+                MaglevGraphOptimizer,
+                Subgraph_MaglevGraphOptimizer,
+            >,
     )
 }
 
@@ -4469,13 +4144,21 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_366ab(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_93bfa(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
+        ptr.obj
+            as *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<
+                MaglevGraphOptimizer,
+                Subgraph_MaglevGraphOptimizer,
+            >,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_3b779(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_50605(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
+        ptr.obj
+            as *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<
+                MaglevGraphBuilder,
+                Subgraph_MaglevGraphBuilder,
+            >,
     )
 }
 
@@ -4494,184 +4177,116 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_d20b4(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_94396(
         ptr.obj
-            as *const MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
+            as *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<
+                MaglevGraphOptimizer,
+                Subgraph_MaglevGraphOptimizer,
+            >,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_28350(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_f58b5(
         ptr.obj
-            as *const MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
+            as *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<
+                MaglevGraphBuilder,
+                Subgraph_MaglevGraphBuilder,
+            >,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0866f(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_167e2(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_8260d::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_b32e7(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_85e1c(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_167e2(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_81228(
-        ptr.obj
-            as *const MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_85e1c(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_f0345(
-        ptr.obj
-            as *const MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
+    functional_internal_InvokeObject_VoidPtr_73_8260d::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>(
+        rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_01ed1(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_02dbd(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_2bf7f::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_16c1c(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_88821(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_02dbd(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_7f4b4(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_88821(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_f2588(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
+    functional_internal_InvokeObject_VoidPtr_73_2bf7f::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>(
+        rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_1afbe(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_920f2(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_553fb::<MaglevGraphOptimizer>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_5eb58(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_022d0(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_920f2(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_71b02(
-        ptr.obj as *const maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Max_Lambda_4503_8c606,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_022d0(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_0a346(
-        ptr.obj as *const maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Max_Lambda_4503_c7d23,
-    )
+    functional_internal_InvokeObject_VoidPtr_73_553fb::<MaglevGraphBuilder>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_f53b7(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_ef3e3(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_273c3::<MaglevGraphBuilder>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_dabea(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_655c1(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_655c1(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_bde8e(
-        ptr.obj as *const maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Max_Lambda_4503_c1b86,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_ef3e3(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_bab44(
-        ptr.obj as *const maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Max_Lambda_4503_a86eb,
-    )
+    functional_internal_InvokeObject_VoidPtr_73_273c3::<MaglevGraphOptimizer>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_07998(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_d5916(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_74867::<MaglevGraphOptimizer>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_370c5(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_cca2f(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_d5916(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_79c39(
-        ptr.obj as *const maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Min_Lambda_4517_d3eaa,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_cca2f(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_b6fd9(
-        ptr.obj as *const maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Min_Lambda_4517_6f18c,
-    )
+    functional_internal_InvokeObject_VoidPtr_73_74867::<MaglevGraphBuilder>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ee165(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_c9420(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_4cb01::<MaglevGraphBuilder>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_2ab90(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_dd7b6(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_dd7b6(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_b00a3(
-        ptr.obj as *const maglev_MaglevReducer_MaglevGraphOptimizer_BuildInt32Min_Lambda_4517_0fb8c,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_c9420(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_16350(
-        ptr.obj as *const maglev_MaglevReducer_MaglevGraphBuilder_BuildInt32Min_Lambda_4517_fdbb7,
-    )
+    functional_internal_InvokeObject_VoidPtr_73_4cb01::<MaglevGraphOptimizer>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_27da9(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_ae774(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_6d3ad::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0dccf(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_5e5c3(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_ae774(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_a2423(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_4527,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_5e5c3(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_a947a(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_4527,
+    functional_internal_InvokeObject_VoidPtr_73_6d3ad::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>(
+        rt::same_bytes(p0),
     )
 }
 
@@ -4689,85 +4304,61 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_10d72(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_66cb7(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_4528,
+        ptr.obj as *const MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_045bd(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_9328c(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_4528,
+        ptr.obj as *const MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_bd574(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_c5108(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_f5153::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_a2d50(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_b9ea1(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_b9ea1(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_4cdb8(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_call_Lambda_4534,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_c5108(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_fe788(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_call_Lambda_4534,
+    functional_internal_InvokeObject_VoidPtr_73_f5153::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>(
+        rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ee45d(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_be728(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_5f75f::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_43d98(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_f9ec0(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_f9ec0(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_0a2f3(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_BuildInt32Sign_Lambda_call_Lambda_4535,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_be728(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_470b9(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_BuildInt32Sign_Lambda_call_Lambda_4535,
+    functional_internal_InvokeObject_VoidPtr_73_5f75f::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>(
+        rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_6aa05(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_dd0b7(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_9af4f::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_4ebbd(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_5623f(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_5623f(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_5306d(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_4546,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_dd0b7(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_20ec2(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_4546,
+    functional_internal_InvokeObject_VoidPtr_73_9af4f::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>(
+        rt::same_bytes(p0),
     )
 }
 
@@ -4785,62 +4376,43 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_86695(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_b9f9f(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_4547,
+        ptr.obj as *const MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_4de13(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_94eef(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_4547,
+        ptr.obj
+            as *const MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_2cd3b(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_e0089(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_1cb57::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_bd1c3(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_086dd(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_e0089(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_4bd76(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_call_Lambda_4553,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_086dd(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_2fde0(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_call_Lambda_4553,
+    functional_internal_InvokeObject_VoidPtr_73_1cb57::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>(
+        rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_659c7(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_e4b13(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_02925::<MaglevGraphOptimizer>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_6fb0a(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_5b05a(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_e4b13(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_b98c2(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_BuildFloat64Sign_Lambda_call_Lambda_4556,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_5b05a(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_5ee94(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_BuildFloat64Sign_Lambda_call_Lambda_4556,
-    )
+    functional_internal_InvokeObject_VoidPtr_73_02925::<MaglevGraphBuilder>(rt::same_bytes(p0))
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_813de(
@@ -4857,37 +4429,37 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_eb5b4(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_eae8b(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharAt_Lambda_6767,
+        ptr.obj
+            as *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<
+                MaglevGraphBuilder,
+                Subgraph_MaglevGraphBuilder,
+            >,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_a3e24(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_e3475(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharAt_Lambda_6767,
+        ptr.obj
+            as *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<
+                MaglevGraphOptimizer,
+                Subgraph_MaglevGraphOptimizer,
+            >,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_3b63a(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_3221b(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_dfa5f::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_c72af(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_a57b3(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_a57b3(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_9e29f(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharAt_Lambda_6768,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_3221b(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_bef54(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharAt_Lambda_6768,
+    functional_internal_InvokeObject_VoidPtr_73_dfa5f::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>(
+        rt::same_bytes(p0),
     )
 }
 
@@ -4905,37 +4477,37 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_c1f2f(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_01ea9(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharCodeAt_Lambda_6824,
+        ptr.obj
+            as *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<
+                MaglevGraphBuilder,
+                Subgraph_MaglevGraphBuilder,
+            >,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_bbdda(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_da459(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharCodeAt_Lambda_6824,
+        ptr.obj
+            as *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<
+                MaglevGraphOptimizer,
+                Subgraph_MaglevGraphOptimizer,
+            >,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_e5082(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_6c501(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_a0291::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_51495(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_2f6bb(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_6c501(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_3153e(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCharCodeAt_Lambda_6825,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_2f6bb(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_59b3e(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCharCodeAt_Lambda_6825,
+    functional_internal_InvokeObject_VoidPtr_73_a0291::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>(
+        rt::same_bytes(p0),
     )
 }
 
@@ -4953,62 +4525,54 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_b0e39(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_6d2c2(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCodePointAt_Lambda_6873,
+        ptr.obj
+            as *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<
+                MaglevGraphBuilder,
+                Subgraph_MaglevGraphBuilder,
+            >,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_d234b(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_f5695(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCodePointAt_Lambda_6873,
+        ptr.obj
+            as *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<
+                MaglevGraphOptimizer,
+                Subgraph_MaglevGraphOptimizer,
+            >,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_f9948(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_ba481(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_56625::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_fc24a(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_cc1b9(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_cc1b9(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_e453f(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeCodePointAt_Lambda_6874,
-    )
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_ba481(ptr: VoidPtr) -> ReduceResult {
-    __Cr_invoke_Lambda_ref_Lambda_ref_28_c0127(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeCodePointAt_Lambda_6874,
+    functional_internal_InvokeObject_VoidPtr_73_56625::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>(
+        rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_ca1d2(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_f6e64(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_9bc07::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_12dfe(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_155ce(rt::same_bytes(p0))
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_f6e64(ptr: VoidPtr) -> ReduceResult {
-    ReduceResult::new_Node_ptr(__Cr_invoke_Lambda_ref_Lambda_ref_28_09ee7(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeSlice_Lambda_6907,
-    ) as *mut Node)
-}
-
-pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_155ce(ptr: VoidPtr) -> ReduceResult {
-    ReduceResult::new_Node_ptr(__Cr_invoke_Lambda_ref_Lambda_ref_28_38fd3(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeSlice_Lambda_6907,
-    ) as *mut Node)
+    functional_internal_InvokeObject_VoidPtr_73_9bc07::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_5b429(
@@ -5025,13 +4589,21 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_62b3d(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_c4dac(
-        ptr.obj as *const MaglevReducer_MaglevGraphOptimizer_TryReduceStringPrototypeSlice_Lambda_6908,
+        ptr.obj
+            as *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<
+                MaglevGraphOptimizer,
+                Subgraph_MaglevGraphOptimizer,
+            >,
     )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_a4664(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_b52c9(
-        ptr.obj as *const MaglevReducer_MaglevGraphBuilder_TryReduceStringPrototypeSlice_Lambda_6908,
+        ptr.obj
+            as *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<
+                MaglevGraphBuilder,
+                Subgraph_MaglevGraphBuilder,
+            >,
     )
 }
 
@@ -5121,7 +4693,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_void_usize_i32_VoidPtr
     args_3: i32,
 ) {
     __Cr_invoke_Lambda_ref_usize_i32_Lambda_ref_usize_ref_i32_ref_28_2654a(
-        ptr.obj as *const GetBufferSizeAndAlignmentFor_ValueType_Lambda,
+        ptr.obj as *const GetBufferSizeAndAlignmentFor_Lambda<ValueType>,
         args,
         args_3,
     );
@@ -5133,7 +4705,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_void_usize_i32_VoidPtr
     args_3: i32,
 ) {
     __Cr_invoke_Lambda_ref_usize_i32_Lambda_ref_usize_ref_i32_ref_28_c3ba1(
-        ptr.obj as *const GetBufferSizeAndAlignmentFor_CanonicalValueType_Lambda,
+        ptr.obj as *const GetBufferSizeAndAlignmentFor_Lambda<CanonicalValueType>,
         args,
         args_3,
     );

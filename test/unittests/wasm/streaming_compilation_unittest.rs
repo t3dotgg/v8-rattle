@@ -9,7 +9,7 @@ use crate::include::v8_array_buffer::ArrayBuffer_Allocator;
 use crate::include::v8_callbacks::{CrashKeySize, crash_key_size};
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
 use crate::include::v8_isolate::{Isolate, Isolate_CreateParams, Isolate_DisallowJavascriptExecutionScope, Isolate_Scope};
-use crate::include::v8_local_handle::{HandleScope, MaybeLocal_Context, MaybeLocal_ObjectTemplate, MaybeLocal_Value};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_platform::{
     BlockingType, HighAllocationThroughputObserver, JobHandle, JobHandle_vtable, PageAllocator, Platform,
@@ -22,58 +22,87 @@ use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_wasm::{WasmModuleCompilation, WasmStreaming_ModuleCachingInterface};
-use crate::lib::__atomic::atomic::{__atomic_base_bool_0, atomic_bool};
+use crate::include::v8_template::ObjectTemplate;
+use crate::include::v8_value::Value;
+use crate::include::v8_wasm::{
+    WasmModuleCompilation, WasmModuleObject_CompileOptions, WasmModuleObject_CompileOptions_Builtins,
+    WasmStreaming_ModuleCachingInterface,
+};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4};
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::{
-    shared_ptr_CompilationResultResolver, shared_ptr_NativeModule, shared_ptr_StreamingDecoder, shared_ptr_TaskRunner,
+use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_7a52a, __policy_storage};
+use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator_1e82};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_04e5_504e5, __Cr_unique_ptr_0924_70924, __Cr_unique_ptr_1006_f1006, __Cr_unique_ptr_2dc0_22dc0,
+    __Cr_unique_ptr_2e0e_42e0e, __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_c78c_2c78c,
+    __Cr_unique_ptr_db8c_7db8c, __Cr_unique_ptr_f183_c6f87adb7d41f183, make_unique_T_712, make_unique_usize,
+    unique_ptr_0151, unique_ptr_0176, unique_ptr_0242, unique_ptr_04dc, unique_ptr_05e3, unique_ptr_08ef,
+    unique_ptr_0d99, unique_ptr_0e03, unique_ptr_1215, unique_ptr_1273, unique_ptr_18c3, unique_ptr_1a27,
+    unique_ptr_1b52, unique_ptr_1c8c, unique_ptr_1dcc, unique_ptr_1ec9, unique_ptr_1fd2, unique_ptr_25ce,
+    unique_ptr_29fc, unique_ptr_2c8a, unique_ptr_2cc8, unique_ptr_33ec, unique_ptr_351e, unique_ptr_369e,
+    unique_ptr_38f8, unique_ptr_3c24, unique_ptr_3e05, unique_ptr_3ebc, unique_ptr_3f11, unique_ptr_41f0,
+    unique_ptr_420d, unique_ptr_47f4, unique_ptr_4a4b, unique_ptr_4c9d, unique_ptr_5075, unique_ptr_52c0,
+    unique_ptr_532d, unique_ptr_53fa, unique_ptr_5479, unique_ptr_5534, unique_ptr_5c1d, unique_ptr_5cc3,
+    unique_ptr_5ce4, unique_ptr_6481, unique_ptr_6501, unique_ptr_67fb, unique_ptr_6b2a, unique_ptr_6d2c,
+    unique_ptr_6e92, unique_ptr_6ea2, unique_ptr_7013, unique_ptr_7230, unique_ptr_72a6, unique_ptr_7572,
+    unique_ptr_775f, unique_ptr_794f, unique_ptr_7d23, unique_ptr_8268, unique_ptr_85ad, unique_ptr_8742,
+    unique_ptr_92aa, unique_ptr_9432, unique_ptr_9ac8, unique_ptr_9d5d, unique_ptr_9e7d, unique_ptr_Allocator,
+    unique_ptr_DiscardedSamplesDelegate, unique_ptr_IdleTask, unique_ptr_JobHandle, unique_ptr_ScopedBlockingCall,
+    unique_ptr_ScopedBoostablePriority, unique_ptr_WasmModuleCompilation, unique_ptr_a5a0, unique_ptr_a713,
+    unique_ptr_ae81, unique_ptr_b217, unique_ptr_b50a, unique_ptr_b9bc, unique_ptr_baaf, unique_ptr_c656,
+    unique_ptr_c8e1, unique_ptr_d44b, unique_ptr_d87b, unique_ptr_db97, unique_ptr_dccf, unique_ptr_dda8,
+    unique_ptr_e033, unique_ptr_e5d1, unique_ptr_e7f3, unique_ptr_e822, unique_ptr_e9c6, unique_ptr_eed5,
+    unique_ptr_eef1, unique_ptr_f43a, unique_ptr_fc20, unique_ptr_fc5d, unique_ptr_fc74,
 };
-use crate::lib::initializer_list::initializer_list_const_i8_ptr;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{
+    vector_Handle_WasmExportedFunction, vector_JsType, vector_WasmCode_ptr, vector_WasmFunction,
+};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::list::{
+    __Cr_op_ne_T_T_62e59, __list_const_iterator_ae61, __list_iterator_d5db, list_pair_unique_ptr_Task_TimeTicks,
+};
+use crate::lib::queue::queue_unique_ptr_Task;
 use crate::lib::source_location::source_location;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::variant::variant_5f3a;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_set::__Cr_unordered_set_MockJobHandle_ptr_0e0cc;
+use crate::lib::variant::{__Cr_holds_alternative_T_1345_975eb, variant_5f3a};
 use crate::src::base::logging::{
-    CmpEQImpl_i32_i32, CmpLEImpl_usize_usize, CmpLTImpl_usize_usize, CmpNEImpl_usize_usize, V8_Fatal,
+    CmpEQImpl_usize, CmpLEImpl_usize_usize, CmpLTImpl_usize_usize, CmpNEImpl_usize_usize, V8_Fatal,
+    base_CmpEQImpl_T_T_424_100d3, base_CmpEQImpl_T_T_424_1ec8d, base_CmpEQImpl_T_T_424_52daf,
 };
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::base::vector::{VectorOf_vector_u8_ref, Vector_const_DirectHandle_Object, Vector_const_u8};
+use crate::src::base::vector::{base_VectorOf_T_256_c0fd9, base_Vector_d161b};
 use crate::src::builtins::copies::src::base::logging::CmpLEImpl_i32_isize;
 use crate::src::codegen::machine_type::MachineType;
-use crate::src::copies::base::logging::{CmpEQImpl_u32_usize, CmpLTImpl_i32_usize};
-use crate::src::copies::lib::__functional::function::{
-    __Cr_function_fn_68286, __Cr_function_fn_7a52a, __Cr_function_fn_f3632,
-};
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_Task_abff1, make_unique_u8_array_0, unique_ptr_Allocator,
-    unique_ptr_DiscardedSamplesDelegate, unique_ptr_IdleTask, unique_ptr_JobHandle, unique_ptr_ScopedBlockingCall,
-    unique_ptr_ScopedBoostablePriority,
-};
-use crate::src::copies::lib::__utility::pair::pair_3604;
-use crate::src::copies::lib::__vector::vector::{vector_WasmCode_ptr, vector_WasmFunction, vector_u8};
-use crate::src::copies::lib::initializer_list::{initializer_list_bool, initializer_list_const_u8};
-use crate::src::copies::lib::queue::queue_unique_ptr_Task;
-use crate::src::copies::lib::span::span_const_u8;
+use crate::src::copies::base::logging::CmpLTImpl_i32_usize;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::stack_guard::{StackGuard, stack_guard_interrupt_level};
-use crate::src::flags::flags::{FlagValue_i32, FlagValues, v8_flags};
+use crate::src::flags::flags::{FlagValue, FlagValues, v8_flags};
 use crate::src::handles::global_handles::GlobalHandles;
-use crate::src::handles::handles::{
-    DirectHandle_JSAny, DirectHandle_Object, DirectHandle_String_, DirectHandle_WasmExportedFunction,
-    DirectHandle_WasmInstanceObject, DirectHandle_WasmModuleObject, Handle_WasmInstanceObject, Handle_WasmModuleObject,
-};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle_JSReceiver, MaybeDirectHandle_Map};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::{DirectHandle, Handle, indirect_handle_Isolate_ptr};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::init::v8::V8;
 use crate::src::libplatform::default_platform::NewDefaultJobHandle;
 use crate::src::objects::casting::Cast_Smi_Object_Tagged;
-use crate::src::objects::managed::CppGCManaged_NativeModule_Ptr;
+use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::managed::CppGCManaged_Ptr;
+use crate::src::objects::map::Map;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
 use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::string::String_;
+use crate::src::objects::union::JSAny;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::utils::PrintF;
 use crate::src::wasm::module_compiler::TriggerTierUp;
@@ -92,7 +121,7 @@ use crate::src::wasm::wasm_module::WasmFunction;
 use crate::src::wasm::wasm_module_builder::{
     WasmFunctionBuilder, WasmModuleBuilder, ZoneBuffer, wasm_module_builder_import_encoding,
 };
-use crate::src::wasm::wasm_objects::{WasmInstanceObject, WasmModuleObject};
+use crate::src::wasm::wasm_objects::{WasmExportedFunction, WasmInstanceObject, WasmModuleObject};
 use crate::src::wasm::wasm_opcodes::{kExprEnd, kExprI32Add, kExprI32Const, kExprI64Const, kExprLocalGet, kExprNop};
 use crate::src::wasm::wasm_result::{ErrorThrower, Result__shared_ptr_WasmModule};
 use crate::src::wasm::wasm_serialization::WasmSerializer;
@@ -100,84 +129,31 @@ use crate::src::wasm::wasm_tier::execution_tier;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::test_::common::copies::src::base::vector::VectorOf_ZoneBuffer_ref;
-use crate::test_::common::flag_utils::{FlagScope_bool, FlagScope_i32};
+use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::wasm::test_signatures::TestSignatures;
 use crate::test_::common::wasm::wasm_macro_gen::LoadStoreOpcodeOf;
 use crate::test_::common::wasm::wasm_module_runner::GetExportedFunction;
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_const_i8_ptr_string_ref, CmpEQImpl_i32_ptr_void_ptr};
+use crate::test_::shared::copies::src::base::logging::CmpEQImpl_const_i8_ptr_string_ref;
 use crate::test_::unittests::copies::lib::__algorithm::all_of::all_of_bbb5;
-use crate::test_::unittests::copies::lib::__hash_table::{__hash_const_iterator_1e82, op_ne};
-use crate::test_::unittests::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_Handle_WasmExportedFunction_ptr, op_eq___wrap_iter_Handle_WasmExportedFunction_ptr_ref,
-};
 use crate::test_::unittests::copies::lib::__memory::shared_ptr::{
-    __Cr_make_shared_MockTaskRunner_0_684_faca2, __Cr_shared_ptr_MockTaskRunner_25db2,
-    __Cr_shared_ptr_TestResolver_242a3, make_shared_TestResolver_8dca,
+    __Cr_make_shared_MockTaskRunner_0_684_faca2, make_shared_TestResolver_8dca,
 };
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_00a8_712_600a8, __Cr_make_unique_3d4c_712_93d4c, __Cr_make_unique_3dc7_712_d3dc7,
-    __Cr_make_unique_578d_712_a578d, __Cr_make_unique_82f8_712_782f8, __Cr_make_unique_8e70_712_38e70,
-    __Cr_make_unique_93c0_712_993c0, __Cr_make_unique_ad2a_712_6ad2a, __Cr_make_unique_be73_712_6be73,
-    __Cr_make_unique_c212_712_bc212, __Cr_make_unique_cb7d_712_b8f77846dea1cb7d, __Cr_make_unique_fb3e_712_efb3e,
-    __Cr_unique_ptr_0924_70924, __Cr_unique_ptr_1006_f1006, __Cr_unique_ptr_2dc0_22dc0, __Cr_unique_ptr_2e0e_42e0e,
-    __Cr_unique_ptr_c78c_2c78c, __Cr_unique_ptr_db8c_7db8c, __Cr_unique_ptr_f183_c6f87adb7d41f183, make_unique_05a2,
-    make_unique_0935, make_unique_1152, make_unique_15bd, make_unique_1b45, make_unique_1eee, make_unique_1f0e,
-    make_unique_229e, make_unique_2366, make_unique_2787, make_unique_3020, make_unique_308f, make_unique_30a9,
-    make_unique_30b9, make_unique_30ca, make_unique_3397, make_unique_3b2e, make_unique_3c9f, make_unique_3d10,
-    make_unique_3e21, make_unique_3e43, make_unique_4209, make_unique_4241, make_unique_48eb, make_unique_53c5,
-    make_unique_5604, make_unique_5bb1, make_unique_5c4d, make_unique_5f53, make_unique_601a, make_unique_643f,
-    make_unique_64f6, make_unique_65d6, make_unique_69a0, make_unique_6acc, make_unique_6c14, make_unique_6c39,
-    make_unique_6d0c, make_unique_6f69, make_unique_723e, make_unique_7315, make_unique_7862, make_unique_793e,
-    make_unique_7bc4, make_unique_8788, make_unique_895d, make_unique_8993, make_unique_8c05, make_unique_8fa5,
-    make_unique_8fe2, make_unique_8fe9, make_unique_9526, make_unique_95be, make_unique_972c, make_unique_9968,
-    make_unique_9aab, make_unique_MockJobHandle_a07a, make_unique_WasmModuleCompilation_0, make_unique_a38a,
-    make_unique_a603, make_unique_a678, make_unique_a9be, make_unique_aaf0, make_unique_ad1e, make_unique_ae26,
-    make_unique_b004, make_unique_b9b8, make_unique_c6e1, make_unique_c794, make_unique_cc58, make_unique_ce26,
-    make_unique_d2a0, make_unique_d623, make_unique_d65f, make_unique_dbf6, make_unique_dc6d, make_unique_e034,
-    make_unique_e107, make_unique_e344, make_unique_e6ed, make_unique_e6f0, make_unique_e75e, make_unique_e7a3,
-    make_unique_e948, make_unique_eb3d, make_unique_ecdf, make_unique_f075, make_unique_f6f9, unique_ptr_0151,
-    unique_ptr_0176, unique_ptr_0242, unique_ptr_04dc, unique_ptr_04e5, unique_ptr_05e3, unique_ptr_08ef,
-    unique_ptr_0d99, unique_ptr_0e03, unique_ptr_1215, unique_ptr_1273, unique_ptr_18c3, unique_ptr_1a27,
-    unique_ptr_1b52, unique_ptr_1c8c, unique_ptr_1dcc, unique_ptr_1ec9, unique_ptr_1fd2, unique_ptr_25ce,
-    unique_ptr_29fc, unique_ptr_2c8a, unique_ptr_2cc8, unique_ptr_33ec, unique_ptr_351e, unique_ptr_369e,
-    unique_ptr_38f8, unique_ptr_3c24, unique_ptr_3e05, unique_ptr_3ebc, unique_ptr_3f11, unique_ptr_41f0,
-    unique_ptr_420d, unique_ptr_47f4, unique_ptr_4a4b, unique_ptr_4c9d, unique_ptr_5075, unique_ptr_52c0,
-    unique_ptr_532d, unique_ptr_53fa, unique_ptr_5479, unique_ptr_5534, unique_ptr_5c1d, unique_ptr_5cc3,
-    unique_ptr_5ce4, unique_ptr_6481, unique_ptr_6501, unique_ptr_67fb, unique_ptr_6b2a, unique_ptr_6d2c,
-    unique_ptr_6e92, unique_ptr_6ea2, unique_ptr_7013, unique_ptr_7230, unique_ptr_72a6, unique_ptr_7572,
-    unique_ptr_775f, unique_ptr_794f, unique_ptr_7d23, unique_ptr_8268, unique_ptr_85ad, unique_ptr_8742,
-    unique_ptr_92aa, unique_ptr_9432, unique_ptr_9ac8, unique_ptr_9d5d, unique_ptr_9e7d,
-    unique_ptr_WasmModuleCompilation, unique_ptr_a5a0, unique_ptr_a713, unique_ptr_ae81, unique_ptr_b217,
-    unique_ptr_b50a, unique_ptr_b9bc, unique_ptr_baaf, unique_ptr_c656, unique_ptr_c8e1, unique_ptr_d44b,
-    unique_ptr_d87b, unique_ptr_db97, unique_ptr_dccf, unique_ptr_dda8, unique_ptr_e033, unique_ptr_e5d1,
-    unique_ptr_e7f3, unique_ptr_e822, unique_ptr_e9c6, unique_ptr_eed5, unique_ptr_eef1, unique_ptr_f43a,
-    unique_ptr_fc20, unique_ptr_fc5d, unique_ptr_fc74,
-};
-use crate::test_::unittests::copies::lib::__vector::vector::vector_Handle_WasmExportedFunction;
-use crate::test_::unittests::copies::lib::list::{
-    __list_const_iterator_ae61, __list_iterator_d5db, list_pair_unique_ptr_Task_TimeTicks,
-    op_ne___list_iterator_d5db_ref,
+    make_unique_MockJobHandle_a07a, make_unique_WasmModuleCompilation_0,
 };
 use crate::test_::unittests::copies::lib::source_location::{
     __Cr_source_location___impl_value_557fd, __Cr_source_location___impl_value_de137,
     __Cr_source_location___impl_value_f8e48,
 };
-use crate::test_::unittests::copies::lib::unordered_set::__Cr_unordered_set_MockJobHandle_ptr_0e0cc;
-use crate::test_::unittests::copies::lib::variant::holds_alternative_dbca;
-use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_CrashKeySize_CrashKeySize, CmpGEImpl_i32_u8};
-use crate::test_::unittests::copies::src::handles::handles::{
-    indirect_handle_WasmExportedFunction, indirect_handle_WasmInstanceObject,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_7d32, SuiteApiResolver_79f0,
-};
-use crate::test_::unittests::test_utils::{TestWithPlatform, WithIsolateMixin_f8f6, WithIsolateScopeMixin_2776};
-use crate::test_::unittests::wasm::wasm_runner::WasmUninitializedTestBase;
+use crate::test_::unittests::copies::src::base::logging::CmpGEImpl_i32_u8;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_7d32;
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithIsolateMixin, WithIsolateScopeMixin_2776};
+use crate::test_::unittests::wasm::wasm_runner::WithWasmTrapHandlerMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -186,8 +162,8 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 pub struct MockPlatform {
     pub base: Platform,
     pub default_platform_: *mut Platform,
-    pub no_stress_concurrent_allocation_: FlagScope_bool,
-    pub task_runner_: __Cr_shared_ptr_MockTaskRunner_25db2,
+    pub no_stress_concurrent_allocation_: FlagScope<bool>,
+    pub task_runner_: shared_ptr<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner>,
     pub job_handles_: __Cr_unordered_set_MockJobHandle_ptr_0e0cc,
 }
 
@@ -201,7 +177,8 @@ pub struct MockPlatform_vtable {
     pub GetZeroSegmentSize: unsafe fn(*mut MockPlatform) -> usize,
     pub OnCriticalMemoryPressure: unsafe fn(*mut MockPlatform),
     pub NumberOfWorkerThreads: unsafe fn(*mut MockPlatform) -> i32,
-    pub GetForegroundTaskRunner: unsafe fn(*mut MockPlatform, *mut Isolate, TaskPriority) -> shared_ptr_TaskRunner,
+    pub GetForegroundTaskRunner:
+        unsafe fn(*mut MockPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut MockPlatform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut MockPlatform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut MockPlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,
@@ -265,7 +242,7 @@ impl MockPlatform {
         *(this as *mut Platform) = Platform::new();
         (*this).base.vptr = &raw const MockPlatform_VTABLE.0.0.slots as *const rt::Table;
         (*this).default_platform_ = default_platform;
-        FlagScope_bool::ctor(
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
             &raw mut (*this).no_stress_concurrent_allocation_,
             &raw mut (*v8_flags.p()).stress_concurrent_allocation,
             false,
@@ -278,9 +255,9 @@ impl MockPlatform {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        let mut begin_1 = __Cr_unordered_set_MockJobHandle_ptr_0e0cc::begin(&raw mut (*this).job_handles_);
-        let end_1 = __Cr_unordered_set_MockJobHandle_ptr_0e0cc::end(&raw mut (*this).job_handles_);
-        while op_ne(begin_1, end_1) {
+        let mut begin_1 = __Cr_unordered_set_MockJobHandle_ptr_0e0cc::__Cr_begin_aca29(&raw mut (*this).job_handles_);
+        let end_1 = __Cr_unordered_set_MockJobHandle_ptr_0e0cc::__Cr_end_58833(&raw mut (*this).job_handles_);
+        while __Cr_op_ne_T_T_abc4b::<*mut MockPlatform_MockJobHandle, *mut MockPlatform_MockJobHandle>(begin_1, end_1) {
             let job_handle = *begin_1.op_deref();
             MockPlatform_MockJobHandle::ResetPlatform(job_handle);
             __hash_const_iterator_1e82::op_inc(&raw mut begin_1);
@@ -288,9 +265,11 @@ impl MockPlatform {
         if V8::GetCurrentPlatform() == this as *mut Platform {
             V8::SetPlatformForTesting((*this).default_platform_);
         }
-        __Cr_unordered_set_MockJobHandle_ptr_0e0cc::dtor(&raw mut (*this).job_handles_);
-        __Cr_shared_ptr_MockTaskRunner_25db2::dtor(&raw mut (*this).task_runner_);
-        FlagScope_bool::dtor(&raw mut (*this).no_stress_concurrent_allocation_);
+        __Cr_unordered_set_MockJobHandle_ptr_0e0cc::__Cr_dtor_eee2f(&raw mut (*this).job_handles_);
+        shared_ptr::<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner>::dtor(
+            &raw mut (*this).task_runner_,
+        );
+        FlagScope::<bool>::internal_dtor_04877(&raw mut (*this).no_stress_concurrent_allocation_);
         Platform::dtor(this as *mut Platform);
     }
 
@@ -330,8 +309,11 @@ impl MockPlatform {
         let _orig_job_handle = rt::guard(&raw mut orig_job_handle);
         let mut job_handle = make_unique_MockJobHandle_a07a(&raw mut orig_job_handle, &mut { this });
         let _job_handle = rt::guard(&raw mut job_handle);
-        __Cr_unordered_set_MockJobHandle_ptr_0e0cc::insert(&raw mut (*this).job_handles_, &mut job_handle.get());
-        unique_ptr_JobHandle::new_MockJobHandle_82b3(&raw mut job_handle)
+        __Cr_unordered_set_MockJobHandle_ptr_0e0cc::__Cr_insert_T_f7975(
+            &raw mut (*this).job_handles_,
+            &mut job_handle.get(),
+        );
+        unique_ptr_JobHandle::__Cr_new_T_192_5224d::<MockPlatform_MockJobHandle>(&raw mut job_handle)
     }
 
     #[inline]
@@ -339,8 +321,10 @@ impl MockPlatform {
         this: *mut Self,
         isolate: *mut Isolate,
         p2: TaskPriority,
-    ) -> shared_ptr_TaskRunner {
-        shared_ptr_TaskRunner::__Cr_new_MockTaskRunner_0_shared_ptr_MockTaskRunner_ref_407_3656b((*this).task_runner_)
+    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
+        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_407_d4e4d::<MockPlatform_MockTaskRunner>(
+            (*this).task_runner_,
+        )
     }
 
     #[inline]
@@ -485,9 +469,9 @@ impl MockPlatform_MockTaskRunner {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        list_pair_unique_ptr_Task_TimeTicks::dtor(&raw mut (*this).delayed_tasks_);
-        queue_unique_ptr_Task::dtor(&raw mut (*this).non_nestable_tasks_);
-        queue_unique_ptr_Task::dtor(&raw mut (*this).tasks_);
+        list_pair_unique_ptr_Task_TimeTicks::__Cr_dtor_40477(&raw mut (*this).delayed_tasks_);
+        queue_unique_ptr_Task::__Cr_dtor_85011(&raw mut (*this).non_nestable_tasks_);
+        queue_unique_ptr_Task::__Cr_dtor_85011(&raw mut (*this).tasks_);
         Mutex::dtor(&raw mut (*this).tasks_lock_);
         TaskRunner::dtor(this as *mut TaskRunner);
     }
@@ -495,8 +479,8 @@ impl MockPlatform_MockTaskRunner {
     #[inline]
     pub unsafe fn PostTaskImpl(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1, location: *const SourceLocation) {
         let _task = rt::guard(&raw mut task);
-        let _lock_scope = rt::scoped(MutexGuard::new(&raw mut (*this).tasks_lock_));
-        queue_unique_ptr_Task::push(&raw mut (*this).tasks_, &raw mut task);
+        let _lock_scope = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).tasks_lock_));
+        queue_unique_ptr_Task::__Cr_push_T_ea41d(&raw mut (*this).tasks_, &raw mut task);
     }
 
     #[inline]
@@ -506,8 +490,8 @@ impl MockPlatform_MockTaskRunner {
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        let _lock_scope = rt::scoped(MutexGuard::new(&raw mut (*this).tasks_lock_));
-        queue_unique_ptr_Task::push(&raw mut (*this).non_nestable_tasks_, &raw mut task);
+        let _lock_scope = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).tasks_lock_));
+        queue_unique_ptr_Task::__Cr_push_T_ea41d(&raw mut (*this).non_nestable_tasks_, &raw mut task);
     }
 
     #[inline]
@@ -518,11 +502,13 @@ impl MockPlatform_MockTaskRunner {
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        let _lock_scope = rt::scoped(MutexGuard::new(&raw mut (*this).tasks_lock_));
+        let _lock_scope = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).tasks_lock_));
         list_pair_unique_ptr_Task_TimeTicks::emplace_back_unique_ptr_Task_TimeTicks(
             &raw mut (*this).delayed_tasks_,
             &raw mut task,
-            &mut TimeTicks::Now().base.op_add(TimeDelta::FromSecondsD(delay_in_seconds)),
+            &mut TimeTicks::Now()
+                .base
+                .time_internal_op_add_TimeDelta_const_e8bf3(TimeDelta::FromSecondsD(delay_in_seconds)),
         );
     }
 
@@ -571,22 +557,22 @@ impl MockPlatform_MockTaskRunner {
         let _tasks = rt::guard(&raw mut tasks);
         loop {
             {
-                let _lock_scope = rt::scoped(MutexGuard::new(&raw mut (*this).tasks_lock_));
+                let _lock_scope = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).tasks_lock_));
                 queue_unique_ptr_Task::swap(&raw mut tasks, &raw mut (*this).tasks_);
                 if include_non_nestable {
-                    while !queue_unique_ptr_Task::empty(&raw const (*this).non_nestable_tasks_) {
-                        queue_unique_ptr_Task::push(
+                    while !queue_unique_ptr_Task::__Cr_empty_const_db18b(&raw const (*this).non_nestable_tasks_) {
+                        queue_unique_ptr_Task::__Cr_push_T_ea41d(
                             &raw mut tasks,
-                            queue_unique_ptr_Task::front(&raw mut (*this).non_nestable_tasks_),
+                            queue_unique_ptr_Task::__Cr_front_b235f::<64>(&raw mut (*this).non_nestable_tasks_),
                         );
-                        queue_unique_ptr_Task::pop(&raw mut (*this).non_nestable_tasks_);
+                        queue_unique_ptr_Task::__Cr_pop_27120(&raw mut (*this).non_nestable_tasks_);
                     }
                 }
                 // Move all delayed tasks which are ready for execution to {tasks_}.
                 let now = TimeTicks::Now();
                 let mut it = list_pair_unique_ptr_Task_TimeTicks::begin(&raw mut (*this).delayed_tasks_);
                 let end = list_pair_unique_ptr_Task_TimeTicks::end(&raw mut (*this).delayed_tasks_);
-                while op_ne___list_iterator_d5db_ref(it, end) {
+                while __Cr_op_ne_T_T_62e59::<pair<__Cr_unique_ptr_Task_abff1, TimeTicks>>(it, end) {
                     if __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4(
                         (*it.op_arrow()).second.base.op_cmp(now.base),
                         _CmpUnspecifiedParam { _empty: 0 },
@@ -594,22 +580,23 @@ impl MockPlatform_MockTaskRunner {
                         __list_iterator_d5db::op_inc(&raw mut it);
                         continue;
                     }
-                    queue_unique_ptr_Task::push(&raw mut tasks, &raw mut (*it.op_arrow()).first);
-                    it = list_pair_unique_ptr_Task_TimeTicks::erase(
+                    queue_unique_ptr_Task::__Cr_push_T_ea41d(&raw mut tasks, &raw mut (*it.op_arrow()).first);
+                    it = list_pair_unique_ptr_Task_TimeTicks::erase___list_const_iterator_ae61(
                         &raw mut (*this).delayed_tasks_,
-                        __list_const_iterator_ae61::new(it),
+                        __list_const_iterator_ae61::__Cr_new_T_0113b(it),
                     );
                 }
             }
             // Stop if there are no tasks to execute. Otherwise execute the tasks,
             // then check again.
-            if queue_unique_ptr_Task::empty(&raw const tasks) {
+            if queue_unique_ptr_Task::__Cr_empty_const_db18b(&raw const tasks) {
                 break;
             }
-            while !queue_unique_ptr_Task::empty(&raw const tasks) {
-                let mut task = __Cr_unique_ptr_Task_abff1::new(queue_unique_ptr_Task::front(&raw mut tasks));
+            while !queue_unique_ptr_Task::__Cr_empty_const_db18b(&raw const tasks) {
+                let mut task =
+                    __Cr_unique_ptr_Task_abff1::new(queue_unique_ptr_Task::__Cr_front_b235f::<64>(&raw mut tasks));
                 let _task = rt::guard(&raw mut task);
-                queue_unique_ptr_Task::pop(&raw mut tasks);
+                queue_unique_ptr_Task::__Cr_pop_27120(&raw mut tasks);
                 let this_1 = task.op_arrow();
                 ((**(this_1 as *const *const Task_vtable)).Run)(this_1);
             }
@@ -678,9 +665,12 @@ impl MockPlatform_MockJobHandle {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const MockPlatform_MockJobHandle_VTABLE.0.0.slots as *const rt::Table;
         if !(*this).platform_.is_null() {
-            __Cr_unordered_set_MockJobHandle_ptr_0e0cc::erase(&raw mut (*(*this).platform_).job_handles_, &{ this });
+            __Cr_unordered_set_MockJobHandle_ptr_0e0cc::__Cr_erase_T_df66b(
+                &raw mut (*(*this).platform_).job_handles_,
+                &{ this },
+            );
         }
-        unique_ptr_JobHandle::dtor(&raw mut (*this).orig_handle_);
+        unique_ptr_JobHandle::__Cr_dtor_1a1d1(&raw mut (*this).orig_handle_);
         JobHandle::dtor(this as *mut JobHandle);
     }
 
@@ -747,7 +737,7 @@ pub struct TestResolver {
     pub isolate_: *mut crate::src::execution::isolate::Isolate,
     pub state_: *mut CompilationState,
     pub error_message_: *mut string,
-    pub module_object_: *mut Handle_WasmModuleObject,
+    pub module_object_: *mut Handle<WasmModuleObject>,
 }
 
 pub static TestResolver_VTABLE: rt::Const<(rt::VTable<TestResolver_vtable>,)> = rt::Const::new((rt::VTable {
@@ -773,7 +763,7 @@ impl TestResolver {
         isolate: *mut crate::src::execution::isolate::Isolate,
         state: *mut CompilationState,
         error_message: *mut string,
-        module_object: *mut Handle_WasmModuleObject,
+        module_object: *mut Handle<WasmModuleObject>,
     ) -> Self {
         let mut this = Self {
             base: CompilationResultResolver::new(),
@@ -787,28 +777,30 @@ impl TestResolver {
     }
 
     #[inline]
-    pub unsafe fn OnCompilationSucceeded(this: *mut Self, module: DirectHandle_WasmModuleObject) {
+    pub unsafe fn OnCompilationSucceeded(this: *mut Self, module: DirectHandle<WasmModuleObject>) {
         *(*this).state_ = compilation_state::kFinished;
-        *(*this).module_object_ = GlobalHandles::Create_WasmModuleObject(
+        *(*this).module_object_ = GlobalHandles::internal_Create_T_19_50ebd::<WasmModuleObject>(
             crate::src::execution::isolate::Isolate::global_handles((*this).isolate_),
-            module.op_deref(),
+            module.internal_op_deref_const_6bcd5(),
         );
     }
 
     #[inline]
-    pub unsafe fn OnCompilationFailed(this: *mut Self, error_reason: DirectHandle_JSAny) {
+    pub unsafe fn OnCompilationFailed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
         *(*this).state_ = compilation_state::kFailed;
-        let str_: DirectHandle_String_ =
-            Object::ToString_JSAny_DirectHandle((*this).isolate_, error_reason).ToHandleChecked();
+        let str_ = Object::ToString_JSAny_DirectHandle((*this).isolate_, error_reason).ToHandleChecked();
         string::assign(
             (*this).error_message_,
-            rt::scoped(String_::ToCString(str_.op_arrow().op_arrow().op_arrow(), std::ptr::null_mut::<usize>()))
-                .0
-                .get(),
+            rt::scoped(String_::ToCString(
+                str_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                std::ptr::null_mut::<usize>(),
+            ))
+            .0
+            .get(),
         );
         // Print the error message, for easier debugging on tests that unexpectedly
         // fail compilation.
-        PrintF(c"Compilation failed: %s\n".as_ptr(), rt::va!(string::c_str((*this).error_message_)));
+        PrintF(c"Compilation failed: %s\n".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295((*this).error_message_)));
     }
 }
 
@@ -820,8 +812,8 @@ pub struct StreamTester {
     pub state_: CompilationState,
     pub error_message_: string,
     // This is always a global handle.
-    pub module_object_: Handle_WasmModuleObject,
-    pub stream_: shared_ptr_StreamingDecoder,
+    pub module_object_: Handle<WasmModuleObject>,
+    pub stream_: shared_ptr<StreamingDecoder, *mut StreamingDecoder>,
 }
 
 impl rt::Destroy for StreamTester {
@@ -832,8 +824,8 @@ impl rt::Destroy for StreamTester {
 impl StreamTester {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr_StreamingDecoder::dtor(&raw mut (*this).stream_);
-        string::dtor(&raw mut (*this).error_message_);
+        shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::dtor(&raw mut (*this).stream_);
+        string::__Cr_dtor_8796b(&raw mut (*this).error_message_);
         Zone::dtor(&raw mut (*this).zone_);
         AccountingAllocator::dtor(&raw mut (*this).allocator_);
     }
@@ -844,14 +836,14 @@ impl StreamTester {
         Zone::ctor(&raw mut (*this).zone_, &raw mut (*this).allocator_, c"StreamTester".as_ptr());
         (*this).state_ = compilation_state::kPending;
         string::ctor(&raw mut (*this).error_message_);
-        (*this).module_object_ = Handle_WasmModuleObject::new();
-        (*this).stream_ = shared_ptr_StreamingDecoder::new();
+        (*this).module_object_ = Handle::<WasmModuleObject>::new();
+        (*this).stream_ = shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::__Cr_new_2f63b();
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         let features = WasmEnabledFeatures::FromIsolate(i_isolate);
         {
             rt::temp!(t_1, CompileTimeImports);
-            rt::temp!(t_2, __Cr_shared_ptr_TestResolver_242a3);
-            rt::temp!(t_3, shared_ptr_StreamingDecoder);
+            rt::temp!(t_2, shared_ptr<TestResolver, *mut TestResolver>);
+            rt::temp!(t_3, shared_ptr<StreamingDecoder, *mut StreamingDecoder>);
             *t_3.p() = WasmEngine::StartStreamingCompilation(
                 GetWasmEngine(),
                 features,
@@ -860,7 +852,9 @@ impl StreamTester {
                     t_1.live()
                 },
                 c"WebAssembly.compileStreaming()".as_ptr(),
-                shared_ptr_CompilationResultResolver::new_TestResolver_0_418({
+                shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_418_2498b::<
+                    TestResolver,
+                >({
                     *t_2.p() = make_shared_TestResolver_8dca(
                         i_isolate,
                         &raw mut (*this).state_,
@@ -870,27 +864,30 @@ impl StreamTester {
                     t_2.live()
                 }),
             );
-            shared_ptr_StreamingDecoder::op_assign(&raw mut (*this).stream_, t_3.live());
+            shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::__Cr_op_assign_T_9eac1(
+                &raw mut (*this).stream_,
+                t_3.live(),
+            );
         }
         StreamingDecoder::InitializeIsolateSpecificInfo((*this).stream_.op_arrow(), i_isolate);
     }
 
     #[inline]
-    pub unsafe fn stream(this: *const Self) -> shared_ptr_StreamingDecoder {
-        shared_ptr_StreamingDecoder::__Cr_new_shared_ptr_StreamingDecoder_ref_aaf59((*this).stream_)
+    pub unsafe fn stream(this: *const Self) -> shared_ptr<StreamingDecoder, *mut StreamingDecoder> {
+        shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::__Cr_new_T_d58d3((*this).stream_)
     }
 
     // Compiled module object, valid after successful compile.
     #[inline]
-    pub unsafe fn module_object(this: *const Self) -> DirectHandle_WasmModuleObject {
+    pub unsafe fn module_object(this: *const Self) -> DirectHandle<WasmModuleObject> {
         rt::check!(!(*this).module_object_.base.is_null(), V8_Fatal, c"!module_object_.is_null()");
-        DirectHandle_WasmModuleObject::new_WasmModuleObject((*this).module_object_)
+        DirectHandle::<WasmModuleObject>::internal_new_T_674_f08ef((*this).module_object_)
     }
 
     // Compiled native module, valid after successful compile.
     #[inline]
-    pub unsafe fn native_module(this: *const Self) -> CppGCManaged_NativeModule_Ptr {
-        WasmModuleObject::native_module(Self::module_object(this).op_arrow().op_arrow().op_arrow())
+    pub unsafe fn native_module(this: *const Self) -> CppGCManaged_Ptr<NativeModule> {
+        WasmModuleObject::native_module(Self::module_object(this).op_arrow().internal_op_arrow_const_e867b().op_arrow())
     }
 
     // Run all compiler tasks, both foreground and background tasks.
@@ -910,25 +907,25 @@ impl StreamTester {
 
     #[inline]
     pub unsafe fn OnBytesReceived(this: *mut Self, start: *const u8, length: usize) {
-        StreamingDecoder::OnBytesReceived((*this).stream_.op_arrow(), Vector_const_u8::new_u8_ptr(start, length));
+        StreamingDecoder::OnBytesReceived(
+            (*this).stream_.op_arrow(),
+            base_Vector_d161b::<u8>::new_T_usize(start, length),
+        );
     }
 
     #[inline]
     pub unsafe fn FinishStream(this: *mut Self) {
-        StreamingDecoder::Finish((*this).stream_.op_arrow(), &mut rt::scoped(__Cr_function_fn_68286::new()).0, false);
+        StreamingDecoder::Finish((*this).stream_.op_arrow(), &mut rt::scoped(__Cr_function_703b7::<*const __policy_storage, *mut WasmStreaming_ModuleCachingInterface>::__Cr_new_5da57()).0, false);
     }
 
     #[inline]
-    pub unsafe fn FinishStreamWithCachedModuleBytes(this: *mut Self, cached_bytes: Vector_const_u8) {
+    pub unsafe fn FinishStreamWithCachedModuleBytes(this: *mut Self, cached_bytes: base_Vector_d161b<u8>) {
         {
-            rt::temp!(t_1, __Cr_function_fn_68286);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut WasmStreaming_ModuleCachingInterface>);
             StreamingDecoder::Finish(
                 (*this).stream_.op_arrow(),
                 {
-                    __Cr_function_fn_68286::__Cr_ctor_Lambda_void_Lambda_647_7af7a(
-                        t_1.p(),
-                        StreamTester_FinishStreamWithCachedModuleBytes_Lambda { cached_bytes },
-                    );
+                    __Cr_function_703b7::<*const __policy_storage, *mut WasmStreaming_ModuleCachingInterface>::__Cr_ctor_Lambda_void_Lambda_647_7af7a(t_1.p(), StreamTester_FinishStreamWithCachedModuleBytes_Lambda { cached_bytes });
                     t_1.live()
                 },
                 false,
@@ -940,7 +937,7 @@ impl StreamTester {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamTester_FinishStreamWithCachedModuleBytes_Lambda {
-    pub cached_bytes: Vector_const_u8,
+    pub cached_bytes: base_Vector_d161b<u8>,
 }
 
 impl StreamTester_FinishStreamWithCachedModuleBytes_Lambda {
@@ -948,7 +945,7 @@ impl StreamTester_FinishStreamWithCachedModuleBytes_Lambda {
     pub unsafe fn call(this: *const Self, caching_interface: *mut WasmStreaming_ModuleCachingInterface) {
         StreamingDecoder_Finish_CachingInterface::SetCachedCompiledModuleBytes(
             caching_interface as *mut StreamingDecoder_Finish_CachingInterface,
-            span_const_u8::new_Vector_const_u8_ref((*this).cached_bytes),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_465_dbea9((*this).cached_bytes),
         );
     }
 }
@@ -969,7 +966,7 @@ impl StreamTester {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WithMockPlatformMixin_WasmUninitializedTestBase {
-    pub base: WasmUninitializedTestBase,
+    pub base: WithWasmTrapHandlerMixin<WithDefaultPlatformMixin<Test>>,
     pub mock_platform_: MockPlatform,
 }
 
@@ -1009,17 +1006,21 @@ impl WithMockPlatformMixin_WasmUninitializedTestBase {
         *(this as *mut *const rt::Table) =
             &raw const WithMockPlatformMixin_WasmUninitializedTestBase_VTABLE.0.0.slots as *const rt::Table;
         MockPlatform::dtor(&raw mut (*this).mock_platform_);
-        WasmUninitializedTestBase::dtor(this as *mut WasmUninitializedTestBase);
+        WithWasmTrapHandlerMixin::<WithDefaultPlatformMixin<Test>>::wasm_dtor_6a151(
+            this as *mut WithWasmTrapHandlerMixin<WithDefaultPlatformMixin<Test>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WasmUninitializedTestBase::ctor(this as *mut WasmUninitializedTestBase);
+        WithWasmTrapHandlerMixin::<WithDefaultPlatformMixin<Test>>::wasm_ctor_2f5f6(
+            this as *mut WithWasmTrapHandlerMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const WithMockPlatformMixin_WasmUninitializedTestBase_VTABLE.0.0.slots as *const rt::Table;
         MockPlatform::ctor(
             &raw mut (*this).mock_platform_,
-            TestWithPlatform::platform(this as *const TestWithPlatform),
+            WithDefaultPlatformMixin::<Test>::platform(this as *const WithDefaultPlatformMixin<Test>),
         );
     }
 
@@ -1028,9 +1029,11 @@ impl WithMockPlatformMixin_WasmUninitializedTestBase {
         // Restore default_platform_ before ~IsolateWrapper() calls
         // v8::platform::PumpMessageLoop.
         if V8::GetCurrentPlatform() == &raw mut (*this).mock_platform_ as *mut Platform {
-            V8::SetPlatformForTesting(TestWithPlatform::platform(this as *const TestWithPlatform));
+            V8::SetPlatformForTesting(WithDefaultPlatformMixin::<Test>::platform(
+                this as *const WithDefaultPlatformMixin<Test>,
+            ));
         }
-        Test::TearDown(&raw mut (*(this as *mut WasmUninitializedTestBase)).base.base);
+        Test::TearDown(this as *mut Test);
     }
 
     #[inline]
@@ -1051,7 +1054,7 @@ pub unsafe fn GetValidModuleBytes(zone: *mut Zone) -> ZoneBuffer {
         let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_iii());
         WasmFunctionBuilder::EmitCode(
             f,
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprLocalGet as u8, i, kExprEnd as u8] as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
@@ -1059,7 +1062,11 @@ pub unsafe fn GetValidModuleBytes(zone: *mut Zone) -> ZoneBuffer {
         i = i.wrapping_add(1);
         let _cmp = CmpGEImpl_i32_u8(3, i);
         rt::check!(_cmp, V8_Fatal, c"3 >= ++i");
-        WasmModuleBuilder::AddExport(builder, string_view::__Cr_new_i8_ptr_1bb49(export_name), f);
+        WasmModuleBuilder::AddExport(
+            builder,
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(export_name),
+            f,
+        );
     }
     WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
     buffer
@@ -1087,7 +1094,10 @@ pub unsafe fn GetValidCompiledModuleBytes(
     let mut native_module = StreamTester::native_module(tester);
     let _native_module = rt::guard(&raw mut native_module);
     rt::check!(
-        !CppGCManaged_NativeModule_Ptr::op_eq_mutrtcvoid(&raw const native_module, std::ptr::null_mut::<rt::c_void>()),
+        !CppGCManaged_Ptr::<NativeModule>::op_eq_mutrtcvoid(
+            &raw const native_module,
+            std::ptr::null_mut::<rt::c_void>()
+        ),
         V8_Fatal,
         c"(native_module) != nullptr"
     );
@@ -1098,21 +1108,21 @@ pub unsafe fn GetValidCompiledModuleBytes(
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(thrower, i_isolate, c"GetValidCompiledModuleBytes".as_ptr());
         let _thrower = rt::guard(thrower);
-        let instance: DirectHandle_WasmInstanceObject = WasmEngine::SyncInstantiate(
+        let instance = WasmEngine::SyncInstantiate(
             GetWasmEngine(),
             i_isolate,
             thrower,
             StreamTester::module_object(tester),
-            MaybeDirectHandle_JSReceiver::new(),
-            MaybeDirectHandle_Map::new(),
+            MaybeDirectHandle::<JSReceiver>::new(),
+            MaybeDirectHandle::<Map>::new(),
         )
         .ToHandleChecked();
         rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
         // Call the exported functions repeatedly until they are all tiered up.
         for export_name in rt::values_in(kExportNames.p()) {
-            vector_Handle_WasmExportedFunction::push_back(
+            vector_Handle_WasmExportedFunction::__Cr_push_back_T_780bf(
                 &raw mut exported_functions,
-                &mut indirect_handle_WasmExportedFunction(
+                indirect_handle_Isolate_ptr::<WasmExportedFunction>(
                     GetExportedFunction(i_isolate, instance, export_name).ToHandleChecked(),
                     i_isolate,
                 ),
@@ -1124,9 +1134,12 @@ pub unsafe fn GetValidCompiledModuleBytes(
         WasmCodeRefScope::ctor(code_ref_scope);
         let _code_ref_scope = rt::guard(code_ref_scope);
         let mut all_code: vector_WasmCode_ptr = {
-            rt::temp!(t_1, pair_3604);
-            NativeModule::SnapshotCodeTable(t_1.p(), CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
-            vector_WasmCode_ptr::new_vector_WasmCode_ptr_ref(&raw mut (*t_1.live()).first)
+            rt::temp!(t_1, pair<vector_WasmCode_ptr, vector_JsType>);
+            NativeModule::SnapshotCodeTable(
+                t_1.p(),
+                CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module),
+            );
+            vector_WasmCode_ptr::__Cr_new_T_8c437(&raw mut (*t_1.live()).first)
         };
         let _all_code = rt::guard(&raw mut all_code);
         if all_of_bbb5(
@@ -1138,44 +1151,51 @@ pub unsafe fn GetValidCompiledModuleBytes(
         }
         let mut begin_2 = vector_Handle_WasmExportedFunction::begin(&raw mut exported_functions);
         let end_2 = vector_Handle_WasmExportedFunction::end(&raw mut exported_functions);
-        while !op_eq___wrap_iter_Handle_WasmExportedFunction_ptr_ref(begin_2, end_2) {
-            let exported_function = DirectHandle_WasmExportedFunction::new_WasmExportedFunction(*begin_2.op_deref());
-            let return_value = DirectHandle_Object::new_Object(
+        while !__Cr_op_eq_T_T_bc68b::<Handle<WasmExportedFunction>>(begin_2, end_2) {
+            let exported_function = DirectHandle::<WasmExportedFunction>::internal_new_T_674_f08ef(*begin_2.op_deref());
+            let return_value = DirectHandle::<Object>::internal_new_T_674_f08ef(
                 Execution::Call(
                     i_isolate,
-                    DirectHandle_Object::new_WasmExportedFunction(exported_function),
-                    DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-                        crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase_Factory,
-                    )),
-                    Vector_const_DirectHandle_Object::new(),
+                    DirectHandle::<Object>::new_T_669::<WasmExportedFunction>(exported_function),
+                    DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+                        FactoryBase::<Factory>::internal_undefined_value_cd139(
+                            crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
+                        ),
+                    ),
+                    base_Vector_d161b::<DirectHandle<Object>>::new(),
                 )
                 .ToHandleChecked(),
             );
-            rt::check!(IsSmi_Tagged_Object(return_value.op_deref()), V8_Fatal, c"IsSmi(*return_value)");
-            let _cmp = CmpEQImpl_i32_i32(
+            rt::check!(
+                IsSmi_Tagged_Object(return_value.internal_op_deref_const_1a7e3()),
+                V8_Fatal,
+                c"IsSmi(*return_value)"
+            );
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0,
-                Cast_Smi_Object_Tagged(return_value.op_deref(), SourceLocation::CurrentIfDebug()).value(),
+                Cast_Smi_Object_Tagged(return_value.internal_op_deref_const_1a7e3(), SourceLocation::CurrentIfDebug())
+                    .value(),
             );
             rt::check!(_cmp, V8_Fatal, c"0 == Cast<Smi>(*return_value).value()");
-            __wrap_iter_Handle_WasmExportedFunction_ptr::op_inc(&raw mut begin_2);
+            __wrap_iter::<*mut Handle<WasmExportedFunction>>::__Cr_op_inc_0be8d(&raw mut begin_2);
         }
         StreamTester::RunCompilerTasks(tester);
     }
     // Serialize the NativeModule.
     rt::local!(serializer, WasmSerializer);
-    WasmSerializer::ctor(serializer, CppGCManaged_NativeModule_Ptr::raw(&raw mut native_module));
+    WasmSerializer::ctor(serializer, CppGCManaged_Ptr::<NativeModule>::raw(&raw mut native_module));
     let _serializer = rt::guard(serializer);
     let size = WasmSerializer::GetSerializedNativeModuleSize(serializer);
-    rt::local!(buffer, vector_u8);
-    vector_u8::ctor(buffer, size);
+    rt::local!(buffer, vector_JsType);
+    vector_JsType::__Cr_ctor_usize_4b223(buffer, size);
     let _buffer = rt::guard(buffer);
     rt::check!(
-        WasmSerializer::SerializeNativeModule(serializer, VectorOf_vector_u8_ref(buffer)),
+        WasmSerializer::SerializeNativeModule(serializer, base_VectorOf_T_256_c0fd9::<u8>(buffer)),
         V8_Fatal,
         c"serializer.SerializeNativeModule(base::VectorOf(buffer))"
     );
     let mut result = ZoneBuffer::new(zone, size);
-    ZoneBuffer::write(&raw mut result, vector_u8::data(buffer), size);
+    ZoneBuffer::write(&raw mut result, vector_JsType::data(buffer), size);
     result
 }
 
@@ -1254,7 +1274,7 @@ pub static StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFini
 impl StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFirst_Test_VTABLE
                 .0
@@ -1266,13 +1286,15 @@ impl StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFi
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1281,8 +1303,8 @@ impl StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFi
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAllBytesArriveImmediatelyStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -1303,7 +1325,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyS
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b9bc);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAllBytesArriveImmediatelyStreamFinishesFirst".as_ptr(),
@@ -1316,7 +1338,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyS
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1325,16 +1347,22 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyS
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 476,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 476,
             ),
             unique_ptr_b9bc::release({
-                *t_4.p() = make_unique_a678();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFirst_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFirst_Test,
+                >::internal_new_7124d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1343,7 +1371,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyS
 
 impl StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -1397,7 +1427,7 @@ pub static StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyS
 impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) = &raw const StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamFinishesFirst_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -1405,16 +1435,22 @@ impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamF
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1423,8 +1459,8 @@ impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamF
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAllBytesArriveImmediatelyStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -1445,7 +1481,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveImm
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e7f3);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAllBytesArriveImmediatelyStreamFinishesFirst".as_ptr(),
@@ -1458,7 +1494,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveImm
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1467,16 +1503,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveImm
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 476,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 476,
             ),
             unique_ptr_e7f3::release({
-                *t_4.p() = __Cr_make_unique_cb7d_712_b8f77846dea1cb7d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamFinishesFirst_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamFinishesFirst_Test,
+                >::internal_new_6cfe8());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1485,7 +1527,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveImm
 
 impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn RunStream_TestAllBytesArriveAOTCompilerFinishesFirst(platform: *mut MockPlatform, isolate: *mut Isolate) {
@@ -1548,7 +1592,7 @@ pub static StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFi
 impl StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1558,13 +1602,15 @@ impl StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Te
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1573,8 +1619,8 @@ impl StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Te
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAllBytesArriveAOTCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -1595,7 +1641,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerF
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a713);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAllBytesArriveAOTCompilerFinishesFirst".as_ptr(),
@@ -1608,7 +1654,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerF
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1617,16 +1663,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerF
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 490,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 490,
             ),
             unique_ptr_a713::release({
-                *t_4.p() = make_unique_8fe9();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Test,
+                >::internal_new_6de92());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1635,7 +1685,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerF
 
 impl StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -1684,7 +1736,7 @@ pub static StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerF
 impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishesFirst_Test_VTABLE
                 .0
@@ -1696,16 +1748,22 @@ impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishe
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1714,8 +1772,8 @@ impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishe
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAllBytesArriveAOTCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -1737,7 +1795,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOT
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_db97);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAllBytesArriveAOTCompilerFinishesFirst".as_ptr(),
@@ -1750,7 +1808,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOT
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1759,16 +1817,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOT
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 490,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 490,
             ),
             unique_ptr_db97::release({
-                *t_4.p() = make_unique_9aab();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishesFirst_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishesFirst_Test,
+                >::internal_new_31fa5());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1777,12 +1841,14 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOT
 
 impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn GetFunctionOffset(
     isolate: *mut crate::src::execution::isolate::Isolate,
-    bytes: Vector_const_u8,
+    bytes: base_Vector_d161b<u8>,
     index: usize,
 ) -> usize {
     let mut unused_detected_features = WasmDetectedFeatures::new();
@@ -1861,7 +1927,7 @@ pub static StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFi
 impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1871,13 +1937,15 @@ impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Te
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1886,8 +1954,8 @@ impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Te
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestCutAfterOneFunctionStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -1908,7 +1976,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamF
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b217);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestCutAfterOneFunctionStreamFinishesFirst".as_ptr(),
@@ -1921,7 +1989,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamF
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1930,16 +1998,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamF
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 515,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 515,
             ),
             unique_ptr_b217::release({
-                *t_4.p() = make_unique_2787();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Test,
+                >::internal_new_ec583());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1948,7 +2020,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamF
 
 impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -1997,7 +2071,7 @@ pub static StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamF
 impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishesFirst_Test_VTABLE
                 .0
@@ -2009,16 +2083,22 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishe
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -2027,8 +2107,8 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishe
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestCutAfterOneFunctionStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -2050,7 +2130,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFuncti
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e9c6);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestCutAfterOneFunctionStreamFinishesFirst".as_ptr(),
@@ -2063,7 +2143,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFuncti
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2072,16 +2152,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFuncti
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 515,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 515,
             ),
             unique_ptr_e9c6::release({
-                *t_4.p() = __Cr_make_unique_82f8_712_782f8();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishesFirst_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishesFirst_Test,
+                >::internal_new_5288d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2090,7 +2176,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFuncti
 
 impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn RunStream_TestCutAfterOneFunctionCompilerFinishesFirst(
@@ -2161,7 +2249,7 @@ pub static StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishes
 impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -2171,13 +2259,15 @@ impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -2186,8 +2276,8 @@ impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestCutAfterOneFunctionCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -2208,7 +2298,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompile
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0151);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestCutAfterOneFunctionCompilerFinishesFirst".as_ptr(),
@@ -2221,7 +2311,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompile
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2230,16 +2320,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompile
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 533,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 533,
             ),
             unique_ptr_0151::release({
-                *t_4.p() = make_unique_9968();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_Test,
+                >::internal_new_4013a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2248,7 +2342,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompile
 
 impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -2299,7 +2395,7 @@ pub static StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompile
 impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinishesFirst_Test_VTABLE
                 .0
@@ -2311,16 +2407,22 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinis
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -2329,8 +2431,8 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinis
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestCutAfterOneFunctionCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -2351,7 +2453,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFuncti
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_db8c_7db8c);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestCutAfterOneFunctionCompilerFinishesFirst".as_ptr(),
@@ -2364,7 +2466,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFuncti
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2373,16 +2475,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFuncti
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 533,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 533,
             ),
             __Cr_unique_ptr_db8c_7db8c::release({
-                *t_4.p() = make_unique_a603();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinishesFirst_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinishesFirst_Test,
+                >::internal_new_84779());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2391,7 +2499,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFuncti
 
 impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 // Create a module with an invalid global section.
@@ -2406,7 +2516,7 @@ pub unsafe fn GetModuleWithInvalidSection(zone: *mut Zone) -> ZoneBuffer {
     let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_iii());
     WasmFunctionBuilder::EmitCode(
         f,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, kExprEnd as u8] as *const [u8; 3] as *const u8,
             __size_: 3,
         },
@@ -2414,7 +2524,7 @@ pub unsafe fn GetModuleWithInvalidSection(zone: *mut Zone) -> ZoneBuffer {
     let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_iii());
     WasmFunctionBuilder::EmitCode(
         f,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 1, kExprEnd as u8] as *const [u8; 3] as *const u8,
             __size_: 3,
         },
@@ -2422,7 +2532,7 @@ pub unsafe fn GetModuleWithInvalidSection(zone: *mut Zone) -> ZoneBuffer {
     let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_iii());
     WasmFunctionBuilder::EmitCode(
         f,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 2, kExprEnd as u8] as *const [u8; 3] as *const u8,
             __size_: 3,
         },
@@ -2490,7 +2600,7 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_T
 impl StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -2500,13 +2610,15 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -2515,8 +2627,8 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -2537,7 +2649,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionStreamFinish
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7230);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInSectionStreamFinishesFirst".as_ptr(),
@@ -2550,7 +2662,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionStreamFinish
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2559,16 +2671,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionStreamFinish
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 573,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 573,
             ),
             unique_ptr_7230::release({
-                *t_4.p() = make_unique_229e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test,
+                >::internal_new_c3ca7());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2577,7 +2693,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionStreamFinish
 
 impl StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -2624,7 +2742,7 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinish
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirst_Test_VTABLE
                 .0
@@ -2636,16 +2754,22 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirs
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -2654,8 +2778,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirs
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -2676,7 +2800,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionStr
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ebc);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInSectionStreamFinishesFirst".as_ptr(),
@@ -2689,7 +2813,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionStr
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2698,16 +2822,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionStr
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 573,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 573,
             ),
             unique_ptr_3ebc::release({
-                *t_4.p() = make_unique_e7a3();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirst_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirst_Test,
+                >::internal_new_8f2f5());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2716,7 +2844,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionStr
 
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn RunStream_TestErrorInSectionCompilerFinishesFirst(platform: *mut MockPlatform, isolate: *mut Isolate) {
@@ -2779,7 +2909,7 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst
 impl StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -2789,13 +2919,15 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test 
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -2804,8 +2936,8 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test 
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -2826,7 +2958,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionCompilerFini
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0924_70924);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInSectionCompilerFinishesFirst".as_ptr(),
@@ -2839,7 +2971,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionCompilerFini
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2848,16 +2980,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionCompilerFini
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 585,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 585,
             ),
             __Cr_unique_ptr_0924_70924::release({
-                *t_4.p() = make_unique_1eee();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test,
+                >::internal_new_a07f8());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2866,7 +3002,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionCompilerFini
 
 impl StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -2913,7 +3051,7 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFini
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFirst_Test_VTABLE
                 .0
@@ -2925,16 +3063,22 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFi
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -2943,8 +3087,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFi
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -2964,8 +3108,8 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionCom
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_04e5);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_04e5_504e5);
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInSectionCompilerFinishesFirst".as_ptr(),
@@ -2978,7 +3122,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionCom
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2987,16 +3131,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionCom
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 585,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 585,
             ),
-            unique_ptr_04e5::release({
-                *t_4.p() = make_unique_1b45();
+            __Cr_unique_ptr_04e5_504e5::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFirst_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFirst_Test,
+                >::internal_new_712da());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3005,7 +3155,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionCom
 
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn RunStream_TestErrorInSectionWithCuts(platform: *mut MockPlatform, isolate: *mut Isolate) {
@@ -3016,7 +3168,7 @@ pub unsafe fn RunStream_TestErrorInSectionWithCuts(platform: *mut MockPlatform, 
     let mut current = ZoneBuffer::begin(&raw const buffer) as *const u8;
     let mut remaining = rt::ptr_diff(ZoneBuffer::end(&raw const buffer), ZoneBuffer::begin(&raw const buffer)) as usize;
     while current < ZoneBuffer::end(&raw const buffer) as *const u8 {
-        let size: usize = remaining.min(10);
+        let size = remaining.min(10);
         StreamTester::OnBytesReceived(tester, current, size);
         StreamTester::RunCompilerTasks(tester);
         current = current.add(10);
@@ -3071,7 +3223,7 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test_VTABLE:
 impl StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3081,13 +3233,15 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -3096,8 +3250,8 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionWithCuts(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -3117,7 +3271,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_794f);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInSectionWithCuts".as_ptr(),
@@ -3130,7 +3284,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3139,16 +3293,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Tes
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 597,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 597,
             ),
             unique_ptr_794f::release({
-                *t_4.p() = make_unique_6c39();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test,
+                >::internal_new_304bd());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3157,7 +3315,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Tes
 
 impl StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -3204,7 +3364,7 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Tes
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3214,16 +3374,22 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -3232,8 +3398,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionWithCuts(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -3253,7 +3419,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionWit
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dccf);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInSectionWithCuts".as_ptr(),
@@ -3266,7 +3432,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionWit
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3275,16 +3441,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionWit
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 597,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 597,
             ),
             unique_ptr_dccf::release({
-                *t_4.p() = make_unique_e948();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test,
+                >::internal_new_f2480());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3293,7 +3463,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionWit
 
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn GetModuleWithInvalidSectionSize(zone: *mut Zone) -> ZoneBuffer {
@@ -3301,7 +3473,7 @@ pub unsafe fn GetModuleWithInvalidSectionSize(zone: *mut Zone) -> ZoneBuffer {
     // invalid value.
     let buffer = GetValidModuleBytes(zone);
     // 9 == 4 (wasm magic) + 4 (version) + 1 (section code)
-    let section_size_address: *mut u8 = ZoneBuffer::begin(&raw const buffer).add(9);
+    let section_size_address = ZoneBuffer::begin(&raw const buffer).add(9);
     // 0x808080800F is an invalid module size in leb encoding.
     *section_size_address.add(0) = 0x80;
     *section_size_address.add(1) = 0x80;
@@ -3370,7 +3542,7 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFir
 impl StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3380,13 +3552,15 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Tes
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -3395,8 +3569,8 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Tes
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionSizeStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -3417,7 +3591,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFi
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9d5d);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInSectionSizeStreamFinishesFirst".as_ptr(),
@@ -3430,7 +3604,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFi
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3439,16 +3613,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFi
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 631,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 631,
             ),
             unique_ptr_9d5d::release({
-                *t_4.p() = make_unique_d623();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Test,
+                >::internal_new_75083());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3457,7 +3635,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFi
 
 impl StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -3504,7 +3684,7 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFi
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishesFirst_Test_VTABLE
                 .0
@@ -3516,16 +3696,22 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishes
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -3534,8 +3720,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishes
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionSizeStreamFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -3556,7 +3742,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_04dc);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInSectionSizeStreamFinishesFirst".as_ptr(),
@@ -3569,7 +3755,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3578,16 +3764,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 631,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 631,
             ),
             unique_ptr_04dc::release({
-                *t_4.p() = __Cr_make_unique_be73_712_6be73();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishesFirst_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishesFirst_Test,
+                >::internal_new_3628c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3596,7 +3788,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
 
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn RunStream_TestErrorInSectionSizeCompilerFinishesFirst(
@@ -3662,7 +3856,7 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesF
 impl StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3672,13 +3866,15 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_T
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -3687,8 +3883,8 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_T
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionSizeCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -3709,7 +3905,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeCompiler
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_08ef);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInSectionSizeCompilerFinishesFirst".as_ptr(),
@@ -3722,7 +3918,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeCompiler
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3731,16 +3927,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeCompiler
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 641,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 641,
             ),
             unique_ptr_08ef::release({
-                *t_4.p() = make_unique_6f69();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_Test,
+                >::internal_new_c5074());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3749,7 +3949,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeCompiler
 
 impl StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -3799,7 +4001,7 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompiler
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinishesFirst_Test_VTABLE
                 .0
@@ -3811,16 +4013,22 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinish
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -3829,8 +4037,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinish
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionSizeCompilerFinishesFirst(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -3851,7 +4059,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc20);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInSectionSizeCompilerFinishesFirst".as_ptr(),
@@ -3864,7 +4072,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3873,16 +4081,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 641,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 641,
             ),
             unique_ptr_fc20::release({
-                *t_4.p() = make_unique_b9b8();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinishesFirst_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinishesFirst_Test,
+                >::internal_new_8b577());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3891,7 +4105,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
 
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinishesFirst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn RunStream_TestErrorInSectionSizeWithCuts(platform: *mut MockPlatform, isolate: *mut Isolate) {
@@ -3902,7 +4118,7 @@ pub unsafe fn RunStream_TestErrorInSectionSizeWithCuts(platform: *mut MockPlatfo
     let mut current = ZoneBuffer::begin(&raw const buffer) as *const u8;
     let mut remaining = rt::ptr_diff(ZoneBuffer::end(&raw const buffer), ZoneBuffer::begin(&raw const buffer)) as usize;
     while current < ZoneBuffer::end(&raw const buffer) as *const u8 {
-        let size: usize = remaining.min(10);
+        let size = remaining.min(10);
         StreamTester::OnBytesReceived(tester, current, size);
         StreamTester::RunCompilerTasks(tester);
         current = current.add(10);
@@ -3958,7 +4174,7 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test_VTA
 impl StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3968,13 +4184,15 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -3983,8 +4201,8 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionSizeWithCuts(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -4004,7 +4222,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f43a);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInSectionSizeWithCuts".as_ptr(),
@@ -4017,7 +4235,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4026,16 +4244,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 652,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 652,
             ),
             unique_ptr_f43a::release({
-                *t_4.p() = make_unique_f6f9();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test,
+                >::internal_new_27da7());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4044,7 +4266,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts
 
 impl StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -4091,7 +4315,7 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4101,16 +4325,22 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test 
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -4119,8 +4349,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test 
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInSectionSizeWithCuts(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -4141,7 +4371,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a4b);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInSectionSizeWithCuts".as_ptr(),
@@ -4154,7 +4384,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4163,16 +4393,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 652,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 652,
             ),
             unique_ptr_4a4b::release({
-                *t_4.p() = make_unique_3c9f();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test,
+                >::internal_new_59682());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4181,7 +4415,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
 
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByModuleDecoder(
@@ -4249,7 +4485,7 @@ pub static StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleD
 impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4259,13 +4495,15 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -4274,8 +4512,8 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInCodeSectionDetectedByModuleDecoder(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -4296,7 +4534,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_baaf);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInCodeSectionDetectedByModuleDecoder".as_ptr(),
@@ -4309,7 +4547,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4318,16 +4556,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 674,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 674,
             ),
             unique_ptr_baaf::release({
-                *t_4.p() = make_unique_6acc();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder_Test,
+                >::internal_new_012f3());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4336,7 +4578,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
 
 impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -4388,7 +4632,7 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetected
 impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModuleDecoder_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModuleDecoder_Test_VTABLE
                 .0
@@ -4400,16 +4644,22 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModu
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -4418,8 +4668,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModu
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInCodeSectionDetectedByModuleDecoder(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -4440,7 +4690,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e822);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInCodeSectionDetectedByModuleDecoder".as_ptr(),
@@ -4453,7 +4703,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4462,16 +4712,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 674,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 674,
             ),
             unique_ptr_e822::release({
-                *t_4.p() = make_unique_dbf6();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModuleDecoder_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModuleDecoder_Test,
+                >::internal_new_a0383());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4480,7 +4736,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
 
 impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModuleDecoder_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestErrorInCodeSectionDetectedByModuleDecoder_bytes: rt::Const<[u8; 25]> = rt::Const::new([
@@ -4595,7 +4853,7 @@ pub static StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSecti
 impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4605,13 +4863,15 @@ impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Tes
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -4620,8 +4880,8 @@ impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Tes
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestSectionOrderErrorWithEmptyCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -4642,7 +4902,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmpty
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_532d);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestSectionOrderErrorWithEmptyCodeSection".as_ptr(),
@@ -4655,7 +4915,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmpty
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4664,16 +4924,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmpty
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 710,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 710,
             ),
             unique_ptr_532d::release({
-                *t_4.p() = make_unique_6d0c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Test,
+                >::internal_new_f90e1());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4682,7 +4946,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmpty
 
 impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -4729,7 +4995,7 @@ pub static StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmpty
 impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSection_Test_VTABLE
                 .0
@@ -4741,16 +5007,22 @@ impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSe
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -4759,8 +5031,8 @@ impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSe
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestSectionOrderErrorWithEmptyCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -4781,7 +5053,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderError
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5cc3);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestSectionOrderErrorWithEmptyCodeSection".as_ptr(),
@@ -4794,7 +5066,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderError
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4803,16 +5075,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderError
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 710,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 710,
             ),
             unique_ptr_5cc3::release({
-                *t_4.p() = make_unique_1152();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSection_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSection_Test,
+                >::internal_new_0fba5());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4821,7 +5099,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderError
 
 impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 // Valid: Export, then Code.
@@ -4947,7 +5227,7 @@ pub static StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSe
 impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4957,13 +5237,15 @@ impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -4972,8 +5254,8 @@ impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestSectionOrderErrorWithNonEmptyCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -4994,7 +5276,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEm
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e5d1);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestSectionOrderErrorWithNonEmptyCodeSection".as_ptr(),
@@ -5007,7 +5289,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEm
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5016,16 +5298,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEm
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 733,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 733,
             ),
             unique_ptr_e5d1::release({
-                *t_4.p() = make_unique_f075();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_Test,
+                >::internal_new_a1ff1());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5034,7 +5320,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEm
 
 impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -5085,7 +5373,7 @@ pub static StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEm
 impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCodeSection_Test_VTABLE
                 .0
@@ -5097,16 +5385,22 @@ impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCod
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -5115,8 +5409,8 @@ impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCod
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestSectionOrderErrorWithNonEmptyCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -5137,7 +5431,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderError
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_41f0);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestSectionOrderErrorWithNonEmptyCodeSection".as_ptr(),
@@ -5150,7 +5444,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderError
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5159,16 +5453,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderError
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 733,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 733,
             ),
             unique_ptr_41f0::release({
-                *t_4.p() = make_unique_8788();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCodeSection_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCodeSection_Test,
+                >::internal_new_b9856());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5177,7 +5477,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderError
 
 impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCodeSection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 // Valid: Export, then Code.
@@ -5308,7 +5610,7 @@ pub static StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreami
 impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDecoder_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDecoder_Test_VTABLE
                 .0
@@ -5320,13 +5622,15 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDeco
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -5335,8 +5639,8 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDeco
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInCodeSectionDetectedByStreamingDecoder(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -5357,7 +5661,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6ea2);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInCodeSectionDetectedByStreamingDecoder".as_ptr(),
@@ -5370,7 +5674,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5379,16 +5683,22 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 765,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 765,
             ),
             unique_ptr_6ea2::release({
-                *t_4.p() = make_unique_a38a();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDecoder_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDecoder_Test,
+                >::internal_new_f9ee6());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5397,7 +5707,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
 
 impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDecoder_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -5451,7 +5763,7 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetected
 impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStreamingDecoder_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) = &raw const StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStreamingDecoder_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -5459,16 +5771,22 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStre
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -5477,8 +5795,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStre
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInCodeSectionDetectedByStreamingDecoder(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -5499,7 +5817,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8742);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInCodeSectionDetectedByStreamingDecoder".as_ptr(),
@@ -5512,7 +5830,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5521,16 +5839,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 765,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 765,
             ),
             unique_ptr_8742::release({
-                *t_4.p() = make_unique_3e21();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStreamingDecoder_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStreamingDecoder_Test,
+                >::internal_new_bae5c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5539,7 +5863,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
 
 impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStreamingDecoder_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestErrorInCodeSectionDetectedByStreamingDecoder_bytes: rt::Const<[u8; 25]> = rt::Const::new([
@@ -5639,7 +5965,7 @@ pub static StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompile
 impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -5649,13 +5975,15 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -5664,8 +5992,8 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInCodeSectionDetectedByCompiler(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -5686,7 +6014,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_92aa);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInCodeSectionDetectedByCompiler".as_ptr(),
@@ -5699,7 +6027,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5708,16 +6036,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 804,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 804,
             ),
             unique_ptr_92aa::release({
-                *t_4.p() = make_unique_7315();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test,
+                >::internal_new_8ba51());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5726,7 +6058,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
 
 impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -5773,7 +6107,7 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetected
 impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByCompiler_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByCompiler_Test_VTABLE
                 .0
@@ -5785,16 +6119,22 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByComp
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -5803,8 +6143,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByComp
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestErrorInCodeSectionDetectedByCompiler(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -5825,7 +6165,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dda8);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInCodeSectionDetectedByCompiler".as_ptr(),
@@ -5838,7 +6178,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5847,16 +6187,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 804,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 804,
             ),
             unique_ptr_dda8::release({
-                *t_4.p() = make_unique_6c14();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByCompiler_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByCompiler_Test,
+                >::internal_new_82f17());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5865,7 +6211,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
 
 impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByCompiler_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestErrorInCodeSectionDetectedByCompiler_bytes: rt::Const<[u8; 25]> = rt::Const::new([
@@ -5948,7 +6296,7 @@ pub static StreamingCompilationTest_AsyncTestAbortImmediately_Test_VTABLE: rt::C
 impl StreamingCompilationTest_AsyncTestAbortImmediately_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortImmediately_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5957,13 +6305,15 @@ impl StreamingCompilationTest_AsyncTestAbortImmediately_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -5972,8 +6322,8 @@ impl StreamingCompilationTest_AsyncTestAbortImmediately_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortImmediately(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -5993,7 +6343,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortImmediately_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6481);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortImmediately".as_ptr(),
@@ -6006,7 +6356,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortImmediately_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6015,16 +6365,18 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortImmediately_Test_test
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 852,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 852,
             ),
             unique_ptr_6481::release({
-                *t_4.p() = __Cr_make_unique_ad2a_712_6ad2a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StreamingCompilationTest_AsyncTestAbortImmediately_Test>>(
+                    TestFactoryImpl::<StreamingCompilationTest_AsyncTestAbortImmediately_Test>::internal_new_520a3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6033,7 +6385,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortImmediately_Test_test
 
 impl StreamingCompilationTest_AsyncTestAbortImmediately_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -6080,7 +6434,7 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test_VTAB
 impl StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -6090,16 +6444,22 @@ impl StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -6108,8 +6468,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortImmediately(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -6129,7 +6489,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortImmediately_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e033);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortImmediately".as_ptr(),
@@ -6142,7 +6502,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortImmediately_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6151,16 +6511,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortImmediately_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 852,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 852,
             ),
             unique_ptr_e033::release({
-                *t_4.p() = make_unique_308f();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test,
+                >::internal_new_b9c00());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6169,7 +6533,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortImmediately_
 
 impl StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn RunStream_TestAbortWithinSection1(platform: *mut MockPlatform, isolate: *mut Isolate) {
@@ -6230,7 +6596,7 @@ pub static StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_VTABLE: rt
 impl StreamingCompilationTest_AsyncTestAbortWithinSection1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -6239,13 +6605,15 @@ impl StreamingCompilationTest_AsyncTestAbortWithinSection1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -6254,8 +6622,8 @@ impl StreamingCompilationTest_AsyncTestAbortWithinSection1_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortWithinSection1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -6275,7 +6643,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1fd2);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortWithinSection1".as_ptr(),
@@ -6288,7 +6656,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6297,16 +6665,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_t
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 859,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 859,
             ),
             unique_ptr_1fd2::release({
-                *t_4.p() = make_unique_7bc4();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestAbortWithinSection1_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestAbortWithinSection1_Test,
+                >::internal_new_495f8());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6315,7 +6687,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_t
 
 impl StreamingCompilationTest_AsyncTestAbortWithinSection1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -6362,7 +6736,7 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test_V
 impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -6372,16 +6746,22 @@ impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -6390,8 +6770,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortWithinSection1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -6411,7 +6791,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSectio
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2c8a);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortWithinSection1".as_ptr(),
@@ -6424,7 +6804,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSectio
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6433,16 +6813,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSectio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 859,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 859,
             ),
             unique_ptr_2c8a::release({
-                *t_4.p() = make_unique_53c5();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test,
+                >::internal_new_77e8a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6451,7 +6835,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSectio
 
 impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestAbortWithinSection1_bytes: rt::Const<[u8; 11]> = rt::Const::new([
@@ -6526,7 +6912,7 @@ pub static StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_VTABLE: rt
 impl StreamingCompilationTest_AsyncTestAbortWithinSection2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -6535,13 +6921,15 @@ impl StreamingCompilationTest_AsyncTestAbortWithinSection2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -6550,8 +6938,8 @@ impl StreamingCompilationTest_AsyncTestAbortWithinSection2_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortWithinSection2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -6571,7 +6959,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c78c_2c78c);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortWithinSection2".as_ptr(),
@@ -6584,7 +6972,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6593,16 +6981,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_t
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 875,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 875,
             ),
             __Cr_unique_ptr_c78c_2c78c::release({
-                *t_4.p() = make_unique_ecdf();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestAbortWithinSection2_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestAbortWithinSection2_Test,
+                >::internal_new_4f4b0());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6611,7 +7003,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_t
 
 impl StreamingCompilationTest_AsyncTestAbortWithinSection2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -6658,7 +7052,7 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test_V
 impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -6668,16 +7062,22 @@ impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -6686,8 +7086,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortWithinSection2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -6707,7 +7107,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSectio
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_05e3);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortWithinSection2".as_ptr(),
@@ -6720,7 +7120,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSectio
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6729,16 +7129,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSectio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 875,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 875,
             ),
             unique_ptr_05e3::release({
-                *t_4.p() = make_unique_5bb1();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test,
+                >::internal_new_015b5());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6747,7 +7151,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSectio
 
 impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestAbortWithinSection2_bytes: rt::Const<[u8; 19]> = rt::Const::new([
@@ -6830,7 +7236,7 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterSection_Test_VTABLE: rt::
 impl StreamingCompilationTest_AsyncTestAbortAfterSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterSection_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -6839,13 +7245,15 @@ impl StreamingCompilationTest_AsyncTestAbortAfterSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -6854,8 +7262,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterSection_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -6875,7 +7283,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterSection_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_72a6);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterSection".as_ptr(),
@@ -6888,7 +7296,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterSection_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6897,16 +7305,18 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterSection_Test_tes
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 895,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 895,
             ),
             unique_ptr_72a6::release({
-                *t_4.p() = make_unique_5f53();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StreamingCompilationTest_AsyncTestAbortAfterSection_Test>>(
+                    TestFactoryImpl::<StreamingCompilationTest_AsyncTestAbortAfterSection_Test>::internal_new_1bf95(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6915,7 +7325,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterSection_Test_tes
 
 impl StreamingCompilationTest_AsyncTestAbortAfterSection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -6962,7 +7374,7 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test_VTA
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -6972,16 +7384,22 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -6990,8 +7408,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -7011,7 +7429,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterSection
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eed5);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterSection".as_ptr(),
@@ -7024,7 +7442,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterSection
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7033,16 +7451,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterSection
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 895,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 895,
             ),
             unique_ptr_eed5::release({
-                *t_4.p() = make_unique_3d10();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test,
+                >::internal_new_d6594());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7051,7 +7473,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterSection
 
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestAbortAfterSection_bytes: rt::Const<[u8; 16]> = rt::Const::new([
@@ -7131,7 +7555,7 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test_VTAB
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -7141,13 +7565,15 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -7156,8 +7582,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionsCount1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -7177,7 +7603,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_775f);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterFunctionsCount1".as_ptr(),
@@ -7190,7 +7616,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7199,16 +7625,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 912,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 912,
             ),
             unique_ptr_775f::release({
-                *t_4.p() = make_unique_8c05();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test,
+                >::internal_new_bed37());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7217,7 +7647,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_
 
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -7264,7 +7696,7 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -7274,16 +7706,22 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -7292,8 +7730,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionsCount1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -7314,7 +7752,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8268);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterFunctionsCount1".as_ptr(),
@@ -7327,7 +7765,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7336,16 +7774,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 912,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 912,
             ),
             unique_ptr_8268::release({
-                *t_4.p() = make_unique_c6e1();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test,
+                >::internal_new_a132d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7354,7 +7796,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
 
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestAbortAfterFunctionsCount1_bytes: rt::Const<[u8; 25]> = rt::Const::new([
@@ -7442,7 +7886,7 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test_VTAB
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -7452,13 +7896,15 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -7467,8 +7913,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionsCount2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -7488,7 +7934,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6501);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterFunctionsCount2".as_ptr(),
@@ -7501,7 +7947,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7510,16 +7956,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 938,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 938,
             ),
             unique_ptr_6501::release({
-                *t_4.p() = __Cr_make_unique_93c0_712_993c0();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test,
+                >::internal_new_107fc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7528,7 +7978,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_
 
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -7575,7 +8027,7 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -7585,16 +8037,22 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -7603,8 +8061,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionsCount2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -7625,7 +8083,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5075);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterFunctionsCount2".as_ptr(),
@@ -7638,7 +8096,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7647,16 +8105,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 938,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 938,
             ),
             unique_ptr_5075::release({
-                *t_4.p() = make_unique_ad1e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test,
+                >::internal_new_5f6c8());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7665,7 +8127,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
 
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestAbortAfterFunctionsCount2_bytes: rt::Const<[u8; 25]> = rt::Const::new([
@@ -7757,7 +8221,7 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -7767,13 +8231,15 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -7782,8 +8248,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionGotCompiled1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -7803,7 +8269,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompi
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3e05);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterFunctionGotCompiled1".as_ptr(),
@@ -7816,7 +8282,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompi
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7825,16 +8291,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompi
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 963,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 963,
             ),
             unique_ptr_3e05::release({
-                *t_4.p() = make_unique_64f6();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test,
+                >::internal_new_18e9c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7843,7 +8313,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompi
 
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -7890,7 +8362,7 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompi
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -7900,16 +8372,22 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_T
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -7918,8 +8396,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_T
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionGotCompiled1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -7940,7 +8418,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c8e1);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterFunctionGotCompiled1".as_ptr(),
@@ -7953,7 +8431,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7962,16 +8440,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 963,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 963,
             ),
             unique_ptr_c8e1::release({
-                *t_4.p() = make_unique_2366();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_Test,
+                >::internal_new_966ea());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7980,7 +8462,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
 
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestAbortAfterFunctionGotCompiled1_bytes: rt::Const<[u8; 25]> = rt::Const::new([
@@ -8071,7 +8555,7 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8081,13 +8565,15 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -8096,8 +8582,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionGotCompiled2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -8117,7 +8603,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompi
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b2a);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterFunctionGotCompiled2".as_ptr(),
@@ -8130,7 +8616,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompi
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8139,16 +8625,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompi
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 997,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 997,
             ),
             unique_ptr_6b2a::release({
-                *t_4.p() = make_unique_5c4d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test,
+                >::internal_new_57e9e());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8157,7 +8647,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompi
 
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -8204,7 +8696,7 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompi
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8214,16 +8706,22 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_T
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -8232,8 +8730,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_T
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterFunctionGotCompiled2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -8254,7 +8752,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25ce);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterFunctionGotCompiled2".as_ptr(),
@@ -8267,7 +8765,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8276,16 +8774,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 997,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 997,
             ),
             unique_ptr_25ce::release({
-                *t_4.p() = __Cr_make_unique_3dc7_712_d3dc7();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_Test,
+                >::internal_new_12f49());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8294,7 +8796,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
 
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestAbortAfterFunctionGotCompiled2_bytes: rt::Const<[u8; 25]> = rt::Const::new([
@@ -8388,7 +8892,7 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test_VTABLE:
 impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8398,13 +8902,15 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -8413,8 +8919,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCodeSection1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -8434,7 +8940,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_47f4);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterCodeSection1".as_ptr(),
@@ -8447,7 +8953,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8456,16 +8962,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Tes
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1029,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1029,
             ),
             unique_ptr_47f4::release({
-                *t_4.p() = make_unique_e6ed();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test,
+                >::internal_new_908de());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8474,7 +8984,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Tes
 
 impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -8521,7 +9033,7 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Tes
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8531,16 +9043,22 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -8549,8 +9067,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCodeSection1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -8570,7 +9088,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSec
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eef1);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterCodeSection1".as_ptr(),
@@ -8583,7 +9101,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSec
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8592,16 +9110,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSec
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1029,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1029,
             ),
             unique_ptr_eef1::release({
-                *t_4.p() = make_unique_e75e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test,
+                >::internal_new_445eb());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8610,7 +9132,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSec
 
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestAbortAfterCodeSection1_bytes: rt::Const<[u8; 25]> = rt::Const::new([
@@ -8703,7 +9227,7 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test_VTABLE:
 impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8713,13 +9237,15 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -8728,8 +9254,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCodeSection2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -8749,7 +9275,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6d2c);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterCodeSection2".as_ptr(),
@@ -8762,7 +9288,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8771,16 +9297,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Tes
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1065,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1065,
             ),
             unique_ptr_6d2c::release({
-                *t_4.p() = make_unique_8fa5();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test,
+                >::internal_new_43997());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8789,7 +9319,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Tes
 
 impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -8836,7 +9368,7 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Tes
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8846,16 +9378,22 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -8864,8 +9402,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCodeSection2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -8885,7 +9423,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSec
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5534);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterCodeSection2".as_ptr(),
@@ -8898,7 +9436,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSec
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8907,16 +9445,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSec
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1065,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1065,
             ),
             unique_ptr_5534::release({
-                *t_4.p() = make_unique_ae26();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test,
+                >::internal_new_374d9());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8925,7 +9467,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSec
 
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestAbortAfterCodeSection2_bytes: rt::Const<[u8; 25]> = rt::Const::new([
@@ -9021,7 +9565,7 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test_VT
 impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9031,13 +9575,15 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -9046,8 +9592,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCompilationError1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -9067,7 +9613,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae81);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterCompilationError1".as_ptr(),
@@ -9080,7 +9626,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9089,16 +9635,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1099,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1099,
             ),
             unique_ptr_ae81::release({
-                *t_4.p() = make_unique_30b9();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test,
+                >::internal_new_4417c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9107,7 +9657,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError
 
 impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -9154,7 +9706,7 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9164,16 +9716,22 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -9182,8 +9740,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCompilationError1(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -9204,7 +9762,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompila
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e03);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterCompilationError1".as_ptr(),
@@ -9217,7 +9775,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompila
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9226,16 +9784,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompila
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1099,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1099,
             ),
             unique_ptr_0e03::release({
-                *t_4.p() = make_unique_48eb();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test,
+                >::internal_new_92ad5());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9244,7 +9806,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompila
 
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestAbortAfterCompilationError1_bytes: rt::Const<[u8; 25]> = rt::Const::new([
@@ -9339,7 +9903,7 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test_VT
 impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9349,13 +9913,15 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -9364,8 +9930,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCompilationError2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -9385,7 +9951,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7013);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterCompilationError2".as_ptr(),
@@ -9398,7 +9964,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9407,16 +9973,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1141,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1141,
             ),
             unique_ptr_7013::release({
-                *t_4.p() = make_unique_601a();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test,
+                >::internal_new_049dc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9425,7 +9995,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError
 
 impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -9472,7 +10044,7 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9482,16 +10054,22 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -9500,8 +10078,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestAbortAfterCompilationError2(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -9522,7 +10100,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompila
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_67fb);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterCompilationError2".as_ptr(),
@@ -9535,7 +10113,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompila
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9544,16 +10122,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompila
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1141,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1141,
             ),
             unique_ptr_67fb::release({
-                *t_4.p() = make_unique_895d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test,
+                >::internal_new_1368e());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9562,7 +10144,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompila
 
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestAbortAfterCompilationError2_bytes: rt::Const<[u8; 25]> = rt::Const::new([
@@ -9647,7 +10231,7 @@ pub static StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test_VTABLE: rt::C
 impl StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -9656,13 +10240,15 @@ impl StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -9671,8 +10257,8 @@ impl StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestOnlyModuleHeader(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -9692,7 +10278,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e92);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestOnlyModuleHeader".as_ptr(),
@@ -9705,7 +10291,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9714,16 +10300,18 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test_test
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1182,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1182,
             ),
             unique_ptr_6e92::release({
-                *t_4.p() = make_unique_cc58();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test>>(
+                    TestFactoryImpl::<StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test>::internal_new_78177(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9732,7 +10320,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test_test
 
 impl StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -9779,7 +10369,7 @@ pub static StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test_VTAB
 impl StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9789,16 +10379,22 @@ impl StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -9807,8 +10403,8 @@ impl StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestOnlyModuleHeader(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -9828,7 +10424,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ac8);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestOnlyModuleHeader".as_ptr(),
@@ -9841,7 +10437,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9850,16 +10446,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1182,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1182,
             ),
             unique_ptr_9ac8::release({
-                *t_4.p() = make_unique_30ca();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test,
+                >::internal_new_f9dfc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9868,7 +10468,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_
 
 impl StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestOnlyModuleHeader_bytes: rt::Const<[u8; 8]> = rt::Const::new([
@@ -9940,7 +10542,7 @@ pub static StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test_VTABLE
 impl StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9950,13 +10552,15 @@ impl StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -9965,8 +10569,8 @@ impl StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithZeroFunctions(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -9986,7 +10590,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ec9);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestModuleWithZeroFunctions".as_ptr(),
@@ -9999,7 +10603,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10008,16 +10612,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Te
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1196,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1196,
             ),
             unique_ptr_1ec9::release({
-                *t_4.p() = make_unique_723e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test,
+                >::internal_new_fd31b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10026,7 +10634,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Te
 
 impl StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -10073,7 +10683,7 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Te
 impl StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10083,16 +10693,22 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -10101,8 +10717,8 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithZeroFunctions(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -10122,7 +10738,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithZeroFun
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b52);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestModuleWithZeroFunctions".as_ptr(),
@@ -10135,7 +10751,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithZeroFun
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10144,16 +10760,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithZeroFun
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1196,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1196,
             ),
             unique_ptr_1b52::release({
-                *t_4.p() = make_unique_aaf0();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test,
+                >::internal_new_32002());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10162,7 +10782,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithZeroFun
 
 impl StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestModuleWithZeroFunctions_bytes: rt::Const<[u8; 17]> = rt::Const::new([
@@ -10249,7 +10871,7 @@ pub static StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test_VT
 impl StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10259,13 +10881,15 @@ impl StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -10274,8 +10898,8 @@ impl StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithMultipleFunctions(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -10295,7 +10919,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithMultipleFunction
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_18c3);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestModuleWithMultipleFunctions".as_ptr(),
@@ -10308,7 +10932,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithMultipleFunction
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10317,16 +10941,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithMultipleFunction
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1218,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1218,
             ),
             unique_ptr_18c3::release({
-                *t_4.p() = make_unique_8fe2();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test,
+                >::internal_new_05de2());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10335,7 +10963,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithMultipleFunction
 
 impl StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -10382,7 +11012,7 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunction
 impl StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10392,16 +11022,22 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -10410,8 +11046,8 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithMultipleFunctions(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -10432,7 +11068,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithMultipl
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c656);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestModuleWithMultipleFunctions".as_ptr(),
@@ -10445,7 +11081,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithMultipl
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10454,16 +11090,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithMultipl
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1218,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1218,
             ),
             unique_ptr_c656::release({
-                *t_4.p() = make_unique_9526();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test,
+                >::internal_new_fec00());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10472,7 +11112,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithMultipl
 
 impl StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestModuleWithMultipleFunctions_bytes: rt::Const<[u8; 25]> = rt::Const::new([
@@ -10573,7 +11215,7 @@ pub static StreamingCompilationTest_AsyncTestModuleWithDataSection_Test_VTABLE: 
 impl StreamingCompilationTest_AsyncTestModuleWithDataSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestModuleWithDataSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10583,13 +11225,15 @@ impl StreamingCompilationTest_AsyncTestModuleWithDataSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -10598,8 +11242,8 @@ impl StreamingCompilationTest_AsyncTestModuleWithDataSection_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithDataSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -10619,7 +11263,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithDataSection_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2cc8);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestModuleWithDataSection".as_ptr(),
@@ -10632,7 +11276,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithDataSection_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10641,16 +11285,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithDataSection_Test
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1254,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1254,
             ),
             unique_ptr_2cc8::release({
-                *t_4.p() = make_unique_7862();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestModuleWithDataSection_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestModuleWithDataSection_Test,
+                >::internal_new_179eb());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10659,7 +11307,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithDataSection_Test
 
 impl StreamingCompilationTest_AsyncTestModuleWithDataSection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -10706,7 +11356,7 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test
 impl StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10716,16 +11366,22 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -10734,8 +11390,8 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithDataSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -10755,7 +11411,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithDataSec
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c1d);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestModuleWithDataSection".as_ptr(),
@@ -10768,7 +11424,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithDataSec
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10777,16 +11433,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithDataSec
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1254,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1254,
             ),
             unique_ptr_5c1d::release({
-                *t_4.p() = make_unique_dc6d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test,
+                >::internal_new_62aab());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10795,7 +11455,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithDataSec
 
 impl StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestModuleWithDataSection_bytes: rt::Const<[u8; 25]> = rt::Const::new([
@@ -10840,16 +11502,20 @@ pub unsafe fn RunStream_TestModuleWithImportedFunction(platform: *mut MockPlatfo
     let _builder = rt::guard(builder);
     WasmModuleBuilder::AddImport_FunctionSig_ptr(
         builder,
-        string_view { __data_: c"Test".as_ptr(), __size_: 4 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Test".as_ptr(),
+            __size_: 4,
+            _of: std::marker::PhantomData,
+        },
         TestSignatures::i_iii(),
-        string_view::__Cr_new_41bb1(),
+        basic_string_view::<i8, char_traits_i8>::new(),
         false,
         wasm_module_builder_import_encoding::kRegular,
     );
     let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_iii());
     WasmFunctionBuilder::EmitCode(
         f,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, kExprEnd as u8] as *const [u8; 3] as *const u8,
             __size_: 3,
         },
@@ -10909,7 +11575,7 @@ pub static StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test_VTA
 impl StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10919,13 +11585,15 @@ impl StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -10934,8 +11602,8 @@ impl StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithImportedFunction(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -10955,7 +11623,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithImportedFunction
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_351e);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestModuleWithImportedFunction".as_ptr(),
@@ -10968,7 +11636,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithImportedFunction
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10977,16 +11645,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithImportedFunction
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1298,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1298,
             ),
             unique_ptr_351e::release({
-                *t_4.p() = __Cr_make_unique_8e70_712_38e70();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test,
+                >::internal_new_e7d94());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10995,7 +11667,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithImportedFunction
 
 impl StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -11042,7 +11716,7 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction
 impl StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11052,16 +11726,22 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test 
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -11070,8 +11750,8 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test 
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithImportedFunction(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -11092,7 +11772,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithImporte
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0176);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestModuleWithImportedFunction".as_ptr(),
@@ -11105,7 +11785,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithImporte
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11114,16 +11794,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithImporte
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1298,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1298,
             ),
             unique_ptr_0176::release({
-                *t_4.p() = make_unique_972c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test,
+                >::internal_new_2d1ee());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11132,26 +11816,28 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithImporte
 
 impl StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::local!(scope_wasm_tier_up0, FlagScope_bool);
-    FlagScope_bool::ctor(scope_wasm_tier_up0, &raw mut (*v8_flags.p()).wasm_tier_up, false);
+    rt::local!(scope_wasm_tier_up0, FlagScope<bool>);
+    FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_wasm_tier_up0, &raw mut (*v8_flags.p()).wasm_tier_up, false);
     let ___scope_wasm_tier_up0 = rt::guard(scope_wasm_tier_up0);
     let threshold: i32 = 10;
-    rt::local!(caching_threshold, FlagScope_i32);
-    FlagScope_i32::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, threshold);
+    rt::local!(caching_threshold, FlagScope<i32>);
+    FlagScope::<i32>::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, threshold);
     let _caching_threshold = rt::guard(caching_threshold);
-    rt::local!(caching_hard_threshold, FlagScope_i32);
-    FlagScope_i32::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, threshold);
+    rt::local!(caching_hard_threshold, FlagScope<i32>);
+    FlagScope::<i32>::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, threshold);
     let _caching_hard_threshold = rt::guard(caching_hard_threshold);
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut call_cache_counter: i32 = 0;
     {
-        rt::temp!(t_2, shared_ptr_StreamingDecoder);
+        rt::temp!(t_2, shared_ptr<StreamingDecoder, *mut StreamingDecoder>);
         rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
@@ -11168,42 +11854,40 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
     WasmModuleBuilder::ctor(builder, StreamTester::zone(tester));
     let _builder = rt::guard(builder);
     WasmModuleBuilder::AddMemory(builder, 1);
-    let mut function_names: [string_view; 3] = [
-        string_view { __data_: c"f0".as_ptr(), __size_: 2 },
-        string_view { __data_: c"f1".as_ptr(), __size_: 2 },
-        string_view { __data_: c"f2".as_ptr(), __size_: 2 },
+    let mut function_names: [basic_string_view<i8, char_traits_i8>; 3] = [
+        basic_string_view::<i8, char_traits_i8> { __data_: c"f0".as_ptr(), __size_: 2, _of: std::marker::PhantomData },
+        basic_string_view::<i8, char_traits_i8> { __data_: c"f1".as_ptr(), __size_: 2, _of: std::marker::PhantomData },
+        basic_string_view::<i8, char_traits_i8> { __data_: c"f2".as_ptr(), __size_: 2, _of: std::marker::PhantomData },
     ];
     for i in 0..3i32 {
         let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::v_v());
-        let val: isize = 0x123456789abc;
-        let index: i32 = 0x1234;
         let mut store_mem: [u8; 20] = [
             kExprI32Const as u8,
-            ((index & ((1 << 7) - 1)) | 0x80) as u8,
-            (((index >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((index >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((index >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((index >> 28) & ((1 << 7) - 1)) as u8,
+            ((0x1234i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x1234i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x1234i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x1234i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0x1234i32 >> 28) & ((1 << 7) - 1)) as u8,
             kExprI64Const as u8,
-            ((val & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-            (((val >> 7) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-            (((val >> 14) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-            (((val >> 21) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-            (((val >> 28) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-            (((val >> 35) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-            (((val >> 42) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-            (((val >> 49) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-            (((val >> 56) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-            ((val >> 63) & ((1i32 << 7) - 1) as isize) as u8,
+            ((0x123456789abcisize & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x123456789abcisize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x123456789abcisize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x123456789abcisize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x123456789abcisize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x123456789abcisize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x123456789abcisize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x123456789abcisize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x123456789abcisize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0x123456789abcisize >> 63) & ((1 << 7) - 1)) as u8,
             LoadStoreOpcodeOf(MachineType::Int64(), true) as u8,
             0,
             0,
         ];
         let kStoreLength: u32 = 20;
-        let _cmp = CmpEQImpl_u32_usize(kStoreLength, size_of::<[i8; 20]>());
+        let _cmp = CmpEQImpl_usize(kStoreLength, size_of::<[i8; 20]>());
         rt::check!(_cmp, V8_Fatal, c"kStoreLength == (sizeof(ArraySizeHelper(store_mem)))");
         // Produce a store {threshold} many times to reach the caching threshold.
-        let kCodeLength: u32 = 201;
+        let kCodeLength: u32 = 20 * 10 + 1;
         rt::local!(code, [u8; 201]);
         for j in 0..threshold {
             rt::memcpy_inline(
@@ -11214,7 +11898,11 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
         }
         (*code)[200] = kExprEnd as u8;
         WasmFunctionBuilder::EmitCode_u8_ptr(f, code as *const u8, kCodeLength);
-        WasmModuleBuilder::AddExport(builder, *(&raw mut function_names as *mut string_view).offset(i as isize), f);
+        WasmModuleBuilder::AddExport(
+            builder,
+            *(&raw mut function_names as *mut basic_string_view<i8, char_traits_i8>).offset(i as isize),
+            f,
+        );
     }
     WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
     StreamTester::OnBytesReceived(
@@ -11225,32 +11913,32 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
     rt::check!(StreamTester::IsPromiseFulfilled(tester), V8_Fatal, c"tester.IsPromiseFulfilled()");
-    &mut rt::scoped(StreamTester::native_module(tester)).0 as *mut CppGCManaged_NativeModule_Ptr;
+    &mut rt::scoped(StreamTester::native_module(tester)).0 as *mut CppGCManaged_Ptr<NativeModule>;
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    let instance: Handle_WasmInstanceObject;
+    let instance: Handle<WasmInstanceObject>;
     {
         let script = WasmEngine::GetOrCreateScript(
             GetWasmEngine(),
             i_isolate,
-            &rt::scoped(CppGCManaged_NativeModule_Ptr::internal_as_shared_ptr_c593a(
+            &rt::scoped(CppGCManaged_Ptr::<NativeModule>::internal_as_shared_ptr_8cdcb(
                 &mut rt::scoped(StreamTester::native_module(tester)).0,
             ))
             .0,
             *RunStream_TestIncrementalCaching_kNoSourceUrl.p(),
         );
-        let module_object = WasmModuleObject::New(i_isolate, script, MaybeDirectHandle_Map::new());
+        let module_object = WasmModuleObject::New(i_isolate, script, MaybeDirectHandle::<Map>::new());
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(thrower, i_isolate, c"Instantiation".as_ptr());
         let _thrower = rt::guard(thrower);
         // We instantiated before, so the second instantiation must also succeed:
-        instance = indirect_handle_WasmInstanceObject(
+        instance = indirect_handle_Isolate_ptr::<WasmInstanceObject>(
             WasmEngine::SyncInstantiate(
                 GetWasmEngine(),
                 i_isolate,
                 thrower,
                 module_object,
-                MaybeDirectHandle_JSReceiver::new(),
-                MaybeDirectHandle_Map::new(),
+                MaybeDirectHandle::<JSReceiver>::new(),
+                MaybeDirectHandle::<Map>::new(),
             )
             .ToHandleChecked(),
             i_isolate,
@@ -11262,37 +11950,40 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
         let mut module = StreamTester::native_module(tester);
         let _module = rt::guard(&raw mut module);
         rt::check!(
-            NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module), 0).is_null()
+            NativeModule::GetCode(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module), 0).is_null()
                 || WasmCode::is_liftoff(NativeModule::GetCode(
-                    CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module),
+                    CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module),
                     0
                 )),
             V8_Fatal,
             c"module->GetCode(0) == nullptr || module->GetCode(0)->is_liftoff()"
         );
         rt::check!(
-            NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module), 1).is_null()
+            NativeModule::GetCode(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module), 1).is_null()
                 || WasmCode::is_liftoff(NativeModule::GetCode(
-                    CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module),
+                    CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module),
                     1
                 )),
             V8_Fatal,
             c"module->GetCode(1) == nullptr || module->GetCode(1)->is_liftoff()"
         );
         rt::check!(
-            NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module), 2).is_null()
+            NativeModule::GetCode(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module), 2).is_null()
                 || WasmCode::is_liftoff(NativeModule::GetCode(
-                    CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module),
+                    CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module),
                     2
                 )),
             V8_Fatal,
             c"module->GetCode(2) == nullptr || module->GetCode(2)->is_liftoff()"
         );
-        let _cmp = CmpEQImpl_i32_i32(0, call_cache_counter);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, call_cache_counter);
         rt::check!(_cmp, V8_Fatal, c"0 == call_cache_counter");
         TriggerTierUp(
             i_isolate,
-            WasmInstanceObject::trusted_data(instance.op_arrow().op_arrow(), IsolateForSandbox::new_Isolate(i_isolate)),
+            WasmInstanceObject::trusted_data(
+                instance.internal_op_arrow_const_e867b().op_arrow(),
+                IsolateForSandbox::new_Isolate(i_isolate),
+            ),
             0,
         );
     }
@@ -11305,42 +11996,48 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
         let mut module = StreamTester::native_module(tester);
         let _module_2 = rt::guard(&raw mut module);
         rt::check!(
-            !WasmCode::is_liftoff(NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module), 0)),
+            !WasmCode::is_liftoff(NativeModule::GetCode(
+                CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module),
+                0
+            )),
             V8_Fatal,
             c"!module->GetCode(0)->is_liftoff()"
         );
         rt::check!(
-            NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module), 1).is_null()
+            NativeModule::GetCode(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module), 1).is_null()
                 || WasmCode::is_liftoff(NativeModule::GetCode(
-                    CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module),
+                    CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module),
                     1
                 )),
             V8_Fatal,
             c"module->GetCode(1) == nullptr || module->GetCode(1)->is_liftoff()"
         );
         rt::check!(
-            NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module), 2).is_null()
+            NativeModule::GetCode(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module), 2).is_null()
                 || WasmCode::is_liftoff(NativeModule::GetCode(
-                    CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module),
+                    CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module),
                     2
                 )),
             V8_Fatal,
             c"module->GetCode(2) == nullptr || module->GetCode(2)->is_liftoff()"
         );
-        let _cmp = CmpEQImpl_i32_i32(1, call_cache_counter);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, call_cache_counter);
         rt::check!(_cmp, V8_Fatal, c"1 == call_cache_counter");
         {
             rt::local!(serializer, WasmSerializer);
             WasmSerializer::ctor(
                 serializer,
-                CppGCManaged_NativeModule_Ptr::raw(&mut rt::scoped(StreamTester::native_module(tester)).0),
+                CppGCManaged_Ptr::<NativeModule>::raw(&mut rt::scoped(StreamTester::native_module(tester)).0),
             );
             let _serializer = rt::guard(serializer);
             serialized_size = WasmSerializer::GetSerializedNativeModuleSize(serializer);
         }
         TriggerTierUp(
             i_isolate,
-            WasmInstanceObject::trusted_data(instance.op_arrow().op_arrow(), IsolateForSandbox::new_Isolate(i_isolate)),
+            WasmInstanceObject::trusted_data(
+                instance.internal_op_arrow_const_e867b().op_arrow(),
+                IsolateForSandbox::new_Isolate(i_isolate),
+            ),
             1,
         );
     }
@@ -11352,31 +12049,37 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
         let mut module = StreamTester::native_module(tester);
         let _module_3 = rt::guard(&raw mut module);
         rt::check!(
-            !WasmCode::is_liftoff(NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module), 0)),
+            !WasmCode::is_liftoff(NativeModule::GetCode(
+                CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module),
+                0
+            )),
             V8_Fatal,
             c"!module->GetCode(0)->is_liftoff()"
         );
         rt::check!(
-            !WasmCode::is_liftoff(NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module), 1)),
+            !WasmCode::is_liftoff(NativeModule::GetCode(
+                CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module),
+                1
+            )),
             V8_Fatal,
             c"!module->GetCode(1)->is_liftoff()"
         );
         rt::check!(
-            NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module), 2).is_null()
+            NativeModule::GetCode(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module), 2).is_null()
                 || WasmCode::is_liftoff(NativeModule::GetCode(
-                    CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module),
+                    CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module),
                     2
                 )),
             V8_Fatal,
             c"module->GetCode(2) == nullptr || module->GetCode(2)->is_liftoff()"
         );
-        let _cmp = CmpEQImpl_i32_i32(2, call_cache_counter);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, call_cache_counter);
         rt::check!(_cmp, V8_Fatal, c"2 == call_cache_counter");
         {
             rt::local!(serializer, WasmSerializer);
             WasmSerializer::ctor(
                 serializer,
-                CppGCManaged_NativeModule_Ptr::raw(&mut rt::scoped(StreamTester::native_module(tester)).0),
+                CppGCManaged_Ptr::<NativeModule>::raw(&mut rt::scoped(StreamTester::native_module(tester)).0),
             );
             let _serializer_2 = rt::guard(serializer);
             let _cmp =
@@ -11430,7 +12133,7 @@ pub static StreamingCompilationTest_AsyncTestIncrementalCaching_Test_VTABLE: rt:
 impl StreamingCompilationTest_AsyncTestIncrementalCaching_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestIncrementalCaching_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -11439,13 +12142,15 @@ impl StreamingCompilationTest_AsyncTestIncrementalCaching_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -11454,8 +12159,8 @@ impl StreamingCompilationTest_AsyncTestIncrementalCaching_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestIncrementalCaching(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -11475,7 +12180,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestIncrementalCaching_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9432);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestIncrementalCaching".as_ptr(),
@@ -11488,7 +12193,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestIncrementalCaching_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11497,16 +12202,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestIncrementalCaching_Test_te
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1318,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1318,
             ),
             unique_ptr_9432::release({
-                *t_4.p() = __Cr_make_unique_00a8_712_600a8();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestIncrementalCaching_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestIncrementalCaching_Test,
+                >::internal_new_5627d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11515,7 +12224,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestIncrementalCaching_Test_te
 
 impl StreamingCompilationTest_AsyncTestIncrementalCaching_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -11562,7 +12273,7 @@ pub static StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test_VT
 impl StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11572,16 +12283,22 @@ impl StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -11590,8 +12307,8 @@ impl StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestIncrementalCaching(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -11611,7 +12328,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestIncrementalCachin
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d87b);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestIncrementalCaching".as_ptr(),
@@ -11624,7 +12341,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestIncrementalCachin
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11633,16 +12350,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestIncrementalCachin
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1318,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1318,
             ),
             unique_ptr_d87b::release({
-                *t_4.p() = make_unique_ce26();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test,
+                >::internal_new_58acc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11651,7 +12372,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestIncrementalCachin
 
 impl StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -11662,13 +12385,17 @@ pub struct RunStream_TestIncrementalCaching_Lambda {
 
 impl RunStream_TestIncrementalCaching_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, native_module: *const shared_ptr_NativeModule) {
+    pub unsafe fn call(this: *const Self, native_module: *const shared_ptr<NativeModule, *mut NativeModule>) {
         *(*this).call_cache_counter = (*(*this).call_cache_counter).wrapping_add(1);
     }
 }
 
-pub static RunStream_TestIncrementalCaching_kNoSourceUrl: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 });
+pub static RunStream_TestIncrementalCaching_kNoSourceUrl: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: rt::EMPTY.as_ptr(),
+        __size_: 0,
+        _of: std::marker::PhantomData,
+    });
 
 pub unsafe fn RunStream_TestModuleWithErrorAfterDataSection(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
@@ -11728,7 +12455,7 @@ pub static StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Tes
 impl StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11738,13 +12465,15 @@ impl StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -11753,8 +12482,8 @@ impl StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithErrorAfterDataSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -11774,7 +12503,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSe
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a5a0);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestModuleWithErrorAfterDataSection".as_ptr(),
@@ -11787,7 +12516,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSe
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11796,16 +12525,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSe
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1420,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1420,
             ),
             unique_ptr_a5a0::release({
-                *t_4.p() = make_unique_c794();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test,
+                >::internal_new_8cc3e());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11814,7 +12547,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSe
 
 impl StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -11861,7 +12596,7 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSe
 impl StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11871,16 +12606,22 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -11889,8 +12630,8 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestModuleWithErrorAfterDataSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -11911,7 +12652,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithErrorAf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5ce4);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestModuleWithErrorAfterDataSection".as_ptr(),
@@ -11924,7 +12665,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithErrorAf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11933,16 +12674,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithErrorAf
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1420,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1420,
             ),
             unique_ptr_5ce4::release({
-                *t_4.p() = make_unique_793e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_Test,
+                >::internal_new_02735());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11951,7 +12696,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithErrorAf
 
 impl StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestModuleWithErrorAfterDataSection_bytes: rt::Const<[u8; 33]> = rt::Const::new([
@@ -12054,7 +12801,7 @@ pub static StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_
 impl StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -12064,13 +12811,15 @@ impl StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -12079,8 +12828,8 @@ impl StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestDeserializationBypassesCompilation(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -12101,7 +12850,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationBypassesCom
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a27);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestDeserializationBypassesCompilation".as_ptr(),
@@ -12114,7 +12863,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationBypassesCom
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12123,16 +12872,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationBypassesCom
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1455,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1455,
             ),
             unique_ptr_1a27::release({
-                *t_4.p() = make_unique_3b2e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test,
+                >::internal_new_189e8());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12141,7 +12894,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationBypassesCom
 
 impl StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -12188,7 +12943,7 @@ pub static StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCom
 impl StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilation_Test_VTABLE
                 .0
@@ -12200,16 +12955,22 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilati
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -12218,8 +12979,8 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilati
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestDeserializationBypassesCompilation(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -12240,7 +13001,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationBy
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_29fc);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestDeserializationBypassesCompilation".as_ptr(),
@@ -12253,7 +13014,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationBy
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12262,16 +13023,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationBy
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1455,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1455,
             ),
             unique_ptr_29fc::release({
-                *t_4.p() = make_unique_d65f();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilation_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilation_Test,
+                >::internal_new_fb76b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12280,7 +13045,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationBy
 
 impl StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilation_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn RunStream_TestDeserializationFails(platform: *mut MockPlatform, isolate: *mut Isolate) {
@@ -12350,7 +13117,7 @@ pub static StreamingCompilationTest_AsyncTestDeserializationFails_Test_VTABLE: r
 impl StreamingCompilationTest_AsyncTestDeserializationFails_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestDeserializationFails_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -12359,13 +13126,15 @@ impl StreamingCompilationTest_AsyncTestDeserializationFails_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -12374,8 +13143,8 @@ impl StreamingCompilationTest_AsyncTestDeserializationFails_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestDeserializationFails(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -12395,7 +13164,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationFails_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e7d);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestDeserializationFails".as_ptr(),
@@ -12408,7 +13177,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationFails_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12417,16 +13186,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationFails_Test_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1470,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1470,
             ),
             unique_ptr_9e7d::release({
-                *t_4.p() = make_unique_05a2();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestDeserializationFails_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestDeserializationFails_Test,
+                >::internal_new_e1bbc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12435,7 +13208,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationFails_Test_
 
 impl StreamingCompilationTest_AsyncTestDeserializationFails_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -12482,7 +13257,7 @@ pub static StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test_
 impl StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -12492,16 +13267,22 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -12510,8 +13291,8 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestDeserializationFails(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -12531,7 +13312,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationFa
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0242);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestDeserializationFails".as_ptr(),
@@ -12544,7 +13325,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationFa
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12553,16 +13334,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationFa
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1470,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1470,
             ),
             unique_ptr_0242::release({
-                *t_4.p() = make_unique_69a0();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test,
+                >::internal_new_716aa());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12571,7 +13356,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationFa
 
 impl StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn RunStream_TestFunctionSectionWithoutCodeSection(platform: *mut MockPlatform, isolate: *mut Isolate) {
@@ -12632,7 +13419,7 @@ pub static StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_T
 impl StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -12642,13 +13429,15 @@ impl StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -12657,8 +13446,8 @@ impl StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestFunctionSectionWithoutCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -12679,7 +13468,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestFunctionSectionWithoutCode
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1dcc);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestFunctionSectionWithoutCodeSection".as_ptr(),
@@ -12692,7 +13481,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestFunctionSectionWithoutCode
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12701,16 +13490,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestFunctionSectionWithoutCode
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1488,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1488,
             ),
             unique_ptr_1dcc::release({
-                *t_4.p() = make_unique_1f0e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test,
+                >::internal_new_bc085());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12719,7 +13512,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestFunctionSectionWithoutCode
 
 impl StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -12766,7 +13561,7 @@ pub static StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCode
 impl StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSection_Test_VTABLE
                 .0
@@ -12778,16 +13573,22 @@ impl StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSectio
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -12796,8 +13597,8 @@ impl StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSectio
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestFunctionSectionWithoutCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -12818,7 +13619,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestFunctionSectionWi
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1215);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestFunctionSectionWithoutCodeSection".as_ptr(),
@@ -12831,7 +13632,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestFunctionSectionWi
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12840,16 +13641,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestFunctionSectionWi
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1488,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1488,
             ),
             unique_ptr_1215::release({
-                *t_4.p() = make_unique_d2a0();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSection_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSection_Test,
+                >::internal_new_c12fe());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12858,7 +13663,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestFunctionSectionWi
 
 impl StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestFunctionSectionWithoutCodeSection_bytes: rt::Const<[u8; 22]> = rt::Const::new([
@@ -12894,18 +13701,18 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallback(platform: *mut 
     }
     // Reduce the caching threshold to 10 bytes so that our three small functions
     // trigger caching.
-    rt::local!(caching_threshold, FlagScope_i32);
-    FlagScope_i32::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 10);
+    rt::local!(caching_threshold, FlagScope<i32>);
+    FlagScope::<i32>::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 10);
     let _caching_threshold = rt::guard(caching_threshold);
-    rt::local!(caching_hard_threshold, FlagScope_i32);
-    FlagScope_i32::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 10);
+    rt::local!(caching_hard_threshold, FlagScope<i32>);
+    FlagScope::<i32>::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 10);
     let _caching_hard_threshold = rt::guard(caching_hard_threshold);
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
-    let mut callback_called: bool = false;
+    let mut callback_called = false;
     {
-        rt::temp!(t_2, shared_ptr_StreamingDecoder);
+        rt::temp!(t_2, shared_ptr<StreamingDecoder, *mut StreamingDecoder>);
         rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
@@ -12937,13 +13744,13 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallback(platform: *mut 
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(thrower, i_isolate, c"TestMoreFunctionsCanBeSerializedCallback".as_ptr());
         let _thrower = rt::guard(thrower);
-        let instance: DirectHandle_WasmInstanceObject = WasmEngine::SyncInstantiate(
+        let instance = WasmEngine::SyncInstantiate(
             GetWasmEngine(),
             i_isolate,
             thrower,
             StreamTester::module_object(tester),
-            MaybeDirectHandle_JSReceiver::new(),
-            MaybeDirectHandle_Map::new(),
+            MaybeDirectHandle::<JSReceiver>::new(),
+            MaybeDirectHandle::<Map>::new(),
         )
         .ToHandleChecked();
         rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
@@ -12952,11 +13759,11 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallback(platform: *mut 
             *(&raw mut t_3 as *mut *const i8) = c"a".as_ptr();
             *(&raw mut t_3 as *mut *const i8).add(1) = c"b".as_ptr();
             *(&raw mut t_3 as *mut *const i8).add(2) = c"c".as_ptr();
-            let range_1 = initializer_list_const_i8_ptr { __begin_: &raw mut t_3 as *const *const i8, __size_: 3 };
+            let range_1 = initializer_list::<*const i8> { __begin_: &raw mut t_3 as *const *const i8, __size_: 3 };
             for function_name in rt::values(range_1.begin(), range_1.end()) {
-                vector_Handle_WasmExportedFunction::push_back(
+                vector_Handle_WasmExportedFunction::__Cr_push_back_T_780bf(
                     &raw mut exported_functions,
-                    &mut indirect_handle_WasmExportedFunction(
+                    indirect_handle_Isolate_ptr::<WasmExportedFunction>(
                         GetExportedFunction(i_isolate, instance, function_name).ToHandleChecked(),
                         i_isolate,
                     ),
@@ -12972,18 +13779,20 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallback(platform: *mut 
     while !callback_called {
         let mut begin_2 = vector_Handle_WasmExportedFunction::begin(&raw mut exported_functions);
         let end_2 = vector_Handle_WasmExportedFunction::end(&raw mut exported_functions);
-        while !op_eq___wrap_iter_Handle_WasmExportedFunction_ptr_ref(begin_2, end_2) {
-            let exported_function = DirectHandle_WasmExportedFunction::new_WasmExportedFunction(*begin_2.op_deref());
+        while !__Cr_op_eq_T_T_bc68b::<Handle<WasmExportedFunction>>(begin_2, end_2) {
+            let exported_function = DirectHandle::<WasmExportedFunction>::internal_new_T_674_f08ef(*begin_2.op_deref());
             Execution::Call(
                 i_isolate,
-                DirectHandle_Object::new_WasmExportedFunction(exported_function),
-                DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-                    crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase_Factory,
-                )),
-                Vector_const_DirectHandle_Object::new(),
+                DirectHandle::<Object>::new_T_669::<WasmExportedFunction>(exported_function),
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+                    FactoryBase::<Factory>::internal_undefined_value_cd139(
+                        crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
+                    ),
+                ),
+                base_Vector_d161b::<DirectHandle<Object>>::new(),
             )
             .Check();
-            __wrap_iter_Handle_WasmExportedFunction_ptr::op_inc(&raw mut begin_2);
+            __wrap_iter::<*mut Handle<WasmExportedFunction>>::__Cr_op_inc_0be8d(&raw mut begin_2);
         }
         StreamTester::RunCompilerTasks(tester);
     }
@@ -13033,7 +13842,7 @@ pub static StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbac
 impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -13043,13 +13852,15 @@ impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -13058,8 +13869,8 @@ impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestMoreFunctionsCanBeSerializedCallback(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -13080,7 +13891,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializ
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7d23);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestMoreFunctionsCanBeSerializedCallback".as_ptr(),
@@ -13093,7 +13904,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializ
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13102,16 +13913,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializ
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1513,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1513,
             ),
             unique_ptr_7d23::release({
-                *t_4.p() = make_unique_30a9();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test,
+                >::internal_new_4f01f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13120,7 +13935,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializ
 
 impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -13167,7 +13984,7 @@ pub static StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializ
 impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallback_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallback_Test_VTABLE
                 .0
@@ -13179,16 +13996,22 @@ impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCall
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -13197,8 +14020,8 @@ impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCall
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestMoreFunctionsCanBeSerializedCallback(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -13219,7 +14042,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4c9d);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestMoreFunctionsCanBeSerializedCallback".as_ptr(),
@@ -13232,7 +14055,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13241,16 +14064,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1513,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1513,
             ),
             unique_ptr_4c9d::release({
-                *t_4.p() = __Cr_make_unique_c212_712_bc212();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallback_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallback_Test,
+                >::internal_new_8298e());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13259,7 +14088,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
 
 impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallback_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -13270,7 +14101,7 @@ pub struct RunStream_TestMoreFunctionsCanBeSerializedCallback_Lambda {
 
 impl RunStream_TestMoreFunctionsCanBeSerializedCallback_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, mut module: shared_ptr_NativeModule) {
+    pub unsafe fn call(this: *const Self, mut module: shared_ptr<NativeModule, *mut NativeModule>) {
         let _module = rt::guard(&raw mut module);
         *(*this).callback_called = true;
     }
@@ -13330,16 +14161,16 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
     }
     // Reduce the caching threshold to 10 bytes so that our three small functions
     // trigger caching.
-    rt::local!(caching_threshold, FlagScope_i32);
-    FlagScope_i32::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 10);
+    rt::local!(caching_threshold, FlagScope<i32>);
+    FlagScope::<i32>::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 10);
     let _caching_threshold = rt::guard(caching_threshold);
-    rt::local!(caching_hard_threshold, FlagScope_i32);
-    FlagScope_i32::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 10);
+    rt::local!(caching_hard_threshold, FlagScope<i32>);
+    FlagScope::<i32>::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 10);
     let _caching_hard_threshold = rt::guard(caching_hard_threshold);
     // Set the caching timeout to 10ms.
     let kCachingTimeoutMs: i32 = 10;
-    rt::local!(caching_timeout, FlagScope_i32);
-    FlagScope_i32::ctor(caching_timeout, &raw mut (*v8_flags.p()).wasm_caching_timeout_ms, kCachingTimeoutMs);
+    rt::local!(caching_timeout, FlagScope<i32>);
+    FlagScope::<i32>::ctor(caching_timeout, &raw mut (*v8_flags.p()).wasm_caching_timeout_ms, kCachingTimeoutMs);
     let _caching_timeout = rt::guard(caching_timeout);
     // Timeouts used in the test below.
     // 1) A very generous timeout during which we expect the caching callback to
@@ -13351,7 +14182,7 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
     // We expect to run into this timeout, so do not choose it too long. Also,
     // running into this timeout because it was chosen too small will only make
     // the test pass (flakily), so it is not too critical.
-    let no_caching_expected_timeout_ms: i32 = 20;
+    let no_caching_expected_timeout_ms: i32 = 2 * 10;
     // Use a semaphore to wait for the caching event on the main thread.
     rt::local!(caching_was_triggered, Semaphore);
     Semaphore::ctor(caching_was_triggered, 0);
@@ -13361,7 +14192,7 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
     let _tester = rt::guard(tester);
     let mut last_time_callback_was_called = TimeTicks::new();
     {
-        rt::temp!(t_2, shared_ptr_StreamingDecoder);
+        rt::temp!(t_2, shared_ptr<StreamingDecoder, *mut StreamingDecoder>);
         rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
@@ -13392,20 +14223,20 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
     StreamTester::RunCompilerTasks(tester);
     rt::check!(StreamTester::IsPromiseFulfilled(tester), V8_Fatal, c"tester.IsPromiseFulfilled()");
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    let instance: Handle_WasmInstanceObject;
+    let instance: Handle<WasmInstanceObject>;
     {
         // Create an instance.
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(thrower, i_isolate, c"TestMoreFunctionsCanBeSerializedCallback".as_ptr());
         let _thrower = rt::guard(thrower);
-        instance = indirect_handle_WasmInstanceObject(
+        instance = indirect_handle_Isolate_ptr::<WasmInstanceObject>(
             WasmEngine::SyncInstantiate(
                 GetWasmEngine(),
                 i_isolate,
                 thrower,
                 StreamTester::module_object(tester),
-                MaybeDirectHandle_JSReceiver::new(),
-                MaybeDirectHandle_Map::new(),
+                MaybeDirectHandle::<JSReceiver>::new(),
+                MaybeDirectHandle::<Map>::new(),
             )
             .ToHandleChecked(),
             i_isolate,
@@ -13413,21 +14244,23 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
         rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
         // Execute the first function 100 times (which triggers tier-up and hence
         // caching).
-        let func_a: DirectHandle_WasmExportedFunction = GetExportedFunction(
+        let func_a = GetExportedFunction(
             i_isolate,
-            DirectHandle_WasmInstanceObject::new_WasmInstanceObject(instance),
+            DirectHandle::<WasmInstanceObject>::internal_new_T_674_f08ef(instance),
             c"a".as_ptr(),
         )
         .ToHandleChecked();
-        let receiver = DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-            crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase_Factory,
-        ));
+        let receiver = DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+            FactoryBase::<Factory>::internal_undefined_value_cd139(crate::src::execution::isolate::Isolate::factory(
+                i_isolate,
+            ) as *mut FactoryBase<Factory>),
+        );
         for _ in 0..100i32 {
             Execution::Call(
                 i_isolate,
-                DirectHandle_Object::new_WasmExportedFunction(func_a),
+                DirectHandle::<Object>::new_T_669::<WasmExportedFunction>(func_a),
                 receiver,
-                Vector_const_DirectHandle_Object::new(),
+                base_Vector_d161b::<DirectHandle<Object>>::new(),
             )
             .Check();
         }
@@ -13453,30 +14286,32 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
     {
         // Now execute the other two functions 100 times and validate that this
         // triggers another event (but not two).
-        let func_b_and_c: [DirectHandle_WasmExportedFunction; 2] = [
+        let func_b_and_c: [DirectHandle<WasmExportedFunction>; 2] = [
             GetExportedFunction(
                 i_isolate,
-                DirectHandle_WasmInstanceObject::new_WasmInstanceObject(instance),
+                DirectHandle::<WasmInstanceObject>::internal_new_T_674_f08ef(instance),
                 c"b".as_ptr(),
             )
             .ToHandleChecked(),
             GetExportedFunction(
                 i_isolate,
-                DirectHandle_WasmInstanceObject::new_WasmInstanceObject(instance),
+                DirectHandle::<WasmInstanceObject>::internal_new_T_674_f08ef(instance),
                 c"c".as_ptr(),
             )
             .ToHandleChecked(),
         ];
-        let receiver = DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-            crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase_Factory,
-        ));
+        let receiver = DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+            FactoryBase::<Factory>::internal_undefined_value_cd139(crate::src::execution::isolate::Isolate::factory(
+                i_isolate,
+            ) as *mut FactoryBase<Factory>),
+        );
         for _ in 0..100i32 {
             for func in rt::values_in(&raw const func_b_and_c) {
                 Execution::Call(
                     i_isolate,
-                    DirectHandle_Object::new_WasmExportedFunction(func),
+                    DirectHandle::<Object>::new_T_669::<WasmExportedFunction>(func),
                     receiver,
-                    Vector_const_DirectHandle_Object::new(),
+                    base_Vector_d161b::<DirectHandle<Object>>::new(),
                 )
                 .Check();
             }
@@ -13548,7 +14383,7 @@ pub static StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbac
 impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test_VTABLE
                 .0
@@ -13560,13 +14395,15 @@ impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithT
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -13575,8 +14412,8 @@ impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithT
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -13598,7 +14435,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializ
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_38f8);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestMoreFunctionsCanBeSerializedCallbackWithTimeout".as_ptr(),
@@ -13611,7 +14448,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializ
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13620,16 +14457,22 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializ
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1594,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1594,
             ),
             unique_ptr_38f8::release({
-                *t_4.p() = make_unique_b004();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test,
+                >::internal_new_7dbb2());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13638,7 +14481,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializ
 
 impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -13694,7 +14539,7 @@ pub static StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializ
 impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) = &raw const StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -13702,16 +14547,22 @@ impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCall
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -13720,8 +14571,8 @@ impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCall
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -13742,7 +14593,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d44b);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestMoreFunctionsCanBeSerializedCallbackWithTimeout".as_ptr(),
@@ -13755,7 +14606,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13764,16 +14615,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1594,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1594,
             ),
             unique_ptr_d44b::release({
-                *t_4.p() = make_unique_0935();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test,
+                >::internal_new_a0e57());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13782,7 +14639,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
 
 impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -13794,7 +14653,7 @@ pub struct RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_
 
 impl RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_1625 {
     #[inline]
-    pub unsafe fn call(this: *const Self, mut module: shared_ptr_NativeModule) {
+    pub unsafe fn call(this: *const Self, mut module: shared_ptr<NativeModule, *mut NativeModule>) {
         let _module = rt::guard(&raw mut module);
         let now = TimeTicks::Now();
         let ms_since_last_time =
@@ -13878,25 +14737,25 @@ pub unsafe fn RunStream_TestHardCachingThreshold(platform: *mut MockPlatform, is
     }
     // Reduce the caching threshold to 1 byte and set the hard threshold to 10
     // bytes so that one small function hits both thresholds.
-    rt::local!(caching_threshold, FlagScope_i32);
-    FlagScope_i32::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 1);
+    rt::local!(caching_threshold, FlagScope<i32>);
+    FlagScope::<i32>::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 1);
     let _caching_threshold = rt::guard(caching_threshold);
-    rt::local!(caching_hard_threshold, FlagScope_i32);
-    FlagScope_i32::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 10);
+    rt::local!(caching_hard_threshold, FlagScope<i32>);
+    FlagScope::<i32>::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 10);
     let _caching_hard_threshold = rt::guard(caching_hard_threshold);
     // Set a caching timeout such that the hard threshold has any meaning. This
     // timeout should never be reached.
     let kCachingTimeoutMs: i32 = 1000;
-    rt::local!(caching_timeout, FlagScope_i32);
-    FlagScope_i32::ctor(caching_timeout, &raw mut (*v8_flags.p()).wasm_caching_timeout_ms, kCachingTimeoutMs);
+    rt::local!(caching_timeout, FlagScope<i32>);
+    FlagScope::<i32>::ctor(caching_timeout, &raw mut (*v8_flags.p()).wasm_caching_timeout_ms, kCachingTimeoutMs);
     let _caching_timeout = rt::guard(caching_timeout);
     // Use a semaphore to wait for the caching event on the main thread.
-    let mut caching_was_triggered = atomic_bool::new_bool(false);
+    let mut caching_was_triggered = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     {
-        rt::temp!(t_2, shared_ptr_StreamingDecoder);
+        rt::temp!(t_2, shared_ptr<StreamingDecoder, *mut StreamingDecoder>);
         rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
@@ -13926,13 +14785,13 @@ pub unsafe fn RunStream_TestHardCachingThreshold(platform: *mut MockPlatform, is
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(thrower, i_isolate, c"TestMoreFunctionsCanBeSerializedCallback".as_ptr());
         let _thrower = rt::guard(thrower);
-        let instance: DirectHandle_WasmInstanceObject = WasmEngine::SyncInstantiate(
+        let instance = WasmEngine::SyncInstantiate(
             GetWasmEngine(),
             i_isolate,
             thrower,
             StreamTester::module_object(tester),
-            MaybeDirectHandle_JSReceiver::new(),
-            MaybeDirectHandle_Map::new(),
+            MaybeDirectHandle::<JSReceiver>::new(),
+            MaybeDirectHandle::<Map>::new(),
         )
         .ToHandleChecked();
         rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
@@ -13943,17 +14802,18 @@ pub unsafe fn RunStream_TestHardCachingThreshold(platform: *mut MockPlatform, is
         );
         // Execute the function 100 times (which triggers tier-up and hence
         // caching).
-        let func_a: DirectHandle_WasmExportedFunction =
-            GetExportedFunction(i_isolate, instance, c"a".as_ptr()).ToHandleChecked();
-        let receiver = DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-            crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase_Factory,
-        ));
+        let func_a = GetExportedFunction(i_isolate, instance, c"a".as_ptr()).ToHandleChecked();
+        let receiver = DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+            FactoryBase::<Factory>::internal_undefined_value_cd139(crate::src::execution::isolate::Isolate::factory(
+                i_isolate,
+            ) as *mut FactoryBase<Factory>),
+        );
         for _ in 0..100i32 {
             Execution::Call(
                 i_isolate,
-                DirectHandle_Object::new_WasmExportedFunction(func_a),
+                DirectHandle::<Object>::new_T_669::<WasmExportedFunction>(func_a),
                 receiver,
-                Vector_const_DirectHandle_Object::new(),
+                base_Vector_d161b::<DirectHandle<Object>>::new(),
             )
             .Check();
         }
@@ -14011,7 +14871,7 @@ pub static StreamingCompilationTest_AsyncTestHardCachingThreshold_Test_VTABLE: r
 impl StreamingCompilationTest_AsyncTestHardCachingThreshold_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestHardCachingThreshold_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -14020,13 +14880,15 @@ impl StreamingCompilationTest_AsyncTestHardCachingThreshold_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -14035,8 +14897,8 @@ impl StreamingCompilationTest_AsyncTestHardCachingThreshold_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestHardCachingThreshold(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -14056,7 +14918,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestHardCachingThreshold_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2dc0_22dc0);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestHardCachingThreshold".as_ptr(),
@@ -14069,7 +14931,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestHardCachingThreshold_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -14078,16 +14940,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestHardCachingThreshold_Test_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1734,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1734,
             ),
             __Cr_unique_ptr_2dc0_22dc0::release({
-                *t_4.p() = make_unique_3020();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestHardCachingThreshold_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestHardCachingThreshold_Test,
+                >::internal_new_59016());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -14096,7 +14962,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestHardCachingThreshold_Test_
 
 impl StreamingCompilationTest_AsyncTestHardCachingThreshold_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -14143,7 +15011,7 @@ pub static StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test_
 impl StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -14153,16 +15021,22 @@ impl StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -14171,8 +15045,8 @@ impl StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestHardCachingThreshold(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -14192,7 +15066,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestHardCachingThresh
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_369e);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestHardCachingThreshold".as_ptr(),
@@ -14205,7 +15079,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestHardCachingThresh
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -14214,16 +15088,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestHardCachingThresh
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1734,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1734,
             ),
             unique_ptr_369e::release({
-                *t_4.p() = make_unique_65d6();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test,
+                >::internal_new_5cfe3());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -14232,19 +15110,21 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestHardCachingThresh
 
 impl StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunStream_TestHardCachingThreshold_Lambda {
-    pub caching_was_triggered: *mut atomic_bool,
+    pub caching_was_triggered: *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
 }
 
 impl RunStream_TestHardCachingThreshold_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, module: *const shared_ptr_NativeModule) {
-        atomic_bool::op_assign((*this).caching_was_triggered, true);
+    pub unsafe fn call(this: *const Self, module: *const shared_ptr<NativeModule, *mut NativeModule>) {
+        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign((*this).caching_was_triggered, true);
     }
 }
 
@@ -14303,15 +15183,15 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
     // The soft threshold is tiny, so that tiering up a single function reaches
     // it. The hard threshold is initially huge and lowered after Step 1 once we
     // know the compiled size of a single function.
-    rt::local!(caching_threshold, FlagScope_i32);
-    FlagScope_i32::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 1);
+    rt::local!(caching_threshold, FlagScope<i32>);
+    FlagScope::<i32>::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, 1);
     let _caching_threshold = rt::guard(caching_threshold);
     let kCachingTimeoutMs: i32 = 50;
-    rt::local!(caching_timeout, FlagScope_i32);
-    FlagScope_i32::ctor(caching_timeout, &raw mut (*v8_flags.p()).wasm_caching_timeout_ms, kCachingTimeoutMs);
+    rt::local!(caching_timeout, FlagScope<i32>);
+    FlagScope::<i32>::ctor(caching_timeout, &raw mut (*v8_flags.p()).wasm_caching_timeout_ms, kCachingTimeoutMs);
     let _caching_timeout = rt::guard(caching_timeout);
-    rt::local!(caching_hard_threshold, FlagScope_i32);
-    FlagScope_i32::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 1_000_000);
+    rt::local!(caching_hard_threshold, FlagScope<i32>);
+    FlagScope::<i32>::ctor(caching_hard_threshold, &raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 1_000_000);
     let _caching_hard_threshold = rt::guard(caching_hard_threshold);
     rt::local!(caching_was_triggered, Semaphore);
     Semaphore::ctor(caching_was_triggered, 0);
@@ -14320,7 +15200,7 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     {
-        rt::temp!(t_2, shared_ptr_StreamingDecoder);
+        rt::temp!(t_2, shared_ptr<StreamingDecoder, *mut StreamingDecoder>);
         rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
@@ -14348,19 +15228,19 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
     StreamTester::RunCompilerTasks(tester);
     rt::check!(StreamTester::IsPromiseFulfilled(tester), V8_Fatal, c"tester.IsPromiseFulfilled()");
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    let instance: Handle_WasmInstanceObject;
+    let instance: Handle<WasmInstanceObject>;
     {
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(thrower, i_isolate, c"RegressCachingTimeoutStuckAfterHard".as_ptr());
         let _thrower = rt::guard(thrower);
-        instance = indirect_handle_WasmInstanceObject(
+        instance = indirect_handle_Isolate_ptr::<WasmInstanceObject>(
             WasmEngine::SyncInstantiate(
                 GetWasmEngine(),
                 i_isolate,
                 thrower,
                 StreamTester::module_object(tester),
-                MaybeDirectHandle_JSReceiver::new(),
-                MaybeDirectHandle_Map::new(),
+                MaybeDirectHandle::<JSReceiver>::new(),
+                MaybeDirectHandle::<Map>::new(),
             )
             .ToHandleChecked(),
             i_isolate,
@@ -14372,7 +15252,10 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
     // {last_top_tier_compilation_timestamp_}.
     TriggerTierUp(
         i_isolate,
-        WasmInstanceObject::trusted_data(instance.op_arrow().op_arrow(), IsolateForSandbox::new_Isolate(i_isolate)),
+        WasmInstanceObject::trusted_data(
+            instance.internal_op_arrow_const_e867b().op_arrow(),
+            IsolateForSandbox::new_Isolate(i_isolate),
+        ),
         0,
     );
     StreamTester::RunCompilerTasks(tester);
@@ -14384,35 +15267,46 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
         let mut module = StreamTester::native_module(tester);
         let _module = rt::guard(&raw mut module);
         rt::check!(
-            !NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module), 0).is_null()
+            !NativeModule::GetCode(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module), 0).is_null()
                 && !WasmCode::is_liftoff(NativeModule::GetCode(
-                    CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module),
+                    CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module),
                     0
                 )),
             V8_Fatal,
             c"module->GetCode(0) != nullptr && !module->GetCode(0)->is_liftoff()"
         );
-        one_func_size =
-            WasmCode::instructions(NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module), 0))
-                .size();
+        one_func_size = WasmCode::instructions(NativeModule::GetCode(
+            CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module),
+            0,
+        ))
+        .size();
         let _cmp = CmpLTImpl_i32_usize(0, one_func_size);
         rt::check!(_cmp, V8_Fatal, c"0 < one_func_size");
     }
     // Set the hard threshold to 2x a single function's code size, so that a
     // single function stays below it while two or more functions reach it.
-    FlagValue_i32::Set(&raw mut (*v8_flags.p()).wasm_caching_hard_threshold, 2usize.wrapping_mul(one_func_size) as i32);
+    FlagValue::<i32>::Set_i32(
+        &raw mut (*v8_flags.p()).wasm_caching_hard_threshold,
+        2usize.wrapping_mul(one_func_size) as i32,
+    );
     // Step 2: Before the timeout expires, tier up more functions such that the
     // hard threshold is reached. This triggers caching immediately and resets
     // {bytes_since_last_chunk_}, while the delayed task from Step 1 is still
     // pending.
     TriggerTierUp(
         i_isolate,
-        WasmInstanceObject::trusted_data(instance.op_arrow().op_arrow(), IsolateForSandbox::new_Isolate(i_isolate)),
+        WasmInstanceObject::trusted_data(
+            instance.internal_op_arrow_const_e867b().op_arrow(),
+            IsolateForSandbox::new_Isolate(i_isolate),
+        ),
         1,
     );
     TriggerTierUp(
         i_isolate,
-        WasmInstanceObject::trusted_data(instance.op_arrow().op_arrow(), IsolateForSandbox::new_Isolate(i_isolate)),
+        WasmInstanceObject::trusted_data(
+            instance.internal_op_arrow_const_e867b().op_arrow(),
+            IsolateForSandbox::new_Isolate(i_isolate),
+        ),
         2,
     );
     StreamTester::RunCompilerTasks(tester);
@@ -14425,9 +15319,9 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
         let mut total: usize = 0;
         for i in 0..3i32 {
             rt::check!(
-                !NativeModule::GetCode(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module), i as u32).is_null()
+                !NativeModule::GetCode(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module), i as u32).is_null()
                     && !WasmCode::is_liftoff(NativeModule::GetCode(
-                        CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module),
+                        CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module),
                         i as u32
                     )),
                 V8_Fatal,
@@ -14435,7 +15329,7 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
             );
             total = total.wrapping_add(
                 WasmCode::instructions(NativeModule::GetCode(
-                    CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut module),
+                    CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut module),
                     i as u32,
                 ))
                 .size(),
@@ -14450,10 +15344,7 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
         c"WaitForCaching(10'000)"
     );
     rt::check!(
-        !RunStream_RegressCachingTimeoutStuckAfterHardThreshold_Lambda_1840::call(
-            &raw const WaitForCaching,
-            3i32.wrapping_mul(kCachingTimeoutMs)
-        ),
+        !RunStream_RegressCachingTimeoutStuckAfterHardThreshold_Lambda_1840::call(&raw const WaitForCaching, 3 * 50),
         V8_Fatal,
         c"!WaitForCaching(3 * kCachingTimeoutMs)"
     );
@@ -14462,7 +15353,10 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
     // trigger caching.
     TriggerTierUp(
         i_isolate,
-        WasmInstanceObject::trusted_data(instance.op_arrow().op_arrow(), IsolateForSandbox::new_Isolate(i_isolate)),
+        WasmInstanceObject::trusted_data(
+            instance.internal_op_arrow_const_e867b().op_arrow(),
+            IsolateForSandbox::new_Isolate(i_isolate),
+        ),
         3,
     );
     StreamTester::RunCompilerTasks(tester);
@@ -14517,7 +15411,7 @@ pub static StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThre
 impl StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -14527,13 +15421,15 @@ impl StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -14542,8 +15438,8 @@ impl StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -14564,7 +15460,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfte
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3f11);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncRegressCachingTimeoutStuckAfterHardThreshold".as_ptr(),
@@ -14577,7 +15473,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfte
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -14586,16 +15482,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfte
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1813,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1813,
             ),
             unique_ptr_3f11::release({
-                *t_4.p() = __Cr_make_unique_3d4c_712_93d4c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_Test,
+                >::internal_new_eea83());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -14604,7 +15504,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfte
 
 impl StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -14655,7 +15557,7 @@ pub static StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfte
 impl StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardThreshold_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardThreshold_Test_VTABLE
                 .0
@@ -14667,16 +15569,22 @@ impl StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardT
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -14685,8 +15593,8 @@ impl StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardT
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -14707,7 +15615,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegressCachingTimeout
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_52c0);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedRegressCachingTimeoutStuckAfterHardThreshold".as_ptr(),
@@ -14720,7 +15628,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegressCachingTimeout
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -14729,16 +15637,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegressCachingTimeout
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1813,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1813,
             ),
             unique_ptr_52c0::release({
-                *t_4.p() = make_unique_3e43();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardThreshold_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardThreshold_Test,
+                >::internal_new_21f06());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -14747,7 +15661,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegressCachingTimeout
 
 impl StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardThreshold_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -14758,7 +15674,7 @@ pub struct RunStream_RegressCachingTimeoutStuckAfterHardThreshold_Lambda_1834 {
 
 impl RunStream_RegressCachingTimeoutStuckAfterHardThreshold_Lambda_1834 {
     #[inline]
-    pub unsafe fn call(this: *const Self, module: *const shared_ptr_NativeModule) {
+    pub unsafe fn call(this: *const Self, module: *const shared_ptr<NativeModule, *mut NativeModule>) {
         Semaphore::Signal((*this).caching_was_triggered);
     }
 }
@@ -14837,7 +15753,7 @@ pub unsafe fn RunStream_TestCompileErrorFunctionName(platform: *mut MockPlatform
         let mut t_1 = rt::room!([bool; 2]);
         *(&raw mut t_1 as *mut bool) = false;
         *(&raw mut t_1 as *mut bool).add(1) = true;
-        let range_1 = initializer_list_bool { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
+        let range_1 = initializer_list::<bool> { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
         for late_names in rt::values(range_1.begin(), range_1.end()) {
             rt::local!(tester, StreamTester);
             StreamTester::ctor(tester, isolate);
@@ -14908,7 +15824,7 @@ pub static StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test_VTABL
 impl StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -14918,13 +15834,15 @@ impl StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -14933,8 +15851,8 @@ impl StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestCompileErrorFunctionName(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -14954,7 +15872,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCompileErrorFunctionName_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1273);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestCompileErrorFunctionName".as_ptr(),
@@ -14967,7 +15885,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCompileErrorFunctionName_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -14976,16 +15894,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCompileErrorFunctionName_T
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1953,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1953,
             ),
             unique_ptr_1273::release({
-                *t_4.p() = make_unique_3397();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test,
+                >::internal_new_40d0f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -14994,7 +15916,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCompileErrorFunctionName_T
 
 impl StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -15041,7 +15965,7 @@ pub static StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_T
 impl StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -15051,16 +15975,22 @@ impl StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -15069,8 +15999,8 @@ impl StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestCompileErrorFunctionName(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -15091,7 +16021,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCompileErrorFunct
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc5d);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestCompileErrorFunctionName".as_ptr(),
@@ -15104,7 +16034,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCompileErrorFunct
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -15113,16 +16043,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCompileErrorFunct
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1953,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1953,
             ),
             unique_ptr_fc5d::release({
-                *t_4.p() = make_unique_95be();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test,
+                >::internal_new_9fff8());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -15131,7 +16065,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCompileErrorFunct
 
 impl StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestCompileErrorFunctionName_bytes_module_with_code: rt::Const<[u8; 26]> = rt::Const::new([
@@ -15199,8 +16135,8 @@ pub unsafe fn RunStream_TestSetModuleCodeSection(platform: *mut MockPlatform, is
     StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 6]>());
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
-    let _cmp = CmpEQImpl_u32_usize(
-        (*NativeModule::module(CppGCManaged_NativeModule_Ptr::op_arrow(
+    let _cmp = CmpEQImpl_usize(
+        (*NativeModule::module(CppGCManaged_Ptr::<NativeModule>::op_arrow(
             &mut rt::scoped(StreamTester::native_module(tester)).0,
         )))
         .code
@@ -15208,8 +16144,8 @@ pub unsafe fn RunStream_TestSetModuleCodeSection(platform: *mut MockPlatform, is
         size_of::<[i8; 22]>(),
     );
     rt::check!(_cmp, V8_Fatal, c"tester.native_module()->module()->code.offset() == (sizeof(ArraySizeHelper(bytes)))");
-    let _cmp = CmpEQImpl_u32_usize(
-        (*NativeModule::module(CppGCManaged_NativeModule_Ptr::op_arrow(
+    let _cmp = CmpEQImpl_usize(
+        (*NativeModule::module(CppGCManaged_Ptr::<NativeModule>::op_arrow(
             &mut rt::scoped(StreamTester::native_module(tester)).0,
         )))
         .code
@@ -15264,7 +16200,7 @@ pub static StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test_VTABLE: r
 impl StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -15273,13 +16209,15 @@ impl StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -15288,8 +16226,8 @@ impl StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestSetModuleCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -15309,7 +16247,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_420d);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestSetModuleCodeSection".as_ptr(),
@@ -15322,7 +16260,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -15331,16 +16269,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2007,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2007,
             ),
             unique_ptr_420d::release({
-                *t_4.p() = __Cr_make_unique_fb3e_712_efb3e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test,
+                >::internal_new_30fe1());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -15349,7 +16291,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test_
 
 impl StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -15396,7 +16340,7 @@ pub static StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test_
 impl StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -15406,16 +16350,22 @@ impl StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -15424,8 +16374,8 @@ impl StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestSetModuleCodeSection(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -15445,7 +16395,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSetModuleCodeSect
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d99);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestSetModuleCodeSection".as_ptr(),
@@ -15458,7 +16408,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSetModuleCodeSect
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -15467,16 +16417,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSetModuleCodeSect
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2007,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2007,
             ),
             unique_ptr_0d99::release({
-                *t_4.p() = make_unique_e6f0();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test,
+                >::internal_new_bb028());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -15485,7 +16439,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSetModuleCodeSect
 
 impl StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_TestSetModuleCodeSection_bytes: rt::Const<[u8; 22]> = rt::Const::new([
@@ -15529,9 +16485,17 @@ pub unsafe fn RunStream_TestProfilingMidStreaming(platform: *mut MockPlatform, i
         let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::v_v());
         WasmFunctionBuilder::EmitCode(
             f,
-            initializer_list_const_u8 { __begin_: &[kExprEnd as u8] as *const [u8; 1] as *const u8, __size_: 1 },
+            initializer_list::<u8> { __begin_: &[kExprEnd as u8] as *const [u8; 1] as *const u8, __size_: 1 },
         );
-        WasmModuleBuilder::AddExport(builder, string_view { __data_: c"foo".as_ptr(), __size_: 3 }, f);
+        WasmModuleBuilder::AddExport(
+            builder,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"foo".as_ptr(),
+                __size_: 3,
+                _of: std::marker::PhantomData,
+            },
+            f,
+        );
         WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
     }
     // Start profiler to force code logging.
@@ -15547,12 +16511,12 @@ pub unsafe fn RunStream_TestProfilingMidStreaming(platform: *mut MockPlatform, i
                     kLeafNodeLineNumbers,
                     CpuProfilingOptions::kNoSampleLimit,
                     0,
-                    MaybeLocal_Context::new(),
+                    MaybeLocal::<Context>::new(),
                     cpu_profile_source::kUnspecified,
                 );
                 t_1.live()
             },
-            unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr_DiscardedSamplesDelegate::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
     }
     // Send incomplete wire bytes and start compilation.
@@ -15618,7 +16582,7 @@ pub static StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test_VTABLE: 
 impl StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -15628,13 +16592,15 @@ impl StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -15643,8 +16609,8 @@ impl StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestProfilingMidStreaming(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -15664,7 +16630,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_85ad);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestProfilingMidStreaming".as_ptr(),
@@ -15677,7 +16643,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -15686,16 +16652,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2041,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2041,
             ),
             unique_ptr_85ad::release({
-                *t_4.p() = make_unique_eb3d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test,
+                >::internal_new_7734e());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -15704,7 +16674,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test
 
 impl StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -15751,7 +16723,7 @@ pub static StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test
 impl StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -15761,16 +16733,22 @@ impl StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -15779,8 +16757,8 @@ impl StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestProfilingMidStreaming(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -15800,7 +16778,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestProfilingMidStrea
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_53fa);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestProfilingMidStreaming".as_ptr(),
@@ -15813,7 +16791,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestProfilingMidStrea
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -15822,16 +16800,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestProfilingMidStrea
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2041,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2041,
             ),
             unique_ptr_53fa::release({
-                *t_4.p() = make_unique_643f();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test,
+                >::internal_new_e8bbd());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -15840,7 +16822,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestProfilingMidStrea
 
 impl StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn RunStream_TierDownWithError(platform: *mut MockPlatform, isolate: *mut Isolate) {
@@ -15909,7 +16893,7 @@ pub static StreamingCompilationTest_AsyncTierDownWithError_Test_VTABLE: rt::Cons
 impl StreamingCompilationTest_AsyncTierDownWithError_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTierDownWithError_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -15918,13 +16902,15 @@ impl StreamingCompilationTest_AsyncTierDownWithError_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -15933,8 +16919,8 @@ impl StreamingCompilationTest_AsyncTierDownWithError_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TierDownWithError(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -15954,7 +16940,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTierDownWithError_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33ec);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTierDownWithError".as_ptr(),
@@ -15967,7 +16953,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTierDownWithError_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -15976,16 +16962,18 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTierDownWithError_Test_test_in
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2081,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2081,
             ),
             unique_ptr_33ec::release({
-                *t_4.p() = make_unique_4241();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StreamingCompilationTest_AsyncTierDownWithError_Test>>(
+                    TestFactoryImpl::<StreamingCompilationTest_AsyncTierDownWithError_Test>::internal_new_c71a4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -15994,7 +16982,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTierDownWithError_Test_test_in
 
 impl StreamingCompilationTest_AsyncTierDownWithError_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -16041,7 +17031,7 @@ pub static StreamingCompilationTest_SingleThreadedTierDownWithError_Test_VTABLE:
 impl StreamingCompilationTest_SingleThreadedTierDownWithError_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTierDownWithError_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -16051,16 +17041,22 @@ impl StreamingCompilationTest_SingleThreadedTierDownWithError_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -16069,8 +17065,8 @@ impl StreamingCompilationTest_SingleThreadedTierDownWithError_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TierDownWithError(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -16090,7 +17086,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTierDownWithError_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2e0e_42e0e);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTierDownWithError".as_ptr(),
@@ -16103,7 +17099,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTierDownWithError_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -16112,16 +17108,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTierDownWithError_Tes
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2081,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2081,
             ),
             __Cr_unique_ptr_2e0e_42e0e::release({
-                *t_4.p() = make_unique_4209();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTierDownWithError_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTierDownWithError_Test,
+                >::internal_new_4e9b0());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -16130,7 +17130,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTierDownWithError_Tes
 
 impl StreamingCompilationTest_SingleThreadedTierDownWithError_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub unsafe fn RunStream_Regress1334651(platform: *mut MockPlatform, isolate: *mut Isolate) {
@@ -16185,7 +17187,7 @@ pub static StreamingCompilationTest_AsyncRegress1334651_Test_VTABLE: rt::Const<(
 impl StreamingCompilationTest_AsyncRegress1334651_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncRegress1334651_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -16194,13 +17196,15 @@ impl StreamingCompilationTest_AsyncRegress1334651_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -16209,8 +17213,8 @@ impl StreamingCompilationTest_AsyncRegress1334651_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_Regress1334651(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -16229,7 +17233,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncRegress1334651_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1006_f1006);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncRegress1334651".as_ptr(),
@@ -16242,7 +17246,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncRegress1334651_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -16251,16 +17255,18 @@ pub unsafe fn start_StreamingCompilationTest_AsyncRegress1334651_Test_test_info_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2103,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2103,
             ),
             __Cr_unique_ptr_1006_f1006::release({
-                *t_4.p() = make_unique_8993();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StreamingCompilationTest_AsyncRegress1334651_Test>>(
+                    TestFactoryImpl::<StreamingCompilationTest_AsyncRegress1334651_Test>::internal_new_ec296(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -16269,7 +17275,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncRegress1334651_Test_test_info_
 
 impl StreamingCompilationTest_AsyncRegress1334651_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -16316,7 +17324,7 @@ pub static StreamingCompilationTest_SingleThreadedRegress1334651_Test_VTABLE: rt
 impl StreamingCompilationTest_SingleThreadedRegress1334651_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedRegress1334651_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -16325,16 +17333,22 @@ impl StreamingCompilationTest_SingleThreadedRegress1334651_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -16343,8 +17357,8 @@ impl StreamingCompilationTest_SingleThreadedRegress1334651_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_Regress1334651(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -16364,7 +17378,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegress1334651_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c24);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedRegress1334651".as_ptr(),
@@ -16377,7 +17391,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegress1334651_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -16386,16 +17400,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegress1334651_Test_t
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2103,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2103,
             ),
             unique_ptr_3c24::release({
-                *t_4.p() = make_unique_e034();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedRegress1334651_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedRegress1334651_Test,
+                >::internal_new_22e4a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -16404,7 +17422,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegress1334651_Test_t
 
 impl StreamingCompilationTest_SingleThreadedRegress1334651_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 pub static RunStream_Regress1334651_bytes: rt::Const<[u8; 14]> = rt::Const::new([
@@ -16449,9 +17469,9 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
         StreamTester::FinishStream(tester);
         StreamTester::RunCompilerTasks(tester);
         rt::check!(StreamTester::IsPromiseRejected(tester), V8_Fatal, c"tester.IsPromiseRejected()");
-        let _cmp = CmpEQImpl_i32_i32(1, (*local_state).alloc_count);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*local_state).alloc_count);
         rt::check!(_cmp, V8_Fatal, c"1 == local_state.alloc_count");
-        let _cmp = CmpEQImpl_i32_i32(1, (*local_state).set_count);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*local_state).set_count);
         rt::check!(_cmp, V8_Fatal, c"1 == local_state.set_count");
         let _cmp = CmpEQImpl_const_i8_ptr_string_ref(
             c"StreamingDecoder failed".as_ptr(),
@@ -16471,9 +17491,9 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
         StreamTester::FinishStream(tester);
         StreamTester::RunCompilerTasks(tester);
         rt::check!(StreamTester::IsPromiseRejected(tester), V8_Fatal, c"tester.IsPromiseRejected()");
-        let _cmp = CmpEQImpl_i32_i32(1, (*local_state).alloc_count);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*local_state).alloc_count);
         rt::check!(_cmp, V8_Fatal, c"1 == local_state.alloc_count");
-        let _cmp = CmpEQImpl_i32_i32(2, (*local_state).set_count);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, (*local_state).set_count);
         rt::check!(_cmp, V8_Fatal, c"2 == local_state.set_count");
         rt::check!(
             string::starts_with(&raw const (*local_state).last_value, c"ModuleDecoder: ".as_ptr()),
@@ -16484,9 +17504,7 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
     // A secondary (e.g. worker) Isolate uses the process-wide callbacks
     // registered via V8::SetCrashKeyCallbacks.
     {
-        let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
-            ArrayBuffer_Allocator::NewDefaultAllocator(),
-        );
+        let mut allocator = unique_ptr_Allocator::new_165(ArrayBuffer_Allocator::NewDefaultAllocator());
         let _allocator = rt::guard(&raw mut allocator);
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
@@ -16499,8 +17517,8 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
             let worker_context = Context::New(
                 worker_isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal_ObjectTemplate::new(),
-                MaybeLocal_Value::new(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 std::ptr::null_mut::<MicrotaskQueue>(),
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -16520,9 +17538,9 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
             StreamTester::FinishStream(tester);
             StreamTester::RunCompilerTasks(tester);
             rt::check!(StreamTester::IsPromiseRejected(tester), V8_Fatal, c"tester.IsPromiseRejected()");
-            let _cmp = CmpEQImpl_i32_i32(1, (*local_state).alloc_count);
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*local_state).alloc_count);
             rt::check!(_cmp, V8_Fatal, c"1 == local_state.alloc_count");
-            let _cmp = CmpEQImpl_i32_i32(3, (*local_state).set_count);
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(3, (*local_state).set_count);
             rt::check!(_cmp, V8_Fatal, c"3 == local_state.set_count");
             let _cmp = CmpEQImpl_const_i8_ptr_string_ref(
                 c"StreamingDecoder failed".as_ptr(),
@@ -16536,11 +17554,15 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
     // CompilationStateCallback -> DoSync<Fail>() in async mode, or synchronously
     // in OnFinishedStream in single-threaded mode).
     if !FlagValues::wasm_jitless.to_bool() {
-        rt::local!(eager_compile, FlagScope_bool);
-        FlagScope_bool::ctor(eager_compile, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
+        rt::local!(eager_compile, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            eager_compile,
+            &raw mut (*v8_flags.p()).wasm_lazy_compilation,
+            false,
+        );
         let _eager_compile = rt::guard(eager_compile);
-        rt::local!(tasks_scope, FlagScope_i32);
-        FlagScope_i32::ctor(
+        rt::local!(tasks_scope, FlagScope<i32>);
+        FlagScope::<i32>::ctor(
             tasks_scope,
             &raw mut (*v8_flags.p()).wasm_num_compilation_tasks,
             if (*v8_flags.p()).single_threaded.to_bool() {
@@ -16568,9 +17590,9 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
         StreamTester::FinishStream(tester);
         StreamTester::RunCompilerTasks(tester);
         rt::check!(StreamTester::IsPromiseRejected(tester), V8_Fatal, c"tester.IsPromiseRejected()");
-        let _cmp = CmpEQImpl_i32_i32(1, (*local_state).alloc_count);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*local_state).alloc_count);
         rt::check!(_cmp, V8_Fatal, c"1 == local_state.alloc_count");
-        let _cmp = CmpEQImpl_i32_i32(4, (*local_state).set_count);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(4, (*local_state).set_count);
         rt::check!(_cmp, V8_Fatal, c"4 == local_state.set_count");
         let expected_reason: *const i8 = if (*v8_flags.p()).wasm_num_compilation_tasks.to_i32() == 0 {
             c"CompilationState failed".as_ptr()
@@ -16637,7 +17659,7 @@ pub static StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test_VTABL
 impl StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -16647,13 +17669,15 @@ impl StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -16662,8 +17686,8 @@ impl StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_StreamingErrorCrashKeyReused(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -16683,7 +17707,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f183_c6f87adb7d41f183);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncStreamingErrorCrashKeyReused".as_ptr(),
@@ -16696,7 +17720,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -16705,16 +17729,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_T
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2114,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2114,
             ),
             __Cr_unique_ptr_f183_c6f87adb7d41f183::release({
-                *t_4.p() = make_unique_15bd();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test,
+                >::internal_new_ece7f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -16723,7 +17751,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_T
 
 impl StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -16770,7 +17800,7 @@ pub static StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_T
 impl StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -16780,16 +17810,22 @@ impl StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -16798,8 +17834,8 @@ impl StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_StreamingErrorCrashKeyReused(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -16820,7 +17856,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedStreamingErrorCrashKe
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc74);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedStreamingErrorCrashKeyReused".as_ptr(),
@@ -16833,7 +17869,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedStreamingErrorCrashKe
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -16842,16 +17878,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedStreamingErrorCrashKe
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2114,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2114,
             ),
             unique_ptr_fc74::release({
-                *t_4.p() = __Cr_make_unique_578d_712_a578d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test,
+                >::internal_new_f1203());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -16860,7 +17900,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedStreamingErrorCrashKe
 
 impl StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -16887,7 +17929,7 @@ impl RunStream_StreamingErrorCrashKeyReused_State {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).last_value); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).last_value); }
 }
 
 pub static RunStream_StreamingErrorCrashKeyReused_dummy_key: rt::Global<i32> = rt::Global::new(0);
@@ -16914,9 +17956,9 @@ impl RunStream_StreamingErrorCrashKeyReused_Lambda_2126 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, key: *const i8, size: CrashKeySize) -> *mut rt::c_void {
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp(key, c"v8-wasm-streaming-error".as_ptr()));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(key, c"v8-wasm-streaming-error".as_ptr()));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(key, \"v8-wasm-streaming-error\")");
-        let _cmp = CmpEQImpl_CrashKeySize_CrashKeySize(crash_key_size::Size1024, size);
+        let _cmp = base_CmpEQImpl_T_T_424_100d3(crash_key_size::Size1024, size);
         rt::check!(_cmp, V8_Fatal, c"v8::CrashKeySize::Size1024 == size");
         let p_1 = &raw mut (**RunStream_StreamingErrorCrashKeyReused_state.p()).alloc_count;
         *p_1 = (*p_1).wrapping_add(1);
@@ -16932,22 +17974,27 @@ pub struct RunStream_StreamingErrorCrashKeyReused_Lambda_2132 {
 
 impl RunStream_StreamingErrorCrashKeyReused_Lambda_2132 {
     #[inline]
-    pub unsafe fn __invoke(key: *mut rt::c_void, value: string_view) {
+    pub unsafe fn __invoke(key: *mut rt::c_void, value: basic_string_view<i8, char_traits_i8>) {
         Self::call(std::ptr::null::<Self>(), key, value);
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void, string_view)> { Some(Self::__invoke) }
+    pub unsafe fn to_fn(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut rt::c_void, basic_string_view<i8, char_traits_i8>)> {
+        Some(Self::__invoke)
+    }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, key: *mut rt::c_void, value: string_view) {
-        let _cmp = CmpEQImpl_i32_ptr_void_ptr(RunStream_StreamingErrorCrashKeyReused_dummy_key.p(), key);
+    pub unsafe fn call(this: *const Self, key: *mut rt::c_void, value: basic_string_view<i8, char_traits_i8>) {
+        let _cmp =
+            base_CmpEQImpl_T_T_424_1ec8d::<i32, rt::c_void>(RunStream_StreamingErrorCrashKeyReused_dummy_key.p(), key);
         rt::check!(_cmp, V8_Fatal, c"&dummy_key == key");
         let p_1 = &raw mut (**RunStream_StreamingErrorCrashKeyReused_state.p()).set_count;
         *p_1 = (*p_1).wrapping_add(1);
         {
             rt::temp!(t_2, string);
-            string::ctor_string_view_0(t_2.p(), value, rt::zeroed!(allocator_i8));
+            string::ctor_string_view_0(t_2.p(), value, rt::zeroed!(allocator<i8>));
             let a_3 = t_2.live();
             string::__Cr_op_assign_string_ref_7549b(
                 &raw mut (**RunStream_StreamingErrorCrashKeyReused_state.p()).last_value,
@@ -16967,8 +18014,8 @@ pub static RunStream_StreamingErrorCrashKeyReused_truncated_header_2178: rt::Con
     rt::Const::new([0, 1, 2, 3]);
 
 pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::local!(no_cache, FlagScope_bool);
-    FlagScope_bool::ctor(no_cache, &raw mut (*v8_flags.p()).wasm_native_module_cache, false);
+    rt::local!(no_cache, FlagScope<bool>);
+    FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_cache, &raw mut (*v8_flags.p()).wasm_native_module_cache, false);
     let _no_cache = rt::guard(no_cache);
     rt::local!(zone, Zone);
     Zone::ctor(
@@ -16988,7 +18035,7 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
         let _builder = rt::guard(builder);
         WasmFunctionBuilder::EmitCode(
             WasmModuleBuilder::AddFunction(builder, TestSignatures::v_v()),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Add as u8, kExprEnd as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
@@ -17012,8 +18059,12 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
     {
         // Disable lazy compilation so the invalid function body fails in
         // CompilationState rather than ValidateFunctionsStreamingJob.
-        rt::local!(eager_compile, FlagScope_bool);
-        FlagScope_bool::ctor(eager_compile, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
+        rt::local!(eager_compile, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            eager_compile,
+            &raw mut (*v8_flags.p()).wasm_lazy_compilation,
+            false,
+        );
         let _eager_compile = rt::guard(eager_compile);
         StreamTester::OnBytesReceived(
             compile_error_tester,
@@ -17034,7 +18085,11 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
     StreamTester::ctor(cached_tester, isolate);
     let _cached_tester = rt::guard(cached_tester);
     StreamTester::SetHasCompiledModuleBytes(cached_tester);
-    let mut interrupt_compilation = make_unique_WasmModuleCompilation_0();
+    let mut interrupt_compilation = make_unique_WasmModuleCompilation_0(&WasmModuleObject_CompileOptions {
+        builtins: WasmModuleObject_CompileOptions_Builtins::kNone as i32,
+        imported_string_constants_module: std::ptr::null::<i8>(),
+        source_url: basic_string_view::<i8, char_traits_i8>::new(),
+    });
     let _interrupt_compilation = rt::guard(&raw mut interrupt_compilation);
     WasmModuleCompilation::SetHasCompiledModuleBytes(interrupt_compilation.op_arrow());
     let mut data = RunStream_FinishStreamInApiInterruptIsDeferred_InterruptData {
@@ -17104,8 +18159,12 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
     StreamTester::ctor(normal_compile_error_tester, isolate);
     let _normal_compile_error_tester = rt::guard(normal_compile_error_tester);
     {
-        rt::local!(eager_compile, FlagScope_bool);
-        FlagScope_bool::ctor(eager_compile, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
+        rt::local!(eager_compile, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            eager_compile,
+            &raw mut (*v8_flags.p()).wasm_lazy_compilation,
+            false,
+        );
         let _eager_compile_2 = rt::guard(eager_compile);
         StreamTester::OnBytesReceived(
             normal_compile_error_tester,
@@ -17188,7 +18247,11 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
     // deserialization synchronously by default, see
     // TestDestroyDuringDeserializationFinish below) must still defer when
     // JavaScript execution is disallowed or inside an API interrupt.
-    let mut no_js_compilation = make_unique_WasmModuleCompilation_0();
+    let mut no_js_compilation = make_unique_WasmModuleCompilation_0(&WasmModuleObject_CompileOptions {
+        builtins: WasmModuleObject_CompileOptions_Builtins::kNone as i32,
+        imported_string_constants_module: std::ptr::null::<i8>(),
+        source_url: basic_string_view::<i8, char_traits_i8>::new(),
+    });
     let _no_js_compilation = rt::guard(&raw mut no_js_compilation);
     WasmModuleCompilation::SetHasCompiledModuleBytes(no_js_compilation.op_arrow());
     WasmModuleCompilation::OnBytesReceived(
@@ -17196,7 +18259,7 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
         ZoneBuffer::begin(&raw const valid_bytes),
         ZoneBuffer::size(&raw const valid_bytes),
     );
-    let mut no_js_resolved: bool = false;
+    let mut no_js_resolved = false;
     {
         rt::local!(no_js, Isolate_DisallowJavascriptExecutionScope);
         Isolate_DisallowJavascriptExecutionScope::ctor(
@@ -17206,27 +18269,17 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
         );
         let _no_js = rt::guard(no_js);
         {
-            rt::temp!(t_1, __Cr_function_fn_68286);
-            rt::temp!(t_2, __Cr_function_fn_f3632);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut WasmStreaming_ModuleCachingInterface>);
+            rt::temp!(t_2, __Cr_function_703b7<*const __policy_storage, *mut variant_5f3a>);
             WasmModuleCompilation::Finish(
                 no_js_compilation.op_arrow(),
                 isolate,
                 {
-                    __Cr_function_fn_68286::__Cr_ctor_Lambda_void_Lambda_647_9f3c9(
-                        t_1.p(),
-                        RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_2410 {
-                            cached_bytes: &raw mut cached_bytes,
-                        },
-                    );
+                    __Cr_function_703b7::<*const __policy_storage, *mut WasmStreaming_ModuleCachingInterface>::__Cr_ctor_Lambda_void_Lambda_647_9f3c9(t_1.p(), RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_2410 { cached_bytes: &raw mut cached_bytes });
                     t_1.live()
                 },
                 {
-                    __Cr_function_fn_f3632::__Cr_ctor_Lambda_void_Lambda_647_41b3d(
-                        t_2.p(),
-                        RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_2414 {
-                            no_js_resolved: &raw mut no_js_resolved,
-                        },
-                    );
+                    __Cr_function_703b7::<*const __policy_storage, *mut variant_5f3a>::__Cr_ctor_Lambda_void_Lambda_647_41b3d(t_2.p(), RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_2414 { no_js_resolved: &raw mut no_js_resolved });
                     t_2.live()
                 },
             );
@@ -17281,7 +18334,7 @@ pub static StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Te
 impl StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -17291,13 +18344,15 @@ impl StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -17306,8 +18361,8 @@ impl StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_FinishStreamInApiInterruptIsDeferred(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -17327,7 +18382,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDe
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5479);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncFinishStreamInApiInterruptIsDeferred".as_ptr(),
@@ -17340,7 +18395,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDe
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -17349,16 +18404,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDe
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2227,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2227,
             ),
             unique_ptr_5479::release({
-                *t_4.p() = make_unique_5604();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test,
+                >::internal_new_4ab09());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -17367,7 +18426,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDe
 
 impl StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -17414,7 +18475,7 @@ pub static StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDe
 impl StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -17424,16 +18485,22 @@ impl StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -17442,8 +18509,8 @@ impl StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_FinishStreamInApiInterruptIsDeferred(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -17464,7 +18531,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedFinishStreamInApiInte
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7572);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedFinishStreamInApiInterruptIsDeferred".as_ptr(),
@@ -17477,7 +18544,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedFinishStreamInApiInte
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -17486,16 +18553,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedFinishStreamInApiInte
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2227,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2227,
             ),
             unique_ptr_7572::release({
-                *t_4.p() = make_unique_a9be();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred_Test,
+                >::internal_new_f5d53());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -17504,7 +18575,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedFinishStreamInApiInte
 
 impl StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -17589,23 +18662,17 @@ impl RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_2283 {
             ZoneBuffer::size((*d).valid_bytes),
         );
         {
-            rt::temp!(t_1, __Cr_function_fn_68286);
-            rt::temp!(t_2, __Cr_function_fn_f3632);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut WasmStreaming_ModuleCachingInterface>);
+            rt::temp!(t_2, __Cr_function_703b7<*const __policy_storage, *mut variant_5f3a>);
             WasmModuleCompilation::Finish(
                 (*d).interrupt_compilation,
                 isolate,
                 {
-                    __Cr_function_fn_68286::__Cr_ctor_Lambda_void_Lambda_647_a4891(
-                        t_1.p(),
-                        RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_call_Lambda_2312 { d: &raw mut d },
-                    );
+                    __Cr_function_703b7::<*const __policy_storage, *mut WasmStreaming_ModuleCachingInterface>::__Cr_ctor_Lambda_void_Lambda_647_a4891(t_1.p(), RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_call_Lambda_2312 { d: &raw mut d });
                     t_1.live()
                 },
                 {
-                    __Cr_function_fn_f3632::__Cr_ctor_Lambda_void_Lambda_647_2d198(
-                        t_2.p(),
-                        RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_call_Lambda_2316 { d },
-                    );
+                    __Cr_function_703b7::<*const __policy_storage, *mut variant_5f3a>::__Cr_ctor_Lambda_void_Lambda_647_2d198(t_2.p(), RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_call_Lambda_2316 { d });
                     t_2.live()
                 },
             );
@@ -17647,7 +18714,9 @@ impl RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_call_Lambda_2312 {
         rt::check!(
             StreamingDecoder_Finish_CachingInterface::SetCachedCompiledModuleBytes(
                 caching_interface as *mut StreamingDecoder_Finish_CachingInterface,
-                span_const_u8::new_Vector_u8(VectorOf_ZoneBuffer_ref((**(*this).d).cached_bytes))
+                __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_465_db797(VectorOf_ZoneBuffer_ref(
+                    (**(*this).d).cached_bytes
+                ))
             ),
             V8_Fatal,
             c"caching_interface.SetCachedCompiledModuleBytes( base::VectorOf(*d->cached_bytes))"
@@ -17665,7 +18734,9 @@ impl RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_call_Lambda_2316 {
     #[inline]
     pub unsafe fn call(this: *const Self, module_or_error: variant_5f3a) {
         rt::check!(
-            holds_alternative_dbca(module_or_error),
+            __Cr_holds_alternative_T_1345_975eb::<Local<crate::include::v8_wasm::WasmModuleObject>, Local<Value>, 0>(
+                module_or_error
+            ),
             V8_Fatal,
             c"std::holds_alternative<Local<v8::WasmModuleObject>>( module_or_error)"
         );
@@ -17685,7 +18756,7 @@ impl RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_2410 {
         rt::check!(
             StreamingDecoder_Finish_CachingInterface::SetCachedCompiledModuleBytes(
                 caching_interface as *mut StreamingDecoder_Finish_CachingInterface,
-                span_const_u8::new_Vector_u8(VectorOf_ZoneBuffer_ref((*this).cached_bytes))
+                __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_465_db797(VectorOf_ZoneBuffer_ref((*this).cached_bytes))
             ),
             V8_Fatal,
             c"caching_interface.SetCachedCompiledModuleBytes( base::VectorOf(cached_bytes))"
@@ -17703,7 +18774,9 @@ impl RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_2414 {
     #[inline]
     pub unsafe fn call(this: *const Self, module_or_error: variant_5f3a) {
         rt::check!(
-            holds_alternative_dbca(module_or_error),
+            __Cr_holds_alternative_T_1345_975eb::<Local<crate::include::v8_wasm::WasmModuleObject>, Local<Value>, 0>(
+                module_or_error
+            ),
             V8_Fatal,
             c"std::holds_alternative<Local<v8::WasmModuleObject>>( module_or_error)"
         );
@@ -17712,8 +18785,8 @@ impl RunStream_FinishStreamInApiInterruptIsDeferred_Lambda_2414 {
 }
 
 pub unsafe fn RunStream_TestDestroyDuringDeserializationFinish(platform: *mut MockPlatform, isolate: *mut Isolate) {
-    rt::local!(no_cache, FlagScope_bool);
-    FlagScope_bool::ctor(no_cache, &raw mut (*v8_flags.p()).wasm_native_module_cache, false);
+    rt::local!(no_cache, FlagScope<bool>);
+    FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_cache, &raw mut (*v8_flags.p()).wasm_native_module_cache, false);
     let _no_cache = rt::guard(no_cache);
     rt::local!(zone, Zone);
     Zone::ctor(
@@ -17724,7 +18797,11 @@ pub unsafe fn RunStream_TestDestroyDuringDeserializationFinish(platform: *mut Mo
     let _zone = rt::guard(zone);
     let wire_bytes = GetValidModuleBytes(zone);
     let mut module_bytes = GetValidCompiledModuleBytes(isolate, zone, wire_bytes);
-    let mut compilation = make_unique_WasmModuleCompilation_0();
+    let mut compilation = make_unique_WasmModuleCompilation_0(&WasmModuleObject_CompileOptions {
+        builtins: WasmModuleObject_CompileOptions_Builtins::kNone as i32,
+        imported_string_constants_module: std::ptr::null::<i8>(),
+        source_url: basic_string_view::<i8, char_traits_i8>::new(),
+    });
     let _compilation = rt::guard(&raw mut compilation);
     WasmModuleCompilation::SetHasCompiledModuleBytes(compilation.op_arrow());
     WasmModuleCompilation::OnBytesReceived(
@@ -17732,30 +18809,19 @@ pub unsafe fn RunStream_TestDestroyDuringDeserializationFinish(platform: *mut Mo
         ZoneBuffer::begin(&raw const wire_bytes),
         ZoneBuffer::size(&raw const wire_bytes),
     );
-    let mut resolved: bool = false;
+    let mut resolved = false;
     {
-        rt::temp!(t_1, __Cr_function_fn_68286);
-        rt::temp!(t_2, __Cr_function_fn_f3632);
+        rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut WasmStreaming_ModuleCachingInterface>);
+        rt::temp!(t_2, __Cr_function_703b7<*const __policy_storage, *mut variant_5f3a>);
         WasmModuleCompilation::Finish(
             compilation.op_arrow(),
             isolate,
             {
-                __Cr_function_fn_68286::__Cr_ctor_Lambda_void_Lambda_647_22d0a(
-                    t_1.p(),
-                    RunStream_TestDestroyDuringDeserializationFinish_Lambda_2439 {
-                        module_bytes: &raw mut module_bytes,
-                    },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut WasmStreaming_ModuleCachingInterface>::__Cr_ctor_Lambda_void_Lambda_647_22d0a(t_1.p(), RunStream_TestDestroyDuringDeserializationFinish_Lambda_2439 { module_bytes: &raw mut module_bytes });
                 t_1.live()
             },
             {
-                __Cr_function_fn_f3632::__Cr_ctor_Lambda_void_Lambda_647_4070e(
-                    t_2.p(),
-                    RunStream_TestDestroyDuringDeserializationFinish_Lambda_2448 {
-                        resolved: &raw mut resolved,
-                        compilation: &raw mut compilation,
-                    },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut variant_5f3a>::__Cr_ctor_Lambda_void_Lambda_647_4070e(t_2.p(), RunStream_TestDestroyDuringDeserializationFinish_Lambda_2448 { resolved: &raw mut resolved, compilation: &raw mut compilation });
                 t_2.live()
             },
         );
@@ -17807,7 +18873,7 @@ pub static StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_
 impl StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -17817,13 +18883,15 @@ impl StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -17832,8 +18900,8 @@ impl StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestDestroyDuringDeserializationFinish(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -17854,7 +18922,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDestroyDuringDeserializati
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b50a);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestDestroyDuringDeserializationFinish".as_ptr(),
@@ -17867,7 +18935,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDestroyDuringDeserializati
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -17876,16 +18944,20 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDestroyDuringDeserializati
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2426,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2426,
             ),
             unique_ptr_b50a::release({
-                *t_4.p() = make_unique_e344();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test,
+                >::internal_new_7385f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -17894,7 +18966,9 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDestroyDuringDeserializati
 
 impl StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -17941,7 +19015,7 @@ pub static StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializati
 impl StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFinish_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::ctor(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFinish_Test_VTABLE
                 .0
@@ -17953,16 +19027,22 @@ impl StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFini
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        rt::local!(single_threaded_scope, FlagScope_bool);
-        FlagScope_bool::ctor(single_threaded_scope, &raw mut (*v8_flags.p()).single_threaded, true);
+        rt::local!(single_threaded_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            single_threaded_scope,
+            &raw mut (*v8_flags.p()).single_threaded,
+            true,
+        );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin_f8f6::v8_isolate(this as *const WithIsolateMixin_f8f6);
+        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -17971,8 +19051,8 @@ impl StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFini
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        rt::local!(reduced_tiering_budget, FlagScope_i32);
-        FlagScope_i32::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
+        rt::local!(reduced_tiering_budget, FlagScope<i32>);
+        FlagScope::<i32>::ctor(reduced_tiering_budget, &raw mut (*v8_flags.p()).wasm_tiering_budget, 1);
         let _reduced_tiering_budget = rt::guard(reduced_tiering_budget);
         RunStream_TestDestroyDuringDeserializationFinish(
             WithMockPlatformMixin_WasmUninitializedTestBase::mock_platform(
@@ -17993,7 +19073,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDestroyDuringDese
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c8c);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestDestroyDuringDeserializationFinish".as_ptr(),
@@ -18006,7 +19086,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDestroyDuringDese
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -18015,16 +19095,20 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDestroyDuringDese
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver_79f0::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2426,
             ),
-            SuiteApiResolver_79f0::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2426,
             ),
             unique_ptr_1c8c::release({
-                *t_4.p() = make_unique_e107();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFinish_Test>,
+                >(TestFactoryImpl::<
+                    StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFinish_Test,
+                >::internal_new_7bfeb());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -18033,7 +19117,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDestroyDuringDese
 
 impl StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFinish_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WithIsolateScopeMixin_2776::dtor(this as *mut WithIsolateScopeMixin_2776); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+    }
 }
 
 #[repr(C)]
@@ -18048,7 +19134,7 @@ impl RunStream_TestDestroyDuringDeserializationFinish_Lambda_2439 {
         rt::check!(
             StreamingDecoder_Finish_CachingInterface::SetCachedCompiledModuleBytes(
                 caching_interface as *mut StreamingDecoder_Finish_CachingInterface,
-                span_const_u8::new_Vector_u8(VectorOf_ZoneBuffer_ref((*this).module_bytes))
+                __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_465_db797(VectorOf_ZoneBuffer_ref((*this).module_bytes))
             ),
             V8_Fatal,
             c"caching_interface.SetCachedCompiledModuleBytes( base::VectorOf(module_bytes))"
@@ -18056,7 +19142,7 @@ impl RunStream_TestDestroyDuringDeserializationFinish_Lambda_2439 {
         // Allocate and fill a buffer of sizeof(StreamingDecoder) after
         // {FinishCompile} has dropped {AsyncCompileJob::stream_} and
         // {resolution_callback} has destroyed {compilation}.
-        let mut overwrite = make_unique_u8_array_0(size_of::<StreamingDecoder>());
+        let mut overwrite = make_unique_usize::<u8>(size_of::<StreamingDecoder>());
         let _overwrite = rt::guard(&raw mut overwrite);
         rt::memset_inline(overwrite.get() as *mut rt::c_void, 0xaai32, size_of::<StreamingDecoder>());
     }
@@ -18073,11 +19159,16 @@ impl RunStream_TestDestroyDuringDeserializationFinish_Lambda_2448 {
     #[inline]
     pub unsafe fn call(this: *const Self, module_or_error: variant_5f3a) {
         rt::check!(
-            holds_alternative_dbca(module_or_error),
+            __Cr_holds_alternative_T_1345_975eb::<Local<crate::include::v8_wasm::WasmModuleObject>, Local<Value>, 0>(
+                module_or_error
+            ),
             V8_Fatal,
             c"std::holds_alternative<Local<v8::WasmModuleObject>>( module_or_error)"
         );
         *(*this).resolved = true;
-        unique_ptr_WasmModuleCompilation::reset((*this).compilation, std::ptr::null_mut::<WasmModuleCompilation>());
+        unique_ptr_WasmModuleCompilation::reset_WasmModuleCompilation_ptr(
+            (*this).compilation,
+            std::ptr::null_mut::<WasmModuleCompilation>(),
+        );
     }
 }

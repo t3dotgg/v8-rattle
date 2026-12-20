@@ -6,7 +6,7 @@
 
 use crate::include::v8_data::Data;
 use crate::include::v8_internal::{Internals, Internals_StaticReadOnlyRoot, ValueHelper};
-use crate::include::v8_local_handle::{Local_Data, Local_Value};
+use crate::include::v8_local_handle::Local;
 
 // *
 // The superclass of all JavaScript values and objects.
@@ -32,7 +32,7 @@ pub struct Value {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypecheckWitness {
-    pub cached_map_: Local_Data,
+    pub cached_map_: Local<Data>,
 }
 
 impl Value {
@@ -44,7 +44,7 @@ impl Value {
 
     #[inline(always)]
     pub unsafe fn QuickIsUndefined(this: *const Self) -> bool {
-        let obj = ValueHelper::ValueAsAddress_Value(this);
+        let obj = ValueHelper::ValueAsAddress::<Self>(this);
         Internals::is_identical(obj, crate::static_roots::UndefinedValue)
     }
 
@@ -53,7 +53,7 @@ impl Value {
 
     #[inline(always)]
     pub unsafe fn QuickIsNull(this: *const Self) -> bool {
-        let obj = ValueHelper::ValueAsAddress_Value(this);
+        let obj = ValueHelper::ValueAsAddress::<Self>(this);
         Internals::is_identical(obj, crate::static_roots::NullValue)
     }
 
@@ -70,7 +70,7 @@ impl Value {
 
     #[inline(always)]
     pub unsafe fn QuickIsTrue(this: *const Self) -> bool {
-        let obj = ValueHelper::ValueAsAddress_Value(this);
+        let obj = ValueHelper::ValueAsAddress::<Self>(this);
         Internals::is_identical(obj, crate::static_roots::TrueValue)
     }
 
@@ -79,7 +79,7 @@ impl Value {
 
     #[inline(always)]
     pub unsafe fn QuickIsFalse(this: *const Self) -> bool {
-        let obj = ValueHelper::ValueAsAddress_Value(this);
+        let obj = ValueHelper::ValueAsAddress::<Self>(this);
         Internals::is_identical(obj, crate::static_roots::FalseValue)
     }
 
@@ -88,7 +88,7 @@ impl Value {
 
     #[inline(always)]
     pub unsafe fn QuickIsString(this: *const Self) -> bool {
-        let obj = ValueHelper::ValueAsAddress_Value(this);
+        let obj = ValueHelper::ValueAsAddress::<Self>(this);
         if !Internals::HasHeapObjectTag(obj) {
             return false;
         }
@@ -103,10 +103,10 @@ impl Value {
 impl TypecheckWitness {
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn Matches(this: *const Self, candidate: Local_Value) -> bool {
-        let obj = ValueHelper::ValueAsAddress_Value(Local_Value::op_deref(&raw const candidate));
+    pub unsafe fn Matches(this: *const Self, candidate: Local<Value>) -> bool {
+        let obj = ValueHelper::ValueAsAddress::<Value>(Local::<Value>::op_deref(&raw const candidate));
         let obj_map = Internals::LoadMap(obj);
-        let cached = ValueHelper::ValueAsAddress_Data(Local_Data::op_deref(&raw const (*this).cached_map_));
+        let cached = ValueHelper::ValueAsAddress::<Data>(Local::<Data>::op_deref(&raw const (*this).cached_map_));
         obj_map == cached
     }
 }

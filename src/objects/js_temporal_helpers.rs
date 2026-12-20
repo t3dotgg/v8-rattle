@@ -5,41 +5,45 @@
 //
 // From src/objects/js-temporal-helpers.cc, src/objects/js-temporal-helpers.h
 
-use crate::include::v8_maybe::{
-    Just_DurationRecord, Just_TimeDurationRecord, Just_bool, Just_f64_148, Maybe_DurationRecord,
-    Maybe_TimeDurationRecord, Maybe_bool, Maybe_f64, kNullMaybe,
-};
+use crate::include::v8_maybe::{Maybe, kNullMaybe, v8_Just_T_140_39007, v8_Just_T_140_d378b, v8_Just_T_148_b0ff5};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__math::abs::abs_f64;
 use crate::lib::__math::traits::isfinite_f64;
+use crate::lib::__utility::pair::pair_DirectHandle_String__f64_ptr;
+use crate::lib::array::__Cr_array_b7f31;
 use crate::src::common::globals::allocation_type;
 use crate::src::common::message_template::message_template;
-use crate::src::copies::lib::__utility::pair::pair_DirectHandle_String__f64_ptr;
-use crate::src::copies::lib::array::array_70b4;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{
-    DirectHandle_JSReceiver, DirectHandle_Name, DirectHandle_Number, DirectHandle_Object, DirectHandle_String_,
-};
+use crate::src::handles::handles::{DirectHandle, DirectHandle_Number};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::casting::{Cast_JSReceiver_Object_DirectHandle, Cast_Number_Object_Tagged};
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_Tagged_Object_SourceLocation_520_4a3b5,
+};
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::IsJSReceiver;
 use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::IsNumber;
 use crate::src::objects::objects::{IsNaN, Object};
 use crate::src::objects::oddball_predicates::IsUndefined;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::union::internal_Union_e13b5;
 
 // https://tc39.es/proposal-temporal/#sec-isintegralnumber
-pub unsafe fn IsIntegralNumber(isolate: *mut Isolate, argument: DirectHandle_Object) -> bool {
+pub unsafe fn IsIntegralNumber(isolate: *mut Isolate, argument: DirectHandle<Object>) -> bool {
     // 1. If Type(argument) is not Number, return false.
-    if !IsNumber(argument.op_deref()) {
+    if !IsNumber(argument.internal_op_deref_const_1a7e3()) {
         return false;
     }
     // 2. If argument is NaN, +∞𝔽, or -∞𝔽, return false.
-    let number = Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
-        argument.op_deref(),
+    let number = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
+        internal_Union_e13b5<Smi, HeapNumber>,
+    >(
+        argument.internal_op_deref_const_1a7e3(),
         SourceLocation::CurrentIfDebug(),
     ));
     if !isfinite_f64(number) {
@@ -54,42 +58,44 @@ pub unsafe fn IsIntegralNumber(isolate: *mut Isolate, argument: DirectHandle_Obj
 }
 
 // https://tc39.es/proposal-temporal/#sec-temporal-tointegerwithoutrounding
-pub unsafe fn ToIntegerWithoutRounding(isolate: *mut Isolate, argument: DirectHandle_Object) -> Maybe_f64 {
+pub unsafe fn ToIntegerWithoutRounding(isolate: *mut Isolate, argument: DirectHandle<Object>) -> Maybe<f64> {
     // 1. Let number be ? ToNumber(argument).
     let mut number = DirectHandle_Number::new();
-    if !Object::ToNumber_Object_DirectHandle(isolate, argument).To_Number(&raw mut number) {
-        return Maybe_f64::new_NullMaybeType(kNullMaybe);
+    if !Object::ToNumber_Object_DirectHandle(isolate, argument).internal_To_T_const_289_0bbc7(&raw mut number) {
+        return Maybe::<f64>::v8_new_NullMaybeType_8307c(kNullMaybe);
     }
     // 2. If number is NaN, +0𝔽, or −0𝔽 return 0.
-    if IsNaN(number.op_deref().base) || Object::NumberValue_Tagged_Number(number.op_deref()) == 0.0 {
-        return Just_f64_148(0.0);
+    if IsNaN(number.internal_op_deref_const_8c205().base)
+        || Object::NumberValue_Tagged_Number(number.internal_op_deref_const_8c205()) == 0.0
+    {
+        return v8_Just_T_148_b0ff5::<f64>(0.0);
     }
     // 3. If IsIntegralNumber(number) is false, throw a RangeError exception.
-    if !IsIntegralNumber(isolate, DirectHandle_Object::new_Number_DirectHandle_Number(number)) {
+    if !IsIntegralNumber(isolate, DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<Smi, HeapNumber>>(number)) {
         let isolate__ = isolate;
         Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError_Handle_String_(
+                Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
                     Isolate::factory(isolate__),
                     message_template::kTemporal,
-                    Factory::NewStringFromStaticChars_21(
+                    Factory::NewStringFromStaticChars::<21>(
                         Isolate::factory(isolate),
                         c"Number not integral.".as_ptr() as *const [i8; 21],
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return Maybe_f64::new_NullMaybeType(kNullMaybe);
+        return Maybe::<f64>::v8_new_NullMaybeType_8307c(kNullMaybe);
     }
     // 4. Return ℝ(number).
-    Just_f64_148(Object::NumberValue_Tagged_Number(number.op_deref()))
+    v8_Just_T_148_b0ff5::<f64>(Object::NumberValue_Tagged_Number(number.internal_op_deref_const_8c205()))
 }
 
 // Helper function to loop through Table 8 Duration Record Fields
@@ -99,61 +105,64 @@ pub unsafe fn ToIntegerWithoutRounding(isolate: *mut Isolate, argument: DirectHa
 // ToPartialDuration, ToTemporalDurationRecord
 pub unsafe fn IterateDurationRecordFieldsTable(
     isolate: *mut Isolate,
-    temporal_duration_like: DirectHandle_JSReceiver,
-    RowFunction: Option<unsafe fn(*mut Isolate, usize, usize, *mut f64) -> Maybe_bool>,
+    temporal_duration_like: DirectHandle<JSReceiver>,
+    RowFunction: Option<unsafe fn(*mut Isolate, usize, usize, *mut f64) -> Maybe<bool>>,
     record: *mut DurationRecord,
-) -> Maybe_bool {
+) -> Maybe<bool> {
     let factory = Isolate::factory(isolate);
-    let mut table8 = array_70b4 {
+    let mut table8 = __Cr_array_b7f31::<pair_DirectHandle_String__f64_ptr, 10> {
         __elems_: [
             pair_DirectHandle_String__f64_ptr::new_a510(
-                FactoryBase_Factory::days_string(factory as *mut FactoryBase_Factory),
+                FactoryBase::<Factory>::internal_days_string_df867(factory as *mut FactoryBase<Factory>),
                 &raw mut (*record).time_duration.days,
             ),
             pair_DirectHandle_String__f64_ptr::new_a510(
-                FactoryBase_Factory::hours_string(factory as *mut FactoryBase_Factory),
+                FactoryBase::<Factory>::internal_hours_string_be513(factory as *mut FactoryBase<Factory>),
                 &raw mut (*record).time_duration.hours,
             ),
             pair_DirectHandle_String__f64_ptr::new_a510(
-                FactoryBase_Factory::microseconds_string(factory as *mut FactoryBase_Factory),
+                FactoryBase::<Factory>::internal_microseconds_string_d94e2(factory as *mut FactoryBase<Factory>),
                 &raw mut (*record).time_duration.microseconds,
             ),
             pair_DirectHandle_String__f64_ptr::new_a510(
-                FactoryBase_Factory::milliseconds_string(factory as *mut FactoryBase_Factory),
+                FactoryBase::<Factory>::internal_milliseconds_string_ad944(factory as *mut FactoryBase<Factory>),
                 &raw mut (*record).time_duration.milliseconds,
             ),
             pair_DirectHandle_String__f64_ptr::new_a510(
-                FactoryBase_Factory::minutes_string(factory as *mut FactoryBase_Factory),
+                FactoryBase::<Factory>::internal_minutes_string_76c04(factory as *mut FactoryBase<Factory>),
                 &raw mut (*record).time_duration.minutes,
             ),
             pair_DirectHandle_String__f64_ptr::new_a510(
-                FactoryBase_Factory::months_string(factory as *mut FactoryBase_Factory),
+                FactoryBase::<Factory>::internal_months_string_69e10(factory as *mut FactoryBase<Factory>),
                 &raw mut (*record).months,
             ),
             pair_DirectHandle_String__f64_ptr::new_a510(
-                FactoryBase_Factory::nanoseconds_string(factory as *mut FactoryBase_Factory),
+                FactoryBase::<Factory>::internal_nanoseconds_string_a0ec9(factory as *mut FactoryBase<Factory>),
                 &raw mut (*record).time_duration.nanoseconds,
             ),
             pair_DirectHandle_String__f64_ptr::new_a510(
-                FactoryBase_Factory::seconds_string(factory as *mut FactoryBase_Factory),
+                FactoryBase::<Factory>::internal_seconds_string_f6e82(factory as *mut FactoryBase<Factory>),
                 &raw mut (*record).time_duration.seconds,
             ),
             pair_DirectHandle_String__f64_ptr::new_a510(
-                FactoryBase_Factory::weeks_string(factory as *mut FactoryBase_Factory),
+                FactoryBase::<Factory>::internal_weeks_string_f341a(factory as *mut FactoryBase<Factory>),
                 &raw mut (*record).weeks,
             ),
             pair_DirectHandle_String__f64_ptr::new_a510(
-                FactoryBase_Factory::years_string(factory as *mut FactoryBase_Factory),
+                FactoryBase::<Factory>::internal_years_string_9a6de(factory as *mut FactoryBase<Factory>),
                 &raw mut (*record).years,
             ),
         ],
     };
     // x. Let any be false.
-    let mut any: bool = false;
+    let mut any = false;
     // x+1. For each row of Table 8, except the header row, in table order, do
-    for row in rt::each(array_70b4::begin(&raw mut table8).__i_, array_70b4::end(&raw mut table8).__i_) {
+    for row in rt::each(
+        __Cr_array_b7f31::<pair_DirectHandle_String__f64_ptr, 10>::begin(&raw mut table8).__i_,
+        __Cr_array_b7f31::<pair_DirectHandle_String__f64_ptr, 10>::end(&raw mut table8).__i_,
+    ) {
         let mut result = false;
-        if !Maybe_bool::To(
+        if !Maybe::<bool>::v8_To_T_const_78c1d(
             &rt::known(RowFunction)(
                 isolate,
                 rt::same_bytes(temporal_duration_like),
@@ -162,11 +171,11 @@ pub unsafe fn IterateDurationRecordFieldsTable(
             ),
             &raw mut result,
         ) {
-            return Maybe_bool::new_NullMaybeType(kNullMaybe);
+            return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
         }
         any |= result;
     }
-    Just_bool(any)
+    v8_Just_T_140_d378b::<bool>(any)
 }
 
 // https://tc39.es/proposal-temporal/#sec-temporal-isvalidduration
@@ -179,7 +188,7 @@ pub unsafe fn IsValidDuration(isolate: *mut Isolate, dur: *const DurationRecord)
     // finite, return false. b. If v < 0 and sign > 0, return false. c. If v > 0
     // and sign < 0, return false.
     // 3. Return true.
-    let time: *const TimeDurationRecord = &raw const (*dur).time_duration;
+    let time = &raw const (*dur).time_duration;
     if !(isfinite_f64((*dur).years)
         && isfinite_f64((*dur).months)
         && isfinite_f64((*dur).weeks)
@@ -230,7 +239,7 @@ pub unsafe fn IsValidDuration(isolate: *mut Isolate, dur: *const DurationRecord)
     if abs_f64((*dur).weeks) >= IsValidDuration_kPower32Of2 {
         return false;
     }
-    let mut allowed: isize = IsValidDuration_kPower53Of2;
+    let mut allowed = IsValidDuration_kPower53Of2;
     let mut in_seconds =
         abs_f64((*time).days * 86400.0 + (*time).hours * 3600.0 + (*time).minutes * 60.0 + (*time).seconds);
     if in_seconds >= allowed as f64 {
@@ -290,7 +299,7 @@ impl DurationRecord {
         if (*dur).weeks > 0.0 {
             return 1;
         }
-        let time: *const TimeDurationRecord = &raw const (*dur).time_duration;
+        let time = &raw const (*dur).time_duration;
         if (*time).days < 0.0 {
             return -1;
         }
@@ -348,7 +357,7 @@ impl TimeDurationRecord {
         milliseconds: f64,
         microseconds: f64,
         nanoseconds: f64,
-    ) -> Maybe_TimeDurationRecord {
+    ) -> Maybe<Self> {
         // 1. If ! IsValidDuration(0, 0, 0, days, hours, minutes, seconds,
         // milliseconds, microseconds, nanoseconds) is false, throw a RangeError
         // exception.
@@ -358,29 +367,29 @@ impl TimeDurationRecord {
             Isolate::Throw(
                 isolate__,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError_Handle_String_(
+                    Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
                         Isolate::factory(isolate__),
                         message_template::kTemporal,
-                        Factory::NewStringFromStaticChars_18(
+                        Factory::NewStringFromStaticChars::<18>(
                             Isolate::factory(isolate),
                             c"Invalid duration.".as_ptr() as *const [i8; 18],
                             allocation_type::kYoung,
                         ),
                     )
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
                 ),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return Maybe_TimeDurationRecord::new(kNullMaybe);
+            return Maybe::<Self>::v8_new_NullMaybeType_7b0d5(kNullMaybe);
         }
         // 2. Return the Record { [[Days]]: ℝ(𝔽(days)), [[Hours]]: ℝ(𝔽(hours)),
         // [[Minutes]]: ℝ(𝔽(minutes)), [[Seconds]]: ℝ(𝔽(seconds)), [[Milliseconds]]:
         // ℝ(𝔽(milliseconds)), [[Microseconds]]: ℝ(𝔽(microseconds)), [[Nanoseconds]]:
         // ℝ(𝔽(nanoseconds)) }.
-        Just_TimeDurationRecord(&raw const record)
+        v8_Just_T_140_39007::<Self>(&raw const record)
     }
 }
 
@@ -398,7 +407,7 @@ impl DurationRecord {
         milliseconds: f64,
         microseconds: f64,
         nanoseconds: f64,
-    ) -> Maybe_DurationRecord {
+    ) -> Maybe<Self> {
         // 1. If ! IsValidDuration(years, months, weeks, days, hours, minutes,
         // seconds, milliseconds, microseconds, nanoseconds) is false, throw a
         // RangeError exception.
@@ -421,71 +430,73 @@ impl DurationRecord {
             Isolate::Throw(
                 isolate__,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError_Handle_String_(
+                    Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
                         Isolate::factory(isolate__),
                         message_template::kTemporal,
-                        Factory::NewStringFromStaticChars_18(
+                        Factory::NewStringFromStaticChars::<18>(
                             Isolate::factory(isolate),
                             c"Invalid duration.".as_ptr() as *const [i8; 18],
                             allocation_type::kYoung,
                         ),
                     )
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
                 ),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return Maybe_DurationRecord::new(kNullMaybe);
+            return Maybe::<Self>::v8_new_NullMaybeType_7b0d5(kNullMaybe);
         }
         // 2. Return the Record { [[Years]]: ℝ(𝔽(years)), [[Months]]: ℝ(𝔽(months)),
         // [[Weeks]]: ℝ(𝔽(weeks)), [[Days]]: ℝ(𝔽(days)), [[Hours]]: ℝ(𝔽(hours)),
         // [[Minutes]]: ℝ(𝔽(minutes)), [[Seconds]]: ℝ(𝔽(seconds)), [[Milliseconds]]:
         // ℝ(𝔽(milliseconds)), [[Microseconds]]: ℝ(𝔽(microseconds)), [[Nanoseconds]]:
         // ℝ(𝔽(nanoseconds)) }.
-        Just_DurationRecord(&raw const record)
+        v8_Just_T_140_39007::<Self>(&raw const record)
     }
 }
 
 // https://tc39.es/proposal-temporal/#sec-todurationrecord-deleted
 pub unsafe fn ToDurationRecord(
     isolate: *mut Isolate,
-    temporal_duration_like_obj: DirectHandle_Object,
+    temporal_duration_like_obj: DirectHandle<Object>,
     input: *const DurationRecord,
-) -> Maybe_DurationRecord {
+) -> Maybe<DurationRecord> {
     // 1. If Type(temporalDurationLike) is not Object, then
-    if !IsJSReceiver(temporal_duration_like_obj.op_deref()) {
+    if !IsJSReceiver(temporal_duration_like_obj.internal_op_deref_const_1a7e3()) {
         let isolate__ = isolate;
         Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate__),
                     message_template::kTemporal,
-                    Factory::NewStringFromStaticChars_37(
+                    Factory::NewStringFromStaticChars::<37>(
                         Isolate::factory(isolate),
                         c"Duration argument must be an object.".as_ptr() as *const [i8; 37],
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return Maybe_DurationRecord::new(kNullMaybe);
+        return Maybe::<DurationRecord>::v8_new_NullMaybeType_7b0d5(kNullMaybe);
     }
-    let temporal_duration_like =
-        Cast_JSReceiver_Object_DirectHandle(temporal_duration_like_obj, SourceLocation::CurrentIfDebug());
+    let temporal_duration_like = internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(
+        temporal_duration_like_obj,
+        SourceLocation::CurrentIfDebug(),
+    );
     // 2. Let result be a new partial Duration Record with each field set to
     // undefined.
     let mut result = *input;
     // 3. Let any be false.
-    let mut any: bool = false;
-    if !Maybe_bool::To(
+    let mut any = false;
+    if !Maybe::<bool>::v8_To_T_const_78c1d(
         &IterateDurationRecordFieldsTable(
             isolate,
             temporal_duration_like,
@@ -494,7 +505,7 @@ pub unsafe fn ToDurationRecord(
         ),
         &raw mut any,
     ) {
-        return Maybe_DurationRecord::new(kNullMaybe);
+        return Maybe::<DurationRecord>::v8_new_NullMaybeType_7b0d5(kNullMaybe);
     }
     // 5. If any is false, then
     if !any {
@@ -502,26 +513,26 @@ pub unsafe fn ToDurationRecord(
         Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kTemporal,
-                    Factory::NewStringFromStaticChars_61(
+                    Factory::NewStringFromStaticChars::<61>(
                         Isolate::factory(isolate),
                         c"Duration argument must contain at least one date/time field.".as_ptr() as *const [i8; 61],
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return Maybe_DurationRecord::new(kNullMaybe);
+        return Maybe::<DurationRecord>::v8_new_NullMaybeType_7b0d5(kNullMaybe);
     }
     // 6. Return result.
-    Just_DurationRecord(&raw const result)
+    v8_Just_T_140_39007::<DurationRecord>(&raw const result)
 }
 
 #[repr(C)]
@@ -534,19 +545,19 @@ impl ToDurationRecord_Lambda {
     #[inline]
     pub unsafe fn __invoke(
         isolate: *mut Isolate,
-        temporal_duration_like: DirectHandle_JSReceiver,
-        prop: DirectHandle_String_,
+        temporal_duration_like: DirectHandle<JSReceiver>,
+        prop: DirectHandle<String_>,
         field: *mut f64,
-    ) -> Maybe_bool {
+    ) -> Maybe<bool> {
         Self::call(std::ptr::null::<Self>(), isolate, temporal_duration_like, prop, field)
     }
 
-    pub unsafe fn __invoke_plain(p0: *mut Isolate, p1: usize, p2: usize, p3: *mut f64) -> Maybe_bool {
+    pub unsafe fn __invoke_plain(p0: *mut Isolate, p1: usize, p2: usize, p3: *mut f64) -> Maybe<bool> {
         Self::__invoke(p0, rt::same_bytes(p1), rt::same_bytes(p2), p3)
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut Isolate, usize, usize, *mut f64) -> Maybe_bool> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut Isolate, usize, usize, *mut f64) -> Maybe<bool>> {
         Some(Self::__invoke_plain)
     }
 
@@ -554,28 +565,28 @@ impl ToDurationRecord_Lambda {
     pub unsafe fn call(
         this: *const Self,
         isolate: *mut Isolate,
-        temporal_duration_like: DirectHandle_JSReceiver,
-        prop: DirectHandle_String_,
+        temporal_duration_like: DirectHandle<JSReceiver>,
+        prop: DirectHandle<String_>,
         field: *mut f64,
-    ) -> Maybe_bool {
-        let mut not_undefined: bool = false;
-        let mut val = DirectHandle_Object::new();
+    ) -> Maybe<bool> {
+        let mut not_undefined = false;
+        let mut val = DirectHandle::<Object>::new();
         if !JSReceiver::GetProperty_DirectHandle_Name(
             isolate,
             temporal_duration_like,
-            DirectHandle_Name::new_String__DirectHandle_String_(prop),
+            DirectHandle::<Name>::new_T_669::<String_>(prop),
         )
-        .To_Object_DirectHandle_Object_ptr(&raw mut val)
+        .internal_To_T_const_85_50569(&raw mut val)
         {
-            return Maybe_bool::new_NullMaybeType(kNullMaybe);
+            return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
         }
-        if !IsUndefined(val.op_deref()) {
+        if !IsUndefined(val.internal_op_deref_const_1a7e3()) {
             not_undefined = true;
-            if !Maybe_f64::To(&ToIntegerWithoutRounding(isolate, val), field) {
-                return Maybe_bool::new_NullMaybeType(kNullMaybe);
+            if !Maybe::<f64>::v8_To_T_const_78c1d(&ToIntegerWithoutRounding(isolate, val), field) {
+                return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
             }
         }
-        Just_bool(not_undefined)
+        v8_Just_T_140_d378b::<bool>(not_undefined)
     }
 }
 

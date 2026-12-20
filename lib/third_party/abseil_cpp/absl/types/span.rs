@@ -53,9 +53,15 @@
 //
 // From third_party/abseil-cpp/absl/types/span.h
 
-use crate::lib::third_party::abseil_cpp::absl::types::internal::span::GetData_da58;
+use crate::copies::lib::third_party::abseil_cpp::absl::types::internal::span::GetData_da58;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__vector::vector::__Cr_vector_a38e9;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::third_party::abseil_cpp::absl::base::internal::hardening::HardeningAssertLT_usize_usize;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::SourceLocation;
 use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVector_SourceLocation_1;
+#[cfg(feature = "unittests")]
+use crate::lib::third_party::abseil_cpp::absl::types::internal::span::GetData;
 
 // A span is conceptually a pointer (ptr) and a length (size) into an already
 // existing array of contiguous memory; the array it represents references the
@@ -127,65 +133,91 @@ use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVect
 //   MyRoutine(absl::Span<const int>(my_array, 10));
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Span_SourceLocation {
-    pub ptr_: *mut SourceLocation,
+pub struct Span<T, U> {
+    pub ptr_: U,
     pub len_: usize,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Span_const_SourceLocation {
-    pub ptr_: *const SourceLocation,
-    pub len_: usize,
+impl Span<SourceLocation, *mut SourceLocation> {
+    #[inline]
+    pub unsafe fn absl_new_9b8cf() -> Self { Self::new_T_usize(std::ptr::null_mut::<SourceLocation>(), 0) }
 }
 
-impl Span_SourceLocation {
+impl<T: Copy> Span<T, *const T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self::new_SourceLocation_ptr(std::ptr::null_mut::<SourceLocation>(), 0) }
+    pub unsafe fn absl_new_a6873() -> Self { Self::new_T_usize(std::ptr::null::<T>(), 0) }
 
+    // Implicit conversion constructors
     #[inline]
-    pub unsafe fn new_SourceLocation_ptr(array: *mut SourceLocation, length: usize) -> Self {
-        Self { ptr_: array, len_: length }
+    pub unsafe fn new_T_228<const N: usize>(a: *const [T; N]) -> Self { Self::new_T_usize(a as *const T, N) }
+
+    // Implicit reference constructor for a read-only `Span<const T>` type
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn new_T_247(v: *const __Cr_vector_a38e9<T, allocator<T>>) -> Self {
+        Self::new_T_usize(GetData::<T>(v), __Cr_vector_a38e9::<T, allocator<T>>::size(v))
     }
-}
 
-impl Span_const_SourceLocation {
-    #[inline]
-    pub unsafe fn new(array: *const SourceLocation, length: usize) -> Self { Self { ptr_: array, len_: length } }
-}
-
-impl Span_SourceLocation {
-    // Span::data()
+    // Implicit constructor from an initializer list, making it possible to pass a
+    // brace-enclosed initializer list to a function expecting a `Span`. Such
+    // spans constructed from an initializer list must be of type `Span<const T>`.
     //
-    // Returns a pointer to the span's underlying array of data (which is held
-    // outside the span).
-    #[inline]
-    pub unsafe fn data(self) -> *mut SourceLocation { self.ptr_ }
-}
-
-impl Span_const_SourceLocation {
-    #[inline]
-    pub unsafe fn data(self) -> *const SourceLocation { self.ptr_ }
-}
-
-impl Span_SourceLocation {
-    // Span::size()
+    //   void Process(absl::Span<const int> x);
+    //   Process({1, 2, 3});
     //
-    // Returns the size of this span.
+    // Note that as always the array referenced by the span must outlive the span.
+    // Since an initializer list constructor acts as if it is fed a temporary
+    // array (cf. C++ standard [dcl.init.list]/5), it's safe to use this
+    // constructor only when the `std::initializer_list` itself outlives the span.
+    // In order to meet this requirement it's sufficient to ensure that neither
+    // the span nor a copy of it is used outside of the expression in which it's
+    // created:
+    //
+    //   // Assume that this function uses the array directly, not retaining any
+    //   // copy of the span or pointer to any of its elements.
+    //   void Process(absl::Span<const int> ints);
+    //
+    //   // Okay: the std::initializer_list<int> will reference a temporary array
+    //   // that isn't destroyed until after the call to Process returns.
+    //   Process({ 17, 19 });
+    //
+    //   // Not okay: the storage used by the std::initializer_list<int> is not
+    //   // allowed to be referenced after the first line.
+    //   absl::Span<const int> ints = { 17, 19 };
+    //   Process(ints);
+    //
+    //   // Not okay for the same reason as above: even when the elements of the
+    //   // initializer list expression are not temporaries the underlying array
+    //   // is, so the initializer list must still outlive the span.
+    //   const int foo = 17;
+    //   absl::Span<const int> ints = { foo };
+    //   Process(ints);
+    //
     #[inline]
-    pub unsafe fn size(self) -> usize { self.len_ }
-}
+    pub unsafe fn new_T_302(v: initializer_list<T>) -> Self { Self::new_T_usize(v.begin(), v.size()) }
 
-impl Span_const_SourceLocation {
+    // Span::empty()
+    //
+    // Returns a boolean indicating whether or not this span is considered empty.
     #[inline]
-    pub unsafe fn size(self) -> usize { self.len_ }
+    pub unsafe fn empty(self) -> bool { self.size() == 0 }
+
+    // Span::operator[]
+    //
+    // Returns a reference to the i'th element of this span.
+    #[inline]
+    pub unsafe fn absl_op_index_usize_const_f35fb(self, i: usize) -> *const T {
+        HardeningAssertLT_usize_usize(i, self.size());
+        self.ptr_.add(i)
+    }
 
     // Span::begin()
     //
     // Returns an iterator pointing to the first element of this span, or `end()`
     // if the span is empty.
     #[inline]
-    pub unsafe fn begin(self) -> *const SourceLocation { self.data() }
+    pub unsafe fn begin(self) -> *const T { self.data() }
 
     // Span::end()
     //
@@ -193,7 +225,27 @@ impl Span_const_SourceLocation {
     // end of this span. This iterator acts as a placeholder; attempting to
     // access it results in undefined behavior.
     #[inline]
-    pub unsafe fn end(self) -> *const SourceLocation { self.data().add(self.size()) }
+    pub unsafe fn end(self) -> *const T { self.data().add(self.size()) }
+}
+
+impl<T: Copy, U: Copy> Span<T, U> {
+    #[inline]
+    pub unsafe fn new_T_usize(array: U, length: usize) -> Self {
+        Self { ptr_: array, len_: length, _of: std::marker::PhantomData }
+    }
+
+    // Span::data()
+    //
+    // Returns a pointer to the span's underlying array of data (which is held
+    // outside the span).
+    #[inline]
+    pub unsafe fn data(self) -> U { self.ptr_ }
+
+    // Span::size()
+    //
+    // Returns the size of this span.
+    #[inline]
+    pub unsafe fn size(self) -> usize { self.len_ }
 }
 
 // MakeSpan()
@@ -236,11 +288,14 @@ impl Span_const_SourceLocation {
 // or pass the container directly instead of using `&v[0]` or `&v[v.size()]`.
 //
 #[inline]
-pub unsafe fn MakeSpan_const_SourceLocation(ptr: *const SourceLocation, size: usize) -> Span_const_SourceLocation {
-    Span_const_SourceLocation::new(ptr, size)
+pub unsafe fn MakeSpan_const_SourceLocation(
+    ptr: *const SourceLocation,
+    size: usize,
+) -> Span<SourceLocation, *const SourceLocation> {
+    Span::<SourceLocation, *const SourceLocation>::new_T_usize(ptr, size)
 }
 
 #[inline]
-pub unsafe fn MakeSpan_247b(c: *const InlinedVector_SourceLocation_1) -> Span_const_SourceLocation {
+pub unsafe fn MakeSpan_247b(c: *const InlinedVector_SourceLocation_1) -> Span<SourceLocation, *const SourceLocation> {
     MakeSpan_const_SourceLocation(GetData_da58(c), InlinedVector_SourceLocation_1::size(c))
 }

@@ -4,16 +4,18 @@
 //
 // From src/base/synchronization-point-support.cc, src/base/synchronization-point-support.h
 
-use crate::lib::__atomic::atomic::{__atomic_base_bool_0, atomic_bool};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143};
 use crate::lib::__memory::unique_ptr::{make_unique_SyncPointState_0, unique_ptr_SyncPointState};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{__tree_iterator_f3e2, __tree_node_6122};
 use crate::lib::__tuple::ignore::{__ignore_type, ignore_};
-use crate::lib::map::{__map_iterator_df77, map_string_222b, op_eq, op_ne};
+use crate::lib::map::{__Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, map_string_222b};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::platform::condition_variable::ConditionVariable;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::base::thread_id::ThreadId;
@@ -32,24 +34,29 @@ impl SynchronizationPointSupport {
     }
 
     pub unsafe fn RequestBlockAt(this: *mut Self, synchronization_point: *mut string, timeout: TimeDelta) {
-        atomic_bool::op_assign(&raw mut (*this).any_requested_, true);
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        let state: *mut unique_ptr_SyncPointState =
-            map_string_222b::op_index(&raw mut (*this).states_, synchronization_point);
+        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*this).any_requested_, true);
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        let state = map_string_222b::__Cr_op_index_string_ref_b0bf4(&raw mut (*this).states_, synchronization_point);
         if !(*state).to_bool() {
-            unique_ptr_SyncPointState::op_assign(state, &mut rt::scoped(make_unique_SyncPointState_0()).0);
+            unique_ptr_SyncPointState::op_assign_unique_ptr_SyncPointState_ref(
+                state,
+                &mut rt::scoped(make_unique_SyncPointState_0()).0,
+            );
         }
         (*(*state).op_arrow()).block_requested = true;
         (*(*state).op_arrow()).block_requester_thread = ThreadId::Current();
         (*(*state).op_arrow()).block_timeout = timeout;
     }
 
-    pub unsafe fn Resume(this: *mut Self, synchronization_point: string_view) -> bool {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        let it = map_string_222b::find_string_view_less_0(&raw mut (*this).states_, &raw const synchronization_point);
-        if op_ne(it, map_string_222b::end(&raw mut (*this).states_)) {
-            let state: *mut SynchronizationPointSupport_SyncPointState =
-                (*__map_iterator_df77::op_arrow(&raw const it)).second.get();
+    pub unsafe fn Resume(this: *mut Self, synchronization_point: basic_string_view<i8, char_traits_i8>) -> bool {
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        let it = map_string_222b::find_string_view_ref_1398(&raw mut (*this).states_, &raw const synchronization_point);
+        if __Cr_op_ne_T_T_c0603::<string, unique_ptr_SyncPointState, __tree_node_6122>(
+            it,
+            map_string_222b::end::<__tree_node_6122>(&raw mut (*this).states_),
+        ) {
+            let state =
+                (*__map_iterator::<__tree_iterator_f3e2>::__Cr_op_arrow_const_f7497(&raw const it)).second.get();
             if (*state).block_requested {
                 (*state).block_requested = false;
                 ConditionVariable::NotifyAll(&raw mut (*state).cv);
@@ -60,22 +67,29 @@ impl SynchronizationPointSupport {
         false
     }
 
-    pub unsafe fn WaitUntilBlocked(this: *mut Self, synchronization_point: string_view, timeout: TimeDelta) -> bool {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        let it = map_string_222b::find_string_view_less_0(&raw mut (*this).states_, &raw const synchronization_point);
-        if op_eq(it, map_string_222b::end(&raw mut (*this).states_)) {
+    pub unsafe fn WaitUntilBlocked(
+        this: *mut Self,
+        synchronization_point: basic_string_view<i8, char_traits_i8>,
+        timeout: TimeDelta,
+    ) -> bool {
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        let it = map_string_222b::find_string_view_ref_1398(&raw mut (*this).states_, &raw const synchronization_point);
+        if __Cr_op_eq_T_T_414b9::<string, unique_ptr_SyncPointState, __tree_node_6122>(
+            it,
+            map_string_222b::end::<__tree_node_6122>(&raw mut (*this).states_),
+        ) {
             OS::PrintError(c"Synchronization point not armed\n".as_ptr(), rt::va!());
             return false;
         }
-        let state: *mut SynchronizationPointSupport_SyncPointState =
-            (*__map_iterator_df77::op_arrow(&raw const it)).second.get();
+        let state = (*__map_iterator::<__tree_iterator_f3e2>::__Cr_op_arrow_const_f7497(&raw const it)).second.get();
         let start = TimeTicks::Now();
         while (*state).blocked_threads == 0 {
             if !(*state).block_requested {
                 OS::PrintError(c"Synchronization point not armed\n".as_ptr(), rt::va!());
                 return false;
             }
-            let remaining: TimeDelta = start.base.op_add(timeout).base.op_sub_TimeTicks(TimeTicks::Now());
+            let remaining =
+                start.base.time_internal_op_add_TimeDelta_const_e8bf3(timeout).base.op_sub_TimeTicks(TimeTicks::Now());
             if __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143(
                 remaining.op_cmp(TimeDelta::new()),
                 _CmpUnspecifiedParam { _empty: 0 },
@@ -83,7 +97,7 @@ impl SynchronizationPointSupport {
                 OS::PrintError(c"Synchronization point wait timed out\n".as_ptr(), rt::va!());
                 return false;
             }
-            __ignore_type::op_assign_bool(
+            __ignore_type::op_assign::<bool>(
                 ignore_.p(),
                 &ConditionVariable::WaitFor(&raw mut (*state).cv, &raw mut (*this).mutex_, &raw const remaining),
             );
@@ -92,17 +106,20 @@ impl SynchronizationPointSupport {
     }
 
     #[inline(never)]
-    pub unsafe fn BlockIfRequestedSlow(this: *mut Self, synchronization_point: string_view) {
+    pub unsafe fn BlockIfRequestedSlow(this: *mut Self, synchronization_point: basic_string_view<i8, char_traits_i8>) {
         // Safe: map elements are never removed, so the pointer is stable.
         let state: *mut SynchronizationPointSupport_SyncPointState;
         {
-            let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+            let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
             let it =
-                map_string_222b::find_string_view_less_0(&raw mut (*this).states_, &raw const synchronization_point);
-            if op_eq(it, map_string_222b::end(&raw mut (*this).states_)) {
+                map_string_222b::find_string_view_ref_1398(&raw mut (*this).states_, &raw const synchronization_point);
+            if __Cr_op_eq_T_T_414b9::<string, unique_ptr_SyncPointState, __tree_node_6122>(
+                it,
+                map_string_222b::end::<__tree_node_6122>(&raw mut (*this).states_),
+            ) {
                 return;
             }
-            state = (*__map_iterator_df77::op_arrow(&raw const it)).second.get();
+            state = (*__map_iterator::<__tree_iterator_f3e2>::__Cr_op_arrow_const_f7497(&raw const it)).second.get();
             if !(*state).block_requested {
                 return;
             }
@@ -110,25 +127,28 @@ impl SynchronizationPointSupport {
             if (*state).block_requester_thread.op_eq(a_1) {
                 OS::PrintError(
                     c"Warning: ignoring self-deadlock at synchronization point '%.*s'\n".as_ptr(),
-                    rt::va!(synchronization_point.length() as i32, synchronization_point.__Cr_data_const_6cc5d()),
+                    rt::va!(synchronization_point.length() as i32, synchronization_point.data()),
                 );
                 return;
             }
         }
         let start = TimeTicks::Now();
-        let _lock_2 = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _lock_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         (*state).blocked_threads = (*state).blocked_threads.wrapping_add(1);
         ConditionVariable::NotifyAll(&raw mut (*state).cv);
         while (*state).block_requested {
-            let remaining: TimeDelta =
-                start.base.op_add((*state).block_timeout).base.op_sub_TimeTicks(TimeTicks::Now());
+            let remaining = start
+                .base
+                .time_internal_op_add_TimeDelta_const_e8bf3((*state).block_timeout)
+                .base
+                .op_sub_TimeTicks(TimeTicks::Now());
             if __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143(
                 remaining.op_cmp(TimeDelta::new()),
                 _CmpUnspecifiedParam { _empty: 0 },
             ) {
                 break;
             }
-            __ignore_type::op_assign_bool(
+            __ignore_type::op_assign::<bool>(
                 ignore_.p(),
                 &ConditionVariable::WaitFor(&raw mut (*state).cv, &raw mut (*this).mutex_, &raw const remaining),
             );
@@ -139,7 +159,7 @@ impl SynchronizationPointSupport {
                 c"Warning: Synchronization point '%.*s' timed out after %ld ms. Resuming automatically.\n".as_ptr(),
                 rt::va!(
                     synchronization_point.length() as i32,
-                    synchronization_point.__Cr_data_const_6cc5d(),
+                    synchronization_point.data(),
                     TimeDelta::InMilliseconds(&raw const (*state).block_timeout)
                 ),
             );
@@ -157,7 +177,7 @@ impl SynchronizationPointSupport {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SynchronizationPointSupport {
-    pub any_requested_: atomic_bool,
+    pub any_requested_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub mutex_: Mutex,
     pub states_: map_string_222b,
 }
@@ -165,7 +185,7 @@ pub struct SynchronizationPointSupport {
 impl SynchronizationPointSupport {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).any_requested_ = atomic_bool::new_bool(false);
+        (*this).any_requested_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
         Mutex::ctor(&raw mut (*this).mutex_);
         map_string_222b::ctor(&raw mut (*this).states_);
     }
@@ -174,8 +194,11 @@ impl SynchronizationPointSupport {
     pub unsafe fn Get() -> *mut Self { *SynchronizationPointSupport_instance_.p() }
 
     #[inline(always)]
-    pub unsafe fn BlockIfRequested(this: *mut Self, synchronization_point: string_view) {
-        if !__atomic_base_bool_0::load(&raw const (*this).any_requested_.base, memory_order_relaxed) {
+    pub unsafe fn BlockIfRequested(this: *mut Self, synchronization_point: basic_string_view<i8, char_traits_i8>) {
+        if !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).any_requested_.base,
+            memory_order_relaxed,
+        ) {
             return;
         }
         Self::BlockIfRequestedSlow(this, synchronization_point);

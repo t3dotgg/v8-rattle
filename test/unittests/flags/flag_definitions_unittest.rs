@@ -28,57 +28,48 @@
 // From test/unittests/flags/flag-definitions-unittest.cc
 
 use crate::imports::strcmp;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string};
-use crate::src::base::logging::{CmpEQImpl_bool_bool, CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::common::globals::kDefaultMaxWasmCodeSpaceSizeMb;
-use crate::src::copies::base::logging::CmpEQImpl_u32_u32;
-use crate::src::copies::lib::__optional::optional::optional_bool;
-use crate::src::flags::flags::{
-    FindFlagByName, FindFlagByPointer, FindImplicationFlagByName, FlagList, FlagList_HelpOptions, FlagValue_bool,
-    FlagValue_const_i8_ptr, FlagValue_i32, Flags, v8_flags,
-};
-use crate::src::flags::flags_impl::{Flag, FlagHelpers};
-use crate::src::flags::save_flags::SaveFlags;
-use crate::test_::common::flag_utils::FlagScope_bool;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_0fb1_712_50fb1, __Cr_make_unique_1abb_712_91abb, __Cr_make_unique_2ed9_712_d2ed9,
-    __Cr_make_unique_7bbe_712_17bbe, __Cr_make_unique_b057_712_8b057, __Cr_unique_ptr_cf6b_bcf6b,
-    __Cr_unique_ptr_e021_fe021, __Cr_unique_ptr_e397_7e397, __Cr_unique_ptr_ebdc_1ebdc, make_unique_04af,
-    make_unique_0709, make_unique_0bb8, make_unique_0fcb, make_unique_1c9f, make_unique_2017, make_unique_2bda,
-    make_unique_2f35, make_unique_30d9, make_unique_36e8, make_unique_43c4, make_unique_468a, make_unique_4e8b,
-    make_unique_5335, make_unique_53cf, make_unique_5fb3, make_unique_626d, make_unique_6484, make_unique_64e7,
-    make_unique_6728, make_unique_7eac, make_unique_8d22, make_unique_906f, make_unique_9729, make_unique_9dec,
-    make_unique_e1a9, unique_ptr_0475, unique_ptr_0507, unique_ptr_055d, unique_ptr_15f0, unique_ptr_17b7,
-    unique_ptr_2128, unique_ptr_4123, unique_ptr_4a12, unique_ptr_4b0b, unique_ptr_54d6, unique_ptr_70dd,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_4b0b_e4b0b, __Cr_unique_ptr_cf6b_bcf6b, __Cr_unique_ptr_e021_fe021, __Cr_unique_ptr_e397_7e397,
+    __Cr_unique_ptr_ebdc_1ebdc, make_unique_T_712, unique_ptr_0475, unique_ptr_0507, unique_ptr_055d, unique_ptr_15f0,
+    unique_ptr_17b7, unique_ptr_2128, unique_ptr_4123, unique_ptr_4a12, unique_ptr_54d6, unique_ptr_70dd,
     unique_ptr_72a1, unique_ptr_72f9, unique_ptr_8038, unique_ptr_856e, unique_ptr_DeathTest, unique_ptr_ac8b,
     unique_ptr_ad4f, unique_ptr_b5c8, unique_ptr_becc, unique_ptr_ce70, unique_ptr_ce89, unique_ptr_d2cc,
     unique_ptr_dabc, unique_ptr_e389, unique_ptr_e45d, unique_ptr_e4e4, unique_ptr_f7ba,
 };
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string};
+use crate::src::base::logging::{
+    CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3,
+    base_CmpEQImpl_T_T_424_b3773,
+};
+use crate::src::common::globals::kDefaultMaxWasmCodeSpaceSizeMb;
+use crate::src::flags::flags::{
+    FindFlagByName, FindFlagByPointer, FindImplicationFlagByName, FlagList, FlagList_HelpOptions, FlagValue, Flags,
+    v8_flags,
+};
+use crate::src::flags::flags_impl::{Flag, FlagHelpers};
+use crate::src::flags::save_flags::SaveFlags;
+use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::unittests::copies::lib::tuple::make_tuple_e701;
 use crate::test_::unittests::copies::src::base::logging::{
-    CmpEQImpl_FlagValue_i32_ref_i32, CmpEQImpl_const_Flag_ptr_Flag_ptr, CmpEQImpl_f64_FlagValue_f64_ref,
-    CmpEQImpl_i32_FlagValue_i32_ref, CmpEQImpl_mutrtcvoid_02e0, CmpEQImpl_mutrtcvoid_Flag_ptr,
-    CmpEQImpl_u32_FlagValue_u32_ref,
+    CmpEQImpl_FlagValue_i32_ref_i32, CmpEQImpl_f64_FlagValue_f64_ref, CmpEQImpl_i32_FlagValue_i32_ref,
+    CmpEQImpl_mutrtcvoid_02e0, CmpEQImpl_mutrtcvoid_Flag_ptr, CmpEQImpl_u32_FlagValue_u32_ref,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    TestWithParam_FlagAndName, WithParamInterface_FlagAndName, WithParamInterface_FlagAndName_vtable,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::TestWithParam_FlagAndName;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_FlagDefinitionsTest, SuiteApiResolver_FlagDefinitionsTest,
+    FlatTupleBase_f06c, GetTypeId_FlagDefinitionsTest,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{ParamGenerator_FlagAndName,
-    ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest, TestMetaFactoryBase_FlagAndName, TestMetaFactory_4de5, TestMetaFactory_8842,
-TestParamInfo_FlagAndName, ValueArray_FlagAndName_bebd};
 use crate::third_party::fuzztest::src::fuzztest::domain_core::AsciiString;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::SequenceContainerOfImpl_string_InRangeImpl_i8;
 use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
-    Registration_NoFixture_fn_61b4, Registration_NoFixture_fn_fcce,
-    fuzztest_GetRegistration_fn_string_string_string_i32_fn_336_3a6ed,
+    GetRegistration, Registration_NoFixture_fn_61b4, Registration_NoFixture_fn_fcce,
+    internal_DefaultRegistrationBase_3fa65,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::RegistrationToken;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest,
+    AssertHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest, WithParamInterface,
+    WithParamInterface_vtable,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher_string_ref;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -88,9 +79,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    AlwaysFalse, CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    AlwaysFalse, CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::ParameterizedTestSuiteRegistry;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
+    ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
+    TestParamInfo, internal_ValueArray_b7f49,
+};
 use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, GetTestTypeId, MakeAndRegisterTestInfo};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
@@ -150,7 +144,10 @@ pub unsafe fn TestDefault() {
     rt::check!(_cmp, V8_Fatal, c"13 == v8_flags.testing_int_flag");
     let _cmp = CmpEQImpl_f64_FlagValue_f64_ref(2.5, (*v8_flags.p()).testing_float_flag);
     rt::check!(_cmp, V8_Fatal, c"2.5 == v8_flags.testing_float_flag");
-    let _cmp = CmpEQImpl_i32_i32(0, strcmp((*v8_flags.p()).testing_string_flag.to_i8_ptr(), c"Hello, world!".as_ptr()));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        0,
+        strcmp((*v8_flags.p()).testing_string_flag.to_i8_ptr(), c"Hello, world!".as_ptr()),
+    );
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(v8_flags.testing_string_flag, \"Hello, world!\")");
 }
 
@@ -206,7 +203,7 @@ pub unsafe fn start_FlagDefinitionsTest_Default_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_17b7);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Default".as_ptr(),
@@ -219,7 +216,7 @@ pub unsafe fn start_FlagDefinitionsTest_Default_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -228,16 +225,19 @@ pub unsafe fn start_FlagDefinitionsTest_Default_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 52,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 52,
             ),
             unique_ptr_17b7::release({
-                *t_4.p() = make_unique_9dec();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_Default_Test>>(TestFactoryImpl::<
+                    FlagDefinitionsTest_Default_Test,
+                >::internal_new_19d58(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -301,7 +301,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8038);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags1".as_ptr(),
@@ -314,7 +314,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -323,16 +323,19 @@ pub unsafe fn start_FlagDefinitionsTest_Flags1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 54,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 54,
             ),
             unique_ptr_8038::release({
-                *t_4.p() = make_unique_0709();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_Flags1_Test>>(TestFactoryImpl::<
+                    FlagDefinitionsTest_Flags1_Test,
+                >::internal_new_2594d(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -397,7 +400,7 @@ impl FlagDefinitionsTest_Flags2_Test {
             c"--testing_string_flag".as_ptr(),
             c"no way!".as_ptr(),
         ];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             FlagList::SetFlagsFromCommandLine(
                 &raw mut argc,
@@ -407,16 +410,16 @@ impl FlagDefinitionsTest_Flags2_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == FlagList::SetFlagsFromCommandLine(&argc, const_cast<char**>(argv), false)");
-        let _cmp = CmpEQImpl_i32_i32(8, argc);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(8, argc);
         rt::check!(_cmp, V8_Fatal, c"8 == argc");
         rt::check!(!(*v8_flags.p()).testing_bool_flag.to_bool(), V8_Fatal, c"!v8_flags.testing_bool_flag");
         rt::check!(
-            (*v8_flags.p()).testing_maybe_bool_flag.value().base.base.base.base.base.has_value(),
+            (*v8_flags.p()).testing_maybe_bool_flag.value().base.base.base.base.base.__Cr_has_value_const_bef97(),
             V8_Fatal,
             c"v8_flags.testing_maybe_bool_flag.value().has_value()"
         );
         rt::check!(
-            !*optional_bool::__Cr_value_24c4f(&mut (*v8_flags.p()).testing_maybe_bool_flag.value()),
+            !*__Cr_optional_15d95::<bool>::__Cr_value_35947(&mut (*v8_flags.p()).testing_maybe_bool_flag.value()),
             V8_Fatal,
             c"!v8_flags.testing_maybe_bool_flag.value().value()"
         );
@@ -424,7 +427,10 @@ impl FlagDefinitionsTest_Flags2_Test {
         rt::check!(_cmp, V8_Fatal, c"77 == v8_flags.testing_int_flag");
         let _cmp = CmpEQImpl_f64_FlagValue_f64_ref(0.25, (*v8_flags.p()).testing_float_flag);
         rt::check!(_cmp, V8_Fatal, c".25 == v8_flags.testing_float_flag");
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp((*v8_flags.p()).testing_string_flag.to_i8_ptr(), c"no way!".as_ptr()));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            strcmp((*v8_flags.p()).testing_string_flag.to_i8_ptr(), c"no way!".as_ptr()),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(v8_flags.testing_string_flag, \"no way!\")");
     }
 }
@@ -437,7 +443,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_54d6);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags2".as_ptr(),
@@ -450,7 +456,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -459,16 +465,19 @@ pub unsafe fn start_FlagDefinitionsTest_Flags2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 56,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 56,
             ),
             unique_ptr_54d6::release({
-                *t_4.p() = make_unique_2017();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_Flags2_Test>>(TestFactoryImpl::<
+                    FlagDefinitionsTest_Flags2_Test,
+                >::internal_new_3b933(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -523,16 +532,16 @@ impl FlagDefinitionsTest_Flags2b_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let str_: *const i8 = c" -notesting-bool-flag notaflag   --testing_int_flag=77 -notesting-maybe-bool-flag   -testing_float_flag=.25  --testing_string_flag   no_way!  ".as_ptr();
-        let _cmp = CmpEQImpl_i32_i32(0, FlagList::SetFlagsFromString(str_, rt::strlen(str_)));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, FlagList::SetFlagsFromString(str_, rt::strlen(str_)));
         rt::check!(_cmp, V8_Fatal, c"0 == FlagList::SetFlagsFromString(str, strlen(str))");
         rt::check!(!(*v8_flags.p()).testing_bool_flag.to_bool(), V8_Fatal, c"!v8_flags.testing_bool_flag");
         rt::check!(
-            (*v8_flags.p()).testing_maybe_bool_flag.value().base.base.base.base.base.has_value(),
+            (*v8_flags.p()).testing_maybe_bool_flag.value().base.base.base.base.base.__Cr_has_value_const_bef97(),
             V8_Fatal,
             c"v8_flags.testing_maybe_bool_flag.value().has_value()"
         );
         rt::check!(
-            !*optional_bool::__Cr_value_24c4f(&mut (*v8_flags.p()).testing_maybe_bool_flag.value()),
+            !*__Cr_optional_15d95::<bool>::__Cr_value_35947(&mut (*v8_flags.p()).testing_maybe_bool_flag.value()),
             V8_Fatal,
             c"!v8_flags.testing_maybe_bool_flag.value().value()"
         );
@@ -540,7 +549,10 @@ impl FlagDefinitionsTest_Flags2b_Test {
         rt::check!(_cmp, V8_Fatal, c"77 == v8_flags.testing_int_flag");
         let _cmp = CmpEQImpl_f64_FlagValue_f64_ref(0.25, (*v8_flags.p()).testing_float_flag);
         rt::check!(_cmp, V8_Fatal, c".25 == v8_flags.testing_float_flag");
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp((*v8_flags.p()).testing_string_flag.to_i8_ptr(), c"no_way!".as_ptr()));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            strcmp((*v8_flags.p()).testing_string_flag.to_i8_ptr(), c"no_way!".as_ptr()),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(v8_flags.testing_string_flag, \"no_way!\")");
     }
 }
@@ -553,7 +565,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags2b_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e397_7e397);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags2b".as_ptr(),
@@ -566,7 +578,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags2b_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -575,16 +587,19 @@ pub unsafe fn start_FlagDefinitionsTest_Flags2b_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 77,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 77,
             ),
             __Cr_unique_ptr_e397_7e397::release({
-                *t_4.p() = make_unique_906f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_Flags2b_Test>>(TestFactoryImpl::<
+                    FlagDefinitionsTest_Flags2b_Test,
+                >::internal_new_033e4(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -650,7 +665,7 @@ impl FlagDefinitionsTest_Flags3_Test {
             c"-12E10".as_ptr(),
             c"-testing-string-flag=foo-bar".as_ptr(),
         ];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             FlagList::SetFlagsFromCommandLine(
                 &raw mut argc,
@@ -660,16 +675,16 @@ impl FlagDefinitionsTest_Flags3_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == FlagList::SetFlagsFromCommandLine(&argc, const_cast<char**>(argv), true)");
-        let _cmp = CmpEQImpl_i32_i32(2, argc);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, argc);
         rt::check!(_cmp, V8_Fatal, c"2 == argc");
         rt::check!((*v8_flags.p()).testing_bool_flag.to_bool(), V8_Fatal, c"v8_flags.testing_bool_flag");
         rt::check!(
-            (*v8_flags.p()).testing_maybe_bool_flag.value().base.base.base.base.base.has_value(),
+            (*v8_flags.p()).testing_maybe_bool_flag.value().base.base.base.base.base.__Cr_has_value_const_bef97(),
             V8_Fatal,
             c"v8_flags.testing_maybe_bool_flag.value().has_value()"
         );
         rt::check!(
-            *optional_bool::__Cr_value_24c4f(&mut (*v8_flags.p()).testing_maybe_bool_flag.value()),
+            *__Cr_optional_15d95::<bool>::__Cr_value_35947(&mut (*v8_flags.p()).testing_maybe_bool_flag.value()),
             V8_Fatal,
             c"v8_flags.testing_maybe_bool_flag.value().value()"
         );
@@ -677,7 +692,10 @@ impl FlagDefinitionsTest_Flags3_Test {
         rt::check!(_cmp, V8_Fatal, c"-666 == v8_flags.testing_int_flag");
         let _cmp = CmpEQImpl_f64_FlagValue_f64_ref(-12E10, (*v8_flags.p()).testing_float_flag);
         rt::check!(_cmp, V8_Fatal, c"-12E10 == v8_flags.testing_float_flag");
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp((*v8_flags.p()).testing_string_flag.to_i8_ptr(), c"foo-bar".as_ptr()));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            strcmp((*v8_flags.p()).testing_string_flag.to_i8_ptr(), c"foo-bar".as_ptr()),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(v8_flags.testing_string_flag, \"foo-bar\")");
     }
 }
@@ -690,7 +708,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags3_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a12);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags3".as_ptr(),
@@ -703,7 +721,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags3_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -712,16 +730,19 @@ pub unsafe fn start_FlagDefinitionsTest_Flags3_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 92,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 92,
             ),
             unique_ptr_4a12::release({
-                *t_4.p() = make_unique_e1a9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_Flags3_Test>>(TestFactoryImpl::<
+                    FlagDefinitionsTest_Flags3_Test,
+                >::internal_new_7a424(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -776,16 +797,16 @@ impl FlagDefinitionsTest_Flags3b_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let str_: *const i8 = c"--testing_bool_flag --testing-maybe-bool-flag notaflag --testing_int_flag -666 --testing_float_flag -12E10 -testing-string-flag=foo-bar".as_ptr();
-        let _cmp = CmpEQImpl_i32_i32(0, FlagList::SetFlagsFromString(str_, rt::strlen(str_)));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, FlagList::SetFlagsFromString(str_, rt::strlen(str_)));
         rt::check!(_cmp, V8_Fatal, c"0 == FlagList::SetFlagsFromString(str, strlen(str))");
         rt::check!((*v8_flags.p()).testing_bool_flag.to_bool(), V8_Fatal, c"v8_flags.testing_bool_flag");
         rt::check!(
-            (*v8_flags.p()).testing_maybe_bool_flag.value().base.base.base.base.base.has_value(),
+            (*v8_flags.p()).testing_maybe_bool_flag.value().base.base.base.base.base.__Cr_has_value_const_bef97(),
             V8_Fatal,
             c"v8_flags.testing_maybe_bool_flag.value().has_value()"
         );
         rt::check!(
-            *optional_bool::__Cr_value_24c4f(&mut (*v8_flags.p()).testing_maybe_bool_flag.value()),
+            *__Cr_optional_15d95::<bool>::__Cr_value_35947(&mut (*v8_flags.p()).testing_maybe_bool_flag.value()),
             V8_Fatal,
             c"v8_flags.testing_maybe_bool_flag.value().value()"
         );
@@ -793,7 +814,10 @@ impl FlagDefinitionsTest_Flags3b_Test {
         rt::check!(_cmp, V8_Fatal, c"-666 == v8_flags.testing_int_flag");
         let _cmp = CmpEQImpl_f64_FlagValue_f64_ref(-12E10, (*v8_flags.p()).testing_float_flag);
         rt::check!(_cmp, V8_Fatal, c"-12E10 == v8_flags.testing_float_flag");
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp((*v8_flags.p()).testing_string_flag.to_i8_ptr(), c"foo-bar".as_ptr()));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            strcmp((*v8_flags.p()).testing_string_flag.to_i8_ptr(), c"foo-bar".as_ptr()),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(v8_flags.testing_string_flag, \"foo-bar\")");
     }
 }
@@ -806,7 +830,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags3b_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e389);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags3b".as_ptr(),
@@ -819,7 +843,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags3b_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -828,16 +852,19 @@ pub unsafe fn start_FlagDefinitionsTest_Flags3b_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 114,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 114,
             ),
             unique_ptr_e389::release({
-                *t_4.p() = make_unique_43c4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_Flags3b_Test>>(TestFactoryImpl::<
+                    FlagDefinitionsTest_Flags3b_Test,
+                >::internal_new_5bbcc(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -893,7 +920,7 @@ impl FlagDefinitionsTest_Flags4_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut argc: i32 = 3;
         let mut argv: [*const i8; 3] = [c"Test4".as_ptr(), c"--testing_bool_flag".as_ptr(), c"--foo".as_ptr()];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             FlagList::SetFlagsFromCommandLine(
                 &raw mut argc,
@@ -903,10 +930,10 @@ impl FlagDefinitionsTest_Flags4_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == FlagList::SetFlagsFromCommandLine(&argc, const_cast<char**>(argv), true)");
-        let _cmp = CmpEQImpl_i32_i32(2, argc);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, argc);
         rt::check!(_cmp, V8_Fatal, c"2 == argc");
         rt::check!(
-            !(*v8_flags.p()).testing_maybe_bool_flag.value().base.base.base.base.base.has_value(),
+            !(*v8_flags.p()).testing_maybe_bool_flag.value().base.base.base.base.base.__Cr_has_value_const_bef97(),
             V8_Fatal,
             c"!v8_flags.testing_maybe_bool_flag.value().has_value()"
         );
@@ -921,7 +948,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags4_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_72a1);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags4".as_ptr(),
@@ -934,7 +961,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags4_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -943,16 +970,19 @@ pub unsafe fn start_FlagDefinitionsTest_Flags4_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 129,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 129,
             ),
             unique_ptr_72a1::release({
-                *t_4.p() = make_unique_468a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_Flags4_Test>>(TestFactoryImpl::<
+                    FlagDefinitionsTest_Flags4_Test,
+                >::internal_new_22b24(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1007,10 +1037,10 @@ impl FlagDefinitionsTest_Flags4b_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let str_: *const i8 = c"--testing_bool_flag --foo".as_ptr();
-        let _cmp = CmpEQImpl_i32_i32(2, FlagList::SetFlagsFromString(str_, rt::strlen(str_)));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, FlagList::SetFlagsFromString(str_, rt::strlen(str_)));
         rt::check!(_cmp, V8_Fatal, c"2 == FlagList::SetFlagsFromString(str, strlen(str))");
         rt::check!(
-            !(*v8_flags.p()).testing_maybe_bool_flag.value().base.base.base.base.base.has_value(),
+            !(*v8_flags.p()).testing_maybe_bool_flag.value().base.base.base.base.base.__Cr_has_value_const_bef97(),
             V8_Fatal,
             c"!v8_flags.testing_maybe_bool_flag.value().has_value()"
         );
@@ -1025,7 +1055,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags4b_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0475);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags4b".as_ptr(),
@@ -1038,7 +1068,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags4b_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1047,16 +1077,19 @@ pub unsafe fn start_FlagDefinitionsTest_Flags4b_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 138,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 138,
             ),
             unique_ptr_0475::release({
-                *t_4.p() = make_unique_1c9f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_Flags4b_Test>>(TestFactoryImpl::<
+                    FlagDefinitionsTest_Flags4b_Test,
+                >::internal_new_3c579(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1112,7 +1145,7 @@ impl FlagDefinitionsTest_Flags5_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut argc: i32 = 2;
         let mut argv: [*const i8; 2] = [c"Test5".as_ptr(), c"--testing_int_flag=\"foobar\"".as_ptr()];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             1,
             FlagList::SetFlagsFromCommandLine(
                 &raw mut argc,
@@ -1122,7 +1155,7 @@ impl FlagDefinitionsTest_Flags5_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"1 == FlagList::SetFlagsFromCommandLine(&argc, const_cast<char**>(argv), true)");
-        let _cmp = CmpEQImpl_i32_i32(2, argc);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, argc);
         rt::check!(_cmp, V8_Fatal, c"2 == argc");
     }
 }
@@ -1135,7 +1168,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags5_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0507);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags5".as_ptr(),
@@ -1148,7 +1181,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags5_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1157,16 +1190,19 @@ pub unsafe fn start_FlagDefinitionsTest_Flags5_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 144,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 144,
             ),
             unique_ptr_0507::release({
-                *t_4.p() = make_unique_5fb3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_Flags5_Test>>(TestFactoryImpl::<
+                    FlagDefinitionsTest_Flags5_Test,
+                >::internal_new_9969d(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1221,7 +1257,7 @@ impl FlagDefinitionsTest_Flags5b_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let str_: *const i8 = c"                     --testing_int_flag=\"foobar\"".as_ptr();
-        let _cmp = CmpEQImpl_i32_i32(1, FlagList::SetFlagsFromString(str_, rt::strlen(str_)));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, FlagList::SetFlagsFromString(str_, rt::strlen(str_)));
         rt::check!(_cmp, V8_Fatal, c"1 == FlagList::SetFlagsFromString(str, strlen(str))");
     }
 }
@@ -1234,7 +1270,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags5b_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2128);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags5b".as_ptr(),
@@ -1247,7 +1283,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags5b_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1256,16 +1292,19 @@ pub unsafe fn start_FlagDefinitionsTest_Flags5b_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 152,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 152,
             ),
             unique_ptr_2128::release({
-                *t_4.p() = make_unique_36e8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_Flags5b_Test>>(TestFactoryImpl::<
+                    FlagDefinitionsTest_Flags5b_Test,
+                >::internal_new_189ed(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1322,7 +1361,7 @@ impl FlagDefinitionsTest_Flags6_Test {
         let mut argc: i32 = 4;
         let mut argv: [*const i8; 4] =
             [c"Test5".as_ptr(), c"--testing-int-flag".as_ptr(), c"0".as_ptr(), c"--testing_float_flag".as_ptr()];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             3,
             FlagList::SetFlagsFromCommandLine(
                 &raw mut argc,
@@ -1332,7 +1371,7 @@ impl FlagDefinitionsTest_Flags6_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"3 == FlagList::SetFlagsFromCommandLine(&argc, const_cast<char**>(argv), true)");
-        let _cmp = CmpEQImpl_i32_i32(2, argc);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, argc);
         rt::check!(_cmp, V8_Fatal, c"2 == argc");
     }
 }
@@ -1345,7 +1384,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags6_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e4e4);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags6".as_ptr(),
@@ -1358,7 +1397,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags6_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1367,16 +1406,19 @@ pub unsafe fn start_FlagDefinitionsTest_Flags6_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 157,
             ),
             unique_ptr_e4e4::release({
-                *t_4.p() = make_unique_53cf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_Flags6_Test>>(TestFactoryImpl::<
+                    FlagDefinitionsTest_Flags6_Test,
+                >::internal_new_a987e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1431,7 +1473,7 @@ impl FlagDefinitionsTest_Flags6b_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let str_: *const i8 = c"       --testing-int-flag 0      --testing_float_flag    ".as_ptr();
-        let _cmp = CmpEQImpl_i32_i32(3, FlagList::SetFlagsFromString(str_, rt::strlen(str_)));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(3, FlagList::SetFlagsFromString(str_, rt::strlen(str_)));
         rt::check!(_cmp, V8_Fatal, c"3 == FlagList::SetFlagsFromString(str, strlen(str))");
     }
 }
@@ -1444,7 +1486,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags6b_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e45d);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags6b".as_ptr(),
@@ -1457,7 +1499,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags6b_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1466,16 +1508,18 @@ pub unsafe fn start_FlagDefinitionsTest_Flags6b_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 166,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 166,
             ),
             unique_ptr_e45d::release({
-                *t_4.p() = make_unique_6484();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_Flags6b_Test>>(
+                    TestFactoryImpl::<FlagDefinitionsTest_Flags6b_Test>::internal_new_433162ff3a7ddc57(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1533,7 +1577,7 @@ impl FlagDefinitionsTest_AssignReadOnlyStringFlag_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let str_: *const i8 = c"--print-opt-code-filter=MEH".as_ptr();
-        let _cmp = CmpEQImpl_i32_i32(0, FlagList::SetFlagsFromString(str_, rt::strlen(str_)));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, FlagList::SetFlagsFromString(str_, rt::strlen(str_)));
         rt::check!(_cmp, V8_Fatal, c"0 == FlagList::SetFlagsFromString(str, strlen(str))");
     }
 }
@@ -1546,7 +1590,7 @@ pub unsafe fn start_FlagDefinitionsTest_AssignReadOnlyStringFlag_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_70dd);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssignReadOnlyStringFlag".as_ptr(),
@@ -1559,7 +1603,7 @@ pub unsafe fn start_FlagDefinitionsTest_AssignReadOnlyStringFlag_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1568,16 +1612,18 @@ pub unsafe fn start_FlagDefinitionsTest_AssignReadOnlyStringFlag_Test_test_info_
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 171,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 171,
             ),
             unique_ptr_70dd::release({
-                *t_4.p() = make_unique_04af();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_AssignReadOnlyStringFlag_Test>>(
+                    TestFactoryImpl::<FlagDefinitionsTest_AssignReadOnlyStringFlag_Test>::internal_new_a5254(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1638,7 +1684,7 @@ impl FlagDefinitionsTest_RejectNegativeUnsignedFlagAndKeepDefault_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut argc: i32 = 2;
         let mut argv: [*const i8; 2] = [c"Test".as_ptr(), c"--cpu-profiler-sampling-interval=-100".as_ptr()];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             1,
             FlagList::SetFlagsFromCommandLine(
                 &raw mut argc,
@@ -1648,7 +1694,7 @@ impl FlagDefinitionsTest_RejectNegativeUnsignedFlagAndKeepDefault_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"1 == FlagList::SetFlagsFromCommandLine(&argc, const_cast<char**>(argv), true)");
-        let _cmp = CmpEQImpl_u32_u32(1000, (*v8_flags.p()).cpu_profiler_sampling_interval.value());
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(1000, (*v8_flags.p()).cpu_profiler_sampling_interval.value());
         rt::check!(_cmp, V8_Fatal, c"1000u == v8_flags.cpu_profiler_sampling_interval.value()");
     }
 }
@@ -1662,7 +1708,7 @@ pub unsafe fn start_FlagDefinitionsTest_RejectNegativeUnsignedFlagAndKeepDefault
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_72f9);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectNegativeUnsignedFlagAndKeepDefault".as_ptr(),
@@ -1675,7 +1721,7 @@ pub unsafe fn start_FlagDefinitionsTest_RejectNegativeUnsignedFlagAndKeepDefault
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1684,16 +1730,20 @@ pub unsafe fn start_FlagDefinitionsTest_RejectNegativeUnsignedFlagAndKeepDefault
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 176,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 176,
             ),
             unique_ptr_72f9::release({
-                *t_4.p() = make_unique_5335();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<FlagDefinitionsTest_RejectNegativeUnsignedFlagAndKeepDefault_Test>,
+                >(TestFactoryImpl::<
+                    FlagDefinitionsTest_RejectNegativeUnsignedFlagAndKeepDefault_Test,
+                >::internal_new_c9582());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1755,7 +1805,7 @@ impl FlagDefinitionsTest_FlagsRemoveIncomplete_Test {
         let mut argc: i32 = 3;
         let mut argv: [*const i8; 3] =
             [rt::EMPTY.as_ptr(), c"--testing-bool-flag".as_ptr(), c"--expose-gc-as".as_ptr()];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             2,
             FlagList::SetFlagsFromCommandLine(
                 &raw mut argc,
@@ -1766,7 +1816,7 @@ impl FlagDefinitionsTest_FlagsRemoveIncomplete_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"2 == FlagList::SetFlagsFromCommandLine(&argc, const_cast<char**>(argv), true)");
         rt::check!(!argv[1].is_null(), V8_Fatal, c"argv[1]");
-        let _cmp = CmpEQImpl_i32_i32(2, argc);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, argc);
         rt::check!(_cmp, V8_Fatal, c"2 == argc");
     }
 }
@@ -1778,8 +1828,8 @@ pub unsafe fn start_FlagDefinitionsTest_FlagsRemoveIncomplete_Test_test_info_() 
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4b0b);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_4b0b_e4b0b);
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FlagsRemoveIncomplete".as_ptr(),
@@ -1792,7 +1842,7 @@ pub unsafe fn start_FlagDefinitionsTest_FlagsRemoveIncomplete_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1801,16 +1851,18 @@ pub unsafe fn start_FlagDefinitionsTest_FlagsRemoveIncomplete_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 184,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 184,
             ),
-            unique_ptr_4b0b::release({
-                *t_4.p() = __Cr_make_unique_2ed9_712_d2ed9();
+            __Cr_unique_ptr_4b0b_e4b0b::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_FlagsRemoveIncomplete_Test>>(
+                    TestFactoryImpl::<FlagDefinitionsTest_FlagsRemoveIncomplete_Test>::internal_new_49100(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1884,7 +1936,7 @@ pub unsafe fn start_FlagDefinitionsTest_FlagsJitlessImplications_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e021_fe021);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FlagsJitlessImplications".as_ptr(),
@@ -1897,7 +1949,7 @@ pub unsafe fn start_FlagDefinitionsTest_FlagsJitlessImplications_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1906,16 +1958,18 @@ pub unsafe fn start_FlagDefinitionsTest_FlagsJitlessImplications_Test_test_info_
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 195,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 195,
             ),
             __Cr_unique_ptr_e021_fe021::release({
-                *t_4.p() = make_unique_2bda();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_FlagsJitlessImplications_Test>>(
+                    TestFactoryImpl::<FlagDefinitionsTest_FlagsJitlessImplications_Test>::internal_new_ab3fa(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1993,7 +2047,7 @@ pub unsafe fn start_FlagDefinitionsTest_FlagsDisableOptimizingCompilersImplicati
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_becc);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FlagsDisableOptimizingCompilersImplications".as_ptr(),
@@ -2006,7 +2060,7 @@ pub unsafe fn start_FlagDefinitionsTest_FlagsDisableOptimizingCompilersImplicati
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2015,16 +2069,20 @@ pub unsafe fn start_FlagDefinitionsTest_FlagsDisableOptimizingCompilersImplicati
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 209,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 209,
             ),
             unique_ptr_becc::release({
-                *t_4.p() = make_unique_2f35();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<FlagDefinitionsTest_FlagsDisableOptimizingCompilersImplications_Test>,
+                >(TestFactoryImpl::<
+                    FlagDefinitionsTest_FlagsDisableOptimizingCompilersImplications_Test,
+                >::internal_new_7c186());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2082,12 +2140,12 @@ impl FlagDefinitionsTest_FreezeFlags_Test {
         let mut jump: i32 = 0;
         let _cmp = CmpEQImpl_i32_FlagValue_i32_ref(13, (*v8_flags.p()).testing_int_flag);
         rt::check!(_cmp, V8_Fatal, c"13 == v8_flags.testing_int_flag");
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).testing_int_flag, 27);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).testing_int_flag, 27);
         let _cmp = CmpEQImpl_i32_FlagValue_i32_ref(27, (*v8_flags.p()).testing_int_flag);
         rt::check!(_cmp, V8_Fatal, c"27 == v8_flags.testing_int_flag");
         // Get a direct pointer to the flag storage.
         let direct_testing_int_ptr = &raw mut (*v8_flags.p()).testing_int_flag as *mut i32;
-        let _cmp = CmpEQImpl_i32_i32(27, *direct_testing_int_ptr);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(27, *direct_testing_int_ptr);
         rt::check!(_cmp, V8_Fatal, c"27 == *direct_testing_int_ptr");
         *direct_testing_int_ptr = 42;
         let _cmp = CmpEQImpl_i32_FlagValue_i32_ref(42, (*v8_flags.p()).testing_int_flag);
@@ -2115,7 +2173,7 @@ impl FlagDefinitionsTest_FreezeFlags_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -2129,7 +2187,7 @@ impl FlagDefinitionsTest_FreezeFlags_Test {
                         DeathTest::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
-                                FlagValue_i32::Set(&raw mut (*v8_flags.p()).testing_int_flag, 41);
+                                FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).testing_int_flag, 41);
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                         }
@@ -2176,7 +2234,7 @@ impl FlagDefinitionsTest_FreezeFlags_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr_2 = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr_2 = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -2190,7 +2248,7 @@ impl FlagDefinitionsTest_FreezeFlags_Test {
                         DeathTest::EXECUTE_TEST => {
                             let _gtest_sentinel_2 = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
-                                FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).testing_int_flag, 41);
+                                FlagValue::<i32>::Overwrite_i32(&raw mut (*v8_flags.p()).testing_int_flag, 41);
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                         }
@@ -2237,7 +2295,7 @@ impl FlagDefinitionsTest_FreezeFlags_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr_3 = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr_3 = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -2280,7 +2338,7 @@ impl FlagDefinitionsTest_FreezeFlags_Test {
         }
         let _cmp = CmpEQImpl_i32_FlagValue_i32_ref(42, (*v8_flags.p()).testing_int_flag);
         rt::check!(_cmp, V8_Fatal, c"42 == v8_flags.testing_int_flag");
-        let _cmp = CmpEQImpl_i32_i32(42, *direct_testing_int_ptr);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(42, *direct_testing_int_ptr);
         rt::check!(_cmp, V8_Fatal, c"42 == *direct_testing_int_ptr");
     }
 }
@@ -2293,7 +2351,7 @@ pub unsafe fn start_FlagDefinitionsTest_FreezeFlags_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad4f);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreezeFlags".as_ptr(),
@@ -2306,7 +2364,7 @@ pub unsafe fn start_FlagDefinitionsTest_FreezeFlags_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2315,16 +2373,20 @@ pub unsafe fn start_FlagDefinitionsTest_FreezeFlags_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 224,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 224,
             ),
             unique_ptr_ad4f::release({
-                *t_4.p() = __Cr_make_unique_1abb_712_91abb();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_FreezeFlags_Test>>(TestFactoryImpl::<
+                        FlagDefinitionsTest_FreezeFlags_Test,
+                    >::internal_new_0709b(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2339,7 +2401,7 @@ impl FlagDefinitionsTest_FreezeFlags_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagAndName {
-    pub value: *mut FlagValue_bool,
+    pub value: *mut FlagValue<bool>,
     pub name: *const i8,
     pub test_name: *const i8,
 }
@@ -2363,7 +2425,7 @@ pub struct ExperimentalFlagImplicationTest_vtable {
 
 pub static ExperimentalFlagImplicationTest_VTABLE: rt::Const<(
     rt::VTable<ExperimentalFlagImplicationTest_vtable>,
-    rt::VTable<WithParamInterface_FlagAndName_vtable>,
+    rt::VTable<WithParamInterface_vtable<FlagAndName>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -2383,7 +2445,7 @@ pub static ExperimentalFlagImplicationTest_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -16,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_FlagAndName_vtable {
+        slots: WithParamInterface_vtable::<FlagAndName> {
             destroy: |p0| unsafe {
                 ExperimentalFlagImplicationTest::dtor((p0 as *mut u8).sub(16) as *mut ExperimentalFlagImplicationTest)
             },
@@ -2391,6 +2453,7 @@ pub static ExperimentalFlagImplicationTest_VTABLE: rt::Const<(
                 ExperimentalFlagImplicationTest::dtor((p0 as *mut u8).sub(16) as *mut ExperimentalFlagImplicationTest);
                 rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -2429,7 +2492,7 @@ pub struct ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test_vtabl
 
 pub static ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test_VTABLE: rt::Const<(
     rt::VTable<ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test_vtable>,
-    rt::VTable<WithParamInterface_FlagAndName_vtable>,
+    rt::VTable<WithParamInterface_vtable<FlagAndName>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -2449,7 +2512,7 @@ pub static ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test_VTABL
     rt::VTable {
         offset_to_top: -16,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_FlagAndName_vtable {
+        slots: WithParamInterface_vtable::<FlagAndName> {
             destroy: |p0| unsafe {
                 ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test::dtor(
                     (p0 as *mut u8).sub(16) as *mut ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test
@@ -2461,6 +2524,7 @@ pub static ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test_VTABL
                 );
                 rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -2474,51 +2538,22 @@ impl ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_ExperimentalFlagImplicationTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"ExperimentalFlagImplicationTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            264,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"ExperimentalFlagImplicationTest".as_ptr(),
-                c"TestExperimentalNotEnabled".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_4de5>()) as *mut TestMetaFactory_4de5,
-                    TestMetaFactory_4de5::new(),
-                ) as *mut TestMetaFactoryBase_FlagAndName,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        264,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<ExperimentalFlagImplicationTest, FlagAndName>::AddTestPattern_TestMetaFactoryBase_FlagAndName_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_ExperimentalFlagImplicationTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"ExperimentalFlagImplicationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 264);
+                t_2.live()
+            }), c"ExperimentalFlagImplicationTest".as_ptr(), c"TestExperimentalNotEnabled".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, FlagAndName>>()) as *mut TestMetaFactory<Self, FlagAndName>, TestMetaFactory::<Self, FlagAndName>::internal_new_99d9c()) as *mut TestMetaFactoryBase<FlagAndName>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 264);
+                t_5.live()
+            });
         }
         0
     }
@@ -2544,14 +2579,14 @@ impl ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test {
         // However, there may be exceptions and also the tests may run locally with
         // experimental flags explicitly set. In such cases, i.e., if experimental was
         // already enabled, this test must take it into account.
-        let already_in_experimental: bool = (*v8_flags.p()).experimental.to_bool();
-        let parts = *WithParamInterface_FlagAndName::GetParam();
+        let already_in_experimental = (*v8_flags.p()).experimental.to_bool();
+        let parts = *WithParamInterface::<FlagAndName>::testing_GetParam_97cbe();
         let _cmp = CmpEQImpl_bool_bool(parts.value.is_null(), parts.name.is_null());
         rt::check!(_cmp, V8_Fatal, c"flag_value == nullptr == flag_name == nullptr");
         if !parts.name.is_null() {
             let mut argc: i32 = 2;
             let mut argv: [*const i8; 2] = [rt::EMPTY.as_ptr(), parts.name];
-            let _cmp = CmpEQImpl_i32_i32(
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0,
                 FlagList::SetFlagsFromCommandLine(
                     &raw mut argc,
@@ -2622,7 +2657,7 @@ pub struct ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test_vtable {
 
 pub static ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test_VTABLE: rt::Const<(
     rt::VTable<ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test_vtable>,
-    rt::VTable<WithParamInterface_FlagAndName_vtable>,
+    rt::VTable<WithParamInterface_vtable<FlagAndName>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -2642,7 +2677,7 @@ pub static ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test_VTABLE: rt:
     rt::VTable {
         offset_to_top: -16,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_FlagAndName_vtable {
+        slots: WithParamInterface_vtable::<FlagAndName> {
             destroy: |p0| unsafe {
                 ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test::dtor(
                     (p0 as *mut u8).sub(16) as *mut ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test
@@ -2654,6 +2689,7 @@ pub static ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test_VTABLE: rt:
                 );
                 rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -2667,51 +2703,22 @@ impl ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_ExperimentalFlagImplicationTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"ExperimentalFlagImplicationTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            308,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"ExperimentalFlagImplicationTest".as_ptr(),
-                c"TestUnsafeNotEnabled".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_8842>()) as *mut TestMetaFactory_8842,
-                    TestMetaFactory_8842::new(),
-                ) as *mut TestMetaFactoryBase_FlagAndName,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        308,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<ExperimentalFlagImplicationTest, FlagAndName>::AddTestPattern_TestMetaFactoryBase_FlagAndName_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_ExperimentalFlagImplicationTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"ExperimentalFlagImplicationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 308);
+                t_2.live()
+            }), c"ExperimentalFlagImplicationTest".as_ptr(), c"TestUnsafeNotEnabled".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, FlagAndName>>()) as *mut TestMetaFactory<Self, FlagAndName>, TestMetaFactory::<Self, FlagAndName>::internal_new_4bc12()) as *mut TestMetaFactoryBase<FlagAndName>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 308);
+                t_5.live()
+            });
         }
         0
     }
@@ -2732,14 +2739,14 @@ impl ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test {
         FlagList::EnforceFlagImplications();
         // In case unittests are executed with an unsafe flag (e.g. on PKU bots with
         // --force-memory-protection-keys), this test must take it into account.
-        let already_in_unsafe: bool = (*v8_flags.p()).test_only_unsafe.to_bool();
-        let parts = *WithParamInterface_FlagAndName::GetParam();
+        let already_in_unsafe = (*v8_flags.p()).test_only_unsafe.to_bool();
+        let parts = *WithParamInterface::<FlagAndName>::testing_GetParam_97cbe();
         let _cmp = CmpEQImpl_bool_bool(parts.value.is_null(), parts.name.is_null());
         rt::check!(_cmp, V8_Fatal, c"flag_value == nullptr == flag_name == nullptr");
         if !parts.name.is_null() {
             let mut argc: i32 = 2;
             let mut argv: [*const i8; 2] = [rt::EMPTY.as_ptr(), parts.name];
-            let _cmp = CmpEQImpl_i32_i32(
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0,
                 FlagList::SetFlagsFromCommandLine(
                     &raw mut argc,
@@ -2787,16 +2794,16 @@ impl ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test {
     }
 }
 
-pub unsafe fn FlagNameToTestName(ret: *mut string, info: TestParamInfo_FlagAndName) {
-    string::ctor_0(ret, info.param.test_name, rt::zeroed!(allocator_i8));
+pub unsafe fn FlagNameToTestName(ret: *mut string, info: TestParamInfo<FlagAndName>) {
+    string::ctor_0(ret, info.param.test_name, rt::zeroed!(allocator<i8>));
 }
 
 // MVSC does not like an "#if" inside of a macro, hence define this list outside
 // of INSTANTIATE_TEST_SUITE_P.
-pub unsafe fn GetFlagImplicationTestVariants() -> ValueArray_FlagAndName_bebd {
+pub unsafe fn GetFlagImplicationTestVariants() -> internal_ValueArray_b7f49<FlagAndName, FlatTupleBase_f06c> {
     Values_FlagAndName_81f8(
         FlagAndName {
-            value: std::ptr::null_mut::<FlagValue_bool>(),
+            value: std::ptr::null_mut::<FlagValue<bool>>(),
             name: std::ptr::null::<i8>(),
             test_name: c"Default".as_ptr(),
         },
@@ -2820,7 +2827,7 @@ pub unsafe fn GetFlagImplicationTestVariants() -> ValueArray_FlagAndName_bebd {
 
 pub unsafe fn gtest_ExperimentalFlagImplicationExperimentalFlagImplicationTest_EvalGenerateName_(
     ret: *mut string,
-    info: *const TestParamInfo_FlagAndName,
+    info: *const TestParamInfo<FlagAndName>,
 ) {
     if AlwaysFalse() {
         make_tuple_e701(&mut GetFlagImplicationTestVariants(), Some(FlagNameToTestName));
@@ -2829,9 +2836,12 @@ pub unsafe fn gtest_ExperimentalFlagImplicationExperimentalFlagImplicationTest_E
 }
 
 pub unsafe fn gtest_ExperimentalFlagImplicationExperimentalFlagImplicationTest_EvalGenerator_(
-    ret: *mut ParamGenerator_FlagAndName,
+    ret: *mut ParamGenerator<FlagAndName>,
 ) {
-    ValueArray_FlagAndName_bebd::to_ParamGenerator_FlagAndName_FlagAndName(ret, &GetFlagImplicationTestVariants());
+    internal_ValueArray_b7f49::<FlagAndName, FlatTupleBase_f06c>::to_ParamGenerator_FlagAndName_FlagAndName(
+        ret,
+        &GetFlagImplicationTestVariants(),
+    );
 }
 
 pub static gtest_ExperimentalFlagImplicationExperimentalFlagImplicationTest_dummy_: rt::Global<i32> =
@@ -2843,11 +2853,11 @@ pub unsafe fn start_gtest_ExperimentalFlagImplicationExperimentalFlagImplication
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, string);
-        ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest::AddTestSuiteInstantiation(
+        ParameterizedTestSuiteInfo::<ExperimentalFlagImplicationTest, FlagAndName>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_ExperimentalFlagImplicationTest(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"ExperimentalFlagImplicationTest".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"ExperimentalFlagImplicationTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 {
@@ -2857,7 +2867,7 @@ pub unsafe fn start_gtest_ExperimentalFlagImplicationExperimentalFlagImplication
                             string::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_3.live()
                         },
@@ -2867,7 +2877,7 @@ pub unsafe fn start_gtest_ExperimentalFlagImplicationExperimentalFlagImplication
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"ExperimentalFlagImplication".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_4.p(), c"ExperimentalFlagImplication".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_ExperimentalFlagImplicationExperimentalFlagImplicationTest_EvalGenerator_),
@@ -2951,7 +2961,7 @@ pub unsafe fn start_FlagContradictionsTest_ResolvesContradictions_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d2cc);
-        string::ctor_0(t_1.p(), c"FlagContradictionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagContradictionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ResolvesContradictions".as_ptr(),
@@ -2964,7 +2974,7 @@ pub unsafe fn start_FlagContradictionsTest_ResolvesContradictions_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2973,16 +2983,18 @@ pub unsafe fn start_FlagContradictionsTest_ResolvesContradictions_Test_test_info
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 364,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 364,
             ),
             unique_ptr_d2cc::release({
-                *t_4.p() = make_unique_64e7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagContradictionsTest_ResolvesContradictions_Test>>(
+                    TestFactoryImpl::<FlagContradictionsTest_ResolvesContradictions_Test>::internal_new_5c596(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3100,7 +3112,7 @@ pub unsafe fn start_FlagContradictionsTest_ResolvesNegContradictions_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_055d);
-        string::ctor_0(t_1.p(), c"FlagContradictionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagContradictionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ResolvesNegContradictions".as_ptr(),
@@ -3113,7 +3125,7 @@ pub unsafe fn start_FlagContradictionsTest_ResolvesNegContradictions_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3122,16 +3134,18 @@ pub unsafe fn start_FlagContradictionsTest_ResolvesNegContradictions_Test_test_i
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 380,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 380,
             ),
             unique_ptr_055d::release({
-                *t_4.p() = __Cr_make_unique_7bbe_712_17bbe();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagContradictionsTest_ResolvesNegContradictions_Test>>(
+                    TestFactoryImpl::<FlagContradictionsTest_ResolvesNegContradictions_Test>::internal_new_445c9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3199,7 +3213,7 @@ impl FlagHelpersTest_CompareDifferentFlags_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for smaller in rt::values_in(smallerValues.p()) {
-            let mut smaller_done: bool = false;
+            let mut smaller_done = false;
             while !smaller_done {
                 {
                     rt::local!(gtest_trace_419, ScopedTrace);
@@ -3210,8 +3224,8 @@ impl FlagHelpersTest_CompareDifferentFlags_Test {
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             419,
                             Message::op_shl_const_i8(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<8>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -3227,7 +3241,7 @@ impl FlagHelpersTest_CompareDifferentFlags_Test {
                     let _gtest_trace_419 = rt::guard(gtest_trace_419);
                     while !smaller_done {
                         for larger in rt::values_in(largerValues.p()) {
-                            let mut larger_done: bool = false;
+                            let mut larger_done = false;
                             while !larger_done {
                                 {
                                     rt::local!(gtest_trace_420, ScopedTrace);
@@ -3238,8 +3252,8 @@ impl FlagHelpersTest_CompareDifferentFlags_Test {
                                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                                             420,
                                             Message::op_shl_const_i8(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<7>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -3254,9 +3268,13 @@ impl FlagHelpersTest_CompareDifferentFlags_Test {
                                     }
                                     let _gtest_trace_420 = rt::guard(gtest_trace_420);
                                     while !larger_done {
-                                        let _cmp = CmpEQImpl_i32_i32(-1, FlagHelpers::FlagNamesCmp(smaller, larger));
+                                        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                                            -1,
+                                            FlagHelpers::FlagNamesCmp(smaller, larger),
+                                        );
                                         rt::check!(_cmp, V8_Fatal, c"-1 == FlagHelpers::FlagNamesCmp(smaller, larger)");
-                                        let _cmp = CmpEQImpl_i32_i32(1, FlagHelpers::FlagNamesCmp(larger, smaller));
+                                        let _cmp =
+                                            base_CmpEQImpl_T_T_424_52daf(1, FlagHelpers::FlagNamesCmp(larger, smaller));
                                         rt::check!(_cmp, V8_Fatal, c"1 == FlagHelpers::FlagNamesCmp(larger, smaller)");
                                         larger_done = true;
                                     }
@@ -3279,7 +3297,7 @@ pub unsafe fn start_FlagHelpersTest_CompareDifferentFlags_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_856e);
-        string::ctor_0(t_1.p(), c"FlagHelpersTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagHelpersTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompareDifferentFlags".as_ptr(),
@@ -3292,7 +3310,7 @@ pub unsafe fn start_FlagHelpersTest_CompareDifferentFlags_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3301,16 +3319,18 @@ pub unsafe fn start_FlagHelpersTest_CompareDifferentFlags_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 418,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 418,
             ),
             unique_ptr_856e::release({
-                *t_4.p() = make_unique_6728();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagHelpersTest_CompareDifferentFlags_Test>>(
+                    TestFactoryImpl::<FlagHelpersTest_CompareDifferentFlags_Test>::internal_new_f8326(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3385,7 +3405,7 @@ pub unsafe fn start_FlagHelpersTest_CompareSameFlags_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_15f0);
-        string::ctor_0(t_1.p(), c"FlagHelpersTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagHelpersTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompareSameFlags".as_ptr(),
@@ -3398,7 +3418,7 @@ pub unsafe fn start_FlagHelpersTest_CompareSameFlags_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3407,16 +3427,20 @@ pub unsafe fn start_FlagHelpersTest_CompareSameFlags_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 432,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 432,
             ),
             unique_ptr_15f0::release({
-                *t_4.p() = make_unique_0bb8();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<FlagHelpersTest_CompareSameFlags_Test>>(TestFactoryImpl::<
+                        FlagHelpersTest_CompareSameFlags_Test,
+                    >::internal_new_24c97(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3429,9 +3453,12 @@ impl FlagHelpersTest_CompareSameFlags_Test {
 }
 
 pub unsafe fn CheckFlagInvariants(s1: *const string, s2: *const string) {
-    let f1 = string::c_str(s1);
-    let f2 = string::c_str(s2);
-    let _cmp = CmpEQImpl_i32_i32(FlagHelpers::FlagNamesCmp(f1, f2).wrapping_neg(), FlagHelpers::FlagNamesCmp(f2, f1));
+    let f1 = string::__Cr_c_str_const_e0295(s1);
+    let f2 = string::__Cr_c_str_const_e0295(s2);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        FlagHelpers::FlagNamesCmp(f1, f2).wrapping_neg(),
+        FlagHelpers::FlagNamesCmp(f2, f1),
+    );
     rt::check!(_cmp, V8_Fatal, c"-FlagHelpers::FlagNamesCmp(f1, f2) == FlagHelpers::FlagNamesCmp(f2, f1)");
     rt::check!(FlagHelpers::EqualNames(f1, f1), V8_Fatal, c"FlagHelpers::EqualNames(f1, f1)");
     rt::check!(FlagHelpers::EqualNames(f2, f2), V8_Fatal, c"FlagHelpers::EqualNames(f2, f2)");
@@ -3453,21 +3480,24 @@ pub unsafe fn start_fuzztest_reg___FlagHelpersFuzzTest___CheckFlagInvariants() {
             Registration_NoFixture_fn_fcce::WithDomains_a59a(
                 t_1.p(),
                 {
-                    fuzztest_GetRegistration_fn_string_string_string_i32_fn_336_3a6ed(
+                    GetRegistration::<
+                        unsafe fn(*const string, *const string),
+                        internal_DefaultRegistrationBase_3fa65<string, string>,
+                    >(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"FlagHelpersFuzzTest".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_3.p(), c"FlagHelpersFuzzTest".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"CheckFlagInvariants".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_4.p(), c"CheckFlagInvariants".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
                             string::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_5.live()
                         },
@@ -3533,11 +3563,15 @@ impl FlagInternalsTest_LookupFlagByName_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _cmp =
-            CmpEQImpl_i32_i32(0, strcmp(c"trace_opt".as_ptr(), Flag::name(FindFlagByName(c"trace_opt".as_ptr()))));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            strcmp(c"trace_opt".as_ptr(), Flag::name(FindFlagByName(c"trace_opt".as_ptr()))),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"trace_opt\", FindFlagByName(\"trace_opt\")->name())");
-        let _cmp =
-            CmpEQImpl_i32_i32(0, strcmp(c"trace_opt".as_ptr(), Flag::name(FindFlagByName(c"trace-opt".as_ptr()))));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            strcmp(c"trace_opt".as_ptr(), Flag::name(FindFlagByName(c"trace-opt".as_ptr()))),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"trace_opt\", FindFlagByName(\"trace-opt\")->name())");
         let _cmp =
             CmpEQImpl_mutrtcvoid_Flag_ptr(std::ptr::null_mut::<rt::c_void>(), FindFlagByName(c"trace?opt".as_ptr()));
@@ -3548,47 +3582,50 @@ impl FlagInternalsTest_LookupFlagByName_Test {
 pub static FlagInternalsTest_LookupFlagByName_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FlagInternalsTest_LookupFlagByName_Test_test_info_() {
-    *FlagInternalsTest_LookupFlagByName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_cf6b_bcf6b);
-        string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"LookupFlagByName".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FlagInternalsTest_LookupFlagByName_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_cf6b_bcf6b);
+            string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"LookupFlagByName".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        451,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                     451,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                451,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                451,
-            ),
-            __Cr_unique_ptr_cf6b_bcf6b::release({
-                *t_4.p() = make_unique_4e8b();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
+                    451,
+                ),
+                __Cr_unique_ptr_cf6b_bcf6b::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagInternalsTest_LookupFlagByName_Test>>(
+                        TestFactoryImpl::<FlagInternalsTest_LookupFlagByName_Test>::internal_new_405be(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FlagInternalsTest_LookupFlagByName_Test {
@@ -3641,7 +3678,7 @@ impl FlagInternalsTest_LookupAllFlagsByName_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = Flags();
         for flag in rt::each(range_1.begin(), range_1.end()) {
-            let _cmp = CmpEQImpl_const_Flag_ptr_Flag_ptr(flag, FindFlagByName(Flag::name(flag)));
+            let _cmp = base_CmpEQImpl_T_T_424_b3773::<Flag, Flag>(flag, FindFlagByName(Flag::name(flag)));
             rt::check!(_cmp, V8_Fatal, c"&flag == FindFlagByName(flag.name())");
         }
     }
@@ -3655,7 +3692,7 @@ pub unsafe fn start_FlagInternalsTest_LookupAllFlagsByName_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4123);
-        string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LookupAllFlagsByName".as_ptr(),
@@ -3668,7 +3705,7 @@ pub unsafe fn start_FlagInternalsTest_LookupAllFlagsByName_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3677,16 +3714,18 @@ pub unsafe fn start_FlagInternalsTest_LookupAllFlagsByName_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 457,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 457,
             ),
             unique_ptr_4123::release({
-                *t_4.p() = make_unique_30d9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagInternalsTest_LookupAllFlagsByName_Test>>(
+                    TestFactoryImpl::<FlagInternalsTest_LookupAllFlagsByName_Test>::internal_new_f824d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3748,7 +3787,7 @@ impl FlagInternalsTest_LookupAllFlagsByPointer_Test {
             if Flag::IsReadOnly(flag) {
                 continue;
             }
-            let _cmp = CmpEQImpl_const_Flag_ptr_Flag_ptr(flag, FindFlagByPointer((*flag).valptr_));
+            let _cmp = base_CmpEQImpl_T_T_424_b3773::<Flag, Flag>(flag, FindFlagByPointer((*flag).valptr_));
             rt::check!(_cmp, V8_Fatal, c"&flag == FindFlagByPointer(flag.valptr_)");
         }
     }
@@ -3762,7 +3801,7 @@ pub unsafe fn start_FlagInternalsTest_LookupAllFlagsByPointer_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f7ba);
-        string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LookupAllFlagsByPointer".as_ptr(),
@@ -3775,7 +3814,7 @@ pub unsafe fn start_FlagInternalsTest_LookupAllFlagsByPointer_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3784,16 +3823,18 @@ pub unsafe fn start_FlagInternalsTest_LookupAllFlagsByPointer_Test_test_info_() 
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 463,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 463,
             ),
             unique_ptr_f7ba::release({
-                *t_4.p() = make_unique_626d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagInternalsTest_LookupAllFlagsByPointer_Test>>(
+                    TestFactoryImpl::<FlagInternalsTest_LookupAllFlagsByPointer_Test>::internal_new_17202(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3853,12 +3894,12 @@ impl FlagInternalsTest_LookupAllImplicationFlagsByName_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let range_1 = Flags();
         for flag in rt::each(range_1.begin(), range_1.end()) {
-            let _cmp = CmpEQImpl_const_Flag_ptr_Flag_ptr(flag, FindImplicationFlagByName(Flag::name(flag)));
+            let _cmp = base_CmpEQImpl_T_T_424_b3773::<Flag, Flag>(flag, FindImplicationFlagByName(Flag::name(flag)));
             rt::check!(_cmp, V8_Fatal, c"&flag == FindImplicationFlagByName(flag.name())");
             let mut name_with_suffix = rt::room!(string);
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), Flag::name(flag), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), Flag::name(flag), rt::zeroed!(allocator<i8>));
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     &raw mut name_with_suffix,
                     t_1.live(),
@@ -3866,9 +3907,9 @@ impl FlagInternalsTest_LookupAllImplicationFlagsByName_Test {
                 );
             }
             let _name_with_suffix = rt::guard(&raw mut name_with_suffix);
-            let _cmp = CmpEQImpl_const_Flag_ptr_Flag_ptr(
+            let _cmp = base_CmpEQImpl_T_T_424_b3773::<Flag, Flag>(
                 flag,
-                FindImplicationFlagByName(string::c_str(&raw const name_with_suffix)),
+                FindImplicationFlagByName(string::__Cr_c_str_const_e0295(&raw const name_with_suffix)),
             );
             rt::check!(_cmp, V8_Fatal, c"&flag == FindImplicationFlagByName(name_with_suffix.c_str())");
         }
@@ -3884,7 +3925,7 @@ pub unsafe fn start_FlagInternalsTest_LookupAllImplicationFlagsByName_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ebdc_1ebdc);
-        string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LookupAllImplicationFlagsByName".as_ptr(),
@@ -3897,7 +3938,7 @@ pub unsafe fn start_FlagInternalsTest_LookupAllImplicationFlagsByName_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3906,16 +3947,18 @@ pub unsafe fn start_FlagInternalsTest_LookupAllImplicationFlagsByName_Test_test_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 470,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 470,
             ),
             __Cr_unique_ptr_ebdc_1ebdc::release({
-                *t_4.p() = __Cr_make_unique_b057_712_8b057();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagInternalsTest_LookupAllImplicationFlagsByName_Test>>(
+                    TestFactoryImpl::<FlagInternalsTest_LookupAllImplicationFlagsByName_Test>::internal_new_1735e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3973,7 +4016,7 @@ impl FlagInternalsTest_ImplicationOrderShouldNotMatter_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).testing_bool_flag_C, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).testing_bool_flag_C, true);
         FlagList::EnforceFlagImplications();
         rt::check!((*v8_flags.p()).testing_bool_flag_C.to_bool(), V8_Fatal, c"v8_flags.testing_bool_flag_C");
         rt::check!(!(*v8_flags.p()).testing_bool_flag_B.to_bool(), V8_Fatal, c"!v8_flags.testing_bool_flag_B");
@@ -3990,7 +4033,7 @@ pub unsafe fn start_FlagInternalsTest_ImplicationOrderShouldNotMatter_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ce89);
-        string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImplicationOrderShouldNotMatter".as_ptr(),
@@ -4003,7 +4046,7 @@ pub unsafe fn start_FlagInternalsTest_ImplicationOrderShouldNotMatter_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4012,16 +4055,18 @@ pub unsafe fn start_FlagInternalsTest_ImplicationOrderShouldNotMatter_Test_test_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 478,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 478,
             ),
             unique_ptr_ce89::release({
-                *t_4.p() = make_unique_9729();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagInternalsTest_ImplicationOrderShouldNotMatter_Test>>(
+                    TestFactoryImpl::<FlagInternalsTest_ImplicationOrderShouldNotMatter_Test>::internal_new_2e94a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4083,14 +4128,14 @@ impl FlagDefinitionsTest_FlagValueSetChecksContradictions_Test {
         rt::local!(save_flags, SaveFlags);
         SaveFlags::ctor(save_flags);
         let _save_flags = rt::guard(save_flags);
-        FlagValue_const_i8_ptr::Set(&raw mut (*v8_flags.p()).flag_processing_mode, c"abort-on-error".as_ptr());
+        FlagValue::<*const i8>::Set_i8_ptr(&raw mut (*v8_flags.p()).flag_processing_mode, c"abort-on-error".as_ptr());
         {
             rt::local!(inner_save, SaveFlags);
             SaveFlags::ctor(inner_save);
             let _inner_save = rt::guard(inner_save);
-            FlagValue_bool::Set(&raw mut (*v8_flags.p()).testing_bool_flag, true);
+            FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).testing_bool_flag, true);
             // Setting the same boolean value again is allowed.
-            FlagValue_bool::Set(&raw mut (*v8_flags.p()).testing_bool_flag, true);
+            FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).testing_bool_flag, true);
             loop {
                 if jump == 0 && AlwaysTrue() {
                     let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -4115,7 +4160,7 @@ impl FlagDefinitionsTest_FlagValueSetChecksContradictions_Test {
                         continue;
                     }
                     if !gtest_dt.is_null() {
-                        let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                        let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                         match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                             DeathTest::OVERSEE_TEST => {
                                 if !DeathTestImpl::Passed(
@@ -4129,7 +4174,7 @@ impl FlagDefinitionsTest_FlagValueSetChecksContradictions_Test {
                             DeathTest::EXECUTE_TEST => {
                                 let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                                 if AlwaysTrue() {
-                                    FlagValue_bool::Set(&raw mut (*v8_flags.p()).testing_bool_flag, false);
+                                    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).testing_bool_flag, false);
                                 }
                                 DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                             }
@@ -4157,20 +4202,20 @@ impl FlagDefinitionsTest_FlagValueSetChecksContradictions_Test {
                 break;
             }
             // Overwriting bypasses contradiction checks.
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).testing_bool_flag, false);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).testing_bool_flag, false);
             rt::check!(!(*v8_flags.p()).testing_bool_flag.to_bool(), V8_Fatal, c"!v8_flags.testing_bool_flag");
         }
         // {SaveFlags} and {FlagScope} restore flag metadata, so setting the flag to
         // different values across sequential scopes succeeds.
         {
-            rt::local!(scope, FlagScope_bool);
-            FlagScope_bool::ctor(scope, &raw mut (*v8_flags.p()).testing_bool_flag, false);
+            rt::local!(scope, FlagScope<bool>);
+            FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope, &raw mut (*v8_flags.p()).testing_bool_flag, false);
             let _scope = rt::guard(scope);
             rt::check!(!(*v8_flags.p()).testing_bool_flag.to_bool(), V8_Fatal, c"!v8_flags.testing_bool_flag");
         }
         {
-            rt::local!(scope, FlagScope_bool);
-            FlagScope_bool::ctor(scope, &raw mut (*v8_flags.p()).testing_bool_flag, true);
+            rt::local!(scope, FlagScope<bool>);
+            FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope, &raw mut (*v8_flags.p()).testing_bool_flag, true);
             let _scope_2 = rt::guard(scope);
             rt::check!((*v8_flags.p()).testing_bool_flag.to_bool(), V8_Fatal, c"v8_flags.testing_bool_flag");
         }
@@ -4186,7 +4231,7 @@ pub unsafe fn start_FlagDefinitionsTest_FlagValueSetChecksContradictions_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dabc);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FlagValueSetChecksContradictions".as_ptr(),
@@ -4199,7 +4244,7 @@ pub unsafe fn start_FlagDefinitionsTest_FlagValueSetChecksContradictions_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4208,16 +4253,20 @@ pub unsafe fn start_FlagDefinitionsTest_FlagValueSetChecksContradictions_Test_te
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 486,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 486,
             ),
             unique_ptr_dabc::release({
-                *t_4.p() = make_unique_7eac();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<FlagDefinitionsTest_FlagValueSetChecksContradictions_Test>,
+                >(TestFactoryImpl::<
+                    FlagDefinitionsTest_FlagValueSetChecksContradictions_Test,
+                >::internal_new_6d0e1());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4284,7 +4333,7 @@ impl FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test {
             rt::local!(save_flags, SaveFlags);
             SaveFlags::ctor(save_flags);
             let _save_flags = rt::guard(save_flags);
-            FlagValue_bool::Set(&raw mut (*v8_flags.p()).expose_trigger_failure, true);
+            FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).expose_trigger_failure, true);
             FlagList::EnforceFlagImplications();
             rt::check!((*v8_flags.p()).expose_trigger_failure.to_bool(), V8_Fatal, c"v8_flags.expose_trigger_failure");
             rt::check!((*v8_flags.p()).test_only_unsafe.to_bool(), V8_Fatal, c"v8_flags.test_only_unsafe");
@@ -4293,7 +4342,7 @@ impl FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test {
             rt::local!(save_flags, SaveFlags);
             SaveFlags::ctor(save_flags);
             let _save_flags_2 = rt::guard(save_flags);
-            FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_bounds_checks, false);
+            FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_bounds_checks, false);
             FlagList::EnforceFlagImplications();
             rt::check!(!(*v8_flags.p()).wasm_bounds_checks.to_bool(), V8_Fatal, c"!v8_flags.wasm_bounds_checks");
             rt::check!((*v8_flags.p()).test_only_unsafe.to_bool(), V8_Fatal, c"v8_flags.test_only_unsafe");
@@ -4302,9 +4351,10 @@ impl FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test {
             rt::local!(save_flags, SaveFlags);
             SaveFlags::ctor(save_flags);
             let _save_flags_3 = rt::guard(save_flags);
-            FlagValue_const_i8_ptr::Set(&raw mut (*v8_flags.p()).gc_fake_mmap, c"/tmp/foo".as_ptr());
+            FlagValue::<*const i8>::Set_i8_ptr(&raw mut (*v8_flags.p()).gc_fake_mmap, c"/tmp/foo".as_ptr());
             FlagList::EnforceFlagImplications();
-            let _cmp = CmpEQImpl_i32_i32(0, strcmp((*v8_flags.p()).gc_fake_mmap.to_i8_ptr(), c"/tmp/foo".as_ptr()));
+            let _cmp =
+                base_CmpEQImpl_T_T_424_52daf(0, strcmp((*v8_flags.p()).gc_fake_mmap.to_i8_ptr(), c"/tmp/foo".as_ptr()));
             rt::check!(_cmp, V8_Fatal, c"0 == strcmp(v8_flags.gc_fake_mmap, \"/tmp/foo\")");
             rt::check!((*v8_flags.p()).test_only_unsafe.to_bool(), V8_Fatal, c"v8_flags.test_only_unsafe");
         }
@@ -4314,7 +4364,7 @@ impl FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test {
             rt::local!(save_flags, SaveFlags);
             SaveFlags::ctor(save_flags);
             let _save_flags_4 = rt::guard(save_flags);
-            FlagValue_i32::Set(&raw mut (*v8_flags.p()).stack_size, 100);
+            FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).stack_size, 100);
             FlagList::EnforceFlagImplications();
             let _cmp = CmpEQImpl_i32_FlagValue_i32_ref(100, (*v8_flags.p()).stack_size);
             rt::check!(_cmp, V8_Fatal, c"100 == v8_flags.stack_size");
@@ -4324,7 +4374,7 @@ impl FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test {
             rt::local!(save_flags, SaveFlags);
             SaveFlags::ctor(save_flags);
             let _save_flags_5 = rt::guard(save_flags);
-            FlagValue_i32::Set(&raw mut (*v8_flags.p()).stack_size, 40);
+            FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).stack_size, 40);
             FlagList::EnforceFlagImplications();
             let _cmp = CmpEQImpl_i32_FlagValue_i32_ref(40, (*v8_flags.p()).stack_size);
             rt::check!(_cmp, V8_Fatal, c"40 == v8_flags.stack_size");
@@ -4342,7 +4392,7 @@ pub unsafe fn start_FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b5c8);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnsafeFlagImpliesTestOnlyUnsafe".as_ptr(),
@@ -4355,7 +4405,7 @@ pub unsafe fn start_FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4364,16 +4414,18 @@ pub unsafe fn start_FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test_tes
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 515,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 515,
             ),
             unique_ptr_b5c8::release({
-                *t_4.p() = make_unique_0fcb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test>>(
+                    TestFactoryImpl::<FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test>::internal_new_8658c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4436,7 +4488,7 @@ impl FlagDefinitionsTest_FuzzingImpliesDisallowUnsafeFlags_Test {
             rt::local!(save_flags, SaveFlags);
             SaveFlags::ctor(save_flags);
             let _save_flags = rt::guard(save_flags);
-            FlagValue_bool::Set(&raw mut (*v8_flags.p()).disallow_unsafe_flags, true);
+            FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).disallow_unsafe_flags, true);
             FlagList::EnforceFlagImplications();
             rt::check!((*v8_flags.p()).disallow_unsafe_flags.to_bool(), V8_Fatal, c"v8_flags.disallow_unsafe_flags");
             rt::check!(!(*v8_flags.p()).fuzzing.to_bool(), V8_Fatal, c"!v8_flags.fuzzing");
@@ -4448,7 +4500,7 @@ impl FlagDefinitionsTest_FuzzingImpliesDisallowUnsafeFlags_Test {
             SaveFlags::ctor(save_flags);
             let _save_flags_2 = rt::guard(save_flags);
             let str_: *const i8 = c"--fuzzing --mock-arraybuffer-allocator --gc-fake-mmap=/tmp/x --csa-trap-on-node=stub,1 --wasm-max-code-space-size-mb=2000 --expose-trigger-failure --stack-size=40".as_ptr();
-            let _cmp = CmpEQImpl_i32_i32(0, FlagList::SetFlagsFromString(str_, rt::strlen(str_)));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(0, FlagList::SetFlagsFromString(str_, rt::strlen(str_)));
             rt::check!(_cmp, V8_Fatal, c"0 == FlagList::SetFlagsFromString(str, strlen(str))");
             FlagList::ResolveContradictionsWhenFuzzing();
             FlagList::EnforceFlagImplications();
@@ -4459,8 +4511,10 @@ impl FlagDefinitionsTest_FuzzingImpliesDisallowUnsafeFlags_Test {
                 V8_Fatal,
                 c"!v8_flags.mock_arraybuffer_allocator"
             );
-            let _cmp =
-                CmpEQImpl_i32_i32(0, strcmp(c"/tmp/__v8_gc__".as_ptr(), (*v8_flags.p()).gc_fake_mmap.to_i8_ptr()));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                0,
+                strcmp(c"/tmp/__v8_gc__".as_ptr(), (*v8_flags.p()).gc_fake_mmap.to_i8_ptr()),
+            );
             rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"/tmp/__v8_gc__\", v8_flags.gc_fake_mmap)");
             let _cmp = CmpEQImpl_mutrtcvoid_02e0(std::ptr::null_mut::<rt::c_void>(), (*v8_flags.p()).csa_trap_on_node);
             rt::check!(_cmp, V8_Fatal, c"nullptr == v8_flags.csa_trap_on_node");
@@ -4490,7 +4544,7 @@ pub unsafe fn start_FlagDefinitionsTest_FuzzingImpliesDisallowUnsafeFlags_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac8b);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FuzzingImpliesDisallowUnsafeFlags".as_ptr(),
@@ -4503,7 +4557,7 @@ pub unsafe fn start_FlagDefinitionsTest_FuzzingImpliesDisallowUnsafeFlags_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4512,16 +4566,20 @@ pub unsafe fn start_FlagDefinitionsTest_FuzzingImpliesDisallowUnsafeFlags_Test_t
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 562,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 562,
             ),
             unique_ptr_ac8b::release({
-                *t_4.p() = make_unique_8d22();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<FlagDefinitionsTest_FuzzingImpliesDisallowUnsafeFlags_Test>,
+                >(TestFactoryImpl::<
+                    FlagDefinitionsTest_FuzzingImpliesDisallowUnsafeFlags_Test,
+                >::internal_new_a32d3());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4583,7 +4641,7 @@ impl FlagDefinitionsTest_CorrectnessFuzzerSuppressionsIsDeveloperOnly_Test {
         rt::local!(save_flags, SaveFlags);
         SaveFlags::ctor(save_flags);
         let _save_flags = rt::guard(save_flags);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).correctness_fuzzer_suppressions, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).correctness_fuzzer_suppressions, true);
         FlagList::EnforceFlagImplications();
         rt::check!(
             (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool(),
@@ -4603,7 +4661,7 @@ pub unsafe fn start_FlagDefinitionsTest_CorrectnessFuzzerSuppressionsIsDeveloper
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ce70);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CorrectnessFuzzerSuppressionsIsDeveloperOnly".as_ptr(),
@@ -4616,7 +4674,7 @@ pub unsafe fn start_FlagDefinitionsTest_CorrectnessFuzzerSuppressionsIsDeveloper
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4625,16 +4683,20 @@ pub unsafe fn start_FlagDefinitionsTest_CorrectnessFuzzerSuppressionsIsDeveloper
                 t_2.live()
             },
             GetTypeId_FlagDefinitionsTest(),
-            SuiteApiResolver_FlagDefinitionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 609,
             ),
-            SuiteApiResolver_FlagDefinitionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FlagDefinitionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                 609,
             ),
             unique_ptr_ce70::release({
-                *t_4.p() = __Cr_make_unique_0fb1_712_50fb1();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<FlagDefinitionsTest_CorrectnessFuzzerSuppressionsIsDeveloperOnly_Test>,
+                >(TestFactoryImpl::<
+                    FlagDefinitionsTest_CorrectnessFuzzerSuppressionsIsDeveloperOnly_Test,
+                >::internal_new_0ed5e());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -44,7 +44,7 @@ pub unsafe fn IsFaultAddressCovered(fault_addr: usize) -> bool {
                         // Hurray again, we found the actual instruction.
                         __atomic_base_usize_0::store(
                             &raw mut (*gRecoveredTrapCount.p()).base.base,
-                            __atomic_base_usize_0::load(
+                            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                                 &raw const (*gRecoveredTrapCount.p()).base.base,
                                 memory_order_relaxed,
                             )

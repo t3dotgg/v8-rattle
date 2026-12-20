@@ -6,46 +6,45 @@
 
 use crate::include::v8_internal::kNullAddress;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::string_view::string_view;
-use crate::src::base::bounds::IsInRange_i32_i32;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_u32_cdc7};
+use crate::opaque::HeapObjectSizeTag;
+use crate::src::base::bounds::base_IsInRange_T_T_T_20_45e13;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
-use crate::src::base::vector::{ArrayVector_const_u8_256, Vector_const_Label_ptr, Vector_const_u8};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::{base_ArrayVector_T_243_66e3b, base_Vector_d161b};
 use crate::src::codegen::label::Label;
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::kMaxUInt16;
-use crate::src::copies::base::flags::Flags;
 use crate::src::copies::base::hashing::hash_combine_usize_u32_u32;
 use crate::src::copies::base::logging::CmpEQImpl_CodeKind_CodeKind;
-use crate::src::copies::lib::__optional::optional::optional_DisallowSandboxAccess;
-use crate::src::copies::lib::unordered_map::{op_eq___hash_map_iterator_02f6_ref, unordered_map_u32_cdc7};
 use crate::src::execution::isolate::{Isolate, StackLimitCheck};
 use crate::src::execution::pointer_authentication::PointerAuthentication;
 use crate::src::execution::simulator::GeneratedCode_i32_usize_i32_e601;
 use crate::src::execution::stack_guard::{StackGuard, stack_guard_interrupt_level};
 use crate::src::flags::flags::v8_flags;
 use crate::src::handles::handles::{
-    DirectHandle_Code, DirectHandle_FixedUInt16Array, DirectHandle_HeapObject, DirectHandle_InstructionStream,
-    DirectHandle_IrRegExpData, DirectHandle_RegExpData, DirectHandle_String_, HandleScope, Handle_ByteArray,
-    Handle_FixedUInt16Array, direct_handle_String_,
+    DirectHandle, DirectHandle_FixedUInt16Array, Handle, HandleScope, Handle_FixedUInt16Array,
+    internal_direct_handle_T_Isolate_ptr_140_6c2a3,
 };
 use crate::src::logging::code_events::Logger;
+use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::objects::casting::{
-    Cast_AbstractCode_Code_DirectHandle, Cast_ConsString_String__Tagged, Cast_FixedUInt16Array_Object_Tagged,
-    Cast_SlicedString_String__Tagged, Cast_String__Object_Tagged, Cast_ThinString_String__Tagged,
-    SbxCast_IrRegExpData_RegExpData_Tagged,
+    SbxCast, internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
-use crate::src::objects::fixed_primitive_array::FixedUInt16Array;
+use crate::src::objects::fixed_primitive_array::{ByteArray, FixedIntegerArrayBase};
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::js_regexp::{IrRegExpData, JSRegExp, RegExpData};
 use crate::src::objects::oddball_predicates::IsExceptionHole;
-use crate::src::objects::string::{ConsString, SlicedString, StringShape, String_, ThinString};
-use crate::src::objects::tagged::{
-    Tagged_InstructionStream, Tagged_IrRegExpData, Tagged_JSRegExp, Tagged_Object, Tagged_String_,
-};
+use crate::src::objects::string::{ConsString, InternalizedString, SlicedString, StringShape, String_, ThinString};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::regexp::regexp::{RegExp, RegExp_CallOrigin};
 use crate::src::regexp::regexp_ast::{CharacterRange, StandardCharacterSet, standard_character_set};
 use crate::src::regexp::regexp_macro_assembler_arch::kUnalignedReadSupported;
@@ -55,7 +54,7 @@ use crate::src::regexp::x64::regexp_macro_assembler_x64::RegExpMacroAssemblerX64
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneUnorderedMap_u32_Handle_FixedUInt16Array;
-use crate::src::zone::zone_list::ZoneList_CharacterRange;
+use crate::src::zone::zone_list::ZoneList;
 
 impl RegExpMacroAssembler {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, mode: RegExpMacroAssembler_Mode) {
@@ -73,14 +72,17 @@ impl RegExpMacroAssembler {
     pub unsafe fn LogCode(
         this: *mut Self,
         isolate: *mut Isolate,
-        code: DirectHandle_Code,
-        re_data: DirectHandle_RegExpData,
-        flags: Flags,
+        code: DirectHandle<Code>,
+        re_data: DirectHandle<RegExpData>,
+        flags: Flags<i32, i32>,
     ) {
         Logger::RegExpCodeCreateEvent(
             Isolate::logger(isolate),
-            Cast_AbstractCode_Code_DirectHandle(code, SourceLocation::CurrentIfDebug()),
-            direct_handle_String_(RegExpData::escaped_source(re_data.op_arrow().op_arrow().op_arrow()), isolate),
+            internal_Cast_T_SourceLocation_520_cef79::<Code, AbstractCode>(code, SourceLocation::CurrentIfDebug()),
+            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<String_>(
+                RegExpData::escaped_source(re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                isolate,
+            ),
             flags,
         );
     }
@@ -105,7 +107,7 @@ impl RegExpMacroAssembler {
         // This function is not allowed to cause a garbage collection.
         // A GC might move the calling generated code and invalidate the
         // return address on the stack.
-        let length: usize = byte_length / 2;
+        let length = byte_length / 2;
         let substring1 = byte_offset1 as *mut u16;
         let substring2 = byte_offset2 as *mut u16;
         for i in 0..length {
@@ -141,9 +143,9 @@ impl RegExpMacroAssembler {
         let mut i1: i32 = 0;
         let mut i2: i32 = 0;
         while i1 < length {
-            let mut c1: i32 = *str1.offset(i1 as isize) as i32;
+            let mut c1 = *str1.offset(i1 as isize) as i32;
             i1 = i1.wrapping_add(1);
-            if (c1 as u32 & 0xfffffc00) == 0xd800 {
+            if (c1 & -1024) == 0xd800 {
                 let mut c2_2: u16 = 0;
                 if i1 != length
                     && ({
@@ -157,9 +159,9 @@ impl RegExpMacroAssembler {
                     c1 = (c1 << 10).wrapping_add(c2_2 as i32).wrapping_sub((0xd800 << 10) + 0xdc00 - 0x10000);
                 }
             }
-            let mut c2: i32 = *str2.offset(i2 as isize) as i32;
+            let mut c2 = *str2.offset(i2 as isize) as i32;
             i2 = i2.wrapping_add(1);
-            if (c2 as u32 & 0xfffffc00) == 0xd800 {
+            if (c2 & -1024) == 0xd800 {
                 let mut c2_3: u16 = 0;
                 if i2 != length
                     && ({
@@ -189,11 +191,11 @@ impl RegExpMacroAssembler {
     }
 }
 
-pub unsafe fn Hash(ranges: *const ZoneList_CharacterRange) -> u32 {
+pub unsafe fn Hash(ranges: *const ZoneList<CharacterRange>) -> u32 {
     let mut seed: usize = 0;
     let mut i: i32 = 0;
-    while i < ZoneList_CharacterRange::length(ranges) {
-        let r: *const CharacterRange = ZoneList_CharacterRange::at(ranges, i);
+    while i < ZoneList::<CharacterRange>::length(ranges) {
+        let r = ZoneList::<CharacterRange>::at(ranges, i) as *const CharacterRange;
         seed = hash_combine_usize_u32_u32(seed, &(*r).from(), &(*r).to());
         i = i.wrapping_add(1);
     }
@@ -203,10 +205,10 @@ pub unsafe fn Hash(ranges: *const ZoneList_CharacterRange) -> u32 {
 #[inline]
 pub unsafe fn MaskEndOfRangeMarker(c: u32) -> u32 { c & 0xffff }
 
-pub unsafe fn RangeArrayLengthFor(ranges: *const ZoneList_CharacterRange) -> u32 {
-    let int_ranges_length = ZoneList_CharacterRange::length(ranges);
+pub unsafe fn RangeArrayLengthFor(ranges: *const ZoneList<CharacterRange>) -> u32 {
+    let int_ranges_length = ZoneList::<CharacterRange>::length(ranges);
     let ranges_length = int_ranges_length as u32;
-    if MaskEndOfRangeMarker((*ZoneList_CharacterRange::at(ranges, ranges_length.wrapping_sub(1) as i32)).to())
+    if MaskEndOfRangeMarker((*ZoneList::<CharacterRange>::at(ranges, ranges_length.wrapping_sub(1) as i32)).to())
         == kMaxUInt16 as u32
     {
         ranges_length.wrapping_mul(2).wrapping_sub(1)
@@ -215,22 +217,34 @@ pub unsafe fn RangeArrayLengthFor(ranges: *const ZoneList_CharacterRange) -> u32
     }
 }
 
-pub unsafe fn Equals(lhs: *const ZoneList_CharacterRange, rhs: DirectHandle_FixedUInt16Array) -> bool {
-    let rhs_length =
-        *SafeHeapObjectSize::base_value_a903e(&mut FixedUInt16Array::length(rhs.op_arrow().op_arrow().op_arrow()));
+pub unsafe fn Equals(lhs: *const ZoneList<CharacterRange>, rhs: DirectHandle_FixedUInt16Array) -> bool {
+    let rhs_length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedIntegerArrayBase::<
+        u16,
+        ByteArray,
+    >::internal_length_const_2ac3f(
+        rhs.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+    ));
     if rhs_length != RangeArrayLengthFor(lhs) {
         return false;
     }
-    let lhs_length = ZoneList_CharacterRange::length(lhs);
+    let lhs_length = ZoneList::<CharacterRange>::length(lhs);
     for i in 0..lhs_length as u32 {
-        let r: *const CharacterRange = ZoneList_CharacterRange::at(lhs, i as i32);
-        if FixedUInt16Array::get(rhs.op_arrow().op_arrow().op_arrow(), i.wrapping_mul(2)) as u32 != (*r).from() {
+        let r = ZoneList::<CharacterRange>::at(lhs, i as i32) as *const CharacterRange;
+        if FixedIntegerArrayBase::<u16, ByteArray>::internal_get_u32_const_3915d(
+            rhs.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            i.wrapping_mul(2),
+        ) as u32
+            != (*r).from()
+        {
             return false;
         }
         if i.wrapping_mul(2).wrapping_add(1) == rhs_length {
             break;
         }
-        if FixedUInt16Array::get(rhs.op_arrow().op_arrow().op_arrow(), i.wrapping_mul(2).wrapping_add(1)) as u32
+        if FixedIntegerArrayBase::<u16, ByteArray>::internal_get_u32_const_3915d(
+            rhs.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            i.wrapping_mul(2).wrapping_add(1),
+        ) as u32
             != (*r).to().wrapping_add(1)
         {
             return false;
@@ -239,19 +253,29 @@ pub unsafe fn Equals(lhs: *const ZoneList_CharacterRange, rhs: DirectHandle_Fixe
     true
 }
 
-pub unsafe fn MakeRangeArray(isolate: *mut Isolate, ranges: *const ZoneList_CharacterRange) -> Handle_FixedUInt16Array {
-    let ranges_length = ZoneList_CharacterRange::length(ranges) as u32;
+pub unsafe fn MakeRangeArray(
+    isolate: *mut Isolate,
+    ranges: *const ZoneList<CharacterRange>,
+) -> Handle_FixedUInt16Array {
+    let ranges_length = ZoneList::<CharacterRange>::length(ranges) as u32;
     let range_array_length = RangeArrayLengthFor(ranges);
-    let range_array = FixedUInt16Array::New_Isolate(isolate, range_array_length);
+    let range_array = FixedIntegerArrayBase::<u16, ByteArray>::internal_New_Isolate_Isolate_ptr_u32_330_ea940(
+        isolate,
+        range_array_length,
+    );
     for i in 0..ranges_length {
-        let r: *const CharacterRange = ZoneList_CharacterRange::at(ranges, i as i32);
-        FixedUInt16Array::set(range_array.op_arrow().op_arrow(), i.wrapping_mul(2), (*r).from() as u16);
+        let r = ZoneList::<CharacterRange>::at(ranges, i as i32) as *const CharacterRange;
+        FixedIntegerArrayBase::<u16, ByteArray>::set(
+            range_array.internal_op_arrow_const_e867b().op_arrow(),
+            i.wrapping_mul(2),
+            (*r).from() as u16,
+        );
         let to = MaskEndOfRangeMarker((*r).to());
         if i == ranges_length.wrapping_sub(1) && to == kMaxUInt16 as u32 {
             break;
         }
-        FixedUInt16Array::set(
-            range_array.op_arrow().op_arrow(),
+        FixedIntegerArrayBase::<u16, ByteArray>::set(
+            range_array.internal_op_arrow_const_e867b().op_arrow(),
             i.wrapping_mul(2).wrapping_add(1),
             to.wrapping_add(1) as u16,
         );
@@ -260,16 +284,17 @@ pub unsafe fn MakeRangeArray(isolate: *mut Isolate, ranges: *const ZoneList_Char
 }
 
 impl NativeRegExpMacroAssembler {
-    pub unsafe fn GetOrAddRangeArray(this: *mut Self, ranges: *const ZoneList_CharacterRange) -> Handle_ByteArray {
+    pub unsafe fn GetOrAddRangeArray(this: *mut Self, ranges: *const ZoneList<CharacterRange>) -> Handle<ByteArray> {
         let hash = Hash(ranges);
-        let it = unordered_map_u32_cdc7::find(&raw mut (*this).range_array_cache_.base, &raw const hash);
-        if !op_eq___hash_map_iterator_02f6_ref(
+        let it =
+            unordered_map_u32_cdc7::__Cr_find_u32_ref_ded03(&raw mut (*this).range_array_cache_.base, &raw const hash);
+        if !__Cr_op_eq_T_T_95895::<u32, Handle_FixedUInt16Array>(
             it,
             unordered_map_u32_cdc7::end(&raw mut (*this).range_array_cache_.base),
         ) {
             let mut range_array = (*it.op_arrow()).second;
-            if Equals(ranges, DirectHandle_FixedUInt16Array::new_FixedUInt16Array(range_array)) {
-                return Handle_ByteArray::new_FixedUInt16Array(range_array);
+            if Equals(ranges, DirectHandle_FixedUInt16Array::internal_new_T_674_f08ef(range_array)) {
+                return Handle::<ByteArray>::new_T_172::<FixedIntegerArrayBase<u16, ByteArray>>(range_array);
             }
         }
         let mut range_array =
@@ -279,7 +304,7 @@ impl NativeRegExpMacroAssembler {
             &raw const hash,
             &raw mut range_array,
         );
-        Handle_ByteArray::new_FixedUInt16Array(range_array)
+        Handle::<ByteArray>::new_T_172::<FixedIntegerArrayBase<u16, ByteArray>>(range_array)
     }
 }
 
@@ -288,16 +313,26 @@ impl RegExpMacroAssembler {
     pub unsafe fn IsCharacterInRangeArray(current_char: u32, raw_byte_array: usize) -> u32 {
         // Use uint32_t to avoid complexity around bool return types (which may be
         // optimized to use only the least significant byte).
-        let ranges = Cast_FixedUInt16Array_Object_Tagged(
+        let ranges = internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedIntegerArrayBase<u16, ByteArray>>(
             Tagged_Object::new_usize(raw_byte_array),
             SourceLocation::CurrentIfDebug(),
         );
-        let ranges_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedUInt16Array::length(ranges.op_arrow()));
+        let ranges_len =
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
+                &mut FixedIntegerArrayBase::<u16, ByteArray>::internal_length_const_2ac3f(ranges.op_arrow()),
+            );
         // Shortcut for fully out of range chars.
-        if current_char < FixedUInt16Array::get(ranges.op_arrow(), 0) as u32 {
+        if current_char
+            < FixedIntegerArrayBase::<u16, ByteArray>::internal_get_u32_const_3915d(ranges.op_arrow(), 0) as u32
+        {
             return RegExpMacroAssembler_IsCharacterInRangeArray_kFalse;
         }
-        if current_char >= FixedUInt16Array::get(ranges.op_arrow(), ranges_len.wrapping_sub(1)) as u32 {
+        if current_char
+            >= FixedIntegerArrayBase::<u16, ByteArray>::internal_get_u32_const_3915d(
+                ranges.op_arrow(),
+                ranges_len.wrapping_sub(1),
+            ) as u32
+        {
             // The last range may be open-ended.
             return if ranges_len % 2 == 0 {
                 RegExpMacroAssembler_IsCharacterInRangeArray_kFalse
@@ -310,7 +345,8 @@ impl RegExpMacroAssembler {
         let mut upper = ranges_len as i32;
         loop {
             mid = lower.wrapping_add(upper.wrapping_sub(lower) / 2);
-            let elem = FixedUInt16Array::get(ranges.op_arrow(), mid as u32);
+            let elem =
+                FixedIntegerArrayBase::<u16, ByteArray>::internal_get_u32_const_3915d(ranges.op_arrow(), mid as u32);
             if current_char < elem as u32 {
                 upper = mid;
             } else if current_char > elem as u32 {
@@ -322,8 +358,9 @@ impl RegExpMacroAssembler {
                 break;
             }
         }
-        let current_char_ge_last_elem: bool =
-            current_char >= FixedUInt16Array::get(ranges.op_arrow(), mid as u32) as u32;
+        let current_char_ge_last_elem = current_char
+            >= FixedIntegerArrayBase::<u16, ByteArray>::internal_get_u32_const_3915d(ranges.op_arrow(), mid as u32)
+                as u32;
         let current_range_start_index: i32 = if current_char_ge_last_elem { mid } else { mid.wrapping_sub(1) };
         // Ranges start at even indices and end at odd indices.
         if current_range_start_index % 2 == 0 {
@@ -446,7 +483,11 @@ impl NativeRegExpMacroAssembler {
         bounds_check_offset: i32,
     ) {
         rt::check!(
-            IsInRange_i32_i32(cp_offset, RegExpMacroAssembler::kMinCPOffset, RegExpMacroAssembler::kMaxCPOffset),
+            base_IsInRange_T_T_T_20_45e13(
+                cp_offset,
+                RegExpMacroAssembler::kMinCPOffset,
+                RegExpMacroAssembler::kMaxCPOffset
+            ),
             V8_Fatal,
             c"base::IsInRange(cp_offset, kMinCPOffset, kMaxCPOffset)"
         );
@@ -711,7 +752,7 @@ impl RegExpMacroAssembler {
         cp_offset: i32,
         advance_by: i32,
         character: u32,
-        table: Handle_ByteArray,
+        table: Handle<ByteArray>,
         bounds_check_offset: i32,
         on_match: *mut Label,
         on_no_match: *mut Label,
@@ -856,13 +897,13 @@ impl NativeRegExpMacroAssembler {
         start_index: i32,
         call_origin: RegExp_CallOrigin,
         return_address: *mut usize,
-        re_code: Tagged_InstructionStream,
+        re_code: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
         subject: *mut usize,
         input_start: *mut *const u8,
         input_end: *mut *const u8,
         gap: usize,
     ) -> i32 {
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let old_pc = PointerAuthentication::AuthenticatePC(return_address, 0);
         let mut check = StackLimitCheck::new(isolate);
         let js_has_overflowed = StackLimitCheck::JsHasOverflowed(&raw const check, gap);
@@ -880,12 +921,15 @@ impl NativeRegExpMacroAssembler {
         }
         // Prepare for possible GC.
         let _handles = rt::scoped(HandleScope::new(isolate));
-        let code_handle = DirectHandle_InstructionStream::new(re_code, isolate);
-        let subject_handle = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
-            Cast_String__Object_Tagged(Tagged_Object::new_usize(*subject), SourceLocation::CurrentIfDebug()),
+        let code_handle = DirectHandle::<InstructionStream>::internal_new_T_Isolate_ptr_439a9(re_code, isolate);
+        let subject_handle = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                Tagged_Object::new_usize(*subject),
+                SourceLocation::CurrentIfDebug(),
+            ),
             isolate,
         );
-        let is_one_byte = String_::IsOneByteRepresentationUnderneath(subject_handle.op_deref());
+        let is_one_byte = String_::IsOneByteRepresentationUnderneath(subject_handle.internal_op_deref_const_6bcd5());
         let mut return_value: i32 = 0;
         if js_has_overflowed {
             Isolate::StackOverflow(isolate);
@@ -900,29 +944,33 @@ impl NativeRegExpMacroAssembler {
         // We are not using operator == here because it does a slow DCHECK
         // CheckObjectComparisonAllowed() which might crash when trying to access
         // the page header of the stale pointer.
-        if !code_handle.op_deref().base.base.SafeEquals_1(re_code.base.base) {
+        if !code_handle.internal_op_deref_const_6bcd5().base.base.SafeEquals_1(re_code.base.base) {
             // Return address no longer valid
             // Overwrite the return address on the stack.
-            let delta = HeapObject::address(&raw const (*code_handle.op_arrow().op_arrow().op_arrow()).base.base)
-                .wrapping_sub(re_code.base.address()) as isize;
-            let new_pc: usize = old_pc.wrapping_add(delta as usize);
+            let delta = HeapObject::address(
+                code_handle.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
+            )
+            .wrapping_sub(re_code.base.address()) as isize;
+            let new_pc = old_pc.wrapping_add(delta as usize);
             // TODO(v8:10026): avoid replacing a signed pointer.
             PointerAuthentication::ReplacePC(return_address, new_pc, 0, -1);
         }
         // If we continue, we need to update the subject string addresses.
         if return_value == 0 {
             // String encoding might have changed.
-            if String_::IsOneByteRepresentationUnderneath(subject_handle.op_deref()) != is_one_byte {
+            if String_::IsOneByteRepresentationUnderneath(subject_handle.internal_op_deref_const_6bcd5()) != is_one_byte
+            {
                 // If we changed between an LATIN1 and an UC16 string, the specialized
                 // code cannot be used, and we need to restart regexp matching from
                 // scratch (including, potentially, compiling a new version of the code).
                 return_value = Self::RETRY;
             } else {
-                *subject =
-                    HeapObject::ptr(&raw const (*subject_handle.op_arrow().op_arrow().op_arrow()).base.base.base);
+                *subject = HeapObject::ptr(
+                    subject_handle.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
+                );
                 let byte_length: isize = rt::ptr_diff(*input_end, *input_start);
                 *input_start = String_::AddressOfCharacterAt(
-                    subject_handle.op_arrow().op_arrow().op_arrow(),
+                    subject_handle.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     start_index as u32,
                     &raw const no_gc,
                 );
@@ -934,50 +982,61 @@ impl NativeRegExpMacroAssembler {
 
     // Returns a {Result} sentinel, or the number of successful matches.
     pub unsafe fn Match(
-        regexp_data: DirectHandle_IrRegExpData,
-        subject: DirectHandle_String_,
+        regexp_data: DirectHandle<IrRegExpData>,
+        subject: DirectHandle<String_>,
         is_one_byte: bool,
         offsets_vector: *mut i32,
         offsets_vector_length: i32,
         previous_index: i32,
         isolate: *mut Isolate,
     ) -> i32 {
-        let mut subject_ptr: Tagged_String_ = subject.op_deref();
+        let mut subject_ptr = subject.internal_op_deref_const_6bcd5();
         // Character offsets into string.
         let start_offset = previous_index;
-        let char_length = String_::length(subject_ptr.op_arrow()).wrapping_sub(start_offset as u32) as i32;
+        let char_length = (String_::length(subject_ptr.op_arrow()) as i32).wrapping_sub(start_offset);
         let mut slice_offset: i32 = 0;
         // The string has been flattened, so if it is a cons string it contains the
         // full string in the first part.
         if StringShape::new_Tagged_String_(subject_ptr).IsCons() {
             subject_ptr = ConsString::first(
-                Cast_ConsString_String__Tagged(subject_ptr, SourceLocation::CurrentIfDebug()).op_arrow(),
+                internal_Cast_T_SourceLocation_520_d1ea1::<String_, ConsString>(
+                    subject_ptr,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
             );
         } else if StringShape::new_Tagged_String_(subject_ptr).IsSliced() {
-            let slice = Cast_SlicedString_String__Tagged(subject_ptr, SourceLocation::CurrentIfDebug());
+            let slice = internal_Cast_T_SourceLocation_520_d1ea1::<String_, SlicedString>(
+                subject_ptr,
+                SourceLocation::CurrentIfDebug(),
+            );
             subject_ptr = SlicedString::parent(slice.op_arrow());
             slice_offset = SlicedString::offset(slice.op_arrow());
         }
         if StringShape::new_Tagged_String_(subject_ptr).IsThin() {
-            Tagged_String_::op_assign_InternalizedString(
+            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
                 &raw mut subject_ptr,
                 ThinString::actual(
-                    Cast_ThinString_String__Tagged(subject_ptr, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
+                        subject_ptr,
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
                 ),
             );
         }
         // String is now either Sequential or External
         let char_size_shift: i32 = if is_one_byte { 0 } else { 1 };
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let input_start = String_::AddressOfCharacterAt(
             subject_ptr.op_arrow(),
             start_offset.wrapping_add(slice_offset) as u32,
             &raw const no_gc,
         );
-        let byte_length: i32 = char_length.wrapping_shl(char_size_shift as u32);
-        let input_end: *const u8 = input_start.offset(byte_length as isize);
+        let byte_length = char_length.wrapping_shl(char_size_shift as u32);
+        let input_end = input_start.offset(byte_length as isize);
         let res = Self::Execute(
-            subject.op_deref(),
+            subject.internal_op_deref_const_6bcd5(),
             start_offset,
             input_start,
             input_end,
@@ -985,21 +1044,21 @@ impl NativeRegExpMacroAssembler {
             offsets_vector,
             offsets_vector_length,
             isolate,
-            regexp_data.op_deref(),
+            regexp_data.internal_op_deref_const_6bcd5(),
         );
         res
     }
 
     // static
     pub unsafe fn ExecuteForTesting(
-        input: Tagged_String_,
+        input: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         start_offset: i32,
         input_start: *const u8,
         input_end: *const u8,
         output: *mut i32,
         output_size: i32,
         isolate: *mut Isolate,
-        regexp: Tagged_JSRegExp,
+        regexp: internal_Tagged_c3d49<JSRegExp, Tagged_HeapObject>,
     ) -> i32 {
         let data = JSRegExp::data(regexp.op_arrow(), IsolateForSandbox::new_Isolate(isolate));
         let is_one_byte = String_::IsOneByteRepresentationUnderneath(input);
@@ -1012,13 +1071,13 @@ impl NativeRegExpMacroAssembler {
             output,
             output_size,
             isolate,
-            SbxCast_IrRegExpData_RegExpData_Tagged(data, SourceLocation::CurrentIfDebug()),
+            SbxCast::<RegExpData>(data, SourceLocation::CurrentIfDebug()),
         )
     }
 
     // Returns a {Result} sentinel, or the number of successful matches.
     pub unsafe fn Execute(
-        input: Tagged_String_,
+        input: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         start_offset: i32,
         input_start: *const u8,
         input_end: *const u8,
@@ -1026,17 +1085,12 @@ impl NativeRegExpMacroAssembler {
         output: *mut i32,
         output_size: i32,
         isolate: *mut Isolate,
-        regexp_data: Tagged_IrRegExpData,
+        regexp_data: internal_Tagged_c3d49<IrRegExpData, Tagged_HeapObject>,
     ) -> i32 {
         let code = IrRegExpData::code(regexp_data.op_arrow(), IsolateForSandbox::new_Isolate(isolate), is_one_byte);
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         let _cmp = CmpEQImpl_CodeKind_CodeKind(Code::kind(code.op_arrow()), code_kind::REGEXP);
         rt::check!(_cmp, V8_Fatal, c"code->kind() == CodeKind::REGEXP");
-        let call_origin: RegExp_CallOrigin = RegExp::kFromRuntime;
+        let call_origin = RegExp::kFromRuntime;
         let mut fn_ = GeneratedCode_i32_usize_i32_e601::FromCode(isolate, code);
         let result = GeneratedCode_i32_usize_i32_e601::CallSandboxed(
             &raw mut fn_,
@@ -1104,7 +1158,7 @@ pub const kNonBmpEnd: u32 = 0x10ffff;
 pub struct RegExpMacroAssembler_vtable {
     pub destroy: unsafe fn(*mut RegExpMacroAssembler),
     pub delete: unsafe fn(*mut RegExpMacroAssembler),
-    pub GetCode: unsafe fn(*mut RegExpMacroAssembler, usize, u32) -> DirectHandle_HeapObject,
+    pub GetCode: unsafe fn(*mut RegExpMacroAssembler, usize, u32) -> DirectHandle<HeapObject>,
     pub AbortedCodeGeneration: unsafe fn(*mut RegExpMacroAssembler),
     pub AdvanceCurrentPosition: unsafe fn(*mut RegExpMacroAssembler, i32),
     pub AdvanceRegister: unsafe fn(*mut RegExpMacroAssembler, i32, i32),
@@ -1125,9 +1179,9 @@ pub struct RegExpMacroAssembler_vtable {
     pub CheckCharacterInRange: unsafe fn(*mut RegExpMacroAssembler, u16, u16, *mut Label),
     pub CheckCharacterNotInRange: unsafe fn(*mut RegExpMacroAssembler, u16, u16, *mut Label),
     pub CheckCharacterInRangeArray:
-        unsafe fn(*mut RegExpMacroAssembler, *const ZoneList_CharacterRange, *mut Label) -> bool,
+        unsafe fn(*mut RegExpMacroAssembler, *const ZoneList<CharacterRange>, *mut Label) -> bool,
     pub CheckCharacterNotInRangeArray:
-        unsafe fn(*mut RegExpMacroAssembler, *const ZoneList_CharacterRange, *mut Label) -> bool,
+        unsafe fn(*mut RegExpMacroAssembler, *const ZoneList<CharacterRange>, *mut Label) -> bool,
     pub CheckBitInTable: unsafe fn(*mut RegExpMacroAssembler, usize, *mut Label),
     pub SkipUntilBitInTable: unsafe fn(*mut RegExpMacroAssembler, i32, usize, usize, i32, i32, *mut Label, *mut Label),
     pub SkipUntilBitInTableUseSimd: unsafe fn(*mut RegExpMacroAssembler, i32) -> bool,
@@ -1163,7 +1217,7 @@ pub struct RegExpMacroAssembler_vtable {
         unsafe fn(*mut RegExpMacroAssembler, *const RegExpMacroAssembler_SkipUntilOneOfMasked3Args),
     pub CanTableSwitchOnBits: unsafe fn(*mut RegExpMacroAssembler) -> bool,
     pub TableSwitchOnBits: unsafe fn(*mut RegExpMacroAssembler, i32, i32, *mut Label),
-    pub EmitTableSwitchTable: unsafe fn(*mut RegExpMacroAssembler, *mut Label, Vector_const_Label_ptr),
+    pub EmitTableSwitchTable: unsafe fn(*mut RegExpMacroAssembler, *mut Label, base_Vector_d161b<*mut Label>),
     pub CheckPosition: unsafe fn(*mut RegExpMacroAssembler, i32, *mut Label),
     pub CheckSpecialClassRanges: unsafe fn(*mut RegExpMacroAssembler, StandardCharacterSet, *mut Label),
     pub BindJumpTarget: unsafe fn(*mut RegExpMacroAssembler, *mut Label),
@@ -1186,7 +1240,7 @@ pub struct RegExpMacroAssembler_vtable {
     pub WriteCurrentPositionToRegister: unsafe fn(*mut RegExpMacroAssembler, i32, i32),
     pub ClearRegisters: unsafe fn(*mut RegExpMacroAssembler, i32, i32),
     pub WriteStackPointerToRegister: unsafe fn(*mut RegExpMacroAssembler, i32),
-    pub RecordComment: unsafe fn(*mut RegExpMacroAssembler, string_view),
+    pub RecordComment: unsafe fn(*mut RegExpMacroAssembler, basic_string_view<i8, char_traits_i8>),
     pub masm: unsafe fn(*mut RegExpMacroAssembler) -> *mut MacroAssembler,
     pub Implementation: unsafe fn(*mut RegExpMacroAssembler) -> RegExpMacroAssembler_IrregexpImplementation,
     pub set_backtrack_limit: unsafe fn(*mut RegExpMacroAssembler, u32),
@@ -1390,8 +1444,8 @@ impl RegExpMacroAssembler {
 pub struct RegExpMacroAssembler_SkipUntilOneOfMasked3Args {
     pub bc0_cp_offset: i32,
     pub bc0_advance_by: i32,
-    pub bc0_table: Handle_ByteArray,
-    pub bc0_nibble_table: Handle_ByteArray,
+    pub bc0_table: Handle<ByteArray>,
+    pub bc0_nibble_table: Handle<ByteArray>,
     pub bc1_bounds_check_offset: i32,
     pub bc1_on_failure: *mut Label,
     pub bc1_cp_offset: i32,
@@ -1417,8 +1471,8 @@ impl RegExpMacroAssembler_SkipUntilOneOfMasked3Args {
         Self {
             bc0_cp_offset: 0,
             bc0_advance_by: 0,
-            bc0_table: Handle_ByteArray::new(),
-            bc0_nibble_table: Handle_ByteArray::new(),
+            bc0_table: Handle::<ByteArray>::new(),
+            bc0_nibble_table: Handle::<ByteArray>::new(),
             bc1_bounds_check_offset: 0,
             bc1_on_failure: std::ptr::null_mut::<Label>(),
             bc1_cp_offset: 0,
@@ -1464,7 +1518,7 @@ impl RegExpMacroAssembler {
     }
 
     #[inline]
-    pub unsafe fn EmitTableSwitchTable(this: *mut Self, table: *mut Label, targets: Vector_const_Label_ptr) {
+    pub unsafe fn EmitTableSwitchTable(this: *mut Self, table: *mut Label, targets: base_Vector_d161b<*mut Label>) {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -1570,8 +1624,8 @@ impl RegExpMacroAssembler {
     }
 
     #[inline]
-    pub unsafe fn word_character_map() -> Vector_const_u8 {
-        ArrayVector_const_u8_256(RegExpMacroAssembler_word_character_map_.p())
+    pub unsafe fn word_character_map() -> base_Vector_d161b<u8> {
+        base_ArrayVector_T_243_66e3b::<u8, 256>(RegExpMacroAssembler_word_character_map_.p())
     }
 
     #[inline]
@@ -1616,7 +1670,7 @@ pub struct NativeRegExpMacroAssembler {
 pub struct NativeRegExpMacroAssembler_vtable {
     pub destroy: unsafe fn(*mut NativeRegExpMacroAssembler),
     pub delete: unsafe fn(*mut NativeRegExpMacroAssembler),
-    pub GetCode: unsafe fn(*mut NativeRegExpMacroAssembler, usize, u32) -> DirectHandle_HeapObject,
+    pub GetCode: unsafe fn(*mut NativeRegExpMacroAssembler, usize, u32) -> DirectHandle<HeapObject>,
     pub AbortedCodeGeneration: unsafe fn(*mut NativeRegExpMacroAssembler),
     pub AdvanceCurrentPosition: unsafe fn(*mut NativeRegExpMacroAssembler, i32),
     pub AdvanceRegister: unsafe fn(*mut NativeRegExpMacroAssembler, i32, i32),
@@ -1637,9 +1691,9 @@ pub struct NativeRegExpMacroAssembler_vtable {
     pub CheckCharacterInRange: unsafe fn(*mut NativeRegExpMacroAssembler, u16, u16, *mut Label),
     pub CheckCharacterNotInRange: unsafe fn(*mut NativeRegExpMacroAssembler, u16, u16, *mut Label),
     pub CheckCharacterInRangeArray:
-        unsafe fn(*mut NativeRegExpMacroAssembler, *const ZoneList_CharacterRange, *mut Label) -> bool,
+        unsafe fn(*mut NativeRegExpMacroAssembler, *const ZoneList<CharacterRange>, *mut Label) -> bool,
     pub CheckCharacterNotInRangeArray:
-        unsafe fn(*mut NativeRegExpMacroAssembler, *const ZoneList_CharacterRange, *mut Label) -> bool,
+        unsafe fn(*mut NativeRegExpMacroAssembler, *const ZoneList<CharacterRange>, *mut Label) -> bool,
     pub CheckBitInTable: unsafe fn(*mut NativeRegExpMacroAssembler, usize, *mut Label),
     pub SkipUntilBitInTable:
         unsafe fn(*mut NativeRegExpMacroAssembler, i32, usize, usize, i32, i32, *mut Label, *mut Label),
@@ -1679,7 +1733,7 @@ pub struct NativeRegExpMacroAssembler_vtable {
         unsafe fn(*mut NativeRegExpMacroAssembler, *const RegExpMacroAssembler_SkipUntilOneOfMasked3Args),
     pub CanTableSwitchOnBits: unsafe fn(*mut NativeRegExpMacroAssembler) -> bool,
     pub TableSwitchOnBits: unsafe fn(*mut NativeRegExpMacroAssembler, i32, i32, *mut Label),
-    pub EmitTableSwitchTable: unsafe fn(*mut NativeRegExpMacroAssembler, *mut Label, Vector_const_Label_ptr),
+    pub EmitTableSwitchTable: unsafe fn(*mut NativeRegExpMacroAssembler, *mut Label, base_Vector_d161b<*mut Label>),
     pub CheckPosition: unsafe fn(*mut NativeRegExpMacroAssembler, i32, *mut Label),
     pub CheckSpecialClassRanges: unsafe fn(*mut NativeRegExpMacroAssembler, StandardCharacterSet, *mut Label),
     pub BindJumpTarget: unsafe fn(*mut NativeRegExpMacroAssembler, *mut Label),
@@ -1702,7 +1756,7 @@ pub struct NativeRegExpMacroAssembler_vtable {
     pub WriteCurrentPositionToRegister: unsafe fn(*mut NativeRegExpMacroAssembler, i32, i32),
     pub ClearRegisters: unsafe fn(*mut NativeRegExpMacroAssembler, i32, i32),
     pub WriteStackPointerToRegister: unsafe fn(*mut NativeRegExpMacroAssembler, i32),
-    pub RecordComment: unsafe fn(*mut NativeRegExpMacroAssembler, string_view),
+    pub RecordComment: unsafe fn(*mut NativeRegExpMacroAssembler, basic_string_view<i8, char_traits_i8>),
     pub masm: unsafe fn(*mut NativeRegExpMacroAssembler) -> *mut MacroAssembler,
     pub Implementation: unsafe fn(*mut NativeRegExpMacroAssembler) -> RegExpMacroAssembler_IrregexpImplementation,
     pub set_backtrack_limit: unsafe fn(*mut NativeRegExpMacroAssembler, u32),
@@ -1903,13 +1957,13 @@ impl NativeRegExpMacroAssembler {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, mode: RegExpMacroAssembler_Mode) {
         RegExpMacroAssembler::ctor(this as *mut RegExpMacroAssembler, isolate, zone, mode);
         (*this).base.vptr = &raw const NativeRegExpMacroAssembler_VTABLE.0.0.slots as *const rt::Table;
-        ZoneUnorderedMap_u32_Handle_FixedUInt16Array::ctor(&raw mut (*this).range_array_cache_, zone, 0);
+        ZoneUnorderedMap_u32_Handle_FixedUInt16Array::ctor_Zone_ptr(&raw mut (*this).range_array_cache_, zone, 0);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const NativeRegExpMacroAssembler_VTABLE.0.0.slots as *const rt::Table;
-        ZoneUnorderedMap_u32_Handle_FixedUInt16Array::dtor(&raw mut (*this).range_array_cache_);
+        ZoneUnorderedMap_u32_Handle_FixedUInt16Array::internal_dtor_01029(&raw mut (*this).range_array_cache_);
         RegExpMacroAssembler::dtor(this as *mut RegExpMacroAssembler);
     }
 }

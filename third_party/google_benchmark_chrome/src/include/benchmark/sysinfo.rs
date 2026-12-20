@@ -14,9 +14,8 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/sysinfo.h
 
+use crate::lib::__vector::vector::{vector_CacheInfo, vector_f64};
 use crate::lib::string::string;
-use crate::src::copies::lib::__vector::vector::vector_f64;
-use crate::test_::benchmarks::cpp::copies::lib::__vector::vector::vector_CacheInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -63,7 +62,7 @@ impl CPUInfo_CacheInfo {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).type_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).type_); }
 }
 
 pub type CPUInfo_Scaling = u32;

@@ -15,59 +15,49 @@
 // From third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc, third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.h
 
 use crate::imports::ctor_i8_ptr_i32_i8_ptr;
-use crate::lib::__bit_reference::__bit_reference_vector_bool_1;
-use crate::lib::__iterator::wrap_iter::__wrap_iter_const_i8_ptr;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__algorithm::reverse::__Cr_reverse_T_T_54_97efd;
+use crate::lib::__bit_reference::__bit_reference;
+use crate::lib::__functional::function::__Cr_function_fn_6c94f;
+use crate::lib::__iterator::distance::__Cr_distance_T_T_73_c1179;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::unique_ptr_Prog;
+use crate::lib::__optional::comparison::{__Cr_op_eq_T_T_206_3472d, op_ne};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_i32;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{
+    __Cr_vector_Edge_d92ad, vector_LastEdgeAndCounter, vector_State, vector_StateTransition, vector_f64, vector_i16,
+    vector_i32, vector_optional_i32, vector_vector_LastEdgeAndCounter, vector_vector_bool, vector_vector_i32,
+};
 use crate::lib::__vector::vector_bool::vector_bool;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::queue::queue_i32;
 use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::third_party::abseil_cpp::absl::random::discrete_distribution::discrete_distribution;
 use crate::lib::third_party::abseil_cpp::absl::random::distributions::{Bernoulli_BitGenRef_ref, Uniform_i32_BitGenRef_ref};
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
-use crate::src::copies::lib::__optional::comparison::op_eq_i32_i32_0_optional_i32_ref;
-use crate::src::copies::lib::__vector::vector::{vector_f64, vector_i16, vector_i32};
-use crate::test_::shared::copies::lib::__vector::vector::vector_vector_i32;
 use crate::test_::unittests::copies::lib::__algorithm::lower_bound::lower_bound_7de0;
-use crate::test_::unittests::copies::lib::__algorithm::reverse::reverse___wrap_iter_Edge_ptr;
 use crate::test_::unittests::copies::lib::__algorithm::sort::sort_d893;
-use crate::test_::unittests::copies::lib::__functional::function::__Cr_function_fn_6c94f;
-use crate::test_::unittests::copies::lib::__iterator::distance::distance_05cb;
-use crate::test_::unittests::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_StateTransition_ptr, __wrap_iter_const_Edge_ptr, __wrap_iter_const_i16_ptr,
-    op_eq___wrap_iter_StateTransition_ptr_ref, op_eq___wrap_iter_const_Edge_ptr_ref,
-    op_eq___wrap_iter_const_StateTransition_ptr_ref,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::unique_ptr_Prog;
-use crate::test_::unittests::copies::lib::__optional::comparison::op_ne_i32_i32_0;
-use crate::test_::unittests::copies::lib::__optional::optional::optional_Edge;
-use crate::test_::unittests::copies::lib::__vector::vector::{
-    vector_Edge, vector_LastEdgeAndCounter, vector_State, vector_StateTransition, vector_optional_i32,
-    vector_vector_LastEdgeAndCounter, vector_vector_bool,
-};
-use crate::test_::unittests::copies::lib::initializer_list::{initializer_list_Edge, initializer_list_i16};
-use crate::test_::unittests::copies::lib::queue::queue_i32;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_i32_i32_Hash_i32_bb20;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_FlatHashMapPolicy_i32_i32;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::statusor::{
-    StatusOr_string, StatusOr_vector_Edge,
-};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_i32_i32_Hash_i32_bb20;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_FlatHashMapPolicy_i32_i32;
 use crate::third_party::abseil_cpp::absl::status::status::{InternalError, InvalidArgumentError, Status};
+use crate::third_party::abseil_cpp::absl::status::statusor::{StatusOr_string, StatusOr_vector_Edge};
 use crate::third_party::re2::src::re2::prog::Prog;
 use crate::third_party::re2::src::re2::regexp::{Regexp, RegexpStatus};
 
 impl RegexpDFA {
-    pub unsafe fn Create(ret: *mut Self, regexp: string_view) {
+    pub unsafe fn Create(ret: *mut Self, regexp: basic_string_view<i8, char_traits_i8>) {
         *ret = Self::new();
         let _dfa = rt::guard(ret);
         Self::BuildEntireDFA(ret, Self::CompileRegexp(regexp));
         Self::CompressStates(ret);
         Self::ComputeEdgeWeights(ret);
-        _dfa.forget();
+        core::mem::forget(_dfa);
     }
 
     pub unsafe fn GenerateString(ret: *mut string, this: *mut Self, mut prng: BitGenRef) {
@@ -78,11 +68,11 @@ impl RegexpDFA {
             // Pick a random next state by weight.
             let rand_index =
                 discrete_distribution::call_BitGenRef(&raw mut (*state).edge_weight_distribution, &raw mut prng);
-            let parts: *const RegexpDFA_State_StateTransition =
-                vector_StateTransition::op_index(&raw mut (*state).next, rand_index as usize);
+            let parts = vector_StateTransition::op_index(&raw mut (*state).next, rand_index as usize)
+                as *const RegexpDFA_State_StateTransition;
             string::insert___wrap_iter_const_i16_ptr_0(
                 ret,
-                __wrap_iter_const_i8_ptr::new_i8_ptr_0(string::end(ret)),
+                __wrap_iter::<*const i8>::new_T_56(string::end(ret)),
                 vector_i16::begin_const(&raw const (*parts).chars_to_match),
                 vector_i16::end_const(&raw const (*parts).chars_to_match),
             );
@@ -97,7 +87,7 @@ impl RegexpDFA {
                             59,
                             c"fragment.back() == kEndOfString".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_59(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<59>(
                             LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                             c"The last character leading to the end state should be EOS!".as_ptr() as *const [i8; 59],
                         ));
@@ -107,17 +97,17 @@ impl RegexpDFA {
                 break;
             }
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     pub unsafe fn FindPath(
-        ret: *mut vector_Edge,
+        ret: *mut __Cr_vector_Edge_d92ad,
         this: *mut Self,
         from_state_id: i32,
         to_state_ids: *const vector_optional_i32,
         mut prng: BitGenRef,
     ) {
-        *ret = vector_Edge::new();
+        *ret = __Cr_vector_Edge_d92ad::new();
         let _path = rt::guard(ret);
         let mut cur_state_id = from_state_id;
         let mut cur_state = vector_State::op_index(&raw mut (*this).states_, cur_state_id as usize);
@@ -130,7 +120,7 @@ impl RegexpDFA {
                     74,
                     c"!cur_state->is_end_state()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_43(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<43>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                     c"Cannot start a DFA path from an end state!".as_ptr() as *const [i8; 43],
                 ));
@@ -140,12 +130,12 @@ impl RegexpDFA {
             // Pick a random next state.
             let offset =
                 discrete_distribution::call_BitGenRef(&raw mut (*cur_state).edge_weight_distribution, &raw mut prng);
-            vector_Edge::__Cr_push_back_Edge_ref_637d6(
+            __Cr_vector_Edge_d92ad::__Cr_push_back_T_780bf(
                 ret,
-                &mut RegexpDFA_Edge { from_state_id: cur_state_id, edge_index: offset },
+                RegexpDFA_Edge { from_state_id: cur_state_id, edge_index: offset },
             );
-            let parts: *const RegexpDFA_State_StateTransition =
-                vector_StateTransition::op_index(&raw mut (*cur_state).next, offset as usize);
+            let parts = vector_StateTransition::op_index(&raw mut (*cur_state).next, offset as usize)
+                as *const RegexpDFA_State_StateTransition;
             cur_state_id = (*parts).next_state_id;
             cur_state = vector_State::op_index(&raw mut (*this).states_, cur_state_id as usize);
             // Reached an end state or found a state in the original path?
@@ -156,20 +146,20 @@ impl RegexpDFA {
                     .base
                     .base
                     .base
-                    .__Cr_has_value_const_aec2f()
+                    .__Cr_has_value_const_bef97()
             {
-                vector_Edge::__Cr_push_back_Edge_ref_637d6(
+                __Cr_vector_Edge_d92ad::__Cr_push_back_T_780bf(
                     ret,
-                    &mut RegexpDFA_Edge { from_state_id: cur_state_id, edge_index: -1 },
+                    RegexpDFA_Edge { from_state_id: cur_state_id, edge_index: -1 },
                 );
                 break;
             }
         }
-        _path.forget();
+        core::mem::forget(_path);
     }
 
     pub unsafe fn FindPathWithinLengthDFS(
-        ret: *mut vector_Edge,
+        ret: *mut __Cr_vector_Edge_d92ad,
         this: *mut Self,
         from_state_id: i32,
         to_state_id: i32,
@@ -183,11 +173,11 @@ impl RegexpDFA {
         rt::local!(last_edges_and_counters, vector_vector_LastEdgeAndCounter);
         {
             rt::temp!(t_1, vector_LastEdgeAndCounter);
-            vector_vector_LastEdgeAndCounter::ctor(
+            vector_vector_LastEdgeAndCounter::__Cr_ctor_usize_T_13443(
                 last_edges_and_counters,
                 vector_State::size(&raw const (*this).states_),
                 {
-                    vector_LastEdgeAndCounter::ctor(t_1.p(), length.wrapping_add(1) as usize);
+                    vector_LastEdgeAndCounter::__Cr_ctor_usize_fe090(t_1.p(), length.wrapping_add(1) as usize);
                     t_1.live()
                 },
             );
@@ -197,24 +187,27 @@ impl RegexpDFA {
         // 0, we start with a different random offset for each state.
         let mut rand_edge_offsets = vector_i32::new();
         let _rand_edge_offsets = rt::guard(&raw mut rand_edge_offsets);
-        vector_i32::reserve(&raw mut rand_edge_offsets, vector_State::size(&raw const (*this).states_));
+        vector_i32::__Cr_reserve_usize_4df19(
+            &raw mut rand_edge_offsets,
+            vector_State::size(&raw const (*this).states_),
+        );
         for state in rt::each(
             vector_State::begin(&raw mut (*this).states_).__i_,
             vector_State::end(&raw mut (*this).states_).__i_,
         ) {
-            vector_i32::__Cr_push_back_i32_ref_f0add(
+            vector_i32::__Cr_push_back_T_780bf(
                 &raw mut rand_edge_offsets,
-                &mut Uniform_i32_BitGenRef_ref(
+                Uniform_i32_BitGenRef_ref(
                     &raw mut prng,
                     0,
                     vector_StateTransition::size(&raw const (*state).next) as i32,
                 ),
             );
         }
-        rt::local!(stack, vector_Edge);
-        vector_Edge::ctor_initializer_list_Edge(
+        rt::local!(stack, __Cr_vector_Edge_d92ad);
+        __Cr_vector_Edge_d92ad::__Cr_ctor_T_494ed(
             stack,
-            initializer_list_Edge {
+            initializer_list::<RegexpDFA_Edge> {
                 __begin_: &[RegexpDFA_Edge { from_state_id, edge_index: 0 }] as *const [RegexpDFA_Edge; 1]
                     as *const RegexpDFA_Edge,
                 __size_: 1,
@@ -223,19 +216,19 @@ impl RegexpDFA {
         let _stack = rt::guard(stack);
         loop {
             'next: {
-                let parts = *vector_Edge::back(stack);
+                let parts = *__Cr_vector_Edge_d92ad::back(stack);
                 if parts.edge_index as usize
                     == vector_StateTransition::size(
                         &raw const (*vector_State::op_index(&raw mut (*this).states_, parts.from_state_id as usize))
                             .next,
                     )
                 {
-                    vector_Edge::pop_back(stack);
+                    __Cr_vector_Edge_d92ad::__Cr_pop_back_a6347(stack);
                     break 'next;
                 }
-                let p_2 = &raw mut (*vector_Edge::back(stack)).edge_index;
+                let p_2 = &raw mut (*__Cr_vector_Edge_d92ad::back(stack)).edge_index;
                 *p_2 = (*p_2).wrapping_add(1);
-                let current_path_length = vector_Edge::size(stack) as i32;
+                let current_path_length = __Cr_vector_Edge_d92ad::size(stack) as i32;
                 let real_edge_index: i32 = rt::rem(
                     parts
                         .edge_index
@@ -256,10 +249,10 @@ impl RegexpDFA {
                 ))
                 .counter;
                 *p_3 = (*p_3).wrapping_add(1);
-                let n_path_of_current_length: i32 = *p_3;
+                let n_path_of_current_length = *p_3;
                 // Reservoir Sampling.
                 if Bernoulli_BitGenRef_ref(&raw mut prng, 1.0 / n_path_of_current_length as f64) {
-                    optional_Edge::op_assign_Edge_0(
+                    __Cr_optional_15d95::<RegexpDFA_Edge>::__Cr_op_assign_T_444_1bbeb(
                         &raw mut (*vector_LastEdgeAndCounter::op_index(
                             vector_vector_LastEdgeAndCounter::op_index(last_edges_and_counters, next_state_id as usize),
                             current_path_length as usize,
@@ -269,13 +262,13 @@ impl RegexpDFA {
                     );
                 }
                 if n_path_of_current_length == 1 && current_path_length != length {
-                    vector_Edge::__Cr_push_back_Edge_ref_637d6(
+                    __Cr_vector_Edge_d92ad::__Cr_push_back_T_780bf(
                         stack,
-                        &mut RegexpDFA_Edge { from_state_id: next_state_id, edge_index: 0 },
+                        RegexpDFA_Edge { from_state_id: next_state_id, edge_index: 0 },
                     );
                 }
             }
-            if vector_Edge::empty(stack) {
+            if __Cr_vector_Edge_d92ad::empty(stack) {
                 break;
             }
         }
@@ -293,9 +286,9 @@ impl RegexpDFA {
             .base
             .base
             .base
-            .has_value()
+            .__Cr_has_value_const_bef97()
             {
-                vector_i32::__Cr_push_back_i32_ref_d2721(&raw mut candidate_lens, &raw const len);
+                vector_i32::__Cr_push_back_T_7444b(&raw mut candidate_lens, len);
             }
             len = len.wrapping_add(1);
         }
@@ -308,23 +301,23 @@ impl RegexpDFA {
                     147,
                     c"!candidate_lens.empty()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_20(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<20>(
                     LogMessage::InternalStream(t_4.live() as *mut LogMessage),
                     c"Cannot find a path!".as_ptr() as *const [i8; 20],
                 ));
             }
         }
         let mut state_id = to_state_id;
-        *ret = vector_Edge::new();
+        *ret = __Cr_vector_Edge_d92ad::new();
         let _result = rt::guard(ret);
         let mut len = *vector_i32::op_index(
             &raw mut candidate_lens,
             Uniform_i32_BitGenRef_ref(&raw mut prng, 0, vector_i32::size(&raw const candidate_lens) as i32) as usize,
         );
         while len > 0 {
-            vector_Edge::__Cr_push_back_Edge_ref_e7e10(
+            __Cr_vector_Edge_d92ad::__Cr_push_back_T_7444b(
                 ret,
-                optional_Edge::op_deref(
+                *__Cr_optional_15d95::<RegexpDFA_Edge>::__Cr_op_deref_67575(
                     &raw mut (*vector_LastEdgeAndCounter::op_index(
                         vector_vector_LastEdgeAndCounter::op_index(last_edges_and_counters, state_id as usize),
                         len as usize,
@@ -332,7 +325,7 @@ impl RegexpDFA {
                     .edge,
                 ),
             );
-            state_id = (*vector_Edge::back(ret)).from_state_id;
+            state_id = (*__Cr_vector_Edge_d92ad::back(ret)).from_state_id;
             len = len.wrapping_sub(1);
         }
         {
@@ -344,14 +337,17 @@ impl RegexpDFA {
                     157,
                     c"state_id == from_state_id".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_35(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<35>(
                     LogMessage::InternalStream(t_5.live() as *mut LogMessage),
                     c"Cannot find a path from from_state".as_ptr() as *const [i8; 35],
                 ));
             }
         }
-        reverse___wrap_iter_Edge_ptr(vector_Edge::begin(ret), vector_Edge::end(ret));
-        _result.forget();
+        __Cr_reverse_T_T_54_97efd::<RegexpDFA_Edge>(
+            __Cr_vector_Edge_d92ad::begin(ret),
+            __Cr_vector_Edge_d92ad::end(ret),
+        );
+        core::mem::forget(_result);
     }
 }
 
@@ -362,27 +358,31 @@ impl RegexpDFA {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegexpDFA_FindPathWithinLengthDFS_LastEdgeAndCounter {
-    pub edge: optional_Edge,
+    pub edge: __Cr_optional_15d95<RegexpDFA_Edge>,
     pub counter: i32,
 }
 
 impl RegexpDFA_FindPathWithinLengthDFS_LastEdgeAndCounter {
     #[inline]
-    pub unsafe fn new() -> Self { Self { edge: optional_Edge::new(), counter: 0 } }
+    pub unsafe fn new() -> Self { Self { edge: __Cr_optional_15d95::<RegexpDFA_Edge>::__Cr_new_0c043(), counter: 0 } }
 }
 
 impl RegexpDFA {
-    pub unsafe fn StringToPath(ret: *mut StatusOr_vector_Edge, this: *const Self, s: string_view) {
-        let mut path = vector_Edge::new();
+    pub unsafe fn StringToPath(
+        ret: *mut StatusOr_vector_Edge,
+        this: *const Self,
+        s: basic_string_view<i8, char_traits_i8>,
+    ) {
+        let mut path = __Cr_vector_Edge_d92ad::new();
         let _path = rt::guard(&raw mut path);
         let mut state_id: i32 = 0;
         let mut characters = vector_i16::new();
         let _characters = rt::guard(&raw mut characters);
-        vector_i16::reserve(&raw mut characters, s.__Cr_size_const_ed89c());
-        for c in rt::values(s.__Cr_begin_const_61e5c().__i_, s.__Cr_end_const_25be7().__i_) {
-            vector_i16::__Cr_push_back_i16_ref_babb7(&raw mut characters, &mut (c as u8 as i16));
+        vector_i16::__Cr_reserve_usize_4df19(&raw mut characters, s.size());
+        for c in rt::values(s.begin().__i_, s.end().__i_) {
+            vector_i16::__Cr_push_back_T_780bf(&raw mut characters, c as u8 as i16);
         }
-        vector_i16::__Cr_push_back_i16_ref_1b635(&raw mut characters, RegexpDFA_kEndOfString_.p());
+        vector_i16::__Cr_push_back_T_7444b(&raw mut characters, Self::kEndOfString);
         let mut cur_index: usize = 0;
         while cur_index < vector_i16::size(&raw const characters) {
             let mut edge_index = Self::NextState(
@@ -391,32 +391,36 @@ impl RegexpDFA {
                 &raw const characters,
                 &raw mut cur_index,
             );
-            if !edge_index.base.base.base.base.base.__Cr_has_value_const_aec2f() {
+            if !edge_index.base.base.base.base.base.__Cr_has_value_const_bef97() {
                 {
                     rt::temp!(t_1, Status);
                     InternalError(
                         t_1.p(),
-                        string_view { __data_: c"Error while matching a string with a DFA.".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"Error while matching a string with a DFA.".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         SourceLocation::current(
                             rt::zeroed!(SourceLocation_PrivateTag),
                             178,
                             c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                         ),
                     );
-                    StatusOr_vector_Edge::ctor_Status_0(ret, t_1.live());
+                    StatusOr_vector_Edge::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
-            vector_Edge::__Cr_push_back_Edge_ref_637d6(
+            __Cr_vector_Edge_d92ad::__Cr_push_back_T_780bf(
                 &raw mut path,
-                &mut RegexpDFA_Edge {
+                RegexpDFA_Edge {
                     from_state_id: state_id,
-                    edge_index: *optional_i32::__Cr_op_deref_ddeea(&raw mut edge_index),
+                    edge_index: *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut edge_index),
                 },
             );
             state_id = (*vector_StateTransition::op_index_const(
                 &raw const (*vector_State::op_index_const(&raw const (*this).states_, state_id as usize)).next,
-                *optional_i32::__Cr_op_deref_ddeea(&raw mut edge_index) as usize,
+                *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut edge_index) as usize,
             ))
             .next_state_id;
         }
@@ -425,9 +429,10 @@ impl RegexpDFA {
                 rt::temp!(t_2, Status);
                 InvalidArgumentError(
                     t_2.p(),
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"Didn't reach an end state while matching a string with a DFA.".as_ptr(),
                         __size_: 61,
+                        _of: std::marker::PhantomData,
                     },
                     SourceLocation::current(
                         rt::zeroed!(SourceLocation_PrivateTag),
@@ -435,18 +440,19 @@ impl RegexpDFA {
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                     ),
                 );
-                StatusOr_vector_Edge::ctor_Status_0(ret, t_2.live());
+                StatusOr_vector_Edge::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
-        if cur_index != vector_i16::size(&raw const characters) || vector_Edge::empty(&raw const path) {
+        if cur_index != vector_i16::size(&raw const characters) || __Cr_vector_Edge_d92ad::empty(&raw const path) {
             {
                 rt::temp!(t_3, Status);
                 InternalError(
                     t_3.p(),
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"Impossible case while matching a string with a DFA!".as_ptr(),
                         __size_: 51,
+                        _of: std::marker::PhantomData,
                     },
                     SourceLocation::current(
                         rt::zeroed!(SourceLocation_PrivateTag),
@@ -454,22 +460,22 @@ impl RegexpDFA {
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                     ),
                 );
-                StatusOr_vector_Edge::ctor_Status_0(ret, t_3.live());
+                StatusOr_vector_Edge::absl_ctor_Status_ref_374_99855(ret, t_3.live());
             }
             return;
         }
-        StatusOr_vector_Edge::ctor_vector_Edge_0(ret, &raw mut path);
+        StatusOr_vector_Edge::absl_ctor_T_442_8166d(ret, &raw mut path);
     }
 
-    pub unsafe fn PathToString(ret: *mut StatusOr_string, this: *const Self, path: *const vector_Edge) {
+    pub unsafe fn PathToString(ret: *mut StatusOr_string, this: *const Self, path: *const __Cr_vector_Edge_d92ad) {
         rt::local!(result, string);
         string::ctor(result);
         let _result = rt::guard(result);
-        let mut next_state_id = optional_i32::__Cr_new_c1160();
-        let mut begin_1 = vector_Edge::begin_const(path);
-        let end_1 = vector_Edge::end_const(path);
-        while !op_eq___wrap_iter_const_Edge_ptr_ref(begin_1, end_1) {
-            let parts: *const RegexpDFA_Edge = begin_1.op_deref();
+        let mut next_state_id = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
+        let mut begin_1 = __Cr_vector_Edge_d92ad::begin_const(path);
+        let end_1 = __Cr_vector_Edge_d92ad::end_const(path);
+        while !__Cr_op_eq_T_T_1f82b::<RegexpDFA_Edge>(begin_1, end_1) {
+            let parts = begin_1.op_deref();
             if (*parts).from_state_id as usize >= vector_State::size(&raw const (*this).states_)
                 || (*parts).edge_index as usize
                     >= vector_StateTransition::size(
@@ -479,38 +485,42 @@ impl RegexpDFA {
                         ))
                         .next,
                     )
-                || (next_state_id.base.base.base.base.base.__Cr_has_value_const_aec2f()
-                    && op_ne_i32_i32_0(&raw const next_state_id, &raw const (*parts).from_state_id))
+                || (next_state_id.base.base.base.base.base.__Cr_has_value_const_bef97()
+                    && op_ne(&raw const next_state_id, &raw const (*parts).from_state_id))
             {
                 {
                     rt::temp!(t_1, Status);
                     InvalidArgumentError(
                         t_1.p(),
-                        string_view { __data_: c"Invalid DFA path.".as_ptr(), __size_: 17 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"Invalid DFA path.".as_ptr(),
+                            __size_: 17,
+                            _of: std::marker::PhantomData,
+                        },
                         SourceLocation::current(
                             rt::zeroed!(SourceLocation_PrivateTag),
                             202,
                             c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                         ),
                     );
-                    StatusOr_string::ctor_Status_0(ret, t_1.live());
+                    StatusOr_string::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
-            let transition: *const RegexpDFA_State_StateTransition = vector_StateTransition::op_index_const(
+            let transition = vector_StateTransition::op_index_const(
                 &raw const (*vector_State::op_index_const(&raw const (*this).states_, (*parts).from_state_id as usize))
                     .next,
                 (*parts).edge_index as usize,
             );
-            next_state_id = optional_i32::__Cr_new_i32_ref_0_i32_ref_389_7ad88((*transition).next_state_id);
-            let fragment: *const vector_i16 = &raw const (*transition).chars_to_match;
+            next_state_id = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd((*transition).next_state_id);
+            let fragment = &raw const (*transition).chars_to_match;
             string::insert___wrap_iter_const_i16_ptr_0(
                 result,
-                __wrap_iter_const_i8_ptr::new_i8_ptr_0(string::end(result)),
+                __wrap_iter::<*const i8>::new_T_56(string::end(result)),
                 vector_i16::begin_const(fragment),
                 vector_i16::end_const(fragment),
             );
-            if op_eq_i32_i32_0_optional_i32_ref(&raw const next_state_id, &raw const (*this).end_state_id_) {
+            if __Cr_op_eq_T_T_206_3472d(&raw const next_state_id, &raw const (*this).end_state_id_) {
                 {
                     rt::temp!(t_2, LogMessageFatal);
                     if *vector_i16::back_const(fragment) != Self::kEndOfString {
@@ -520,7 +530,7 @@ impl RegexpDFA {
                             210,
                             c"fragment.back() == kEndOfString".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_59(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<59>(
                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
                             c"The last character leading to the end state should be EOS!".as_ptr() as *const [i8; 59],
                         ));
@@ -528,21 +538,25 @@ impl RegexpDFA {
                 }
                 string::pop_back(result);
             }
-            __wrap_iter_const_Edge_ptr::op_inc(&raw mut begin_1);
+            __wrap_iter::<*const RegexpDFA_Edge>::__Cr_op_inc_9f5ff(&raw mut begin_1);
         }
-        if op_ne_i32_i32_0(&raw const next_state_id, &raw const (*this).end_state_id_) {
+        if op_ne(&raw const next_state_id, &raw const (*this).end_state_id_) {
             {
                 rt::temp!(t_3, Status);
                 InternalError(
                     t_3.p(),
-                    string_view { __data_: c"DFA path doesn't end in the end state.".as_ptr(), __size_: 38 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"DFA path doesn't end in the end state.".as_ptr(),
+                        __size_: 38,
+                        _of: std::marker::PhantomData,
+                    },
                     SourceLocation::current(
                         rt::zeroed!(SourceLocation_PrivateTag),
                         216,
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                     ),
                 );
-                StatusOr_string::ctor_Status_0(ret, t_3.live());
+                StatusOr_string::absl_ctor_Status_ref_374_99855(ret, t_3.live());
             }
             return;
         }
@@ -554,30 +568,30 @@ impl RegexpDFA {
         cur_state: *const RegexpDFA_State,
         input_chars: *const vector_i16,
         cur_index: *mut usize,
-    ) -> optional_i32 {
+    ) -> __Cr_optional_15d95<i32> {
         let iter = lower_bound_7de0(
             vector_StateTransition::begin_const(&raw const (*cur_state).next),
             vector_StateTransition::end_const(&raw const (*cur_state).next),
             input_chars,
             RegexpDFA_NextState_Lambda { cur_index: *cur_index },
         );
-        if op_eq___wrap_iter_const_StateTransition_ptr_ref(
+        if __Cr_op_eq_T_T_1f82b::<RegexpDFA_State_StateTransition>(
             iter,
             vector_StateTransition::end_const(&raw const (*cur_state).next),
         ) || vector_i16::size(&raw const (*iter.op_arrow()).chars_to_match)
             > vector_i16::size(input_chars).wrapping_sub(*cur_index)
         {
-            return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
+            return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
         }
         for i in 0..vector_i16::size(&raw const (*iter.op_arrow()).chars_to_match) {
             if *vector_i16::op_index_const(&raw const (*iter.op_arrow()).chars_to_match, i)
                 != *vector_i16::op_index_const(input_chars, (*cur_index).wrapping_add(i))
             {
-                return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
+                return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
             }
         }
         *cur_index = (*cur_index).wrapping_add(vector_i16::size(&raw const (*iter.op_arrow()).chars_to_match));
-        optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(distance_05cb(
+        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(__Cr_distance_T_T_73_c1179::<RegexpDFA_State_StateTransition>(
             vector_StateTransition::begin_const(&raw const (*cur_state).next),
             iter,
         ) as i32)
@@ -597,7 +611,7 @@ impl RegexpDFA_NextState_Lambda {
         transition: *const RegexpDFA_State_StateTransition,
         chars: *const vector_i16,
     ) -> bool {
-        let compare_size: usize = vector_i16::size(&raw const (*transition).chars_to_match)
+        let compare_size = vector_i16::size(&raw const (*transition).chars_to_match)
             .min(vector_i16::size(chars).wrapping_sub((*this).cur_index));
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -608,7 +622,7 @@ impl RegexpDFA_NextState_Lambda {
                     230,
                     c"compare_size != 0".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_20(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<20>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                     c"Nothing to compare!".as_ptr() as *const [i8; 20],
                 ));
@@ -628,12 +642,12 @@ impl RegexpDFA_NextState_Lambda {
 }
 
 impl RegexpDFA {
-    pub unsafe fn CompileRegexp(regexp: string_view) -> unique_ptr_Prog {
+    pub unsafe fn CompileRegexp(regexp: basic_string_view<i8, char_traits_i8>) -> unique_ptr_Prog {
         // Build the RegexpDFA for only full match.
         rt::local!(full_text_regexp, string);
-        string::ctor_string_view_0(full_text_regexp, regexp, rt::zeroed!(allocator_i8));
+        string::ctor_string_view_0(full_text_regexp, regexp, rt::zeroed!(allocator<i8>));
         let _full_text_regexp = rt::guard(full_text_regexp);
-        if regexp.__Cr_empty_const_13357() || *regexp.__Cr_op_index_usize_const_fff00(0) as u8 != b'^' {
+        if regexp.empty() || *regexp.op_index(0) as u8 != b'^' {
             {
                 rt::temp!(t_1, string);
                 op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"^".as_ptr(), full_text_regexp);
@@ -657,8 +671,8 @@ impl RegexpDFA {
                     262,
                     c"re != nullptr".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_32(
-                    LogMessage::op_shl_40(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
+                    LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
                         c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
                     ),
@@ -676,14 +690,14 @@ impl RegexpDFA {
                     264,
                     c"prog != nullptr".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_24(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<24>(
                     LogMessage::InternalStream(t_3.live() as *mut LogMessage),
                     c"RE2 compilation failed!".as_ptr() as *const [i8; 24],
                 ));
             }
         }
         Regexp::Decref(re);
-        unique_ptr_Prog::new_default_delete_Prog_0_Prog_ptr(prog)
+        unique_ptr_Prog::new_165(prog)
     }
 
     pub unsafe fn BuildEntireDFA(this: *mut Self, mut compiled_regexp: unique_ptr_Prog) {
@@ -698,7 +712,7 @@ impl RegexpDFA {
         let state_n: i32 = {
             rt::temp!(t_1, __Cr_function_fn_6c94f);
             Prog::BuildEntireDFA(compiled_regexp.op_arrow(), Prog::kFirstMatch, {
-                __Cr_function_fn_6c94f::ctor_Lambda_void(
+                __Cr_function_fn_6c94f::__Cr_ctor_Lambda_void_Lambda_647_44e3c(
                     t_1.p(),
                     RegexpDFA_BuildEntireDFA_Lambda_277 {
                         transition_table: &raw mut transition_table,
@@ -709,12 +723,12 @@ impl RegexpDFA {
                 t_1.live()
             })
         };
-        vector_State::resize(&raw mut (*this).states_, state_n as usize);
+        vector_State::__Cr_resize_usize_ce266(&raw mut (*this).states_, state_n as usize);
         let kDeadState: i32 = -1;
         // Construct our own DFA graph.
         for i in 0..state_n {
-            let transition_vec: *mut vector_i32 = vector_vector_i32::op_index(&raw mut transition_table, i as usize);
-            let state: *mut RegexpDFA_State = vector_State::op_index(&raw mut (*this).states_, i as usize);
+            let transition_vec = vector_vector_i32::op_index(&raw mut transition_table, i as usize);
+            let state = vector_State::op_index(&raw mut (*this).states_, i as usize);
             let mut j: i32 = 0;
             while (j.wrapping_add(1) as usize) < vector_i32::size(transition_vec) {
                 'next: {
@@ -728,12 +742,15 @@ impl RegexpDFA {
                                 rt::temp!(t_2, RegexpDFA_State_StateTransition);
                                 let v_3 = t_2.p();
                                 let t_4: [i16; 1] = [c];
-                                vector_i16::ctor_initializer_list_i16(
+                                vector_i16::__Cr_ctor_T_494ed(
                                     &raw mut (*v_3).chars_to_match,
-                                    initializer_list_i16 { __begin_: &raw const t_4 as *const i16, __size_: 1 },
+                                    initializer_list::<i16> { __begin_: &raw const t_4 as *const i16, __size_: 1 },
                                 );
                                 (*v_3).next_state_id = next_state_id;
-                                vector_StateTransition::push_back(&raw mut (*state).next, t_2.live());
+                                vector_StateTransition::push_back_StateTransition_ref(
+                                    &raw mut (*state).next,
+                                    t_2.live(),
+                                );
                             }
                         }
                     }
@@ -746,12 +763,12 @@ impl RegexpDFA {
                     rt::temp!(t_5, RegexpDFA_State_StateTransition);
                     let v_6 = t_5.p();
                     let t_7: [i16; 1] = [Self::kEndOfString];
-                    vector_i16::ctor_initializer_list_i16(
+                    vector_i16::__Cr_ctor_T_494ed(
                         &raw mut (*v_6).chars_to_match,
-                        initializer_list_i16 { __begin_: &raw const t_7 as *const i16, __size_: 1 },
+                        initializer_list::<i16> { __begin_: &raw const t_7 as *const i16, __size_: 1 },
                     );
                     (*v_6).next_state_id = final_state_id;
-                    vector_StateTransition::push_back(&raw mut (*state).next, t_5.live());
+                    vector_StateTransition::push_back_StateTransition_ref(&raw mut (*state).next, t_5.live());
                 }
             }
             // Sort State::next so that we can use binary search in matching.
@@ -774,7 +791,7 @@ impl RegexpDFA {
                         326,
                         c"(!end_vec[i] || state.next.empty())".as_ptr(),
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_42(
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                         LogMessage::InternalStream(t_8.live() as *mut LogMessage),
                         c"An end state must have no outgoing edges!".as_ptr() as *const [i8; 42],
                     ));
@@ -804,10 +821,10 @@ impl RegexpDFA_BuildEntireDFA_Lambda_277 {
                     278,
                     c"next != nullptr".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_312(LogMessage::op_shl_40(LogMessage::InternalStream(t_1.live() as *mut LogMessage), c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40]), c"The memory budget for building the state machine (DFA) for the given regular expression has been exhausted. You might try to reduce the number of states by using more specific character classes (e.g., [[:alpha:]] instead of `.`, i.e., any character) in your regular expression, or wait until the issue is fixed.".as_ptr() as *const [i8; 312]));
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<312>(LogMessage::op_shl_i8_array_ref::<40>(LogMessage::InternalStream(t_1.live() as *mut LogMessage), c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40]), c"The memory budget for building the state machine (DFA) for the given regular expression has been exhausted. You might try to reduce the number of states by using more specific character classes (e.g., [[:alpha:]] instead of `.`, i.e., any character) in your regular expression, or wait until the issue is fixed.".as_ptr() as *const [i8; 312]));
             }
         }
-        vector_vector_i32::emplace_back_i32_ptr_ref_const_i32_ptr(
+        vector_vector_i32::__Cr_emplace_back_T_T_1088_f2dd7(
             (*this).transition_table,
             &raw mut next,
             &mut next.offset(Prog::bytemap_range((*(*this).compiled_regexp).op_arrow()) as isize).add(1),
@@ -829,7 +846,8 @@ impl RegexpDFA_BuildEntireDFA_Lambda_322 {
         a: *const RegexpDFA_State_StateTransition,
         b: *const RegexpDFA_State_StateTransition,
     ) -> bool {
-        *vector_i16::front(&raw const (*a).chars_to_match) < *vector_i16::front(&raw const (*b).chars_to_match)
+        *vector_i16::front_const(&raw const (*a).chars_to_match)
+            < *vector_i16::front_const(&raw const (*b).chars_to_match)
     }
 }
 
@@ -839,22 +857,25 @@ impl RegexpDFA {
         // A graph to record the predecessor states for every state.
         rt::local!(is_predecessor, vector_vector_bool);
         {
-            let t_2: bool = false;
+            let t_2 = false;
             rt::temp!(t_1, vector_bool);
-            vector_vector_bool::ctor(is_predecessor, vector_State::size(&raw const (*this).states_), {
-                vector_bool::ctor_bool_ref(t_1.p(), vector_State::size(&raw const (*this).states_), &raw const t_2);
-                t_1.live()
-            });
+            vector_vector_bool::ctor_usize_vector_bool_ref(
+                is_predecessor,
+                vector_State::size(&raw const (*this).states_),
+                {
+                    vector_bool::ctor_bool_ref(t_1.p(), vector_State::size(&raw const (*this).states_), &raw const t_2);
+                    t_1.live()
+                },
+            );
         }
         let _is_predecessor = rt::guard(is_predecessor);
         let mut i: i32 = 0;
         while (i as usize) < vector_State::size(&raw const (*this).states_) {
-            let range_1: *mut vector_StateTransition =
-                &raw mut (*vector_State::op_index(&raw mut (*this).states_, i as usize)).next;
+            let range_1 = &raw mut (*vector_State::op_index(&raw mut (*this).states_, i as usize)).next;
             for transition in
                 rt::each(vector_StateTransition::begin(range_1).__i_, vector_StateTransition::end(range_1).__i_)
             {
-                __bit_reference_vector_bool_1::op_assign(
+                __bit_reference::<vector_bool>::op_assign(
                     &mut vector_bool::op_index(
                         vector_vector_bool::op_index(is_predecessor, (*transition).next_state_id as usize),
                         i as usize,
@@ -870,11 +891,11 @@ impl RegexpDFA {
         // Starting from the end state, BFS to make all the state safe.
         let mut q = queue_i32::new();
         let _q = rt::guard(&raw mut q);
-        queue_i32::push(&raw mut q, &raw const (*this).end_state_id_);
+        queue_i32::push_i32_ref(&raw mut q, &raw const (*this).end_state_id_);
         loop {
             'next: {
-                let state_id = *queue_i32::front(&raw mut q);
-                queue_i32::pop(&raw mut q);
+                let state_id = *queue_i32::__Cr_front_b235f::<128>(&raw mut q);
+                queue_i32::__Cr_pop_14023::<128>(&raw mut q);
                 if vector_bool::op_index(is_safe_node, state_id as usize).to_bool() {
                     break 'next;
                 }
@@ -886,11 +907,11 @@ impl RegexpDFA {
                     )
                     .to_bool()
                     {
-                        queue_i32::push(&raw mut q, &raw const j);
+                        queue_i32::push_i32_ref(&raw mut q, &raw const j);
                     }
                     j = j.wrapping_add(1);
                 }
-                let state: *mut RegexpDFA_State = vector_State::op_index(&raw mut (*this).states_, state_id as usize);
+                let state = vector_State::op_index(&raw mut (*this).states_, state_id as usize);
                 let mut edge_to_safe_nodes = vector_i32::new();
                 let _edge_to_safe_nodes = rt::guard(&raw mut edge_to_safe_nodes);
                 let mut edge_to_unsafe_nodes = vector_i32::new();
@@ -903,9 +924,9 @@ impl RegexpDFA {
                     )
                     .to_bool()
                     {
-                        vector_i32::__Cr_push_back_i32_ref_d2721(&raw mut edge_to_safe_nodes, &raw const j);
+                        vector_i32::__Cr_push_back_T_7444b(&raw mut edge_to_safe_nodes, j);
                     } else {
-                        vector_i32::__Cr_push_back_i32_ref_d2721(&raw mut edge_to_unsafe_nodes, &raw const j);
+                        vector_i32::__Cr_push_back_T_7444b(&raw mut edge_to_unsafe_nodes, j);
                     }
                     j = j.wrapping_add(1);
                 }
@@ -918,7 +939,7 @@ impl RegexpDFA {
                             363,
                             c"state_id == end_state_id_ || !edge_to_safe_nodes.empty()".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_48(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<48>(
                             LogMessage::InternalStream(t_3.live() as *mut LogMessage),
                             c"A non-end node must have at least one safe edge".as_ptr() as *const [i8; 48],
                         ));
@@ -930,7 +951,7 @@ impl RegexpDFA {
                 // to a safe node. Also distribute 1-`probability_to_safe_node` to the
                 // unsafe edges.
                 rt::local!(edge_weights, vector_f64);
-                vector_f64::ctor(edge_weights, vector_StateTransition::size(&raw const (*state).next));
+                vector_f64::__Cr_ctor_usize_748cc(edge_weights, vector_StateTransition::size(&raw const (*state).next));
                 let _edge_weights = rt::guard(edge_weights);
                 for edge_index in rt::values(
                     vector_i32::begin(&raw mut edge_to_safe_nodes).__i_,
@@ -946,7 +967,7 @@ impl RegexpDFA {
                     *vector_f64::op_index(edge_weights, edge_index as usize) =
                         (1.0 - probability_to_safe_node) / vector_i32::size(&raw const edge_to_unsafe_nodes) as f64;
                 }
-                __bit_reference_vector_bool_1::op_assign(
+                __bit_reference::<vector_bool>::op_assign(
                     &mut vector_bool::op_index(is_safe_node, state_id as usize),
                     true,
                 );
@@ -960,7 +981,7 @@ impl RegexpDFA {
                     discrete_distribution::op_assign(&raw mut (*state).edge_weight_distribution, t_4.live());
                 }
             }
-            if queue_i32::empty(&raw const q) {
+            if queue_i32::__Cr_empty_const_db18b(&raw const q) {
                 break;
             }
         }
@@ -978,12 +999,12 @@ impl RegexpDFA {
         let mut i: usize = 1;
         while i < vector_State::size(&raw const (*this).states_) {
             'next: {
-                let state: *mut RegexpDFA_State = vector_State::op_index(&raw mut (*this).states_, i);
+                let state = vector_State::op_index(&raw mut (*this).states_, i);
                 if vector_StateTransition::size(&raw const (*state).next) != 1 {
                     break 'next;
                 }
-                let parts: *const RegexpDFA_State_StateTransition =
-                    vector_StateTransition::op_index(&raw mut (*state).next, 0);
+                let parts = vector_StateTransition::op_index(&raw mut (*state).next, 0)
+                    as *const RegexpDFA_State_StateTransition;
                 {
                     rt::temp!(t_1, LogMessageFatal);
                     if (*parts).next_state_id as usize == i {
@@ -993,7 +1014,7 @@ impl RegexpDFA {
                             399,
                             c"next_state_id != i".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_59(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<59>(
                             LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                             c"A self-loop state should have at least two outgoing edges.".as_ptr() as *const [i8; 59],
                         ));
@@ -1001,16 +1022,15 @@ impl RegexpDFA {
                 }
                 let mut j: usize = 0;
                 while j < vector_State::size(&raw const (*this).states_) {
-                    let range_1: *mut vector_StateTransition =
-                        &raw mut (*vector_State::op_index(&raw mut (*this).states_, j)).next;
+                    let range_1 = &raw mut (*vector_State::op_index(&raw mut (*this).states_, j)).next;
                     let mut begin_1 = vector_StateTransition::begin(range_1);
                     let end_1 = vector_StateTransition::end(range_1);
-                    while !op_eq___wrap_iter_StateTransition_ptr_ref(begin_1, end_1) {
-                        let parts_2: *mut RegexpDFA_State_StateTransition = begin_1.op_deref();
+                    while !__Cr_op_eq_T_T_bc68b::<RegexpDFA_State_StateTransition>(begin_1, end_1) {
+                        let parts_2 = begin_1.op_deref();
                         if (*parts_2).next_state_id as usize == i {
-                            vector_i16::insert___wrap_iter_const_i16_ptr_0(
+                            vector_i16::__Cr_insert_T_T_T_539_3e311(
                                 &raw mut (*parts_2).chars_to_match,
-                                __wrap_iter_const_i16_ptr::new_i16_ptr_0(vector_i16::end(
+                                __wrap_iter::<*const i16>::new_T_56(vector_i16::end(
                                     &raw mut (*parts_2).chars_to_match,
                                 )),
                                 vector_i16::begin_const(&raw const (*parts).chars_to_match),
@@ -1018,16 +1038,16 @@ impl RegexpDFA {
                             );
                             (*parts_2).next_state_id = (*parts).next_state_id;
                         }
-                        __wrap_iter_StateTransition_ptr::op_inc(&raw mut begin_1);
+                        __wrap_iter::<*mut RegexpDFA_State_StateTransition>::__Cr_op_inc_0be8d(&raw mut begin_1);
                     }
                     j = j.wrapping_add(1);
                 }
-                __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(is_dead_state, i), true);
+                __bit_reference::<vector_bool>::op_assign(&mut vector_bool::op_index(is_dead_state, i), true);
             }
             i = i.wrapping_add(1);
         }
         // Remove dead states.
-        let mut state_id_map = flat_hash_map_i32_i32_Hash_i32_bb20::new();
+        let mut state_id_map = flat_hash_map_i32_i32_Hash_i32_bb20::absl_new_1afa1();
         let _state_id_map = rt::guard(&raw mut state_id_map);
         let mut live_state_num: i32 = 0;
         let mut i: i32 = 0;
@@ -1053,7 +1073,7 @@ impl RegexpDFA {
             }
             i = i.wrapping_add(1);
         }
-        vector_State::resize(&raw mut (*this).states_, live_state_num as usize);
+        vector_State::__Cr_resize_usize_ce266(&raw mut (*this).states_, live_state_num as usize);
         // Fix the indexes in `states`.
         for state in rt::each(
             vector_State::begin(&raw mut (*this).states_).__i_,
@@ -1089,12 +1109,12 @@ impl rt::Destroy for RegexpDFA {
 impl RegexpDFA {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        vector_State::ctor(&raw mut (*this).states_, &raw const (*p1).states_);
+        vector_State::ctor_vector_State_ref(&raw mut (*this).states_, &raw const (*p1).states_);
         (*this).end_state_id_ = (*p1).end_state_id_;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_State::dtor(&raw mut (*this).states_); }
+    pub unsafe fn dtor(this: *mut Self) { vector_State::__Cr_dtor_202cd(&raw mut (*this).states_); }
 }
 
 #[repr(C)]
@@ -1112,7 +1132,7 @@ impl RegexpDFA_State {
     #[inline]
     pub unsafe fn new(p1: *mut Self) -> Self {
         Self {
-            next: vector_StateTransition::new_vector_StateTransition_ref(&raw mut (*p1).next),
+            next: vector_StateTransition::__Cr_new_T_8c437(&raw mut (*p1).next),
             edge_weight_distribution: discrete_distribution::new(&raw mut (*p1).edge_weight_distribution),
         }
     }
@@ -1125,7 +1145,7 @@ impl RegexpDFA_State {
 
     #[inline]
     pub unsafe fn ctor_State_ref(this: *mut Self, p1: *const Self) {
-        vector_StateTransition::ctor(&raw mut (*this).next, &raw const (*p1).next);
+        vector_StateTransition::ctor_vector_StateTransition_ref(&raw mut (*this).next, &raw const (*p1).next);
         discrete_distribution::ctor_discrete_distribution_ref(
             &raw mut (*this).edge_weight_distribution,
             &raw const (*p1).edge_weight_distribution,
@@ -1134,7 +1154,7 @@ impl RegexpDFA_State {
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        vector_StateTransition::op_assign(&raw mut (*this).next, &raw mut (*p1).next);
+        vector_StateTransition::op_assign_vector_StateTransition_ref(&raw mut (*this).next, &raw mut (*p1).next);
         discrete_distribution::op_assign(
             &raw mut (*this).edge_weight_distribution,
             &raw mut (*p1).edge_weight_distribution,
@@ -1145,7 +1165,7 @@ impl RegexpDFA_State {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         discrete_distribution::dtor(&raw mut (*this).edge_weight_distribution);
-        vector_StateTransition::dtor(&raw mut (*this).next);
+        vector_StateTransition::__Cr_dtor_ab239(&raw mut (*this).next);
     }
 
     #[inline]
@@ -1170,26 +1190,26 @@ impl RegexpDFA_State_StateTransition {
     #[inline]
     pub unsafe fn new(p1: *mut Self) -> Self {
         Self {
-            chars_to_match: vector_i16::new_vector_i16_ref(&raw mut (*p1).chars_to_match),
+            chars_to_match: vector_i16::__Cr_new_T_8c437(&raw mut (*p1).chars_to_match),
             next_state_id: (*p1).next_state_id,
         }
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        vector_i16::ctor(&raw mut (*this).chars_to_match, &raw const (*p1).chars_to_match);
+        vector_i16::__Cr_ctor_T_b7b0f(&raw mut (*this).chars_to_match, &raw const (*p1).chars_to_match);
         (*this).next_state_id = (*p1).next_state_id;
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        vector_i16::op_assign(&raw mut (*this).chars_to_match, &raw mut (*p1).chars_to_match);
+        vector_i16::__Cr_op_assign_T_3184f(&raw mut (*this).chars_to_match, &raw mut (*p1).chars_to_match);
         (*this).next_state_id = (*p1).next_state_id;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_i16::dtor(&raw mut (*this).chars_to_match); }
+    pub unsafe fn dtor(this: *mut Self) { vector_i16::__Cr_dtor_6810b(&raw mut (*this).chars_to_match); }
 }
 
 // `edge_index` is the index for the outgoing edge in State::next
@@ -1215,5 +1235,3 @@ impl RegexpDFA {
     // states with the "end of string".
     pub const kEndOfString: i16 = 256;
 }
-
-pub static RegexpDFA_kEndOfString_: rt::Const<i16> = rt::Const::new(RegexpDFA::kEndOfString);

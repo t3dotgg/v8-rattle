@@ -27,7 +27,7 @@ impl SameThreadEnabledCheckingPolicyBase {
         let base_page = BasePage::internal_FromPayload_void_ptr_aee38(ptr);
         // References cannot change their heap association which means that state is
         // immutable once it is set.
-        let mut is_on_heap: bool = true;
+        let mut is_on_heap = true;
         if (*this).heap_.is_null() {
             (*this).heap_ = BasePage::heap(base_page);
             if PageBackend::Lookup(HeapBase::page_backend_const((*this).heap_), this as *const u8).is_null() {
@@ -50,7 +50,7 @@ impl SameThreadEnabledCheckingPolicyBase {
         } else {
             // Mixin case. Access the ObjectStartBitmap atomically since sweeping can be
             // in progress.
-            BasePage::ObjectHeaderFromInnerAddress_1_342(base_page, ptr)
+            BasePage::ObjectHeaderFromInnerAddress_342::<1>(base_page, ptr)
         };
         if !header.is_null() {}
     }

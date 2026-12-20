@@ -7,15 +7,16 @@
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{KB, MB};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_101aa, __policy_storage};
 use crate::lib::__math::rounding_functions::__math_ceil_f32_c1fa4;
+use crate::lib::__memory::unique_ptr::unique_ptr_TurbofanCompilationJob;
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
-use crate::src::base::address_region::AddressRegion;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::base::strong_alias::CodeObjectRequired;
+use crate::opaque::CodeObjectRequiredTag;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::{Builtin, Builtins, Generate, op_inc};
 use crate::src::builtins::builtins_effects_analyzer::BuiltinsEffectsAnalyzer;
-use crate::src::builtins::copies::lib::array::array_Handle_Code_2537;
 use crate::src::builtins::profile_data_reader::ProfileDataFromFile;
 use crate::src::codegen::assembler::{AssemblerOptions, ExternalAssemblerBuffer, builtin_call_jump_mode};
 use crate::src::codegen::code_desc::CodeDesc;
@@ -25,7 +26,7 @@ use crate::src::codegen::interface_descriptors::CallDescriptors_Key;
 use crate::src::codegen::macro_assembler::FrameScope;
 use crate::src::codegen::macro_assembler_base::MacroAssemblerBase;
 use crate::src::codegen::reloc_info::{
-    RelocInfo, RelocIteratorBase_WritableRelocInfo, SKIP_ICACHE_FLUSH, WritableRelocInfo, WritableRelocIterator,
+    RelocInfo, RelocIteratorBase, SKIP_ICACHE_FLUSH, WritableRelocInfo, WritableRelocIterator,
 };
 use crate::src::codegen::x64::assembler_x64::{Assembler, Assembler_kNoSafepointTable};
 use crate::src::codegen::x64::constants_x64::kMaxPCRelativeCodeRangeInMB;
@@ -34,25 +35,24 @@ use crate::src::codegen::x64::register_x64::kJavaScriptCallCodeStartRegister;
 use crate::src::common::code_memory_access::{ThreadIsolation, WritableJitAllocation, thread_isolation_jit_allocation_type};
 use crate::src::compiler::code_assembler::{CodeAssemblerState, CodeAssembler_BuiltinCompilationScheduler};
 use crate::src::compiler::pipeline::Pipeline;
-use crate::src::copies::lib::__functional::function::{__Cr_function_fn_101aa, __Cr_function_fn_915f7};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_TurbofanCompilationJob;
 use crate::src::execution::frames::StackFrame;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{DirectHandle_Code, HandleScope, Handle_Code, Handle_Object, handle_Code};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, internal_handle_T_Isolate_ptr_72_3c72b};
 use crate::src::heap::factory::Factory_CodeBuilder;
 use crate::src::heap::heap::Heap;
 use crate::src::init::setup_isolate::SetupIsolateDelegate;
 use crate::src::interpreter::bytecode_operands::OperandScale;
 use crate::src::interpreter::bytecodes::Bytecode;
 use crate::src::interpreter::interpreter_generator::GenerateBytecodeHandler;
-use crate::src::objects::casting::{Is_Code_Object, TrustedCast_Code_Object_Tagged};
+use crate::src::objects::casting::{Is_Code_Object, internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb};
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::InstructionStream;
-use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
+use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_Code, Tagged_Object};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::wasm::wasm_builtin_list::BuiltinLookup;
 
 pub unsafe fn GetProfileForBuiltin(id: Builtin, name: *const i8) -> *const ProfileDataFromFile {
@@ -77,8 +77,8 @@ pub unsafe fn BuiltinAssemblerOptions(isolate: *mut Isolate, builtin: Builtin) -
     if !Isolate::IsGeneratingEmbeddedBuiltins(isolate) {
         return options;
     }
-    let code_region: *const AddressRegion = Heap::code_region(Isolate::heap(isolate));
-    let pc_relative_calls_fit_in_code_range: bool = !(*code_region).is_empty()
+    let code_region = Heap::code_region(Isolate::heap(isolate));
+    let pc_relative_calls_fit_in_code_range = !(*code_region).is_empty()
         && __math_ceil_f32_c1fa4(((*code_region).size() / MB as usize) as f32) <= kMaxPCRelativeCodeRangeInMB as f32;
     // Mksnapshot ensures that the code range is small enough to guarantee that
     // PC-relative call/jump instructions can be used for builtin to builtin
@@ -101,15 +101,15 @@ pub unsafe fn BuiltinAssemblerOptions(isolate: *mut Isolate, builtin: Builtin) -
     options
 }
 
-pub unsafe fn BuildPlaceholder(isolate: *mut Isolate, builtin: Builtin) -> DirectHandle_Code {
+pub unsafe fn BuildPlaceholder(isolate: *mut Isolate, builtin: Builtin) -> DirectHandle<Code> {
     let mut scope = HandleScope::new(isolate);
     let _scope = rt::guard(&raw mut scope);
-    rt::local!(buffer, [u8; 131072]);
+    rt::local!(buffer, [u8; kBufferSize as usize]);
     rt::local!(masm, MacroAssembler);
     MacroAssembler::ctor(
         masm,
         isolate,
-        CodeObjectRequired::new(true),
+        StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(true),
         ExternalAssemblerBuffer(buffer as *mut rt::c_void, kBufferSize),
     );
     let _masm = rt::guard(masm);
@@ -122,18 +122,23 @@ pub unsafe fn BuildPlaceholder(isolate: *mut Isolate, builtin: Builtin) -> Direc
     }
     let mut desc = CodeDesc::new();
     Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
-    let code: Handle_Code = {
+    let code: Handle<Code> = {
         rt::local!(t_1, Factory_CodeBuilder);
         Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::BUILTIN);
         Factory_CodeBuilder::Build(Factory_CodeBuilder::set_builtin(
             Factory_CodeBuilder::set_self_reference(
                 t_1,
-                Handle_Object::new_HeapObject(MacroAssemblerBase::CodeObject(masm as *const MacroAssemblerBase)),
+                Handle::<Object>::new_T_172::<HeapObject>(MacroAssemblerBase::CodeObject(
+                    masm as *const MacroAssemblerBase,
+                )),
             ),
             builtin,
         ))
     };
-    DirectHandle_Code::new_Code(HandleScope::CloseAndEscape_Code_Handle(&raw mut scope, code))
+    DirectHandle::<Code>::internal_new_T_674_f08ef(HandleScope::internal_CloseAndEscape_T_254_d0f9d::<Code>(
+        &raw mut scope,
+        code,
+    ))
 }
 
 #[inline(never)]
@@ -142,15 +147,15 @@ pub unsafe fn BuildWithMacroAssembler(
     builtin: Builtin,
     generator: Option<unsafe fn(*mut MacroAssembler)>,
     s_name: *const i8,
-) -> Tagged_Code {
+) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(buffer, [u8; 131072]);
+    rt::local!(buffer, [u8; kBufferSize as usize]);
     rt::local!(masm, MacroAssembler);
     MacroAssembler::ctor_AssemblerOptions_ref(
         masm,
         isolate,
         &BuiltinAssemblerOptions(isolate, builtin),
-        CodeObjectRequired::new(true),
+        StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(true),
         ExternalAssemblerBuffer(buffer as *mut rt::c_void, kBufferSize),
     );
     let _masm = rt::guard(masm);
@@ -186,21 +191,25 @@ pub unsafe fn BuildWithMacroAssembler(
     if builtin == builtin::WasmResume || builtin == builtin::WasmReject {
         parameter_count = Builtins::GetFormalParameterCount(builtin);
     }
-    let code: DirectHandle_Code = {
+    let code: DirectHandle<Code> = {
         rt::local!(t_1, Factory_CodeBuilder);
         Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::BUILTIN);
-        DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(Factory_CodeBuilder::set_parameter_count(
-            Factory_CodeBuilder::set_builtin(
-                Factory_CodeBuilder::set_self_reference(
-                    t_1,
-                    Handle_Object::new_HeapObject(MacroAssemblerBase::CodeObject(masm as *const MacroAssemblerBase)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(
+            Factory_CodeBuilder::set_parameter_count(
+                Factory_CodeBuilder::set_builtin(
+                    Factory_CodeBuilder::set_self_reference(
+                        t_1,
+                        Handle::<Object>::new_T_172::<HeapObject>(MacroAssemblerBase::CodeObject(
+                            masm as *const MacroAssemblerBase,
+                        )),
+                    ),
+                    builtin,
                 ),
-                builtin,
+                parameter_count as u16,
             ),
-            parameter_count as u16,
-        )))
+        ))
     };
-    code.op_deref()
+    code.internal_op_deref_const_6bcd5()
 }
 
 pub unsafe fn BuildAdaptor(
@@ -208,15 +217,15 @@ pub unsafe fn BuildAdaptor(
     builtin: Builtin,
     builtin_address: usize,
     name: *const i8,
-) -> Tagged_Code {
+) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(buffer, [u8; 131072]);
+    rt::local!(buffer, [u8; kBufferSize as usize]);
     rt::local!(masm, MacroAssembler);
     MacroAssembler::ctor_AssemblerOptions_ref(
         masm,
         isolate,
         &BuiltinAssemblerOptions(isolate, builtin),
-        CodeObjectRequired::new(true),
+        StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(true),
         ExternalAssemblerBuffer(buffer as *mut rt::c_void, kBufferSize),
     );
     let _masm = rt::guard(masm);
@@ -225,27 +234,31 @@ pub unsafe fn BuildAdaptor(
     Generate::Adaptor(masm, formal_parameter_count, builtin_address);
     let mut desc = CodeDesc::new();
     Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
-    let code: DirectHandle_Code = {
+    let code: DirectHandle<Code> = {
         rt::local!(t_1, Factory_CodeBuilder);
         Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::BUILTIN);
-        DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(Factory_CodeBuilder::set_parameter_count(
-            Factory_CodeBuilder::set_builtin(
-                Factory_CodeBuilder::set_self_reference(
-                    t_1,
-                    Handle_Object::new_HeapObject(MacroAssemblerBase::CodeObject(masm as *const MacroAssemblerBase)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(
+            Factory_CodeBuilder::set_parameter_count(
+                Factory_CodeBuilder::set_builtin(
+                    Factory_CodeBuilder::set_self_reference(
+                        t_1,
+                        Handle::<Object>::new_T_172::<HeapObject>(MacroAssemblerBase::CodeObject(
+                            masm as *const MacroAssemblerBase,
+                        )),
+                    ),
+                    builtin,
                 ),
-                builtin,
+                formal_parameter_count as u16,
             ),
-            formal_parameter_count as u16,
-        )))
+        ))
     };
-    code.op_deref()
+    code.internal_op_deref_const_6bcd5()
 }
 
 pub unsafe fn CompileJSLinkageCodeStubBuiltin(
     isolate: *mut Isolate,
     builtin: Builtin,
-    generator: *mut __Cr_function_fn_915f7,
+    generator: *mut __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>,
     installer: *mut __Cr_function_fn_101aa,
     argc: i32,
     name: *const i8,
@@ -255,8 +268,13 @@ pub unsafe fn CompileJSLinkageCodeStubBuiltin(
     let mut job = Pipeline::NewJSLinkageCodeStubBuiltinCompilationJob(
         isolate,
         builtin,
-        &mut rt::scoped(__Cr_function_fn_915f7::new(generator)).0,
-        &mut rt::scoped(__Cr_function_fn_101aa::new(installer)).0,
+        &mut rt::scoped(
+            __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_new_function_fn_ref_8ca9c(
+                generator,
+            ),
+        )
+        .0,
+        &mut rt::scoped(__Cr_function_fn_101aa::__Cr_new_function_fn_ref_bbfc4(installer)).0,
         &BuiltinAssemblerOptions(isolate, builtin),
         argc,
         name,
@@ -275,7 +293,7 @@ pub unsafe fn CompileJSLinkageCodeStubBuiltin(
 pub unsafe fn CompileCSLinkageCodeStubBuiltin(
     isolate: *mut Isolate,
     builtin: Builtin,
-    generator: *mut __Cr_function_fn_915f7,
+    generator: *mut __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>,
     installer: *mut __Cr_function_fn_101aa,
     interface_descriptor: CallDescriptors_Key,
     name: *const i8,
@@ -285,8 +303,13 @@ pub unsafe fn CompileCSLinkageCodeStubBuiltin(
     let mut job = Pipeline::NewCSLinkageCodeStubBuiltinCompilationJob(
         isolate,
         builtin,
-        &mut rt::scoped(__Cr_function_fn_915f7::new(generator)).0,
-        &mut rt::scoped(__Cr_function_fn_101aa::new(installer)).0,
+        &mut rt::scoped(
+            __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_new_function_fn_ref_8ca9c(
+                generator,
+            ),
+        )
+        .0,
+        &mut rt::scoped(__Cr_function_fn_101aa::__Cr_new_function_fn_ref_bbfc4(installer)).0,
         &BuiltinAssemblerOptions(isolate, builtin),
         interface_descriptor,
         name,
@@ -313,15 +336,18 @@ pub unsafe fn CompileBytecodeHandler(
     let name = Builtins::name(builtin);
     let generator = CompileBytecodeHandler_Lambda { bytecode, operand_scale };
     let mut job: unique_ptr_TurbofanCompilationJob = {
-        rt::temp!(t_1, __Cr_function_fn_915f7);
+        rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>);
         rt::temp!(t_2, __Cr_function_fn_101aa);
-        __Cr_function_fn_915f7::__Cr_ctor_Lambda_void_Lambda_647_a88ca(t_1.p(), generator);
+        __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_ctor_Lambda_void_Lambda_647_a6f40(
+            t_1.p(),
+            generator,
+        );
         Pipeline::NewBytecodeHandlerCompilationJob(
             isolate,
             builtin,
             t_1.live(),
             {
-                *t_2.p() = __Cr_function_fn_101aa::new(installer);
+                *t_2.p() = __Cr_function_fn_101aa::__Cr_new_function_fn_ref_bbfc4(installer);
                 t_2.live()
             },
             &BuiltinAssemblerOptions(isolate, builtin),
@@ -354,7 +380,11 @@ impl CompileBytecodeHandler_Lambda {
 
 impl SetupIsolateDelegate {
     // static
-    pub unsafe fn AddBuiltin(builtins: *mut Builtins, builtin: Builtin, code: Tagged_Code) {
+    pub unsafe fn AddBuiltin(
+        builtins: *mut Builtins,
+        builtin: Builtin,
+        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+    ) {
         Builtins::set_code(builtins, builtin, code);
     }
 
@@ -365,10 +395,10 @@ impl SetupIsolateDelegate {
         // support circular references between builtins.
         let builtins = Isolate::builtins(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut builtin: Builtin = Builtins::kFirst;
+        let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             let placeholder = BuildPlaceholder(isolate, builtin);
-            Self::AddBuiltin(builtins, builtin, placeholder.op_deref());
+            Self::AddBuiltin(builtins, builtin, placeholder.internal_op_deref_const_6bcd5());
             op_inc(&raw mut builtin);
         }
     }
@@ -377,7 +407,7 @@ impl SetupIsolateDelegate {
     pub unsafe fn ReplacePlaceholders(isolate: *mut Isolate) {
         // Replace references from all builtin code objects to placeholders.
         let builtins = Isolate::builtins(isolate);
-        let mut builtin: Builtin = Builtins::kFirst;
+        let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             {
                 let code = Builtins::code(builtins, builtin);
@@ -391,7 +421,7 @@ impl SetupIsolateDelegate {
                     true,
                 );
                 let _jit_allocation = rt::guard(jit_allocation);
-                let mut flush_icache: bool = false;
+                let mut flush_icache = false;
                 {
                     rt::local!(it, WritableRelocIterator);
                     WritableRelocIterator::ctor(
@@ -401,10 +431,12 @@ impl SetupIsolateDelegate {
                         Code::constant_pool(code.op_arrow()),
                         SetupIsolateDelegate_ReplacePlaceholders_kRelocMask,
                     );
-                    while !RelocIteratorBase_WritableRelocInfo::done(it as *const RelocIteratorBase_WritableRelocInfo) {
+                    while !RelocIteratorBase::<WritableRelocInfo>::done(
+                        it as *const RelocIteratorBase<WritableRelocInfo>,
+                    ) {
                         'next: {
-                            let rinfo = RelocIteratorBase_WritableRelocInfo::rinfo(
-                                it as *mut RelocIteratorBase_WritableRelocInfo,
+                            let rinfo = RelocIteratorBase::<WritableRelocInfo>::rinfo(
+                                it as *mut RelocIteratorBase<WritableRelocInfo>,
                             );
                             if RelocInfo::IsCodeTargetMode(RelocInfo::rmode(rinfo as *const RelocInfo)) {
                                 let target_code =
@@ -427,7 +459,10 @@ impl SetupIsolateDelegate {
                                 if !Is_Code_Object(object) {
                                     break 'next;
                                 }
-                                let target = TrustedCast_Code_Object_Tagged(object, SourceLocation::CurrentIfDebug());
+                                let target = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<Code>(
+                                    object,
+                                    SourceLocation::CurrentIfDebug(),
+                                );
                                 if !Code::is_builtin(target.op_arrow()) {
                                     break 'next;
                                 }
@@ -442,7 +477,9 @@ impl SetupIsolateDelegate {
                             }
                             flush_icache = true;
                         }
-                        RelocIteratorBase_WritableRelocInfo::next(it as *mut RelocIteratorBase_WritableRelocInfo);
+                        RelocIteratorBase::<WritableRelocInfo>::internal_next_5a58e(
+                            it as *mut RelocIteratorBase<WritableRelocInfo>,
+                        );
                     }
                 }
                 if flush_icache {
@@ -485,19 +522,24 @@ impl SetupIsolateDelegate {
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Generated builtins are temporarily stored in this array to avoid data races
         // on the isolate's builtin table.
-        rt::local!(generated_builtins, array_Handle_Code_2537);
-        array_Handle_Code_2537::ctor(generated_builtins);
-        let install_generated_builtin =
-            SetupIsolateDelegate_SetupBuiltinsInternal_Lambda { generated_builtins, isolate };
+        let mut generated_builtins: [Handle<Code>; crate::builtin_definitions::COUNT as usize] = {
+            rt::local!(v_2, [Handle<Code>; 2537]);
+            rt::construct_array(v_2 as *mut Handle<Code>, 2537usize, |e_3| *e_3 = Handle::<Code>::new());
+            *v_2
+        };
+        let install_generated_builtin = SetupIsolateDelegate_SetupBuiltinsInternal_Lambda {
+            generated_builtins: &raw mut generated_builtins,
+            isolate,
+        };
         let mut builtins_built_without_job_count: i32 = 0;
         let mut job_creation_order: i32 = 0;
         let mut scheduler = CodeAssembler_BuiltinCompilationScheduler::new();
         let _scheduler = rt::guard(&raw mut scheduler);
-        let mut code = Tagged_Code::new();
+        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
         // Build all builtins without jobs first. When concurrent builtin generation
         // is enabled, allocations needs to be deterministic. Having main-thread
         // generated builtins in the middle of the list breaks determinism.
-        let mut builtin: Builtin = Builtins::kFirst;
+        let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             'next: {
                 let name = Builtins::name(builtin);
@@ -515,36 +557,33 @@ impl SetupIsolateDelegate {
                     }
                     _ => break 'next,
                 }
-                *array_Handle_Code_2537::op_index(generated_builtins, Builtins::ToInt(builtin) as usize) =
-                    handle_Code(code, isolate);
+                *(&raw mut generated_builtins as *mut Handle<Code>).offset(Builtins::ToInt(builtin) as isize) =
+                    internal_handle_T_Isolate_ptr_72_3c72b::<Code>(code, isolate);
                 builtins_built_without_job_count = builtins_built_without_job_count.wrapping_add(1);
             }
             op_inc(&raw mut builtin);
         }
-        let mut builtin: Builtin = Builtins::kFirst;
+        let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             let name = Builtins::name(builtin);
             match Builtins::KindOf(builtin) {
                 Builtins::TFJ => {
                     {
-                        rt::temp!(t_2, __Cr_function_fn_915f7);
-                        rt::temp!(t_3, __Cr_function_fn_101aa);
+                        rt::temp!(t_4, __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>);
+                        rt::temp!(t_5, __Cr_function_fn_101aa);
                         CompileJSLinkageCodeStubBuiltin(
                             isolate,
                             builtin,
                             {
-                                __Cr_function_fn_915f7::ctor_fn_void(
-                                    t_2.p(),
-                                    crate::builtin_generators::ForCodeAssembler(builtin),
-                                );
-                                t_2.live()
+                                __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_ctor_fn_void_fn_647_2003f(t_4.p(), crate::builtin_generators::ForCodeAssembler(builtin));
+                                t_4.live()
                             },
                             {
-                                __Cr_function_fn_101aa::__Cr_ctor_Lambda_void_Lambda_647_89c19(
-                                    t_3.p(),
+                                __Cr_function_fn_101aa::__Cr_ctor_Lambda_void_Lambda_647_044d2(
+                                    t_5.p(),
                                     install_generated_builtin,
                                 );
-                                t_3.live()
+                                t_5.live()
                             },
                             crate::builtin_table::ParameterCount(builtin),
                             name,
@@ -559,24 +598,21 @@ impl SetupIsolateDelegate {
                     // generic TF builtins (stub linkage) and IC builtins/handlers, it is
                     // always 1.
                     {
-                        rt::temp!(t_4, __Cr_function_fn_915f7);
-                        rt::temp!(t_5, __Cr_function_fn_101aa);
+                        rt::temp!(t_6, __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>);
+                        rt::temp!(t_7, __Cr_function_fn_101aa);
                         CompileCSLinkageCodeStubBuiltin(
                             isolate,
                             builtin,
                             {
-                                __Cr_function_fn_915f7::ctor_fn_void(
-                                    t_4.p(),
-                                    crate::builtin_generators::ForCodeAssembler(builtin),
-                                );
-                                t_4.live()
+                                __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_ctor_fn_void_fn_647_2003f(t_6.p(), crate::builtin_generators::ForCodeAssembler(builtin));
+                                t_6.live()
                             },
                             {
-                                __Cr_function_fn_101aa::__Cr_ctor_Lambda_void_Lambda_647_89c19(
-                                    t_5.p(),
+                                __Cr_function_fn_101aa::__Cr_ctor_Lambda_void_Lambda_647_044d2(
+                                    t_7.p(),
                                     install_generated_builtin,
                                 );
-                                t_5.live()
+                                t_7.live()
                             },
                             crate::builtin_table::Descriptor(builtin),
                             name,
@@ -588,18 +624,18 @@ impl SetupIsolateDelegate {
                 }
                 Builtins::BCH => {
                     {
-                        rt::temp!(t_6, __Cr_function_fn_101aa);
+                        rt::temp!(t_8, __Cr_function_fn_101aa);
                         CompileBytecodeHandler(
                             isolate,
                             builtin,
                             crate::builtin_table::OperandScaleOf(builtin),
                             crate::builtin_table::BytecodeOf(builtin),
                             {
-                                __Cr_function_fn_101aa::__Cr_ctor_Lambda_void_Lambda_647_89c19(
-                                    t_6.p(),
+                                __Cr_function_fn_101aa::__Cr_ctor_Lambda_void_Lambda_647_044d2(
+                                    t_8.p(),
                                     install_generated_builtin,
                                 );
-                                t_6.live()
+                                t_8.live()
                             },
                             job_creation_order,
                             &raw mut scheduler,
@@ -612,7 +648,7 @@ impl SetupIsolateDelegate {
             op_inc(&raw mut builtin);
         }
         CodeAssembler_BuiltinCompilationScheduler::AwaitAndFinalizeCurrentBatch(&raw mut scheduler, isolate);
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             crate::builtin_definitions::COUNT,
             builtins_built_without_job_count.wrapping_add(
                 CodeAssembler_BuiltinCompilationScheduler::builtins_installed_count(&raw const scheduler),
@@ -627,12 +663,13 @@ impl SetupIsolateDelegate {
             BuiltinsEffectsAnalyzer::Finalize(builtins_effects_analyzer);
         }
         // Add the generated builtins to the isolate.
-        let mut builtin: Builtin = Builtins::kFirst;
+        let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             Self::AddBuiltin(
                 builtins,
                 builtin,
-                (*array_Handle_Code_2537::op_index(generated_builtins, Builtins::ToInt(builtin) as usize)).op_deref(),
+                (*(&raw mut generated_builtins as *mut Handle<Code>).offset(Builtins::ToInt(builtin) as isize))
+                    .internal_op_deref_const_a21ff(),
             );
             op_inc(&raw mut builtin);
         }
@@ -644,13 +681,13 @@ impl SetupIsolateDelegate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SetupIsolateDelegate_SetupBuiltinsInternal_Lambda {
-    pub generated_builtins: *mut array_Handle_Code_2537,
+    pub generated_builtins: *mut [Handle<Code>; 2537],
     pub isolate: *mut Isolate,
 }
 
 impl SetupIsolateDelegate_SetupBuiltinsInternal_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, builtin: Builtin, code: Handle_Code) {
-        *array_Handle_Code_2537::op_index((*this).generated_builtins, Builtins::ToInt(builtin) as usize) = code;
+    pub unsafe fn call(this: *const Self, builtin: Builtin, code: Handle<Code>) {
+        *((*this).generated_builtins as *mut Handle<Code>).offset(Builtins::ToInt(builtin) as isize) = code;
     }
 }

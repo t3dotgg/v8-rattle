@@ -4,14 +4,16 @@
 //
 // From src/compiler/turboshaft/type-assertions-phase.cc, src/compiler/turboshaft/type-assertions-phase.h
 
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::contextual::ContextualVariable_Scope;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
-use crate::src::compiler::turboshaft::copying_phase::CopyingPhase_7b84;
+use crate::src::compiler::turboshaft::copying_phase::turboshaft_CopyingPhase_b9965;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::type_inference_reducer::{
-    type_inference_reducer_args_input_graph_typing, type_inference_reducer_args_output_graph_typing,
+    TypeInferenceReducerArgs, type_inference_reducer_args_input_graph_typing,
+    type_inference_reducer_args_output_graph_typing,
 };
-use crate::src::copies::base::contextual::ContextualVariable_222a_Scope;
 use crate::src::zone::zone::Zone;
 
 impl TypeAssertionsPhase {
@@ -19,14 +21,14 @@ impl TypeAssertionsPhase {
         rt::local!(scope, UnparkedScopeIfNeeded);
         UnparkedScopeIfNeeded::ctor(scope, PipelineData::broker(data), true);
         let _scope = rt::guard(scope);
-        rt::local!(typing_args, ContextualVariable_222a_Scope);
-        ContextualVariable_222a_Scope::ctor_InputGraphTyping_5af8(
+        rt::local!(typing_args, ContextualVariable_Scope<TypeInferenceReducerArgs, TypeInferenceReducerArgs>);
+        ContextualVariable_Scope::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::ctor_InputGraphTyping_5af8(
             typing_args,
             type_inference_reducer_args_input_graph_typing::kPrecise,
             type_inference_reducer_args_output_graph_typing::kPreserveFromInputGraph,
         );
         let _typing_args = rt::guard(typing_args);
-        CopyingPhase_7b84::Run(data, temp_zone);
+        turboshaft_CopyingPhase_b9965::turboshaft_Run_PipelineData_ptr_Zone_ptr_66ca3(data, temp_zone);
     }
 }
 
@@ -41,7 +43,11 @@ impl TypeAssertionsPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftTypeAssertions".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftTypeAssertions".as_ptr(), __size_: 24 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftTypeAssertions".as_ptr(),
+            __size_: 24,
+            _of: std::marker::PhantomData,
+        }
     }
 }

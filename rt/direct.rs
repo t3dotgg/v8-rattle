@@ -72,6 +72,7 @@ direct! {
     15 new_aligned(size: usize, align: usize) -> *mut c_void = alloc;
     16 delete(room: *mut c_void) -> () = alloc;
     17 delete_aligned(room: *mut c_void) -> () = alloc;
+    18 malloc_usable_size(room: *mut c_void) -> usize = libc;
 }
 
 #[cfg(any(feature = "swap", feature = "interpret", not(feature = "rattle")))]

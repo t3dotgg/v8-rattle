@@ -9,17 +9,14 @@
 // From third_party/libc++/src/include/__vector/vector_bool.h
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
-use crate::lib::__bit_reference::{
-    __bit_const_reference_vector_bool, __bit_iterator_vector_bool_0, __bit_reference_vector_bool_1,
-};
-use crate::lib::__memory::allocate_at_least::__allocate_at_least_allocator_usize_0813;
-use crate::lib::__memory::allocator::allocator_usize;
-use crate::lib::__memory::allocator_traits::allocator_traits_allocator_usize;
-use crate::lib::__utility::swap::{swap_usize, swap_usize_ptr};
+use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_usize_T_85_60261;
+use crate::lib::__algorithm::fill_n::{fill_n_T_usize_T_67, fill_n_T_usize_bool_ref_67};
+use crate::lib::__bit_reference::{__bit_const_reference, __bit_iterator_vector_bool_0, __bit_reference};
+use crate::lib::__memory::allocate_at_least::__Cr___allocate_at_least_T_usize_45_d375d;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::stdexcept::__Cr___throw_length_error_i8_ptr_ab1ed;
-use crate::src::copies::lib::__algorithm::copy_n::copy_n_usize_ptr_usize_usize_ptr_0;
-use crate::src::copies::lib::__algorithm::fill_n::{fill_n_b064, fill_n_usize_ptr_usize_usize};
-use crate::src::copies::lib::__memory::allocator::allocator_bool;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -42,39 +39,15 @@ impl vector_bool {
     pub unsafe fn __external_cap_to_internal(__n: usize) -> usize {
         if __n > 0 { (__n.wrapping_sub(1) / 64).wrapping_add(1) } else { 0 }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vector_bool___destroy_vector {
-    pub __vec_: *mut vector_bool,
-}
-
-impl vector_bool___destroy_vector {
-    #[inline]
-    pub unsafe fn new(__vec: *mut vector_bool) -> Self { Self { __vec_: __vec } }
-
-    #[inline]
-    pub unsafe fn call(this: *mut Self) {
-        if !(*(*this).__vec_).__begin_.is_null() {
-            allocator_traits_allocator_usize::__Cr_deallocate_allocator_usize_ref_usize_ptr_usize_80bc1(
-                (*this).__vec_ as *mut allocator_usize,
-                (*(*this).__vec_).__begin_,
-                (*(*this).__vec_).__cap_,
-            );
-        }
-    }
-}
-
-impl vector_bool {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         vector_bool___destroy_vector::call(&mut vector_bool___destroy_vector::new(this));
     }
 
     #[inline]
-    pub unsafe fn get_allocator(this: *const Self) -> allocator_bool {
-        allocator_bool::new_usize(*(this as *const allocator_usize))
+    pub unsafe fn get_allocator(this: *const Self) -> allocator<bool> {
+        allocator::<bool>::new::<usize>(allocator::<usize> { _empty: 0, _of: std::marker::PhantomData })
     }
 
     #[inline]
@@ -90,7 +63,7 @@ impl vector_bool {
     pub unsafe fn end(this: *mut Self) -> __bit_iterator_vector_bool_0 { Self::__make_iter(this, (*this).__size_) }
 
     #[inline]
-    pub unsafe fn op_index(this: *mut Self, __n: usize) -> __bit_reference_vector_bool_1 {
+    pub unsafe fn op_index(this: *mut Self, __n: usize) -> __bit_reference<Self> {
         rt::check!(__n < Self::size(this), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"vector_bool.h:296: libc++ Hardening assertion __n < size() failed: vector<bool>::operator[] index out of bounds\n".as_ptr()));
         Self::__make_ref(this, __n)
     }
@@ -102,7 +75,7 @@ impl vector_bool {
     }
 
     #[inline]
-    pub unsafe fn back(this: *mut Self) -> __bit_reference_vector_bool_1 {
+    pub unsafe fn back(this: *mut Self) -> __bit_reference<Self> {
         rt::check!(!Self::empty(this), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"vector_bool.h:316: libc++ Hardening assertion !empty() failed: vector<bool>::back() called on an empty vector\n".as_ptr()));
         Self::__make_ref(this, (*this).__size_.wrapping_sub(1))
     }
@@ -115,8 +88,8 @@ impl vector_bool {
         if __n > Self::max_size(this) {
             Self::__throw_length_error();
         }
-        let allocation = __allocate_at_least_allocator_usize_0813(
-            this as *mut allocator_usize,
+        let allocation = __Cr___allocate_at_least_T_usize_45_d375d::<usize>(
+            this as *mut allocator<usize>,
             Self::__external_cap_to_internal(__n),
         );
         (*this).__begin_ = allocation.ptr;
@@ -128,17 +101,14 @@ impl vector_bool {
     pub unsafe fn __align_it(__new_size: usize) -> usize { __new_size.wrapping_add((64u32 - 1) as usize) & !(64 - 1) }
 
     #[inline]
-    pub unsafe fn __make_ref(this: *mut Self, __pos: usize) -> __bit_reference_vector_bool_1 {
-        __bit_reference_vector_bool_1::new((*this).__begin_.add(__pos / 64), 1usize.wrapping_shl((__pos % 64) as u32))
+    pub unsafe fn __make_ref(this: *mut Self, __pos: usize) -> __bit_reference<Self> {
+        __bit_reference::<Self>::new((*this).__begin_.add(__pos / 64), 1usize.wrapping_shl((__pos % 64) as u32))
     }
 
     #[inline]
     pub unsafe fn __make_ref_const(this: *const Self, __pos: usize) -> bool {
-        __bit_const_reference_vector_bool::new(
-            (*this).__begin_.add(__pos / 64),
-            1usize.wrapping_shl((__pos % 64) as u32),
-        )
-        .to_bool()
+        __bit_const_reference::<Self>::new((*this).__begin_.add(__pos / 64), 1usize.wrapping_shl((__pos % 64) as u32))
+            .to_bool()
     }
 
     #[inline]
@@ -148,9 +118,10 @@ impl vector_bool {
 
     #[inline]
     pub unsafe fn max_size(this: *const Self) -> usize {
-        let amax = allocator_traits_allocator_usize::__Cr_max_size_allocator_usize_0_allocator_usize_ref_385_74101(
-            *(this as *const allocator_usize),
-        );
+        let amax = allocator_traits::<allocator<usize>>::max_size::<allocator<usize>, usize>(allocator::<usize> {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        });
         let nmax = isize::MAX as usize;
         if nmax / 64 <= amax { nmax } else { Self::__internal_cap_to_external(amax) }
     }
@@ -173,9 +144,9 @@ impl vector_bool {
     pub unsafe fn new() -> Self { Self { __begin_: std::ptr::null_mut::<usize>(), __size_: 0, __cap_: 0 } }
 
     #[inline]
-    pub unsafe fn new_allocator_bool_ref(__a: allocator_bool) -> Self {
+    pub unsafe fn new_allocator_bool_ref(__a: allocator<bool>) -> Self {
         let this = Self { __begin_: std::ptr::null_mut::<usize>(), __size_: 0, __cap_: 0 };
-        _ = allocator_usize::new_bool(__a);
+        _ = allocator::<usize>::new::<bool>(__a);
         this
     }
 
@@ -186,7 +157,7 @@ impl vector_bool {
         (*this).__cap_ = 0;
         if __n > 0 {
             Self::__vallocate(this, __n);
-            fill_n_usize_ptr_usize_usize(
+            fill_n_T_usize_T_67::<usize>(
                 (*this).__begin_,
                 Self::__external_cap_to_internal(__n),
                 &0usize.wrapping_sub(*__x as usize),
@@ -205,7 +176,7 @@ impl vector_bool {
             let ___v = rt::guard(&raw mut v);
             Self::__vallocate(&raw mut v, __n);
             v.__size_ = (*this).__size_;
-            copy_n_usize_ptr_usize_usize_ptr_0(
+            __Cr_copy_n_T_usize_T_85_60261::<usize>(
                 (*this).__begin_,
                 Self::__external_cap_to_internal((*this).__size_),
                 v.__begin_,
@@ -220,14 +191,14 @@ impl vector_bool {
             Self::reserve(this, Self::__recommend(this, (*this).__size_.wrapping_add(1)));
         }
         (*this).__size_ = (*this).__size_.wrapping_add(1);
-        __bit_reference_vector_bool_1::op_assign(&mut Self::back(this), *__x);
+        __bit_reference::<Self>::op_assign(&mut Self::back(this), *__x);
     }
 
     #[inline]
     pub unsafe fn swap(this: *mut Self, __x: *mut Self) {
-        swap_usize_ptr(&raw mut (*this).__begin_, &raw mut (*__x).__begin_);
-        swap_usize(&raw mut (*this).__size_, &raw mut (*__x).__size_);
-        swap_usize(&raw mut (*this).__cap_, &raw mut (*__x).__cap_);
+        __Cr_swap_T_T_41_4e003::<*mut usize>(&raw mut (*this).__begin_, &raw mut (*__x).__begin_);
+        __Cr_swap_T_T_41_4e003::<usize>(&raw mut (*this).__size_, &raw mut (*__x).__size_);
+        __Cr_swap_T_T_41_4e003::<usize>(&raw mut (*this).__cap_, &raw mut (*__x).__cap_);
     }
 
     #[inline]
@@ -238,7 +209,29 @@ impl vector_bool {
             return;
         }
         Self::reserve(this, __new_size);
-        fill_n_b064(Self::end(this), __new_size.wrapping_sub(current_size), &raw const __x);
+        fill_n_T_usize_bool_ref_67::<Self>(Self::end(this), __new_size.wrapping_sub(current_size), &raw const __x);
         (*this).__size_ = __new_size;
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct vector_bool___destroy_vector {
+    pub __vec_: *mut vector_bool,
+}
+
+impl vector_bool___destroy_vector {
+    #[inline]
+    pub unsafe fn new(__vec: *mut vector_bool) -> Self { Self { __vec_: __vec } }
+
+    #[inline]
+    pub unsafe fn call(this: *mut Self) {
+        if !(*(*this).__vec_).__begin_.is_null() {
+            allocator_traits::<allocator<usize>>::__Cr_deallocate_T_T_usize_3a201(
+                (*this).__vec_ as *mut allocator<usize>,
+                (*(*this).__vec_).__begin_,
+                (*(*this).__vec_).__cap_,
+            );
+        }
     }
 }

@@ -11,11 +11,11 @@ use crate::src::objects::bytecode_array::BytecodeArray;
 
 impl OsrHelper {
     pub unsafe fn ctor(this: *mut Self, info: *mut OptimizedCompilationInfo) {
-        (*this).parameter_count_ =
-            BytecodeArray::parameter_count(OptimizedCompilationInfo::bytecode_array(info).op_arrow().op_arrow())
-                as usize;
+        (*this).parameter_count_ = BytecodeArray::parameter_count(
+            OptimizedCompilationInfo::bytecode_array(info).internal_op_arrow_const_e867b().op_arrow(),
+        ) as usize;
         (*this).stack_slot_count_ = UnoptimizedFrameConstants::RegisterStackSlotCount(BytecodeArray::register_count(
-            OptimizedCompilationInfo::bytecode_array(info).op_arrow().op_arrow(),
+            OptimizedCompilationInfo::bytecode_array(info).internal_op_arrow_const_e867b().op_arrow(),
         ))
         .wrapping_add(UnoptimizedFrameConstants::kExtraSlotCount) as usize;
     }

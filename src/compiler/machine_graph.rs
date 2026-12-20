@@ -4,7 +4,7 @@
 //
 // From src/compiler/machine-graph.cc, src/compiler/machine-graph.h
 
-use crate::src::base::macros::{bit_cast_i32_u32, bit_cast_isize_usize, bit_cast_usize_f64};
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::reloc_info::{RelocInfo, RelocInfo_Mode};
@@ -124,7 +124,10 @@ impl MachineGraph {
     }
 
     pub unsafe fn Float64Constant(this: *mut Self, value: f64) -> *mut Node {
-        Self::Float64Constant_Float64(this, Float64::FromBits(bit_cast_usize_f64(&raw const value)))
+        Self::Float64Constant_Float64(
+            this,
+            Float64::FromBits(base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const value)),
+        )
     }
 
     pub unsafe fn Float64Constant_Float64(this: *mut Self, value: Float64) -> *mut Node {
@@ -202,12 +205,12 @@ impl MachineGraph {
 
     #[inline]
     pub unsafe fn Uint32Constant(this: *mut Self, value: u32) -> *mut Node {
-        Self::Int32Constant(this, bit_cast_i32_u32(&raw const value))
+        Self::Int32Constant(this, base_bit_cast_T_144_2b5b3::<u32, i32>(&raw const value))
     }
 
     #[inline]
     pub unsafe fn Uint64Constant(this: *mut Self, value: usize) -> *mut Node {
-        Self::Int64Constant(this, bit_cast_isize_usize(&raw const value))
+        Self::Int64Constant(this, base_bit_cast_T_144_2b5b3::<usize, isize>(&raw const value))
     }
 
     #[inline]

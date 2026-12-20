@@ -9,7 +9,7 @@
 // From third_party/libc++/src/include/__random/random_device.h
 
 use crate::imports::{__Cr_ctor_string_ref, __Cr_dtor_e9b89};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::string::string;
 
 #[repr(C)]
@@ -28,7 +28,7 @@ impl random_device {
     pub unsafe fn ctor(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"/dev/urandom".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"/dev/urandom".as_ptr(), rt::zeroed!(allocator<i8>));
             __Cr_ctor_string_ref(this, t_1.live());
         }
     }

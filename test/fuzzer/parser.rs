@@ -8,15 +8,19 @@ use crate::include::v8_context::Context_Scope;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::Isolate_Scope;
 use crate::include::v8_local_handle::HandleScope;
+use crate::lib::__vector::vector::vector_i8;
 use crate::lib::ctype::{isprint, isspace};
-use crate::src::base::strong_alias::ReportStatisticsMode;
-use crate::src::base::vector::VectorOf_const_u8;
+use crate::opaque::ReportStatisticsModeTag;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::base_VectorOf_T_usize_249_128b5;
 use crate::src::common::globals::{allocation_type, script_event_type};
-use crate::src::copies::lib::__vector::vector::vector_i8;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_Script, DirectHandle_Union_String__Undefined};
-use crate::src::handles::maybe_handles::MaybeDirectHandle_String_;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::{DirectHandle, DirectHandle_Union_String__Undefined};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::script::Script;
+use crate::src::objects::string::String_;
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
 };
@@ -41,25 +45,25 @@ pub unsafe fn IsValidInput(data: *const u8, size: usize) -> bool {
         // Check balance of parentheses in the data.
         match *ptr.add(i) as u8 {
             b'(' | b'[' | b'{' => {
-                vector_i8::__Cr_push_back_i8_ref_a5027(&raw mut parentheses, ptr.add(i));
+                vector_i8::__Cr_push_back_T_7444b(&raw mut parentheses, *ptr.add(i));
             }
             b')' => {
                 if vector_i8::empty(&raw const parentheses) || *vector_i8::back(&raw mut parentheses) as u8 != b'(' {
                     return false;
                 }
-                vector_i8::pop_back(&raw mut parentheses);
+                vector_i8::__Cr_pop_back_a6347(&raw mut parentheses);
             }
             b']' => {
                 if vector_i8::empty(&raw const parentheses) || *vector_i8::back(&raw mut parentheses) as u8 != b'[' {
                     return false;
                 }
-                vector_i8::pop_back(&raw mut parentheses);
+                vector_i8::__Cr_pop_back_a6347(&raw mut parentheses);
             }
             b'}' => {
                 if vector_i8::empty(&raw const parentheses) || *vector_i8::back(&raw mut parentheses) as u8 != b'{' {
                     return false;
                 }
-                vector_i8::pop_back(&raw mut parentheses);
+                vector_i8::__Cr_pop_back_a6347(&raw mut parentheses);
             }
             _ => {}
         }
@@ -94,17 +98,19 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     if size > 2147483647 {
         return 0;
     }
-    let source = MaybeDirectHandle_String_::new_String__MaybeHandle_String_(FactoryBase_Factory::NewStringFromOneByte(
-        factory as *mut FactoryBase_Factory,
-        VectorOf_const_u8(data, size),
-        allocation_type::kYoung,
-    ));
+    let source = MaybeDirectHandle::<String_>::internal_new_T_271_1b3f5(
+        FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
+            factory as *mut FactoryBase<Factory>,
+            base_VectorOf_T_usize_249_128b5::<u8>(data, size),
+            allocation_type::kYoung,
+        ),
+    );
     if source.is_null() {
         return 0;
     }
-    let script = FactoryBase_Factory::NewScript(
-        factory as *mut FactoryBase_Factory,
-        DirectHandle_Union_String__Undefined::new_String__DirectHandle_String_(source.ToHandleChecked()),
+    let script = FactoryBase::<Factory>::internal_NewScript_DirectHandle_Union_String__Undefined_ScriptEven_db99e(
+        factory as *mut FactoryBase<Factory>,
+        DirectHandle_Union_String__Undefined::new_T_669::<String_>(source.ToHandleChecked()),
         script_event_type::kCreate,
     );
     let mut state = UnoptimizedCompileState::new();
@@ -112,11 +118,16 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     rt::local!(reusable_state, ReusableUnoptimizedCompileState);
     ReusableUnoptimizedCompileState::ctor(reusable_state, i_isolate);
     let _reusable_state = rt::guard(reusable_state);
-    let flags = UnoptimizedCompileFlags::ForScriptCompile(i_isolate, script.op_deref());
+    let flags = UnoptimizedCompileFlags::ForScriptCompile(i_isolate, script.internal_op_deref_const_a21ff());
     rt::local!(info, ParseInfo);
     ParseInfo::ctor(info, i_isolate, flags, &raw mut state, reusable_state);
     let _info = rt::guard(info);
-    if !ParseProgram(info, DirectHandle_Script::new_Script(script), i_isolate, ReportStatisticsMode::new(true)) {
+    if !ParseProgram(
+        info,
+        DirectHandle::<Script>::internal_new_T_674_f08ef(script),
+        i_isolate,
+        StrongAlias::<ReportStatisticsModeTag, bool>::base_new_T_68e01(true),
+    ) {
         PendingCompilationErrorHandler::PrepareErrors_Isolate(
             ParseInfo::pending_error_handler(info),
             i_isolate,

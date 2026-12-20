@@ -25,7 +25,7 @@ pub unsafe fn __str_find_last_of_i8_usize_ac27(
         } else {
             __pos = __sz;
         }
-        let mut ps: *const i8 = __p.add(__pos);
+        let mut ps = __p.add(__pos);
         while ps != __p {
             ps = ps.sub(1);
             let r = char_traits_i8::__Cr_find_i8_ptr_usize_i8_ref_e4922(__s, __n, *ps);
@@ -44,7 +44,7 @@ pub unsafe fn __str_find_last_not_of_i8_usize_2c3e(__p: *const i8, __sz: usize, 
     } else {
         __pos = __sz;
     }
-    let mut ps: *const i8 = __p.add(__pos);
+    let mut ps = __p.add(__pos);
     while ps != __p {
         ps = ps.sub(1);
         if !char_traits_i8::__Cr_eq_i8_i8_c43fb(*ps, __c) {

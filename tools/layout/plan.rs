@@ -1,6 +1,6 @@
 //! Chooses the order of a function's blocks, and the order of the functions, by how often each ran.
 
-use crate::code::{Function, Next};
+use crate::code::{COPY, Function, NUMBER, Next, TURNED};
 
 /// A way from one block to another, and how often it was taken.
 #[derive(Clone, Copy)]
@@ -19,12 +19,12 @@ pub fn ways(function: &Function, runs: &[u64]) -> Vec<Way> {
     for (i, it) in function.blocks.iter().enumerate() {
         let (from, own) = (i as u32, runs[i]);
         match it.next {
-            Next::Falls => found.push(Way { from, to: from + 1, runs: own, is_branch: false }),
+            Next::Falls => found.push(Way { from, to: it.after, runs: own, is_branch: false }),
             Next::Jump(to) => found.push(Way { from, to, runs: own, is_branch: false }),
             Next::Branch(_, to) => {
                 let other = runs[count + it.branches as usize].min(own);
                 found.push(Way { from, to, runs: own - other, is_branch: true });
-                found.push(Way { from, to: from + 1, runs: other, is_branch: true });
+                found.push(Way { from, to: it.after, runs: other, is_branch: true });
             }
             Next::Stops if it.table > 0 => {
                 // How often each row was taken isn't known, only how often its block ran.
@@ -245,6 +245,80 @@ pub fn order_blocks(function: &Function, runs: &[u64], ways: &[Way], is_hot: &[b
         a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
     });
     rest.iter().flat_map(|it| it.blocks.iter().copied()).collect()
+}
+
+/// Puts a copy of a few short blocks behind a block that would jump to them, up to `most` bytes for one jump, if that saves more than `often` jumps:
+/// the end of a function, the test of a loop, or a way that leads back to the next block.
+pub fn copy_tails(function: &Function, runs: &[u64], order: &[u32], is_hot: &[bool], most: u32, often: u64) -> Vec<u32> {
+    let blocks = &function.blocks;
+    // How often a branch jumps, and how often it doesn't.
+    let turns = |number: u32| {
+        let (own, falls) = (runs[number as usize], runs[blocks.len() + blocks[number as usize].branches as usize]);
+        (own - falls.min(own), falls.min(own))
+    };
+    let mut left = runs[..blocks.len()].to_vec();
+    let mut out = Vec::with_capacity(order.len());
+    for (i, number) in order.iter().enumerate() {
+        let next = order.get(i + 1).copied();
+        let it = &blocks[*number as usize];
+        let mut mark = 0;
+        // Where it jumps in any case, and how often.
+        let (mut to, runs_there) = match it.next {
+            Next::Falls => (it.after, runs[*number as usize]),
+            Next::Jump(to) => (to, runs[*number as usize]),
+            Next::Branch(_, to) if next != Some(to) && next != Some(it.after) => {
+                let (jumps, falls) = turns(*number);
+                mark = if falls > jumps { TURNED } else { 0 };
+                if falls > jumps { (to, jumps) } else { (it.after, falls) }
+            }
+            _ => (u32::MAX, 0),
+        };
+        out.push(number | mark);
+        let (mut size, mut copies, mut saved) = (0, Vec::new(), 0);
+        while to != u32::MAX && Some(to) != next {
+            let it = &blocks[to as usize];
+            size += it.end - it.start;
+            if to == *number || !is_hot[to as usize] || it.table > 0 || size > most || copies.contains(&to) {
+                (to, saved) = (u32::MAX, 0);
+                break;
+            }
+            copies.push(to);
+            match it.next {
+                Next::Stops => (to, saved) = (u32::MAX, runs_there),
+                Next::Falls => to = it.after,
+                Next::Jump(other) => to = other,
+                Next::Branch(_, other) => {
+                    let (jumps, falls) = turns(to);
+                    let is_next = next == Some(other) || next == Some(it.after);
+                    // One of two jumps stays.
+                    let rest = if is_next { 0 } else { (runs_there as u128 * jumps.min(falls) as u128 / (jumps + falls).max(1) as u128) as u64 };
+                    if falls > jumps {
+                        *copies.last_mut().unwrap() |= TURNED;
+                    }
+                    (to, saved) = (u32::MAX, runs_there - rest);
+                }
+            }
+        }
+        if Some(to) == next && !copies.is_empty() {
+            saved = runs_there;
+        }
+        if saved > often {
+            for it in &copies {
+                left[(it & NUMBER) as usize] = left[(it & NUMBER) as usize].saturating_sub(runs_there);
+                out.push(it | COPY);
+            }
+        }
+    }
+    // Where nearly all that came has a copy now, the first one lies apart, with the copies that are for it.
+    let mut stays = true;
+    out.retain(|it| {
+        if it & COPY == 0 {
+            let number = (it & NUMBER) as usize;
+            stays = number == 0 || left[number] == runs[number] || left[number] > often;
+        }
+        stays
+    });
+    out
 }
 
 /// A function's hot part, for the order of functions.

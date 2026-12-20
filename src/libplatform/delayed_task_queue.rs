@@ -4,10 +4,11 @@
 //
 // From src/libplatform/delayed-task-queue.cc, src/libplatform/delayed-task-queue.h
 
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
+use crate::lib::__tree::__tree_iterator_0941;
+use crate::lib::map::{__map_iterator, multimap_f64_unique_ptr_Task};
+use crate::lib::queue::queue_unique_ptr_Task;
 use crate::src::base::platform::time::{TimeConstants, TimeDelta};
-use crate::src::copies::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
-use crate::src::copies::lib::map::{__map_iterator_6fe5, multimap_f64_unique_ptr_Task};
-use crate::src::copies::lib::queue::queue_unique_ptr_Task;
 
 impl DelayedTaskQueue {
     pub unsafe fn ctor(this: *mut Self, time_function: Option<unsafe fn() -> f64>) {
@@ -18,20 +19,20 @@ impl DelayedTaskQueue {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        multimap_f64_unique_ptr_Task::dtor(&raw mut (*this).delayed_task_queue_);
-        queue_unique_ptr_Task::dtor(&raw mut (*this).task_queue_);
+        multimap_f64_unique_ptr_Task::__Cr_dtor_aa572(&raw mut (*this).delayed_task_queue_);
+        queue_unique_ptr_Task::__Cr_dtor_85011(&raw mut (*this).task_queue_);
     }
 
     pub unsafe fn MonotonicallyIncreasingTime(this: *mut Self) -> f64 { rt::known((*this).time_function_)() }
 
     pub unsafe fn Append(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1) {
         let _task = rt::guard(&raw mut task);
-        queue_unique_ptr_Task::push(&raw mut (*this).task_queue_, &raw mut task);
+        queue_unique_ptr_Task::__Cr_push_T_ea41d(&raw mut (*this).task_queue_, &raw mut task);
     }
 
     pub unsafe fn AppendDelayed(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1, delay_in_seconds: f64) {
         let _task = rt::guard(&raw mut task);
-        let mut deadline: f64 = Self::MonotonicallyIncreasingTime(this) + delay_in_seconds;
+        let mut deadline = Self::MonotonicallyIncreasingTime(this) + delay_in_seconds;
         multimap_f64_unique_ptr_Task::emplace_f64_ref_unique_ptr_Task(
             &raw mut (*this).delayed_task_queue_,
             &raw mut deadline,
@@ -49,13 +50,14 @@ impl DelayedTaskQueue {
                 if !task.to_bool() {
                     break;
                 }
-                queue_unique_ptr_Task::push(&raw mut (*this).task_queue_, &raw mut task);
+                queue_unique_ptr_Task::__Cr_push_T_ea41d(&raw mut (*this).task_queue_, &raw mut task);
             }
-            if !queue_unique_ptr_Task::empty(&raw const (*this).task_queue_) {
-                let mut task =
-                    __Cr_unique_ptr_Task_abff1::new(queue_unique_ptr_Task::front(&raw mut (*this).task_queue_));
+            if !queue_unique_ptr_Task::__Cr_empty_const_db18b(&raw const (*this).task_queue_) {
+                let mut task = __Cr_unique_ptr_Task_abff1::new(queue_unique_ptr_Task::__Cr_front_b235f::<64>(
+                    &raw mut (*this).task_queue_,
+                ));
                 let _task_2 = rt::guard(&raw mut task);
-                queue_unique_ptr_Task::pop(&raw mut (*this).task_queue_);
+                queue_unique_ptr_Task::__Cr_pop_27120(&raw mut (*this).task_queue_);
                 return DelayedTaskQueue_MaybeNextTask {
                     state: DelayedTaskQueue_MaybeNextTask::kTask,
                     task: __Cr_unique_ptr_Task_abff1::new(&raw mut task),
@@ -65,22 +67,22 @@ impl DelayedTaskQueue {
             if (*this).terminated_ {
                 return DelayedTaskQueue_MaybeNextTask {
                     state: DelayedTaskQueue_MaybeNextTask::kTerminated,
-                    task: __Cr_unique_ptr_Task_abff1::new_default_delete_Task_0(),
+                    task: __Cr_unique_ptr_Task_abff1::new_157(),
                     wait_time: TimeDelta::new(),
                 };
             }
-            if queue_unique_ptr_Task::empty(&raw const (*this).task_queue_)
+            if queue_unique_ptr_Task::__Cr_empty_const_db18b(&raw const (*this).task_queue_)
                 && !multimap_f64_unique_ptr_Task::empty(&raw const (*this).delayed_task_queue_)
             {
                 // Wait for the next delayed task or a newly posted task.
-                let wait_in_seconds: f64 = (*__map_iterator_6fe5::op_arrow(&multimap_f64_unique_ptr_Task::begin(
-                    &raw mut (*this).delayed_task_queue_,
-                )))
+                let wait_in_seconds = (*__map_iterator::<__tree_iterator_0941>::__Cr_op_arrow_const_f7497(
+                    &multimap_f64_unique_ptr_Task::__Cr_begin_3da83(&raw mut (*this).delayed_task_queue_),
+                ))
                 .first
                     - now;
                 return DelayedTaskQueue_MaybeNextTask {
                     state: DelayedTaskQueue_MaybeNextTask::kWaitDelayed,
-                    task: __Cr_unique_ptr_Task_abff1::new_default_delete_Task_0(),
+                    task: __Cr_unique_ptr_Task_abff1::new_157(),
                     wait_time: TimeDelta::FromMicroseconds(rt::f64_to_isize(
                         TimeConstants::kMicrosecondsPerSecond as f64 * wait_in_seconds,
                     )),
@@ -88,7 +90,7 @@ impl DelayedTaskQueue {
             } else {
                 return DelayedTaskQueue_MaybeNextTask {
                     state: DelayedTaskQueue_MaybeNextTask::kWaitIndefinite,
-                    task: __Cr_unique_ptr_Task_abff1::new_default_delete_Task_0(),
+                    task: __Cr_unique_ptr_Task_abff1::new_157(),
                     wait_time: TimeDelta::new(),
                 };
             }
@@ -99,17 +101,18 @@ impl DelayedTaskQueue {
     // according to |now|. Returns nullptr if no such task exists.
     pub unsafe fn PopTaskFromDelayedQueue(this: *mut Self, now: f64) -> __Cr_unique_ptr_Task_abff1 {
         if multimap_f64_unique_ptr_Task::empty(&raw const (*this).delayed_task_queue_) {
-            return __Cr_unique_ptr_Task_abff1::new_default_delete_Task_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return __Cr_unique_ptr_Task_abff1::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        let it = multimap_f64_unique_ptr_Task::begin(&raw mut (*this).delayed_task_queue_);
-        if (*__map_iterator_6fe5::op_arrow(&raw const it)).first > now {
-            return __Cr_unique_ptr_Task_abff1::new_default_delete_Task_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        let it = multimap_f64_unique_ptr_Task::__Cr_begin_3da83(&raw mut (*this).delayed_task_queue_);
+        if (*__map_iterator::<__tree_iterator_0941>::__Cr_op_arrow_const_f7497(&raw const it)).first > now {
+            return __Cr_unique_ptr_Task_abff1::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        let mut result =
-            __Cr_unique_ptr_Task_abff1::new(&raw mut (*__map_iterator_6fe5::op_arrow(&raw const it)).second);
+        let mut result = __Cr_unique_ptr_Task_abff1::new(
+            &raw mut (*__map_iterator::<__tree_iterator_0941>::__Cr_op_arrow_const_f7497(&raw const it)).second,
+        );
         let _result = rt::guard(&raw mut result);
-        multimap_f64_unique_ptr_Task::erase(&raw mut (*this).delayed_task_queue_, it);
-        _result.forget();
+        multimap_f64_unique_ptr_Task::erase___map_iterator_6fe5(&raw mut (*this).delayed_task_queue_, it);
+        core::mem::forget(_result);
         result
     }
 
@@ -145,7 +148,7 @@ impl rt::Destroy for DelayedTaskQueue_MaybeNextTask {
 
 impl DelayedTaskQueue_MaybeNextTask {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_unique_ptr_Task_abff1::dtor(&raw mut (*this).task); }
+    pub unsafe fn dtor(this: *mut Self) { __Cr_unique_ptr_Task_abff1::__Cr_dtor_82e25(&raw mut (*this).task); }
 }
 
 pub type DelayedTaskQueue_MaybeNextTask_Enum = u32;

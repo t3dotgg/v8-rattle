@@ -35,20 +35,18 @@ impl istreambuf_iterator_i8 {
     }
 
     #[inline]
-    pub unsafe fn __Cr_new_c0876() -> Self { Self { __sbuf_: std::ptr::null_mut::<streambuf>() } }
+    pub unsafe fn new() -> Self { Self { __sbuf_: std::ptr::null_mut::<streambuf>() } }
 
     #[inline]
-    pub unsafe fn __Cr_new_istream_ref_b0d17(__s: *mut istream) -> Self {
+    pub unsafe fn new_istream_ref(__s: *mut istream) -> Self {
         Self { __sbuf_: ios::rdbuf(rt::virtual_base_const::<istream, ios>(__s, -3)) }
     }
 
     #[inline]
-    pub unsafe fn __Cr_op_deref_const_b0b2d(this: *const Self) -> i8 {
-        streambuf::sgetc((*(this as *mut Self)).__sbuf_) as i8
-    }
+    pub unsafe fn op_deref(this: *const Self) -> i8 { streambuf::sgetc((*(this as *mut Self)).__sbuf_) as i8 }
 
     #[inline]
-    pub unsafe fn __Cr_op_inc_29aa3(this: *mut Self) -> *mut Self {
+    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
         streambuf::sbumpc((*this).__sbuf_);
         this
     }

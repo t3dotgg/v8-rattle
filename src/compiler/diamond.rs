@@ -45,8 +45,16 @@ impl Diamond {
             cond,
             TFGraph::start(this.graph),
         );
-        this.if_true = TFGraph::NewNode_Node_ptr(this.graph, CommonOperatorBuilder::IfTrue(this.common), this.branch);
-        this.if_false = TFGraph::NewNode_Node_ptr(this.graph, CommonOperatorBuilder::IfFalse(this.common), this.branch);
+        this.if_true = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            this.graph,
+            CommonOperatorBuilder::IfTrue(this.common),
+            this.branch,
+        );
+        this.if_false = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            this.graph,
+            CommonOperatorBuilder::IfFalse(this.common),
+            this.branch,
+        );
         this.merge = TFGraph::NewNode_Node_ptr_Node_ptr(
             this.graph,
             CommonOperatorBuilder::Merge(this.common, 2),

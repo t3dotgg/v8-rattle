@@ -7,7 +7,7 @@
 use crate::src::base::thread_id::ThreadId;
 use crate::src::heap::base::stack::Stack;
 use crate::src::heap::heap::Heap;
-use crate::src::heap::local_heap::LocalHeap;
+use crate::src::heap::local_heap::{LocalHeap, LocalHeap_ExecuteWhileParked_Lambda};
 use crate::src::heap::parked_scope::ParkedScope;
 use crate::test_::inspector::task_runner::TaskRunner_GetNext_Lambda;
 
@@ -26,7 +26,7 @@ impl LocalHeap {
     #[inline(always)]
     pub unsafe fn internal_ExecuteWithStackMarker_Lambda_Lambda_77_77594(
         this: *mut Self,
-        callback: LocalHeap_ExecuteWhileParked_Lambda_Lambda,
+        callback: LocalHeap_ExecuteWhileParked_Lambda<TaskRunner_GetNext_Lambda>,
     ) {
         if Self::is_main_thread(this) {
             Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_ed398(Heap::stack(Self::heap(this)), callback);
@@ -46,21 +46,14 @@ impl LocalHeap {
     ) {
         Self::internal_ExecuteWithStackMarker_Lambda_Lambda_77_77594(
             this,
-            LocalHeap_ExecuteWhileParked_Lambda_Lambda { this_: this, callback },
+            LocalHeap_ExecuteWhileParked_Lambda::<TaskRunner_GetNext_Lambda> { this_: this, callback },
         );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LocalHeap_ExecuteWhileParked_Lambda_Lambda {
-    pub this_: *mut LocalHeap,
-    pub callback: TaskRunner_GetNext_Lambda,
-}
-
-impl LocalHeap_ExecuteWhileParked_Lambda_Lambda {
+impl LocalHeap_ExecuteWhileParked_Lambda<TaskRunner_GetNext_Lambda> {
     #[inline]
-    pub unsafe fn call(this: *mut Self) {
+    pub unsafe fn internal_call_3e24a(this: *mut Self) {
         LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_3404f((*this).this_, (*this).callback);
     }
 }

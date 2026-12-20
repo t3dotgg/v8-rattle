@@ -7,12 +7,12 @@
 use crate::include::v8_internal::ExternalPointerTag;
 use crate::lib::__bit_reference::__bit_reference___bitset_18_1146_1;
 use crate::lib::bitset::bitset_1146;
+use crate::src::base::flags::Flags;
 use crate::src::common::globals::GarbageCollector;
-use crate::src::copies::base::flags::Flags_SerializerFlag_u32;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::Handle_HeapObject;
+use crate::src::handles::handles::Handle;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::slots::{FullObjectSlot, SlotBase_FullObjectSlot_usize_8};
+use crate::src::objects::slots::{FullObjectSlot, SlotBase_FullObjectSlot_usize_8, internal_kSlotDataSize_e5c4a};
 use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::src::objects::visitors::{Root, RootVisitor, VisitorSynchronization_SyncTag};
 use crate::src::roots::roots::{RootIndex, RootsTable};
@@ -28,13 +28,13 @@ impl RootsSerializer {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        flags: Flags_SerializerFlag_u32,
+        flags: Flags<u32, u32>,
         first_root_to_be_serialized: RootIndex,
     ) {
         Serializer::ctor(this as *mut Serializer, isolate, flags);
         *(this as *mut *const rt::Table) = &raw const RootsSerializer_VTABLE.0.0.slots as *const rt::Table;
         (*this).first_root_to_be_serialized_ = first_root_to_be_serialized;
-        bitset_1146::ctor(&raw mut (*this).root_has_been_serialized_);
+        bitset_1146::__Cr_ctor_b211b(&raw mut (*this).root_has_been_serialized_);
         (*this).object_cache_index_map_ = ObjectCacheIndexMap::new(Isolate::heap(isolate));
         (*this).can_be_rehashed_ = true;
         for i in 0..first_root_to_be_serialized as usize {
@@ -45,11 +45,11 @@ impl RootsSerializer {
         }
     }
 
-    pub unsafe fn SerializeInObjectCache(this: *mut Self, heap_object: Handle_HeapObject) -> i32 {
+    pub unsafe fn SerializeInObjectCache(this: *mut Self, heap_object: Handle<HeapObject>) -> i32 {
         let mut index: i32 = 0;
         if !ObjectCacheIndexMap::LookupOrInsert(
             &raw mut (*this).object_cache_index_map_,
-            heap_object.op_deref(),
+            heap_object.internal_op_deref_const_34859(),
             &raw mut index,
         ) {
             // This object is not part of the object cache yet. Add it to the cache so
@@ -78,21 +78,23 @@ impl RootsSerializer {
         start: FullObjectSlot,
         end: FullObjectSlot,
     ) {
-        let roots_table: *mut RootsTable = Isolate::roots_table(Serializer::isolate(this as *const Serializer));
-        if start
-            .base
-            .op_eq(RootsTable::begin(roots_table).base.op_add((*this).first_root_to_be_serialized_ as u32).base)
-        {
+        let roots_table = Isolate::roots_table(Serializer::isolate(this as *const Serializer));
+        if start.base.op_eq(
+            RootsTable::begin(roots_table)
+                .base
+                .internal_op_add_u32_const_8235e((*this).first_root_to_be_serialized_ as u32)
+                .base,
+        ) {
             // Serializing the root list needs special handling:
             // - Only root list elements that have been fully serialized can be
             //   referenced using kRootArray bytecodes.
             let mut current = start;
             while current.base.op_lt(end.base) {
                 Serializer::SerializeRootObject(this as *mut Serializer, current);
-                let root_index: usize =
-                    current.base.op_sub_SlotBase_FullObjectSlot_usize_8_ref(RootsTable::begin(roots_table).base);
-                bitset_1146::set(&raw mut (*this).root_has_been_serialized_, root_index, true);
-                SlotBase_FullObjectSlot_usize_8::op_inc(&raw mut current.base);
+                let root_index =
+                    current.base.op_sub_T::<{ internal_kSlotDataSize_e5c4a }>(RootsTable::begin(roots_table).base);
+                bitset_1146::set_usize(&raw mut (*this).root_has_been_serialized_, root_index, true);
+                SlotBase_FullObjectSlot_usize_8::op_inc::<{ internal_kSlotDataSize_e5c4a }>(&raw mut current.base);
             }
         } else {
             Serializer::VisitRootPointers(this as *mut Serializer, root, description, start, end);

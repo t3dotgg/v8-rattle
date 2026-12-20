@@ -31,69 +31,48 @@
 //
 // From third_party/abseil-cpp/absl/container/flat_hash_set.h
 
-use crate::lib::__iterator::wrap_iter::__wrap_iter_string_ptr;
-use crate::lib::__memory::allocator::allocator_string;
-use crate::lib::__memory::allocator_traits::allocator_traits_allocator_string;
-use crate::lib::__type_traits::integral_constant::false_type;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_DictionaryEntry_string};
+use crate::lib::__type_traits::integral_constant::integral_constant;
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{vector_JsType, vector_i32, vector_u16};
 use crate::lib::string::string;
-use crate::src::copies::lib::__memory::allocator::{__Cr_allocator_u16_52d2b, allocator_u32, allocator_u8};
-use crate::src::copies::lib::__memory::allocator_traits::{
-    __Cr_allocator_traits_allocator_u16_78224, allocator_traits_ZoneAllocator_u32, allocator_traits_allocator_u32,
-    allocator_traits_allocator_u8,
-};
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement_string_StringEq, EqualElement_string_view_StringEq, HashElement_StringHash_1_0,
-};
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_1128;
-use crate::src::zone::zone_allocator::ZoneAllocator_u32;
-use crate::test_::unittests::copies::lib::__memory::allocator::{
-    allocator_DictionaryEntry_string, allocator_DictionaryEntry_vector_i32, allocator_DictionaryEntry_vector_u16,
-    allocator_DictionaryEntry_vector_u8, allocator_Prefilter_ptr, allocator_State_ptr,
-};
-use crate::test_::unittests::copies::lib::__memory::allocator_traits::{
-    allocator_traits_08d8, allocator_traits_a3f5, allocator_traits_allocator_DictionaryEntry_string,
-    allocator_traits_allocator_Prefilter_ptr, allocator_traits_allocator_State_ptr, allocator_traits_f0ef,
-};
-use crate::test_::unittests::copies::lib::__utility::pair::{
-    __Cr_pair_iterator_bool_065a6, __Cr_pair_iterator_bool_1aaec, __Cr_pair_iterator_bool_2fbb2,
-    __Cr_pair_iterator_bool_37e7a, __Cr_pair_iterator_bool_3db24, __Cr_pair_iterator_bool_573c0,
-    __Cr_pair_iterator_bool_6c0d3, __Cr_pair_iterator_bool_8a149, __Cr_pair_iterator_bool_9a77d,
-    __Cr_pair_iterator_bool_ea733,
-};
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    DecomposeValue_162b, DecomposeValue_2927, DecomposeValue_3c43, DecomposeValue_3fc5, DecomposeValue_56b7,
-    DecomposeValue_5da0, DecomposeValue_60a0, DecomposeValue_8c7b, DecomposeValue_8e6c, DecomposeValue_99c1,
-    DecomposeValue_EmplaceDecomposable_State_ptr, DecomposeValue_EmplaceDecomposable_i32_ref,
-    DecomposeValue_EmplaceDecomposable_i8_ref, DecomposeValue_EmplaceDecomposable_string_ref,
-    DecomposeValue_EmplaceDecomposable_u16, DecomposeValue_EmplaceDecomposable_u32,
-    DecomposeValue_EmplaceDecomposable_u8, DecomposeValue_HashElement_Hash_u16_1_0_u16_ref,
-    DecomposeValue_HashElement_Hash_u8_1_0_u8_ref, DecomposeValue_b7dd, DecomposeValue_bf72, DecomposeValue_c1e0,
-    DecomposeValue_d083, DecomposeValue_d12d, DecomposeValue_e4c6, DecomposeValue_e555, DecomposeValue_e6be,
+    DecomposeValue_162b, DecomposeValue_2927, DecomposeValue_3c43, DecomposeValue_56b7, DecomposeValue_5da0,
+    DecomposeValue_60a0, DecomposeValue_8e6c, DecomposeValue_99c1, DecomposeValue_EmplaceDecomposable_State_ptr,
+    DecomposeValue_EmplaceDecomposable_i32_ref, DecomposeValue_EmplaceDecomposable_i8_ref,
+    DecomposeValue_EmplaceDecomposable_string_ref, DecomposeValue_EmplaceDecomposable_u16,
+    DecomposeValue_EmplaceDecomposable_u32, DecomposeValue_EmplaceDecomposable_u8,
+    DecomposeValue_HashElement_Hash_u16_1_0_u16_ref, DecomposeValue_HashElement_Hash_u8_1_0_u8_ref,
+    DecomposeValue_bf72, DecomposeValue_c1e0, DecomposeValue_d083, DecomposeValue_e4c6, DecomposeValue_e6be,
     DecomposeValue_e88e, DecomposeValue_ea22, DecomposeValue_f249, DecomposeValue_f5f0, DecomposeValue_fa1f,
-    DecomposeValue_fc36, EqualElement_0d02, EqualElement_106c, EqualElement_5e64,
-    EqualElement_Prefilter_ptr_PrefilterEqual, EqualElement_State_ptr_StateEqual, EqualElement_c743,
-    EqualElement_i32_equal_to_u32, EqualElement_i8_equal_to_u8, EqualElement_u16_equal_to_u16,
-    EqualElement_u8_equal_to_u8, HashElement_583b, HashElement_586e, HashElement_9783,
-    HashElement_Hash_DictionaryEntry_string_1_0, HashElement_Hash_u16_1_0, HashElement_Hash_u8_1_0,
-    HashElement_PrefilterHash_0_8, HashElement_StateHash_0_8, IsDestructionTrivial_1553, IsDestructionTrivial_15f8,
-    IsDestructionTrivial_94b2, IsDestructionTrivial_allocator_string_string, IsDestructionTrivial_d80f,
-};
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    raw_hash_set_2a54, raw_hash_set_2a54_EmplaceDecomposable, raw_hash_set_3b56, raw_hash_set_3b56_EmplaceDecomposable,
-    raw_hash_set_939e, raw_hash_set_939e_EmplaceDecomposable, raw_hash_set_9456, raw_hash_set_9456_EmplaceDecomposable,
-    raw_hash_set_FlatHashSetPolicy_string, raw_hash_set_FlatHashSetPolicy_string_EmplaceDecomposable,
-    raw_hash_set_FlatHashSetPolicy_u16, raw_hash_set_FlatHashSetPolicy_u16_EmplaceDecomposable,
-    raw_hash_set_FlatHashSetPolicy_u32, raw_hash_set_FlatHashSetPolicy_u32_EmplaceDecomposable,
-    raw_hash_set_FlatHashSetPolicy_u8, raw_hash_set_FlatHashSetPolicy_u8_EmplaceDecomposable, raw_hash_set_dc7d,
-    raw_hash_set_dc7d_EmplaceDecomposable, raw_hash_set_ea0c, raw_hash_set_ea0c_EmplaceDecomposable,
+    DecomposeValue_fc36,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
-    FlatHashSetPolicy_u32, flat_hash_set_u32_Hash_u32_bae3,
+    FlatHashSetPolicy, flat_hash_set_1d07, flat_hash_set_Prefilter_ptr_6b8e, flat_hash_set_a819, flat_hash_set_c918,
+    flat_hash_set_d0ad, flat_hash_set_string_46e1, flat_hash_set_u16_Hash_u16_5a9f, flat_hash_set_u32_Hash_u32_99f8,
+    flat_hash_set_u32_Hash_u32_bae3, flat_hash_set_u8_Hash_u8_e5c9,
+};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    EqualElement_5e64, EqualElement_Prefilter_ptr_PrefilterEqual, EqualElement_State_ptr_StateEqual,
+    EqualElement_i32_equal_to_u32, EqualElement_i8_equal_to_u8, EqualElement_string_StringEq,
+    EqualElement_string_view_StringEq, EqualElement_u16_equal_to_u16, EqualElement_u8_equal_to_u8, HashElement_583b,
+    HashElement_Hash_DictionaryEntry_string_1_0, HashElement_Hash_u16_1_0, HashElement_Hash_u8_1_0,
+    HashElement_PrefilterHash_0_8, HashElement_StateHash_0_8, HashElement_StringHash_1_0, IsDestructionTrivial,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{StringEq, StringHash};
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
-    DictionaryEntry_string, DictionaryEntry_vector_i32, DictionaryEntry_vector_u16, DictionaryEntry_vector_u8,
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    container_internal_raw_hash_set_60269, container_internal_raw_hash_set_EmplaceDecomposable_fa565,
+    raw_hash_set_1128, raw_hash_set_2a54, raw_hash_set_2a54_EmplaceDecomposable, raw_hash_set_2a54_iterator,
+    raw_hash_set_3b56_EmplaceDecomposable, raw_hash_set_3b56_iterator, raw_hash_set_939e,
+    raw_hash_set_939e_EmplaceDecomposable, raw_hash_set_939e_iterator, raw_hash_set_9456,
+    raw_hash_set_9456_EmplaceDecomposable, raw_hash_set_9456_iterator, raw_hash_set_FlatHashSetPolicy_string_iterator,
+    raw_hash_set_FlatHashSetPolicy_u16_iterator, raw_hash_set_FlatHashSetPolicy_u32_iterator,
+    raw_hash_set_FlatHashSetPolicy_u8_iterator, raw_hash_set_dc7d_EmplaceDecomposable, raw_hash_set_dc7d_iterator,
+    raw_hash_set_ea0c, raw_hash_set_ea0c_EmplaceDecomposable, raw_hash_set_ea0c_iterator,
 };
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 use crate::third_party::re2::src::re2::dfa::DFA_State;
 use crate::third_party::re2::src::re2::prefilter::Prefilter;
 
@@ -174,121 +153,79 @@ use crate::third_party::re2::src::re2::prefilter::Prefilter;
 //   if (ducks.contains("dewey")) {
 //     std::cout << "We found dewey!" << std::endl;
 //   }
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct flat_hash_set_1d07 {
-    pub base: raw_hash_set_2a54,
-}
-
 impl rt::Destroy for flat_hash_set_1d07 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_set_1d07) { flat_hash_set_1d07::dtor(this) }
+    unsafe fn destroy(this: *mut flat_hash_set_1d07) { flat_hash_set_1d07::absl_dtor_e96a7(this) }
 }
 
 impl flat_hash_set_1d07 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { raw_hash_set_2a54::dtor(this as *mut raw_hash_set_2a54); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct flat_hash_set_a819 {
-    pub base: raw_hash_set_9456,
+    pub unsafe fn absl_dtor_e96a7(this: *mut Self) {
+        raw_hash_set_2a54::container_internal_dtor_a40c3(this as *mut raw_hash_set_2a54);
+    }
 }
 
 impl rt::Destroy for flat_hash_set_a819 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_set_a819) { flat_hash_set_a819::dtor(this) }
+    unsafe fn destroy(this: *mut flat_hash_set_a819) { flat_hash_set_a819::absl_dtor_b5d21(this) }
 }
 
 impl flat_hash_set_a819 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { raw_hash_set_9456::dtor(this as *mut raw_hash_set_9456); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct flat_hash_set_d0ad {
-    pub base: raw_hash_set_939e,
+    pub unsafe fn absl_dtor_b5d21(this: *mut Self) {
+        raw_hash_set_9456::container_internal_dtor_c7ee2(this as *mut raw_hash_set_9456);
+    }
 }
 
 impl rt::Destroy for flat_hash_set_d0ad {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_set_d0ad) { flat_hash_set_d0ad::dtor(this) }
+    unsafe fn destroy(this: *mut flat_hash_set_d0ad) { flat_hash_set_d0ad::absl_dtor_5ca54(this) }
 }
 
 impl flat_hash_set_d0ad {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { raw_hash_set_939e::dtor(this as *mut raw_hash_set_939e); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct flat_hash_set_c918 {
-    pub base: raw_hash_set_ea0c,
+    pub unsafe fn absl_dtor_5ca54(this: *mut Self) {
+        raw_hash_set_939e::container_internal_dtor_de52a(this as *mut raw_hash_set_939e);
+    }
 }
 
 impl rt::Destroy for flat_hash_set_c918 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_set_c918) { flat_hash_set_c918::dtor(this) }
+    unsafe fn destroy(this: *mut flat_hash_set_c918) { flat_hash_set_c918::absl_dtor_676a0(this) }
 }
 
 impl flat_hash_set_c918 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { raw_hash_set_ea0c::dtor(this as *mut raw_hash_set_ea0c); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct flat_hash_set_State_ptr_5084 {
-    pub base: raw_hash_set_3b56,
-}
-
-impl flat_hash_set_State_ptr_5084 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { raw_hash_set_3b56::dtor(this as *mut raw_hash_set_3b56); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct flat_hash_set_Prefilter_ptr_6b8e {
-    pub base: raw_hash_set_dc7d,
+    pub unsafe fn absl_dtor_676a0(this: *mut Self) {
+        raw_hash_set_ea0c::container_internal_dtor_8cec4(this as *mut raw_hash_set_ea0c);
+    }
 }
 
 impl rt::Destroy for flat_hash_set_Prefilter_ptr_6b8e {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_set_Prefilter_ptr_6b8e) { flat_hash_set_Prefilter_ptr_6b8e::dtor(this) }
-}
-
-impl flat_hash_set_Prefilter_ptr_6b8e {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { raw_hash_set_dc7d::dtor(this as *mut raw_hash_set_dc7d); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct flat_hash_set_string_46e1 {
-    pub base: raw_hash_set_FlatHashSetPolicy_string,
+    unsafe fn destroy(this: *mut flat_hash_set_Prefilter_ptr_6b8e) {
+        flat_hash_set_Prefilter_ptr_6b8e::absl_dtor_ee225(this)
+    }
 }
 
 impl rt::Destroy for flat_hash_set_string_46e1 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_set_string_46e1) { flat_hash_set_string_46e1::dtor(this) }
+    unsafe fn destroy(this: *mut flat_hash_set_string_46e1) { flat_hash_set_string_46e1::absl_dtor_97f28(this) }
 }
 
 impl flat_hash_set_string_46e1 {
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn ctor___wrap_iter_string_ptr(
         this: *mut Self,
-        p1: __wrap_iter_string_ptr,
-        p2: __wrap_iter_string_ptr,
+        p1: __wrap_iter<*mut string>,
+        p2: __wrap_iter<*mut string>,
         p3: usize,
         p4: StringHash,
         p5: StringEq,
-        p6: allocator_string,
+        p6: allocator<string>,
     ) {
-        raw_hash_set_FlatHashSetPolicy_string::ctor___wrap_iter_string_ptr(
-            this as *mut raw_hash_set_FlatHashSetPolicy_string,
+        container_internal_raw_hash_set_60269::<FlatHashSetPolicy<string>>::ctor___wrap_iter_string_ptr(
+            this as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>>,
             p1,
             p2,
             p3,
@@ -299,496 +236,100 @@ impl flat_hash_set_string_46e1 {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        raw_hash_set_FlatHashSetPolicy_string::dtor(this as *mut raw_hash_set_FlatHashSetPolicy_string);
+    pub unsafe fn absl_dtor_97f28(this: *mut Self) {
+        container_internal_raw_hash_set_60269::<FlatHashSetPolicy<string>>::container_internal_dtor_dc8b3(
+            this as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>>,
+        );
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct flat_hash_set_u8_Hash_u8_e5c9 {
-    pub base: raw_hash_set_FlatHashSetPolicy_u8,
 }
 
 impl rt::Destroy for flat_hash_set_u8_Hash_u8_e5c9 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_set_u8_Hash_u8_e5c9) { flat_hash_set_u8_Hash_u8_e5c9::dtor(this) }
+    unsafe fn destroy(this: *mut flat_hash_set_u8_Hash_u8_e5c9) { flat_hash_set_u8_Hash_u8_e5c9::absl_dtor_f6e0a(this) }
 }
 
 impl flat_hash_set_u8_Hash_u8_e5c9 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        raw_hash_set_FlatHashSetPolicy_u8::dtor(this as *mut raw_hash_set_FlatHashSetPolicy_u8);
+    pub unsafe fn absl_dtor_f6e0a(this: *mut Self) {
+        container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u8>>::container_internal_dtor_b8e9a(
+            this as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<u8>>,
+        );
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct flat_hash_set_u32_Hash_u32_99f8 {
-    pub base: raw_hash_set_FlatHashSetPolicy_u32,
 }
 
 impl rt::Destroy for flat_hash_set_u32_Hash_u32_99f8 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_set_u32_Hash_u32_99f8) { flat_hash_set_u32_Hash_u32_99f8::dtor(this) }
-}
-
-impl flat_hash_set_u32_Hash_u32_99f8 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        raw_hash_set_FlatHashSetPolicy_u32::dtor(this as *mut raw_hash_set_FlatHashSetPolicy_u32);
+    unsafe fn destroy(this: *mut flat_hash_set_u32_Hash_u32_99f8) {
+        flat_hash_set_u32_Hash_u32_99f8::absl_dtor_e4b5b(this)
     }
 }
 
 impl flat_hash_set_u32_Hash_u32_bae3 {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn ctor_flat_hash_set_u32_Hash_u32_bae3_ref(this: *mut Self, p1: *const Self) {
         raw_hash_set_1128::ctor(this as *mut raw_hash_set_1128, p1 as *const raw_hash_set_1128);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { raw_hash_set_1128::dtor(this as *mut raw_hash_set_1128); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct flat_hash_set_u16_Hash_u16_5a9f {
-    pub base: raw_hash_set_FlatHashSetPolicy_u16,
+    pub unsafe fn absl_dtor_0a5da(this: *mut Self) {
+        raw_hash_set_1128::container_internal_dtor_e78a0(this as *mut raw_hash_set_1128);
+    }
 }
 
 impl rt::Destroy for flat_hash_set_u16_Hash_u16_5a9f {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_set_u16_Hash_u16_5a9f) { flat_hash_set_u16_Hash_u16_5a9f::dtor(this) }
-}
-
-impl flat_hash_set_u16_Hash_u16_5a9f {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        raw_hash_set_FlatHashSetPolicy_u16::dtor(this as *mut raw_hash_set_FlatHashSetPolicy_u16);
+    unsafe fn destroy(this: *mut flat_hash_set_u16_Hash_u16_5a9f) {
+        flat_hash_set_u16_Hash_u16_5a9f::absl_dtor_50bca(this)
     }
 }
 
-impl flat_hash_set_1d07 {
-    // Constructors and Assignment Operators
-    //
-    // A flat_hash_set supports the same overload set as `std::unordered_set`
-    // for construction and assignment:
-    //
-    // *  Default constructor
-    //
-    //    // No allocation for the table's elements is made.
-    //    absl::flat_hash_set<std::string> set1;
-    //
-    // * Initializer List constructor
-    //
-    //   absl::flat_hash_set<std::string> set2 =
-    //       {{"huey"}, {"dewey"}, {"louie"},};
-    //
-    // * Copy constructor
-    //
-    //   absl::flat_hash_set<std::string> set3(set2);
-    //
-    // * Copy assignment operator
-    //
-    //   // Hash functor and Comparator are copied as well
-    //   absl::flat_hash_set<std::string> set4;
-    //   set4 = set3;
-    //
-    // * Move constructor
-    //
-    //   // Move is guaranteed efficient
-    //   absl::flat_hash_set<std::string> set5(std::move(set4));
-    //
-    //   // After the move, set4 is in a valid but unspecified state. The only
-    //   // operations guaranteed to be safe on a moved-from set are destruction,
-    //   // assignment, and clear(). Any other operation (e.g. size(), empty(),
-    //   // iteration) results in undefined behavior.
-    //
-    // * Move assignment operator
-    //
-    //   // May be efficient if allocators are compatible
-    //   absl::flat_hash_set<std::string> set6;
-    //   set6 = std::move(set5);
-    //
-    //   // Same moved-from guarantees apply to set5 after this operation.
-    //
-    // * Range constructor
-    //
-    //   std::vector<std::string> v = {"a", "b"};
-    //   absl::flat_hash_set<std::string> set7(v.begin(), v.end());
-    //
-    // * from_range constructor (C++23)
-    //
-    //   std::vector<std::string> v = {"a", "b"};
-    //   absl::flat_hash_set<std::string> set8(std::from_range, v);
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: raw_hash_set_2a54::new() } }
-}
-
-impl flat_hash_set_a819 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: raw_hash_set_9456::new() } }
-}
-
-impl flat_hash_set_d0ad {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: raw_hash_set_939e::new() } }
-}
-
-impl flat_hash_set_c918 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: raw_hash_set_ea0c::new() } }
-}
-
-impl flat_hash_set_State_ptr_5084 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: raw_hash_set_3b56::new() } }
-}
-
-impl flat_hash_set_Prefilter_ptr_6b8e {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: raw_hash_set_dc7d::new() } }
-}
-
-impl flat_hash_set_u8_Hash_u8_e5c9 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: raw_hash_set_FlatHashSetPolicy_u8::new() } }
-}
-
-impl flat_hash_set_u32_Hash_u32_99f8 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: raw_hash_set_FlatHashSetPolicy_u32::new() } }
-}
-
 impl flat_hash_set_u16_Hash_u16_5a9f {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: raw_hash_set_FlatHashSetPolicy_u16::new() } }
+    pub unsafe fn absl_dtor_50bca(this: *mut Self) {
+        container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u16>>::container_internal_dtor_ac89c(
+            this as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<u16>>,
+        );
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlatHashSetPolicy_DictionaryEntry_string {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlatHashSetPolicy_DictionaryEntry_vector_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlatHashSetPolicy_DictionaryEntry_vector_u8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlatHashSetPolicy_DictionaryEntry_vector_u16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlatHashSetPolicy_State_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlatHashSetPolicy_Prefilter_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlatHashSetPolicy_string {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlatHashSetPolicy_u8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlatHashSetPolicy_u16 {
-    pub _empty: u8,
-}
-
-impl FlatHashSetPolicy_DictionaryEntry_string {
+impl FlatHashSetPolicy<DictionaryEntry<string>> {
     #[inline]
     pub unsafe fn construct_5240(
-        alloc_: *mut allocator_DictionaryEntry_string,
-        slot: *mut DictionaryEntry_string,
-        args: *const DictionaryEntry_string,
+        alloc_: *mut allocator<DictionaryEntry<string>>,
+        slot: *mut DictionaryEntry<string>,
+        args: *const DictionaryEntry<string>,
     ) {
         allocator_traits_allocator_DictionaryEntry_string::construct_b5e4(*alloc_, slot, args);
     }
 
     #[inline]
     pub unsafe fn construct_db71(
-        alloc_: *mut allocator_DictionaryEntry_string,
-        slot: *mut DictionaryEntry_string,
-        args: *mut DictionaryEntry_string,
+        alloc_: *mut allocator<DictionaryEntry<string>>,
+        slot: *mut DictionaryEntry<string>,
+        args: *mut DictionaryEntry<string>,
     ) {
         allocator_traits_allocator_DictionaryEntry_string::construct_f609(*alloc_, slot, args);
     }
-}
 
-impl FlatHashSetPolicy_DictionaryEntry_vector_i32 {
-    #[inline]
-    pub unsafe fn construct_5465(
-        alloc_: *mut allocator_DictionaryEntry_vector_i32,
-        slot: *mut DictionaryEntry_vector_i32,
-        args: *const DictionaryEntry_vector_i32,
-    ) {
-        allocator_traits_08d8::construct_3603(*alloc_, slot, args);
-    }
-
-    #[inline]
-    pub unsafe fn construct_8adc(
-        alloc_: *mut allocator_DictionaryEntry_vector_i32,
-        slot: *mut DictionaryEntry_vector_i32,
-        args: *mut DictionaryEntry_vector_i32,
-    ) {
-        allocator_traits_08d8::construct_9287(*alloc_, slot, args);
-    }
-}
-
-impl FlatHashSetPolicy_DictionaryEntry_vector_u8 {
-    #[inline]
-    pub unsafe fn construct_5cd9(
-        alloc_: *mut allocator_DictionaryEntry_vector_u8,
-        slot: *mut DictionaryEntry_vector_u8,
-        args: *const DictionaryEntry_vector_u8,
-    ) {
-        allocator_traits_a3f5::construct_371e(*alloc_, slot, args);
-    }
-
-    #[inline]
-    pub unsafe fn construct_1590(
-        alloc_: *mut allocator_DictionaryEntry_vector_u8,
-        slot: *mut DictionaryEntry_vector_u8,
-        args: *mut DictionaryEntry_vector_u8,
-    ) {
-        allocator_traits_a3f5::construct_bd93(*alloc_, slot, args);
-    }
-}
-
-impl FlatHashSetPolicy_DictionaryEntry_vector_u16 {
-    #[inline]
-    pub unsafe fn construct_66f8(
-        alloc_: *mut allocator_DictionaryEntry_vector_u16,
-        slot: *mut DictionaryEntry_vector_u16,
-        args: *const DictionaryEntry_vector_u16,
-    ) {
-        allocator_traits_f0ef::construct_6f91(*alloc_, slot, args);
-    }
-
-    #[inline]
-    pub unsafe fn construct_214c(
-        alloc_: *mut allocator_DictionaryEntry_vector_u16,
-        slot: *mut DictionaryEntry_vector_u16,
-        args: *mut DictionaryEntry_vector_u16,
-    ) {
-        allocator_traits_f0ef::construct_2d7e(*alloc_, slot, args);
-    }
-}
-
-impl FlatHashSetPolicy_State_ptr {
-    #[inline]
-    pub unsafe fn construct_allocator_State_ptr_State_ptr(
-        alloc_: *mut allocator_State_ptr,
-        slot: *mut *mut DFA_State,
-        args: *mut DFA_State,
-    ) {
-        allocator_traits_allocator_State_ptr::construct_State_ptr_State_ptr_0(*alloc_, slot, args);
-    }
-}
-
-impl FlatHashSetPolicy_Prefilter_ptr {
-    #[inline]
-    pub unsafe fn construct_e5e7(
-        alloc_: *mut allocator_Prefilter_ptr,
-        slot: *mut *mut Prefilter,
-        args: *mut Prefilter,
-    ) {
-        allocator_traits_allocator_Prefilter_ptr::construct_Prefilter_ptr_d39a(*alloc_, slot, args);
-    }
-}
-
-impl FlatHashSetPolicy_string {
-    #[inline]
-    pub unsafe fn construct_allocator_string_string_ref(
-        alloc_: *mut allocator_string,
-        slot: *mut string,
-        args: *mut string,
-    ) {
-        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*alloc_, slot, args);
-    }
-
-    #[inline]
-    pub unsafe fn construct_allocator_string_string(
-        alloc_: *mut allocator_string,
-        slot: *mut string,
-        args: *mut string,
-    ) {
-        allocator_traits_allocator_string::__Cr_construct_string_string_0_allocator_string_ref_string_ptr_string_ref_361_ca027(*alloc_, slot, args);
-    }
-}
-
-impl FlatHashSetPolicy_u8 {
-    #[inline]
-    pub unsafe fn construct_allocator_u8_i8_ref(alloc_: *mut allocator_u8, slot: *mut u8, args: i8) {
-        allocator_traits_allocator_u8::__Cr_construct_u8_i8_ref_0_allocator_u8_ref_u8_ptr_i8_ref_361_d7af2(
-            *alloc_, slot, args,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_allocator_u8_u8(alloc_: *mut allocator_u8, slot: *mut u8, args: u8) {
-        allocator_traits_allocator_u8::construct_u8_u8_0(*alloc_, slot, args);
-    }
-}
-
-impl FlatHashSetPolicy_u32 {
-    #[inline]
-    pub unsafe fn construct_allocator_u32_i32_ref(alloc_: *mut allocator_u32, slot: *mut u32, args: i32) {
-        allocator_traits_allocator_u32::construct_u32_i32_ref_0(*alloc_, slot, args);
-    }
-
-    #[inline]
-    pub unsafe fn construct_allocator_u32_u32(alloc_: *mut allocator_u32, slot: *mut u32, args: u32) {
-        allocator_traits_allocator_u32::construct_u32_u32_0(*alloc_, slot, args);
-    }
-
-    #[inline]
-    pub unsafe fn construct_ZoneAllocator_u32_u32_ref(alloc_: *mut ZoneAllocator_u32, slot: *mut u32, args: u32) {
-        allocator_traits_ZoneAllocator_u32::construct_u32_u32_ref_0(alloc_, slot, args);
-    }
-}
-
-impl FlatHashSetPolicy_u16 {
-    #[inline]
-    pub unsafe fn construct_allocator_u16_u16(alloc_: *mut __Cr_allocator_u16_52d2b, slot: *mut u16, args: u16) {
-        __Cr_allocator_traits_allocator_u16_78224::construct_u16_u16_0(*alloc_, slot, args);
-    }
-}
-
-impl FlatHashSetPolicy_DictionaryEntry_string {
     // Return std::true_type in case destroy is trivial.
     #[inline]
     pub unsafe fn destroy_allocator_DictionaryEntry_string(
-        alloc_: *mut allocator_DictionaryEntry_string,
-        slot: *mut DictionaryEntry_string,
-    ) -> false_type {
+        alloc_: *mut allocator<DictionaryEntry<string>>,
+        slot: *mut DictionaryEntry<string>,
+    ) -> integral_constant<bool> {
         allocator_traits_allocator_DictionaryEntry_string::destroy_DictionaryEntry_string_0(*alloc_, slot);
-        IsDestructionTrivial_15f8()
+        IsDestructionTrivial()
     }
-}
 
-impl FlatHashSetPolicy_DictionaryEntry_vector_i32 {
     #[inline]
-    pub unsafe fn destroy_56cd(
-        alloc_: *mut allocator_DictionaryEntry_vector_i32,
-        slot: *mut DictionaryEntry_vector_i32,
-    ) -> false_type {
-        allocator_traits_08d8::destroy_DictionaryEntry_vector_i32_0(*alloc_, slot);
-        IsDestructionTrivial_d80f()
-    }
-}
-
-impl FlatHashSetPolicy_DictionaryEntry_vector_u8 {
-    #[inline]
-    pub unsafe fn destroy_2944(
-        alloc_: *mut allocator_DictionaryEntry_vector_u8,
-        slot: *mut DictionaryEntry_vector_u8,
-    ) -> false_type {
-        allocator_traits_a3f5::destroy_DictionaryEntry_vector_u8_0(*alloc_, slot);
-        IsDestructionTrivial_1553()
-    }
-}
-
-impl FlatHashSetPolicy_DictionaryEntry_vector_u16 {
-    #[inline]
-    pub unsafe fn destroy_821b(
-        alloc_: *mut allocator_DictionaryEntry_vector_u16,
-        slot: *mut DictionaryEntry_vector_u16,
-    ) -> false_type {
-        allocator_traits_f0ef::destroy_DictionaryEntry_vector_u16_0(*alloc_, slot);
-        IsDestructionTrivial_94b2()
-    }
-}
-
-impl FlatHashSetPolicy_string {
-    #[inline]
-    pub unsafe fn destroy_allocator_string(alloc_: *mut allocator_string, slot: *mut string) -> false_type {
-        allocator_traits_allocator_string::__Cr_destroy_string_0_allocator_string_ref_string_ptr_372_51522(
-            *alloc_, slot,
-        );
-        IsDestructionTrivial_allocator_string_string()
-    }
-}
-
-impl FlatHashSetPolicy_DictionaryEntry_string {
-    #[inline]
-    pub unsafe fn element(slot: *mut DictionaryEntry_string) -> *mut DictionaryEntry_string { slot }
-}
-
-impl FlatHashSetPolicy_DictionaryEntry_vector_i32 {
-    #[inline]
-    pub unsafe fn element(slot: *mut DictionaryEntry_vector_i32) -> *mut DictionaryEntry_vector_i32 { slot }
-}
-
-impl FlatHashSetPolicy_DictionaryEntry_vector_u8 {
-    #[inline]
-    pub unsafe fn element(slot: *mut DictionaryEntry_vector_u8) -> *mut DictionaryEntry_vector_u8 { slot }
-}
-
-impl FlatHashSetPolicy_DictionaryEntry_vector_u16 {
-    #[inline]
-    pub unsafe fn element(slot: *mut DictionaryEntry_vector_u16) -> *mut DictionaryEntry_vector_u16 { slot }
-}
-
-impl FlatHashSetPolicy_State_ptr {
-    #[inline]
-    pub unsafe fn element(slot: *mut *mut DFA_State) -> *mut *mut DFA_State { slot }
-}
-
-impl FlatHashSetPolicy_Prefilter_ptr {
-    #[inline]
-    pub unsafe fn element(slot: *mut *mut Prefilter) -> *mut *mut Prefilter { slot }
-}
-
-impl FlatHashSetPolicy_string {
-    #[inline]
-    pub unsafe fn element(slot: *mut string) -> *mut string { slot }
-}
-
-impl FlatHashSetPolicy_u8 {
-    #[inline]
-    pub unsafe fn element(slot: *mut u8) -> *mut u8 { slot }
-}
-
-impl FlatHashSetPolicy_u16 {
-    #[inline]
-    pub unsafe fn element(slot: *mut u16) -> *mut u16 { slot }
-}
-
-impl FlatHashSetPolicy_DictionaryEntry_string {
-    #[inline]
-    pub unsafe fn apply_454b(f: *mut EqualElement_5e64, args: *mut DictionaryEntry_string) -> bool {
+    pub unsafe fn apply_454b(f: *mut EqualElement_5e64, args: *mut DictionaryEntry<string>) -> bool {
         DecomposeValue_fc36(f, args)
     }
 
     #[inline]
     pub unsafe fn apply_2a9c(
         f: *mut HashElement_Hash_DictionaryEntry_string_1_0,
-        args: *mut DictionaryEntry_string,
+        args: *mut DictionaryEntry<string>,
     ) -> usize {
         DecomposeValue_e4c6(f, args)
     }
@@ -796,113 +337,40 @@ impl FlatHashSetPolicy_DictionaryEntry_string {
     #[inline]
     pub unsafe fn apply_7ca8(
         f: *mut raw_hash_set_2a54_EmplaceDecomposable,
-        args: *const DictionaryEntry_string,
-    ) -> __Cr_pair_iterator_bool_ea733 {
+        args: *const DictionaryEntry<string>,
+    ) -> pair<raw_hash_set_2a54_iterator, bool> {
         DecomposeValue_3c43(f, args)
     }
 }
 
-impl FlatHashSetPolicy_DictionaryEntry_vector_i32 {
+impl FlatHashSetPolicy<string> {
     #[inline]
-    pub unsafe fn apply_88dd(f: *mut EqualElement_c743, args: *mut DictionaryEntry_vector_i32) -> bool {
-        DecomposeValue_3fc5(f, args)
+    pub unsafe fn construct_allocator_string_string_ref(
+        alloc_: *mut allocator<string>,
+        slot: *mut string,
+        args: *mut string,
+    ) {
+        allocator_traits::<allocator<string>>::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*alloc_, slot, args);
     }
 
     #[inline]
-    pub unsafe fn apply_26b3(f: *mut HashElement_9783, args: *mut DictionaryEntry_vector_i32) -> usize {
-        DecomposeValue_d12d(f, args)
+    pub unsafe fn construct_allocator_string_string(
+        alloc_: *mut allocator<string>,
+        slot: *mut string,
+        args: *mut string,
+    ) {
+        allocator_traits::<allocator<string>>::__Cr_construct_T_string_ptr_string_ref_361_1effb(*alloc_, slot, args);
     }
 
     #[inline]
-    pub unsafe fn apply_9d12(
-        f: *mut raw_hash_set_9456_EmplaceDecomposable,
-        args: *const DictionaryEntry_vector_i32,
-    ) -> __Cr_pair_iterator_bool_8a149 {
-        DecomposeValue_60a0(f, args)
-    }
-}
-
-impl FlatHashSetPolicy_DictionaryEntry_vector_u8 {
-    #[inline]
-    pub unsafe fn apply_7db9(f: *mut EqualElement_0d02, args: *mut DictionaryEntry_vector_u8) -> bool {
-        DecomposeValue_e555(f, args)
+    pub unsafe fn destroy_allocator_string(
+        alloc_: *mut allocator<string>,
+        slot: *mut string,
+    ) -> integral_constant<bool> {
+        allocator_traits::<allocator<string>>::destroy_string_ptr(*alloc_, slot);
+        IsDestructionTrivial()
     }
 
-    #[inline]
-    pub unsafe fn apply_bc7f(f: *mut HashElement_583b, args: *mut DictionaryEntry_vector_u8) -> usize {
-        DecomposeValue_e88e(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_e392(
-        f: *mut raw_hash_set_939e_EmplaceDecomposable,
-        args: *const DictionaryEntry_vector_u8,
-    ) -> __Cr_pair_iterator_bool_37e7a {
-        DecomposeValue_162b(f, args)
-    }
-}
-
-impl FlatHashSetPolicy_DictionaryEntry_vector_u16 {
-    #[inline]
-    pub unsafe fn apply_5535(f: *mut EqualElement_106c, args: *mut DictionaryEntry_vector_u16) -> bool {
-        DecomposeValue_b7dd(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_53bd(f: *mut HashElement_586e, args: *mut DictionaryEntry_vector_u16) -> usize {
-        DecomposeValue_8c7b(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_d1a6(
-        f: *mut raw_hash_set_ea0c_EmplaceDecomposable,
-        args: *const DictionaryEntry_vector_u16,
-    ) -> __Cr_pair_iterator_bool_2fbb2 {
-        DecomposeValue_e6be(f, args)
-    }
-}
-
-impl FlatHashSetPolicy_State_ptr {
-    #[inline]
-    pub unsafe fn apply_dada(f: EqualElement_State_ptr_StateEqual, args: *mut *mut DFA_State) -> bool {
-        DecomposeValue_99c1(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_384d(f: *mut HashElement_StateHash_0_8, args: *mut *mut DFA_State) -> usize {
-        DecomposeValue_56b7(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_EmplaceDecomposable_State_ptr(
-        f: *mut raw_hash_set_3b56_EmplaceDecomposable,
-        args: *mut *mut DFA_State,
-    ) -> __Cr_pair_iterator_bool_3db24 {
-        DecomposeValue_EmplaceDecomposable_State_ptr(f, args)
-    }
-}
-
-impl FlatHashSetPolicy_Prefilter_ptr {
-    #[inline]
-    pub unsafe fn apply_7166(f: EqualElement_Prefilter_ptr_PrefilterEqual, args: *mut *mut Prefilter) -> bool {
-        DecomposeValue_8e6c(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_437d(f: *mut HashElement_PrefilterHash_0_8, args: *mut *mut Prefilter) -> usize {
-        DecomposeValue_c1e0(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_22a1(
-        f: *mut raw_hash_set_dc7d_EmplaceDecomposable,
-        args: *mut *mut Prefilter,
-    ) -> __Cr_pair_iterator_bool_1aaec {
-        DecomposeValue_fa1f(f, args)
-    }
-}
-
-impl FlatHashSetPolicy_string {
     #[inline]
     pub unsafe fn apply_d1e1(f: *mut EqualElement_string_StringEq, args: *mut string) -> bool {
         DecomposeValue_d083(f, args)
@@ -920,14 +388,19 @@ impl FlatHashSetPolicy_string {
 
     #[inline]
     pub unsafe fn apply_EmplaceDecomposable_string_ref(
-        f: *mut raw_hash_set_FlatHashSetPolicy_string_EmplaceDecomposable,
+        f: *mut container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<string>>,
         args: *mut string,
-    ) -> __Cr_pair_iterator_bool_9a77d {
+    ) -> pair<raw_hash_set_FlatHashSetPolicy_string_iterator, bool> {
         DecomposeValue_EmplaceDecomposable_string_ref(f, args)
     }
 }
 
-impl FlatHashSetPolicy_u8 {
+impl FlatHashSetPolicy<u8> {
+    #[inline]
+    pub unsafe fn construct_allocator_u8_i8_ref(alloc_: *mut allocator<u8>, slot: *mut u8, args: i8) {
+        allocator_traits::<allocator<u8>>::construct_allocator_u8_ref(*alloc_, slot, args);
+    }
+
     #[inline]
     pub unsafe fn apply_7be6(f: EqualElement_i8_equal_to_u8, args: *mut u8) -> bool { DecomposeValue_f5f0(f, args) }
 
@@ -943,43 +416,123 @@ impl FlatHashSetPolicy_u8 {
 
     #[inline]
     pub unsafe fn apply_EmplaceDecomposable_i8_ref(
-        f: *mut raw_hash_set_FlatHashSetPolicy_u8_EmplaceDecomposable,
+        f: *mut container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<u8>>,
         args: *const i8,
-    ) -> __Cr_pair_iterator_bool_6c0d3 {
+    ) -> pair<raw_hash_set_FlatHashSetPolicy_u8_iterator, bool> {
         DecomposeValue_EmplaceDecomposable_i8_ref(f, args)
     }
 
     #[inline]
     pub unsafe fn apply_EmplaceDecomposable_u8(
-        f: *mut raw_hash_set_FlatHashSetPolicy_u8_EmplaceDecomposable,
+        f: *mut container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<u8>>,
         args: *mut u8,
-    ) -> __Cr_pair_iterator_bool_6c0d3 {
+    ) -> pair<raw_hash_set_FlatHashSetPolicy_u8_iterator, bool> {
         DecomposeValue_EmplaceDecomposable_u8(f, args)
     }
 }
 
-impl FlatHashSetPolicy_u32 {
+impl FlatHashSetPolicy<u32> {
+    #[inline]
+    pub unsafe fn construct_allocator_u32_i32_ref(alloc_: *mut allocator<u32>, slot: *mut u32, args: i32) {
+        allocator_traits::<allocator<u32>>::construct_u32_ptr(*alloc_, slot, args);
+    }
+
     #[inline]
     pub unsafe fn apply_8a98(f: EqualElement_i32_equal_to_u32, args: *mut u32) -> bool { DecomposeValue_f249(f, args) }
 
     #[inline]
     pub unsafe fn apply_EmplaceDecomposable_i32_ref(
-        f: *mut raw_hash_set_FlatHashSetPolicy_u32_EmplaceDecomposable,
+        f: *mut container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<u32>>,
         args: *const i32,
-    ) -> __Cr_pair_iterator_bool_065a6 {
+    ) -> pair<raw_hash_set_FlatHashSetPolicy_u32_iterator, bool> {
         DecomposeValue_EmplaceDecomposable_i32_ref(f, args)
     }
 
     #[inline]
     pub unsafe fn container_internal_apply_EmplaceDecomposable_u32_EmplaceDecomposable_ref_u32_ref_585_9c68b(
-        f: *mut raw_hash_set_FlatHashSetPolicy_u32_EmplaceDecomposable,
+        f: *mut container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<u32>>,
         args: *mut u32,
-    ) -> __Cr_pair_iterator_bool_065a6 {
+    ) -> pair<raw_hash_set_FlatHashSetPolicy_u32_iterator, bool> {
         DecomposeValue_EmplaceDecomposable_u32(f, args)
     }
 }
 
-impl FlatHashSetPolicy_u16 {
+impl FlatHashSetPolicy<DictionaryEntry<vector_i32>> {
+    #[inline]
+    pub unsafe fn apply_9d12(
+        f: *mut raw_hash_set_9456_EmplaceDecomposable,
+        args: *const DictionaryEntry<vector_i32>,
+    ) -> pair<raw_hash_set_9456_iterator, bool> {
+        DecomposeValue_60a0(f, args)
+    }
+}
+
+impl FlatHashSetPolicy<DictionaryEntry<vector_JsType>> {
+    #[inline]
+    pub unsafe fn apply_bc7f(f: *mut HashElement_583b, args: *mut DictionaryEntry<vector_JsType>) -> usize {
+        DecomposeValue_e88e(f, args)
+    }
+
+    #[inline]
+    pub unsafe fn apply_e392(
+        f: *mut raw_hash_set_939e_EmplaceDecomposable,
+        args: *const DictionaryEntry<vector_JsType>,
+    ) -> pair<raw_hash_set_939e_iterator, bool> {
+        DecomposeValue_162b(f, args)
+    }
+}
+
+impl FlatHashSetPolicy<DictionaryEntry<vector_u16>> {
+    #[inline]
+    pub unsafe fn apply_d1a6(
+        f: *mut raw_hash_set_ea0c_EmplaceDecomposable,
+        args: *const DictionaryEntry<vector_u16>,
+    ) -> pair<raw_hash_set_ea0c_iterator, bool> {
+        DecomposeValue_e6be(f, args)
+    }
+}
+
+impl FlatHashSetPolicy<*mut DFA_State> {
+    #[inline]
+    pub unsafe fn apply_dada(f: EqualElement_State_ptr_StateEqual, args: *mut *mut DFA_State) -> bool {
+        DecomposeValue_99c1(f, args)
+    }
+
+    #[inline]
+    pub unsafe fn apply_384d(f: *mut HashElement_StateHash_0_8, args: *mut *mut DFA_State) -> usize {
+        DecomposeValue_56b7(f, args)
+    }
+
+    #[inline]
+    pub unsafe fn apply_EmplaceDecomposable_State_ptr(
+        f: *mut raw_hash_set_3b56_EmplaceDecomposable,
+        args: *mut *mut DFA_State,
+    ) -> pair<raw_hash_set_3b56_iterator, bool> {
+        DecomposeValue_EmplaceDecomposable_State_ptr(f, args)
+    }
+}
+
+impl FlatHashSetPolicy<*mut Prefilter> {
+    #[inline]
+    pub unsafe fn apply_7166(f: EqualElement_Prefilter_ptr_PrefilterEqual, args: *mut *mut Prefilter) -> bool {
+        DecomposeValue_8e6c(f, args)
+    }
+
+    #[inline]
+    pub unsafe fn apply_437d(f: *mut HashElement_PrefilterHash_0_8, args: *mut *mut Prefilter) -> usize {
+        DecomposeValue_c1e0(f, args)
+    }
+
+    #[inline]
+    pub unsafe fn apply_22a1(
+        f: *mut raw_hash_set_dc7d_EmplaceDecomposable,
+        args: *mut *mut Prefilter,
+    ) -> pair<raw_hash_set_dc7d_iterator, bool> {
+        DecomposeValue_fa1f(f, args)
+    }
+}
+
+impl FlatHashSetPolicy<u16> {
     #[inline]
     pub unsafe fn apply_433d(f: *mut EqualElement_u16_equal_to_u16, args: *mut u16) -> bool {
         DecomposeValue_2927(f, args)
@@ -992,9 +545,9 @@ impl FlatHashSetPolicy_u16 {
 
     #[inline]
     pub unsafe fn apply_EmplaceDecomposable_u16(
-        f: *mut raw_hash_set_FlatHashSetPolicy_u16_EmplaceDecomposable,
+        f: *mut container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<u16>>,
         args: *mut u16,
-    ) -> __Cr_pair_iterator_bool_573c0 {
+    ) -> pair<raw_hash_set_FlatHashSetPolicy_u16_iterator, bool> {
         DecomposeValue_EmplaceDecomposable_u16(f, args)
     }
 }

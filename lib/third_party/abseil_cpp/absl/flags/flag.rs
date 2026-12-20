@@ -28,14 +28,12 @@
 //
 // From third_party/abseil-cpp/absl/flags/flag.h
 
-use crate::lib::__optional::optional::{optional_string, optional_usize};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0};
 use crate::lib::string::string;
 use crate::lib::third_party::abseil_cpp::absl::flags::internal::flag::{
-    FlagImplPeer, Flag_Duration, Flag_TimeBudgetType, Flag_bool, Flag_optional_bool, Flag_optional_string,
-    Flag_optional_usize, Flag_string, Flag_usize,
+    Flag, FlagImplPeer, FlagValue_usize_1, Flag_TimeBudgetType, Flag_bool, Flag_optional_bool, Flag_optional_string,
+    Flag_string, flags_internal_FlagValue_62d6b,
 };
-use crate::lib::third_party::abseil_cpp::absl::time::time::Duration;
-use crate::src::copies::lib::__optional::optional::optional_bool;
 use crate::third_party::fuzztest::src::fuzztest::internal::configuration::TimeBudgetType;
 
 // GetFlag()
@@ -54,8 +52,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::configuration::TimeBu
 //
 //   // FLAGS_firstname is a Flag of type `std::string`
 //   std::string first_name = absl::GetFlag(FLAGS_firstname);
-pub unsafe fn GetFlag_Duration(flag: *const Flag_Duration) -> Duration {
-    FlagImplPeer::InvokeGet_Duration_Flag_Duration(flag)
+pub unsafe fn GetFlag<T: Copy>(flag: *const Flag<T, flags_internal_FlagValue_62d6b<T>>) -> T {
+    FlagImplPeer::InvokeGet::<T>(flag)
 }
 
 pub unsafe fn GetFlag_bool(flag: *const Flag_bool) -> bool { FlagImplPeer::InvokeGet_bool_Flag_bool(flag) }
@@ -64,20 +62,21 @@ pub unsafe fn GetFlag_TimeBudgetType(flag: *const Flag_TimeBudgetType) -> TimeBu
     FlagImplPeer::InvokeGet_TimeBudgetType_23db(flag)
 }
 
-pub unsafe fn GetFlag_optional_bool(flag: *const Flag_optional_bool) -> optional_bool {
+pub unsafe fn GetFlag_optional_bool(flag: *const Flag_optional_bool) -> __Cr_optional_15d95<bool> {
     FlagImplPeer::InvokeGet_optional_bool_Flag_optional_bool(flag)
 }
 
-pub unsafe fn GetFlag_optional_string(ret: *mut optional_string, flag: *const Flag_optional_string) {
+pub unsafe fn GetFlag_optional_string(
+    ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    flag: *const Flag_optional_string,
+) {
     FlagImplPeer::InvokeGet_optional_string_6f18(ret, flag);
-}
-
-pub unsafe fn GetFlag_optional_usize(flag: *const Flag_optional_usize) -> optional_usize {
-    FlagImplPeer::InvokeGet_optional_usize_e074(flag)
 }
 
 pub unsafe fn GetFlag_string(ret: *mut string, flag: *const Flag_string) {
     FlagImplPeer::InvokeGet_string_Flag_string(ret, flag);
 }
 
-pub unsafe fn GetFlag_usize(flag: *const Flag_usize) -> usize { FlagImplPeer::InvokeGet_usize_Flag_usize(flag) }
+pub unsafe fn GetFlag_usize(flag: *const Flag<usize, FlagValue_usize_1>) -> usize {
+    FlagImplPeer::InvokeGet_usize_Flag_usize(flag)
+}

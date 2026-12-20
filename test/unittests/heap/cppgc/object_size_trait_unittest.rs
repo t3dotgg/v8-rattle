@@ -6,31 +6,25 @@
 
 use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
 use crate::include::cppgc::visitor::Visitor;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_9da3, unique_ptr_fcb7};
 use crate::lib::string::string;
 use crate::test_::unittests::copies::include::cppgc::allocation::{
     cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_6e35a,
     cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_30a96,
 };
 use crate::test_::unittests::copies::include::cppgc::object_size_trait::{ObjectSizeTrait_GCed_0, ObjectSizeTrait_Mixin_1};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_0f9d, make_unique_94e9, unique_ptr_9da3, unique_ptr_fcb7,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    CmpHelperGE_usize_usize, CmpHelperNE_void_ptr_GCedWithMixin_ptr,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_ObjectSizeTraitTest, SuiteApiResolver_ObjectSizeTraitTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperGE_usize_usize;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ObjectSizeTraitTest;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, CmpHelperNE_void_ptr_ref, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -270,7 +264,7 @@ pub unsafe fn start_ObjectSizeTraitTest_GarbageCollected_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fcb7);
-        string::ctor_0(t_1.p(), c"ObjectSizeTraitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ObjectSizeTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GarbageCollected".as_ptr(),
@@ -283,7 +277,7 @@ pub unsafe fn start_ObjectSizeTraitTest_GarbageCollected_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -292,16 +286,18 @@ pub unsafe fn start_ObjectSizeTraitTest_GarbageCollected_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ObjectSizeTraitTest(),
-            SuiteApiResolver_ObjectSizeTraitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ObjectSizeTraitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(),
                 37,
             ),
-            SuiteApiResolver_ObjectSizeTraitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ObjectSizeTraitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(),
                 37,
             ),
             unique_ptr_fcb7::release({
-                *t_4.p() = make_unique_0f9d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectSizeTraitTest_GarbageCollected_Test>>(
+                    TestFactoryImpl::<ObjectSizeTraitTest_GarbageCollected_Test>::internal_new_fc4048b362c5eb2e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -361,10 +357,10 @@ impl ObjectSizeTraitTest_GarbageCollectedMixin_Test {
         let obj = cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_6e35a(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
-        let mixin: *mut Mixin = &raw mut (*obj).base_Mixin;
+        let mixin = &raw mut (*obj).base_Mixin;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_void_ptr_GCedWithMixin_ptr(
+            CmpHelperNE_void_ptr_ref::<GCedWithMixin>(
                 &raw mut gtest_ar,
                 c"static_cast<void*>(&mixin)".as_ptr(),
                 c"obj".as_ptr(),
@@ -427,7 +423,7 @@ pub unsafe fn start_ObjectSizeTraitTest_GarbageCollectedMixin_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9da3);
-        string::ctor_0(t_1.p(), c"ObjectSizeTraitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ObjectSizeTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GarbageCollectedMixin".as_ptr(),
@@ -440,7 +436,7 @@ pub unsafe fn start_ObjectSizeTraitTest_GarbageCollectedMixin_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -449,16 +445,18 @@ pub unsafe fn start_ObjectSizeTraitTest_GarbageCollectedMixin_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_ObjectSizeTraitTest(),
-            SuiteApiResolver_ObjectSizeTraitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ObjectSizeTraitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(),
                 42,
             ),
-            SuiteApiResolver_ObjectSizeTraitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ObjectSizeTraitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(),
                 42,
             ),
             unique_ptr_9da3::release({
-                *t_4.p() = make_unique_94e9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectSizeTraitTest_GarbageCollectedMixin_Test>>(
+                    TestFactoryImpl::<ObjectSizeTraitTest_GarbageCollectedMixin_Test>::internal_new_581b8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

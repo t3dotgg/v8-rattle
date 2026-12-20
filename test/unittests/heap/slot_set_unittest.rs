@@ -4,23 +4,23 @@
 //
 // From test/unittests/heap/slot-set-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_0318_c0318, __Cr_unique_ptr_1897_01897, make_unique_T_712, unique_ptr_3906, unique_ptr_3d79,
+    unique_ptr_42c9, unique_ptr_6a6f,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{__tree_iterator_ce59, __tree_node___value_type_u32_u32_void_ptr};
+use crate::lib::__utility::pair::pair;
+use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_u32_u32};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::logging::V8_Fatal;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::common::globals::kBitsPerByte;
-use crate::src::copies::base::logging::{CmpEQImpl_u32_u32, CmpEQImpl_usize_i32};
-use crate::src::copies::lib::__utility::pair::pair_u32_u32;
-use crate::src::copies::lib::map::{__map_iterator_51cf, map_u32_u32};
-use crate::src::heap::base::basic_slot_set::{BasicSlotSet_4, KEEP_SLOT, REMOVE_SLOT, SlotCallbackResult};
+use crate::src::copies::base::logging::CmpEQImpl_usize_i32;
+use crate::src::heap::base::basic_slot_set::{BasicSlotSet, KEEP_SLOT, REMOVE_SLOT, SlotCallbackResult};
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::slot_set::{PossiblyEmptyBuckets, SlotSet, SlotType, TypedSlotSet, TypedSlots, slot_type};
-use crate::test_::common::copies::lib::map::op_ne___map_iterator_51cf_ref;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_0318_c0318, __Cr_unique_ptr_1897_01897, make_unique_0469, make_unique_72b9, make_unique_7448,
-    make_unique_e855, make_unique_ed56, make_unique_fa7e, unique_ptr_3906, unique_ptr_3d79, unique_ptr_42c9,
-    unique_ptr_6a6f,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -30,7 +30,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -253,7 +253,7 @@ pub unsafe fn start_PossiblyEmptyBucketsTest_WordsForBuckets_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_42c9);
-        string::ctor_0(t_1.p(), c"PossiblyEmptyBucketsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"PossiblyEmptyBucketsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WordsForBuckets".as_ptr(),
@@ -266,7 +266,7 @@ pub unsafe fn start_PossiblyEmptyBucketsTest_WordsForBuckets_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -275,13 +275,18 @@ pub unsafe fn start_PossiblyEmptyBucketsTest_WordsForBuckets_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(), 18),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
+                18,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 18,
             ),
             unique_ptr_42c9::release({
-                *t_4.p() = make_unique_72b9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PossiblyEmptyBucketsTest_WordsForBuckets_Test>>(
+                    TestFactoryImpl::<PossiblyEmptyBucketsTest_WordsForBuckets_Test>::internal_new_b75a6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -342,7 +347,7 @@ impl SlotSet_BucketsForSize_Test {
                 c"static_cast<size_t>(SlotSet::kBucketsRegularPage)".as_ptr(),
                 c"SlotSet::BucketsForSize(NormalPage::kPageSize)".as_ptr(),
                 &(SlotSet::kBucketsRegularPage as usize),
-                &BasicSlotSet_4::BucketsForSize(NormalPage::kPageSize as usize),
+                &BasicSlotSet::<4>::BucketsForSize(NormalPage::kPageSize as usize),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -369,7 +374,7 @@ impl SlotSet_BucketsForSize_Test {
                 c"static_cast<size_t>(SlotSet::kBucketsRegularPage) * 2".as_ptr(),
                 c"SlotSet::BucketsForSize(NormalPage::kPageSize * 2)".as_ptr(),
                 &(SlotSet::kBucketsRegularPage as usize * 2),
-                &BasicSlotSet_4::BucketsForSize((NormalPage::kPageSize * 2) as usize),
+                &BasicSlotSet::<4>::BucketsForSize((NormalPage::kPageSize * 2) as usize),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -400,7 +405,7 @@ pub unsafe fn start_SlotSet_BucketsForSize_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3906);
-        string::ctor_0(t_1.p(), c"SlotSet".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BucketsForSize".as_ptr(),
@@ -413,7 +418,7 @@ pub unsafe fn start_SlotSet_BucketsForSize_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -422,13 +427,19 @@ pub unsafe fn start_SlotSet_BucketsForSize_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(), 40),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
+                40,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 40,
             ),
             unique_ptr_3906::release({
-                *t_4.p() = make_unique_7448();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SlotSet_BucketsForSize_Test>>(TestFactoryImpl::<
+                    SlotSet_BucketsForSize_Test,
+                >::internal_new_d34eb(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -515,9 +526,10 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         54,
                         string::to_string_view({
@@ -554,9 +566,10 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         55,
                         string::to_string_view({
@@ -598,9 +611,10 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         57,
                         string::to_string_view({
@@ -637,9 +651,10 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         58,
                         string::to_string_view({
@@ -676,9 +691,10 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         59,
                         string::to_string_view({
@@ -707,7 +723,7 @@ pub unsafe fn start_PossiblyEmptyBuckets_ContainsAndInsert_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0318_c0318);
-        string::ctor_0(t_1.p(), c"PossiblyEmptyBuckets".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"PossiblyEmptyBuckets".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContainsAndInsert".as_ptr(),
@@ -720,7 +736,7 @@ pub unsafe fn start_PossiblyEmptyBuckets_ContainsAndInsert_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -729,13 +745,18 @@ pub unsafe fn start_PossiblyEmptyBuckets_ContainsAndInsert_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(), 48),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
+                48,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 48,
             ),
             __Cr_unique_ptr_0318_c0318::release({
-                *t_4.p() = make_unique_e855();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PossiblyEmptyBuckets_ContainsAndInsert_Test>>(
+                    TestFactoryImpl::<PossiblyEmptyBuckets_ContainsAndInsert_Test>::internal_new_e763d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -881,7 +902,7 @@ pub unsafe fn start_TypedSlotSet_Iterate_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1897_01897);
-        string::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Iterate".as_ptr(),
@@ -894,7 +915,7 @@ pub unsafe fn start_TypedSlotSet_Iterate_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -903,13 +924,19 @@ pub unsafe fn start_TypedSlotSet_Iterate_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(), 62),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
+                62,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 62,
             ),
             __Cr_unique_ptr_1897_01897::release({
-                *t_4.p() = make_unique_ed56();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypedSlotSet_Iterate_Test>>(TestFactoryImpl::<
+                    TypedSlotSet_Iterate_Test,
+                >::internal_new_2d267(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1081,9 +1108,9 @@ impl TypedSlotSet_ClearInvalidSlots_Test {
         let _invalid_ranges = rt::guard(invalid_ranges);
         let mut i: u32 = 1;
         while i < entries {
-            map_u32_u32::insert_pair_u32_u32_0(
+            map_u32_u32::__Cr_insert_T_1195_73e39(
                 invalid_ranges,
-                &mut pair_u32_u32::new_u32_u32_0(
+                &mut pair::<u32, u32>::__Cr_new_T_T_155_a811d(
                     i.wrapping_mul(kHostDelta as u32),
                     i.wrapping_mul(kHostDelta as u32).wrapping_add(1),
                 ),
@@ -1091,16 +1118,19 @@ impl TypedSlotSet_ClearInvalidSlots_Test {
             i = i.wrapping_add(2);
         }
         TypedSlotSet::ClearInvalidSlots(&raw mut set, invalid_ranges);
-        let mut it = map_u32_u32::begin(invalid_ranges);
-        while op_ne___map_iterator_51cf_ref(it, map_u32_u32::end(invalid_ranges)) {
-            let start = (*__map_iterator_51cf::op_arrow(&raw const it)).first;
-            let end = (*__map_iterator_51cf::op_arrow(&raw const it)).second;
+        let mut it = map_u32_u32::begin::<__tree_node___value_type_u32_u32_void_ptr>(invalid_ranges);
+        while __Cr_op_ne_T_T_c0603::<u32, u32, __tree_node___value_type_u32_u32_void_ptr>(
+            it,
+            map_u32_u32::end::<__tree_node___value_type_u32_u32_void_ptr>(invalid_ranges),
+        ) {
+            let start = (*__map_iterator::<__tree_iterator_ce59>::__Cr_op_arrow_const_d543d(&raw const it)).first;
+            let end = (*__map_iterator::<__tree_iterator_ce59>::__Cr_op_arrow_const_d543d(&raw const it)).second;
             TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_50d97(
                 &raw mut set,
                 TypedSlotSet_ClearInvalidSlots_Test_TestBody_Lambda { start, end },
                 TypedSlotSet::KEEP_EMPTY_CHUNKS,
             );
-            __map_iterator_51cf::op_inc(&raw mut it);
+            __map_iterator::<__tree_iterator_ce59>::op_inc(&raw mut it);
         }
     }
 
@@ -1119,7 +1149,7 @@ pub unsafe fn start_TypedSlotSet_ClearInvalidSlots_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6a6f);
-        string::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClearInvalidSlots".as_ptr(),
@@ -1132,7 +1162,7 @@ pub unsafe fn start_TypedSlotSet_ClearInvalidSlots_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1141,13 +1171,20 @@ pub unsafe fn start_TypedSlotSet_ClearInvalidSlots_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(), 99),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
+                99,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 99,
             ),
             unique_ptr_6a6f::release({
-                *t_4.p() = make_unique_fa7e();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<TypedSlotSet_ClearInvalidSlots_Test>>(TestFactoryImpl::<
+                        TypedSlotSet_ClearInvalidSlots_Test,
+                    >::internal_new_aeb1c(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1233,7 +1270,7 @@ impl TypedSlotSet_Merge_Test {
             TypedSlotSet_Merge_Test_TestBody_Lambda_139 { count: &raw mut count },
             TypedSlotSet::KEEP_EMPTY_CHUNKS,
         );
-        let _cmp = CmpEQImpl_u32_u32(2 * TypedSlotSet_Merge_Test_TestBody_kEntries, count);
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(2 * TypedSlotSet_Merge_Test_TestBody_kEntries, count);
         rt::check!(_cmp, V8_Fatal, c"2 * kEntries == count");
         TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_22843(
             &raw mut set1,
@@ -1257,7 +1294,7 @@ pub unsafe fn start_TypedSlotSet_Merge_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d79);
-        string::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Merge".as_ptr(),
@@ -1270,7 +1307,7 @@ pub unsafe fn start_TypedSlotSet_Merge_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1279,13 +1316,19 @@ pub unsafe fn start_TypedSlotSet_Merge_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(), 129),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
+                129,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 129,
             ),
             unique_ptr_3d79::release({
-                *t_4.p() = make_unique_0469();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypedSlotSet_Merge_Test>>(TestFactoryImpl::<
+                    TypedSlotSet_Merge_Test,
+                >::internal_new_e1c5c(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

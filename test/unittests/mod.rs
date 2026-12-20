@@ -36,9 +36,11 @@ pub mod gay_fixed;
 pub mod gay_precision;
 #[cfg(feature = "unittests")]
 pub mod gay_shortest;
+#[cfg(feature = "testing")]
 pub mod heap;
 #[cfg(feature = "unittests")]
 pub mod inspector;
+#[cfg(feature = "testing")]
 pub mod interpreter;
 #[cfg(feature = "unittests")]
 pub mod json;
@@ -88,5 +90,4 @@ pub mod tracing;
 pub mod utils;
 #[cfg(feature = "unittests")]
 pub mod wasm;
-#[cfg(feature = "unittests")]
 pub mod zone;

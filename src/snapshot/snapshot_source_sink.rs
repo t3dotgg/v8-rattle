@@ -5,18 +5,18 @@
 //
 // From src/snapshot/snapshot-source-sink.cc, src/snapshot/snapshot-source-sink.h
 
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__vector::vector::vector_JsType;
 use crate::src::base::atomicops::{Relaxed_Store_i32, Relaxed_Store_isize};
 use crate::src::base::logging::{CmpLEImpl_usize_usize, V8_Fatal};
-use crate::src::base::vector::Vector_const_u8;
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::copies::base::logging::CmpLTImpl_u32_usize;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_u8_ptr;
-use crate::src::copies::lib::__vector::vector::vector_u8;
 
 impl SnapshotByteSink {
     pub unsafe fn PutN(this: *mut Self, number_of_bytes: usize, v: u8, description: *const i8) {
-        vector_u8::insert_usize(
+        vector_JsType::insert___wrap_iter_const_u8_ptr_usize_u8_ref(
             &raw mut (*this).data_,
-            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(&raw mut (*this).data_)),
+            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut (*this).data_)),
             number_of_bytes,
             &raw const v,
         );
@@ -50,20 +50,20 @@ impl SnapshotByteSink {
     }
 
     pub unsafe fn PutRaw(this: *mut Self, data: *const u8, number_of_bytes: usize, description: *const i8) {
-        vector_u8::insert_const_u8_ptr_0(
+        vector_JsType::__Cr_insert_T_T_T_539_8ec91(
             &raw mut (*this).data_,
-            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(&raw mut (*this).data_)),
+            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut (*this).data_)),
             data,
             data.add(number_of_bytes),
         );
     }
 
     pub unsafe fn Append(this: *mut Self, other: *const Self) {
-        vector_u8::insert___wrap_iter_const_u8_ptr_0(
+        vector_JsType::__Cr_insert_T_T_T_539_3e311(
             &raw mut (*this).data_,
-            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(&raw mut (*this).data_)),
-            vector_u8::begin_const(&raw const (*other).data_),
-            vector_u8::end_const(&raw const (*other).data_),
+            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut (*this).data_)),
+            vector_JsType::begin_const(&raw const (*other).data_),
+            vector_JsType::end_const(&raw const (*other).data_),
         );
     }
 }
@@ -93,12 +93,12 @@ pub struct SnapshotByteSource {
 
 impl SnapshotByteSource {
     #[inline]
-    pub unsafe fn new(payload: Vector_const_u8) -> Self {
+    pub unsafe fn new(payload: base_Vector_d161b<u8>) -> Self {
         Self { data_: payload.begin(), length_: payload.length() as usize, position_: 0 }
     }
 
     #[inline]
-    pub unsafe fn Reset(this: *mut Self, payload: Vector_const_u8) {
+    pub unsafe fn Reset(this: *mut Self, payload: base_Vector_d161b<u8>) {
         (*this).data_ = payload.begin();
         (*this).length_ = payload.length() as usize;
         (*this).position_ = 0;
@@ -131,7 +131,7 @@ impl SnapshotByteSource {
     #[inline]
     pub unsafe fn CopySlots_usize_ptr(this: *mut Self, dest: *mut usize, number_of_slots: u32) {
         let start = dest as *mut isize;
-        let end: *mut isize = start.offset(number_of_slots as isize);
+        let end = start.offset(number_of_slots as isize);
         let mut p = start;
         while p < end {
             let val: isize = ((*this).data_.add((*this).position_) as *const isize).read_unaligned();
@@ -144,7 +144,7 @@ impl SnapshotByteSource {
     #[inline]
     pub unsafe fn CopySlots(this: *mut Self, dest: *mut u32, number_of_slots: u32) {
         let start = dest as *mut i32;
-        let end: *mut i32 = start.offset(number_of_slots as isize);
+        let end = start.offset(number_of_slots as isize);
         let mut p = start;
         while p < end {
             let val: i32 = ((*this).data_.add((*this).position_) as *const i32).read_unaligned();
@@ -159,9 +159,9 @@ impl SnapshotByteSource {
     #[inline]
     pub unsafe fn GetUint30(this: *mut Self) -> u32 {
         let mut answer = *(*this).data_.add((*this).position_) as u32;
-        answer |= ((*(*this).data_.add((*this).position_.wrapping_add(1)) as i32) << 8) as u32;
-        answer |= ((*(*this).data_.add((*this).position_.wrapping_add(2)) as i32) << 16) as u32;
-        answer |= ((*(*this).data_.add((*this).position_.wrapping_add(3)) as i32) << 24) as u32;
+        answer |= (*(*this).data_.add((*this).position_.wrapping_add(1)) as u32) << 8;
+        answer |= (*(*this).data_.add((*this).position_.wrapping_add(2)) as u32) << 16;
+        answer |= (*(*this).data_.add((*this).position_.wrapping_add(3)) as u32) << 24;
         let bytes = (answer & 3).wrapping_add(1) as i32;
         Self::Advance(this, bytes);
         let mut mask: u32 = 0xffffffff;
@@ -195,7 +195,7 @@ impl SnapshotByteSource {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotByteSink {
-    pub data_: vector_u8,
+    pub data_: vector_JsType,
 }
 
 impl rt::Destroy for SnapshotByteSink {
@@ -205,14 +205,14 @@ impl rt::Destroy for SnapshotByteSink {
 
 impl SnapshotByteSink {
     #[inline]
-    pub unsafe fn new() -> Self { Self { data_: vector_u8::new() } }
+    pub unsafe fn new() -> Self { Self { data_: vector_JsType::new() } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_u8::dtor(&raw mut (*this).data_); }
+    pub unsafe fn dtor(this: *mut Self) { vector_JsType::__Cr_dtor_6810b(&raw mut (*this).data_); }
 
     #[inline]
     pub unsafe fn Put(this: *mut Self, b: u8, description: *const i8) {
-        vector_u8::__Cr_push_back_u8_ref_b487e(&raw mut (*this).data_, &raw const b);
+        vector_JsType::__Cr_push_back_T_7444b(&raw mut (*this).data_, b);
     }
 
     #[inline]
@@ -221,14 +221,16 @@ impl SnapshotByteSink {
     }
 
     #[inline]
-    pub unsafe fn Position(this: *const Self) -> usize { vector_u8::size(&raw const (*this).data_) }
+    pub unsafe fn Position(this: *const Self) -> usize { vector_JsType::size(&raw const (*this).data_) }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const vector_u8 { &raw const (*this).data_ }
+    pub unsafe fn data(this: *const Self) -> *const vector_JsType { &raw const (*this).data_ }
 
     #[inline]
-    pub unsafe fn MutableData(this: *mut Self) -> *mut u8 { vector_u8::data(&raw mut (*this).data_) }
+    pub unsafe fn MutableData(this: *mut Self) -> *mut u8 { vector_JsType::data(&raw mut (*this).data_) }
 
     #[inline]
-    pub unsafe fn Resize(this: *mut Self, size: usize) { vector_u8::resize(&raw mut (*this).data_, size); }
+    pub unsafe fn Resize(this: *mut Self, size: usize) {
+        vector_JsType::__Cr_resize_usize_cfbe3(&raw mut (*this).data_, size);
+    }
 }

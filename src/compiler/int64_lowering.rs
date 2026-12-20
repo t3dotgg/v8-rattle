@@ -4,7 +4,7 @@
 //
 // From src/compiler/int64-lowering.h
 
-use crate::src::codegen::signature::Signature_MachineRepresentation;
+use crate::src::codegen::signature::Signature;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::machine_operator::MachineOperatorBuilder;
 use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
@@ -25,7 +25,7 @@ impl Int64Lowering {
         common: *mut CommonOperatorBuilder,
         simplified_: *mut SimplifiedOperatorBuilder,
         zone: *mut Zone,
-        signature: *mut Signature_MachineRepresentation,
+        signature: *mut Signature<u8>,
     ) -> Self {
         Self { _empty: 0 }
     }

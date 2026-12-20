@@ -5,9 +5,7 @@
 // From include/cppgc/liveness-broker.h
 
 use crate::include::cppgc::sentinel_pointer::kSentinelPointer;
-use crate::include::cppgc::trace_trait::{
-    internal_TraceTraitBase_MicrotaskQueue_5e31c, internal_TraceTraitBase_MicrotaskQueue_b29bb,
-};
+use crate::include::cppgc::trace_trait::TraceTraitBase;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 
 // *
@@ -41,6 +39,22 @@ pub struct LivenessBroker {
 
 impl LivenessBroker {
     #[inline]
+    pub unsafe fn IsHeapObjectAlive<T: Copy>(this: *const Self, object: *const T) -> bool {
+        // - nullptr objects are considered alive to allow weakness to be used from
+        // stack while running into a conservative GC. Treating nullptr as dead
+        // would mean that e.g. custom collections could not be strongified on
+        // stack.
+        // - Sentinel pointers are also preserved in weakness and not cleared.
+        object.is_null()
+            || object == kSentinelPointer.to_Mixin_ptr::<T>()
+            || Self::IsHeapObjectAliveImpl(
+                this,
+                TraceTraitBase::<T>::internal_GetTraceDescriptor_void_ptr_7fd75(object as *const rt::c_void)
+                    .base_object_payload,
+            )
+    }
+
+    #[inline]
     pub unsafe fn cppgc_IsHeapObjectAlive_MicrotaskQueue_MicrotaskQueue_ptr_const_47_37d58(
         this: *const Self,
         object: *const MicrotaskQueue,
@@ -51,11 +65,13 @@ impl LivenessBroker {
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
         object.is_null()
-            || object == kSentinelPointer.internal_to_MicrotaskQueue_ptr_const_MicrotaskQueue_const_25_ac1a2()
+            || object == kSentinelPointer.internal_to_MicrotaskQueue_ptr_const_25_b7ae3::<MicrotaskQueue>()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                internal_TraceTraitBase_MicrotaskQueue_b29bb::GetTraceDescriptor(object as *const rt::c_void)
-                    .base_object_payload,
+                TraceTraitBase::<MicrotaskQueue>::internal_GetTraceDescriptor_void_ptr_1d6c8(
+                    object as *const rt::c_void,
+                )
+                .base_object_payload,
             )
     }
 
@@ -69,12 +85,6 @@ impl LivenessBroker {
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_MicrotaskQueue_ptr_const_MicrotaskQueue_const_25_8fa6f()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_MicrotaskQueue_5e31c::GetTraceDescriptor(object as *const rt::c_void)
-                    .base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.internal_to_MicrotaskQueue_ptr_const_25_b7ae3::<crate::src::execution::microtask_queue::MicrotaskQueue>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::src::execution::microtask_queue::MicrotaskQueue>::internal_GetTraceDescriptor_void_ptr_04484(object as *const rt::c_void).base_object_payload)
     }
 }

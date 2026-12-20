@@ -4,318 +4,101 @@
 //
 // From src/compiler/turboshaft/utils.h
 
-use crate::lib::__utility::integer_sequence::integer_sequence_usize_0;
+use crate::lib::__utility::integer_sequence::{
+    __Cr_integer_sequence_6d1a1, __Cr_integer_sequence_9525d, __Cr_integer_sequence_b668b, integer_sequence_usize_0,
+};
+use crate::lib::tuple::{
+    __Cr___tuple_impl_babb9, __Cr___tuple_impl_eb22b, __Cr_get_T_1086_1438f, __Cr_get_T_1086_b3a4b,
+    __Cr_get_T_1086_bca7d, __Cr_get_T_1086_dd313, __Cr_get_T_1086_eaefb,
+    __Cr_get_tuple_Kind_ref_Kind_ref_ref_1086_45739, __Cr_get_tuple_Kind_ref_Kind_ref_ref_1086_ef117, __Cr_tuple_273e7,
+    __Cr_tuple_39ed7, __Cr_tuple_5e5fd, __Cr_tuple_78ba7, __Cr_tuple_83f8_883f8, tuple_4632, tuple_CmpOp_ref_c30e,
+    tuple_Enum_ref_Enum_ref, tuple_InstanceType_ref_4361, tuple_Kind_ref_273b, tuple_Kind_ref_Kind_ref,
+    tuple_Kind_ref_Kind_ref_Kind_ref, tuple_abdf, tuple_cfb9, tuple_i32_ref_i32_ref_i32_ref,
+};
 use crate::src::compiler::turboshaft::loop_unrolling_reducer::StaticCanonicalForLoopMatcher_CmpOp;
 use crate::src::compiler::turboshaft::operations::{
-    ChangeOp_Assumption, ChangeOp_Kind, ComparisonOp_Kind, ConstantOp_Kind,
-    ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind, OverflowCheckedBinopOp_Kind, ShiftOp_Kind,
-    TruncateJSPrimitiveToUntaggedOp_UntaggedKind, WordBinopOp_Kind,
+    ChangeOp_Assumption, ChangeOp_Kind, ComparisonOp_Kind, ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
+    ShiftOp_Kind, TruncateJSPrimitiveToUntaggedOp_UntaggedKind,
 };
 use crate::src::compiler::turboshaft::representations::{
-    FloatRepresentation, MemoryRepresentation, MemoryRepresentation_Enum, MultiSwitch_FloatRepresentation,
-    MultiSwitch_RegisterRepresentation, MultiSwitch_WordRepresentation, RegisterRepresentation, WordRepresentation,
-    op_eq, op_eq_MaybeRegisterRepresentation,
-};
-use crate::src::copies::lib::__utility::integer_sequence::{
-    integer_sequence_usize_0_1, integer_sequence_usize_0_1_2, integer_sequence_usize_0_1_2_3,
+    FloatRepresentation, MemoryRepresentation, MemoryRepresentation_Enum, MultiSwitch, RegisterRepresentation,
+    WordRepresentation, max_value, op_eq_MaybeRegisterRepresentation,
 };
 use crate::src::copies::lib::tuple::{
-    __Cr_get_0_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_4053b,
-    __Cr_get_0_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_469ea,
-    __Cr_get_0_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_79c04,
-    __Cr_get_0_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_8a96e,
-    __Cr_get_0_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_d4acb,
-    __Cr_get_0_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_ec837,
-    __Cr_get_1_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_49720,
-    __Cr_get_1_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_911f1,
-    __Cr_get_1_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_9c22e,
-    __Cr_get_1_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_b3850,
-    __Cr_get_1_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_c4e03,
-    __Cr_get_1_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_c5ee0, __Cr_tuple_Kind_ref_4885b,
-    __Cr_tuple_Kind_ref_Kind_ref_2daa3, __Cr_tuple_Kind_ref_Kind_ref_51055, __Cr_tuple_Kind_ref_Kind_ref_5d869,
-    __Cr_tuple_Kind_ref_Kind_ref_69e2d, __Cr_tuple_Kind_ref_Kind_ref_79b3a, __Cr_tuple_Kind_ref_Kind_ref_c219b,
-    get_0_0b74, get_0_2b17, get_0_3584, get_0_84e3, get_0_CmpOp_ref_5943, get_0_Enum_ref_Enum_ref, get_0_Kind_ref,
-    get_0_Kind_ref_1f36, get_0_Kind_ref_97e1, get_0_Kind_ref_Kind_ref_Kind_ref, get_0_ffdd,
+    __tuple_impl_0ce5, __tuple_impl_42e2, __tuple_impl_5431, __tuple_impl_54e7, __tuple_impl_960a, __tuple_impl_b6ae,
+    __tuple_impl_b8aa, __tuple_impl_dae1, __tuple_impl_fa08, get_0_0b74, get_0_2b17, get_0_3584, get_0_84e3,
+    get_0_CmpOp_ref_5943, get_0_Enum_ref_Enum_ref, get_0_Kind_ref_Kind_ref_Kind_ref, get_0_ffdd,
     get_0_i32_ref_i32_ref_i32_ref, get_1_1d20, get_1_2052, get_1_3439, get_1_CmpOp_ref_e47c, get_1_Enum_ref_Enum_ref,
-    get_1_Kind_ref_Kind_ref_Kind_ref, get_1_Kind_ref_afef, get_1_Kind_ref_ec20, get_1_c324, get_1_e716,
-    get_1_i32_ref_i32_ref_i32_ref, get_2_5894, get_2_9d0a, get_2_CmpOp_ref_fddc, get_2_Kind_ref_17cf,
-    get_2_Kind_ref_30ba, get_2_Kind_ref_Kind_ref_Kind_ref, get_2_i32_ref_i32_ref_i32_ref, get_3_CmpOp_ref_a7cc,
-    get_3_Kind_ref_2812, get_3_Kind_ref_2fb7, tuple_4632, tuple_83f8, tuple_CmpOp_ref_c30e, tuple_Enum_ref_Enum_ref,
-    tuple_InstanceType_ref_4361, tuple_Kind_ref_273b, tuple_Kind_ref_3aa9, tuple_Kind_ref_Kind_ref_Kind_ref,
-    tuple_abdf, tuple_cfb9, tuple_i32_ref_i32_ref_i32_ref,
+    get_1_Kind_ref_Kind_ref_Kind_ref, get_1_c324, get_1_e716, get_1_i32_ref_i32_ref_i32_ref, get_2_5894, get_2_9d0a,
+    get_2_CmpOp_ref_fddc, get_2_Kind_ref_Kind_ref_Kind_ref, get_2_i32_ref_i32_ref_i32_ref, get_3_CmpOp_ref_a7cc,
 };
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::shared_function_info::SharedFunctionInfo_Inlineability;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct any_of_i32_i32_i32 {
-    pub base: tuple_i32_ref_i32_ref_i32_ref,
+pub struct turboshaft_any_of_da08d<Ts0, T> {
+    pub base: __Cr_tuple_5e5fd<*const Ts0, *const Ts0, *const Ts0, T>,
+    pub _of: std::marker::PhantomData<Ts0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct any_of_InstanceType_f14b {
-    pub base: tuple_InstanceType_ref_4361,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct any_of_Inlineability_Inlineability {
-    pub base: tuple_83f8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct turboshaft_any_of_Kind_Kind_f3bdb {
-    pub base: __Cr_tuple_Kind_ref_Kind_ref_79b3a,
+pub struct turboshaft_any_of_2aecf<Ts0, T> {
+    pub base: __Cr_tuple_273e7<*const Ts0, *const Ts0, T>,
+    pub _of: std::marker::PhantomData<Ts0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct any_of_Kind {
-    pub base: __Cr_tuple_Kind_ref_4885b,
+    pub base: __Cr_tuple_39ed7<*const u8>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct turboshaft_any_of_Kind_Kind_Kind_Kind_d330f {
-    pub base: tuple_Kind_ref_273b,
+pub struct turboshaft_any_of_0a92f<Ts0, T> {
+    pub base: __Cr_tuple_78ba7<*const Ts0, *const Ts0, *const Ts0, *const Ts0, T>,
+    pub _of: std::marker::PhantomData<Ts0>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct turboshaft_any_of_Kind_Kind_3a4e8 {
-    pub base: __Cr_tuple_Kind_ref_Kind_ref_2daa3,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct turboshaft_any_of_Kind_Kind_b47f9 {
-    pub base: __Cr_tuple_Kind_ref_Kind_ref_c219b,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct any_of_JSPrimitiveKind_9026 {
-    pub base: tuple_abdf,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct any_of_0832 {
-    pub base: tuple_4632,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct any_of_Enum_Enum {
-    pub base: tuple_Enum_ref_Enum_ref,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct turboshaft_any_of_Kind_Kind_2ebf2 {
-    pub base: __Cr_tuple_Kind_ref_Kind_ref_5d869,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct any_of_beef {
-    pub base: tuple_cfb9,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct any_of_Kind_Kind_Kind {
-    pub base: tuple_Kind_ref_Kind_ref_Kind_ref,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct turboshaft_any_of_Kind_Kind_f8d86 {
-    pub base: __Cr_tuple_Kind_ref_Kind_ref_51055,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct any_of_CmpOp_CmpOp_CmpOp_CmpOp {
-    pub base: tuple_CmpOp_ref_c30e,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct turboshaft_any_of_Kind_Kind_Kind_Kind_2541b {
-    pub base: tuple_Kind_ref_3aa9,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct turboshaft_any_of_Kind_Kind_bdbcf {
-    pub base: __Cr_tuple_Kind_ref_Kind_ref_69e2d,
-}
-
-impl any_of_i32_i32_i32 {
+impl turboshaft_any_of_da08d<i32, __tuple_impl_b6ae> {
     #[inline]
     pub unsafe fn new(args: *const i32, args_2: *const i32, args_3: *const i32) -> Self {
-        Self { base: tuple_i32_ref_i32_ref_i32_ref::new__And_0(args, args_2, args_3) }
+        Self {
+            base: tuple_i32_ref_i32_ref_i32_ref::__Cr_new__And_0_i32_ref_i32_ref_i32_ref_596_2477a(
+                args, args_2, args_3,
+            ),
+            _of: std::marker::PhantomData,
+        }
     }
-}
 
-impl any_of_InstanceType_f14b {
     #[inline]
-    pub unsafe fn new(args: *const InstanceType, args_2: *const InstanceType, args_3: *const InstanceType) -> Self {
-        Self { base: tuple_InstanceType_ref_4361::new__And_0(args, args_2, args_3) }
-    }
-}
-
-impl any_of_Inlineability_Inlineability {
-    #[inline]
-    pub unsafe fn new(
-        args: *const SharedFunctionInfo_Inlineability,
-        args_2: *const SharedFunctionInfo_Inlineability,
-    ) -> Self {
-        Self { base: tuple_83f8::new__And_0(args, args_2) }
-    }
-}
-
-impl turboshaft_any_of_Kind_Kind_f3bdb {
-    #[inline]
-    pub unsafe fn new(args: *const ChangeOp_Kind, args_2: *const ChangeOp_Kind) -> Self {
-        Self { base: __Cr_tuple_Kind_ref_Kind_ref_79b3a::new__And_0(args, args_2) }
-    }
-}
-
-impl any_of_Kind {
-    #[inline]
-    pub unsafe fn new(args: *const ChangeOp_Kind) -> Self { Self { base: __Cr_tuple_Kind_ref_4885b::new__And_0(args) } }
-}
-
-impl turboshaft_any_of_Kind_Kind_Kind_Kind_d330f {
-    #[inline]
-    pub unsafe fn new(
-        args: *const ComparisonOp_Kind,
-        args_2: *const ComparisonOp_Kind,
-        args_3: *const ComparisonOp_Kind,
-        args_4: *const ComparisonOp_Kind,
-    ) -> Self {
-        Self { base: tuple_Kind_ref_273b::new__And_0(args, args_2, args_3, args_4) }
-    }
-}
-
-impl turboshaft_any_of_Kind_Kind_3a4e8 {
-    #[inline]
-    pub unsafe fn new(args: *const ComparisonOp_Kind, args_2: *const ComparisonOp_Kind) -> Self {
-        Self { base: __Cr_tuple_Kind_ref_Kind_ref_2daa3::new__And_0(args, args_2) }
-    }
-}
-
-impl turboshaft_any_of_Kind_Kind_b47f9 {
-    #[inline]
-    pub unsafe fn new(args: *const ConstantOp_Kind, args_2: *const ConstantOp_Kind) -> Self {
-        Self { base: __Cr_tuple_Kind_ref_Kind_ref_c219b::new__And_0(args, args_2) }
-    }
-}
-
-impl any_of_JSPrimitiveKind_9026 {
-    #[inline]
-    pub unsafe fn new(
-        args: *const ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
-        args_2: *const ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
-        args_3: *const ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
-    ) -> Self {
-        Self { base: tuple_abdf::new__And_0(args, args_2, args_3) }
-    }
-}
-
-impl any_of_0832 {
-    #[inline]
-    pub unsafe fn new(args: *const MemoryRepresentation, args_2: *const MemoryRepresentation) -> Self {
-        Self { base: tuple_4632::new__And_0(args, args_2) }
-    }
-}
-
-impl any_of_Enum_Enum {
-    #[inline]
-    pub unsafe fn new(args: *const MemoryRepresentation_Enum, args_2: *const MemoryRepresentation_Enum) -> Self {
-        Self { base: tuple_Enum_ref_Enum_ref::new__And_0(args, args_2) }
-    }
-}
-
-impl turboshaft_any_of_Kind_Kind_2ebf2 {
-    #[inline]
-    pub unsafe fn new(args: *const OverflowCheckedBinopOp_Kind, args_2: *const OverflowCheckedBinopOp_Kind) -> Self {
-        Self { base: __Cr_tuple_Kind_ref_Kind_ref_5d869::new__And_0(args, args_2) }
-    }
-}
-
-impl any_of_beef {
-    #[inline]
-    pub unsafe fn new(args: *const RegisterRepresentation, args_2: *const RegisterRepresentation) -> Self {
-        Self { base: tuple_cfb9::new__And_0(args, args_2) }
-    }
-}
-
-impl any_of_Kind_Kind_Kind {
-    #[inline]
-    pub unsafe fn new(args: *const ShiftOp_Kind, args_2: *const ShiftOp_Kind, args_3: *const ShiftOp_Kind) -> Self {
-        Self { base: tuple_Kind_ref_Kind_ref_Kind_ref::new__And_0(args, args_2, args_3) }
-    }
-}
-
-impl turboshaft_any_of_Kind_Kind_f8d86 {
-    #[inline]
-    pub unsafe fn new(args: *const ShiftOp_Kind, args_2: *const ShiftOp_Kind) -> Self {
-        Self { base: __Cr_tuple_Kind_ref_Kind_ref_51055::new__And_0(args, args_2) }
-    }
-}
-
-impl any_of_CmpOp_CmpOp_CmpOp_CmpOp {
-    #[inline]
-    pub unsafe fn new(
-        args: *const StaticCanonicalForLoopMatcher_CmpOp,
-        args_2: *const StaticCanonicalForLoopMatcher_CmpOp,
-        args_3: *const StaticCanonicalForLoopMatcher_CmpOp,
-        args_4: *const StaticCanonicalForLoopMatcher_CmpOp,
-    ) -> Self {
-        Self { base: tuple_CmpOp_ref_c30e::new__And_0(args, args_2, args_3, args_4) }
-    }
-}
-
-impl turboshaft_any_of_Kind_Kind_Kind_Kind_2541b {
-    #[inline]
-    pub unsafe fn new(
-        args: *const WordBinopOp_Kind,
-        args_2: *const WordBinopOp_Kind,
-        args_3: *const WordBinopOp_Kind,
-        args_4: *const WordBinopOp_Kind,
-    ) -> Self {
-        Self { base: tuple_Kind_ref_3aa9::new__And_0(args, args_2, args_3, args_4) }
-    }
-}
-
-impl turboshaft_any_of_Kind_Kind_bdbcf {
-    #[inline]
-    pub unsafe fn new(args: *const WordBinopOp_Kind, args_2: *const WordBinopOp_Kind) -> Self {
-        Self { base: __Cr_tuple_Kind_ref_Kind_ref_69e2d::new__And_0(args, args_2) }
-    }
-}
-
-impl any_of_i32_i32_i32 {
-    #[inline]
-    pub unsafe fn Contains_isize_0_1_2(this: *mut Self, value: isize, p2: integer_sequence_usize_0_1_2) -> bool {
+    pub unsafe fn Contains_isize_0_1_2(this: *mut Self, value: isize, p2: __Cr_integer_sequence_b668b<usize>) -> bool {
         value == *get_0_i32_ref_i32_ref_i32_ref(this as *mut tuple_i32_ref_i32_ref_i32_ref) as isize
             || (value == *get_1_i32_ref_i32_ref_i32_ref(this as *mut tuple_i32_ref_i32_ref_i32_ref) as isize
                 || value == *get_2_i32_ref_i32_ref_i32_ref(this as *mut tuple_i32_ref_i32_ref_i32_ref) as isize)
     }
 }
 
-impl any_of_InstanceType_f14b {
+impl turboshaft_any_of_da08d<InstanceType, __tuple_impl_54e7> {
+    #[inline]
+    pub unsafe fn new_InstanceType_ref(
+        args: *const InstanceType,
+        args_2: *const InstanceType,
+        args_3: *const InstanceType,
+    ) -> Self {
+        Self {
+            base: tuple_InstanceType_ref_4361::new__And_0_InstanceType_ref(args, args_2, args_3),
+            _of: std::marker::PhantomData,
+        }
+    }
+
     #[inline]
     pub unsafe fn Contains_InstanceType_0_1_2(
         this: *mut Self,
         value: InstanceType,
-        p2: integer_sequence_usize_0_1_2,
+        p2: __Cr_integer_sequence_b668b<usize>,
     ) -> bool {
         value == *get_0_ffdd(this as *mut tuple_InstanceType_ref_4361)
             || (value == *get_1_1d20(this as *mut tuple_InstanceType_ref_4361)
@@ -323,174 +106,191 @@ impl any_of_InstanceType_f14b {
     }
 }
 
-impl any_of_Inlineability_Inlineability {
+impl turboshaft_any_of_2aecf<SharedFunctionInfo_Inlineability, __tuple_impl_960a> {
+    #[inline]
+    pub unsafe fn new_Inlineability_ref(
+        args: *const SharedFunctionInfo_Inlineability,
+        args_2: *const SharedFunctionInfo_Inlineability,
+    ) -> Self {
+        Self { base: __Cr_tuple_83f8_883f8::new__And_0_Inlineability_ref(args, args_2), _of: std::marker::PhantomData }
+    }
+
     #[inline]
     pub unsafe fn Contains_Inlineability_0_1(
         this: *mut Self,
         value: SharedFunctionInfo_Inlineability,
-        p2: integer_sequence_usize_0_1,
+        p2: __Cr_integer_sequence_9525d<usize>,
     ) -> bool {
-        value == *get_0_0b74(this as *mut tuple_83f8) || value == *get_1_e716(this as *mut tuple_83f8)
+        value == *get_0_0b74(this as *mut __Cr_tuple_83f8_883f8)
+            || value == *get_1_e716(this as *mut __Cr_tuple_83f8_883f8)
     }
 }
 
-impl turboshaft_any_of_Kind_Kind_f3bdb {
+impl turboshaft_any_of_2aecf<u8, __Cr___tuple_impl_babb9> {
     #[inline]
-    pub unsafe fn Contains_Kind_0_1(this: *mut Self, value: ChangeOp_Kind, p2: integer_sequence_usize_0_1) -> bool {
-        value
-            == *__Cr_get_0_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_469ea(
-                this as *mut __Cr_tuple_Kind_ref_Kind_ref_79b3a,
-            )
-            || value
-                == *__Cr_get_1_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_c4e03(
-                    this as *mut __Cr_tuple_Kind_ref_Kind_ref_79b3a,
-                )
+    pub unsafe fn new_Kind_ref(args: *const u8, args_2: *const u8) -> Self {
+        Self {
+            base: tuple_Kind_ref_Kind_ref::__Cr_new_Kind_ref_Kind_ref_596_954c7(args, args_2),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn Contains(this: *mut Self, value: u8, p2: __Cr_integer_sequence_9525d<usize>) -> bool {
+        value == *__Cr_get_tuple_Kind_ref_Kind_ref_ref_1086_ef117(this as *mut tuple_Kind_ref_Kind_ref)
+            || value == *__Cr_get_tuple_Kind_ref_Kind_ref_ref_1086_45739(this as *mut tuple_Kind_ref_Kind_ref)
     }
 }
 
 impl any_of_Kind {
     #[inline]
+    pub unsafe fn new(args: *const ChangeOp_Kind) -> Self {
+        Self { base: __Cr_tuple_39ed7::<*const u8>::__Cr_new_T_596_c27a1(args) }
+    }
+
+    #[inline]
     pub unsafe fn Contains_Kind_0(this: *mut Self, value: ChangeOp_Kind, p2: integer_sequence_usize_0) -> bool {
-        value == *get_0_Kind_ref(this as *mut __Cr_tuple_Kind_ref_4885b)
+        value == *__Cr_get_T_1086_dd313::<*const ChangeOp_Kind>(this as *mut __Cr_tuple_39ed7<*const u8>)
     }
 }
 
-impl turboshaft_any_of_Kind_Kind_Kind_Kind_d330f {
+impl turboshaft_any_of_0a92f<u8, __Cr___tuple_impl_eb22b> {
     #[inline]
-    pub unsafe fn Contains_Kind_0_1_2_3(
-        this: *mut Self,
-        value: ComparisonOp_Kind,
-        p2: integer_sequence_usize_0_1_2_3,
-    ) -> bool {
-        value == *get_0_Kind_ref_1f36(this as *mut tuple_Kind_ref_273b)
-            || (value == *get_1_Kind_ref_afef(this as *mut tuple_Kind_ref_273b)
-                || (value == *get_2_Kind_ref_17cf(this as *mut tuple_Kind_ref_273b)
-                    || value == *get_3_Kind_ref_2812(this as *mut tuple_Kind_ref_273b)))
+    pub unsafe fn new(args: *const u8, args_2: *const u8, args_3: *const u8, args_4: *const u8) -> Self {
+        Self { base: tuple_Kind_ref_273b::new_Kind_ref(args, args_2, args_3, args_4), _of: std::marker::PhantomData }
     }
-}
 
-impl turboshaft_any_of_Kind_Kind_3a4e8 {
     #[inline]
-    pub unsafe fn Contains_Kind_0_1(this: *mut Self, value: ComparisonOp_Kind, p2: integer_sequence_usize_0_1) -> bool {
-        value
-            == *__Cr_get_0_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_8a96e(
-                this as *mut __Cr_tuple_Kind_ref_Kind_ref_2daa3,
-            )
-            || value
-                == *__Cr_get_1_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_b3850(
-                    this as *mut __Cr_tuple_Kind_ref_Kind_ref_2daa3,
-                )
+    pub unsafe fn Contains(this: *mut Self, value: u8, p2: __Cr_integer_sequence_6d1a1<usize>) -> bool {
+        value == *__Cr_get_T_1086_b3a4b(this as *mut tuple_Kind_ref_273b)
+            || (value == *__Cr_get_T_1086_bca7d(this as *mut tuple_Kind_ref_273b)
+                || (value == *__Cr_get_T_1086_1438f(this as *mut tuple_Kind_ref_273b)
+                    || value == *__Cr_get_T_1086_eaefb(this as *mut tuple_Kind_ref_273b)))
     }
 }
 
-impl turboshaft_any_of_Kind_Kind_b47f9 {
+impl turboshaft_any_of_da08d<ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind, __tuple_impl_0ce5> {
     #[inline]
-    pub unsafe fn Contains_Kind_0_1(this: *mut Self, value: ConstantOp_Kind, p2: integer_sequence_usize_0_1) -> bool {
-        value
-            == *__Cr_get_0_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_ec837(
-                this as *mut __Cr_tuple_Kind_ref_Kind_ref_c219b,
-            )
-            || value
-                == *__Cr_get_1_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_c5ee0(
-                    this as *mut __Cr_tuple_Kind_ref_Kind_ref_c219b,
-                )
+    pub unsafe fn new_JSPrimitiveKind_ref(
+        args: *const ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
+        args_2: *const ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
+        args_3: *const ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
+    ) -> Self {
+        Self { base: tuple_abdf::new__And_0_JSPrimitiveKind_ref(args, args_2, args_3), _of: std::marker::PhantomData }
     }
-}
 
-impl any_of_JSPrimitiveKind_9026 {
     #[inline]
     pub unsafe fn Contains_JSPrimitiveKind_0_1_2(
         this: *mut Self,
         value: ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
-        p2: integer_sequence_usize_0_1_2,
+        p2: __Cr_integer_sequence_b668b<usize>,
     ) -> bool {
         value == *get_0_84e3(this as *mut tuple_abdf)
             || (value == *get_1_3439(this as *mut tuple_abdf) || value == *get_2_5894(this as *mut tuple_abdf))
     }
 }
 
-impl any_of_0832 {
+impl turboshaft_any_of_2aecf<MemoryRepresentation, __tuple_impl_b8aa> {
+    #[inline]
+    pub unsafe fn new_MemoryRepresentation_ref(
+        args: *const MemoryRepresentation,
+        args_2: *const MemoryRepresentation,
+    ) -> Self {
+        Self { base: tuple_4632::new__And_0_MemoryRepresentation_ref(args, args_2), _of: std::marker::PhantomData }
+    }
+
     #[inline]
     pub unsafe fn Contains_MemoryRepresentation_0_1(
         this: *mut Self,
         value: MemoryRepresentation,
-        p2: integer_sequence_usize_0_1,
+        p2: __Cr_integer_sequence_9525d<usize>,
     ) -> bool {
-        op_eq(value, *get_0_2b17(this as *mut tuple_4632)) || op_eq(value, *get_1_2052(this as *mut tuple_4632))
+        crate::src::compiler::turboshaft::representations::op_eq(value, *get_0_2b17(this as *mut tuple_4632))
+            || crate::src::compiler::turboshaft::representations::op_eq(value, *get_1_2052(this as *mut tuple_4632))
     }
 }
 
-impl any_of_Enum_Enum {
+impl turboshaft_any_of_2aecf<MemoryRepresentation_Enum, __tuple_impl_fa08> {
+    #[inline]
+    pub unsafe fn new(args: *const MemoryRepresentation_Enum, args_2: *const MemoryRepresentation_Enum) -> Self {
+        Self { base: tuple_Enum_ref_Enum_ref::new__And_0_Enum_ref(args, args_2), _of: std::marker::PhantomData }
+    }
+
     #[inline]
     pub unsafe fn Contains_Enum_0_1(
         this: *mut Self,
         value: MemoryRepresentation_Enum,
-        p2: integer_sequence_usize_0_1,
+        p2: __Cr_integer_sequence_9525d<usize>,
     ) -> bool {
         value == *get_0_Enum_ref_Enum_ref(this as *mut tuple_Enum_ref_Enum_ref)
             || value == *get_1_Enum_ref_Enum_ref(this as *mut tuple_Enum_ref_Enum_ref)
     }
 }
 
-impl turboshaft_any_of_Kind_Kind_2ebf2 {
+impl turboshaft_any_of_2aecf<RegisterRepresentation, __tuple_impl_dae1> {
     #[inline]
-    pub unsafe fn Contains_Kind_0_1(
-        this: *mut Self,
-        value: OverflowCheckedBinopOp_Kind,
-        p2: integer_sequence_usize_0_1,
-    ) -> bool {
-        value
-            == *__Cr_get_0_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_d4acb(
-                this as *mut __Cr_tuple_Kind_ref_Kind_ref_5d869,
-            )
-            || value
-                == *__Cr_get_1_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_49720(
-                    this as *mut __Cr_tuple_Kind_ref_Kind_ref_5d869,
-                )
+    pub unsafe fn new_RegisterRepresentation_ref(
+        args: *const RegisterRepresentation,
+        args_2: *const RegisterRepresentation,
+    ) -> Self {
+        Self { base: tuple_cfb9::new__And_0_RegisterRepresentation_ref(args, args_2), _of: std::marker::PhantomData }
     }
-}
 
-impl any_of_beef {
     #[inline]
     pub unsafe fn Contains_RegisterRepresentation_0_1(
         this: *mut Self,
         value: RegisterRepresentation,
-        p2: integer_sequence_usize_0_1,
+        p2: __Cr_integer_sequence_9525d<usize>,
     ) -> bool {
         op_eq_MaybeRegisterRepresentation(value.base, (*get_0_3584(this as *mut tuple_cfb9)).base)
             || op_eq_MaybeRegisterRepresentation(value.base, (*get_1_c324(this as *mut tuple_cfb9)).base)
     }
 }
 
-impl any_of_Kind_Kind_Kind {
+impl turboshaft_any_of_da08d<ShiftOp_Kind, __tuple_impl_42e2> {
     #[inline]
-    pub unsafe fn Contains_Kind_0_1_2(this: *mut Self, value: ShiftOp_Kind, p2: integer_sequence_usize_0_1_2) -> bool {
+    pub unsafe fn new_Kind_ref(
+        args: *const ShiftOp_Kind,
+        args_2: *const ShiftOp_Kind,
+        args_3: *const ShiftOp_Kind,
+    ) -> Self {
+        Self {
+            base: tuple_Kind_ref_Kind_ref_Kind_ref::new__And_0_Kind_ref(args, args_2, args_3),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn Contains_Kind_0_1_2(
+        this: *mut Self,
+        value: ShiftOp_Kind,
+        p2: __Cr_integer_sequence_b668b<usize>,
+    ) -> bool {
         value == *get_0_Kind_ref_Kind_ref_Kind_ref(this as *mut tuple_Kind_ref_Kind_ref_Kind_ref)
             || (value == *get_1_Kind_ref_Kind_ref_Kind_ref(this as *mut tuple_Kind_ref_Kind_ref_Kind_ref)
                 || value == *get_2_Kind_ref_Kind_ref_Kind_ref(this as *mut tuple_Kind_ref_Kind_ref_Kind_ref))
     }
 }
 
-impl turboshaft_any_of_Kind_Kind_f8d86 {
+impl turboshaft_any_of_0a92f<StaticCanonicalForLoopMatcher_CmpOp, __tuple_impl_5431> {
     #[inline]
-    pub unsafe fn Contains_Kind_0_1(this: *mut Self, value: ShiftOp_Kind, p2: integer_sequence_usize_0_1) -> bool {
-        value
-            == *__Cr_get_0_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_4053b(
-                this as *mut __Cr_tuple_Kind_ref_Kind_ref_51055,
-            )
-            || value
-                == *__Cr_get_1_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_911f1(
-                    this as *mut __Cr_tuple_Kind_ref_Kind_ref_51055,
-                )
+    pub unsafe fn new_CmpOp_ref(
+        args: *const StaticCanonicalForLoopMatcher_CmpOp,
+        args_2: *const StaticCanonicalForLoopMatcher_CmpOp,
+        args_3: *const StaticCanonicalForLoopMatcher_CmpOp,
+        args_4: *const StaticCanonicalForLoopMatcher_CmpOp,
+    ) -> Self {
+        Self {
+            base: tuple_CmpOp_ref_c30e::new__And_0_CmpOp_ref(args, args_2, args_3, args_4),
+            _of: std::marker::PhantomData,
+        }
     }
-}
 
-impl any_of_CmpOp_CmpOp_CmpOp_CmpOp {
     #[inline]
     pub unsafe fn Contains_CmpOp_0_1_2_3(
         this: *mut Self,
         value: StaticCanonicalForLoopMatcher_CmpOp,
-        p2: integer_sequence_usize_0_1_2_3,
+        p2: __Cr_integer_sequence_6d1a1<usize>,
     ) -> bool {
         value == *get_0_CmpOp_ref_5943(this as *mut tuple_CmpOp_ref_c30e)
             || (value == *get_1_CmpOp_ref_e47c(this as *mut tuple_CmpOp_ref_c30e)
@@ -499,65 +299,44 @@ impl any_of_CmpOp_CmpOp_CmpOp_CmpOp {
     }
 }
 
-impl turboshaft_any_of_Kind_Kind_Kind_Kind_2541b {
-    #[inline]
-    pub unsafe fn Contains_Kind_0_1_2_3(
-        this: *mut Self,
-        value: WordBinopOp_Kind,
-        p2: integer_sequence_usize_0_1_2_3,
-    ) -> bool {
-        value == *get_0_Kind_ref_97e1(this as *mut tuple_Kind_ref_3aa9)
-            || (value == *get_1_Kind_ref_ec20(this as *mut tuple_Kind_ref_3aa9)
-                || (value == *get_2_Kind_ref_30ba(this as *mut tuple_Kind_ref_3aa9)
-                    || value == *get_3_Kind_ref_2fb7(this as *mut tuple_Kind_ref_3aa9)))
-    }
-}
-
-impl turboshaft_any_of_Kind_Kind_bdbcf {
-    #[inline]
-    pub unsafe fn Contains_Kind_0_1(this: *mut Self, value: WordBinopOp_Kind, p2: integer_sequence_usize_0_1) -> bool {
-        value
-            == *__Cr_get_0_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_79c04(
-                this as *mut __Cr_tuple_Kind_ref_Kind_ref_69e2d,
-            )
-            || value
-                == *__Cr_get_1_Kind_ref_Kind_ref_tuple_Kind_ref_Kind_ref_ref_1086_9c22e(
-                    this as *mut __Cr_tuple_Kind_ref_Kind_ref_69e2d,
-                )
-    }
-}
-
-pub unsafe fn op_eq_isize_i32_i32_i32(value: isize, mut options: any_of_i32_i32_i32) -> bool {
-    any_of_i32_i32_i32::Contains_isize_0_1_2(&raw mut options, value, integer_sequence_usize_0_1_2 { _empty: 0 })
-}
-
-pub unsafe fn op_eq_InstanceType_5380(value: InstanceType, mut options: any_of_InstanceType_f14b) -> bool {
-    any_of_InstanceType_f14b::Contains_InstanceType_0_1_2(
+pub unsafe fn op_eq_isize_i32_i32_i32(
+    value: isize,
+    mut options: turboshaft_any_of_da08d<i32, __tuple_impl_b6ae>,
+) -> bool {
+    turboshaft_any_of_da08d::<i32, __tuple_impl_b6ae>::Contains_isize_0_1_2(
         &raw mut options,
         value,
-        integer_sequence_usize_0_1_2 { _empty: 0 },
+        __Cr_integer_sequence_b668b::<usize> { _empty: 0, _of: std::marker::PhantomData },
+    )
+}
+
+pub unsafe fn op_eq_InstanceType_5380(
+    value: InstanceType,
+    mut options: turboshaft_any_of_da08d<InstanceType, __tuple_impl_54e7>,
+) -> bool {
+    turboshaft_any_of_da08d::<InstanceType, __tuple_impl_54e7>::Contains_InstanceType_0_1_2(
+        &raw mut options,
+        value,
+        __Cr_integer_sequence_b668b::<usize> { _empty: 0, _of: std::marker::PhantomData },
     )
 }
 
 pub unsafe fn op_eq_Inlineability_3d39(
     value: SharedFunctionInfo_Inlineability,
-    mut options: any_of_Inlineability_Inlineability,
+    mut options: turboshaft_any_of_2aecf<SharedFunctionInfo_Inlineability, __tuple_impl_960a>,
 ) -> bool {
-    any_of_Inlineability_Inlineability::Contains_Inlineability_0_1(
+    turboshaft_any_of_2aecf::<SharedFunctionInfo_Inlineability, __tuple_impl_960a>::Contains_Inlineability_0_1(
         &raw mut options,
         value,
-        integer_sequence_usize_0_1 { _empty: 0 },
+        __Cr_integer_sequence_9525d::<usize> { _empty: 0, _of: std::marker::PhantomData },
     )
 }
 
-pub unsafe fn turboshaft_op_eq_Kind_Kind_Kind_Kind_ref_any_of_Kind_Kind_40_96590(
-    value: ChangeOp_Kind,
-    mut options: turboshaft_any_of_Kind_Kind_f3bdb,
-) -> bool {
-    turboshaft_any_of_Kind_Kind_f3bdb::Contains_Kind_0_1(
+pub unsafe fn op_eq(value: u8, mut options: turboshaft_any_of_2aecf<u8, __Cr___tuple_impl_babb9>) -> bool {
+    turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::Contains(
         &raw mut options,
         value,
-        integer_sequence_usize_0_1 { _empty: 0 },
+        __Cr_integer_sequence_9525d::<usize> { _empty: 0, _of: std::marker::PhantomData },
     )
 }
 
@@ -565,118 +344,76 @@ pub unsafe fn op_eq_Kind_Kind(value: ChangeOp_Kind, mut options: any_of_Kind) ->
     any_of_Kind::Contains_Kind_0(&raw mut options, value, integer_sequence_usize_0 { _empty: 0 })
 }
 
-pub unsafe fn turboshaft_op_eq_Kind_Kind_Kind_Kind_Kind_Kind_ref_any_of_Kind_Kind_Kind_Kind_40_cea17(
-    value: ComparisonOp_Kind,
-    mut options: turboshaft_any_of_Kind_Kind_Kind_Kind_d330f,
+pub unsafe fn op_eq_any_of_Kind_Kind_Kind_Kind(
+    value: u8,
+    mut options: turboshaft_any_of_0a92f<u8, __Cr___tuple_impl_eb22b>,
 ) -> bool {
-    turboshaft_any_of_Kind_Kind_Kind_Kind_d330f::Contains_Kind_0_1_2_3(
+    turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::Contains(
         &raw mut options,
         value,
-        integer_sequence_usize_0_1_2_3 { _empty: 0 },
-    )
-}
-
-pub unsafe fn turboshaft_op_eq_Kind_Kind_Kind_Kind_ref_any_of_Kind_Kind_40_a225e(
-    value: ComparisonOp_Kind,
-    mut options: turboshaft_any_of_Kind_Kind_3a4e8,
-) -> bool {
-    turboshaft_any_of_Kind_Kind_3a4e8::Contains_Kind_0_1(
-        &raw mut options,
-        value,
-        integer_sequence_usize_0_1 { _empty: 0 },
-    )
-}
-
-pub unsafe fn turboshaft_op_eq_Kind_Kind_Kind_Kind_ref_any_of_Kind_Kind_40_1b674(
-    value: ConstantOp_Kind,
-    mut options: turboshaft_any_of_Kind_Kind_b47f9,
-) -> bool {
-    turboshaft_any_of_Kind_Kind_b47f9::Contains_Kind_0_1(
-        &raw mut options,
-        value,
-        integer_sequence_usize_0_1 { _empty: 0 },
+        __Cr_integer_sequence_6d1a1::<usize> { _empty: 0, _of: std::marker::PhantomData },
     )
 }
 
 pub unsafe fn op_eq_JSPrimitiveKind_52d9(
     value: ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
-    mut options: any_of_JSPrimitiveKind_9026,
+    mut options: turboshaft_any_of_da08d<ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind, __tuple_impl_0ce5>,
 ) -> bool {
-    any_of_JSPrimitiveKind_9026::Contains_JSPrimitiveKind_0_1_2(
+    turboshaft_any_of_da08d::<ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind, __tuple_impl_0ce5>::Contains_JSPrimitiveKind_0_1_2(&raw mut options, value, __Cr_integer_sequence_b668b::<usize> { _empty: 0, _of: std::marker::PhantomData })
+}
+
+pub unsafe fn op_eq_ab0f(
+    value: MemoryRepresentation,
+    mut options: turboshaft_any_of_2aecf<MemoryRepresentation, __tuple_impl_b8aa>,
+) -> bool {
+    turboshaft_any_of_2aecf::<MemoryRepresentation, __tuple_impl_b8aa>::Contains_MemoryRepresentation_0_1(
         &raw mut options,
         value,
-        integer_sequence_usize_0_1_2 { _empty: 0 },
+        __Cr_integer_sequence_9525d::<usize> { _empty: 0, _of: std::marker::PhantomData },
     )
 }
 
-pub unsafe fn op_eq_ab0f(value: MemoryRepresentation, mut options: any_of_0832) -> bool {
-    any_of_0832::Contains_MemoryRepresentation_0_1(&raw mut options, value, integer_sequence_usize_0_1 { _empty: 0 })
-}
-
-pub unsafe fn op_eq_Enum_Enum_Enum(value: MemoryRepresentation_Enum, mut options: any_of_Enum_Enum) -> bool {
-    any_of_Enum_Enum::Contains_Enum_0_1(&raw mut options, value, integer_sequence_usize_0_1 { _empty: 0 })
-}
-
-pub unsafe fn turboshaft_op_eq_Kind_Kind_Kind_Kind_ref_any_of_Kind_Kind_40_07a1d(
-    value: OverflowCheckedBinopOp_Kind,
-    mut options: turboshaft_any_of_Kind_Kind_2ebf2,
+pub unsafe fn op_eq_Enum_Enum_Enum(
+    value: MemoryRepresentation_Enum,
+    mut options: turboshaft_any_of_2aecf<MemoryRepresentation_Enum, __tuple_impl_fa08>,
 ) -> bool {
-    turboshaft_any_of_Kind_Kind_2ebf2::Contains_Kind_0_1(
+    turboshaft_any_of_2aecf::<MemoryRepresentation_Enum, __tuple_impl_fa08>::Contains_Enum_0_1(
         &raw mut options,
         value,
-        integer_sequence_usize_0_1 { _empty: 0 },
+        __Cr_integer_sequence_9525d::<usize> { _empty: 0, _of: std::marker::PhantomData },
     )
 }
 
-pub unsafe fn op_eq_62f8(value: RegisterRepresentation, mut options: any_of_beef) -> bool {
-    any_of_beef::Contains_RegisterRepresentation_0_1(&raw mut options, value, integer_sequence_usize_0_1 { _empty: 0 })
+pub unsafe fn op_eq_62f8(
+    value: RegisterRepresentation,
+    mut options: turboshaft_any_of_2aecf<RegisterRepresentation, __tuple_impl_dae1>,
+) -> bool {
+    turboshaft_any_of_2aecf::<RegisterRepresentation, __tuple_impl_dae1>::Contains_RegisterRepresentation_0_1(
+        &raw mut options,
+        value,
+        __Cr_integer_sequence_9525d::<usize> { _empty: 0, _of: std::marker::PhantomData },
+    )
 }
 
-pub unsafe fn op_eq_Kind_Kind_Kind_Kind(value: ShiftOp_Kind, mut options: any_of_Kind_Kind_Kind) -> bool {
-    any_of_Kind_Kind_Kind::Contains_Kind_0_1_2(&raw mut options, value, integer_sequence_usize_0_1_2 { _empty: 0 })
-}
-
-pub unsafe fn turboshaft_op_eq_Kind_Kind_Kind_Kind_ref_any_of_Kind_Kind_40_eff3f(
+pub unsafe fn op_eq_Kind_Kind_Kind_Kind(
     value: ShiftOp_Kind,
-    mut options: turboshaft_any_of_Kind_Kind_f8d86,
+    mut options: turboshaft_any_of_da08d<ShiftOp_Kind, __tuple_impl_42e2>,
 ) -> bool {
-    turboshaft_any_of_Kind_Kind_f8d86::Contains_Kind_0_1(
+    turboshaft_any_of_da08d::<ShiftOp_Kind, __tuple_impl_42e2>::Contains_Kind_0_1_2(
         &raw mut options,
         value,
-        integer_sequence_usize_0_1 { _empty: 0 },
+        __Cr_integer_sequence_b668b::<usize> { _empty: 0, _of: std::marker::PhantomData },
     )
 }
 
 pub unsafe fn op_eq_CmpOp_CmpOp_CmpOp_CmpOp_CmpOp(
     value: StaticCanonicalForLoopMatcher_CmpOp,
-    mut options: any_of_CmpOp_CmpOp_CmpOp_CmpOp,
+    mut options: turboshaft_any_of_0a92f<StaticCanonicalForLoopMatcher_CmpOp, __tuple_impl_5431>,
 ) -> bool {
-    any_of_CmpOp_CmpOp_CmpOp_CmpOp::Contains_CmpOp_0_1_2_3(
+    turboshaft_any_of_0a92f::<StaticCanonicalForLoopMatcher_CmpOp, __tuple_impl_5431>::Contains_CmpOp_0_1_2_3(
         &raw mut options,
         value,
-        integer_sequence_usize_0_1_2_3 { _empty: 0 },
-    )
-}
-
-pub unsafe fn turboshaft_op_eq_Kind_Kind_Kind_Kind_Kind_Kind_ref_any_of_Kind_Kind_Kind_Kind_40_b4953(
-    value: WordBinopOp_Kind,
-    mut options: turboshaft_any_of_Kind_Kind_Kind_Kind_2541b,
-) -> bool {
-    turboshaft_any_of_Kind_Kind_Kind_Kind_2541b::Contains_Kind_0_1_2_3(
-        &raw mut options,
-        value,
-        integer_sequence_usize_0_1_2_3 { _empty: 0 },
-    )
-}
-
-pub unsafe fn turboshaft_op_eq_Kind_Kind_Kind_Kind_ref_any_of_Kind_Kind_40_91814(
-    value: WordBinopOp_Kind,
-    mut options: turboshaft_any_of_Kind_Kind_bdbcf,
-) -> bool {
-    turboshaft_any_of_Kind_Kind_bdbcf::Contains_Kind_0_1(
-        &raw mut options,
-        value,
-        integer_sequence_usize_0_1 { _empty: 0 },
+        __Cr_integer_sequence_6d1a1::<usize> { _empty: 0, _of: std::marker::PhantomData },
     )
 }
 
@@ -689,14 +426,14 @@ pub struct all_of_3d57 {
 impl all_of_3d57 {
     #[inline]
     pub unsafe fn new(args: *const RegisterRepresentation, args_2: *const RegisterRepresentation) -> Self {
-        Self { base: tuple_cfb9::new__And_0(args, args_2) }
+        Self { base: tuple_cfb9::new__And_0_RegisterRepresentation_ref(args, args_2) }
     }
 
     #[inline]
     pub unsafe fn AllEqualTo_RegisterRepresentation_0_1(
         this: *mut Self,
         value: RegisterRepresentation,
-        p2: integer_sequence_usize_0_1,
+        p2: __Cr_integer_sequence_9525d<usize>,
     ) -> bool {
         op_eq_MaybeRegisterRepresentation(value.base, (*get_0_3584(this as *mut tuple_cfb9)).base)
             && op_eq_MaybeRegisterRepresentation(value.base, (*get_1_c324(this as *mut tuple_cfb9)).base)
@@ -707,7 +444,7 @@ pub unsafe fn op_eq_f8e0(mut values: all_of_3d57, target: RegisterRepresentation
     all_of_3d57::AllEqualTo_RegisterRepresentation_0_1(
         &raw mut values,
         target,
-        integer_sequence_usize_0_1 { _empty: 0 },
+        __Cr_integer_sequence_9525d::<usize> { _empty: 0, _of: std::marker::PhantomData },
     )
 }
 
@@ -716,108 +453,53 @@ pub unsafe fn ShouldSkipOptimizationStep() -> bool { false }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MultiSwitchIntegral_bool_2 {
+pub struct MultiSwitchIntegral<T, const MaxValue: usize> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MultiSwitchIntegral_Assumption_4 {
-    pub _empty: u8,
-}
+impl MultiSwitchIntegral<bool, 2> {
+    pub const turboshaft_max_value_ffdc9: usize = 2;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MultiSwitchIntegral_Kind_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MultiSwitchIntegral_Kind_8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MultiSwitchIntegral_UntaggedKind_4 {
-    pub _empty: u8,
-}
-
-impl MultiSwitchIntegral_bool_2 {
-    pub const max_value: usize = 2;
-}
-
-impl MultiSwitchIntegral_Kind_16 {
-    pub const max_value: usize = 16;
-}
-
-impl MultiSwitchIntegral_Kind_8 {
-    pub const max_value: usize = 8;
-}
-
-impl MultiSwitchIntegral_bool_2 {
     #[inline]
-    pub unsafe fn encode(value: bool) -> usize {
+    pub unsafe fn encode_bool(value: bool) -> usize {
         let v = value as usize;
         v
     }
 }
 
-impl MultiSwitchIntegral_Assumption_4 {
-    #[inline]
-    pub unsafe fn encode(value: ChangeOp_Assumption) -> usize {
-        let v = value as usize;
-        v
-    }
+impl MultiSwitchIntegral<ChangeOp_Kind, 16> {
+    pub const turboshaft_max_value_f13f1: usize = 16;
 }
 
-impl MultiSwitchIntegral_Kind_16 {
-    #[inline]
-    pub unsafe fn encode(value: ChangeOp_Kind) -> usize {
-        let v = value as usize;
-        v
-    }
+impl MultiSwitchIntegral<ComparisonOp_Kind, 8> {
+    pub const turboshaft_max_value_a825e: usize = 8;
 }
 
-impl MultiSwitchIntegral_Kind_8 {
+impl<const MaxValue: usize> MultiSwitchIntegral<u8, MaxValue> {
     #[inline]
-    pub unsafe fn encode(value: ComparisonOp_Kind) -> usize {
-        let v = value as usize;
-        v
-    }
-}
-
-impl MultiSwitchIntegral_UntaggedKind_4 {
-    #[inline]
-    pub unsafe fn encode(value: TruncateJSPrimitiveToUntaggedOp_UntaggedKind) -> usize {
+    pub unsafe fn encode(value: u8) -> usize {
         let v = value as usize;
         v
     }
 }
 
 #[inline]
-pub unsafe fn multi_encode_bool(value: bool) -> usize { MultiSwitchIntegral_bool_2::encode(value) }
+pub unsafe fn multi_encode_bool(value: bool) -> usize { MultiSwitchIntegral::<bool, 2>::encode_bool(value) }
 
 #[inline]
-pub unsafe fn multi_encode_Assumption(value: ChangeOp_Assumption) -> usize {
-    MultiSwitchIntegral_Assumption_4::encode(value)
-}
+pub unsafe fn multi_encode(value: u8) -> usize { MultiSwitchIntegral::<u8, 4>::encode(value) }
 
 #[inline]
 pub unsafe fn multi_encode_RegisterRepresentation(value: RegisterRepresentation) -> usize {
-    MultiSwitch_RegisterRepresentation::encode(value)
-}
-
-#[inline]
-pub unsafe fn multi_encode_UntaggedKind(value: TruncateJSPrimitiveToUntaggedOp_UntaggedKind) -> usize {
-    MultiSwitchIntegral_UntaggedKind_4::encode(value)
+    MultiSwitch::<RegisterRepresentation>::encode_RegisterRepresentation(value)
 }
 
 #[inline]
 pub unsafe fn multi_encode_bool_Assumption(head: bool, next: ChangeOp_Assumption) -> usize {
-    let v = multi_encode_Assumption(next);
-    v.wrapping_mul(MultiSwitchIntegral_bool_2::max_value).wrapping_add(MultiSwitchIntegral_bool_2::encode(head))
+    let v = multi_encode(next);
+    v.wrapping_mul(MultiSwitchIntegral::<bool, 2>::turboshaft_max_value_ffdc9)
+        .wrapping_add(MultiSwitchIntegral::<bool, 2>::encode_bool(head))
 }
 
 #[inline]
@@ -827,27 +509,27 @@ pub unsafe fn multi_encode_Kind_b5e0(
     rest: RegisterRepresentation,
 ) -> usize {
     let v = multi_encode_e647(next, rest);
-    v.wrapping_mul(MultiSwitchIntegral_Kind_16::max_value).wrapping_add(MultiSwitchIntegral_Kind_16::encode(head))
+    v.wrapping_mul(MultiSwitchIntegral::<ChangeOp_Kind, 16>::turboshaft_max_value_f13f1)
+        .wrapping_add(MultiSwitchIntegral::<ChangeOp_Kind, 16>::encode(head))
 }
 
 #[inline]
 pub unsafe fn multi_encode_Kind_RegisterRepresentation(head: ComparisonOp_Kind, next: RegisterRepresentation) -> usize {
     let v = multi_encode_RegisterRepresentation(next);
-    v.wrapping_mul(MultiSwitchIntegral_Kind_8::max_value).wrapping_add(MultiSwitchIntegral_Kind_8::encode(head))
+    v.wrapping_mul(MultiSwitchIntegral::<ComparisonOp_Kind, 8>::turboshaft_max_value_a825e)
+        .wrapping_add(MultiSwitchIntegral::<ComparisonOp_Kind, 8>::encode(head))
 }
 
 #[inline]
 pub unsafe fn multi_encode_39bf(head: FloatRepresentation, next: WordRepresentation, rest: bool) -> usize {
     let v = multi_encode_WordRepresentation_bool(next, rest);
-    v.wrapping_mul(MultiSwitch_FloatRepresentation::max_value)
-        .wrapping_add(MultiSwitch_FloatRepresentation::encode(head))
+    v.wrapping_mul(max_value).wrapping_add(MultiSwitch::<FloatRepresentation>::encode_FloatRepresentation(head))
 }
 
 #[inline]
 pub unsafe fn multi_encode_ff5c(head: RegisterRepresentation, next: bool, rest: ChangeOp_Assumption) -> usize {
     let v = multi_encode_bool_Assumption(next, rest);
-    v.wrapping_mul(MultiSwitch_RegisterRepresentation::max_value)
-        .wrapping_add(MultiSwitch_RegisterRepresentation::encode(head))
+    v.wrapping_mul(max_value).wrapping_add(MultiSwitch::<RegisterRepresentation>::encode_RegisterRepresentation(head))
 }
 
 #[inline]
@@ -858,15 +540,13 @@ pub unsafe fn multi_encode_20c9(
     rest_4: ChangeOp_Assumption,
 ) -> usize {
     let v = multi_encode_ff5c(next, rest, rest_4);
-    v.wrapping_mul(MultiSwitch_RegisterRepresentation::max_value)
-        .wrapping_add(MultiSwitch_RegisterRepresentation::encode(head))
+    v.wrapping_mul(max_value).wrapping_add(MultiSwitch::<RegisterRepresentation>::encode_RegisterRepresentation(head))
 }
 
 #[inline]
 pub unsafe fn multi_encode_e647(head: RegisterRepresentation, next: RegisterRepresentation) -> usize {
     let v = multi_encode_RegisterRepresentation(next);
-    v.wrapping_mul(MultiSwitch_RegisterRepresentation::max_value)
-        .wrapping_add(MultiSwitch_RegisterRepresentation::encode(head))
+    v.wrapping_mul(max_value).wrapping_add(MultiSwitch::<RegisterRepresentation>::encode_RegisterRepresentation(head))
 }
 
 #[inline]
@@ -874,15 +554,14 @@ pub unsafe fn multi_encode_75a9(
     head: RegisterRepresentation,
     next: TruncateJSPrimitiveToUntaggedOp_UntaggedKind,
 ) -> usize {
-    let v = multi_encode_UntaggedKind(next);
-    v.wrapping_mul(MultiSwitch_RegisterRepresentation::max_value)
-        .wrapping_add(MultiSwitch_RegisterRepresentation::encode(head))
+    let v = multi_encode(next);
+    v.wrapping_mul(max_value).wrapping_add(MultiSwitch::<RegisterRepresentation>::encode_RegisterRepresentation(head))
 }
 
 #[inline]
 pub unsafe fn multi_encode_WordRepresentation_bool(head: WordRepresentation, next: bool) -> usize {
     let v = multi_encode_bool(next);
-    v.wrapping_mul(MultiSwitch_WordRepresentation::max_value).wrapping_add(MultiSwitch_WordRepresentation::encode(head))
+    v.wrapping_mul(max_value).wrapping_add(MultiSwitch::<WordRepresentation>::encode(head))
 }
 
 #[inline]

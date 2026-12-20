@@ -35,7 +35,7 @@ impl Semaphore {
 
     pub unsafe fn WaitFor(this: *mut Self, rel_time: *const TimeDelta) -> bool {
         // Compute the time for end of timeout.
-        let time: Time = Time::NowFromSystemTime().base.op_add(*rel_time);
+        let time = Time::NowFromSystemTime().base.time_internal_op_add_TimeDelta_const_a10ed(*rel_time);
         let ts = Time::ToTimespec(&raw const time);
         // Wait for semaphore signalled or timeout.
         loop {

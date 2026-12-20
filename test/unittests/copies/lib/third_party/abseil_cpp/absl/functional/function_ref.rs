@@ -46,20 +46,23 @@
 //
 // From third_party/abseil-cpp/absl/functional/function_ref.h
 
-use crate::lib::__optional::optional::optional_i32;
+use crate::lib::__functional::bind_front::__bind_front_t;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::in_place::{in_place, in_place_t};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::FastTypeIdType;
-use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::absl_AnyInvocable_fn_1c00c;
+use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::AnyInvocable;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::{
-    absl_FunctionRef_fn_280ac, absl_FunctionRef_fn_99a9d,
+    FunctionRef, absl_FunctionRef_fn_1218e, absl_FunctionRef_fn_280ac, absl_FunctionRef_fn_690f6,
+    absl_FunctionRef_fn_99a9d, absl_FunctionRef_fn_deeb6, absl_FunctionRef_fn_e1379, absl_FunctionRef_fn_efbbf,
+    absl_FunctionRef_fn_f1771, absl_FunctionRef_fn_f86fb,
 };
+use crate::lib::third_party::abseil_cpp::absl::functional::internal::any_invocable::{CoreImpl_0_void_ce91, Impl};
 use crate::lib::third_party::abseil_cpp::absl::functional::internal::function_ref::VoidPtr;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatRawSink;
-use crate::src::copies::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_17741;
 use crate::src::utils::boxed_float::Float32;
-use crate::test_::unittests::copies::lib::__functional::bind_front::__bind_front_t_member_FuzzTestFuzzerImpl_ptr;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::functional::internal::function_ref::{
     InvokeFunction_fn_Float32_Float32_Float32_plain, InvokeObject_18d0_plain, InvokeObject_295a_plain,
     InvokeObject_2ddf_plain, InvokeObject_45d4_plain, InvokeObject_57df_plain, InvokeObject_5ec2_plain,
@@ -93,8 +96,8 @@ use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::functio
     functional_internal_InvokeObject_Lambda_ref_void_string_view_plain_VoidPtr_string_view_73_3d231,
     functional_internal_InvokeObject_Lambda_ref_void_string_view_plain_VoidPtr_string_view_73_e25f5,
 };
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::types::span::Span_const_string;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
+use crate::test_::unittests::copies::lib::tuple::__tuple_impl_4bba;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     HashKey_20ff, HashKey_7208, HashKey_864a, HashKey_Hash_Regexp_ptr_1_0, HashKey_Hash_State_ptr_1_0,
     HashKey_Hash_u16_u16_1_0, HashKey_Hash_u32_i32_1_0, HashKey_Hash_u8_i8_1_0, HashKey_Hash_u8_u8_1_0,
     HashKey_PrefilterHash_Prefilter_ptr_0_8, HashKey_StateHash_State_ptr_0_8, HashKey_d8e6, HashKey_e643, HashKey_ef0b,
@@ -104,10 +107,21 @@ use crate::third_party::fuzztest::src::fuzztest::fuzzing_bit_gen::{
     FuzzingBitGen_InvokeMock_Lambda_154, FuzzingBitGen_InvokeMock_Lambda_call_Lambda,
 };
 use crate::third_party::fuzztest::src::fuzztest::init_fuzztest::{ListRegisteredTests_Lambda, RunSpecifiedFuzzTest_Lambda};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
+    AggregateOfImpl_0512, AggregateOfImpl_ArrayType_1_e6c3, AggregateOfImpl_FieldType_1_661c,
+    AggregateOfImpl_ModuleGraphSpec_b23a, AggregateOfImpl_Module_1_7774, AggregateOfImpl_StructType_1_323a,
+    AggregateOfImpl_c116, AggregateOfImpl_tuple_string_0_4be0, AggregateOfImpl_tuple_string_0_cf4a,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::ArbitraryImpl_string;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
+    SequenceContainerOfImpl_6df2, SequenceContainerOfImpl_vector_FieldType_ad7d,
+    SequenceContainerOfImpl_vector_Module_Domain_Module,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::MapImpl_fn_Domain_Value;
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 use crate::third_party::fuzztest::src::fuzztest::internal::googletest_adaptor::RegisterFuzzTestsAsGoogleTests_Lambda;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{
-    FuzzTest, FuzzTestFuzzerImpl_ForEachInput_Lambda, FuzzTestFuzzerImpl_Input,
+    FuzzTest, FuzzTestFuzzerImpl, FuzzTestFuzzerImpl_ForEachInput_Lambda, FuzzTestFuzzerImpl_Input,
     FuzzTestFuzzerImpl_MinimizeCorpusIfInMinimizationMode_Lambda, FuzzTestFuzzerImpl_PopulateFromSeeds_Lambda,
     FuzzTestFuzzerImpl_ReadReproducerToMinimize_Lambda, FuzzTestFuzzerImpl_TryReadCorpusFromFiles_Lambda,
     Runtime_PrintReport_Lambda_327, Runtime_PrintReport_Lambda_345,
@@ -121,118 +135,62 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     AggregatePrinter_14a4_PrintCorpusValue_Lambda, AggregatePrinter_166f_PrintCorpusValue_Lambda,
     AggregatePrinter_22ca_PrintCorpusValue_Lambda, AggregatePrinter_2943_PrintCorpusValue_Lambda,
     AggregatePrinter_2f23_PrintCorpusValue_Lambda, AggregatePrinter_2f53_PrintCorpusValue_Lambda,
-    AggregatePrinter_3236_PrintCorpusValue_Lambda, AggregatePrinter_3a62_PrintCorpusValue_Lambda,
-    AggregatePrinter_4064_PrintCorpusValue_Lambda, AggregatePrinter_4080_PrintCorpusValue_Lambda,
-    AggregatePrinter_41fb_PrintCorpusValue_Lambda, AggregatePrinter_4957_PrintCorpusValue_Lambda,
-    AggregatePrinter_4fe4_PrintCorpusValue_Lambda, AggregatePrinter_59c2_PrintCorpusValue_Lambda,
-    AggregatePrinter_5e45_PrintCorpusValue_Lambda, AggregatePrinter_6002_PrintCorpusValue_Lambda,
-    AggregatePrinter_69c2_PrintCorpusValue_Lambda, AggregatePrinter_70d8_PrintCorpusValue_Lambda,
-    AggregatePrinter_8164_PrintCorpusValue_Lambda, AggregatePrinter_9136_PrintCorpusValue_Lambda,
-    AggregatePrinter_9d32_PrintCorpusValue_Lambda, AggregatePrinter_9e05_PrintCorpusValue_Lambda,
-    AggregatePrinter_a05a_PrintCorpusValue_Lambda, AggregatePrinter_bb20_PrintCorpusValue_Lambda,
-    AggregatePrinter_bcc3_PrintCorpusValue_Lambda, AggregatePrinter_d1b5_PrintCorpusValue_Lambda,
+    AggregatePrinter_3236_PrintCorpusValue_Lambda, AggregatePrinter_4064_PrintCorpusValue_Lambda,
+    AggregatePrinter_4957_PrintCorpusValue_Lambda, AggregatePrinter_4fe4_PrintCorpusValue_Lambda,
+    AggregatePrinter_59c2_PrintCorpusValue_Lambda, AggregatePrinter_5e45_PrintCorpusValue_Lambda,
+    AggregatePrinter_6002_PrintCorpusValue_Lambda, AggregatePrinter_69c2_PrintCorpusValue_Lambda,
+    AggregatePrinter_70d8_PrintCorpusValue_Lambda, AggregatePrinter_8164_PrintCorpusValue_Lambda,
+    AggregatePrinter_9136_PrintCorpusValue_Lambda, AggregatePrinter_9d32_PrintCorpusValue_Lambda,
+    AggregatePrinter_a05a_PrintCorpusValue_Lambda, AggregatePrinter_d1b5_PrintCorpusValue_Lambda,
     AggregatePrinter_d3af_PrintCorpusValue_Lambda, AggregatePrinter_da80_PrintCorpusValue_Lambda,
-    AggregatePrinter_f465_PrintCorpusValue_Lambda, AggregatePrinter_fd57_PrintCorpusValue_Lambda,
+    AggregatePrinter_fd57_PrintCorpusValue_Lambda, internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1,
 };
-
-// FunctionRef
-//
-// An `absl::FunctionRef` is a lightweight wrapper to any invocable object with
-// a compatible signature. Generally, an `absl::FunctionRef` should only be used
-// as an argument type and should be preferred as an argument over a const
-// reference to a `std::function`. `absl::FunctionRef` itself does not allocate,
-// although the wrapped invocable may.
-//
-// Example:
-//
-//   // The following function takes a function callback by const reference
-//   bool Visitor(const std::function<void(my_proto&,
-//                                         absl::string_view)>& callback);
-//
-//   // Assuming that the function is not stored or otherwise copied, it can be
-//   // replaced by an `absl::FunctionRef`:
-//   bool Visitor(absl::FunctionRef<void(my_proto&, absl::string_view)>
-//                  callback);
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_e1379 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(*mut Status, usize, string_view, usize, *mut string)>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_efbbf {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, u32, u32) -> Float32>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_f86fb {
-    pub ptr_: VoidPtr,
-    pub invoker_:
-        Option<unsafe fn(usize, usize, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>)>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_60d35 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, FormatRawSink, usize, string_view)>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_ff192 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, *mut FuzzTest)>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_f1771 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, string_view)>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_690f6 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, string_view, Span_const_string)>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_1218e {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, string_view, usize, *mut FuzzTestFuzzerImpl_Input)>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_deeb6 {
-    pub ptr_: VoidPtr,
-    pub invoker_: Option<unsafe fn(usize, *mut rt::c_void, usize)>,
-}
 
 impl absl_FunctionRef_fn_e1379 {
     // Internal constructor to supersede the copying constructor
     #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, f: *mut FuzzTestFuzzerImpl_ForEachInput_Lambda) -> Self {
+    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_935fc(
+        p1: in_place_t,
+        f: *mut FuzzTestFuzzerImpl_ForEachInput_Lambda,
+    ) -> Self {
         let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_8908_plain) };
         this.ptr_.obj = f as *const rt::c_void;
         this
     }
+
+    // Constructs a FunctionRef from any invocable type.
+    #[inline]
+    pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_8aabb(f: *mut FuzzTestFuzzerImpl_ForEachInput_Lambda) -> Self {
+        Self::absl_new_Lambda_in_place_t_Lambda_ref_99_935fc(in_place, f)
+    }
+
+    // Call the underlying object.
+    #[inline]
+    pub unsafe fn call_string_view_optional_i32_string_const(
+        ret: *mut Status,
+        this: Self,
+        args: basic_string_view<i8, char_traits_i8>,
+        args_2: __Cr_optional_15d95<i32>,
+        args_3: *mut string,
+    ) {
+        rt::known(this.invoker_)(ret, rt::same_bytes(this.ptr_), args, rt::same_bytes(args_2), args_3);
+    }
 }
 
-impl absl_FunctionRef_fn_17741 {
+impl FunctionRef<unsafe fn(usize) -> bool> {
     #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, f: *mut RunCommand_Lambda_353) -> Self {
+    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_f7677(
+        p1: in_place_t,
+        f: *mut RunCommand_Lambda_353,
+    ) -> Self {
         let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_bool_plain) };
         this.ptr_.obj = f as *const rt::c_void;
         this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_1d076(f: *mut RunCommand_Lambda_353) -> Self {
+        Self::absl_new_Lambda_in_place_t_Lambda_ref_99_f7677(in_place, f)
     }
 }
 
@@ -334,18 +292,93 @@ impl absl_FunctionRef_fn_280ac {
         this.ptr_.obj = f as *const rt::c_void;
         this
     }
+
+    #[inline]
+    pub unsafe fn new_HashKey_Hash_State_ptr_1_0_void(f: *mut HashKey_Hash_State_ptr_1_0) -> Self {
+        Self::new_HashKey_Hash_State_ptr_1_0(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn new_HashKey_Hash_Regexp_ptr_1_0_void(f: *mut HashKey_Hash_Regexp_ptr_1_0) -> Self {
+        Self::new_HashKey_Hash_Regexp_ptr_1_0(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn new_f771(f: *mut HashKey_e643) -> Self { Self::new_893b(in_place, f) }
+
+    #[inline]
+    pub unsafe fn new_dd69(f: *mut HashKey_864a) -> Self { Self::new_b6db(in_place, f) }
+
+    #[inline]
+    pub unsafe fn new_c985(f: *mut HashKey_20ff) -> Self { Self::new_ddbe(in_place, f) }
+
+    #[inline]
+    pub unsafe fn new_e0ae(f: *mut HashKey_d8e6) -> Self { Self::new_3137(in_place, f) }
+
+    #[inline]
+    pub unsafe fn new_9679(f: *mut HashKey_7208) -> Self { Self::new_5020(in_place, f) }
+
+    #[inline]
+    pub unsafe fn new_HashKey_Hash_u8_i8_1_0_void(f: *mut HashKey_Hash_u8_i8_1_0) -> Self {
+        Self::new_HashKey_Hash_u8_i8_1_0(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn new_HashKey_Hash_u8_u8_1_0_void(f: *mut HashKey_Hash_u8_u8_1_0) -> Self {
+        Self::new_HashKey_Hash_u8_u8_1_0(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn new_HashKey_Hash_u32_i32_1_0_void(f: *mut HashKey_Hash_u32_i32_1_0) -> Self {
+        Self::new_HashKey_Hash_u32_i32_1_0(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn new_HashKey_Hash_u16_u16_1_0_void(f: *mut HashKey_Hash_u16_u16_1_0) -> Self {
+        Self::new_HashKey_Hash_u16_u16_1_0(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn new_f616(f: *mut HashKey_ef0b) -> Self { Self::new_5769(in_place, f) }
+
+    #[inline]
+    pub unsafe fn new_8029(f: *mut HashKey_StateHash_State_ptr_0_8) -> Self {
+        Self::new_HashKey_StateHash_State_ptr_0_8(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn new_aa64(f: *mut HashKey_PrefilterHash_Prefilter_ptr_0_8) -> Self { Self::new_22e8(in_place, f) }
 }
 
 impl absl_FunctionRef_fn_f86fb {
     #[inline]
-    pub unsafe fn new_Lambda_ref(p1: in_place_t, f: *mut FuzzingBitGen_InvokeMock_Lambda_call_Lambda) -> Self {
+    pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a5670(
+        p1: in_place_t,
+        f: *mut FuzzingBitGen_InvokeMock_Lambda_call_Lambda,
+    ) -> Self {
         let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_8712_plain) };
         this.ptr_.obj = f as *const rt::c_void;
         this
     }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_64c5d(
+        f: *mut FuzzingBitGen_InvokeMock_Lambda_call_Lambda,
+    ) -> Self {
+        Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_a5670(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn call_FastTypeIdType(
+        self,
+        args: FastTypeIdType,
+        args_2: Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
+    ) {
+        rt::known(self.invoker_)(rt::same_bytes(self.ptr_), rt::same_bytes(args), args_2);
+    }
 }
 
-impl absl_FunctionRef_fn_60d35 {
+impl FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)> {
     #[inline]
     pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_70a36(
         p1: in_place_t,
@@ -429,7 +462,10 @@ impl absl_FunctionRef_fn_60d35 {
     #[inline]
     pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_46e70(
         p1: in_place_t,
-        f: *mut AggregatePrinter_4080_PrintCorpusValue_Lambda,
+        f: *mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
+            AggregateOfImpl_ArrayType_1_e6c3,
+            AggregateOfImpl_FieldType_1_661c,
+        >,
     ) -> Self {
         let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_2d56_plain) };
         this.ptr_.obj = f as *const rt::c_void;
@@ -449,7 +485,10 @@ impl absl_FunctionRef_fn_60d35 {
     #[inline]
     pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_1cb3f(
         p1: in_place_t,
-        f: *mut AggregatePrinter_f465_PrintCorpusValue_Lambda,
+        f: *mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
+            AggregateOfImpl_StructType_1_323a,
+            SequenceContainerOfImpl_vector_FieldType_ad7d,
+        >,
     ) -> Self {
         let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_2648_plain) };
         this.ptr_.obj = f as *const rt::c_void;
@@ -499,7 +538,10 @@ impl absl_FunctionRef_fn_60d35 {
     #[inline]
     pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_22f2d(
         p1: in_place_t,
-        f: *mut AggregatePrinter_bcc3_PrintCorpusValue_Lambda,
+        f: *mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
+            AggregateOfImpl_c116,
+            AggregateOfImpl_ModuleGraphSpec_b23a,
+        >,
     ) -> Self {
         let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_84d5_plain) };
         this.ptr_.obj = f as *const rt::c_void;
@@ -529,7 +571,10 @@ impl absl_FunctionRef_fn_60d35 {
     #[inline]
     pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_14bfe(
         p1: in_place_t,
-        f: *mut AggregatePrinter_3a62_PrintCorpusValue_Lambda,
+        f: *mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
+            AggregateOfImpl_0512,
+            SequenceContainerOfImpl_vector_Module_Domain_Module,
+        >,
     ) -> Self {
         let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_ae6c_plain) };
         this.ptr_.obj = f as *const rt::c_void;
@@ -539,7 +584,10 @@ impl absl_FunctionRef_fn_60d35 {
     #[inline]
     pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_abc4e(
         p1: in_place_t,
-        f: *mut AggregatePrinter_9e05_PrintCorpusValue_Lambda,
+        f: *mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
+            AggregateOfImpl_Module_1_7774,
+            SequenceContainerOfImpl_6df2,
+        >,
     ) -> Self {
         let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_585d_plain) };
         this.ptr_.obj = f as *const rt::c_void;
@@ -579,7 +627,10 @@ impl absl_FunctionRef_fn_60d35 {
     #[inline]
     pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_f7176(
         p1: in_place_t,
-        f: *mut AggregatePrinter_bb20_PrintCorpusValue_Lambda,
+        f: *mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
+            AggregateOfImpl_tuple_string_0_4be0,
+            MapImpl_fn_Domain_Value,
+        >,
     ) -> Self {
         let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_0500_plain) };
         this.ptr_.obj = f as *const rt::c_void;
@@ -649,7 +700,10 @@ impl absl_FunctionRef_fn_60d35 {
     #[inline]
     pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_e8ead(
         p1: in_place_t,
-        f: *mut AggregatePrinter_41fb_PrintCorpusValue_Lambda,
+        f: *mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
+            AggregateOfImpl_tuple_string_0_cf4a,
+            ArbitraryImpl_string,
+        >,
     ) -> Self {
         let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_b9c0_plain) };
         this.ptr_.obj = f as *const rt::c_void;
@@ -685,243 +739,7 @@ impl absl_FunctionRef_fn_60d35 {
         this.ptr_.obj = f as *const rt::c_void;
         this
     }
-}
 
-impl absl_FunctionRef_fn_ff192 {
-    #[inline]
-    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_94308(
-        p1: in_place_t,
-        f: *mut ListRegisteredTests_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(
-                functional_internal_InvokeObject_Lambda_ref_void_FuzzTest_ref_plain_VoidPtr_FuzzTest_ref_73_200d9,
-            ),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_5dd63(
-        p1: in_place_t,
-        f: *mut RunSpecifiedFuzzTest_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(
-                functional_internal_InvokeObject_Lambda_ref_void_FuzzTest_ref_plain_VoidPtr_FuzzTest_ref_73_023a1,
-            ),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_561b5(
-        p1: in_place_t,
-        f: *mut RegisterFuzzTestsAsGoogleTests_Lambda,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(
-                functional_internal_InvokeObject_Lambda_ref_void_FuzzTest_ref_plain_VoidPtr_FuzzTest_ref_73_69348,
-            ),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_f1771 {
-    #[inline]
-    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_8100b(
-        p1: in_place_t,
-        f: *mut RunCommand_Lambda_351,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(
-                functional_internal_InvokeObject_Lambda_ref_void_string_view_plain_VoidPtr_string_view_73_e25f5,
-            ),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_fb0c4(
-        p1: in_place_t,
-        f: *mut RunCommand_Lambda_352,
-    ) -> Self {
-        let mut this = Self {
-            ptr_: rt::room!(VoidPtr),
-            invoker_: Some(
-                functional_internal_InvokeObject_Lambda_ref_void_string_view_plain_VoidPtr_string_view_73_3d231,
-            ),
-        };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_690f6 {
-    #[inline]
-    pub unsafe fn new_AnyInvocable_fn_ref(p1: in_place_t, f: *const absl_AnyInvocable_fn_1c00c) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_b572_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_99a9d {
-    #[inline]
-    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_5ec63(p1: in_place_t, f: *mut SetMessage_Lambda) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_9f6c_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_1218e {
-    #[inline]
-    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_01ea2(
-        p1: in_place_t,
-        f: *mut FuzzTestFuzzerImpl_TryReadCorpusFromFiles_Lambda,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_de0b_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_34542(
-        p1: in_place_t,
-        f: *mut FuzzTestFuzzerImpl_PopulateFromSeeds_Lambda,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_1256_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_515a9(
-        p1: in_place_t,
-        f: *mut FuzzTestFuzzerImpl_ReadReproducerToMinimize_Lambda,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_a610_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_f7d74(
-        p1: in_place_t,
-        f: *mut FuzzTestFuzzerImpl_MinimizeCorpusIfInMinimizationMode_Lambda,
-    ) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_1d96_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_9781(p1: in_place_t, f: *mut __bind_front_t_member_FuzzTestFuzzerImpl_ptr) -> Self {
-        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_5ec2_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_deeb6 {
-    #[inline]
-    pub unsafe fn new_Lambda(p1: in_place_t, f: *mut FuzzingBitGen_InvokeMock_Lambda_154) -> Self {
-        let mut this =
-            Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_void_ptr_usize_plain) };
-        this.ptr_.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl absl_FunctionRef_fn_e1379 {
-    // Constructs a FunctionRef from any invocable type.
-    #[inline]
-    pub unsafe fn new_Lambda_void(f: *mut FuzzTestFuzzerImpl_ForEachInput_Lambda) -> Self {
-        Self::new_Lambda(in_place, f)
-    }
-}
-
-impl absl_FunctionRef_fn_17741 {
-    #[inline]
-    pub unsafe fn new_Lambda_void(f: *mut RunCommand_Lambda_353) -> Self { Self::new_Lambda(in_place, f) }
-}
-
-impl absl_FunctionRef_fn_280ac {
-    #[inline]
-    pub unsafe fn new_HashKey_Hash_State_ptr_1_0_void(f: *mut HashKey_Hash_State_ptr_1_0) -> Self {
-        Self::new_HashKey_Hash_State_ptr_1_0(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn new_HashKey_Hash_Regexp_ptr_1_0_void(f: *mut HashKey_Hash_Regexp_ptr_1_0) -> Self {
-        Self::new_HashKey_Hash_Regexp_ptr_1_0(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn new_f771(f: *mut HashKey_e643) -> Self { Self::new_893b(in_place, f) }
-
-    #[inline]
-    pub unsafe fn new_dd69(f: *mut HashKey_864a) -> Self { Self::new_b6db(in_place, f) }
-
-    #[inline]
-    pub unsafe fn new_c985(f: *mut HashKey_20ff) -> Self { Self::new_ddbe(in_place, f) }
-
-    #[inline]
-    pub unsafe fn new_e0ae(f: *mut HashKey_d8e6) -> Self { Self::new_3137(in_place, f) }
-
-    #[inline]
-    pub unsafe fn new_9679(f: *mut HashKey_7208) -> Self { Self::new_5020(in_place, f) }
-
-    #[inline]
-    pub unsafe fn new_HashKey_Hash_u8_i8_1_0_void(f: *mut HashKey_Hash_u8_i8_1_0) -> Self {
-        Self::new_HashKey_Hash_u8_i8_1_0(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn new_HashKey_Hash_u8_u8_1_0_void(f: *mut HashKey_Hash_u8_u8_1_0) -> Self {
-        Self::new_HashKey_Hash_u8_u8_1_0(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn new_HashKey_Hash_u32_i32_1_0_void(f: *mut HashKey_Hash_u32_i32_1_0) -> Self {
-        Self::new_HashKey_Hash_u32_i32_1_0(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn new_HashKey_Hash_u16_u16_1_0_void(f: *mut HashKey_Hash_u16_u16_1_0) -> Self {
-        Self::new_HashKey_Hash_u16_u16_1_0(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn new_f616(f: *mut HashKey_ef0b) -> Self { Self::new_5769(in_place, f) }
-
-    #[inline]
-    pub unsafe fn new_8029(f: *mut HashKey_StateHash_State_ptr_0_8) -> Self {
-        Self::new_HashKey_StateHash_State_ptr_0_8(in_place, f)
-    }
-
-    #[inline]
-    pub unsafe fn new_aa64(f: *mut HashKey_PrefilterHash_Prefilter_ptr_0_8) -> Self { Self::new_22e8(in_place, f) }
-}
-
-impl absl_FunctionRef_fn_f86fb {
-    #[inline]
-    pub unsafe fn new_Lambda_ref_void(f: *mut FuzzingBitGen_InvokeMock_Lambda_call_Lambda) -> Self {
-        Self::new_Lambda_ref(in_place, f)
-    }
-}
-
-impl absl_FunctionRef_fn_60d35 {
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_1770d(f: *mut Runtime_PrintReport_Lambda_327) -> Self {
         Self::absl_new_Lambda_in_place_t_Lambda_ref_99_70a36(in_place, f)
@@ -976,7 +794,10 @@ impl absl_FunctionRef_fn_60d35 {
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_db03d(
-        f: *mut AggregatePrinter_4080_PrintCorpusValue_Lambda,
+        f: *mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
+            AggregateOfImpl_ArrayType_1_e6c3,
+            AggregateOfImpl_FieldType_1_661c,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_in_place_t_Lambda_ref_99_46e70(in_place, f)
     }
@@ -990,7 +811,10 @@ impl absl_FunctionRef_fn_60d35 {
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_c8590(
-        f: *mut AggregatePrinter_f465_PrintCorpusValue_Lambda,
+        f: *mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
+            AggregateOfImpl_StructType_1_323a,
+            SequenceContainerOfImpl_vector_FieldType_ad7d,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_in_place_t_Lambda_ref_99_1cb3f(in_place, f)
     }
@@ -1025,7 +849,10 @@ impl absl_FunctionRef_fn_60d35 {
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_592f2(
-        f: *mut AggregatePrinter_bcc3_PrintCorpusValue_Lambda,
+        f: *mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
+            AggregateOfImpl_c116,
+            AggregateOfImpl_ModuleGraphSpec_b23a,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_in_place_t_Lambda_ref_99_22f2d(in_place, f)
     }
@@ -1046,14 +873,20 @@ impl absl_FunctionRef_fn_60d35 {
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_bc599(
-        f: *mut AggregatePrinter_3a62_PrintCorpusValue_Lambda,
+        f: *mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
+            AggregateOfImpl_0512,
+            SequenceContainerOfImpl_vector_Module_Domain_Module,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_in_place_t_Lambda_ref_99_14bfe(in_place, f)
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_75141(
-        f: *mut AggregatePrinter_9e05_PrintCorpusValue_Lambda,
+        f: *mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
+            AggregateOfImpl_Module_1_7774,
+            SequenceContainerOfImpl_6df2,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_in_place_t_Lambda_ref_99_abc4e(in_place, f)
     }
@@ -1081,7 +914,10 @@ impl absl_FunctionRef_fn_60d35 {
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_5ef59(
-        f: *mut AggregatePrinter_bb20_PrintCorpusValue_Lambda,
+        f: *mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
+            AggregateOfImpl_tuple_string_0_4be0,
+            MapImpl_fn_Domain_Value,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_in_place_t_Lambda_ref_99_f7176(in_place, f)
     }
@@ -1130,7 +966,10 @@ impl absl_FunctionRef_fn_60d35 {
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_0d27e(
-        f: *mut AggregatePrinter_41fb_PrintCorpusValue_Lambda,
+        f: *mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
+            AggregateOfImpl_tuple_string_0_cf4a,
+            ArbitraryImpl_string,
+        >,
     ) -> Self {
         Self::absl_new_Lambda_in_place_t_Lambda_ref_99_e8ead(in_place, f)
     }
@@ -1155,9 +994,64 @@ impl absl_FunctionRef_fn_60d35 {
     ) -> Self {
         Self::absl_new_Lambda_in_place_t_Lambda_ref_99_aba58(in_place, f)
     }
+
+    #[inline]
+    pub unsafe fn call_FormatRawSink(
+        self,
+        args: FormatRawSink,
+        args_2: usize,
+        args_3: basic_string_view<i8, char_traits_i8>,
+    ) {
+        rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args, args_2, args_3);
+    }
 }
 
-impl absl_FunctionRef_fn_ff192 {
+impl FunctionRef<unsafe fn(usize, *mut FuzzTest)> {
+    #[inline]
+    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_94308(
+        p1: in_place_t,
+        f: *mut ListRegisteredTests_Lambda,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(
+                functional_internal_InvokeObject_Lambda_ref_void_FuzzTest_ref_plain_VoidPtr_FuzzTest_ref_73_200d9,
+            ),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_5dd63(
+        p1: in_place_t,
+        f: *mut RunSpecifiedFuzzTest_Lambda,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(
+                functional_internal_InvokeObject_Lambda_ref_void_FuzzTest_ref_plain_VoidPtr_FuzzTest_ref_73_023a1,
+            ),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_561b5(
+        p1: in_place_t,
+        f: *mut RegisterFuzzTestsAsGoogleTests_Lambda,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(
+                functional_internal_InvokeObject_Lambda_ref_void_FuzzTest_ref_plain_VoidPtr_FuzzTest_ref_73_69348,
+            ),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_5a65b(f: *mut ListRegisteredTests_Lambda) -> Self {
         Self::absl_new_Lambda_in_place_t_Lambda_ref_99_94308(in_place, f)
@@ -1176,6 +1070,36 @@ impl absl_FunctionRef_fn_ff192 {
 
 impl absl_FunctionRef_fn_f1771 {
     #[inline]
+    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_8100b(
+        p1: in_place_t,
+        f: *mut RunCommand_Lambda_351,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(
+                functional_internal_InvokeObject_Lambda_ref_void_string_view_plain_VoidPtr_string_view_73_e25f5,
+            ),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_fb0c4(
+        p1: in_place_t,
+        f: *mut RunCommand_Lambda_352,
+    ) -> Self {
+        let mut this = Self {
+            ptr_: rt::room!(VoidPtr),
+            invoker_: Some(
+                functional_internal_InvokeObject_Lambda_ref_void_string_view_plain_VoidPtr_string_view_73_3d231,
+            ),
+        };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_243d6(f: *mut RunCommand_Lambda_351) -> Self {
         Self::absl_new_Lambda_in_place_t_Lambda_ref_99_8100b(in_place, f)
     }
@@ -1186,7 +1110,23 @@ impl absl_FunctionRef_fn_f1771 {
     }
 }
 
+impl absl_FunctionRef_fn_690f6 {
+    #[inline]
+    pub unsafe fn new_AnyInvocable_fn_ref(p1: in_place_t, f: *const AnyInvocable<Impl<CoreImpl_0_void_ce91>>) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_b572_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+}
+
 impl absl_FunctionRef_fn_99a9d {
+    #[inline]
+    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_5ec63(p1: in_place_t, f: *mut SetMessage_Lambda) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_9f6c_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_80b72(f: *mut SetMessage_Lambda) -> Self {
         Self::absl_new_Lambda_in_place_t_Lambda_ref_99_5ec63(in_place, f)
@@ -1194,6 +1134,53 @@ impl absl_FunctionRef_fn_99a9d {
 }
 
 impl absl_FunctionRef_fn_1218e {
+    #[inline]
+    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_01ea2(
+        p1: in_place_t,
+        f: *mut FuzzTestFuzzerImpl_TryReadCorpusFromFiles_Lambda,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_de0b_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_34542(
+        p1: in_place_t,
+        f: *mut FuzzTestFuzzerImpl_PopulateFromSeeds_Lambda,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_1256_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_515a9(
+        p1: in_place_t,
+        f: *mut FuzzTestFuzzerImpl_ReadReproducerToMinimize_Lambda,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_a610_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_f7d74(
+        p1: in_place_t,
+        f: *mut FuzzTestFuzzerImpl_MinimizeCorpusIfInMinimizationMode_Lambda,
+    ) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_1d96_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_9781(p1: in_place_t, f: *mut __bind_front_t<*mut FuzzTestFuzzerImpl, __tuple_impl_4bba>) -> Self {
+        let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_5ec2_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_8be88(
         f: *mut FuzzTestFuzzerImpl_TryReadCorpusFromFiles_Lambda,
@@ -1223,12 +1210,37 @@ impl absl_FunctionRef_fn_1218e {
     }
 
     #[inline]
-    pub unsafe fn new_50a3(f: *mut __bind_front_t_member_FuzzTestFuzzerImpl_ptr) -> Self { Self::new_9781(in_place, f) }
+    pub unsafe fn new_50a3(f: *mut __bind_front_t<*mut FuzzTestFuzzerImpl, __tuple_impl_4bba>) -> Self {
+        Self::new_9781(in_place, f)
+    }
+
+    #[inline]
+    pub unsafe fn call_string_view_optional_i32_Input_const(
+        self,
+        args: basic_string_view<i8, char_traits_i8>,
+        args_2: __Cr_optional_15d95<i32>,
+        args_3: *mut FuzzTestFuzzerImpl_Input,
+    ) {
+        rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args, rt::same_bytes(args_2), args_3);
+    }
 }
 
 impl absl_FunctionRef_fn_deeb6 {
     #[inline]
-    pub unsafe fn new_Lambda_void(f: *mut FuzzingBitGen_InvokeMock_Lambda_154) -> Self { Self::new_Lambda(in_place, f) }
+    pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_8093a(
+        p1: in_place_t,
+        f: *mut FuzzingBitGen_InvokeMock_Lambda_154,
+    ) -> Self {
+        let mut this =
+            Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_Lambda_ref_void_void_ptr_usize_plain) };
+        this.ptr_.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_fe698(f: *mut FuzzingBitGen_InvokeMock_Lambda_154) -> Self {
+        Self::absl_new_Lambda_in_place_t_Lambda_ref_99_8093a(in_place, f)
+    }
 }
 
 impl absl_FunctionRef_fn_efbbf {
@@ -1245,69 +1257,10 @@ impl absl_FunctionRef_fn_efbbf {
         *this.ptr_.fun() = rt::c_callback(rt::bit_cast::<_, Option<unsafe fn()>>(f));
         this
     }
-}
 
-impl absl_FunctionRef_fn_e1379 {
-    // Call the underlying object.
     #[inline]
-    pub unsafe fn call(ret: *mut Status, this: Self, args: string_view, args_2: optional_i32, args_3: *mut string) {
-        rt::known(this.invoker_)(ret, rt::same_bytes(this.ptr_), args, rt::same_bytes(args_2), args_3);
-    }
-}
-
-impl absl_FunctionRef_fn_efbbf {
-    #[inline]
-    pub unsafe fn call(self, args: Float32, args_2: Float32) -> Float32 {
+    pub unsafe fn call_Float32(self, args: Float32, args_2: Float32) -> Float32 {
         rt::known(self.invoker_)(rt::same_bytes(self.ptr_), rt::same_bytes(args), rt::same_bytes(args_2))
-    }
-}
-
-impl absl_FunctionRef_fn_f86fb {
-    #[inline]
-    pub unsafe fn call(
-        self,
-        args: FastTypeIdType,
-        args_2: Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
-    ) {
-        rt::known(self.invoker_)(rt::same_bytes(self.ptr_), rt::same_bytes(args), args_2);
-    }
-}
-
-impl absl_FunctionRef_fn_60d35 {
-    #[inline]
-    pub unsafe fn call(self, args: FormatRawSink, args_2: usize, args_3: string_view) {
-        rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args, args_2, args_3);
-    }
-}
-
-impl absl_FunctionRef_fn_ff192 {
-    #[inline]
-    pub unsafe fn call(self, args: *mut FuzzTest) { rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args); }
-}
-
-impl absl_FunctionRef_fn_f1771 {
-    #[inline]
-    pub unsafe fn call(self, args: string_view) { rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args); }
-}
-
-impl absl_FunctionRef_fn_690f6 {
-    #[inline]
-    pub unsafe fn call(self, args: string_view, args_2: Span_const_string) {
-        rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args, args_2);
-    }
-}
-
-impl absl_FunctionRef_fn_1218e {
-    #[inline]
-    pub unsafe fn call(self, args: string_view, args_2: optional_i32, args_3: *mut FuzzTestFuzzerImpl_Input) {
-        rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args, rt::same_bytes(args_2), args_3);
-    }
-}
-
-impl absl_FunctionRef_fn_deeb6 {
-    #[inline]
-    pub unsafe fn call(self, args: *mut rt::c_void, args_2: usize) {
-        rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args, args_2);
     }
 }
 
@@ -1315,13 +1268,13 @@ impl absl_FunctionRef_fn_deeb6 {
 // constness anyway we can just make this a no-op.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct absl_FunctionRef_fn_726aa {
+pub struct FunctionRef_fn {
     pub base: absl_FunctionRef_fn_690f6,
 }
 
-impl absl_FunctionRef_fn_726aa {
+impl FunctionRef_fn {
     #[inline]
-    pub unsafe fn new_AnyInvocable_fn_void(f: *const absl_AnyInvocable_fn_1c00c) -> Self {
+    pub unsafe fn new_AnyInvocable_fn_void(f: *const AnyInvocable<Impl<CoreImpl_0_void_ce91>>) -> Self {
         Self { base: absl_FunctionRef_fn_690f6::new_AnyInvocable_fn_ref(rt::zeroed!(in_place_t), f) }
     }
 }

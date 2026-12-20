@@ -4,34 +4,32 @@
 //
 // From test/unittests/compiler/basic-block-profiler-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_0e5b, unique_ptr_417f};
+use crate::lib::list::list_d9b3;
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::codegen::machine_type::{MachineType, machine_representation};
 use crate::src::common::globals::branch_hint;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::raw_machine_assembler::{RawMachineAssembler, RawMachineLabel};
-use crate::src::copies::base::logging::{CmpEQImpl_u32_u32, CmpNEImpl_i32_i32};
-use crate::src::copies::lib::list::list_d9b3;
+use crate::src::copies::base::logging::CmpNEImpl_i32_i32;
 use crate::src::diagnostics::basic_block_profiler::{BasicBlockProfiler, BasicBlockProfilerData};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::zone::zone::Zone;
-use crate::test_::common::call_tester::CallHelper_i32;
-use crate::test_::common::flag_utils::FlagScope_bool;
+use crate::test_::common::call_tester::CallHelper;
+use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::unittests::compiler::codegen_tester::RawMachineAssemblerTester_i32;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_51d0, make_unique_6bc5, unique_ptr_0e5b, unique_ptr_417f,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithIsolateAndZone;
+use crate::test_::unittests::test_utils::{
+    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithIsolateAndZone, SuiteApiResolver_TestWithIsolateAndZone,
-};
-use crate::test_::unittests::test_utils::{TestWithIsolateAndZone, v8_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -39,7 +37,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[derive(Clone, Copy)]
 pub struct BasicBlockProfilerTester {
     pub base: RawMachineAssemblerTester_i32,
-    pub flag_scope_: FlagScope_bool,
+    pub flag_scope_: FlagScope<bool>,
 }
 
 #[repr(C)]
@@ -74,7 +72,7 @@ impl BasicBlockProfilerTester {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base_CallHelper_i32.vptr =
             &raw const BasicBlockProfilerTester_VTABLE.0.0.slots as *const rt::Table;
-        FlagScope_bool::dtor(&raw mut (*this).flag_scope_);
+        FlagScope::<bool>::internal_dtor_04877(&raw mut (*this).flag_scope_);
         RawMachineAssemblerTester_i32::dtor(this as *mut RawMachineAssemblerTester_i32);
     }
 
@@ -88,7 +86,11 @@ impl BasicBlockProfilerTester {
         );
         (*this).base.base_CallHelper_i32.vptr =
             &raw const BasicBlockProfilerTester_VTABLE.0.0.slots as *const rt::Table;
-        FlagScope_bool::ctor(&raw mut (*this).flag_scope_, &raw mut (*v8_flags.p()).turbo_profiling, true);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            &raw mut (*this).flag_scope_,
+            &raw mut (*v8_flags.p()).turbo_profiling,
+            true,
+        );
     }
 
     #[inline]
@@ -104,12 +106,12 @@ impl BasicBlockProfilerTester {
         let l = BasicBlockProfiler::data_list(BasicBlockProfiler::Get());
         let _cmp = CmpNEImpl_i32_i32(0, list_d9b3::size(l) as i32);
         rt::check!(_cmp, V8_Fatal, c"0 != static_cast<int>(l->size())");
-        let data = (*list_d9b3::back(l)).get() as *const BasicBlockProfilerData;
-        let _cmp = CmpEQImpl_i32_i32(size as i32, BasicBlockProfilerData::n_blocks(data) as i32);
+        let data = (*list_d9b3::back_const(l)).get() as *const BasicBlockProfilerData;
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(size as i32, BasicBlockProfilerData::n_blocks(data) as i32);
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(size) == static_cast<int>(data->n_blocks())");
         let counts = BasicBlockProfilerData::counts(data);
         for i in 0..size {
-            let _cmp = CmpEQImpl_u32_u32(*expected.add(i), *counts.add(i));
+            let _cmp = base_CmpEQImpl_T_T_424_88ed3(*expected.add(i), *counts.add(i));
             rt::check!(_cmp, V8_Fatal, c"expected[i] == counts[i]");
         }
     }
@@ -119,8 +121,8 @@ impl BasicBlockProfilerTester {
         let l = BasicBlockProfiler::data_list(BasicBlockProfiler::Get());
         let _cmp = CmpNEImpl_i32_i32(0, list_d9b3::size(l) as i32);
         rt::check!(_cmp, V8_Fatal, c"0 != static_cast<int>(l->size())");
-        let data: *mut BasicBlockProfilerData = (*list_d9b3::back(l)).get();
-        let _cmp = CmpEQImpl_i32_i32(size as i32, BasicBlockProfilerData::n_blocks(data) as i32);
+        let data = (*list_d9b3::back_const(l)).get();
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(size as i32, BasicBlockProfilerData::n_blocks(data) as i32);
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(size) == static_cast<int>(data->n_blocks())");
         let counts = BasicBlockProfilerData::counts(data) as *mut u32;
         for i in 0..size {
@@ -167,7 +169,7 @@ pub static BasicBlockProfilerTest_ProfileDiamond_Test_VTABLE: rt::Const<(
 impl BasicBlockProfilerTest_ProfileDiamond_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const BasicBlockProfilerTest_ProfileDiamond_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -176,7 +178,9 @@ impl BasicBlockProfilerTest_ProfileDiamond_Test {
         rt::local!(m, BasicBlockProfilerTester);
         BasicBlockProfilerTester::ctor(
             m,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
@@ -207,18 +211,18 @@ impl BasicBlockProfilerTest_ProfileDiamond_Test {
             let mut expected: [u32; 7] = [0, 0, 0, 0, 0, 0, 0];
             BasicBlockProfilerTester::Expect(m, size_of::<[i8; 7]>(), &raw mut expected as *mut u32);
         }
-        CallHelper_i32::Call_i32(m as *mut CallHelper_i32, 0);
+        CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 0);
         {
             let mut expected: [u32; 7] = [1, 1, 1, 0, 0, 1, 0];
             BasicBlockProfilerTester::Expect(m, size_of::<[i8; 7]>(), &raw mut expected as *mut u32);
         }
         BasicBlockProfilerTester::ResetCounts(m);
-        CallHelper_i32::Call_i32(m as *mut CallHelper_i32, 1);
+        CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 1);
         {
             let mut expected: [u32; 7] = [1, 0, 0, 1, 1, 1, 0];
             BasicBlockProfilerTester::Expect(m, size_of::<[i8; 7]>(), &raw mut expected as *mut u32);
         }
-        CallHelper_i32::Call_i32(m as *mut CallHelper_i32, 0);
+        CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 0);
         {
             let mut expected: [u32; 7] = [2, 1, 1, 1, 1, 2, 0];
             BasicBlockProfilerTester::Expect(m, size_of::<[i8; 7]>(), &raw mut expected as *mut u32);
@@ -229,8 +233,8 @@ impl BasicBlockProfilerTest_ProfileDiamond_Test {
             [u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, 0];
         BasicBlockProfilerTester::SetCounts(m, size_of::<[i8; 7]>(), &raw mut near_overflow as *mut u32);
         BasicBlockProfilerTester::Expect(m, size_of::<[i8; 7]>(), &raw mut near_overflow as *mut u32);
-        CallHelper_i32::Call_i32(m as *mut CallHelper_i32, 0);
-        CallHelper_i32::Call_i32(m as *mut CallHelper_i32, 0);
+        CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 0);
+        CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 0);
         let mut expected: [u32; 7] = [u32::MAX, u32::MAX, u32::MAX, u32::MAX - 1, u32::MAX - 1, u32::MAX, 0];
         BasicBlockProfilerTester::Expect(m, size_of::<[i8; 7]>(), &raw mut expected as *mut u32);
     }
@@ -244,7 +248,7 @@ pub unsafe fn start_BasicBlockProfilerTest_ProfileDiamond_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e5b);
-        string::ctor_0(t_1.p(), c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ProfileDiamond".as_ptr(),
@@ -257,7 +261,7 @@ pub unsafe fn start_BasicBlockProfilerTest_ProfileDiamond_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -266,16 +270,18 @@ pub unsafe fn start_BasicBlockProfilerTest_ProfileDiamond_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
                 57,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
                 57,
             ),
             unique_ptr_0e5b::release({
-                *t_4.p() = make_unique_51d0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BasicBlockProfilerTest_ProfileDiamond_Test>>(
+                    TestFactoryImpl::<BasicBlockProfilerTest_ProfileDiamond_Test>::internal_new_e3451(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -284,7 +290,9 @@ pub unsafe fn start_BasicBlockProfilerTest_ProfileDiamond_Test_test_info_() {
 
 impl BasicBlockProfilerTest_ProfileDiamond_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -325,7 +333,7 @@ pub static BasicBlockProfilerTest_ProfileLoop_Test_VTABLE: rt::Const<(
 impl BasicBlockProfilerTest_ProfileLoop_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const BasicBlockProfilerTest_ProfileLoop_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -334,7 +342,9 @@ impl BasicBlockProfilerTest_ProfileLoop_Test {
         rt::local!(m, BasicBlockProfilerTester);
         BasicBlockProfilerTester::ctor(
             m,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
@@ -379,9 +389,9 @@ impl BasicBlockProfilerTest_ProfileLoop_Test {
         while i < size_of::<[i8; 4]>() {
             {
                 BasicBlockProfilerTester::ResetCounts(m);
-                let _cmp = CmpEQImpl_i32_i32(
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     1,
-                    CallHelper_i32::Call_i32(m as *mut CallHelper_i32, *(&raw mut runs as *mut u32).add(i) as i32),
+                    CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, *(&raw mut runs as *mut u32).add(i) as i32),
                 );
                 rt::check!(_cmp, V8_Fatal, c"1 == m.Call(static_cast<int>(runs[i]))");
                 let mut expected: [u32; 7] = [
@@ -403,50 +413,55 @@ impl BasicBlockProfilerTest_ProfileLoop_Test {
 pub static BasicBlockProfilerTest_ProfileLoop_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_BasicBlockProfilerTest_ProfileLoop_Test_test_info_() {
-    *BasicBlockProfilerTest_ProfileLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_417f);
-        string::ctor_0(t_1.p(), c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ProfileLoop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *BasicBlockProfilerTest_ProfileLoop_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_417f);
+            string::ctor_0(t_1.p(), c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"ProfileLoop".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        117,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithIsolateAndZone(),
+                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
                     117,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
-                117,
-            ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
-                117,
-            ),
-            unique_ptr_417f::release({
-                *t_4.p() = make_unique_6bc5();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
+                    117,
+                ),
+                unique_ptr_417f::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BasicBlockProfilerTest_ProfileLoop_Test>>(
+                        TestFactoryImpl::<BasicBlockProfilerTest_ProfileLoop_Test>::internal_new_022fb(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl BasicBlockProfilerTest_ProfileLoop_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }

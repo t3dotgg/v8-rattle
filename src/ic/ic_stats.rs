@@ -4,26 +4,26 @@
 //
 // From src/ic/ic-stats.cc, src/ic/ic-stats.h
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::include::v8_platform::TracingController_vtable;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__vector::vector::vector_ICInfo;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_usize_unique_ptr_i8_array};
 use crate::src::base::atomicops::{Acquire_Load_isize, Relaxed_Load_i8, Release_Store_isize};
+use crate::src::base::lazy_instance::LazyInstanceImpl_ICStats_713d;
 use crate::src::base::platform::mutex::Mutex;
-use crate::src::copies::base::lazy_instance::LazyInstanceImpl_ICStats_713d;
 use crate::src::copies::lib::__utility::pair::make_pair_usize_ref_unique_ptr_i8_array;
-use crate::src::copies::lib::__vector::vector::vector_ICInfo;
-use crate::src::copies::lib::unordered_map::{op_eq___hash_map_iterator_6a78_ref, unordered_map_usize_unique_ptr_i8_array};
 use crate::src::logging::tracing_flags::TracingFlags;
-use crate::src::objects::casting::Cast_String__Object_Tagged;
+use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
 use crate::src::objects::heap_object::IsString;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_JSFunction, Tagged_Script};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::tracing::trace_event::{
     AddTraceEvent_unique_ptr_TracedValue, TraceEventHelper, kEnabledForEventCallback_CategoryGroupEnabledFlags,
@@ -37,7 +37,7 @@ impl ICStats {
     pub unsafe fn ctor(this: *mut Self) {
         (*this).MAX_IC_INFO = 4096;
         Mutex::ctor(&raw mut (*this).mutex_);
-        vector_ICInfo::ctor(&raw mut (*this).ic_infos_, (*this).MAX_IC_INFO as usize);
+        vector_ICInfo::__Cr_ctor_usize_98500(&raw mut (*this).ic_infos_, (*this).MAX_IC_INFO as usize);
         (*this).script_name_map_ = unordered_map_usize_unique_ptr_i8_array::new();
         (*this).function_name_map_ = unordered_map_usize_unique_ptr_i8_array::new();
         (*this).pos_ = 0;
@@ -79,7 +79,7 @@ impl ICStats {
             i = i.wrapping_add(1);
         }
         TracedValue::EndArray(value.op_arrow());
-        let mut trace_event_unique_category_group_enabled54: *const u8 =
+        let mut trace_event_unique_category_group_enabled54 =
             Acquire_Load_isize(ICStats_Dump_trace_event_unique_atomic54.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled54.is_null() {
             let this_1 = TraceEventHelper::GetTracingController();
@@ -116,13 +116,19 @@ impl ICStats {
 pub static ICStats_Dump_trace_event_unique_atomic54: rt::Global<isize> = rt::Global::new(0);
 
 impl ICStats {
-    pub unsafe fn GetOrCacheScriptName(this: *mut Self, script: Tagged_Script) -> *const i8 {
-        let script_ptr: usize = script.base.base.ptr();
-        if !op_eq___hash_map_iterator_6a78_ref(
-            unordered_map_usize_unique_ptr_i8_array::find(&raw mut (*this).script_name_map_, &raw const script_ptr),
+    pub unsafe fn GetOrCacheScriptName(
+        this: *mut Self,
+        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+    ) -> *const i8 {
+        let script_ptr = script.base.base.ptr();
+        if !__Cr_op_eq_T_T_95895::<usize, unique_ptr_i8_array>(
+            unordered_map_usize_unique_ptr_i8_array::__Cr_find_usize_ref_ddded(
+                &raw mut (*this).script_name_map_,
+                &raw const script_ptr,
+            ),
             unordered_map_usize_unique_ptr_i8_array::end(&raw mut (*this).script_name_map_),
         ) {
-            return (*unordered_map_usize_unique_ptr_i8_array::op_index(
+            return (*unordered_map_usize_unique_ptr_i8_array::__Cr_op_index_usize_ref_50ed3(
                 &raw mut (*this).script_name_map_,
                 &raw const script_ptr,
             ))
@@ -130,15 +136,18 @@ impl ICStats {
         }
         let script_name_raw = Script::name(script.op_arrow());
         if IsString(script_name_raw) {
-            let script_name = Cast_String__Object_Tagged(script_name_raw, SourceLocation::CurrentIfDebug());
-            let c_script_name = unique_ptr_i8_array::release(
+            let script_name = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                script_name_raw,
+                SourceLocation::CurrentIfDebug(),
+            );
+            let c_script_name = unique_ptr_i8_array::__Cr_release_abd2b(
                 &mut rt::scoped(String_::ToCString(script_name.op_arrow(), std::ptr::null_mut::<usize>())).0,
             );
             unordered_map_usize_unique_ptr_i8_array::insert_pair_usize_unique_ptr_i8_array_0(
                 &raw mut (*this).script_name_map_,
                 &mut rt::scoped(make_pair_usize_ref_unique_ptr_i8_array(
                     script_ptr,
-                    &mut rt::scoped(unique_ptr_i8_array::new_i8_ptr_496f(c_script_name)).0,
+                    &mut rt::scoped(unique_ptr_i8_array::new_445(c_script_name)).0,
                 ))
                 .0,
             );
@@ -148,10 +157,8 @@ impl ICStats {
             &raw mut (*this).script_name_map_,
             &mut rt::scoped(make_pair_usize_ref_unique_ptr_i8_array(
                 script_ptr,
-                &mut rt::scoped(unique_ptr_i8_array::new_default_delete_i8_array_0_mutrtcvoid(std::ptr::null_mut::<
-                    rt::c_void,
-                >()))
-                .0,
+                &mut rt::scoped(unique_ptr_i8_array::new_default_delete_i8_array_0(std::ptr::null_mut::<rt::c_void>()))
+                    .0,
             ))
             .0,
         );
@@ -161,19 +168,19 @@ impl ICStats {
     pub unsafe fn GetOrCacheFunctionName(
         this: *mut Self,
         isolate: IsolateForSandbox,
-        function: Tagged_JSFunction,
+        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
     ) -> *const i8 {
-        let function_ptr: usize = function.base.base.ptr();
+        let function_ptr = function.base.base.ptr();
         // Lookup the function name or add a null unique_ptr if no entry exists.
-        let function_name: *mut unique_ptr_i8_array = unordered_map_usize_unique_ptr_i8_array::op_index(
+        let function_name = unordered_map_usize_unique_ptr_i8_array::__Cr_op_index_usize_ref_50ed3(
             &raw mut (*this).function_name_map_,
             &raw const function_ptr,
         );
-        if !(*function_name).to_bool() {
+        if !(*function_name).__Cr_to_bool_const_66439() {
             (*vector_ICInfo::op_index(&raw mut (*this).ic_infos_, (*this).pos_ as usize)).is_optimized =
                 JSFunction::HasAttachedOptimizedCode(function.op_arrow(), isolate);
             // Update the map entry with the actual debug name.
-            unique_ptr_i8_array::op_assign_unique_ptr_i8_array_ref(
+            unique_ptr_i8_array::__Cr_op_assign_T_2ad63(
                 function_name,
                 &mut rt::scoped(SharedFunctionInfo::DebugNameCStr(JSFunction::shared(function.op_arrow()).op_arrow()))
                     .0,
@@ -240,7 +247,7 @@ impl ICInfo {
         if (*this).is_constructor {
             TracedValue::SetInteger(value, c"constructor".as_ptr(), (*this).is_constructor as i32);
         }
-        if !string::empty(&raw const (*this).state) {
+        if !string::__Cr_empty_const_672c8(&raw const (*this).state) {
             TracedValue::SetString_string_ref(value, c"state".as_ptr(), &raw const (*this).state);
         }
         if !(*this).map.is_null() {
@@ -264,7 +271,7 @@ impl ICInfo {
         if !(*this).map.is_null() {
             TracedValue::SetInteger(value, c"own".as_ptr(), (*this).number_of_own_descriptors as i32);
         }
-        if !string::empty(&raw const (*this).instance_type) {
+        if !string::__Cr_empty_const_672c8(&raw const (*this).instance_type) {
             TracedValue::SetString_string_ref(value, c"instanceType".as_ptr(), &raw const (*this).instance_type);
         }
         TracedValue::EndDictionary(value);
@@ -312,5 +319,5 @@ impl ICStats {
     }
 
     #[inline(always)]
-    pub unsafe fn instance() -> *mut Self { LazyInstanceImpl_ICStats_713d::Pointer(ICStats_instance_.p()) }
+    pub unsafe fn instance() -> *mut Self { LazyInstanceImpl_ICStats_713d::base_Pointer_bd6f4(ICStats_instance_.p()) }
 }

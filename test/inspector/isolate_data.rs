@@ -6,35 +6,31 @@
 
 use crate::imports::{fwrite, stdout};
 use crate::include::cppgc::common::embedder_stack_state;
+use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
+use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::v8_array_buffer::ArrayBuffer_Allocator;
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
+use crate::include::v8_data::{Data, FixedArray};
 use crate::include::v8_debug::{StackFrame, StackTrace};
 use crate::include::v8_exception::Exception;
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::FunctionCallbackInfo_Value;
+use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_inspector::{
     StringBuffer, StringBuffer_vtable, StringView, V8ContextInfo, V8EmbedderState, V8Inspector, V8InspectorClient,
-    V8InspectorSession_Inspectable, V8StackTrace, V8StackTraceId,
+    V8InspectorSession_Inspectable, V8Inspector_Channel, V8StackTrace, V8StackTraceId,
 };
 use crate::include::v8_isolate::{Isolate, Isolate_CreateParams, Isolate_MessageErrorLevel, Isolate_Scope};
-use crate::include::v8_local_handle::{
-    HandleScope, LocalVector_Value, Local_Context, Local_Data, Local_FixedArray, Local_FunctionTemplate, Local_Int32,
-    Local_Message, Local_Module, Local_Name, Local_Object, Local_Promise, Local_StackFrame, Local_StackTrace,
-    Local_String_, Local_Value, MaybeLocal_Function, MaybeLocal_Module, MaybeLocal_ObjectTemplate, MaybeLocal_Promise,
-    MaybeLocal_Value, SealHandleScope, v8_Local_Script_c65f6, v8_MaybeLocal_Script_d6e5f,
-};
-use crate::include::v8_maybe::Maybe_i32;
+use crate::include::v8_local_handle::{HandleScope, Local, LocalVector, MaybeLocal, SealHandleScope};
+use crate::include::v8_locker::Locker;
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::{Message, ScriptOrigin};
 use crate::include::v8_microtask::microtasks_policy;
 use crate::include::v8_microtask_queue::{MicrotaskQueue, MicrotasksScope};
 use crate::include::v8_object::{Object, Private, side_effect_type};
-use crate::include::v8_persistent_handle::{
-    Global_Module, Global_String_, Global_Value, PersistentBase_Context, PersistentBase_Module, PersistentBase_Private,
-    PersistentBase_String_, PersistentBase_Value,
-};
+use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_platform::Platform;
-use crate::include::v8_primitive::{Int32, Integer, String_, String__Utf8Value, new_string_type};
-use crate::include::v8_promise::{PromiseRejectMessage, kPromiseHandlerAddedAfterReject};
+use crate::include::v8_primitive::{Int32, Integer, Name, String_, String__Utf8Value, new_string_type};
+use crate::include::v8_promise::{Promise, PromiseRejectMessage, kPromiseHandlerAddedAfterReject};
 use crate::include::v8_script::{
     Module, Script, ScriptCompiler, ScriptCompiler_CachedData, ScriptCompiler_ConsumeCodeCacheTask,
     ScriptCompiler_Source,
@@ -43,19 +39,30 @@ use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback, StartupData,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_template::{ObjectTemplate, constructor_behavior};
+use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, constructor_behavior};
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_3dab3, __Cr_unique_ptr_Inspectable_231ba, __Cr_unique_ptr_Inspectable_48599, unique_ptr_Allocator,
+    unique_ptr_DeepSerializationResult, unique_ptr_SetupGlobalTask, unique_ptr_StringBuffer, unique_ptr_V8Inspector,
+};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_i32;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_Locker_0};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_70c9, __tree_iterator_b0dc, __tree_node_505a};
+use crate::lib::__utility::pair::pair_const_i32_deb7;
+use crate::lib::__vector::vector::{
+    vector_Global_Context, vector_JsType, vector_i32, vector_u16, vector_unique_ptr_SetupGlobalTask,
+};
+use crate::lib::map::{
+    __Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, map_i32_51f1, map_i32_vector_Global_Context,
+    map_vector_u16_Global_Module,
+};
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::base::logging::base_CmpEQImpl_Isolate_ptr_Isolate_ptr_Isolate_ptr_Isolate_ptr_424_fae69;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    unique_ptr_Allocator, unique_ptr_DeepSerializationResult, unique_ptr_StringBuffer, unique_ptr_V8Inspector,
-};
-use crate::src::copies::lib::__vector::vector::{__Cr_vector_u16_afb8d, vector_i32, vector_u8};
+use crate::opaque::__value_type_i32_fd3b;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_5d25d};
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::heap::{EmbedderStackStateScope, embedder_stack_state_origin};
 use crate::src::init::v8::V8;
@@ -64,23 +71,8 @@ use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 use crate::src::inspector::v8_inspector_session_impl::V8InspectorSessionImpl;
 use crate::src::inspector::v8_stack_trace_impl::V8StackTraceImpl;
 use crate::src::libplatform::default_platform::NotifyIsolateShutdown;
-use crate::test_::common::copies::include::cppgc::persistent::BasicPersistent_DevToolsSession_1dd3;
-use crate::test_::common::copies::include::v8_persistent_handle::Global_Private;
-use crate::test_::common::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_unique_ptr_SetupGlobalTask_ptr, op_eq___wrap_iter_unique_ptr_SetupGlobalTask_ptr_ref,
-};
-use crate::test_::common::copies::lib::__memory::shared_ptr::shared_ptr_Channel;
-use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    make_unique_StringBufferImpl_2817, unique_ptr_Inspectable, unique_ptr_Isolate_IsolateDeleter,
-};
-use crate::test_::common::copies::lib::__optional::optional::optional_Locker;
-use crate::test_::common::copies::lib::__utility::pair::pair_const_i32_deb7;
+use crate::test_::common::copies::lib::__memory::unique_ptr::make_unique_StringBufferImpl_0;
 use crate::test_::common::copies::lib::__vector::erase::erase_Global_Context_3ca8;
-use crate::test_::common::copies::lib::__vector::vector::{vector_Global_Context, vector_unique_ptr_SetupGlobalTask};
-use crate::test_::common::copies::lib::map::{
-    __map_iterator_b4e1, __map_iterator_b925, map_i32_51f1, map_i32_vector_Global_Context,
-    map_vector_u16_Global_Module, op_eq, op_eq___map_iterator_b925_ref, op_ne___map_iterator_b925_ref,
-};
 use crate::test_::common::copies::lib::source_location::__Cr_source_location___impl_value_e367a;
 use crate::test_::inspector::devtools_session::DevToolsSession;
 use crate::test_::inspector::task_runner::TaskRunner;
@@ -97,7 +89,7 @@ pub const kContextGroupIdIndex: i32 = 3;
 pub unsafe fn Print(isolate: *mut Isolate, string: *const StringView) {
     let v8_string = ToV8String_StringView_ref(isolate, string);
     rt::local!(utf8_string, String__Utf8Value);
-    String__Utf8Value::ctor(utf8_string, isolate, Local_Value::new_String_(v8_string));
+    String__Utf8Value::ctor(utf8_string, isolate, Local::<Value>::new_T_373::<String_>(v8_string));
     let _utf8_string = rt::guard(utf8_string);
     fwrite(
         String__Utf8Value::op_deref(utf8_string) as *const rt::c_void,
@@ -111,13 +103,13 @@ pub unsafe fn Print(isolate: *mut Isolate, string: *const StringView) {
 #[derive(Clone, Copy)]
 pub struct Inspectable {
     pub base: V8InspectorSession_Inspectable,
-    pub object_: Global_Value,
+    pub object_: Global<Value>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Inspectable_vtable {
-    pub get: unsafe fn(*mut Inspectable, usize) -> Local_Value,
+    pub get: unsafe fn(*mut Inspectable, usize) -> Local<Value>,
     pub destroy: unsafe fn(*mut Inspectable),
     pub delete: unsafe fn(*mut Inspectable),
 }
@@ -137,9 +129,11 @@ pub static Inspectable_VTABLE: rt::Const<(rt::VTable<Inspectable_vtable>,)> = rt
 
 impl Inspectable {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, object: Local_Value) -> Self {
-        let mut this =
-            Self { base: V8InspectorSession_Inspectable::new(), object_: Global_Value::new_Value(isolate, object) };
+    pub unsafe fn new(isolate: *mut Isolate, object: Local<Value>) -> Self {
+        let mut this = Self {
+            base: V8InspectorSession_Inspectable::new(),
+            object_: Global::<Value>::new_Isolate_ptr_T_367(isolate, object),
+        };
         this.base.vptr = &raw const Inspectable_VTABLE.0.0.slots as *const rt::Table;
         this
     }
@@ -147,13 +141,13 @@ impl Inspectable {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const Inspectable_VTABLE.0.0.slots as *const rt::Table;
-        Global_Value::dtor(&raw mut (*this).object_);
+        Global::<Value>::dtor(&raw mut (*this).object_);
         V8InspectorSession_Inspectable::dtor(this as *mut V8InspectorSession_Inspectable);
     }
 
     #[inline]
-    pub unsafe fn get(this: *mut Self, context: Local_Context) -> Local_Value {
-        PersistentBase_Value::Get(&raw const (*this).object_.base, Isolate::GetCurrent())
+    pub unsafe fn get(this: *mut Self, context: Local<Context>) -> Local<Value> {
+        PersistentBase::<Value>::Get(&raw const (*this).object_.base, Isolate::GetCurrent())
     }
 }
 
@@ -168,56 +162,58 @@ impl InspectorIsolateData {
         *(this as *mut V8InspectorClient) = V8InspectorClient::new();
         (*this).base.vptr = &raw const InspectorIsolateData_VTABLE.0.0.slots as *const rt::Table;
         (*this).task_runner_ = task_runner;
-        (*this).setup_global_tasks_ =
-            vector_unique_ptr_SetupGlobalTask::new_vector_unique_ptr_SetupGlobalTask_ref(setup_global_tasks);
-        (*this).array_buffer_allocator_ = unique_ptr_Allocator::new_default_delete_Allocator_0();
-        (*this).isolate_ = unique_ptr_Isolate_IsolateDeleter::new_IsolateDeleter_0();
-        (*this).locker_ = optional_Locker::new();
-        (*this).inspector_ = unique_ptr_V8Inspector::new_default_delete_V8Inspector_0();
+        (*this).setup_global_tasks_ = vector_unique_ptr_SetupGlobalTask::__Cr_new_T_8c437(setup_global_tasks);
+        (*this).array_buffer_allocator_ = unique_ptr_Allocator::new_157();
+        (*this).isolate_ = __Cr_unique_ptr_3dab3::<Isolate, InspectorIsolateData_IsolateDeleter>::new_157();
+        (*this).locker_ = __Cr_optional_695cf::<Locker, __optional_move_base_Locker_0>::__Cr_new_5e35f();
+        (*this).inspector_ = unique_ptr_V8Inspector::new_157();
         (*this).last_context_group_id_ = 0;
         map_i32_vector_Global_Context::ctor(&raw mut (*this).contexts_);
         map_vector_u16_Global_Module::ctor(&raw mut (*this).modules_);
         map_i32_51f1::ctor(&raw mut (*this).sessions_);
-        (*this).memory_info_ = Global_Value::new();
+        (*this).memory_info_ = Global::<Value>::new();
         (*this).current_time_set_ = false;
         (*this).current_time_ = 0.0;
         (*this).log_console_api_message_calls_ = false;
         (*this).log_max_async_call_stack_depth_changed_ = false;
         (*this).waiting_for_debugger_ = false;
-        (*this).not_inspectable_private_ = Global_Private::new();
-        (*this).resource_name_prefix_ = Global_String_::new();
-        (*this).additional_console_api_ = Global_String_::new();
+        (*this).not_inspectable_private_ = Global::<Private>::new();
+        (*this).resource_name_prefix_ = Global::<String_>::new();
+        (*this).additional_console_api_ = Global::<String_>::new();
         rt::local!(params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(params);
         let _params = rt::guard(params);
-        unique_ptr_Allocator::reset(
+        unique_ptr_Allocator::reset_Allocator_ptr(
             &raw mut (*this).array_buffer_allocator_,
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         (*params).array_buffer_allocator = (*this).array_buffer_allocator_.get();
         (*params).snapshot_blob = startup_data;
-        unique_ptr_Isolate_IsolateDeleter::reset(&raw mut (*this).isolate_, Isolate::New(params));
+        __Cr_unique_ptr_3dab3::<Isolate, InspectorIsolateData_IsolateDeleter>::reset_Isolate_ptr(
+            &raw mut (*this).isolate_,
+            Isolate::New(params),
+        );
         let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_.get()));
         Isolate::SetMicrotasksPolicy((*this).isolate_.op_arrow(), microtasks_policy::kScoped);
         if with_inspector {
             Isolate::AddMessageListener(
                 (*this).isolate_.op_arrow(),
                 Some(Self::MessageHandler_plain),
-                Local_Value::new(),
+                Local::<Value>::new(),
             );
             Isolate::SetPromiseRejectCallback((*this).isolate_.op_arrow(), Some(Self::PromiseRejectHandler));
-            unique_ptr_V8Inspector::op_assign(
+            unique_ptr_V8Inspector::op_assign_unique_ptr_V8Inspector_ref(
                 &raw mut (*this).inspector_,
                 &mut rt::scoped(V8Inspector::create((*this).isolate_.get(), this as *mut V8InspectorClient)).0,
             );
         }
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_.get()));
-        PersistentBase_Private::Reset_Private(
+        PersistentBase::<Private>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).not_inspectable_private_.base,
             (*this).isolate_.get(),
             &Private::ForApi(
                 (*this).isolate_.get(),
-                String_::NewFromUtf8Literal_15(
+                String_::NewFromUtf8Literal_i8_array_ref::<15, 15>(
                     (*this).isolate_.get(),
                     c"notInspectable".as_ptr() as *const [i8; 15],
                     new_string_type::kNormal,
@@ -226,9 +222,9 @@ impl InspectorIsolateData {
         );
     }
 
-    pub unsafe fn FromContext(context: Local_Context) -> *mut Self {
+    pub unsafe fn FromContext(context: Local<Context>) -> *mut Self {
         Context::GetAlignedPointerFromEmbedderData(
-            Local_Context::op_arrow(&raw const context),
+            Local::<Context>::op_arrow(&raw const context),
             kIsolateDataIndex,
             kInspectorIsolateDataTag,
         ) as *mut Self
@@ -240,38 +236,52 @@ impl InspectorIsolateData {
         // destructors that run before the Isolate's destructor still see it as
         // entered. Use a v8::Locker, in case the thread destroying the isolate is
         // not the last one that entered it.
-        optional_Locker::emplace_Isolate_ptr_0(&raw mut (*this).locker_, &mut Self::isolate(this));
+        __Cr_optional_695cf::<Locker, __optional_move_base_Locker_0>::__Cr_emplace_Isolate_ptr_0_Isolate_ptr_ref_467_a494b(&raw mut (*this).locker_, &mut Self::isolate(this));
         Isolate::Enter(Self::isolate(this));
         // Sessions need to be disconnected before the isolate is shutdown.
-        let mut begin_1 = map_i32_51f1::begin(&raw mut (*this).sessions_);
-        let end_1 = map_i32_51f1::end(&raw mut (*this).sessions_);
-        while op_ne___map_iterator_b925_ref(begin_1, end_1) {
-            let pair: *const pair_const_i32_deb7 = __map_iterator_b925::op_deref(&raw const begin_1);
-            DevToolsSession::Disconnect(BasicPersistent_DevToolsSession_1dd3::op_arrow(&raw const (*pair).second));
-            __map_iterator_b925::op_inc(&raw mut begin_1);
+        let mut begin_1 = map_i32_51f1::begin::<__Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>>(
+            &raw mut (*this).sessions_,
+        );
+        let end_1 = map_i32_51f1::end::<__Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>>(
+            &raw mut (*this).sessions_,
+        );
+        while __Cr_op_ne_T_T_c0603::<
+            i32,
+            BasicPersistent<DevToolsSession, StrongPersistentPolicy>,
+            __Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>,
+        >(begin_1, end_1)
+        {
+            let pair = __map_iterator::<__tree_iterator_70c9>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
+                as *const pair_const_i32_deb7;
+            DevToolsSession::Disconnect(BasicPersistent::<DevToolsSession, StrongPersistentPolicy>::op_arrow(
+                &raw const (*pair).second,
+            ));
+            __map_iterator::<__tree_iterator_70c9>::op_inc(&raw mut begin_1);
         }
-        map_i32_51f1::clear(&raw mut (*this).sessions_);
+        map_i32_51f1::__Cr_clear_1b9be(&raw mut (*this).sessions_);
         // We don't care about completing pending per-isolate tasks, just delete
         // them in case they still reference this Isolate.
         NotifyIsolateShutdown(V8::GetCurrentPlatform(), Self::isolate(this));
-        Global_String_::dtor(&raw mut (*this).additional_console_api_);
-        Global_String_::dtor(&raw mut (*this).resource_name_prefix_);
-        Global_Private::dtor(&raw mut (*this).not_inspectable_private_);
-        Global_Value::dtor(&raw mut (*this).memory_info_);
-        map_i32_51f1::dtor(&raw mut (*this).sessions_);
-        map_vector_u16_Global_Module::dtor(&raw mut (*this).modules_);
-        map_i32_vector_Global_Context::dtor(&raw mut (*this).contexts_);
-        unique_ptr_V8Inspector::dtor(&raw mut (*this).inspector_);
-        optional_Locker::dtor(&raw mut (*this).locker_);
-        unique_ptr_Isolate_IsolateDeleter::dtor(&raw mut (*this).isolate_);
-        unique_ptr_Allocator::dtor(&raw mut (*this).array_buffer_allocator_);
-        vector_unique_ptr_SetupGlobalTask::dtor(&raw mut (*this).setup_global_tasks_);
+        Global::<String_>::dtor(&raw mut (*this).additional_console_api_);
+        Global::<String_>::dtor(&raw mut (*this).resource_name_prefix_);
+        Global::<Private>::dtor(&raw mut (*this).not_inspectable_private_);
+        Global::<Value>::dtor(&raw mut (*this).memory_info_);
+        map_i32_51f1::__Cr_dtor_15f78(&raw mut (*this).sessions_);
+        map_vector_u16_Global_Module::__Cr_dtor_ae7b7(&raw mut (*this).modules_);
+        map_i32_vector_Global_Context::__Cr_dtor_df620(&raw mut (*this).contexts_);
+        unique_ptr_V8Inspector::__Cr_dtor_e12b1(&raw mut (*this).inspector_);
+        __Cr_optional_695cf::<Locker, __optional_move_base_Locker_0>::__Cr_dtor_62aea(&raw mut (*this).locker_);
+        __Cr_unique_ptr_3dab3::<Isolate, InspectorIsolateData_IsolateDeleter>::__Cr_dtor_53fdd(
+            &raw mut (*this).isolate_,
+        );
+        unique_ptr_Allocator::__Cr_dtor_9c596(&raw mut (*this).array_buffer_allocator_);
+        vector_unique_ptr_SetupGlobalTask::__Cr_dtor_5a7db(&raw mut (*this).setup_global_tasks_);
         V8InspectorClient::dtor(this as *mut V8InspectorClient);
     }
 
     pub unsafe fn CreateContextGroup(this: *mut Self) -> i32 {
         (*this).last_context_group_id_ = (*this).last_context_group_id_.wrapping_add(1);
-        let context_group_id: i32 = (*this).last_context_group_id_;
+        let context_group_id = (*this).last_context_group_id_;
         if !Self::CreateContext(this, context_group_id, StringView::new()) {
             return -1;
         }
@@ -280,9 +290,9 @@ impl InspectorIsolateData {
 
     pub unsafe fn CreateContext(this: *mut Self, context_group_id: i32, name: StringView) -> bool {
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_.get()));
-        let global_template = ObjectTemplate::New((*this).isolate_.get(), Local_FunctionTemplate::new());
+        let global_template = ObjectTemplate::New((*this).isolate_.get(), Local::<FunctionTemplate>::new());
         let mut it = vector_unique_ptr_SetupGlobalTask::begin(&raw mut (*this).setup_global_tasks_);
-        while !op_eq___wrap_iter_unique_ptr_SetupGlobalTask_ptr_ref(
+        while !__Cr_op_eq_T_T_bc68b::<unique_ptr_SetupGlobalTask>(
             it,
             vector_unique_ptr_SetupGlobalTask::end(&raw mut (*this).setup_global_tasks_),
         ) {
@@ -292,13 +302,13 @@ impl InspectorIsolateData {
                 (*this).isolate_.get(),
                 rt::same_bytes(global_template),
             );
-            __wrap_iter_unique_ptr_SetupGlobalTask_ptr::op_inc(&raw mut it);
+            __wrap_iter::<*mut unique_ptr_SetupGlobalTask>::__Cr_op_inc_0be8d(&raw mut it);
         }
         let mut context = Context::New(
             (*this).isolate_.get(),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new_ObjectTemplate(global_template),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -308,20 +318,23 @@ impl InspectorIsolateData {
             return false;
         }
         Context::SetAlignedPointerInEmbedderDataV2(
-            Local_Context::op_arrow(&raw const context),
+            Local::<Context>::op_arrow(&raw const context),
             kIsolateDataIndex,
             this as *mut rt::c_void,
             kInspectorIsolateDataTag,
         );
         // Should be 2-byte aligned.
         Context::SetAlignedPointerInEmbedderDataV2(
-            Local_Context::op_arrow(&raw const context),
+            Local::<Context>::op_arrow(&raw const context),
             kContextGroupIdIndex,
             context_group_id.wrapping_mul(2) as usize as *mut rt::c_void,
             kContextGroupIdTag,
         );
-        vector_Global_Context::emplace_back_Isolate_ptr_Local_Context_ref(
-            map_i32_vector_Global_Context::op_index(&raw mut (*this).contexts_, &raw const context_group_id),
+        vector_Global_Context::emplace_back_Isolate_ptr_ref_T_1088(
+            map_i32_vector_Global_Context::__Cr_op_index_i32_ref_decc3(
+                &raw mut (*this).contexts_,
+                &raw const context_group_id,
+            ),
             &mut (*this).isolate_.get(),
             &raw mut context,
         );
@@ -331,13 +344,13 @@ impl InspectorIsolateData {
         true
     }
 
-    pub unsafe fn GetDefaultContext(this: *mut Self, context_group_id: i32) -> Local_Context {
-        PersistentBase_Context::Get(
-            vector_Global_Context::begin(map_i32_vector_Global_Context::op_index(
+    pub unsafe fn GetDefaultContext(this: *mut Self, context_group_id: i32) -> Local<Context> {
+        PersistentBase::<Context>::Get(
+            vector_Global_Context::begin(map_i32_vector_Global_Context::__Cr_op_index_i32_ref_decc3(
                 &raw mut (*this).contexts_,
                 &raw const context_group_id,
             ))
-            .op_arrow() as *const PersistentBase_Context,
+            .op_arrow() as *const PersistentBase<Context>,
             (*this).isolate_.get(),
         )
     }
@@ -350,9 +363,9 @@ impl InspectorIsolateData {
         V8InspectorImpl::resetContextGroup(this_1 as *mut V8InspectorImpl, context_group_id);
     }
 
-    pub unsafe fn GetContextGroupId(this: *mut Self, context: Local_Context) -> i32 {
+    pub unsafe fn GetContextGroupId(this: *mut Self, context: Local<Context>) -> i32 {
         (Context::GetAlignedPointerFromEmbedderData(
-            Local_Context::op_arrow(&raw const context),
+            Local::<Context>::op_arrow(&raw const context),
             kContextGroupIdIndex,
             kContextGroupIdTag,
         ) as usize as isize
@@ -361,13 +374,13 @@ impl InspectorIsolateData {
 
     pub unsafe fn RegisterModule(
         this: *mut Self,
-        context: Local_Context,
-        name: *mut __Cr_vector_u16_afb8d,
+        context: Local<Context>,
+        name: *mut vector_u16,
         source: *mut ScriptCompiler_Source,
         evaluate: bool,
     ) {
-        let mut module = Local_Module::new();
-        if !MaybeLocal_Module::ToLocal_Module(
+        let mut module = Local::<Module>::new();
+        if !MaybeLocal::<Module>::v8_ToLocal_T_const_756_2b9e9(
             &ScriptCompiler::CompileModule(
                 Self::isolate(this),
                 source,
@@ -379,29 +392,29 @@ impl InspectorIsolateData {
             return;
         }
         {
-            rt::temp!(t_2, Global_Module);
-            *t_2.p() = Global_Module::new_Module((*this).isolate_.get(), module);
+            rt::temp!(t_2, Global<Module>);
+            *t_2.p() = Global::<Module>::new_Isolate_ptr_T_367((*this).isolate_.get(), module);
             let a_1 = t_2.live();
-            Global_Module::op_assign_Module(
+            Global::<Module>::op_assign(
                 map_vector_u16_Global_Module::__Cr_op_index_vector_u16_ref_7e0b7(&raw mut (*this).modules_, name),
                 a_1,
             );
         }
         if !Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
-            Local_Module::op_arrow(&raw const module),
+            Local::<Module>::op_arrow(&raw const module),
             context,
             Some(Self::ModuleResolveCallback_plain),
             None,
         )
         .FromMaybe(&false)
         {
-            map_vector_u16_Global_Module::erase(&raw mut (*this).modules_, name);
+            map_vector_u16_Global_Module::erase_vector_u16_ref(&raw mut (*this).modules_, name);
             return;
         }
         if evaluate {
-            let mut result = Local_Value::new();
-            if !MaybeLocal_Promise::ToLocal_Value(
-                &Module::Evaluate(Local_Module::op_arrow(&raw const module), context),
+            let mut result = Local::<Value>::new();
+            if !MaybeLocal::<Promise>::v8_ToLocal_T_const_756_be117::<Value>(
+                &Module::Evaluate(Local::<Module>::op_arrow(&raw const module), context),
                 &raw mut result,
             ) {}
         }
@@ -409,26 +422,26 @@ impl InspectorIsolateData {
 
     // static
     pub unsafe fn ModuleResolveCallback(
-        context: Local_Context,
-        specifier: Local_String_,
-        import_attributes: Local_FixedArray,
-        referrer: Local_Module,
-    ) -> MaybeLocal_Module {
+        context: Local<Context>,
+        specifier: Local<String_>,
+        import_attributes: Local<FixedArray>,
+        referrer: Local<Module>,
+    ) -> MaybeLocal<Module> {
         // TODO(v8:11189) Consider JSON modules support in the InspectorClient
         let data = Self::FromContext(context);
         rt::local!(str_, string);
         {
             rt::temp!(t_1, String__Utf8Value);
-            String__Utf8Value::ctor(t_1.p(), Self::isolate(data), Local_Value::new_String_(specifier));
-            string::ctor_0(str_, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator_i8));
+            String__Utf8Value::ctor(t_1.p(), Self::isolate(data), Local::<Value>::new_T_373::<String_>(specifier));
+            string::ctor_0(str_, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator<i8>));
         }
         let _str = rt::guard(str_);
-        let maybe_module: MaybeLocal_Module = {
-            rt::temp!(t_2, __Cr_vector_u16_afb8d);
+        let maybe_module: MaybeLocal<Module> = {
+            rt::temp!(t_2, vector_u16);
             ToVector(t_2.p(), Self::isolate(data), specifier);
-            MaybeLocal_Module::new_Module(PersistentBase_Module::Get(
+            MaybeLocal::<Module>::v8_new_T_741_65e77(PersistentBase::<Module>::Get(
                 map_vector_u16_Global_Module::__Cr_op_index_vector_u16_ref_88555(&raw mut (*data).modules_, t_2.live())
-                    as *const PersistentBase_Module,
+                    as *const PersistentBase<Module>,
                 Self::isolate(data),
             ))
         };
@@ -449,16 +462,19 @@ impl InspectorIsolateData {
         this: *mut Self,
         context_group_id: i32,
         state: *const StringView,
-        mut channel: shared_ptr_Channel,
+        mut channel: shared_ptr<V8Inspector_Channel, *mut V8Inspector_Channel>,
         is_fully_trusted: bool,
         embedder_state: *mut V8EmbedderState,
-    ) -> optional_i32 {
+    ) -> __Cr_optional_15d95<i32> {
         let _channel = rt::guard(&raw mut channel);
-        if op_eq(
-            map_i32_vector_Global_Context::find(&raw mut (*this).contexts_, &raw const context_group_id),
-            map_i32_vector_Global_Context::end(&raw mut (*this).contexts_),
+        if __Cr_op_eq_T_T_414b9::<i32, vector_Global_Context, __tree_node_505a>(
+            map_i32_vector_Global_Context::__Cr_find_i32_ref_11059(
+                &raw mut (*this).contexts_,
+                &raw const context_group_id,
+            ),
+            map_i32_vector_Global_Context::end::<__tree_node_505a>(&raw mut (*this).contexts_),
         ) {
-            return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
+            return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
         }
         let session = DevToolsSession::Connect(
             (*this).isolate_.get(),
@@ -471,27 +487,30 @@ impl InspectorIsolateData {
             } else {
                 V8Inspector::kNotWaitingForDebugger
             },
-            shared_ptr_Channel::new(&raw mut channel),
+            shared_ptr::<V8Inspector_Channel, *mut V8Inspector_Channel>::__Cr_new_T_8c1f9(&raw mut channel),
             &mut rt::scoped(V8EmbedderState::new_V8EmbedderState_ref(embedder_state)).0,
         );
         {
-            rt::temp!(t_1, BasicPersistent_DevToolsSession_1dd3);
-            BasicPersistent_DevToolsSession_1dd3::ctor(
+            rt::temp!(t_1, BasicPersistent<DevToolsSession, StrongPersistentPolicy>);
+            BasicPersistent::<DevToolsSession, StrongPersistentPolicy>::ctor_DevToolsSession_ptr(
                 t_1.p(),
                 session,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e367a.p() }),
             );
             let a_2 = t_1.live();
-            BasicPersistent_DevToolsSession_1dd3::op_assign(
-                map_i32_51f1::op_index(&raw mut (*this).sessions_, &mut DevToolsSession::session_id(session)),
+            BasicPersistent::<DevToolsSession, StrongPersistentPolicy>::internal_op_assign_T_f4f09(
+                map_i32_51f1::__Cr_op_index_i32_ref_016b8(
+                    &raw mut (*this).sessions_,
+                    &mut DevToolsSession::session_id(session),
+                ),
                 a_2,
             );
         }
-        optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(DevToolsSession::session_id(session))
+        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(DevToolsSession::session_id(session))
     }
 
     pub unsafe fn DisconnectSession(
-        ret: *mut vector_u8,
+        ret: *mut vector_JsType,
         this: *mut Self,
         session_id: i32,
         context_task_runner: *mut TaskRunner,
@@ -499,33 +518,53 @@ impl InspectorIsolateData {
         rt::local!(seal_handle_scope, SealHandleScope);
         SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
         let _seal_handle_scope = rt::guard(seal_handle_scope);
-        let it = map_i32_51f1::find(&raw mut (*this).sessions_, &raw const session_id);
-        if op_eq___map_iterator_b925_ref(it, map_i32_51f1::end(&raw mut (*this).sessions_)) {
+        let it = map_i32_51f1::__Cr_find_i32_ref_11059(&raw mut (*this).sessions_, &raw const session_id);
+        if __Cr_op_eq_T_T_414b9::<
+            i32,
+            BasicPersistent<DevToolsSession, StrongPersistentPolicy>,
+            __Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>,
+        >(
+            it,
+            map_i32_51f1::end::<__Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>>(
+                &raw mut (*this).sessions_,
+            ),
+        ) {
             rt::check!((*v8_flags.p()).fuzzing.to_bool(), V8_Fatal, c"v8_flags.fuzzing");
-            *ret = vector_u8::new();
+            *ret = vector_JsType::new();
             return;
         }
-        let this_1 = DevToolsSession::v8_session(BasicPersistent_DevToolsSession_1dd3::op_arrow(
-            &raw const (*__map_iterator_b925::op_arrow(&raw const it)).second,
+        let this_1 = DevToolsSession::v8_session(BasicPersistent::<DevToolsSession, StrongPersistentPolicy>::op_arrow(
+            &raw const (*__map_iterator::<__tree_iterator_70c9>::__Cr_op_arrow_const_f7497(&raw const it)).second,
         ));
         V8InspectorSessionImpl::state(ret, this_1 as *mut V8InspectorSessionImpl);
         let _result = rt::guard(ret);
-        DevToolsSession::Disconnect(BasicPersistent_DevToolsSession_1dd3::op_arrow(
-            &raw const (*__map_iterator_b925::op_arrow(&raw const it)).second,
+        DevToolsSession::Disconnect(BasicPersistent::<DevToolsSession, StrongPersistentPolicy>::op_arrow(
+            &raw const (*__map_iterator::<__tree_iterator_70c9>::__Cr_op_arrow_const_f7497(&raw const it)).second,
         ));
-        map_i32_51f1::erase(&raw mut (*this).sessions_, it);
-        _result.forget();
+        map_i32_51f1::erase___map_iterator_b925(&raw mut (*this).sessions_, it);
+        core::mem::forget(_result);
     }
 
     pub unsafe fn SendMessage(this: *mut Self, session_id: i32, message: *const StringView) {
         rt::local!(seal_handle_scope, SealHandleScope);
         SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
         let _seal_handle_scope = rt::guard(seal_handle_scope);
-        let it = map_i32_51f1::find(&raw mut (*this).sessions_, &raw const session_id);
-        if op_ne___map_iterator_b925_ref(it, map_i32_51f1::end(&raw mut (*this).sessions_)) {
-            let this_1 = DevToolsSession::v8_session(BasicPersistent_DevToolsSession_1dd3::op_arrow(
-                &raw const (*__map_iterator_b925::op_arrow(&raw const it)).second,
-            ));
+        let it = map_i32_51f1::__Cr_find_i32_ref_11059(&raw mut (*this).sessions_, &raw const session_id);
+        if __Cr_op_ne_T_T_c0603::<
+            i32,
+            BasicPersistent<DevToolsSession, StrongPersistentPolicy>,
+            __Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>,
+        >(
+            it,
+            map_i32_51f1::end::<__Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>>(
+                &raw mut (*this).sessions_,
+            ),
+        ) {
+            let this_1 =
+                DevToolsSession::v8_session(BasicPersistent::<DevToolsSession, StrongPersistentPolicy>::op_arrow(
+                    &raw const (*__map_iterator::<__tree_iterator_70c9>::__Cr_op_arrow_const_f7497(&raw const it))
+                        .second,
+                ));
             V8InspectorSessionImpl::dispatchProtocolMessage(
                 this_1 as *mut V8InspectorSessionImpl,
                 *message,
@@ -548,11 +587,25 @@ impl InspectorIsolateData {
             Self::GetSessionIds(range_1, this, context_group_id);
             let ___range2 = rt::guard(range_1);
             for session_id in rt::values(vector_i32::begin(range_1).__i_, vector_i32::end(range_1).__i_) {
-                let it = map_i32_51f1::find(&raw mut (*this).sessions_, &raw const session_id);
-                if op_ne___map_iterator_b925_ref(it, map_i32_51f1::end(&raw mut (*this).sessions_)) {
-                    let this_1 = DevToolsSession::v8_session(BasicPersistent_DevToolsSession_1dd3::op_arrow(
-                        &raw const (*__map_iterator_b925::op_arrow(&raw const it)).second,
-                    ));
+                let it = map_i32_51f1::__Cr_find_i32_ref_11059(&raw mut (*this).sessions_, &raw const session_id);
+                if __Cr_op_ne_T_T_c0603::<
+                    i32,
+                    BasicPersistent<DevToolsSession, StrongPersistentPolicy>,
+                    __Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>,
+                >(
+                    it,
+                    map_i32_51f1::end::<__Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>>(
+                        &raw mut (*this).sessions_,
+                    ),
+                ) {
+                    let this_1 = DevToolsSession::v8_session(
+                        BasicPersistent::<DevToolsSession, StrongPersistentPolicy>::op_arrow(
+                            &raw const (*__map_iterator::<__tree_iterator_70c9>::__Cr_op_arrow_const_f7497(
+                                &raw const it,
+                            ))
+                            .second,
+                        ),
+                    );
                     V8InspectorSessionImpl::breakProgram(this_1 as *mut V8InspectorSessionImpl, *reason, *details);
                 }
             }
@@ -563,11 +616,22 @@ impl InspectorIsolateData {
         rt::local!(seal_handle_scope, SealHandleScope);
         SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
         let _seal_handle_scope = rt::guard(seal_handle_scope);
-        let it = map_i32_51f1::find(&raw mut (*this).sessions_, &raw const session_id);
-        if op_ne___map_iterator_b925_ref(it, map_i32_51f1::end(&raw mut (*this).sessions_)) {
-            let this_1 = DevToolsSession::v8_session(BasicPersistent_DevToolsSession_1dd3::op_arrow(
-                &raw const (*__map_iterator_b925::op_arrow(&raw const it)).second,
-            ));
+        let it = map_i32_51f1::__Cr_find_i32_ref_11059(&raw mut (*this).sessions_, &raw const session_id);
+        if __Cr_op_ne_T_T_c0603::<
+            i32,
+            BasicPersistent<DevToolsSession, StrongPersistentPolicy>,
+            __Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>,
+        >(
+            it,
+            map_i32_51f1::end::<__Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>>(
+                &raw mut (*this).sessions_,
+            ),
+        ) {
+            let this_1 =
+                DevToolsSession::v8_session(BasicPersistent::<DevToolsSession, StrongPersistentPolicy>::op_arrow(
+                    &raw const (*__map_iterator::<__tree_iterator_70c9>::__Cr_op_arrow_const_f7497(&raw const it))
+                        .second,
+                ));
             V8InspectorSessionImpl::stop(this_1 as *mut V8InspectorSessionImpl);
         }
     }
@@ -586,11 +650,25 @@ impl InspectorIsolateData {
             Self::GetSessionIds(range_1, this, context_group_id);
             let ___range2 = rt::guard(range_1);
             for session_id in rt::values(vector_i32::begin(range_1).__i_, vector_i32::end(range_1).__i_) {
-                let it = map_i32_51f1::find(&raw mut (*this).sessions_, &raw const session_id);
-                if op_ne___map_iterator_b925_ref(it, map_i32_51f1::end(&raw mut (*this).sessions_)) {
-                    let this_1 = DevToolsSession::v8_session(BasicPersistent_DevToolsSession_1dd3::op_arrow(
-                        &raw const (*__map_iterator_b925::op_arrow(&raw const it)).second,
-                    ));
+                let it = map_i32_51f1::__Cr_find_i32_ref_11059(&raw mut (*this).sessions_, &raw const session_id);
+                if __Cr_op_ne_T_T_c0603::<
+                    i32,
+                    BasicPersistent<DevToolsSession, StrongPersistentPolicy>,
+                    __Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>,
+                >(
+                    it,
+                    map_i32_51f1::end::<__Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>>(
+                        &raw mut (*this).sessions_,
+                    ),
+                ) {
+                    let this_1 = DevToolsSession::v8_session(
+                        BasicPersistent::<DevToolsSession, StrongPersistentPolicy>::op_arrow(
+                            &raw const (*__map_iterator::<__tree_iterator_70c9>::__Cr_op_arrow_const_f7497(
+                                &raw const it,
+                            ))
+                            .second,
+                        ),
+                    );
                     V8InspectorSessionImpl::schedulePauseOnNextStatement(
                         this_1 as *mut V8InspectorSessionImpl,
                         *reason,
@@ -610,11 +688,25 @@ impl InspectorIsolateData {
             Self::GetSessionIds(range_1, this, context_group_id);
             let ___range2 = rt::guard(range_1);
             for session_id in rt::values(vector_i32::begin(range_1).__i_, vector_i32::end(range_1).__i_) {
-                let it = map_i32_51f1::find(&raw mut (*this).sessions_, &raw const session_id);
-                if op_ne___map_iterator_b925_ref(it, map_i32_51f1::end(&raw mut (*this).sessions_)) {
-                    let this_1 = DevToolsSession::v8_session(BasicPersistent_DevToolsSession_1dd3::op_arrow(
-                        &raw const (*__map_iterator_b925::op_arrow(&raw const it)).second,
-                    ));
+                let it = map_i32_51f1::__Cr_find_i32_ref_11059(&raw mut (*this).sessions_, &raw const session_id);
+                if __Cr_op_ne_T_T_c0603::<
+                    i32,
+                    BasicPersistent<DevToolsSession, StrongPersistentPolicy>,
+                    __Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>,
+                >(
+                    it,
+                    map_i32_51f1::end::<__Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>>(
+                        &raw mut (*this).sessions_,
+                    ),
+                ) {
+                    let this_1 = DevToolsSession::v8_session(
+                        BasicPersistent::<DevToolsSession, StrongPersistentPolicy>::op_arrow(
+                            &raw const (*__map_iterator::<__tree_iterator_70c9>::__Cr_op_arrow_const_f7497(
+                                &raw const it,
+                            ))
+                            .second,
+                        ),
+                    );
                     V8InspectorSessionImpl::cancelPauseOnNextStatement(this_1 as *mut V8InspectorSessionImpl);
                 }
             }
@@ -669,27 +761,34 @@ impl InspectorIsolateData {
         V8InspectorImpl::externalAsyncTaskFinished(this_1 as *mut V8InspectorImpl, parent);
     }
 
-    pub unsafe fn AddInspectedObject(this: *mut Self, session_id: i32, object: Local_Value) {
+    pub unsafe fn AddInspectedObject(this: *mut Self, session_id: i32, object: Local<Value>) {
         rt::local!(seal_handle_scope, SealHandleScope);
         SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
         let _seal_handle_scope = rt::guard(seal_handle_scope);
-        let it = map_i32_51f1::find(&raw mut (*this).sessions_, &raw const session_id);
-        if op_eq___map_iterator_b925_ref(it, map_i32_51f1::end(&raw mut (*this).sessions_)) {
+        let it = map_i32_51f1::__Cr_find_i32_ref_11059(&raw mut (*this).sessions_, &raw const session_id);
+        if __Cr_op_eq_T_T_414b9::<
+            i32,
+            BasicPersistent<DevToolsSession, StrongPersistentPolicy>,
+            __Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>,
+        >(
+            it,
+            map_i32_51f1::end::<__Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>>(
+                &raw mut (*this).sessions_,
+            ),
+        ) {
             return;
         }
-        let mut inspectable = unique_ptr_Inspectable::new_default_delete_Inspectable_0(rt::new_at(
+        let mut inspectable = __Cr_unique_ptr_Inspectable_48599::new_165(rt::new_at(
             rt::operator_new(size_of::<Inspectable>()) as *mut Inspectable,
             Inspectable::new((*this).isolate_.get(), object),
         ));
         let _inspectable = rt::guard(&raw mut inspectable);
-        let this_2 = DevToolsSession::v8_session(BasicPersistent_DevToolsSession_1dd3::op_arrow(
-            &raw const (*__map_iterator_b925::op_arrow(&raw const it)).second,
+        let this_2 = DevToolsSession::v8_session(BasicPersistent::<DevToolsSession, StrongPersistentPolicy>::op_arrow(
+            &raw const (*__map_iterator::<__tree_iterator_70c9>::__Cr_op_arrow_const_f7497(&raw const it)).second,
         ));
         V8InspectorSessionImpl::addInspectedObject(
             this_2 as *mut V8InspectorSessionImpl,
-            crate::src::copies::lib::__memory::unique_ptr::unique_ptr_Inspectable::new_Inspectable_0a48(
-                &raw mut inspectable,
-            ),
+            __Cr_unique_ptr_Inspectable_231ba::__Cr_new_T_192_5224d::<Inspectable>(&raw mut inspectable),
         );
     }
 
@@ -708,19 +807,20 @@ impl InspectorIsolateData {
     }
 
     // static
-    pub unsafe fn HandleMessage(message: Local_Message, exception: Local_Value) -> i32 {
+    pub unsafe fn HandleMessage(message: Local<Message>, exception: Local<Value>) -> i32 {
         let isolate = Isolate::GetCurrent();
         let context = Isolate::GetEnteredOrMicrotaskContext(isolate);
         if context.base.base.IsEmpty() {
             return 0;
         }
-        let inspector: *mut V8Inspector = (*Self::FromContext(context)).inspector_.get();
-        let stack = Message::GetStackTrace(Local_Message::op_arrow(&raw const message));
+        let inspector = (*Self::FromContext(context)).inspector_.get();
+        let stack = Message::GetStackTrace(Local::<Message>::op_arrow(&raw const message));
         let mut script_id =
-            ScriptOrigin::ScriptId(&Message::GetScriptOrigin(Local_Message::op_arrow(&raw const message)));
-        if !stack.base.base.IsEmpty() && StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stack)) > 0 {
-            let top_script_id = StackFrame::GetScriptId(Local_StackFrame::op_arrow(&StackTrace::GetFrame(
-                Local_StackTrace::op_arrow(&raw const stack),
+            ScriptOrigin::ScriptId(&Message::GetScriptOrigin(Local::<Message>::op_arrow(&raw const message)));
+        if !stack.base.base.IsEmpty() && StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stack)) > 0
+        {
+            let top_script_id = StackFrame::GetScriptId(Local::<StackFrame>::op_arrow(&StackTrace::GetFrame(
+                Local::<StackTrace>::op_arrow(&raw const stack),
                 isolate,
                 0,
             )));
@@ -728,48 +828,47 @@ impl InspectorIsolateData {
                 script_id = 0;
             }
         }
-        let line_number: i32 =
-            Message::GetLineNumber(Local_Message::op_arrow(&raw const message), context).FromMaybe(&0);
+        let line_number = Message::GetLineNumber(Local::<Message>::op_arrow(&raw const message), context).FromMaybe(&0);
         let mut column_number: i32 = 0;
-        if Message::GetStartColumn_Local_Context(Local_Message::op_arrow(&raw const message), context).IsJust() {
-            column_number = Maybe_i32::FromJust(&mut Message::GetStartColumn_Local_Context(
-                Local_Message::op_arrow(&raw const message),
+        if Message::GetStartColumn_Local_Context(Local::<Message>::op_arrow(&raw const message), context)
+            .v8_IsJust_const_90e4f()
+        {
+            column_number = Maybe::<i32>::v8_FromJust_d919d(&mut Message::GetStartColumn_Local_Context(
+                Local::<Message>::op_arrow(&raw const message),
                 context,
             ))
             .wrapping_add(1);
         }
         let detailed_message = StringView::new();
-        rt::local!(message_text_string, __Cr_vector_u16_afb8d);
-        ToVector(message_text_string, isolate, Message::Get(Local_Message::op_arrow(&raw const message)));
+        rt::local!(message_text_string, vector_u16);
+        ToVector(message_text_string, isolate, Message::Get(Local::<Message>::op_arrow(&raw const message)));
         let _message_text_string = rt::guard(message_text_string);
-        let message_text = StringView::new_u16_ptr(
-            __Cr_vector_u16_afb8d::data(message_text_string),
-            __Cr_vector_u16_afb8d::size(message_text_string),
-        );
-        let mut url_string = __Cr_vector_u16_afb8d::new();
+        let message_text =
+            StringView::new_u16_ptr(vector_u16::data(message_text_string), vector_u16::size(message_text_string));
+        let mut url_string = vector_u16::new();
         let _url_string = rt::guard(&raw mut url_string);
-        if Value::IsString(Local_Value::op_arrow(&ScriptOrigin::ResourceName(&Message::GetScriptOrigin(
-            Local_Message::op_arrow(&raw const message),
-        )))) {
+        if Value::IsString(Local::<Value>::op_arrow(&ScriptOrigin::ResourceName(&Message::GetScriptOrigin(Local::<
+            Message,
+        >::op_arrow(
+            &raw const message,
+        ))))) {
             {
                 let mut t_2 = rt::room!(ScriptOrigin);
-                rt::temp!(t_1, __Cr_vector_u16_afb8d);
+                rt::temp!(t_1, vector_u16);
                 ToVector(
                     t_1.p(),
                     isolate,
                     ScriptOrigin::ResourceName({
-                        t_2 = Message::GetScriptOrigin(Local_Message::op_arrow(&raw const message));
+                        t_2 = Message::GetScriptOrigin(Local::<Message>::op_arrow(&raw const message));
                         &raw const t_2
                     })
-                    .As_String_(),
+                    .v8_As_const_432_fa655::<String_>(),
                 );
-                __Cr_vector_u16_afb8d::__Cr_op_assign_vector_u16_ref_f2823(&raw mut url_string, t_1.live());
+                vector_u16::__Cr_op_assign_T_3184f(&raw mut url_string, t_1.live());
             }
         }
-        let url = StringView::new_u16_ptr(
-            __Cr_vector_u16_afb8d::data(&raw mut url_string),
-            __Cr_vector_u16_afb8d::size(&raw const url_string),
-        );
+        let url =
+            StringView::new_u16_ptr(vector_u16::data(&raw mut url_string), vector_u16::size(&raw const url_string));
         rt::local!(seal_handle_scope, SealHandleScope);
         SealHandleScope::ctor(seal_handle_scope, isolate);
         let _seal_handle_scope = rt::guard(seal_handle_scope);
@@ -788,7 +887,7 @@ impl InspectorIsolateData {
     }
 
     // static
-    pub unsafe fn MessageHandler(message: Local_Message, exception: Local_Value) {
+    pub unsafe fn MessageHandler(message: Local<Message>, exception: Local<Value>) {
         Self::HandleMessage(message, exception);
     }
 
@@ -802,20 +901,24 @@ impl InspectorIsolateData {
         let promise = PromiseRejectMessage::GetPromise(&raw const data);
         let id_private = Private::ForApi(
             isolate,
-            String_::NewFromUtf8Literal_3(isolate, c"id".as_ptr() as *const [i8; 3], new_string_type::kNormal),
+            String_::NewFromUtf8Literal_i8_array_ref::<3, 3>(
+                isolate,
+                c"id".as_ptr() as *const [i8; 3],
+                new_string_type::kNormal,
+            ),
         );
         if PromiseRejectMessage::GetEvent(&raw const data) == kPromiseHandlerAddedAfterReject {
-            let mut id = Local_Value::new();
-            if !MaybeLocal_Value::ToLocal_Value(
-                &Object::GetPrivate(Local_Promise::op_arrow(&raw const promise) as *mut Object, context, id_private),
+            let mut id = Local::<Value>::new();
+            if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
+                &Object::GetPrivate(Local::<Promise>::op_arrow(&raw const promise) as *mut Object, context, id_private),
                 &raw mut id,
             ) {
                 return;
             }
-            if !Value::IsInt32(Local_Value::op_arrow(&raw const id)) {
+            if !Value::IsInt32(Local::<Value>::op_arrow(&raw const id)) {
                 return;
             }
-            let inspector: *mut V8Inspector = (*Self::FromContext(context)).inspector_.get();
+            let inspector = (*Self::FromContext(context)).inspector_.get();
             rt::local!(seal_handle_scope, SealHandleScope);
             SealHandleScope::ctor(seal_handle_scope, isolate);
             let _seal_handle_scope = rt::guard(seal_handle_scope);
@@ -823,7 +926,7 @@ impl InspectorIsolateData {
             V8InspectorImpl::exceptionRevoked(
                 inspector as *mut V8InspectorImpl,
                 context,
-                Int32::Value(Local_Int32::op_arrow(&id.As_Int32())) as u32,
+                Int32::Value(Local::<Int32>::op_arrow(&id.v8_As_const_432_fa655::<Int32>())) as u32,
                 StringView::new_u8_ptr(reason_str as *const u8, rt::strlen(reason_str)),
             );
             return;
@@ -832,16 +935,21 @@ impl InspectorIsolateData {
         let exception_id = Self::HandleMessage(Exception::CreateMessage(isolate, exception), exception);
         if exception_id != 0 && !Isolate::IsExecutionTerminating(isolate) {
             Object::SetPrivate(
-                Local_Promise::op_arrow(&raw const promise) as *mut Object,
+                Local::<Promise>::op_arrow(&raw const promise) as *mut Object,
                 Isolate::GetCurrentContext(isolate),
                 id_private,
-                Local_Value::new_Integer(Integer::New(isolate, exception_id)),
+                Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, exception_id)),
             )
-            .IsNothing();
+            .v8_IsNothing_const_179c1();
         }
     }
 
-    pub unsafe fn FireContextCreated(this: *mut Self, context: Local_Context, context_group_id: i32, name: StringView) {
+    pub unsafe fn FireContextCreated(
+        this: *mut Self,
+        context: Local<Context>,
+        context_group_id: i32,
+        name: StringView,
+    ) {
         let mut info = V8ContextInfo::new(context, context_group_id, name);
         info.hasMemoryOnConsole = true;
         rt::local!(seal_handle_scope, SealHandleScope);
@@ -851,7 +959,7 @@ impl InspectorIsolateData {
         V8InspectorImpl::contextCreated(this_1 as *mut V8InspectorImpl, &raw const info);
     }
 
-    pub unsafe fn FireContextDestroyed(this: *mut Self, context: Local_Context) {
+    pub unsafe fn FireContextDestroyed(this: *mut Self, context: Local<Context>) {
         rt::local!(seal_handle_scope, SealHandleScope);
         SealHandleScope::ctor(seal_handle_scope, Self::isolate(this));
         let _seal_handle_scope = rt::guard(seal_handle_scope);
@@ -859,50 +967,70 @@ impl InspectorIsolateData {
         V8InspectorImpl::contextDestroyed(this_1 as *mut V8InspectorImpl, context);
     }
 
-    pub unsafe fn FreeContext(this: *mut Self, context: Local_Context) {
+    pub unsafe fn FreeContext(this: *mut Self, context: Local<Context>) {
         let context_group_id = Self::GetContextGroupId(this, context);
-        let it = map_i32_vector_Global_Context::find(&raw mut (*this).contexts_, &raw const context_group_id);
-        if op_eq(it, map_i32_vector_Global_Context::end(&raw mut (*this).contexts_)) {
+        let it = map_i32_vector_Global_Context::__Cr_find_i32_ref_11059(
+            &raw mut (*this).contexts_,
+            &raw const context_group_id,
+        );
+        if __Cr_op_eq_T_T_414b9::<i32, vector_Global_Context, __tree_node_505a>(
+            it,
+            map_i32_vector_Global_Context::end::<__tree_node_505a>(&raw mut (*this).contexts_),
+        ) {
             return;
         }
-        erase_Global_Context_3ca8(&raw mut (*__map_iterator_b4e1::op_arrow(&raw const it)).second, &raw const context);
-        if vector_Global_Context::empty(&raw const (*__map_iterator_b4e1::op_arrow(&raw const it)).second) {
-            map_i32_vector_Global_Context::erase(&raw mut (*this).contexts_, it);
+        erase_Global_Context_3ca8(
+            &raw mut (*__map_iterator::<__tree_iterator_b0dc>::__Cr_op_arrow_const_f7497(&raw const it)).second,
+            &raw const context,
+        );
+        if vector_Global_Context::empty(
+            &raw const (*__map_iterator::<__tree_iterator_b0dc>::__Cr_op_arrow_const_f7497(&raw const it)).second,
+        ) {
+            map_i32_vector_Global_Context::erase___map_iterator_b4e1(&raw mut (*this).contexts_, it);
         }
     }
 
     pub unsafe fn GetSessionIds(ret: *mut vector_i32, this: *mut Self, context_group_id: i32) {
         *ret = vector_i32::new();
         let _result = rt::guard(ret);
-        let mut begin_1 = map_i32_51f1::begin(&raw mut (*this).sessions_);
-        let end_1 = map_i32_51f1::end(&raw mut (*this).sessions_);
-        while op_ne___map_iterator_b925_ref(begin_1, end_1) {
-            let it: *mut pair_const_i32_deb7 = __map_iterator_b925::op_deref(&raw const begin_1);
-            if DevToolsSession::context_group_id(BasicPersistent_DevToolsSession_1dd3::op_arrow(
+        let mut begin_1 = map_i32_51f1::begin::<__Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>>(
+            &raw mut (*this).sessions_,
+        );
+        let end_1 = map_i32_51f1::end::<__Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>>(
+            &raw mut (*this).sessions_,
+        );
+        while __Cr_op_ne_T_T_c0603::<
+            i32,
+            BasicPersistent<DevToolsSession, StrongPersistentPolicy>,
+            __Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>,
+        >(begin_1, end_1)
+        {
+            let it = __map_iterator::<__tree_iterator_70c9>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
+            if DevToolsSession::context_group_id(BasicPersistent::<DevToolsSession, StrongPersistentPolicy>::op_arrow(
                 &raw const (*it).second,
             )) == context_group_id
             {
-                vector_i32::__Cr_push_back_i32_ref_d2721(ret, &raw const (*it).first);
+                vector_i32::__Cr_push_back_T_7444b(ret, (*it).first);
             }
-            __map_iterator_b925::op_inc(&raw mut begin_1);
+            __map_iterator::<__tree_iterator_70c9>::op_inc(&raw mut begin_1);
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 
-    pub unsafe fn isInspectableHeapObject(this: *mut Self, object: Local_Object) -> bool {
+    pub unsafe fn isInspectableHeapObject(this: *mut Self, object: Local<Object>) -> bool {
         let context = Isolate::GetCurrentContext(Self::isolate(this));
         rt::local!(microtasks_scope, MicrotasksScope);
         MicrotasksScope::ctor(microtasks_scope, context, MicrotasksScope::kDoNotRunMicrotasks);
         let _microtasks_scope = rt::guard(microtasks_scope);
         !Object::HasPrivate(
-            Local_Object::op_arrow(&raw const object),
+            Local::<Object>::op_arrow(&raw const object),
             context,
-            PersistentBase_Private::Get(&raw const (*this).not_inspectable_private_.base, Self::isolate(this)),
+            PersistentBase::<Private>::Get(&raw const (*this).not_inspectable_private_.base, Self::isolate(this)),
         )
         .FromMaybe(&false)
     }
 
-    pub unsafe fn ensureDefaultContextInGroup(this: *mut Self, context_group_id: i32) -> Local_Context {
+    pub unsafe fn ensureDefaultContextInGroup(this: *mut Self, context_group_id: i32) -> Local<Context> {
         Self::GetDefaultContext(this, context_group_id)
     }
 
@@ -919,8 +1047,8 @@ impl InspectorIsolateData {
         Platform::CurrentClockTimeMillisecondsHighResolution(this_1)
     }
 
-    pub unsafe fn SetMemoryInfo(this: *mut Self, memory_info: Local_Value) {
-        PersistentBase_Value::Reset_Value(
+    pub unsafe fn SetMemoryInfo(this: *mut Self, memory_info: Local<Value>) {
+        PersistentBase::<Value>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).memory_info_.base,
             (*this).isolate_.get(),
             &raw const memory_info,
@@ -937,18 +1065,21 @@ impl InspectorIsolateData {
 
     pub unsafe fn SetAdditionalConsoleApi(this: *mut Self, api_script: StringView) {
         let _handle_scope = rt::scoped(HandleScope::new(Self::isolate(this)));
-        PersistentBase_String_::Reset_String_(
+        PersistentBase::<String_>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).additional_console_api_.base,
             Self::isolate(this),
             &ToV8String_StringView_ref(Self::isolate(this), &raw const api_script),
         );
     }
 
-    pub unsafe fn memoryInfo(this: *mut Self, isolate: *mut Isolate, p2: Local_Context) -> MaybeLocal_Value {
+    pub unsafe fn memoryInfo(this: *mut Self, isolate: *mut Isolate, p2: Local<Context>) -> MaybeLocal<Value> {
         if (*this).memory_info_.base.base.IsEmpty() {
-            return MaybeLocal_Value::new();
+            return MaybeLocal::<Value>::new();
         }
-        MaybeLocal_Value::new_Value(PersistentBase_Value::Get(&raw const (*this).memory_info_.base, isolate))
+        MaybeLocal::<Value>::v8_new_T_741_65e77(PersistentBase::<Value>::Get(
+            &raw const (*this).memory_info_.base,
+            isolate,
+        ))
     }
 
     pub unsafe fn runMessageLoopOnPause(this: *mut Self, p1: i32) {
@@ -981,7 +1112,7 @@ impl InspectorIsolateData {
         TaskRunner::QuitMessageLoop((*this).task_runner_);
     }
 
-    pub unsafe fn installAdditionalCommandLineAPI(this: *mut Self, context: Local_Context, object: Local_Object) {
+    pub unsafe fn installAdditionalCommandLineAPI(this: *mut Self, context: Local<Context>, object: Local<Object>) {
         // PoC: mirror Blink's
         // ThreadDebuggerCommonImpl::installAdditionalCommandLineAPI
         // (third_party/blink/renderer/core/inspector/thread_debugger_common_impl.cc),
@@ -994,44 +1125,41 @@ impl InspectorIsolateData {
             Context_Scope::ctor(context_scope, context);
             let _context_scope = rt::guard(context_scope);
             let noop = InspectorIsolateData_installAdditionalCommandLineAPI_Lambda { _empty: 0 };
-            let fn_ = MaybeLocal_Function::ToLocalChecked(&mut Function::New(
+            let fn_ = MaybeLocal::<Function>::ToLocalChecked(&mut Function::New(
                 context,
                 InspectorIsolateData_installAdditionalCommandLineAPI_Lambda::to_fn(&raw const noop),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 0,
                 constructor_behavior::kThrow,
                 side_effect_type::kHasSideEffect,
             ));
             Object::Set_Local_Context_Local_Value_Local_Value(
-                Local_Object::op_arrow(&raw const object),
+                Local::<Object>::op_arrow(&raw const object),
                 context,
-                Local_Value::new_String_(String_::NewFromUtf8Literal_14(
+                Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<14, 14>(
                     Self::isolate(this),
                     c"monitorEvents".as_ptr() as *const [i8; 14],
                     new_string_type::kNormal,
                 )),
-                Local_Value::new_Function(fn_),
+                Local::<Value>::new_T_373::<Function>(fn_),
             )
             .Check();
             Object::Set_Local_Context_Local_Value_Local_Value(
-                Local_Object::op_arrow(&raw const object),
+                Local::<Object>::op_arrow(&raw const object),
                 context,
-                Local_Value::new_String_(String_::NewFromUtf8Literal_16(
+                Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<16, 16>(
                     Self::isolate(this),
                     c"unmonitorEvents".as_ptr() as *const [i8; 16],
                     new_string_type::kNormal,
                 )),
-                Local_Value::new_Function(fn_),
+                Local::<Value>::new_T_373::<Function>(fn_),
             )
             .Check();
         }
         if (*this).additional_console_api_.base.base.IsEmpty() {
             return;
         }
-        let _cmp = base_CmpEQImpl_Isolate_ptr_Isolate_ptr_Isolate_ptr_Isolate_ptr_424_fae69(
-            Isolate::GetCurrent(),
-            Self::isolate(this),
-        );
+        let _cmp = base_CmpEQImpl_T_T_424_5d25d::<Isolate>(Isolate::GetCurrent(), Self::isolate(this));
         rt::check!(_cmp, V8_Fatal, c"v8::Isolate::GetCurrent() == isolate()");
         let _handle_scope = rt::scoped(HandleScope::new(Self::isolate(this)));
         rt::local!(context_scope, Context_Scope);
@@ -1040,7 +1168,7 @@ impl InspectorIsolateData {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local_Value::new_String_(String_::NewFromUtf8Literal_21(
+            Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<21, 21>(
                 Self::isolate(this),
                 c"internal-console-api".as_ptr() as *const [i8; 21],
                 new_string_type::kNormal,
@@ -1049,14 +1177,14 @@ impl InspectorIsolateData {
             0,
             false,
             -1,
-            Local_Value::new(),
+            Local::<Value>::new(),
             false,
             false,
             false,
-            Local_Data::new(),
+            Local::<Data>::new(),
         );
         let mut scriptSource = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            PersistentBase_String_::Get(&raw const (*this).additional_console_api_.base, Self::isolate(this)),
+            PersistentBase::<String_>::Get(&raw const (*this).additional_console_api_.base, Self::isolate(this)),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
@@ -1069,11 +1197,8 @@ impl InspectorIsolateData {
             ScriptCompiler::kNoCacheNoReason,
         );
         rt::check!(
-            !Script::Run(
-                v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&raw mut script)),
-                context
-            )
-            .IsEmpty(),
+            !Script::Run(Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&raw mut script)), context)
+                .IsEmpty(),
             V8_Fatal,
             c"!script.ToLocalChecked()->Run(context).IsEmpty()"
         );
@@ -1088,15 +1213,15 @@ pub struct InspectorIsolateData_installAdditionalCommandLineAPI_Lambda {
 
 impl InspectorIsolateData_installAdditionalCommandLineAPI_Lambda {
     #[inline]
-    pub unsafe fn __invoke(p1: *const FunctionCallbackInfo_Value) { Self::call(std::ptr::null::<Self>(), p1); }
+    pub unsafe fn __invoke(p1: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), p1); }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>)> {
         Some(Self::__invoke)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *const FunctionCallbackInfo_Value) {}
+    pub unsafe fn call(this: *const Self, p1: *const FunctionCallbackInfo<Value>) {}
 }
 
 impl InspectorIsolateData {
@@ -1155,8 +1280,8 @@ impl InspectorIsolateData {
         rt::fprintf(*stdout.p(), c"maxAsyncCallStackDepthChanged: %d\n".as_ptr(), rt::va!(depth));
     }
 
-    pub unsafe fn SetResourceNamePrefix(this: *mut Self, prefix: Local_String_) {
-        PersistentBase_String_::Reset_String_(
+    pub unsafe fn SetResourceNamePrefix(this: *mut Self, prefix: Local<String_>) {
+        PersistentBase::<String_>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).resource_name_prefix_.base,
             Self::isolate(this),
             &raw const prefix,
@@ -1165,9 +1290,9 @@ impl InspectorIsolateData {
 
     pub unsafe fn AssociateExceptionData(
         this: *mut Self,
-        exception: Local_Value,
-        key: Local_Name,
-        value: Local_Value,
+        exception: Local<Value>,
+        key: Local<Name>,
+        value: Local<Value>,
     ) -> bool {
         let this_1 = (*this).inspector_.op_arrow();
         V8InspectorImpl::associateExceptionData(
@@ -1190,7 +1315,7 @@ impl InspectorIsolateData {
 #[derive(Clone, Copy)]
 pub struct StringBufferImpl {
     pub base: StringBuffer,
-    pub data_: __Cr_vector_u16_afb8d,
+    pub data_: vector_u16,
 }
 
 #[repr(C)]
@@ -1218,12 +1343,12 @@ impl StringBufferImpl {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const StringBufferImpl_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_vector_u16_afb8d::dtor(&raw mut (*this).data_);
+        vector_u16::__Cr_dtor_6810b(&raw mut (*this).data_);
         StringBuffer::dtor(this as *mut StringBuffer);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, string: Local_String_) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, string: Local<String_>) {
         *(this as *mut StringBuffer) = StringBuffer::new();
         (*this).base.vptr = &raw const StringBufferImpl_VTABLE.0.0.slots as *const rt::Table;
         ToVector(&raw mut (*this).data_, isolate, string);
@@ -1232,8 +1357,8 @@ impl StringBufferImpl {
     #[inline]
     pub unsafe fn string(this: *const Self) -> StringView {
         StringView::new_u16_ptr(
-            __Cr_vector_u16_afb8d::data_const(&raw const (*this).data_),
-            __Cr_vector_u16_afb8d::size(&raw const (*this).data_),
+            vector_u16::data_const(&raw const (*this).data_),
+            vector_u16::size(&raw const (*this).data_),
         )
     }
 }
@@ -1241,16 +1366,14 @@ impl StringBufferImpl {
 impl InspectorIsolateData {
     pub unsafe fn resourceNameToUrl(this: *mut Self, resourceName: *const StringView) -> unique_ptr_StringBuffer {
         if (*this).resource_name_prefix_.base.base.IsEmpty() {
-            return unique_ptr_StringBuffer::new_default_delete_StringBuffer_0_mutrtcvoid(std::ptr::null_mut::<
-                rt::c_void,
-            >());
+            return unique_ptr_StringBuffer::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let _handle_scope = rt::scoped(HandleScope::new(Self::isolate(this)));
         let name = ToV8String_StringView_ref(Self::isolate(this), resourceName);
-        let prefix = PersistentBase_String_::Get(&raw const (*this).resource_name_prefix_.base, Self::isolate(this));
+        let prefix = PersistentBase::<String_>::Get(&raw const (*this).resource_name_prefix_.base, Self::isolate(this));
         let url = String_::Concat(Self::isolate(this), prefix, name);
-        unique_ptr_StringBuffer::new_StringBufferImpl_5d60(
-            &mut rt::scoped(make_unique_StringBufferImpl_2817(Self::isolate(this), url)).0,
+        unique_ptr_StringBuffer::__Cr_new_T_192_5224d::<StringBufferImpl>(
+            &mut rt::scoped(make_unique_StringBufferImpl_0(Self::isolate(this), url)).0,
         )
     }
 
@@ -1275,24 +1398,24 @@ pub struct InspectorIsolateData {
     pub task_runner_: *mut TaskRunner,
     pub setup_global_tasks_: vector_unique_ptr_SetupGlobalTask,
     pub array_buffer_allocator_: unique_ptr_Allocator,
-    pub isolate_: unique_ptr_Isolate_IsolateDeleter,
+    pub isolate_: __Cr_unique_ptr_3dab3<Isolate, InspectorIsolateData_IsolateDeleter>,
     // The locker_ field has to come after isolate_ because the locker has to
     // outlive the isolate.
-    pub locker_: optional_Locker,
+    pub locker_: __Cr_optional_695cf<Locker, __optional_move_base_Locker_0>,
     pub inspector_: unique_ptr_V8Inspector,
     pub last_context_group_id_: i32,
     pub contexts_: map_i32_vector_Global_Context,
     pub modules_: map_vector_u16_Global_Module,
     pub sessions_: map_i32_51f1,
-    pub memory_info_: Global_Value,
+    pub memory_info_: Global<Value>,
     pub current_time_set_: bool,
     pub current_time_: f64,
     pub log_console_api_message_calls_: bool,
     pub log_max_async_call_stack_depth_changed_: bool,
     pub waiting_for_debugger_: bool,
-    pub not_inspectable_private_: Global_Private,
-    pub resource_name_prefix_: Global_String_,
-    pub additional_console_api_: Global_String_,
+    pub not_inspectable_private_: Global<Private>,
+    pub resource_name_prefix_: Global<String_>,
+    pub additional_console_api_: Global<String_>,
 }
 
 #[repr(C)]
@@ -1312,7 +1435,7 @@ pub struct InspectorIsolateData_vtable {
     pub valueSubtype: unsafe fn(*mut InspectorIsolateData, usize) -> unique_ptr_StringBuffer,
     pub descriptionForValueSubtype: unsafe fn(*mut InspectorIsolateData, usize, usize) -> unique_ptr_StringBuffer,
     pub isInspectableHeapObject: unsafe fn(*mut InspectorIsolateData, usize) -> bool,
-    pub ensureDefaultContextInGroup: unsafe fn(*mut InspectorIsolateData, i32) -> Local_Context,
+    pub ensureDefaultContextInGroup: unsafe fn(*mut InspectorIsolateData, i32) -> Local<Context>,
     pub beginEnsureAllContextsInGroup: unsafe fn(*mut InspectorIsolateData, i32),
     pub endEnsureAllContextsInGroup: unsafe fn(*mut InspectorIsolateData, i32),
     pub installAdditionalCommandLineAPI: unsafe fn(*mut InspectorIsolateData, usize, usize),
@@ -1337,11 +1460,11 @@ pub struct InspectorIsolateData_vtable {
         u32,
         *mut V8StackTrace,
     ),
-    pub memoryInfo: unsafe fn(*mut InspectorIsolateData, *mut Isolate, usize) -> MaybeLocal_Value,
+    pub memoryInfo: unsafe fn(*mut InspectorIsolateData, *mut Isolate, usize) -> MaybeLocal<Value>,
     pub consoleTime: unsafe fn(*mut InspectorIsolateData, *mut Isolate, usize),
     pub consoleTimeEnd: unsafe fn(*mut InspectorIsolateData, *mut Isolate, usize),
     pub consoleTimeStamp: unsafe fn(*mut InspectorIsolateData, *mut Isolate, usize),
-    pub consoleTimeStampWithArgs: unsafe fn(*mut InspectorIsolateData, *mut Isolate, usize, *const LocalVector_Value),
+    pub consoleTimeStampWithArgs: unsafe fn(*mut InspectorIsolateData, *mut Isolate, usize, *const LocalVector<Value>),
     pub consoleClear: unsafe fn(*mut InspectorIsolateData, i32),
     pub currentTimeMS: unsafe fn(*mut InspectorIsolateData) -> f64,
     pub startRepeatingTimer:
@@ -1491,7 +1614,7 @@ impl InspectorIsolateData {
     #[inline]
     pub unsafe fn task_runner(this: *const Self) -> *mut TaskRunner { (*this).task_runner_ }
 
-    pub unsafe fn ModuleResolveCallback_plain(p0: usize, p1: usize, p2: usize, p3: usize) -> MaybeLocal_Module {
+    pub unsafe fn ModuleResolveCallback_plain(p0: usize, p1: usize, p2: usize, p3: usize) -> MaybeLocal<Module> {
         Self::ModuleResolveCallback(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
     }
 

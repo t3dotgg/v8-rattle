@@ -4,16 +4,30 @@
 //
 // From test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::array::array_i32_4;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_tuple_array_i32_4_1};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_FuzzBinopOp, vector_FuzzExtMulPairwiseTree, vector_i32};
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::vector::Vector_const_i32;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
+    FormatSpecTemplate_262148_524288_524288_524288, FormatSpecTemplate_524288_524288_524288_524288,
+    str_format_internal_FormatSpecTemplate_9b98b, str_format_internal_FormatSpecTemplate_fdbf1,
+};
+use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
+use crate::lib::tuple::{
+    __Cr___tuple_leaf_ee905, __tuple_leaf_1_array_Simd128_3_0, __tuple_leaf_4_array_Simd128_2_0, tuple_WasmOpcode_25df,
+    tuple_WasmOpcode_7741, tuple_array_i32_4,
+};
+use crate::src::base::small_vector::{
+    SmallVector_u8_220, SmallVector_u8_232, SmallVector_u8_255, SmallVector_u8_402, SmallVector_u8_652,
+};
+use crate::src::base::vector::{base_VectorOf_T_256_260ef, base_VectorOf_T_256_5c07f, base_Vector_d161b};
 use crate::src::codegen::cpu_features::{AVX, CpuFeatures, FMA3};
 use crate::src::common::simd128::Simd128;
-use crate::src::copies::lib::array::array_u8_16;
-use crate::src::copies::lib::initializer_list::{initializer_list_const_u8, initializer_list_i32};
-use crate::src::copies::lib::tuple::{__tuple_leaf_2_i32_0, __tuple_leaf_3_bool_0, __tuple_leaf_5_i32_0};
+use crate::src::utils::ostreams::{PrintIteratorRange, internal_PrintCollection_T_186_9badd};
 use crate::src::wasm::value_type::{ValueTypeBase, kWasmI32, kWasmS128, kWasmS128_};
 use crate::src::wasm::wasm_constants::kVoidCode;
 use crate::src::wasm::wasm_module::address_type;
@@ -59,89 +73,53 @@ use crate::src::wasm::wasm_opcodes::{
 use crate::test_::common::wasm::wasm_macro_gen::ExtractPrefixedOpcodeBytes;
 use crate::test_::common::wasm::wasm_run_utils::{
     ManuallyImportedJSFunction, TestExecutionTier, TestingModuleBuilder, WasmRunnerBase, test_execution_tier,
+    wasm_CommonWasmRunner_43501,
 };
 use crate::test_::unittests::copies::lib::__algorithm::all_of::{
     all_of_const_Simd128_ptr_Lambda, all_of_const_i32_ptr_Lambda,
 };
-use crate::test_::unittests::copies::lib::__optional::optional::optional_tuple_array_i32_4;
-use crate::test_::unittests::copies::lib::__vector::vector::vector_FuzzBinopOp;
-use crate::test_::unittests::copies::lib::array::{
-    array_Simd128_2, array_Simd128_3, array_Simd128_4, array_WasmOpcode_1, array_WasmOpcode_10, array_WasmOpcode_11,
-    array_WasmOpcode_117, array_WasmOpcode_12, array_WasmOpcode_2, array_WasmOpcode_3, array_WasmOpcode_4,
-    array_WasmOpcode_50, array_WasmOpcode_8, array_u8_19, array_u8_7, to_array_u8_19, to_array_u8_7,
-};
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
-    FormatSpecTemplate_262148_262148_1a65, FormatSpecTemplate_262148_262148_2858, FormatSpecTemplate_262148_524288,
-    FormatSpecTemplate_262148_524288_524288_524288, FormatSpecTemplate_524288_524288_524288_524288,
-};
+use crate::test_::unittests::copies::lib::array::{to_array_u8_19, to_array_u8_7};
+use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::FormatSpecTemplate_262148_262148_1a65;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::{
     StrFormat_Simd128_Simd128_Simd128_Simd128, StrFormat_const_i8_ptr_54f0, StrFormat_const_i8_ptr_96bf,
     StrFormat_const_i8_ptr_Simd128, StrFormat_const_i8_ptr_c4fc,
 };
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::types::span::{Span_29dd, Span_ece5};
-use crate::test_::unittests::copies::lib::tuple::{
-    __tuple_impl_3816, __tuple_impl_7488, __tuple_leaf_0_WasmOpcode_0, __tuple_leaf_1_WasmOpcode_0,
-    __tuple_leaf_1_array_Simd128_3_0, __tuple_leaf_2_WasmOpcode_0, __tuple_leaf_3_WasmOpcode_0,
-    __tuple_leaf_4_array_Simd128_2_0, __tuple_leaf_6_u8_0, __tuple_leaf_7_i32_0, __tuple_leaf_8_bool_0,
-    tuple_WasmOpcode_25df, tuple_WasmOpcode_7741, tuple_array_i32_4,
-};
-use crate::test_::unittests::copies::src::base::small_vector::{
-    SmallVector_u8_220, SmallVector_u8_232, SmallVector_u8_255, SmallVector_u8_402, SmallVector_u8_652,
-};
-use crate::test_::unittests::copies::src::base::vector::{
-    VectorOf_SmallVector_u8_220_ref, VectorOf_SmallVector_u8_232_ref, VectorOf_SmallVector_u8_255_ref,
-    VectorOf_SmallVector_u8_402_ref, VectorOf_SmallVector_u8_652_ref, VectorOf_i32_array_ref, Vector_const_Simd128,
-    base_VectorOf_Simd128_array_ref_Simd128_array_ref_256_30854,
-    base_VectorOf_Simd128_array_ref_Simd128_array_ref_256_d838a,
-    base_VectorOf_Simd128_array_ref_Simd128_array_ref_256_dce2a,
-};
-use crate::test_::unittests::copies::src::utils::ostreams::{
-    PrintCollection_Vector_Simd128, PrintCollection_Vector_i32, PrintIteratorRange_Simd128_ptr,
-    PrintIteratorRange_i32_ptr,
-};
-use crate::test_::unittests::copies::test_::common::wasm::wasm_run_utils::CommonWasmRunner_void;
-use crate::test_::unittests::test_utils::TestWithNativeContext;
+use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_3816, __tuple_impl_7488};
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl_WasmOpcode;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin};
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
     Arbitrary_bool, Arbitrary_i32, ArrayOf_16_InRangeImpl_u8, ArrayOf_2_Domain_Simd128, ArrayOf_3_Domain_Simd128,
-    ArrayOf_4_ArbitraryImpl_i32, ArrayOf_4_Domain_Simd128, ConstructorOf_FuzzBinopOp_6c6f, ElementOf_WasmOpcode_1,
-    ElementOf_WasmOpcode_10, ElementOf_WasmOpcode_11, ElementOf_WasmOpcode_117, ElementOf_WasmOpcode_12,
-    ElementOf_WasmOpcode_2, ElementOf_WasmOpcode_3, ElementOf_WasmOpcode_4, ElementOf_WasmOpcode_50,
-    ElementOf_WasmOpcode_8, ElementOf_i32, Filter_94d8, InRange_i32, InRange_u8, Just_FuzzExtMulPairwiseTree,
-    Map_Lambda_67b1, Map_Lambda_InRangeImpl_i32, OneOf_a98b, OneOf_c717, ReversibleMap_Lambda_Lambda_c53e,
-    VectorOf_Domain_FuzzBinopOp,
+    ArrayOf_4_ArbitraryImpl_i32, ArrayOf_4_Domain_Simd128, ConstructorOf_FuzzBinopOp_6c6f, ElementOf, ElementOf_i32,
+    Filter_94d8, InRange_i32, InRange_u8, Just_FuzzExtMulPairwiseTree, Map_Lambda_67b1, Map_Lambda_InRangeImpl_i32,
+    OneOf_a98b, OneOf_c717, ReversibleMap_Lambda_Lambda_c53e, VectorOf_Domain_FuzzBinopOp,
 };
 use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
-    GoogleTestFixtureAdapter_14c1, GoogleTestFixtureAdapter_14c1_vtable,
+    GoogleTestFixtureAdapter_14c1, GoogleTestFixtureAdapter_vtable,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImpl_array_Simd128_2_fa4c, AggregateOfImpl_array_Simd128_3_fe02, AggregateOfImpl_array_Simd128_4_f915,
     AggregateOfImpl_array_i32_4_0_8b08, AggregateOfImpl_array_u8_16_0_89f1,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
-    ArbitraryImpl_bool, ArbitraryImpl_i32,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{ArbitraryImpl, ArbitraryImpl_bool};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
     ContainerOfImplBase_d0f4, SequenceContainerOfImpl_a678,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{
-    Domain_FuzzBinopOp, Domain_FuzzExtMulPairwiseTree, Domain_Simd128,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
     DomainBase_37e8, DomainBase_4325, DomainBase_8d27,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
-    ElementOfImpl_FuzzExtMulPairwiseTree, ElementOfImpl_WasmOpcode, ElementOfImpl_i32,
-};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl_vector_FuzzBinopOp;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::{InRangeImpl_i32, InRangeImpl_u8};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
     MapImpl_Lambda_8872, MapImpl_Lambda_InRangeImpl_i32, MapImpl_Lambda_e246, ReversibleMapImpl_Lambda_Lambda_6b8c,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{OneOfImpl_2538, OneOfImpl_9f26};
 use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{PerFuzzTestFixture, PerFuzzTestFixture_vtable};
 use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
-    GetRegistrationWithFixture_41bd, GetRegistrationWithFixture_6cbb, GetRegistrationWithFixture_bd8c,
-    GetRegistrationWithFixture_d680, GetRegistrationWithFixture_eed8, Registration_14c9, Registration_230c,
+    DefaultRegistrationBase_WasmOpcode_065f, DefaultRegistrationBase_WasmOpcode_1186,
+    DefaultRegistrationBase_WasmOpcode_6947, DefaultRegistrationBase_WasmOpcode_abb0,
+    DefaultRegistrationBase_array_Simd128_4_85d3, GetRegistrationWithFixture, Registration_14c9, Registration_230c,
     Registration_2465, Registration_2ba0, Registration_3564, Registration_45ce, Registration_7916, Registration_8f4b,
     Registration_b262, Registration_c06f, Registration_c0f4, Registration_e44f,
 };
@@ -282,14 +260,14 @@ pub static SimdCrossCompilerDeterminismTest_VTABLE: rt::Const<(
 ));
 
 static SimdCrossCompilerDeterminismTest_VTT_TABLES: rt::Const<(
-    rt::VTableOf<GoogleTestFixtureAdapter_14c1_vtable, 1>,
+    rt::VTableOf<GoogleTestFixtureAdapter_vtable<TestWithNativeContext, GoogleTestFixtureAdapter_14c1>, 1>,
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
         offsets: [88],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: GoogleTestFixtureAdapter_14c1_vtable {
+        slots: GoogleTestFixtureAdapter_vtable::<TestWithNativeContext, GoogleTestFixtureAdapter_14c1> {
             destroy: GoogleTestFixtureAdapter_14c1::dtor,
             delete: |p0| unsafe {
                 GoogleTestFixtureAdapter_14c1::dtor(p0);
@@ -299,6 +277,7 @@ static SimdCrossCompilerDeterminismTest_VTT_TABLES: rt::Const<(
             TearDown: GoogleTestFixtureAdapter_14c1::TearDown,
             TestBody: GoogleTestFixtureAdapter_14c1::TestBody,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },
     rt::VTableOf {
@@ -359,147 +338,16 @@ impl SimdCrossCompilerDeterminismTest {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_1_0 {
+pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl<const N: usize> {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_1_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_0_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_0_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_1_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_1_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_0_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_1_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_1_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_1_1_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_1_1_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_0_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_1_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_1_1_0_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_1_1_1_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_InputLocationsImpl_5_1_1_1_1_1 {
-    pub _empty: u8,
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_1_0 {
+impl<const N: usize> SimdCrossCompilerDeterminismTest_InputLocationsImpl<N> {
     #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_1_1 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(0) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((0 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_0_0 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
+    pub unsafe fn wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
+        memory: *mut Simd128,
+        value: Simd128,
+    ) -> __Cr_array_b7f31<u8, 19> {
         to_array_u8_19(&mut [
             kSimdPrefix as u8,
             ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -524,833 +372,15 @@ impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_0_0 {
     }
 
     #[inline]
-    pub unsafe fn GetInput_1(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_0_1 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_1(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
+    pub unsafe fn wasm_GetInput_Simd128_ptr_Simd128_103_ff589<const M: usize>(
+        memory: *mut Simd128,
+        value: Simd128,
+    ) -> __Cr_array_b7f31<u8, 7> {
         // Write the value to memory and emit code to load it from there.
-        *memory.add(1) = value;
+        *memory.add(M) = value;
         to_array_u8_7(&mut [
             kExprI32Const as u8,
-            ((1 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_1_0 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(0) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((0 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_1(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_1_1 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(0) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((0 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_1(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(1) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((1 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_0_0 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_1(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_2(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_1_0 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_1(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(1) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((1 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_2(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_1_1 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_1(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(1) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((1 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_2(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(2) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((2 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_1_1_0 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(0) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((0 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_1(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(1) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((1 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_2(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_1_1_1 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(0) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((0 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_1(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(1) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((1 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_2(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(2) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((2 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_0_0 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_1(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_2(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_3(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_1_1 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_1(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_2(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(2) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((2 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_3(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(3) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((3 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_1_1_0_0 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(0) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((0 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_1(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(1) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((1 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_2(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_3(memory: *mut Simd128, value: Simd128) -> array_u8_19 {
-        to_array_u8_19(&mut [
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *Simd128::bytes(&raw const value).add(0),
-            *Simd128::bytes(&raw const value).add(1),
-            *Simd128::bytes(&raw const value).add(2),
-            *Simd128::bytes(&raw const value).add(3),
-            *Simd128::bytes(&raw const value).add(4),
-            *Simd128::bytes(&raw const value).add(5),
-            *Simd128::bytes(&raw const value).add(6),
-            *Simd128::bytes(&raw const value).add(7),
-            *Simd128::bytes(&raw const value).add(8),
-            *Simd128::bytes(&raw const value).add(9),
-            *Simd128::bytes(&raw const value).add(10),
-            *Simd128::bytes(&raw const value).add(11),
-            *Simd128::bytes(&raw const value).add(12),
-            *Simd128::bytes(&raw const value).add(13),
-            *Simd128::bytes(&raw const value).add(14),
-            *Simd128::bytes(&raw const value).add(15),
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_1_1_1_1 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(0) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((0 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_1(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(1) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((1 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_2(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(2) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((2 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_3(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(3) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((3 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_InputLocationsImpl_5_1_1_1_1_1 {
-    #[inline]
-    pub unsafe fn GetInput_0(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(0) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((0 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_1(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(1) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((1 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_2(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(2) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((2 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
-            kSimdPrefix as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-            ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-            0,
-        ])
-    }
-
-    #[inline]
-    pub unsafe fn GetInput_3(memory: *mut Simd128, value: Simd128) -> array_u8_7 {
-        // Write the value to memory and emit code to load it from there.
-        *memory.add(3) = value;
-        to_array_u8_7(&mut [
-            kExprI32Const as u8,
-            ((3 * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
+            ((M * size_of::<Simd128>()) as i32 & ((1 << 7) - 1)) as u8,
             kSimdPrefix as u8,
             ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
             ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
@@ -1369,21 +399,21 @@ impl SimdCrossCompilerDeterminismTest {
         mut shift_opcode: WasmOpcode,
         mut bitwise_opcode: WasmOpcode,
         mut shifted_bitwise_opcode: WasmOpcode,
-        mut inputs: array_Simd128_2,
+        mut inputs: __Cr_array_b7f31<Simd128, 2>,
         mut shift: i32,
         mut operand_choices: u8,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             2,
             address_type::kI32,
@@ -1391,13 +421,13 @@ impl SimdCrossCompilerDeterminismTest {
         let mut lhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let mut rhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         rt::local!(bytecode, SmallVector_u8_232);
-        SmallVector_u8_232::ctor(bytecode);
+        SmallVector_u8_232::ctor::<{ SmallVector_u8_232::base_kInlineSize_f1ca9 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_232::insert(
+            SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_232::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1423,42 +453,36 @@ impl SimdCrossCompilerDeterminismTest {
                 },
             );
         }
-        SmallVector_u8_232::insert_array_u8_19(
+        SmallVector_u8_232::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_0_0::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<2>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_2::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 2>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[kExprLocalSet as u8, lhs] as *const [u8; 2] as *const u8,
-                __size_: 2,
-            },
+            initializer_list::<u8> { __begin_: &[kExprLocalSet as u8, lhs] as *const [u8; 2] as *const u8, __size_: 2 },
         );
-        SmallVector_u8_232::insert_array_u8_19(
+        SmallVector_u8_232::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_0_0::GetInput_1(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<2>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_2::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 2>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[kExprLocalSet as u8, rhs] as *const [u8; 2] as *const u8,
-                __size_: 2,
-            },
+            initializer_list::<u8> { __begin_: &[kExprLocalSet as u8, rhs] as *const [u8; 2] as *const u8, __size_: 2 },
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
@@ -1467,14 +491,14 @@ impl SimdCrossCompilerDeterminismTest {
         // Bits 0-1 select lhs (0) or rhs (1) for the bitwise and's operands.
         // Bits 2-3 do the same for the shifted bitwise xor's operands.
         // Bit 4 swaps the operands of the add/sub operation.
-        let emit_bitwise = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_0_Lambda_156 {
+        let emit_bitwise = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_156 {
             bytecode,
             operand_choices: &raw mut operand_choices,
             rhs: &raw mut rhs,
             lhs: &raw mut lhs,
             bitwise_opcode: &raw mut bitwise_opcode,
         };
-        let emit_shift = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_0_Lambda_162 {
+        let emit_shift = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_162 {
             bytecode,
             operand_choices: &raw mut operand_choices,
             rhs: &raw mut rhs,
@@ -1484,24 +508,16 @@ impl SimdCrossCompilerDeterminismTest {
             shift_opcode: &raw mut shift_opcode,
         };
         if (operand_choices & 16) != 0 {
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_0_Lambda_162::call(
-                &raw const emit_shift,
-            );
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_0_Lambda_156::call(
-                &raw const emit_bitwise,
-            );
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_162::call(&raw const emit_shift);
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_156::call(&raw const emit_bitwise);
         } else {
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_0_Lambda_156::call(
-                &raw const emit_bitwise,
-            );
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_0_Lambda_162::call(
-                &raw const emit_shift,
-            );
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_156::call(&raw const emit_bitwise);
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_162::call(&raw const emit_shift);
         }
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(add_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1510,10 +526,10 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1527,9 +543,9 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_232::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_232_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 232, 232>(bytecode).to_Vector_const_u8_u8(),
         );
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         *memory.add(0)
     }
 
@@ -1541,21 +557,21 @@ impl SimdCrossCompilerDeterminismTest {
         mut shift_opcode: WasmOpcode,
         mut bitwise_opcode: WasmOpcode,
         mut shifted_bitwise_opcode: WasmOpcode,
-        mut inputs: array_Simd128_2,
+        mut inputs: __Cr_array_b7f31<Simd128, 2>,
         mut shift: i32,
         mut operand_choices: u8,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             2,
             address_type::kI32,
@@ -1563,13 +579,13 @@ impl SimdCrossCompilerDeterminismTest {
         let mut lhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let mut rhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         rt::local!(bytecode, SmallVector_u8_232);
-        SmallVector_u8_232::ctor(bytecode);
+        SmallVector_u8_232::ctor::<{ SmallVector_u8_232::base_kInlineSize_f1ca9 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_232::insert(
+            SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_232::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1595,42 +611,36 @@ impl SimdCrossCompilerDeterminismTest {
                 },
             );
         }
-        SmallVector_u8_232::insert_array_u8_19(
+        SmallVector_u8_232::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_0_1::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<2>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_2::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 2>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[kExprLocalSet as u8, lhs] as *const [u8; 2] as *const u8,
-                __size_: 2,
-            },
+            initializer_list::<u8> { __begin_: &[kExprLocalSet as u8, lhs] as *const [u8; 2] as *const u8, __size_: 2 },
         );
-        SmallVector_u8_232::insert_array_u8_7(
+        SmallVector_u8_232::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_0_1::GetInput_1(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<2>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<1>(
                 memory,
-                *array_Simd128_2::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 2>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[kExprLocalSet as u8, rhs] as *const [u8; 2] as *const u8,
-                __size_: 2,
-            },
+            initializer_list::<u8> { __begin_: &[kExprLocalSet as u8, rhs] as *const [u8; 2] as *const u8, __size_: 2 },
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
@@ -1639,14 +649,14 @@ impl SimdCrossCompilerDeterminismTest {
         // Bits 0-1 select lhs (0) or rhs (1) for the bitwise and's operands.
         // Bits 2-3 do the same for the shifted bitwise xor's operands.
         // Bit 4 swaps the operands of the add/sub operation.
-        let emit_bitwise = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_1_Lambda_156 {
+        let emit_bitwise = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_156 {
             bytecode,
             operand_choices: &raw mut operand_choices,
             rhs: &raw mut rhs,
             lhs: &raw mut lhs,
             bitwise_opcode: &raw mut bitwise_opcode,
         };
-        let emit_shift = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_1_Lambda_162 {
+        let emit_shift = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_162 {
             bytecode,
             operand_choices: &raw mut operand_choices,
             rhs: &raw mut rhs,
@@ -1656,24 +666,16 @@ impl SimdCrossCompilerDeterminismTest {
             shift_opcode: &raw mut shift_opcode,
         };
         if (operand_choices & 16) != 0 {
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_1_Lambda_162::call(
-                &raw const emit_shift,
-            );
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_1_Lambda_156::call(
-                &raw const emit_bitwise,
-            );
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_162::call(&raw const emit_shift);
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_156::call(&raw const emit_bitwise);
         } else {
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_1_Lambda_156::call(
-                &raw const emit_bitwise,
-            );
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_1_Lambda_162::call(
-                &raw const emit_shift,
-            );
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_156::call(&raw const emit_bitwise);
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_162::call(&raw const emit_shift);
         }
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(add_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1682,10 +684,10 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1699,9 +701,9 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_232::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_232_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 232, 232>(bytecode).to_Vector_const_u8_u8(),
         );
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         *memory.add(0)
     }
 
@@ -1713,21 +715,21 @@ impl SimdCrossCompilerDeterminismTest {
         mut shift_opcode: WasmOpcode,
         mut bitwise_opcode: WasmOpcode,
         mut shifted_bitwise_opcode: WasmOpcode,
-        mut inputs: array_Simd128_2,
+        mut inputs: __Cr_array_b7f31<Simd128, 2>,
         mut shift: i32,
         mut operand_choices: u8,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             2,
             address_type::kI32,
@@ -1735,13 +737,13 @@ impl SimdCrossCompilerDeterminismTest {
         let mut lhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let mut rhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         rt::local!(bytecode, SmallVector_u8_232);
-        SmallVector_u8_232::ctor(bytecode);
+        SmallVector_u8_232::ctor::<{ SmallVector_u8_232::base_kInlineSize_f1ca9 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_232::insert(
+            SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_232::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1767,42 +769,36 @@ impl SimdCrossCompilerDeterminismTest {
                 },
             );
         }
-        SmallVector_u8_232::insert_array_u8_7(
+        SmallVector_u8_232::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_1_0::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<2>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<0>(
                 memory,
-                *array_Simd128_2::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 2>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[kExprLocalSet as u8, lhs] as *const [u8; 2] as *const u8,
-                __size_: 2,
-            },
+            initializer_list::<u8> { __begin_: &[kExprLocalSet as u8, lhs] as *const [u8; 2] as *const u8, __size_: 2 },
         );
-        SmallVector_u8_232::insert_array_u8_19(
+        SmallVector_u8_232::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_1_0::GetInput_1(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<2>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_2::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 2>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[kExprLocalSet as u8, rhs] as *const [u8; 2] as *const u8,
-                __size_: 2,
-            },
+            initializer_list::<u8> { __begin_: &[kExprLocalSet as u8, rhs] as *const [u8; 2] as *const u8, __size_: 2 },
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
@@ -1811,14 +807,14 @@ impl SimdCrossCompilerDeterminismTest {
         // Bits 0-1 select lhs (0) or rhs (1) for the bitwise and's operands.
         // Bits 2-3 do the same for the shifted bitwise xor's operands.
         // Bit 4 swaps the operands of the add/sub operation.
-        let emit_bitwise = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_0_Lambda_156 {
+        let emit_bitwise = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_156 {
             bytecode,
             operand_choices: &raw mut operand_choices,
             rhs: &raw mut rhs,
             lhs: &raw mut lhs,
             bitwise_opcode: &raw mut bitwise_opcode,
         };
-        let emit_shift = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_0_Lambda_162 {
+        let emit_shift = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_162 {
             bytecode,
             operand_choices: &raw mut operand_choices,
             rhs: &raw mut rhs,
@@ -1828,24 +824,16 @@ impl SimdCrossCompilerDeterminismTest {
             shift_opcode: &raw mut shift_opcode,
         };
         if (operand_choices & 16) != 0 {
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_0_Lambda_162::call(
-                &raw const emit_shift,
-            );
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_0_Lambda_156::call(
-                &raw const emit_bitwise,
-            );
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_162::call(&raw const emit_shift);
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_156::call(&raw const emit_bitwise);
         } else {
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_0_Lambda_156::call(
-                &raw const emit_bitwise,
-            );
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_0_Lambda_162::call(
-                &raw const emit_shift,
-            );
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_156::call(&raw const emit_bitwise);
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_162::call(&raw const emit_shift);
         }
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(add_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1854,10 +842,10 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1871,9 +859,9 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_232::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_232_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 232, 232>(bytecode).to_Vector_const_u8_u8(),
         );
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         *memory.add(0)
     }
 
@@ -1885,21 +873,21 @@ impl SimdCrossCompilerDeterminismTest {
         mut shift_opcode: WasmOpcode,
         mut bitwise_opcode: WasmOpcode,
         mut shifted_bitwise_opcode: WasmOpcode,
-        mut inputs: array_Simd128_2,
+        mut inputs: __Cr_array_b7f31<Simd128, 2>,
         mut shift: i32,
         mut operand_choices: u8,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             2,
             address_type::kI32,
@@ -1907,13 +895,13 @@ impl SimdCrossCompilerDeterminismTest {
         let mut lhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         let mut rhs = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmS128.to_ValueType());
         rt::local!(bytecode, SmallVector_u8_232);
-        SmallVector_u8_232::ctor(bytecode);
+        SmallVector_u8_232::ctor::<{ SmallVector_u8_232::base_kInlineSize_f1ca9 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_232::insert(
+            SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_232::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1939,42 +927,36 @@ impl SimdCrossCompilerDeterminismTest {
                 },
             );
         }
-        SmallVector_u8_232::insert_array_u8_7(
+        SmallVector_u8_232::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_1_1::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<2>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<0>(
                 memory,
-                *array_Simd128_2::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 2>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[kExprLocalSet as u8, lhs] as *const [u8; 2] as *const u8,
-                __size_: 2,
-            },
+            initializer_list::<u8> { __begin_: &[kExprLocalSet as u8, lhs] as *const [u8; 2] as *const u8, __size_: 2 },
         );
-        SmallVector_u8_232::insert_array_u8_7(
+        SmallVector_u8_232::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_2_1_1::GetInput_1(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<2>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<1>(
                 memory,
-                *array_Simd128_2::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 2>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[kExprLocalSet as u8, rhs] as *const [u8; 2] as *const u8,
-                __size_: 2,
-            },
+            initializer_list::<u8> { __begin_: &[kExprLocalSet as u8, rhs] as *const [u8; 2] as *const u8, __size_: 2 },
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
@@ -1983,14 +965,14 @@ impl SimdCrossCompilerDeterminismTest {
         // Bits 0-1 select lhs (0) or rhs (1) for the bitwise and's operands.
         // Bits 2-3 do the same for the shifted bitwise xor's operands.
         // Bit 4 swaps the operands of the add/sub operation.
-        let emit_bitwise = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_1_Lambda_156 {
+        let emit_bitwise = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_156 {
             bytecode,
             operand_choices: &raw mut operand_choices,
             rhs: &raw mut rhs,
             lhs: &raw mut lhs,
             bitwise_opcode: &raw mut bitwise_opcode,
         };
-        let emit_shift = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_1_Lambda_162 {
+        let emit_shift = SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_162 {
             bytecode,
             operand_choices: &raw mut operand_choices,
             rhs: &raw mut rhs,
@@ -2000,24 +982,16 @@ impl SimdCrossCompilerDeterminismTest {
             shift_opcode: &raw mut shift_opcode,
         };
         if (operand_choices & 16) != 0 {
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_1_Lambda_162::call(
-                &raw const emit_shift,
-            );
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_1_Lambda_156::call(
-                &raw const emit_bitwise,
-            );
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_162::call(&raw const emit_shift);
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_156::call(&raw const emit_bitwise);
         } else {
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_1_Lambda_156::call(
-                &raw const emit_bitwise,
-            );
-            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_1_Lambda_162::call(
-                &raw const emit_shift,
-            );
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_156::call(&raw const emit_bitwise);
+            SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_162::call(&raw const emit_shift);
         }
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(add_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2026,10 +1000,10 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_232::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2043,16 +1017,16 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_232::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_232_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 232, 232>(bytecode).to_Vector_const_u8_u8(),
         );
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         *memory.add(0)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_1_Lambda_156 {
+pub struct SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_156 {
     pub bytecode: *mut SmallVector_u8_232,
     pub operand_choices: *mut u8,
     pub rhs: *mut u8,
@@ -2060,109 +1034,13 @@ pub struct SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsIm
     pub bitwise_opcode: *mut WasmOpcode,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_0_Lambda_156 {
-    pub bytecode: *mut SmallVector_u8_232,
-    pub operand_choices: *mut u8,
-    pub rhs: *mut u8,
-    pub lhs: *mut u8,
-    pub bitwise_opcode: *mut WasmOpcode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_0_Lambda_156 {
-    pub bytecode: *mut SmallVector_u8_232,
-    pub operand_choices: *mut u8,
-    pub rhs: *mut u8,
-    pub lhs: *mut u8,
-    pub bitwise_opcode: *mut WasmOpcode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_1_Lambda_156 {
-    pub bytecode: *mut SmallVector_u8_232,
-    pub operand_choices: *mut u8,
-    pub rhs: *mut u8,
-    pub lhs: *mut u8,
-    pub bitwise_opcode: *mut WasmOpcode,
-}
-
-impl SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_1_Lambda_156 {
+impl SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_156 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             (*this).bytecode,
             SmallVector_u8_232::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kExprLocalGet as u8,
-                    if (*(*this).operand_choices & 1) != 0 { *(*this).rhs } else { *(*this).lhs },
-                    kExprLocalGet as u8,
-                    if (*(*this).operand_choices & 2) != 0 { *(*this).rhs } else { *(*this).lhs },
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).bitwise_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).bitwise_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 7] as *const u8,
-                __size_: 7,
-            },
-        );
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_0_Lambda_156 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        SmallVector_u8_232::insert(
-            (*this).bytecode,
-            SmallVector_u8_232::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kExprLocalGet as u8,
-                    if (*(*this).operand_choices & 1) != 0 { *(*this).rhs } else { *(*this).lhs },
-                    kExprLocalGet as u8,
-                    if (*(*this).operand_choices & 2) != 0 { *(*this).rhs } else { *(*this).lhs },
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).bitwise_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).bitwise_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 7] as *const u8,
-                __size_: 7,
-            },
-        );
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_0_Lambda_156 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        SmallVector_u8_232::insert(
-            (*this).bytecode,
-            SmallVector_u8_232::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kExprLocalGet as u8,
-                    if (*(*this).operand_choices & 1) != 0 { *(*this).rhs } else { *(*this).lhs },
-                    kExprLocalGet as u8,
-                    if (*(*this).operand_choices & 2) != 0 { *(*this).rhs } else { *(*this).lhs },
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).bitwise_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).bitwise_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 7] as *const u8,
-                __size_: 7,
-            },
-        );
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_1_Lambda_156 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        SmallVector_u8_232::insert(
-            (*this).bytecode,
-            SmallVector_u8_232::end((*this).bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
                     if (*(*this).operand_choices & 1) != 0 { *(*this).rhs } else { *(*this).lhs },
@@ -2180,7 +1058,7 @@ impl SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_0_Lambda_162 {
+pub struct SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_162 {
     pub bytecode: *mut SmallVector_u8_232,
     pub operand_choices: *mut u8,
     pub rhs: *mut u8,
@@ -2190,145 +1068,13 @@ pub struct SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsIm
     pub shift_opcode: *mut WasmOpcode,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_0_Lambda_162 {
-    pub bytecode: *mut SmallVector_u8_232,
-    pub operand_choices: *mut u8,
-    pub rhs: *mut u8,
-    pub lhs: *mut u8,
-    pub shifted_bitwise_opcode: *mut WasmOpcode,
-    pub shift: *mut i32,
-    pub shift_opcode: *mut WasmOpcode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_1_Lambda_162 {
-    pub bytecode: *mut SmallVector_u8_232,
-    pub operand_choices: *mut u8,
-    pub rhs: *mut u8,
-    pub lhs: *mut u8,
-    pub shifted_bitwise_opcode: *mut WasmOpcode,
-    pub shift: *mut i32,
-    pub shift_opcode: *mut WasmOpcode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_1_Lambda_162 {
-    pub bytecode: *mut SmallVector_u8_232,
-    pub operand_choices: *mut u8,
-    pub rhs: *mut u8,
-    pub lhs: *mut u8,
-    pub shifted_bitwise_opcode: *mut WasmOpcode,
-    pub shift: *mut i32,
-    pub shift_opcode: *mut WasmOpcode,
-}
-
-impl SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_0_Lambda_162 {
+impl SimdCrossCompilerDeterminismTest_GetHalvingAddResult_Lambda_162 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        SmallVector_u8_232::insert(
+        SmallVector_u8_232::insert_u8_ptr_initializer_list_const_u8(
             (*this).bytecode,
             SmallVector_u8_232::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kExprLocalGet as u8,
-                    if (*(*this).operand_choices & 4) != 0 { *(*this).rhs } else { *(*this).lhs },
-                    kExprLocalGet as u8,
-                    if (*(*this).operand_choices & 8) != 0 { *(*this).rhs } else { *(*this).lhs },
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).shifted_bitwise_opcode) as i32 & ((1 << 7) - 1)) | 0x80)
-                        as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).shifted_bitwise_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    kExprI32Const as u8,
-                    ((*(*this).shift & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((*(*this).shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((*(*this).shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((*(*this).shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((*(*this).shift >> 28) & ((1 << 7) - 1)) as u8,
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).shift_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).shift_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 16] as *const u8,
-                __size_: 16,
-            },
-        );
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_0_Lambda_162 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        SmallVector_u8_232::insert(
-            (*this).bytecode,
-            SmallVector_u8_232::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kExprLocalGet as u8,
-                    if (*(*this).operand_choices & 4) != 0 { *(*this).rhs } else { *(*this).lhs },
-                    kExprLocalGet as u8,
-                    if (*(*this).operand_choices & 8) != 0 { *(*this).rhs } else { *(*this).lhs },
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).shifted_bitwise_opcode) as i32 & ((1 << 7) - 1)) | 0x80)
-                        as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).shifted_bitwise_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    kExprI32Const as u8,
-                    ((*(*this).shift & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((*(*this).shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((*(*this).shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((*(*this).shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((*(*this).shift >> 28) & ((1 << 7) - 1)) as u8,
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).shift_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).shift_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 16] as *const u8,
-                __size_: 16,
-            },
-        );
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_0_1_Lambda_162 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        SmallVector_u8_232::insert(
-            (*this).bytecode,
-            SmallVector_u8_232::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kExprLocalGet as u8,
-                    if (*(*this).operand_choices & 4) != 0 { *(*this).rhs } else { *(*this).lhs },
-                    kExprLocalGet as u8,
-                    if (*(*this).operand_choices & 8) != 0 { *(*this).rhs } else { *(*this).lhs },
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).shifted_bitwise_opcode) as i32 & ((1 << 7) - 1)) | 0x80)
-                        as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).shifted_bitwise_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    kExprI32Const as u8,
-                    ((*(*this).shift & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((*(*this).shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((*(*this).shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((*(*this).shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((*(*this).shift >> 28) & ((1 << 7) - 1)) as u8,
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).shift_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).shift_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 16] as *const u8,
-                __size_: 16,
-            },
-        );
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetHalvingAddResult_InputLocationsImpl_2_1_1_Lambda_162 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        SmallVector_u8_232::insert(
-            (*this).bytecode,
-            SmallVector_u8_232::end((*this).bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
                     if (*(*this).operand_choices & 4) != 0 { *(*this).rhs } else { *(*this).lhs },
@@ -2360,21 +1106,21 @@ impl SimdCrossCompilerDeterminismTest {
         this: *mut Self,
         tier: TestExecutionTier,
         opcode: WasmOpcode,
-        mut inputs: array_Simd128_3,
+        mut inputs: __Cr_array_b7f31<Simd128, 3>,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             3,
             address_type::kI32,
@@ -2384,13 +1130,13 @@ impl SimdCrossCompilerDeterminismTest {
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
         rt::local!(bytecode, SmallVector_u8_220);
-        SmallVector_u8_220::ctor(bytecode);
+        SmallVector_u8_220::ctor::<{ SmallVector_u8_220::base_kInlineSize_e220d }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_220::insert(
+            SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_220::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2417,44 +1163,44 @@ impl SimdCrossCompilerDeterminismTest {
             );
         }
         // Push the memory index for the final store.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // Load the three inputs.
-        SmallVector_u8_220::insert_array_u8_19(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_0_0::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_220::insert_array_u8_19(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_0_0::GetInput_1(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_220::insert_array_u8_19(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_0_0::GetInput_2(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 2),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 2),
             ),
         );
         // Emit the SIMD operation.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2464,10 +1210,10 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Store the result in memory.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2482,10 +1228,10 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_220::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_220_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 220, 220>(bytecode).to_Vector_const_u8_u8(),
         );
         // Call Wasm.
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         // Read result from memory.
         *memory.add(0)
     }
@@ -2495,21 +1241,21 @@ impl SimdCrossCompilerDeterminismTest {
         this: *mut Self,
         tier: TestExecutionTier,
         opcode: WasmOpcode,
-        mut inputs: array_Simd128_3,
+        mut inputs: __Cr_array_b7f31<Simd128, 3>,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             3,
             address_type::kI32,
@@ -2519,13 +1265,13 @@ impl SimdCrossCompilerDeterminismTest {
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
         rt::local!(bytecode, SmallVector_u8_220);
-        SmallVector_u8_220::ctor(bytecode);
+        SmallVector_u8_220::ctor::<{ SmallVector_u8_220::base_kInlineSize_e220d }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_220::insert(
+            SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_220::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2552,44 +1298,44 @@ impl SimdCrossCompilerDeterminismTest {
             );
         }
         // Push the memory index for the final store.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // Load the three inputs.
-        SmallVector_u8_220::insert_array_u8_19(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_1_0::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_220::insert_array_u8_7(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_1_0::GetInput_1(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<1>(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_220::insert_array_u8_19(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_1_0::GetInput_2(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 2),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 2),
             ),
         );
         // Emit the SIMD operation.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2599,10 +1345,10 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Store the result in memory.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2617,10 +1363,10 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_220::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_220_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 220, 220>(bytecode).to_Vector_const_u8_u8(),
         );
         // Call Wasm.
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         // Read result from memory.
         *memory.add(0)
     }
@@ -2630,21 +1376,21 @@ impl SimdCrossCompilerDeterminismTest {
         this: *mut Self,
         tier: TestExecutionTier,
         opcode: WasmOpcode,
-        mut inputs: array_Simd128_3,
+        mut inputs: __Cr_array_b7f31<Simd128, 3>,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             3,
             address_type::kI32,
@@ -2654,13 +1400,13 @@ impl SimdCrossCompilerDeterminismTest {
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
         rt::local!(bytecode, SmallVector_u8_220);
-        SmallVector_u8_220::ctor(bytecode);
+        SmallVector_u8_220::ctor::<{ SmallVector_u8_220::base_kInlineSize_e220d }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_220::insert(
+            SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_220::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2687,44 +1433,44 @@ impl SimdCrossCompilerDeterminismTest {
             );
         }
         // Push the memory index for the final store.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // Load the three inputs.
-        SmallVector_u8_220::insert_array_u8_19(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_1_1::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_220::insert_array_u8_7(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_1_1::GetInput_1(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<1>(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_220::insert_array_u8_7(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_0_1_1::GetInput_2(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<2>(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 2),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 2),
             ),
         );
         // Emit the SIMD operation.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2734,10 +1480,10 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Store the result in memory.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2752,10 +1498,10 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_220::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_220_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 220, 220>(bytecode).to_Vector_const_u8_u8(),
         );
         // Call Wasm.
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         // Read result from memory.
         *memory.add(0)
     }
@@ -2765,21 +1511,21 @@ impl SimdCrossCompilerDeterminismTest {
         this: *mut Self,
         tier: TestExecutionTier,
         opcode: WasmOpcode,
-        mut inputs: array_Simd128_3,
+        mut inputs: __Cr_array_b7f31<Simd128, 3>,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             3,
             address_type::kI32,
@@ -2789,13 +1535,13 @@ impl SimdCrossCompilerDeterminismTest {
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
         rt::local!(bytecode, SmallVector_u8_220);
-        SmallVector_u8_220::ctor(bytecode);
+        SmallVector_u8_220::ctor::<{ SmallVector_u8_220::base_kInlineSize_e220d }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_220::insert(
+            SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_220::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2822,44 +1568,44 @@ impl SimdCrossCompilerDeterminismTest {
             );
         }
         // Push the memory index for the final store.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // Load the three inputs.
-        SmallVector_u8_220::insert_array_u8_7(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_1_1_0::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<0>(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_220::insert_array_u8_7(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_1_1_0::GetInput_1(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<1>(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_220::insert_array_u8_19(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_1_1_0::GetInput_2(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 2),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 2),
             ),
         );
         // Emit the SIMD operation.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2869,10 +1615,10 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Store the result in memory.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2887,10 +1633,10 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_220::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_220_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 220, 220>(bytecode).to_Vector_const_u8_u8(),
         );
         // Call Wasm.
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         // Read result from memory.
         *memory.add(0)
     }
@@ -2900,21 +1646,21 @@ impl SimdCrossCompilerDeterminismTest {
         this: *mut Self,
         tier: TestExecutionTier,
         opcode: WasmOpcode,
-        mut inputs: array_Simd128_3,
+        mut inputs: __Cr_array_b7f31<Simd128, 3>,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             3,
             address_type::kI32,
@@ -2924,13 +1670,13 @@ impl SimdCrossCompilerDeterminismTest {
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
         rt::local!(bytecode, SmallVector_u8_220);
-        SmallVector_u8_220::ctor(bytecode);
+        SmallVector_u8_220::ctor::<{ SmallVector_u8_220::base_kInlineSize_e220d }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_220::insert(
+            SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_220::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2957,44 +1703,44 @@ impl SimdCrossCompilerDeterminismTest {
             );
         }
         // Push the memory index for the final store.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // Load the three inputs.
-        SmallVector_u8_220::insert_array_u8_7(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_1_1_1::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<0>(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_220::insert_array_u8_7(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_1_1_1::GetInput_1(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<1>(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_220::insert_array_u8_7(
+        SmallVector_u8_220::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_3_1_1_1::GetInput_2(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<3>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<2>(
                 memory,
-                *array_Simd128_3::op_index(&raw mut inputs, 2),
+                *__Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 2),
             ),
         );
         // Emit the SIMD operation.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3004,10 +1750,10 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Store the result in memory.
-        SmallVector_u8_220::insert(
+        SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_220::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3022,10 +1768,10 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_220::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_220_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 220, 220>(bytecode).to_Vector_const_u8_u8(),
         );
         // Call Wasm.
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         // Read result from memory.
         *memory.add(0)
     }
@@ -3038,48 +1784,50 @@ impl SimdCrossCompilerDeterminismTest {
         mut binop: WasmOpcode,
         mut unop: WasmOpcode,
         mut ternop: WasmOpcode,
-        mut inputs: array_Simd128_4,
-        mut shuffle0: array_u8_16,
-        mut shuffle1: array_u8_16,
-        mut shuffle2: array_u8_16,
-        mut shuffle3: array_u8_16,
-        mut shuffle4: array_u8_16,
-        mut shuffle5: array_u8_16,
+        mut inputs: __Cr_array_b7f31<Simd128, 4>,
+        mut shuffle0: __Cr_array_b7f31<u8, 16>,
+        mut shuffle1: __Cr_array_b7f31<u8, 16>,
+        mut shuffle2: __Cr_array_b7f31<u8, 16>,
+        mut shuffle3: __Cr_array_b7f31<u8, 16>,
+        mut shuffle4: __Cr_array_b7f31<u8, 16>,
+        mut shuffle5: __Cr_array_b7f31<u8, 16>,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             8,
             address_type::kI32,
         );
         let locals_start = WasmRunnerBase::AllocateLocals(runner as *mut WasmRunnerBase, 6, kWasmS128.to_ValueType());
-        let mut locals_idx =
-            SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257 {
-                locals_start,
-            };
+        let mut locals_idx = SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+            SimdCrossCompilerDeterminismTest_InputLocationsImpl<4>,
+        > {
+            locals_start,
+            _of: std::marker::PhantomData,
+        };
         // Build the bytecode.
         // Note: `kMaxBytecodeSize` is just big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
         rt::local!(bytecode, SmallVector_u8_652);
-        SmallVector_u8_652::ctor(bytecode);
+        SmallVector_u8_652::ctor::<{ SmallVector_u8_652::base_kInlineSize_1b8c6 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_652::insert(
+            SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_652::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3106,26 +1854,26 @@ impl SimdCrossCompilerDeterminismTest {
             );
         }
         // x0 = shuffle(a, b)
-        SmallVector_u8_652::insert_array_u8_19(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_0_0::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_652::insert_array_u8_19(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_0_0::GetInput_1(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI8x16Shuffle) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3134,47 +1882,46 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert___wrap_iter_u8_ptr(
+        SmallVector_u8_652::base_insert_T_T_T_255_2b079(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            array_u8_16::begin(&raw mut shuffle0),
-            array_u8_16::end(&raw mut shuffle0),
+            __Cr_array_b7f31::<u8, 16>::begin(&raw mut shuffle0),
+            __Cr_array_b7f31::<u8, 16>::end(&raw mut shuffle0),
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalSet as u8,
-                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257::call(
-                        &raw const locals_idx,
-                        0,
-                    ),
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<4>,
+                    >::call(&raw const locals_idx, 0),
                 ] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // y0 = shuffle(c, d)
-        SmallVector_u8_652::insert_array_u8_19(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_0_0::GetInput_2(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 2),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 2),
             ),
         );
-        SmallVector_u8_652::insert_array_u8_19(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_0_0::GetInput_3(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 3),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 3),
             ),
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI8x16Shuffle) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3183,58 +1930,56 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert___wrap_iter_u8_ptr(
+        SmallVector_u8_652::base_insert_T_T_T_255_2b079(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            array_u8_16::begin(&raw mut shuffle1),
-            array_u8_16::end(&raw mut shuffle1),
+            __Cr_array_b7f31::<u8, 16>::begin(&raw mut shuffle1),
+            __Cr_array_b7f31::<u8, 16>::end(&raw mut shuffle1),
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalSet as u8,
-                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257::call(
-                        &raw const locals_idx,
-                        1,
-                    ),
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<4>,
+                    >::call(&raw const locals_idx, 1),
                 ] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        let emit_pass_thru =
-            SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_294 {
-                bytecode,
-                locals_idx: &raw mut locals_idx,
-                unop: &raw mut unop,
-                binop: &raw mut binop,
-                ternop: &raw mut ternop,
-            };
+        let emit_pass_thru = SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_294::<
+            SimdCrossCompilerDeterminismTest_InputLocationsImpl<4>,
+        > {
+            bytecode,
+            locals_idx: &raw mut locals_idx,
+            unop: &raw mut unop,
+            binop: &raw mut binop,
+            ternop: &raw mut ternop,
+            _of: std::marker::PhantomData,
+        };
         // z0 = shuffle(x0, y0)
-        SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_294::call(
-            &raw const emit_pass_thru,
-            0,
-            1,
-        );
-        SmallVector_u8_652::insert(
+        SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_294::<
+            SimdCrossCompilerDeterminismTest_InputLocationsImpl<4>,
+        >::call(&raw const emit_pass_thru, 0, 1);
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
-                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257::call(
-                        &raw const locals_idx,
-                        1,
-                    ),
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<4>,
+                    >::call(&raw const locals_idx, 1),
                 ] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI8x16Shuffle) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3243,47 +1988,46 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert___wrap_iter_u8_ptr(
+        SmallVector_u8_652::base_insert_T_T_T_255_2b079(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            array_u8_16::begin(&raw mut shuffle2),
-            array_u8_16::end(&raw mut shuffle2),
+            __Cr_array_b7f31::<u8, 16>::begin(&raw mut shuffle2),
+            __Cr_array_b7f31::<u8, 16>::end(&raw mut shuffle2),
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalSet as u8,
-                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257::call(
-                        &raw const locals_idx,
-                        2,
-                    ),
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<4>,
+                    >::call(&raw const locals_idx, 2),
                 ] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // x1 = shuffle(b, c)
-        SmallVector_u8_652::insert_array_u8_19(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_0_0::GetInput_1(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_652::insert_array_u8_19(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_0_0::GetInput_2(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 2),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 2),
             ),
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI8x16Shuffle) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3292,47 +2036,46 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert___wrap_iter_u8_ptr(
+        SmallVector_u8_652::base_insert_T_T_T_255_2b079(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            array_u8_16::begin(&raw mut shuffle3),
-            array_u8_16::end(&raw mut shuffle3),
+            __Cr_array_b7f31::<u8, 16>::begin(&raw mut shuffle3),
+            __Cr_array_b7f31::<u8, 16>::end(&raw mut shuffle3),
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalSet as u8,
-                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257::call(
-                        &raw const locals_idx,
-                        3,
-                    ),
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<4>,
+                    >::call(&raw const locals_idx, 3),
                 ] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // y1 = shuffle(d, a)
-        SmallVector_u8_652::insert_array_u8_19(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_0_0::GetInput_3(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 3),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 3),
             ),
         );
-        SmallVector_u8_652::insert_array_u8_19(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_0_0::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI8x16Shuffle) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3341,50 +2084,46 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert___wrap_iter_u8_ptr(
+        SmallVector_u8_652::base_insert_T_T_T_255_2b079(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            array_u8_16::begin(&raw mut shuffle4),
-            array_u8_16::end(&raw mut shuffle4),
+            __Cr_array_b7f31::<u8, 16>::begin(&raw mut shuffle4),
+            __Cr_array_b7f31::<u8, 16>::end(&raw mut shuffle4),
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalSet as u8,
-                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257::call(
-                        &raw const locals_idx,
-                        4,
-                    ),
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<4>,
+                    >::call(&raw const locals_idx, 4),
                 ] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // z1 = shuffle(x1, y1)
-        SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_294::call(
-            &raw const emit_pass_thru,
-            3,
-            4,
-        );
-        SmallVector_u8_652::insert(
+        SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_294::<
+            SimdCrossCompilerDeterminismTest_InputLocationsImpl<4>,
+        >::call(&raw const emit_pass_thru, 3, 4);
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
-                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257::call(
-                        &raw const locals_idx,
-                        4,
-                    ),
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<4>,
+                    >::call(&raw const locals_idx, 4),
                 ] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI8x16Shuffle) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3393,68 +2132,65 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert___wrap_iter_u8_ptr(
+        SmallVector_u8_652::base_insert_T_T_T_255_2b079(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            array_u8_16::begin(&raw mut shuffle5),
-            array_u8_16::end(&raw mut shuffle5),
+            __Cr_array_b7f31::<u8, 16>::begin(&raw mut shuffle5),
+            __Cr_array_b7f31::<u8, 16>::end(&raw mut shuffle5),
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalSet as u8,
-                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257::call(
-                        &raw const locals_idx,
-                        5,
-                    ),
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<4>,
+                    >::call(&raw const locals_idx, 5),
                 ] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // Push the memory index for the final store.
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // unop(binop(z0, z1));
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
-                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257::call(
-                        &raw const locals_idx,
-                        2,
-                    ),
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<4>,
+                    >::call(&raw const locals_idx, 2),
                 ] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
-                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257::call(
-                        &raw const locals_idx,
-                        5,
-                    ),
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<4>,
+                    >::call(&raw const locals_idx, 5),
                 ] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(binop) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3463,10 +2199,10 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(unop) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3476,10 +2212,10 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Store the result in memory.
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3494,10 +2230,10 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_652::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_652_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 652, 652>(bytecode).to_Vector_const_u8_u8(),
         );
         // Call Wasm.
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         // Read result from memory.
         *memory.add(0)
     }
@@ -3509,48 +2245,50 @@ impl SimdCrossCompilerDeterminismTest {
         mut binop: WasmOpcode,
         mut unop: WasmOpcode,
         mut ternop: WasmOpcode,
-        mut inputs: array_Simd128_4,
-        mut shuffle0: array_u8_16,
-        mut shuffle1: array_u8_16,
-        mut shuffle2: array_u8_16,
-        mut shuffle3: array_u8_16,
-        mut shuffle4: array_u8_16,
-        mut shuffle5: array_u8_16,
+        mut inputs: __Cr_array_b7f31<Simd128, 4>,
+        mut shuffle0: __Cr_array_b7f31<u8, 16>,
+        mut shuffle1: __Cr_array_b7f31<u8, 16>,
+        mut shuffle2: __Cr_array_b7f31<u8, 16>,
+        mut shuffle3: __Cr_array_b7f31<u8, 16>,
+        mut shuffle4: __Cr_array_b7f31<u8, 16>,
+        mut shuffle5: __Cr_array_b7f31<u8, 16>,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             8,
             address_type::kI32,
         );
         let locals_start = WasmRunnerBase::AllocateLocals(runner as *mut WasmRunnerBase, 6, kWasmS128.to_ValueType());
-        let mut locals_idx =
-            SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257 {
-                locals_start,
-            };
+        let mut locals_idx = SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+            SimdCrossCompilerDeterminismTest_InputLocationsImpl<5>,
+        > {
+            locals_start,
+            _of: std::marker::PhantomData,
+        };
         // Build the bytecode.
         // Note: `kMaxBytecodeSize` is just big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
         rt::local!(bytecode, SmallVector_u8_652);
-        SmallVector_u8_652::ctor(bytecode);
+        SmallVector_u8_652::ctor::<{ SmallVector_u8_652::base_kInlineSize_1b8c6 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_652::insert(
+            SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_652::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3577,26 +2315,26 @@ impl SimdCrossCompilerDeterminismTest {
             );
         }
         // x0 = shuffle(a, b)
-        SmallVector_u8_652::insert_array_u8_7(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_5_1_1_1_1_1::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<5>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<0>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_652::insert_array_u8_7(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_5_1_1_1_1_1::GetInput_1(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<5>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<1>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI8x16Shuffle) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3605,34 +2343,46 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert___wrap_iter_u8_ptr(
+        SmallVector_u8_652::base_insert_T_T_T_255_2b079(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            array_u8_16::begin(&raw mut shuffle0),
-            array_u8_16::end(&raw mut shuffle0),
+            __Cr_array_b7f31::<u8, 16>::begin(&raw mut shuffle0),
+            __Cr_array_b7f31::<u8, 16>::end(&raw mut shuffle0),
         );
-        SmallVector_u8_652::insert(bytecode, SmallVector_u8_652::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257::call(&raw const locals_idx, 0)] as *const [u8; 2] as *const u8, __size_: 2 });
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_652::end(bytecode),
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<5>,
+                    >::call(&raw const locals_idx, 0),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
         // y0 = shuffle(c, d)
-        SmallVector_u8_652::insert_array_u8_7(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_5_1_1_1_1_1::GetInput_2(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<5>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<2>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 2),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 2),
             ),
         );
-        SmallVector_u8_652::insert_array_u8_7(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_5_1_1_1_1_1::GetInput_3(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<5>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<3>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 3),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 3),
             ),
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI8x16Shuffle) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3641,32 +2391,56 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert___wrap_iter_u8_ptr(
+        SmallVector_u8_652::base_insert_T_T_T_255_2b079(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            array_u8_16::begin(&raw mut shuffle1),
-            array_u8_16::end(&raw mut shuffle1),
+            __Cr_array_b7f31::<u8, 16>::begin(&raw mut shuffle1),
+            __Cr_array_b7f31::<u8, 16>::end(&raw mut shuffle1),
         );
-        SmallVector_u8_652::insert(bytecode, SmallVector_u8_652::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257::call(&raw const locals_idx, 1)] as *const [u8; 2] as *const u8, __size_: 2 });
-        let emit_pass_thru =
-            SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_294 {
-                bytecode,
-                locals_idx: &raw mut locals_idx,
-                unop: &raw mut unop,
-                binop: &raw mut binop,
-                ternop: &raw mut ternop,
-            };
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_652::end(bytecode),
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<5>,
+                    >::call(&raw const locals_idx, 1),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        let emit_pass_thru = SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_294::<
+            SimdCrossCompilerDeterminismTest_InputLocationsImpl<5>,
+        > {
+            bytecode,
+            locals_idx: &raw mut locals_idx,
+            unop: &raw mut unop,
+            binop: &raw mut binop,
+            ternop: &raw mut ternop,
+            _of: std::marker::PhantomData,
+        };
         // z0 = shuffle(x0, y0)
-        SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_294::call(
-            &raw const emit_pass_thru,
-            0,
-            1,
-        );
-        SmallVector_u8_652::insert(bytecode, SmallVector_u8_652::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257::call(&raw const locals_idx, 1)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_652::insert(
+        SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_294::<
+            SimdCrossCompilerDeterminismTest_InputLocationsImpl<5>,
+        >::call(&raw const emit_pass_thru, 0, 1);
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<5>,
+                    >::call(&raw const locals_idx, 1),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_652::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI8x16Shuffle) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3675,34 +2449,46 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert___wrap_iter_u8_ptr(
+        SmallVector_u8_652::base_insert_T_T_T_255_2b079(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            array_u8_16::begin(&raw mut shuffle2),
-            array_u8_16::end(&raw mut shuffle2),
+            __Cr_array_b7f31::<u8, 16>::begin(&raw mut shuffle2),
+            __Cr_array_b7f31::<u8, 16>::end(&raw mut shuffle2),
         );
-        SmallVector_u8_652::insert(bytecode, SmallVector_u8_652::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257::call(&raw const locals_idx, 2)] as *const [u8; 2] as *const u8, __size_: 2 });
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_652::end(bytecode),
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<5>,
+                    >::call(&raw const locals_idx, 2),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
         // x1 = shuffle(b, c)
-        SmallVector_u8_652::insert_array_u8_7(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_5_1_1_1_1_1::GetInput_1(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<5>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<1>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_652::insert_array_u8_7(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_5_1_1_1_1_1::GetInput_2(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<5>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<2>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 2),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 2),
             ),
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI8x16Shuffle) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3711,34 +2497,46 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert___wrap_iter_u8_ptr(
+        SmallVector_u8_652::base_insert_T_T_T_255_2b079(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            array_u8_16::begin(&raw mut shuffle3),
-            array_u8_16::end(&raw mut shuffle3),
+            __Cr_array_b7f31::<u8, 16>::begin(&raw mut shuffle3),
+            __Cr_array_b7f31::<u8, 16>::end(&raw mut shuffle3),
         );
-        SmallVector_u8_652::insert(bytecode, SmallVector_u8_652::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257::call(&raw const locals_idx, 3)] as *const [u8; 2] as *const u8, __size_: 2 });
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_652::end(bytecode),
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<5>,
+                    >::call(&raw const locals_idx, 3),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
         // y1 = shuffle(d, a)
-        SmallVector_u8_652::insert_array_u8_7(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_5_1_1_1_1_1::GetInput_3(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<5>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<3>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 3),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 3),
             ),
         );
-        SmallVector_u8_652::insert_array_u8_7(
+        SmallVector_u8_652::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_5_1_1_1_1_1::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<5>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<0>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI8x16Shuffle) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3747,24 +2545,46 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert___wrap_iter_u8_ptr(
+        SmallVector_u8_652::base_insert_T_T_T_255_2b079(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            array_u8_16::begin(&raw mut shuffle4),
-            array_u8_16::end(&raw mut shuffle4),
+            __Cr_array_b7f31::<u8, 16>::begin(&raw mut shuffle4),
+            __Cr_array_b7f31::<u8, 16>::end(&raw mut shuffle4),
         );
-        SmallVector_u8_652::insert(bytecode, SmallVector_u8_652::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257::call(&raw const locals_idx, 4)] as *const [u8; 2] as *const u8, __size_: 2 });
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_652::end(bytecode),
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<5>,
+                    >::call(&raw const locals_idx, 4),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
         // z1 = shuffle(x1, y1)
-        SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_294::call(
-            &raw const emit_pass_thru,
-            3,
-            4,
-        );
-        SmallVector_u8_652::insert(bytecode, SmallVector_u8_652::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257::call(&raw const locals_idx, 4)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_652::insert(
+        SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_294::<
+            SimdCrossCompilerDeterminismTest_InputLocationsImpl<5>,
+        >::call(&raw const emit_pass_thru, 3, 4);
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<5>,
+                    >::call(&raw const locals_idx, 4),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_652::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI8x16Shuffle) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3773,29 +2593,65 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert___wrap_iter_u8_ptr(
+        SmallVector_u8_652::base_insert_T_T_T_255_2b079(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            array_u8_16::begin(&raw mut shuffle5),
-            array_u8_16::end(&raw mut shuffle5),
+            __Cr_array_b7f31::<u8, 16>::begin(&raw mut shuffle5),
+            __Cr_array_b7f31::<u8, 16>::end(&raw mut shuffle5),
         );
-        SmallVector_u8_652::insert(bytecode, SmallVector_u8_652::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257::call(&raw const locals_idx, 5)] as *const [u8; 2] as *const u8, __size_: 2 });
-        // Push the memory index for the final store.
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<5>,
+                    >::call(&raw const locals_idx, 5),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        // Push the memory index for the final store.
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_652::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // unop(binop(z0, z1));
-        SmallVector_u8_652::insert(bytecode, SmallVector_u8_652::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257::call(&raw const locals_idx, 2)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_652::insert(bytecode, SmallVector_u8_652::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257::call(&raw const locals_idx, 5)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<5>,
+                    >::call(&raw const locals_idx, 2),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_652::end(bytecode),
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<5>,
+                    >::call(&raw const locals_idx, 5),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_652::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(binop) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3804,10 +2660,10 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(unop) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3817,10 +2673,10 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Store the result in memory.
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_652::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3835,10 +2691,10 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_652::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_652_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 652, 652>(bytecode).to_Vector_const_u8_u8(),
         );
         // Call Wasm.
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         // Read result from memory.
         *memory.add(0)
     }
@@ -3846,64 +2702,61 @@ impl SimdCrossCompilerDeterminismTest {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257 {
+pub struct SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257<Config> {
     pub locals_start: u8,
+    pub _of: std::marker::PhantomData<Config>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257 {
-    pub locals_start: u8,
-}
-
-impl SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, offset: u8) -> u8 { (*this).locals_start.wrapping_add(offset) }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257 {
+impl<const N: usize>
+    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257<
+        SimdCrossCompilerDeterminismTest_InputLocationsImpl<N>,
+    >
+{
     #[inline]
     pub unsafe fn call(this: *const Self, offset: u8) -> u8 { (*this).locals_start.wrapping_add(offset) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_294 {
+pub struct SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_294<Config> {
     // Add unary, binary, and ternary s128->s128 operations between shuffle
     // levels. When these are pass-through operations, the shuffle reducer's
     // demanded-byte analysis should be able to continue through them.
     pub bytecode: *mut SmallVector_u8_652,
-    pub locals_idx:
-        *mut SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257,
+    pub locals_idx: *mut SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257<Config>,
     pub unop: *mut WasmOpcode,
     pub binop: *mut WasmOpcode,
     pub ternop: *mut WasmOpcode,
+    pub _of: std::marker::PhantomData<Config>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_294 {
-    // Add unary, binary, and ternary s128->s128 operations between shuffle
-    // levels. When these are pass-through operations, the shuffle reducer's
-    // demanded-byte analysis should be able to continue through them.
-    pub bytecode: *mut SmallVector_u8_652,
-    pub locals_idx: *mut SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257,
-    pub unop: *mut WasmOpcode,
-    pub binop: *mut WasmOpcode,
-    pub ternop: *mut WasmOpcode,
-}
-
-impl SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_294 {
+impl<const N: usize>
+    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_294<
+        SimdCrossCompilerDeterminismTest_InputLocationsImpl<N>,
+    >
+{
     #[inline]
     pub unsafe fn call(this: *const Self, left: u8, right: u8) {
         // Add unary, binary, and ternary s128->s128 operations between shuffle
         // levels. When these are pass-through operations, the shuffle reducer's
         // demanded-byte analysis should be able to continue through them.
-        SmallVector_u8_652::insert((*this).bytecode, SmallVector_u8_652::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257::call((*this).locals_idx, left)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             (*this).bytecode,
             SmallVector_u8_652::end((*this).bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<N>,
+                    >::call((*this).locals_idx, left),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
+            (*this).bytecode,
+            SmallVector_u8_652::end((*this).bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(*(*this).unop) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3912,12 +2765,36 @@ impl SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert((*this).bytecode, SmallVector_u8_652::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257::call((*this).locals_idx, left)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_652::insert((*this).bytecode, SmallVector_u8_652::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257::call((*this).locals_idx, right)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             (*this).bytecode,
             SmallVector_u8_652::end((*this).bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<N>,
+                    >::call((*this).locals_idx, left),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
+            (*this).bytecode,
+            SmallVector_u8_652::end((*this).bytecode),
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<N>,
+                    >::call((*this).locals_idx, right),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
+            (*this).bytecode,
+            SmallVector_u8_652::end((*this).bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(*(*this).binop) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3926,112 +2803,23 @@ impl SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_
                 __size_: 3,
             },
         );
-        SmallVector_u8_652::insert((*this).bytecode, SmallVector_u8_652::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_5_1_1_1_1_1_Lambda_257::call((*this).locals_idx, right)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             (*this).bytecode,
             SmallVector_u8_652::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).ternop) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).ternop) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 3] as *const u8,
-                __size_: 3,
-            },
-        );
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_294 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, left: u8, right: u8) {
-        // Add unary, binary, and ternary s128->s128 operations between shuffle
-        // levels. When these are pass-through operations, the shuffle reducer's
-        // demanded-byte analysis should be able to continue through them.
-        SmallVector_u8_652::insert(
-            (*this).bytecode,
-            SmallVector_u8_652::end((*this).bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
-                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257::call(
-                        (*this).locals_idx,
-                        left,
-                    ),
+                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257::<
+                        SimdCrossCompilerDeterminismTest_InputLocationsImpl<N>,
+                    >::call((*this).locals_idx, right),
                 ] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        SmallVector_u8_652::insert(
+        SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
             (*this).bytecode,
             SmallVector_u8_652::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).unop) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).unop) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 3] as *const u8,
-                __size_: 3,
-            },
-        );
-        SmallVector_u8_652::insert(
-            (*this).bytecode,
-            SmallVector_u8_652::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kExprLocalGet as u8,
-                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257::call(
-                        (*this).locals_idx,
-                        left,
-                    ),
-                ] as *const [u8; 2] as *const u8,
-                __size_: 2,
-            },
-        );
-        SmallVector_u8_652::insert(
-            (*this).bytecode,
-            SmallVector_u8_652::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kExprLocalGet as u8,
-                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257::call(
-                        (*this).locals_idx,
-                        right,
-                    ),
-                ] as *const [u8; 2] as *const u8,
-                __size_: 2,
-            },
-        );
-        SmallVector_u8_652::insert(
-            (*this).bytecode,
-            SmallVector_u8_652::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).binop) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(*(*this).binop) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 3] as *const u8,
-                __size_: 3,
-            },
-        );
-        SmallVector_u8_652::insert(
-            (*this).bytecode,
-            SmallVector_u8_652::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kExprLocalGet as u8,
-                    SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_257::call(
-                        (*this).locals_idx,
-                        right,
-                    ),
-                ] as *const [u8; 2] as *const u8,
-                __size_: 2,
-            },
-        );
-        SmallVector_u8_652::insert(
-            (*this).bytecode,
-            SmallVector_u8_652::end((*this).bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(*(*this).ternop) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4057,16 +2845,16 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> i32 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             1,
             address_type::kI32,
@@ -4075,36 +2863,37 @@ impl SimdCrossCompilerDeterminismTest {
         // NB: the indices of our locals are encoded as
         // (locals+0, locals+1, ..., locals+9)
         let locals_start = WasmRunnerBase::AllocateLocals(runner as *mut WasmRunnerBase, 10, kWasmI32.to_ValueType());
-        let locals_idx =
-            SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_0_Lambda { locals_start };
+        let locals_idx = SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_Lambda { locals_start };
         // Build the bytecode.
         // Note: `kMaxBytecodeSize` is big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
         rt::local!(bytecode, SmallVector_u8_255);
-        SmallVector_u8_255::ctor(bytecode);
+        SmallVector_u8_255::ctor::<{ SmallVector_u8_255::base_kInlineSize_5b4ad }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         // Push the memory index for the final store.
-        SmallVector_u8_255::insert(
+        SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_255::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         for i in 0..4u8 {
             // Load the one input register.
-            SmallVector_u8_255::insert_array_u8_19(
+            SmallVector_u8_255::insert_u8_ptr_T_277::<19>(
                 bytecode,
                 SmallVector_u8_255::end(bytecode),
-                &SimdCrossCompilerDeterminismTest_InputLocationsImpl_1_0::GetInput_0(memory, input),
+                &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<1>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
+                    memory, input,
+                ),
             );
             // Extract and store results to locals.
-            SmallVector_u8_255::insert(
+            SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_255::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4114,16 +2903,13 @@ impl SimdCrossCompilerDeterminismTest {
                     __size_: 4,
                 },
             );
-            SmallVector_u8_255::insert(
+            SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_255::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kExprLocalSet as u8,
-                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_0_Lambda::call(
-                            &raw const locals_idx,
-                            i,
-                        ),
+                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_Lambda::call(&raw const locals_idx, i),
                     ] as *const [u8; 2] as *const u8,
                     __size_: 2,
                 },
@@ -4136,13 +2922,13 @@ impl SimdCrossCompilerDeterminismTest {
         ) {
             last_used_local = last_used_local.wrapping_add(1);
             let result = last_used_local;
-            SmallVector_u8_255::insert(
+            SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_255::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kExprLocalGet as u8,
-                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_0_Lambda::call(
+                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_Lambda::call(
                             &raw const locals_idx,
                             (*op).local_lhs,
                         ),
@@ -4150,13 +2936,13 @@ impl SimdCrossCompilerDeterminismTest {
                     __size_: 2,
                 },
             );
-            SmallVector_u8_255::insert(
+            SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_255::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kExprLocalGet as u8,
-                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_0_Lambda::call(
+                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_Lambda::call(
                             &raw const locals_idx,
                             (*op).local_rhs,
                         ),
@@ -4164,22 +2950,22 @@ impl SimdCrossCompilerDeterminismTest {
                     __size_: 2,
                 },
             );
-            SmallVector_u8_255::insert(
+            SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_255::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[if (*op).use_positive_opcode { opcode } else { additional_opcode } as u8]
                         as *const [u8; 1] as *const u8,
                     __size_: 1,
                 },
             );
-            SmallVector_u8_255::insert(
+            SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_255::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kExprLocalSet as u8,
-                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_0_Lambda::call(
+                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_Lambda::call(
                             &raw const locals_idx,
                             result,
                         ),
@@ -4189,13 +2975,13 @@ impl SimdCrossCompilerDeterminismTest {
             );
         }
         // Store the result in memory.
-        SmallVector_u8_255::insert(
+        SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_255::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
-                    SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_0_Lambda::call(
+                    SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_Lambda::call(
                         &raw const locals_idx,
                         last_used_local,
                     ),
@@ -4203,10 +2989,10 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 2,
             },
         );
-        SmallVector_u8_255::insert(
+        SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_255::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32StoreMem as u8, 0, 0] as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
@@ -4215,10 +3001,10 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_255::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_255_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 255, 255>(bytecode).to_Vector_const_u8_u8(),
         );
         // Call Wasm.
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         // Read result from memory.
         *(memory as *mut i32).add(0)
     }
@@ -4234,16 +3020,16 @@ impl SimdCrossCompilerDeterminismTest {
     ) -> i32 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             1,
             address_type::kI32,
@@ -4252,36 +3038,37 @@ impl SimdCrossCompilerDeterminismTest {
         // NB: the indices of our locals are encoded as
         // (locals+0, locals+1, ..., locals+9)
         let locals_start = WasmRunnerBase::AllocateLocals(runner as *mut WasmRunnerBase, 10, kWasmI32.to_ValueType());
-        let locals_idx =
-            SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_1_Lambda { locals_start };
+        let locals_idx = SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_Lambda { locals_start };
         // Build the bytecode.
         // Note: `kMaxBytecodeSize` is big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
         rt::local!(bytecode, SmallVector_u8_255);
-        SmallVector_u8_255::ctor(bytecode);
+        SmallVector_u8_255::ctor::<{ SmallVector_u8_255::base_kInlineSize_5b4ad }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         // Push the memory index for the final store.
-        SmallVector_u8_255::insert(
+        SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_255::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         for i in 0..4u8 {
             // Load the one input register.
-            SmallVector_u8_255::insert_array_u8_7(
+            SmallVector_u8_255::insert_u8_ptr_T_277::<7>(
                 bytecode,
                 SmallVector_u8_255::end(bytecode),
-                &SimdCrossCompilerDeterminismTest_InputLocationsImpl_1_1::GetInput_0(memory, input),
+                &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<1>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<
+                    0,
+                >(memory, input),
             );
             // Extract and store results to locals.
-            SmallVector_u8_255::insert(
+            SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_255::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4291,16 +3078,13 @@ impl SimdCrossCompilerDeterminismTest {
                     __size_: 4,
                 },
             );
-            SmallVector_u8_255::insert(
+            SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_255::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kExprLocalSet as u8,
-                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_1_Lambda::call(
-                            &raw const locals_idx,
-                            i,
-                        ),
+                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_Lambda::call(&raw const locals_idx, i),
                     ] as *const [u8; 2] as *const u8,
                     __size_: 2,
                 },
@@ -4313,13 +3097,13 @@ impl SimdCrossCompilerDeterminismTest {
         ) {
             last_used_local = last_used_local.wrapping_add(1);
             let result = last_used_local;
-            SmallVector_u8_255::insert(
+            SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_255::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kExprLocalGet as u8,
-                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_1_Lambda::call(
+                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_Lambda::call(
                             &raw const locals_idx,
                             (*op).local_lhs,
                         ),
@@ -4327,13 +3111,13 @@ impl SimdCrossCompilerDeterminismTest {
                     __size_: 2,
                 },
             );
-            SmallVector_u8_255::insert(
+            SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_255::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kExprLocalGet as u8,
-                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_1_Lambda::call(
+                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_Lambda::call(
                             &raw const locals_idx,
                             (*op).local_rhs,
                         ),
@@ -4341,22 +3125,22 @@ impl SimdCrossCompilerDeterminismTest {
                     __size_: 2,
                 },
             );
-            SmallVector_u8_255::insert(
+            SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_255::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[if (*op).use_positive_opcode { opcode } else { additional_opcode } as u8]
                         as *const [u8; 1] as *const u8,
                     __size_: 1,
                 },
             );
-            SmallVector_u8_255::insert(
+            SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_255::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kExprLocalSet as u8,
-                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_1_Lambda::call(
+                        SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_Lambda::call(
                             &raw const locals_idx,
                             result,
                         ),
@@ -4366,13 +3150,13 @@ impl SimdCrossCompilerDeterminismTest {
             );
         }
         // Store the result in memory.
-        SmallVector_u8_255::insert(
+        SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_255::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
-                    SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_1_Lambda::call(
+                    SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_Lambda::call(
                         &raw const locals_idx,
                         last_used_local,
                     ),
@@ -4380,10 +3164,10 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 2,
             },
         );
-        SmallVector_u8_255::insert(
+        SmallVector_u8_255::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_255::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32StoreMem as u8, 0, 0] as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
@@ -4392,10 +3176,10 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_255::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_255_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 255, 255>(bytecode).to_Vector_const_u8_u8(),
         );
         // Call Wasm.
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         // Read result from memory.
         *(memory as *mut i32).add(0)
     }
@@ -4403,22 +3187,11 @@ impl SimdCrossCompilerDeterminismTest {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_1_Lambda {
+pub struct SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_Lambda {
     pub locals_start: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_0_Lambda {
-    pub locals_start: u8,
-}
-
-impl SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_1_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, offset: u8) -> u8 { (*this).locals_start.wrapping_add(offset) }
-}
-
-impl SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_InputLocationsImpl_1_0_Lambda {
+impl SimdCrossCompilerDeterminismTest_Get32x4BinopTreeResult_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, offset: u8) -> u8 { (*this).locals_start.wrapping_add(offset) }
 }
@@ -4428,45 +3201,41 @@ impl SimdCrossCompilerDeterminismTest {
     pub unsafe fn GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0(
         this: *mut Self,
         tier: TestExecutionTier,
-        mut inputs: array_Simd128_4,
+        mut inputs: __Cr_array_b7f31<Simd128, 4>,
         mut tree: FuzzExtMulPairwiseTree,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             4,
             address_type::kI32,
         );
         let locals_start = WasmRunnerBase::AllocateLocals(runner as *mut WasmRunnerBase, 7, kWasmS128.to_ValueType());
-        let mut locals_idx =
-            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467 {
-                locals_start,
-            };
+        let mut locals_idx = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467 { locals_start };
         let iteration = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmI32.to_ValueType());
         // Build the bytecode.
         // Note: `kMaxBytecodeSize` is big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
-        let kLoopIterations: u8 = 4;
         rt::local!(bytecode, SmallVector_u8_402);
-        SmallVector_u8_402::ctor(bytecode);
+        SmallVector_u8_402::ctor::<{ SmallVector_u8_402::base_kInlineSize_2872a }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_402::insert(
+            SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_402::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4492,46 +3261,98 @@ impl SimdCrossCompilerDeterminismTest {
                 },
             );
         }
-        SmallVector_u8_402::insert_array_u8_19(
+        SmallVector_u8_402::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_0_0::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call(&raw const locals_idx, 0)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert_array_u8_19(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_0_0::GetInput_1(
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        0,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_T_277::<19>(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call(&raw const locals_idx, 1)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert_array_u8_19(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_0_0::GetInput_2(
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        1,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_T_277::<19>(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 2),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 2),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call(&raw const locals_idx, 2)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert_array_u8_19(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_0_0::GetInput_3(
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        2,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_T_277::<19>(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 3),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 3),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call(&raw const locals_idx, 3)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        3,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4556,36 +3377,49 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 19,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call(&raw const locals_idx, 4)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        4,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprLocalSet as u8, iteration] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // Push the memory index for the final store.
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprBlock as u8,
                     ValueTypeBase::value_type_code(kWasmS128_.p() as *const ValueTypeBase),
@@ -4596,34 +3430,32 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // The extmul opcodes, their inputs, and extadd_pairwise opcode are fuzzed.
-        let mut emit_extmul_pairwise =
-            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_515 {
-                bytecode,
-                locals_idx: &raw mut locals_idx,
-            };
-        let emit_extmul_pairwise_tree =
-            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_528 {
-                emit_extmul_pairwise: &raw mut emit_extmul_pairwise,
-                tree: &raw mut tree,
-                bytecode,
-                locals_idx: &raw mut locals_idx,
-            };
+        let mut emit_extmul_pairwise = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_515 {
+            bytecode,
+            locals_idx: &raw mut locals_idx,
+        };
+        let emit_extmul_pairwise_tree = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_528 {
+            emit_extmul_pairwise: &raw mut emit_extmul_pairwise,
+            tree: &raw mut tree,
+            bytecode,
+            locals_idx: &raw mut locals_idx,
+        };
         // For the first pairwise add, never add an extra user so it's always
         // chained with the second, only with an add, for a multiply-accumulate.
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_528::call(
+        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_528::call(
             &raw const emit_extmul_pairwise_tree,
             false,
             0,
         );
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_528::call(
+        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_528::call(
             &raw const emit_extmul_pairwise_tree,
             tree.use_root_add_again,
             2,
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4632,11 +3464,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call(&raw const locals_idx, 4)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        4,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4645,11 +3490,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalTee as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call(&raw const locals_idx, 4)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalTee as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        4,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
                     iteration,
@@ -4659,7 +3517,7 @@ impl SimdCrossCompilerDeterminismTest {
                     kExprLocalTee as u8,
                     iteration,
                     kExprI32Const as u8,
-                    kLoopIterations & ((1i32 << 7) - 1) as u8,
+                    (4i32 & ((1 << 7) - 1)) as u8,
                     kExprI32Eq as u8,
                     kExprBrIf as u8,
                     1u8,
@@ -4674,11 +3532,24 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Horizontally add the lanes.
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalTee as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalTee as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4688,11 +3559,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4702,11 +3586,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4716,11 +3613,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4730,18 +3640,18 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Add as u8, kExprI32Add as u8, kExprI32Add as u8] as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4751,10 +3661,10 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Store the result in memory.
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4769,10 +3679,10 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_402::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_402_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 402, 402>(bytecode).to_Vector_const_u8_u8(),
         );
         // Call Wasm.
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         // Read result from memory.
         *memory.add(0)
     }
@@ -4781,45 +3691,41 @@ impl SimdCrossCompilerDeterminismTest {
     pub unsafe fn GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1(
         this: *mut Self,
         tier: TestExecutionTier,
-        mut inputs: array_Simd128_4,
+        mut inputs: __Cr_array_b7f31<Simd128, 4>,
         mut tree: FuzzExtMulPairwiseTree,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             4,
             address_type::kI32,
         );
         let locals_start = WasmRunnerBase::AllocateLocals(runner as *mut WasmRunnerBase, 7, kWasmS128.to_ValueType());
-        let mut locals_idx =
-            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467 {
-                locals_start,
-            };
+        let mut locals_idx = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467 { locals_start };
         let iteration = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmI32.to_ValueType());
         // Build the bytecode.
         // Note: `kMaxBytecodeSize` is big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
-        let kLoopIterations: u8 = 4;
         rt::local!(bytecode, SmallVector_u8_402);
-        SmallVector_u8_402::ctor(bytecode);
+        SmallVector_u8_402::ctor::<{ SmallVector_u8_402::base_kInlineSize_2872a }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_402::insert(
+            SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_402::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4845,46 +3751,98 @@ impl SimdCrossCompilerDeterminismTest {
                 },
             );
         }
-        SmallVector_u8_402::insert_array_u8_19(
+        SmallVector_u8_402::insert_u8_ptr_T_277::<19>(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_1_1::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call(&raw const locals_idx, 0)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert_array_u8_19(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_1_1::GetInput_1(
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        0,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_T_277::<19>(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call(&raw const locals_idx, 1)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert_array_u8_7(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_1_1::GetInput_2(
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        1,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_T_277::<7>(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<2>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 2),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 2),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call(&raw const locals_idx, 2)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert_array_u8_7(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_0_0_1_1::GetInput_3(
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        2,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_T_277::<7>(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<3>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 3),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 3),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call(&raw const locals_idx, 3)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        3,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4909,36 +3867,49 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 19,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call(&raw const locals_idx, 4)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        4,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprLocalSet as u8, iteration] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // Push the memory index for the final store.
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprBlock as u8,
                     ValueTypeBase::value_type_code(kWasmS128_.p() as *const ValueTypeBase),
@@ -4949,34 +3920,32 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // The extmul opcodes, their inputs, and extadd_pairwise opcode are fuzzed.
-        let mut emit_extmul_pairwise =
-            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_515 {
-                bytecode,
-                locals_idx: &raw mut locals_idx,
-            };
-        let emit_extmul_pairwise_tree =
-            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_528 {
-                emit_extmul_pairwise: &raw mut emit_extmul_pairwise,
-                tree: &raw mut tree,
-                bytecode,
-                locals_idx: &raw mut locals_idx,
-            };
+        let mut emit_extmul_pairwise = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_515 {
+            bytecode,
+            locals_idx: &raw mut locals_idx,
+        };
+        let emit_extmul_pairwise_tree = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_528 {
+            emit_extmul_pairwise: &raw mut emit_extmul_pairwise,
+            tree: &raw mut tree,
+            bytecode,
+            locals_idx: &raw mut locals_idx,
+        };
         // For the first pairwise add, never add an extra user so it's always
         // chained with the second, only with an add, for a multiply-accumulate.
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_528::call(
+        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_528::call(
             &raw const emit_extmul_pairwise_tree,
             false,
             0,
         );
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_528::call(
+        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_528::call(
             &raw const emit_extmul_pairwise_tree,
             tree.use_root_add_again,
             2,
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4985,11 +3954,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call(&raw const locals_idx, 4)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        4,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4998,11 +3980,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalTee as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call(&raw const locals_idx, 4)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalTee as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        4,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
                     iteration,
@@ -5012,7 +4007,7 @@ impl SimdCrossCompilerDeterminismTest {
                     kExprLocalTee as u8,
                     iteration,
                     kExprI32Const as u8,
-                    kLoopIterations & ((1i32 << 7) - 1) as u8,
+                    (4i32 & ((1 << 7) - 1)) as u8,
                     kExprI32Eq as u8,
                     kExprBrIf as u8,
                     1u8,
@@ -5027,11 +4022,24 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Horizontally add the lanes.
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalTee as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalTee as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5041,11 +4049,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5055,11 +4076,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5069,11 +4103,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5083,18 +4130,18 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Add as u8, kExprI32Add as u8, kExprI32Add as u8] as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5104,10 +4151,10 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Store the result in memory.
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5122,10 +4169,10 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_402::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_402_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 402, 402>(bytecode).to_Vector_const_u8_u8(),
         );
         // Call Wasm.
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         // Read result from memory.
         *memory.add(0)
     }
@@ -5134,45 +4181,41 @@ impl SimdCrossCompilerDeterminismTest {
     pub unsafe fn GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0(
         this: *mut Self,
         tier: TestExecutionTier,
-        mut inputs: array_Simd128_4,
+        mut inputs: __Cr_array_b7f31<Simd128, 4>,
         mut tree: FuzzExtMulPairwiseTree,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             4,
             address_type::kI32,
         );
         let locals_start = WasmRunnerBase::AllocateLocals(runner as *mut WasmRunnerBase, 7, kWasmS128.to_ValueType());
-        let mut locals_idx =
-            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467 {
-                locals_start,
-            };
+        let mut locals_idx = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467 { locals_start };
         let iteration = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmI32.to_ValueType());
         // Build the bytecode.
         // Note: `kMaxBytecodeSize` is big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
-        let kLoopIterations: u8 = 4;
         rt::local!(bytecode, SmallVector_u8_402);
-        SmallVector_u8_402::ctor(bytecode);
+        SmallVector_u8_402::ctor::<{ SmallVector_u8_402::base_kInlineSize_2872a }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_402::insert(
+            SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_402::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5198,46 +4241,98 @@ impl SimdCrossCompilerDeterminismTest {
                 },
             );
         }
-        SmallVector_u8_402::insert_array_u8_7(
+        SmallVector_u8_402::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_1_1_0_0::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<0>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call(&raw const locals_idx, 0)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert_array_u8_7(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_1_1_0_0::GetInput_1(
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        0,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_T_277::<7>(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<1>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call(&raw const locals_idx, 1)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert_array_u8_19(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_1_1_0_0::GetInput_2(
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        1,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_T_277::<19>(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 2),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 2),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call(&raw const locals_idx, 2)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert_array_u8_19(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_1_1_0_0::GetInput_3(
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        2,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_T_277::<19>(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_e5c6d(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 3),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 3),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call(&raw const locals_idx, 3)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        3,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5262,36 +4357,49 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 19,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call(&raw const locals_idx, 4)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        4,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprLocalSet as u8, iteration] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // Push the memory index for the final store.
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprBlock as u8,
                     ValueTypeBase::value_type_code(kWasmS128_.p() as *const ValueTypeBase),
@@ -5302,34 +4410,32 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // The extmul opcodes, their inputs, and extadd_pairwise opcode are fuzzed.
-        let mut emit_extmul_pairwise =
-            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_515 {
-                bytecode,
-                locals_idx: &raw mut locals_idx,
-            };
-        let emit_extmul_pairwise_tree =
-            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_528 {
-                emit_extmul_pairwise: &raw mut emit_extmul_pairwise,
-                tree: &raw mut tree,
-                bytecode,
-                locals_idx: &raw mut locals_idx,
-            };
+        let mut emit_extmul_pairwise = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_515 {
+            bytecode,
+            locals_idx: &raw mut locals_idx,
+        };
+        let emit_extmul_pairwise_tree = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_528 {
+            emit_extmul_pairwise: &raw mut emit_extmul_pairwise,
+            tree: &raw mut tree,
+            bytecode,
+            locals_idx: &raw mut locals_idx,
+        };
         // For the first pairwise add, never add an extra user so it's always
         // chained with the second, only with an add, for a multiply-accumulate.
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_528::call(
+        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_528::call(
             &raw const emit_extmul_pairwise_tree,
             false,
             0,
         );
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_528::call(
+        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_528::call(
             &raw const emit_extmul_pairwise_tree,
             tree.use_root_add_again,
             2,
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5338,11 +4444,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call(&raw const locals_idx, 4)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        4,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5351,11 +4470,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalTee as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call(&raw const locals_idx, 4)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalTee as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        4,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
                     iteration,
@@ -5365,7 +4497,7 @@ impl SimdCrossCompilerDeterminismTest {
                     kExprLocalTee as u8,
                     iteration,
                     kExprI32Const as u8,
-                    kLoopIterations & ((1i32 << 7) - 1) as u8,
+                    (4i32 & ((1 << 7) - 1)) as u8,
                     kExprI32Eq as u8,
                     kExprBrIf as u8,
                     1u8,
@@ -5380,11 +4512,24 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Horizontally add the lanes.
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalTee as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalTee as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5394,11 +4539,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5408,11 +4566,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5422,11 +4593,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5436,18 +4620,18 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Add as u8, kExprI32Add as u8, kExprI32Add as u8] as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5457,10 +4641,10 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Store the result in memory.
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5475,10 +4659,10 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_402::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_402_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 402, 402>(bytecode).to_Vector_const_u8_u8(),
         );
         // Call Wasm.
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         // Read result from memory.
         *memory.add(0)
     }
@@ -5487,45 +4671,41 @@ impl SimdCrossCompilerDeterminismTest {
     pub unsafe fn GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1(
         this: *mut Self,
         tier: TestExecutionTier,
-        mut inputs: array_Simd128_4,
+        mut inputs: __Cr_array_b7f31<Simd128, 4>,
         mut tree: FuzzExtMulPairwiseTree,
         preconsumed_liftoff_regs: i32,
     ) -> Simd128 {
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
-        rt::local!(runner, CommonWasmRunner_void);
-        CommonWasmRunner_void::ctor(
+        rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
+        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
         let _runner = rt::guard(runner);
-        let memory = TestingModuleBuilder::AddMemoryElems_Simd128(
+        let memory = TestingModuleBuilder::AddMemoryElems::<Simd128>(
             WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
             4,
             address_type::kI32,
         );
         let locals_start = WasmRunnerBase::AllocateLocals(runner as *mut WasmRunnerBase, 7, kWasmS128.to_ValueType());
-        let mut locals_idx =
-            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467 {
-                locals_start,
-            };
+        let mut locals_idx = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467 { locals_start };
         let iteration = WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmI32.to_ValueType());
         // Build the bytecode.
         // Note: `kMaxBytecodeSize` is big enough to hold all bytes we generate
         // below across all configuration. If the DCHECK below fails, increase it as
         // necessary.
-        let kLoopIterations: u8 = 4;
         rt::local!(bytecode, SmallVector_u8_402);
-        SmallVector_u8_402::ctor(bytecode);
+        SmallVector_u8_402::ctor::<{ SmallVector_u8_402::base_kInlineSize_2872a }>(bytecode);
         let _bytecode = rt::guard(bytecode);
         for _ in 0..preconsumed_liftoff_regs {
-            SmallVector_u8_402::insert(
+            SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
                 SmallVector_u8_402::end(bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5551,46 +4731,98 @@ impl SimdCrossCompilerDeterminismTest {
                 },
             );
         }
-        SmallVector_u8_402::insert_array_u8_7(
+        SmallVector_u8_402::insert_u8_ptr_T_277::<7>(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_1_1_1_1::GetInput_0(
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<0>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 0),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 0),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call(&raw const locals_idx, 0)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert_array_u8_7(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_1_1_1_1::GetInput_1(
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        0,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_T_277::<7>(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<1>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 1),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 1),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call(&raw const locals_idx, 1)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert_array_u8_7(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_1_1_1_1::GetInput_2(
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        1,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_T_277::<7>(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<2>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 2),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 2),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call(&raw const locals_idx, 2)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert_array_u8_7(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            &SimdCrossCompilerDeterminismTest_InputLocationsImpl_4_1_1_1_1::GetInput_3(
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        2,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_T_277::<7>(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            &SimdCrossCompilerDeterminismTest_InputLocationsImpl::<4>::wasm_GetInput_Simd128_ptr_Simd128_103_ff589::<3>(
                 memory,
-                *array_Simd128_4::op_index(&raw mut inputs, 3),
+                *__Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 3),
             ),
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call(&raw const locals_idx, 3)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        3,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5615,36 +4847,49 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 19,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalSet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call(&raw const locals_idx, 4)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalSet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        4,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprLocalSet as u8, iteration] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
         // Push the memory index for the final store.
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprBlock as u8,
                     ValueTypeBase::value_type_code(kWasmS128_.p() as *const ValueTypeBase),
@@ -5655,34 +4900,32 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // The extmul opcodes, their inputs, and extadd_pairwise opcode are fuzzed.
-        let mut emit_extmul_pairwise =
-            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_515 {
-                bytecode,
-                locals_idx: &raw mut locals_idx,
-            };
-        let emit_extmul_pairwise_tree =
-            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_528 {
-                emit_extmul_pairwise: &raw mut emit_extmul_pairwise,
-                tree: &raw mut tree,
-                bytecode,
-                locals_idx: &raw mut locals_idx,
-            };
+        let mut emit_extmul_pairwise = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_515 {
+            bytecode,
+            locals_idx: &raw mut locals_idx,
+        };
+        let emit_extmul_pairwise_tree = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_528 {
+            emit_extmul_pairwise: &raw mut emit_extmul_pairwise,
+            tree: &raw mut tree,
+            bytecode,
+            locals_idx: &raw mut locals_idx,
+        };
         // For the first pairwise add, never add an extra user so it's always
         // chained with the second, only with an add, for a multiply-accumulate.
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_528::call(
+        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_528::call(
             &raw const emit_extmul_pairwise_tree,
             false,
             0,
         );
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_528::call(
+        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_528::call(
             &raw const emit_extmul_pairwise_tree,
             tree.use_root_add_again,
             2,
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5691,11 +4934,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call(&raw const locals_idx, 4)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        4,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5704,11 +4960,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 3,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalTee as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call(&raw const locals_idx, 4)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalTee as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        4,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
                     iteration,
@@ -5718,7 +4987,7 @@ impl SimdCrossCompilerDeterminismTest {
                     kExprLocalTee as u8,
                     iteration,
                     kExprI32Const as u8,
-                    kLoopIterations & ((1i32 << 7) - 1) as u8,
+                    (4i32 & ((1 << 7) - 1)) as u8,
                     kExprI32Eq as u8,
                     kExprBrIf as u8,
                     1u8,
@@ -5733,11 +5002,24 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Horizontally add the lanes.
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalTee as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalTee as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5747,11 +5029,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5761,11 +5056,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5775,11 +5083,24 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(bytecode, SmallVector_u8_402::end(bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call(&raw const locals_idx, 6)] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        &raw const locals_idx,
+                        6,
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            bytecode,
+            SmallVector_u8_402::end(bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4ExtractLane) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5789,18 +5110,18 @@ impl SimdCrossCompilerDeterminismTest {
                 __size_: 4,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprI32Add as u8, kExprI32Add as u8, kExprI32Add as u8] as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5810,10 +5131,10 @@ impl SimdCrossCompilerDeterminismTest {
             },
         );
         // Store the result in memory.
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             bytecode,
             SmallVector_u8_402::end(bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5828,10 +5149,10 @@ impl SimdCrossCompilerDeterminismTest {
         SmallVector_u8_402::push_back(bytecode, kExprReturn as u8);
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            VectorOf_SmallVector_u8_402_ref(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 402, 402>(bytecode).to_Vector_const_u8_u8(),
         );
         // Call Wasm.
-        CommonWasmRunner_void::Call(runner);
+        wasm_CommonWasmRunner_43501::<()>::wasm_Call_58572(runner);
         // Read result from memory.
         *memory.add(0)
     }
@@ -5839,90 +5160,65 @@ impl SimdCrossCompilerDeterminismTest {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467 {
+pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467 {
     pub locals_start: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467 {
-    pub locals_start: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467 {
-    pub locals_start: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467 {
-    pub locals_start: u8,
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, offset: u8) -> u8 { (*this).locals_start.wrapping_add(offset) }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, offset: u8) -> u8 { (*this).locals_start.wrapping_add(offset) }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, offset: u8) -> u8 { (*this).locals_start.wrapping_add(offset) }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467 {
+impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467 {
     #[inline]
     pub unsafe fn call(this: *const Self, offset: u8) -> u8 { (*this).locals_start.wrapping_add(offset) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_515 {
+pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_515 {
     pub bytecode: *mut SmallVector_u8_402,
-    pub locals_idx:
-        *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467,
+    pub locals_idx: *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_515 {
-    pub bytecode: *mut SmallVector_u8_402,
-    pub locals_idx:
-        *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_515 {
-    pub bytecode: *mut SmallVector_u8_402,
-    pub locals_idx:
-        *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_515 {
-    pub bytecode: *mut SmallVector_u8_402,
-    pub locals_idx:
-        *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467,
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_515 {
+impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_515 {
     #[inline]
     pub unsafe fn call(this: *const Self, op: FuzzExtMulPairwiseOp, local_offset: u8) {
-        let shifted_local = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_call_Lambda { local_offset };
-        SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call((*this).locals_idx, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_call_Lambda::call(&raw const shifted_local, op.local_lhs))] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call((*this).locals_idx, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_call_Lambda::call(&raw const shifted_local, op.local_rhs))] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
+        let shifted_local =
+            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_call_Lambda { local_offset };
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             (*this).bytecode,
             SmallVector_u8_402::end((*this).bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        (*this).locals_idx,
+                        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_call_Lambda::call(
+                            &raw const shifted_local,
+                            op.local_lhs,
+                        ),
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            (*this).bytecode,
+            SmallVector_u8_402::end((*this).bytecode),
+            initializer_list::<u8> {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                        (*this).locals_idx,
+                        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_call_Lambda::call(
+                            &raw const shifted_local,
+                            op.local_rhs,
+                        ),
+                    ),
+                ] as *const [u8; 2] as *const u8,
+                __size_: 2,
+            },
+        );
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+            (*this).bytecode,
+            SmallVector_u8_402::end((*this).bytecode),
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(op.extmul_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5931,109 +5227,10 @@ impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocations
                 __size_: 3,
             },
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             (*this).bytecode,
             SmallVector_u8_402::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(op.pairwise_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(op.pairwise_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 3] as *const u8,
-                __size_: 3,
-            },
-        );
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_515 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, op: FuzzExtMulPairwiseOp, local_offset: u8) {
-        let shifted_local = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_call_Lambda { local_offset };
-        SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call((*this).locals_idx, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_call_Lambda::call(&raw const shifted_local, op.local_lhs))] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call((*this).locals_idx, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_call_Lambda::call(&raw const shifted_local, op.local_rhs))] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
-            (*this).bytecode,
-            SmallVector_u8_402::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(op.extmul_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(op.extmul_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 3] as *const u8,
-                __size_: 3,
-            },
-        );
-        SmallVector_u8_402::insert(
-            (*this).bytecode,
-            SmallVector_u8_402::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(op.pairwise_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(op.pairwise_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 3] as *const u8,
-                __size_: 3,
-            },
-        );
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_515 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, op: FuzzExtMulPairwiseOp, local_offset: u8) {
-        let shifted_local = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_call_Lambda { local_offset };
-        SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call((*this).locals_idx, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_call_Lambda::call(&raw const shifted_local, op.local_lhs))] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call((*this).locals_idx, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_call_Lambda::call(&raw const shifted_local, op.local_rhs))] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
-            (*this).bytecode,
-            SmallVector_u8_402::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(op.extmul_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(op.extmul_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 3] as *const u8,
-                __size_: 3,
-            },
-        );
-        SmallVector_u8_402::insert(
-            (*this).bytecode,
-            SmallVector_u8_402::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(op.pairwise_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(op.pairwise_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 3] as *const u8,
-                __size_: 3,
-            },
-        );
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_515 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, op: FuzzExtMulPairwiseOp, local_offset: u8) {
-        let shifted_local = SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_call_Lambda { local_offset };
-        SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call((*this).locals_idx, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_call_Lambda::call(&raw const shifted_local, op.local_lhs))] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call((*this).locals_idx, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_call_Lambda::call(&raw const shifted_local, op.local_rhs))] as *const [u8; 2] as *const u8, __size_: 2 });
-        SmallVector_u8_402::insert(
-            (*this).bytecode,
-            SmallVector_u8_402::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(op.extmul_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(op.extmul_opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 3] as *const u8,
-                __size_: 3,
-            },
-        );
-        SmallVector_u8_402::insert(
-            (*this).bytecode,
-            SmallVector_u8_402::end((*this).bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(op.pairwise_opcode) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -6047,54 +5244,11 @@ impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocations
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_call_Lambda
-{
+pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_call_Lambda {
     pub local_offset: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_call_Lambda
-{
-    pub local_offset: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_call_Lambda
-{
-    pub local_offset: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_call_Lambda
-{
-    pub local_offset: u8,
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_call_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, local: u8) -> u8 {
-        ((local as i32).wrapping_add((*this).local_offset as i32) % 4) as u8
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_call_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, local: u8) -> u8 {
-        ((local as i32).wrapping_add((*this).local_offset as i32) % 4) as u8
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_call_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, local: u8) -> u8 {
-        ((local as i32).wrapping_add((*this).local_offset as i32) % 4) as u8
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_call_Lambda {
+impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_call_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, local: u8) -> u8 {
         ((local as i32).wrapping_add((*this).local_offset as i32) % 4) as u8
@@ -6103,65 +5257,30 @@ impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocations
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_528 {
-    pub emit_extmul_pairwise:
-        *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_515,
+pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_528 {
+    pub emit_extmul_pairwise: *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_515,
     pub tree: *mut FuzzExtMulPairwiseTree,
     pub bytecode: *mut SmallVector_u8_402,
-    pub locals_idx:
-        *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467,
+    pub locals_idx: *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_528 {
-    pub emit_extmul_pairwise:
-        *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_515,
-    pub tree: *mut FuzzExtMulPairwiseTree,
-    pub bytecode: *mut SmallVector_u8_402,
-    pub locals_idx:
-        *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_528 {
-    pub emit_extmul_pairwise:
-        *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_515,
-    pub tree: *mut FuzzExtMulPairwiseTree,
-    pub bytecode: *mut SmallVector_u8_402,
-    pub locals_idx:
-        *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_528 {
-    pub emit_extmul_pairwise:
-        *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_515,
-    pub tree: *mut FuzzExtMulPairwiseTree,
-    pub bytecode: *mut SmallVector_u8_402,
-    pub locals_idx:
-        *mut SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467,
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_528 {
+impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_528 {
     #[inline]
     pub unsafe fn call(this: *const Self, use_root_add_again: bool, local_offset: u8) {
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_515::call(
+        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_515::call(
             (*this).emit_extmul_pairwise,
             (*(*this).tree).left_branch,
             local_offset,
         );
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_515::call(
+        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_515::call(
             (*this).emit_extmul_pairwise,
             (*(*this).tree).right_branch,
             local_offset,
         );
-        SmallVector_u8_402::insert(
+        SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
             (*this).bytecode,
             SmallVector_u8_402::end((*this).bytecode),
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kSimdPrefix as u8,
                     ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -6173,81 +5292,39 @@ impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocations
         if !(*(*this).tree).suppress_final_binop {
             // Sometimes we insert an extra user of the add, so keep it in a local.
             if use_root_add_again {
-                SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalTee as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call((*this).locals_idx, 5)] as *const [u8; 2] as *const u8, __size_: 2 });
-            }
-            SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call((*this).locals_idx, (*(*this).tree).final_rhs_local)] as *const [u8; 2] as *const u8, __size_: 2 });
-            SmallVector_u8_402::insert(
-                (*this).bytecode,
-                SmallVector_u8_402::end((*this).bytecode),
-                initializer_list_const_u8 {
-                    __begin_: &[
-                        kSimdPrefix as u8,
-                        ((ExtractPrefixedOpcodeBytes((*(*this).tree).final_binop_opcode) as i32 & ((1 << 7) - 1))
-                            | 0x80) as u8,
-                        ((ExtractPrefixedOpcodeBytes((*(*this).tree).final_binop_opcode) as i32 >> 7) & ((1 << 7) - 1))
-                            as u8,
-                    ] as *const [u8; 3] as *const u8,
-                    __size_: 3,
-                },
-            );
-            // The extra user of the add.
-            if use_root_add_again {
-                SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_0_0_Lambda_467::call((*this).locals_idx, 5)] as *const [u8; 2] as *const u8, __size_: 2 });
-                SmallVector_u8_402::insert(
+                SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
                     (*this).bytecode,
                     SmallVector_u8_402::end((*this).bytecode),
-                    initializer_list_const_u8 {
+                    initializer_list::<u8> {
                         __begin_: &[
-                            kSimdPrefix as u8,
-                            ((ExtractPrefixedOpcodeBytes((*(*this).tree).root_add_reuse_binop_opcode) as i32
-                                & ((1 << 7) - 1))
-                                | 0x80) as u8,
-                            ((ExtractPrefixedOpcodeBytes((*(*this).tree).root_add_reuse_binop_opcode) as i32 >> 7)
-                                & ((1 << 7) - 1)) as u8,
-                        ] as *const [u8; 3] as *const u8,
-                        __size_: 3,
+                            kExprLocalTee as u8,
+                            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                                (*this).locals_idx,
+                                5,
+                            ),
+                        ] as *const [u8; 2] as *const u8,
+                        __size_: 2,
                     },
                 );
             }
-        }
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_528 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, use_root_add_again: bool, local_offset: u8) {
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_515::call(
-            (*this).emit_extmul_pairwise,
-            (*(*this).tree).left_branch,
-            local_offset,
-        );
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_515::call(
-            (*this).emit_extmul_pairwise,
-            (*(*this).tree).right_branch,
-            local_offset,
-        );
-        SmallVector_u8_402::insert(
-            (*this).bytecode,
-            SmallVector_u8_402::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 3] as *const u8,
-                __size_: 3,
-            },
-        );
-        if !(*(*this).tree).suppress_final_binop {
-            // Sometimes we insert an extra user of the add, so keep it in a local.
-            if use_root_add_again {
-                SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalTee as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call((*this).locals_idx, 5)] as *const [u8; 2] as *const u8, __size_: 2 });
-            }
-            SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call((*this).locals_idx, (*(*this).tree).final_rhs_local)] as *const [u8; 2] as *const u8, __size_: 2 });
-            SmallVector_u8_402::insert(
+            SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
                 (*this).bytecode,
                 SmallVector_u8_402::end((*this).bytecode),
-                initializer_list_const_u8 {
+                initializer_list::<u8> {
+                    __begin_: &[
+                        kExprLocalGet as u8,
+                        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                            (*this).locals_idx,
+                            (*(*this).tree).final_rhs_local,
+                        ),
+                    ] as *const [u8; 2] as *const u8,
+                    __size_: 2,
+                },
+            );
+            SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
+                (*this).bytecode,
+                SmallVector_u8_402::end((*this).bytecode),
+                initializer_list::<u8> {
                     __begin_: &[
                         kSimdPrefix as u8,
                         ((ExtractPrefixedOpcodeBytes((*(*this).tree).final_binop_opcode) as i32 & ((1 << 7) - 1))
@@ -6260,147 +5337,24 @@ impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocations
             );
             // The extra user of the add.
             if use_root_add_again {
-                SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_1_1_Lambda_467::call((*this).locals_idx, 5)] as *const [u8; 2] as *const u8, __size_: 2 });
-                SmallVector_u8_402::insert(
+                SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
                     (*this).bytecode,
                     SmallVector_u8_402::end((*this).bytecode),
-                    initializer_list_const_u8 {
+                    initializer_list::<u8> {
                         __begin_: &[
-                            kSimdPrefix as u8,
-                            ((ExtractPrefixedOpcodeBytes((*(*this).tree).root_add_reuse_binop_opcode) as i32
-                                & ((1 << 7) - 1))
-                                | 0x80) as u8,
-                            ((ExtractPrefixedOpcodeBytes((*(*this).tree).root_add_reuse_binop_opcode) as i32 >> 7)
-                                & ((1 << 7) - 1)) as u8,
-                        ] as *const [u8; 3] as *const u8,
-                        __size_: 3,
+                            kExprLocalGet as u8,
+                            SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_Lambda_467::call(
+                                (*this).locals_idx,
+                                5,
+                            ),
+                        ] as *const [u8; 2] as *const u8,
+                        __size_: 2,
                     },
                 );
-            }
-        }
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_528 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, use_root_add_again: bool, local_offset: u8) {
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_515::call(
-            (*this).emit_extmul_pairwise,
-            (*(*this).tree).left_branch,
-            local_offset,
-        );
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_515::call(
-            (*this).emit_extmul_pairwise,
-            (*(*this).tree).right_branch,
-            local_offset,
-        );
-        SmallVector_u8_402::insert(
-            (*this).bytecode,
-            SmallVector_u8_402::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 3] as *const u8,
-                __size_: 3,
-            },
-        );
-        if !(*(*this).tree).suppress_final_binop {
-            // Sometimes we insert an extra user of the add, so keep it in a local.
-            if use_root_add_again {
-                SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalTee as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call((*this).locals_idx, 5)] as *const [u8; 2] as *const u8, __size_: 2 });
-            }
-            SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call((*this).locals_idx, (*(*this).tree).final_rhs_local)] as *const [u8; 2] as *const u8, __size_: 2 });
-            SmallVector_u8_402::insert(
-                (*this).bytecode,
-                SmallVector_u8_402::end((*this).bytecode),
-                initializer_list_const_u8 {
-                    __begin_: &[
-                        kSimdPrefix as u8,
-                        ((ExtractPrefixedOpcodeBytes((*(*this).tree).final_binop_opcode) as i32 & ((1 << 7) - 1))
-                            | 0x80) as u8,
-                        ((ExtractPrefixedOpcodeBytes((*(*this).tree).final_binop_opcode) as i32 >> 7) & ((1 << 7) - 1))
-                            as u8,
-                    ] as *const [u8; 3] as *const u8,
-                    __size_: 3,
-                },
-            );
-            // The extra user of the add.
-            if use_root_add_again {
-                SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_1_1_1_1_Lambda_467::call((*this).locals_idx, 5)] as *const [u8; 2] as *const u8, __size_: 2 });
-                SmallVector_u8_402::insert(
+                SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
                     (*this).bytecode,
                     SmallVector_u8_402::end((*this).bytecode),
-                    initializer_list_const_u8 {
-                        __begin_: &[
-                            kSimdPrefix as u8,
-                            ((ExtractPrefixedOpcodeBytes((*(*this).tree).root_add_reuse_binop_opcode) as i32
-                                & ((1 << 7) - 1))
-                                | 0x80) as u8,
-                            ((ExtractPrefixedOpcodeBytes((*(*this).tree).root_add_reuse_binop_opcode) as i32 >> 7)
-                                & ((1 << 7) - 1)) as u8,
-                        ] as *const [u8; 3] as *const u8,
-                        __size_: 3,
-                    },
-                );
-            }
-        }
-    }
-}
-
-impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_528 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, use_root_add_again: bool, local_offset: u8) {
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_515::call(
-            (*this).emit_extmul_pairwise,
-            (*(*this).tree).left_branch,
-            local_offset,
-        );
-        SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_515::call(
-            (*this).emit_extmul_pairwise,
-            (*(*this).tree).right_branch,
-            local_offset,
-        );
-        SmallVector_u8_402::insert(
-            (*this).bytecode,
-            SmallVector_u8_402::end((*this).bytecode),
-            initializer_list_const_u8 {
-                __begin_: &[
-                    kSimdPrefix as u8,
-                    ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((ExtractPrefixedOpcodeBytes(kExprI32x4Add) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ] as *const [u8; 3] as *const u8,
-                __size_: 3,
-            },
-        );
-        if !(*(*this).tree).suppress_final_binop {
-            // Sometimes we insert an extra user of the add, so keep it in a local.
-            if use_root_add_again {
-                SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalTee as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call((*this).locals_idx, 5)] as *const [u8; 2] as *const u8, __size_: 2 });
-            }
-            SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call((*this).locals_idx, (*(*this).tree).final_rhs_local)] as *const [u8; 2] as *const u8, __size_: 2 });
-            SmallVector_u8_402::insert(
-                (*this).bytecode,
-                SmallVector_u8_402::end((*this).bytecode),
-                initializer_list_const_u8 {
-                    __begin_: &[
-                        kSimdPrefix as u8,
-                        ((ExtractPrefixedOpcodeBytes((*(*this).tree).final_binop_opcode) as i32 & ((1 << 7) - 1))
-                            | 0x80) as u8,
-                        ((ExtractPrefixedOpcodeBytes((*(*this).tree).final_binop_opcode) as i32 >> 7) & ((1 << 7) - 1))
-                            as u8,
-                    ] as *const [u8; 3] as *const u8,
-                    __size_: 3,
-                },
-            );
-            // The extra user of the add.
-            if use_root_add_again {
-                SmallVector_u8_402::insert((*this).bytecode, SmallVector_u8_402::end((*this).bytecode), initializer_list_const_u8 { __begin_: &[kExprLocalGet as u8, SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0_Lambda_467::call((*this).locals_idx, 5)] as *const [u8; 2] as *const u8, __size_: 2 });
-                SmallVector_u8_402::insert(
-                    (*this).bytecode,
-                    SmallVector_u8_402::end((*this).bytecode),
-                    initializer_list_const_u8 {
+                    initializer_list::<u8> {
                         __begin_: &[
                             kSimdPrefix as u8,
                             ((ExtractPrefixedOpcodeBytes((*(*this).tree).root_add_reuse_binop_opcode) as i32
@@ -6418,44 +5372,40 @@ impl SimdCrossCompilerDeterminismTest_GetExtMulPairwiseTreeResult_InputLocations
 }
 
 #[inline]
-pub unsafe fn AllResultsEqual_i32(results: Vector_const_i32) -> bool {
-    let equals_first = AllResultsEqual_i32_Lambda { first: *results.op_index(0) };
+pub unsafe fn AllResultsEqual_i32(results: base_Vector_d161b<i32>) -> bool {
+    let equals_first = AllResultsEqual_Lambda::<i32> { first: *results.op_index(0) };
     all_of_const_i32_ptr_Lambda(results.begin().add(1), results.end(), equals_first)
 }
 
 #[inline]
-pub unsafe fn AllResultsEqual_Simd128(results: Vector_const_Simd128) -> bool {
-    let equals_first = AllResultsEqual_Simd128_Lambda { first: *results.op_index(0) };
+pub unsafe fn AllResultsEqual_Simd128(results: base_Vector_d161b<Simd128>) -> bool {
+    let equals_first = AllResultsEqual_Lambda::<Simd128> { first: *results.op_index(0) };
     all_of_const_Simd128_ptr_Lambda(results.begin().add(1), results.end(), equals_first)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AllResultsEqual_Simd128_Lambda {
-    pub first: Simd128,
+pub struct AllResultsEqual_Lambda<Size> {
+    pub first: Size,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllResultsEqual_i32_Lambda {
-    pub first: i32,
-}
-
-impl AllResultsEqual_i32_Lambda {
+impl AllResultsEqual_Lambda<i32> {
     #[inline]
     pub unsafe fn call(this: *const Self, v: i32) -> bool { v == (*this).first }
 }
 
-impl AllResultsEqual_Simd128_Lambda {
+impl AllResultsEqual_Lambda<Simd128> {
     #[inline]
-    pub unsafe fn call(this: *const Self, v: Simd128) -> bool { Simd128::op_eq(&raw const v, &raw const (*this).first) }
+    pub unsafe fn call_Simd128(this: *const Self, v: Simd128) -> bool {
+        Simd128::op_eq(&raw const v, &raw const (*this).first)
+    }
 }
 
 impl SimdCrossCompilerDeterminismTest {
     pub unsafe fn TestTernOp(
         this: *mut Self,
         opcode: WasmOpcode,
-        mut inputs: array_Simd128_3,
+        mut inputs: __Cr_array_b7f31<Simd128, 3>,
         preconsumed_liftoff_regs: i32,
         allow_avx: bool,
     ) {
@@ -6478,8 +5428,7 @@ impl SimdCrossCompilerDeterminismTest {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(AllResultsEqual_Simd128(
-                    base_VectorOf_Simd128_array_ref_Simd128_array_ref_256_dce2a(&raw mut results)
-                        .to_Vector_const_Simd128_Simd128(),
+                    base_VectorOf_T_256_260ef::<Simd128, 6>(&raw mut results).to_Vector_const_Simd128_Simd128(),
                 )),
                 expected_result: true,
             };
@@ -6489,12 +5438,12 @@ impl SimdCrossCompilerDeterminismTest {
                     rt::temp!(t_1, Message);
                     let mut t_6 = rt::room!(FormatSpecTemplate_262148_524288_524288_524288);
                     rt::temp!(t_2, string);
-                    let mut t_7 = rt::room!(PrintIteratorRange_Simd128_ptr);
+                    let mut t_7 = rt::room!(PrintIteratorRange<*mut Simd128>);
                     rt::temp!(t_5, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_PrintIteratorRange_Simd128_ptr(
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_51bd7(
+                        Message::op_shl_i8_array_ref::<42>(
                             Message::op_shl_string(t_1.live(), {
                                 StrFormat_const_i8_ptr_c4fc(
                                     t_2.p(),
@@ -6505,27 +5454,29 @@ impl SimdCrossCompilerDeterminismTest {
                                         &raw const t_6
                                     },
                                     WasmOpcodes::OpcodeName(opcode),
-                                    array_Simd128_3::op_index(&raw mut inputs, 0),
-                                    array_Simd128_3::op_index(&raw mut inputs, 1),
-                                    array_Simd128_3::op_index(&raw mut inputs, 2),
+                                    __Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 0),
+                                    __Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 1),
+                                    __Cr_array_b7f31::<Simd128, 3>::op_index(&raw mut inputs, 2),
                                 );
                                 t_2.live()
                             }),
                             c"Different results for different configs: ".as_ptr() as *const [i8; 42],
                         ),
                         {
-                            t_7 = PrintCollection_Vector_Simd128(
-                                base_VectorOf_Simd128_array_ref_Simd128_array_ref_256_dce2a(&raw mut results),
-                            );
+                            t_7 =
+                                internal_PrintCollection_T_186_9badd::<Simd128>(
+                                    base_VectorOf_T_256_260ef::<Simd128, 6>(&raw mut results),
+                                );
                             &raw const t_7
                         },
                     ) as *const Message;
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         640,
                         string::to_string_view({
@@ -6548,9 +5499,9 @@ impl SimdCrossCompilerDeterminismTest {
 }
 
 #[inline]
-pub unsafe fn ArbitrarySimd(ret: *mut Domain_Simd128) {
+pub unsafe fn ArbitrarySimd(ret: *mut Domain<Simd128>) {
     *ret = {
-        rt::temp!(t_3, ArbitraryImpl_i32);
+        rt::temp!(t_3, ArbitraryImpl<i32>);
         rt::temp!(t_2, AggregateOfImpl_array_i32_4_0_8b08);
         rt::temp!(t_1, ReversibleMapImpl_Lambda_Lambda_6b8c);
         ReversibleMap_Lambda_Lambda_c53e(
@@ -6565,7 +5516,7 @@ pub unsafe fn ArbitrarySimd(ret: *mut Domain_Simd128) {
                 t_2.live()
             },
         );
-        Domain_Simd128::new_5181(t_1.live() as *mut DomainBase_4325)
+        Domain::<Simd128>::new_5181(t_1.live() as *mut DomainBase_4325)
     };
 }
 
@@ -6577,7 +5528,7 @@ pub struct ArbitrarySimd_Lambda_651 {
 
 impl ArbitrarySimd_Lambda_651 {
     #[inline]
-    pub unsafe fn call(this: *const Self, bits: array_i32_4) -> Simd128 { Simd128::new_array_i32_4(bits) }
+    pub unsafe fn call(this: *const Self, bits: __Cr_array_b7f31<i32, 4>) -> Simd128 { Simd128::new_array_i32_4(bits) }
 }
 
 #[repr(C)]
@@ -6588,14 +5539,17 @@ pub struct ArbitrarySimd_Lambda_653 {
 
 impl ArbitrarySimd_Lambda_653 {
     #[inline]
-    pub unsafe fn call(this: *const Self, value: Simd128) -> optional_tuple_array_i32_4 {
-        optional_tuple_array_i32_4::new_tuple_array_i32_4_0(tuple_array_i32_4::new_array_i32_4_0(Simd128::to_i32x4(
-            &raw const value,
-        )))
+    pub unsafe fn call(
+        this: *const Self,
+        value: Simd128,
+    ) -> __Cr_optional_695cf<tuple_array_i32_4, __optional_move_base_tuple_array_i32_4_1> {
+        __Cr_optional_695cf::<tuple_array_i32_4, __optional_move_base_tuple_array_i32_4_1>::__Cr_new_T_389_979e9(
+            tuple_array_i32_4::__Cr_new_T_617_7c417(Simd128::to_i32x4(&raw const value)),
+        )
     }
 }
 
-pub static kTernOps: rt::Const<array_WasmOpcode_10> = rt::Const::new(array_WasmOpcode_10 {
+pub static kTernOps: rt::Const<__Cr_array_b7f31<WasmOpcode, 10>> = rt::Const::new(__Cr_array_b7f31::<WasmOpcode, 10> {
     __elems_: [
         kExprS128Select,
         kExprF32x4Qfma,
@@ -6613,47 +5567,61 @@ pub static kTernOps: rt::Const<array_WasmOpcode_10> = rt::Const::new(array_WasmO
 pub static kTernOpSeeds: rt::Const<[tuple_WasmOpcode_7741; 2]> = rt::Const::new([
     tuple_WasmOpcode_7741 {
         __base_: __tuple_impl_3816 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprF32x4Qfms },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprF32x4Qfms },
             base___tuple_leaf_1_array_Simd128_3_0: __tuple_leaf_1_array_Simd128_3_0 {
-                __value_: array_Simd128_3 {
+                __value_: __Cr_array_b7f31::<Simd128, 3> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [2, 0, 192, 127, 2, 0, 192, 127, 2, 0, 192, 127, 2, 0, 192, 127],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [1, 0, 192, 127, 1, 0, 192, 127, 1, 0, 192, 127, 1, 0, 192, 127],
                             },
                         },
-                        Simd128 { val_: array_u8_16 { __elems_: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] } },
+                        Simd128 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
+                                __elems_: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+                            },
+                        },
                     ],
                 },
             },
-            base___tuple_leaf_2_i32_0: __tuple_leaf_2_i32_0 { __value_: 7 },
-            base___tuple_leaf_3_bool_0: __tuple_leaf_3_bool_0 { __value_: true },
+            base___tuple_leaf_2_i32_0: __Cr___tuple_leaf_ee905::<2, i32> { __value_: 7 },
+            base___tuple_leaf_3_bool_0: __Cr___tuple_leaf_ee905::<3, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_7741 {
         __base_: __tuple_impl_3816 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprF64x2Qfma },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprF64x2Qfma },
             base___tuple_leaf_1_array_Simd128_3_0: __tuple_leaf_1_array_Simd128_3_0 {
-                __value_: array_Simd128_3 {
+                __value_: __Cr_array_b7f31::<Simd128, 3> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 { __elems_: [1, 0, 0, 0, 0, 0, 248, 127, 1, 0, 0, 0, 0, 0, 248, 127] },
+                            val_: __Cr_array_b7f31::<u8, 16> {
+                                __elems_: [1, 0, 0, 0, 0, 0, 248, 127, 1, 0, 0, 0, 0, 0, 248, 127],
+                            },
                         },
                         Simd128 {
-                            val_: array_u8_16 { __elems_: [2, 0, 0, 0, 0, 0, 248, 127, 2, 0, 0, 0, 0, 0, 248, 127] },
+                            val_: __Cr_array_b7f31::<u8, 16> {
+                                __elems_: [2, 0, 0, 0, 0, 0, 248, 127, 2, 0, 0, 0, 0, 0, 248, 127],
+                            },
                         },
-                        Simd128 { val_: array_u8_16 { __elems_: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0] } },
+                        Simd128 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
+                                __elems_: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+                            },
+                        },
                     ],
                 },
             },
-            base___tuple_leaf_2_i32_0: __tuple_leaf_2_i32_0 { __value_: 7 },
-            base___tuple_leaf_3_bool_0: __tuple_leaf_3_bool_0 { __value_: true },
+            base___tuple_leaf_2_i32_0: __Cr___tuple_leaf_ee905::<2, i32> { __value_: 7 },
+            base___tuple_leaf_3_bool_0: __Cr___tuple_leaf_ee905::<3, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
 ]);
 
@@ -6667,31 +5635,34 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestTernOp
         rt::temp!(t_6, string);
         rt::temp!(t_3, Registration_45ce);
         rt::temp!(t_7, ElementOfImpl_WasmOpcode);
-        rt::temp!(t_9, Domain_Simd128);
+        rt::temp!(t_9, Domain<Simd128>);
         rt::temp!(t_8, AggregateOfImpl_array_Simd128_3_fe02);
-        rt::temp!(t_10, InRangeImpl_i32);
+        rt::temp!(t_10, InRangeImpl<i32>);
         rt::temp!(t_11, ArbitraryImpl_bool);
         rt::temp!(t_2, Registration_2465);
         rt::temp!(t_1, Registration_230c);
         *RegistrationToken::op_assign_250b(&mut RegistrationToken { _empty: 0 }, {
-            Registration_2465::WithSeeds(
+            Registration_2465::internal_WithSeeds_Span_ece5_4ee11(
                 t_1.p(),
                 {
                     Registration_45ce::WithDomains_db32(
                         t_2.p(),
                         {
-                            GetRegistrationWithFixture_eed8(
+                            GetRegistrationWithFixture::<
+                                SimdCrossCompilerDeterminismTest,
+                                DefaultRegistrationBase_WasmOpcode_abb0,
+                            >(
                                 t_3.p(),
                                 {
                                     string::ctor_0(
                                         t_4.p(),
                                         c"SimdCrossCompilerDeterminismTest".as_ptr(),
-                                        rt::zeroed!(allocator_i8),
+                                        rt::zeroed!(allocator<i8>),
                                     );
                                     t_4.live()
                                 },
                                 {
-                                    string::ctor_0(t_5.p(), c"TestTernOp".as_ptr(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(t_5.p(), c"TestTernOp".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_5.live()
                                 },
                                 {
@@ -6699,7 +5670,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestTernOp
                                         t_6.p(),
                                         c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc"
                                             .as_ptr(),
-                                        rt::zeroed!(allocator_i8),
+                                        rt::zeroed!(allocator<i8>),
                                     );
                                     t_6.live()
                                 },
@@ -6709,7 +5680,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestTernOp
                                         as unsafe fn(
                                             *mut SimdCrossCompilerDeterminismTest,
                                             WasmOpcode,
-                                            array_Simd128_3,
+                                            __Cr_array_b7f31<Simd128, 3>,
                                             i32,
                                             bool,
                                         ),
@@ -6718,7 +5689,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestTernOp
                             t_3.live()
                         },
                         {
-                            ElementOf_WasmOpcode_10(t_7.p(), *kTernOps.p());
+                            ElementOf::<10>(t_7.p(), *kTernOps.p());
                             t_7.live()
                         },
                         {
@@ -6739,7 +5710,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestTernOp
                     );
                     t_2.live()
                 },
-                Span_ece5::new_2(kTernOpSeeds.p()),
+                Span::<tuple_WasmOpcode_7741, *const tuple_WasmOpcode_7741>::new_T_228::<2>(kTernOpSeeds.p()),
             );
             t_1.live()
         })
@@ -6753,7 +5724,7 @@ impl SimdCrossCompilerDeterminismTest {
         shift_opcode: WasmOpcode,
         bitwise_opcode: WasmOpcode,
         shifted_bitwise_opcode: WasmOpcode,
-        mut inputs: array_Simd128_2,
+        mut inputs: __Cr_array_b7f31<Simd128, 2>,
         shift: i32,
         operand_choices: u8,
         preconsumed_liftoff_regs: i32,
@@ -6825,8 +5796,7 @@ impl SimdCrossCompilerDeterminismTest {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(AllResultsEqual_Simd128(
-                    base_VectorOf_Simd128_array_ref_Simd128_array_ref_256_30854(&raw mut results)
-                        .to_Vector_const_Simd128_Simd128(),
+                    base_VectorOf_T_256_260ef::<Simd128, 5>(&raw mut results).to_Vector_const_Simd128_Simd128(),
                 )),
                 expected_result: true,
             };
@@ -6834,19 +5804,19 @@ impl SimdCrossCompilerDeterminismTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    let mut t_6 = rt::room!(FormatSpecTemplate_262148_262148_2858);
+                    let mut t_6 = rt::room!(str_format_internal_FormatSpecTemplate_fdbf1<262148, 524288>);
                     rt::temp!(t_2, string);
-                    let mut t_7 = rt::room!(PrintIteratorRange_Simd128_ptr);
+                    let mut t_7 = rt::room!(PrintIteratorRange<*mut Simd128>);
                     rt::temp!(t_5, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_PrintIteratorRange_Simd128_ptr(
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_51bd7(
+                        Message::op_shl_i8_array_ref::<42>(
                             Message::op_shl_string(t_1.live(), {
                                 StrFormat_const_i8_ptr_96bf(
                                     t_2.p(),
                                     {
-                                        t_6 = FormatSpecTemplate_262148_262148_2858::new(c"HalvingAdd with arithmetic %s, shift %s, bitwise %s, shifted bitwise %s, shift %d, operand_choices %d on inputs %v, %v\n".as_ptr());
+                                        t_6 = str_format_internal_FormatSpecTemplate_fdbf1::<262148, 524288>::new(c"HalvingAdd with arithmetic %s, shift %s, bitwise %s, shifted bitwise %s, shift %d, operand_choices %d on inputs %v, %v\n".as_ptr());
                                         &raw const t_6
                                     },
                                     WasmOpcodes::OpcodeName(add_opcode),
@@ -6855,26 +5825,28 @@ impl SimdCrossCompilerDeterminismTest {
                                     WasmOpcodes::OpcodeName(shifted_bitwise_opcode),
                                     &raw const shift,
                                     &raw const operand_choices,
-                                    array_Simd128_2::op_index(&raw mut inputs, 0),
-                                    array_Simd128_2::op_index(&raw mut inputs, 1),
+                                    __Cr_array_b7f31::<Simd128, 2>::op_index(&raw mut inputs, 0),
+                                    __Cr_array_b7f31::<Simd128, 2>::op_index(&raw mut inputs, 1),
                                 );
                                 t_2.live()
                             }),
                             c"Different results for different configs: ".as_ptr() as *const [i8; 42],
                         ),
                         {
-                            t_7 = PrintCollection_Vector_Simd128(
-                                base_VectorOf_Simd128_array_ref_Simd128_array_ref_256_30854(&raw mut results),
-                            );
+                            t_7 =
+                                internal_PrintCollection_T_186_9badd::<Simd128>(
+                                    base_VectorOf_T_256_260ef::<Simd128, 5>(&raw mut results),
+                                );
                             &raw const t_7
                         },
                     ) as *const Message;
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         758,
                         string::to_string_view({
@@ -6896,20 +5868,21 @@ impl SimdCrossCompilerDeterminismTest {
     }
 }
 
-pub static kHalvingAddArithmeticOps: rt::Const<array_WasmOpcode_8> = rt::Const::new(array_WasmOpcode_8 {
-    __elems_: [
-        kExprI8x16Add,
-        kExprI8x16Sub,
-        kExprI16x8Add,
-        kExprI16x8Sub,
-        kExprI32x4Add,
-        kExprI32x4Sub,
-        kExprI64x2Add,
-        kExprI64x2Sub,
-    ],
-});
+pub static kHalvingAddArithmeticOps: rt::Const<__Cr_array_b7f31<WasmOpcode, 8>> =
+    rt::Const::new(__Cr_array_b7f31::<WasmOpcode, 8> {
+        __elems_: [
+            kExprI8x16Add,
+            kExprI8x16Sub,
+            kExprI16x8Add,
+            kExprI16x8Sub,
+            kExprI32x4Add,
+            kExprI32x4Sub,
+            kExprI64x2Add,
+            kExprI64x2Sub,
+        ],
+    });
 
-pub static kHalvingAddShiftOps: rt::Const<array_WasmOpcode_12> = rt::Const::new(array_WasmOpcode_12 {
+pub static kHalvingAddShiftOps: rt::Const<__Cr_array_b7f31<u32, 12>> = rt::Const::new(__Cr_array_b7f31::<u32, 12> {
     __elems_: [
         kExprI8x16Shl,
         kExprI8x16ShrS,
@@ -6926,653 +5899,676 @@ pub static kHalvingAddShiftOps: rt::Const<array_WasmOpcode_12> = rt::Const::new(
     ],
 });
 
-pub static kHalvingAddBitwiseOps: rt::Const<array_WasmOpcode_3> =
-    rt::Const::new(array_WasmOpcode_3 { __elems_: [kExprS128And, kExprS128Or, kExprS128Xor] });
+pub static kHalvingAddBitwiseOps: rt::Const<__Cr_array_b7f31<u32, 3>> =
+    rt::Const::new(__Cr_array_b7f31::<u32, 3> { __elems_: [kExprS128And, kExprS128Or, kExprS128Xor] });
 
 pub static kHalvingAddSeeds: rt::Const<[tuple_WasmOpcode_25df; 23]> = rt::Const::new([
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI8x16Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI8x16ShrS },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI8x16Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI8x16ShrS },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [128, 127, 255, 0, 1, 128, 127, 253, 128, 127, 255, 0, 1, 128, 127, 253],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [128, 127, 255, 255, 0, 127, 128, 0, 128, 127, 255, 255, 0, 127, 128, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 10 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 10 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI8x16Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI8x16ShrU },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI8x16Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI8x16ShrU },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [128, 127, 255, 0, 1, 128, 127, 253, 128, 127, 255, 0, 1, 128, 127, 253],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [128, 127, 255, 255, 0, 127, 128, 0, 128, 127, 255, 255, 0, 127, 128, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 9 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 9 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 9 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 9 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI16x8Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI16x8ShrS },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI16x8Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI16x8ShrS },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 0, 0, 1, 0, 0, 128, 255, 127, 253, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 255, 255, 0, 0, 255, 127, 0, 128, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: -15 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 6 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: -15 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 6 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI16x8Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI16x8ShrU },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI16x8Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI16x8ShrU },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 0, 0, 1, 0, 0, 128, 255, 127, 253, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 255, 255, 0, 0, 255, 127, 0, 128, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 17 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 5 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 17 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 5 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI32x4Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI32x4ShrS },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI32x4Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI32x4ShrS },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 253, 255, 255, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 0, 0, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 33 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 26 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 33 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 26 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI32x4Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI32x4ShrU },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI32x4Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI32x4ShrU },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 253, 255, 255, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 0, 0, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: -31 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 25 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: -31 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 25 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI64x2Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI64x2ShrS },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI64x2Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI64x2ShrS },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 253, 255, 255, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 0, 0, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 22 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 22 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI64x2Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI64x2ShrU },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI64x2Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI64x2ShrU },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 253, 255, 255, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 0, 0, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 65 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 21 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 65 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 21 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI16x8Sub },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI16x8ShrS },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI16x8Sub },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI16x8ShrS },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 0, 0, 1, 0, 0, 128, 255, 127, 253, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 255, 255, 0, 0, 255, 127, 0, 128, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 10 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 10 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI32x4Sub },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI32x4ShrU },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI32x4Sub },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI32x4ShrU },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 253, 255, 255, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 0, 0, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 26 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 26 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI8x16Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI8x16Shl },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI8x16Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI8x16Shl },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [128, 127, 255, 0, 1, 128, 127, 253, 128, 127, 255, 0, 1, 128, 127, 253],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [128, 127, 255, 255, 0, 127, 128, 0, 128, 127, 255, 255, 0, 127, 128, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 10 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 10 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI16x8Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI16x8Shl },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI16x8Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI16x8Shl },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 0, 0, 1, 0, 0, 128, 255, 127, 253, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 255, 255, 0, 0, 255, 127, 0, 128, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 10 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 10 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI32x4Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI32x4Shl },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI32x4Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI32x4Shl },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 253, 255, 255, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 0, 0, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 10 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 10 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI64x2Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI64x2Shl },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI64x2Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI64x2Shl },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 253, 255, 255, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 0, 0, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 10 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 10 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI16x8Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI16x8ShrS },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128Or },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI16x8Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI16x8ShrS },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128Or },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 0, 0, 1, 0, 0, 128, 255, 127, 253, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 255, 255, 0, 0, 255, 127, 0, 128, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 10 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 10 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI16x8Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI16x8ShrS },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Or },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI16x8Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI16x8ShrS },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Or },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 0, 0, 1, 0, 0, 128, 255, 127, 253, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 255, 255, 0, 0, 255, 127, 0, 128, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 10 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 10 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI16x8Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI16x8ShrS },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128Xor },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128And },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI16x8Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI16x8ShrS },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128Xor },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128And },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 0, 0, 1, 0, 0, 128, 255, 127, 253, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 255, 255, 0, 0, 255, 127, 0, 128, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 10 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 10 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI16x8Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI8x16ShrS },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI16x8Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI8x16ShrS },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 0, 0, 1, 0, 0, 128, 255, 127, 253, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 255, 255, 0, 0, 255, 127, 0, 128, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 10 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 10 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI32x4Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI32x4ShrS },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI32x4Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI32x4ShrS },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 253, 255, 255, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 0, 0, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 2 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 2 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI32x4Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI32x4ShrU },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI32x4Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI32x4ShrU },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 253, 255, 255, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 0, 0, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 14 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 14 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI32x4Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI32x4ShrS },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI32x4Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI32x4ShrS },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 253, 255, 255, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 0, 0, 128, 255, 255, 255, 127, 255, 255, 255, 255, 0, 0, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 8 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 8 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI8x16Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI8x16ShrS },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI8x16Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI8x16ShrS },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [128, 127, 255, 0, 1, 128, 127, 253, 128, 127, 255, 0, 1, 128, 127, 253],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [128, 127, 255, 255, 0, 127, 128, 0, 128, 127, 255, 255, 0, 127, 128, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 0 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 0 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
     tuple_WasmOpcode_25df {
         __base_: __tuple_impl_7488 {
-            base___tuple_leaf_0_WasmOpcode_0: __tuple_leaf_0_WasmOpcode_0 { __value_: kExprI16x8Add },
-            base___tuple_leaf_1_WasmOpcode_0: __tuple_leaf_1_WasmOpcode_0 { __value_: kExprI16x8ShrU },
-            base___tuple_leaf_2_WasmOpcode_0: __tuple_leaf_2_WasmOpcode_0 { __value_: kExprS128And },
-            base___tuple_leaf_3_WasmOpcode_0: __tuple_leaf_3_WasmOpcode_0 { __value_: kExprS128Xor },
+            base___tuple_leaf_0_WasmOpcode_0: __Cr___tuple_leaf_ee905::<0, u32> { __value_: kExprI16x8Add },
+            base___tuple_leaf_1_WasmOpcode_0: __Cr___tuple_leaf_ee905::<1, u32> { __value_: kExprI16x8ShrU },
+            base___tuple_leaf_2_WasmOpcode_0: __Cr___tuple_leaf_ee905::<2, u32> { __value_: kExprS128And },
+            base___tuple_leaf_3_WasmOpcode_0: __Cr___tuple_leaf_ee905::<3, u32> { __value_: kExprS128Xor },
             base___tuple_leaf_4_array_Simd128_2_0: __tuple_leaf_4_array_Simd128_2_0 {
-                __value_: array_Simd128_2 {
+                __value_: __Cr_array_b7f31::<Simd128, 2> {
                     __elems_: [
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 0, 0, 1, 0, 0, 128, 255, 127, 253, 255],
                             },
                         },
                         Simd128 {
-                            val_: array_u8_16 {
+                            val_: __Cr_array_b7f31::<u8, 16> {
                                 __elems_: [0, 128, 255, 127, 255, 255, 255, 255, 0, 0, 255, 127, 0, 128, 0, 0],
                             },
                         },
                     ],
                 },
             },
-            base___tuple_leaf_5_i32_0: __tuple_leaf_5_i32_0 { __value_: 1 },
-            base___tuple_leaf_6_u8_0: __tuple_leaf_6_u8_0 { __value_: 31 },
-            base___tuple_leaf_7_i32_0: __tuple_leaf_7_i32_0 { __value_: 0 },
-            base___tuple_leaf_8_bool_0: __tuple_leaf_8_bool_0 { __value_: true },
+            base___tuple_leaf_5_i32_0: __Cr___tuple_leaf_ee905::<5, i32> { __value_: 1 },
+            base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8> { __value_: 31 },
+            base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32> { __value_: 0 },
+            base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool> { __value_: true },
         },
+        _of: std::marker::PhantomData,
     },
 ]);
 
@@ -7589,36 +6585,39 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestHalvin
         rt::temp!(t_8, ElementOfImpl_WasmOpcode);
         rt::temp!(t_9, ElementOfImpl_WasmOpcode);
         rt::temp!(t_10, ElementOfImpl_WasmOpcode);
-        rt::temp!(t_12, Domain_Simd128);
+        rt::temp!(t_12, Domain<Simd128>);
         rt::temp!(t_11, AggregateOfImpl_array_Simd128_2_fa4c);
         let mut t_19 = rt::room!([i32; 9]);
-        rt::temp!(t_14, ElementOfImpl_i32);
-        rt::temp!(t_15, ArbitraryImpl_i32);
+        rt::temp!(t_14, ElementOfImpl<i32, vector_i32>);
+        rt::temp!(t_15, ArbitraryImpl<i32>);
         rt::temp!(t_13, OneOfImpl_2538);
-        rt::temp!(t_16, InRangeImpl_u8);
-        rt::temp!(t_17, InRangeImpl_i32);
+        rt::temp!(t_16, InRangeImpl<u8>);
+        rt::temp!(t_17, InRangeImpl<i32>);
         rt::temp!(t_18, ArbitraryImpl_bool);
         rt::temp!(t_2, Registration_b262);
         rt::temp!(t_1, Registration_c06f);
         *RegistrationToken::op_assign_eeed(&mut RegistrationToken { _empty: 0 }, {
-            Registration_b262::WithSeeds(
+            Registration_b262::internal_WithSeeds_Span_29dd_ce632(
                 t_1.p(),
                 {
                     Registration_7916::WithDomains_6a81(
                         t_2.p(),
                         {
-                            GetRegistrationWithFixture_6cbb(
+                            GetRegistrationWithFixture::<
+                                SimdCrossCompilerDeterminismTest,
+                                DefaultRegistrationBase_WasmOpcode_065f,
+                            >(
                                 t_3.p(),
                                 {
                                     string::ctor_0(
                                         t_4.p(),
                                         c"SimdCrossCompilerDeterminismTest".as_ptr(),
-                                        rt::zeroed!(allocator_i8),
+                                        rt::zeroed!(allocator<i8>),
                                     );
                                     t_4.live()
                                 },
                                 {
-                                    string::ctor_0(t_5.p(), c"TestHalvingAdd".as_ptr(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(t_5.p(), c"TestHalvingAdd".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_5.live()
                                 },
                                 {
@@ -7626,7 +6625,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestHalvin
                                         t_6.p(),
                                         c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc"
                                             .as_ptr(),
-                                        rt::zeroed!(allocator_i8),
+                                        rt::zeroed!(allocator<i8>),
                                     );
                                     t_6.live()
                                 },
@@ -7639,7 +6638,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestHalvin
                                             WasmOpcode,
                                             WasmOpcode,
                                             WasmOpcode,
-                                            array_Simd128_2,
+                                            __Cr_array_b7f31<Simd128, 2>,
                                             i32,
                                             u8,
                                             i32,
@@ -7650,19 +6649,19 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestHalvin
                             t_3.live()
                         },
                         {
-                            ElementOf_WasmOpcode_8(t_7.p(), *kHalvingAddArithmeticOps.p());
+                            ElementOf::<8>(t_7.p(), *kHalvingAddArithmeticOps.p());
                             t_7.live()
                         },
                         {
-                            ElementOf_WasmOpcode_12(t_8.p(), *kHalvingAddShiftOps.p());
+                            ElementOf::<12>(t_8.p(), *kHalvingAddShiftOps.p());
                             t_8.live()
                         },
                         {
-                            ElementOf_WasmOpcode_3(t_9.p(), *kHalvingAddBitwiseOps.p());
+                            ElementOf::<3>(t_9.p(), *kHalvingAddBitwiseOps.p());
                             t_9.live()
                         },
                         {
-                            ElementOf_WasmOpcode_3(t_10.p(), *kHalvingAddBitwiseOps.p());
+                            ElementOf::<3>(t_10.p(), *kHalvingAddBitwiseOps.p());
                             t_10.live()
                         },
                         {
@@ -7678,7 +6677,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestHalvin
                                 {
                                     ElementOf_i32(
                                         t_14.p(),
-                                        initializer_list_i32 {
+                                        initializer_list::<i32> {
                                             __begin_: {
                                                 t_19 = [1, 9, 17, 33, 65, -7, -15, -31, -63];
                                                 &raw const t_19
@@ -7710,7 +6709,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestHalvin
                     );
                     t_2.live()
                 },
-                Span_29dd::new_23(kHalvingAddSeeds.p()),
+                Span::<tuple_WasmOpcode_25df, *const tuple_WasmOpcode_25df>::new_T_228::<23>(kHalvingAddSeeds.p()),
             );
             t_1.live()
         })
@@ -7720,7 +6719,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestHalvin
 impl SimdCrossCompilerDeterminismTest {
     pub unsafe fn TestExtMulPairwiseTree(
         this: *mut Self,
-        mut inputs: array_Simd128_4,
+        mut inputs: __Cr_array_b7f31<Simd128, 4>,
         tree: FuzzExtMulPairwiseTree,
         preconsumed_liftoff_regs: i32,
         allow_avx: bool,
@@ -7767,8 +6766,7 @@ impl SimdCrossCompilerDeterminismTest {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(AllResultsEqual_Simd128(
-                    base_VectorOf_Simd128_array_ref_Simd128_array_ref_256_30854(&raw mut results)
-                        .to_Vector_const_Simd128_Simd128(),
+                    base_VectorOf_T_256_260ef::<Simd128, 5>(&raw mut results).to_Vector_const_Simd128_Simd128(),
                 )),
                 expected_result: true,
             };
@@ -7778,12 +6776,12 @@ impl SimdCrossCompilerDeterminismTest {
                     rt::temp!(t_1, Message);
                     let mut t_6 = rt::room!(FormatSpecTemplate_524288_524288_524288_524288);
                     rt::temp!(t_2, string);
-                    let mut t_7 = rt::room!(PrintIteratorRange_Simd128_ptr);
+                    let mut t_7 = rt::room!(PrintIteratorRange<*mut Simd128>);
                     rt::temp!(t_5, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_PrintIteratorRange_Simd128_ptr(
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_51bd7(
+                        Message::op_shl_i8_array_ref::<42>(
                             Message::op_shl_string(t_1.live(), {
                                 StrFormat_Simd128_Simd128_Simd128_Simd128(
                                     t_2.p(),
@@ -7793,28 +6791,30 @@ impl SimdCrossCompilerDeterminismTest {
                                         );
                                         &raw const t_6
                                     },
-                                    array_Simd128_4::op_index(&raw mut inputs, 0),
-                                    array_Simd128_4::op_index(&raw mut inputs, 1),
-                                    array_Simd128_4::op_index(&raw mut inputs, 2),
-                                    array_Simd128_4::op_index(&raw mut inputs, 3),
+                                    __Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 0),
+                                    __Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 1),
+                                    __Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 2),
+                                    __Cr_array_b7f31::<Simd128, 4>::op_index(&raw mut inputs, 3),
                                 );
                                 t_2.live()
                             }),
                             c"Different results for different configs: ".as_ptr() as *const [i8; 42],
                         ),
                         {
-                            t_7 = PrintCollection_Vector_Simd128(
-                                base_VectorOf_Simd128_array_ref_Simd128_array_ref_256_30854(&raw mut results),
-                            );
+                            t_7 =
+                                internal_PrintCollection_T_186_9badd::<Simd128>(
+                                    base_VectorOf_T_256_260ef::<Simd128, 5>(&raw mut results),
+                                );
                             &raw const t_7
                         },
                     ) as *const Message;
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         904,
                         string::to_string_view({
@@ -7878,7 +6878,7 @@ pub static kDotI8x16AddReduceTreeWithSideUser: rt::Const<FuzzExtMulPairwiseTree>
     });
 
 #[inline]
-pub unsafe fn ExtMulPairwiseTree(ret: *mut Domain_FuzzExtMulPairwiseTree) {
+pub unsafe fn ExtMulPairwiseTree(ret: *mut Domain<FuzzExtMulPairwiseTree>) {
     // ExtMul opcodes cover both input widths, signedness variants, and low/high
     // halves. Pairing these independently with the pairwise-add opcodes below
     // lets the fuzzer exercise a broad set of wasm SIMD shapes.
@@ -7894,14 +6894,14 @@ pub unsafe fn ExtMulPairwiseTree(ret: *mut Domain_FuzzExtMulPairwiseTree) {
     {
         rt::temp!(t_1, ElementOfImpl_WasmOpcode);
         rt::temp!(t_2, ElementOfImpl_WasmOpcode);
-        rt::temp!(t_3, InRangeImpl_u8);
-        rt::temp!(t_4, InRangeImpl_u8);
+        rt::temp!(t_3, InRangeImpl<u8>);
+        rt::temp!(t_4, InRangeImpl<u8>);
         rt::temp!(t_5, ElementOfImpl_WasmOpcode);
         rt::temp!(t_6, ElementOfImpl_WasmOpcode);
-        rt::temp!(t_7, InRangeImpl_u8);
-        rt::temp!(t_8, InRangeImpl_u8);
+        rt::temp!(t_7, InRangeImpl<u8>);
+        rt::temp!(t_8, InRangeImpl<u8>);
         rt::temp!(t_9, ElementOfImpl_WasmOpcode);
-        rt::temp!(t_10, InRangeImpl_u8);
+        rt::temp!(t_10, InRangeImpl<u8>);
         rt::temp!(t_11, ArbitraryImpl_bool);
         rt::temp!(t_12, ElementOfImpl_WasmOpcode);
         rt::temp!(t_13, ArbitraryImpl_bool);
@@ -7909,11 +6909,11 @@ pub unsafe fn ExtMulPairwiseTree(ret: *mut Domain_FuzzExtMulPairwiseTree) {
             random_tree,
             ExtMulPairwiseTree_Lambda { _empty: 0 },
             {
-                ElementOf_WasmOpcode_8(t_1.p(), *ExtMulPairwiseTree_kExtMulOps.p());
+                ElementOf::<8>(t_1.p(), *ExtMulPairwiseTree_kExtMulOps.p());
                 t_1.live()
             },
             {
-                ElementOf_WasmOpcode_4(t_2.p(), *ExtMulPairwiseTree_kExtAddPairwiseOps.p());
+                ElementOf::<4>(t_2.p(), *ExtMulPairwiseTree_kExtAddPairwiseOps.p());
                 t_2.live()
             },
             {
@@ -7925,11 +6925,11 @@ pub unsafe fn ExtMulPairwiseTree(ret: *mut Domain_FuzzExtMulPairwiseTree) {
                 t_4.live()
             },
             {
-                ElementOf_WasmOpcode_8(t_5.p(), *ExtMulPairwiseTree_kExtMulOps.p());
+                ElementOf::<8>(t_5.p(), *ExtMulPairwiseTree_kExtMulOps.p());
                 t_5.live()
             },
             {
-                ElementOf_WasmOpcode_4(t_6.p(), *ExtMulPairwiseTree_kExtAddPairwiseOps.p());
+                ElementOf::<4>(t_6.p(), *ExtMulPairwiseTree_kExtAddPairwiseOps.p());
                 t_6.live()
             },
             {
@@ -7941,7 +6941,7 @@ pub unsafe fn ExtMulPairwiseTree(ret: *mut Domain_FuzzExtMulPairwiseTree) {
                 t_8.live()
             },
             {
-                ElementOf_WasmOpcode_11(t_9.p(), *ExtMulPairwiseTree_kExtMulPairwiseFinalBinOps.p());
+                ElementOf::<11>(t_9.p(), *ExtMulPairwiseTree_kExtMulPairwiseFinalBinOps.p());
                 t_9.live()
             },
             {
@@ -7953,7 +6953,7 @@ pub unsafe fn ExtMulPairwiseTree(ret: *mut Domain_FuzzExtMulPairwiseTree) {
                 t_11.live()
             },
             {
-                ElementOf_WasmOpcode_11(t_12.p(), *ExtMulPairwiseTree_kExtMulPairwiseFinalBinOps.p());
+                ElementOf::<11>(t_12.p(), *ExtMulPairwiseTree_kExtMulPairwiseFinalBinOps.p());
                 t_12.live()
             },
             {
@@ -7966,8 +6966,8 @@ pub unsafe fn ExtMulPairwiseTree(ret: *mut Domain_FuzzExtMulPairwiseTree) {
     // Always include focused dot-product-shaped trees in addition to the fully
     // random tree so shrinking can land on known interesting patterns.
     *ret = {
-        rt::temp!(t_15, ElementOfImpl_FuzzExtMulPairwiseTree);
-        rt::temp!(t_16, ElementOfImpl_FuzzExtMulPairwiseTree);
+        rt::temp!(t_15, ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>);
+        rt::temp!(t_16, ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>);
         rt::temp!(t_17, MapImpl_Lambda_e246);
         rt::temp!(t_14, OneOfImpl_9f26);
         OneOf_a98b(
@@ -7985,43 +6985,45 @@ pub unsafe fn ExtMulPairwiseTree(ret: *mut Domain_FuzzExtMulPairwiseTree) {
                 t_17.live()
             },
         );
-        Domain_FuzzExtMulPairwiseTree::new_1d47(t_14.live() as *mut DomainBase_37e8)
+        Domain::<FuzzExtMulPairwiseTree>::new_1d47(t_14.live() as *mut DomainBase_37e8)
     };
 }
 
 // ExtMul opcodes cover both input widths, signedness variants, and low/high
 // halves. Pairing these independently with the pairwise-add opcodes below
 // lets the fuzzer exercise a broad set of wasm SIMD shapes.
-pub static ExtMulPairwiseTree_kExtMulOps: rt::Const<array_WasmOpcode_8> = rt::Const::new(array_WasmOpcode_8 {
-    __elems_: [
-        kExprI16x8ExtMulLowI8x16S,
-        kExprI16x8ExtMulHighI8x16S,
-        kExprI16x8ExtMulLowI8x16U,
-        kExprI16x8ExtMulHighI8x16U,
-        kExprI32x4ExtMulLowI16x8S,
-        kExprI32x4ExtMulHighI16x8S,
-        kExprI32x4ExtMulLowI16x8U,
-        kExprI32x4ExtMulHighI16x8U,
-    ],
-});
+pub static ExtMulPairwiseTree_kExtMulOps: rt::Const<__Cr_array_b7f31<WasmOpcode, 8>> =
+    rt::Const::new(__Cr_array_b7f31::<WasmOpcode, 8> {
+        __elems_: [
+            kExprI16x8ExtMulLowI8x16S,
+            kExprI16x8ExtMulHighI8x16S,
+            kExprI16x8ExtMulLowI8x16U,
+            kExprI16x8ExtMulHighI8x16U,
+            kExprI32x4ExtMulLowI16x8S,
+            kExprI32x4ExtMulHighI16x8S,
+            kExprI32x4ExtMulLowI16x8U,
+            kExprI32x4ExtMulHighI16x8U,
+        ],
+    });
 
 // Pairwise-add opcodes are generated separately from extmul opcodes because
 // this test is interested in compiler determinism across many SIMD trees, not
 // only the hand-written dot-product-shaped trees below.
-pub static ExtMulPairwiseTree_kExtAddPairwiseOps: rt::Const<array_WasmOpcode_4> = rt::Const::new(array_WasmOpcode_4 {
-    __elems_: [
-        kExprI16x8ExtAddPairwiseI8x16S,
-        kExprI16x8ExtAddPairwiseI8x16U,
-        kExprI32x4ExtAddPairwiseI16x8S,
-        kExprI32x4ExtAddPairwiseI16x8U,
-    ],
-});
+pub static ExtMulPairwiseTree_kExtAddPairwiseOps: rt::Const<__Cr_array_b7f31<u32, 4>> =
+    rt::Const::new(__Cr_array_b7f31::<u32, 4> {
+        __elems_: [
+            kExprI16x8ExtAddPairwiseI8x16S,
+            kExprI16x8ExtAddPairwiseI8x16U,
+            kExprI32x4ExtAddPairwiseI16x8S,
+            kExprI32x4ExtAddPairwiseI16x8U,
+        ],
+    });
 
 // After the two extmul/pairwise branches are added together, optionally feed
 // that root through another SIMD binop. All selected opcodes have s128 inputs
 // and s128 results, so they fit the same generated bytecode shape.
-pub static ExtMulPairwiseTree_kExtMulPairwiseFinalBinOps: rt::Const<array_WasmOpcode_11> =
-    rt::Const::new(array_WasmOpcode_11 {
+pub static ExtMulPairwiseTree_kExtMulPairwiseFinalBinOps: rt::Const<__Cr_array_b7f31<WasmOpcode, 11>> =
+    rt::Const::new(__Cr_array_b7f31::<WasmOpcode, 11> {
         __elems_: [
             kExprS128And,
             kExprS128Or,
@@ -8114,35 +7116,38 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestExtMul
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, Registration_e44f);
-        rt::temp!(t_7, Domain_Simd128);
+        rt::temp!(t_7, Domain<Simd128>);
         rt::temp!(t_6, AggregateOfImpl_array_Simd128_4_f915);
-        rt::temp!(t_8, Domain_FuzzExtMulPairwiseTree);
-        rt::temp!(t_9, InRangeImpl_i32);
+        rt::temp!(t_8, Domain<FuzzExtMulPairwiseTree>);
+        rt::temp!(t_9, InRangeImpl<i32>);
         rt::temp!(t_10, ArbitraryImpl_bool);
         rt::temp!(t_1, Registration_8f4b);
         *RegistrationToken::op_assign_3475(&mut RegistrationToken { _empty: 0 }, {
             Registration_e44f::WithDomains_623b(
                 t_1.p(),
                 {
-                    GetRegistrationWithFixture_41bd(
+                    GetRegistrationWithFixture::<
+                        SimdCrossCompilerDeterminismTest,
+                        DefaultRegistrationBase_array_Simd128_4_85d3,
+                    >(
                         t_2.p(),
                         {
                             string::ctor_0(
                                 t_3.p(),
                                 c"SimdCrossCompilerDeterminismTest".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"TestExtMulPairwiseTree".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_4.p(), c"TestExtMulPairwiseTree".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
                             string::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_5.live()
                         },
@@ -8151,7 +7156,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestExtMul
                             SimdCrossCompilerDeterminismTest::TestExtMulPairwiseTree
                                 as unsafe fn(
                                     *mut SimdCrossCompilerDeterminismTest,
-                                    array_Simd128_4,
+                                    __Cr_array_b7f31<Simd128, 4>,
                                     FuzzExtMulPairwiseTree,
                                     i32,
                                     bool,
@@ -8191,13 +7196,13 @@ impl SimdCrossCompilerDeterminismTest {
         binop: WasmOpcode,
         unop: WasmOpcode,
         ternop: WasmOpcode,
-        inputs: array_Simd128_4,
-        mut shuffle0: array_u8_16,
-        mut shuffle1: array_u8_16,
-        mut shuffle2: array_u8_16,
-        mut shuffle3: array_u8_16,
-        mut shuffle4: array_u8_16,
-        mut shuffle5: array_u8_16,
+        inputs: __Cr_array_b7f31<Simd128, 4>,
+        mut shuffle0: __Cr_array_b7f31<u8, 16>,
+        mut shuffle1: __Cr_array_b7f31<u8, 16>,
+        mut shuffle2: __Cr_array_b7f31<u8, 16>,
+        mut shuffle3: __Cr_array_b7f31<u8, 16>,
+        mut shuffle4: __Cr_array_b7f31<u8, 16>,
+        mut shuffle5: __Cr_array_b7f31<u8, 16>,
         preconsumed_liftoff_regs: i32,
         allow_avx: bool,
     ) {
@@ -8253,8 +7258,7 @@ impl SimdCrossCompilerDeterminismTest {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(AllResultsEqual_Simd128(
-                    base_VectorOf_Simd128_array_ref_Simd128_array_ref_256_d838a(&raw mut results)
-                        .to_Vector_const_Simd128_Simd128(),
+                    base_VectorOf_T_256_260ef::<Simd128, 3>(&raw mut results).to_Vector_const_Simd128_Simd128(),
                 )),
                 expected_result: true,
             };
@@ -8264,12 +7268,12 @@ impl SimdCrossCompilerDeterminismTest {
                     rt::temp!(t_1, Message);
                     let mut t_6 = rt::room!(FormatSpecTemplate_262148_262148_1a65);
                     rt::temp!(t_2, string);
-                    let mut t_7 = rt::room!(PrintIteratorRange_Simd128_ptr);
+                    let mut t_7 = rt::room!(PrintIteratorRange<*mut Simd128>);
                     rt::temp!(t_5, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_PrintIteratorRange_Simd128_ptr(
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_51bd7(
+                        Message::op_shl_i8_array_ref::<42>(
                             Message::op_shl_string(t_1.live(), {
                                 StrFormat_const_i8_ptr_54f0(
                                     t_2.p(),
@@ -8282,30 +7286,32 @@ impl SimdCrossCompilerDeterminismTest {
                                     WasmOpcodes::OpcodeName(binop),
                                     WasmOpcodes::OpcodeName(unop),
                                     WasmOpcodes::OpcodeName(ternop),
-                                    array_u8_16::data(&raw mut shuffle0) as *const Simd128,
-                                    array_u8_16::data(&raw mut shuffle1) as *const Simd128,
-                                    array_u8_16::data(&raw mut shuffle2) as *const Simd128,
-                                    array_u8_16::data(&raw mut shuffle3) as *const Simd128,
-                                    array_u8_16::data(&raw mut shuffle4) as *const Simd128,
-                                    array_u8_16::data(&raw mut shuffle5) as *const Simd128,
+                                    __Cr_array_b7f31::<u8, 16>::data(&raw mut shuffle0) as *const Simd128,
+                                    __Cr_array_b7f31::<u8, 16>::data(&raw mut shuffle1) as *const Simd128,
+                                    __Cr_array_b7f31::<u8, 16>::data(&raw mut shuffle2) as *const Simd128,
+                                    __Cr_array_b7f31::<u8, 16>::data(&raw mut shuffle3) as *const Simd128,
+                                    __Cr_array_b7f31::<u8, 16>::data(&raw mut shuffle4) as *const Simd128,
+                                    __Cr_array_b7f31::<u8, 16>::data(&raw mut shuffle5) as *const Simd128,
                                 );
                                 t_2.live()
                             }),
                             c"Different results for different configs: ".as_ptr() as *const [i8; 42],
                         ),
                         {
-                            t_7 = PrintCollection_Vector_Simd128(
-                                base_VectorOf_Simd128_array_ref_Simd128_array_ref_256_d838a(&raw mut results),
-                            );
+                            t_7 =
+                                internal_PrintCollection_T_186_9badd::<Simd128>(
+                                    base_VectorOf_T_256_260ef::<Simd128, 3>(&raw mut results),
+                                );
                             &raw const t_7
                         },
                     ) as *const Message;
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         1051,
                         string::to_string_view({
@@ -8327,129 +7333,130 @@ impl SimdCrossCompilerDeterminismTest {
     }
 }
 
-pub static kBinOps: rt::Const<array_WasmOpcode_117> = rt::Const::new(array_WasmOpcode_117 {
-    __elems_: [
-        kExprI8x16Eq,
-        kExprI8x16Ne,
-        kExprI8x16LtS,
-        kExprI8x16LtU,
-        kExprI8x16GtS,
-        kExprI8x16GtU,
-        kExprI8x16LeS,
-        kExprI8x16LeU,
-        kExprI8x16GeS,
-        kExprI8x16GeU,
-        kExprI16x8Eq,
-        kExprI16x8Ne,
-        kExprI16x8LtS,
-        kExprI16x8LtU,
-        kExprI16x8GtS,
-        kExprI16x8GtU,
-        kExprI16x8LeS,
-        kExprI16x8LeU,
-        kExprI16x8GeS,
-        kExprI16x8GeU,
-        kExprI32x4Eq,
-        kExprI32x4Ne,
-        kExprI32x4LtS,
-        kExprI32x4LtU,
-        kExprI32x4GtS,
-        kExprI32x4GtU,
-        kExprI32x4LeS,
-        kExprI32x4LeU,
-        kExprI32x4GeS,
-        kExprI32x4GeU,
-        kExprF32x4Eq,
-        kExprF32x4Ne,
-        kExprF32x4Lt,
-        kExprF32x4Gt,
-        kExprF32x4Le,
-        kExprF32x4Ge,
-        kExprF64x2Eq,
-        kExprF64x2Ne,
-        kExprF64x2Lt,
-        kExprF64x2Gt,
-        kExprF64x2Le,
-        kExprF64x2Ge,
-        kExprS128And,
-        kExprS128AndNot,
-        kExprS128Or,
-        kExprS128Xor,
-        kExprI8x16Add,
-        kExprI8x16AddSatS,
-        kExprI8x16AddSatU,
-        kExprI8x16Sub,
-        kExprI8x16SubSatS,
-        kExprI8x16SubSatU,
-        kExprI8x16MinS,
-        kExprI8x16MinU,
-        kExprI8x16MaxS,
-        kExprI8x16MaxU,
-        kExprI8x16RoundingAverageU,
-        kExprI8x16SConvertI16x8,
-        kExprI8x16UConvertI16x8,
-        kExprI16x8Q15MulRSatS,
-        kExprI16x8Add,
-        kExprI16x8AddSatS,
-        kExprI16x8AddSatU,
-        kExprI16x8Sub,
-        kExprI16x8SubSatS,
-        kExprI16x8SubSatU,
-        kExprI16x8Mul,
-        kExprI16x8MinS,
-        kExprI16x8MinU,
-        kExprI16x8MaxS,
-        kExprI16x8MaxU,
-        kExprI16x8RoundingAverageU,
-        kExprI16x8ExtMulLowI8x16S,
-        kExprI16x8ExtMulHighI8x16S,
-        kExprI16x8ExtMulLowI8x16U,
-        kExprI16x8ExtMulHighI8x16U,
-        kExprI16x8SConvertI32x4,
-        kExprI16x8UConvertI32x4,
-        kExprI32x4Add,
-        kExprI32x4Sub,
-        kExprI32x4Mul,
-        kExprI32x4MinS,
-        kExprI32x4MinU,
-        kExprI32x4MaxS,
-        kExprI32x4MaxU,
-        kExprI32x4DotI16x8S,
-        kExprI32x4ExtMulLowI16x8S,
-        kExprI32x4ExtMulHighI16x8S,
-        kExprI32x4ExtMulLowI16x8U,
-        kExprI32x4ExtMulHighI16x8U,
-        kExprI64x2Add,
-        kExprI64x2Sub,
-        kExprI64x2Mul,
-        kExprI64x2Eq,
-        kExprI64x2Ne,
-        kExprI64x2LtS,
-        kExprI64x2GtS,
-        kExprI64x2LeS,
-        kExprI64x2GeS,
-        kExprI64x2ExtMulLowI32x4S,
-        kExprI64x2ExtMulHighI32x4S,
-        kExprI64x2ExtMulLowI32x4U,
-        kExprI64x2ExtMulHighI32x4U,
-        kExprF32x4Add,
-        kExprF32x4Sub,
-        kExprF32x4Mul,
-        kExprF32x4Min,
-        kExprF32x4Max,
-        kExprF32x4Pmin,
-        kExprF32x4Pmax,
-        kExprF64x2Add,
-        kExprF64x2Sub,
-        kExprF64x2Mul,
-        kExprF64x2Min,
-        kExprF64x2Max,
-        kExprF64x2Pmin,
-        kExprF64x2Pmax,
-    ],
-});
+pub static kBinOps: rt::Const<__Cr_array_b7f31<WasmOpcode, 117>> =
+    rt::Const::new(__Cr_array_b7f31::<WasmOpcode, 117> {
+        __elems_: [
+            kExprI8x16Eq,
+            kExprI8x16Ne,
+            kExprI8x16LtS,
+            kExprI8x16LtU,
+            kExprI8x16GtS,
+            kExprI8x16GtU,
+            kExprI8x16LeS,
+            kExprI8x16LeU,
+            kExprI8x16GeS,
+            kExprI8x16GeU,
+            kExprI16x8Eq,
+            kExprI16x8Ne,
+            kExprI16x8LtS,
+            kExprI16x8LtU,
+            kExprI16x8GtS,
+            kExprI16x8GtU,
+            kExprI16x8LeS,
+            kExprI16x8LeU,
+            kExprI16x8GeS,
+            kExprI16x8GeU,
+            kExprI32x4Eq,
+            kExprI32x4Ne,
+            kExprI32x4LtS,
+            kExprI32x4LtU,
+            kExprI32x4GtS,
+            kExprI32x4GtU,
+            kExprI32x4LeS,
+            kExprI32x4LeU,
+            kExprI32x4GeS,
+            kExprI32x4GeU,
+            kExprF32x4Eq,
+            kExprF32x4Ne,
+            kExprF32x4Lt,
+            kExprF32x4Gt,
+            kExprF32x4Le,
+            kExprF32x4Ge,
+            kExprF64x2Eq,
+            kExprF64x2Ne,
+            kExprF64x2Lt,
+            kExprF64x2Gt,
+            kExprF64x2Le,
+            kExprF64x2Ge,
+            kExprS128And,
+            kExprS128AndNot,
+            kExprS128Or,
+            kExprS128Xor,
+            kExprI8x16Add,
+            kExprI8x16AddSatS,
+            kExprI8x16AddSatU,
+            kExprI8x16Sub,
+            kExprI8x16SubSatS,
+            kExprI8x16SubSatU,
+            kExprI8x16MinS,
+            kExprI8x16MinU,
+            kExprI8x16MaxS,
+            kExprI8x16MaxU,
+            kExprI8x16RoundingAverageU,
+            kExprI8x16SConvertI16x8,
+            kExprI8x16UConvertI16x8,
+            kExprI16x8Q15MulRSatS,
+            kExprI16x8Add,
+            kExprI16x8AddSatS,
+            kExprI16x8AddSatU,
+            kExprI16x8Sub,
+            kExprI16x8SubSatS,
+            kExprI16x8SubSatU,
+            kExprI16x8Mul,
+            kExprI16x8MinS,
+            kExprI16x8MinU,
+            kExprI16x8MaxS,
+            kExprI16x8MaxU,
+            kExprI16x8RoundingAverageU,
+            kExprI16x8ExtMulLowI8x16S,
+            kExprI16x8ExtMulHighI8x16S,
+            kExprI16x8ExtMulLowI8x16U,
+            kExprI16x8ExtMulHighI8x16U,
+            kExprI16x8SConvertI32x4,
+            kExprI16x8UConvertI32x4,
+            kExprI32x4Add,
+            kExprI32x4Sub,
+            kExprI32x4Mul,
+            kExprI32x4MinS,
+            kExprI32x4MinU,
+            kExprI32x4MaxS,
+            kExprI32x4MaxU,
+            kExprI32x4DotI16x8S,
+            kExprI32x4ExtMulLowI16x8S,
+            kExprI32x4ExtMulHighI16x8S,
+            kExprI32x4ExtMulLowI16x8U,
+            kExprI32x4ExtMulHighI16x8U,
+            kExprI64x2Add,
+            kExprI64x2Sub,
+            kExprI64x2Mul,
+            kExprI64x2Eq,
+            kExprI64x2Ne,
+            kExprI64x2LtS,
+            kExprI64x2GtS,
+            kExprI64x2LeS,
+            kExprI64x2GeS,
+            kExprI64x2ExtMulLowI32x4S,
+            kExprI64x2ExtMulHighI32x4S,
+            kExprI64x2ExtMulLowI32x4U,
+            kExprI64x2ExtMulHighI32x4U,
+            kExprF32x4Add,
+            kExprF32x4Sub,
+            kExprF32x4Mul,
+            kExprF32x4Min,
+            kExprF32x4Max,
+            kExprF32x4Pmin,
+            kExprF32x4Pmax,
+            kExprF64x2Add,
+            kExprF64x2Sub,
+            kExprF64x2Mul,
+            kExprF64x2Min,
+            kExprF64x2Max,
+            kExprF64x2Pmin,
+            kExprF64x2Pmax,
+        ],
+    });
 
-pub static kUnOps: rt::Const<array_WasmOpcode_50> = rt::Const::new(array_WasmOpcode_50 {
+pub static kUnOps: rt::Const<__Cr_array_b7f31<WasmOpcode, 50>> = rt::Const::new(__Cr_array_b7f31::<WasmOpcode, 50> {
     __elems_: [
         kExprS128Not,
         kExprF32x4DemoteF64x2Zero,
@@ -8516,46 +7523,49 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestShuffl
         rt::temp!(t_6, ElementOfImpl_WasmOpcode);
         rt::temp!(t_7, ElementOfImpl_WasmOpcode);
         rt::temp!(t_8, ElementOfImpl_WasmOpcode);
-        rt::temp!(t_10, Domain_Simd128);
+        rt::temp!(t_10, Domain<Simd128>);
         rt::temp!(t_9, AggregateOfImpl_array_Simd128_4_f915);
-        rt::temp!(t_12, InRangeImpl_u8);
+        rt::temp!(t_12, InRangeImpl<u8>);
         rt::temp!(t_11, AggregateOfImpl_array_u8_16_0_89f1);
-        rt::temp!(t_14, InRangeImpl_u8);
+        rt::temp!(t_14, InRangeImpl<u8>);
         rt::temp!(t_13, AggregateOfImpl_array_u8_16_0_89f1);
-        rt::temp!(t_16, InRangeImpl_u8);
+        rt::temp!(t_16, InRangeImpl<u8>);
         rt::temp!(t_15, AggregateOfImpl_array_u8_16_0_89f1);
-        rt::temp!(t_18, InRangeImpl_u8);
+        rt::temp!(t_18, InRangeImpl<u8>);
         rt::temp!(t_17, AggregateOfImpl_array_u8_16_0_89f1);
-        rt::temp!(t_20, InRangeImpl_u8);
+        rt::temp!(t_20, InRangeImpl<u8>);
         rt::temp!(t_19, AggregateOfImpl_array_u8_16_0_89f1);
-        rt::temp!(t_22, InRangeImpl_u8);
+        rt::temp!(t_22, InRangeImpl<u8>);
         rt::temp!(t_21, AggregateOfImpl_array_u8_16_0_89f1);
-        rt::temp!(t_23, InRangeImpl_i32);
+        rt::temp!(t_23, InRangeImpl<i32>);
         rt::temp!(t_24, ArbitraryImpl_bool);
         rt::temp!(t_1, Registration_3564);
         *RegistrationToken::op_assign_b79e(&mut RegistrationToken { _empty: 0 }, {
             Registration_14c9::WithDomains_2ace(
                 t_1.p(),
                 {
-                    GetRegistrationWithFixture_d680(
+                    GetRegistrationWithFixture::<
+                        SimdCrossCompilerDeterminismTest,
+                        DefaultRegistrationBase_WasmOpcode_1186,
+                    >(
                         t_2.p(),
                         {
                             string::ctor_0(
                                 t_3.p(),
                                 c"SimdCrossCompilerDeterminismTest".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"TestShuffleTree".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_4.p(), c"TestShuffleTree".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
                             string::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_5.live()
                         },
@@ -8567,13 +7577,13 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestShuffl
                                     WasmOpcode,
                                     WasmOpcode,
                                     WasmOpcode,
-                                    array_Simd128_4,
-                                    array_u8_16,
-                                    array_u8_16,
-                                    array_u8_16,
-                                    array_u8_16,
-                                    array_u8_16,
-                                    array_u8_16,
+                                    __Cr_array_b7f31<Simd128, 4>,
+                                    __Cr_array_b7f31<u8, 16>,
+                                    __Cr_array_b7f31<u8, 16>,
+                                    __Cr_array_b7f31<u8, 16>,
+                                    __Cr_array_b7f31<u8, 16>,
+                                    __Cr_array_b7f31<u8, 16>,
+                                    __Cr_array_b7f31<u8, 16>,
                                     i32,
                                     bool,
                                 ),
@@ -8582,15 +7592,15 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestShuffl
                     t_2.live()
                 },
                 {
-                    ElementOf_WasmOpcode_117(t_6.p(), *kBinOps.p());
+                    ElementOf::<117>(t_6.p(), *kBinOps.p());
                     t_6.live()
                 },
                 {
-                    ElementOf_WasmOpcode_50(t_7.p(), *kUnOps.p());
+                    ElementOf::<50>(t_7.p(), *kUnOps.p());
                     t_7.live()
                 },
                 {
-                    ElementOf_WasmOpcode_10(t_8.p(), *kTernOps.p());
+                    ElementOf::<10>(t_8.p(), *kTernOps.p());
                     t_8.live()
                 },
                 {
@@ -8694,7 +7704,7 @@ impl SimdCrossCompilerDeterminismTest {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(AllResultsEqual_i32(
-                    VectorOf_i32_array_ref(&raw mut results).to_Vector_const_i32_i32(),
+                    base_VectorOf_T_256_260ef::<i32, 3>(&raw mut results).to_Vector_const_i32_i32(),
                 )),
                 expected_result: true,
             };
@@ -8702,19 +7712,19 @@ impl SimdCrossCompilerDeterminismTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    let mut t_6 = rt::room!(FormatSpecTemplate_262148_524288);
+                    let mut t_6 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<262148, 524288>);
                     rt::temp!(t_2, string);
-                    let mut t_7 = rt::room!(PrintIteratorRange_i32_ptr);
+                    let mut t_7 = rt::room!(PrintIteratorRange<*mut i32>);
                     rt::temp!(t_5, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_PrintIteratorRange_i32_ptr(
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_51bd7(
+                        Message::op_shl_i8_array_ref::<42>(
                             Message::op_shl_string(t_1.live(), {
                                 StrFormat_const_i8_ptr_Simd128(
                                     t_2.p(),
                                     {
-                                        t_6 = FormatSpecTemplate_262148_524288::new(
+                                        t_6 = str_format_internal_FormatSpecTemplate_9b98b::<262148, 524288>::new(
                                             c"Operation %s on input %v\n".as_ptr(),
                                         );
                                         &raw const t_6
@@ -8727,16 +7737,19 @@ impl SimdCrossCompilerDeterminismTest {
                             c"Different results for different configs: ".as_ptr() as *const [i8; 42],
                         ),
                         {
-                            t_7 = PrintCollection_Vector_i32(VectorOf_i32_array_ref(&raw mut results));
+                            t_7 = internal_PrintCollection_T_186_9badd::<i32>(base_VectorOf_T_256_260ef::<i32, 3>(
+                                &raw mut results,
+                            ));
                             &raw const t_7
                         },
                     ) as *const Message;
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         1291,
                         string::to_string_view({
@@ -8759,11 +7772,11 @@ impl SimdCrossCompilerDeterminismTest {
 }
 
 #[inline]
-pub unsafe fn ArbitraryBinopStructure(ret: *mut Domain_FuzzBinopOp) {
+pub unsafe fn ArbitraryBinopStructure(ret: *mut Domain<FuzzBinopOp>) {
     *ret = {
-        rt::temp!(t_2, InRangeImpl_i32);
-        rt::temp!(t_3, InRangeImpl_i32);
-        rt::temp!(t_5, InRangeImpl_i32);
+        rt::temp!(t_2, InRangeImpl<i32>);
+        rt::temp!(t_3, InRangeImpl<i32>);
+        rt::temp!(t_5, InRangeImpl<i32>);
         rt::temp!(t_4, MapImpl_Lambda_InRangeImpl_i32);
         rt::temp!(t_1, MapImpl_Lambda_8872);
         ConstructorOf_FuzzBinopOp_6c6f(
@@ -8784,7 +7797,7 @@ pub unsafe fn ArbitraryBinopStructure(ret: *mut Domain_FuzzBinopOp) {
                 t_4.live()
             },
         );
-        Domain_FuzzBinopOp::new_bcce(t_1.live() as *mut DomainBase_8d27)
+        Domain::<FuzzBinopOp>::new_bcce(t_1.live() as *mut DomainBase_8d27)
     };
 }
 
@@ -8799,11 +7812,11 @@ impl ArbitraryBinopStructure_Lambda {
     pub unsafe fn call(this: *const Self, p: i32) -> bool { p > 84 }
 }
 
-pub static kPositiveScalarBinOps: rt::Const<array_WasmOpcode_1> =
-    rt::Const::new(array_WasmOpcode_1 { __elems_: [kExprI32Add] });
+pub static kPositiveScalarBinOps: rt::Const<__Cr_array_b7f31<u32, 1>> =
+    rt::Const::new(__Cr_array_b7f31::<u32, 1> { __elems_: [kExprI32Add] });
 
-pub static kScalarBinOps: rt::Const<array_WasmOpcode_2> =
-    rt::Const::new(array_WasmOpcode_2 { __elems_: [kExprI32Add, kExprI32Sub] });
+pub static kScalarBinOps: rt::Const<__Cr_array_b7f31<u32, 2>> =
+    rt::Const::new(__Cr_array_b7f31::<u32, 2> { __elems_: [kExprI32Add, kExprI32Sub] });
 
 pub static fuzztest_reg___SimdCrossCompilerDeterminismTest___Test32x4BinopTree: rt::Global<RegistrationToken> =
     rt::Global::zeroed();
@@ -8816,35 +7829,38 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___Test32x4Bi
         rt::temp!(t_2, Registration_c0f4);
         rt::temp!(t_6, ElementOfImpl_WasmOpcode);
         rt::temp!(t_7, ElementOfImpl_WasmOpcode);
-        rt::temp!(t_8, Domain_Simd128);
-        rt::temp!(t_12, Domain_FuzzBinopOp);
+        rt::temp!(t_8, Domain<Simd128>);
+        rt::temp!(t_12, Domain<FuzzBinopOp>);
         rt::temp!(t_11, SequenceContainerOfImpl_a678);
         rt::temp!(t_10, SequenceContainerOfImpl_a678);
-        rt::temp!(t_9, FilterImpl_vector_FuzzBinopOp);
+        rt::temp!(t_9, FilterImpl<vector_FuzzBinopOp>);
         rt::temp!(t_1, Registration_2ba0);
         *RegistrationToken::op_assign_a171(&mut RegistrationToken { _empty: 0 }, {
             Registration_c0f4::WithDomains_ac4c(
                 t_1.p(),
                 {
-                    GetRegistrationWithFixture_bd8c(
+                    GetRegistrationWithFixture::<
+                        SimdCrossCompilerDeterminismTest,
+                        DefaultRegistrationBase_WasmOpcode_6947,
+                    >(
                         t_2.p(),
                         {
                             string::ctor_0(
                                 t_3.p(),
                                 c"SimdCrossCompilerDeterminismTest".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"Test32x4BinopTree".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_4.p(), c"Test32x4BinopTree".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
                             string::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_5.live()
                         },
@@ -8863,11 +7879,11 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___Test32x4Bi
                     t_2.live()
                 },
                 {
-                    ElementOf_WasmOpcode_1(t_6.p(), *kPositiveScalarBinOps.p());
+                    ElementOf::<1>(t_6.p(), *kPositiveScalarBinOps.p());
                     t_6.live()
                 },
                 {
-                    ElementOf_WasmOpcode_2(t_7.p(), *kScalarBinOps.p());
+                    ElementOf::<2>(t_7.p(), *kScalarBinOps.p());
                     t_7.live()
                 },
                 {
@@ -8912,8 +7928,8 @@ impl Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, ops: *const vector_FuzzBinopOp) -> bool {
         for i in 0..vector_FuzzBinopOp::size(ops) {
-            if (*vector_FuzzBinopOp::op_index(ops, i)).local_lhs as usize > i.wrapping_add(3)
-                || (*vector_FuzzBinopOp::op_index(ops, i)).local_rhs as usize > i.wrapping_add(3)
+            if (*vector_FuzzBinopOp::op_index_const(ops, i)).local_lhs as usize > i.wrapping_add(3)
+                || (*vector_FuzzBinopOp::op_index_const(ops, i)).local_rhs as usize > i.wrapping_add(3)
             {
                 return false;
             }

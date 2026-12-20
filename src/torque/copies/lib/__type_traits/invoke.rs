@@ -9,25 +9,18 @@
 //
 // From third_party/libc++/src/include/__type_traits/invoke.h
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__algorithm::comp::__equal_to;
-use crate::lib::__functional::identity::__identity;
-use crate::lib::__ostream::basic_ostream::ostream;
-use crate::lib::__type_traits::invoke::__invoke_void_return_wrapper_void_1;
+use crate::lib::__algorithm::find::{__find_generic_Lambda, __find_generic_const_i8_ptr_ptr_62c5_Lambda};
+use crate::lib::__type_traits::invoke::{__invoke_void_return_wrapper, __invoke_void_return_wrapper_void_1};
 use crate::lib::string::string;
 use crate::src::torque::ast::ClassFieldExpression;
 use crate::src::torque::cfg::{Block, CfgAssembler_OptimizeCfg_Lambda};
-use crate::src::torque::copies::lib::__algorithm::find::{
-    __find_generic_Type_ptr_ptr_740c_Lambda, __find_generic_const_i8_ptr_ptr_09ec_Lambda,
-    __find_generic_const_i8_ptr_ptr_62c5_Lambda,
-};
-use crate::src::torque::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    HashKey_b7f8, HashKey_hash_Item_Item_0_8,
-};
 use crate::src::torque::declarable::{ExternMacro, Macro, Method};
 use crate::src::torque::implementation_visitor::{
     ClassFieldOffsetGenerator_WriteFieldOffsetGetter_Lambda, ImplementationVisitor_GenerateArrayLength_Lambda,
-    ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4503,
     ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4519,
+    ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4535,
     ImplementationVisitor_GenerateMacroFunctionDeclaration_Lambda,
     ImplementationVisitor_LookupCallable_vector_Declarable_ptr_Lambda,
     ImplementationVisitor_LookupCallable_vector_Method_ptr_Lambda, ImplementationVisitor_Visit_Lambda,
@@ -35,10 +28,13 @@ use crate::src::torque::implementation_visitor::{
 };
 use crate::src::torque::layout_loader::ExpressionKey_Lambda;
 use crate::src::torque::ls::json::JsonValue;
-use crate::src::torque::rust_generator::{NameOverloads_Lambda_1469, NameOverloads_Lambda_1474, NameOverloads_Lambda_1489};
+use crate::src::torque::rust_generator::{NameOverloads_Lambda_1469, NameOverloads_Lambda_1489};
 use crate::src::torque::torque_parser::MakeClassDeclaration_Lambda;
 use crate::src::torque::types::{AggregateType_Methods_Lambda, Type};
 use crate::src::torque::utils::ContainsUpperCase_Lambda;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    HashKey_b7f8, HashKey_hash_Item_Item_0_8,
+};
 
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_Block_ptr_ref(
@@ -57,7 +53,7 @@ pub unsafe fn __invoke_Lambda_ref(
 }
 
 #[inline]
-pub unsafe fn __invoke_Lambda_ref_f554(
+pub unsafe fn __invoke_Lambda_ref_af3a(
     __args: *mut ImplementationVisitor_GenerateMacroFunctionDeclaration_Lambda,
     __args_2: *mut ostream,
     __args_3: usize,
@@ -67,7 +63,7 @@ pub unsafe fn __invoke_Lambda_ref_f554(
 }
 
 #[inline]
-pub unsafe fn __Cr___invoke_Lambda_ref_usize_ref_usize_ref_Lambda_ref_usize_ref_usize_ref_88_1cc30(
+pub unsafe fn __Cr___invoke_Lambda_ref_usize_ref_usize_ref_Lambda_ref_usize_ref_usize_ref_88_86d41(
     __args: *mut ImplementationVisitor_LookupCallable_vector_Method_ptr_Lambda,
     __args_2: usize,
     __args_3: usize,
@@ -76,7 +72,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_usize_ref_usize_ref_Lambda_ref_usize_ref_
 }
 
 #[inline]
-pub unsafe fn __Cr___invoke_Lambda_ref_usize_ref_usize_ref_Lambda_ref_usize_ref_usize_ref_88_81919(
+pub unsafe fn __Cr___invoke_Lambda_ref_usize_ref_usize_ref_Lambda_ref_usize_ref_usize_ref_88_3812c(
     __args: *mut ImplementationVisitor_LookupCallable_vector_Declarable_ptr_Lambda,
     __args_2: usize,
     __args_3: usize,
@@ -85,7 +81,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_usize_ref_usize_ref_Lambda_ref_usize_ref_
 }
 
 #[inline]
-pub unsafe fn __Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_f7267(
+pub unsafe fn __Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_134e5(
     __args: *mut ImplementationVisitor_Visit_Lambda,
     __args_2: *mut ostream,
 ) {
@@ -93,7 +89,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_f72
 }
 
 #[inline]
-pub unsafe fn __Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_8834e(
+pub unsafe fn __Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_5c44d(
     __args: *mut ClassFieldOffsetGenerator_WriteFieldOffsetGetter_Lambda,
     __args_2: *mut ostream,
 ) {
@@ -101,21 +97,21 @@ pub unsafe fn __Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_883
 }
 
 #[inline]
-pub unsafe fn __invoke_Lambda_ref_4d6f(
-    __args: *mut ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4503,
+pub unsafe fn __invoke_Lambda_ref_1945(
+    __args: *mut ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4519,
     __args_2: *mut ostream,
     __args_3: usize,
     __args_4: usize,
 ) {
-    ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4503::call(__args, __args_2, __args_3, __args_4);
+    ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4519::call(__args, __args_2, __args_3, __args_4);
 }
 
 #[inline]
-pub unsafe fn __Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_64c37(
-    __args: *mut ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4519,
+pub unsafe fn __Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_f3235(
+    __args: *mut ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4535,
     __args_2: *mut ostream,
 ) {
-    ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4519::call(__args, __args_2);
+    ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4535::call(__args, __args_2);
 }
 
 #[inline]
@@ -137,24 +133,6 @@ pub unsafe fn __Cr___invoke_Lambda_ref_ExternMacro_ptr_ref_Lambda_ref_ExternMacr
     __args_2: *const ExternMacro,
 ) -> bool {
     NameOverloads_Lambda_1469::call(__args, __args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_Lambda_ref_55d3(
-    __args: *mut NameOverloads_Lambda_1474,
-    __args_2: *const ExternMacro,
-    __args_3: *const ExternMacro,
-) -> bool {
-    NameOverloads_Lambda_1474::call(__args, __args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_Lambda_ref_9158(
-    __args: *mut NameOverloads_Lambda_1474,
-    __args_2: *const ExternMacro,
-    __args_3: *const ExternMacro,
-) -> bool {
-    NameOverloads_Lambda_1474::call(__args, __args_2, __args_3)
 }
 
 #[inline]
@@ -191,10 +169,10 @@ pub unsafe fn __Cr___invoke_Lambda_ref_i8_ref_Lambda_ref_i8_ref_88_4467d(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_i8_ptr_ref_Lambda_ref_i8_ptr_ref_88_7e239(
-    __args: *mut __find_generic_const_i8_ptr_ptr_09ec_Lambda,
+    __args: *mut __find_generic_Lambda<*const *const i8, string>,
     __args_2: *const i8,
 ) -> bool {
-    __find_generic_const_i8_ptr_ptr_09ec_Lambda::call_i8_ptr_ref(__args, __args_2)
+    __find_generic_Lambda::<*const *const i8, string>::__Cr_call_i8_ptr_ref_i8_ptr_ref_const_55_29f4c(__args, __args_2)
 }
 
 #[inline]
@@ -202,90 +180,22 @@ pub unsafe fn __Cr___invoke_Lambda_ref_i8_ptr_ref_Lambda_ref_i8_ptr_ref_88_01107
     __args: *mut __find_generic_const_i8_ptr_ptr_62c5_Lambda,
     __args_2: *const i8,
 ) -> bool {
-    __find_generic_const_i8_ptr_ptr_62c5_Lambda::call_i8_ptr_ref(__args, __args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_Lambda_ref_Type_ptr_ref(
-    __args: *mut __find_generic_Type_ptr_ptr_740c_Lambda,
-    __args_2: *const Type,
-) -> bool {
-    __find_generic_Type_ptr_ptr_740c_Lambda::call_Type_ptr_ref(__args, __args_2)
+    __find_generic_const_i8_ptr_ptr_62c5_Lambda::__Cr_call_i8_ptr_ref_i8_ptr_ref_const_55_43c67(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __invoke_ab4e(__args: *mut HashKey_b7f8, __args_2: usize) -> usize {
-    HashKey_b7f8::call(__args, __args_2)
+    HashKey_b7f8::container_internal_call_usize_const_2b737(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __invoke_40a6(__args: *mut HashKey_hash_Item_Item_0_8, __args_2: usize) -> usize {
-    HashKey_hash_Item_Item_0_8::call(__args, __args_2)
+    HashKey_hash_Item_Item_0_8::container_internal_call_usize_const_841ea(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __invoke___equal_to_ref_c4e6(__args: __equal_to, __args_2: *const Type, __args_3: *const Type) -> bool {
     __args.call_const_Type_ptr_const_Type_ptr(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke___identity_ref_i8_ptr_ref(__args: __identity, __args_2: *const *const i8) -> *const *const i8 {
-    __args.__Cr_call_i8_ptr_ref_i8_ptr_ref_const_29_c4755(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke___identity_ref_8643(
-    __args: __identity,
-    __args_2: *mut *const ExternMacro,
-) -> *mut *const ExternMacro {
-    __args.call_ExternMacro_ptr_ref(__args_2)
-}
-
-#[inline]
-pub unsafe fn __Cr___invoke___identity_ref_Type_ptr_ref___identity_ref_Type_ptr_ref_88_6f6fd(
-    __args: __identity,
-    __args_2: *mut *const Type,
-) -> *mut *const Type {
-    __args.__Cr_call_Type_ptr_ref_Type_ptr_ref_const_29_40e69(__args_2)
-}
-
-#[inline]
-pub unsafe fn __Cr___invoke___identity_ref_Type_ptr_ref___identity_ref_Type_ptr_ref_88_b9a75(
-    __args: __identity,
-    __args_2: *const *const Type,
-) -> *const *const Type {
-    __args.__Cr_call_Type_ptr_ref_Type_ptr_ref_const_29_1dd38(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke___identity_ref_string_ref(__args: __identity, __args_2: *mut string) -> *mut string {
-    __args.__Cr_call_string_ref_string_ref_const_29_d50b8(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke___identity_ref_usize_ref(__args: __identity, __args_2: *mut usize) -> *mut usize {
-    __args.__Cr_call_usize_ref_usize_ref_const_29_44178(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke___identity_ref_Block_ptr_ref(__args: __identity, __args_2: *mut *mut Block) -> *mut *mut Block {
-    __args.__Cr_call_Block_ptr_ref_Block_ptr_ref_const_29_77e56(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke___identity_ref_a088(
-    __args: __identity,
-    __args_2: *mut ClassFieldExpression,
-) -> *mut ClassFieldExpression {
-    __args.call_ClassFieldExpression_ref(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke___identity_ref_Method_ptr_ref(
-    __args: __identity,
-    __args_2: *const *mut Method,
-) -> *const *mut Method {
-    __args.call_Method_ptr_ref(__args_2)
 }
 
 #[inline]
@@ -299,15 +209,9 @@ pub unsafe fn __invoke_fn_ref_JsonValue(__args: Option<unsafe fn(*mut JsonValue)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __invoke_void_return_wrapper_LocationReference_0 {
-    pub _empty: u8,
-}
-
-impl __invoke_void_return_wrapper_LocationReference_0 {
+impl __invoke_void_return_wrapper<LocationReference> {
     #[inline]
-    pub unsafe fn __call_Lambda_ref(
+    pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_52ae2(
         ret: *mut LocationReference,
         __args: *mut ImplementationVisitor_GenerateArrayLength_Lambda,
     ) {
@@ -317,47 +221,47 @@ impl __invoke_void_return_wrapper_LocationReference_0 {
 
 impl __invoke_void_return_wrapper_void_1 {
     #[inline]
-    pub unsafe fn __call_Lambda_ref_2ea7(
+    pub unsafe fn __call_Lambda_ref_8ba7(
         __args: *mut ImplementationVisitor_GenerateMacroFunctionDeclaration_Lambda,
         __args_2: *mut ostream,
         __args_3: usize,
         __args_4: usize,
     ) {
-        __invoke_Lambda_ref_f554(__args, __args_2, __args_3, __args_4);
+        __invoke_Lambda_ref_af3a(__args, __args_2, __args_3, __args_4);
     }
 
     #[inline]
-    pub unsafe fn __Cr___call_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_349_58b4d(
+    pub unsafe fn __Cr___call_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_349_3067f(
         __args: *mut ImplementationVisitor_Visit_Lambda,
         __args_2: *mut ostream,
     ) {
-        rt::ok!(__Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_f7267(__args, __args_2));
+        rt::ok!(__Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_134e5(__args, __args_2));
     }
 
     #[inline]
-    pub unsafe fn __Cr___call_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_349_7d9c9(
+    pub unsafe fn __Cr___call_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_349_fa767(
         __args: *mut ClassFieldOffsetGenerator_WriteFieldOffsetGetter_Lambda,
         __args_2: *mut ostream,
     ) {
-        __Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_8834e(__args, __args_2);
+        __Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_5c44d(__args, __args_2);
     }
 
     #[inline]
-    pub unsafe fn __call_Lambda_ref_1a78(
-        __args: *mut ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4503,
+    pub unsafe fn __call_Lambda_ref_6af7(
+        __args: *mut ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4519,
         __args_2: *mut ostream,
         __args_3: usize,
         __args_4: usize,
     ) {
-        __invoke_Lambda_ref_4d6f(__args, __args_2, __args_3, __args_4);
+        __invoke_Lambda_ref_1945(__args, __args_2, __args_3, __args_4);
     }
 
     #[inline]
-    pub unsafe fn __Cr___call_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_349_44257(
-        __args: *mut ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4519,
+    pub unsafe fn __Cr___call_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_349_f5254(
+        __args: *mut ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4535,
         __args_2: *mut ostream,
     ) {
-        __Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_64c37(__args, __args_2);
+        __Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_f3235(__args, __args_2);
     }
 
     #[inline]
@@ -371,55 +275,57 @@ pub unsafe fn __invoke_r_LocationReference_Lambda_ref(
     ret: *mut LocationReference,
     __args: *mut ImplementationVisitor_GenerateArrayLength_Lambda,
 ) {
-    rt::ok!(__invoke_void_return_wrapper_LocationReference_0::__call_Lambda_ref(ret, __args));
+    rt::ok!(__invoke_void_return_wrapper::<LocationReference>::__Cr___call_Lambda_ref_Lambda_ref_341_52ae2(
+        ret, __args
+    ));
 }
 
 #[inline]
-pub unsafe fn __invoke_r_void_Lambda_ref_213f(
+pub unsafe fn __invoke_r_void_Lambda_ref_a515(
     __args: *mut ImplementationVisitor_GenerateMacroFunctionDeclaration_Lambda,
     __args_2: *mut ostream,
     __args_3: usize,
     __args_4: usize,
 ) {
-    __invoke_void_return_wrapper_void_1::__call_Lambda_ref_2ea7(__args, __args_2, __args_3, __args_4);
+    __invoke_void_return_wrapper_void_1::__call_Lambda_ref_8ba7(__args, __args_2, __args_3, __args_4);
 }
 
 #[inline]
-pub unsafe fn __Cr___invoke_r_void_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_355_a01bb(
+pub unsafe fn __Cr___invoke_r_void_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_355_8e48b(
     __args: *mut ImplementationVisitor_Visit_Lambda,
     __args_2: *mut ostream,
 ) {
-    rt::ok!(__invoke_void_return_wrapper_void_1::__Cr___call_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_349_58b4d(
+    rt::ok!(__invoke_void_return_wrapper_void_1::__Cr___call_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_349_3067f(
         __args, __args_2
     ));
 }
 
 #[inline]
-pub unsafe fn __Cr___invoke_r_void_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_355_4c756(
+pub unsafe fn __Cr___invoke_r_void_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_355_b466c(
     __args: *mut ClassFieldOffsetGenerator_WriteFieldOffsetGetter_Lambda,
     __args_2: *mut ostream,
 ) {
-    __invoke_void_return_wrapper_void_1::__Cr___call_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_349_7d9c9(
+    __invoke_void_return_wrapper_void_1::__Cr___call_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_349_fa767(
         __args, __args_2,
     );
 }
 
 #[inline]
-pub unsafe fn __invoke_r_void_Lambda_ref_3361(
-    __args: *mut ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4503,
+pub unsafe fn __invoke_r_void_Lambda_ref_61be(
+    __args: *mut ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4519,
     __args_2: *mut ostream,
     __args_3: usize,
     __args_4: usize,
 ) {
-    __invoke_void_return_wrapper_void_1::__call_Lambda_ref_1a78(__args, __args_2, __args_3, __args_4);
+    __invoke_void_return_wrapper_void_1::__call_Lambda_ref_6af7(__args, __args_2, __args_3, __args_4);
 }
 
 #[inline]
-pub unsafe fn __Cr___invoke_r_void_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_355_6bbdb(
-    __args: *mut ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4519,
+pub unsafe fn __Cr___invoke_r_void_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_355_cf8a1(
+    __args: *mut ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4535,
     __args_2: *mut ostream,
 ) {
-    __invoke_void_return_wrapper_void_1::__Cr___call_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_349_44257(
+    __invoke_void_return_wrapper_void_1::__Cr___call_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_349_f5254(
         __args, __args_2,
     );
 }

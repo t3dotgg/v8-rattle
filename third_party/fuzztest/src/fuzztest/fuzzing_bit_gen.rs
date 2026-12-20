@@ -15,21 +15,24 @@
 // From third_party/fuzztest/src/fuzztest/fuzzing_bit_gen.cc, third_party/fuzztest/src/fuzztest/fuzzing_bit_gen.h
 
 use crate::lib::__bit::rotate::rotr_usize;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::FastTypeIdType;
+use crate::lib::third_party::abseil_cpp::absl::base::no_destructor::NoDestructor;
+use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::{
+    absl_FunctionRef_fn_deeb6, absl_FunctionRef_fn_f86fb,
+};
 use crate::lib::third_party::abseil_cpp::absl::numeric::int128::{
     MakeUint128, Uint128High64, Uint128Low64, op_add, op_mul, uint128,
 };
-use crate::src::copies::lib::initializer_list::initializer_list_u8;
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::base::no_destructor::NoDestructor_e605;
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::functional::function_ref::{
-    absl_FunctionRef_fn_deeb6, absl_FunctionRef_fn_f86fb,
+use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
+    FlatHashMapPolicy_FastTypeIdType_fn, flat_hash_map_FastTypeIdType_a1b0,
 };
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::types::span::Span_const_u8;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_FastTypeIdType_a1b0;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_d0d6;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_eq_const_iterator_ref_const_iterator_ref_b8c88, raw_hash_set_2414,
-    raw_hash_set_2414_const_iterator,
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type_FastTypeIdType_fn;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::container_internal_raw_hash_map_b3e01;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    container_internal_op_eq_const_iterator_ref_const_iterator_ref_1f01f, container_internal_raw_hash_set_60269,
+    container_internal_raw_hash_set_const_iterator_3b3d9,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::{
     FuzzingMockStream, fuzzing_mock_stream_instruction,
@@ -49,35 +52,35 @@ pub unsafe fn lcg(s: uint128) -> uint128 { op_add(op_mul(s, multiplier()), incre
 #[inline]
 pub unsafe fn mix(state: uint128) -> usize {
     let h = Uint128High64(state);
-    let rotate: usize = h >> 58;
-    let s: usize = Uint128Low64(state) ^ h;
+    let rotate = h >> 58;
+    let s = Uint128Low64(state) ^ h;
     rotr_usize(s, rotate as i32)
 }
 
 #[inline]
-pub unsafe fn GetSeedFromDataStream(data_stream: *mut Span_const_u8) -> usize {
+pub unsafe fn GetSeedFromDataStream(data_stream: *mut Span<u8, *const u8>) -> usize {
     // Seed the internal URBG with the first 8 bytes of the data stream.
     let mut stream_seed: usize = 0x6C7FD535EDC7A62D;
     if !(*data_stream).empty() {
         let num_bytes: usize = size_of::<usize>().min((*data_stream).size());
         rt::memcpy(&raw mut stream_seed as *mut rt::c_void, (*data_stream).data() as *const rt::c_void, num_bytes);
-        Span_const_u8::remove_prefix(data_stream, num_bytes);
+        Span::<u8, *const u8>::remove_prefix(data_stream, num_bytes);
     }
     stream_seed
 }
 
 impl FuzzingBitGen {
-    pub unsafe fn ctor(this: *mut Self, data_stream: Span_const_u8) {
+    pub unsafe fn ctor(this: *mut Self, data_stream: Span<u8, *const u8>) {
         (*this).urbg_state_ = uint128::new(0);
-        (*this).control_stream_ = Span_const_u8::new_const_u8_const_u8(initializer_list_u8::new());
+        (*this).control_stream_ = Span::<u8, *const u8>::new_T_302(initializer_list::<u8>::new());
         (*this).data_stream_ = data_stream;
         Self::seed(this, GetSeedFromDataStream(&raw mut (*this).data_stream_));
     }
 
     pub unsafe fn ctor_Span_const_u8(
         this: *mut Self,
-        data_stream: Span_const_u8,
-        control_stream: Span_const_u8,
+        data_stream: Span<u8, *const u8>,
+        control_stream: Span<u8, *const u8>,
         seed_value: usize,
     ) {
         (*this).urbg_state_ = uint128::new(0);
@@ -90,9 +93,9 @@ impl FuzzingBitGen {
         if !use_lcg && !(*this).data_stream_.empty() {
             // Consume up to result_size bytes from the data stream and copy to result.
             // leaving the remaining bytes unchanged.
-            let n: usize = result_size.min((*this).data_stream_.size());
+            let n = result_size.min((*this).data_stream_.size());
             rt::memcpy(result, (*this).data_stream_.data() as *const rt::c_void, n);
-            Span_const_u8::remove_prefix(&raw mut (*this).data_stream_, n);
+            Span::<u8, *const u8>::remove_prefix(&raw mut (*this).data_stream_, n);
             return;
         }
         // The stream is expired. Generate up to 16 bytes from the LCG, and copy to
@@ -148,36 +151,53 @@ impl FuzzingBitGen {
             {
                 let mut t_2 = rt::room!(FuzzingBitGen_InvokeMock_Lambda_136);
                 rt::temp!(t_1, flat_hash_map_FastTypeIdType_a1b0);
-                NoDestructor_e605::ctor(FuzzingBitGen_InvokeMock_fuzzing_map.start(), {
-                    FuzzingBitGen_InvokeMock_Lambda_136::call(t_1.p(), {
-                        t_2 = FuzzingBitGen_InvokeMock_Lambda_136 { _empty: 0 };
-                        &raw const t_2
-                    });
-                    t_1.live()
-                });
+                NoDestructor::<flat_hash_map_FastTypeIdType_a1b0, 16>::ctor(
+                    FuzzingBitGen_InvokeMock_fuzzing_map.start(),
+                    {
+                        FuzzingBitGen_InvokeMock_Lambda_136::call(t_1.p(), {
+                            t_2 = FuzzingBitGen_InvokeMock_Lambda_136 { _empty: 0 };
+                            &raw const t_2
+                        });
+                        t_1.live()
+                    },
+                );
             }
             FuzzingBitGen_InvokeMock_fuzzing_map_guard.end();
         }
-        let it = raw_hash_set_2414::find_FastTypeIdType_const(
-            &raw const (*NoDestructor_e605::op_arrow(FuzzingBitGen_InvokeMock_fuzzing_map.p())).base.base,
-            &raw const key_id,
-        );
-        if container_internal_op_eq_const_iterator_ref_const_iterator_ref_b8c88(
+        let it =
+            container_internal_raw_hash_set_60269::<FlatHashMapPolicy_FastTypeIdType_fn>::find_FastTypeIdType_const(
+                NoDestructor::<flat_hash_map_FastTypeIdType_a1b0, 16>::op_arrow(
+                    FuzzingBitGen_InvokeMock_fuzzing_map.p(),
+                ) as *const container_internal_raw_hash_set_60269<FlatHashMapPolicy_FastTypeIdType_fn>,
+                &raw const key_id,
+            );
+        if container_internal_op_eq_const_iterator_ref_const_iterator_ref_1f01f::<
+            FlatHashMapPolicy_FastTypeIdType_fn,
+            map_slot_type_FastTypeIdType_fn,
+        >(
             &raw const it,
-            &raw_hash_set_2414::end_const(
-                &raw const (*NoDestructor_e605::op_arrow(FuzzingBitGen_InvokeMock_fuzzing_map.p())).base.base,
-            ),
+            &container_internal_raw_hash_set_60269::<FlatHashMapPolicy_FastTypeIdType_fn>::end_const::<
+                map_slot_type_FastTypeIdType_fn,
+            >(NoDestructor::<flat_hash_map_FastTypeIdType_a1b0, 16>::op_arrow(
+                FuzzingBitGen_InvokeMock_fuzzing_map.p(),
+            )
+                as *const container_internal_raw_hash_set_60269<FlatHashMapPolicy_FastTypeIdType_fn>),
         ) {
             return false;
         }
         let instruction = FuzzingMockStream::GetNextInstruction(&raw mut (*this).control_stream_);
-        let use_lcg: bool = instruction == fuzzing_mock_stream_instruction::kLCGVariate;
-        rt::known((*raw_hash_set_2414_const_iterator::op_arrow(&raw const it)).second)(
+        let use_lcg = instruction == fuzzing_mock_stream_instruction::kLCGVariate;
+        rt::known(
+            (*container_internal_raw_hash_set_const_iterator_3b3d9::<
+                FlatHashMapPolicy_FastTypeIdType_fn,
+                map_slot_type_FastTypeIdType_fn,
+            >::op_arrow(&raw const it))
+            .second,
+        )(
             FuzzingMockStream::new(
-                absl_FunctionRef_fn_deeb6::new_Lambda_void(&mut FuzzingBitGen_InvokeMock_Lambda_154 {
-                    this_: this,
-                    use_lcg,
-                }),
+                absl_FunctionRef_fn_deeb6::absl_new_Lambda_void_Lambda_ref_111_fe698(
+                    &mut FuzzingBitGen_InvokeMock_Lambda_154 { this_: this, use_lcg },
+                ),
                 instruction,
             ),
             args_tuple,
@@ -193,18 +213,21 @@ pub struct FuzzingBitGen_InvokeMock_Lambda_136 {
     pub _empty: u8,
 }
 
-pub static FuzzingBitGen_InvokeMock_fuzzing_map: rt::Late<NoDestructor_e605> = rt::Late::zeroed();
+pub static FuzzingBitGen_InvokeMock_fuzzing_map: rt::Late<NoDestructor<flat_hash_map_FastTypeIdType_a1b0, 16>> =
+    rt::Late::zeroed();
 
 pub static FuzzingBitGen_InvokeMock_fuzzing_map_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl FuzzingBitGen_InvokeMock_Lambda_136 {
     #[inline]
     pub unsafe fn call(ret: *mut flat_hash_map_FastTypeIdType_a1b0, this: *const Self) {
-        *ret = flat_hash_map_FastTypeIdType_a1b0::new();
+        *ret = flat_hash_map_FastTypeIdType_a1b0::absl_new_62f29();
         let _map = rt::guard(ret);
         let mut register_fn = FuzzingBitGen_InvokeMock_Lambda_call_Lambda { map: ret };
-        RegisterAbslRandomFuzzingMocks(absl_FunctionRef_fn_f86fb::new_Lambda_ref_void(&raw mut register_fn));
-        _map.forget();
+        RegisterAbslRandomFuzzingMocks(absl_FunctionRef_fn_f86fb::absl_new_Lambda_ref_void_Lambda_ref_111_64c5d(
+            &raw mut register_fn,
+        ));
+        core::mem::forget(_map);
     }
 }
 
@@ -221,7 +244,10 @@ impl FuzzingBitGen_InvokeMock_Lambda_call_Lambda {
         key: FastTypeIdType,
         fn_: Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
     ) {
-        *raw_hash_map_d0d6::op_index_FastTypeIdType_0cb4((*this).map as *mut raw_hash_map_d0d6, &raw const key) = fn_;
+        *container_internal_raw_hash_map_b3e01::<FlatHashMapPolicy_FastTypeIdType_fn>::op_index_FastTypeIdType_0cb4(
+            (*this).map as *mut container_internal_raw_hash_map_b3e01<FlatHashMapPolicy_FastTypeIdType_fn>,
+            &raw const key,
+        ) = fn_;
     }
 }
 
@@ -267,6 +293,6 @@ impl FuzzingBitGen_InvokeMock_Lambda_154 {
 #[derive(Clone, Copy)]
 pub struct FuzzingBitGen {
     pub urbg_state_: uint128,
-    pub control_stream_: Span_const_u8,
-    pub data_stream_: Span_const_u8,
+    pub control_stream_: Span<u8, *const u8>,
+    pub data_stream_: Span<u8, *const u8>,
 }

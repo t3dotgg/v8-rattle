@@ -5,11 +5,14 @@
 // From src/compiler/turboshaft/js-generic-lowering-reducer.h
 
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::tuple::__Cr_tuple_39ed7;
+use crate::opaque::LazyDeoptOnThrowTag;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::LazyDeoptOnThrow;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::branch_hint;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface_3260, Assembler_GraphVisitor_bef9, ConditionWithHint, LabelBase_0_Object, Label_Object,
+    AssemblerOpInterface, Assembler_GraphVisitor_bef9, ConditionWithHint, GraphEmitter_f57e, ReducerBase, kUnknown,
+    turboshaft_Label_6dde7,
 };
 use crate::src::compiler::turboshaft::builtin_call_descriptors::{
     builtin_Add_Arguments, builtin_BitwiseAnd_Arguments, builtin_BitwiseNot_Arguments, builtin_BitwiseOr_Arguments,
@@ -20,34 +23,43 @@ use crate::src::compiler::turboshaft::builtin_call_descriptors::{
     builtin_ShiftRightLogical_Arguments, builtin_ShiftRight_Arguments, builtin_StrictEqual_Arguments,
     builtin_Subtract_Arguments, builtin_ToNumber_Arguments, builtin_ToNumeric_Arguments,
 };
-use crate::src::compiler::turboshaft::dataview_lowering_reducer::DataViewLoweringReducer_ed97;
-use crate::src::compiler::turboshaft::index::{OpIndex, OptionalV_LazyFrameState, V_Context, V_LazyFrameState, V_Object};
+use crate::src::compiler::turboshaft::dataview_lowering_reducer::DataViewLoweringReducer;
+use crate::src::compiler::turboshaft::index::{LazyFrameState, OpIndex, OptionalV, V};
+use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer_d739;
 use crate::src::compiler::turboshaft::operations::{
     GenericBinopOp_Kind, GenericUnopOp_Kind, generic_binop_op_kind, generic_unop_op_kind,
     object_is_op_input_assumptions, object_is_op_kind,
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::copies::lib::tuple::{get_1_bool_V_Object, tuple_V_Object};
+use crate::src::copies::lib::tuple::get_1_bool_V_Object;
 use crate::src::execution::isolate::Isolate;
-use crate::src::objects::objects::{Object_Conversion, object_conversion};
+use crate::src::objects::contexts::Context;
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::objects::{Object, Object_Conversion, object_conversion};
+use crate::src::objects::smi::Smi;
+use crate::src::objects::union::{Numeric, internal_Union_e13b5};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSGenericLoweringReducer_eca8 {
-    pub base: DataViewLoweringReducer_ed97,
+    pub base: DataViewLoweringReducer<MachineLoweringReducer_d739>,
     pub isolate_: *mut Isolate,
 }
 
 impl JSGenericLoweringReducer_eca8 {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        DataViewLoweringReducer_ed97::ctor(this as *mut DataViewLoweringReducer_ed97);
+        DataViewLoweringReducer::<MachineLoweringReducer_d739>::turboshaft_ctor_977d5(
+            this as *mut DataViewLoweringReducer<MachineLoweringReducer_d739>,
+        );
         (*this).isolate_ = PipelineData::isolate(Assembler_GraphVisitor_bef9::data(Self::Asm(this)));
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        DataViewLoweringReducer_ed97::dtor(this as *mut DataViewLoweringReducer_ed97);
+        DataViewLoweringReducer::<MachineLoweringReducer_d739>::turboshaft_dtor_2527f(
+            this as *mut DataViewLoweringReducer<MachineLoweringReducer_d739>,
+        );
     }
 
     #[inline]
@@ -58,13 +70,13 @@ impl JSGenericLoweringReducer_eca8 {
     #[inline]
     pub unsafe fn ReduceGenericBinop(
         this: *mut Self,
-        left: V_Object,
-        right: V_Object,
-        frame_state: V_LazyFrameState,
-        context: V_Context,
+        left: V<Object>,
+        right: V<Object>,
+        frame_state: V<LazyFrameState>,
+        context: V<Context>,
         kind: GenericBinopOp_Kind,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-    ) -> V_Object {
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+    ) -> V<Object> {
         // Note that we're **not** calling the __WithFeedback variants of the
         // generic builtins, on purpose. There have been several experiments with
         // this in the past, and we always concluded that it wasn't worth it. The
@@ -72,7 +84,7 @@ impl JSGenericLoweringReducer_eca8 {
         // https://crrev.com/c/4110858.
         match kind {
             generic_binop_op_kind::kAdd => {
-                return AssemblerOpInterface_3260::CallBuiltin_Add(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_Add(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -92,14 +104,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_Add_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kMultiply => {
-                return AssemblerOpInterface_3260::CallBuiltin_Multiply(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_Multiply(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -119,14 +131,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_Multiply_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kSubtract => {
-                return AssemblerOpInterface_3260::CallBuiltin_Subtract(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_Subtract(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -146,14 +158,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_Subtract_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kDivide => {
-                return AssemblerOpInterface_3260::CallBuiltin_Divide(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_Divide(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -173,14 +185,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_Divide_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kModulus => {
-                return AssemblerOpInterface_3260::CallBuiltin_Modulus(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_Modulus(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -200,14 +212,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_Modulus_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kExponentiate => {
-                return AssemblerOpInterface_3260::CallBuiltin_Exponentiate(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_Exponentiate(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -227,14 +239,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_Exponentiate_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kBitwiseAnd => {
-                return AssemblerOpInterface_3260::CallBuiltin_BitwiseAnd(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_BitwiseAnd(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -254,14 +266,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_BitwiseAnd_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kBitwiseOr => {
-                return AssemblerOpInterface_3260::CallBuiltin_BitwiseOr(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_BitwiseOr(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -281,14 +293,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_BitwiseOr_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kBitwiseXor => {
-                return AssemblerOpInterface_3260::CallBuiltin_BitwiseXor(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_BitwiseXor(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -308,14 +320,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_BitwiseXor_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kShiftLeft => {
-                return AssemblerOpInterface_3260::CallBuiltin_ShiftLeft(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_ShiftLeft(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -335,14 +347,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_ShiftLeft_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kShiftRight => {
-                return AssemblerOpInterface_3260::CallBuiltin_ShiftRight(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_ShiftRight(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -362,14 +374,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_ShiftRight_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kShiftRightLogical => {
-                return AssemblerOpInterface_3260::CallBuiltin_ShiftRightLogical(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_ShiftRightLogical(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -389,14 +401,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_ShiftRightLogical_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kEqual => {
-                return AssemblerOpInterface_3260::CallBuiltin_Equal(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_Equal(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -416,14 +428,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_Equal_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kStrictEqual => {
-                return AssemblerOpInterface_3260::CallBuiltin_StrictEqual(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_StrictEqual(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -443,14 +455,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_StrictEqual_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kLessThan => {
-                return AssemblerOpInterface_3260::CallBuiltin_LessThan(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_LessThan(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -470,14 +482,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_LessThan_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kLessThanOrEqual => {
-                return AssemblerOpInterface_3260::CallBuiltin_LessThanOrEqual(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_LessThanOrEqual(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -497,14 +509,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_LessThanOrEqual_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kGreaterThan => {
-                return AssemblerOpInterface_3260::CallBuiltin_GreaterThan(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_GreaterThan(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -524,14 +536,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_GreaterThan_Arguments { left, right },
                     lazy_deopt_on_throw,
                 );
             }
             generic_binop_op_kind::kGreaterThanOrEqual => {
-                return AssemblerOpInterface_3260::CallBuiltin_GreaterThanOrEqual(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_GreaterThanOrEqual(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -551,7 +563,7 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_GreaterThanOrEqual_Arguments { left, right },
                     lazy_deopt_on_throw,
@@ -565,15 +577,15 @@ impl JSGenericLoweringReducer_eca8 {
     #[inline]
     pub unsafe fn ReduceGenericUnop(
         this: *mut Self,
-        input: V_Object,
-        frame_state: V_LazyFrameState,
-        context: V_Context,
+        input: V<Object>,
+        frame_state: V<LazyFrameState>,
+        context: V<Context>,
         kind: GenericUnopOp_Kind,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-    ) -> V_Object {
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+    ) -> V<Object> {
         match kind {
             generic_unop_op_kind::kBitwiseNot => {
-                return AssemblerOpInterface_3260::CallBuiltin_BitwiseNot(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_BitwiseNot(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -593,14 +605,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_BitwiseNot_Arguments { input },
                     lazy_deopt_on_throw,
                 );
             }
             generic_unop_op_kind::kNegate => {
-                return AssemblerOpInterface_3260::CallBuiltin_Negate(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_Negate(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -620,14 +632,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_Negate_Arguments { input },
                     lazy_deopt_on_throw,
                 );
             }
             generic_unop_op_kind::kIncrement => {
-                return AssemblerOpInterface_3260::CallBuiltin_Increment(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_Increment(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -647,14 +659,14 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_Increment_Arguments { input },
                     lazy_deopt_on_throw,
                 );
             }
             generic_unop_op_kind::kDecrement => {
-                return AssemblerOpInterface_3260::CallBuiltin_Decrement(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_Decrement(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -674,7 +686,7 @@ impl JSGenericLoweringReducer_eca8 {
                         .base
                         .base
                         .base,
-                    OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
+                    OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
                     context,
                     &builtin_Decrement_Arguments { input },
                     lazy_deopt_on_throw,
@@ -688,190 +700,27 @@ impl JSGenericLoweringReducer_eca8 {
     #[inline]
     pub unsafe fn ReduceToNumberOrNumeric(
         this: *mut Self,
-        input: V_Object,
-        frame_state: V_LazyFrameState,
-        context: V_Context,
+        input: V<Object>,
+        frame_state: V<LazyFrameState>,
+        context: V<Context>,
         kind: Object_Conversion,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) -> OpIndex {
-        rt::local!(done, Label_Object);
-        Label_Object::ctor_1927(done, this, LabelBase_0_Object::kUnknown, SourceLocation::CurrentIfDebug());
+        rt::local!(done, turboshaft_Label_6dde7<Object>);
+        turboshaft_Label_6dde7::<Object>::ctor_1927(done, this, kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
-        AssemblerOpInterface_3260::ControlFlowHelper_GotoIf_Label_Object(
-            &raw mut (*Self::Asm(this))
-                .base_GraphVisitor_cc5f
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base,
-            ConditionWithHint::new(
-                AssemblerOpInterface_3260::ObjectIs(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_cc5f
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    input,
-                    object_is_op_kind::kNumber,
-                    object_is_op_input_assumptions::kNone,
-                ),
-                branch_hint::kNone,
-            ),
-            done,
-            &tuple_V_Object::new_V_Object_ref_0(input),
-        );
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_e1747::<Object>(&raw mut (*Self::Asm(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ObjectIs_V_Object_Kind_InputAssumptions_18f95(&raw mut (*Self::Asm(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, input, object_is_op_kind::kNumber, object_is_op_input_assumptions::kNone), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(input));
         match kind {
             object_conversion::kToNumber => {
-                AssemblerOpInterface_3260::ControlFlowHelper_Goto_Label_Object(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_cc5f
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    done,
-                    &tuple_V_Object::new_V_Number_0(AssemblerOpInterface_3260::CallBuiltin_ToNumber(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_cc5f
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
-                        context,
-                        &builtin_ToNumber_Arguments { input },
-                        lazy_deopt_on_throw,
-                    )),
-                );
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_aec23::<Object>(&raw mut (*Self::Asm(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<internal_Union_e13b5<Smi, HeapNumber>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_ToNumber(&raw mut (*Self::Asm(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state), context, &builtin_ToNumber_Arguments { input }, lazy_deopt_on_throw)));
             }
             object_conversion::kToNumeric => {
-                AssemblerOpInterface_3260::ControlFlowHelper_Goto_Label_Object(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_cc5f
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    done,
-                    &tuple_V_Object::new_V_Numeric_0(AssemblerOpInterface_3260::CallBuiltin_ToNumeric(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_cc5f
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        OptionalV_LazyFrameState::new_LazyFrameState(frame_state),
-                        context,
-                        &builtin_ToNumeric_Arguments { input },
-                        lazy_deopt_on_throw,
-                    )),
-                );
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_aec23::<Object>(&raw mut (*Self::Asm(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<Numeric>(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::CallBuiltin_ToNumeric(&raw mut (*Self::Asm(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state), context, &builtin_ToNumeric_Arguments { input }, lazy_deopt_on_throw)));
             }
             _ => {}
         }
-        let mut parts = AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label_Object(
-            &raw mut (*Self::Asm(this))
-                .base_GraphVisitor_cc5f
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base,
-            done,
-            SourceLocation::CurrentIfDebug(),
-        );
-        let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts);
+        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_14410(&raw mut (*Self::Asm(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+        let result = get_1_bool_V_Object(&raw mut parts);
         (*result).base
     }
 }

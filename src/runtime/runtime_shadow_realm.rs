@@ -6,18 +6,20 @@
 
 use crate::include::v8_callbacks::module_import_phase;
 use crate::src::common::message_template::MessageTemplateFromInt;
-use crate::src::execution::arguments::RuntimeArguments;
+use crate::src::execution::arguments::Arguments;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{
-    DirectHandle_JSPromise, DirectHandle_JSReceiver, DirectHandle_NativeContext, DirectHandle_Object, HandleScope,
-    Handle_Object,
-};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle_Object, MaybeDirectHandle_Script};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
+use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::js_function::JSWrappedFunction;
+use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::IsTerminationException;
+use crate::src::objects::script::Script;
+use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::roots::roots::ReadOnlyRoots;
 
@@ -26,27 +28,26 @@ pub unsafe fn Runtime_ShadowRealmWrappedFunctionCreate(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_ShadowRealmWrappedFunctionCreate(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ShadowRealmWrappedFunctionCreate(
-    args: RuntimeArguments,
+    args: Arguments<0>,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let native_context =
-        DirectHandle_NativeContext::new_NativeContext(RuntimeArguments::at_NativeContext(&raw const args, 0));
-    let value = DirectHandle_JSReceiver::new_JSReceiver(RuntimeArguments::at_JSReceiver(&raw const args, 1));
-    let mut result__ = DirectHandle_Object::new();
+    let native_context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(args.at::<NativeContext>(0));
+    let value = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(1));
+    let mut result__ = DirectHandle::<Object>::new();
     let isolate__ = isolate;
-    if !JSWrappedFunction::Create(isolate, native_context, value).To_Object(&raw mut result__) {
+    if !JSWrappedFunction::Create(isolate, native_context, value).internal_To_T_const_289_0bbc7(&raw mut result__) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    result__.op_deref()
+    result__.internal_op_deref_const_1a7e3()
 }
 
 pub unsafe fn Runtime_ShadowRealmImportValue(
@@ -54,51 +55,51 @@ pub unsafe fn Runtime_ShadowRealmImportValue(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_ShadowRealmImportValue(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ShadowRealmImportValue(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_ShadowRealmImportValue(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let specifier = RuntimeArguments::at_String_(&raw const args, 0);
-    let mut inner_capability = DirectHandle_JSPromise::new();
-    let import_options = MaybeDirectHandle_Object::new();
-    let referrer = MaybeDirectHandle_Script::new();
+    let specifier = args.at::<String_>(0);
+    let mut inner_capability = DirectHandle::<JSPromise>::new();
+    let import_options = MaybeDirectHandle::<Object>::new();
+    let referrer = MaybeDirectHandle::<Script>::new();
     let isolate__ = isolate;
     if !Isolate::RunHostImportModuleDynamicallyCallback(
         isolate,
         referrer,
-        Handle_Object::new_String_(specifier),
+        Handle::<Object>::new_T_172::<String_>(specifier),
         module_import_phase::kEvaluation,
         import_options,
     )
-    .To_JSPromise(&raw mut inner_capability)
+    .internal_To_T_const_289_0bbc7(&raw mut inner_capability)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(inner_capability.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(inner_capability.internal_op_deref_const_6bcd5().base.base)
 }
 
 pub unsafe fn Runtime_ShadowRealmThrow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_ShadowRealmThrow(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ShadowRealmThrow(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_ShadowRealmThrow(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let message_id_smi = RuntimeArguments::smi_value_at(&raw const args, 0);
-    let value = DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 1));
+    let message_id_smi = args.smi_value_at(0);
+    let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     if Isolate::is_execution_terminating(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
-    if IsTerminationException(value.op_deref()) {
-        return Isolate::ReThrow(isolate, value.op_deref());
+    if IsTerminationException(value.internal_op_deref_const_1a7e3()) {
+        return Isolate::ReThrow(isolate, value.internal_op_deref_const_1a7e3());
     }
     let message_id = MessageTemplateFromInt(message_id_smi);
     let string = Object::NoSideEffectsToString(isolate, value);
@@ -112,7 +113,7 @@ pub unsafe fn __RT_impl_Runtime_ShadowRealmThrow(args: RuntimeArguments, isolate
                 message_id,
                 string,
             )
-            .op_deref()
+            .internal_op_deref_const_6bcd5()
             .base
             .base,
         ),

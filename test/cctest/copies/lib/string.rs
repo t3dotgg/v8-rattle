@@ -9,10 +9,10 @@
 //
 // From third_party/libc++/src/include/string
 
-use crate::lib::__iterator::wrap_iter::__wrap_iter_const_i8_ptr;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::string::string;
 
 impl string {
     #[inline]
-    pub unsafe fn cend(this: *const Self) -> __wrap_iter_const_i8_ptr { Self::end_const(this) }
+    pub unsafe fn cend(this: *const Self) -> __wrap_iter<*const i8> { Self::__Cr_end_const_83253(this) }
 }

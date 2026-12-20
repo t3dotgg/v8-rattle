@@ -5,214 +5,119 @@
 // From src/regexp/regexp-interpreter.cc, src/regexp/regexp-interpreter.h
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::bounds::IsInRange_u32_i8;
-use crate::src::base::logging::{CmpLEImpl_i32_i32, V8_Fatal};
-use crate::src::base::small_vector::SmallVector_i32_64;
-use crate::src::base::strings::kUC16Size;
-use crate::src::base::vector::{Vector_const_u16, Vector_const_u8};
-use crate::src::common::assert_scope::{DisallowGarbageCollection, DisallowJavascriptExecution};
-use crate::src::common::globals::{kBitsPerByte, kBitsPerByteLog2};
-use crate::src::copies::base::logging::{CmpGEImpl_i32_i32, CmpLEImpl_u16_u16, CmpLTImpl_usize_i32};
-use crate::src::copies::lib::__memory::allocator::allocator_i32;
-use crate::src::copies::lib::__optional::optional::optional_DisallowSandboxAccess;
-use crate::src::copies::lib::__type_traits::integral_constant::{
-    __Cr_integral_constant_Operand_0_01704, __Cr_integral_constant_Operand_0_073ae,
-    __Cr_integral_constant_Operand_0_0fd61, __Cr_integral_constant_Operand_0_1a8fb,
-    __Cr_integral_constant_Operand_0_23b62, __Cr_integral_constant_Operand_0_25fe5,
-    __Cr_integral_constant_Operand_0_2b53e, __Cr_integral_constant_Operand_0_2cdf1,
-    __Cr_integral_constant_Operand_0_30e22, __Cr_integral_constant_Operand_0_3236e,
-    __Cr_integral_constant_Operand_0_3a810, __Cr_integral_constant_Operand_0_3b4b2,
-    __Cr_integral_constant_Operand_0_3e3bb, __Cr_integral_constant_Operand_0_3edd5,
-    __Cr_integral_constant_Operand_0_3f4e1, __Cr_integral_constant_Operand_0_3fc58,
-    __Cr_integral_constant_Operand_0_419ab, __Cr_integral_constant_Operand_0_47f22,
-    __Cr_integral_constant_Operand_0_48856, __Cr_integral_constant_Operand_0_4a1bf,
-    __Cr_integral_constant_Operand_0_4b42c, __Cr_integral_constant_Operand_0_4c48d,
-    __Cr_integral_constant_Operand_0_5054b, __Cr_integral_constant_Operand_0_56ad1,
-    __Cr_integral_constant_Operand_0_57e32, __Cr_integral_constant_Operand_0_5fb1a,
-    __Cr_integral_constant_Operand_0_62aba, __Cr_integral_constant_Operand_0_6adcc,
-    __Cr_integral_constant_Operand_0_6ba44, __Cr_integral_constant_Operand_0_6da46,
-    __Cr_integral_constant_Operand_0_6db59, __Cr_integral_constant_Operand_0_6dd5a,
-    __Cr_integral_constant_Operand_0_7ad3d, __Cr_integral_constant_Operand_0_7dfd6,
-    __Cr_integral_constant_Operand_0_82928, __Cr_integral_constant_Operand_0_82ada,
-    __Cr_integral_constant_Operand_0_87995, __Cr_integral_constant_Operand_0_8dd96,
-    __Cr_integral_constant_Operand_0_93b07, __Cr_integral_constant_Operand_0_9ed80,
-    __Cr_integral_constant_Operand_0_a71af, __Cr_integral_constant_Operand_0_b7636,
-    __Cr_integral_constant_Operand_0_bfeeb, __Cr_integral_constant_Operand_0_c009e,
-    __Cr_integral_constant_Operand_0_cb9df, __Cr_integral_constant_Operand_0_d2d18,
-    __Cr_integral_constant_Operand_0_d4803, __Cr_integral_constant_Operand_0_e04f6,
-    __Cr_integral_constant_Operand_0_e142f, __Cr_integral_constant_Operand_0_e2c40,
-    __Cr_integral_constant_Operand_0_e618b, __Cr_integral_constant_Operand_0_e8e77,
-    __Cr_integral_constant_Operand_0_ea09a, __Cr_integral_constant_Operand_0_f111e,
-    __Cr_integral_constant_Operand_0_f49ce, __Cr_integral_constant_Operand_0_fa2a4,
-    __Cr_integral_constant_Operand_10_1614e, __Cr_integral_constant_Operand_10_bb25b,
-    __Cr_integral_constant_Operand_11_1a069, __Cr_integral_constant_Operand_11_4a447,
-    __Cr_integral_constant_Operand_1_034f9, __Cr_integral_constant_Operand_1_1d35c,
-    __Cr_integral_constant_Operand_1_2595e, __Cr_integral_constant_Operand_1_2831b,
-    __Cr_integral_constant_Operand_1_2cf43, __Cr_integral_constant_Operand_1_35e36,
-    __Cr_integral_constant_Operand_1_3d933, __Cr_integral_constant_Operand_1_4050f,
-    __Cr_integral_constant_Operand_1_418fa, __Cr_integral_constant_Operand_1_479cc,
-    __Cr_integral_constant_Operand_1_48df3, __Cr_integral_constant_Operand_1_4af44,
-    __Cr_integral_constant_Operand_1_4f3ee, __Cr_integral_constant_Operand_1_5ee1c,
-    __Cr_integral_constant_Operand_1_60e12, __Cr_integral_constant_Operand_1_67e68,
-    __Cr_integral_constant_Operand_1_69609, __Cr_integral_constant_Operand_1_6c66f,
-    __Cr_integral_constant_Operand_1_75611, __Cr_integral_constant_Operand_1_758e2,
-    __Cr_integral_constant_Operand_1_77354, __Cr_integral_constant_Operand_1_78841,
-    __Cr_integral_constant_Operand_1_84dd7, __Cr_integral_constant_Operand_1_86524,
-    __Cr_integral_constant_Operand_1_94f19, __Cr_integral_constant_Operand_1_96421,
-    __Cr_integral_constant_Operand_1_9a2f8, __Cr_integral_constant_Operand_1_a291a,
-    __Cr_integral_constant_Operand_1_a8ae3, __Cr_integral_constant_Operand_1_ad654,
-    __Cr_integral_constant_Operand_1_b82ee, __Cr_integral_constant_Operand_1_b94e0,
-    __Cr_integral_constant_Operand_1_bc771, __Cr_integral_constant_Operand_1_c6201,
-    __Cr_integral_constant_Operand_1_c9cef, __Cr_integral_constant_Operand_1_cbb11,
-    __Cr_integral_constant_Operand_1_d52c1, __Cr_integral_constant_Operand_1_d7452,
-    __Cr_integral_constant_Operand_1_e2104, __Cr_integral_constant_Operand_1_ec36b,
-    __Cr_integral_constant_Operand_1_ed09c, __Cr_integral_constant_Operand_1_f44d1,
-    __Cr_integral_constant_Operand_1_f4ee0, __Cr_integral_constant_Operand_2_003ec,
-    __Cr_integral_constant_Operand_2_05c73, __Cr_integral_constant_Operand_2_0dd4e,
-    __Cr_integral_constant_Operand_2_3408f, __Cr_integral_constant_Operand_2_34f1c,
-    __Cr_integral_constant_Operand_2_3c1fb, __Cr_integral_constant_Operand_2_414b4,
-    __Cr_integral_constant_Operand_2_4557d, __Cr_integral_constant_Operand_2_4daa1,
-    __Cr_integral_constant_Operand_2_626f3, __Cr_integral_constant_Operand_2_77ae8,
-    __Cr_integral_constant_Operand_2_7f1db, __Cr_integral_constant_Operand_2_84f80,
-    __Cr_integral_constant_Operand_2_a857b, __Cr_integral_constant_Operand_2_a88ca,
-    __Cr_integral_constant_Operand_2_b90f2, __Cr_integral_constant_Operand_2_ba331,
-    __Cr_integral_constant_Operand_2_f5827, __Cr_integral_constant_Operand_2_faca5,
-    __Cr_integral_constant_Operand_3_1877b, __Cr_integral_constant_Operand_3_5046a,
-    __Cr_integral_constant_Operand_3_77bb1, __Cr_integral_constant_Operand_3_91644,
-    __Cr_integral_constant_Operand_3_975d4, __Cr_integral_constant_Operand_3_b9fde,
-    __Cr_integral_constant_Operand_3_c2ec6, __Cr_integral_constant_Operand_3_f2816,
-    __Cr_integral_constant_Operand_4_27986, __Cr_integral_constant_Operand_4_4e736,
-    __Cr_integral_constant_Operand_4_87536, __Cr_integral_constant_Operand_4_a7044,
-    __Cr_integral_constant_Operand_4_d2893, __Cr_integral_constant_Operand_4_f0553,
-    __Cr_integral_constant_Operand_4_f6283, __Cr_integral_constant_Operand_5_35f80,
-    __Cr_integral_constant_Operand_5_45252, __Cr_integral_constant_Operand_5_7f29e,
-    __Cr_integral_constant_Operand_5_95683, __Cr_integral_constant_Operand_5_aad88,
-    __Cr_integral_constant_Operand_5_c4008, __Cr_integral_constant_Operand_5_cb703,
-    __Cr_integral_constant_Operand_6_3e766, __Cr_integral_constant_Operand_6_90c0a,
-    __Cr_integral_constant_Operand_6_c5074, __Cr_integral_constant_Operand_6_c6997,
-    __Cr_integral_constant_Operand_6_e2148, __Cr_integral_constant_Operand_7_87eb5,
-    __Cr_integral_constant_Operand_7_89e57, __Cr_integral_constant_Operand_8_17634,
-    __Cr_integral_constant_Operand_8_77a1d, __Cr_integral_constant_Operand_9_0b1e2,
-    __Cr_integral_constant_Operand_9_39746, integral_constant_Operand_12, integral_constant_Operand_13,
-    integral_constant_Operand_14, integral_constant_Operand_15, integral_constant_Operand_16,
-    integral_constant_Operand_17, integral_constant_Operand_18, integral_constant_Operand_19,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__type_traits::integral_constant::integral_constant;
+use crate::lib::tuple::{
+    __Cr___tuple_impl_44bd7, __Cr___tuple_impl_4d5b3, __Cr___tuple_impl_5f673, __Cr___tuple_impl_880d1,
+    __Cr___tuple_impl_a259d, __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_08943,
+    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_1cd0b,
+    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_2a895,
+    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_395eb,
+    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_44a49,
+    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_6ee99,
+    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_71a39,
+    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_7cc2f,
+    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_80a29,
+    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_9cea5,
+    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_a9ffb,
+    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_ae8bb,
+    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_dd351, __Cr_get_T_1102_891b9,
+    __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_39ed7, __Cr_tuple_3e009, apply_Lambda_ref_tuple_06aa_ref_1370,
+    apply_Lambda_ref_tuple_0b2f_ref_1370, apply_Lambda_ref_tuple_1b0e_ref_1370, apply_Lambda_ref_tuple_1cf7_ref_1370,
+    apply_Lambda_ref_tuple_24c6_ref_1370, apply_Lambda_ref_tuple_27af_ref_1370, apply_Lambda_ref_tuple_30e5_ref_1370,
+    apply_Lambda_ref_tuple_396f_ref_1370, apply_Lambda_ref_tuple_49dd_ref_1370, apply_Lambda_ref_tuple_5491_ref_1370,
+    apply_Lambda_ref_tuple_63be_ref_1370, apply_Lambda_ref_tuple_65e8_ref_1370, apply_Lambda_ref_tuple_6df8_ref_1370,
+    apply_Lambda_ref_tuple_6eba_ref_1370, apply_Lambda_ref_tuple_8173_ref_1370, apply_Lambda_ref_tuple_8474_ref_1370,
+    apply_Lambda_ref_tuple_8562_ref_1370, apply_Lambda_ref_tuple_8601_ref_1370, apply_Lambda_ref_tuple_a53f_ref_1370,
+    apply_Lambda_ref_tuple_a6ac_ref_1370, apply_Lambda_ref_tuple_a801_ref_1370, apply_Lambda_ref_tuple_ab11_ref_1370,
+    apply_Lambda_ref_tuple_ad12_ref_1370, apply_Lambda_ref_tuple_b53e_ref_1370, apply_Lambda_ref_tuple_be60_ref_1370,
+    apply_Lambda_ref_tuple_bf85_ref_1370, apply_Lambda_ref_tuple_c3a7_ref_1370, apply_Lambda_ref_tuple_d13f_ref_1370,
+    apply_Lambda_ref_tuple_d4ed_ref_1370, apply_Lambda_ref_tuple_d7c3_ref_1370, apply_Lambda_ref_tuple_dcce_ref_1370,
+    apply_Lambda_ref_tuple_def0_ref_1370, apply_Lambda_ref_tuple_df3f_ref_1370, apply_Lambda_ref_tuple_e09b_ref_1370,
+    apply_Lambda_ref_tuple_eb78_ref_1370, apply_Lambda_ref_tuple_ee69_ref_1370, apply_Lambda_ref_tuple_ee9b_ref_1370,
+    apply_Lambda_ref_tuple_eecd_ref_1370, apply_Lambda_ref_tuple_efd7_ref_1370, apply_Lambda_ref_tuple_f16a_ref_1370,
+    apply_Lambda_ref_tuple_f406_ref_1370, apply_Lambda_ref_tuple_fb5d_ref_1370, apply_Lambda_ref_tuple_fdaf_ref_1370,
+    tuple_1b0e, tuple_8601, tuple_StandardCharacterSet_u32, tuple_a53f, tuple_ab11, tuple_b53e, tuple_c3a7, tuple_e09b,
+    tuple_i16_i16_3642, tuple_i16_i16_const_u8_ptr_i32_u32_u32, tuple_i16_i16_u16_3bcd, tuple_i16_i16_u16_i32_u32_u32,
+    tuple_i16_i16_u16_u16_i32_u32_u32, tuple_i16_i16_u16_u32_i32_u32_u32, tuple_i16_i16_u32_u32_5949,
+    tuple_i16_i32_u32, tuple_i16_u32, tuple_u16_StackCheckFlag, tuple_u16_i16, tuple_u16_i32, tuple_u16_i32_u32,
+    tuple_u16_u16, tuple_u16_u16_u16_u32, tuple_u16_u16_u32, tuple_u16_u32, tuple_u16_u32_u32, tuple_u32_const_u8_ptr,
+    tuple_u32_u32, tuple_u32_u32_u32,
 };
+use crate::src::base::bounds::IsInRange_u32_i8;
+use crate::src::base::logging::{CmpLEImpl, CmpLEImpl_i32_i32, V8_Fatal};
+use crate::src::base::small_vector::{SmallVector_i32_64, base_kInlineSize_092cb};
+use crate::src::base::strings::kUC16Size;
+use crate::src::base::vector::base_Vector_d161b;
+use crate::src::common::assert_scope::{DisallowJavascriptExecution, internal_PerThreadAssertScopeEmpty_a2f5d};
+use crate::src::common::globals::{kBitsPerByte, kBitsPerByteLog2};
+use crate::src::copies::base::logging::{CmpGEImpl_i32_i32, CmpLTImpl_usize_i32};
 use crate::src::copies::lib::tuple::{
-    __Cr_tuple_integral_constant_Operand_0_00b4e, __Cr_tuple_integral_constant_Operand_0_1d309,
-    __Cr_tuple_integral_constant_Operand_0_3f62c, __Cr_tuple_integral_constant_Operand_0_5aad7,
-    __Cr_tuple_integral_constant_Operand_0_5f720, __Cr_tuple_integral_constant_Operand_0_628f8,
-    __Cr_tuple_integral_constant_Operand_0_6f992, __Cr_tuple_integral_constant_Operand_0_939ff,
-    __Cr_tuple_integral_constant_Operand_0_af647, __Cr_tuple_integral_constant_Operand_0_c3228,
-    __Cr_tuple_integral_constant_Operand_0_ca893, __Cr_tuple_integral_constant_Operand_0_d4f72,
-    __Cr_tuple_integral_constant_Operand_0_ea02f, __tuple_impl_066d, __tuple_impl_08fc, __tuple_impl_09bf,
-    __tuple_impl_10f4, __tuple_impl_151b, __tuple_impl_1c2c, __tuple_impl_1cb3, __tuple_impl_2189, __tuple_impl_27b2,
-    __tuple_impl_2aba, __tuple_impl_2ba4, __tuple_impl_2e8e, __tuple_impl_309a, __tuple_impl_3248, __tuple_impl_3f3b,
-    __tuple_impl_3ff6, __tuple_impl_40a5, __tuple_impl_438a, __tuple_impl_4f11, __tuple_impl_52f5, __tuple_impl_53d7,
-    __tuple_impl_54c5, __tuple_impl_5802, __tuple_impl_606a, __tuple_impl_6ac1, __tuple_impl_7230, __tuple_impl_73a5,
-    __tuple_impl_75c3, __tuple_impl_7955, __tuple_impl_795b, __tuple_impl_7ccd, __tuple_impl_7d59, __tuple_impl_8222,
-    __tuple_impl_8396, __tuple_impl_8a71, __tuple_impl_90c6, __tuple_impl_91e1, __tuple_impl_9a02, __tuple_impl_9f81,
-    __tuple_impl_bc2e, __tuple_impl_bdc1, __tuple_impl_bede, __tuple_impl_c715, __tuple_impl_c75c, __tuple_impl_cf94,
-    __tuple_impl_d967, __tuple_impl_daff, __tuple_impl_dfce, __tuple_impl_e162, __tuple_impl_e939, __tuple_impl_e9a0,
-    __tuple_impl_ee85, __tuple_impl_f03d, __tuple_impl_f1d4, __tuple_impl_f527, __tuple_impl_fab5, apply_Lambda_0266,
-    apply_Lambda_0278, apply_Lambda_02f6, apply_Lambda_07fd, apply_Lambda_09a0, apply_Lambda_0a77, apply_Lambda_0d50,
-    apply_Lambda_138a, apply_Lambda_1524, apply_Lambda_19fe, apply_Lambda_1e8c, apply_Lambda_1ef6, apply_Lambda_2315,
-    apply_Lambda_2557, apply_Lambda_2631, apply_Lambda_2649, apply_Lambda_2686, apply_Lambda_2af6, apply_Lambda_2b95,
-    apply_Lambda_2d0b, apply_Lambda_2d38, apply_Lambda_2e41, apply_Lambda_2f44, apply_Lambda_335f, apply_Lambda_3420,
-    apply_Lambda_3641, apply_Lambda_37f6, apply_Lambda_38c9, apply_Lambda_3bcf, apply_Lambda_3c59, apply_Lambda_3c9e,
-    apply_Lambda_42e4, apply_Lambda_44be, apply_Lambda_44f5, apply_Lambda_4727, apply_Lambda_47e5, apply_Lambda_4b1b,
-    apply_Lambda_4b65, apply_Lambda_4fca, apply_Lambda_5271, apply_Lambda_52b1, apply_Lambda_5391, apply_Lambda_53ec,
-    apply_Lambda_5519, apply_Lambda_5547, apply_Lambda_5980, apply_Lambda_6245, apply_Lambda_6a13, apply_Lambda_6b11,
-    apply_Lambda_6bf9, apply_Lambda_6c8d, apply_Lambda_7133, apply_Lambda_714a, apply_Lambda_74f2, apply_Lambda_77a4,
-    apply_Lambda_77c5, apply_Lambda_781a, apply_Lambda_7be7, apply_Lambda_7f09, apply_Lambda_8130, apply_Lambda_86f4,
-    apply_Lambda_8791, apply_Lambda_8bd5, apply_Lambda_8c1e, apply_Lambda_9099, apply_Lambda_90ba, apply_Lambda_90c0,
-    apply_Lambda_9227, apply_Lambda_92e0, apply_Lambda_93c0, apply_Lambda_93e0, apply_Lambda_9591, apply_Lambda_9a90,
-    apply_Lambda_9b8d, apply_Lambda_9e1d, apply_Lambda_a2e8, apply_Lambda_a315, apply_Lambda_a832, apply_Lambda_a890,
-    apply_Lambda_a8d1, apply_Lambda_ab9a, apply_Lambda_abb7, apply_Lambda_b312, apply_Lambda_b32e, apply_Lambda_b55a,
-    apply_Lambda_c07d, apply_Lambda_c3db, apply_Lambda_c54f, apply_Lambda_c93e, apply_Lambda_cb97, apply_Lambda_d332,
-    apply_Lambda_d340, apply_Lambda_d3bf, apply_Lambda_d4a8, apply_Lambda_d6fc, apply_Lambda_d9bf, apply_Lambda_e065,
-    apply_Lambda_e620, apply_Lambda_e68f, apply_Lambda_ead8, apply_Lambda_ebbf, apply_Lambda_ec50, apply_Lambda_ed9a,
-    apply_Lambda_ee1a, apply_Lambda_ef14, apply_Lambda_ef4c, apply_Lambda_f41c, apply_Lambda_f4ca, apply_Lambda_f516,
-    apply_Lambda_f978, apply_Lambda_fccb, apply_Lambda_ff5b, get_0_StandardCharacterSet_u32, get_0_i16,
-    get_0_i16_i16_8377, get_0_i16_i16_f40b, get_0_i16_i16_u16_73f0, get_0_i16_i16_u16_i32_u32_u32,
-    get_0_i16_i16_u16_u16_i32_u32_u32, get_0_i16_i16_u16_u32_i32_u32_u32, get_0_i16_i16_u32_ecb3, get_0_i16_i32_u32,
-    get_0_i16_u32, get_0_u16, get_0_u16_StackCheckFlag, get_0_u16_i16, get_0_u16_i32, get_0_u16_i32_u32, get_0_u16_u16,
-    get_0_u16_u16_u16_u32, get_0_u16_u16_u32, get_0_u16_u32, get_0_u16_u32_u32, get_0_u32_1102, get_0_u32_const_u8_ptr,
-    get_0_u32_u32, get_0_u32_u32_u32_1102, get_10_i16_i16_f85f, get_10_i16_i16_u32_f83d, get_11_i16_i16_7ab4,
-    get_11_i16_i16_u32_444b, get_12_i16_i16_2ddb, get_13_i16_i16_d389, get_14_i16_i16_4040, get_15_i16_i16_0c57,
-    get_16_i16_i16_ae8f, get_17_i16_i16_476f, get_18_i16_i16_df20, get_19_i16_i16_a535, get_1_StandardCharacterSet_u32,
-    get_1_i16_i16_9658, get_1_i16_i16_b1a5, get_1_i16_i16_u16_3fea, get_1_i16_i16_u16_i32_u32_u32,
-    get_1_i16_i16_u16_u16_i32_u32_u32, get_1_i16_i16_u16_u32_i32_u32_u32, get_1_i16_i16_u32_cefa, get_1_i16_i32_u32,
-    get_1_i16_u32, get_1_u16_i16, get_1_u16_i32, get_1_u16_i32_u32, get_1_u16_u16, get_1_u16_u16_u16_u32,
-    get_1_u16_u16_u32, get_1_u16_u32, get_1_u16_u32_u32, get_1_u32_const_u8_ptr, get_1_u32_u32, get_1_u32_u32_u32_1102,
-    get_2_i16_i16_69b3, get_2_i16_i16_95d0, get_2_i16_i16_u16_044b, get_2_i16_i16_u16_i32_u32_u32,
-    get_2_i16_i16_u16_u16_i32_u32_u32, get_2_i16_i16_u16_u32_i32_u32_u32, get_2_i16_i16_u32_24ae, get_2_i16_i32_u32,
-    get_2_u16_i32_u32, get_2_u16_u16_u16_u32, get_2_u16_u16_u32, get_2_u16_u32_u32, get_2_u32_u32_u32_1102,
-    get_3_i16_i16_8b36, get_3_i16_i16_ee6d, get_3_i16_i16_u16_0370, get_3_i16_i16_u16_i32_u32_u32,
-    get_3_i16_i16_u16_u16_i32_u32_u32, get_3_i16_i16_u16_u32_i32_u32_u32, get_3_i16_i16_u32_0fcb,
-    get_3_u16_u16_u16_u32, get_4_i16_i16_27e0, get_4_i16_i16_48e5, get_4_i16_i16_u16_a47b,
-    get_4_i16_i16_u16_i32_u32_u32, get_4_i16_i16_u16_u16_i32_u32_u32, get_4_i16_i16_u16_u32_i32_u32_u32,
-    get_4_i16_i16_u32_90e8, get_5_i16_i16_1dc3, get_5_i16_i16_bbf2, get_5_i16_i16_u16_55e0,
-    get_5_i16_i16_u16_i32_u32_u32, get_5_i16_i16_u16_u16_i32_u32_u32, get_5_i16_i16_u16_u32_i32_u32_u32,
-    get_5_i16_i16_u32_4b70, get_6_i16_i16_657a, get_6_i16_i16_u16_e447, get_6_i16_i16_u16_u16_i32_u32_u32,
-    get_6_i16_i16_u16_u32_i32_u32_u32, get_6_i16_i16_u32_f77b, get_7_i16_i16_0e5b, get_7_i16_i16_u32_c52c,
-    get_8_i16_i16_fc34, get_8_i16_i16_u32_c161, get_9_i16_i16_3479, get_9_i16_i16_u32_96a6,
-    make_tuple_StandardCharacterSet_u32, make_tuple_i16, make_tuple_i16_i16_const_u8_ptr_i32_u32_u32,
-    make_tuple_i16_i16_d476, make_tuple_i16_i16_u16_378e, make_tuple_i16_i16_u16_i32_u32_u32,
-    make_tuple_i16_i16_u16_u16_i32_u32_u32, make_tuple_i16_i16_u16_u32_i32_u32_u32, make_tuple_i16_i16_u32_u32_000e,
-    make_tuple_i16_i32_u32, make_tuple_i16_u32, make_tuple_u16, make_tuple_u16_StackCheckFlag, make_tuple_u16_i16,
-    make_tuple_u16_i32, make_tuple_u16_i32_u32, make_tuple_u16_u16, make_tuple_u16_u16_u16_u32, make_tuple_u16_u16_u32,
-    make_tuple_u16_u32, make_tuple_u16_u32_u32, make_tuple_u32, make_tuple_u32_const_u8_ptr, make_tuple_u32_u32,
-    make_tuple_u32_u32_u32, tuple_06aa, tuple_0b2f, tuple_1b0e, tuple_1cf7, tuple_24c6, tuple_27af, tuple_30e5,
-    tuple_396f, tuple_49dd, tuple_5491, tuple_63be, tuple_65e8, tuple_6df8, tuple_6eba, tuple_8173, tuple_8474,
-    tuple_8562, tuple_8601, tuple_StandardCharacterSet_u32, tuple_a53f, tuple_a6ac, tuple_a801, tuple_ab11, tuple_ad12,
-    tuple_b53e, tuple_be60, tuple_bf85, tuple_c3a7, tuple_d13f, tuple_d4ed, tuple_d7c3, tuple_dcce, tuple_def0,
-    tuple_df3f, tuple_e09b, tuple_eb78, tuple_ee69, tuple_ee9b, tuple_eecd, tuple_efd7, tuple_f16a, tuple_f406,
-    tuple_fb5d, tuple_fdaf, tuple_i16, tuple_i16_i16_3642, tuple_i16_i16_const_u8_ptr_i32_u32_u32,
-    tuple_i16_i16_u16_3bcd, tuple_i16_i16_u16_i32_u32_u32, tuple_i16_i16_u16_u16_i32_u32_u32,
-    tuple_i16_i16_u16_u32_i32_u32_u32, tuple_i16_i16_u32_u32_5949, tuple_i16_i32_u32, tuple_i16_u32, tuple_u16,
-    tuple_u16_StackCheckFlag, tuple_u16_i16, tuple_u16_i32, tuple_u16_i32_u32, tuple_u16_u16, tuple_u16_u16_u16_u32,
-    tuple_u16_u16_u32, tuple_u16_u32, tuple_u16_u32_u32, tuple_u32, tuple_u32_const_u8_ptr, tuple_u32_u32,
-    tuple_u32_u32_u32,
+    __tuple_impl_1cb3, __tuple_impl_2e8e, __tuple_impl_7230, get_0_StandardCharacterSet_u32, get_0_i16_i16_8377,
+    get_0_i16_i16_f40b, get_0_i16_i16_u16_73f0, get_0_i16_i16_u16_i32_u32_u32, get_0_i16_i16_u16_u16_i32_u32_u32,
+    get_0_i16_i16_u16_u32_i32_u32_u32, get_0_i16_i16_u32_ecb3, get_0_i16_i32_u32, get_0_i16_u32,
+    get_0_u16_StackCheckFlag, get_0_u16_i16, get_0_u16_i32, get_0_u16_i32_u32, get_0_u16_u16, get_0_u16_u16_u16_u32,
+    get_0_u16_u16_u32, get_0_u16_u32, get_0_u16_u32_u32, get_0_u32_const_u8_ptr, get_0_u32_u32, get_0_u32_u32_u32_1102,
+    get_10_i16_i16_f85f, get_10_i16_i16_u32_f83d, get_11_i16_i16_7ab4, get_11_i16_i16_u32_444b, get_12_i16_i16_2ddb,
+    get_13_i16_i16_d389, get_14_i16_i16_4040, get_15_i16_i16_0c57, get_16_i16_i16_ae8f, get_17_i16_i16_476f,
+    get_18_i16_i16_df20, get_19_i16_i16_a535, get_1_StandardCharacterSet_u32, get_1_i16_i16_9658, get_1_i16_i16_b1a5,
+    get_1_i16_i16_u16_3fea, get_1_i16_i16_u16_i32_u32_u32, get_1_i16_i16_u16_u16_i32_u32_u32,
+    get_1_i16_i16_u16_u32_i32_u32_u32, get_1_i16_i16_u32_cefa, get_1_i16_i32_u32, get_1_i16_u32, get_1_u16_i16,
+    get_1_u16_i32, get_1_u16_i32_u32, get_1_u16_u16, get_1_u16_u16_u16_u32, get_1_u16_u16_u32, get_1_u16_u32,
+    get_1_u16_u32_u32, get_1_u32_const_u8_ptr, get_1_u32_u32, get_1_u32_u32_u32_1102, get_2_i16_i16_69b3,
+    get_2_i16_i16_95d0, get_2_i16_i16_u16_044b, get_2_i16_i16_u16_i32_u32_u32, get_2_i16_i16_u16_u16_i32_u32_u32,
+    get_2_i16_i16_u16_u32_i32_u32_u32, get_2_i16_i16_u32_24ae, get_2_i16_i32_u32, get_2_u16_i32_u32,
+    get_2_u16_u16_u16_u32, get_2_u16_u16_u32, get_2_u16_u32_u32, get_2_u32_u32_u32_1102, get_3_i16_i16_8b36,
+    get_3_i16_i16_ee6d, get_3_i16_i16_u16_0370, get_3_i16_i16_u16_i32_u32_u32, get_3_i16_i16_u16_u16_i32_u32_u32,
+    get_3_i16_i16_u16_u32_i32_u32_u32, get_3_i16_i16_u32_0fcb, get_3_u16_u16_u16_u32, get_4_i16_i16_27e0,
+    get_4_i16_i16_48e5, get_4_i16_i16_u16_a47b, get_4_i16_i16_u16_i32_u32_u32, get_4_i16_i16_u16_u16_i32_u32_u32,
+    get_4_i16_i16_u16_u32_i32_u32_u32, get_4_i16_i16_u32_90e8, get_5_i16_i16_1dc3, get_5_i16_i16_bbf2,
+    get_5_i16_i16_u16_55e0, get_5_i16_i16_u16_i32_u32_u32, get_5_i16_i16_u16_u16_i32_u32_u32,
+    get_5_i16_i16_u16_u32_i32_u32_u32, get_5_i16_i16_u32_4b70, get_6_i16_i16_657a, get_6_i16_i16_u16_e447,
+    get_6_i16_i16_u16_u16_i32_u32_u32, get_6_i16_i16_u16_u32_i32_u32_u32, get_6_i16_i16_u32_f77b, get_7_i16_i16_0e5b,
+    get_7_i16_i16_u32_c52c, get_8_i16_i16_fc34, get_8_i16_i16_u32_c161, get_9_i16_i16_3479, get_9_i16_i16_u32_96a6,
+    make_tuple_StandardCharacterSet_u32, make_tuple_i16_i16_const_u8_ptr_i32_u32_u32, make_tuple_i16_i16_d476,
+    make_tuple_i16_i16_u16_378e, make_tuple_i16_i16_u16_i32_u32_u32, make_tuple_i16_i16_u16_u16_i32_u32_u32,
+    make_tuple_i16_i16_u16_u32_i32_u32_u32, make_tuple_i16_i16_u32_u32_000e, make_tuple_i16_i32_u32,
+    make_tuple_i16_u32, make_tuple_u16_StackCheckFlag, make_tuple_u16_i16, make_tuple_u16_i32, make_tuple_u16_i32_u32,
+    make_tuple_u16_u16, make_tuple_u16_u16_u16_u32, make_tuple_u16_u16_u32, make_tuple_u16_u32, make_tuple_u16_u32_u32,
+    make_tuple_u32_const_u8_ptr, make_tuple_u32_u32, make_tuple_u32_u32_u32,
 };
 use crate::src::execution::isolate::{Isolate, StackLimitCheck};
 use crate::src::execution::stack_guard::{StackGuard, stack_guard_interrupt_level};
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle_IrRegExpData, DirectHandle_String_, DirectHandle_TrustedByteArray, HandleScope,
-};
+use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::logging::counters::{Counters, Histogram};
 use crate::src::objects::casting::{
-    Cast_String__Object_Tagged, SbxCast_IrRegExpData_298e, TrustedCast_TrustedObject_Object_Tagged,
+    SbxCast, internal_Cast_Tagged_Object_SourceLocation_520_19179,
+    internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb,
 };
-use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_TrustedByteArray_4388;
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray};
 use crate::src::objects::js_regexp::{IrRegExpData, JSRegExp, RegExpData};
 use crate::src::objects::oddball_predicates::IsExceptionHole;
 use crate::src::objects::string::{String_, String__FlatContent};
-use crate::src::objects::tagged::{Tagged_IrRegExpData, Tagged_Object, Tagged_String_, Tagged_TrustedByteArray};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::regexp::regexp::{RegExp, RegExp_CallOrigin};
 use crate::src::regexp::regexp_ast::{StandardCharacterSet, standard_character_set};
 use crate::src::regexp::regexp_bytecodes::{
-    Bytecode, BytecodeOperandsBase_11_7_8, BytecodeOperandsBase_12_7, BytecodeOperandsBase_15_5,
-    BytecodeOperandsBase_16_4, BytecodeOperandsBase_17_5_6_4, BytecodeOperandsBase_18_5_4, BytecodeOperandsBase_19_9_4,
-    BytecodeOperandsBase_20_3_4, BytecodeOperandsBase_21_3_4, BytecodeOperandsBase_22_3_2_4,
-    BytecodeOperandsBase_23_3_2_4, BytecodeOperandsBase_24_3_3_3_4, BytecodeOperandsBase_25_3_3_4,
-    BytecodeOperandsBase_26_3_3_4, BytecodeOperandsBase_27_3_4, BytecodeOperandsBase_28_3_4,
-    BytecodeOperandsBase_29_7_1_4, BytecodeOperandsBase_2_4, BytecodeOperandsBase_30_7_1_4,
-    BytecodeOperandsBase_31_7_4, BytecodeOperandsBase_32_5_4, BytecodeOperandsBase_33_5_4, BytecodeOperandsBase_34_4,
-    BytecodeOperandsBase_35_5, BytecodeOperandsBase_36_0, BytecodeOperandsBase_37_5, BytecodeOperandsBase_38_4_10,
-    BytecodeOperandsBase_39_5_6_4, BytecodeOperandsBase_3_7_5, BytecodeOperandsBase_40_5,
-    BytecodeOperandsBase_41_5_6_4, BytecodeOperandsBase_42_5, BytecodeOperandsBase_43_2_4, BytecodeOperandsBase_44_2_4,
+    BytecodeOperandsBase_11_7_8, BytecodeOperandsBase_17_5_6_4, BytecodeOperandsBase_18_5_4,
+    BytecodeOperandsBase_19_9_4, BytecodeOperandsBase_20_3_4, BytecodeOperandsBase_21_3_4,
+    BytecodeOperandsBase_22_3_2_4, BytecodeOperandsBase_23_3_2_4, BytecodeOperandsBase_24_3_3_3_4,
+    BytecodeOperandsBase_25_3_3_4, BytecodeOperandsBase_26_3_3_4, BytecodeOperandsBase_27_3_4,
+    BytecodeOperandsBase_28_3_4, BytecodeOperandsBase_29_7_1_4, BytecodeOperandsBase_30_7_1_4,
+    BytecodeOperandsBase_31_7_4, BytecodeOperandsBase_32_5_4, BytecodeOperandsBase_33_5_4,
+    BytecodeOperandsBase_38_4_10, BytecodeOperandsBase_39_5_6_4, BytecodeOperandsBase_3_7_5,
+    BytecodeOperandsBase_41_5_6_4, BytecodeOperandsBase_43_2_4, BytecodeOperandsBase_44_2_4,
     BytecodeOperandsBase_45_2_2_4, BytecodeOperandsBase_46_2_2_4, BytecodeOperandsBase_47_5_4,
-    BytecodeOperandsBase_48_7_4, BytecodeOperandsBase_49_7_4, BytecodeOperandsBase_4_7, BytecodeOperandsBase_50_7_4,
-    BytecodeOperandsBase_51_7_4, BytecodeOperandsBase_52_7_4, BytecodeOperandsBase_53_7_4,
-    BytecodeOperandsBase_54_5_5_10_6_4_4, BytecodeOperandsBase_55_5_5_3_2_6_4_4, BytecodeOperandsBase_56_5_5_3_6_4_4,
-    BytecodeOperandsBase_57_5_5_3_3_6_4_4, BytecodeOperandsBase_58_5_5_3_10_6_4_4,
-    BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4, BytecodeOperandsBase_5_7,
-    BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1, BytecodeOperandsBase_6_7, BytecodeOperandsBase_7_7_1,
-    BytecodeOperandsBase_8_7_7, BytecodeOperandsBase_9_7_5, Bytecodes, bytecode,
+    BytecodeOperandsBase_48_7_4, BytecodeOperandsBase_49_7_4, BytecodeOperandsBase_50_7_4, BytecodeOperandsBase_51_7_4,
+    BytecodeOperandsBase_52_7_4, BytecodeOperandsBase_53_7_4, BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4,
+    BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1, BytecodeOperandsBase_7_7_1, BytecodeOperandsBase_8_7_7,
+    BytecodeOperandsBase_9_7_5, Bytecodes, bytecode, detail_BytecodeOperandsBase_03665,
+    detail_BytecodeOperandsBase_076af, detail_BytecodeOperandsBase_d20ab,
 };
 use crate::src::regexp::regexp_flags::IsEitherUnicode;
-use crate::src::regexp::regexp_macro_assembler::RegExpMacroAssembler;
+use crate::src::regexp::regexp_macro_assembler::{RegExpMacroAssembler, RegExpMacroAssembler_StackCheckFlag};
 use crate::src::regexp::regexp_stack::Stack;
 use crate::src::regexp::regexp_utils::Utils;
 use crate::src::utils::memcopy::MemCopy;
@@ -223,13 +128,13 @@ pub unsafe fn BackRefMatchesNoCase_Vector_const_u16(
     from: i32,
     current: i32,
     len: i32,
-    subject: Vector_const_u16,
+    subject: base_Vector_d161b<u16>,
     unicode: bool,
 ) -> bool {
     let offset_a = subject.at(from as usize) as *mut u16 as usize;
     let offset_b = subject.at(current as usize) as *mut u16 as usize;
     let length = len.wrapping_mul(kUC16Size) as usize;
-    let result: bool = if unicode {
+    let result = if unicode {
         RegExpMacroAssembler::CaseInsensitiveCompareUnicode(offset_a, offset_b, length, isolate)
     } else {
         RegExpMacroAssembler::CaseInsensitiveCompareNonUnicode(offset_a, offset_b, length, isolate)
@@ -242,7 +147,7 @@ pub unsafe fn BackRefMatchesNoCase(
     mut from: i32,
     mut current: i32,
     len: i32,
-    subject: Vector_const_u8,
+    subject: base_Vector_d161b<u8>,
     unicode: bool,
 ) -> bool {
     // For Latin1 characters the unicode flag makes no difference.
@@ -271,29 +176,27 @@ pub unsafe fn BackRefMatchesNoCase(
 }
 
 #[inline]
-pub unsafe fn BitsPerChar_u8() -> i32 { (kBitsPerByte as usize * size_of::<u8>()) as i32 }
+pub unsafe fn BitsPerChar<Char: Copy>() -> i32 { (kBitsPerByte as usize * size_of::<Char>()) as i32 }
 
-#[inline]
-pub unsafe fn BitsPerChar_u16() -> i32 { (kBitsPerByte as usize * size_of::<u16>()) as i32 }
-
-pub unsafe fn Load2Characters_u8(string: Vector_const_u8, index: i32) -> u32 {
+pub unsafe fn Load2Characters_u8(string: base_Vector_d161b<u8>, index: i32) -> u32 {
     (*string.op_index(index as usize) as i32
-        | (*string.op_index(index.wrapping_add(1) as usize) as i32).wrapping_shl(BitsPerChar_u8() as u32)) as u32
+        | (*string.op_index(index.wrapping_add(1) as usize) as i32).wrapping_shl(BitsPerChar::<u8>() as u32)) as u32
 }
 
-pub unsafe fn Load2Characters_u16(string: Vector_const_u16, index: i32) -> u32 {
+pub unsafe fn Load2Characters_u16(string: base_Vector_d161b<u16>, index: i32) -> u32 {
     (*string.op_index(index as usize) as i32
-        | (*string.op_index(index.wrapping_add(1) as usize) as i32).wrapping_shl(BitsPerChar_u16() as u32)) as u32
+        | (*string.op_index(index.wrapping_add(1) as usize) as i32).wrapping_shl(BitsPerChar::<u16>() as u32))
+        as u32
 }
 
-pub unsafe fn Load4Characters(string: Vector_const_u8, index: i32) -> u32 {
-    (*string.op_index(index as usize) as i32
-        | ((*string.op_index(index.wrapping_add(1) as usize) as i32) << 8)
-        | ((*string.op_index(index.wrapping_add(2) as usize) as i32) << 16)
-        | ((*string.op_index(index.wrapping_add(3) as usize) as i32) << 24)) as u32
+pub unsafe fn Load4Characters(string: base_Vector_d161b<u8>, index: i32) -> u32 {
+    *string.op_index(index as usize) as u32
+        | ((*string.op_index(index.wrapping_add(1) as usize) as u32) << 8)
+        | ((*string.op_index(index.wrapping_add(2) as usize) as u32) << 16)
+        | ((*string.op_index(index.wrapping_add(3) as usize) as u32) << 24)
 }
 
-pub unsafe fn Load4Characters_Vector_const_u16_ref(p1: *const Vector_const_u16, p2: i32) -> u32 {
+pub unsafe fn Load4Characters_Vector_const_u16_ref(p1: *const base_Vector_d161b<u16>, p2: i32) -> u32 {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -315,32 +218,29 @@ impl rt::Destroy for BacktrackStack {
 
 impl BacktrackStack {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_i32_64::dtor(&raw mut (*this).data_); }
+    pub unsafe fn dtor(this: *mut Self) { SmallVector_i32_64::base_dtor_3888b(&raw mut (*this).data_); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { SmallVector_i32_64::ctor(&raw mut (*this).data_); }
+    pub unsafe fn ctor(this: *mut Self) {
+        SmallVector_i32_64::ctor::<{ base_kInlineSize_092cb }>(&raw mut (*this).data_);
+    }
 
     #[inline]
     pub unsafe fn push(this: *mut Self, mut v: i32) -> bool {
-        SmallVector_i32_64::emplace_back_i32_ref(&raw mut (*this).data_, &raw mut v);
+        SmallVector_i32_64::base_emplace_back_T_219_b70d1(&raw mut (*this).data_, &raw mut v);
         SmallVector_i32_64::size(&raw const (*this).data_) as i32 <= Self::kMaxSize
     }
 
     #[inline]
     pub unsafe fn peek(this: *const Self) -> i32 {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         rt::check!(!SmallVector_i32_64::empty(&raw const (*this).data_), V8_Fatal, c"!data_.empty()");
-        *SmallVector_i32_64::back(&raw const (*this).data_)
+        *SmallVector_i32_64::back_const(&raw const (*this).data_)
     }
 
     #[inline]
     pub unsafe fn pop(this: *mut Self) -> i32 {
         let v = Self::peek(this);
-        SmallVector_i32_64::pop_back(&raw mut (*this).data_, 1);
+        SmallVector_i32_64::base_pop_back_usize_7af63(&raw mut (*this).data_, 1);
         v
     }
 
@@ -350,7 +250,7 @@ impl BacktrackStack {
 
     #[inline]
     pub unsafe fn set_sp(this: *mut Self, new_sp: u32) {
-        SmallVector_i32_64::resize(&raw mut (*this).data_, new_sp as usize);
+        SmallVector_i32_64::base_resize_usize_0a733(&raw mut (*this).data_, new_sp as usize);
     }
 
     pub const kMaxSize: i32 = (Stack::kMaximumStackSize / size_of::<i32>()) as i32;
@@ -377,7 +277,7 @@ impl rt::Destroy for InterpreterRegisters {
 
 impl InterpreterRegisters {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_i32_64::dtor(&raw mut (*this).registers_); }
+    pub unsafe fn dtor(this: *mut Self) { SmallVector_i32_64::base_dtor_3888b(&raw mut (*this).registers_); }
 
     pub const kNoMatchValue: i32 = -1;
 }
@@ -392,47 +292,27 @@ impl InterpreterRegisters {
         output_registers: *mut i32,
         output_register_count: i32,
     ) {
-        SmallVector_i32_64::ctor_usize(
+        SmallVector_i32_64::ctor_usize_T_T::<{ base_kInlineSize_092cb }>(
             &raw mut (*this).registers_,
             total_register_count as usize,
             InterpreterRegisters_kNoMatchValue_.p(),
-            rt::zeroed!(allocator_i32),
+            rt::zeroed!(allocator<i32>),
         );
         (*this).output_registers_ = output_registers;
         (*this).total_register_count_ = total_register_count;
         (*this).output_register_count_ = output_register_count;
         // TODO(jgruber): Use int32_t consistently for registers. Currently, CSA
         // uses int32_t while runtime uses int.
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         let _cmp = CmpGEImpl_i32_i32(output_register_count, 2);
         rt::check!(_cmp, V8_Fatal, c"output_register_count >= 2");
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         let _cmp = CmpGEImpl_i32_i32(total_register_count, output_register_count);
         rt::check!(_cmp, V8_Fatal, c"total_register_count >= output_register_count");
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         let _cmp = CmpLEImpl_i32_i32(total_register_count, RegExpMacroAssembler::kMaxRegisterCount);
         rt::check!(_cmp, V8_Fatal, c"total_register_count <= RegExpMacroAssembler::kMaxRegisterCount");
     }
 
     #[inline]
     pub unsafe fn op_index(this: *mut Self, index: usize) -> *mut i32 {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         let _cmp = CmpLTImpl_usize_i32(index, (*this).total_register_count_);
         rt::check!(_cmp, V8_Fatal, c"index < total_register_count_");
         SmallVector_i32_64::op_index(&raw mut (*this).registers_, index)
@@ -471,58 +351,66 @@ pub unsafe fn MaybeThrowStackOverflow(
 
 pub unsafe fn UpdateCodeAndSubjectReferences_u8(
     isolate: *mut Isolate,
-    code_array: DirectHandle_TrustedByteArray,
-    subject_string: DirectHandle_String_,
-    code_array_out: *mut Tagged_TrustedByteArray,
+    code_array: DirectHandle<TrustedByteArray>,
+    subject_string: DirectHandle<String_>,
+    code_array_out: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
     code_base_out: *mut *const u8,
     pc_out: *mut *const u8,
-    subject_string_out: *mut Tagged_String_,
-    subject_string_vector_out: *mut Vector_const_u8,
+    subject_string_out: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    subject_string_vector_out: *mut base_Vector_d161b<u8>,
 ) {
-    let no_gc = DisallowGarbageCollection::new();
+    let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
     if *code_base_out
-        != PrimitiveArrayBase_TrustedByteArray_4388::begin(
-            code_array.op_arrow().op_arrow().op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
+        != PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
+            code_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut PrimitiveArrayBase_TrustedByteArray_4388,
         ) as *const u8
     {
-        *code_array_out = code_array.op_deref();
+        *code_array_out = code_array.internal_op_deref_const_6bcd5();
         let pc_offset: isize = rt::ptr_diff(*pc_out, *code_base_out);
-        *code_base_out = PrimitiveArrayBase_TrustedByteArray_4388::begin(
-            code_array.op_arrow().op_arrow().op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
+        *code_base_out = PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
+            code_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut PrimitiveArrayBase_TrustedByteArray_4388,
         );
         *pc_out = (*code_base_out).offset(pc_offset);
     }
-    *subject_string_out = subject_string.op_deref();
-    *subject_string_vector_out =
-        String_::GetCharVector_u8(subject_string.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
+    *subject_string_out = subject_string.internal_op_deref_const_6bcd5();
+    *subject_string_vector_out = String_::GetCharVector_u8(
+        subject_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        &raw const no_gc,
+    );
 }
 
 pub unsafe fn UpdateCodeAndSubjectReferences_u16(
     isolate: *mut Isolate,
-    code_array: DirectHandle_TrustedByteArray,
-    subject_string: DirectHandle_String_,
-    code_array_out: *mut Tagged_TrustedByteArray,
+    code_array: DirectHandle<TrustedByteArray>,
+    subject_string: DirectHandle<String_>,
+    code_array_out: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
     code_base_out: *mut *const u8,
     pc_out: *mut *const u8,
-    subject_string_out: *mut Tagged_String_,
-    subject_string_vector_out: *mut Vector_const_u16,
+    subject_string_out: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    subject_string_vector_out: *mut base_Vector_d161b<u16>,
 ) {
-    let no_gc = DisallowGarbageCollection::new();
+    let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
     if *code_base_out
-        != PrimitiveArrayBase_TrustedByteArray_4388::begin(
-            code_array.op_arrow().op_arrow().op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
+        != PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
+            code_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut PrimitiveArrayBase_TrustedByteArray_4388,
         ) as *const u8
     {
-        *code_array_out = code_array.op_deref();
+        *code_array_out = code_array.internal_op_deref_const_6bcd5();
         let pc_offset: isize = rt::ptr_diff(*pc_out, *code_base_out);
-        *code_base_out = PrimitiveArrayBase_TrustedByteArray_4388::begin(
-            code_array.op_arrow().op_arrow().op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
+        *code_base_out = PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
+            code_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut PrimitiveArrayBase_TrustedByteArray_4388,
         );
         *pc_out = (*code_base_out).offset(pc_offset);
     }
-    *subject_string_out = subject_string.op_deref();
-    *subject_string_vector_out =
-        String_::GetCharVector_u16(subject_string.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
+    *subject_string_out = subject_string.internal_op_deref_const_6bcd5();
+    *subject_string_vector_out = String_::GetCharVector_u16(
+        subject_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        &raw const no_gc,
+    );
 }
 
 // Runs all pending interrupts and updates unhandlified object references if
@@ -530,10 +418,10 @@ pub unsafe fn UpdateCodeAndSubjectReferences_u16(
 pub unsafe fn HandleInterrupts_u8(
     isolate: *mut Isolate,
     call_origin: RegExp_CallOrigin,
-    code_array_out: *mut Tagged_TrustedByteArray,
-    subject_string_out: *mut Tagged_String_,
+    code_array_out: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+    subject_string_out: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
     code_base_out: *mut *const u8,
-    subject_string_vector_out: *mut Vector_const_u8,
+    subject_string_vector_out: *mut base_Vector_d161b<u8>,
     pc_out: *mut *const u8,
 ) -> IrregexpInterpreter_Result_ {
     let mut check = StackLimitCheck::new(isolate);
@@ -552,13 +440,13 @@ pub unsafe fn HandleInterrupts_u8(
     } else {
         // Prepare for possible GC.
         let _handles = rt::scoped(HandleScope::new(isolate));
-        let code_handle = DirectHandle_TrustedByteArray::new_Tagged_TrustedByteArray(*code_array_out, isolate);
-        let subject_handle = DirectHandle_String_::new_Tagged_String__Isolate_ptr(*subject_string_out, isolate);
+        let code_handle = DirectHandle::<TrustedByteArray>::internal_new_T_Isolate_ptr_439a9(*code_array_out, isolate);
+        let subject_handle = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(*subject_string_out, isolate);
         if js_has_overflowed {
             return ThrowStackOverflow(isolate, call_origin);
         } else if StackLimitCheck::InterruptRequested(&raw mut check, stack_guard_interrupt_level::kAnyEffect) {
             let was_one_byte = String_::IsOneByteRepresentationUnderneath(*subject_string_out);
-            let result: Tagged_Object =
+            let result =
                 StackGuard::HandleInterrupts(Isolate::stack_guard(isolate), stack_guard_interrupt_level::kAnyEffect);
             if IsExceptionHole(result) {
                 return IrregexpInterpreter::EXCEPTION;
@@ -566,7 +454,9 @@ pub unsafe fn HandleInterrupts_u8(
             // If we changed between a LATIN1 and a UC16 string, we need to
             // restart regexp matching with the appropriate template instantiation of
             // RawMatch.
-            if String_::IsOneByteRepresentationUnderneath(subject_handle.op_deref()) != was_one_byte {
+            if String_::IsOneByteRepresentationUnderneath(subject_handle.internal_op_deref_const_6bcd5())
+                != was_one_byte
+            {
                 return IrregexpInterpreter::RETRY;
             }
             UpdateCodeAndSubjectReferences_u8(
@@ -587,10 +477,10 @@ pub unsafe fn HandleInterrupts_u8(
 pub unsafe fn HandleInterrupts_u16(
     isolate: *mut Isolate,
     call_origin: RegExp_CallOrigin,
-    code_array_out: *mut Tagged_TrustedByteArray,
-    subject_string_out: *mut Tagged_String_,
+    code_array_out: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+    subject_string_out: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
     code_base_out: *mut *const u8,
-    subject_string_vector_out: *mut Vector_const_u16,
+    subject_string_vector_out: *mut base_Vector_d161b<u16>,
     pc_out: *mut *const u8,
 ) -> IrregexpInterpreter_Result_ {
     let mut check = StackLimitCheck::new(isolate);
@@ -609,13 +499,13 @@ pub unsafe fn HandleInterrupts_u16(
     } else {
         // Prepare for possible GC.
         let _handles = rt::scoped(HandleScope::new(isolate));
-        let code_handle = DirectHandle_TrustedByteArray::new_Tagged_TrustedByteArray(*code_array_out, isolate);
-        let subject_handle = DirectHandle_String_::new_Tagged_String__Isolate_ptr(*subject_string_out, isolate);
+        let code_handle = DirectHandle::<TrustedByteArray>::internal_new_T_Isolate_ptr_439a9(*code_array_out, isolate);
+        let subject_handle = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(*subject_string_out, isolate);
         if js_has_overflowed {
             return ThrowStackOverflow(isolate, call_origin);
         } else if StackLimitCheck::InterruptRequested(&raw mut check, stack_guard_interrupt_level::kAnyEffect) {
             let was_one_byte = String_::IsOneByteRepresentationUnderneath(*subject_string_out);
-            let result: Tagged_Object =
+            let result =
                 StackGuard::HandleInterrupts(Isolate::stack_guard(isolate), stack_guard_interrupt_level::kAnyEffect);
             if IsExceptionHole(result) {
                 return IrregexpInterpreter::EXCEPTION;
@@ -623,7 +513,9 @@ pub unsafe fn HandleInterrupts_u16(
             // If we changed between a LATIN1 and a UC16 string, we need to
             // restart regexp matching with the appropriate template instantiation of
             // RawMatch.
-            if String_::IsOneByteRepresentationUnderneath(subject_handle.op_deref()) != was_one_byte {
+            if String_::IsOneByteRepresentationUnderneath(subject_handle.internal_op_deref_const_6bcd5())
+                != was_one_byte
+            {
                 return IrregexpInterpreter::RETRY;
             }
             UpdateCodeAndSubjectReferences_u16(
@@ -642,9 +534,9 @@ pub unsafe fn HandleInterrupts_u16(
 }
 
 pub unsafe fn CheckBitInTable(current_char: u32, table: *const u8) -> bool {
-    let mask: i32 = RegExpMacroAssembler::kTableMask;
+    let mask = RegExpMacroAssembler::kTableMask;
     let b = *table.offset((current_char & mask as u32).wrapping_shr(kBitsPerByteLog2 as u32) as isize) as i32;
-    let bit = (current_char & (kBitsPerByte - 1) as u32) as i32;
+    let bit = current_char as i32 & (kBitsPerByte - 1);
     (b & 1i32.wrapping_shl(bit as u32)) != 0
 }
 
@@ -689,7 +581,7 @@ pub unsafe fn CheckSpecialClassRanges_u8(current_char: u32, character_set: Stand
             return false;
         }
         standard_character_set::kNotLineTerminator => {
-            let is_one_byte_match: bool = current_char != b'\n' as u32 && current_char != 13;
+            let is_one_byte_match = current_char != b'\n' as u32 && current_char != 13;
             if is_one_byte_match {
                 return true;
             }
@@ -748,7 +640,7 @@ pub unsafe fn CheckSpecialClassRanges_u16(current_char: u32, character_set: Stan
             return false;
         }
         standard_character_set::kNotLineTerminator => {
-            let is_one_byte_match: bool = current_char != b'\n' as u32 && current_char != 13;
+            let is_one_byte_match = current_char != b'\n' as u32 && current_char != 13;
             if is_one_byte_match && current_char != 0x2028 && current_char != 0x2029 {
                 return true;
             }
@@ -762,9 +654,9 @@ pub unsafe fn CheckSpecialClassRanges_u16(current_char: u32, character_set: Stan
 
 pub unsafe fn RawMatch_u8(
     isolate: *mut Isolate,
-    code_array: *mut Tagged_TrustedByteArray,
-    subject_string: *mut Tagged_String_,
-    mut subject: Vector_const_u8,
+    code_array: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+    subject_string: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    mut subject: base_Vector_d161b<u8>,
     output_registers: *mut i32,
     output_register_count: i32,
     total_register_count: i32,
@@ -773,8 +665,8 @@ pub unsafe fn RawMatch_u8(
     call_origin: RegExp_CallOrigin,
     backtrack_limit: u32,
 ) -> IrregexpInterpreter_Result_ {
-    let mut no_gc = DisallowGarbageCollection::new();
-    let mut pc = PrimitiveArrayBase_TrustedByteArray_4388::begin(
+    let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+    let mut pc = PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
         (*code_array).op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
     ) as *const u8;
     let mut code_base = pc;
@@ -793,7 +685,7 @@ pub unsafe fn RawMatch_u8(
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 bytecode::kPushCurrentPosition => {
-                    let current_bc: Bytecode = bytecode::kPushCurrentPosition;
+                    let current_bc = bytecode::kPushCurrentPosition;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     if !BacktrackStack::push(backtrack_stack, current) {
                         return MaybeThrowStackOverflow(isolate, call_origin);
@@ -801,13 +693,17 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kPushBacktrack => {
-                    let current_bc: Bytecode = bytecode::kPushBacktrack;
-                    let argument_tuple = apply_Lambda_f978(
-                        &mut RawMatch_u8_Lambda_585 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_d4f72 { __base_: __tuple_impl_795b { _empty: 0 } },
+                    let current_bc = bytecode::kPushBacktrack;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_7cc2f::<u8>(
+                        &mut RawMatch_Lambda_585::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts = argument_tuple;
-                    let label: *mut u32 = get_0_u32_1102(&raw mut parts);
+                    let label = __Cr_get_T_1102_891b9::<u32>(&raw mut parts);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     if !BacktrackStack::push(backtrack_stack, *label as i32) {
                         return MaybeThrowStackOverflow(isolate, call_origin);
@@ -815,13 +711,20 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kPushRegister => {
-                    let current_bc: Bytecode = bytecode::kPushRegister;
-                    let argument_tuple = apply_Lambda_19fe(
-                        &mut RawMatch_u8_Lambda_592 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_fdaf { __base_: __tuple_impl_10f4 { _empty: 0 } },
+                    let current_bc = bytecode::kPushRegister;
+                    let argument_tuple = apply_Lambda_ref_tuple_fdaf_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_592::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_2 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16_StackCheckFlag(&raw mut parts_2);
+                    let register_index = get_0_u16_StackCheckFlag(&raw mut parts_2);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     if !BacktrackStack::push(
                         backtrack_stack,
@@ -832,34 +735,43 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kSetRegister => {
-                    let current_bc: Bytecode = bytecode::kSetRegister;
-                    let argument_tuple = apply_Lambda_335f(
-                        &mut RawMatch_u8_Lambda_600 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_49dd { __base_: __tuple_impl_ee85 { _empty: 0 } },
+                    let current_bc = bytecode::kSetRegister;
+                    let argument_tuple = apply_Lambda_ref_tuple_49dd_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_600::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_3 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16_i32(&raw mut parts_3);
-                    let value: *mut i32 = get_1_u16_i32(&raw mut parts_3);
+                    let register_index = get_0_u16_i32(&raw mut parts_3);
+                    let value = get_1_u16_i32(&raw mut parts_3);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     *InterpreterRegisters::op_index(registers, *register_index as usize) = *value;
                     pc = next_pc;
                 }
                 bytecode::kClearRegisters => {
-                    let current_bc: Bytecode = bytecode::kClearRegisters;
-                    let argument_tuple = apply_Lambda_2557(
-                        &mut RawMatch_u8_Lambda_605 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_fb5d { __base_: __tuple_impl_53d7 { _empty: 0 } },
+                    let current_bc = bytecode::kClearRegisters;
+                    let argument_tuple = apply_Lambda_ref_tuple_fb5d_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_605::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_4 = argument_tuple;
-                    let from_register: *mut u16 = get_0_u16_u16(&raw mut parts_4);
-                    let to_register: *mut u16 = get_1_u16_u16(&raw mut parts_4);
+                    let from_register = get_0_u16_u16(&raw mut parts_4);
+                    let to_register = get_1_u16_u16(&raw mut parts_4);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-                    optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-                        &raw mut no_sandbox_access,
-                        c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-                    );
-                    let _cmp = CmpLEImpl_u16_u16(*from_register, *to_register);
+                    let _cmp = CmpLEImpl(*from_register, *to_register);
                     rt::check!(_cmp, V8_Fatal, c"from_register <= to_register");
                     let mut i = *from_register;
                     while i <= *to_register {
@@ -869,67 +781,92 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kAdvanceRegister => {
-                    let current_bc: Bytecode = bytecode::kAdvanceRegister;
-                    let argument_tuple = apply_Lambda_6c8d(
-                        &mut RawMatch_u8_Lambda_613 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_8562 { __base_: __tuple_impl_f1d4 { _empty: 0 } },
+                    let current_bc = bytecode::kAdvanceRegister;
+                    let argument_tuple = apply_Lambda_ref_tuple_8562_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_613::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_5 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16_i16(&raw mut parts_5);
-                    let by: *mut i16 = get_1_u16_i16(&raw mut parts_5);
+                    let register_index = get_0_u16_i16(&raw mut parts_5);
+                    let by = get_1_u16_i16(&raw mut parts_5);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let v_1 = *by as i32;
-                    let p_2 = InterpreterRegisters::op_index(registers, *register_index as usize);
-                    *p_2 = (*p_2).wrapping_add(v_1);
+                    let p_1 = InterpreterRegisters::op_index(registers, *register_index as usize);
+                    *p_1 = (*p_1).wrapping_add(*by as i32);
                     pc = next_pc;
                 }
                 bytecode::kWriteCurrentPositionToRegister => {
-                    let current_bc: Bytecode = bytecode::kWriteCurrentPositionToRegister;
-                    let argument_tuple = apply_Lambda_74f2(
-                        &mut RawMatch_u8_Lambda_618 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_ee9b { __base_: __tuple_impl_e939 { _empty: 0 } },
+                    let current_bc = bytecode::kWriteCurrentPositionToRegister;
+                    let argument_tuple = apply_Lambda_ref_tuple_ee9b_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_618::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_6 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16_i16(&raw mut parts_6);
-                    let cp_offset: *mut i16 = get_1_u16_i16(&raw mut parts_6);
+                    let register_index = get_0_u16_i16(&raw mut parts_6);
+                    let cp_offset = get_1_u16_i16(&raw mut parts_6);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     *InterpreterRegisters::op_index(registers, *register_index as usize) =
                         current.wrapping_add(*cp_offset as i32);
                     pc = next_pc;
                 }
                 bytecode::kReadCurrentPositionFromRegister => {
-                    let current_bc: Bytecode = bytecode::kReadCurrentPositionFromRegister;
-                    let argument_tuple = apply_Lambda_52b1(
-                        &mut RawMatch_u8_Lambda_623 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_ea02f { __base_: __tuple_impl_bdc1 { _empty: 0 } },
+                    let current_bc = bytecode::kReadCurrentPositionFromRegister;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_ae8bb::<u8>(
+                        &mut RawMatch_Lambda_623::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_7 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16(&raw mut parts_7);
+                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_7);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     current = *InterpreterRegisters::op_index(registers, *register_index as usize);
                     pc = next_pc;
                 }
                 bytecode::kWriteStackPointerToRegister => {
-                    let current_bc: Bytecode = bytecode::kWriteStackPointerToRegister;
-                    let argument_tuple = apply_Lambda_ee1a(
-                        &mut RawMatch_u8_Lambda_628 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_5aad7 { __base_: __tuple_impl_c715 { _empty: 0 } },
+                    let current_bc = bytecode::kWriteStackPointerToRegister;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_44a49::<u8>(
+                        &mut RawMatch_Lambda_628::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_8 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16(&raw mut parts_8);
+                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_8);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     *InterpreterRegisters::op_index(registers, *register_index as usize) =
                         BacktrackStack::sp(backtrack_stack);
                     pc = next_pc;
                 }
                 bytecode::kReadStackPointerFromRegister => {
-                    let current_bc: Bytecode = bytecode::kReadStackPointerFromRegister;
-                    let argument_tuple = apply_Lambda_4727(
-                        &mut RawMatch_u8_Lambda_633 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_628f8 { __base_: __tuple_impl_cf94 { _empty: 0 } },
+                    let current_bc = bytecode::kReadStackPointerFromRegister;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_71a39::<u8>(
+                        &mut RawMatch_Lambda_633::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_9 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16(&raw mut parts_9);
+                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_9);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     BacktrackStack::set_sp(
                         backtrack_stack,
@@ -938,18 +875,22 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kPopCurrentPosition => {
-                    let current_bc: Bytecode = bytecode::kPopCurrentPosition;
+                    let current_bc = bytecode::kPopCurrentPosition;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     current = BacktrackStack::pop(backtrack_stack);
                     pc = next_pc;
                 }
                 bytecode::kBacktrack => {
-                    let argument_tuple = apply_Lambda_0a77(
-                        &mut RawMatch_u8_Lambda_643 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_c3228 { __base_: __tuple_impl_3248 { _empty: 0 } },
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_08943::<u8>(
+                        &mut RawMatch_Lambda_643::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_10 = argument_tuple;
-                    let return_code: *mut i16 = get_0_i16(&raw mut parts_10);
+                    let return_code = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_10);
                     backtrack_count = backtrack_count.wrapping_add(1);
                     if backtrack_count == backtrack_limit {
                         return *return_code as IrregexpInterpreter_Result_;
@@ -970,13 +911,17 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kPopRegister => {
-                    let current_bc: Bytecode = bytecode::kPopRegister;
-                    let argument_tuple = apply_Lambda_b312(
-                        &mut RawMatch_u8_Lambda_657 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_3f62c { __base_: __tuple_impl_8a71 { _empty: 0 } },
+                    let current_bc = bytecode::kPopRegister;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_80a29::<u8>(
+                        &mut RawMatch_Lambda_657::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_11 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16(&raw mut parts_11);
+                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_11);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     *InterpreterRegisters::op_index(registers, *register_index as usize) =
                         BacktrackStack::pop(backtrack_stack);
@@ -998,47 +943,66 @@ pub unsafe fn RawMatch_u8(
                     return IrregexpInterpreter::SUCCESS;
                 }
                 bytecode::kAdvanceCurrentPosition => {
-                    let current_bc: Bytecode = bytecode::kAdvanceCurrentPosition;
-                    let argument_tuple = apply_Lambda_5271(
-                        &mut RawMatch_u8_Lambda_673 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_939ff { __base_: __tuple_impl_9a02 { _empty: 0 } },
+                    let current_bc = bytecode::kAdvanceCurrentPosition;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_395eb::<u8>(
+                        &mut RawMatch_Lambda_673::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_12 = argument_tuple;
-                    let by: *mut i16 = get_0_i16(&raw mut parts_12);
+                    let by = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_12);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     current = current.wrapping_add(*by as i32);
                     pc = next_pc;
                 }
                 bytecode::kGoTo => {
-                    let argument_tuple = apply_Lambda_9099(
-                        &mut RawMatch_u8_Lambda_678 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_5f720 { __base_: __tuple_impl_309a { _empty: 0 } },
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_2a895::<u8>(
+                        &mut RawMatch_Lambda_678::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_13 = argument_tuple;
-                    let label: *mut u32 = get_0_u32_1102(&raw mut parts_13);
+                    let label = __Cr_get_T_1102_891b9::<u32>(&raw mut parts_13);
                     next_pc = code_base.offset(*label as isize);
                     pc = next_pc;
                 }
                 bytecode::kAdvanceCpAndGoto => {
-                    let argument_tuple = apply_Lambda_8130(
-                        &mut RawMatch_u8_Lambda_682 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_e09b { __base_: __tuple_impl_6ac1 { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_e09b_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_682::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_14 = argument_tuple;
-                    let by: *mut i16 = get_0_i16_u32(&raw mut parts_14);
-                    let on_goto: *mut u32 = get_1_i16_u32(&raw mut parts_14);
+                    let by = get_0_i16_u32(&raw mut parts_14);
+                    let on_goto = get_1_i16_u32(&raw mut parts_14);
                     next_pc = code_base.offset(*on_goto as isize);
                     current = current.wrapping_add(*by as i32);
                     pc = next_pc;
                 }
                 bytecode::kCheckFixedLengthLoop => {
-                    let current_bc: Bytecode = bytecode::kCheckFixedLengthLoop;
-                    let argument_tuple = apply_Lambda_8bd5(
-                        &mut RawMatch_u8_Lambda_687 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_1d309 { __base_: __tuple_impl_5802 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckFixedLengthLoop;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_a9ffb::<u8>(
+                        &mut RawMatch_Lambda_687::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_15 = argument_tuple;
-                    let on_tos_equals_current_position: *mut u32 = get_0_u32_1102(&raw mut parts_15);
+                    let on_tos_equals_current_position = __Cr_get_T_1102_891b9::<u32>(&raw mut parts_15);
                     if current == BacktrackStack::peek(backtrack_stack) {
                         next_pc = code_base.offset(*on_tos_equals_current_position as isize);
                         BacktrackStack::pop(backtrack_stack);
@@ -1048,15 +1012,22 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kLoadCurrentCharacter => {
-                    let current_bc: Bytecode = bytecode::kLoadCurrentCharacter;
-                    let argument_tuple = apply_Lambda_a832(
-                        &mut RawMatch_u8_Lambda_696 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_efd7 { __base_: __tuple_impl_27b2 { _empty: 0 } },
+                    let current_bc = bytecode::kLoadCurrentCharacter;
+                    let argument_tuple = apply_Lambda_ref_tuple_efd7_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_696::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_16 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i32_u32(&raw mut parts_16);
-                    let bounds_check_offset: *mut i32 = get_1_i16_i32_u32(&raw mut parts_16);
-                    let on_failure: *mut u32 = get_2_i16_i32_u32(&raw mut parts_16);
+                    let cp_offset = get_0_i16_i32_u32(&raw mut parts_16);
+                    let bounds_check_offset = get_1_i16_i32_u32(&raw mut parts_16);
+                    let on_failure = get_2_i16_i32_u32(&raw mut parts_16);
                     if !IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         next_pc = code_base.offset(*on_failure as isize);
                     } else {
@@ -1066,28 +1037,39 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kLoadCurrentCharacterUnchecked => {
-                    let current_bc: Bytecode = bytecode::kLoadCurrentCharacterUnchecked;
-                    let argument_tuple = apply_Lambda_3420(
-                        &mut RawMatch_u8_Lambda_705 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_6f992 { __base_: __tuple_impl_08fc { _empty: 0 } },
+                    let current_bc = bytecode::kLoadCurrentCharacterUnchecked;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_dd351::<u8>(
+                        &mut RawMatch_Lambda_705::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_17 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16(&raw mut parts_17);
+                    let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_17);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let mut pos: i32 = current.wrapping_add(*cp_offset as i32);
+                    let mut pos = current.wrapping_add(*cp_offset as i32);
                     current_char = *subject.op_index(pos as usize) as u32;
                     pc = next_pc;
                 }
                 bytecode::kLoad2CurrentChars => {
-                    let current_bc: Bytecode = bytecode::kLoad2CurrentChars;
-                    let argument_tuple = apply_Lambda_5980(
-                        &mut RawMatch_u8_Lambda_711 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_d4ed { __base_: __tuple_impl_7ccd { _empty: 0 } },
+                    let current_bc = bytecode::kLoad2CurrentChars;
+                    let argument_tuple = apply_Lambda_ref_tuple_d4ed_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_711::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_18 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i32_u32(&raw mut parts_18);
-                    let bounds_check_offset: *mut i32 = get_1_i16_i32_u32(&raw mut parts_18);
-                    let on_failure: *mut u32 = get_2_i16_i32_u32(&raw mut parts_18);
+                    let cp_offset = get_0_i16_i32_u32(&raw mut parts_18);
+                    let bounds_check_offset = get_1_i16_i32_u32(&raw mut parts_18);
+                    let on_failure = get_2_i16_i32_u32(&raw mut parts_18);
                     if !IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         next_pc = code_base.offset(*on_failure as isize);
                     } else {
@@ -1097,28 +1079,39 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kLoad2CurrentCharsUnchecked => {
-                    let current_bc: Bytecode = bytecode::kLoad2CurrentCharsUnchecked;
-                    let argument_tuple = apply_Lambda_a2e8(
-                        &mut RawMatch_u8_Lambda_720 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_af647 { __base_: __tuple_impl_52f5 { _empty: 0 } },
+                    let current_bc = bytecode::kLoad2CurrentCharsUnchecked;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_9cea5::<u8>(
+                        &mut RawMatch_Lambda_720::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_19 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16(&raw mut parts_19);
+                    let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_19);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let mut pos: i32 = current.wrapping_add(*cp_offset as i32);
+                    let mut pos = current.wrapping_add(*cp_offset as i32);
                     current_char = Load2Characters_u8(subject, pos);
                     pc = next_pc;
                 }
                 bytecode::kLoad4CurrentChars => {
-                    let current_bc: Bytecode = bytecode::kLoad4CurrentChars;
-                    let argument_tuple = apply_Lambda_47e5(
-                        &mut RawMatch_u8_Lambda_726 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_ee69 { __base_: __tuple_impl_438a { _empty: 0 } },
+                    let current_bc = bytecode::kLoad4CurrentChars;
+                    let argument_tuple = apply_Lambda_ref_tuple_ee69_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_726::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_20 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i32_u32(&raw mut parts_20);
-                    let bounds_check_offset: *mut i32 = get_1_i16_i32_u32(&raw mut parts_20);
-                    let on_failure: *mut u32 = get_2_i16_i32_u32(&raw mut parts_20);
+                    let cp_offset = get_0_i16_i32_u32(&raw mut parts_20);
+                    let bounds_check_offset = get_1_i16_i32_u32(&raw mut parts_20);
+                    let on_failure = get_2_i16_i32_u32(&raw mut parts_20);
                     if !IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         next_pc = code_base.offset(*on_failure as isize);
                     } else {
@@ -1128,27 +1121,38 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kLoad4CurrentCharsUnchecked => {
-                    let current_bc: Bytecode = bytecode::kLoad4CurrentCharsUnchecked;
-                    let argument_tuple = apply_Lambda_42e4(
-                        &mut RawMatch_u8_Lambda_736 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_ca893 { __base_: __tuple_impl_7955 { _empty: 0 } },
+                    let current_bc = bytecode::kLoad4CurrentCharsUnchecked;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_1cd0b::<u8>(
+                        &mut RawMatch_Lambda_736::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_21 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16(&raw mut parts_21);
+                    let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_21);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let mut pos: i32 = current.wrapping_add(*cp_offset as i32);
+                    let mut pos = current.wrapping_add(*cp_offset as i32);
                     current_char = Load4Characters(subject, pos);
                     pc = next_pc;
                 }
                 bytecode::kCheck4Chars => {
-                    let current_bc: Bytecode = bytecode::kCheck4Chars;
-                    let argument_tuple = apply_Lambda_9227(
-                        &mut RawMatch_u8_Lambda_743 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_eb78 { __base_: __tuple_impl_3ff6 { _empty: 0 } },
+                    let current_bc = bytecode::kCheck4Chars;
+                    let argument_tuple = apply_Lambda_ref_tuple_eb78_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_743::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_22 = argument_tuple;
-                    let characters: *mut u32 = get_0_u32_u32(&raw mut parts_22);
-                    let on_equal: *mut u32 = get_1_u32_u32(&raw mut parts_22);
+                    let characters = get_0_u32_u32(&raw mut parts_22);
+                    let on_equal = get_1_u32_u32(&raw mut parts_22);
                     if *characters == current_char {
                         next_pc = code_base.offset(*on_equal as isize);
                     } else {
@@ -1157,14 +1161,21 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckCharacter => {
-                    let current_bc: Bytecode = bytecode::kCheckCharacter;
-                    let argument_tuple = apply_Lambda_138a(
-                        &mut RawMatch_u8_Lambda_751 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_27af { __base_: __tuple_impl_9f81 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckCharacter;
+                    let argument_tuple = apply_Lambda_ref_tuple_27af_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_751::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_23 = argument_tuple;
-                    let character: *mut u16 = get_0_u16_u32(&raw mut parts_23);
-                    let on_equal: *mut u32 = get_1_u16_u32(&raw mut parts_23);
+                    let character = get_0_u16_u32(&raw mut parts_23);
+                    let on_equal = get_1_u16_u32(&raw mut parts_23);
                     if *character as u32 == current_char {
                         next_pc = code_base.offset(*on_equal as isize);
                     } else {
@@ -1173,14 +1184,21 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckNot4Chars => {
-                    let current_bc: Bytecode = bytecode::kCheckNot4Chars;
-                    let argument_tuple = apply_Lambda_77c5(
-                        &mut RawMatch_u8_Lambda_759 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_06aa { __base_: __tuple_impl_73a5 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNot4Chars;
+                    let argument_tuple = apply_Lambda_ref_tuple_06aa_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_759::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_24 = argument_tuple;
-                    let characters: *mut u32 = get_0_u32_u32(&raw mut parts_24);
-                    let on_not_equal: *mut u32 = get_1_u32_u32(&raw mut parts_24);
+                    let characters = get_0_u32_u32(&raw mut parts_24);
+                    let on_not_equal = get_1_u32_u32(&raw mut parts_24);
                     if *characters != current_char {
                         next_pc = code_base.offset(*on_not_equal as isize);
                     } else {
@@ -1189,14 +1207,21 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotCharacter => {
-                    let current_bc: Bytecode = bytecode::kCheckNotCharacter;
-                    let argument_tuple = apply_Lambda_2e41(
-                        &mut RawMatch_u8_Lambda_767 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_d7c3 { __base_: __tuple_impl_2189 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotCharacter;
+                    let argument_tuple = apply_Lambda_ref_tuple_d7c3_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_767::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_25 = argument_tuple;
-                    let character: *mut u16 = get_0_u16_u32(&raw mut parts_25);
-                    let on_not_equal: *mut u32 = get_1_u16_u32(&raw mut parts_25);
+                    let character = get_0_u16_u32(&raw mut parts_25);
+                    let on_not_equal = get_1_u16_u32(&raw mut parts_25);
                     if *character as u32 != current_char {
                         next_pc = code_base.offset(*on_not_equal as isize);
                     } else {
@@ -1205,15 +1230,22 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kAndCheck4Chars => {
-                    let current_bc: Bytecode = bytecode::kAndCheck4Chars;
-                    let argument_tuple = apply_Lambda_cb97(
-                        &mut RawMatch_u8_Lambda_775 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_ab11 { __base_: __tuple_impl_f527 { _empty: 0 } },
+                    let current_bc = bytecode::kAndCheck4Chars;
+                    let argument_tuple = apply_Lambda_ref_tuple_ab11_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_775::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_26 = argument_tuple;
-                    let characters: *mut u32 = get_0_u32_u32_u32_1102(&raw mut parts_26);
-                    let mask: *mut u32 = get_1_u32_u32_u32_1102(&raw mut parts_26);
-                    let on_equal: *mut u32 = get_2_u32_u32_u32_1102(&raw mut parts_26);
+                    let characters = get_0_u32_u32_u32_1102(&raw mut parts_26);
+                    let mask = get_1_u32_u32_u32_1102(&raw mut parts_26);
+                    let on_equal = get_2_u32_u32_u32_1102(&raw mut parts_26);
                     if *characters == (current_char & *mask) {
                         next_pc = code_base.offset(*on_equal as isize);
                     } else {
@@ -1222,15 +1254,22 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckCharacterAfterAnd => {
-                    let current_bc: Bytecode = bytecode::kCheckCharacterAfterAnd;
-                    let argument_tuple = apply_Lambda_92e0(
-                        &mut RawMatch_u8_Lambda_783 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_65e8 { __base_: __tuple_impl_40a5 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckCharacterAfterAnd;
+                    let argument_tuple = apply_Lambda_ref_tuple_65e8_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_783::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_27 = argument_tuple;
-                    let character: *mut u16 = get_0_u16_u32_u32(&raw mut parts_27);
-                    let mask: *mut u32 = get_1_u16_u32_u32(&raw mut parts_27);
-                    let on_equal: *mut u32 = get_2_u16_u32_u32(&raw mut parts_27);
+                    let character = get_0_u16_u32_u32(&raw mut parts_27);
+                    let mask = get_1_u16_u32_u32(&raw mut parts_27);
+                    let on_equal = get_2_u16_u32_u32(&raw mut parts_27);
                     if *character as u32 == (current_char & *mask) {
                         next_pc = code_base.offset(*on_equal as isize);
                     } else {
@@ -1239,15 +1278,22 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kAndCheckNot4Chars => {
-                    let current_bc: Bytecode = bytecode::kAndCheckNot4Chars;
-                    let argument_tuple = apply_Lambda_4b1b(
-                        &mut RawMatch_u8_Lambda_791 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_30e5 { __base_: __tuple_impl_7d59 { _empty: 0 } },
+                    let current_bc = bytecode::kAndCheckNot4Chars;
+                    let argument_tuple = apply_Lambda_ref_tuple_30e5_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_791::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_28 = argument_tuple;
-                    let characters: *mut u32 = get_0_u32_u32_u32_1102(&raw mut parts_28);
-                    let mask: *mut u32 = get_1_u32_u32_u32_1102(&raw mut parts_28);
-                    let on_not_equal: *mut u32 = get_2_u32_u32_u32_1102(&raw mut parts_28);
+                    let characters = get_0_u32_u32_u32_1102(&raw mut parts_28);
+                    let mask = get_1_u32_u32_u32_1102(&raw mut parts_28);
+                    let on_not_equal = get_2_u32_u32_u32_1102(&raw mut parts_28);
                     if *characters != (current_char & *mask) {
                         next_pc = code_base.offset(*on_not_equal as isize);
                     } else {
@@ -1256,15 +1302,22 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotCharacterAfterAnd => {
-                    let current_bc: Bytecode = bytecode::kCheckNotCharacterAfterAnd;
-                    let argument_tuple = apply_Lambda_0266(
-                        &mut RawMatch_u8_Lambda_799 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_f16a { __base_: __tuple_impl_09bf { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotCharacterAfterAnd;
+                    let argument_tuple = apply_Lambda_ref_tuple_f16a_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_799::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_29 = argument_tuple;
-                    let character: *mut u16 = get_0_u16_u32_u32(&raw mut parts_29);
-                    let mask: *mut u32 = get_1_u16_u32_u32(&raw mut parts_29);
-                    let on_not_equal: *mut u32 = get_2_u16_u32_u32(&raw mut parts_29);
+                    let character = get_0_u16_u32_u32(&raw mut parts_29);
+                    let mask = get_1_u16_u32_u32(&raw mut parts_29);
+                    let on_not_equal = get_2_u16_u32_u32(&raw mut parts_29);
                     if *character as u32 != (current_char & *mask) {
                         next_pc = code_base.offset(*on_not_equal as isize);
                     } else {
@@ -1273,16 +1326,20 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotCharacterAfterMinusAnd => {
-                    let current_bc: Bytecode = bytecode::kCheckNotCharacterAfterMinusAnd;
-                    let argument_tuple = apply_Lambda_0d50(
-                        &mut RawMatch_u8_Lambda_807 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_b53e { __base_: __tuple_impl_2e8e { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotCharacterAfterMinusAnd;
+                    let argument_tuple = apply_Lambda_ref_tuple_b53e_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_807::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_b53e { __base_: __tuple_impl_2e8e { _empty: 0 }, _of: std::marker::PhantomData },
                     );
                     let mut parts_30 = argument_tuple;
-                    let character: *mut u16 = get_0_u16_u16_u16_u32(&raw mut parts_30);
-                    let minus: *mut u16 = get_1_u16_u16_u16_u32(&raw mut parts_30);
-                    let mask: *mut u16 = get_2_u16_u16_u16_u32(&raw mut parts_30);
-                    let on_not_equal: *mut u32 = get_3_u16_u16_u16_u32(&raw mut parts_30);
+                    let character = get_0_u16_u16_u16_u32(&raw mut parts_30);
+                    let minus = get_1_u16_u16_u16_u32(&raw mut parts_30);
+                    let mask = get_2_u16_u16_u16_u32(&raw mut parts_30);
+                    let on_not_equal = get_3_u16_u16_u16_u32(&raw mut parts_30);
                     if *character as u32 != (current_char.wrapping_sub(*minus as u32) & *mask as u32) {
                         next_pc = code_base.offset(*on_not_equal as isize);
                     } else {
@@ -1291,15 +1348,22 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckCharacterInRange => {
-                    let current_bc: Bytecode = bytecode::kCheckCharacterInRange;
-                    let argument_tuple = apply_Lambda_714a(
-                        &mut RawMatch_u8_Lambda_816 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_8474 { __base_: __tuple_impl_bede { _empty: 0 } },
+                    let current_bc = bytecode::kCheckCharacterInRange;
+                    let argument_tuple = apply_Lambda_ref_tuple_8474_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_816::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_31 = argument_tuple;
-                    let from: *mut u16 = get_0_u16_u16_u32(&raw mut parts_31);
-                    let to: *mut u16 = get_1_u16_u16_u32(&raw mut parts_31);
-                    let on_in_range: *mut u32 = get_2_u16_u16_u32(&raw mut parts_31);
+                    let from = get_0_u16_u16_u32(&raw mut parts_31);
+                    let to = get_1_u16_u16_u32(&raw mut parts_31);
+                    let on_in_range = get_2_u16_u16_u32(&raw mut parts_31);
                     if *from as u32 <= current_char && current_char <= *to as u32 {
                         next_pc = code_base.offset(*on_in_range as isize);
                     } else {
@@ -1308,15 +1372,22 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckCharacterNotInRange => {
-                    let current_bc: Bytecode = bytecode::kCheckCharacterNotInRange;
-                    let argument_tuple = apply_Lambda_90ba(
-                        &mut RawMatch_u8_Lambda_824 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_dcce { __base_: __tuple_impl_e9a0 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckCharacterNotInRange;
+                    let argument_tuple = apply_Lambda_ref_tuple_dcce_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_824::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_32 = argument_tuple;
-                    let from: *mut u16 = get_0_u16_u16_u32(&raw mut parts_32);
-                    let to: *mut u16 = get_1_u16_u16_u32(&raw mut parts_32);
-                    let on_not_in_range: *mut u32 = get_2_u16_u16_u32(&raw mut parts_32);
+                    let from = get_0_u16_u16_u32(&raw mut parts_32);
+                    let to = get_1_u16_u16_u32(&raw mut parts_32);
+                    let on_not_in_range = get_2_u16_u16_u32(&raw mut parts_32);
                     if *from as u32 > current_char || current_char > *to as u32 {
                         next_pc = code_base.offset(*on_not_in_range as isize);
                     } else {
@@ -1325,14 +1396,21 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckBitInTable => {
-                    let current_bc: Bytecode = bytecode::kCheckBitInTable;
-                    let argument_tuple = apply_Lambda_d9bf(
-                        &mut RawMatch_u8_Lambda_832 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_be60 { __base_: __tuple_impl_fab5 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckBitInTable;
+                    let argument_tuple = apply_Lambda_ref_tuple_be60_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_832::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_33 = argument_tuple;
-                    let on_bit_set: *mut u32 = get_0_u32_const_u8_ptr(&raw mut parts_33);
-                    let table: *mut *const u8 = get_1_u32_const_u8_ptr(&raw mut parts_33);
+                    let on_bit_set = get_0_u32_const_u8_ptr(&raw mut parts_33);
+                    let table = get_1_u32_const_u8_ptr(&raw mut parts_33);
                     if CheckBitInTable(current_char, *table) {
                         next_pc = code_base.offset(*on_bit_set as isize);
                     } else {
@@ -1341,14 +1419,21 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckCharacterLT => {
-                    let current_bc: Bytecode = bytecode::kCheckCharacterLT;
-                    let argument_tuple = apply_Lambda_c54f(
-                        &mut RawMatch_u8_Lambda_840 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_6eba { __base_: __tuple_impl_2ba4 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckCharacterLT;
+                    let argument_tuple = apply_Lambda_ref_tuple_6eba_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_840::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_34 = argument_tuple;
-                    let limit: *mut u16 = get_0_u16_u32(&raw mut parts_34);
-                    let on_less: *mut u32 = get_1_u16_u32(&raw mut parts_34);
+                    let limit = get_0_u16_u32(&raw mut parts_34);
+                    let on_less = get_1_u16_u32(&raw mut parts_34);
                     if current_char < *limit as u32 {
                         next_pc = code_base.offset(*on_less as isize);
                     } else {
@@ -1357,14 +1442,21 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckCharacterGT => {
-                    let current_bc: Bytecode = bytecode::kCheckCharacterGT;
-                    let argument_tuple = apply_Lambda_9e1d(
-                        &mut RawMatch_u8_Lambda_848 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_a801 { __base_: __tuple_impl_8222 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckCharacterGT;
+                    let argument_tuple = apply_Lambda_ref_tuple_a801_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_848::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_35 = argument_tuple;
-                    let limit: *mut u16 = get_0_u16_u32(&raw mut parts_35);
-                    let on_greater: *mut u32 = get_1_u16_u32(&raw mut parts_35);
+                    let limit = get_0_u16_u32(&raw mut parts_35);
+                    let on_greater = get_1_u16_u32(&raw mut parts_35);
                     if current_char > *limit as u32 {
                         next_pc = code_base.offset(*on_greater as isize);
                     } else {
@@ -1373,15 +1465,22 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kIfRegisterLT => {
-                    let current_bc: Bytecode = bytecode::kIfRegisterLT;
-                    let argument_tuple = apply_Lambda_e68f(
-                        &mut RawMatch_u8_Lambda_856 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_a6ac { __base_: __tuple_impl_54c5 { _empty: 0 } },
+                    let current_bc = bytecode::kIfRegisterLT;
+                    let argument_tuple = apply_Lambda_ref_tuple_a6ac_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_856::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_36 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16_i32_u32(&raw mut parts_36);
-                    let comparand: *mut i32 = get_1_u16_i32_u32(&raw mut parts_36);
-                    let on_less_than: *mut u32 = get_2_u16_i32_u32(&raw mut parts_36);
+                    let register_index = get_0_u16_i32_u32(&raw mut parts_36);
+                    let comparand = get_1_u16_i32_u32(&raw mut parts_36);
+                    let on_less_than = get_2_u16_i32_u32(&raw mut parts_36);
                     if *InterpreterRegisters::op_index(registers, *register_index as usize) < *comparand {
                         next_pc = code_base.offset(*on_less_than as isize);
                     } else {
@@ -1390,15 +1489,22 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kIfRegisterGE => {
-                    let current_bc: Bytecode = bytecode::kIfRegisterGE;
-                    let argument_tuple = apply_Lambda_90c0(
-                        &mut RawMatch_u8_Lambda_864 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_0b2f { __base_: __tuple_impl_8396 { _empty: 0 } },
+                    let current_bc = bytecode::kIfRegisterGE;
+                    let argument_tuple = apply_Lambda_ref_tuple_0b2f_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_864::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_37 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16_i32_u32(&raw mut parts_37);
-                    let comparand: *mut i32 = get_1_u16_i32_u32(&raw mut parts_37);
-                    let on_greater_or_equal: *mut u32 = get_2_u16_i32_u32(&raw mut parts_37);
+                    let register_index = get_0_u16_i32_u32(&raw mut parts_37);
+                    let comparand = get_1_u16_i32_u32(&raw mut parts_37);
+                    let on_greater_or_equal = get_2_u16_i32_u32(&raw mut parts_37);
                     if *InterpreterRegisters::op_index(registers, *register_index as usize) >= *comparand {
                         next_pc = code_base.offset(*on_greater_or_equal as isize);
                     } else {
@@ -1407,14 +1513,21 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kIfRegisterEqPos => {
-                    let current_bc: Bytecode = bytecode::kIfRegisterEqPos;
-                    let argument_tuple = apply_Lambda_781a(
-                        &mut RawMatch_u8_Lambda_872 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_f406 { __base_: __tuple_impl_75c3 { _empty: 0 } },
+                    let current_bc = bytecode::kIfRegisterEqPos;
+                    let argument_tuple = apply_Lambda_ref_tuple_f406_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_872::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_38 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16_u32(&raw mut parts_38);
-                    let on_eq: *mut u32 = get_1_u16_u32(&raw mut parts_38);
+                    let register_index = get_0_u16_u32(&raw mut parts_38);
+                    let on_eq = get_1_u16_u32(&raw mut parts_38);
                     if *InterpreterRegisters::op_index(registers, *register_index as usize) == current {
                         next_pc = code_base.offset(*on_eq as isize);
                     } else {
@@ -1423,16 +1536,23 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotBackRef => {
-                    let current_bc: Bytecode = bytecode::kCheckNotBackRef;
-                    let argument_tuple = apply_Lambda_44be(
-                        &mut RawMatch_u8_Lambda_880 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_d13f { __base_: __tuple_impl_91e1 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotBackRef;
+                    let argument_tuple = apply_Lambda_ref_tuple_d13f_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_880::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_39 = argument_tuple;
-                    let start_reg: *mut u16 = get_0_u16_u32(&raw mut parts_39);
-                    let on_not_equal: *mut u32 = get_1_u16_u32(&raw mut parts_39);
+                    let start_reg = get_0_u16_u32(&raw mut parts_39);
+                    let on_not_equal = get_1_u16_u32(&raw mut parts_39);
                     let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len: i32 =
+                    let len =
                         (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
                             .wrapping_sub(from);
                     if from >= 0 && len > 0 {
@@ -1453,16 +1573,23 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotBackRefBackward => {
-                    let current_bc: Bytecode = bytecode::kCheckNotBackRefBackward;
-                    let argument_tuple = apply_Lambda_a315(
-                        &mut RawMatch_u8_Lambda_894 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_24c6 { __base_: __tuple_impl_066d { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotBackRefBackward;
+                    let argument_tuple = apply_Lambda_ref_tuple_24c6_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_894::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_40 = argument_tuple;
-                    let start_reg: *mut u16 = get_0_u16_u32(&raw mut parts_40);
-                    let on_not_equal: *mut u32 = get_1_u16_u32(&raw mut parts_40);
+                    let start_reg = get_0_u16_u32(&raw mut parts_40);
+                    let on_not_equal = get_1_u16_u32(&raw mut parts_40);
                     let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len: i32 =
+                    let len =
                         (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
                             .wrapping_sub(from);
                     if from >= 0 && len > 0 {
@@ -1483,16 +1610,23 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotBackRefNoCaseUnicode => {
-                    let current_bc: Bytecode = bytecode::kCheckNotBackRefNoCaseUnicode;
-                    let argument_tuple = apply_Lambda_a8d1(
-                        &mut RawMatch_u8_Lambda_908 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_1cf7 { __base_: __tuple_impl_3f3b { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotBackRefNoCaseUnicode;
+                    let argument_tuple = apply_Lambda_ref_tuple_1cf7_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_908::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_41 = argument_tuple;
-                    let start_reg: *mut u16 = get_0_u16_u32(&raw mut parts_41);
-                    let on_not_equal: *mut u32 = get_1_u16_u32(&raw mut parts_41);
+                    let start_reg = get_0_u16_u32(&raw mut parts_41);
+                    let on_not_equal = get_1_u16_u32(&raw mut parts_41);
                     let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len: i32 =
+                    let len =
                         (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
                             .wrapping_sub(from);
                     if from >= 0 && len > 0 {
@@ -1509,16 +1643,23 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotBackRefNoCase => {
-                    let current_bc: Bytecode = bytecode::kCheckNotBackRefNoCase;
-                    let argument_tuple = apply_Lambda_8c1e(
-                        &mut RawMatch_u8_Lambda_922 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_63be { __base_: __tuple_impl_2aba { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotBackRefNoCase;
+                    let argument_tuple = apply_Lambda_ref_tuple_63be_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_922::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_42 = argument_tuple;
-                    let start_reg: *mut u16 = get_0_u16_u32(&raw mut parts_42);
-                    let on_not_equal: *mut u32 = get_1_u16_u32(&raw mut parts_42);
+                    let start_reg = get_0_u16_u32(&raw mut parts_42);
+                    let on_not_equal = get_1_u16_u32(&raw mut parts_42);
                     let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len: i32 =
+                    let len =
                         (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
                             .wrapping_sub(from);
                     if from >= 0 && len > 0 {
@@ -1535,16 +1676,23 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotBackRefNoCaseUnicodeBackward => {
-                    let current_bc: Bytecode = bytecode::kCheckNotBackRefNoCaseUnicodeBackward;
-                    let argument_tuple = apply_Lambda_d3bf(
-                        &mut RawMatch_u8_Lambda_937 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_396f { __base_: __tuple_impl_daff { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotBackRefNoCaseUnicodeBackward;
+                    let argument_tuple = apply_Lambda_ref_tuple_396f_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_937::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_43 = argument_tuple;
-                    let start_reg: *mut u16 = get_0_u16_u32(&raw mut parts_43);
-                    let on_not_equal: *mut u32 = get_1_u16_u32(&raw mut parts_43);
+                    let start_reg = get_0_u16_u32(&raw mut parts_43);
+                    let on_not_equal = get_1_u16_u32(&raw mut parts_43);
                     let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len: i32 =
+                    let len =
                         (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
                             .wrapping_sub(from);
                     if from >= 0 && len > 0 {
@@ -1561,16 +1709,23 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotBackRefNoCaseBackward => {
-                    let current_bc: Bytecode = bytecode::kCheckNotBackRefNoCaseBackward;
-                    let argument_tuple = apply_Lambda_f4ca(
-                        &mut RawMatch_u8_Lambda_952 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_5491 { __base_: __tuple_impl_1c2c { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotBackRefNoCaseBackward;
+                    let argument_tuple = apply_Lambda_ref_tuple_5491_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_952::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_44 = argument_tuple;
-                    let start_reg: *mut u16 = get_0_u16_u32(&raw mut parts_44);
-                    let on_not_equal: *mut u32 = get_1_u16_u32(&raw mut parts_44);
+                    let start_reg = get_0_u16_u32(&raw mut parts_44);
+                    let on_not_equal = get_1_u16_u32(&raw mut parts_44);
                     let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len: i32 =
+                    let len =
                         (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
                             .wrapping_sub(from);
                     if from >= 0 && len > 0 {
@@ -1587,14 +1742,21 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckAtStart => {
-                    let current_bc: Bytecode = bytecode::kCheckAtStart;
-                    let argument_tuple = apply_Lambda_2b95(
-                        &mut RawMatch_u8_Lambda_967 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_df3f { __base_: __tuple_impl_90c6 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckAtStart;
+                    let argument_tuple = apply_Lambda_ref_tuple_df3f_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_967::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_45 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_u32(&raw mut parts_45);
-                    let on_at_start: *mut u32 = get_1_i16_u32(&raw mut parts_45);
+                    let cp_offset = get_0_i16_u32(&raw mut parts_45);
+                    let on_at_start = get_1_i16_u32(&raw mut parts_45);
                     if current.wrapping_add(*cp_offset as i32) == 0 {
                         next_pc = code_base.offset(*on_at_start as isize);
                     } else {
@@ -1603,14 +1765,21 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotAtStart => {
-                    let current_bc: Bytecode = bytecode::kCheckNotAtStart;
-                    let argument_tuple = apply_Lambda_2686(
-                        &mut RawMatch_u8_Lambda_975 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_def0 { __base_: __tuple_impl_e162 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotAtStart;
+                    let argument_tuple = apply_Lambda_ref_tuple_def0_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_975::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_46 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_u32(&raw mut parts_46);
-                    let on_not_at_start: *mut u32 = get_1_i16_u32(&raw mut parts_46);
+                    let cp_offset = get_0_i16_u32(&raw mut parts_46);
+                    let on_not_at_start = get_1_i16_u32(&raw mut parts_46);
                     if current.wrapping_add(*cp_offset as i32) == 0 {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     } else {
@@ -1619,13 +1788,17 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kSetCurrentPositionFromEnd => {
-                    let current_bc: Bytecode = bytecode::kSetCurrentPositionFromEnd;
-                    let argument_tuple = apply_Lambda_d6fc(
-                        &mut RawMatch_u8_Lambda_983 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_00b4e { __base_: __tuple_impl_f03d { _empty: 0 } },
+                    let current_bc = bytecode::kSetCurrentPositionFromEnd;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_6ee99::<u8>(
+                        &mut RawMatch_Lambda_983::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_47 = argument_tuple;
-                    let by: *mut i16 = get_0_i16(&raw mut parts_47);
+                    let by = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_47);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     if subject.length().wrapping_sub(current) > *by as i32 {
                         current = subject.length().wrapping_sub(*by as i32);
@@ -1634,15 +1807,22 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckPosition => {
-                    let current_bc: Bytecode = bytecode::kCheckPosition;
-                    let argument_tuple = apply_Lambda_ef4c(
-                        &mut RawMatch_u8_Lambda_991 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_ad12 { __base_: __tuple_impl_606a { _empty: 0 } },
+                    let current_bc = bytecode::kCheckPosition;
+                    let argument_tuple = apply_Lambda_ref_tuple_ad12_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_991::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_48 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_u32(&raw mut parts_48);
-                    let on_failure: *mut u32 = get_1_i16_u32(&raw mut parts_48);
-                    let mut pos: i32 = current.wrapping_add(*cp_offset as i32);
+                    let cp_offset = get_0_i16_u32(&raw mut parts_48);
+                    let on_failure = get_1_i16_u32(&raw mut parts_48);
+                    let mut pos = current.wrapping_add(*cp_offset as i32);
                     if pos >= subject.length() || pos < 0 {
                         next_pc = code_base.offset(*on_failure as isize);
                     } else {
@@ -1651,14 +1831,21 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kCheckSpecialClassRanges => {
-                    let current_bc: Bytecode = bytecode::kCheckSpecialClassRanges;
-                    let argument_tuple = apply_Lambda_b32e(
-                        &mut RawMatch_u8_Lambda_1000 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_bf85 { __base_: __tuple_impl_4f11 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckSpecialClassRanges;
+                    let argument_tuple = apply_Lambda_ref_tuple_bf85_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_1000::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_49 = argument_tuple;
-                    let character_set: *mut StandardCharacterSet = get_0_StandardCharacterSet_u32(&raw mut parts_49);
-                    let on_no_match: *mut u32 = get_1_StandardCharacterSet_u32(&raw mut parts_49);
+                    let character_set = get_0_StandardCharacterSet_u32(&raw mut parts_49);
+                    let on_no_match = get_1_StandardCharacterSet_u32(&raw mut parts_49);
                     let match_ = CheckSpecialClassRanges_u8(current_char, *character_set);
                     if match_ {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
@@ -1668,17 +1855,24 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilChar => {
-                    let argument_tuple = apply_Lambda_2af6(
-                        &mut RawMatch_u8_Lambda_1010 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_6df8 { __base_: __tuple_impl_dfce { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_6df8_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_1010::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_c3a7 {
+                            __base_: __Cr___tuple_impl_5f673 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_50 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let advance_by: *mut i16 = get_1_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let character: *mut u16 = get_2_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let bounds_check_offset: *mut i32 = get_3_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let on_match: *mut u32 = get_4_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let on_no_match: *mut u32 = get_5_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
+                    let cp_offset = get_0_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
+                    let advance_by = get_1_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
+                    let character = get_2_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
+                    let bounds_check_offset = get_3_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
+                    let on_match = get_4_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
+                    let on_no_match = get_5_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
                     while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
                         if *character as u32 == current_char {
@@ -1692,18 +1886,25 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilCharAnd => {
-                    let argument_tuple = apply_Lambda_02f6(
-                        &mut RawMatch_u8_Lambda_1023 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_1b0e { __base_: __tuple_impl_151b { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_1b0e_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_1023::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_1b0e {
+                            __base_: __Cr___tuple_impl_880d1 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_51 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let advance_by: *mut i16 = get_1_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let character: *mut u16 = get_2_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let mask: *mut u32 = get_3_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let bounds_check_offset: *mut i32 = get_4_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let on_match: *mut u32 = get_5_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let on_no_match: *mut u32 = get_6_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
+                    let cp_offset = get_0_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
+                    let advance_by = get_1_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
+                    let character = get_2_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
+                    let mask = get_3_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
+                    let bounds_check_offset = get_4_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
+                    let on_match = get_5_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
+                    let on_no_match = get_6_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
                     while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
                         if *character as u32 == (current_char & *mask) {
@@ -1717,17 +1918,24 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilBitInTable => {
-                    let argument_tuple = apply_Lambda_c07d(
-                        &mut RawMatch_u8_Lambda_1036 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_c3a7 { __base_: __tuple_impl_d967 { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_c3a7_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_1036::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_c3a7 {
+                            __base_: __Cr___tuple_impl_5f673 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_52 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i16_f40b(&raw mut parts_52);
-                    let advance_by: *mut i16 = get_1_i16_i16_b1a5(&raw mut parts_52);
-                    let table: *mut *const u8 = get_2_i16_i16_95d0(&raw mut parts_52);
-                    let bounds_check_offset: *mut i32 = get_3_i16_i16_8b36(&raw mut parts_52);
-                    let on_match: *mut u32 = get_4_i16_i16_27e0(&raw mut parts_52);
-                    let on_no_match: *mut u32 = get_5_i16_i16_bbf2(&raw mut parts_52);
+                    let cp_offset = get_0_i16_i16_f40b(&raw mut parts_52);
+                    let advance_by = get_1_i16_i16_b1a5(&raw mut parts_52);
+                    let table = get_2_i16_i16_95d0(&raw mut parts_52);
+                    let bounds_check_offset = get_3_i16_i16_8b36(&raw mut parts_52);
+                    let on_match = get_4_i16_i16_27e0(&raw mut parts_52);
+                    let on_no_match = get_5_i16_i16_bbf2(&raw mut parts_52);
                     while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
                         if CheckBitInTable(current_char, *table) {
@@ -1741,18 +1949,25 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilGtOrNotBitInTable => {
-                    let argument_tuple = apply_Lambda_86f4(
-                        &mut RawMatch_u8_Lambda_1049 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_8173 { __base_: __tuple_impl_bc2e { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_8173_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_1049::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_1b0e {
+                            __base_: __Cr___tuple_impl_880d1 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_53 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i16_u16_73f0(&raw mut parts_53);
-                    let advance_by: *mut i16 = get_1_i16_i16_u16_3fea(&raw mut parts_53);
-                    let character: *mut u16 = get_2_i16_i16_u16_044b(&raw mut parts_53);
-                    let table: *mut *const u8 = get_3_i16_i16_u16_0370(&raw mut parts_53);
-                    let bounds_check_offset: *mut i32 = get_4_i16_i16_u16_a47b(&raw mut parts_53);
-                    let on_match: *mut u32 = get_5_i16_i16_u16_55e0(&raw mut parts_53);
-                    let on_no_match: *mut u32 = get_6_i16_i16_u16_e447(&raw mut parts_53);
+                    let cp_offset = get_0_i16_i16_u16_73f0(&raw mut parts_53);
+                    let advance_by = get_1_i16_i16_u16_3fea(&raw mut parts_53);
+                    let character = get_2_i16_i16_u16_044b(&raw mut parts_53);
+                    let table = get_3_i16_i16_u16_0370(&raw mut parts_53);
+                    let bounds_check_offset = get_4_i16_i16_u16_a47b(&raw mut parts_53);
+                    let on_match = get_5_i16_i16_u16_55e0(&raw mut parts_53);
+                    let on_no_match = get_6_i16_i16_u16_e447(&raw mut parts_53);
                     while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
                         if current_char > *character as u32 {
@@ -1771,18 +1986,25 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilCharOrChar => {
-                    let argument_tuple = apply_Lambda_2315(
-                        &mut RawMatch_u8_Lambda_1066 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_eecd { __base_: __tuple_impl_c75c { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_eecd_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_1066::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_1b0e {
+                            __base_: __Cr___tuple_impl_880d1 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_54 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let advance_by: *mut i16 = get_1_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let char1: *mut u16 = get_2_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let char2: *mut u16 = get_3_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let bounds_check_offset: *mut i32 = get_4_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let on_match: *mut u32 = get_5_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let on_no_match: *mut u32 = get_6_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
+                    let cp_offset = get_0_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
+                    let advance_by = get_1_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
+                    let char1 = get_2_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
+                    let char2 = get_3_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
+                    let bounds_check_offset = get_4_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
+                    let on_match = get_5_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
+                    let on_no_match = get_6_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
                     while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
                         // The two if-statements below are split up intentionally, as combining
@@ -1804,25 +2026,29 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilOneOfMasked => {
-                    let argument_tuple = apply_Lambda_b55a(
-                        &mut RawMatch_u8_Lambda_1086 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_a53f { __base_: __tuple_impl_7230 { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_a53f_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_1086::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_a53f { __base_: __tuple_impl_7230 { _empty: 0 }, _of: std::marker::PhantomData },
                     );
                     let mut parts_55 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i16_u32_ecb3(&raw mut parts_55);
-                    let advance_by: *mut i16 = get_1_i16_i16_u32_cefa(&raw mut parts_55);
-                    let both_chars: *mut u32 = get_2_i16_i16_u32_24ae(&raw mut parts_55);
-                    let both_mask: *mut u32 = get_3_i16_i16_u32_0fcb(&raw mut parts_55);
-                    let max_offset: *mut i32 = get_4_i16_i16_u32_90e8(&raw mut parts_55);
-                    let chars1: *mut u32 = get_5_i16_i16_u32_4b70(&raw mut parts_55);
-                    let mask1: *mut u32 = get_6_i16_i16_u32_f77b(&raw mut parts_55);
-                    let chars2: *mut u32 = get_7_i16_i16_u32_c52c(&raw mut parts_55);
-                    let mask2: *mut u32 = get_8_i16_i16_u32_c161(&raw mut parts_55);
-                    let on_match1: *mut u32 = get_9_i16_i16_u32_96a6(&raw mut parts_55);
-                    let on_match2: *mut u32 = get_10_i16_i16_u32_f83d(&raw mut parts_55);
-                    let on_failure: *mut u32 = get_11_i16_i16_u32_444b(&raw mut parts_55);
+                    let cp_offset = get_0_i16_i16_u32_ecb3(&raw mut parts_55);
+                    let advance_by = get_1_i16_i16_u32_cefa(&raw mut parts_55);
+                    let both_chars = get_2_i16_i16_u32_24ae(&raw mut parts_55);
+                    let both_mask = get_3_i16_i16_u32_0fcb(&raw mut parts_55);
+                    let max_offset = get_4_i16_i16_u32_90e8(&raw mut parts_55);
+                    let chars1 = get_5_i16_i16_u32_4b70(&raw mut parts_55);
+                    let mask1 = get_6_i16_i16_u32_f77b(&raw mut parts_55);
+                    let chars2 = get_7_i16_i16_u32_c52c(&raw mut parts_55);
+                    let mask2 = get_8_i16_i16_u32_c161(&raw mut parts_55);
+                    let on_match1 = get_9_i16_i16_u32_96a6(&raw mut parts_55);
+                    let on_match2 = get_10_i16_i16_u32_f83d(&raw mut parts_55);
+                    let on_failure = get_11_i16_i16_u32_444b(&raw mut parts_55);
                     while IndexIsInBounds(current.wrapping_add(*max_offset), subject.length()) {
-                        let mut pos: i32 = current.wrapping_add(*cp_offset as i32);
+                        let mut pos = current.wrapping_add(*cp_offset as i32);
                         current_char = Load4Characters(subject, pos);
                         if *both_chars == (current_char & *both_mask) {
                             if *chars1 == (current_char & *mask1) {
@@ -1842,31 +2068,35 @@ pub unsafe fn RawMatch_u8(
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilOneOfMasked3 => {
-                    let argument_tuple = apply_Lambda_7133(
-                        &mut RawMatch_u8_Lambda_1111 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_8601 { __base_: __tuple_impl_1cb3 { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_8601_ref_1370::<u8>(
+                        &mut RawMatch_Lambda_1111::<u8> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_8601 { __base_: __tuple_impl_1cb3 { _empty: 0 }, _of: std::marker::PhantomData },
                     );
                     let mut parts_56 = argument_tuple;
-                    let bc0_cp_offset: *mut i16 = get_0_i16_i16_8377(&raw mut parts_56);
-                    let bc0_advance_by: *mut i16 = get_1_i16_i16_9658(&raw mut parts_56);
-                    let bc0_table: *mut *const u8 = get_2_i16_i16_69b3(&raw mut parts_56);
-                    let bc1_bounds_check_offset: *mut i32 = get_3_i16_i16_ee6d(&raw mut parts_56);
-                    let bc1_on_failure: *mut u32 = get_4_i16_i16_48e5(&raw mut parts_56);
-                    let bc1_cp_offset: *mut i16 = get_5_i16_i16_1dc3(&raw mut parts_56);
-                    let bc2_characters: *mut u32 = get_6_i16_i16_657a(&raw mut parts_56);
-                    let bc2_mask: *mut u32 = get_7_i16_i16_0e5b(&raw mut parts_56);
-                    let bc3_by: *mut i16 = get_8_i16_i16_fc34(&raw mut parts_56);
-                    let bc4_bounds_check_offset: *mut i32 = get_9_i16_i16_3479(&raw mut parts_56);
-                    let bc4_cp_offset: *mut i16 = get_10_i16_i16_f85f(&raw mut parts_56);
-                    let bc5_characters: *mut u32 = get_11_i16_i16_7ab4(&raw mut parts_56);
-                    let bc5_mask: *mut u32 = get_12_i16_i16_2ddb(&raw mut parts_56);
-                    let bc5_on_equal: *mut u32 = get_13_i16_i16_d389(&raw mut parts_56);
-                    let bc6_characters: *mut u32 = get_14_i16_i16_4040(&raw mut parts_56);
-                    let bc6_mask: *mut u32 = get_15_i16_i16_0c57(&raw mut parts_56);
-                    let bc6_on_equal: *mut u32 = get_16_i16_i16_ae8f(&raw mut parts_56);
-                    let bc7_characters: *mut u32 = get_17_i16_i16_476f(&raw mut parts_56);
-                    let bc7_mask: *mut u32 = get_18_i16_i16_df20(&raw mut parts_56);
-                    let fallthrough_jump_target: *mut u32 = get_19_i16_i16_a535(&raw mut parts_56);
+                    let bc0_cp_offset = get_0_i16_i16_8377(&raw mut parts_56);
+                    let bc0_advance_by = get_1_i16_i16_9658(&raw mut parts_56);
+                    let bc0_table = get_2_i16_i16_69b3(&raw mut parts_56);
+                    let bc1_bounds_check_offset = get_3_i16_i16_ee6d(&raw mut parts_56);
+                    let bc1_on_failure = get_4_i16_i16_48e5(&raw mut parts_56);
+                    let bc1_cp_offset = get_5_i16_i16_1dc3(&raw mut parts_56);
+                    let bc2_characters = get_6_i16_i16_657a(&raw mut parts_56);
+                    let bc2_mask = get_7_i16_i16_0e5b(&raw mut parts_56);
+                    let bc3_by = get_8_i16_i16_fc34(&raw mut parts_56);
+                    let bc4_bounds_check_offset = get_9_i16_i16_3479(&raw mut parts_56);
+                    let bc4_cp_offset = get_10_i16_i16_f85f(&raw mut parts_56);
+                    let bc5_characters = get_11_i16_i16_7ab4(&raw mut parts_56);
+                    let bc5_mask = get_12_i16_i16_2ddb(&raw mut parts_56);
+                    let bc5_on_equal = get_13_i16_i16_d389(&raw mut parts_56);
+                    let bc6_characters = get_14_i16_i16_4040(&raw mut parts_56);
+                    let bc6_mask = get_15_i16_i16_0c57(&raw mut parts_56);
+                    let bc6_on_equal = get_16_i16_i16_ae8f(&raw mut parts_56);
+                    let bc7_characters = get_17_i16_i16_476f(&raw mut parts_56);
+                    let bc7_mask = get_18_i16_i16_df20(&raw mut parts_56);
+                    let fallthrough_jump_target = get_19_i16_i16_a535(&raw mut parts_56);
                     loop {
                         // bc0: kSkipUntilBitInTable
                         // on_match and on_no_match are constrained to jump to bc1.
@@ -1885,7 +2115,7 @@ pub unsafe fn RawMatch_u8(
                             break 'switch_dispatch_continuation;
                         }
                         // Load 4 characters
-                        let mut pos: i32 = current.wrapping_add(*bc1_cp_offset as i32);
+                        let mut pos = current.wrapping_add(*bc1_cp_offset as i32);
                         current_char = Load4Characters(subject, pos);
                         // bc2: AndCheck4Chars
                         // on_equal is constrained to jump to bc4.
@@ -1934,9 +2164,9 @@ pub unsafe fn RawMatch_u8(
 
 pub unsafe fn RawMatch_u16(
     isolate: *mut Isolate,
-    code_array: *mut Tagged_TrustedByteArray,
-    subject_string: *mut Tagged_String_,
-    mut subject: Vector_const_u16,
+    code_array: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+    subject_string: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    mut subject: base_Vector_d161b<u16>,
     output_registers: *mut i32,
     output_register_count: i32,
     total_register_count: i32,
@@ -1945,8 +2175,8 @@ pub unsafe fn RawMatch_u16(
     call_origin: RegExp_CallOrigin,
     backtrack_limit: u32,
 ) -> IrregexpInterpreter_Result_ {
-    let mut no_gc = DisallowGarbageCollection::new();
-    let mut pc = PrimitiveArrayBase_TrustedByteArray_4388::begin(
+    let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+    let mut pc = PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
         (*code_array).op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
     ) as *const u8;
     let mut code_base = pc;
@@ -1965,7 +2195,7 @@ pub unsafe fn RawMatch_u16(
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 bytecode::kPushCurrentPosition => {
-                    let current_bc: Bytecode = bytecode::kPushCurrentPosition;
+                    let current_bc = bytecode::kPushCurrentPosition;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     if !BacktrackStack::push(backtrack_stack, current) {
                         return MaybeThrowStackOverflow(isolate, call_origin);
@@ -1973,13 +2203,17 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kPushBacktrack => {
-                    let current_bc: Bytecode = bytecode::kPushBacktrack;
-                    let argument_tuple = apply_Lambda_3641(
-                        &mut RawMatch_u16_Lambda_585 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_d4f72 { __base_: __tuple_impl_795b { _empty: 0 } },
+                    let current_bc = bytecode::kPushBacktrack;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_7cc2f::<u16>(
+                        &mut RawMatch_Lambda_585::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts = argument_tuple;
-                    let label: *mut u32 = get_0_u32_1102(&raw mut parts);
+                    let label = __Cr_get_T_1102_891b9::<u32>(&raw mut parts);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     if !BacktrackStack::push(backtrack_stack, *label as i32) {
                         return MaybeThrowStackOverflow(isolate, call_origin);
@@ -1987,13 +2221,20 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kPushRegister => {
-                    let current_bc: Bytecode = bytecode::kPushRegister;
-                    let argument_tuple = apply_Lambda_c93e(
-                        &mut RawMatch_u16_Lambda_592 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_fdaf { __base_: __tuple_impl_10f4 { _empty: 0 } },
+                    let current_bc = bytecode::kPushRegister;
+                    let argument_tuple = apply_Lambda_ref_tuple_fdaf_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_592::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_2 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16_StackCheckFlag(&raw mut parts_2);
+                    let register_index = get_0_u16_StackCheckFlag(&raw mut parts_2);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     if !BacktrackStack::push(
                         backtrack_stack,
@@ -2004,34 +2245,43 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kSetRegister => {
-                    let current_bc: Bytecode = bytecode::kSetRegister;
-                    let argument_tuple = apply_Lambda_44f5(
-                        &mut RawMatch_u16_Lambda_600 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_49dd { __base_: __tuple_impl_ee85 { _empty: 0 } },
+                    let current_bc = bytecode::kSetRegister;
+                    let argument_tuple = apply_Lambda_ref_tuple_49dd_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_600::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_3 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16_i32(&raw mut parts_3);
-                    let value: *mut i32 = get_1_u16_i32(&raw mut parts_3);
+                    let register_index = get_0_u16_i32(&raw mut parts_3);
+                    let value = get_1_u16_i32(&raw mut parts_3);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     *InterpreterRegisters::op_index(registers, *register_index as usize) = *value;
                     pc = next_pc;
                 }
                 bytecode::kClearRegisters => {
-                    let current_bc: Bytecode = bytecode::kClearRegisters;
-                    let argument_tuple = apply_Lambda_6a13(
-                        &mut RawMatch_u16_Lambda_605 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_fb5d { __base_: __tuple_impl_53d7 { _empty: 0 } },
+                    let current_bc = bytecode::kClearRegisters;
+                    let argument_tuple = apply_Lambda_ref_tuple_fb5d_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_605::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_4 = argument_tuple;
-                    let from_register: *mut u16 = get_0_u16_u16(&raw mut parts_4);
-                    let to_register: *mut u16 = get_1_u16_u16(&raw mut parts_4);
+                    let from_register = get_0_u16_u16(&raw mut parts_4);
+                    let to_register = get_1_u16_u16(&raw mut parts_4);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-                    optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-                        &raw mut no_sandbox_access,
-                        c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-                    );
-                    let _cmp = CmpLEImpl_u16_u16(*from_register, *to_register);
+                    let _cmp = CmpLEImpl(*from_register, *to_register);
                     rt::check!(_cmp, V8_Fatal, c"from_register <= to_register");
                     let mut i = *from_register;
                     while i <= *to_register {
@@ -2041,67 +2291,92 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kAdvanceRegister => {
-                    let current_bc: Bytecode = bytecode::kAdvanceRegister;
-                    let argument_tuple = apply_Lambda_5519(
-                        &mut RawMatch_u16_Lambda_613 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_8562 { __base_: __tuple_impl_f1d4 { _empty: 0 } },
+                    let current_bc = bytecode::kAdvanceRegister;
+                    let argument_tuple = apply_Lambda_ref_tuple_8562_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_613::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_5 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16_i16(&raw mut parts_5);
-                    let by: *mut i16 = get_1_u16_i16(&raw mut parts_5);
+                    let register_index = get_0_u16_i16(&raw mut parts_5);
+                    let by = get_1_u16_i16(&raw mut parts_5);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let v_1 = *by as i32;
-                    let p_2 = InterpreterRegisters::op_index(registers, *register_index as usize);
-                    *p_2 = (*p_2).wrapping_add(v_1);
+                    let p_1 = InterpreterRegisters::op_index(registers, *register_index as usize);
+                    *p_1 = (*p_1).wrapping_add(*by as i32);
                     pc = next_pc;
                 }
                 bytecode::kWriteCurrentPositionToRegister => {
-                    let current_bc: Bytecode = bytecode::kWriteCurrentPositionToRegister;
-                    let argument_tuple = apply_Lambda_4fca(
-                        &mut RawMatch_u16_Lambda_618 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_ee9b { __base_: __tuple_impl_e939 { _empty: 0 } },
+                    let current_bc = bytecode::kWriteCurrentPositionToRegister;
+                    let argument_tuple = apply_Lambda_ref_tuple_ee9b_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_618::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_6 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16_i16(&raw mut parts_6);
-                    let cp_offset: *mut i16 = get_1_u16_i16(&raw mut parts_6);
+                    let register_index = get_0_u16_i16(&raw mut parts_6);
+                    let cp_offset = get_1_u16_i16(&raw mut parts_6);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     *InterpreterRegisters::op_index(registers, *register_index as usize) =
                         current.wrapping_add(*cp_offset as i32);
                     pc = next_pc;
                 }
                 bytecode::kReadCurrentPositionFromRegister => {
-                    let current_bc: Bytecode = bytecode::kReadCurrentPositionFromRegister;
-                    let argument_tuple = apply_Lambda_8791(
-                        &mut RawMatch_u16_Lambda_623 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_ea02f { __base_: __tuple_impl_bdc1 { _empty: 0 } },
+                    let current_bc = bytecode::kReadCurrentPositionFromRegister;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_ae8bb::<u16>(
+                        &mut RawMatch_Lambda_623::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_7 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16(&raw mut parts_7);
+                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_7);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     current = *InterpreterRegisters::op_index(registers, *register_index as usize);
                     pc = next_pc;
                 }
                 bytecode::kWriteStackPointerToRegister => {
-                    let current_bc: Bytecode = bytecode::kWriteStackPointerToRegister;
-                    let argument_tuple = apply_Lambda_2d0b(
-                        &mut RawMatch_u16_Lambda_628 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_5aad7 { __base_: __tuple_impl_c715 { _empty: 0 } },
+                    let current_bc = bytecode::kWriteStackPointerToRegister;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_44a49::<u16>(
+                        &mut RawMatch_Lambda_628::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_8 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16(&raw mut parts_8);
+                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_8);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     *InterpreterRegisters::op_index(registers, *register_index as usize) =
                         BacktrackStack::sp(backtrack_stack);
                     pc = next_pc;
                 }
                 bytecode::kReadStackPointerFromRegister => {
-                    let current_bc: Bytecode = bytecode::kReadStackPointerFromRegister;
-                    let argument_tuple = apply_Lambda_ef14(
-                        &mut RawMatch_u16_Lambda_633 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_628f8 { __base_: __tuple_impl_cf94 { _empty: 0 } },
+                    let current_bc = bytecode::kReadStackPointerFromRegister;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_71a39::<u16>(
+                        &mut RawMatch_Lambda_633::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_9 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16(&raw mut parts_9);
+                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_9);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     BacktrackStack::set_sp(
                         backtrack_stack,
@@ -2110,18 +2385,22 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kPopCurrentPosition => {
-                    let current_bc: Bytecode = bytecode::kPopCurrentPosition;
+                    let current_bc = bytecode::kPopCurrentPosition;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     current = BacktrackStack::pop(backtrack_stack);
                     pc = next_pc;
                 }
                 bytecode::kBacktrack => {
-                    let argument_tuple = apply_Lambda_4b65(
-                        &mut RawMatch_u16_Lambda_643 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_c3228 { __base_: __tuple_impl_3248 { _empty: 0 } },
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_08943::<u16>(
+                        &mut RawMatch_Lambda_643::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_10 = argument_tuple;
-                    let return_code: *mut i16 = get_0_i16(&raw mut parts_10);
+                    let return_code = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_10);
                     backtrack_count = backtrack_count.wrapping_add(1);
                     if backtrack_count == backtrack_limit {
                         return *return_code as IrregexpInterpreter_Result_;
@@ -2142,13 +2421,17 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kPopRegister => {
-                    let current_bc: Bytecode = bytecode::kPopRegister;
-                    let argument_tuple = apply_Lambda_38c9(
-                        &mut RawMatch_u16_Lambda_657 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_3f62c { __base_: __tuple_impl_8a71 { _empty: 0 } },
+                    let current_bc = bytecode::kPopRegister;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_80a29::<u16>(
+                        &mut RawMatch_Lambda_657::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_11 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16(&raw mut parts_11);
+                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_11);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     *InterpreterRegisters::op_index(registers, *register_index as usize) =
                         BacktrackStack::pop(backtrack_stack);
@@ -2170,47 +2453,66 @@ pub unsafe fn RawMatch_u16(
                     return IrregexpInterpreter::SUCCESS;
                 }
                 bytecode::kAdvanceCurrentPosition => {
-                    let current_bc: Bytecode = bytecode::kAdvanceCurrentPosition;
-                    let argument_tuple = apply_Lambda_f41c(
-                        &mut RawMatch_u16_Lambda_673 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_939ff { __base_: __tuple_impl_9a02 { _empty: 0 } },
+                    let current_bc = bytecode::kAdvanceCurrentPosition;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_395eb::<u16>(
+                        &mut RawMatch_Lambda_673::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_12 = argument_tuple;
-                    let by: *mut i16 = get_0_i16(&raw mut parts_12);
+                    let by = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_12);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     current = current.wrapping_add(*by as i32);
                     pc = next_pc;
                 }
                 bytecode::kGoTo => {
-                    let argument_tuple = apply_Lambda_fccb(
-                        &mut RawMatch_u16_Lambda_678 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_5f720 { __base_: __tuple_impl_309a { _empty: 0 } },
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_2a895::<u16>(
+                        &mut RawMatch_Lambda_678::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_13 = argument_tuple;
-                    let label: *mut u32 = get_0_u32_1102(&raw mut parts_13);
+                    let label = __Cr_get_T_1102_891b9::<u32>(&raw mut parts_13);
                     next_pc = code_base.offset(*label as isize);
                     pc = next_pc;
                 }
                 bytecode::kAdvanceCpAndGoto => {
-                    let argument_tuple = apply_Lambda_ead8(
-                        &mut RawMatch_u16_Lambda_682 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_e09b { __base_: __tuple_impl_6ac1 { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_e09b_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_682::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_14 = argument_tuple;
-                    let by: *mut i16 = get_0_i16_u32(&raw mut parts_14);
-                    let on_goto: *mut u32 = get_1_i16_u32(&raw mut parts_14);
+                    let by = get_0_i16_u32(&raw mut parts_14);
+                    let on_goto = get_1_i16_u32(&raw mut parts_14);
                     next_pc = code_base.offset(*on_goto as isize);
                     current = current.wrapping_add(*by as i32);
                     pc = next_pc;
                 }
                 bytecode::kCheckFixedLengthLoop => {
-                    let current_bc: Bytecode = bytecode::kCheckFixedLengthLoop;
-                    let argument_tuple = apply_Lambda_d4a8(
-                        &mut RawMatch_u16_Lambda_687 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_1d309 { __base_: __tuple_impl_5802 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckFixedLengthLoop;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_a9ffb::<u16>(
+                        &mut RawMatch_Lambda_687::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_15 = argument_tuple;
-                    let on_tos_equals_current_position: *mut u32 = get_0_u32_1102(&raw mut parts_15);
+                    let on_tos_equals_current_position = __Cr_get_T_1102_891b9::<u32>(&raw mut parts_15);
                     if current == BacktrackStack::peek(backtrack_stack) {
                         next_pc = code_base.offset(*on_tos_equals_current_position as isize);
                         BacktrackStack::pop(backtrack_stack);
@@ -2220,15 +2522,22 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kLoadCurrentCharacter => {
-                    let current_bc: Bytecode = bytecode::kLoadCurrentCharacter;
-                    let argument_tuple = apply_Lambda_3bcf(
-                        &mut RawMatch_u16_Lambda_696 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_efd7 { __base_: __tuple_impl_27b2 { _empty: 0 } },
+                    let current_bc = bytecode::kLoadCurrentCharacter;
+                    let argument_tuple = apply_Lambda_ref_tuple_efd7_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_696::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_16 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i32_u32(&raw mut parts_16);
-                    let bounds_check_offset: *mut i32 = get_1_i16_i32_u32(&raw mut parts_16);
-                    let on_failure: *mut u32 = get_2_i16_i32_u32(&raw mut parts_16);
+                    let cp_offset = get_0_i16_i32_u32(&raw mut parts_16);
+                    let bounds_check_offset = get_1_i16_i32_u32(&raw mut parts_16);
+                    let on_failure = get_2_i16_i32_u32(&raw mut parts_16);
                     if !IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         next_pc = code_base.offset(*on_failure as isize);
                     } else {
@@ -2238,28 +2547,39 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kLoadCurrentCharacterUnchecked => {
-                    let current_bc: Bytecode = bytecode::kLoadCurrentCharacterUnchecked;
-                    let argument_tuple = apply_Lambda_ff5b(
-                        &mut RawMatch_u16_Lambda_705 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_6f992 { __base_: __tuple_impl_08fc { _empty: 0 } },
+                    let current_bc = bytecode::kLoadCurrentCharacterUnchecked;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_dd351::<u16>(
+                        &mut RawMatch_Lambda_705::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_17 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16(&raw mut parts_17);
+                    let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_17);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let mut pos: i32 = current.wrapping_add(*cp_offset as i32);
+                    let mut pos = current.wrapping_add(*cp_offset as i32);
                     current_char = *subject.op_index(pos as usize) as u32;
                     pc = next_pc;
                 }
                 bytecode::kLoad2CurrentChars => {
-                    let current_bc: Bytecode = bytecode::kLoad2CurrentChars;
-                    let argument_tuple = apply_Lambda_0278(
-                        &mut RawMatch_u16_Lambda_711 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_d4ed { __base_: __tuple_impl_7ccd { _empty: 0 } },
+                    let current_bc = bytecode::kLoad2CurrentChars;
+                    let argument_tuple = apply_Lambda_ref_tuple_d4ed_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_711::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_18 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i32_u32(&raw mut parts_18);
-                    let bounds_check_offset: *mut i32 = get_1_i16_i32_u32(&raw mut parts_18);
-                    let on_failure: *mut u32 = get_2_i16_i32_u32(&raw mut parts_18);
+                    let cp_offset = get_0_i16_i32_u32(&raw mut parts_18);
+                    let bounds_check_offset = get_1_i16_i32_u32(&raw mut parts_18);
+                    let on_failure = get_2_i16_i32_u32(&raw mut parts_18);
                     if !IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         next_pc = code_base.offset(*on_failure as isize);
                     } else {
@@ -2269,28 +2589,39 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kLoad2CurrentCharsUnchecked => {
-                    let current_bc: Bytecode = bytecode::kLoad2CurrentCharsUnchecked;
-                    let argument_tuple = apply_Lambda_c3db(
-                        &mut RawMatch_u16_Lambda_720 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_af647 { __base_: __tuple_impl_52f5 { _empty: 0 } },
+                    let current_bc = bytecode::kLoad2CurrentCharsUnchecked;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_9cea5::<u16>(
+                        &mut RawMatch_Lambda_720::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_19 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16(&raw mut parts_19);
+                    let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_19);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let mut pos: i32 = current.wrapping_add(*cp_offset as i32);
+                    let mut pos = current.wrapping_add(*cp_offset as i32);
                     current_char = Load2Characters_u16(subject, pos);
                     pc = next_pc;
                 }
                 bytecode::kLoad4CurrentChars => {
-                    let current_bc: Bytecode = bytecode::kLoad4CurrentChars;
-                    let argument_tuple = apply_Lambda_2f44(
-                        &mut RawMatch_u16_Lambda_726 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_ee69 { __base_: __tuple_impl_438a { _empty: 0 } },
+                    let current_bc = bytecode::kLoad4CurrentChars;
+                    let argument_tuple = apply_Lambda_ref_tuple_ee69_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_726::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_20 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i32_u32(&raw mut parts_20);
-                    let bounds_check_offset: *mut i32 = get_1_i16_i32_u32(&raw mut parts_20);
-                    let on_failure: *mut u32 = get_2_i16_i32_u32(&raw mut parts_20);
+                    let cp_offset = get_0_i16_i32_u32(&raw mut parts_20);
+                    let bounds_check_offset = get_1_i16_i32_u32(&raw mut parts_20);
+                    let on_failure = get_2_i16_i32_u32(&raw mut parts_20);
                     if !IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         next_pc = code_base.offset(*on_failure as isize);
                     } else {
@@ -2303,27 +2634,38 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kLoad4CurrentCharsUnchecked => {
-                    let current_bc: Bytecode = bytecode::kLoad4CurrentCharsUnchecked;
-                    let argument_tuple = apply_Lambda_3c9e(
-                        &mut RawMatch_u16_Lambda_736 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_ca893 { __base_: __tuple_impl_7955 { _empty: 0 } },
+                    let current_bc = bytecode::kLoad4CurrentCharsUnchecked;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_1cd0b::<u16>(
+                        &mut RawMatch_Lambda_736::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_21 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16(&raw mut parts_21);
+                    let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_21);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let mut pos: i32 = current.wrapping_add(*cp_offset as i32);
+                    let mut pos = current.wrapping_add(*cp_offset as i32);
                     current_char = Load4Characters_Vector_const_u16_ref(&raw const subject, pos);
                     pc = next_pc;
                 }
                 bytecode::kCheck4Chars => {
-                    let current_bc: Bytecode = bytecode::kCheck4Chars;
-                    let argument_tuple = apply_Lambda_1524(
-                        &mut RawMatch_u16_Lambda_743 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_eb78 { __base_: __tuple_impl_3ff6 { _empty: 0 } },
+                    let current_bc = bytecode::kCheck4Chars;
+                    let argument_tuple = apply_Lambda_ref_tuple_eb78_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_743::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_22 = argument_tuple;
-                    let characters: *mut u32 = get_0_u32_u32(&raw mut parts_22);
-                    let on_equal: *mut u32 = get_1_u32_u32(&raw mut parts_22);
+                    let characters = get_0_u32_u32(&raw mut parts_22);
+                    let on_equal = get_1_u32_u32(&raw mut parts_22);
                     if *characters == current_char {
                         next_pc = code_base.offset(*on_equal as isize);
                     } else {
@@ -2332,14 +2674,21 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckCharacter => {
-                    let current_bc: Bytecode = bytecode::kCheckCharacter;
-                    let argument_tuple = apply_Lambda_09a0(
-                        &mut RawMatch_u16_Lambda_751 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_27af { __base_: __tuple_impl_9f81 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckCharacter;
+                    let argument_tuple = apply_Lambda_ref_tuple_27af_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_751::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_23 = argument_tuple;
-                    let character: *mut u16 = get_0_u16_u32(&raw mut parts_23);
-                    let on_equal: *mut u32 = get_1_u16_u32(&raw mut parts_23);
+                    let character = get_0_u16_u32(&raw mut parts_23);
+                    let on_equal = get_1_u16_u32(&raw mut parts_23);
                     if *character as u32 == current_char {
                         next_pc = code_base.offset(*on_equal as isize);
                     } else {
@@ -2348,14 +2697,21 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckNot4Chars => {
-                    let current_bc: Bytecode = bytecode::kCheckNot4Chars;
-                    let argument_tuple = apply_Lambda_1e8c(
-                        &mut RawMatch_u16_Lambda_759 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_06aa { __base_: __tuple_impl_73a5 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNot4Chars;
+                    let argument_tuple = apply_Lambda_ref_tuple_06aa_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_759::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_24 = argument_tuple;
-                    let characters: *mut u32 = get_0_u32_u32(&raw mut parts_24);
-                    let on_not_equal: *mut u32 = get_1_u32_u32(&raw mut parts_24);
+                    let characters = get_0_u32_u32(&raw mut parts_24);
+                    let on_not_equal = get_1_u32_u32(&raw mut parts_24);
                     if *characters != current_char {
                         next_pc = code_base.offset(*on_not_equal as isize);
                     } else {
@@ -2364,14 +2720,21 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotCharacter => {
-                    let current_bc: Bytecode = bytecode::kCheckNotCharacter;
-                    let argument_tuple = apply_Lambda_93c0(
-                        &mut RawMatch_u16_Lambda_767 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_d7c3 { __base_: __tuple_impl_2189 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotCharacter;
+                    let argument_tuple = apply_Lambda_ref_tuple_d7c3_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_767::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_25 = argument_tuple;
-                    let character: *mut u16 = get_0_u16_u32(&raw mut parts_25);
-                    let on_not_equal: *mut u32 = get_1_u16_u32(&raw mut parts_25);
+                    let character = get_0_u16_u32(&raw mut parts_25);
+                    let on_not_equal = get_1_u16_u32(&raw mut parts_25);
                     if *character as u32 != current_char {
                         next_pc = code_base.offset(*on_not_equal as isize);
                     } else {
@@ -2380,15 +2743,22 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kAndCheck4Chars => {
-                    let current_bc: Bytecode = bytecode::kAndCheck4Chars;
-                    let argument_tuple = apply_Lambda_ed9a(
-                        &mut RawMatch_u16_Lambda_775 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_ab11 { __base_: __tuple_impl_f527 { _empty: 0 } },
+                    let current_bc = bytecode::kAndCheck4Chars;
+                    let argument_tuple = apply_Lambda_ref_tuple_ab11_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_775::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_26 = argument_tuple;
-                    let characters: *mut u32 = get_0_u32_u32_u32_1102(&raw mut parts_26);
-                    let mask: *mut u32 = get_1_u32_u32_u32_1102(&raw mut parts_26);
-                    let on_equal: *mut u32 = get_2_u32_u32_u32_1102(&raw mut parts_26);
+                    let characters = get_0_u32_u32_u32_1102(&raw mut parts_26);
+                    let mask = get_1_u32_u32_u32_1102(&raw mut parts_26);
+                    let on_equal = get_2_u32_u32_u32_1102(&raw mut parts_26);
                     if *characters == (current_char & *mask) {
                         next_pc = code_base.offset(*on_equal as isize);
                     } else {
@@ -2397,15 +2767,22 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckCharacterAfterAnd => {
-                    let current_bc: Bytecode = bytecode::kCheckCharacterAfterAnd;
-                    let argument_tuple = apply_Lambda_abb7(
-                        &mut RawMatch_u16_Lambda_783 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_65e8 { __base_: __tuple_impl_40a5 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckCharacterAfterAnd;
+                    let argument_tuple = apply_Lambda_ref_tuple_65e8_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_783::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_27 = argument_tuple;
-                    let character: *mut u16 = get_0_u16_u32_u32(&raw mut parts_27);
-                    let mask: *mut u32 = get_1_u16_u32_u32(&raw mut parts_27);
-                    let on_equal: *mut u32 = get_2_u16_u32_u32(&raw mut parts_27);
+                    let character = get_0_u16_u32_u32(&raw mut parts_27);
+                    let mask = get_1_u16_u32_u32(&raw mut parts_27);
+                    let on_equal = get_2_u16_u32_u32(&raw mut parts_27);
                     if *character as u32 == (current_char & *mask) {
                         next_pc = code_base.offset(*on_equal as isize);
                     } else {
@@ -2414,15 +2791,22 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kAndCheckNot4Chars => {
-                    let current_bc: Bytecode = bytecode::kAndCheckNot4Chars;
-                    let argument_tuple = apply_Lambda_e065(
-                        &mut RawMatch_u16_Lambda_791 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_30e5 { __base_: __tuple_impl_7d59 { _empty: 0 } },
+                    let current_bc = bytecode::kAndCheckNot4Chars;
+                    let argument_tuple = apply_Lambda_ref_tuple_30e5_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_791::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_28 = argument_tuple;
-                    let characters: *mut u32 = get_0_u32_u32_u32_1102(&raw mut parts_28);
-                    let mask: *mut u32 = get_1_u32_u32_u32_1102(&raw mut parts_28);
-                    let on_not_equal: *mut u32 = get_2_u32_u32_u32_1102(&raw mut parts_28);
+                    let characters = get_0_u32_u32_u32_1102(&raw mut parts_28);
+                    let mask = get_1_u32_u32_u32_1102(&raw mut parts_28);
+                    let on_not_equal = get_2_u32_u32_u32_1102(&raw mut parts_28);
                     if *characters != (current_char & *mask) {
                         next_pc = code_base.offset(*on_not_equal as isize);
                     } else {
@@ -2431,15 +2815,22 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotCharacterAfterAnd => {
-                    let current_bc: Bytecode = bytecode::kCheckNotCharacterAfterAnd;
-                    let argument_tuple = apply_Lambda_2d38(
-                        &mut RawMatch_u16_Lambda_799 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_f16a { __base_: __tuple_impl_09bf { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotCharacterAfterAnd;
+                    let argument_tuple = apply_Lambda_ref_tuple_f16a_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_799::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_29 = argument_tuple;
-                    let character: *mut u16 = get_0_u16_u32_u32(&raw mut parts_29);
-                    let mask: *mut u32 = get_1_u16_u32_u32(&raw mut parts_29);
-                    let on_not_equal: *mut u32 = get_2_u16_u32_u32(&raw mut parts_29);
+                    let character = get_0_u16_u32_u32(&raw mut parts_29);
+                    let mask = get_1_u16_u32_u32(&raw mut parts_29);
+                    let on_not_equal = get_2_u16_u32_u32(&raw mut parts_29);
                     if *character as u32 != (current_char & *mask) {
                         next_pc = code_base.offset(*on_not_equal as isize);
                     } else {
@@ -2448,16 +2839,20 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotCharacterAfterMinusAnd => {
-                    let current_bc: Bytecode = bytecode::kCheckNotCharacterAfterMinusAnd;
-                    let argument_tuple = apply_Lambda_1ef6(
-                        &mut RawMatch_u16_Lambda_807 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_b53e { __base_: __tuple_impl_2e8e { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotCharacterAfterMinusAnd;
+                    let argument_tuple = apply_Lambda_ref_tuple_b53e_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_807::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_b53e { __base_: __tuple_impl_2e8e { _empty: 0 }, _of: std::marker::PhantomData },
                     );
                     let mut parts_30 = argument_tuple;
-                    let character: *mut u16 = get_0_u16_u16_u16_u32(&raw mut parts_30);
-                    let minus: *mut u16 = get_1_u16_u16_u16_u32(&raw mut parts_30);
-                    let mask: *mut u16 = get_2_u16_u16_u16_u32(&raw mut parts_30);
-                    let on_not_equal: *mut u32 = get_3_u16_u16_u16_u32(&raw mut parts_30);
+                    let character = get_0_u16_u16_u16_u32(&raw mut parts_30);
+                    let minus = get_1_u16_u16_u16_u32(&raw mut parts_30);
+                    let mask = get_2_u16_u16_u16_u32(&raw mut parts_30);
+                    let on_not_equal = get_3_u16_u16_u16_u32(&raw mut parts_30);
                     if *character as u32 != (current_char.wrapping_sub(*minus as u32) & *mask as u32) {
                         next_pc = code_base.offset(*on_not_equal as isize);
                     } else {
@@ -2466,15 +2861,22 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckCharacterInRange => {
-                    let current_bc: Bytecode = bytecode::kCheckCharacterInRange;
-                    let argument_tuple = apply_Lambda_6b11(
-                        &mut RawMatch_u16_Lambda_816 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_8474 { __base_: __tuple_impl_bede { _empty: 0 } },
+                    let current_bc = bytecode::kCheckCharacterInRange;
+                    let argument_tuple = apply_Lambda_ref_tuple_8474_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_816::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_31 = argument_tuple;
-                    let from: *mut u16 = get_0_u16_u16_u32(&raw mut parts_31);
-                    let to: *mut u16 = get_1_u16_u16_u32(&raw mut parts_31);
-                    let on_in_range: *mut u32 = get_2_u16_u16_u32(&raw mut parts_31);
+                    let from = get_0_u16_u16_u32(&raw mut parts_31);
+                    let to = get_1_u16_u16_u32(&raw mut parts_31);
+                    let on_in_range = get_2_u16_u16_u32(&raw mut parts_31);
                     if *from as u32 <= current_char && current_char <= *to as u32 {
                         next_pc = code_base.offset(*on_in_range as isize);
                     } else {
@@ -2483,15 +2885,22 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckCharacterNotInRange => {
-                    let current_bc: Bytecode = bytecode::kCheckCharacterNotInRange;
-                    let argument_tuple = apply_Lambda_e620(
-                        &mut RawMatch_u16_Lambda_824 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_dcce { __base_: __tuple_impl_e9a0 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckCharacterNotInRange;
+                    let argument_tuple = apply_Lambda_ref_tuple_dcce_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_824::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_32 = argument_tuple;
-                    let from: *mut u16 = get_0_u16_u16_u32(&raw mut parts_32);
-                    let to: *mut u16 = get_1_u16_u16_u32(&raw mut parts_32);
-                    let on_not_in_range: *mut u32 = get_2_u16_u16_u32(&raw mut parts_32);
+                    let from = get_0_u16_u16_u32(&raw mut parts_32);
+                    let to = get_1_u16_u16_u32(&raw mut parts_32);
+                    let on_not_in_range = get_2_u16_u16_u32(&raw mut parts_32);
                     if *from as u32 > current_char || current_char > *to as u32 {
                         next_pc = code_base.offset(*on_not_in_range as isize);
                     } else {
@@ -2500,14 +2909,21 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckBitInTable => {
-                    let current_bc: Bytecode = bytecode::kCheckBitInTable;
-                    let argument_tuple = apply_Lambda_9b8d(
-                        &mut RawMatch_u16_Lambda_832 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_be60 { __base_: __tuple_impl_fab5 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckBitInTable;
+                    let argument_tuple = apply_Lambda_ref_tuple_be60_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_832::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_33 = argument_tuple;
-                    let on_bit_set: *mut u32 = get_0_u32_const_u8_ptr(&raw mut parts_33);
-                    let table: *mut *const u8 = get_1_u32_const_u8_ptr(&raw mut parts_33);
+                    let on_bit_set = get_0_u32_const_u8_ptr(&raw mut parts_33);
+                    let table = get_1_u32_const_u8_ptr(&raw mut parts_33);
                     if CheckBitInTable(current_char, *table) {
                         next_pc = code_base.offset(*on_bit_set as isize);
                     } else {
@@ -2516,14 +2932,21 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckCharacterLT => {
-                    let current_bc: Bytecode = bytecode::kCheckCharacterLT;
-                    let argument_tuple = apply_Lambda_37f6(
-                        &mut RawMatch_u16_Lambda_840 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_6eba { __base_: __tuple_impl_2ba4 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckCharacterLT;
+                    let argument_tuple = apply_Lambda_ref_tuple_6eba_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_840::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_34 = argument_tuple;
-                    let limit: *mut u16 = get_0_u16_u32(&raw mut parts_34);
-                    let on_less: *mut u32 = get_1_u16_u32(&raw mut parts_34);
+                    let limit = get_0_u16_u32(&raw mut parts_34);
+                    let on_less = get_1_u16_u32(&raw mut parts_34);
                     if current_char < *limit as u32 {
                         next_pc = code_base.offset(*on_less as isize);
                     } else {
@@ -2532,14 +2955,21 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckCharacterGT => {
-                    let current_bc: Bytecode = bytecode::kCheckCharacterGT;
-                    let argument_tuple = apply_Lambda_53ec(
-                        &mut RawMatch_u16_Lambda_848 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_a801 { __base_: __tuple_impl_8222 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckCharacterGT;
+                    let argument_tuple = apply_Lambda_ref_tuple_a801_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_848::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_35 = argument_tuple;
-                    let limit: *mut u16 = get_0_u16_u32(&raw mut parts_35);
-                    let on_greater: *mut u32 = get_1_u16_u32(&raw mut parts_35);
+                    let limit = get_0_u16_u32(&raw mut parts_35);
+                    let on_greater = get_1_u16_u32(&raw mut parts_35);
                     if current_char > *limit as u32 {
                         next_pc = code_base.offset(*on_greater as isize);
                     } else {
@@ -2548,15 +2978,22 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kIfRegisterLT => {
-                    let current_bc: Bytecode = bytecode::kIfRegisterLT;
-                    let argument_tuple = apply_Lambda_ab9a(
-                        &mut RawMatch_u16_Lambda_856 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_a6ac { __base_: __tuple_impl_54c5 { _empty: 0 } },
+                    let current_bc = bytecode::kIfRegisterLT;
+                    let argument_tuple = apply_Lambda_ref_tuple_a6ac_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_856::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_36 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16_i32_u32(&raw mut parts_36);
-                    let comparand: *mut i32 = get_1_u16_i32_u32(&raw mut parts_36);
-                    let on_less_than: *mut u32 = get_2_u16_i32_u32(&raw mut parts_36);
+                    let register_index = get_0_u16_i32_u32(&raw mut parts_36);
+                    let comparand = get_1_u16_i32_u32(&raw mut parts_36);
+                    let on_less_than = get_2_u16_i32_u32(&raw mut parts_36);
                     if *InterpreterRegisters::op_index(registers, *register_index as usize) < *comparand {
                         next_pc = code_base.offset(*on_less_than as isize);
                     } else {
@@ -2565,15 +3002,22 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kIfRegisterGE => {
-                    let current_bc: Bytecode = bytecode::kIfRegisterGE;
-                    let argument_tuple = apply_Lambda_9591(
-                        &mut RawMatch_u16_Lambda_864 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_0b2f { __base_: __tuple_impl_8396 { _empty: 0 } },
+                    let current_bc = bytecode::kIfRegisterGE;
+                    let argument_tuple = apply_Lambda_ref_tuple_0b2f_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_864::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_ab11 {
+                            __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_37 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16_i32_u32(&raw mut parts_37);
-                    let comparand: *mut i32 = get_1_u16_i32_u32(&raw mut parts_37);
-                    let on_greater_or_equal: *mut u32 = get_2_u16_i32_u32(&raw mut parts_37);
+                    let register_index = get_0_u16_i32_u32(&raw mut parts_37);
+                    let comparand = get_1_u16_i32_u32(&raw mut parts_37);
+                    let on_greater_or_equal = get_2_u16_i32_u32(&raw mut parts_37);
                     if *InterpreterRegisters::op_index(registers, *register_index as usize) >= *comparand {
                         next_pc = code_base.offset(*on_greater_or_equal as isize);
                     } else {
@@ -2582,14 +3026,21 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kIfRegisterEqPos => {
-                    let current_bc: Bytecode = bytecode::kIfRegisterEqPos;
-                    let argument_tuple = apply_Lambda_6bf9(
-                        &mut RawMatch_u16_Lambda_872 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_f406 { __base_: __tuple_impl_75c3 { _empty: 0 } },
+                    let current_bc = bytecode::kIfRegisterEqPos;
+                    let argument_tuple = apply_Lambda_ref_tuple_f406_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_872::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_38 = argument_tuple;
-                    let register_index: *mut u16 = get_0_u16_u32(&raw mut parts_38);
-                    let on_eq: *mut u32 = get_1_u16_u32(&raw mut parts_38);
+                    let register_index = get_0_u16_u32(&raw mut parts_38);
+                    let on_eq = get_1_u16_u32(&raw mut parts_38);
                     if *InterpreterRegisters::op_index(registers, *register_index as usize) == current {
                         next_pc = code_base.offset(*on_eq as isize);
                     } else {
@@ -2598,16 +3049,23 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotBackRef => {
-                    let current_bc: Bytecode = bytecode::kCheckNotBackRef;
-                    let argument_tuple = apply_Lambda_ebbf(
-                        &mut RawMatch_u16_Lambda_880 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_d13f { __base_: __tuple_impl_91e1 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotBackRef;
+                    let argument_tuple = apply_Lambda_ref_tuple_d13f_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_880::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_39 = argument_tuple;
-                    let start_reg: *mut u16 = get_0_u16_u32(&raw mut parts_39);
-                    let on_not_equal: *mut u32 = get_1_u16_u32(&raw mut parts_39);
+                    let start_reg = get_0_u16_u32(&raw mut parts_39);
+                    let on_not_equal = get_1_u16_u32(&raw mut parts_39);
                     let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len: i32 =
+                    let len =
                         (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
                             .wrapping_sub(from);
                     if from >= 0 && len > 0 {
@@ -2628,16 +3086,23 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotBackRefBackward => {
-                    let current_bc: Bytecode = bytecode::kCheckNotBackRefBackward;
-                    let argument_tuple = apply_Lambda_6245(
-                        &mut RawMatch_u16_Lambda_894 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_24c6 { __base_: __tuple_impl_066d { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotBackRefBackward;
+                    let argument_tuple = apply_Lambda_ref_tuple_24c6_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_894::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_40 = argument_tuple;
-                    let start_reg: *mut u16 = get_0_u16_u32(&raw mut parts_40);
-                    let on_not_equal: *mut u32 = get_1_u16_u32(&raw mut parts_40);
+                    let start_reg = get_0_u16_u32(&raw mut parts_40);
+                    let on_not_equal = get_1_u16_u32(&raw mut parts_40);
                     let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len: i32 =
+                    let len =
                         (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
                             .wrapping_sub(from);
                     if from >= 0 && len > 0 {
@@ -2658,16 +3123,23 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotBackRefNoCaseUnicode => {
-                    let current_bc: Bytecode = bytecode::kCheckNotBackRefNoCaseUnicode;
-                    let argument_tuple = apply_Lambda_7f09(
-                        &mut RawMatch_u16_Lambda_908 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_1cf7 { __base_: __tuple_impl_3f3b { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotBackRefNoCaseUnicode;
+                    let argument_tuple = apply_Lambda_ref_tuple_1cf7_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_908::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_41 = argument_tuple;
-                    let start_reg: *mut u16 = get_0_u16_u32(&raw mut parts_41);
-                    let on_not_equal: *mut u32 = get_1_u16_u32(&raw mut parts_41);
+                    let start_reg = get_0_u16_u32(&raw mut parts_41);
+                    let on_not_equal = get_1_u16_u32(&raw mut parts_41);
                     let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len: i32 =
+                    let len =
                         (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
                             .wrapping_sub(from);
                     if from >= 0 && len > 0 {
@@ -2684,16 +3156,23 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotBackRefNoCase => {
-                    let current_bc: Bytecode = bytecode::kCheckNotBackRefNoCase;
-                    let argument_tuple = apply_Lambda_2649(
-                        &mut RawMatch_u16_Lambda_922 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_63be { __base_: __tuple_impl_2aba { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotBackRefNoCase;
+                    let argument_tuple = apply_Lambda_ref_tuple_63be_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_922::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_42 = argument_tuple;
-                    let start_reg: *mut u16 = get_0_u16_u32(&raw mut parts_42);
-                    let on_not_equal: *mut u32 = get_1_u16_u32(&raw mut parts_42);
+                    let start_reg = get_0_u16_u32(&raw mut parts_42);
+                    let on_not_equal = get_1_u16_u32(&raw mut parts_42);
                     let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len: i32 =
+                    let len =
                         (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
                             .wrapping_sub(from);
                     if from >= 0 && len > 0 {
@@ -2710,16 +3189,23 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotBackRefNoCaseUnicodeBackward => {
-                    let current_bc: Bytecode = bytecode::kCheckNotBackRefNoCaseUnicodeBackward;
-                    let argument_tuple = apply_Lambda_5547(
-                        &mut RawMatch_u16_Lambda_937 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_396f { __base_: __tuple_impl_daff { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotBackRefNoCaseUnicodeBackward;
+                    let argument_tuple = apply_Lambda_ref_tuple_396f_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_937::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_43 = argument_tuple;
-                    let start_reg: *mut u16 = get_0_u16_u32(&raw mut parts_43);
-                    let on_not_equal: *mut u32 = get_1_u16_u32(&raw mut parts_43);
+                    let start_reg = get_0_u16_u32(&raw mut parts_43);
+                    let on_not_equal = get_1_u16_u32(&raw mut parts_43);
                     let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len: i32 =
+                    let len =
                         (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
                             .wrapping_sub(from);
                     if from >= 0 && len > 0 {
@@ -2743,16 +3229,23 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotBackRefNoCaseBackward => {
-                    let current_bc: Bytecode = bytecode::kCheckNotBackRefNoCaseBackward;
-                    let argument_tuple = apply_Lambda_3c59(
-                        &mut RawMatch_u16_Lambda_952 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_5491 { __base_: __tuple_impl_1c2c { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotBackRefNoCaseBackward;
+                    let argument_tuple = apply_Lambda_ref_tuple_5491_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_952::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_44 = argument_tuple;
-                    let start_reg: *mut u16 = get_0_u16_u32(&raw mut parts_44);
-                    let on_not_equal: *mut u32 = get_1_u16_u32(&raw mut parts_44);
+                    let start_reg = get_0_u16_u32(&raw mut parts_44);
+                    let on_not_equal = get_1_u16_u32(&raw mut parts_44);
                     let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len: i32 =
+                    let len =
                         (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
                             .wrapping_sub(from);
                     if from >= 0 && len > 0 {
@@ -2776,14 +3269,21 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckAtStart => {
-                    let current_bc: Bytecode = bytecode::kCheckAtStart;
-                    let argument_tuple = apply_Lambda_a890(
-                        &mut RawMatch_u16_Lambda_967 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_df3f { __base_: __tuple_impl_90c6 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckAtStart;
+                    let argument_tuple = apply_Lambda_ref_tuple_df3f_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_967::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_45 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_u32(&raw mut parts_45);
-                    let on_at_start: *mut u32 = get_1_i16_u32(&raw mut parts_45);
+                    let cp_offset = get_0_i16_u32(&raw mut parts_45);
+                    let on_at_start = get_1_i16_u32(&raw mut parts_45);
                     if current.wrapping_add(*cp_offset as i32) == 0 {
                         next_pc = code_base.offset(*on_at_start as isize);
                     } else {
@@ -2792,14 +3292,21 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckNotAtStart => {
-                    let current_bc: Bytecode = bytecode::kCheckNotAtStart;
-                    let argument_tuple = apply_Lambda_7be7(
-                        &mut RawMatch_u16_Lambda_975 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_def0 { __base_: __tuple_impl_e162 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckNotAtStart;
+                    let argument_tuple = apply_Lambda_ref_tuple_def0_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_975::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_46 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_u32(&raw mut parts_46);
-                    let on_not_at_start: *mut u32 = get_1_i16_u32(&raw mut parts_46);
+                    let cp_offset = get_0_i16_u32(&raw mut parts_46);
+                    let on_not_at_start = get_1_i16_u32(&raw mut parts_46);
                     if current.wrapping_add(*cp_offset as i32) == 0 {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     } else {
@@ -2808,13 +3315,17 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kSetCurrentPositionFromEnd => {
-                    let current_bc: Bytecode = bytecode::kSetCurrentPositionFromEnd;
-                    let argument_tuple = apply_Lambda_ec50(
-                        &mut RawMatch_u16_Lambda_983 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut __Cr_tuple_integral_constant_Operand_0_00b4e { __base_: __tuple_impl_f03d { _empty: 0 } },
+                    let current_bc = bytecode::kSetCurrentPositionFromEnd;
+                    let argument_tuple = __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_6ee99::<u16>(
+                        &mut RawMatch_Lambda_983::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
                     let mut parts_47 = argument_tuple;
-                    let by: *mut i16 = get_0_i16(&raw mut parts_47);
+                    let by = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_47);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     if subject.length().wrapping_sub(current) > *by as i32 {
                         current = subject.length().wrapping_sub(*by as i32);
@@ -2823,15 +3334,22 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckPosition => {
-                    let current_bc: Bytecode = bytecode::kCheckPosition;
-                    let argument_tuple = apply_Lambda_f516(
-                        &mut RawMatch_u16_Lambda_991 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_ad12 { __base_: __tuple_impl_606a { _empty: 0 } },
+                    let current_bc = bytecode::kCheckPosition;
+                    let argument_tuple = apply_Lambda_ref_tuple_ad12_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_991::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_48 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_u32(&raw mut parts_48);
-                    let on_failure: *mut u32 = get_1_i16_u32(&raw mut parts_48);
-                    let mut pos: i32 = current.wrapping_add(*cp_offset as i32);
+                    let cp_offset = get_0_i16_u32(&raw mut parts_48);
+                    let on_failure = get_1_i16_u32(&raw mut parts_48);
+                    let mut pos = current.wrapping_add(*cp_offset as i32);
                     if pos >= subject.length() || pos < 0 {
                         next_pc = code_base.offset(*on_failure as isize);
                     } else {
@@ -2840,14 +3358,21 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kCheckSpecialClassRanges => {
-                    let current_bc: Bytecode = bytecode::kCheckSpecialClassRanges;
-                    let argument_tuple = apply_Lambda_d332(
-                        &mut RawMatch_u16_Lambda_1000 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_bf85 { __base_: __tuple_impl_4f11 { _empty: 0 } },
+                    let current_bc = bytecode::kCheckSpecialClassRanges;
+                    let argument_tuple = apply_Lambda_ref_tuple_bf85_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_1000::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_e09b {
+                            __base_: __Cr___tuple_impl_a259d { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_49 = argument_tuple;
-                    let character_set: *mut StandardCharacterSet = get_0_StandardCharacterSet_u32(&raw mut parts_49);
-                    let on_no_match: *mut u32 = get_1_StandardCharacterSet_u32(&raw mut parts_49);
+                    let character_set = get_0_StandardCharacterSet_u32(&raw mut parts_49);
+                    let on_no_match = get_1_StandardCharacterSet_u32(&raw mut parts_49);
                     let match_ = CheckSpecialClassRanges_u16(current_char, *character_set);
                     if match_ {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
@@ -2857,17 +3382,24 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilChar => {
-                    let argument_tuple = apply_Lambda_9a90(
-                        &mut RawMatch_u16_Lambda_1010 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_6df8 { __base_: __tuple_impl_dfce { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_6df8_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_1010::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_c3a7 {
+                            __base_: __Cr___tuple_impl_5f673 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_50 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let advance_by: *mut i16 = get_1_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let character: *mut u16 = get_2_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let bounds_check_offset: *mut i32 = get_3_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let on_match: *mut u32 = get_4_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let on_no_match: *mut u32 = get_5_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
+                    let cp_offset = get_0_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
+                    let advance_by = get_1_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
+                    let character = get_2_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
+                    let bounds_check_offset = get_3_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
+                    let on_match = get_4_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
+                    let on_no_match = get_5_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
                     while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
                         if *character as u32 == current_char {
@@ -2881,18 +3413,25 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilCharAnd => {
-                    let argument_tuple = apply_Lambda_77a4(
-                        &mut RawMatch_u16_Lambda_1023 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_1b0e { __base_: __tuple_impl_151b { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_1b0e_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_1023::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_1b0e {
+                            __base_: __Cr___tuple_impl_880d1 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_51 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let advance_by: *mut i16 = get_1_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let character: *mut u16 = get_2_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let mask: *mut u32 = get_3_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let bounds_check_offset: *mut i32 = get_4_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let on_match: *mut u32 = get_5_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let on_no_match: *mut u32 = get_6_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
+                    let cp_offset = get_0_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
+                    let advance_by = get_1_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
+                    let character = get_2_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
+                    let mask = get_3_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
+                    let bounds_check_offset = get_4_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
+                    let on_match = get_5_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
+                    let on_no_match = get_6_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
                     while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
                         if *character as u32 == (current_char & *mask) {
@@ -2906,17 +3445,24 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilBitInTable => {
-                    let argument_tuple = apply_Lambda_d340(
-                        &mut RawMatch_u16_Lambda_1036 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_c3a7 { __base_: __tuple_impl_d967 { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_c3a7_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_1036::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_c3a7 {
+                            __base_: __Cr___tuple_impl_5f673 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_52 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i16_f40b(&raw mut parts_52);
-                    let advance_by: *mut i16 = get_1_i16_i16_b1a5(&raw mut parts_52);
-                    let table: *mut *const u8 = get_2_i16_i16_95d0(&raw mut parts_52);
-                    let bounds_check_offset: *mut i32 = get_3_i16_i16_8b36(&raw mut parts_52);
-                    let on_match: *mut u32 = get_4_i16_i16_27e0(&raw mut parts_52);
-                    let on_no_match: *mut u32 = get_5_i16_i16_bbf2(&raw mut parts_52);
+                    let cp_offset = get_0_i16_i16_f40b(&raw mut parts_52);
+                    let advance_by = get_1_i16_i16_b1a5(&raw mut parts_52);
+                    let table = get_2_i16_i16_95d0(&raw mut parts_52);
+                    let bounds_check_offset = get_3_i16_i16_8b36(&raw mut parts_52);
+                    let on_match = get_4_i16_i16_27e0(&raw mut parts_52);
+                    let on_no_match = get_5_i16_i16_bbf2(&raw mut parts_52);
                     while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
                         if CheckBitInTable(current_char, *table) {
@@ -2930,18 +3476,25 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilGtOrNotBitInTable => {
-                    let argument_tuple = apply_Lambda_07fd(
-                        &mut RawMatch_u16_Lambda_1049 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_8173 { __base_: __tuple_impl_bc2e { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_8173_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_1049::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_1b0e {
+                            __base_: __Cr___tuple_impl_880d1 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_53 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i16_u16_73f0(&raw mut parts_53);
-                    let advance_by: *mut i16 = get_1_i16_i16_u16_3fea(&raw mut parts_53);
-                    let character: *mut u16 = get_2_i16_i16_u16_044b(&raw mut parts_53);
-                    let table: *mut *const u8 = get_3_i16_i16_u16_0370(&raw mut parts_53);
-                    let bounds_check_offset: *mut i32 = get_4_i16_i16_u16_a47b(&raw mut parts_53);
-                    let on_match: *mut u32 = get_5_i16_i16_u16_55e0(&raw mut parts_53);
-                    let on_no_match: *mut u32 = get_6_i16_i16_u16_e447(&raw mut parts_53);
+                    let cp_offset = get_0_i16_i16_u16_73f0(&raw mut parts_53);
+                    let advance_by = get_1_i16_i16_u16_3fea(&raw mut parts_53);
+                    let character = get_2_i16_i16_u16_044b(&raw mut parts_53);
+                    let table = get_3_i16_i16_u16_0370(&raw mut parts_53);
+                    let bounds_check_offset = get_4_i16_i16_u16_a47b(&raw mut parts_53);
+                    let on_match = get_5_i16_i16_u16_55e0(&raw mut parts_53);
+                    let on_no_match = get_6_i16_i16_u16_e447(&raw mut parts_53);
                     while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
                         if current_char > *character as u32 {
@@ -2960,18 +3513,25 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilCharOrChar => {
-                    let argument_tuple = apply_Lambda_2631(
-                        &mut RawMatch_u16_Lambda_1066 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_eecd { __base_: __tuple_impl_c75c { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_eecd_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_1066::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_1b0e {
+                            __base_: __Cr___tuple_impl_880d1 { _empty: 0 },
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let mut parts_54 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let advance_by: *mut i16 = get_1_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let char1: *mut u16 = get_2_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let char2: *mut u16 = get_3_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let bounds_check_offset: *mut i32 = get_4_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let on_match: *mut u32 = get_5_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let on_no_match: *mut u32 = get_6_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
+                    let cp_offset = get_0_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
+                    let advance_by = get_1_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
+                    let char1 = get_2_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
+                    let char2 = get_3_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
+                    let bounds_check_offset = get_4_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
+                    let on_match = get_5_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
+                    let on_no_match = get_6_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
                     while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
                         current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
                         // The two if-statements below are split up intentionally, as combining
@@ -2993,25 +3553,29 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilOneOfMasked => {
-                    let argument_tuple = apply_Lambda_5391(
-                        &mut RawMatch_u16_Lambda_1086 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_a53f { __base_: __tuple_impl_7230 { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_a53f_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_1086::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_a53f { __base_: __tuple_impl_7230 { _empty: 0 }, _of: std::marker::PhantomData },
                     );
                     let mut parts_55 = argument_tuple;
-                    let cp_offset: *mut i16 = get_0_i16_i16_u32_ecb3(&raw mut parts_55);
-                    let advance_by: *mut i16 = get_1_i16_i16_u32_cefa(&raw mut parts_55);
-                    let both_chars: *mut u32 = get_2_i16_i16_u32_24ae(&raw mut parts_55);
-                    let both_mask: *mut u32 = get_3_i16_i16_u32_0fcb(&raw mut parts_55);
-                    let max_offset: *mut i32 = get_4_i16_i16_u32_90e8(&raw mut parts_55);
-                    let chars1: *mut u32 = get_5_i16_i16_u32_4b70(&raw mut parts_55);
-                    let mask1: *mut u32 = get_6_i16_i16_u32_f77b(&raw mut parts_55);
-                    let chars2: *mut u32 = get_7_i16_i16_u32_c52c(&raw mut parts_55);
-                    let mask2: *mut u32 = get_8_i16_i16_u32_c161(&raw mut parts_55);
-                    let on_match1: *mut u32 = get_9_i16_i16_u32_96a6(&raw mut parts_55);
-                    let on_match2: *mut u32 = get_10_i16_i16_u32_f83d(&raw mut parts_55);
-                    let on_failure: *mut u32 = get_11_i16_i16_u32_444b(&raw mut parts_55);
+                    let cp_offset = get_0_i16_i16_u32_ecb3(&raw mut parts_55);
+                    let advance_by = get_1_i16_i16_u32_cefa(&raw mut parts_55);
+                    let both_chars = get_2_i16_i16_u32_24ae(&raw mut parts_55);
+                    let both_mask = get_3_i16_i16_u32_0fcb(&raw mut parts_55);
+                    let max_offset = get_4_i16_i16_u32_90e8(&raw mut parts_55);
+                    let chars1 = get_5_i16_i16_u32_4b70(&raw mut parts_55);
+                    let mask1 = get_6_i16_i16_u32_f77b(&raw mut parts_55);
+                    let chars2 = get_7_i16_i16_u32_c52c(&raw mut parts_55);
+                    let mask2 = get_8_i16_i16_u32_c161(&raw mut parts_55);
+                    let on_match1 = get_9_i16_i16_u32_96a6(&raw mut parts_55);
+                    let on_match2 = get_10_i16_i16_u32_f83d(&raw mut parts_55);
+                    let on_failure = get_11_i16_i16_u32_444b(&raw mut parts_55);
                     while IndexIsInBounds(current.wrapping_add(*max_offset), subject.length()) {
-                        let mut pos: i32 = current.wrapping_add(*cp_offset as i32);
+                        let mut pos = current.wrapping_add(*cp_offset as i32);
                         current_char = Load4Characters_Vector_const_u16_ref(&raw const subject, pos);
                         if *both_chars == (current_char & *both_mask) {
                             if *chars1 == (current_char & *mask1) {
@@ -3031,31 +3595,35 @@ pub unsafe fn RawMatch_u16(
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilOneOfMasked3 => {
-                    let argument_tuple = apply_Lambda_93e0(
-                        &mut RawMatch_u16_Lambda_1111 { pc: &raw mut pc, no_gc: &raw mut no_gc },
-                        &mut tuple_8601 { __base_: __tuple_impl_1cb3 { _empty: 0 } },
+                    let argument_tuple = apply_Lambda_ref_tuple_8601_ref_1370::<u16>(
+                        &mut RawMatch_Lambda_1111::<u16> {
+                            pc: &raw mut pc,
+                            no_gc: &raw mut no_gc,
+                            _of: std::marker::PhantomData,
+                        },
+                        &mut tuple_8601 { __base_: __tuple_impl_1cb3 { _empty: 0 }, _of: std::marker::PhantomData },
                     );
                     let mut parts_56 = argument_tuple;
-                    let bc0_cp_offset: *mut i16 = get_0_i16_i16_8377(&raw mut parts_56);
-                    let bc0_advance_by: *mut i16 = get_1_i16_i16_9658(&raw mut parts_56);
-                    let bc0_table: *mut *const u8 = get_2_i16_i16_69b3(&raw mut parts_56);
-                    let bc1_bounds_check_offset: *mut i32 = get_3_i16_i16_ee6d(&raw mut parts_56);
-                    let bc1_on_failure: *mut u32 = get_4_i16_i16_48e5(&raw mut parts_56);
-                    let bc1_cp_offset: *mut i16 = get_5_i16_i16_1dc3(&raw mut parts_56);
-                    let bc2_characters: *mut u32 = get_6_i16_i16_657a(&raw mut parts_56);
-                    let bc2_mask: *mut u32 = get_7_i16_i16_0e5b(&raw mut parts_56);
-                    let bc3_by: *mut i16 = get_8_i16_i16_fc34(&raw mut parts_56);
-                    let bc4_bounds_check_offset: *mut i32 = get_9_i16_i16_3479(&raw mut parts_56);
-                    let bc4_cp_offset: *mut i16 = get_10_i16_i16_f85f(&raw mut parts_56);
-                    let bc5_characters: *mut u32 = get_11_i16_i16_7ab4(&raw mut parts_56);
-                    let bc5_mask: *mut u32 = get_12_i16_i16_2ddb(&raw mut parts_56);
-                    let bc5_on_equal: *mut u32 = get_13_i16_i16_d389(&raw mut parts_56);
-                    let bc6_characters: *mut u32 = get_14_i16_i16_4040(&raw mut parts_56);
-                    let bc6_mask: *mut u32 = get_15_i16_i16_0c57(&raw mut parts_56);
-                    let bc6_on_equal: *mut u32 = get_16_i16_i16_ae8f(&raw mut parts_56);
-                    let bc7_characters: *mut u32 = get_17_i16_i16_476f(&raw mut parts_56);
-                    let bc7_mask: *mut u32 = get_18_i16_i16_df20(&raw mut parts_56);
-                    let fallthrough_jump_target: *mut u32 = get_19_i16_i16_a535(&raw mut parts_56);
+                    let bc0_cp_offset = get_0_i16_i16_8377(&raw mut parts_56);
+                    let bc0_advance_by = get_1_i16_i16_9658(&raw mut parts_56);
+                    let bc0_table = get_2_i16_i16_69b3(&raw mut parts_56);
+                    let bc1_bounds_check_offset = get_3_i16_i16_ee6d(&raw mut parts_56);
+                    let bc1_on_failure = get_4_i16_i16_48e5(&raw mut parts_56);
+                    let bc1_cp_offset = get_5_i16_i16_1dc3(&raw mut parts_56);
+                    let bc2_characters = get_6_i16_i16_657a(&raw mut parts_56);
+                    let bc2_mask = get_7_i16_i16_0e5b(&raw mut parts_56);
+                    let bc3_by = get_8_i16_i16_fc34(&raw mut parts_56);
+                    let bc4_bounds_check_offset = get_9_i16_i16_3479(&raw mut parts_56);
+                    let bc4_cp_offset = get_10_i16_i16_f85f(&raw mut parts_56);
+                    let bc5_characters = get_11_i16_i16_7ab4(&raw mut parts_56);
+                    let bc5_mask = get_12_i16_i16_2ddb(&raw mut parts_56);
+                    let bc5_on_equal = get_13_i16_i16_d389(&raw mut parts_56);
+                    let bc6_characters = get_14_i16_i16_4040(&raw mut parts_56);
+                    let bc6_mask = get_15_i16_i16_0c57(&raw mut parts_56);
+                    let bc6_on_equal = get_16_i16_i16_ae8f(&raw mut parts_56);
+                    let bc7_characters = get_17_i16_i16_476f(&raw mut parts_56);
+                    let bc7_mask = get_18_i16_i16_df20(&raw mut parts_56);
+                    let fallthrough_jump_target = get_19_i16_i16_a535(&raw mut parts_56);
                     loop {
                         // bc0: kSkipUntilBitInTable
                         // on_match and on_no_match are constrained to jump to bc1.
@@ -3074,7 +3642,7 @@ pub unsafe fn RawMatch_u16(
                             break 'switch_dispatch_continuation;
                         }
                         // Load 4 characters
-                        let mut pos: i32 = current.wrapping_add(*bc1_cp_offset as i32);
+                        let mut pos = current.wrapping_add(*bc1_cp_offset as i32);
                         current_char = Load4Characters_Vector_const_u16_ref(&raw const subject, pos);
                         // bc2: AndCheck4Chars
                         // on_equal is constrained to jump to bc4.
@@ -3123,1333 +3691,663 @@ pub unsafe fn RawMatch_u16(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_585 {
+pub struct RawMatch_Lambda_585<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_585 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_585 {
+impl<Char: Copy> RawMatch_Lambda_585<Char> {
     #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_01704,
-    ) -> tuple_u32 {
-        make_tuple_u32(BytecodeOperandsBase_2_4::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-impl RawMatch_u16_Lambda_585 {
-    #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_01704,
-    ) -> tuple_u32 {
-        make_tuple_u32(BytecodeOperandsBase_2_4::Get_0(*(*this).pc, *(*this).no_gc))
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>) -> __Cr_tuple_39ed7<u32> {
+        __Cr_make_tuple_T_1148_7d1d1::<u32>(detail_BytecodeOperandsBase_076af::<2, 4>::Get::<u32, 4>(
+            *(*this).pc,
+            *(*this).no_gc,
+        ))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_592 {
+pub struct RawMatch_Lambda_592<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_592 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_592 {
+impl<Char: Copy> RawMatch_Lambda_592<Char> {
     #[inline]
-    pub unsafe fn call_23a4(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_6ba44,
-        ops_2: __Cr_integral_constant_Operand_1_b94e0,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
     ) -> tuple_u16_StackCheckFlag {
         make_tuple_u16_StackCheckFlag(
-            BytecodeOperandsBase_11_7_8::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_11_7_8::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_592 {
-    #[inline]
-    pub unsafe fn call_f246(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_6ba44,
-        ops_2: __Cr_integral_constant_Operand_1_b94e0,
-    ) -> tuple_u16_StackCheckFlag {
-        make_tuple_u16_StackCheckFlag(
-            BytecodeOperandsBase_11_7_8::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_11_7_8::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_11_7_8::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_11_7_8::Get::<RegExpMacroAssembler_StackCheckFlag, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_600 {
+pub struct RawMatch_Lambda_600<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_600 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_600 {
+impl<Char: Copy> RawMatch_Lambda_600<Char> {
     #[inline]
-    pub unsafe fn call_7181(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_3a810,
-        ops_2: __Cr_integral_constant_Operand_1_c9cef,
-    ) -> tuple_u16_i32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_i32 {
         make_tuple_u16_i32(
-            BytecodeOperandsBase_7_7_1::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_7_7_1::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_600 {
-    #[inline]
-    pub unsafe fn call_2d83(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_3a810,
-        ops_2: __Cr_integral_constant_Operand_1_c9cef,
-    ) -> tuple_u16_i32 {
-        make_tuple_u16_i32(
-            BytecodeOperandsBase_7_7_1::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_7_7_1::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_7_7_1::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_7_7_1::Get::<i32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_605 {
+pub struct RawMatch_Lambda_605<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_605 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_605 {
+impl<Char: Copy> RawMatch_Lambda_605<Char> {
     #[inline]
-    pub unsafe fn call_0533(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_57e32,
-        ops_2: __Cr_integral_constant_Operand_1_ed09c,
-    ) -> tuple_u16_u16 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_u16 {
         make_tuple_u16_u16(
-            BytecodeOperandsBase_8_7_7::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_8_7_7::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_605 {
-    #[inline]
-    pub unsafe fn call_ff49(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_57e32,
-        ops_2: __Cr_integral_constant_Operand_1_ed09c,
-    ) -> tuple_u16_u16 {
-        make_tuple_u16_u16(
-            BytecodeOperandsBase_8_7_7::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_8_7_7::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_8_7_7::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_8_7_7::Get::<u16, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_613 {
+pub struct RawMatch_Lambda_613<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_613 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_613 {
+impl<Char: Copy> RawMatch_Lambda_613<Char> {
     #[inline]
-    pub unsafe fn call_ca47(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_a71af,
-        ops_2: __Cr_integral_constant_Operand_1_5ee1c,
-    ) -> tuple_u16_i16 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_i16 {
         make_tuple_u16_i16(
-            BytecodeOperandsBase_9_7_5::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_9_7_5::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_9_7_5::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_9_7_5::Get::<i16, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
-impl RawMatch_u16_Lambda_613 {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatch_Lambda_618<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatch_Lambda_618<Char> {
     #[inline]
-    pub unsafe fn call_1ea9(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_a71af,
-        ops_2: __Cr_integral_constant_Operand_1_5ee1c,
-    ) -> tuple_u16_i16 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_i16 {
         make_tuple_u16_i16(
-            BytecodeOperandsBase_9_7_5::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_9_7_5::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_3_7_5::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_3_7_5::Get::<i16, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_618 {
+pub struct RawMatch_Lambda_623<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_618 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_618 {
+impl<Char: Copy> RawMatch_Lambda_623<Char> {
     #[inline]
-    pub unsafe fn call_97dc(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_6dd5a,
-        ops_2: __Cr_integral_constant_Operand_1_a291a,
-    ) -> tuple_u16_i16 {
-        make_tuple_u16_i16(
-            BytecodeOperandsBase_3_7_5::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_3_7_5::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_618 {
-    #[inline]
-    pub unsafe fn call_9d77(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_6dd5a,
-        ops_2: __Cr_integral_constant_Operand_1_a291a,
-    ) -> tuple_u16_i16 {
-        make_tuple_u16_i16(
-            BytecodeOperandsBase_3_7_5::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_3_7_5::Get_1(*(*this).pc, *(*this).no_gc),
-        )
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>) -> __Cr_tuple_39ed7<u16> {
+        __Cr_make_tuple_T_1148_7d1d1::<u16>(detail_BytecodeOperandsBase_076af::<4, 7>::Get::<u16, 2>(
+            *(*this).pc,
+            *(*this).no_gc,
+        ))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_623 {
+pub struct RawMatch_Lambda_628<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_623 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_623 {
+impl<Char: Copy> RawMatch_Lambda_628<Char> {
     #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_0fd61,
-    ) -> tuple_u16 {
-        make_tuple_u16(BytecodeOperandsBase_4_7::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-impl RawMatch_u16_Lambda_623 {
-    #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_0fd61,
-    ) -> tuple_u16 {
-        make_tuple_u16(BytecodeOperandsBase_4_7::Get_0(*(*this).pc, *(*this).no_gc))
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>) -> __Cr_tuple_39ed7<u16> {
+        __Cr_make_tuple_T_1148_7d1d1::<u16>(detail_BytecodeOperandsBase_076af::<5, 7>::Get::<u16, 2>(
+            *(*this).pc,
+            *(*this).no_gc,
+        ))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_628 {
+pub struct RawMatch_Lambda_633<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_628 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_628 {
+impl<Char: Copy> RawMatch_Lambda_633<Char> {
     #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_47f22,
-    ) -> tuple_u16 {
-        make_tuple_u16(BytecodeOperandsBase_5_7::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-impl RawMatch_u16_Lambda_628 {
-    #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_47f22,
-    ) -> tuple_u16 {
-        make_tuple_u16(BytecodeOperandsBase_5_7::Get_0(*(*this).pc, *(*this).no_gc))
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>) -> __Cr_tuple_39ed7<u16> {
+        __Cr_make_tuple_T_1148_7d1d1::<u16>(detail_BytecodeOperandsBase_076af::<6, 7>::Get::<u16, 2>(
+            *(*this).pc,
+            *(*this).no_gc,
+        ))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_633 {
+pub struct RawMatch_Lambda_643<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_633 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_633 {
+impl<Char: Copy> RawMatch_Lambda_643<Char> {
     #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_c009e,
-    ) -> tuple_u16 {
-        make_tuple_u16(BytecodeOperandsBase_6_7::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-impl RawMatch_u16_Lambda_633 {
-    #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_c009e,
-    ) -> tuple_u16 {
-        make_tuple_u16(BytecodeOperandsBase_6_7::Get_0(*(*this).pc, *(*this).no_gc))
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>) -> __Cr_tuple_39ed7<i16> {
+        __Cr_make_tuple_T_1148_7d1d1::<i16>(detail_BytecodeOperandsBase_076af::<36, 0>::Get::<i16, 2>(
+            *(*this).pc,
+            *(*this).no_gc,
+        ))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_643 {
+pub struct RawMatch_Lambda_657<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_643 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_643 {
+impl<Char: Copy> RawMatch_Lambda_657<Char> {
     #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_4b42c,
-    ) -> tuple_i16 {
-        make_tuple_i16(BytecodeOperandsBase_36_0::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-impl RawMatch_u16_Lambda_643 {
-    #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_4b42c,
-    ) -> tuple_i16 {
-        make_tuple_i16(BytecodeOperandsBase_36_0::Get_0(*(*this).pc, *(*this).no_gc))
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>) -> __Cr_tuple_39ed7<u16> {
+        __Cr_make_tuple_T_1148_7d1d1::<u16>(detail_BytecodeOperandsBase_076af::<12, 7>::Get::<u16, 2>(
+            *(*this).pc,
+            *(*this).no_gc,
+        ))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_657 {
+pub struct RawMatch_Lambda_673<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_657 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_657 {
+impl<Char: Copy> RawMatch_Lambda_673<Char> {
     #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_d2d18,
-    ) -> tuple_u16 {
-        make_tuple_u16(BytecodeOperandsBase_12_7::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-impl RawMatch_u16_Lambda_657 {
-    #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_d2d18,
-    ) -> tuple_u16 {
-        make_tuple_u16(BytecodeOperandsBase_12_7::Get_0(*(*this).pc, *(*this).no_gc))
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>) -> __Cr_tuple_39ed7<i16> {
+        __Cr_make_tuple_T_1148_7d1d1::<i16>(detail_BytecodeOperandsBase_076af::<15, 5>::Get::<i16, 2>(
+            *(*this).pc,
+            *(*this).no_gc,
+        ))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_673 {
+pub struct RawMatch_Lambda_678<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_673 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_673 {
+impl<Char: Copy> RawMatch_Lambda_678<Char> {
     #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_23b62,
-    ) -> tuple_i16 {
-        make_tuple_i16(BytecodeOperandsBase_15_5::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-impl RawMatch_u16_Lambda_673 {
-    #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_23b62,
-    ) -> tuple_i16 {
-        make_tuple_i16(BytecodeOperandsBase_15_5::Get_0(*(*this).pc, *(*this).no_gc))
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>) -> __Cr_tuple_39ed7<u32> {
+        __Cr_make_tuple_T_1148_7d1d1::<u32>(detail_BytecodeOperandsBase_076af::<16, 4>::Get::<u32, 4>(
+            *(*this).pc,
+            *(*this).no_gc,
+        ))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_678 {
+pub struct RawMatch_Lambda_682<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_678 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_678 {
+impl<Char: Copy> RawMatch_Lambda_682<Char> {
     #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_9ed80,
-    ) -> tuple_u32 {
-        make_tuple_u32(BytecodeOperandsBase_16_4::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-impl RawMatch_u16_Lambda_678 {
-    #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_9ed80,
-    ) -> tuple_u32 {
-        make_tuple_u32(BytecodeOperandsBase_16_4::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_682 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_682 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_682 {
-    #[inline]
-    pub unsafe fn call_1b43(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_3e3bb,
-        ops_2: __Cr_integral_constant_Operand_1_67e68,
-    ) -> tuple_i16_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_i16_u32 {
         make_tuple_i16_u32(
-            BytecodeOperandsBase_47_5_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_47_5_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_682 {
-    #[inline]
-    pub unsafe fn call_4acf(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_3e3bb,
-        ops_2: __Cr_integral_constant_Operand_1_67e68,
-    ) -> tuple_i16_u32 {
-        make_tuple_i16_u32(
-            BytecodeOperandsBase_47_5_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_47_5_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_47_5_4::Get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_47_5_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_687 {
+pub struct RawMatch_Lambda_687<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_687 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_687 {
+impl<Char: Copy> RawMatch_Lambda_687<Char> {
     #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_5fb1a,
-    ) -> tuple_u32 {
-        make_tuple_u32(BytecodeOperandsBase_34_4::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-impl RawMatch_u16_Lambda_687 {
-    #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_5fb1a,
-    ) -> tuple_u32 {
-        make_tuple_u32(BytecodeOperandsBase_34_4::Get_0(*(*this).pc, *(*this).no_gc))
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>) -> __Cr_tuple_39ed7<u32> {
+        __Cr_make_tuple_T_1148_7d1d1::<u32>(detail_BytecodeOperandsBase_076af::<34, 4>::Get::<u32, 4>(
+            *(*this).pc,
+            *(*this).no_gc,
+        ))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_696 {
+pub struct RawMatch_Lambda_696<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_696 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_696 {
+impl<Char: Copy> RawMatch_Lambda_696<Char> {
     #[inline]
-    pub unsafe fn call_3ddb(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_ea09a,
-        ops_2: __Cr_integral_constant_Operand_1_86524,
-        ops_3: __Cr_integral_constant_Operand_2_34f1c,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
     ) -> tuple_i16_i32_u32 {
         make_tuple_i16_i32_u32(
-            BytecodeOperandsBase_17_5_6_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_17_5_6_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_17_5_6_4::Get_2(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_17_5_6_4::Get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_17_5_6_4::Get::<i32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_17_5_6_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
-impl RawMatch_u16_Lambda_696 {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatch_Lambda_705<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatch_Lambda_705<Char> {
     #[inline]
-    pub unsafe fn call_4f41(
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>) -> __Cr_tuple_39ed7<i16> {
+        __Cr_make_tuple_T_1148_7d1d1::<i16>(detail_BytecodeOperandsBase_076af::<37, 5>::Get::<i16, 2>(
+            *(*this).pc,
+            *(*this).no_gc,
+        ))
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatch_Lambda_711<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatch_Lambda_711<Char> {
+    #[inline]
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_ea09a,
-        ops_2: __Cr_integral_constant_Operand_1_86524,
-        ops_3: __Cr_integral_constant_Operand_2_34f1c,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
     ) -> tuple_i16_i32_u32 {
         make_tuple_i16_i32_u32(
-            BytecodeOperandsBase_17_5_6_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_17_5_6_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_17_5_6_4::Get_2(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_39_5_6_4::Get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_39_5_6_4::Get::<i32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_39_5_6_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_705 {
+pub struct RawMatch_Lambda_720<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_705 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_705 {
+impl<Char: Copy> RawMatch_Lambda_720<Char> {
     #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_cb9df,
-    ) -> tuple_i16 {
-        make_tuple_i16(BytecodeOperandsBase_37_5::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-impl RawMatch_u16_Lambda_705 {
-    #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_cb9df,
-    ) -> tuple_i16 {
-        make_tuple_i16(BytecodeOperandsBase_37_5::Get_0(*(*this).pc, *(*this).no_gc))
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>) -> __Cr_tuple_39ed7<i16> {
+        __Cr_make_tuple_T_1148_7d1d1::<i16>(detail_BytecodeOperandsBase_076af::<40, 5>::Get::<i16, 2>(
+            *(*this).pc,
+            *(*this).no_gc,
+        ))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_711 {
+pub struct RawMatch_Lambda_726<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_711 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_711 {
+impl<Char: Copy> RawMatch_Lambda_726<Char> {
     #[inline]
-    pub unsafe fn call_10fd(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_4c48d,
-        ops_2: __Cr_integral_constant_Operand_1_758e2,
-        ops_3: __Cr_integral_constant_Operand_2_7f1db,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
     ) -> tuple_i16_i32_u32 {
         make_tuple_i16_i32_u32(
-            BytecodeOperandsBase_39_5_6_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_39_5_6_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_39_5_6_4::Get_2(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_711 {
-    #[inline]
-    pub unsafe fn call_5572(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_4c48d,
-        ops_2: __Cr_integral_constant_Operand_1_758e2,
-        ops_3: __Cr_integral_constant_Operand_2_7f1db,
-    ) -> tuple_i16_i32_u32 {
-        make_tuple_i16_i32_u32(
-            BytecodeOperandsBase_39_5_6_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_39_5_6_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_39_5_6_4::Get_2(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_41_5_6_4::Get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_41_5_6_4::Get::<i32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_41_5_6_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_720 {
+pub struct RawMatch_Lambda_736<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_720 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_720 {
+impl<Char: Copy> RawMatch_Lambda_736<Char> {
     #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_1a8fb,
-    ) -> tuple_i16 {
-        make_tuple_i16(BytecodeOperandsBase_40_5::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-impl RawMatch_u16_Lambda_720 {
-    #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_1a8fb,
-    ) -> tuple_i16 {
-        make_tuple_i16(BytecodeOperandsBase_40_5::Get_0(*(*this).pc, *(*this).no_gc))
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>) -> __Cr_tuple_39ed7<i16> {
+        __Cr_make_tuple_T_1148_7d1d1::<i16>(detail_BytecodeOperandsBase_076af::<42, 5>::Get::<i16, 2>(
+            *(*this).pc,
+            *(*this).no_gc,
+        ))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_726 {
+pub struct RawMatch_Lambda_743<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_726 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_726 {
+impl<Char: Copy> RawMatch_Lambda_743<Char> {
     #[inline]
-    pub unsafe fn call_a7be(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_fa2a4,
-        ops_2: __Cr_integral_constant_Operand_1_ad654,
-        ops_3: __Cr_integral_constant_Operand_2_84f80,
-    ) -> tuple_i16_i32_u32 {
-        make_tuple_i16_i32_u32(
-            BytecodeOperandsBase_41_5_6_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_41_5_6_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_41_5_6_4::Get_2(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_726 {
-    #[inline]
-    pub unsafe fn call_29ff(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_fa2a4,
-        ops_2: __Cr_integral_constant_Operand_1_ad654,
-        ops_3: __Cr_integral_constant_Operand_2_84f80,
-    ) -> tuple_i16_i32_u32 {
-        make_tuple_i16_i32_u32(
-            BytecodeOperandsBase_41_5_6_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_41_5_6_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_41_5_6_4::Get_2(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_736 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_736 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_736 {
-    #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_3fc58,
-    ) -> tuple_i16 {
-        make_tuple_i16(BytecodeOperandsBase_42_5::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-impl RawMatch_u16_Lambda_736 {
-    #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_3fc58,
-    ) -> tuple_i16 {
-        make_tuple_i16(BytecodeOperandsBase_42_5::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_743 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_743 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_743 {
-    #[inline]
-    pub unsafe fn call_8e40(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_87995,
-        ops_2: __Cr_integral_constant_Operand_1_3d933,
-    ) -> tuple_u32_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u32_u32 {
         make_tuple_u32_u32(
-            BytecodeOperandsBase_43_2_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_43_2_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_43_2_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_43_2_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
-impl RawMatch_u16_Lambda_743 {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatch_Lambda_751<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatch_Lambda_751<Char> {
     #[inline]
-    pub unsafe fn call_ddfd(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_87995,
-        ops_2: __Cr_integral_constant_Operand_1_3d933,
-    ) -> tuple_u32_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_u32 {
+        make_tuple_u16_u32(
+            BytecodeOperandsBase_20_3_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_20_3_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatch_Lambda_759<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatch_Lambda_759<Char> {
+    #[inline]
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u32_u32 {
         make_tuple_u32_u32(
-            BytecodeOperandsBase_43_2_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_43_2_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_44_2_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_44_2_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_751 {
+pub struct RawMatch_Lambda_767<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_751 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_751 {
+impl<Char: Copy> RawMatch_Lambda_767<Char> {
     #[inline]
-    pub unsafe fn call_59d0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_25fe5,
-        ops_2: __Cr_integral_constant_Operand_1_2cf43,
-    ) -> tuple_u16_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_u32 {
         make_tuple_u16_u32(
-            BytecodeOperandsBase_20_3_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_20_3_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_751 {
-    #[inline]
-    pub unsafe fn call_6edf(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_25fe5,
-        ops_2: __Cr_integral_constant_Operand_1_2cf43,
-    ) -> tuple_u16_u32 {
-        make_tuple_u16_u32(
-            BytecodeOperandsBase_20_3_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_20_3_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_21_3_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_21_3_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_759 {
+pub struct RawMatch_Lambda_775<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_759 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_759 {
+impl<Char: Copy> RawMatch_Lambda_775<Char> {
     #[inline]
-    pub unsafe fn call_4096(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_f111e,
-        ops_2: __Cr_integral_constant_Operand_1_ec36b,
-    ) -> tuple_u32_u32 {
-        make_tuple_u32_u32(
-            BytecodeOperandsBase_44_2_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_44_2_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_759 {
-    #[inline]
-    pub unsafe fn call_eb79(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_f111e,
-        ops_2: __Cr_integral_constant_Operand_1_ec36b,
-    ) -> tuple_u32_u32 {
-        make_tuple_u32_u32(
-            BytecodeOperandsBase_44_2_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_44_2_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_767 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_767 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_767 {
-    #[inline]
-    pub unsafe fn call_6854(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_419ab,
-        ops_2: __Cr_integral_constant_Operand_1_4050f,
-    ) -> tuple_u16_u32 {
-        make_tuple_u16_u32(
-            BytecodeOperandsBase_21_3_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_21_3_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_767 {
-    #[inline]
-    pub unsafe fn call_921d(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_419ab,
-        ops_2: __Cr_integral_constant_Operand_1_4050f,
-    ) -> tuple_u16_u32 {
-        make_tuple_u16_u32(
-            BytecodeOperandsBase_21_3_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_21_3_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_775 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_775 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_775 {
-    #[inline]
-    pub unsafe fn call_a52c(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_e618b,
-        ops_2: __Cr_integral_constant_Operand_1_f44d1,
-        ops_3: __Cr_integral_constant_Operand_2_3c1fb,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
     ) -> tuple_u32_u32_u32 {
         make_tuple_u32_u32_u32(
-            BytecodeOperandsBase_45_2_2_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_45_2_2_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_45_2_2_4::Get_2(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_45_2_2_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_45_2_2_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_45_2_2_4::Get::<u32, 12>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
-impl RawMatch_u16_Lambda_775 {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatch_Lambda_783<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatch_Lambda_783<Char> {
     #[inline]
-    pub unsafe fn call_fcdd(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_e618b,
-        ops_2: __Cr_integral_constant_Operand_1_f44d1,
-        ops_3: __Cr_integral_constant_Operand_2_3c1fb,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
+    ) -> tuple_u16_u32_u32 {
+        make_tuple_u16_u32_u32(
+            BytecodeOperandsBase_22_3_2_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_22_3_2_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_22_3_2_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatch_Lambda_791<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatch_Lambda_791<Char> {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
     ) -> tuple_u32_u32_u32 {
         make_tuple_u32_u32_u32(
-            BytecodeOperandsBase_45_2_2_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_45_2_2_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_45_2_2_4::Get_2(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_46_2_2_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_46_2_2_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_46_2_2_4::Get::<u32, 12>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_783 {
+pub struct RawMatch_Lambda_799<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_783 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_783 {
+impl<Char: Copy> RawMatch_Lambda_799<Char> {
     #[inline]
-    pub unsafe fn call_51aa(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_62aba,
-        ops_2: __Cr_integral_constant_Operand_1_75611,
-        ops_3: __Cr_integral_constant_Operand_2_0dd4e,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
     ) -> tuple_u16_u32_u32 {
         make_tuple_u16_u32_u32(
-            BytecodeOperandsBase_22_3_2_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_22_3_2_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_22_3_2_4::Get_2(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_783 {
-    #[inline]
-    pub unsafe fn call_1f10(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_62aba,
-        ops_2: __Cr_integral_constant_Operand_1_75611,
-        ops_3: __Cr_integral_constant_Operand_2_0dd4e,
-    ) -> tuple_u16_u32_u32 {
-        make_tuple_u16_u32_u32(
-            BytecodeOperandsBase_22_3_2_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_22_3_2_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_22_3_2_4::Get_2(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_23_3_2_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_23_3_2_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_23_3_2_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_791 {
+pub struct RawMatch_Lambda_807<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_791 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_791 {
+impl<Char: Copy> RawMatch_Lambda_807<Char> {
     #[inline]
-    pub unsafe fn call_30a3(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_e142f,
-        ops_2: __Cr_integral_constant_Operand_1_6c66f,
-        ops_3: __Cr_integral_constant_Operand_2_a857b,
-    ) -> tuple_u32_u32_u32 {
-        make_tuple_u32_u32_u32(
-            BytecodeOperandsBase_46_2_2_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_46_2_2_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_46_2_2_4::Get_2(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_791 {
-    #[inline]
-    pub unsafe fn call_0787(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_e142f,
-        ops_2: __Cr_integral_constant_Operand_1_6c66f,
-        ops_3: __Cr_integral_constant_Operand_2_a857b,
-    ) -> tuple_u32_u32_u32 {
-        make_tuple_u32_u32_u32(
-            BytecodeOperandsBase_46_2_2_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_46_2_2_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_46_2_2_4::Get_2(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_799 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_799 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_799 {
-    #[inline]
-    pub unsafe fn call_fe1a(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_e04f6,
-        ops_2: __Cr_integral_constant_Operand_1_e2104,
-        ops_3: __Cr_integral_constant_Operand_2_626f3,
-    ) -> tuple_u16_u32_u32 {
-        make_tuple_u16_u32_u32(
-            BytecodeOperandsBase_23_3_2_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_23_3_2_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_23_3_2_4::Get_2(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_799 {
-    #[inline]
-    pub unsafe fn call_cf9c(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_e04f6,
-        ops_2: __Cr_integral_constant_Operand_1_e2104,
-        ops_3: __Cr_integral_constant_Operand_2_626f3,
-    ) -> tuple_u16_u32_u32 {
-        make_tuple_u16_u32_u32(
-            BytecodeOperandsBase_23_3_2_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_23_3_2_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_23_3_2_4::Get_2(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_807 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_807 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_807 {
-    #[inline]
-    pub unsafe fn call_4f45(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_5054b,
-        ops_2: __Cr_integral_constant_Operand_1_78841,
-        ops_3: __Cr_integral_constant_Operand_2_003ec,
-        ops_4: __Cr_integral_constant_Operand_3_1877b,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
+        ops_4: integral_constant<i32>,
     ) -> tuple_u16_u16_u16_u32 {
         make_tuple_u16_u16_u16_u32(
-            BytecodeOperandsBase_24_3_3_3_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_24_3_3_3_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_24_3_3_3_4::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_24_3_3_3_4::Get_3(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_807 {
-    #[inline]
-    pub unsafe fn call_d8fe(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_5054b,
-        ops_2: __Cr_integral_constant_Operand_1_78841,
-        ops_3: __Cr_integral_constant_Operand_2_003ec,
-        ops_4: __Cr_integral_constant_Operand_3_1877b,
-    ) -> tuple_u16_u16_u16_u32 {
-        make_tuple_u16_u16_u16_u32(
-            BytecodeOperandsBase_24_3_3_3_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_24_3_3_3_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_24_3_3_3_4::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_24_3_3_3_4::Get_3(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_24_3_3_3_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_24_3_3_3_4::Get::<u16, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_24_3_3_3_4::Get::<u16, 6>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_24_3_3_3_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_816 {
+pub struct RawMatch_Lambda_816<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_816 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_816 {
+impl<Char: Copy> RawMatch_Lambda_816<Char> {
     #[inline]
-    pub unsafe fn call_4aa7(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_073ae,
-        ops_2: __Cr_integral_constant_Operand_1_1d35c,
-        ops_3: __Cr_integral_constant_Operand_2_ba331,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
     ) -> tuple_u16_u16_u32 {
         make_tuple_u16_u16_u32(
-            BytecodeOperandsBase_25_3_3_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_25_3_3_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_25_3_3_4::Get_2(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_25_3_3_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_25_3_3_4::Get::<u16, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_25_3_3_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
-impl RawMatch_u16_Lambda_816 {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatch_Lambda_824<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatch_Lambda_824<Char> {
     #[inline]
-    pub unsafe fn call_18ac(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_073ae,
-        ops_2: __Cr_integral_constant_Operand_1_1d35c,
-        ops_3: __Cr_integral_constant_Operand_2_ba331,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
     ) -> tuple_u16_u16_u32 {
         make_tuple_u16_u16_u32(
-            BytecodeOperandsBase_25_3_3_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_25_3_3_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_25_3_3_4::Get_2(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_26_3_3_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_26_3_3_4::Get::<u16, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_26_3_3_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_824 {
+pub struct RawMatch_Lambda_832<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_824 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_824 {
+impl<Char: Copy> RawMatch_Lambda_832<Char> {
     #[inline]
-    pub unsafe fn call_dd1e(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_3f4e1,
-        ops_2: __Cr_integral_constant_Operand_1_96421,
-        ops_3: __Cr_integral_constant_Operand_2_4daa1,
-    ) -> tuple_u16_u16_u32 {
-        make_tuple_u16_u16_u32(
-            BytecodeOperandsBase_26_3_3_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_26_3_3_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_26_3_3_4::Get_2(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_824 {
-    #[inline]
-    pub unsafe fn call_990e(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_3f4e1,
-        ops_2: __Cr_integral_constant_Operand_1_96421,
-        ops_3: __Cr_integral_constant_Operand_2_4daa1,
-    ) -> tuple_u16_u16_u32 {
-        make_tuple_u16_u16_u32(
-            BytecodeOperandsBase_26_3_3_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_26_3_3_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_26_3_3_4::Get_2(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_832 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_832 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_832 {
-    #[inline]
-    pub unsafe fn call_51eb(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_6adcc,
-        ops_2: __Cr_integral_constant_Operand_1_f4ee0,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
     ) -> tuple_u32_const_u8_ptr {
         make_tuple_u32_const_u8_ptr(
-            BytecodeOperandsBase_38_4_10::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_38_4_10::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_832 {
-    #[inline]
-    pub unsafe fn call_bc07(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_6adcc,
-        ops_2: __Cr_integral_constant_Operand_1_f4ee0,
-    ) -> tuple_u32_const_u8_ptr {
-        make_tuple_u32_const_u8_ptr(
-            BytecodeOperandsBase_38_4_10::Get_0(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_38_4_10::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBase_38_4_10::Get_1(*(*this).pc, *(*this).no_gc),
         )
     }
@@ -4457,1170 +4355,560 @@ impl RawMatch_u16_Lambda_832 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_840 {
+pub struct RawMatch_Lambda_840<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_840 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_840 {
+impl<Char: Copy> RawMatch_Lambda_840<Char> {
     #[inline]
-    pub unsafe fn call_65be(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_48856,
-        ops_2: __Cr_integral_constant_Operand_1_479cc,
-    ) -> tuple_u16_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_u32 {
         make_tuple_u16_u32(
-            BytecodeOperandsBase_27_3_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_27_3_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_840 {
-    #[inline]
-    pub unsafe fn call_10ce(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_48856,
-        ops_2: __Cr_integral_constant_Operand_1_479cc,
-    ) -> tuple_u16_u32 {
-        make_tuple_u16_u32(
-            BytecodeOperandsBase_27_3_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_27_3_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_27_3_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_27_3_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_848 {
+pub struct RawMatch_Lambda_848<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_848 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_848 {
+impl<Char: Copy> RawMatch_Lambda_848<Char> {
     #[inline]
-    pub unsafe fn call_d20b(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_93b07,
-        ops_2: __Cr_integral_constant_Operand_1_84dd7,
-    ) -> tuple_u16_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_u32 {
         make_tuple_u16_u32(
-            BytecodeOperandsBase_28_3_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_28_3_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_848 {
-    #[inline]
-    pub unsafe fn call_305a(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_93b07,
-        ops_2: __Cr_integral_constant_Operand_1_84dd7,
-    ) -> tuple_u16_u32 {
-        make_tuple_u16_u32(
-            BytecodeOperandsBase_28_3_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_28_3_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_28_3_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_28_3_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_856 {
+pub struct RawMatch_Lambda_856<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_856 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_856 {
+impl<Char: Copy> RawMatch_Lambda_856<Char> {
     #[inline]
-    pub unsafe fn call_7f52(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_e2c40,
-        ops_2: __Cr_integral_constant_Operand_1_9a2f8,
-        ops_3: __Cr_integral_constant_Operand_2_b90f2,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
     ) -> tuple_u16_i32_u32 {
         make_tuple_u16_i32_u32(
-            BytecodeOperandsBase_29_7_1_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_29_7_1_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_29_7_1_4::Get_2(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_29_7_1_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_29_7_1_4::Get::<i32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_29_7_1_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
-impl RawMatch_u16_Lambda_856 {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatch_Lambda_864<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatch_Lambda_864<Char> {
     #[inline]
-    pub unsafe fn call_837c(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_e2c40,
-        ops_2: __Cr_integral_constant_Operand_1_9a2f8,
-        ops_3: __Cr_integral_constant_Operand_2_b90f2,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
     ) -> tuple_u16_i32_u32 {
         make_tuple_u16_i32_u32(
-            BytecodeOperandsBase_29_7_1_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_29_7_1_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_29_7_1_4::Get_2(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_30_7_1_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_30_7_1_4::Get::<i32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_30_7_1_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_864 {
+pub struct RawMatch_Lambda_872<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_864 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_864 {
+impl<Char: Copy> RawMatch_Lambda_872<Char> {
     #[inline]
-    pub unsafe fn call_cad7(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_82928,
-        ops_2: __Cr_integral_constant_Operand_1_c6201,
-        ops_3: __Cr_integral_constant_Operand_2_3408f,
-    ) -> tuple_u16_i32_u32 {
-        make_tuple_u16_i32_u32(
-            BytecodeOperandsBase_30_7_1_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_30_7_1_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_30_7_1_4::Get_2(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_864 {
-    #[inline]
-    pub unsafe fn call_8597(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_82928,
-        ops_2: __Cr_integral_constant_Operand_1_c6201,
-        ops_3: __Cr_integral_constant_Operand_2_3408f,
-    ) -> tuple_u16_i32_u32 {
-        make_tuple_u16_i32_u32(
-            BytecodeOperandsBase_30_7_1_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_30_7_1_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_30_7_1_4::Get_2(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_872 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_872 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_872 {
-    #[inline]
-    pub unsafe fn call_1263(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_6da46,
-        ops_2: __Cr_integral_constant_Operand_1_cbb11,
-    ) -> tuple_u16_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_u32 {
         make_tuple_u16_u32(
-            BytecodeOperandsBase_31_7_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_31_7_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_31_7_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_31_7_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
-impl RawMatch_u16_Lambda_872 {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatch_Lambda_880<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatch_Lambda_880<Char> {
     #[inline]
-    pub unsafe fn call_892d(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_6da46,
-        ops_2: __Cr_integral_constant_Operand_1_cbb11,
-    ) -> tuple_u16_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_u32 {
         make_tuple_u16_u32(
-            BytecodeOperandsBase_31_7_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_31_7_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_48_7_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_48_7_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_880 {
+pub struct RawMatch_Lambda_894<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_880 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_880 {
+impl<Char: Copy> RawMatch_Lambda_894<Char> {
     #[inline]
-    pub unsafe fn call_ab1d(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_e8e77,
-        ops_2: __Cr_integral_constant_Operand_1_a8ae3,
-    ) -> tuple_u16_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_u32 {
         make_tuple_u16_u32(
-            BytecodeOperandsBase_48_7_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_48_7_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_51_7_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_51_7_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
-impl RawMatch_u16_Lambda_880 {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatch_Lambda_908<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatch_Lambda_908<Char> {
     #[inline]
-    pub unsafe fn call_79a8(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_e8e77,
-        ops_2: __Cr_integral_constant_Operand_1_a8ae3,
-    ) -> tuple_u16_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_u32 {
         make_tuple_u16_u32(
-            BytecodeOperandsBase_48_7_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_48_7_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_50_7_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_50_7_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_894 {
+pub struct RawMatch_Lambda_922<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_894 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_894 {
+impl<Char: Copy> RawMatch_Lambda_922<Char> {
     #[inline]
-    pub unsafe fn call_1e77(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_d4803,
-        ops_2: __Cr_integral_constant_Operand_1_2595e,
-    ) -> tuple_u16_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_u32 {
         make_tuple_u16_u32(
-            BytecodeOperandsBase_51_7_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_51_7_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_49_7_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_49_7_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
-impl RawMatch_u16_Lambda_894 {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatch_Lambda_937<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatch_Lambda_937<Char> {
     #[inline]
-    pub unsafe fn call_7e12(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_d4803,
-        ops_2: __Cr_integral_constant_Operand_1_2595e,
-    ) -> tuple_u16_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_u32 {
         make_tuple_u16_u32(
-            BytecodeOperandsBase_51_7_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_51_7_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_53_7_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_53_7_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_908 {
+pub struct RawMatch_Lambda_952<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_908 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_908 {
+impl<Char: Copy> RawMatch_Lambda_952<Char> {
     #[inline]
-    pub unsafe fn call_1171(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_8dd96,
-        ops_2: __Cr_integral_constant_Operand_1_69609,
-    ) -> tuple_u16_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_u16_u32 {
         make_tuple_u16_u32(
-            BytecodeOperandsBase_50_7_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_50_7_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_908 {
-    #[inline]
-    pub unsafe fn call_aef3(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_8dd96,
-        ops_2: __Cr_integral_constant_Operand_1_69609,
-    ) -> tuple_u16_u32 {
-        make_tuple_u16_u32(
-            BytecodeOperandsBase_50_7_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_50_7_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_52_7_4::Get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_52_7_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_922 {
+pub struct RawMatch_Lambda_967<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_922 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_922 {
+impl<Char: Copy> RawMatch_Lambda_967<Char> {
     #[inline]
-    pub unsafe fn call_50b0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_4a1bf,
-        ops_2: __Cr_integral_constant_Operand_1_2831b,
-    ) -> tuple_u16_u32 {
-        make_tuple_u16_u32(
-            BytecodeOperandsBase_49_7_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_49_7_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_922 {
-    #[inline]
-    pub unsafe fn call_ea2c(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_4a1bf,
-        ops_2: __Cr_integral_constant_Operand_1_2831b,
-    ) -> tuple_u16_u32 {
-        make_tuple_u16_u32(
-            BytecodeOperandsBase_49_7_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_49_7_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_937 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_937 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_937 {
-    #[inline]
-    pub unsafe fn call_a386(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_bfeeb,
-        ops_2: __Cr_integral_constant_Operand_1_94f19,
-    ) -> tuple_u16_u32 {
-        make_tuple_u16_u32(
-            BytecodeOperandsBase_53_7_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_53_7_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_937 {
-    #[inline]
-    pub unsafe fn call_b021(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_bfeeb,
-        ops_2: __Cr_integral_constant_Operand_1_94f19,
-    ) -> tuple_u16_u32 {
-        make_tuple_u16_u32(
-            BytecodeOperandsBase_53_7_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_53_7_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_952 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_952 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_952 {
-    #[inline]
-    pub unsafe fn call_0302(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_f49ce,
-        ops_2: __Cr_integral_constant_Operand_1_418fa,
-    ) -> tuple_u16_u32 {
-        make_tuple_u16_u32(
-            BytecodeOperandsBase_52_7_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_52_7_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_952 {
-    #[inline]
-    pub unsafe fn call_0139(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_f49ce,
-        ops_2: __Cr_integral_constant_Operand_1_418fa,
-    ) -> tuple_u16_u32 {
-        make_tuple_u16_u32(
-            BytecodeOperandsBase_52_7_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_52_7_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_967 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_967 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_967 {
-    #[inline]
-    pub unsafe fn call_6912(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_56ad1,
-        ops_2: __Cr_integral_constant_Operand_1_77354,
-    ) -> tuple_i16_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_i16_u32 {
         make_tuple_i16_u32(
-            BytecodeOperandsBase_32_5_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_32_5_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_32_5_4::Get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_32_5_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
-impl RawMatch_u16_Lambda_967 {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatch_Lambda_975<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatch_Lambda_975<Char> {
     #[inline]
-    pub unsafe fn call_a00a(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_56ad1,
-        ops_2: __Cr_integral_constant_Operand_1_77354,
-    ) -> tuple_i16_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_i16_u32 {
         make_tuple_i16_u32(
-            BytecodeOperandsBase_32_5_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_32_5_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_33_5_4::Get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_33_5_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_975 {
+pub struct RawMatch_Lambda_983<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatch_Lambda_983<Char> {
+    #[inline]
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>) -> __Cr_tuple_39ed7<i16> {
+        __Cr_make_tuple_T_1148_7d1d1::<i16>(detail_BytecodeOperandsBase_076af::<35, 5>::Get::<i16, 2>(
+            *(*this).pc,
+            *(*this).no_gc,
+        ))
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_975 {
+pub struct RawMatch_Lambda_991<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-impl RawMatch_u8_Lambda_975 {
+impl<Char: Copy> RawMatch_Lambda_991<Char> {
     #[inline]
-    pub unsafe fn call_7b92(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_3236e,
-        ops_2: __Cr_integral_constant_Operand_1_034f9,
-    ) -> tuple_i16_u32 {
+    pub unsafe fn call(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) -> tuple_i16_u32 {
         make_tuple_i16_u32(
-            BytecodeOperandsBase_33_5_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_33_5_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_975 {
-    #[inline]
-    pub unsafe fn call_5689(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_3236e,
-        ops_2: __Cr_integral_constant_Operand_1_034f9,
-    ) -> tuple_i16_u32 {
-        make_tuple_i16_u32(
-            BytecodeOperandsBase_33_5_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_33_5_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_18_5_4::Get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_18_5_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_983 {
+pub struct RawMatch_Lambda_1000<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_983 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_983 {
+impl<Char: Copy> RawMatch_Lambda_1000<Char> {
     #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_6db59,
-    ) -> tuple_i16 {
-        make_tuple_i16(BytecodeOperandsBase_35_5::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-impl RawMatch_u16_Lambda_983 {
-    #[inline]
-    pub unsafe fn call_integral_constant_Operand_0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_6db59,
-    ) -> tuple_i16 {
-        make_tuple_i16(BytecodeOperandsBase_35_5::Get_0(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_991 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_991 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_991 {
-    #[inline]
-    pub unsafe fn call_5bdb(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_7ad3d,
-        ops_2: __Cr_integral_constant_Operand_1_d7452,
-    ) -> tuple_i16_u32 {
-        make_tuple_i16_u32(
-            BytecodeOperandsBase_18_5_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_18_5_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_991 {
-    #[inline]
-    pub unsafe fn call_b488(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_7ad3d,
-        ops_2: __Cr_integral_constant_Operand_1_d7452,
-    ) -> tuple_i16_u32 {
-        make_tuple_i16_u32(
-            BytecodeOperandsBase_18_5_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_18_5_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_1000 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_1000 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_1000 {
-    #[inline]
-    pub unsafe fn call_ad86(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_7dfd6,
-        ops_2: __Cr_integral_constant_Operand_1_48df3,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
     ) -> tuple_StandardCharacterSet_u32 {
         make_tuple_StandardCharacterSet_u32(
-            BytecodeOperandsBase_19_9_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_19_9_4::Get_1(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_1000 {
-    #[inline]
-    pub unsafe fn call_67fa(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_7dfd6,
-        ops_2: __Cr_integral_constant_Operand_1_48df3,
-    ) -> tuple_StandardCharacterSet_u32 {
-        make_tuple_StandardCharacterSet_u32(
-            BytecodeOperandsBase_19_9_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_19_9_4::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_19_9_4::Get::<StandardCharacterSet, 1>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_19_9_4::Get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_1010 {
+pub struct RawMatch_Lambda_1010<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_1010 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_1010 {
+impl<Char: Copy> RawMatch_Lambda_1010<Char> {
     #[inline]
-    pub unsafe fn call_f8a6(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_2b53e,
-        ops_2: __Cr_integral_constant_Operand_1_60e12,
-        ops_3: __Cr_integral_constant_Operand_2_414b4,
-        ops_4: __Cr_integral_constant_Operand_3_5046a,
-        ops_5: __Cr_integral_constant_Operand_4_4e736,
-        ops_6: __Cr_integral_constant_Operand_5_c4008,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
+        ops_4: integral_constant<i32>,
+        ops_5: integral_constant<i32>,
+        ops_6: integral_constant<i32>,
     ) -> tuple_i16_i16_u16_i32_u32_u32 {
         make_tuple_i16_i16_u16_i32_u32_u32(
-            BytecodeOperandsBase_56_5_5_3_6_4_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_56_5_5_3_6_4_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_56_5_5_3_6_4_4::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_56_5_5_3_6_4_4::Get_3(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_56_5_5_3_6_4_4::Get_4(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_56_5_5_3_6_4_4::Get_5(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_1010 {
-    #[inline]
-    pub unsafe fn call_a71b(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_2b53e,
-        ops_2: __Cr_integral_constant_Operand_1_60e12,
-        ops_3: __Cr_integral_constant_Operand_2_414b4,
-        ops_4: __Cr_integral_constant_Operand_3_5046a,
-        ops_5: __Cr_integral_constant_Operand_4_4e736,
-        ops_6: __Cr_integral_constant_Operand_5_c4008,
-    ) -> tuple_i16_i16_u16_i32_u32_u32 {
-        make_tuple_i16_i16_u16_i32_u32_u32(
-            BytecodeOperandsBase_56_5_5_3_6_4_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_56_5_5_3_6_4_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_56_5_5_3_6_4_4::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_56_5_5_3_6_4_4::Get_3(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_56_5_5_3_6_4_4::Get_4(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_56_5_5_3_6_4_4::Get_5(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_03665::<56, 3>::Get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_03665::<56, 3>::Get::<i16, 4>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_03665::<56, 3>::Get::<u16, 6>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_03665::<56, 3>::Get::<i32, 8>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_03665::<56, 3>::Get::<u32, 12>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_03665::<56, 3>::Get::<u32, 16>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_1023 {
+pub struct RawMatch_Lambda_1023<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_1023 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_1023 {
+impl<Char: Copy> RawMatch_Lambda_1023<Char> {
     #[inline]
-    pub unsafe fn call_22c6(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_82ada,
-        ops_2: __Cr_integral_constant_Operand_1_35e36,
-        ops_3: __Cr_integral_constant_Operand_2_faca5,
-        ops_4: __Cr_integral_constant_Operand_3_f2816,
-        ops_5: __Cr_integral_constant_Operand_4_f6283,
-        ops_6: __Cr_integral_constant_Operand_5_35f80,
-        ops_7: __Cr_integral_constant_Operand_6_90c0a,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
+        ops_4: integral_constant<i32>,
+        ops_5: integral_constant<i32>,
+        ops_6: integral_constant<i32>,
+        ops_7: integral_constant<i32>,
     ) -> tuple_i16_i16_u16_u32_i32_u32_u32 {
         make_tuple_i16_i16_u16_u32_i32_u32_u32(
-            BytecodeOperandsBase_55_5_5_3_2_6_4_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_55_5_5_3_2_6_4_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_55_5_5_3_2_6_4_4::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_55_5_5_3_2_6_4_4::Get_3(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_55_5_5_3_2_6_4_4::Get_4(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_55_5_5_3_2_6_4_4::Get_5(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_55_5_5_3_2_6_4_4::Get_6(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_1023 {
-    #[inline]
-    pub unsafe fn call_d0c0(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_82ada,
-        ops_2: __Cr_integral_constant_Operand_1_35e36,
-        ops_3: __Cr_integral_constant_Operand_2_faca5,
-        ops_4: __Cr_integral_constant_Operand_3_f2816,
-        ops_5: __Cr_integral_constant_Operand_4_f6283,
-        ops_6: __Cr_integral_constant_Operand_5_35f80,
-        ops_7: __Cr_integral_constant_Operand_6_90c0a,
-    ) -> tuple_i16_i16_u16_u32_i32_u32_u32 {
-        make_tuple_i16_i16_u16_u32_i32_u32_u32(
-            BytecodeOperandsBase_55_5_5_3_2_6_4_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_55_5_5_3_2_6_4_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_55_5_5_3_2_6_4_4::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_55_5_5_3_2_6_4_4::Get_3(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_55_5_5_3_2_6_4_4::Get_4(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_55_5_5_3_2_6_4_4::Get_5(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_55_5_5_3_2_6_4_4::Get_6(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<55, 2>::Get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<55, 2>::Get::<i16, 4>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<55, 2>::Get::<u16, 6>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<55, 2>::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<55, 2>::Get::<i32, 12>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<55, 2>::Get::<u32, 16>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<55, 2>::Get::<u32, 20>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_1036 {
+pub struct RawMatch_Lambda_1036<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_1036 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_1036 {
+impl<Char: Copy> RawMatch_Lambda_1036<Char> {
     #[inline]
-    pub unsafe fn call_36e2(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_3edd5,
-        ops_2: __Cr_integral_constant_Operand_1_4f3ee,
-        ops_3: __Cr_integral_constant_Operand_2_a88ca,
-        ops_4: __Cr_integral_constant_Operand_3_b9fde,
-        ops_5: __Cr_integral_constant_Operand_4_87536,
-        ops_6: __Cr_integral_constant_Operand_5_7f29e,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
+        ops_4: integral_constant<i32>,
+        ops_5: integral_constant<i32>,
+        ops_6: integral_constant<i32>,
     ) -> tuple_i16_i16_const_u8_ptr_i32_u32_u32 {
         make_tuple_i16_i16_const_u8_ptr_i32_u32_u32(
-            BytecodeOperandsBase_54_5_5_10_6_4_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_54_5_5_10_6_4_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_54_5_5_10_6_4_4::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_54_5_5_10_6_4_4::Get_3(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_54_5_5_10_6_4_4::Get_4(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_54_5_5_10_6_4_4::Get_5(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_1036 {
-    #[inline]
-    pub unsafe fn call_b19c(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_3edd5,
-        ops_2: __Cr_integral_constant_Operand_1_4f3ee,
-        ops_3: __Cr_integral_constant_Operand_2_a88ca,
-        ops_4: __Cr_integral_constant_Operand_3_b9fde,
-        ops_5: __Cr_integral_constant_Operand_4_87536,
-        ops_6: __Cr_integral_constant_Operand_5_7f29e,
-    ) -> tuple_i16_i16_const_u8_ptr_i32_u32_u32 {
-        make_tuple_i16_i16_const_u8_ptr_i32_u32_u32(
-            BytecodeOperandsBase_54_5_5_10_6_4_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_54_5_5_10_6_4_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_54_5_5_10_6_4_4::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_54_5_5_10_6_4_4::Get_3(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_54_5_5_10_6_4_4::Get_4(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_54_5_5_10_6_4_4::Get_5(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_03665::<54, 10>::Get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_03665::<54, 10>::Get::<i16, 4>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_03665::<54, 10>::Get_2(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_03665::<54, 10>::Get::<i32, 24>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_03665::<54, 10>::Get::<u32, 28>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_03665::<54, 10>::Get::<u32, 32>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_1049 {
+pub struct RawMatch_Lambda_1049<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_1049 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_1049 {
+impl<Char: Copy> RawMatch_Lambda_1049<Char> {
     #[inline]
-    pub unsafe fn call_a1b7(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_2cdf1,
-        ops_2: __Cr_integral_constant_Operand_1_bc771,
-        ops_3: __Cr_integral_constant_Operand_2_f5827,
-        ops_4: __Cr_integral_constant_Operand_3_91644,
-        ops_5: __Cr_integral_constant_Operand_4_f0553,
-        ops_6: __Cr_integral_constant_Operand_5_45252,
-        ops_7: __Cr_integral_constant_Operand_6_3e766,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
+        ops_4: integral_constant<i32>,
+        ops_5: integral_constant<i32>,
+        ops_6: integral_constant<i32>,
+        ops_7: integral_constant<i32>,
     ) -> tuple_i16_i16_u16_3bcd {
         make_tuple_i16_i16_u16_378e(
-            BytecodeOperandsBase_58_5_5_3_10_6_4_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_58_5_5_3_10_6_4_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_58_5_5_3_10_6_4_4::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_58_5_5_3_10_6_4_4::Get_3(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_58_5_5_3_10_6_4_4::Get_4(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_58_5_5_3_10_6_4_4::Get_5(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_58_5_5_3_10_6_4_4::Get_6(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_1049 {
-    #[inline]
-    pub unsafe fn call_65b5(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_2cdf1,
-        ops_2: __Cr_integral_constant_Operand_1_bc771,
-        ops_3: __Cr_integral_constant_Operand_2_f5827,
-        ops_4: __Cr_integral_constant_Operand_3_91644,
-        ops_5: __Cr_integral_constant_Operand_4_f0553,
-        ops_6: __Cr_integral_constant_Operand_5_45252,
-        ops_7: __Cr_integral_constant_Operand_6_3e766,
-    ) -> tuple_i16_i16_u16_3bcd {
-        make_tuple_i16_i16_u16_378e(
-            BytecodeOperandsBase_58_5_5_3_10_6_4_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_58_5_5_3_10_6_4_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_58_5_5_3_10_6_4_4::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_58_5_5_3_10_6_4_4::Get_3(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_58_5_5_3_10_6_4_4::Get_4(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_58_5_5_3_10_6_4_4::Get_5(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_58_5_5_3_10_6_4_4::Get_6(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<58, 10>::Get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<58, 10>::Get::<i16, 4>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<58, 10>::Get::<u16, 6>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<58, 10>::Get_3(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<58, 10>::Get::<i32, 24>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<58, 10>::Get::<u32, 28>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<58, 10>::Get::<u32, 32>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_1066 {
+pub struct RawMatch_Lambda_1066<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_1066 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_1066 {
+impl<Char: Copy> RawMatch_Lambda_1066<Char> {
     #[inline]
-    pub unsafe fn call_0cd0(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_3b4b2,
-        ops_2: __Cr_integral_constant_Operand_1_b82ee,
-        ops_3: __Cr_integral_constant_Operand_2_77ae8,
-        ops_4: __Cr_integral_constant_Operand_3_975d4,
-        ops_5: __Cr_integral_constant_Operand_4_27986,
-        ops_6: __Cr_integral_constant_Operand_5_aad88,
-        ops_7: __Cr_integral_constant_Operand_6_e2148,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
+        ops_4: integral_constant<i32>,
+        ops_5: integral_constant<i32>,
+        ops_6: integral_constant<i32>,
+        ops_7: integral_constant<i32>,
     ) -> tuple_i16_i16_u16_u16_i32_u32_u32 {
         make_tuple_i16_i16_u16_u16_i32_u32_u32(
-            BytecodeOperandsBase_57_5_5_3_3_6_4_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_57_5_5_3_3_6_4_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_57_5_5_3_3_6_4_4::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_57_5_5_3_3_6_4_4::Get_3(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_57_5_5_3_3_6_4_4::Get_4(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_57_5_5_3_3_6_4_4::Get_5(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_57_5_5_3_3_6_4_4::Get_6(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_1066 {
-    #[inline]
-    pub unsafe fn call_37c6(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_3b4b2,
-        ops_2: __Cr_integral_constant_Operand_1_b82ee,
-        ops_3: __Cr_integral_constant_Operand_2_77ae8,
-        ops_4: __Cr_integral_constant_Operand_3_975d4,
-        ops_5: __Cr_integral_constant_Operand_4_27986,
-        ops_6: __Cr_integral_constant_Operand_5_aad88,
-        ops_7: __Cr_integral_constant_Operand_6_e2148,
-    ) -> tuple_i16_i16_u16_u16_i32_u32_u32 {
-        make_tuple_i16_i16_u16_u16_i32_u32_u32(
-            BytecodeOperandsBase_57_5_5_3_3_6_4_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_57_5_5_3_3_6_4_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_57_5_5_3_3_6_4_4::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_57_5_5_3_3_6_4_4::Get_3(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_57_5_5_3_3_6_4_4::Get_4(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_57_5_5_3_3_6_4_4::Get_5(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_57_5_5_3_3_6_4_4::Get_6(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<57, 3>::Get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<57, 3>::Get::<i16, 4>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<57, 3>::Get::<u16, 6>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<57, 3>::Get::<u16, 8>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<57, 3>::Get::<i32, 12>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<57, 3>::Get::<u32, 16>(*(*this).pc, *(*this).no_gc),
+            detail_BytecodeOperandsBase_d20ab::<57, 3>::Get::<u32, 20>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_1086 {
+pub struct RawMatch_Lambda_1086<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_1086 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_1086 {
+impl<Char: Copy> RawMatch_Lambda_1086<Char> {
     #[inline]
-    pub unsafe fn call_d925(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_b7636,
-        ops_2: __Cr_integral_constant_Operand_1_d52c1,
-        ops_3: __Cr_integral_constant_Operand_2_05c73,
-        ops_4: __Cr_integral_constant_Operand_3_c2ec6,
-        ops_5: __Cr_integral_constant_Operand_4_d2893,
-        ops_6: __Cr_integral_constant_Operand_5_95683,
-        ops_7: __Cr_integral_constant_Operand_6_c5074,
-        ops_8: __Cr_integral_constant_Operand_7_89e57,
-        ops_9: __Cr_integral_constant_Operand_8_17634,
-        ops_10: __Cr_integral_constant_Operand_9_0b1e2,
-        ops_11: __Cr_integral_constant_Operand_10_1614e,
-        ops_12: __Cr_integral_constant_Operand_11_4a447,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
+        ops_4: integral_constant<i32>,
+        ops_5: integral_constant<i32>,
+        ops_6: integral_constant<i32>,
+        ops_7: integral_constant<i32>,
+        ops_8: integral_constant<i32>,
+        ops_9: integral_constant<i32>,
+        ops_10: integral_constant<i32>,
+        ops_11: integral_constant<i32>,
+        ops_12: integral_constant<i32>,
     ) -> tuple_i16_i16_u32_u32_5949 {
         make_tuple_i16_i16_u32_u32_000e(
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_3(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_4(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_5(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_6(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_7(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_8(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_9(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_10(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_11(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_1086 {
-    #[inline]
-    pub unsafe fn call_cdf7(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_b7636,
-        ops_2: __Cr_integral_constant_Operand_1_d52c1,
-        ops_3: __Cr_integral_constant_Operand_2_05c73,
-        ops_4: __Cr_integral_constant_Operand_3_c2ec6,
-        ops_5: __Cr_integral_constant_Operand_4_d2893,
-        ops_6: __Cr_integral_constant_Operand_5_95683,
-        ops_7: __Cr_integral_constant_Operand_6_c5074,
-        ops_8: __Cr_integral_constant_Operand_7_89e57,
-        ops_9: __Cr_integral_constant_Operand_8_17634,
-        ops_10: __Cr_integral_constant_Operand_9_0b1e2,
-        ops_11: __Cr_integral_constant_Operand_10_1614e,
-        ops_12: __Cr_integral_constant_Operand_11_4a447,
-    ) -> tuple_i16_i16_u32_u32_5949 {
-        make_tuple_i16_i16_u32_u32_000e(
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_3(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_4(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_5(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_6(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_7(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_8(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_9(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_10(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get_11(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get::<i16, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get::<u32, 8>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get::<u32, 12>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get::<i32, 16>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get::<u32, 20>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get::<u32, 24>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get::<u32, 28>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get::<u32, 32>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get::<u32, 36>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get::<u32, 40>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Get::<u32, 44>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatch_u16_Lambda_1111 {
+pub struct RawMatch_Lambda_1111<Char> {
     pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatch_u8_Lambda_1111 {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-}
-
-impl RawMatch_u8_Lambda_1111 {
+impl<Char: Copy> RawMatch_Lambda_1111<Char> {
     #[inline]
-    pub unsafe fn call_73b0(
+    pub unsafe fn call(
         this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_30e22,
-        ops_2: __Cr_integral_constant_Operand_1_4af44,
-        ops_3: __Cr_integral_constant_Operand_2_4557d,
-        ops_4: __Cr_integral_constant_Operand_3_77bb1,
-        ops_5: __Cr_integral_constant_Operand_4_a7044,
-        ops_6: __Cr_integral_constant_Operand_5_cb703,
-        ops_7: __Cr_integral_constant_Operand_6_c6997,
-        ops_8: __Cr_integral_constant_Operand_7_87eb5,
-        ops_9: __Cr_integral_constant_Operand_8_77a1d,
-        ops_10: __Cr_integral_constant_Operand_9_39746,
-        ops_11: __Cr_integral_constant_Operand_10_bb25b,
-        ops_12: __Cr_integral_constant_Operand_11_1a069,
-        ops_13: integral_constant_Operand_12,
-        ops_14: integral_constant_Operand_13,
-        ops_15: integral_constant_Operand_14,
-        ops_16: integral_constant_Operand_15,
-        ops_17: integral_constant_Operand_16,
-        ops_18: integral_constant_Operand_17,
-        ops_19: integral_constant_Operand_18,
-        ops_20: integral_constant_Operand_19,
+        ops: integral_constant<i32>,
+        ops_2: integral_constant<i32>,
+        ops_3: integral_constant<i32>,
+        ops_4: integral_constant<i32>,
+        ops_5: integral_constant<i32>,
+        ops_6: integral_constant<i32>,
+        ops_7: integral_constant<i32>,
+        ops_8: integral_constant<i32>,
+        ops_9: integral_constant<i32>,
+        ops_10: integral_constant<i32>,
+        ops_11: integral_constant<i32>,
+        ops_12: integral_constant<i32>,
+        ops_13: integral_constant<i32>,
+        ops_14: integral_constant<i32>,
+        ops_15: integral_constant<i32>,
+        ops_16: integral_constant<i32>,
+        ops_17: integral_constant<i32>,
+        ops_18: integral_constant<i32>,
+        ops_19: integral_constant<i32>,
+        ops_20: integral_constant<i32>,
     ) -> tuple_i16_i16_3642 {
         make_tuple_i16_i16_d476(
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_1(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<i16, 4>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_3(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_4(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_5(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_6(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_7(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_8(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_9(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_10(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_11(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_12(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_13(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_14(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_15(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_16(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_17(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_18(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_19(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-impl RawMatch_u16_Lambda_1111 {
-    #[inline]
-    pub unsafe fn call_2501(
-        this: *const Self,
-        ops: __Cr_integral_constant_Operand_0_30e22,
-        ops_2: __Cr_integral_constant_Operand_1_4af44,
-        ops_3: __Cr_integral_constant_Operand_2_4557d,
-        ops_4: __Cr_integral_constant_Operand_3_77bb1,
-        ops_5: __Cr_integral_constant_Operand_4_a7044,
-        ops_6: __Cr_integral_constant_Operand_5_cb703,
-        ops_7: __Cr_integral_constant_Operand_6_c6997,
-        ops_8: __Cr_integral_constant_Operand_7_87eb5,
-        ops_9: __Cr_integral_constant_Operand_8_77a1d,
-        ops_10: __Cr_integral_constant_Operand_9_39746,
-        ops_11: __Cr_integral_constant_Operand_10_bb25b,
-        ops_12: __Cr_integral_constant_Operand_11_1a069,
-        ops_13: integral_constant_Operand_12,
-        ops_14: integral_constant_Operand_13,
-        ops_15: integral_constant_Operand_14,
-        ops_16: integral_constant_Operand_15,
-        ops_17: integral_constant_Operand_16,
-        ops_18: integral_constant_Operand_17,
-        ops_19: integral_constant_Operand_18,
-        ops_20: integral_constant_Operand_19,
-    ) -> tuple_i16_i16_3642 {
-        make_tuple_i16_i16_d476(
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_0(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_1(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_2(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_3(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_4(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_5(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_6(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_7(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_8(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_9(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_10(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_11(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_12(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_13(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_14(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_15(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_16(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_17(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_18(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get_19(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<i32, 24>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<u32, 28>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<i16, 32>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<u32, 36>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<u32, 40>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<i16, 44>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<i32, 48>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<i16, 52>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<u32, 56>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<u32, 60>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<u32, 64>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<u32, 68>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<u32, 72>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<u32, 76>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<u32, 80>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<u32, 84>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Get::<u32, 88>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
@@ -5629,8 +4917,8 @@ impl IrregexpInterpreter {
     // static
     pub unsafe fn Match(
         isolate: *mut Isolate,
-        regexp_data: Tagged_IrRegExpData,
-        mut subject_string: Tagged_String_,
+        regexp_data: internal_Tagged_c3d49<IrRegExpData, Tagged_HeapObject>,
+        mut subject_string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         output_registers: *mut i32,
         output_register_count: i32,
         mut start_position: i32,
@@ -5642,11 +4930,6 @@ impl IrregexpInterpreter {
         let is_any_unicode =
             IsEitherUnicode(JSRegExp::AsRegExpFlags(RegExpData::flags(regexp_data.op_arrow() as *const RegExpData)));
         let is_one_byte = String_::IsOneByteRepresentationUnderneath(subject_string);
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         rt::check!(
             IrRegExpData::has_bytecode(regexp_data.op_arrow(), is_one_byte),
             V8_Fatal,
@@ -5701,8 +4984,8 @@ impl IrregexpInterpreter {
 
     pub unsafe fn MatchInternal(
         isolate: *mut Isolate,
-        code_array: *mut Tagged_TrustedByteArray,
-        subject_string: *mut Tagged_String_,
+        code_array: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+        subject_string: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         output_registers: *mut i32,
         output_register_count: i32,
         total_register_count: i32,
@@ -5716,7 +4999,7 @@ impl IrregexpInterpreter {
         //    aborts afterwards, and thus possible-moved objects are never used.
         // 2. When handling interrupts. We manually relocate unhandlified references
         //    after interrupts have run.
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut previous_char = b'\n' as u16;
         let mut subject_content = rt::room!(String__FlatContent);
         String_::GetFlatContent(&raw mut subject_content, (*subject_string).op_arrow(), &raw const no_gc);
@@ -5777,10 +5060,12 @@ impl IrregexpInterpreter {
         rt::local!(no_js, DisallowJavascriptExecution);
         DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
         let _no_js = rt::guard(no_js);
-        let subject_string =
-            Cast_String__Object_Tagged(Tagged_Object::new_usize(subject), SourceLocation::CurrentIfDebug());
-        let regexp_data_obj = SbxCast_IrRegExpData_298e(
-            TrustedCast_TrustedObject_Object_Tagged(
+        let subject_string = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+            Tagged_Object::new_usize(subject),
+            SourceLocation::CurrentIfDebug(),
+        );
+        let regexp_data_obj = SbxCast::<TrustedObject>(
+            internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<TrustedObject>(
                 Tagged_Object::new_usize(regexp_data),
                 SourceLocation::CurrentIfDebug(),
             ),
@@ -5804,16 +5089,16 @@ impl IrregexpInterpreter {
 
     pub unsafe fn MatchForCallFromRuntime(
         isolate: *mut Isolate,
-        regexp_data: DirectHandle_IrRegExpData,
-        subject_string: DirectHandle_String_,
+        regexp_data: DirectHandle<IrRegExpData>,
+        subject_string: DirectHandle<String_>,
         output_registers: *mut i32,
         output_register_count: i32,
         start_position: i32,
     ) -> i32 {
         Self::Match(
             isolate,
-            regexp_data.op_deref(),
-            subject_string.op_deref(),
+            regexp_data.internal_op_deref_const_6bcd5(),
+            subject_string.internal_op_deref_const_6bcd5(),
             output_registers,
             output_register_count,
             start_position,

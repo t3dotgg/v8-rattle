@@ -110,7 +110,11 @@ pub use on::*;
 
 #[cfg(not(feature = "zap"))]
 mod off {
-    pub use crate::direct::{free, malloc, new_aligned_nothrow as operator_new_aligned_nothrow, new_nothrow as operator_new_nothrow, realloc};
+    #[cfg(not(feature = "heap"))]
+    pub use crate::direct as heap;
+    #[cfg(feature = "heap")]
+    pub use crate::heap;
+    pub use heap::{free, malloc, new_aligned_nothrow as operator_new_aligned_nothrow, new_nothrow as operator_new_nothrow, realloc};
 
     #[inline(always)]
     pub unsafe fn blank_at<T>(_room: *mut T) {}

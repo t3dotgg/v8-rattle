@@ -8,20 +8,20 @@
 //
 // From third_party/libc++/src/include/__algorithm/max_element.h
 
-use crate::lib::__algorithm::comp::__less;
-use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_f64_ptr, op_eq___wrap_iter_f64_ptr_ref};
+use crate::lib::__algorithm::comp::__Cr___less_9257e;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 
 #[inline]
 pub unsafe fn __max_element___less_ref___wrap_iter_f64_ptr(
-    mut __first: __wrap_iter_f64_ptr,
-    __last: __wrap_iter_f64_ptr,
-    __comp: __less,
-) -> __wrap_iter_f64_ptr {
-    if !op_eq___wrap_iter_f64_ptr_ref(__first, __last) {
+    mut __first: __wrap_iter<*mut f64>,
+    __last: __wrap_iter<*mut f64>,
+    __comp: __Cr___less_9257e,
+) -> __wrap_iter<*mut f64> {
+    if !__Cr_op_eq_T_T_bc68b::<f64>(__first, __last) {
         let mut i = __first;
         while !{
-            let p_1 = __wrap_iter_f64_ptr::op_inc(&raw mut i) as *const __wrap_iter_f64_ptr;
-            op_eq___wrap_iter_f64_ptr_ref(*p_1, __last)
+            let p_1 = __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f64>;
+            __Cr_op_eq_T_T_bc68b::<f64>(*p_1, __last)
         } {
             if __comp.call_f64_f64(*__first.op_deref(), *i.op_deref()) {
                 __first = i;
@@ -33,17 +33,17 @@ pub unsafe fn __max_element___less_ref___wrap_iter_f64_ptr(
 
 #[inline]
 pub unsafe fn max_element___wrap_iter_f64_ptr___less(
-    __first: __wrap_iter_f64_ptr,
-    __last: __wrap_iter_f64_ptr,
-    __comp: __less,
-) -> __wrap_iter_f64_ptr {
+    __first: __wrap_iter<*mut f64>,
+    __last: __wrap_iter<*mut f64>,
+    __comp: __Cr___less_9257e,
+) -> __wrap_iter<*mut f64> {
     __max_element___less_ref___wrap_iter_f64_ptr(__first, __last, __comp)
 }
 
 #[inline]
 pub unsafe fn max_element___wrap_iter_f64_ptr(
-    __first: __wrap_iter_f64_ptr,
-    __last: __wrap_iter_f64_ptr,
-) -> __wrap_iter_f64_ptr {
-    max_element___wrap_iter_f64_ptr___less(__first, __last, rt::zeroed!(__less))
+    __first: __wrap_iter<*mut f64>,
+    __last: __wrap_iter<*mut f64>,
+) -> __wrap_iter<*mut f64> {
+    max_element___wrap_iter_f64_ptr___less(__first, __last, rt::zeroed!(__Cr___less_9257e))
 }

@@ -30,8 +30,10 @@
 // From third_party/googletest/src/googletest/src/gtest-filepath.cc
 
 use crate::imports::{getcwd, mkdir};
-use crate::lib::__iterator::wrap_iter::{__wrap_iter_const_i8_ptr, __wrap_iter_i8_ptr, op_eq___wrap_iter_const_i8_ptr_ref};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::wrap_iter::{
+    __Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __Cr_op_sub_T_T_218_d2053, __wrap_iter, op_eq_194,
+};
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
@@ -40,10 +42,8 @@ use crate::lib::string::{
 };
 use crate::lib::x86_64_linux_gnu::bits::stat::stat;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timespec::timespec;
-use crate::src::copies::lib::__iterator::wrap_iter::{op_eq___wrap_iter_i8_ptr_ref, op_sub_const_i8_ptr};
 use crate::src::copies::lib::string::op_add_i8_char_traits_i8_allocator_i8;
 use crate::test_::common::copies::lib::__iterator::prev::prev___wrap_iter_i8_ptr_0;
-use crate::test_::common::copies::lib::__iterator::wrap_iter::op_eq_i8_ptr;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::StreamableToString_i32;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_filepath::FilePath;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{IsDir, Stat};
@@ -70,7 +70,7 @@ impl FilePath {
             string::ctor_0(
                 t_2.p(),
                 if result.is_null() { rt::EMPTY.as_ptr() } else { &raw mut cwd as *const i8 },
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             Self::ctor_string(ret, t_2.live());
         }
@@ -84,18 +84,19 @@ impl FilePath {
         let mut dot_extension = rt::room!(string);
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c".".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c".".as_ptr(), rt::zeroed!(allocator<i8>));
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut dot_extension, t_1.live(), extension);
         }
         let _dot_extension = rt::guard(&raw mut dot_extension);
         if String_::EndsWithCaseInsensitive(&raw const (*this).pathname_, &raw const dot_extension) {
             {
                 rt::temp!(t_2, string);
-                string::substr(
+                string::__Cr_substr_usize_usize_const_bd081(
                     t_2.p(),
                     &raw const (*this).pathname_,
                     0,
-                    string::length(&raw const (*this).pathname_).wrapping_sub(string::length(&raw const dot_extension)),
+                    string::__Cr_length_const_f9999(&raw const (*this).pathname_)
+                        .wrapping_sub(string::__Cr_length_const_f9999(&raw const dot_extension)),
                 );
                 Self::ctor_string(ret, t_2.live());
             }
@@ -113,13 +114,13 @@ impl FilePath {
     }
 
     pub unsafe fn CalculateRootLength(this: *const Self) -> usize {
-        let path: *const string = &raw const (*this).pathname_;
-        let mut s = string::begin_const(path);
-        let end = string::end_const(path);
-        if !op_eq___wrap_iter_const_i8_ptr_ref(s, end) && IsPathSeparator(*s.__Cr_op_deref_const_ec9da()) {
-            __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut s);
+        let path = &raw const (*this).pathname_;
+        let mut s = string::__Cr_begin_const_a7072(path);
+        let end = string::__Cr_end_const_83253(path);
+        if !__Cr_op_eq_T_T_1f82b::<i8>(s, end) && IsPathSeparator(*s.op_deref()) {
+            __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut s);
         }
-        op_sub_const_i8_ptr(s, string::begin_const(path)) as usize
+        __Cr_op_sub_T_T_218_d2053::<i8>(s, string::__Cr_begin_const_a7072(path)) as usize
     }
 
     // Returns a copy of the FilePath with the directory part removed.
@@ -133,7 +134,7 @@ impl FilePath {
         {
             rt::temp!(t_1, string);
             if !last_sep.is_null() {
-                string::ctor_0(t_1.p(), last_sep.add(1), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), last_sep.add(1), rt::zeroed!(allocator<i8>));
                 Self::ctor_string(ret, t_1.live());
             } else {
                 Self::ctor_FilePath_ref(ret, this);
@@ -159,7 +160,7 @@ impl FilePath {
                     t_1.p(),
                     Self::c_str(this),
                     rt::ptr_diff(last_sep.add(1), Self::c_str(this)) as usize,
-                    rt::zeroed!(allocator_i8),
+                    rt::zeroed!(allocator<i8>),
                 );
                 string::__Cr_op_assign_string_ref_7549b(dir, t_1.live());
             }
@@ -300,13 +301,13 @@ impl FilePath {
             st_ctim: timespec { tv_sec: 0, tv_nsec: 0 },
             __glibc_reserved: [0; 3],
         };
-        Stat(string::c_str(&raw const (*this).pathname_), &raw mut file_stat) == 0
+        Stat(string::__Cr_c_str_const_e0295(&raw const (*this).pathname_), &raw mut file_stat) == 0
     }
 
     // Returns true if pathname describes a directory in the file-system
     // that exists.
     pub unsafe fn DirectoryExists(this: *const Self) -> bool {
-        let path: *const Self = this;
+        let path = this;
         let mut file_stat = stat {
             st_dev: 0,
             st_ino: 0,
@@ -324,7 +325,7 @@ impl FilePath {
             st_ctim: timespec { tv_sec: 0, tv_nsec: 0 },
             __glibc_reserved: [0; 3],
         };
-        let result: bool = Stat(Self::c_str(path), &raw mut file_stat) == 0 && IsDir(&raw const file_stat);
+        let result = Stat(Self::c_str(path), &raw mut file_stat) == 0 && IsDir(&raw const file_stat);
         result
     }
 
@@ -333,8 +334,11 @@ impl FilePath {
     pub unsafe fn IsRootDirectory(this: *const Self) -> bool {
         let root_length = Self::CalculateRootLength(this);
         root_length > 0
-            && root_length == string::size(&raw const (*this).pathname_)
-            && IsPathSeparator(*string::op_index_const(&raw const (*this).pathname_, root_length.wrapping_sub(1)))
+            && root_length == string::__Cr_size_const_a6eef(&raw const (*this).pathname_)
+            && IsPathSeparator(*string::__Cr_op_index_usize_const_95e27(
+                &raw const (*this).pathname_,
+                root_length.wrapping_sub(1),
+            ))
     }
 
     // Returns true if pathname describes an absolute path.
@@ -368,17 +372,17 @@ impl FilePath {
                 break;
             }
         }
-        _full_pathname.forget();
+        core::mem::forget(_full_pathname);
     }
 
     // Returns true if FilePath ends with a path separator, which indicates that
     // it is intended to represent a directory. Returns false otherwise.
     // This does NOT check that a directory (or file) actually exists.
     pub unsafe fn IsDirectory(this: *const Self) -> bool {
-        !string::empty(&raw const (*this).pathname_)
-            && IsPathSeparator(*string::op_index_const(
+        !string::__Cr_empty_const_672c8(&raw const (*this).pathname_)
+            && IsPathSeparator(*string::__Cr_op_index_usize_const_95e27(
                 &raw const (*this).pathname_,
-                string::length(&raw const (*this).pathname_).wrapping_sub(1),
+                string::__Cr_length_const_f9999(&raw const (*this).pathname_).wrapping_sub(1),
             ))
     }
 
@@ -389,7 +393,7 @@ impl FilePath {
         if !Self::IsDirectory(this) {
             return false;
         }
-        if string::empty(&raw const (*this).pathname_) || Self::DirectoryExists(this) {
+        if string::__Cr_empty_const_672c8(&raw const (*this).pathname_) || Self::DirectoryExists(this) {
             return true;
         }
         rt::local!(parent, Self);
@@ -407,7 +411,7 @@ impl FilePath {
     // directory for any reason, including if the parent directory does not
     // exist. Not named "CreateDirectory" because that's a macro on Windows.
     pub unsafe fn CreateFolder(this: *const Self) -> bool {
-        let result = mkdir(string::c_str(&raw const (*this).pathname_), 0o777);
+        let result = mkdir(string::__Cr_c_str_const_e0295(&raw const (*this).pathname_), 0o777);
         if result == -1 {
             return Self::DirectoryExists(this);
         }
@@ -421,11 +425,11 @@ impl FilePath {
         {
             rt::temp!(t_1, string);
             if Self::IsDirectory(this) {
-                string::substr(
+                string::__Cr_substr_usize_usize_const_bd081(
                     t_1.p(),
                     &raw const (*this).pathname_,
                     0,
-                    string::length(&raw const (*this).pathname_).wrapping_sub(1),
+                    string::__Cr_length_const_f9999(&raw const (*this).pathname_).wrapping_sub(1),
                 );
                 Self::ctor_string(ret, t_1.live());
             } else {
@@ -439,23 +443,23 @@ impl FilePath {
     // redundancies that might be in a pathname involving "." or "..".
     // Note that "\\Host\Share" does not contain a redundancy on Windows!
     pub unsafe fn Normalize(this: *mut Self) {
-        let mut out = string::begin(&raw mut (*this).pathname_);
+        let mut out = string::__Cr_begin_97e26(&raw mut (*this).pathname_);
         let mut i = string::cbegin(&raw const (*this).pathname_);
-        while !op_eq_i8_ptr(i, string::end(&raw mut (*this).pathname_)) {
-            let character = *i.__Cr_op_deref_const_ec9da();
+        while !op_eq_194::<i8>(i, string::end(&raw mut (*this).pathname_)) {
+            let character = *i.op_deref();
             if !IsPathSeparator(character) {
-                *__wrap_iter_i8_ptr::op_post_inc(&raw mut out, 0).__Cr_op_deref_const_31ed8() = character;
-            } else if op_eq___wrap_iter_i8_ptr_ref(out, string::begin(&raw mut (*this).pathname_))
-                || *prev___wrap_iter_i8_ptr_0(out).__Cr_op_deref_const_31ed8() != kPathSeparator
+                *__wrap_iter::<*mut i8>::__Cr_op_post_inc_i32_623ed(&raw mut out, 0).op_deref() = character;
+            } else if __Cr_op_eq_T_T_bc68b::<i8>(out, string::__Cr_begin_97e26(&raw mut (*this).pathname_))
+                || *prev___wrap_iter_i8_ptr_0(out).op_deref() != kPathSeparator
             {
-                *__wrap_iter_i8_ptr::op_post_inc(&raw mut out, 0).__Cr_op_deref_const_31ed8() = kPathSeparator;
+                *__wrap_iter::<*mut i8>::__Cr_op_post_inc_i32_623ed(&raw mut out, 0).op_deref() = kPathSeparator;
             }
-            __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut i);
+            __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut i);
         }
         string::erase___wrap_iter_const_i8_ptr(
             &raw mut (*this).pathname_,
-            __wrap_iter_const_i8_ptr::new_i8_ptr_0(out),
-            __wrap_iter_const_i8_ptr::new_i8_ptr_0(string::end(&raw mut (*this).pathname_)),
+            __wrap_iter::<*const i8>::new_T_56(out),
+            __wrap_iter::<*const i8>::new_T_56(string::end(&raw mut (*this).pathname_)),
         );
     }
 }

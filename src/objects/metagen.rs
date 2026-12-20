@@ -1,8 +1,13 @@
-// From src/objects/metagen.cc, src/objects/metagen.rs
+// Copyright 2026 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/objects/metagen.cc
 
+use crate::copies::lib::__ostream::basic_ostream::op_shl_char_traits_i8_i8_ptr;
 use crate::imports::cerr;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::op_shl_char_traits_i8_i8_ptr;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__ostream::basic_ostream::op_shl_i8_ptr_ref;
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
 use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690, string};
@@ -24,7 +29,6 @@ use crate::src::objects::contexts::{
     AwaitContext, BlockContext, CatchContext, Context, ContextCell, DebugEvaluateContext, EvalContext, FunctionContext,
     ModuleContext, NativeContext, ScriptContext, ScriptContextTable, WithContext,
 };
-use crate::src::objects::copies::lib::__ostream::basic_ostream::op_shl_ofstream_const_i8_ptr_0;
 use crate::src::objects::cpp_heap_external_object::CppHeapExternalObject;
 use crate::src::objects::data_handler::DataHandler;
 use crate::src::objects::debug_objects::{
@@ -391,7 +395,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
         return 1;
     }
     rt::local!(folder, string);
-    string::ctor_0(folder, *argv.add(1), rt::zeroed!(allocator_i8));
+    string::ctor_0(folder, *argv.add(1), rt::zeroed!(allocator<i8>));
     let _folder = rt::guard(folder);
     {
         rt::temp!(t_2, string);
@@ -408,7 +412,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
             },
             ios_base::out,
         );
-        op_shl_ofstream_const_i8_ptr_0(t_1.live(), HeapObjectLayouts());
+        op_shl_i8_ptr_ref::<ofstream>(t_1.live(), HeapObjectLayouts());
     }
     {
         rt::temp!(t_4, string);
@@ -425,7 +429,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
             },
             ios_base::out,
         );
-        op_shl_ofstream_const_i8_ptr_0(t_3.live(), HeapObjectInstanceTypes());
+        op_shl_i8_ptr_ref::<ofstream>(t_3.live(), HeapObjectInstanceTypes());
     }
     {
         rt::temp!(t_6, string);
@@ -442,7 +446,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
             },
             ios_base::out,
         );
-        op_shl_ofstream_const_i8_ptr_0(t_5.live(), HeapObjectInstanceTypesInRust());
+        op_shl_i8_ptr_ref::<ofstream>(t_5.live(), HeapObjectInstanceTypesInRust());
     }
     0
 }

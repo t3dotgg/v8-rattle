@@ -9,46 +9,28 @@
 // From third_party/libc++/src/include/__utility/try_key_extraction.h
 
 use crate::copies::lib::__utility::priority_tag::__priority_tag_1;
-use crate::lib::__utility::pair::pair_e9ac;
-use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::tuple::{__Cr_tuple_string_ref_3e9f0, tuple};
-use crate::src::builtins::copies::lib::__hash_table::{
-    __hash_table_c4d3___emplace_unique_usize_ref_usize_ref_Lambda_792,
-    __hash_table_c4d3___emplace_unique_usize_ref_usize_ref_Lambda_841,
+use crate::lib::__hash_table::{
     __hash_table_e7d0___emplace_unique_4d26_Lambda_792, __hash_table_e7d0___emplace_unique_4d26_Lambda_841,
 };
-use crate::src::builtins::copies::lib::__tree::{
+use crate::lib::__tree::{
     __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1078,
-    __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1090,
+    __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1090, __tree_iterator_8f1b,
 };
-use crate::src::builtins::copies::lib::__utility::pair::{pair_9709, pair_b9e3, pair_pair_usize_usize_bool};
-use crate::src::copies::lib::tuple::__Cr_get_0_string_ref_tuple_string_ref_ref_1086_3be51;
+use crate::lib::__utility::pair::{pair, pair_9709, pair_const_pair_usize_usize_bool};
+use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
+use crate::lib::string::string;
+use crate::lib::tuple::{__Cr_get_T_1086_dd313, __Cr_tuple_39ed7, __Cr_tuple_ae173};
 
 pub unsafe fn __try_key_extraction_impl_pair_usize_usize_04a4(
     p1: __priority_tag_1,
     __with_key: __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1078,
     p3: __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1090,
-    __arg: *mut pair_pair_usize_usize_bool,
-) -> pair_b9e3 {
-    __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1078::call(
+    __arg: *mut pair_const_pair_usize_usize_bool,
+) -> pair<__tree_iterator_8f1b, bool> {
+    __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1078::call_pair_usize_usize_ref(
         &raw const __with_key,
         &raw const (*__arg).first,
         __arg,
-    )
-}
-
-pub unsafe fn __try_key_extraction_impl_usize_373c(
-    p1: __priority_tag_1,
-    __with_key: __hash_table_c4d3___emplace_unique_usize_ref_usize_ref_Lambda_792,
-    p3: __hash_table_c4d3___emplace_unique_usize_ref_usize_ref_Lambda_841,
-    __arg1: *mut usize,
-    __arg2: *mut usize,
-) -> pair_e9ac {
-    __hash_table_c4d3___emplace_unique_usize_ref_usize_ref_Lambda_792::call(
-        &raw const __with_key,
-        __arg1,
-        __arg1,
-        __arg2,
     )
 }
 
@@ -57,12 +39,12 @@ pub unsafe fn __try_key_extraction_impl_string_519f(
     __with_key: __hash_table_e7d0___emplace_unique_4d26_Lambda_792,
     p3: __hash_table_e7d0___emplace_unique_4d26_Lambda_841,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_string_ref_3e9f0,
-    __tuple2: *mut tuple,
+    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair_9709 {
-    __hash_table_e7d0___emplace_unique_4d26_Lambda_792::call(
+    __hash_table_e7d0___emplace_unique_4d26_Lambda_792::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_9f590(
         &raw const __with_key,
-        __Cr_get_0_string_ref_tuple_string_ref_ref_1086_3be51(__tuple1),
+        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -77,8 +59,8 @@ pub unsafe fn __try_key_extraction_impl_string_519f(
 pub unsafe fn __try_key_extraction_pair_usize_usize_8d9b(
     __with_key: __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1078,
     __without_key: __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1090,
-    __args: *mut pair_pair_usize_usize_bool,
-) -> pair_b9e3 {
+    __args: *mut pair_const_pair_usize_usize_bool,
+) -> pair<__tree_iterator_8f1b, bool> {
     __try_key_extraction_impl_pair_usize_usize_04a4(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
 }
 
@@ -86,8 +68,8 @@ pub unsafe fn __try_key_extraction_string_Lambda_1a69(
     __with_key: __hash_table_e7d0___emplace_unique_4d26_Lambda_792,
     __without_key: __hash_table_e7d0___emplace_unique_4d26_Lambda_841,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_string_ref_3e9f0,
-    __args_5: *mut tuple,
+    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_5: *mut __Cr_tuple_ae173,
 ) -> pair_9709 {
     __try_key_extraction_impl_string_519f(
         rt::zeroed!(__priority_tag_1),
@@ -97,13 +79,4 @@ pub unsafe fn __try_key_extraction_string_Lambda_1a69(
         __args_4,
         __args_5,
     )
-}
-
-pub unsafe fn __try_key_extraction_usize_Lambda_6c2d(
-    __with_key: __hash_table_c4d3___emplace_unique_usize_ref_usize_ref_Lambda_792,
-    __without_key: __hash_table_c4d3___emplace_unique_usize_ref_usize_ref_Lambda_841,
-    __args: *mut usize,
-    __args_4: *mut usize,
-) -> pair_e9ac {
-    __try_key_extraction_impl_usize_373c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
 }

@@ -5,7 +5,7 @@
 // From include/v8-unwinder.h
 
 use crate::include::v8_embedder_state_scope::EmbedderStateTag;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_CalleeSavedRegisters;
+use crate::lib::__memory::unique_ptr::unique_ptr_CalleeSavedRegisters;
 
 // A RegisterState represents the current state of registers used
 // by the sampling profiler API.

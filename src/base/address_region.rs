@@ -4,7 +4,7 @@
 //
 // From src/base/address-region.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 
 // Helper class representing an address region of certain size.
 #[repr(C)]
@@ -54,7 +54,7 @@ impl AddressRegion {
 
     #[inline]
     pub unsafe fn contains_usize(self, address: usize, size: usize) -> bool {
-        let offset: usize = address.wrapping_sub(self.begin());
+        let offset = address.wrapping_sub(self.begin());
         offset < self.size_ && offset.wrapping_add(size) <= self.size_
     }
 
@@ -65,8 +65,8 @@ impl AddressRegion {
 
     #[inline]
     pub unsafe fn GetOverlap(self, region: Self) -> Self {
-        let overlap_start: usize = self.begin().max(region.begin());
-        let overlap_end: usize = overlap_start.max(self.end().min(region.end()));
+        let overlap_start = self.begin().max(region.begin());
+        let overlap_end = overlap_start.max(self.end().min(region.end()));
         Self::new_usize(overlap_start, overlap_end.wrapping_sub(overlap_start))
     }
 

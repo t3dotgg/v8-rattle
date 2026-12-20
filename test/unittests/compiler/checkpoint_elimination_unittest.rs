@@ -4,22 +4,22 @@
 //
 // From test/unittests/compiler/checkpoint-elimination-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_9c12};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::flags::Flags;
 use crate::src::compiler::checkpoint_elimination::CheckpointElimination;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::graph_reducer::{AdvancedReducer_Editor, Reduction};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::base::flags::Flags_Property_u8;
+use crate::test_::unittests::compiler::graph_reducer_unittest::MockAdvancedReducerEditor;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_5bcc, unique_ptr_9c12};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_CheckpointEliminationTest, SuiteApiResolver_CheckpointEliminationTest,
-};
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_nice_strict::StrictMock_MockAdvancedReducerEditor;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_CheckpointEliminationTest;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_nice_strict::StrictMock;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -29,7 +29,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -90,8 +90,8 @@ impl CheckpointEliminationTest {
 
     #[inline]
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(editor, StrictMock_MockAdvancedReducerEditor);
-        StrictMock_MockAdvancedReducerEditor::ctor(editor);
+        rt::local!(editor, StrictMock<MockAdvancedReducerEditor>);
+        StrictMock::<MockAdvancedReducerEditor>::testing_ctor_b6eec(editor);
         let _editor = rt::guard(editor);
         Self::Reduce_Editor_ptr(this, editor as *mut AdvancedReducer_Editor, node)
     }
@@ -103,7 +103,7 @@ pub unsafe fn start_kOpNoWrite() {
     Operator::ctor(
         kOpNoWrite.start(),
         0,
-        Flags_Property_u8::new_Property(Operator::kNoWrite),
+        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoWrite),
         c"OpNoWrite".as_ptr(),
         0,
         1,
@@ -168,8 +168,11 @@ impl CheckpointEliminationTest_CheckpointChain_Test {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             control,
         );
-        let effect_link =
-            TFGraph::NewNode_Node_ptr(GraphTest::graph(this as *mut GraphTest), kOpNoWrite.p(), checkpoint1);
+        let effect_link = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            GraphTest::graph(this as *mut GraphTest),
+            kOpNoWrite.p(),
+            checkpoint1,
+        );
         let checkpoint2 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::Checkpoint(GraphTest::common(this as *mut GraphTest)),
@@ -194,9 +197,10 @@ impl CheckpointEliminationTest_CheckpointChain_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/checkpoint-elimination-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         53,
                         string::to_string_view({
@@ -217,7 +221,7 @@ impl CheckpointEliminationTest_CheckpointChain_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Node_ptr_Node_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                 &raw mut gtest_ar,
                 c"effect_link".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -253,7 +257,7 @@ pub unsafe fn start_CheckpointEliminationTest_CheckpointChain_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c12);
-        string::ctor_0(t_1.p(), c"CheckpointEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CheckpointEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckpointChain".as_ptr(),
@@ -266,7 +270,7 @@ pub unsafe fn start_CheckpointEliminationTest_CheckpointChain_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/checkpoint-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -275,16 +279,18 @@ pub unsafe fn start_CheckpointEliminationTest_CheckpointChain_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_CheckpointEliminationTest(),
-            SuiteApiResolver_CheckpointEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<CheckpointEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/checkpoint-elimination-unittest.cc".as_ptr(),
                 44,
             ),
-            SuiteApiResolver_CheckpointEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<CheckpointEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/checkpoint-elimination-unittest.cc".as_ptr(),
                 44,
             ),
             unique_ptr_9c12::release({
-                *t_4.p() = make_unique_5bcc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CheckpointEliminationTest_CheckpointChain_Test>>(
+                    TestFactoryImpl::<CheckpointEliminationTest_CheckpointChain_Test>::internal_new_3bd88(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

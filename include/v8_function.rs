@@ -4,7 +4,9 @@
 //
 // From include/v8-function.h
 
-use crate::include::v8_local_handle::{Local_Context, Local_Value, MaybeLocal_Object};
+use crate::include::v8_context::Context;
+use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_object::Object;
 use crate::include::v8_value::Value;
 
 // *
@@ -17,8 +19,8 @@ pub struct Function {
 
 impl Function {
     #[inline]
-    pub unsafe fn NewInstance(this: *const Self, context: Local_Context) -> MaybeLocal_Object {
-        Self::NewInstance_i32(this, context, 0, std::ptr::null_mut::<Local_Value>())
+    pub unsafe fn NewInstance(this: *const Self, context: Local<Context>) -> MaybeLocal<Object> {
+        Self::NewInstance_i32(this, context, 0, std::ptr::null_mut::<Local<Value>>())
     }
 
     #[inline(always)]

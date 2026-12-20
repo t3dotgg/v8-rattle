@@ -4,42 +4,42 @@
 //
 // From test/unittests/compiler/verify-type-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_83bf0, __policy_storage};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_95a4};
 use crate::lib::string::string;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_100d3, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::compiler::js_operator::CallRuntimeParametersOf;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_observer::{
     NodeObserver, NodeObserver_Observation, ObservableNodeState, node_observer_observation,
 };
 use crate::src::compiler::opcodes::IrOpcode;
-use crate::src::compiler::operator::OpParameter_Type;
+use crate::src::compiler::operator::{OpParameter, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5};
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::base::logging::CmpEQImpl_Value_Value;
 use crate::src::flags::flags::v8_flags;
 use crate::src::handles::handles::HandleScope;
+use crate::src::objects::objects::Object;
 use crate::src::runtime::runtime::Runtime;
-use crate::test_::common::flag_utils::FlagScope_bool;
+use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::node_observer_tester::{ModificationObserver, ObserveNodeScope};
-use crate::test_::shared::copies::lib::__functional::function::{__Cr_function_fn_83bf0, __Cr_function_fn_addf3};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_751e, unique_ptr_95a4};
-use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_FunctionId_FunctionId;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithNativeContextAndZone, SuiteApiResolver_TestWithNativeContextAndZone,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithNativeContextAndZone;
+use crate::test_::unittests::test_utils::{
+    TestWithNativeContext, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+    WithZoneMixin,
 };
-use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone, v8_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VerifyTypeTest_TestVerifyType_Test {
-    pub base: TestWithNativeContextAndZone,
+    pub base: WithZoneMixin<TestWithNativeContext>,
 }
 
 #[repr(C)]
@@ -73,19 +73,25 @@ pub static VerifyTypeTest_TestVerifyType_Test_VTABLE: rt::Const<(
 
 impl VerifyTypeTest_TestVerifyType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(allow_natives_syntax, FlagScope_bool);
-        FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        rt::local!(allow_natives_syntax, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            allow_natives_syntax,
+            &raw mut (*v8_flags.p()).allow_natives_syntax,
+            true,
+        );
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         let _handle_scope =
-            rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         let source: *const i8 = c"function test(b) {\n  let x = -8;\n  if(b) x = 42;\n  return %ObserveNode(%VerifyType(x));\n}\n\n%PrepareFunctionForOptimization(test);\ntest(false); test(true);\n%OptimizeFunctionOnNextCall(test);\ntest(false);\n".as_ptr();
-        let mut js_intrinsic_lowering_happened: bool = false;
-        let mut simplified_lowering_happened: bool = false;
+        let mut js_intrinsic_lowering_happened = false;
+        let mut simplified_lowering_happened = false;
         rt::local!(observer, ModificationObserver);
         {
-            rt::temp!(t_1, __Cr_function_fn_addf3);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *const Node>);
             rt::temp!(t_2, __Cr_function_fn_83bf0);
-            __Cr_function_fn_addf3::__Cr_ctor_Lambda_void_Lambda_647_257dd(
+            __Cr_function_703b7::<*const __policy_storage, *const Node>::__Cr_ctor_Lambda_void_Lambda_647_257dd(
                 t_1.p(),
                 VerifyTypeTest_TestVerifyType_Test_TestBody_Lambda_37 { _empty: 0 },
             );
@@ -103,17 +109,22 @@ impl VerifyTypeTest_TestVerifyType_Test {
         }
         let _observer = rt::guard(observer);
         let _scope = rt::scoped(ObserveNodeScope::new(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             observer as *mut NodeObserver,
         ));
-        TestWithNativeContext::RunJS_Object(this as *mut TestWithNativeContext, source);
+        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
+            this as *mut TestWithNativeContext,
+            source,
+        );
         rt::check!(js_intrinsic_lowering_happened, V8_Fatal, c"js_intrinsic_lowering_happened");
         rt::check!(simplified_lowering_happened, V8_Fatal, c"simplified_lowering_happened");
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::ctor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
         *(this as *mut *const rt::Table) =
             &raw const VerifyTypeTest_TestVerifyType_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -127,7 +138,7 @@ pub unsafe fn start_VerifyTypeTest_TestVerifyType_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_95a4);
-        string::ctor_0(t_1.p(), c"VerifyTypeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"VerifyTypeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestVerifyType".as_ptr(),
@@ -140,7 +151,7 @@ pub unsafe fn start_VerifyTypeTest_TestVerifyType_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/verify-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -149,16 +160,19 @@ pub unsafe fn start_VerifyTypeTest_TestVerifyType_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver_TestWithNativeContextAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/verify-type-unittest.cc".as_ptr(),
                 17,
             ),
-            SuiteApiResolver_TestWithNativeContextAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/verify-type-unittest.cc".as_ptr(),
                 17,
             ),
             unique_ptr_95a4::release({
-                *t_4.p() = make_unique_751e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<VerifyTypeTest_TestVerifyType_Test>>(TestFactoryImpl::<
+                    VerifyTypeTest_TestVerifyType_Test,
+                >::internal_new_fe155(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -168,7 +182,7 @@ pub unsafe fn start_VerifyTypeTest_TestVerifyType_Test_test_info_() {
 impl VerifyTypeTest_TestVerifyType_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::dtor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
     }
 }
 
@@ -181,10 +195,9 @@ pub struct VerifyTypeTest_TestVerifyType_Test_TestBody_Lambda_37 {
 impl VerifyTypeTest_TestVerifyType_Test_TestBody_Lambda_37 {
     #[inline]
     pub unsafe fn call(this: *const Self, node: *const Node) {
-        let _cmp = CmpEQImpl_Value_Value(Node::opcode(node), IrOpcode::kJSCallRuntime);
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(Node::opcode(node), IrOpcode::kJSCallRuntime);
         rt::check!(_cmp, V8_Fatal, c"node->opcode() == IrOpcode::kJSCallRuntime");
-        let _cmp =
-            CmpEQImpl_FunctionId_FunctionId((*CallRuntimeParametersOf(Node::op(node))).id(), Runtime::kVerifyType);
+        let _cmp = base_CmpEQImpl_T_T_424_100d3((*CallRuntimeParametersOf(Node::op(node))).id(), Runtime::kVerifyType);
         rt::check!(_cmp, V8_Fatal, c"CallRuntimeParametersOf(node->op()).id() == Runtime::kVerifyType");
     }
 }
@@ -216,14 +229,17 @@ impl VerifyTypeTest_TestVerifyType_Test_TestBody_Lambda_42 {
         {
             // VerifyType is lowered to AssertType in SimplifiedLowering.
             // AssertType asserts for the type of its value input.
-            let asserted_type = *OpParameter_Type(Node::op(node));
+            let asserted_type =
+                *OpParameter::<Type, compiler_OpEqualTo_686cf<Type>, compiler_OpHash_b52b5<Type>>(Node::op(node));
             rt::check!(
                 Type::Equals(
                     &raw const asserted_type,
                     Type::Range_f64(
                         -8.0,
                         42.0,
-                        TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone)
+                        WithZoneMixin::<TestWithNativeContext>::zone(
+                            (*this).this_ as *mut WithZoneMixin<TestWithNativeContext>
+                        )
                     )
                 ),
                 V8_Fatal,

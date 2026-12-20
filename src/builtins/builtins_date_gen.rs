@@ -8,6 +8,8 @@ use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__utility::pair::__Cr_make_pair_T_T_525_9be21;
 use crate::lib::source_location::source_location;
 use crate::src::builtins::builtins::{Builtins, Generate};
 use crate::src::builtins::builtins_descriptors::{
@@ -51,9 +53,6 @@ use crate::src::builtins::builtins_descriptors::{
     Builtin_DatePrototypeValueOf_InterfaceDescriptor,
     Builtin_DatePrototypeValueOf_InterfaceDescriptor_ParameterIndices,
 };
-use crate::src::builtins::copies::lib::__utility::pair::{
-    make_pair_MachineType_0d3f, make_pair_MachineType_TNode_JSDate_ref, make_pair_MachineType_TNode_Smi_ref,
-};
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_03597, __Cr_source_location___impl_value_04dd0,
     __Cr_source_location___impl_value_096187c479ea6e53, __Cr_source_location___impl_value_09769,
@@ -79,23 +78,27 @@ use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_d77c9, __Cr_source_location___impl_value_d781e,
     __Cr_source_location___impl_value_f637b,
 };
-use crate::src::builtins::copies::src::compiler::code_assembler::CodeAssembler_CheckedNode_Object_1;
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::MachineType;
-use crate::src::codegen::tnode::{
-    TNode_0ae0, TNode_Context, TNode_HeapObject, TNode_Int32T, TNode_IntegralT, TNode_MaybeObject, TNode_Object,
-    TNode_String_,
-};
+use crate::src::codegen::tnode::{BoolT, Int32T, IntegralT, TNode, Uint16T};
 use crate::src::common::globals::{branch_hint, goto_hint, kTaggedSize, ordinary_to_primitive_hint};
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::code_assembler::{
     CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_Object_0,
+    CodeAssembler_CheckedNode_Object_1,
 };
-use crate::src::copies::lib::__optional::optional::{optional_MachineType, optional_TNode_Object};
 use crate::src::date::date::DateCache;
 use crate::src::execution::isolate_data_fields::isolate_field_id;
+use crate::src::objects::contexts::Context;
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_objects::JSDate;
+use crate::src::objects::objects::Object;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::{InternalizedString, String_};
+use crate::src::objects::tagged::ReadOnly;
+use crate::src::objects::union::{MaybeObject, Union_Smi_Object_aab6, internal_Union_e13b5};
 use rt::offset_of;
 
 #[repr(C)]
@@ -113,7 +116,7 @@ impl DateBuiltinsAssembler {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
     }
 
-    pub unsafe fn Generate_IsDateCheck(this: *mut Self, context: TNode_Context, receiver: TNode_Object) {
+    pub unsafe fn Generate_IsDateCheck(this: *mut Self, context: TNode<Context>, receiver: TNode<Object>) {
         rt::local!(ok, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(ok, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _ok = rt::guard(ok);
@@ -126,16 +129,16 @@ impl DateBuiltinsAssembler {
         let _receiver_not_date = rt::guard(receiver_not_date);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(receiver),
+                TNode::<MaybeObject>::new_T::<Object>(receiver),
             )),
             receiver_not_date,
             goto_hint::kNone,
         );
         let receiver_instance_type = CodeStubAssembler::LoadInstanceType(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 receiver,
                 rt::EMPTY.as_ptr(),
@@ -143,9 +146,9 @@ impl DateBuiltinsAssembler {
         );
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::InstanceTypeEqual(
                 this as *mut CodeStubAssembler,
-                TNode_Int32T::new_Uint16T(receiver_instance_type),
+                TNode::<Int32T>::new_T::<Uint16T>(receiver_instance_type),
                 instance_types::JS_DATE_TYPE as i32,
             )),
             ok,
@@ -165,14 +168,17 @@ impl DateBuiltinsAssembler {
 
     pub unsafe fn Generate_DatePrototype_GetField(
         this: *mut Self,
-        context: TNode_Context,
-        receiver: TNode_Object,
+        context: TNode<Context>,
+        receiver: TNode<Object>,
         field_index: i32,
     ) {
         Self::Generate_IsDateCheck(this, context, receiver);
-        let date_receiver = CodeAssembler_CheckedNode_Object_1::to_TNode_JSDate_JSDate(
-            &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, receiver, rt::EMPTY.as_ptr()),
-        );
+        let date_receiver =
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSDate_JSDate(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base_CodeAssembler,
+                receiver,
+                rt::EMPTY.as_ptr(),
+            ));
         // Load the specified date field, falling back to the runtime as necessary.
         if field_index < JSDate::kFirstUncachedField as i32 {
             rt::local!(stamp_mismatch, CodeAssemblerLabel);
@@ -192,15 +198,15 @@ impl DateBuiltinsAssembler {
             );
             let cache_stamp = CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_JSDate(date_receiver),
+                TNode::<HeapObject>::new_T::<JSDate>(date_receiver),
                 offset_of!(JSDate, cache_stamp_) as i32,
             );
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedNotEqual(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedNotEqual(
                     this as *mut CodeStubAssembler,
-                    TNode_0ae0::new_Object(date_cache_stamp),
-                    TNode_0ae0::new_Object(cache_stamp),
+                    TNode::<Union_Smi_Object_aab6>::new_T::<Object>(date_cache_stamp),
+                    TNode::<Union_Smi_Object_aab6>::new_T::<Object>(cache_stamp),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a7ce4.p() }),
                 )),
                 stamp_mismatch,
@@ -210,7 +216,7 @@ impl DateBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeStubAssembler::LoadObjectField(
                     this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_JSDate(date_receiver),
+                    TNode::<HeapObject>::new_T::<JSDate>(date_receiver),
                     (offset_of!(JSDate, year_) as i32).wrapping_add(field_index.wrapping_mul(kTaggedSize)),
                 ),
             );
@@ -227,15 +233,18 @@ impl DateBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::get_date_field_function(),
         );
-        let result = CodeAssembler_CheckedNode_Object_0::to_TNode_Object_Object(&mut CodeAssembler::Cast(
+        let result = CodeAssembler_CheckedNode_Object_0::to_TNode_Object(&mut CodeAssembler::Cast(
             &raw mut (*this).base.base_CodeAssembler,
-            CodeAssembler::CallCFunction_740b(
+            CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<ExternalReference, JSDate, Smi>(
                 &raw mut (*this).base.base_CodeAssembler,
                 function.to_Node_ptr(),
-                optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-                make_pair_MachineType_0d3f(MachineType::Pointer(), isolate_ptr),
-                make_pair_MachineType_TNode_JSDate_ref(MachineType::AnyTagged(), date_receiver),
-                make_pair_MachineType_TNode_Smi_ref(MachineType::AnyTagged(), field_index_smi),
+                __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<ExternalReference>>(
+                    MachineType::Pointer(),
+                    isolate_ptr,
+                ),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<JSDate>>(MachineType::AnyTagged(), date_receiver),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<Smi>>(MachineType::AnyTagged(), field_index_smi),
             ),
             rt::EMPTY.as_ptr(),
         ));
@@ -249,31 +258,33 @@ impl DateBuiltinsAssembler {
             let _if_nan = rt::guard(if_nan);
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(result),
+                    TNode::<MaybeObject>::new_T::<Object>(result),
                 )),
                 if_nan,
                 goto_hint::kNone,
             );
-            let offset_ms = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+            let offset_ms = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 result,
                 rt::EMPTY.as_ptr(),
             ));
             CodeAssembler::Return_TNode_Object(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_Object::new_Number(CodeStubAssembler::ChangeFloat64ToTagged(
-                    this as *mut CodeStubAssembler,
-                    CodeAssembler::Float64Div(
-                        &raw mut (*this).base.base_CodeAssembler,
-                        CodeStubAssembler::SmiToFloat64(this as *mut CodeStubAssembler, offset_ms),
-                        CodeAssembler::Float64Constant(
+                TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(
+                    CodeStubAssembler::ChangeFloat64ToTagged(
+                        this as *mut CodeStubAssembler,
+                        CodeAssembler::Float64Div(
                             &raw mut (*this).base.base_CodeAssembler,
-                            DateCache::kMsPerMin as f64,
+                            CodeStubAssembler::SmiToFloat64(this as *mut CodeStubAssembler, offset_ms),
+                            CodeAssembler::Float64Constant(
+                                &raw mut (*this).base.base_CodeAssembler,
+                                DateCache::kMsPerMin as f64,
+                            ),
                         ),
                     ),
-                )),
+                ),
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_nan);
         }
@@ -338,7 +349,7 @@ impl DatePrototypeGetDateAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetDate_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -347,7 +358,7 @@ impl DatePrototypeGetDateAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetDate_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -412,7 +423,7 @@ impl DatePrototypeGetDayAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetDay_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -421,7 +432,7 @@ impl DatePrototypeGetDayAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetDay_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -486,7 +497,7 @@ impl DatePrototypeGetFullYearAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetFullYear_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -495,7 +506,7 @@ impl DatePrototypeGetFullYearAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetFullYear_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -560,7 +571,7 @@ impl DatePrototypeGetHoursAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetHours_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -569,7 +580,7 @@ impl DatePrototypeGetHoursAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetHours_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -636,7 +647,7 @@ impl DatePrototypeGetMillisecondsAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetMilliseconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -645,7 +656,7 @@ impl DatePrototypeGetMillisecondsAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetMilliseconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -710,7 +721,7 @@ impl DatePrototypeGetMinutesAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetMinutes_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -719,7 +730,7 @@ impl DatePrototypeGetMinutesAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetMinutes_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -784,7 +795,7 @@ impl DatePrototypeGetMonthAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetMonth_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -793,7 +804,7 @@ impl DatePrototypeGetMonthAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetMonth_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -858,7 +869,7 @@ impl DatePrototypeGetSecondsAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetSeconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -867,7 +878,7 @@ impl DatePrototypeGetSecondsAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetSeconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -921,18 +932,18 @@ impl DatePrototypeGetTimeAssembler {
         );
         DateBuiltinsAssembler::Generate_IsDateCheck(this as *mut DateBuiltinsAssembler, context, receiver);
         let date_receiver =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSDate_JSDate(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSDate_JSDate(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 receiver,
                 rt::EMPTY.as_ptr(),
             ));
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeFloat64ToTagged(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeFloat64ToTagged(
                 &raw mut (*this).base.base,
                 CodeStubAssembler::LoadObjectField_Float64T(
                     &raw mut (*this).base.base,
-                    TNode_HeapObject::new_JSDate(date_receiver),
+                    TNode::<HeapObject>::new_T::<JSDate>(date_receiver),
                     offset_of!(JSDate, value_) as i32,
                 ),
             )),
@@ -944,7 +955,7 @@ impl DatePrototypeGetTimeAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetTime_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -953,7 +964,7 @@ impl DatePrototypeGetTimeAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetTime_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1020,7 +1031,7 @@ impl DatePrototypeGetTimezoneOffsetAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetTimezoneOffset_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1029,7 +1040,7 @@ impl DatePrototypeGetTimezoneOffsetAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetTimezoneOffset_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1094,7 +1105,7 @@ impl DatePrototypeGetUTCDateAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCDate_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1103,7 +1114,7 @@ impl DatePrototypeGetUTCDateAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCDate_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1168,7 +1179,7 @@ impl DatePrototypeGetUTCDayAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCDay_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1177,7 +1188,7 @@ impl DatePrototypeGetUTCDayAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCDay_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1244,7 +1255,7 @@ impl DatePrototypeGetUTCFullYearAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCFullYear_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1253,7 +1264,7 @@ impl DatePrototypeGetUTCFullYearAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCFullYear_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1318,7 +1329,7 @@ impl DatePrototypeGetUTCHoursAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCHours_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1327,7 +1338,7 @@ impl DatePrototypeGetUTCHoursAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCHours_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1394,7 +1405,7 @@ impl DatePrototypeGetUTCMillisecondsAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCMilliseconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1403,7 +1414,7 @@ impl DatePrototypeGetUTCMillisecondsAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCMilliseconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1470,7 +1481,7 @@ impl DatePrototypeGetUTCMinutesAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCMinutes_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1479,7 +1490,7 @@ impl DatePrototypeGetUTCMinutesAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCMinutes_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1544,7 +1555,7 @@ impl DatePrototypeGetUTCMonthAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCMonth_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1553,7 +1564,7 @@ impl DatePrototypeGetUTCMonthAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCMonth_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1620,7 +1631,7 @@ impl DatePrototypeGetUTCSecondsAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCSeconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1629,7 +1640,7 @@ impl DatePrototypeGetUTCSecondsAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeGetUTCSeconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1683,18 +1694,18 @@ impl DatePrototypeValueOfAssembler {
         );
         DateBuiltinsAssembler::Generate_IsDateCheck(this as *mut DateBuiltinsAssembler, context, receiver);
         let date_receiver =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSDate_JSDate(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSDate_JSDate(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 receiver,
                 rt::EMPTY.as_ptr(),
             ));
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeFloat64ToTagged(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeFloat64ToTagged(
                 &raw mut (*this).base.base,
                 CodeStubAssembler::LoadObjectField_Float64T(
                     &raw mut (*this).base.base,
-                    TNode_HeapObject::new_JSDate(date_receiver),
+                    TNode::<HeapObject>::new_T::<JSDate>(date_receiver),
                     offset_of!(JSDate, value_) as i32,
                 ),
             )),
@@ -1706,7 +1717,7 @@ impl DatePrototypeValueOfAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeValueOf_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1715,7 +1726,7 @@ impl DatePrototypeValueOfAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeValueOf_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1782,18 +1793,18 @@ impl DatePrototypeToPrimitiveAssembler {
         let _receiver_is_invalid = rt::guard(receiver_is_invalid);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(receiver),
+                TNode::<MaybeObject>::new_T::<Object>(receiver),
             )),
             receiver_is_invalid,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::JSAnyIsNotPrimitive(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::JSAnyIsNotPrimitive(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     receiver,
                     rt::EMPTY.as_ptr(),
@@ -1825,43 +1836,43 @@ impl DatePrototypeToPrimitiveAssembler {
         );
         let _hint_is_invalid = rt::guard(hint_is_invalid);
         // Fast cases for internalized strings.
-        let number_string = TNode_String_::new_ReadOnly_InternalizedString(CodeStubAssembler::NumberStringConstant(
-            this as *mut CodeStubAssembler,
-        ));
+        let number_string = TNode::<String_>::new_T::<ReadOnly<InternalizedString>>(
+            CodeStubAssembler::NumberStringConstant(this as *mut CodeStubAssembler),
+        );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(hint),
-                TNode_0ae0::new_String_(number_string),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(hint),
+                TNode::<Union_Smi_Object_aab6>::new_T::<String_>(number_string),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_63613.p() }),
             )),
             hint_is_number,
             goto_hint::kNone,
         );
-        let default_string = TNode_String_::new_ReadOnly_InternalizedString(CodeStubAssembler::DefaultStringConstant(
-            this as *mut CodeStubAssembler,
-        ));
+        let default_string = TNode::<String_>::new_T::<ReadOnly<InternalizedString>>(
+            CodeStubAssembler::DefaultStringConstant(this as *mut CodeStubAssembler),
+        );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(hint),
-                TNode_0ae0::new_String_(default_string),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(hint),
+                TNode::<Union_Smi_Object_aab6>::new_T::<String_>(default_string),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_97e95.p() }),
             )),
             hint_is_string,
             goto_hint::kNone,
         );
-        let string_string = TNode_String_::new_ReadOnly_InternalizedString(CodeStubAssembler::StringStringConstant(
-            this as *mut CodeStubAssembler,
-        ));
+        let string_string = TNode::<String_>::new_T::<ReadOnly<InternalizedString>>(
+            CodeStubAssembler::StringStringConstant(this as *mut CodeStubAssembler),
+        );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(hint),
-                TNode_0ae0::new_String_(string_string),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(hint),
+                TNode::<Union_Smi_Object_aab6>::new_T::<String_>(string_string),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ce413.p() }),
             )),
             hint_is_string,
@@ -1870,18 +1881,18 @@ impl DatePrototypeToPrimitiveAssembler {
         // Slow-case with actual string comparisons.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(hint),
+                TNode::<MaybeObject>::new_T::<Object>(hint),
             )),
             hint_is_invalid,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsString(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsString(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     hint,
                     rt::EMPTY.as_ptr(),
@@ -1892,7 +1903,7 @@ impl DatePrototypeToPrimitiveAssembler {
         );
         let hint_length = CodeStubAssembler::LoadStringLengthAsWord(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String__String_(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 hint,
                 rt::EMPTY.as_ptr(),
@@ -1900,7 +1911,7 @@ impl DatePrototypeToPrimitiveAssembler {
         );
         CodeStubAssembler::GotoIfStringEqual(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String__String_(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 hint,
                 rt::EMPTY.as_ptr(),
@@ -1911,7 +1922,7 @@ impl DatePrototypeToPrimitiveAssembler {
         );
         CodeStubAssembler::GotoIfStringEqual(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String__String_(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 hint,
                 rt::EMPTY.as_ptr(),
@@ -1922,7 +1933,7 @@ impl DatePrototypeToPrimitiveAssembler {
         );
         CodeStubAssembler::GotoIfStringEqual(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String__String_(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 hint,
                 rt::EMPTY.as_ptr(),
@@ -1934,19 +1945,19 @@ impl DatePrototypeToPrimitiveAssembler {
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, hint_is_invalid);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, hint_is_number);
         let builtin = Builtins::OrdinaryToPrimitive(ordinary_to_primitive_hint::kNumber);
-        let result = CodeAssembler::CallBuiltin_Object_TNode_Object(
+        let result = CodeAssembler::CallBuiltin::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             receiver,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, result);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, hint_is_string);
         let builtin = Builtins::OrdinaryToPrimitive(ordinary_to_primitive_hint::kString);
-        let result = CodeAssembler::CallBuiltin_Object_TNode_Object(
+        let result = CodeAssembler::CallBuiltin::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             receiver,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, result);
@@ -1955,21 +1966,21 @@ impl DatePrototypeToPrimitiveAssembler {
             this as *mut CodeStubAssembler,
             context,
             message_template::kInvalidHint,
-            optional_TNode_Object::__Cr_new_TNode_Object_ref_0_TNode_Object_ref_389_12cda(hint),
-            optional_TNode_Object::new_nullopt_t(nullopt),
-            optional_TNode_Object::new_nullopt_t(nullopt),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_T_389_124fd(hint),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, receiver_is_invalid);
         CodeStubAssembler::ThrowTypeError_optional_TNode_Object(
             this as *mut CodeStubAssembler,
             context,
             message_template::kIncompatibleMethodReceiver,
-            optional_TNode_Object::new_TNode_String__0(CodeAssembler::StringConstant(
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_T_389_224b1::<String_>(CodeAssembler::StringConstant(
                 &raw mut (*this).base.base_CodeAssembler,
                 c"Date.prototype [ @@toPrimitive ]".as_ptr(),
             )),
-            optional_TNode_Object::__Cr_new_TNode_Object_ref_0_TNode_Object_ref_389_12cda(receiver),
-            optional_TNode_Object::new_nullopt_t(nullopt),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_T_389_124fd(receiver),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
     }
 
@@ -1978,7 +1989,7 @@ impl DatePrototypeToPrimitiveAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeToPrimitive_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1987,7 +1998,7 @@ impl DatePrototypeToPrimitiveAssembler {
         this: *mut Self,
         index: Builtin_DatePrototypeToPrimitive_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 

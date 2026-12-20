@@ -5,24 +5,25 @@
 // From src/codegen/callable.h
 
 use crate::src::codegen::interface_descriptors::CallInterfaceDescriptor;
-use crate::src::handles::handles::Handle_Code;
+use crate::src::handles::handles::Handle;
+use crate::src::objects::code::Code;
 
 // Associates a body of code with an interface descriptor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Callable {
-    pub code_: Handle_Code,
+    pub code_: Handle<Code>,
     pub descriptor_: CallInterfaceDescriptor,
 }
 
 impl Callable {
     #[inline]
-    pub unsafe fn new(code: Handle_Code, descriptor: CallInterfaceDescriptor) -> Self {
+    pub unsafe fn new(code: Handle<Code>, descriptor: CallInterfaceDescriptor) -> Self {
         Self { code_: code, descriptor_: descriptor }
     }
 
     #[inline]
-    pub unsafe fn code(self) -> Handle_Code { self.code_ }
+    pub unsafe fn code(self) -> Handle<Code> { self.code_ }
 
     #[inline]
     pub unsafe fn descriptor(self) -> CallInterfaceDescriptor { self.descriptor_ }

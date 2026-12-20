@@ -9,10 +9,10 @@
 //
 // From third_party/libc++/src/include/__algorithm/equal.h
 
+use crate::lib::__algorithm::unwrap_iter::__Cr___unwrap_iter_T_62_94129;
 use crate::lib::__functional::identity::__identity;
-use crate::lib::__iterator::wrap_iter::__wrap_iter_const_i8_ptr;
-use crate::lib::__type_traits::invoke::__Cr___invoke___identity_ref_i8_ref___identity_ref_i8_ref_88_11bf2;
-use crate::src::copies::lib::__algorithm::unwrap_iter::__unwrap_iter_110d;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__type_traits::invoke::__invoke___identity_ref;
 use crate::test_::benchmarks::cpp::copies::lib::__type_traits::invoke::__invoke_Lambda_ref_i8_ref_i8_ref;
 use crate::third_party::google_benchmark_chrome::src::src::sysinfo::GetCPUCyclesPerSecond_Lambda_call_Lambda;
 
@@ -28,8 +28,8 @@ pub unsafe fn __equal_iter_impl_const_i8_ptr_5ca4(
     while __first1 != __last1 {
         if !__invoke_Lambda_ref_i8_ref_i8_ref(
             __pred,
-            *__Cr___invoke___identity_ref_i8_ref___identity_ref_i8_ref_88_11bf2(__proj1, __first1),
-            *__Cr___invoke___identity_ref_i8_ref___identity_ref_i8_ref_88_11bf2(__proj2, __first2),
+            *__invoke___identity_ref::<*const i8>(__proj1, __first1),
+            *__invoke___identity_ref::<*const i8>(__proj2, __first2),
         ) {
             return false;
         }
@@ -41,16 +41,16 @@ pub unsafe fn __equal_iter_impl_const_i8_ptr_5ca4(
 
 #[inline]
 pub unsafe fn equal_14bf(
-    __first1: __wrap_iter_const_i8_ptr,
-    __last1: __wrap_iter_const_i8_ptr,
-    __first2: __wrap_iter_const_i8_ptr,
+    __first1: __wrap_iter<*const i8>,
+    __last1: __wrap_iter<*const i8>,
+    __first2: __wrap_iter<*const i8>,
     mut __pred: GetCPUCyclesPerSecond_Lambda_call_Lambda,
 ) -> bool {
     let proj = rt::room!(__identity);
     __equal_iter_impl_const_i8_ptr_5ca4(
-        __unwrap_iter_110d(__first1),
-        __unwrap_iter_110d(__last1),
-        __unwrap_iter_110d(__first2),
+        __Cr___unwrap_iter_T_62_94129::<*const i8>(__first1),
+        __Cr___unwrap_iter_T_62_94129::<*const i8>(__last1),
+        __Cr___unwrap_iter_T_62_94129::<*const i8>(__first2),
         &raw mut __pred,
         proj,
         proj,

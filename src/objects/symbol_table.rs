@@ -4,8 +4,10 @@
 //
 // From src/objects/symbol-table.cc
 
-use crate::src::objects::hash_table::{HashTableBase, HashTable_c424, RegisteredSymbolTable};
+use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::hash_table::{HashTable, HashTableBase, RegisteredSymbolTable, RegisteredSymbolTableShape};
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
+use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::roots::roots::GetReadOnlyRoots;
 
@@ -19,11 +21,11 @@ impl RegisteredSymbolTable {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 let mut k = Tagged_Object::new();
-                if !HashTable_c424::ToKey_ReadOnlyRoots(this as *mut HashTable_c424, roots, i, &raw mut k) {
+                if !HashTable::<Self, RegisteredSymbolTableShape>::internal_ToKey_ReadOnlyRoots_InternalIndex_Tagged_Object_ptr_2025b::<DirectHandle<String_>, { HashTable::<Self, RegisteredSymbolTableShape>::internal_kEntrySize_28394 }, { HashTable::<Self, RegisteredSymbolTableShape>::internal_kElementsStartIndex_cb8d6 }>(this as *mut HashTable<Self, RegisteredSymbolTableShape>, roots, i, &raw mut k) {
                     break 'next;
                 }
                 let e = Self::ValueAt(this, i);
-                if e.base.op_eq_1_usize(value.base) {
+                if e.base.op_eq::<1>(value.base) {
                     return k;
                 }
             }

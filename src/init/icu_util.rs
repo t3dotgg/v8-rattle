@@ -5,14 +5,14 @@
 // From src/init/icu_util.cc
 
 use crate::imports::{atexit, udata_setCommonData_78, udata_setFileAccess_78};
+use crate::lib::__memory::unique_ptr::unique_ptr_MemoryMappedFile;
 use crate::lib::third_party::icu::source::common::unicode::udata::UDATA_ONLY_PACKAGES;
-use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_ZERO_ERROR};
+use crate::lib::third_party::icu::source::common::unicode::utypes::U_ZERO_ERROR;
 use crate::src::base::file_utils::RelativePath;
 use crate::src::base::platform::platform::{
     OS_MemoryMappedFile, OS_MemoryMappedFile_vtable, os_memory_mapped_file_file_mode,
 };
 use crate::src::base::platform::platform_posix::PosixMemoryMappedFile;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_MemoryMappedFile;
 
 pub static g_icu_data_file: rt::Global<*mut OS_MemoryMappedFile> =
     rt::Global::new(std::ptr::null_mut::<OS_MemoryMappedFile>());
@@ -40,7 +40,7 @@ pub unsafe fn InitializeICU(icu_data_file: *const i8) -> bool {
     if !(*g_icu_data_file.p()).is_null() {
         return true;
     }
-    let mut file = unique_ptr_MemoryMappedFile::new_ad07(OS_MemoryMappedFile::open(
+    let mut file = unique_ptr_MemoryMappedFile::new_165(OS_MemoryMappedFile::open(
         icu_data_file,
         os_memory_mapped_file_file_mode::kReadOnly,
     ));
@@ -59,7 +59,7 @@ pub unsafe fn InitializeICU(icu_data_file: *const i8) -> bool {
     atexit(rt::c_callback(Some(free_icu_data_file as unsafe fn())));
     let this_2 = *g_icu_data_file.p() as *const OS_MemoryMappedFile;
     let data = PosixMemoryMappedFile::memory(this_2 as *const PosixMemoryMappedFile) as *const rt::c_void;
-    let mut err: UErrorCode = U_ZERO_ERROR;
+    let mut err = U_ZERO_ERROR;
     udata_setCommonData_78(data, &raw mut err);
     udata_setFileAccess_78(UDATA_ONLY_PACKAGES, &raw mut err);
     err == U_ZERO_ERROR

@@ -15,10 +15,11 @@
 // From third_party/fuzztest/src/fuzztest/internal/corpus_database.cc, third_party/fuzztest/src/fuzztest/internal/corpus_database.h
 
 use crate::imports::StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_cat::StrCat;
 use crate::third_party::fuzztest::src::fuzztest::internal::configuration::Configuration;
@@ -26,12 +27,12 @@ use crate::third_party::fuzztest::src::fuzztest::internal::io::ListDirectory;
 
 pub unsafe fn GetInputs(
     ret: *mut vector_string,
-    corpus_path_for_test_binary: string_view,
-    test_name: string_view,
-    subdir: string_view,
+    corpus_path_for_test_binary: basic_string_view<i8, char_traits_i8>,
+    test_name: basic_string_view<i8, char_traits_i8>,
+    subdir: basic_string_view<i8, char_traits_i8>,
 ) {
-    if corpus_path_for_test_binary.__Cr_empty_const_13357() {
-        *ret = vector_string::__Cr_new_5aa64();
+    if corpus_path_for_test_binary.empty() {
+        *ret = vector_string::new();
         return;
     }
     {
@@ -71,8 +72,8 @@ pub unsafe fn GetInputs(
 impl CorpusDatabase {
     pub unsafe fn ctor_string_view(
         this: *mut Self,
-        database_path: string_view,
-        binary_identifier: string_view,
+        database_path: basic_string_view<i8, char_traits_i8>,
+        binary_identifier: basic_string_view<i8, char_traits_i8>,
         use_crashing_inputs: bool,
     ) {
         CorpusDatabase_ctor_Lambda::call(
@@ -86,15 +87,15 @@ impl CorpusDatabase {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CorpusDatabase_ctor_Lambda {
-    pub database_path: string_view,
-    pub binary_identifier: string_view,
+    pub database_path: basic_string_view<i8, char_traits_i8>,
+    pub binary_identifier: basic_string_view<i8, char_traits_i8>,
 }
 
 impl CorpusDatabase_ctor_Lambda {
     #[inline]
     pub unsafe fn call(ret: *mut string, this: *const Self) {
-        if (*this).database_path.__Cr_empty_const_13357() {
-            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        if (*this).database_path.empty() {
+            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
@@ -116,34 +117,58 @@ impl CorpusDatabase {
         );
     }
 
-    pub unsafe fn GetRegressionInputs(ret: *mut vector_string, this: *const Self, test_name: string_view) {
+    pub unsafe fn GetRegressionInputs(
+        ret: *mut vector_string,
+        this: *const Self,
+        test_name: basic_string_view<i8, char_traits_i8>,
+    ) {
         GetInputs(
             ret,
             string::to_string_view(&raw const (*this).corpus_path_for_test_binary_),
             test_name,
-            string_view { __data_: c"regression".as_ptr(), __size_: 10 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"regression".as_ptr(),
+                __size_: 10,
+                _of: std::marker::PhantomData,
+            },
         );
     }
 
-    pub unsafe fn GetCrashingInputsIfAny(ret: *mut vector_string, this: *const Self, test_name: string_view) {
+    pub unsafe fn GetCrashingInputsIfAny(
+        ret: *mut vector_string,
+        this: *const Self,
+        test_name: basic_string_view<i8, char_traits_i8>,
+    ) {
         if !(*this).use_crashing_inputs_ {
-            *ret = vector_string::__Cr_new_5aa64();
+            *ret = vector_string::new();
             return;
         }
         GetInputs(
             ret,
             string::to_string_view(&raw const (*this).corpus_path_for_test_binary_),
             test_name,
-            string_view { __data_: c"crashing".as_ptr(), __size_: 8 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"crashing".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
         );
     }
 
-    pub unsafe fn GetCoverageInputsIfAny(ret: *mut vector_string, this: *const Self, test_name: string_view) {
+    pub unsafe fn GetCoverageInputsIfAny(
+        ret: *mut vector_string,
+        this: *const Self,
+        test_name: basic_string_view<i8, char_traits_i8>,
+    ) {
         GetInputs(
             ret,
             string::to_string_view(&raw const (*this).corpus_path_for_test_binary_),
             test_name,
-            string_view { __data_: c"coverage".as_ptr(), __size_: 8 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"coverage".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
         );
     }
 }
@@ -164,7 +189,7 @@ impl rt::Destroy for CorpusDatabase {
 
 impl CorpusDatabase {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).corpus_path_for_test_binary_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).corpus_path_for_test_binary_); }
 
     #[inline]
     pub unsafe fn use_crashing_inputs(this: *const Self) -> bool { (*this).use_crashing_inputs_ }

@@ -4,7 +4,7 @@
 //
 // From src/compiler/use-info.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::codegen::machine_type::{
     MachineRepresentation, MachineType, machine_representation, op_shl_MachineRepresentation,

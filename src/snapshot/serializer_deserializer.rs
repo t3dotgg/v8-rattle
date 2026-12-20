@@ -11,11 +11,11 @@ use crate::include::v8_snapshot::{
     SerializeAPIWrapperCallback, SerializeContextDataCallback, SerializeInternalFieldsCallback,
 };
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__vector::vector::vector_Tagged_Object;
 use crate::src::base::build_config::kPageSizeBits;
 use crate::src::common::globals::{GarbageCollector, kObjectAlignmentBits};
-use crate::src::copies::lib::__vector::vector::vector_Tagged_Object;
 use crate::src::execution::isolate::Isolate;
-use crate::src::objects::casting::{Cast_9cb8, Cast_JSObject_HeapObject_Tagged};
+use crate::src::objects::casting::internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15;
 use crate::src::objects::embedder_data_array::EmbedderDataArray;
 use crate::src::objects::heap_object::{
     IsByteArray_Tagged_HeapObject, IsEmbedderDataArray, IsInternalizedString_Tagged_HeapObject,
@@ -25,7 +25,7 @@ use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object};
-use crate::src::objects::tagged_impl::TaggedImpl_1_usize;
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::visitors::{Root, RootVisitor, RootVisitor_vtable, VisitorSynchronization_SyncTag, root};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
 use crate::src::snapshot::references::SnapshotSpace;
@@ -40,7 +40,10 @@ pub unsafe fn IterateObjectCache(
     loop {
         // Extend the array ready to get a value when deserializing.
         if vector_Tagged_Object::size(cache) <= i {
-            vector_Tagged_Object::push_back(cache, &mut Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base));
+            vector_Tagged_Object::__Cr_push_back_T_780bf(
+                cache,
+                Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base),
+            );
         }
         // During deserialization, the visitor populates the object cache and
         // eventually terminates the cache with undefined.
@@ -48,16 +51,16 @@ pub unsafe fn IterateObjectCache(
             visitor,
             root_id,
             std::ptr::null::<i8>(),
-            rt::same_bytes(FullObjectSlot::new_TaggedImpl_1_usize_ptr(
-                vector_Tagged_Object::at(cache, i) as *mut TaggedImpl_1_usize
-            )),
+            rt::same_bytes(FullObjectSlot::new_TaggedImpl_1_usize_ptr(vector_Tagged_Object::__Cr_at_usize_ca7ed(
+                cache, i,
+            ) as *mut TaggedImpl<1, usize>)),
         );
         // We may see objects in trusted space here (outside of the main pointer
         // compression cage), so have to use SafeEquals.
         let undefined = Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
         );
-        if (*vector_Tagged_Object::at(cache, i)).base.SafeEquals_1(undefined.base) {
+        if (*vector_Tagged_Object::__Cr_at_usize_ca7ed(cache, i)).base.SafeEquals_1(undefined.base) {
             break;
         }
         i = i.wrapping_add(1);
@@ -104,13 +107,23 @@ impl SerializerDeserializer {
         !IsInternalizedString_Tagged_HeapObject(o)
             && !(IsJSObject_Tagged_HeapObject(o)
                 && JSObject::GetEmbedderFieldCount(
-                    Cast_JSObject_HeapObject_Tagged(o, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSObject>(
+                        o,
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
                 ) > 0)
             && !IsByteArray_Tagged_HeapObject(o)
             && !IsJSArrayBuffer_Tagged_HeapObject(o)
             && !IsJSTypedArray_Tagged_HeapObject(o)
             && !(IsEmbedderDataArray(o)
-                && EmbedderDataArray::length(Cast_9cb8(o, SourceLocation::CurrentIfDebug()).op_arrow()) > 0)
+                && EmbedderDataArray::length(
+                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<EmbedderDataArray>(
+                        o,
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
+                ) > 0)
     }
 }
 
@@ -308,82 +321,67 @@ impl SerializerDeserializer {
 // where N is the number of values, i.e. kMaxValue - kMinValue + 1.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SerializerDeserializer_BytecodeValueEncoder_128_0_127 {
+pub struct SerializerDeserializer_BytecodeValueEncoder<
+    const kBytecode: u8,
+    const kMinValue: i32,
+    const kMaxValue: i32,
+    TValue,
+> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TValue>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SerializerDeserializer_BytecodeValueEncoder_96_1_32 {
-    pub _empty: u8,
-}
+pub type SerializerDeserializer_BytecodeValueEncoder_128_0_127 =
+    SerializerDeserializer_BytecodeValueEncoder<128, 0, 127, i32>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SerializerDeserializer_BytecodeValueEncoder_48_2_17 {
-    pub _empty: u8,
-}
+pub type SerializerDeserializer_BytecodeValueEncoder_96_1_32 =
+    SerializerDeserializer_BytecodeValueEncoder<96, 1, 32, i32>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SerializerDeserializer_BytecodeValueEncoder_0_0_3_SnapshotSpace {
-    pub _empty: u8,
-}
+pub type SerializerDeserializer_BytecodeValueEncoder_48_2_17 =
+    SerializerDeserializer_BytecodeValueEncoder<48, 2, 17, i32>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SerializerDeserializer_BytecodeValueEncoder_64_0_31_RootIndex {
-    pub _empty: u8,
-}
+pub type SerializerDeserializer_BytecodeValueEncoder_0_0_3_SnapshotSpace =
+    SerializerDeserializer_BytecodeValueEncoder<0, 0, 3, SnapshotSpace>;
+
+pub type SerializerDeserializer_BytecodeValueEncoder_64_0_31_RootIndex =
+    SerializerDeserializer_BytecodeValueEncoder<64, 0, 31, RootIndex>;
 
 impl SerializerDeserializer_BytecodeValueEncoder_128_0_127 {
     #[inline]
-    pub unsafe fn Encode(value: i32) -> u8 { 128i32.wrapping_add(value) as u8 }
+    pub unsafe fn internal_Encode_i32_132ca(value: i32) -> u8 { 128i32.wrapping_add(value) as u8 }
+
+    #[inline]
+    pub unsafe fn internal_Decode_u8_b40a9(bytecode: u8) -> i32 { (bytecode as i32).wrapping_sub(128) }
 }
 
-impl SerializerDeserializer_BytecodeValueEncoder_96_1_32 {
+impl<const kBytecode: u8, const kMinValue: i32, const kMaxValue: i32>
+    SerializerDeserializer_BytecodeValueEncoder<kBytecode, kMinValue, kMaxValue, i32>
+{
     #[inline]
-    pub unsafe fn Encode(value: i32) -> u8 { 96i32.wrapping_add(value).wrapping_sub(1) as u8 }
-}
+    pub unsafe fn internal_Encode_i32_c2fe7<const N: i32>(value: i32) -> u8 {
+        N.wrapping_add(value).wrapping_sub(kMinValue) as u8
+    }
 
-impl SerializerDeserializer_BytecodeValueEncoder_48_2_17 {
     #[inline]
-    pub unsafe fn Encode(value: i32) -> u8 { 48i32.wrapping_add(value).wrapping_sub(2) as u8 }
+    pub unsafe fn internal_Decode_u8_a5d49<const N: i32>(bytecode: u8) -> i32 {
+        (bytecode as i32).wrapping_sub(N).wrapping_add(kMinValue)
+    }
 }
 
 impl SerializerDeserializer_BytecodeValueEncoder_0_0_3_SnapshotSpace {
     #[inline]
-    pub unsafe fn Encode(value: SnapshotSpace) -> u8 { value }
+    pub unsafe fn Encode_SnapshotSpace(value: SnapshotSpace) -> u8 { value }
+
+    #[inline]
+    pub unsafe fn internal_Decode_u8_118ce(bytecode: u8) -> SnapshotSpace { bytecode }
 }
 
 impl SerializerDeserializer_BytecodeValueEncoder_64_0_31_RootIndex {
     #[inline]
-    pub unsafe fn Encode(value: RootIndex) -> u8 { 64i32.wrapping_add(value as i32) as u8 }
-}
+    pub unsafe fn Encode_RootIndex(value: RootIndex) -> u8 { 64i32.wrapping_add(value as i32) as u8 }
 
-impl SerializerDeserializer_BytecodeValueEncoder_128_0_127 {
     #[inline]
-    pub unsafe fn Decode(bytecode: u8) -> i32 { (bytecode as i32).wrapping_sub(128) }
-}
-
-impl SerializerDeserializer_BytecodeValueEncoder_96_1_32 {
-    #[inline]
-    pub unsafe fn Decode(bytecode: u8) -> i32 { (bytecode as i32).wrapping_sub(96).wrapping_add(1) }
-}
-
-impl SerializerDeserializer_BytecodeValueEncoder_48_2_17 {
-    #[inline]
-    pub unsafe fn Decode(bytecode: u8) -> i32 { (bytecode as i32).wrapping_sub(48).wrapping_add(2) }
-}
-
-impl SerializerDeserializer_BytecodeValueEncoder_0_0_3_SnapshotSpace {
-    #[inline]
-    pub unsafe fn Decode(bytecode: u8) -> SnapshotSpace { bytecode }
-}
-
-impl SerializerDeserializer_BytecodeValueEncoder_64_0_31_RootIndex {
-    #[inline]
-    pub unsafe fn Decode(bytecode: u8) -> RootIndex { (bytecode as RootIndex).wrapping_sub(64) }
+    pub unsafe fn internal_Decode_u8_38e19(bytecode: u8) -> RootIndex { (bytecode as RootIndex).wrapping_sub(64) }
 }
 
 impl SerializerDeserializer {

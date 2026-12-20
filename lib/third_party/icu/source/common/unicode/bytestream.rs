@@ -128,9 +128,13 @@ impl StringByteSink_string {
         let mut this = Self { base: ByteSink::new(), dest_: dest };
         this.base.vptr = &raw const StringByteSink_string_VTABLE.0.0.slots as *const rt::Table;
         if initialAppendCapacity > 0
-            && initialAppendCapacity as u32 as usize > string::capacity(dest).wrapping_sub(string::length(dest))
+            && initialAppendCapacity as u32 as usize
+                > string::__Cr_capacity_const_ace72(dest).wrapping_sub(string::__Cr_length_const_f9999(dest))
         {
-            string::reserve(dest, string::length(dest).wrapping_add(initialAppendCapacity as usize));
+            string::__Cr_reserve_usize_7eeac(
+                dest,
+                string::__Cr_length_const_f9999(dest).wrapping_add(initialAppendCapacity as usize),
+            );
         }
         this
     }

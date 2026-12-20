@@ -29,39 +29,32 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/internal/gmock-internal-utils.h
 
-use crate::include::v8_local_handle::{MaybeLocal_Object, MaybeLocal_SharedArrayBuffer};
-use crate::include::v8_maybe::{Maybe_bool, Maybe_u32};
-use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::lib::__optional::optional::optional_i32;
-use crate::lib::__utility::integer_sequence::integer_sequence_usize_0;
-use crate::lib::tuple::tuple;
-use crate::src::compiler::graph_reducer::Reduction;
-use crate::src::copies::lib::__functional::function::{
-    __Cr_function_fn_0d7c3, __Cr_function_fn_44e11, __Cr_function_fn_93622,
+use crate::include::v8_array_buffer::SharedArrayBuffer;
+use crate::include::v8_local_handle::MaybeLocal;
+use crate::include::v8_maybe::Maybe;
+use crate::lib::__functional::function::{
+    __Cr_function_703b7, __Cr_function_fn_0dc22, __Cr_function_fn_1027a, __Cr_function_fn_28431,
+    __Cr_function_fn_3eedd, __Cr_function_fn_5b4b3, __Cr_function_fn_83133, __Cr_function_fn_8b189,
+    __Cr_function_fn_ccfbc, __Cr_function_fn_d0930, __Cr_function_fn_d6036, __Cr_function_fn_e17d7, __policy_storage,
 };
-use crate::src::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, unique_ptr_IdleTask};
-use crate::src::copies::lib::__optional::optional::optional_EmbedderStackState;
-use crate::src::copies::lib::__utility::integer_sequence::{
-    integer_sequence_usize, integer_sequence_usize_0_1, integer_sequence_usize_0_1_2, integer_sequence_usize_0_1_2_3,
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, unique_ptr_IdleTask};
+use crate::lib::__utility::integer_sequence::{
+    __Cr_integer_sequence_6d1a1, __Cr_integer_sequence_9525d, __Cr_integer_sequence_b4991, __Cr_integer_sequence_b668b,
+    integer_sequence_usize_0,
 };
-use crate::src::copies::lib::tuple::{tuple_Node_ptr_Node_ptr, tuple_usize};
-use crate::test_::unittests::copies::lib::__functional::function::{
-    __Cr_function_fn_0dc22, __Cr_function_fn_1027a, __Cr_function_fn_19cb2, __Cr_function_fn_1b0d8,
-    __Cr_function_fn_28431, __Cr_function_fn_32119, __Cr_function_fn_3eedd, __Cr_function_fn_5b4b3,
-    __Cr_function_fn_83133, __Cr_function_fn_8b189, __Cr_function_fn_8dcd8, __Cr_function_fn_96194,
-    __Cr_function_fn_9bdde, __Cr_function_fn_af1d5, __Cr_function_fn_c3995, __Cr_function_fn_ccfbc,
-    __Cr_function_fn_d6036, __Cr_function_fn_e17d7, __Cr_function_fn_f1fea,
+use crate::lib::tuple::{
+    __Cr_get_T_1102_891b9, __Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_122e, tuple_FunctionRef_fn,
+    tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_u32, tuple_Node_ptr_458a,
+    tuple_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr_u32, tuple_unique_ptr_Task_cb6d, tuple_unique_ptr_Task_e724,
 };
+use crate::src::base::functional::function_ref::FunctionRef;
+use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::test_::unittests::copies::lib::tuple::{
-    get_0_470f, get_0_5180, get_0_7912, get_0_EmbedderStackState_1102, get_0_FunctionRef_fn_1102, get_0_GCConfig_1102,
-    get_0_Isolate_ptr_1102, get_0_Isolate_ptr_7475, get_0_Isolate_ptr_Local_Object_1102, get_0_Isolate_ptr_u32_1102,
-    get_0_Node_ptr_1102, get_0_Node_ptr_2148, get_0_Node_ptr_Node_ptr_1102, get_0_Node_ptr_Node_ptr_u32_1102,
-    get_0_f64_1102, get_0_usize, get_1_0688, get_1_Isolate_ptr_9398, get_1_Isolate_ptr_Local_Object_1102,
-    get_1_Isolate_ptr_u32_1102, get_1_Node_ptr_75e1, get_1_Node_ptr_Node_ptr_1102, get_1_Node_ptr_Node_ptr_u32_1102,
-    get_1_d87c, get_1_f7aa, get_2_Node_ptr_Node_ptr_u32_1102, get_2_Node_ptr_bec5, get_2_d9c6, get_3_Node_ptr_3522,
-    tuple_122e, tuple_EmbedderStackState, tuple_FunctionRef_fn, tuple_GCConfig, tuple_Isolate_ptr,
-    tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_u32, tuple_Node_ptr, tuple_Node_ptr_458a,
-    tuple_Node_ptr_Node_ptr_u32, tuple_f64, tuple_unique_ptr_Task_cb6d, tuple_unique_ptr_Task_e724,
+    get_0_470f, get_0_5180, get_0_7912, get_0_Isolate_ptr_7475, get_0_Isolate_ptr_Local_Object_1102,
+    get_0_Isolate_ptr_u32_1102, get_0_Node_ptr_2148, get_0_Node_ptr_Node_ptr_1102, get_0_Node_ptr_Node_ptr_u32_1102,
+    get_1_0688, get_1_Isolate_ptr_9398, get_1_Isolate_ptr_Local_Object_1102, get_1_Isolate_ptr_u32_1102,
+    get_1_Node_ptr_75e1, get_1_Node_ptr_Node_ptr_1102, get_1_Node_ptr_Node_ptr_u32_1102, get_1_d87c, get_1_f7aa,
+    get_2_Node_ptr_Node_ptr_u32_1102, get_2_Node_ptr_bec5, get_2_d9c6, get_3_Node_ptr_3522,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::NativeArray_u32;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::RelationToSourceReference;
@@ -80,60 +73,23 @@ impl StlContainerView_u32_array {
     }
 }
 
-pub unsafe fn ApplyImpl_function_fn_ref_0d26(
-    f: *const __Cr_function_fn_32119,
-    args: *mut tuple_Isolate_ptr,
-    p3: integer_sequence_usize_0,
-) -> bool {
-    __Cr_function_fn_32119::call(f, *get_0_Isolate_ptr_1102(args))
-}
-
 pub unsafe fn ApplyImpl_function_fn_ref_01ea(
     f: *const __Cr_function_fn_0dc22,
     args: *mut tuple_FunctionRef_fn,
     p3: integer_sequence_usize_0,
 ) -> bool {
-    __Cr_function_fn_0dc22::call(f, *get_0_FunctionRef_fn_1102(args))
-}
-
-pub unsafe fn internal_ApplyImpl_function_fn_ref_tuple_function_fn_ref_tuple_ref_integer_sequence_usiz_41cca(
-    f: *const __Cr_function_fn_19cb2,
-    args: tuple,
-    p3: integer_sequence_usize,
-) -> *const i8 {
-    __Cr_function_fn_19cb2::call(f)
-}
-
-pub unsafe fn internal_ApplyImpl_function_fn_ref_tuple_function_fn_ref_tuple_ref_integer_sequence_usiz_047d4(
-    f: *const __Cr_function_fn_1b0d8,
-    args: tuple,
-    p3: integer_sequence_usize,
-) -> optional_EmbedderStackState {
-    __Cr_function_fn_1b0d8::call(f)
-}
-
-pub unsafe fn internal_ApplyImpl_function_fn_ref_tuple_function_fn_ref_tuple_ref_integer_sequence_usiz_9b959(
-    f: *const __Cr_function_fn_c3995,
-    args: tuple,
-    p3: integer_sequence_usize,
-) -> optional_i32 {
-    __Cr_function_fn_c3995::call(f)
-}
-
-pub unsafe fn internal_ApplyImpl_function_fn_ref_tuple_function_fn_ref_tuple_ref_integer_sequence_usiz_23bcd(
-    f: *const __Cr_function_fn_44e11,
-    args: tuple,
-    p3: integer_sequence_usize,
-) -> usize {
-    __Cr_function_fn_44e11::call(f)
+    __Cr_function_fn_0dc22::__Cr_call_T_const_bc355(
+        f,
+        *__Cr_get_T_1102_891b9::<FunctionRef<unsafe fn(usize) -> bool>>(args),
+    )
 }
 
 pub unsafe fn ApplyImpl_function_fn_ref_3e52(
     f: *const __Cr_function_fn_ccfbc,
     args: *mut tuple_Isolate_ptr_Local_Object,
-    p3: integer_sequence_usize_0_1,
-) -> Maybe_bool {
-    __Cr_function_fn_ccfbc::call(
+    p3: __Cr_integer_sequence_9525d<usize>,
+) -> Maybe<bool> {
+    __Cr_function_fn_ccfbc::__Cr_call_T_T_const_7d45f(
         f,
         *get_0_Isolate_ptr_Local_Object_1102(args),
         *get_1_Isolate_ptr_Local_Object_1102(args),
@@ -143,89 +99,68 @@ pub unsafe fn ApplyImpl_function_fn_ref_3e52(
 pub unsafe fn ApplyImpl_function_fn_ref_61e0(
     f: *const __Cr_function_fn_1027a,
     args: *mut tuple_Isolate_ptr_8b82,
-    p3: integer_sequence_usize_0_1,
-) -> Maybe_u32 {
-    __Cr_function_fn_1027a::call(f, *get_0_Isolate_ptr_7475(args), *get_1_Isolate_ptr_9398(args))
-}
-
-pub unsafe fn ApplyImpl_function_fn_ref_61d9(
-    f: *const __Cr_function_fn_96194,
-    args: *mut tuple_Isolate_ptr,
-    p3: integer_sequence_usize_0,
-) -> MaybeLocal_Object {
-    __Cr_function_fn_96194::call(f, *get_0_Isolate_ptr_1102(args))
+    p3: __Cr_integer_sequence_9525d<usize>,
+) -> Maybe<u32> {
+    __Cr_function_fn_1027a::__Cr_call_T_T_const_7d45f(f, *get_0_Isolate_ptr_7475(args), *get_1_Isolate_ptr_9398(args))
 }
 
 pub unsafe fn ApplyImpl_function_fn_ref_0884(
     f: *const __Cr_function_fn_3eedd,
     args: *mut tuple_Isolate_ptr_u32,
-    p3: integer_sequence_usize_0_1,
-) -> MaybeLocal_SharedArrayBuffer {
-    __Cr_function_fn_3eedd::call(f, *get_0_Isolate_ptr_u32_1102(args), *get_1_Isolate_ptr_u32_1102(args))
+    p3: __Cr_integer_sequence_9525d<usize>,
+) -> MaybeLocal<SharedArrayBuffer> {
+    __Cr_function_fn_3eedd::__Cr_call_T_T_const_041fd(
+        f,
+        *get_0_Isolate_ptr_u32_1102(args),
+        *get_1_Isolate_ptr_u32_1102(args),
+    )
 }
 
-pub unsafe fn internal_ApplyImpl_function_fn_ref_tuple_Node_ptr_0_function_fn_ref_tuple_Node_ptr_ref_integer_sequ_5dc27(
-    f: *const __Cr_function_fn_f1fea,
-    args: *mut tuple_Node_ptr,
-    p3: integer_sequence_usize_0,
-) -> Reduction {
-    __Cr_function_fn_f1fea::call(f, *get_0_Node_ptr_1102(args))
-}
-
-pub unsafe fn internal_ApplyImpl_function_fn_ref_tuple_function_fn_ref_tuple_ref_integer_sequence_usiz_4da23(
+pub unsafe fn ApplyImpl_function_fn_ref_tuple(
     f: *const __Cr_function_fn_d0930,
-    args: tuple,
-    p3: integer_sequence_usize,
+    args: __Cr_tuple_ae173,
+    p3: __Cr_integer_sequence_b4991<usize>,
 ) {
     __Cr_function_fn_d0930::call(f);
 }
 
-pub unsafe fn ApplyImpl_function_fn_ref_7c99(
-    f: *const __Cr_function_fn_8dcd8,
-    args: *mut tuple_EmbedderStackState,
-    p3: integer_sequence_usize_0,
-) {
-    __Cr_function_fn_8dcd8::call(f, *get_0_EmbedderStackState_1102(args));
-}
-
 pub unsafe fn ApplyImpl_function_fn_ref_tuple_GCConfig_0(
-    f: *const __Cr_function_fn_9bdde,
-    args: *mut tuple_GCConfig,
+    f: *const __Cr_function_703b7<*const __policy_storage, *mut GCConfig>,
+    args: *mut __Cr_tuple_39ed7<GCConfig>,
     p3: integer_sequence_usize_0,
 ) {
-    __Cr_function_fn_9bdde::call(f, *get_0_GCConfig_1102(args));
-}
-
-pub unsafe fn ApplyImpl_function_fn_ref_tuple_f64_0(
-    f: *const __Cr_function_fn_0d7c3,
-    args: *mut tuple_f64,
-    p3: integer_sequence_usize_0,
-) {
-    __Cr_function_fn_0d7c3::call(f, *get_0_f64_1102(args));
+    __Cr_function_703b7::<*const __policy_storage, *mut GCConfig>::__Cr_call_T_const_031c3(
+        f,
+        *__Cr_get_T_1102_891b9::<GCConfig>(args),
+    );
 }
 
 pub unsafe fn ApplyImpl_function_fn_ref_85c1(
     f: *const __Cr_function_fn_d6036,
     args: *mut tuple_122e,
-    p3: integer_sequence_usize_0_1,
+    p3: __Cr_integer_sequence_9525d<usize>,
 ) {
-    __Cr_function_fn_d6036::call(f, unique_ptr_IdleTask::new(get_0_5180(args)), get_1_0688(args));
+    __Cr_function_fn_d6036::call_SourceLocation_ref(f, unique_ptr_IdleTask::new(get_0_5180(args)), get_1_0688(args));
 }
 
 pub unsafe fn ApplyImpl_function_fn_ref_3e95(
     f: *const __Cr_function_fn_83133,
     args: *mut tuple_unique_ptr_Task_e724,
-    p3: integer_sequence_usize_0_1,
+    p3: __Cr_integer_sequence_9525d<usize>,
 ) {
-    __Cr_function_fn_83133::call(f, __Cr_unique_ptr_Task_abff1::new(get_0_7912(args)), get_1_f7aa(args));
+    __Cr_function_fn_83133::call_SourceLocation_ref(
+        f,
+        __Cr_unique_ptr_Task_abff1::new(get_0_7912(args)),
+        get_1_f7aa(args),
+    );
 }
 
 pub unsafe fn ApplyImpl_function_fn_ref_e755(
     f: *const __Cr_function_fn_5b4b3,
     args: *mut tuple_unique_ptr_Task_cb6d,
-    p3: integer_sequence_usize_0_1_2,
+    p3: __Cr_integer_sequence_b668b<usize>,
 ) {
-    __Cr_function_fn_5b4b3::call(
+    __Cr_function_fn_5b4b3::call_unique_ptr_Task(
         f,
         __Cr_unique_ptr_Task_abff1::new(get_0_470f(args)),
         *get_1_d87c(args),
@@ -233,36 +168,24 @@ pub unsafe fn ApplyImpl_function_fn_ref_e755(
     );
 }
 
-pub unsafe fn ApplyImpl_function_fn_ref_tuple_usize_0(
-    f: *const __Cr_function_fn_af1d5,
-    args: *mut tuple_usize,
-    p3: integer_sequence_usize_0,
-) {
-    __Cr_function_fn_af1d5::call(f, *get_0_usize(args));
-}
-
-pub unsafe fn internal_ApplyImpl_function_fn_ref_tuple_Node_ptr_0_function_fn_ref_tuple_Node_ptr_ref_integer_sequ_e5f03(
-    f: *const __Cr_function_fn_93622,
-    args: *mut tuple_Node_ptr,
-    p3: integer_sequence_usize_0,
-) {
-    __Cr_function_fn_93622::call(f, *get_0_Node_ptr_1102(args));
-}
-
 pub unsafe fn ApplyImpl_function_fn_ref_c663(
     f: *const __Cr_function_fn_e17d7,
     args: *mut tuple_Node_ptr_Node_ptr,
-    p3: integer_sequence_usize_0_1,
+    p3: __Cr_integer_sequence_9525d<usize>,
 ) {
-    __Cr_function_fn_e17d7::call(f, *get_0_Node_ptr_Node_ptr_1102(args), *get_1_Node_ptr_Node_ptr_1102(args));
+    __Cr_function_fn_e17d7::__Cr_call_T_T_const_0e045(
+        f,
+        *get_0_Node_ptr_Node_ptr_1102(args),
+        *get_1_Node_ptr_Node_ptr_1102(args),
+    );
 }
 
 pub unsafe fn ApplyImpl_function_fn_ref_d852(
     f: *const __Cr_function_fn_8b189,
     args: *mut tuple_Node_ptr_Node_ptr_u32,
-    p3: integer_sequence_usize_0_1_2,
+    p3: __Cr_integer_sequence_b668b<usize>,
 ) {
-    __Cr_function_fn_8b189::call(
+    __Cr_function_fn_8b189::__Cr_call_T_T_T_const_53249(
         f,
         *get_0_Node_ptr_Node_ptr_u32_1102(args),
         *get_1_Node_ptr_Node_ptr_u32_1102(args),
@@ -273,7 +196,7 @@ pub unsafe fn ApplyImpl_function_fn_ref_d852(
 pub unsafe fn ApplyImpl_function_fn_ref_bbe7(
     f: *const __Cr_function_fn_28431,
     args: *mut tuple_Node_ptr_458a,
-    p3: integer_sequence_usize_0_1_2_3,
+    p3: __Cr_integer_sequence_6d1a1<usize>,
 ) {
     __Cr_function_fn_28431::call(
         f,
@@ -285,185 +208,62 @@ pub unsafe fn ApplyImpl_function_fn_ref_bbe7(
 }
 
 // Apply the function to a tuple of arguments.
-pub unsafe fn Apply_function_fn_ref_62cf(f: *const __Cr_function_fn_32119, args: *mut tuple_Isolate_ptr) -> bool {
-    ApplyImpl_function_fn_ref_0d26(f, args, rt::zeroed!(integer_sequence_usize_0))
-}
-
 pub unsafe fn Apply_function_fn_ref_e862(f: *const __Cr_function_fn_0dc22, args: *mut tuple_FunctionRef_fn) -> bool {
     ApplyImpl_function_fn_ref_01ea(f, args, rt::zeroed!(integer_sequence_usize_0))
-}
-
-pub unsafe fn internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_88694(
-    f: *const __Cr_function_fn_19cb2,
-    args: tuple,
-) -> *const i8 {
-    internal_ApplyImpl_function_fn_ref_tuple_function_fn_ref_tuple_ref_integer_sequence_usiz_41cca(
-        f,
-        args,
-        rt::zeroed!(integer_sequence_usize),
-    )
-}
-
-pub unsafe fn internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_2cd3c(
-    f: *const __Cr_function_fn_1b0d8,
-    args: tuple,
-) -> optional_EmbedderStackState {
-    internal_ApplyImpl_function_fn_ref_tuple_function_fn_ref_tuple_ref_integer_sequence_usiz_047d4(
-        f,
-        args,
-        rt::zeroed!(integer_sequence_usize),
-    )
-}
-
-pub unsafe fn internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_ff629(
-    f: *const __Cr_function_fn_c3995,
-    args: tuple,
-) -> optional_i32 {
-    internal_ApplyImpl_function_fn_ref_tuple_function_fn_ref_tuple_ref_integer_sequence_usiz_9b959(
-        f,
-        args,
-        rt::zeroed!(integer_sequence_usize),
-    )
-}
-
-pub unsafe fn internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_5d871(
-    f: *const __Cr_function_fn_44e11,
-    args: tuple,
-) -> usize {
-    internal_ApplyImpl_function_fn_ref_tuple_function_fn_ref_tuple_ref_integer_sequence_usiz_23bcd(
-        f,
-        args,
-        rt::zeroed!(integer_sequence_usize),
-    )
 }
 
 pub unsafe fn Apply_function_fn_ref_5f65(
     f: *const __Cr_function_fn_ccfbc,
     args: *mut tuple_Isolate_ptr_Local_Object,
-) -> Maybe_bool {
-    ApplyImpl_function_fn_ref_3e52(f, args, rt::zeroed!(integer_sequence_usize_0_1))
+) -> Maybe<bool> {
+    ApplyImpl_function_fn_ref_3e52(f, args, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
 }
 
 pub unsafe fn Apply_function_fn_ref_5b86(
     f: *const __Cr_function_fn_1027a,
     args: *mut tuple_Isolate_ptr_8b82,
-) -> Maybe_u32 {
-    ApplyImpl_function_fn_ref_61e0(f, args, rt::zeroed!(integer_sequence_usize_0_1))
-}
-
-pub unsafe fn Apply_function_fn_ref_dec5(
-    f: *const __Cr_function_fn_96194,
-    args: *mut tuple_Isolate_ptr,
-) -> MaybeLocal_Object {
-    ApplyImpl_function_fn_ref_61d9(f, args, rt::zeroed!(integer_sequence_usize_0))
+) -> Maybe<u32> {
+    ApplyImpl_function_fn_ref_61e0(f, args, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
 }
 
 pub unsafe fn Apply_function_fn_ref_0c6c(
     f: *const __Cr_function_fn_3eedd,
     args: *mut tuple_Isolate_ptr_u32,
-) -> MaybeLocal_SharedArrayBuffer {
-    ApplyImpl_function_fn_ref_0884(f, args, rt::zeroed!(integer_sequence_usize_0_1))
+) -> MaybeLocal<SharedArrayBuffer> {
+    ApplyImpl_function_fn_ref_0884(f, args, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
 }
 
-pub unsafe fn internal_Apply_function_fn_ref_tuple_Node_ptr_function_fn_ref_tuple_Node_ptr_ref_440_b930f(
-    f: *const __Cr_function_fn_f1fea,
-    args: *mut tuple_Node_ptr,
-) -> Reduction {
-    internal_ApplyImpl_function_fn_ref_tuple_Node_ptr_0_function_fn_ref_tuple_Node_ptr_ref_integer_sequ_5dc27(
-        f,
-        args,
-        rt::zeroed!(integer_sequence_usize_0),
-    )
+pub unsafe fn Apply_function_fn_ref_tuple(f: *const __Cr_function_fn_d0930, args: __Cr_tuple_ae173) {
+    ApplyImpl_function_fn_ref_tuple(f, args, rt::zeroed!(__Cr_integer_sequence_b4991<usize>));
 }
 
-pub unsafe fn internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_04f62(
-    f: *const __Cr_function_fn_d0930,
-    args: tuple,
+pub unsafe fn Apply_function_fn_ref_tuple_GCConfig(
+    f: *const __Cr_function_703b7<*const __policy_storage, *mut GCConfig>,
+    args: *mut __Cr_tuple_39ed7<GCConfig>,
 ) {
-    internal_ApplyImpl_function_fn_ref_tuple_function_fn_ref_tuple_ref_integer_sequence_usiz_4da23(
-        f,
-        args,
-        rt::zeroed!(integer_sequence_usize),
-    );
-}
-
-pub unsafe fn Apply_function_fn_ref_015c(f: *const __Cr_function_fn_8dcd8, args: *mut tuple_EmbedderStackState) {
-    ApplyImpl_function_fn_ref_7c99(f, args, rt::zeroed!(integer_sequence_usize_0));
-}
-
-pub unsafe fn Apply_function_fn_ref_tuple_GCConfig(f: *const __Cr_function_fn_9bdde, args: *mut tuple_GCConfig) {
     ApplyImpl_function_fn_ref_tuple_GCConfig_0(f, args, rt::zeroed!(integer_sequence_usize_0));
 }
 
-pub unsafe fn Apply_function_fn_ref_tuple_f64(f: *const __Cr_function_fn_0d7c3, args: *mut tuple_f64) {
-    ApplyImpl_function_fn_ref_tuple_f64_0(f, args, rt::zeroed!(integer_sequence_usize_0));
-}
-
 pub unsafe fn Apply_function_fn_ref_8581(f: *const __Cr_function_fn_d6036, args: *mut tuple_122e) {
-    ApplyImpl_function_fn_ref_85c1(f, args, rt::zeroed!(integer_sequence_usize_0_1));
+    ApplyImpl_function_fn_ref_85c1(f, args, rt::zeroed!(__Cr_integer_sequence_9525d<usize>));
 }
 
 pub unsafe fn Apply_function_fn_ref_35be(f: *const __Cr_function_fn_83133, args: *mut tuple_unique_ptr_Task_e724) {
-    ApplyImpl_function_fn_ref_3e95(f, args, rt::zeroed!(integer_sequence_usize_0_1));
+    ApplyImpl_function_fn_ref_3e95(f, args, rt::zeroed!(__Cr_integer_sequence_9525d<usize>));
 }
 
 pub unsafe fn Apply_function_fn_ref_6ba3(f: *const __Cr_function_fn_5b4b3, args: *mut tuple_unique_ptr_Task_cb6d) {
-    ApplyImpl_function_fn_ref_e755(f, args, rt::zeroed!(integer_sequence_usize_0_1_2));
-}
-
-pub unsafe fn Apply_function_fn_ref_tuple_usize(f: *const __Cr_function_fn_af1d5, args: *mut tuple_usize) {
-    ApplyImpl_function_fn_ref_tuple_usize_0(f, args, rt::zeroed!(integer_sequence_usize_0));
-}
-
-pub unsafe fn internal_Apply_function_fn_ref_tuple_Node_ptr_function_fn_ref_tuple_Node_ptr_ref_440_1510d(
-    f: *const __Cr_function_fn_93622,
-    args: *mut tuple_Node_ptr,
-) {
-    internal_ApplyImpl_function_fn_ref_tuple_Node_ptr_0_function_fn_ref_tuple_Node_ptr_ref_integer_sequ_e5f03(
-        f,
-        args,
-        rt::zeroed!(integer_sequence_usize_0),
-    );
+    ApplyImpl_function_fn_ref_e755(f, args, rt::zeroed!(__Cr_integer_sequence_b668b<usize>));
 }
 
 pub unsafe fn Apply_function_fn_ref_698d(f: *const __Cr_function_fn_e17d7, args: *mut tuple_Node_ptr_Node_ptr) {
-    ApplyImpl_function_fn_ref_c663(f, args, rt::zeroed!(integer_sequence_usize_0_1));
+    ApplyImpl_function_fn_ref_c663(f, args, rt::zeroed!(__Cr_integer_sequence_9525d<usize>));
 }
 
 pub unsafe fn Apply_function_fn_ref_28fd(f: *const __Cr_function_fn_8b189, args: *mut tuple_Node_ptr_Node_ptr_u32) {
-    ApplyImpl_function_fn_ref_d852(f, args, rt::zeroed!(integer_sequence_usize_0_1_2));
+    ApplyImpl_function_fn_ref_d852(f, args, rt::zeroed!(__Cr_integer_sequence_b668b<usize>));
 }
 
 pub unsafe fn Apply_function_fn_ref_d2db(f: *const __Cr_function_fn_28431, args: *mut tuple_Node_ptr_458a) {
-    ApplyImpl_function_fn_ref_bbe7(f, args, rt::zeroed!(integer_sequence_usize_0_1_2_3));
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_Function_fn_27f47 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_Function_fn_7a8b2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_Function_fn_64065 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_Function_fn_9514a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_Function_fn_e86e0 {
-    pub _empty: u8,
+    ApplyImpl_function_fn_ref_bbe7(f, args, rt::zeroed!(__Cr_integer_sequence_6d1a1<usize>));
 }

@@ -4,22 +4,23 @@
 //
 // From test/unittests/objects/array-list-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_7c15_c7c15, make_unique_T_712};
 use crate::lib::string::string;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::opaque::HeapObjectSizeTag;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::allocation_type;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_ArrayList, DirectHandle_Object, HandleScope, direct_handle_Smi};
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::fixed_array::{ArrayList, TaggedArrayBase_ArrayList_Object_HeapObject};
+use crate::src::handles::handles::{DirectHandle, HandleScope, direct_handle_Smi};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::fixed_array::{ArrayList, TaggedArrayBase_ArrayList_Object_HeapObject, kDefaultMode};
+use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::roots::roots::ReadOnlyRoots;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_7c15_c7c15, make_unique_7914};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, SuiteApiResolver_TestWithContext,
-};
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
+use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -27,14 +28,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayListTest_ArrayList_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -68,16 +69,24 @@ pub static ArrayListTest_ArrayList_Test_VTABLE: rt::Const<(rt::VTable<ArrayListT
 impl ArrayListTest_ArrayList_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const ArrayListTest_ArrayList_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-        let mut array = DirectHandle_ArrayList::new_ArrayList(FactoryBase_Factory::empty_array_list(Isolate::factory(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-        )
-            as *mut FactoryBase_Factory));
+        let _scope =
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
+        let mut array = DirectHandle::<ArrayList>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_empty_array_list_96edf(Isolate::factory(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )) as *mut FactoryBase<Factory>),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -85,7 +94,9 @@ impl ArrayListTest_ArrayList_Test {
                 c"0u".as_ptr(),
                 c"array->ulength().value()".as_ptr(),
                 &0,
-                SafeHeapObjectSize::base_value_a903e(&mut ArrayList::ulength(array.op_arrow().op_arrow().op_arrow())),
+                StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut ArrayList::ulength(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                )),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -106,11 +117,15 @@ impl ArrayListTest_ArrayList_Test {
             }
         }
         array = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_ae33a(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             array,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(
+            DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
                 Smi::FromInt(100),
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
             )),
             allocation_type::kYoung,
         );
@@ -121,7 +136,9 @@ impl ArrayListTest_ArrayList_Test {
                 c"1u".as_ptr(),
                 c"array->ulength().value()".as_ptr(),
                 &1,
-                SafeHeapObjectSize::base_value_a903e(&mut ArrayList::ulength(array.op_arrow().op_arrow().op_arrow())),
+                StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut ArrayList::ulength(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                )),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -148,8 +165,9 @@ impl ArrayListTest_ArrayList_Test {
                 c"100".as_ptr(),
                 c"Smi::ToInt(array->get(0))".as_ptr(),
                 &100,
-                &Smi::ToInt(TaggedArrayBase_ArrayList_Object_HeapObject::get(
-                    array.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_ArrayList_Object_HeapObject,
+                &Smi::ToInt(TaggedArrayBase_ArrayList_Object_HeapObject::internal_get_u32_const_0ad11(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_ArrayList_Object_HeapObject,
                     0,
                 )),
             );
@@ -172,15 +190,21 @@ impl ArrayListTest_ArrayList_Test {
             }
         }
         array = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             array,
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(
+            DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
                 Smi::FromInt(200),
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
             )),
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(
+            DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
                 Smi::FromInt(300),
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
             )),
             allocation_type::kYoung,
         );
@@ -191,7 +215,9 @@ impl ArrayListTest_ArrayList_Test {
                 c"3u".as_ptr(),
                 c"array->ulength().value()".as_ptr(),
                 &3,
-                SafeHeapObjectSize::base_value_a903e(&mut ArrayList::ulength(array.op_arrow().op_arrow().op_arrow())),
+                StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut ArrayList::ulength(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                )),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -218,8 +244,9 @@ impl ArrayListTest_ArrayList_Test {
                 c"100".as_ptr(),
                 c"Smi::ToInt(array->get(0))".as_ptr(),
                 &100,
-                &Smi::ToInt(TaggedArrayBase_ArrayList_Object_HeapObject::get(
-                    array.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_ArrayList_Object_HeapObject,
+                &Smi::ToInt(TaggedArrayBase_ArrayList_Object_HeapObject::internal_get_u32_const_0ad11(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_ArrayList_Object_HeapObject,
                     0,
                 )),
             );
@@ -248,8 +275,9 @@ impl ArrayListTest_ArrayList_Test {
                 c"200".as_ptr(),
                 c"Smi::ToInt(array->get(1))".as_ptr(),
                 &200,
-                &Smi::ToInt(TaggedArrayBase_ArrayList_Object_HeapObject::get(
-                    array.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_ArrayList_Object_HeapObject,
+                &Smi::ToInt(TaggedArrayBase_ArrayList_Object_HeapObject::internal_get_u32_const_0ad11(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_ArrayList_Object_HeapObject,
                     1,
                 )),
             );
@@ -278,8 +306,9 @@ impl ArrayListTest_ArrayList_Test {
                 c"300".as_ptr(),
                 c"Smi::ToInt(array->get(2))".as_ptr(),
                 &300,
-                &Smi::ToInt(TaggedArrayBase_ArrayList_Object_HeapObject::get(
-                    array.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_ArrayList_Object_HeapObject,
+                &Smi::ToInt(TaggedArrayBase_ArrayList_Object_HeapObject::internal_get_u32_const_0ad11(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_ArrayList_Object_HeapObject,
                     2,
                 )),
             );
@@ -301,8 +330,9 @@ impl ArrayListTest_ArrayList_Test {
                 }
             }
         }
-        TaggedArrayBase_ArrayList_Object_HeapObject::set_Object_enable_if_0(
-            array.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_ArrayList_Object_HeapObject,
+        TaggedArrayBase_ArrayList_Object_HeapObject::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_ecedf(
+            array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut TaggedArrayBase_ArrayList_Object_HeapObject,
             2,
             Smi::FromInt(400),
         );
@@ -313,8 +343,9 @@ impl ArrayListTest_ArrayList_Test {
                 c"400".as_ptr(),
                 c"Smi::ToInt(array->get(2))".as_ptr(),
                 &400,
-                &Smi::ToInt(TaggedArrayBase_ArrayList_Object_HeapObject::get(
-                    array.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_ArrayList_Object_HeapObject,
+                &Smi::ToInt(TaggedArrayBase_ArrayList_Object_HeapObject::internal_get_u32_const_0ad11(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_ArrayList_Object_HeapObject,
                     2,
                 )),
             );
@@ -336,19 +367,22 @@ impl ArrayListTest_ArrayList_Test {
                 }
             }
         }
-        TaggedArrayBase_ArrayList_Object_HeapObject::set(
-            array.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_ArrayList_Object_HeapObject,
+        TaggedArrayBase_ArrayList_Object_HeapObject::internal_set_u32_Tagged_Object_WriteBarrierMode_3f38a(
+            array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut TaggedArrayBase_ArrayList_Object_HeapObject,
             2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
-                    .undefined_value()
-                    .base
-                    .base
-                    .base,
+                ReadOnlyRoots::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ))
+                .undefined_value()
+                .base
+                .base
+                .base,
             ),
-            TaggedArrayBase_ArrayList_Object_HeapObject::kDefaultMode,
+            kDefaultMode,
         );
-        ArrayList::set_length(array.op_arrow().op_arrow().op_arrow(), 2);
+        ArrayList::set_length(array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -356,7 +390,9 @@ impl ArrayListTest_ArrayList_Test {
                 c"2u".as_ptr(),
                 c"array->ulength().value()".as_ptr(),
                 &2,
-                SafeHeapObjectSize::base_value_a903e(&mut ArrayList::ulength(array.op_arrow().op_arrow().op_arrow())),
+                StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut ArrayList::ulength(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                )),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -383,8 +419,9 @@ impl ArrayListTest_ArrayList_Test {
                 c"100".as_ptr(),
                 c"Smi::ToInt(array->get(0))".as_ptr(),
                 &100,
-                &Smi::ToInt(TaggedArrayBase_ArrayList_Object_HeapObject::get(
-                    array.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_ArrayList_Object_HeapObject,
+                &Smi::ToInt(TaggedArrayBase_ArrayList_Object_HeapObject::internal_get_u32_const_0ad11(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_ArrayList_Object_HeapObject,
                     0,
                 )),
             );
@@ -413,8 +450,9 @@ impl ArrayListTest_ArrayList_Test {
                 c"200".as_ptr(),
                 c"Smi::ToInt(array->get(1))".as_ptr(),
                 &200,
-                &Smi::ToInt(TaggedArrayBase_ArrayList_Object_HeapObject::get(
-                    array.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_ArrayList_Object_HeapObject,
+                &Smi::ToInt(TaggedArrayBase_ArrayList_Object_HeapObject::internal_get_u32_const_0ad11(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_ArrayList_Object_HeapObject,
                     1,
                 )),
             );
@@ -447,7 +485,7 @@ pub unsafe fn start_ArrayListTest_ArrayList_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7c15_c7c15);
-        string::ctor_0(t_1.p(), c"ArrayListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ArrayList".as_ptr(),
@@ -460,7 +498,7 @@ pub unsafe fn start_ArrayListTest_ArrayList_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/array-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -469,16 +507,19 @@ pub unsafe fn start_ArrayListTest_ArrayList_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/array-list-unittest.cc".as_ptr(),
                 17,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/array-list-unittest.cc".as_ptr(),
                 17,
             ),
             __Cr_unique_ptr_7c15_c7c15::release({
-                *t_4.p() = make_unique_7914();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ArrayListTest_ArrayList_Test>>(TestFactoryImpl::<
+                    ArrayListTest_ArrayList_Test,
+                >::internal_new_c77ba(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -487,5 +528,9 @@ pub unsafe fn start_ArrayListTest_ArrayList_Test_test_info_() {
 
 impl ArrayListTest_ArrayList_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

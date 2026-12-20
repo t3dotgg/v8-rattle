@@ -7,7 +7,7 @@
 use crate::include::v8_platform::{PagePermissions, SharedMemoryHandle, VirtualAddressSpace, VirtualAddressSpace_vtable};
 use crate::lib::__memory::unique_ptr::unique_ptr_VirtualAddressSpace;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{PlatformSharedMemoryHandle, optional_i32};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::string::string;
 
 impl LsanVirtualAddressSpace {
@@ -78,8 +78,8 @@ impl LsanVirtualAddressSpace {
         size: usize,
         alignment: usize,
         max_page_permissions: PagePermissions,
-        key: optional_i32,
-        handle: PlatformSharedMemoryHandle,
+        key: __Cr_optional_15d95<i32>,
+        handle: __Cr_optional_15d95<SharedMemoryHandle>,
     ) -> unique_ptr_VirtualAddressSpace {
         let this_1 = (*this).vas_.op_arrow();
         let mut subspace: unique_ptr_VirtualAddressSpace = ((**(this_1 as *const *const VirtualAddressSpace_vtable))
@@ -93,7 +93,7 @@ impl LsanVirtualAddressSpace {
             rt::same_bytes(handle),
         );
         let _subspace = rt::guard(&raw mut subspace);
-        _subspace.forget();
+        core::mem::forget(_subspace);
         subspace
     }
 }
@@ -123,7 +123,7 @@ pub struct LsanVirtualAddressSpace_vtable {
     pub AllocateSharedPages:
         unsafe fn(*mut LsanVirtualAddressSpace, usize, usize, PagePermissions, u32, usize) -> usize,
     pub FreeSharedPages: unsafe fn(*mut LsanVirtualAddressSpace, usize, usize),
-    pub ActiveMemoryProtectionKey: unsafe fn(*mut LsanVirtualAddressSpace) -> optional_i32,
+    pub ActiveMemoryProtectionKey: unsafe fn(*mut LsanVirtualAddressSpace) -> __Cr_optional_15d95<i32>,
     pub CanAllocateSubspaces: unsafe fn(*mut LsanVirtualAddressSpace) -> bool,
     pub AllocateSubspace: unsafe fn(
         *mut LsanVirtualAddressSpace,
@@ -176,7 +176,7 @@ pub static LsanVirtualAddressSpace_VTABLE: rt::Const<(rt::VTable<LsanVirtualAddr
 impl LsanVirtualAddressSpace {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_VirtualAddressSpace::dtor(&raw mut (*this).vas_);
+        unique_ptr_VirtualAddressSpace::__Cr_dtor_1d2df(&raw mut (*this).vas_);
         VirtualAddressSpace::dtor(this as *mut VirtualAddressSpace);
     }
 
@@ -233,8 +233,8 @@ impl LsanVirtualAddressSpace {
     }
 
     #[inline]
-    pub unsafe fn ActiveMemoryProtectionKey(this: *mut Self) -> optional_i32 {
-        optional_i32::__Cr_new_nullopt_t_c84d6(nullopt)
+    pub unsafe fn ActiveMemoryProtectionKey(this: *mut Self) -> __Cr_optional_15d95<i32> {
+        __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt)
     }
 
     #[inline]

@@ -28,30 +28,30 @@
 // From src/ast/ast-value-factory.cc, src/ast/ast-value-factory.h
 
 use crate::imports::strncmp;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::forward_list::forward_list_const_AstRawString_ptr;
-use crate::src::base::bit_field::BitField_u32_2_30;
-use crate::src::base::hashmap::{AstRawStringMap, DefaultAllocationPolicy};
+use crate::src::base::bit_field::{BitField_u32_2_30, base_kMask_faa4e, base_kShift_e82a8};
+use crate::src::base::hashmap::{AstRawStringMap, DefaultAllocationPolicy, kDefaultHashMapCapacity};
 use crate::src::base::hashmap_entry::NoHashMapValue;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::SmallVector_u8_64;
-use crate::src::base::vector::{OneByteVector, Vector_const_u16, Vector_const_u8};
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::base::small_vector::{SmallVector_u8_64, base_kInlineSize_092cb};
+use crate::src::base::vector::{OneByteVector, base_Vector_d161b};
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{AllocationHint, allocation_type};
-use crate::src::copies::lib::__memory::allocator::allocator_u8;
-use crate::src::copies::lib::__optional::optional::optional_bool;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::{
-    Handle_InternalizedString, Handle_SeqOneByteString, Handle_SeqTwoByteString, Handle_String_,
-};
-use crate::src::heap::factory_base::{FactoryBase_Factory, FactoryBase_LocalFactory};
+use crate::src::handles::handles::Handle;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::local_factory::LocalFactory;
 use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::name::Name;
 use crate::src::objects::string::{
-    OneByteStringKey, SeqOneByteString, SeqTwoByteString, SharedStringAccessGuardIfNeeded, String_,
-    String__FlatContent, TwoByteStringKey,
+    InternalizedString, SeqOneByteString, SeqTwoByteString, SequentialStringKey, SharedStringAccessGuardIfNeeded,
+    String_, String__FlatContent,
 };
-use crate::src::objects::tagged::Tagged_String_;
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::roots::roots::GetReadOnlyRoots;
 use crate::src::strings::string_hasher::StringHasher;
 use crate::src::utils::memcopy::{
@@ -68,13 +68,13 @@ use crate::src::zone::zone::Zone;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OneByteStringStream {
-    pub literal_bytes_: Vector_const_u8,
+    pub literal_bytes_: base_Vector_d161b<u8>,
     pub pos_: i32,
 }
 
 impl OneByteStringStream {
     #[inline]
-    pub unsafe fn new(lb: Vector_const_u8) -> Self { Self { literal_bytes_: lb, pos_: 0 } }
+    pub unsafe fn new(lb: base_Vector_d161b<u8>) -> Self { Self { literal_bytes_: lb, pos_: 0 } }
 
     #[inline]
     pub unsafe fn HasMore(this: *mut Self) -> bool { (*this).pos_ < (*this).literal_bytes_.length() }
@@ -93,30 +93,20 @@ impl AstRawString {
         if (*this).literal_bytes_.empty() {
             Self::set_string(
                 this,
-                FactoryBase_Factory::empty_string(Isolate::factory(isolate) as *mut FactoryBase_Factory),
+                FactoryBase::<Factory>::internal_empty_string_2ea47(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
             );
         } else if Self::is_one_byte(this) {
-            let mut key = OneByteStringKey::new((*this).raw_hash_field_ as i32, (*this).literal_bytes_, false);
-            Self::set_string(
-                this,
-                FactoryBase_Factory::InternalizeStringWithKey_OneByteStringKey(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                    &raw mut key,
-                ),
-            );
+            let mut key = SequentialStringKey::<u8>::new((*this).raw_hash_field_ as i32, (*this).literal_bytes_, false);
+            Self::set_string(this, FactoryBase::<Factory>::internal_InternalizeStringWithKey_OneByteStringKey_OneByteStringKey_ptr_665_4ef58(Isolate::factory(isolate) as *mut FactoryBase<Factory>, &raw mut key));
         } else {
-            let mut key = TwoByteStringKey::new(
+            let mut key = SequentialStringKey::<u16>::new_Vector_const_u16(
                 (*this).raw_hash_field_ as i32,
-                Vector_const_u16::cast_const_u8((*this).literal_bytes_),
+                base_Vector_d161b::<u16>::base_cast_T_189_b8b93::<u8>((*this).literal_bytes_),
                 false,
             );
-            Self::set_string(
-                this,
-                FactoryBase_Factory::InternalizeStringWithKey_TwoByteStringKey(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                    &raw mut key,
-                ),
-            );
+            Self::set_string(this, FactoryBase::<Factory>::internal_InternalizeStringWithKey_TwoByteStringKey_TwoByteStringKey_ptr_665_c7a1f(Isolate::factory(isolate) as *mut FactoryBase<Factory>, &raw mut key));
         }
     }
 
@@ -124,30 +114,20 @@ impl AstRawString {
         if (*this).literal_bytes_.empty() {
             Self::set_string(
                 this,
-                FactoryBase_LocalFactory::empty_string(LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory),
+                FactoryBase::<LocalFactory>::internal_empty_string_685d9(
+                    LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
+                ),
             );
         } else if Self::is_one_byte(this) {
-            let mut key = OneByteStringKey::new((*this).raw_hash_field_ as i32, (*this).literal_bytes_, false);
-            Self::set_string(
-                this,
-                FactoryBase_LocalFactory::InternalizeStringWithKey_OneByteStringKey(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-                    &raw mut key,
-                ),
-            );
+            let mut key = SequentialStringKey::<u8>::new((*this).raw_hash_field_ as i32, (*this).literal_bytes_, false);
+            Self::set_string(this, FactoryBase::<LocalFactory>::internal_InternalizeStringWithKey_OneByteStringKey_OneByteStringKey_ptr_665_10afd(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, &raw mut key));
         } else {
-            let mut key = TwoByteStringKey::new(
+            let mut key = SequentialStringKey::<u16>::new_Vector_const_u16(
                 (*this).raw_hash_field_ as i32,
-                Vector_const_u16::cast_const_u8((*this).literal_bytes_),
+                base_Vector_d161b::<u16>::base_cast_T_189_b8b93::<u8>((*this).literal_bytes_),
                 false,
             );
-            Self::set_string(
-                this,
-                FactoryBase_LocalFactory::InternalizeStringWithKey_TwoByteStringKey(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-                    &raw mut key,
-                ),
-            );
+            Self::set_string(this, FactoryBase::<LocalFactory>::internal_InternalizeStringWithKey_TwoByteStringKey_TwoByteStringKey_ptr_665_e35e1(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, &raw mut key));
         }
     }
 
@@ -177,7 +157,7 @@ impl AstRawString {
         if !Self::is_one_byte(this) {
             return false;
         }
-        let length: usize = (*this).literal_bytes_.size();
+        let length = (*this).literal_bytes_.size();
         if length != rt::strlen(data) {
             return false;
         }
@@ -252,19 +232,21 @@ impl AstRawString {
 }
 
 impl AstConsString {
-    pub unsafe fn Allocate_Isolate(this: *const Self, isolate: *mut Isolate) -> Handle_String_ {
+    pub unsafe fn Allocate_Isolate(this: *const Self, isolate: *mut Isolate) -> Handle<String_> {
         if Self::IsEmpty(this) {
-            return Handle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            ));
+            return Handle::<String_>::new_T_172::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
+            );
         }
         // AstRawStrings are internalized before AstConsStrings are allocated, so
         // AstRawString::string() will just work.
-        let mut tmp = Handle_String_::new_InternalizedString(AstRawString::string((*this).segment_.string));
+        let mut tmp = Handle::<String_>::new_T_172::<InternalizedString>(AstRawString::string((*this).segment_.string));
         let mut current = (*this).segment_.next;
         while !current.is_null() {
-            tmp = FactoryBase_Factory::NewConsString_Handle_b522(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            tmp = FactoryBase::<Factory>::NewConsString_Handle_b522(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 AstRawString::string((*current).string),
                 tmp,
                 allocation_type::kOld,
@@ -275,19 +257,21 @@ impl AstConsString {
         tmp
     }
 
-    pub unsafe fn Allocate_LocalIsolate(this: *const Self, isolate: *mut LocalIsolate) -> Handle_String_ {
+    pub unsafe fn Allocate_LocalIsolate(this: *const Self, isolate: *mut LocalIsolate) -> Handle<String_> {
         if Self::IsEmpty(this) {
-            return Handle_String_::new_InternalizedString(FactoryBase_LocalFactory::empty_string(
-                LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-            ));
+            return Handle::<String_>::new_T_172::<InternalizedString>(
+                FactoryBase::<LocalFactory>::internal_empty_string_685d9(
+                    LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
+                ),
+            );
         }
         // AstRawStrings are internalized before AstConsStrings are allocated, so
         // AstRawString::string() will just work.
-        let mut tmp = Handle_String_::new_InternalizedString(AstRawString::string((*this).segment_.string));
+        let mut tmp = Handle::<String_>::new_T_172::<InternalizedString>(AstRawString::string((*this).segment_.string));
         let mut current = (*this).segment_.next;
         while !current.is_null() {
-            tmp = FactoryBase_LocalFactory::NewConsString_Handle_354e(
-                LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+            tmp = FactoryBase::<LocalFactory>::NewConsString_Handle_354e(
+                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
                 AstRawString::string((*current).string),
                 tmp,
                 allocation_type::kOld,
@@ -298,66 +282,68 @@ impl AstConsString {
         tmp
     }
 
-    pub unsafe fn AllocateFlat_Isolate(this: *const Self, isolate: *mut Isolate) -> Handle_String_ {
+    pub unsafe fn AllocateFlat_Isolate(this: *const Self, isolate: *mut Isolate) -> Handle<String_> {
         if Self::IsEmpty(this) {
-            return Handle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            ));
+            return Handle::<String_>::new_T_172::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
+            );
         }
         if (*this).segment_.next.is_null() {
-            return Handle_String_::new_InternalizedString(AstRawString::string((*this).segment_.string));
+            return Handle::<String_>::new_T_172::<InternalizedString>(AstRawString::string((*this).segment_.string));
         }
         let mut result_length: i32 = 0;
-        let mut is_one_byte: bool = true;
-        let mut current: *const AstConsString_Segment = &raw const (*this).segment_;
+        let mut is_one_byte = true;
+        let mut current = &raw const (*this).segment_;
         while !current.is_null() {
             result_length = result_length.wrapping_add(AstRawString::length((*current).string));
             is_one_byte = is_one_byte && AstRawString::is_one_byte((*current).string);
             current = (*current).next;
         }
         if is_one_byte {
-            let result: Handle_SeqOneByteString = FactoryBase_Factory::NewRawOneByteString(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            let result = FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 result_length as u32,
                 allocation_type::kOld,
                 AllocationHint::new(),
             )
             .ToHandleChecked();
-            let no_gc = DisallowGarbageCollection::new();
+            let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
             let mut dest: *mut u8 = {
                 rt::temp!(t_3, SharedStringAccessGuardIfNeeded);
-                let this_1 = result.op_arrow().op_arrow();
+                let this_1 = result.internal_op_arrow_const_e867b().op_arrow();
                 SharedStringAccessGuardIfNeeded::NotNeeded(t_3.p());
                 let a_4 = t_3.live() as *const SharedStringAccessGuardIfNeeded;
                 SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, a_4)
                     .offset(result_length as isize)
             };
-            let mut current: *const AstConsString_Segment = &raw const (*this).segment_;
+            let mut current = &raw const (*this).segment_;
             while !current.is_null() {
                 let length = AstRawString::length((*current).string);
                 dest = dest.offset((length as isize).wrapping_neg());
                 CopyChars_u8_u8(dest, AstRawString::raw_data((*current).string), length as usize);
                 current = (*current).next;
             }
-            return Handle_String_::new_SeqOneByteString(result);
+            return Handle::<String_>::new_T_172::<SeqOneByteString>(result);
         }
-        let result: Handle_SeqTwoByteString = FactoryBase_Factory::NewRawTwoByteString(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        let result = FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             result_length as u32,
             allocation_type::kOld,
             AllocationHint::new(),
         )
         .ToHandleChecked();
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut dest: *mut u16 = {
             rt::temp!(t_7, SharedStringAccessGuardIfNeeded);
-            let this_5 = result.op_arrow().op_arrow();
+            let this_5 = result.internal_op_arrow_const_e867b().op_arrow();
             SharedStringAccessGuardIfNeeded::NotNeeded(t_7.p());
             let a_8 = t_7.live() as *const SharedStringAccessGuardIfNeeded;
             SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_5, no_gc, a_8)
                 .offset(result_length as isize)
         };
-        let mut current: *const AstConsString_Segment = &raw const (*this).segment_;
+        let mut current = &raw const (*this).segment_;
         while !current.is_null() {
             let length = AstRawString::length((*current).string);
             dest = dest.offset((length as isize).wrapping_neg());
@@ -372,69 +358,72 @@ impl AstConsString {
             }
             current = (*current).next;
         }
-        Handle_String_::new_SeqTwoByteString(result)
+        Handle::<String_>::new_T_172::<SeqTwoByteString>(result)
     }
 
-    pub unsafe fn AllocateFlat_LocalIsolate(this: *const Self, isolate: *mut LocalIsolate) -> Handle_String_ {
+    pub unsafe fn AllocateFlat_LocalIsolate(this: *const Self, isolate: *mut LocalIsolate) -> Handle<String_> {
         if Self::IsEmpty(this) {
-            return Handle_String_::new_InternalizedString(FactoryBase_LocalFactory::empty_string(
-                LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-            ));
+            return Handle::<String_>::new_T_172::<InternalizedString>(
+                FactoryBase::<LocalFactory>::internal_empty_string_685d9(
+                    LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
+                ),
+            );
         }
         if (*this).segment_.next.is_null() {
-            return Handle_String_::new_InternalizedString(AstRawString::string((*this).segment_.string));
+            return Handle::<String_>::new_T_172::<InternalizedString>(AstRawString::string((*this).segment_.string));
         }
         let mut result_length: i32 = 0;
-        let mut is_one_byte: bool = true;
-        let mut current: *const AstConsString_Segment = &raw const (*this).segment_;
+        let mut is_one_byte = true;
+        let mut current = &raw const (*this).segment_;
         while !current.is_null() {
             result_length = result_length.wrapping_add(AstRawString::length((*current).string));
             is_one_byte = is_one_byte && AstRawString::is_one_byte((*current).string);
             current = (*current).next;
         }
         if is_one_byte {
-            let result: Handle_SeqOneByteString = FactoryBase_LocalFactory::NewRawOneByteString(
-                LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-                result_length as u32,
-                allocation_type::kOld,
-                AllocationHint::new(),
-            )
-            .ToHandleChecked();
-            let no_gc = DisallowGarbageCollection::new();
+            let result =
+                FactoryBase::<LocalFactory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_9e39e(
+                    LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
+                    result_length as u32,
+                    allocation_type::kOld,
+                    AllocationHint::new(),
+                )
+                .ToHandleChecked();
+            let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
             let mut dest: *mut u8 = {
                 rt::temp!(t_3, SharedStringAccessGuardIfNeeded);
-                let this_1 = result.op_arrow().op_arrow();
+                let this_1 = result.internal_op_arrow_const_e867b().op_arrow();
                 SharedStringAccessGuardIfNeeded::NotNeeded(t_3.p());
                 let a_4 = t_3.live() as *const SharedStringAccessGuardIfNeeded;
                 SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, a_4)
                     .offset(result_length as isize)
             };
-            let mut current: *const AstConsString_Segment = &raw const (*this).segment_;
+            let mut current = &raw const (*this).segment_;
             while !current.is_null() {
                 let length = AstRawString::length((*current).string);
                 dest = dest.offset((length as isize).wrapping_neg());
                 CopyChars_u8_u8(dest, AstRawString::raw_data((*current).string), length as usize);
                 current = (*current).next;
             }
-            return Handle_String_::new_SeqOneByteString(result);
+            return Handle::<String_>::new_T_172::<SeqOneByteString>(result);
         }
-        let result: Handle_SeqTwoByteString = FactoryBase_LocalFactory::NewRawTwoByteString(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+        let result = FactoryBase::<LocalFactory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_be620(
+            LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             result_length as u32,
             allocation_type::kOld,
             AllocationHint::new(),
         )
         .ToHandleChecked();
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut dest: *mut u16 = {
             rt::temp!(t_7, SharedStringAccessGuardIfNeeded);
-            let this_5 = result.op_arrow().op_arrow();
+            let this_5 = result.internal_op_arrow_const_e867b().op_arrow();
             SharedStringAccessGuardIfNeeded::NotNeeded(t_7.p());
             let a_8 = t_7.live() as *const SharedStringAccessGuardIfNeeded;
             SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_5, no_gc, a_8)
                 .offset(result_length as isize)
         };
-        let mut current: *const AstConsString_Segment = &raw const (*this).segment_;
+        let mut current = &raw const (*this).segment_;
         while !current.is_null() {
             let length = AstRawString::length((*current).string);
             dest = dest.offset((length as isize).wrapping_neg());
@@ -449,14 +438,14 @@ impl AstConsString {
             }
             current = (*current).next;
         }
-        Handle_String_::new_SeqTwoByteString(result)
+        Handle::<String_>::new_T_172::<SeqTwoByteString>(result)
     }
 
     pub unsafe fn ToRawStrings(ret: *mut forward_list_const_AstRawString_ptr, this: *const Self) {
         *ret = forward_list_const_AstRawString_ptr::new();
         let _result = rt::guard(ret);
         if Self::IsEmpty(this) {
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
         forward_list_const_AstRawString_ptr::__Cr_emplace_front_AstRawString_ptr_ref_AstRawString_ptr_ref_1103_50df6(
@@ -468,2501 +457,3115 @@ impl AstConsString {
             forward_list_const_AstRawString_ptr::__Cr_emplace_front_AstRawString_ptr_ref_AstRawString_ptr_ref_1103_fe274(ret, &raw mut (*current).string);
             current = (*current).next;
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 }
 
 impl AstStringConstants {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, hash_seed: HashSeed) {
         Zone::ctor(&raw mut (*this).zone_, Isolate::allocator(isolate), c"AstStringConstants".as_ptr());
-        AstRawStringMap::ctor_u32(
+        AstRawStringMap::ctor_u32_T_DefaultAllocationPolicy(
             &raw mut (*this).string_table_,
-            AstRawStringMap::kDefaultHashMapCapacity,
+            kDefaultHashMapCapacity,
             rt::zeroed!(AstRawStringMapMatcher),
             rt::zeroed!(DefaultAllocationPolicy),
         );
         (*this).hash_seed_ = hash_seed;
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_00884.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_nul_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_nul_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_nul_string_041d6(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_nul_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_nul_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_nul_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_nul_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_4a3c5.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_soh_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_soh_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_soh_string_852ef(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_soh_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_soh_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_soh_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_soh_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6188b.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_stx_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_stx_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_stx_string_062ee(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_stx_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_stx_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_stx_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_stx_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_fd959.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_etx_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_etx_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_etx_string_b7c03(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_etx_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_etx_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_etx_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_etx_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e833b.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_eot_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_eot_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_eot_string_1eb11(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_eot_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_eot_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_eot_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_eot_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_0ddaf.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_enq_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_enq_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_enq_string_4c91b(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_enq_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_enq_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_enq_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_enq_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e8acf.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_ack_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_ack_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_ack_string_14d6b(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_ack_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_ack_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_ack_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_ack_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_1eead.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_bel_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_bel_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_bel_string_843bd(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_bel_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_bel_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_bel_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_bel_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_7a5c0.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_bs_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_bs_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_bs_string_ab6e1(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_bs_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_bs_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_bs_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_bs_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_bf847.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_ht_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_ht_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_ht_string_5ee4b(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_ht_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_ht_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_ht_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_ht_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_7b77d.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_lf_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_lf_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_lf_string_38b84(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_lf_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_lf_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_lf_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_lf_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_fa861.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_vt_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_vt_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_vt_string_3f3aa(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_vt_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_vt_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_vt_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_vt_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_3e54a.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_ff_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_ff_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_ff_string_28591(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_ff_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_ff_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_ff_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_ff_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6ddac.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_cr_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_cr_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_cr_string_bb265(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_cr_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_cr_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_cr_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_cr_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_5cc57.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_so_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_so_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_so_string_eeffa(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_so_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_so_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_so_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_so_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b0cc5.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_si_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_si_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_si_string_60cf1(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_si_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_si_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_si_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_si_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_c4b20.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_dle_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_dle_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_dle_string_d0563(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_dle_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_dle_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_dle_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_dle_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_32dcc.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_dc1_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_dc1_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_dc1_string_e3f79(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_dc1_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_dc1_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_dc1_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_dc1_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a0481.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_dc2_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_dc2_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_dc2_string_a9f40(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_dc2_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_dc2_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_dc2_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_dc2_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_8f2fd.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_dc3_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_dc3_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_dc3_string_f6e6c(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_dc3_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_dc3_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_dc3_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_dc3_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_09876.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_dc4_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_dc4_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_dc4_string_e57ff(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_dc4_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_dc4_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_dc4_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_dc4_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_32105.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_nak_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_nak_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_nak_string_5f014(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_nak_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_nak_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_nak_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_nak_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_4038b.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_syn_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_syn_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_syn_string_107ab(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_syn_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_syn_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_syn_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_syn_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b3b79.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_etb_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_etb_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_etb_string_c2aa0(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_etb_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_etb_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_etb_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_etb_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_96610.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_can_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_can_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_can_string_61918(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_can_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_can_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_can_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_can_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_0fbb0.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_em_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_em_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_em_string_08cd3(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_em_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_em_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_em_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_em_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_8d315.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_sub_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_sub_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_sub_string_ad184(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_sub_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_sub_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_sub_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_sub_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f1c48.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_esc_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_esc_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_esc_string_21c3e(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_esc_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_esc_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_esc_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_esc_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_995aa.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_fs_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_fs_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_fs_string_89714(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_fs_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_fs_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_fs_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_fs_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a5177.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_gs_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_gs_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_gs_string_df81b(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_gs_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_gs_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_gs_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_gs_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_4b7b2.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_rs_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_rs_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_rs_string_8836b(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_rs_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_rs_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_rs_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_rs_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_60ed4.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_us_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_us_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_us_string_1784c(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_us_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_us_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_us_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_us_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e1f81.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::space_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).space_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_space_string_5ec71(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).space_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).space_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).space_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).space_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6d997.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle =
-            FactoryBase_Factory::exclamation_mark_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).exclamation_mark_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_exclamation_mark_string_2d5aa(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).exclamation_mark_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).exclamation_mark_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).exclamation_mark_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).exclamation_mark_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_48eb4.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::double_quotes_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).double_quotes_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_double_quotes_string_7e388(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).double_quotes_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).double_quotes_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).double_quotes_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).double_quotes_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_8808c.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::hash_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).hash_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_hash_string_94a7e(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).hash_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).hash_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).hash_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).hash_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b98eb.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::dollar_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).dollar_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_dollar_string_af2da(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).dollar_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).dollar_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).dollar_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).dollar_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_05882.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::percent_sign_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).percent_sign_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_percent_sign_string_3164e(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).percent_sign_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).percent_sign_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).percent_sign_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).percent_sign_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_26d38.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ampersand_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ampersand_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ampersand_string_65a08(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ampersand_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ampersand_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ampersand_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ampersand_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_43c76.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::single_quote_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).single_quote_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_single_quote_string_64033(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).single_quote_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).single_quote_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).single_quote_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).single_quote_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_37cbf.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle =
-            FactoryBase_Factory::open_parenthesis_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).open_parenthesis_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_open_parenthesis_string_09511(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).open_parenthesis_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).open_parenthesis_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).open_parenthesis_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).open_parenthesis_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_30cc1.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle =
-            FactoryBase_Factory::close_parenthesis_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).close_parenthesis_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_close_parenthesis_string_3ef18(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).close_parenthesis_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).close_parenthesis_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).close_parenthesis_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).close_parenthesis_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_0bdb3.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::asterisk_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).asterisk_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_asterisk_string_a3a42(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).asterisk_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).asterisk_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).asterisk_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).asterisk_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b1f20.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::plus_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).plus_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_plus_string_6c6ad(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).plus_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).plus_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).plus_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).plus_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6bdea.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::comma_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).comma_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_comma_string_51c85(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).comma_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).comma_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).comma_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).comma_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_58907.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::minus_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).minus_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_minus_string_0a48f(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).minus_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).minus_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).minus_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).minus_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_63f11.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::dot_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).dot_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_dot_string_fcc67(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).dot_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).dot_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).dot_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).dot_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_82681.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::slash_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).slash_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_slash_string_de840(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).slash_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).slash_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).slash_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).slash_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e43b8.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::zero_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).zero_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_zero_string_c9166(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).zero_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).zero_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).zero_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).zero_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_5206b.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::one_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).one_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_one_string_4ef42(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).one_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).one_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).one_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).one_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_485a4.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::two_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).two_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_two_string_6d1fa(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).two_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).two_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).two_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).two_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6620f.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::three_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).three_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_three_string_c5ccd(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).three_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).three_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).three_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).three_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a181d.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::four_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).four_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_four_string_2f9d9(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).four_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).four_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).four_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).four_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_c18a0.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::five_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).five_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_five_string_d4039(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).five_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).five_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).five_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).five_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6ecdf.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::six_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).six_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_six_string_c33ae(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).six_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).six_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).six_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).six_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_57da8.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::seven_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).seven_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_seven_string_a2962(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).seven_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).seven_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).seven_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).seven_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_202bd.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::eight_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).eight_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_eight_string_2e52b(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).eight_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).eight_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).eight_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).eight_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_37da5.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::nine_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).nine_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_nine_string_817ac(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).nine_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).nine_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).nine_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).nine_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f19da.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::colon_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).colon_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_colon_string_df115(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).colon_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).colon_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).colon_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).colon_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_ed53f.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::semicolon_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).semicolon_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_semicolon_string_258ed(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).semicolon_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).semicolon_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).semicolon_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).semicolon_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_4eb82.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::less_than_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).less_than_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_less_than_string_86738(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).less_than_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).less_than_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).less_than_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).less_than_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e340d.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::equals_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).equals_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_equals_string_9d867(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).equals_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).equals_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).equals_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).equals_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_5f9ab.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::greater_than_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).greater_than_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_greater_than_string_670f4(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).greater_than_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).greater_than_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).greater_than_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).greater_than_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_9c091.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::question_mark_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).question_mark_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_question_mark_string_7f689(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).question_mark_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).question_mark_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).question_mark_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).question_mark_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_ad046.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::at_sign_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).at_sign_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_at_sign_string_1dcd1(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).at_sign_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).at_sign_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).at_sign_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).at_sign_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_0bbcb.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::A_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).A_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_A_string_fef4f(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).A_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).A_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).A_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).A_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_17d24.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::B_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).B_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_B_string_5732d(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).B_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).B_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).B_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).B_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_85c83.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::C_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).C_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_C_string_e6124(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).C_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).C_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).C_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).C_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_80b6d.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::D_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).D_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_D_string_4ca6d(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).D_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).D_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).D_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).D_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_633c6.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::E_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).E_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_E_string_1c958(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).E_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).E_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).E_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).E_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_baea5.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::F_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).F_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_F_string_c82c6(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).F_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).F_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).F_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).F_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e0539.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::G_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).G_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_G_string_36ae7(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).G_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).G_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).G_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).G_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_18cba.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::H_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).H_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_H_string_39897(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).H_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).H_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).H_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).H_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_37e4a.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::I_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).I_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_I_string_f364d(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).I_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).I_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).I_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).I_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b1072.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::J_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).J_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_J_string_ccf3f(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).J_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).J_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).J_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).J_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_0d98d.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::K_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).K_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_K_string_5a7d6(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).K_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).K_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).K_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).K_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a6a37.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::L_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).L_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_L_string_3d086(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).L_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).L_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).L_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).L_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_3ec77.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::M_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).M_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_M_string_9ccc6(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).M_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).M_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).M_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).M_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a4c56.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::N_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).N_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_N_string_dc9d1(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).N_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).N_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).N_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).N_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_c3ea8.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::O_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).O_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_O_string_e8bb2(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).O_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).O_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).O_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).O_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_c2a93.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::P_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).P_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_P_string_b5daf(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).P_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).P_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).P_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).P_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_232cc.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::Q_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).Q_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_Q_string_cdbca(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).Q_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).Q_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).Q_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).Q_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_c2309.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::R_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).R_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_R_string_98db7(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).R_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).R_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).R_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).R_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f6b39.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::S_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).S_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_S_string_0048c(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).S_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).S_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).S_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).S_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_3ab9a.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::T_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).T_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_T_string_beb55(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).T_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).T_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).T_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).T_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_092c1.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::U_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).U_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_U_string_5dfba(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).U_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).U_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).U_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).U_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_647ae.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::V_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).V_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_V_string_13f03(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).V_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).V_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).V_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).V_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_96cf9.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::W_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).W_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_W_string_28e6a(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).W_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).W_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).W_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).W_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_1570e.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::X_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).X_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_X_string_22a0d(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).X_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).X_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).X_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).X_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_86cd3.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::Y_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).Y_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_Y_string_69603(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).Y_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).Y_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).Y_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).Y_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e0fa0.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::Z_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).Z_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_Z_string_18003(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).Z_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).Z_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).Z_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).Z_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_84746.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::open_bracket_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).open_bracket_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_open_bracket_string_93e33(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).open_bracket_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).open_bracket_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).open_bracket_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).open_bracket_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f4826.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::backslash_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).backslash_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_backslash_string_ff766(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).backslash_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).backslash_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).backslash_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).backslash_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_67f4d.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::close_bracket_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).close_bracket_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_close_bracket_string_aee4a(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).close_bracket_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).close_bracket_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).close_bracket_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).close_bracket_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_d8cb0.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::caret_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).caret_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_caret_string_f46fa(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).caret_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).caret_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).caret_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).caret_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_ba3e2.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::underscore_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).underscore_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_underscore_string_b0822(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).underscore_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).underscore_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).underscore_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).underscore_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_65ed4.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::backtick_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).backtick_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_backtick_string_e97cb(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).backtick_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).backtick_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).backtick_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).backtick_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f30bf.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::a_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).a_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_a_string_e7fb5(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).a_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).a_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).a_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).a_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_1f3dc.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::b_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).b_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_b_string_90f7d(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).b_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).b_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).b_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).b_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_06a09.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::c_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).c_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_c_string_a5e4a(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).c_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).c_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).c_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).c_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_59d2e.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::d_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).d_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_d_string_62227(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).d_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).d_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).d_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).d_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_0110f.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::e_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).e_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_e_string_c71f5(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).e_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).e_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).e_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).e_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_cc637.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::f_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).f_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_f_string_f1b75(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).f_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).f_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).f_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).f_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_ccc5e.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::g_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).g_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_g_string_720f5(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).g_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).g_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).g_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).g_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_72295.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::h_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).h_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_h_string_5ef19(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).h_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).h_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).h_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).h_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_bbd38.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::i_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).i_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_i_string_b574a(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).i_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).i_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).i_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).i_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_273e7.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::j_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).j_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_j_string_e3ca4(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).j_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).j_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).j_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).j_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_49ab8.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::k_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).k_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_k_string_2d64d(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).k_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).k_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).k_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).k_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_c4a01.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::l_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).l_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_l_string_0cad1(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).l_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).l_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).l_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).l_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_fa9c9.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::m_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).m_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_m_string_667e0(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).m_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).m_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).m_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).m_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b4b37.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::n_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).n_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_n_string_a76dc(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).n_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).n_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).n_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).n_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_3bf44.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::o_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).o_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_o_string_9629e(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).o_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).o_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).o_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).o_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_0c67e.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::p_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).p_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_p_string_7a9de(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).p_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).p_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).p_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).p_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_ddd6d.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::q_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).q_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_q_string_07a05(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).q_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).q_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).q_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).q_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_2d843.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::r_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).r_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_r_string_a22c9(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).r_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).r_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).r_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).r_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_96c16.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::s_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).s_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_s_string_5c125(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).s_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).s_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).s_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).s_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f0986.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::t_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).t_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_t_string_a0eb3(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).t_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).t_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).t_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).t_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_7e46a.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::u_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).u_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_u_string_9ad6c(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).u_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).u_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).u_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).u_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_d1a18.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::v_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).v_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_v_string_e4a8e(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).v_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).v_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).v_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).v_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_d7857.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::w_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).w_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_w_string_e284d(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).w_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).w_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).w_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).w_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_27da3.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::x_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).x_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_x_string_11a1f(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).x_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).x_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).x_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).x_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_37e31.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::y_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).y_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_y_string_a1b3f(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).y_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).y_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).y_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).y_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_7f158.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::z_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).z_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_z_string_99558(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).z_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).z_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).z_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).z_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_06251.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::open_brace_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).open_brace_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_open_brace_string_f7462(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).open_brace_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).open_brace_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).open_brace_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).open_brace_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_7d0df.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::pipe_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).pipe_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_pipe_string_84b52(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).pipe_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).pipe_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).pipe_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).pipe_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b95d4.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::close_brace_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).close_brace_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_close_brace_string_65f3f(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).close_brace_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).close_brace_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).close_brace_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).close_brace_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_c9809.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::tilde_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).tilde_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_tilde_string_844e3(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).tilde_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).tilde_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).tilde_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).tilde_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_1955c.p() as *const u8,
             (size_of::<[i8; 2]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::ascii_del_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).ascii_del_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_ascii_del_string_785eb(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).ascii_del_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).ascii_del_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).ascii_del_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).ascii_del_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_72b83.p() as *const u8,
             (size_of::<[i8; 10]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::anonymous_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).anonymous_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_anonymous_string_3dda5(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).anonymous_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).anonymous_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).anonymous_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).anonymous_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_96549.p() as *const u8,
             (size_of::<[i8; 10]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::arguments_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).arguments_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_arguments_string_77a9c(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).arguments_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).arguments_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).arguments_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).arguments_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_cfa59.p() as *const u8,
             (size_of::<[i8; 3]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::as_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).as_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_as_string_cc12c(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).as_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).as_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).as_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).as_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_5b32a.p() as *const u8,
             (size_of::<[i8; 7]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::assert_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).assert_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_assert_string_8a10f(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).assert_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).assert_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).assert_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).assert_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_edf2c.p() as *const u8,
             (size_of::<[i8; 6]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::async_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).async_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_async_string_c34ca(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).async_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).async_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).async_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).async_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_173bd.p() as *const u8,
             (size_of::<[i8; 7]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::bigint_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).bigint_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_bigint_string_b7610(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).bigint_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).bigint_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).bigint_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).bigint_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_fb67f.p() as *const u8,
             (size_of::<[i8; 8]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::boolean_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).boolean_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_boolean_string_33210(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).boolean_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).boolean_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).boolean_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).boolean_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_41b2e.p() as *const u8,
             (size_of::<[i8; 11]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::computed_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).computed_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_computed_string_bc1be(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).computed_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).computed_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).computed_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).computed_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a38de.p() as *const u8,
             (size_of::<[i8; 12]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::constructor_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).constructor_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_constructor_string_80644(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).constructor_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).constructor_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).constructor_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).constructor_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a7e4f.p() as *const u8,
             (size_of::<[i8; 8]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::default_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).default_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_default_string_79294(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).default_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).default_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).default_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).default_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_4c108.p() as *const u8,
             (size_of::<[i8; 6]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::defer_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).defer_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_defer_string_b17dd(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).defer_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).defer_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).defer_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).defer_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_5a47d.p() as *const u8,
             (size_of::<[i8; 5]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::done_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).done_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_done_string_15b91(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).done_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).done_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).done_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).done_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f08f9.p() as *const u8,
             (size_of::<[i8; 7]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::dot_brand_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).dot_brand_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_dot_brand_string_34211(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).dot_brand_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).dot_brand_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).dot_brand_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).dot_brand_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_12f1e.p() as *const u8,
             (size_of::<[i8; 7]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::dot_catch_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).dot_catch_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_dot_catch_string_f0500(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).dot_catch_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).dot_catch_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).dot_catch_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).dot_catch_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_260da.p() as *const u8,
             (size_of::<[i8; 9]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::dot_default_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).dot_default_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_dot_default_string_0253c(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).dot_default_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).dot_default_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).dot_default_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).dot_default_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a0a90.p() as *const u8,
             (size_of::<[i8; 5]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::dot_for_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).dot_for_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_dot_for_string_5bc70(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).dot_for_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).dot_for_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).dot_for_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).dot_for_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_35307.p() as *const u8,
             (size_of::<[i8; 18]>() - 1) as i32 as usize,
         );
-        let handle =
-            FactoryBase_Factory::dot_generator_object_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).dot_generator_object_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_dot_generator_object_string_b33bb(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).dot_generator_object_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).dot_generator_object_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).dot_generator_object_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).dot_generator_object_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b2fe8.p() as *const u8,
             (size_of::<[i8; 13]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::dot_home_object_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).dot_home_object_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_dot_home_object_string_ae9a2(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).dot_home_object_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).dot_home_object_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).dot_home_object_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).dot_home_object_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_d4324.p() as *const u8,
             (size_of::<[i8; 12]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::dot_new_target_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).dot_new_target_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_dot_new_target_string_ea579(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).dot_new_target_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).dot_new_target_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).dot_new_target_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).dot_new_target_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6a979.p() as *const u8,
             (size_of::<[i8; 13]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::dot_repl_result_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).dot_repl_result_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_dot_repl_result_string_a487d(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).dot_repl_result_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).dot_repl_result_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).dot_repl_result_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).dot_repl_result_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_085f1.p() as *const u8,
             (size_of::<[i8; 8]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::dot_result_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).dot_result_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_dot_result_string_a73f8(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).dot_result_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).dot_result_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).dot_result_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).dot_result_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f3603.p() as *const u8,
             (size_of::<[i8; 20]>() - 1) as i32 as usize,
         );
-        let handle =
-            FactoryBase_Factory::dot_static_home_object_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).dot_static_home_object_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_dot_static_home_object_string_34e5a(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).dot_static_home_object_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).dot_static_home_object_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).dot_static_home_object_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).dot_static_home_object_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_cca59.p() as *const u8,
             (size_of::<[i8; 12]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::dot_switch_tag_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).dot_switch_tag_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_dot_switch_tag_string_0c716(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).dot_switch_tag_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).dot_switch_tag_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).dot_switch_tag_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).dot_switch_tag_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_408f9.p() as *const u8,
             (size_of::<[i8; 15]>() - 1) as i32 as usize,
         );
-        let handle =
-            FactoryBase_Factory::dot_this_function_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).dot_this_function_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_dot_this_function_string_d80dc(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).dot_this_function_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).dot_this_function_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).dot_this_function_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).dot_this_function_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_39ba1.p() as *const u8,
             (size_of::<[i8; 1]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::empty_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).empty_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_empty_string_2ea47(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).empty_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).empty_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).empty_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).empty_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_1166f.p() as *const u8,
             (size_of::<[i8; 5]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::eval_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).eval_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_eval_string_f7f3e(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).eval_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).eval_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).eval_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).eval_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_ebbd6.p() as *const u8,
             (size_of::<[i8; 5]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::from_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).from_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_from_string_10300(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).from_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).from_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).from_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).from_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_8349b.p() as *const u8,
             (size_of::<[i8; 9]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::function_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).function_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_function_string_db112(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).function_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).function_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).function_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).function_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_41135.p() as *const u8,
             (size_of::<[i8; 5]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::get_space_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).get_space_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_get_space_string_5a2d0(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).get_space_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).get_space_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).get_space_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).get_space_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_734ba.p() as *const u8,
             (size_of::<[i8; 7]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::length_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).length_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_length_string_e82f3(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).length_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).length_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).length_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).length_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_50873.p() as *const u8,
             (size_of::<[i8; 4]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::let_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).let_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_let_string_f0b18(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).let_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).let_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).let_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).let_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_293c9.p() as *const u8,
             (size_of::<[i8; 5]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::meta_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).meta_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_meta_string_76010(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).meta_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).meta_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).meta_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).meta_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_7782b.p() as *const u8,
             (size_of::<[i8; 7]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::native_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).native_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_native_string_73bbe(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).native_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).native_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).native_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).native_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_fa13f.p() as *const u8,
             (size_of::<[i8; 5]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::next_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).next_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_next_string_57aa9(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).next_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).next_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).next_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).next_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_596cd.p() as *const u8,
             (size_of::<[i8; 7]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::number_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).number_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_number_string_71e69(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).number_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).number_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).number_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).number_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_5edc6.p() as *const u8,
             (size_of::<[i8; 7]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::object_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).object_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_object_string_4e092(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).object_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).object_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).object_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).object_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_dcab2.p() as *const u8,
             (size_of::<[i8; 13]>() - 1) as i32 as usize,
         );
-        let handle =
-            FactoryBase_Factory::private_constructor_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).private_constructor_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_private_constructor_string_6da2d(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).private_constructor_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).private_constructor_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).private_constructor_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).private_constructor_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a3592.p() as *const u8,
             (size_of::<[i8; 10]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::proto_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).proto_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_proto_string_4fbf2(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).proto_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).proto_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).proto_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).proto_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_03681.p() as *const u8,
             (size_of::<[i8; 10]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::prototype_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).prototype_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_prototype_string_dca74(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).prototype_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).prototype_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).prototype_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).prototype_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_26858.p() as *const u8,
             (size_of::<[i8; 7]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::return_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).return_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_return_string_2a925(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).return_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).return_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).return_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).return_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_9aad0.p() as *const u8,
             (size_of::<[i8; 5]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::set_space_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).set_space_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_set_space_string_02701(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).set_space_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).set_space_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).set_space_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).set_space_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_be92e.p() as *const u8,
             (size_of::<[i8; 7]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::source_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).source_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_source_string_897fb(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).source_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).source_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).source_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).source_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_d3c38.p() as *const u8,
             (size_of::<[i8; 7]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::string_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).string_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_string_string_0c1bb(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).string_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).string_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).string_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).string_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_92b12.p() as *const u8,
             (size_of::<[i8; 7]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::symbol_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).symbol_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_symbol_string_f9de5(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).symbol_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).symbol_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).symbol_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).symbol_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_d96a2.p() as *const u8,
             (size_of::<[i8; 7]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::target_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).target_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_target_string_1ad4a(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).target_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).target_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).target_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).target_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6be40.p() as *const u8,
             (size_of::<[i8; 5]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::this_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).this_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_this_string_85240(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).this_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).this_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).this_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).this_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e4c25.p() as *const u8,
             (size_of::<[i8; 6]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::throw_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).throw_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_throw_string_820bb(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).throw_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).throw_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).throw_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).throw_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_09cc0.p() as *const u8,
             (size_of::<[i8; 10]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::undefined_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).undefined_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle = FactoryBase::<Factory>::internal_undefined_string_21d3e(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        );
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).undefined_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).undefined_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).undefined_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).undefined_string_),
         );
-        let mut literal = Vector_const_u8::new_u8_ptr(
+        let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_381fe.p() as *const u8,
             (size_of::<[i8; 6]>() - 1) as i32 as usize,
         );
-        let handle = FactoryBase_Factory::value_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-        let mut raw_hash_field = Name::raw_hash_field(&raw const (*handle.op_arrow().op_arrow()).base.base);
-        (*this).value_string_ =
-            Zone::New_AstRawString_7752(&raw mut (*this).zone_, &mut true, &raw mut literal, &raw mut raw_hash_field);
+        let handle =
+            FactoryBase::<Factory>::internal_value_string_cbbd6(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let raw_hash_field = Name::raw_hash_field(handle.internal_op_arrow_const_e867b().op_arrow() as *const Name);
+        (*this).value_string_ = Zone::internal_New_T_102_41a51::<AstRawString>(
+            &raw mut (*this).zone_,
+            AstRawString::new(true, literal, raw_hash_field),
+        );
         AstRawString::set_string((*this).value_string_, handle);
-        AstRawStringMap::InsertNew(
+        AstRawStringMap::InsertNew_AstRawString_ptr_ref(
             &raw mut (*this).string_table_,
             &raw const (*this).value_string_ as *const *const AstRawString,
             AstRawString::Hash((*this).value_string_),
@@ -3340,7 +3943,7 @@ pub static internal_AstStringConstants_ctor_data_326_260da: rt::Const<[i8; 9]> =
 pub static internal_AstStringConstants_ctor_data_326_8349b: rt::Const<[i8; 9]> = rt::Const::new(rt::chars(b"function"));
 
 impl AstValueFactory {
-    pub unsafe fn GetOneByteStringInternal(this: *mut Self, literal: Vector_const_u8) -> *const AstRawString {
+    pub unsafe fn GetOneByteStringInternal(this: *mut Self, literal: base_Vector_d161b<u8>) -> *const AstRawString {
         if literal.length() == 1 {
             let key = *literal.op_index(0);
             if (key as i32) < AstStringConstants::kMaxOneCharStringValue {
@@ -3351,27 +3954,27 @@ impl AstValueFactory {
             literal.begin(),
             literal.length() as u32,
             (*this).hash_seed_,
-            std::ptr::null_mut::<optional_bool>(),
+            std::ptr::null_mut::<__Cr_optional_15d95<bool>>(),
         );
         Self::GetString_u32(this, raw_hash_field, true, literal)
     }
 
-    pub unsafe fn GetTwoByteStringInternal(this: *mut Self, literal: Vector_const_u16) -> *const AstRawString {
+    pub unsafe fn GetTwoByteStringInternal(this: *mut Self, literal: base_Vector_d161b<u16>) -> *const AstRawString {
         let raw_hash_field = StringHasher::HashSequentialString_u16(
             literal.begin(),
             literal.length() as u32,
             (*this).hash_seed_,
-            std::ptr::null_mut::<optional_bool>(),
+            std::ptr::null_mut::<__Cr_optional_15d95<bool>>(),
         );
-        Self::GetString_u32(this, raw_hash_field, false, Vector_const_u8::cast_const_u16(literal))
+        Self::GetString_u32(this, raw_hash_field, false, base_Vector_d161b::<u8>::base_cast_T_189_0723f::<u16>(literal))
     }
 
     pub unsafe fn GetString(
         this: *mut Self,
-        literal: Tagged_String_,
+        literal: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> *const AstRawString {
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut content = rt::room!(String__FlatContent);
         String_::GetFlatContent_SharedStringAccessGuardIfNeeded_ref(
             &raw mut content,
@@ -3385,19 +3988,23 @@ impl AstValueFactory {
         let vector = String__FlatContent::ToUC16Vector(&raw const content);
         if String_::IsOneByte(vector.begin(), vector.length() as u32) {
             rt::local!(one_byte, SmallVector_u8_64);
-            SmallVector_u8_64::ctor(one_byte, vector.length() as usize, rt::zeroed!(allocator_u8));
+            SmallVector_u8_64::ctor_usize_T::<{ base_kInlineSize_092cb }>(
+                one_byte,
+                vector.length() as usize,
+                rt::zeroed!(allocator<u8>),
+            );
             let _one_byte = rt::guard(one_byte);
             CopyChars_u16_u8(SmallVector_u8_64::data(one_byte), vector.begin(), vector.length() as usize);
             return Self::GetOneByteStringInternal(
                 this,
-                Vector_const_u8::new_u8_ptr(SmallVector_u8_64::data(one_byte), vector.length() as usize),
+                base_Vector_d161b::<u8>::new_T_usize(SmallVector_u8_64::data(one_byte), vector.length() as usize),
             );
         }
         Self::GetTwoByteStringInternal(this, vector)
     }
 
     pub unsafe fn NewConsString(this: *mut Self) -> *mut AstConsString {
-        Zone::New_AstConsString(Self::single_parse_zone(this))
+        Zone::internal_New_T_102_41a51::<AstConsString>(Self::single_parse_zone(this), AstConsString::new())
     }
 
     pub unsafe fn NewConsString_AstRawString_ptr(this: *mut Self, str_: *const AstRawString) -> *mut AstConsString {
@@ -3444,7 +4051,7 @@ impl AstValueFactory {
         this: *mut Self,
         mut raw_hash_field: u32,
         mut is_one_byte: bool,
-        mut literal_bytes: Vector_const_u8,
+        mut literal_bytes: base_Vector_d161b<u8>,
     ) -> *const AstRawString {
         // literal_bytes here points to whatever the user passed, and this is OK
         // because we use vector_compare (which checks the contents) to compare
@@ -3470,7 +4077,7 @@ impl AstValueFactory {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AstValueFactory_GetString_Lambda_413 {
-    pub literal_bytes: *mut Vector_const_u8,
+    pub literal_bytes: *mut base_Vector_d161b<u8>,
     pub this_: *mut AstValueFactory,
     pub is_one_byte: *mut bool,
     pub raw_hash_field: *mut u32,
@@ -3480,19 +4087,21 @@ impl AstValueFactory_GetString_Lambda_413 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> *mut AstRawString {
         // Copy literal contents for later comparison.
-        let length: i32 = (*(*this).literal_bytes).length();
+        let length = (*(*this).literal_bytes).length();
         let new_literal_bytes =
-            Zone::AllocateArray_u8_u8_array(AstValueFactory::ast_raw_string_zone((*this).this_), length as usize);
+            Zone::AllocateArray::<u8>(AstValueFactory::ast_raw_string_zone((*this).this_), length as usize);
         rt::memcpy(
             new_literal_bytes as *mut rt::c_void,
             (*(*this).literal_bytes).begin() as *const rt::c_void,
             length as usize,
         );
-        let new_string = Zone::New_AstRawString_352a(
+        let new_string = Zone::internal_New_T_102_41a51::<AstRawString>(
             AstValueFactory::ast_raw_string_zone((*this).this_),
-            (*this).is_one_byte,
-            &mut Vector_const_u8::new_u8_ptr(new_literal_bytes, length as usize),
-            (*this).raw_hash_field,
+            AstRawString::new(
+                *(*this).is_one_byte,
+                base_Vector_d161b::<u8>::new_T_usize(new_literal_bytes, length as usize),
+                *(*this).raw_hash_field,
+            ),
         );
         rt::check!(!new_string.is_null(), V8_Fatal, c"(new_string) != nullptr");
         AstValueFactory::AddString((*this).this_, new_string);
@@ -3515,15 +4124,15 @@ impl AstValueFactory_GetString_Lambda_426 {
 #[derive(Clone, Copy)]
 pub struct AstRawString {
     pub next_: *mut AstRawString,
-    pub literal_bytes_: Vector_const_u8,
+    pub literal_bytes_: base_Vector_d161b<u8>,
     pub raw_hash_field_: u32,
     pub is_one_byte_: bool,
 }
 
 impl AstRawString {
     #[inline(always)]
-    pub unsafe fn string_(&self) -> *mut Handle_InternalizedString {
-        &raw const *self as *mut Handle_InternalizedString
+    pub unsafe fn string_(&self) -> *mut Handle<InternalizedString> {
+        &raw const *self as *mut Handle<InternalizedString>
     }
 }
 
@@ -3552,14 +4161,16 @@ impl AstRawString {
     }
 
     #[inline]
-    pub unsafe fn Hash(this: *const Self) -> u32 { BitField_u32_2_30::decode((*this).raw_hash_field_) }
+    pub unsafe fn Hash(this: *const Self) -> u32 {
+        BitField_u32_2_30::base_decode_u32_f0a0f::<{ base_kMask_faa4e }, { base_kShift_e82a8 }>((*this).raw_hash_field_)
+    }
 
     #[inline(always)]
-    pub unsafe fn string(this: *const Self) -> Handle_InternalizedString { *(*this).string_() }
+    pub unsafe fn string(this: *const Self) -> Handle<InternalizedString> { *(*this).string_() }
 
     // Members accessed only by the AstValueFactory & related classes:
     #[inline]
-    pub unsafe fn new(is_one_byte: bool, literal_bytes: Vector_const_u8, raw_hash_field: u32) -> Self {
+    pub unsafe fn new(is_one_byte: bool, literal_bytes: base_Vector_d161b<u8>, raw_hash_field: u32) -> Self {
         Self {
             next_: std::ptr::null_mut::<Self>(),
             literal_bytes_: literal_bytes,
@@ -3575,13 +4186,13 @@ impl AstRawString {
     pub unsafe fn next_location(this: *mut Self) -> *mut *mut Self { &raw mut (*this).next_ }
 
     #[inline]
-    pub unsafe fn set_string(this: *mut Self, string: Handle_InternalizedString) { *(*this).string_() = string; }
+    pub unsafe fn set_string(this: *mut Self, string: Handle<InternalizedString>) { *(*this).string_() = string; }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AstConsString {
-    pub string_: Handle_String_,
+    pub string_: Handle<String_>,
     pub segment_: AstConsString_Segment,
 }
 
@@ -3594,7 +4205,7 @@ impl AstConsString {
         if !Self::IsEmpty(this) {
             // We're putting the new string to the head of the list, meaning
             // the string segments will be in reverse order.
-            let tmp = Zone::New_Segment_Segment_ref(zone, &raw mut (*this).segment_);
+            let tmp = Zone::internal_New_T_102_41a51::<AstConsString_Segment>(zone, (*this).segment_);
             (*this).segment_.next = tmp;
         }
         (*this).segment_.string = s;
@@ -3605,7 +4216,7 @@ impl AstConsString {
     pub unsafe fn IsEmpty(this: *const Self) -> bool { (*this).segment_.string.is_null() }
 
     #[inline]
-    pub unsafe fn GetString_Isolate(this: *mut Self, isolate: *mut Isolate) -> Handle_String_ {
+    pub unsafe fn GetString_Isolate(this: *mut Self, isolate: *mut Isolate) -> Handle<String_> {
         if (*this).string_.base.is_null() {
             (*this).string_ = Self::Allocate_Isolate(this, isolate);
         }
@@ -3613,7 +4224,7 @@ impl AstConsString {
     }
 
     #[inline]
-    pub unsafe fn GetString_LocalIsolate(this: *mut Self, isolate: *mut LocalIsolate) -> Handle_String_ {
+    pub unsafe fn GetString_LocalIsolate(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<String_> {
         if (*this).string_.base.is_null() {
             (*this).string_ = Self::Allocate_LocalIsolate(this, isolate);
         }
@@ -3626,7 +4237,7 @@ impl AstConsString {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            string_: Handle_String_::new(),
+            string_: Handle::<String_>::new(),
             segment_: AstConsString_Segment {
                 string: std::ptr::null::<AstRawString>(),
                 next: std::ptr::null_mut::<AstConsString_Segment>(),
@@ -3872,7 +4483,7 @@ pub struct AstStringConstants {
 impl AstStringConstants {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        AstRawStringMap::dtor(&raw mut (*this).string_table_);
+        AstRawStringMap::base_dtor_f6829(&raw mut (*this).string_table_);
         Zone::dtor(&raw mut (*this).zone_);
     }
 
@@ -4061,7 +4672,7 @@ impl rt::Destroy for AstValueFactory {
 
 impl AstValueFactory {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { AstRawStringMap::dtor(&raw mut (*this).string_table_); }
+    pub unsafe fn dtor(this: *mut Self) { AstRawStringMap::base_dtor_f6829(&raw mut (*this).string_table_); }
 
     #[inline]
     pub unsafe fn ctor(
@@ -4081,7 +4692,7 @@ impl AstValueFactory {
         string_constants: *const AstStringConstants,
         hash_seed: HashSeed,
     ) {
-        AstRawStringMap::ctor(
+        AstRawStringMap::ctor_AstRawStringMap_ptr(
             &raw mut (*this).string_table_,
             AstStringConstants::string_table(string_constants),
             rt::zeroed!(DefaultAllocationPolicy),
@@ -4096,7 +4707,8 @@ impl AstValueFactory {
         // Allocate the empty ConsString in the AstRawString Zone instead of the
         // single parse Zone like other ConsStrings, because unlike those it can be
         // reused across parses.
-        (*this).empty_cons_string_ = Zone::New_AstConsString((*this).ast_raw_string_zone_);
+        (*this).empty_cons_string_ =
+            Zone::internal_New_T_102_41a51::<AstConsString>((*this).ast_raw_string_zone_, AstConsString::new());
     }
 
     #[inline]
@@ -4106,7 +4718,10 @@ impl AstValueFactory {
     pub unsafe fn single_parse_zone(this: *const Self) -> *mut Zone { (*this).single_parse_zone_ }
 
     #[inline]
-    pub unsafe fn GetOneByteString_Vector_const_u8(this: *mut Self, literal: Vector_const_u8) -> *const AstRawString {
+    pub unsafe fn GetOneByteString_Vector_const_u8(
+        this: *mut Self,
+        literal: base_Vector_d161b<u8>,
+    ) -> *const AstRawString {
         Self::GetOneByteStringInternal(this, literal)
     }
 
@@ -4116,7 +4731,7 @@ impl AstValueFactory {
     }
 
     #[inline]
-    pub unsafe fn GetTwoByteString(this: *mut Self, literal: Vector_const_u16) -> *const AstRawString {
+    pub unsafe fn GetTwoByteString(this: *mut Self, literal: base_Vector_d161b<u16>) -> *const AstRawString {
         Self::GetTwoByteStringInternal(this, literal)
     }
 

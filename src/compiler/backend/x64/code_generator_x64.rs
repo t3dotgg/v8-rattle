@@ -6,25 +6,32 @@
 
 use crate::builtin_definitions::builtin;
 use crate::copies::src::base::overflowing_math::NegateWithWraparound_i32;
-use crate::include::v8_internal::{KB, kTrustedPointerHandleShift};
+use crate::include::v8_internal::{KB, TagRange, kTrustedPointerHandleShift};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_release};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_i32;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::vector_pair_i32_Label_ptr;
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_b7a93, __Cr_source_location___impl_value_fb744, source_location,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::SharedFlagTag;
 use crate::src::base::bit_field::{
     AddressingModeField, ArchOpcodeField, AtomicWidthField, BitField_AtomicMemoryOrder_27_1, BitField_bool_29_1,
     BitField_i32_0_5, BitField_i32_23_9, BitField_i32_5_5, FlagsConditionField, FlagsModeField, LaneSizeField,
-    RecordWriteModeField, VectorLengthField,
+    RecordWriteModeField, VectorLengthField, base_kShift_185f4, base_kShift_28f21, base_kShift_39a91,
+    base_kShift_5b854, base_kShift_65137, base_kShift_aba77, base_kShift_ac8b2, base_kShift_c9e3a, base_kShift_f0bc7,
 };
 use crate::src::base::build_config::kReturnAddressStackSlotCount;
+use crate::src::base::flags::Flags;
+use crate::src::base::iterator::base_Reversed_T_104_8ff35;
 use crate::src::base::logging::{CmpLEImpl_usize_usize, FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
-use crate::src::base::macros::make_uint64;
-use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::vector::Vector_Label_ptr;
+use crate::src::base::macros::{base_bit_cast_T_144_2b5b3, make_uint64};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::base_Vector_02473;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::atomic_memory_order::atomic_memory_order;
@@ -38,15 +45,12 @@ use crate::src::codegen::label::{Label, Label_Distance};
 use crate::src::codegen::machine_type::{
     ElementSizeInBytes, ElementSizeInPointers, IsFloatingPoint, MachineRepresentation, machine_representation,
 };
-use crate::src::codegen::macro_assembler::{FrameScope, SetIsolateDataSlots, set_isolate_data_slots};
+use crate::src::codegen::macro_assembler::{FrameScope, set_isolate_data_slots};
 use crate::src::codegen::macro_assembler_base::MacroAssemblerBase;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::codegen::register::AddArgumentPaddingSlots;
-use crate::src::codegen::register_base::RegisterBase_XMMRegister_16;
-use crate::src::codegen::reglist_base::{
-    RegListBase_Register, RegListBase_Register_Iterator_, RegListBase_Register_ReverseIterator,
-    RegListBase_XMMRegister, RegListBase_XMMRegister_Iterator_,
-};
+use crate::src::codegen::register_base::RegisterBase;
+use crate::src::codegen::reglist_base::{RegListBase, RegListBase_Iterator_, RegListBase_ReverseIterator};
 use crate::src::codegen::reloc_info::RelocInfo;
 use crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::{
     SharedMacroAssemblerBase, SharedMacroAssembler_MacroAssembler, kStackSavedSavedFPSize,
@@ -179,17 +183,8 @@ use crate::src::compiler::frame::{Frame, FrameAccessState, FrameOffset};
 use crate::src::compiler::frame_states::OutputFrameStateCombine;
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::osr::OsrHelper;
-use crate::src::copies::base::flags::Flags_PushTypeFlag_u32;
-use crate::src::copies::base::iterator::Reversed_const_RegListBase_Register;
 use crate::src::copies::base::logging::{CmpEQImpl_6a02, CmpNEImpl_Register_ref_Register_ref};
-use crate::src::copies::base::macros::bit_cast_u32_f32;
-use crate::src::copies::include::v8_internal::TrustedPointerTagRange;
 use crate::src::copies::lib::__algorithm::all_of::__Cr_all_of_u32_ptr_Lambda_u32_ptr_u32_ptr_Lambda_39_ab50b;
-use crate::src::copies::lib::__optional::optional::{
-    optional_AtomicMemoryOrder, optional_DisallowSandboxAccess, optional_SharedBaseTsanArgument,
-};
-use crate::src::copies::lib::__utility::pair::pair_i32_Label_ptr;
-use crate::src::copies::lib::__vector::vector::vector_pair_i32_Label_ptr;
 use crate::src::execution::frame_constants::{
     CommonFrameConstants, FrameSlotToFPOffset, StandardFrameConstants, WasmExitFrameConstants,
 };
@@ -197,7 +192,7 @@ use crate::src::execution::frames::StackFrame;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data_fields::isolate_field_id;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::handles::handles::Handle_JSFunction;
+use crate::src::handles::handles::Handle;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::objects::casting::TryCast_JSFunction_HeapObject_Handle;
 use crate::src::objects::code::Code;
@@ -211,15 +206,13 @@ use crate::src::sandbox::code_sandboxing_mode::code_sandboxing_mode;
 use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
 use crate::src::sandbox::trusted_pointer_tag::{
     ComputeUntaggingMaskForFastTrustedPointerTag, IsFastTrustedPointerTagRange, IsValidTrustedPointerTag,
-    TrustedPointerTag, kTrustedPointerTablePayloadMask, kTrustedPointerTableTagShift,
+    TrustedPointerTag, kTrustedPointerNullTag, kTrustedPointerTablePayloadMask, kTrustedPointerTableTagShift,
 };
 use crate::src::utils::bit_vector::{BitVector_IteratorBase, BitVector_Iterator_, GrowableBitVector};
 use crate::src::utils::utils::is_int8;
 use crate::src::wasm::wasm_linkage::{kFpParamRegisters, kGpParamRegisters};
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::{
-    ZoneDeque_DeoptimizationExit_ptr, ZoneVector_MoveOperands_ptr, internal_ZoneVector_HandlerInfo_d90d7,
-};
+use crate::src::zone::zone_containers::{ZoneDeque, ZoneVector};
 use rt::offset_of;
 
 pub type FirstMacroFusionInstKind = i32;
@@ -272,9 +265,14 @@ pub unsafe fn ShouldAlignForJCCErratum(instr: *mut Instruction, first_kind: Firs
     if !CpuFeatures::IsSupported(INTEL_JCC_ERRATUM_MITIGATION) {
         return false;
     }
-    let mode = FlagsModeField::decode(Instruction::opcode(instr));
+    let mode = FlagsModeField::base_decode_u32_f0a0f::<{ FlagsModeField::base_kMask_4535f }, { base_kShift_c9e3a }>(
+        Instruction::opcode(instr),
+    );
     if mode == kFlags_branch || mode == kFlags_deoptimize {
-        let condition = FlagsConditionField::decode(Instruction::opcode(instr));
+        let condition = FlagsConditionField::base_decode_u32_b9b77::<
+            { FlagsConditionField::base_kMask_365af },
+            { base_kShift_28f21 },
+        >(Instruction::opcode(instr));
         if IsMacroFused(first_kind, GetSecondMacroFusionInstKind(condition)) {
             return true;
         }
@@ -312,7 +310,7 @@ impl X64OperandConverter {
 
     #[inline]
     pub unsafe fn ToImmediate(this: *mut Self, operand: *mut InstructionOperand) -> Immediate {
-        let constant: Constant = (*this).base.ToConstant(operand);
+        let constant = (*this).base.ToConstant(operand);
         if constant.type_() == Constant::kCompressedHeapObject {
             let mut root_index: RootIndex = 0;
             rt::check!(
@@ -367,7 +365,7 @@ impl X64OperandConverter {
 
     #[inline]
     pub unsafe fn ScaleFor(one: AddressingMode, mode: AddressingMode) -> ScaleFactor {
-        let scale: i32 = (mode as i32).wrapping_sub(one as i32);
+        let scale = (mode as i32).wrapping_sub(one as i32);
         scale as ScaleFactor
     }
 
@@ -376,7 +374,7 @@ impl X64OperandConverter {
         match mode {
             kMode_MR => {
                 let a_1 = Self::NextOffset(offset);
-                let base: Register = (*this).base.InputRegister(a_1);
+                let base = (*this).base.InputRegister(a_1);
                 let disp: i32 = 0;
                 return {
                     rt::local!(v_2, Operand);
@@ -386,7 +384,7 @@ impl X64OperandConverter {
             }
             kMode_MRI => {
                 let a_3 = Self::NextOffset(offset);
-                let base: Register = (*this).base.InputRegister(a_3);
+                let base = (*this).base.InputRegister(a_3);
                 let disp = InstructionOperandConverter::InputInt32(
                     this as *mut InstructionOperandConverter,
                     Self::NextOffset(offset),
@@ -399,9 +397,9 @@ impl X64OperandConverter {
             }
             kMode_MR1 | kMode_MR2 | kMode_MR4 | kMode_MR8 => {
                 let a_5 = Self::NextOffset(offset);
-                let base: Register = (*this).base.InputRegister(a_5);
+                let base = (*this).base.InputRegister(a_5);
                 let a_6 = Self::NextOffset(offset);
-                let index: Register = (*this).base.InputRegister(a_6);
+                let index = (*this).base.InputRegister(a_6);
                 let scale = Self::ScaleFor(kMode_MR1, mode);
                 let disp: i32 = 0;
                 return {
@@ -412,9 +410,9 @@ impl X64OperandConverter {
             }
             kMode_MR1I | kMode_MR2I | kMode_MR4I | kMode_MR8I => {
                 let a_8 = Self::NextOffset(offset);
-                let base: Register = (*this).base.InputRegister(a_8);
+                let base = (*this).base.InputRegister(a_8);
                 let a_9 = Self::NextOffset(offset);
-                let index: Register = (*this).base.InputRegister(a_9);
+                let index = (*this).base.InputRegister(a_9);
                 let scale = Self::ScaleFor(kMode_MR1I, mode);
                 let disp = InstructionOperandConverter::InputInt32(
                     this as *mut InstructionOperandConverter,
@@ -428,7 +426,7 @@ impl X64OperandConverter {
             }
             kMode_M1 => {
                 let a_11 = Self::NextOffset(offset);
-                let base: Register = (*this).base.InputRegister(a_11);
+                let base = (*this).base.InputRegister(a_11);
                 let disp: i32 = 0;
                 return {
                     rt::local!(v_12, Operand);
@@ -441,7 +439,7 @@ impl X64OperandConverter {
             }
             kMode_M4 | kMode_M8 => {
                 let a_13 = Self::NextOffset(offset);
-                let index: Register = (*this).base.InputRegister(a_13);
+                let index = (*this).base.InputRegister(a_13);
                 let scale = Self::ScaleFor(kMode_M1, mode);
                 let disp: i32 = 0;
                 return {
@@ -452,7 +450,7 @@ impl X64OperandConverter {
             }
             kMode_M1I | kMode_M2I | kMode_M4I | kMode_M8I => {
                 let a_15 = Self::NextOffset(offset);
-                let index: Register = (*this).base.InputRegister(a_15);
+                let index = (*this).base.InputRegister(a_15);
                 let scale = Self::ScaleFor(kMode_M1I, mode);
                 let disp = InstructionOperandConverter::InputInt32(
                     this as *mut InstructionOperandConverter,
@@ -465,7 +463,7 @@ impl X64OperandConverter {
                 };
             }
             kMode_Root => {
-                let base: Register = kRootRegister;
+                let base = kRootRegister;
                 let disp = InstructionOperandConverter::InputInt32(
                     this as *mut InstructionOperandConverter,
                     Self::NextOffset(offset),
@@ -477,9 +475,9 @@ impl X64OperandConverter {
                 };
             }
             kMode_MCR => {
-                let base: Register = kPtrComprCageBaseRegister;
+                let base = kPtrComprCageBaseRegister;
                 let a_18 = Self::NextOffset(offset);
-                let index: Register = (*this).base.InputRegister(a_18);
+                let index = (*this).base.InputRegister(a_18);
                 let scale: ScaleFactor = 0;
                 let disp: i32 = 0;
                 return {
@@ -489,9 +487,9 @@ impl X64OperandConverter {
                 };
             }
             kMode_MCRI => {
-                let base: Register = kPtrComprCageBaseRegister;
+                let base = kPtrComprCageBaseRegister;
                 let a_20 = Self::NextOffset(offset);
-                let index: Register = (*this).base.InputRegister(a_20);
+                let index = (*this).base.InputRegister(a_20);
                 let scale: ScaleFactor = 0;
                 let disp = InstructionOperandConverter::InputInt32(
                     this as *mut InstructionOperandConverter,
@@ -515,7 +513,10 @@ impl X64OperandConverter {
     pub unsafe fn MemoryOperand_usize_ptr(this: *mut Self, offset: *mut usize) -> Operand {
         Self::MemoryOperand_AddressingMode(
             this,
-            AddressingModeField::decode(Instruction::opcode((*this).base.instr_)),
+            AddressingModeField::base_decode_u32_b9b77::<
+                { AddressingModeField::base_kMask_b8a30 },
+                { base_kShift_f0bc7 },
+            >(Instruction::opcode((*this).base.instr_)),
             offset,
         )
     }
@@ -1115,217 +1116,77 @@ impl OutOfLineVerifySkippedTrustedWriteBarrier {
     }
 }
 
+pub unsafe fn EmitStore<const order: u32>(
+    masm: *mut MacroAssembler,
+    operand: Operand,
+    value: Register,
+    rep: MachineRepresentation,
+) -> i32 {
+    let mut store_instr_offset: i32 = 0;
+    if order == memory_order_relaxed || order == memory_order_release {
+        store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
+        match rep {
+            machine_representation::kWord8 => {
+                Assembler::movb(masm as *mut Assembler, operand, value);
+            }
+            machine_representation::kWord16 => {
+                Assembler::movw(masm as *mut Assembler, operand, value);
+            }
+            machine_representation::kWord32 => {
+                Assembler::movl_Operand_Register(masm as *mut Assembler, operand, value);
+            }
+            machine_representation::kWord64 => {
+                Assembler::movq_Operand_Register(masm as *mut Assembler, operand, value);
+            }
+            machine_representation::kTagged => {
+                MacroAssembler::StoreTaggedField(masm, operand, value);
+            }
+            machine_representation::kSandboxedPointer => {
+                MacroAssembler::StoreSandboxedPointerField(masm, operand, value);
+            }
+            machine_representation::kTrustedPointer => {
+                MacroAssembler::StoreTrustedPointerField(masm, operand, value);
+            }
+            _ => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+        }
+        return store_instr_offset;
+    }
+    match rep {
+        machine_representation::kWord8 => {
+            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
+            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
+            Assembler::xchgb(masm as *mut Assembler, kScratchRegister, operand);
+        }
+        machine_representation::kWord16 => {
+            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
+            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
+            Assembler::xchgw(masm as *mut Assembler, kScratchRegister, operand);
+        }
+        machine_representation::kWord32 => {
+            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
+            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
+            Assembler::xchgl_Register_Operand(masm as *mut Assembler, kScratchRegister, operand);
+        }
+        machine_representation::kWord64 => {
+            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
+            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
+            Assembler::xchgq_Register_Operand(masm as *mut Assembler, kScratchRegister, operand);
+        }
+        machine_representation::kTagged => {
+            Assembler::movl_Register_Register(masm as *mut Assembler, kScratchRegister, value);
+            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
+            Assembler::xchgl_Register_Operand(masm as *mut Assembler, kScratchRegister, operand);
+        }
+        _ => {
+            rt::fatal!(V8_Fatal, c"unreachable code");
+        }
+    }
+    store_instr_offset
+}
+
 pub unsafe fn EmitStore_0(
-    masm: *mut MacroAssembler,
-    operand: Operand,
-    value: Register,
-    rep: MachineRepresentation,
-) -> i32 {
-    let mut store_instr_offset: i32 = 0;
-    if 0 == memory_order_relaxed || 0 == memory_order_release {
-        store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-        match rep {
-            machine_representation::kWord8 => {
-                Assembler::movb(masm as *mut Assembler, operand, value);
-            }
-            machine_representation::kWord16 => {
-                Assembler::movw(masm as *mut Assembler, operand, value);
-            }
-            machine_representation::kWord32 => {
-                Assembler::movl_Operand_Register(masm as *mut Assembler, operand, value);
-            }
-            machine_representation::kWord64 => {
-                Assembler::movq_Operand_Register(masm as *mut Assembler, operand, value);
-            }
-            machine_representation::kTagged => {
-                MacroAssembler::StoreTaggedField(masm, operand, value);
-            }
-            machine_representation::kSandboxedPointer => {
-                MacroAssembler::StoreSandboxedPointerField(masm, operand, value);
-            }
-            machine_representation::kTrustedPointer => {
-                MacroAssembler::StoreTrustedPointerField(masm, operand, value);
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-        return store_instr_offset;
-    }
-    match rep {
-        machine_representation::kWord8 => {
-            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgb(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        machine_representation::kWord16 => {
-            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgw(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        machine_representation::kWord32 => {
-            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgl_Register_Operand(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        machine_representation::kWord64 => {
-            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgq_Register_Operand(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        machine_representation::kTagged => {
-            Assembler::movl_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgl_Register_Operand(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
-    }
-    store_instr_offset
-}
-
-pub unsafe fn EmitStore_3(
-    masm: *mut MacroAssembler,
-    operand: Operand,
-    value: Register,
-    rep: MachineRepresentation,
-) -> i32 {
-    let mut store_instr_offset: i32 = 0;
-    if 3 == memory_order_relaxed || 3 == memory_order_release {
-        store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-        match rep {
-            machine_representation::kWord8 => {
-                Assembler::movb(masm as *mut Assembler, operand, value);
-            }
-            machine_representation::kWord16 => {
-                Assembler::movw(masm as *mut Assembler, operand, value);
-            }
-            machine_representation::kWord32 => {
-                Assembler::movl_Operand_Register(masm as *mut Assembler, operand, value);
-            }
-            machine_representation::kWord64 => {
-                Assembler::movq_Operand_Register(masm as *mut Assembler, operand, value);
-            }
-            machine_representation::kTagged => {
-                MacroAssembler::StoreTaggedField(masm, operand, value);
-            }
-            machine_representation::kSandboxedPointer => {
-                MacroAssembler::StoreSandboxedPointerField(masm, operand, value);
-            }
-            machine_representation::kTrustedPointer => {
-                MacroAssembler::StoreTrustedPointerField(masm, operand, value);
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-        return store_instr_offset;
-    }
-    match rep {
-        machine_representation::kWord8 => {
-            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgb(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        machine_representation::kWord16 => {
-            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgw(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        machine_representation::kWord32 => {
-            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgl_Register_Operand(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        machine_representation::kWord64 => {
-            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgq_Register_Operand(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        machine_representation::kTagged => {
-            Assembler::movl_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgl_Register_Operand(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
-    }
-    store_instr_offset
-}
-
-pub unsafe fn EmitStore_5(
-    masm: *mut MacroAssembler,
-    operand: Operand,
-    value: Register,
-    rep: MachineRepresentation,
-) -> i32 {
-    let mut store_instr_offset: i32 = 0;
-    if 5 == memory_order_relaxed || 5 == memory_order_release {
-        store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-        match rep {
-            machine_representation::kWord8 => {
-                Assembler::movb(masm as *mut Assembler, operand, value);
-            }
-            machine_representation::kWord16 => {
-                Assembler::movw(masm as *mut Assembler, operand, value);
-            }
-            machine_representation::kWord32 => {
-                Assembler::movl_Operand_Register(masm as *mut Assembler, operand, value);
-            }
-            machine_representation::kWord64 => {
-                Assembler::movq_Operand_Register(masm as *mut Assembler, operand, value);
-            }
-            machine_representation::kTagged => {
-                MacroAssembler::StoreTaggedField(masm, operand, value);
-            }
-            machine_representation::kSandboxedPointer => {
-                MacroAssembler::StoreSandboxedPointerField(masm, operand, value);
-            }
-            machine_representation::kTrustedPointer => {
-                MacroAssembler::StoreTrustedPointerField(masm, operand, value);
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-        return store_instr_offset;
-    }
-    match rep {
-        machine_representation::kWord8 => {
-            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgb(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        machine_representation::kWord16 => {
-            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgw(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        machine_representation::kWord32 => {
-            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgl_Register_Operand(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        machine_representation::kWord64 => {
-            Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgq_Register_Operand(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        machine_representation::kTagged => {
-            Assembler::movl_Register_Register(masm as *mut Assembler, kScratchRegister, value);
-            store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgl_Register_Operand(masm as *mut Assembler, kScratchRegister, operand);
-        }
-        _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
-    }
-    store_instr_offset
-}
-
-pub unsafe fn EmitStore_0_Immediate(
     masm: *mut MacroAssembler,
     operand: Operand,
     value: Immediate,
@@ -1446,30 +1307,13 @@ pub unsafe fn EmitTSANAwareStore_0_Immediate(
     rep: MachineRepresentation,
     instr: *mut Instruction,
 ) {
-    let store_instr_off = EmitStore_0_Immediate(masm, operand, value, rep);
-    if Instruction::HasMemoryAccessMode(instr) {
-        RecordTrapInfoIfNeeded(zone, codegen, Instruction::opcode(instr), instr, store_instr_off);
-    }
-}
-
-pub unsafe fn EmitTSANAwareStore_0_Register(
-    zone: *mut Zone,
-    codegen: *mut CodeGenerator,
-    masm: *mut MacroAssembler,
-    operand: Operand,
-    value: Register,
-    i: *mut X64OperandConverter,
-    stub_call_mode: StubCallMode,
-    rep: MachineRepresentation,
-    instr: *mut Instruction,
-) {
     let store_instr_off = EmitStore_0(masm, operand, value, rep);
     if Instruction::HasMemoryAccessMode(instr) {
         RecordTrapInfoIfNeeded(zone, codegen, Instruction::opcode(instr), instr, store_instr_off);
     }
 }
 
-pub unsafe fn EmitTSANAwareStore_3_Register(
+pub unsafe fn EmitTSANAwareStore<const order: u32>(
     zone: *mut Zone,
     codegen: *mut CodeGenerator,
     masm: *mut MacroAssembler,
@@ -1480,13 +1324,13 @@ pub unsafe fn EmitTSANAwareStore_3_Register(
     rep: MachineRepresentation,
     instr: *mut Instruction,
 ) {
-    let store_instr_off = EmitStore_3(masm, operand, value, rep);
+    let store_instr_off = EmitStore::<order>(masm, operand, value, rep);
     if Instruction::HasMemoryAccessMode(instr) {
         RecordTrapInfoIfNeeded(zone, codegen, Instruction::opcode(instr), instr, store_instr_off);
     }
 }
 
-pub unsafe fn EmitTSANAwareStore_5_Register(
+pub unsafe fn EmitTSANAwareStore_optional_AtomicMemoryOrder(
     zone: *mut Zone,
     codegen: *mut CodeGenerator,
     masm: *mut MacroAssembler,
@@ -1496,35 +1340,18 @@ pub unsafe fn EmitTSANAwareStore_5_Register(
     stub_call_mode: StubCallMode,
     rep: MachineRepresentation,
     instr: *mut Instruction,
+    mut order: __Cr_optional_15d95<u8>,
 ) {
-    let store_instr_off = EmitStore_5(masm, operand, value, rep);
-    if Instruction::HasMemoryAccessMode(instr) {
-        RecordTrapInfoIfNeeded(zone, codegen, Instruction::opcode(instr), instr, store_instr_off);
-    }
-}
-
-pub unsafe fn EmitTSANAwareStore(
-    zone: *mut Zone,
-    codegen: *mut CodeGenerator,
-    masm: *mut MacroAssembler,
-    operand: Operand,
-    value: Register,
-    i: *mut X64OperandConverter,
-    stub_call_mode: StubCallMode,
-    rep: MachineRepresentation,
-    instr: *mut Instruction,
-    mut order: optional_AtomicMemoryOrder,
-) {
-    if !order.base.base.base.base.base.has_value() {
-        EmitTSANAwareStore_0_Register(zone, codegen, masm, operand, value, i, stub_call_mode, rep, instr);
+    if !order.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        EmitTSANAwareStore::<0>(zone, codegen, masm, operand, value, i, stub_call_mode, rep, instr);
         return;
     }
-    match *optional_AtomicMemoryOrder::value(&raw mut order) {
+    match *__Cr_optional_15d95::<u8>::__Cr_value_f7c19(&raw mut order) {
         atomic_memory_order::kAcqRel => {
-            EmitTSANAwareStore_3_Register(zone, codegen, masm, operand, value, i, stub_call_mode, rep, instr);
+            EmitTSANAwareStore::<3>(zone, codegen, masm, operand, value, i, stub_call_mode, rep, instr);
         }
         atomic_memory_order::kSeqCst => {
-            EmitTSANAwareStore_5_Register(zone, codegen, masm, operand, value, i, stub_call_mode, rep, instr);
+            EmitTSANAwareStore::<5>(zone, codegen, masm, operand, value, i, stub_call_mode, rep, instr);
         }
         _ => {
             rt::fatal!(V8_Fatal, c"unreachable code");
@@ -1537,7 +1364,7 @@ pub unsafe fn EmitTSANRelaxedLoadOOLIfNeeded(
     codegen: *mut CodeGenerator,
     masm: *mut MacroAssembler,
     operand: Operand,
-    shared_base: optional_SharedBaseTsanArgument,
+    shared_base: __Cr_optional_15d95<SharedBaseTsanArgument>,
     i: *mut X64OperandConverter,
     mode: StubCallMode,
     size: i32,
@@ -1580,7 +1407,7 @@ pub unsafe fn AdjustStackPointerForTailCall(
             .wrapping_sub(kReturnAddressStackSlotCount)
             .wrapping_mul(-1)
     } else {
-        let current_sp_offset: i32 =
+        let current_sp_offset =
             FrameAccessState::GetSPToFPSlotCount(state).wrapping_add(CommonFrameConstants::kFixedSlotCountAboveFp);
         new_slot_above_sp.wrapping_sub(current_sp_offset)
     };
@@ -1650,12 +1477,12 @@ impl SetupSimd256ImmediateInRegister_Lambda {
 
 impl CodeGenerator {
     pub unsafe fn AssembleTailCallBeforeGap(this: *mut Self, instr: *mut Instruction, first_unused_slot_offset: i32) {
-        let flags = Flags_PushTypeFlag_u32::new((Self::kImmediatePush as i32 | Self::kScalarPush as i32) as u32);
-        let mut pushes = ZoneVector_MoveOperands_ptr::new(Self::zone(this));
+        let flags = Flags::<u32, u32>::base_new_T_8f479(Self::kImmediatePush | Self::kScalarPush);
+        let mut pushes = ZoneVector::<*mut MoveOperands>::new(Self::zone(this));
         Self::GetPushCompatibleMoves(instr, flags, &raw mut pushes);
-        if !ZoneVector_MoveOperands_ptr::empty(&raw const pushes)
+        if !ZoneVector::<*mut MoveOperands>::empty(&raw const pushes)
             && LocationOperand::cast_InstructionOperand_ref(MoveOperands::destination(
-                *ZoneVector_MoveOperands_ptr::back(&raw mut pushes),
+                *ZoneVector::<*mut MoveOperands>::back(&raw mut pushes),
             ))
             .index()
             .wrapping_add(1)
@@ -1663,8 +1490,8 @@ impl CodeGenerator {
         {
             let mut g = X64OperandConverter::new(this, instr);
             for move_ in rt::values(
-                ZoneVector_MoveOperands_ptr::begin(&raw mut pushes),
-                ZoneVector_MoveOperands_ptr::end(&raw mut pushes),
+                ZoneVector::<*mut MoveOperands>::begin(&raw mut pushes),
+                ZoneVector::<*mut MoveOperands>::end(&raw mut pushes),
             ) {
                 let destination_location =
                     LocationOperand::cast_InstructionOperand_ref(MoveOperands::destination(move_));
@@ -1757,11 +1584,16 @@ impl CodeGenerator {
 
 pub unsafe fn ShouldClearOutputRegisterBeforeInstruction(g: *mut CodeGenerator, instr: *mut Instruction) -> bool {
     let i = X64OperandConverter::new(g, instr);
-    let mode = FlagsModeField::decode(Instruction::opcode(instr));
+    let mode = FlagsModeField::base_decode_u32_f0a0f::<{ FlagsModeField::base_kMask_4535f }, { base_kShift_c9e3a }>(
+        Instruction::opcode(instr),
+    );
     if mode == kFlags_set {
-        let condition = FlagsConditionField::decode(Instruction::opcode(instr));
+        let condition = FlagsConditionField::base_decode_u32_b9b77::<
+            { FlagsConditionField::base_kMask_365af },
+            { base_kShift_28f21 },
+        >(Instruction::opcode(instr));
         if condition != kUnorderedEqual && condition != kUnorderedNotEqual {
-            let reg: Register = i.base.OutputRegister(Instruction::OutputCount(instr).wrapping_sub(1));
+            let reg = i.base.OutputRegister(Instruction::OutputCount(instr).wrapping_sub(1));
             // Do not clear output register when it is also input register.
             for index in 0..Instruction::InputCount(instr) {
                 if HasRegisterInput(instr, index) && reg.base.op_eq(i.base.InputRegister(index).base) {
@@ -1787,17 +1619,17 @@ impl CodeGenerator {
 pub unsafe fn MakeSharedBaseTsanArgument(
     instr: *mut Instruction,
     i: *mut X64OperandConverter,
-) -> optional_SharedBaseTsanArgument {
-    if !*SharedFlag::to_bool_ref(&Instruction::shared_base(instr)) {
-        return optional_SharedBaseTsanArgument::new();
+) -> __Cr_optional_15d95<SharedBaseTsanArgument> {
+    if !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&Instruction::shared_base(instr)) {
+        return __Cr_optional_15d95::<SharedBaseTsanArgument>::__Cr_new_0c043();
     }
     // For those two modes, the cage base is used as a base for the load, and the
     // first register argument (the object) is used as the index. For that reason,
     // the object is kept compressed, so we must uncompress it before passing it
     // to the builtin.
-    let must_decompress_pointer: bool =
+    let must_decompress_pointer =
         Instruction::addressing_mode(instr) == kMode_MCR || Instruction::addressing_mode(instr) == kMode_MCRI;
-    optional_SharedBaseTsanArgument::new_SharedBaseTsanArgument_0(SharedBaseTsanArgument {
+    __Cr_optional_15d95::<SharedBaseTsanArgument>::__Cr_new_T_389_124fd(SharedBaseTsanArgument {
         reg: (*i).base.InputRegister(0),
         must_decompress_reg: must_decompress_pointer,
     })
@@ -1805,15 +1637,18 @@ pub unsafe fn MakeSharedBaseTsanArgument(
 
 impl CodeGenerator {
     // Assembles an instruction after register allocation, producing machine code.
-    pub unsafe fn AssembleArchInstruction(this: *mut Self, mut instr: *mut Instruction) -> CodeGenerator_CodeGenResult {
+    pub unsafe fn AssembleArchInstruction(this: *mut Self, instr: *mut Instruction) -> CodeGenerator_CodeGenResult {
         let mut i = X64OperandConverter::new(this, instr);
         let opcode = Instruction::opcode(instr);
-        let arch_opcode = ArchOpcodeField::decode(opcode);
+        let arch_opcode = ArchOpcodeField::base_decode_u32_f0a0f::<
+            { ArchOpcodeField::base_kMask_abd1f },
+            { base_kShift_185f4 },
+        >(opcode);
         if !UseApxSetzucc() {
             if ShouldClearOutputRegisterBeforeInstruction(this, instr) {
                 // Transform setcc + movzxbl into xorl + setcc to avoid register stall and
                 // encode one byte shorter.
-                let reg: Register = i.base.OutputRegister(Instruction::OutputCount(instr).wrapping_sub(1));
+                let reg = i.base.OutputRegister(Instruction::OutputCount(instr).wrapping_sub(1));
                 Assembler::xorl_Register_Register(Self::masm(this) as *mut Assembler, reg, reg);
             }
         }
@@ -1833,26 +1668,22 @@ impl CodeGenerator {
                 // trampoline, we no longer need this workaround.
                 let mut previous_sandboxing_mode =
                     MacroAssemblerBase::sandboxing_mode(Self::masm(this) as *const MacroAssemblerBase);
-                let mut tag = InstructionOperandConverter::InputCodeEntrypointTag(
+                let tag = InstructionOperandConverter::InputCodeEntrypointTag(
                     &raw mut i.base,
                     Instruction::CodeEnrypointTagInputIndex(instr),
                 );
                 if HasImmediateInput(instr, 0) {
                     let code = InstructionOperandConverter::InputCode(&raw mut i.base, 0);
-                    let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-                    optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-                        &raw mut no_sandbox_access,
-                        c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-                    );
-                    let _cmp = CmpEQImpl_6a02(Code::entrypoint_tag(code.op_arrow().op_arrow()), tag);
+                    let _cmp =
+                        CmpEQImpl_6a02(Code::entrypoint_tag(code.internal_op_arrow_const_e867b().op_arrow()), tag);
                     rt::check!(_cmp, V8_Fatal, c"code->entrypoint_tag() == tag");
                     previous_sandboxing_mode = MacroAssembler::SwitchSandboxingModeBeforeCallIfNeeded(
                         Self::masm(this),
-                        Code::sandboxing_mode(code.op_arrow().op_arrow()),
+                        Code::sandboxing_mode(code.internal_op_arrow_const_e867b().op_arrow()),
                     );
                     MacroAssembler::Call_Handle_Code(Self::masm(this), code, RelocInfo::CODE_TARGET);
                 } else {
-                    let reg: Register = i.base.InputRegister(0);
+                    let reg = i.base.InputRegister(0);
                     MacroAssembler::LoadCodeInstructionStart(Self::masm(this), reg, reg, tag);
                     Assembler::call_Register(Self::masm(this) as *mut Assembler, reg);
                 }
@@ -1862,7 +1693,7 @@ impl CodeGenerator {
                 MacroAssembler::SwitchSandboxingModeAfterCallIfNeeded(Self::masm(this), previous_sandboxing_mode);
             }
             kArchCallBuiltinPointer => {
-                let builtin_index: Register = i.base.InputRegister(0);
+                let builtin_index = i.base.InputRegister(0);
                 MacroAssembler::CallBuiltinByIndex(Self::masm(this), builtin_index);
                 Self::RecordCallPosition(this, instr);
                 Self::AssemblePlaceHolderForLazyDeopt(this, instr);
@@ -1870,7 +1701,7 @@ impl CodeGenerator {
             }
             kArchCallWasmFunction | kArchCallWasmFunctionIndirect => {
                 if arch_opcode == kArchCallWasmFunction {
-                    let constant: Constant = i.base.ToConstant(Instruction::InputAt(instr, 0));
+                    let constant = i.base.ToConstant(Instruction::InputAt(instr, 0));
                     let wasm_code = constant.ToInt64() as usize;
                     if Self::DetermineStubCallMode(this) == stub_call_mode::kCallWasmRuntimeStub {
                         Assembler::near_call(Self::masm(this) as *mut Assembler, wasm_code as isize, constant.rmode());
@@ -1894,7 +1725,7 @@ impl CodeGenerator {
             }
             kArchTailCallWasm | kArchTailCallWasmIndirect => {
                 if arch_opcode == kArchTailCallWasm {
-                    let constant: Constant = i.base.ToConstant(Instruction::InputAt(instr, 0));
+                    let constant = i.base.ToConstant(Instruction::InputAt(instr, 0));
                     let wasm_code = constant.ToInt64() as usize;
                     if Self::DetermineStubCallMode(this) == stub_call_mode::kCallWasmRuntimeStub {
                         Assembler::near_jmp(Self::masm(this) as *mut Assembler, wasm_code as isize, constant.rmode());
@@ -1923,22 +1754,18 @@ impl CodeGenerator {
                 FrameAccessState::SetFrameAccessToDefault(Self::frame_access_state(this));
             }
             kArchTailCallCodeObject => {
-                let mut tag = InstructionOperandConverter::InputCodeEntrypointTag(
+                let tag = InstructionOperandConverter::InputCodeEntrypointTag(
                     &raw mut i.base,
                     Instruction::CodeEnrypointTagInputIndex(instr),
                 );
                 if HasImmediateInput(instr, 0) {
                     let code = InstructionOperandConverter::InputCode(&raw mut i.base, 0);
-                    let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-                    optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-                        &raw mut no_sandbox_access,
-                        c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-                    );
-                    let _cmp = CmpEQImpl_6a02(Code::entrypoint_tag(code.op_arrow().op_arrow()), tag);
+                    let _cmp =
+                        CmpEQImpl_6a02(Code::entrypoint_tag(code.internal_op_arrow_const_e867b().op_arrow()), tag);
                     rt::check!(_cmp, V8_Fatal, c"code->entrypoint_tag() == tag");
                     MacroAssembler::Jump_Handle_Code_Mode(Self::masm(this), code, RelocInfo::CODE_TARGET);
                 } else {
-                    let reg: Register = i.base.InputRegister(0);
+                    let reg = i.base.InputRegister(0);
                     MacroAssembler::LoadCodeInstructionStart(Self::masm(this), reg, reg, tag);
                     Assembler::jmp_Register(Self::masm(this) as *mut Assembler, reg, false);
                 }
@@ -1948,7 +1775,7 @@ impl CodeGenerator {
             }
             kArchTailCallAddress => {
                 rt::check!(!HasImmediateInput(instr, 0), V8_Fatal, c"!HasImmediateInput(instr, 0)");
-                let reg: Register = i.base.InputRegister(0);
+                let reg = i.base.InputRegister(0);
                 Assembler::jmp_Register(Self::masm(this) as *mut Assembler, reg, false);
                 UnwindingInfoWriter::MarkBlockWillExit(&raw mut (*this).unwinding_info_writer_);
                 FrameAccessState::ClearSPDelta(Self::frame_access_state(this));
@@ -1967,13 +1794,13 @@ impl CodeGenerator {
                         constant,
                         RelocInfo::FULL_EMBEDDED_OBJECT,
                     );
-                    let mut function = Handle_JSFunction::new();
+                    let mut function = Handle::<JSFunction>::new();
                     if TryCast_JSFunction_HeapObject_Handle(constant, &raw mut function) {
                         if SharedFunctionInfo::HasBuiltinId(
-                            JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
+                            JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
                         ) {
                             let builtin = SharedFunctionInfo::builtin_id(
-                                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
+                                JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
                             );
                             // Defer signature mismatch abort to run-time as optimized
                             // unreachable calls can have mismatched signatures.
@@ -1983,7 +1810,8 @@ impl CodeGenerator {
                                 MacroAssembler::Abort(Self::masm(this), abort_reason::kJSSignatureMismatch);
                             }
                         } else {
-                            let dispatch_handle = JSFunction::dispatch_handle(function.op_arrow().op_arrow());
+                            let dispatch_handle =
+                                JSFunction::dispatch_handle(function.internal_op_arrow_const_e867b().op_arrow());
                             let expected = JSDispatchTable::GetParameterCount(
                                 Isolate::js_dispatch_table(Self::isolate(this)),
                                 dispatch_handle,
@@ -2009,7 +1837,7 @@ impl CodeGenerator {
                         );
                     }
                 } else {
-                    let func: Register = i.base.InputRegister(0);
+                    let func = i.base.InputRegister(0);
                     if FlagValues::debug_code.to_bool() {
                         Assembler::cmp_tagged_Register_Operand(
                             Self::masm(this) as *mut Assembler,
@@ -2026,11 +1854,17 @@ impl CodeGenerator {
             kArchPrepareCallCFunction => {
                 // Frame alignment requires using FP-relative frame addressing.
                 FrameAccessState::SetFrameAccessToFP(Self::frame_access_state(this));
-                let num_parameters = BitField_i32_23_9::decode(Instruction::opcode(instr));
+                let num_parameters = BitField_i32_23_9::base_decode_u32_94e85::<
+                    { BitField_i32_23_9::base_kMask_b3035 },
+                    { base_kShift_ac8b2 },
+                >(Instruction::opcode(instr));
                 MacroAssembler::PrepareCallCFunction(Self::masm(this), num_parameters);
             }
             kArchSaveCallerRegisters => {
-                (*this).fp_mode_ = BitField_i32_23_9::decode(Instruction::opcode(instr));
+                (*this).fp_mode_ = BitField_i32_23_9::base_decode_u32_94e85::<
+                    { BitField_i32_23_9::base_kMask_b3035 },
+                    { base_kShift_ac8b2 },
+                >(Instruction::opcode(instr));
                 // kReturnRegister0 should have been saved before entering the stub.
                 let bytes = MacroAssembler::PushCallerSaved(Self::masm(this), (*this).fp_mode_, kReturnRegister0);
                 FrameAccessState::IncreaseSPDelta(Self::frame_access_state(this), bytes / kSystemPointerSize);
@@ -2053,10 +1887,16 @@ impl CodeGenerator {
                     &raw mut i.base,
                     Instruction::InputCount(instr).wrapping_sub(1),
                 );
-                let num_gp_parameters = BitField_i32_0_5::decode(param_counts);
-                let num_fp_parameters = BitField_i32_5_5::decode(param_counts);
+                let num_gp_parameters = BitField_i32_0_5::base_decode_u32_94e85::<
+                    { BitField_i32_0_5::base_kMask_fc50a },
+                    { base_kShift_185f4 },
+                >(param_counts);
+                let num_fp_parameters = BitField_i32_5_5::base_decode_u32_94e85::<
+                    { BitField_i32_5_5::base_kMask_b388e },
+                    { base_kShift_aba77 },
+                >(param_counts);
                 let mut return_location = Label::new();
-                let mut set_isolate_data_slots: SetIsolateDataSlots = set_isolate_data_slots::kYes;
+                let mut set_isolate_data_slots = set_isolate_data_slots::kYes;
                 if CallDescriptor::IsWasmCapiFunction(Linkage::GetIncomingDescriptor(Self::linkage(this))) {
                     Assembler::leaq_Register_Operand(
                         Self::masm(this) as *mut Assembler,
@@ -2091,7 +1931,7 @@ impl CodeGenerator {
                     // assumption ever turns out to be wrong, we could for example
                     // introduce dedicated opcodes for calling a register and switching the
                     // sandboxing mode.
-                    let func: Register = i.base.InputRegister(0);
+                    let func = i.base.InputRegister(0);
                     MacroAssembler::CallCFunction_Register(
                         Self::masm(this),
                         func,
@@ -2103,7 +1943,7 @@ impl CodeGenerator {
                 };
                 Self::RecordSafepoint(this, Instruction::reference_map(instr), pc_offset);
                 if Instruction::HasCallDescriptorFlag(instr, CallDescriptor::kHasExceptionHandler) {
-                    internal_ZoneVector_HandlerInfo_d90d7::push_back(
+                    ZoneVector::<CodeGenerator_HandlerInfo>::internal_push_back_T_ed28d(
                         &raw mut (*this).handlers_,
                         &mut CodeGenerator_HandlerInfo { handler: std::ptr::null_mut::<Label>(), pc_offset },
                     );
@@ -2145,8 +1985,8 @@ impl CodeGenerator {
             kArchComment => {
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string_view::__Cr_new_i8_ptr_1bb49(
-                        InstructionOperandConverter::InputInt64(&raw mut i.base, 0) as usize as *const i8
+                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
+                        InstructionOperandConverter::InputInt64(&raw mut i.base, 0) as usize as *const i8,
                     ),
                     SourceLocation::new(),
                 );
@@ -2191,7 +2031,7 @@ impl CodeGenerator {
                 Assembler::jmp_Label_ptr(
                     Self::masm(this) as *mut Assembler,
                     OutOfLineCode::entry(
-                        Zone::New_0aa1(Self::zone(this), &mut { this }, &raw mut instr) as *mut OutOfLineCode
+                        Zone::New_WasmOutOfLineTrap(Self::zone(this), this, instr) as *mut OutOfLineCode
                     ),
                     Label::kFar,
                 );
@@ -2239,7 +2079,7 @@ impl CodeGenerator {
                 }
             }
             kArchStackPointerGreaterThan => {
-                let mut lhs_register: Register = rsp;
+                let mut lhs_register = rsp;
                 let mut offset: u32 = 0;
                 if Self::ShouldApplyOffsetToStackCheck(this, instr, &raw mut offset) {
                     lhs_register = kScratchRegister;
@@ -2272,15 +2112,17 @@ impl CodeGenerator {
                 );
             }
             kArchTruncateDoubleToI => {
-                let mut result: Register = i.base.OutputRegister(0);
-                let mut input = InstructionOperandConverter::InputDoubleRegister(&raw mut i.base, 0);
-                let ool = Zone::New_0df5(
-                    Self::zone(this),
-                    &mut { this },
-                    &raw mut result,
-                    &raw mut input,
-                    &mut Self::DetermineStubCallMode(this),
-                    &mut &raw mut (*this).unwinding_info_writer_,
+                let result = i.base.OutputRegister(0);
+                let input = InstructionOperandConverter::InputDoubleRegister(&raw mut i.base, 0);
+                let this_4 = Self::zone(this);
+                let a_5 = Self::DetermineStubCallMode(this);
+                let ool = Zone::New_OutOfLineTruncateDoubleToI(
+                    this_4,
+                    this,
+                    result,
+                    input,
+                    a_5,
+                    &raw mut (*this).unwinding_info_writer_,
                 );
                 MacroAssembler::Cvttsd2siq_XMMRegister(Self::masm(this), result, input);
                 Assembler::cmpq_Register_Immediate(Self::masm(this) as *mut Assembler, result, Immediate::new(1));
@@ -2296,30 +2138,36 @@ impl CodeGenerator {
             kArchStoreWithWriteBarrier | kArchAtomicStoreWithWriteBarrier => {
                 // {EmitTSANAwareStore} calls RecordTrapInfoIfNeeded. No need to do it
                 // here.
-                let mut mode = RecordWriteModeField::decode(Instruction::opcode(instr));
-                let mut object: Register = i.base.InputRegister(0);
+                let mode = RecordWriteModeField::base_decode_u32_94e85::<
+                    { RecordWriteModeField::base_kMask_413c4 },
+                    { base_kShift_ac8b2 },
+                >(Instruction::opcode(instr));
+                let object = i.base.InputRegister(0);
                 let mut index: usize = 0;
-                let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
-                let mut value: Register = i.base.InputRegister(index);
-                let mut scratch0 = InstructionOperandConverter::TempRegister(&raw mut i.base, 0);
-                let mut scratch1 = InstructionOperandConverter::TempRegister(&raw mut i.base, 1);
+                let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                let value = i.base.InputRegister(index);
+                let scratch0 = InstructionOperandConverter::TempRegister(&raw mut i.base, 0);
+                let scratch1 = InstructionOperandConverter::TempRegister(&raw mut i.base, 1);
                 if FlagValues::debug_code.to_bool() {
                     MacroAssembler::Cmp(Self::masm(this), value, kClearedWeakHeapObjectLower32 as i32);
                     MacroAssembler::Check(Self::masm(this), not_equal, abort_reason::kOperandIsCleared);
                 }
-                let ool = Zone::New_7011(
-                    Self::zone(this),
-                    &mut { this },
-                    &raw mut object,
-                    &raw mut operand,
-                    &raw mut value,
-                    &raw mut scratch0,
-                    &raw mut scratch1,
-                    &raw mut mode,
-                    &mut Self::DetermineStubCallMode(this),
+                let this_6 = Self::zone(this);
+                let a_7 = Self::DetermineStubCallMode(this);
+                let ool = Zone::New_OutOfLineRecordWrite(
+                    this_6,
+                    this,
+                    object,
+                    operand,
+                    value,
+                    scratch0,
+                    scratch1,
+                    mode,
+                    a_7,
+                    kTrustedPointerNullTag,
                 );
                 if arch_opcode == kArchStoreWithWriteBarrier {
-                    EmitTSANAwareStore(
+                    EmitTSANAwareStore_optional_AtomicMemoryOrder(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -2329,11 +2177,14 @@ impl CodeGenerator {
                         Self::DetermineStubCallMode(this),
                         machine_representation::kTagged,
                         instr,
-                        optional_AtomicMemoryOrder::new_nullopt_t(nullopt),
+                        __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt),
                     );
                 } else {
-                    let order = BitField_AtomicMemoryOrder_27_1::decode(Instruction::opcode(instr));
-                    EmitTSANAwareStore(
+                    let order = BitField_AtomicMemoryOrder_27_1::base_decode_u32_b9b77::<
+                        { BitField_AtomicMemoryOrder_27_1::base_kMask_d5a15 },
+                        { base_kShift_5b854 },
+                    >(Instruction::opcode(instr));
+                    EmitTSANAwareStore_optional_AtomicMemoryOrder(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -2343,9 +2194,7 @@ impl CodeGenerator {
                         Self::DetermineStubCallMode(this),
                         machine_representation::kTagged,
                         instr,
-                        optional_AtomicMemoryOrder::__Cr_new_AtomicMemoryOrder_ref_0_AtomicMemoryOrder_ref_389_b3f6d(
-                            order,
-                        ),
+                        __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(order),
                     );
                 }
                 if mode > record_write_mode::kValueIsPointer {
@@ -2370,20 +2219,22 @@ impl CodeGenerator {
             kArchStoreSkippedWriteBarrier | kArchAtomicStoreSkippedWriteBarrier => {
                 // {EmitTSANAwareStore} calls RecordTrapInfoIfNeeded. No need to do it
                 // here.
-                let mut object: Register = i.base.InputRegister(0);
+                let object = i.base.InputRegister(0);
                 let mut index: usize = 0;
-                let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
-                let mut value: Register = i.base.InputRegister(index);
-                if BitField_bool_29_1::decode(Instruction::opcode(instr)) {
+                let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                let value = i.base.InputRegister(index);
+                if BitField_bool_29_1::base_decode_u32_37bc9::<{ BitField_bool_29_1::base_kMask_1d1c1 }>(
+                    Instruction::opcode(instr),
+                ) {
                     let is_smi = MacroAssembler::CheckSmi_Register(Self::masm(this), value);
                     MacroAssembler::Check(Self::masm(this), is_smi, abort_reason::kTaggedSignedNotSmi);
                 } else {
-                    let ool = Zone::New_9316(
+                    let ool = Zone::New_7442(
                         Self::zone(this),
-                        &mut { this },
-                        &raw mut object,
-                        &raw mut value,
-                        &mut InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        this,
+                        object,
+                        value,
+                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
                     );
                     MacroAssembler::MaybeJumpIfReadOnlyOrSmallSmi(
                         Self::masm(this),
@@ -2399,7 +2250,7 @@ impl CodeGenerator {
                     Assembler::bind(Self::masm(this) as *mut Assembler, OutOfLineCode::exit(ool as *mut OutOfLineCode));
                 }
                 if arch_opcode == kArchStoreSkippedWriteBarrier {
-                    EmitTSANAwareStore(
+                    EmitTSANAwareStore_optional_AtomicMemoryOrder(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -2409,11 +2260,14 @@ impl CodeGenerator {
                         Self::DetermineStubCallMode(this),
                         machine_representation::kTagged,
                         instr,
-                        optional_AtomicMemoryOrder::new_nullopt_t(nullopt),
+                        __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt),
                     );
                 } else {
-                    let order = BitField_AtomicMemoryOrder_27_1::decode(Instruction::opcode(instr));
-                    EmitTSANAwareStore(
+                    let order = BitField_AtomicMemoryOrder_27_1::base_decode_u32_b9b77::<
+                        { BitField_AtomicMemoryOrder_27_1::base_kMask_d5a15 },
+                        { base_kShift_5b854 },
+                    >(Instruction::opcode(instr));
+                    EmitTSANAwareStore_optional_AtomicMemoryOrder(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -2423,36 +2277,30 @@ impl CodeGenerator {
                         Self::DetermineStubCallMode(this),
                         machine_representation::kTagged,
                         instr,
-                        optional_AtomicMemoryOrder::__Cr_new_AtomicMemoryOrder_ref_0_AtomicMemoryOrder_ref_389_b3f6d(
-                            order,
-                        ),
+                        __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(order),
                     );
                 }
             }
             kArchStoreTrustedWithWriteBarrier => {
-                let mut mode = RecordWriteModeField::decode(Instruction::opcode(instr));
-                let mut object: Register = i.base.InputRegister(0);
+                let mode = RecordWriteModeField::base_decode_u32_94e85::<
+                    { RecordWriteModeField::base_kMask_413c4 },
+                    { base_kShift_ac8b2 },
+                >(Instruction::opcode(instr));
+                let object = i.base.InputRegister(0);
                 let mut index: usize = 0;
-                let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
-                let v_4 = index;
-                index = v_4.wrapping_add(1);
-                let mut value: Register = i.base.InputRegister(v_4);
-                let mut tag = InstructionOperandConverter::InputInt64(&raw mut i.base, index) as TrustedPointerTag;
-                let mut scratch0 = InstructionOperandConverter::TempRegister(&raw mut i.base, 0);
-                let mut scratch1 = InstructionOperandConverter::TempRegister(&raw mut i.base, 1);
-                let ool = Zone::New_6532(
-                    Self::zone(this),
-                    &mut { this },
-                    &raw mut object,
-                    &raw mut operand,
-                    &raw mut value,
-                    &raw mut scratch0,
-                    &raw mut scratch1,
-                    &raw mut mode,
-                    &mut Self::DetermineStubCallMode(this),
-                    &raw mut tag,
+                let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                let v_8 = index;
+                index = v_8.wrapping_add(1);
+                let value = i.base.InputRegister(v_8);
+                let tag = InstructionOperandConverter::InputInt64(&raw mut i.base, index) as TrustedPointerTag;
+                let scratch0 = InstructionOperandConverter::TempRegister(&raw mut i.base, 0);
+                let scratch1 = InstructionOperandConverter::TempRegister(&raw mut i.base, 1);
+                let this_10 = Self::zone(this);
+                let a_11 = Self::DetermineStubCallMode(this);
+                let ool = Zone::New_OutOfLineRecordWrite(
+                    this_10, this, object, operand, value, scratch0, scratch1, mode, a_11, tag,
                 );
-                EmitTSANAwareStore_0_Register(
+                EmitTSANAwareStore::<0>(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -2471,20 +2319,20 @@ impl CodeGenerator {
                 Assembler::bind(Self::masm(this) as *mut Assembler, OutOfLineCode::exit(ool as *mut OutOfLineCode));
             }
             kArchStoreTrustedSkippedWriteBarrier => {
-                let mut object: Register = i.base.InputRegister(0);
+                let object = i.base.InputRegister(0);
                 let mut index: usize = 0;
-                let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
-                let v_6 = index;
-                index = v_6.wrapping_add(1);
-                let mut value: Register = i.base.InputRegister(v_6);
-                let ool = Zone::New_d10e(Self::zone(this), &mut { this }, &raw mut object, &raw mut value);
+                let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                let v_12 = index;
+                index = v_12.wrapping_add(1);
+                let value = i.base.InputRegister(v_12);
+                let ool = Zone::New_f98b(Self::zone(this), this, object, value);
                 Assembler::jmp_Label_ptr(
                     Self::masm(this) as *mut Assembler,
                     OutOfLineCode::entry(ool as *mut OutOfLineCode),
                     Label::kFar,
                 );
                 Assembler::bind(Self::masm(this) as *mut Assembler, OutOfLineCode::exit(ool as *mut OutOfLineCode));
-                EmitTSANAwareStore_0_Register(
+                EmitTSANAwareStore::<0>(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -2509,9 +2357,9 @@ impl CodeGenerator {
                 );
                 let base: Register = if FrameOffset::from_stack_pointer(&raw mut offset) { rsp } else { rbp };
                 Assembler::leaq_Register_Operand(Self::masm(this) as *mut Assembler, i.base.OutputRegister(0), {
-                    rt::local!(v_8, Operand);
-                    Operand::ctor_Register_i32(v_8, base, FrameOffset::offset(&raw mut offset));
-                    *v_8
+                    rt::local!(v_14, Operand);
+                    Operand::ctor_Register_i32(v_14, base, FrameOffset::offset(&raw mut offset));
+                    *v_14
                 });
             }
             kIeee754Float64Acos => {
@@ -2873,8 +2721,8 @@ impl CodeGenerator {
                 }
             }
             kX64Add128 => {
-                let low_out: Register = i.base.OutputRegister(0);
-                let high_out: Register = i.base.OutputRegister(1);
+                let low_out = i.base.OutputRegister(0);
+                let high_out = i.base.OutputRegister(1);
                 let mut index: usize = 1;
                 if HasAddressingMode(instr) {
                     let b_low = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
@@ -2884,16 +2732,16 @@ impl CodeGenerator {
                         Self::masm(this) as *mut Assembler,
                         low_out,
                         X64OperandConverter::InputImmediate(&raw mut i, {
-                            let v_9 = index;
-                            index = v_9.wrapping_add(1);
-                            v_9
+                            let v_15 = index;
+                            index = v_15.wrapping_add(1);
+                            v_15
                         }),
                     );
                 } else if HasRegisterInput(instr, index) {
                     Assembler::addq_Register_Register(Self::masm(this) as *mut Assembler, low_out, {
-                        let v_10 = index;
-                        index = v_10.wrapping_add(1);
-                        i.base.InputRegister(v_10)
+                        let v_16 = index;
+                        index = v_16.wrapping_add(1);
+                        i.base.InputRegister(v_16)
                     });
                 } else {
                     Assembler::addq_Register_Operand(
@@ -2902,20 +2750,23 @@ impl CodeGenerator {
                         X64OperandConverter::InputOperand(
                             &raw mut i,
                             {
-                                let v_12 = index;
-                                index = v_12.wrapping_add(1);
-                                v_12
+                                let v_18 = index;
+                                index = v_18.wrapping_add(1);
+                                v_18
                             },
                             0,
                         ),
                     );
                 }
-                let v_13 = index;
-                index = v_13.wrapping_add(1);
-                let a_high: Register = i.base.InputRegister(v_13);
+                let v_19 = index;
+                index = v_19.wrapping_add(1);
+                let a_high = i.base.InputRegister(v_19);
                 let _cmp = CmpNEImpl_Register_ref_Register_ref(a_high, low_out);
                 rt::check!(_cmp, V8_Fatal, c"a_high != low_out");
-                let b_high_mode = BitField_i32_23_9::decode(Instruction::opcode(instr)) as AddressingMode;
+                let b_high_mode = BitField_i32_23_9::base_decode_u32_94e85::<
+                    { BitField_i32_23_9::base_kMask_b3035 },
+                    { base_kShift_ac8b2 },
+                >(Instruction::opcode(instr)) as AddressingMode;
                 if b_high_mode != kMode_None {
                     let b_high =
                         X64OperandConverter::MemoryOperand_AddressingMode(&raw mut i, b_high_mode, &raw mut index);
@@ -2936,16 +2787,16 @@ impl CodeGenerator {
                                 Self::masm(this) as *mut Assembler,
                                 high_out,
                                 X64OperandConverter::InputImmediate(&raw mut i, {
-                                    let v_15 = index;
-                                    index = v_15.wrapping_add(1);
-                                    v_15
+                                    let v_21 = index;
+                                    index = v_21.wrapping_add(1);
+                                    v_21
                                 }),
                             );
                         } else if HasRegisterInput(instr, index) {
                             Assembler::adcq_Register_Register(Self::masm(this) as *mut Assembler, high_out, {
-                                let v_16 = index;
-                                index = v_16.wrapping_add(1);
-                                i.base.InputRegister(v_16)
+                                let v_22 = index;
+                                index = v_22.wrapping_add(1);
+                                i.base.InputRegister(v_22)
                             });
                         } else {
                             Assembler::adcq_Register_Operand(
@@ -2954,9 +2805,9 @@ impl CodeGenerator {
                                 X64OperandConverter::InputOperand(
                                     &raw mut i,
                                     {
-                                        let v_18 = index;
-                                        index = v_18.wrapping_add(1);
-                                        v_18
+                                        let v_24 = index;
+                                        index = v_24.wrapping_add(1);
+                                        v_24
                                     },
                                     0,
                                 ),
@@ -2966,8 +2817,8 @@ impl CodeGenerator {
                 }
             }
             kX64Sub128 => {
-                let low_out: Register = i.base.OutputRegister(0);
-                let high_out: Register = i.base.OutputRegister(1);
+                let low_out = i.base.OutputRegister(0);
+                let high_out = i.base.OutputRegister(1);
                 let mut index: usize = 1;
                 if HasAddressingMode(instr) {
                     let b_low = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
@@ -2977,16 +2828,16 @@ impl CodeGenerator {
                         Self::masm(this) as *mut Assembler,
                         low_out,
                         X64OperandConverter::InputImmediate(&raw mut i, {
-                            let v_19 = index;
-                            index = v_19.wrapping_add(1);
-                            v_19
+                            let v_25 = index;
+                            index = v_25.wrapping_add(1);
+                            v_25
                         }),
                     );
                 } else if HasRegisterInput(instr, index) {
                     Assembler::subq_Register_Register(Self::masm(this) as *mut Assembler, low_out, {
-                        let v_20 = index;
-                        index = v_20.wrapping_add(1);
-                        i.base.InputRegister(v_20)
+                        let v_26 = index;
+                        index = v_26.wrapping_add(1);
+                        i.base.InputRegister(v_26)
                     });
                 } else {
                     Assembler::subq_Register_Operand(
@@ -2995,20 +2846,23 @@ impl CodeGenerator {
                         X64OperandConverter::InputOperand(
                             &raw mut i,
                             {
-                                let v_22 = index;
-                                index = v_22.wrapping_add(1);
-                                v_22
+                                let v_28 = index;
+                                index = v_28.wrapping_add(1);
+                                v_28
                             },
                             0,
                         ),
                     );
                 }
-                let v_23 = index;
-                index = v_23.wrapping_add(1);
-                let a_high: Register = i.base.InputRegister(v_23);
+                let v_29 = index;
+                index = v_29.wrapping_add(1);
+                let a_high = i.base.InputRegister(v_29);
                 let _cmp = CmpNEImpl_Register_ref_Register_ref(a_high, low_out);
                 rt::check!(_cmp, V8_Fatal, c"a_high != low_out");
-                let b_high_mode = BitField_i32_23_9::decode(Instruction::opcode(instr)) as AddressingMode;
+                let b_high_mode = BitField_i32_23_9::base_decode_u32_94e85::<
+                    { BitField_i32_23_9::base_kMask_b3035 },
+                    { base_kShift_ac8b2 },
+                >(Instruction::opcode(instr)) as AddressingMode;
                 if b_high_mode != kMode_None {
                     let b_high =
                         X64OperandConverter::MemoryOperand_AddressingMode(&raw mut i, b_high_mode, &raw mut index);
@@ -3029,16 +2883,16 @@ impl CodeGenerator {
                                 Self::masm(this) as *mut Assembler,
                                 high_out,
                                 X64OperandConverter::InputImmediate(&raw mut i, {
-                                    let v_25 = index;
-                                    index = v_25.wrapping_add(1);
-                                    v_25
+                                    let v_31 = index;
+                                    index = v_31.wrapping_add(1);
+                                    v_31
                                 }),
                             );
                         } else if HasRegisterInput(instr, index) {
                             Assembler::sbbq_Register_Register(Self::masm(this) as *mut Assembler, high_out, {
-                                let v_26 = index;
-                                index = v_26.wrapping_add(1);
-                                i.base.InputRegister(v_26)
+                                let v_32 = index;
+                                index = v_32.wrapping_add(1);
+                                i.base.InputRegister(v_32)
                             });
                         } else {
                             Assembler::sbbq_Register_Operand(
@@ -3047,9 +2901,9 @@ impl CodeGenerator {
                                 X64OperandConverter::InputOperand(
                                     &raw mut i,
                                     {
-                                        let v_28 = index;
-                                        index = v_28.wrapping_add(1);
-                                        v_28
+                                        let v_34 = index;
+                                        index = v_34.wrapping_add(1);
+                                        v_34
                                     },
                                     0,
                                 ),
@@ -3059,11 +2913,11 @@ impl CodeGenerator {
                 }
             }
             kX64Add64_3 => {
-                let last_input_index: usize = Instruction::InputCount(instr).wrapping_sub(1);
-                let carry_in: Register = i.base.InputRegister(last_input_index);
-                let out_low: Register = i.base.OutputRegister(0);
-                let mut out_high: Register = no_reg;
-                let use_out_high: bool = Instruction::OutputCount(instr) > 1;
+                let last_input_index = Instruction::InputCount(instr).wrapping_sub(1);
+                let carry_in = i.base.InputRegister(last_input_index);
+                let out_low = i.base.OutputRegister(0);
+                let mut out_high = no_reg;
+                let use_out_high = Instruction::OutputCount(instr) > 1;
                 if use_out_high {
                     out_high = i.base.OutputRegister(1);
                     Assembler::xorq_Register_Register(Self::masm(this) as *mut Assembler, out_high, out_high);
@@ -3077,16 +2931,16 @@ impl CodeGenerator {
                         Self::masm(this) as *mut Assembler,
                         out_low,
                         X64OperandConverter::InputImmediate(&raw mut i, {
-                            let v_29 = index;
-                            index = v_29.wrapping_add(1);
-                            v_29
+                            let v_35 = index;
+                            index = v_35.wrapping_add(1);
+                            v_35
                         }),
                     );
                 } else if HasRegisterInput(instr, index) {
                     Assembler::addq_Register_Register(Self::masm(this) as *mut Assembler, out_low, {
-                        let v_30 = index;
-                        index = v_30.wrapping_add(1);
-                        i.base.InputRegister(v_30)
+                        let v_36 = index;
+                        index = v_36.wrapping_add(1);
+                        i.base.InputRegister(v_36)
                     });
                 } else {
                     Assembler::addq_Register_Operand(
@@ -3095,9 +2949,9 @@ impl CodeGenerator {
                         X64OperandConverter::InputOperand(
                             &raw mut i,
                             {
-                                let v_32 = index;
-                                index = v_32.wrapping_add(1);
-                                v_32
+                                let v_38 = index;
+                                index = v_38.wrapping_add(1);
+                                v_38
                             },
                             0,
                         ),
@@ -4765,7 +4619,10 @@ impl CodeGenerator {
                 }
             }
             kSSEFloat32Round => {
-                let mut mode = BitField_i32_23_9::decode(Instruction::opcode(instr)) as RoundingMode;
+                let mode = BitField_i32_23_9::base_decode_u32_94e85::<
+                    { BitField_i32_23_9::base_kMask_b3035 },
+                    { base_kShift_ac8b2 },
+                >(Instruction::opcode(instr)) as RoundingMode;
                 SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
@@ -4956,30 +4813,30 @@ impl CodeGenerator {
                 SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     {
-                        rt::local!(v_33, Operand);
-                        Operand::ctor_Register_i32(v_33, rsp, 0);
-                        *v_33
+                        rt::local!(v_39, Operand);
+                        Operand::ctor_Register_i32(v_39, rsp, 0);
+                        *v_39
                     },
                     InstructionOperandConverter::InputDoubleRegister(&raw mut i.base, 1),
                 );
                 Assembler::fld_d(Self::masm(this) as *mut Assembler, {
-                    rt::local!(v_34, Operand);
-                    Operand::ctor_Register_i32(v_34, rsp, 0);
-                    *v_34
+                    rt::local!(v_40, Operand);
+                    Operand::ctor_Register_i32(v_40, rsp, 0);
+                    *v_40
                 });
                 SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     {
-                        rt::local!(v_35, Operand);
-                        Operand::ctor_Register_i32(v_35, rsp, 0);
-                        *v_35
+                        rt::local!(v_41, Operand);
+                        Operand::ctor_Register_i32(v_41, rsp, 0);
+                        *v_41
                     },
                     InstructionOperandConverter::InputDoubleRegister(&raw mut i.base, 0),
                 );
                 Assembler::fld_d(Self::masm(this) as *mut Assembler, {
-                    rt::local!(v_36, Operand);
-                    Operand::ctor_Register_i32(v_36, rsp, 0);
-                    *v_36
+                    rt::local!(v_42, Operand);
+                    Operand::ctor_Register_i32(v_42, rsp, 0);
+                    *v_42
                 });
                 // Loop while fprem isn't done.
                 let mut mod_loop = Label::new();
@@ -5007,17 +4864,17 @@ impl CodeGenerator {
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, parity_even, &raw mut mod_loop, Label::kFar);
                 Assembler::fstp(Self::masm(this) as *mut Assembler, 1);
                 Assembler::fstp_d(Self::masm(this) as *mut Assembler, {
-                    rt::local!(v_37, Operand);
-                    Operand::ctor_Register_i32(v_37, rsp, 0);
-                    *v_37
+                    rt::local!(v_43, Operand);
+                    Operand::ctor_Register_i32(v_43, rsp, 0);
+                    *v_43
                 });
                 SharedMacroAssemblerBase::Movsd_XMMRegister_Operand(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
                     {
-                        rt::local!(v_38, Operand);
-                        Operand::ctor_Register_i32(v_38, rsp, 0);
-                        *v_38
+                        rt::local!(v_44, Operand);
+                        Operand::ctor_Register_i32(v_44, rsp, 0);
+                        *v_44
                     },
                 );
                 Assembler::addq_Register_Immediate(
@@ -5047,10 +4904,10 @@ impl CodeGenerator {
                         X64OperandConverter::InputOperand(&raw mut i, 1, 0),
                     );
                 }
-                let ool = Zone::New_63cb(
+                let ool = Zone::New_OutOfLineLoadFloat32NaN(
                     Self::zone(this),
-                    &mut { this },
-                    &mut InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
+                    this,
+                    InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
                 );
                 Assembler::j_Label_ptr(
                     Self::masm(this) as *mut Assembler,
@@ -5104,10 +4961,10 @@ impl CodeGenerator {
                         X64OperandConverter::InputOperand(&raw mut i, 1, 0),
                     );
                 }
-                let ool = Zone::New_63cb(
+                let ool = Zone::New_OutOfLineLoadFloat32NaN(
                     Self::zone(this),
-                    &mut { this },
-                    &mut InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
+                    this,
+                    InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
                 );
                 Assembler::j_Label_ptr(
                     Self::masm(this) as *mut Assembler,
@@ -5174,10 +5031,10 @@ impl CodeGenerator {
                         X64OperandConverter::InputOperand(&raw mut i, 1, 0),
                     );
                 }
-                let ool = Zone::New_6f71(
+                let ool = Zone::New_OutOfLineLoadFloat64NaN(
                     Self::zone(this),
-                    &mut { this },
-                    &mut InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
+                    this,
+                    InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
                 );
                 Assembler::j_Label_ptr(
                     Self::masm(this) as *mut Assembler,
@@ -5231,10 +5088,10 @@ impl CodeGenerator {
                         X64OperandConverter::InputOperand(&raw mut i, 1, 0),
                     );
                 }
-                let ool = Zone::New_6f71(
+                let ool = Zone::New_OutOfLineLoadFloat64NaN(
                     Self::zone(this),
-                    &mut { this },
-                    &mut InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
+                    this,
+                    InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
                 );
                 Assembler::j_Label_ptr(
                     Self::masm(this) as *mut Assembler,
@@ -5301,7 +5158,10 @@ impl CodeGenerator {
                 }
             }
             kSSEFloat64Round => {
-                let mut mode = BitField_i32_23_9::decode(Instruction::opcode(instr)) as RoundingMode;
+                let mode = BitField_i32_23_9::base_decode_u32_94e85::<
+                    { BitField_i32_23_9::base_kMask_b3035 },
+                    { base_kShift_ac8b2 },
+                >(Instruction::opcode(instr)) as RoundingMode;
                 SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
@@ -5349,7 +5209,7 @@ impl CodeGenerator {
                 }
             }
             kSSEFloat64ToInt32 => 'switch: {
-                let output_reg: Register = i.base.OutputRegister(0);
+                let output_reg = i.base.OutputRegister(0);
                 if Instruction::OutputCount(instr) == 1 {
                     if InstructionOperand::IsFPRegister(Instruction::InputAt(instr, 0)) {
                         MacroAssembler::Cvttsd2si_XMMRegister(
@@ -5366,9 +5226,9 @@ impl CodeGenerator {
                     }
                     break 'switch;
                 }
-                let success_reg: Register = i.base.OutputRegister(1);
+                let success_reg = i.base.OutputRegister(1);
                 if CpuFeatures::IsSupported(SSE4_1) || CpuFeatures::IsSupported(AVX) {
-                    let rounded: XMMRegister = kScratchDoubleReg;
+                    let rounded = kScratchDoubleReg;
                     if InstructionOperand::IsFPRegister(Instruction::InputAt(instr, 0)) {
                         SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -5488,7 +5348,7 @@ impl CodeGenerator {
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut fail);
             }
             kSSEFloat32ToInt64 => 'switch: {
-                let output_reg: Register = i.base.OutputRegister(0);
+                let output_reg = i.base.OutputRegister(0);
                 if Instruction::OutputCount(instr) == 1 {
                     if InstructionOperand::IsFPRegister(Instruction::InputAt(instr, 0)) {
                         MacroAssembler::Cvttss2siq_XMMRegister(
@@ -5505,9 +5365,9 @@ impl CodeGenerator {
                     }
                     break 'switch;
                 }
-                let success_reg: Register = i.base.OutputRegister(1);
+                let success_reg = i.base.OutputRegister(1);
                 if CpuFeatures::IsSupported(SSE4_1) || CpuFeatures::IsSupported(AVX) {
-                    let rounded: XMMRegister = kScratchDoubleReg;
+                    let rounded = kScratchDoubleReg;
                     if InstructionOperand::IsFPRegister(Instruction::InputAt(instr, 0)) {
                         SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -5598,7 +5458,7 @@ impl CodeGenerator {
                 }
             }
             kSSEFloat64ToInt64 => 'switch: {
-                let output_reg: Register = i.base.OutputRegister(0);
+                let output_reg = i.base.OutputRegister(0);
                 if Instruction::OutputCount(instr) == 1 {
                     if InstructionOperand::IsFPRegister(Instruction::InputAt(instr, 0)) {
                         MacroAssembler::Cvttsd2siq_XMMRegister(
@@ -5615,9 +5475,9 @@ impl CodeGenerator {
                     }
                     break 'switch;
                 }
-                let success_reg: Register = i.base.OutputRegister(1);
+                let success_reg = i.base.OutputRegister(1);
                 if CpuFeatures::IsSupported(SSE4_1) || CpuFeatures::IsSupported(AVX) {
-                    let rounded: XMMRegister = kScratchDoubleReg;
+                    let rounded = kScratchDoubleReg;
                     if InstructionOperand::IsFPRegister(Instruction::InputAt(instr, 0)) {
                         SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -6274,8 +6134,14 @@ impl CodeGenerator {
                 );
             }
             kX64FAbs => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -6394,8 +6260,14 @@ impl CodeGenerator {
                 );
             }
             kX64FNeg => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -6585,10 +6457,9 @@ impl CodeGenerator {
             }
             kX64Movb => {
                 let mut index: usize = 0;
-                let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                 if HasImmediateInput(instr, index) {
-                    let mut value =
-                        Immediate::new(InstructionOperandConverter::InputInt8(&raw mut i.base, index) as i32);
+                    let value = Immediate::new(InstructionOperandConverter::InputInt8(&raw mut i.base, index) as i32);
                     EmitTSANAwareStore_0_Immediate(
                         Self::zone(this),
                         this,
@@ -6601,8 +6472,8 @@ impl CodeGenerator {
                         instr,
                     );
                 } else {
-                    let mut value: Register = i.base.InputRegister(index);
-                    EmitTSANAwareStore_0_Register(
+                    let value = i.base.InputRegister(index);
+                    EmitTSANAwareStore::<0>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -6732,10 +6603,9 @@ impl CodeGenerator {
             }
             kX64Movw => {
                 let mut index: usize = 0;
-                let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                 if HasImmediateInput(instr, index) {
-                    let mut value =
-                        Immediate::new(InstructionOperandConverter::InputInt16(&raw mut i.base, index) as i32);
+                    let value = Immediate::new(InstructionOperandConverter::InputInt16(&raw mut i.base, index) as i32);
                     EmitTSANAwareStore_0_Immediate(
                         Self::zone(this),
                         this,
@@ -6748,8 +6618,8 @@ impl CodeGenerator {
                         instr,
                     );
                 } else {
-                    let mut value: Register = i.base.InputRegister(index);
-                    EmitTSANAwareStore_0_Register(
+                    let value = i.base.InputRegister(index);
+                    EmitTSANAwareStore::<0>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -6804,9 +6674,9 @@ impl CodeGenerator {
                     MacroAssembler::AssertZeroExtended(Self::masm(this), i.base.OutputRegister(0));
                 } else {
                     let mut index: usize = 0;
-                    let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                    let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                     if HasImmediateInput(instr, index) {
-                        let mut value = X64OperandConverter::InputImmediate(&raw mut i, index);
+                        let value = X64OperandConverter::InputImmediate(&raw mut i, index);
                         EmitTSANAwareStore_0_Immediate(
                             Self::zone(this),
                             this,
@@ -6819,8 +6689,8 @@ impl CodeGenerator {
                             instr,
                         );
                     } else {
-                        let mut value: Register = i.base.InputRegister(index);
-                        EmitTSANAwareStore_0_Register(
+                        let value = i.base.InputRegister(index);
+                        EmitTSANAwareStore::<0>(
                             Self::zone(this),
                             this,
                             Self::masm(this),
@@ -6864,13 +6734,13 @@ impl CodeGenerator {
             }
             kArchLoadTrustedPointer => {
                 rt::check!(Instruction::HasOutput(instr), V8_Fatal, c"instr->HasOutput()");
-                let base: Register = i.base.InputRegister(0);
+                let base = i.base.InputRegister(0);
                 let mut offset = InstructionOperandConverter::InputInt32(&raw mut i.base, 1);
-                let table: Register = i.base.InputRegister(2);
+                let table = i.base.InputRegister(2);
                 let first = InstructionOperandConverter::InputInt32(&raw mut i.base, 3) as TrustedPointerTag;
                 let last = InstructionOperandConverter::InputInt32(&raw mut i.base, 4) as TrustedPointerTag;
-                let tag_range = TrustedPointerTagRange::new_TrustedPointerTag(first, last);
-                let destination: Register = i.base.OutputRegister(0);
+                let tag_range = TagRange::new_T(first, last);
+                let destination = i.base.OutputRegister(0);
                 let handle = InstructionOperandConverter::TempRegister(&raw mut i.base, 0);
                 RecordTrapInfoIfNeeded(
                     Self::zone(this),
@@ -6880,9 +6750,9 @@ impl CodeGenerator {
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
                 Assembler::movl_Register_Operand(Self::masm(this) as *mut Assembler, handle, {
-                    rt::local!(v_39, Operand);
-                    Operand::ctor_Register_i32(v_39, base, offset);
-                    *v_39
+                    rt::local!(v_45, Operand);
+                    Operand::ctor_Register_i32(v_45, base, offset);
+                    *v_45
                 });
                 Assembler::shrl_Register(
                     Self::masm(this) as *mut Assembler,
@@ -6890,9 +6760,9 @@ impl CodeGenerator {
                     Immediate::new(kTrustedPointerHandleShift as i32),
                 );
                 Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, destination, {
-                    rt::local!(v_40, Operand);
-                    Operand::ctor_Register_Register_ScaleFactor_i32(v_40, table, handle, times_8, 0);
-                    *v_40
+                    rt::local!(v_46, Operand);
+                    Operand::ctor_Register_Register_ScaleFactor_i32(v_46, table, handle, times_8, 0);
+                    *v_46
                 });
                 if IsFastTrustedPointerTagRange(tag_range) {
                     let mut mask = ComputeUntaggingMaskForFastTrustedPointerTag(tag_range);
@@ -6907,7 +6777,7 @@ impl CodeGenerator {
                         kScratchRegister,
                     );
                 } else {
-                    let mut tag = handle;
+                    let tag = handle;
                     Assembler::movq_Register_Register(Self::masm(this) as *mut Assembler, tag, destination);
                     Assembler::shrq_Register(
                         Self::masm(this) as *mut Assembler,
@@ -7022,9 +6892,9 @@ impl CodeGenerator {
             kX64MovqCompressTagged => {
                 rt::check!(!Instruction::HasOutput(instr), V8_Fatal, c"!instr->HasOutput()");
                 let mut index: usize = 0;
-                let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                 if HasImmediateInput(instr, index) {
-                    let mut value = X64OperandConverter::InputImmediate(&raw mut i, index);
+                    let value = X64OperandConverter::InputImmediate(&raw mut i, index);
                     EmitTSANAwareStore_0_Immediate(
                         Self::zone(this),
                         this,
@@ -7037,8 +6907,8 @@ impl CodeGenerator {
                         instr,
                     );
                 } else {
-                    let mut value: Register = i.base.InputRegister(index);
-                    EmitTSANAwareStore_0_Register(
+                    let value = i.base.InputRegister(index);
+                    EmitTSANAwareStore::<0>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -7060,7 +6930,7 @@ impl CodeGenerator {
                     this,
                     Self::masm(this),
                     address,
-                    optional_SharedBaseTsanArgument::new(),
+                    __Cr_optional_15d95::<SharedBaseTsanArgument>::__Cr_new_0c043(),
                     &raw mut i,
                     Self::DetermineStubCallMode(this),
                     kTaggedSize,
@@ -7069,10 +6939,10 @@ impl CodeGenerator {
             kX64MovqStoreTrustedPointer => {
                 rt::check!(!Instruction::HasOutput(instr), V8_Fatal, c"!instr->HasOutput()");
                 let mut index: usize = 0;
-                let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                 rt::check!(!HasImmediateInput(instr, index), V8_Fatal, c"!HasImmediateInput(instr, index)");
-                let mut value: Register = i.base.InputRegister(index);
-                EmitTSANAwareStore_0_Register(
+                let value = i.base.InputRegister(index);
+                EmitTSANAwareStore::<0>(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -7087,7 +6957,7 @@ impl CodeGenerator {
             kX64MovqDecodeSandboxedPointer => {
                 rt::check!(Instruction::HasOutput(instr), V8_Fatal, c"instr->HasOutput()");
                 let address = X64OperandConverter::MemoryOperand(&raw mut i, 0);
-                let dst: Register = i.base.OutputRegister(0);
+                let dst = i.base.OutputRegister(0);
                 Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, dst, address);
                 MacroAssembler::DecodeSandboxedPointer(Self::masm(this), dst);
                 EmitTSANRelaxedLoadOOLIfNeeded(
@@ -7095,7 +6965,7 @@ impl CodeGenerator {
                     this,
                     Self::masm(this),
                     address,
-                    optional_SharedBaseTsanArgument::new(),
+                    __Cr_optional_15d95::<SharedBaseTsanArgument>::__Cr_new_0c043(),
                     &raw mut i,
                     Self::DetermineStubCallMode(this),
                     kSystemPointerSize,
@@ -7104,10 +6974,10 @@ impl CodeGenerator {
             kX64MovqEncodeSandboxedPointer => {
                 rt::check!(!Instruction::HasOutput(instr), V8_Fatal, c"!instr->HasOutput()");
                 let mut index: usize = 0;
-                let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                 rt::check!(!HasImmediateInput(instr, index), V8_Fatal, c"!HasImmediateInput(instr, index)");
-                let mut value: Register = i.base.InputRegister(index);
-                EmitTSANAwareStore_0_Register(
+                let value = i.base.InputRegister(index);
+                EmitTSANAwareStore::<0>(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -7146,9 +7016,9 @@ impl CodeGenerator {
                     );
                 } else {
                     let mut index: usize = 0;
-                    let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                    let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                     if HasImmediateInput(instr, index) {
-                        let mut value = X64OperandConverter::InputImmediate(&raw mut i, index);
+                        let value = X64OperandConverter::InputImmediate(&raw mut i, index);
                         EmitTSANAwareStore_0_Immediate(
                             Self::zone(this),
                             this,
@@ -7161,8 +7031,8 @@ impl CodeGenerator {
                             instr,
                         );
                     } else {
-                        let mut value: Register = i.base.InputRegister(index);
-                        EmitTSANAwareStore_0_Register(
+                        let value = i.base.InputRegister(index);
+                        EmitTSANAwareStore::<0>(
                             Self::zone(this),
                             this,
                             Self::masm(this),
@@ -7212,7 +7082,7 @@ impl CodeGenerator {
                     Assembler::vcvtph2ps(Self::masm(this) as *mut Assembler, dst, dst);
                 } else {
                     let mut index: usize = 0;
-                    let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                    let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                     Assembler::vcvtps2ph(
                         Self::masm(this) as *mut Assembler,
                         kScratchDoubleReg,
@@ -7250,7 +7120,7 @@ impl CodeGenerator {
                     );
                 } else {
                     let mut index: usize = 0;
-                    let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                    let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                     SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         operand,
@@ -7274,7 +7144,7 @@ impl CodeGenerator {
                     );
                 } else {
                     let mut index: usize = 0;
-                    let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                    let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                     SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         operand,
@@ -7298,7 +7168,7 @@ impl CodeGenerator {
                     );
                 } else {
                     let mut index: usize = 0;
-                    let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                    let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                     SharedMacroAssemblerBase::Movdqu_Operand_XMMRegister(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         operand,
@@ -7367,7 +7237,10 @@ impl CodeGenerator {
                 }
             }
             kX64Lea32 => {
-                let mut mode = AddressingModeField::decode(Instruction::opcode(instr));
+                let mode = AddressingModeField::base_decode_u32_b9b77::<
+                    { AddressingModeField::base_kMask_b8a30 },
+                    { base_kShift_f0bc7 },
+                >(Instruction::opcode(instr));
                 // Shorten "leal" to "addl", "subl" or "shll" if the register allocation
                 // and addressing mode just happens to work out. The "addl"/"subl" forms
                 // in these cases are faster based on measurements.
@@ -7442,7 +7315,10 @@ impl CodeGenerator {
                 MacroAssembler::AssertZeroExtended(Self::masm(this), i.base.OutputRegister(0));
             }
             kX64Lea => {
-                let mut mode = AddressingModeField::decode(Instruction::opcode(instr));
+                let mode = AddressingModeField::base_decode_u32_b9b77::<
+                    { AddressingModeField::base_kMask_b8a30 },
+                    { base_kShift_f0bc7 },
+                >(Instruction::opcode(instr));
                 // Shorten "leaq" to "addq", "subq" or "shlq" if the register allocation
                 // and addressing mode just happens to work out. The "addq"/"subq" forms
                 // in these cases are faster based on measurements.
@@ -7523,7 +7399,7 @@ impl CodeGenerator {
             }
             kX64Push => {
                 let stack_decrement = InstructionOperandConverter::InputInt32(&raw mut i.base, 0);
-                let slots: i32 = stack_decrement / kSystemPointerSize;
+                let slots = stack_decrement / kSystemPointerSize;
                 // Whenever codegen uses pushq, we need to check if stack_decrement
                 // contains any extra padding and adjust the stack before the pushq.
                 if HasAddressingMode(instr) {
@@ -7532,7 +7408,7 @@ impl CodeGenerator {
                         stack_decrement.wrapping_sub(kSystemPointerSize),
                     );
                     let mut index: usize = 1;
-                    let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                    let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                     Assembler::pushq(Self::masm(this) as *mut Assembler, operand);
                 } else if HasImmediateInput(instr, 1) {
                     MacroAssembler::AllocateStackSpace(
@@ -7544,7 +7420,7 @@ impl CodeGenerator {
                         X64OperandConverter::InputImmediate(&raw mut i, 1),
                     );
                 } else {
-                    let mut input = Instruction::InputAt(instr, 1);
+                    let input = Instruction::InputAt(instr, 1);
                     if InstructionOperand::IsRegister(input) {
                         MacroAssembler::AllocateStackSpace(
                             Self::masm(this),
@@ -7557,9 +7433,9 @@ impl CodeGenerator {
                         SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::local!(v_47, Operand);
-                                Operand::ctor_Register_i32(v_47, rsp, 0);
-                                *v_47
+                                rt::local!(v_53, Operand);
+                                Operand::ctor_Register_i32(v_53, rsp, 0);
+                                *v_53
                             },
                             InstructionOperandConverter::InputDoubleRegister(&raw mut i.base, 1),
                         );
@@ -7568,9 +7444,9 @@ impl CodeGenerator {
                         SharedMacroAssemblerBase::Movups_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::local!(v_48, Operand);
-                                Operand::ctor_Register_i32(v_48, rsp, 0);
-                                *v_48
+                                rt::local!(v_54, Operand);
+                                Operand::ctor_Register_i32(v_54, rsp, 0);
+                                *v_54
                             },
                             InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                         );
@@ -7596,9 +7472,9 @@ impl CodeGenerator {
                         SharedMacroAssemblerBase::Movups_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::local!(v_49, Operand);
-                                Operand::ctor_Register_i32(v_49, rsp, 0);
-                                *v_49
+                                rt::local!(v_55, Operand);
+                                Operand::ctor_Register_i32(v_55, rsp, 0);
+                                *v_55
                             },
                             kScratchDoubleReg,
                         );
@@ -7612,14 +7488,17 @@ impl CodeGenerator {
                 );
             }
             kX64Poke => {
-                let slot = BitField_i32_23_9::decode(Instruction::opcode(instr));
+                let slot = BitField_i32_23_9::base_decode_u32_94e85::<
+                    { BitField_i32_23_9::base_kMask_b3035 },
+                    { base_kShift_ac8b2 },
+                >(Instruction::opcode(instr));
                 if HasImmediateInput(instr, 0) {
                     Assembler::movq_Operand_Immediate(
                         Self::masm(this) as *mut Assembler,
                         {
-                            rt::local!(v_50, Operand);
-                            Operand::ctor_Register_i32(v_50, rsp, slot.wrapping_mul(kSystemPointerSize));
-                            *v_50
+                            rt::local!(v_56, Operand);
+                            Operand::ctor_Register_i32(v_56, rsp, slot.wrapping_mul(kSystemPointerSize));
+                            *v_56
                         },
                         X64OperandConverter::InputImmediate(&raw mut i, 0),
                     );
@@ -7630,9 +7509,9 @@ impl CodeGenerator {
                         SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::local!(v_51, Operand);
-                                Operand::ctor_Register_i32(v_51, rsp, slot.wrapping_mul(kSystemPointerSize));
-                                *v_51
+                                rt::local!(v_57, Operand);
+                                Operand::ctor_Register_i32(v_57, rsp, slot.wrapping_mul(kSystemPointerSize));
+                                *v_57
                             },
                             InstructionOperandConverter::InputDoubleRegister(&raw mut i.base, 0),
                         );
@@ -7640,9 +7519,9 @@ impl CodeGenerator {
                         SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::local!(v_52, Operand);
-                                Operand::ctor_Register_i32(v_52, rsp, slot.wrapping_mul(kSystemPointerSize));
-                                *v_52
+                                rt::local!(v_58, Operand);
+                                Operand::ctor_Register_i32(v_58, rsp, slot.wrapping_mul(kSystemPointerSize));
+                                *v_58
                             },
                             InstructionOperandConverter::InputFloatRegister(&raw mut i.base, 0),
                         );
@@ -7651,9 +7530,9 @@ impl CodeGenerator {
                     Assembler::movq_Operand_Register(
                         Self::masm(this) as *mut Assembler,
                         {
-                            rt::local!(v_53, Operand);
-                            Operand::ctor_Register_i32(v_53, rsp, slot.wrapping_mul(kSystemPointerSize));
-                            *v_53
+                            rt::local!(v_59, Operand);
+                            Operand::ctor_Register_i32(v_59, rsp, slot.wrapping_mul(kSystemPointerSize));
+                            *v_59
                         },
                         i.base.InputRegister(0),
                     );
@@ -7671,9 +7550,9 @@ impl CodeGenerator {
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
                             {
-                                rt::local!(v_54, Operand);
-                                Operand::ctor_Register_i32(v_54, rbp, offset);
-                                *v_54
+                                rt::local!(v_60, Operand);
+                                Operand::ctor_Register_i32(v_60, rbp, offset);
+                                *v_60
                             },
                         );
                     } else if (*op).representation() == machine_representation::kFloat32 {
@@ -7681,9 +7560,9 @@ impl CodeGenerator {
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             InstructionOperandConverter::OutputFloatRegister(&raw mut i.base, 0),
                             {
-                                rt::local!(v_55, Operand);
-                                Operand::ctor_Register_i32(v_55, rbp, offset);
-                                *v_55
+                                rt::local!(v_61, Operand);
+                                Operand::ctor_Register_i32(v_61, rbp, offset);
+                                *v_61
                             },
                         );
                     } else {
@@ -7691,23 +7570,29 @@ impl CodeGenerator {
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
                             {
-                                rt::local!(v_56, Operand);
-                                Operand::ctor_Register_i32(v_56, rbp, offset);
-                                *v_56
+                                rt::local!(v_62, Operand);
+                                Operand::ctor_Register_i32(v_62, rbp, offset);
+                                *v_62
                             },
                         );
                     }
                 } else {
                     Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, i.base.OutputRegister(0), {
-                        rt::local!(v_57, Operand);
-                        Operand::ctor_Register_i32(v_57, rbp, offset);
-                        *v_57
+                        rt::local!(v_63, Operand);
+                        Operand::ctor_Register_i32(v_63, rbp, offset);
+                        *v_63
                     });
                 }
             }
             kX64FSplat => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -7784,8 +7669,14 @@ impl CodeGenerator {
                 }
             }
             kX64FExtractLane => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -7832,8 +7723,14 @@ impl CodeGenerator {
                 }
             }
             kX64FReplaceLane => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -7861,7 +7758,7 @@ impl CodeGenerator {
                             // F32x4ReplaceLane
                             // The insertps instruction uses imm8[5:4] to indicate the lane
                             // that needs to be replaced.
-                            let select: u8 =
+                            let select =
                                 ((InstructionOperandConverter::InputInt8(&raw mut i.base, 1) as u8) << 4) & 0x30;
                             if InstructionOperand::IsFPRegister(Instruction::InputAt(instr, 2)) {
                                 SharedMacroAssemblerBase::Insertps_XMMRegister_XMMRegister_u8(
@@ -7897,8 +7794,14 @@ impl CodeGenerator {
                 }
             }
             kX64FSqrt => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                     let src = InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0);
@@ -7963,8 +7866,14 @@ impl CodeGenerator {
                 }
             }
             kX64FAdd => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -8066,8 +7975,14 @@ impl CodeGenerator {
                 }
             }
             kX64FSub => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -8169,8 +8084,14 @@ impl CodeGenerator {
                 }
             }
             kX64FMul => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -8272,8 +8193,14 @@ impl CodeGenerator {
                 }
             }
             kX64FDiv => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -8375,8 +8302,14 @@ impl CodeGenerator {
                 }
             }
             kX64FMin => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -8446,8 +8379,14 @@ impl CodeGenerator {
                 }
             }
             kX64FMax => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -8517,8 +8456,14 @@ impl CodeGenerator {
                 }
             }
             kX64FEq => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -8606,8 +8551,14 @@ impl CodeGenerator {
                 }
             }
             kX64FNe => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -8695,8 +8646,14 @@ impl CodeGenerator {
                 }
             }
             kX64FLt => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -8784,8 +8741,14 @@ impl CodeGenerator {
                 }
             }
             kX64FLe => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -9258,7 +9221,10 @@ impl CodeGenerator {
                 );
             }
             kX64Minps => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     if CpuFeatures::IsSupported(AVX) {
                         Assembler::vminps_XMMRegister(
@@ -9286,7 +9252,10 @@ impl CodeGenerator {
                 }
             }
             kX64Maxps => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     if CpuFeatures::IsSupported(AVX) {
                         Assembler::vmaxps_XMMRegister(
@@ -9420,7 +9389,10 @@ impl CodeGenerator {
                 );
             }
             kX64F32x4Round => {
-                let mut mode = BitField_i32_23_9::decode(Instruction::opcode(instr)) as RoundingMode;
+                let mode = BitField_i32_23_9::base_decode_u32_94e85::<
+                    { BitField_i32_23_9::base_kMask_b3035 },
+                    { base_kShift_ac8b2 },
+                >(Instruction::opcode(instr)) as RoundingMode;
                 SharedMacroAssemblerBase::Roundps_XMMRegister_fbec(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -9429,7 +9401,10 @@ impl CodeGenerator {
                 );
             }
             kX64F32x8Round => {
-                let mut mode = BitField_i32_23_9::decode(Instruction::opcode(instr)) as RoundingMode;
+                let mode = BitField_i32_23_9::base_decode_u32_94e85::<
+                    { BitField_i32_23_9::base_kMask_b3035 },
+                    { base_kShift_ac8b2 },
+                >(Instruction::opcode(instr)) as RoundingMode;
                 Assembler::vroundps_YMMRegister(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -9438,7 +9413,10 @@ impl CodeGenerator {
                 );
             }
             kX64F16x8Round => 'switch: {
-                let mut mode = BitField_i32_23_9::decode(Instruction::opcode(instr)) as RoundingMode;
+                let mode = BitField_i32_23_9::base_decode_u32_94e85::<
+                    { BitField_i32_23_9::base_kMask_b3035 },
+                    { base_kShift_ac8b2 },
+                >(Instruction::opcode(instr)) as RoundingMode;
                 if UseAvx10_1() {
                     Assembler::vrndscaleph(
                         Self::masm(this) as *mut Assembler,
@@ -9467,7 +9445,10 @@ impl CodeGenerator {
                 );
             }
             kX64F64x2Round => {
-                let mut mode = BitField_i32_23_9::decode(Instruction::opcode(instr)) as RoundingMode;
+                let mode = BitField_i32_23_9::base_decode_u32_94e85::<
+                    { BitField_i32_23_9::base_kMask_b3035 },
+                    { base_kShift_ac8b2 },
+                >(Instruction::opcode(instr)) as RoundingMode;
                 SharedMacroAssemblerBase::Roundpd_XMMRegister_2a1b(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -9476,7 +9457,10 @@ impl CodeGenerator {
                 );
             }
             kX64Minpd => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     if CpuFeatures::IsSupported(AVX) {
                         Assembler::vminpd_XMMRegister(
@@ -9504,7 +9488,10 @@ impl CodeGenerator {
                 }
             }
             kX64Maxpd => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     if CpuFeatures::IsSupported(AVX) {
                         Assembler::vmaxpd_XMMRegister(
@@ -9532,8 +9519,14 @@ impl CodeGenerator {
                 }
             }
             kX64ISplat => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -9680,8 +9673,14 @@ impl CodeGenerator {
                 }
             }
             kX64IExtractLane => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL32 => {
@@ -9709,8 +9708,14 @@ impl CodeGenerator {
                 }
             }
             kX64IAbs => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                     let src = InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0);
@@ -9768,8 +9773,14 @@ impl CodeGenerator {
                 }
             }
             kX64INeg => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                     let src = InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0);
@@ -9940,8 +9951,14 @@ impl CodeGenerator {
                 }
             }
             kX64IBitMask => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -9953,7 +9970,7 @@ impl CodeGenerator {
                         }
                         lane_size::kL16 => {
                             // I16x8BitMask
-                            let dst: Register = i.base.OutputRegister(0);
+                            let dst = i.base.OutputRegister(0);
                             SharedMacroAssemblerBase::Packsswb_XMMRegister_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 kScratchDoubleReg,
@@ -9989,8 +10006,14 @@ impl CodeGenerator {
                 }
             }
             kX64IShl => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -10267,8 +10290,14 @@ impl CodeGenerator {
                 }
             }
             kX64IShrS => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -10401,7 +10430,7 @@ impl CodeGenerator {
                                 );
                             } else {
                                 let temp: XMMRegister = if UseAvx10_1() {
-                                    RegisterBase_XMMRegister_16::no_reg()
+                                    RegisterBase::<XMMRegister>::internal_no_reg_b50a2()
                                 } else {
                                     InstructionOperandConverter::TempSimd128Register(&raw mut i.base, 0)
                                 };
@@ -10499,8 +10528,14 @@ impl CodeGenerator {
                 }
             }
             kX64IAdd => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -10614,8 +10649,14 @@ impl CodeGenerator {
                 }
             }
             kX64ISub => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -10729,8 +10770,14 @@ impl CodeGenerator {
                 }
             }
             kX64IMul => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
@@ -10769,7 +10816,7 @@ impl CodeGenerator {
                         lane_size::kL64 => {
                             // I64x2Mul
                             let temp: XMMRegister = if UseAvx10_1() {
-                                RegisterBase_XMMRegister_16::no_reg()
+                                RegisterBase::<XMMRegister>::internal_no_reg_b50a2()
                             } else {
                                 InstructionOperandConverter::TempSimd128Register(&raw mut i.base, 0)
                             };
@@ -10829,8 +10876,14 @@ impl CodeGenerator {
                 }
             }
             kX64IEq => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -10945,8 +10998,14 @@ impl CodeGenerator {
                 }
             }
             kX64INe => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -11116,8 +11175,14 @@ impl CodeGenerator {
                 }
             }
             kX64IGtS => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -11224,8 +11289,14 @@ impl CodeGenerator {
                 }
             }
             kX64IGeS => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -11331,8 +11402,14 @@ impl CodeGenerator {
                 }
             }
             kX64IShrU => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -11735,8 +11812,14 @@ impl CodeGenerator {
                 );
             }
             kX64IMinS => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -11828,8 +11911,14 @@ impl CodeGenerator {
                 }
             }
             kX64IMaxS => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -11989,8 +12078,14 @@ impl CodeGenerator {
                 );
             }
             kX64IMinU => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -12082,8 +12177,14 @@ impl CodeGenerator {
                 }
             }
             kX64IMaxU => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -12175,8 +12276,14 @@ impl CodeGenerator {
                 }
             }
             kX64IGtU => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                     let src = InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1);
@@ -12312,8 +12419,14 @@ impl CodeGenerator {
                 }
             }
             kX64IGeU => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                     let src = InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1);
@@ -12406,7 +12519,7 @@ impl CodeGenerator {
             kX64I32x4DotI8x16I7x16AddS => {
                 // If AVX_VNNI supported, pass kScratchDoubleReg twice as unused
                 // arguments.
-                let mut tmp: XMMRegister = kScratchDoubleReg;
+                let mut tmp = kScratchDoubleReg;
                 if !(CpuFeatures::IsSupported(AVX_VNNI) || CpuFeatures::IsSupported(AVX_VNNI_INT8)) {
                     tmp = InstructionOperandConverter::TempSimd128Register(&raw mut i.base, 0);
                 }
@@ -12423,7 +12536,7 @@ impl CodeGenerator {
             kX64I32x8DotI8x32I7x32AddS => {
                 // If AVX_VNNI supported, pass kScratchSimd256Reg twice as unused
                 // arguments.
-                let mut tmp: YMMRegister = kScratchSimd256Reg;
+                let mut tmp = kScratchSimd256Reg;
                 if !CpuFeatures::IsSupported(AVX_VNNI) {
                     tmp = InstructionOperandConverter::TempSimd256Register(&raw mut i.base, 0);
                 }
@@ -12505,7 +12618,10 @@ impl CodeGenerator {
                 SetupSimdImmediateInRegister(Self::masm(this), &raw mut imm as *mut u32, dst);
             }
             kX64SZero => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                     SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
@@ -12521,7 +12637,10 @@ impl CodeGenerator {
                 }
             }
             kX64SAllOnes => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                     SharedMacroAssemblerBase::Pcmpeqd_XMMRegister_XMMRegister(
@@ -12537,13 +12656,19 @@ impl CodeGenerator {
                 }
             }
             kX64IExtractLaneS => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
                             // I8x16ExtractLaneS
-                            let dst: Register = i.base.OutputRegister(0);
+                            let dst = i.base.OutputRegister(0);
                             SharedMacroAssemblerBase::Pextrb_Register_XMMRegister_u8(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
@@ -12554,7 +12679,7 @@ impl CodeGenerator {
                         }
                         lane_size::kL16 => {
                             // I16x8ExtractLaneS
-                            let dst: Register = i.base.OutputRegister(0);
+                            let dst = i.base.OutputRegister(0);
                             SharedMacroAssemblerBase::Pextrw_Register_XMMRegister_u8(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
@@ -12609,8 +12734,14 @@ impl CodeGenerator {
                 }
             }
             kX64IAddSatS => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -12676,8 +12807,14 @@ impl CodeGenerator {
                 }
             }
             kX64ISubSatS => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -12781,8 +12918,14 @@ impl CodeGenerator {
                 }
             }
             kX64IAddSatU => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -12848,8 +12991,14 @@ impl CodeGenerator {
                 }
             }
             kX64ISubSatU => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -12915,8 +13064,14 @@ impl CodeGenerator {
                 }
             }
             kX64IRoundingAverageU => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
@@ -13095,7 +13250,7 @@ impl CodeGenerator {
                 );
                 let mut index: usize = 0;
                 if HasAddressingMode(instr) {
-                    let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                    let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                     SharedMacroAssemblerBase::Pextrb_Operand_XMMRegister_u8(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         operand,
@@ -13121,7 +13276,7 @@ impl CodeGenerator {
                 );
                 let mut index: usize = 0;
                 if HasAddressingMode(instr) {
-                    let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                    let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                     SharedMacroAssemblerBase::Pextrw_Operand_XMMRegister_u8(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         operand,
@@ -13410,7 +13565,10 @@ impl CodeGenerator {
                 );
             }
             kX64SAnd => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     if CpuFeatures::IsSupported(AVX) {
                         Assembler::vpand_XMMRegister(
@@ -13438,7 +13596,10 @@ impl CodeGenerator {
                 }
             }
             kX64SOr => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     if CpuFeatures::IsSupported(AVX) {
                         Assembler::vpor_XMMRegister(
@@ -13466,7 +13627,10 @@ impl CodeGenerator {
                 }
             }
             kX64SXor => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     if CpuFeatures::IsSupported(AVX) {
                         Assembler::vpxor_XMMRegister(
@@ -13494,7 +13658,10 @@ impl CodeGenerator {
                 }
             }
             kX64SNot => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     MacroAssembler::S128Not(
                         Self::masm(this),
@@ -13514,7 +13681,10 @@ impl CodeGenerator {
                 }
             }
             kX64SSelect => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     MacroAssembler::S128Select(
                         Self::masm(this),
@@ -13538,7 +13708,10 @@ impl CodeGenerator {
                 }
             }
             kX64SAndNot => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     if CpuFeatures::IsSupported(AVX) {
                         Assembler::vandnps_XMMRegister(
@@ -13573,7 +13746,11 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchDoubleReg,
                     kScratchRegister,
-                    BitField_i32_23_9::decode(Instruction::opcode(instr)) != 0,
+                    BitField_i32_23_9::base_decode_u32_94e85::<
+                        { BitField_i32_23_9::base_kMask_b3035 },
+                        { base_kShift_ac8b2 },
+                    >(Instruction::opcode(instr))
+                        != 0,
                 );
             }
             kX64Vpshufd => {
@@ -13687,8 +13864,8 @@ impl CodeGenerator {
                         InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
                         InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                         kScratchRegister,
-                        RegisterBase_XMMRegister_16::no_reg(),
-                        RegisterBase_XMMRegister_16::no_reg(),
+                        RegisterBase::<XMMRegister>::internal_no_reg_b50a2(),
+                        RegisterBase::<XMMRegister>::internal_no_reg_b50a2(),
                     );
                 } else {
                     MacroAssembler::I8x16Popcnt(
@@ -13852,7 +14029,7 @@ impl CodeGenerator {
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
                 let mut index: usize = 0;
-                let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                 let mut lane = InstructionOperandConverter::InputUint8(&raw mut i.base, index.wrapping_add(1));
                 SharedMacroAssemblerBase::S128Store32Lane(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -13870,7 +14047,7 @@ impl CodeGenerator {
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
                 let mut index: usize = 0;
-                let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                 let mut lane = InstructionOperandConverter::InputUint8(&raw mut i.base, index.wrapping_add(1));
                 SharedMacroAssemblerBase::S128Store64Lane(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14127,8 +14304,8 @@ impl CodeGenerator {
             kX64S16x8Dup => {
                 let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                 let mut lane = (InstructionOperandConverter::InputInt8(&raw mut i.base, 1) & 7) as u8;
-                let lane4: u8 = lane & 3;
-                let half_dup: u8 = lane4 | (lane4 << 2) | (lane4 << 4) | (lane4 << 6);
+                let lane4 = lane & 3;
+                let half_dup = lane4 | (lane4 << 2) | (lane4 << 4) | (lane4 << 6);
                 if lane < 4 {
                     if InstructionOperand::CanBeSimd128Register(Instruction::InputAt(instr, 0)) {
                         SharedMacroAssemblerBase::Pshuflw_XMMRegister_XMMRegister_u8(
@@ -14190,8 +14367,8 @@ impl CodeGenerator {
                     );
                 }
                 lane &= 7;
-                let lane4: u8 = lane & 3;
-                let half_dup: u8 = lane4 | (lane4 << 2) | (lane4 << 4) | (lane4 << 6);
+                let lane4 = lane & 3;
+                let half_dup = lane4 | (lane4 << 2) | (lane4 << 4) | (lane4 << 6);
                 if lane < 4 {
                     SharedMacroAssemblerBase::Pshuflw_XMMRegister_XMMRegister_u8(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14709,7 +14886,7 @@ impl CodeGenerator {
                 );
             }
             kX64V128AnyTrue => {
-                let dst: Register = i.base.OutputRegister(0);
+                let dst = i.base.OutputRegister(0);
                 let src = InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0);
                 if UseApxSetzucc() {
                     SharedMacroAssemblerBase::Ptest_XMMRegister_XMMRegister(
@@ -14729,12 +14906,18 @@ impl CodeGenerator {
                 }
             }
             kX64IAllTrue => {
-                let lane_size = LaneSizeField::decode(opcode);
-                let vec_len = VectorLengthField::decode(opcode);
+                let lane_size = LaneSizeField::base_decode_u32_b9b77::<
+                    { LaneSizeField::base_kMask_103e5 },
+                    { base_kShift_ac8b2 },
+                >(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
-                            let dst: Register = i.base.OutputRegister(0);
+                            let dst = i.base.OutputRegister(0);
                             if UseApxSetzucc() {
                                 SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14773,7 +14956,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
-                            let dst: Register = i.base.OutputRegister(0);
+                            let dst = i.base.OutputRegister(0);
                             if UseApxSetzucc() {
                                 SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14812,7 +14995,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
-                            let dst: Register = i.base.OutputRegister(0);
+                            let dst = i.base.OutputRegister(0);
                             if UseApxSetzucc() {
                                 SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14851,7 +15034,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
-                            let dst: Register = i.base.OutputRegister(0);
+                            let dst = i.base.OutputRegister(0);
                             if UseApxSetzucc() {
                                 SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14898,7 +15081,10 @@ impl CodeGenerator {
                 }
             }
             kX64Blendvpd => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     SharedMacroAssemblerBase::Blendvpd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14918,7 +15104,10 @@ impl CodeGenerator {
                 }
             }
             kX64Blendvps => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     SharedMacroAssemblerBase::Blendvps(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14938,7 +15127,10 @@ impl CodeGenerator {
                 }
             }
             kX64Pblendvb => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     SharedMacroAssemblerBase::Pblendvb(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14985,7 +15177,10 @@ impl CodeGenerator {
                 );
             }
             kX64Cvttps2dq => {
-                let vec_len = VectorLengthField::decode(opcode);
+                let vec_len = VectorLengthField::base_decode_u32_b9b77::<
+                    { VectorLengthField::base_kMask_e9a1e },
+                    { base_kShift_65137 },
+                >(opcode);
                 if vec_len == vector_length::kV128 {
                     SharedMacroAssemblerBase::Cvttps2dq_XMMRegister_XMMRegister(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -15008,10 +15203,13 @@ impl CodeGenerator {
                 );
             }
             kAtomicStoreWord8 => {
-                let mut value: Register = i.base.InputRegister(0);
-                let mut operand = X64OperandConverter::MemoryOperand(&raw mut i, 1);
-                let order = BitField_AtomicMemoryOrder_27_1::decode(Instruction::opcode(instr));
-                EmitTSANAwareStore(
+                let value = i.base.InputRegister(0);
+                let operand = X64OperandConverter::MemoryOperand(&raw mut i, 1);
+                let order = BitField_AtomicMemoryOrder_27_1::base_decode_u32_b9b77::<
+                    { BitField_AtomicMemoryOrder_27_1::base_kMask_d5a15 },
+                    { base_kShift_5b854 },
+                >(Instruction::opcode(instr));
+                EmitTSANAwareStore_optional_AtomicMemoryOrder(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -15021,14 +15219,17 @@ impl CodeGenerator {
                     Self::DetermineStubCallMode(this),
                     machine_representation::kWord8,
                     instr,
-                    optional_AtomicMemoryOrder::__Cr_new_AtomicMemoryOrder_ref_0_AtomicMemoryOrder_ref_389_b3f6d(order),
+                    __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(order),
                 );
             }
             kAtomicStoreWord16 => {
-                let mut value: Register = i.base.InputRegister(0);
-                let mut operand = X64OperandConverter::MemoryOperand(&raw mut i, 1);
-                let order = BitField_AtomicMemoryOrder_27_1::decode(Instruction::opcode(instr));
-                EmitTSANAwareStore(
+                let value = i.base.InputRegister(0);
+                let operand = X64OperandConverter::MemoryOperand(&raw mut i, 1);
+                let order = BitField_AtomicMemoryOrder_27_1::base_decode_u32_b9b77::<
+                    { BitField_AtomicMemoryOrder_27_1::base_kMask_d5a15 },
+                    { base_kShift_5b854 },
+                >(Instruction::opcode(instr));
+                EmitTSANAwareStore_optional_AtomicMemoryOrder(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -15038,14 +15239,17 @@ impl CodeGenerator {
                     Self::DetermineStubCallMode(this),
                     machine_representation::kWord16,
                     instr,
-                    optional_AtomicMemoryOrder::__Cr_new_AtomicMemoryOrder_ref_0_AtomicMemoryOrder_ref_389_b3f6d(order),
+                    __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(order),
                 );
             }
             kAtomicStoreWord32 => {
-                let mut value: Register = i.base.InputRegister(0);
-                let mut operand = X64OperandConverter::MemoryOperand(&raw mut i, 1);
-                let order = BitField_AtomicMemoryOrder_27_1::decode(Instruction::opcode(instr));
-                EmitTSANAwareStore(
+                let value = i.base.InputRegister(0);
+                let operand = X64OperandConverter::MemoryOperand(&raw mut i, 1);
+                let order = BitField_AtomicMemoryOrder_27_1::base_decode_u32_b9b77::<
+                    { BitField_AtomicMemoryOrder_27_1::base_kMask_d5a15 },
+                    { base_kShift_5b854 },
+                >(Instruction::opcode(instr));
+                EmitTSANAwareStore_optional_AtomicMemoryOrder(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -15055,14 +15259,17 @@ impl CodeGenerator {
                     Self::DetermineStubCallMode(this),
                     machine_representation::kWord32,
                     instr,
-                    optional_AtomicMemoryOrder::__Cr_new_AtomicMemoryOrder_ref_0_AtomicMemoryOrder_ref_389_b3f6d(order),
+                    __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(order),
                 );
             }
             kX64Word64AtomicStoreWord64 => {
-                let mut value: Register = i.base.InputRegister(0);
-                let mut operand = X64OperandConverter::MemoryOperand(&raw mut i, 1);
-                let order = BitField_AtomicMemoryOrder_27_1::decode(Instruction::opcode(instr));
-                EmitTSANAwareStore(
+                let value = i.base.InputRegister(0);
+                let operand = X64OperandConverter::MemoryOperand(&raw mut i, 1);
+                let order = BitField_AtomicMemoryOrder_27_1::base_decode_u32_b9b77::<
+                    { BitField_AtomicMemoryOrder_27_1::base_kMask_d5a15 },
+                    { base_kShift_5b854 },
+                >(Instruction::opcode(instr));
+                EmitTSANAwareStore_optional_AtomicMemoryOrder(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -15072,7 +15279,7 @@ impl CodeGenerator {
                     Self::DetermineStubCallMode(this),
                     machine_representation::kWord64,
                     instr,
-                    optional_AtomicMemoryOrder::__Cr_new_AtomicMemoryOrder_ref_0_AtomicMemoryOrder_ref_389_b3f6d(order),
+                    __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(order),
                 );
             }
             kAtomicExchangeInt8 => {
@@ -15107,7 +15314,11 @@ impl CodeGenerator {
                     i.base.InputRegister(0),
                     X64OperandConverter::MemoryOperand(&raw mut i, 1),
                 );
-                match AtomicWidthField::decode(opcode) {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
                     atomic_width::kWord32 => {
                         Assembler::movzxbl_Register_Register(
                             Self::masm(this) as *mut Assembler,
@@ -15157,7 +15368,11 @@ impl CodeGenerator {
                     i.base.InputRegister(0),
                     X64OperandConverter::MemoryOperand(&raw mut i, 1),
                 );
-                match AtomicWidthField::decode(opcode) {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
                     atomic_width::kWord32 => {
                         Assembler::movzxwl_Register_Register(
                             Self::masm(this) as *mut Assembler,
@@ -15191,10 +15406,10 @@ impl CodeGenerator {
             }
             kAtomicExchangeWithWriteBarrier => 'switch: {
                 // Perform exchange.
-                let mut scratch0 = InstructionOperandConverter::TempRegister(&raw mut i.base, 0);
-                let mut scratch1 = InstructionOperandConverter::TempRegister(&raw mut i.base, 1);
-                let mut object: Register = i.base.InputRegister(1);
-                let mut written_value = InstructionOperandConverter::TempRegister(&raw mut i.base, 2);
+                let scratch0 = InstructionOperandConverter::TempRegister(&raw mut i.base, 0);
+                let scratch1 = InstructionOperandConverter::TempRegister(&raw mut i.base, 1);
+                let object = i.base.InputRegister(1);
+                let written_value = InstructionOperandConverter::TempRegister(&raw mut i.base, 2);
                 Assembler::movl_Register_Register(
                     Self::masm(this) as *mut Assembler,
                     written_value,
@@ -15222,16 +15437,20 @@ impl CodeGenerator {
                     break 'switch;
                 }
                 // Emit write barrier.
-                let ool = Zone::New_9d2c(
-                    Self::zone(this),
-                    &mut { this },
-                    &raw mut object,
-                    &mut X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    &raw mut written_value,
-                    &raw mut scratch0,
-                    &raw mut scratch1,
-                    &mut record_write_mode::kValueIsAny,
-                    &mut Self::DetermineStubCallMode(this),
+                let this_64 = Self::zone(this);
+                let a_65 = X64OperandConverter::MemoryOperand(&raw mut i, 1);
+                let a_66 = Self::DetermineStubCallMode(this);
+                let ool = Zone::New_OutOfLineRecordWrite(
+                    this_64,
+                    this,
+                    object,
+                    a_65,
+                    written_value,
+                    scratch0,
+                    scratch1,
+                    record_write_mode::kValueIsAny,
+                    a_66,
+                    kTrustedPointerNullTag,
                 );
                 MacroAssembler::JumpIfSmi(
                     Self::masm(this),
@@ -15280,7 +15499,11 @@ impl CodeGenerator {
                     X64OperandConverter::MemoryOperand(&raw mut i, 2),
                     i.base.InputRegister(1),
                 );
-                match AtomicWidthField::decode(opcode) {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
                     atomic_width::kWord32 => {
                         Assembler::movzxbl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
                     }
@@ -15320,7 +15543,11 @@ impl CodeGenerator {
                     X64OperandConverter::MemoryOperand(&raw mut i, 2),
                     i.base.InputRegister(1),
                 );
-                match AtomicWidthField::decode(opcode) {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
                     atomic_width::kWord32 => {
                         Assembler::movzxwl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
                     }
@@ -15344,16 +15571,21 @@ impl CodeGenerator {
                     X64OperandConverter::MemoryOperand(&raw mut i, 2),
                     i.base.InputRegister(1),
                 );
-                if AtomicWidthField::decode(opcode) == atomic_width::kWord64 {
+                if AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                    == atomic_width::kWord64
+                {
                     Assembler::movl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
                 }
             }
             kAtomicCompareExchangeWithWriteBarrier => {
                 // Perform compare-exchange.
-                let mut scratch0 = InstructionOperandConverter::TempRegister(&raw mut i.base, 0);
-                let mut scratch1 = InstructionOperandConverter::TempRegister(&raw mut i.base, 1);
-                let mut object: Register = i.base.InputRegister(2);
-                let mut written_value = InstructionOperandConverter::TempRegister(&raw mut i.base, 2);
+                let scratch0 = InstructionOperandConverter::TempRegister(&raw mut i.base, 0);
+                let scratch1 = InstructionOperandConverter::TempRegister(&raw mut i.base, 1);
+                let object = i.base.InputRegister(2);
+                let written_value = InstructionOperandConverter::TempRegister(&raw mut i.base, 2);
                 Assembler::movl_Register_Register(
                     Self::masm(this) as *mut Assembler,
                     written_value,
@@ -15374,16 +15606,20 @@ impl CodeGenerator {
                 );
                 // Emit write barrier.
                 if !FlagValues::disable_write_barriers.to_bool() {
-                    let ool = Zone::New_9d2c(
-                        Self::zone(this),
-                        &mut { this },
-                        &raw mut object,
-                        &mut X64OperandConverter::MemoryOperand(&raw mut i, 2),
-                        &raw mut written_value,
-                        &raw mut scratch0,
-                        &raw mut scratch1,
-                        &mut record_write_mode::kValueIsAny,
-                        &mut Self::DetermineStubCallMode(this),
+                    let this_67 = Self::zone(this);
+                    let a_68 = X64OperandConverter::MemoryOperand(&raw mut i, 2);
+                    let a_69 = Self::DetermineStubCallMode(this);
+                    let ool = Zone::New_OutOfLineRecordWrite(
+                        this_67,
+                        this,
+                        object,
+                        a_68,
+                        written_value,
+                        scratch0,
+                        scratch1,
+                        record_write_mode::kValueIsAny,
+                        a_69,
+                        kTrustedPointerNullTag,
                     );
                     Assembler::j_Label_ptr(
                         Self::masm(this) as *mut Assembler,
@@ -15477,77 +15713,93 @@ impl CodeGenerator {
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
                 Assembler::movsxbl_Register(Self::masm(this) as *mut Assembler, rax, rax);
             }
-            kAtomicAddUint8 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movb_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::addl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgb(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxbl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            kAtomicAddUint8 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movb_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::addl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgb(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxbl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movb_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::addq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgb(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxbq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    _ => {}
                 }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movb_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::addq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgb(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxbq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
-                }
-                _ => {}
-            },
+            }
             kAtomicAddInt16 => {
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -15582,146 +15834,178 @@ impl CodeGenerator {
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
                 Assembler::movsxwl_Register(Self::masm(this) as *mut Assembler, rax, rax);
             }
-            kAtomicAddUint16 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movw_Register(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::addl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgw(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxwl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            kAtomicAddUint16 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movw_Register(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::addl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgw(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxwl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movw_Register(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::addq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgw(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxwq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    _ => {}
                 }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movw_Register(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::addq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgw(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxwq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            }
+            kAtomicAddWord32 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movl_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::addl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgl_Operand_Register(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movl_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::addq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgl_Operand_Register(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                    }
+                    _ => {}
                 }
-                _ => {}
-            },
-            kAtomicAddWord32 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movl_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::addl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgl_Operand_Register(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movl_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::addq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgl_Operand_Register(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                }
-                _ => {}
-            },
+            }
             kX64Word64AtomicAddUint64 => {
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -15789,77 +16073,93 @@ impl CodeGenerator {
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
                 Assembler::movsxbl_Register(Self::masm(this) as *mut Assembler, rax, rax);
             }
-            kAtomicSubUint8 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movb_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::subl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgb(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxbl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            kAtomicSubUint8 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movb_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::subl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgb(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxbl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movb_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::subq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgb(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxbq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    _ => {}
                 }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movb_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::subq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgb(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxbq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
-                }
-                _ => {}
-            },
+            }
             kAtomicSubInt16 => {
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -15894,146 +16194,178 @@ impl CodeGenerator {
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
                 Assembler::movsxwl_Register(Self::masm(this) as *mut Assembler, rax, rax);
             }
-            kAtomicSubUint16 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movw_Register(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::subl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgw(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxwl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            kAtomicSubUint16 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movw_Register(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::subl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgw(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxwl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movw_Register(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::subq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgw(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxwq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    _ => {}
                 }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movw_Register(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::subq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgw(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxwq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            }
+            kAtomicSubWord32 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movl_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::subl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgl_Operand_Register(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movl_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::subq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgl_Operand_Register(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                    }
+                    _ => {}
                 }
-                _ => {}
-            },
-            kAtomicSubWord32 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movl_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::subl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgl_Operand_Register(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movl_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::subq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgl_Operand_Register(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                }
-                _ => {}
-            },
+            }
             kX64Word64AtomicSubUint64 => {
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16101,77 +16433,93 @@ impl CodeGenerator {
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
                 Assembler::movsxbl_Register(Self::masm(this) as *mut Assembler, rax, rax);
             }
-            kAtomicAndUint8 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movb_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::andl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgb(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxbl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            kAtomicAndUint8 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movb_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::andl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgb(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxbl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movb_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::andq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgb(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxbq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    _ => {}
                 }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movb_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::andq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgb(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxbq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
-                }
-                _ => {}
-            },
+            }
             kAtomicAndInt16 => {
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16206,146 +16554,178 @@ impl CodeGenerator {
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
                 Assembler::movsxwl_Register(Self::masm(this) as *mut Assembler, rax, rax);
             }
-            kAtomicAndUint16 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movw_Register(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::andl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgw(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxwl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            kAtomicAndUint16 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movw_Register(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::andl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgw(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxwl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movw_Register(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::andq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgw(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxwq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    _ => {}
                 }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movw_Register(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::andq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgw(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxwq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            }
+            kAtomicAndWord32 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movl_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::andl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgl_Operand_Register(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movl_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::andq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgl_Operand_Register(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                    }
+                    _ => {}
                 }
-                _ => {}
-            },
-            kAtomicAndWord32 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movl_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::andl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgl_Operand_Register(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movl_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::andq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgl_Operand_Register(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                }
-                _ => {}
-            },
+            }
             kX64Word64AtomicAndUint64 => {
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16413,77 +16793,93 @@ impl CodeGenerator {
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
                 Assembler::movsxbl_Register(Self::masm(this) as *mut Assembler, rax, rax);
             }
-            kAtomicOrUint8 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movb_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::orl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgb(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxbl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            kAtomicOrUint8 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movb_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::orl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgb(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxbl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movb_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::orq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgb(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxbq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    _ => {}
                 }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movb_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::orq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgb(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxbq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
-                }
-                _ => {}
-            },
+            }
             kAtomicOrInt16 => {
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16518,146 +16914,178 @@ impl CodeGenerator {
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
                 Assembler::movsxwl_Register(Self::masm(this) as *mut Assembler, rax, rax);
             }
-            kAtomicOrUint16 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movw_Register(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::orl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgw(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxwl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            kAtomicOrUint16 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movw_Register(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::orl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgw(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxwl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movw_Register(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::orq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgw(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxwq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    _ => {}
                 }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movw_Register(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::orq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgw(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxwq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            }
+            kAtomicOrWord32 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movl_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::orl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgl_Operand_Register(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movl_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::orq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgl_Operand_Register(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                    }
+                    _ => {}
                 }
-                _ => {}
-            },
-            kAtomicOrWord32 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movl_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::orl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgl_Operand_Register(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movl_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::orq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgl_Operand_Register(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                }
-                _ => {}
-            },
+            }
             kX64Word64AtomicOrUint64 => {
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16725,77 +17153,93 @@ impl CodeGenerator {
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
                 Assembler::movsxbl_Register(Self::masm(this) as *mut Assembler, rax, rax);
             }
-            kAtomicXorUint8 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movb_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::xorl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgb(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxbl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            kAtomicXorUint8 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movb_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::xorl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgb(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxbl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movb_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::xorq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgb(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxbq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    _ => {}
                 }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movb_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::xorq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgb(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxbq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
-                }
-                _ => {}
-            },
+            }
             kAtomicXorInt16 => {
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16830,146 +17274,178 @@ impl CodeGenerator {
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
                 Assembler::movsxwl_Register(Self::masm(this) as *mut Assembler, rax, rax);
             }
-            kAtomicXorUint16 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movw_Register(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::xorl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgw(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxwl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            kAtomicXorUint16 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movw_Register(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::xorl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgw(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxwl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movw_Register(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::xorq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgw(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                        Assembler::movzxwq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+                    }
+                    _ => {}
                 }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movw_Register(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::xorq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgw(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                    Assembler::movzxwq_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
+            }
+            kAtomicXorWord32 => {
+                match AtomicWidthField::base_decode_u32_94e85::<
+                    { AtomicWidthField::base_kMask_04813 },
+                    { base_kShift_39a91 },
+                >(opcode)
+                {
+                    atomic_width::kWord32 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movl_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::xorl_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgl_Operand_Register(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                    }
+                    atomic_width::kWord64 => {
+                        let mut binop = Label::new();
+                        Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
+                        RecordTrapInfoIfNeeded(
+                            Self::zone(this),
+                            this,
+                            opcode,
+                            instr,
+                            AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
+                        );
+                        Assembler::movl_Register_Operand(
+                            Self::masm(this) as *mut Assembler,
+                            rax,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                        );
+                        Assembler::movq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            rax,
+                        );
+                        Assembler::xorq_Register_Register(
+                            Self::masm(this) as *mut Assembler,
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                            i.base.InputRegister(0),
+                        );
+                        Assembler::lock(Self::masm(this) as *mut Assembler);
+                        Assembler::cmpxchgl_Operand_Register(
+                            Self::masm(this) as *mut Assembler,
+                            X64OperandConverter::MemoryOperand(&raw mut i, 1),
+                            InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
+                        );
+                        Assembler::j_Label_ptr(
+                            Self::masm(this) as *mut Assembler,
+                            not_equal,
+                            &raw mut binop,
+                            Label::kFar,
+                        );
+                    }
+                    _ => {}
                 }
-                _ => {}
-            },
-            kAtomicXorWord32 => match AtomicWidthField::decode(opcode) {
-                atomic_width::kWord32 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movl_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::xorl_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgl_Operand_Register(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                }
-                atomic_width::kWord64 => {
-                    let mut binop = Label::new();
-                    Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
-                    RecordTrapInfoIfNeeded(
-                        Self::zone(this),
-                        this,
-                        opcode,
-                        instr,
-                        AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
-                    );
-                    Assembler::movl_Register_Operand(
-                        Self::masm(this) as *mut Assembler,
-                        rax,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                    );
-                    Assembler::movq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        rax,
-                    );
-                    Assembler::xorq_Register_Register(
-                        Self::masm(this) as *mut Assembler,
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                        i.base.InputRegister(0),
-                    );
-                    Assembler::lock(Self::masm(this) as *mut Assembler);
-                    Assembler::cmpxchgl_Operand_Register(
-                        Self::masm(this) as *mut Assembler,
-                        X64OperandConverter::MemoryOperand(&raw mut i, 1),
-                        InstructionOperandConverter::TempRegister(&raw mut i.base, 0),
-                    );
-                    Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
-                }
-                _ => {}
-            },
+            }
             kX64Word64AtomicXorUint64 => {
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -17086,7 +17562,7 @@ impl CodeGenerator {
                     );
                 } else {
                     let mut index: usize = 0;
-                    let mut operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
+                    let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
                     Assembler::vmovdqu_Operand_YMMRegister(
                         Self::masm(this) as *mut Assembler,
                         operand,
@@ -17480,7 +17956,11 @@ impl CodeGenerator {
             Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_zero, &raw mut nodeopt, Label::kNear);
             AssemblerBase::RecordComment(
                 Self::masm(this) as *mut AssemblerBase,
-                string_view { __data_: c"--deopt-every-n-times hit, jump to eager deopt".as_ptr(), __size_: 46 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"--deopt-every-n-times hit, jump to eager deopt".as_ptr(),
+                    __size_: 46,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b7a93.p() }),
             );
             Assembler::popfq(Self::masm(this) as *mut Assembler);
@@ -17510,8 +17990,8 @@ impl CodeGenerator {
         Assembler::jmp_Label_ptr(Self::masm(this) as *mut Assembler, Self::GetLabel(this, target), Label::kFar);
     }
 
-    pub unsafe fn AssembleArchTrap(this: *mut Self, mut instr: *mut Instruction, condition: FlagsCondition) {
-        let ool = Zone::New_0aa1(Self::zone(this), &mut { this }, &raw mut instr);
+    pub unsafe fn AssembleArchTrap(this: *mut Self, instr: *mut Instruction, condition: FlagsCondition) {
+        let ool = Zone::New_WasmOutOfLineTrap(Self::zone(this), this, instr);
         let tlabel = OutOfLineCode::entry(ool as *mut OutOfLineCode);
         let mut end = Label::new();
         if condition == kUnorderedEqual {
@@ -17545,7 +18025,7 @@ impl CodeGenerator {
         // Materialize a full 64-bit 1 or 0 value. The result register is always the
         // last output of the instruction.
         let mut check = Label::new();
-        let reg: Register = i.base.OutputRegister(Instruction::OutputCount(instr).wrapping_sub(1));
+        let reg = i.base.OutputRegister(Instruction::OutputCount(instr).wrapping_sub(1));
         if condition == kUnorderedEqual {
             Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, parity_odd, &raw mut check, Label::kNear);
             MacroAssembler::Move_Register_isize(Self::masm(this), reg, 0);
@@ -17579,13 +18059,13 @@ impl CodeGenerator {
         this: *mut Self,
         input: Register,
         def_block: RpoNumber,
-        mut begin: *mut pair_i32_Label_ptr,
-        end: *mut pair_i32_Label_ptr,
-        last_cmp_value: *mut optional_i32,
+        mut begin: *mut pair<i32, *mut Label>,
+        end: *mut pair<i32, *mut Label>,
+        last_cmp_value: *mut __Cr_optional_15d95<i32>,
     ) {
         if rt::ptr_diff(end, begin) < Self::kBinarySearchSwitchMinimalCases as isize {
-            if (*last_cmp_value).__Cr_to_bool_const_7d003()
-                && *optional_i32::__Cr_op_deref_ddeea(last_cmp_value) == (*begin).first
+            if (*last_cmp_value).__Cr_to_bool_const_b2e93()
+                && *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(last_cmp_value) == (*begin).first
             {
                 // No need to do another repeat cmp.
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, equal, (*begin).second, Label::kFar);
@@ -17598,12 +18078,12 @@ impl CodeGenerator {
             Self::AssembleArchJumpRegardlessOfAssemblyOrder(this, def_block);
             return;
         }
-        let middle: *mut pair_i32_Label_ptr = begin.offset(rt::ptr_diff(end, begin) / 2);
+        let middle = begin.offset(rt::ptr_diff(end, begin) / 2);
         let mut less_label = Label::new();
         MacroAssembler::JumpIfLessThan(Self::masm(this), input, (*middle).first, &raw mut less_label);
-        optional_i32::op_assign_optional_i32_ref(
+        __Cr_optional_15d95::<i32>::__Cr_op_assign_T_23e35(
             last_cmp_value,
-            &mut optional_i32::__Cr_new_i32_ref_0_i32_ref_389_b1f9e((*middle).first),
+            &mut __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd((*middle).first),
         );
         Self::AssembleArchBinarySearchSwitchRange(this, input, def_block, middle, end, last_cmp_value);
         Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut less_label);
@@ -17612,21 +18092,21 @@ impl CodeGenerator {
 
     pub unsafe fn AssembleArchBinarySearchSwitch(this: *mut Self, instr: *mut Instruction) {
         let mut i = X64OperandConverter::new(this, instr);
-        let input: Register = i.base.InputRegister(0);
+        let input = i.base.InputRegister(0);
         let mut cases = vector_pair_i32_Label_ptr::new();
         let _cases = rt::guard(&raw mut cases);
         let mut index: usize = 2;
         while index < Instruction::InputCount(instr) {
-            vector_pair_i32_Label_ptr::push_back(
+            vector_pair_i32_Label_ptr::__Cr_push_back_T_780bf(
                 &raw mut cases,
-                &mut pair_i32_Label_ptr::new_i32_Label_ptr_0(
+                pair::<i32, *mut Label>::__Cr_new_T_T_155_a811d(
                     InstructionOperandConverter::InputInt32(&raw mut i.base, index),
                     Self::GetLabel(this, InstructionOperandConverter::InputRpo(&raw mut i.base, index.wrapping_add(1))),
                 ),
             );
             index = index.wrapping_add(2);
         }
-        let mut last_cmp_value = optional_i32::__Cr_new_c1160();
+        let mut last_cmp_value = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
         Self::AssembleArchBinarySearchSwitchRange(
             this,
             input,
@@ -17639,9 +18119,9 @@ impl CodeGenerator {
 
     pub unsafe fn AssembleArchTableSwitch(this: *mut Self, instr: *mut Instruction) {
         let mut i = X64OperandConverter::new(this, instr);
-        let input: Register = i.base.InputRegister(0);
+        let input = i.base.InputRegister(0);
         let case_count = Instruction::InputCount(instr).wrapping_sub(2) as i32;
-        let cases = Zone::AllocateVector_Label_ptr_Label_ptr_array(Self::zone(this), case_count as usize);
+        let cases = Zone::AllocateVector::<*mut Label>(Self::zone(this), case_count as usize);
         for index in 0..case_count {
             *cases.op_index(index as usize) = Self::GetLabel(
                 this,
@@ -17680,13 +18160,12 @@ impl CodeGenerator {
 
     pub unsafe fn AssembleArchSelect(this: *mut Self, instr: *mut Instruction, condition: FlagsCondition) {
         let mut i = X64OperandConverter::new(this, instr);
-        let rep: MachineRepresentation =
-            (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(Instruction::OutputAt(instr, 0)))
-                .representation();
+        let rep = (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(Instruction::OutputAt(instr, 0)))
+            .representation();
         let cc = FlagsConditionToCondition(condition);
         let use_apx_cmovcc = UseApxCmovcc();
-        let false_value_index: usize = Instruction::InputCount(instr).wrapping_sub(2);
-        let last_input: usize = Instruction::InputCount(instr).wrapping_sub(1);
+        let false_value_index = Instruction::InputCount(instr).wrapping_sub(2);
+        let last_input = Instruction::InputCount(instr).wrapping_sub(1);
         if rep == machine_representation::kWord32 {
             if HasRegisterInput(instr, last_input) {
                 if use_apx_cmovcc {
@@ -17833,10 +18312,10 @@ impl CodeGenerator {
         let saves_fp = CallDescriptor::CalleeSavedFPRegisters(call_descriptor);
         if !saves_fp.is_empty() {
             Frame::AlignSavedCalleeRegisterSlots(frame, kDoubleSize);
-            let saves_fp_count: u32 = saves_fp.Count();
+            let saves_fp_count = saves_fp.Count();
             Frame::AllocateSavedCalleeRegisterSlots(
                 frame,
-                saves_fp_count.wrapping_mul((kQuadWordSize / kSystemPointerSize) as u32) as i32,
+                (saves_fp_count as i32).wrapping_mul(kQuadWordSize / kSystemPointerSize),
             );
         }
         let saves = CallDescriptor::CalleeSavedRegisters(call_descriptor);
@@ -17876,17 +18355,21 @@ impl CodeGenerator {
             }
         }
         UnwindingInfoWriter::MarkFrameConstructed(&raw mut (*this).unwinding_info_writer_, pc_base);
-        let mut required_slots: i32 =
+        let mut required_slots =
             Frame::GetTotalFrameSlotCount(Self::frame(this)).wrapping_sub(Frame::GetFixedSlotCount(Self::frame(this)));
         if OptimizedCompilationInfo::is_osr(Self::info(this)) {
             MacroAssembler::Abort(Self::masm(this), abort_reason::kShouldNotDirectlyEnterOsrFunction);
             AssemblerBase::RecordComment(
                 Self::masm(this) as *mut AssemblerBase,
-                string_view { __data_: c"-- OSR entrypoint --".as_ptr(), __size_: 20 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- OSR entrypoint --".as_ptr(),
+                    __size_: 20,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_fb744.p() }),
             );
             (*this).osr_pc_offset_ = AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase);
-            let expected_frame_size: u32 = (OsrHelper::UnoptimizedFrameSlots(Self::osr_helper(this)) as u32)
+            let expected_frame_size = (OsrHelper::UnoptimizedFrameSlots(Self::osr_helper(this)) as u32)
                 .wrapping_mul(kSystemPointerSize as u32)
                 .wrapping_add(StandardFrameConstants::kFixedFrameSizeFromFp as u32);
             Assembler::leaq_Register_Operand(Self::masm(this) as *mut Assembler, kScratchRegister, {
@@ -17901,8 +18384,8 @@ impl CodeGenerator {
         }
         let saves = CallDescriptor::CalleeSavedRegisters(call_descriptor);
         let saves_fp = CallDescriptor::CalleeSavedFPRegisters(call_descriptor);
-        let is_js_to_wasm: bool = Self::code_kind(this) == code_kind::JS_TO_WASM_FUNCTION;
-        let stack_space: usize = (required_slots as usize)
+        let is_js_to_wasm = Self::code_kind(this) == code_kind::JS_TO_WASM_FUNCTION;
+        let stack_space = (required_slots as usize)
             .wrapping_mul(kSystemPointerSize as usize)
             .wrapping_add(Self::GetStackCheckOffset(this) as usize);
         if is_js_to_wasm || (OptimizedCompilationInfo::IsWasm(Self::info(this)) && stack_space > (4 * KB) as usize) {
@@ -17943,7 +18426,7 @@ impl CodeGenerator {
             // that the prologue pushed above has an even number of slots. That is the
             // case for wasm frames,  but not for JS-to-wasm wrappers, which use the JS
             // frame header. Push a padding slot for the calls below in that case.
-            let pad_for_stack_check_call: bool = false;
+            let pad_for_stack_check_call = false;
             if pad_for_stack_check_call {
                 MacroAssembler::AllocateStackSpace(Self::masm(this), kSystemPointerSize);
             }
@@ -17953,23 +18436,23 @@ impl CodeGenerator {
                 // slots or parameters have been allocated on the stack frame yet.
                 Self::RecordSafepointWithoutTaggedSlots(this);
             } else if (*v8_flags.p()).wasm_growable_stacks.to_bool() {
-                let mut regs_to_save = RegListBase_Register::new();
-                RegListBase_Register::set(&raw mut regs_to_save, WasmHandleStackOverflowDescriptor::GapRegister());
-                RegListBase_Register::set(
+                let mut regs_to_save = RegListBase::<Register>::new();
+                RegListBase::<Register>::set(&raw mut regs_to_save, WasmHandleStackOverflowDescriptor::GapRegister());
+                RegListBase::<Register>::set(
                     &raw mut regs_to_save,
                     WasmHandleStackOverflowDescriptor::FrameBaseRegister(),
                 );
-                RegListBase_Register::set(
+                RegListBase::<Register>::set(
                     &raw mut regs_to_save,
                     WasmHandleStackOverflowDescriptor::ParameterSlotsSizeRegister(),
                 );
                 for reg in rt::values_in(kGpParamRegisters.p()) {
-                    RegListBase_Register::set(&raw mut regs_to_save, reg);
+                    RegListBase::<Register>::set(&raw mut regs_to_save, reg);
                 }
                 MacroAssembler::PushAll(Self::masm(this), regs_to_save);
-                let mut fp_regs_to_save = RegListBase_XMMRegister::new();
+                let mut fp_regs_to_save = RegListBase::<XMMRegister>::new();
                 for reg in rt::values_in(kFpParamRegisters.p()) {
-                    RegListBase_XMMRegister::set(&raw mut fp_regs_to_save, reg);
+                    RegListBase::<XMMRegister>::set_XMMRegister(&raw mut fp_regs_to_save, reg);
                 }
                 MacroAssembler::PushAll_RegListBase_XMMRegister(
                     Self::masm(this),
@@ -18041,24 +18524,23 @@ impl CodeGenerator {
             Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut done);
         }
         // Skip callee-saved and return slots, which are created below.
-        required_slots = (required_slots as u32).wrapping_sub(saves.Count()) as i32;
-        required_slots = (required_slots as u32)
-            .wrapping_sub(saves_fp.Count().wrapping_mul((kQuadWordSize / kSystemPointerSize) as u32))
-            as i32;
+        required_slots = required_slots.wrapping_sub(saves.Count() as i32);
+        required_slots =
+            required_slots.wrapping_sub((saves_fp.Count() as i32).wrapping_mul(kQuadWordSize / kSystemPointerSize));
         required_slots = required_slots.wrapping_sub(Frame::GetReturnSlotCount(Self::frame(this)));
         if required_slots > 0 {
             MacroAssembler::AllocateStackSpace(Self::masm(this), required_slots.wrapping_mul(kSystemPointerSize));
         }
         if !saves_fp.is_empty() {
-            let saves_fp_count: u32 = saves_fp.Count();
-            let stack_size = saves_fp_count.wrapping_mul(kQuadWordSize as u32) as i32;
+            let saves_fp_count = saves_fp.Count();
+            let stack_size = (saves_fp_count as i32).wrapping_mul(kQuadWordSize);
             MacroAssembler::AllocateStackSpace(Self::masm(this), stack_size);
             // Store the registers on the stack.
             let mut slot_idx: i32 = 0;
-            let mut begin_3: RegListBase_XMMRegister_Iterator_ = saves_fp.begin();
-            let end_3: RegListBase_XMMRegister_Iterator_ = saves_fp.end();
-            while RegListBase_XMMRegister_Iterator_::op_ne(&raw mut begin_3, end_3) {
-                let reg = RegListBase_XMMRegister_Iterator_::op_deref(&raw mut begin_3);
+            let mut begin_3 = saves_fp.begin();
+            let end_3 = saves_fp.end();
+            while RegListBase_Iterator_::<XMMRegister>::op_ne(&raw mut begin_3, end_3) {
+                let reg = RegListBase_Iterator_::<XMMRegister>::internal_op_deref_8522d(&raw mut begin_3);
                 SharedMacroAssemblerBase::Movdqu_Operand_XMMRegister(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     {
@@ -18069,17 +18551,17 @@ impl CodeGenerator {
                     reg,
                 );
                 slot_idx = slot_idx.wrapping_add(1);
-                RegListBase_XMMRegister_Iterator_::op_inc(&raw mut begin_3);
+                RegListBase_Iterator_::<XMMRegister>::internal_op_inc_31aaf(&raw mut begin_3);
             }
         }
         if !saves.is_empty() {
-            let range_4 = Reversed_const_RegListBase_Register(saves);
-            let mut begin_4: RegListBase_Register_ReverseIterator = range_4.begin();
-            let end_4: RegListBase_Register_ReverseIterator = range_4.end();
-            while RegListBase_Register_ReverseIterator::op_ne(&raw mut begin_4, end_4) {
-                let reg = RegListBase_Register_ReverseIterator::op_deref(&raw mut begin_4);
+            let range_4 = base_Reversed_T_104_8ff35::<Register>(saves);
+            let mut begin_4 = range_4.base_begin_const_9c209();
+            let end_4 = range_4.base_end_const_3780d();
+            while RegListBase_ReverseIterator::<Register>::op_ne(&raw mut begin_4, end_4) {
+                let reg = RegListBase_ReverseIterator::<Register>::internal_op_deref_fca94(&raw mut begin_4);
                 Assembler::pushq_Register(Self::masm(this) as *mut Assembler, reg);
-                RegListBase_Register_ReverseIterator::op_inc(&raw mut begin_4);
+                RegListBase_ReverseIterator::<Register>::internal_op_inc_9768e(&raw mut begin_4);
             }
         }
         // Allocate return slots (located after callee-saved).
@@ -18089,7 +18571,7 @@ impl CodeGenerator {
                 Frame::GetReturnSlotCount(Self::frame(this)).wrapping_mul(kSystemPointerSize),
             );
         }
-        let range_5: *const GrowableBitVector = Frame::tagged_slots(Self::frame(this));
+        let range_5 = Frame::tagged_slots(Self::frame(this));
         let mut begin_5 = GrowableBitVector::begin(range_5);
         let end_5 = GrowableBitVector::end(range_5);
         while !BitVector_IteratorBase::op_eq(&raw const begin_5.base, &raw const end_5.base) {
@@ -18121,24 +18603,24 @@ impl CodeGenerator {
                     Immediate::new(returns.wrapping_mul(kSystemPointerSize)),
                 );
             }
-            let mut begin_1: RegListBase_Register_Iterator_ = saves.begin();
-            let end_1: RegListBase_Register_Iterator_ = saves.end();
-            while RegListBase_Register_Iterator_::op_ne(&raw mut begin_1, end_1) {
-                let reg = RegListBase_Register_Iterator_::op_deref(&raw mut begin_1);
+            let mut begin_1 = saves.begin();
+            let end_1 = saves.end();
+            while RegListBase_Iterator_::<Register>::op_ne(&raw mut begin_1, end_1) {
+                let reg = RegListBase_Iterator_::<Register>::internal_op_deref_024c1(&raw mut begin_1);
                 Assembler::popq_Register(Self::masm(this) as *mut Assembler, reg);
-                RegListBase_Register_Iterator_::op_inc(&raw mut begin_1);
+                RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
             }
         }
         let saves_fp = CallDescriptor::CalleeSavedFPRegisters(call_descriptor);
         if !saves_fp.is_empty() {
-            let saves_fp_count: u32 = saves_fp.Count();
-            let stack_size = saves_fp_count.wrapping_mul(kQuadWordSize as u32) as i32;
+            let saves_fp_count = saves_fp.Count();
+            let stack_size = (saves_fp_count as i32).wrapping_mul(kQuadWordSize);
             // Load the registers from the stack.
             let mut slot_idx: i32 = 0;
-            let mut begin_2: RegListBase_XMMRegister_Iterator_ = saves_fp.begin();
-            let end_2: RegListBase_XMMRegister_Iterator_ = saves_fp.end();
-            while RegListBase_XMMRegister_Iterator_::op_ne(&raw mut begin_2, end_2) {
-                let reg = RegListBase_XMMRegister_Iterator_::op_deref(&raw mut begin_2);
+            let mut begin_2 = saves_fp.begin();
+            let end_2 = saves_fp.end();
+            while RegListBase_Iterator_::<XMMRegister>::op_ne(&raw mut begin_2, end_2) {
+                let reg = RegListBase_Iterator_::<XMMRegister>::internal_op_deref_8522d(&raw mut begin_2);
                 SharedMacroAssemblerBase::Movdqu_XMMRegister_Operand(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     reg,
@@ -18149,7 +18631,7 @@ impl CodeGenerator {
                     },
                 );
                 slot_idx = slot_idx.wrapping_add(1);
-                RegListBase_XMMRegister_Iterator_::op_inc(&raw mut begin_2);
+                RegListBase_Iterator_::<XMMRegister>::internal_op_inc_31aaf(&raw mut begin_2);
             }
             Assembler::addq_Register_Immediate(Self::masm(this) as *mut Assembler, rsp, Immediate::new(stack_size));
         }
@@ -18169,12 +18651,12 @@ impl CodeGenerator {
                 }
             }
         }
-        let argc_reg: Register = rcx;
+        let argc_reg = rcx;
         // Functions with JS linkage have at least one parameter (the receiver).
         // If {parameter_slots} == 0, it means it is a builtin with
         // kDontAdaptArgumentsSentinel, which takes care of JS arguments popping
         // itself.
-        let drop_jsargs: bool = parameter_slots != 0
+        let drop_jsargs = parameter_slots != 0
             && FrameAccessState::has_frame(Self::frame_access_state(this))
             && CallDescriptor::IsJSFunctionCall(call_descriptor);
         if CallDescriptor::IsCFunctionCall(call_descriptor) {
@@ -18219,7 +18701,7 @@ impl CodeGenerator {
             // max(argc_reg, parameter_slots-1), and the receiver is added in
             // DropArguments().
             let mut mismatch_return = Label::new();
-            let scratch_reg: Register = r10;
+            let scratch_reg = r10;
             Assembler::cmpq_Register_Immediate(
                 Self::masm(this) as *mut Assembler,
                 argc_reg,
@@ -18235,8 +18717,8 @@ impl CodeGenerator {
             MacroAssembler::DropArguments_Register(Self::masm(this), argc_reg, scratch_reg);
             MacroAssembler::Ret(Self::masm(this));
         } else if (*additional_pop_count).IsImmediate() {
-            let scratch_reg: Register = r10;
-            let additional_count: i32 = g.base.ToConstant(additional_pop_count).ToInt32();
+            let scratch_reg = r10;
+            let additional_count = g.base.ToConstant(additional_pop_count).ToInt32();
             // With 16-byte stack alignment, the caller pushed a padding slot above an
             // odd number of stack arguments. Like on arm64, the callee drops it.
             let pop_size = AddArgumentPaddingSlots(parameter_slots.wrapping_add(additional_count))
@@ -18245,9 +18727,9 @@ impl CodeGenerator {
             rt::check!(_cmp, V8_Fatal, c"pop_size <= static_cast<size_t>(std::numeric_limits<int>::max())");
             MacroAssembler::Ret_i32(Self::masm(this), pop_size as i32, scratch_reg);
         } else {
-            let pop_reg: Register = g.base.ToRegister(additional_pop_count);
+            let pop_reg = g.base.ToRegister(additional_pop_count);
             let scratch_reg: Register = if pop_reg.base.op_eq(r10.base) { rcx } else { r10 };
-            let pop_size: i32 = parameter_slots.wrapping_mul(kSystemPointerSize);
+            let pop_size = parameter_slots.wrapping_mul(kSystemPointerSize);
             MacroAssembler::PopReturnAddressTo(Self::masm(this), scratch_reg);
             Assembler::leaq_Register_Operand(Self::masm(this) as *mut Assembler, rsp, {
                 rt::local!(v_3, Operand);
@@ -18261,7 +18743,7 @@ impl CodeGenerator {
 
     pub unsafe fn FinishCode(this: *mut Self) { Assembler::PatchConstPool(Self::masm(this) as *mut Assembler); }
 
-    pub unsafe fn PrepareForDeoptimizationExits(this: *mut Self, exits: *mut ZoneDeque_DeoptimizationExit_ptr) {}
+    pub unsafe fn PrepareForDeoptimizationExits(this: *mut Self, exits: *mut ZoneDeque<*mut DeoptimizationExit>) {}
 
     pub unsafe fn IncrementStackAccessCounter(
         this: *mut Self,
@@ -18311,11 +18793,10 @@ impl CodeGenerator_IncrementStackAccessCounter_Lambda {
 
 impl CodeGenerator {
     pub unsafe fn Push(this: *mut Self, source: *mut InstructionOperand) -> AllocatedOperand {
-        let rep: MachineRepresentation =
-            (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
+        let rep = (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
         let new_slots = ElementSizeInPointers(rep);
         let mut g = X64OperandConverter::new(this, std::ptr::null_mut::<Instruction>());
-        let slot_id: i32 =
+        let slot_id =
             FrameAccessState::GetSPSlotCount(Self::frame_access_state(this)).wrapping_sub(1).wrapping_add(new_slots);
         let mut stack_slot = AllocatedOperand::new(LocationOperand::STACK_SLOT, rep, slot_id);
         if InstructionOperand::IsRegister(source) {
@@ -18354,7 +18835,7 @@ impl CodeGenerator {
             FrameAccessState::IncreaseSPDelta(Self::frame_access_state(this), dropped_slots.wrapping_neg());
             Assembler::popq(Self::masm(this) as *mut Assembler, X64OperandConverter::ToOperand(&raw mut g, dest, 0));
         } else {
-            let slot_id: i32 = FrameAccessState::GetSPSlotCount(Self::frame_access_state(this)).wrapping_sub(1);
+            let slot_id = FrameAccessState::GetSPSlotCount(Self::frame_access_state(this)).wrapping_sub(1);
             let mut stack_slot = AllocatedOperand::new(LocationOperand::STACK_SLOT, rep, slot_id);
             Self::AssembleMove(this, &raw mut stack_slot.base.base, dest);
             FrameAccessState::IncreaseSPDelta(Self::frame_access_state(this), dropped_slots.wrapping_neg());
@@ -18413,7 +18894,7 @@ impl CodeGenerator {
             CodeGenerator_MoveType::InferMove(MoveOperands::source(move_), MoveOperands::destination(move_));
         if move_type == CodeGenerator_MoveType::kConstantToStack {
             let g = X64OperandConverter::new(this, std::ptr::null_mut::<Instruction>());
-            let src: Constant = g.base.ToConstant(MoveOperands::source(move_));
+            let src = g.base.ToConstant(MoveOperands::source(move_));
             if InstructionOperand::IsStackSlot(MoveOperands::destination(move_))
                 && (!RelocInfo::IsNoInfo(src.rmode())
                     || (src.type_() != Constant::kInt32 && src.type_() != Constant::kInt64))
@@ -18475,8 +18956,7 @@ impl CodeGenerator {
                         );
                     }
                 } else {
-                    let rep: MachineRepresentation =
-                        (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
+                    let rep = (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
                     if rep == machine_representation::kSimd256 {
                         // Whether the ymm source should be used as a xmm.
                         if InstructionOperand::IsSimd256Register(source)
@@ -18514,9 +18994,9 @@ impl CodeGenerator {
                     );
                 } else {
                     let src = InstructionOperandConverter::ToDoubleRegister(&raw mut g.base, source);
-                    let src_rep: MachineRepresentation =
+                    let src_rep =
                         (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
-                    let dst_rep: MachineRepresentation =
+                    let dst_rep =
                         (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(destination)).representation();
                     let rep: MachineRepresentation =
                         if ElementSizeInBytes(dst_rep) < ElementSizeInBytes(src_rep) { dst_rep } else { src_rep };
@@ -18560,8 +19040,7 @@ impl CodeGenerator {
                     }
                 } else {
                     let dst = InstructionOperandConverter::ToDoubleRegister(&raw mut g.base, destination);
-                    let rep: MachineRepresentation =
-                        (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
+                    let rep = (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
                     if rep == machine_representation::kSimd128 {
                         SharedMacroAssemblerBase::Movups_XMMRegister_Operand(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -18607,9 +19086,9 @@ impl CodeGenerator {
                     }
                     Assembler::movq_Operand_Register(Self::masm(this) as *mut Assembler, dst, kScratchRegister);
                 } else {
-                    let src_rep: MachineRepresentation =
+                    let src_rep =
                         (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
-                    let dst_rep: MachineRepresentation =
+                    let dst_rep =
                         (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(destination)).representation();
                     let rep: MachineRepresentation =
                         if ElementSizeInBytes(dst_rep) < ElementSizeInBytes(src_rep) { dst_rep } else { src_rep };
@@ -18651,7 +19130,7 @@ impl CodeGenerator {
                 return;
             }
             CodeGenerator_MoveType::kConstantToRegister => {
-                let src: Constant = g.base.ToConstant(source);
+                let src = g.base.ToConstant(source);
                 if InstructionOperand::IsRegister(destination) {
                     CodeGenerator_AssembleMove_Lambda_9063::call(
                         &raw const MoveConstantToRegister,
@@ -18661,7 +19140,11 @@ impl CodeGenerator {
                 } else {
                     let dst = InstructionOperandConverter::ToDoubleRegister(&raw mut g.base, destination);
                     if src.type_() == Constant::kFloat32 {
-                        MacroAssembler::Move_XMMRegister_u32(Self::masm(this), dst, bit_cast_u32_f32(&src.ToFloat32()));
+                        MacroAssembler::Move_XMMRegister_u32(
+                            Self::masm(this),
+                            dst,
+                            base_bit_cast_T_144_2b5b3::<f32, u32>(&src.ToFloat32()),
+                        );
                     } else {
                         MacroAssembler::Move_XMMRegister_usize(
                             Self::masm(this),
@@ -18673,7 +19156,7 @@ impl CodeGenerator {
                 return;
             }
             CodeGenerator_MoveType::kConstantToStack => {
-                let src: Constant = g.base.ToConstant(source);
+                let src = g.base.ToConstant(source);
                 let dst = X64OperandConverter::ToOperand(&raw mut g, destination, 0);
                 if InstructionOperand::IsStackSlot(destination) {
                     CodeGenerator_AssembleMove_Lambda_9115::call(&raw const MoveConstantToSlot, dst, src);
@@ -18681,7 +19164,7 @@ impl CodeGenerator {
                     Assembler::movl_Operand_Immediate(
                         Self::masm(this) as *mut Assembler,
                         dst,
-                        Immediate::new(bit_cast_u32_f32(&src.ToFloat32()) as i32),
+                        Immediate::new(base_bit_cast_T_144_2b5b3::<f32, u32>(&src.ToFloat32()) as i32),
                     );
                 } else {
                     MacroAssembler::Move(
@@ -18709,7 +19192,7 @@ impl CodeGenerator_AssembleMove_Lambda_9063 {
     pub unsafe fn call(this: *const Self, dst: Register, src: Constant) {
         match src.type_() {
             Constant::kInt32 => {
-                let value: i32 = src.ToInt32();
+                let value = src.ToInt32();
                 if value == 0 && RelocInfo::IsNoInfo(src.rmode()) {
                     Assembler::xorl_Register_Register(CodeGenerator::masm((*this).this_) as *mut Assembler, dst, dst);
                 } else {
@@ -18824,8 +19307,8 @@ impl CodeGenerator {
         match CodeGenerator_MoveType::InferSwap(source, destination) {
             CodeGenerator_MoveType::kRegisterToRegister => {
                 if InstructionOperand::IsRegister(source) {
-                    let src: Register = g.base.ToRegister(source);
-                    let dst: Register = g.base.ToRegister(destination);
+                    let src = g.base.ToRegister(source);
+                    let dst = g.base.ToRegister(destination);
                     if Use32BitMove(source, destination) {
                         Assembler::movl_Register_Register(Self::masm(this) as *mut Assembler, kScratchRegister, src);
                         Assembler::movl_Register_Register(Self::masm(this) as *mut Assembler, src, dst);
@@ -18836,8 +19319,7 @@ impl CodeGenerator {
                         Assembler::movq_Register_Register(Self::masm(this) as *mut Assembler, dst, kScratchRegister);
                     }
                 } else {
-                    let rep: MachineRepresentation =
-                        (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
+                    let rep = (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
                     if rep == machine_representation::kSimd256 {
                         let src = InstructionOperandConverter::ToSimd256Register(&raw mut g.base, source);
                         let dst = InstructionOperandConverter::ToSimd256Register(&raw mut g.base, destination);
@@ -18867,15 +19349,14 @@ impl CodeGenerator {
             }
             CodeGenerator_MoveType::kRegisterToStack => {
                 if InstructionOperand::IsRegister(source) {
-                    let src: Register = g.base.ToRegister(source);
+                    let src = g.base.ToRegister(source);
                     let dst = X64OperandConverter::ToOperand(&raw mut g, destination, 0);
                     Assembler::movq_Register_Register(Self::masm(this) as *mut Assembler, kScratchRegister, src);
                     Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, src, dst);
                     Assembler::movq_Operand_Register(Self::masm(this) as *mut Assembler, dst, kScratchRegister);
                 } else {
                     let dst = X64OperandConverter::ToOperand(&raw mut g, destination, 0);
-                    let rep: MachineRepresentation =
-                        (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
+                    let rep = (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
                     if rep == machine_representation::kSimd128 {
                         let src = InstructionOperandConverter::ToDoubleRegister(&raw mut g.base, source);
                         SharedMacroAssemblerBase::Movups_XMMRegister_XMMRegister(
@@ -18929,8 +19410,7 @@ impl CodeGenerator {
             CodeGenerator_MoveType::kStackToStack => {
                 let src = X64OperandConverter::ToOperand(&raw mut g, source, 0);
                 let dst = X64OperandConverter::ToOperand(&raw mut g, destination, 0);
-                let rep: MachineRepresentation =
-                    (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
+                let rep = (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
                 if rep == machine_representation::kSimd128 {
                     Assembler::movups_XMMRegister_Operand(Self::masm(this) as *mut Assembler, kScratchDoubleReg, dst);
                     Assembler::pushq(Self::masm(this) as *mut Assembler, src);
@@ -18991,7 +19471,7 @@ impl CodeGenerator {
                     );
                     Assembler::vmovups_Operand_YMMRegister(Self::masm(this) as *mut Assembler, src, kScratchSimd256Reg);
                 } else {
-                    let tmp: Register = kScratchRegister;
+                    let tmp = kScratchRegister;
                     Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, tmp, dst);
                     Assembler::pushq(Self::masm(this) as *mut Assembler, src);
                     UnwindingInfoWriter::MaybeIncreaseBaseOffsetAt(
@@ -19014,7 +19494,7 @@ impl CodeGenerator {
         }
     }
 
-    pub unsafe fn AssembleJumpTable(this: *mut Self, targets: Vector_Label_ptr) {
+    pub unsafe fn AssembleJumpTable(this: *mut Self, targets: base_Vector_02473<*mut Label>) {
         // For builtins, the value in table is `target_address - table_address`.
         // The reason is that the builtins code position may be changed so the table
         // value should be position independent.

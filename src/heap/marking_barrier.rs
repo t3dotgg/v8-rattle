@@ -5,25 +5,26 @@
 // From src/heap/marking-barrier-inl.h, src/heap/marking-barrier.cc, src/heap/marking-barrier.h
 
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__hash_table::{__hash_iterator, __hash_node_6e32};
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_Local_3566e, make_unique_MarkingWorklists_ptr_ref, unique_ptr_TypedSlots,
+};
+use crate::lib::__optional::optional::{
+    __Cr___optional_destruct_base_85709, __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_Local_0,
+    __optional_storage_base_Local,
+};
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_MutablePage_ptr_d661};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::platform::mutex::MutexGuard;
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::codegen::reloc_info::RelocInfo;
 use crate::src::common::code_memory_access::RwxMemoryWriteScope;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Local_3566e, make_unique_Local_MarkingWorklists_ptr_0, unique_ptr_TypedSlots,
-};
-use crate::src::copies::lib::__optional::optional::{
-    __optional_destruct_base_Local_0, __optional_storage_base_Local, optional_Local, optional_WorklistTarget,
-};
-use crate::src::copies::lib::__utility::pair::pair_71a7;
-use crate::src::copies::lib::unordered_map::{
-    __hash_map_iterator_59c7, op_eq___hash_map_iterator_59c7_ref, unordered_map_MutablePage_ptr_d661,
-};
+use crate::src::common::ptr_compr::{TrustedCage, V8HeapCompressionSchemeImpl};
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::heap::incremental_marking::IncrementalMarking;
+use crate::src::heap::large_page::LargePage;
 use crate::src::heap::large_spaces::{
     CodeLargeObjectSpace, LargeObjectSpace, NewLargeObjectSpace, OldLargeObjectSpace, SharedLargeObjectSpace,
     SharedTrustedLargeObjectSpace, TrustedLargeObjectSpace,
@@ -31,22 +32,24 @@ use crate::src::heap::large_spaces::{
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::heap::mark_compact::MarkCompactCollector;
 use crate::src::heap::marking::{MarkingHelper, marking_helper_worklist_target};
-use crate::src::heap::marking_state::{MarkingState, MarkingStateBase_MarkingState_0};
+use crate::src::heap::marking_state::{MarkingState, MarkingStateBase};
 use crate::src::heap::marking_worklist::MarkingWorklists_Local;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::minor_mark_sweep::MinorMarkSweepCollector;
 use crate::src::heap::mutable_page::{MarkingMode, MutablePage, marking_mode};
 use crate::src::heap::new_spaces::{NewSpace, NewSpace_vtable};
+use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::paged_spaces::{CodeSpace, OldSpace, PagedSpaceBase, SharedSpace, SharedTrustedSpace, TrustedSpace};
-use crate::src::heap::remembered_set::RememberedSet_2;
+use crate::src::heap::remembered_set::RememberedSet;
 use crate::src::heap::safepoint::{GlobalSafepoint, IsolateSafepoint};
 use crate::src::heap::slot_set::TypedSlots;
-use crate::src::heap::spaces::{LargePageIterator, PageIterator};
+use crate::src::heap::spaces::PageIteratorImpl;
 use crate::src::objects::casting::Cast_HeapObject_Object_Tagged;
-use crate::src::objects::compressed_slots::{CompressedHeapObjectSlot, ProtectedPointerSlot};
-use crate::src::objects::js_array_buffer::{ArrayBufferExtension, array_buffer_extension_age};
+use crate::src::objects::compressed_slots::{CompressedHeapObjectSlot, OffHeapCompressedObjectSlot};
+use crate::src::objects::instruction_stream::InstructionStream;
+use crate::src::objects::js_array_buffer::{ArrayBufferExtension, JSArrayBuffer, array_buffer_extension_age};
 use crate::src::objects::slots::TrustedPointerSlot;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_InstructionStream, Tagged_JSArrayBuffer};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 
 impl MarkingBarrier {
@@ -85,7 +88,7 @@ impl MarkingBarrier {
     pub unsafe fn Write_ProtectedPointerSlot_0(
         this: *mut Self,
         host: Tagged_HeapObject,
-        slot: ProtectedPointerSlot,
+        slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
         value: Tagged_HeapObject,
     ) {
         Self::MarkValue(this, host, value);
@@ -94,7 +97,9 @@ impl MarkingBarrier {
         // false when there are no evacuation candidates. New space pages are not
         // considered evacuation candidates and may still be relocated.
         if slot.base.base.address() != 0 && Self::IsCompacting(this, host) {
-            MarkCompactCollector::RecordSlot_ProtectedPointerSlot_0_Tagged_HeapObject(host, slot, value);
+            MarkCompactCollector::RecordSlot_Tagged_HeapObject::<V8HeapCompressionSchemeImpl<TrustedCage>>(
+                host, slot, value,
+            );
         }
     }
 
@@ -131,8 +136,13 @@ impl MarkingBarrier {
     #[inline]
     pub unsafe fn MarkValueShared(this: *mut Self, value: Tagged_HeapObject) {
         // Mark shared object and push it onto shared heap worklist.
-        if MarkingStateBase_MarkingState_0::TryMark(&raw mut (*this).marking_state_.base, value) {
-            MarkingWorklists_Local::Push(optional_Local::op_arrow(&raw mut (*this).shared_heap_worklists_), value);
+        if MarkingStateBase::<MarkingState, 0>::TryMark(&raw mut (*this).marking_state_.base, value) {
+            MarkingWorklists_Local::Push(
+                __Cr_optional_695cf::<MarkingWorklists_Local, __optional_move_base_Local_0>::__Cr_op_arrow_f3827(
+                    &raw mut (*this).shared_heap_worklists_,
+                ),
+                value,
+            );
         }
     }
 
@@ -158,14 +168,14 @@ impl MarkingBarrier {
             // value has gone through all the necessary filters. However, we do want to
             // push to the right target worklist immediately.
             let target_worklist = MarkingHelper::ShouldMarkObject((*this).heap_, value);
-            if !target_worklist.to_bool() {
+            if !target_worklist.__Cr_to_bool_const_b2e93() {
                 return;
             }
             MarkingHelper::TryMarkAndPush_MarkingState(
                 (*this).heap_,
                 (*this).current_worklists_.get(),
                 &raw mut (*this).marking_state_,
-                *optional_WorklistTarget::value(&raw const target_worklist),
+                *__Cr_optional_15d95::<u8>::__Cr_value_const_f94f7(&raw const target_worklist),
                 value,
             );
         }
@@ -176,8 +186,9 @@ impl MarkingBarrier {
         if (*this).is_compacting_ {
             return true;
         }
-        __optional_storage_base_Local::has_value(&raw const (*this).shared_heap_worklists_.base.base.base.base.base)
-            && HeapLayout::InWritableSharedSpace(object)
+        __optional_storage_base_Local::__Cr_has_value_const_c7ad7(
+            &raw const (*this).shared_heap_worklists_.base.base.base.base.base,
+        ) && HeapLayout::InWritableSharedSpace(object)
     }
 
     pub unsafe fn ctor(this: *mut Self, local_heap: *mut LocalHeap) {
@@ -185,8 +196,10 @@ impl MarkingBarrier {
         (*this).major_collector_ = Heap::mark_compact_collector((*this).heap_);
         (*this).minor_collector_ = Heap::minor_mark_sweep_collector((*this).heap_);
         (*this).incremental_marking_ = Heap::incremental_marking((*this).heap_);
-        (*this).current_worklists_ = __Cr_unique_ptr_Local_3566e::new_default_delete_Local_0();
-        optional_Local::ctor(&raw mut (*this).shared_heap_worklists_);
+        (*this).current_worklists_ = __Cr_unique_ptr_Local_3566e::new_157();
+        __Cr_optional_695cf::<MarkingWorklists_Local, __optional_move_base_Local_0>::ctor(
+            &raw mut (*this).shared_heap_worklists_,
+        );
         (*this).marking_state_ = MarkingState::new(Self::isolate(this));
         (*this).typed_slots_map_ = unordered_map_MutablePage_ptr_d661::new();
         (*this).is_compacting_ = false;
@@ -198,9 +211,11 @@ impl MarkingBarrier {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_map_MutablePage_ptr_d661::dtor(&raw mut (*this).typed_slots_map_);
-        optional_Local::dtor(&raw mut (*this).shared_heap_worklists_);
-        __Cr_unique_ptr_Local_3566e::dtor(&raw mut (*this).current_worklists_);
+        unordered_map_MutablePage_ptr_d661::__Cr_dtor_8190d(&raw mut (*this).typed_slots_map_);
+        __Cr_optional_695cf::<MarkingWorklists_Local, __optional_move_base_Local_0>::__Cr_dtor_e2621(
+            &raw mut (*this).shared_heap_worklists_,
+        );
+        __Cr_unique_ptr_Local_3566e::__Cr_dtor_12a3c(&raw mut (*this).current_worklists_);
     }
 
     pub unsafe fn Write(this: *mut Self, host: Tagged_HeapObject, slot: TrustedPointerSlot) {
@@ -255,7 +270,7 @@ impl MarkingBarrier {
 
     pub unsafe fn Write_Tagged_InstructionStream(
         this: *mut Self,
-        host: Tagged_InstructionStream,
+        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
         reloc_info: *mut RelocInfo,
         value: Tagged_HeapObject,
     ) {
@@ -273,7 +288,7 @@ impl MarkingBarrier {
 
     pub unsafe fn Write_Tagged_JSArrayBuffer(
         this: *mut Self,
-        host: Tagged_JSArrayBuffer,
+        host: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
         extension: *mut ArrayBufferExtension,
     ) {
         if Self::is_minor(this) {
@@ -287,7 +302,7 @@ impl MarkingBarrier {
 
     pub unsafe fn RecordRelocSlot(
         this: *mut Self,
-        host: Tagged_InstructionStream,
+        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
         rinfo: *mut RelocInfo,
         target: Tagged_HeapObject,
     ) {
@@ -295,12 +310,12 @@ impl MarkingBarrier {
             return;
         }
         let info = MarkCompactCollector::ProcessRelocInfo(host, rinfo, target);
-        let typed_slots: *mut unique_ptr_TypedSlots = unordered_map_MutablePage_ptr_d661::op_index(
+        let typed_slots = unordered_map_MutablePage_ptr_d661::__Cr_op_index_MutablePage_ptr_ref_0279c(
             &raw mut (*this).typed_slots_map_,
             &raw const info.page_metadata,
         );
         if !(*typed_slots).to_bool() {
-            unique_ptr_TypedSlots::reset(
+            unique_ptr_TypedSlots::reset_TypedSlots_ptr(
                 typed_slots,
                 rt::new_at(rt::operator_new(size_of::<TypedSlots>()) as *mut TypedSlots, TypedSlots::new()),
             );
@@ -309,153 +324,60 @@ impl MarkingBarrier {
     }
 }
 
-pub unsafe fn SetGenerationPageFlags_CodeLargeObjectSpace(space: *mut CodeLargeObjectSpace, marking_mode: MarkingMode) {
-    let range_1: *mut CodeLargeObjectSpace = space;
-    let mut begin_1 = LargeObjectSpace::begin(range_1 as *mut LargeObjectSpace);
-    let end_1 = LargeObjectSpace::end(range_1 as *mut LargeObjectSpace);
-    while begin_1.op_ne(end_1) {
-        let p = LargePageIterator::op_deref(&raw mut begin_1);
+pub unsafe fn local_SetGenerationPageFlags_T_MarkingMode_164_c3f3f<Space: Copy>(
+    space: *mut Space,
+    marking_mode: MarkingMode,
+) {
+    let mut begin_1 = LargeObjectSpace::begin(space as *mut LargeObjectSpace);
+    let end_1 = LargeObjectSpace::end(space as *mut LargeObjectSpace);
+    while begin_1.internal_op_ne_T_const_55b61(end_1) {
+        let p = PageIteratorImpl::<LargePage, *mut LargePage>::op_deref(&raw mut begin_1);
         MutablePage::SetOldGenerationPageFlags(p as *mut MutablePage, marking_mode);
-        LargePageIterator::op_inc(&raw mut begin_1);
+        PageIteratorImpl::<LargePage, *mut LargePage>::internal_op_inc_79d15(&raw mut begin_1);
     }
 }
 
-pub unsafe fn SetGenerationPageFlags_CodeSpace(space: *mut CodeSpace, marking_mode: MarkingMode) {
-    let range_1: *mut CodeSpace = space;
-    let mut begin_1 = PagedSpaceBase::begin(range_1 as *mut PagedSpaceBase);
-    let end_1 = PagedSpaceBase::end(range_1 as *mut PagedSpaceBase);
-    while begin_1.op_ne(end_1) {
-        let p = PageIterator::op_deref(&raw mut begin_1);
+pub unsafe fn local_SetGenerationPageFlags_T_MarkingMode_164_f4b21<Space: Copy>(
+    space: *mut Space,
+    marking_mode: MarkingMode,
+) {
+    let mut begin_1 = PagedSpaceBase::begin(space as *mut PagedSpaceBase);
+    let end_1 = PagedSpaceBase::end(space as *mut PagedSpaceBase);
+    while begin_1.internal_op_ne_T_const_55b61(end_1) {
+        let p = PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(&raw mut begin_1);
         MutablePage::SetOldGenerationPageFlags(p as *mut MutablePage, marking_mode);
-        PageIterator::op_inc(&raw mut begin_1);
+        PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_1);
     }
 }
 
 pub unsafe fn SetGenerationPageFlags_NewLargeObjectSpace(space: *mut NewLargeObjectSpace, marking_mode: MarkingMode) {
-    let range_1: *mut NewLargeObjectSpace = space;
-    let mut begin_1 = LargeObjectSpace::begin(range_1 as *mut LargeObjectSpace);
-    let end_1 = LargeObjectSpace::end(range_1 as *mut LargeObjectSpace);
-    while begin_1.op_ne(end_1) {
-        let p = LargePageIterator::op_deref(&raw mut begin_1);
+    let mut begin_1 = LargeObjectSpace::begin(space as *mut LargeObjectSpace);
+    let end_1 = LargeObjectSpace::end(space as *mut LargeObjectSpace);
+    while begin_1.internal_op_ne_T_const_55b61(end_1) {
+        let p = PageIteratorImpl::<LargePage, *mut LargePage>::op_deref(&raw mut begin_1);
         MutablePage::SetYoungGenerationPageFlags(p as *mut MutablePage, marking_mode);
-        LargePageIterator::op_inc(&raw mut begin_1);
+        PageIteratorImpl::<LargePage, *mut LargePage>::internal_op_inc_79d15(&raw mut begin_1);
     }
 }
 
 pub unsafe fn SetGenerationPageFlags_NewSpace(space: *mut NewSpace, marking_mode: MarkingMode) {
-    let range_1: *mut NewSpace = space;
-    let mut begin_1: PageIterator = ((**(range_1 as *const *const NewSpace_vtable)).begin)(range_1);
-    let end_1: PageIterator = ((**(range_1 as *const *const NewSpace_vtable)).end)(range_1);
-    while begin_1.op_ne(end_1) {
-        let p = PageIterator::op_deref(&raw mut begin_1);
+    let mut begin_1: PageIteratorImpl<NormalPage, *mut NormalPage> =
+        ((**(space as *const *const NewSpace_vtable)).begin)(space);
+    let end_1: PageIteratorImpl<NormalPage, *mut NormalPage> =
+        ((**(space as *const *const NewSpace_vtable)).end)(space);
+    while begin_1.internal_op_ne_T_const_55b61(end_1) {
+        let p = PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(&raw mut begin_1);
         MutablePage::SetYoungGenerationPageFlags(p as *mut MutablePage, marking_mode);
-        PageIterator::op_inc(&raw mut begin_1);
+        PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_1);
     }
 }
 
-pub unsafe fn SetGenerationPageFlags_OldLargeObjectSpace(space: *mut OldLargeObjectSpace, marking_mode: MarkingMode) {
-    let range_1: *mut OldLargeObjectSpace = space;
-    let mut begin_1 = LargeObjectSpace::begin(range_1 as *mut LargeObjectSpace);
-    let end_1 = LargeObjectSpace::end(range_1 as *mut LargeObjectSpace);
-    while begin_1.op_ne(end_1) {
-        let p = LargePageIterator::op_deref(&raw mut begin_1);
-        MutablePage::SetOldGenerationPageFlags(p as *mut MutablePage, marking_mode);
-        LargePageIterator::op_inc(&raw mut begin_1);
-    }
+pub unsafe fn local_ActivateSpace_T_MarkingMode_196_45ee1<Space: Copy>(space: *mut Space, marking_mode: MarkingMode) {
+    local_SetGenerationPageFlags_T_MarkingMode_164_c3f3f::<Space>(space, marking_mode);
 }
 
-pub unsafe fn SetGenerationPageFlags_OldSpace(space: *mut OldSpace, marking_mode: MarkingMode) {
-    let range_1: *mut OldSpace = space;
-    let mut begin_1 = PagedSpaceBase::begin(range_1 as *mut PagedSpaceBase);
-    let end_1 = PagedSpaceBase::end(range_1 as *mut PagedSpaceBase);
-    while begin_1.op_ne(end_1) {
-        let p = PageIterator::op_deref(&raw mut begin_1);
-        MutablePage::SetOldGenerationPageFlags(p as *mut MutablePage, marking_mode);
-        PageIterator::op_inc(&raw mut begin_1);
-    }
-}
-
-pub unsafe fn SetGenerationPageFlags_SharedLargeObjectSpace(
-    space: *mut SharedLargeObjectSpace,
-    marking_mode: MarkingMode,
-) {
-    let range_1: *mut SharedLargeObjectSpace = space;
-    let mut begin_1 = LargeObjectSpace::begin(range_1 as *mut LargeObjectSpace);
-    let end_1 = LargeObjectSpace::end(range_1 as *mut LargeObjectSpace);
-    while begin_1.op_ne(end_1) {
-        let p = LargePageIterator::op_deref(&raw mut begin_1);
-        MutablePage::SetOldGenerationPageFlags(p as *mut MutablePage, marking_mode);
-        LargePageIterator::op_inc(&raw mut begin_1);
-    }
-}
-
-pub unsafe fn SetGenerationPageFlags_SharedSpace(space: *mut SharedSpace, marking_mode: MarkingMode) {
-    let range_1: *mut SharedSpace = space;
-    let mut begin_1 = PagedSpaceBase::begin(range_1 as *mut PagedSpaceBase);
-    let end_1 = PagedSpaceBase::end(range_1 as *mut PagedSpaceBase);
-    while begin_1.op_ne(end_1) {
-        let p = PageIterator::op_deref(&raw mut begin_1);
-        MutablePage::SetOldGenerationPageFlags(p as *mut MutablePage, marking_mode);
-        PageIterator::op_inc(&raw mut begin_1);
-    }
-}
-
-pub unsafe fn SetGenerationPageFlags_SharedTrustedLargeObjectSpace(
-    space: *mut SharedTrustedLargeObjectSpace,
-    marking_mode: MarkingMode,
-) {
-    let range_1: *mut SharedTrustedLargeObjectSpace = space;
-    let mut begin_1 = LargeObjectSpace::begin(range_1 as *mut LargeObjectSpace);
-    let end_1 = LargeObjectSpace::end(range_1 as *mut LargeObjectSpace);
-    while begin_1.op_ne(end_1) {
-        let p = LargePageIterator::op_deref(&raw mut begin_1);
-        MutablePage::SetOldGenerationPageFlags(p as *mut MutablePage, marking_mode);
-        LargePageIterator::op_inc(&raw mut begin_1);
-    }
-}
-
-pub unsafe fn SetGenerationPageFlags_SharedTrustedSpace(space: *mut SharedTrustedSpace, marking_mode: MarkingMode) {
-    let range_1: *mut SharedTrustedSpace = space;
-    let mut begin_1 = PagedSpaceBase::begin(range_1 as *mut PagedSpaceBase);
-    let end_1 = PagedSpaceBase::end(range_1 as *mut PagedSpaceBase);
-    while begin_1.op_ne(end_1) {
-        let p = PageIterator::op_deref(&raw mut begin_1);
-        MutablePage::SetOldGenerationPageFlags(p as *mut MutablePage, marking_mode);
-        PageIterator::op_inc(&raw mut begin_1);
-    }
-}
-
-pub unsafe fn SetGenerationPageFlags_TrustedLargeObjectSpace(
-    space: *mut TrustedLargeObjectSpace,
-    marking_mode: MarkingMode,
-) {
-    let range_1: *mut TrustedLargeObjectSpace = space;
-    let mut begin_1 = LargeObjectSpace::begin(range_1 as *mut LargeObjectSpace);
-    let end_1 = LargeObjectSpace::end(range_1 as *mut LargeObjectSpace);
-    while begin_1.op_ne(end_1) {
-        let p = LargePageIterator::op_deref(&raw mut begin_1);
-        MutablePage::SetOldGenerationPageFlags(p as *mut MutablePage, marking_mode);
-        LargePageIterator::op_inc(&raw mut begin_1);
-    }
-}
-
-pub unsafe fn SetGenerationPageFlags_TrustedSpace(space: *mut TrustedSpace, marking_mode: MarkingMode) {
-    let range_1: *mut TrustedSpace = space;
-    let mut begin_1 = PagedSpaceBase::begin(range_1 as *mut PagedSpaceBase);
-    let end_1 = PagedSpaceBase::end(range_1 as *mut PagedSpaceBase);
-    while begin_1.op_ne(end_1) {
-        let p = PageIterator::op_deref(&raw mut begin_1);
-        MutablePage::SetOldGenerationPageFlags(p as *mut MutablePage, marking_mode);
-        PageIterator::op_inc(&raw mut begin_1);
-    }
-}
-
-pub unsafe fn ActivateSpace_CodeLargeObjectSpace(space: *mut CodeLargeObjectSpace, marking_mode: MarkingMode) {
-    SetGenerationPageFlags_CodeLargeObjectSpace(space, marking_mode);
-}
-
-pub unsafe fn ActivateSpace_CodeSpace(space: *mut CodeSpace, marking_mode: MarkingMode) {
-    SetGenerationPageFlags_CodeSpace(space, marking_mode);
+pub unsafe fn local_ActivateSpace_T_MarkingMode_196_525b1<Space: Copy>(space: *mut Space, marking_mode: MarkingMode) {
+    local_SetGenerationPageFlags_T_MarkingMode_164_f4b21::<Space>(space, marking_mode);
 }
 
 pub unsafe fn ActivateSpace_NewLargeObjectSpace(space: *mut NewLargeObjectSpace, marking_mode: MarkingMode) {
@@ -466,47 +388,12 @@ pub unsafe fn ActivateSpace_NewSpace(space: *mut NewSpace, marking_mode: Marking
     SetGenerationPageFlags_NewSpace(space, marking_mode);
 }
 
-pub unsafe fn ActivateSpace_OldLargeObjectSpace(space: *mut OldLargeObjectSpace, marking_mode: MarkingMode) {
-    SetGenerationPageFlags_OldLargeObjectSpace(space, marking_mode);
+pub unsafe fn local_DeactivateSpace_T_201_ad4eb<Space: Copy>(space: *mut Space) {
+    local_SetGenerationPageFlags_T_MarkingMode_164_c3f3f::<Space>(space, marking_mode::kNoMarking);
 }
 
-pub unsafe fn ActivateSpace_OldSpace(space: *mut OldSpace, marking_mode: MarkingMode) {
-    SetGenerationPageFlags_OldSpace(space, marking_mode);
-}
-
-pub unsafe fn ActivateSpace_SharedLargeObjectSpace(space: *mut SharedLargeObjectSpace, marking_mode: MarkingMode) {
-    SetGenerationPageFlags_SharedLargeObjectSpace(space, marking_mode);
-}
-
-pub unsafe fn ActivateSpace_SharedSpace(space: *mut SharedSpace, marking_mode: MarkingMode) {
-    SetGenerationPageFlags_SharedSpace(space, marking_mode);
-}
-
-pub unsafe fn ActivateSpace_SharedTrustedLargeObjectSpace(
-    space: *mut SharedTrustedLargeObjectSpace,
-    marking_mode: MarkingMode,
-) {
-    SetGenerationPageFlags_SharedTrustedLargeObjectSpace(space, marking_mode);
-}
-
-pub unsafe fn ActivateSpace_SharedTrustedSpace(space: *mut SharedTrustedSpace, marking_mode: MarkingMode) {
-    SetGenerationPageFlags_SharedTrustedSpace(space, marking_mode);
-}
-
-pub unsafe fn ActivateSpace_TrustedLargeObjectSpace(space: *mut TrustedLargeObjectSpace, marking_mode: MarkingMode) {
-    SetGenerationPageFlags_TrustedLargeObjectSpace(space, marking_mode);
-}
-
-pub unsafe fn ActivateSpace_TrustedSpace(space: *mut TrustedSpace, marking_mode: MarkingMode) {
-    SetGenerationPageFlags_TrustedSpace(space, marking_mode);
-}
-
-pub unsafe fn DeactivateSpace_CodeLargeObjectSpace(space: *mut CodeLargeObjectSpace) {
-    SetGenerationPageFlags_CodeLargeObjectSpace(space, marking_mode::kNoMarking);
-}
-
-pub unsafe fn DeactivateSpace_CodeSpace(space: *mut CodeSpace) {
-    SetGenerationPageFlags_CodeSpace(space, marking_mode::kNoMarking);
+pub unsafe fn local_DeactivateSpace_T_201_3a1d5<Space: Copy>(space: *mut Space) {
+    local_SetGenerationPageFlags_T_MarkingMode_164_f4b21::<Space>(space, marking_mode::kNoMarking);
 }
 
 pub unsafe fn DeactivateSpace_NewLargeObjectSpace(space: *mut NewLargeObjectSpace) {
@@ -517,96 +404,73 @@ pub unsafe fn DeactivateSpace_NewSpace(space: *mut NewSpace) {
     SetGenerationPageFlags_NewSpace(space, marking_mode::kNoMarking);
 }
 
-pub unsafe fn DeactivateSpace_OldLargeObjectSpace(space: *mut OldLargeObjectSpace) {
-    SetGenerationPageFlags_OldLargeObjectSpace(space, marking_mode::kNoMarking);
-}
-
-pub unsafe fn DeactivateSpace_OldSpace(space: *mut OldSpace) {
-    SetGenerationPageFlags_OldSpace(space, marking_mode::kNoMarking);
-}
-
-pub unsafe fn DeactivateSpace_SharedLargeObjectSpace(space: *mut SharedLargeObjectSpace) {
-    SetGenerationPageFlags_SharedLargeObjectSpace(space, marking_mode::kNoMarking);
-}
-
-pub unsafe fn DeactivateSpace_SharedSpace(space: *mut SharedSpace) {
-    SetGenerationPageFlags_SharedSpace(space, marking_mode::kNoMarking);
-}
-
-pub unsafe fn DeactivateSpace_SharedTrustedLargeObjectSpace(space: *mut SharedTrustedLargeObjectSpace) {
-    SetGenerationPageFlags_SharedTrustedLargeObjectSpace(space, marking_mode::kNoMarking);
-}
-
-pub unsafe fn DeactivateSpace_SharedTrustedSpace(space: *mut SharedTrustedSpace) {
-    SetGenerationPageFlags_SharedTrustedSpace(space, marking_mode::kNoMarking);
-}
-
-pub unsafe fn DeactivateSpace_TrustedLargeObjectSpace(space: *mut TrustedLargeObjectSpace) {
-    SetGenerationPageFlags_TrustedLargeObjectSpace(space, marking_mode::kNoMarking);
-}
-
-pub unsafe fn DeactivateSpace_TrustedSpace(space: *mut TrustedSpace) {
-    SetGenerationPageFlags_TrustedSpace(space, marking_mode::kNoMarking);
-}
-
 pub unsafe fn ActivateSpaces(heap: *mut Heap, marking_mode: MarkingMode) {
-    ActivateSpace_OldSpace(Heap::old_space(heap), marking_mode);
-    ActivateSpace_OldLargeObjectSpace(Heap::lo_space(heap), marking_mode);
+    local_ActivateSpace_T_MarkingMode_196_525b1::<OldSpace>(Heap::old_space(heap), marking_mode);
+    local_ActivateSpace_T_MarkingMode_196_45ee1::<OldLargeObjectSpace>(Heap::lo_space(heap), marking_mode);
     if !Heap::new_space(heap).is_null() {
         ActivateSpace_NewSpace(Heap::new_space(heap), marking_mode);
     }
     ActivateSpace_NewLargeObjectSpace(Heap::new_lo_space(heap), marking_mode);
     {
         let _scope = rt::scoped(RwxMemoryWriteScope::new(c"For writing flags.".as_ptr()));
-        ActivateSpace_CodeSpace(Heap::code_space(heap), marking_mode);
-        ActivateSpace_CodeLargeObjectSpace(Heap::code_lo_space(heap), marking_mode);
+        local_ActivateSpace_T_MarkingMode_196_525b1::<CodeSpace>(Heap::code_space(heap), marking_mode);
+        local_ActivateSpace_T_MarkingMode_196_45ee1::<CodeLargeObjectSpace>(Heap::code_lo_space(heap), marking_mode);
     }
     if marking_mode == marking_mode::kMajorMarking {
         if !Heap::shared_space(heap).is_null() {
-            ActivateSpace_SharedSpace(Heap::shared_space(heap), marking_mode);
+            local_ActivateSpace_T_MarkingMode_196_525b1::<SharedSpace>(Heap::shared_space(heap), marking_mode);
         }
         if !Heap::shared_lo_space(heap).is_null() {
-            ActivateSpace_SharedLargeObjectSpace(Heap::shared_lo_space(heap), marking_mode);
+            local_ActivateSpace_T_MarkingMode_196_45ee1::<SharedLargeObjectSpace>(
+                Heap::shared_lo_space(heap),
+                marking_mode,
+            );
         }
         if !Heap::shared_trusted_space(heap).is_null() {
-            ActivateSpace_SharedTrustedSpace(Heap::shared_trusted_space(heap), marking_mode);
+            local_ActivateSpace_T_MarkingMode_196_525b1::<SharedTrustedSpace>(
+                Heap::shared_trusted_space(heap),
+                marking_mode,
+            );
         }
         if !Heap::shared_trusted_lo_space(heap).is_null() {
-            ActivateSpace_SharedTrustedLargeObjectSpace(Heap::shared_trusted_lo_space(heap), marking_mode);
+            local_ActivateSpace_T_MarkingMode_196_45ee1::<SharedTrustedLargeObjectSpace>(
+                Heap::shared_trusted_lo_space(heap),
+                marking_mode,
+            );
         }
     }
-    ActivateSpace_TrustedSpace(Heap::trusted_space(heap), marking_mode);
-    ActivateSpace_TrustedLargeObjectSpace(Heap::trusted_lo_space(heap), marking_mode);
+    local_ActivateSpace_T_MarkingMode_196_525b1::<TrustedSpace>(Heap::trusted_space(heap), marking_mode);
+    local_ActivateSpace_T_MarkingMode_196_45ee1::<TrustedLargeObjectSpace>(Heap::trusted_lo_space(heap), marking_mode);
 }
 
 pub unsafe fn DeactivateSpaces(heap: *mut Heap, marking_mode: MarkingMode) {
-    DeactivateSpace_OldSpace(Heap::old_space(heap));
-    DeactivateSpace_OldLargeObjectSpace(Heap::lo_space(heap));
+    local_DeactivateSpace_T_201_3a1d5::<OldSpace>(Heap::old_space(heap));
+    local_DeactivateSpace_T_201_ad4eb::<OldLargeObjectSpace>(Heap::lo_space(heap));
     if !Heap::new_space(heap).is_null() {
         DeactivateSpace_NewSpace(Heap::new_space(heap));
     }
     DeactivateSpace_NewLargeObjectSpace(Heap::new_lo_space(heap));
     {
         let _scope = rt::scoped(RwxMemoryWriteScope::new(c"For writing flags.".as_ptr()));
-        DeactivateSpace_CodeSpace(Heap::code_space(heap));
-        DeactivateSpace_CodeLargeObjectSpace(Heap::code_lo_space(heap));
+        local_DeactivateSpace_T_201_3a1d5::<CodeSpace>(Heap::code_space(heap));
+        local_DeactivateSpace_T_201_ad4eb::<CodeLargeObjectSpace>(Heap::code_lo_space(heap));
     }
     if marking_mode == marking_mode::kMajorMarking {
         if !Heap::shared_space(heap).is_null() {
-            DeactivateSpace_SharedSpace(Heap::shared_space(heap));
+            local_DeactivateSpace_T_201_3a1d5::<SharedSpace>(Heap::shared_space(heap));
         }
         if !Heap::shared_lo_space(heap).is_null() {
-            DeactivateSpace_SharedLargeObjectSpace(Heap::shared_lo_space(heap));
+            local_DeactivateSpace_T_201_ad4eb::<SharedLargeObjectSpace>(Heap::shared_lo_space(heap));
         }
         if !Heap::shared_trusted_space(heap).is_null() {
-            DeactivateSpace_SharedTrustedSpace(Heap::shared_trusted_space(heap));
+            local_DeactivateSpace_T_201_3a1d5::<SharedTrustedSpace>(Heap::shared_trusted_space(heap));
         }
         if !Heap::shared_trusted_lo_space(heap).is_null() {
-            DeactivateSpace_SharedTrustedLargeObjectSpace(Heap::shared_trusted_lo_space(heap));
+            local_DeactivateSpace_T_201_ad4eb::<SharedTrustedLargeObjectSpace>(Heap::shared_trusted_lo_space(heap));
         }
     }
-    DeactivateSpace_TrustedSpace(Heap::trusted_space(heap));
-    DeactivateSpace_TrustedLargeObjectSpace(Heap::trusted_lo_space(heap));
+    local_DeactivateSpace_T_201_3a1d5::<TrustedSpace>(Heap::trusted_space(heap));
+    local_DeactivateSpace_T_201_ad4eb::<TrustedLargeObjectSpace>(Heap::trusted_lo_space(heap));
 }
 
 impl MarkingBarrier {
@@ -703,9 +567,9 @@ impl MarkingBarrier {
     pub unsafe fn Activate(this: *mut Self, is_compacting: bool, marking_mode: MarkingMode) {
         (*this).is_compacting_ = is_compacting;
         (*this).marking_mode_ = marking_mode;
-        __Cr_unique_ptr_Local_3566e::op_assign(
+        __Cr_unique_ptr_Local_3566e::__Cr_op_assign_unique_ptr_Local_ref_b63d2(
             &raw mut (*this).current_worklists_,
-            &mut rt::scoped(make_unique_Local_MarkingWorklists_ptr_0(if Self::is_minor(this) {
+            &mut rt::scoped(make_unique_MarkingWorklists_ptr_ref(if Self::is_minor(this) {
                 MinorMarkSweepCollector::marking_worklists((*this).minor_collector_)
             } else {
                 MarkCompactCollector::marking_worklists((*this).major_collector_)
@@ -717,7 +581,7 @@ impl MarkingBarrier {
 
     pub unsafe fn ActivateShared(this: *mut Self) {
         let shared_isolate = Isolate::shared_space_isolate(Self::isolate(this));
-        optional_Local::emplace_MarkingWorklists_ptr_0(
+        __Cr_optional_695cf::<MarkingWorklists_Local, __optional_move_base_Local_0>::emplace_MarkingWorklists_ptr_0(
             &raw mut (*this).shared_heap_worklists_,
             &mut MarkCompactCollector::marking_worklists(Heap::mark_compact_collector(Isolate::heap(shared_isolate))),
         );
@@ -811,14 +675,16 @@ impl MarkingBarrier {
         (*this).is_activated_ = false;
         (*this).is_compacting_ = false;
         (*this).marking_mode_ = marking_mode::kNoMarking;
-        __Cr_unique_ptr_Local_3566e::reset(
+        __Cr_unique_ptr_Local_3566e::__Cr_reset_Local_ptr_9d447(
             &raw mut (*this).current_worklists_,
             std::ptr::null_mut::<MarkingWorklists_Local>(),
         );
     }
 
     pub unsafe fn DeactivateShared(this: *mut Self) {
-        __optional_destruct_base_Local_0::reset(&raw mut (*this).shared_heap_worklists_.base.base.base.base.base.base);
+        __Cr___optional_destruct_base_85709::<MarkingWorklists_Local>::__Cr_reset_0878b(
+            &raw mut (*this).shared_heap_worklists_.base.base.base.base.base.base,
+        );
     }
 
     // static
@@ -907,25 +773,31 @@ impl MarkingBarrier {
             MarkingWorklists_Local::Publish((*this).current_worklists_.op_arrow());
             let mut begin_1 = unordered_map_MutablePage_ptr_d661::begin(&raw mut (*this).typed_slots_map_);
             let end_1 = unordered_map_MutablePage_ptr_d661::end(&raw mut (*this).typed_slots_map_);
-            while !op_eq___hash_map_iterator_59c7_ref(begin_1, end_1) {
+            while !__Cr_op_eq_T_T_95895::<*mut MutablePage, unique_ptr_TypedSlots>(begin_1, end_1) {
                 {
-                    let it: *mut pair_71a7 = begin_1.op_deref();
+                    let it = begin_1.op_deref();
                     let memory_chunk = (*it).first;
                     // Access to TypeSlots need to be protected, since LocalHeaps might
                     // publish code in the background thread.
-                    let _guard = rt::scoped(MutexGuard::new_Mutex_ref(MutablePage::mutex(memory_chunk)));
-                    let typed_slots: *mut unique_ptr_TypedSlots = &raw mut (*it).second;
-                    RememberedSet_2::MergeTyped(memory_chunk, unique_ptr_TypedSlots::new(typed_slots));
+                    let _guard = rt::scoped(LockGuard::<Mutex>::new_Mutex_ref(MutablePage::mutex(memory_chunk)));
+                    let typed_slots = &raw mut (*it).second;
+                    RememberedSet::<2>::MergeTyped(memory_chunk, unique_ptr_TypedSlots::new(typed_slots));
                 }
-                __hash_map_iterator_59c7::op_inc(&raw mut begin_1);
+                __hash_map_iterator::<__hash_iterator<*mut __hash_node_6e32>>::op_inc(&raw mut begin_1);
             }
-            unordered_map_MutablePage_ptr_d661::clear(&raw mut (*this).typed_slots_map_);
+            unordered_map_MutablePage_ptr_d661::__Cr_clear_e79dc(&raw mut (*this).typed_slots_map_);
         }
     }
 
     pub unsafe fn PublishSharedIfNeeded(this: *mut Self) {
-        if optional_Local::to_bool(&raw const (*this).shared_heap_worklists_) {
-            MarkingWorklists_Local::Publish(optional_Local::op_arrow(&raw mut (*this).shared_heap_worklists_));
+        if __Cr_optional_695cf::<MarkingWorklists_Local, __optional_move_base_Local_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).shared_heap_worklists_,
+        ) {
+            MarkingWorklists_Local::Publish(
+                __Cr_optional_695cf::<MarkingWorklists_Local, __optional_move_base_Local_0>::__Cr_op_arrow_f3827(
+                    &raw mut (*this).shared_heap_worklists_,
+                ),
+            );
         }
     }
 
@@ -944,7 +816,7 @@ pub struct MarkingBarrier {
     pub minor_collector_: *mut MinorMarkSweepCollector,
     pub incremental_marking_: *mut IncrementalMarking,
     pub current_worklists_: __Cr_unique_ptr_Local_3566e,
-    pub shared_heap_worklists_: optional_Local,
+    pub shared_heap_worklists_: __Cr_optional_695cf<MarkingWorklists_Local, __optional_move_base_Local_0>,
     pub marking_state_: MarkingState,
     pub typed_slots_map_: unordered_map_MutablePage_ptr_d661,
     pub is_compacting_: bool,

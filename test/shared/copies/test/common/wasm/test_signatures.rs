@@ -4,13 +4,12 @@
 //
 // From test/common/wasm/test-signatures.h
 
-use crate::src::codegen::signature::{FixedSizeSignature_ValueType, FixedSizeSignature_ValueType_1};
+use crate::src::codegen::signature::{
+    FixedSizeSignature_ValueType_0_1, FixedSizeSignature_ValueType_0_2, FixedSizeSignature_ValueType_1,
+    FixedSizeSignature_ValueType_1_1, FixedSizeSignature_ValueType_1_2, internal_FixedSizeSignature_bf14f,
+};
 use crate::src::wasm::value_type::{IndependentHeapType, IndependentValueType, ValueType};
 use crate::test_::common::wasm::test_signatures::TestSignatures;
-use crate::test_::shared::copies::src::codegen::signature::{
-    FixedSizeSignature_ValueType_0_1, FixedSizeSignature_ValueType_0_2, FixedSizeSignature_ValueType_1_1,
-    FixedSizeSignature_ValueType_1_2,
-};
 
 impl TestSignatures {
     #[inline]
@@ -19,7 +18,7 @@ impl TestSignatures {
         param_types: IndependentValueType,
         param_types_2: IndependentValueType,
     ) {
-        FixedSizeSignature_ValueType::Params_0757(ret, param_types, param_types_2);
+        internal_FixedSizeSignature_bf14f::<ValueType>::Params_0757(ret, param_types, param_types_2);
     }
 
     #[inline]
@@ -27,14 +26,14 @@ impl TestSignatures {
         ret: *mut FixedSizeSignature_ValueType_0_1,
         param_types: IndependentValueType,
     ) {
-        FixedSizeSignature_ValueType::Params_IndependentValueType(ret, param_types);
+        internal_FixedSizeSignature_bf14f::<ValueType>::Params_IndependentValueType(ret, param_types);
     }
 
     #[inline]
     pub unsafe fn MakeSig1Return(ret: *mut FixedSizeSignature_ValueType_1, return_type: ValueType) {
         {
             let mut t_1 = rt::room!(FixedSizeSignature_ValueType_1);
-            FixedSizeSignature_ValueType::Returns_ValueType(&raw mut t_1, return_type);
+            internal_FixedSizeSignature_bf14f::<ValueType>::Returns_ValueType(&raw mut t_1, return_type);
             FixedSizeSignature_ValueType_1::Params(ret, &raw mut t_1);
         }
     }
@@ -47,7 +46,7 @@ impl TestSignatures {
     ) {
         {
             let mut t_1 = rt::room!(FixedSizeSignature_ValueType_1);
-            FixedSizeSignature_ValueType::Returns_ValueType(&raw mut t_1, return_type);
+            internal_FixedSizeSignature_bf14f::<ValueType>::Returns_ValueType(&raw mut t_1, return_type);
             FixedSizeSignature_ValueType_1::Params_IndependentHeapType(ret, &raw mut t_1, param_types);
         }
     }
@@ -61,7 +60,7 @@ impl TestSignatures {
     ) {
         {
             let mut t_1 = rt::room!(FixedSizeSignature_ValueType_1);
-            FixedSizeSignature_ValueType::Returns_ValueType(&raw mut t_1, return_type);
+            internal_FixedSizeSignature_bf14f::<ValueType>::Returns_ValueType(&raw mut t_1, return_type);
             FixedSizeSignature_ValueType_1::Params_d865(ret, &raw mut t_1, param_types, param_types_3);
         }
     }
@@ -74,7 +73,7 @@ impl TestSignatures {
     ) {
         {
             let mut t_1 = rt::room!(FixedSizeSignature_ValueType_1);
-            FixedSizeSignature_ValueType::Returns_ValueType(&raw mut t_1, return_type);
+            internal_FixedSizeSignature_bf14f::<ValueType>::Returns_ValueType(&raw mut t_1, return_type);
             FixedSizeSignature_ValueType_1::Params_IndependentValueType(ret, &raw mut t_1, param_types);
         }
     }

@@ -5,9 +5,11 @@
 // From src/compiler/turbofan-types.cc, src/compiler/turbofan-types.h
 
 use crate::instance_types;
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::include::v8_internal::SmiValuesAre31Bits;
 use crate::lib::__math::traits::isnan_f64;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
 use crate::lib::ios::ios_base;
 use crate::lib::string::string;
 use crate::src::base::bits::SignedAddOverflow32;
@@ -17,12 +19,16 @@ use crate::src::compiler::heap_refs::{
     HeapObjectRef, HeapObjectType, JSPrimitiveWrapperRef, MapRef, ObjectRef, hole_type, oddball_type,
 };
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, MakeRefAssumeMemoryFence_Object};
-use crate::src::handles::handles::{
-    DirectHandle_HeapObject, DirectHandle_TurbofanType, Handle_HeapObject, Handle_Object, Handle_TurbofanType,
-};
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::Factory;
 use crate::src::numbers::conversions::{IsInt32Double, IsMinusZero, IsUint32Double};
-use crate::src::objects::elements_kind::{ElementsKind, FAST_STRING_WRAPPER_ELEMENTS, SLOW_STRING_WRAPPER_ELEMENTS};
+use crate::src::objects::elements_kind::{FAST_STRING_WRAPPER_ELEMENTS, SLOW_STRING_WRAPPER_ELEMENTS};
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::Object;
+use crate::src::objects::turbofan_types::{
+    TurbofanBitsetType, TurbofanHeapConstantType, TurbofanOtherNumberConstantType, TurbofanRangeType, TurbofanType,
+    TurbofanUnionType,
+};
 use crate::src::wasm::value_type::{ValueType, ValueTypeBase};
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_subtyping::{IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p, TypeInModule};
@@ -79,12 +85,12 @@ impl Type {
         if (*this).IsUnion() {
             let mut min: f64 = f64::INFINITY;
             let mut i: i32 = 1;
-            let n: i32 = (*Self::AsUnion(this)).base.Length();
+            let n = (*Self::AsUnion(this)).base.Length();
             while i < n {
                 min = rt::min(min, Self::Min(&(*Self::AsUnion(this)).base.Get(i)));
                 i = i.wrapping_add(1);
             }
-            let bitset: Self = (*Self::AsUnion(this)).base.Get(0);
+            let bitset = (*Self::AsUnion(this)).base.Get(0);
             if !Self::Is(&raw const bitset, Self::NaN()) {
                 min = rt::min(min, Self::Min(&raw const bitset));
             }
@@ -103,12 +109,12 @@ impl Type {
         if (*this).IsUnion() {
             let mut max: f64 = -f64::INFINITY;
             let mut i: i32 = 1;
-            let n: i32 = (*Self::AsUnion(this)).base.Length();
+            let n = (*Self::AsUnion(this)).base.Length();
             while i < n {
                 max = rt::max(max, Self::Max(&(*Self::AsUnion(this)).base.Get(i)));
                 i = i.wrapping_add(1);
             }
-            let bitset: Self = (*Self::AsUnion(this)).base.Get(0);
+            let bitset = (*Self::AsUnion(this)).base.Get(0);
             if !Self::Is(&raw const bitset, Self::NaN()) {
                 max = rt::max(max, Self::Max(&raw const bitset));
             }
@@ -145,7 +151,7 @@ impl Type {
             // a bitset.
             let mut lub = Self::BitsetLub(&(*Self::AsUnion(this)).base.Get(0));
             let mut i: i32 = 0;
-            let n: i32 = (*Self::AsUnion(this)).base.Length();
+            let n = (*Self::AsUnion(this)).base.Length();
             while i < n {
                 // Other elements only contribute their semantic part.
                 lub |= Self::BitsetLub(&(*Self::AsUnion(this)).base.Get(i));
@@ -247,7 +253,7 @@ impl BitsetType {
             }
             instance_types::JS_ARRAY_TYPE => Self::kArray,
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE => {
-                let elements_kind: ElementsKind = map.elements_kind();
+                let elements_kind = map.elements_kind();
                 if elements_kind == FAST_STRING_WRAPPER_ELEMENTS || elements_kind == SLOW_STRING_WRAPPER_ELEMENTS {
                     return Self::kStringWrapper;
                 }
@@ -745,7 +751,7 @@ impl BitsetType {
     }
 
     pub unsafe fn Lub_f64(min: f64, max: f64) -> usize {
-        let mut lub: usize = Self::kNone;
+        let mut lub = Self::kNone;
         let mins = Self::Boundaries();
         let mut i: usize = 1;
         while i < Self::BoundariesSize() {
@@ -763,7 +769,7 @@ impl BitsetType {
     pub unsafe fn NumberBits(bits: usize) -> usize { bits & Self::kPlainNumber }
 
     pub unsafe fn Glb(min: f64, max: f64) -> usize {
-        let mut glb: usize = Self::kNone;
+        let mut glb = Self::kNone;
         let mins = Self::Boundaries();
         // If the range does not touch 0, the bound is empty.
         if max < -1.0 || min > 0.0 {
@@ -786,7 +792,7 @@ impl BitsetType {
 
     pub unsafe fn Min(bits: usize) -> f64 {
         let mins = Self::Boundaries();
-        let mz: bool = (bits & Self::kMinusZero) != 0;
+        let mz = (bits & Self::kMinusZero) != 0;
         let mut i: usize = 0;
         while i < Self::BoundariesSize() {
             if Self::Is((*mins.add(i)).internal, bits) {
@@ -799,11 +805,11 @@ impl BitsetType {
 
     pub unsafe fn Max(bits: usize) -> f64 {
         let mins = Self::Boundaries();
-        let mz: bool = (bits & Self::kMinusZero) != 0;
+        let mz = (bits & Self::kMinusZero) != 0;
         if Self::Is((*mins.add(Self::BoundariesSize().wrapping_sub(1))).internal, bits) {
             return f64::INFINITY;
         }
-        let mut i: usize = Self::BoundariesSize().wrapping_sub(1);
+        let mut i = Self::BoundariesSize().wrapping_sub(1);
         while {
             let v_1 = i;
             i = v_1.wrapping_sub(1);
@@ -837,7 +843,7 @@ impl HeapConstantType {
         (*this).heap_ref_ = heap_ref;
     }
 
-    pub unsafe fn Value(this: *const Self) -> Handle_HeapObject { HeapObjectRef::object(&raw const (*this).heap_ref_) }
+    pub unsafe fn Value(this: *const Self) -> Handle<HeapObject> { HeapObjectRef::object(&raw const (*this).heap_ref_) }
 }
 
 impl Type {
@@ -867,7 +873,7 @@ impl Type {
                 return false;
             }
             let mut i: i32 = 0;
-            let n: i32 = (*this_tuple).Arity();
+            let n = (*this_tuple).Arity();
             while i < n {
                 if !Self::Equals(&(*this_tuple).Element(i), (*that_tuple).Element(i)) {
                     return false;
@@ -891,7 +897,7 @@ impl Type {
         // (T1 \/ ... \/ Tn) <= T  if  (T1 <= T) /\ ... /\ (Tn <= T)
         if (*this).IsUnion() {
             let mut i: i32 = 0;
-            let n: i32 = (*Self::AsUnion(this)).base.Length();
+            let n = (*Self::AsUnion(this)).base.Length();
             while i < n {
                 if !Self::Is(&(*Self::AsUnion(this)).base.Get(i), that) {
                     return false;
@@ -903,7 +909,7 @@ impl Type {
         // T <= (T1 \/ ... \/ Tn)  if  (T <= T1) \/ ... \/ (T <= Tn)
         if that.IsUnion() {
             let mut i: i32 = 0;
-            let n: i32 = (*Self::AsUnion(&raw const that)).base.Length();
+            let n = (*Self::AsUnion(&raw const that)).base.Length();
             while i < n {
                 if Self::Is(this, (*Self::AsUnion(&raw const that)).base.Get(i)) {
                     return true;
@@ -945,7 +951,7 @@ impl Type {
         // (T1 \/ ... \/ Tn) overlaps T  if  (T1 overlaps T) \/ ... \/ (Tn overlaps T)
         if (*this).IsUnion() {
             let mut i: i32 = 0;
-            let n: i32 = (*Self::AsUnion(this)).base.Length();
+            let n = (*Self::AsUnion(this)).base.Length();
             while i < n {
                 if Self::Maybe(&(*Self::AsUnion(this)).base.Get(i), that) {
                     return true;
@@ -957,7 +963,7 @@ impl Type {
         // T overlaps (T1 \/ ... \/ Tn)  if  (T overlaps T1) \/ ... \/ (T overlaps Tn)
         if that.IsUnion() {
             let mut i: i32 = 0;
-            let n: i32 = (*Self::AsUnion(&raw const that)).base.Length();
+            let n = (*Self::AsUnion(&raw const that)).base.Length();
             while i < n {
                 if Self::Maybe(this, (*Self::AsUnion(&raw const that)).base.Get(i)) {
                     return true;
@@ -1035,7 +1041,7 @@ impl Type {
         } else if Self::Is(&raw const type2, type1) {
             type1 = Self::Any();
         }
-        let mut bits: usize = Self::BitsetGlb(&raw const type1) & Self::BitsetGlb(&raw const type2);
+        let mut bits = Self::BitsetGlb(&raw const type1) & Self::BitsetGlb(&raw const type2);
         let size1: i32 = if type1.IsUnion() { (*Self::AsUnion(&raw const type1)).base.Length() } else { 1 };
         let size2: i32 = if type2.IsUnion() { (*Self::AsUnion(&raw const type2)).base.Length() } else { 1 };
         let mut size: i32 = 0;
@@ -1112,7 +1118,7 @@ impl Type {
     ) -> i32 {
         if lhs.IsUnion() {
             let mut i: i32 = 0;
-            let n: i32 = (*Self::AsUnion(&raw const lhs)).base.Length();
+            let n = (*Self::AsUnion(&raw const lhs)).base.Length();
             while i < n {
                 size = Self::IntersectAux((*Self::AsUnion(&raw const lhs)).base.Get(i), rhs, result, size, lims, zone);
                 i = i.wrapping_add(1);
@@ -1121,7 +1127,7 @@ impl Type {
         }
         if rhs.IsUnion() {
             let mut i: i32 = 0;
-            let n: i32 = (*Self::AsUnion(&raw const rhs)).base.Length();
+            let n = (*Self::AsUnion(&raw const rhs)).base.Length();
             while i < n {
                 size = Self::IntersectAux(lhs, (*Self::AsUnion(&raw const rhs)).base.Get(i), result, size, lims, zone);
                 i = i.wrapping_add(1);
@@ -1215,7 +1221,7 @@ impl Type {
 
     pub unsafe fn Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
         broker: *mut JSHeapBroker,
-        value: Handle_Object,
+        value: Handle<Object>,
         zone: *mut Zone,
     ) -> Self {
         // TODO(jgruber,chromium:1209798): Using kAssumeMemoryFence works around
@@ -1290,7 +1296,7 @@ impl Type {
         let result = UnionType::New(size, zone);
         size = 0;
         // Compute the new bitset.
-        let mut new_bitset: usize = Self::BitsetGlb(&raw const type1) | Self::BitsetGlb(&raw const type2);
+        let mut new_bitset = Self::BitsetGlb(&raw const type1) | Self::BitsetGlb(&raw const type2);
         // Deal with ranges.
         let mut range = Self::None_();
         let range1 = Self::GetRange(&raw const type1);
@@ -1331,7 +1337,7 @@ impl Type {
         }
         if type_.IsUnion() {
             let mut i: i32 = 0;
-            let n: i32 = (*Self::AsUnion(&raw const type_)).base.Length();
+            let n = (*Self::AsUnion(&raw const type_)).base.Length();
             while i < n {
                 size = Self::AddToUnion((*Self::AsUnion(&raw const type_)).base.Get(i), result, size, zone);
                 i = i.wrapping_add(1);
@@ -1353,7 +1359,7 @@ impl Type {
         if size == 1 {
             return (*unioned).base.Get(0);
         }
-        let bits: usize = (*unioned).base.Get(0).AsBitset();
+        let bits = (*unioned).base.Get(0).AsBitset();
         // If the union only consists of a range, we can get rid of the union.
         if size == 2 && bits == BitsetType::kNone {
             if (*unioned).base.Get(1).IsRange() {
@@ -1374,7 +1380,7 @@ impl Type {
         } else if (*this).IsUnion() {
             let mut result: i32 = 0;
             let mut i: i32 = 0;
-            let n: i32 = (*Self::AsUnion(this)).base.Length();
+            let n = (*Self::AsUnion(this)).base.Length();
             while i < n {
                 if (*Self::AsUnion(this)).base.Get(i).IsHeapConstant() {
                     result = result.wrapping_add(1);
@@ -1505,7 +1511,7 @@ impl BitsetType {
             return;
         }
         // clang-format off
-        let mut is_first: bool = true;
+        let mut is_first = true;
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut i = (size_of::<[i8; 103]>() - 1) as i32;
         while bits != 0 && i >= 0 {
@@ -1672,9 +1678,9 @@ impl Type {
         } else if (*this).IsUnion() {
             op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
             let mut i: i32 = 0;
-            let n: i32 = (*Self::AsUnion(this)).base.Length();
+            let n = (*Self::AsUnion(this)).base.Length();
             while i < n {
-                let type_i: Self = (*Self::AsUnion(this)).base.Get(i);
+                let type_i = (*Self::AsUnion(this)).base.Get(i);
                 if i > 0 {
                     op_shl_char_traits_i8_i8_ptr(os, c" | ".as_ptr());
                 }
@@ -1685,9 +1691,9 @@ impl Type {
         } else if (*this).IsTuple() {
             op_shl_char_traits_i8_i8_ptr(os, c"<".as_ptr());
             let mut i: i32 = 0;
-            let n: i32 = (*Self::AsTuple(this)).Arity();
+            let n = (*Self::AsTuple(this)).Arity();
             while i < n {
-                let type_i: Self = (*Self::AsTuple(this)).Element(i);
+                let type_i = (*Self::AsTuple(this)).Element(i);
                 if i > 0 {
                     op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
                 }
@@ -1797,12 +1803,12 @@ pub unsafe fn op_shl(os: *mut ostream, type_: Type) -> *mut ostream {
 }
 
 impl Type {
-    pub unsafe fn AllocateOnHeap(this: *mut Self, factory: *mut Factory) -> Handle_TurbofanType {
+    pub unsafe fn AllocateOnHeap(this: *mut Self, factory: *mut Factory) -> Handle<TurbofanType> {
         if (*this).IsBitset() {
-            let bits: usize = (*this).AsBitset();
+            let bits = (*this).AsBitset();
             let low = (bits & 0xffffffff) as u32;
             let high = ((bits >> 32) & 0xffffffff) as u32;
-            Handle_TurbofanType::new_TurbofanBitsetType(Factory::NewTurbofanBitsetType(
+            Handle::<TurbofanType>::new_T_172::<TurbofanBitsetType>(Factory::NewTurbofanBitsetType(
                 factory,
                 low,
                 high,
@@ -1813,10 +1819,10 @@ impl Type {
             let mut result = Self::AllocateOnHeap(&mut (*union_type).base.Get(0), factory);
             let mut i: i32 = 1;
             while i < (*union_type).base.Length() {
-                result = Handle_TurbofanType::new_TurbofanUnionType(Factory::NewTurbofanUnionType(
+                result = Handle::<TurbofanType>::new_T_172::<TurbofanUnionType>(Factory::NewTurbofanUnionType(
                     factory,
-                    DirectHandle_TurbofanType::new_TurbofanType(result),
-                    DirectHandle_TurbofanType::new_TurbofanType(Self::AllocateOnHeap(
+                    DirectHandle::<TurbofanType>::internal_new_T_674_f08ef(result),
+                    DirectHandle::<TurbofanType>::internal_new_T_674_f08ef(Self::AllocateOnHeap(
                         &mut (*union_type).base.Get(i),
                         factory,
                     )),
@@ -1826,19 +1832,23 @@ impl Type {
             }
             result
         } else if (*this).IsHeapConstant() {
-            Handle_TurbofanType::new_TurbofanHeapConstantType(Factory::NewTurbofanHeapConstantType(
+            Handle::<TurbofanType>::new_T_172::<TurbofanHeapConstantType>(Factory::NewTurbofanHeapConstantType(
                 factory,
-                DirectHandle_HeapObject::new_HeapObject(HeapConstantType::Value(Self::AsHeapConstant(this))),
+                DirectHandle::<HeapObject>::internal_new_T_674_f08ef(HeapConstantType::Value(Self::AsHeapConstant(
+                    this,
+                ))),
                 allocation_type::kYoung,
             ))
         } else if (*this).IsOtherNumberConstant() {
-            Handle_TurbofanType::new_TurbofanOtherNumberConstantType(Factory::NewTurbofanOtherNumberConstantType(
-                factory,
-                (*Self::AsOtherNumberConstant(this)).Value(),
-                allocation_type::kYoung,
-            ))
+            Handle::<TurbofanType>::new_T_172::<TurbofanOtherNumberConstantType>(
+                Factory::NewTurbofanOtherNumberConstantType(
+                    factory,
+                    (*Self::AsOtherNumberConstant(this)).Value(),
+                    allocation_type::kYoung,
+                ),
+            )
         } else if (*this).IsRange() {
-            Handle_TurbofanType::new_TurbofanRangeType(Factory::NewTurbofanRangeType(
+            Handle::<TurbofanType>::new_T_172::<TurbofanRangeType>(Factory::NewTurbofanRangeType(
                 factory,
                 RangeType::Min(Self::AsRange(this)),
                 RangeType::Max(Self::AsRange(this)),
@@ -2084,9 +2094,9 @@ impl RangeType {
     }
 
     #[inline]
-    pub unsafe fn New(mut lim: RangeType_Limits, zone: *mut Zone) -> *mut Self {
-        let mut bits = BitsetType::Lub_f64(lim.min, lim.max);
-        Zone::New_RangeType_usize_ref_Limits_ref(zone, &raw mut bits, &raw mut lim)
+    pub unsafe fn New(lim: RangeType_Limits, zone: *mut Zone) -> *mut Self {
+        let bits = BitsetType::Lub_f64(lim.min, lim.max);
+        Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(bits, lim))
     }
 
     #[inline]
@@ -2108,8 +2118,8 @@ pub struct WasmType {
 
 impl WasmType {
     #[inline]
-    pub unsafe fn New(mut value_type: ValueType, mut module: *const WasmModule, zone: *mut Zone) -> *mut Self {
-        Zone::New_WasmType_79e2(zone, &raw mut value_type, &raw mut module)
+    pub unsafe fn New(value_type: ValueType, module: *const WasmModule, zone: *mut Zone) -> *mut Self {
+        Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(value_type, module))
     }
 
     #[inline]
@@ -2536,7 +2546,7 @@ impl Type {
         if self.IsBitset() {
             return false;
         }
-        let base: *const TypeBase = self.ToTypeBase();
+        let base = self.ToTypeBase();
         (*base).kind() == kind
     }
 
@@ -2574,8 +2584,8 @@ impl OtherNumberConstantType {
     pub unsafe fn Value(self) -> f64 { self.value_ }
 
     #[inline]
-    pub unsafe fn New(mut value: f64, zone: *mut Zone) -> *mut Self {
-        Zone::New_OtherNumberConstantType_f64_ref(zone, &raw mut value)
+    pub unsafe fn New(value: f64, zone: *mut Zone) -> *mut Self {
+        Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(value))
     }
 
     #[inline]
@@ -2602,8 +2612,8 @@ impl HeapConstantType {
     pub unsafe fn Ref(this: *const Self) -> HeapObjectRef { (*this).heap_ref_ }
 
     #[inline]
-    pub unsafe fn New(mut heap_ref: HeapObjectRef, mut bitset: usize, zone: *mut Zone) -> *mut Self {
-        Zone::New_HeapConstantType_0942(zone, &raw mut bitset, &raw mut heap_ref)
+    pub unsafe fn New(heap_ref: HeapObjectRef, bitset: usize, zone: *mut Zone) -> *mut Self {
+        Zone::New_HeapConstantType(zone, bitset, heap_ref)
     }
 
     #[inline]
@@ -2641,7 +2651,7 @@ impl StructuralType {
         Self {
             base: TypeBase::new(kind),
             length_: length,
-            elements_: Zone::internal_AllocateArray_Type_Type_array_usize_115_96936(zone, length as usize),
+            elements_: Zone::AllocateArray::<Type>(zone, length as usize),
         }
     }
 }
@@ -2670,8 +2680,8 @@ impl TupleType {
     }
 
     #[inline]
-    pub unsafe fn New(mut length: i32, mut zone: *mut Zone) -> *mut Self {
-        Zone::New_TupleType_i32_ref_Zone_ptr_ref(zone, &raw mut length, &raw mut zone)
+    pub unsafe fn New(length: i32, zone: *mut Zone) -> *mut Self {
+        Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(length, zone))
     }
 }
 
@@ -2695,7 +2705,7 @@ impl UnionType {
     }
 
     #[inline]
-    pub unsafe fn New(mut length: i32, mut zone: *mut Zone) -> *mut Self {
-        Zone::New_UnionType_i32_ref_Zone_ptr_ref(zone, &raw mut length, &raw mut zone)
+    pub unsafe fn New(length: i32, zone: *mut Zone) -> *mut Self {
+        Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(length, zone))
     }
 }

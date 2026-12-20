@@ -5,18 +5,19 @@
 // From src/utils/identity-map.cc, src/utils/identity-map.h
 
 use crate::include::v8_callbacks::GCType;
-use crate::lib::__memory::uninitialized_algorithms::uninitialized_fill_n_usize_ptr_usize_usize;
-use crate::lib::__utility::pair::pair_usize_usize;
-use crate::lib::__utility::swap::swap_usize;
-use crate::src::base::hashing::hash_usize;
+use crate::lib::__memory::uninitialized_algorithms::uninitialized_fill_n_usize;
+use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::{vector_i32, vector_pair_usize_usize};
+use crate::lib::tuple::tuple_i32_ref_bool_ref;
+use crate::src::base::hashing::hash;
 use crate::src::base::hashmap::DefaultAllocationPolicy;
 use crate::src::base::logging::{CmpNEImpl_usize_usize, V8_Fatal};
-use crate::src::copies::lib::__utility::pair::pair_i32_bool;
-use crate::src::copies::lib::__vector::vector::{vector_i32, vector_pair_usize_usize};
-use crate::src::copies::lib::tuple::{tie_i32_bool, tuple_i32_ref_bool_ref};
-use crate::src::handles::handles::DirectHandle_Object;
+use crate::src::copies::lib::tuple::tie_i32_bool;
+use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::gc_callbacks::GCRootsProvider;
 use crate::src::heap::heap::Heap;
+use crate::src::objects::objects::Object;
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, root};
@@ -66,30 +67,30 @@ impl IdentityMapBase {
         (*this).is_iterable_ = false;
     }
 
-    pub unsafe fn ScanKeysFor(this: *const Self, address: usize, hash: u32) -> pair_i32_bool {
-        let start = (hash & (*this).mask_ as u32) as i32;
-        let not_mapped: usize = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
+    pub unsafe fn ScanKeysFor(this: *const Self, address: usize, hash: u32) -> pair<i32, bool> {
+        let start = hash as i32 & (*this).mask_;
+        let not_mapped = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
         let mut index = start;
         while index < (*this).capacity_ {
             if *(*this).keys_.offset(index as isize) == address {
-                return pair_i32_bool::new_i32_ref_bool_0(index, true);
+                return pair::<i32, bool>::__Cr_new_T_T_155_a811d(index, true);
             }
             if *(*this).keys_.offset(index as isize) == not_mapped {
-                return pair_i32_bool::new_i32_ref_bool_0(index, false);
+                return pair::<i32, bool>::__Cr_new_T_T_155_a811d(index, false);
             }
             index = index.wrapping_add(1);
         }
         let mut index: i32 = 0;
         while index < start {
             if *(*this).keys_.offset(index as isize) == address {
-                return pair_i32_bool::new_i32_ref_bool_0(index, true);
+                return pair::<i32, bool>::__Cr_new_T_T_155_a811d(index, true);
             }
             if *(*this).keys_.offset(index as isize) == not_mapped {
-                return pair_i32_bool::new_i32_ref_bool_0(index, false);
+                return pair::<i32, bool>::__Cr_new_T_T_155_a811d(index, false);
             }
             index = index.wrapping_add(1);
         }
-        pair_i32_bool::new_i32_bool_0(-1, false)
+        pair::<i32, bool>::__Cr_new_T_T_155_a811d(-1, false)
     }
 
     pub unsafe fn ShouldGrow(this: *const Self) -> bool {
@@ -97,23 +98,23 @@ impl IdentityMapBase {
         (*this).size_.wrapping_add((*this).size_ / 4) >= (*this).capacity_
     }
 
-    pub unsafe fn InsertKey(this: *mut Self, address: usize, hash: u32) -> pair_i32_bool {
+    pub unsafe fn InsertKey(this: *mut Self, address: usize, hash: u32) -> pair<i32, bool> {
         if Self::ShouldGrow(this) {
             Self::Resize(this, (*this).capacity_.wrapping_mul(kResizeFactor));
         }
-        let not_mapped: usize = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
-        let start = (hash & (*this).mask_ as u32) as i32;
+        let not_mapped = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
+        let start = hash as i32 & (*this).mask_;
         // Guaranteed to terminate since size_ < capacity_, there must be at least
         // one empty slot.
         let mut index = start;
         loop {
             if *(*this).keys_.offset(index as isize) == address {
-                return pair_i32_bool::new_i32_ref_bool_0(index, true);
+                return pair::<i32, bool>::__Cr_new_T_T_155_a811d(index, true);
             }
             if *(*this).keys_.offset(index as isize) == not_mapped {
                 (*this).size_ = (*this).size_.wrapping_add(1);
                 *(*this).keys_.offset(index as isize) = address;
-                return pair_i32_bool::new_i32_ref_bool_0(index, false);
+                return pair::<i32, bool>::__Cr_new_T_T_155_a811d(index, false);
             }
             index = index.wrapping_add(1) & (*this).mask_;
         }
@@ -123,7 +124,7 @@ impl IdentityMapBase {
         if !deleted_value.is_null() {
             *deleted_value = *(*this).values_.offset(index as isize);
         }
-        let not_mapped: usize = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
+        let not_mapped = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
         *(*this).keys_.offset(index as isize) = not_mapped;
         *(*this).values_.offset(index as isize) = 0;
         (*this).size_ = (*this).size_.wrapping_sub(1);
@@ -141,7 +142,7 @@ impl IdentityMapBase {
             if key == not_mapped {
                 break;
             }
-            let expected_index = (Self::Hash(this, key) & (*this).mask_ as u32) as i32;
+            let expected_index = Self::Hash(this, key) as i32 & (*this).mask_;
             if index < next_index {
                 if index < expected_index && expected_index <= next_index {
                     continue;
@@ -149,8 +150,14 @@ impl IdentityMapBase {
             } else if index < expected_index || expected_index <= next_index {
                 continue;
             }
-            swap_usize((*this).keys_.offset(index as isize), (*this).keys_.offset(next_index as isize));
-            swap_usize((*this).values_.offset(index as isize), (*this).values_.offset(next_index as isize));
+            __Cr_swap_T_T_41_4e003::<usize>(
+                (*this).keys_.offset(index as isize),
+                (*this).keys_.offset(next_index as isize),
+            );
+            __Cr_swap_T_T_41_4e003::<usize>(
+                (*this).values_.offset(index as isize),
+                (*this).values_.offset(next_index as isize),
+            );
             index = next_index;
         }
         true
@@ -160,12 +167,12 @@ impl IdentityMapBase {
         let hash = Self::Hash(this, key);
         let mut index: i32 = 0;
         let mut found = false;
-        let mut t_2: pair_i32_bool = Self::ScanKeysFor(this, key, hash);
+        let mut t_2 = Self::ScanKeysFor(this, key, hash);
         tuple_i32_ref_bool_ref::op_assign_i32_bool_0(&mut tie_i32_bool(&raw mut index, &raw mut found), &raw mut t_2);
         if !found && (*this).invalidated_ {
             // Miss; rehash if there was a GC, then lookup again.
             Self::Rehash(this as *mut Self);
-            let mut t_4: pair_i32_bool = Self::ScanKeysFor(this, key, hash);
+            let mut t_4 = Self::ScanKeysFor(this, key, hash);
             tuple_i32_ref_bool_ref::op_assign_i32_bool_0(
                 &mut tie_i32_bool(&raw mut index, &raw mut found),
                 &raw mut t_4,
@@ -174,12 +181,12 @@ impl IdentityMapBase {
         if found { index } else { -1 }
     }
 
-    pub unsafe fn LookupOrInsert(this: *mut Self, key: usize) -> pair_i32_bool {
+    pub unsafe fn LookupOrInsert(this: *mut Self, key: usize) -> pair<i32, bool> {
         let hash = Self::Hash(this, key);
         // Perform an optimistic lookup.
         let mut index: i32 = 0;
         let mut already_exists = false;
-        let mut t_2: pair_i32_bool = Self::ScanKeysFor(this, key, hash);
+        let mut t_2 = Self::ScanKeysFor(this, key, hash);
         tuple_i32_ref_bool_ref::op_assign_i32_bool_0(
             &mut tie_i32_bool(&raw mut index, &raw mut already_exists),
             &raw mut t_2,
@@ -191,7 +198,7 @@ impl IdentityMapBase {
                 index = -1;
             }
             if index < 0 || Self::ShouldGrow(this) {
-                let mut t_4: pair_i32_bool = Self::InsertKey(this, key, hash);
+                let mut t_4 = Self::InsertKey(this, key, hash);
                 tuple_i32_ref_bool_ref::op_assign_i32_bool_0(
                     &mut tie_i32_bool(&raw mut index, &raw mut already_exists),
                     &raw mut t_4,
@@ -204,27 +211,27 @@ impl IdentityMapBase {
                 *(*this).keys_.offset(index as isize) = key;
             }
         }
-        pair_i32_bool::new_i32_ref_bool_ref_0(index, already_exists)
+        pair::<i32, bool>::__Cr_new_T_T_155_a811d(index, already_exists)
     }
 
     pub unsafe fn Hash(this: *const Self, address: usize) -> u32 {
         let _cmp =
             CmpNEImpl_usize_usize(address, ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr());
         rt::check!(_cmp, V8_Fatal, c"address != ReadOnlyRoots(heap_).not_mapped_symbol().ptr()");
-        (*this).hasher_.call(address) as u32
+        (*this).hasher_.call_usize_ref(address) as u32
     }
 
     // Searches this map for the given key using the object's address
     // as the identity, returning:
     //    found => a pointer to the storage location for the value, true
     //    not found => a pointer to a new storage location for the value, false
-    pub unsafe fn FindOrInsertEntry(this: *mut Self, key: usize) -> IdentityMapFindResult_usize {
+    pub unsafe fn FindOrInsertEntry(this: *mut Self, key: usize) -> IdentityMapFindResult<usize> {
         rt::check!(!Self::is_iterable(this), V8_Fatal, c"!is_iterable()");
         if (*this).capacity_ == 0 {
-            return IdentityMapFindResult_usize { entry: Self::InsertEntry(this, key), already_exists: false };
+            return IdentityMapFindResult::<usize> { entry: Self::InsertEntry(this, key), already_exists: false };
         }
         let lookup_result = Self::LookupOrInsert(this, key);
-        IdentityMapFindResult_usize {
+        IdentityMapFindResult::<usize> {
             entry: (*this).values_.offset(lookup_result.first as isize),
             already_exists: lookup_result.second,
         }
@@ -252,7 +259,7 @@ impl IdentityMapBase {
             (*this).capacity_ = kInitialIdentityMapSize;
             (*this).mask_ = kInitialIdentityMapSize - 1;
             (*this).invalidated_ = false;
-            let not_mapped: usize = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
+            let not_mapped = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
             (*this).keys_ = ((**(this as *const *const IdentityMapBase_vtable)).NewPointerArray)(
                 this,
                 (*this).capacity_ as usize,
@@ -279,7 +286,7 @@ impl IdentityMapBase {
         }
         let mut index: i32 = 0;
         let mut already_exists = false;
-        let mut t_2: pair_i32_bool = Self::InsertKey(this, key, Self::Hash(this, key));
+        let mut t_2 = Self::InsertKey(this, key, Self::Hash(this, key));
         tuple_i32_ref_bool_ref::op_assign_i32_bool_0(
             &mut tie_i32_bool(&raw mut index, &raw mut already_exists),
             &raw mut t_2,
@@ -314,7 +321,7 @@ impl IdentityMapBase {
 
     pub unsafe fn NextIndex(this: *const Self, mut index: i32) -> i32 {
         rt::check!(Self::is_iterable(this), V8_Fatal, c"is_iterable()");
-        let not_mapped: usize = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
+        let not_mapped = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
         index = index.wrapping_add(1);
         while index < (*this).capacity_ {
             if *(*this).keys_.offset(index as isize) != not_mapped {
@@ -335,18 +342,18 @@ impl IdentityMapBase {
         // Search the table looking for keys that wouldn't be found with their
         // current hashcode and evacuate them.
         let mut last_empty: i32 = -1;
-        let not_mapped: usize = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
+        let not_mapped = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
         let mut i: i32 = 0;
         while i < (*this).capacity_ {
             if *(*this).keys_.offset(i as isize) == not_mapped {
                 last_empty = i;
             } else {
-                let pos = (Self::Hash(this, *(*this).keys_.offset(i as isize)) & (*this).mask_ as u32) as i32;
+                let pos = Self::Hash(this, *(*this).keys_.offset(i as isize)) as i32 & (*this).mask_;
                 if pos <= last_empty || pos > i {
                     // Evacuate an entry that is in the wrong place.
-                    vector_pair_usize_usize::push_back(
+                    vector_pair_usize_usize::__Cr_push_back_T_780bf(
                         &raw mut reinsert,
-                        &mut pair_usize_usize::__Cr_new_usize_ref_usize_ref_0_usize_ref_usize_ref_155_08dad(
+                        pair::<usize, usize>::__Cr_new_T_T_155_a811d(
                             *(*this).keys_.offset(i as isize),
                             *(*this).values_.offset(i as isize),
                         ),
@@ -378,7 +385,7 @@ impl IdentityMapBase {
         (*this).mask_ = (*this).capacity_.wrapping_sub(1);
         (*this).invalidated_ = false;
         (*this).size_ = 0;
-        let not_mapped: usize = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
+        let not_mapped = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
         (*this).keys_ = ((**(this as *const *const IdentityMapBase_vtable)).NewPointerArray)(
             this,
             (*this).capacity_ as usize,
@@ -419,36 +426,8 @@ impl IdentityMapBase {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IdentityMapFindResult_i32 {
-    pub entry: *mut i32,
-    pub already_exists: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IdentityMapFindResult_vector_i32_ptr {
-    pub entry: *mut *mut vector_i32,
-    pub already_exists: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IdentityMapFindResult_u32 {
-    pub entry: *mut u32,
-    pub already_exists: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IdentityMapFindResult_usize_ptr {
-    pub entry: *mut *mut usize,
-    pub already_exists: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IdentityMapFindResult_usize {
-    pub entry: *mut usize,
+pub struct IdentityMapFindResult<T> {
+    pub entry: *mut T,
     pub already_exists: bool,
 }
 
@@ -458,7 +437,7 @@ pub struct IdentityMapFindResult_usize {
 #[derive(Clone, Copy)]
 pub struct IdentityMapBase {
     pub base: GCRootsProvider,
-    pub hasher_: hash_usize,
+    pub hasher_: hash<usize>,
     pub heap_: *mut Heap,
     // Set to true on GCs. We need to Rehash() once true.
     pub invalidated_: bool,
@@ -514,7 +493,7 @@ impl IdentityMapBase {
     pub unsafe fn new(heap: *mut Heap) -> Self {
         let mut this = Self {
             base: GCRootsProvider::new(),
-            hasher_: rt::room!(hash_usize),
+            hasher_: rt::room!(hash<usize>),
             heap_: heap,
             invalidated_: false,
             size_: 0,
@@ -544,9 +523,9 @@ impl IdentityMapBase {
 // operations wrt synchronization.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IdentityMap_i32_DefaultAllocationPolicy {
+pub struct internal_IdentityMap_03147<V, AllocationPolicy> {
     pub base: GCRootsProvider,
-    pub hasher_: hash_usize,
+    pub hasher_: hash<usize>,
     pub heap_: *mut Heap,
     // Set to true on GCs. We need to Rehash() once true.
     pub invalidated_: bool,
@@ -556,152 +535,68 @@ pub struct IdentityMap_i32_DefaultAllocationPolicy {
     pub keys_: *mut usize,
     pub values_: *mut usize,
     pub is_iterable_: bool,
-    pub allocator_: DefaultAllocationPolicy,
+    pub allocator_: AllocationPolicy,
+    pub _of: std::marker::PhantomData<V>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IdentityMap_i32_DefaultAllocationPolicy_vtable {
-    pub destroy: unsafe fn(*mut IdentityMap_i32_DefaultAllocationPolicy),
-    pub delete: unsafe fn(*mut IdentityMap_i32_DefaultAllocationPolicy),
-    pub Iterate: unsafe fn(*mut IdentityMap_i32_DefaultAllocationPolicy, *mut RootVisitor),
-    pub GCEpilogueInSafepoint: unsafe fn(*mut IdentityMap_i32_DefaultAllocationPolicy, GCType),
-    pub NewPointerArray: unsafe fn(*mut IdentityMap_i32_DefaultAllocationPolicy, usize, usize) -> *mut usize,
-    pub DeletePointerArray: unsafe fn(*mut IdentityMap_i32_DefaultAllocationPolicy, *mut usize, usize),
+pub struct IdentityMap_vtable<V, AllocationPolicy, T> {
+    pub destroy: unsafe fn(*mut T),
+    pub delete: unsafe fn(*mut T),
+    pub Iterate: unsafe fn(*mut T, *mut RootVisitor),
+    pub GCEpilogueInSafepoint: unsafe fn(*mut T, GCType),
+    pub NewPointerArray: unsafe fn(*mut T, usize, usize) -> *mut usize,
+    pub DeletePointerArray: unsafe fn(*mut T, *mut usize, usize),
+    pub _of: std::marker::PhantomData<(V, AllocationPolicy)>,
 }
 
-pub static IdentityMap_i32_DefaultAllocationPolicy_VTABLE: rt::Const<(
-    rt::VTable<IdentityMap_i32_DefaultAllocationPolicy_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: IdentityMap_i32_DefaultAllocationPolicy_vtable {
-        destroy: IdentityMap_i32_DefaultAllocationPolicy::dtor,
-        delete: |p0| unsafe {
-            IdentityMap_i32_DefaultAllocationPolicy::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) },
-        GCEpilogueInSafepoint: |p0, p1| unsafe {
-            IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1)
-        },
-        NewPointerArray: IdentityMap_i32_DefaultAllocationPolicy::NewPointerArray,
-        DeletePointerArray: IdentityMap_i32_DefaultAllocationPolicy::DeletePointerArray,
-    },
-},));
+pub type IdentityMap_i32_DefaultAllocationPolicy_vtable =
+    IdentityMap_vtable<i32, DefaultAllocationPolicy, internal_IdentityMap_03147<i32, DefaultAllocationPolicy>>;
+
+pub static IdentityMap_i32_DefaultAllocationPolicy_VTABLE: rt::Const<(rt::VTable<IdentityMap_i32_DefaultAllocationPolicy_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: IdentityMap_i32_DefaultAllocationPolicy_vtable { destroy: internal_IdentityMap_03147::<i32, DefaultAllocationPolicy>::internal_dtor_bdd96, delete: |p0| unsafe {
+        internal_IdentityMap_03147::<i32, DefaultAllocationPolicy>::internal_dtor_bdd96(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) }, GCEpilogueInSafepoint: |p0, p1| unsafe { IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1) }, NewPointerArray: internal_IdentityMap_03147::<i32, DefaultAllocationPolicy>::internal_NewPointerArray_usize_usize_eacf7, DeletePointerArray: internal_IdentityMap_03147::<i32, DefaultAllocationPolicy>::internal_DeletePointerArray_usize_ptr_usize_a258e, _of: std::marker::PhantomData } },
+));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IdentityMap_vector_i32_ptr_8be8 {
-    pub base: GCRootsProvider,
-    pub hasher_: hash_usize,
-    pub heap_: *mut Heap,
-    // Set to true on GCs. We need to Rehash() once true.
-    pub invalidated_: bool,
-    pub size_: i32,
-    pub capacity_: i32,
-    pub mask_: i32,
-    pub keys_: *mut usize,
-    pub values_: *mut usize,
-    pub is_iterable_: bool,
-    pub allocator_: DefaultAllocationPolicy,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IdentityMap_vector_i32_ptr_8be8_vtable {
-    pub destroy: unsafe fn(*mut IdentityMap_vector_i32_ptr_8be8),
-    pub delete: unsafe fn(*mut IdentityMap_vector_i32_ptr_8be8),
-    pub Iterate: unsafe fn(*mut IdentityMap_vector_i32_ptr_8be8, *mut RootVisitor),
-    pub GCEpilogueInSafepoint: unsafe fn(*mut IdentityMap_vector_i32_ptr_8be8, GCType),
-    pub NewPointerArray: unsafe fn(*mut IdentityMap_vector_i32_ptr_8be8, usize, usize) -> *mut usize,
-    pub DeletePointerArray: unsafe fn(*mut IdentityMap_vector_i32_ptr_8be8, *mut usize, usize),
-}
-
-pub static IdentityMap_vector_i32_ptr_8be8_VTABLE: rt::Const<(rt::VTable<IdentityMap_vector_i32_ptr_8be8_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: IdentityMap_vector_i32_ptr_8be8_vtable {
-            destroy: IdentityMap_vector_i32_ptr_8be8::dtor,
-            delete: |p0| unsafe {
-                IdentityMap_vector_i32_ptr_8be8::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) },
-            GCEpilogueInSafepoint: |p0, p1| unsafe {
-                IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1)
-            },
-            NewPointerArray: IdentityMap_vector_i32_ptr_8be8::NewPointerArray,
-            DeletePointerArray: IdentityMap_vector_i32_ptr_8be8::DeletePointerArray,
-        },
-    },));
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IdentityMap_u32_FreeStoreAllocationPolicy {
-    pub base: GCRootsProvider,
-    pub hasher_: hash_usize,
-    pub heap_: *mut Heap,
-    // Set to true on GCs. We need to Rehash() once true.
-    pub invalidated_: bool,
-    pub size_: i32,
-    pub capacity_: i32,
-    pub mask_: i32,
-    pub keys_: *mut usize,
-    pub values_: *mut usize,
-    pub is_iterable_: bool,
-    pub allocator_: FreeStoreAllocationPolicy,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IdentityMap_u32_FreeStoreAllocationPolicy_vtable {
-    pub destroy: unsafe fn(*mut IdentityMap_u32_FreeStoreAllocationPolicy),
-    pub delete: unsafe fn(*mut IdentityMap_u32_FreeStoreAllocationPolicy),
-    pub Iterate: unsafe fn(*mut IdentityMap_u32_FreeStoreAllocationPolicy, *mut RootVisitor),
-    pub GCEpilogueInSafepoint: unsafe fn(*mut IdentityMap_u32_FreeStoreAllocationPolicy, GCType),
-    pub NewPointerArray: unsafe fn(*mut IdentityMap_u32_FreeStoreAllocationPolicy, usize, usize) -> *mut usize,
-    pub DeletePointerArray: unsafe fn(*mut IdentityMap_u32_FreeStoreAllocationPolicy, *mut usize, usize),
-}
-
-pub static IdentityMap_u32_FreeStoreAllocationPolicy_VTABLE: rt::Const<(
-    rt::VTable<IdentityMap_u32_FreeStoreAllocationPolicy_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: IdentityMap_u32_FreeStoreAllocationPolicy_vtable {
-        destroy: IdentityMap_u32_FreeStoreAllocationPolicy::dtor,
-        delete: |p0| unsafe {
-            IdentityMap_u32_FreeStoreAllocationPolicy::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) },
-        GCEpilogueInSafepoint: |p0, p1| unsafe {
-            IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1)
-        },
-        NewPointerArray: IdentityMap_u32_FreeStoreAllocationPolicy::NewPointerArray,
-        DeletePointerArray: IdentityMap_u32_FreeStoreAllocationPolicy::DeletePointerArray,
-    },
-},));
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IdentityMap_u32_ZoneAllocationPolicy {
+pub struct internal_IdentityMap_77165<V> {
     pub base: IdentityMapBase,
     pub allocator_: ZoneAllocationPolicy,
+    pub _of: std::marker::PhantomData<V>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IdentityMap_u32_ZoneAllocationPolicy_vtable {
-    pub destroy: unsafe fn(*mut IdentityMap_u32_ZoneAllocationPolicy),
-    pub delete: unsafe fn(*mut IdentityMap_u32_ZoneAllocationPolicy),
-    pub Iterate: unsafe fn(*mut IdentityMap_u32_ZoneAllocationPolicy, *mut RootVisitor),
-    pub GCEpilogueInSafepoint: unsafe fn(*mut IdentityMap_u32_ZoneAllocationPolicy, GCType),
-    pub NewPointerArray: unsafe fn(*mut IdentityMap_u32_ZoneAllocationPolicy, usize, usize) -> *mut usize,
-    pub DeletePointerArray: unsafe fn(*mut IdentityMap_u32_ZoneAllocationPolicy, *mut usize, usize),
-}
+pub type IdentityMap_i32_ZoneAllocationPolicy_vtable =
+    IdentityMap_vtable<i32, ZoneAllocationPolicy, internal_IdentityMap_77165<i32>>;
+
+pub type IdentityMap_vector_i32_ptr_8be8_vtable = IdentityMap_vtable<
+    *mut vector_i32,
+    DefaultAllocationPolicy,
+    internal_IdentityMap_03147<*mut vector_i32, DefaultAllocationPolicy>,
+>;
+
+pub static IdentityMap_vector_i32_ptr_8be8_VTABLE: rt::Const<(rt::VTable<IdentityMap_vector_i32_ptr_8be8_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: IdentityMap_vector_i32_ptr_8be8_vtable { destroy: internal_IdentityMap_03147::<*mut vector_i32, DefaultAllocationPolicy>::internal_dtor_fed32, delete: |p0| unsafe {
+        internal_IdentityMap_03147::<*mut vector_i32, DefaultAllocationPolicy>::internal_dtor_fed32(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) }, GCEpilogueInSafepoint: |p0, p1| unsafe { IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1) }, NewPointerArray: internal_IdentityMap_03147::<*mut vector_i32, DefaultAllocationPolicy>::internal_NewPointerArray_usize_usize_b0e57, DeletePointerArray: internal_IdentityMap_03147::<*mut vector_i32, DefaultAllocationPolicy>::internal_DeletePointerArray_usize_ptr_usize_0a3bd, _of: std::marker::PhantomData } },
+));
+
+pub type IdentityMap_u32_FreeStoreAllocationPolicy_vtable =
+    IdentityMap_vtable<u32, FreeStoreAllocationPolicy, internal_IdentityMap_03147<u32, FreeStoreAllocationPolicy>>;
+
+pub static IdentityMap_u32_FreeStoreAllocationPolicy_VTABLE: rt::Const<(rt::VTable<IdentityMap_u32_FreeStoreAllocationPolicy_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: IdentityMap_u32_FreeStoreAllocationPolicy_vtable { destroy: internal_IdentityMap_03147::<u32, FreeStoreAllocationPolicy>::internal_dtor_9f51f, delete: |p0| unsafe {
+        internal_IdentityMap_03147::<u32, FreeStoreAllocationPolicy>::internal_dtor_9f51f(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) }, GCEpilogueInSafepoint: |p0, p1| unsafe { IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1) }, NewPointerArray: internal_IdentityMap_03147::<u32, FreeStoreAllocationPolicy>::internal_NewPointerArray_usize_usize_4b3c0, DeletePointerArray: internal_IdentityMap_03147::<u32, FreeStoreAllocationPolicy>::internal_DeletePointerArray_usize_ptr_usize_f8d10, _of: std::marker::PhantomData } },
+));
+
+pub type IdentityMap_u32_ZoneAllocationPolicy_vtable =
+    IdentityMap_vtable<u32, ZoneAllocationPolicy, internal_IdentityMap_77165<u32>>;
 
 pub static IdentityMap_u32_ZoneAllocationPolicy_VTABLE: rt::Const<(
     rt::VTable<IdentityMap_u32_ZoneAllocationPolicy_vtable>,
@@ -709,109 +604,70 @@ pub static IdentityMap_u32_ZoneAllocationPolicy_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: IdentityMap_u32_ZoneAllocationPolicy_vtable {
-        destroy: IdentityMap_u32_ZoneAllocationPolicy::dtor,
+        destroy: internal_IdentityMap_77165::<u32>::internal_dtor_62c80,
         delete: |p0| unsafe {
-            IdentityMap_u32_ZoneAllocationPolicy::dtor(p0);
+            internal_IdentityMap_77165::<u32>::internal_dtor_62c80(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) },
         GCEpilogueInSafepoint: |p0, p1| unsafe {
             IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1)
         },
-        NewPointerArray: IdentityMap_u32_ZoneAllocationPolicy::NewPointerArray,
-        DeletePointerArray: IdentityMap_u32_ZoneAllocationPolicy::DeletePointerArray,
+        NewPointerArray: internal_IdentityMap_77165::<u32>::internal_NewPointerArray_usize_usize_6ef7f,
+        DeletePointerArray: internal_IdentityMap_77165::<u32>::internal_DeletePointerArray_usize_ptr_usize_5671d,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CanonicalHandlesMap {
-    pub base: IdentityMapBase,
-    pub allocator_: ZoneAllocationPolicy,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CanonicalHandlesMap_vtable {
-    pub destroy: unsafe fn(*mut CanonicalHandlesMap),
-    pub delete: unsafe fn(*mut CanonicalHandlesMap),
-    pub Iterate: unsafe fn(*mut CanonicalHandlesMap, *mut RootVisitor),
-    pub GCEpilogueInSafepoint: unsafe fn(*mut CanonicalHandlesMap, GCType),
-    pub NewPointerArray: unsafe fn(*mut CanonicalHandlesMap, usize, usize) -> *mut usize,
-    pub DeletePointerArray: unsafe fn(*mut CanonicalHandlesMap, *mut usize, usize),
-}
+pub type CanonicalHandlesMap_vtable =
+    IdentityMap_vtable<*mut usize, ZoneAllocationPolicy, internal_IdentityMap_77165<*mut usize>>;
 
 pub static CanonicalHandlesMap_VTABLE: rt::Const<(rt::VTable<CanonicalHandlesMap_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: CanonicalHandlesMap_vtable {
-            destroy: CanonicalHandlesMap::dtor,
+            destroy: internal_IdentityMap_77165::<*mut usize>::internal_dtor_af992,
             delete: |p0| unsafe {
-                CanonicalHandlesMap::dtor(p0);
+                internal_IdentityMap_77165::<*mut usize>::internal_dtor_af992(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) },
             GCEpilogueInSafepoint: |p0, p1| unsafe {
                 IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1)
             },
-            NewPointerArray: CanonicalHandlesMap::NewPointerArray,
-            DeletePointerArray: CanonicalHandlesMap::DeletePointerArray,
+            NewPointerArray: internal_IdentityMap_77165::<*mut usize>::internal_NewPointerArray_usize_usize_1bc4b,
+            DeletePointerArray:
+                internal_IdentityMap_77165::<*mut usize>::internal_DeletePointerArray_usize_ptr_usize_83298,
+            _of: std::marker::PhantomData,
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IdentityMap_7bba {
-    pub base: GCRootsProvider,
-    pub hasher_: hash_usize,
-    pub heap_: *mut Heap,
-    // Set to true on GCs. We need to Rehash() once true.
-    pub invalidated_: bool,
-    pub size_: i32,
-    pub capacity_: i32,
-    pub mask_: i32,
-    pub keys_: *mut usize,
-    pub values_: *mut usize,
-    pub is_iterable_: bool,
-    pub allocator_: DefaultAllocationPolicy,
-}
+pub type IdentityMap_7bba_vtable = IdentityMap_vtable<
+    SerializerReference,
+    DefaultAllocationPolicy,
+    internal_IdentityMap_03147<SerializerReference, DefaultAllocationPolicy>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IdentityMap_7bba_vtable {
-    pub destroy: unsafe fn(*mut IdentityMap_7bba),
-    pub delete: unsafe fn(*mut IdentityMap_7bba),
-    pub Iterate: unsafe fn(*mut IdentityMap_7bba, *mut RootVisitor),
-    pub GCEpilogueInSafepoint: unsafe fn(*mut IdentityMap_7bba, GCType),
-    pub NewPointerArray: unsafe fn(*mut IdentityMap_7bba, usize, usize) -> *mut usize,
-    pub DeletePointerArray: unsafe fn(*mut IdentityMap_7bba, *mut usize, usize),
-}
+pub static IdentityMap_7bba_VTABLE: rt::Const<(rt::VTable<IdentityMap_7bba_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: IdentityMap_7bba_vtable { destroy: internal_IdentityMap_03147::<SerializerReference, DefaultAllocationPolicy>::internal_dtor_d39d3, delete: |p0| unsafe {
+        internal_IdentityMap_03147::<SerializerReference, DefaultAllocationPolicy>::internal_dtor_d39d3(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) }, GCEpilogueInSafepoint: |p0, p1| unsafe { IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1) }, NewPointerArray: internal_IdentityMap_03147::<SerializerReference, DefaultAllocationPolicy>::internal_NewPointerArray_usize_usize_544a7, DeletePointerArray: internal_IdentityMap_03147::<SerializerReference, DefaultAllocationPolicy>::internal_DeletePointerArray_usize_ptr_usize_726ba, _of: std::marker::PhantomData } },
+));
 
-pub static IdentityMap_7bba_VTABLE: rt::Const<(rt::VTable<IdentityMap_7bba_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: IdentityMap_7bba_vtable {
-        destroy: IdentityMap_7bba::dtor,
-        delete: |p0| unsafe {
-            IdentityMap_7bba::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) },
-        GCEpilogueInSafepoint: |p0, p1| unsafe {
-            IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1)
-        },
-        NewPointerArray: IdentityMap_7bba::NewPointerArray,
-        DeletePointerArray: IdentityMap_7bba::DeletePointerArray,
-    },
-},));
+pub type IdentityMap_void_ptr_ZoneAllocationPolicy_vtable =
+    IdentityMap_vtable<*mut rt::c_void, ZoneAllocationPolicy, internal_IdentityMap_77165<*mut rt::c_void>>;
 
-impl IdentityMap_i32_DefaultAllocationPolicy {
+impl internal_IdentityMap_03147<i32, DefaultAllocationPolicy> {
     #[inline]
-    pub unsafe fn new(heap: *mut Heap, allocator: DefaultAllocationPolicy) -> Self {
+    pub unsafe fn internal_new_Heap_ptr_DefaultAllocationPolicy_7fdc8(
+        heap: *mut Heap,
+        allocator: DefaultAllocationPolicy,
+    ) -> Self {
         let mut this = Self {
             base: rt::room!(GCRootsProvider),
-            hasher_: rt::room!(hash_usize),
+            hasher_: rt::room!(hash<usize>),
             heap_: std::ptr::null_mut::<Heap>(),
             invalidated_: false,
             size_: 0,
@@ -821,19 +677,49 @@ impl IdentityMap_i32_DefaultAllocationPolicy {
             values_: std::ptr::null_mut::<usize>(),
             is_iterable_: false,
             allocator_: rt::room!(DefaultAllocationPolicy),
+            _of: std::marker::PhantomData,
         };
         *(&raw mut this as *mut IdentityMapBase) = IdentityMapBase::new(heap);
         this.base.vptr = &raw const IdentityMap_i32_DefaultAllocationPolicy_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn internal_dtor_bdd96(this: *mut Self) {
+        (*this).base.vptr = &raw const IdentityMap_i32_DefaultAllocationPolicy_VTABLE.0.0.slots as *const rt::Table;
+        Self::Clear(this);
+        IdentityMapBase::dtor(this as *mut IdentityMapBase);
+    }
+
+    // TODO(ishell): consider removing virtual methods in favor of combining
+    // IdentityMapBase and IdentityMap into one class. This would also save
+    // space when sizeof(V) is less than sizeof(uintptr_t).
+    #[inline]
+    pub unsafe fn internal_NewPointerArray_usize_usize_eacf7(
+        this: *mut Self,
+        length: usize,
+        value: usize,
+    ) -> *mut usize {
+        let result = DefaultAllocationPolicy::AllocateArray::<usize>(&raw mut (*this).allocator_, length);
+        uninitialized_fill_n_usize::<usize>(result, length, &raw const value);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn internal_DeletePointerArray_usize_ptr_usize_a258e(this: *mut Self, array: *mut usize, length: usize) {
+        DefaultAllocationPolicy::DeleteArray::<usize>(&raw mut (*this).allocator_, array, length);
+    }
 }
 
-impl IdentityMap_vector_i32_ptr_8be8 {
+impl internal_IdentityMap_03147<*mut vector_i32, DefaultAllocationPolicy> {
     #[inline]
-    pub unsafe fn new(heap: *mut Heap, allocator: DefaultAllocationPolicy) -> Self {
+    pub unsafe fn internal_new_Heap_ptr_DefaultAllocationPolicy_925b7(
+        heap: *mut Heap,
+        allocator: DefaultAllocationPolicy,
+    ) -> Self {
         let mut this = Self {
             base: rt::room!(GCRootsProvider),
-            hasher_: rt::room!(hash_usize),
+            hasher_: rt::room!(hash<usize>),
             heap_: std::ptr::null_mut::<Heap>(),
             invalidated_: false,
             size_: 0,
@@ -843,19 +729,43 @@ impl IdentityMap_vector_i32_ptr_8be8 {
             values_: std::ptr::null_mut::<usize>(),
             is_iterable_: false,
             allocator_: rt::room!(DefaultAllocationPolicy),
+            _of: std::marker::PhantomData,
         };
         *(&raw mut this as *mut IdentityMapBase) = IdentityMapBase::new(heap);
         this.base.vptr = &raw const IdentityMap_vector_i32_ptr_8be8_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn internal_dtor_fed32(this: *mut Self) {
+        (*this).base.vptr = &raw const IdentityMap_vector_i32_ptr_8be8_VTABLE.0.0.slots as *const rt::Table;
+        Self::Clear(this);
+        IdentityMapBase::dtor(this as *mut IdentityMapBase);
+    }
+
+    #[inline]
+    pub unsafe fn internal_NewPointerArray_usize_usize_b0e57(
+        this: *mut Self,
+        length: usize,
+        value: usize,
+    ) -> *mut usize {
+        let result = DefaultAllocationPolicy::AllocateArray::<usize>(&raw mut (*this).allocator_, length);
+        uninitialized_fill_n_usize::<usize>(result, length, &raw const value);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn internal_DeletePointerArray_usize_ptr_usize_0a3bd(this: *mut Self, array: *mut usize, length: usize) {
+        DefaultAllocationPolicy::DeleteArray::<usize>(&raw mut (*this).allocator_, array, length);
+    }
 }
 
-impl IdentityMap_u32_FreeStoreAllocationPolicy {
+impl internal_IdentityMap_03147<u32, FreeStoreAllocationPolicy> {
     #[inline]
-    pub unsafe fn new(heap: *mut Heap, allocator: FreeStoreAllocationPolicy) -> Self {
+    pub unsafe fn new_FreeStoreAllocationPolicy(heap: *mut Heap, allocator: FreeStoreAllocationPolicy) -> Self {
         let mut this = Self {
             base: rt::room!(GCRootsProvider),
-            hasher_: rt::room!(hash_usize),
+            hasher_: rt::room!(hash<usize>),
             heap_: std::ptr::null_mut::<Heap>(),
             invalidated_: false,
             size_: 0,
@@ -865,37 +775,130 @@ impl IdentityMap_u32_FreeStoreAllocationPolicy {
             values_: std::ptr::null_mut::<usize>(),
             is_iterable_: false,
             allocator_: rt::room!(FreeStoreAllocationPolicy),
+            _of: std::marker::PhantomData,
         };
         *(&raw mut this as *mut IdentityMapBase) = IdentityMapBase::new(heap);
         this.base.vptr = &raw const IdentityMap_u32_FreeStoreAllocationPolicy_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn internal_dtor_9f51f(this: *mut Self) {
+        (*this).base.vptr = &raw const IdentityMap_u32_FreeStoreAllocationPolicy_VTABLE.0.0.slots as *const rt::Table;
+        Self::Clear(this);
+        IdentityMapBase::dtor(this as *mut IdentityMapBase);
+    }
+
+    // Insert the value for the given key. The key must not have previously
+    // existed.
+    #[inline]
+    pub unsafe fn Insert_DirectHandle_Object(this: *mut Self, key: DirectHandle<Object>, v: u32) {
+        Self::Insert(this, key.internal_op_deref_const_1a7e3(), v);
+    }
+
+    #[inline]
+    pub unsafe fn Delete_DirectHandle_Object(
+        this: *mut Self,
+        key: DirectHandle<Object>,
+        deleted_value: *mut u32,
+    ) -> bool {
+        Self::Delete(this, key.internal_op_deref_const_1a7e3(), deleted_value)
+    }
+
+    #[inline]
+    pub unsafe fn internal_NewPointerArray_usize_usize_4b3c0(
+        this: *mut Self,
+        length: usize,
+        value: usize,
+    ) -> *mut usize {
+        let result = FreeStoreAllocationPolicy::AllocateArray_usize_Buffer(&raw mut (*this).allocator_, length);
+        uninitialized_fill_n_usize::<usize>(result, length, &raw const value);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn internal_DeletePointerArray_usize_ptr_usize_f8d10(this: *mut Self, array: *mut usize, length: usize) {
+        FreeStoreAllocationPolicy::DeleteArray_usize_Buffer(&raw mut (*this).allocator_, array, length);
+    }
 }
 
-impl IdentityMap_u32_ZoneAllocationPolicy {
+impl internal_IdentityMap_77165<u32> {
     #[inline]
-    pub unsafe fn new(heap: *mut Heap, allocator: ZoneAllocationPolicy) -> Self {
-        let mut this = Self { base: IdentityMapBase::new(heap), allocator_: allocator };
+    pub unsafe fn internal_new_Heap_ptr_ZoneAllocationPolicy_a331c(
+        heap: *mut Heap,
+        allocator: ZoneAllocationPolicy,
+    ) -> Self {
+        let mut this = Self { base: IdentityMapBase::new(heap), allocator_: allocator, _of: std::marker::PhantomData };
         this.base.base.vptr = &raw const IdentityMap_u32_ZoneAllocationPolicy_VTABLE.0.0.slots as *const rt::Table;
         this
     }
-}
 
-impl CanonicalHandlesMap {
     #[inline]
-    pub unsafe fn new(heap: *mut Heap, allocator: ZoneAllocationPolicy) -> Self {
-        let mut this = Self { base: IdentityMapBase::new(heap), allocator_: allocator };
-        this.base.base.vptr = &raw const CanonicalHandlesMap_VTABLE.0.0.slots as *const rt::Table;
-        this
+    pub unsafe fn internal_dtor_62c80(this: *mut Self) {
+        (*this).base.base.vptr = &raw const IdentityMap_u32_ZoneAllocationPolicy_VTABLE.0.0.slots as *const rt::Table;
+        Self::Clear(this);
+        IdentityMapBase::dtor(this as *mut IdentityMapBase);
+    }
+
+    #[inline]
+    pub unsafe fn internal_NewPointerArray_usize_usize_6ef7f(
+        this: *mut Self,
+        length: usize,
+        value: usize,
+    ) -> *mut usize {
+        let result = ZoneAllocationPolicy::AllocateArray::<usize>(&raw mut (*this).allocator_, length);
+        uninitialized_fill_n_usize::<usize>(result, length, &raw const value);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn internal_DeletePointerArray_usize_ptr_usize_5671d(this: *mut Self, array: *mut usize, length: usize) {
     }
 }
 
-impl IdentityMap_7bba {
+impl internal_IdentityMap_77165<*mut usize> {
     #[inline]
-    pub unsafe fn new(heap: *mut Heap, allocator: DefaultAllocationPolicy) -> Self {
+    pub unsafe fn internal_new_Heap_ptr_ZoneAllocationPolicy_f0d16(
+        heap: *mut Heap,
+        allocator: ZoneAllocationPolicy,
+    ) -> Self {
+        let mut this = Self { base: IdentityMapBase::new(heap), allocator_: allocator, _of: std::marker::PhantomData };
+        this.base.base.vptr = &raw const CanonicalHandlesMap_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn internal_dtor_af992(this: *mut Self) {
+        (*this).base.base.vptr = &raw const CanonicalHandlesMap_VTABLE.0.0.slots as *const rt::Table;
+        Self::Clear(this);
+        IdentityMapBase::dtor(this as *mut IdentityMapBase);
+    }
+
+    #[inline]
+    pub unsafe fn internal_NewPointerArray_usize_usize_1bc4b(
+        this: *mut Self,
+        length: usize,
+        value: usize,
+    ) -> *mut usize {
+        let result = ZoneAllocationPolicy::AllocateArray::<usize>(&raw mut (*this).allocator_, length);
+        uninitialized_fill_n_usize::<usize>(result, length, &raw const value);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn internal_DeletePointerArray_usize_ptr_usize_83298(this: *mut Self, array: *mut usize, length: usize) {
+    }
+}
+
+impl internal_IdentityMap_03147<SerializerReference, DefaultAllocationPolicy> {
+    #[inline]
+    pub unsafe fn internal_new_Heap_ptr_DefaultAllocationPolicy_a9304(
+        heap: *mut Heap,
+        allocator: DefaultAllocationPolicy,
+    ) -> Self {
         let mut this = Self {
             base: rt::room!(GCRootsProvider),
-            hasher_: rt::room!(hash_usize),
+            hasher_: rt::room!(hash<usize>),
             heap_: std::ptr::null_mut::<Heap>(),
             invalidated_: false,
             size_: 0,
@@ -905,68 +908,38 @@ impl IdentityMap_7bba {
             values_: std::ptr::null_mut::<usize>(),
             is_iterable_: false,
             allocator_: rt::room!(DefaultAllocationPolicy),
+            _of: std::marker::PhantomData,
         };
         *(&raw mut this as *mut IdentityMapBase) = IdentityMapBase::new(heap);
         this.base.vptr = &raw const IdentityMap_7bba_VTABLE.0.0.slots as *const rt::Table;
         this
     }
-}
 
-impl IdentityMap_i32_DefaultAllocationPolicy {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const IdentityMap_i32_DefaultAllocationPolicy_VTABLE.0.0.slots as *const rt::Table;
-        Self::Clear(this);
-        IdentityMapBase::dtor(this as *mut IdentityMapBase);
-    }
-}
-
-impl IdentityMap_vector_i32_ptr_8be8 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const IdentityMap_vector_i32_ptr_8be8_VTABLE.0.0.slots as *const rt::Table;
-        Self::Clear(this);
-        IdentityMapBase::dtor(this as *mut IdentityMapBase);
-    }
-}
-
-impl IdentityMap_u32_FreeStoreAllocationPolicy {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const IdentityMap_u32_FreeStoreAllocationPolicy_VTABLE.0.0.slots as *const rt::Table;
-        Self::Clear(this);
-        IdentityMapBase::dtor(this as *mut IdentityMapBase);
-    }
-}
-
-impl IdentityMap_u32_ZoneAllocationPolicy {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.base.vptr = &raw const IdentityMap_u32_ZoneAllocationPolicy_VTABLE.0.0.slots as *const rt::Table;
-        Self::Clear(this);
-        IdentityMapBase::dtor(this as *mut IdentityMapBase);
-    }
-}
-
-impl CanonicalHandlesMap {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.base.vptr = &raw const CanonicalHandlesMap_VTABLE.0.0.slots as *const rt::Table;
-        Self::Clear(this);
-        IdentityMapBase::dtor(this as *mut IdentityMapBase);
-    }
-}
-
-impl IdentityMap_7bba {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn internal_dtor_d39d3(this: *mut Self) {
         (*this).base.vptr = &raw const IdentityMap_7bba_VTABLE.0.0.slots as *const rt::Table;
         Self::Clear(this);
         IdentityMapBase::dtor(this as *mut IdentityMapBase);
     }
+
+    #[inline]
+    pub unsafe fn internal_NewPointerArray_usize_usize_544a7(
+        this: *mut Self,
+        length: usize,
+        value: usize,
+    ) -> *mut usize {
+        let result = DefaultAllocationPolicy::AllocateArray::<usize>(&raw mut (*this).allocator_, length);
+        uninitialized_fill_n_usize::<usize>(result, length, &raw const value);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn internal_DeletePointerArray_usize_ptr_usize_726ba(this: *mut Self, array: *mut usize, length: usize) {
+        DefaultAllocationPolicy::DeleteArray::<usize>(&raw mut (*this).allocator_, array, length);
+    }
 }
 
-impl IdentityMap_i32_DefaultAllocationPolicy {
+impl<V: Copy, AllocationPolicy: Copy> internal_IdentityMap_03147<V, AllocationPolicy> {
     // Searches this map for the given key using the object's address
     // as the identity, returning:
     //    found => a pointer to the storage location for the value, true
@@ -974,234 +947,86 @@ impl IdentityMap_i32_DefaultAllocationPolicy {
     #[inline]
     pub unsafe fn FindOrInsert_DirectHandle_Object(
         this: *mut Self,
-        key: DirectHandle_Object,
-    ) -> IdentityMapFindResult_i32 {
-        Self::FindOrInsert(this, key.op_deref())
+        key: DirectHandle<Object>,
+    ) -> IdentityMapFindResult<V> {
+        Self::FindOrInsert(this, key.internal_op_deref_const_1a7e3())
     }
-}
 
-impl IdentityMap_u32_FreeStoreAllocationPolicy {
     #[inline]
-    pub unsafe fn FindOrInsert_DirectHandle_Object(
-        this: *mut Self,
-        key: DirectHandle_Object,
-    ) -> IdentityMapFindResult_u32 {
-        Self::FindOrInsert(this, key.op_deref())
-    }
-}
-
-impl IdentityMap_u32_ZoneAllocationPolicy {
-    #[inline]
-    pub unsafe fn FindOrInsert_DirectHandle_Object(
-        this: *mut Self,
-        key: DirectHandle_Object,
-    ) -> IdentityMapFindResult_u32 {
-        Self::FindOrInsert(this, key.op_deref())
-    }
-}
-
-impl IdentityMap_i32_DefaultAllocationPolicy {
-    #[inline]
-    pub unsafe fn FindOrInsert(this: *mut Self, key: Tagged_Object) -> IdentityMapFindResult_i32 {
+    pub unsafe fn FindOrInsert(this: *mut Self, key: Tagged_Object) -> IdentityMapFindResult<V> {
         let raw = IdentityMapBase::FindOrInsertEntry(this as *mut IdentityMapBase, key.base.ptr());
-        IdentityMapFindResult_i32 { entry: raw.entry as *mut i32, already_exists: raw.already_exists }
+        IdentityMapFindResult::<V> { entry: raw.entry as *mut V, already_exists: raw.already_exists }
     }
-}
 
-impl IdentityMap_vector_i32_ptr_8be8 {
-    #[inline]
-    pub unsafe fn FindOrInsert(this: *mut Self, key: Tagged_Object) -> IdentityMapFindResult_vector_i32_ptr {
-        let raw = IdentityMapBase::FindOrInsertEntry(this as *mut IdentityMapBase, key.base.ptr());
-        IdentityMapFindResult_vector_i32_ptr {
-            entry: raw.entry as *mut *mut vector_i32,
-            already_exists: raw.already_exists,
-        }
-    }
-}
-
-impl IdentityMap_u32_FreeStoreAllocationPolicy {
-    #[inline]
-    pub unsafe fn FindOrInsert(this: *mut Self, key: Tagged_Object) -> IdentityMapFindResult_u32 {
-        let raw = IdentityMapBase::FindOrInsertEntry(this as *mut IdentityMapBase, key.base.ptr());
-        IdentityMapFindResult_u32 { entry: raw.entry as *mut u32, already_exists: raw.already_exists }
-    }
-}
-
-impl IdentityMap_u32_ZoneAllocationPolicy {
-    #[inline]
-    pub unsafe fn FindOrInsert(this: *mut Self, key: Tagged_Object) -> IdentityMapFindResult_u32 {
-        let raw = IdentityMapBase::FindOrInsertEntry(this as *mut IdentityMapBase, key.base.ptr());
-        IdentityMapFindResult_u32 { entry: raw.entry as *mut u32, already_exists: raw.already_exists }
-    }
-}
-
-impl CanonicalHandlesMap {
-    #[inline]
-    pub unsafe fn FindOrInsert(this: *mut Self, key: Tagged_Object) -> IdentityMapFindResult_usize_ptr {
-        let raw = IdentityMapBase::FindOrInsertEntry(this as *mut IdentityMapBase, key.base.ptr());
-        IdentityMapFindResult_usize_ptr { entry: raw.entry as *mut *mut usize, already_exists: raw.already_exists }
-    }
-}
-
-impl IdentityMap_u32_FreeStoreAllocationPolicy {
     // Searches this map for the given key using the object's address
     // as the identity, returning:
     //    found => a pointer to the storage location for the value
     //    not found => {nullptr}
     #[inline]
-    pub unsafe fn Find_DirectHandle_Object(this: *const Self, key: DirectHandle_Object) -> *mut u32 {
-        Self::Find(this, key.op_deref())
+    pub unsafe fn Find_DirectHandle_Object(this: *const Self, key: DirectHandle<Object>) -> *mut V {
+        Self::Find(this, key.internal_op_deref_const_1a7e3())
     }
-}
 
-impl IdentityMap_u32_ZoneAllocationPolicy {
     #[inline]
-    pub unsafe fn Find_DirectHandle_Object(this: *const Self, key: DirectHandle_Object) -> *mut u32 {
-        Self::Find(this, key.op_deref())
+    pub unsafe fn Find(this: *const Self, key: Tagged_Object) -> *mut V {
+        IdentityMapBase::FindEntry(this as *const IdentityMapBase, key.base.ptr()) as *mut V
     }
-}
 
-impl IdentityMap_7bba {
     #[inline]
-    pub unsafe fn Find_DirectHandle_Object(this: *const Self, key: DirectHandle_Object) -> *mut SerializerReference {
-        Self::Find(this, key.op_deref())
+    pub unsafe fn Insert(this: *mut Self, key: Tagged_Object, v: V) {
+        *(IdentityMapBase::InsertEntry(this as *mut IdentityMapBase, key.base.ptr()) as *mut V) = v;
     }
-}
 
-impl IdentityMap_vector_i32_ptr_8be8 {
     #[inline]
-    pub unsafe fn Find(this: *const Self, key: Tagged_Object) -> *mut *mut vector_i32 {
-        IdentityMapBase::FindEntry(this as *const IdentityMapBase, key.base.ptr()) as *mut *mut vector_i32
-    }
-}
-
-impl IdentityMap_u32_FreeStoreAllocationPolicy {
-    #[inline]
-    pub unsafe fn Find(this: *const Self, key: Tagged_Object) -> *mut u32 {
-        IdentityMapBase::FindEntry(this as *const IdentityMapBase, key.base.ptr()) as *mut u32
-    }
-}
-
-impl IdentityMap_u32_ZoneAllocationPolicy {
-    #[inline]
-    pub unsafe fn Find(this: *const Self, key: Tagged_Object) -> *mut u32 {
-        IdentityMapBase::FindEntry(this as *const IdentityMapBase, key.base.ptr()) as *mut u32
-    }
-}
-
-impl CanonicalHandlesMap {
-    #[inline]
-    pub unsafe fn Find(this: *const Self, key: Tagged_Object) -> *mut *mut usize {
-        IdentityMapBase::FindEntry(this as *const IdentityMapBase, key.base.ptr()) as *mut *mut usize
-    }
-}
-
-impl IdentityMap_7bba {
-    #[inline]
-    pub unsafe fn Find(this: *const Self, key: Tagged_Object) -> *mut SerializerReference {
-        IdentityMapBase::FindEntry(this as *const IdentityMapBase, key.base.ptr()) as *mut SerializerReference
-    }
-}
-
-impl IdentityMap_u32_FreeStoreAllocationPolicy {
-    // Insert the value for the given key. The key must not have previously
-    // existed.
-    #[inline]
-    pub unsafe fn Insert_DirectHandle_Object(this: *mut Self, key: DirectHandle_Object, v: u32) {
-        Self::Insert(this, key.op_deref(), v);
-    }
-}
-
-impl IdentityMap_u32_ZoneAllocationPolicy {
-    #[inline]
-    pub unsafe fn Insert_DirectHandle_Object(this: *mut Self, key: DirectHandle_Object, v: u32) {
-        Self::Insert(this, key.op_deref(), v);
-    }
-}
-
-impl IdentityMap_u32_FreeStoreAllocationPolicy {
-    #[inline]
-    pub unsafe fn Insert(this: *mut Self, key: Tagged_Object, v: u32) {
-        *(IdentityMapBase::InsertEntry(this as *mut IdentityMapBase, key.base.ptr()) as *mut u32) = v;
-    }
-}
-
-impl IdentityMap_u32_ZoneAllocationPolicy {
-    #[inline]
-    pub unsafe fn Insert(this: *mut Self, key: Tagged_Object, v: u32) {
-        *(IdentityMapBase::InsertEntry(this as *mut IdentityMapBase, key.base.ptr()) as *mut u32) = v;
-    }
-}
-
-impl IdentityMap_7bba {
-    #[inline]
-    pub unsafe fn Insert(this: *mut Self, key: Tagged_Object, v: SerializerReference) {
-        *(IdentityMapBase::InsertEntry(this as *mut IdentityMapBase, key.base.ptr()) as *mut SerializerReference) = v;
-    }
-}
-
-impl IdentityMap_u32_FreeStoreAllocationPolicy {
-    #[inline]
-    pub unsafe fn Delete_DirectHandle_Object(
-        this: *mut Self,
-        key: DirectHandle_Object,
-        deleted_value: *mut u32,
-    ) -> bool {
-        Self::Delete(this, key.op_deref(), deleted_value)
-    }
-}
-
-impl IdentityMap_vector_i32_ptr_8be8 {
-    #[inline]
-    pub unsafe fn Delete(this: *mut Self, key: Tagged_Object, deleted_value: *mut *mut vector_i32) -> bool {
+    pub unsafe fn Delete(this: *mut Self, key: Tagged_Object, deleted_value: *mut V) -> bool {
         let mut v: usize = 0;
         let deleted_something = IdentityMapBase::DeleteEntry(this as *mut IdentityMapBase, key.base.ptr(), &raw mut v);
         if !deleted_value.is_null() && deleted_something {
-            *deleted_value = *(&raw mut v as *mut *mut vector_i32);
+            *deleted_value = *(&raw mut v as *mut V);
         }
         deleted_something
     }
-}
 
-impl IdentityMap_u32_FreeStoreAllocationPolicy {
-    #[inline]
-    pub unsafe fn Delete(this: *mut Self, key: Tagged_Object, deleted_value: *mut u32) -> bool {
-        let mut v: usize = 0;
-        let deleted_something = IdentityMapBase::DeleteEntry(this as *mut IdentityMapBase, key.base.ptr(), &raw mut v);
-        if !deleted_value.is_null() && deleted_something {
-            *deleted_value = *(&raw mut v as *mut u32);
-        }
-        deleted_something
-    }
-}
-
-impl IdentityMap_i32_DefaultAllocationPolicy {
     // Removes all elements from the map.
     #[inline]
     pub unsafe fn Clear(this: *mut Self) { IdentityMapBase::Clear(this as *mut IdentityMapBase); }
 }
 
-impl IdentityMap_vector_i32_ptr_8be8 {
+impl<V: Copy> internal_IdentityMap_77165<V> {
     #[inline]
-    pub unsafe fn Clear(this: *mut Self) { IdentityMapBase::Clear(this as *mut IdentityMapBase); }
-}
+    pub unsafe fn FindOrInsert_DirectHandle_Object(
+        this: *mut Self,
+        key: DirectHandle<Object>,
+    ) -> IdentityMapFindResult<V> {
+        Self::FindOrInsert(this, key.internal_op_deref_const_1a7e3())
+    }
 
-impl IdentityMap_u32_FreeStoreAllocationPolicy {
     #[inline]
-    pub unsafe fn Clear(this: *mut Self) { IdentityMapBase::Clear(this as *mut IdentityMapBase); }
-}
+    pub unsafe fn FindOrInsert(this: *mut Self, key: Tagged_Object) -> IdentityMapFindResult<V> {
+        let raw = IdentityMapBase::FindOrInsertEntry(this as *mut IdentityMapBase, key.base.ptr());
+        IdentityMapFindResult::<V> { entry: raw.entry as *mut V, already_exists: raw.already_exists }
+    }
 
-impl IdentityMap_u32_ZoneAllocationPolicy {
     #[inline]
-    pub unsafe fn Clear(this: *mut Self) { IdentityMapBase::Clear(this as *mut IdentityMapBase); }
-}
+    pub unsafe fn Find_DirectHandle_Object(this: *const Self, key: DirectHandle<Object>) -> *mut V {
+        Self::Find(this, key.internal_op_deref_const_1a7e3())
+    }
 
-impl CanonicalHandlesMap {
     #[inline]
-    pub unsafe fn Clear(this: *mut Self) { IdentityMapBase::Clear(this as *mut IdentityMapBase); }
-}
+    pub unsafe fn Find(this: *const Self, key: Tagged_Object) -> *mut V {
+        IdentityMapBase::FindEntry(this as *const IdentityMapBase, key.base.ptr()) as *mut V
+    }
 
-impl IdentityMap_7bba {
+    #[inline]
+    pub unsafe fn Insert_DirectHandle_Object(this: *mut Self, key: DirectHandle<Object>, v: V) {
+        Self::Insert(this, key.internal_op_deref_const_1a7e3(), v);
+    }
+
+    #[inline]
+    pub unsafe fn Insert(this: *mut Self, key: Tagged_Object, v: V) {
+        *(IdentityMapBase::InsertEntry(this as *mut IdentityMapBase, key.base.ptr()) as *mut V) = v;
+    }
+
     #[inline]
     pub unsafe fn Clear(this: *mut Self) { IdentityMapBase::Clear(this as *mut IdentityMapBase); }
 }
@@ -1210,116 +1035,81 @@ impl IdentityMap_7bba {
 // must be live for the duration of the iteration.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IdentityMap_i32_DefaultAllocationPolicy_Iterator_ {
-    pub map_: *mut IdentityMap_i32_DefaultAllocationPolicy,
+pub struct IdentityMap_Iterator_<V, AllocationPolicy, T> {
+    pub map_: *mut T,
     pub index_: i32,
+    pub _of: std::marker::PhantomData<(V, AllocationPolicy)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IdentityMap_u32_FreeStoreAllocationPolicy_Iterator_ {
-    pub map_: *mut IdentityMap_u32_FreeStoreAllocationPolicy,
-    pub index_: i32,
-}
+pub type IdentityMap_i32_DefaultAllocationPolicy_Iterator_ =
+    IdentityMap_Iterator_<i32, DefaultAllocationPolicy, internal_IdentityMap_03147<i32, DefaultAllocationPolicy>>;
 
-impl IdentityMap_i32_DefaultAllocationPolicy_Iterator_ {
+pub type IdentityMap_u32_FreeStoreAllocationPolicy_Iterator_ =
+    IdentityMap_Iterator_<u32, FreeStoreAllocationPolicy, internal_IdentityMap_03147<u32, FreeStoreAllocationPolicy>>;
+
+pub type IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_ =
+    IdentityMap_Iterator_<*mut rt::c_void, ZoneAllocationPolicy, internal_IdentityMap_77165<*mut rt::c_void>>;
+
+impl<V: Copy, AllocationPolicy: Copy, T: Copy> IdentityMap_Iterator_<V, AllocationPolicy, T> {
     #[inline]
     pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
         (*this).index_ = IdentityMapBase::NextIndex((*this).map_ as *const IdentityMapBase, (*this).index_);
         this
     }
-}
 
-impl IdentityMap_u32_FreeStoreAllocationPolicy_Iterator_ {
     #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        (*this).index_ = IdentityMapBase::NextIndex((*this).map_ as *const IdentityMapBase, (*this).index_);
-        this
+    pub unsafe fn entry(self) -> *mut V {
+        IdentityMapBase::EntryAtIndex(self.map_ as *const IdentityMapBase, self.index_) as *mut V
+    }
+
+    #[inline]
+    pub unsafe fn op_ne(self, other: Self) -> bool { self.index_ != other.index_ }
+
+    #[inline]
+    pub unsafe fn new(map: *mut T, index: i32) -> Self {
+        Self { map_: map, index_: index, _of: std::marker::PhantomData }
     }
 }
 
-impl IdentityMap_i32_DefaultAllocationPolicy_Iterator_ {
+impl<V: Copy, AllocationPolicy: Copy>
+    IdentityMap_Iterator_<V, AllocationPolicy, internal_IdentityMap_03147<V, AllocationPolicy>>
+{
     #[inline]
     pub unsafe fn key(self) -> Tagged_Object {
         Tagged_Object::new_usize(IdentityMapBase::KeyAtIndex(self.map_ as *const IdentityMapBase, self.index_))
     }
 }
 
-impl IdentityMap_u32_FreeStoreAllocationPolicy_Iterator_ {
-    #[inline]
-    pub unsafe fn key(self) -> Tagged_Object {
-        Tagged_Object::new_usize(IdentityMapBase::KeyAtIndex(self.map_ as *const IdentityMapBase, self.index_))
-    }
-}
-
-impl IdentityMap_i32_DefaultAllocationPolicy_Iterator_ {
-    #[inline]
-    pub unsafe fn entry(self) -> *mut i32 {
-        IdentityMapBase::EntryAtIndex(self.map_ as *const IdentityMapBase, self.index_) as *mut i32
-    }
-}
-
-impl IdentityMap_u32_FreeStoreAllocationPolicy_Iterator_ {
-    #[inline]
-    pub unsafe fn entry(self) -> *mut u32 {
-        IdentityMapBase::EntryAtIndex(self.map_ as *const IdentityMapBase, self.index_) as *mut u32
-    }
-}
-
-impl IdentityMap_i32_DefaultAllocationPolicy_Iterator_ {
-    #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { self.index_ != other.index_ }
-}
-
-impl IdentityMap_u32_FreeStoreAllocationPolicy_Iterator_ {
-    #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { self.index_ != other.index_ }
-}
-
-impl IdentityMap_i32_DefaultAllocationPolicy_Iterator_ {
-    #[inline]
-    pub unsafe fn new(map: *mut IdentityMap_i32_DefaultAllocationPolicy, index: i32) -> Self {
-        Self { map_: map, index_: index }
-    }
-}
-
-impl IdentityMap_u32_FreeStoreAllocationPolicy_Iterator_ {
-    #[inline]
-    pub unsafe fn new(map: *mut IdentityMap_u32_FreeStoreAllocationPolicy, index: i32) -> Self {
-        Self { map_: map, index_: index }
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IdentityMap_i32_DefaultAllocationPolicy_IteratableScope {
-    pub map_: *mut IdentityMap_i32_DefaultAllocationPolicy,
+pub struct IdentityMap_IteratableScope<V, AllocationPolicy, T> {
+    pub map_: *mut T,
+    pub _of: std::marker::PhantomData<(V, AllocationPolicy)>,
 }
 
-impl rt::Destroy for IdentityMap_i32_DefaultAllocationPolicy_IteratableScope {
+pub type IdentityMap_i32_DefaultAllocationPolicy_IteratableScope =
+    IdentityMap_IteratableScope<i32, DefaultAllocationPolicy, internal_IdentityMap_03147<i32, DefaultAllocationPolicy>>;
+
+impl<V: Copy, AllocationPolicy: Copy, T: Copy> rt::Destroy for IdentityMap_IteratableScope<V, AllocationPolicy, T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut IdentityMap_i32_DefaultAllocationPolicy_IteratableScope) {
-        IdentityMap_i32_DefaultAllocationPolicy_IteratableScope::dtor(this)
+    unsafe fn destroy(this: *mut IdentityMap_IteratableScope<V, AllocationPolicy, T>) {
+        IdentityMap_IteratableScope::<V, AllocationPolicy, T>::dtor(this)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IdentityMap_u32_FreeStoreAllocationPolicy_IteratableScope {
-    pub map_: *mut IdentityMap_u32_FreeStoreAllocationPolicy,
-}
+pub type IdentityMap_u32_FreeStoreAllocationPolicy_IteratableScope = IdentityMap_IteratableScope<
+    u32,
+    FreeStoreAllocationPolicy,
+    internal_IdentityMap_03147<u32, FreeStoreAllocationPolicy>,
+>;
 
-impl rt::Destroy for IdentityMap_u32_FreeStoreAllocationPolicy_IteratableScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut IdentityMap_u32_FreeStoreAllocationPolicy_IteratableScope) {
-        IdentityMap_u32_FreeStoreAllocationPolicy_IteratableScope::dtor(this)
-    }
-}
+pub type IdentityMap_void_ptr_ZoneAllocationPolicy_IteratableScope =
+    IdentityMap_IteratableScope<*mut rt::c_void, ZoneAllocationPolicy, internal_IdentityMap_77165<*mut rt::c_void>>;
 
-impl IdentityMap_i32_DefaultAllocationPolicy_IteratableScope {
+impl<V: Copy, AllocationPolicy: Copy, T: Copy> IdentityMap_IteratableScope<V, AllocationPolicy, T> {
     #[inline]
-    pub unsafe fn new(map: *mut IdentityMap_i32_DefaultAllocationPolicy) -> Self {
-        let this = Self { map_: map };
+    pub unsafe fn new(map: *mut T) -> Self {
+        let this = Self { map_: map, _of: std::marker::PhantomData };
         rt::check!(
             !IdentityMapBase::is_iterable(this.map_ as *const IdentityMapBase),
             V8_Fatal,
@@ -1328,23 +1118,7 @@ impl IdentityMap_i32_DefaultAllocationPolicy_IteratableScope {
         IdentityMapBase::EnableIteration(this.map_ as *mut IdentityMapBase);
         this
     }
-}
 
-impl IdentityMap_u32_FreeStoreAllocationPolicy_IteratableScope {
-    #[inline]
-    pub unsafe fn new(map: *mut IdentityMap_u32_FreeStoreAllocationPolicy) -> Self {
-        let this = Self { map_: map };
-        rt::check!(
-            !IdentityMapBase::is_iterable(this.map_ as *const IdentityMapBase),
-            V8_Fatal,
-            c"!map_->is_iterable()"
-        );
-        IdentityMapBase::EnableIteration(this.map_ as *mut IdentityMapBase);
-        this
-    }
-}
-
-impl IdentityMap_i32_DefaultAllocationPolicy_IteratableScope {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         rt::check!(
@@ -1354,178 +1128,20 @@ impl IdentityMap_i32_DefaultAllocationPolicy_IteratableScope {
         );
         IdentityMapBase::DisableIteration((*this).map_ as *mut IdentityMapBase);
     }
-}
 
-impl IdentityMap_u32_FreeStoreAllocationPolicy_IteratableScope {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        rt::check!(
-            IdentityMapBase::is_iterable((*this).map_ as *const IdentityMapBase),
-            V8_Fatal,
-            c"map_->is_iterable()"
-        );
-        IdentityMapBase::DisableIteration((*this).map_ as *mut IdentityMapBase);
-    }
-}
-
-impl IdentityMap_i32_DefaultAllocationPolicy_IteratableScope {
-    #[inline]
-    pub unsafe fn begin(this: *mut Self) -> IdentityMap_i32_DefaultAllocationPolicy_Iterator_ {
-        IdentityMap_i32_DefaultAllocationPolicy_Iterator_::new(
+    pub unsafe fn begin(this: *mut Self) -> IdentityMap_Iterator_<V, AllocationPolicy, T> {
+        IdentityMap_Iterator_::<V, AllocationPolicy, T>::new(
             (*this).map_,
             IdentityMapBase::NextIndex((*this).map_ as *const IdentityMapBase, -1),
         )
     }
-}
 
-impl IdentityMap_u32_FreeStoreAllocationPolicy_IteratableScope {
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> IdentityMap_u32_FreeStoreAllocationPolicy_Iterator_ {
-        IdentityMap_u32_FreeStoreAllocationPolicy_Iterator_::new(
-            (*this).map_,
-            IdentityMapBase::NextIndex((*this).map_ as *const IdentityMapBase, -1),
-        )
-    }
-}
-
-impl IdentityMap_i32_DefaultAllocationPolicy_IteratableScope {
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> IdentityMap_i32_DefaultAllocationPolicy_Iterator_ {
-        IdentityMap_i32_DefaultAllocationPolicy_Iterator_::new(
+    pub unsafe fn end(this: *mut Self) -> IdentityMap_Iterator_<V, AllocationPolicy, T> {
+        IdentityMap_Iterator_::<V, AllocationPolicy, T>::new(
             (*this).map_,
             IdentityMapBase::capacity((*this).map_ as *const IdentityMapBase),
         )
-    }
-}
-
-impl IdentityMap_u32_FreeStoreAllocationPolicy_IteratableScope {
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> IdentityMap_u32_FreeStoreAllocationPolicy_Iterator_ {
-        IdentityMap_u32_FreeStoreAllocationPolicy_Iterator_::new(
-            (*this).map_,
-            IdentityMapBase::capacity((*this).map_ as *const IdentityMapBase),
-        )
-    }
-}
-
-impl IdentityMap_i32_DefaultAllocationPolicy {
-    // TODO(ishell): consider removing virtual methods in favor of combining
-    // IdentityMapBase and IdentityMap into one class. This would also save
-    // space when sizeof(V) is less than sizeof(uintptr_t).
-    #[inline]
-    pub unsafe fn NewPointerArray(this: *mut Self, length: usize, value: usize) -> *mut usize {
-        let result = DefaultAllocationPolicy::base_AllocateArray_usize_Buffer_usize_26_6f4e4(
-            &raw mut (*this).allocator_,
-            length,
-        );
-        uninitialized_fill_n_usize_ptr_usize_usize(result, length, &raw const value);
-        result
-    }
-}
-
-impl IdentityMap_vector_i32_ptr_8be8 {
-    #[inline]
-    pub unsafe fn NewPointerArray(this: *mut Self, length: usize, value: usize) -> *mut usize {
-        let result = DefaultAllocationPolicy::base_AllocateArray_usize_Buffer_usize_26_43bc9(
-            &raw mut (*this).allocator_,
-            length,
-        );
-        uninitialized_fill_n_usize_ptr_usize_usize(result, length, &raw const value);
-        result
-    }
-}
-
-impl IdentityMap_u32_FreeStoreAllocationPolicy {
-    #[inline]
-    pub unsafe fn NewPointerArray(this: *mut Self, length: usize, value: usize) -> *mut usize {
-        let result = FreeStoreAllocationPolicy::AllocateArray_usize_Buffer(&raw mut (*this).allocator_, length);
-        uninitialized_fill_n_usize_ptr_usize_usize(result, length, &raw const value);
-        result
-    }
-}
-
-impl IdentityMap_u32_ZoneAllocationPolicy {
-    #[inline]
-    pub unsafe fn NewPointerArray(this: *mut Self, length: usize, value: usize) -> *mut usize {
-        let result = ZoneAllocationPolicy::internal_AllocateArray_usize_Buffer_usize_359_253c8(
-            &raw mut (*this).allocator_,
-            length,
-        );
-        uninitialized_fill_n_usize_ptr_usize_usize(result, length, &raw const value);
-        result
-    }
-}
-
-impl CanonicalHandlesMap {
-    #[inline]
-    pub unsafe fn NewPointerArray(this: *mut Self, length: usize, value: usize) -> *mut usize {
-        let result = ZoneAllocationPolicy::internal_AllocateArray_usize_Buffer_usize_359_319ea(
-            &raw mut (*this).allocator_,
-            length,
-        );
-        uninitialized_fill_n_usize_ptr_usize_usize(result, length, &raw const value);
-        result
-    }
-}
-
-impl IdentityMap_7bba {
-    #[inline]
-    pub unsafe fn NewPointerArray(this: *mut Self, length: usize, value: usize) -> *mut usize {
-        let result = DefaultAllocationPolicy::base_AllocateArray_usize_Buffer_usize_26_ba709(
-            &raw mut (*this).allocator_,
-            length,
-        );
-        uninitialized_fill_n_usize_ptr_usize_usize(result, length, &raw const value);
-        result
-    }
-}
-
-impl IdentityMap_i32_DefaultAllocationPolicy {
-    #[inline]
-    pub unsafe fn DeletePointerArray(this: *mut Self, array: *mut usize, length: usize) {
-        DefaultAllocationPolicy::base_DeleteArray_usize_Buffer_usize_ptr_usize_30_8d874(
-            &raw mut (*this).allocator_,
-            array,
-            length,
-        );
-    }
-}
-
-impl IdentityMap_vector_i32_ptr_8be8 {
-    #[inline]
-    pub unsafe fn DeletePointerArray(this: *mut Self, array: *mut usize, length: usize) {
-        DefaultAllocationPolicy::base_DeleteArray_usize_Buffer_usize_ptr_usize_30_59a33(
-            &raw mut (*this).allocator_,
-            array,
-            length,
-        );
-    }
-}
-
-impl IdentityMap_u32_FreeStoreAllocationPolicy {
-    #[inline]
-    pub unsafe fn DeletePointerArray(this: *mut Self, array: *mut usize, length: usize) {
-        FreeStoreAllocationPolicy::DeleteArray_usize_Buffer(&raw mut (*this).allocator_, array, length);
-    }
-}
-
-impl IdentityMap_u32_ZoneAllocationPolicy {
-    #[inline]
-    pub unsafe fn DeletePointerArray(this: *mut Self, array: *mut usize, length: usize) {}
-}
-
-impl CanonicalHandlesMap {
-    #[inline]
-    pub unsafe fn DeletePointerArray(this: *mut Self, array: *mut usize, length: usize) {}
-}
-
-impl IdentityMap_7bba {
-    #[inline]
-    pub unsafe fn DeletePointerArray(this: *mut Self, array: *mut usize, length: usize) {
-        DefaultAllocationPolicy::base_DeleteArray_usize_Buffer_usize_ptr_usize_30_a3fd3(
-            &raw mut (*this).allocator_,
-            array,
-            length,
-        );
     }
 }

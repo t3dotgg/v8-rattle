@@ -27,37 +27,37 @@
 //
 // From test/unittests/objects/symbols-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_9194};
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::allocation_type;
 use crate::src::copies::base::logging::CmpGTImpl_u32_u32;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::Handle_Symbol;
+use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
 use crate::src::objects::heap_object::{IsName_Tagged_HeapObject, IsSymbol_Tagged_HeapObject};
-use crate::src::objects::name::{IsUniqueName_Tagged_HeapObject, Name};
+use crate::src::objects::name::{IsUniqueName_Tagged_HeapObject, Name, Symbol};
 use crate::src::objects::objects::{Brief, Object, op_shl};
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_6314, unique_ptr_9194};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    internal_GetTypeId_TestWithIsolate_417_06a64, internal_SuiteApiResolver_TestWithIsolate_ac8b2,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_06a64;
+use crate::test_::unittests::test_utils::{
+    WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::test_utils::{internal_TestWithIsolate, v8_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithIsolate, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SymbolsTest_Create_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -91,56 +91,75 @@ pub static SymbolsTest_Create_Test_VTABLE: rt::Const<(rt::VTable<SymbolsTest_Cre
 impl SymbolsTest_Create_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const SymbolsTest_Create_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kNumSymbols: i32 = 30;
-        let mut symbols: [Handle_Symbol; 30] = {
-            rt::local!(v_1, [Handle_Symbol; 30]);
-            rt::construct_array(v_1 as *mut Handle_Symbol, 30usize, |e_2| *e_2 = Handle_Symbol::new());
+        let mut symbols: [Handle<Symbol>; 30] = {
+            rt::local!(v_1, [Handle<Symbol>; 30]);
+            rt::construct_array(v_1 as *mut Handle<Symbol>, 30usize, |e_2| *e_2 = Handle::<Symbol>::new());
             *v_1
         };
         rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         for i in 0..kNumSymbols {
-            *(&raw mut symbols as *mut Handle_Symbol).offset(i as isize) = Factory::NewSymbol(
-                Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
-                allocation_type::kOld,
-            );
+            *(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize) =
+                Factory::NewSymbol(
+                    Isolate::factory(WithInternalIsolateMixin::<
+                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<
+                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        >,
+                    )),
+                    allocation_type::kOld,
+                );
             rt::check!(
                 IsName_Tagged_HeapObject(
-                    (*(&raw mut symbols as *mut Handle_Symbol).offset(i as isize)).op_deref().base
+                    (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
+                        .internal_op_deref_const_a21ff()
+                        .base
                 ),
                 V8_Fatal,
                 c"IsName(*symbols[i])"
             );
             rt::check!(
                 IsSymbol_Tagged_HeapObject(
-                    (*(&raw mut symbols as *mut Handle_Symbol).offset(i as isize)).op_deref().base
+                    (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
+                        .internal_op_deref_const_a21ff()
+                        .base
                 ),
                 V8_Fatal,
                 c"IsSymbol(*symbols[i])"
             );
             rt::check!(
                 Name::HasHashCode(
-                    (*(&raw mut symbols as *mut Handle_Symbol).offset(i as isize)).op_arrow().op_arrow() as *const Name
+                    (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
+                        .internal_op_arrow_const_e867b()
+                        .op_arrow() as *const Name
                 ),
                 V8_Fatal,
                 c"symbols[i]->HasHashCode()"
             );
             rt::check!(
                 IsUniqueName_Tagged_HeapObject(
-                    (*(&raw mut symbols as *mut Handle_Symbol).offset(i as isize)).op_deref().base
+                    (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
+                        .internal_op_deref_const_a21ff()
+                        .base
                 ),
                 V8_Fatal,
                 c"IsUniqueName(*symbols[i])"
             );
             let _cmp = CmpGTImpl_u32_u32(
                 Name::hash(
-                    (*(&raw mut symbols as *mut Handle_Symbol).offset(i as isize)).op_arrow().op_arrow() as *const Name
+                    (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
+                        .internal_op_arrow_const_e867b()
+                        .op_arrow() as *const Name,
                 ),
                 0,
             );
@@ -148,22 +167,39 @@ impl SymbolsTest_Create_Test {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl(
                     os as *mut ostream,
-                    &Brief::new_1((*(&raw mut symbols as *mut Handle_Symbol).offset(i as isize)).op_deref().base.base),
+                    &Brief::new::<1>(
+                        (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
+                            .internal_op_deref_const_a21ff()
+                            .base
+                            .base,
+                    ),
                 ),
                 c"\n".as_ptr(),
             );
         }
-        v8_TestWithIsolate::InvokeMinorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
-        v8_TestWithIsolate::InvokeMajorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            std::ptr::null_mut::<Isolate>(),
+        );
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            std::ptr::null_mut::<Isolate>(),
+        );
         // All symbols should be distinct.
         for i in 0..kNumSymbols {
             rt::check!(
                 Object::SameValue(
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        (*(&raw mut symbols as *mut Handle_Symbol).offset(i as isize)).op_deref().base.base
+                        (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
+                            .internal_op_deref_const_a21ff()
+                            .base
+                            .base
                     ),
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        (*(&raw mut symbols as *mut Handle_Symbol).offset(i as isize)).op_deref().base.base
+                        (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
+                            .internal_op_deref_const_a21ff()
+                            .base
+                            .base
                     )
                 ),
                 V8_Fatal,
@@ -173,10 +209,16 @@ impl SymbolsTest_Create_Test {
                 rt::check!(
                     !Object::SameValue(
                         Tagged_Object::new_TaggedImpl_1_usize(
-                            (*(&raw mut symbols as *mut Handle_Symbol).offset(i as isize)).op_deref().base.base
+                            (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
+                                .internal_op_deref_const_a21ff()
+                                .base
+                                .base
                         ),
                         Tagged_Object::new_TaggedImpl_1_usize(
-                            (*(&raw mut symbols as *mut Handle_Symbol).offset(j as isize)).op_deref().base.base
+                            (*(&raw mut symbols as *mut Handle<Symbol>).offset(j as isize))
+                                .internal_op_deref_const_a21ff()
+                                .base
+                                .base
                         )
                     ),
                     V8_Fatal,
@@ -195,7 +237,7 @@ pub unsafe fn start_SymbolsTest_Create_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9194);
-        string::ctor_0(t_1.p(), c"SymbolsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SymbolsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Create".as_ptr(),
@@ -208,7 +250,7 @@ pub unsafe fn start_SymbolsTest_Create_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/symbols-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -217,16 +259,19 @@ pub unsafe fn start_SymbolsTest_Create_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/symbols-unittest.cc".as_ptr(),
                 46,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/symbols-unittest.cc".as_ptr(),
                 46,
             ),
             unique_ptr_9194::release({
-                *t_4.p() = make_unique_6314();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SymbolsTest_Create_Test>>(TestFactoryImpl::<
+                    SymbolsTest_Create_Test,
+                >::internal_new_71d66(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -235,5 +280,9 @@ pub unsafe fn start_SymbolsTest_Create_Test_test_info_() {
 
 impl SymbolsTest_Create_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

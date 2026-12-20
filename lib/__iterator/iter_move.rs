@@ -9,8 +9,7 @@
 //
 // From third_party/libc++/src/include/__iterator/iter_move.h
 
-use crate::lib::third_party::abseil_cpp::absl::types::source_location::SourceLocation;
-use crate::third_party::abseil_cpp::absl::status::internal::status_internal::Payload;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -20,10 +19,12 @@ pub struct __fn {
 
 impl __fn {
     #[inline]
-    pub unsafe fn call_SourceLocation_ptr_ref(self, __i: *mut SourceLocation) -> *mut SourceLocation { __i }
+    pub unsafe fn __iter_move_call_T_const_73_eb93f<T: Copy>(self, __i: *mut T) -> *mut T { __i }
 
     #[inline]
-    pub unsafe fn call_Payload_ptr_ref(self, __i: *mut Payload) -> *mut Payload { __i }
+    pub unsafe fn __iter_move_call_T_const_73_bc165<T: Copy>(self, __i: __wrap_iter<*mut T>) -> *mut T {
+        __i.op_deref()
+    }
 }
 
 pub const iter_move: __fn = __fn { _empty: 0 };

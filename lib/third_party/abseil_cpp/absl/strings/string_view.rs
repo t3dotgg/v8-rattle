@@ -23,7 +23,8 @@
 //
 // From third_party/abseil-cpp/absl/strings/string_view.h
 
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 
 // NullSafeStringView()
 //
@@ -31,6 +32,10 @@ use crate::lib::string_view::string_view;
 // This function should be used where an `absl::string_view` can be created from
 // a possibly-null pointer.
 #[inline]
-pub unsafe fn NullSafeStringView(p: *const i8) -> string_view {
-    if !p.is_null() { string_view::__Cr_new_i8_ptr_1bb49(p) } else { string_view::__Cr_new_41bb1() }
+pub unsafe fn NullSafeStringView(p: *const i8) -> basic_string_view<i8, char_traits_i8> {
+    if !p.is_null() {
+        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(p)
+    } else {
+        basic_string_view::<i8, char_traits_i8>::new()
+    }
 }

@@ -4,44 +4,62 @@
 //
 // From src/heap/ephemeron-remembered-set.cc, src/heap/ephemeron-remembered-set.h
 
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
-use crate::src::copies::lib::__utility::pair::{pair_0cf4, pair_4701};
-use crate::src::copies::lib::unordered_map::{op_eq___hash_map_iterator_3c02_ref, unordered_map_5a3f};
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_FlatHashSetPolicy_i32;
-use crate::src::objects::hash_table::HashTable_0777;
-use crate::src::objects::tagged::Tagged_EphemeronHashTable;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_set_i32_Hash_i32_e113;
+use crate::lib::__utility::pair::{pair_0cf4, pair_4701};
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_5a3f};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::objects::hash_table::{
+    EphemeronHashTable, EphemeronHashTableShape, HashTable, kElementsStartIndex, kEntrySize,
+};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set_i32_Hash_i32_e113};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::container_internal_raw_hash_set_60269;
 
 impl EphemeronRememberedSet {
-    pub unsafe fn RecordEphemeronKeyWrite(this: *mut Self, table: Tagged_EphemeronHashTable, slot: usize) {
-        let slot_index = HashTable_0777::SlotToIndex(table.base.address(), slot);
-        let entry = HashTable_0777::IndexToEntry(slot_index);
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).insertion_mutex_));
+    pub unsafe fn RecordEphemeronKeyWrite(
+        this: *mut Self,
+        table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        slot: usize,
+    ) {
+        let slot_index =
+            HashTable::<EphemeronHashTable, EphemeronHashTableShape>::SlotToIndex(table.base.address(), slot);
+        let entry = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_IndexToEntry_i32_d6ab1::<
+            { kElementsStartIndex },
+            { kEntrySize },
+        >(slot_index);
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).insertion_mutex_));
         let it: pair_4701 = {
             rt::temp!(t_3, flat_hash_set_i32_Hash_i32_e113);
             rt::temp!(t_4, pair_0cf4);
-            *t_3.p() = flat_hash_set_i32_Hash_i32_e113::new();
+            *t_3.p() = flat_hash_set_i32_Hash_i32_e113::absl_new_5aaa5();
             let a_2 = t_3.live();
             *t_4.p() = pair_0cf4::new_034b(table, a_2);
-            unordered_map_5a3f::insert(&raw mut (*this).tables_, t_4.live())
+            unordered_map_5a3f::insert_pair_0cf4_ref(&raw mut (*this).tables_, t_4.live())
         };
-        raw_hash_set_FlatHashSetPolicy_i32::insert(&raw mut (*it.first.op_arrow()).second.base, entry.as_int());
+        container_internal_raw_hash_set_60269::<FlatHashSetPolicy<i32>>::insert_i32(
+            &raw mut (*it.first.op_arrow()).second
+                as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>>,
+            entry.as_int(),
+        );
     }
 
     pub unsafe fn RecordEphemeronKeyWrites(
         this: *mut Self,
-        table: Tagged_EphemeronHashTable,
+        table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
         indices: *mut flat_hash_set_i32_Hash_i32_e113,
     ) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).insertion_mutex_));
-        let it = unordered_map_5a3f::find(&raw mut (*this).tables_, &raw const table);
-        if !op_eq___hash_map_iterator_3c02_ref(it, unordered_map_5a3f::end(&raw mut (*this).tables_)) {
-            raw_hash_set_FlatHashSetPolicy_i32::merge_void_3423(
-                &raw mut (*it.op_arrow()).second.base,
-                indices as *mut raw_hash_set_FlatHashSetPolicy_i32,
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).insertion_mutex_));
+        let it = unordered_map_5a3f::find_Tagged_EphemeronHashTable_ref(&raw mut (*this).tables_, &raw const table);
+        if !__Cr_op_eq_T_T_95895::<
+            internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+            flat_hash_set_i32_Hash_i32_e113,
+        >(it, unordered_map_5a3f::end(&raw mut (*this).tables_))
+        {
+            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<i32>>::merge_void_3423(
+                &raw mut (*it.op_arrow()).second as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>>,
+                indices as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>>,
             );
         } else {
-            unordered_map_5a3f::insert(
+            unordered_map_5a3f::insert_pair_0cf4_ref(
                 &raw mut (*this).tables_,
                 &mut rt::scoped(pair_0cf4::new_034b(table, indices)).0,
             );
@@ -76,7 +94,7 @@ impl EphemeronRememberedSet {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_map_5a3f::dtor(&raw mut (*this).tables_);
+        unordered_map_5a3f::__Cr_dtor_63646(&raw mut (*this).tables_);
         Mutex::dtor(&raw mut (*this).insertion_mutex_);
     }
 

@@ -14,7 +14,7 @@ impl TraceTraitFromInnerAddressImpl {
         // address is guaranteed to be on a normal page because this is used only for
         // mixins.
         let page = BasePage::internal_FromPayload_void_ptr_aee38(address);
-        let header: *const HeapObjectHeader = BasePage::ObjectHeaderFromInnerAddressConcurrent_1(page, address);
+        let header = BasePage::ObjectHeaderFromInnerAddressConcurrent_1(page, address);
         TraceDescriptor {
             base_object_payload: HeapObjectHeader::ObjectStart(header) as *const rt::c_void,
             callback: (*GlobalGCInfoTable::GCInfoFromIndex(HeapObjectHeader::GetGCInfoIndex_1(header))).trace,

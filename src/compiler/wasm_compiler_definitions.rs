@@ -5,36 +5,39 @@
 //
 // From src/compiler/wasm-compiler-definitions.cc, src/compiler/wasm-compiler-definitions.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
-use crate::lib::span::span_i8;
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_ModuleWireBytes};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::EnforceBoundsCheckTag;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strings::SNPrintF;
-use crate::src::base::strong_alias::EnforceBoundsCheck;
-use crate::src::codegen::interface_descriptors::StaticCallInterfaceDescriptor_WasmFXResumeDescriptor;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::codegen::interface_descriptors::{StaticCallInterfaceDescriptor, WasmFXResumeDescriptor};
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::MachineType;
-use crate::src::codegen::reglist_base::{RegListBase_Register, RegListBase_XMMRegister};
-use crate::src::codegen::signature::{
-    FunctionSig, LocationSignature, MachineSignature, SignatureBuilder_8166, Signature_CanonicalValueType,
-};
-use crate::src::common::globals::kInvalidWasmSignatureHash;
+use crate::src::codegen::reglist_base::RegListBase;
+use crate::src::codegen::signature::{Signature, SignatureBuilder_8166};
+use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
+use crate::src::common::globals::{kDontAdaptArgumentsSentinel, kInvalidWasmSignatureHash};
 use crate::src::compiler::common_operator::{TrapId, trap_id};
 use crate::src::compiler::linkage::{CallDescriptor, CallDescriptor_Kind};
 use crate::src::compiler::operator::Operator;
-use crate::src::copies::base::flags::base_Flags_Flag_u32_e813d;
 use crate::src::copies::base::hashing::hash_combine_u32_u32_SubtypeCheckExactness;
-use crate::src::copies::lib::__optional::optional::{__optional_storage_base_ModuleWireBytes, optional_ModuleWireBytes};
-use crate::src::copies::lib::array::array_i8_24;
 use crate::src::flags::flags::v8_flags;
 use crate::src::sandbox::code_entrypoint_tag::{kInvalidEntrypointTag, kWasmEntrypointTag};
 use crate::src::wasm::compilation_environment::{WireBytesStorage, WireBytesStorage_vtable};
 use crate::src::wasm::signature_hashing::{
     IterateSignatureImpl_029c, IterateSignatureImpl_32dc, IterateSignatureImpl_c043, SignatureHasher,
 };
-use crate::src::wasm::value_type::{HeapType, ValueType, ValueTypeBase};
-use crate::src::wasm::wasm_module::{LazilyGeneratedNames, TypeDefinition, WasmModule};
+use crate::src::wasm::value_type::{CanonicalValueType, HeapType, ValueType, ValueTypeBase};
+use crate::src::wasm::wasm_module::{LazilyGeneratedNames, ModuleWireBytes, TypeDefinition, WasmModule};
 use crate::src::wasm::wasm_opcodes::{
     TrapReason, kTrapArrayOutOfBounds, kTrapArrayTooLarge, kTrapDataSegmentOutOfBounds, kTrapDivByZero,
     kTrapDivUnrepresentable, kTrapElementSegmentOutOfBounds, kTrapFloatUnrepresentable, kTrapFuncSigMismatch,
@@ -53,7 +56,7 @@ pub unsafe fn GetExactness(module: *const WasmModule, target: HeapType) -> Subty
     if !target.base.has_index() {
         return kMayBeSubtype;
     }
-    let type_: *const TypeDefinition = WasmModule::type_(module, target.ref_index());
+    let type_ = WasmModule::type_(module, target.ref_index());
     if (*type_).is_final || target.base.is_exact() {
         return if TypeDefinition::has_descriptor(type_) { kExactMatchLastSupertype } else { kExactMatchOnly };
     }
@@ -65,38 +68,48 @@ pub unsafe fn GetDebugName(
     module: *const WasmModule,
     wire_bytes: *const WireBytesStorage,
     index: i32,
-) -> string_view {
-    let mut module_bytes: optional_ModuleWireBytes =
+) -> basic_string_view<i8, char_traits_i8> {
+    let mut module_bytes: __Cr_optional_15d95<ModuleWireBytes> =
         ((**(wire_bytes as *const *const WireBytesStorage_vtable)).GetModuleBytes)(wire_bytes);
-    if __optional_storage_base_ModuleWireBytes::has_value(&raw const module_bytes.base.base.base.base.base)
-        && ((*v8_flags.p()).trace_turbo.to_bool()
-            || (*v8_flags.p()).trace_turbo_scheduled.to_bool()
-            || (*v8_flags.p()).trace_turbo_graph.to_bool()
-            || (*v8_flags.p()).print_wasm_code.to_bool()
-            || (*v8_flags.p()).trace_wasm_revectorize.to_bool())
+    if __optional_storage_base_ModuleWireBytes::__Cr_has_value_const_8f61d(
+        &raw const module_bytes.base.base.base.base.base,
+    ) && ((*v8_flags.p()).trace_turbo.to_bool()
+        || (*v8_flags.p()).trace_turbo_scheduled.to_bool()
+        || (*v8_flags.p()).trace_turbo_graph.to_bool()
+        || (*v8_flags.p()).print_wasm_code.to_bool()
+        || (*v8_flags.p()).trace_wasm_revectorize.to_bool())
     {
         let name = LazilyGeneratedNames::LookupFunctionName(
             &raw mut (*(module as *mut WasmModule)).lazily_generated_names,
-            *optional_ModuleWireBytes::value(&raw mut module_bytes),
+            *__Cr_optional_15d95::<ModuleWireBytes>::__Cr_value_8f9cf(&raw mut module_bytes),
             index as u32,
         );
         if !name.is_empty() {
             let name_len = name.length() as i32;
-            let index_name = Zone::AllocateArray_i8_i8_array(zone, name_len as usize);
+            let index_name = Zone::AllocateArray::<i8>(zone, name_len as usize);
             rt::memcpy(
                 index_name as *mut rt::c_void,
-                (*optional_ModuleWireBytes::op_arrow(&raw mut module_bytes)).start().offset(name.offset() as isize)
-                    as *const rt::c_void,
+                (*__Cr_optional_15d95::<ModuleWireBytes>::__Cr_op_arrow_35013(&raw mut module_bytes))
+                    .start()
+                    .offset(name.offset() as isize) as *const rt::c_void,
                 name_len as usize,
             );
-            return string_view::new_i8_ptr_usize(index_name, name_len as usize);
+            return basic_string_view::<i8, char_traits_i8>::new_T(index_name, name_len as usize);
         }
     }
-    rt::local!(name_vector, array_i8_24);
-    let name_len = SNPrintF(span_i8::new_i8_24(name_vector), c"wasm-function#%d".as_ptr(), rt::va!(index));
-    let index_name = Zone::AllocateArray_i8_i8_array(zone, name_len as usize);
-    rt::memcpy(index_name as *mut rt::c_void, array_i8_24::data(name_vector) as *const rt::c_void, name_len as usize);
-    string_view::new_i8_ptr_usize(index_name, name_len as usize)
+    rt::local!(name_vector, __Cr_array_b7f31<i8, 24>);
+    let name_len = SNPrintF(
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<24>(name_vector),
+        c"wasm-function#%d".as_ptr(),
+        rt::va!(index),
+    );
+    let index_name = Zone::AllocateArray::<i8>(zone, name_len as usize);
+    rt::memcpy(
+        index_name as *mut rt::c_void,
+        __Cr_array_b7f31::<i8, 24>::data(name_vector) as *const rt::c_void,
+        name_len as usize,
+    );
+    basic_string_view::<i8, char_traits_i8>::new_T(index_name, name_len as usize)
 }
 
 pub unsafe fn GetTrapIdForTrap(reason: TrapReason) -> TrapId {
@@ -127,52 +140,59 @@ pub unsafe fn GetTrapIdForTrap(reason: TrapReason) -> TrapId {
 }
 
 pub unsafe fn GetContinuationResumeDescriptor(zone: *mut Zone) -> *mut CallDescriptor {
-    let mut target_type = MachineType::Pointer();
-    let mut target_loc = LinkageLocation::ForAnyRegister(target_type);
+    let target_type = MachineType::Pointer();
+    let target_loc = LinkageLocation::ForAnyRegister(target_type);
     // TODO(thibaudm): Add support for arguments and return values.
-    let mut locations = SignatureBuilder_8166::new_Zone(zone, 0, 2);
+    let mut locations = SignatureBuilder_8166::new(zone, 0, 2);
     // The WasmFXResume builtin just forwards its register arguments (the stack
     // pointer and the argument buffer) to the target stack, so expect them to be
     // in the same registers on stack entry:
-    SignatureBuilder_8166::AddParam(
+    SignatureBuilder_8166::AddParam_LinkageLocation(
         &raw mut locations,
         LinkageLocation::ForRegister(
-            StaticCallInterfaceDescriptor_WasmFXResumeDescriptor::GetRegisterParameter(0).base.code() as i32,
+            StaticCallInterfaceDescriptor::<WasmFXResumeDescriptor>::internal_GetRegisterParameter_i32_07fad(0)
+                .base
+                .code() as i32,
             MachineType::Pointer(),
         ),
     );
-    SignatureBuilder_8166::AddParam(
+    SignatureBuilder_8166::AddParam_LinkageLocation(
         &raw mut locations,
         LinkageLocation::ForRegister(
-            StaticCallInterfaceDescriptor_WasmFXResumeDescriptor::GetRegisterParameter(1).base.code() as i32,
+            StaticCallInterfaceDescriptor::<WasmFXResumeDescriptor>::internal_GetRegisterParameter_i32_07fad(1)
+                .base
+                .code() as i32,
             MachineType::Pointer(),
         ),
     );
-    let kCalleeSaveRegisters = RegListBase_Register::new();
-    let kCalleeSaveFPRegisters = RegListBase_XMMRegister::new();
-    Zone::New_CallDescriptor_acea(
+    let kCalleeSaveRegisters = RegListBase::<Register>::new();
+    let kCalleeSaveFPRegisters = RegListBase::<XMMRegister>::new();
+    let a_1 = SignatureBuilder_8166::Get(&raw const locations);
+    let a_2 = RegListBase::<Register>::new();
+    Zone::New_CallDescriptor(
         zone,
-        &mut CallDescriptor::kResumeWasmContinuation,
-        &mut kInvalidEntrypointTag,
-        &raw mut target_type,
-        &raw mut target_loc,
-        &mut SignatureBuilder_8166::Get(&raw const locations),
-        &mut 0,
-        &mut Operator::kNoProperties,
-        &raw const kCalleeSaveRegisters,
-        &raw const kCalleeSaveFPRegisters,
-        &mut CallDescriptor::kNoFlags,
-        c"wasm-resume".as_ptr() as *const [i8; 12],
-        &mut RegListBase_Register::new(),
-        &mut 0,
-        &mut 0,
+        CallDescriptor::kResumeWasmContinuation,
+        kInvalidEntrypointTag,
+        target_type,
+        target_loc,
+        a_1,
+        0,
+        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        kCalleeSaveRegisters,
+        kCalleeSaveFPRegisters,
+        Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+        c"wasm-resume".as_ptr(),
+        a_2,
+        0,
+        0,
+        kDontAdaptArgumentsSentinel,
     )
 }
 
 // General code uses the above configuration data.
 pub unsafe fn GetWasmCallDescriptor_CanonicalValueType(
     zone: *mut Zone,
-    fsig: *const Signature_CanonicalValueType,
+    fsig: *const Signature<CanonicalValueType>,
     call_kind: WasmCallKind,
     need_frame_state: bool,
 ) -> *mut CallDescriptor {
@@ -181,23 +201,23 @@ pub unsafe fn GetWasmCallDescriptor_CanonicalValueType(
     }
     // The extra here is to accommodate the instance object as first parameter
     // and, when specified, the additional callable.
-    let extra_callable_param: bool = call_kind == kWasmImportWrapper || call_kind == kWasmCapiFunction;
+    let extra_callable_param = call_kind == kWasmImportWrapper || call_kind == kWasmCapiFunction;
     let mut parameter_slots: i32 = 0;
     let mut return_slots: i32 = 0;
-    let mut location_sig = BuildLocations_CanonicalValueType(
+    let location_sig = BuildLocations_CanonicalValueType(
         zone,
         fsig,
         extra_callable_param,
         &raw mut parameter_slots,
         &raw mut return_slots,
     );
-    let kCalleeSaveRegisters = RegListBase_Register::new();
-    let kCalleeSaveFPRegisters = RegListBase_XMMRegister::new();
+    let kCalleeSaveRegisters = RegListBase::<Register>::new();
+    let kCalleeSaveFPRegisters = RegListBase::<XMMRegister>::new();
     // The target for wasm calls is always a code object.
-    let mut target_type = MachineType::Pointer();
-    let mut target_loc = LinkageLocation::ForAnyRegister(target_type);
+    let target_type = MachineType::Pointer();
+    let target_loc = LinkageLocation::ForAnyRegister(target_type);
     let mut descriptor_kind: CallDescriptor_Kind = 0;
-    let mut signature_hash: usize = kInvalidWasmSignatureHash;
+    let mut signature_hash = kInvalidWasmSignatureHash;
     match call_kind {
         kWasmFunction => {
             descriptor_kind = CallDescriptor::kCallWasmFunction;
@@ -217,33 +237,35 @@ pub unsafe fn GetWasmCallDescriptor_CanonicalValueType(
         }
         _ => {}
     }
-    let mut flags = base_Flags_Flag_u32_e813d::new_Flag(if need_frame_state {
+    let flags = Flags::<u32, u32>::base_new_T_a7beb(if need_frame_state {
         CallDescriptor::kNeedsFrameState
     } else {
         CallDescriptor::kNoFlags
     });
-    Zone::New_CallDescriptor_b0bc(
+    let a_1 = RegListBase::<Register>::new();
+    Zone::New_CallDescriptor(
         zone,
-        &raw mut descriptor_kind,
-        &mut kWasmEntrypointTag,
-        &raw mut target_type,
-        &raw mut target_loc,
-        &raw mut location_sig,
-        &raw mut parameter_slots,
-        &mut Operator::kNoProperties,
-        &raw const kCalleeSaveRegisters,
-        &raw const kCalleeSaveFPRegisters,
-        &raw mut flags,
-        c"wasm-call".as_ptr() as *const [i8; 10],
-        &mut RegListBase_Register::new(),
-        &raw mut return_slots,
-        &raw mut signature_hash,
+        descriptor_kind,
+        kWasmEntrypointTag,
+        target_type,
+        target_loc,
+        location_sig,
+        parameter_slots as usize,
+        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        kCalleeSaveRegisters,
+        kCalleeSaveFPRegisters,
+        flags,
+        c"wasm-call".as_ptr(),
+        a_1,
+        return_slots as usize,
+        signature_hash,
+        kDontAdaptArgumentsSentinel,
     )
 }
 
 pub unsafe fn GetWasmCallDescriptor_ValueType(
     zone: *mut Zone,
-    fsig: *const FunctionSig,
+    fsig: *const Signature<ValueType>,
     call_kind: WasmCallKind,
     need_frame_state: bool,
 ) -> *mut CallDescriptor {
@@ -252,18 +274,18 @@ pub unsafe fn GetWasmCallDescriptor_ValueType(
     }
     // The extra here is to accommodate the instance object as first parameter
     // and, when specified, the additional callable.
-    let extra_callable_param: bool = call_kind == kWasmImportWrapper || call_kind == kWasmCapiFunction;
+    let extra_callable_param = call_kind == kWasmImportWrapper || call_kind == kWasmCapiFunction;
     let mut parameter_slots: i32 = 0;
     let mut return_slots: i32 = 0;
-    let mut location_sig =
+    let location_sig =
         BuildLocations_ValueType(zone, fsig, extra_callable_param, &raw mut parameter_slots, &raw mut return_slots);
-    let kCalleeSaveRegisters = RegListBase_Register::new();
-    let kCalleeSaveFPRegisters = RegListBase_XMMRegister::new();
+    let kCalleeSaveRegisters = RegListBase::<Register>::new();
+    let kCalleeSaveFPRegisters = RegListBase::<XMMRegister>::new();
     // The target for wasm calls is always a code object.
-    let mut target_type = MachineType::Pointer();
-    let mut target_loc = LinkageLocation::ForAnyRegister(target_type);
+    let target_type = MachineType::Pointer();
+    let target_loc = LinkageLocation::ForAnyRegister(target_type);
     let mut descriptor_kind: CallDescriptor_Kind = 0;
-    let mut signature_hash: usize = kInvalidWasmSignatureHash;
+    let mut signature_hash = kInvalidWasmSignatureHash;
     match call_kind {
         kWasmFunction => {
             descriptor_kind = CallDescriptor::kCallWasmFunction;
@@ -283,27 +305,29 @@ pub unsafe fn GetWasmCallDescriptor_ValueType(
         }
         _ => {}
     }
-    let mut flags = base_Flags_Flag_u32_e813d::new_Flag(if need_frame_state {
+    let flags = Flags::<u32, u32>::base_new_T_a7beb(if need_frame_state {
         CallDescriptor::kNeedsFrameState
     } else {
         CallDescriptor::kNoFlags
     });
-    Zone::New_CallDescriptor_b0bc(
+    let a_1 = RegListBase::<Register>::new();
+    Zone::New_CallDescriptor(
         zone,
-        &raw mut descriptor_kind,
-        &mut kWasmEntrypointTag,
-        &raw mut target_type,
-        &raw mut target_loc,
-        &raw mut location_sig,
-        &raw mut parameter_slots,
-        &mut Operator::kNoProperties,
-        &raw const kCalleeSaveRegisters,
-        &raw const kCalleeSaveFPRegisters,
-        &raw mut flags,
-        c"wasm-call".as_ptr() as *const [i8; 10],
-        &mut RegListBase_Register::new(),
-        &raw mut return_slots,
-        &raw mut signature_hash,
+        descriptor_kind,
+        kWasmEntrypointTag,
+        target_type,
+        target_loc,
+        location_sig,
+        parameter_slots as usize,
+        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        kCalleeSaveRegisters,
+        kCalleeSaveFPRegisters,
+        flags,
+        c"wasm-call".as_ptr(),
+        a_1,
+        return_slots as usize,
+        signature_hash,
+        kDontAdaptArgumentsSentinel,
     )
 }
 
@@ -384,9 +408,11 @@ pub mod null_check_strategy {
     pub const kTrapHandler: i32 = 1;
 }
 
-pub const kNeedsBoundsCheck: EnforceBoundsCheck = EnforceBoundsCheck { value_: true };
+pub const kNeedsBoundsCheck: StrongAlias<EnforceBoundsCheckTag, bool> =
+    StrongAlias::<EnforceBoundsCheckTag, bool> { value_: true, _of: std::marker::PhantomData };
 
-pub const kCanOmitBoundsCheck: EnforceBoundsCheck = EnforceBoundsCheck { value_: false };
+pub const kCanOmitBoundsCheck: StrongAlias<EnforceBoundsCheckTag, bool> =
+    StrongAlias::<EnforceBoundsCheckTag, bool> { value_: false, _of: std::marker::PhantomData };
 
 pub type BoundsCheckResult = i32;
 pub mod bounds_check_result {
@@ -410,16 +436,16 @@ pub const kWasmContinuation: WasmCallKind = 4;
 
 pub unsafe fn BuildLocations_MachineType(
     zone: *mut Zone,
-    sig: *const MachineSignature,
+    sig: *const Signature<MachineType>,
     extra_callable_param: bool,
     parameter_slots: *mut i32,
     return_slots: *mut i32,
-) -> *mut LocationSignature {
+) -> *mut Signature<LinkageLocation> {
     let extra_params: i32 = if extra_callable_param { 2 } else { 1 };
-    let mut locations = SignatureBuilder_8166::new_Zone(
+    let mut locations = SignatureBuilder_8166::new(
         zone,
-        MachineSignature::return_count(sig),
-        MachineSignature::parameter_count(sig).wrapping_add(extra_params as usize),
+        Signature::<MachineType>::return_count(sig),
+        Signature::<MachineType>::parameter_count(sig).wrapping_add(extra_params as usize),
     );
     IterateSignatureImpl_32dc(
         sig,
@@ -435,16 +461,16 @@ pub unsafe fn BuildLocations_MachineType(
 
 pub unsafe fn BuildLocations_CanonicalValueType(
     zone: *mut Zone,
-    sig: *const Signature_CanonicalValueType,
+    sig: *const Signature<CanonicalValueType>,
     extra_callable_param: bool,
     parameter_slots: *mut i32,
     return_slots: *mut i32,
-) -> *mut LocationSignature {
+) -> *mut Signature<LinkageLocation> {
     let extra_params: i32 = if extra_callable_param { 2 } else { 1 };
-    let mut locations = SignatureBuilder_8166::new_Zone(
+    let mut locations = SignatureBuilder_8166::new(
         zone,
-        Signature_CanonicalValueType::return_count(sig),
-        Signature_CanonicalValueType::parameter_count(sig).wrapping_add(extra_params as usize),
+        Signature::<CanonicalValueType>::return_count(sig),
+        Signature::<CanonicalValueType>::parameter_count(sig).wrapping_add(extra_params as usize),
     );
     IterateSignatureImpl_029c(
         sig,
@@ -460,16 +486,16 @@ pub unsafe fn BuildLocations_CanonicalValueType(
 
 pub unsafe fn BuildLocations_ValueType(
     zone: *mut Zone,
-    sig: *const FunctionSig,
+    sig: *const Signature<ValueType>,
     extra_callable_param: bool,
     parameter_slots: *mut i32,
     return_slots: *mut i32,
-) -> *mut LocationSignature {
+) -> *mut Signature<LinkageLocation> {
     let extra_params: i32 = if extra_callable_param { 2 } else { 1 };
-    let mut locations = SignatureBuilder_8166::new_Zone(
+    let mut locations = SignatureBuilder_8166::new(
         zone,
-        FunctionSig::return_count(sig),
-        FunctionSig::parameter_count(sig).wrapping_add(extra_params as usize),
+        Signature::<ValueType>::return_count(sig),
+        Signature::<ValueType>::parameter_count(sig).wrapping_add(extra_params as usize),
     );
     IterateSignatureImpl_c043(
         sig,

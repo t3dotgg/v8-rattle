@@ -4,10 +4,15 @@
 //
 // From test/unittests/compiler/graph-unittest.cc, test/unittests/compiler/graph-unittest.h
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_Data_acd81, make_unique_T_712, unique_ptr_3bc1, unique_ptr_PersistentHandles,
+};
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_PersistentHandlesScope_0};
 use crate::lib::string::string;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::{bit_cast_i32_u32, bit_cast_isize_usize};
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, SparseInputMask};
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
@@ -20,64 +25,66 @@ use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_typer::Typer;
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::base::flags::{Flags_Property_u8, base_Flags_Flag_u8_f41f5};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_NativeContext, Handle_BytecodeArray, Handle_HeapObject, Handle_JSFunction, Handle_Object,
-    Handle_SharedFunctionInfo, Handle_String_,
-};
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::persistent_handles::PersistentHandlesScope;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::bytecode_array::BytecodeArray;
+use crate::src::objects::contexts::NativeContext;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::{False, Null, True, Undefined};
 use crate::src::objects::oddball_predicates::IsAnyHole_Tagged_HeapObject;
-use crate::src::objects::tagged::{Tagged_JSFunction, Tagged_SharedFunctionInfo, Tagged_String_};
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::compiler::node_test_utils::IsHeapConstant;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Data_acd81, make_unique_12d2, make_unique_Data_Isolate_ptr_769e, unique_ptr_3bc1,
-};
-use crate::test_::unittests::copies::lib::__optional::optional::optional_PersistentHandlesScope;
+use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_Data_0;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    CmpHelperLT_u32_u32, CmpHelperNE_Node_ptr_Node_ptr,
-    internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_54916,
+    CmpHelperLT_u32_u32, internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_54916,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher_Node_ptr;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_GraphTest, SuiteApiResolver_GraphTest,
-};
-use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_GraphTest;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_3c793,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 impl GraphTest {
     pub unsafe fn ctor(this: *mut Self, num_parameters: i32) {
-        TestWithNativeContextAndZone::ctor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
         *(this as *mut *const rt::Table) = &raw const GraphTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).data_ = make_unique_Data_Isolate_ptr_769e(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+        (*this).data_ = make_unique_Data_0(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             num_parameters,
         );
     }
 
     pub unsafe fn Reset(this: *mut Self) {
         let num_parameters = (*(*this).data_.op_arrow()).num_parameters_;
-        __Cr_unique_ptr_Data_acd81::op_assign(&raw mut (*this).data_, std::ptr::null_mut::<rt::c_void>());
-        Zone::Reset(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
-        __Cr_unique_ptr_Data_acd81::op_assign_unique_ptr_Data_ref(
+        __Cr_unique_ptr_Data_acd81::__Cr_op_assign_mutrtcvoid_753a5(
             &raw mut (*this).data_,
-            &mut rt::scoped(make_unique_Data_Isolate_ptr_769e(
-                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            std::ptr::null_mut::<rt::c_void>(),
+        );
+        Zone::Reset(WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>));
+        __Cr_unique_ptr_Data_acd81::__Cr_op_assign_unique_ptr_Data_ref_5dc91(
+            &raw mut (*this).data_,
+            &mut rt::scoped(make_unique_Data_0(
+                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const TestWithNativeContext,
+                ),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                 num_parameters,
             ))
             .0,
@@ -91,17 +98,17 @@ impl GraphTest_Data {
         TFGraph::ctor(&raw mut (*this).graph_, zone);
         JSHeapBroker::ctor(&raw mut (*this).broker_, isolate, zone);
         (*this).broker_scope_ = JSHeapBrokerScopeForTesting::new_Isolate_ptr(&raw mut (*this).broker_, isolate, zone);
-        (*this).persistent_scope_ = optional_PersistentHandlesScope::new();
+        (*this).persistent_scope_ = __Cr_optional_695cf::<
+            PersistentHandlesScope,
+            __optional_move_base_PersistentHandlesScope_0,
+        >::__Cr_new_5e35f();
         _ = CurrentHeapBrokerScope::new(&raw mut (*this).broker_);
         SourcePositionTable::ctor(&raw mut (*this).source_positions_, &raw mut (*this).graph_);
         NodeOriginTable::ctor_TFGraph_ptr(&raw mut (*this).node_origins_, &raw mut (*this).graph_);
         (*this).tick_counter_ = TickCounter::new();
         (*this).num_parameters_ = num_parameters;
         if !PersistentHandlesScope::IsActive(isolate) {
-            optional_PersistentHandlesScope::emplace_Isolate_ptr_ref_0(
-                &raw mut (*this).persistent_scope_,
-                &raw mut isolate,
-            );
+            __Cr_optional_695cf::<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>::__Cr_emplace_Isolate_ptr_ref_467_c744d(&raw mut (*this).persistent_scope_, &raw mut isolate);
         }
         TFGraph::SetStart(
             &raw mut (*this).graph_,
@@ -112,7 +119,7 @@ impl GraphTest_Data {
         );
         TFGraph::SetEnd(
             &raw mut (*this).graph_,
-            TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 &raw mut (*this).graph_,
                 CommonOperatorBuilder::End(&raw mut (*this).common_, 1),
                 TFGraph::start(&raw const (*this).graph_),
@@ -120,18 +127,17 @@ impl GraphTest_Data {
         );
         JSHeapBroker::SetTargetNativeContextRef(
             &raw mut (*this).broker_,
-            DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate)),
+            DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate)),
         );
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        if optional_PersistentHandlesScope::to_bool(&raw const (*this).persistent_scope_) {
-            &mut rt::scoped(PersistentHandlesScope::Detach(optional_PersistentHandlesScope::op_arrow(
-                &raw mut (*this).persistent_scope_,
-            )))
-            .0 as *mut unique_ptr_PersistentHandles;
+        if __Cr_optional_695cf::<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>::__Cr_to_bool_const_a5a8d(&raw const (*this).persistent_scope_) {
+            &mut rt::scoped(PersistentHandlesScope::Detach(__Cr_optional_695cf::<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>::__Cr_op_arrow_85e75(&raw mut (*this).persistent_scope_))).0 as *mut unique_ptr_PersistentHandles;
         }
-        optional_PersistentHandlesScope::dtor(&raw mut (*this).persistent_scope_);
+        __Cr_optional_695cf::<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>::__Cr_dtor_36724(
+            &raw mut (*this).persistent_scope_,
+        );
         JSHeapBrokerScopeForTesting::dtor(&raw mut (*this).broker_scope_);
         JSHeapBroker::dtor(&raw mut (*this).broker_);
     }
@@ -139,7 +145,7 @@ impl GraphTest_Data {
 
 impl GraphTest {
     pub unsafe fn Parameter(this: *mut Self, index: i32) -> *mut Node {
-        TFGraph::NewNode_Node_ptr(
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             CommonOperatorBuilder::Parameter(Self::common(this), index, std::ptr::null::<i8>()),
             TFGraph::start(Self::graph(this)),
@@ -172,25 +178,33 @@ impl GraphTest {
         TFGraph::NewNode(Self::graph(this), CommonOperatorBuilder::NumberConstant(Self::common(this), value))
     }
 
-    pub unsafe fn HeapConstantNoHole(this: *mut Self, value: *const Handle_HeapObject) -> *mut Node {
-        rt::check!(!IsAnyHole_Tagged_HeapObject((*value).op_deref()), V8_Fatal, c"!IsAnyHole(*value)");
+    pub unsafe fn HeapConstantNoHole(this: *mut Self, value: *const Handle<HeapObject>) -> *mut Node {
+        rt::check!(
+            !IsAnyHole_Tagged_HeapObject((*value).internal_op_deref_const_34859()),
+            V8_Fatal,
+            c"!IsAnyHole(*value)"
+        );
         let node = TFGraph::NewNode(Self::graph(this), CommonOperatorBuilder::HeapConstant(Self::common(this), value));
         let type_ = Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
             Self::broker(this),
-            Handle_Object::new_HeapObject(*value),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            Handle::<Object>::new_T_172::<HeapObject>(*value),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         NodeProperties::SetType(node, type_);
         node
     }
 
-    pub unsafe fn HeapConstantHole(this: *mut Self, value: *const Handle_HeapObject) -> *mut Node {
-        rt::check!(IsAnyHole_Tagged_HeapObject((*value).op_deref()), V8_Fatal, c"IsAnyHole(*value)");
+    pub unsafe fn HeapConstantHole(this: *mut Self, value: *const Handle<HeapObject>) -> *mut Node {
+        rt::check!(
+            IsAnyHole_Tagged_HeapObject((*value).internal_op_deref_const_34859()),
+            V8_Fatal,
+            c"IsAnyHole(*value)"
+        );
         let node = TFGraph::NewNode(Self::graph(this), CommonOperatorBuilder::HeapConstant(Self::common(this), value));
         let type_ = Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
             Self::broker(this),
-            Handle_Object::new_HeapObject(*value),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            Handle::<Object>::new_T_172::<HeapObject>(*value),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         NodeProperties::SetType(node, type_);
         node
@@ -199,28 +213,30 @@ impl GraphTest {
     pub unsafe fn FalseConstant(this: *mut Self) -> *mut Node {
         Self::HeapConstantNoHole(
             this,
-            &Handle_HeapObject::new_False(FactoryBase_Factory::false_value(TestWithNativeContext::factory(
-                this as *const TestWithNativeContext,
-            ) as *mut FactoryBase_Factory)),
+            &Handle::<HeapObject>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(
+                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
+                    as *mut FactoryBase<Factory>,
+            )),
         )
     }
 
     pub unsafe fn TrueConstant(this: *mut Self) -> *mut Node {
         Self::HeapConstantNoHole(
             this,
-            &Handle_HeapObject::new_True(FactoryBase_Factory::true_value(TestWithNativeContext::factory(
-                this as *const TestWithNativeContext,
-            ) as *mut FactoryBase_Factory)),
+            &Handle::<HeapObject>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
+                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
+                    as *mut FactoryBase<Factory>,
+            )),
         )
     }
 
     pub unsafe fn UndefinedConstant(this: *mut Self) -> *mut Node {
         Self::HeapConstantNoHole(
             this,
-            &Handle_HeapObject::new_Undefined(FactoryBase_Factory::undefined_value(TestWithNativeContext::factory(
-                this as *const TestWithNativeContext,
-            )
-                as *mut FactoryBase_Factory)),
+            &Handle::<HeapObject>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
+                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
+                    as *mut FactoryBase<Factory>,
+            )),
         )
     }
 
@@ -235,8 +251,8 @@ impl GraphTest {
             0,
             0,
             0,
-            Handle_SharedFunctionInfo::new(),
-            Handle_BytecodeArray::new(),
+            Handle::<SharedFunctionInfo>::new(),
+            Handle::<BytecodeArray>::new(),
         );
         TFGraph::NewNode_Node_ptr_8d33(
             Self::graph(this),
@@ -255,40 +271,43 @@ impl GraphTest {
         )
     }
 
-    pub unsafe fn IsFalseConstant(ret: *mut Matcher_Node_ptr, this: *mut Self) {
+    pub unsafe fn IsFalseConstant(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self) {
         IsHeapConstant(
             ret,
-            Handle_HeapObject::new_False(FactoryBase_Factory::false_value(TestWithNativeContext::factory(
-                this as *const TestWithNativeContext,
-            ) as *mut FactoryBase_Factory)),
+            Handle::<HeapObject>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(
+                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
+                    as *mut FactoryBase<Factory>,
+            )),
         );
     }
 
-    pub unsafe fn IsTrueConstant(ret: *mut Matcher_Node_ptr, this: *mut Self) {
+    pub unsafe fn IsTrueConstant(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self) {
         IsHeapConstant(
             ret,
-            Handle_HeapObject::new_True(FactoryBase_Factory::true_value(TestWithNativeContext::factory(
-                this as *const TestWithNativeContext,
-            ) as *mut FactoryBase_Factory)),
+            Handle::<HeapObject>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
+                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
+                    as *mut FactoryBase<Factory>,
+            )),
         );
     }
 
-    pub unsafe fn IsNullConstant(ret: *mut Matcher_Node_ptr, this: *mut Self) {
+    pub unsafe fn IsNullConstant(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self) {
         IsHeapConstant(
             ret,
-            Handle_HeapObject::new_Null(FactoryBase_Factory::null_value(TestWithNativeContext::factory(
-                this as *const TestWithNativeContext,
-            ) as *mut FactoryBase_Factory)),
+            Handle::<HeapObject>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
+                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
+                    as *mut FactoryBase<Factory>,
+            )),
         );
     }
 
-    pub unsafe fn IsUndefinedConstant(ret: *mut Matcher_Node_ptr, this: *mut Self) {
+    pub unsafe fn IsUndefinedConstant(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self) {
         IsHeapConstant(
             ret,
-            Handle_HeapObject::new_Undefined(FactoryBase_Factory::undefined_value(TestWithNativeContext::factory(
-                this as *const TestWithNativeContext,
-            )
-                as *mut FactoryBase_Factory)),
+            Handle::<HeapObject>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
+                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
+                    as *mut FactoryBase<Factory>,
+            )),
         );
     }
 }
@@ -300,7 +319,7 @@ impl TypedGraphTest {
         Typer::ctor(
             &raw mut (*this).typer_,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
@@ -319,7 +338,7 @@ pub unsafe fn start_kDummyOperator() {
     Operator::ctor(
         kDummyOperator.start(),
         0,
-        Flags_Property_u8::new_Property(Operator::kNoProperties),
+        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
         c"Dummy".as_ptr(),
         0,
         0,
@@ -376,7 +395,7 @@ impl GraphTest_NewNode_Test {
         let n1 = TFGraph::NewNode(GraphTest::graph(this as *mut GraphTest), kDummyOperator.p());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_Node_ptr_Node_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_3c793::<Node>(
                 &raw mut gtest_ar,
                 c"n0".as_ptr(),
                 c"n1".as_ptr(),
@@ -472,7 +491,7 @@ impl GraphTest_NewNode_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"&kDummyOperator".as_ptr(),
                 c"n0->op()".as_ptr(),
@@ -499,7 +518,7 @@ impl GraphTest_NewNode_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_57a7(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<Operator>(
                 &raw mut gtest_ar,
                 c"&kDummyOperator".as_ptr(),
                 c"n1->op()".as_ptr(),
@@ -535,7 +554,7 @@ pub unsafe fn start_GraphTest_NewNode_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3bc1);
-        string::ctor_0(t_1.p(), c"GraphTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GraphTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NewNode".as_ptr(),
@@ -548,7 +567,7 @@ pub unsafe fn start_GraphTest_NewNode_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -557,16 +576,19 @@ pub unsafe fn start_GraphTest_NewNode_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GraphTest(),
-            SuiteApiResolver_GraphTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GraphTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/graph-unittest.cc".as_ptr(),
                 157,
             ),
-            SuiteApiResolver_GraphTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GraphTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/graph-unittest.cc".as_ptr(),
                 157,
             ),
             unique_ptr_3bc1::release({
-                *t_4.p() = make_unique_12d2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GraphTest_NewNode_Test>>(TestFactoryImpl::<
+                    GraphTest_NewNode_Test,
+                >::internal_new_ad239(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -581,7 +603,7 @@ impl GraphTest_NewNode_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphTest {
-    pub base: TestWithNativeContextAndZone,
+    pub base: WithZoneMixin<TestWithNativeContext>,
     pub data_: __Cr_unique_ptr_Data_acd81,
 }
 
@@ -616,8 +638,8 @@ impl GraphTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const GraphTest_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_unique_ptr_Data_acd81::dtor(&raw mut (*this).data_);
-        TestWithNativeContextAndZone::dtor(this as *mut TestWithNativeContextAndZone);
+        __Cr_unique_ptr_Data_acd81::__Cr_dtor_445f9(&raw mut (*this).data_);
+        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
     }
 
     #[inline]
@@ -625,16 +647,16 @@ impl GraphTest {
 
     #[inline]
     pub unsafe fn Uint32Constant(this: *mut Self, value: u32) -> *mut Node {
-        Self::Int32Constant(this, bit_cast_i32_u32(&raw const value))
+        Self::Int32Constant(this, base_bit_cast_T_144_2b5b3::<u32, i32>(&raw const value))
     }
 
     #[inline]
     pub unsafe fn Uint64Constant(this: *mut Self, value: usize) -> *mut Node {
-        Self::Int64Constant(this, bit_cast_isize_usize(&raw const value))
+        Self::Int64Constant(this, base_bit_cast_T_144_2b5b3::<usize, isize>(&raw const value))
     }
 
     #[inline]
-    pub unsafe fn IsBooleanConstant(ret: *mut Matcher_Node_ptr, this: *mut Self, value: bool) {
+    pub unsafe fn IsBooleanConstant(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self, value: bool) {
         if value {
             Self::IsTrueConstant(ret, this);
         } else {
@@ -662,34 +684,16 @@ impl GraphTest {
     pub unsafe fn broker(this: *mut Self) -> *mut JSHeapBroker { &raw mut (*(*this).data_.op_arrow()).broker_ }
 
     #[inline]
-    pub unsafe fn CanonicalHandle_JSFunction_Tagged_JSFunction(
+    pub unsafe fn CanonicalHandle<T: Copy>(
         this: *mut Self,
-        object: Tagged_JSFunction,
-    ) -> Handle_JSFunction {
-        JSHeapBroker::CanonicalPersistentHandle_JSFunction_Tagged_JSFunction(Self::broker(this), object)
+        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    ) -> Handle<T> {
+        JSHeapBroker::compiler_CanonicalPersistentHandle_T_293_084a3::<T>(Self::broker(this), object)
     }
 
     #[inline]
-    pub unsafe fn CanonicalHandle_SharedFunctionInfo(
-        this: *mut Self,
-        object: Tagged_SharedFunctionInfo,
-    ) -> Handle_SharedFunctionInfo {
-        JSHeapBroker::CanonicalPersistentHandle_SharedFunctionInfo_Tagged_SharedFunctionInfo(Self::broker(this), object)
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle_String__Tagged_String_(this: *mut Self, object: Tagged_String_) -> Handle_String_ {
-        JSHeapBroker::CanonicalPersistentHandle_String__Tagged_String_(Self::broker(this), object)
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle_JSFunction(this: *mut Self, handle: Handle_JSFunction) -> Handle_JSFunction {
-        Self::CanonicalHandle_JSFunction_Tagged_JSFunction(this, handle.op_deref())
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle_String_(this: *mut Self, handle: Handle_String_) -> Handle_String_ {
-        Self::CanonicalHandle_String__Tagged_String_(this, handle.op_deref())
+    pub unsafe fn CanonicalHandle_83<T: Copy>(this: *mut Self, handle: Handle<T>) -> Handle<T> {
+        Self::CanonicalHandle::<T>(this, handle.internal_op_deref_const_a21ff())
     }
 
     #[inline]
@@ -705,7 +709,7 @@ pub struct GraphTest_Data {
     pub graph_: TFGraph,
     pub broker_: JSHeapBroker,
     pub broker_scope_: JSHeapBrokerScopeForTesting,
-    pub persistent_scope_: optional_PersistentHandlesScope,
+    pub persistent_scope_: __Cr_optional_695cf<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>,
     pub current_broker_: CurrentHeapBrokerScope,
     pub source_positions_: SourcePositionTable,
     pub node_origins_: NodeOriginTable,

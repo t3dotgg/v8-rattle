@@ -5,14 +5,12 @@
 // From include/v8-primitive.h
 
 use crate::include::v8_data::Data;
-use crate::include::v8_internal::{Internals, ValueHelper, kApiSystemPointerSize, kNullAddress};
+use crate::include::v8_internal::{Internals, TagRange, ValueHelper, kApiSystemPointerSize, kNullAddress};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_Boolean, Local_Number, Local_Primitive, Local_String_};
-use crate::include::v8_sandbox::cpp_heap_pointer_tag;
-use crate::lib::string_view::string_view;
-use crate::src::copies::include::v8_internal::CppHeapPointerTagRange;
-#[cfg(feature = "tests")]
-use crate::test_::shared::copies::include::v8_sandbox::ReadCppHeapPointerField_void;
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_sandbox::{ReadCppHeapPointerField, cpp_heap_pointer_tag};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 
 // *
 // The superclass of primitive values.  See ECMA-262 4.3.2.
@@ -457,372 +455,12 @@ impl String_ {
     // length of the input array minus 1 (for the final '\0') and not the value
     // returned by strlen.
     #[inline]
-    pub unsafe fn NewFromUtf8Literal_10(
+    pub unsafe fn NewFromUtf8Literal_i8_array_ref<const N: usize, const N_2: i32>(
         isolate: *mut Isolate,
-        literal: *const [i8; 10],
+        literal: *const [i8; N],
         type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 10 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_12(
-        isolate: *mut Isolate,
-        literal: *const [i8; 12],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 12 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_13(
-        isolate: *mut Isolate,
-        literal: *const [i8; 13],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 13 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_14(
-        isolate: *mut Isolate,
-        literal: *const [i8; 14],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 14 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_15(
-        isolate: *mut Isolate,
-        literal: *const [i8; 15],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 15 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_17(
-        isolate: *mut Isolate,
-        literal: *const [i8; 17],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 17 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_18(
-        isolate: *mut Isolate,
-        literal: *const [i8; 18],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 18 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_19(
-        isolate: *mut Isolate,
-        literal: *const [i8; 19],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 19 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_20(
-        isolate: *mut Isolate,
-        literal: *const [i8; 20],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 20 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_21(
-        isolate: *mut Isolate,
-        literal: *const [i8; 21],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 21 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_22(
-        isolate: *mut Isolate,
-        literal: *const [i8; 22],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 22 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_23(
-        isolate: *mut Isolate,
-        literal: *const [i8; 23],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 23 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_24(
-        isolate: *mut Isolate,
-        literal: *const [i8; 24],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 24 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_25(
-        isolate: *mut Isolate,
-        literal: *const [i8; 25],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 25 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_27(
-        isolate: *mut Isolate,
-        literal: *const [i8; 27],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 27 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_28(
-        isolate: *mut Isolate,
-        literal: *const [i8; 28],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 28 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_29(
-        isolate: *mut Isolate,
-        literal: *const [i8; 29],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 29 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_2(
-        isolate: *mut Isolate,
-        literal: *const [i8; 2],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 2 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_32(
-        isolate: *mut Isolate,
-        literal: *const [i8; 32],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 32 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_35(
-        isolate: *mut Isolate,
-        literal: *const [i8; 35],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 35 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_36(
-        isolate: *mut Isolate,
-        literal: *const [i8; 36],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 36 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_37(
-        isolate: *mut Isolate,
-        literal: *const [i8; 37],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 37 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_38(
-        isolate: *mut Isolate,
-        literal: *const [i8; 38],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 38 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_3(
-        isolate: *mut Isolate,
-        literal: *const [i8; 3],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 3 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_41(
-        isolate: *mut Isolate,
-        literal: *const [i8; 41],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 41 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_42(
-        isolate: *mut Isolate,
-        literal: *const [i8; 42],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 42 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_43(
-        isolate: *mut Isolate,
-        literal: *const [i8; 43],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 43 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_49(
-        isolate: *mut Isolate,
-        literal: *const [i8; 49],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 49 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_4(
-        isolate: *mut Isolate,
-        literal: *const [i8; 4],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 4 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_51(
-        isolate: *mut Isolate,
-        literal: *const [i8; 51],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 51 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_53(
-        isolate: *mut Isolate,
-        literal: *const [i8; 53],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 53 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_57(
-        isolate: *mut Isolate,
-        literal: *const [i8; 57],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 57 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_59(
-        isolate: *mut Isolate,
-        literal: *const [i8; 59],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 59 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_5(
-        isolate: *mut Isolate,
-        literal: *const [i8; 5],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 5 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_60(
-        isolate: *mut Isolate,
-        literal: *const [i8; 60],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 60 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_64(
-        isolate: *mut Isolate,
-        literal: *const [i8; 64],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 64 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_66(
-        isolate: *mut Isolate,
-        literal: *const [i8; 66],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 66 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_6(
-        isolate: *mut Isolate,
-        literal: *const [i8; 6],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 6 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_7(
-        isolate: *mut Isolate,
-        literal: *const [i8; 7],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 7 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_8(
-        isolate: *mut Isolate,
-        literal: *const [i8; 8],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 8 - 1)
-    }
-
-    #[inline]
-    pub unsafe fn NewFromUtf8Literal_9(
-        isolate: *mut Isolate,
-        literal: *const [i8; 9],
-        type_: NewStringType,
-    ) -> Local_String_ {
-        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, 9 - 1)
+    ) -> Local<Self> {
+        Self::NewFromUtf8Literal(isolate, literal as *const i8, type_, N_2 - 1)
     }
 }
 
@@ -858,8 +496,8 @@ impl String__Utf8Value {
     pub unsafe fn length(this: *const Self) -> usize { (*this).length_ }
 
     #[inline]
-    pub unsafe fn as_view(this: *const Self) -> string_view {
-        string_view::new_i8_ptr_usize((*this).str_, (*this).length_)
+    pub unsafe fn as_view(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8>::new_T((*this).str_, (*this).length_)
     }
 }
 
@@ -904,13 +542,13 @@ impl String__Value {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String__ValueView {
-    pub flat_str_: Local_String_,
+    pub flat_str_: Local<String_>,
     pub data8_: *const u8,
     pub length_: u32,
     pub is_one_byte_: bool,
     pub pad_21: [u8; 3],
     // Avoid exposing the internal DisallowGarbageCollection scope.
-    pub no_gc_debug_scope_: [i8; 4],
+    pub no_gc_debug_scope_: [i8; Internals::kDisallowGarbageCollectionSize as usize],
 }
 
 impl String__ValueView {
@@ -942,7 +580,7 @@ impl String_ {
         isolate: *mut Isolate,
         literal: *const [i8; 1],
         type_: NewStringType,
-    ) -> Local_String_ {
+    ) -> Local<Self> {
         Self::Empty(isolate)
     }
 }
@@ -979,10 +617,13 @@ pub struct Number {
 
 impl Number {
     #[inline(always)]
-    pub unsafe fn New_i32(isolate: *mut Isolate, value: i32) -> Local_Number { Self::NewFromInt32(isolate, value) }
+    pub unsafe fn New_i8(isolate: *mut Isolate, value: i8) -> Local<Self> { Self::NewFromInt32(isolate, value as i32) }
 
     #[inline(always)]
-    pub unsafe fn New_u32(isolate: *mut Isolate, value: u32) -> Local_Number { Self::NewFromUint32(isolate, value) }
+    pub unsafe fn New_i32(isolate: *mut Isolate, value: i32) -> Local<Self> { Self::NewFromInt32(isolate, value) }
+
+    #[inline(always)]
+    pub unsafe fn New_u32(isolate: *mut Isolate, value: u32) -> Local<Self> { Self::NewFromUint32(isolate, value) }
 
     #[inline(always)]
     pub unsafe fn Cast(data: *mut Data) -> *mut Self { data as *mut Self }
@@ -1027,9 +668,9 @@ pub struct BigInt {
 
 impl String_ {
     #[inline(always)]
-    pub unsafe fn Empty(isolate: *mut Isolate) -> Local_String_ {
+    pub unsafe fn Empty(isolate: *mut Isolate) -> Local<Self> {
         let slot = Internals::GetRootSlot(isolate, Internals::kEmptyStringRootIndex);
-        Local_String_::FromSlot(slot)
+        Local::<Self>::FromSlot(slot)
     }
 
     // static
@@ -1042,11 +683,11 @@ impl String_ {
         // The resource field references a cppgc wrapper object (through the
         // CppHeapPointerTable when pointer compression is enabled), which in turn
         // holds the resource. The wrapper is nullptr if the type check fails.
-        let wrapper = ReadCppHeapPointerField_void(
+        let wrapper = ReadCppHeapPointerField::<rt::c_void>(
             isolate,
             obj,
             Internals::kStringResourceOffset,
-            CppHeapPointerTagRange::new(cpp_heap_pointer_tag::kExternalStringResourceTag),
+            TagRange::new(cpp_heap_pointer_tag::kExternalStringResourceTag),
         ) as usize;
         if wrapper == kNullAddress {
             return std::ptr::null_mut::<String__ExternalStringResourceBase>();
@@ -1058,7 +699,7 @@ impl String_ {
     #[cfg(feature = "tests")]
     #[inline(always)]
     pub unsafe fn GetExternalStringResource(this: *const Self) -> *mut String__ExternalStringResource {
-        let obj = ValueHelper::ValueAsAddress_String_(this);
+        let obj = ValueHelper::ValueAsAddress::<Self>(this);
         let result: *mut String__ExternalStringResource =
             if Internals::IsExternalTwoByteString(Internals::GetInstanceType(obj)) {
                 let isolate = Internals::GetCurrentIsolate();
@@ -1072,7 +713,7 @@ impl String_ {
     #[cfg(feature = "tests")]
     #[inline(always)]
     pub unsafe fn GetExternalOneByteStringResource(this: *const Self) -> *const String__ExternalOneByteStringResource {
-        let obj = ValueHelper::ValueAsAddress_String_(this);
+        let obj = ValueHelper::ValueAsAddress::<Self>(this);
         let result: *const String__ExternalOneByteStringResource =
             if Internals::IsExternalOneByteString(Internals::GetInstanceType(obj)) {
                 let isolate = Internals::GetCurrentIsolate();
@@ -1090,8 +731,8 @@ impl String_ {
         isolate: *mut Isolate,
         encoding_out: *mut String__Encoding,
     ) -> *mut String__ExternalStringResourceBase {
-        let obj = ValueHelper::ValueAsAddress_String_(this);
-        let type_: i32 = Internals::GetInstanceType(obj) & Internals::kStringRepresentationAndEncodingMask;
+        let obj = ValueHelper::ValueAsAddress::<Self>(this);
+        let type_ = Internals::GetInstanceType(obj) & Internals::kStringRepresentationAndEncodingMask;
         *encoding_out = (type_ & Internals::kStringEncodingMask) as String__Encoding;
         let resource: *mut String__ExternalStringResourceBase = if type_ == Internals::kExternalOneByteRepresentationTag
             || type_ == Internals::kExternalTwoByteRepresentationTag
@@ -1115,32 +756,32 @@ impl String_ {
 }
 
 #[inline(always)]
-pub unsafe fn Undefined(isolate: *mut Isolate) -> Local_Primitive {
+pub unsafe fn Undefined(isolate: *mut Isolate) -> Local<Primitive> {
     let slot = Internals::GetRootSlot(isolate, Internals::kUndefinedValueRootIndex);
-    Local_Primitive::FromSlot(slot)
+    Local::<Primitive>::FromSlot(slot)
 }
 
 #[inline(always)]
-pub unsafe fn Null(isolate: *mut Isolate) -> Local_Primitive {
+pub unsafe fn Null(isolate: *mut Isolate) -> Local<Primitive> {
     let slot = Internals::GetRootSlot(isolate, Internals::kNullValueRootIndex);
-    Local_Primitive::FromSlot(slot)
+    Local::<Primitive>::FromSlot(slot)
 }
 
 #[inline(always)]
-pub unsafe fn True(isolate: *mut Isolate) -> Local_Boolean {
+pub unsafe fn True(isolate: *mut Isolate) -> Local<Boolean> {
     let slot = Internals::GetRootSlot(isolate, Internals::kTrueValueRootIndex);
-    Local_Boolean::FromSlot(slot)
+    Local::<Boolean>::FromSlot(slot)
 }
 
 #[inline(always)]
-pub unsafe fn False(isolate: *mut Isolate) -> Local_Boolean {
+pub unsafe fn False(isolate: *mut Isolate) -> Local<Boolean> {
     let slot = Internals::GetRootSlot(isolate, Internals::kFalseValueRootIndex);
-    Local_Boolean::FromSlot(slot)
+    Local::<Boolean>::FromSlot(slot)
 }
 
 impl Boolean {
     #[inline(always)]
-    pub unsafe fn New(isolate: *mut Isolate, value: bool) -> Local_Boolean {
+    pub unsafe fn New(isolate: *mut Isolate, value: bool) -> Local<Self> {
         if value { True(isolate) } else { False(isolate) }
     }
 }

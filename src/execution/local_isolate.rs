@@ -7,6 +7,8 @@
 use crate::include::v8_internal::KB;
 use crate::include::v8_platform::{Allocator, Allocator_vtable};
 use crate::include::v8_snapshot::StartupData;
+use crate::lib::__memory::unique_ptr::{unique_ptr_LocalLogger, unique_ptr_PersistentHandles};
+use crate::lib::__optional::optional::optional_MutexGuard;
 use crate::lib::string::string;
 use crate::src::ast::ast_value_factory::AstStringConstants;
 use crate::src::base::logging::V8_Fatal;
@@ -18,12 +20,10 @@ use crate::src::bigint::bigint::{Platform, Processor};
 use crate::src::common::globals::{ThreadKind, thread_kind};
 use crate::src::compiler_dispatcher::lazy_compile_dispatcher::LazyCompileDispatcher;
 use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileDispatcher_WaitUntilCompilationJobsDone_Lambda;
-use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_LocalLogger, unique_ptr_PersistentHandles};
-use crate::src::copies::lib::__optional::optional::{optional_DisallowSandboxAccess, optional_MutexGuard};
 use crate::src::execution::isolate::{Isolate, StackLimitCheck};
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::Handle_Object;
+use crate::src::handles::handles::Handle;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::init::isolate_group::IsolateGroup;
@@ -32,12 +32,13 @@ use crate::src::logging::local_logger::LocalLogger;
 use crate::src::logging::log::V8FileLogger;
 use crate::src::logging::runtime_call_stats::RuntimeCallStats;
 use crate::src::maglev::maglev_concurrent_dispatcher::MaglevConcurrentDispatcher_AwaitCompileJobs_Lambda;
+use crate::src::objects::objects::Object;
 use crate::src::objects::string_table::StringTable;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::parsing::parser::Parser_ParseOnBackground_Lambda;
 use crate::src::roots::roots::{RootIndex, RootsTable};
-use crate::src::sandbox::external_entity_table::ExternalEntityTable_JSDispatchEntry_536870912_Space;
-use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
+use crate::src::sandbox::external_entity_table::ExternalEntityTable_Space;
+use crate::src::sandbox::js_dispatch_table::{JSDispatchEntry, JSDispatchTable};
 use crate::src::snapshot::snapshot::Snapshot_SerializeDeserializeAndVerifyForTesting_Lambda;
 use crate::src::utils::utils::GetCurrentStackPosition;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
@@ -61,7 +62,7 @@ impl LocalIsolate {
     pub unsafe fn root(this: *const Self, index: RootIndex) -> Tagged_Object { Isolate::root((*this).isolate_, index) }
 
     #[inline]
-    pub unsafe fn root_handle(this: *const Self, index: RootIndex) -> Handle_Object {
+    pub unsafe fn root_handle(this: *const Self, index: RootIndex) -> Handle<Object> {
         Isolate::root_handle((*this).isolate_, index)
     }
 
@@ -125,13 +126,13 @@ impl LocalIsolate {
             &raw mut (*this).heap_,
             Isolate::heap(isolate),
             kind,
-            unique_ptr_PersistentHandles::new_48cf(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr_PersistentHandles::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
             stack_start,
         );
         (*this).isolate_ = isolate;
         let p_1 = rt::operator_new(size_of::<LocalLogger>()) as *mut LocalLogger;
         LocalLogger::ctor(p_1, isolate);
-        (*this).logger_ = unique_ptr_LocalLogger::new_default_delete_LocalLogger_0(p_1);
+        (*this).logger_ = unique_ptr_LocalLogger::new_165(p_1);
         (*this).thread_id_ = ThreadId::Current();
         (*this).stack_limit_ = if kind == thread_kind::kMain {
             StackGuard::real_climit(Isolate::stack_guard(isolate))
@@ -146,8 +147,8 @@ impl LocalIsolate {
         if !(*this).bigint_processor_.is_null() {
             Processor::Destroy((*this).bigint_processor_);
         }
-        string::dtor(&raw mut (*this).default_locale_);
-        unique_ptr_LocalLogger::dtor(&raw mut (*this).logger_);
+        string::__Cr_dtor_8796b(&raw mut (*this).default_locale_);
+        unique_ptr_LocalLogger::__Cr_dtor_e449d(&raw mut (*this).logger_);
         LocalHeap::dtor(&raw mut (*this).heap_);
     }
 
@@ -167,11 +168,6 @@ impl LocalIsolate {
 
     #[inline(never)]
     pub unsafe fn AsIsolate(this: *mut Self) -> *mut Isolate {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         rt::check!(Self::is_main_thread(this), V8_Fatal, c"is_main_thread()");
         (*this).isolate_
     }
@@ -408,7 +404,7 @@ impl LocalIsolate {
     pub unsafe fn GetJSDispatchTableSpaceFor(
         this: *mut Self,
         owning_slot: usize,
-    ) -> *mut ExternalEntityTable_JSDispatchEntry_536870912_Space {
+    ) -> *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912> {
         Isolate::GetJSDispatchTableSpaceFor((*this).isolate_, owning_slot)
     }
 
@@ -449,13 +445,13 @@ impl rt::Destroy for MutexGuardIfOffThread_LocalIsolate {
 
 impl MutexGuardIfOffThread_LocalIsolate {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { optional_MutexGuard::dtor(&raw mut (*this).mutex_guard_); }
+    pub unsafe fn dtor(this: *mut Self) { optional_MutexGuard::__Cr_dtor_02cad(&raw mut (*this).mutex_guard_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, mut mutex: *mut Mutex, isolate: *mut LocalIsolate) {
-        (*this).mutex_guard_ = optional_MutexGuard::new();
+        (*this).mutex_guard_ = optional_MutexGuard::__Cr_new_5e35f();
         if !LocalIsolate::is_main_thread(isolate) {
-            optional_MutexGuard::emplace_Mutex_ptr_ref_0(&raw mut (*this).mutex_guard_, &raw mut mutex);
+            optional_MutexGuard::emplace_Mutex_ptr_ref(&raw mut (*this).mutex_guard_, &raw mut mutex);
         }
     }
 }

@@ -5,7 +5,9 @@
 // From include/v8-callbacks.h
 
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_UnboundScript, MaybeLocal_String_};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_primitive::String_;
+use crate::include::v8_script::UnboundScript;
 
 // *
 // A JIT code event is issued each time code is added, moved or removed.
@@ -22,7 +24,7 @@ pub struct JitCodeEvent {
     // Size of the instructions.
     pub code_len: usize,
     // Script info for CODE_ADDED event.
-    pub script: Local_UnboundScript,
+    pub script: Local<UnboundScript>,
     // User-defined data for *_LINE_INFO_* event. It's used to hold the source
     // code line information which is returned from the
     // CODE_START_LINE_INFO_RECORDING event. And it's passed to subsequent
@@ -56,7 +58,7 @@ impl JitCodeEvent {
             code_type: 0,
             code_start: std::ptr::null_mut::<rt::c_void>(),
             code_len: 0,
-            script: Local_UnboundScript::new(),
+            script: Local::<UnboundScript>::new(),
             user_data: std::ptr::null_mut::<rt::c_void>(),
             wasm_source_info: std::ptr::null_mut::<JitCodeEvent_wasm_source_info_t>(),
             line_info: rt::zeroed!(JitCodeEvent_line_info_t),
@@ -232,7 +234,7 @@ pub struct ModifyCodeGenerationFromStringsResult {
     // Overwrite the original source with this string, if present.
     // Use the original source if empty.
     // This field is considered only if codegen_allowed is true.
-    pub modified_source: MaybeLocal_String_,
+    pub modified_source: MaybeLocal<String_>,
 }
 
 // *

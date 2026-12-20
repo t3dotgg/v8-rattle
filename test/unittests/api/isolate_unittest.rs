@@ -9,15 +9,13 @@ use crate::include::libplatform::libplatform::message_loop_behavior;
 use crate::include::v8_array_buffer::ArrayBuffer_Allocator;
 use crate::include::v8_callbacks::{CrashKeyId, CrashKeySize, crash_key_size};
 use crate::include::v8_context::{Context, Context_BackupIncumbentScope, Context_Scope, ExtensionConfiguration};
+use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::CFunction;
-use crate::include::v8_function_callback::{FunctionCallbackInfo_Value, ReturnValue_Value};
+use crate::include::v8_function::Function;
+use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::{Isolate, Isolate_CreateParams, Isolate_Scope, memory_pressure_level};
-use crate::include::v8_local_handle::{
-    HandleScope, Local_Context, Local_Data, Local_FunctionTemplate, Local_Object, Local_ObjectTemplate,
-    Local_Signature, Local_String_, Local_Value, MaybeLocal_Function, MaybeLocal_ObjectTemplate, MaybeLocal_String_,
-    MaybeLocal_Value, v8_Local_Script_c65f6, v8_MaybeLocal_Script_d6e5f,
-};
-use crate::include::v8_maybe::Maybe_bool;
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{None_, Object, side_effect_type};
@@ -28,8 +26,18 @@ use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Template, constructor_behavior};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, Template, constructor_behavior};
+use crate::include::v8_value::Value;
+use crate::lib::__functional::function::{__Cr_function_fn_52fc4, __Cr_function_fn_ab8d8};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_Task_abff1, make_unique_T_712, unique_ptr_21ef, unique_ptr_2944, unique_ptr_2e76, unique_ptr_307d,
+    unique_ptr_4d12, unique_ptr_6e62, unique_ptr_91e7, unique_ptr_Allocator, unique_ptr_d161, unique_ptr_d476,
+    unique_ptr_d5fe,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::pair;
+use crate::lib::map::multimap_CrashKeyId_string;
 use crate::lib::source_location::source_location;
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
@@ -38,12 +46,10 @@ use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
-use crate::src::copies::lib::__functional::function::{__Cr_function_fn_52fc4, __Cr_function_fn_ab8d8};
-use crate::src::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, unique_ptr_Allocator};
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::local_heap::LocalHeap;
@@ -51,24 +57,16 @@ use crate::src::heap::paged_spaces::PagedSpaceBase;
 use crate::src::heap::scavenger::ScopedFullHeapCrashKey;
 use crate::src::init::v8::V8;
 use crate::src::libplatform::default_platform::PumpMessageLoop;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_5950_712_a5950, make_unique_082e, make_unique_17c8, make_unique_35de, make_unique_400b,
-    make_unique_64d5, make_unique_8214, make_unique_8999, make_unique_aee1, make_unique_db7f, make_unique_f4a1,
-    unique_ptr_21ef, unique_ptr_2944, unique_ptr_2e76, unique_ptr_307d, unique_ptr_4d12, unique_ptr_6e62,
-    unique_ptr_91e7, unique_ptr_d161, unique_ptr_d476, unique_ptr_d5fe,
-};
-use crate::test_::unittests::copies::lib::__utility::pair::pair_const_CrashKeyId_string;
-use crate::test_::unittests::copies::lib::map::multimap_CrashKeyId_string;
 use crate::test_::unittests::copies::lib::source_location::__Cr_source_location___impl_value_0e8f7;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperLE_usize_usize, CmpHelperNE_mutrtcvoid_void_ptr,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithPlatform, SuiteApiResolver_TestWithPlatform, internal_GetTypeId_TestWithIsolate_417_8eb79,
-    internal_SuiteApiResolver_TestWithIsolate_cab0e,
+    GetTypeId_TestWithPlatform, internal_GetTypeId_TestWithIsolate_417_8eb79,
 };
 use crate::test_::unittests::test_utils::{
-    CrashKeyStore, IsolateWrapper, TestWithPlatform, kNoCounters, v8_TestWithIsolate,
+    CrashKeyStore, IsolateWrapper, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+    kNoCounters,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -79,7 +77,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     CmpHelperSTREQ, GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo,
@@ -138,7 +136,7 @@ impl MemoryPressureTask {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateTest_MemoryPressureNotificationForeground_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -175,14 +173,17 @@ pub static IsolateTest_MemoryPressureNotificationForeground_Test_VTABLE: rt::Con
 impl IsolateTest_MemoryPressureNotificationForeground_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const IsolateTest_MemoryPressureNotificationForeground_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let i_isolate = v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)
-            as *mut crate::src::execution::isolate::Isolate;
+        let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ) as *mut crate::src::execution::isolate::Isolate;
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StackGuard::CheckGC(
@@ -201,7 +202,11 @@ impl IsolateTest_MemoryPressureNotificationForeground_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         57,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -220,7 +225,9 @@ impl IsolateTest_MemoryPressureNotificationForeground_Test {
             }
         }
         Isolate::MemoryPressureNotification(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             memory_pressure_level::kCritical,
         );
         {
@@ -241,7 +248,11 @@ impl IsolateTest_MemoryPressureNotificationForeground_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         59,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -271,53 +282,33 @@ pub unsafe fn start_IsolateTest_MemoryPressureNotificationForeground_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_91e7);
-        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MemoryPressureNotificationForeground".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    53,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                53,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                53,
-            ),
-            unique_ptr_91e7::release({
-                *t_4.p() = make_unique_8214();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MemoryPressureNotificationForeground".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 53);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 53), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 53), unique_ptr_91e7::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<IsolateTest_MemoryPressureNotificationForeground_Test>>(TestFactoryImpl::<IsolateTest_MemoryPressureNotificationForeground_Test>::internal_new_4ed90());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl IsolateTest_MemoryPressureNotificationForeground_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateTest_MemoryPressureNotificationBackground_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -354,25 +345,30 @@ pub static IsolateTest_MemoryPressureNotificationBackground_Test_VTABLE: rt::Con
 impl IsolateTest_MemoryPressureNotificationBackground_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const IsolateTest_MemoryPressureNotificationBackground_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let i_isolate = v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)
-            as *mut crate::src::execution::isolate::Isolate;
+        let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ) as *mut crate::src::execution::isolate::Isolate;
         rt::local!(semaphore, Semaphore);
         Semaphore::ctor(semaphore, 0);
         let _semaphore = rt::guard(semaphore);
         Platform::PostTaskOnWorkerThread(
             V8::GetCurrentPlatform(),
             task_priority::kUserVisible,
-            __Cr_unique_ptr_Task_abff1::new_d288(
-                &mut rt::scoped(make_unique_35de(
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<MemoryPressureTask>(
+                &mut rt::scoped(make_unique_T_712::<MemoryPressureTask>(MemoryPressureTask::new(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                     semaphore,
-                ))
+                )))
                 .0,
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0e8f7.p() }),
@@ -396,7 +392,11 @@ impl IsolateTest_MemoryPressureNotificationBackground_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         76,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -416,7 +416,9 @@ impl IsolateTest_MemoryPressureNotificationBackground_Test {
         }
         PumpMessageLoop(
             V8::GetCurrentPlatform(),
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             message_loop_behavior::kDoNotWait,
         );
     }
@@ -431,53 +433,33 @@ pub unsafe fn start_IsolateTest_MemoryPressureNotificationBackground_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_21ef);
-        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MemoryPressureNotificationBackground".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    64,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                64,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                64,
-            ),
-            unique_ptr_21ef::release({
-                *t_4.p() = make_unique_400b();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MemoryPressureNotificationBackground".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 64);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 64), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 64), unique_ptr_21ef::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<IsolateTest_MemoryPressureNotificationBackground_Test>>(TestFactoryImpl::<IsolateTest_MemoryPressureNotificationBackground_Test>::internal_new_e79a7());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl IsolateTest_MemoryPressureNotificationBackground_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncumbentContextTest_Basic_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -511,7 +493,9 @@ pub static IncumbentContextTest_Basic_Test_VTABLE: rt::Const<(rt::VTable<Incumbe
 impl IncumbentContextTest_Basic_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const IncumbentContextTest_Basic_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -522,12 +506,14 @@ impl IncumbentContextTest_Basic_Test {
         // Set up the test environment; three contexts with getIncumbentGlobal()
         // function.
         let get_incumbent_global = FunctionTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             IncumbentContextTest_Basic_Test_TestBody_Lambda_99::to_fn(
                 &IncumbentContextTest_Basic_Test_TestBody_Lambda_99 { _empty: 0 },
             ),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -537,80 +523,90 @@ impl IncumbentContextTest_Basic_Test {
             0,
         );
         let global_template = ObjectTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            Local_FunctionTemplate::new(),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            Local::<FunctionTemplate>::new(),
         );
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&raw const global_template) as *mut Template,
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<ObjectTemplate>::op_arrow(&raw const global_template) as *mut Template,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"getIncumbentGlobal".as_ptr(),
-            Local_Data::new_FunctionTemplate(get_incumbent_global),
+            Local::<Data>::new_T_373::<FunctionTemplate>(get_incumbent_global),
             None_,
         );
         let context_a = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new_ObjectTemplate(global_template),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         let context_b = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new_ObjectTemplate(global_template),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         let context_c = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new_ObjectTemplate(global_template),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let global_a = Context::Global(Local_Context::op_arrow(&raw const context_a));
-        let global_b = Context::Global(Local_Context::op_arrow(&raw const context_b));
-        let global_c = Context::Global(Local_Context::op_arrow(&raw const context_c));
+        let global_a = Context::Global(Local::<Context>::op_arrow(&raw const context_a));
+        let global_b = Context::Global(Local::<Context>::op_arrow(&raw const context_b));
+        let global_c = Context::Global(Local::<Context>::op_arrow(&raw const context_c));
         let security_token =
             IncumbentContextTest_Basic_Test_TestBody_Lambda_85::call(&raw const Str, c"security_token".as_ptr());
         Context::SetSecurityToken(
-            Local_Context::op_arrow(&raw const context_a),
-            Local_Value::new_String_(security_token),
+            Local::<Context>::op_arrow(&raw const context_a),
+            Local::<Value>::new_T_373::<String_>(security_token),
         );
         Context::SetSecurityToken(
-            Local_Context::op_arrow(&raw const context_b),
-            Local_Value::new_String_(security_token),
+            Local::<Context>::op_arrow(&raw const context_b),
+            Local::<Value>::new_T_373::<String_>(security_token),
         );
         Context::SetSecurityToken(
-            Local_Context::op_arrow(&raw const context_c),
-            Local_Value::new_String_(security_token),
+            Local::<Context>::op_arrow(&raw const context_c),
+            Local::<Value>::new_T_373::<String_>(security_token),
         );
-        Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&raw const global_a),
+        Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&raw const global_a),
             context_a,
-            Local_Value::new_String_(IncumbentContextTest_Basic_Test_TestBody_Lambda_85::call(
+            Local::<Value>::new_T_373::<String_>(IncumbentContextTest_Basic_Test_TestBody_Lambda_85::call(
                 &raw const Str,
                 c"b".as_ptr(),
             )),
-            Local_Value::new_Object(global_b),
+            Local::<Value>::new_T_373::<Object>(global_b),
         ));
-        Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&raw const global_b),
+        Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&raw const global_b),
             context_b,
-            Local_Value::new_String_(IncumbentContextTest_Basic_Test_TestBody_Lambda_85::call(
+            Local::<Value>::new_T_373::<String_>(IncumbentContextTest_Basic_Test_TestBody_Lambda_85::call(
                 &raw const Str,
                 c"c".as_ptr(),
             )),
-            Local_Value::new_Object(global_c),
+            Local::<Value>::new_T_373::<Object>(global_c),
         ));
         // Test scenario 2: A -> B -> C, then the incumbent is C.
         IncumbentContextTest_Basic_Test_TestBody_Lambda_88::call(
@@ -625,7 +621,7 @@ impl IncumbentContextTest_Basic_Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Local_Object_Local_Value(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_17f67::<Object, Value>(
                 &raw mut gtest_ar,
                 c"global_b".as_ptr(),
                 c"Run(context_a, \"funcA()\")".as_ptr(),
@@ -661,7 +657,7 @@ impl IncumbentContextTest_Basic_Test {
             let _backup_incumbent = rt::guard(backup_incumbent);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_Local_Object_Local_Value(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_17f67::<Object, Value>(
                     &raw mut gtest_ar,
                     c"global_b".as_ptr(),
                     c"Run(context_a, \"funcA()\")".as_ptr(),
@@ -709,7 +705,7 @@ impl IncumbentContextTest_Basic_Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Local_Object_Local_Value(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_17f67::<Object, Value>(
                 &raw mut gtest_ar,
                 c"global_c".as_ptr(),
                 c"Run(context_a, \"funcA()\")".as_ptr(),
@@ -745,7 +741,7 @@ impl IncumbentContextTest_Basic_Test {
             let _backup_incumbent_2 = rt::guard(backup_incumbent);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_Local_Object_Local_Value(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_17f67::<Object, Value>(
                     &raw mut gtest_ar,
                     c"global_c".as_ptr(),
                     c"Run(context_a, \"funcA()\")".as_ptr(),
@@ -786,47 +782,27 @@ pub unsafe fn start_IncumbentContextTest_Basic_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e62);
-        string::ctor_0(t_1.p(), c"IncumbentContextTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Basic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    84,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                84,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                84,
-            ),
-            unique_ptr_6e62::release({
-                *t_4.p() = make_unique_64d5();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"IncumbentContextTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Basic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 84);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 84), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 84), unique_ptr_6e62::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<IncumbentContextTest_Basic_Test>>(TestFactoryImpl::<IncumbentContextTest_Basic_Test>::internal_new_477f5());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl IncumbentContextTest_Basic_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -837,9 +813,11 @@ pub struct IncumbentContextTest_Basic_Test_TestBody_Lambda_85 {
 
 impl IncumbentContextTest_Basic_Test_TestBody_Lambda_85 {
     #[inline]
-    pub unsafe fn call(this: *const Self, s: *const i8) -> Local_String_ {
-        MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-            v8_TestWithIsolate::isolate((*this).this_ as *const v8_TestWithIsolate),
+    pub unsafe fn call(this: *const Self, s: *const i8) -> Local<String_> {
+        MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             s,
             new_string_type::kNormal,
             -1,
@@ -855,12 +833,12 @@ pub struct IncumbentContextTest_Basic_Test_TestBody_Lambda_88 {
 
 impl IncumbentContextTest_Basic_Test_TestBody_Lambda_88 {
     #[inline]
-    pub unsafe fn call(this: *const Self, context: Local_Context, script: *const i8) -> Local_Value {
+    pub unsafe fn call(this: *const Self, context: Local<Context>, script: *const i8) -> Local<Value> {
         rt::local!(scope, Context_Scope);
         Context_Scope::ctor(scope, context);
         let _scope = rt::guard(scope);
-        MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+        MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+            Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 context,
                 IncumbentContextTest_Basic_Test_TestBody_Lambda_85::call((*this).Str, script),
                 std::ptr::null_mut::<ScriptOrigin>(),
@@ -878,33 +856,37 @@ pub struct IncumbentContextTest_Basic_Test_TestBody_Lambda_99 {
 
 impl IncumbentContextTest_Basic_Test_TestBody_Lambda_99 {
     #[inline]
-    pub unsafe fn __invoke(info: *const FunctionCallbackInfo_Value) { Self::call(std::ptr::null::<Self>(), info); }
+    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>)> {
         Some(Self::__invoke)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo_Value) {
-        let incumbent_context = Isolate::GetIncumbentContext(FunctionCallbackInfo_Value::GetIsolate(info));
-        ReturnValue_Value::Set_Object(
-            &mut FunctionCallbackInfo_Value::GetReturnValue(info),
-            Context::Global(Local_Context::op_arrow(&raw const incumbent_context)),
+    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
+        let incumbent_context = Isolate::GetIncumbentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info));
+        ReturnValue::<Value>::Set_T::<Object>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            Context::Global(Local::<Context>::op_arrow(&raw const incumbent_context)),
         );
     }
 }
 
 rt::thread_local! { pub static crash_keys: multimap_CrashKeyId_string => |this: *mut multimap_CrashKeyId_string| unsafe {
     multimap_CrashKeyId_string::ctor(this);
-    rt::at_thread_exit(this);
+    rt::at_thread_exit!(this);
 }; }
 
 pub unsafe fn CrashKeyCallback(id: CrashKeyId, value: *const string) {
     {
-        rt::temp!(t_1, pair_const_CrashKeyId_string);
+        rt::temp!(t_1, pair<i32, string>);
         multimap_CrashKeyId_string::insert(crash_keys.p(), {
-            pair_const_CrashKeyId_string::ctor_CrashKeyId_ref_string_ref_0(t_1.p(), id, value);
+            pair::<i32, string>::__Cr_ctor_T_string_ref_155_04ce5(t_1.p(), id, value);
             t_1.live()
         });
     }
@@ -913,7 +895,7 @@ pub unsafe fn CrashKeyCallback(id: CrashKeyId, value: *const string) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateTest_SetAddCrashKeyCallback_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -948,15 +930,19 @@ pub static IsolateTest_SetAddCrashKeyCallback_Test_VTABLE: rt::Const<(
 impl IsolateTest_SetAddCrashKeyCallback_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const IsolateTest_SetAddCrashKeyCallback_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        multimap_CrashKeyId_string::clear(crash_keys.p());
+        multimap_CrashKeyId_string::__Cr_clear_a7d5e(crash_keys.p());
         Isolate::SetAddCrashKeyCallback(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             Some(CrashKeyCallback),
         );
         {
@@ -975,7 +961,11 @@ impl IsolateTest_SetAddCrashKeyCallback_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         157,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1003,53 +993,33 @@ pub unsafe fn start_IsolateTest_SetAddCrashKeyCallback_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2944);
-        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SetAddCrashKeyCallback".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    152,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                152,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                152,
-            ),
-            unique_ptr_2944::release({
-                *t_4.p() = make_unique_f4a1();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"SetAddCrashKeyCallback".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 152);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 152), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 152), unique_ptr_2944::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<IsolateTest_SetAddCrashKeyCallback_Test>>(TestFactoryImpl::<IsolateTest_SetAddCrashKeyCallback_Test>::internal_new_e7421());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl IsolateTest_SetAddCrashKeyCallback_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestWithPlatform_IsolateCrashKeys_Test {
-    pub base: TestWithPlatform,
+    pub base: WithDefaultPlatformMixin<Test>,
 }
 
 #[repr(C)]
@@ -1095,7 +1065,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
         let mut main_isolate_address = rt::room!(string);
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"v8_isolate_address".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"v8_isolate_address".as_ptr(), rt::zeroed!(allocator<i8>));
             CrashKeyStore::ValueForKey(&raw mut main_isolate_address, crash_key_store, t_1.live());
         }
         let _main_isolate_address = rt::guard(&raw mut main_isolate_address);
@@ -1118,7 +1088,11 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         169,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1140,7 +1114,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                 rt::temp!(t_7, string);
                 rt::temp!(t_6, string);
                 CrashKeyStore::ValueForKey(t_6.p(), crash_key_store, {
-                    string::ctor_0(t_7.p(), c"v8_ro_space_firstpage_address".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_7.p(), c"v8_ro_space_firstpage_address".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
                 });
                 AssertionResultExpectation {
@@ -1159,7 +1133,11 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         171,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1182,7 +1160,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                 rt::temp!(t_13, string);
                 rt::temp!(t_12, string);
                 CrashKeyStore::ValueForKey(t_12.p(), crash_key_store, {
-                    string::ctor_0(t_13.p(), c"v8_old_space_firstpage_address".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_13.p(), c"v8_old_space_firstpage_address".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_13.live()
                 });
                 AssertionResultExpectation {
@@ -1201,7 +1179,11 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         173,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1224,7 +1206,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
             {
                 let mut gtest_are_: AssertionResultExpectation = {
                     rt::temp!(t_18, string);
-                    string::ctor_0(t_18.p(), c"v8_snapshot_checksum_calculated".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_18.p(), c"v8_snapshot_checksum_calculated".as_ptr(), rt::zeroed!(allocator<i8>));
                     AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
                             crash_key_store,
@@ -1244,9 +1226,10 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                         AssertHelper::ctor_string_view(
                             t_21.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
                                 __size_: 44,
+                                _of: std::marker::PhantomData,
                             },
                             176,
                             string::to_string_view({
@@ -1267,7 +1250,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
             {
                 let mut gtest_are_: AssertionResultExpectation = {
                     rt::temp!(t_23, string);
-                    string::ctor_0(t_23.p(), c"v8_snapshot_checksum_expected".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_23.p(), c"v8_snapshot_checksum_expected".as_ptr(), rt::zeroed!(allocator<i8>));
                     AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
                             crash_key_store,
@@ -1287,9 +1270,10 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                         AssertHelper::ctor_string_view(
                             t_26.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
                                 __size_: 44,
+                                _of: std::marker::PhantomData,
                             },
                             177,
                             string::to_string_view({
@@ -1315,7 +1299,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                     rt::temp!(t_29, string);
                     rt::temp!(t_28, string);
                     CrashKeyStore::ValueForKey(t_28.p(), crash_key_store, {
-                        string::ctor_0(t_29.p(), c"v8_code_range_base_address".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_29.p(), c"v8_code_range_base_address".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_29.live()
                     });
                     AssertionResultExpectation {
@@ -1334,9 +1318,10 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                         AssertHelper::ctor_string_view(
                             t_32.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
                                 __size_: 44,
+                                _of: std::marker::PhantomData,
                             },
                             183,
                             string::to_string_view({
@@ -1366,7 +1351,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                         string::ctor_0(
                             t_35.p(),
                             c"v8_code_space_firstpage_address".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_35.live()
                     });
@@ -1386,9 +1371,10 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                         AssertHelper::ctor_string_view(
                             t_38.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
                                 __size_: 44,
+                                _of: std::marker::PhantomData,
                             },
                             188,
                             string::to_string_view({
@@ -1447,7 +1433,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                         &raw const main_isolate_address,
                         {
                             CrashKeyStore::ValueForKey(t_43.p(), crash_key_store, {
-                                string::ctor_0(t_44.p(), c"v8_isolate_address".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_44.p(), c"v8_isolate_address".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_44.live()
                             });
                             t_43.live()
@@ -1481,14 +1467,14 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                     {
                         rt::temp!(t_49, string);
                         rt::temp!(t_48, string);
-                        EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_45dff(
+                        EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<5>(
                             &raw mut gtest_ar,
                             c"\"heap\"".as_ptr(),
                             c"crash_key_store.ValueForKey(\"dump-type\")".as_ptr(),
                             c"heap".as_ptr() as *const [i8; 5],
                             {
                                 CrashKeyStore::ValueForKey(t_48.p(), crash_key_store, {
-                                    string::ctor_0(t_49.p(), c"dump-type".as_ptr(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(t_49.p(), c"dump-type".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_49.live()
                                 });
                                 t_48.live()
@@ -1522,14 +1508,14 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                         {
                             rt::temp!(t_54, string);
                             rt::temp!(t_53, string);
-                            EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_45dff(
+                            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<5>(
                                 &raw mut gtest_ar,
                                 c"\"heap\"".as_ptr(),
                                 c"crash_key_store.ValueForKey(\"dump-type\")".as_ptr(),
                                 c"heap".as_ptr() as *const [i8; 5],
                                 {
                                     CrashKeyStore::ValueForKey(t_53.p(), crash_key_store, {
-                                        string::ctor_0(t_54.p(), c"dump-type".as_ptr(), rt::zeroed!(allocator_i8));
+                                        string::ctor_0(t_54.p(), c"dump-type".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t_54.live()
                                     });
                                     t_53.live()
@@ -1560,14 +1546,14 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                     {
                         rt::temp!(t_59, string);
                         rt::temp!(t_58, string);
-                        EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_45dff(
+                        EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<5>(
                             &raw mut gtest_ar,
                             c"\"heap\"".as_ptr(),
                             c"crash_key_store.ValueForKey(\"dump-type\")".as_ptr(),
                             c"heap".as_ptr() as *const [i8; 5],
                             {
                                 CrashKeyStore::ValueForKey(t_58.p(), crash_key_store, {
-                                    string::ctor_0(t_59.p(), c"dump-type".as_ptr(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(t_59.p(), c"dump-type".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_59.live()
                                 });
                                 t_58.live()
@@ -1598,14 +1584,14 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                 {
                     rt::temp!(t_64, string);
                     rt::temp!(t_63, string);
-                    EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_ea507(
+                    EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<1>(
                         &raw mut gtest_ar,
                         c"\"\"".as_ptr(),
                         c"crash_key_store.ValueForKey(\"dump-type\")".as_ptr(),
                         rt::EMPTY.as_ptr() as *const [i8; 1],
                         {
                             CrashKeyStore::ValueForKey(t_63.p(), crash_key_store, {
-                                string::ctor_0(t_64.p(), c"dump-type".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_64.p(), c"dump-type".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_64.live()
                             });
                             t_63.live()
@@ -1632,7 +1618,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
             }
         }
         // Deprecated per-Isolate callback is ignored (no-op).
-        multimap_CrashKeyId_string::clear(crash_keys.p());
+        multimap_CrashKeyId_string::__Cr_clear_a7d5e(crash_keys.p());
         Isolate::SetAddCrashKeyCallback(IsolateWrapper::isolate(isolate_wrapper), Some(CrashKeyCallback));
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1650,7 +1636,11 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                     AssertHelper::ctor_string_view(
                         t_70.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         217,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1671,7 +1661,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr = &raw const TestWithPlatform_IsolateCrashKeys_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -1679,58 +1669,63 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
 pub static TestWithPlatform_IsolateCrashKeys_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_TestWithPlatform_IsolateCrashKeys_Test_test_info_() {
-    *TestWithPlatform_IsolateCrashKeys_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_307d);
-        string::ctor_0(t_1.p(), c"TestWithPlatform".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"IsolateCrashKeys".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *TestWithPlatform_IsolateCrashKeys_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_307d);
+            string::ctor_0(t_1.p(), c"TestWithPlatform".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"IsolateCrashKeys".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        160,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithPlatform(),
+                SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
                     160,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithPlatform(),
-            SuiteApiResolver_TestWithPlatform::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                160,
-            ),
-            SuiteApiResolver_TestWithPlatform::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                160,
-            ),
-            unique_ptr_307d::release({
-                *t_4.p() = make_unique_aee1();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                    160,
+                ),
+                unique_ptr_307d::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<TestWithPlatform_IsolateCrashKeys_Test>>(
+                        TestFactoryImpl::<TestWithPlatform_IsolateCrashKeys_Test>::internal_new_9c8f2(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl TestWithPlatform_IsolateCrashKeys_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithPlatform::dtor(this as *mut TestWithPlatform); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateTest_DebugTraceMinimal_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -1765,7 +1760,9 @@ pub static IsolateTest_DebugTraceMinimal_Test_VTABLE: rt::Const<(
 impl IsolateTest_DebugTraceMinimal_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const IsolateTest_DebugTraceMinimal_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1775,14 +1772,18 @@ impl IsolateTest_DebugTraceMinimal_Test {
         CrashKeyStore::ctor(crash_key_store);
         let _crash_key_store = rt::guard(crash_key_store);
         let _handle_scope =
-            rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         let print_stack = FunctionTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             IsolateTest_DebugTraceMinimal_Test_TestBody_Lambda::to_fn(
                 &IsolateTest_DebugTraceMinimal_Test_TestBody_Lambda { _empty: 0 },
             ),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -1792,10 +1793,12 @@ impl IsolateTest_DebugTraceMinimal_Test {
             0,
         );
         let context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1805,23 +1808,29 @@ impl IsolateTest_DebugTraceMinimal_Test {
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
         Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))),
             context,
-            Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"printStack".as_ptr(),
                 new_string_type::kNormal,
                 -1,
             ))),
-            Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-                Local_FunctionTemplate::op_arrow(&raw const print_stack),
-                context,
-            ))),
+            Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(
+                &mut FunctionTemplate::GetFunction(
+                    Local::<FunctionTemplate>::op_arrow(&raw const print_stack),
+                    context,
+                ),
+            )),
         )
         .Check();
         let script_src: *const i8 = c"function f3() { return printStack(); }\nfunction f2() { return f3(); }\nfunction f1() { return f2(); }\nf1();".as_ptr();
-        let source = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let source = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             script_src,
             new_string_type::kNormal,
             -1,
@@ -1829,8 +1838,10 @@ impl IsolateTest_DebugTraceMinimal_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"test.js".as_ptr(),
                 new_string_type::kNormal,
                 -1,
@@ -1839,18 +1850,18 @@ impl IsolateTest_DebugTraceMinimal_Test {
             0,
             false,
             -1,
-            Local_Value::new(),
+            Local::<Value>::new(),
             false,
             false,
             false,
-            Local_Data::new(),
+            Local::<Data>::new(),
         );
-        let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(context, source, origin));
-        MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script), context));
+        let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(context, source, origin));
+        MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(Local::<Script>::op_arrow(&raw const script), context));
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator<i8>));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(crash_key_store, t_1.live())),
                     expected_result: true,
@@ -1867,7 +1878,11 @@ impl IsolateTest_DebugTraceMinimal_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         252,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1887,7 +1902,7 @@ impl IsolateTest_DebugTraceMinimal_Test {
         let mut output = rt::room!(string);
         {
             rt::temp!(t_6, string);
-            string::ctor_0(t_6.p(), c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_6.p(), c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator<i8>));
             CrashKeyStore::ValueForKey(&raw mut output, crash_key_store, t_6.live());
         }
         let _output = rt::guard(&raw mut output);
@@ -1930,47 +1945,27 @@ pub unsafe fn start_IsolateTest_DebugTraceMinimal_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d476);
-        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"DebugTraceMinimal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    220,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                220,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                220,
-            ),
-            unique_ptr_d476::release({
-                *t_4.p() = make_unique_db7f();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"DebugTraceMinimal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 220);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 220), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 220), unique_ptr_d476::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<IsolateTest_DebugTraceMinimal_Test>>(TestFactoryImpl::<IsolateTest_DebugTraceMinimal_Test>::internal_new_1906f());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl IsolateTest_DebugTraceMinimal_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -1981,16 +1976,18 @@ pub struct IsolateTest_DebugTraceMinimal_Test_TestBody_Lambda {
 
 impl IsolateTest_DebugTraceMinimal_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn __invoke(info: *const FunctionCallbackInfo_Value) { Self::call(std::ptr::null::<Self>(), info); }
+    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>)> {
         Some(Self::__invoke)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo_Value) {
-        let i_isolate = FunctionCallbackInfo_Value::GetIsolate(info) as *mut crate::src::execution::isolate::Isolate;
+    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
+        let i_isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info) as *mut crate::src::execution::isolate::Isolate;
         crate::src::execution::isolate::Isolate::ReportStackAsCrashKey(i_isolate);
     }
 }
@@ -1998,7 +1995,7 @@ impl IsolateTest_DebugTraceMinimal_Test_TestBody_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateTest_DebugTraceMaxLength_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -2033,7 +2030,9 @@ pub static IsolateTest_DebugTraceMaxLength_Test_VTABLE: rt::Const<(
 impl IsolateTest_DebugTraceMaxLength_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const IsolateTest_DebugTraceMaxLength_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2043,14 +2042,18 @@ impl IsolateTest_DebugTraceMaxLength_Test {
         CrashKeyStore::ctor(crash_key_store);
         let _crash_key_store = rt::guard(crash_key_store);
         let _handle_scope =
-            rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         let print_stack = FunctionTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             IsolateTest_DebugTraceMaxLength_Test_TestBody_Lambda::to_fn(
                 &IsolateTest_DebugTraceMaxLength_Test_TestBody_Lambda { _empty: 0 },
             ),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -2060,10 +2063,12 @@ impl IsolateTest_DebugTraceMaxLength_Test {
             0,
         );
         let context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -2073,27 +2078,31 @@ impl IsolateTest_DebugTraceMaxLength_Test {
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
         Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))),
             context,
-            Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"printStack".as_ptr(),
                 new_string_type::kNormal,
                 -1,
             ))),
-            Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-                Local_FunctionTemplate::op_arrow(&raw const print_stack),
-                context,
-            ))),
+            Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(
+                &mut FunctionTemplate::GetFunction(
+                    Local::<FunctionTemplate>::op_arrow(&raw const print_stack),
+                    context,
+                ),
+            )),
         )
         .Check();
         // Build a deep stack with long function names to exceed the 1024-byte cap.
         rt::local!(script_src, string);
-        string::ctor_0(script_src, c"function leaf() { return printStack(); }\n".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(script_src, c"function leaf() { return printStack(); }\n".as_ptr(), rt::zeroed!(allocator<i8>));
         let _script_src = rt::guard(script_src);
         let frame_count: i32 = 40;
         rt::local!(callee, string);
-        string::ctor_0(callee, c"leaf".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(callee, c"leaf".as_ptr(), rt::zeroed!(allocator<i8>));
         let _callee = rt::guard(callee);
         for i in 0..frame_count {
             let mut name = rt::room!(string);
@@ -2106,7 +2115,7 @@ impl IsolateTest_DebugTraceMaxLength_Test {
                     t_2.live()
                 });
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut name, t_1.live(), {
-                    string::ctor_0_usize(t_3.p(), 60, b'a' as i8, rt::zeroed!(allocator_i8));
+                    string::ctor_0_usize_i8_allocator_i8_ref_1051(t_3.p(), 60, b'a' as i8, rt::zeroed!(allocator<i8>));
                     t_3.live()
                 });
             }
@@ -2151,17 +2160,21 @@ impl IsolateTest_DebugTraceMaxLength_Test {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_8.p(), callee, c"();".as_ptr());
             string::op_add_assign_string_ref(script_src, t_8.live());
         }
-        let source = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            string::c_str(script_src),
+        let source = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            string::__Cr_c_str_const_e0295(script_src),
             new_string_type::kNormal,
             -1,
         ));
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"test.js".as_ptr(),
                 new_string_type::kNormal,
                 -1,
@@ -2170,18 +2183,18 @@ impl IsolateTest_DebugTraceMaxLength_Test {
             0,
             false,
             -1,
-            Local_Value::new(),
+            Local::<Value>::new(),
             false,
             false,
             false,
-            Local_Data::new(),
+            Local::<Data>::new(),
         );
-        let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(context, source, origin));
-        MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script), context));
+        let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(context, source, origin));
+        MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(Local::<Script>::op_arrow(&raw const script), context));
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_9, string);
-                string::ctor_0(t_9.p(), c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_9.p(), c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator<i8>));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(crash_key_store, t_9.live())),
                     expected_result: true,
@@ -2198,7 +2211,11 @@ impl IsolateTest_DebugTraceMaxLength_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         300,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2218,7 +2235,7 @@ impl IsolateTest_DebugTraceMaxLength_Test {
         let mut output = rt::room!(string);
         {
             rt::temp!(t_14, string);
-            string::ctor_0(t_14.p(), c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_14.p(), c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator<i8>));
             CrashKeyStore::ValueForKey(&raw mut output, crash_key_store, t_14.live());
         }
         let _output = rt::guard(&raw mut output);
@@ -2233,7 +2250,7 @@ impl IsolateTest_DebugTraceMaxLength_Test {
                 c"kMaxLength".as_ptr(),
                 c"output.size()".as_ptr(),
                 IsolateTest_DebugTraceMaxLength_Test_TestBody_kMaxLength_.p(),
-                &string::size(&raw const output),
+                &string::__Cr_size_const_a6eef(&raw const output),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2259,8 +2276,8 @@ impl IsolateTest_DebugTraceMaxLength_Test {
                 &raw mut gtest_ar,
                 c"output.size()".as_ptr(),
                 c"kMaxLength + 100u".as_ptr(),
-                &string::size(&raw const output),
-                &(IsolateTest_DebugTraceMaxLength_Test_TestBody_kMaxLength + 100),
+                &string::__Cr_size_const_a6eef(&raw const output),
+                &(1024 + 100),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2291,47 +2308,27 @@ pub unsafe fn start_IsolateTest_DebugTraceMaxLength_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d161);
-        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"DebugTraceMaxLength".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    263,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                263,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                263,
-            ),
-            unique_ptr_d161::release({
-                *t_4.p() = __Cr_make_unique_5950_712_a5950();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"DebugTraceMaxLength".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 263);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 263), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 263), unique_ptr_d161::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<IsolateTest_DebugTraceMaxLength_Test>>(TestFactoryImpl::<IsolateTest_DebugTraceMaxLength_Test>::internal_new_152e4());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl IsolateTest_DebugTraceMaxLength_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -2342,16 +2339,18 @@ pub struct IsolateTest_DebugTraceMaxLength_Test_TestBody_Lambda {
 
 impl IsolateTest_DebugTraceMaxLength_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn __invoke(info: *const FunctionCallbackInfo_Value) { Self::call(std::ptr::null::<Self>(), info); }
+    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>)> {
         Some(Self::__invoke)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo_Value) {
-        let i_isolate = FunctionCallbackInfo_Value::GetIsolate(info) as *mut crate::src::execution::isolate::Isolate;
+    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
+        let i_isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info) as *mut crate::src::execution::isolate::Isolate;
         crate::src::execution::isolate::Isolate::ReportStackAsCrashKey(i_isolate);
     }
 }
@@ -2414,9 +2413,7 @@ impl WorkerCrashKeyThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
-            ArrayBuffer_Allocator::NewDefaultAllocator(),
-        );
+        let mut allocator = unique_ptr_Allocator::new_165(ArrayBuffer_Allocator::NewDefaultAllocator());
         let _allocator = rt::guard(&raw mut allocator);
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
@@ -2429,8 +2426,8 @@ impl WorkerCrashKeyThread {
             let context = Context::New(
                 worker_isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal_ObjectTemplate::new(),
-                MaybeLocal_Value::new(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 std::ptr::null_mut::<MicrotaskQueue>(),
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -2456,9 +2453,10 @@ impl WorkerCrashKeyThread {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
                                 __size_: 44,
+                                _of: std::marker::PhantomData,
                             },
                             331,
                             string::to_string_view({
@@ -2494,9 +2492,10 @@ impl WorkerCrashKeyThread {
                         AssertHelper::ctor_string_view(
                             t_7.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
                                 __size_: 44,
+                                _of: std::marker::PhantomData,
                             },
                             332,
                             string::to_string_view({
@@ -2549,17 +2548,29 @@ impl WorkerCrashKeyThread {
             crate::src::execution::isolate::Isolate::SetCrashKeyString(
                 i_worker_isolate,
                 key,
-                string_view { __data_: c"first-value".as_ptr(), __size_: 11 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"first-value".as_ptr(),
+                    __size_: 11,
+                    _of: std::marker::PhantomData,
+                },
             );
             crate::src::execution::isolate::Isolate::SetCrashKeyString(
                 i_worker_isolate,
                 key,
-                string_view { __data_: c"updated-from-worker".as_ptr(), __size_: 19 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"updated-from-worker".as_ptr(),
+                    __size_: 19,
+                    _of: std::marker::PhantomData,
+                },
             );
             V8::AddCrashKey(
                 c"v8-direct-crash-key".as_ptr(),
                 crash_key_size::Size32,
-                string_view { __data_: c"direct-value".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"direct-value".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
             );
         }
         Isolate::Dispose(worker_isolate);
@@ -2569,7 +2580,7 @@ impl WorkerCrashKeyThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateTest_CrashKeyCallbacksWorkerThread_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -2605,7 +2616,9 @@ pub static IsolateTest_CrashKeyCallbacksWorkerThread_Test_VTABLE: rt::Const<(
 impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const IsolateTest_CrashKeyCallbacksWorkerThread_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2619,15 +2632,17 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
             WorkerCrashKeyThread::ctor(worker_thread);
             let _worker_thread = rt::guard(worker_thread);
             LocalHeap::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_736b4(
-                crate::src::execution::isolate::Isolate::main_thread_local_heap(v8_TestWithIsolate::i_isolate(
-                    this as *const v8_TestWithIsolate,
+                crate::src::execution::isolate::Isolate::main_thread_local_heap(WithIsolateScopeMixin::<
+                    WithIsolateMixin_TestWithPlatform,
+                >::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 )),
                 IsolateTest_CrashKeyCallbacksWorkerThread_Test_TestBody_Lambda { worker_thread },
             );
             {
                 let mut gtest_are_: AssertionResultExpectation = {
                     rt::temp!(t_1, string);
-                    string::ctor_0(t_1.p(), c"v8-worker-crash-key".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"v8-worker-crash-key".as_ptr(), rt::zeroed!(allocator<i8>));
                     AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
                             crash_key_store,
@@ -2647,9 +2662,10 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
                         AssertHelper::ctor_string_view(
                             t_4.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
                                 __size_: 44,
+                                _of: std::marker::PhantomData,
                             },
                             356,
                             string::to_string_view({
@@ -2672,14 +2688,14 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
                 {
                     rt::temp!(t_7, string);
                     rt::temp!(t_6, string);
-                    EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_bfb21(
+                    EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<20>(
                         &raw mut gtest_ar,
                         c"\"updated-from-worker\"".as_ptr(),
                         c"crash_key_store.ValueForKey(\"v8-worker-crash-key\")".as_ptr(),
                         c"updated-from-worker".as_ptr() as *const [i8; 20],
                         {
                             CrashKeyStore::ValueForKey(t_6.p(), crash_key_store, {
-                                string::ctor_0(t_7.p(), c"v8-worker-crash-key".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_7.p(), c"v8-worker-crash-key".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_7.live()
                             });
                             t_6.live()
@@ -2707,7 +2723,7 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
             {
                 let mut gtest_are_: AssertionResultExpectation = {
                     rt::temp!(t_11, string);
-                    string::ctor_0(t_11.p(), c"v8-direct-crash-key".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_11.p(), c"v8-direct-crash-key".as_ptr(), rt::zeroed!(allocator<i8>));
                     AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(
                             crash_key_store,
@@ -2727,9 +2743,10 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
                         AssertHelper::ctor_string_view(
                             t_14.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
                                 __size_: 44,
+                                _of: std::marker::PhantomData,
                             },
                             359,
                             string::to_string_view({
@@ -2752,14 +2769,14 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
                 {
                     rt::temp!(t_17, string);
                     rt::temp!(t_16, string);
-                    EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_802f4(
+                    EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<13>(
                         &raw mut gtest_ar,
                         c"\"direct-value\"".as_ptr(),
                         c"crash_key_store.ValueForKey(\"v8-direct-crash-key\")".as_ptr(),
                         c"direct-value".as_ptr() as *const [i8; 13],
                         {
                             CrashKeyStore::ValueForKey(t_16.p(), crash_key_store, {
-                                string::ctor_0(t_17.p(), c"v8-direct-crash-key".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_17.p(), c"v8-direct-crash-key".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_17.live()
                             });
                             t_16.live()
@@ -2801,7 +2818,11 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         363,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2821,8 +2842,10 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    crate::src::execution::isolate::Isolate::HasCrashKeyStringCallbacks(v8_TestWithIsolate::i_isolate(
-                        this as *const v8_TestWithIsolate,
+                    crate::src::execution::isolate::Isolate::HasCrashKeyStringCallbacks(WithIsolateScopeMixin::<
+                        WithIsolateMixin_TestWithPlatform,
+                    >::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                     )),
                 ),
                 expected_result: false,
@@ -2838,7 +2861,11 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         364,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2866,47 +2893,27 @@ pub unsafe fn start_IsolateTest_CrashKeyCallbacksWorkerThread_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e76);
-        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CrashKeyCallbacksWorkerThread".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    347,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                347,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                347,
-            ),
-            unique_ptr_2e76::release({
-                *t_4.p() = make_unique_17c8();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CrashKeyCallbacksWorkerThread".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 347);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 347), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 347), unique_ptr_2e76::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<IsolateTest_CrashKeyCallbacksWorkerThread_Test>>(TestFactoryImpl::<IsolateTest_CrashKeyCallbacksWorkerThread_Test>::internal_new_8781a());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -2926,7 +2933,7 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test_TestBody_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -2963,7 +2970,9 @@ pub static IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test_VTABLE: rt:
 impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2977,9 +2986,11 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
             rt::temp!(t_1, __Cr_function_fn_ab8d8);
             rt::temp!(t_2, __Cr_function_fn_52fc4);
             Isolate::SetCrashKeyStringCallbacks(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 {
-                    __Cr_function_fn_ab8d8::ctor_Lambda_void(
+                    __Cr_function_fn_ab8d8::__Cr_ctor_Lambda_void_Lambda_647_0f261(
                         t_1.p(),
                         IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test_TestBody_Lambda_373 {
                             dummy_key: &raw mut dummy_key,
@@ -2988,7 +2999,7 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
                     t_1.live()
                 },
                 {
-                    __Cr_function_fn_52fc4::ctor_Lambda_void(
+                    __Cr_function_fn_52fc4::__Cr_ctor_Lambda_void_Lambda_647_c85c3(
                         t_2.p(),
                         IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test_TestBody_Lambda_378 {
                             dummy_key: &raw mut dummy_key,
@@ -3015,7 +3026,11 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
                     AssertHelper::ctor_string_view(
                         t_5.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         384,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3035,8 +3050,10 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    crate::src::execution::isolate::Isolate::HasCrashKeyStringCallbacks(v8_TestWithIsolate::i_isolate(
-                        this as *const v8_TestWithIsolate,
+                    crate::src::execution::isolate::Isolate::HasCrashKeyStringCallbacks(WithIsolateScopeMixin::<
+                        WithIsolateMixin_TestWithPlatform,
+                    >::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                     )),
                 ),
                 expected_result: true,
@@ -3052,7 +3069,11 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         385,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3070,14 +3091,20 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
             }
         }
         crate::src::execution::isolate::Isolate::AddCrashKeyString(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"v8-deprecated-key".as_ptr(),
             crash_key_size::Size32,
-            string_view { __data_: c"from-isolate".as_ptr(), __size_: 12 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"from-isolate".as_ptr(),
+                __size_: 12,
+                _of: std::marker::PhantomData,
+            },
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_802f4(
+            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<13>(
                 &raw mut gtest_ar,
                 c"\"from-isolate\"".as_ptr(),
                 c"last_value".as_ptr(),
@@ -3122,9 +3149,10 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
                         AssertHelper::ctor_string_view(
                             t_16.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
                                 __size_: 44,
+                                _of: std::marker::PhantomData,
                             },
                             392,
                             string::to_string_view({
@@ -3145,9 +3173,11 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
-                        crate::src::execution::isolate::Isolate::HasCrashKeyStringCallbacks(
-                            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                        ),
+                        crate::src::execution::isolate::Isolate::HasCrashKeyStringCallbacks(WithIsolateScopeMixin::<
+                            WithIsolateMixin_TestWithPlatform,
+                        >::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        )),
                     ),
                     expected_result: true,
                 };
@@ -3162,9 +3192,10 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
                         AssertHelper::ctor_string_view(
                             t_20.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
                                 __size_: 44,
+                                _of: std::marker::PhantomData,
                             },
                             393,
                             string::to_string_view({
@@ -3183,24 +3214,30 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
                 }
             }
             crate::src::execution::isolate::Isolate::AddCrashKeyString(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"v8-deprecated-key".as_ptr(),
                 crash_key_size::Size32,
-                string_view { __data_: c"from-process-wide".as_ptr(), __size_: 17 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"from-process-wide".as_ptr(),
+                    __size_: 17,
+                    _of: std::marker::PhantomData,
+                },
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
                     rt::temp!(t_23, string);
                     rt::temp!(t_22, string);
-                    EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_1e4e5(
+                    EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<18>(
                         &raw mut gtest_ar,
                         c"\"from-process-wide\"".as_ptr(),
                         c"crash_key_store.ValueForKey(\"v8-deprecated-key\")".as_ptr(),
                         c"from-process-wide".as_ptr() as *const [i8; 18],
                         {
                             CrashKeyStore::ValueForKey(t_22.p(), crash_key_store, {
-                                string::ctor_0(t_23.p(), c"v8-deprecated-key".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_23.p(), c"v8-deprecated-key".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_23.live()
                             });
                             t_22.live()
@@ -3227,7 +3264,7 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_802f4(
+                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<13>(
                     &raw mut gtest_ar,
                     c"\"from-isolate\"".as_ptr(),
                     c"last_value".as_ptr(),
@@ -3254,15 +3291,19 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
             }
         }
         Isolate::SetCrashKeyStringCallbacks(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             &mut rt::scoped(__Cr_function_fn_ab8d8::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0,
-            &mut rt::scoped(__Cr_function_fn_52fc4::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0,
+            &mut rt::scoped(__Cr_function_fn_52fc4::__Cr_new_mutrtcvoid_5aa23(std::ptr::null_mut::<rt::c_void>())).0,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    crate::src::execution::isolate::Isolate::HasCrashKeyStringCallbacks(v8_TestWithIsolate::i_isolate(
-                        this as *const v8_TestWithIsolate,
+                    crate::src::execution::isolate::Isolate::HasCrashKeyStringCallbacks(WithIsolateScopeMixin::<
+                        WithIsolateMixin_TestWithPlatform,
+                    >::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                     )),
                 ),
                 expected_result: false,
@@ -3278,7 +3319,11 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
                     AssertHelper::ctor_string_view(
                         t_32.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         404,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3307,47 +3352,27 @@ pub unsafe fn start_IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d5fe);
-        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"DeprecatedIsolateCrashKeyStringCallbacks".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    367,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                367,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                367,
-            ),
-            unique_ptr_d5fe::release({
-                *t_4.p() = make_unique_082e();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"DeprecatedIsolateCrashKeyStringCallbacks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 367);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 367), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 367), unique_ptr_d5fe::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test>>(TestFactoryImpl::<IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test>::internal_new_4ec4f());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -3388,7 +3413,7 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test_TestBody_Lambda_3
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_CrashKeySize_CrashKeySize(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b08af(
                 &raw mut gtest_ar,
                 c"CrashKeySize::Size32".as_ptr(),
                 c"size".as_ptr(),
@@ -3426,10 +3451,10 @@ pub struct IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test_TestBody_La
 
 impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test_TestBody_Lambda_378 {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: *mut rt::c_void, value: string_view) {
+    pub unsafe fn call(this: *const Self, key: *mut rt::c_void, value: basic_string_view<i8, char_traits_i8>) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_ptr_void_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_void_ptr_ref_1415_3e249::<i32>(
                 &raw mut gtest_ar,
                 c"&dummy_key".as_ptr(),
                 c"key".as_ptr(),
@@ -3457,7 +3482,7 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test_TestBody_Lambda_3
         {
             rt::temp!(t_4, string);
             string::__Cr_op_assign_string_ref_7549b((*this).last_value, {
-                string::ctor_string_view_0(t_4.p(), value, rt::zeroed!(allocator_i8));
+                string::ctor_string_view_0(t_4.p(), value, rt::zeroed!(allocator<i8>));
                 t_4.live()
             });
         }
@@ -3467,7 +3492,7 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test_TestBody_Lambda_3
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateTest_IntentionalOomArrayFillCrashKey_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -3503,7 +3528,9 @@ pub static IsolateTest_IntentionalOomArrayFillCrashKey_Test_VTABLE: rt::Const<(
 impl IsolateTest_IntentionalOomArrayFillCrashKey_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const IsolateTest_IntentionalOomArrayFillCrashKey_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3518,12 +3545,16 @@ impl IsolateTest_IntentionalOomArrayFillCrashKey_Test {
             ),
         );
         let _handle_scope =
-            rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         let context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -3533,18 +3564,20 @@ impl IsolateTest_IntentionalOomArrayFillCrashKey_Test {
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
         let source_str: *const i8 = c"const a = new Array(2 ** 32 - 1);\nObject.defineProperty(a, 0, { writable: false });\nfor (let i = 0; i < 2; ++i) {\n  try {\n    a.fill(0);\n  } catch (e) {\n    if (!(e instanceof TypeError)) throw e;\n  }\n}\n".as_ptr();
-        let source = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let source = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             source_str,
             new_string_type::kNormal,
             -1,
         ));
-        let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+        let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
             context,
             source,
             std::ptr::null_mut::<ScriptOrigin>(),
         ));
-        MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script), context));
+        MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(Local::<Script>::op_arrow(&raw const script), context));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -3611,47 +3644,27 @@ pub unsafe fn start_IsolateTest_IntentionalOomArrayFillCrashKey_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d12);
-        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"IntentionalOomArrayFillCrashKey".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    407,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                407,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/isolate-unittest.cc".as_ptr(),
-                407,
-            ),
-            unique_ptr_4d12::release({
-                *t_4.p() = make_unique_8999();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"IsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"IntentionalOomArrayFillCrashKey".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 407);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 407), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/isolate-unittest.cc".as_ptr(), 407), unique_ptr_4d12::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<IsolateTest_IntentionalOomArrayFillCrashKey_Test>>(TestFactoryImpl::<IsolateTest_IntentionalOomArrayFillCrashKey_Test>::internal_new_6d924());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl IsolateTest_IntentionalOomArrayFillCrashKey_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 pub static IsolateTest_IntentionalOomArrayFillCrashKey_Test_TestBody_alloc_count: rt::Global<i32> = rt::Global::new(0);
@@ -3684,7 +3697,7 @@ impl IsolateTest_IntentionalOomArrayFillCrashKey_Test_TestBody_Lambda_412 {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_CrashKeySize_CrashKeySize(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b08af(
                 &raw mut gtest_ar,
                 c"CrashKeySize::Size32".as_ptr(),
                 c"size".as_ptr(),
@@ -3723,18 +3736,22 @@ pub struct IsolateTest_IntentionalOomArrayFillCrashKey_Test_TestBody_Lambda_418 
 
 impl IsolateTest_IntentionalOomArrayFillCrashKey_Test_TestBody_Lambda_418 {
     #[inline]
-    pub unsafe fn __invoke(key: *mut rt::c_void, value: string_view) {
+    pub unsafe fn __invoke(key: *mut rt::c_void, value: basic_string_view<i8, char_traits_i8>) {
         Self::call(std::ptr::null::<Self>(), key, value);
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void, string_view)> { Some(Self::__invoke) }
+    pub unsafe fn to_fn(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut rt::c_void, basic_string_view<i8, char_traits_i8>)> {
+        Some(Self::__invoke)
+    }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, key: *mut rt::c_void, value: string_view) {
+    pub unsafe fn call(this: *const Self, key: *mut rt::c_void, value: basic_string_view<i8, char_traits_i8>) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_ptr_void_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_void_ptr_ref_1415_3e249::<i32>(
                 &raw mut gtest_ar,
                 c"&dummy_key".as_ptr(),
                 c"key".as_ptr(),
@@ -3761,7 +3778,7 @@ impl IsolateTest_IntentionalOomArrayFillCrashKey_Test_TestBody_Lambda_418 {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_array_string_view_i8_ptr_i8_ptr_i8_array_ref_string_view_ref_1415_53f8e(
+            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_view_ref_1415::<5>(
                 &raw mut gtest_ar,
                 c"\"true\"".as_ptr(),
                 c"value".as_ptr(),

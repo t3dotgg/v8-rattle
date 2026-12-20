@@ -29,12 +29,11 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/gmock-more-matchers.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::unordered_set::unordered_set_string;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    MakePolymorphicMatcher_IsEmptyMatcher, PolymorphicMatcher_IsEmptyMatcher,
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
+    MakePolymorphicMatcher, MatchResultListener, PolymorphicMatcher,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatchResultListener;
 
 // Implements the polymorphic IsEmpty matcher, which
 // can be used as a Matcher<T> as long as T is either a container that defines
@@ -57,11 +56,8 @@ impl IsEmptyMatcher {
             return true;
         }
         MatchResultListener::op_shl_usize(
-            MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_47c9e(
-                listener,
-                c"whose size is ".as_ptr() as *const [i8; 15],
-            ),
-            &unordered_set_string::size(c),
+            MatchResultListener::op_shl::<15>(listener, c"whose size is ".as_ptr() as *const [i8; 15]),
+            &unordered_set_string::__Cr_size_const_25261(c),
         );
         false
     }
@@ -80,6 +76,6 @@ impl IsEmptyMatcher {
 // string. The container must support both size() and empty(), which all
 // STL-like containers provide.
 #[inline]
-pub unsafe fn IsEmpty() -> PolymorphicMatcher_IsEmptyMatcher {
-    MakePolymorphicMatcher_IsEmptyMatcher(rt::zeroed!(IsEmptyMatcher))
+pub unsafe fn IsEmpty() -> PolymorphicMatcher<IsEmptyMatcher> {
+    MakePolymorphicMatcher::<IsEmptyMatcher>(rt::zeroed!(IsEmptyMatcher))
 }

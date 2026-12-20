@@ -44,25 +44,9 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/hash_function_defaults.h
 
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
-use crate::src::ast::ast_value_factory::AstRawString;
-use crate::src::compiler::backend::instruction::Instruction;
-use crate::src::compiler::turboshaft::graph::Block;
-use crate::src::compiler::turboshaft::operations::AllocateOp;
-use crate::src::compiler::turboshaft::wasm_revec_reducer::PackNode;
-use crate::src::copies::third_party::abseil_cpp::absl::hash::internal::hash::{
-    Hash_const_AllocateOp_ptr, Hash_const_AstRawString_ptr, Hash_const_BasicBlock_ptr, Hash_const_Block_ptr,
-    Hash_const_DeoptFrame_ptr, Hash_const_HeapObjectHeader_ptr, Hash_const_InlinedAllocation_ptr,
-    Hash_const_Instruction_ptr, Hash_const_Isolate_ptr, Hash_const_LoadTaggedField_ptr, Hash_const_NodeBase_ptr,
-    Hash_const_NormalPage_ptr, Hash_const_PackNode_ptr, Hash_const_Phi_ptr, Hash_const_ValueNode_ptr,
-    Hash_const_VirtualObject_ptr, Hash_string_view,
-};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::src::execution::isolate::Isolate;
-use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
-use crate::src::heap::cppgc_internal::heap_page::BasePage;
-use crate::src::heap::mutable_page::MutablePage;
-use crate::src::heap::normal_page::NormalPage;
-use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_ir::{
     Abort, AllocateElementsArray, AllocationBlock, ArgumentsElements, ArgumentsLength, AssertEscapeAnalysisElided,
     AssertInt32, AssertPeeled, AssertRangeFloat64, AssertRangeInt32, AssumeMap, AssumeType, BigIntBinaryOperation,
@@ -92,7 +76,7 @@ use crate::src::maglev::maglev_ir::{
     ConstructForwardVarargs, ConstructWithSpread, ConvertHoleToUndefined, ConvertReceiver, CreateArrayLiteral,
     CreateClosure, CreateFastArrayElements, CreateFunctionContext, CreateObjectLiteral, CreateRegExpLiteral,
     CreateShallowArrayLiteral, CreateShallowObjectLiteral, Dead, DeadValue, DebugBreak, DefineKeyedOwnGeneric,
-    DefineNamedOwnGeneric, DeleteProperty, Deopt, DeoptFrame, EnsureWritableFastElements, ExtendPropertiesBackingStore,
+    DefineNamedOwnGeneric, DeleteProperty, Deopt, EnsureWritableFastElements, ExtendPropertiesBackingStore,
     FastCreateClosure, Float64Abs, Float64Add, Float64Compare, Float64Constant, Float64CountLeadingZeros,
     Float64Divide, Float64Exponentiate, Float64Ieee754Binary, Float64Ieee754Unary, Float64Max, Float64Min,
     Float64Modulus, Float64Multiply, Float64Negate, Float64Round, Float64RoundToFloat32, Float64SameValue,
@@ -142,9 +126,9 @@ use crate::src::maglev::maglev_ir::{
     UnsafeHoleyFloat64ToFloat64, UnsafeHoleyFloat64ToInt32, UnsafeInt32ToUint32, UnsafeNumberOrOddballToFloat64,
     UnsafeNumberOrOddballToHoleyFloat64, UnsafeNumberToFloat64, UnsafeSmiTagFloat64, UnsafeSmiTagHoleyFloat64,
     UnsafeSmiTagInt32, UnsafeSmiTagIntPtr, UnsafeSmiTagUint32, UnsafeSmiUntag, UnwrapStringWrapper,
-    UpdateJSArrayLength, ValueNode, VirtualObject, WeakMapPrototypeGet,
+    UpdateJSArrayLength, WeakMapPrototypeGet,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashWithSeed;
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashWithSeed, Hash_string_view};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -154,8 +138,12 @@ pub struct StringHash {
 
 impl StringHash {
     #[inline]
-    pub unsafe fn hash_with_seed(self, v: string_view, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_Hash_string_view_string_view(Hash_string_view { _empty: 0 }, v, seed)
+    pub unsafe fn hash_with_seed(self, v: basic_string_view<i8, char_traits_i8>, seed: usize) -> usize {
+        rt::zeroed!(HashWithSeed).hash_Hash_string_view_string_view(
+            Hash_string_view { _empty: 0, _of: std::marker::PhantomData },
+            v,
+            seed,
+        )
     }
 }
 
@@ -167,243 +155,64 @@ pub struct StringEq {
 
 impl StringEq {
     #[inline]
-    pub unsafe fn call(self, lhs: string_view, rhs: string_view) -> bool { op_eq_i8_char_traits_i8_1(lhs, rhs) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_HeapObjectHeader_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_AstRawString_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_Instruction_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_AllocateOp_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_PackNode_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_BasicBlock_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_NodeBase_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_HeapObjectHeader_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_Isolate_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_NormalPage_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_Block_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_BasicBlock_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_DeoptFrame_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_InlinedAllocation_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_LoadTaggedField_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_NodeBase_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_Phi_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_ValueNode_ptr_Hash {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_VirtualObject_ptr_Hash {
-    pub _empty: u8,
-}
-
-impl HashEq_const_HeapObjectHeader_ptr_Hash {
-    #[inline]
-    pub unsafe fn hash_with_seed_const_HeapObjectHeader_ptr(self, ptr: *const HeapObjectHeader, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_4b2c(Hash_const_HeapObjectHeader_ptr { _empty: 0 }, ptr, seed)
-    }
-
-    #[inline]
-    pub unsafe fn hash_with_seed_HeapObjectHeader_ptr(self, ptr: *mut HeapObjectHeader, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_4b2c(Hash_const_HeapObjectHeader_ptr { _empty: 0 }, ptr, seed)
+    pub unsafe fn call(
+        self,
+        lhs: basic_string_view<i8, char_traits_i8>,
+        rhs: basic_string_view<i8, char_traits_i8>,
+    ) -> bool {
+        op_eq_i8_char_traits_i8_1(lhs, rhs)
     }
 }
 
-impl HashEq_const_AstRawString_ptr_Hash {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HashEq_Hash<T> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+impl<T: Copy> HashEq_Hash<*const T> {
     #[inline]
-    pub unsafe fn hash_with_seed_const_AstRawString_ptr(self, ptr: *const AstRawString, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_4fe6(Hash_const_AstRawString_ptr { _empty: 0 }, ptr, seed)
+    pub unsafe fn container_internal_hash_with_seed_T_usize_const_191_f0b89(self, ptr: *const T, seed: usize) -> usize {
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<T>(
+            Hash::<*const T> { _empty: 0, _of: std::marker::PhantomData },
+            ptr,
+            seed,
+        )
     }
 }
 
-impl HashEq_const_Instruction_ptr_Hash {
+impl<T: Copy> HashEq_Hash<T> {
     #[inline]
-    pub unsafe fn hash_with_seed_const_Instruction_ptr(self, ptr: *const Instruction, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_6700(Hash_const_Instruction_ptr { _empty: 0 }, ptr, seed)
+    pub unsafe fn container_internal_hash_with_seed_T_usize_const_191_694b7<U: Copy>(
+        self,
+        ptr: *mut U,
+        seed: usize,
+    ) -> usize {
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<U>(
+            Hash::<*const U> { _empty: 0, _of: std::marker::PhantomData },
+            ptr,
+            seed,
+        )
     }
 }
 
-impl HashEq_const_AllocateOp_ptr_Hash {
-    #[inline]
-    pub unsafe fn hash_with_seed_const_AllocateOp_ptr(self, ptr: *const AllocateOp, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_6c6d(Hash_const_AllocateOp_ptr { _empty: 0 }, ptr, seed)
-    }
-}
-
-impl HashEq_const_PackNode_ptr_Hash {
-    #[inline]
-    pub unsafe fn hash_with_seed_const_PackNode_ptr(self, ptr: *const PackNode, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_6025(Hash_const_PackNode_ptr { _empty: 0 }, ptr, seed)
-    }
-}
-
-impl HashEq_const_BasicBlock_ptr_Hash {
-    #[inline]
-    pub unsafe fn hash_with_seed_const_BasicBlock_ptr(self, ptr: *const BasicBlock, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_ce10(Hash_const_BasicBlock_ptr { _empty: 0 }, ptr, seed)
-    }
-}
-
-impl HashEq_const_NodeBase_ptr_Hash {
-    #[inline]
-    pub unsafe fn hash_with_seed_const_NodeBase_ptr(self, ptr: *const NodeBase, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, ptr, seed)
-    }
-}
-
-impl HashEq_HeapObjectHeader_ptr_Hash {
-    #[inline]
-    pub unsafe fn hash_with_seed_HeapObjectHeader_ptr(self, ptr: *mut HeapObjectHeader, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_4b2c(Hash_const_HeapObjectHeader_ptr { _empty: 0 }, ptr, seed)
-    }
-}
-
-impl HashEq_Isolate_ptr_Hash {
+impl HashEq_Hash<*mut Isolate> {
     #[inline]
     pub unsafe fn hash_with_seed_mutrtcvoid(self, ptr: *const *mut rt::c_void, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_e11d(Hash_const_Isolate_ptr { _empty: 0 }, std::ptr::null::<Isolate>(), seed)
-    }
-
-    #[inline]
-    pub unsafe fn hash_with_seed_Isolate_ptr(self, ptr: *mut Isolate, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_e11d(Hash_const_Isolate_ptr { _empty: 0 }, ptr, seed)
-    }
-}
-
-impl HashEq_NormalPage_ptr_Hash {
-    #[inline]
-    pub unsafe fn hash_with_seed_NormalPage_ptr(self, ptr: *mut NormalPage, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_d058(Hash_const_NormalPage_ptr { _empty: 0 }, ptr, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<Isolate>(
+            Hash::<*const Isolate> { _empty: 0, _of: std::marker::PhantomData },
+            std::ptr::null::<Isolate>(),
+            seed,
+        )
     }
 }
 
-impl HashEq_Block_ptr_Hash {
-    #[inline]
-    pub unsafe fn hash_with_seed_Block_ptr(self, ptr: *mut Block, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_e13f(Hash_const_Block_ptr { _empty: 0 }, ptr, seed)
-    }
-}
-
-impl HashEq_BasicBlock_ptr_Hash {
-    #[inline]
-    pub unsafe fn hash_with_seed_BasicBlock_ptr(self, ptr: *mut BasicBlock, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_ce10(Hash_const_BasicBlock_ptr { _empty: 0 }, ptr, seed)
-    }
-}
-
-impl HashEq_DeoptFrame_ptr_Hash {
-    #[inline]
-    pub unsafe fn hash_with_seed_DeoptFrame_ptr(self, ptr: *mut DeoptFrame, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_b2b8(Hash_const_DeoptFrame_ptr { _empty: 0 }, ptr, seed)
-    }
-}
-
-impl HashEq_InlinedAllocation_ptr_Hash {
-    #[inline]
-    pub unsafe fn hash_with_seed_InlinedAllocation_ptr(self, ptr: *mut InlinedAllocation, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_ad8f(Hash_const_InlinedAllocation_ptr { _empty: 0 }, ptr, seed)
-    }
-}
-
-impl HashEq_LoadTaggedField_ptr_Hash {
-    #[inline]
-    pub unsafe fn hash_with_seed_LoadTaggedField_ptr(self, ptr: *mut LoadTaggedField, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_eb17(Hash_const_LoadTaggedField_ptr { _empty: 0 }, ptr, seed)
-    }
-}
-
-impl HashEq_NodeBase_ptr_Hash {
+impl HashEq_Hash<*mut NodeBase> {
     #[inline]
     pub unsafe fn hash_with_seed_Abort_ptr(self, ptr: *mut Abort, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -415,23 +224,35 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut AllocateElementsArray,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_AllocationBlock_ptr(self, ptr: *mut AllocationBlock, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_ArgumentsElements_ptr(self, ptr: *mut ArgumentsElements, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_ArgumentsLength_ptr(self, ptr: *mut ArgumentsLength, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -443,8 +264,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut AssertEscapeAnalysisElided,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -452,8 +273,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_AssertInt32_ptr(self, ptr: *mut AssertInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -461,8 +282,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_AssertPeeled_ptr(self, ptr: *mut AssertPeeled, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -470,8 +291,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_AssertRangeFloat64_ptr(self, ptr: *mut AssertRangeFloat64, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -479,8 +300,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_AssertRangeInt32_ptr(self, ptr: *mut AssertRangeInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -488,8 +309,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_AssumeMap_ptr(self, ptr: *mut AssumeMap, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -497,8 +318,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_AssumeType_ptr(self, ptr: *mut AssumeType, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base,
             seed,
         )
@@ -510,8 +331,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut BigIntBinaryOperation,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -519,8 +340,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_BigIntCompare_ptr(self, ptr: *mut BigIntCompare, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -528,8 +349,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_BigIntNegate_ptr(self, ptr: *mut BigIntNegate, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -541,8 +362,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut BranchIfFloat64Compare,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -554,8 +375,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut BranchIfFloat64IsHole,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -563,8 +384,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_59df(self, ptr: *mut BranchIfFloat64IsUndefinedOrHole, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -576,8 +397,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut BranchIfFloat64ToBooleanTrue,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -585,8 +406,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_be1d(self, ptr: *mut BranchIfHoleyFloat64ToBooleanTrue, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -594,8 +415,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_7edf(self, ptr: *mut BranchIfInt32BitwiseAndNonZero, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -603,8 +424,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_BranchIfInt32Compare_ptr(self, ptr: *mut BranchIfInt32Compare, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -616,8 +437,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut BranchIfInt32ToBooleanTrue,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -629,8 +450,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut BranchIfIntPtrToBooleanTrue,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -638,8 +459,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_BranchIfJSReceiver_ptr(self, ptr: *mut BranchIfJSReceiver, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -651,8 +472,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut BranchIfReferenceEqual,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -660,8 +481,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_BranchIfRootConstant_ptr(self, ptr: *mut BranchIfRootConstant, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -669,8 +490,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_BranchIfSmi_ptr(self, ptr: *mut BranchIfSmi, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -682,8 +503,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut BranchIfToBooleanTrue,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -695,8 +516,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut BranchIfTypedArrayBounds,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -708,8 +529,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut BranchIfUint32Compare,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -721,8 +542,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut BranchIfUndefinedOrNull,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -730,8 +551,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_BranchIfUndetectable_ptr(self, ptr: *mut BranchIfUndetectable, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -743,8 +564,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut BuiltinStringFromCharCode,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -756,8 +577,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut BuiltinStringPrototypeCharCodeOrCodePointAt,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -765,23 +586,35 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Call_ptr(self, ptr: *mut Call, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_CallBuiltin_ptr(self, ptr: *mut CallBuiltin, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_CallForwardVarargs_ptr(self, ptr: *mut CallForwardVarargs, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_CallKnownApiFunction_ptr(self, ptr: *mut CallKnownApiFunction, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -789,28 +622,44 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CallKnownBuiltin_ptr(self, ptr: *mut CallKnownBuiltin, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_CallKnownJSFunction_ptr(self, ptr: *mut CallKnownJSFunction, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_CallRuntime_ptr(self, ptr: *mut CallRuntime, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_CallSelf_ptr(self, ptr: *mut CallSelf, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_CallWithArrayLike_ptr(self, ptr: *mut CallWithArrayLike, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -818,8 +667,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CallWithSpread_ptr(self, ptr: *mut CallWithSpread, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -831,8 +680,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut ChangeFloat64ToHoleyFloat64,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -840,8 +689,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ChangeInt32ToFloat64_ptr(self, ptr: *mut ChangeInt32ToFloat64, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -853,8 +702,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut ChangeInt32ToHoleyFloat64,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -866,8 +715,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut ChangeIntPtrToFloat64,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -879,8 +728,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut ChangeUint32ToFloat64,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -892,8 +741,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut ChangeUint32ToHoleyFloat64,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -905,8 +754,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckCacheIndicesNotCleared,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -914,8 +763,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckConstructResult_ptr(self, ptr: *mut CheckConstructResult, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -927,8 +776,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckDerivedConstructResult,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -940,8 +789,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckDetectableCallable,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -949,8 +798,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckDynamicValue_ptr(self, ptr: *mut CheckDynamicValue, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -958,8 +807,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckFloat64IsSmi_ptr(self, ptr: *mut CheckFloat64IsSmi, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -971,8 +820,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckFloat64SameValue,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -980,8 +829,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckHeapObject_ptr(self, ptr: *mut CheckHeapObject, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -993,8 +842,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckHoleyFloat64IsSmi,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1002,8 +851,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_e578(self, ptr: *mut CheckHoleyFloat64NotHoleOrUndefined, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1011,8 +860,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckHomomorphicMap_ptr(self, ptr: *mut CheckHomomorphicMap, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1020,8 +869,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckInstanceType_ptr(self, ptr: *mut CheckInstanceType, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1029,8 +878,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckInt32Condition_ptr(self, ptr: *mut CheckInt32Condition, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1038,8 +887,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckInt32IsSmi_ptr(self, ptr: *mut CheckInt32IsSmi, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1047,8 +896,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckIntPtrIsSmi_ptr(self, ptr: *mut CheckIntPtrIsSmi, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1060,8 +909,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckJSDataViewBounds,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1069,8 +918,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_008e(self, ptr: *mut CheckJSReceiverOrNullOrUndefined, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1078,8 +927,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckMaglevType_ptr(self, ptr: *mut CheckMaglevType, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1087,8 +936,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckMaps_ptr(self, ptr: *mut CheckMaps, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1096,8 +945,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_bdaf(self, ptr: *mut CheckMapsWithAlreadyLoadedMap, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1109,8 +958,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckMapsWithMigration,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1118,8 +967,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_1648(self, ptr: *mut CheckMapsWithMigrationAndDeopt, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1127,8 +976,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckNotHole_ptr(self, ptr: *mut CheckNotHole, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1136,8 +985,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckNotUndefined_ptr(self, ptr: *mut CheckNotUndefined, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1145,8 +994,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckNumber_ptr(self, ptr: *mut CheckNumber, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1154,8 +1003,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckSmi_ptr(self, ptr: *mut CheckSmi, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1163,8 +1012,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckString_ptr(self, ptr: *mut CheckString, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1172,8 +1021,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckStringOrOddball_ptr(self, ptr: *mut CheckStringOrOddball, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1185,8 +1034,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckStringOrStringWrapper,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1194,8 +1043,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckSymbol_ptr(self, ptr: *mut CheckSymbol, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1207,8 +1056,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckTypedArrayBounds,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1216,8 +1065,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckTypedArrayValid_ptr(self, ptr: *mut CheckTypedArrayValid, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1225,8 +1074,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckUint32IsSmi_ptr(self, ptr: *mut CheckUint32IsSmi, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1234,8 +1083,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckValue_ptr(self, ptr: *mut CheckValue, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1247,8 +1096,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckValueEqualsInt32,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1260,8 +1109,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckValueEqualsString,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1273,8 +1122,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckedFloat64ToInt32,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1282,8 +1131,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_aaf0(self, ptr: *mut CheckedFloat64ToSmiSizedInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1295,8 +1144,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckedFloat64ToUint32,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1308,8 +1157,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckedHoleyFloat64ToFloat64,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1321,8 +1170,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckedHoleyFloat64ToInt32,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1330,8 +1179,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_f718(self, ptr: *mut CheckedHoleyFloat64ToSmiSizedInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1343,8 +1192,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckedHoleyFloat64ToUint32,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1352,8 +1201,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckedInt32ToUint32_ptr(self, ptr: *mut CheckedInt32ToUint32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1361,8 +1210,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckedIntPtrToInt32_ptr(self, ptr: *mut CheckedIntPtrToInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1374,8 +1223,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckedIntPtrToUint32,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1387,8 +1236,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckedInternalizedString,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1396,18 +1245,26 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_5249(self, ptr: *mut CheckedNumberOrOddballToFloat64, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_21cf(self, ptr: *mut CheckedNumberOrOddballToHoleyFloat64, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_a9ef(self, ptr: *mut CheckedNumberOrOddballToUint8Clamped, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1419,8 +1276,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckedNumberToFloat64,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1428,8 +1285,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckedNumberToInt32_ptr(self, ptr: *mut CheckedNumberToInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1437,8 +1294,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckedObjectToIndex_ptr(self, ptr: *mut CheckedObjectToIndex, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1446,8 +1303,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckedSmiDecrement_ptr(self, ptr: *mut CheckedSmiDecrement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1455,8 +1312,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckedSmiIncrement_ptr(self, ptr: *mut CheckedSmiIncrement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1464,8 +1321,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckedSmiSizedInt32_ptr(self, ptr: *mut CheckedSmiSizedInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1473,8 +1330,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckedSmiTagFloat64_ptr(self, ptr: *mut CheckedSmiTagFloat64, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1486,8 +1343,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CheckedSmiTagHoleyFloat64,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1495,8 +1352,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckedSmiTagInt32_ptr(self, ptr: *mut CheckedSmiTagInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1504,8 +1361,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckedSmiTagIntPtr_ptr(self, ptr: *mut CheckedSmiTagIntPtr, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1513,8 +1370,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckedSmiTagUint32_ptr(self, ptr: *mut CheckedSmiTagUint32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1522,8 +1379,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckedSmiUntag_ptr(self, ptr: *mut CheckedSmiUntag, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1531,8 +1388,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckedUint32ToInt32_ptr(self, ptr: *mut CheckedUint32ToInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1540,8 +1397,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CheckpointedJump_ptr(self, ptr: *mut CheckpointedJump, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1549,8 +1406,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ConsStringMap_ptr(self, ptr: *mut ConsStringMap, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1558,8 +1415,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ConstantGapMove_ptr(self, ptr: *mut ConstantGapMove, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1567,8 +1424,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Construct_ptr(self, ptr: *mut Construct, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1580,13 +1437,17 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut ConstructForwardVarargs,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_ConstructWithSpread_ptr(self, ptr: *mut ConstructWithSpread, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1598,8 +1459,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut ConvertHoleToUndefined,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1607,8 +1468,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ConvertReceiver_ptr(self, ptr: *mut ConvertReceiver, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1616,8 +1477,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CreateArrayLiteral_ptr(self, ptr: *mut CreateArrayLiteral, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1625,8 +1486,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CreateClosure_ptr(self, ptr: *mut CreateClosure, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1638,8 +1499,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CreateFastArrayElements,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1651,8 +1512,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CreateFunctionContext,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1660,8 +1521,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CreateObjectLiteral_ptr(self, ptr: *mut CreateObjectLiteral, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1669,8 +1530,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_CreateRegExpLiteral_ptr(self, ptr: *mut CreateRegExpLiteral, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1682,8 +1543,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CreateShallowArrayLiteral,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1695,8 +1556,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut CreateShallowObjectLiteral,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1704,8 +1565,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Dead_ptr(self, ptr: *mut Dead, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1713,8 +1574,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_DeadValue_ptr(self, ptr: *mut DeadValue, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1722,8 +1583,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_DebugBreak_ptr(self, ptr: *mut DebugBreak, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -1735,8 +1596,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut DefineKeyedOwnGeneric,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1748,8 +1609,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut DefineNamedOwnGeneric,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1757,13 +1618,17 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_DeleteProperty_ptr(self, ptr: *mut DeleteProperty, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_Deopt_ptr(self, ptr: *mut Deopt, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1775,8 +1640,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut EnsureWritableFastElements,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1788,8 +1653,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut ExtendPropertiesBackingStore,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1797,8 +1662,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_FastCreateClosure_ptr(self, ptr: *mut FastCreateClosure, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1806,8 +1671,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Abs_ptr(self, ptr: *mut Float64Abs, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1815,8 +1680,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Add_ptr(self, ptr: *mut Float64Add, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -1824,8 +1689,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Compare_ptr(self, ptr: *mut Float64Compare, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1833,8 +1698,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Constant_ptr(self, ptr: *mut Float64Constant, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1846,8 +1711,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Float64CountLeadingZeros,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1855,8 +1720,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Divide_ptr(self, ptr: *mut Float64Divide, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -1864,8 +1729,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Exponentiate_ptr(self, ptr: *mut Float64Exponentiate, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -1873,18 +1738,26 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Ieee754Binary_ptr(self, ptr: *mut Float64Ieee754Binary, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Ieee754Unary_ptr(self, ptr: *mut Float64Ieee754Unary, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Max_ptr(self, ptr: *mut Float64Max, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1892,8 +1765,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Min_ptr(self, ptr: *mut Float64Min, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1901,8 +1774,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Modulus_ptr(self, ptr: *mut Float64Modulus, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -1910,8 +1783,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Multiply_ptr(self, ptr: *mut Float64Multiply, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -1919,8 +1792,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Negate_ptr(self, ptr: *mut Float64Negate, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1928,7 +1801,11 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Round_ptr(self, ptr: *mut Float64Round, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
@@ -1937,8 +1814,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Float64RoundToFloat32,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1946,8 +1823,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64SameValue_ptr(self, ptr: *mut Float64SameValue, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1959,8 +1836,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Float64SpeculateSafeAdd,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -1968,8 +1845,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Sqrt_ptr(self, ptr: *mut Float64Sqrt, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1977,8 +1854,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64Subtract_ptr(self, ptr: *mut Float64Subtract, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -1986,8 +1863,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64ToBoolean_ptr(self, ptr: *mut Float64ToBoolean, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -1999,8 +1876,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Float64ToSilencedFloat64,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2008,8 +1885,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64ToString_ptr(self, ptr: *mut Float64ToString, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2017,8 +1894,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Float64ToTagged_ptr(self, ptr: *mut Float64ToTagged, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2030,8 +1907,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Float64ToUint8Clamped,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2039,8 +1916,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ForInNext_ptr(self, ptr: *mut ForInNext, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2048,8 +1925,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ForInPrepare_ptr(self, ptr: *mut ForInPrepare, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2057,8 +1934,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_FulfillPromise_ptr(self, ptr: *mut FulfillPromise, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -2070,8 +1947,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut FunctionEntryStackCheck,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -2079,8 +1956,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GapMove_ptr(self, ptr: *mut GapMove, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -2092,13 +1969,17 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut GeneratorRestoreRegister,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_GeneratorStore_ptr(self, ptr: *mut GeneratorStore, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -2106,8 +1987,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericAdd_ptr(self, ptr: *mut GenericAdd, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2115,8 +1996,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericBitwiseAnd_ptr(self, ptr: *mut GenericBitwiseAnd, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2124,8 +2005,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericBitwiseNot_ptr(self, ptr: *mut GenericBitwiseNot, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2133,8 +2014,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericBitwiseOr_ptr(self, ptr: *mut GenericBitwiseOr, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2142,8 +2023,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericBitwiseXor_ptr(self, ptr: *mut GenericBitwiseXor, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2151,8 +2032,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericDecrement_ptr(self, ptr: *mut GenericDecrement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2160,8 +2041,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericDivide_ptr(self, ptr: *mut GenericDivide, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2169,8 +2050,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericEqual_ptr(self, ptr: *mut GenericEqual, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2178,8 +2059,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericExponentiate_ptr(self, ptr: *mut GenericExponentiate, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2187,8 +2068,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericGreaterThan_ptr(self, ptr: *mut GenericGreaterThan, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2200,8 +2081,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut GenericGreaterThanOrEqual,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2209,8 +2090,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericIncrement_ptr(self, ptr: *mut GenericIncrement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2218,8 +2099,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericLessThan_ptr(self, ptr: *mut GenericLessThan, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2231,8 +2112,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut GenericLessThanOrEqual,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2240,8 +2121,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericModulus_ptr(self, ptr: *mut GenericModulus, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2249,8 +2130,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericMultiply_ptr(self, ptr: *mut GenericMultiply, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2258,8 +2139,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericNegate_ptr(self, ptr: *mut GenericNegate, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2267,8 +2148,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericShiftLeft_ptr(self, ptr: *mut GenericShiftLeft, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2276,8 +2157,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericShiftRight_ptr(self, ptr: *mut GenericShiftRight, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2289,8 +2170,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut GenericShiftRightLogical,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2298,8 +2179,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericStrictEqual_ptr(self, ptr: *mut GenericStrictEqual, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2307,8 +2188,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GenericSubtract_ptr(self, ptr: *mut GenericSubtract, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2316,8 +2197,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_9e2b(self, ptr: *mut GetContinuationPreservedEmbedderData, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2325,13 +2206,17 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GetIterator_ptr(self, ptr: *mut GetIterator, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_GetKeyedGeneric_ptr(self, ptr: *mut GetKeyedGeneric, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2343,8 +2228,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut GetSecondReturnedValue,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2352,8 +2237,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_GetTemplateObject_ptr(self, ptr: *mut GetTemplateObject, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2365,8 +2250,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut HandleNoHeapWritesInterrupt,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -2374,8 +2259,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_HasInPrototypeChain_ptr(self, ptr: *mut HasInPrototypeChain, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2383,8 +2268,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_HeapConstant_ptr(self, ptr: *mut HeapConstant, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2392,8 +2277,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_HoleyFloat64Constant_ptr(self, ptr: *mut HoleyFloat64Constant, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2401,8 +2286,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_9823(self, ptr: *mut HoleyFloat64IsUndefinedOrHole, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2410,8 +2295,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_HoleyFloat64ToTagged_ptr(self, ptr: *mut HoleyFloat64ToTagged, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2419,8 +2304,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Identity_ptr(self, ptr: *mut Identity, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2428,13 +2313,17 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_InitialValue_ptr(self, ptr: *mut InitialValue, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_InlinedAllocation_ptr(self, ptr: *mut InlinedAllocation, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2442,8 +2331,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32AbsWithOverflow_ptr(self, ptr: *mut Int32AbsWithOverflow, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2451,8 +2340,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32Add_ptr(self, ptr: *mut Int32Add, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2460,8 +2349,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32AddWithOverflow_ptr(self, ptr: *mut Int32AddWithOverflow, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2469,8 +2358,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32BitwiseAnd_ptr(self, ptr: *mut Int32BitwiseAnd, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2478,8 +2367,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32BitwiseNot_ptr(self, ptr: *mut Int32BitwiseNot, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2487,8 +2376,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32BitwiseOr_ptr(self, ptr: *mut Int32BitwiseOr, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2496,8 +2385,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32BitwiseXor_ptr(self, ptr: *mut Int32BitwiseXor, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2505,8 +2394,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32Compare_ptr(self, ptr: *mut Int32Compare, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2514,7 +2403,11 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32Constant_ptr(self, ptr: *mut Int32Constant, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
@@ -2523,8 +2416,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Int32CountLeadingZeros,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2532,8 +2425,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32Decrement_ptr(self, ptr: *mut Int32Decrement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2545,8 +2438,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Int32DecrementWithOverflow,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2554,8 +2447,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32Divide_ptr(self, ptr: *mut Int32Divide, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2567,8 +2460,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Int32DivideWithOverflow,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2576,8 +2469,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32Increment_ptr(self, ptr: *mut Int32Increment, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2589,8 +2482,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Int32IncrementWithOverflow,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2602,8 +2495,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Int32ModulusWithOverflow,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2611,8 +2504,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32Multiply_ptr(self, ptr: *mut Int32Multiply, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2624,8 +2517,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Int32MultiplyOverflownBits,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2637,8 +2530,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Int32MultiplyWithOverflow,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2650,8 +2543,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Int32NegateWithOverflow,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2659,8 +2552,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32ShiftLeft_ptr(self, ptr: *mut Int32ShiftLeft, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2668,8 +2561,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32ShiftRight_ptr(self, ptr: *mut Int32ShiftRight, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2681,8 +2574,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Int32ShiftRightLogical,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2690,8 +2583,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32Subtract_ptr(self, ptr: *mut Int32Subtract, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2703,8 +2596,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut Int32SubtractWithOverflow,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base.base,
             seed,
         )
@@ -2712,8 +2605,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32ToBoolean_ptr(self, ptr: *mut Int32ToBoolean, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2721,8 +2614,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32ToNumber_ptr(self, ptr: *mut Int32ToNumber, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2730,8 +2623,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32ToString_ptr(self, ptr: *mut Int32ToString, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2739,8 +2632,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Int32ToUint8Clamped_ptr(self, ptr: *mut Int32ToUint8Clamped, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2748,8 +2641,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_IntPtrConstant_ptr(self, ptr: *mut IntPtrConstant, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2757,8 +2650,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_IntPtrToBoolean_ptr(self, ptr: *mut IntPtrToBoolean, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2766,8 +2659,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_IntPtrToNumber_ptr(self, ptr: *mut IntPtrToNumber, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2775,8 +2668,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Jump_ptr(self, ptr: *mut Jump, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2784,8 +2677,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_JumpLoop_ptr(self, ptr: *mut JumpLoop, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2793,7 +2686,11 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_LoadContextSlot_ptr(self, ptr: *mut LoadContextSlot, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
@@ -2802,7 +2699,11 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut LoadContextSlotNoCells,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
@@ -2811,8 +2712,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut LoadDataViewByteLength,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2824,8 +2725,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut LoadDataViewDataPointer,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2833,8 +2734,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_LoadDictionaryField_ptr(self, ptr: *mut LoadDictionaryField, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2842,8 +2743,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_1b88(self, ptr: *mut LoadDoubleConstantTypedArrayElement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2855,8 +2756,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut LoadDoubleDataViewElement,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2868,13 +2769,17 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut LoadDoubleTypedArrayElement,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_LoadEnumCacheLength_ptr(self, ptr: *mut LoadEnumCacheLength, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2886,8 +2791,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut LoadFixedArrayElement,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2899,8 +2804,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut LoadFixedDoubleArrayElement,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2908,13 +2813,17 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_LoadFloat64_ptr(self, ptr: *mut LoadFloat64, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_LoadGlobal_ptr(self, ptr: *mut LoadGlobal, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2922,8 +2831,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_8127(self, ptr: *mut LoadHoleyFixedDoubleArrayElement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2931,7 +2840,11 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_LoadInt32_ptr(self, ptr: *mut LoadInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
@@ -2940,8 +2853,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut LoadInt32DataViewElement,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2953,8 +2866,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut LoadNamedFromSuperGeneric,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2962,8 +2875,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_LoadNamedGeneric_ptr(self, ptr: *mut LoadNamedGeneric, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2971,8 +2884,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_8528(self, ptr: *mut LoadSignedIntConstantTypedArrayElement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -2980,12 +2893,20 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_4d58(self, ptr: *mut LoadSignedIntTypedArrayElement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_LoadTaggedField_ptr(self, ptr: *mut LoadTaggedField, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
@@ -2994,8 +2915,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut LoadTaggedFieldByFieldIndex,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3003,7 +2924,11 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_LoadTypedArrayLength_ptr(self, ptr: *mut LoadTypedArrayLength, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
@@ -3012,8 +2937,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut LoadUint32DataViewElement,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3021,8 +2946,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_3545(self, ptr: *mut LoadUnsignedIntConstantTypedArrayElement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3030,13 +2955,17 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_036d(self, ptr: *mut LoadUnsignedIntTypedArrayElement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_LogicalNot_ptr(self, ptr: *mut LogicalNot, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3048,8 +2977,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut MajorGCForCompilerTesting,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3057,8 +2986,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_MapPrototypeGet_ptr(self, ptr: *mut MapPrototypeGet, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3070,8 +2999,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut MapPrototypeGetInt32Key,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3083,13 +3012,17 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut MaybeGrowFastElements,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_MigrateMapIfNeeded_ptr(self, ptr: *mut MigrateMapIfNeeded, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3097,22 +3030,17 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_NewConsString_ptr(self, ptr: *mut NewConsString, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
     }
 
     #[inline]
-    pub unsafe fn hash_with_seed_NodeBase_ptr(self, ptr: *mut NodeBase, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, ptr, seed)
-    }
-
-    #[inline]
     pub unsafe fn hash_with_seed_NumberToString_ptr(self, ptr: *mut NumberToString, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3120,8 +3048,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ObjectIsArray_ptr(self, ptr: *mut ObjectIsArray, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3129,13 +3057,17 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Phi_ptr(self, ptr: *mut Phi, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_ProcessWasmArgument_ptr(self, ptr: *mut ProcessWasmArgument, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3147,8 +3079,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut ReduceInterruptBudgetForLoop,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3156,8 +3088,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_52c2(self, ptr: *mut ReduceInterruptBudgetForReturn, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3165,18 +3097,26 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_RegisterInput_ptr(self, ptr: *mut RegisterInput, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_RestLength_ptr(self, ptr: *mut RestLength, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_Retain_ptr(self, ptr: *mut Retain, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3184,8 +3124,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Return_ptr(self, ptr: *mut Return, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3193,8 +3133,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ReturnedValue_ptr(self, ptr: *mut ReturnedValue, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base,
             seed,
         )
@@ -3202,13 +3142,17 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_RootConstant_ptr(self, ptr: *mut RootConstant, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_07d3(self, ptr: *mut SetContinuationPreservedEmbedderData, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3216,8 +3160,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_SetKeyedGeneric_ptr(self, ptr: *mut SetKeyedGeneric, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3225,8 +3169,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_SetNamedGeneric_ptr(self, ptr: *mut SetNamedGeneric, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3234,8 +3178,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_SetPendingMessage_ptr(self, ptr: *mut SetPendingMessage, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3243,8 +3187,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_SetPrototypeHas_ptr(self, ptr: *mut SetPrototypeHas, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3252,8 +3196,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_SmiConstant_ptr(self, ptr: *mut SmiConstant, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3261,8 +3205,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_SmiToString_ptr(self, ptr: *mut SmiToString, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3270,8 +3214,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_e96e(self, ptr: *mut StoreContextSlotWithWriteBarrier, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3279,8 +3223,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_8f9b(self, ptr: *mut StoreDoubleConstantTypedArrayElement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3292,8 +3236,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut StoreDoubleDataViewElement,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3305,8 +3249,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut StoreDoubleTypedArrayElement,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3314,8 +3258,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_e063(self, ptr: *mut StoreFixedArrayElementNoWriteBarrier, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3323,8 +3267,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_e147(self, ptr: *mut StoreFixedArrayElementWithWriteBarrier, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3336,8 +3280,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut StoreFixedDoubleArrayElement,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3349,8 +3293,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut StoreFixedDoubleArrayHole,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3358,8 +3302,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_c270(self, ptr: *mut StoreFixedHoleyDoubleArrayElement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3367,8 +3311,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_StoreFloat64_ptr(self, ptr: *mut StoreFloat64, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3380,8 +3324,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut StoreFloat64ContextCell,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3389,8 +3333,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_StoreGlobal_ptr(self, ptr: *mut StoreGlobal, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3402,8 +3346,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut StoreInArrayLiteralGeneric,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3411,8 +3355,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_StoreInt32_ptr(self, ptr: *mut StoreInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3424,8 +3368,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut StoreInt32ContextCell,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3437,8 +3381,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut StoreInt32DataViewElement,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3446,8 +3390,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_1c88(self, ptr: *mut StoreIntConstantTypedArrayElement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3459,8 +3403,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut StoreIntTypedArrayElement,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3468,8 +3412,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_StoreMap_ptr(self, ptr: *mut StoreMap, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3477,8 +3421,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_StoreSmiContextCell_ptr(self, ptr: *mut StoreSmiContextCell, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3486,8 +3430,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_674d(self, ptr: *mut StoreTaggedFieldNoWriteBarrier, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3495,8 +3439,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_77a8(self, ptr: *mut StoreTaggedFieldWithWriteBarrier, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3504,8 +3448,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_605c(self, ptr: *mut StoreTrustedPointerFieldWithWriteBarrier, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3513,8 +3457,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_StringAt_ptr(self, ptr: *mut StringAt, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3522,8 +3466,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_StringConcat_ptr(self, ptr: *mut StringConcat, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3531,13 +3475,17 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_StringEqual_ptr(self, ptr: *mut StringEqual, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_StringIndexOf_ptr(self, ptr: *mut StringIndexOf, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3545,8 +3493,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_StringLength_ptr(self, ptr: *mut StringLength, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3558,8 +3506,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut StringLocaleCompareIntl,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3567,8 +3515,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_StringSlice_ptr(self, ptr: *mut StringSlice, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3576,8 +3524,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_StringSubstring_ptr(self, ptr: *mut StringSubstring, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3585,8 +3533,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Switch_ptr(self, ptr: *mut Switch, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3598,8 +3546,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut TaggedCountLeadingZeros,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3607,8 +3555,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_TaggedEqual_ptr(self, ptr: *mut TaggedEqual, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3616,8 +3564,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_TaggedIndexConstant_ptr(self, ptr: *mut TaggedIndexConstant, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3625,8 +3573,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_TaggedNotEqual_ptr(self, ptr: *mut TaggedNotEqual, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3634,8 +3582,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_TestInstanceOf_ptr(self, ptr: *mut TestInstanceOf, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3643,13 +3591,17 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_TestTypeOf_ptr(self, ptr: *mut TestTypeOf, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_TestUndetectable_ptr(self, ptr: *mut TestUndetectable, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3657,8 +3609,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Throw_ptr(self, ptr: *mut Throw, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3666,8 +3618,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ThrowIfNotCallable_ptr(self, ptr: *mut ThrowIfNotCallable, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3679,8 +3631,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut ThrowIfNotSuperConstructor,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3692,8 +3644,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut ThrowReferenceErrorIfTdzHole,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3701,8 +3653,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_2149(self, ptr: *mut ThrowSuperAlreadyCalledIfNotTdzHole, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3714,8 +3666,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut ThrowSuperNotCalledIfTdzHole,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3723,8 +3675,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ToBoolean_ptr(self, ptr: *mut ToBoolean, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3732,8 +3684,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ToBooleanLogicalNot_ptr(self, ptr: *mut ToBooleanLogicalNot, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3741,8 +3693,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ToName_ptr(self, ptr: *mut ToName, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3750,13 +3702,17 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ToNumberOrNumeric_ptr(self, ptr: *mut ToNumberOrNumeric, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_ToObject_ptr(self, ptr: *mut ToObject, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3764,8 +3720,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ToString_ptr(self, ptr: *mut ToString, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3773,8 +3729,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_5722(self, ptr: *mut TransitionAndStoreArrayElement, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3786,8 +3742,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut TransitionElementsKind,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3795,8 +3751,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_0ff0(self, ptr: *mut TransitionElementsKindOrCheckMap, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3804,8 +3760,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Trap_ptr(self, ptr: *mut Trap, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3813,8 +3769,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_8f90(self, ptr: *mut TruncateCheckedNumberAsSafeIntToInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3822,13 +3778,17 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_ab92(self, ptr: *mut TruncateCheckedNumberOrOddballToInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_8424(self, ptr: *mut TruncateFloat64AsSafeIntToInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3840,8 +3800,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut TruncateFloat64ToInt32,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3849,8 +3809,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_4df3(self, ptr: *mut TruncateHoleyFloat64AsSafeIntToInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3862,8 +3822,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut TruncateHoleyFloat64ToInt32,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3875,8 +3835,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut TruncateUint32ToInt32,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3884,8 +3844,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_f9ad(self, ptr: *mut TruncateUnsafeNumberAsSafeIntToInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3893,13 +3853,17 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_0028(self, ptr: *mut TruncateUnsafeNumberOrOddballToInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_TrustedConstant_ptr(self, ptr: *mut TrustedConstant, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3907,8 +3871,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_TurbofanStaticAssert_ptr(self, ptr: *mut TurbofanStaticAssert, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base,
             seed,
         )
@@ -3916,13 +3880,17 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Uint32Constant_ptr(self, ptr: *mut Uint32Constant, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_Uint32ToNumber_ptr(self, ptr: *mut Uint32ToNumber, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3930,8 +3898,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_Uint32ToUint8Clamped_ptr(self, ptr: *mut Uint32ToUint8Clamped, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3943,8 +3911,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut UnsafeFloat64ToHoleyFloat64,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3952,8 +3920,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_UnsafeFloat64ToInt32_ptr(self, ptr: *mut UnsafeFloat64ToInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3965,8 +3933,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut UnsafeHoleyFloat64ToFloat64,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3978,8 +3946,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut UnsafeHoleyFloat64ToInt32,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3987,8 +3955,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_UnsafeInt32ToUint32_ptr(self, ptr: *mut UnsafeInt32ToUint32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -3996,12 +3964,20 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_f9de(self, ptr: *mut UnsafeNumberOrOddballToFloat64, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_d26f(self, ptr: *mut UnsafeNumberOrOddballToHoleyFloat64, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, &raw const (*ptr).base.base, seed)
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
+            &raw const (*ptr).base.base,
+            seed,
+        )
     }
 
     #[inline]
@@ -4010,8 +3986,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut UnsafeNumberToFloat64,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -4019,8 +3995,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_UnsafeSmiTagFloat64_ptr(self, ptr: *mut UnsafeSmiTagFloat64, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -4032,8 +4008,8 @@ impl HashEq_NodeBase_ptr_Hash {
         ptr: *mut UnsafeSmiTagHoleyFloat64,
         seed: usize,
     ) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -4041,8 +4017,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_UnsafeSmiTagInt32_ptr(self, ptr: *mut UnsafeSmiTagInt32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -4050,8 +4026,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_UnsafeSmiTagIntPtr_ptr(self, ptr: *mut UnsafeSmiTagIntPtr, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -4059,8 +4035,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_UnsafeSmiTagUint32_ptr(self, ptr: *mut UnsafeSmiTagUint32, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -4068,8 +4044,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_UnsafeSmiUntag_ptr(self, ptr: *mut UnsafeSmiUntag, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -4077,8 +4053,8 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_UnwrapStringWrapper_ptr(self, ptr: *mut UnwrapStringWrapper, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
@@ -4086,296 +4062,70 @@ impl HashEq_NodeBase_ptr_Hash {
 
     #[inline]
     pub unsafe fn hash_with_seed_UpdateJSArrayLength_ptr(self, ptr: *mut UpdateJSArrayLength, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
-    }
-
-    #[inline]
-    pub unsafe fn hash_with_seed_VirtualObject_ptr(self, ptr: *mut VirtualObject, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(Hash_const_NodeBase_ptr { _empty: 0 }, ptr as *const NodeBase, seed)
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_WeakMapPrototypeGet_ptr(self, ptr: *mut WeakMapPrototypeGet, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_c572(
-            Hash_const_NodeBase_ptr { _empty: 0 },
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<NodeBase>(
+            Hash::<*const NodeBase> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base.base.base.base.base,
             seed,
         )
     }
 }
 
-impl HashEq_Phi_ptr_Hash {
+impl<T: Copy> HashEq_Hash<*mut T> {
     #[inline]
-    pub unsafe fn hash_with_seed_Phi_ptr(self, ptr: *mut Phi, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_Hash_const_Phi_ptr_const_Phi_ptr(Hash_const_Phi_ptr { _empty: 0 }, ptr, seed)
-    }
-}
-
-impl HashEq_ValueNode_ptr_Hash {
-    #[inline]
-    pub unsafe fn hash_with_seed_Phi_ptr(self, ptr: *mut Phi, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_066e(Hash_const_ValueNode_ptr { _empty: 0 }, ptr as *const ValueNode, seed)
-    }
-
-    #[inline]
-    pub unsafe fn hash_with_seed_ValueNode_ptr(self, ptr: *mut ValueNode, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_066e(Hash_const_ValueNode_ptr { _empty: 0 }, ptr, seed)
-    }
-}
-
-impl HashEq_VirtualObject_ptr_Hash {
-    #[inline]
-    pub unsafe fn hash_with_seed_VirtualObject_ptr(self, ptr: *mut VirtualObject, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_084e(Hash_const_VirtualObject_ptr { _empty: 0 }, ptr, seed)
+    pub unsafe fn container_internal_hash_with_seed_T_usize_const_191_efa89<U: Copy>(
+        self,
+        ptr: *mut U,
+        seed: usize,
+    ) -> usize {
+        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<T>(
+            Hash::<*const T> { _empty: 0, _of: std::marker::PhantomData },
+            ptr as *const T,
+            seed,
+        )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashEq_const_HeapObjectHeader_ptr_Eq {
+pub struct HashEq_Eq<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_AstRawString_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_Instruction_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_AllocateOp_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_PackNode_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_BasicBlock_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_const_NodeBase_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_BasePage_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_HeapObjectHeader_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_Isolate_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_MutablePage_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_NormalPage_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_Block_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_BasicBlock_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_DeoptFrame_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_InlinedAllocation_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_LoadTaggedField_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_NodeBase_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_Phi_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_ValueNode_ptr_Eq {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HashEq_VirtualObject_ptr_Eq {
-    pub _empty: u8,
-}
-
-impl HashEq_const_HeapObjectHeader_ptr_Eq {
+impl<T: Copy> HashEq_Eq<*const T> {
     #[inline]
-    pub unsafe fn call_0cf0(self, a: *const HeapObjectHeader, b: *const HeapObjectHeader) -> bool { a == b }
+    pub unsafe fn container_internal_call_T_T_const_199_cdd95(self, a: *const T, b: *const T) -> bool { a == b }
 
     #[inline]
-    pub unsafe fn call_ce11(self, a: *const HeapObjectHeader, b: *mut HeapObjectHeader) -> bool {
-        a == b as *const HeapObjectHeader
+    pub unsafe fn container_internal_call_T_T_const_199_093ef(self, a: *const T, b: *mut T) -> bool {
+        a == b as *const T
     }
 }
 
-impl HashEq_const_AstRawString_ptr_Eq {
+impl<T: Copy> HashEq_Eq<*mut T> {
     #[inline]
-    pub unsafe fn call_81e2(self, a: *const AstRawString, b: *const AstRawString) -> bool { a == b }
-}
-
-impl HashEq_const_Instruction_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_c14f(self, a: *const Instruction, b: *const Instruction) -> bool { a == b }
-}
-
-impl HashEq_const_AllocateOp_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_2cbd(self, a: *const AllocateOp, b: *const AllocateOp) -> bool { a == b }
-}
-
-impl HashEq_const_PackNode_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_e3be(self, a: *const PackNode, b: *const PackNode) -> bool { a == b }
-}
-
-impl HashEq_const_BasicBlock_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_cd4a(self, a: *const BasicBlock, b: *const BasicBlock) -> bool { a == b }
-}
-
-impl HashEq_const_NodeBase_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_4bb6(self, a: *const NodeBase, b: *const NodeBase) -> bool { a == b }
-}
-
-impl HashEq_BasePage_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_BasePage_ptr_BasePage_ptr(self, a: *mut BasePage, b: *mut BasePage) -> bool {
-        a as *const BasePage == b as *const BasePage
+    pub unsafe fn container_internal_call_T_T_const_199_fb351<U: Copy>(self, a: *mut T, b: *mut U) -> bool {
+        a as *const T == b as *const T
     }
 }
 
-impl HashEq_HeapObjectHeader_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_e5d4(self, a: *mut HeapObjectHeader, b: *mut HeapObjectHeader) -> bool {
-        a as *const HeapObjectHeader == b as *const HeapObjectHeader
-    }
-}
-
-impl HashEq_Isolate_ptr_Eq {
+impl HashEq_Eq<*mut Isolate> {
     #[inline]
     pub unsafe fn call_Isolate_ptr_mutrtcvoid(self, a: *mut Isolate, b: *const *mut rt::c_void) -> bool {
         (a as *const Isolate).is_null()
     }
-
-    #[inline]
-    pub unsafe fn call_Isolate_ptr_Isolate_ptr(self, a: *mut Isolate, b: *mut Isolate) -> bool {
-        a as *const Isolate == b as *const Isolate
-    }
 }
 
-impl HashEq_MutablePage_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_MutablePage_ptr_MutablePage_ptr(self, a: *mut MutablePage, b: *mut MutablePage) -> bool {
-        a as *const MutablePage == b as *const MutablePage
-    }
-}
-
-impl HashEq_NormalPage_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_NormalPage_ptr_NormalPage_ptr(self, a: *mut NormalPage, b: *mut NormalPage) -> bool {
-        a as *const NormalPage == b as *const NormalPage
-    }
-}
-
-impl HashEq_Block_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_Block_ptr_Block_ptr(self, a: *mut Block, b: *mut Block) -> bool {
-        a as *const Block == b as *const Block
-    }
-}
-
-impl HashEq_BasicBlock_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_BasicBlock_ptr_BasicBlock_ptr(self, a: *mut BasicBlock, b: *mut BasicBlock) -> bool {
-        a as *const BasicBlock == b as *const BasicBlock
-    }
-}
-
-impl HashEq_DeoptFrame_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_DeoptFrame_ptr_DeoptFrame_ptr(self, a: *mut DeoptFrame, b: *mut DeoptFrame) -> bool {
-        a as *const DeoptFrame == b as *const DeoptFrame
-    }
-}
-
-impl HashEq_InlinedAllocation_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_8e20(self, a: *mut InlinedAllocation, b: *mut InlinedAllocation) -> bool {
-        a as *const InlinedAllocation == b as *const InlinedAllocation
-    }
-}
-
-impl HashEq_LoadTaggedField_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_dcab(self, a: *mut LoadTaggedField, b: *mut LoadTaggedField) -> bool {
-        a as *const LoadTaggedField == b as *const LoadTaggedField
-    }
-}
-
-impl HashEq_NodeBase_ptr_Eq {
+impl HashEq_Eq<*mut NodeBase> {
     #[inline]
     pub unsafe fn call_NodeBase_ptr_Abort_ptr(self, a: *mut NodeBase, b: *mut Abort) -> bool {
         a as *const NodeBase == &raw const (*b).base.base.base.base.base.base
@@ -6305,36 +6055,7 @@ impl HashEq_NodeBase_ptr_Eq {
     }
 
     #[inline]
-    pub unsafe fn call_NodeBase_ptr_VirtualObject_ptr(self, a: *mut NodeBase, b: *mut VirtualObject) -> bool {
-        a as *const NodeBase == b as *const NodeBase
-    }
-
-    #[inline]
     pub unsafe fn call_NodeBase_ptr_08ce(self, a: *mut NodeBase, b: *mut WeakMapPrototypeGet) -> bool {
         a as *const NodeBase == &raw const (*b).base.base.base.base.base.base
-    }
-}
-
-impl HashEq_Phi_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_Phi_ptr_Phi_ptr(self, a: *mut Phi, b: *mut Phi) -> bool { a as *const Phi == b as *const Phi }
-}
-
-impl HashEq_ValueNode_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_ValueNode_ptr_Phi_ptr(self, a: *mut ValueNode, b: *mut Phi) -> bool {
-        a as *const ValueNode == b as *const ValueNode
-    }
-
-    #[inline]
-    pub unsafe fn call_ValueNode_ptr_ValueNode_ptr(self, a: *mut ValueNode, b: *mut ValueNode) -> bool {
-        a as *const ValueNode == b as *const ValueNode
-    }
-}
-
-impl HashEq_VirtualObject_ptr_Eq {
-    #[inline]
-    pub unsafe fn call_86ed(self, a: *mut VirtualObject, b: *mut VirtualObject) -> bool {
-        a as *const VirtualObject == b as *const VirtualObject
     }
 }

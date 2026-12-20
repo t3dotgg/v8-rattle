@@ -4,15 +4,15 @@
 //
 // From src/profiler/profiler-stats.cc, src/profiler/profiler-stats.h
 
-use crate::lib::__atomic::atomic::{__atomic_base_i32_0, __atomic_base_i32_1, atomic_i32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __atomic_base_i32_0, atomic_i32};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::OS;
 
 impl ProfilerStats {
     pub unsafe fn AddReason(this: *mut Self, reason: ProfilerStats_Reason) {
-        __atomic_base_i32_1::fetch_add(
-            (&raw mut (*this).counts_ as *mut atomic_i32).offset(reason as isize) as *mut __atomic_base_i32_1,
+        __Cr___atomic_base_b8bb1::<i32>::fetch_add(
+            (&raw mut (*this).counts_ as *mut atomic_i32).offset(reason as isize) as *mut __Cr___atomic_base_b8bb1<i32>,
             1,
             memory_order_relaxed,
         );
@@ -35,7 +35,7 @@ impl ProfilerStats {
                 c"  %-30s\t\t %d\n".as_ptr(),
                 rt::va!(
                     Self::ReasonToString(i as ProfilerStats_Reason),
-                    __atomic_base_i32_0::load(
+                    __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
                         &raw const (*(&raw const (*this).counts_ as *const atomic_i32).offset(i as isize)).base.base,
                         memory_order_relaxed
                     )
@@ -65,7 +65,7 @@ impl ProfilerStats {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfilerStats {
-    pub counts_: [atomic_i32; 7],
+    pub counts_: [atomic_i32; ProfilerStats::kNumberOfReasons as usize],
 }
 
 pub type ProfilerStats_Reason = u32;

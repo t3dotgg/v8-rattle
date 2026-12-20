@@ -4,30 +4,32 @@
 //
 // From src/parsing/pending-compilation-error-handler.cc, src/parsing/pending-compilation-error-handler.h
 
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::forward_list::{
-    __forward_list_const_iterator_be2f, __forward_list_iterator_e118, forward_list_MessageDetails,
-    op_ne___forward_list_const_iterator_be2f_ref, op_ne___forward_list_iterator_e118_ref,
+    __forward_list_const_iterator_be2f, __forward_list_iterator, __forward_list_node, forward_list_MessageDetails,
+    op_ne, op_ne___forward_list_const_iterator_be2f_ref,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::ast::ast_value_factory::{AstRawString, AstValueFactory};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::vector::VectorOf_DirectHandle_Object_DirectHandle_Object_ptr;
+use crate::src::base::vector::base_VectorOf_T_usize_249_a1b3f;
 use crate::src::common::globals::allocation_type;
 use crate::src::common::message_template::{MessageTemplate, message_template};
 use crate::src::debug::debug::Debug;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::execution::messages::{MessageFormatter, MessageHandler, MessageLocation};
-use crate::src::handles::handles::{
-    DirectHandle_JSMessageObject, DirectHandle_JSObject, DirectHandle_Object, DirectHandle_Script,
-    DirectHandle_StackTraceInfo, DirectHandle_String_, Handle_Script, Handle_String_,
-};
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::local_heap::LocalHeap;
-use crate::src::objects::js_objects::JSMessageObject;
+use crate::src::objects::debug_objects::StackTraceInfo;
+use crate::src::objects::js_objects::{JSMessageObject, JSObject};
+use crate::src::objects::objects::Object;
+use crate::src::objects::script::Script;
+use crate::src::objects::string::{InternalizedString, String_};
 
 impl PendingCompilationErrorHandler_MessageDetails {
-    pub unsafe fn SetString(this: *mut Self, index: i32, string: Handle_String_, isolate: *mut Isolate) {
+    pub unsafe fn SetString(this: *mut Self, index: i32, string: Handle<String_>, isolate: *mut Isolate) {
         (*(&raw mut (*this).args_ as *mut PendingCompilationErrorHandler_MessageDetails_MessageArgument)
             .offset(index as isize))
         .type_ = Self::kMainThreadHandle;
@@ -39,7 +41,7 @@ impl PendingCompilationErrorHandler_MessageDetails {
     pub unsafe fn SetString_LocalIsolate_ptr(
         this: *mut Self,
         index: i32,
-        string: Handle_String_,
+        string: Handle<String_>,
         isolate: *mut LocalIsolate,
     ) {
         (*(&raw mut (*this).args_ as *mut PendingCompilationErrorHandler_MessageDetails_MessageArgument)
@@ -47,7 +49,8 @@ impl PendingCompilationErrorHandler_MessageDetails {
         .type_ = Self::kMainThreadHandle;
         *(*(&raw mut (*this).args_ as *mut PendingCompilationErrorHandler_MessageDetails_MessageArgument)
             .offset(index as isize))
-        .js_string() = LocalHeap::NewPersistentHandle_String__Handle(LocalIsolate::heap(isolate), string);
+        .js_string() =
+            LocalHeap::internal_NewPersistentHandle_T_99_c82a9::<String_>(LocalIsolate::heap(isolate), string);
     }
 
     pub unsafe fn Prepare_Isolate(this: *mut Self, isolate: *mut Isolate) {
@@ -60,7 +63,7 @@ impl PendingCompilationErrorHandler_MessageDetails {
                     Self::SetString(
                         this,
                         i,
-                        Handle_String_::new_InternalizedString(AstRawString::string(
+                        Handle::<String_>::new_T_172::<InternalizedString>(AstRawString::string(
                             (*(&raw mut (*this).args_
                                 as *mut PendingCompilationErrorHandler_MessageDetails_MessageArgument)
                                 .offset(i as isize))
@@ -91,7 +94,7 @@ impl PendingCompilationErrorHandler_MessageDetails {
                     Self::SetString_LocalIsolate_ptr(
                         this,
                         i,
-                        Handle_String_::new_InternalizedString(AstRawString::string(
+                        Handle::<String_>::new_T_172::<InternalizedString>(AstRawString::string(
                             (*(&raw mut (*this).args_
                                 as *mut PendingCompilationErrorHandler_MessageDetails_MessageArgument)
                                 .offset(i as isize))
@@ -112,25 +115,25 @@ impl PendingCompilationErrorHandler_MessageDetails {
         }
     }
 
-    pub unsafe fn ArgString(this: *const Self, isolate: *mut Isolate, index: i32) -> DirectHandle_String_ {
+    pub unsafe fn ArgString(this: *const Self, isolate: *mut Isolate, index: i32) -> DirectHandle<String_> {
         match (*(&raw const (*this).args_ as *const PendingCompilationErrorHandler_MessageDetails_MessageArgument)
             .offset(index as isize))
         .type_
         {
             Self::kMainThreadHandle => {
-                return DirectHandle_String_::new_String_(
+                return DirectHandle::<String_>::internal_new_T_674_f08ef(
                     *(*(&raw const (*this).args_
                         as *const PendingCompilationErrorHandler_MessageDetails_MessageArgument)
                         .offset(index as isize))
                     .js_string(),
                 );
             }
-            Self::kNone => return DirectHandle_String_::new_String_(Handle_String_::null()),
+            Self::kNone => return DirectHandle::<String_>::internal_new_T_674_f08ef(Handle::<String_>::null()),
             Self::kConstCharString => {
-                return DirectHandle_String_::new_String_(
+                return DirectHandle::<String_>::internal_new_T_674_f08ef(
                     Factory::NewStringFromUtf8(
                         Isolate::factory(isolate),
-                        string_view::__Cr_new_i8_ptr_1bb49(
+                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
                             *(*(&raw const (*this).args_
                                 as *const PendingCompilationErrorHandler_MessageDetails_MessageArgument)
                                 .offset(index as isize))
@@ -149,7 +152,7 @@ impl PendingCompilationErrorHandler_MessageDetails {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn GetLocation(this: *const Self, script: Handle_Script) -> MessageLocation {
+    pub unsafe fn GetLocation(this: *const Self, script: Handle<Script>) -> MessageLocation {
         rt::local!(v_1, MessageLocation);
         MessageLocation::ctor_Handle_Script_i32_i32(v_1, script, (*this).start_position_, (*this).end_position_);
         *v_1
@@ -274,44 +277,49 @@ impl PendingCompilationErrorHandler {
     }
 
     pub unsafe fn PrepareWarnings_Isolate(this: *mut Self, isolate: *mut Isolate) {
-        let mut begin_1 = forward_list_MessageDetails::begin(&raw mut (*this).warning_messages_);
+        let mut begin_1 = forward_list_MessageDetails::__Cr_begin_88b69(&raw mut (*this).warning_messages_);
         let end_1 = forward_list_MessageDetails::end(&raw mut (*this).warning_messages_);
-        while op_ne___forward_list_iterator_e118_ref(begin_1, end_1) {
-            let warning: *mut PendingCompilationErrorHandler_MessageDetails =
-                __forward_list_iterator_e118::op_deref(&raw const begin_1);
+        while op_ne::<PendingCompilationErrorHandler_MessageDetails>(begin_1, end_1) {
+            let warning = __forward_list_iterator::<
+                *mut __forward_list_node<PendingCompilationErrorHandler_MessageDetails>,
+            >::op_deref(&raw const begin_1);
             PendingCompilationErrorHandler_MessageDetails::Prepare_Isolate(warning, isolate);
-            __forward_list_iterator_e118::op_inc(&raw mut begin_1);
+            __forward_list_iterator::<*mut __forward_list_node<PendingCompilationErrorHandler_MessageDetails>>::op_inc(
+                &raw mut begin_1,
+            );
         }
     }
 
     pub unsafe fn PrepareWarnings_LocalIsolate(this: *mut Self, isolate: *mut LocalIsolate) {
-        let mut begin_1 = forward_list_MessageDetails::begin(&raw mut (*this).warning_messages_);
+        let mut begin_1 = forward_list_MessageDetails::__Cr_begin_88b69(&raw mut (*this).warning_messages_);
         let end_1 = forward_list_MessageDetails::end(&raw mut (*this).warning_messages_);
-        while op_ne___forward_list_iterator_e118_ref(begin_1, end_1) {
-            let warning: *mut PendingCompilationErrorHandler_MessageDetails =
-                __forward_list_iterator_e118::op_deref(&raw const begin_1);
+        while op_ne::<PendingCompilationErrorHandler_MessageDetails>(begin_1, end_1) {
+            let warning = __forward_list_iterator::<
+                *mut __forward_list_node<PendingCompilationErrorHandler_MessageDetails>,
+            >::op_deref(&raw const begin_1);
             PendingCompilationErrorHandler_MessageDetails::Prepare_LocalIsolate(warning, isolate);
-            __forward_list_iterator_e118::op_inc(&raw mut begin_1);
+            __forward_list_iterator::<*mut __forward_list_node<PendingCompilationErrorHandler_MessageDetails>>::op_inc(
+                &raw mut begin_1,
+            );
         }
     }
 
-    pub unsafe fn ReportWarnings(this: *const Self, isolate: *mut Isolate, script: Handle_Script) {
+    pub unsafe fn ReportWarnings(this: *const Self, isolate: *mut Isolate, script: Handle<Script>) {
         let mut begin_1 = forward_list_MessageDetails::begin_const(&raw const (*this).warning_messages_);
         let end_1 = forward_list_MessageDetails::end_const(&raw const (*this).warning_messages_);
         while op_ne___forward_list_const_iterator_be2f_ref(begin_1, end_1) {
-            let warning: *const PendingCompilationErrorHandler_MessageDetails =
-                __forward_list_const_iterator_be2f::op_deref(&raw const begin_1);
+            let warning = __forward_list_const_iterator_be2f::op_deref(&raw const begin_1);
             let location = PendingCompilationErrorHandler_MessageDetails::GetLocation(warning, script);
             let argument = PendingCompilationErrorHandler_MessageDetails::ArgString(warning, isolate, 0);
-            let message = DirectHandle_JSMessageObject::new_JSMessageObject(MessageHandler::MakeMessageObject(
+            let message = DirectHandle::<JSMessageObject>::internal_new_T_674_f08ef(MessageHandler::MakeMessageObject(
                 isolate,
                 PendingCompilationErrorHandler_MessageDetails::message(warning),
                 &raw const location,
-                DirectHandle_Object::new_String__DirectHandle_String_(argument),
-                DirectHandle_StackTraceInfo::null(),
+                DirectHandle::<Object>::new_T_669::<String_>(argument),
+                DirectHandle::<StackTraceInfo>::null(),
             ));
             JSMessageObject::set_error_level(
-                message.op_arrow().op_arrow().op_arrow(),
+                message.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 crate::include::v8_isolate::Isolate::kMessageWarning as i32,
             );
             MessageHandler::ReportMessage(isolate, &raw const location, message);
@@ -345,7 +353,7 @@ impl PendingCompilationErrorHandler {
         PendingCompilationErrorHandler_MessageDetails::Prepare_LocalIsolate(&raw mut (*this).error_details_, isolate);
     }
 
-    pub unsafe fn ReportErrors(this: *const Self, isolate: *mut Isolate, script: Handle_Script) {
+    pub unsafe fn ReportErrors(this: *const Self, isolate: *mut Isolate, script: Handle<Script>) {
         if Self::stack_overflow(this) {
             Isolate::StackOverflow(isolate);
         } else {
@@ -353,68 +361,68 @@ impl PendingCompilationErrorHandler {
         }
     }
 
-    pub unsafe fn ThrowPendingError(this: *const Self, isolate: *mut Isolate, script: Handle_Script) {
+    pub unsafe fn ThrowPendingError(this: *const Self, isolate: *mut Isolate, script: Handle<Script>) {
         if !(*this).has_pending_error_ {
             return;
         }
         let mut location =
             PendingCompilationErrorHandler_MessageDetails::GetLocation(&raw const (*this).error_details_, script);
         let mut num_args: i32 = 0;
-        let mut args: [DirectHandle_Object; 3] = {
-            let mut v_1 = rt::room!([DirectHandle_Object; 3]);
-            rt::construct_array(&raw mut v_1 as *mut DirectHandle_Object, 3usize, |e_2| {
-                *e_2 = DirectHandle_Object::new()
+        let mut args: [DirectHandle<Object>;
+            PendingCompilationErrorHandler_MessageDetails::kMaxArgumentCount as usize] = {
+            let mut v_1 = rt::room!([DirectHandle<Object>; 3]);
+            rt::construct_array(&raw mut v_1 as *mut DirectHandle<Object>, 3usize, |e_2| {
+                *e_2 = DirectHandle::<Object>::new()
             });
             v_1
         };
         while num_args < PendingCompilationErrorHandler_MessageDetails::kMaxArgumentCount {
-            *(&raw mut args as *mut DirectHandle_Object).offset(num_args as isize) =
-                DirectHandle_Object::new_String__DirectHandle_String_(
-                    PendingCompilationErrorHandler_MessageDetails::ArgString(
-                        &raw const (*this).error_details_,
-                        isolate,
-                        num_args,
-                    ),
-                );
-            if (*(&raw mut args as *mut DirectHandle_Object).offset(num_args as isize)).is_null() {
+            *(&raw mut args as *mut DirectHandle<Object>).offset(num_args as isize) =
+                DirectHandle::<Object>::new_T_669::<String_>(PendingCompilationErrorHandler_MessageDetails::ArgString(
+                    &raw const (*this).error_details_,
+                    isolate,
+                    num_args,
+                ));
+            if (*(&raw mut args as *mut DirectHandle<Object>).offset(num_args as isize)).is_null() {
                 break;
             }
             num_args = num_args.wrapping_add(1);
         }
-        Debug::OnCompileError(Isolate::debug(isolate), DirectHandle_Script::new_Script(script));
+        Debug::OnCompileError(Isolate::debug(isolate), DirectHandle::<Script>::internal_new_T_674_f08ef(script));
         let factory = Isolate::factory(isolate);
-        let error = DirectHandle_JSObject::new_JSObject(Factory::NewSyntaxError_Vector_const_DirectHandle_Object(
-            factory,
-            PendingCompilationErrorHandler_MessageDetails::message(&raw const (*this).error_details_),
-            VectorOf_DirectHandle_Object_DirectHandle_Object_ptr(
-                &raw mut args as *mut DirectHandle_Object,
-                num_args as usize,
-            )
-            .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
-        ));
+        let error = DirectHandle::<JSObject>::internal_new_T_674_f08ef(
+            Factory::NewSyntaxError_Vector_const_DirectHandle_Object(
+                factory,
+                PendingCompilationErrorHandler_MessageDetails::message(&raw const (*this).error_details_),
+                base_VectorOf_T_usize_249_a1b3f::<DirectHandle<Object>>(
+                    &raw mut args as *mut DirectHandle<Object>,
+                    num_args as usize,
+                )
+                .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
+            ),
+        );
         Isolate::ThrowAt(isolate, error, &raw mut location);
     }
 
-    pub unsafe fn FormatErrorMessageForTest(this: *mut Self, isolate: *mut Isolate) -> DirectHandle_String_ {
+    pub unsafe fn FormatErrorMessageForTest(this: *mut Self, isolate: *mut Isolate) -> DirectHandle<String_> {
         PendingCompilationErrorHandler_MessageDetails::Prepare_Isolate(&raw mut (*this).error_details_, isolate);
         let mut num_args: i32 = 0;
-        let mut args: [DirectHandle_Object; 3] = {
-            let mut v_1 = rt::room!([DirectHandle_Object; 3]);
-            rt::construct_array(&raw mut v_1 as *mut DirectHandle_Object, 3usize, |e_2| {
-                *e_2 = DirectHandle_Object::new()
+        let mut args: [DirectHandle<Object>;
+            PendingCompilationErrorHandler_MessageDetails::kMaxArgumentCount as usize] = {
+            let mut v_1 = rt::room!([DirectHandle<Object>; 3]);
+            rt::construct_array(&raw mut v_1 as *mut DirectHandle<Object>, 3usize, |e_2| {
+                *e_2 = DirectHandle::<Object>::new()
             });
             v_1
         };
         while num_args < PendingCompilationErrorHandler_MessageDetails::kMaxArgumentCount {
-            *(&raw mut args as *mut DirectHandle_Object).offset(num_args as isize) =
-                DirectHandle_Object::new_String__DirectHandle_String_(
-                    PendingCompilationErrorHandler_MessageDetails::ArgString(
-                        &raw const (*this).error_details_,
-                        isolate,
-                        num_args,
-                    ),
-                );
-            if (*(&raw mut args as *mut DirectHandle_Object).offset(num_args as isize)).is_null() {
+            *(&raw mut args as *mut DirectHandle<Object>).offset(num_args as isize) =
+                DirectHandle::<Object>::new_T_669::<String_>(PendingCompilationErrorHandler_MessageDetails::ArgString(
+                    &raw const (*this).error_details_,
+                    isolate,
+                    num_args,
+                ));
+            if (*(&raw mut args as *mut DirectHandle<Object>).offset(num_args as isize)).is_null() {
                 break;
             }
             num_args = num_args.wrapping_add(1);
@@ -422,8 +430,8 @@ impl PendingCompilationErrorHandler {
         MessageFormatter::Format(
             isolate,
             PendingCompilationErrorHandler_MessageDetails::message(&raw const (*this).error_details_),
-            VectorOf_DirectHandle_Object_DirectHandle_Object_ptr(
-                &raw mut args as *mut DirectHandle_Object,
+            base_VectorOf_T_usize_249_a1b3f::<DirectHandle<Object>>(
+                &raw mut args as *mut DirectHandle<Object>,
                 num_args as usize,
             )
             .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
@@ -450,7 +458,9 @@ impl rt::Destroy for PendingCompilationErrorHandler {
 
 impl PendingCompilationErrorHandler {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { forward_list_MessageDetails::dtor(&raw mut (*this).warning_messages_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        forward_list_MessageDetails::__Cr_dtor_10cd7(&raw mut (*this).warning_messages_);
+    }
 
     #[inline]
     pub unsafe fn new() -> Self {
@@ -477,7 +487,7 @@ impl PendingCompilationErrorHandler {
 
     #[inline]
     pub unsafe fn has_pending_warnings(this: *const Self) -> bool {
-        !forward_list_MessageDetails::empty(&raw const (*this).warning_messages_)
+        !forward_list_MessageDetails::__Cr_empty_const_de1f1(&raw const (*this).warning_messages_)
     }
 
     #[inline]
@@ -502,7 +512,8 @@ pub struct PendingCompilationErrorHandler_MessageDetails {
     pub start_position_: i32,
     pub end_position_: i32,
     pub message_: MessageTemplate,
-    pub args_: [PendingCompilationErrorHandler_MessageDetails_MessageArgument; 3],
+    pub args_: [PendingCompilationErrorHandler_MessageDetails_MessageArgument;
+        PendingCompilationErrorHandler_MessageDetails::kMaxArgumentCount as usize],
 }
 
 impl PendingCompilationErrorHandler_MessageDetails {
@@ -630,7 +641,7 @@ impl PendingCompilationErrorHandler_MessageDetails_MessageArgument {
     pub unsafe fn c_string(&self) -> *mut *const i8 { &raw const *self as *mut *const i8 }
 
     #[inline(always)]
-    pub unsafe fn js_string(&self) -> *mut Handle_String_ { &raw const *self as *mut Handle_String_ }
+    pub unsafe fn js_string(&self) -> *mut Handle<String_> { &raw const *self as *mut Handle<String_> }
 }
 
 impl PendingCompilationErrorHandler_MessageDetails_MessageArgument {

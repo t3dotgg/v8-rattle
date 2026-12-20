@@ -6,8 +6,8 @@
 
 use crate::include::cppgc::visitor::RootVisitor;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__vector::vector::vector_c341;
 use crate::lib::source_location::{__Cr_source_location___impl_value_ddb70, source_location};
-use crate::src::copies::lib::__vector::vector::vector_c341;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::logging::FatalImpl;
 use crate::src::heap::cppgc_internal::platform::FatalOutOfMemoryHandler;

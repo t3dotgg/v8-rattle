@@ -4,2049 +4,751 @@
 //
 // From src/objects/tagged-field-inl.h, src/objects/tagged-field.h
 
-use crate::lib::__atomic::atomic::{__atomic_base_u32_0, atomic_u32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
-use crate::src::base::atomic_utils::AsAtomic32;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Instant::Instant;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::PlainDateTime;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainMonthDay::PlainMonthDay;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainTime::PlainTime;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainYearMonth::PlainYearMonth;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime;
+use crate::opaque::JSDispatchHandleAliasTag;
+use crate::src::base::atomic_utils::AsAtomicImpl;
 use crate::src::base::memory::{
-    ReadUnalignedValue_Float64_i8_ptr, ReadUnalignedValue_usize_i8_ptr, WriteUnalignedValue_Float64_i8_ptr,
-    WriteUnalignedValue_usize_i8_ptr,
+    ReadUnalignedValue_Float64_i8_ptr, ReadUnalignedValue_usize, WriteUnalignedValue_Float64,
+    WriteUnalignedValue_i8_ptr,
 };
-use crate::src::base::strong_alias::JSDispatchHandle;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::RelaxedStoreTag;
-use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, TrustedSpaceCompressionScheme, V8HeapCompressionScheme};
+use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, MainCage, TrustedCage, V8HeapCompressionSchemeImpl};
 use crate::src::heap::heap_write_barrier::WriteBarrier;
+use crate::src::ic::handler_configuration::LoadHandler;
 use crate::src::numbers::hash_seed::HashSeed_Data;
+use crate::src::objects::allocation_site::AllocationSite;
+use crate::src::objects::api_callbacks::{AccessCheckInfo, InterceptorInfo};
+use crate::src::objects::backing_store::BackingStore;
+use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
 use crate::src::objects::call_site_info::CallSiteInfo_Flags;
-use crate::src::objects::debug_objects::{DebugInfo_DebuggerHints, DebugInfo_Flags, StackFrameInfo_Flags};
+use crate::src::objects::cell::Cell;
+use crate::src::objects::code::{Code, CodeWrapper};
+use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::debug_objects::{
+    CoverageInfo, DebugInfo_DebuggerHints, DebugInfo_Flags, StackFrameInfo_Flags, StackTraceInfo,
+};
+use crate::src::objects::dependent_code::DependentCode;
+use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
+use crate::src::objects::dictionary::NumberDictionary;
+use crate::src::objects::feedback_cell::FeedbackCell;
+use crate::src::objects::feedback_vector::ClosureFeedbackCellArray;
+use crate::src::objects::fixed_array::{
+    ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TrustedFixedArray, WeakArrayList,
+    WeakFixedArray,
+};
+use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::fixed_primitive_array::{
+    ByteArray, FixedIntegerArrayBase, TrustedByteArray, TrustedFixedAddressArray,
+};
+use crate::src::objects::foreign::Foreign;
+use crate::src::objects::hash_table::{NameToIndexHashTable, ObjectHashTable};
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
+use crate::src::objects::hole::{Hole, TheHole};
+use crate::src::objects::instruction_stream::InstructionStream;
+use crate::src::objects::intl_objects::IcuBreakIteratorWithText;
+use crate::src::objects::js_array::JSArray;
+use crate::src::objects::js_array_buffer::JSArrayBuffer;
 use crate::src::objects::js_date_time_format::JSDateTimeFormat_Flags;
-use crate::src::objects::js_display_names::JSDisplayNames_Flags;
+use crate::src::objects::js_display_names::{DisplayNamesInternal, JSDisplayNames_Flags};
 use crate::src::objects::js_disposable_stack::JSDisposableStackBase_Status;
 use crate::src::objects::js_duration_format::{JSDurationFormat_DisplayFlags, JSDurationFormat_StyleFlags};
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_generator::{AsyncGeneratorRequest, JSGeneratorObject};
 use crate::src::objects::js_list_format::JSListFormat_Flags;
+use crate::src::objects::js_objects::{JSGlobalProxy, JSObject, JSReceiver};
 use crate::src::objects::js_plural_rules::JSPluralRules_Flags;
-use crate::src::objects::js_promise::JSPromise_Flags;
-use crate::src::objects::js_regexp::IrRegExpData_Bits;
+use crate::src::objects::js_plural_rules_internal::PluralRulesInternal;
+use crate::src::objects::js_promise::{JSPromise, JSPromise_Flags};
+use crate::src::objects::js_regexp::{IrRegExpData_Bits, RegExpDataWrapper};
 use crate::src::objects::js_relative_time_format::JSRelativeTimeFormat_Flags;
 use crate::src::objects::js_segment_iterator::JSSegmentIterator_Flags;
 use crate::src::objects::js_segmenter::JSSegmenter_Flags;
 use crate::src::objects::js_segments::JSSegments_Flags;
-use crate::src::objects::js_weak_refs::JSFinalizationRegistry_Flags;
+use crate::src::objects::js_weak_refs::{JSFinalizationRegistry, JSFinalizationRegistry_Flags, WeakCell};
+use crate::src::objects::literal_objects::{ObjectBoilerplateDescription, PrototypeSharedClosureInfo};
+use crate::src::objects::managed::{CppGCManaged, CppGCManagedBase, TrustedManaged};
+use crate::src::objects::map::Map;
 use crate::src::objects::map_word::MapWord;
-use crate::src::objects::objects::WriteBarrierMode;
+use crate::src::objects::module::{JSModuleNamespace, Module};
+use crate::src::objects::name::Name;
+use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::oddball::{Boolean, Null, Undefined};
+use crate::src::objects::pod_array::TrustedPodArray;
+use crate::src::objects::promise::PromiseReaction;
 use crate::src::objects::property_descriptor_object::PropertyDescriptorObject_Flags;
 use crate::src::objects::prototype_info::PrototypeInfo_Flags;
-use crate::src::objects::script::Script_Flags;
+use crate::src::objects::scope_info::ScopeInfo;
+use crate::src::objects::script::{Script, Script_Flags};
+use crate::src::objects::shared_function_info::{PreparseData, SharedFunctionInfo};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::source_text_module::{ModuleRequest_Flags, SourceTextModule_Flags};
+use crate::src::objects::source_text_module::{ModuleRequest_Flags, SourceTextModule, SourceTextModule_Flags};
+use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::tagged::{
-    Tagged_0862, Tagged_0e25, Tagged_142c, Tagged_17a2, Tagged_1e08, Tagged_1f9b, Tagged_24bc, Tagged_2564,
-    Tagged_2663, Tagged_487e, Tagged_4e56, Tagged_531d, Tagged_5473, Tagged_5b87, Tagged_5e7b, Tagged_69f1,
-    Tagged_7ba8, Tagged_803d, Tagged_8a87, Tagged_8d14, Tagged_8d97, Tagged_99ae, Tagged_99d4, Tagged_9f24,
-    Tagged_ArrayList, Tagged_Boolean, Tagged_ByteArray, Tagged_BytecodeArray, Tagged_BytecodeWrapper, Tagged_Cell,
-    Tagged_ClosureFeedbackCellArray, Tagged_Code, Tagged_CodeWrapper, Tagged_Context, Tagged_CppGCManagedBase,
-    Tagged_CppGCManaged_BackingStore, Tagged_CppGCManaged_Duration, Tagged_CppGCManaged_Instant,
-    Tagged_CppGCManaged_NativeModule, Tagged_CppGCManaged_PlainDate, Tagged_CppGCManaged_PlainDateTime,
-    Tagged_CppGCManaged_PlainMonthDay, Tagged_CppGCManaged_PlainTime, Tagged_CppGCManaged_PlainYearMonth,
-    Tagged_CppGCManaged_PluralRulesInternal, Tagged_CppGCManaged_ZonedDateTime, Tagged_DependentCode, Tagged_EnumCache,
-    Tagged_FeedbackCell, Tagged_FixedArray, Tagged_FixedArrayBase, Tagged_FixedUInt32Array, Tagged_Foreign,
-    Tagged_HeapObject, Tagged_InstructionStream, Tagged_InterceptorInfo, Tagged_InternalizedString, Tagged_JSAny,
-    Tagged_JSArray, Tagged_JSArrayBuffer, Tagged_JSCallable, Tagged_JSFinalizationRegistry, Tagged_JSFunction,
-    Tagged_JSGeneratorObject, Tagged_JSGlobalProxy, Tagged_JSObject, Tagged_JSObjectOrUndefined, Tagged_JSPromise,
-    Tagged_JSPrototype, Tagged_JSReceiver, Tagged_Map, Tagged_MaybeObject, Tagged_Module, Tagged_Name,
-    Tagged_NameToIndexHashTable, Tagged_NativeContext, Tagged_Number, Tagged_Object,
-    Tagged_ObjectBoilerplateDescription, Tagged_ObjectHashTable, Tagged_PreparseData, Tagged_ProtectedFixedArray,
-    Tagged_ProtectedWeakFixedArray, Tagged_ReadOnly_FixedArray, Tagged_ReadOnly_Null, Tagged_ReadOnly_TheHole,
-    Tagged_ReadOnly_Undefined, Tagged_ReadOnly_WeakFixedArray, Tagged_RegExpDataWrapper, Tagged_Script,
-    Tagged_SharedFunctionInfo, Tagged_Smi, Tagged_StackTraceInfo, Tagged_String_, Tagged_TrustedByteArray,
-    Tagged_TrustedFixedAddressArray, Tagged_TrustedFixedArray, Tagged_TrustedManaged_NativeModule,
-    Tagged_TrustedObject, Tagged_TrustedPodArray_WireBytesRef, Tagged_TurbofanType, Tagged_Union_ArrayList_Undefined,
-    Tagged_Union_ByteArray_FixedArray, Tagged_Union_Cell_Undefined, Tagged_Union_CoverageInfo_Undefined,
-    Tagged_Union_DependentCode_Map, Tagged_Union_DescriptorArray_WasmStruct, Tagged_Union_JSArrayBuffer_Undefined,
-    Tagged_Union_JSFunction_Smi, Tagged_Union_JSFunction_Undefined, Tagged_Union_JSPromise_Undefined,
-    Tagged_Union_JSReceiver_Undefined, Tagged_Union_Name_Undefined, Tagged_Union_Null_Weak_Map,
-    Tagged_Union_Object_Hole, Tagged_Union_ScopeInfo_Undefined, Tagged_Union_SharedFunctionInfo_Script,
-    Tagged_Union_Smi_AllocationSite, Tagged_Union_Smi_ByteArray, Tagged_Union_Smi_BytecodeArray, Tagged_Union_Smi_Cell,
-    Tagged_Union_Smi_Code, Tagged_Union_Smi_CppGCManagedBase, Tagged_Union_Smi_FixedArray,
-    Tagged_Union_Smi_FixedArray_Undefined, Tagged_Union_Smi_Foreign_Undefined, Tagged_Union_Smi_Hole,
-    Tagged_Union_Smi_JSObject, Tagged_Union_Smi_LoadHandler, Tagged_Union_Smi_PromiseReaction,
-    Tagged_Union_Smi_SharedFunctionInfo, Tagged_Union_Smi_String_, Tagged_Union_Smi_String__ScopeInfo,
-    Tagged_Union_Smi_TrustedByteArray, Tagged_Union_Smi_TrustedObject, Tagged_Union_Smi_Undefined,
-    Tagged_Union_Smi_WeakArrayList, Tagged_Union_SourceTextModule_TheHole, Tagged_Union_StackTraceInfo_TheHole,
-    Tagged_Union_String__Undefined, Tagged_Union_TheHole_JSObject, Tagged_Union_Undefined_AccessCheckInfo,
-    Tagged_Union_Undefined_InterceptorInfo, Tagged_Union_Undefined_JSFunction, Tagged_Union_WasmCustomMapWrapper_Null,
-    Tagged_Union_WeakArrayList_Undefined, Tagged_Union_WeakCell_Undefined, Tagged_WasmCustomMap,
-    Tagged_WasmDispatchTable, Tagged_WasmDispatchTableForImports, Tagged_WasmFuncRef, Tagged_WasmInstanceObject,
-    Tagged_WasmInternalFunction, Tagged_WasmModuleObject, Tagged_WasmStackObject, Tagged_WasmSuspenderObject,
-    Tagged_WasmTrustedInstanceData, Tagged_WeakArrayList, Tagged_a4a9, Tagged_a613, Tagged_ac1b, Tagged_accb,
-    Tagged_af7b, Tagged_afe1, Tagged_bf90, Tagged_cc7d, Tagged_d84f, Tagged_e64c, Tagged_efc8, Tagged_faf3,
+    ReadOnly, Tagged_5b87, Tagged_8a87, Tagged_8d14, Tagged_9f24, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object,
+    Tagged_ReadOnly_FixedArray, Tagged_ReadOnly_Undefined, Tagged_Smi, Tagged_Union_Name_Undefined,
+    Tagged_Union_Smi_BytecodeArray, Tagged_Union_Smi_TrustedObject, internal_Tagged_351e1, internal_Tagged_c3d49,
+    internal_Tagged_c7fbf,
 };
-use crate::src::objects::tagged_impl::TaggedImpl_0_u32;
-use crate::src::objects::templates::{ObjectTemplateInfo_Flags, TemplateInfo_Flags};
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::templates::{
+    FunctionTemplateInfo, FunctionTemplateRareData, ObjectTemplateInfo, ObjectTemplateInfo_Flags, TemplateInfo_Flags,
+};
+use crate::src::objects::trusted_object::TrustedObject;
+use crate::src::objects::turbofan_types::TurbofanType;
+use crate::src::objects::union::{
+    JSAny, JSCallable, MaybeObject, Union_1fd9, Union_FixedArray_8262, Union_FixedArray_BreakPoint_Undefined,
+    Union_JSBoundFunction_d7f0, Union_JSPromise_98dd, Union_JSReceiver_Map_Tuple2_TheHole, Union_Null_Weak_Map,
+    Union_ScopeInfo_5fcd, Union_Smi_5528, Union_Smi_57b0, Union_Smi_79d6, Union_Smi_Cell_Weak_JSArrayBufferView,
+    Union_Smi_FixedArray_Undefined, Union_Smi_FixedArray_bcbc, Union_Smi_Foreign_Undefined, Union_Smi_HeapNumber_0d75,
+    Union_Smi_HeapNumber_66d4, Union_Smi_HeapNumber_912c, Union_Smi_HeapNumber_BigInt_Undefined,
+    Union_Smi_InterceptorInfo_Undefined, Union_Smi_Map_Weak_Map_07c1, Union_Smi_String__ScopeInfo, Union_Smi_b316,
+    Union_Symbol_JSReceiver_Undefined, Union_Undefined_7b86, Union_Undefined_b0bf, internal_Union_e13b5,
+};
 use crate::src::utils::boxed_float::Float64;
+use crate::src::wasm::wasm_code_manager::NativeModule;
+use crate::src::wasm::wasm_module::WireBytesRef;
+use crate::src::wasm::wasm_objects::{
+    WasmCustomMap, WasmCustomMapWrapper, WasmDispatchTable, WasmDispatchTableData, WasmDispatchTableForImports,
+    WasmFuncRef, WasmImportData, WasmInstanceObject, WasmInternalFunction, WasmModuleObject, WasmStackObject,
+    WasmStruct, WasmSuspenderObject, WasmTrustedInstanceData,
+};
 
-impl TaggedMember_ArrayList {
+impl<T: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<MainCage>> {
     // static
     #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
+    pub unsafe fn internal_tagged_to_full_u32_b6ae5(tagged_value: u32) -> usize {
+        V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(tagged_value)
+    }
 
-impl TaggedMember_ByteArray {
     #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
+    pub unsafe fn internal_ctor_Tagged_Smi_111e7(this: *mut Self, value: Tagged_Smi) {
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::internal_store_no_write_barrier_T_9cb09(
+            this,
+            internal_Tagged_351e1::<T, Tagged_Object>::internal_new_Tagged_Smi_674_36c61(value),
+        );
+    }
 
-impl TaggedMember_BytecodeArray_baf2 {
     #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
+    pub unsafe fn internal_ctor_T_77_b5e59<U: Copy>(
+        this: *mut Self,
+        value: internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>>,
+    ) {
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::internal_store_no_write_barrier_T_ebc5f(
+            this,
+            internal_Tagged_351e1::<T, Tagged_HeapObject>::internal_new_T_674_75701::<U>(value),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_T_77_4f343<U: Copy>(
+        this: *mut Self,
+        value: internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>>,
+    ) {
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::internal_store_no_write_barrier_T_9cb09(
+            this,
+            internal_Tagged_351e1::<T, Tagged_Object>::internal_new_T_674_d916f::<U>(value),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_AllocationWitness_ref_T_b078b(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    ) {
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            this,
+            AllocationWitness::object(witness),
+            value,
+            AllocationWitness::write_barrier_mode(witness),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_AllocationWitness_ref_T_e5ded(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        value: internal_Tagged_351e1<T, Tagged_HeapObject>,
+    ) {
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+            this,
+            AllocationWitness::object(witness),
+            value,
+            AllocationWitness::write_barrier_mode(witness),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_AllocationWitness_ref_T_f6ca3(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        value: internal_Tagged_351e1<T, Tagged_Object>,
+    ) {
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+            this,
+            AllocationWitness::object(witness),
+            value,
+            AllocationWitness::write_barrier_mode(witness),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_load_const_2c95f(self) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+        internal_Tagged_c3d49::<T, Tagged_HeapObject>::internal_new_usize_70aa1(
+            Self::internal_tagged_to_full_u32_b6ae5(self.base.ptr()),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_load_const_f543d(self) -> internal_Tagged_351e1<T, Tagged_HeapObject> {
+        internal_Tagged_351e1::<T, Tagged_HeapObject>::internal_new_usize_eb8cf(
+            Self::internal_tagged_to_full_u32_b6ae5(self.base.ptr()),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_load_const_8b84d(self) -> internal_Tagged_351e1<T, Tagged_Object> {
+        internal_Tagged_351e1::<T, Tagged_Object>::internal_new_usize_380c7(Self::internal_tagged_to_full_u32_b6ae5(
+            self.base.ptr(),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn internal_load_const_02703(self) -> internal_Tagged_351e1<T, TaggedImpl<0, usize>> {
+        internal_Tagged_351e1::<T, TaggedImpl<0, usize>>::internal_new_usize_dcead(
+            Self::internal_tagged_to_full_u32_b6ae5(self.base.ptr()),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_store_no_write_barrier_T_a4133(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_52493(this, host, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_351e1<T, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_store_no_write_barrier_T_ebc5f(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_ae5cb(this, host, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_351e1<T, Tagged_Object>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_store_no_write_barrier_T_9cb09(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_ba08d(this, host, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_HeapObject_ptr_T_WriteBarrierMode_2bccf(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_351e1<T, TaggedImpl<0, usize>>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_store_no_write_barrier_T_c0591(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_881c1(this, host, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Load_const_4fbeb(this: *const Self) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+        internal_Tagged_c3d49::<T, Tagged_HeapObject>::internal_new_usize_70aa1(
+            Self::internal_tagged_to_full_u32_b6ae5(AsAtomicImpl::<i32>::Relaxed_Load_const_u32(
+                TaggedImpl::<0, u32>::ptr_location_const(this as *const TaggedImpl<0, u32>),
+            )),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Load_const_b762b(this: *const Self) -> internal_Tagged_351e1<T, Tagged_HeapObject> {
+        internal_Tagged_351e1::<T, Tagged_HeapObject>::internal_new_usize_eb8cf(
+            Self::internal_tagged_to_full_u32_b6ae5(AsAtomicImpl::<i32>::Relaxed_Load_const_u32(
+                TaggedImpl::<0, u32>::ptr_location_const(this as *const TaggedImpl<0, u32>),
+            )),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Load_const_9bd37(this: *const Self) -> internal_Tagged_351e1<T, Tagged_Object> {
+        internal_Tagged_351e1::<T, Tagged_Object>::internal_new_usize_380c7(Self::internal_tagged_to_full_u32_b6ae5(
+            AsAtomicImpl::<i32>::Relaxed_Load_const_u32(TaggedImpl::<0, u32>::ptr_location_const(
+                this as *const TaggedImpl<0, u32>,
+            )),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_c13ad(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_Relaxed_Store_no_write_barrier_T_7aa41(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_52493(this, host, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_b1fd5(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_351e1<T, Tagged_Object>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_Relaxed_Store_no_write_barrier_T_a17a5(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_ba08d(this, host, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_8192b(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_351e1<T, TaggedImpl<0, usize>>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_Relaxed_Store_no_write_barrier_T_97f7b(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_881c1(this, host, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Acquire_Load_const_00ee9(this: *const Self) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+        internal_Tagged_c3d49::<T, Tagged_HeapObject>::internal_new_usize_70aa1(
+            Self::internal_tagged_to_full_u32_b6ae5(AsAtomicImpl::<i32>::Acquire_Load_const_u32(
+                TaggedImpl::<0, u32>::ptr_location_const(this as *const TaggedImpl<0, u32>),
+            )),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_Acquire_Load_const_f16c1(this: *const Self) -> internal_Tagged_351e1<T, Tagged_HeapObject> {
+        internal_Tagged_351e1::<T, Tagged_HeapObject>::internal_new_usize_eb8cf(
+            Self::internal_tagged_to_full_u32_b6ae5(AsAtomicImpl::<i32>::Acquire_Load_const_u32(
+                TaggedImpl::<0, u32>::ptr_location_const(this as *const TaggedImpl<0, u32>),
+            )),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_Acquire_Load_const_749db(this: *const Self) -> internal_Tagged_351e1<T, Tagged_Object> {
+        internal_Tagged_351e1::<T, Tagged_Object>::internal_new_usize_380c7(Self::internal_tagged_to_full_u32_b6ae5(
+            AsAtomicImpl::<i32>::Acquire_Load_const_u32(TaggedImpl::<0, u32>::ptr_location_const(
+                this as *const TaggedImpl<0, u32>,
+            )),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_5500f(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_Release_Store_no_write_barrier_T_e0d41(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_52493(this, host, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_3a5b3(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_351e1<T, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_Release_Store_no_write_barrier_T_35851(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_ae5cb(this, host, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_b31c3(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_351e1<T, Tagged_Object>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_Release_Store_no_write_barrier_T_e8799(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_ba08d(this, host, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_1167b(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_351e1<T, TaggedImpl<0, usize>>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_Release_Store_no_write_barrier_T_5af8f(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_881c1(this, host, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_no_write_barrier_T_c0591(
+        this: *mut Self,
+        value: internal_Tagged_351e1<T, TaggedImpl<0, usize>>,
+    ) {
+        Self::internal_Relaxed_Store_no_write_barrier_T_97f7b(this, value);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Release_Store_no_write_barrier_T_e0d41(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    ) {
+        AsAtomicImpl::<i32>::Release_Store_u32(
+            TaggedImpl::<0, u32>::ptr_location(this as *mut TaggedImpl<0, u32>),
+            Self::full_to_tagged(value.base.base.ptr()),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_Release_Store_no_write_barrier_T_35851(
+        this: *mut Self,
+        value: internal_Tagged_351e1<T, Tagged_HeapObject>,
+    ) {
+        AsAtomicImpl::<i32>::Release_Store_u32(
+            TaggedImpl::<0, u32>::ptr_location(this as *mut TaggedImpl<0, u32>),
+            Self::full_to_tagged(value.base.base.ptr()),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_Release_Store_no_write_barrier_T_5af8f(
+        this: *mut Self,
+        value: internal_Tagged_351e1<T, TaggedImpl<0, usize>>,
+    ) {
+        AsAtomicImpl::<i32>::Release_Store_u32(
+            TaggedImpl::<0, u32>::ptr_location(this as *mut TaggedImpl<0, u32>),
+            Self::full_to_tagged(value.base.ptr()),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_52493(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        WriteBarrier::internal_ForValue_HeapObject_ptr_TaggedImpl_0_u32_ptr_T_WriteBarr_0ed4d::<T>(
+            host,
+            this as *mut TaggedImpl<0, u32>,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_ae5cb(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_351e1<T, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        WriteBarrier::internal_ForValue_HeapObject_ptr_TaggedImpl_0_u32_ptr_T_WriteBarr_b8bb1::<T>(
+            host,
+            this as *mut TaggedImpl<0, u32>,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_ba08d(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_351e1<T, Tagged_Object>,
+        mode: WriteBarrierMode,
+    ) {
+        WriteBarrier::internal_ForValue_HeapObject_ptr_TaggedImpl_0_u32_ptr_T_WriteBarr_2cb8f::<T>(
+            host,
+            this as *mut TaggedImpl<0, u32>,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_881c1(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_351e1<T, TaggedImpl<0, usize>>,
+        mode: WriteBarrierMode,
+    ) {
+        WriteBarrier::internal_ForValue_HeapObject_ptr_TaggedImpl_0_u32_ptr_T_WriteBarr_23727::<T>(
+            host,
+            this as *mut TaggedImpl<0, u32>,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { base: TaggedImpl::<0, u32>::internal_new_bac49(), _of: std::marker::PhantomData }
     }
 }
 
-impl TaggedMember_BytecodeWrapper {
+impl<T: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<TrustedCage>> {
     #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Cell {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_ClosureFeedbackCellArray {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Code_144a {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
+    pub unsafe fn internal_tagged_to_full_u32_be73d(tagged_value: u32) -> usize {
+        V8HeapCompressionSchemeImpl::<TrustedCage>::internal_DecompressTagged_u32_72e3b(tagged_value)
     }
-}
 
-impl TaggedMember_Context {
     #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
+    pub unsafe fn internal_load_const_c9841(self) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+        internal_Tagged_c3d49::<T, Tagged_HeapObject>::internal_new_usize_70aa1(
+            Self::internal_tagged_to_full_u32_be73d(self.base.ptr()),
+        )
+    }
 
-impl TaggedMember_CppGCManaged_Duration {
     #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
+    pub unsafe fn internal_store_HeapObject_ptr_T_WriteBarrierMode_ee807(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_store_no_write_barrier_T_a4133(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_20739(this, host, value, mode);
+    }
 
-impl TaggedMember_CppGCManaged_Instant {
     #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_CppGCManaged_PlainDate {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_CppGCManaged_PlainDateTime {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_CppGCManaged_PlainMonthDay {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_CppGCManaged_PlainTime {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_CppGCManaged_PlainYearMonth {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_CppGCManaged_ZonedDateTime {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_CppGCManaged_BackingStore {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_c12d {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_e0a6 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_CppGCManaged_PluralRulesInternal {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_CppGCManaged_NativeModule {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_DependentCode {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_EnumCache {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_FeedbackCell {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_FixedArray {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_FixedArrayBase {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Foreign {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_HeapObject {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_InterceptorInfo {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_InternalizedString {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_JSArrayBuffer {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_JSFinalizationRegistry {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_JSFunction {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_JSGeneratorObject {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_JSGlobalProxy {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_JSObject {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_JSPromise {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_JSReceiver {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Module {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Name {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_NameToIndexHashTable {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_NativeContext {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Object {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_ObjectBoilerplateDescription {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_ObjectHashTable {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_PreparseData {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_RegExpDataWrapper {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Script {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
+    pub unsafe fn internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_20739(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        // Trusted-space TaggedMembers are always trusted->trusted (or trusted->
+        // shared-trusted). The dedicated barrier records TRUSTED_TO_SHARED_-
+        // TRUSTED entries that the generational ForValue barrier would miss;
+        // it is required without the sandbox as well, since the verifier checks
+        // the remembered set regardless of the sandbox flag.
+        WriteBarrier::internal_ForProtectedPointer_HeapObject_ptr_TaggedImpl_0_u32_ptr_T_WriteBarr_a7c91::<T>(
+            host,
+            this as *mut TaggedImpl<0, u32>,
+            value,
+            mode,
+        );
+    }
 }
 
 impl TaggedMember_Smi {
     #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        V8HeapCompressionScheme::DecompressTaggedSigned(tagged_value)
+    pub unsafe fn internal_tagged_to_full_u32_42b70(tagged_value: u32) -> usize {
+        V8HeapCompressionSchemeImpl::<MainCage>::DecompressTaggedSigned(tagged_value)
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_Tagged_Smi_daa5d(this: *mut Self, value: Tagged_Smi) {
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::store_no_write_barrier_Tagged_Smi(this, value);
+    }
+
+    #[inline]
+    pub unsafe fn internal_load_const_f32e3(self) -> Tagged_Smi {
+        Tagged_Smi::new_usize(Self::internal_tagged_to_full_u32_42b70(self.base.ptr()))
+    }
+
+    #[inline]
+    pub unsafe fn store_Tagged_Smi(this: *mut Self, host: *mut HeapObject, value: Tagged_Smi, mode: WriteBarrierMode) {
+        Self::store_no_write_barrier_Tagged_Smi(this, value);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Load_const_d857f(this: *const Self) -> Tagged_Smi {
+        Tagged_Smi::new_usize(Self::internal_tagged_to_full_u32_42b70(AsAtomicImpl::<i32>::Relaxed_Load_const_u32(
+            TaggedImpl::<0, u32>::ptr_location_const(this as *const TaggedImpl<0, u32>),
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn Relaxed_Store_Tagged_Smi(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: Tagged_Smi,
+        mode: WriteBarrierMode,
+    ) {
+        Self::Relaxed_Store_no_write_barrier_Tagged_Smi(this, value);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Acquire_Load_const_11e33(this: *const Self) -> Tagged_Smi {
+        Tagged_Smi::new_usize(Self::internal_tagged_to_full_u32_42b70(AsAtomicImpl::<i32>::Acquire_Load_const_u32(
+            TaggedImpl::<0, u32>::ptr_location_const(this as *const TaggedImpl<0, u32>),
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn Release_Store_Tagged_Smi(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: Tagged_Smi,
+        mode: WriteBarrierMode,
+    ) {
+        Self::Release_Store_no_write_barrier_Tagged_Smi(this, value);
+    }
+
+    #[inline]
+    pub unsafe fn store_no_write_barrier_Tagged_Smi(this: *mut Self, value: Tagged_Smi) {
+        Self::Relaxed_Store_no_write_barrier_Tagged_Smi(this, value);
+    }
+
+    #[inline]
+    pub unsafe fn Relaxed_Store_no_write_barrier_Tagged_Smi(this: *mut Self, value: Tagged_Smi) {
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(
+            TaggedImpl::<0, u32>::ptr_location(this as *mut TaggedImpl<0, u32>),
+            Self::full_to_tagged(value.base.ptr()),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Release_Store_no_write_barrier_Tagged_Smi(this: *mut Self, value: Tagged_Smi) {
+        AsAtomicImpl::<i32>::Release_Store_u32(
+            TaggedImpl::<0, u32>::ptr_location(this as *mut TaggedImpl<0, u32>),
+            Self::full_to_tagged(value.base.ptr()),
+        );
     }
 }
 
-impl TaggedMember_StackTraceInfo {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_String_ {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_TrustedByteArray_f465 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedMember_7b52 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedMember_Union_ArrayList_Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_28cd {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_ByteArray_FixedArray {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Cell_Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_CoverageInfo_Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_DependentCode_Map {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_DescriptorArray_WasmStruct {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_07dd {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_7e2d {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_0049 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_42ea {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_993a {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_JSArrayBuffer_Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_JSCallable {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_fc43 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_JSFunction_Smi {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_JSFunction_Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_3610 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_JSObjectOrUndefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_810b {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_JSPromise_Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_55dd {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_JSPrototype {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_JSReceiver_Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Name_Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Object_Hole {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_3116 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_92bb {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_ScopeInfo_Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_9752 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_SharedFunctionInfo_Script {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_3d82 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_AllocationSite {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_ByteArray {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_923b {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedMember_f77a {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_Cell {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_Code {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_CppGCManagedBase {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_c02b {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_FixedArray_Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_FixedArray {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_Foreign_Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_8f8e {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_086f {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_JSAny {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_1eb5 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Number {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_MaybeObject {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_Hole {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_4598 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_JSObject {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_LoadHandler {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_3aa6 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_d500 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_PromiseReaction {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_String__ScopeInfo {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_String_ {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_9463 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_3362 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedMember_0f9b {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedMember_b24f {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedMember_Union_Smi_Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Smi_WeakArrayList {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_SourceTextModule_TheHole {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_StackTraceInfo_TheHole {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_String__Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_6f09 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_TheHole_JSObject {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Undefined_AccessCheckInfo {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_a145 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_8eba {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Undefined_InterceptorInfo {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_Undefined_JSFunction {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_43b2 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_bd01 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_WasmCustomMapWrapper_Null {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_2772 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedMember_Union_WeakArrayList_Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_Union_WeakCell_Undefined {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_0392 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_WasmCustomMap {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_WasmFuncRef {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_c9c0 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedMember_WasmModuleObject {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_2e87 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedMember_39a5 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedMember_WeakArrayList {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedMember_ArrayList {
+impl<T: Copy, U: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
     // static
     #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
+    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionSchemeImpl::<U>::CompressObject(value) }
 
-impl TaggedMember_Boolean {
     #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_ByteArray {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_BytecodeArray_baf2 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_BytecodeWrapper {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Cell {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_ClosureFeedbackCellArray {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Code_144a {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Context {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_CppGCManaged_Duration {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_CppGCManaged_Instant {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_CppGCManaged_PlainDate {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_CppGCManaged_PlainDateTime {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_CppGCManaged_PlainMonthDay {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_CppGCManaged_PlainTime {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_CppGCManaged_PlainYearMonth {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_CppGCManaged_ZonedDateTime {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_CppGCManaged_BackingStore {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_c12d {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_e0a6 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_CppGCManaged_PluralRulesInternal {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_CppGCManaged_NativeModule {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_CppGCManagedBase {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_DependentCode {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_EnumCache {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_FeedbackCell {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_FixedArray {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_FixedArrayBase {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Foreign {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_HeapObject {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_InterceptorInfo {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_InternalizedString {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_JSArray {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_JSArrayBuffer {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_JSFunction {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_JSGlobalProxy {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_JSObject {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_JSPromise {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_JSReceiver {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Map {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Module {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Name {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_NameToIndexHashTable {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_NativeContext {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Object {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_ObjectBoilerplateDescription {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_ObjectHashTable {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_PreparseData {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_RegExpDataWrapper {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Script {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Smi {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_StackTraceInfo {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_String_ {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_TrustedByteArray_f465 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_7b52 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_TurbofanType {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_ArrayList_Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_ByteArray_FixedArray {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Cell_Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_CoverageInfo_Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_DependentCode_Map {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_DescriptorArray_WasmStruct {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_07dd {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_7e2d {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_0049 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_42ea {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_993a {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_JSArrayBuffer_Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_JSCallable {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_fc43 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_JSFunction_Smi {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_JSFunction_Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_3610 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_JSObjectOrUndefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_JSPromise_Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_55dd {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_JSPrototype {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_JSReceiver_Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Name_Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Null_Weak_Map {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Object_Hole {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_3116 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_92bb {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_ScopeInfo_Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_9752 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_SharedFunctionInfo_Script {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_3d82 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_AllocationSite {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_ByteArray {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_923b {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_f77a {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_Cell {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_Code {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_CppGCManagedBase {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_c02b {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_FixedArray_Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_FixedArray {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_Foreign_Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_54d2 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_8f8e {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_0861 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_086f {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_JSAny {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_1eb5 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Number {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_MaybeObject {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_Hole {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_4598 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_JSObject {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_LoadHandler {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_3aa6 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_d500 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_PromiseReaction {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_String__ScopeInfo {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_String_ {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_9463 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_3362 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_0f9b {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_b24f {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Smi_WeakArrayList {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_SourceTextModule_TheHole {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_StackTraceInfo_TheHole {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_String__Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_6f09 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_TheHole_JSObject {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Undefined_AccessCheckInfo {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_a145 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_8eba {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Undefined_InterceptorInfo {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_Undefined_JSFunction {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_43b2 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_bd01 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_WasmCustomMapWrapper_Null {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_2772 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_WeakArrayList_Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Union_WeakCell_Undefined {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_0392 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_WasmCustomMap {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_WasmFuncRef {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_c9c0 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_WasmModuleObject {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_WasmStackObject {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_2e87 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_39a5 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_WeakArrayList {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedMember_Object {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: Tagged_Smi) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Object::new_TaggedImpl_1_usize(value.base));
+    pub unsafe fn internal_store_no_write_barrier_T_a4133(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    ) {
+        Self::internal_Relaxed_Store_no_write_barrier_T_7aa41(this, value);
     }
-}
 
-impl TaggedMember_Smi {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: Tagged_Smi) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, value);
+    pub unsafe fn internal_store_no_write_barrier_T_ebc5f(
+        this: *mut Self,
+        value: internal_Tagged_351e1<T, Tagged_HeapObject>,
+    ) {
+        Self::internal_Relaxed_Store_no_write_barrier_T_bd92d(this, value);
     }
-}
 
-impl TaggedMember_Union_Smi_CppGCManagedBase {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: Tagged_Smi) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Union_Smi_CppGCManagedBase::new_Smi(value));
+    pub unsafe fn internal_store_no_write_barrier_T_9cb09(
+        this: *mut Self,
+        value: internal_Tagged_351e1<T, Tagged_Object>,
+    ) {
+        Self::internal_Relaxed_Store_no_write_barrier_T_a17a5(this, value);
     }
-}
 
-impl TaggedMember_Union_Smi_FixedArray {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: Tagged_Smi) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Union_Smi_FixedArray::new_Smi(value));
+    pub unsafe fn internal_Relaxed_Store_no_write_barrier_T_7aa41(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    ) {
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(
+            TaggedImpl::<0, u32>::ptr_location(this as *mut TaggedImpl<0, u32>),
+            Self::full_to_tagged(value.base.base.ptr()),
+        );
     }
-}
 
-impl TaggedMember_MaybeObject {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: Tagged_Smi) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_MaybeObject::new_Smi(value));
+    pub unsafe fn internal_Relaxed_Store_no_write_barrier_T_bd92d(
+        this: *mut Self,
+        value: internal_Tagged_351e1<T, Tagged_HeapObject>,
+    ) {
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(
+            TaggedImpl::<0, u32>::ptr_location(this as *mut TaggedImpl<0, u32>),
+            Self::full_to_tagged(value.base.base.ptr()),
+        );
     }
-}
 
-impl TaggedMember_4598 {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: Tagged_Smi) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_a613::new_Smi(value));
+    pub unsafe fn internal_Relaxed_Store_no_write_barrier_T_a17a5(
+        this: *mut Self,
+        value: internal_Tagged_351e1<T, Tagged_Object>,
+    ) {
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(
+            TaggedImpl::<0, u32>::ptr_location(this as *mut TaggedImpl<0, u32>),
+            Self::full_to_tagged(value.base.base.ptr()),
+        );
     }
-}
 
-impl TaggedMember_Union_Smi_String__ScopeInfo {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: Tagged_Smi) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Union_Smi_String__ScopeInfo::new_Smi(value));
+    pub unsafe fn internal_Relaxed_Store_no_write_barrier_T_97f7b(
+        this: *mut Self,
+        value: internal_Tagged_351e1<T, TaggedImpl<0, usize>>,
+    ) {
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(
+            TaggedImpl::<0, u32>::ptr_location(this as *mut TaggedImpl<0, u32>),
+            Self::full_to_tagged(value.base.ptr()),
+        );
     }
-}
 
-impl TaggedMember_Union_Smi_WeakArrayList {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: Tagged_Smi) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Union_Smi_WeakArrayList::new_Smi(value));
-    }
-}
-
-impl TaggedMember_FixedArray {
-    #[inline]
-    pub unsafe fn ctor_FixedArray(this: *mut Self, value: Tagged_ReadOnly_FixedArray) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_FixedArray::new_ReadOnly_FixedArray(value));
-    }
-}
-
-impl TaggedMember_HeapObject {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, value.base.base);
+    pub unsafe fn internal_Release_Store_no_write_barrier_T_e8799(
+        this: *mut Self,
+        value: internal_Tagged_351e1<T, Tagged_Object>,
+    ) {
+        AsAtomicImpl::<i32>::Release_Store_u32(
+            TaggedImpl::<0, u32>::ptr_location(this as *mut TaggedImpl<0, u32>),
+            Self::full_to_tagged(value.base.base.ptr()),
+        );
     }
 }
 
 impl TaggedMember_Object {
     #[inline]
-    pub unsafe fn ctor_Null(this: *mut Self, value: Tagged_ReadOnly_Null) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base.base));
+    pub unsafe fn internal_ctor_Tagged_Smi_5efba(this: *mut Self, value: Tagged_Smi) {
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::store_no_write_barrier_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base));
     }
 
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base.base));
-    }
-}
-
-impl TaggedMember_Union_ArrayList_Undefined {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Union_ArrayList_Undefined::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_07dd {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_bf90::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_0049 {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_e64c::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_Union_JSFunction_Undefined {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Union_JSFunction_Undefined::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_3610 {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_0862::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_3116 {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_faf3::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_92bb {
-    #[inline]
-    pub unsafe fn ctor_TheHole(this: *mut Self, value: Tagged_ReadOnly_TheHole) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_487e::new_ReadOnly_TheHole(value));
-    }
-}
-
-impl TaggedMember_Union_ScopeInfo_Undefined {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Union_ScopeInfo_Undefined::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_Union_Smi_FixedArray_Undefined {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Union_Smi_FixedArray_Undefined::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_Union_Smi_Foreign_Undefined {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Union_Smi_Foreign_Undefined::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_54d2 {
-    #[inline]
-    pub unsafe fn ctor_TheHole(this: *mut Self, value: Tagged_ReadOnly_TheHole) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_2663::new_ReadOnly_TheHole(value));
-    }
-}
-
-impl TaggedMember_0861 {
-    #[inline]
-    pub unsafe fn ctor_TheHole(this: *mut Self, value: Tagged_ReadOnly_TheHole) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_1e08::new_ReadOnly_TheHole(value));
-    }
-}
-
-impl TaggedMember_MaybeObject {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_MaybeObject::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_Union_String__Undefined {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Union_String__Undefined::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_Union_Undefined_AccessCheckInfo {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Union_Undefined_AccessCheckInfo::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_a145 {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_69f1::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_8eba {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_cc7d::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_Union_Undefined_InterceptorInfo {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Union_Undefined_InterceptorInfo::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_bd01 {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_afe1::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_Union_WeakArrayList_Undefined {
-    #[inline]
-    pub unsafe fn ctor_Undefined(this: *mut Self, value: Tagged_ReadOnly_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_Union_WeakArrayList_Undefined::new_ReadOnly_Undefined(value));
-    }
-}
-
-impl TaggedMember_0392 {
-    #[inline]
-    pub unsafe fn ctor_WeakFixedArray(this: *mut Self, value: Tagged_ReadOnly_WeakFixedArray) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store_no_write_barrier(this, Tagged_efc8::new_ReadOnly_WeakFixedArray(value));
-    }
-}
-
-impl TaggedMember_ByteArray {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_ByteArray) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_ClosureFeedbackCellArray {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_ClosureFeedbackCellArray) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_Context {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_Context) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_FeedbackCell {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_FeedbackCell) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_FixedArray {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_FixedArray) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_FixedArrayBase {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_FixedArrayBase) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_Foreign {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_Foreign) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_JSPromise {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_JSPromise) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_JSReceiver {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_JSReceiver) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_Map {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_Map) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_NativeContext {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_NativeContext) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_Object {
     #[inline]
     pub unsafe fn ctor_AllocationWitness_ref_Tagged_Object(
         this: *mut Self,
         witness: *const AllocationWitness,
         value: Tagged_Object,
     ) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::store_Tagged_Object(
+            this,
+            AllocationWitness::object(witness),
+            value,
+            AllocationWitness::write_barrier_mode(witness),
+        );
     }
-}
 
-impl TaggedMember_ObjectBoilerplateDescription {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_ObjectBoilerplateDescription) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_SharedFunctionInfo) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_StackTraceInfo {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_StackTraceInfo) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_String_ {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_String_) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_0049 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_e64c) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_Union_JSFunction_Smi {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_Union_JSFunction_Smi) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_Union_JSReceiver_Undefined {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_Union_JSReceiver_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_Union_ScopeInfo_Undefined {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_Union_ScopeInfo_Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_Union_SharedFunctionInfo_Script {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        value: Tagged_Union_SharedFunctionInfo_Script,
-    ) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_c02b {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_4e56) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_JSAny {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_JSAny) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_Union_String__Undefined {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_Union_String__Undefined) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_a145 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_69f1) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_2772 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: Tagged_8a87) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::store(this, AllocationWitness::object(witness), value, AllocationWitness::write_barrier_mode(witness));
-    }
-}
-
-impl TaggedMember_Object {
     #[inline]
     pub unsafe fn ctor_AllocationWitness_ref_Tagged_Object_RelaxedStor(
         this: *mut Self,
@@ -2054,7125 +756,285 @@ impl TaggedMember_Object {
         value: Tagged_Object,
         p3: RelaxedStoreTag,
     ) {
-        *(this as *mut TaggedImpl_0_u32) = TaggedImpl_0_u32::new();
-        Self::Relaxed_Store(
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::Relaxed_Store_Tagged_Object(
             this,
             AllocationWitness::object(witness),
             value,
             AllocationWitness::write_barrier_mode(witness),
         );
     }
-}
 
-impl TaggedMember_ArrayList {
     #[inline]
-    pub unsafe fn load(self) -> Tagged_ArrayList { Tagged_ArrayList::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_ByteArray {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_ByteArray { Tagged_ByteArray::new_usize(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_BytecodeArray_baf2 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_BytecodeArray {
-        Tagged_BytecodeArray::new_usize(Self::tagged_to_full(self.base.ptr()))
+    pub unsafe fn internal_load_const_8fdac(self) -> Tagged_Object {
+        Tagged_Object::new_usize(Self::internal_tagged_to_full_u32_b6ae5(self.base.ptr()))
     }
-}
 
-impl TaggedMember_BytecodeWrapper {
     #[inline]
-    pub unsafe fn load(self) -> Tagged_BytecodeWrapper {
-        Tagged_BytecodeWrapper::new(Self::tagged_to_full(self.base.ptr()))
+    pub unsafe fn store_Tagged_Object(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: Tagged_Object,
+        mode: WriteBarrierMode,
+    ) {
+        Self::store_no_write_barrier_Tagged_Object(this, value);
+        Self::WriteBarrier_Tagged_Object(this, host, value, mode);
     }
-}
 
-impl TaggedMember_Cell {
     #[inline]
-    pub unsafe fn load(self) -> Tagged_Cell { Tagged_Cell::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_ClosureFeedbackCellArray {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_ClosureFeedbackCellArray {
-        Tagged_ClosureFeedbackCellArray::new(Self::tagged_to_full(self.base.ptr()))
+    pub unsafe fn internal_Relaxed_Load_const_40312(this: *const Self) -> Tagged_Object {
+        Tagged_Object::new_usize(Self::internal_tagged_to_full_u32_b6ae5(AsAtomicImpl::<i32>::Relaxed_Load_const_u32(
+            TaggedImpl::<0, u32>::ptr_location_const(this as *const TaggedImpl<0, u32>),
+        )))
     }
-}
 
-impl TaggedMember_Code_144a {
     #[inline]
-    pub unsafe fn load(self) -> Tagged_Code { Tagged_Code::new_usize(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Context {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Context { Tagged_Context::new_usize(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_CppGCManaged_Duration {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_CppGCManaged_Duration {
-        Tagged_CppGCManaged_Duration::new(Self::tagged_to_full(self.base.ptr()))
+    pub unsafe fn Relaxed_Store_Tagged_Object(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: Tagged_Object,
+        mode: WriteBarrierMode,
+    ) {
+        Self::Relaxed_Store_no_write_barrier_Tagged_Object(this, value);
+        Self::WriteBarrier_Tagged_Object(this, host, value, mode);
     }
-}
 
-impl TaggedMember_CppGCManaged_Instant {
     #[inline]
-    pub unsafe fn load(self) -> Tagged_CppGCManaged_Instant {
-        Tagged_CppGCManaged_Instant::new(Self::tagged_to_full(self.base.ptr()))
+    pub unsafe fn internal_Acquire_Load_const_917a3(this: *const Self) -> Tagged_Object {
+        Tagged_Object::new_usize(Self::internal_tagged_to_full_u32_b6ae5(AsAtomicImpl::<i32>::Acquire_Load_const_u32(
+            TaggedImpl::<0, u32>::ptr_location_const(this as *const TaggedImpl<0, u32>),
+        )))
     }
-}
 
-impl TaggedMember_CppGCManaged_PlainDate {
     #[inline]
-    pub unsafe fn load(self) -> Tagged_CppGCManaged_PlainDate {
-        Tagged_CppGCManaged_PlainDate::new(Self::tagged_to_full(self.base.ptr()))
+    pub unsafe fn Release_Store_Tagged_Object(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: Tagged_Object,
+        mode: WriteBarrierMode,
+    ) {
+        Self::Release_Store_no_write_barrier_Tagged_Object(this, value);
+        Self::WriteBarrier_Tagged_Object(this, host, value, mode);
     }
-}
 
-impl TaggedMember_CppGCManaged_PlainDateTime {
     #[inline]
-    pub unsafe fn load(self) -> Tagged_CppGCManaged_PlainDateTime {
-        Tagged_CppGCManaged_PlainDateTime::new(Self::tagged_to_full(self.base.ptr()))
+    pub unsafe fn store_no_write_barrier_Tagged_Object(this: *mut Self, value: Tagged_Object) {
+        Self::Relaxed_Store_no_write_barrier_Tagged_Object(this, value);
     }
-}
 
-impl TaggedMember_CppGCManaged_PlainMonthDay {
     #[inline]
-    pub unsafe fn load(self) -> Tagged_CppGCManaged_PlainMonthDay {
-        Tagged_CppGCManaged_PlainMonthDay::new(Self::tagged_to_full(self.base.ptr()))
+    pub unsafe fn Relaxed_Store_no_write_barrier_Tagged_Object(this: *mut Self, value: Tagged_Object) {
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(
+            TaggedImpl::<0, u32>::ptr_location(this as *mut TaggedImpl<0, u32>),
+            Self::full_to_tagged(value.base.ptr()),
+        );
     }
-}
 
-impl TaggedMember_CppGCManaged_PlainTime {
     #[inline]
-    pub unsafe fn load(self) -> Tagged_CppGCManaged_PlainTime {
-        Tagged_CppGCManaged_PlainTime::new(Self::tagged_to_full(self.base.ptr()))
+    pub unsafe fn Release_Store_no_write_barrier_Tagged_Object(this: *mut Self, value: Tagged_Object) {
+        AsAtomicImpl::<i32>::Release_Store_u32(
+            TaggedImpl::<0, u32>::ptr_location(this as *mut TaggedImpl<0, u32>),
+            Self::full_to_tagged(value.base.ptr()),
+        );
     }
-}
 
-impl TaggedMember_CppGCManaged_PlainYearMonth {
     #[inline]
-    pub unsafe fn load(self) -> Tagged_CppGCManaged_PlainYearMonth {
-        Tagged_CppGCManaged_PlainYearMonth::new(Self::tagged_to_full(self.base.ptr()))
+    pub unsafe fn WriteBarrier_Tagged_Object(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: Tagged_Object,
+        mode: WriteBarrierMode,
+    ) {
+        WriteBarrier::ForValue_Object(host, this as *mut TaggedImpl<0, u32>, value, mode);
     }
-}
-
-impl TaggedMember_CppGCManaged_ZonedDateTime {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_CppGCManaged_ZonedDateTime {
-        Tagged_CppGCManaged_ZonedDateTime::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_CppGCManaged_BackingStore {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_CppGCManaged_BackingStore {
-        Tagged_CppGCManaged_BackingStore::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_c12d {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_d84f { Tagged_d84f::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_e0a6 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_99ae { Tagged_99ae::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_CppGCManaged_PluralRulesInternal {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_CppGCManaged_PluralRulesInternal {
-        Tagged_CppGCManaged_PluralRulesInternal::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_CppGCManaged_NativeModule {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_CppGCManaged_NativeModule {
-        Tagged_CppGCManaged_NativeModule::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_DependentCode {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_DependentCode {
-        Tagged_DependentCode::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_EnumCache {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_EnumCache { Tagged_EnumCache::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_FeedbackCell {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_FeedbackCell { Tagged_FeedbackCell::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_FixedArray {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_FixedArray {
-        Tagged_FixedArray::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_FixedArrayBase {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_FixedArrayBase {
-        Tagged_FixedArrayBase::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Foreign {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Foreign { Tagged_Foreign::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_HeapObject {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_HeapObject {
-        Tagged_HeapObject::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_InterceptorInfo {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_InterceptorInfo {
-        Tagged_InterceptorInfo::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_InternalizedString {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_InternalizedString {
-        Tagged_InternalizedString::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_JSArrayBuffer {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_JSArrayBuffer {
-        Tagged_JSArrayBuffer::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_JSFinalizationRegistry {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_JSFinalizationRegistry {
-        Tagged_JSFinalizationRegistry::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_JSFunction {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_JSFunction {
-        Tagged_JSFunction::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_JSGeneratorObject {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_JSGeneratorObject {
-        Tagged_JSGeneratorObject::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_JSGlobalProxy {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_JSGlobalProxy {
-        Tagged_JSGlobalProxy::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_JSObject {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_JSObject { Tagged_JSObject::new_usize(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_JSPromise {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_JSPromise { Tagged_JSPromise::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_JSReceiver {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_JSReceiver {
-        Tagged_JSReceiver::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Module {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Module { Tagged_Module::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Name {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Name { Tagged_Name::new_usize(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_NameToIndexHashTable {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_NameToIndexHashTable {
-        Tagged_NameToIndexHashTable::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_NativeContext {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_NativeContext {
-        Tagged_NativeContext::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Object {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Object { Tagged_Object::new_usize(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_ObjectBoilerplateDescription {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_ObjectBoilerplateDescription {
-        Tagged_ObjectBoilerplateDescription::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_ObjectHashTable {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_ObjectHashTable {
-        Tagged_ObjectHashTable::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_PreparseData {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_PreparseData {
-        Tagged_PreparseData::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_RegExpDataWrapper {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_RegExpDataWrapper {
-        Tagged_RegExpDataWrapper::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Script {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Script { Tagged_Script::new_usize(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_SharedFunctionInfo {
-        Tagged_SharedFunctionInfo::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Smi {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Smi { Tagged_Smi::new_usize(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_StackTraceInfo {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_StackTraceInfo {
-        Tagged_StackTraceInfo::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_String_ {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_String_ { Tagged_String_::new_usize(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_TrustedByteArray_f465 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_TrustedByteArray {
-        Tagged_TrustedByteArray::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_7b52 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_TrustedFixedArray {
-        Tagged_TrustedFixedArray::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_ArrayList_Undefined {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_ArrayList_Undefined {
-        Tagged_Union_ArrayList_Undefined::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_28cd {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_531d { Tagged_531d::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_ByteArray_FixedArray {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_ByteArray_FixedArray {
-        Tagged_Union_ByteArray_FixedArray::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_Cell_Undefined {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Cell_Undefined {
-        Tagged_Union_Cell_Undefined::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_CoverageInfo_Undefined {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_CoverageInfo_Undefined {
-        Tagged_Union_CoverageInfo_Undefined::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_DependentCode_Map {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_DependentCode_Map {
-        Tagged_Union_DependentCode_Map::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_DescriptorArray_WasmStruct {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_DescriptorArray_WasmStruct {
-        Tagged_Union_DescriptorArray_WasmStruct::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_07dd {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_bf90 { Tagged_bf90::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_7e2d {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_803d { Tagged_803d::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_0049 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_e64c { Tagged_e64c::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_42ea {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_24bc { Tagged_24bc::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_JSArrayBuffer_Undefined {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_JSArrayBuffer_Undefined {
-        Tagged_Union_JSArrayBuffer_Undefined::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_JSCallable {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_JSCallable { Tagged_JSCallable::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_fc43 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_142c { Tagged_142c::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_JSFunction_Smi {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_JSFunction_Smi {
-        Tagged_Union_JSFunction_Smi::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_JSFunction_Undefined {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_JSFunction_Undefined {
-        Tagged_Union_JSFunction_Undefined::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_3610 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_0862 { Tagged_0862::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_JSObjectOrUndefined {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_JSObjectOrUndefined {
-        Tagged_JSObjectOrUndefined::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_810b {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_2564 { Tagged_2564::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_JSPromise_Undefined {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_JSPromise_Undefined {
-        Tagged_Union_JSPromise_Undefined::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_JSPrototype {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_JSPrototype {
-        Tagged_JSPrototype::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_JSReceiver_Undefined {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_JSReceiver_Undefined {
-        Tagged_Union_JSReceiver_Undefined::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_Object_Hole {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Object_Hole {
-        Tagged_Union_Object_Hole::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_3116 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_faf3 { Tagged_faf3::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_92bb {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_487e { Tagged_487e::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_ScopeInfo_Undefined {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_ScopeInfo_Undefined {
-        Tagged_Union_ScopeInfo_Undefined::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_9752 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_0e25 { Tagged_0e25::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_SharedFunctionInfo_Script {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_SharedFunctionInfo_Script {
-        Tagged_Union_SharedFunctionInfo_Script::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_3d82 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_99d4 { Tagged_99d4::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_Smi_AllocationSite {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_AllocationSite {
-        Tagged_Union_Smi_AllocationSite::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_Smi_ByteArray {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_ByteArray {
-        Tagged_Union_Smi_ByteArray::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_923b {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_BytecodeArray {
-        Tagged_Union_Smi_BytecodeArray::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_f77a {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_ac1b { Tagged_ac1b::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_Smi_Cell {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_Cell {
-        Tagged_Union_Smi_Cell::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_Smi_Code {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_Code {
-        Tagged_Union_Smi_Code::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_Smi_CppGCManagedBase {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_CppGCManagedBase {
-        Tagged_Union_Smi_CppGCManagedBase::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_c02b {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_4e56 { Tagged_4e56::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_Smi_FixedArray_Undefined {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_FixedArray_Undefined {
-        Tagged_Union_Smi_FixedArray_Undefined::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_Smi_FixedArray {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_FixedArray {
-        Tagged_Union_Smi_FixedArray::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_Smi_Foreign_Undefined {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_Foreign_Undefined {
-        Tagged_Union_Smi_Foreign_Undefined::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_8f8e {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_accb { Tagged_accb::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_JSAny {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_JSAny { Tagged_JSAny::new_usize(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_1eb5 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_8d97 { Tagged_8d97::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Number {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Number { Tagged_Number::new(Self::tagged_to_full(self.base.ptr())) }
 }
 
 impl TaggedMember_MaybeObject {
     #[inline]
-    pub unsafe fn load(self) -> Tagged_MaybeObject {
-        Tagged_MaybeObject::new_usize(Self::tagged_to_full(self.base.ptr()))
+    pub unsafe fn internal_ctor_Tagged_Smi_a7638(this: *mut Self, value: Tagged_Smi) {
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::internal_store_no_write_barrier_T_c0591(
+            this,
+            Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(value),
+        );
     }
-}
 
-impl TaggedMember_4598 {
     #[inline]
-    pub unsafe fn load(self) -> Tagged_a613 { Tagged_a613::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_Smi_JSObject {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_JSObject {
-        Tagged_Union_Smi_JSObject::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_Smi_LoadHandler {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_LoadHandler {
-        Tagged_Union_Smi_LoadHandler::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_3aa6 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_9f24 { Tagged_9f24::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_d500 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_5473 { Tagged_5473::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_Smi_PromiseReaction {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_PromiseReaction {
-        Tagged_Union_Smi_PromiseReaction::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_Smi_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_SharedFunctionInfo {
-        Tagged_Union_Smi_SharedFunctionInfo::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_Smi_String_ {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_String_ {
-        Tagged_Union_Smi_String_::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_9463 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_1f9b { Tagged_1f9b::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_Smi_WeakArrayList {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Smi_WeakArrayList {
-        Tagged_Union_Smi_WeakArrayList::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_SourceTextModule_TheHole {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_SourceTextModule_TheHole {
-        Tagged_Union_SourceTextModule_TheHole::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_StackTraceInfo_TheHole {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_StackTraceInfo_TheHole {
-        Tagged_Union_StackTraceInfo_TheHole::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_String__Undefined {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_String__Undefined {
-        Tagged_Union_String__Undefined::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_6f09 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_af7b { Tagged_af7b::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_Undefined_AccessCheckInfo {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Undefined_AccessCheckInfo {
-        Tagged_Union_Undefined_AccessCheckInfo::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_a145 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_69f1 { Tagged_69f1::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_8eba {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_cc7d { Tagged_cc7d::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_Undefined_InterceptorInfo {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Undefined_InterceptorInfo {
-        Tagged_Union_Undefined_InterceptorInfo::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_Undefined_JSFunction {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_Undefined_JSFunction {
-        Tagged_Union_Undefined_JSFunction::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_43b2 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_a4a9 { Tagged_a4a9::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_bd01 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_afe1 { Tagged_afe1::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_WasmCustomMapWrapper_Null {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_WasmCustomMapWrapper_Null {
-        Tagged_Union_WasmCustomMapWrapper_Null::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_2772 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_8a87 { Tagged_8a87::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_Union_WeakArrayList_Undefined {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_WeakArrayList_Undefined {
-        Tagged_Union_WeakArrayList_Undefined::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_Union_WeakCell_Undefined {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_Union_WeakCell_Undefined {
-        Tagged_Union_WeakCell_Undefined::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_0392 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_efc8 { Tagged_efc8::new(Self::tagged_to_full(self.base.ptr())) }
-}
-
-impl TaggedMember_WasmCustomMap {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_WasmCustomMap {
-        Tagged_WasmCustomMap::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_WasmFuncRef {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_WasmFuncRef {
-        Tagged_WasmFuncRef::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_c9c0 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_WasmInternalFunction {
-        Tagged_WasmInternalFunction::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_WasmModuleObject {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_WasmModuleObject {
-        Tagged_WasmModuleObject::new(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_2e87 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_WasmSuspenderObject {
-        Tagged_WasmSuspenderObject::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_39a5 {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_WasmTrustedInstanceData {
-        Tagged_WasmTrustedInstanceData::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_WeakArrayList {
-    #[inline]
-    pub unsafe fn load(self) -> Tagged_WeakArrayList {
-        Tagged_WeakArrayList::new_usize(Self::tagged_to_full(self.base.ptr()))
-    }
-}
-
-impl TaggedMember_ArrayList {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_ArrayList, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Boolean {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Boolean, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_ByteArray {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_ByteArray, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_BytecodeArray_baf2 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_BytecodeArray, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_BytecodeWrapper {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_BytecodeWrapper, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Cell {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Cell, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_ClosureFeedbackCellArray {
-    #[inline]
-    pub unsafe fn store(
+    pub unsafe fn internal_ctor_Undefined_Tagged_ReadOnly_Undefined_77_64d2b(
         this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_ClosureFeedbackCellArray,
-        mode: WriteBarrierMode,
+        value: Tagged_ReadOnly_Undefined,
     ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::internal_store_no_write_barrier_T_c0591(
+            this,
+            Tagged_MaybeObject::internal_new_T_674_a92d7::<Undefined>(value),
+        );
     }
-}
 
-impl TaggedMember_Code_144a {
     #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Code, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
+    pub unsafe fn internal_load_const_41185(self) -> Tagged_MaybeObject {
+        Tagged_MaybeObject::internal_new_usize_ac83d(Self::internal_tagged_to_full_u32_b6ae5(self.base.ptr()))
     }
-}
 
-impl TaggedMember_Context {
     #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Context, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
+    pub unsafe fn internal_Relaxed_Load_const_40835(this: *const Self) -> Tagged_MaybeObject {
+        Tagged_MaybeObject::internal_new_usize_ac83d(Self::internal_tagged_to_full_u32_b6ae5(
+            AsAtomicImpl::<i32>::Relaxed_Load_const_u32(TaggedImpl::<0, u32>::ptr_location_const(
+                this as *const TaggedImpl<0, u32>,
+            )),
+        ))
     }
-}
 
-impl TaggedMember_CppGCManaged_Duration {
     #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_Duration,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_Instant {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_Instant,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainDate {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_PlainDate,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainDateTime {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_PlainDateTime,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainMonthDay {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_PlainMonthDay,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainTime {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_PlainTime,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainYearMonth {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_PlainYearMonth,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_ZonedDateTime {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_ZonedDateTime,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_BackingStore {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_BackingStore,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_c12d {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_d84f, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_e0a6 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_99ae, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PluralRulesInternal {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_PluralRulesInternal,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_NativeModule {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_NativeModule,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManagedBase {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManagedBase,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_DependentCode {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_DependentCode, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_EnumCache {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_EnumCache, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_FeedbackCell {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_FeedbackCell, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
+    pub unsafe fn internal_Acquire_Load_const_fb74b(this: *const Self) -> Tagged_MaybeObject {
+        Tagged_MaybeObject::internal_new_usize_ac83d(Self::internal_tagged_to_full_u32_b6ae5(
+            AsAtomicImpl::<i32>::Acquire_Load_const_u32(TaggedImpl::<0, u32>::ptr_location_const(
+                this as *const TaggedImpl<0, u32>,
+            )),
+        ))
     }
 }
 
 impl TaggedMember_FixedArray {
     #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_FixedArray, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_FixedArrayBase {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_FixedArrayBase, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Foreign {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Foreign, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
+    pub unsafe fn ctor_FixedArray(this: *mut Self, value: Tagged_ReadOnly_FixedArray) {
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::internal_store_no_write_barrier_T_a4133(
+            this,
+            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(value),
+        );
     }
 }
 
 impl TaggedMember_HeapObject {
     #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_HeapObject, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_InterceptorInfo {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_InterceptorInfo, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_InternalizedString {
-    #[inline]
-    pub unsafe fn store(
+    pub unsafe fn internal_ctor_Undefined_Tagged_ReadOnly_Undefined_77_5d383(
         this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_InternalizedString,
-        mode: WriteBarrierMode,
+        value: Tagged_ReadOnly_Undefined,
     ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::store_no_write_barrier_Tagged_HeapObject(this, value.base.base);
     }
-}
 
-impl TaggedMember_JSArray {
     #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_JSArray, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
+    pub unsafe fn internal_load_const_045f7(self) -> Tagged_HeapObject {
+        Tagged_HeapObject::new_usize(Self::internal_tagged_to_full_u32_b6ae5(self.base.ptr()))
     }
-}
 
-impl TaggedMember_JSArrayBuffer {
     #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_JSArrayBuffer, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_JSFunction {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_JSFunction, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_JSGlobalProxy {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_JSGlobalProxy, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_JSObject {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_JSObject, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_JSPromise {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_JSPromise, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_JSReceiver {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_JSReceiver, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Map {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Map, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Module {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Module, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Name {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Name, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_NameToIndexHashTable {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_NameToIndexHashTable,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_NativeContext {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_NativeContext, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Object {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Object, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_ObjectBoilerplateDescription {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_ObjectBoilerplateDescription,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_ObjectHashTable {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_ObjectHashTable, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_PreparseData {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_PreparseData, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_RegExpDataWrapper {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_RegExpDataWrapper,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Script {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Script, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_SharedFunctionInfo,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Smi {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Smi, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_StackTraceInfo {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_StackTraceInfo, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_String_ {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_String_, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_TrustedByteArray_f465 {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_TrustedByteArray,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_7b52 {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_TrustedFixedArray,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_TurbofanType {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_TurbofanType, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_ArrayList_Undefined {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_ArrayList_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_ByteArray_FixedArray {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_ByteArray_FixedArray,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Cell_Undefined {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Cell_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_CoverageInfo_Undefined {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_CoverageInfo_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_DependentCode_Map {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_DependentCode_Map,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_DescriptorArray_WasmStruct {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_DescriptorArray_WasmStruct,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_07dd {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_bf90, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_7e2d {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_803d, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_0049 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_e64c, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_42ea {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_24bc, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_JSArrayBuffer_Undefined {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_JSArrayBuffer_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_JSCallable {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_JSCallable, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_fc43 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_142c, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_JSFunction_Smi {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_JSFunction_Smi,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_JSFunction_Undefined {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_JSFunction_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_3610 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_0862, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_JSObjectOrUndefined {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_JSObjectOrUndefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_JSPromise_Undefined {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_JSPromise_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_JSPrototype {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_JSPrototype, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_JSReceiver_Undefined {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_JSReceiver_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Null_Weak_Map {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Null_Weak_Map,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Object_Hole {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Object_Hole,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_3116 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_faf3, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_92bb {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_487e, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_ScopeInfo_Undefined {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_ScopeInfo_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_9752 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_0e25, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_SharedFunctionInfo_Script {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_SharedFunctionInfo_Script,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_3d82 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_99d4, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_AllocationSite {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_AllocationSite,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_923b {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_BytecodeArray,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_f77a {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_ac1b, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_Cell {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Union_Smi_Cell, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_Code {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Union_Smi_Code, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_CppGCManagedBase {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_CppGCManagedBase,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_c02b {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_4e56, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_FixedArray_Undefined {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_FixedArray_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_FixedArray {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_FixedArray,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_Foreign_Undefined {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_Foreign_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_54d2 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_2663, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_8f8e {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_accb, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_0861 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_1e08, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_JSAny {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_JSAny, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_1eb5 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_8d97, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Number {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Number, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_MaybeObject {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_MaybeObject, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_Hole {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_Union_Smi_Hole, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_4598 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_a613, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_JSObject {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_JSObject,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_LoadHandler {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_LoadHandler,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_3aa6 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_9f24, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_d500 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_5473, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_PromiseReaction {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_PromiseReaction,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_SharedFunctionInfo,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_String__ScopeInfo {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_String__ScopeInfo,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_String_ {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_String_,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_9463 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_1f9b, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_WeakArrayList {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_WeakArrayList,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_SourceTextModule_TheHole {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_SourceTextModule_TheHole,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_StackTraceInfo_TheHole {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_StackTraceInfo_TheHole,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_String__Undefined {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_String__Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_6f09 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_af7b, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Undefined_AccessCheckInfo {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Undefined_AccessCheckInfo,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_a145 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_69f1, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_8eba {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_cc7d, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Undefined_InterceptorInfo {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Undefined_InterceptorInfo,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Undefined_JSFunction {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Undefined_JSFunction,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_43b2 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_a4a9, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_bd01 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_afe1, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_WasmCustomMapWrapper_Null {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_WasmCustomMapWrapper_Null,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_2772 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_8a87, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_WeakCell_Undefined {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_WeakCell_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_0392 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_efc8, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_WasmCustomMap {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_WasmCustomMap, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_WasmFuncRef {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_WasmFuncRef, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_c9c0 {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_WasmInternalFunction,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_WasmModuleObject {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_WasmModuleObject,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_WasmStackObject {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_WasmStackObject, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_2e87 {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_WasmSuspenderObject,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_39a5 {
-    #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_WasmTrustedInstanceData,
-        mode: WriteBarrierMode,
-    ) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_WeakArrayList {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, host: *mut HeapObject, value: Tagged_WeakArrayList, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Context {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_Context {
-        Tagged_Context::new_usize(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_FeedbackCell {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_FeedbackCell {
-        Tagged_FeedbackCell::new(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_FixedArrayBase {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_FixedArrayBase {
-        Tagged_FixedArrayBase::new_usize(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Object {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_Object {
-        Tagged_Object::new_usize(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_PreparseData {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_PreparseData {
-        Tagged_PreparseData::new_usize(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_SharedFunctionInfo {
-        Tagged_SharedFunctionInfo::new_usize(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Smi {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_Smi {
-        Tagged_Smi::new_usize(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_String_ {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_String_ {
-        Tagged_String_::new_usize(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Union_Name_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_Union_Name_Undefined {
-        Tagged_Union_Name_Undefined::new(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Union_Smi_Cell {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_Union_Smi_Cell {
-        Tagged_Union_Smi_Cell::new(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_c02b {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_4e56 {
-        Tagged_4e56::new(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_086f {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_5b87 {
-        Tagged_5b87::new(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_JSAny {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_JSAny {
-        Tagged_JSAny::new_usize(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Number {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_Number {
-        Tagged_Number::new(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_MaybeObject {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_MaybeObject {
-        Tagged_MaybeObject::new_usize(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Union_Smi_Hole {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_Union_Smi_Hole {
-        Tagged_Union_Smi_Hole::new(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_9463 {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_1f9b {
-        Tagged_1f9b::new(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_0f9b {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_8d14 {
-        Tagged_8d14::new(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_b24f {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_Union_Smi_TrustedObject {
-        Tagged_Union_Smi_TrustedObject::new(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Union_Smi_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_Union_Smi_Undefined {
-        Tagged_Union_Smi_Undefined::new(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_6f09 {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Tagged_af7b {
-        Tagged_af7b::new(Self::tagged_to_full(AsAtomic32::Relaxed_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_FeedbackCell {
-    #[inline]
-    pub unsafe fn Relaxed_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_FeedbackCell,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_FixedArrayBase {
-    #[inline]
-    pub unsafe fn Relaxed_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_FixedArrayBase,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Object {
-    #[inline]
-    pub unsafe fn Relaxed_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_Object, mode: WriteBarrierMode) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_PreparseData {
-    #[inline]
-    pub unsafe fn Relaxed_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_PreparseData,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Smi {
-    #[inline]
-    pub unsafe fn Relaxed_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_Smi, mode: WriteBarrierMode) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Name_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Name_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_Cell {
-    #[inline]
-    pub unsafe fn Relaxed_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_Cell,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_c02b {
-    #[inline]
-    pub unsafe fn Relaxed_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_4e56, mode: WriteBarrierMode) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_086f {
-    #[inline]
-    pub unsafe fn Relaxed_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_5b87, mode: WriteBarrierMode) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_JSAny {
-    #[inline]
-    pub unsafe fn Relaxed_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_JSAny, mode: WriteBarrierMode) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Number {
-    #[inline]
-    pub unsafe fn Relaxed_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_Number, mode: WriteBarrierMode) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_MaybeObject {
-    #[inline]
-    pub unsafe fn Relaxed_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_MaybeObject,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_9463 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_1f9b, mode: WriteBarrierMode) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_0f9b {
-    #[inline]
-    pub unsafe fn Relaxed_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_8d14, mode: WriteBarrierMode) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_b24f {
-    #[inline]
-    pub unsafe fn Relaxed_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_TrustedObject,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Context {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_Context {
-        Tagged_Context::new_usize(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_FeedbackCell {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_FeedbackCell {
-        Tagged_FeedbackCell::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_HeapObject {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_HeapObject {
-        Tagged_HeapObject::new_usize(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Object {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_Object {
-        Tagged_Object::new_usize(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_SharedFunctionInfo {
-        Tagged_SharedFunctionInfo::new_usize(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Smi {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_Smi {
-        Tagged_Smi::new_usize(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Union_DescriptorArray_WasmStruct {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_Union_DescriptorArray_WasmStruct {
-        Tagged_Union_DescriptorArray_WasmStruct::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_993a {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_17a2 {
-        Tagged_17a2::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_55dd {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_5e7b {
-        Tagged_5e7b::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_92bb {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_487e {
-        Tagged_487e::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Union_Smi_ByteArray {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_Union_Smi_ByteArray {
-        Tagged_Union_Smi_ByteArray::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_923b {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_Union_Smi_BytecodeArray {
-        Tagged_Union_Smi_BytecodeArray::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_MaybeObject {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_MaybeObject {
-        Tagged_MaybeObject::new_usize(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Union_Smi_JSObject {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_Union_Smi_JSObject {
-        Tagged_Union_Smi_JSObject::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_3aa6 {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_9f24 {
-        Tagged_9f24::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Union_Smi_String__ScopeInfo {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_Union_Smi_String__ScopeInfo {
-        Tagged_Union_Smi_String__ScopeInfo::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_9463 {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_1f9b {
-        Tagged_1f9b::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_3362 {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_Union_Smi_TrustedByteArray {
-        Tagged_Union_Smi_TrustedByteArray::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Union_TheHole_JSObject {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_Union_TheHole_JSObject {
-        Tagged_Union_TheHole_JSObject::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_a145 {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_69f1 {
-        Tagged_69f1::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Union_WeakArrayList_Undefined {
-    #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> Tagged_Union_WeakArrayList_Undefined {
-        Tagged_Union_WeakArrayList_Undefined::new(Self::tagged_to_full(AsAtomic32::Acquire_Load_const_u32(
-            TaggedImpl_0_u32::ptr_location_const(this as *const TaggedImpl_0_u32),
-        )))
-    }
-}
-
-impl TaggedMember_Context {
-    #[inline]
-    pub unsafe fn Release_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_Context, mode: WriteBarrierMode) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_FeedbackCell {
-    #[inline]
-    pub unsafe fn Release_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_FeedbackCell,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_HeapObject {
-    #[inline]
-    pub unsafe fn Release_Store(
+    pub unsafe fn store_Tagged_HeapObject(
         this: *mut Self,
         host: *mut HeapObject,
         value: Tagged_HeapObject,
         mode: WriteBarrierMode,
     ) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
+        Self::store_no_write_barrier_Tagged_HeapObject(this, value);
+        Self::WriteBarrier_Tagged_HeapObject(this, host, value, mode);
     }
-}
 
-impl TaggedMember_Object {
     #[inline]
-    pub unsafe fn Release_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_Object, mode: WriteBarrierMode) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
+    pub unsafe fn internal_Acquire_Load_const_a54b7(this: *const Self) -> Tagged_HeapObject {
+        Tagged_HeapObject::new_usize(Self::internal_tagged_to_full_u32_b6ae5(
+            AsAtomicImpl::<i32>::Acquire_Load_const_u32(TaggedImpl::<0, u32>::ptr_location_const(
+                this as *const TaggedImpl<0, u32>,
+            )),
+        ))
     }
-}
 
-impl TaggedMember_SharedFunctionInfo {
     #[inline]
-    pub unsafe fn Release_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_SharedFunctionInfo,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Smi {
-    #[inline]
-    pub unsafe fn Release_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_Smi, mode: WriteBarrierMode) {
-        Self::Release_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_DescriptorArray_WasmStruct {
-    #[inline]
-    pub unsafe fn Release_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_DescriptorArray_WasmStruct,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_993a {
-    #[inline]
-    pub unsafe fn Release_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_17a2, mode: WriteBarrierMode) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_55dd {
-    #[inline]
-    pub unsafe fn Release_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_5e7b, mode: WriteBarrierMode) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_92bb {
-    #[inline]
-    pub unsafe fn Release_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_487e, mode: WriteBarrierMode) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_ByteArray {
-    #[inline]
-    pub unsafe fn Release_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_ByteArray,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_923b {
-    #[inline]
-    pub unsafe fn Release_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_BytecodeArray,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_MaybeObject {
-    #[inline]
-    pub unsafe fn Release_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_MaybeObject,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_JSObject {
-    #[inline]
-    pub unsafe fn Release_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_JSObject,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_3aa6 {
-    #[inline]
-    pub unsafe fn Release_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_9f24, mode: WriteBarrierMode) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_String__ScopeInfo {
-    #[inline]
-    pub unsafe fn Release_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_String__ScopeInfo,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_9463 {
-    #[inline]
-    pub unsafe fn Release_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_1f9b, mode: WriteBarrierMode) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_3362 {
-    #[inline]
-    pub unsafe fn Release_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_TrustedByteArray,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_TheHole_JSObject {
-    #[inline]
-    pub unsafe fn Release_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_TheHole_JSObject,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_a145 {
-    #[inline]
-    pub unsafe fn Release_Store(this: *mut Self, host: *mut HeapObject, value: Tagged_69f1, mode: WriteBarrierMode) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_Union_WeakArrayList_Undefined {
-    #[inline]
-    pub unsafe fn Release_Store(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_WeakArrayList_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        Self::Release_Store_no_write_barrier(this, value);
-        Self::WriteBarrier(this, host, value, mode);
-    }
-}
-
-impl TaggedMember_ArrayList {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_ArrayList) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Boolean {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Boolean) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_ByteArray {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_ByteArray) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_BytecodeArray_baf2 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_BytecodeArray) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_BytecodeWrapper {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_BytecodeWrapper) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Cell {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Cell) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_ClosureFeedbackCellArray {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_ClosureFeedbackCellArray) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Code_144a {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Code) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Context {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Context) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_CppGCManaged_Duration {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_Duration) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_CppGCManaged_Instant {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_Instant) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainDate {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_PlainDate) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainDateTime {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_PlainDateTime) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainMonthDay {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_PlainMonthDay) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainTime {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_PlainTime) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainYearMonth {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_PlainYearMonth) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_CppGCManaged_ZonedDateTime {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_ZonedDateTime) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_CppGCManaged_BackingStore {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_BackingStore) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_c12d {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_d84f) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_e0a6 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_99ae) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PluralRulesInternal {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_PluralRulesInternal) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_CppGCManaged_NativeModule {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_NativeModule) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_CppGCManagedBase {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManagedBase) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_DependentCode {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_DependentCode) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_EnumCache {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_EnumCache) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_FeedbackCell {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_FeedbackCell) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_FixedArray {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_FixedArray) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_FixedArrayBase {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_FixedArrayBase) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Foreign {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Foreign) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_HeapObject {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_HeapObject) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_InterceptorInfo {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_InterceptorInfo) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_InternalizedString {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_InternalizedString) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_JSArray {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_JSArray) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_JSArrayBuffer {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_JSArrayBuffer) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_JSFunction {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_JSFunction) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_JSGlobalProxy {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_JSGlobalProxy) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_JSObject {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_JSObject) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_JSPromise {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_JSPromise) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_JSReceiver {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_JSReceiver) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Map {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Map) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Module {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Module) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Name {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Name) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_NameToIndexHashTable {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_NameToIndexHashTable) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_NativeContext {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_NativeContext) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Object {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Object) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_ObjectBoilerplateDescription {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_ObjectBoilerplateDescription) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_ObjectHashTable {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_ObjectHashTable) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_PreparseData {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_PreparseData) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_RegExpDataWrapper {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_RegExpDataWrapper) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Script {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Script) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_SharedFunctionInfo) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Smi {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Smi) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_StackTraceInfo {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_StackTraceInfo) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_String_ {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_String_) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_TrustedByteArray_f465 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_TrustedByteArray) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_7b52 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_TrustedFixedArray) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_TurbofanType {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_TurbofanType) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_ArrayList_Undefined {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_ArrayList_Undefined) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_ByteArray_FixedArray {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_ByteArray_FixedArray) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Cell_Undefined {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Cell_Undefined) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_CoverageInfo_Undefined {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_CoverageInfo_Undefined) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_DependentCode_Map {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_DependentCode_Map) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_DescriptorArray_WasmStruct {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_DescriptorArray_WasmStruct) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_07dd {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_bf90) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_7e2d {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_803d) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_0049 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_e64c) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_42ea {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_24bc) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_JSArrayBuffer_Undefined {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_JSArrayBuffer_Undefined) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_JSCallable {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_JSCallable) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_fc43 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_142c) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_JSFunction_Smi {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_JSFunction_Smi) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_JSFunction_Undefined {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_JSFunction_Undefined) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_3610 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_0862) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_JSObjectOrUndefined {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_JSObjectOrUndefined) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_JSPromise_Undefined {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_JSPromise_Undefined) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_JSPrototype {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_JSPrototype) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_JSReceiver_Undefined {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_JSReceiver_Undefined) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Null_Weak_Map {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Null_Weak_Map) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Object_Hole {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Object_Hole) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_3116 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_faf3) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_92bb {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_487e) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_ScopeInfo_Undefined {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_ScopeInfo_Undefined) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_9752 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_0e25) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_SharedFunctionInfo_Script {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_SharedFunctionInfo_Script) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_3d82 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_99d4) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_AllocationSite {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_AllocationSite) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_923b {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_BytecodeArray) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_f77a {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_ac1b) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_Cell {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_Cell) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_Code {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_Code) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_CppGCManagedBase {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_CppGCManagedBase) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_c02b {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_4e56) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_FixedArray_Undefined {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_FixedArray_Undefined) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_FixedArray {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_FixedArray) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_Foreign_Undefined {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_Foreign_Undefined) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_54d2 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_2663) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_8f8e {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_accb) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_0861 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_1e08) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_JSAny {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_JSAny) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_1eb5 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_8d97) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Number {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Number) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_MaybeObject {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_MaybeObject) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_Hole {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_Hole) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_4598 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_a613) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_JSObject {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_JSObject) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_LoadHandler {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_LoadHandler) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_3aa6 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_9f24) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_d500 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_5473) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_PromiseReaction {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_PromiseReaction) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_SharedFunctionInfo) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_String__ScopeInfo {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_String__ScopeInfo) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_String_ {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_String_) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_9463 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_1f9b) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Smi_WeakArrayList {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_WeakArrayList) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_SourceTextModule_TheHole {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_SourceTextModule_TheHole) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_StackTraceInfo_TheHole {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_StackTraceInfo_TheHole) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_String__Undefined {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_String__Undefined) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_6f09 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_af7b) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Undefined_AccessCheckInfo {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Undefined_AccessCheckInfo) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_a145 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_69f1) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_8eba {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_cc7d) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Undefined_InterceptorInfo {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Undefined_InterceptorInfo) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_Undefined_JSFunction {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_Undefined_JSFunction) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_43b2 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_a4a9) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_bd01 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_afe1) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_WasmCustomMapWrapper_Null {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_WasmCustomMapWrapper_Null) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_2772 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_8a87) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_WeakArrayList_Undefined {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_WeakArrayList_Undefined) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_Union_WeakCell_Undefined {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_Union_WeakCell_Undefined) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_0392 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_efc8) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_WasmCustomMap {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_WasmCustomMap) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_WasmFuncRef {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_WasmFuncRef) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_c9c0 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_WasmInternalFunction) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_WasmModuleObject {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_WasmModuleObject) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_WasmStackObject {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_WasmStackObject) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_2e87 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_WasmSuspenderObject) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_39a5 {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_WasmTrustedInstanceData) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_WeakArrayList {
-    #[inline]
-    pub unsafe fn store_no_write_barrier(this: *mut Self, value: Tagged_WeakArrayList) {
-        Self::Relaxed_Store_no_write_barrier(this, value);
-    }
-}
-
-impl TaggedMember_ArrayList {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_ArrayList) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Boolean {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Boolean) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_ByteArray {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_ByteArray) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_BytecodeArray_baf2 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_BytecodeArray) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_BytecodeWrapper {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_BytecodeWrapper) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Cell {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Cell) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_ClosureFeedbackCellArray {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_ClosureFeedbackCellArray) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Code_144a {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Code) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Context {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Context) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_CppGCManaged_Duration {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_Duration) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_CppGCManaged_Instant {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_Instant) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainDate {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_PlainDate) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainDateTime {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_PlainDateTime) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainMonthDay {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_PlainMonthDay) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainTime {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_PlainTime) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainYearMonth {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_PlainYearMonth) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_CppGCManaged_ZonedDateTime {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_ZonedDateTime) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_CppGCManaged_BackingStore {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_BackingStore) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_c12d {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_d84f) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_e0a6 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_99ae) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_CppGCManaged_PluralRulesInternal {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_PluralRulesInternal) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_CppGCManaged_NativeModule {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManaged_NativeModule) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_CppGCManagedBase {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_CppGCManagedBase) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_DependentCode {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_DependentCode) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_EnumCache {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_EnumCache) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_FeedbackCell {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_FeedbackCell) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_FixedArray {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_FixedArray) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_FixedArrayBase {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_FixedArrayBase) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Foreign {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Foreign) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_HeapObject {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_HeapObject) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_InterceptorInfo {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_InterceptorInfo) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_InternalizedString {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_InternalizedString) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_JSArray {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_JSArray) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_JSArrayBuffer {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_JSArrayBuffer) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_JSFunction {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_JSFunction) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_JSGlobalProxy {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_JSGlobalProxy) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_JSObject {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_JSObject) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_JSPromise {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_JSPromise) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_JSReceiver {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_JSReceiver) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Map {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Map) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Module {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Module) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Name {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Name) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_NameToIndexHashTable {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_NameToIndexHashTable) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_NativeContext {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_NativeContext) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Object {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Object) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_ObjectBoilerplateDescription {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_ObjectBoilerplateDescription) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_ObjectHashTable {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_ObjectHashTable) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_PreparseData {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_PreparseData) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_RegExpDataWrapper {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_RegExpDataWrapper) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Script {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Script) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_SharedFunctionInfo) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Smi {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Smi) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_StackTraceInfo {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_StackTraceInfo) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_String_ {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_String_) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_TrustedByteArray_f465 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_TrustedByteArray) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_7b52 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_TrustedFixedArray) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_TurbofanType {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_TurbofanType) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_ArrayList_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_ArrayList_Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_ByteArray_FixedArray {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_ByteArray_FixedArray) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Cell_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Cell_Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_CoverageInfo_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_CoverageInfo_Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_DependentCode_Map {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_DependentCode_Map) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_DescriptorArray_WasmStruct {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_DescriptorArray_WasmStruct) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_07dd {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_bf90) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_7e2d {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_803d) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_0049 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_e64c) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_42ea {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_24bc) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_JSArrayBuffer_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_JSArrayBuffer_Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_JSCallable {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_JSCallable) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_fc43 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_142c) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_JSFunction_Smi {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_JSFunction_Smi) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_JSFunction_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_JSFunction_Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_3610 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_0862) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_JSObjectOrUndefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_JSObjectOrUndefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_JSPromise_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_JSPromise_Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_JSPrototype {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_JSPrototype) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_JSReceiver_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_JSReceiver_Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Name_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Name_Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Null_Weak_Map {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Null_Weak_Map) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Object_Hole {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Object_Hole) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_3116 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_faf3) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_92bb {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_487e) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_ScopeInfo_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_ScopeInfo_Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_9752 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_0e25) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_SharedFunctionInfo_Script {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_SharedFunctionInfo_Script) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_3d82 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_99d4) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_AllocationSite {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_AllocationSite) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_923b {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_BytecodeArray) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_f77a {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_ac1b) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_Cell {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_Cell) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_Code {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_Code) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_CppGCManagedBase {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_CppGCManagedBase) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_c02b {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_4e56) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_FixedArray_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_FixedArray_Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_FixedArray {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_FixedArray) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_Foreign_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_Foreign_Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_54d2 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_2663) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_8f8e {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_accb) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_0861 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_1e08) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_086f {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_5b87) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_JSAny {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_JSAny) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_1eb5 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_8d97) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Number {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Number) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_MaybeObject {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_MaybeObject) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_Hole {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_Hole) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_4598 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_a613) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_JSObject {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_JSObject) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_LoadHandler {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_LoadHandler) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_3aa6 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_9f24) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_d500 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_5473) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_PromiseReaction {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_PromiseReaction) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_SharedFunctionInfo) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_String__ScopeInfo {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_String__ScopeInfo) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_String_ {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_String_) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_9463 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_1f9b) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_0f9b {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_8d14) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_b24f {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_TrustedObject) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_WeakArrayList {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_WeakArrayList) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_SourceTextModule_TheHole {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_SourceTextModule_TheHole) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_StackTraceInfo_TheHole {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_StackTraceInfo_TheHole) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_String__Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_String__Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_6f09 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_af7b) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Undefined_AccessCheckInfo {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Undefined_AccessCheckInfo) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_a145 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_69f1) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_8eba {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_cc7d) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Undefined_InterceptorInfo {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Undefined_InterceptorInfo) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Undefined_JSFunction {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Undefined_JSFunction) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_43b2 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_a4a9) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_bd01 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_afe1) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_WasmCustomMapWrapper_Null {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_WasmCustomMapWrapper_Null) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_2772 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_8a87) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_WeakArrayList_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_WeakArrayList_Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_WeakCell_Undefined {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_WeakCell_Undefined) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_0392 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_efc8) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_WasmCustomMap {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_WasmCustomMap) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_WasmFuncRef {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_WasmFuncRef) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_c9c0 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_WasmInternalFunction) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_WasmModuleObject {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_WasmModuleObject) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_WasmStackObject {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_WasmStackObject) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_2e87 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_WasmSuspenderObject) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_39a5 {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_WasmTrustedInstanceData) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_WeakArrayList {
-    #[inline]
-    pub unsafe fn Relaxed_Store_no_write_barrier(this: *mut Self, value: Tagged_WeakArrayList) {
-        AsAtomic32::Relaxed_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Context {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_Context) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_FeedbackCell {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_FeedbackCell) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_HeapObject {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_HeapObject) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Object {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_Object) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_SharedFunctionInfo) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Smi {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_Smi) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_DescriptorArray_WasmStruct {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_DescriptorArray_WasmStruct) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_993a {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_17a2) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_55dd {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_5e7b) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_92bb {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_487e) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_ByteArray {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_ByteArray) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_923b {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_BytecodeArray) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_MaybeObject {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_MaybeObject) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_JSObject {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_JSObject) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_3aa6 {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_9f24) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_Smi_String__ScopeInfo {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_String__ScopeInfo) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_9463 {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_1f9b) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_3362 {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_Smi_TrustedByteArray) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_TheHole_JSObject {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_TheHole_JSObject) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_a145 {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_69f1) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_Union_WeakArrayList_Undefined {
-    #[inline]
-    pub unsafe fn Release_Store_no_write_barrier(this: *mut Self, value: Tagged_Union_WeakArrayList_Undefined) {
-        AsAtomic32::Release_Store_u32(
-            TaggedImpl_0_u32::ptr_location(this as *mut TaggedImpl_0_u32),
-            Self::full_to_tagged(value.base.base.ptr()),
-        );
-    }
-}
-
-impl TaggedMember_ArrayList {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_ArrayList,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_ArrayList(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Boolean {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_Boolean, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_Boolean(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_ByteArray {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_ByteArray,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_ByteArray(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_BytecodeArray_baf2 {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_BytecodeArray,
-        mode: WriteBarrierMode,
-    ) {
-        // Trusted-space TaggedMembers are always trusted->trusted (or trusted->
-        // shared-trusted). The dedicated barrier records TRUSTED_TO_SHARED_-
-        // TRUSTED entries that the generational ForValue barrier would miss;
-        // it is required without the sandbox as well, since the verifier checks
-        // the remembered set regardless of the sandbox flag.
-        WriteBarrier::ForProtectedPointer_BytecodeArray(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_BytecodeWrapper {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_BytecodeWrapper,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_BytecodeWrapper(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Cell {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_Cell, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_Cell(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_ClosureFeedbackCellArray {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_ClosureFeedbackCellArray,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_ClosureFeedbackCellArray(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Code_144a {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_Code, mode: WriteBarrierMode) {
-        // Trusted-space TaggedMembers are always trusted->trusted (or trusted->
-        // shared-trusted). The dedicated barrier records TRUSTED_TO_SHARED_-
-        // TRUSTED entries that the generational ForValue barrier would miss;
-        // it is required without the sandbox as well, since the verifier checks
-        // the remembered set regardless of the sandbox flag.
-        WriteBarrier::ForProtectedPointer_Code(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Context {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_Context, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_Context(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_Duration {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_Duration,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_CppGCManaged_Duration(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_Instant {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_Instant,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_CppGCManaged_Instant(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainDate {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_PlainDate,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_CppGCManaged_PlainDate(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainDateTime {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_PlainDateTime,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_CppGCManaged_PlainDateTime(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainMonthDay {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_PlainMonthDay,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_CppGCManaged_PlainMonthDay(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainTime {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_PlainTime,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_CppGCManaged_PlainTime(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PlainYearMonth {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_PlainYearMonth,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_CppGCManaged_PlainYearMonth(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_ZonedDateTime {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_ZonedDateTime,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_CppGCManaged_ZonedDateTime(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_BackingStore {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_BackingStore,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_CppGCManaged_BackingStore(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_c12d {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_d84f, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_8787(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_e0a6 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_99ae, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_1052(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_PluralRulesInternal {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_PluralRulesInternal,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_CppGCManaged_PluralRulesInternal(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManaged_NativeModule {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManaged_NativeModule,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_CppGCManaged_NativeModule(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_CppGCManagedBase {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_CppGCManagedBase,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_CppGCManagedBase(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_DependentCode {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_DependentCode,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_DependentCode(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_EnumCache {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_EnumCache,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_EnumCache(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_FeedbackCell {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_FeedbackCell,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_FeedbackCell(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_FixedArray {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_FixedArray,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_FixedArray(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_FixedArrayBase {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_FixedArrayBase,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_FixedArrayBase(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Foreign {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_Foreign, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_Foreign(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_HeapObject {
-    #[inline]
-    pub unsafe fn WriteBarrier(
+    pub unsafe fn Release_Store_Tagged_HeapObject(
         this: *mut Self,
         host: *mut HeapObject,
         value: Tagged_HeapObject,
         mode: WriteBarrierMode,
     ) {
-        WriteBarrier::ForValue_HeapObject(host, this as *mut TaggedImpl_0_u32, value, mode);
+        Self::Release_Store_no_write_barrier_Tagged_HeapObject(this, value);
+        Self::WriteBarrier_Tagged_HeapObject(this, host, value, mode);
     }
-}
 
-impl TaggedMember_InterceptorInfo {
     #[inline]
-    pub unsafe fn WriteBarrier(
+    pub unsafe fn store_no_write_barrier_Tagged_HeapObject(this: *mut Self, value: Tagged_HeapObject) {
+        Self::Relaxed_Store_no_write_barrier_Tagged_HeapObject(this, value);
+    }
+
+    #[inline]
+    pub unsafe fn Relaxed_Store_no_write_barrier_Tagged_HeapObject(this: *mut Self, value: Tagged_HeapObject) {
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(
+            TaggedImpl::<0, u32>::ptr_location(this as *mut TaggedImpl<0, u32>),
+            Self::full_to_tagged(value.base.ptr()),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Release_Store_no_write_barrier_Tagged_HeapObject(this: *mut Self, value: Tagged_HeapObject) {
+        AsAtomicImpl::<i32>::Release_Store_u32(
+            TaggedImpl::<0, u32>::ptr_location(this as *mut TaggedImpl<0, u32>),
+            Self::full_to_tagged(value.base.ptr()),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn WriteBarrier_Tagged_HeapObject(
         this: *mut Self,
         host: *mut HeapObject,
-        value: Tagged_InterceptorInfo,
+        value: Tagged_HeapObject,
         mode: WriteBarrierMode,
     ) {
-        WriteBarrier::ForValue_InterceptorInfo(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_InternalizedString {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_InternalizedString,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_InternalizedString(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_JSArray {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_JSArray, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_JSArray(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_JSArrayBuffer {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_JSArrayBuffer,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_JSArrayBuffer(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_JSFunction {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_JSFunction,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_JSFunction(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_JSGlobalProxy {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_JSGlobalProxy,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_JSGlobalProxy(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_JSObject {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_JSObject, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_JSObject(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_JSPromise {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_JSPromise,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_JSPromise(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_JSReceiver {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_JSReceiver,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_JSReceiver(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Map {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_Map, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_Map(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Module {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_Module, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_Module(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Name {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_Name, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_Name(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_NameToIndexHashTable {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_NameToIndexHashTable,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_NameToIndexHashTable(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_NativeContext {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_NativeContext,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_NativeContext(host, this as *mut TaggedImpl_0_u32, value, mode);
+        WriteBarrier::ForValue_HeapObject(host, this as *mut TaggedImpl<0, u32>, value, mode);
     }
 }
 
 impl TaggedMember_Object {
     #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_Object, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_Object(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_ObjectBoilerplateDescription {
-    #[inline]
-    pub unsafe fn WriteBarrier(
+    pub unsafe fn internal_ctor_T_77_39d19<U: Copy>(
         this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_ObjectBoilerplateDescription,
-        mode: WriteBarrierMode,
+        value: internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>>,
     ) {
-        WriteBarrier::ForValue_ObjectBoilerplateDescription(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_ObjectHashTable {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_ObjectHashTable,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_ObjectHashTable(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_PreparseData {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_PreparseData,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_PreparseData(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_RegExpDataWrapper {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_RegExpDataWrapper,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_RegExpDataWrapper(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Script {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_Script, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_Script(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_SharedFunctionInfo,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_SharedFunctionInfo(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_StackTraceInfo {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_StackTraceInfo,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_StackTraceInfo(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_String_ {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_String_, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_String_(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_TrustedByteArray_f465 {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_TrustedByteArray,
-        mode: WriteBarrierMode,
-    ) {
-        // Trusted-space TaggedMembers are always trusted->trusted (or trusted->
-        // shared-trusted). The dedicated barrier records TRUSTED_TO_SHARED_-
-        // TRUSTED entries that the generational ForValue barrier would miss;
-        // it is required without the sandbox as well, since the verifier checks
-        // the remembered set regardless of the sandbox flag.
-        WriteBarrier::ForProtectedPointer_TrustedByteArray(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_7b52 {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_TrustedFixedArray,
-        mode: WriteBarrierMode,
-    ) {
-        // Trusted-space TaggedMembers are always trusted->trusted (or trusted->
-        // shared-trusted). The dedicated barrier records TRUSTED_TO_SHARED_-
-        // TRUSTED entries that the generational ForValue barrier would miss;
-        // it is required without the sandbox as well, since the verifier checks
-        // the remembered set regardless of the sandbox flag.
-        WriteBarrier::ForProtectedPointer_TrustedFixedArray(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_TurbofanType {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_TurbofanType,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_TurbofanType(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_ArrayList_Undefined {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_ArrayList_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_ArrayList_Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_ByteArray_FixedArray {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_ByteArray_FixedArray,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_ByteArray_FixedArray(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Cell_Undefined {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Cell_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Cell_Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_CoverageInfo_Undefined {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_CoverageInfo_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_CoverageInfo_Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_DependentCode_Map {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_DependentCode_Map,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_DependentCode_Map(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_DescriptorArray_WasmStruct {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_DescriptorArray_WasmStruct,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_DescriptorArray_WasmStruct(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_07dd {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_bf90, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_c212(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_7e2d {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_803d, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_4c06(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_0049 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_e64c, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_e848(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_42ea {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_24bc, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_1293(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_993a {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_17a2, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_048d(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_JSArrayBuffer_Undefined {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_JSArrayBuffer_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_JSArrayBuffer_Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_JSCallable {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_JSCallable,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_JSCallable(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_fc43 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_142c, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_304a(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_JSFunction_Smi {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_JSFunction_Smi,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_JSFunction_Smi(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_JSFunction_Undefined {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_JSFunction_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_JSFunction_Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_3610 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_0862, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_9730(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_JSObjectOrUndefined {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_JSObjectOrUndefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_JSObjectOrUndefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_JSPromise_Undefined {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_JSPromise_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_JSPromise_Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_55dd {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_5e7b, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_0151(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_JSPrototype {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_JSPrototype,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_JSPrototype(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_JSReceiver_Undefined {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_JSReceiver_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_JSReceiver_Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Name_Undefined {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Name_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Name_Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Null_Weak_Map {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Null_Weak_Map,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Null_Weak_Map(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Object_Hole {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Object_Hole,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Object_Hole(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_3116 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_faf3, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_b739(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_92bb {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_487e, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_3ca3(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_ScopeInfo_Undefined {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_ScopeInfo_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_ScopeInfo_Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_9752 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_0e25, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_f998(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_SharedFunctionInfo_Script {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_SharedFunctionInfo_Script,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_SharedFunctionInfo_Script(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_3d82 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_99d4, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_326c(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_AllocationSite {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_AllocationSite,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_AllocationSite(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_ByteArray {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_ByteArray,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_ByteArray(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_923b {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_BytecodeArray,
-        mode: WriteBarrierMode,
-    ) {
-        // Trusted-space TaggedMembers are always trusted->trusted (or trusted->
-        // shared-trusted). The dedicated barrier records TRUSTED_TO_SHARED_-
-        // TRUSTED entries that the generational ForValue barrier would miss;
-        // it is required without the sandbox as well, since the verifier checks
-        // the remembered set regardless of the sandbox flag.
-        WriteBarrier::ForProtectedPointer_Union_Smi_BytecodeArray(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_f77a {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_ac1b, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_b48c(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_Cell {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_Cell,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_Cell(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_Code {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_Code,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_Code(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_CppGCManagedBase {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_CppGCManagedBase,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_CppGCManagedBase(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_c02b {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_4e56, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_29de(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_FixedArray_Undefined {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_FixedArray_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_FixedArray_Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_FixedArray {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_FixedArray,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_FixedArray(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_Foreign_Undefined {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_Foreign_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_Foreign_Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_54d2 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_2663, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_8521(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_8f8e {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_accb, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_9367(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_0861 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_1e08, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_ac89(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_086f {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_5b87, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_4074(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_JSAny {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_JSAny, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_JSAny(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_1eb5 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_8d97, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_7b84(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Number {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_Number, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_Number(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_MaybeObject {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_MaybeObject,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_MaybeObject(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_Hole {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_Hole,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_Hole(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_4598 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_a613, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_b110(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_JSObject {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_JSObject,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_JSObject(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_LoadHandler {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_LoadHandler,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_LoadHandler(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_3aa6 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_9f24, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_0bb9(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_d500 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_5473, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_43f4(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_PromiseReaction {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_PromiseReaction,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_PromiseReaction(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_SharedFunctionInfo,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_SharedFunctionInfo(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_String__ScopeInfo {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_String__ScopeInfo,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_String__ScopeInfo(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_String_ {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_String_,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_String_(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_9463 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_1f9b, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_abd8(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_3362 {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_TrustedByteArray,
-        mode: WriteBarrierMode,
-    ) {
-        // Trusted-space TaggedMembers are always trusted->trusted (or trusted->
-        // shared-trusted). The dedicated barrier records TRUSTED_TO_SHARED_-
-        // TRUSTED entries that the generational ForValue barrier would miss;
-        // it is required without the sandbox as well, since the verifier checks
-        // the remembered set regardless of the sandbox flag.
-        WriteBarrier::ForProtectedPointer_Union_Smi_TrustedByteArray(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_0f9b {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_8d14, mode: WriteBarrierMode) {
-        // Trusted-space TaggedMembers are always trusted->trusted (or trusted->
-        // shared-trusted). The dedicated barrier records TRUSTED_TO_SHARED_-
-        // TRUSTED entries that the generational ForValue barrier would miss;
-        // it is required without the sandbox as well, since the verifier checks
-        // the remembered set regardless of the sandbox flag.
-        WriteBarrier::ForProtectedPointer_080e(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_b24f {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_TrustedObject,
-        mode: WriteBarrierMode,
-    ) {
-        // Trusted-space TaggedMembers are always trusted->trusted (or trusted->
-        // shared-trusted). The dedicated barrier records TRUSTED_TO_SHARED_-
-        // TRUSTED entries that the generational ForValue barrier would miss;
-        // it is required without the sandbox as well, since the verifier checks
-        // the remembered set regardless of the sandbox flag.
-        WriteBarrier::ForProtectedPointer_Union_Smi_TrustedObject(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_Undefined {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Smi_WeakArrayList {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Smi_WeakArrayList,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Smi_WeakArrayList(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_SourceTextModule_TheHole {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_SourceTextModule_TheHole,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_SourceTextModule_TheHole(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_StackTraceInfo_TheHole {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_StackTraceInfo_TheHole,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_StackTraceInfo_TheHole(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_String__Undefined {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_String__Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_String__Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_6f09 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_af7b, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_a477(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_TheHole_JSObject {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_TheHole_JSObject,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_TheHole_JSObject(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Undefined_AccessCheckInfo {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Undefined_AccessCheckInfo,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Undefined_AccessCheckInfo(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_a145 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_69f1, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_f2b6(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_8eba {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_cc7d, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_7a95(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Undefined_InterceptorInfo {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Undefined_InterceptorInfo,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Undefined_InterceptorInfo(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_Undefined_JSFunction {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_Undefined_JSFunction,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_Undefined_JSFunction(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_43b2 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_a4a9, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_c783(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_bd01 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_afe1, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_f4ff(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_Union_WasmCustomMapWrapper_Null {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_Union_WasmCustomMapWrapper_Null,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_WasmCustomMapWrapper_Null(host, this as *mut TaggedImpl_0_u32, value, mode);
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        TaggedMember_Object::store_no_write_barrier_Tagged_Object(
+            this,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base.base),
+        );
     }
 }
 
 impl TaggedMember_2772 {
     #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_8a87, mode: WriteBarrierMode) {
-        // Trusted-space TaggedMembers are always trusted->trusted (or trusted->
-        // shared-trusted). The dedicated barrier records TRUSTED_TO_SHARED_-
-        // TRUSTED entries that the generational ForValue barrier would miss;
-        // it is required without the sandbox as well, since the verifier checks
-        // the remembered set regardless of the sandbox flag.
-        WriteBarrier::ForProtectedPointer_f265(host, this as *mut TaggedImpl_0_u32, value, mode);
+    pub unsafe fn ctor_AllocationWitness_ref_Tagged_8a87(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        value: Tagged_8a87,
+    ) {
+        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
+        Self::store_Tagged_8a87(
+            this,
+            AllocationWitness::object(witness),
+            value,
+            AllocationWitness::write_barrier_mode(witness),
+        );
     }
-}
 
-impl TaggedMember_Union_WeakArrayList_Undefined {
     #[inline]
-    pub unsafe fn WriteBarrier(
+    pub unsafe fn internal_load_const_58be2(self) -> Tagged_8a87 {
+        Tagged_8a87::internal_new_usize_eb8cf(Self::internal_tagged_to_full_u32_be73d(self.base.ptr()))
+    }
+
+    #[inline]
+    pub unsafe fn store_Tagged_8a87(
         this: *mut Self,
         host: *mut HeapObject,
-        value: Tagged_Union_WeakArrayList_Undefined,
+        value: Tagged_8a87,
         mode: WriteBarrierMode,
     ) {
-        WriteBarrier::ForValue_Union_WeakArrayList_Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
+        Self::internal_store_no_write_barrier_T_ebc5f(this, value);
+        Self::WriteBarrier_Tagged_8a87(this, host, value, mode);
     }
-}
 
-impl TaggedMember_Union_WeakCell_Undefined {
     #[inline]
-    pub unsafe fn WriteBarrier(
+    pub unsafe fn WriteBarrier_Tagged_8a87(
         this: *mut Self,
         host: *mut HeapObject,
-        value: Tagged_Union_WeakCell_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_Union_WeakCell_Undefined(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_0392 {
-    #[inline]
-    pub unsafe fn WriteBarrier(this: *mut Self, host: *mut HeapObject, value: Tagged_efc8, mode: WriteBarrierMode) {
-        WriteBarrier::ForValue_97ba(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_WasmCustomMap {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_WasmCustomMap,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_WasmCustomMap(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_WasmFuncRef {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_WasmFuncRef,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_WasmFuncRef(host, this as *mut TaggedImpl_0_u32, value, mode);
-    }
-}
-
-impl TaggedMember_c9c0 {
-    #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_WasmInternalFunction,
+        value: Tagged_8a87,
         mode: WriteBarrierMode,
     ) {
         // Trusted-space TaggedMembers are always trusted->trusted (or trusted->
@@ -9180,40 +1042,67 @@ impl TaggedMember_c9c0 {
         // TRUSTED entries that the generational ForValue barrier would miss;
         // it is required without the sandbox as well, since the verifier checks
         // the remembered set regardless of the sandbox flag.
-        WriteBarrier::ForProtectedPointer_WasmInternalFunction(host, this as *mut TaggedImpl_0_u32, value, mode);
+        WriteBarrier::ForProtectedPointer_f265(host, this as *mut TaggedImpl<0, u32>, value, mode);
     }
 }
 
-impl TaggedMember_WasmModuleObject {
+impl TaggedMember_923b {
     #[inline]
-    pub unsafe fn WriteBarrier(
+    pub unsafe fn internal_load_const_323bb(self) -> Tagged_Union_Smi_BytecodeArray {
+        Tagged_Union_Smi_BytecodeArray::internal_new_usize_380c7(Self::internal_tagged_to_full_u32_be73d(
+            self.base.ptr(),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn store_Tagged_Union_Smi_BytecodeArray(
         this: *mut Self,
         host: *mut HeapObject,
-        value: Tagged_WasmModuleObject,
+        value: Tagged_Union_Smi_BytecodeArray,
         mode: WriteBarrierMode,
     ) {
-        WriteBarrier::ForValue_WasmModuleObject(host, this as *mut TaggedImpl_0_u32, value, mode);
+        Self::internal_store_no_write_barrier_T_9cb09(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_45f19(this, host, value, mode);
     }
 }
 
-impl TaggedMember_WasmStackObject {
+impl TaggedMember_086f {
     #[inline]
-    pub unsafe fn WriteBarrier(
+    pub unsafe fn internal_Relaxed_Load_const_1c205(this: *const Self) -> Tagged_5b87 {
+        Tagged_5b87::internal_new_usize_dcead(Self::internal_tagged_to_full_u32_b6ae5(
+            AsAtomicImpl::<i32>::Relaxed_Load_const_u32(TaggedImpl::<0, u32>::ptr_location_const(
+                this as *const TaggedImpl<0, u32>,
+            )),
+        ))
+    }
+}
+
+impl TaggedMember_0f9b {
+    #[inline]
+    pub unsafe fn internal_Relaxed_Load_const_10d09(this: *const Self) -> Tagged_8d14 {
+        Tagged_8d14::internal_new_usize_dcead(Self::internal_tagged_to_full_u32_be73d(
+            AsAtomicImpl::<i32>::Relaxed_Load_const_u32(TaggedImpl::<0, u32>::ptr_location_const(
+                this as *const TaggedImpl<0, u32>,
+            )),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn Relaxed_Store_Tagged_8d14(
         this: *mut Self,
         host: *mut HeapObject,
-        value: Tagged_WasmStackObject,
+        value: Tagged_8d14,
         mode: WriteBarrierMode,
     ) {
-        WriteBarrier::ForValue_WasmStackObject(host, this as *mut TaggedImpl_0_u32, value, mode);
+        Self::internal_Relaxed_Store_no_write_barrier_T_97f7b(this, value);
+        Self::WriteBarrier_Tagged_8d14(this, host, value, mode);
     }
-}
 
-impl TaggedMember_2e87 {
     #[inline]
-    pub unsafe fn WriteBarrier(
+    pub unsafe fn WriteBarrier_Tagged_8d14(
         this: *mut Self,
         host: *mut HeapObject,
-        value: Tagged_WasmSuspenderObject,
+        value: Tagged_8d14,
         mode: WriteBarrierMode,
     ) {
         // Trusted-space TaggedMembers are always trusted->trusted (or trusted->
@@ -9221,16 +1110,73 @@ impl TaggedMember_2e87 {
         // TRUSTED entries that the generational ForValue barrier would miss;
         // it is required without the sandbox as well, since the verifier checks
         // the remembered set regardless of the sandbox flag.
-        WriteBarrier::ForProtectedPointer_WasmSuspenderObject(host, this as *mut TaggedImpl_0_u32, value, mode);
+        WriteBarrier::ForProtectedPointer_080e(host, this as *mut TaggedImpl<0, u32>, value, mode);
     }
 }
 
-impl TaggedMember_39a5 {
+impl TaggedMember_b24f {
     #[inline]
-    pub unsafe fn WriteBarrier(
+    pub unsafe fn internal_Relaxed_Load_const_d7d61(this: *const Self) -> Tagged_Union_Smi_TrustedObject {
+        Tagged_Union_Smi_TrustedObject::internal_new_usize_380c7(Self::internal_tagged_to_full_u32_be73d(
+            AsAtomicImpl::<i32>::Relaxed_Load_const_u32(TaggedImpl::<0, u32>::ptr_location_const(
+                this as *const TaggedImpl<0, u32>,
+            )),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn Relaxed_Store_Tagged_Union_Smi_TrustedObject(
         this: *mut Self,
         host: *mut HeapObject,
-        value: Tagged_WasmTrustedInstanceData,
+        value: Tagged_Union_Smi_TrustedObject,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_Relaxed_Store_no_write_barrier_T_a17a5(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_45f19(this, host, value, mode);
+    }
+}
+
+impl TaggedMember_Union_Name_Undefined {
+    #[inline]
+    pub unsafe fn Relaxed_Store_Tagged_Union_Name_Undefined(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: Tagged_Union_Name_Undefined,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_Relaxed_Store_no_write_barrier_T_bd92d(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_ae5cb(this, host, value, mode);
+    }
+}
+
+impl<T: Copy> TaggedMember<internal_Union_e13b5<Smi, T>, V8HeapCompressionSchemeImpl<TrustedCage>> {
+    #[inline]
+    pub unsafe fn internal_Acquire_Load_const_25723(
+        this: *const Self,
+    ) -> internal_Tagged_351e1<internal_Union_e13b5<Smi, T>, Tagged_Object> {
+        internal_Tagged_351e1::<internal_Union_e13b5<Smi, T>, Tagged_Object>::internal_new_usize_380c7(
+            Self::internal_tagged_to_full_u32_be73d(AsAtomicImpl::<i32>::Acquire_Load_const_u32(
+                TaggedImpl::<0, u32>::ptr_location_const(this as *const TaggedImpl<0, u32>),
+            )),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_ba59f(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_351e1<internal_Union_e13b5<Smi, T>, Tagged_Object>,
+        mode: WriteBarrierMode,
+    ) {
+        Self::internal_Release_Store_no_write_barrier_T_e8799(this, value);
+        Self::internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_45f19(this, host, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn internal_WriteBarrier_HeapObject_ptr_T_WriteBarrierMode_45f19(
+        this: *mut Self,
+        host: *mut HeapObject,
+        value: internal_Tagged_351e1<internal_Union_e13b5<Smi, T>, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
         // Trusted-space TaggedMembers are always trusted->trusted (or trusted->
@@ -9238,1823 +1184,757 @@ impl TaggedMember_39a5 {
         // TRUSTED entries that the generational ForValue barrier would miss;
         // it is required without the sandbox as well, since the verifier checks
         // the remembered set regardless of the sandbox flag.
-        WriteBarrier::ForProtectedPointer_WasmTrustedInstanceData(host, this as *mut TaggedImpl_0_u32, value, mode);
+        WriteBarrier::internal_ForProtectedPointer_HeapObject_ptr_TaggedImpl_0_u32_ptr_T_WriteBarr_6f74d::<T>(
+            host,
+            this as *mut TaggedImpl<0, u32>,
+            value,
+            mode,
+        );
     }
 }
 
-impl TaggedMember_WeakArrayList {
+impl TaggedMember_3aa6 {
     #[inline]
-    pub unsafe fn WriteBarrier(
-        this: *mut Self,
-        host: *mut HeapObject,
-        value: Tagged_WeakArrayList,
-        mode: WriteBarrierMode,
-    ) {
-        WriteBarrier::ForValue_WeakArrayList(host, this as *mut TaggedImpl_0_u32, value, mode);
+    pub unsafe fn internal_Acquire_Load_const_2e5d3(this: *const Self) -> Tagged_9f24 {
+        Tagged_9f24::internal_new_usize_dcead(Self::internal_tagged_to_full_u32_b6ae5(
+            AsAtomicImpl::<i32>::Acquire_Load_const_u32(TaggedImpl::<0, u32>::ptr_location_const(
+                this as *const TaggedImpl<0, u32>,
+            )),
+        ))
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_08213 {
+impl SmiBitFieldMember<CallSiteInfo_Flags> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: CallSiteInfo_Flags) {
+    pub unsafe fn internal_ctor_Flags_4f288(this: *mut Self, value: CallSiteInfo_Flags) {
         *(this as *mut TaggedMember_Smi) = TaggedMember_Smi::new();
-        Self::store(this, value);
+        Self::internal_store_Flags_a3065(this, value);
     }
-}
 
-impl internal_SmiBitFieldMember_Flags_9889c {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: ModuleRequest_Flags) {
-        *(this as *mut TaggedMember_Smi) = TaggedMember_Smi::new();
-        Self::store(this, value);
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_6365e {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: PropertyDescriptorObject_Flags) {
-        *(this as *mut TaggedMember_Smi) = TaggedMember_Smi::new();
-        Self::store(this, value);
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_4070a {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: PrototypeInfo_Flags) {
-        *(this as *mut TaggedMember_Smi) = TaggedMember_Smi::new();
-        Self::store(this, value);
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_c4746 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: StackFrameInfo_Flags) {
-        *(this as *mut TaggedMember_Smi) = TaggedMember_Smi::new();
-        Self::store(this, value);
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_384b5 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: Script_Flags, p2: RelaxedStoreTag) {
-        *(this as *mut TaggedMember_Smi) = TaggedMember_Smi::new();
-        Self::Relaxed_Store(this, value);
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_08213 {
-    #[inline]
-    pub unsafe fn load(self) -> CallSiteInfo_Flags {
-        CallSiteInfo_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl SmiBitFieldMember_DebuggerHints {
-    #[inline]
-    pub unsafe fn load(self) -> DebugInfo_DebuggerHints {
-        DebugInfo_DebuggerHints::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl SmiBitFieldMember_Bits {
-    #[inline]
-    pub unsafe fn load(self) -> IrRegExpData_Bits {
-        IrRegExpData_Bits::new_u32(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_a80bf {
-    #[inline]
-    pub unsafe fn load(self) -> JSDateTimeFormat_Flags {
-        JSDateTimeFormat_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_03d63 {
-    #[inline]
-    pub unsafe fn load(self) -> JSDisplayNames_Flags {
-        JSDisplayNames_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl SmiBitFieldMember_Status {
-    #[inline]
-    pub unsafe fn load(self) -> JSDisposableStackBase_Status {
-        JSDisposableStackBase_Status::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
-            self.base.load().base,
+    pub unsafe fn internal_load_const_5bb95(self) -> CallSiteInfo_Flags {
+        CallSiteInfo_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
         )))
     }
-}
 
-impl SmiBitFieldMember_DisplayFlags {
     #[inline]
-    pub unsafe fn load(self) -> JSDurationFormat_DisplayFlags {
-        JSDurationFormat_DisplayFlags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
-            self.base.load().base,
-        )))
-    }
-}
-
-impl SmiBitFieldMember_StyleFlags {
-    #[inline]
-    pub unsafe fn load(self) -> JSDurationFormat_StyleFlags {
-        JSDurationFormat_StyleFlags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
-            self.base.load().base,
-        )))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_1f3af {
-    #[inline]
-    pub unsafe fn load(self) -> JSFinalizationRegistry_Flags {
-        JSFinalizationRegistry_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
-            self.base.load().base,
-        )))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_f9c6d {
-    #[inline]
-    pub unsafe fn load(self) -> JSListFormat_Flags {
-        JSListFormat_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_a8d33 {
-    #[inline]
-    pub unsafe fn load(self) -> JSPluralRules_Flags {
-        JSPluralRules_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_2f7be {
-    #[inline]
-    pub unsafe fn load(self) -> JSPromise_Flags {
-        JSPromise_Flags::new_u32(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_73bb8 {
-    #[inline]
-    pub unsafe fn load(self) -> JSRelativeTimeFormat_Flags {
-        JSRelativeTimeFormat_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
-            self.base.load().base,
-        )))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_89eaa {
-    #[inline]
-    pub unsafe fn load(self) -> JSSegmentIterator_Flags {
-        JSSegmentIterator_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_38bf5 {
-    #[inline]
-    pub unsafe fn load(self) -> JSSegmenter_Flags {
-        JSSegmenter_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_538e1 {
-    #[inline]
-    pub unsafe fn load(self) -> JSSegments_Flags {
-        JSSegments_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_9889c {
-    #[inline]
-    pub unsafe fn load(self) -> ModuleRequest_Flags {
-        ModuleRequest_Flags::new_u32(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_cb3ee {
-    #[inline]
-    pub unsafe fn load(self) -> ObjectTemplateInfo_Flags {
-        ObjectTemplateInfo_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_4070a {
-    #[inline]
-    pub unsafe fn load(self) -> PrototypeInfo_Flags {
-        PrototypeInfo_Flags::new_u32(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_bf934 {
-    #[inline]
-    pub unsafe fn load(self) -> SourceTextModule_Flags {
-        SourceTextModule_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_c4746 {
-    #[inline]
-    pub unsafe fn load(self) -> StackFrameInfo_Flags {
-        StackFrameInfo_Flags::new_u32(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_ae3b6 {
-    #[inline]
-    pub unsafe fn load(self) -> TemplateInfo_Flags {
-        TemplateInfo_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(self.base.load().base)))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_08213 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, value: CallSiteInfo_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_store_Flags_a3065(this: *mut Self, value: CallSiteInfo_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl SmiBitFieldMember_DebuggerHints {
+impl SmiBitFieldMember<ModuleRequest_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: DebugInfo_DebuggerHints) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_ctor_Flags_e42e9(this: *mut Self, value: ModuleRequest_Flags) {
+        *(this as *mut TaggedMember_Smi) = TaggedMember_Smi::new();
+        Self::internal_store_Flags_98bc0(this, value);
+    }
+
+    #[inline]
+    pub unsafe fn internal_load_const_185cb(self) -> ModuleRequest_Flags {
+        ModuleRequest_Flags::new_u32(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_98bc0(this: *mut Self, value: ModuleRequest_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl SmiBitFieldMember_Bits {
+impl SmiBitFieldMember<PropertyDescriptorObject_Flags> {
+    #[inline]
+    pub unsafe fn internal_ctor_Flags_ff639(this: *mut Self, value: PropertyDescriptorObject_Flags) {
+        *(this as *mut TaggedMember_Smi) = TaggedMember_Smi::new();
+        Self::internal_store_Flags_1699f(this, value);
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_1699f(this: *mut Self, value: PropertyDescriptorObject_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
+            this as *mut TaggedMember_Smi,
+            Smi::From31BitPattern(value.base.value() as i32),
+        );
+    }
+}
+
+impl SmiBitFieldMember<PrototypeInfo_Flags> {
+    #[inline]
+    pub unsafe fn internal_ctor_Flags_ea355(this: *mut Self, value: PrototypeInfo_Flags) {
+        *(this as *mut TaggedMember_Smi) = TaggedMember_Smi::new();
+        Self::internal_store_Flags_9887d(this, value);
+    }
+
+    #[inline]
+    pub unsafe fn internal_load_const_13465(self) -> PrototypeInfo_Flags {
+        PrototypeInfo_Flags::new_u32(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_9887d(this: *mut Self, value: PrototypeInfo_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
+            this as *mut TaggedMember_Smi,
+            Smi::From31BitPattern(value.base.value() as i32),
+        );
+    }
+}
+
+impl SmiBitFieldMember<StackFrameInfo_Flags> {
+    #[inline]
+    pub unsafe fn internal_ctor_Flags_f0523(this: *mut Self, value: StackFrameInfo_Flags) {
+        *(this as *mut TaggedMember_Smi) = TaggedMember_Smi::new();
+        Self::internal_store_Flags_3c9b5(this, value);
+    }
+
+    #[inline]
+    pub unsafe fn internal_load_const_60e3b(self) -> StackFrameInfo_Flags {
+        StackFrameInfo_Flags::new_u32(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_3c9b5(this: *mut Self, value: StackFrameInfo_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
+            this as *mut TaggedMember_Smi,
+            Smi::From31BitPattern(value.base.value() as i32),
+        );
+    }
+}
+
+impl SmiBitFieldMember<Script_Flags> {
+    #[inline]
+    pub unsafe fn ctor_RelaxedStoreTag(this: *mut Self, value: Script_Flags, p2: RelaxedStoreTag) {
+        *(this as *mut TaggedMember_Smi) = TaggedMember_Smi::new();
+        Self::internal_Relaxed_Store_Flags_b40c1(this, value);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Load_const_ed492(this: *const Self) -> Script_Flags {
+        Script_Flags::new_u32(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            TaggedMember_Smi::internal_Relaxed_Load_const_d857f(this as *const TaggedMember_Smi).base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Store_Flags_b40c1(this: *mut Self, value: Script_Flags) {
+        TaggedMember_Smi::Relaxed_Store_no_write_barrier_Tagged_Smi(
+            this as *mut TaggedMember_Smi,
+            Smi::From31BitPattern(value.base.value() as i32),
+        );
+    }
+}
+
+impl SmiBitFieldMember<DebugInfo_DebuggerHints> {
+    #[inline]
+    pub unsafe fn internal_load_const_1cfe8(self) -> DebugInfo_DebuggerHints {
+        DebugInfo_DebuggerHints::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn store_DebuggerHints(this: *mut Self, value: DebugInfo_DebuggerHints) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
+            this as *mut TaggedMember_Smi,
+            Smi::From31BitPattern(value.base.value() as i32),
+        );
+    }
+}
+
+impl SmiBitFieldMember<IrRegExpData_Bits> {
+    #[inline]
+    pub unsafe fn internal_load_const_ce3f3(self) -> IrRegExpData_Bits {
+        IrRegExpData_Bits::new_u32(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
     #[inline]
     pub unsafe fn store(this: *mut Self, value: IrRegExpData_Bits) {
-        TaggedMember_Smi::store_no_write_barrier(
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_a80bf {
+impl SmiBitFieldMember<JSDateTimeFormat_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: JSDateTimeFormat_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_330a7(self) -> JSDateTimeFormat_Flags {
+        JSDateTimeFormat_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_4d946(this: *mut Self, value: JSDateTimeFormat_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_03d63 {
+impl SmiBitFieldMember<JSDisplayNames_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: JSDisplayNames_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_32ff1(self) -> JSDisplayNames_Flags {
+        JSDisplayNames_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_024da(this: *mut Self, value: JSDisplayNames_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl SmiBitFieldMember_Status {
+impl SmiBitFieldMember<JSDisposableStackBase_Status> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: JSDisposableStackBase_Status) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_7d950(self) -> JSDisposableStackBase_Status {
+        JSDisposableStackBase_Status::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn store_Status(this: *mut Self, value: JSDisposableStackBase_Status) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl SmiBitFieldMember_DisplayFlags {
+impl SmiBitFieldMember<JSDurationFormat_DisplayFlags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: JSDurationFormat_DisplayFlags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_09f4c(self) -> JSDurationFormat_DisplayFlags {
+        JSDurationFormat_DisplayFlags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn store_DisplayFlags(this: *mut Self, value: JSDurationFormat_DisplayFlags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl SmiBitFieldMember_StyleFlags {
+impl SmiBitFieldMember<JSDurationFormat_StyleFlags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: JSDurationFormat_StyleFlags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_fdc59(self) -> JSDurationFormat_StyleFlags {
+        JSDurationFormat_StyleFlags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn store_StyleFlags(this: *mut Self, value: JSDurationFormat_StyleFlags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_1f3af {
+impl SmiBitFieldMember<JSFinalizationRegistry_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: JSFinalizationRegistry_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_0b24f(self) -> JSFinalizationRegistry_Flags {
+        JSFinalizationRegistry_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_22792(this: *mut Self, value: JSFinalizationRegistry_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_f9c6d {
+impl SmiBitFieldMember<JSListFormat_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: JSListFormat_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_b6351(self) -> JSListFormat_Flags {
+        JSListFormat_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_7d7a7(this: *mut Self, value: JSListFormat_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_a8d33 {
+impl SmiBitFieldMember<JSPluralRules_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: JSPluralRules_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_b535c(self) -> JSPluralRules_Flags {
+        JSPluralRules_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_afc3f(this: *mut Self, value: JSPluralRules_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_2f7be {
+impl SmiBitFieldMember<JSPromise_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: JSPromise_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_7f269(self) -> JSPromise_Flags {
+        JSPromise_Flags::new_u32(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_782a9(this: *mut Self, value: JSPromise_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_73bb8 {
+impl SmiBitFieldMember<JSRelativeTimeFormat_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: JSRelativeTimeFormat_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_cc735(self) -> JSRelativeTimeFormat_Flags {
+        JSRelativeTimeFormat_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_1f64f(this: *mut Self, value: JSRelativeTimeFormat_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_89eaa {
+impl SmiBitFieldMember<JSSegmentIterator_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: JSSegmentIterator_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_bca89(self) -> JSSegmentIterator_Flags {
+        JSSegmentIterator_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_8a67f(this: *mut Self, value: JSSegmentIterator_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_38bf5 {
+impl SmiBitFieldMember<JSSegmenter_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: JSSegmenter_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_739d8(self) -> JSSegmenter_Flags {
+        JSSegmenter_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_3951c(this: *mut Self, value: JSSegmenter_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_538e1 {
+impl SmiBitFieldMember<JSSegments_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: JSSegments_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_f7163(self) -> JSSegments_Flags {
+        JSSegments_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_2ba38(this: *mut Self, value: JSSegments_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_9889c {
+impl SmiBitFieldMember<ObjectTemplateInfo_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: ModuleRequest_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_992f3(self) -> ObjectTemplateInfo_Flags {
+        ObjectTemplateInfo_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_d4736(this: *mut Self, value: ObjectTemplateInfo_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_cb3ee {
+impl SmiBitFieldMember<SourceTextModule_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: ObjectTemplateInfo_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_5a523(self) -> SourceTextModule_Flags {
+        SourceTextModule_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_97500(this: *mut Self, value: SourceTextModule_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_6365e {
+impl SmiBitFieldMember<TemplateInfo_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: PropertyDescriptorObject_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
+    pub unsafe fn internal_load_const_bbad2(self) -> TemplateInfo_Flags {
+        TemplateInfo_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
+            self.base.internal_load_const_f32e3().base,
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn internal_store_Flags_0cd2b(this: *mut Self, value: TemplateInfo_Flags) {
+        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_4070a {
+impl SmiBitFieldMember<DebugInfo_Flags> {
     #[inline]
-    pub unsafe fn store(this: *mut Self, value: PrototypeInfo_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
-            this as *mut TaggedMember_Smi,
-            Smi::From31BitPattern(value.base.value() as i32),
-        );
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_bf934 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, value: SourceTextModule_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
-            this as *mut TaggedMember_Smi,
-            Smi::From31BitPattern(value.base.value() as i32),
-        );
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_c4746 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, value: StackFrameInfo_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
-            this as *mut TaggedMember_Smi,
-            Smi::From31BitPattern(value.base.value() as i32),
-        );
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_ae3b6 {
-    #[inline]
-    pub unsafe fn store(this: *mut Self, value: TemplateInfo_Flags) {
-        TaggedMember_Smi::store_no_write_barrier(
-            this as *mut TaggedMember_Smi,
-            Smi::From31BitPattern(value.base.value() as i32),
-        );
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_3857d {
-    #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> DebugInfo_Flags {
+    pub unsafe fn internal_Relaxed_Load_const_fb775(this: *const Self) -> DebugInfo_Flags {
         DebugInfo_Flags::new(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
-            TaggedMember_Smi::Relaxed_Load(this as *const TaggedMember_Smi).base,
+            TaggedMember_Smi::internal_Relaxed_Load_const_d857f(this as *const TaggedMember_Smi).base,
         )))
     }
-}
 
-impl internal_SmiBitFieldMember_Flags_384b5 {
     #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> Script_Flags {
-        Script_Flags::new_u32(Smi::To31BitPattern(Tagged_Object::new_TaggedImpl_1_usize(
-            TaggedMember_Smi::Relaxed_Load(this as *const TaggedMember_Smi).base,
-        )))
-    }
-}
-
-impl internal_SmiBitFieldMember_Flags_3857d {
-    #[inline]
-    pub unsafe fn Relaxed_Store(this: *mut Self, value: DebugInfo_Flags) {
-        TaggedMember_Smi::Relaxed_Store_no_write_barrier(
+    pub unsafe fn internal_Relaxed_Store_Flags_2a399(this: *mut Self, value: DebugInfo_Flags) {
+        TaggedMember_Smi::Relaxed_Store_no_write_barrier_Tagged_Smi(
             this as *mut TaggedMember_Smi,
             Smi::From31BitPattern(value.base.value() as i32),
         );
     }
 }
 
-impl internal_SmiBitFieldMember_Flags_384b5 {
+impl<T: Copy, const kFieldOffset: i32, CompressionScheme: Copy> TaggedField<T, kFieldOffset, CompressionScheme> {
+    // static
     #[inline]
-    pub unsafe fn Relaxed_Store(this: *mut Self, value: Script_Flags) {
-        TaggedMember_Smi::Relaxed_Store_no_write_barrier(
-            this as *mut TaggedMember_Smi,
-            Smi::From31BitPattern(value.base.value() as i32),
+    pub unsafe fn internal_address_Tagged_HeapObject_i32_3f4f1<const N: usize>(
+        host: Tagged_HeapObject,
+        offset: i32,
+    ) -> usize {
+        host.address().wrapping_add(N).wrapping_add(offset as usize)
+    }
+
+    // static
+    #[inline]
+    pub unsafe fn internal_location_Tagged_HeapObject_i32_560d9<const N: usize>(
+        host: Tagged_HeapObject,
+        offset: i32,
+    ) -> *mut u32 {
+        Self::internal_address_Tagged_HeapObject_i32_3f4f1::<N>(host, offset) as *mut u32
+    }
+}
+
+impl<T: Copy, U: Copy> TaggedField<T, 0, V8HeapCompressionSchemeImpl<U>> {
+    #[inline]
+    pub unsafe fn internal_address_Tagged_HeapObject_i32_772d3(host: Tagged_HeapObject, offset: i32) -> usize {
+        host.address().wrapping_add(offset as usize)
+    }
+
+    #[inline]
+    pub unsafe fn internal_location_Tagged_HeapObject_i32_c4e13(host: Tagged_HeapObject, offset: i32) -> *mut u32 {
+        Self::internal_address_Tagged_HeapObject_i32_772d3(host, offset) as *mut u32
+    }
+}
+
+impl<T: Copy, const kFieldOffset: i32> TaggedField<T, kFieldOffset, V8HeapCompressionSchemeImpl<MainCage>> {
+    // static
+    #[inline]
+    pub unsafe fn internal_tagged_to_full_u32_8deab(tagged_value: u32) -> usize {
+        V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(tagged_value)
+    }
+
+    // static
+    #[inline]
+    pub unsafe fn internal_load_Tagged_HeapObject_i32_bc127<const N: usize>(
+        host: Tagged_HeapObject,
+        offset: i32,
+    ) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+        let value = *Self::internal_location_Tagged_HeapObject_i32_560d9::<N>(host, offset);
+        internal_Tagged_c3d49::<T, Tagged_HeapObject>::internal_new_usize_70aa1(
+            Self::internal_tagged_to_full_u32_8deab(value),
+        )
+    }
+
+    // static
+    #[inline]
+    pub unsafe fn store<const N: usize>(host: Tagged_HeapObject, value: internal_Tagged_c3d49<T, Tagged_HeapObject>) {
+        Self::Relaxed_Store::<N>(host, value);
+    }
+}
+
+impl<T: Copy> TaggedField<T, 20, ExternalCodeCompressionScheme> {
+    #[inline]
+    pub unsafe fn internal_tagged_to_full_u32_3d5f5(tagged_value: u32) -> usize {
+        ExternalCodeCompressionScheme::DecompressTagged(tagged_value)
+    }
+}
+
+impl<T: Copy> TaggedField<T, 0, V8HeapCompressionSchemeImpl<TrustedCage>> {
+    #[inline]
+    pub unsafe fn internal_tagged_to_full_u32_ae9b3(tagged_value: u32) -> usize {
+        V8HeapCompressionSchemeImpl::<TrustedCage>::internal_DecompressTagged_u32_72e3b(tagged_value)
+    }
+
+    #[inline]
+    pub unsafe fn internal_load_Tagged_HeapObject_i32_68b69(
+        host: Tagged_HeapObject,
+        offset: i32,
+    ) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+        let value = *Self::internal_location_Tagged_HeapObject_i32_c4e13(host, offset);
+        internal_Tagged_c3d49::<T, Tagged_HeapObject>::internal_new_usize_70aa1(
+            Self::internal_tagged_to_full_u32_ae9b3(value),
+        )
+    }
+}
+
+impl<T: Copy, const kFieldOffset: i32, U: Copy> TaggedField<T, kFieldOffset, V8HeapCompressionSchemeImpl<U>> {
+    // static
+    #[inline]
+    pub unsafe fn internal_full_to_tagged_usize_bc9a3(value: usize) -> u32 {
+        V8HeapCompressionSchemeImpl::<U>::CompressObject(value)
+    }
+
+    // static
+    #[inline]
+    pub unsafe fn Relaxed_Store<const N: usize>(
+        host: Tagged_HeapObject,
+        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    ) {
+        let ptr = value.base.base.ptr();
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(
+            Self::internal_location_Tagged_HeapObject_i32_560d9::<N>(host, 0),
+            Self::internal_full_to_tagged_usize_bc9a3(ptr),
         );
     }
 }
 
-impl TaggedField_ByteArray_92 {
+impl TaggedField_Object_20_25a8 {
+    #[inline]
+    pub unsafe fn internal_full_to_tagged_usize_e8ed0(value: usize) -> u32 {
+        ExternalCodeCompressionScheme::CompressObject(value)
+    }
+
+    #[inline]
+    pub unsafe fn internal_load_Tagged_HeapObject_i32_7400c(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
+        let value = *Self::internal_location_Tagged_HeapObject_i32_560d9::<20>(host, offset);
+        Tagged_Object::new_usize(Self::internal_tagged_to_full_u32_3d5f5(value))
+    }
+
     // static
     #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(92).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_Code_4_2c4d {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(4).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_CodeWrapper_16 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(16).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_FixedArray_100 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(100).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_FixedArray_112 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(112).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_FixedArray_116 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(116).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_FixedArray_120 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(120).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_FixedArray_124 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(124).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_FixedArray_16 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(16).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_FixedArray_76 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(76).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_FixedArray_88 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(88).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_FixedArray_96 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(96).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_FixedUInt32Array_20 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(20).wrapping_add(offset as usize)
+    pub unsafe fn Release_Store_Tagged_Object(host: Tagged_HeapObject, value: Tagged_Object) {
+        let ptr = value.base.ptr();
+        AsAtomicImpl::<i32>::Release_Store_u32(
+            Self::internal_location_Tagged_HeapObject_i32_560d9::<20>(host, 0),
+            Self::internal_full_to_tagged_usize_e8ed0(ptr),
+        );
     }
 }
 
 impl TaggedField_e74b {
     #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(20).wrapping_add(offset as usize)
+    pub unsafe fn internal_load_Tagged_HeapObject_i32_3da41(
+        host: Tagged_HeapObject,
+        offset: i32,
+    ) -> internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject> {
+        let value = *Self::internal_location_Tagged_HeapObject_i32_560d9::<20>(host, offset);
+        internal_Tagged_c3d49::<InstructionStream, Tagged_HeapObject>::internal_new_usize_70aa1(
+            Self::internal_tagged_to_full_u32_3d5f5(value),
+        )
     }
-}
 
-impl TaggedField_Map {
+    // static
     #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_Map_8 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(8).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_MapWord {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_NativeContext_84 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(84).wrapping_add(offset as usize)
+    pub unsafe fn internal_Relaxed_Load_Tagged_HeapObject_i32_92dae(
+        host: Tagged_HeapObject,
+        offset: i32,
+    ) -> internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject> {
+        let value = AsAtomicImpl::<i32>::Relaxed_Load_u32(Self::internal_location_Tagged_HeapObject_i32_560d9::<20>(
+            host, offset,
+        )) as i32;
+        internal_Tagged_c3d49::<InstructionStream, Tagged_HeapObject>::internal_new_usize_70aa1(
+            Self::internal_tagged_to_full_u32_3d5f5(value as u32),
+        )
     }
 }
 
 impl TaggedField_Object {
     #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
+    pub unsafe fn internal_load_Tagged_HeapObject_i32_07ce6(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
+        let value = *Self::internal_location_Tagged_HeapObject_i32_c4e13(host, offset);
+        Tagged_Object::new_usize(Self::internal_tagged_to_full_u32_8deab(value))
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Load_Tagged_HeapObject_i32_971e8(
+        host: Tagged_HeapObject,
+        offset: i32,
+    ) -> Tagged_Object {
+        let value =
+            AsAtomicImpl::<i32>::Relaxed_Load_u32(Self::internal_location_Tagged_HeapObject_i32_c4e13(host, offset))
+                as i32;
+        Tagged_Object::new_usize(Self::internal_tagged_to_full_u32_8deab(value as u32))
+    }
+
+    // static
+    #[inline]
+    pub unsafe fn Acquire_Load(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
+        let value =
+            AsAtomicImpl::<i32>::Acquire_Load_u32(Self::internal_location_Tagged_HeapObject_i32_c4e13(host, offset))
+                as i32;
+        Tagged_Object::new_usize(Self::internal_tagged_to_full_u32_8deab(value as u32))
+    }
+
+    // static
+    #[inline]
+    pub unsafe fn SeqCst_Load(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
+        let value =
+            AsAtomicImpl::<i32>::SeqCst_Load_u32(Self::internal_location_Tagged_HeapObject_i32_c4e13(host, offset))
+                as i32;
+        Tagged_Object::new_usize(Self::internal_tagged_to_full_u32_8deab(value as u32))
     }
 }
 
 impl TaggedField_Object_0_418d {
     #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
+    pub unsafe fn internal_load_Tagged_HeapObject_i32_95f27(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
+        let value = *Self::internal_location_Tagged_HeapObject_i32_c4e13(host, offset);
+        Tagged_Object::new_usize(Self::internal_tagged_to_full_u32_ae9b3(value))
     }
 }
 
-impl TaggedField_Object_12 {
+impl<const kFieldOffset: i32> TaggedField<Object, kFieldOffset, V8HeapCompressionSchemeImpl<MainCage>> {
     #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(12).wrapping_add(offset as usize)
+    pub unsafe fn internal_load_Tagged_HeapObject_i32_bd42d<const N: usize>(
+        host: Tagged_HeapObject,
+        offset: i32,
+    ) -> Tagged_Object {
+        let value = *Self::internal_location_Tagged_HeapObject_i32_560d9::<N>(host, offset);
+        Tagged_Object::new_usize(Self::internal_tagged_to_full_u32_8deab(value))
+    }
+
+    #[inline]
+    pub unsafe fn store_Tagged_Object<const N: usize>(host: Tagged_HeapObject, value: Tagged_Object) {
+        Self::Relaxed_Store_Tagged_Object::<N>(host, value);
     }
 }
 
-impl TaggedField_Object_16 {
+impl<T: Copy> TaggedField<Object, 0, V8HeapCompressionSchemeImpl<T>> {
+    // static
     #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(16).wrapping_add(offset as usize)
+    pub unsafe fn store_Tagged_HeapObject_i32_Tagged_Object(
+        host: Tagged_HeapObject,
+        offset: i32,
+        value: Tagged_Object,
+    ) {
+        Self::Relaxed_Store_Tagged_HeapObject_i32_Tagged_Object(host, offset, value);
     }
-}
 
-impl TaggedField_Object_20_25a8 {
+    // static
     #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(20).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_Object_20 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(20).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_Object_4_0f57 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(4).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_Object_8_e7f9 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(8).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_Object_80 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(80).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_d7c5 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_0792 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_Smi_4 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(4).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_Smi_8 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(8).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_String__12 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(12).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_TrustedByteArray_6027 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_TrustedByteArray_9d67 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(8).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_5da4 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_cdcb {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_be00 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_7444 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
+    pub unsafe fn Relaxed_Store_Tagged_HeapObject_i32_Tagged_Object(
+        host: Tagged_HeapObject,
+        offset: i32,
+        value: Tagged_Object,
+    ) {
+        let ptr = value.base.ptr();
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(
+            Self::internal_location_Tagged_HeapObject_i32_c4e13(host, offset),
+            Self::internal_full_to_tagged_usize_bc9a3(ptr),
+        );
     }
 }
 
 impl TaggedField_TrustedObject_0_4572 {
     #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
+    pub unsafe fn store_Tagged_HeapObject_i32_Tagged_TrustedObject(
+        host: Tagged_HeapObject,
+        offset: i32,
+        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+    ) {
+        Self::Relaxed_Store_Tagged_HeapObject_i32_Tagged_TrustedObject(host, offset, value);
     }
-}
 
-impl TaggedField_192d {
     #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
+    pub unsafe fn Relaxed_Store_Tagged_HeapObject_i32_Tagged_TrustedObject(
+        host: Tagged_HeapObject,
+        offset: i32,
+        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+    ) {
+        let ptr = value.base.base.ptr();
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(
+            Self::internal_location_Tagged_HeapObject_i32_c4e13(host, offset),
+            Self::internal_full_to_tagged_usize_bc9a3(ptr),
+        );
     }
 }
 
 impl TaggedField_JSAny {
     #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_5a8d {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_8fb2 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_WasmInstanceObject_80 {
-    #[inline]
-    pub unsafe fn address(host: Tagged_HeapObject, offset: i32) -> usize {
-        host.address().wrapping_add(80).wrapping_add(offset as usize)
-    }
-}
-
-impl TaggedField_ByteArray_92 {
-    // static
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_Code_4_2c4d {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_CodeWrapper_16 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_FixedArray_100 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_FixedArray_112 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_FixedArray_116 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_FixedArray_120 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_FixedArray_124 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_FixedArray_16 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_FixedArray_76 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_FixedArray_88 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_FixedArray_96 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_FixedUInt32Array_20 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_e74b {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_Map {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_Map_8 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_MapWord {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_NativeContext_84 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_Object {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_Object_0_418d {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_Object_12 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_Object_16 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_Object_20_25a8 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_Object_20 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_Object_4_0f57 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_Object_8_e7f9 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_Object_80 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_d7c5 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_0792 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_Smi_4 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_Smi_8 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_String__12 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_TrustedByteArray_6027 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_TrustedByteArray_9d67 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_5da4 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_cdcb {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_be00 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_7444 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_TrustedObject_0_4572 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_192d {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_JSAny {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_5a8d {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_8fb2 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_WasmInstanceObject_80 {
-    #[inline]
-    pub unsafe fn location(host: Tagged_HeapObject, offset: i32) -> *mut u32 { Self::address(host, offset) as *mut u32 }
-}
-
-impl TaggedField_ByteArray_92 {
-    // static
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_CodeWrapper_16 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_FixedArray_100 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_FixedArray_112 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_FixedArray_116 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_FixedArray_120 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_FixedArray_124 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_FixedArray_16 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_FixedArray_76 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_FixedArray_88 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_FixedArray_96 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_FixedUInt32Array_20 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_e74b {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        ExternalCodeCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedField_Map_8 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_MapWord {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_NativeContext_84 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_Object {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_Object_0_418d {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedField_Object_12 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_Object_16 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_Object_20_25a8 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        ExternalCodeCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedField_Object_20 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_Object_80 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_d7c5 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedField_0792 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedField_String__12 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_TrustedByteArray_6027 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedField_5da4 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedField_cdcb {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedField_be00 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedField_7444 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedField_TrustedObject_0_4572 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedField_192d {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedField_JSAny {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_5a8d {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedField_8fb2 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize {
-        TrustedSpaceCompressionScheme::DecompressTagged(tagged_value)
-    }
-}
-
-impl TaggedField_WasmInstanceObject_80 {
-    #[inline]
-    pub unsafe fn tagged_to_full(tagged_value: u32) -> usize { V8HeapCompressionScheme::DecompressTagged(tagged_value) }
-}
-
-impl TaggedField_ByteArray_92 {
-    // static
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_Code_4_2c4d {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_CodeWrapper_16 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_FixedArray_100 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_FixedArray_112 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_FixedArray_116 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_FixedArray_120 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_FixedArray_124 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_FixedArray_16 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_FixedArray_76 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_FixedArray_88 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_FixedArray_96 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_FixedUInt32Array_20 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_Map {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_Map_8 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_MapWord {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_NativeContext_84 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_Object {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_Object_0_418d {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_Object_12 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_Object_16 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_Object_20_25a8 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { ExternalCodeCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_Object_20 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_Object_4_0f57 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_Object_8_e7f9 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_Smi_4 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_Smi_8 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_String__12 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_TrustedByteArray_9d67 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_TrustedObject_0_4572 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { TrustedSpaceCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_WasmInstanceObject_80 {
-    #[inline]
-    pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionScheme::CompressObject(value) }
-}
-
-impl TaggedField_ByteArray_92 {
-    // static
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_ByteArray {
-        let value = *Self::location(host, offset);
-        Tagged_ByteArray::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_CodeWrapper_16 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_CodeWrapper {
-        let value = *Self::location(host, offset);
-        Tagged_CodeWrapper::new(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_FixedArray_100 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_FixedArray {
-        let value = *Self::location(host, offset);
-        Tagged_FixedArray::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_FixedArray_112 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_FixedArray {
-        let value = *Self::location(host, offset);
-        Tagged_FixedArray::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_FixedArray_116 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_FixedArray {
-        let value = *Self::location(host, offset);
-        Tagged_FixedArray::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_FixedArray_120 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_FixedArray {
-        let value = *Self::location(host, offset);
-        Tagged_FixedArray::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_FixedArray_124 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_FixedArray {
-        let value = *Self::location(host, offset);
-        Tagged_FixedArray::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_FixedArray_16 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_FixedArray {
-        let value = *Self::location(host, offset);
-        Tagged_FixedArray::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_FixedArray_76 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_FixedArray {
-        let value = *Self::location(host, offset);
-        Tagged_FixedArray::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_FixedArray_88 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_FixedArray {
-        let value = *Self::location(host, offset);
-        Tagged_FixedArray::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_FixedArray_96 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_FixedArray {
-        let value = *Self::location(host, offset);
-        Tagged_FixedArray::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_FixedUInt32Array_20 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_FixedUInt32Array {
-        let value = *Self::location(host, offset);
-        Tagged_FixedUInt32Array::new(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_e74b {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_InstructionStream {
-        let value = *Self::location(host, offset);
-        Tagged_InstructionStream::new(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_Map_8 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_Map {
-        let value = *Self::location(host, offset);
-        Tagged_Map::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_NativeContext_84 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_NativeContext {
-        let value = *Self::location(host, offset);
-        Tagged_NativeContext::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_Object {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
-        let value = *Self::location(host, offset);
-        Tagged_Object::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_Object_0_418d {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
-        let value = *Self::location(host, offset);
-        Tagged_Object::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_Object_12 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
-        let value = *Self::location(host, offset);
-        Tagged_Object::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_Object_16 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
-        let value = *Self::location(host, offset);
-        Tagged_Object::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_Object_20_25a8 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
-        let value = *Self::location(host, offset);
-        Tagged_Object::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_Object_20 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
-        let value = *Self::location(host, offset);
-        Tagged_Object::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_Object_80 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
-        let value = *Self::location(host, offset);
-        Tagged_Object::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_d7c5 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_ProtectedFixedArray {
-        let value = *Self::location(host, offset);
-        Tagged_ProtectedFixedArray::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_0792 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_ProtectedWeakFixedArray {
-        let value = *Self::location(host, offset);
-        Tagged_ProtectedWeakFixedArray::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_String__12 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_String_ {
-        let value = *Self::location(host, offset);
-        Tagged_String_::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_TrustedByteArray_6027 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_TrustedByteArray {
-        let value = *Self::location(host, offset);
-        Tagged_TrustedByteArray::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_5da4 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_TrustedFixedAddressArray {
-        let value = *Self::location(host, offset);
-        Tagged_TrustedFixedAddressArray::new(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_cdcb {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_TrustedFixedArray {
-        let value = *Self::location(host, offset);
-        Tagged_TrustedFixedArray::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_be00 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_7ba8 {
-        let value = *Self::location(host, offset);
-        Tagged_7ba8::new(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_7444 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_TrustedManaged_NativeModule {
-        let value = *Self::location(host, offset);
-        Tagged_TrustedManaged_NativeModule::new(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_TrustedObject_0_4572 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_TrustedObject {
-        let value = *Self::location(host, offset);
-        Tagged_TrustedObject::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_192d {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_TrustedPodArray_WireBytesRef {
-        let value = *Self::location(host, offset);
-        Tagged_TrustedPodArray_WireBytesRef::new(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_5a8d {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_WasmDispatchTable {
-        let value = *Self::location(host, offset);
-        Tagged_WasmDispatchTable::new_usize(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_8fb2 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_WasmDispatchTableForImports {
-        let value = *Self::location(host, offset);
-        Tagged_WasmDispatchTableForImports::new(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_WasmInstanceObject_80 {
-    #[inline]
-    pub unsafe fn load(host: Tagged_HeapObject, offset: i32) -> Tagged_WasmInstanceObject {
-        let value = *Self::location(host, offset);
-        Tagged_WasmInstanceObject::new(Self::tagged_to_full(value))
-    }
-}
-
-impl TaggedField_ByteArray_92 {
-    // static
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_ByteArray) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_CodeWrapper_16 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_CodeWrapper) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_FixedArray_100 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_FixedArray) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_FixedArray_112 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_FixedArray) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_FixedArray_116 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_FixedArray) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_FixedArray_120 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_FixedArray) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_FixedArray_124 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_FixedArray) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_FixedArray_16 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_FixedArray) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_FixedArray_76 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_FixedArray) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_FixedArray_88 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_FixedArray) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_FixedArray_96 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_FixedArray) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_FixedUInt32Array_20 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_FixedUInt32Array) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_Map_8 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_Map) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_NativeContext_84 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_NativeContext) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_Object_12 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_Object) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_Object_16 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_Object) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_Object_20 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_Object) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_String__12 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_String_) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_WasmInstanceObject_80 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, value: Tagged_WasmInstanceObject) { Self::Relaxed_Store(host, value); }
-}
-
-impl TaggedField_Object {
-    // static
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, offset: i32, value: Tagged_Object) {
-        Self::Relaxed_Store(host, offset, value);
-    }
-}
-
-impl TaggedField_Object_0_418d {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, offset: i32, value: Tagged_Object) {
-        Self::Relaxed_Store(host, offset, value);
-    }
-}
-
-impl TaggedField_TrustedObject_0_4572 {
-    #[inline]
-    pub unsafe fn store(host: Tagged_HeapObject, offset: i32, value: Tagged_TrustedObject) {
-        Self::Relaxed_Store(host, offset, value);
-    }
-}
-
-impl TaggedField_e74b {
-    // static
-    #[inline]
-    pub unsafe fn Relaxed_Load(host: Tagged_HeapObject, offset: i32) -> Tagged_InstructionStream {
-        let value = AsAtomic32::Relaxed_Load_u32(Self::location(host, offset)) as i32;
-        Tagged_InstructionStream::new(Self::tagged_to_full(value as u32))
-    }
-}
-
-impl TaggedField_Object {
-    #[inline]
-    pub unsafe fn Relaxed_Load(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
-        let value = AsAtomic32::Relaxed_Load_u32(Self::location(host, offset)) as i32;
-        Tagged_Object::new_usize(Self::tagged_to_full(value as u32))
-    }
-}
-
-impl TaggedField_JSAny {
-    #[inline]
-    pub unsafe fn Relaxed_Load(host: Tagged_HeapObject, offset: i32) -> Tagged_JSAny {
-        let value = AsAtomic32::Relaxed_Load_u32(Self::location(host, offset)) as i32;
-        Tagged_JSAny::new_usize(Self::tagged_to_full(value as u32))
+    pub unsafe fn internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(
+        host: Tagged_HeapObject,
+        offset: i32,
+    ) -> internal_Tagged_351e1<JSAny, Tagged_Object> {
+        let value =
+            AsAtomicImpl::<i32>::Relaxed_Load_u32(Self::internal_location_Tagged_HeapObject_i32_c4e13(host, offset))
+                as i32;
+        internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_usize_380c7(
+            Self::internal_tagged_to_full_u32_8deab(value as u32),
+        )
     }
 }
 
@@ -11062,346 +1942,149 @@ impl TaggedField_MapWord {
     // static
     #[inline]
     pub unsafe fn Relaxed_Load_Map_Word(host: Tagged_HeapObject) -> MapWord {
-        let value = AsAtomic32::Relaxed_Load_u32(Self::location(host, 0)) as i32;
-        MapWord::new(Self::tagged_to_full(value as u32))
+        let value =
+            AsAtomicImpl::<i32>::Relaxed_Load_u32(Self::internal_location_Tagged_HeapObject_i32_c4e13(host, 0)) as i32;
+        MapWord::new(Self::internal_tagged_to_full_u32_8deab(value as u32))
+    }
+
+    // static
+    #[inline]
+    pub unsafe fn Relaxed_Store_Map_Word(host: Tagged_HeapObject, value: MapWord) {
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(
+            Self::internal_location_Tagged_HeapObject_i32_c4e13(host, 0),
+            Self::internal_full_to_tagged_usize_bc9a3(value.ptr()),
+        );
+    }
+
+    // static
+    #[inline]
+    pub unsafe fn Acquire_Load_No_Unpack(host: Tagged_HeapObject, offset: i32) -> MapWord {
+        let value =
+            AsAtomicImpl::<i32>::Acquire_Load_u32(Self::internal_location_Tagged_HeapObject_i32_c4e13(host, offset))
+                as i32;
+        MapWord::new(Self::internal_tagged_to_full_u32_8deab(value as u32))
+    }
+
+    // static
+    #[inline]
+    pub unsafe fn Release_Store_Map_Word(host: Tagged_HeapObject, value: MapWord) {
+        let ptr = value.ptr();
+        AsAtomicImpl::<i32>::Release_Store_u32(
+            Self::internal_location_Tagged_HeapObject_i32_c4e13(host, 0),
+            Self::internal_full_to_tagged_usize_bc9a3(ptr),
+        );
+    }
+
+    // static
+    #[inline]
+    pub unsafe fn Relaxed_CompareAndSwap(host: Tagged_HeapObject, old: MapWord, value: MapWord) -> u32 {
+        let old_value = Self::internal_full_to_tagged_usize_bc9a3(old.ptr());
+        let new_value = Self::internal_full_to_tagged_usize_bc9a3(value.ptr());
+        let result = AsAtomicImpl::<i32>::Relaxed_CompareAndSwap_u32(
+            Self::internal_location_Tagged_HeapObject_i32_c4e13(host, 0),
+            old_value,
+            new_value,
+        );
+        result
     }
 }
 
 impl TaggedField_Map {
-    // static
     #[inline]
-    pub unsafe fn Relaxed_Store_Map_Word(host: Tagged_HeapObject, value: Tagged_Map) {
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(value.base.base.ptr()));
+    pub unsafe fn Relaxed_Store_Map_Word_Tagged_Map(
+        host: Tagged_HeapObject,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(
+            Self::internal_location_Tagged_HeapObject_i32_c4e13(host, 0),
+            Self::internal_full_to_tagged_usize_bc9a3(value.base.base.ptr()),
+        );
     }
 }
 
-impl TaggedField_MapWord {
+impl<const kFieldOffset: i32, T: Copy> TaggedField<Object, kFieldOffset, V8HeapCompressionSchemeImpl<T>> {
     #[inline]
-    pub unsafe fn Relaxed_Store_Map_Word(host: Tagged_HeapObject, value: MapWord) {
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(value.ptr()));
+    pub unsafe fn Relaxed_Store_Tagged_Object<const N: usize>(host: Tagged_HeapObject, value: Tagged_Object) {
+        let ptr = value.base.ptr();
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(
+            Self::internal_location_Tagged_HeapObject_i32_560d9::<N>(host, 0),
+            Self::internal_full_to_tagged_usize_bc9a3(ptr),
+        );
     }
 }
 
-impl TaggedField_ByteArray_92 {
-    // static
+impl<const kFieldOffset: i32> TaggedField<Smi, kFieldOffset, V8HeapCompressionSchemeImpl<MainCage>> {
     #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_ByteArray) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_CodeWrapper_16 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_CodeWrapper) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_FixedArray_100 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_FixedArray) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_FixedArray_112 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_FixedArray) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_FixedArray_116 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_FixedArray) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_FixedArray_120 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_FixedArray) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_FixedArray_124 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_FixedArray) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_FixedArray_16 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_FixedArray) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_FixedArray_76 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_FixedArray) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_FixedArray_88 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_FixedArray) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_FixedArray_96 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_FixedArray) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_FixedUInt32Array_20 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_FixedUInt32Array) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_Map_8 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_Map) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_NativeContext_84 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_NativeContext) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_Object_12 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_Object) {
-        let ptr: usize = value.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_Object_16 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_Object) {
-        let ptr: usize = value.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_Object_20 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_Object) {
-        let ptr: usize = value.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_Object_4_0f57 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_Object) {
-        let ptr: usize = value.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_Object_8_e7f9 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_Object) {
-        let ptr: usize = value.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_Smi_4 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_Smi) {
-        let ptr: usize = value.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_Smi_8 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_Smi) {
-        let ptr: usize = value.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_String__12 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_String_) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_TrustedByteArray_9d67 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_TrustedByteArray) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_WasmInstanceObject_80 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, value: Tagged_WasmInstanceObject) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_Object {
-    // static
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, offset: i32, value: Tagged_Object) {
-        let ptr: usize = value.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, offset), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_Object_0_418d {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, offset: i32, value: Tagged_Object) {
-        let ptr: usize = value.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, offset), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_TrustedObject_0_4572 {
-    #[inline]
-    pub unsafe fn Relaxed_Store(host: Tagged_HeapObject, offset: i32, value: Tagged_TrustedObject) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Relaxed_Store_u32(Self::location(host, offset), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_Object {
-    // static
-    #[inline]
-    pub unsafe fn Acquire_Load(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
-        let value = AsAtomic32::Acquire_Load_u32(Self::location(host, offset)) as i32;
-        Tagged_Object::new_usize(Self::tagged_to_full(value as u32))
-    }
-}
-
-impl TaggedField_MapWord {
-    // static
-    #[inline]
-    pub unsafe fn Acquire_Load_No_Unpack(host: Tagged_HeapObject, offset: i32) -> MapWord {
-        let value = AsAtomic32::Acquire_Load_u32(Self::location(host, offset)) as i32;
-        MapWord::new(Self::tagged_to_full(value as u32))
+    pub unsafe fn Relaxed_Store_Tagged_Smi<const N: usize>(host: Tagged_HeapObject, value: Tagged_Smi) {
+        let ptr = value.base.ptr();
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(
+            Self::internal_location_Tagged_HeapObject_i32_560d9::<N>(host, 0),
+            Self::internal_full_to_tagged_usize_bc9a3(ptr),
+        );
     }
 }
 
 impl TaggedField_Code_4_2c4d {
-    // static
     #[inline]
-    pub unsafe fn Release_Store(host: Tagged_HeapObject, value: Tagged_Code) {
-        let ptr: usize = value.base.base.ptr();
-        AsAtomic32::Release_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_Object_20_25a8 {
-    #[inline]
-    pub unsafe fn Release_Store(host: Tagged_HeapObject, value: Tagged_Object) {
-        let ptr: usize = value.base.ptr();
-        AsAtomic32::Release_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
+    pub unsafe fn Release_Store_Tagged_Code(
+        host: Tagged_HeapObject,
+        value: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+    ) {
+        let ptr = value.base.base.ptr();
+        AsAtomicImpl::<i32>::Release_Store_u32(
+            Self::internal_location_Tagged_HeapObject_i32_560d9::<4>(host, 0),
+            Self::internal_full_to_tagged_usize_bc9a3(ptr),
+        );
     }
 }
 
 impl TaggedField_Smi_4 {
     #[inline]
     pub unsafe fn Release_Store(host: Tagged_HeapObject, value: Tagged_Smi) {
-        let ptr: usize = value.base.ptr();
-        AsAtomic32::Release_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-}
-
-impl TaggedField_MapWord {
-    // static
-    #[inline]
-    pub unsafe fn Release_Store_Map_Word(host: Tagged_HeapObject, value: MapWord) {
-        let ptr: usize = value.ptr();
-        AsAtomic32::Release_Store_u32(Self::location(host, 0), Self::full_to_tagged(ptr));
-    }
-
-    // static
-    #[inline]
-    pub unsafe fn Relaxed_CompareAndSwap(host: Tagged_HeapObject, old: MapWord, value: MapWord) -> u32 {
-        let old_value = Self::full_to_tagged(old.ptr());
-        let new_value = Self::full_to_tagged(value.ptr());
-        let result = AsAtomic32::Relaxed_CompareAndSwap_u32(Self::location(host, 0), old_value, new_value);
-        result
-    }
-}
-
-impl TaggedField_Object {
-    // static
-    #[inline]
-    pub unsafe fn SeqCst_Load(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
-        let value = AsAtomic32::SeqCst_Load_u32(Self::location(host, offset)) as i32;
-        Tagged_Object::new_usize(Self::tagged_to_full(value as u32))
+        let ptr = value.base.ptr();
+        AsAtomicImpl::<i32>::Release_Store_u32(
+            Self::internal_location_Tagged_HeapObject_i32_560d9::<4>(host, 0),
+            Self::internal_full_to_tagged_usize_bc9a3(ptr),
+        );
     }
 }
 
 impl JSDispatchHandleMember {
     #[inline]
-    pub unsafe fn Relaxed_Load(this: *const Self) -> JSDispatchHandle {
-        JSDispatchHandle::base_new_u32_ref_ab1dd(__atomic_base_u32_0::load(
-            &raw const (*this).storage_.base.base,
-            memory_order_relaxed,
-        ))
+    pub unsafe fn Relaxed_Load(this: *const Self) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
+        StrongAlias::<JSDispatchHandleAliasTag, u32>::base_new_T_68e01(
+            __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).storage_.base.base,
+                memory_order_relaxed,
+            ),
+        )
     }
 
     #[inline]
-    pub unsafe fn Acquire_Load(this: *const Self) -> JSDispatchHandle {
-        JSDispatchHandle::base_new_u32_ref_ab1dd(__atomic_base_u32_0::load(
-            &raw const (*this).storage_.base.base,
-            memory_order_acquire,
-        ))
+    pub unsafe fn Acquire_Load(this: *const Self) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
+        StrongAlias::<JSDispatchHandleAliasTag, u32>::base_new_T_68e01(
+            __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).storage_.base.base,
+                memory_order_acquire,
+            ),
+        )
     }
 
     #[inline]
     pub unsafe fn Relaxed_Clear(this: *mut Self) {
-        __atomic_base_u32_0::store(&raw mut (*this).storage_.base.base, 0, memory_order_relaxed);
+        __atomic_base_ForceState_0::store(&raw mut (*this).storage_.base.base, 0, memory_order_relaxed);
     }
 
     #[inline]
     pub unsafe fn Release_Store(
         this: *mut Self,
         host: *mut HeapObject,
-        mut handle: JSDispatchHandle,
+        mut handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
         mode: WriteBarrierMode,
     ) {
-        __atomic_base_u32_0::store(
+        __atomic_base_ForceState_0::store(
             &raw mut (*this).storage_.base.base,
-            *JSDispatchHandle::base_value_d5577(&raw mut handle),
+            *StrongAlias::<JSDispatchHandleAliasTag, u32>::base_value_bcff7(&raw mut handle),
             memory_order_release,
         );
         WriteBarrier::ForJSDispatchHandle(host, handle, mode);
@@ -11410,1162 +2093,440 @@ impl JSDispatchHandleMember {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TaggedMember_ArrayList {
-    pub base: TaggedImpl_0_u32,
+pub struct TaggedMember<T, CompressionScheme> {
+    pub base: TaggedImpl<0, u32>,
+    pub _of: std::marker::PhantomData<(T, CompressionScheme)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Boolean {
-    pub base: TaggedImpl_0_u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_ByteArray {
-    pub base: TaggedImpl_0_u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_BytecodeArray_baf2 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_ArrayList = TaggedMember<ArrayList, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_BytecodeWrapper {
-    pub base: TaggedImpl_0_u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Cell {
-    pub base: TaggedImpl_0_u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_ClosureFeedbackCellArray {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Boolean = TaggedMember<Boolean, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Code_144a {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_ByteArray = TaggedMember<ByteArray, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Context {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_BytecodeArray_baf2 = TaggedMember<BytecodeArray, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_CppGCManaged_Duration {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_BytecodeWrapper = TaggedMember<BytecodeWrapper, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_CppGCManaged_Instant {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Cell = TaggedMember<Cell, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_CppGCManaged_PlainDate {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_ClosureFeedbackCellArray =
+    TaggedMember<ClosureFeedbackCellArray, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_CppGCManaged_PlainDateTime {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Code_144a = TaggedMember<Code, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_CppGCManaged_PlainMonthDay {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Context = TaggedMember<Context, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_CppGCManaged_PlainTime {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_CppGCManaged_Duration =
+    TaggedMember<CppGCManaged<Duration>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_CppGCManaged_PlainYearMonth {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_CppGCManaged_Instant = TaggedMember<CppGCManaged<Instant>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_CppGCManaged_ZonedDateTime {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_CppGCManaged_PlainDate =
+    TaggedMember<CppGCManaged<PlainDate>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_CppGCManaged_BackingStore {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_CppGCManaged_PlainDateTime =
+    TaggedMember<CppGCManaged<PlainDateTime>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_c12d {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_CppGCManaged_PlainMonthDay =
+    TaggedMember<CppGCManaged<PlainMonthDay>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_e0a6 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_CppGCManaged_PlainTime =
+    TaggedMember<CppGCManaged<PlainTime>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_CppGCManaged_PluralRulesInternal {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_CppGCManaged_PlainYearMonth =
+    TaggedMember<CppGCManaged<PlainYearMonth>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_CppGCManaged_NativeModule {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_CppGCManaged_ZonedDateTime =
+    TaggedMember<CppGCManaged<ZonedDateTime>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_CppGCManagedBase {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_CppGCManaged_BackingStore =
+    TaggedMember<CppGCManaged<BackingStore>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_DependentCode {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_c12d = TaggedMember<CppGCManaged<DisplayNamesInternal>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_EnumCache {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_e0a6 =
+    TaggedMember<CppGCManaged<IcuBreakIteratorWithText>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_FeedbackCell {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_CppGCManaged_PluralRulesInternal =
+    TaggedMember<CppGCManaged<PluralRulesInternal>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_FixedArray {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_CppGCManaged_NativeModule =
+    TaggedMember<CppGCManaged<NativeModule>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_FixedArrayBase {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_CppGCManagedBase = TaggedMember<CppGCManagedBase, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Foreign {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_DependentCode = TaggedMember<DependentCode, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_HeapObject {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_EnumCache = TaggedMember<EnumCache, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_InterceptorInfo {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_FeedbackCell = TaggedMember<FeedbackCell, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_InternalizedString {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_FixedArray = TaggedMember<FixedArray, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_JSArray {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_FixedArrayBase = TaggedMember<FixedArrayBase, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_JSArrayBuffer {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Foreign = TaggedMember<Foreign, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_JSFinalizationRegistry {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_HeapObject = TaggedMember<HeapObject, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_JSFunction {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_InterceptorInfo = TaggedMember<InterceptorInfo, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_JSGeneratorObject {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_InternalizedString = TaggedMember<InternalizedString, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_JSGlobalProxy {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_JSArray = TaggedMember<JSArray, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_JSObject {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_JSArrayBuffer = TaggedMember<JSArrayBuffer, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_JSPromise {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_JSFinalizationRegistry =
+    TaggedMember<JSFinalizationRegistry, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_JSReceiver {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_JSFunction = TaggedMember<JSFunction, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Map {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_JSGeneratorObject = TaggedMember<JSGeneratorObject, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Module {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_JSGlobalProxy = TaggedMember<JSGlobalProxy, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Name {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_JSObject = TaggedMember<JSObject, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_NameToIndexHashTable {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_JSPromise = TaggedMember<JSPromise, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_NativeContext {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_JSReceiver = TaggedMember<JSReceiver, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Object {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Map = TaggedMember<Map, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_ObjectBoilerplateDescription {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Module = TaggedMember<Module, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_ObjectHashTable {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Name = TaggedMember<Name, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_PreparseData {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_NameToIndexHashTable = TaggedMember<NameToIndexHashTable, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_RegExpDataWrapper {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_NativeContext = TaggedMember<NativeContext, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Script {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Object = TaggedMember<Object, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_SharedFunctionInfo {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_ObjectBoilerplateDescription =
+    TaggedMember<ObjectBoilerplateDescription, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Smi {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_ObjectHashTable = TaggedMember<ObjectHashTable, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_StackTraceInfo {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_PreparseData = TaggedMember<PreparseData, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_String_ {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_RegExpDataWrapper = TaggedMember<RegExpDataWrapper, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_TrustedByteArray_f465 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Script = TaggedMember<Script, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_7b52 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_SharedFunctionInfo = TaggedMember<SharedFunctionInfo, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_TurbofanType {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Smi = TaggedMember<Smi, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_ArrayList_Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_StackTraceInfo = TaggedMember<StackTraceInfo, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_28cd {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_String_ = TaggedMember<String_, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_ByteArray_FixedArray {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_TrustedByteArray_f465 = TaggedMember<TrustedByteArray, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Cell_Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_7b52 = TaggedMember<TrustedFixedArray, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_CoverageInfo_Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_TurbofanType = TaggedMember<TurbofanType, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_DependentCode_Map {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_ArrayList_Undefined =
+    TaggedMember<internal_Union_e13b5<ArrayList, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_DescriptorArray_WasmStruct {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_28cd =
+    TaggedMember<internal_Union_e13b5<AsyncGeneratorRequest, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_07dd {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_ByteArray_FixedArray =
+    TaggedMember<internal_Union_e13b5<ByteArray, FixedArray>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_7e2d {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Cell_Undefined =
+    TaggedMember<internal_Union_e13b5<Cell, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_0049 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_CoverageInfo_Undefined =
+    TaggedMember<internal_Union_e13b5<CoverageInfo, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_42ea {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_DependentCode_Map =
+    TaggedMember<internal_Union_e13b5<DependentCode, Map>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_993a {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_DescriptorArray_WasmStruct =
+    TaggedMember<internal_Union_e13b5<DescriptorArray, WasmStruct>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_JSArrayBuffer_Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_07dd = TaggedMember<Union_FixedArray_BreakPoint_Undefined, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_bb0e {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_7e2d =
+    TaggedMember<internal_Union_e13b5<FixedArray, NumberDictionary>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_JSCallable {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_0049 = TaggedMember<Union_FixedArray_8262, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_fc43 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_42ea =
+    TaggedMember<internal_Union_e13b5<FunctionTemplateInfo, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_JSFunction_Smi {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_993a =
+    TaggedMember<internal_Union_e13b5<FunctionTemplateRareData, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_JSFunction_Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_JSArrayBuffer_Undefined =
+    TaggedMember<internal_Union_e13b5<JSArrayBuffer, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_3610 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_bb0e = TaggedMember<Union_JSBoundFunction_d7f0, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_JSObjectOrUndefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_JSCallable = TaggedMember<JSCallable, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_810b {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_fc43 =
+    TaggedMember<internal_Union_e13b5<JSFinalizationRegistry, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_JSPromise_Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_JSFunction_Smi =
+    TaggedMember<internal_Union_e13b5<JSFunction, Smi>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_55dd {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_JSFunction_Undefined =
+    TaggedMember<internal_Union_e13b5<JSFunction, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_JSPrototype {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_3610 =
+    TaggedMember<internal_Union_e13b5<JSModuleNamespace, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_JSReceiver_Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_JSObjectOrUndefined =
+    TaggedMember<internal_Union_e13b5<JSObject, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Name_Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_810b = TaggedMember<Union_JSPromise_98dd, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Null_Weak_Map {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_JSPromise_Undefined =
+    TaggedMember<internal_Union_e13b5<JSPromise, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Object_Hole {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_55dd = TaggedMember<Union_JSReceiver_Map_Tuple2_TheHole, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_3116 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_JSPrototype =
+    TaggedMember<internal_Union_e13b5<JSReceiver, Null>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_92bb {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_JSReceiver_Undefined =
+    TaggedMember<internal_Union_e13b5<JSReceiver, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_ScopeInfo_Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Name_Undefined =
+    TaggedMember<internal_Union_e13b5<Name, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_9752 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Null_Weak_Map = TaggedMember<Union_Null_Weak_Map, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_SharedFunctionInfo_Script {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Object_Hole =
+    TaggedMember<internal_Union_e13b5<Object, Hole>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_3d82 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_3116 =
+    TaggedMember<internal_Union_e13b5<PrototypeSharedClosureInfo, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_AllocationSite {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_92bb = TaggedMember<Union_ScopeInfo_5fcd, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_ByteArray {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_ScopeInfo_Undefined =
+    TaggedMember<internal_Union_e13b5<ScopeInfo, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_923b {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_9752 = TaggedMember<Union_1fd9, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_f77a {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_SharedFunctionInfo_Script =
+    TaggedMember<internal_Union_e13b5<SharedFunctionInfo, Script>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_Cell {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_3d82 =
+    TaggedMember<internal_Union_e13b5<SharedFunctionInfo, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_Code {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_AllocationSite =
+    TaggedMember<internal_Union_e13b5<Smi, AllocationSite>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_CppGCManagedBase {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_ByteArray =
+    TaggedMember<internal_Union_e13b5<Smi, ByteArray>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_c02b {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_923b =
+    TaggedMember<internal_Union_e13b5<Smi, BytecodeArray>, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_FixedArray_Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_f77a = TaggedMember<Union_Smi_Cell_Weak_JSArrayBufferView, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_FixedArray {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_Cell =
+    TaggedMember<internal_Union_e13b5<Smi, Cell>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_Foreign_Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_Code =
+    TaggedMember<internal_Union_e13b5<Smi, Code>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_54d2 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_CppGCManagedBase =
+    TaggedMember<internal_Union_e13b5<Smi, CppGCManagedBase>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_8f8e {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_c02b = TaggedMember<Union_Smi_FixedArray_bcbc, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_0861 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_FixedArray_Undefined =
+    TaggedMember<Union_Smi_FixedArray_Undefined, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_086f {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_FixedArray =
+    TaggedMember<internal_Union_e13b5<Smi, FixedArray>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_JSAny {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_Foreign_Undefined =
+    TaggedMember<Union_Smi_Foreign_Undefined, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_1eb5 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_54d2 = TaggedMember<Union_Smi_57b0, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Number {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_8f8e = TaggedMember<Union_Smi_HeapNumber_66d4, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_MaybeObject {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_0861 = TaggedMember<Union_Smi_HeapNumber_912c, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_Hole {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_086f = TaggedMember<Union_Smi_HeapNumber_0d75, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_4598 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_JSAny = TaggedMember<JSAny, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_JSObject {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_1eb5 = TaggedMember<Union_Smi_HeapNumber_BigInt_Undefined, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_LoadHandler {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Number =
+    TaggedMember<internal_Union_e13b5<Smi, HeapNumber>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_3aa6 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_MaybeObject = TaggedMember<MaybeObject, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_d500 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_Hole =
+    TaggedMember<internal_Union_e13b5<Smi, Hole>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_PromiseReaction {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_4598 = TaggedMember<Union_Smi_InterceptorInfo_Undefined, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_SharedFunctionInfo {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_JSObject =
+    TaggedMember<internal_Union_e13b5<Smi, JSObject>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_String__ScopeInfo {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_LoadHandler =
+    TaggedMember<internal_Union_e13b5<Smi, LoadHandler>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_String_ {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_3aa6 = TaggedMember<Union_Smi_Map_Weak_Map_07c1, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_9463 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_d500 = TaggedMember<Union_Smi_79d6, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_3362 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_PromiseReaction =
+    TaggedMember<internal_Union_e13b5<Smi, PromiseReaction>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_0f9b {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_SharedFunctionInfo =
+    TaggedMember<internal_Union_e13b5<Smi, SharedFunctionInfo>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_b24f {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_String__ScopeInfo =
+    TaggedMember<Union_Smi_String__ScopeInfo, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_String_ =
+    TaggedMember<internal_Union_e13b5<Smi, String_>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Smi_WeakArrayList {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_9463 = TaggedMember<Union_Smi_b316, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_SourceTextModule_TheHole {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_3362 =
+    TaggedMember<internal_Union_e13b5<Smi, TrustedByteArray>, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_StackTraceInfo_TheHole {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_0f9b = TaggedMember<Union_Smi_5528, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_String__Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_b24f =
+    TaggedMember<internal_Union_e13b5<Smi, TrustedObject>, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_6f09 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_Undefined =
+    TaggedMember<internal_Union_e13b5<Smi, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_TheHole_JSObject {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Smi_WeakArrayList =
+    TaggedMember<internal_Union_e13b5<Smi, WeakArrayList>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Undefined_AccessCheckInfo {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_SourceTextModule_TheHole =
+    TaggedMember<internal_Union_e13b5<SourceTextModule, TheHole>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_a145 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_StackTraceInfo_TheHole =
+    TaggedMember<internal_Union_e13b5<StackTraceInfo, TheHole>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_8eba {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_String__Undefined =
+    TaggedMember<internal_Union_e13b5<String_, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Undefined_InterceptorInfo {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_6f09 = TaggedMember<Union_Symbol_JSReceiver_Undefined, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_Undefined_JSFunction {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_TheHole_JSObject =
+    TaggedMember<internal_Union_e13b5<TheHole, JSObject>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_43b2 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Undefined_AccessCheckInfo =
+    TaggedMember<internal_Union_e13b5<Undefined, AccessCheckInfo>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_bd01 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_a145 = TaggedMember<Union_Undefined_b0bf, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_WasmCustomMapWrapper_Null {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_8eba =
+    TaggedMember<internal_Union_e13b5<Undefined, FunctionTemplateInfo>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_2772 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Undefined_InterceptorInfo =
+    TaggedMember<internal_Union_e13b5<Undefined, InterceptorInfo>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_WeakArrayList_Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_Undefined_JSFunction =
+    TaggedMember<internal_Union_e13b5<Undefined, JSFunction>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_Union_WeakCell_Undefined {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_43b2 = TaggedMember<Union_Undefined_7b86, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_0392 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_bd01 =
+    TaggedMember<internal_Union_e13b5<Undefined, ObjectTemplateInfo>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_WasmCustomMap {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_WasmCustomMapWrapper_Null =
+    TaggedMember<internal_Union_e13b5<WasmCustomMapWrapper, Null>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_WasmFuncRef {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_2772 = TaggedMember<
+    internal_Union_e13b5<WasmTrustedInstanceData, WasmImportData>,
+    V8HeapCompressionSchemeImpl<TrustedCage>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_c9c0 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_WeakArrayList_Undefined =
+    TaggedMember<internal_Union_e13b5<WeakArrayList, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_WasmModuleObject {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_Union_WeakCell_Undefined =
+    TaggedMember<internal_Union_e13b5<WeakCell, Undefined>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_WasmStackObject {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_0392 =
+    TaggedMember<internal_Union_e13b5<WeakFixedArray, WeakArrayList>, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_2e87 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_WasmCustomMap = TaggedMember<WasmCustomMap, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_39a5 {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_WasmFuncRef = TaggedMember<WasmFuncRef, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedMember_WeakArrayList {
-    pub base: TaggedImpl_0_u32,
-}
+pub type TaggedMember_c9c0 = TaggedMember<WasmInternalFunction, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-impl TaggedMember_HeapObject {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: TaggedImpl_0_u32::new() } }
-}
+pub type TaggedMember_WasmModuleObject = TaggedMember<WasmModuleObject, V8HeapCompressionSchemeImpl<MainCage>>;
 
-impl TaggedMember_Map {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: TaggedImpl_0_u32::new() } }
-}
+pub type TaggedMember_WasmStackObject = TaggedMember<WasmStackObject, V8HeapCompressionSchemeImpl<MainCage>>;
 
-impl TaggedMember_Smi {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: TaggedImpl_0_u32::new() } }
-}
+pub type TaggedMember_2e87 = TaggedMember<WasmSuspenderObject, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-impl TaggedMember_92bb {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: TaggedImpl_0_u32::new() } }
-}
+pub type TaggedMember_39a5 = TaggedMember<WasmTrustedInstanceData, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-impl TaggedMember_Union_Smi_LoadHandler {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: TaggedImpl_0_u32::new() } }
-}
+pub type TaggedMember_WeakArrayList = TaggedMember<WeakArrayList, V8HeapCompressionSchemeImpl<MainCage>>;
 
 // Stores a BitFieldGroup<Group, uint32_t> as a Smi. The bits must fit in
 // 31 bits. Torque uses SmiTagged<GroupName>, where GroupName extends uint31.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_08213 {
+pub struct SmiBitFieldMember<Group> {
     pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SmiBitFieldMember_DebuggerHints {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_3857d {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SmiBitFieldMember_Bits {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_a80bf {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_03d63 {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SmiBitFieldMember_Status {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SmiBitFieldMember_DisplayFlags {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SmiBitFieldMember_StyleFlags {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_1f3af {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_f9c6d {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_a8d33 {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_2f7be {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_bde10 {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_73bb8 {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_89eaa {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_38bf5 {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_538e1 {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_9889c {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_cb3ee {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_6365e {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_4070a {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_384b5 {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_bf934 {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_c4746 {
-    pub base: TaggedMember_Smi,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SmiBitFieldMember_Flags_ae3b6 {
-    pub base: TaggedMember_Smi,
+    pub _of: std::marker::PhantomData<Group>,
 }
 
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
-pub struct UnalignedValueMember_usize {
-    pub storage_: [i8; 8],
+pub struct UnalignedValueMember<T, const N: usize> {
+    pub storage_: [i8; N],
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C, align(4))]
-#[derive(Clone, Copy)]
-pub struct UnalignedValueMember_Float64 {
-    pub storage_: [i8; 8],
-}
-
-#[repr(C, align(4))]
-#[derive(Clone, Copy)]
-pub struct UnalignedValueMember_Data {
-    pub storage_: [i8; 32],
-}
-
-impl UnalignedValueMember_usize {
+impl UnalignedValueMember<usize, 8> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, value: usize) { Self::set_value(this, value); }
-}
 
-impl UnalignedValueMember_Float64 {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: Float64) { Self::set_value(this, value); }
-}
-
-impl UnalignedValueMember_usize {
-    #[inline]
-    pub unsafe fn value(this: *const Self) -> usize {
-        ReadUnalignedValue_usize_i8_ptr(&raw const (*this).storage_ as *const i8)
+    pub unsafe fn internal_value_const_7f954(this: *const Self) -> usize {
+        ReadUnalignedValue_usize(&raw const (*this).storage_ as *const i8)
     }
-}
 
-impl UnalignedValueMember_Float64 {
-    #[inline]
-    pub unsafe fn value(this: *const Self) -> Float64 {
-        ReadUnalignedValue_Float64_i8_ptr(&raw const (*this).storage_ as *const i8)
-    }
-}
-
-impl UnalignedValueMember_usize {
     #[inline]
     pub unsafe fn set_value(this: *mut Self, value: usize) {
-        WriteUnalignedValue_usize_i8_ptr(&raw mut (*this).storage_ as *mut i8, value);
+        WriteUnalignedValue_i8_ptr::<usize>(&raw mut (*this).storage_ as *mut i8, value);
     }
 }
 
-impl UnalignedValueMember_Float64 {
+impl UnalignedValueMember<Float64, 8> {
     #[inline]
-    pub unsafe fn set_value(this: *mut Self, value: Float64) {
-        WriteUnalignedValue_Float64_i8_ptr(&raw mut (*this).storage_ as *mut i8, value);
+    pub unsafe fn ctor_Float64(this: *mut Self, value: Float64) { Self::set_value_Float64(this, value); }
+
+    #[inline]
+    pub unsafe fn internal_value_const_e669e(this: *const Self) -> Float64 {
+        ReadUnalignedValue_Float64_i8_ptr(&raw const (*this).storage_ as *const i8)
+    }
+
+    #[inline]
+    pub unsafe fn set_value_Float64(this: *mut Self, value: Float64) {
+        WriteUnalignedValue_Float64(&raw mut (*this).storage_ as *mut i8, value);
     }
 }
 
-impl UnalignedValueMember_Data {
+impl UnalignedValueMember<HashSeed_Data, 32> {
     #[inline]
     pub unsafe fn address_const(this: *const Self) -> *const HashSeed_Data {
         &raw const (*this).storage_ as *const HashSeed_Data
@@ -12578,41 +2539,50 @@ impl UnalignedValueMember_Data {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnalignedDoubleMember {
-    pub base: UnalignedValueMember_Float64,
+    pub base: UnalignedValueMember<Float64, 8>,
 }
 
 impl UnalignedDoubleMember {
     #[inline]
     pub unsafe fn ctor_Float64(this: *mut Self, value: Float64) {
-        UnalignedValueMember_Float64::ctor(this as *mut UnalignedValueMember_Float64, value);
+        UnalignedValueMember::<Float64, 8>::ctor_Float64(this as *mut UnalignedValueMember<Float64, 8>, value);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, value: f64) {
-        UnalignedValueMember_Float64::ctor(this as *mut UnalignedValueMember_Float64, Float64::FromMaybeNaN(value));
+        UnalignedValueMember::<Float64, 8>::ctor_Float64(
+            this as *mut UnalignedValueMember<Float64, 8>,
+            Float64::FromMaybeNaN(value),
+        );
     }
 
     #[inline]
     pub unsafe fn value(this: *const Self) -> f64 {
-        Float64::get_scalar(&UnalignedValueMember_Float64::value(this as *const UnalignedValueMember_Float64))
+        Float64::get_scalar(&UnalignedValueMember::<Float64, 8>::internal_value_const_e669e(
+            this as *const UnalignedValueMember<Float64, 8>,
+        ))
     }
 
     #[inline]
     pub unsafe fn set_value(this: *mut Self, value: f64) {
-        UnalignedValueMember_Float64::set_value(
-            this as *mut UnalignedValueMember_Float64,
+        UnalignedValueMember::<Float64, 8>::set_value_Float64(
+            this as *mut UnalignedValueMember<Float64, 8>,
             Float64::FromMaybeNaN(value),
         );
     }
 
     #[inline]
     pub unsafe fn value_as_bits(this: *const Self) -> usize {
-        UnalignedValueMember_Float64::value(this as *const UnalignedValueMember_Float64).get_bits()
+        UnalignedValueMember::<Float64, 8>::internal_value_const_e669e(this as *const UnalignedValueMember<Float64, 8>)
+            .get_bits()
     }
 
     #[inline]
     pub unsafe fn set_value_as_bits(this: *mut Self, value: usize) {
-        UnalignedValueMember_Float64::set_value(this as *mut UnalignedValueMember_Float64, Float64::FromBits(value));
+        UnalignedValueMember::<Float64, 8>::set_value_Float64(
+            this as *mut UnalignedValueMember<Float64, 8>,
+            Float64::FromBits(value),
+        );
     }
 }
 
@@ -12624,12 +2594,14 @@ impl UnalignedDoubleMember {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSDispatchHandleMember {
-    pub storage_: atomic_u32,
+    pub storage_: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
 }
 
 impl JSDispatchHandleMember {
     #[inline]
-    pub unsafe fn new() -> Self { Self { storage_: atomic_u32::new_u32(0) } }
+    pub unsafe fn new() -> Self {
+        Self { storage_: __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(0) }
+    }
 }
 
 // This helper static class represents a tagged field of type T at offset
@@ -12639,264 +2611,97 @@ impl JSDispatchHandleMember {
 // function depending on the field type.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TaggedField_ByteArray_92 {
+pub struct TaggedField<T, const kFieldOffset: i32, CompressionScheme> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<(T, CompressionScheme)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_Code_4_2c4d {
-    pub _empty: u8,
-}
+pub type TaggedField_ByteArray_92 = TaggedField<ByteArray, 92, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_CodeWrapper_16 {
-    pub _empty: u8,
-}
+pub type TaggedField_Code_4_2c4d = TaggedField<Code, 4, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_FixedArray_100 {
-    pub _empty: u8,
-}
+pub type TaggedField_CodeWrapper_16 = TaggedField<CodeWrapper, 16, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_FixedArray_112 {
-    pub _empty: u8,
-}
+pub type TaggedField_FixedArray_100 = TaggedField<FixedArray, 100, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_FixedArray_116 {
-    pub _empty: u8,
-}
+pub type TaggedField_FixedArray_112 = TaggedField<FixedArray, 112, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_FixedArray_120 {
-    pub _empty: u8,
-}
+pub type TaggedField_FixedArray_116 = TaggedField<FixedArray, 116, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_FixedArray_124 {
-    pub _empty: u8,
-}
+pub type TaggedField_FixedArray_120 = TaggedField<FixedArray, 120, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_FixedArray_16 {
-    pub _empty: u8,
-}
+pub type TaggedField_FixedArray_124 = TaggedField<FixedArray, 124, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_FixedArray_76 {
-    pub _empty: u8,
-}
+pub type TaggedField_FixedArray_16 = TaggedField<FixedArray, 16, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_FixedArray_88 {
-    pub _empty: u8,
-}
+pub type TaggedField_FixedArray_76 = TaggedField<FixedArray, 76, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_FixedArray_96 {
-    pub _empty: u8,
-}
+pub type TaggedField_FixedArray_88 = TaggedField<FixedArray, 88, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_FixedUInt32Array_20 {
-    pub _empty: u8,
-}
+pub type TaggedField_FixedArray_96 = TaggedField<FixedArray, 96, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_e74b {
-    pub _empty: u8,
-}
+pub type TaggedField_FixedUInt32Array_20 =
+    TaggedField<FixedIntegerArrayBase<u32, ByteArray>, 20, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_Map {
-    pub _empty: u8,
-}
+pub type TaggedField_e74b = TaggedField<InstructionStream, 20, ExternalCodeCompressionScheme>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_Map_8 {
-    pub _empty: u8,
-}
+pub type TaggedField_Map = TaggedField<Map, 0, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_MapWord {
-    pub _empty: u8,
-}
+pub type TaggedField_Map_8 = TaggedField<Map, 8, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_NativeContext_84 {
-    pub _empty: u8,
-}
+pub type TaggedField_MapWord = TaggedField<MapWord, 0, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_Object {
-    pub _empty: u8,
-}
+pub type TaggedField_NativeContext_84 = TaggedField<NativeContext, 84, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_Object_0_418d {
-    pub _empty: u8,
-}
+pub type TaggedField_Object = TaggedField<Object, 0, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_Object_12 {
-    pub _empty: u8,
-}
+pub type TaggedField_Object_0_418d = TaggedField<Object, 0, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_Object_16 {
-    pub _empty: u8,
-}
+pub type TaggedField_Object_12 = TaggedField<Object, 12, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_Object_20_25a8 {
-    pub _empty: u8,
-}
+pub type TaggedField_Object_16 = TaggedField<Object, 16, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_Object_20 {
-    pub _empty: u8,
-}
+pub type TaggedField_Object_20_25a8 = TaggedField<Object, 20, ExternalCodeCompressionScheme>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_Object_4_0f57 {
-    pub _empty: u8,
-}
+pub type TaggedField_Object_20 = TaggedField<Object, 20, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_Object_8_e7f9 {
-    pub _empty: u8,
-}
+pub type TaggedField_Object_4_0f57 = TaggedField<Object, 4, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_Object_80 {
-    pub _empty: u8,
-}
+pub type TaggedField_Object_8_e7f9 = TaggedField<Object, 8, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_d7c5 {
-    pub _empty: u8,
-}
+pub type TaggedField_Object_80 = TaggedField<Object, 80, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_0792 {
-    pub _empty: u8,
-}
+pub type TaggedField_d7c5 = TaggedField<ProtectedFixedArray, 0, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_Smi_4 {
-    pub _empty: u8,
-}
+pub type TaggedField_0792 = TaggedField<ProtectedWeakFixedArray, 0, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_Smi_8 {
-    pub _empty: u8,
-}
+pub type TaggedField_Smi_4 = TaggedField<Smi, 4, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_String__12 {
-    pub _empty: u8,
-}
+pub type TaggedField_Smi_8 = TaggedField<Smi, 8, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_TrustedByteArray_6027 {
-    pub _empty: u8,
-}
+pub type TaggedField_String__12 = TaggedField<String_, 12, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_TrustedByteArray_9d67 {
-    pub _empty: u8,
-}
+pub type TaggedField_TrustedByteArray_6027 = TaggedField<TrustedByteArray, 0, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_5da4 {
-    pub _empty: u8,
-}
+pub type TaggedField_TrustedByteArray_9d67 = TaggedField<TrustedByteArray, 8, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_cdcb {
-    pub _empty: u8,
-}
+pub type TaggedField_5da4 = TaggedField<TrustedFixedAddressArray, 0, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_be00 {
-    pub _empty: u8,
-}
+pub type TaggedField_cdcb = TaggedField<TrustedFixedArray, 0, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_7444 {
-    pub _empty: u8,
-}
+pub type TaggedField_be00 =
+    TaggedField<TrustedManaged<WasmDispatchTableData>, 0, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_TrustedObject_0_4572 {
-    pub _empty: u8,
-}
+pub type TaggedField_7444 = TaggedField<TrustedManaged<NativeModule>, 0, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_192d {
-    pub _empty: u8,
-}
+pub type TaggedField_TrustedObject_0_4572 = TaggedField<TrustedObject, 0, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_JSAny {
-    pub _empty: u8,
-}
+pub type TaggedField_192d = TaggedField<TrustedPodArray<WireBytesRef>, 0, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_5a8d {
-    pub _empty: u8,
-}
+pub type TaggedField_JSAny = TaggedField<JSAny, 0, V8HeapCompressionSchemeImpl<MainCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_8fb2 {
-    pub _empty: u8,
-}
+pub type TaggedField_5a8d = TaggedField<WasmDispatchTable, 0, V8HeapCompressionSchemeImpl<TrustedCage>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaggedField_WasmInstanceObject_80 {
-    pub _empty: u8,
-}
+pub type TaggedField_8fb2 = TaggedField<WasmDispatchTableForImports, 0, V8HeapCompressionSchemeImpl<TrustedCage>>;
+
+pub type TaggedField_WasmInstanceObject_80 = TaggedField<WasmInstanceObject, 80, V8HeapCompressionSchemeImpl<MainCage>>;

@@ -6,20 +6,18 @@
 
 use crate::imports::{ctor_i8_ptr_i32_ErrorTag, ctor_i8_ptr_i32_LogSeverity, op_shl, op_shl_string_view};
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, op_eq, unique_ptr_Prog, unique_ptr_SparseSet};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{vector_i32, vector_pair_string_Regexp_ptr};
 use crate::lib::string::{op_cmp_i8_char_traits_i8_allocator_i8_string_ref, string};
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
-use crate::src::copies::lib::__vector::vector::vector_i32;
 use crate::test_::unittests::copies::lib::__algorithm::sort::sort_d392;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    op_eq_Prog_default_delete_Prog, unique_ptr_Prog, unique_ptr_SparseSet,
-};
-use crate::test_::unittests::copies::lib::__utility::pair::pair_string_Regexp_ptr;
-use crate::test_::unittests::copies::lib::__vector::vector::vector_pair_string_Regexp_ptr;
-use crate::third_party::re2::src::re2::pod_array::PODArray_Regexp_ptr;
+use crate::third_party::re2::src::re2::pod_array::PODArray;
 use crate::third_party::re2::src::re2::prog::Prog;
 use crate::third_party::re2::src::re2::re2::{RE2, RE2_Anchor, RE2_Options, context};
 use crate::third_party::re2::src::re2::regexp::{Regexp, RegexpStatus, Regexp_ParseFlags, kRegexpConcat};
@@ -32,7 +30,7 @@ impl RE2_Set {
         (*this).elem_ = vector_pair_string_Regexp_ptr::new();
         (*this).compiled_ = false;
         (*this).size_ = 0;
-        (*this).prog_ = unique_ptr_Prog::new_default_delete_Prog_0();
+        (*this).prog_ = unique_ptr_Prog::new_157();
         RE2_Options::set_never_capture(&raw mut (*this).options_, true);
     }
 
@@ -42,22 +40,22 @@ impl RE2_Set {
             Regexp::Decref((*vector_pair_string_Regexp_ptr::op_index(&raw mut (*this).elem_, i)).second);
             i = i.wrapping_add(1);
         }
-        unique_ptr_Prog::dtor(&raw mut (*this).prog_);
-        vector_pair_string_Regexp_ptr::dtor(&raw mut (*this).elem_);
+        unique_ptr_Prog::__Cr_dtor_0105b(&raw mut (*this).prog_);
+        vector_pair_string_Regexp_ptr::__Cr_dtor_b8547(&raw mut (*this).elem_);
     }
 
     pub unsafe fn ctor(this: *mut Self, other: *mut Self) {
         (*this).options_ = (*other).options_;
         (*this).anchor_ = (*other).anchor_;
-        (*this).elem_ = vector_pair_string_Regexp_ptr::new_vector_pair_string_Regexp_ptr_ref(&raw mut (*other).elem_);
+        (*this).elem_ = vector_pair_string_Regexp_ptr::__Cr_new_T_8c437(&raw mut (*other).elem_);
         (*this).compiled_ = (*other).compiled_;
         (*this).size_ = (*other).size_;
         (*this).prog_ = unique_ptr_Prog::new(&raw mut (*other).prog_);
-        vector_pair_string_Regexp_ptr::clear(&raw mut (*other).elem_);
+        vector_pair_string_Regexp_ptr::__Cr_clear_198a7(&raw mut (*other).elem_);
         vector_pair_string_Regexp_ptr::shrink_to_fit(&raw mut (*other).elem_);
         (*other).compiled_ = false;
         (*other).size_ = 0;
-        unique_ptr_Prog::reset(&raw mut (*other).prog_, std::ptr::null_mut::<Prog>());
+        unique_ptr_Prog::reset_Prog_ptr(&raw mut (*other).prog_, std::ptr::null_mut::<Prog>());
     }
 
     pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
@@ -73,7 +71,7 @@ impl RE2_Set {
         (*this).size_
     }
 
-    pub unsafe fn Add(this: *mut Self, pattern: string_view, error: *mut string) -> i32 {
+    pub unsafe fn Add(this: *mut Self, pattern: basic_string_view<i8, char_traits_i8>, error: *mut string) -> i32 {
         if (*this).compiled_ {
             {
                 rt::temp!(t_1, LogMessage);
@@ -83,7 +81,7 @@ impl RE2_Set {
                     66,
                     kLogDebugFatal,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_39(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<39>(
                     LogMessage::InternalStream(t_1.live()),
                     c"RE2::Set::Add() called after compiling".as_ptr() as *const [i8; 39],
                 ));
@@ -108,9 +106,9 @@ impl RE2_Set {
                     rt::temp!(t_4, string);
                     ctor_i8_ptr_i32_ErrorTag(t_3.p(), c"../../third_party/re2/src/re2/set.cc".as_ptr(), 78);
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
-                        LogMessage::op_shl_4(
+                        LogMessage::op_shl_i8_array_ref::<4>(
                             op_shl_string_view(
-                                LogMessage::op_shl_16(
+                                LogMessage::op_shl_i8_array_ref::<16>(
                                     LogMessage::InternalStream(t_3.live()),
                                     c"Error parsing '".as_ptr() as *const [i8; 16],
                                 ),
@@ -132,7 +130,7 @@ impl RE2_Set {
         let m = Regexp::HaveMatch(n, pf);
         if Regexp::op(re) == kRegexpConcat {
             let nsub = Regexp::nsub(re);
-            let mut sub = PODArray_Regexp_ptr::new_i32(nsub.wrapping_add(1));
+            let mut sub = PODArray::<*mut Regexp>::new_i32(nsub.wrapping_add(1));
             let _sub = rt::guard(&raw mut sub);
             for i in 0..nsub {
                 *sub.op_index(i) = Regexp::Incref(*Regexp::sub(re).offset(i as isize));
@@ -148,8 +146,8 @@ impl RE2_Set {
         }
         {
             rt::temp!(t_5, string);
-            string::ctor_string_view_0(t_5.p(), pattern, rt::zeroed!(allocator_i8));
-            vector_pair_string_Regexp_ptr::emplace_back_string_Regexp_ptr_ref(
+            string::ctor_string_view_0(t_5.p(), pattern, rt::zeroed!(allocator<i8>));
+            vector_pair_string_Regexp_ptr::emplace_back_string_ref_T_1088(
                 &raw mut (*this).elem_,
                 t_5.live(),
                 &raw mut re,
@@ -168,7 +166,7 @@ impl RE2_Set {
                     105,
                     kLogDebugFatal,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_42(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                     LogMessage::InternalStream(t_1.live()),
                     c"RE2::Set::Compile() called more than once".as_ptr() as *const [i8; 42],
                 ));
@@ -184,23 +182,23 @@ impl RE2_Set {
             vector_pair_string_Regexp_ptr::end(&raw mut (*this).elem_),
             RE2_Set_Compile_Lambda { _empty: 0 },
         );
-        let mut sub = PODArray_Regexp_ptr::new_i32((*this).size_);
+        let mut sub = PODArray::<*mut Regexp>::new_i32((*this).size_);
         let _sub = rt::guard(&raw mut sub);
         let mut i: i32 = 0;
         while i < (*this).size_ {
             *sub.op_index(i) = (*vector_pair_string_Regexp_ptr::op_index(&raw mut (*this).elem_, i as usize)).second;
             i = i.wrapping_add(1);
         }
-        vector_pair_string_Regexp_ptr::clear(&raw mut (*this).elem_);
+        vector_pair_string_Regexp_ptr::__Cr_clear_198a7(&raw mut (*this).elem_);
         vector_pair_string_Regexp_ptr::shrink_to_fit(&raw mut (*this).elem_);
         let pf = RE2_Options::ParseFlags(&raw const (*this).options_) as Regexp_ParseFlags;
         let re = Regexp::Alternate(sub.data(), (*this).size_, pf);
-        unique_ptr_Prog::reset(
+        unique_ptr_Prog::reset_Prog_ptr(
             &raw mut (*this).prog_,
             Prog::CompileSet(re, (*this).anchor_, RE2_Options::max_mem(&raw const (*this).options_)),
         );
         Regexp::Decref(re);
-        !op_eq_Prog_default_delete_Prog((*this).prog_, std::ptr::null_mut::<rt::c_void>())
+        !op_eq::<Prog, __Cr_default_delete_b7b17<Prog>>((*this).prog_, std::ptr::null_mut::<rt::c_void>())
     }
 }
 
@@ -212,7 +210,11 @@ pub struct RE2_Set_Compile_Lambda {
 
 impl RE2_Set_Compile_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, a: *const pair_string_Regexp_ptr, b: *const pair_string_Regexp_ptr) -> bool {
+    pub unsafe fn call(
+        this: *const Self,
+        a: *const pair<string, *mut Regexp>,
+        b: *const pair<string, *mut Regexp>,
+    ) -> bool {
         __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
             op_cmp_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*a).first, &raw const (*b).first),
             _CmpUnspecifiedParam { _empty: 0 },
@@ -221,13 +223,13 @@ impl RE2_Set_Compile_Lambda {
 }
 
 impl RE2_Set {
-    pub unsafe fn Match(this: *const Self, text: string_view, v: *mut vector_i32) -> bool {
+    pub unsafe fn Match(this: *const Self, text: basic_string_view<i8, char_traits_i8>, v: *mut vector_i32) -> bool {
         Self::Match_ErrorInfo_ptr(this, text, v, std::ptr::null_mut::<RE2_Set_ErrorInfo>())
     }
 
     pub unsafe fn Match_ErrorInfo_ptr(
         this: *const Self,
-        text: string_view,
+        text: basic_string_view<i8, char_traits_i8>,
         v: *mut vector_i32,
         error_info: *mut RE2_Set_ErrorInfo,
     ) -> bool {
@@ -243,7 +245,7 @@ impl RE2_Set {
                     142,
                     kLogDebugFatal,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_42(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                     LogMessage::InternalStream(t_1.live()),
                     c"RE2::Set::Match() called before compiling".as_ptr() as *const [i8; 42],
                 ));
@@ -251,15 +253,15 @@ impl RE2_Set {
             return false;
         }
         *context.p() = std::ptr::null::<RE2>();
-        let mut dfa_failed: bool = false;
-        let mut matches = unique_ptr_SparseSet::new_default_delete_SparseSet_0();
+        let mut dfa_failed = false;
+        let mut matches = unique_ptr_SparseSet::new_157();
         let _matches = rt::guard(&raw mut matches);
         if !v.is_null() {
-            unique_ptr_SparseSet::reset(
+            unique_ptr_SparseSet::reset_SparseSet_ptr(
                 &raw mut matches,
                 rt::new_at(rt::operator_new(size_of::<SparseSet>()) as *mut SparseSet, SparseSet::new((*this).size_)),
             );
-            vector_i32::clear(v);
+            vector_i32::__Cr_clear_b473f(v);
         }
         let ret_ = Prog::SearchDFA(
             (*this).prog_.op_arrow(),
@@ -267,7 +269,7 @@ impl RE2_Set {
             text,
             Prog::kAnchored,
             Prog::kManyMatch,
-            std::ptr::null_mut::<string_view>(),
+            std::ptr::null_mut::<basic_string_view<i8, char_traits_i8>>(),
             &raw mut dfa_failed,
             matches.get(),
         );
@@ -277,14 +279,14 @@ impl RE2_Set {
                     rt::temp!(t_3, LogMessage);
                     ctor_i8_ptr_i32_ErrorTag(t_3.p(), c"../../third_party/re2/src/re2/set.cc".as_ptr(), 158);
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
-                        LogMessage::op_shl_15(
-                            LogMessage::op_shl_3(
+                        LogMessage::op_shl_i8_array_ref::<15>(
+                            LogMessage::op_shl_i8_array_ref::<3>(
                                 LogMessage::op_shl_i32(
-                                    LogMessage::op_shl_12(
-                                        LogMessage::op_shl_3(
+                                    LogMessage::op_shl_i8_array_ref::<12>(
+                                        LogMessage::op_shl_i8_array_ref::<3>(
                                             LogMessage::op_shl_i32(
-                                                LogMessage::op_shl_14(
-                                                    LogMessage::op_shl_20(
+                                                LogMessage::op_shl_i8_array_ref::<14>(
+                                                    LogMessage::op_shl_i8_array_ref::<20>(
                                                         LogMessage::InternalStream(t_3.live()),
                                                         c"DFA out of memory: ".as_ptr() as *const [i8; 20],
                                                     ),
@@ -330,14 +332,18 @@ impl RE2_Set {
                         175,
                         kLogDebugFatal,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_51(
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<51>(
                         LogMessage::InternalStream(t_4.live()),
                         c"RE2::Set::Match() matched, but no matches returned".as_ptr() as *const [i8; 51],
                     ));
                 }
                 return false;
             }
-            vector_i32::assign_i32_ptr_0(v, SparseSet::begin(matches.op_arrow()), SparseSet::end(matches.op_arrow()));
+            vector_i32::__Cr_assign_T_T_319_1d1c1(
+                v,
+                SparseSet::begin(matches.op_arrow()),
+                SparseSet::end(matches.op_arrow()),
+            );
         }
         if !error_info.is_null() {
             (*error_info).kind = Self::kNoError;

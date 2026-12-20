@@ -4,8 +4,8 @@
 //
 // From src/wasm/branch-hint-map.h
 
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, unordered_map_u32_BranchHint};
 use crate::src::common::globals::{BranchHint, branch_hint};
-use crate::src::copies::lib::unordered_map::{op_eq___hash_map_const_iterator_1441_ref, unordered_map_u32_BranchHint};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -28,21 +28,19 @@ impl BranchHintMap {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unordered_map_u32_BranchHint::dtor(&raw mut (*this).map_); }
+    pub unsafe fn dtor(this: *mut Self) { unordered_map_u32_BranchHint::__Cr_dtor_0fbf7(&raw mut (*this).map_); }
 
     #[inline]
     pub unsafe fn insert(this: *mut Self, mut offset: u32, mut hint: BranchHint) {
-        unordered_map_u32_BranchHint::emplace_u32_ref_BranchHint_ref(
-            &raw mut (*this).map_,
-            &raw mut offset,
-            &raw mut hint,
-        );
+        unordered_map_u32_BranchHint::emplace_u32_ref(&raw mut (*this).map_, &raw mut offset, &raw mut hint);
     }
 
     #[inline]
     pub unsafe fn GetHintFor(this: *const Self, offset: u32) -> BranchHint {
-        let it = unordered_map_u32_BranchHint::find(&raw const (*this).map_, &raw const offset);
-        if op_eq___hash_map_const_iterator_1441_ref(it, unordered_map_u32_BranchHint::end(&raw const (*this).map_)) {
+        let it =
+            unordered_map_u32_BranchHint::__Cr_find_u32_ref_const_0d91d(&raw const (*this).map_, &raw const offset);
+        if __Cr_op_eq_T_T_7a4cb::<u32, BranchHint>(it, unordered_map_u32_BranchHint::end_const(&raw const (*this).map_))
+        {
             return branch_hint::kNone;
         }
         (*it.op_arrow()).second

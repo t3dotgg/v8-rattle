@@ -33,115 +33,25 @@
 //
 // From third_party/abseil-cpp/absl/base/no_destructor.h
 
-use crate::test_::unittests::copies::lib::__new::launder::launder_1ebd;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_FastTypeIdType_a1b0;
+use crate::lib::third_party::abseil_cpp::absl::base::no_destructor::{NoDestructor, NoDestructor_PlacementImpl};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_FastTypeIdType_a1b0;
 
-// absl::NoDestructor<T>
-//
-// NoDestructor<T> is a wrapper around an object of type T that behaves as an
-// object of type T but never calls T's destructor. NoDestructor<T> makes it
-// safer and/or more efficient to use such objects in static storage contexts,
-// ideally as function scope static variables.
-//
-// An instance of absl::NoDestructor<T> has similar type semantics to an
-// instance of T:
-//
-// * Constructs in the same manner as an object of type T through perfect
-//   forwarding.
-// * Provides pointer/reference semantic access to the object of type T via
-//   `->`, `*`, and `get()`.
-//   (Note that `const NoDestructor<T>` works like a pointer to const `T`.)
-//
-// Additionally, NoDestructor<T> provides the following benefits:
-//
-// * Never calls T's destructor for the object
-// * If the object is a function-local static variable, the type can be
-//   lazily constructed.
-//
-// An object of type NoDestructor<T> is "trivially destructible" in the notion
-// that its destructor is never run.
-//
-// Usage as Function Scope Static Variables
-//
-// Function static objects will be lazily initialized within static storage:
-//
-//    // Function scope.
-//    const std::string& MyString() {
-//      static const absl::NoDestructor<std::string> x("foo");
-//      return *x;
-//    }
-//
-// For function static variables, NoDestructor avoids heap allocation and can be
-// inlined in static storage, resulting in exactly-once, thread-safe
-// construction of an object, and very fast access thereafter (the cost is a few
-// extra cycles).
-//
-// Using NoDestructor<T> in this manner is generally better than other patterns
-// which require pointer chasing:
-//
-//   // Prefer using absl::NoDestructor<T> instead for the static variable.
-//   const std::string& MyString() {
-//     static const std::string* x = new std::string("foo");
-//     return *x;
-//   }
-//
-// Usage as Global Static Variables
-//
-// NoDestructor<T> allows declaration of a global object of type T that has a
-// non-trivial destructor since its destructor is never run. However, such
-// objects still need to worry about initialization order, so such use is not
-// recommended, strongly discouraged by the Google C++ Style Guide, and outright
-// banned in Chromium.
-// See https://google.github.io/styleguide/cppguide.html#Static_and_Global_Variables
-//
-//    // Global or namespace scope.
-//    absl::NoDestructor<MyRegistry> reg{"foo", "bar", 8008};
-//
-// Note that if your object already has a trivial destructor, you don't need to
-// use NoDestructor<T>.
-//
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NoDestructor_e605 {
-    // If the object is trivially destructible we use a member directly to avoid
-    // potential once-init runtime initialization. It somewhat defeats the
-    // purpose of NoDestructor in this case, but this makes the class more
-    // friendly to generic code.
-    pub impl_: NoDestructor_e605_PlacementImpl,
-}
-
-impl NoDestructor_e605 {
+impl NoDestructor<flat_hash_map_FastTypeIdType_a1b0, 16> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, x: *mut flat_hash_map_FastTypeIdType_a1b0) {
-        NoDestructor_e605_PlacementImpl::ctor_0358(&raw mut (*this).impl_, x);
+        NoDestructor_PlacementImpl::<flat_hash_map_FastTypeIdType_a1b0, 16>::ctor_0358(&raw mut (*this).impl_, x);
     }
 
     #[inline]
-    pub unsafe fn op_arrow(this: *const Self) -> *const flat_hash_map_FastTypeIdType_a1b0 { Self::get(this) }
-
-    #[inline]
-    pub unsafe fn get(this: *const Self) -> *const flat_hash_map_FastTypeIdType_a1b0 {
-        NoDestructor_e605_PlacementImpl::get(&raw const (*this).impl_)
-    }
+    pub unsafe fn op_arrow(this: *const Self) -> *const flat_hash_map_FastTypeIdType_a1b0 { Self::get_const(this) }
 }
 
-#[repr(C, align(8))]
-#[derive(Clone, Copy)]
-pub struct NoDestructor_e605_PlacementImpl {
-    pub space_: [u8; 16],
-}
-
-impl NoDestructor_e605_PlacementImpl {
+impl NoDestructor_PlacementImpl<flat_hash_map_FastTypeIdType_a1b0, 16> {
     #[inline]
     pub unsafe fn ctor_0358(this: *mut Self, args: *mut flat_hash_map_FastTypeIdType_a1b0) {
         rt::new_at(
             &raw mut (*this).space_ as *mut flat_hash_map_FastTypeIdType_a1b0,
-            flat_hash_map_FastTypeIdType_a1b0::new_flat_hash_map_FastTypeIdType_a1b0_ref(args),
+            flat_hash_map_FastTypeIdType_a1b0::new_T::<true>(args),
         );
-    }
-
-    #[inline]
-    pub unsafe fn get(this: *const Self) -> *const flat_hash_map_FastTypeIdType_a1b0 {
-        launder_1ebd(&raw const (*this).space_ as *const flat_hash_map_FastTypeIdType_a1b0)
     }
 }

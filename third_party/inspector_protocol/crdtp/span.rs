@@ -5,12 +5,13 @@
 //
 // From third_party/inspector_protocol/crdtp/span.cc, third_party/inspector_protocol/crdtp/span.h
 
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__vector::vector::__Cr_vector_a38e9;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::string;
-use crate::src::copies::lib::__vector::vector::vector_u8;
-use crate::src::copies::lib::span::{span_const_i8, span_const_u8};
 
-pub unsafe fn SpanLessThan_span_const_u8(x: span_const_u8, y: span_const_u8) -> bool {
-    let min_size: usize = x.size().min(y.size());
+pub unsafe fn SpanLessThan_span_const_u8(x: __Cr_span_af3c9<u8, *const u8>, y: __Cr_span_af3c9<u8, *const u8>) -> bool {
+    let min_size = x.size().min(y.size());
     let r: i32 = if min_size == 0 {
         0
     } else {
@@ -19,8 +20,8 @@ pub unsafe fn SpanLessThan_span_const_u8(x: span_const_u8, y: span_const_u8) -> 
     r < 0 || (r == 0 && x.size() < y.size())
 }
 
-pub unsafe fn SpanEquals_span_const_u8(x: span_const_u8, y: span_const_u8) -> bool {
-    let len: usize = x.size();
+pub unsafe fn SpanEquals_span_const_u8(x: __Cr_span_af3c9<u8, *const u8>, y: __Cr_span_af3c9<u8, *const u8>) -> bool {
+    let len = x.size();
     if len != y.size() {
         return false;
     }
@@ -29,8 +30,8 @@ pub unsafe fn SpanEquals_span_const_u8(x: span_const_u8, y: span_const_u8) -> bo
         || rt::memcmp(x.data() as *const rt::c_void, y.data() as *const rt::c_void, len) == 0
 }
 
-pub unsafe fn SpanLessThan(x: span_const_i8, y: span_const_i8) -> bool {
-    let min_size: usize = x.size().min(y.size());
+pub unsafe fn SpanLessThan(x: __Cr_span_af3c9<i8, *const i8>, y: __Cr_span_af3c9<i8, *const i8>) -> bool {
+    let min_size = x.size().min(y.size());
     let r: i32 = if min_size == 0 {
         0
     } else {
@@ -39,8 +40,8 @@ pub unsafe fn SpanLessThan(x: span_const_i8, y: span_const_i8) -> bool {
     r < 0 || (r == 0 && x.size() < y.size())
 }
 
-pub unsafe fn SpanEquals(x: span_const_i8, y: span_const_i8) -> bool {
-    let len: usize = x.size();
+pub unsafe fn SpanEquals(x: __Cr_span_af3c9<i8, *const i8>, y: __Cr_span_af3c9<i8, *const i8>) -> bool {
+    let len = x.size();
     if len != y.size() {
         return false;
     }
@@ -50,132 +51,33 @@ pub unsafe fn SpanEquals(x: span_const_i8, y: span_const_i8) -> bool {
 }
 
 #[inline]
-pub unsafe fn MakeSpan_10(str_: *const [i8; 10]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 10 - 1)
+pub unsafe fn MakeSpan<const N: usize>(str_: *const [i8; N]) -> __Cr_span_af3c9<i8, *const i8> {
+    __Cr_span_af3c9::<i8, *const i8>::__Cr_new_T_usize_439_c8865(str_ as *const i8, N - 1)
 }
 
 #[inline]
-pub unsafe fn MakeSpan_11(str_: *const [i8; 11]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 11 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_12(str_: *const [i8; 12]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 12 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_13(str_: *const [i8; 13]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 13 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_14(str_: *const [i8; 14]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 14 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_15(str_: *const [i8; 15]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 15 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_16(str_: *const [i8; 16]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 16 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_17(str_: *const [i8; 17]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 17 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_18(str_: *const [i8; 18]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 18 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_19(str_: *const [i8; 19]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 19 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_20(str_: *const [i8; 20]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 20 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_21(str_: *const [i8; 21]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 21 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_22(str_: *const [i8; 22]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 22 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_24(str_: *const [i8; 24]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 24 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_25(str_: *const [i8; 25]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 25 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_3(str_: *const [i8; 3]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 3 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_4(str_: *const [i8; 4]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 4 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_5(str_: *const [i8; 5]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 5 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_6(str_: *const [i8; 6]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 6 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_7(str_: *const [i8; 7]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 7 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_8(str_: *const [i8; 8]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 8 - 1)
-}
-
-#[inline]
-pub unsafe fn MakeSpan_9(str_: *const [i8; 9]) -> span_const_i8 {
-    span_const_i8::new_const_i8_ptr(str_ as *const i8, 9 - 1)
-}
-
-#[inline]
-pub unsafe fn SpanFrom(str_: *const i8) -> span_const_u8 {
+pub unsafe fn SpanFrom(str_: *const i8) -> __Cr_span_af3c9<u8, *const u8> {
     if !str_.is_null() {
-        span_const_u8::new_const_u8_ptr(str_ as *const u8, rt::strlen(str_))
+        __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(str_ as *const u8, rt::strlen(str_))
     } else {
-        span_const_u8::new()
+        __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d()
     }
 }
 
 #[inline]
-pub unsafe fn SpanFrom_string_ref(v: *const string) -> span_const_u8 {
-    span_const_u8::new_const_u8_ptr(string::data_const(v) as *const u8, string::size(v))
+pub unsafe fn SpanFrom_string_ref(v: *const string) -> __Cr_span_af3c9<u8, *const u8> {
+    __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+        string::__Cr_data_const_40dc9(v) as *const u8,
+        string::__Cr_size_const_a6eef(v),
+    )
 }
 
 // This SpanFrom routine works for std::vector<uint8_t> and
 // std::vector<uint16_t>, but also for base::span<const uint8_t> in Chromium.
 #[inline]
-pub unsafe fn SpanFrom_vector_u8_void(v: *const vector_u8) -> span_const_u8 {
-    span_const_u8::new_const_u8_ptr(vector_u8::data_const(v), vector_u8::size(v))
+pub unsafe fn SpanFrom_T<T: Copy>(v: *const __Cr_vector_a38e9<T, allocator<T>>) -> __Cr_span_af3c9<T, *const T> {
+    __Cr_span_af3c9::<T, *const T>::__Cr_new_T_usize_439_c8865(
+        __Cr_vector_a38e9::<T, allocator<T>>::data_const(v),
+        __Cr_vector_a38e9::<T, allocator<T>>::size(v),
+    )
 }

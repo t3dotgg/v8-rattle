@@ -286,7 +286,7 @@ pub struct UnicodeSet {
     // Initial list array.
     // Avoids some heap allocations, and list is never nullptr.
     // Increases the object size a bit.
-    pub stackList: [i32; 25],
+    pub stackList: [i32; UnicodeSet::INITIAL_CAPACITY as usize],
 }
 
 impl rt::Destroy for UnicodeSet {
@@ -295,6 +295,11 @@ impl rt::Destroy for UnicodeSet {
 }
 
 impl UnicodeSet {
+    // *
+    // Enough for sets with few ranges.
+    // For example, White_Space has 10 ranges, list length 21.
+    pub const INITIAL_CAPACITY: i32 = 25;
+
     #[inline]
     pub unsafe fn containsSome(this: *const Self, start: i32, end: i32) -> i8 {
         (containsNone_i32(this, start, end) == 0) as i8

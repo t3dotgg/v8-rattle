@@ -6,11 +6,11 @@
 
 use crate::src::codegen::x64::register_x64::{Register, rbp, rsp};
 use crate::src::common::globals::kInt64Size;
-use crate::src::compiler::backend::instruction::InstructionBlock;
+use crate::src::compiler::backend::instruction::{InstructionBlock, RpoNumber};
 use crate::src::diagnostics::eh_frame::EhFrameWriter;
 use crate::src::flags::flags::v8_flags;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneVector_RpoNumber, ZoneVector_const_BlockInitialState_ptr};
+use crate::src::zone::zone_containers::ZoneVector;
 
 impl UnwindingInfoWriter {
     pub unsafe fn BeginInstructionBlock(this: *mut Self, pc_offset: i32, block: *const InstructionBlock) {
@@ -18,7 +18,7 @@ impl UnwindingInfoWriter {
             return;
         }
         (*this).block_will_exit_ = false;
-        let initial_state = *ZoneVector_const_BlockInitialState_ptr::op_index(
+        let initial_state = *ZoneVector::<*const UnwindingInfoWriter_BlockInitialState>::op_index(
             &raw mut (*this).block_initial_states_,
             InstructionBlock::rpo_number(block).ToInt() as usize,
         );
@@ -52,25 +52,28 @@ impl UnwindingInfoWriter {
         if !Self::enabled(this) || (*this).block_will_exit_ {
             return;
         }
-        let range_1: *const ZoneVector_RpoNumber = InstructionBlock::successors_const(block);
-        for successor in rt::each(ZoneVector_RpoNumber::begin_const(range_1), ZoneVector_RpoNumber::end_const(range_1))
+        let range_1 = InstructionBlock::successors_const(block);
+        for successor in
+            rt::each(ZoneVector::<RpoNumber>::begin_const(range_1), ZoneVector::<RpoNumber>::end_const(range_1))
         {
-            let successor_index: i32 = (*successor).ToInt();
-            let existing_state = *ZoneVector_const_BlockInitialState_ptr::op_index(
+            let successor_index = (*successor).ToInt();
+            let existing_state = *ZoneVector::<*const UnwindingInfoWriter_BlockInitialState>::op_index(
                 &raw mut (*this).block_initial_states_,
                 successor_index as usize,
             );
             // If we already had an entry for this BB, check that the values are the
             // same we are trying to insert.
             if existing_state.is_null() {
-                *ZoneVector_const_BlockInitialState_ptr::op_index(
+                *ZoneVector::<*const UnwindingInfoWriter_BlockInitialState>::op_index(
                     &raw mut (*this).block_initial_states_,
                     successor_index as usize,
-                ) = Zone::New_a72c(
+                ) = Zone::internal_New_T_102_41a51::<UnwindingInfoWriter_BlockInitialState>(
                     (*this).zone_,
-                    &mut EhFrameWriter::base_register(&raw const (*this).eh_frame_writer_),
-                    &mut EhFrameWriter::base_offset(&raw const (*this).eh_frame_writer_),
-                    &raw mut (*this).tracking_fp_,
+                    UnwindingInfoWriter_BlockInitialState::new(
+                        EhFrameWriter::base_register(&raw const (*this).eh_frame_writer_),
+                        EhFrameWriter::base_offset(&raw const (*this).eh_frame_writer_),
+                        (*this).tracking_fp_,
+                    ),
                 );
             }
         }
@@ -86,7 +89,7 @@ impl UnwindingInfoWriter {
         // <base address> points at the bottom of the current frame on x64 and
         // <base register> is rsp, which points to the top of the frame by definition.
         // Thus, the distance between <base address> and the top is -<base offset>.
-        let top_of_stack: i32 = EhFrameWriter::base_offset(&raw const (*this).eh_frame_writer_).wrapping_neg();
+        let top_of_stack = EhFrameWriter::base_offset(&raw const (*this).eh_frame_writer_).wrapping_neg();
         EhFrameWriter::RecordRegisterSavedToStack_Register(&raw mut (*this).eh_frame_writer_, rbp, top_of_stack);
         // mov rbp, rsp
         EhFrameWriter::AdvanceLocation(&raw mut (*this).eh_frame_writer_, pc_base.wrapping_add(4));
@@ -115,7 +118,7 @@ pub struct UnwindingInfoWriter {
     pub eh_frame_writer_: EhFrameWriter,
     pub tracking_fp_: bool,
     pub block_will_exit_: bool,
-    pub block_initial_states_: ZoneVector_const_BlockInitialState_ptr,
+    pub block_initial_states_: ZoneVector<*const UnwindingInfoWriter_BlockInitialState>,
 }
 
 impl UnwindingInfoWriter {
@@ -125,7 +128,7 @@ impl UnwindingInfoWriter {
         EhFrameWriter::ctor(&raw mut (*this).eh_frame_writer_, zone);
         (*this).tracking_fp_ = false;
         (*this).block_will_exit_ = false;
-        (*this).block_initial_states_ = ZoneVector_const_BlockInitialState_ptr::new(zone);
+        (*this).block_initial_states_ = ZoneVector::<*const UnwindingInfoWriter_BlockInitialState>::new(zone);
         if Self::enabled(this) {
             EhFrameWriter::Initialize(&raw mut (*this).eh_frame_writer_);
         }
@@ -142,7 +145,10 @@ impl UnwindingInfoWriter {
     #[inline]
     pub unsafe fn SetNumberOfInstructionBlocks(this: *mut Self, number: i32) {
         if Self::enabled(this) {
-            ZoneVector_const_BlockInitialState_ptr::resize(&raw mut (*this).block_initial_states_, number as usize);
+            ZoneVector::<*const UnwindingInfoWriter_BlockInitialState>::internal_resize_usize_edcb1(
+                &raw mut (*this).block_initial_states_,
+                number as usize,
+            );
         }
     }
 

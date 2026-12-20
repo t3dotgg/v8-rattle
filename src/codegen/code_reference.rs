@@ -6,49 +6,71 @@
 
 use crate::src::base::logging::V8_Fatal;
 use crate::src::codegen::code_desc::CodeDesc;
-use crate::src::handles::handles::Handle_Code;
+use crate::src::handles::handles::Handle;
 use crate::src::objects::code::Code;
 use crate::src::wasm::wasm_code_manager::WasmCode;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeOps {
-    pub code: Handle_Code,
+    pub code: Handle<Code>,
 }
 
 impl CodeOps {
     #[inline]
-    pub unsafe fn constant_pool(self) -> usize { Code::constant_pool(self.code.op_arrow().op_arrow()) }
+    pub unsafe fn constant_pool(self) -> usize {
+        Code::constant_pool(self.code.internal_op_arrow_const_e867b().op_arrow())
+    }
 
     #[inline]
-    pub unsafe fn instruction_start(self) -> usize { Code::instruction_start(self.code.op_arrow().op_arrow()) }
+    pub unsafe fn instruction_start(self) -> usize {
+        Code::instruction_start(self.code.internal_op_arrow_const_e867b().op_arrow())
+    }
 
     #[inline]
-    pub unsafe fn instruction_end(self) -> usize { Code::instruction_end(self.code.op_arrow().op_arrow()) }
+    pub unsafe fn instruction_end(self) -> usize {
+        Code::instruction_end(self.code.internal_op_arrow_const_e867b().op_arrow())
+    }
 
     #[inline]
-    pub unsafe fn instruction_size(self) -> i32 { Code::instruction_size(self.code.op_arrow().op_arrow()) }
+    pub unsafe fn instruction_size(self) -> i32 {
+        Code::instruction_size(self.code.internal_op_arrow_const_e867b().op_arrow())
+    }
 
     #[inline]
-    pub unsafe fn relocation_start(self) -> *const u8 { Code::relocation_start(self.code.op_arrow().op_arrow()) }
+    pub unsafe fn relocation_start(self) -> *const u8 {
+        Code::relocation_start(self.code.internal_op_arrow_const_e867b().op_arrow())
+    }
 
     #[inline]
-    pub unsafe fn relocation_end(self) -> *const u8 { Code::relocation_end(self.code.op_arrow().op_arrow()) }
+    pub unsafe fn relocation_end(self) -> *const u8 {
+        Code::relocation_end(self.code.internal_op_arrow_const_e867b().op_arrow())
+    }
 
     #[inline]
-    pub unsafe fn relocation_size(self) -> i32 { Code::relocation_size(self.code.op_arrow().op_arrow()) }
+    pub unsafe fn relocation_size(self) -> i32 {
+        Code::relocation_size(self.code.internal_op_arrow_const_e867b().op_arrow())
+    }
 
     #[inline]
-    pub unsafe fn code_comments(self) -> usize { Code::code_comments(self.code.op_arrow().op_arrow()) }
+    pub unsafe fn code_comments(self) -> usize {
+        Code::code_comments(self.code.internal_op_arrow_const_e867b().op_arrow())
+    }
 
     #[inline]
-    pub unsafe fn code_comments_size(self) -> i32 { Code::code_comments_size(self.code.op_arrow().op_arrow()) }
+    pub unsafe fn code_comments_size(self) -> i32 {
+        Code::code_comments_size(self.code.internal_op_arrow_const_e867b().op_arrow())
+    }
 
     #[inline]
-    pub unsafe fn jump_table_info(self) -> usize { Code::jump_table_info(self.code.op_arrow().op_arrow()) }
+    pub unsafe fn jump_table_info(self) -> usize {
+        Code::jump_table_info(self.code.internal_op_arrow_const_e867b().op_arrow())
+    }
 
     #[inline]
-    pub unsafe fn jump_table_info_size(self) -> i32 { Code::jump_table_info_size(self.code.op_arrow().op_arrow()) }
+    pub unsafe fn jump_table_info_size(self) -> i32 {
+        Code::jump_table_info_size(self.code.internal_op_arrow_const_e867b().op_arrow())
+    }
 }
 
 #[repr(C)]
@@ -269,7 +291,7 @@ impl CodeReference {
     }
 
     #[inline(always)]
-    pub unsafe fn code_(&self) -> *mut Handle_Code { (&raw const *self as *mut u8).add(8) as *mut Handle_Code }
+    pub unsafe fn code_(&self) -> *mut Handle<Code> { (&raw const *self as *mut u8).add(8) as *mut Handle<Code> }
 }
 
 impl CodeReference {
@@ -277,7 +299,7 @@ impl CodeReference {
     pub unsafe fn new() -> Self { Self { kind_: code_reference_kind::NONE, null_: std::ptr::null_mut::<rt::c_void>() } }
 
     #[inline]
-    pub unsafe fn new_Handle_Code(code: Handle_Code) -> Self {
+    pub unsafe fn new_Handle_Code(code: Handle<Code>) -> Self {
         let mut this = Self { kind_: code_reference_kind::CODE, null_: std::ptr::null_mut::<rt::c_void>() };
         *this.code_() = code;
         this

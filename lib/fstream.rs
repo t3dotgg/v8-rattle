@@ -9,12 +9,12 @@
 //
 // From third_party/libc++/src/include/fstream
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::imports::{fclose, filebuf_VTABLE, fopen64, fseek, ifstream_VTT, ofstream_VTT, setbuf};
 use crate::lib::__ios::fpos::streampos;
 use crate::lib::__locale_dir::codecvt::codecvt_i8_i8___mbstate_t;
 use crate::lib::__locale_dir::locale::{has_facet_codecvt_i8_i8___mbstate_t, locale, use_facet_codecvt_i8_i8___mbstate_t};
 use crate::lib::__memory::unique_ptr::unique_ptr__IO_FILE_fn;
-use crate::lib::__ostream::basic_ostream::ostream;
 use crate::lib::ios::{ios, ios_base, ios_base_seekdir};
 use crate::lib::istream::istream;
 use crate::lib::stdio::fclose_plain;
@@ -126,6 +126,7 @@ impl filebuf {
 
     pub unsafe fn ctor(this: *mut Self) {
         streambuf::ctor(this as *mut streambuf);
+
         (*this).base.vptr = (filebuf_VTABLE.p() as *const usize).add(2) as *const rt::Table;
         (*this).__extbuf_ = std::ptr::null_mut::<i8>();
         (*this).__extbufnext_ = std::ptr::null::<i8>();
@@ -209,7 +210,7 @@ impl filebuf {
         if !(*this).__file_.is_null() {
             return std::ptr::null_mut::<Self>();
         }
-        let mdstr = Self::__make_mdstring(__mode);
+        let mdstr: *const i8 = Self::__make_mdstring(__mode);
         if mdstr.is_null() {
             return std::ptr::null_mut::<Self>();
         }
@@ -218,14 +219,15 @@ impl filebuf {
 
     #[inline]
     pub unsafe fn open_string_ref(this: *mut Self, __s: *const string, __mode: u32) -> *mut Self {
-        Self::open(this, string::c_str(__s), __mode)
+        Self::open(this, string::__Cr_c_str_const_e0295(__s), __mode)
     }
 
     pub unsafe fn close(this: *mut Self) -> *mut Self {
         let mut rt_: *mut Self = std::ptr::null_mut::<Self>();
         if !(*this).__file_.is_null() {
             rt_ = this;
-            let mut h = unique_ptr__IO_FILE_fn::new_fn_0((*this).__file_, Some(fclose_plain));
+            let mut h: unique_ptr__IO_FILE_fn =
+                unique_ptr__IO_FILE_fn::new_T_T_176((*this).__file_, Some(fclose_plain));
             let ___h = rt::guard(&raw mut h);
             if ((**(this as *const *const filebuf_vtable)).sync)(this) != 0 {
                 rt_ = std::ptr::null_mut::<Self>();
@@ -282,6 +284,7 @@ impl ifstream {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, __s: *const i8, __mode: u32) {
         ios::ctor((this as *mut u8).add(184) as *mut ios);
+
         Self::ctor_base(this, ifstream_VTT.p() as *const *const rt::Table, __s, __mode);
     }
 
@@ -290,9 +293,11 @@ impl ifstream {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
         istream::ctor_base(this as *mut istream, vtt.add(1), &raw mut (*this).__sb_ as *mut streambuf);
+
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
         filebuf::ctor(&raw mut (*this).__sb_);
+
         if filebuf::open(&raw mut (*this).__sb_, __s, __mode | ios_base::in_).is_null() {
             ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::failbit);
         }
@@ -302,6 +307,7 @@ impl ifstream {
     #[inline]
     pub unsafe fn ctor_string_ref(this: *mut Self, __s: *const string, __mode: u32) {
         ios::ctor((this as *mut u8).add(184) as *mut ios);
+
         Self::ctor_base_string_ref(this, ifstream_VTT.p() as *const *const rt::Table, __s, __mode);
     }
 
@@ -310,9 +316,11 @@ impl ifstream {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
         istream::ctor_base(this as *mut istream, vtt.add(1), &raw mut (*this).__sb_ as *mut streambuf);
+
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
         filebuf::ctor(&raw mut (*this).__sb_);
+
         if filebuf::open_string_ref(&raw mut (*this).__sb_, __s, __mode | ios_base::in_).is_null() {
             ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::failbit);
         }
@@ -357,6 +365,7 @@ impl ofstream {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         ios::ctor((this as *mut u8).add(176) as *mut ios);
+
         Self::ctor_base(this, ofstream_VTT.p() as *const *const rt::Table);
     }
 
@@ -365,6 +374,7 @@ impl ofstream {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
         ostream::ctor_base_streambuf_ptr(this as *mut ostream, vtt.add(1), &raw mut (*this).__sb_ as *mut streambuf);
+
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
         filebuf::ctor(&raw mut (*this).__sb_);

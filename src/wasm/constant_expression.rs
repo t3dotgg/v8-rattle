@@ -6,19 +6,23 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::variant::{
-    get_MessageTemplate_d18e, get_WasmValue_7ef3, holds_alternative_MessageTemplate_5c34,
-    variant_WasmValue_MessageTemplate,
+    __Cr_get_T_1393_641f3, __Cr_holds_alternative_T_1345_635a5, __union_0_0_WasmValue_PrintSymbol,
+    get_MessageTemplate_d18e, variant_WasmValue_PrintSymbol,
 };
 use crate::src::base::bit_field::{
     BitField_Kind_60_3_usize, BitField_u32_0_30_usize, BitField_u32_0_32_usize, BitField_u32_30_30_usize,
+    base_kShift_00691, base_kShift_185f4, base_kShift_ef6c2,
 };
 use crate::src::base::logging::V8_Fatal;
-use crate::src::codegen::signature::{FixedSizeSignature_ValueType, FixedSizeSignature_ValueType_1, FunctionSig};
+use crate::src::codegen::signature::{FixedSizeSignature_ValueType_1, Signature, internal_FixedSizeSignature_bf14f};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_Object, DirectHandle_WasmTrustedInstanceData};
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::casting::{Cast_Object_Null_Handle, Cast_Object_WasmNull_Handle};
+use crate::src::handles::handles::DirectHandle;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Null;
 use crate::src::wasm::constant_expression_interface::ConstantExpressionInterface;
 use crate::src::wasm::function_body_decoder::FunctionBody;
 use crate::src::wasm::function_body_decoder_impl::WasmFullDecoder_a2bc;
@@ -27,15 +31,21 @@ use crate::src::wasm::value_type::{HeapType, ValueType};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module::{WasmModule, WireBytesRef};
-use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
+use crate::src::wasm::wasm_objects::{WasmFuncRef, WasmNull, WasmTrustedInstanceData};
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::zone::zone::Zone;
 
 impl ConstantExpression {
     pub unsafe fn wire_bytes_ref(this: *const Self) -> WireBytesRef {
         WireBytesRef::new_u32(
-            BitField_u32_0_30_usize::decode((*this).bit_field_),
-            BitField_u32_30_30_usize::decode((*this).bit_field_),
+            BitField_u32_0_30_usize::base_decode_usize_aee8f::<
+                { BitField_u32_0_30_usize::base_kMask_e630d },
+                { base_kShift_185f4 },
+            >((*this).bit_field_),
+            BitField_u32_30_30_usize::base_decode_usize_aee8f::<
+                { BitField_u32_30_30_usize::base_kMask_cbcbe },
+                { base_kShift_ef6c2 },
+            >((*this).bit_field_),
         )
     }
 }
@@ -46,8 +56,8 @@ pub unsafe fn EvaluateConstantExpression(
     expected: ValueType,
     mut module: *const WasmModule,
     mut isolate: *mut Isolate,
-    mut trusted_instance_data: DirectHandle_WasmTrustedInstanceData,
-) -> variant_WasmValue_MessageTemplate {
+    mut trusted_instance_data: DirectHandle<WasmTrustedInstanceData>,
+) -> variant_WasmValue_PrintSymbol {
     match expr.kind() {
         constant_expression_kind::kEmpty => {
             rt::fatal!(V8_Fatal, c"unreachable code");
@@ -56,7 +66,7 @@ pub unsafe fn EvaluateConstantExpression(
             return {
                 rt::local!(t_1, WasmValue);
                 WasmValue::ctor_i32(t_1, expr.i32_value());
-                variant_WasmValue_MessageTemplate::new_WasmValue_0_0_0_WasmValue_0_0(t_1)
+                variant_WasmValue_PrintSymbol::new_WasmValue_ref(t_1)
             };
         }
         constant_expression_kind::kRefNull => {
@@ -64,24 +74,28 @@ pub unsafe fn EvaluateConstantExpression(
                 rt::local!(t_2, WasmValue);
                 WasmValue::ctor_DirectHandle_Object(
                     t_2,
-                    DirectHandle_Object::new_Object(if expected.base.use_wasm_null() {
-                        Cast_Object_WasmNull_Handle(
-                            FactoryBase_Factory::wasm_null(Isolate::factory(isolate) as *mut FactoryBase_Factory),
+                    DirectHandle::<Object>::internal_new_T_674_f08ef(if expected.base.use_wasm_null() {
+                        internal_Cast_T_SourceLocation_520_d4b93::<WasmNull, Object>(
+                            FactoryBase::<Factory>::internal_wasm_null_b62c8(
+                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                            ),
                             SourceLocation::CurrentIfDebug(),
                         )
                     } else {
-                        Cast_Object_Null_Handle(
-                            FactoryBase_Factory::null_value(Isolate::factory(isolate) as *mut FactoryBase_Factory),
+                        internal_Cast_T_SourceLocation_520_d4b93::<Null, Object>(
+                            FactoryBase::<Factory>::internal_null_value_df4cf(
+                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                            ),
                             SourceLocation::CurrentIfDebug(),
                         )
                     }),
                     WasmModule::canonical_type(module, ValueType::RefNull(expr.type_())),
                 );
-                variant_WasmValue_MessageTemplate::new_WasmValue_0_0_0_WasmValue_0_0(t_2)
+                variant_WasmValue_PrintSymbol::new_WasmValue_ref(t_2)
             };
         }
         constant_expression_kind::kRefFunc => {
-            let index: u32 = expr.index();
+            let index = expr.index();
             let value = WasmTrustedInstanceData::GetOrCreateFuncRef(
                 isolate,
                 trusted_instance_data,
@@ -92,24 +106,24 @@ pub unsafe fn EvaluateConstantExpression(
                 rt::local!(t_3, WasmValue);
                 WasmValue::ctor_DirectHandle_Object(
                     t_3,
-                    DirectHandle_Object::new_WasmFuncRef(value),
+                    DirectHandle::<Object>::new_T_669::<WasmFuncRef>(value),
                     WasmModule::canonical_type(module, expected),
                 );
-                variant_WasmValue_MessageTemplate::new_WasmValue_0_0_0_WasmValue_0_0(t_3)
+                variant_WasmValue_PrintSymbol::new_WasmValue_ref(t_3)
             };
         }
         constant_expression_kind::kWireBytesRef => {
             let ref_ = ConstantExpression::wire_bytes_ref(&raw const expr);
             let module_bytes = NativeModule::wire_bytes(WasmTrustedInstanceData::native_module(
-                trusted_instance_data.op_arrow().op_arrow().op_arrow(),
+                trusted_instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             ));
-            let start: *const u8 = module_bytes.begin().offset(ref_.offset() as isize);
-            let end: *const u8 = module_bytes.begin().offset(ref_.end_offset() as isize);
+            let start = module_bytes.begin().offset(ref_.offset() as isize);
+            let end = module_bytes.begin().offset(ref_.end_offset() as isize);
             let mut sig = rt::room!(FixedSizeSignature_ValueType_1);
-            FixedSizeSignature_ValueType::Returns_ValueType(&raw mut sig, expected);
-            let body = FunctionBody::new(&raw mut sig as *const FunctionSig, ref_.offset(), start, end);
+            internal_FixedSizeSignature_bf14f::<ValueType>::Returns_ValueType(&raw mut sig, expected);
+            let body = FunctionBody::new(&raw mut sig as *const Signature<ValueType>, ref_.offset(), start, end);
             let mut detected = WasmDetectedFeatures::new();
-            let result: variant_WasmValue_MessageTemplate = {
+            let result: variant_WasmValue_PrintSymbol = {
                 // We need a scope for the decoder because its destructor resets some
                 // Zone elements, which has to be done before we reset the Zone
                 // afterwards.
@@ -117,7 +131,7 @@ pub unsafe fn EvaluateConstantExpression(
                 // instance of WasmFullDecoder, which would cost us >50Kb binary code
                 // size.
                 rt::local!(decoder, WasmFullDecoder_a2bc);
-                WasmFullDecoder_a2bc::ctor_5849(
+                WasmFullDecoder_a2bc::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_fd2af(
                     decoder,
                     zone,
                     module,
@@ -129,16 +143,16 @@ pub unsafe fn EvaluateConstantExpression(
                     &raw mut trusted_instance_data,
                 );
                 let _decoder = rt::guard(decoder);
-                WasmFullDecoder_a2bc::DecodeFunctionBody(decoder);
+                WasmFullDecoder_a2bc::wasm_DecodeFunctionBody_71aee(decoder);
                 {
                     let mut t_4 = rt::room!(WasmValue);
                     if ConstantExpressionInterface::has_error(WasmFullDecoder_a2bc::interface(decoder)) {
-                        variant_WasmValue_MessageTemplate::new_MessageTemplate_c7e9(ConstantExpressionInterface::error(
+                        variant_WasmValue_PrintSymbol::__Cr_new_T_1199_7e8d7(ConstantExpressionInterface::error(
                             WasmFullDecoder_a2bc::interface(decoder),
                         ))
                     } else {
                         t_4 = ConstantExpressionInterface::computed_value(WasmFullDecoder_a2bc::interface(decoder));
-                        variant_WasmValue_MessageTemplate::new_WasmValue_0_0_0_WasmValue_0_0(&raw mut t_4)
+                        variant_WasmValue_PrintSymbol::new_WasmValue_ref(&raw mut t_4)
                     }
                 }
             };
@@ -175,66 +189,102 @@ impl ConstantExpression {
     #[inline]
     pub unsafe fn I32Const(value: i32) -> Self {
         Self::new_usize(
-            BitField_u32_0_32_usize::encode(value as u32)
-                | BitField_Kind_60_3_usize::encode(constant_expression_kind::kI32Const),
+            BitField_u32_0_32_usize::base_encode_T_98db5::<{ base_kShift_185f4 }>(value as u32)
+                | BitField_Kind_60_3_usize::base_encode_T_a9d53::<{ base_kShift_00691 }>(
+                    constant_expression_kind::kI32Const,
+                ),
         )
     }
 
     #[inline]
     pub unsafe fn RefFunc(index: u32) -> Self {
         Self::new_usize(
-            BitField_u32_0_32_usize::encode(index)
-                | BitField_Kind_60_3_usize::encode(constant_expression_kind::kRefFunc),
+            BitField_u32_0_32_usize::base_encode_T_98db5::<{ base_kShift_185f4 }>(index)
+                | BitField_Kind_60_3_usize::base_encode_T_a9d53::<{ base_kShift_00691 }>(
+                    constant_expression_kind::kRefFunc,
+                ),
         )
     }
 
     #[inline]
     pub unsafe fn RefNull(type_: HeapType) -> Self {
         Self::new_usize(
-            BitField_u32_0_32_usize::encode(type_.base.raw_bit_field())
-                | BitField_Kind_60_3_usize::encode(constant_expression_kind::kRefNull),
+            BitField_u32_0_32_usize::base_encode_T_98db5::<{ base_kShift_185f4 }>(type_.base.raw_bit_field())
+                | BitField_Kind_60_3_usize::base_encode_T_a9d53::<{ base_kShift_00691 }>(
+                    constant_expression_kind::kRefNull,
+                ),
         )
     }
 
     #[inline]
     pub unsafe fn WireBytes(offset: u32, length: u32) -> Self {
         Self::new_usize(
-            BitField_u32_0_30_usize::encode(offset)
-                | BitField_u32_30_30_usize::encode(length)
-                | BitField_Kind_60_3_usize::encode(constant_expression_kind::kWireBytesRef),
+            BitField_u32_0_30_usize::base_encode_u32_3f161::<
+                { BitField_u32_0_30_usize::base_kMax_7591b },
+                { base_kShift_185f4 },
+            >(offset)
+                | BitField_u32_30_30_usize::base_encode_u32_3f161::<
+                    { BitField_u32_30_30_usize::base_kMax_9845e },
+                    { base_kShift_ef6c2 },
+                >(length)
+                | BitField_Kind_60_3_usize::base_encode_T_a9d53::<{ base_kShift_00691 }>(
+                    constant_expression_kind::kWireBytesRef,
+                ),
         )
     }
 
     #[inline]
-    pub unsafe fn kind(self) -> ConstantExpression_Kind { BitField_Kind_60_3_usize::decode(self.bit_field_) }
+    pub unsafe fn kind(self) -> ConstantExpression_Kind {
+        BitField_Kind_60_3_usize::base_decode_usize_0498b::<
+            { BitField_Kind_60_3_usize::base_kMask_0915b },
+            { base_kShift_00691 },
+        >(self.bit_field_)
+    }
 
     #[inline]
     pub unsafe fn is_set(self) -> bool { self.kind() != constant_expression_kind::kEmpty }
 
     #[inline]
-    pub unsafe fn index(self) -> u32 { BitField_u32_0_32_usize::decode(self.bit_field_) }
+    pub unsafe fn index(self) -> u32 {
+        BitField_u32_0_32_usize::base_decode_usize_aee8f::<
+            { BitField_u32_0_32_usize::base_kMask_e29d0 },
+            { base_kShift_185f4 },
+        >(self.bit_field_)
+    }
 
     #[inline]
-    pub unsafe fn type_(self) -> HeapType { HeapType::FromBits(BitField_u32_0_32_usize::decode(self.bit_field_)) }
+    pub unsafe fn type_(self) -> HeapType {
+        HeapType::FromBits(BitField_u32_0_32_usize::base_decode_usize_aee8f::<
+            { BitField_u32_0_32_usize::base_kMask_e29d0 },
+            { base_kShift_185f4 },
+        >(self.bit_field_))
+    }
 
     #[inline]
-    pub unsafe fn i32_value(self) -> i32 { BitField_u32_0_32_usize::decode(self.bit_field_) as i32 }
+    pub unsafe fn i32_value(self) -> i32 {
+        BitField_u32_0_32_usize::base_decode_usize_aee8f::<
+            { BitField_u32_0_32_usize::base_kMask_e29d0 },
+            { base_kShift_185f4 },
+        >(self.bit_field_) as i32
+    }
 
     #[inline]
     pub unsafe fn new_usize(bit_field: usize) -> Self { Self { bit_field_: bit_field } }
 }
 
 #[inline(always)]
-pub unsafe fn is_error(result: variant_WasmValue_MessageTemplate) -> bool {
-    holds_alternative_MessageTemplate_5c34(&raw const result)
+pub unsafe fn is_error(result: variant_WasmValue_PrintSymbol) -> bool {
+    __Cr_holds_alternative_T_1345_635a5::<WasmValue, MessageTemplate, __union_0_0_WasmValue_PrintSymbol, 1>(
+        &raw const result,
+    )
 }
 
 #[inline(always)]
-pub unsafe fn to_error(mut result: variant_WasmValue_MessageTemplate) -> MessageTemplate {
+pub unsafe fn to_error(mut result: variant_WasmValue_PrintSymbol) -> MessageTemplate {
     *get_MessageTemplate_d18e(&raw mut result)
 }
 
 #[inline(always)]
-pub unsafe fn to_value(mut result: variant_WasmValue_MessageTemplate) -> WasmValue {
-    *get_WasmValue_7ef3(&raw mut result)
+pub unsafe fn to_value(mut result: variant_WasmValue_PrintSymbol) -> WasmValue {
+    *__Cr_get_T_1393_641f3(&raw mut result)
 }

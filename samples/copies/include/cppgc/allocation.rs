@@ -4,97 +4,75 @@
 //
 // From include/cppgc/allocation.h
 
-use crate::include::cppgc::allocation::MakeGarbageCollectedTraitInternal;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::cppgc::allocation::{
+    MakeGarbageCollectedTrait, MakeGarbageCollectedTraitBase, MakeGarbageCollectedTraitInternal,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69,
+};
+use crate::include::cppgc::internal::gc_info::GCInfoTrait;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::string::string;
-use crate::samples::copies::include::cppgc::internal::gc_info::GCInfoTrait_Rope;
 use crate::samples::cppgc::hello_world::Rope;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
 
-// Fast path for regular allocations for the default space with
-// `kDefaultAlignment` byte alignment.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_Rope_void_8_0 {
-    pub _empty: u8,
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_Rope_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<Rope, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_Rope::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_87f3c(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<Rope>::internal_Index_46a47())
     }
 }
 
-// *
-// Base trait that provides utilities for advancers users that have custom
-// allocation needs (e.g., overriding size). It's expected that users override
-// MakeGarbageCollectedTrait (see below) and inherit from
-// MakeGarbageCollectedTraitBase and make use of the low-level primitives
-// offered to allocate and construct an object.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_Rope {
-    pub _empty: u8,
-}
-
-impl MakeGarbageCollectedTraitBase_Rope {
+impl MakeGarbageCollectedTraitBase<Rope> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_Rope_void_8_0::Invoke(handle, size)
-    }
-
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_10882(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<Rope, 0>::internal_Invoke_AllocationHandle_ref_usize_87f3c(handle, size)
     }
 }
 
-// *
-// Default trait class that specifies how to construct an object of type T.
-// Advanced users may override how an object is constructed using the utilities
-// that are provided through MakeGarbageCollectedTraitBase.
-//
-// Any trait overriding construction must
-// - allocate through `MakeGarbageCollectedTraitBase<T>::Allocate`;
-// - mark the object as fully constructed using
-//  `MakeGarbageCollectedTraitBase<T>::MarkObjectAsFullyConstructed`;
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_Rope {
-    pub _empty: u8,
-}
-
-impl MakeGarbageCollectedTrait_Rope {
+impl MakeGarbageCollectedTrait<Rope> {
     #[inline]
     pub unsafe fn Call_i8_array_ref_Rope_ptr(
         handle: *mut AllocationHandle,
         args: *const [i8; 7],
         args_3: *mut *mut Rope,
     ) -> *mut Rope {
-        let memory = MakeGarbageCollectedTraitBase_Rope::Allocate(handle, size_of::<Rope>());
+        let memory = MakeGarbageCollectedTraitBase::<Rope>::cppgc_Allocate_AllocationHandle_ref_usize_10882(
+            handle,
+            size_of::<Rope>(),
+        );
         let object: *mut Rope = {
             rt::temp!(t_2, string);
             let p_1 = memory as *mut Rope;
-            string::ctor_0(t_2.p(), args as *const i8, rt::zeroed!(allocator_i8));
+            string::ctor_0(t_2.p(), args as *const i8, rt::zeroed!(allocator<i8>));
             Rope::ctor(p_1, t_2.live(), *args_3);
             p_1
         };
-        MakeGarbageCollectedTraitBase_Rope::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<Rope>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
     #[inline]
-    pub unsafe fn Call_i8_array_ref(handle: *mut AllocationHandle, args: *const [i8; 7]) -> *mut Rope {
-        let memory = MakeGarbageCollectedTraitBase_Rope::Allocate(handle, size_of::<Rope>());
+    pub unsafe fn cppgc_Call_i8_array_ref_AllocationHandle_ref_i8_array_ref_288_ae65c(
+        handle: *mut AllocationHandle,
+        args: *const [i8; 7],
+    ) -> *mut Rope {
+        let memory = MakeGarbageCollectedTraitBase::<Rope>::cppgc_Allocate_AllocationHandle_ref_usize_10882(
+            handle,
+            size_of::<Rope>(),
+        );
         let object: *mut Rope = {
             rt::temp!(t_2, string);
             let p_1 = memory as *mut Rope;
-            string::ctor_0(t_2.p(), args as *const i8, rt::zeroed!(allocator_i8));
+            string::ctor_0(t_2.p(), args as *const i8, rt::zeroed!(allocator<i8>));
             Rope::ctor(p_1, t_2.live(), std::ptr::null_mut::<Rope>());
             p_1
         };
-        MakeGarbageCollectedTraitBase_Rope::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<Rope>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
@@ -112,12 +90,14 @@ pub unsafe fn MakeGarbageCollected_Rope_i8_array_ref_Rope_ptr(
     args: *const [i8; 7],
     args_3: *mut *mut Rope,
 ) -> *mut Rope {
-    let object = MakeGarbageCollectedTrait_Rope::Call_i8_array_ref_Rope_ptr(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<Rope>::Call_i8_array_ref_Rope_ptr(handle, args, args_3);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_Rope_i8_array_ref(handle: *mut AllocationHandle, args: *const [i8; 7]) -> *mut Rope {
-    let object = MakeGarbageCollectedTrait_Rope::Call_i8_array_ref(handle, args);
+    let object = MakeGarbageCollectedTrait::<Rope>::cppgc_Call_i8_array_ref_AllocationHandle_ref_i8_array_ref_288_ae65c(
+        handle, args,
+    );
     object
 }

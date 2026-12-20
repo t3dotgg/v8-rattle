@@ -6,26 +6,25 @@
 // From src/extensions/statistics-extension.cc, src/extensions/statistics-extension.h
 
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
+use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
 use crate::include::v8_fast_api_calls::CFunction;
-use crate::include::v8_function_callback::{FunctionCallbackInfo_Value, ReturnValue_Value};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{
-    Local_Data, Local_FunctionTemplate, Local_Name, Local_Object, Local_Signature, Local_String_, Local_Value,
-    MaybeLocal_String_,
-};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::{Object, side_effect_type};
-use crate::include::v8_primitive::{Number, String_, new_string_type};
+use crate::include::v8_primitive::{Name, Number, String_, new_string_type};
 use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_template::{FunctionTemplate, constructor_behavior};
+use crate::include::v8_template::{FunctionTemplate, Signature, constructor_behavior};
 use crate::include::v8_value::Value;
 use crate::lib::__atomic::atomic::__atomic_base_i32_0;
 use crate::lib::__tuple::ignore::{__ignore_type, ignore_};
+use crate::opaque::{HeapObjectSizeTag, PerformHeapLimitCheckTag};
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::{PerformHeapLimitCheck, SafeHeapObjectSize};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{garbage_collection_reason, kAcquireLoad};
-use crate::src::copies::base::flags::GCFlags;
-use crate::src::copies::lib::__optional::optional::optional_DisallowSandboxAccess;
 use crate::src::heap::base_space::{BaseSpace, BaseSpace_vtable};
 use crate::src::heap::heap::{Heap, HeapObjectIterator, gc_flag};
 use crate::src::heap::heap_layout::TrustedHeapLayout;
@@ -36,13 +35,12 @@ use crate::src::heap::spaces::{Space, Space_vtable};
 use crate::src::logging::counters::{Counters, StatsCounter};
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::{
-    Is_BytecodeArray_HeapObject, Is_Code_HeapObject, Is_TrustedByteArray_Object,
-    TrustedCast_BytecodeArray_HeapObject_Tagged, TrustedCast_Code_HeapObject_Tagged,
-    TrustedCast_TrustedByteArray_Object_Tagged,
+    Is_BytecodeArray_HeapObject, Is_Code_HeapObject, Is_TrustedByteArray_Object, TrustedCast_Tagged_HeapObject,
+    internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb,
 };
 use crate::src::objects::code::Code;
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_TrustedByteArray_4388;
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray};
 use crate::src::objects::tagged::Tagged_Object;
 
 pub static StatisticsExtension_kSource: rt::Const<*const i8> =
@@ -52,13 +50,13 @@ impl StatisticsExtension {
     pub unsafe fn GetNativeFunctionTemplate(
         this: *mut Self,
         isolate: *mut Isolate,
-        str_: Local_String_,
-    ) -> Local_FunctionTemplate {
+        str_: Local<String_>,
+    ) -> Local<FunctionTemplate> {
         FunctionTemplate::New(
             isolate,
             Some(Self::GetCounters),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -70,84 +68,100 @@ impl StatisticsExtension {
     }
 }
 
-pub unsafe fn AddCounter(isolate: *mut Isolate, object: Local_Object, counter: *mut StatsCounter, name: *const i8) {
+pub unsafe fn AddCounter(isolate: *mut Isolate, object: Local<Object>, counter: *mut StatsCounter, name: *const i8) {
     if StatsCounter::Enabled(counter) {
         let context = Isolate::GetCurrentContext(isolate);
-        let key =
-            MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(isolate, name, new_string_type::kNormal, -1));
+        let key = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+            isolate,
+            name,
+            new_string_type::kNormal,
+            -1,
+        ));
         let value = Number::New(
             isolate,
             __atomic_base_i32_0::to_i32(&raw const (*StatsCounter::GetInternalPointer(counter)).base.base) as f64,
         );
         // Ignore failure due to throwing setters.
-        __ignore_type::op_assign_Maybe_bool(
+        __ignore_type::op_assign::<Maybe<bool>>(
             ignore_.p(),
             &Object::CreateDataProperty_Local_Name(
-                Local_Object::op_arrow(&raw const object),
+                Local::<Object>::op_arrow(&raw const object),
                 context,
-                Local_Name::new_String_(key),
-                Local_Value::new_Number(value),
+                Local::<Name>::new_T_373::<String_>(key),
+                Local::<Value>::new_T_373::<Number>(value),
             ),
         );
     }
 }
 
-pub unsafe fn AddNumber(isolate: *mut Isolate, object: Local_Object, value: f64, name: *const i8) {
+pub unsafe fn AddNumber(isolate: *mut Isolate, object: Local<Object>, value: f64, name: *const i8) {
     let context = Isolate::GetCurrentContext(isolate);
     let key =
-        MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(isolate, name, new_string_type::kNormal, -1));
+        MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, name, new_string_type::kNormal, -1));
     let val = Number::New(isolate, value);
     // Ignore failure due to throwing setters.
-    __ignore_type::op_assign_Maybe_bool(
+    __ignore_type::op_assign::<Maybe<bool>>(
         ignore_.p(),
         &Object::CreateDataProperty_Local_Name(
-            Local_Object::op_arrow(&raw const object),
+            Local::<Object>::op_arrow(&raw const object),
             context,
-            Local_Name::new_String_(key),
-            Local_Value::new_Number(val),
+            Local::<Name>::new_T_373::<String_>(key),
+            Local::<Value>::new_T_373::<Number>(val),
         ),
     );
 }
 
-pub unsafe fn AddNumber64(isolate: *mut Isolate, object: Local_Object, value: isize, name: *const i8) {
+pub unsafe fn AddNumber64(isolate: *mut Isolate, object: Local<Object>, value: isize, name: *const i8) {
     let context = Isolate::GetCurrentContext(isolate);
     let key =
-        MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(isolate, name, new_string_type::kNormal, -1));
+        MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, name, new_string_type::kNormal, -1));
     let val = Number::New(isolate, value as f64);
     // Ignore failure due to throwing setters.
-    __ignore_type::op_assign_Maybe_bool(
+    __ignore_type::op_assign::<Maybe<bool>>(
         ignore_.p(),
         &Object::CreateDataProperty_Local_Name(
-            Local_Object::op_arrow(&raw const object),
+            Local::<Object>::op_arrow(&raw const object),
             context,
-            Local_Name::new_String_(key),
-            Local_Value::new_Number(val),
+            Local::<Name>::new_T_373::<String_>(key),
+            Local::<Value>::new_T_373::<Number>(val),
         ),
     );
 }
 
 impl StatisticsExtension {
-    pub unsafe fn GetCounters(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info) as *mut crate::src::execution::isolate::Isolate;
+    pub unsafe fn GetCounters(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info) as *mut crate::src::execution::isolate::Isolate;
         let heap = crate::src::execution::isolate::Isolate::heap(isolate);
-        if FunctionCallbackInfo_Value::Length(info) > 0 {
-            if Value::IsBoolean(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 0 {
+            if Value::IsBoolean(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
                 && Value::BooleanValue(
-                    Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
-                    FunctionCallbackInfo_Value::GetIsolate(info),
+                    Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info, 0)),
+                    FunctionCallbackInfo::<Value>::GetIsolate::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info),
                 )
             {
                 Heap::CollectAllGarbage(
                     heap,
-                    GCFlags::new_GCFlag(gc_flag::kNoFlags),
+                    Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
                     garbage_collection_reason::kCountersExtension,
                     kNoGCCallbackFlags,
-                    PerformHeapLimitCheck::new(true),
+                    StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
                 );
             }
         }
         let counters = crate::src::execution::isolate::Isolate::counters(isolate);
-        let result = Object::New(FunctionCallbackInfo_Value::GetIsolate(info));
+        let result = Object::New(FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info));
         Heap::FreeMainThreadLinearAllocationAreas(heap);
         // clang-format off
         let counter_list: [StatisticsExtension_GetCounters_StatisticsCounter; 46] = [
@@ -339,7 +353,9 @@ impl StatisticsExtension {
         let mut i: usize = 0;
         while i < size_of::<[i8; 46]>() {
             AddCounter(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 result,
                 (*(&raw const counter_list as *const StatisticsExtension_GetCounters_StatisticsCounter).add(i)).counter,
                 (*(&raw const counter_list as *const StatisticsExtension_GetCounters_StatisticsCounter).add(i)).name,
@@ -486,7 +502,9 @@ impl StatisticsExtension {
         let mut i: usize = 0;
         while i < size_of::<[i8; 22]>() {
             AddNumber(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 result,
                 (*(&raw const numbers as *const StatisticsExtension_GetCounters_StatisticNumber).add(i)).number as f64,
                 (*(&raw const numbers as *const StatisticsExtension_GetCounters_StatisticNumber).add(i)).name,
@@ -494,7 +512,9 @@ impl StatisticsExtension {
             i = i.wrapping_add(1);
         }
         AddNumber64(
-            FunctionCallbackInfo_Value::GetIsolate(info),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
             result,
             Heap::external_memory(heap) as isize,
             c"amount_of_external_allocated_memory".as_ptr(),
@@ -505,9 +525,10 @@ impl StatisticsExtension {
             rt::local!(iterator, HeapObjectIterator);
             HeapObjectIterator::ctor(
                 iterator,
-                crate::src::execution::isolate::Isolate::heap(
-                    FunctionCallbackInfo_Value::GetIsolate(info) as *mut crate::src::execution::isolate::Isolate
-                ),
+                crate::src::execution::isolate::Isolate::heap(FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info)
+                    as *mut crate::src::execution::isolate::Isolate),
                 HeapObjectIterator::kNoFiltering,
             );
             let _iterator = rt::guard(iterator);
@@ -516,17 +537,12 @@ impl StatisticsExtension {
                 'next: {
                     let mut maybe_source_positions = Tagged_Object::new();
                     if Is_Code_HeapObject(obj) {
-                        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-                        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-                            &raw mut no_sandbox_access,
-                            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-                        );
                         rt::check!(
                             TrustedHeapLayout::InTrustedSpace(obj),
                             V8_Fatal,
                             c"TrustedHeapLayout::InTrustedSpace(obj)"
                         );
-                        let code = TrustedCast_Code_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug());
+                        let code = TrustedCast_Tagged_HeapObject::<Code>(obj, SourceLocation::CurrentIfDebug());
                         reloc_info_total = reloc_info_total.wrapping_add(Code::relocation_size(code.op_arrow()));
                         if !Code::has_source_position_table(code.op_arrow()) {
                             break 'next;
@@ -536,18 +552,13 @@ impl StatisticsExtension {
                             Code::source_position_table(code.op_arrow()).base.base,
                         );
                     } else if Is_BytecodeArray_HeapObject(obj) {
-                        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-                        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-                            &raw mut no_sandbox_access,
-                            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-                        );
                         rt::check!(
                             TrustedHeapLayout::InTrustedSpace(obj),
                             V8_Fatal,
                             c"TrustedHeapLayout::InTrustedSpace(obj)"
                         );
                         let bytecode_array =
-                            TrustedCast_BytecodeArray_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug());
+                            TrustedCast_Tagged_HeapObject::<BytecodeArray>(obj, SourceLocation::CurrentIfDebug());
                         maybe_source_positions =
                             BytecodeArray::raw_source_position_table(bytecode_array.op_arrow(), kAcquireLoad).base;
                     } else {
@@ -556,19 +567,20 @@ impl StatisticsExtension {
                     if !Is_TrustedByteArray_Object(maybe_source_positions) {
                         break 'next;
                     }
-                    let source_positions = TrustedCast_TrustedByteArray_Object_Tagged(
-                        maybe_source_positions,
-                        SourceLocation::CurrentIfDebug(),
+                    let source_positions = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<
+                        TrustedByteArray,
+                    >(
+                        maybe_source_positions, SourceLocation::CurrentIfDebug()
                     );
-                    if *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::ulength(
-                        &raw const (*source_positions.op_arrow()).base.base,
+                    if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
+                        source_positions.op_arrow() as *const TrustedFixedArrayBase,
                     )) == 0
                     {
                         break 'next;
                     }
                     source_position_table_total = source_position_table_total.wrapping_add(
-                        PrimitiveArrayBase_TrustedByteArray_4388::AllocatedSize(
-                            source_positions.op_arrow() as *const PrimitiveArrayBase_TrustedByteArray_4388
+                        PrimitiveArrayBase_TrustedByteArray_4388::internal_AllocatedSize_const_ccfa3(
+                            source_positions.op_arrow() as *const PrimitiveArrayBase_TrustedByteArray_4388,
                         ),
                     );
                 }
@@ -576,18 +588,27 @@ impl StatisticsExtension {
             }
         }
         AddNumber(
-            FunctionCallbackInfo_Value::GetIsolate(info),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
             result,
             reloc_info_total as f64,
             c"reloc_info_total_size".as_ptr(),
         );
         AddNumber(
-            FunctionCallbackInfo_Value::GetIsolate(info),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
             result,
             source_position_table_total as f64,
             c"source_position_table_total_size".as_ptr(),
         );
-        ReturnValue_Value::Set_Object(&mut FunctionCallbackInfo_Value::GetReturnValue(info), result);
+        ReturnValue::<Value>::Set_T::<Object>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            result,
+        );
     }
 }
 
@@ -616,7 +637,7 @@ pub struct StatisticsExtension {
 pub struct StatisticsExtension_vtable {
     pub destroy: unsafe fn(*mut StatisticsExtension),
     pub delete: unsafe fn(*mut StatisticsExtension),
-    pub GetNativeFunctionTemplate: unsafe fn(*mut StatisticsExtension, *mut Isolate, usize) -> Local_FunctionTemplate,
+    pub GetNativeFunctionTemplate: unsafe fn(*mut StatisticsExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
 }
 
 pub static StatisticsExtension_VTABLE: rt::Const<(rt::VTable<StatisticsExtension_vtable>,)> =

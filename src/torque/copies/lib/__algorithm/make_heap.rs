@@ -8,21 +8,21 @@
 //
 // From third_party/libc++/src/include/__algorithm/make_heap.h
 
-use crate::lib::__algorithm::comp::__less;
+use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::string::string;
 use crate::src::torque::copies::lib::__algorithm::sift_down::{__sift_down_9c0a, __sift_down_c1be};
 use crate::src::torque::types::ObjectSlotKind;
 
 #[inline]
-pub unsafe fn __make_heap_b9ed(__first: *mut string, __last: *mut string, __comp: *mut __less) {
-    let comp_ref: *mut __less = __comp;
+pub unsafe fn __make_heap_b9ed(__first: *mut string, __last: *mut string, __comp: *mut __Cr___less_9257e) {
+    let comp_ref = __comp;
     let n: isize = rt::ptr_diff(__last, __first);
-    let assume_both_children: bool = false;
+    let assume_both_children = false;
     // While it would be correct to always assume we have both children, in practice we observed this to be a performance
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
-        let mut start: isize = sift_down_n.wrapping_sub(2) / 2;
+        let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_9c0a(__first, comp_ref, sift_down_n, start);
             start = start.wrapping_sub(1);
@@ -31,15 +31,19 @@ pub unsafe fn __make_heap_b9ed(__first: *mut string, __last: *mut string, __comp
 }
 
 #[inline]
-pub unsafe fn __make_heap_bd90(__first: *mut ObjectSlotKind, __last: *mut ObjectSlotKind, __comp: *mut __less) {
-    let comp_ref: *mut __less = __comp;
+pub unsafe fn __make_heap_bd90(
+    __first: *mut ObjectSlotKind,
+    __last: *mut ObjectSlotKind,
+    __comp: *mut __Cr___less_9257e,
+) {
+    let comp_ref = __comp;
     let n: isize = rt::ptr_diff(__last, __first);
-    let assume_both_children: bool = false;
+    let assume_both_children = false;
     // While it would be correct to always assume we have both children, in practice we observed this to be a performance
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
-        let mut start: isize = sift_down_n.wrapping_sub(2) / 2;
+        let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_c1be(__first, comp_ref, sift_down_n, start);
             start = start.wrapping_sub(1);

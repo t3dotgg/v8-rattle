@@ -5,8 +5,9 @@
 //
 // From src/base/numbers/bignum.cc, src/base/numbers/bignum.h
 
-use crate::lib::array::array_u32_128;
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
 use crate::src::base::strings::HexCharOfValue;
 
@@ -18,7 +19,7 @@ impl Bignum {
             return;
         }
         Self::EnsureCapacity(this, 1);
-        *array_u32_128::op_index(&raw mut (*this).bigits_, 0) = value as u32;
+        *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, 0) = value as u32;
         (*this).used_digits_ = 1;
     }
 
@@ -28,10 +29,11 @@ impl Bignum {
         if value == 0 {
             return;
         }
-        let needed_bigits: i32 = (kUInt64Size / Self::kBigitSize).wrapping_add(1);
+        let needed_bigits = (kUInt64Size / Self::kBigitSize).wrapping_add(1);
         Self::EnsureCapacity(this, needed_bigits);
         for i in 0..needed_bigits {
-            *array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) = value as u32 & Self::kBigitMask;
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) =
+                value as u32 & Self::kBigitMask;
             value = value.wrapping_shr(Self::kBigitSize as u32);
         }
         (*this).used_digits_ = needed_bigits;
@@ -42,14 +44,14 @@ impl Bignum {
         (*this).exponent_ = (*other).exponent_;
         let mut i: i32 = 0;
         while i < (*other).used_digits_ {
-            *array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) =
-                *array_u32_128::op_index_const(&raw const (*other).bigits_, i as usize);
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) =
+                *__Cr_array_b7f31::<u32, 128>::op_index_const(&raw const (*other).bigits_, i as usize);
             i = i.wrapping_add(1);
         }
         // Clear the excess digits (if there were any).
         let mut i = (*other).used_digits_;
         while i < (*this).used_digits_ {
-            *array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) = 0;
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) = 0;
             i = i.wrapping_add(1);
         }
         (*this).used_digits_ = (*other).used_digits_;
@@ -70,35 +72,35 @@ pub unsafe fn HexCharValue(c: i8) -> i32 {
 }
 
 impl Bignum {
-    pub unsafe fn AssignHexString(this: *mut Self, value: string_view) {
+    pub unsafe fn AssignHexString(this: *mut Self, value: basic_string_view<i8, char_traits_i8>) {
         Self::Zero(this);
         let length = value.length() as i32;
-        let needed_bigits: i32 = (length.wrapping_mul(4) / Self::kBigitSize).wrapping_add(1);
+        let needed_bigits = (length.wrapping_mul(4) / Self::kBigitSize).wrapping_add(1);
         Self::EnsureCapacity(this, needed_bigits);
-        let mut string_index: i32 = length.wrapping_sub(1);
+        let mut string_index = length.wrapping_sub(1);
         for i in 0..needed_bigits.wrapping_sub(1) {
             // These bigits are guaranteed to be "full".
             let mut current_bigit: u32 = 0;
             for j in 0..Self::kBigitSize / 4 {
                 current_bigit = current_bigit.wrapping_add(
-                    HexCharValue(*value.__Cr_op_index_usize_const_fff00(string_index as usize))
-                        .wrapping_shl(j.wrapping_mul(4) as u32) as u32,
+                    HexCharValue(*value.op_index(string_index as usize)).wrapping_shl(j.wrapping_mul(4) as u32) as u32,
                 );
                 string_index = string_index.wrapping_sub(1);
             }
-            *array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) = current_bigit;
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) = current_bigit;
         }
         (*this).used_digits_ = needed_bigits.wrapping_sub(1);
         let mut most_significant_bigit: u32 = 0;
         let mut j: i32 = 0;
         while j <= string_index {
             most_significant_bigit <<= 4;
-            most_significant_bigit = most_significant_bigit
-                .wrapping_add(HexCharValue(*value.__Cr_op_index_usize_const_fff00(j as usize)) as u32);
+            most_significant_bigit =
+                most_significant_bigit.wrapping_add(HexCharValue(*value.op_index(j as usize)) as u32);
             j = j.wrapping_add(1);
         }
         if most_significant_bigit != 0 {
-            *array_u32_128::op_index(&raw mut (*this).bigits_, (*this).used_digits_ as usize) = most_significant_bigit;
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, (*this).used_digits_ as usize) =
+                most_significant_bigit;
             (*this).used_digits_ = (*this).used_digits_.wrapping_add(1);
         }
         Self::Clamp(this);
@@ -113,20 +115,23 @@ impl Bignum {
             1i32.wrapping_add(Self::BigitLength(this).max(Self::BigitLength(other))).wrapping_sub((*this).exponent_),
         );
         let mut carry: u32 = 0;
-        let mut bigit_pos: i32 = (*other).exponent_.wrapping_sub((*this).exponent_);
+        let mut bigit_pos = (*other).exponent_.wrapping_sub((*this).exponent_);
         let mut i: i32 = 0;
         while i < (*other).used_digits_ {
-            let sum: u32 = (*array_u32_128::op_index(&raw mut (*this).bigits_, bigit_pos as usize))
-                .wrapping_add(*array_u32_128::op_index_const(&raw const (*other).bigits_, i as usize))
+            let sum = (*__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, bigit_pos as usize))
+                .wrapping_add(*__Cr_array_b7f31::<u32, 128>::op_index_const(&raw const (*other).bigits_, i as usize))
                 .wrapping_add(carry);
-            *array_u32_128::op_index(&raw mut (*this).bigits_, bigit_pos as usize) = sum & Self::kBigitMask;
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, bigit_pos as usize) =
+                sum & Self::kBigitMask;
             carry = sum.wrapping_shr(Self::kBigitSize as u32);
             bigit_pos = bigit_pos.wrapping_add(1);
             i = i.wrapping_add(1);
         }
         while carry != 0 {
-            let sum: u32 = (*array_u32_128::op_index(&raw mut (*this).bigits_, bigit_pos as usize)).wrapping_add(carry);
-            *array_u32_128::op_index(&raw mut (*this).bigits_, bigit_pos as usize) = sum & Self::kBigitMask;
+            let sum = (*__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, bigit_pos as usize))
+                .wrapping_add(carry);
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, bigit_pos as usize) =
+                sum & Self::kBigitMask;
             carry = sum.wrapping_shr(Self::kBigitSize as u32);
             bigit_pos = bigit_pos.wrapping_add(1);
         }
@@ -135,22 +140,27 @@ impl Bignum {
 
     pub unsafe fn SubtractBignum(this: *mut Self, other: *const Self) {
         Self::Align(this, other);
-        let offset: i32 = (*other).exponent_.wrapping_sub((*this).exponent_);
+        let offset = (*other).exponent_.wrapping_sub((*this).exponent_);
         let mut borrow: u32 = 0;
         let mut i: i32 = 0;
         while i < (*other).used_digits_ {
-            let difference: u32 = (*array_u32_128::op_index(&raw mut (*this).bigits_, i.wrapping_add(offset) as usize))
-                .wrapping_sub(*array_u32_128::op_index_const(&raw const (*other).bigits_, i as usize))
-                .wrapping_sub(borrow);
-            *array_u32_128::op_index(&raw mut (*this).bigits_, i.wrapping_add(offset) as usize) =
+            let difference =
+                (*__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i.wrapping_add(offset) as usize))
+                    .wrapping_sub(*__Cr_array_b7f31::<u32, 128>::op_index_const(
+                        &raw const (*other).bigits_,
+                        i as usize,
+                    ))
+                    .wrapping_sub(borrow);
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i.wrapping_add(offset) as usize) =
                 difference & Self::kBigitMask;
             borrow = difference.wrapping_shr((Self::kChunkSize - 1) as u32);
             i = i.wrapping_add(1);
         }
         while borrow != 0 {
-            let difference: u32 = (*array_u32_128::op_index(&raw mut (*this).bigits_, i.wrapping_add(offset) as usize))
-                .wrapping_sub(borrow);
-            *array_u32_128::op_index(&raw mut (*this).bigits_, i.wrapping_add(offset) as usize) =
+            let difference =
+                (*__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i.wrapping_add(offset) as usize))
+                    .wrapping_sub(borrow);
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i.wrapping_add(offset) as usize) =
                 difference & Self::kBigitMask;
             borrow = difference.wrapping_shr((Self::kChunkSize - 1) as u32);
             i = i.wrapping_add(1);
@@ -163,7 +173,7 @@ impl Bignum {
             return;
         }
         (*this).exponent_ = (*this).exponent_.wrapping_add(shift_amount / Self::kBigitSize);
-        let local_shift: i32 = shift_amount % Self::kBigitSize;
+        let local_shift = shift_amount % Self::kBigitSize;
         Self::EnsureCapacity(this, (*this).used_digits_.wrapping_add(1));
         Self::BigitsShiftLeft(this, local_shift);
     }
@@ -182,16 +192,17 @@ impl Bignum {
         let mut carry: usize = 0;
         let mut i: i32 = 0;
         while i < (*this).used_digits_ {
-            let product: usize = (factor as usize)
-                .wrapping_mul(*array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) as usize)
+            let product = (factor as usize)
+                .wrapping_mul(*__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) as usize)
                 .wrapping_add(carry);
-            *array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) = product as u32 & Self::kBigitMask;
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) =
+                product as u32 & Self::kBigitMask;
             carry = product.wrapping_shr(Self::kBigitSize as u32);
             i = i.wrapping_add(1);
         }
         while carry != 0 {
             Self::EnsureCapacity(this, (*this).used_digits_.wrapping_add(1));
-            *array_u32_128::op_index(&raw mut (*this).bigits_, (*this).used_digits_ as usize) =
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, (*this).used_digits_ as usize) =
                 carry as u32 & Self::kBigitMask;
             (*this).used_digits_ = (*this).used_digits_.wrapping_add(1);
             carry = carry.wrapping_shr(Self::kBigitSize as u32);
@@ -207,16 +218,17 @@ impl Bignum {
             return;
         }
         let mut carry: usize = 0;
-        let low: usize = factor & 0xFFFFFFFF;
-        let high: usize = factor >> 32;
+        let low = factor & 0xFFFFFFFF;
+        let high = factor >> 32;
         let mut i: i32 = 0;
         while i < (*this).used_digits_ {
-            let product_low: usize =
-                low.wrapping_mul(*array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) as usize);
-            let product_high: usize =
-                high.wrapping_mul(*array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) as usize);
-            let tmp: usize = (carry & Self::kBigitMask as usize).wrapping_add(product_low);
-            *array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) = tmp as u32 & Self::kBigitMask;
+            let product_low = low
+                .wrapping_mul(*__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) as usize);
+            let product_high = high
+                .wrapping_mul(*__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) as usize);
+            let tmp = (carry & Self::kBigitMask as usize).wrapping_add(product_low);
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) =
+                tmp as u32 & Self::kBigitMask;
             carry = carry
                 .wrapping_shr(Self::kBigitSize as u32)
                 .wrapping_add(tmp.wrapping_shr(Self::kBigitSize as u32))
@@ -225,7 +237,7 @@ impl Bignum {
         }
         while carry != 0 {
             Self::EnsureCapacity(this, (*this).used_digits_.wrapping_add(1));
-            *array_u32_128::op_index(&raw mut (*this).bigits_, (*this).used_digits_ as usize) =
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, (*this).used_digits_ as usize) =
                 carry as u32 & Self::kBigitMask;
             (*this).used_digits_ = (*this).used_digits_.wrapping_add(1);
             carry = carry.wrapping_shr(Self::kBigitSize as u32);
@@ -255,8 +267,8 @@ impl Bignum {
         let copy_offset = (*this).used_digits_;
         let mut i: i32 = 0;
         while i < (*this).used_digits_ {
-            *array_u32_128::op_index(&raw mut (*this).bigits_, copy_offset.wrapping_add(i) as usize) =
-                *array_u32_128::op_index(&raw mut (*this).bigits_, i as usize);
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, copy_offset.wrapping_add(i) as usize) =
+                *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize);
             i = i.wrapping_add(1);
         }
         // We have two loops to avoid some 'if's in the loop.
@@ -268,28 +280,37 @@ impl Bignum {
             let mut bigit_index2: i32 = 0;
             // Sum all of the sub-products.
             while bigit_index1 >= 0 {
-                let chunk1 =
-                    *array_u32_128::op_index(&raw mut (*this).bigits_, copy_offset.wrapping_add(bigit_index1) as usize);
-                let chunk2 =
-                    *array_u32_128::op_index(&raw mut (*this).bigits_, copy_offset.wrapping_add(bigit_index2) as usize);
+                let chunk1 = *__Cr_array_b7f31::<u32, 128>::op_index(
+                    &raw mut (*this).bigits_,
+                    copy_offset.wrapping_add(bigit_index1) as usize,
+                );
+                let chunk2 = *__Cr_array_b7f31::<u32, 128>::op_index(
+                    &raw mut (*this).bigits_,
+                    copy_offset.wrapping_add(bigit_index2) as usize,
+                );
                 accumulator = accumulator.wrapping_add((chunk1 as usize).wrapping_mul(chunk2 as usize));
                 bigit_index1 = bigit_index1.wrapping_sub(1);
                 bigit_index2 = bigit_index2.wrapping_add(1);
             }
-            *array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) = accumulator as u32 & Self::kBigitMask;
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) =
+                accumulator as u32 & Self::kBigitMask;
             accumulator = accumulator.wrapping_shr(Self::kBigitSize as u32);
             i = i.wrapping_add(1);
         }
         for i in (*this).used_digits_..product_length {
-            let mut bigit_index1: i32 = (*this).used_digits_.wrapping_sub(1);
-            let mut bigit_index2: i32 = i.wrapping_sub(bigit_index1);
+            let mut bigit_index1 = (*this).used_digits_.wrapping_sub(1);
+            let mut bigit_index2 = i.wrapping_sub(bigit_index1);
             // Invariant: sum of both indices is again equal to i.
             // Inner loop runs 0 times on last iteration, emptying accumulator.
             while bigit_index2 < (*this).used_digits_ {
-                let chunk1 =
-                    *array_u32_128::op_index(&raw mut (*this).bigits_, copy_offset.wrapping_add(bigit_index1) as usize);
-                let chunk2 =
-                    *array_u32_128::op_index(&raw mut (*this).bigits_, copy_offset.wrapping_add(bigit_index2) as usize);
+                let chunk1 = *__Cr_array_b7f31::<u32, 128>::op_index(
+                    &raw mut (*this).bigits_,
+                    copy_offset.wrapping_add(bigit_index1) as usize,
+                );
+                let chunk2 = *__Cr_array_b7f31::<u32, 128>::op_index(
+                    &raw mut (*this).bigits_,
+                    copy_offset.wrapping_add(bigit_index2) as usize,
+                );
                 accumulator = accumulator.wrapping_add((chunk1 as usize).wrapping_mul(chunk2 as usize));
                 bigit_index1 = bigit_index1.wrapping_sub(1);
                 bigit_index2 = bigit_index2.wrapping_add(1);
@@ -297,7 +318,8 @@ impl Bignum {
             // The overwritten bigits_[i] will never be read in further loop iterations,
             // because bigit_index1 and bigit_index2 are always greater
             // than i - used_digits_.
-            *array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) = accumulator as u32 & Self::kBigitMask;
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) =
+                accumulator as u32 & Self::kBigitMask;
             accumulator = accumulator.wrapping_shr(Self::kBigitSize as u32);
         }
         // Don't forget to update the used_digits and the exponent.
@@ -326,7 +348,7 @@ impl Bignum {
             tmp_base >>= 1;
             bit_size = bit_size.wrapping_add(1);
         }
-        let final_size: i32 = bit_size.wrapping_mul(power_exponent);
+        let final_size = bit_size.wrapping_mul(power_exponent);
         // 1 extra bigit for the shifting, and one for rounded final_size.
         Self::EnsureCapacity(this, (final_size / Self::kBigitSize).wrapping_add(2));
         // Left to Right exponentiation.
@@ -339,7 +361,7 @@ impl Bignum {
         // Get rid of first 1-bit;
         mask >>= 2;
         let mut this_value = base as usize;
-        let mut delayed_multipliciation: bool = false;
+        let mut delayed_multipliciation = false;
         let max_32bits: usize = 0xFFFFFFFF;
         while mask != 0 && this_value <= max_32bits {
             this_value = this_value.wrapping_mul(this_value);
@@ -347,7 +369,7 @@ impl Bignum {
             // multiplication.  The first bit_size bits must be 0.
             if (power_exponent & mask) != 0 {
                 let base_bits_mask: usize = !1usize.wrapping_shl(64i32.wrapping_sub(bit_size) as u32).wrapping_sub(1);
-                let high_bits_zero: bool = (this_value & base_bits_mask) == 0;
+                let high_bits_zero = (this_value & base_bits_mask) == 0;
                 if high_bits_zero {
                     this_value = this_value.wrapping_mul(base as usize);
                 } else {
@@ -386,29 +408,37 @@ impl Bignum {
         while Self::BigitLength(this) > Self::BigitLength(other) {
             // Remove the multiples of the first digit.
             // Example this = 23 and other equals 9. -> Remove 2 multiples.
-            result = result.wrapping_add(*array_u32_128::op_index(
+            result = result.wrapping_add(*__Cr_array_b7f31::<u32, 128>::op_index(
                 &raw mut (*this).bigits_,
                 (*this).used_digits_.wrapping_sub(1) as usize,
             ) as u16);
             Self::SubtractTimes(
                 this,
                 other,
-                *array_u32_128::op_index(&raw mut (*this).bigits_, (*this).used_digits_.wrapping_sub(1) as usize)
-                    as i32,
+                *__Cr_array_b7f31::<u32, 128>::op_index(
+                    &raw mut (*this).bigits_,
+                    (*this).used_digits_.wrapping_sub(1) as usize,
+                ) as i32,
             );
         }
         // Both bignums are at the same length now.
         // Since other has more than 0 digits we know that the access to
         // bigits_[used_digits_ - 1] is safe.
-        let this_bigit =
-            *array_u32_128::op_index(&raw mut (*this).bigits_, (*this).used_digits_.wrapping_sub(1) as usize);
-        let other_bigit =
-            *array_u32_128::op_index_const(&raw const (*other).bigits_, (*other).used_digits_.wrapping_sub(1) as usize);
+        let this_bigit = *__Cr_array_b7f31::<u32, 128>::op_index(
+            &raw mut (*this).bigits_,
+            (*this).used_digits_.wrapping_sub(1) as usize,
+        );
+        let other_bigit = *__Cr_array_b7f31::<u32, 128>::op_index_const(
+            &raw const (*other).bigits_,
+            (*other).used_digits_.wrapping_sub(1) as usize,
+        );
         if (*other).used_digits_ == 1 {
             // Shortcut for easy (and common) case.
             let quotient = rt::div(this_bigit, other_bigit) as i32;
-            *array_u32_128::op_index(&raw mut (*this).bigits_, (*this).used_digits_.wrapping_sub(1) as usize) =
-                this_bigit.wrapping_sub(other_bigit.wrapping_mul(quotient as u32));
+            *__Cr_array_b7f31::<u32, 128>::op_index(
+                &raw mut (*this).bigits_,
+                (*this).used_digits_.wrapping_sub(1) as usize,
+            ) = this_bigit.wrapping_sub(other_bigit.wrapping_mul(quotient as u32));
             result = result.wrapping_add(quotient as u16);
             Self::Clamp(this);
             return result;
@@ -440,7 +470,7 @@ pub unsafe fn SizeInHexChars_u32(mut number: u32) -> i32 {
 
 impl Bignum {
     pub unsafe fn ToHexString(this: *const Self, buffer: *mut i8, buffer_size: i32) -> bool {
-        let kHexCharsPerBigit: i32 = Self::kBigitSize / 4;
+        let kHexCharsPerBigit = Self::kBigitSize / 4;
         if (*this).used_digits_ == 0 {
             if buffer_size < 2 {
                 return false;
@@ -450,10 +480,10 @@ impl Bignum {
             return true;
         }
         // We add 1 for the terminating '\0' character.
-        let needed_chars: i32 = Self::BigitLength(this)
+        let needed_chars = Self::BigitLength(this)
             .wrapping_sub(1)
             .wrapping_mul(kHexCharsPerBigit)
-            .wrapping_add(SizeInHexChars_u32(*array_u32_128::op_index_const(
+            .wrapping_add(SizeInHexChars_u32(*__Cr_array_b7f31::<u32, 128>::op_index_const(
                 &raw const (*this).bigits_,
                 (*this).used_digits_.wrapping_sub(1) as usize,
             )))
@@ -461,7 +491,7 @@ impl Bignum {
         if needed_chars > buffer_size {
             return false;
         }
-        let mut string_index: i32 = needed_chars.wrapping_sub(1);
+        let mut string_index = needed_chars.wrapping_sub(1);
         let v_1 = string_index;
         string_index = v_1.wrapping_sub(1);
         *buffer.offset(v_1 as isize) = 0;
@@ -476,7 +506,8 @@ impl Bignum {
         }
         let mut i: i32 = 0;
         while i < (*this).used_digits_.wrapping_sub(1) {
-            let mut current_bigit = *array_u32_128::op_index_const(&raw const (*this).bigits_, i as usize);
+            let mut current_bigit =
+                *__Cr_array_b7f31::<u32, 128>::op_index_const(&raw const (*this).bigits_, i as usize);
             for _ in 0..kHexCharsPerBigit {
                 let v_3 = string_index;
                 string_index = v_3.wrapping_sub(1);
@@ -486,8 +517,10 @@ impl Bignum {
             i = i.wrapping_add(1);
         }
         // And finally the last bigit.
-        let mut most_significant_bigit =
-            *array_u32_128::op_index_const(&raw const (*this).bigits_, (*this).used_digits_.wrapping_sub(1) as usize);
+        let mut most_significant_bigit = *__Cr_array_b7f31::<u32, 128>::op_index_const(
+            &raw const (*this).bigits_,
+            (*this).used_digits_.wrapping_sub(1) as usize,
+        );
         while most_significant_bigit != 0 {
             let v_4 = string_index;
             string_index = v_4.wrapping_sub(1);
@@ -504,7 +537,10 @@ impl Bignum {
         if index < (*this).exponent_ {
             return 0;
         }
-        *array_u32_128::op_index_const(&raw const (*this).bigits_, index.wrapping_sub((*this).exponent_) as usize)
+        *__Cr_array_b7f31::<u32, 128>::op_index_const(
+            &raw const (*this).bigits_,
+            index.wrapping_sub((*this).exponent_) as usize,
+        )
     }
 
     pub unsafe fn Compare(a: *const Self, b: *const Self) -> i32 {
@@ -516,7 +552,7 @@ impl Bignum {
         if bigit_length_a > bigit_length_b {
             return 1;
         }
-        let mut i: i32 = bigit_length_a.wrapping_sub(1);
+        let mut i = bigit_length_a.wrapping_sub(1);
         while i >= (*a).exponent_.min((*b).exponent_) {
             let bigit_a = Self::BigitAt(a, i);
             let bigit_b = Self::BigitAt(b, i);
@@ -549,13 +585,13 @@ impl Bignum {
         }
         let mut borrow: u32 = 0;
         // Starting at min_exponent all digits are == 0. So no need to compare them.
-        let min_exponent: i32 = (*a).exponent_.min((*b).exponent_).min((*c).exponent_);
-        let mut i: i32 = Self::BigitLength(c).wrapping_sub(1);
+        let min_exponent = (*a).exponent_.min((*b).exponent_).min((*c).exponent_);
+        let mut i = Self::BigitLength(c).wrapping_sub(1);
         while i >= min_exponent {
             let chunk_a = Self::BigitAt(a, i);
             let chunk_b = Self::BigitAt(b, i);
             let chunk_c = Self::BigitAt(c, i);
-            let sum: u32 = chunk_a.wrapping_add(chunk_b);
+            let sum = chunk_a.wrapping_add(chunk_b);
             if sum > chunk_c.wrapping_add(borrow) {
                 return 1;
             } else {
@@ -575,7 +611,10 @@ impl Bignum {
 
     pub unsafe fn Clamp(this: *mut Self) {
         while (*this).used_digits_ > 0
-            && *array_u32_128::op_index(&raw mut (*this).bigits_, (*this).used_digits_.wrapping_sub(1) as usize) == 0
+            && *__Cr_array_b7f31::<u32, 128>::op_index(
+                &raw mut (*this).bigits_,
+                (*this).used_digits_.wrapping_sub(1) as usize,
+            ) == 0
         {
             (*this).used_digits_ = (*this).used_digits_.wrapping_sub(1);
         }
@@ -587,14 +626,16 @@ impl Bignum {
 
     pub unsafe fn IsClamped(this: *const Self) -> bool {
         (*this).used_digits_ == 0
-            || *array_u32_128::op_index_const(&raw const (*this).bigits_, (*this).used_digits_.wrapping_sub(1) as usize)
-                != 0
+            || *__Cr_array_b7f31::<u32, 128>::op_index_const(
+                &raw const (*this).bigits_,
+                (*this).used_digits_.wrapping_sub(1) as usize,
+            ) != 0
     }
 
     pub unsafe fn Zero(this: *mut Self) {
         let mut i: i32 = 0;
         while i < (*this).used_digits_ {
-            *array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) = 0;
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) = 0;
             i = i.wrapping_add(1);
         }
         (*this).used_digits_ = 0;
@@ -609,16 +650,18 @@ impl Bignum {
             // b:     bbbbbbX      b: bbbbbbbbXX
             // We replace some of the hidden digits (X) of a with 0 digits.
             // a:  aaaaaa000X   or a:   aaaaa0XX
-            let zero_digits: i32 = (*this).exponent_.wrapping_sub((*other).exponent_);
+            let zero_digits = (*this).exponent_.wrapping_sub((*other).exponent_);
             Self::EnsureCapacity(this, (*this).used_digits_.wrapping_add(zero_digits));
-            let mut i: i32 = (*this).used_digits_.wrapping_sub(1);
+            let mut i = (*this).used_digits_.wrapping_sub(1);
             while i >= 0 {
-                *array_u32_128::op_index(&raw mut (*this).bigits_, i.wrapping_add(zero_digits) as usize) =
-                    *array_u32_128::op_index(&raw mut (*this).bigits_, i as usize);
+                *__Cr_array_b7f31::<u32, 128>::op_index(
+                    &raw mut (*this).bigits_,
+                    i.wrapping_add(zero_digits) as usize,
+                ) = *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize);
                 i = i.wrapping_sub(1);
             }
             for i in 0..zero_digits {
-                *array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) = 0;
+                *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) = 0;
             }
             (*this).used_digits_ = (*this).used_digits_.wrapping_add(zero_digits);
             (*this).exponent_ = (*this).exponent_.wrapping_sub(zero_digits);
@@ -629,10 +672,10 @@ impl Bignum {
         let mut carry: u32 = 0;
         let mut i: i32 = 0;
         while i < (*this).used_digits_ {
-            let new_carry: u32 = (*array_u32_128::op_index(&raw mut (*this).bigits_, i as usize))
+            let new_carry = (*__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize))
                 .wrapping_shr(Self::kBigitSize.wrapping_sub(shift_amount) as u32);
-            *array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) =
-                (*array_u32_128::op_index(&raw mut (*this).bigits_, i as usize))
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) =
+                (*__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize))
                     .wrapping_shl(shift_amount as u32)
                     .wrapping_add(carry)
                     & Self::kBigitMask;
@@ -640,7 +683,7 @@ impl Bignum {
             i = i.wrapping_add(1);
         }
         if carry != 0 {
-            *array_u32_128::op_index(&raw mut (*this).bigits_, (*this).used_digits_ as usize) = carry;
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, (*this).used_digits_ as usize) = carry;
             (*this).used_digits_ = (*this).used_digits_.wrapping_add(1);
         }
     }
@@ -653,29 +696,35 @@ impl Bignum {
             return;
         }
         let mut borrow: u32 = 0;
-        let exponent_diff: i32 = (*other).exponent_.wrapping_sub((*this).exponent_);
+        let exponent_diff = (*other).exponent_.wrapping_sub((*this).exponent_);
         let mut i: i32 = 0;
         while i < (*other).used_digits_ {
-            let product: usize = (factor as usize)
-                .wrapping_mul(*array_u32_128::op_index_const(&raw const (*other).bigits_, i as usize) as usize);
-            let remove: usize = (borrow as usize).wrapping_add(product);
-            let difference: u32 =
-                (*array_u32_128::op_index(&raw mut (*this).bigits_, i.wrapping_add(exponent_diff) as usize))
-                    .wrapping_sub(remove as u32 & Self::kBigitMask);
-            *array_u32_128::op_index(&raw mut (*this).bigits_, i.wrapping_add(exponent_diff) as usize) =
+            let product = (factor as usize)
+                .wrapping_mul(
+                    *__Cr_array_b7f31::<u32, 128>::op_index_const(&raw const (*other).bigits_, i as usize) as usize
+                );
+            let remove = (borrow as usize).wrapping_add(product);
+            let difference = (*__Cr_array_b7f31::<u32, 128>::op_index(
+                &raw mut (*this).bigits_,
+                i.wrapping_add(exponent_diff) as usize,
+            ))
+            .wrapping_sub(remove as u32 & Self::kBigitMask);
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i.wrapping_add(exponent_diff) as usize) =
                 difference & Self::kBigitMask;
             borrow = difference
                 .wrapping_shr((Self::kChunkSize - 1) as u32)
                 .wrapping_add(remove.wrapping_shr(Self::kBigitSize as u32) as u32);
             i = i.wrapping_add(1);
         }
-        let mut i: i32 = (*other).used_digits_.wrapping_add(exponent_diff);
+        let mut i = (*other).used_digits_.wrapping_add(exponent_diff);
         while i < (*this).used_digits_ {
             if borrow == 0 {
                 return;
             }
-            let difference: u32 = (*array_u32_128::op_index(&raw mut (*this).bigits_, i as usize)).wrapping_sub(borrow);
-            *array_u32_128::op_index(&raw mut (*this).bigits_, i as usize) = difference & Self::kBigitMask;
+            let difference =
+                (*__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize)).wrapping_sub(borrow);
+            *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) =
+                difference & Self::kBigitMask;
             borrow = difference.wrapping_shr((Self::kChunkSize - 1) as u32);
             i = i.wrapping_add(1);
         }
@@ -687,7 +736,7 @@ impl Bignum {
 #[derive(Clone, Copy)]
 pub struct Bignum {
     // Zero-initialize the bigits storage.
-    pub bigits_: array_u32_128,
+    pub bigits_: __Cr_array_b7f31<u32, 128>,
     pub used_digits_: i32,
     // The Bignum's value equals value(bigits_) * 2^(exponent_ * kBigitSize).
     pub exponent_: i32,
@@ -701,7 +750,7 @@ impl Bignum {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).bigits_ = array_u32_128 { __elems_: [0; 128] };
+        (*this).bigits_ = __Cr_array_b7f31::<u32, 128> { __elems_: [0; 128] };
         (*this).used_digits_ = 0;
         (*this).exponent_ = 0;
     }

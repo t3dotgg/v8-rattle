@@ -4,24 +4,38 @@
 //
 // From src/compiler/backend/instruction.cc, src/compiler/backend/instruction.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__algorithm::reverse::__Cr_reverse_T_T_54_e3b37;
+use crate::lib::__hash_table::{__hash_const_iterator, __hash_node_baea};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__ostream::basic_ostream::{
+    endl_i8_char_traits_i8, op_shl_StdoutStream_04b7, op_shl_StdoutStream_Instruction_0, op_shl_StdoutStream_a34a,
+    op_shl_StdoutStream_f437, op_shl_i8_array_ref,
+};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
+use crate::lib::__utility::swap::{__Cr_swap_T_T_41_242e7, __Cr_swap_T_T_41_4e003};
 use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setw};
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, __hash_map_const_iterator, unordered_map_i32_Constant_58c4};
+use crate::opaque::SharedFlagTag;
 use crate::src::base::bit_field::{
     AccessModeField, AddressingModeField, ArchOpcodeField, BitField_BasicPolicy_35_1_usize,
-    BitField_ExtendedPolicy_36_3_usize, BitField_ImmediateType_3_2_usize, BitField_Kind_0_3_usize,
-    BitField_Lifetime_39_1_usize, BitField_LocationKind_3_1_usize, BitField_MachineRepresentation_4_8_usize,
-    BitField_SharedFlag_29_1, BitField_bool_30_1, BitField_bool_40_1_usize, BitField_i32_23_9,
-    BitField_i32_32_32_usize, BitField_i32_36_28_usize, BitField_i32_41_6_usize, BitField_i32_47_3_usize,
-    BitField_i32_50_3_usize, BitField_u32_3_32_usize, BitField_usize_0_8, BitField_usize_24_6,
-    BitField_usize_3_61_usize, BitField_usize_8_16, FlagsConditionField, FlagsModeField,
+    BitField_ExtendedPolicy_36_3_usize, BitField_ImmediateType_3_2_usize, BitField_Lifetime_39_1_usize,
+    BitField_LocationKind_3_1_usize, BitField_MachineRepresentation_4_8_usize, BitField_SharedFlag_29_1,
+    BitField_bool_30_1, BitField_bool_40_1_usize, BitField_i32_23_9, BitField_i32_41_6_usize, BitField_i32_47_3_usize,
+    BitField_i32_50_3_usize, BitField_u32_0_3_usize, BitField_u32_3_32_usize, BitField_usize_0_8, BitField_usize_24_6,
+    BitField_usize_3_61_usize, BitField_usize_8_16, FlagsConditionField, FlagsModeField, base_kShift_07636,
+    base_kShift_148a0, base_kShift_185f4, base_kShift_20d63, base_kShift_26d4c, base_kShift_28f21, base_kShift_8e83e,
+    base_kShift_ac8b2, base_kShift_c1c55, base_kShift_c9e3a, base_kShift_caed2, base_kShift_ef6c2, base_kShift_f0bc7,
+    base_kShift_fd766,
 };
-use crate::src::base::enum_set::EnumSet_ConfigFlags_i8;
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::iterator::DerefPtrIterator;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, CmpLTImpl_i32_i32, V8_Fatal};
-use crate::src::base::macros::{RoundUp_usize, bit_cast_isize_usize, bit_cast_usize_isize};
+use crate::src::base::macros::{RoundUp_usize, base_bit_cast_T_144_2b5b3};
 use crate::src::base::numbers::double::Double;
 use crate::src::base::small_vector::SmallVector_Block_ptr_4;
-use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::vector::Vector_i32;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::base_Vector_02473;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::{
@@ -29,8 +43,8 @@ use crate::src::codegen::machine_type::{
     MachineType, RepresentationBit, machine_representation,
 };
 use crate::src::codegen::register_base::{
-    RegisterBase_Register_16, RegisterBase_XMMRegister_16, op_shl_Register_const_i8_ptr,
-    op_shl_XMMRegister_const_i8_ptr, op_shl_YMMRegister_const_i8_ptr,
+    RegisterBase, kNumRegisters, op_shl_Register_const_i8_ptr, op_shl_XMMRegister_const_i8_ptr,
+    op_shl_YMMRegister_const_i8_ptr,
 };
 use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::codegen::reloc_info::{RelocInfo, RelocInfo_Mode};
@@ -149,49 +163,35 @@ use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::schedule::{BasicBlock, Schedule};
 use crate::src::compiler::turboshaft::graph::{Block, Graph, RandomAccessStackDominatorNode_Block, block_custom_data_kind};
 use crate::src::compiler::turboshaft::loop_finder::LoopFinder;
-use crate::src::compiler::turboshaft::operations::{Operation, SuccessorBlocks};
-use crate::src::copies::base::iterator::DerefPtrIterator_const_Block;
+use crate::src::compiler::turboshaft::operations::{CatchBlockBeginOp, Operation, OperationT, SuccessorBlocks};
 use crate::src::copies::base::logging::{CmpGEImpl_i32_i32, CmpLTImpl_usize_i32, CmpNEImpl_i32_i32};
-use crate::src::copies::base::macros::{
-    bit_cast_f32_i32, bit_cast_i32_f32, bit_cast_isize_Handle_HeapObject, bit_cast_isize_f64,
-};
 use crate::src::copies::lib::__algorithm::none_of::none_of_RpoNumber_ptr_Lambda;
-use crate::src::copies::lib::__algorithm::reverse::reverse_RpoNumber_ptr;
-use crate::src::copies::lib::__optional::optional::optional_ValueKind;
-use crate::src::copies::lib::__ostream::basic_ostream::{
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1, endl_i8_char_traits_i8,
-    op_shl_StdoutStream_04b7, op_shl_StdoutStream_Instruction_0, op_shl_StdoutStream_a34a, op_shl_StdoutStream_f437,
-};
-use crate::src::copies::lib::__utility::pair::make_pair_fa6a;
-use crate::src::copies::lib::__utility::swap::{swap_622b, swap_ZoneVector_Instruction_ptr};
-use crate::src::copies::lib::unordered_map::{
-    __Cr___hash_map_const_iterator_e509_ae509, __Cr_op_eq___hash_map_const_iterator_e509_ref___hash_map_c_f556e,
-    unordered_map_i32_Constant_58c4,
-};
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_eq_const_iterator_ref_const_iterator_ref_edfc8, raw_hash_set_026a,
-    raw_hash_set_026a_const_iterator,
-};
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::execution::frames::{
     BuiltinContinuationFrameInfo, ConstructStubFrameInfo, FastConstructStubFrameInfo, UnoptimizedFrameInfo,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{Handle_Code, Handle_HeapObject};
-use crate::src::handles::maybe_handles::{MaybeHandle_BytecodeArray, MaybeHandle_SharedFunctionInfo};
+use crate::src::handles::handles::Handle;
+use crate::src::handles::maybe_handles::MaybeHandle;
+use crate::src::objects::bytecode_array::BytecodeArray;
+use crate::src::objects::code::Code;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Brief;
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::utils::bit_vector::BitVector;
 use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::wasm::value_type::{CanonicalSig, WasmReturnTypeFromSignature};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    ConstantMap, DeoptimizationVector, InstructionOperandVector, IntVector, ZoneAbslFlatHashMap_ae9c,
-    ZoneVector_Constant, ZoneVector_InstructionBlock_ptr, ZoneVector_Instruction_ptr, ZoneVector_MachineRepresentation,
-    ZoneVector_MoveOperands_ptr, ZoneVector_PhiInstruction_ptr, ZoneVector_ReferenceMap_ptr, ZoneVector_RpoNumber,
-    ZoneVector_StateValueDescriptor, ZoneVector_StateValueList_ptr, internal_ZoneVector_BasicBlock_ptr_6b328,
+use crate::src::zone::zone_containers::{ConstantMap, ZoneAbslFlatHashMap_ae9c, ZoneVector};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEq_Eq, HashEq_Hash};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    container_internal_op_eq_const_iterator_ref_const_iterator_ref_67755, raw_hash_set_026a,
+    raw_hash_set_026a_const_iterator,
 };
 
 pub static GetRegConfig: rt::Global<Option<unsafe fn() -> *const RegisterConfiguration>> =
@@ -229,10 +229,10 @@ pub unsafe fn CommuteFlagsCondition(condition: FlagsCondition) -> FlagsCondition
 impl InstructionOperand {
     pub unsafe fn InterferesWithSlow(this: *const Self, other: *const Self) -> bool {
         if kFPAliasing == aliasing_kind::kCombine && Self::IsFPRegister(this) && Self::IsFPRegister(other) {
-            let loc: *const LocationOperand = LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this);
+            let loc = LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this);
             let other_loc = LocationOperand::cast_InstructionOperand_ref(other);
-            let rep: MachineRepresentation = (*loc).representation();
-            let other_rep: MachineRepresentation = other_loc.representation();
+            let rep = (*loc).representation();
+            let other_rep = other_loc.representation();
             if rep == other_rep {
                 return Self::EqualsCanonicalized(this, other);
             }
@@ -250,12 +250,12 @@ impl InstructionOperand {
             // - slots of different FP reps can alias because the gap resolver may break
             //   a move into 2 or 4 equivalent smaller moves,
             // - stack layout can be rearranged for tail calls.
-            let loc: *const LocationOperand = LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this);
+            let loc = LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this);
             let other_loc = LocationOperand::cast_InstructionOperand_ref(other);
-            let index_hi: i32 = (*loc).index();
-            let index_lo: i32 = index_hi.wrapping_sub((*loc).NumStackSlots()).wrapping_add(1);
-            let other_index_hi: i32 = other_loc.index();
-            let other_index_lo: i32 = other_index_hi.wrapping_sub(other_loc.NumStackSlots()).wrapping_add(1);
+            let index_hi = (*loc).index();
+            let index_lo = index_hi.wrapping_sub((*loc).NumStackSlots()).wrapping_add(1);
+            let other_index_hi = other_loc.index();
+            let other_index_lo = other_index_hi.wrapping_sub(other_loc.NumStackSlots()).wrapping_add(1);
             return other_index_hi >= index_lo && index_hi >= other_index_lo;
         }
         false
@@ -330,7 +330,9 @@ pub unsafe fn op_shl_InstructionOperand_ref(os: *mut ostream, op: *const Instruc
                     return op_shl_char_traits_i8_i8_ptr(
                         op_shl_Register_const_i8_ptr(
                             op_shl_char_traits_i8_i8_ptr(os, c"(=".as_ptr()),
-                            RegisterBase_Register_16::from_code((*unalloc).fixed_register_index() as i8),
+                            RegisterBase::<Register>::internal_from_code_i8_468cf(
+                                (*unalloc).fixed_register_index() as i8
+                            ),
                         ),
                         c")".as_ptr(),
                     );
@@ -340,11 +342,11 @@ pub unsafe fn op_shl_InstructionOperand_ref(os: *mut ostream, op: *const Instruc
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_char_traits_i8_i8_ptr(os, c"(=".as_ptr()),
                             if InstructionOperand::IsSimd128Register(unalloc as *const InstructionOperand) {
-                                RegisterName_XMMRegister(RegisterBase_XMMRegister_16::from_code(
+                                RegisterName_XMMRegister(RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(
                                     (*unalloc).fixed_register_index() as i8,
                                 ))
                             } else {
-                                RegisterName_XMMRegister(RegisterBase_XMMRegister_16::from_code(
+                                RegisterName_XMMRegister(RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(
                                     (*unalloc).fixed_register_index() as i8,
                                 ))
                             },
@@ -430,10 +432,10 @@ pub unsafe fn op_shl_InstructionOperand_ref(os: *mut ostream, op: *const Instruc
             } else if InstructionOperand::IsFPStackSlot(op) {
                 ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c"[fp_stack:".as_ptr()), allocated.index());
             } else if InstructionOperand::IsRegister(op) {
-                let name: *const i8 = if allocated.register_code() < RegisterBase_Register_16::kNumRegisters as i32 {
-                    RegisterName(RegisterBase_Register_16::from_code(allocated.register_code() as i8))
+                let name: *const i8 = if allocated.register_code() < kNumRegisters as i32 {
+                    RegisterName(RegisterBase::<Register>::internal_from_code_i8_468cf(allocated.register_code() as i8))
                 } else {
-                    RegisterBase_Register_16::GetSpecialRegisterName(allocated.register_code())
+                    RegisterBase::<Register>::GetSpecialRegisterName(allocated.register_code())
                 };
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, c"[".as_ptr()), name),
@@ -443,7 +445,7 @@ pub unsafe fn op_shl_InstructionOperand_ref(os: *mut ostream, op: *const Instruc
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_XMMRegister_const_i8_ptr(
                         op_shl_char_traits_i8_i8_ptr(os, c"[".as_ptr()),
-                        RegisterBase_XMMRegister_16::from_code(allocated.register_code() as i8),
+                        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(allocated.register_code() as i8),
                     ),
                     c"|R".as_ptr(),
                 );
@@ -451,7 +453,7 @@ pub unsafe fn op_shl_InstructionOperand_ref(os: *mut ostream, op: *const Instruc
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_XMMRegister_const_i8_ptr(
                         op_shl_char_traits_i8_i8_ptr(os, c"[".as_ptr()),
-                        RegisterBase_XMMRegister_16::from_code(allocated.register_code() as i8),
+                        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(allocated.register_code() as i8),
                     ),
                     c"|R".as_ptr(),
                 );
@@ -467,7 +469,7 @@ pub unsafe fn op_shl_InstructionOperand_ref(os: *mut ostream, op: *const Instruc
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_XMMRegister_const_i8_ptr(
                         op_shl_char_traits_i8_i8_ptr(os, c"[".as_ptr()),
-                        RegisterBase_XMMRegister_16::from_code(allocated.register_code() as i8),
+                        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(allocated.register_code() as i8),
                     ),
                     c"|R".as_ptr(),
                 );
@@ -550,7 +552,7 @@ impl MoveOperands {
             StdoutStream::ctor(t_1.p());
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_a34a(
-                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1(
+                    op_shl_i8_array_ref::<StdoutStream, 4>(
                         op_shl_StdoutStream_a34a(t_1.live(), Self::destination_const(this)),
                         c" = ".as_ptr() as *const [i8; 4],
                     ),
@@ -575,10 +577,9 @@ pub unsafe fn op_shl_MoveOperands_ref(os: *mut ostream, mo: *const MoveOperands)
 
 impl ParallelMove {
     pub unsafe fn IsRedundant(this: *const Self) -> bool {
-        let range_1: *const Self = this;
         for move_ in rt::values(
-            ZoneVector_MoveOperands_ptr::begin_const(range_1 as *const ZoneVector_MoveOperands_ptr),
-            ZoneVector_MoveOperands_ptr::end_const(range_1 as *const ZoneVector_MoveOperands_ptr),
+            ZoneVector::<*mut MoveOperands>::begin_const(this as *const ZoneVector<*mut MoveOperands>),
+            ZoneVector::<*mut MoveOperands>::end_const(this as *const ZoneVector<*mut MoveOperands>),
         ) {
             if !MoveOperands::IsRedundant(move_) {
                 return false;
@@ -590,18 +591,17 @@ impl ParallelMove {
     pub unsafe fn PrepareInsertAfter(
         this: *const Self,
         move_: *mut MoveOperands,
-        to_eliminate: *mut ZoneVector_MoveOperands_ptr,
+        to_eliminate: *mut ZoneVector<*mut MoveOperands>,
     ) {
         if MoveOperands::IsRedundant(move_) {
             return;
         }
-        let no_aliasing: bool = !InstructionOperand::HasComplexAliasing(MoveOperands::destination(move_));
+        let no_aliasing = !InstructionOperand::HasComplexAliasing(MoveOperands::destination(move_));
         let mut replacement: *mut MoveOperands = std::ptr::null_mut::<MoveOperands>();
         let mut eliminated: *mut MoveOperands = std::ptr::null_mut::<MoveOperands>();
-        let range_1: *const Self = this;
         for curr in rt::values(
-            ZoneVector_MoveOperands_ptr::begin_const(range_1 as *const ZoneVector_MoveOperands_ptr),
-            ZoneVector_MoveOperands_ptr::end_const(range_1 as *const ZoneVector_MoveOperands_ptr),
+            ZoneVector::<*mut MoveOperands>::begin_const(this as *const ZoneVector<*mut MoveOperands>),
+            ZoneVector::<*mut MoveOperands>::end_const(this as *const ZoneVector<*mut MoveOperands>),
         ) {
             if MoveOperands::IsEliminated(curr) {
                 continue;
@@ -619,7 +619,7 @@ impl ParallelMove {
                 // We can eliminate curr, since move overwrites at least a part of its
                 // destination, implying its value is no longer live.
                 eliminated = curr;
-                ZoneVector_MoveOperands_ptr::push_back(to_eliminate, &raw const curr);
+                ZoneVector::<*mut MoveOperands>::internal_push_back_T_8c5cf(to_eliminate, &raw const curr);
                 if no_aliasing && !replacement.is_null() {
                     break;
                 }
@@ -631,15 +631,15 @@ impl ParallelMove {
     }
 
     pub unsafe fn Equals(this: *const Self, that: *const Self) -> bool {
-        if ZoneVector_MoveOperands_ptr::size(this as *const ZoneVector_MoveOperands_ptr)
-            != ZoneVector_MoveOperands_ptr::size(that as *const ZoneVector_MoveOperands_ptr)
+        if ZoneVector::<*mut MoveOperands>::size(this as *const ZoneVector<*mut MoveOperands>)
+            != ZoneVector::<*mut MoveOperands>::size(that as *const ZoneVector<*mut MoveOperands>)
         {
             return false;
         }
-        for i in 0..ZoneVector_MoveOperands_ptr::size(this as *const ZoneVector_MoveOperands_ptr) {
+        for i in 0..ZoneVector::<*mut MoveOperands>::size(this as *const ZoneVector<*mut MoveOperands>) {
             if !MoveOperands::Equals(
-                *ZoneVector_MoveOperands_ptr::op_index_const(this as *const ZoneVector_MoveOperands_ptr, i),
-                *ZoneVector_MoveOperands_ptr::op_index_const(that as *const ZoneVector_MoveOperands_ptr, i),
+                *ZoneVector::<*mut MoveOperands>::op_index_const(this as *const ZoneVector<*mut MoveOperands>, i),
+                *ZoneVector::<*mut MoveOperands>::op_index_const(that as *const ZoneVector<*mut MoveOperands>, i),
             ) {
                 return false;
             }
@@ -648,10 +648,9 @@ impl ParallelMove {
     }
 
     pub unsafe fn Eliminate(this: *mut Self) {
-        let range_1: *mut Self = this;
         for move_ in rt::values(
-            ZoneVector_MoveOperands_ptr::begin(range_1 as *mut ZoneVector_MoveOperands_ptr),
-            ZoneVector_MoveOperands_ptr::end(range_1 as *mut ZoneVector_MoveOperands_ptr),
+            ZoneVector::<*mut MoveOperands>::begin(this as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::<*mut MoveOperands>::end(this as *mut ZoneVector<*mut MoveOperands>),
         ) {
             MoveOperands::Eliminate(move_);
         }
@@ -661,10 +660,16 @@ impl ParallelMove {
 impl Instruction {
     pub unsafe fn ctor(this: *mut Self, opcode: u32) {
         (*this).opcode_ = opcode;
-        (*this).bit_field_ = BitField_usize_0_8::encode(0)
-            | BitField_usize_8_16::encode(0)
-            | BitField_usize_24_6::encode(0)
-            | BitField_bool_30_1::encode(false);
+        (*this).bit_field_ = BitField_usize_0_8::base_encode_usize_c0885::<
+            { BitField_usize_0_8::base_kMax_446dd },
+            { base_kShift_185f4 },
+        >(0) | BitField_usize_8_16::base_encode_usize_c0885::<
+            { BitField_usize_8_16::base_kMax_ea57f },
+            { base_kShift_20d63 },
+        >(0) | BitField_usize_24_6::base_encode_usize_c0885::<
+            { BitField_usize_24_6::base_kMax_b4041 },
+            { base_kShift_caed2 },
+        >(0) | BitField_bool_30_1::base_encode_bool_2f93b::<{ base_kShift_ef6c2 }>(false);
         (*this).reference_map_ = std::ptr::null_mut::<ReferenceMap>();
         (*this).block_ = std::ptr::null_mut::<InstructionBlock>();
         rt::construct_array(&raw mut (*this).operands_ as *mut InstructionOperand, 1usize, |e_1| {
@@ -686,10 +691,19 @@ impl Instruction {
         temps: *mut InstructionOperand,
     ) {
         (*this).opcode_ = opcode;
-        (*this).bit_field_ = BitField_usize_0_8::encode(output_count)
-            | BitField_usize_8_16::encode(input_count)
-            | BitField_usize_24_6::encode(temp_count)
-            | BitField_bool_30_1::encode(false);
+        (*this).bit_field_ = BitField_usize_0_8::base_encode_usize_c0885::<
+            { BitField_usize_0_8::base_kMax_446dd },
+            { base_kShift_185f4 },
+        >(output_count)
+            | BitField_usize_8_16::base_encode_usize_c0885::<
+                { BitField_usize_8_16::base_kMax_ea57f },
+                { base_kShift_20d63 },
+            >(input_count)
+            | BitField_usize_24_6::base_encode_usize_c0885::<
+                { BitField_usize_24_6::base_kMax_b4041 },
+                { base_kShift_caed2 },
+            >(temp_count)
+            | BitField_bool_30_1::base_encode_bool_2f93b::<{ base_kShift_ef6c2 }>(false);
         (*this).reference_map_ = std::ptr::null_mut::<ReferenceMap>();
         (*this).block_ = std::ptr::null_mut::<InstructionBlock>();
         rt::construct_array(&raw mut (*this).operands_ as *mut InstructionOperand, 1usize, |e_1| {
@@ -742,8 +756,8 @@ impl Instruction {
 pub unsafe fn op_shl_ParallelMove_ref(os: *mut ostream, pm: *const ParallelMove) -> *mut ostream {
     let mut delimiter: *const i8 = rt::EMPTY.as_ptr();
     for move_ in rt::values(
-        ZoneVector_MoveOperands_ptr::begin_const(pm as *const ZoneVector_MoveOperands_ptr),
-        ZoneVector_MoveOperands_ptr::end_const(pm as *const ZoneVector_MoveOperands_ptr),
+        ZoneVector::<*mut MoveOperands>::begin_const(pm as *const ZoneVector<*mut MoveOperands>),
+        ZoneVector::<*mut MoveOperands>::end_const(pm as *const ZoneVector<*mut MoveOperands>),
     ) {
         if MoveOperands::IsEliminated(move_) {
             continue;
@@ -762,7 +776,7 @@ impl ReferenceMap {
         {
             return;
         }
-        InstructionOperandVector::internal_push_back_InstructionOperand_ref_54839(
+        ZoneVector::<InstructionOperand>::internal_push_back_T_8c5cf(
             &raw mut (*this).reference_operands_,
             &raw const (*op).base.base,
         );
@@ -773,8 +787,8 @@ pub unsafe fn op_shl_ReferenceMap_ref(os: *mut ostream, pm: *const ReferenceMap)
     op_shl_char_traits_i8_i8_ptr(os, c"{".as_ptr());
     let mut separator: *const i8 = rt::EMPTY.as_ptr();
     for op in rt::each(
-        InstructionOperandVector::begin_const(&raw const (*pm).reference_operands_),
-        InstructionOperandVector::end_const(&raw const (*pm).reference_operands_),
+        ZoneVector::<InstructionOperand>::begin_const(&raw const (*pm).reference_operands_),
+        ZoneVector::<InstructionOperand>::end_const(&raw const (*pm).reference_operands_),
     ) {
         op_shl_InstructionOperand_ref(op_shl_char_traits_i8_i8_ptr(os, separator), op);
         separator = c";".as_ptr();
@@ -1457,22 +1471,38 @@ pub unsafe fn op_shl_Instruction_ref(os: *mut ostream, instr: *const Instruction
         }
         op_shl_char_traits_i8_i8_ptr(os, c") = ".as_ptr());
     }
-    op_shl_ArchOpcode_ref(os, &ArchOpcodeField::decode(Instruction::opcode(instr)));
-    let am = AddressingModeField::decode(Instruction::opcode(instr));
+    op_shl_ArchOpcode_ref(
+        os,
+        &ArchOpcodeField::base_decode_u32_f0a0f::<{ ArchOpcodeField::base_kMask_abd1f }, { base_kShift_185f4 }>(
+            Instruction::opcode(instr),
+        ),
+    );
+    let am = AddressingModeField::base_decode_u32_b9b77::<
+        { AddressingModeField::base_kMask_b8a30 },
+        { base_kShift_f0bc7 },
+    >(Instruction::opcode(instr));
     if am != kMode_None {
         op_shl_AddressingMode_ref(
             op_shl_char_traits_i8_i8_ptr(os, c" : ".as_ptr()),
-            &AddressingModeField::decode(Instruction::opcode(instr)),
+            &AddressingModeField::base_decode_u32_b9b77::<
+                { AddressingModeField::base_kMask_b8a30 },
+                { base_kShift_f0bc7 },
+            >(Instruction::opcode(instr)),
         );
     }
-    let fm = FlagsModeField::decode(Instruction::opcode(instr));
+    let fm = FlagsModeField::base_decode_u32_f0a0f::<{ FlagsModeField::base_kMask_4535f }, { base_kShift_c9e3a }>(
+        Instruction::opcode(instr),
+    );
     if fm != kFlags_none {
         op_shl_FlagsCondition_ref(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_FlagsMode_ref(op_shl_char_traits_i8_i8_ptr(os, c" && ".as_ptr()), &raw const fm),
                 c" if ".as_ptr(),
             ),
-            &FlagsConditionField::decode(Instruction::opcode(instr)),
+            &FlagsConditionField::base_decode_u32_b9b77::<
+                { FlagsConditionField::base_kMask_365af },
+                { base_kShift_28f21 },
+            >(Instruction::opcode(instr)),
         );
     }
     let mut i: usize = 0;
@@ -1506,13 +1536,13 @@ impl Constant {
         (*this).rmode_ = info.rmode();
     }
 
-    pub unsafe fn ToHeapObject(this: *const Self) -> Handle_HeapObject {
-        let value = Handle_HeapObject::new_usize_ptr((*this).value_ as usize as *mut usize);
+    pub unsafe fn ToHeapObject(this: *const Self) -> Handle<HeapObject> {
+        let value = Handle::<HeapObject>::new_usize_ptr((*this).value_ as usize as *mut usize);
         value
     }
 
-    pub unsafe fn ToCode(this: *const Self) -> Handle_Code {
-        let value = Handle_Code::new_usize_ptr((*this).value_ as usize as *mut usize);
+    pub unsafe fn ToCode(this: *const Self) -> Handle<Code> {
+        let value = Handle::<Code>::new_usize_ptr((*this).value_ as usize as *mut usize);
         value
     }
 }
@@ -1533,7 +1563,7 @@ pub unsafe fn op_shl(os: *mut ostream, constant: *const Constant) -> *mut ostrea
         Constant::kHeapObject | Constant::kCompressedHeapObject => {
             return crate::src::objects::objects::op_shl(
                 os,
-                &Brief::new_1(Constant::ToHeapObject(constant).op_deref().base),
+                &Brief::new::<1>(Constant::ToHeapObject(constant).internal_op_deref_const_34859().base),
             );
         }
         Constant::kRpoNumber => {
@@ -1552,15 +1582,15 @@ impl PhiInstruction {
         (*this).virtual_register_ = virtual_register;
         (*this).output_ = UnallocatedOperand::new_ExtendedPolicy_i32(UnallocatedOperand::NONE, virtual_register).base;
         (*this).operands_ =
-            IntVector::new_usize_i32_Zone_ptr(input_count, InstructionOperand::kInvalidVirtualRegister, zone);
+            ZoneVector::<i32>::new_usize_T_Zone_ptr(input_count, InstructionOperand::kInvalidVirtualRegister, zone);
     }
 
     pub unsafe fn SetInput(this: *mut Self, offset: usize, virtual_register: i32) {
-        *IntVector::op_index(&raw mut (*this).operands_, offset) = virtual_register;
+        *ZoneVector::<i32>::op_index(&raw mut (*this).operands_, offset) = virtual_register;
     }
 
     pub unsafe fn RenameInput(this: *mut Self, offset: usize, virtual_register: i32) {
-        *IntVector::op_index(&raw mut (*this).operands_, offset) = virtual_register;
+        *ZoneVector::<i32>::op_index(&raw mut (*this).operands_, offset) = virtual_register;
     }
 }
 
@@ -1575,9 +1605,9 @@ impl InstructionBlock {
         deferred: bool,
         handler: bool,
     ) {
-        (*this).successors_ = ZoneVector_RpoNumber::new(zone);
-        (*this).predecessors_ = ZoneVector_RpoNumber::new(zone);
-        (*this).phis_ = ZoneVector_PhiInstruction_ptr::new(zone);
+        (*this).successors_ = ZoneVector::<RpoNumber>::new(zone);
+        (*this).predecessors_ = ZoneVector::<RpoNumber>::new(zone);
+        (*this).phis_ = ZoneVector::<*mut PhiInstruction>::new(zone);
         (*this).ao_number_ = RpoNumber::Invalid();
         (*this).rpo_number_ = rpo_number;
         (*this).loop_header_ = loop_header;
@@ -1595,8 +1625,8 @@ impl InstructionBlock {
 
     pub unsafe fn PredecessorIndexOf(this: *const Self, rpo_number: RpoNumber) -> usize {
         let mut j: usize = 0;
-        let mut i = ZoneVector_RpoNumber::begin_const(&raw const (*this).predecessors_);
-        while i != ZoneVector_RpoNumber::end_const(&raw const (*this).predecessors_) {
+        let mut i = ZoneVector::<RpoNumber>::begin_const(&raw const (*this).predecessors_);
+        while i != ZoneVector::<RpoNumber>::end_const(&raw const (*this).predecessors_) {
             if (*i).op_eq(rpo_number) {
                 break;
             }
@@ -1639,38 +1669,44 @@ pub unsafe fn GetLoopEndRpo(block: *const Block) -> RpoNumber {
     RpoNumber::FromInt(GetRpo(Block::LastPredecessor(block)).ToInt().wrapping_add(1))
 }
 
-pub unsafe fn InstructionBlockFor(mut zone: *mut Zone, block: *const BasicBlock) -> *mut InstructionBlock {
-    let mut is_handler: bool =
+pub unsafe fn InstructionBlockFor(zone: *mut Zone, block: *const BasicBlock) -> *mut InstructionBlock {
+    let is_handler =
         !BasicBlock::empty(block) && Node::opcode(*BasicBlock::front_const(block)) == IrOpcode::kIfException;
-    let instr_block = Zone::New_InstructionBlock_29e6(
+    let instr_block = Zone::New_InstructionBlock(
         zone,
-        &raw mut zone,
-        &mut GetRpo_BasicBlock_ptr(block),
-        &mut GetRpo_BasicBlock_ptr(BasicBlock::loop_header(block)),
-        &mut GetLoopEndRpo_BasicBlock_ptr(block),
-        &mut GetRpo_BasicBlock_ptr(BasicBlock::dominator(block)),
-        &mut BasicBlock::deferred(block),
-        &raw mut is_handler,
+        zone,
+        GetRpo_BasicBlock_ptr(block),
+        GetRpo_BasicBlock_ptr(BasicBlock::loop_header(block)),
+        GetLoopEndRpo_BasicBlock_ptr(block),
+        GetRpo_BasicBlock_ptr(BasicBlock::dominator(block)),
+        BasicBlock::deferred(block),
+        is_handler,
     );
     // Map successors and predecessors
-    ZoneVector_RpoNumber::reserve(InstructionBlock::successors(instr_block), BasicBlock::SuccessorCount(block));
-    let range_1: *const internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::successors_const(block);
+    ZoneVector::<RpoNumber>::internal_reserve_usize_5e1d3(
+        InstructionBlock::successors(instr_block),
+        BasicBlock::SuccessorCount(block),
+    );
+    let range_1 = BasicBlock::successors_const(block);
     for successor in rt::values(
-        internal_ZoneVector_BasicBlock_ptr_6b328::begin_const(range_1),
-        internal_ZoneVector_BasicBlock_ptr_6b328::end_const(range_1),
+        ZoneVector::<*mut BasicBlock>::begin_const(range_1),
+        ZoneVector::<*mut BasicBlock>::end_const(range_1),
     ) {
-        ZoneVector_RpoNumber::push_back(
+        ZoneVector::<RpoNumber>::internal_push_back_T_ed28d(
             InstructionBlock::successors(instr_block),
             &mut GetRpo_BasicBlock_ptr(successor),
         );
     }
-    ZoneVector_RpoNumber::reserve(InstructionBlock::predecessors(instr_block), BasicBlock::PredecessorCount(block));
-    let range_2: *const internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::predecessors_const(block);
+    ZoneVector::<RpoNumber>::internal_reserve_usize_5e1d3(
+        InstructionBlock::predecessors(instr_block),
+        BasicBlock::PredecessorCount(block),
+    );
+    let range_2 = BasicBlock::predecessors_const(block);
     for predecessor in rt::values(
-        internal_ZoneVector_BasicBlock_ptr_6b328::begin_const(range_2),
-        internal_ZoneVector_BasicBlock_ptr_6b328::end_const(range_2),
+        ZoneVector::<*mut BasicBlock>::begin_const(range_2),
+        ZoneVector::<*mut BasicBlock>::end_const(range_2),
     ) {
-        ZoneVector_RpoNumber::push_back(
+        ZoneVector::<RpoNumber>::internal_push_back_T_ed28d(
             InstructionBlock::predecessors(instr_block),
             &mut GetRpo_BasicBlock_ptr(predecessor),
         );
@@ -1679,43 +1715,57 @@ pub unsafe fn InstructionBlockFor(mut zone: *mut Zone, block: *const BasicBlock)
 }
 
 pub unsafe fn InstructionBlockFor_Graph_ref(
-    mut zone: *mut Zone,
+    zone: *mut Zone,
     graph: *const Graph,
     block: *const Block,
     loop_header: *const Block,
 ) -> *mut InstructionBlock {
-    let mut is_handler = Operation::Is_CatchBlockBeginOp(Block::FirstOperation(block, graph));
-    let mut deferred: bool = Block::get_custom_data(block, block_custom_data_kind::kDeferredInSchedule) != 0;
-    let instr_block = Zone::New_InstructionBlock_f3c4(
+    let is_handler = Operation::turboshaft_Is_const_1005_d8ecd::<
+        { OperationT::<CatchBlockBeginOp>::turboshaft_opcode_32807 },
+    >(Block::FirstOperation(block, graph));
+    let deferred = Block::get_custom_data(block, block_custom_data_kind::kDeferredInSchedule) != 0;
+    let instr_block = Zone::New_InstructionBlock(
         zone,
-        &raw mut zone,
-        &mut GetRpo(block),
-        &mut GetRpo(loop_header),
-        &mut GetLoopEndRpo(block),
-        &mut GetRpo(RandomAccessStackDominatorNode_Block::GetDominator(
+        zone,
+        GetRpo(block),
+        GetRpo(loop_header),
+        GetLoopEndRpo(block),
+        GetRpo(RandomAccessStackDominatorNode_Block::GetDominator(
             block as *const RandomAccessStackDominatorNode_Block,
         )),
-        &raw mut deferred,
-        &raw mut is_handler,
+        deferred,
+        is_handler,
     );
     // Map successors and predecessors.
     rt::local!(succs, SmallVector_Block_ptr_4);
     SuccessorBlocks(succs, Block::turboshaft_LastOperation_Graph_ref_const_7c866(block, graph));
     let _succs = rt::guard(succs);
-    ZoneVector_RpoNumber::reserve(InstructionBlock::successors(instr_block), SmallVector_Block_ptr_4::size(succs));
+    ZoneVector::<RpoNumber>::internal_reserve_usize_5e1d3(
+        InstructionBlock::successors(instr_block),
+        SmallVector_Block_ptr_4::size(succs),
+    );
     for at_1 in rt::each(SmallVector_Block_ptr_4::begin(succs), SmallVector_Block_ptr_4::end(succs)) {
         let successor = *at_1 as *const Block;
-        ZoneVector_RpoNumber::push_back(InstructionBlock::successors(instr_block), &mut GetRpo(successor));
+        ZoneVector::<RpoNumber>::internal_push_back_T_ed28d(
+            InstructionBlock::successors(instr_block),
+            &mut GetRpo(successor),
+        );
     }
-    ZoneVector_RpoNumber::reserve(InstructionBlock::predecessors(instr_block), Block::PredecessorCount(block) as usize);
+    ZoneVector::<RpoNumber>::internal_reserve_usize_5e1d3(
+        InstructionBlock::predecessors(instr_block),
+        Block::PredecessorCount(block) as usize,
+    );
     let mut predecessor = Block::LastPredecessor(block) as *const Block;
     while !predecessor.is_null() {
-        ZoneVector_RpoNumber::push_back(InstructionBlock::predecessors(instr_block), &mut GetRpo(predecessor));
+        ZoneVector::<RpoNumber>::internal_push_back_T_ed28d(
+            InstructionBlock::predecessors(instr_block),
+            &mut GetRpo(predecessor),
+        );
         predecessor = Block::NeighboringPredecessor(predecessor);
     }
-    reverse_RpoNumber_ptr(
-        ZoneVector_RpoNumber::begin(InstructionBlock::predecessors(instr_block)),
-        ZoneVector_RpoNumber::end(InstructionBlock::predecessors(instr_block)),
+    __Cr_reverse_T_T_54_e3b37::<RpoNumber>(
+        ZoneVector::<RpoNumber>::begin(InstructionBlock::predecessors(instr_block)),
+        ZoneVector::<RpoNumber>::end(InstructionBlock::predecessors(instr_block)),
     );
     InstructionBlock::set_pgo_execution_count(instr_block, Block::pgo_execution_count(block));
     instr_block
@@ -1779,13 +1829,16 @@ pub unsafe fn op_shl_PrintableInstructionBlock_ref(
         ),
         c" predecessors:".as_ptr(),
     );
-    let range_1: *const ZoneVector_RpoNumber = InstructionBlock::predecessors_const(block);
-    for pred in rt::values(ZoneVector_RpoNumber::begin_const(range_1), ZoneVector_RpoNumber::end_const(range_1)) {
+    let range_1 = InstructionBlock::predecessors_const(block);
+    for pred in rt::values(ZoneVector::<RpoNumber>::begin_const(range_1), ZoneVector::<RpoNumber>::end_const(range_1)) {
         ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c" B".as_ptr()), pred.ToInt());
     }
     ostream::__Cr_op_shl_fn_54236(os, Some(endl_i8_char_traits_i8));
-    let range_2: *const ZoneVector_PhiInstruction_ptr = InstructionBlock::phis(block);
-    for at_2 in rt::each(ZoneVector_PhiInstruction_ptr::begin(range_2), ZoneVector_PhiInstruction_ptr::end(range_2)) {
+    let range_2 = InstructionBlock::phis(block);
+    for at_2 in rt::each(
+        ZoneVector::<*mut PhiInstruction>::begin_const(range_2),
+        ZoneVector::<*mut PhiInstruction>::end_const(range_2),
+    ) {
         let phi = *at_2 as *const PhiInstruction;
         op_shl_char_traits_i8_i8_ptr(
             op_shl_InstructionOperand_ref(
@@ -1794,8 +1847,8 @@ pub unsafe fn op_shl_PrintableInstructionBlock_ref(
             ),
             c" =".as_ptr(),
         );
-        let range_3: *const IntVector = PhiInstruction::operands(phi);
-        for input in rt::values(IntVector::begin_const(range_3), IntVector::end_const(range_3)) {
+        let range_3 = PhiInstruction::operands(phi);
+        for input in rt::values(ZoneVector::<i32>::begin_const(range_3), ZoneVector::<i32>::end_const(range_3)) {
             ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c" v".as_ptr()), input);
         }
         ostream::__Cr_op_shl_fn_54236(os, Some(endl_i8_char_traits_i8));
@@ -1818,8 +1871,8 @@ pub unsafe fn op_shl_PrintableInstructionBlock_ref(
         j = j.wrapping_add(1);
     }
     op_shl_char_traits_i8_i8_ptr(os, c" successors:".as_ptr());
-    let range_4: *const ZoneVector_RpoNumber = InstructionBlock::successors_const(block);
-    for succ in rt::values(ZoneVector_RpoNumber::begin_const(range_4), ZoneVector_RpoNumber::end_const(range_4)) {
+    let range_4 = InstructionBlock::successors_const(block);
+    for succ in rt::values(ZoneVector::<RpoNumber>::begin_const(range_4), ZoneVector::<RpoNumber>::end_const(range_4)) {
         ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c" B".as_ptr()), succ.ToInt());
     }
     ostream::__Cr_op_shl_fn_54236(os, Some(endl_i8_char_traits_i8));
@@ -1830,31 +1883,31 @@ impl InstructionSequence {
     pub unsafe fn InstructionBlocksFor_Schedule_ptr(
         zone: *mut Zone,
         schedule: *const Schedule,
-    ) -> *mut ZoneVector_InstructionBlock_ptr {
-        let blocks = Zone::AllocateArray_9584(zone, 1);
+    ) -> *mut ZoneVector<*mut InstructionBlock> {
+        let blocks = Zone::AllocateArray::<ZoneVector<*mut InstructionBlock>>(zone, 1);
         rt::new_at(
             blocks,
-            ZoneVector_InstructionBlock_ptr::new_usize(
-                internal_ZoneVector_BasicBlock_ptr_6b328::size(Schedule::rpo_order_const(schedule)) as i32 as usize,
+            ZoneVector::<*mut InstructionBlock>::new_usize_T_Zone_ptr(
+                ZoneVector::<*mut BasicBlock>::size(Schedule::rpo_order_const(schedule)) as i32 as usize,
                 std::ptr::null_mut::<InstructionBlock>(),
                 zone,
             ),
         );
         let mut rpo_number: usize = 0;
-        let mut it = internal_ZoneVector_BasicBlock_ptr_6b328::begin_const(Schedule::rpo_order_const(schedule));
-        while it != internal_ZoneVector_BasicBlock_ptr_6b328::end_const(Schedule::rpo_order_const(schedule)) {
-            *ZoneVector_InstructionBlock_ptr::op_index(blocks, rpo_number) = InstructionBlockFor(zone, *it);
+        let mut it = ZoneVector::<*mut BasicBlock>::begin_const(Schedule::rpo_order_const(schedule));
+        while it != ZoneVector::<*mut BasicBlock>::end_const(Schedule::rpo_order_const(schedule)) {
+            *ZoneVector::<*mut InstructionBlock>::op_index(blocks, rpo_number) = InstructionBlockFor(zone, *it);
             it = it.add(1);
             rpo_number = rpo_number.wrapping_add(1);
         }
         blocks
     }
 
-    pub unsafe fn InstructionBlocksFor(zone: *mut Zone, graph: *const Graph) -> *mut ZoneVector_InstructionBlock_ptr {
-        let blocks = Zone::AllocateArray_9584(zone, 1);
+    pub unsafe fn InstructionBlocksFor(zone: *mut Zone, graph: *const Graph) -> *mut ZoneVector<*mut InstructionBlock> {
+        let blocks = Zone::AllocateArray::<ZoneVector<*mut InstructionBlock>>(zone, 1);
         rt::new_at(
             blocks,
-            ZoneVector_InstructionBlock_ptr::new_usize(
+            ZoneVector::<*mut InstructionBlock>::new_usize_T_Zone_ptr(
                 Graph::block_count(graph) as i32 as usize,
                 std::ptr::null_mut::<InstructionBlock>(),
                 zone,
@@ -1866,17 +1919,17 @@ impl InstructionSequence {
         // the LoopFinder to compute the special RPO (we would only need to run the
         // LoopFinder once to compute both the special RPO and the loop headers).
         rt::local!(loop_finder, LoopFinder);
-        LoopFinder::ctor(loop_finder, zone, graph, EnumSet_ConfigFlags_i8::new());
+        LoopFinder::ctor(loop_finder, zone, graph, EnumSet::<u8, i8>::base_new_cc213());
         let _loop_finder = rt::guard(loop_finder);
         let range_1 = Graph::blocks_const(graph);
-        let mut begin_1: DerefPtrIterator_const_Block = range_1.begin();
-        let end_1: DerefPtrIterator_const_Block = range_1.end();
+        let mut begin_1 = range_1.base_begin_const_9c209();
+        let end_1 = range_1.base_end_const_3780d();
         while !begin_1.op_eq(end_1) {
-            let block: *const Block = begin_1.op_deref();
-            *ZoneVector_InstructionBlock_ptr::op_index(blocks, rpo_number) =
+            let block = begin_1.op_deref();
+            *ZoneVector::<*mut InstructionBlock>::op_index(blocks, rpo_number) =
                 InstructionBlockFor_Graph_ref(zone, graph, block, LoopFinder::GetLoopHeader(loop_finder, block));
             rpo_number = rpo_number.wrapping_add(1);
-            DerefPtrIterator_const_Block::op_inc(&raw mut begin_1);
+            DerefPtrIterator::<*const Block>::op_inc(&raw mut begin_1);
         }
         blocks
     }
@@ -1884,21 +1937,21 @@ impl InstructionSequence {
     pub unsafe fn ValidateEdgeSplitForm(this: *const Self) {
         // Validate blocks are in edge-split form: no block with multiple successors
         // has an edge to a block (== a successor) with more than one predecessors.
-        let range_1: *const ZoneVector_InstructionBlock_ptr = Self::instruction_blocks(this);
+        let range_1 = Self::instruction_blocks(this);
         for at_1 in rt::each(
-            ZoneVector_InstructionBlock_ptr::begin_const(range_1),
-            ZoneVector_InstructionBlock_ptr::end_const(range_1),
+            ZoneVector::<*mut InstructionBlock>::begin_const(range_1),
+            ZoneVector::<*mut InstructionBlock>::end_const(range_1),
         ) {
             let block = *at_1 as *const InstructionBlock;
             if InstructionBlock::SuccessorCount(block) > 1 {
-                let range_2: *const ZoneVector_RpoNumber = InstructionBlock::successors_const(block);
+                let range_2 = InstructionBlock::successors_const(block);
                 for successor_id in
-                    rt::each(ZoneVector_RpoNumber::begin_const(range_2), ZoneVector_RpoNumber::end_const(range_2))
+                    rt::each(ZoneVector::<RpoNumber>::begin_const(range_2), ZoneVector::<RpoNumber>::end_const(range_2))
                 {
                     let successor = Self::InstructionBlockAt_const(this, *successor_id);
                     rt::check!(
                         InstructionBlock::PredecessorCount(successor) == 1
-                            && (*ZoneVector_RpoNumber::op_index_const(
+                            && (*ZoneVector::<RpoNumber>::op_index_const(
                                 InstructionBlock::predecessors_const(successor),
                                 0
                             ))
@@ -1914,18 +1967,18 @@ impl InstructionSequence {
     pub unsafe fn ValidateDeferredBlockExitPaths(this: *const Self) {
         // A deferred block with more than one successor must have all its successors
         // deferred.
-        let range_1: *const ZoneVector_InstructionBlock_ptr = Self::instruction_blocks(this);
+        let range_1 = Self::instruction_blocks(this);
         for at_1 in rt::each(
-            ZoneVector_InstructionBlock_ptr::begin_const(range_1),
-            ZoneVector_InstructionBlock_ptr::end_const(range_1),
+            ZoneVector::<*mut InstructionBlock>::begin_const(range_1),
+            ZoneVector::<*mut InstructionBlock>::end_const(range_1),
         ) {
             let block = *at_1 as *const InstructionBlock;
             if !InstructionBlock::IsDeferred(block) || InstructionBlock::SuccessorCount(block) <= 1 {
                 continue;
             }
-            let range_2: *const ZoneVector_RpoNumber = InstructionBlock::successors_const(block);
+            let range_2 = InstructionBlock::successors_const(block);
             for successor_id in
-                rt::values(ZoneVector_RpoNumber::begin_const(range_2), ZoneVector_RpoNumber::end_const(range_2))
+                rt::values(ZoneVector::<RpoNumber>::begin_const(range_2), ZoneVector::<RpoNumber>::end_const(range_2))
             {
                 rt::check!(
                     InstructionBlock::IsDeferred(Self::InstructionBlockAt_const(this, successor_id)),
@@ -1942,18 +1995,18 @@ impl InstructionSequence {
         // that spills only in deferred blocks inserts its spill in the block, but
         // other ranges need moves inserted by ResolveControlFlow in the predecessors,
         // which may clobber the register of this range.
-        let range_1: *const ZoneVector_InstructionBlock_ptr = Self::instruction_blocks(this);
+        let range_1 = Self::instruction_blocks(this);
         for at_1 in rt::each(
-            ZoneVector_InstructionBlock_ptr::begin_const(range_1),
-            ZoneVector_InstructionBlock_ptr::end_const(range_1),
+            ZoneVector::<*mut InstructionBlock>::begin_const(range_1),
+            ZoneVector::<*mut InstructionBlock>::end_const(range_1),
         ) {
             let block = *at_1 as *const InstructionBlock;
             if !InstructionBlock::IsDeferred(block) || InstructionBlock::PredecessorCount(block) <= 1 {
                 continue;
             }
-            let range_2: *const ZoneVector_RpoNumber = InstructionBlock::predecessors_const(block);
+            let range_2 = InstructionBlock::predecessors_const(block);
             for predecessor_id in
-                rt::values(ZoneVector_RpoNumber::begin_const(range_2), ZoneVector_RpoNumber::end_const(range_2))
+                rt::values(ZoneVector::<RpoNumber>::begin_const(range_2), ZoneVector::<RpoNumber>::end_const(range_2))
             {
                 rt::check!(
                     InstructionBlock::IsDeferred(Self::InstructionBlockAt_const(this, predecessor_id)),
@@ -1968,8 +2021,7 @@ impl InstructionSequence {
         // TODO(mtrofin): We could use a local zone here instead.
         rt::local!(definitions, BitVector);
         BitVector::ctor_i32(definitions, Self::VirtualRegisterCount(this), Self::zone(this));
-        let range_1: *const Self = this;
-        for at_1 in rt::each(Self::begin(range_1), Self::end(range_1)) {
+        for at_1 in rt::each(Self::begin(this), Self::end(this)) {
             let instruction = *at_1 as *const Instruction;
             let mut i: usize = 0;
             while i < Instruction::OutputCount(instruction) {
@@ -1989,17 +2041,17 @@ impl InstructionSequence {
     pub unsafe fn ComputeAssemblyOrder(this: *mut Self) {
         let mut ao: i32 = 0;
         let invalid = RpoNumber::Invalid();
-        (*this).ao_blocks_ = Zone::AllocateArray_9584(Self::zone(this), 1);
-        rt::new_at((*this).ao_blocks_, ZoneVector_InstructionBlock_ptr::new(Self::zone(this)));
-        ZoneVector_InstructionBlock_ptr::reserve(
+        (*this).ao_blocks_ = Zone::AllocateArray::<ZoneVector<*mut InstructionBlock>>(Self::zone(this), 1);
+        rt::new_at((*this).ao_blocks_, ZoneVector::<*mut InstructionBlock>::new(Self::zone(this)));
+        ZoneVector::<*mut InstructionBlock>::internal_reserve_usize_5e1d3(
             (*this).ao_blocks_,
-            ZoneVector_InstructionBlock_ptr::size((*this).instruction_blocks_),
+            ZoneVector::<*mut InstructionBlock>::size((*this).instruction_blocks_),
         );
         // Place non-deferred blocks.
-        let range_1: *mut ZoneVector_InstructionBlock_ptr = (*this).instruction_blocks_;
-        for block in
-            rt::values(ZoneVector_InstructionBlock_ptr::begin(range_1), ZoneVector_InstructionBlock_ptr::end(range_1))
-        {
+        for block in rt::values(
+            ZoneVector::<*mut InstructionBlock>::begin((*this).instruction_blocks_),
+            ZoneVector::<*mut InstructionBlock>::end((*this).instruction_blocks_),
+        ) {
             if InstructionBlock::IsDeferred(block) {
                 continue;
             }
@@ -2007,10 +2059,10 @@ impl InstructionSequence {
                 continue;
             }
             if InstructionBlock::IsLoopHeader(block) {
-                let mut header_align: bool = true;
+                let mut header_align = true;
                 if (*v8_flags.p()).turbo_loop_rotation.to_bool() {
                     // Perform loop rotation for non-deferred loops.
-                    let loop_end = *ZoneVector_InstructionBlock_ptr::at(
+                    let loop_end = *ZoneVector::<*mut InstructionBlock>::at(
                         (*this).instruction_blocks_,
                         InstructionBlock::loop_end(block).ToSize().wrapping_sub(1),
                     );
@@ -2020,7 +2072,10 @@ impl InstructionSequence {
                     {
                         InstructionBlock::set_ao_number(loop_end, RpoNumber::FromInt(ao));
                         ao = ao.wrapping_add(1);
-                        ZoneVector_InstructionBlock_ptr::push_back((*this).ao_blocks_, &raw const loop_end);
+                        ZoneVector::<*mut InstructionBlock>::internal_push_back_T_8c5cf(
+                            (*this).ao_blocks_,
+                            &raw const loop_end,
+                        );
                         // This block will be the new machine-level loop header, so align
                         // this block instead of the loop header block.
                         InstructionBlock::set_align_loop_headers(loop_end, true);
@@ -2036,10 +2091,10 @@ impl InstructionSequence {
                     // If this block has no fallthrough predecessors then it can only be
                     // accessed via a jump.
                     let mut ao_pred_block =
-                        InstructionBlock::rpo_number(*ZoneVector_InstructionBlock_ptr::back((*this).ao_blocks_));
+                        InstructionBlock::rpo_number(*ZoneVector::<*mut InstructionBlock>::back((*this).ao_blocks_));
                     if none_of_RpoNumber_ptr_Lambda(
-                        ZoneVector_RpoNumber::begin(InstructionBlock::predecessors(block)),
-                        ZoneVector_RpoNumber::end(InstructionBlock::predecessors(block)),
+                        ZoneVector::<RpoNumber>::begin(InstructionBlock::predecessors(block)),
+                        ZoneVector::<RpoNumber>::end(InstructionBlock::predecessors(block)),
                         InstructionSequence_ComputeAssemblyOrder_Lambda { ao_pred_block: &raw mut ao_pred_block },
                     ) {
                         InstructionBlock::set_align_branch_targets(block, true);
@@ -2048,17 +2103,17 @@ impl InstructionSequence {
             }
             InstructionBlock::set_ao_number(block, RpoNumber::FromInt(ao));
             ao = ao.wrapping_add(1);
-            ZoneVector_InstructionBlock_ptr::push_back((*this).ao_blocks_, &raw const block);
+            ZoneVector::<*mut InstructionBlock>::internal_push_back_T_8c5cf((*this).ao_blocks_, &raw const block);
         }
         // Add all leftover (deferred) blocks.
-        let range_2: *mut ZoneVector_InstructionBlock_ptr = (*this).instruction_blocks_;
-        for block in
-            rt::values(ZoneVector_InstructionBlock_ptr::begin(range_2), ZoneVector_InstructionBlock_ptr::end(range_2))
-        {
+        for block in rt::values(
+            ZoneVector::<*mut InstructionBlock>::begin((*this).instruction_blocks_),
+            ZoneVector::<*mut InstructionBlock>::end((*this).instruction_blocks_),
+        ) {
             if InstructionBlock::ao_number(block).op_eq(invalid) {
                 InstructionBlock::set_ao_number(block, RpoNumber::FromInt(ao));
                 ao = ao.wrapping_add(1);
-                ZoneVector_InstructionBlock_ptr::push_back((*this).ao_blocks_, &raw const block);
+                ZoneVector::<*mut InstructionBlock>::internal_push_back_T_8c5cf((*this).ao_blocks_, &raw const block);
             }
         }
     }
@@ -2078,10 +2133,10 @@ impl InstructionSequence_ComputeAssemblyOrder_Lambda {
 impl InstructionSequence {
     pub unsafe fn RecomputeAssemblyOrderForTesting(this: *mut Self) {
         let invalid = RpoNumber::Invalid();
-        let range_1: *mut ZoneVector_InstructionBlock_ptr = (*this).instruction_blocks_;
-        for block in
-            rt::values(ZoneVector_InstructionBlock_ptr::begin(range_1), ZoneVector_InstructionBlock_ptr::end(range_1))
-        {
+        for block in rt::values(
+            ZoneVector::<*mut InstructionBlock>::begin((*this).instruction_blocks_),
+            ZoneVector::<*mut InstructionBlock>::end((*this).instruction_blocks_),
+        ) {
             InstructionBlock::set_ao_number(block, invalid);
         }
         Self::ComputeAssemblyOrder(this);
@@ -2091,36 +2146,36 @@ impl InstructionSequence {
         this: *mut Self,
         isolate: *mut Isolate,
         instruction_zone: *mut Zone,
-        instruction_blocks: *mut ZoneVector_InstructionBlock_ptr,
+        instruction_blocks: *mut ZoneVector<*mut InstructionBlock>,
     ) {
         (*this).isolate_ = isolate;
         (*this).zone_ = instruction_zone;
         (*this).instruction_blocks_ = instruction_blocks;
-        (*this).ao_blocks_ = std::ptr::null_mut::<ZoneVector_InstructionBlock_ptr>();
-        ZoneAbslFlatHashMap_ae9c::ctor(
+        (*this).ao_blocks_ = std::ptr::null_mut::<ZoneVector<*mut InstructionBlock>>();
+        ZoneAbslFlatHashMap_ae9c::internal_ctor_Zone_ptr_usize_7159a(
             &raw mut (*this).source_positions_,
             Self::zone(this),
-            ZoneVector_InstructionBlock_ptr::size(instruction_blocks).wrapping_mul(2),
+            ZoneVector::<*mut InstructionBlock>::size(instruction_blocks).wrapping_mul(2),
         );
-        ConstantMap::ctor(&raw mut (*this).constants_, Self::zone(this), 256);
-        (*this).immediates_ = ZoneVector_Constant::new(Self::zone(this));
-        (*this).rpo_immediates_ = ZoneVector_RpoNumber::new_usize(
-            ZoneVector_InstructionBlock_ptr::size(instruction_blocks),
+        ConstantMap::ctor_Zone_ptr(&raw mut (*this).constants_, Self::zone(this), 256);
+        (*this).immediates_ = ZoneVector::<Constant>::new(Self::zone(this));
+        (*this).rpo_immediates_ = ZoneVector::<RpoNumber>::internal_new_usize_Zone_ptr_39ddf(
+            ZoneVector::<*mut InstructionBlock>::size(instruction_blocks),
             Self::zone(this),
         );
-        (*this).instructions_ = ZoneVector_Instruction_ptr::new(Self::zone(this));
-        (*this).instruction_permutation_ = ZoneVector_Instruction_ptr::new(Self::zone(this));
+        (*this).instructions_ = ZoneVector::<*mut Instruction>::new(Self::zone(this));
+        (*this).instruction_permutation_ = ZoneVector::<*mut Instruction>::new(Self::zone(this));
         (*this).next_virtual_register_ = 0;
-        (*this).reference_maps_ = ZoneVector_ReferenceMap_ptr::new(Self::zone(this));
-        (*this).representations_ = ZoneVector_MachineRepresentation::new(Self::zone(this));
+        (*this).reference_maps_ = ZoneVector::<*mut ReferenceMap>::new(Self::zone(this));
+        (*this).representations_ = ZoneVector::<u8>::new(Self::zone(this));
         (*this).representation_mask_ = 0;
-        (*this).deoptimization_entries_ = DeoptimizationVector::new(Self::zone(this));
+        (*this).deoptimization_entries_ = ZoneVector::<DeoptimizationEntry>::new(Self::zone(this));
         (*this).current_block_ = std::ptr::null_mut::<InstructionBlock>();
         Self::ComputeAssemblyOrder(this);
     }
 
     pub unsafe fn NextVirtualRegister(this: *mut Self) -> i32 {
-        let virtual_register: i32 = (*this).next_virtual_register_;
+        let virtual_register = (*this).next_virtual_register_;
         (*this).next_virtual_register_ = virtual_register.wrapping_add(1);
         let _cmp = CmpNEImpl_i32_i32(virtual_register, InstructionOperand::kInvalidVirtualRegister);
         rt::check!(_cmp, V8_Fatal, c"virtual_register != InstructionOperand::kInvalidVirtualRegister");
@@ -2134,12 +2189,12 @@ impl InstructionSequence {
 
     pub unsafe fn StartBlock(this: *mut Self, rpo: RpoNumber) {
         (*this).current_block_ = Self::InstructionBlockAt(this, rpo);
-        let code_start = ZoneVector_Instruction_ptr::size(&raw const (*this).instructions_) as i32;
+        let code_start = ZoneVector::<*mut Instruction>::size(&raw const (*this).instructions_) as i32;
         InstructionBlock::set_code_start((*this).current_block_, code_start);
     }
 
     pub unsafe fn EndBlock(this: *mut Self, rpo: RpoNumber) {
-        let end = ZoneVector_Instruction_ptr::size(&raw const (*this).instructions_) as i32;
+        let end = ZoneVector::<*mut Instruction>::size(&raw const (*this).instructions_) as i32;
         rt::check!(
             InstructionBlock::code_start((*this).current_block_) >= 0
                 && InstructionBlock::code_start((*this).current_block_) < end,
@@ -2156,14 +2211,18 @@ impl InstructionSequence {
     }
 
     pub unsafe fn AddInstruction(this: *mut Self, instr: *mut Instruction) -> i32 {
-        let index = ZoneVector_Instruction_ptr::size(&raw const (*this).instructions_) as i32;
+        let index = ZoneVector::<*mut Instruction>::size(&raw const (*this).instructions_) as i32;
         Instruction::set_block(instr, (*this).current_block_);
-        ZoneVector_Instruction_ptr::push_back(&raw mut (*this).instructions_, &raw const instr);
+        ZoneVector::<*mut Instruction>::internal_push_back_T_8c5cf(&raw mut (*this).instructions_, &raw const instr);
         if Instruction::NeedsReferenceMap(instr) {
-            let reference_map = Zone::New_ReferenceMap_Zone_ptr(Self::zone(this), &mut Self::zone(this));
+            let reference_map =
+                Zone::internal_New_T_102_41a51::<ReferenceMap>(Self::zone(this), ReferenceMap::new(Self::zone(this)));
             ReferenceMap::set_instruction_position(reference_map, index);
             Instruction::set_reference_map(instr, reference_map);
-            ZoneVector_ReferenceMap_ptr::push_back(&raw mut (*this).reference_maps_, &raw const reference_map);
+            ZoneVector::<*mut ReferenceMap>::internal_push_back_T_8c5cf(
+                &raw mut (*this).reference_maps_,
+                &raw const reference_map,
+            );
         }
         index
     }
@@ -2201,25 +2260,22 @@ pub unsafe fn FilterRepresentation(rep: MachineRepresentation) -> MachineReprese
 
 impl InstructionSequence {
     pub unsafe fn GetRepresentation(this: *const Self, virtual_register: i32) -> MachineRepresentation {
-        if virtual_register >= ZoneVector_MachineRepresentation::size(&raw const (*this).representations_) as i32 {
+        if virtual_register >= ZoneVector::<u8>::size(&raw const (*this).representations_) as i32 {
             return Self::DefaultRepresentation();
         }
-        *ZoneVector_MachineRepresentation::op_index_const(
-            &raw const (*this).representations_,
-            virtual_register as usize,
-        )
+        *ZoneVector::<u8>::op_index_const(&raw const (*this).representations_, virtual_register as usize)
     }
 
     pub unsafe fn MarkAsRepresentation(this: *mut Self, mut rep: MachineRepresentation, virtual_register: i32) {
-        if virtual_register >= ZoneVector_MachineRepresentation::size(&raw const (*this).representations_) as i32 {
-            ZoneVector_MachineRepresentation::resize(
+        if virtual_register >= ZoneVector::<u8>::size(&raw const (*this).representations_) as i32 {
+            ZoneVector::<u8>::resize_T(
                 &raw mut (*this).representations_,
                 Self::VirtualRegisterCount(this) as usize,
                 &Self::DefaultRepresentation(),
             );
         }
         rep = FilterRepresentation(rep);
-        *ZoneVector_MachineRepresentation::op_index(&raw mut (*this).representations_, virtual_register as usize) = rep;
+        *ZoneVector::<u8>::op_index(&raw mut (*this).representations_, virtual_register as usize) = rep;
         (*this).representation_mask_ |= RepresentationBit(rep);
     }
 
@@ -2231,8 +2287,9 @@ impl InstructionSequence {
         node_id: u32,
         feedback: *const FeedbackSource,
     ) -> i32 {
-        let deoptimization_id = DeoptimizationVector::size(&raw const (*this).deoptimization_entries_) as i32;
-        DeoptimizationVector::push_back(
+        let deoptimization_id =
+            ZoneVector::<DeoptimizationEntry>::size(&raw const (*this).deoptimization_entries_) as i32;
+        ZoneVector::<DeoptimizationEntry>::internal_push_back_T_687cb(
             &raw mut (*this).deoptimization_entries_,
             &mut DeoptimizationEntry::new(descriptor, kind, reason, node_id, *feedback),
         );
@@ -2240,7 +2297,7 @@ impl InstructionSequence {
     }
 
     pub unsafe fn GetDeoptimizationEntry(this: *mut Self, state_id: i32) -> *const DeoptimizationEntry {
-        DeoptimizationVector::op_index(&raw mut (*this).deoptimization_entries_, state_id as usize)
+        ZoneVector::<DeoptimizationEntry>::op_index(&raw mut (*this).deoptimization_entries_, state_id as usize)
     }
 
     pub unsafe fn InputRpo(this: *mut Self, instr: *mut Instruction, index: usize) -> RpoNumber {
@@ -2257,13 +2314,21 @@ impl InstructionSequence {
     }
 
     pub unsafe fn GetSourcePosition(this: *const Self, instr: *const Instruction, result: *mut SourcePosition) -> bool {
-        let it = raw_hash_set_026a::find_const_Instruction_ptr_const(
+        let it = raw_hash_set_026a::container_internal_find_T_const_3522_352d9(
             &raw const (*this).source_positions_.base.base.base,
             &raw const instr,
         );
-        if container_internal_op_eq_const_iterator_ref_const_iterator_ref_edfc8(
+        if container_internal_op_eq_const_iterator_ref_const_iterator_ref_67755::<
+            FlatHashMapPolicy<*const Instruction, SourcePosition>,
+            HashEq_Hash<*const Instruction>,
+            HashEq_Eq<*const Instruction>,
+            pair<*const Instruction, SourcePosition>,
+            map_slot_type<*const Instruction, SourcePosition>,
+        >(
             &raw const it,
-            &raw_hash_set_026a::end_const(&raw const (*this).source_positions_.base.base.base),
+            &raw_hash_set_026a::end_const::<map_slot_type<*const Instruction, SourcePosition>>(
+                &raw const (*this).source_positions_.base.base.base,
+            ),
         ) {
             return false;
         }
@@ -2272,7 +2337,10 @@ impl InstructionSequence {
     }
 
     pub unsafe fn SetSourcePosition(this: *mut Self, instr: *const Instruction, value: SourcePosition) {
-        raw_hash_set_026a::insert(&raw mut (*this).source_positions_.base.base.base, &mut make_pair_fa6a(instr, value));
+        raw_hash_set_026a::insert_pair_d9f1_ref(
+            &raw mut (*this).source_positions_.base.base.base,
+            &mut __Cr_make_pair_T_T_525_9be21::<*const Instruction, SourcePosition>(instr, value),
+        );
     }
 
     pub unsafe fn Print(this: *const Self) {
@@ -2390,8 +2458,8 @@ impl FrameStateDescriptor {
         max_arguments: u16,
         locals_count: usize,
         stack_count: usize,
-        shared_info: MaybeHandle_SharedFunctionInfo,
-        bytecode_array: MaybeHandle_BytecodeArray,
+        shared_info: MaybeHandle<SharedFunctionInfo>,
+        bytecode_array: MaybeHandle<BytecodeArray>,
         outer_state: *mut Self,
         wasm_liftoff_frame_size: u32,
         wasm_function_index: u32,
@@ -2498,7 +2566,7 @@ impl JSToWasmFrameStateDescriptor {
         parameters_count: u16,
         locals_count: usize,
         stack_count: usize,
-        shared_info: MaybeHandle_SharedFunctionInfo,
+        shared_info: MaybeHandle<SharedFunctionInfo>,
         outer_state: *mut FrameStateDescriptor,
         wasm_signature: *const CanonicalSig,
     ) {
@@ -2513,7 +2581,7 @@ impl JSToWasmFrameStateDescriptor {
             locals_count,
             stack_count,
             shared_info,
-            MaybeHandle_BytecodeArray::new(),
+            MaybeHandle::<BytecodeArray>::new(),
             outer_state,
             u32::MAX,
             u32::MAX,
@@ -2528,8 +2596,8 @@ pub unsafe fn op_shl_RpoNumber_ref(os: *mut ostream, rpo: *const RpoNumber) -> *
 
 pub unsafe fn op_shl_InstructionSequence_ref(os: *mut ostream, code: *const InstructionSequence) -> *mut ostream {
     let mut i: usize = 0;
-    while i < ZoneVector_Constant::size(&raw const (*code).immediates_) {
-        let constant = *ZoneVector_Constant::op_index(&raw const (*code).immediates_, i);
+    while i < ZoneVector::<Constant>::size(&raw const (*code).immediates_) {
+        let constant = *ZoneVector::<Constant>::op_index_const(&raw const (*code).immediates_, i);
         op_shl_char_traits_i8_i8_ptr(
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
@@ -2543,10 +2611,10 @@ pub unsafe fn op_shl_InstructionSequence_ref(os: *mut ostream, code: *const Inst
         i = i.wrapping_add(1);
     }
     let mut n: i32 = 0;
-    let mut it = unordered_map_i32_Constant_58c4::begin(&raw const (*code).constants_.base);
-    while !__Cr_op_eq___hash_map_const_iterator_e509_ref___hash_map_c_f556e(
+    let mut it = unordered_map_i32_Constant_58c4::begin_const(&raw const (*code).constants_.base);
+    while !__Cr_op_eq_T_T_7a4cb::<i32, Constant>(
         it,
-        unordered_map_i32_Constant_58c4::end(&raw const (*code).constants_.base),
+        unordered_map_i32_Constant_58c4::end_const(&raw const (*code).constants_.base),
     ) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl(
@@ -2565,7 +2633,7 @@ pub unsafe fn op_shl_InstructionSequence_ref(os: *mut ostream, code: *const Inst
             c"\n".as_ptr(),
         );
         n = n.wrapping_add(1);
-        __Cr___hash_map_const_iterator_e509_ae509::op_inc(&raw mut it);
+        __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_baea>>::op_inc(&raw mut it);
     }
     let mut i: i32 = 0;
     while i < InstructionSequence::InstructionBlockCount(code) {
@@ -2635,7 +2703,12 @@ impl InstructionOperand {
     pub unsafe fn new() -> Self { Self::new_Kind(Self::INVALID) }
 
     #[inline]
-    pub unsafe fn kind(self) -> InstructionOperand_Kind { BitField_Kind_0_3_usize::decode(self.value_) }
+    pub unsafe fn kind(self) -> InstructionOperand_Kind {
+        BitField_u32_0_3_usize::base_decode_usize_aee8f::<
+            { BitField_u32_0_3_usize::base_kMask_6fa5f },
+            { base_kShift_185f4 },
+        >(self.value_)
+    }
 
     #[inline]
     pub unsafe fn IsInvalid(self) -> bool { self.kind() == Self::INVALID }
@@ -2657,7 +2730,7 @@ impl InstructionOperand {
 
     #[inline]
     pub unsafe fn New_AllocatedOperand(zone: *mut Zone, op: *const AllocatedOperand) -> *mut AllocatedOperand {
-        Zone::New_AllocatedOperand_bb0b(zone, op)
+        Zone::internal_New_T_102_41a51::<AllocatedOperand>(zone, *op)
     }
 
     #[inline]
@@ -2697,7 +2770,7 @@ impl InstructionOperand {
 
     #[inline]
     pub unsafe fn new_Kind(kind: InstructionOperand_Kind) -> Self {
-        Self { value_: BitField_Kind_0_3_usize::encode(kind) }
+        Self { value_: BitField_u32_0_3_usize::base_encode_T_98db5::<{ base_kShift_185f4 }>(kind) }
     }
 }
 
@@ -2734,27 +2807,41 @@ impl UnallocatedOperand {
     #[inline]
     pub unsafe fn new_ExtendedPolicy_i32(policy: UnallocatedOperand_ExtendedPolicy, virtual_register: i32) -> Self {
         let mut this = Self::new(virtual_register);
-        this.base.value_ |= BitField_BasicPolicy_35_1_usize::encode(Self::EXTENDED_POLICY);
-        this.base.value_ |= BitField_ExtendedPolicy_36_3_usize::encode(policy);
-        this.base.value_ |= BitField_Lifetime_39_1_usize::encode(Self::USED_AT_END);
+        this.base.value_ |= BitField_BasicPolicy_35_1_usize::base_encode_T_98db5::<
+            { BitField_BasicPolicy_35_1_usize::base_kShift_24a84 },
+        >(Self::EXTENDED_POLICY);
+        this.base.value_ |= BitField_ExtendedPolicy_36_3_usize::base_encode_T_98db5::<{ base_kShift_fd766 }>(policy);
+        this.base.value_ |= BitField_Lifetime_39_1_usize::base_encode_T_98db5::<
+            { BitField_Lifetime_39_1_usize::base_kShift_945de },
+        >(Self::USED_AT_END);
         this
     }
 
     #[inline]
     pub unsafe fn new_i32_i32(virtual_register: i32, input_index: i32) -> Self {
         let mut this = Self::new(virtual_register);
-        this.base.value_ |= BitField_BasicPolicy_35_1_usize::encode(Self::EXTENDED_POLICY);
-        this.base.value_ |= BitField_ExtendedPolicy_36_3_usize::encode(Self::SAME_AS_INPUT);
-        this.base.value_ |= BitField_Lifetime_39_1_usize::encode(Self::USED_AT_END);
-        this.base.value_ |= BitField_i32_50_3_usize::encode(input_index);
+        this.base.value_ |= BitField_BasicPolicy_35_1_usize::base_encode_T_98db5::<
+            { BitField_BasicPolicy_35_1_usize::base_kShift_24a84 },
+        >(Self::EXTENDED_POLICY);
+        this.base.value_ |=
+            BitField_ExtendedPolicy_36_3_usize::base_encode_T_98db5::<{ base_kShift_fd766 }>(Self::SAME_AS_INPUT);
+        this.base.value_ |= BitField_Lifetime_39_1_usize::base_encode_T_98db5::<
+            { BitField_Lifetime_39_1_usize::base_kShift_945de },
+        >(Self::USED_AT_END);
+        this.base.value_ |= BitField_i32_50_3_usize::base_encode_i32_439fb::<
+            { BitField_i32_50_3_usize::base_kMax_a03ab },
+            { base_kShift_8e83e },
+        >(input_index);
         this
     }
 
     #[inline]
     pub unsafe fn new_BasicPolicy(policy: UnallocatedOperand_BasicPolicy, index: i32, virtual_register: i32) -> Self {
         let mut this = Self::new(virtual_register);
-        this.base.value_ |= BitField_BasicPolicy_35_1_usize::encode(policy);
-        this.base.value_ |= (index as usize).wrapping_shl(BitField_i32_36_28_usize::kShift as u32);
+        this.base.value_ |= BitField_BasicPolicy_35_1_usize::base_encode_T_98db5::<
+            { BitField_BasicPolicy_35_1_usize::base_kShift_24a84 },
+        >(policy);
+        this.base.value_ |= (index as usize).wrapping_shl(base_kShift_fd766 as u32);
         this
     }
 
@@ -2775,10 +2862,17 @@ impl UnallocatedOperand {
         virtual_register: i32,
     ) -> Self {
         let mut this = Self::new(virtual_register);
-        this.base.value_ |= BitField_BasicPolicy_35_1_usize::encode(Self::EXTENDED_POLICY);
-        this.base.value_ |= BitField_ExtendedPolicy_36_3_usize::encode(policy);
-        this.base.value_ |= BitField_Lifetime_39_1_usize::encode(lifetime);
-        this.base.value_ |= BitField_i32_41_6_usize::encode(index);
+        this.base.value_ |= BitField_BasicPolicy_35_1_usize::base_encode_T_98db5::<
+            { BitField_BasicPolicy_35_1_usize::base_kShift_24a84 },
+        >(Self::EXTENDED_POLICY);
+        this.base.value_ |= BitField_ExtendedPolicy_36_3_usize::base_encode_T_98db5::<{ base_kShift_fd766 }>(policy);
+        this.base.value_ |= BitField_Lifetime_39_1_usize::base_encode_T_98db5::<
+            { BitField_Lifetime_39_1_usize::base_kShift_945de },
+        >(lifetime);
+        this.base.value_ |= BitField_i32_41_6_usize::base_encode_i32_439fb::<
+            { BitField_i32_41_6_usize::base_kMax_dcec1 },
+            { BitField_i32_41_6_usize::base_kShift_53ad1 },
+        >(index);
         this
     }
 
@@ -2789,24 +2883,35 @@ impl UnallocatedOperand {
         virtual_register: i32,
     ) -> Self {
         let mut this = Self::new(virtual_register);
-        this.base.value_ |= BitField_BasicPolicy_35_1_usize::encode(Self::EXTENDED_POLICY);
-        this.base.value_ |= BitField_ExtendedPolicy_36_3_usize::encode(policy);
-        this.base.value_ |= BitField_Lifetime_39_1_usize::encode(lifetime);
+        this.base.value_ |= BitField_BasicPolicy_35_1_usize::base_encode_T_98db5::<
+            { BitField_BasicPolicy_35_1_usize::base_kShift_24a84 },
+        >(Self::EXTENDED_POLICY);
+        this.base.value_ |= BitField_ExtendedPolicy_36_3_usize::base_encode_T_98db5::<{ base_kShift_fd766 }>(policy);
+        this.base.value_ |= BitField_Lifetime_39_1_usize::base_encode_T_98db5::<
+            { BitField_Lifetime_39_1_usize::base_kShift_945de },
+        >(lifetime);
         this
     }
 
     #[inline]
     pub unsafe fn new_i32_i32_i32(reg_id: i32, slot_id: i32, virtual_register: i32) -> Self {
         let mut this = Self::new_ExtendedPolicy_i32_i32(Self::FIXED_REGISTER, reg_id, virtual_register);
-        this.base.value_ |= BitField_bool_40_1_usize::encode(true);
-        this.base.value_ |= BitField_i32_47_3_usize::encode(slot_id);
+        this.base.value_ |=
+            BitField_bool_40_1_usize::base_encode_bool_5b717::<{ BitField_bool_40_1_usize::base_kShift_5581c }>(true);
+        this.base.value_ |= BitField_i32_47_3_usize::base_encode_i32_439fb::<
+            { BitField_i32_47_3_usize::base_kMax_55c27 },
+            { BitField_i32_47_3_usize::base_kShift_6bd2e },
+        >(slot_id);
         this
     }
 
     #[inline]
     pub unsafe fn new_UnallocatedOperand_ref(other: Self, virtual_register: i32) -> Self {
         let mut this = Self { base: InstructionOperand::new() };
-        this.base.value_ = BitField_u32_3_32_usize::update(other.base.value_, virtual_register as u32);
+        this.base.value_ = BitField_u32_3_32_usize::base_update_usize_T_b269b::<
+            { BitField_u32_3_32_usize::base_kMask_703bd },
+            { base_kShift_26d4c },
+        >(other.base.value_, virtual_register as u32);
         this
     }
 
@@ -2860,46 +2965,78 @@ impl UnallocatedOperand {
     pub unsafe fn HasSecondaryStorage(self) -> bool {
         self.basic_policy() == Self::EXTENDED_POLICY
             && self.extended_policy() == Self::FIXED_REGISTER
-            && BitField_bool_40_1_usize::decode(self.base.value_)
+            && BitField_bool_40_1_usize::base_decode_usize_b947b::<{ BitField_bool_40_1_usize::base_kMask_ee31f }>(
+                self.base.value_,
+            )
     }
 
     #[inline]
-    pub unsafe fn GetSecondaryStorage(self) -> i32 { BitField_i32_47_3_usize::decode(self.base.value_) }
+    pub unsafe fn GetSecondaryStorage(self) -> i32 {
+        BitField_i32_47_3_usize::base_decode_usize_0498b::<
+            { BitField_i32_47_3_usize::base_kMask_e36f6 },
+            { BitField_i32_47_3_usize::base_kShift_6bd2e },
+        >(self.base.value_)
+    }
 
     // [basic_policy]: Distinguish between FIXED_SLOT and all other policies.
     #[inline]
     pub unsafe fn basic_policy(self) -> UnallocatedOperand_BasicPolicy {
-        BitField_BasicPolicy_35_1_usize::decode(self.base.value_)
+        BitField_BasicPolicy_35_1_usize::base_decode_usize_aee8f::<
+            { BitField_BasicPolicy_35_1_usize::base_kMask_eac7a },
+            { BitField_BasicPolicy_35_1_usize::base_kShift_24a84 },
+        >(self.base.value_)
     }
 
     // [extended_policy]: Only for non-FIXED_SLOT. The finer-grained policy.
     #[inline]
     pub unsafe fn extended_policy(self) -> UnallocatedOperand_ExtendedPolicy {
-        BitField_ExtendedPolicy_36_3_usize::decode(self.base.value_)
+        BitField_ExtendedPolicy_36_3_usize::base_decode_usize_aee8f::<
+            { BitField_ExtendedPolicy_36_3_usize::base_kMask_53cd9 },
+            { base_kShift_fd766 },
+        >(self.base.value_)
     }
 
     #[inline]
-    pub unsafe fn input_index(self) -> i32 { BitField_i32_50_3_usize::decode(self.base.value_) }
+    pub unsafe fn input_index(self) -> i32 {
+        BitField_i32_50_3_usize::base_decode_usize_0498b::<
+            { BitField_i32_50_3_usize::base_kMask_c183b },
+            { base_kShift_8e83e },
+        >(self.base.value_)
+    }
 
     // [fixed_slot_index]: Only for FIXED_SLOT.
     #[inline]
     pub unsafe fn fixed_slot_index(self) -> i32 {
-        (self.base.value_ as isize).wrapping_shr(BitField_i32_36_28_usize::kShift as u32) as i32
+        (self.base.value_ as isize).wrapping_shr(base_kShift_fd766 as u32) as i32
     }
 
     // [fixed_register_index]: Only for FIXED_REGISTER or FIXED_FP_REGISTER.
     #[inline]
-    pub unsafe fn fixed_register_index(self) -> i32 { BitField_i32_41_6_usize::decode(self.base.value_) }
+    pub unsafe fn fixed_register_index(self) -> i32 {
+        BitField_i32_41_6_usize::base_decode_usize_0498b::<
+            { BitField_i32_41_6_usize::base_kMask_8ce36 },
+            { BitField_i32_41_6_usize::base_kShift_53ad1 },
+        >(self.base.value_)
+    }
 
     // [virtual_register]: The virtual register ID for this operand.
     #[inline]
-    pub unsafe fn virtual_register(self) -> i32 { BitField_u32_3_32_usize::decode(self.base.value_) as i32 }
+    pub unsafe fn virtual_register(self) -> i32 {
+        BitField_u32_3_32_usize::base_decode_usize_aee8f::<
+            { BitField_u32_3_32_usize::base_kMask_703bd },
+            { base_kShift_26d4c },
+        >(self.base.value_) as i32
+    }
 
     // [lifetime]: Only for non-FIXED_SLOT.
     #[inline]
     pub unsafe fn IsUsedAtStart(self) -> bool {
         self.basic_policy() == Self::EXTENDED_POLICY
-            && BitField_Lifetime_39_1_usize::decode(self.base.value_) == Self::USED_AT_START
+            && BitField_Lifetime_39_1_usize::base_decode_usize_aee8f::<
+                { BitField_Lifetime_39_1_usize::base_kMask_73b99 },
+                { BitField_Lifetime_39_1_usize::base_kShift_945de },
+            >(self.base.value_)
+                == Self::USED_AT_START
     }
 
     #[inline]
@@ -2918,7 +3055,8 @@ impl UnallocatedOperand {
     #[inline]
     pub unsafe fn new(virtual_register: i32) -> Self {
         let mut this = Self { base: InstructionOperand::new_Kind(InstructionOperand::UNALLOCATED) };
-        this.base.value_ |= BitField_u32_3_32_usize::encode(virtual_register as u32);
+        this.base.value_ |=
+            BitField_u32_3_32_usize::base_encode_T_98db5::<{ base_kShift_26d4c }>(virtual_register as u32);
         this
     }
 }
@@ -2933,12 +3071,18 @@ impl ConstantOperand {
     #[inline]
     pub unsafe fn new(virtual_register: i32) -> Self {
         let mut this = Self { base: InstructionOperand::new_Kind(InstructionOperand::CONSTANT) };
-        this.base.value_ |= BitField_u32_3_32_usize::encode(virtual_register as u32);
+        this.base.value_ |=
+            BitField_u32_3_32_usize::base_encode_T_98db5::<{ base_kShift_26d4c }>(virtual_register as u32);
         this
     }
 
     #[inline]
-    pub unsafe fn virtual_register(self) -> i32 { BitField_u32_3_32_usize::decode(self.base.value_) as i32 }
+    pub unsafe fn virtual_register(self) -> i32 {
+        BitField_u32_3_32_usize::base_decode_usize_aee8f::<
+            { BitField_u32_3_32_usize::base_kMask_703bd },
+            { base_kShift_26d4c },
+        >(self.base.value_) as i32
+    }
 
     #[inline]
     pub unsafe fn cast_InstructionOperand_ref(op: *const InstructionOperand) -> Self { *(op as *const Self) }
@@ -2970,29 +3114,32 @@ impl ImmediateOperand {
     #[inline]
     pub unsafe fn new(type_: ImmediateOperand_ImmediateType, value: i32) -> Self {
         let mut this = Self { base: InstructionOperand::new_Kind(InstructionOperand::IMMEDIATE) };
-        this.base.value_ |= BitField_ImmediateType_3_2_usize::encode(type_);
-        this.base.value_ |= (value as usize).wrapping_shl(BitField_i32_32_32_usize::kShift as u32);
+        this.base.value_ |= BitField_ImmediateType_3_2_usize::base_encode_T_98db5::<{ base_kShift_26d4c }>(type_);
+        this.base.value_ |= (value as usize).wrapping_shl(base_kShift_07636 as u32);
         this
     }
 
     #[inline]
     pub unsafe fn type_(self) -> ImmediateOperand_ImmediateType {
-        BitField_ImmediateType_3_2_usize::decode(self.base.value_)
+        BitField_ImmediateType_3_2_usize::base_decode_usize_aee8f::<
+            { BitField_ImmediateType_3_2_usize::base_kMask_cd0d1 },
+            { base_kShift_26d4c },
+        >(self.base.value_)
     }
 
     #[inline]
     pub unsafe fn inline_int32_value(self) -> i32 {
-        (self.base.value_ as isize).wrapping_shr(BitField_i32_32_32_usize::kShift as u32) as i32
+        (self.base.value_ as isize).wrapping_shr(base_kShift_07636 as u32) as i32
     }
 
     #[inline]
     pub unsafe fn inline_int64_value(self) -> isize {
-        (self.base.value_ as isize).wrapping_shr(BitField_i32_32_32_usize::kShift as u32)
+        (self.base.value_ as isize).wrapping_shr(base_kShift_07636 as u32)
     }
 
     #[inline]
     pub unsafe fn indexed_value(self) -> i32 {
-        (self.base.value_ as isize).wrapping_shr(BitField_i32_32_32_usize::kShift as u32) as i32
+        (self.base.value_ as isize).wrapping_shr(base_kShift_07636 as u32) as i32
     }
 
     #[inline]
@@ -3018,7 +3165,10 @@ pub struct PendingOperand {
 impl PendingOperand {
     #[inline]
     pub unsafe fn next(self) -> *mut Self {
-        let shifted_value = BitField_usize_3_61_usize::decode(self.base.value_);
+        let shifted_value = BitField_usize_3_61_usize::base_decode_usize_f7343::<
+            { BitField_usize_3_61_usize::base_kMask_8cb5c },
+            { base_kShift_26d4c },
+        >(self.base.value_);
         shifted_value.wrapping_shl(Self::kPointerShift as u32) as *mut Self
     }
 
@@ -3049,44 +3199,45 @@ impl LocationOperand {
         index: i32,
     ) -> Self {
         let mut this = Self { base: InstructionOperand::new_Kind(operand_kind) };
-        this.base.value_ |= BitField_LocationKind_3_1_usize::encode(location_kind);
-        this.base.value_ |= BitField_MachineRepresentation_4_8_usize::encode(rep);
-        this.base.value_ |= (index as usize).wrapping_shl(BitField_i32_32_32_usize::kShift as u32);
+        this.base.value_ |=
+            BitField_LocationKind_3_1_usize::base_encode_T_98db5::<{ base_kShift_26d4c }>(location_kind);
+        this.base.value_ |= BitField_MachineRepresentation_4_8_usize::base_encode_T_5e73d::<{ base_kShift_148a0 }>(rep);
+        this.base.value_ |= (index as usize).wrapping_shl(base_kShift_07636 as u32);
         this
     }
 
     #[inline]
-    pub unsafe fn index(self) -> i32 {
-        (self.base.value_ as isize).wrapping_shr(BitField_i32_32_32_usize::kShift as u32) as i32
-    }
+    pub unsafe fn index(self) -> i32 { (self.base.value_ as isize).wrapping_shr(base_kShift_07636 as u32) as i32 }
 
     #[inline]
     pub unsafe fn register_code(self) -> i32 {
-        (self.base.value_ as isize).wrapping_shr(BitField_i32_32_32_usize::kShift as u32) as i32
+        (self.base.value_ as isize).wrapping_shr(base_kShift_07636 as u32) as i32
     }
 
     #[inline]
-    pub unsafe fn GetRegister(self) -> Register { RegisterBase_Register_16::from_code(self.register_code() as i8) }
+    pub unsafe fn GetRegister(self) -> Register {
+        RegisterBase::<Register>::internal_from_code_i8_468cf(self.register_code() as i8)
+    }
 
     #[inline]
     pub unsafe fn GetFloatRegister(self) -> XMMRegister {
-        RegisterBase_XMMRegister_16::from_code(self.register_code() as i8)
+        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(self.register_code() as i8)
     }
 
     #[inline]
     pub unsafe fn GetDoubleRegister(self) -> XMMRegister {
-        RegisterBase_XMMRegister_16::from_code(self.register_code() as i8)
+        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(self.register_code() as i8)
     }
 
     #[inline]
     pub unsafe fn GetSimd128Register(self) -> XMMRegister {
-        RegisterBase_XMMRegister_16::from_code(self.register_code() as i8)
+        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(self.register_code() as i8)
     }
 
     // On x64, Simd256 and Simd128 share the identical register.
     #[inline]
     pub unsafe fn GetSimd256RegisterAsSimd128(self) -> XMMRegister {
-        RegisterBase_XMMRegister_16::from_code(self.register_code() as i8)
+        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(self.register_code() as i8)
     }
 
     #[inline]
@@ -3094,12 +3245,18 @@ impl LocationOperand {
 
     #[inline]
     pub unsafe fn location_kind(self) -> LocationOperand_LocationKind {
-        BitField_LocationKind_3_1_usize::decode(self.base.value_)
+        BitField_LocationKind_3_1_usize::base_decode_usize_aee8f::<
+            { BitField_LocationKind_3_1_usize::base_kMask_80045 },
+            { base_kShift_26d4c },
+        >(self.base.value_)
     }
 
     #[inline]
     pub unsafe fn representation(self) -> MachineRepresentation {
-        BitField_MachineRepresentation_4_8_usize::decode(self.base.value_)
+        BitField_MachineRepresentation_4_8_usize::base_decode_usize_b90a7::<
+            { BitField_MachineRepresentation_4_8_usize::base_kMask_1651f },
+            { base_kShift_148a0 },
+        >(self.base.value_)
     }
 
     #[inline]
@@ -3217,8 +3374,7 @@ impl InstructionOperand {
         // we need to use a simd128 register only. On x64, Simd256 and Simd128 share
         // identical register code.
         if Self::IsAnyRegister(this) {
-            let rep: MachineRepresentation =
-                (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).representation();
+            let rep = (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).representation();
             return rep == machine_representation::kSimd128 || rep == machine_representation::kSimd256;
         }
         false
@@ -3289,7 +3445,7 @@ impl InstructionOperand {
     #[inline]
     pub unsafe fn GetCanonicalizedValue(this: *const Self) -> usize {
         if (*this).IsAnyLocationOperand() {
-            let mut canonical: MachineRepresentation = machine_representation::kNone;
+            let mut canonical = machine_representation::kNone;
             if Self::IsFPRegister(this) {
                 if kFPAliasing == aliasing_kind::kOverlap {
                     // We treat all FP register operands the same for simple aliasing.
@@ -3304,8 +3460,14 @@ impl InstructionOperand {
                     canonical = (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).representation();
                 }
             }
-            return BitField_Kind_0_3_usize::update(
-                BitField_MachineRepresentation_4_8_usize::update((*this).value_, canonical),
+            return BitField_u32_0_3_usize::base_update_usize_T_b269b::<
+                { BitField_u32_0_3_usize::base_kMask_6fa5f },
+                { base_kShift_185f4 },
+            >(
+                BitField_MachineRepresentation_4_8_usize::base_update_usize_T_baa15::<
+                    { BitField_MachineRepresentation_4_8_usize::base_kMask_1651f },
+                    { base_kShift_148a0 },
+                >((*this).value_, canonical),
                 Self::ALLOCATED,
             );
         }
@@ -3334,7 +3496,7 @@ impl InstructionOperand {
 // 64-bit targets.
 #[inline]
 pub unsafe fn Is32BitOperand_InstructionOperand_ref(operand: *const InstructionOperand) -> bool {
-    let rep: MachineRepresentation = LocationOperand::cast_InstructionOperand_ref(operand).representation();
+    let rep = LocationOperand::cast_InstructionOperand_ref(operand).representation();
     rep == machine_representation::kWord32 || IsAnyCompressed(rep)
 }
 
@@ -3429,12 +3591,12 @@ impl MoveOperands {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParallelMove {
-    pub base: ZoneVector_MoveOperands_ptr,
+    pub base: ZoneVector<*mut MoveOperands>,
 }
 
 impl ParallelMove {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self { Self { base: ZoneVector_MoveOperands_ptr::new(zone) } }
+    pub unsafe fn new(zone: *mut Zone) -> Self { Self { base: ZoneVector::<*mut MoveOperands>::new(zone) } }
 
     #[inline]
     pub unsafe fn AddMove(
@@ -3446,7 +3608,7 @@ impl ParallelMove {
             this,
             from,
             to,
-            ZoneVector_MoveOperands_ptr::zone(this as *const ZoneVector_MoveOperands_ptr),
+            ZoneVector::<*mut MoveOperands>::zone(this as *const ZoneVector<*mut MoveOperands>),
         )
     }
 
@@ -3460,11 +3622,18 @@ impl ParallelMove {
         if InstructionOperand::EqualsCanonicalized(from, to) {
             return std::ptr::null_mut::<MoveOperands>();
         }
-        let move_ = Zone::New_MoveOperands_9bfb(operand_allocation_zone, from, to);
-        if ZoneVector_MoveOperands_ptr::empty(this as *const ZoneVector_MoveOperands_ptr) {
-            ZoneVector_MoveOperands_ptr::reserve(this as *mut ZoneVector_MoveOperands_ptr, 4);
+        let move_ =
+            Zone::internal_New_T_102_41a51::<MoveOperands>(operand_allocation_zone, MoveOperands::new(*from, *to));
+        if ZoneVector::<*mut MoveOperands>::empty(this as *const ZoneVector<*mut MoveOperands>) {
+            ZoneVector::<*mut MoveOperands>::internal_reserve_usize_5e1d3(
+                this as *mut ZoneVector<*mut MoveOperands>,
+                4,
+            );
         }
-        ZoneVector_MoveOperands_ptr::push_back(this as *mut ZoneVector_MoveOperands_ptr, &raw const move_);
+        ZoneVector::<*mut MoveOperands>::internal_push_back_T_8c5cf(
+            this as *mut ZoneVector<*mut MoveOperands>,
+            &raw const move_,
+        );
         move_
     }
 }
@@ -3474,18 +3643,18 @@ impl ParallelMove {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReferenceMap {
-    pub reference_operands_: InstructionOperandVector,
+    pub reference_operands_: ZoneVector<InstructionOperand>,
     pub instruction_position_: i32,
 }
 
 impl ReferenceMap {
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
-        Self { reference_operands_: InstructionOperandVector::new(zone), instruction_position_: -1 }
+        Self { reference_operands_: ZoneVector::<InstructionOperand>::new(zone), instruction_position_: -1 }
     }
 
     #[inline]
-    pub unsafe fn reference_operands(this: *const Self) -> *const InstructionOperandVector {
+    pub unsafe fn reference_operands(this: *const Self) -> *const ZoneVector<InstructionOperand> {
         &raw const (*this).reference_operands_
     }
 
@@ -3509,7 +3678,11 @@ pub struct Instruction {
 
 impl Instruction {
     #[inline]
-    pub unsafe fn OutputCount(this: *const Self) -> usize { BitField_usize_0_8::decode((*this).bit_field_) }
+    pub unsafe fn OutputCount(this: *const Self) -> usize {
+        BitField_usize_0_8::base_decode_u32_04ef3::<{ BitField_usize_0_8::base_kMask_3819d }, { base_kShift_185f4 }>(
+            (*this).bit_field_,
+        )
+    }
 
     #[inline]
     pub unsafe fn OutputAt_const(this: *const Self, i: usize) -> *const InstructionOperand {
@@ -3531,7 +3704,11 @@ impl Instruction {
     pub unsafe fn Output(this: *mut Self) -> *mut InstructionOperand { Self::OutputAt(this, 0) }
 
     #[inline]
-    pub unsafe fn InputCount(this: *const Self) -> usize { BitField_usize_8_16::decode((*this).bit_field_) }
+    pub unsafe fn InputCount(this: *const Self) -> usize {
+        BitField_usize_8_16::base_decode_u32_04ef3::<{ BitField_usize_8_16::base_kMask_5d018 }, { base_kShift_20d63 }>(
+            (*this).bit_field_,
+        )
+    }
 
     #[inline]
     pub unsafe fn InputAt_const(this: *const Self, i: usize) -> *const InstructionOperand {
@@ -3544,7 +3721,11 @@ impl Instruction {
     }
 
     #[inline]
-    pub unsafe fn TempCount(this: *const Self) -> usize { BitField_usize_24_6::decode((*this).bit_field_) }
+    pub unsafe fn TempCount(this: *const Self) -> usize {
+        BitField_usize_24_6::base_decode_u32_04ef3::<{ BitField_usize_24_6::base_kMask_380fc }, { base_kShift_caed2 }>(
+            (*this).bit_field_,
+        )
+    }
 
     #[inline]
     pub unsafe fn TempAt_const(this: *const Self, i: usize) -> *const InstructionOperand {
@@ -3562,33 +3743,55 @@ impl Instruction {
     pub unsafe fn opcode(this: *const Self) -> u32 { (*this).opcode_ }
 
     #[inline]
-    pub unsafe fn arch_opcode(this: *const Self) -> ArchOpcode { ArchOpcodeField::decode(Self::opcode(this)) }
+    pub unsafe fn arch_opcode(this: *const Self) -> ArchOpcode {
+        ArchOpcodeField::base_decode_u32_f0a0f::<{ ArchOpcodeField::base_kMask_abd1f }, { base_kShift_185f4 }>(
+            Self::opcode(this),
+        )
+    }
 
     #[inline]
     pub unsafe fn addressing_mode(this: *const Self) -> AddressingMode {
-        AddressingModeField::decode(Self::opcode(this))
+        AddressingModeField::base_decode_u32_b9b77::<{ AddressingModeField::base_kMask_b8a30 }, { base_kShift_f0bc7 }>(
+            Self::opcode(this),
+        )
     }
 
     #[inline]
-    pub unsafe fn flags_mode(this: *const Self) -> FlagsMode { FlagsModeField::decode(Self::opcode(this)) }
+    pub unsafe fn flags_mode(this: *const Self) -> FlagsMode {
+        FlagsModeField::base_decode_u32_f0a0f::<{ FlagsModeField::base_kMask_4535f }, { base_kShift_c9e3a }>(
+            Self::opcode(this),
+        )
+    }
 
     #[inline]
     pub unsafe fn flags_condition(this: *const Self) -> FlagsCondition {
-        FlagsConditionField::decode(Self::opcode(this))
+        FlagsConditionField::base_decode_u32_b9b77::<{ FlagsConditionField::base_kMask_365af }, { base_kShift_28f21 }>(
+            Self::opcode(this),
+        )
     }
 
     #[inline]
-    pub unsafe fn shared_base(this: *const Self) -> SharedFlag { BitField_SharedFlag_29_1::decode(Self::opcode(this)) }
+    pub unsafe fn shared_base(this: *const Self) -> StrongAlias<SharedFlagTag, bool> {
+        BitField_SharedFlag_29_1::base_decode_u32_e93b5::<{ BitField_SharedFlag_29_1::base_kMask_315b9 }>(Self::opcode(
+            this,
+        ))
+    }
 
     #[inline]
-    pub unsafe fn misc(this: *const Self) -> i32 { BitField_i32_23_9::decode(Self::opcode(this)) }
+    pub unsafe fn misc(this: *const Self) -> i32 {
+        BitField_i32_23_9::base_decode_u32_94e85::<{ BitField_i32_23_9::base_kMask_b3035 }, { base_kShift_ac8b2 }>(
+            Self::opcode(this),
+        )
+    }
 
     #[inline]
     pub unsafe fn HasMemoryAccessMode(this: *const Self) -> bool { HasMemoryAccessMode(Self::arch_opcode(this)) }
 
     #[inline]
     pub unsafe fn memory_access_mode(this: *const Self) -> MemoryAccessMode {
-        AccessModeField::decode(Self::opcode(this))
+        AccessModeField::base_decode_u32_f0a0f::<{ AccessModeField::base_kMask_78aeb }, { base_kShift_c1c55 }>(
+            Self::opcode(this),
+        )
     }
 
     #[inline]
@@ -3616,26 +3819,35 @@ impl Instruction {
         temp_count: usize,
         temps: *mut InstructionOperand,
     ) -> *mut Self {
-        rt::check!(BitField_usize_8_16::is_valid(input_count), V8_Fatal, c"InputCountField::is_valid(input_count)");
-        let mut total_extra_ops: usize = output_count.wrapping_add(input_count).wrapping_add(temp_count);
+        rt::check!(
+            BitField_usize_8_16::base_is_valid_usize_6a083::<{ BitField_usize_8_16::base_kMax_ea57f }>(input_count),
+            V8_Fatal,
+            c"InputCountField::is_valid(input_count)"
+        );
+        let mut total_extra_ops = output_count.wrapping_add(input_count).wrapping_add(temp_count);
         if total_extra_ops != 0 {
             total_extra_ops = total_extra_ops.wrapping_sub(1);
         }
         let size = RoundUp_usize(size_of::<Self>(), size_of::<InstructionOperand>() as isize)
             .wrapping_add(total_extra_ops.wrapping_mul(size_of::<InstructionOperand>())) as i32;
-        let p_1 = Zone::Allocate_Instruction(zone, size as usize) as *mut Self;
+        let p_1 = Zone::Allocate(zone, size as usize) as *mut Self;
         Self::ctor_usize(p_1, opcode, output_count, outputs, input_count, inputs, temp_count, temps);
         p_1
     }
 
     #[inline]
     pub unsafe fn MarkAsCall(this: *mut Self) -> *mut Self {
-        (*this).bit_field_ = BitField_bool_30_1::update((*this).bit_field_, true);
+        (*this).bit_field_ = BitField_bool_30_1::update_u32_bool::<
+            { BitField_bool_30_1::base_kMask_4f662 },
+            { base_kShift_ef6c2 },
+        >((*this).bit_field_, true);
         this
     }
 
     #[inline]
-    pub unsafe fn IsCall(this: *const Self) -> bool { BitField_bool_30_1::decode((*this).bit_field_) }
+    pub unsafe fn IsCall(this: *const Self) -> bool {
+        BitField_bool_30_1::base_decode_u32_37bc9::<{ BitField_bool_30_1::base_kMask_4f662 }>((*this).bit_field_)
+    }
 
     #[inline]
     pub unsafe fn NeedsReferenceMap(this: *const Self) -> bool { Self::IsCall(this) }
@@ -3660,7 +3872,7 @@ impl Instruction {
 
     #[inline]
     pub unsafe fn OverwriteWithNop(this: *mut Self) {
-        (*this).opcode_ = ArchOpcodeField::encode(kArchNop);
+        (*this).opcode_ = ArchOpcodeField::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(kArchNop);
         (*this).bit_field_ = 0;
         (*this).reference_map_ = std::ptr::null_mut::<ReferenceMap>();
     }
@@ -3670,15 +3882,24 @@ impl Instruction {
 
     #[inline]
     pub unsafe fn IsDeoptimizeCall(this: *const Self) -> bool {
-        Self::arch_opcode(this) == kArchDeoptimize || FlagsModeField::decode(Self::opcode(this)) == kFlags_deoptimize
+        Self::arch_opcode(this) == kArchDeoptimize
+            || FlagsModeField::base_decode_u32_f0a0f::<{ FlagsModeField::base_kMask_4535f }, { base_kShift_c9e3a }>(
+                Self::opcode(this),
+            ) == kFlags_deoptimize
     }
 
     #[inline]
-    pub unsafe fn IsTrap(this: *const Self) -> bool { FlagsModeField::decode(Self::opcode(this)) == kFlags_trap }
+    pub unsafe fn IsTrap(this: *const Self) -> bool {
+        FlagsModeField::base_decode_u32_f0a0f::<{ FlagsModeField::base_kMask_4535f }, { base_kShift_c9e3a }>(
+            Self::opcode(this),
+        ) == kFlags_trap
+    }
 
     #[inline]
     pub unsafe fn IsConditionalTrap(this: *const Self) -> bool {
-        FlagsModeField::decode(Self::opcode(this)) == kFlags_conditional_trap
+        FlagsModeField::base_decode_u32_f0a0f::<{ FlagsModeField::base_kMask_4535f }, { base_kShift_c9e3a }>(
+            Self::opcode(this),
+        ) == kFlags_conditional_trap
     }
 
     #[inline]
@@ -3694,7 +3915,10 @@ impl Instruction {
 
     #[inline]
     pub unsafe fn HasCallDescriptorFlag(this: *const Self, flag: CallDescriptor_Flag) -> bool {
-        (BitField_i32_23_9::decode(Self::opcode(this)) & flag as i32) != 0
+        (BitField_i32_23_9::base_decode_u32_94e85::<{ BitField_i32_23_9::base_kMask_b3035 }, { base_kShift_ac8b2 }>(
+            Self::opcode(this),
+        ) & flag as i32)
+            != 0
     }
 
     #[inline]
@@ -3755,11 +3979,11 @@ impl Instruction {
     pub unsafe fn GetOrCreateParallelMove(
         this: *mut Self,
         pos: Instruction_GapPosition,
-        mut zone: *mut Zone,
+        zone: *mut Zone,
     ) -> *mut ParallelMove {
         if (*(&raw mut (*this).parallel_moves_ as *mut *mut ParallelMove).offset(pos as isize)).is_null() {
             *(&raw mut (*this).parallel_moves_ as *mut *mut ParallelMove).offset(pos as isize) =
-                Zone::internal_New_ParallelMove_Zone_ptr_ref_Zone_ptr_ref_102_f20ec(zone, &raw mut zone);
+                Zone::internal_New_T_102_41a51::<ParallelMove>(zone, ParallelMove::new(zone));
         }
         *(&raw mut (*this).parallel_moves_ as *mut *mut ParallelMove).offset(pos as isize)
     }
@@ -3791,11 +4015,11 @@ impl Instruction {
     #[inline]
     pub unsafe fn set_block(this: *mut Self, block: *mut InstructionBlock) { (*this).block_ = block; }
 
-    pub const kMaxOutputCount: usize = BitField_usize_0_8::kMax as usize;
+    pub const kMaxOutputCount: usize = BitField_usize_0_8::base_kMax_446dd as usize;
 
-    pub const kMaxInputCount: usize = BitField_usize_8_16::kMax as usize;
+    pub const kMaxInputCount: usize = BitField_usize_8_16::base_kMax_ea57f as usize;
 
-    pub const kMaxTempCount: usize = BitField_usize_24_6::kMax as usize;
+    pub const kMaxTempCount: usize = BitField_usize_24_6::base_kMax_b4041 as usize;
 }
 
 #[repr(C)]
@@ -3878,7 +4102,11 @@ impl Constant {
 
     #[inline]
     pub unsafe fn new(v: f32) -> Self {
-        Self { type_: Self::kFloat32, rmode_: RelocInfo::NO_INFO, value_: bit_cast_i32_f32(&raw const v) as isize }
+        Self {
+            type_: Self::kFloat32,
+            rmode_: RelocInfo::NO_INFO,
+            value_: base_bit_cast_T_144_2b5b3::<f32, i32>(&raw const v) as isize,
+        }
     }
 
     #[inline]
@@ -3888,7 +4116,11 @@ impl Constant {
 
     #[inline]
     pub unsafe fn new_f64(v: f64) -> Self {
-        Self { type_: Self::kFloat64, rmode_: RelocInfo::NO_INFO, value_: bit_cast_isize_f64(&raw const v) }
+        Self {
+            type_: Self::kFloat64,
+            rmode_: RelocInfo::NO_INFO,
+            value_: base_bit_cast_T_144_2b5b3::<f64, isize>(&raw const v),
+        }
     }
 
     #[inline]
@@ -3898,15 +4130,19 @@ impl Constant {
 
     #[inline]
     pub unsafe fn new_ExternalReference(ref_: ExternalReference) -> Self {
-        Self { type_: Self::kExternalReference, rmode_: RelocInfo::NO_INFO, value_: bit_cast_isize_usize(&ref_.raw()) }
+        Self {
+            type_: Self::kExternalReference,
+            rmode_: RelocInfo::NO_INFO,
+            value_: base_bit_cast_T_144_2b5b3::<usize, isize>(&ref_.raw()),
+        }
     }
 
     #[inline]
-    pub unsafe fn new_Handle_HeapObject(obj: Handle_HeapObject, is_compressed: bool) -> Self {
+    pub unsafe fn new_Handle_HeapObject(obj: Handle<HeapObject>, is_compressed: bool) -> Self {
         Self {
             type_: if is_compressed { Self::kCompressedHeapObject } else { Self::kHeapObject },
             rmode_: RelocInfo::NO_INFO,
-            value_: bit_cast_isize_Handle_HeapObject(&raw const obj),
+            value_: base_bit_cast_T_144_2b5b3::<Handle<HeapObject>, isize>(&raw const obj),
         }
     }
 
@@ -3944,7 +4180,7 @@ impl Constant {
     }
 
     #[inline]
-    pub unsafe fn ToFloat32(self) -> f32 { bit_cast_f32_i32(&(self.value_ as i32)) }
+    pub unsafe fn ToFloat32(self) -> f32 { base_bit_cast_T_144_2b5b3::<i32, f32>(&(self.value_ as i32)) }
 
     // TODO(ahaas): All callers of ToFloat32() should call this function instead
     // to preserve signaling NaNs.
@@ -3953,7 +4189,7 @@ impl Constant {
 
     #[inline]
     pub unsafe fn ToFloat64(this: *const Self) -> Double {
-        Double::new_usize(bit_cast_usize_isize(&raw const (*this).value_))
+        Double::new_usize(base_bit_cast_T_144_2b5b3::<isize, usize>(&raw const (*this).value_))
     }
 
     #[inline]
@@ -4075,18 +4311,20 @@ impl StateValueDescriptor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StateValueList {
-    pub fields_: ZoneVector_StateValueDescriptor,
-    pub nested_: ZoneVector_StateValueList_ptr,
+    pub fields_: ZoneVector<StateValueDescriptor>,
+    pub nested_: ZoneVector<*mut StateValueList>,
 }
 
 impl StateValueList {
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
-        Self { fields_: ZoneVector_StateValueDescriptor::new(zone), nested_: ZoneVector_StateValueList_ptr::new(zone) }
+        Self { fields_: ZoneVector::<StateValueDescriptor>::new(zone), nested_: ZoneVector::<*mut Self>::new(zone) }
     }
 
     #[inline]
-    pub unsafe fn size(this: *mut Self) -> usize { ZoneVector_StateValueDescriptor::size(&raw const (*this).fields_) }
+    pub unsafe fn size(this: *mut Self) -> usize {
+        ZoneVector::<StateValueDescriptor>::size(&raw const (*this).fields_)
+    }
 }
 
 #[repr(C)]
@@ -4146,31 +4384,34 @@ pub struct StateValueList_Slice {
 impl StateValueList {
     #[inline]
     pub unsafe fn ReserveSize(this: *mut Self, size: usize) {
-        ZoneVector_StateValueDescriptor::reserve(&raw mut (*this).fields_, size);
+        ZoneVector::<StateValueDescriptor>::internal_reserve_usize_5e1d3(&raw mut (*this).fields_, size);
     }
 
     #[inline]
-    pub unsafe fn PushRecursiveField(this: *mut Self, mut zone: *mut Zone, id: usize) -> *mut Self {
-        ZoneVector_StateValueDescriptor::push_back(&raw mut (*this).fields_, &mut StateValueDescriptor::Recursive(id));
-        let nested = Zone::New_StateValueList_Zone_ptr_ref(zone, &raw mut zone);
-        ZoneVector_StateValueList_ptr::push_back(&raw mut (*this).nested_, &raw const nested);
+    pub unsafe fn PushRecursiveField(this: *mut Self, zone: *mut Zone, id: usize) -> *mut Self {
+        ZoneVector::<StateValueDescriptor>::internal_push_back_T_ed28d(
+            &raw mut (*this).fields_,
+            &mut StateValueDescriptor::Recursive(id),
+        );
+        let nested = Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(zone));
+        ZoneVector::<*mut Self>::internal_push_back_T_8c5cf(&raw mut (*this).nested_, &raw const nested);
         nested
     }
 
     #[inline]
-    pub unsafe fn PushStringConcat(this: *mut Self, mut zone: *mut Zone, id: usize) -> *mut Self {
-        ZoneVector_StateValueDescriptor::push_back(
+    pub unsafe fn PushStringConcat(this: *mut Self, zone: *mut Zone, id: usize) -> *mut Self {
+        ZoneVector::<StateValueDescriptor>::internal_push_back_T_ed28d(
             &raw mut (*this).fields_,
             &mut StateValueDescriptor::StringConcat(id),
         );
-        let nested = Zone::New_StateValueList_Zone_ptr_ref(zone, &raw mut zone);
-        ZoneVector_StateValueList_ptr::push_back(&raw mut (*this).nested_, &raw const nested);
+        let nested = Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(zone));
+        ZoneVector::<*mut Self>::internal_push_back_T_8c5cf(&raw mut (*this).nested_, &raw const nested);
         nested
     }
 
     #[inline]
     pub unsafe fn PushArgumentsElements(this: *mut Self, type_: CreateArgumentsType) {
-        ZoneVector_StateValueDescriptor::push_back(
+        ZoneVector::<StateValueDescriptor>::internal_push_back_T_ed28d(
             &raw mut (*this).fields_,
             &mut StateValueDescriptor::ArgumentsElements(type_),
         );
@@ -4178,7 +4419,7 @@ impl StateValueList {
 
     #[inline]
     pub unsafe fn PushArgumentsLength(this: *mut Self) {
-        ZoneVector_StateValueDescriptor::push_back(
+        ZoneVector::<StateValueDescriptor>::internal_push_back_T_ed28d(
             &raw mut (*this).fields_,
             &mut StateValueDescriptor::ArgumentsLength(),
         );
@@ -4186,24 +4427,33 @@ impl StateValueList {
 
     #[inline]
     pub unsafe fn PushRestLength(this: *mut Self) {
-        ZoneVector_StateValueDescriptor::push_back(&raw mut (*this).fields_, &mut StateValueDescriptor::RestLength());
+        ZoneVector::<StateValueDescriptor>::internal_push_back_T_ed28d(
+            &raw mut (*this).fields_,
+            &mut StateValueDescriptor::RestLength(),
+        );
     }
 
     #[inline]
     pub unsafe fn PushDuplicate(this: *mut Self, id: usize) {
-        ZoneVector_StateValueDescriptor::push_back(&raw mut (*this).fields_, &mut StateValueDescriptor::Duplicate(id));
+        ZoneVector::<StateValueDescriptor>::internal_push_back_T_ed28d(
+            &raw mut (*this).fields_,
+            &mut StateValueDescriptor::Duplicate(id),
+        );
     }
 
     #[inline]
     pub unsafe fn PushPlain(this: *mut Self, type_: MachineType) {
-        ZoneVector_StateValueDescriptor::push_back(&raw mut (*this).fields_, &mut StateValueDescriptor::Plain(type_));
+        ZoneVector::<StateValueDescriptor>::internal_push_back_T_ed28d(
+            &raw mut (*this).fields_,
+            &mut StateValueDescriptor::Plain(type_),
+        );
     }
 
     #[inline]
     pub unsafe fn PushOptimizedOut(this: *mut Self, num: usize) {
-        ZoneVector_StateValueDescriptor::insert(
+        ZoneVector::<StateValueDescriptor>::insert(
             &raw mut (*this).fields_,
-            ZoneVector_StateValueDescriptor::end(&raw mut (*this).fields_),
+            ZoneVector::<StateValueDescriptor>::end(&raw mut (*this).fields_),
             num,
             &StateValueDescriptor::OptimizedOut(),
         );
@@ -4212,16 +4462,16 @@ impl StateValueList {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> StateValueList_iterator {
         StateValueList_iterator::new(
-            ZoneVector_StateValueDescriptor::begin(&raw mut (*this).fields_),
-            ZoneVector_StateValueList_ptr::begin(&raw mut (*this).nested_),
+            ZoneVector::<StateValueDescriptor>::begin(&raw mut (*this).fields_),
+            ZoneVector::<*mut Self>::begin(&raw mut (*this).nested_),
         )
     }
 
     #[inline]
     pub unsafe fn end(this: *mut Self) -> StateValueList_iterator {
         StateValueList_iterator::new(
-            ZoneVector_StateValueDescriptor::end(&raw mut (*this).fields_),
-            ZoneVector_StateValueList_ptr::end(&raw mut (*this).nested_),
+            ZoneVector::<StateValueDescriptor>::end(&raw mut (*this).fields_),
+            ZoneVector::<*mut Self>::end(&raw mut (*this).nested_),
         )
     }
 }
@@ -4238,8 +4488,8 @@ pub struct FrameStateDescriptor {
     pub stack_count_: usize,
     pub total_conservative_frame_size_in_bytes_: usize,
     pub values_: StateValueList,
-    pub shared_info_: MaybeHandle_SharedFunctionInfo,
-    pub bytecode_array_: MaybeHandle_BytecodeArray,
+    pub shared_info_: MaybeHandle<SharedFunctionInfo>,
+    pub bytecode_array_: MaybeHandle<BytecodeArray>,
     pub outer_state_: *mut FrameStateDescriptor,
     pub wasm_function_index_: u32,
 }
@@ -4267,10 +4517,10 @@ impl FrameStateDescriptor {
     pub unsafe fn stack_count(this: *const Self) -> usize { (*this).stack_count_ }
 
     #[inline]
-    pub unsafe fn shared_info(this: *const Self) -> MaybeHandle_SharedFunctionInfo { (*this).shared_info_ }
+    pub unsafe fn shared_info(this: *const Self) -> MaybeHandle<SharedFunctionInfo> { (*this).shared_info_ }
 
     #[inline]
-    pub unsafe fn bytecode_array(this: *const Self) -> MaybeHandle_BytecodeArray { (*this).bytecode_array_ }
+    pub unsafe fn bytecode_array(this: *const Self) -> MaybeHandle<BytecodeArray> { (*this).bytecode_array_ }
 
     #[inline]
     pub unsafe fn outer_state(this: *const Self) -> *mut Self { (*this).outer_state_ }
@@ -4319,16 +4569,16 @@ pub struct JSToWasmFrameStateDescriptor {
     pub stack_count_: usize,
     pub total_conservative_frame_size_in_bytes_: usize,
     pub values_: StateValueList,
-    pub shared_info_: MaybeHandle_SharedFunctionInfo,
-    pub bytecode_array_: MaybeHandle_BytecodeArray,
+    pub shared_info_: MaybeHandle<SharedFunctionInfo>,
+    pub bytecode_array_: MaybeHandle<BytecodeArray>,
     pub outer_state_: *mut FrameStateDescriptor,
     pub wasm_function_index_: u32,
-    pub return_kind_: optional_ValueKind,
+    pub return_kind_: __Cr_optional_15d95<u8>,
 }
 
 impl JSToWasmFrameStateDescriptor {
     #[inline]
-    pub unsafe fn return_kind(this: *const Self) -> optional_ValueKind { (*this).return_kind_ }
+    pub unsafe fn return_kind(this: *const Self) -> __Cr_optional_15d95<u8> { (*this).return_kind_ }
 }
 
 // A deoptimization entry is a pair of the reason why we deoptimize and the
@@ -4373,7 +4623,7 @@ impl DeoptimizationEntry {
 pub struct PhiInstruction {
     pub virtual_register_: i32,
     pub output_: InstructionOperand,
-    pub operands_: IntVector,
+    pub operands_: ZoneVector<i32>,
 }
 
 impl PhiInstruction {
@@ -4381,7 +4631,7 @@ impl PhiInstruction {
     pub unsafe fn virtual_register(this: *const Self) -> i32 { (*this).virtual_register_ }
 
     #[inline]
-    pub unsafe fn operands(this: *const Self) -> *const IntVector { &raw const (*this).operands_ }
+    pub unsafe fn operands(this: *const Self) -> *const ZoneVector<i32> { &raw const (*this).operands_ }
 
     // TODO(dcarney): this has no real business being here, since it's internal to
     // the register allocator, but putting it here was convenient.
@@ -4396,9 +4646,9 @@ impl PhiInstruction {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionBlock {
-    pub successors_: ZoneVector_RpoNumber,
-    pub predecessors_: ZoneVector_RpoNumber,
-    pub phis_: ZoneVector_PhiInstruction_ptr,
+    pub successors_: ZoneVector<RpoNumber>,
+    pub predecessors_: ZoneVector<RpoNumber>,
+    pub phis_: ZoneVector<*mut PhiInstruction>,
     pub ao_number_: RpoNumber,
     pub rpo_number_: RpoNumber,
     pub loop_header_: RpoNumber,
@@ -4560,27 +4810,27 @@ impl InstructionBlock {
     pub unsafe fn set_omitted_by_jump_threading(this: *mut Self) { (*this).set_omitted_by_jump_threading_(true); }
 
     #[inline]
-    pub unsafe fn predecessors(this: *mut Self) -> *mut ZoneVector_RpoNumber { &raw mut (*this).predecessors_ }
+    pub unsafe fn predecessors(this: *mut Self) -> *mut ZoneVector<RpoNumber> { &raw mut (*this).predecessors_ }
 
     #[inline]
-    pub unsafe fn predecessors_const(this: *const Self) -> *const ZoneVector_RpoNumber {
+    pub unsafe fn predecessors_const(this: *const Self) -> *const ZoneVector<RpoNumber> {
         &raw const (*this).predecessors_
     }
 
     #[inline]
     pub unsafe fn PredecessorCount(this: *const Self) -> usize {
-        ZoneVector_RpoNumber::size(&raw const (*this).predecessors_)
+        ZoneVector::<RpoNumber>::size(&raw const (*this).predecessors_)
     }
 
     #[inline]
-    pub unsafe fn successors(this: *mut Self) -> *mut ZoneVector_RpoNumber { &raw mut (*this).successors_ }
+    pub unsafe fn successors(this: *mut Self) -> *mut ZoneVector<RpoNumber> { &raw mut (*this).successors_ }
 
     #[inline]
-    pub unsafe fn successors_const(this: *const Self) -> *const ZoneVector_RpoNumber { &raw const (*this).successors_ }
+    pub unsafe fn successors_const(this: *const Self) -> *const ZoneVector<RpoNumber> { &raw const (*this).successors_ }
 
     #[inline]
     pub unsafe fn SuccessorCount(this: *const Self) -> usize {
-        ZoneVector_RpoNumber::size(&raw const (*this).successors_)
+        ZoneVector::<RpoNumber>::size(&raw const (*this).successors_)
     }
 
     #[inline]
@@ -4590,16 +4840,16 @@ impl InstructionBlock {
     pub unsafe fn set_dominator(this: *mut Self, dominator: RpoNumber) { (*this).dominator_ = dominator; }
 
     #[inline]
-    pub unsafe fn phis(this: *const Self) -> *const ZoneVector_PhiInstruction_ptr { &raw const (*this).phis_ }
+    pub unsafe fn phis(this: *const Self) -> *const ZoneVector<*mut PhiInstruction> { &raw const (*this).phis_ }
 
     #[inline]
     pub unsafe fn PhiAt(this: *const Self, i: usize) -> *mut PhiInstruction {
-        *ZoneVector_PhiInstruction_ptr::op_index(&raw const (*this).phis_, i)
+        *ZoneVector::<*mut PhiInstruction>::op_index_const(&raw const (*this).phis_, i)
     }
 
     #[inline]
     pub unsafe fn AddPhi(this: *mut Self, phi: *mut PhiInstruction) {
-        ZoneVector_PhiInstruction_ptr::push_back(&raw mut (*this).phis_, &raw const phi);
+        ZoneVector::<*mut PhiInstruction>::internal_push_back_T_8c5cf(&raw mut (*this).phis_, &raw const phi);
     }
 
     #[inline]
@@ -4668,19 +4918,19 @@ pub struct PrintableInstructionBlock {
 pub struct InstructionSequence {
     pub isolate_: *mut Isolate,
     pub zone_: *mut Zone,
-    pub instruction_blocks_: *mut ZoneVector_InstructionBlock_ptr,
-    pub ao_blocks_: *mut ZoneVector_InstructionBlock_ptr,
+    pub instruction_blocks_: *mut ZoneVector<*mut InstructionBlock>,
+    pub ao_blocks_: *mut ZoneVector<*mut InstructionBlock>,
     pub source_positions_: ZoneAbslFlatHashMap_ae9c,
     pub constants_: ConstantMap,
-    pub immediates_: ZoneVector_Constant,
-    pub rpo_immediates_: ZoneVector_RpoNumber,
-    pub instructions_: ZoneVector_Instruction_ptr,
-    pub instruction_permutation_: ZoneVector_Instruction_ptr,
+    pub immediates_: ZoneVector<Constant>,
+    pub rpo_immediates_: ZoneVector<RpoNumber>,
+    pub instructions_: ZoneVector<*mut Instruction>,
+    pub instruction_permutation_: ZoneVector<*mut Instruction>,
     pub next_virtual_register_: i32,
-    pub reference_maps_: ZoneVector_ReferenceMap_ptr,
-    pub representations_: ZoneVector_MachineRepresentation,
+    pub reference_maps_: ZoneVector<*mut ReferenceMap>,
+    pub representations_: ZoneVector<u8>,
     pub representation_mask_: i32,
-    pub deoptimization_entries_: DeoptimizationVector,
+    pub deoptimization_entries_: ZoneVector<DeoptimizationEntry>,
     // Used at construction time
     pub current_block_: *mut InstructionBlock,
 }
@@ -4695,34 +4945,34 @@ impl InstructionSequence {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        ConstantMap::dtor(&raw mut (*this).constants_);
-        ZoneAbslFlatHashMap_ae9c::dtor(&raw mut (*this).source_positions_);
+        ConstantMap::internal_dtor_01029(&raw mut (*this).constants_);
+        ZoneAbslFlatHashMap_ae9c::internal_dtor_511c9(&raw mut (*this).source_positions_);
     }
 
     #[inline]
     pub unsafe fn VirtualRegisterCount(this: *const Self) -> i32 { (*this).next_virtual_register_ }
 
     #[inline]
-    pub unsafe fn instruction_blocks(this: *const Self) -> *const ZoneVector_InstructionBlock_ptr {
+    pub unsafe fn instruction_blocks(this: *const Self) -> *const ZoneVector<*mut InstructionBlock> {
         (*this).instruction_blocks_
     }
 
     #[inline]
-    pub unsafe fn ao_blocks(this: *const Self) -> *const ZoneVector_InstructionBlock_ptr { (*this).ao_blocks_ }
+    pub unsafe fn ao_blocks(this: *const Self) -> *const ZoneVector<*mut InstructionBlock> { (*this).ao_blocks_ }
 
     #[inline]
     pub unsafe fn InstructionBlockCount(this: *const Self) -> i32 {
-        ZoneVector_InstructionBlock_ptr::size((*this).instruction_blocks_) as i32
+        ZoneVector::<*mut InstructionBlock>::size((*this).instruction_blocks_) as i32
     }
 
     #[inline]
     pub unsafe fn InstructionBlockAt(this: *mut Self, rpo_number: RpoNumber) -> *mut InstructionBlock {
-        *ZoneVector_InstructionBlock_ptr::at((*this).instruction_blocks_, rpo_number.ToSize())
+        *ZoneVector::<*mut InstructionBlock>::at((*this).instruction_blocks_, rpo_number.ToSize())
     }
 
     #[inline]
     pub unsafe fn LastLoopInstructionIndex(this: *mut Self, block: *const InstructionBlock) -> i32 {
-        InstructionBlock::last_instruction_index(*ZoneVector_InstructionBlock_ptr::at(
+        InstructionBlock::last_instruction_index(*ZoneVector::<*mut InstructionBlock>::at(
             (*this).instruction_blocks_,
             InstructionBlock::loop_end(block).ToSize().wrapping_sub(1),
         ))
@@ -4730,12 +4980,12 @@ impl InstructionSequence {
 
     #[inline]
     pub unsafe fn InstructionBlockAt_const(this: *const Self, rpo_number: RpoNumber) -> *const InstructionBlock {
-        *ZoneVector_InstructionBlock_ptr::at((*this).instruction_blocks_, rpo_number.ToSize())
+        *ZoneVector::<*mut InstructionBlock>::at((*this).instruction_blocks_, rpo_number.ToSize())
     }
 
     #[inline]
     pub unsafe fn GetInstructionBlock(this: *const Self, instruction_index: i32) -> *mut InstructionBlock {
-        Instruction::block(*ZoneVector_Instruction_ptr::op_index_const(
+        Instruction::block(*ZoneVector::<*mut Instruction>::op_index_const(
             Self::instructions(this),
             instruction_index as usize,
         ))
@@ -4771,34 +5021,34 @@ impl InstructionSequence {
 
     #[inline]
     pub unsafe fn begin(this: *const Self) -> *const *mut Instruction {
-        ZoneVector_Instruction_ptr::begin_const(&raw const (*this).instructions_)
+        ZoneVector::<*mut Instruction>::begin_const(&raw const (*this).instructions_)
     }
 
     #[inline]
     pub unsafe fn end(this: *const Self) -> *const *mut Instruction {
-        ZoneVector_Instruction_ptr::end_const(&raw const (*this).instructions_)
+        ZoneVector::<*mut Instruction>::end_const(&raw const (*this).instructions_)
     }
 
     #[inline]
-    pub unsafe fn instructions(this: *const Self) -> *const ZoneVector_Instruction_ptr {
+    pub unsafe fn instructions(this: *const Self) -> *const ZoneVector<*mut Instruction> {
         &raw const (*this).instructions_
     }
 
     #[inline]
     pub unsafe fn LastInstructionIndex(this: *const Self) -> i32 {
-        (ZoneVector_Instruction_ptr::size(Self::instructions(this)) as i32).wrapping_sub(1)
+        (ZoneVector::<*mut Instruction>::size(Self::instructions(this)) as i32).wrapping_sub(1)
     }
 
     #[inline]
     pub unsafe fn InstructionAt(this: *const Self, index: i32) -> *mut Instruction {
-        *ZoneVector_Instruction_ptr::op_index_const(&raw const (*this).instructions_, index as usize)
+        *ZoneVector::<*mut Instruction>::op_index_const(&raw const (*this).instructions_, index as usize)
     }
 
     #[inline]
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
 
     #[inline]
-    pub unsafe fn reference_maps(this: *const Self) -> *const ZoneVector_ReferenceMap_ptr {
+    pub unsafe fn reference_maps(this: *const Self) -> *const ZoneVector<*mut ReferenceMap> {
         &raw const (*this).reference_maps_
     }
 
@@ -4816,12 +5066,15 @@ impl InstructionSequence {
 
     #[inline]
     pub unsafe fn GetConstant(this: *const Self, virtual_register: i32) -> Constant {
-        let it = unordered_map_i32_Constant_58c4::find(&raw const (*this).constants_.base, &raw const virtual_register);
+        let it = unordered_map_i32_Constant_58c4::find_i32_ref_const(
+            &raw const (*this).constants_.base,
+            &raw const virtual_register,
+        );
         (*it.op_arrow()).second
     }
 
     #[inline]
-    pub unsafe fn rpo_immediates(this: *mut Self) -> *mut ZoneVector_RpoNumber { &raw mut (*this).rpo_immediates_ }
+    pub unsafe fn rpo_immediates(this: *mut Self) -> *mut ZoneVector<RpoNumber> { &raw mut (*this).rpo_immediates_ }
 
     #[inline]
     pub unsafe fn AddImmediate(this: *mut Self, constant: *const Constant) -> ImmediateOperand {
@@ -4832,8 +5085,8 @@ impl InstructionSequence {
                 // of rpo_immediates to enable rewriting. We keep this separate from the
                 // immediates vector so that we don't repeatedly push the same rpo
                 // number.
-                let rpo_number: RpoNumber = (*constant).ToRpoNumber();
-                *ZoneVector_RpoNumber::op_index(Self::rpo_immediates(this), rpo_number.ToSize()) = rpo_number;
+                let rpo_number = (*constant).ToRpoNumber();
+                *ZoneVector::<RpoNumber>::op_index(Self::rpo_immediates(this), rpo_number.ToSize()) = rpo_number;
                 return ImmediateOperand::new(ImmediateOperand::INDEXED_RPO, rpo_number.ToInt());
             } else if (*constant).type_() == Constant::kInt32 {
                 return ImmediateOperand::new(ImmediateOperand::INLINE_INT32, (*constant).ToInt32());
@@ -4841,8 +5094,8 @@ impl InstructionSequence {
                 return ImmediateOperand::new(ImmediateOperand::INLINE_INT64, (*constant).ToInt32());
             }
         }
-        let index = ZoneVector_Constant::size(&raw const (*this).immediates_) as i32;
-        ZoneVector_Constant::push_back(&raw mut (*this).immediates_, constant);
+        let index = ZoneVector::<Constant>::size(&raw const (*this).immediates_) as i32;
+        ZoneVector::<Constant>::internal_push_back_T_8c5cf(&raw mut (*this).immediates_, constant);
         ImmediateOperand::new(ImmediateOperand::INDEXED_IMM, index)
     }
 
@@ -4858,15 +5111,15 @@ impl InstructionSequence {
             }
             ImmediateOperand::INLINE_INT64 => return Constant::new_isize((*op).inline_int64_value()),
             ImmediateOperand::INDEXED_RPO => {
-                let index: i32 = (*op).indexed_value();
-                return Constant::new_RpoNumber(*ZoneVector_RpoNumber::op_index_const(
+                let index = (*op).indexed_value();
+                return Constant::new_RpoNumber(*ZoneVector::<RpoNumber>::op_index_const(
                     &raw const (*this).rpo_immediates_,
                     index as usize,
                 ));
             }
             ImmediateOperand::INDEXED_IMM => {
-                let index: i32 = (*op).indexed_value();
-                return *ZoneVector_Constant::op_index(&raw const (*this).immediates_, index as usize);
+                let index = (*op).indexed_value();
+                return *ZoneVector::<Constant>::op_index_const(&raw const (*this).immediates_, index as usize);
             }
             _ => {}
         }
@@ -4875,73 +5128,81 @@ impl InstructionSequence {
 
     #[inline]
     pub unsafe fn GetDeoptimizationEntryCount(this: *const Self) -> i32 {
-        DeoptimizationVector::size(&raw const (*this).deoptimization_entries_) as i32
+        ZoneVector::<DeoptimizationEntry>::size(&raw const (*this).deoptimization_entries_) as i32
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn IncreaseRpoForTesting(this: *mut Self, rpo_count: usize) {
-        ZoneVector_RpoNumber::resize(Self::rpo_immediates(this), rpo_count);
+        ZoneVector::<RpoNumber>::internal_resize_usize_eb4f7(Self::rpo_immediates(this), rpo_count);
     }
 
     // TODO(yolanda): Some of the CHECKs below may be switched to DCHECK. We will
     // update it after we get some coverage.
     #[inline]
-    pub unsafe fn ReorderBlocks(this: *mut Self, permutation: Vector_i32) {
+    pub unsafe fn ReorderBlocks(this: *mut Self, permutation: base_Vector_02473<i32>) {
         let _cmp = CmpEQImpl_usize_usize(
             permutation.size(),
-            ZoneVector_InstructionBlock_ptr::size((*this).instruction_blocks_),
+            ZoneVector::<*mut InstructionBlock>::size((*this).instruction_blocks_),
         );
         rt::check!(_cmp, V8_Fatal, c"permutation.size() == instruction_blocks_->size()");
-        let mut block_permutation = Zone::New_ac79(
+        let mut block_permutation = Zone::internal_New_T_102_41a51::<ZoneVector<*mut InstructionBlock>>(
             Self::zone(this),
-            &mut permutation.size(),
-            &mut std::ptr::null_mut::<rt::c_void>(),
-            &mut Self::zone(this),
+            ZoneVector::<*mut InstructionBlock>::new_usize_T_Zone_ptr(
+                permutation.size(),
+                std::ptr::null_mut::<InstructionBlock>(),
+                Self::zone(this),
+            ),
         );
-        swap_622b(&raw mut (*this).instruction_blocks_, &raw mut block_permutation);
-        ZoneVector_Instruction_ptr::resize(
+        __Cr_swap_T_T_41_4e003::<*mut ZoneVector<*mut InstructionBlock>>(
+            &raw mut (*this).instruction_blocks_,
+            &raw mut block_permutation,
+        );
+        ZoneVector::<*mut Instruction>::internal_resize_usize_c82b9(
             &raw mut (*this).instruction_permutation_,
-            ZoneVector_Instruction_ptr::size(&raw const (*this).instructions_),
+            ZoneVector::<*mut Instruction>::size(&raw const (*this).instructions_),
         );
-        swap_ZoneVector_Instruction_ptr(&raw mut (*this).instruction_permutation_, &raw mut (*this).instructions_);
+        __Cr_swap_T_T_41_242e7::<*mut Instruction>(
+            &raw mut (*this).instruction_permutation_,
+            &raw mut (*this).instructions_,
+        );
         let mut cur_start: i32 = 0;
         for i in 0..permutation.size() {
             let _cmp = CmpGEImpl_i32_i32(*permutation.op_index(i), 0);
             rt::check!(_cmp, V8_Fatal, c"permutation[i] >= 0");
             let _cmp = CmpLTImpl_i32_i32(
                 *permutation.op_index(i),
-                ZoneVector_InstructionBlock_ptr::size((*this).instruction_blocks_) as i32,
+                ZoneVector::<*mut InstructionBlock>::size((*this).instruction_blocks_) as i32,
             );
             rt::check!(_cmp, V8_Fatal, c"permutation[i] < static_cast<int32_t>(instruction_blocks_->size())");
-            *ZoneVector_InstructionBlock_ptr::at((*this).instruction_blocks_, i) =
-                *ZoneVector_InstructionBlock_ptr::at(block_permutation, *permutation.op_index(i) as usize);
-            let cur_block = *ZoneVector_InstructionBlock_ptr::at((*this).instruction_blocks_, i);
+            *ZoneVector::<*mut InstructionBlock>::at((*this).instruction_blocks_, i) =
+                *ZoneVector::<*mut InstructionBlock>::at(block_permutation, *permutation.op_index(i) as usize);
+            let cur_block = *ZoneVector::<*mut InstructionBlock>::at((*this).instruction_blocks_, i);
             InstructionBlock::set_rpo_number(cur_block, RpoNumber::FromInt(i as i32));
-            let rpo = *ZoneVector_RpoNumber::at(Self::rpo_immediates(this), *permutation.op_index(i) as usize);
+            let rpo = *ZoneVector::<RpoNumber>::at(Self::rpo_immediates(this), *permutation.op_index(i) as usize);
             if rpo.IsValid() {
                 rt::check!(rpo.ToInt() == *permutation.op_index(i), V8_Fatal, c"rpo.ToInt() == permutation[i]");
                 let fw = InstructionBlock::rpo_number(cur_block);
                 if fw.op_ne(rpo) {
-                    *ZoneVector_RpoNumber::at(Self::rpo_immediates(this), rpo.ToSize()) = fw;
+                    *ZoneVector::<RpoNumber>::at(Self::rpo_immediates(this), rpo.ToSize()) = fw;
                 }
             }
             let mut cur_end = cur_start;
             let mut j = InstructionBlock::code_start(cur_block);
             while j < InstructionBlock::code_end(cur_block) {
                 rt::check!(
-                    j < ZoneVector_Instruction_ptr::size(&raw const (*this).instruction_permutation_) as i32,
+                    j < ZoneVector::<*mut Instruction>::size(&raw const (*this).instruction_permutation_) as i32,
                     V8_Fatal,
                     c"j < static_cast<int>(instruction_permutation_.size())"
                 );
-                let instr = *ZoneVector_Instruction_ptr::at(&raw mut (*this).instruction_permutation_, j as usize);
+                let instr = *ZoneVector::<*mut Instruction>::at(&raw mut (*this).instruction_permutation_, j as usize);
                 rt::check!(!instr.is_null(), V8_Fatal, c"instr");
                 rt::check!(
-                    cur_end < ZoneVector_Instruction_ptr::size(&raw const (*this).instructions_) as i32,
+                    cur_end < ZoneVector::<*mut Instruction>::size(&raw const (*this).instructions_) as i32,
                     V8_Fatal,
                     c"cur_end < static_cast<int>(instructions_.size())"
                 );
-                *ZoneVector_Instruction_ptr::at(&raw mut (*this).instructions_, cur_end as usize) = instr;
+                *ZoneVector::<*mut Instruction>::at(&raw mut (*this).instructions_, cur_end as usize) = instr;
                 let ref_map = Instruction::reference_map(instr);
                 if !ref_map.is_null() {
                     ReferenceMap::set_instruction_position(ref_map, cur_end);
@@ -4955,24 +5216,25 @@ impl InstructionSequence {
         }
         for i in 0..permutation.size() {
             // Map loop_head, loop_end, dominator, predecessors, successors.
-            let cur_block = *ZoneVector_InstructionBlock_ptr::at((*this).instruction_blocks_, i);
+            let cur_block = *ZoneVector::<*mut InstructionBlock>::at((*this).instruction_blocks_, i);
             if InstructionBlock::loop_header(cur_block).IsValid() {
-                let old_number: i32 = InstructionBlock::loop_header(cur_block).ToInt();
+                let old_number = InstructionBlock::loop_header(cur_block).ToInt();
                 InstructionBlock::set_loop_header(
                     cur_block,
-                    InstructionBlock::rpo_number(*ZoneVector_InstructionBlock_ptr::at(
+                    InstructionBlock::rpo_number(*ZoneVector::<*mut InstructionBlock>::at(
                         block_permutation,
                         old_number as usize,
                     )),
                 );
             }
             if InstructionBlock::IsLoopHeader(cur_block) {
-                let old_number: i32 = InstructionBlock::loop_end(cur_block).ToInt();
+                let old_number = InstructionBlock::loop_end(cur_block).ToInt();
                 let _cmp = CmpGEImpl_i32_i32(old_number, 1);
                 rt::check!(_cmp, V8_Fatal, c"old_number >= 1");
-                let backedge_block_new_number: i32 = InstructionBlock::rpo_number(
-                    *ZoneVector_InstructionBlock_ptr::at(block_permutation, old_number.wrapping_sub(1) as usize),
-                )
+                let backedge_block_new_number = InstructionBlock::rpo_number(*ZoneVector::<*mut InstructionBlock>::at(
+                    block_permutation,
+                    old_number.wrapping_sub(1) as usize,
+                ))
                 .ToInt();
                 let _cmp = CmpLTImpl_usize_i32(i, backedge_block_new_number);
                 rt::check!(_cmp, V8_Fatal, c"i < backedge_block_new_number");
@@ -4982,27 +5244,27 @@ impl InstructionSequence {
                 );
             }
             if InstructionBlock::dominator(cur_block).IsValid() {
-                let old_number: i32 = InstructionBlock::dominator(cur_block).ToInt();
+                let old_number = InstructionBlock::dominator(cur_block).ToInt();
                 InstructionBlock::set_dominator(
                     cur_block,
-                    InstructionBlock::rpo_number(*ZoneVector_InstructionBlock_ptr::at(
+                    InstructionBlock::rpo_number(*ZoneVector::<*mut InstructionBlock>::at(
                         block_permutation,
                         old_number as usize,
                     )),
                 );
             }
-            let range_1: *mut ZoneVector_RpoNumber = InstructionBlock::successors(cur_block);
-            for succ in rt::each(ZoneVector_RpoNumber::begin(range_1), ZoneVector_RpoNumber::end(range_1)) {
-                let old_number: i32 = (*succ).ToInt();
-                *succ = InstructionBlock::rpo_number(*ZoneVector_InstructionBlock_ptr::at(
+            let range_1 = InstructionBlock::successors(cur_block);
+            for succ in rt::each(ZoneVector::<RpoNumber>::begin(range_1), ZoneVector::<RpoNumber>::end(range_1)) {
+                let old_number = (*succ).ToInt();
+                *succ = InstructionBlock::rpo_number(*ZoneVector::<*mut InstructionBlock>::at(
                     block_permutation,
                     old_number as usize,
                 ));
             }
-            let range_2: *mut ZoneVector_RpoNumber = InstructionBlock::predecessors(cur_block);
-            for pred in rt::each(ZoneVector_RpoNumber::begin(range_2), ZoneVector_RpoNumber::end(range_2)) {
-                let old_number: i32 = (*pred).ToInt();
-                *pred = InstructionBlock::rpo_number(*ZoneVector_InstructionBlock_ptr::at(
+            let range_2 = InstructionBlock::predecessors(cur_block);
+            for pred in rt::each(ZoneVector::<RpoNumber>::begin(range_2), ZoneVector::<RpoNumber>::end(range_2)) {
+                let old_number = (*pred).ToInt();
+                *pred = InstructionBlock::rpo_number(*ZoneVector::<*mut InstructionBlock>::at(
                     block_permutation,
                     old_number as usize,
                 ));

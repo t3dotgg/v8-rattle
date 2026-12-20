@@ -6,9 +6,9 @@
 // From third_party/jsoncpp/source/include/json/reader.h
 
 use crate::imports::Json_dtor_17501;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Impl_1c7c5;
 use crate::lib::json::value::Value;
 use crate::lib::string::string;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::unique_ptr_Impl;
 
 // * Interface for reading JSON from a char array.
 #[repr(C)]
@@ -23,7 +23,7 @@ pub struct CharReader_vtable {
 #[derive(Clone, Copy)]
 pub struct CharReader {
     pub vptr: *const rt::Table,
-    pub _impl: unique_ptr_Impl,
+    pub _impl: __Cr_unique_ptr_Impl_1c7c5,
 }
 
 #[repr(C)]

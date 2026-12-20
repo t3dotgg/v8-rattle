@@ -4,9 +4,11 @@
 //
 // From src/utils/address-map.cc, src/utils/address-map.h
 
-use crate::include::v8_maybe::{Just_u32, Maybe_u32, Nothing_u32};
+use crate::include::v8_maybe::{Maybe, v8_Just_T_140_d378b, v8_Nothing_135_f3b17};
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::hashmap::{DefaultAllocationPolicy, KeyEqualityMatcher_isize, TemplateHashMapImpl_usize_u32_07f9};
+use crate::src::base::hashmap::{
+    DefaultAllocationPolicy, KeyEqualityMatcher, TemplateHashMapImpl_usize_u32_07f9, kDefaultHashMapCapacity,
+};
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::casting::Cast_HeapObject_Object_Tagged;
 use crate::src::objects::tagged::Tagged_HeapObject;
@@ -22,7 +24,7 @@ impl RootIndexMap {
         *p_1 = rt::zeroed!(HeapObjectToIndexHashMap);
         HeapObjectToIndexHashMap::ctor(p_1);
         (*this).map_ = p_1;
-        let mut root_index: RootIndex = root_index::kFirstStrongOrReadOnlyRoot;
+        let mut root_index = root_index::kFirstStrongOrReadOnlyRoot;
         while root_index <= root_index::kLastStrongOrReadOnlyRoot {
             // Omit root entries that can be written after initialization. They must
             // not be referenced through the root list in the snapshot.
@@ -31,14 +33,14 @@ impl RootIndexMap {
             if RootsTable::IsImmortalImmovable(root_index) {
                 let root = Isolate::root(isolate, root_index);
                 let heap_object = Cast_HeapObject_Object_Tagged(root, SourceLocation::CurrentIfDebug());
-                let maybe_index = PointerToIndexHashMap_Tagged_HeapObject::Get(
-                    (*this).map_ as *const PointerToIndexHashMap_Tagged_HeapObject,
+                let maybe_index = PointerToIndexHashMap::<Tagged_HeapObject>::Get_Tagged_HeapObject(
+                    (*this).map_ as *const PointerToIndexHashMap<Tagged_HeapObject>,
                     heap_object,
                 );
                 let index = root_index as u32;
-                if !maybe_index.IsJust() {
-                    PointerToIndexHashMap_Tagged_HeapObject::Set(
-                        (*this).map_ as *mut PointerToIndexHashMap_Tagged_HeapObject,
+                if !maybe_index.v8_IsJust_const_90e4f() {
+                    PointerToIndexHashMap::<Tagged_HeapObject>::Set_Tagged_HeapObject(
+                        (*this).map_ as *mut PointerToIndexHashMap<Tagged_HeapObject>,
                         heap_object,
                         index,
                     );
@@ -52,51 +54,32 @@ impl RootIndexMap {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PointerToIndexHashMap_usize {
+pub struct PointerToIndexHashMap<Type> {
     pub base: TemplateHashMapImpl_usize_u32_07f9,
+    pub _of: std::marker::PhantomData<Type>,
 }
 
-impl PointerToIndexHashMap_usize {
+impl<Type: Copy> PointerToIndexHashMap<Type> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TemplateHashMapImpl_usize_u32_07f9::ctor(
+        TemplateHashMapImpl_usize_u32_07f9::ctor_u32_T_DefaultAllocationPolicy(
             this as *mut TemplateHashMapImpl_usize_u32_07f9,
-            TemplateHashMapImpl_usize_u32_07f9::kDefaultHashMapCapacity,
-            rt::zeroed!(KeyEqualityMatcher_isize),
+            kDefaultHashMapCapacity,
+            rt::zeroed!(KeyEqualityMatcher<isize>),
             rt::zeroed!(DefaultAllocationPolicy),
         );
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TemplateHashMapImpl_usize_u32_07f9::dtor(this as *mut TemplateHashMapImpl_usize_u32_07f9);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PointerToIndexHashMap_Tagged_HeapObject {
-    pub base: TemplateHashMapImpl_usize_u32_07f9,
-}
-
-impl PointerToIndexHashMap_Tagged_HeapObject {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TemplateHashMapImpl_usize_u32_07f9::ctor(
-            this as *mut TemplateHashMapImpl_usize_u32_07f9,
-            TemplateHashMapImpl_usize_u32_07f9::kDefaultHashMapCapacity,
-            rt::zeroed!(KeyEqualityMatcher_isize),
-            rt::zeroed!(DefaultAllocationPolicy),
-        );
+        TemplateHashMapImpl_usize_u32_07f9::base_dtor_f6829(this as *mut TemplateHashMapImpl_usize_u32_07f9);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TemplateHashMapImpl_usize_u32_07f9::dtor(this as *mut TemplateHashMapImpl_usize_u32_07f9);
-    }
+    pub unsafe fn Hash(key: usize) -> u32 { key as u32 }
 }
 
-impl PointerToIndexHashMap_usize {
+impl PointerToIndexHashMap<usize> {
     #[inline]
     pub unsafe fn Set(this: *mut Self, value: usize, index: u32) {
         let key = value;
@@ -107,11 +90,25 @@ impl PointerToIndexHashMap_usize {
         ))
         .value = index;
     }
+
+    #[inline]
+    pub unsafe fn Get(this: *const Self, value: usize) -> Maybe<u32> {
+        let key = value;
+        let entry = TemplateHashMapImpl_usize_u32_07f9::base_Lookup_usize_ref_u32_const_a653c(
+            this as *const TemplateHashMapImpl_usize_u32_07f9,
+            &raw const key,
+            Self::Hash(key),
+        );
+        if entry.is_null() {
+            return v8_Nothing_135_f3b17();
+        }
+        v8_Just_T_140_d378b::<u32>((*entry).value)
+    }
 }
 
-impl PointerToIndexHashMap_Tagged_HeapObject {
+impl PointerToIndexHashMap<Tagged_HeapObject> {
     #[inline]
-    pub unsafe fn Set(this: *mut Self, value: Tagged_HeapObject, index: u32) {
+    pub unsafe fn Set_Tagged_HeapObject(this: *mut Self, value: Tagged_HeapObject, index: u32) {
         let key = Self::Key(value);
         (*TemplateHashMapImpl_usize_u32_07f9::LookupOrInsert(
             this as *mut TemplateHashMapImpl_usize_u32_07f9,
@@ -120,48 +117,20 @@ impl PointerToIndexHashMap_Tagged_HeapObject {
         ))
         .value = index;
     }
-}
 
-impl PointerToIndexHashMap_usize {
     #[inline]
-    pub unsafe fn Get(this: *const Self, value: usize) -> Maybe_u32 {
-        let key = value;
-        let entry = TemplateHashMapImpl_usize_u32_07f9::Lookup(
-            this as *const TemplateHashMapImpl_usize_u32_07f9,
-            &raw const key,
-            Self::Hash(key),
-        );
-        if entry.is_null() {
-            return Nothing_u32();
-        }
-        Just_u32((*entry).value)
-    }
-}
-
-impl PointerToIndexHashMap_Tagged_HeapObject {
-    #[inline]
-    pub unsafe fn Get(this: *const Self, value: Tagged_HeapObject) -> Maybe_u32 {
+    pub unsafe fn Get_Tagged_HeapObject(this: *const Self, value: Tagged_HeapObject) -> Maybe<u32> {
         let key = Self::Key(value);
-        let entry = TemplateHashMapImpl_usize_u32_07f9::Lookup(
+        let entry = TemplateHashMapImpl_usize_u32_07f9::base_Lookup_usize_ref_u32_const_a653c(
             this as *const TemplateHashMapImpl_usize_u32_07f9,
             &raw const key,
             Self::Hash(key),
         );
         if entry.is_null() {
-            return Nothing_u32();
+            return v8_Nothing_135_f3b17();
         }
-        Just_u32((*entry).value)
+        v8_Just_T_140_d378b::<u32>((*entry).value)
     }
-}
-
-impl PointerToIndexHashMap_usize {
-    #[inline]
-    pub unsafe fn Hash(key: usize) -> u32 { key as u32 }
-}
-
-impl PointerToIndexHashMap_Tagged_HeapObject {
-    #[inline]
-    pub unsafe fn Hash(key: usize) -> u32 { key as u32 }
 
     #[inline]
     pub unsafe fn Key(value: Tagged_HeapObject) -> usize { value.base.ptr() }
@@ -170,32 +139,36 @@ impl PointerToIndexHashMap_Tagged_HeapObject {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AddressToIndexHashMap {
-    pub base: PointerToIndexHashMap_usize,
+    pub base: PointerToIndexHashMap<usize>,
 }
 
 impl AddressToIndexHashMap {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { PointerToIndexHashMap_usize::ctor(this as *mut PointerToIndexHashMap_usize); }
+    pub unsafe fn ctor(this: *mut Self) {
+        PointerToIndexHashMap::<usize>::ctor(this as *mut PointerToIndexHashMap<usize>);
+    }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { PointerToIndexHashMap_usize::dtor(this as *mut PointerToIndexHashMap_usize); }
+    pub unsafe fn dtor(this: *mut Self) {
+        PointerToIndexHashMap::<usize>::dtor(this as *mut PointerToIndexHashMap<usize>);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapObjectToIndexHashMap {
-    pub base: PointerToIndexHashMap_Tagged_HeapObject,
+    pub base: PointerToIndexHashMap<Tagged_HeapObject>,
 }
 
 impl HeapObjectToIndexHashMap {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        PointerToIndexHashMap_Tagged_HeapObject::ctor(this as *mut PointerToIndexHashMap_Tagged_HeapObject);
+        PointerToIndexHashMap::<Tagged_HeapObject>::ctor(this as *mut PointerToIndexHashMap<Tagged_HeapObject>);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        PointerToIndexHashMap_Tagged_HeapObject::dtor(this as *mut PointerToIndexHashMap_Tagged_HeapObject);
+        PointerToIndexHashMap::<Tagged_HeapObject>::dtor(this as *mut PointerToIndexHashMap<Tagged_HeapObject>);
     }
 }
 
@@ -208,12 +181,12 @@ pub struct RootIndexMap {
 impl RootIndexMap {
     #[inline]
     pub unsafe fn Lookup(this: *const Self, obj: Tagged_HeapObject, out_root_list: *mut RootIndex) -> bool {
-        let maybe_index = PointerToIndexHashMap_Tagged_HeapObject::Get(
-            (*this).map_ as *const PointerToIndexHashMap_Tagged_HeapObject,
+        let maybe_index = PointerToIndexHashMap::<Tagged_HeapObject>::Get_Tagged_HeapObject(
+            (*this).map_ as *const PointerToIndexHashMap<Tagged_HeapObject>,
             obj,
         );
-        if maybe_index.IsJust() {
-            *out_root_list = Maybe_u32::FromJust_const(&raw const maybe_index) as RootIndex;
+        if maybe_index.v8_IsJust_const_90e4f() {
+            *out_root_list = Maybe::<u32>::v8_FromJust_const_fc48b(&raw const maybe_index) as RootIndex;
             return true;
         }
         false

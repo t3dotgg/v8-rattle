@@ -29,7 +29,7 @@
 //
 // From third_party/googletest/src/googletest/src/gtest-printers.cc
 
-use crate::lib::__ostream::basic_ostream::{
+use crate::copies::lib::__ostream::basic_ostream::{
     op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
 };
 use crate::lib::__string::char_traits::{char_traits_i32, char_traits_i8, char_traits_u16, char_traits_u32, char_traits_u8};
@@ -37,9 +37,7 @@ use crate::lib::ctype::iscntrl;
 use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setfill_i8, setw};
 use crate::lib::ios::{hex, ios_base, uppercase};
 use crate::lib::string::string;
-use crate::lib::string_view::{string_view, wstring_view};
-use crate::src::copies::lib::string_view::u16string_view;
-use crate::test_::common::copies::lib::string_view::{u32string_view, u8string_view};
+use crate::lib::string_view::basic_string_view;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{
     IsXDigit, IsXDigit_i32, IsXDigit_u16, IsXDigit_u32, IsXDigit_u8,
 };
@@ -50,7 +48,7 @@ pub unsafe fn PrintByteSegmentInObjectTo(obj_bytes: *const u8, start: usize, cou
     let mut text: [i8; 5] = [0; 5];
     let mut i: usize = 0;
     while i != count {
-        let j: usize = start.wrapping_add(i);
+        let j = start.wrapping_add(i);
         if i != 0 {
             // Organizes the bytes into groups of 2 for easy parsing by
             // human.
@@ -86,7 +84,7 @@ pub unsafe fn PrintBytesInObjectToImpl(obj_bytes: *const u8, count: usize, os: *
         PrintByteSegmentInObjectTo(obj_bytes, 0, kChunkSize, os);
         op_shl_char_traits_i8_i8_ptr(os, c" ... ".as_ptr());
         // Rounds up to 2-byte boundary.
-        let resume_pos: usize = (count.wrapping_sub(kChunkSize).wrapping_add(1) / 2).wrapping_mul(2);
+        let resume_pos = (count.wrapping_sub(kChunkSize).wrapping_add(1) / 2).wrapping_mul(2);
         PrintByteSegmentInObjectTo(obj_bytes, resume_pos, count.wrapping_sub(resume_pos), os);
     }
     op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
@@ -100,13 +98,9 @@ pub unsafe fn ToChar32_u16(in_: u16) -> u32 { in_ as u32 }
 
 pub unsafe fn ToChar32_u32(in_: u32) -> u32 { in_ }
 
-pub unsafe fn local_ToChar32_u8_u8_117_74265(in_: u8) -> u32 { in_ as u32 }
+pub unsafe fn ToChar32_u8(in_: u8) -> u32 { in_ as u32 }
 
-pub unsafe fn local_ToChar32_i8_i8_117_82411(in_: i8) -> u32 { in_ as u8 as u32 }
-
-pub unsafe fn local_ToChar32_i8_i8_117_54a3b(in_: i8) -> u32 { in_ as u8 as u32 }
-
-pub unsafe fn local_ToChar32_u8_u8_117_da4ec(in_: u8) -> u32 { in_ as u32 }
+pub unsafe fn ToChar32(in_: i8) -> u32 { in_ as u8 as u32 }
 
 pub unsafe fn ToChar32_i32(in_: i32) -> u32 { in_ as u32 }
 
@@ -234,8 +228,8 @@ pub unsafe fn PrintAsCharLiteralTo_u32(c: u32, os: *mut ostream) -> CharFormat {
     kSpecialEscape
 }
 
-pub unsafe fn internal_PrintAsCharLiteralTo_u8_u8_ostream_ptr_151_7ccec(c: u8, os: *mut ostream) -> CharFormat {
-    let u_c = local_ToChar32_u8_u8_117_74265(c);
+pub unsafe fn PrintAsCharLiteralTo(c: u8, os: *mut ostream) -> CharFormat {
+    let u_c = ToChar32_u8(c);
     match u_c {
         0 => {
             op_shl_char_traits_i8_i8_ptr(os, c"\\0".as_ptr());
@@ -283,7 +277,7 @@ pub unsafe fn internal_PrintAsCharLiteralTo_u8_u8_ostream_ptr_151_7ccec(c: u8, o
 }
 
 pub unsafe fn PrintAsCharLiteralTo_i8(c: i8, os: *mut ostream) -> CharFormat {
-    let u_c = local_ToChar32_i8_i8_117_54a3b(c);
+    let u_c = ToChar32(c);
     match u_c {
         0 => {
             op_shl_char_traits_i8_i8_ptr(os, c"\\0".as_ptr());
@@ -318,54 +312,6 @@ pub unsafe fn PrintAsCharLiteralTo_i8(c: i8, os: *mut ostream) -> CharFormat {
         _ => {
             if IsPrintableAscii(u_c) {
                 op_shl_char_traits_i8(os, c);
-                return kAsIs;
-            } else {
-                let flags = ios_base::flags_const(rt::virtual_base::<ostream, ios_base>(os, -3));
-                ostream::op_shl_i32(ostream::__Cr_op_shl_fn_912af(ostream::__Cr_op_shl_fn_912af(op_shl_char_traits_i8_i8_ptr(os, c"\\x".as_ptr()), Some(hex)), Some(uppercase)), u_c as i32);
-                ios_base::flags(rt::virtual_base::<ostream, ios_base>(os, -3), flags);
-                return kHexEscape;
-            }
-        }
-    }
-    kSpecialEscape
-}
-
-pub unsafe fn internal_PrintAsCharLiteralTo_u8_u8_ostream_ptr_151_51b82(c: u8, os: *mut ostream) -> CharFormat {
-    let u_c = local_ToChar32_u8_u8_117_da4ec(c);
-    match u_c {
-        0 => {
-            op_shl_char_traits_i8_i8_ptr(os, c"\\0".as_ptr());
-        }
-        39 /* '\'' */ => {
-            op_shl_char_traits_i8_i8_ptr(os, c"\\'".as_ptr());
-        }
-        92 /* '\\' */ => {
-            op_shl_char_traits_i8_i8_ptr(os, c"\\\\".as_ptr());
-        }
-        7 => {
-            op_shl_char_traits_i8_i8_ptr(os, c"\\a".as_ptr());
-        }
-        8 => {
-            op_shl_char_traits_i8_i8_ptr(os, c"\\b".as_ptr());
-        }
-        12 => {
-            op_shl_char_traits_i8_i8_ptr(os, c"\\f".as_ptr());
-        }
-        10 /* '\n' */ => {
-            op_shl_char_traits_i8_i8_ptr(os, c"\\n".as_ptr());
-        }
-        13 /* '\r' */ => {
-            op_shl_char_traits_i8_i8_ptr(os, c"\\r".as_ptr());
-        }
-        9 /* '\t' */ => {
-            op_shl_char_traits_i8_i8_ptr(os, c"\\t".as_ptr());
-        }
-        11 => {
-            op_shl_char_traits_i8_i8_ptr(os, c"\\v".as_ptr());
-        }
-        _ => {
-            if IsPrintableAscii(u_c) {
-                op_shl_char_traits_i8(os, c as i8);
                 return kAsIs;
             } else {
                 let flags = ios_base::flags_const(rt::virtual_base::<ostream, ios_base>(os, -3));
@@ -459,11 +405,11 @@ pub unsafe fn GetCharWidthPrefix_i32(p1: i32) -> *const i8 { c"L".as_ptr() }
 // Prints a char c as if it's part of a string literal, escaping it when
 // necessary; returns how c was formatted.
 pub unsafe fn PrintAsStringLiteralTo(c: i8, os: *mut ostream) -> CharFormat {
-    PrintAsStringLiteralTo_u32(local_ToChar32_i8_i8_117_82411(c), os)
+    PrintAsStringLiteralTo_u32(ToChar32(c), os)
 }
 
 pub unsafe fn PrintAsStringLiteralTo_u8(c: u8, os: *mut ostream) -> CharFormat {
-    PrintAsStringLiteralTo_u32(local_ToChar32_u8_u8_117_74265(c), os)
+    PrintAsStringLiteralTo_u32(ToChar32_u8(c), os)
 }
 
 pub unsafe fn PrintAsStringLiteralTo_u16(c: u16, os: *mut ostream) -> CharFormat {
@@ -510,7 +456,7 @@ pub unsafe fn internal_PrintCharAndCodeTo_u8_u8_ostream_ptr_253_4f39e(c: u8, os:
         op_shl_char_traits_i8_i8_ptr(os, internal_GetCharWidthPrefix_u8_bc7f3(c)),
         c"'".as_ptr(),
     );
-    let format = internal_PrintAsCharLiteralTo_u8_u8_ostream_ptr_151_7ccec(c, os);
+    let format = PrintAsCharLiteralTo(c, os);
     op_shl_char_traits_i8_i8_ptr(os, c"'".as_ptr());
     // To aid user debugging, we also print c's code in decimal, unless
     // it's 0 (in which case c was printed as '\\0', making the code
@@ -570,7 +516,7 @@ pub unsafe fn internal_PrintCharAndCodeTo_u8_u8_ostream_ptr_253_9229c(c: u8, os:
         op_shl_char_traits_i8_i8_ptr(os, internal_GetCharWidthPrefix_u8_8146d(c)),
         c"'".as_ptr(),
     );
-    let format = internal_PrintAsCharLiteralTo_u8_u8_ostream_ptr_151_51b82(c, os);
+    let format = PrintAsCharLiteralTo(c, os);
     op_shl_char_traits_i8_i8_ptr(os, c"'".as_ptr());
     // To aid user debugging, we also print c's code in decimal, unless
     // it's 0 (in which case c was printed as '\\0', making the code
@@ -675,13 +621,13 @@ pub unsafe fn PrintTo_u128(v: u128, os: *mut ostream) {
     }
     // Buffer large enough for ceil(log10(2^128))==39 and the null terminator
     rt::local!(buf, [i8; 40]);
-    let mut p: *mut i8 = (buf as *mut i8).add(size_of::<[i8; 40]>());
+    let mut p = (buf as *mut i8).add(size_of::<[i8; 40]>());
     let mut high = (v >> 64) as usize;
     let mut low = v as usize;
     p = p.sub(1);
     *p = 0;
     while high != 0 || low != 0 {
-        let high_mod: usize = high % 10;
+        let high_mod = high % 10;
         high = high / 10;
         // This is the long division algorithm specialized for a divisor of 10 and
         // only two elements.
@@ -713,8 +659,8 @@ pub unsafe fn PrintTo_i128(v: i128, os: *mut ostream) {
 pub unsafe fn PrintCharsAsStringTo_u16(begin: *const u16, len: usize, os: *mut ostream) -> CharFormat {
     let quote_prefix = GetCharWidthPrefix_u16(0);
     op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, quote_prefix), c"\"".as_ptr());
-    let mut is_previous_hex: bool = false;
-    let mut print_format: CharFormat = kAsIs;
+    let mut is_previous_hex = false;
+    let mut print_format = kAsIs;
     for index in 0..len {
         let cur = *begin.add(index);
         if is_previous_hex && IsXDigit_u16(cur) {
@@ -739,8 +685,8 @@ pub unsafe fn PrintCharsAsStringTo_u16(begin: *const u16, len: usize, os: *mut o
 pub unsafe fn PrintCharsAsStringTo_u32(begin: *const u32, len: usize, os: *mut ostream) -> CharFormat {
     let quote_prefix = GetCharWidthPrefix_u32(0);
     op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, quote_prefix), c"\"".as_ptr());
-    let mut is_previous_hex: bool = false;
-    let mut print_format: CharFormat = kAsIs;
+    let mut is_previous_hex = false;
+    let mut print_format = kAsIs;
     for index in 0..len {
         let cur = *begin.add(index);
         if is_previous_hex && IsXDigit_u32(cur) {
@@ -765,8 +711,8 @@ pub unsafe fn PrintCharsAsStringTo_u32(begin: *const u32, len: usize, os: *mut o
 pub unsafe fn PrintCharsAsStringTo_u8(begin: *const u8, len: usize, os: *mut ostream) -> CharFormat {
     let quote_prefix = internal_GetCharWidthPrefix_u8_bc7f3(0);
     op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, quote_prefix), c"\"".as_ptr());
-    let mut is_previous_hex: bool = false;
-    let mut print_format: CharFormat = kAsIs;
+    let mut is_previous_hex = false;
+    let mut print_format = kAsIs;
     for index in 0..len {
         let cur = *begin.add(index);
         if is_previous_hex && IsXDigit_u8(cur) {
@@ -791,8 +737,8 @@ pub unsafe fn PrintCharsAsStringTo_u8(begin: *const u8, len: usize, os: *mut ost
 pub unsafe fn PrintCharsAsStringTo_i8(begin: *const i8, len: usize, os: *mut ostream) -> CharFormat {
     let quote_prefix = internal_GetCharWidthPrefix_i8_48679(0);
     op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, quote_prefix), c"\"".as_ptr());
-    let mut is_previous_hex: bool = false;
-    let mut print_format: CharFormat = kAsIs;
+    let mut is_previous_hex = false;
+    let mut print_format = kAsIs;
     for index in 0..len {
         let cur = *begin.add(index);
         if is_previous_hex && IsXDigit(cur) {
@@ -817,8 +763,8 @@ pub unsafe fn PrintCharsAsStringTo_i8(begin: *const i8, len: usize, os: *mut ost
 pub unsafe fn PrintCharsAsStringTo_i32(begin: *const i32, len: usize, os: *mut ostream) -> CharFormat {
     let quote_prefix = GetCharWidthPrefix_i32(0);
     op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, quote_prefix), c"\"".as_ptr());
-    let mut is_previous_hex: bool = false;
-    let mut print_format: CharFormat = kAsIs;
+    let mut is_previous_hex = false;
+    let mut print_format = kAsIs;
     for index in 0..len {
         let cur = *begin.add(index);
         if is_previous_hex && IsXDigit_i32(cur) {
@@ -1096,33 +1042,35 @@ pub unsafe fn IsValidUTF8(str_: *const i8, length: usize) -> bool {
 pub unsafe fn ConditionalPrintAsText(str_: *const i8, length: usize, os: *mut ostream) {
     if !ContainsUnprintableControlCodes(str_, length) && IsValidUTF8(str_, length) {
         op_shl_char_traits_i8_i8_ptr(
-            crate::lib::__ostream::basic_ostream::op_shl_i8_char_traits_i8(
+            crate::copies::lib::__ostream::basic_ostream::op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr(os, c"\n    As Text: \"".as_ptr()),
-                string_view::new_i8_ptr_usize(str_, length),
+                basic_string_view::<i8, char_traits_i8>::new_T(str_, length),
             ),
             c"\"".as_ptr(),
         );
     }
 }
 
-pub unsafe fn PrintStringTo(s: string_view, os: *mut ostream) {
-    if PrintCharsAsStringTo_i8(s.__Cr_data_const_6cc5d(), s.__Cr_size_const_ed89c(), os) == kHexEscape {
+pub unsafe fn PrintStringTo(s: basic_string_view<i8, char_traits_i8>, os: *mut ostream) {
+    if PrintCharsAsStringTo_i8(s.data(), s.size(), os) == kHexEscape {
         if *FLAGS_gtest_print_utf8.p() {
-            ConditionalPrintAsText(s.__Cr_data_const_6cc5d(), s.__Cr_size_const_ed89c(), os);
+            ConditionalPrintAsText(s.data(), s.size(), os);
         }
     }
 }
 
-pub unsafe fn PrintU8StringTo(s: u8string_view, os: *mut ostream) { PrintCharsAsStringTo_u8(s.data(), s.size(), os); }
+pub unsafe fn PrintU8StringTo(s: basic_string_view<u8, char_traits_u8>, os: *mut ostream) {
+    PrintCharsAsStringTo_u8(s.data(), s.size(), os);
+}
 
-pub unsafe fn PrintU16StringTo(s: u16string_view, os: *mut ostream) {
+pub unsafe fn PrintU16StringTo(s: basic_string_view<u16, char_traits_u16>, os: *mut ostream) {
     PrintCharsAsStringTo_u16(s.data(), s.size(), os);
 }
 
-pub unsafe fn PrintU32StringTo(s: u32string_view, os: *mut ostream) {
+pub unsafe fn PrintU32StringTo(s: basic_string_view<u32, char_traits_u32>, os: *mut ostream) {
     PrintCharsAsStringTo_u32(s.data(), s.size(), os);
 }
 
-pub unsafe fn PrintWideStringTo(s: wstring_view, os: *mut ostream) {
-    PrintCharsAsStringTo_i32(s.__Cr_data_const_8f326(), s.__Cr_size_const_926c0(), os);
+pub unsafe fn PrintWideStringTo(s: basic_string_view<i32, char_traits_i32>, os: *mut ostream) {
+    PrintCharsAsStringTo_i32(s.data(), s.size(), os);
 }

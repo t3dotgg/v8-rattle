@@ -16,7 +16,7 @@
 // From src/base/ieee754.cc
 
 use crate::copies::src::base::overflowing_math::NegateWithWraparound_i32;
-use crate::src::base::macros::{bit_cast_f64_usize, bit_cast_usize_f64};
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 
 pub unsafe fn acos(x: f64) -> f64 { crate::third_party::llvm_libc::src::src::__support::math::acos::acos(x) }
 
@@ -33,9 +33,9 @@ pub unsafe fn acos(x: f64) -> f64 { crate::third_party::llvm_libc::src::src::__s
 //     acosh(x) is NaN with signal if x<1.
 //     acosh(NaN) is NaN without signal.
 pub unsafe fn acosh(x: f64) -> f64 {
-    let bits = bit_cast_usize_f64(&raw const x);
-    let hx: i32 = (bits >> 32) as i32;
-    let lx: u32 = (bits & 0xFFFFFFFF) as u32;
+    let bits = base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const x);
+    let hx = (bits >> 32) as i32;
+    let lx = (bits & 0xFFFFFFFF) as u32;
     let t: f64;
     if hx < 0x3FF00000 {
         f64::from_bits(0x7FF4000000000000)
@@ -69,9 +69,9 @@ pub unsafe fn asin(x: f64) -> f64 { crate::third_party::llvm_libc::src::src::__s
 //              := sign(x)*log1p(|x| + x^2/(1 + sqrt(1+x^2)))
 pub unsafe fn asinh(x: f64) -> f64 {
     let mut t = 0.0f64;
-    let bits = bit_cast_usize_f64(&raw const x);
-    let hx: i32 = (bits >> 32) as i32;
-    let ix: i32 = hx & 0x7FFFFFFF;
+    let bits = base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const x);
+    let hx = (bits >> 32) as i32;
+    let ix = hx & 0x7FFFFFFF;
     if ix >= 0x7FF00000 {
         return x + x;
     }
@@ -124,10 +124,10 @@ pub unsafe fn exp(x: f64) -> f64 { crate::third_party::llvm_libc::src::src::__su
 // atanh(+-1) is +-INF with signal.
 //
 pub unsafe fn atanh(mut x: f64) -> f64 {
-    let mut bits = bit_cast_usize_f64(&raw const x);
-    let hx: i32 = (bits >> 32) as i32;
-    let lx: u32 = (bits & 0xFFFFFFFF) as u32;
-    let ix: i32 = hx & 0x7FFFFFFF;
+    let mut bits = base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const x);
+    let hx = (bits >> 32) as i32;
+    let lx = (bits & 0xFFFFFFFF) as u32;
+    let ix = hx & 0x7FFFFFFF;
     if (ix as u32 | ((lx | NegateWithWraparound_i32(lx as i32) as u32) >> 31)) > 0x3FF00000 {
         // |x|>1
         return f64::from_bits(0x7FF4000000000000);
@@ -138,10 +138,10 @@ pub unsafe fn atanh(mut x: f64) -> f64 {
     if ix < 0x3E300000 && atanh_huge + x > atanh_zero {
         return x;
     }
-    let mut bits = bit_cast_usize_f64(&raw const x);
+    let mut bits = base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const x);
     bits &= 0x0000_0000_FFFF_FFFF;
     bits |= (ix as usize) << 32;
-    x = bit_cast_f64_usize(&raw const bits);
+    x = base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const bits);
     let mut t: f64;
     if ix < 0x3FE00000 {
         t = x + x;

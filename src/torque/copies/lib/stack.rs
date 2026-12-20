@@ -9,35 +9,31 @@
 //
 // From third_party/libc++/src/include/stack
 
-use crate::lib::deque::deque_string;
+use crate::lib::deque::__Cr_deque_04573;
+use crate::lib::stack::stack_string;
 use crate::lib::string::string;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct stack_string {
-    pub c: deque_string,
-}
 
 impl rt::Destroy for stack_string {
     #[inline(always)]
-    unsafe fn destroy(this: *mut stack_string) { stack_string::dtor(this) }
+    unsafe fn destroy(this: *mut stack_string) { stack_string::__Cr_dtor_b1999(this) }
 }
 
 impl stack_string {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { deque_string::__Cr_dtor_4743a(&raw mut (*this).c); }
+    pub unsafe fn __Cr_dtor_b1999(this: *mut Self) { __Cr_deque_04573::<string>::__Cr_dtor_4743a(&raw mut (*this).c); }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { c: deque_string::__Cr_new_e148f() } }
-
-    #[inline]
-    pub unsafe fn top(this: *mut Self) -> *mut string { deque_string::__Cr_back_1598a(&raw mut (*this).c) }
-
-    #[inline]
-    pub unsafe fn push(this: *mut Self, __v: *mut string) {
-        deque_string::__Cr_push_back_string_ref_e2408(&raw mut (*this).c, __v);
+    pub unsafe fn __Cr_top_e26cd(this: *mut Self) -> *mut string {
+        __Cr_deque_04573::<string>::__Cr_back_1598a(&raw mut (*this).c)
     }
 
     #[inline]
-    pub unsafe fn pop(this: *mut Self) { deque_string::pop_back(&raw mut (*this).c); }
+    pub unsafe fn push_string_ref(this: *mut Self, __v: *mut string) {
+        __Cr_deque_04573::<string>::__Cr_push_back_string_ref_e2408(&raw mut (*this).c, __v);
+    }
+
+    #[inline]
+    pub unsafe fn __Cr_pop_a2c83(this: *mut Self) {
+        __Cr_deque_04573::<string>::__Cr_pop_back_5fee4(&raw mut (*this).c);
+    }
 }

@@ -4,8 +4,10 @@
 //
 // From src/compiler/js-type-hint-lowering.cc, src/compiler/js-type-hint-lowering.h
 
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__variant::monostate::monostate;
 use crate::lib::variant::{get_09a7, get_c176, visit_Lambda_be21};
+use crate::src::base::flags::{Flags, base_op_and_T_T_26ac5};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::TypeOfFeedback;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
@@ -24,8 +26,6 @@ use crate::src::compiler::simplified_operator::{
     BigIntOperationHint, NumberOperationHint, SimplifiedOperatorBuilder, big_int_operation_hint, number_operation_hint,
 };
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::base::flags::{base_Flags_Flag_u32_1dcdd, base_op_and_Flags_Flag_u32_ref_Flag_de0a5};
-use crate::src::copies::lib::__utility::swap::__Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40;
 use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, deoptimize_reason};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
@@ -336,14 +336,14 @@ impl JSSpeculativeBinopBuilder {
                 return SimplifiedOperatorBuilder::SpeculativeNumberLessThan(Self::simplified(this), hint);
             }
             IrOpcode::kJSGreaterThan => {
-                __Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40(&raw mut (*this).left_, &raw mut (*this).right_);
+                __Cr_swap_T_T_41_4e003::<*mut Node>(&raw mut (*this).left_, &raw mut (*this).right_);
                 return SimplifiedOperatorBuilder::SpeculativeNumberLessThan(Self::simplified(this), hint);
             }
             IrOpcode::kJSLessThanOrEqual => {
                 return SimplifiedOperatorBuilder::SpeculativeNumberLessThanOrEqual(Self::simplified(this), hint);
             }
             IrOpcode::kJSGreaterThanOrEqual => {
-                __Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40(&raw mut (*this).left_, &raw mut (*this).right_);
+                __Cr_swap_T_T_41_4e003::<*mut Node>(&raw mut (*this).left_, &raw mut (*this).right_);
                 return SimplifiedOperatorBuilder::SpeculativeNumberLessThanOrEqual(Self::simplified(this), hint);
             }
             _ => {}
@@ -361,14 +361,14 @@ impl JSSpeculativeBinopBuilder {
                 return SimplifiedOperatorBuilder::SpeculativeBigIntLessThan(Self::simplified(this), hint);
             }
             IrOpcode::kJSGreaterThan => {
-                __Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40(&raw mut (*this).left_, &raw mut (*this).right_);
+                __Cr_swap_T_T_41_4e003::<*mut Node>(&raw mut (*this).left_, &raw mut (*this).right_);
                 return SimplifiedOperatorBuilder::SpeculativeBigIntLessThan(Self::simplified(this), hint);
             }
             IrOpcode::kJSLessThanOrEqual => {
                 return SimplifiedOperatorBuilder::SpeculativeBigIntLessThanOrEqual(Self::simplified(this), hint);
             }
             IrOpcode::kJSGreaterThanOrEqual => {
-                __Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40(&raw mut (*this).left_, &raw mut (*this).right_);
+                __Cr_swap_T_T_41_4e003::<*mut Node>(&raw mut (*this).left_, &raw mut (*this).right_);
                 return SimplifiedOperatorBuilder::SpeculativeBigIntLessThanOrEqual(Self::simplified(this), hint);
             }
             _ => {}
@@ -474,7 +474,7 @@ impl JSTypeHintLowering {
         broker: *mut JSHeapBroker,
         jsgraph: *mut JSGraph,
         feedback_vector: FeedbackVectorRef,
-        flags: base_Flags_Flag_u32_1dcdd,
+        flags: Flags<u32, u32>,
     ) {
         (*this).broker_ = broker;
         (*this).jsgraph_ = jsgraph;
@@ -555,7 +555,7 @@ impl JSTypeHintLowering {
                 return JSTypeHintLowering_LoweringResult::SideEffectFree(node, check, control);
             }
             TypeOfFeedback::kFunction => {
-                let condition = TFGraph::NewNode_Node_ptr(
+                let condition = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     SimplifiedOperatorBuilder::ObjectIsDetectableCallable(JSGraph::simplified(Self::jsgraph(this))),
                     operand,
@@ -1073,7 +1073,7 @@ impl JSTypeHintLowering {
         control: *mut Node,
         reason: DeoptimizeReason,
     ) -> *mut Node {
-        if base_op_and_Flags_Flag_u32_ref_Flag_de0a5(Self::flags(this), Self::kBailoutOnUninitialized).op_lnot() {
+        if base_op_and_T_T_26ac5(Self::flags(this), Self::kBailoutOnUninitialized).base_op_lnot_const_bdfd3() {
             return std::ptr::null_mut::<Node>();
         }
         rt::local!(source, FeedbackSource);
@@ -1107,7 +1107,7 @@ impl JSTypeHintLowering {
         control: *mut Node,
         reason: DeoptimizeReason,
     ) -> *mut Node {
-        if base_op_and_Flags_Flag_u32_ref_Flag_de0a5(Self::flags(this), Self::kBailoutOnUninitialized).op_lnot() {
+        if base_op_and_T_T_26ac5(Self::flags(this), Self::kBailoutOnUninitialized).base_op_lnot_const_bdfd3() {
             return std::ptr::null_mut::<Node>();
         }
         let feedback_is_sufficient = visit_Lambda_be21(
@@ -1148,14 +1148,7 @@ impl JSTypeHintLowering_BuildDeoptIfFeedbackIsInsufficient_Lambda {
     pub unsafe fn call_monostate(this: *const Self, h: monostate) -> bool { false }
 
     #[inline]
-    pub unsafe fn call_BinaryOperationHint(this: *const Self, h: BinaryOperationHint) -> bool {
-        h != binary_operation_hint::kNone
-    }
-
-    #[inline]
-    pub unsafe fn call_CompareOperationHint(this: *const Self, h: CompareOperationHint) -> bool {
-        h != compare_operation_hint::kNone
-    }
+    pub unsafe fn call<const N: u8>(this: *const Self, h: u8) -> bool { h != N }
 }
 
 // The type-hint lowering consumes feedback about high-level operations in order
@@ -1174,7 +1167,7 @@ impl JSTypeHintLowering_BuildDeoptIfFeedbackIsInsufficient_Lambda {
 pub struct JSTypeHintLowering {
     pub broker_: *mut JSHeapBroker,
     pub jsgraph_: *mut JSGraph,
-    pub flags_: base_Flags_Flag_u32_1dcdd,
+    pub flags_: Flags<u32, u32>,
     pub feedback_vector_: FeedbackVectorRef,
 }
 
@@ -1279,7 +1272,7 @@ impl JSTypeHintLowering {
     pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph_ }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> base_Flags_Flag_u32_1dcdd { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<u32, u32> { (*this).flags_ }
 
     #[inline]
     pub unsafe fn feedback_vector(this: *const Self) -> FeedbackVectorRef { (*this).feedback_vector_ }

@@ -4,12 +4,13 @@
 //
 // From src/codegen/shared-ia32-x64/macro-assembler-shared-ia32-x64.h
 
-use crate::src::base::strong_alias::CodeObjectRequired;
+use crate::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
+use crate::opaque::CodeObjectRequiredTag;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::assembler::AssemblerOptions;
 use crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::{
     SharedMacroAssemblerBase, SharedMacroAssembler_MacroAssembler, SharedMacroAssembler_MacroAssembler_VTABLE,
 };
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
 use crate::src::execution::isolate::Isolate;
 
 impl SharedMacroAssembler_MacroAssembler {
@@ -18,7 +19,7 @@ impl SharedMacroAssembler_MacroAssembler {
         this: *mut Self,
         p1: *mut Isolate,
         p2: *const AssemblerOptions,
-        p3: CodeObjectRequired,
+        p3: StrongAlias<CodeObjectRequiredTag, bool>,
         p4: unique_ptr_AssemblerBuffer,
     ) {
         SharedMacroAssemblerBase::ctor_AssemblerOptions_ref(this as *mut SharedMacroAssemblerBase, p1, p2, p3, p4);

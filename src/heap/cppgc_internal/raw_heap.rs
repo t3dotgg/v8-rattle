@@ -5,14 +5,12 @@
 // From src/heap/cppgc-internal/raw-heap.cc, src/heap/cppgc-internal/raw-heap.h
 
 use crate::include::cppgc::custom_space::{CustomSpaceBase, CustomSpaceBase_vtable, CustomSpaceIndex};
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_unique_ptr_BaseSpace_ptr;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_LargePageSpace_2790, make_unique_NormalPageSpace_4098, make_unique_NormalPageSpace_83a2,
-    unique_ptr_BaseSpace,
-};
-use crate::src::copies::lib::__vector::vector::{vector_unique_ptr_BaseSpace, vector_unique_ptr_CustomSpaceBase};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::unique_ptr::unique_ptr_BaseSpace;
+use crate::lib::__vector::vector::{vector_unique_ptr_BaseSpace, vector_unique_ptr_CustomSpaceBase};
+use crate::src::copies::lib::__memory::unique_ptr::{make_unique_LargePageSpace_0, make_unique_NormalPageSpace_0};
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
-use crate::src::heap::cppgc_internal::heap_space::BaseSpace;
+use crate::src::heap::cppgc_internal::heap_space::{BaseSpace, LargePageSpace, NormalPageSpace};
 
 impl RawHeap {
     pub unsafe fn ctor(this: *mut Self, heap: *mut HeapBase, custom_spaces: *const vector_unique_ptr_CustomSpaceBase) {
@@ -20,33 +18,33 @@ impl RawHeap {
         (*this).spaces_ = vector_unique_ptr_BaseSpace::new();
         let mut i: usize = 0;
         while i < raw_heap_regular_space_type::kLarge as usize {
-            vector_unique_ptr_BaseSpace::push_back(
+            vector_unique_ptr_BaseSpace::__Cr_push_back_T_73067(
                 &raw mut (*this).spaces_,
-                &mut rt::scoped(unique_ptr_BaseSpace::new_NormalPageSpace_c366(
-                    &mut rt::scoped(make_unique_NormalPageSpace_4098(this, i, false)).0,
+                &mut rt::scoped(unique_ptr_BaseSpace::__Cr_new_T_192_5224d::<NormalPageSpace>(
+                    &mut rt::scoped(make_unique_NormalPageSpace_0(this, i, false)).0,
                 ))
                 .0,
             );
             i = i.wrapping_add(1);
         }
-        vector_unique_ptr_BaseSpace::push_back(
+        vector_unique_ptr_BaseSpace::__Cr_push_back_T_73067(
             &raw mut (*this).spaces_,
-            &mut rt::scoped(unique_ptr_BaseSpace::new_LargePageSpace_8169(
-                &mut rt::scoped(make_unique_LargePageSpace_2790(this, raw_heap_regular_space_type::kLarge as usize)).0,
+            &mut rt::scoped(unique_ptr_BaseSpace::__Cr_new_T_192_5224d::<LargePageSpace>(
+                &mut rt::scoped(make_unique_LargePageSpace_0(this, raw_heap_regular_space_type::kLarge as usize)).0,
             ))
             .0,
         );
         let mut j: usize = 0;
         while j < vector_unique_ptr_CustomSpaceBase::size(custom_spaces) {
-            vector_unique_ptr_BaseSpace::push_back(
+            vector_unique_ptr_BaseSpace::__Cr_push_back_T_73067(
                 &raw mut (*this).spaces_,
-                &mut rt::scoped(unique_ptr_BaseSpace::new_NormalPageSpace_c366(
-                    &mut rt::scoped(make_unique_NormalPageSpace_83a2(
+                &mut rt::scoped(unique_ptr_BaseSpace::__Cr_new_T_192_5224d::<NormalPageSpace>(
+                    &mut rt::scoped(make_unique_NormalPageSpace_0(
                         this,
                         Self::kNumberOfRegularSpaces.wrapping_add(j),
                         {
-                            let this_1 = (*vector_unique_ptr_CustomSpaceBase::op_index(custom_spaces, j)).op_arrow()
-                                as *const CustomSpaceBase;
+                            let this_1 = (*vector_unique_ptr_CustomSpaceBase::op_index_const(custom_spaces, j))
+                                .op_arrow() as *const CustomSpaceBase;
                             ((**(this_1 as *const *const CustomSpaceBase_vtable)).IsCompactable)(this_1)
                         },
                     ))
@@ -58,7 +56,7 @@ impl RawHeap {
         }
     }
 
-    pub unsafe fn dtor(this: *mut Self) { vector_unique_ptr_BaseSpace::dtor(&raw mut (*this).spaces_); }
+    pub unsafe fn dtor(this: *mut Self) { vector_unique_ptr_BaseSpace::__Cr_dtor_72fa9(&raw mut (*this).spaces_); }
 }
 
 // RawHeap is responsible for space management.
@@ -97,12 +95,12 @@ pub static RawHeap_kNumberOfRegularSpaces_: rt::Const<usize> = rt::Const::new(Ra
 impl RawHeap {
     // Space iteration support.
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> __wrap_iter_unique_ptr_BaseSpace_ptr {
+    pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut unique_ptr_BaseSpace> {
         vector_unique_ptr_BaseSpace::begin(&raw mut (*this).spaces_)
     }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> __wrap_iter_unique_ptr_BaseSpace_ptr {
+    pub unsafe fn end(this: *mut Self) -> __wrap_iter<*mut unique_ptr_BaseSpace> {
         vector_unique_ptr_BaseSpace::end(&raw mut (*this).spaces_)
     }
 
@@ -135,8 +133,7 @@ impl RawHeap {
 
     #[inline]
     pub unsafe fn Space(this: *mut Self, space_index: usize) -> *mut BaseSpace {
-        let space: *mut BaseSpace =
-            (*vector_unique_ptr_BaseSpace::op_index(&raw mut (*this).spaces_, space_index)).get();
+        let space = (*vector_unique_ptr_BaseSpace::op_index(&raw mut (*this).spaces_, space_index)).get();
         space
     }
 }

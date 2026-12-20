@@ -5,27 +5,20 @@
 // From test/unittests/heap/cppgc/gc-info-unittest.cc
 
 use crate::include::cppgc::internal::gc_info::{
-    GCInfo, __start_gc_info_section, __stop_gc_info_section, kMaxGCInfoIndex_, kMinGCInfoIndex_,
+    GCInfo, GCInfoTrait, __start_gc_info_section, __stop_gc_info_section, kMaxGCInfoIndex_, kMinGCInfoIndex_,
 };
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::test_::unittests::copies::include::cppgc::internal::gc_info::{
-    GCInfoTrait_BaseWithVirtualDestructor, GCInfoTrait_BasicType, GCInfoTrait_ChildOfBaseWithVirtualDestructor,
-    GCInfoTrait_OtherBasicType,
-};
-use crate::test_::unittests::copies::include::cppgc::trace_trait::TraceTraitBase_BasicType;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_5acf_712_f5acf, __Cr_make_unique_c212_712_3c212, make_unique_251e, make_unique_65df,
-    make_unique_7407, unique_ptr_2b95, unique_ptr_6222, unique_ptr_660b, unique_ptr_682e, unique_ptr_704a,
+use crate::include::cppgc::trace_trait::TraceTraitBase;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_2b95, unique_ptr_6222, unique_ptr_660b, unique_ptr_682e, unique_ptr_704a,
     unique_ptr_Dummy,
 };
+use crate::lib::string::string;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperGT_u16_u16, CmpHelperGT_u16_u32, CmpHelperGT_usize_u32, CmpHelperLE_u16_u16, CmpHelperLE_u16_usize,
     CmpHelperLT_GCInfo_array_GCInfo_array, CmpHelperNE_u16_u16,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_GCInfoTraitTest, SuiteApiResolver_GCInfoTraitTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_GCInfoTraitTest;
 use crate::test_::unittests::heap::cppgc::tests::TestWithPlatform;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -34,7 +27,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -84,6 +77,18 @@ impl GCInfoTraitTest {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct BasicType {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct OtherBasicType {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct GCInfoTraitTest_IndexInBounds_Test {
     pub base: GCInfoTraitTest,
 }
@@ -126,7 +131,7 @@ impl GCInfoTraitTest_IndexInBounds_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let index = GCInfoTrait_BasicType::Index();
+        let index = GCInfoTrait::<BasicType>::internal_Index_2ecce();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGT_u16_u16(
@@ -192,7 +197,7 @@ pub unsafe fn start_GCInfoTraitTest_IndexInBounds_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_660b);
-        string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndexInBounds".as_ptr(),
@@ -205,7 +210,7 @@ pub unsafe fn start_GCInfoTraitTest_IndexInBounds_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -214,16 +219,19 @@ pub unsafe fn start_GCInfoTraitTest_IndexInBounds_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GCInfoTraitTest(),
-            SuiteApiResolver_GCInfoTraitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GCInfoTraitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                 162,
             ),
-            SuiteApiResolver_GCInfoTraitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GCInfoTraitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                 162,
             ),
             unique_ptr_660b::release({
-                *t_4.p() = __Cr_make_unique_5acf_712_f5acf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCInfoTraitTest_IndexInBounds_Test>>(TestFactoryImpl::<
+                    GCInfoTraitTest_IndexInBounds_Test,
+                >::internal_new_6cf76(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -281,8 +289,8 @@ impl GCInfoTraitTest_TraitReturnsSameIndexForSameType_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let index1 = GCInfoTrait_BasicType::Index();
-        let index2 = GCInfoTrait_BasicType::Index();
+        let index1 = GCInfoTrait::<BasicType>::internal_Index_2ecce();
+        let index2 = GCInfoTrait::<BasicType>::internal_Index_2ecce();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u16_u16(
@@ -322,7 +330,7 @@ pub unsafe fn start_GCInfoTraitTest_TraitReturnsSameIndexForSameType_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6222);
-        string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraitReturnsSameIndexForSameType".as_ptr(),
@@ -335,7 +343,7 @@ pub unsafe fn start_GCInfoTraitTest_TraitReturnsSameIndexForSameType_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -344,16 +352,18 @@ pub unsafe fn start_GCInfoTraitTest_TraitReturnsSameIndexForSameType_Test_test_i
                 t_2.live()
             },
             GetTypeId_GCInfoTraitTest(),
-            SuiteApiResolver_GCInfoTraitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GCInfoTraitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                 168,
             ),
-            SuiteApiResolver_GCInfoTraitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GCInfoTraitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                 168,
             ),
             unique_ptr_6222::release({
-                *t_4.p() = make_unique_7407();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCInfoTraitTest_TraitReturnsSameIndexForSameType_Test>>(
+                    TestFactoryImpl::<GCInfoTraitTest_TraitReturnsSameIndexForSameType_Test>::internal_new_8db28(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -412,8 +422,8 @@ impl GCInfoTraitTest_TraitReturnsDifferentIndexForDifferentTypes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let index1 = GCInfoTrait_BasicType::Index();
-        let index2 = GCInfoTrait_OtherBasicType::Index();
+        let index1 = GCInfoTrait::<BasicType>::internal_Index_2ecce();
+        let index2 = GCInfoTrait::<OtherBasicType>::internal_Index_d107b();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_u16_u16(
@@ -453,7 +463,7 @@ pub unsafe fn start_GCInfoTraitTest_TraitReturnsDifferentIndexForDifferentTypes_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_704a);
-        string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraitReturnsDifferentIndexForDifferentTypes".as_ptr(),
@@ -466,7 +476,7 @@ pub unsafe fn start_GCInfoTraitTest_TraitReturnsDifferentIndexForDifferentTypes_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -475,16 +485,20 @@ pub unsafe fn start_GCInfoTraitTest_TraitReturnsDifferentIndexForDifferentTypes_
                 t_2.live()
             },
             GetTypeId_GCInfoTraitTest(),
-            SuiteApiResolver_GCInfoTraitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GCInfoTraitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                 174,
             ),
-            SuiteApiResolver_GCInfoTraitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GCInfoTraitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                 174,
             ),
             unique_ptr_704a::release({
-                *t_4.p() = make_unique_65df();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<GCInfoTraitTest_TraitReturnsDifferentIndexForDifferentTypes_Test>,
+                >(TestFactoryImpl::<
+                    GCInfoTraitTest_TraitReturnsDifferentIndexForDifferentTypes_Test,
+                >::internal_new_48bfb());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -591,7 +605,7 @@ impl GCInfoTraitTest_SectionBoundaries_Test {
                 }
             }
         }
-        let basic_index = GCInfoTrait_BasicType::Index();
+        let basic_index = GCInfoTrait::<BasicType>::internal_Index_2ecce();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGT_u16_u32(&raw mut gtest_ar, c"basic_index".as_ptr(), c"0u".as_ptr(), &raw const basic_index, &0);
@@ -640,7 +654,7 @@ impl GCInfoTraitTest_SectionBoundaries_Test {
                 }
             }
         }
-        let basic_info: *const GCInfo =
+        let basic_info =
             (__start_gc_info_section.p() as *const GCInfo).offset((basic_index as i32).wrapping_sub(1) as isize);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -648,7 +662,7 @@ impl GCInfoTraitTest_SectionBoundaries_Test {
                 &raw mut gtest_ar,
                 c"TraceTrait<BasicType>::Trace".as_ptr(),
                 c"basic_info.trace".as_ptr(),
-                Some(TraceTraitBase_BasicType::Trace),
+                Some(TraceTraitBase::<BasicType>::internal_Trace_Visitor_ptr_void_ptr_3678f),
                 &raw const (*basic_info).trace,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -675,47 +689,50 @@ impl GCInfoTraitTest_SectionBoundaries_Test {
 pub static GCInfoTraitTest_SectionBoundaries_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_GCInfoTraitTest_SectionBoundaries_Test_test_info_() {
-    *GCInfoTraitTest_SectionBoundaries_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2b95);
-        string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SectionBoundaries".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *GCInfoTraitTest_SectionBoundaries_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_2b95);
+            string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SectionBoundaries".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        181,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_GCInfoTraitTest(),
+                SuiteApiResolver::<GCInfoTraitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+                    c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                     181,
-                );
-                t_2.live()
-            },
-            GetTypeId_GCInfoTraitTest(),
-            SuiteApiResolver_GCInfoTraitTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
-                181,
-            ),
-            SuiteApiResolver_GCInfoTraitTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
-                181,
-            ),
-            unique_ptr_2b95::release({
-                *t_4.p() = __Cr_make_unique_c212_712_3c212();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<GCInfoTraitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+                    c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
+                    181,
+                ),
+                unique_ptr_2b95::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCInfoTraitTest_SectionBoundaries_Test>>(
+                        TestFactoryImpl::<GCInfoTraitTest_SectionBoundaries_Test>::internal_new_8891f(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl GCInfoTraitTest_SectionBoundaries_Test {
@@ -806,8 +823,8 @@ impl GCInfoTraitTest_FoldingMatches_Test {
                 &raw mut gtest_ar,
                 c"GCInfoTrait<BaseWithVirtualDestructor>::Index()".as_ptr(),
                 c"GCInfoTrait<ChildOfBaseWithVirtualDestructor>::Index()".as_ptr(),
-                &GCInfoTrait_BaseWithVirtualDestructor::Index(),
-                &GCInfoTrait_ChildOfBaseWithVirtualDestructor::Index(),
+                &GCInfoTrait::<BaseWithVirtualDestructor>::internal_Index_e4990(),
+                &GCInfoTrait::<ChildOfBaseWithVirtualDestructor>::internal_Index_80e10(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -838,7 +855,7 @@ pub unsafe fn start_GCInfoTraitTest_FoldingMatches_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_682e);
-        string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FoldingMatches".as_ptr(),
@@ -851,7 +868,7 @@ pub unsafe fn start_GCInfoTraitTest_FoldingMatches_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -860,16 +877,20 @@ pub unsafe fn start_GCInfoTraitTest_FoldingMatches_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GCInfoTraitTest(),
-            SuiteApiResolver_GCInfoTraitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GCInfoTraitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                 339,
             ),
-            SuiteApiResolver_GCInfoTraitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GCInfoTraitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                 339,
             ),
             unique_ptr_682e::release({
-                *t_4.p() = make_unique_251e();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<GCInfoTraitTest_FoldingMatches_Test>>(TestFactoryImpl::<
+                        GCInfoTraitTest_FoldingMatches_Test,
+                    >::internal_new_742e6(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

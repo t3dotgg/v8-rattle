@@ -33,6 +33,8 @@ pub struct Randen {
 }
 
 impl Randen {
+    pub const kStateBytes: usize = RandenTraits::kStateBytes;
+
     pub const kSeedBytes: usize = RandenTraits::kSeedBytes;
 
     // Generate updates the randen sponge. The outer portion of the sponge

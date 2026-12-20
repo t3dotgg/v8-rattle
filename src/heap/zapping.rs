@@ -7,15 +7,15 @@
 use crate::src::common::globals::{kClearedFreeMemoryValue, kTaggedSizeLog2, kZapValue};
 use crate::src::flags::flags::v8_flags;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
-use crate::src::objects::slots::MemsetTagged_CompressedObjectSlot;
+use crate::src::objects::slots::MemsetTagged_T;
 use crate::src::objects::tagged::{Tagged_MaybeObject, Tagged_Object};
 
 pub unsafe fn ZapCodeBlock(start: usize, size_in_bytes: i32) {}
 
 pub unsafe fn ZapBlock(start: usize, size: usize, zap_value: usize) {
-    MemsetTagged_CompressedObjectSlot(
+    MemsetTagged_T::<CompressedObjectSlot>(
         CompressedObjectSlot::new(start).base,
-        Tagged_MaybeObject::new_Object(Tagged_Object::new_usize(zap_value)),
+        Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(Tagged_Object::new_usize(zap_value)),
         size.wrapping_shr(kTaggedSizeLog2 as u32),
     );
 }

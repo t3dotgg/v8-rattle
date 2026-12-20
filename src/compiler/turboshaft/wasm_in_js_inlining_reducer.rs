@@ -5,101 +5,99 @@
 // From src/compiler/turboshaft/wasm-in-js-inlining-reducer-inl.h
 
 use crate::builtin_definitions::builtin;
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::include::v8_internal::Is64;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__ostream::basic_ostream::ostream;
-use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_bool_bool, CmpLEImpl_usize_usize, V8_Fatal};
-use crate::src::base::strong_alias::{LazyDeoptOnThrow, SharedFlag};
-use crate::src::base::vector::{
-    Vector_HandlerCase, Vector_const_OpIndex, base_Vector_Value_2efc9, base_Vector_const_Value_91c72,
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__ostream::basic_ostream::{
+    endl_i8_char_traits_i8, op_shl_StdoutStream_7d60, op_shl_StdoutStream_string_0, op_shl_i8_array_ref, op_shl_u32_ref,
 };
+use crate::lib::__vector::vector::{vector_WasmFunction, vector_WasmGlobal};
+use crate::lib::string::string;
+use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
+use crate::src::base::logging::{CmpEQImpl_bool_bool, CmpEQImpl_usize, CmpLEImpl_usize_usize, V8_Fatal};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
-use crate::src::codegen::signature::{FunctionSig, Signature_CanonicalValueType};
+use crate::src::codegen::signature::Signature;
 use crate::src::codegen::source_position::{SourcePosition, SourcePosition_kNotInlined_};
 use crate::src::compiler::common_operator::trap_id;
 use crate::src::compiler::frame_states::{
-    FrameStateFunctionInfo, FrameStateInfo, FrameStateType, OutputFrameStateCombine, frame_state_type,
+    FrameStateFunctionInfo, FrameStateInfo, JSToWasmFrameStateFunctionInfo, OutputFrameStateCombine, frame_state_type,
 };
 use crate::src::compiler::heap_refs::SharedFunctionInfoRef;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::js_inlining::JSInliner;
 use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface_531a, Assembler_GraphVisitor_242c, GraphEmitter_2384,
+    AssemblerOpInterface, Assembler_GraphVisitor_242c, EmitProjectionReducer, GraphEmitter_2384, ReducerBase,
 };
-use crate::src::compiler::turboshaft::copying_phase::GraphVisitor_6ba4;
+use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData_Builder;
 use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::index::{
-    ConstOrV_Float32_f32, ConstOrV_Float64_f64, ConstOrV_Word32_u32, OpIndex, OptionalV_Any, OptionalV_EagerFrameState,
-    OptionalV_LazyFrameState, OptionalV_Map, V_Any, V_AnyFrameState, V_CallTarget, V_Context, V_EagerFrameState,
-    V_LazyFrameState, V_Map, V_MaybeObject, V_Object, V_Union_WasmArray_WasmNull, V_WasmTrustedInstanceData, V_Word32,
-    V_bf85,
+    Any, CallTarget, ConstOrV_Float32_f32, ConstOrV_Float64_f64, ConstOrV_Word32_u32, EagerFrameState, FloatWithBits,
+    LazyFrameState, OpIndex, OptionalV, V, V_AnyFrameState, WordWithBits,
 };
 use crate::src::compiler::turboshaft::operations::{
-    CallOp, OpEffects, Operation, ProcessWasmArgumentOp, SupportedOperations, TSCallDescriptor, array_set_op_kind,
-    struct_set_op_kind,
+    CallOp, OpEffects, Operation, OperationT, ProcessWasmArgumentOp, SupportedOperations, TSCallDescriptor,
+    array_set_op_kind, struct_set_op_kind,
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable_SourcePosition;
-use crate::src::compiler::turboshaft::simplified_optimization_reducer::SimplifiedOptimizationReducer_a98b;
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter_a5ea;
+use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable;
+use crate::src::compiler::turboshaft::simplified_optimization_reducer::SimplifiedOptimizationReducer;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_0d5c;
 use crate::src::compiler::turboshaft::wasm_wrappers::{
-    WasmBodyInliningResult, WasmInlinedFunctionData, WasmWrapperTSGraphBuilder_7f7d,
+    WasmBodyInliningResult, WasmInlinedFunctionData, WasmWrapperTSGraphBuilder,
 };
-use crate::src::compiler::turboshaft::zone_with_name::ZoneWithName_compilation_zone;
+use crate::src::compiler::turboshaft::zone_with_name::ZoneWithName;
 use crate::src::compiler::wasm_compiler_definitions::{
     GetExactness, GetTrapIdForTrap, WasmTypeCheckConfig, kMayBeSubtype, kWithNullCheck, kWithoutNullCheck,
 };
-use crate::src::copies::base::logging::{CmpEQImpl_bedd, CmpEQImpl_u32_usize};
-use crate::src::copies::lib::__optional::optional::{optional_AtomicMemoryOrder, optional_WasmInlinedFunctionData};
-use crate::src::copies::lib::__ostream::basic_ostream::{
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_065ab,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3752a,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_55c31,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_5d8c8,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d5e32,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_e0e96, endl_i8_char_traits_i8,
-    op_shl_StdoutStream_7d60, op_shl_StdoutStream_string_0, op_shl_StdoutStream_u32_0,
-};
-use crate::src::copies::lib::__vector::vector::{vector_WasmFunction, vector_WasmGlobal};
+use crate::src::copies::base::logging::CmpEQImpl_bedd;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{Handle_BytecodeArray, Handle_SharedFunctionInfo};
-use crate::src::objects::casting::Cast_Map_Object_Tagged;
+use crate::src::handles::handles::Handle;
+use crate::src::handles::maybe_handles::MaybeHandle;
+use crate::src::objects::bytecode_array::BytecodeArray;
+use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
+use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
+use crate::src::objects::union::{MaybeObject, Union_WasmStruct_01ff, internal_Union_e13b5};
 use crate::src::roots::roots::root_index;
 use crate::src::strings::unicode::Utf8Variant;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer};
 use crate::src::wasm::compilation_environment::CompilationEnv;
-use crate::src::wasm::decoder::Decoder;
+use crate::src::wasm::decoder::{Decoder, Decoder_NoValidationTag};
 use crate::src::wasm::function_body_decoder::{FunctionBody, LoadTransformationKind};
 use crate::src::wasm::function_body_decoder_impl::{
     ArrayIndexImmediate, BranchTableImmediate, CallFunctionImmediate, CallIndirectImmediate, CatchCase,
     ContIndexImmediate, FieldImmediate, GlobalIndexImmediate, HandlerCase, IndexImmediate, MemoryAccessImmediate,
     MemoryCopyImmediate, MemoryIndexImmediate, MemoryInitImmediate, MemoryOrderImmediate, Simd128Immediate,
     SimdLaneImmediate, StringConstImmediate, StructIndexImmediate, TableCopyImmediate, TableIndexImmediate,
-    TableInitImmediate, TagIndexImmediate, ValueBase_NoValidationTag, WasmDecoder_NoValidationTag,
-    WasmFullDecoder_NoValidationTag_6328, wasm_ControlBase_Value_NoValidationTag_db012,
+    TableInitImmediate, TagIndexImmediate, ValueBase_NoValidationTag, WasmDecoder,
+    WasmFullDecoder_NoValidationTag_6328, wasm_ControlBase_e00a7,
 };
 use crate::src::wasm::turboshaft_graph_interface::{ArrayIndexImmediateToWriteBarrier, FieldImmediateToWriteBarrier};
 use crate::src::wasm::value_type::{
-    CanonicalSig, HeapType, IndependentHeapType, LoadType, ModuleTypeIndex, StoreType, ValueType, kNonNullable,
-    kNullable,
+    CanonicalSig, CanonicalValueType, HeapType, IndependentHeapType, LoadType, ModuleTypeIndex, StoreType, ValueType,
+    kNonNullable, kNullable,
 };
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_features::WasmDetectedFeatures;
 use crate::src::wasm::wasm_linkage::kWasmInstanceDataParameterIndex;
-use crate::src::wasm::wasm_module::{WasmFunction, WasmModule};
-use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
+use crate::src::wasm::wasm_module::WasmModule;
+use crate::src::wasm::wasm_objects::{WasmArray, WasmFuncRef, WasmNull, WasmTrustedInstanceData};
 use crate::src::wasm::wasm_opcodes::{
     TrapReason, WasmOpcode, kExprAnyConvertExtern, kExprExternConvertAny, kExprF32Abs, kExprF32Add, kExprF32Ceil,
     kExprF32ConvertF64, kExprF32CopySign, kExprF32Div, kExprF32Eq, kExprF32Floor, kExprF32Ge, kExprF32Gt, kExprF32Le,
@@ -126,30 +124,34 @@ use crate::src::wasm::wasm_opcodes::{
 };
 use crate::src::wasm::wasm_result::WasmError;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector_OpIndex;
+use crate::src::zone::zone_containers::ZoneVector;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmInJSInliningReducer_25a5 {
-    pub base: SimplifiedOptimizationReducer_a98b,
+    pub base: SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0d5c>>,
     // Caller frame state set by REDUCE_INPUT_GRAPH(Call), consumed by the
     // immediately following REDUCE(Call) within the same ReduceInputGraphCall
     // invocation (crbug.com/493307329).
-    pub pending_caller_frame_state_: OptionalV_EagerFrameState,
+    pub pending_caller_frame_state_: OptionalV<EagerFrameState>,
     pub current_wasm_source_position_: SourcePosition,
 }
 
 impl WasmInJSInliningReducer_25a5 {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SimplifiedOptimizationReducer_a98b::ctor(this as *mut SimplifiedOptimizationReducer_a98b);
-        (*this).pending_caller_frame_state_ = OptionalV_EagerFrameState::new();
+        SimplifiedOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_0d5c>>::turboshaft_ctor_41710(
+            this as *mut SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0d5c>>,
+        );
+        (*this).pending_caller_frame_state_ = OptionalV::<EagerFrameState>::new();
         (*this).current_wasm_source_position_ = SourcePosition::Unknown();
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SimplifiedOptimizationReducer_a98b::dtor(this as *mut SimplifiedOptimizationReducer_a98b);
+        SimplifiedOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_0d5c>>::turboshaft_dtor_778f5(
+            this as *mut SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0d5c>>,
+        );
     }
 
     #[inline]
@@ -164,9 +166,9 @@ impl WasmInJSInliningReducer_25a5 {
     #[inline]
     pub unsafe fn ReduceProcessWasmArgument(
         this: *mut Self,
-        value: V_Object,
-        frame_state: V_EagerFrameState,
-    ) -> V_Object {
+        value: V<Object>,
+        frame_state: V<EagerFrameState>,
+    ) -> V<Object> {
         // TODO(493307329): It would be cleaner to let the ProcessWasmArgument
         // actually perform the argument conversion, and get rid of the weird logic
         // in REDUCE_INPUT_GRAPH(Call). The ProcessWasmArgument should lower to the
@@ -186,14 +188,14 @@ impl WasmInJSInliningReducer_25a5 {
         if !(*(*op).descriptor).js_wasm_call_parameters.is_null() {
             let range_1 = CallOp::arguments(op);
             for arg in rt::values(range_1.begin(), range_1.end()) {
-                if Operation::Is_ProcessWasmArgumentOp(Graph::Get_const(
-                    Assembler_GraphVisitor_242c::input_graph(Self::Asm(this)),
-                    arg,
-                )) {
-                    (*this).pending_caller_frame_state_ = OptionalV_EagerFrameState::new_EagerFrameState(
-                        GraphVisitor_6ba4::MapToNewGraph_0_EagerFrameState(
+                if Operation::turboshaft_Is_const_1005_d8ecd::<
+                    { OperationT::<ProcessWasmArgumentOp>::turboshaft_opcode_d6c26 },
+                >(Graph::Get_const(Assembler_GraphVisitor_242c::input_graph(Self::Asm(this)), arg))
+                {
+                    (*this).pending_caller_frame_state_ = OptionalV::<EagerFrameState>::new_T::<EagerFrameState>(
+                        GraphVisitor::<Self>::turboshaft_MapToNewGraph_T_i32_263_08e55::<EagerFrameState>(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4,
-                            ProcessWasmArgumentOp::frame_state(Operation::Cast_ProcessWasmArgumentOp_const(
+                            ProcessWasmArgumentOp::frame_state(Operation::Cast_const::<ProcessWasmArgumentOp>(
                                 Graph::Get_const(Assembler_GraphVisitor_242c::input_graph(Self::Asm(this)), arg),
                             )),
                             -1,
@@ -203,21 +205,25 @@ impl WasmInJSInliningReducer_25a5 {
                 }
             }
         }
-        UniformReducerAdapter_a5ea::ReduceInputGraphCall(this as *mut UniformReducerAdapter_a5ea, ig_index, op)
+        UniformReducerAdapter::<ValueNumberingReducer_0d5c>::turboshaft_ReduceInputGraphCall_OpIndex_CallOp_ref_d8798(
+            this as *mut UniformReducerAdapter<ValueNumberingReducer_0d5c>,
+            ig_index,
+            op,
+        )
     }
 
     #[inline]
     pub unsafe fn ReduceCall(
         this: *mut Self,
-        callee: V_CallTarget,
-        frame_state: OptionalV_LazyFrameState,
-        arguments: Vector_const_OpIndex,
+        callee: V<CallTarget>,
+        frame_state: OptionalV<LazyFrameState>,
+        arguments: base_Vector_d161b<OpIndex>,
         descriptor: *const TSCallDescriptor,
         effects: OpEffects,
-    ) -> V_Any {
+    ) -> V<Any> {
         // Consume the caller frame state stashed by REDUCE_INPUT_GRAPH(Call).
         let caller_frame_state = (*this).pending_caller_frame_state_;
-        (*this).pending_caller_frame_state_ = OptionalV_EagerFrameState::new();
+        (*this).pending_caller_frame_state_ = OptionalV::<EagerFrameState>::new();
         if !(*descriptor).js_wasm_call_parameters.is_null() {
             rt::check!((*v8_flags.p()).turbolev.to_bool(), V8_Fatal, c"v8_flags.turbolev");
             rt::check!(
@@ -232,13 +238,13 @@ impl WasmInJSInliningReducer_25a5 {
                 CmpEQImpl_bedd(PipelineData::wasm_module(Assembler_GraphVisitor_242c::data(Self::Asm(this))), module);
             rt::check!(_cmp, V8_Fatal, c"Asm(). data()->wasm_module() == module");
             let func_idx = JSWasmCallParameters::function_index((*descriptor).js_wasm_call_parameters) as u32;
-            let js_context = V_Context::Cast(*arguments.op_index(arguments.size().wrapping_sub(1)));
+            let js_context = V::<Context>::Cast(*arguments.op_index(arguments.size().wrapping_sub(1)));
             // Prepare data for the Wasm-in-JS body inlining, if enabled.
-            let mut inlined_function_data = optional_WasmInlinedFunctionData::new();
+            let mut inlined_function_data = __Cr_optional_15d95::<WasmInlinedFunctionData>::__Cr_new_0c043();
             if (*v8_flags.p()).wasm_in_js_inlining_body.to_bool() {
                 let origin = Assembler_GraphVisitor_242c::current_operation_origin(Self::Asm(this));
                 rt::check!(origin.base.valid(), V8_Fatal, c"origin.valid()");
-                let call_pos = *GrowingOpIndexSidetable_SourcePosition::op_index_const(
+                let call_pos = *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_const_67144(
                     Graph::source_positions_const(Assembler_GraphVisitor_242c::input_graph(Self::Asm(this))),
                     origin.base,
                 );
@@ -249,7 +255,7 @@ impl WasmInJSInliningReducer_25a5 {
                     frame_state.value(),
                     JSWasmCallParameters::shared_fct_info((*descriptor).js_wasm_call_parameters),
                 );
-                optional_WasmInlinedFunctionData::op_assign_WasmInlinedFunctionData_0(
+                __Cr_optional_15d95::<WasmInlinedFunctionData>::__Cr_op_assign_T_444_0ee33(
                     &raw mut inlined_function_data,
                     &mut WasmInlinedFunctionData {
                         native_module,
@@ -265,13 +271,12 @@ impl WasmInJSInliningReducer_25a5 {
             // The JS-to-Wasm wrapper is always inlined at this point, because the
             // bailouts for that have already happened in `turbolev-graph-builder.cc`.
             // The Wasm-in-JS body inlining may still bailout in `TryInlineWasmBody`.
-            let func: *const WasmFunction =
-                vector_WasmFunction::op_index_const(&raw const (*module).functions, func_idx as usize);
+            let func = vector_WasmFunction::op_index_const(&raw const (*module).functions, func_idx as usize);
             let sig_id = WasmModule::canonical_sig_id(module, (*func).sig_index);
             let sig = TypeCanonicalizer::LookupFunctionSignature(GetTypeCanonicalizer(), sig_id);
-            let kInliningIntoJs: bool = true;
-            rt::local!(builder, WasmWrapperTSGraphBuilder_7f7d);
-            WasmWrapperTSGraphBuilder_7f7d::ctor(
+            let kInliningIntoJs = true;
+            rt::local!(builder, WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c>);
+            WasmWrapperTSGraphBuilder::<Assembler_GraphVisitor_242c>::ctor(
                 builder,
                 Assembler_GraphVisitor_242c::phase_zone(Self::Asm(this)),
                 Self::Asm(this),
@@ -282,20 +287,12 @@ impl WasmInJSInliningReducer_25a5 {
             let continuation_frame_state =
                 Self::CreateJSWasmCallBuiltinContinuationFrameState(this, js_context, frame_state.value(), sig);
             rt::check!(
-                Signature_CanonicalValueType::parameter_count(sig as *const Signature_CanonicalValueType) <= 0
+                Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>) <= 0
                     || caller_frame_state.base.has_value(),
                 V8_Fatal,
                 c"sig->parameter_count() > 0 implies caller_frame_state.has_value()"
             );
-            let result = WasmWrapperTSGraphBuilder_7f7d::BuildJSToWasmWrapper(
-                builder,
-                JSWasmCallParameters::internal_function((*descriptor).js_wasm_call_parameters),
-                js_context,
-                arguments,
-                OptionalV_LazyFrameState::new_LazyFrameState(continuation_frame_state),
-                (*descriptor).lazy_deopt_on_throw,
-                caller_frame_state,
-            );
+            let result = WasmWrapperTSGraphBuilder::<Assembler_GraphVisitor_242c>::turboshaft_BuildJSToWasmWrapper_Handle_WasmInternalFunction_V_Context_Vector_co_be7fe(builder, JSWasmCallParameters::internal_function((*descriptor).js_wasm_call_parameters), js_context, arguments, OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(continuation_frame_state), (*descriptor).lazy_deopt_on_throw, caller_frame_state);
             let _cmp = CmpEQImpl_bool_bool(
                 !result.base.valid(),
                 Assembler_GraphVisitor_242c::generating_unreachable_operations(Self::Asm(this)),
@@ -305,8 +302,8 @@ impl WasmInJSInliningReducer_25a5 {
         }
         // Do not inline this particular call (because of a bailout or because it
         // is not a Wasm call to begin with.)
-        V_Any::new_OpIndex(UniformReducerAdapter_a5ea::ReduceCall_V_CallTarget_aee2(
-            this as *mut UniformReducerAdapter_a5ea,
+        V::<Any>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_0d5c>::ReduceCall_V_CallTarget_aee2(
+            this as *mut UniformReducerAdapter<ValueNumberingReducer_0d5c>,
             callee,
             frame_state,
             arguments,
@@ -325,7 +322,333 @@ impl WasmInJSInliningReducer_25a5 {
         if (*this).current_wasm_source_position_.IsKnown() {
             return (*this).current_wasm_source_position_;
         }
-        GraphEmitter_2384::GetSourcePositionFor(this as *mut GraphEmitter_2384, index)
+        GraphEmitter_2384::turboshaft_GetSourcePositionFor_OpIndex_fa773(this as *mut GraphEmitter_2384, index)
+    }
+
+    pub unsafe fn TryInlineWasmBody(
+        this: *mut Self,
+        inlined_data: *const WasmInlinedFunctionData,
+        arguments: base_Vector_d161b<OpIndex>,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+    ) -> WasmBodyInliningResult {
+        let native_module = (*inlined_data).native_module;
+        let func_idx = (*inlined_data).function_index;
+        let mut frame_state = (*inlined_data).js_caller_frame_state;
+        let module = NativeModule::module(native_module);
+        let func = vector_WasmFunction::op_index_const(&raw const (*module).functions, func_idx as usize);
+        if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
+            {
+                rt::temp!(t_1, StdoutStream);
+                rt::temp!(t_2, string);
+                StdoutStream::ctor(t_1.p());
+                ostream::__Cr_op_shl_fn_54236(
+                    op_shl_i8_array_ref::<StdoutStream, 14>(
+                        op_shl_StdoutStream_7d60(
+                            op_shl_i8_array_ref::<StdoutStream, 12>(
+                                op_shl_StdoutStream_string_0(
+                                    op_shl_i8_array_ref::<StdoutStream, 3>(
+                                        op_shl_u32_ref::<StdoutStream>(
+                                            op_shl_i8_array_ref::<StdoutStream, 28>(
+                                                t_1.live(),
+                                                c"Considering Wasm function [".as_ptr() as *const [i8; 28],
+                                            ),
+                                            func_idx,
+                                        ),
+                                        c"] ".as_ptr() as *const [i8; 3],
+                                    ),
+                                    {
+                                        JSInliner::WasmFunctionNameForTrace(t_2.p(), native_module, func_idx as i32);
+                                        t_2.live()
+                                    },
+                                ),
+                                c" of module ".as_ptr() as *const [i8; 12],
+                            ),
+                            module,
+                        ),
+                        c" for inlining".as_ptr() as *const [i8; 14],
+                    ) as *mut ostream,
+                    Some(endl_i8_char_traits_i8),
+                );
+            }
+        }
+        // TODO(353475584): Support 32-bit platforms by using `Int64LoweringReducer`
+        // in the JS pipeline.
+        if !Is64() {
+            if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
+                {
+                    rt::temp!(t_3, StdoutStream);
+                    StdoutStream::ctor(t_3.p());
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 51>(
+                            t_3.live(),
+                            c"- not inlining: 32-bit platforms are not supported".as_ptr() as *const [i8; 51],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
+                }
+            }
+            return WasmBodyInliningResult::Failed();
+        }
+        if func_idx < (*module).num_imported_functions {
+            if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
+                {
+                    rt::temp!(t_4, StdoutStream);
+                    StdoutStream::ctor(t_4.p());
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 45>(
+                            t_4.live(),
+                            c"- not inlining: call to an imported function".as_ptr() as *const [i8; 45],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
+                }
+            }
+            return WasmBodyInliningResult::Failed();
+        }
+        let has_current_catch_block = !Assembler_GraphVisitor_242c::current_catch_block(Self::Asm(this)).is_null();
+        if *StrongAlias::<LazyDeoptOnThrowTag, bool>::to_bool_ref(&raw const lazy_deopt_on_throw) {
+            if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
+                {
+                    rt::temp!(t_5, StdoutStream);
+                    StdoutStream::ctor(t_5.p());
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 56>(
+                            t_5.live(),
+                            c"- not inlining: call marked with LazyDeoptOnThrow{true}".as_ptr() as *const [i8; 56],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
+                }
+            }
+            return WasmBodyInliningResult::Failed();
+        }
+        if has_current_catch_block {
+            if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
+                {
+                    rt::temp!(t_6, StdoutStream);
+                    StdoutStream::ctor(t_6.p());
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 45>(
+                            t_6.live(),
+                            c"- not inlining: a current catch block is set".as_ptr() as *const [i8; 45],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
+                }
+            }
+            return WasmBodyInliningResult::Failed();
+        }
+        let module_bytes = NativeModule::wire_bytes(native_module);
+        let start = module_bytes.begin().offset((*func).code.offset() as isize);
+        let end = module_bytes.begin().offset((*func).code.end_offset() as isize);
+        let func_body = FunctionBody::new((*func).sig, (*func).code.offset(), start, end);
+        let mut env = CompilationEnv::ForModule(native_module);
+        let _env = rt::guard(&raw mut env);
+        let mut detected = WasmDetectedFeatures::new();
+        let mut arguments_without_instance = arguments.SubVectorFrom(1);
+        let mut trusted_instance_data =
+            V::<WasmTrustedInstanceData>::new_OpIndex(*arguments.op_index(kWasmInstanceDataParameterIndex as usize));
+        let inlinee_body_and_rest = Assembler_GraphVisitor_242c::NewBlock(Self::Asm(this));
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Goto_Block_ptr_0197c(
+            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
+            inlinee_body_and_rest,
+        );
+        // First pass: Decode Wasm body to see if we could inline or would bail out.
+        // Emit into an unreachable block. We are not interested in the operations at
+        // this point, only in the decoder status afterwards.
+        let unreachable = Assembler_GraphVisitor_242c::NewBlock(Self::Asm(this));
+        Assembler_GraphVisitor_242c::Bind(Self::Asm(this), unreachable, SourceLocation::CurrentIfDebug());
+        {
+            rt::local!(can_inline_decoder, WasmFullDecoder_NoValidationTag_6328);
+            WasmFullDecoder_NoValidationTag_6328::ctor_b52a(
+                can_inline_decoder,
+                Assembler_GraphVisitor_242c::phase_zone(Self::Asm(this)),
+                env.module,
+                env.enabled_features,
+                &raw mut detected,
+                &raw const func_body,
+                Self::Asm(this),
+                &raw mut arguments_without_instance,
+                &raw mut trusted_instance_data,
+                &raw mut frame_state,
+                SourcePosition_kNotInlined_.p(),
+            );
+            let _can_inline_decoder = rt::guard(can_inline_decoder);
+            WasmFullDecoder_NoValidationTag_6328::wasm_Decode_0117a(can_inline_decoder);
+            // The function was already validated, so decoding can only fail if we
+            // bailed out due to an unsupported instruction.
+            if !Decoder::ok(can_inline_decoder as *const Decoder) {
+                if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
+                    {
+                        rt::temp!(t_7, StdoutStream);
+                        StdoutStream::ctor(t_7.p());
+                        ostream::__Cr_op_shl_fn_54236(
+                            op_shl_StdoutStream_string_0(
+                                op_shl_i8_array_ref::<StdoutStream, 17>(
+                                    t_7.live(),
+                                    c"- not inlining: ".as_ptr() as *const [i8; 17],
+                                ),
+                                WasmError::message(Decoder::error(can_inline_decoder as *const Decoder)),
+                            ) as *mut ostream,
+                            Some(endl_i8_char_traits_i8),
+                        );
+                    }
+                }
+                Assembler_GraphVisitor_242c::Bind(
+                    Self::Asm(this),
+                    inlinee_body_and_rest,
+                    SourceLocation::CurrentIfDebug(),
+                );
+                return WasmBodyInliningResult::Failed();
+            }
+        }
+        // The inlining succeeded, register the inlined Wasm function in the
+        // compilation info.
+        let mut inlining_id = OptimizedCompilationInfo::AddInlinedFunction(
+            PipelineData::info(Assembler_GraphVisitor_242c::data(Self::Asm(this))),
+            (*inlined_data).shared_fct_info,
+            Handle::<BytecodeArray>::new(),
+            (*inlined_data).call_pos,
+        );
+        Assembler_GraphVisitor_242c::Bind(Self::Asm(this), inlinee_body_and_rest, SourceLocation::CurrentIfDebug());
+        rt::local!(emitting_decoder, WasmFullDecoder_NoValidationTag_6328);
+        WasmFullDecoder_NoValidationTag_6328::ctor_277d(
+            emitting_decoder,
+            Assembler_GraphVisitor_242c::phase_zone(Self::Asm(this)),
+            env.module,
+            env.enabled_features,
+            &raw mut detected,
+            &raw const func_body,
+            Self::Asm(this),
+            &raw mut arguments_without_instance,
+            &raw mut trusted_instance_data,
+            &raw mut frame_state,
+            &raw mut inlining_id,
+        );
+        let _emitting_decoder = rt::guard(emitting_decoder);
+        WasmFullDecoder_NoValidationTag_6328::wasm_Decode_0117a(emitting_decoder);
+        PipelineData::set_wasm_in_js_inlined_any_body(Assembler_GraphVisitor_242c::data(Self::Asm(this)));
+        if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
+            {
+                rt::temp!(t_8, StdoutStream);
+                StdoutStream::ctor(t_8.p());
+                ostream::__Cr_op_shl_fn_54236(
+                    op_shl_i8_array_ref::<StdoutStream, 25>(
+                        t_8.live(),
+                        c"- inlining Wasm function".as_ptr() as *const [i8; 25],
+                    ) as *mut ostream,
+                    Some(endl_i8_char_traits_i8),
+                );
+            }
+        }
+        WasmInJsInliningInterface_f3d6::result(WasmFullDecoder_NoValidationTag_6328::interface(emitting_decoder))
+    }
+
+    pub unsafe fn CreateWasmInlinedIntoJSFrameState(
+        this: *mut Self,
+        js_context: V<Context>,
+        outer_frame_state: V<LazyFrameState>,
+        shared_function_info: SharedFunctionInfoRef,
+    ) -> V<EagerFrameState> {
+        // Wasm functions don't have JavaScript parameters or locals.
+        // The only important part of the `FrameState` is the `SharedFunctionInfo`
+        // and `FrameStateType`.
+        let kParameterCount: u16 = 0;
+        let kMaxArguments: u16 = 0;
+        let kLocalCount: i32 = 0;
+        let frame_type = frame_state_type::kWasmInlinedIntoJS;
+        let bytecode_array_handle = Handle::<BytecodeArray>::new();
+        let zone = ZoneWithName::to_Zone_ptr(PipelineData::compilation_zone(Assembler_GraphVisitor_242c::data(
+            Self::Asm(this),
+        )));
+        let frame_state_function_info = Zone::internal_New_T_102_41a51::<FrameStateFunctionInfo>(
+            zone,
+            FrameStateFunctionInfo::new(
+                frame_type,
+                kParameterCount,
+                kMaxArguments,
+                kLocalCount,
+                SharedFunctionInfoRef::object(&raw const shared_function_info),
+                MaybeHandle::<BytecodeArray>::new_T_39::<BytecodeArray>(bytecode_array_handle),
+                0,
+                u32::MAX,
+            ),
+        ) as *const FrameStateFunctionInfo;
+        let frame_state_info = Zone::internal_New_T_102_41a51::<FrameStateInfo>(
+            zone,
+            FrameStateInfo::new(BytecodeOffset::None_(), OutputFrameStateCombine::Ignore(), frame_state_function_info),
+        ) as *const FrameStateInfo;
+        // We are adding several dummy inputs to the `FrameState` here to satisfy
+        // invariants in, e.g. the `InstructionSelector`, even though we never
+        // actually deopt to an inlined Wasm function.
+        // This `FrameState` is just required for accurate stack traces.
+        rt::local!(builder, FrameStateData_Builder);
+        FrameStateData_Builder::ctor(builder);
+        let _builder = rt::guard(builder);
+        FrameStateData_Builder::AddParentFrameState(
+            builder,
+            V_AnyFrameState::new_T::<LazyFrameState>(outer_frame_state),
+        );
+        // Closure.
+        FrameStateData_Builder::AddInput(
+            builder,
+            MachineType::AnyTagged(),
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_LoadRoot_5128_8a55d::<Undefined, 0>(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
+            )
+            .base,
+        );
+        FrameStateData_Builder::AddInput(builder, MachineType::AnyTagged(), js_context.base);
+        // Dummy param, probably for accumulator in Ignition.
+        FrameStateData_Builder::AddUnusedRegister(builder);
+        let kInlined = true;
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_FrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_e3d35::<EagerFrameState>(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, FrameStateData_Builder::Inputs(builder), kInlined, FrameStateData_Builder::AllocateFrameStateData(builder, frame_state_info, zone))
+    }
+
+    pub unsafe fn CreateJSWasmCallBuiltinContinuationFrameState(
+        this: *mut Self,
+        js_context: V<Context>,
+        outer_frame_state: V<LazyFrameState>,
+        signature: *const CanonicalSig,
+    ) -> V<LazyFrameState> {
+        let kParameterCount: u16 = 0;
+        let kLocalCount: i32 = 0;
+        let frame_type = frame_state_type::kJSToWasmBuiltinContinuation;
+        let shared = Handle::<SharedFunctionInfo>::new();
+        let zone = ZoneWithName::to_Zone_ptr(PipelineData::compilation_zone(Assembler_GraphVisitor_242c::data(
+            Self::Asm(this),
+        )));
+        let frame_state_function_info = Zone::internal_New_T_102_41a51::<JSToWasmFrameStateFunctionInfo>(
+            zone,
+            JSToWasmFrameStateFunctionInfo::new(frame_type, kParameterCount, kLocalCount, shared, signature),
+        ) as *const FrameStateFunctionInfo;
+        let frame_state_info = Zone::internal_New_T_102_41a51::<FrameStateInfo>(
+            zone,
+            FrameStateInfo::new(
+                Builtins::GetContinuationBytecodeOffset(builtin::JSToWasmLazyDeoptContinuation),
+                OutputFrameStateCombine::Ignore(),
+                frame_state_function_info,
+            ),
+        ) as *const FrameStateInfo;
+        rt::local!(builder, FrameStateData_Builder);
+        FrameStateData_Builder::ctor(builder);
+        let _builder = rt::guard(builder);
+        FrameStateData_Builder::AddParentFrameState(
+            builder,
+            V_AnyFrameState::new_T::<LazyFrameState>(outer_frame_state),
+        );
+        // Closure
+        FrameStateData_Builder::AddInput(
+            builder,
+            MachineType::AnyTagged(),
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_LoadRoot_5128_8a55d::<Undefined, 0>(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
+            )
+            .base,
+        );
+        FrameStateData_Builder::AddInput(builder, MachineType::AnyTagged(), js_context.base);
+        let kInlined = true;
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_FrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_e3d35::<LazyFrameState>(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, FrameStateData_Builder::Inputs(builder), kInlined, FrameStateData_Builder::AllocateFrameStateData(builder, frame_state_info, zone))
     }
 }
 
@@ -333,55 +656,28 @@ impl WasmInJSInliningReducer_25a5 {
 #[derive(Clone, Copy)]
 pub struct Value {
     pub base: ValueBase_NoValidationTag,
-    pub op: V_Any,
+    pub op: V<Any>,
 }
 
 impl Value {
     #[inline]
-    pub unsafe fn get_Object(self) -> V_Object { V_Object::Cast_Any(self.op) }
+    pub unsafe fn get<T: Copy>(self) -> V<T> { V::<T>::Cast_T::<Any>(self.op) }
 
     #[inline]
-    pub unsafe fn get_Union_WasmArray_WasmNull(self) -> V_Union_WasmArray_WasmNull {
-        V_Union_WasmArray_WasmNull::Cast_Any(self.op)
+    pub unsafe fn new(args: *const u8, args_2: ValueType) -> Self {
+        Self { base: ValueBase_NoValidationTag::new(args, args_2), op: V::<Any>::Invalid() }
     }
-
-    #[inline]
-    pub unsafe fn get_89e0(self) -> V_bf85 { V_bf85::Cast_Any(self.op) }
-
-    #[inline]
-    pub unsafe fn get_Word32(self) -> V_Word32 { V_Word32::Cast_Any(self.op) }
 
     #[inline]
     pub unsafe fn new_u8_ptr_ref_7b5e(args: *const u8, args_2: IndependentHeapType) -> Self {
-        Self { base: ValueBase_NoValidationTag::new(args, args_2.base.to_ValueType()), op: V_Any::Invalid() }
-    }
-
-    #[inline]
-    pub unsafe fn new_u8_ptr_ref_ValueType_ref(args: *const u8, args_2: ValueType) -> Self {
-        Self { base: ValueBase_NoValidationTag::new(args, args_2), op: V_Any::Invalid() }
-    }
-
-    #[inline]
-    pub unsafe fn detail_new_u8_ptr_ref_ValueType_u8_ptr_ref_ValueType_ref_212_798b3(
-        args: *const u8,
-        args_2: ValueType,
-    ) -> Self {
-        Self { base: ValueBase_NoValidationTag::new(args, args_2), op: V_Any::Invalid() }
-    }
-
-    #[inline]
-    pub unsafe fn detail_new_u8_ptr_ref_ValueType_u8_ptr_ref_ValueType_ref_212_e6540(
-        args: *const u8,
-        args_2: ValueType,
-    ) -> Self {
-        Self { base: ValueBase_NoValidationTag::new(args, args_2), op: V_Any::Invalid() }
+        Self { base: ValueBase_NoValidationTag::new(args, args_2.base.to_ValueType()), op: V::<Any>::Invalid() }
     }
 
     #[inline]
     pub unsafe fn new_mutrtcvoid_8c40(args: *mut *mut rt::c_void, args_2: IndependentHeapType) -> Self {
         Self {
             base: ValueBase_NoValidationTag::new(std::ptr::null::<u8>(), args_2.base.to_ValueType()),
-            op: V_Any::Invalid(),
+            op: V::<Any>::Invalid(),
         }
     }
 }
@@ -393,12 +689,12 @@ pub struct WasmInJsInliningInterface_f3d6 {
     // Since we don't have support for blocks and control-flow yet, this is
     // essentially a stripped-down version of `ssa_env_` from
     // `TurboshaftGraphBuildingInterface`.
-    pub locals_: ZoneVector_OpIndex,
+    pub locals_: ZoneVector<OpIndex>,
     // The arguments passed to the to-be-inlined function, _excluding_ the
     // Wasm instance.
-    pub arguments_: Vector_const_OpIndex,
-    pub trusted_instance_data_: V_WasmTrustedInstanceData,
-    pub frame_state_: V_EagerFrameState,
+    pub arguments_: base_Vector_d161b<OpIndex>,
+    pub trusted_instance_data_: V<WasmTrustedInstanceData>,
+    pub frame_state_: V<EagerFrameState>,
     pub inlining_id_: i32,
     // Populated only after decoding finished successfully, i.e., didn't bail out.
     pub result_: WasmBodyInliningResult,
@@ -408,14 +704,14 @@ impl WasmInJsInliningInterface_f3d6 {
     #[inline]
     pub unsafe fn new(
         assembler: *mut Assembler_GraphVisitor_242c,
-        arguments: Vector_const_OpIndex,
-        trusted_instance_data: V_WasmTrustedInstanceData,
-        frame_state: V_EagerFrameState,
+        arguments: base_Vector_d161b<OpIndex>,
+        trusted_instance_data: V<WasmTrustedInstanceData>,
+        frame_state: V<EagerFrameState>,
         inlining_id: i32,
     ) -> Self {
         Self {
             asm_: assembler,
-            locals_: ZoneVector_OpIndex::new(Assembler_GraphVisitor_242c::phase_zone(assembler)),
+            locals_: ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_242c::phase_zone(assembler)),
             arguments_: arguments,
             trusted_instance_data_: trusted_instance_data,
             frame_state_: frame_state,
@@ -449,49 +745,68 @@ impl WasmInJsInliningInterface_f3d6 {
         // Make sure we have a source positions for generated code before the first
         // Wasm opcode, e.g., initializing locals.
         Self::set_current_wasm_source_position(this, decoder);
-        ZoneVector_OpIndex::resize(
+        ZoneVector::<OpIndex>::internal_resize_usize_cbf54(
             &raw mut (*this).locals_,
-            WasmDecoder_NoValidationTag::num_locals(decoder as *const WasmDecoder_NoValidationTag) as usize,
+            WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
+                decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+            ) as usize,
         );
         let _cmp =
-            CmpLEImpl_usize_usize((*this).arguments_.size(), ZoneVector_OpIndex::size(&raw const (*this).locals_));
+            CmpLEImpl_usize_usize((*this).arguments_.size(), ZoneVector::<OpIndex>::size(&raw const (*this).locals_));
         rt::check!(_cmp, V8_Fatal, c"arguments_.size() <= locals_.size()");
         let mut i: usize = 0;
         while i < (*this).arguments_.size() {
-            let type_ = FunctionSig::GetParam((*decoder).base.sig_, i);
-            let mut arg = V_Any::new_OpIndex(*(*this).arguments_.op_index(i));
+            let type_ = Signature::<ValueType>::GetParam((*decoder).base.sig_, i);
+            let mut arg = V::<Any>::new_OpIndex(*(*this).arguments_.op_index(i));
             if type_.base.is_ref() {
-                arg = V_Any::new_Object(AssemblerOpInterface_531a::AnnotateWasmType_Object(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    V_Object::Cast_Any(arg),
-                    type_,
-                ));
+                arg = V::<Any>::new_T::<Object>(
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::AnnotateWasmType_Object(
+                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
+                        V::<Object>::Cast_T::<Any>(arg),
+                        type_,
+                    ),
+                );
             }
-            *ZoneVector_OpIndex::op_index(&raw mut (*this).locals_, i) = arg.base;
+            *ZoneVector::<OpIndex>::op_index(&raw mut (*this).locals_, i) = arg.base;
             i = i.wrapping_add(1);
         }
         // Initialize the non-parameter locals.
-        let mut index = FunctionSig::parameter_count((*decoder).base.sig_) as u32;
-        let _cmp = CmpEQImpl_u32_usize(index, (*this).arguments_.size());
+        let mut index = Signature::<ValueType>::parameter_count((*decoder).base.sig_) as u32;
+        let _cmp = CmpEQImpl_usize(index, (*this).arguments_.size());
         rt::check!(_cmp, V8_Fatal, c"index == arguments_.size()");
-        while index < WasmDecoder_NoValidationTag::num_locals(decoder as *const WasmDecoder_NoValidationTag) {
-            let type_ = WasmDecoder_NoValidationTag::local_type(decoder as *const WasmDecoder_NoValidationTag, index);
-            let op: V_Any = if !type_.base.is_defaultable() {
-                V_Any::new_HeapObject(AssemblerOpInterface_531a::RootConstant(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    root_index::kOptimizedOut,
-                ))
+        while index
+            < WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
+                decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+            )
+        {
+            let type_ = WasmDecoder::<Decoder_NoValidationTag, 0>::local_type(
+                decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+                index,
+            );
+            let op: V<Any> = if !type_.base.is_defaultable() {
+                V::<Any>::new_T::<HeapObject>(
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_RootConstant_RootIndex_7f25f(
+                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
+                        root_index::kOptimizedOut,
+                    ),
+                )
             } else {
-                AssemblerOpInterface_531a::WasmDefaultValue(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WasmDefaultValue_ValueType_d4b08(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
                     type_,
                 )
             };
-            while index < WasmDecoder_NoValidationTag::num_locals(decoder as *const WasmDecoder_NoValidationTag)
-                && WasmDecoder_NoValidationTag::local_type(decoder as *const WasmDecoder_NoValidationTag, index)
-                    .op_eq(type_)
+            while index
+                < WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
+                    decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+                )
+                && WasmDecoder::<Decoder_NoValidationTag, 0>::local_type(
+                    decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+                    index,
+                )
+                .op_eq(type_)
             {
-                *ZoneVector_OpIndex::op_index(&raw mut (*this).locals_, index as usize) = op.base;
+                *ZoneVector::<OpIndex>::op_index(&raw mut (*this).locals_, index as usize) = op.base;
                 index = index.wrapping_add(1);
             }
         }
@@ -510,7 +825,7 @@ impl WasmInJsInliningInterface_f3d6 {
         value: Value,
         result: *mut Value,
     ) {
-        (*result).op = V_Any::new_OpIndex(Self::UnOpImpl(this, decoder, opcode, value.op.base, value.base.type_));
+        (*result).op = V::<Any>::new_OpIndex(Self::UnOpImpl(this, decoder, opcode, value.op.base, value.base.type_));
     }
 
     #[inline]
@@ -534,221 +849,40 @@ impl WasmInJsInliningInterface_f3d6 {
         input_type: ValueType,
     ) -> OpIndex {
         match opcode {
-            kExprI32Eqz => {
-                return AssemblerOpInterface_531a::Word32Equal(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(arg),
-                    ConstOrV_Word32_u32::new(0),
-                )
-                .base;
-            }
-            kExprF32Abs => {
-                return AssemblerOpInterface_531a::Float32Abs(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprF32Neg => {
-                return AssemblerOpInterface_531a::Float32Negate(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprF32Sqrt => {
-                return AssemblerOpInterface_531a::Float32Sqrt(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprF64Abs => {
-                return AssemblerOpInterface_531a::Float64Abs(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprF64Neg => {
-                return AssemblerOpInterface_531a::Float64Negate(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprF64Sqrt => {
-                return AssemblerOpInterface_531a::Float64Sqrt(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprF64SConvertI32 => {
-                return AssemblerOpInterface_531a::ChangeInt32ToFloat64(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprF64UConvertI32 => {
-                return AssemblerOpInterface_531a::ChangeUint32ToFloat64(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprF32SConvertI32 => {
-                return AssemblerOpInterface_531a::ChangeInt32ToFloat32(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprF32UConvertI32 => {
-                return AssemblerOpInterface_531a::ChangeUint32ToFloat32(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprF32ConvertF64 => {
-                return AssemblerOpInterface_531a::TruncateFloat64ToFloat32(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprF64ConvertF32 => {
-                return AssemblerOpInterface_531a::ChangeFloat32ToFloat64(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprF32ReinterpretI32 => {
-                return AssemblerOpInterface_531a::BitcastWord32ToFloat32(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprI32ReinterpretF32 => {
-                return AssemblerOpInterface_531a::BitcastFloat32ToWord32(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprI32Clz => {
-                return AssemblerOpInterface_531a::Word32CountLeadingZeros(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprI32SExtendI8 => {
-                return AssemblerOpInterface_531a::Word32SignExtend8(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprI32SExtendI16 => {
-                return AssemblerOpInterface_531a::Word32SignExtend16(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(arg),
-                )
-                .base;
-            }
-            kExprRefIsNull => {
-                return AssemblerOpInterface_531a::IsNull(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    V_Object::new_OpIndex(arg),
-                    input_type,
-                )
-                .base;
-            }
+            kExprI32Eqz => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0acd2(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(arg), ConstOrV_Word32_u32::new(0)).base,
+            kExprF32Abs => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32Abs_ConstOrV_Float32_f32_bab9b(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(arg)).base,
+            kExprF32Neg => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32Negate_ConstOrV_Float32_f32_8de5c(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(arg)).base,
+            kExprF32Sqrt => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32Sqrt_ConstOrV_Float32_f32_5561d(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(arg)).base,
+            kExprF64Abs => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Abs_ConstOrV_Float64_f64_3dd17(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(arg)).base,
+            kExprF64Neg => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Negate_ConstOrV_Float64_f64_82166(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(arg)).base,
+            kExprF64Sqrt => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Sqrt_ConstOrV_Float64_f64_5f58d(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(arg)).base,
+            kExprF64SConvertI32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ChangeInt32ToFloat64_ConstOrV_Word32_u32_18fe8(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(arg)).base,
+            kExprF64UConvertI32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ChangeUint32ToFloat64_ConstOrV_Word32_u32_4e801(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(arg)).base,
+            kExprF32SConvertI32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ChangeInt32ToFloat32_ConstOrV_Word32_u32_71783(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(arg)).base,
+            kExprF32UConvertI32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ChangeUint32ToFloat32_ConstOrV_Word32_u32_b2e4f(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(arg)).base,
+            kExprF32ConvertF64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_TruncateFloat64ToFloat32_ConstOrV_Float64_f64_36629(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(arg)).base,
+            kExprF64ConvertF32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ChangeFloat32ToFloat64_ConstOrV_Float32_f32_3cc62(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(arg)).base,
+            kExprF32ReinterpretI32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_BitcastWord32ToFloat32_ConstOrV_Word32_u32_dc94d(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(arg)).base,
+            kExprI32ReinterpretF32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_BitcastFloat32ToWord32_ConstOrV_Float32_f32_7e23d(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(arg)).base,
+            kExprI32Clz => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32CountLeadingZeros_ConstOrV_Word32_u32_67874(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(arg)).base,
+            kExprI32SExtendI8 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32SignExtend8_ConstOrV_Word32_u32_c6540(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(arg)).base,
+            kExprI32SExtendI16 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32SignExtend16_ConstOrV_Word32_u32_4d7a1(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(arg)).base,
+            kExprRefIsNull => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_IsNull_V_Object_ValueType_5b95f(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, V::<Object>::new_OpIndex(arg), input_type).base,
             kExprRefAsNonNull => {
                 // We abuse ref.as_non_null opcode (which is ordinarily a binary op and
                 // not otherwise used in this switch) as a sentinel for the negation of
                 // ref.is_null. See `function-body-decoder-impl.h`
-                return AssemblerOpInterface_531a::Word32Equal(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::IsNull(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                        V_Object::new_OpIndex(arg),
-                        input_type,
-                    )),
-                    ConstOrV_Word32_u32::new(0),
-                )
-                .base;
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0acd2(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_IsNull_V_Object_ValueType_5b95f(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, V::<Object>::new_OpIndex(arg), input_type)), ConstOrV_Word32_u32::new(0)).base;
             }
-            kExprAnyConvertExtern => {
-                return AssemblerOpInterface_531a::AnyConvertExtern(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    V_Object::new_OpIndex(arg),
-                    input_type.base.is_shared(),
-                    input_type.base.is_nullable(),
-                )
-                .base;
-            }
-            kExprExternConvertAny => {
-                return AssemblerOpInterface_531a::ExternConvertAny(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    V_Object::new_OpIndex(arg),
-                    input_type.base.is_nullable(),
-                )
-                .base;
-            }
-            kExprI32ConvertI64
-            | kExprI64SConvertI32
-            | kExprI64UConvertI32
-            | kExprF64ReinterpretI64
-            | kExprI64ReinterpretF64
-            | kExprI64Clz
-            | kExprI64Eqz
-            | kExprI64SExtendI8
-            | kExprI64SExtendI16
-            | kExprI64SExtendI32
-            | kExprI32SConvertF32
-            | kExprI32UConvertF32
-            | kExprI32SConvertF64
-            | kExprI32UConvertF64
-            | kExprI64SConvertF32
-            | kExprI64UConvertF32
-            | kExprI64SConvertF64
-            | kExprI64UConvertF64
-            | kExprI32SConvertSatF32
-            | kExprI32UConvertSatF32
-            | kExprI32SConvertSatF64
-            | kExprI32UConvertSatF64
-            | kExprI64SConvertSatF32
-            | kExprI64UConvertSatF32
-            | kExprI64SConvertSatF64
-            | kExprI64UConvertSatF64
-            | kExprI32Ctz
-            | kExprI32Popcnt
-            | kExprF32Floor
-            | kExprF32Ceil
-            | kExprF32Trunc
-            | kExprF32NearestInt
-            | kExprF64Floor
-            | kExprF64Ceil
-            | kExprF64Trunc
-            | kExprF64NearestInt
-            | kExprI64Ctz
-            | kExprI64Popcnt
-            | kExprF32SConvertI64
-            | kExprF32UConvertI64
-            | kExprF64SConvertI64
-            | kExprF64UConvertI64 => {
+            kExprAnyConvertExtern => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_AnyConvertExtern_V_Object_SharedFlag_bool_302c3(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, V::<Object>::new_OpIndex(arg), input_type.base.is_shared(), input_type.base.is_nullable()).base,
+            kExprExternConvertAny => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ExternConvertAny_V_Object_bool_eb294(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, V::<Object>::new_OpIndex(arg), input_type.base.is_nullable()).base,
+            kExprI32ConvertI64 | kExprI64SConvertI32 | kExprI64UConvertI32 | kExprF64ReinterpretI64 | kExprI64ReinterpretF64 | kExprI64Clz | kExprI64Eqz | kExprI64SExtendI8 | kExprI64SExtendI16 | kExprI64SExtendI32 | kExprI32SConvertF32 | kExprI32UConvertF32 | kExprI32SConvertF64 | kExprI32UConvertF64 | kExprI64SConvertF32 | kExprI64UConvertF32 | kExprI64SConvertF64 | kExprI64UConvertF64 | kExprI32SConvertSatF32 | kExprI32UConvertSatF32 | kExprI32SConvertSatF64 | kExprI32UConvertSatF64 | kExprI64SConvertSatF32 | kExprI64UConvertSatF32 | kExprI64SConvertSatF64 | kExprI64UConvertSatF64 | kExprI32Ctz | kExprI32Popcnt | kExprF32Floor | kExprF32Ceil | kExprF32Trunc | kExprF32NearestInt | kExprF64Floor | kExprF64Ceil | kExprF64Trunc | kExprF64NearestInt | kExprI64Ctz | kExprI64Popcnt | kExprF32SConvertI64 | kExprF32UConvertI64 | kExprF64SConvertI64 | kExprF64UConvertI64 => {
                 // Not supported, but we are aware of it. Bailout below.
             }
             _ => {}
         }
         Self::Bailout(this, decoder);
-        V_Any::Invalid().base
+        V::<Any>::Invalid().base
     }
 
     #[inline]
@@ -758,446 +892,75 @@ impl WasmInJsInliningInterface_f3d6 {
         opcode: WasmOpcode,
         lhs: OpIndex,
         rhs: OpIndex,
-    ) -> V_Any {
+    ) -> V<Any> {
         match opcode {
-            kExprI32Add => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Word32Add(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                ));
-            }
-            kExprI32Sub => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Word32Sub(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                ));
-            }
-            kExprI32Mul => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Word32Mul(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                ));
-            }
-            kExprI32And => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Word32BitwiseAnd(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                ));
-            }
-            kExprI32Ior => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Word32BitwiseOr(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                ));
-            }
-            kExprI32Xor => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Word32BitwiseXor(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                ));
-            }
+            kExprI32Add => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_cf6c4(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs))),
+            kExprI32Sub => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32Sub_ConstOrV_Word32_u32_ConstOrV_Word32_u32_8b077(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs))),
+            kExprI32Mul => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32Mul_ConstOrV_Word32_u32_ConstOrV_Word32_u32_5cc3a(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs))),
+            kExprI32And => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_fbe72(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs))),
+            kExprI32Ior => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32BitwiseOr_ConstOrV_Word32_u32_ConstOrV_Word32_u32_4de8c(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs))),
+            kExprI32Xor => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32BitwiseXor_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0cf38(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs))),
             kExprI32Shl => {
                 // If possible, the bitwise-and gets optimized away later.
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Word32ShiftLeft(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::Word32BitwiseAnd(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                        ConstOrV_Word32_u32::new_OpIndex(rhs),
-                        ConstOrV_Word32_u32::new(0x1f),
-                    )),
-                ));
+                return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32ShiftLeft_ConstOrV_Word32_u32_ConstOrV_Word32_u32_65d89(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_fbe72(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs), ConstOrV_Word32_u32::new(0x1f)))));
             }
-            kExprI32ShrS => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Word32ShiftRightArithmetic(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::Word32BitwiseAnd(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                        ConstOrV_Word32_u32::new_OpIndex(rhs),
-                        ConstOrV_Word32_u32::new(0x1f),
-                    )),
-                ));
-            }
-            kExprI32ShrU => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Word32ShiftRightLogical(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::Word32BitwiseAnd(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                        ConstOrV_Word32_u32::new_OpIndex(rhs),
-                        ConstOrV_Word32_u32::new(0x1f),
-                    )),
-                ));
-            }
-            kExprI32Ror => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Word32RotateRight(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::Word32BitwiseAnd(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                        ConstOrV_Word32_u32::new_OpIndex(rhs),
-                        ConstOrV_Word32_u32::new(0x1f),
-                    )),
-                ));
-            }
+            kExprI32ShrS => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32ShiftRightArithmetic_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2decc(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_fbe72(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs), ConstOrV_Word32_u32::new(0x1f))))),
+            kExprI32ShrU => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32ShiftRightLogical_ConstOrV_Word32_u32_ConstOrV_Word32_u32_bb06d(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_fbe72(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs), ConstOrV_Word32_u32::new(0x1f))))),
+            kExprI32Ror => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32RotateRight_ConstOrV_Word32_u32_ConstOrV_Word32_u32_546a0(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_fbe72(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs), ConstOrV_Word32_u32::new(0x1f))))),
             kExprI32Rol => {
                 if SupportedOperations::word32_rol() {
-                    return V_Any::new_Word32(AssemblerOpInterface_531a::Word32RotateLeft(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                        ConstOrV_Word32_u32::new_OpIndex(lhs),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::Word32BitwiseAnd(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_6ba4
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Word32_u32::new_OpIndex(rhs),
-                            ConstOrV_Word32_u32::new(0x1f),
-                        )),
-                    ));
+                    return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32RotateLeft_ConstOrV_Word32_u32_ConstOrV_Word32_u32_f671e(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_fbe72(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs), ConstOrV_Word32_u32::new(0x1f)))));
                 } else {
-                    return V_Any::new_Word32(AssemblerOpInterface_531a::Word32RotateRight(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                        ConstOrV_Word32_u32::new_OpIndex(lhs),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::Word32Sub(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_6ba4
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Word32_u32::new(32),
-                            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::Word32BitwiseAnd(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_6ba4
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConstOrV_Word32_u32::new_OpIndex(rhs),
-                                ConstOrV_Word32_u32::new(0x1f),
-                            )),
-                        )),
-                    ));
+                    return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32RotateRight_ConstOrV_Word32_u32_ConstOrV_Word32_u32_546a0(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32Sub_ConstOrV_Word32_u32_ConstOrV_Word32_u32_8b077(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(32), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_fbe72(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs), ConstOrV_Word32_u32::new(0x1f)))))));
                 }
             }
-            kExprI32Eq => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Word32Equal(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                ));
-            }
-            kExprI32Ne => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Word32Equal(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::Word32Equal(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                        ConstOrV_Word32_u32::new_OpIndex(lhs),
-                        ConstOrV_Word32_u32::new_OpIndex(rhs),
-                    )),
-                    ConstOrV_Word32_u32::new(0),
-                ));
-            }
-            kExprI32LtS => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Int32LessThan(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                ));
-            }
-            kExprI32LeS => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Int32LessThanOrEqual(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                ));
-            }
-            kExprI32LtU => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Uint32LessThan(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                ));
-            }
-            kExprI32LeU => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Uint32LessThanOrEqual(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                ));
-            }
-            kExprI32GtS => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Int32LessThan(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ));
-            }
-            kExprI32GeS => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Int32LessThanOrEqual(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ));
-            }
-            kExprI32GtU => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Uint32LessThan(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ));
-            }
-            kExprI32GeU => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Uint32LessThanOrEqual(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_OpIndex(rhs),
-                    ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ));
-            }
+            kExprI32Eq => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0acd2(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs))),
+            kExprI32Ne => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0acd2(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0acd2(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs))), ConstOrV_Word32_u32::new(0))),
+            kExprI32LtS => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_48777(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs))),
+            kExprI32LeS => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Int32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_45f64(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs))),
+            kExprI32LtU => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_94b6d(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs))),
+            kExprI32LeU => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Uint32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1902b(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs))),
+            kExprI32GtS => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_48777(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs))),
+            kExprI32GeS => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Int32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_45f64(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs))),
+            kExprI32GtU => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_94b6d(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs))),
+            kExprI32GeU => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Uint32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1902b(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs))),
             kExprF32CopySign => {
-                let lhs_without_sign = AssemblerOpInterface_531a::Word32BitwiseAnd(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::BitcastFloat32ToWord32(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                        ConstOrV_Float32_f32::new_OpIndex(lhs),
-                    )),
-                    ConstOrV_Word32_u32::new(0x7fffffff),
-                );
-                let rhs_sign = AssemblerOpInterface_531a::Word32BitwiseAnd(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::BitcastFloat32ToWord32(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                        ConstOrV_Float32_f32::new_OpIndex(rhs),
-                    )),
-                    ConstOrV_Word32_u32::new(0x80000000),
-                );
-                return V_Any::new_Float32(AssemblerOpInterface_531a::BitcastWord32ToFloat32(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::Word32BitwiseOr(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                        ConstOrV_Word32_u32::new_Word32(lhs_without_sign),
-                        ConstOrV_Word32_u32::new_Word32(rhs_sign),
-                    )),
-                ));
+                let lhs_without_sign = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_fbe72(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_BitcastFloat32ToWord32_ConstOrV_Float32_f32_7e23d(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs))), ConstOrV_Word32_u32::new(0x7fffffff));
+                let rhs_sign = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_fbe72(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_BitcastFloat32ToWord32_ConstOrV_Float32_f32_7e23d(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs))), ConstOrV_Word32_u32::new(0x80000000));
+                return V::<Any>::new_T::<FloatWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_BitcastWord32ToFloat32_ConstOrV_Word32_u32_dc94d(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32BitwiseOr_ConstOrV_Word32_u32_ConstOrV_Word32_u32_4de8c(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(lhs_without_sign), ConstOrV_Word32_u32::new_Word32(rhs_sign)))));
             }
-            kExprF32Add => {
-                return V_Any::new_Float32(AssemblerOpInterface_531a::Float32Add(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(lhs),
-                    ConstOrV_Float32_f32::new_OpIndex(rhs),
-                ));
-            }
-            kExprF32Sub => {
-                return V_Any::new_Float32(AssemblerOpInterface_531a::Float32Sub(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(lhs),
-                    ConstOrV_Float32_f32::new_OpIndex(rhs),
-                ));
-            }
-            kExprF32Mul => {
-                return V_Any::new_Float32(AssemblerOpInterface_531a::Float32Mul(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(lhs),
-                    ConstOrV_Float32_f32::new_OpIndex(rhs),
-                ));
-            }
-            kExprF32Div => {
-                return V_Any::new_Float32(AssemblerOpInterface_531a::Float32Div(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(lhs),
-                    ConstOrV_Float32_f32::new_OpIndex(rhs),
-                ));
-            }
-            kExprF32Eq => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Float32Equal(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(lhs),
-                    ConstOrV_Float32_f32::new_OpIndex(rhs),
-                ));
-            }
-            kExprF32Ne => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Word32Equal(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::Float32Equal(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                        ConstOrV_Float32_f32::new_OpIndex(lhs),
-                        ConstOrV_Float32_f32::new_OpIndex(rhs),
-                    )),
-                    ConstOrV_Word32_u32::new(0),
-                ));
-            }
-            kExprF32Lt => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Float32LessThan(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(lhs),
-                    ConstOrV_Float32_f32::new_OpIndex(rhs),
-                ));
-            }
-            kExprF32Le => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Float32LessThanOrEqual(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(lhs),
-                    ConstOrV_Float32_f32::new_OpIndex(rhs),
-                ));
-            }
-            kExprF32Gt => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Float32LessThan(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(rhs),
-                    ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ));
-            }
-            kExprF32Ge => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Float32LessThanOrEqual(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(rhs),
-                    ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ));
-            }
-            kExprF32Min => {
-                return V_Any::new_Float32(AssemblerOpInterface_531a::Float32Min(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(rhs),
-                    ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ));
-            }
-            kExprF32Max => {
-                return V_Any::new_Float32(AssemblerOpInterface_531a::Float32Max(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float32_f32::new_OpIndex(rhs),
-                    ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ));
-            }
-            kExprF64Add => {
-                return V_Any::new_Float64(AssemblerOpInterface_531a::Float64Add(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(lhs),
-                    ConstOrV_Float64_f64::new_OpIndex(rhs),
-                ));
-            }
-            kExprF64Sub => {
-                return V_Any::new_Float64(AssemblerOpInterface_531a::Float64Sub(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(lhs),
-                    ConstOrV_Float64_f64::new_OpIndex(rhs),
-                ));
-            }
-            kExprF64Mul => {
-                return V_Any::new_Float64(AssemblerOpInterface_531a::Float64Mul(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(lhs),
-                    ConstOrV_Float64_f64::new_OpIndex(rhs),
-                ));
-            }
-            kExprF64Div => {
-                return V_Any::new_Float64(AssemblerOpInterface_531a::Float64Div(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(lhs),
-                    ConstOrV_Float64_f64::new_OpIndex(rhs),
-                ));
-            }
-            kExprF64Eq => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Float64Equal(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(lhs),
-                    ConstOrV_Float64_f64::new_OpIndex(rhs),
-                ));
-            }
-            kExprF64Ne => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Word32Equal(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::Float64Equal(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                        ConstOrV_Float64_f64::new_OpIndex(lhs),
-                        ConstOrV_Float64_f64::new_OpIndex(rhs),
-                    )),
-                    ConstOrV_Word32_u32::new(0),
-                ));
-            }
-            kExprF64Lt => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Float64LessThan(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(lhs),
-                    ConstOrV_Float64_f64::new_OpIndex(rhs),
-                ));
-            }
-            kExprF64Le => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Float64LessThanOrEqual(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(lhs),
-                    ConstOrV_Float64_f64::new_OpIndex(rhs),
-                ));
-            }
-            kExprF64Gt => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Float64LessThan(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(rhs),
-                    ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ));
-            }
-            kExprF64Ge => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::Float64LessThanOrEqual(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(rhs),
-                    ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ));
-            }
-            kExprF64Min => {
-                return V_Any::new_Float64(AssemblerOpInterface_531a::Float64Min(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(lhs),
-                    ConstOrV_Float64_f64::new_OpIndex(rhs),
-                ));
-            }
-            kExprF64Max => {
-                return V_Any::new_Float64(AssemblerOpInterface_531a::Float64Max(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_OpIndex(lhs),
-                    ConstOrV_Float64_f64::new_OpIndex(rhs),
-                ));
-            }
-            kExprRefEq => {
-                return V_Any::new_Word32(AssemblerOpInterface_531a::TaggedEqual(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                    V_MaybeObject::new_OpIndex(lhs),
-                    V_MaybeObject::new_OpIndex(rhs),
-                ));
-            }
-            kExprI64Add | kExprI64Sub | kExprI64Mul | kExprI64And | kExprI64Ior | kExprI64Xor | kExprI64Shl
-            | kExprI64ShrS | kExprI64ShrU | kExprI64Ror | kExprI64Rol | kExprI64Eq | kExprI64Ne | kExprI64LtS
-            | kExprI64LeS | kExprI64LtU | kExprI64LeU | kExprI64GtS | kExprI64GeS | kExprI64GtU | kExprI64GeU
-            | kExprF64CopySign | kExprI32DivS | kExprI32DivU | kExprI32RemS | kExprI32RemU | kExprI64DivS
-            | kExprI64DivU | kExprI64RemS | kExprI64RemU => {
+            kExprF32Add => return V::<Any>::new_T::<FloatWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32Add_ConstOrV_Float32_f32_ConstOrV_Float32_f32_86d3c(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs))),
+            kExprF32Sub => return V::<Any>::new_T::<FloatWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32Sub_ConstOrV_Float32_f32_ConstOrV_Float32_f32_27daa(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs))),
+            kExprF32Mul => return V::<Any>::new_T::<FloatWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32Mul_ConstOrV_Float32_f32_ConstOrV_Float32_f32_09f7f(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs))),
+            kExprF32Div => return V::<Any>::new_T::<FloatWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32Div_ConstOrV_Float32_f32_ConstOrV_Float32_f32_d0342(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs))),
+            kExprF32Eq => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32Equal_ConstOrV_Float32_f32_ConstOrV_Float32_f32_fb0bd(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs))),
+            kExprF32Ne => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0acd2(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32Equal_ConstOrV_Float32_f32_ConstOrV_Float32_f32_fb0bd(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs))), ConstOrV_Word32_u32::new(0))),
+            kExprF32Lt => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32LessThan_ConstOrV_Float32_f32_ConstOrV_Float32_f32_aa43f(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs))),
+            kExprF32Le => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32LessThanOrEqual_ConstOrV_Float32_f32_ConstOrV_Float32_f32_b3b0b(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs))),
+            kExprF32Gt => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32LessThan_ConstOrV_Float32_f32_ConstOrV_Float32_f32_aa43f(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs))),
+            kExprF32Ge => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32LessThanOrEqual_ConstOrV_Float32_f32_ConstOrV_Float32_f32_b3b0b(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs))),
+            kExprF32Min => return V::<Any>::new_T::<FloatWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32Min_ConstOrV_Float32_f32_ConstOrV_Float32_f32_0345c(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs))),
+            kExprF32Max => return V::<Any>::new_T::<FloatWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32Max_ConstOrV_Float32_f32_ConstOrV_Float32_f32_75c77(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs))),
+            kExprF64Add => return V::<Any>::new_T::<FloatWithBits<64>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_d6636(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs))),
+            kExprF64Sub => return V::<Any>::new_T::<FloatWithBits<64>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a5fea(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs))),
+            kExprF64Mul => return V::<Any>::new_T::<FloatWithBits<64>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Mul_ConstOrV_Float64_f64_ConstOrV_Float64_f64_d5531(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs))),
+            kExprF64Div => return V::<Any>::new_T::<FloatWithBits<64>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Div_ConstOrV_Float64_f64_ConstOrV_Float64_f64_9de5c(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs))),
+            kExprF64Eq => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_7af3d(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs))),
+            kExprF64Ne => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0acd2(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_7af3d(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs))), ConstOrV_Word32_u32::new(0))),
+            kExprF64Lt => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_efbf4(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs))),
+            kExprF64Le => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64LessThanOrEqual_ConstOrV_Float64_f64_ConstOrV_Float64_f64_49217(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs))),
+            kExprF64Gt => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_efbf4(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs))),
+            kExprF64Ge => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64LessThanOrEqual_ConstOrV_Float64_f64_ConstOrV_Float64_f64_49217(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs))),
+            kExprF64Min => return V::<Any>::new_T::<FloatWithBits<64>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Min_ConstOrV_Float64_f64_ConstOrV_Float64_f64_fc0fe(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs))),
+            kExprF64Max => return V::<Any>::new_T::<FloatWithBits<64>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Max_ConstOrV_Float64_f64_ConstOrV_Float64_f64_ee4da(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs))),
+            kExprRefEq => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_7d2cc(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, V::<MaybeObject>::new_OpIndex(lhs), V::<MaybeObject>::new_OpIndex(rhs))),
+            kExprI64Add | kExprI64Sub | kExprI64Mul | kExprI64And | kExprI64Ior | kExprI64Xor | kExprI64Shl | kExprI64ShrS | kExprI64ShrU | kExprI64Ror | kExprI64Rol | kExprI64Eq | kExprI64Ne | kExprI64LtS | kExprI64LeS | kExprI64LtU | kExprI64LeU | kExprI64GtS | kExprI64GeS | kExprI64GtU | kExprI64GeU | kExprF64CopySign | kExprI32DivS | kExprI32DivU | kExprI32RemS | kExprI32RemU | kExprI64DivS | kExprI64DivU | kExprI64RemS | kExprI64RemU => {
                 // Not supported, but we are aware of it. Bailout below.
             }
             _ => {}
         }
         Self::Bailout(this, decoder);
-        V_Any::Invalid()
+        V::<Any>::Invalid()
     }
 
     #[inline]
@@ -1207,10 +970,12 @@ impl WasmInJsInliningInterface_f3d6 {
         result: *mut Value,
         value: i32,
     ) {
-        (*result).op = V_Any::new_Word32(AssemblerOpInterface_531a::Word32Constant(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            value,
-        ));
+        (*result).op = V::<Any>::new_T::<WordWithBits<32>>(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word32Constant_i32_de6fa(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
+                value,
+            ),
+        );
     }
 
     #[inline]
@@ -1220,10 +985,12 @@ impl WasmInJsInliningInterface_f3d6 {
         result: *mut Value,
         value: isize,
     ) {
-        (*result).op = V_Any::new_Word64(AssemblerOpInterface_531a::Word64Constant(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            value,
-        ));
+        (*result).op = V::<Any>::new_T::<WordWithBits<64>>(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Word64Constant_isize_c441b(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
+                value,
+            ),
+        );
     }
 
     #[inline]
@@ -1233,10 +1000,12 @@ impl WasmInJsInliningInterface_f3d6 {
         result: *mut Value,
         value: f32,
     ) {
-        (*result).op = V_Any::new_Float32(AssemblerOpInterface_531a::Float32Constant(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            value,
-        ));
+        (*result).op = V::<Any>::new_T::<FloatWithBits<32>>(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float32Constant_f32_7b4d3(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
+                value,
+            ),
+        );
     }
 
     #[inline]
@@ -1246,10 +1015,12 @@ impl WasmInJsInliningInterface_f3d6 {
         result: *mut Value,
         value: f64,
     ) {
-        (*result).op = V_Any::new_Float64(AssemblerOpInterface_531a::Float64Constant(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            value,
-        ));
+        (*result).op = V::<Any>::new_T::<FloatWithBits<64>>(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Constant_f64_a1125(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
+                value,
+            ),
+        );
     }
 
     #[inline]
@@ -1259,10 +1030,12 @@ impl WasmInJsInliningInterface_f3d6 {
         type_: ValueType,
         result: *mut Value,
     ) {
-        (*result).op = V_Any::new_HeapObject(AssemblerOpInterface_531a::Null(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            type_,
-        ));
+        (*result).op = V::<Any>::new_T::<HeapObject>(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Null_ValueType_dd717(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
+                type_,
+            ),
+        );
     }
 
     #[inline]
@@ -1272,11 +1045,7 @@ impl WasmInJsInliningInterface_f3d6 {
         function_index: u32,
         result: *mut Value,
     ) {
-        (*result).op = V_Any::new_WasmFuncRef(AssemblerOpInterface_531a::WasmRefFunc(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            (*this).trusted_instance_data_,
-            function_index,
-        ));
+        (*result).op = V::<Any>::new_T::<WasmFuncRef>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WasmRefFunc_V_WasmTrustedInstanceData_u32_7e8ab(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, (*this).trusted_instance_data_, function_index));
     }
 
     #[inline]
@@ -1286,13 +1055,7 @@ impl WasmInJsInliningInterface_f3d6 {
         arg: Value,
         result: *mut Value,
     ) {
-        (*result).op = V_Any::new_Object(AssemblerOpInterface_531a::AssertNotNull(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            arg.get_Object(),
-            OptionalV_EagerFrameState::new_EagerFrameState((*this).frame_state_),
-            arg.base.type_,
-            trap_id::kTrapNullDereference,
-        ));
+        (*result).op = V::<Any>::new_T::<Object>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_AssertNotNull_V_Object_OptionalV_EagerFrameState_ValueType_Tr_213b8(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, arg.get::<Object>(), OptionalV::<EagerFrameState>::new_T::<EagerFrameState>((*this).frame_state_), arg.base.type_, trap_id::kTrapNullDereference));
     }
 
     #[inline]
@@ -1302,7 +1065,8 @@ impl WasmInJsInliningInterface_f3d6 {
         result: *mut Value,
         imm: IndexImmediate,
     ) {
-        (*result).op = V_Any::new_OpIndex(*ZoneVector_OpIndex::op_index(&raw mut (*this).locals_, imm.index as usize));
+        (*result).op =
+            V::<Any>::new_OpIndex(*ZoneVector::<OpIndex>::op_index(&raw mut (*this).locals_, imm.index as usize));
     }
 
     #[inline]
@@ -1312,7 +1076,7 @@ impl WasmInJsInliningInterface_f3d6 {
         value: Value,
         imm: IndexImmediate,
     ) {
-        *ZoneVector_OpIndex::op_index(&raw mut (*this).locals_, imm.index as usize) = value.op.base;
+        *ZoneVector::<OpIndex>::op_index(&raw mut (*this).locals_, imm.index as usize) = value.op.base;
     }
 
     #[inline]
@@ -1325,7 +1089,7 @@ impl WasmInJsInliningInterface_f3d6 {
     ) {
         (*result).op = value.op;
         let from_1 = &raw mut (*result).op as *const OpIndex;
-        let to_2 = ZoneVector_OpIndex::op_index(&raw mut (*this).locals_, imm.index as usize);
+        let to_2 = ZoneVector::<OpIndex>::op_index(&raw mut (*this).locals_, imm.index as usize);
         *to_2 = *from_1;
     }
 
@@ -1341,15 +1105,11 @@ impl WasmInJsInliningInterface_f3d6 {
             imm.base.index as usize,
         ))
         .shared;
-        if *SharedFlag::to_bool_ref(&raw const shared) {
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
             Self::Bailout(this, decoder);
             return;
         }
-        (*result).op = AssemblerOpInterface_531a::GlobalGet(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            (*this).trusted_instance_data_,
-            imm.global,
-        );
+        (*result).op = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_GlobalGet_V_WasmTrustedInstanceData_WasmGlobal_ptr_6764e(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, (*this).trusted_instance_data_, imm.global);
     }
 
     #[inline]
@@ -1364,16 +1124,11 @@ impl WasmInJsInliningInterface_f3d6 {
             imm.base.index as usize,
         ))
         .shared;
-        if *SharedFlag::to_bool_ref(&raw const shared) {
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
             Self::Bailout(this, decoder);
             return;
         }
-        AssemblerOpInterface_531a::GlobalSet(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            (*this).trusted_instance_data_,
-            (*value).op,
-            imm.global,
-        );
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_GlobalSet_V_WasmTrustedInstanceData_V_Any_WasmGlobal_ptr_fad3a(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, (*this).trusted_instance_data_, (*value).op, imm.global);
     }
 
     #[inline]
@@ -1388,9 +1143,9 @@ impl WasmInJsInliningInterface_f3d6 {
 
     #[inline]
     pub unsafe fn DoReturn(this: *mut Self, decoder: *mut WasmFullDecoder_NoValidationTag_6328, drop_values: u32) {
-        let return_count = FunctionSig::return_count((*decoder).base.sig_);
+        let return_count = Signature::<ValueType>::return_count((*decoder).base.sig_);
         if return_count == 1 {
-            (*this).result_.result = OptionalV_Any::new_Any(
+            (*this).result_.result = OptionalV::<Any>::new_T::<Any>(
                 (*WasmFullDecoder_NoValidationTag_6328::stack_value(
                     decoder,
                     (return_count as u32).wrapping_add(drop_values),
@@ -1405,11 +1160,7 @@ impl WasmInJsInliningInterface_f3d6 {
 
     #[inline]
     pub unsafe fn Trap(this: *mut Self, decoder: *mut WasmFullDecoder_NoValidationTag_6328, reason: TrapReason) {
-        AssemblerOpInterface_531a::WasmTrap(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            OptionalV_EagerFrameState::new_EagerFrameState((*this).frame_state_),
-            GetTrapIdForTrap(reason),
-        );
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WasmTrap_OptionalV_EagerFrameState_TrapId_79778(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, OptionalV::<EagerFrameState>::new_T::<EagerFrameState>((*this).frame_state_), GetTrapIdForTrap(reason));
         // Once we support control-flow in the inlinee, we can't just set the
         // result here, since other blocks / instructions could follow.
         // TODO(dlehmann,353475584): Handle it similar to the
@@ -1426,16 +1177,7 @@ impl WasmInJsInliningInterface_f3d6 {
         obj: *const Value,
         result: *mut Value,
     ) {
-        AssemblerOpInterface_531a::TrapIfNot(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_531a::IsNull(
-                &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-                (*obj).get_Object(),
-                (*obj).base.type_,
-            )),
-            OptionalV_EagerFrameState::new_EagerFrameState((*this).frame_state_),
-            trap_id::kTrapIllegalCast,
-        );
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_TrapIfNot_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_6378b(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_IsNull_V_Object_ValueType_5b95f(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, (*obj).get::<Object>(), (*obj).base.type_)), OptionalV::<EagerFrameState>::new_T::<EagerFrameState>((*this).frame_state_), trap_id::kTrapIllegalCast);
         Self::Forward(this, decoder, *obj, result);
     }
 
@@ -1446,13 +1188,7 @@ impl WasmInJsInliningInterface_f3d6 {
         obj: Value,
         result: *mut Value,
     ) {
-        (*result).op = V_Any::new_Object(AssemblerOpInterface_531a::AssertNotNull(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            obj.get_Object(),
-            OptionalV_EagerFrameState::new_EagerFrameState((*this).frame_state_),
-            obj.base.type_,
-            trap_id::kTrapIllegalCast,
-        ));
+        (*result).op = V::<Any>::new_T::<Object>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_AssertNotNull_V_Object_OptionalV_EagerFrameState_ValueType_Tr_213b8(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, obj.get::<Object>(), OptionalV::<EagerFrameState>::new_T::<EagerFrameState>((*this).frame_state_), obj.base.type_, trap_id::kTrapIllegalCast));
     }
 
     #[inline]
@@ -1464,16 +1200,16 @@ impl WasmInJsInliningInterface_f3d6 {
         is_signed: bool,
         result: *mut Value,
     ) {
-        (*result).op = AssemblerOpInterface_531a::StructGet(
+        (*result).op = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::StructGet_OptionalV_EagerFrameState(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            struct_object.get_89e0(),
-            OptionalV_EagerFrameState::new_EagerFrameState((*this).frame_state_),
+            struct_object.get::<Union_WasmStruct_01ff>(),
+            OptionalV::<EagerFrameState>::new_T::<EagerFrameState>((*this).frame_state_),
             (*field).struct_imm.struct_type,
             (*field).struct_imm.base.index,
             (*field).field_imm.index as i32,
             is_signed,
             if struct_object.base.type_.base.is_nullable() { kWithNullCheck } else { kWithoutNullCheck },
-            optional_AtomicMemoryOrder::new(),
+            __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
         );
     }
 
@@ -1485,16 +1221,16 @@ impl WasmInJsInliningInterface_f3d6 {
         field: *const FieldImmediate,
         field_value: Value,
     ) {
-        AssemblerOpInterface_531a::StructSet(
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::StructSet_OptionalV_EagerFrameState(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            struct_object.get_89e0(),
-            OptionalV_EagerFrameState::new_EagerFrameState((*this).frame_state_),
+            struct_object.get::<Union_WasmStruct_01ff>(),
+            OptionalV::<EagerFrameState>::new_T::<EagerFrameState>((*this).frame_state_),
             field_value.op,
             (*field).struct_imm.struct_type,
             (*field).struct_imm.base.index,
             (*field).field_imm.index as i32,
             if struct_object.base.type_.base.is_nullable() { kWithNullCheck } else { kWithoutNullCheck },
-            optional_AtomicMemoryOrder::new(),
+            __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
             FieldImmediateToWriteBarrier(field),
             struct_set_op_kind::kAssign,
         );
@@ -1510,23 +1246,9 @@ impl WasmInJsInliningInterface_f3d6 {
         is_signed: bool,
         result: *mut Value,
     ) {
-        let array_value: V_Union_WasmArray_WasmNull = array_obj.get_Union_WasmArray_WasmNull();
-        AssemblerOpInterface_531a::WasmBoundsCheckArray(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            array_value,
-            (*index).get_Word32(),
-            array_obj.base.type_,
-            OptionalV_EagerFrameState::new_EagerFrameState((*this).frame_state_),
-        );
-        (*result).op = AssemblerOpInterface_531a::ArrayGet(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            array_value,
-            (*index).get_Word32(),
-            (*imm).array_type,
-            is_signed,
-            optional_AtomicMemoryOrder::new(),
-            ArrayIndexImmediate::heap_type(imm).base.is_shared(),
-        );
+        let array_value = array_obj.get::<internal_Union_e13b5<WasmArray, WasmNull>>();
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WasmBoundsCheckArray_V_Union_WasmArray_WasmNull_V_Word32_ValueType_O_47888(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, array_value, (*index).get::<WordWithBits<32>>(), array_obj.base.type_, OptionalV::<EagerFrameState>::new_T::<EagerFrameState>((*this).frame_state_));
+        (*result).op = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ArrayGet_V_Union_WasmArray_WasmNull_V_Word32_ArrayType_p_df4f7(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, array_value, (*index).get::<WordWithBits<32>>(), (*imm).array_type, is_signed, __Cr_optional_15d95::<u8>::__Cr_new_7944d(), ArrayIndexImmediate::heap_type(imm).base.is_shared());
     }
 
     #[inline]
@@ -1538,25 +1260,9 @@ impl WasmInJsInliningInterface_f3d6 {
         index: *const Value,
         value: *const Value,
     ) {
-        let array_value: V_Union_WasmArray_WasmNull = array_obj.get_Union_WasmArray_WasmNull();
-        AssemblerOpInterface_531a::WasmBoundsCheckArray(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            array_value,
-            (*index).get_Word32(),
-            array_obj.base.type_,
-            OptionalV_EagerFrameState::new_EagerFrameState((*this).frame_state_),
-        );
-        AssemblerOpInterface_531a::ArraySet(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            array_value,
-            (*index).get_Word32(),
-            (*value).op,
-            (*(*imm).array_type).element_type(),
-            (*(*imm).array_type).base.is_shared(),
-            optional_AtomicMemoryOrder::new(),
-            ArrayIndexImmediateToWriteBarrier(imm),
-            array_set_op_kind::kAssign,
-        );
+        let array_value = array_obj.get::<internal_Union_e13b5<WasmArray, WasmNull>>();
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WasmBoundsCheckArray_V_Union_WasmArray_WasmNull_V_Word32_ValueType_O_47888(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, array_value, (*index).get::<WordWithBits<32>>(), array_obj.base.type_, OptionalV::<EagerFrameState>::new_T::<EagerFrameState>((*this).frame_state_));
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ArraySet_V_Union_WasmArray_WasmNull_V_Word32_V_Any_Value_b90ce(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, array_value, (*index).get::<WordWithBits<32>>(), (*value).op, (*(*imm).array_type).element_type(), (*(*imm).array_type).base.is_shared(), __Cr_optional_15d95::<u8>::__Cr_new_7944d(), ArrayIndexImmediateToWriteBarrier(imm), array_set_op_kind::kAssign);
     }
 
     #[inline]
@@ -1566,13 +1272,7 @@ impl WasmInJsInliningInterface_f3d6 {
         array_obj: Value,
         result: *mut Value,
     ) {
-        (*result).op = V_Any::new_Word32(AssemblerOpInterface_531a::ArrayLength(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            array_obj.get_Union_WasmArray_WasmNull(),
-            OptionalV_EagerFrameState::new_EagerFrameState((*this).frame_state_),
-            if array_obj.base.type_.base.is_nullable() { kWithNullCheck } else { kWithoutNullCheck },
-            array_obj.base.type_.base.is_shared(),
-        ));
+        (*result).op = V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ArrayLength_V_Union_WasmArray_WasmNull_OptionalV_EagerFrame_e0b9f(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, array_obj.get::<internal_Union_e13b5<WasmArray, WasmNull>>(), OptionalV::<EagerFrameState>::new_T::<EagerFrameState>((*this).frame_state_), if array_obj.base.type_.base.is_nullable() { kWithNullCheck } else { kWithoutNullCheck }, array_obj.base.type_.base.is_shared()));
     }
 
     // Unlike standalone Wasm compilation (which is isolate-independent and
@@ -1581,15 +1281,15 @@ impl WasmInJsInliningInterface_f3d6 {
     // `WasmTrustedInstanceData` known at compile time, so we can embed the RTT
     // `Map` directly as a `HeapConstant`.
     #[inline]
-    pub unsafe fn RttCanon(this: *mut Self, ref_index: ModuleTypeIndex) -> V_Map {
+    pub unsafe fn RttCanon(this: *mut Self, ref_index: ModuleTypeIndex) -> V<Map> {
         if Assembler_GraphVisitor_242c::generating_unreachable_operations(Self::Asm(this)) {
-            return V_Map::Invalid();
+            return V::<Map>::Invalid();
         }
-        let rtt_map = Cast_Map_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::get(
+        let rtt_map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                 WasmTrustedInstanceData::managed_object_maps(
                     PipelineData::wasm_instance(Assembler_GraphVisitor_242c::data(Self::Asm(this)))
-                        .op_arrow()
+                        .internal_op_arrow_const_e867b()
                         .op_arrow(),
                 )
                 .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
@@ -1597,9 +1297,9 @@ impl WasmInJsInliningInterface_f3d6 {
             ),
             SourceLocation::CurrentIfDebug(),
         );
-        AssemblerOpInterface_531a::HeapConstant_Map(
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_HeapConstant_T_2471_e085f::<Map>(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            JSHeapBroker::CanonicalPersistentHandle_Map(
+            JSHeapBroker::compiler_CanonicalPersistentHandle_T_293_084a3::<Map>(
                 PipelineData::broker(Assembler_GraphVisitor_242c::data(Self::Asm(this))),
                 rtt_map,
             ),
@@ -1619,7 +1319,7 @@ impl WasmInJsInliningInterface_f3d6 {
         result: *mut Value,
     ) {
         let target = (*result).base.type_;
-        if *SharedFlag::to_bool_ref(&target.base.is_shared()) {
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&target.base.is_shared()) {
             Self::Bailout(this, decoder);
             return;
         }
@@ -1634,13 +1334,7 @@ impl WasmInJsInliningInterface_f3d6 {
             to: target,
             exactness: GetExactness((*decoder).base.module_, target.heap_type()),
         };
-        (*result).op = V_Any::new_Object(AssemblerOpInterface_531a::WasmTypeCast(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            (*object).get_Object(),
-            OptionalV_Map::new_Map(rtt),
-            OptionalV_EagerFrameState::new_EagerFrameState((*this).frame_state_),
-            config,
-        ));
+        (*result).op = V::<Any>::new_T::<Object>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WasmTypeCast_V_Object_OptionalV_Map_OptionalV_EagerFrameStat_8c373(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, (*object).get::<Object>(), OptionalV::<Map>::new_T::<Map>(rtt), OptionalV::<EagerFrameState>::new_T::<EagerFrameState>((*this).frame_state_), config));
     }
 
     #[inline]
@@ -1662,14 +1356,8 @@ impl WasmInJsInliningInterface_f3d6 {
             to: ValueType::RefMaybeNull(type_, if null_succeeds { kNullable } else { kNonNullable }),
             exactness: kMayBeSubtype,
         };
-        let rtt = V_Map::new_OpIndex(OpIndex::Invalid());
-        (*result).op = V_Any::new_Object(AssemblerOpInterface_531a::WasmTypeCast(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            (*object).get_Object(),
-            OptionalV_Map::new_Map(rtt),
-            OptionalV_EagerFrameState::new_EagerFrameState((*this).frame_state_),
-            config,
-        ));
+        let rtt = V::<Map>::new_OpIndex(OpIndex::Invalid());
+        (*result).op = V::<Any>::new_T::<Object>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WasmTypeCast_V_Object_OptionalV_Map_OptionalV_EagerFrameStat_8c373(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, (*object).get::<Object>(), OptionalV::<Map>::new_T::<Map>(rtt), OptionalV::<EagerFrameState>::new_T::<EagerFrameState>((*this).frame_state_), config));
     }
 
     #[inline]
@@ -1721,7 +1409,7 @@ impl WasmInJsInliningInterface_f3d6 {
     pub unsafe fn Block_b2f6(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
-        p2: *mut *mut wasm_ControlBase_Value_NoValidationTag_db012,
+        p2: *mut *mut wasm_ControlBase_e00a7<Value>,
     ) {
         Self::Bailout(this, decoder);
     }
@@ -1730,7 +1418,7 @@ impl WasmInJsInliningInterface_f3d6 {
     pub unsafe fn Loop_adc0(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
-        p2: *mut *mut wasm_ControlBase_Value_NoValidationTag_db012,
+        p2: *mut *mut wasm_ControlBase_e00a7<Value>,
     ) {
         Self::Bailout(this, decoder);
     }
@@ -1740,7 +1428,7 @@ impl WasmInJsInliningInterface_f3d6 {
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *mut Value,
-        p3: *mut *mut wasm_ControlBase_Value_NoValidationTag_db012,
+        p3: *mut *mut wasm_ControlBase_e00a7<Value>,
     ) {
         Self::Bailout(this, decoder);
     }
@@ -1749,7 +1437,7 @@ impl WasmInJsInliningInterface_f3d6 {
     pub unsafe fn Else_e3d1(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
-        p2: *mut *mut wasm_ControlBase_Value_NoValidationTag_db012,
+        p2: *mut *mut wasm_ControlBase_e00a7<Value>,
     ) {
         Self::Bailout(this, decoder);
     }
@@ -1783,7 +1471,7 @@ impl WasmInJsInliningInterface_f3d6 {
     pub unsafe fn FallThruTo_7bb0(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
-        p2: *mut *mut wasm_ControlBase_Value_NoValidationTag_db012,
+        p2: *mut *mut wasm_ControlBase_e00a7<Value>,
     ) {
         Self::Bailout(this, decoder);
     }
@@ -1792,7 +1480,7 @@ impl WasmInJsInliningInterface_f3d6 {
     pub unsafe fn PopControl_8b46(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
-        p2: *mut *mut wasm_ControlBase_Value_NoValidationTag_db012,
+        p2: *mut *mut wasm_ControlBase_e00a7<Value>,
     ) {
         Self::Bailout(this, decoder);
     }
@@ -1813,7 +1501,7 @@ impl WasmInJsInliningInterface_f3d6 {
     pub unsafe fn Try_8d2e(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
-        p2: *mut *mut wasm_ControlBase_Value_NoValidationTag_db012,
+        p2: *mut *mut wasm_ControlBase_e00a7<Value>,
     ) {
         Self::Bailout(this, decoder);
     }
@@ -1832,7 +1520,7 @@ impl WasmInJsInliningInterface_f3d6 {
     pub unsafe fn Rethrow_f037(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
-        p2: *mut *mut wasm_ControlBase_Value_NoValidationTag_db012,
+        p2: *mut *mut wasm_ControlBase_e00a7<Value>,
     ) {
         Self::Bailout(this, decoder);
     }
@@ -1842,8 +1530,8 @@ impl WasmInJsInliningInterface_f3d6 {
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *mut TagIndexImmediate,
-        p3: *mut *mut wasm_ControlBase_Value_NoValidationTag_db012,
-        p4: *mut base_Vector_Value_2efc9,
+        p3: *mut *mut wasm_ControlBase_e00a7<Value>,
+        p4: *mut base_Vector_02473<Value>,
     ) {
         Self::Bailout(this, decoder);
     }
@@ -1853,7 +1541,7 @@ impl WasmInJsInliningInterface_f3d6 {
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *mut u32,
-        p3: *mut *mut wasm_ControlBase_Value_NoValidationTag_db012,
+        p3: *mut *mut wasm_ControlBase_e00a7<Value>,
     ) {
         Self::Bailout(this, decoder);
     }
@@ -1862,7 +1550,7 @@ impl WasmInJsInliningInterface_f3d6 {
     pub unsafe fn CatchAll_780c(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
-        p2: *mut *mut wasm_ControlBase_Value_NoValidationTag_db012,
+        p2: *mut *mut wasm_ControlBase_e00a7<Value>,
     ) {
         Self::Bailout(this, decoder);
     }
@@ -1871,7 +1559,7 @@ impl WasmInJsInliningInterface_f3d6 {
     pub unsafe fn TryTable_483d(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
-        p2: *mut *mut wasm_ControlBase_Value_NoValidationTag_db012,
+        p2: *mut *mut wasm_ControlBase_e00a7<Value>,
     ) {
         Self::Bailout(this, decoder);
     }
@@ -1880,9 +1568,9 @@ impl WasmInJsInliningInterface_f3d6 {
     pub unsafe fn CatchCase_d1fa(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
-        p2: *mut *mut wasm_ControlBase_Value_NoValidationTag_db012,
+        p2: *mut *mut wasm_ControlBase_e00a7<Value>,
         p3: *mut CatchCase,
-        p4: *mut base_Vector_Value_2efc9,
+        p4: *mut base_Vector_02473<Value>,
     ) {
         Self::Bailout(this, decoder);
     }
@@ -1945,7 +1633,7 @@ impl WasmInJsInliningInterface_f3d6 {
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *mut Value,
-        p3: *mut *const FunctionSig,
+        p3: *mut *const Signature<ValueType>,
         p4: *mut *mut rt::c_void,
         p5: *mut *mut Value,
     ) {
@@ -1957,7 +1645,7 @@ impl WasmInJsInliningInterface_f3d6 {
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *mut Value,
-        p3: *mut *const FunctionSig,
+        p3: *mut *const Signature<ValueType>,
         p4: *mut *mut rt::c_void,
     ) {
         Self::Bailout(this, decoder);
@@ -1992,7 +1680,7 @@ impl WasmInJsInliningInterface_f3d6 {
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *mut ContIndexImmediate,
-        p3: *mut Vector_HandlerCase,
+        p3: *mut base_Vector_02473<HandlerCase>,
         p4: *mut Value,
         p5: *mut *mut rt::c_void,
         p6: *mut *mut Value,
@@ -2028,7 +1716,7 @@ impl WasmInJsInliningInterface_f3d6 {
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *mut ContIndexImmediate,
         p3: *mut TagIndexImmediate,
-        p4: *mut Vector_HandlerCase,
+        p4: *mut base_Vector_02473<HandlerCase>,
         p5: *mut Value,
         p6: *mut *mut rt::c_void,
         p7: *mut *mut Value,
@@ -2041,7 +1729,7 @@ impl WasmInJsInliningInterface_f3d6 {
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *mut ContIndexImmediate,
-        p3: *mut Vector_HandlerCase,
+        p3: *mut base_Vector_02473<HandlerCase>,
         p4: *mut Value,
         p5: *mut Value,
         p6: *mut *mut Value,
@@ -2399,25 +2087,12 @@ impl WasmInJsInliningInterface_f3d6 {
     }
 
     #[inline]
-    pub unsafe fn StructAtomicGet_Value_ref_7baa(
+    pub unsafe fn StructAtomicGet<T: Copy>(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *mut Value,
         p3: *mut FieldImmediate,
-        p4: *mut bool,
-        p5: *mut AtomicMemoryOrder,
-        p6: *mut *mut Value,
-    ) {
-        Self::Bailout(this, decoder);
-    }
-
-    #[inline]
-    pub unsafe fn StructAtomicGet_Value_ref_40f0(
-        this: *mut Self,
-        decoder: *mut WasmFullDecoder_NoValidationTag_6328,
-        p2: *mut Value,
-        p3: *mut FieldImmediate,
-        p4: *const bool,
+        p4: T,
         p5: *mut AtomicMemoryOrder,
         p6: *mut *mut Value,
     ) {
@@ -2437,27 +2112,13 @@ impl WasmInJsInliningInterface_f3d6 {
     }
 
     #[inline]
-    pub unsafe fn ArrayAtomicGet_Value_ref_5229(
+    pub unsafe fn ArrayAtomicGet<T: Copy>(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *mut Value,
         p3: *mut ArrayIndexImmediate,
         p4: *mut Value,
-        p5: *mut bool,
-        p6: *mut AtomicMemoryOrder,
-        p7: *mut *mut Value,
-    ) {
-        Self::Bailout(this, decoder);
-    }
-
-    #[inline]
-    pub unsafe fn ArrayAtomicGet_Value_ref_5b46(
-        this: *mut Self,
-        decoder: *mut WasmFullDecoder_NoValidationTag_6328,
-        p2: *mut Value,
-        p3: *mut ArrayIndexImmediate,
-        p4: *mut Value,
-        p5: *const bool,
+        p5: T,
         p6: *mut AtomicMemoryOrder,
         p7: *mut *mut Value,
     ) {
@@ -2620,19 +2281,7 @@ impl WasmInJsInliningInterface_f3d6 {
     }
 
     #[inline]
-    pub unsafe fn BrOnNull_Value_ref_4d0b(
-        this: *mut Self,
-        decoder: *mut WasmFullDecoder_NoValidationTag_6328,
-        p2: *mut Value,
-        p3: *mut u32,
-        p4: *mut bool,
-        p5: *mut *mut Value,
-    ) {
-        Self::Bailout(this, decoder);
-    }
-
-    #[inline]
-    pub unsafe fn BrOnNull_Value_ref_u32_ref_bool_Value_ptr(
+    pub unsafe fn BrOnNull(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *mut Value,
@@ -2762,7 +2411,7 @@ impl WasmInJsInliningInterface_f3d6 {
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *mut WasmOpcode,
         p3: *mut SimdLaneImmediate,
-        p4: *mut base_Vector_const_Value_91c72,
+        p4: *mut base_Vector_d161b<Value>,
         p5: *mut *mut Value,
     ) {
         Self::Bailout(this, decoder);
@@ -3214,338 +2863,4 @@ impl WasmInJsInliningInterface_f3d6 {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_242c { (*this).asm_ }
-}
-
-impl WasmInJSInliningReducer_25a5 {
-    pub unsafe fn TryInlineWasmBody(
-        this: *mut Self,
-        inlined_data: *const WasmInlinedFunctionData,
-        arguments: Vector_const_OpIndex,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-    ) -> WasmBodyInliningResult {
-        let native_module = (*inlined_data).native_module;
-        let func_idx = (*inlined_data).function_index;
-        let mut frame_state = (*inlined_data).js_caller_frame_state;
-        let module = NativeModule::module(native_module);
-        let func: *const WasmFunction =
-            vector_WasmFunction::op_index_const(&raw const (*module).functions, func_idx as usize);
-        if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
-            {
-                rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_5d8c8(
-                        op_shl_StdoutStream_7d60(
-                            __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3752a(
-                                op_shl_StdoutStream_string_0(
-                                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(
-                                        op_shl_StdoutStream_u32_0(
-                                            __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(
-                                                t_1.live(),
-                                                c"Considering Wasm function [".as_ptr() as *const [i8; 28],
-                                            ),
-                                            func_idx,
-                                        ),
-                                        c"] ".as_ptr() as *const [i8; 3],
-                                    ),
-                                    {
-                                        JSInliner::WasmFunctionNameForTrace(t_2.p(), native_module, func_idx as i32);
-                                        t_2.live()
-                                    },
-                                ),
-                                c" of module ".as_ptr() as *const [i8; 12],
-                            ),
-                            module,
-                        ),
-                        c" for inlining".as_ptr() as *const [i8; 14],
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
-                );
-            }
-        }
-        // TODO(353475584): Support 32-bit platforms by using `Int64LoweringReducer`
-        // in the JS pipeline.
-        if !Is64() {
-            if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
-                {
-                    rt::temp!(t_3, StdoutStream);
-                    StdoutStream::ctor(t_3.p());
-                    ostream::__Cr_op_shl_fn_54236(
-                        __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_e0e96(
-                            t_3.live(),
-                            c"- not inlining: 32-bit platforms are not supported".as_ptr() as *const [i8; 51],
-                        ) as *mut ostream,
-                        Some(endl_i8_char_traits_i8),
-                    );
-                }
-            }
-            return WasmBodyInliningResult::Failed();
-        }
-        if func_idx < (*module).num_imported_functions {
-            if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
-                {
-                    rt::temp!(t_4, StdoutStream);
-                    StdoutStream::ctor(t_4.p());
-                    ostream::__Cr_op_shl_fn_54236(
-                        __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_065ab(
-                            t_4.live(),
-                            c"- not inlining: call to an imported function".as_ptr() as *const [i8; 45],
-                        ) as *mut ostream,
-                        Some(endl_i8_char_traits_i8),
-                    );
-                }
-            }
-            return WasmBodyInliningResult::Failed();
-        }
-        let has_current_catch_block: bool =
-            !Assembler_GraphVisitor_242c::current_catch_block(Self::Asm(this)).is_null();
-        if *LazyDeoptOnThrow::to_bool_ref(&raw const lazy_deopt_on_throw) {
-            if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
-                {
-                    rt::temp!(t_5, StdoutStream);
-                    StdoutStream::ctor(t_5.p());
-                    ostream::__Cr_op_shl_fn_54236(
-                        __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_55c31(
-                            t_5.live(),
-                            c"- not inlining: call marked with LazyDeoptOnThrow{true}".as_ptr() as *const [i8; 56],
-                        ) as *mut ostream,
-                        Some(endl_i8_char_traits_i8),
-                    );
-                }
-            }
-            return WasmBodyInliningResult::Failed();
-        }
-        if has_current_catch_block {
-            if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
-                {
-                    rt::temp!(t_6, StdoutStream);
-                    StdoutStream::ctor(t_6.p());
-                    ostream::__Cr_op_shl_fn_54236(
-                        __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_065ab(
-                            t_6.live(),
-                            c"- not inlining: a current catch block is set".as_ptr() as *const [i8; 45],
-                        ) as *mut ostream,
-                        Some(endl_i8_char_traits_i8),
-                    );
-                }
-            }
-            return WasmBodyInliningResult::Failed();
-        }
-        let module_bytes = NativeModule::wire_bytes(native_module);
-        let start: *const u8 = module_bytes.begin().offset((*func).code.offset() as isize);
-        let end: *const u8 = module_bytes.begin().offset((*func).code.end_offset() as isize);
-        let func_body = FunctionBody::new((*func).sig, (*func).code.offset(), start, end);
-        let mut env = CompilationEnv::ForModule(native_module);
-        let _env = rt::guard(&raw mut env);
-        let mut detected = WasmDetectedFeatures::new();
-        let mut arguments_without_instance: Vector_const_OpIndex = arguments.SubVectorFrom(1);
-        let mut trusted_instance_data =
-            V_WasmTrustedInstanceData::new_OpIndex(*arguments.op_index(kWasmInstanceDataParameterIndex as usize));
-        let inlinee_body_and_rest = Assembler_GraphVisitor_242c::NewBlock(Self::Asm(this));
-        AssemblerOpInterface_531a::Goto(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            inlinee_body_and_rest,
-        );
-        // First pass: Decode Wasm body to see if we could inline or would bail out.
-        // Emit into an unreachable block. We are not interested in the operations at
-        // this point, only in the decoder status afterwards.
-        let unreachable = Assembler_GraphVisitor_242c::NewBlock(Self::Asm(this));
-        Assembler_GraphVisitor_242c::Bind(Self::Asm(this), unreachable, SourceLocation::CurrentIfDebug());
-        {
-            rt::local!(can_inline_decoder, WasmFullDecoder_NoValidationTag_6328);
-            WasmFullDecoder_NoValidationTag_6328::ctor_b52a(
-                can_inline_decoder,
-                Assembler_GraphVisitor_242c::phase_zone(Self::Asm(this)),
-                env.module,
-                env.enabled_features,
-                &raw mut detected,
-                &raw const func_body,
-                Self::Asm(this),
-                &raw mut arguments_without_instance,
-                &raw mut trusted_instance_data,
-                &raw mut frame_state,
-                SourcePosition_kNotInlined_.p(),
-            );
-            let _can_inline_decoder = rt::guard(can_inline_decoder);
-            WasmFullDecoder_NoValidationTag_6328::Decode(can_inline_decoder);
-            // The function was already validated, so decoding can only fail if we
-            // bailed out due to an unsupported instruction.
-            if !Decoder::ok(can_inline_decoder as *const Decoder) {
-                if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
-                    {
-                        rt::temp!(t_7, StdoutStream);
-                        StdoutStream::ctor(t_7.p());
-                        ostream::__Cr_op_shl_fn_54236(
-                            op_shl_StdoutStream_string_0(
-                                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(
-                                    t_7.live(),
-                                    c"- not inlining: ".as_ptr() as *const [i8; 17],
-                                ),
-                                WasmError::message(Decoder::error(can_inline_decoder as *const Decoder)),
-                            ) as *mut ostream,
-                            Some(endl_i8_char_traits_i8),
-                        );
-                    }
-                }
-                Assembler_GraphVisitor_242c::Bind(
-                    Self::Asm(this),
-                    inlinee_body_and_rest,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                return WasmBodyInliningResult::Failed();
-            }
-        }
-        // The inlining succeeded, register the inlined Wasm function in the
-        // compilation info.
-        let mut inlining_id = OptimizedCompilationInfo::AddInlinedFunction(
-            PipelineData::info(Assembler_GraphVisitor_242c::data(Self::Asm(this))),
-            (*inlined_data).shared_fct_info,
-            Handle_BytecodeArray::new(),
-            (*inlined_data).call_pos,
-        );
-        Assembler_GraphVisitor_242c::Bind(Self::Asm(this), inlinee_body_and_rest, SourceLocation::CurrentIfDebug());
-        rt::local!(emitting_decoder, WasmFullDecoder_NoValidationTag_6328);
-        WasmFullDecoder_NoValidationTag_6328::ctor_277d(
-            emitting_decoder,
-            Assembler_GraphVisitor_242c::phase_zone(Self::Asm(this)),
-            env.module,
-            env.enabled_features,
-            &raw mut detected,
-            &raw const func_body,
-            Self::Asm(this),
-            &raw mut arguments_without_instance,
-            &raw mut trusted_instance_data,
-            &raw mut frame_state,
-            &raw mut inlining_id,
-        );
-        let _emitting_decoder = rt::guard(emitting_decoder);
-        WasmFullDecoder_NoValidationTag_6328::Decode(emitting_decoder);
-        PipelineData::set_wasm_in_js_inlined_any_body(Assembler_GraphVisitor_242c::data(Self::Asm(this)));
-        if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
-            {
-                rt::temp!(t_8, StdoutStream);
-                StdoutStream::ctor(t_8.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d5e32(
-                        t_8.live(),
-                        c"- inlining Wasm function".as_ptr() as *const [i8; 25],
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
-                );
-            }
-        }
-        WasmInJsInliningInterface_f3d6::result(WasmFullDecoder_NoValidationTag_6328::interface(emitting_decoder))
-    }
-
-    pub unsafe fn CreateWasmInlinedIntoJSFrameState(
-        this: *mut Self,
-        js_context: V_Context,
-        outer_frame_state: V_LazyFrameState,
-        shared_function_info: SharedFunctionInfoRef,
-    ) -> V_EagerFrameState {
-        // Wasm functions don't have JavaScript parameters or locals.
-        // The only important part of the `FrameState` is the `SharedFunctionInfo`
-        // and `FrameStateType`.
-        let kParameterCount: u16 = 0;
-        let kMaxArguments: u16 = 0;
-        let kLocalCount: i32 = 0;
-        let frame_type: FrameStateType = frame_state_type::kWasmInlinedIntoJS;
-        let mut bytecode_array_handle = Handle_BytecodeArray::new();
-        let zone = ZoneWithName_compilation_zone::to_Zone_ptr(PipelineData::compilation_zone(
-            Assembler_GraphVisitor_242c::data(Self::Asm(this)),
-        ));
-        let mut frame_state_function_info = Zone::New_7a1b(
-            zone,
-            &raw const frame_type,
-            &raw const kParameterCount,
-            &raw const kMaxArguments,
-            &raw const kLocalCount,
-            &mut SharedFunctionInfoRef::object(&raw const shared_function_info),
-            &raw mut bytecode_array_handle,
-        ) as *const FrameStateFunctionInfo;
-        let frame_state_info = Zone::New_FrameStateInfo_a9ab(
-            zone,
-            &mut BytecodeOffset::None_(),
-            &mut OutputFrameStateCombine::Ignore(),
-            &raw mut frame_state_function_info,
-        ) as *const FrameStateInfo;
-        // We are adding several dummy inputs to the `FrameState` here to satisfy
-        // invariants in, e.g. the `InstructionSelector`, even though we never
-        // actually deopt to an inlined Wasm function.
-        // This `FrameState` is just required for accurate stack traces.
-        rt::local!(builder, FrameStateData_Builder);
-        FrameStateData_Builder::ctor(builder);
-        let _builder = rt::guard(builder);
-        FrameStateData_Builder::AddParentFrameState(builder, V_AnyFrameState::new_LazyFrameState(outer_frame_state));
-        // Closure.
-        FrameStateData_Builder::AddInput(
-            builder,
-            MachineType::AnyTagged(),
-            AssemblerOpInterface_531a::LoadRoot_0(
-                &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            )
-            .base,
-        );
-        FrameStateData_Builder::AddInput(builder, MachineType::AnyTagged(), js_context.base);
-        // Dummy param, probably for accumulator in Ignition.
-        FrameStateData_Builder::AddUnusedRegister(builder);
-        let kInlined: bool = true;
-        AssemblerOpInterface_531a::FrameState_EagerFrameState(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            FrameStateData_Builder::Inputs(builder),
-            kInlined,
-            FrameStateData_Builder::AllocateFrameStateData(builder, frame_state_info, zone),
-        )
-    }
-
-    pub unsafe fn CreateJSWasmCallBuiltinContinuationFrameState(
-        this: *mut Self,
-        js_context: V_Context,
-        outer_frame_state: V_LazyFrameState,
-        mut signature: *const CanonicalSig,
-    ) -> V_LazyFrameState {
-        let kParameterCount: u16 = 0;
-        let kLocalCount: i32 = 0;
-        let frame_type: FrameStateType = frame_state_type::kJSToWasmBuiltinContinuation;
-        let mut shared = Handle_SharedFunctionInfo::new();
-        let zone = ZoneWithName_compilation_zone::to_Zone_ptr(PipelineData::compilation_zone(
-            Assembler_GraphVisitor_242c::data(Self::Asm(this)),
-        ));
-        let mut frame_state_function_info = Zone::New_444e(
-            zone,
-            &raw const frame_type,
-            &raw const kParameterCount,
-            &raw const kLocalCount,
-            &raw mut shared,
-            &raw mut signature,
-        ) as *const FrameStateFunctionInfo;
-        let frame_state_info = Zone::New_FrameStateInfo_a9ab(
-            zone,
-            &mut Builtins::GetContinuationBytecodeOffset(builtin::JSToWasmLazyDeoptContinuation),
-            &mut OutputFrameStateCombine::Ignore(),
-            &raw mut frame_state_function_info,
-        ) as *const FrameStateInfo;
-        rt::local!(builder, FrameStateData_Builder);
-        FrameStateData_Builder::ctor(builder);
-        let _builder = rt::guard(builder);
-        FrameStateData_Builder::AddParentFrameState(builder, V_AnyFrameState::new_LazyFrameState(outer_frame_state));
-        // Closure
-        FrameStateData_Builder::AddInput(
-            builder,
-            MachineType::AnyTagged(),
-            AssemblerOpInterface_531a::LoadRoot_0(
-                &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            )
-            .base,
-        );
-        FrameStateData_Builder::AddInput(builder, MachineType::AnyTagged(), js_context.base);
-        let kInlined: bool = true;
-        AssemblerOpInterface_531a::FrameState_LazyFrameState(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
-            FrameStateData_Builder::Inputs(builder),
-            kInlined,
-            FrameStateData_Builder::AllocateFrameStateData(builder, frame_state_info, zone),
-        )
-    }
 }

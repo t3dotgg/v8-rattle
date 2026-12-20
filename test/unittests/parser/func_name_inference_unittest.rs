@@ -27,52 +27,46 @@
 //
 // From test/unittests/parser/func-name-inference-unittest.cc
 
-use crate::include::v8_local_handle::{
-    HandleScope, MaybeLocal_String_, MaybeLocal_Value, v8_Local_Script_c65f6, v8_MaybeLocal_Script_d6e5f,
-};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_primitive::new_string_type;
+use crate::include::v8_script::Script;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_760d_8760d, __Cr_unique_ptr_7c15_b7c15, __Cr_unique_ptr_d247_fd247, __Cr_unique_ptr_dc35_9dc35,
+    __Cr_unique_ptr_fa69_afa69, make_unique_T_712, unique_ptr_07ec, unique_ptr_0a9d, unique_ptr_0da5, unique_ptr_1622,
+    unique_ptr_1dda, unique_ptr_1ee4, unique_ptr_20b2, unique_ptr_2113, unique_ptr_2c29, unique_ptr_36ad,
+    unique_ptr_4d1d, unique_ptr_5486, unique_ptr_5afc, unique_ptr_6073, unique_ptr_6d62, unique_ptr_79b9,
+    unique_ptr_8e68, unique_ptr_93c7, unique_ptr_9e32, unique_ptr_ab1f, unique_ptr_b605, unique_ptr_e3d6,
+    unique_ptr_e44a, unique_ptr_fe5f,
+};
 use crate::lib::string::string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::vector::OneByteVector;
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::copies::base::logging::CmpNEImpl_i32_i32;
 use crate::src::debug::debug::Debug;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_Object, DirectHandle_SharedFunctionInfo, DirectHandle_String_, Handle_Script,
-};
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::objects::casting::{
-    Cast_JSFunction_Object_Tagged, Cast_Script_HeapObject_Tagged, Cast_SharedFunctionInfo_Object_Handle,
-    Cast_SharedFunctionInfo_Object_Tagged, Cast_String__c240,
+    internal_Cast_T_SourceLocation_520_31341, internal_Cast_T_SourceLocation_520_d4b93,
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::heap_object::{IsSharedFunctionInfo, IsString_Tagged_HeapObject};
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::script::Script;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{String_, String__FlatContent};
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::strings::string_search::SearchString_u8_u8;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_1ec3_712_81ec3, __Cr_make_unique_2d47_712_52d47, __Cr_make_unique_ab3a_712_3ab3a,
-    __Cr_make_unique_d7af_712_bd7af, __Cr_make_unique_f418_712_ef418, __Cr_unique_ptr_7c15_b7c15,
-    __Cr_unique_ptr_d247_fd247, __Cr_unique_ptr_dc35_9dc35, __Cr_unique_ptr_fa69_afa69, make_unique_011a,
-    make_unique_2831, make_unique_2ab6, make_unique_3406, make_unique_44da, make_unique_4666, make_unique_484c,
-    make_unique_5847, make_unique_6b44, make_unique_6da6, make_unique_70a2, make_unique_7491, make_unique_776f,
-    make_unique_7974, make_unique_7d14, make_unique_9f89, make_unique_a8b3, make_unique_aa8b, make_unique_ad40,
-    make_unique_bd57, make_unique_d4d3, make_unique_e23c, make_unique_f68e, make_unique_ff85, unique_ptr_07ec,
-    unique_ptr_0a9d, unique_ptr_0da5, unique_ptr_1622, unique_ptr_1dda, unique_ptr_1ee4, unique_ptr_20b2,
-    unique_ptr_2113, unique_ptr_2c29, unique_ptr_36ad, unique_ptr_4d1d, unique_ptr_5486, unique_ptr_5afc,
-    unique_ptr_6073, unique_ptr_6d62, unique_ptr_760d, unique_ptr_79b9, unique_ptr_8e68, unique_ptr_93c7,
-    unique_ptr_9e32, unique_ptr_ab1f, unique_ptr_b605, unique_ptr_e3d6, unique_ptr_e44a, unique_ptr_fe5f,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_FuncNameInferenceTest, SuiteApiResolver_FuncNameInferenceTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_FuncNameInferenceTest;
 use crate::test_::unittests::test_utils::{
-    TestWithContext, TestWithNativeContext, WithIsolateMixin_TestWithPlatform, v8_TestWithIsolate,
+    TestWithNativeContext, WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform,
+    WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -81,7 +75,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{CmpHelperSTREQ, MakeAndRegisterTestInfo};
 
@@ -122,59 +116,76 @@ pub static FuncNameInferenceTest_VTABLE: rt::Const<(rt::VTable<FuncNameInference
 impl FuncNameInferenceTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) = &raw const FuncNameInferenceTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 
     #[inline]
     pub unsafe fn CheckFunctionName(
         this: *mut Self,
-        script: v8_Local_Script_c65f6,
+        script: Local<Script>,
         func_pos_src: *const i8,
         ref_inferred_name: *const i8,
     ) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        // Get script source.
-        let obj = DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(
-            Utils::v8_OpenDirectHandle_Script_ptr_bool_c5fad(v8_Local_Script_c65f6::op_deref(&raw const script), false),
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
-        let shared_function = DirectHandle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
-            if IsSharedFunctionInfo(obj.op_deref()) {
-                Cast_SharedFunctionInfo_Object_Tagged(obj.op_deref(), SourceLocation::CurrentIfDebug())
+        // Get script source.
+        let obj = DirectHandle::<Object>::new_T_669::<JSFunction>(Utils::v8_OpenDirectHandle_Script_ptr_bool_c5fad(
+            Local::<Script>::op_deref(&raw const script),
+            false,
+        ));
+        let shared_function = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
+            if IsSharedFunctionInfo(obj.internal_op_deref_const_1a7e3()) {
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
+                    obj.internal_op_deref_const_1a7e3(),
+                    SourceLocation::CurrentIfDebug(),
+                )
             } else {
                 JSFunction::shared(
-                    Cast_JSFunction_Object_Tagged(obj.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
+                        obj.internal_op_deref_const_1a7e3(),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
                 )
             },
             isolate,
         );
-        let i_script = Handle_Script::new_Tagged_Script_Isolate_ptr(
-            Cast_Script_HeapObject_Tagged(
-                SharedFunctionInfo::script(shared_function.op_arrow().op_arrow().op_arrow()),
+        let i_script = Handle::<crate::src::objects::script::Script>::internal_new_T_Isolate_ptr_8d6f3(
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<crate::src::objects::script::Script>(
+                SharedFunctionInfo::script(shared_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             isolate,
         );
         rt::check!(
-            IsString_Tagged_HeapObject(Script::source(i_script.op_arrow().op_arrow()).base),
+            IsString_Tagged_HeapObject(
+                crate::src::objects::script::Script::source(i_script.internal_op_arrow_const_e867b().op_arrow()).base
+            ),
             V8_Fatal,
             c"IsString(i_script->source())"
         );
-        let script_src = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
-            Cast_String__c240(Script::source(i_script.op_arrow().op_arrow()), SourceLocation::CurrentIfDebug()),
+        let script_src = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+                crate::src::objects::script::Script::source(i_script.internal_op_arrow_const_e867b().op_arrow()),
+                SourceLocation::CurrentIfDebug(),
+            ),
             isolate,
         );
         // Find the position of a given func source substring in the source.
         let func_pos: i32 = {
-            let no_gc = DisallowGarbageCollection::new();
+            let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
             let func_pos_str = OneByteVector(func_pos_src);
             let mut script_content = rt::room!(String__FlatContent);
             String_::GetFlatContent(
                 &raw mut script_content,
-                script_src.op_arrow().op_arrow().op_arrow(),
+                script_src.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 &raw const no_gc,
             );
             SearchString_u8_u8(
@@ -188,13 +199,17 @@ impl FuncNameInferenceTest {
         rt::check!(_cmp, V8_Fatal, c"0 != func_pos");
         // Obtain SharedFunctionInfo for the function.
         let shared_func_info =
-            DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(Cast_SharedFunctionInfo_Object_Handle(
+            DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                SharedFunctionInfo,
+            >(
                 Debug::FindInnermostContainingFunctionInfo(Isolate::debug(isolate), i_script, func_pos),
                 SourceLocation::CurrentIfDebug(),
             ));
         // Verify inferred function name.
         let mut inferred_name = String_::ToCString(
-            SharedFunctionInfo::inferred_name(shared_func_info.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            SharedFunctionInfo::inferred_name(shared_func_info.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                .op_arrow(),
             std::ptr::null_mut::<usize>(),
         );
         let _inferred_name = rt::guard(&raw mut inferred_name);
@@ -232,15 +247,14 @@ impl FuncNameInferenceTest {
         this: *mut Self,
         isolate: *mut crate::include::v8_isolate::Isolate,
         src: *const i8,
-    ) -> v8_Local_Script_c65f6 {
-        v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut crate::include::v8_script::Script::Compile(
-            TestWithContext::v8_context(this as *const TestWithContext),
-            MaybeLocal_String_::ToLocalChecked(&mut crate::include::v8_primitive::String_::NewFromUtf8(
-                isolate,
-                src,
-                new_string_type::kNormal,
-                -1,
-            )),
+    ) -> Local<Script> {
+        MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
+                &mut crate::include::v8_primitive::String_::NewFromUtf8(isolate, src, new_string_type::kNormal, -1),
+            ),
             std::ptr::null_mut::<ScriptOrigin>(),
         ))
     }
@@ -316,47 +330,50 @@ impl FuncNameInferenceTest_GlobalProperty_Test {
 pub static FuncNameInferenceTest_GlobalProperty_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FuncNameInferenceTest_GlobalProperty_Test_test_info_() {
-    *FuncNameInferenceTest_GlobalProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_760d);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GlobalProperty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FuncNameInferenceTest_GlobalProperty_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_760d_8760d);
+            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"GlobalProperty".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        88,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_FuncNameInferenceTest(),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                     88,
-                );
-                t_2.live()
-            },
-            GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                88,
-            ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                88,
-            ),
-            unique_ptr_760d::release({
-                *t_4.p() = make_unique_3406();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                    88,
+                ),
+                __Cr_unique_ptr_760d_8760d::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_GlobalProperty_Test>>(
+                        TestFactoryImpl::<FuncNameInferenceTest_GlobalProperty_Test>::internal_new_30ea1(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FuncNameInferenceTest_GlobalProperty_Test {
@@ -439,7 +456,7 @@ pub unsafe fn start_FuncNameInferenceTest_GlobalVar_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e44a);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalVar".as_ptr(),
@@ -452,7 +469,7 @@ pub unsafe fn start_FuncNameInferenceTest_GlobalVar_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -461,16 +478,20 @@ pub unsafe fn start_FuncNameInferenceTest_GlobalVar_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 98,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 98,
             ),
             unique_ptr_e44a::release({
-                *t_4.p() = make_unique_ad40();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_GlobalVar_Test>>(TestFactoryImpl::<
+                        FuncNameInferenceTest_GlobalVar_Test,
+                    >::internal_new_6ee14(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -558,7 +579,7 @@ pub unsafe fn start_FuncNameInferenceTest_LocalVar_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fe5f);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LocalVar".as_ptr(),
@@ -571,7 +592,7 @@ pub unsafe fn start_FuncNameInferenceTest_LocalVar_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -580,16 +601,20 @@ pub unsafe fn start_FuncNameInferenceTest_LocalVar_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 109,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 109,
             ),
             unique_ptr_fe5f::release({
-                *t_4.p() = make_unique_7974();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_LocalVar_Test>>(TestFactoryImpl::<
+                        FuncNameInferenceTest_LocalVar_Test,
+                    >::internal_new_7d13b(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -672,47 +697,50 @@ impl FuncNameInferenceTest_ObjectProperty_Test {
 pub static FuncNameInferenceTest_ObjectProperty_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FuncNameInferenceTest_ObjectProperty_Test_test_info_() {
-    *FuncNameInferenceTest_ObjectProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1ee4);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ObjectProperty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FuncNameInferenceTest_ObjectProperty_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_1ee4);
+            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"ObjectProperty".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        122,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_FuncNameInferenceTest(),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                     122,
-                );
-                t_2.live()
-            },
-            GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                122,
-            ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                122,
-            ),
-            unique_ptr_1ee4::release({
-                *t_4.p() = make_unique_4666();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                    122,
+                ),
+                unique_ptr_1ee4::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_ObjectProperty_Test>>(
+                        TestFactoryImpl::<FuncNameInferenceTest_ObjectProperty_Test>::internal_new_e1f3e(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FuncNameInferenceTest_ObjectProperty_Test {
@@ -786,47 +814,50 @@ impl FuncNameInferenceTest_InConstructor_Test {
 pub static FuncNameInferenceTest_InConstructor_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FuncNameInferenceTest_InConstructor_Test_test_info_() {
-    *FuncNameInferenceTest_InConstructor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_dc35_9dc35);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InConstructor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FuncNameInferenceTest_InConstructor_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_dc35_9dc35);
+            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"InConstructor".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        135,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_FuncNameInferenceTest(),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                     135,
-                );
-                t_2.live()
-            },
-            GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                135,
-            ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                135,
-            ),
-            __Cr_unique_ptr_dc35_9dc35::release({
-                *t_4.p() = __Cr_make_unique_ab3a_712_3ab3a();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                    135,
+                ),
+                __Cr_unique_ptr_dc35_9dc35::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_InConstructor_Test>>(
+                        TestFactoryImpl::<FuncNameInferenceTest_InConstructor_Test>::internal_new_8b099(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FuncNameInferenceTest_InConstructor_Test {
@@ -905,7 +936,7 @@ pub unsafe fn start_FuncNameInferenceTest_Factory_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a9d);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Factory".as_ptr(),
@@ -918,7 +949,7 @@ pub unsafe fn start_FuncNameInferenceTest_Factory_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -927,16 +958,19 @@ pub unsafe fn start_FuncNameInferenceTest_Factory_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 148,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 148,
             ),
             unique_ptr_0a9d::release({
-                *t_4.p() = make_unique_a8b3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_Factory_Test>>(TestFactoryImpl::<
+                    FuncNameInferenceTest_Factory_Test,
+                >::internal_new_96628(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1031,7 +1065,7 @@ pub unsafe fn start_FuncNameInferenceTest_Static_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6073);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Static".as_ptr(),
@@ -1044,7 +1078,7 @@ pub unsafe fn start_FuncNameInferenceTest_Static_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1053,16 +1087,19 @@ pub unsafe fn start_FuncNameInferenceTest_Static_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 163,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 163,
             ),
             unique_ptr_6073::release({
-                *t_4.p() = make_unique_2831();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_Static_Test>>(TestFactoryImpl::<
+                    FuncNameInferenceTest_Static_Test,
+                >::internal_new_6b58c(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1157,7 +1194,7 @@ pub unsafe fn start_FuncNameInferenceTest_Prototype_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1622);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Prototype".as_ptr(),
@@ -1170,7 +1207,7 @@ pub unsafe fn start_FuncNameInferenceTest_Prototype_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1179,16 +1216,20 @@ pub unsafe fn start_FuncNameInferenceTest_Prototype_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 180,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 180,
             ),
             unique_ptr_1622::release({
-                *t_4.p() = make_unique_5847();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_Prototype_Test>>(TestFactoryImpl::<
+                        FuncNameInferenceTest_Prototype_Test,
+                    >::internal_new_c3244(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1266,47 +1307,50 @@ impl FuncNameInferenceTest_ObjectLiteral_Test {
 pub static FuncNameInferenceTest_ObjectLiteral_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FuncNameInferenceTest_ObjectLiteral_Test_test_info_() {
-    *FuncNameInferenceTest_ObjectLiteral_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_20b2);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ObjectLiteral".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FuncNameInferenceTest_ObjectLiteral_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_20b2);
+            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"ObjectLiteral".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        197,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_FuncNameInferenceTest(),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                     197,
-                );
-                t_2.live()
-            },
-            GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                197,
-            ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                197,
-            ),
-            unique_ptr_20b2::release({
-                *t_4.p() = make_unique_6b44();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                    197,
+                ),
+                unique_ptr_20b2::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_ObjectLiteral_Test>>(
+                        TestFactoryImpl::<FuncNameInferenceTest_ObjectLiteral_Test>::internal_new_4464d(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FuncNameInferenceTest_ObjectLiteral_Test {
@@ -1380,47 +1424,50 @@ impl FuncNameInferenceTest_UpperCaseClass_Test {
 pub static FuncNameInferenceTest_UpperCaseClass_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FuncNameInferenceTest_UpperCaseClass_Test_test_info_() {
-    *FuncNameInferenceTest_UpperCaseClass_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6d62);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"UpperCaseClass".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FuncNameInferenceTest_UpperCaseClass_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_6d62);
+            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"UpperCaseClass".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        210,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_FuncNameInferenceTest(),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                     210,
-                );
-                t_2.live()
-            },
-            GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                210,
-            ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                210,
-            ),
-            unique_ptr_6d62::release({
-                *t_4.p() = make_unique_f68e();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                    210,
+                ),
+                unique_ptr_6d62::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_UpperCaseClass_Test>>(
+                        TestFactoryImpl::<FuncNameInferenceTest_UpperCaseClass_Test>::internal_new_92882(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FuncNameInferenceTest_UpperCaseClass_Test {
@@ -1494,47 +1541,50 @@ impl FuncNameInferenceTest_LowerCaseClass_Test {
 pub static FuncNameInferenceTest_LowerCaseClass_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FuncNameInferenceTest_LowerCaseClass_Test_test_info_() {
-    *FuncNameInferenceTest_LowerCaseClass_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_7c15_b7c15);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"LowerCaseClass".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FuncNameInferenceTest_LowerCaseClass_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_7c15_b7c15);
+            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"LowerCaseClass".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        227,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_FuncNameInferenceTest(),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                     227,
-                );
-                t_2.live()
-            },
-            GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                227,
-            ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                227,
-            ),
-            __Cr_unique_ptr_7c15_b7c15::release({
-                *t_4.p() = make_unique_776f();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                    227,
+                ),
+                __Cr_unique_ptr_7c15_b7c15::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_LowerCaseClass_Test>>(
+                        TestFactoryImpl::<FuncNameInferenceTest_LowerCaseClass_Test>::internal_new_630c9(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FuncNameInferenceTest_LowerCaseClass_Test {
@@ -1615,47 +1665,50 @@ impl FuncNameInferenceTest_AsParameter_Test {
 pub static FuncNameInferenceTest_AsParameter_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FuncNameInferenceTest_AsParameter_Test_test_info_() {
-    *FuncNameInferenceTest_AsParameter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_79b9);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AsParameter".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FuncNameInferenceTest_AsParameter_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_79b9);
+            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AsParameter".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        244,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_FuncNameInferenceTest(),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                     244,
-                );
-                t_2.live()
-            },
-            GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                244,
-            ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                244,
-            ),
-            unique_ptr_79b9::release({
-                *t_4.p() = make_unique_7d14();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                    244,
+                ),
+                unique_ptr_79b9::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_AsParameter_Test>>(
+                        TestFactoryImpl::<FuncNameInferenceTest_AsParameter_Test>::internal_new_68885(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FuncNameInferenceTest_AsParameter_Test {
@@ -1739,7 +1792,7 @@ pub unsafe fn start_FuncNameInferenceTest_MultipleFuncsConditional_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fa69_afa69);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleFuncsConditional".as_ptr(),
@@ -1752,7 +1805,7 @@ pub unsafe fn start_FuncNameInferenceTest_MultipleFuncsConditional_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1761,16 +1814,18 @@ pub unsafe fn start_FuncNameInferenceTest_MultipleFuncsConditional_Test_test_inf
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 259,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 259,
             ),
             __Cr_unique_ptr_fa69_afa69::release({
-                *t_4.p() = __Cr_make_unique_1ec3_712_81ec3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_MultipleFuncsConditional_Test>>(
+                    TestFactoryImpl::<FuncNameInferenceTest_MultipleFuncsConditional_Test>::internal_new_fe8ec(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1854,7 +1909,7 @@ pub unsafe fn start_FuncNameInferenceTest_MultipleFuncsInLiteral_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2113);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleFuncsInLiteral".as_ptr(),
@@ -1867,7 +1922,7 @@ pub unsafe fn start_FuncNameInferenceTest_MultipleFuncsInLiteral_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1876,16 +1931,18 @@ pub unsafe fn start_FuncNameInferenceTest_MultipleFuncsInLiteral_Test_test_info_
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 271,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 271,
             ),
             unique_ptr_2113::release({
-                *t_4.p() = make_unique_e23c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_MultipleFuncsInLiteral_Test>>(
+                    TestFactoryImpl::<FuncNameInferenceTest_MultipleFuncsInLiteral_Test>::internal_new_c6141(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1965,7 +2022,7 @@ pub unsafe fn start_FuncNameInferenceTest_AnonymousInAnonymousClosure1_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d1d);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AnonymousInAnonymousClosure1".as_ptr(),
@@ -1978,7 +2035,7 @@ pub unsafe fn start_FuncNameInferenceTest_AnonymousInAnonymousClosure1_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1987,16 +2044,18 @@ pub unsafe fn start_FuncNameInferenceTest_AnonymousInAnonymousClosure1_Test_test
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 285,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 285,
             ),
             unique_ptr_4d1d::release({
-                *t_4.p() = make_unique_9f89();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_AnonymousInAnonymousClosure1_Test>>(
+                    TestFactoryImpl::<FuncNameInferenceTest_AnonymousInAnonymousClosure1_Test>::internal_new_e3f59(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2080,7 +2139,7 @@ pub unsafe fn start_FuncNameInferenceTest_AnonymousInAnonymousClosure2_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0da5);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AnonymousInAnonymousClosure2".as_ptr(),
@@ -2093,7 +2152,7 @@ pub unsafe fn start_FuncNameInferenceTest_AnonymousInAnonymousClosure2_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2102,16 +2161,18 @@ pub unsafe fn start_FuncNameInferenceTest_AnonymousInAnonymousClosure2_Test_test
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 302,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 302,
             ),
             unique_ptr_0da5::release({
-                *t_4.p() = make_unique_011a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_AnonymousInAnonymousClosure2_Test>>(
+                    TestFactoryImpl::<FuncNameInferenceTest_AnonymousInAnonymousClosure2_Test>::internal_new_08580(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2194,7 +2255,7 @@ pub unsafe fn start_FuncNameInferenceTest_NamedInAnonymousClosure_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5486);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NamedInAnonymousClosure".as_ptr(),
@@ -2207,7 +2268,7 @@ pub unsafe fn start_FuncNameInferenceTest_NamedInAnonymousClosure_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2216,16 +2277,18 @@ pub unsafe fn start_FuncNameInferenceTest_NamedInAnonymousClosure_Test_test_info
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 316,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 316,
             ),
             unique_ptr_5486::release({
-                *t_4.p() = make_unique_6da6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_NamedInAnonymousClosure_Test>>(
+                    TestFactoryImpl::<FuncNameInferenceTest_NamedInAnonymousClosure_Test>::internal_new_28367(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2302,7 +2365,7 @@ pub unsafe fn start_FuncNameInferenceTest_Issue380_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1dda);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Issue380".as_ptr(),
@@ -2315,7 +2378,7 @@ pub unsafe fn start_FuncNameInferenceTest_Issue380_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2324,16 +2387,20 @@ pub unsafe fn start_FuncNameInferenceTest_Issue380_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 331,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 331,
             ),
             unique_ptr_1dda::release({
-                *t_4.p() = make_unique_7491();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_Issue380_Test>>(TestFactoryImpl::<
+                        FuncNameInferenceTest_Issue380_Test,
+                    >::internal_new_63220(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2429,7 +2496,7 @@ pub unsafe fn start_FuncNameInferenceTest_MultipleAssignments_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b605);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleAssignments".as_ptr(),
@@ -2442,7 +2509,7 @@ pub unsafe fn start_FuncNameInferenceTest_MultipleAssignments_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2451,16 +2518,18 @@ pub unsafe fn start_FuncNameInferenceTest_MultipleAssignments_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 343,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 343,
             ),
             unique_ptr_b605::release({
-                *t_4.p() = make_unique_d4d3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_MultipleAssignments_Test>>(
+                    TestFactoryImpl::<FuncNameInferenceTest_MultipleAssignments_Test>::internal_new_fbb6f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2550,7 +2619,7 @@ pub unsafe fn start_FuncNameInferenceTest_AsConstructorParameter_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8e68);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsConstructorParameter".as_ptr(),
@@ -2563,7 +2632,7 @@ pub unsafe fn start_FuncNameInferenceTest_AsConstructorParameter_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2572,16 +2641,18 @@ pub unsafe fn start_FuncNameInferenceTest_AsConstructorParameter_Test_test_info_
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 358,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 358,
             ),
             unique_ptr_8e68::release({
-                *t_4.p() = __Cr_make_unique_2d47_712_52d47();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_AsConstructorParameter_Test>>(
+                    TestFactoryImpl::<FuncNameInferenceTest_AsConstructorParameter_Test>::internal_new_09fbc(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2659,47 +2730,50 @@ impl FuncNameInferenceTest_FactoryHashmap_Test {
 pub static FuncNameInferenceTest_FactoryHashmap_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FuncNameInferenceTest_FactoryHashmap_Test_test_info_() {
-    *FuncNameInferenceTest_FactoryHashmap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ab1f);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"FactoryHashmap".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FuncNameInferenceTest_FactoryHashmap_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_ab1f);
+            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"FactoryHashmap".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        371,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_FuncNameInferenceTest(),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                     371,
-                );
-                t_2.live()
-            },
-            GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                371,
-            ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                371,
-            ),
-            unique_ptr_ab1f::release({
-                *t_4.p() = make_unique_484c();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
+                    371,
+                ),
+                unique_ptr_ab1f::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_FactoryHashmap_Test>>(
+                        TestFactoryImpl::<FuncNameInferenceTest_FactoryHashmap_Test>::internal_new_4f376(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FuncNameInferenceTest_FactoryHashmap_Test {
@@ -2780,7 +2854,7 @@ pub unsafe fn start_FuncNameInferenceTest_FactoryHashmapVariable_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_07ec);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FactoryHashmapVariable".as_ptr(),
@@ -2793,7 +2867,7 @@ pub unsafe fn start_FuncNameInferenceTest_FactoryHashmapVariable_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2802,16 +2876,18 @@ pub unsafe fn start_FuncNameInferenceTest_FactoryHashmapVariable_Test_test_info_
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 386,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 386,
             ),
             unique_ptr_07ec::release({
-                *t_4.p() = __Cr_make_unique_f418_712_ef418();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_FactoryHashmapVariable_Test>>(
+                    TestFactoryImpl::<FuncNameInferenceTest_FactoryHashmapVariable_Test>::internal_new_b0623(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2891,7 +2967,7 @@ pub unsafe fn start_FuncNameInferenceTest_FactoryHashmapConditional_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e32);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FactoryHashmapConditional".as_ptr(),
@@ -2904,7 +2980,7 @@ pub unsafe fn start_FuncNameInferenceTest_FactoryHashmapConditional_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2913,16 +2989,18 @@ pub unsafe fn start_FuncNameInferenceTest_FactoryHashmapConditional_Test_test_in
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 404,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 404,
             ),
             unique_ptr_9e32::release({
-                *t_4.p() = make_unique_44da();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_FactoryHashmapConditional_Test>>(
+                    TestFactoryImpl::<FuncNameInferenceTest_FactoryHashmapConditional_Test>::internal_new_2f6c5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3012,7 +3090,7 @@ pub unsafe fn start_FuncNameInferenceTest_GlobalAssignmentAndCall_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e3d6);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalAssignmentAndCall".as_ptr(),
@@ -3025,7 +3103,7 @@ pub unsafe fn start_FuncNameInferenceTest_GlobalAssignmentAndCall_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3034,16 +3112,18 @@ pub unsafe fn start_FuncNameInferenceTest_GlobalAssignmentAndCall_Test_test_info
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 418,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 418,
             ),
             unique_ptr_e3d6::release({
-                *t_4.p() = make_unique_70a2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_GlobalAssignmentAndCall_Test>>(
+                    TestFactoryImpl::<FuncNameInferenceTest_GlobalAssignmentAndCall_Test>::internal_new_b6a4d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3130,7 +3210,7 @@ pub unsafe fn start_FuncNameInferenceTest_AssignmentAndCall_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d247_fd247);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssignmentAndCall".as_ptr(),
@@ -3143,7 +3223,7 @@ pub unsafe fn start_FuncNameInferenceTest_AssignmentAndCall_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3152,16 +3232,18 @@ pub unsafe fn start_FuncNameInferenceTest_AssignmentAndCall_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 434,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 434,
             ),
             __Cr_unique_ptr_d247_fd247::release({
-                *t_4.p() = __Cr_make_unique_d7af_712_bd7af();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_AssignmentAndCall_Test>>(
+                    TestFactoryImpl::<FuncNameInferenceTest_AssignmentAndCall_Test>::internal_new_5e536(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3242,7 +3324,7 @@ pub unsafe fn start_FuncNameInferenceTest_MethodAssignmentInAnonymousFunctionCal
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5afc);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MethodAssignmentInAnonymousFunctionCall".as_ptr(),
@@ -3255,7 +3337,7 @@ pub unsafe fn start_FuncNameInferenceTest_MethodAssignmentInAnonymousFunctionCal
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3264,16 +3346,20 @@ pub unsafe fn start_FuncNameInferenceTest_MethodAssignmentInAnonymousFunctionCal
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 455,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 455,
             ),
             unique_ptr_5afc::release({
-                *t_4.p() = make_unique_bd57();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<FuncNameInferenceTest_MethodAssignmentInAnonymousFunctionCall_Test>,
+                >(TestFactoryImpl::<
+                    FuncNameInferenceTest_MethodAssignmentInAnonymousFunctionCall_Test,
+                >::internal_new_ec516());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3334,9 +3420,11 @@ impl FuncNameInferenceTest_ReturnAnonymousFunction_Test {
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
         let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"(function() {\n  function wrapCode() {\n    return function () {\n      return 2012;\n    };\n  };\n  var foo = 10;\n  function f() {\n    return wrapCode();\n  }\n  this.ref = f;\n})()".as_ptr());
-        MaybeLocal_Value::ToLocalChecked(&mut crate::include::v8_script::Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&raw const script),
-            TestWithContext::v8_context(this as *const TestWithContext),
+        MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+            Local::<Script>::op_arrow(&raw const script),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         ));
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
@@ -3355,7 +3443,7 @@ pub unsafe fn start_FuncNameInferenceTest_ReturnAnonymousFunction_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_93c7);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnAnonymousFunction".as_ptr(),
@@ -3368,7 +3456,7 @@ pub unsafe fn start_FuncNameInferenceTest_ReturnAnonymousFunction_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3377,16 +3465,18 @@ pub unsafe fn start_FuncNameInferenceTest_ReturnAnonymousFunction_Test_test_info
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 470,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 470,
             ),
             unique_ptr_93c7::release({
-                *t_4.p() = make_unique_2ab6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_ReturnAnonymousFunction_Test>>(
+                    TestFactoryImpl::<FuncNameInferenceTest_ReturnAnonymousFunction_Test>::internal_new_487e5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3447,9 +3537,11 @@ impl FuncNameInferenceTest_IgnoreExtendsClause_Test {
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
         let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"(function() {\n  var foo = {};\n  foo.C = class {}\n  class D extends foo.C {}\n  foo.bar = function() { return 1; };\n})()".as_ptr());
-        MaybeLocal_Value::ToLocalChecked(&mut crate::include::v8_script::Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&raw const script),
-            TestWithContext::v8_context(this as *const TestWithContext),
+        MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+            Local::<Script>::op_arrow(&raw const script),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         ));
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
@@ -3468,7 +3560,7 @@ pub unsafe fn start_FuncNameInferenceTest_IgnoreExtendsClause_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_36ad);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IgnoreExtendsClause".as_ptr(),
@@ -3481,7 +3573,7 @@ pub unsafe fn start_FuncNameInferenceTest_IgnoreExtendsClause_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3490,16 +3582,18 @@ pub unsafe fn start_FuncNameInferenceTest_IgnoreExtendsClause_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 490,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 490,
             ),
             unique_ptr_36ad::release({
-                *t_4.p() = make_unique_aa8b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_IgnoreExtendsClause_Test>>(
+                    TestFactoryImpl::<FuncNameInferenceTest_IgnoreExtendsClause_Test>::internal_new_a62c0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3563,9 +3657,11 @@ impl FuncNameInferenceTest_ParameterAndArrow_Test {
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
             c"(function(param) {\n  (() => { return 2017 })();\n})()".as_ptr(),
         );
-        MaybeLocal_Value::ToLocalChecked(&mut crate::include::v8_script::Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&raw const script),
-            TestWithContext::v8_context(this as *const TestWithContext),
+        MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+            Local::<Script>::op_arrow(&raw const script),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         ));
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
@@ -3584,7 +3680,7 @@ pub unsafe fn start_FuncNameInferenceTest_ParameterAndArrow_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2c29);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParameterAndArrow".as_ptr(),
@@ -3597,7 +3693,7 @@ pub unsafe fn start_FuncNameInferenceTest_ParameterAndArrow_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3606,16 +3702,18 @@ pub unsafe fn start_FuncNameInferenceTest_ParameterAndArrow_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FuncNameInferenceTest(),
-            SuiteApiResolver_FuncNameInferenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 505,
             ),
-            SuiteApiResolver_FuncNameInferenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FuncNameInferenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                 505,
             ),
             unique_ptr_2c29::release({
-                *t_4.p() = make_unique_ff85();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuncNameInferenceTest_ParameterAndArrow_Test>>(
+                    TestFactoryImpl::<FuncNameInferenceTest_ParameterAndArrow_Test>::internal_new_2abae(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

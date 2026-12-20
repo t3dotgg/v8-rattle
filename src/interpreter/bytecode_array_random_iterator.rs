@@ -5,19 +5,19 @@
 //
 // From src/interpreter/bytecode-array-random-iterator.cc, src/interpreter/bytecode-array-random-iterator.h
 
-use crate::src::handles::handles::Handle_BytecodeArray;
+use crate::src::handles::handles::Handle;
 use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::IntVector;
+use crate::src::zone::zone_containers::ZoneVector;
 
 impl BytecodeArrayRandomIterator {
-    pub unsafe fn ctor(this: *mut Self, bytecode_array: Handle_BytecodeArray, zone: *mut Zone) {
+    pub unsafe fn ctor(this: *mut Self, bytecode_array: Handle<BytecodeArray>, zone: *mut Zone) {
         BytecodeArrayIterator::ctor(this as *mut BytecodeArrayIterator, bytecode_array, 0);
-        (*this).offsets_ = IntVector::new(zone);
-        IntVector::reserve(
+        (*this).offsets_ = ZoneVector::<i32>::new(zone);
+        ZoneVector::<i32>::internal_reserve_usize_5e1d3(
             &raw mut (*this).offsets_,
-            (BytecodeArray::length(bytecode_array.op_arrow().op_arrow()) / 2) as usize,
+            (BytecodeArray::length(bytecode_array.internal_op_arrow_const_e867b().op_arrow()) / 2) as usize,
         );
         Self::Initialize(this);
     }
@@ -26,7 +26,7 @@ impl BytecodeArrayRandomIterator {
         // Run forwards through the bytecode array to determine the offset of each
         // bytecode.
         while !BytecodeArrayIterator::done(this as *const BytecodeArrayIterator) {
-            IntVector::internal_push_back_i32_ref_f3443(
+            ZoneVector::<i32>::internal_push_back_T_ed28d(
                 &raw mut (*this).offsets_,
                 &mut BytecodeArrayIterator::current_offset(this as *const BytecodeArrayIterator),
             );
@@ -36,14 +36,15 @@ impl BytecodeArrayRandomIterator {
     }
 
     pub unsafe fn IsValid(this: *const Self) -> bool {
-        (*this).current_index_ >= 0 && ((*this).current_index_ as usize) < IntVector::size(&raw const (*this).offsets_)
+        (*this).current_index_ >= 0
+            && ((*this).current_index_ as usize) < ZoneVector::<i32>::size(&raw const (*this).offsets_)
     }
 
     pub unsafe fn UpdateOffsetFromIndex(this: *mut Self) {
         if Self::IsValid(this) {
             BytecodeArrayIterator::SetOffsetUnchecked(
                 this as *mut BytecodeArrayIterator,
-                *IntVector::op_index(&raw mut (*this).offsets_, (*this).current_index_ as usize),
+                *ZoneVector::<i32>::op_index(&raw mut (*this).offsets_, (*this).current_index_ as usize),
             );
         }
     }
@@ -53,7 +54,7 @@ impl BytecodeArrayRandomIterator {
 #[derive(Clone, Copy)]
 pub struct BytecodeArrayRandomIterator {
     pub base: BytecodeArrayIterator,
-    pub offsets_: IntVector,
+    pub offsets_: ZoneVector<i32>,
     pub current_index_: i32,
 }
 
@@ -98,7 +99,7 @@ impl BytecodeArrayRandomIterator {
     pub unsafe fn current_index(this: *const Self) -> i32 { (*this).current_index_ }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> i32 { IntVector::size(&raw const (*this).offsets_) as i32 }
+    pub unsafe fn size(this: *const Self) -> i32 { ZoneVector::<i32>::size(&raw const (*this).offsets_) as i32 }
 
     #[inline]
     pub unsafe fn GoToIndex(this: *mut Self, index: i32) {

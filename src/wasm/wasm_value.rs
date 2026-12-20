@@ -4,8 +4,10 @@
 //
 // From src/wasm/wasm-value.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::__algorithm::count::count_u8_ptr_i32;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__algorithm::reverse::__Cr_reverse_T_T_54_97efd;
+use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::ios::{dec, hex};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
@@ -14,17 +16,12 @@ use crate::lib::string::{
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::memory::{
     ReadUnalignedValue_Float32, ReadUnalignedValue_Float64, ReadUnalignedValue_Handle_Object,
-    ReadUnalignedValue_Simd128, ReadUnalignedValue_f32, ReadUnalignedValue_f64, ReadUnalignedValue_i16,
-    ReadUnalignedValue_i32, ReadUnalignedValue_i8, ReadUnalignedValue_isize, ReadUnalignedValue_u16,
-    ReadUnalignedValue_u32, ReadUnalignedValue_usize, WriteUnalignedValue_Float32, WriteUnalignedValue_Float64,
-    WriteUnalignedValue_Handle_Object, WriteUnalignedValue_Simd128, WriteUnalignedValue_f32, WriteUnalignedValue_f64,
-    WriteUnalignedValue_i16, WriteUnalignedValue_i32, WriteUnalignedValue_i8, WriteUnalignedValue_isize,
-    WriteUnalignedValue_u32, WriteUnalignedValue_usize,
+    ReadUnalignedValue_Simd128, base_ReadUnalignedValue_usize_28_77a81, base_WriteUnalignedValue_usize_T_53_78337,
+    base_WriteUnalignedValue_usize_T_53_e5471,
 };
 use crate::src::common::simd128::Simd128;
-use crate::src::copies::lib::__algorithm::reverse::reverse___wrap_iter_u8_ptr;
-use crate::src::copies::lib::__vector::vector::vector_u8;
-use crate::src::handles::handles::{DirectHandle_Object, Handle_Object, indirect_handle_Object};
+use crate::src::handles::handles::{DirectHandle, Handle, indirect_handle};
+use crate::src::objects::objects::Object;
 use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::wasm::value_type::{
     CanonicalValueType, ValueType, kBottom, kF16, kF32, kF64, kI16, kI32, kI64, kI8, kRef, kRefNull, kS128, kTop,
@@ -51,77 +48,77 @@ impl WasmValue {
     pub unsafe fn ctor_Float32(this: *mut Self, v: Float32) {
         (*this).type_ = kWasmF32.to_CanonicalValueType();
         (*this).bit_pattern_ = [0; 16];
-        WriteUnalignedValue_Float32(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float32>(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
     }
 
     #[inline]
     pub unsafe fn ctor_Float64(this: *mut Self, v: Float64) {
         (*this).type_ = kWasmF64.to_CanonicalValueType();
         (*this).bit_pattern_ = [0; 16];
-        WriteUnalignedValue_Float64(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float64>(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
     }
 
     #[inline]
     pub unsafe fn ctor_Simd128(this: *mut Self, v: Simd128) {
         (*this).type_ = kWasmS128.to_CanonicalValueType();
         (*this).bit_pattern_ = [0; 16];
-        WriteUnalignedValue_Simd128(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
+        base_WriteUnalignedValue_usize_T_53_78337::<Simd128>(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
     }
 
     #[inline]
     pub unsafe fn ctor_f32(this: *mut Self, v: f32) {
         (*this).type_ = kWasmF32.to_CanonicalValueType();
         (*this).bit_pattern_ = [0; 16];
-        WriteUnalignedValue_f32(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
+        base_WriteUnalignedValue_usize_T_53_e5471::<f32>(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
     }
 
     #[inline]
     pub unsafe fn ctor_f64(this: *mut Self, v: f64) {
         (*this).type_ = kWasmF64.to_CanonicalValueType();
         (*this).bit_pattern_ = [0; 16];
-        WriteUnalignedValue_f64(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
+        base_WriteUnalignedValue_usize_T_53_e5471::<f64>(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
     }
 
     #[inline]
     pub unsafe fn ctor_i16(this: *mut Self, v: i16) {
         (*this).type_ = kWasmI16.to_CanonicalValueType();
         (*this).bit_pattern_ = [0; 16];
-        WriteUnalignedValue_i16(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
+        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
     }
 
     #[inline]
     pub unsafe fn ctor_i32(this: *mut Self, v: i32) {
         (*this).type_ = kWasmI32.to_CanonicalValueType();
         (*this).bit_pattern_ = [0; 16];
-        WriteUnalignedValue_i32(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
+        base_WriteUnalignedValue_usize_T_53_e5471::<i32>(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, v: i8) {
         (*this).type_ = kWasmI8.to_CanonicalValueType();
         (*this).bit_pattern_ = [0; 16];
-        WriteUnalignedValue_i8(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
+        base_WriteUnalignedValue_usize_T_53_e5471::<i8>(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
     }
 
     #[inline]
     pub unsafe fn ctor_isize(this: *mut Self, v: isize) {
         (*this).type_ = kWasmI64.to_CanonicalValueType();
         (*this).bit_pattern_ = [0; 16];
-        WriteUnalignedValue_isize(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
+        base_WriteUnalignedValue_usize_T_53_e5471::<isize>(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
     }
 
     #[inline]
     pub unsafe fn ctor_u32(this: *mut Self, v: u32) {
         (*this).type_ = kWasmI32.to_CanonicalValueType();
         (*this).bit_pattern_ = [0; 16];
-        WriteUnalignedValue_u32(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
+        base_WriteUnalignedValue_usize_T_53_e5471::<u32>(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
     }
 
     #[inline]
     pub unsafe fn ctor_usize(this: *mut Self, v: usize) {
         (*this).type_ = kWasmI64.to_CanonicalValueType();
         (*this).bit_pattern_ = [0; 16];
-        WriteUnalignedValue_usize(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
+        base_WriteUnalignedValue_usize_T_53_e5471::<usize>(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
     }
 
     #[inline]
@@ -129,7 +126,7 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn to_f16_unchecked(this: *const Self) -> u16 {
-        ReadUnalignedValue_u16(&raw const (*this).bit_pattern_ as *const u8 as usize)
+        base_ReadUnalignedValue_usize_28_77a81::<u16>(&raw const (*this).bit_pattern_ as *const u8 as usize)
     }
 
     #[inline]
@@ -145,7 +142,7 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn to_f32_unchecked(this: *const Self) -> f32 {
-        ReadUnalignedValue_f32(&raw const (*this).bit_pattern_ as *const u8 as usize)
+        base_ReadUnalignedValue_usize_28_77a81::<f32>(&raw const (*this).bit_pattern_ as *const u8 as usize)
     }
 
     #[inline]
@@ -161,7 +158,7 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn to_f64_unchecked(this: *const Self) -> f64 {
-        ReadUnalignedValue_f64(&raw const (*this).bit_pattern_ as *const u8 as usize)
+        base_ReadUnalignedValue_usize_28_77a81::<f64>(&raw const (*this).bit_pattern_ as *const u8 as usize)
     }
 
     #[inline]
@@ -169,7 +166,7 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn to_i16_unchecked(this: *const Self) -> i16 {
-        ReadUnalignedValue_i16(&raw const (*this).bit_pattern_ as *const u8 as usize)
+        base_ReadUnalignedValue_usize_28_77a81::<i16>(&raw const (*this).bit_pattern_ as *const u8 as usize)
     }
 
     #[inline]
@@ -177,7 +174,7 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn to_i32_unchecked(this: *const Self) -> i32 {
-        ReadUnalignedValue_i32(&raw const (*this).bit_pattern_ as *const u8 as usize)
+        base_ReadUnalignedValue_usize_28_77a81::<i32>(&raw const (*this).bit_pattern_ as *const u8 as usize)
     }
 
     #[inline]
@@ -185,7 +182,7 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn to_i64_unchecked(this: *const Self) -> isize {
-        ReadUnalignedValue_isize(&raw const (*this).bit_pattern_ as *const u8 as usize)
+        base_ReadUnalignedValue_usize_28_77a81::<isize>(&raw const (*this).bit_pattern_ as *const u8 as usize)
     }
 
     #[inline]
@@ -193,7 +190,7 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn to_i8_unchecked(this: *const Self) -> i8 {
-        ReadUnalignedValue_i8(&raw const (*this).bit_pattern_ as *const u8 as usize)
+        base_ReadUnalignedValue_usize_28_77a81::<i8>(&raw const (*this).bit_pattern_ as *const u8 as usize)
     }
 
     #[inline]
@@ -209,7 +206,7 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn to_u32_unchecked(this: *const Self) -> u32 {
-        ReadUnalignedValue_u32(&raw const (*this).bit_pattern_ as *const u8 as usize)
+        base_ReadUnalignedValue_usize_28_77a81::<u32>(&raw const (*this).bit_pattern_ as *const u8 as usize)
     }
 
     #[inline]
@@ -217,7 +214,7 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn to_u64_unchecked(this: *const Self) -> usize {
-        ReadUnalignedValue_usize(&raw const (*this).bit_pattern_ as *const u8 as usize)
+        base_ReadUnalignedValue_usize_28_77a81::<usize>(&raw const (*this).bit_pattern_ as *const u8 as usize)
     }
 
     #[inline]
@@ -232,18 +229,18 @@ impl WasmValue {
     }
 
     #[inline]
-    pub unsafe fn ctor_DirectHandle_Object(this: *mut Self, ref_: DirectHandle_Object, type_: CanonicalValueType) {
+    pub unsafe fn ctor_DirectHandle_Object(this: *mut Self, ref_: DirectHandle<Object>, type_: CanonicalValueType) {
         (*this).type_ = type_;
         (*this).bit_pattern_ = [0; 16];
-        WriteUnalignedValue_Handle_Object(
+        base_WriteUnalignedValue_usize_T_53_78337::<Handle<Object>>(
             &raw mut (*this).bit_pattern_ as *mut u8 as usize,
-            indirect_handle_Object(ref_),
+            indirect_handle::<Object>(ref_),
         );
     }
 
     #[inline]
-    pub unsafe fn to_ref(this: *const Self) -> DirectHandle_Object {
-        DirectHandle_Object::new_Object(ReadUnalignedValue_Handle_Object(
+    pub unsafe fn to_ref(this: *const Self) -> DirectHandle<Object> {
+        DirectHandle::<Object>::internal_new_T_674_f08ef(ReadUnalignedValue_Handle_Object(
             &raw const (*this).bit_pattern_ as *const u8 as usize,
         ))
     }
@@ -259,7 +256,7 @@ impl WasmValue {
                 &raw const (*this).bit_pattern_ as *const rt::c_void,
                 &raw const (*other).bit_pattern_ as *const rt::c_void,
                 if (*this).type_.base.is_ref() {
-                    size_of::<Handle_Object>()
+                    size_of::<Handle<Object>>()
                 } else {
                     (*this).type_.base.value_kind_size() as usize
                 },
@@ -342,15 +339,20 @@ impl WasmValue {
                     op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"0x".as_ptr()),
                     Some(hex),
                 );
-                rt::local!(native_pattern, vector_u8);
-                vector_u8::ctor_const_u8_ptr_0(
+                rt::local!(native_pattern, vector_JsType);
+                vector_JsType::__Cr_ctor_T_T_211_ffbdf(
                     native_pattern,
                     &raw const (*this).bit_pattern_ as *const u8,
                     (&raw const (*this).bit_pattern_ as *const u8).add(size_of::<[i8; 16]>()),
                 );
                 let _native_pattern = rt::guard(native_pattern);
-                reverse___wrap_iter_u8_ptr(vector_u8::begin(native_pattern), vector_u8::end(native_pattern));
-                for byte in rt::values(vector_u8::begin(native_pattern).__i_, vector_u8::end(native_pattern).__i_) {
+                __Cr_reverse_T_T_54_97efd::<u8>(
+                    vector_JsType::begin(native_pattern),
+                    vector_JsType::end(native_pattern),
+                );
+                for byte in
+                    rt::values(vector_JsType::begin(native_pattern).__i_, vector_JsType::end(native_pattern).__i_)
+                {
                     if (byte & 0xf0) == 0 {
                         op_shl_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, b'0' as i8);
                     }

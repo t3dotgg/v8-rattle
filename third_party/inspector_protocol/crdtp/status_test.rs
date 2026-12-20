@@ -4,23 +4,20 @@
 //
 // From third_party/inspector_protocol/crdtp/status_test.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_1036, unique_ptr_208d};
 use crate::lib::string::string;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_6254_712_d6254, make_unique_236b, unique_ptr_1036, unique_ptr_208d,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MakePredicateFormatterFromMatcher_Matcher_Status, PredicateFormatterFromMatcher_Matcher_Status,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher_Status;
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::MakePredicateFormatterFromMatcher_Matcher_Status;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::PredicateFormatterFromMatcher_Matcher_Status;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 use crate::third_party::inspector_protocol::crdtp::status::{Status, error};
@@ -74,7 +71,7 @@ impl StatusTest_StatusToASCIIString_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_1, string);
-                EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_5f47a(
+                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<3>(
                     &raw mut gtest_ar,
                     c"\"OK\"".as_ptr(),
                     c"ok_status.ToASCIIString()".as_ptr(),
@@ -108,7 +105,7 @@ impl StatusTest_StatusToASCIIString_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_5, string);
-                EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_85a52(
+                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<36>(
                     &raw mut gtest_ar,
                     c"\"JSON: colon expected at position 42\"".as_ptr(),
                     c"json_error.ToASCIIString()".as_ptr(),
@@ -142,7 +139,7 @@ impl StatusTest_StatusToASCIIString_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_9, string);
-                EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_0e933(
+                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<35>(
                     &raw mut gtest_ar,
                     c"\"CBOR: trailing junk at position 21\"".as_ptr(),
                     c"cbor_error.ToASCIIString()".as_ptr(),
@@ -182,7 +179,7 @@ pub unsafe fn start_StatusTest_StatusToASCIIString_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_208d);
-        string::ctor_0(t_1.p(), c"StatusTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StatusToASCIIString".as_ptr(),
@@ -195,7 +192,7 @@ pub unsafe fn start_StatusTest_StatusToASCIIString_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -204,16 +201,20 @@ pub unsafe fn start_StatusTest_StatusToASCIIString_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
                 14,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
                 14,
             ),
             unique_ptr_208d::release({
-                *t_4.p() = make_unique_236b();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<StatusTest_StatusToASCIIString_Test>>(TestFactoryImpl::<
+                        StatusTest_StatusToASCIIString_Test,
+                    >::internal_new_b888e(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -272,7 +273,7 @@ impl StatusTest_StatusTestSupport_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher_Status);
+                rt::temp!(t_2, Matcher<Status, Status>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
@@ -307,7 +308,7 @@ impl StatusTest_StatusTestSupport_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher_Status);
+                rt::temp!(t_7, Matcher<Status, Status>);
                 rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Status);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_6.p(), {
                     StatusIs(t_7.p(), error::JSON_PARSER_COLON_EXPECTED, 42);
@@ -349,7 +350,7 @@ pub unsafe fn start_StatusTest_StatusTestSupport_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1036);
-        string::ctor_0(t_1.p(), c"StatusTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StatusTestSupport".as_ptr(),
@@ -362,7 +363,7 @@ pub unsafe fn start_StatusTest_StatusTestSupport_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -371,16 +372,19 @@ pub unsafe fn start_StatusTest_StatusTestSupport_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
                 23,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
                 23,
             ),
             unique_ptr_1036::release({
-                *t_4.p() = __Cr_make_unique_6254_712_d6254();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StatusTest_StatusTestSupport_Test>>(TestFactoryImpl::<
+                    StatusTest_StatusTestSupport_Test,
+                >::internal_new_b69ee(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

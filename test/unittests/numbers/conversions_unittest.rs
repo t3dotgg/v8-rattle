@@ -6,45 +6,43 @@
 
 use crate::imports::nan;
 use crate::lib::__math::traits::isnan_f64;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_2ab5_02ab5, __Cr_unique_ptr_3bd4_43bd4, __Cr_unique_ptr_5b9b_45b9b,
+    __Cr_unique_ptr_97e2_a00e393384cd97e2, make_unique_T_712, unique_ptr_0b39, unique_ptr_1dc6, unique_ptr_2392,
+    unique_ptr_3f8f, unique_ptr_44e9, unique_ptr_4a11, unique_ptr_5bc4, unique_ptr_6105, unique_ptr_822d,
+    unique_ptr_95a5, unique_ptr_a2eb, unique_ptr_b25f, unique_ptr_b7a0, unique_ptr_be6e, unique_ptr_c41b,
+    unique_ptr_c921, unique_ptr_cae3, unique_ptr_dd3b, unique_ptr_f2c6, unique_ptr_i8_array,
+};
 use crate::lib::string::string;
-use crate::src::base::bit_field::BitField_u32_0_8;
-use crate::src::base::logging::{CmpEQImpl_bool_bool, CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::base::vector::{OneByteVector, Vector_i8};
+use crate::src::base::bit_field::{
+    BitField_i32_31_2_usize, BitField_i32_61_3_usize, BitField_u32_0_1, BitField_u32_0_8, BitField_u32_13_8,
+    BitField_u32_7_1, base_kShift_0b8df, base_kShift_185f4, base_kShift_6949d, base_kShift_b0fcb,
+};
+use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3};
+use crate::src::base::vector::{OneByteVector, base_Vector_02473};
 use crate::src::common::globals::{
     allocation_type, kMaxInt, kMaxSafeInteger, kMaxSafeIntegerUint64, kMinInt, kMinSafeInteger,
 };
-use crate::src::copies::base::logging::{CmpEQImpl_u32_u32, CmpEQImpl_usize_u32};
+use crate::src::copies::base::logging::CmpEQImpl_usize_u32;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_HeapNumber, DirectHandle_Object, HandleScope, direct_handle_Smi};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::{DirectHandle, HandleScope, direct_handle_Smi};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::numbers::conversions::{
     ALLOW_NON_DECIMAL_PREFIX, ALLOW_TRAILING_JUNK, BinaryStringToDouble, DoubleToInt32, DoubleToStringView,
     DoubleToWebIDLInt64, HexStringToDouble, ImplicitOctalStringToDouble, IntToStringView, IsSpecialIndex,
     NO_CONVERSION_FLAG, OctalStringToDouble, PositiveNumberToUint32, StringToDouble, TryNumberToSize,
 };
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_786f_712_5786f, __Cr_make_unique_9a2e_712_c9a2e, __Cr_unique_ptr_2ab5_02ab5,
-    __Cr_unique_ptr_3bd4_43bd4, __Cr_unique_ptr_5b9b_45b9b, __Cr_unique_ptr_97e2_a00e393384cd97e2, make_unique_07ad,
-    make_unique_0b23, make_unique_0f11, make_unique_101e, make_unique_12b6, make_unique_29fb, make_unique_48d0,
-    make_unique_4e2b, make_unique_5689, make_unique_5a04, make_unique_5aa7, make_unique_6418, make_unique_82d1,
-    make_unique_89a7, make_unique_8a85, make_unique_932d, make_unique_bc66, make_unique_c62d, make_unique_ca39,
-    make_unique_e895, make_unique_f31d, unique_ptr_0b39, unique_ptr_1dc6, unique_ptr_2392, unique_ptr_3f8f,
-    unique_ptr_44e9, unique_ptr_4a11, unique_ptr_5bc4, unique_ptr_6105, unique_ptr_822d, unique_ptr_95a5,
-    unique_ptr_a2eb, unique_ptr_b25f, unique_ptr_b7a0, unique_ptr_be6e, unique_ptr_c41b, unique_ptr_c921,
-    unique_ptr_cae3, unique_ptr_dd3b, unique_ptr_f2c6,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ConversionsTest;
+use crate::test_::unittests::test_utils::{
+    WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::copies::src::base::bit_field::{
-    BitField_i32_31_2_usize, BitField_i32_61_3_usize, BitField_u32_0_1, BitField_u32_13_8, BitField_u32_7_1,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_ConversionsTest, SuiteApiResolver_ConversionsTest,
-};
-use crate::test_::unittests::test_utils::{internal_TestWithIsolate, v8_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -52,14 +50,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConversionsTest {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -92,22 +90,30 @@ pub static ConversionsTest_VTABLE: rt::Const<(rt::VTable<ConversionsTest_vtable>
 impl ConversionsTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const ConversionsTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 
     #[inline]
     pub unsafe fn CheckNonArrayIndex(this: *mut Self, expected: bool, chars: *const i8) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        let string = FactoryBase_Factory::NewStringFromAsciiChecked(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+        let string = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             chars,
             allocation_type::kYoung,
         );
-        let _cmp = CmpEQImpl_bool_bool(expected, IsSpecialIndex(string.op_deref()));
+        let _cmp = CmpEQImpl_bool_bool(expected, IsSpecialIndex(string.internal_op_deref_const_a21ff()));
         rt::check!(_cmp, V8_Fatal, c"expected == IsSpecialIndex(*string)");
     }
 }
@@ -189,7 +195,7 @@ pub unsafe fn start_ConversionsTest_Hex_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd3b);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Hex".as_ptr(),
@@ -202,7 +208,7 @@ pub unsafe fn start_ConversionsTest_Hex_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -211,16 +217,19 @@ pub unsafe fn start_ConversionsTest_Hex_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 40,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 40,
             ),
             unique_ptr_dd3b::release({
-                *t_4.p() = make_unique_82d1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_Hex_Test>>(TestFactoryImpl::<
+                    ConversionsTest_Hex_Test,
+                >::internal_new_01ffd(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -315,7 +324,7 @@ pub unsafe fn start_ConversionsTest_Octal_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b7a0);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Octal".as_ptr(),
@@ -328,7 +337,7 @@ pub unsafe fn start_ConversionsTest_Octal_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -337,16 +346,19 @@ pub unsafe fn start_ConversionsTest_Octal_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 56,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 56,
             ),
             unique_ptr_b7a0::release({
-                *t_4.p() = make_unique_ca39();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_Octal_Test>>(TestFactoryImpl::<
+                    ConversionsTest_Octal_Test,
+                >::internal_new_bb0ec(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -445,7 +457,7 @@ pub unsafe fn start_ConversionsTest_ImplicitOctal_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_822d);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImplicitOctal".as_ptr(),
@@ -458,7 +470,7 @@ pub unsafe fn start_ConversionsTest_ImplicitOctal_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -467,16 +479,19 @@ pub unsafe fn start_ConversionsTest_ImplicitOctal_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 81,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 81,
             ),
             unique_ptr_822d::release({
-                *t_4.p() = make_unique_29fb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_ImplicitOctal_Test>>(TestFactoryImpl::<
+                    ConversionsTest_ImplicitOctal_Test,
+                >::internal_new_929ef(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -561,7 +576,7 @@ pub unsafe fn start_ConversionsTest_Binary_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b25f);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Binary".as_ptr(),
@@ -574,7 +589,7 @@ pub unsafe fn start_ConversionsTest_Binary_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -583,16 +598,19 @@ pub unsafe fn start_ConversionsTest_Binary_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 106,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 106,
             ),
             unique_ptr_b25f::release({
-                *t_4.p() = make_unique_bc66();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_Binary_Test>>(TestFactoryImpl::<
+                    ConversionsTest_Binary_Test,
+                >::internal_new_35f97(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -681,7 +699,7 @@ pub unsafe fn start_ConversionsTest_MalformedOctal_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f2c6);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MalformedOctal".as_ptr(),
@@ -694,7 +712,7 @@ pub unsafe fn start_ConversionsTest_MalformedOctal_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -703,16 +721,20 @@ pub unsafe fn start_ConversionsTest_MalformedOctal_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 120,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 120,
             ),
             unique_ptr_f2c6::release({
-                *t_4.p() = make_unique_f31d();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<ConversionsTest_MalformedOctal_Test>>(TestFactoryImpl::<
+                        ConversionsTest_MalformedOctal_Test,
+                    >::internal_new_a5738(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -785,7 +807,7 @@ pub unsafe fn start_ConversionsTest_TrailingJunk_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a2eb);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TrailingJunk".as_ptr(),
@@ -798,7 +820,7 @@ pub unsafe fn start_ConversionsTest_TrailingJunk_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -807,16 +829,19 @@ pub unsafe fn start_ConversionsTest_TrailingJunk_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 137,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 137,
             ),
             unique_ptr_a2eb::release({
-                *t_4.p() = make_unique_5689();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_TrailingJunk_Test>>(TestFactoryImpl::<
+                    ConversionsTest_TrailingJunk_Test,
+                >::internal_new_b4108(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -897,47 +922,50 @@ impl ConversionsTest_NonStrDecimalLiteral_Test {
 pub static ConversionsTest_NonStrDecimalLiteral_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_ConversionsTest_NonStrDecimalLiteral_Test_test_info_() {
-    *ConversionsTest_NonStrDecimalLiteral_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_cae3);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"NonStrDecimalLiteral".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *ConversionsTest_NonStrDecimalLiteral_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_cae3);
+            string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"NonStrDecimalLiteral".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        143,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_ConversionsTest(),
+                SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                     143,
-                );
-                t_2.live()
-            },
-            GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                143,
-            ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                143,
-            ),
-            unique_ptr_cae3::release({
-                *t_4.p() = __Cr_make_unique_9a2e_712_c9a2e();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    143,
+                ),
+                unique_ptr_cae3::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_NonStrDecimalLiteral_Test>>(
+                        TestFactoryImpl::<ConversionsTest_NonStrDecimalLiteral_Test>::internal_new_558b4(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl ConversionsTest_NonStrDecimalLiteral_Test {
@@ -1033,47 +1061,50 @@ impl ConversionsTest_IntegerStrLiteral_Test {
 pub static ConversionsTest_IntegerStrLiteral_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_ConversionsTest_IntegerStrLiteral_Test_test_info_() {
-    *ConversionsTest_IntegerStrLiteral_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_3bd4_43bd4);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"IntegerStrLiteral".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *ConversionsTest_IntegerStrLiteral_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_3bd4_43bd4);
+            string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"IntegerStrLiteral".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        154,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_ConversionsTest(),
+                SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                     154,
-                );
-                t_2.live()
-            },
-            GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                154,
-            ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                154,
-            ),
-            __Cr_unique_ptr_3bd4_43bd4::release({
-                *t_4.p() = make_unique_4e2b();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    154,
+                ),
+                __Cr_unique_ptr_3bd4_43bd4::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_IntegerStrLiteral_Test>>(
+                        TestFactoryImpl::<ConversionsTest_IntegerStrLiteral_Test>::internal_new_d1d60(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl ConversionsTest_IntegerStrLiteral_Test {
@@ -1187,7 +1218,7 @@ pub unsafe fn start_ConversionsTest_LongNumberStr_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_95a5);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LongNumberStr".as_ptr(),
@@ -1200,7 +1231,7 @@ pub unsafe fn start_ConversionsTest_LongNumberStr_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1209,16 +1240,19 @@ pub unsafe fn start_ConversionsTest_LongNumberStr_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 174,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 174,
             ),
             unique_ptr_95a5::release({
-                *t_4.p() = make_unique_5aa7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_LongNumberStr_Test>>(TestFactoryImpl::<
+                    ConversionsTest_LongNumberStr_Test,
+                >::internal_new_1bb16(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1300,7 +1334,7 @@ pub unsafe fn start_ConversionsTest_MaximumSignificantDigits_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_97e2_a00e393384cd97e2);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaximumSignificantDigits".as_ptr(),
@@ -1313,7 +1347,7 @@ pub unsafe fn start_ConversionsTest_MaximumSignificantDigits_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1322,16 +1356,18 @@ pub unsafe fn start_ConversionsTest_MaximumSignificantDigits_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 226,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 226,
             ),
             __Cr_unique_ptr_97e2_a00e393384cd97e2::release({
-                *t_4.p() = make_unique_48d0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_MaximumSignificantDigits_Test>>(
+                    TestFactoryImpl::<ConversionsTest_MaximumSignificantDigits_Test>::internal_new_58b36(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1414,7 +1450,7 @@ pub unsafe fn start_ConversionsTest_MinimumExponent_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1dc6);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MinimumExponent".as_ptr(),
@@ -1427,7 +1463,7 @@ pub unsafe fn start_ConversionsTest_MinimumExponent_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1436,16 +1472,20 @@ pub unsafe fn start_ConversionsTest_MinimumExponent_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 252,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 252,
             ),
             unique_ptr_1dc6::release({
-                *t_4.p() = make_unique_101e();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<ConversionsTest_MinimumExponent_Test>>(TestFactoryImpl::<
+                        ConversionsTest_MinimumExponent_Test,
+                    >::internal_new_1e631(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1518,7 +1558,7 @@ pub unsafe fn start_ConversionsTest_MaximumExponent_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0b39);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaximumExponent".as_ptr(),
@@ -1531,7 +1571,7 @@ pub unsafe fn start_ConversionsTest_MaximumExponent_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1540,16 +1580,20 @@ pub unsafe fn start_ConversionsTest_MaximumExponent_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 279,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 279,
             ),
             unique_ptr_0b39::release({
-                *t_4.p() = make_unique_932d();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<ConversionsTest_MaximumExponent_Test>>(TestFactoryImpl::<
+                        ConversionsTest_MaximumExponent_Test,
+                    >::internal_new_54f95(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1623,47 +1667,50 @@ impl ConversionsTest_ExponentNumberStr_Test {
 pub static ConversionsTest_ExponentNumberStr_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_ConversionsTest_ExponentNumberStr_Test_test_info_() {
-    *ConversionsTest_ExponentNumberStr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6105);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ExponentNumberStr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *ConversionsTest_ExponentNumberStr_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_6105);
+            string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"ExponentNumberStr".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        286,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_ConversionsTest(),
+                SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                     286,
-                );
-                t_2.live()
-            },
-            GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                286,
-            ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                286,
-            ),
-            unique_ptr_6105::release({
-                *t_4.p() = make_unique_c62d();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    286,
+                ),
+                unique_ptr_6105::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_ExponentNumberStr_Test>>(
+                        TestFactoryImpl::<ConversionsTest_ExponentNumberStr_Test>::internal_new_19ed3(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl ConversionsTest_ExponentNumberStr_Test {
@@ -1715,38 +1762,111 @@ impl ConversionsTest_BitField_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut x: u32 = 0;
-        rt::check!(!BitField_u32_0_1::is_valid(u32::MAX), V8_Fatal, c"!OneBit1::is_valid(static_cast<uint32_t>(-1))");
-        rt::check!(!BitField_u32_7_1::is_valid(u32::MAX), V8_Fatal, c"!OneBit2::is_valid(static_cast<uint32_t>(-1))");
+        rt::check!(
+            !BitField_u32_0_1::base_is_valid_u32_68029::<{ BitField_u32_0_1::base_kMax_675ed }>(u32::MAX),
+            V8_Fatal,
+            c"!OneBit1::is_valid(static_cast<uint32_t>(-1))"
+        );
+        rt::check!(
+            !BitField_u32_7_1::base_is_valid_u32_68029::<{ BitField_u32_7_1::base_kMax_614c4 }>(u32::MAX),
+            V8_Fatal,
+            c"!OneBit2::is_valid(static_cast<uint32_t>(-1))"
+        );
         for i in 0..2u32 {
-            rt::check!(BitField_u32_0_1::is_valid(i), V8_Fatal, c"OneBit1::is_valid(i)");
-            x = BitField_u32_0_1::encode(i);
-            let _cmp = CmpEQImpl_u32_u32(i, BitField_u32_0_1::decode(x));
+            rt::check!(
+                BitField_u32_0_1::base_is_valid_u32_68029::<{ BitField_u32_0_1::base_kMax_675ed }>(i),
+                V8_Fatal,
+                c"OneBit1::is_valid(i)"
+            );
+            x = BitField_u32_0_1::base_encode_u32_83011::<{ BitField_u32_0_1::base_kMax_675ed }, { base_kShift_185f4 }>(
+                i,
+            );
+            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+                i,
+                BitField_u32_0_1::base_decode_u32_f0a0f::<{ BitField_u32_0_1::base_kMask_c9bac }, { base_kShift_185f4 }>(
+                    x,
+                ),
+            );
             rt::check!(_cmp, V8_Fatal, c"i == OneBit1::decode(x)");
-            rt::check!(BitField_u32_7_1::is_valid(i), V8_Fatal, c"OneBit2::is_valid(i)");
-            x = BitField_u32_7_1::encode(i);
-            let _cmp = CmpEQImpl_u32_u32(i, BitField_u32_7_1::decode(x));
+            rt::check!(
+                BitField_u32_7_1::base_is_valid_u32_68029::<{ BitField_u32_7_1::base_kMax_614c4 }>(i),
+                V8_Fatal,
+                c"OneBit2::is_valid(i)"
+            );
+            x = BitField_u32_7_1::base_encode_u32_83011::<{ BitField_u32_7_1::base_kMax_614c4 }, { base_kShift_0b8df }>(
+                i,
+            );
+            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+                i,
+                BitField_u32_7_1::base_decode_u32_f0a0f::<{ BitField_u32_7_1::base_kMask_f0891 }, { base_kShift_0b8df }>(
+                    x,
+                ),
+            );
             rt::check!(_cmp, V8_Fatal, c"i == OneBit2::decode(x)");
         }
-        rt::check!(!BitField_u32_0_1::is_valid(2), V8_Fatal, c"!OneBit1::is_valid(2)");
-        rt::check!(!BitField_u32_7_1::is_valid(2), V8_Fatal, c"!OneBit2::is_valid(2)");
-        rt::check!(!BitField_u32_0_8::is_valid(u32::MAX), V8_Fatal, c"!EightBit1::is_valid(static_cast<uint32_t>(-1))");
         rt::check!(
-            !BitField_u32_13_8::is_valid(u32::MAX),
+            !BitField_u32_0_1::base_is_valid_u32_68029::<{ BitField_u32_0_1::base_kMax_675ed }>(2),
+            V8_Fatal,
+            c"!OneBit1::is_valid(2)"
+        );
+        rt::check!(
+            !BitField_u32_7_1::base_is_valid_u32_68029::<{ BitField_u32_7_1::base_kMax_614c4 }>(2),
+            V8_Fatal,
+            c"!OneBit2::is_valid(2)"
+        );
+        rt::check!(
+            !BitField_u32_0_8::base_is_valid_u32_68029::<{ BitField_u32_0_8::base_kMax_27315 }>(u32::MAX),
+            V8_Fatal,
+            c"!EightBit1::is_valid(static_cast<uint32_t>(-1))"
+        );
+        rt::check!(
+            !BitField_u32_13_8::base_is_valid_u32_68029::<{ BitField_u32_13_8::base_kMax_45905 }>(u32::MAX),
             V8_Fatal,
             c"!EightBit2::is_valid(static_cast<uint32_t>(-1))"
         );
         for i in 0..256u32 {
-            rt::check!(BitField_u32_0_8::is_valid(i), V8_Fatal, c"EightBit1::is_valid(i)");
-            x = BitField_u32_0_8::encode(i);
-            let _cmp = CmpEQImpl_u32_u32(i, BitField_u32_0_8::decode(x));
+            rt::check!(
+                BitField_u32_0_8::base_is_valid_u32_68029::<{ BitField_u32_0_8::base_kMax_27315 }>(i),
+                V8_Fatal,
+                c"EightBit1::is_valid(i)"
+            );
+            x = BitField_u32_0_8::base_encode_u32_83011::<{ BitField_u32_0_8::base_kMax_27315 }, { base_kShift_185f4 }>(
+                i,
+            );
+            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+                i,
+                BitField_u32_0_8::base_decode_u32_f0a0f::<{ BitField_u32_0_8::base_kMask_d61aa }, { base_kShift_185f4 }>(
+                    x,
+                ),
+            );
             rt::check!(_cmp, V8_Fatal, c"i == EightBit1::decode(x)");
-            rt::check!(BitField_u32_13_8::is_valid(i), V8_Fatal, c"EightBit2::is_valid(i)");
-            x = BitField_u32_13_8::encode(i);
-            let _cmp = CmpEQImpl_u32_u32(i, BitField_u32_13_8::decode(x));
+            rt::check!(
+                BitField_u32_13_8::base_is_valid_u32_68029::<{ BitField_u32_13_8::base_kMax_45905 }>(i),
+                V8_Fatal,
+                c"EightBit2::is_valid(i)"
+            );
+            x = BitField_u32_13_8::base_encode_u32_83011::<{ BitField_u32_13_8::base_kMax_45905 }, { base_kShift_6949d }>(
+                i,
+            );
+            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+                i,
+                BitField_u32_13_8::base_decode_u32_f0a0f::<
+                    { BitField_u32_13_8::base_kMask_4a1db },
+                    { base_kShift_6949d },
+                >(x),
+            );
             rt::check!(_cmp, V8_Fatal, c"i == EightBit2::decode(x)");
         }
-        rt::check!(!BitField_u32_0_8::is_valid(256), V8_Fatal, c"!EightBit1::is_valid(256)");
-        rt::check!(!BitField_u32_13_8::is_valid(256), V8_Fatal, c"!EightBit2::is_valid(256)");
+        rt::check!(
+            !BitField_u32_0_8::base_is_valid_u32_68029::<{ BitField_u32_0_8::base_kMax_27315 }>(256),
+            V8_Fatal,
+            c"!EightBit1::is_valid(256)"
+        );
+        rt::check!(
+            !BitField_u32_13_8::base_is_valid_u32_68029::<{ BitField_u32_13_8::base_kMax_45905 }>(256),
+            V8_Fatal,
+            c"!EightBit2::is_valid(256)"
+        );
     }
 }
 
@@ -1758,7 +1878,7 @@ pub unsafe fn start_ConversionsTest_BitField_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2ab5_02ab5);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitField".as_ptr(),
@@ -1771,7 +1891,7 @@ pub unsafe fn start_ConversionsTest_BitField_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1780,16 +1900,19 @@ pub unsafe fn start_ConversionsTest_BitField_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 300,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 300,
             ),
             __Cr_unique_ptr_2ab5_02ab5::release({
-                *t_4.p() = make_unique_e895();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_BitField_Test>>(TestFactoryImpl::<
+                    ConversionsTest_BitField_Test,
+                >::internal_new_38f00(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1846,13 +1969,39 @@ impl ConversionsTest_BitField64_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test most significant bits.
         let mut x: usize = 0xE000_0000_0000_0000;
-        rt::check!(x == BitField_i32_61_3_usize::encode(7), V8_Fatal, c"x == UpperBits::encode(7)");
-        let _cmp = CmpEQImpl_i32_i32(7, BitField_i32_61_3_usize::decode(x));
+        rt::check!(
+            x == BitField_i32_61_3_usize::base_encode_i32_439fb::<
+                { BitField_i32_61_3_usize::base_kMax_c4aec },
+                { BitField_i32_61_3_usize::base_kShift_e74dd },
+            >(7),
+            V8_Fatal,
+            c"x == UpperBits::encode(7)"
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            7,
+            BitField_i32_61_3_usize::base_decode_usize_0498b::<
+                { BitField_i32_61_3_usize::base_kMask_495e4 },
+                { BitField_i32_61_3_usize::base_kShift_e74dd },
+            >(x),
+        );
         rt::check!(_cmp, V8_Fatal, c"7 == UpperBits::decode(x)");
         // Test the 32/64-bit boundary bits.
         x = 0x0000_0001_8000_0000;
-        rt::check!(x == BitField_i32_31_2_usize::encode(3), V8_Fatal, c"x == MiddleBits::encode(3)");
-        let _cmp = CmpEQImpl_i32_i32(3, BitField_i32_31_2_usize::decode(x));
+        rt::check!(
+            x == BitField_i32_31_2_usize::base_encode_i32_439fb::<
+                { BitField_i32_31_2_usize::base_kMax_90b3b },
+                { base_kShift_b0fcb },
+            >(3),
+            V8_Fatal,
+            c"x == MiddleBits::encode(3)"
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            3,
+            BitField_i32_31_2_usize::base_decode_usize_0498b::<
+                { BitField_i32_31_2_usize::base_kMask_948dd },
+                { base_kShift_b0fcb },
+            >(x),
+        );
         rt::check!(_cmp, V8_Fatal, c"3 == MiddleBits::decode(x)");
     }
 }
@@ -1865,7 +2014,7 @@ pub unsafe fn start_ConversionsTest_BitField64_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_44e9);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitField64".as_ptr(),
@@ -1878,7 +2027,7 @@ pub unsafe fn start_ConversionsTest_BitField64_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1887,16 +2036,19 @@ pub unsafe fn start_ConversionsTest_BitField64_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 336,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 336,
             ),
             unique_ptr_44e9::release({
-                *t_4.p() = __Cr_make_unique_786f_712_5786f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_BitField64_Test>>(TestFactoryImpl::<
+                    ConversionsTest_BitField64_Test,
+                >::internal_new_d7234(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1952,7 +2104,10 @@ impl ConversionsTest_SpecialIndexParsing_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let _scope =
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         ConversionsTest::CheckNonArrayIndex(this as *mut ConversionsTest, false, rt::EMPTY.as_ptr());
         ConversionsTest::CheckNonArrayIndex(this as *mut ConversionsTest, false, c"-".as_ptr());
         ConversionsTest::CheckNonArrayIndex(this as *mut ConversionsTest, true, c"0".as_ptr());
@@ -1994,47 +2149,50 @@ impl ConversionsTest_SpecialIndexParsing_Test {
 pub static ConversionsTest_SpecialIndexParsing_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_ConversionsTest_SpecialIndexParsing_Test_test_info_() {
-    *ConversionsTest_SpecialIndexParsing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2392);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SpecialIndexParsing".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *ConversionsTest_SpecialIndexParsing_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_2392);
+            string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SpecialIndexParsing".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        350,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_ConversionsTest(),
+                SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                     350,
-                );
-                t_2.live()
-            },
-            GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                350,
-            ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                350,
-            ),
-            unique_ptr_2392::release({
-                *t_4.p() = make_unique_12b6();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    350,
+                ),
+                unique_ptr_2392::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_SpecialIndexParsing_Test>>(
+                        TestFactoryImpl::<ConversionsTest_SpecialIndexParsing_Test>::internal_new_b0d54(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl ConversionsTest_SpecialIndexParsing_Test {
@@ -2098,15 +2256,20 @@ impl ConversionsTest_NoHandlesForTryNumberToSize_Test {
         rt::check!(_cmp, V8_Fatal, c"result == 1u");
         result = 0;
         {
-            let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-            let heap_number1 = DirectHandle_HeapNumber::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-                Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
-                    as *mut FactoryBase_Factory,
-                2.0,
-            ));
+            let _scope =
+                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )));
+            let heap_number1 =
+                DirectHandle::<HeapNumber>::internal_new_T_674_f08ef(FactoryBase::<Factory>::NewHeapNumber::<0>(
+                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    )) as *mut FactoryBase<Factory>,
+                    2.0,
+                ));
             rt::check!(
                 TryNumberToSize(
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_number1.op_deref().base.base),
+                    Tagged_Object::new_TaggedImpl_1_usize(heap_number1.internal_op_deref_const_6bcd5().base.base),
                     &raw mut result
                 ),
                 V8_Fatal,
@@ -2114,14 +2277,16 @@ impl ConversionsTest_NoHandlesForTryNumberToSize_Test {
             );
             let _cmp = CmpEQImpl_usize_u32(result, 2);
             rt::check!(_cmp, V8_Fatal, c"result == 2u");
-            let heap_number2 = DirectHandle_HeapNumber::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-                Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
-                    as *mut FactoryBase_Factory,
-                usize::MAX as f64 + 10000.0,
-            ));
+            let heap_number2 =
+                DirectHandle::<HeapNumber>::internal_new_T_674_f08ef(FactoryBase::<Factory>::NewHeapNumber::<0>(
+                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    )) as *mut FactoryBase<Factory>,
+                    usize::MAX as f64 + 10000.0,
+                ));
             rt::check!(
                 !TryNumberToSize(
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_number2.op_deref().base.base),
+                    Tagged_Object::new_TaggedImpl_1_usize(heap_number2.internal_op_deref_const_6bcd5().base.base),
                     &raw mut result
                 ),
                 V8_Fatal,
@@ -2139,7 +2304,7 @@ pub unsafe fn start_ConversionsTest_NoHandlesForTryNumberToSize_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5bc4);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoHandlesForTryNumberToSize".as_ptr(),
@@ -2152,7 +2317,7 @@ pub unsafe fn start_ConversionsTest_NoHandlesForTryNumberToSize_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2161,16 +2326,18 @@ pub unsafe fn start_ConversionsTest_NoHandlesForTryNumberToSize_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 385,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 385,
             ),
             unique_ptr_5bc4::release({
-                *t_4.p() = make_unique_0b23();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_NoHandlesForTryNumberToSize_Test>>(
+                    TestFactoryImpl::<ConversionsTest_NoHandlesForTryNumberToSize_Test>::internal_new_e446a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2229,18 +2396,23 @@ impl ConversionsTest_TryNumberToSizeWithMaxSizePlusOne_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+            let _scope =
+                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )));
             // 1 << 64, larger than the limit of size_t.
             let value: f64 = 18446744073709551616.0;
             let mut result: usize = 0;
-            let heap_number = DirectHandle_HeapNumber::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-                Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
-                    as *mut FactoryBase_Factory,
-                value,
-            ));
+            let heap_number =
+                DirectHandle::<HeapNumber>::internal_new_T_674_f08ef(FactoryBase::<Factory>::NewHeapNumber::<0>(
+                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    )) as *mut FactoryBase<Factory>,
+                    value,
+                ));
             rt::check!(
                 !TryNumberToSize(
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_number.op_deref().base.base),
+                    Tagged_Object::new_TaggedImpl_1_usize(heap_number.internal_op_deref_const_6bcd5().base.base),
                     &raw mut result
                 ),
                 V8_Fatal,
@@ -2259,7 +2431,7 @@ pub unsafe fn start_ConversionsTest_TryNumberToSizeWithMaxSizePlusOne_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_be6e);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryNumberToSizeWithMaxSizePlusOne".as_ptr(),
@@ -2272,7 +2444,7 @@ pub unsafe fn start_ConversionsTest_TryNumberToSizeWithMaxSizePlusOne_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2281,16 +2453,18 @@ pub unsafe fn start_ConversionsTest_TryNumberToSizeWithMaxSizePlusOne_Test_test_
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 413,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 413,
             ),
             unique_ptr_be6e::release({
-                *t_4.p() = make_unique_8a85();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_TryNumberToSizeWithMaxSizePlusOne_Test>>(
+                    TestFactoryImpl::<ConversionsTest_TryNumberToSizeWithMaxSizePlusOne_Test>::internal_new_70686(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2346,112 +2520,123 @@ impl ConversionsTest_PositiveNumberToUint32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         let max: u32 = u32::MAX;
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let _scope =
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         // Test Smi conversions.
-        let mut number = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+        let mut number = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(0).base),
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         );
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 0);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 0u");
-        number = DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(
+        number = DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
             Smi::FromInt(-1),
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 0);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 0u");
-        number = DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(
+        number = DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
             Smi::FromInt(-1),
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 0);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 0u");
-        number = DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(
+        number = DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
             Smi::FromInt(Smi::kMinValue),
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 0);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 0u");
-        number = DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(
+        number = DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
             Smi::FromInt(Smi::kMaxValue),
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), Smi::kMaxValue as u32);
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()),
+            Smi::kMaxValue as u32,
+        );
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == static_cast<uint32_t>(Smi::kMaxValue)");
         // Test Double conversions.
-        number = DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-            factory as *mut FactoryBase_Factory,
-            0.0,
-        ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), 0);
+        number = DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+            FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 0.0),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 0);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 0u");
-        number = DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-            factory as *mut FactoryBase_Factory,
-            0.999,
-        ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), 0);
+        number = DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+            FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 0.999),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 0);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 0u");
-        number = DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-            factory as *mut FactoryBase_Factory,
-            1.999,
-        ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), 1);
+        number = DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+            FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1.999),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 1);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 1u");
-        number = DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-            factory as *mut FactoryBase_Factory,
-            -12.0,
-        ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), 0);
+        number = DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+            FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, -12.0),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 0);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 0u");
-        number = DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-            factory as *mut FactoryBase_Factory,
-            12000.0,
-        ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), 12000);
+        number = DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+            FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 12000.0),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 12000);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 12000u");
-        number = DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-            factory as *mut FactoryBase_Factory,
-            Smi::kMaxValue as f64 + 1.0,
-        ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), Smi::kMaxValue as u32 + 1);
+        number =
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
+                Smi::kMaxValue as f64 + 1.0,
+            ));
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()),
+            Smi::kMaxValue as u32 + 1,
+        );
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == static_cast<uint32_t>(Smi::kMaxValue) + 1");
-        number = DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-            factory as *mut FactoryBase_Factory,
-            max as f64,
-        ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), max);
+        number = DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+            FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, max as f64),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), max);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == max");
-        number = DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-            factory as *mut FactoryBase_Factory,
-            max as f64 * 1e03,
-        ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), max);
+        number = DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+            FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, max as f64 * 1e03),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), max);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == max");
-        number = DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-            factory as *mut FactoryBase_Factory,
-            f64::MAX,
-        ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), max);
+        number = DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+            FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, f64::MAX),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), max);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == max");
-        number = DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-            factory as *mut FactoryBase_Factory,
-            f64::INFINITY,
-        ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), max);
+        number = DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+            FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, f64::INFINITY),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), max);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == max");
-        number = DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-            factory as *mut FactoryBase_Factory,
-            -1.0 * f64::INFINITY,
-        ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), 0);
+        number = DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+            FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, -1.0 * f64::INFINITY),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 0);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 0u");
-        number = DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-            factory as *mut FactoryBase_Factory,
-            nan(rt::EMPTY.as_ptr()),
-        ));
-        let _cmp = CmpEQImpl_u32_u32(PositiveNumberToUint32(number.op_deref()), 0);
+        number = DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+            FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, nan(rt::EMPTY.as_ptr())),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 0);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 0u");
     }
 }
@@ -2464,7 +2649,7 @@ pub unsafe fn start_ConversionsTest_PositiveNumberToUint32_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3f8f);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PositiveNumberToUint32".as_ptr(),
@@ -2477,7 +2662,7 @@ pub unsafe fn start_ConversionsTest_PositiveNumberToUint32_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2486,16 +2671,18 @@ pub unsafe fn start_ConversionsTest_PositiveNumberToUint32_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 425,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 425,
             ),
             unique_ptr_3f8f::release({
-                *t_4.p() = make_unique_5a04();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_PositiveNumberToUint32_Test>>(
+                    TestFactoryImpl::<ConversionsTest_PositiveNumberToUint32_Test>::internal_new_aafa6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2521,7 +2708,7 @@ impl rt::Destroy for IntStringPair {
 
 impl IntStringPair {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).string); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).string); }
 }
 
 pub static int_pairs: rt::Global<[IntStringPair; 9]> = rt::Global::zeroed();
@@ -2529,32 +2716,32 @@ pub static int_pairs: rt::Global<[IntStringPair; 9]> = rt::Global::zeroed();
 pub unsafe fn start_int_pairs() {
     let a_1 = int_pairs.p() as *mut IntStringPair;
     (*a_1).integer = 0;
-    string::ctor_0(&raw mut (*a_1).string, c"0".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(&raw mut (*a_1).string, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_2 = a_1.add(1);
     (*v_2).integer = 101;
-    string::ctor_0(&raw mut (*v_2).string, c"101".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(&raw mut (*v_2).string, c"101".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_3 = a_1.add(2);
     (*v_3).integer = -1;
-    string::ctor_0(&raw mut (*v_3).string, c"-1".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(&raw mut (*v_3).string, c"-1".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_4 = a_1.add(3);
     (*v_4).integer = 1024;
-    string::ctor_0(&raw mut (*v_4).string, c"1024".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(&raw mut (*v_4).string, c"1024".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_5 = a_1.add(4);
     (*v_5).integer = 200000;
-    string::ctor_0(&raw mut (*v_5).string, c"200000".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(&raw mut (*v_5).string, c"200000".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_6 = a_1.add(5);
     (*v_6).integer = -1024;
-    string::ctor_0(&raw mut (*v_6).string, c"-1024".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(&raw mut (*v_6).string, c"-1024".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_7 = a_1.add(6);
     (*v_7).integer = -200000;
-    string::ctor_0(&raw mut (*v_7).string, c"-200000".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(&raw mut (*v_7).string, c"-200000".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_8 = a_1.add(7);
     (*v_8).integer = kMinInt;
-    string::ctor_0(&raw mut (*v_8).string, c"-2147483648".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(&raw mut (*v_8).string, c"-2147483648".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_9 = a_1.add(8);
     (*v_9).integer = kMaxInt;
-    string::ctor_0(&raw mut (*v_9).string, c"2147483647".as_ptr(), rt::zeroed!(allocator_i8));
-    rt::at_exit(int_pairs.p());
+    string::ctor_0(&raw mut (*v_9).string, c"2147483647".as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::at_exit!(int_pairs.p());
 }
 
 #[repr(C)]
@@ -2601,7 +2788,7 @@ impl ConversionsTest_IntToStringView_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut buf = unique_ptr_i8_array::new_i8_ptr_496f(rt::operator_new(size_of::<[i8; 4096]>()) as *mut i8);
+        let mut buf = unique_ptr_i8_array::new_445(rt::operator_new(size_of::<[i8; 4096]>()) as *mut i8);
         let _buf = rt::guard(&raw mut buf);
         let mut i: usize = 0;
         while i < size_of::<[i8; 9]>() {
@@ -2618,9 +2805,9 @@ impl ConversionsTest_IntToStringView_Test {
                                 t_2.p(),
                                 IntToStringView(
                                     (*(int_pairs.p() as *mut IntStringPair).add(i)).integer,
-                                    Vector_i8::new_i8_ptr(buf.get(), 4096),
+                                    base_Vector_02473::<i8>::new_T_usize(buf.get(), 4096),
                                 ),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_2.live()
                         },
@@ -2659,7 +2846,7 @@ pub unsafe fn start_ConversionsTest_IntToStringView_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c41b);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IntToStringView".as_ptr(),
@@ -2672,7 +2859,7 @@ pub unsafe fn start_ConversionsTest_IntToStringView_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2681,16 +2868,20 @@ pub unsafe fn start_ConversionsTest_IntToStringView_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 487,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 487,
             ),
             unique_ptr_c41b::release({
-                *t_4.p() = make_unique_07ad();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<ConversionsTest_IntToStringView_Test>>(TestFactoryImpl::<
+                        ConversionsTest_IntToStringView_Test,
+                    >::internal_new_939d3(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2716,7 +2907,7 @@ impl rt::Destroy for DoubleStringPair {
 
 impl DoubleStringPair {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).string); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).string); }
 }
 
 pub static double_pairs: rt::Global<[DoubleStringPair; 6]> = rt::Global::zeroed();
@@ -2724,23 +2915,23 @@ pub static double_pairs: rt::Global<[DoubleStringPair; 6]> = rt::Global::zeroed(
 pub unsafe fn start_double_pairs() {
     let a_1 = double_pairs.p() as *mut DoubleStringPair;
     (*a_1).number = 0.0;
-    string::ctor_0(&raw mut (*a_1).string, c"0".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(&raw mut (*a_1).string, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_2 = a_1.add(1);
     (*v_2).number = kMinInt as f64;
-    string::ctor_0(&raw mut (*v_2).string, c"-2147483648".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(&raw mut (*v_2).string, c"-2147483648".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_3 = a_1.add(2);
     (*v_3).number = kMaxInt as f64;
-    string::ctor_0(&raw mut (*v_3).string, c"2147483647".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(&raw mut (*v_3).string, c"2147483647".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_4 = a_1.add(3);
     (*v_4).number = -0.0;
-    string::ctor_0(&raw mut (*v_4).string, c"0".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(&raw mut (*v_4).string, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_5 = a_1.add(4);
     (*v_5).number = 1.1;
-    string::ctor_0(&raw mut (*v_5).string, c"1.1".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(&raw mut (*v_5).string, c"1.1".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_6 = a_1.add(5);
     (*v_6).number = 0.1;
-    string::ctor_0(&raw mut (*v_6).string, c"0.1".as_ptr(), rt::zeroed!(allocator_i8));
-    rt::at_exit(double_pairs.p());
+    string::ctor_0(&raw mut (*v_6).string, c"0.1".as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::at_exit!(double_pairs.p());
 }
 
 #[repr(C)]
@@ -2787,7 +2978,7 @@ impl ConversionsTest_DoubleToStringView_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut buf = unique_ptr_i8_array::new_i8_ptr_496f(rt::operator_new(size_of::<[i8; 4096]>()) as *mut i8);
+        let mut buf = unique_ptr_i8_array::new_445(rt::operator_new(size_of::<[i8; 4096]>()) as *mut i8);
         let _buf = rt::guard(&raw mut buf);
         let mut i: usize = 0;
         while i < size_of::<[i8; 6]>() {
@@ -2804,9 +2995,9 @@ impl ConversionsTest_DoubleToStringView_Test {
                                 t_2.p(),
                                 DoubleToStringView(
                                     (*(double_pairs.p() as *mut DoubleStringPair).add(i)).number,
-                                    Vector_i8::new_i8_ptr(buf.get(), 4096),
+                                    base_Vector_02473::<i8>::new_T_usize(buf.get(), 4096),
                                 ),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_2.live()
                         },
@@ -2840,47 +3031,50 @@ impl ConversionsTest_DoubleToStringView_Test {
 pub static ConversionsTest_DoubleToStringView_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_ConversionsTest_DoubleToStringView_Test_test_info_() {
-    *ConversionsTest_DoubleToStringView_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c921);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"DoubleToStringView".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *ConversionsTest_DoubleToStringView_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_c921);
+            string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DoubleToStringView".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        512,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_ConversionsTest(),
+                SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                     512,
-                );
-                t_2.live()
-            },
-            GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                512,
-            ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                512,
-            ),
-            unique_ptr_c921::release({
-                *t_4.p() = make_unique_0f11();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    512,
+                ),
+                unique_ptr_c921::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_DoubleToStringView_Test>>(
+                        TestFactoryImpl::<ConversionsTest_DoubleToStringView_Test>::internal_new_7311c(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl ConversionsTest_DoubleToStringView_Test {
@@ -2999,7 +3193,7 @@ pub unsafe fn start_ConversionsTest_DoubleToInt32_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a11);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoubleToInt32".as_ptr(),
@@ -3012,7 +3206,7 @@ pub unsafe fn start_ConversionsTest_DoubleToInt32_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3021,16 +3215,19 @@ pub unsafe fn start_ConversionsTest_DoubleToInt32_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 544,
             ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 544,
             ),
             unique_ptr_4a11::release({
-                *t_4.p() = make_unique_89a7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_DoubleToInt32_Test>>(TestFactoryImpl::<
+                    ConversionsTest_DoubleToInt32_Test,
+                >::internal_new_27e63(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3149,47 +3346,50 @@ impl ConversionsTest_DoubleToWebIDLInt64_Test {
 pub static ConversionsTest_DoubleToWebIDLInt64_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_ConversionsTest_DoubleToWebIDLInt64_Test_test_info_() {
-    *ConversionsTest_DoubleToWebIDLInt64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_5b9b_45b9b);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"DoubleToWebIDLInt64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *ConversionsTest_DoubleToWebIDLInt64_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_5b9b_45b9b);
+            string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DoubleToWebIDLInt64".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        577,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_ConversionsTest(),
+                SuiteApiResolver::<ConversionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                     577,
-                );
-                t_2.live()
-            },
-            GetTypeId_ConversionsTest(),
-            SuiteApiResolver_ConversionsTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                577,
-            ),
-            SuiteApiResolver_ConversionsTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                577,
-            ),
-            __Cr_unique_ptr_5b9b_45b9b::release({
-                *t_4.p() = make_unique_6418();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<ConversionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    577,
+                ),
+                __Cr_unique_ptr_5b9b_45b9b::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConversionsTest_DoubleToWebIDLInt64_Test>>(
+                        TestFactoryImpl::<ConversionsTest_DoubleToWebIDLInt64_Test>::internal_new_451cf(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl ConversionsTest_DoubleToWebIDLInt64_Test {

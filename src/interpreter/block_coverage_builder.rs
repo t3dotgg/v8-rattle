@@ -11,7 +11,7 @@ use crate::src::ast::ast_source_ranges::{
 };
 use crate::src::interpreter::bytecode_array_builder::BytecodeArrayBuilder;
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::ZoneVector_SourceRange;
+use crate::src::zone::zone_containers::ZoneVector;
 
 // Used to generate IncBlockCounter bytecodes and the {source range, slot}
 // mapping for block coverage.
@@ -20,7 +20,7 @@ use crate::src::zone::zone_containers::ZoneVector_SourceRange;
 pub struct BlockCoverageBuilder {
     // Contains source range information for allocated block coverage counter
     // slots. Slot i covers range slots_[i].
-    pub slots_: ZoneVector_SourceRange,
+    pub slots_: ZoneVector<SourceRange>,
     pub builder_: *mut BytecodeArrayBuilder,
     pub source_range_map_: *mut SourceRangeMap,
 }
@@ -33,7 +33,7 @@ impl BlockCoverageBuilder {
         source_range_map: *mut SourceRangeMap,
     ) -> Self {
         Self {
-            slots_: ZoneVector_SourceRange::new_usize(0, zone),
+            slots_: ZoneVector::<SourceRange>::internal_new_usize_Zone_ptr_441d4(0, zone),
             builder_: builder,
             source_range_map_: source_range_map,
         }
@@ -51,8 +51,8 @@ impl BlockCoverageBuilder {
         if range.IsEmpty() {
             return Self::kNoCoverageArraySlot;
         }
-        let slot = ZoneVector_SourceRange::size(&raw const (*this).slots_) as i32;
-        ZoneVector_SourceRange::emplace_back_SourceRange_ref(&raw mut (*this).slots_, &raw mut range);
+        let slot = ZoneVector::<SourceRange>::size(&raw const (*this).slots_) as i32;
+        ZoneVector::<SourceRange>::internal_emplace_back_T_323_2f45f(&raw mut (*this).slots_, &raw mut range);
         slot
     }
 
@@ -67,8 +67,8 @@ impl BlockCoverageBuilder {
         if range.IsEmpty() {
             return Self::kNoCoverageArraySlot;
         }
-        let slot = ZoneVector_SourceRange::size(&raw const (*this).slots_) as i32;
-        ZoneVector_SourceRange::emplace_back_SourceRange_ref(&raw mut (*this).slots_, &raw mut range);
+        let slot = ZoneVector::<SourceRange>::size(&raw const (*this).slots_) as i32;
+        ZoneVector::<SourceRange>::internal_emplace_back_T_323_2f45f(&raw mut (*this).slots_, &raw mut range);
         slot
     }
 
@@ -88,8 +88,8 @@ impl BlockCoverageBuilder {
         if range.IsEmpty() {
             return Self::kNoCoverageArraySlot;
         }
-        let slot = ZoneVector_SourceRange::size(&raw const (*this).slots_) as i32;
-        ZoneVector_SourceRange::emplace_back_SourceRange_ref(&raw mut (*this).slots_, &raw mut range);
+        let slot = ZoneVector::<SourceRange>::size(&raw const (*this).slots_) as i32;
+        ZoneVector::<SourceRange>::internal_emplace_back_T_323_2f45f(&raw mut (*this).slots_, &raw mut range);
         slot
     }
 
@@ -108,5 +108,5 @@ impl BlockCoverageBuilder {
     }
 
     #[inline]
-    pub unsafe fn slots(this: *const Self) -> *const ZoneVector_SourceRange { &raw const (*this).slots_ }
+    pub unsafe fn slots(this: *const Self) -> *const ZoneVector<SourceRange> { &raw const (*this).slots_ }
 }

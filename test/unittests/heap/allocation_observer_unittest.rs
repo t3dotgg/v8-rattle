@@ -4,20 +4,19 @@
 //
 // From test/unittests/heap/allocation-observer-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_d94b_6d94b, make_unique_T_712, unique_ptr_25a8, unique_ptr_94b0, unique_ptr_c8c2,
+};
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpEQImpl_usize_usize, V8_Fatal};
+use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::copies::base::logging::CmpEQImpl_usize_i32;
 use crate::src::heap::allocation_observer::{AllocationCounter, AllocationObserver};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_d94b_6d94b, make_unique_2984, make_unique_90b2, make_unique_992a, make_unique_9f82,
-    unique_ptr_25a8, unique_ptr_94b0, unique_ptr_c8c2,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -146,7 +145,7 @@ pub unsafe fn start_AllocationObserverTest_AddAndRemoveUnusedObservers_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25a8);
-        string::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddAndRemoveUnusedObservers".as_ptr(),
@@ -159,7 +158,7 @@ pub unsafe fn start_AllocationObserverTest_AddAndRemoveUnusedObservers_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -168,16 +167,16 @@ pub unsafe fn start_AllocationObserverTest_AddAndRemoveUnusedObservers_Test_test
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
                 24,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
                 24,
             ),
             unique_ptr_25a8::release({
-                *t_4.p() = make_unique_992a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AllocationObserverTest_AddAndRemoveUnusedObservers_Test>>(TestFactoryImpl::<AllocationObserverTest_AddAndRemoveUnusedObservers_Test>::internal_new_cedd92481e50d741());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -244,7 +243,7 @@ impl VerifyStepObserver {
     pub unsafe fn Step(this: *mut Self, bytes_allocated: i32, soon_object: usize, size: usize) {
         rt::check!(!(*this).do_not_invoke_, V8_Fatal, c"!do_not_invoke_");
         (*this).invocations_ = (*this).invocations_.wrapping_add(1);
-        let _cmp = CmpEQImpl_i32_i32((*this).expected_bytes_allocated_, bytes_allocated);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf((*this).expected_bytes_allocated_, bytes_allocated);
         rt::check!(_cmp, V8_Fatal, c"expected_bytes_allocated_ == bytes_allocated");
         let _cmp = CmpEQImpl_usize_usize((*this).expected_size_, size);
         rt::check!(_cmp, V8_Fatal, c"expected_size_ == size");
@@ -319,9 +318,9 @@ impl AllocationObserverTest_Step_Test {
         VerifyStepObserver::ExpectNoInvocation(&raw mut observer200);
         AllocationCounter::AdvanceAllocationObservers(&raw mut counter, 90);
         AllocationCounter::InvokeAllocationObservers(&raw mut counter, kSomeObjectAddress, 8, 10);
-        let _cmp = CmpEQImpl_i32_i32(VerifyStepObserver::Invocations(&raw mut observer100), 1);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(VerifyStepObserver::Invocations(&raw mut observer100), 1);
         rt::check!(_cmp, V8_Fatal, c"observer100.Invocations() == 1");
-        let _cmp = CmpEQImpl_i32_i32(VerifyStepObserver::Invocations(&raw mut observer200), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(VerifyStepObserver::Invocations(&raw mut observer200), 0);
         rt::check!(_cmp, V8_Fatal, c"observer200.Invocations() == 0");
         let _cmp = CmpEQImpl_usize_i32(AllocationCounter::NextBytes(&raw const counter), 10 + 100);
         rt::check!(_cmp, V8_Fatal, c"counter.NextBytes() == 10 + 100");
@@ -329,9 +328,9 @@ impl AllocationObserverTest_Step_Test {
         VerifyStepObserver::Expect(&raw mut observer200, 180, 16);
         AllocationCounter::AdvanceAllocationObservers(&raw mut counter, 90);
         AllocationCounter::InvokeAllocationObservers(&raw mut counter, kSomeObjectAddress, 16, 20);
-        let _cmp = CmpEQImpl_i32_i32(VerifyStepObserver::Invocations(&raw mut observer100), 2);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(VerifyStepObserver::Invocations(&raw mut observer100), 2);
         rt::check!(_cmp, V8_Fatal, c"observer100.Invocations() == 2");
-        let _cmp = CmpEQImpl_i32_i32(VerifyStepObserver::Invocations(&raw mut observer200), 1);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(VerifyStepObserver::Invocations(&raw mut observer200), 1);
         rt::check!(_cmp, V8_Fatal, c"observer200.Invocations() == 1");
         let _cmp = CmpEQImpl_usize_i32(AllocationCounter::NextBytes(&raw const counter), 20 + 100);
         rt::check!(_cmp, V8_Fatal, c"counter.NextBytes() == 20 + 100");
@@ -346,7 +345,7 @@ pub unsafe fn start_AllocationObserverTest_Step_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c8c2);
-        string::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Step".as_ptr(),
@@ -359,7 +358,7 @@ pub unsafe fn start_AllocationObserverTest_Step_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -368,16 +367,19 @@ pub unsafe fn start_AllocationObserverTest_Step_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
                 78,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
                 78,
             ),
             unique_ptr_c8c2::release({
-                *t_4.p() = make_unique_90b2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AllocationObserverTest_Step_Test>>(TestFactoryImpl::<
+                    AllocationObserverTest_Step_Test,
+                >::internal_new_64875(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -501,47 +503,50 @@ impl AllocationObserverTest_RecursiveAdd_Test {
 pub static AllocationObserverTest_RecursiveAdd_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AllocationObserverTest_RecursiveAdd_Test_test_info_() {
-    *AllocationObserverTest_RecursiveAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_d94b_6d94b);
-        string::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"RecursiveAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AllocationObserverTest_RecursiveAdd_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_d94b_6d94b);
+            string::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"RecursiveAdd".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        127,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
                     127,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
-                127,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
-                127,
-            ),
-            __Cr_unique_ptr_d94b_6d94b::release({
-                *t_4.p() = make_unique_2984();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
+                    127,
+                ),
+                __Cr_unique_ptr_d94b_6d94b::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AllocationObserverTest_RecursiveAdd_Test>>(
+                        TestFactoryImpl::<AllocationObserverTest_RecursiveAdd_Test>::internal_new_37e37(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AllocationObserverTest_RecursiveAdd_Test {
@@ -667,7 +672,7 @@ pub unsafe fn start_AllocationObserverTest_RecursiveRemove_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_94b0);
-        string::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RecursiveRemove".as_ptr(),
@@ -680,7 +685,7 @@ pub unsafe fn start_AllocationObserverTest_RecursiveRemove_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -689,16 +694,18 @@ pub unsafe fn start_AllocationObserverTest_RecursiveRemove_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
                 161,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
                 161,
             ),
             unique_ptr_94b0::release({
-                *t_4.p() = make_unique_9f82();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AllocationObserverTest_RecursiveRemove_Test>>(
+                    TestFactoryImpl::<AllocationObserverTest_RecursiveRemove_Test>::internal_new_cfc8b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

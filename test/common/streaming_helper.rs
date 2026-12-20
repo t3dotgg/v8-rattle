@@ -75,7 +75,7 @@ impl TestSourceStream {
             i = i.wrapping_add(1);
         }
         let n_1 = total_len.wrapping_add(1);
-        let full_string: *mut i8 = rt::operator_new(rt::array_size::<i8>(n_1, 0)) as *mut i8;
+        let full_string = rt::operator_new(rt::array_size::<i8>(n_1, 0)) as *mut i8;
         let mut offset: usize = 0;
         let mut i: usize = 0;
         while !(*chunks.add(i)).is_null() {

@@ -4,6 +4,7 @@
 //
 // From src/codegen/x64/reglist-x64.h
 
-use crate::src::codegen::reglist_base::RegListBase_Register;
+use crate::src::codegen::reglist_base::RegListBase;
+use crate::src::codegen::x64::register_x64::Register;
 
-pub const kCallerSaved: RegListBase_Register = RegListBase_Register { regs_: 4039 };
+pub const kCallerSaved: RegListBase<Register> = RegListBase::<Register> { regs_: 4039, _of: std::marker::PhantomData };

@@ -10,33 +10,32 @@ use crate::include::v8_platform::{
     PageAllocator, PageAllocator_AllocationHint, PageAllocator_Permission, PageAllocator_SharedMemory,
     PageAllocator_vtable,
 };
-use crate::lib::__atomic::atomic::{__atomic_base_usize_0, __atomic_base_usize_1, atomic_usize};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
 use crate::lib::__atomic::memory_order::{memory_order_acq_rel, memory_order_relaxed};
-use crate::lib::__iterator::next::next_d067;
+use crate::lib::__hash_table::__Cr_op_ne_T_T_abc4b;
+use crate::lib::__iterator::next::__Cr_next_T_isize_28_3408b;
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_SharedMemoryMapping_ef776;
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_MemoryChunkAllocationResult_0,
+    __optional_move_base_VirtualMemory_0, __optional_storage_base_Result_,
+};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_5034};
+use crate::lib::__vector::vector::{__Cr_vector_NormalPage_ptr_f8e8a, vector_LargePage_ptr, vector_MutablePage_ptr};
+use crate::lib::set::set_const_MemoryChunk_ptr;
+use crate::lib::unordered_set::unordered_set_c981;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::bits::{IsPowerOfTwo_usize, WhichPowerOfTwo_usize};
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::RoundUp_usize;
 use crate::src::base::page_allocator::SharedMemory;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::common::code_memory_access::{RwxMemoryWriteScope, ThreadIsolation};
 use crate::src::common::globals::{
     AllocationHint, AllocationSpace, CODE_LO_SPACE, CODE_SPACE, EXECUTABLE, Executability, LO_SPACE, NEW_LO_SPACE,
     NEW_SPACE, NOT_EXECUTABLE, OLD_SPACE, PageSize, RO_SPACE, SHARED_LO_SPACE, SHARED_SPACE, SHARED_TRUSTED_LO_SPACE,
     SHARED_TRUSTED_SPACE, TRUSTED_LO_SPACE, TRUSTED_SPACE, kZapValue, page_size,
 };
-use crate::src::copies::base::flags::Flags_Flag_usize;
-use crate::src::copies::lib::__hash_table::op_ne___hash_const_iterator_3d6c_ref;
-use crate::src::copies::lib::__optional::optional::{
-    __optional_storage_base_Result_, optional_MemoryChunkAllocationResult, optional_Result_, optional_VirtualMemory,
-};
-use crate::src::copies::lib::__tree::{__tree_const_iterator_5034, op_ne___tree_const_iterator_5034_ref};
-use crate::src::copies::lib::__vector::vector::{
-    __Cr_vector_NormalPage_ptr_f8e8a, vector_LargePage_ptr, vector_MutablePage_ptr,
-};
-use crate::src::copies::lib::set::set_const_MemoryChunk_ptr;
-use crate::src::copies::lib::unordered_set::unordered_set_c981;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::base_page::BasePage;
@@ -44,9 +43,9 @@ use crate::src::heap::base_space::BaseSpace;
 use crate::src::heap::heap::{CodePageMemoryModificationScopeForDebugging, Heap};
 use crate::src::heap::large_page::LargePage;
 use crate::src::heap::large_spaces::LargeObjectSpace;
-use crate::src::heap::memory_chunk::MemoryChunk;
+use crate::src::heap::memory_chunk::{MemoryChunk, MemoryChunk_Flag};
 use crate::src::heap::memory_chunk_layout::MemoryChunkLayout;
-use crate::src::heap::memory_pool::{MemoryPool, PooledPage};
+use crate::src::heap::memory_pool::{MemoryPool, PooledPage, PooledPage_Result_};
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::read_only_spaces::{ReadOnlyPage, ReadOnlySpace};
@@ -76,13 +75,18 @@ impl MemoryAllocator {
         (*this).code_page_allocator_ = code_page_allocator;
         (*this).trusted_page_allocator_ = trusted_page_allocator;
         (*this).capacity_ = RoundUp_usize(capacity, NormalPage::kPageSize as isize);
-        (*this).size_ = atomic_usize::new_usize(0);
-        (*this).size_executable_ = atomic_usize::new_usize(0);
-        (*this).lowest_not_executable_ever_allocated_ = atomic_usize::new_usize(usize::MAX);
-        (*this).highest_not_executable_ever_allocated_ = atomic_usize::new_usize(kNullAddress);
-        (*this).lowest_executable_ever_allocated_ = atomic_usize::new_usize(usize::MAX);
-        (*this).highest_executable_ever_allocated_ = atomic_usize::new_usize(kNullAddress);
-        (*this).reserved_chunk_at_virtual_memory_limit_ = optional_VirtualMemory::new();
+        (*this).size_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).size_executable_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).lowest_not_executable_ever_allocated_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(usize::MAX);
+        (*this).highest_not_executable_ever_allocated_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(kNullAddress);
+        (*this).lowest_executable_ever_allocated_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(usize::MAX);
+        (*this).highest_executable_ever_allocated_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(kNullAddress);
+        (*this).reserved_chunk_at_virtual_memory_limit_ =
+            __Cr_optional_695cf::<VirtualMemory, __optional_move_base_VirtualMemory_0>::__Cr_new_5e35f();
         (*this).pool_ = page_pool;
         (*this).normal_pages_ = unordered_set_c981::new();
         set_const_MemoryChunk_ptr::ctor(&raw mut (*this).large_pages_);
@@ -100,10 +104,14 @@ impl MemoryAllocator {
         // TODO(gc) this will be true again when we fix FreeMemory.
         // DCHECK_EQ(0, size_executable_);
         (*this).capacity_ = 0;
-        if optional_VirtualMemory::to_bool(&raw const (*this).reserved_chunk_at_virtual_memory_limit_) {
-            VirtualMemory::Free(optional_VirtualMemory::op_arrow(
-                &raw mut (*this).reserved_chunk_at_virtual_memory_limit_,
-            ));
+        if __Cr_optional_695cf::<VirtualMemory, __optional_move_base_VirtualMemory_0>::__Cr_to_bool_const_a5a8d(
+            &raw const (*this).reserved_chunk_at_virtual_memory_limit_,
+        ) {
+            VirtualMemory::Free(
+                __Cr_optional_695cf::<VirtualMemory, __optional_move_base_VirtualMemory_0>::__Cr_op_arrow_85e75(
+                    &raw mut (*this).reserved_chunk_at_virtual_memory_limit_,
+                ),
+            );
         }
         (*this).code_page_allocator_ = std::ptr::null_mut::<PageAllocator>();
         (*this).data_page_allocator_ = std::ptr::null_mut::<PageAllocator>();
@@ -172,8 +180,7 @@ impl MemoryAllocator {
         } else {
             PageAllocator::kReadWrite
         };
-        let mut page_allocation_hint: PageAllocator_AllocationHint =
-            PageAllocator_AllocationHint::new().WithAddress(address_hint);
+        let mut page_allocation_hint = PageAllocator_AllocationHint::new().WithAddress(address_hint);
         if hint.MayGrow() {
             page_allocation_hint = page_allocation_hint.WithMayGrow();
         }
@@ -195,16 +202,20 @@ impl MemoryAllocator {
         // linear allocation area.
         if VirtualMemory::address(reservation).wrapping_add(chunk_size) == 0 {
             rt::check!(
-                !optional_VirtualMemory::to_bool(&raw const (*this).reserved_chunk_at_virtual_memory_limit_),
+                !__Cr_optional_695cf::<VirtualMemory, __optional_move_base_VirtualMemory_0>::__Cr_to_bool_const_a5a8d(
+                    &raw const (*this).reserved_chunk_at_virtual_memory_limit_
+                ),
                 V8_Fatal,
                 c"!reserved_chunk_at_virtual_memory_limit_"
             );
-            optional_VirtualMemory::op_assign_VirtualMemory_0(
+            __Cr_optional_695cf::<VirtualMemory, __optional_move_base_VirtualMemory_0>::op_assign_VirtualMemory_0(
                 &raw mut (*this).reserved_chunk_at_virtual_memory_limit_,
                 reservation,
             );
             rt::check!(
-                optional_VirtualMemory::to_bool(&raw const (*this).reserved_chunk_at_virtual_memory_limit_),
+                __Cr_optional_695cf::<VirtualMemory, __optional_move_base_VirtualMemory_0>::__Cr_to_bool_const_a5a8d(
+                    &raw const (*this).reserved_chunk_at_virtual_memory_limit_
+                ),
                 V8_Fatal,
                 c"reserved_chunk_at_virtual_memory_limit_"
             );
@@ -247,7 +258,10 @@ impl MemoryAllocator {
     }
 
     pub unsafe fn AllocateUninitializedChunkAt(
-        ret: *mut optional_MemoryChunkAllocationResult,
+        ret: *mut __Cr_optional_695cf<
+            MemoryAllocator_MemoryChunkAllocationResult,
+            __optional_move_base_MemoryChunkAllocationResult_0,
+        >,
         this: *mut Self,
         space: *mut BaseSpace,
         area_size: usize,
@@ -273,13 +287,16 @@ impl MemoryAllocator {
             allocation_hint,
         );
         if base == kNullAddress {
-            *ret = optional_MemoryChunkAllocationResult::new();
+            *ret = __Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::__Cr_new_5e35f();
             return;
         }
-        __atomic_base_usize_1::op_add_assign(&raw mut (*this).size_.base, VirtualMemory::size(reservation));
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(&raw mut (*this).size_.base, VirtualMemory::size(reservation));
         // Update executable memory size.
         if executable == EXECUTABLE {
-            __atomic_base_usize_1::op_add_assign(
+            __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                 &raw mut (*this).size_executable_.base,
                 VirtualMemory::size(reservation),
             );
@@ -308,9 +325,9 @@ impl MemoryAllocator {
                 chunk_size,
             );
         }
-        let area_start: usize =
+        let area_start =
             base.wrapping_add(MemoryChunkLayout::ObjectStartOffsetInMemoryChunk(BaseSpace::identity(space)));
-        let area_end: usize = area_start.wrapping_add(area_size);
+        let area_end = area_start.wrapping_add(area_size);
         {
             rt::temp!(t_1, MemoryAllocator_MemoryChunkAllocationResult);
             let v_2 = t_1.p();
@@ -320,7 +337,10 @@ impl MemoryAllocator {
             (*v_2).area_start = area_start;
             (*v_2).area_end = area_end;
             VirtualMemory::ctor_VirtualMemory_ref(&raw mut (*v_2).reservation, reservation);
-            optional_MemoryChunkAllocationResult::ctor_MemoryChunkAllocationResult_0(ret, t_1.live());
+            __Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::ctor_MemoryChunkAllocationResult_0(ret, t_1.live());
         }
     }
 
@@ -352,7 +372,7 @@ impl MemoryAllocator {
         // partially starting at |start_free| will also release the potentially
         // unused part behind the current page.
         let released_bytes = VirtualMemory::Release(reservation, start_free);
-        __atomic_base_usize_1::op_sub_assign(&raw mut (*this).size_.base, released_bytes);
+        __Cr___atomic_base_b8bb1::<usize>::op_sub_assign(&raw mut (*this).size_.base, released_bytes);
     }
 
     pub unsafe fn UnregisterSharedMemoryChunk(this: *mut Self, chunk: *mut BasePage) {
@@ -362,7 +382,7 @@ impl MemoryAllocator {
         } else {
             BasePage::size(chunk)
         };
-        __atomic_base_usize_1::op_sub_assign(&raw mut (*this).size_.base, size);
+        __Cr___atomic_base_b8bb1::<usize>::op_sub_assign(&raw mut (*this).size_.base, size);
     }
 
     pub unsafe fn UnregisterMemoryChunk(this: *mut Self, base_page: *mut BasePage) {
@@ -373,9 +393,9 @@ impl MemoryAllocator {
         } else {
             BasePage::size(base_page)
         };
-        __atomic_base_usize_1::op_sub_assign(&raw mut (*this).size_.base, size);
+        __Cr___atomic_base_b8bb1::<usize>::op_sub_assign(&raw mut (*this).size_.base, size);
         if BasePage::is_executable(base_page) {
-            __atomic_base_usize_1::op_sub_assign(&raw mut (*this).size_executable_.base, size);
+            __Cr___atomic_base_b8bb1::<usize>::op_sub_assign(&raw mut (*this).size_executable_.base, size);
             ThreadIsolation::UnregisterJitPage(MemoryChunk::address(chunk), BasePage::size(base_page));
         }
         // For non-RO pages we want to set them as UNREGISTERED to allow actually
@@ -460,22 +480,22 @@ impl MemoryAllocator {
                 if mode == memory_allocator_free_mode::kDelayThenPool {
                     if !Self::memory_pool(this).is_null() {
                         if BasePage::is_large(page_metadata as *const BasePage) {
-                            vector_LargePage_ptr::__Cr_push_back_LargePage_ptr_ref_f83c5(
+                            vector_LargePage_ptr::__Cr_push_back_T_780bf(
                                 &raw mut (*this).delayed_then_pooled_large_pages_,
-                                &mut (page_metadata as *mut LargePage),
+                                page_metadata as *mut LargePage,
                             );
                         } else {
-                            __Cr_vector_NormalPage_ptr_f8e8a::__Cr_push_back_NormalPage_ptr_ref_1768f(
+                            __Cr_vector_NormalPage_ptr_f8e8a::__Cr_push_back_T_780bf(
                                 &raw mut (*this).delayed_then_pooled_pages_,
-                                &mut (page_metadata as *mut NormalPage),
+                                page_metadata as *mut NormalPage,
                             );
                         }
                         break 'switch;
                     }
                 }
-                vector_MutablePage_ptr::push_back(
+                vector_MutablePage_ptr::__Cr_push_back_T_7444b(
                     &raw mut (*this).delayed_then_released_pages_,
-                    &raw const page_metadata,
+                    page_metadata,
                 );
             }
             memory_allocator_free_mode::kPool => {
@@ -497,7 +517,7 @@ impl MemoryAllocator {
         ) {
             Self::PerformFreeMemory(this, delayed_page);
         }
-        vector_MutablePage_ptr::clear(&raw mut (*this).delayed_then_released_pages_);
+        vector_MutablePage_ptr::__Cr_clear_b473f(&raw mut (*this).delayed_then_released_pages_);
         if Self::memory_pool(this).is_null() {
             return;
         }
@@ -507,7 +527,7 @@ impl MemoryAllocator {
         ) {
             MemoryPool::Add(Self::memory_pool(this), (*this).isolate_, delayed_page as *mut MutablePage);
         }
-        __Cr_vector_NormalPage_ptr_f8e8a::clear(&raw mut (*this).delayed_then_pooled_pages_);
+        __Cr_vector_NormalPage_ptr_f8e8a::__Cr_clear_b473f(&raw mut (*this).delayed_then_pooled_pages_);
         MemoryPool::AddLarge(
             Self::memory_pool(this),
             (*this).isolate_,
@@ -521,7 +541,7 @@ impl MemoryAllocator {
         ) {
             Self::PerformFreeMemory(this, delayed_page as *mut MutablePage);
         }
-        vector_LargePage_ptr::clear(&raw mut (*this).delayed_then_pooled_large_pages_);
+        vector_LargePage_ptr::__Cr_clear_b473f(&raw mut (*this).delayed_then_pooled_large_pages_);
     }
 
     pub unsafe fn AllocatePage(
@@ -531,18 +551,28 @@ impl MemoryAllocator {
         executable: Executability,
     ) -> *mut NormalPage {
         let size = MemoryChunkLayout::AllocatableMemoryInMemoryChunk(BaseSpace::identity(space as *const BaseSpace));
-        let mut chunk_info = optional_MemoryChunkAllocationResult::new();
+        let mut chunk_info = __Cr_optional_695cf::<
+            MemoryAllocator_MemoryChunkAllocationResult,
+            __optional_move_base_MemoryChunkAllocationResult_0,
+        >::__Cr_new_5e35f();
         let _chunk_info = rt::guard(&raw mut chunk_info);
         if alloc_mode == memory_allocator_allocation_mode::kTryDelayedAndPooled {
             {
-                rt::temp!(t_1, optional_MemoryChunkAllocationResult);
+                rt::temp!(t_1, __Cr_optional_695cf<MemoryAllocator_MemoryChunkAllocationResult, __optional_move_base_MemoryChunkAllocationResult_0>);
                 Self::AllocateUninitializedPageFromDelayedOrPool(t_1.p(), this, space);
-                optional_MemoryChunkAllocationResult::op_assign(&raw mut chunk_info, t_1.live());
+                __Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::op_assign_optional_MemoryChunkAllocationResult_ref(&raw mut chunk_info, t_1.live());
             }
         }
-        if !optional_MemoryChunkAllocationResult::to_bool(&raw const chunk_info) {
+        if !__Cr_optional_695cf::<
+            MemoryAllocator_MemoryChunkAllocationResult,
+            __optional_move_base_MemoryChunkAllocationResult_0,
+        >::__Cr_to_bool_const_a816d(&raw const chunk_info)
+        {
             {
-                rt::temp!(t_2, optional_MemoryChunkAllocationResult);
+                rt::temp!(t_2, __Cr_optional_695cf<MemoryAllocator_MemoryChunkAllocationResult, __optional_move_base_MemoryChunkAllocationResult_0>);
                 Self::AllocateUninitializedChunk(
                     t_2.p(),
                     this,
@@ -552,32 +582,67 @@ impl MemoryAllocator {
                     page_size::kRegular,
                     AllocationHint::new(),
                 );
-                optional_MemoryChunkAllocationResult::op_assign(&raw mut chunk_info, t_2.live());
+                __Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::op_assign_optional_MemoryChunkAllocationResult_ref(&raw mut chunk_info, t_2.live());
             }
         }
-        if !optional_MemoryChunkAllocationResult::to_bool(&raw const chunk_info) {
+        if !__Cr_optional_695cf::<
+            MemoryAllocator_MemoryChunkAllocationResult,
+            __optional_move_base_MemoryChunkAllocationResult_0,
+        >::__Cr_to_bool_const_a816d(&raw const chunk_info)
+        {
             return std::ptr::null_mut::<NormalPage>();
         }
-        let mut trusted_flags = Flags_Flag_usize::new();
-        if (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).optional_metadata.is_null() {
-            (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).optional_metadata =
-                rt::malloc(size_of::<NormalPage>());
+        let mut trusted_flags = Flags::<MemoryChunk_Flag, usize>::base_new_c3c67();
+        if (*__Cr_optional_695cf::<
+            MemoryAllocator_MemoryChunkAllocationResult,
+            __optional_move_base_MemoryChunkAllocationResult_0,
+        >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+        .optional_metadata
+        .is_null()
+        {
+            (*__Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+            .optional_metadata = rt::malloc(size_of::<NormalPage>());
         }
         let metadata: *mut NormalPage = {
             rt::temp!(t_4, VirtualMemory);
-            let p_3 = (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).optional_metadata
-                as *mut NormalPage;
+            let p_3 = (*__Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+            .optional_metadata as *mut NormalPage;
             NormalPage::ctor(
                 p_3,
                 Isolate::heap((*this).isolate_),
                 space as *mut BaseSpace,
-                (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).size,
-                (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).area_start,
-                (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).area_end,
+                (*__Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+                .size,
+                (*__Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+                .area_start,
+                (*__Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+                .area_end,
                 {
                     VirtualMemory::ctor_VirtualMemory_ref(
                         t_4.p(),
-                        &raw mut (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).reservation,
+                        &raw mut (*__Cr_optional_695cf::<
+                            MemoryAllocator_MemoryChunkAllocationResult,
+                            __optional_move_base_MemoryChunkAllocationResult_0,
+                        >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+                        .reservation,
                     );
                     t_4.live()
                 },
@@ -588,10 +653,18 @@ impl MemoryAllocator {
         };
         if executable != 0 {
             let _scope = rt::scoped(RwxMemoryWriteScope::new(c"Initialize a new MemoryChunk.".as_ptr()));
-            let p_5 = (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).chunk as *mut MemoryChunk;
+            let p_5 = (*__Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+            .chunk as *mut MemoryChunk;
             MemoryChunk::ctor(p_5, trusted_flags, metadata as *mut BasePage);
         } else {
-            let p_6 = (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).chunk as *mut MemoryChunk;
+            let p_6 = (*__Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+            .chunk as *mut MemoryChunk;
             MemoryChunk::ctor(p_6, trusted_flags, metadata as *mut BasePage);
         }
         ((**(space as *const *const Space_vtable)).InitializePage)(space, metadata as *mut MutablePage);
@@ -601,7 +674,7 @@ impl MemoryAllocator {
 
     pub unsafe fn AllocateReadOnlyPage(this: *mut Self, space: *mut ReadOnlySpace, hint: usize) -> *mut ReadOnlyPage {
         let size = MemoryChunkLayout::AllocatableMemoryInMemoryChunk(RO_SPACE);
-        rt::local!(chunk_info, optional_MemoryChunkAllocationResult);
+        rt::local!(chunk_info, __Cr_optional_695cf<MemoryAllocator_MemoryChunkAllocationResult, __optional_move_base_MemoryChunkAllocationResult_0>);
         Self::AllocateUninitializedChunkAt(
             chunk_info,
             this,
@@ -613,11 +686,20 @@ impl MemoryAllocator {
             AllocationHint::new(),
         );
         let _chunk_info = rt::guard(chunk_info);
-        if !optional_MemoryChunkAllocationResult::to_bool(chunk_info) {
+        if !__Cr_optional_695cf::<
+            MemoryAllocator_MemoryChunkAllocationResult,
+            __optional_move_base_MemoryChunkAllocationResult_0,
+        >::__Cr_to_bool_const_a816d(chunk_info)
+        {
             return std::ptr::null_mut::<ReadOnlyPage>();
         }
         rt::check!(
-            (*optional_MemoryChunkAllocationResult::op_arrow(chunk_info)).optional_metadata.is_null(),
+            (*__Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::__Cr_op_arrow_f3827(chunk_info))
+            .optional_metadata
+            .is_null(),
             V8_Fatal,
             c"(chunk_info->optional_metadata) == nullptr"
         );
@@ -628,20 +710,40 @@ impl MemoryAllocator {
                 p_1,
                 Isolate::heap((*this).isolate_),
                 space as *mut BaseSpace,
-                (*optional_MemoryChunkAllocationResult::op_arrow(chunk_info)).size,
-                (*optional_MemoryChunkAllocationResult::op_arrow(chunk_info)).area_start,
-                (*optional_MemoryChunkAllocationResult::op_arrow(chunk_info)).area_end,
+                (*__Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::__Cr_op_arrow_f3827(chunk_info))
+                .size,
+                (*__Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::__Cr_op_arrow_f3827(chunk_info))
+                .area_start,
+                (*__Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::__Cr_op_arrow_f3827(chunk_info))
+                .area_end,
                 {
                     VirtualMemory::ctor_VirtualMemory_ref(
                         t_2.p(),
-                        &raw mut (*optional_MemoryChunkAllocationResult::op_arrow(chunk_info)).reservation,
+                        &raw mut (*__Cr_optional_695cf::<
+                            MemoryAllocator_MemoryChunkAllocationResult,
+                            __optional_move_base_MemoryChunkAllocationResult_0,
+                        >::__Cr_op_arrow_f3827(chunk_info))
+                        .reservation,
                     );
                     t_2.live()
                 },
             );
             p_1
         };
-        let p_3 = (*optional_MemoryChunkAllocationResult::op_arrow(chunk_info)).chunk as *mut MemoryChunk;
+        let p_3 = (*__Cr_optional_695cf::<
+            MemoryAllocator_MemoryChunkAllocationResult,
+            __optional_move_base_MemoryChunkAllocationResult_0,
+        >::__Cr_op_arrow_f3827(chunk_info))
+        .chunk as *mut MemoryChunk;
         MemoryChunk::ctor(p_3, ReadOnlyPage::InitialFlags(metadata), metadata as *mut BasePage);
         metadata
     }
@@ -668,18 +770,28 @@ impl MemoryAllocator {
         executable: Executability,
         hint: AllocationHint,
     ) -> *mut LargePage {
-        let mut chunk_info = optional_MemoryChunkAllocationResult::new();
+        let mut chunk_info = __Cr_optional_695cf::<
+            MemoryAllocator_MemoryChunkAllocationResult,
+            __optional_move_base_MemoryChunkAllocationResult_0,
+        >::__Cr_new_5e35f();
         let _chunk_info = rt::guard(&raw mut chunk_info);
         if IsPagePoolSupportedForLargeSpace(space) {
             {
-                rt::temp!(t_1, optional_MemoryChunkAllocationResult);
+                rt::temp!(t_1, __Cr_optional_695cf<MemoryAllocator_MemoryChunkAllocationResult, __optional_move_base_MemoryChunkAllocationResult_0>);
                 Self::TryAllocateUninitializedLargePageFromPool(t_1.p(), this, space as *mut Space, object_size);
-                optional_MemoryChunkAllocationResult::op_assign(&raw mut chunk_info, t_1.live());
+                __Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::op_assign_optional_MemoryChunkAllocationResult_ref(&raw mut chunk_info, t_1.live());
             }
         }
-        if !optional_MemoryChunkAllocationResult::to_bool(&raw const chunk_info) {
+        if !__Cr_optional_695cf::<
+            MemoryAllocator_MemoryChunkAllocationResult,
+            __optional_move_base_MemoryChunkAllocationResult_0,
+        >::__Cr_to_bool_const_a816d(&raw const chunk_info)
+        {
             {
-                rt::temp!(t_2, optional_MemoryChunkAllocationResult);
+                rt::temp!(t_2, __Cr_optional_695cf<MemoryAllocator_MemoryChunkAllocationResult, __optional_move_base_MemoryChunkAllocationResult_0>);
                 Self::AllocateUninitializedChunk(
                     t_2.p(),
                     this,
@@ -689,32 +801,67 @@ impl MemoryAllocator {
                     page_size::kLarge,
                     hint,
                 );
-                optional_MemoryChunkAllocationResult::op_assign(&raw mut chunk_info, t_2.live());
+                __Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::op_assign_optional_MemoryChunkAllocationResult_ref(&raw mut chunk_info, t_2.live());
             }
         }
-        if !optional_MemoryChunkAllocationResult::to_bool(&raw const chunk_info) {
+        if !__Cr_optional_695cf::<
+            MemoryAllocator_MemoryChunkAllocationResult,
+            __optional_move_base_MemoryChunkAllocationResult_0,
+        >::__Cr_to_bool_const_a816d(&raw const chunk_info)
+        {
             return std::ptr::null_mut::<LargePage>();
         }
-        let mut trusted_flags = Flags_Flag_usize::new();
-        if (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).optional_metadata.is_null() {
-            (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).optional_metadata =
-                rt::malloc(size_of::<LargePage>());
+        let mut trusted_flags = Flags::<MemoryChunk_Flag, usize>::base_new_c3c67();
+        if (*__Cr_optional_695cf::<
+            MemoryAllocator_MemoryChunkAllocationResult,
+            __optional_move_base_MemoryChunkAllocationResult_0,
+        >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+        .optional_metadata
+        .is_null()
+        {
+            (*__Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+            .optional_metadata = rt::malloc(size_of::<LargePage>());
         }
         let metadata: *mut LargePage = {
             rt::temp!(t_4, VirtualMemory);
-            let p_3 = (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).optional_metadata
-                as *mut LargePage;
+            let p_3 = (*__Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+            .optional_metadata as *mut LargePage;
             LargePage::ctor(
                 p_3,
                 Isolate::heap((*this).isolate_),
                 space as *mut BaseSpace,
-                (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).size,
-                (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).area_start,
-                (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).area_end,
+                (*__Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+                .size,
+                (*__Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+                .area_start,
+                (*__Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+                .area_end,
                 {
                     VirtualMemory::ctor_VirtualMemory_ref(
                         t_4.p(),
-                        &raw mut (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).reservation,
+                        &raw mut (*__Cr_optional_695cf::<
+                            MemoryAllocator_MemoryChunkAllocationResult,
+                            __optional_move_base_MemoryChunkAllocationResult_0,
+                        >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+                        .reservation,
                     );
                     t_4.live()
                 },
@@ -725,10 +872,18 @@ impl MemoryAllocator {
         };
         if executable != 0 {
             let _scope = rt::scoped(RwxMemoryWriteScope::new(c"Initialize a new MemoryChunk.".as_ptr()));
-            let p_5 = (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).chunk as *mut MemoryChunk;
+            let p_5 = (*__Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+            .chunk as *mut MemoryChunk;
             MemoryChunk::ctor(p_5, trusted_flags, metadata as *mut BasePage);
         } else {
-            let p_6 = (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).chunk as *mut MemoryChunk;
+            let p_6 = (*__Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+            .chunk as *mut MemoryChunk;
             MemoryChunk::ctor(p_6, trusted_flags, metadata as *mut BasePage);
         }
         Self::RecordMemoryChunkCreated(this, metadata as *const BasePage);
@@ -743,9 +898,9 @@ impl MemoryAllocator {
     ) -> bool {
         let old_reservation_size = VirtualMemory::size(&raw const (*page).base.base.reservation_);
         let old_page_end = VirtualMemory::end(&raw const (*page).base.base.reservation_);
-        let new_area_end: usize = BasePage::area_start(page as *const BasePage).wrapping_add(new_object_size);
+        let new_area_end = BasePage::area_start(page as *const BasePage).wrapping_add(new_object_size);
         let new_page_end = RoundUp_usize(new_area_end, Self::GetCommitPageSize());
-        let new_page_size: usize = new_page_end.wrapping_sub(BasePage::ChunkAddress(page as *const BasePage));
+        let new_page_size = new_page_end.wrapping_sub(BasePage::ChunkAddress(page as *const BasePage));
         if old_page_end == new_page_end {
             // We were able to grow the object without growing its owning page.
             BasePage::set_area_end(page as *mut BasePage, new_area_end);
@@ -767,8 +922,8 @@ impl MemoryAllocator {
             new_page_end,
             NOT_EXECUTABLE,
         );
-        __atomic_base_usize_1::op_sub_assign(&raw mut (*this).size_.base, old_reservation_size);
-        __atomic_base_usize_1::op_add_assign(
+        __Cr___atomic_base_b8bb1::<usize>::op_sub_assign(&raw mut (*this).size_.base, old_reservation_size);
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
             &raw mut (*this).size_.base,
             VirtualMemory::size(&raw const (*page).base.base.reservation_),
         );
@@ -776,67 +931,93 @@ impl MemoryAllocator {
     }
 
     pub unsafe fn AllocateUninitializedPageFromDelayedOrPool(
-        ret: *mut optional_MemoryChunkAllocationResult,
+        ret: *mut __Cr_optional_695cf<
+            MemoryAllocator_MemoryChunkAllocationResult,
+            __optional_move_base_MemoryChunkAllocationResult_0,
+        >,
         this: *mut Self,
         space: *mut Space,
     ) {
-        let mut maybe_result = optional_Result_::new();
+        let mut maybe_result = __Cr_optional_15d95::<PooledPage_Result_>::__Cr_new_0c043();
         {
-            let _guard = rt::scoped(MutexGuard::new_Mutex_ref(&raw mut (*this).chunks_mutex_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new_Mutex_ref(&raw mut (*this).chunks_mutex_));
             if !__Cr_vector_NormalPage_ptr_f8e8a::empty(&raw const (*this).delayed_then_pooled_pages_) {
                 let metadata = *__Cr_vector_NormalPage_ptr_f8e8a::back(&raw mut (*this).delayed_then_pooled_pages_);
-                __Cr_vector_NormalPage_ptr_f8e8a::pop_back(&raw mut (*this).delayed_then_pooled_pages_);
+                __Cr_vector_NormalPage_ptr_f8e8a::__Cr_pop_back_a6347(&raw mut (*this).delayed_then_pooled_pages_);
                 {
                     rt::temp!(t_1, PooledPage);
                     MemoryPool::CreatePooledPage(t_1.p(), Self::memory_pool(this), metadata);
-                    optional_Result_::op_assign_Result__0(&raw mut maybe_result, &mut PooledPage::ToResult(t_1.live()));
+                    __Cr_optional_15d95::<PooledPage_Result_>::__Cr_op_assign_T_444_0ee33(
+                        &raw mut maybe_result,
+                        &mut PooledPage::ToResult(t_1.live()),
+                    );
                 }
             }
         }
-        if !__optional_storage_base_Result_::has_value(&raw const maybe_result.base.base.base.base.base)
-            && !Self::memory_pool(this).is_null()
+        if !__optional_storage_base_Result_::__Cr_has_value_const_8f61d(
+            &raw const maybe_result.base.base.base.base.base,
+        ) && !Self::memory_pool(this).is_null()
         {
             maybe_result = MemoryPool::Remove(Self::memory_pool(this), (*this).isolate_);
         }
-        if !__optional_storage_base_Result_::has_value(&raw const maybe_result.base.base.base.base.base) {
-            *ret = optional_MemoryChunkAllocationResult::new();
+        if !__optional_storage_base_Result_::__Cr_has_value_const_8f61d(
+            &raw const maybe_result.base.base.base.base.base,
+        ) {
+            *ret = __Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::__Cr_new_5e35f();
             return;
         }
-        let size: i32 = NormalPage::kPageSize;
-        let start: usize = (*optional_Result_::op_arrow(&raw mut maybe_result)).uninitialized_chunk.begin();
+        let size = NormalPage::kPageSize;
+        let start = (*__Cr_optional_15d95::<PooledPage_Result_>::__Cr_op_arrow_35013(&raw mut maybe_result))
+            .uninitialized_chunk
+            .begin();
         let mut reservation = VirtualMemory::new(Self::data_page_allocator(this), start, size as usize);
         let _reservation = rt::guard(&raw mut reservation);
         if ShouldZapGarbage() {
             ZapBlock(start, size as usize, kZapValue);
         }
-        __atomic_base_usize_1::op_add_assign(&raw mut (*this).size_.base, size as usize);
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(&raw mut (*this).size_.base, size as usize);
         Self::UpdateAllocatedSpaceLimits(this, start, start.wrapping_add(size as usize), NOT_EXECUTABLE);
-        let area_start: usize = start.wrapping_add(MemoryChunkLayout::ObjectStartOffsetInMemoryChunk(
-            BaseSpace::identity(space as *const BaseSpace),
-        ));
-        let area_end: usize = start.wrapping_add(size as usize);
+        let area_start = start.wrapping_add(MemoryChunkLayout::ObjectStartOffsetInMemoryChunk(BaseSpace::identity(
+            space as *const BaseSpace,
+        )));
+        let area_end = start.wrapping_add(size as usize);
         {
             rt::temp!(t_2, MemoryAllocator_MemoryChunkAllocationResult);
             let v_3 = t_2.p();
-            (*v_3).chunk =
-                (*optional_Result_::op_arrow(&raw mut maybe_result)).uninitialized_chunk.begin() as *mut rt::c_void;
-            (*v_3).optional_metadata = (*optional_Result_::op_arrow(&raw mut maybe_result)).uninitialized_metadata;
+            (*v_3).chunk = (*__Cr_optional_15d95::<PooledPage_Result_>::__Cr_op_arrow_35013(&raw mut maybe_result))
+                .uninitialized_chunk
+                .begin() as *mut rt::c_void;
+            (*v_3).optional_metadata =
+                (*__Cr_optional_15d95::<PooledPage_Result_>::__Cr_op_arrow_35013(&raw mut maybe_result))
+                    .uninitialized_metadata;
             (*v_3).size = size as usize;
             (*v_3).area_start = area_start;
             (*v_3).area_end = area_end;
             VirtualMemory::ctor_VirtualMemory_ref(&raw mut (*v_3).reservation, &raw mut reservation);
-            optional_MemoryChunkAllocationResult::ctor_MemoryChunkAllocationResult_0(ret, t_2.live());
+            __Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::ctor_MemoryChunkAllocationResult_0(ret, t_2.live());
         }
     }
 
     pub unsafe fn TryAllocateUninitializedLargePageFromPool(
-        ret: *mut optional_MemoryChunkAllocationResult,
+        ret: *mut __Cr_optional_695cf<
+            MemoryAllocator_MemoryChunkAllocationResult,
+            __optional_move_base_MemoryChunkAllocationResult_0,
+        >,
         this: *mut Self,
         space: *mut Space,
         object_size: usize,
     ) {
         if Self::memory_pool(this).is_null() {
-            *ret = optional_MemoryChunkAllocationResult::new();
+            *ret = __Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::__Cr_new_5e35f();
             return;
         }
         let object_start_offset =
@@ -848,32 +1029,47 @@ impl MemoryAllocator {
             (*this).isolate_,
             object_start_offset.wrapping_add(object_size),
         );
-        if !__optional_storage_base_Result_::has_value(&raw const maybe_result.base.base.base.base.base) {
-            *ret = optional_MemoryChunkAllocationResult::new();
+        if !__optional_storage_base_Result_::__Cr_has_value_const_8f61d(
+            &raw const maybe_result.base.base.base.base.base,
+        ) {
+            *ret = __Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::__Cr_new_5e35f();
             return;
         }
-        let start: usize = (*optional_Result_::op_arrow(&raw mut maybe_result)).uninitialized_chunk.begin();
-        let size: usize = (*optional_Result_::op_arrow(&raw mut maybe_result)).uninitialized_chunk.size();
-        let area_start: usize = start.wrapping_add(object_start_offset);
-        let area_end: usize = start.wrapping_add(size);
+        let start = (*__Cr_optional_15d95::<PooledPage_Result_>::__Cr_op_arrow_35013(&raw mut maybe_result))
+            .uninitialized_chunk
+            .begin();
+        let size = (*__Cr_optional_15d95::<PooledPage_Result_>::__Cr_op_arrow_35013(&raw mut maybe_result))
+            .uninitialized_chunk
+            .size();
+        let area_start = start.wrapping_add(object_start_offset);
+        let area_end = start.wrapping_add(size);
         let mut reservation = VirtualMemory::new(Self::data_page_allocator(this), start, size);
         let _reservation = rt::guard(&raw mut reservation);
         if ShouldZapGarbage() {
             ZapBlock(start, size, kZapValue);
         }
-        __atomic_base_usize_1::op_add_assign(&raw mut (*this).size_.base, size);
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(&raw mut (*this).size_.base, size);
         Self::UpdateAllocatedSpaceLimits(this, start, start.wrapping_add(size), NOT_EXECUTABLE);
         {
             rt::temp!(t_1, MemoryAllocator_MemoryChunkAllocationResult);
             let v_2 = t_1.p();
-            (*v_2).chunk =
-                (*optional_Result_::op_arrow(&raw mut maybe_result)).uninitialized_chunk.begin() as *mut rt::c_void;
-            (*v_2).optional_metadata = (*optional_Result_::op_arrow(&raw mut maybe_result)).uninitialized_metadata;
+            (*v_2).chunk = (*__Cr_optional_15d95::<PooledPage_Result_>::__Cr_op_arrow_35013(&raw mut maybe_result))
+                .uninitialized_chunk
+                .begin() as *mut rt::c_void;
+            (*v_2).optional_metadata =
+                (*__Cr_optional_15d95::<PooledPage_Result_>::__Cr_op_arrow_35013(&raw mut maybe_result))
+                    .uninitialized_metadata;
             (*v_2).size = size;
             (*v_2).area_start = area_start;
             (*v_2).area_end = area_end;
             VirtualMemory::ctor_VirtualMemory_ref(&raw mut (*v_2).reservation, &raw mut reservation);
-            optional_MemoryChunkAllocationResult::ctor_MemoryChunkAllocationResult_0(ret, t_1.live());
+            __Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::ctor_MemoryChunkAllocationResult_0(ret, t_1.live());
         }
     }
 
@@ -908,7 +1104,7 @@ impl MemoryAllocator {
     }
 
     pub unsafe fn LookupChunkContainingAddress(this: *const Self, addr: usize) -> *const MemoryChunk {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).chunks_mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).chunks_mutex_));
         Self::LookupChunkContainingAddressInSafepoint(this, addr)
     }
 
@@ -920,11 +1116,13 @@ impl MemoryAllocator {
         // obtain below is not necessarily a valid chunk.
         let chunk = MemoryChunk::FromAddress(addr);
         // Check if it corresponds to a known normal or large page.
-        let normal_page_it =
-            unordered_set_c981::find(&raw const (*this).normal_pages_, &raw const chunk as *const *const MemoryChunk);
-        if op_ne___hash_const_iterator_3d6c_ref(
+        let normal_page_it = unordered_set_c981::find_MemoryChunk_ptr_ref(
+            &raw const (*this).normal_pages_,
+            &raw const chunk as *const *const MemoryChunk,
+        );
+        if __Cr_op_ne_T_T_abc4b::<*const MemoryChunk, *const MemoryChunk>(
             normal_page_it,
-            unordered_set_c981::end(&raw const (*this).normal_pages_),
+            unordered_set_c981::__Cr_end_const_f7e45(&raw const (*this).normal_pages_),
         ) {
             // This code can run from the shared heap isolate and the slot may point
             // into a client heap isolate, so ignore the isolate check.
@@ -932,15 +1130,21 @@ impl MemoryAllocator {
                 return chunk;
             }
         } else {
-            let large_page_it = set_const_MemoryChunk_ptr::upper_bound(
+            let large_page_it = set_const_MemoryChunk_ptr::upper_bound_MemoryChunk_ptr_ref(
                 &raw const (*this).large_pages_,
                 &raw const chunk as *const *const MemoryChunk,
             );
-            if op_ne___tree_const_iterator_5034_ref(
+            if __Cr_op_ne_T_T_76893::<*const MemoryChunk, __Cr___tree_node_c55ed<*const MemoryChunk, *const MemoryChunk>>(
                 large_page_it,
-                set_const_MemoryChunk_ptr::begin(&raw const (*this).large_pages_),
+                set_const_MemoryChunk_ptr::__Cr_begin_const_c3da7::<
+                    __Cr___tree_node_c55ed<*const MemoryChunk, *const MemoryChunk>,
+                >(&raw const (*this).large_pages_),
             ) {
-                let large_page_chunk = *__tree_const_iterator_5034::op_deref(&next_d067(large_page_it, -1));
+                let large_page_chunk =
+                    *__tree_const_iterator_5034::__Cr_op_deref_const_5e1ef(&__Cr_next_T_isize_28_3408b::<
+                        *const MemoryChunk,
+                        __Cr___tree_node_c55ed<*const MemoryChunk, *const MemoryChunk>,
+                    >(large_page_it, -1));
                 // This code can run from the shared heap isolate and the slot may point
                 // into a client heap isolate, so ignore the isolate check.
                 if BasePage::Contains(MemoryChunk::MetadataNoIsolateCheck_const(large_page_chunk), addr) {
@@ -953,20 +1157,32 @@ impl MemoryAllocator {
     }
 
     pub unsafe fn RecordMemoryChunkCreated(this: *mut Self, metadata: *const BasePage) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).chunks_mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).chunks_mutex_));
         if BasePage::is_large(metadata) {
-            set_const_MemoryChunk_ptr::insert(&raw mut (*this).large_pages_, &mut BasePage::Chunk_const(metadata));
+            set_const_MemoryChunk_ptr::insert_MemoryChunk_ptr_ref(
+                &raw mut (*this).large_pages_,
+                &mut BasePage::Chunk_const(metadata),
+            );
         } else {
-            unordered_set_c981::insert(&raw mut (*this).normal_pages_, &mut BasePage::Chunk_const(metadata));
+            unordered_set_c981::insert_MemoryChunk_ptr_ref(
+                &raw mut (*this).normal_pages_,
+                &mut BasePage::Chunk_const(metadata),
+            );
         }
     }
 
     pub unsafe fn RecordMemoryChunkDestroyed(this: *mut Self, metadata: *const BasePage) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).chunks_mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).chunks_mutex_));
         if BasePage::is_large(metadata) {
-            set_const_MemoryChunk_ptr::erase(&raw mut (*this).large_pages_, &BasePage::Chunk_const(metadata));
+            set_const_MemoryChunk_ptr::__Cr_erase_T_49d91(
+                &raw mut (*this).large_pages_,
+                &BasePage::Chunk_const(metadata),
+            );
         } else {
-            unordered_set_c981::erase(&raw mut (*this).normal_pages_, &BasePage::Chunk_const(metadata));
+            unordered_set_c981::erase_MemoryChunk_ptr_ref(
+                &raw mut (*this).normal_pages_,
+                &BasePage::Chunk_const(metadata),
+            );
         }
     }
 
@@ -989,7 +1205,7 @@ impl MemoryAllocator {
         let mut ptr: usize = 0;
         match executable {
             NOT_EXECUTABLE => {
-                ptr = __atomic_base_usize_0::load(
+                ptr = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*this).lowest_not_executable_ever_allocated_.base.base,
                     memory_order_relaxed,
                 );
@@ -1001,7 +1217,7 @@ impl MemoryAllocator {
                         memory_order_acq_rel,
                     )
                 {}
-                ptr = __atomic_base_usize_0::load(
+                ptr = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*this).highest_not_executable_ever_allocated_.base.base,
                     memory_order_relaxed,
                 );
@@ -1015,7 +1231,7 @@ impl MemoryAllocator {
                 {}
             }
             EXECUTABLE => {
-                ptr = __atomic_base_usize_0::load(
+                ptr = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*this).lowest_executable_ever_allocated_.base.base,
                     memory_order_relaxed,
                 );
@@ -1027,7 +1243,7 @@ impl MemoryAllocator {
                         memory_order_acq_rel,
                     )
                 {}
-                ptr = __atomic_base_usize_0::load(
+                ptr = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*this).highest_executable_ever_allocated_.base.base,
                     memory_order_relaxed,
                 );
@@ -1073,9 +1289,9 @@ pub struct MemoryAllocator {
     // Maximum space size in bytes.
     pub capacity_: usize,
     // Allocated space size in bytes.
-    pub size_: atomic_usize,
+    pub size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // Allocated executable space size in bytes.
-    pub size_executable_: atomic_usize,
+    pub size_executable_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // We keep the lowest and highest addresses allocated as a quick way
     // of determining that pointers are outside the heap. The estimate is
     // conservative, i.e. not all addresses in 'allocated' space are allocated
@@ -1083,11 +1299,12 @@ pub struct MemoryAllocator {
     // and exclusive on the high end. Addresses are distinguished between
     // executable and not-executable, as they may generally be placed in distinct
     // areas of the heap.
-    pub lowest_not_executable_ever_allocated_: atomic_usize,
-    pub highest_not_executable_ever_allocated_: atomic_usize,
-    pub lowest_executable_ever_allocated_: atomic_usize,
-    pub highest_executable_ever_allocated_: atomic_usize,
-    pub reserved_chunk_at_virtual_memory_limit_: optional_VirtualMemory,
+    pub lowest_not_executable_ever_allocated_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub highest_not_executable_ever_allocated_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub lowest_executable_ever_allocated_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub highest_executable_ever_allocated_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub reserved_chunk_at_virtual_memory_limit_:
+        __Cr_optional_695cf<VirtualMemory, __optional_move_base_VirtualMemory_0>,
     pub pool_: *mut MemoryPool,
     // Allocated normal and large pages are stored here, to be used during
     // conservative stack scanning.
@@ -1112,13 +1329,15 @@ pub struct MemoryAllocator {
 impl MemoryAllocator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_MutablePage_ptr::dtor(&raw mut (*this).delayed_then_released_pages_);
-        vector_LargePage_ptr::dtor(&raw mut (*this).delayed_then_pooled_large_pages_);
-        __Cr_vector_NormalPage_ptr_f8e8a::dtor(&raw mut (*this).delayed_then_pooled_pages_);
+        vector_MutablePage_ptr::__Cr_dtor_6810b(&raw mut (*this).delayed_then_released_pages_);
+        vector_LargePage_ptr::__Cr_dtor_6810b(&raw mut (*this).delayed_then_pooled_large_pages_);
+        __Cr_vector_NormalPage_ptr_f8e8a::__Cr_dtor_6810b(&raw mut (*this).delayed_then_pooled_pages_);
         Mutex::dtor(&raw mut (*this).chunks_mutex_);
-        set_const_MemoryChunk_ptr::dtor(&raw mut (*this).large_pages_);
-        unordered_set_c981::dtor(&raw mut (*this).normal_pages_);
-        optional_VirtualMemory::dtor(&raw mut (*this).reserved_chunk_at_virtual_memory_limit_);
+        set_const_MemoryChunk_ptr::__Cr_dtor_573f9(&raw mut (*this).large_pages_);
+        unordered_set_c981::__Cr_dtor_eee2f(&raw mut (*this).normal_pages_);
+        __Cr_optional_695cf::<VirtualMemory, __optional_move_base_VirtualMemory_0>::__Cr_dtor_6a243(
+            &raw mut (*this).reserved_chunk_at_virtual_memory_limit_,
+        );
     }
 }
 
@@ -1280,7 +1499,10 @@ impl MemoryAllocator {
 
     #[inline]
     pub unsafe fn AllocateUninitializedChunk(
-        ret: *mut optional_MemoryChunkAllocationResult,
+        ret: *mut __Cr_optional_695cf<
+            MemoryAllocator_MemoryChunkAllocationResult,
+            __optional_move_base_MemoryChunkAllocationResult_0,
+        >,
         this: *mut Self,
         space: *mut BaseSpace,
         area_size: usize,

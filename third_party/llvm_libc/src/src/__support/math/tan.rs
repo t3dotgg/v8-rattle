@@ -8,19 +8,17 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/tan.h
 
-use crate::third_party::llvm_libc::src::src::__support::CPP::array::array_usize_2;
+use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage_2,
+    FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_DyadicFloat_128_fa63;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     div_f64, exact_add_0_f64, exact_add_1_f64, quick_mult_27,
 };
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{
-    DyadicFloat_128, quick_add_128, quick_mul_128,
-};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add_128, quick_mul_128};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
-use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt_128_0;
+use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 use crate::third_party::llvm_libc::src::src::__support::math::range_reduction_double_common::{
     LargeRangeReduction, SIN_K_PI_OVER_128_F128, range_reduction_small, range_reduction_small_f128,
 };
@@ -41,15 +39,15 @@ pub unsafe fn tan_eval_NumberPair_f64_ref(u: NumberPair_f64, result: *mut Number
     // ~ u_hi + u_hi^3 * (1/3 + u_hi^2 * (2/15 + u_hi^2 * (17/315 +
     //                                                     + u_hi^2 * 62/2835))) +
     //        + u_lo (1 + u_hi^2 * (1 + u_hi^2 * 2/3))
-    let u_hi_sq: f64 = u.hi * u.hi;
+    let u_hi_sq = u.hi * u.hi;
     // p1 ~ 17/315 + u_hi^2 62 / 2835.
     let p1 = multiply_add(u_hi_sq, 0.021869488536155203, 0.05396825396825397);
     // p2 ~ 1/3 + u_hi^2 2 / 15.
     let p2 = multiply_add(u_hi_sq, 0.13333333333333333, 0.3333333333333333);
     // q1 ~ 1 + u_hi^2 * 2/3.
     let q1 = multiply_add(u_hi_sq, 0.6666666666666666, 1.0);
-    let u_hi_3: f64 = u_hi_sq * u.hi;
-    let u_hi_4: f64 = u_hi_sq * u_hi_sq;
+    let u_hi_3 = u_hi_sq * u.hi;
+    let u_hi_4 = u_hi_sq * u_hi_sq;
     // p3 ~ 1/3 + u_hi^2 * (2/15 + u_hi^2 * (17/315 + u_hi^2 * 62/2835))
     let p3 = multiply_add(u_hi_4, p1, p2);
     // q2 ~ 1 + u_hi^2 * (1 + u_hi^2 * 2/3)
@@ -67,7 +65,7 @@ pub unsafe fn tan_eval_NumberPair_f64_ref(u: NumberPair_f64, result: *mut Number
 }
 
 #[inline]
-pub unsafe fn tan_eval(u: *const DyadicFloat_128) -> DyadicFloat_128 {
+pub unsafe fn tan_eval(u: *const DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
     let u_sq = quick_mul_128(u, u);
     // tan(x) ~ x + x^3/3 + x^5 * 2/15 + x^7 * 17/315 + x^9 * 62/2835 +
     //          + x^11 * 1382/155925 + x^13 * 21844/6081075 +
@@ -94,58 +92,62 @@ pub unsafe fn tan_eval(u: *const DyadicFloat_128) -> DyadicFloat_128 {
 //          + x^11 * 1382/155925 + x^13 * 21844/6081075 +
 //          + x^15 * 929569/638512875 + x^17 * 6404582/10854718875
 // Relative errors < 2^-127 for |u| < pi/256.
-pub static tan_eval_TAN_COEFFS: rt::Const<[DyadicFloat_128; 9]> = rt::Const::new([
-    DyadicFloat_128 {
+pub static tan_eval_TAN_COEFFS: rt::Const<[DyadicFloat<128, 2>; 9]> = rt::Const::new([
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -127,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 9223372036854775808] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 9223372036854775808] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12297829382473034411, 12297829382473034410] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12297829382473034411, 12297829382473034410] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9838263505978427529, 9838263505978427528] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9838263505978427529, 9838263505978427528] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -132,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15050200720455094493, 15928617104917454093] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15050200720455094493, 15928617104917454093] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -133,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7736570971301819002, 12909467457580158873] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7736570971301819002, 12909467457580158873] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -134,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15748556534257290954, 10463861599047378042] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15748556534257290954, 10463861599047378042] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16575167358799601596, 16963345042086231471] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16575167358799601596, 16963345042086231471] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1065575500461742449, 13749967028040439221] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1065575500461742449, 13749967028040439221] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1957596769649065226, 11145303244379136657] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1957596769649065226, 11145303244379136657] } },
     },
 ]);
 
 #[inline]
-pub unsafe fn newton_raphson_div(a: *const DyadicFloat_128, mut b: DyadicFloat_128, q: f64) -> DyadicFloat_128 {
-    rt::local!(q0, DyadicFloat_128);
-    DyadicFloat_128::ctor_f64_0(q0, q);
+pub unsafe fn newton_raphson_div(
+    a: *const DyadicFloat<128, 2>,
+    mut b: DyadicFloat<128, 2>,
+    q: f64,
+) -> DyadicFloat<128, 2> {
+    rt::local!(q0, DyadicFloat<128, 2>);
+    DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(q0, q);
     b.sign = if op_eq(b.sign, Sign::POS) { Sign::NEG } else { Sign::POS };
     let q1 = quick_mul_128(q0, &quick_add_128(*newton_raphson_div_TWO.p(), quick_mul_128(&raw const b, q0)));
     let q2 = quick_mul_128(
@@ -155,25 +157,25 @@ pub unsafe fn newton_raphson_div(a: *const DyadicFloat_128, mut b: DyadicFloat_1
     quick_mul_128(a, &raw const q2)
 }
 
-pub static newton_raphson_div_TWO: rt::Const<DyadicFloat_128> = rt::Const::new(DyadicFloat_128 {
+pub static newton_raphson_div_TWO: rt::Const<DyadicFloat<128, 2>> = rt::Const::new(DyadicFloat::<128, 2> {
     sign: Sign { is_negative: false },
     exponent: -126,
-    mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 9223372036854775808] } },
+    mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 9223372036854775808] } },
 });
 
 #[inline]
 pub unsafe fn tan(x: f64) -> f64 {
     let xbits = FPBits_f64::new_f64_0(x);
-    let x_e: u16 = xbits.base.get_biased_exponent();
+    let x_e = xbits.base.get_biased_exponent();
     let mut y = NumberPair_f64::new();
     let mut range_reduction_large = LargeRangeReduction::new();
     // |x| < 2^16
     let k: u32;
-    if (x_e as i32) < FPStorage_2::EXP_BIAS + 16 {
+    if (x_e as i32) < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 + 16 {
         // |x| < 2^-7
-        if (x_e as i32) < FPStorage_2::EXP_BIAS - 7 {
+        if (x_e as i32) < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 - 7 {
             // |x| < 2^-27, |tan(x) - x| < ulp(x)/2.
-            if (x_e as i32) < FPStorage_2::EXP_BIAS - 27 {
+            if (x_e as i32) < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 - 27 {
                 // Signed zeros.
                 if x == 0.0 {
                     return x + x;
@@ -190,7 +192,7 @@ pub unsafe fn tan(x: f64) -> f64 {
         }
     } else {
         // Inf or NaN
-        if x_e as i32 > 2 * FPStorage_2::EXP_BIAS {
+        if x_e as i32 > 2 * FPStorage::<2, usize>::internal_EXP_BIAS_a0991 {
             if xbits.base.base.is_signaling_nan() {
                 return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
             }
@@ -226,27 +228,27 @@ pub unsafe fn tan(x: f64) -> f64 {
     // Accurate double-double division
     let tan_x = div_f64(num_dd, den_dd);
     // Simple error bound: |1 / den_dd| < 2^(1 + floor(-log2(den_dd)))).
-    let den_inv: usize = (((FPStorage_2::EXP_BIAS + 1) as usize) << (FPLayout_2::FRACTION_LEN + 1))
-        .wrapping_sub(FPBits_f64::new_f64_0(den_dd.hi).base.uintval() & FPStorage_2::EXP_MASK);
+    let den_inv = (((FPStorage::<2, usize>::internal_EXP_BIAS_a0991 + 1) as usize) << (FPLayout_2::FRACTION_LEN + 1))
+        .wrapping_sub(FPBits_f64::new_f64_0(den_dd.hi).base.uintval() & FPStorage::<2, usize>::internal_EXP_MASK_ff9c6);
     // For tan_x = (num_dd + err) / (den_dd + err), the error is bounded by:
     //   | tan_x - num_dd / den_dd |  <= err * ( 1 + | tan_x * den_dd | ).
-    let tan_err: f64 = err
+    let tan_err = err
         * multiply_add(
             FPBits_f64::get_val(&FPBits_f64::new_usize_0(den_inv)),
             FPBits_f64::get_val(&FPBits_f64::new_f64_0(tan_x.hi).base.abs()),
             1.0,
         );
-    let err_higher: f64 = tan_x.lo + tan_err;
-    let err_lower: f64 = tan_x.lo - tan_err;
-    let tan_upper: f64 = tan_x.hi + err_higher;
-    let tan_lower: f64 = tan_x.hi + err_lower;
+    let err_higher = tan_x.lo + tan_err;
+    let err_lower = tan_x.lo - tan_err;
+    let tan_upper = tan_x.hi + err_higher;
+    let tan_lower = tan_x.hi + err_lower;
     // Ziv's rounding test.
     if tan_upper == tan_lower {
         return tan_upper;
     }
-    rt::local!(u_f128, DyadicFloat_128);
-    DyadicFloat_128::ctor(u_f128);
-    if (x_e as i32) < FPStorage_2::EXP_BIAS + 16 {
+    rt::local!(u_f128, DyadicFloat<128, 2>);
+    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(u_f128);
+    if (x_e as i32) < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 + 16 {
         *u_f128 = range_reduction_small_f128(x);
     } else {
         *u_f128 = LargeRangeReduction::accurate(&raw const range_reduction_large);
@@ -268,7 +270,7 @@ pub unsafe fn tan(x: f64) -> f64 {
     let result = newton_raphson_div(&raw const num_f128, den_f128, 1.0 / den_dd.hi);
     // TODO: Add assertion if Ziv's accuracy tests fail in debug mode.
     // https://github.com/llvm/llvm-project/issues/96452.
-    DyadicFloat_128::to_f64_f64_void(&raw const result)
+    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const result)
 }
 
 #[repr(C)]
@@ -279,9 +281,9 @@ pub struct tan_Lambda {
 
 impl tan_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, kk: u32) -> DyadicFloat_128 {
+    pub unsafe fn call(this: *const Self, kk: u32) -> DyadicFloat<128, 2> {
         let idx: u32 = if (kk & 64) != 0 { 64u32.wrapping_sub(kk & 63) } else { kk & 63 };
-        let mut ans = *(SIN_K_PI_OVER_128_F128.p() as *const DyadicFloat_128).offset(idx as isize);
+        let mut ans = *(SIN_K_PI_OVER_128_F128.p() as *const DyadicFloat<128, 2>).offset(idx as isize);
         if (kk & 128) != 0 {
             ans.sign = Sign::NEG;
         }

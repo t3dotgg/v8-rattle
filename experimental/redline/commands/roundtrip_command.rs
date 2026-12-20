@@ -15,11 +15,7 @@ use crate::experimental::redline::base::time_util::Stopwatch;
 use crate::experimental::redline::base::v8_runtime::{InitializeV8, SyntaxChecker};
 use crate::experimental::redline::commands::command::{Command, kExitFailure, kExitOk, kExitUsage};
 use crate::experimental::redline::copies::lib::__algorithm::shuffle::shuffle_82f6;
-use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
-    make_unique_SyntaxChecker_0, unique_ptr_SyntaxChecker,
-};
-use crate::experimental::redline::copies::lib::__random::mersenne_twister_engine::mt19937_64;
-use crate::experimental::redline::copies::lib::__vector::vector::vector_FileResult;
+use crate::experimental::redline::copies::lib::__memory::unique_ptr::make_unique_SyntaxChecker_0;
 use crate::experimental::redline::fast::ast::{CountNodes, Node};
 use crate::experimental::redline::fast::parser::{ParseError, Parser};
 use crate::experimental::redline::fast::printer::{Print, PrintOptions};
@@ -27,14 +23,17 @@ use crate::experimental::redline::fast::scope::{RenameAllBindings, RenameScope, 
 use crate::experimental::redline::fast::tree::Tree;
 use crate::imports::{__errno_location, fputs, getenv, join, mkdtemp, remove, rmdir, stderr, strerror};
 use crate::lib::__algorithm::sort::sort___wrap_iter_string_ptr;
-use crate::lib::__atomic::atomic::{__atomic_base_usize_1, atomic_usize};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
-use crate::lib::__iterator::wrap_iter::__wrap_iter_const_string_ptr;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::unique_ptr_SyntaxChecker;
 use crate::lib::__mutex::mutex::mutex;
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__random::mersenne_twister_engine::mt19937_64;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_FileResult, vector_string, vector_thread};
 use crate::lib::ctype::{isdigit, isspace};
-use crate::lib::initializer_list::initializer_list_string;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::mutex::scoped_lock_mutex;
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
@@ -44,8 +43,7 @@ use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
     op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
 };
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__vector::vector::vector_thread;
+use crate::lib::string_view::basic_string_view;
 
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"roundtrip".as_ptr());
 
@@ -129,9 +127,9 @@ impl rt::Destroy for Options {
 impl Options {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).dirs = vector_string::__Cr_new_5aa64();
-        (*this).files = vector_string::__Cr_new_5aa64();
-        string::ctor_0(&raw mut (*this).suffix, c".js".as_ptr(), rt::zeroed!(allocator_i8));
+        (*this).dirs = vector_string::new();
+        (*this).files = vector_string::new();
+        string::ctor_0(&raw mut (*this).suffix, c".js".as_ptr(), rt::zeroed!(allocator<i8>));
         (*this).max_files = 0;
         (*this).sample = 0;
         (*this).seed = 1;
@@ -141,8 +139,8 @@ impl Options {
         (*this).rename_scope = rename_scope::kVariables;
         string::ctor(&raw mut (*this).v8_flags);
         string::ctor(&raw mut (*this).d8);
-        (*this).d8_args = vector_string::__Cr_new_5aa64();
-        (*this).preload = vector_string::__Cr_new_5aa64();
+        (*this).d8_args = vector_string::new();
+        (*this).preload = vector_string::new();
         string::ctor(&raw mut (*this).files_base);
         (*this).timeout_ms = 10000;
         string::ctor(&raw mut (*this).work_dir);
@@ -181,15 +179,15 @@ impl Options {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).out_dir);
-        string::dtor(&raw mut (*this).events_path);
-        string::dtor(&raw mut (*this).work_dir);
-        string::dtor(&raw mut (*this).files_base);
+        string::__Cr_dtor_8796b(&raw mut (*this).out_dir);
+        string::__Cr_dtor_8796b(&raw mut (*this).events_path);
+        string::__Cr_dtor_8796b(&raw mut (*this).work_dir);
+        string::__Cr_dtor_8796b(&raw mut (*this).files_base);
         vector_string::__Cr_dtor_617c0(&raw mut (*this).preload);
         vector_string::__Cr_dtor_617c0(&raw mut (*this).d8_args);
-        string::dtor(&raw mut (*this).d8);
-        string::dtor(&raw mut (*this).v8_flags);
-        string::dtor(&raw mut (*this).suffix);
+        string::__Cr_dtor_8796b(&raw mut (*this).d8);
+        string::__Cr_dtor_8796b(&raw mut (*this).v8_flags);
+        string::__Cr_dtor_8796b(&raw mut (*this).suffix);
         vector_string::__Cr_dtor_617c0(&raw mut (*this).files);
         vector_string::__Cr_dtor_617c0(&raw mut (*this).dirs);
     }
@@ -240,7 +238,7 @@ impl FileResult {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).detail); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).detail); }
 }
 
 #[repr(C)]
@@ -262,8 +260,8 @@ impl TestMeta {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            flags: vector_string::__Cr_new_5aa64(),
-            files: vector_string::__Cr_new_5aa64(),
+            flags: vector_string::new(),
+            files: vector_string::new(),
             is_module: false,
             only_strict: false,
             raw: false,
@@ -277,43 +275,46 @@ impl TestMeta {
     }
 }
 
-pub unsafe fn SplitWhitespace(ret: *mut vector_string, text: string_view) {
-    *ret = vector_string::__Cr_new_5aa64();
+pub unsafe fn SplitWhitespace(ret: *mut vector_string, text: basic_string_view<i8, char_traits_i8>) {
+    *ret = vector_string::new();
     let _out = rt::guard(ret);
     let mut i: usize = 0;
-    while i < text.__Cr_size_const_ed89c() {
-        while i < text.__Cr_size_const_ed89c() && isspace(*text.__Cr_op_index_usize_const_fff00(i) as u8 as i32) != 0 {
+    while i < text.size() {
+        while i < text.size() && isspace(*text.op_index(i) as u8 as i32) != 0 {
             i = i.wrapping_add(1);
         }
         let start = i;
-        while i < text.__Cr_size_const_ed89c() && isspace(*text.__Cr_op_index_usize_const_fff00(i) as u8 as i32) == 0 {
+        while i < text.size() && isspace(*text.op_index(i) as u8 as i32) == 0 {
             i = i.wrapping_add(1);
         }
         if i > start {
-            vector_string::__Cr_emplace_back_string_view_string_view_ref_1084_3ee9c(
+            vector_string::emplace_back_string_view_ref_1088(
                 ret,
                 &mut text.__Cr_substr_usize_usize_const_620df(start, i.wrapping_sub(start)),
             );
         }
     }
-    _out.forget();
+    core::mem::forget(_out);
 }
 
 pub unsafe fn ExtractMeta(ret: *mut TestMeta, source: *const string, path: *const string) {
     *ret = TestMeta::new();
     let _meta = rt::guard(ret);
-    if string::size(path) > 4 && string::ends_with(path, c".mjs".as_ptr()) {
+    if string::__Cr_size_const_a6eef(path) > 4 && string::ends_with(path, c".mjs".as_ptr()) {
         (*ret).is_module = true;
     }
     let mut pos: usize = 0;
-    while pos < string::size(source) {
+    while pos < string::__Cr_size_const_a6eef(source) {
         let mut end = string::find(source, b'\n' as i8, pos);
         if end == usize::MAX {
-            end = string::size(source);
+            end = string::__Cr_size_const_a6eef(source);
         }
-        let mut line = string_view::new_i8_ptr_usize(string::data_const(source).add(pos), end.wrapping_sub(pos));
+        let mut line = basic_string_view::<i8, char_traits_i8>::new_T(
+            string::__Cr_data_const_40dc9(source).add(pos),
+            end.wrapping_sub(pos),
+        );
         pos = end.wrapping_add(1);
-        let first: usize = line.find_first_not_of(c" \t\r".as_ptr(), 0);
+        let first = line.find_first_not_of(c" \t\r".as_ptr(), 0);
         if first == usize::MAX {
             continue;
         }
@@ -323,9 +324,7 @@ pub unsafe fn ExtractMeta(ret: *mut TestMeta, source: *const string, path: *cons
                 rt::local!(range_1, vector_string);
                 SplitWhitespace(range_1, line.__Cr_substr_usize_usize_const_620df(9, usize::MAX));
                 let ___range4 = rt::guard(range_1);
-                for flag in
-                    rt::each(vector_string::__Cr_begin_03773(range_1).__i_, vector_string::__Cr_end_a9b74(range_1).__i_)
-                {
+                for flag in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                     vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*ret).flags, flag);
                 }
             }
@@ -334,9 +333,7 @@ pub unsafe fn ExtractMeta(ret: *mut TestMeta, source: *const string, path: *cons
                 rt::local!(range_2, vector_string);
                 SplitWhitespace(range_2, line.__Cr_substr_usize_usize_const_620df(9, usize::MAX));
                 let ___range5 = rt::guard(range_2);
-                for file in
-                    rt::each(vector_string::__Cr_begin_03773(range_2).__i_, vector_string::__Cr_end_a9b74(range_2).__i_)
-                {
+                for file in rt::each(vector_string::begin(range_2).__i_, vector_string::end(range_2).__i_) {
                     vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*ret).files, file);
                 }
             }
@@ -349,12 +346,14 @@ pub unsafe fn ExtractMeta(ret: *mut TestMeta, source: *const string, path: *cons
     if fm_start != usize::MAX {
         let fm_end = string::find_i8_ptr_usize_const(source, c"---*/".as_ptr(), fm_start);
         if fm_end != usize::MAX {
-            let fm =
-                string_view::new_i8_ptr_usize(string::data_const(source).add(fm_start), fm_end.wrapping_sub(fm_start));
-            let flags_pos: usize = fm.__Cr_find_i8_ptr_usize_const_47807(c"flags:".as_ptr(), 0);
+            let fm = basic_string_view::<i8, char_traits_i8>::new_T(
+                string::__Cr_data_const_40dc9(source).add(fm_start),
+                fm_end.wrapping_sub(fm_start),
+            );
+            let flags_pos = fm.__Cr_find_i8_ptr_usize_const_47807(c"flags:".as_ptr(), 0);
             if flags_pos != usize::MAX {
-                let line_end: usize = fm.find(b'\n' as i8, flags_pos);
-                let flags_line: string_view = fm.__Cr_substr_usize_usize_const_620df(
+                let line_end = fm.find(b'\n' as i8, flags_pos);
+                let flags_line = fm.__Cr_substr_usize_usize_const_620df(
                     flags_pos,
                     if line_end == usize::MAX { usize::MAX } else { line_end.wrapping_sub(flags_pos) },
                 );
@@ -370,11 +369,11 @@ pub unsafe fn ExtractMeta(ret: *mut TestMeta, source: *const string, path: *cons
             }
         }
     }
-    _meta.forget();
+    core::mem::forget(_meta);
 }
 
 pub unsafe fn ReplaceAll(text: *mut string, from: *const string, to: *const string) {
-    if string::empty(from) {
+    if string::__Cr_empty_const_672c8(from) {
         return;
     }
     let mut pos: usize = 0;
@@ -383,8 +382,8 @@ pub unsafe fn ReplaceAll(text: *mut string, from: *const string, to: *const stri
         pos
     } != usize::MAX
     {
-        string::replace_usize_usize_string_ref(text, pos, string::size(from), to);
-        pos = pos.wrapping_add(string::size(to));
+        string::replace_usize_usize_string_ref(text, pos, string::__Cr_size_const_a6eef(from), to);
+        pos = pos.wrapping_add(string::__Cr_size_const_a6eef(to));
     }
 }
 
@@ -393,7 +392,7 @@ pub unsafe fn ReplaceAll(text: *mut string, from: *const string, to: *const stri
 // numbers, which legitimately differ after printing, do not count.
 pub unsafe fn NormalizePositions(text: *mut string) {
     rt::local!(marker, string);
-    string::ctor_0(marker, c"<script>".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(marker, c"<script>".as_ptr(), rt::zeroed!(allocator<i8>));
     let _marker = rt::guard(marker);
     let mut pos: usize = 0;
     while {
@@ -401,16 +400,19 @@ pub unsafe fn NormalizePositions(text: *mut string) {
         pos
     } != usize::MAX
     {
-        let mut i: usize = pos.wrapping_add(string::size(marker));
-        if i >= string::size(text)
-            || (*string::op_index(text, i) as u8 != b':' && *string::op_index(text, i) as u8 != b' ')
+        let mut i = pos.wrapping_add(string::__Cr_size_const_a6eef(marker));
+        if i >= string::__Cr_size_const_a6eef(text)
+            || (*string::__Cr_op_index_usize_7901d(text, i) as u8 != b':'
+                && *string::__Cr_op_index_usize_7901d(text, i) as u8 != b' ')
         {
             pos = i;
             continue;
         }
         i = i.wrapping_add(1);
         let digits_start = i;
-        while i < string::size(text) && isdigit(*string::op_index(text, i) as u8 as i32) != 0 {
+        while i < string::__Cr_size_const_a6eef(text)
+            && isdigit(*string::__Cr_op_index_usize_7901d(text, i) as u8 as i32) != 0
+        {
             i = i.wrapping_add(1);
         }
         if i == digits_start {
@@ -418,9 +420,11 @@ pub unsafe fn NormalizePositions(text: *mut string) {
             continue;
         }
         let mut j = i;
-        if j < string::size(text) && *string::op_index(text, j) as u8 == b':' {
-            let mut k: usize = j.wrapping_add(1);
-            while k < string::size(text) && isdigit(*string::op_index(text, k) as u8 as i32) != 0 {
+        if j < string::__Cr_size_const_a6eef(text) && *string::__Cr_op_index_usize_7901d(text, j) as u8 == b':' {
+            let mut k = j.wrapping_add(1);
+            while k < string::__Cr_size_const_a6eef(text)
+                && isdigit(*string::__Cr_op_index_usize_7901d(text, k) as u8 as i32) != 0
+            {
                 k = k.wrapping_add(1);
             }
             if k > j.wrapping_add(1) {
@@ -442,18 +446,20 @@ pub unsafe fn DropSourceEchoLines(ret: *mut string, text: *const string) {
     let _out = rt::guard(ret);
     let mut pos: usize = 0;
     let mut skip: i32 = 0;
-    while pos < string::size(text) {
+    while pos < string::__Cr_size_const_a6eef(text) {
         let mut end = string::find(text, b'\n' as i8, pos);
         if end == usize::MAX {
-            end = string::size(text);
+            end = string::__Cr_size_const_a6eef(text);
         }
-        let line = string_view::new_i8_ptr_usize(string::data_const(text).add(pos), end.wrapping_sub(pos));
+        let line = basic_string_view::<i8, char_traits_i8>::new_T(
+            string::__Cr_data_const_40dc9(text).add(pos),
+            end.wrapping_sub(pos),
+        );
         pos = end.wrapping_add(1);
         if skip > 0 {
             skip = skip.wrapping_sub(1);
             // Only the caret line is recognizable; be permissive about the echo.
-            let caret_line: bool =
-                !line.__Cr_empty_const_13357() && line.find_first_not_of(c" ^".as_ptr(), 0) == usize::MAX;
+            let caret_line = !line.empty() && line.find_first_not_of(c" ^".as_ptr(), 0) == usize::MAX;
             if skip == 0 && !caret_line {
                 // The second line was not a caret line: keep it.
                 string::append_string_view_0(ret, line);
@@ -469,18 +475,18 @@ pub unsafe fn DropSourceEchoLines(ret: *mut string, text: *const string) {
             skip = 2;
         }
     }
-    _out.forget();
+    core::mem::forget(_out);
 }
 
 pub unsafe fn NormalizeStdout(ret: *mut string, text: *mut string, path_a: *const string, path_b: *const string) {
     {
         rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"<script>".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"<script>".as_ptr(), rt::zeroed!(allocator<i8>));
         ReplaceAll(text, path_a, t_1.live());
     }
     {
         rt::temp!(t_2, string);
-        string::ctor_0(t_2.p(), c"<script>".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_2.p(), c"<script>".as_ptr(), rt::zeroed!(allocator<i8>));
         ReplaceAll(text, path_b, t_2.live());
     }
     NormalizePositions(text);
@@ -492,29 +498,32 @@ pub unsafe fn NormalizeStdout(ret: *mut string, text: *mut string, path_a: *cons
 pub unsafe fn NormalizeStderr(ret: *mut string, text: *mut string, path_a: *const string, path_b: *const string) {
     {
         rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"<script>".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"<script>".as_ptr(), rt::zeroed!(allocator<i8>));
         ReplaceAll(text, path_a, t_1.live());
     }
     {
         rt::temp!(t_2, string);
-        string::ctor_0(t_2.p(), c"<script>".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_2.p(), c"<script>".as_ptr(), rt::zeroed!(allocator<i8>));
         ReplaceAll(text, path_b, t_2.live());
     }
     NormalizePositions(text);
     string::ctor(ret);
     let _out = rt::guard(ret);
     let mut pos: usize = 0;
-    while pos < string::size(text) {
+    while pos < string::__Cr_size_const_a6eef(text) {
         let mut end = string::find(text, b'\n' as i8, pos);
         if end == usize::MAX {
-            end = string::size(text);
+            end = string::__Cr_size_const_a6eef(text);
         }
-        let line = string_view::new_i8_ptr_usize(string::data(text).add(pos), end.wrapping_sub(pos));
+        let line = basic_string_view::<i8, char_traits_i8>::new_T(
+            string::__Cr_data_2ff9e(text).add(pos),
+            end.wrapping_sub(pos),
+        );
         pos = end.wrapping_add(1);
         if line.__Cr_starts_with_i8_ptr_const_e23b3(c"    at ".as_ptr()) {
             continue;
         }
-        let error_like: bool = line.__Cr_find_i8_ptr_usize_const_47807(c"Error".as_ptr(), 0) != usize::MAX
+        let error_like = line.__Cr_find_i8_ptr_usize_const_47807(c"Error".as_ptr(), 0) != usize::MAX
             || line.__Cr_find_i8_ptr_usize_const_47807(c"error".as_ptr(), 0) != usize::MAX
             || line.__Cr_find_i8_ptr_usize_const_47807(c"Uncaught".as_ptr(), 0) != usize::MAX
             || line.__Cr_find_i8_ptr_usize_const_47807(c"Warning".as_ptr(), 0) != usize::MAX;
@@ -524,7 +533,7 @@ pub unsafe fn NormalizeStderr(ret: *mut string, text: *mut string, path_a: *cons
         string::append_string_view_0(ret, line);
         string::push_back(ret, b'\n' as i8);
     }
-    _out.forget();
+    core::mem::forget(_out);
 }
 
 #[repr(C)]
@@ -558,10 +567,10 @@ impl RunSummary {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).raw_stderr);
-        string::dtor(&raw mut (*this).raw_stdout);
-        string::dtor(&raw mut (*this).stderr_norm);
-        string::dtor(&raw mut (*this).stdout_norm);
+        string::__Cr_dtor_8796b(&raw mut (*this).raw_stderr);
+        string::__Cr_dtor_8796b(&raw mut (*this).raw_stdout);
+        string::__Cr_dtor_8796b(&raw mut (*this).stderr_norm);
+        string::__Cr_dtor_8796b(&raw mut (*this).stdout_norm);
     }
 
     #[inline]
@@ -582,7 +591,7 @@ impl RunSummary {
     #[inline]
     pub unsafe fn Describe(ret: *mut string, this: *const Self) {
         if (*this).timed_out {
-            string::ctor_0(ret, c"timeout".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"timeout".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if (*this).signal != 0 {
@@ -595,8 +604,10 @@ impl RunSummary {
 
 pub unsafe fn FirstDifference(ret: *mut string, a: *const string, b: *const string) {
     let mut pos: usize = 0;
-    let limit: usize = string::size(a).min(string::size(b));
-    while pos < limit && *string::op_index_const(a, pos) == *string::op_index_const(b, pos) {
+    let limit = string::__Cr_size_const_a6eef(a).min(string::__Cr_size_const_a6eef(b));
+    while pos < limit
+        && *string::__Cr_op_index_usize_const_95e27(a, pos) == *string::__Cr_op_index_usize_const_95e27(b, pos)
+    {
         pos = pos.wrapping_add(1);
     }
     let line_of = FirstDifference_Lambda { _empty: 0 };
@@ -635,16 +646,21 @@ impl FirstDifference_Lambda {
         let mut start = string::rfind(s, b'\n' as i8, if p == 0 { 0 } else { p.wrapping_sub(1) });
         start = if start == usize::MAX { 0 } else { start.wrapping_add(1) };
         let end = string::find(s, b'\n' as i8, p);
-        string::substr(ret, s, start, if end == usize::MAX { usize::MAX } else { end.wrapping_sub(start) });
+        string::__Cr_substr_usize_usize_const_bd081(
+            ret,
+            s,
+            start,
+            if end == usize::MAX { usize::MAX } else { end.wrapping_sub(start) },
+        );
         let _line = rt::guard(ret);
-        if string::size(ret) > 160 {
+        if string::__Cr_size_const_a6eef(ret) > 160 {
             {
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, string);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
-                        string::substr(t_2.p(), ret, 0, 160);
+                        string::__Cr_substr_usize_usize_const_bd081(t_2.p(), ret, 0, 160);
                         t_2.live()
                     },
                     c"...".as_ptr(),
@@ -652,7 +668,7 @@ impl FirstDifference_Lambda {
                 string::__Cr_op_assign_string_ref_7549b(ret, t_1.live());
             }
         }
-        _line.forget();
+        core::mem::forget(_line);
     }
 }
 
@@ -662,8 +678,8 @@ pub struct Harness {
     pub options_: Options,
     pub files_: vector_string,
     pub results_: vector_FileResult,
-    pub next_: atomic_usize,
-    pub done_: atomic_usize,
+    pub next_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub done_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub mutex_: mutex,
     pub events_: JsonlWriter,
     pub stopwatch_: Stopwatch,
@@ -679,7 +695,7 @@ impl Harness {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         JsonlWriter::dtor(&raw mut (*this).events_);
-        vector_FileResult::dtor(&raw mut (*this).results_);
+        vector_FileResult::__Cr_dtor_7ad2f(&raw mut (*this).results_);
         vector_string::__Cr_dtor_617c0(&raw mut (*this).files_);
         Options::dtor(&raw mut (*this).options_);
     }
@@ -687,13 +703,13 @@ impl Harness {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, options: *const Options, files: *mut vector_string) {
         Options::ctor_Options_ref(&raw mut (*this).options_, options);
-        (*this).files_ = vector_string::__Cr_new_vector_string_ref_d24a5(files);
-        vector_FileResult::ctor(
+        (*this).files_ = vector_string::__Cr_new_T_8c437(files);
+        vector_FileResult::__Cr_ctor_usize_b91e8(
             &raw mut (*this).results_,
-            vector_string::__Cr_size_const_b1cb9(&raw const (*this).files_),
+            vector_string::size(&raw const (*this).files_),
         );
-        (*this).next_ = atomic_usize::new_usize(0);
-        (*this).done_ = atomic_usize::new_usize(0);
+        (*this).next_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).done_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
         (*this).mutex_ = mutex::new();
         (*this).events_ = JsonlWriter::new();
         (*this).stopwatch_ = Stopwatch::new();
@@ -701,7 +717,7 @@ impl Harness {
     }
 
     pub unsafe fn Run(this: *mut Self) -> bool {
-        if !string::empty(&raw const (*this).options_.events_path)
+        if !string::__Cr_empty_const_672c8(&raw const (*this).options_.events_path)
             && !JsonlWriter::Open(&raw mut (*this).events_, &raw const (*this).options_.events_path, true)
         {
             return false;
@@ -709,9 +725,9 @@ impl Harness {
         rt::local!(error, string);
         string::ctor(error);
         let _error = rt::guard(error);
-        let mut clean_work_dir: bool = false;
+        let mut clean_work_dir = false;
         if (*this).options_.run {
-            if string::empty(&raw const (*this).options_.work_dir) {
+            if string::__Cr_empty_const_672c8(&raw const (*this).options_.work_dir) {
                 let mut tmpl: [i8; 30] = const { rt::chars(b"/tmp/redline-roundtrip.XXXXXX") };
                 if mkdtemp(&raw mut tmpl as *mut i8).is_null() {
                     Log(
@@ -724,27 +740,26 @@ impl Harness {
                 }
                 {
                     rt::temp!(t_1, string);
-                    string::ctor_0(t_1.p(), &raw mut tmpl as *const i8, rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), &raw mut tmpl as *const i8, rt::zeroed!(allocator<i8>));
                     string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).options_.work_dir, t_1.live());
                 }
                 clean_work_dir = true;
             } else if !MakeDirectories(&raw const (*this).options_.work_dir, error) {
-                Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
+                Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
                 return false;
             }
         }
-        if !string::empty(&raw const (*this).options_.out_dir)
+        if !string::__Cr_empty_const_672c8(&raw const (*this).options_.out_dir)
             && !MakeDirectories(&raw const (*this).options_.out_dir, error)
         {
-            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
+            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
             return false;
         }
         if (*this).options_.v8_check && !InitializeV8(&raw const (*this).options_.v8_flags, error) {
-            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
+            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
             return false;
         }
-        let jobs: i32 =
-            (*this).options_.jobs.min(vector_string::__Cr_size_const_b1cb9(&raw const (*this).files_) as i32).max(1);
+        let jobs = (*this).options_.jobs.min(vector_string::size(&raw const (*this).files_) as i32).max(1);
         {
             rt::temp!(t_3, string);
             rt::temp!(t_2, string);
@@ -753,7 +768,7 @@ impl Harness {
                 *kLog.p(),
                 c"%zu files, %d workers, v8-check=%s, run=%s%s".as_ptr(),
                 rt::va!(
-                    vector_string::__Cr_size_const_b1cb9(&raw const (*this).files_),
+                    vector_string::size(&raw const (*this).files_),
                     jobs,
                     if (*this).options_.v8_check { c"yes".as_ptr() } else { c"no".as_ptr() },
                     if (*this).options_.run { c"yes".as_ptr() } else { c"no".as_ptr() },
@@ -770,7 +785,7 @@ impl Harness {
                             },
                             c")".as_ptr(),
                         );
-                        string::c_str(t_2.live())
+                        string::__Cr_c_str_const_e0295(t_2.live())
                     } else {
                         rt::EMPTY.as_ptr()
                     }
@@ -779,7 +794,7 @@ impl Harness {
         }
         let mut threads = vector_thread::new();
         let _threads = rt::guard(&raw mut threads);
-        vector_thread::reserve(&raw mut threads, jobs as usize);
+        vector_thread::__Cr_reserve_usize_0bfd4(&raw mut threads, jobs as usize);
         for i in 0..jobs {
             vector_thread::emplace_back_Lambda(&raw mut threads, &mut Harness_Run_Lambda { this_: this, i });
         }
@@ -793,21 +808,21 @@ impl Harness {
                     StringPrintf(
                         t_4.p(),
                         c"%s/%d.a.js".as_ptr(),
-                        rt::va!(string::c_str(&raw const (*this).options_.work_dir), i),
+                        rt::va!(string::__Cr_c_str_const_e0295(&raw const (*this).options_.work_dir), i),
                     );
-                    remove(string::c_str(t_4.live()));
+                    remove(string::__Cr_c_str_const_e0295(t_4.live()));
                 }
                 {
                     rt::temp!(t_5, string);
                     StringPrintf(
                         t_5.p(),
                         c"%s/%d.b.js".as_ptr(),
-                        rt::va!(string::c_str(&raw const (*this).options_.work_dir), i),
+                        rt::va!(string::__Cr_c_str_const_e0295(&raw const (*this).options_.work_dir), i),
                     );
-                    remove(string::c_str(t_5.live()));
+                    remove(string::__Cr_c_str_const_e0295(t_5.live()));
                 }
             }
-            rmdir(string::c_str(&raw const (*this).options_.work_dir));
+            rmdir(string::__Cr_c_str_const_e0295(&raw const (*this).options_.work_dir));
         }
         JsonlWriter::Flush(&raw mut (*this).events_);
         true
@@ -828,14 +843,21 @@ impl Harness_Run_Lambda {
 
 impl Harness {
     pub unsafe fn Worker(this: *mut Self, worker_id: i32) {
-        let mut checker = unique_ptr_SyntaxChecker::new_default_delete_SyntaxChecker_0();
+        let mut checker = unique_ptr_SyntaxChecker::new_157();
         let _checker = rt::guard(&raw mut checker);
         if (*this).options_.v8_check {
-            unique_ptr_SyntaxChecker::op_assign(&raw mut checker, &mut rt::scoped(make_unique_SyntaxChecker_0()).0);
+            unique_ptr_SyntaxChecker::op_assign_unique_ptr_SyntaxChecker_ref(
+                &raw mut checker,
+                &mut rt::scoped(make_unique_SyntaxChecker_0()).0,
+            );
         }
         loop {
-            let index = __atomic_base_usize_1::fetch_add(&raw mut (*this).next_.base, 1, memory_order_seq_cst);
-            if index >= vector_string::__Cr_size_const_b1cb9(&raw const (*this).files_) {
+            let index = __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+                &raw mut (*this).next_.base,
+                1,
+                memory_order_seq_cst,
+            );
+            if index >= vector_string::size(&raw const (*this).files_) {
                 break;
             }
             rt::local!(result, FileResult);
@@ -856,41 +878,81 @@ impl Harness {
                                             JsonObject::Add_i8_ptr(
                                                 JsonObject::Add_string_view(
                                                     record,
-                                                    string_view { __data_: c"file".as_ptr(), __size_: 4 },
-                                                    string::to_string_view(vector_string::__Cr_op_index_usize_63c67(
+                                                    basic_string_view::<i8, char_traits_i8> {
+                                                        __data_: c"file".as_ptr(),
+                                                        __size_: 4,
+                                                        _of: std::marker::PhantomData,
+                                                    },
+                                                    string::to_string_view(vector_string::op_index(
                                                         &raw mut (*this).files_,
                                                         index,
                                                     )),
                                                 ),
-                                                string_view { __data_: c"verdict".as_ptr(), __size_: 7 },
+                                                basic_string_view::<i8, char_traits_i8> {
+                                                    __data_: c"verdict".as_ptr(),
+                                                    __size_: 7,
+                                                    _of: std::marker::PhantomData,
+                                                },
                                                 *(kVerdictNames.p() as *const *const i8)
                                                     .offset((*result).verdict as isize),
                                             ),
-                                            string_view { __data_: c"detail".as_ptr(), __size_: 6 },
+                                            basic_string_view::<i8, char_traits_i8> {
+                                                __data_: c"detail".as_ptr(),
+                                                __size_: 6,
+                                                _of: std::marker::PhantomData,
+                                            },
                                             string::to_string_view(&raw const (*result).detail),
                                         ),
-                                        string_view { __data_: c"bytes".as_ptr(), __size_: 5 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"bytes".as_ptr(),
+                                            __size_: 5,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         (*result).bytes,
                                     ),
-                                    string_view { __data_: c"nodes".as_ptr(), __size_: 5 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"nodes".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
                                     (*result).nodes,
                                 ),
-                                string_view { __data_: c"parse_ms".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"parse_ms".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 (*result).parse_ms,
                             ),
-                            string_view { __data_: c"print_ms".as_ptr(), __size_: 8 },
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"print_ms".as_ptr(),
+                                __size_: 8,
+                                _of: std::marker::PhantomData,
+                            },
                             (*result).print_ms,
                         ),
-                        string_view { __data_: c"run_ms".as_ptr(), __size_: 6 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"run_ms".as_ptr(),
+                            __size_: 6,
+                            _of: std::marker::PhantomData,
+                        },
                         (*result).run_ms,
                     ),
-                    string_view { __data_: c"original_exit_zero".as_ptr(), __size_: 18 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"original_exit_zero".as_ptr(),
+                        __size_: 18,
+                        _of: std::marker::PhantomData,
+                    },
                     (*result).original_exit_zero,
                 );
                 JsonlWriter::Write(&raw mut (*this).events_, record);
             }
-            let done: usize =
-                __atomic_base_usize_1::fetch_add(&raw mut (*this).done_.base, 1, memory_order_seq_cst).wrapping_add(1);
+            let done = __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+                &raw mut (*this).done_.base,
+                1,
+                memory_order_seq_cst,
+            )
+            .wrapping_add(1);
             let now = Stopwatch::ElapsedUs(&raw const (*this).stopwatch_);
             rt::local!(lock, scoped_lock_mutex);
             scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
@@ -902,20 +964,20 @@ impl Harness {
                     c"%s: %s: %s".as_ptr(),
                     rt::va!(
                         *(kVerdictNames.p() as *const *const i8).offset((*result).verdict as isize),
-                        string::c_str(vector_string::__Cr_op_index_usize_63c67(&raw mut (*this).files_, index)),
-                        string::c_str(&raw const (*result).detail)
+                        string::__Cr_c_str_const_e0295(vector_string::op_index(&raw mut (*this).files_, index)),
+                        string::__Cr_c_str_const_e0295(&raw const (*result).detail)
                     ),
                 );
             }
             if now.wrapping_sub((*this).last_progress_us_) > 5000000
-                || done == vector_string::__Cr_size_const_b1cb9(&raw const (*this).files_)
+                || done == vector_string::size(&raw const (*this).files_)
             {
                 (*this).last_progress_us_ = now;
                 Log(
                     log_level::kInfo,
                     *kLog.p(),
                     c"%zu/%zu files (%.0f s)".as_ptr(),
-                    rt::va!(done, vector_string::__Cr_size_const_b1cb9(&raw const (*this).files_), now as f64 / 1e6),
+                    rt::va!(done, vector_string::size(&raw const (*this).files_), now as f64 / 1e6),
                 );
             }
         }
@@ -930,13 +992,7 @@ impl Harness {
         run_ms: *mut f64,
     ) {
         rt::local!(r, SubprocessResult);
-        RunSubprocess(
-            r,
-            argv,
-            (*this).options_.timeout_ms,
-            &rt::scoped(vector_string::__Cr_new_5aa64()).0,
-            (1i32 << 20) as usize,
-        );
+        RunSubprocess(r, argv, (*this).options_.timeout_ms, &rt::scoped(vector_string::new()).0, (1i32 << 20) as usize);
         let _r = rt::guard(r);
         *run_ms += (*r).elapsed_us as f64 / 1000.0;
         RunSummary::ctor(ret);
@@ -981,7 +1037,7 @@ impl Harness {
                 string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).stderr_norm, t_5.live());
             }
         }
-        _summary.forget();
+        core::mem::forget(_summary);
     }
 
     pub unsafe fn KeepFailure(
@@ -993,7 +1049,7 @@ impl Harness {
         a: *const RunSummary,
         b: *const RunSummary,
     ) {
-        if string::empty(&raw const (*this).options_.out_dir) {
+        if string::__Cr_empty_const_672c8(&raw const (*this).options_.out_dir) {
             return;
         }
         let mut base = rt::room!(string);
@@ -1015,7 +1071,7 @@ impl Harness {
         string::ctor(error);
         let _error = rt::guard(error);
         WriteStringToFile(&raw const base, string::to_string_view(source), error);
-        if !string::empty(printed) {
+        if !string::__Cr_empty_const_672c8(printed) {
             {
                 rt::temp!(t_3, string);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
@@ -1040,7 +1096,7 @@ impl Harness {
                             string::ctor_0(
                                 t_6.p(),
                                 *(kVerdictNames.p() as *const *const i8).offset((*result).verdict as isize),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_6.live()
                         },
@@ -1165,7 +1221,7 @@ impl Harness {
         checker: *mut SyntaxChecker,
         worker_id: i32,
     ) {
-        let path: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut (*this).files_, index);
+        let path = vector_string::op_index(&raw mut (*this).files_, index) as *const string;
         FileResult::ctor(ret);
         let _result = rt::guard(ret);
         rt::local!(source, string);
@@ -1177,17 +1233,17 @@ impl Harness {
         if !ReadFileToString(path, source, error) {
             (*ret).verdict = verdict::kSkipped;
             string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).detail, error);
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
-        (*ret).bytes = string::size(source);
+        (*ret).bytes = string::__Cr_size_const_a6eef(source);
         rt::local!(meta, TestMeta);
         ExtractMeta(meta, source, path);
         let _meta = rt::guard(meta);
         if (*meta).is_module {
             (*ret).verdict = verdict::kSkipped;
             string::op_assign_i8_ptr(&raw mut (*ret).detail, c"module".as_ptr());
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
         // test262 onlyStrict tests are run with a "use strict" prologue.
@@ -1202,7 +1258,7 @@ impl Harness {
             }
         }
         // 1. V8's verdict on the original.
-        let mut v8_accepts: bool = true;
+        let mut v8_accepts = true;
         rt::local!(v8_message, string);
         string::ctor(v8_message);
         let _v8_message = rt::guard(v8_message);
@@ -1236,7 +1292,7 @@ impl Harness {
                 }
                 {
                     rt::temp!(t_4, string);
-                    string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     Self::KeepFailure(
                         this,
                         path,
@@ -1248,14 +1304,14 @@ impl Harness {
                     );
                 }
             }
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
         (*ret).nodes = CountNodes(Tree::root(tree.op_arrow()) as *const Node);
         if !v8_accepts {
             (*ret).verdict = verdict::kFalseAccept;
             string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).detail, v8_message);
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
         // 2b. Optionally rename every binding (scope analysis self-test).
@@ -1265,7 +1321,11 @@ impl Harness {
             RenameAllBindings(
                 tree.get(),
                 analysis.get(),
-                string_view { __data_: c"v".as_ptr(), __size_: 1 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"v".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
                 (*this).options_.rename_scope,
             );
         }
@@ -1297,7 +1357,7 @@ impl Harness {
                 std::ptr::null::<RunSummary>(),
                 std::ptr::null::<RunSummary>(),
             );
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
         rt::local!(printed_again, string);
@@ -1319,7 +1379,7 @@ impl Harness {
                 std::ptr::null::<RunSummary>(),
                 std::ptr::null::<RunSummary>(),
             );
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
         // 4. V8's verdict on the printed program.
@@ -1335,12 +1395,12 @@ impl Harness {
                 std::ptr::null::<RunSummary>(),
                 std::ptr::null::<RunSummary>(),
             );
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
         if !(*this).options_.run {
             (*ret).verdict = verdict::kOk;
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
         // 5. Behavioural comparison on d8.
@@ -1348,14 +1408,14 @@ impl Harness {
         StringPrintf(
             path_a,
             c"%s/%d.a.js".as_ptr(),
-            rt::va!(string::c_str(&raw const (*this).options_.work_dir), worker_id),
+            rt::va!(string::__Cr_c_str_const_e0295(&raw const (*this).options_.work_dir), worker_id),
         );
         let _path_a = rt::guard(path_a);
         rt::local!(path_b, string);
         StringPrintf(
             path_b,
             c"%s/%d.b.js".as_ptr(),
-            rt::va!(string::c_str(&raw const (*this).options_.work_dir), worker_id),
+            rt::va!(string::__Cr_c_str_const_e0295(&raw const (*this).options_.work_dir), worker_id),
         );
         let _path_b = rt::guard(path_b);
         if !WriteStringToFile(path_a, string::to_string_view(effective_source), error)
@@ -1363,35 +1423,36 @@ impl Harness {
         {
             (*ret).verdict = verdict::kEnvError;
             string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).detail, error);
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
-        let mut argv = vector_string::__Cr_new_5aa64();
+        let mut argv = vector_string::new();
         let _argv = rt::guard(&raw mut argv);
         vector_string::__Cr_push_back_string_ref_ccded(&raw mut argv, &raw const (*this).options_.d8);
         for arg in rt::each(
-            vector_string::__Cr_begin_03773(&raw mut (*this).options_.d8_args).__i_,
-            vector_string::__Cr_end_a9b74(&raw mut (*this).options_.d8_args).__i_,
+            vector_string::begin(&raw mut (*this).options_.d8_args).__i_,
+            vector_string::end(&raw mut (*this).options_.d8_args).__i_,
         ) {
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut argv, arg);
         }
-        for flag in rt::each(
-            vector_string::__Cr_begin_03773(&raw mut (*meta).flags).__i_,
-            vector_string::__Cr_end_a9b74(&raw mut (*meta).flags).__i_,
-        ) {
+        for flag in
+            rt::each(vector_string::begin(&raw mut (*meta).flags).__i_, vector_string::end(&raw mut (*meta).flags).__i_)
+        {
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut argv, flag);
         }
         for preload in rt::each(
-            vector_string::__Cr_begin_03773(&raw mut (*this).options_.preload).__i_,
-            vector_string::__Cr_end_a9b74(&raw mut (*this).options_.preload).__i_,
+            vector_string::begin(&raw mut (*this).options_.preload).__i_,
+            vector_string::end(&raw mut (*this).options_.preload).__i_,
         ) {
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut argv, preload);
         }
-        for file in rt::each(
-            vector_string::__Cr_begin_03773(&raw mut (*meta).files).__i_,
-            vector_string::__Cr_end_a9b74(&raw mut (*meta).files).__i_,
-        ) {
-            if string::empty(file) || *string::op_index_const(file, 0) as u8 == b'/' || FileExists(file) {
+        for file in
+            rt::each(vector_string::begin(&raw mut (*meta).files).__i_, vector_string::end(&raw mut (*meta).files).__i_)
+        {
+            if string::__Cr_empty_const_672c8(file)
+                || *string::__Cr_op_index_usize_const_95e27(file, 0) as u8 == b'/'
+                || FileExists(file)
+            {
                 vector_string::__Cr_push_back_string_ref_ccded(&raw mut argv, file);
             } else {
                 {
@@ -1428,7 +1489,7 @@ impl Harness {
                 );
                 string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_9.live());
             }
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
         if string::find_i8_ptr_usize_const(&raw const (*a).raw_stderr, c"unrecognized flag".as_ptr(), 0) != usize::MAX
@@ -1441,24 +1502,24 @@ impl Harness {
             let end = string::find(&raw const (*a).raw_stderr, b'\n' as i8, 0);
             {
                 rt::temp!(t_10, string);
-                string::substr(t_10.p(), &raw const (*a).raw_stderr, 0, end);
+                string::__Cr_substr_usize_usize_const_bd081(t_10.p(), &raw const (*a).raw_stderr, 0, end);
                 string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_10.live());
             }
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
         (*ret).original_exit_zero = (*a).exit_code == 0;
-        string::__Cr_op_assign_string_ref_d0e05(vector_string::__Cr_back_2cbb6(&raw mut argv), path_b);
+        string::__Cr_op_assign_string_ref_d0e05(vector_string::back(&raw mut argv), path_b);
         rt::local!(b, RunSummary);
         Self::RunD8(b, this, &raw const argv, path_a, path_b, &raw mut (*ret).run_ms);
         let _b = rt::guard(b);
         if RunSummary::op_eq(a, b) {
             (*ret).verdict = verdict::kOk;
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
         // Re-run both: is the test deterministic at all?
-        string::__Cr_op_assign_string_ref_d0e05(vector_string::__Cr_back_2cbb6(&raw mut argv), path_a);
+        string::__Cr_op_assign_string_ref_d0e05(vector_string::back(&raw mut argv), path_a);
         rt::local!(a2, RunSummary);
         Self::RunD8(a2, this, &raw const argv, path_a, path_b, &raw mut (*ret).run_ms);
         let _a2 = rt::guard(a2);
@@ -1497,10 +1558,10 @@ impl Harness {
                 );
                 string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_11.live());
             }
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
-        string::__Cr_op_assign_string_ref_d0e05(vector_string::__Cr_back_2cbb6(&raw mut argv), path_b);
+        string::__Cr_op_assign_string_ref_d0e05(vector_string::back(&raw mut argv), path_b);
         rt::local!(b2, RunSummary);
         Self::RunD8(b2, this, &raw const argv, path_a, path_b, &raw mut (*ret).run_ms);
         let _b2 = rt::guard(b2);
@@ -1539,7 +1600,7 @@ impl Harness {
                 );
                 string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_16.live());
             }
-            _result.forget();
+            core::mem::forget(_result);
             return;
         }
         (*ret).verdict = verdict::kBehaviourMismatch;
@@ -1573,7 +1634,7 @@ impl Harness {
                 );
                 string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_21.live());
             }
-            if !string::empty(&raw const (*b).stderr_norm) {
+            if !string::__Cr_empty_const_672c8(&raw const (*b).stderr_norm) {
                 let end = string::find(&raw const (*b).stderr_norm, b'\n' as i8, 0);
                 {
                     rt::temp!(t_28, string);
@@ -1583,7 +1644,12 @@ impl Harness {
                         t_26.p(),
                         {
                             op_add_i8_char_traits_i8_allocator_i8_3740(t_27.p(), c" (".as_ptr(), {
-                                string::substr(t_28.p(), &raw const (*b).stderr_norm, 0, end);
+                                string::__Cr_substr_usize_usize_const_bd081(
+                                    t_28.p(),
+                                    &raw const (*b).stderr_norm,
+                                    0,
+                                    end,
+                                );
                                 t_28.live()
                             });
                             t_27.live()
@@ -1618,11 +1684,11 @@ impl Harness {
             }
         }
         Self::KeepFailure(this, path, source, printed, ret, a, b);
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     pub unsafe fn Report(this: *mut Self) -> i32 {
-        let mut counts: [usize; 12] = [0; 12];
+        let mut counts: [usize; verdict::kCount as usize] = [0; verdict::kCount as usize];
         let mut ok_passing: usize = 0;
         let mut total_bytes: usize = 0;
         let mut total_parse_ms: f64 = 0.0;
@@ -1650,7 +1716,7 @@ impl Harness {
                 real_failures = real_failures.wrapping_add(*(&raw mut counts as *mut usize).add(v));
             }
         }
-        let compared: usize = counts[0].wrapping_add(counts[7]);
+        let compared = counts[0].wrapping_add(counts[7]);
         rt::printf(
             c"\nroundtrip: %zu files, %.1f MB, %.1f s wall, parse %.0f ms total\n".as_ptr(),
             rt::va!(
@@ -1708,8 +1774,8 @@ impl Harness {
                     rt::printf(
                         c"  %s: %s\n".as_ptr(),
                         rt::va!(
-                            string::c_str(vector_string::__Cr_op_index_usize_63c67(&raw mut (*this).files_, i)),
-                            string::c_str(
+                            string::__Cr_c_str_const_e0295(vector_string::op_index(&raw mut (*this).files_, i)),
+                            string::__Cr_c_str_const_e0295(
                                 &raw const (*vector_FileResult::op_index(&raw mut (*this).results_, i)).detail
                             )
                         ),
@@ -1725,7 +1791,7 @@ impl Harness {
                 );
             }
         }
-        let pass: bool = real_failures as isize <= (*this).options_.max_failures;
+        let pass = real_failures as isize <= (*this).options_.max_failures;
         rt::printf(
             c"\n%s: %zu real failures (max %lld)\n".as_ptr(),
             rt::va!(
@@ -1741,33 +1807,103 @@ impl Harness {
 pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
     {
         rt::temp!(t_1, vector_string);
-        Flags::GetList(t_1.p(), flags, string_view { __data_: c"dir".as_ptr(), __size_: 3 }, b',' as i8);
+        Flags::GetList(
+            t_1.p(),
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"dir".as_ptr(),
+                __size_: 3,
+                _of: std::marker::PhantomData,
+            },
+            b',' as i8,
+        );
         vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*options).dirs, t_1.live());
     }
     vector_string::__Cr_op_assign_vector_string_ref_aa8bf(&raw mut (*options).files, Flags::positional(flags));
     {
         rt::temp!(t_3, string);
         rt::temp!(t_2, string);
-        Flags::GetString(t_2.p(), flags, string_view { __data_: c"suffix".as_ptr(), __size_: 6 }, {
-            string::ctor_0(t_3.p(), c".js".as_ptr(), rt::zeroed!(allocator_i8));
-            t_3.live()
-        });
+        Flags::GetString(
+            t_2.p(),
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"suffix".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_3.p(), c".js".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            },
+        );
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).suffix, t_2.live());
     }
-    (*options).max_files = Flags::GetInt(flags, string_view { __data_: c"max-files".as_ptr(), __size_: 9 }, 0);
-    (*options).sample = Flags::GetInt(flags, string_view { __data_: c"sample".as_ptr(), __size_: 6 }, 0);
-    (*options).seed = Flags::GetInt(flags, string_view { __data_: c"seed".as_ptr(), __size_: 4 }, 1) as usize;
-    (*options).v8_check = Flags::GetBool(flags, string_view { __data_: c"v8-check".as_ptr(), __size_: 8 }, true);
-    (*options).run = Flags::GetBool(flags, string_view { __data_: c"run".as_ptr(), __size_: 3 }, true);
-    if Flags::Has(flags, string_view { __data_: c"rename".as_ptr(), __size_: 6 }) {
+    (*options).max_files = Flags::GetInt(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"max-files".as_ptr(),
+            __size_: 9,
+            _of: std::marker::PhantomData,
+        },
+        0,
+    );
+    (*options).sample = Flags::GetInt(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"sample".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
+        0,
+    );
+    (*options).seed = Flags::GetInt(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"seed".as_ptr(),
+            __size_: 4,
+            _of: std::marker::PhantomData,
+        },
+        1,
+    ) as usize;
+    (*options).v8_check = Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"v8-check".as_ptr(),
+            __size_: 8,
+            _of: std::marker::PhantomData,
+        },
+        true,
+    );
+    (*options).run = Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> { __data_: c"run".as_ptr(), __size_: 3, _of: std::marker::PhantomData },
+        true,
+    );
+    if Flags::Has(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"rename".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
+    ) {
         (*options).rename = true;
         {
             rt::temp!(t_5, string);
             rt::temp!(t_4, string);
-            Flags::GetString(t_4.p(), flags, string_view { __data_: c"rename".as_ptr(), __size_: 6 }, {
-                string::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-                t_5.live()
-            });
+            Flags::GetString(
+                t_4.p(),
+                flags,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"rename".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
+                {
+                    string::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_5.live()
+                },
+            );
             (*options).rename_scope = if op_eq_i8_char_traits_i8_allocator_i8(t_4.live(), c"all".as_ptr()) {
                 rename_scope::kAll
             } else {
@@ -1778,32 +1914,50 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
     {
         rt::temp!(t_7, string);
         rt::temp!(t_6, string);
-        Flags::GetString(t_6.p(), flags, string_view { __data_: c"v8-flags".as_ptr(), __size_: 8 }, {
-            string::ctor_0(
-                t_7.p(),
-                c"--allow-natives-syntax --js-staging --js-decorators".as_ptr(),
-                rt::zeroed!(allocator_i8),
-            );
-            t_7.live()
-        });
+        Flags::GetString(
+            t_6.p(),
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"v8-flags".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(
+                    t_7.p(),
+                    c"--allow-natives-syntax --js-staging --js-decorators".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
+                t_7.live()
+            },
+        );
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).v8_flags, t_6.live());
     }
     {
         rt::temp!(t_9, string);
         rt::temp!(t_8, string);
-        Flags::GetString(t_8.p(), flags, string_view { __data_: c"d8".as_ptr(), __size_: 2 }, {
-            string::ctor_0(t_9.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            t_9.live()
-        });
+        Flags::GetString(
+            t_8.p(),
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"d8".as_ptr(),
+                __size_: 2,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_9.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                t_9.live()
+            },
+        );
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).d8, t_8.live());
     }
-    if string::empty(&raw const (*options).d8) {
+    if string::__Cr_empty_const_672c8(&raw const (*options).d8) {
         let env = getenv(c"REDLINE_D8".as_ptr()) as *const i8;
         if !env.is_null() && *env.add(0) != 0 {
             string::op_assign_i8_ptr(&raw mut (*options).d8, env);
         } else if {
             rt::temp!(t_10, string);
-            string::ctor_0(t_10.p(), c"out/x64.release/d8".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_10.p(), c"out/x64.release/d8".as_ptr(), rt::zeroed!(allocator<i8>));
             FileExists(t_10.live())
         } {
             string::op_assign_i8_ptr(&raw mut (*options).d8, c"out/x64.release/d8".as_ptr());
@@ -1816,10 +1970,19 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
         SplitWhitespace(
             t_11.p(),
             string::to_string_view({
-                Flags::GetString(t_12.p(), flags, string_view { __data_: c"d8-args".as_ptr(), __size_: 7 }, {
-                    string::ctor_0(t_13.p(), c"--allow-natives-syntax".as_ptr(), rt::zeroed!(allocator_i8));
-                    t_13.live()
-                });
+                Flags::GetString(
+                    t_12.p(),
+                    flags,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"d8-args".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    {
+                        string::ctor_0(t_13.p(), c"--allow-natives-syntax".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t_13.live()
+                    },
+                );
                 t_12.live()
             }),
         );
@@ -1827,59 +1990,139 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
     }
     {
         rt::temp!(t_14, vector_string);
-        Flags::GetList(t_14.p(), flags, string_view { __data_: c"preload".as_ptr(), __size_: 7 }, b',' as i8);
+        Flags::GetList(
+            t_14.p(),
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"preload".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
+            b',' as i8,
+        );
         vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*options).preload, t_14.live());
     }
     {
         rt::temp!(t_16, string);
         rt::temp!(t_15, string);
-        Flags::GetString(t_15.p(), flags, string_view { __data_: c"files-base".as_ptr(), __size_: 10 }, {
-            string::ctor_0(t_16.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            t_16.live()
-        });
+        Flags::GetString(
+            t_15.p(),
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"files-base".as_ptr(),
+                __size_: 10,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_16.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                t_16.live()
+            },
+        );
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).files_base, t_15.live());
     }
-    (*options).timeout_ms = Flags::GetInt(flags, string_view { __data_: c"timeout-ms".as_ptr(), __size_: 10 }, 10000);
+    (*options).timeout_ms = Flags::GetInt(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"timeout-ms".as_ptr(),
+            __size_: 10,
+            _of: std::marker::PhantomData,
+        },
+        10000,
+    );
     {
         rt::temp!(t_18, string);
         rt::temp!(t_17, string);
-        Flags::GetString(t_17.p(), flags, string_view { __data_: c"work-dir".as_ptr(), __size_: 8 }, {
-            string::ctor_0(t_18.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            t_18.live()
-        });
+        Flags::GetString(
+            t_17.p(),
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"work-dir".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_18.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                t_18.live()
+            },
+        );
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).work_dir, t_17.live());
     }
-    (*options).jobs = Flags::GetInt(flags, string_view { __data_: c"jobs".as_ptr(), __size_: 4 }, 8) as i32;
+    (*options).jobs = Flags::GetInt(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"jobs".as_ptr(),
+            __size_: 4,
+            _of: std::marker::PhantomData,
+        },
+        8,
+    ) as i32;
     {
         rt::temp!(t_20, string);
         rt::temp!(t_19, string);
-        Flags::GetString(t_19.p(), flags, string_view { __data_: c"events".as_ptr(), __size_: 6 }, {
-            string::ctor_0(t_20.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            t_20.live()
-        });
+        Flags::GetString(
+            t_19.p(),
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"events".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_20.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                t_20.live()
+            },
+        );
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).events_path, t_19.live());
     }
     {
         rt::temp!(t_22, string);
         rt::temp!(t_21, string);
-        Flags::GetString(t_21.p(), flags, string_view { __data_: c"out-dir".as_ptr(), __size_: 7 }, {
-            string::ctor_0(t_22.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            t_22.live()
-        });
+        Flags::GetString(
+            t_21.p(),
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"out-dir".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_22.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                t_22.live()
+            },
+        );
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).out_dir, t_21.live());
     }
-    (*options).list = Flags::GetInt(flags, string_view { __data_: c"list".as_ptr(), __size_: 4 }, 20);
-    (*options).max_failures = Flags::GetInt(flags, string_view { __data_: c"max-failures".as_ptr(), __size_: 12 }, 0);
+    (*options).list = Flags::GetInt(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"list".as_ptr(),
+            __size_: 4,
+            _of: std::marker::PhantomData,
+        },
+        20,
+    );
+    (*options).max_failures = Flags::GetInt(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"max-failures".as_ptr(),
+            __size_: 12,
+            _of: std::marker::PhantomData,
+        },
+        0,
+    );
     // mjsunit conventions.
-    let mut under_mjsunit: bool = false;
-    let range_1: *mut vector_string = &raw mut (*options).dirs;
-    for dir in rt::each(vector_string::__Cr_begin_03773(range_1).__i_, vector_string::__Cr_end_a9b74(range_1).__i_) {
+    let mut under_mjsunit = false;
+    for dir in
+        rt::each(vector_string::begin(&raw mut (*options).dirs).__i_, vector_string::end(&raw mut (*options).dirs).__i_)
+    {
         if string::find_i8_ptr_usize_const(dir, c"mjsunit".as_ptr(), 0) != usize::MAX {
             under_mjsunit = true;
         }
     }
-    let range_2: *mut vector_string = &raw mut (*options).files;
-    for file in rt::each(vector_string::__Cr_begin_03773(range_2).__i_, vector_string::__Cr_end_a9b74(range_2).__i_) {
+    for file in rt::each(
+        vector_string::begin(&raw mut (*options).files).__i_,
+        vector_string::end(&raw mut (*options).files).__i_,
+    ) {
         if string::find_i8_ptr_usize_const(file, c"mjsunit".as_ptr(), 0) != usize::MAX {
             under_mjsunit = true;
         }
@@ -1887,35 +2130,43 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
     if under_mjsunit {
         if {
             rt::temp!(t_23, string);
-            !Flags::Has(flags, string_view { __data_: c"preload".as_ptr(), __size_: 7 })
-                && FileExists({
-                    string::ctor_0(t_23.p(), c"test/mjsunit/mjsunit.js".as_ptr(), rt::zeroed!(allocator_i8));
-                    t_23.live()
-                })
+            !Flags::Has(
+                flags,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"preload".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
+            ) && FileExists({
+                string::ctor_0(t_23.p(), c"test/mjsunit/mjsunit.js".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_23.live()
+            })
         } {
             {
                 rt::temp!(t_24, [string; 1]);
                 let a_25 = t_24.p() as *mut string;
-                string::ctor_0(a_25, c"test/mjsunit/mjsunit.js".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(a_25, c"test/mjsunit/mjsunit.js".as_ptr(), rt::zeroed!(allocator<i8>));
                 vector_string::op_assign_initializer_list_string(
                     &raw mut (*options).preload,
-                    initializer_list_string { __begin_: t_24.live() as *const string, __size_: 1 },
+                    initializer_list::<string> { __begin_: t_24.live() as *const string, __size_: 1 },
                 );
             }
         }
-        if string::empty(&raw const (*options).files_base) {
+        if string::__Cr_empty_const_672c8(&raw const (*options).files_base) {
             string::op_assign_i8_ptr(&raw mut (*options).files_base, c"test/mjsunit".as_ptr());
         }
     }
-    if string::empty(&raw const (*options).files_base)
-        && !vector_string::__Cr_empty_const_18faa(&raw const (*options).dirs)
+    if string::__Cr_empty_const_672c8(&raw const (*options).files_base)
+        && !vector_string::empty(&raw const (*options).dirs)
     {
         string::__Cr_op_assign_string_ref_d0e05(
             &raw mut (*options).files_base,
-            vector_string::__Cr_op_index_usize_63c67(&raw mut (*options).dirs, 0),
+            vector_string::op_index(&raw mut (*options).dirs, 0),
         );
     }
-    if (*options).run && (string::empty(&raw const (*options).d8) || !FileExists(&raw const (*options).d8)) {
+    if (*options).run
+        && (string::__Cr_empty_const_672c8(&raw const (*options).d8) || !FileExists(&raw const (*options).d8))
+    {
         Log(
             log_level::kError,
             *kLog.p(),
@@ -1937,46 +2188,46 @@ pub unsafe fn RunRoundtrip(flags: *const Flags) -> i32 {
     rt::local!(files, vector_string);
     vector_string::__Cr_ctor_vector_string_ref_80f08(files, &raw const (*options).files);
     let _files = rt::guard(files);
-    for dir in rt::each(
-        vector_string::__Cr_begin_03773(&raw mut (*options).dirs).__i_,
-        vector_string::__Cr_end_a9b74(&raw mut (*options).dirs).__i_,
-    ) {
+    for dir in
+        rt::each(vector_string::begin(&raw mut (*options).dirs).__i_, vector_string::end(&raw mut (*options).dirs).__i_)
+    {
         rt::local!(found, vector_string);
         ListFiles(found, dir, &raw const (*options).suffix);
         let _found = rt::guard(found);
-        if vector_string::__Cr_empty_const_18faa(found) {
+        if vector_string::empty(found) {
             Log(
                 log_level::kWarning,
                 *kLog.p(),
                 c"No %s files under %s".as_ptr(),
-                rt::va!(string::c_str(&raw const (*options).suffix), string::c_str(dir)),
+                rt::va!(
+                    string::__Cr_c_str_const_e0295(&raw const (*options).suffix),
+                    string::__Cr_c_str_const_e0295(dir)
+                ),
             );
         }
         vector_string::insert___wrap_iter_string_ptr_0(
             files,
-            __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_54648(
-                vector_string::__Cr_end_a9b74(files),
-            ),
-            vector_string::__Cr_begin_03773(found),
-            vector_string::__Cr_end_a9b74(found),
+            __wrap_iter::<*const string>::new_T_56(vector_string::end(files)),
+            vector_string::begin(found),
+            vector_string::end(found),
         );
     }
-    if vector_string::__Cr_empty_const_18faa(files) {
+    if vector_string::empty(files) {
         fputs(kUsage.p() as *const i8, *stderr.p());
         return kExitUsage;
     }
-    if (*options).sample > 0 && ((*options).sample as usize) < vector_string::__Cr_size_const_b1cb9(files) {
+    if (*options).sample > 0 && ((*options).sample as usize) < vector_string::size(files) {
         rt::local!(rng, mt19937_64);
-        mt19937_64::ctor(rng, (*options).seed);
-        shuffle_82f6(vector_string::__Cr_begin_03773(files), vector_string::__Cr_end_a9b74(files), rng);
+        mt19937_64::__Cr_ctor_usize_bebf5(rng, (*options).seed);
+        shuffle_82f6(vector_string::begin(files), vector_string::end(files), rng);
         vector_string::__Cr_resize_usize_6cdf6(files, (*options).sample as usize);
-        sort___wrap_iter_string_ptr(vector_string::__Cr_begin_03773(files), vector_string::__Cr_end_a9b74(files));
+        sort___wrap_iter_string_ptr(vector_string::begin(files), vector_string::end(files));
     }
-    if (*options).max_files > 0 && ((*options).max_files as usize) < vector_string::__Cr_size_const_b1cb9(files) {
+    if (*options).max_files > 0 && ((*options).max_files as usize) < vector_string::size(files) {
         vector_string::__Cr_resize_usize_6cdf6(files, (*options).max_files as usize);
     }
     rt::local!(harness, Harness);
-    Harness::ctor(harness, options, &mut rt::scoped(vector_string::__Cr_new_vector_string_ref_d24a5(files)).0);
+    Harness::ctor(harness, options, &mut rt::scoped(vector_string::__Cr_new_T_8c437(files)).0);
     let _harness = rt::guard(harness);
     if !Harness::Run(harness) {
         return kExitFailure;

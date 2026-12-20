@@ -201,15 +201,32 @@ unsafe fn sum_pairs(products: i32x8) -> i32x4 {
     }
 }
 
-// PERF: 10 to 15 instructions. The optimizer packs each half alone and joins them, and doesn't see that the instruction clamps too.
+// PERF: 7 instructions. The mask says nothing new, but only with it the two halves become one `vpackuswb`: the optimizer clears the high bytes itself otherwise, packs each half alone and
+// joins them (10). It doesn't see that the instruction clamps too.
 #[inline(always)]
 unsafe fn pack16(a: i16x8, b: i16x8, low: i16, high: i16) -> i8x16 {
-    unsafe { to::<[i16x8; 2], i16x16>([a, b]).simd_max(i16x16::splat(low)).simd_min(i16x16::splat(high)).cast::<i8>() }
+    unsafe {
+        let bytes = |v: i16x8| to::<i16x8, u16x8>(v.simd_max(i16x8::splat(low)).simd_min(i16x8::splat(high))) & u16x8::splat(0xff);
+        to(to::<[u16x8; 2], u16x16>([bytes(a), bytes(b)]).cast::<u8>())
+    }
 }
 
 #[inline(always)]
 unsafe fn pack32(a: i32x4, b: i32x4, low: i32, high: i32) -> i16x8 {
-    unsafe { to::<[i32x4; 2], i32x8>([a, b]).simd_max(i32x8::splat(low)).simd_min(i32x8::splat(high)).cast::<i16>() }
+    unsafe {
+        let halves = |v: i32x4| to::<i32x4, u32x4>(v.simd_max(i32x4::splat(low)).simd_min(i32x4::splat(high))) & u32x4::splat(0xffff);
+        to(to::<[u32x4; 2], u32x8>([halves(a), halves(b)]).cast::<u16>())
+    }
+}
+
+/// Sixteen characters as bytes, those above 255 as 255. Not one of Intel's: it is `_mm_packus_epi16` for numbers without a sign.
+// PERF: 5 instructions.
+#[inline(always)]
+pub unsafe fn narrow_characters(a: __m128i, b: __m128i) -> __m128i {
+    unsafe {
+        let bytes = |v: __m128i| to::<__m128i, u16x8>(v).simd_min(u16x8::splat(0xff)) & u16x8::splat(0xff);
+        to(to::<[u16x8; 2], u16x16>([bytes(a), bytes(b)]).cast::<u8>())
+    }
 }
 
 /// Shifts of all lanes by the same number, which is an `int` or the low half of a vector.

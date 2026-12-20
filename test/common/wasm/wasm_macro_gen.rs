@@ -88,5 +88,5 @@ pub unsafe fn LoadStoreOpcodeOf(type_: MachineType, store: bool) -> WasmOpcode {
 // exceed that opcode length.
 #[inline]
 pub unsafe fn ExtractPrefixedOpcodeBytes(opcode: WasmOpcode) -> u16 {
-    (if opcode as i32 > 0xffff { opcode as i32 & 0x0fff } else { opcode as i32 & 0xff }) as u16
+    (if opcode as i32 > 0xffff { (opcode & 0x0fff) as i32 } else { (opcode & 0xff) as i32 }) as u16
 }

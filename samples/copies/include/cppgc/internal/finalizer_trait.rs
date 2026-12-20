@@ -4,40 +4,24 @@
 //
 // From include/cppgc/internal/finalizer-trait.h
 
+use crate::include::cppgc::internal::finalizer_trait::{FinalizerTrait, FinalizerTraitImpl, FinalizerTraitImpl_Destructor};
 use crate::samples::cppgc::hello_world::Rope;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FinalizerTraitImpl_Rope_1 {
-    pub _empty: u8,
-}
-
-// Dispatch to regular destructor.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FinalizerTraitImpl_Rope_1_Destructor {
-    pub _empty: u8,
-}
-
-impl FinalizerTraitImpl_Rope_1_Destructor {
+impl FinalizerTraitImpl_Destructor<Rope> {
     #[inline]
-    pub unsafe fn Call(obj: *mut rt::c_void) { Rope::dtor(obj as *mut Rope); }
+    pub unsafe fn internal_Call_void_ptr_81fb4(obj: *mut rt::c_void) { Rope::dtor(obj as *mut Rope); }
 }
 
-impl FinalizerTraitImpl_Rope_1 {
+impl FinalizerTraitImpl<Rope> {
     #[inline]
-    pub unsafe fn Finalize(obj: *mut rt::c_void) { FinalizerTraitImpl_Rope_1_Destructor::Call(obj); }
+    pub unsafe fn internal_Finalize_void_ptr_6e97f(obj: *mut rt::c_void) {
+        FinalizerTraitImpl_Destructor::<Rope>::internal_Call_void_ptr_81fb4(obj);
+    }
 }
 
-// The FinalizerTrait is used to determine if a type requires finalization and
-// what finalization means.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FinalizerTrait_Rope {
-    pub _empty: u8,
-}
-
-impl FinalizerTrait_Rope {
+impl FinalizerTrait<Rope> {
     #[inline]
-    pub unsafe fn Finalize(obj: *mut rt::c_void) { FinalizerTraitImpl_Rope_1::Finalize(obj); }
+    pub unsafe fn internal_Finalize_void_ptr_2e09a(obj: *mut rt::c_void) {
+        FinalizerTraitImpl::<Rope>::internal_Finalize_void_ptr_6e97f(obj);
+    }
 }

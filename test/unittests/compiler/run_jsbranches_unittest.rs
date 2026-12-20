@@ -4,39 +4,35 @@
 //
 // From test/unittests/compiler/run-jsbranches-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::src::handles::handles::DirectHandle_Object;
-use crate::test_::unittests::compiler::function_tester::FunctionTester;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_00ac_712_f00ac, __Cr_make_unique_3549_712_03549, __Cr_make_unique_7e41_712_37e41,
-    __Cr_make_unique_9ff1_712_79ff1, __Cr_make_unique_b126_712_9b126, __Cr_make_unique_dee8_712_0dee8,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_33e7_633e7, __Cr_unique_ptr_6b22_46b22, __Cr_unique_ptr_7772_77772, __Cr_unique_ptr_ac74_eac74,
-    __Cr_unique_ptr_dedc_3dedc, __Cr_unique_ptr_ea6d_9ea6d, make_unique_0515, make_unique_067c, make_unique_06b4,
-    make_unique_0881, make_unique_33d9, make_unique_396c, make_unique_5429, make_unique_600f, make_unique_736b,
-    make_unique_9525, make_unique_a183, make_unique_a748, make_unique_b27f, make_unique_bded, make_unique_ccc2,
-    make_unique_ce2d, make_unique_d17d, make_unique_d91d, make_unique_dde4, make_unique_e99f, make_unique_fe6d,
-    unique_ptr_04e7, unique_ptr_135f, unique_ptr_1c8a, unique_ptr_1cc0, unique_ptr_275e, unique_ptr_2ede,
-    unique_ptr_37bb, unique_ptr_5c99, unique_ptr_655d, unique_ptr_7007, unique_ptr_71d9, unique_ptr_7207,
-    unique_ptr_8039, unique_ptr_9a78, unique_ptr_a314, unique_ptr_b422, unique_ptr_b49e, unique_ptr_d5c2,
-    unique_ptr_d8ff, unique_ptr_eaf8, unique_ptr_f688,
+    __Cr_unique_ptr_dedc_3dedc, __Cr_unique_ptr_ea6d_9ea6d, make_unique_T_712, unique_ptr_04e7, unique_ptr_135f,
+    unique_ptr_1c8a, unique_ptr_1cc0, unique_ptr_275e, unique_ptr_2ede, unique_ptr_37bb, unique_ptr_5c99,
+    unique_ptr_655d, unique_ptr_7007, unique_ptr_71d9, unique_ptr_7207, unique_ptr_8039, unique_ptr_9a78,
+    unique_ptr_a314, unique_ptr_b422, unique_ptr_b49e, unique_ptr_d5c2, unique_ptr_d8ff, unique_ptr_eaf8,
+    unique_ptr_f688,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, SuiteApiResolver_TestWithContext,
-};
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::lib::string::string;
+use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::js_objects::JSObject;
+use crate::src::objects::objects::Object;
+use crate::src::objects::string::String_;
+use crate::test_::unittests::compiler::function_tester::FunctionTester;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
+use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_Conditional_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -71,7 +67,9 @@ pub static RunJSBranchesTest_Conditional_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_Conditional_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_Conditional_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -80,45 +78,47 @@ impl RunJSBranchesTest_Conditional_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a) { return a ? 23 : 42; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 23.0)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 23.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 42.0)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 42.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 42.0)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 42.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 42.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 0.0)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 42.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 0.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 23.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 999.0)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 23.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 999.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 23.0)),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"x".as_ptr())),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 23.0)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"x".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
     }
 }
@@ -131,7 +131,7 @@ pub unsafe fn start_RunJSBranchesTest_Conditional_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eaf8);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Conditional".as_ptr(),
@@ -144,7 +144,7 @@ pub unsafe fn start_RunJSBranchesTest_Conditional_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -153,16 +153,19 @@ pub unsafe fn start_RunJSBranchesTest_Conditional_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 15,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 15,
             ),
             unique_ptr_eaf8::release({
-                *t_4.p() = make_unique_e99f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_Conditional_Test>>(TestFactoryImpl::<
+                    RunJSBranchesTest_Conditional_Test,
+                >::internal_new_8096e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -171,13 +174,17 @@ pub unsafe fn start_RunJSBranchesTest_Conditional_Test_test_info_() {
 
 impl RunJSBranchesTest_Conditional_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_LogicalAnd_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -212,7 +219,9 @@ pub static RunJSBranchesTest_LogicalAnd_Test_VTABLE: rt::Const<
 impl RunJSBranchesTest_LogicalAnd_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_LogicalAnd_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -221,51 +230,53 @@ impl RunJSBranchesTest_LogicalAnd_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { return a && b; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 999.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 777.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 999.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 999.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 777.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 999.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 0.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 0.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 999.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 0.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 0.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 999.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"b".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"a".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"b".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"b".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"a".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"b".as_ptr())),
         );
     }
 }
@@ -278,7 +289,7 @@ pub unsafe fn start_RunJSBranchesTest_LogicalAnd_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c99);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LogicalAnd".as_ptr(),
@@ -291,7 +302,7 @@ pub unsafe fn start_RunJSBranchesTest_LogicalAnd_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -300,16 +311,19 @@ pub unsafe fn start_RunJSBranchesTest_LogicalAnd_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 26,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 26,
             ),
             unique_ptr_5c99::release({
-                *t_4.p() = make_unique_fe6d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_LogicalAnd_Test>>(TestFactoryImpl::<
+                    RunJSBranchesTest_LogicalAnd_Test,
+                >::internal_new_94190(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -318,13 +332,17 @@ pub unsafe fn start_RunJSBranchesTest_LogicalAnd_Test_test_info_() {
 
 impl RunJSBranchesTest_LogicalAnd_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_LogicalOr_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -358,7 +376,9 @@ pub static RunJSBranchesTest_LogicalOr_Test_VTABLE: rt::Const<(rt::VTable<RunJSB
 impl RunJSBranchesTest_LogicalOr_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_LogicalOr_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -367,51 +387,53 @@ impl RunJSBranchesTest_LogicalOr_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { return a || b; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 777.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 777.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 999.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 777.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 777.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 999.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 999.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 0.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 999.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 999.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 0.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 999.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"a".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"a".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"b".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"a".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"a".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"b".as_ptr())),
         );
     }
 }
@@ -424,7 +446,7 @@ pub unsafe fn start_RunJSBranchesTest_LogicalOr_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6b22_46b22);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LogicalOr".as_ptr(),
@@ -437,7 +459,7 @@ pub unsafe fn start_RunJSBranchesTest_LogicalOr_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -446,16 +468,19 @@ pub unsafe fn start_RunJSBranchesTest_LogicalOr_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 39,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 39,
             ),
             __Cr_unique_ptr_6b22_46b22::release({
-                *t_4.p() = make_unique_600f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_LogicalOr_Test>>(TestFactoryImpl::<
+                    RunJSBranchesTest_LogicalOr_Test,
+                >::internal_new_898c4(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -464,13 +489,17 @@ pub unsafe fn start_RunJSBranchesTest_LogicalOr_Test_test_info_() {
 
 impl RunJSBranchesTest_LogicalOr_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_LogicalEffect_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -505,7 +534,9 @@ pub static RunJSBranchesTest_LogicalEffect_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_LogicalEffect_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_LogicalEffect_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -514,51 +545,53 @@ impl RunJSBranchesTest_LogicalEffect_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { a && (b = a); return b; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 777.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 777.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 999.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 777.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 777.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 999.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 999.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 0.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 999.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 999.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 0.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 999.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"a".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"a".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"b".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"a".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"a".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"b".as_ptr())),
         );
     }
 }
@@ -571,7 +604,7 @@ pub unsafe fn start_RunJSBranchesTest_LogicalEffect_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b49e);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LogicalEffect".as_ptr(),
@@ -584,7 +617,7 @@ pub unsafe fn start_RunJSBranchesTest_LogicalEffect_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -593,16 +626,20 @@ pub unsafe fn start_RunJSBranchesTest_LogicalEffect_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 52,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 52,
             ),
             unique_ptr_b49e::release({
-                *t_4.p() = make_unique_396c();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_LogicalEffect_Test>>(TestFactoryImpl::<
+                        RunJSBranchesTest_LogicalEffect_Test,
+                    >::internal_new_7be12(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -611,13 +648,17 @@ pub unsafe fn start_RunJSBranchesTest_LogicalEffect_Test_test_info_() {
 
 impl RunJSBranchesTest_LogicalEffect_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_IfStatement_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -652,7 +693,9 @@ pub static RunJSBranchesTest_IfStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_IfStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_IfStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -661,45 +704,47 @@ impl RunJSBranchesTest_IfStatement_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a) { if (a) { return 1; } else { return 2; } })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 0.0)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 0.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 999.0)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 999.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"x".as_ptr())),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"x".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
     }
 }
@@ -712,7 +757,7 @@ pub unsafe fn start_RunJSBranchesTest_IfStatement_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ac74_eac74);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfStatement".as_ptr(),
@@ -725,7 +770,7 @@ pub unsafe fn start_RunJSBranchesTest_IfStatement_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -734,16 +779,19 @@ pub unsafe fn start_RunJSBranchesTest_IfStatement_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 65,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 65,
             ),
             __Cr_unique_ptr_ac74_eac74::release({
-                *t_4.p() = make_unique_d91d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_IfStatement_Test>>(TestFactoryImpl::<
+                    RunJSBranchesTest_IfStatement_Test,
+                >::internal_new_5311a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -752,13 +800,17 @@ pub unsafe fn start_RunJSBranchesTest_IfStatement_Test_test_info_() {
 
 impl RunJSBranchesTest_IfStatement_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_DoWhileStatement_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -793,7 +845,9 @@ pub static RunJSBranchesTest_DoWhileStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_DoWhileStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_DoWhileStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -802,33 +856,38 @@ impl RunJSBranchesTest_DoWhileStatement_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { do { a+=23; } while(a < b) return a; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 24.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 24.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 24.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 23.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 24.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 23.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 47.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 25.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 47.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 25.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"str23".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"str".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"str".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(
+                T,
+                c"str23".as_ptr(),
+            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"str".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"str".as_ptr())),
         );
     }
 }
@@ -836,58 +895,65 @@ impl RunJSBranchesTest_DoWhileStatement_Test {
 pub static RunJSBranchesTest_DoWhileStatement_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RunJSBranchesTest_DoWhileStatement_Test_test_info_() {
-    *RunJSBranchesTest_DoWhileStatement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_655d);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"DoWhileStatement".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *RunJSBranchesTest_DoWhileStatement_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_655d);
+            string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DoWhileStatement".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        77,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithContext(),
+                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     77,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                77,
-            ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                77,
-            ),
-            unique_ptr_655d::release({
-                *t_4.p() = make_unique_5429();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
+                    77,
+                ),
+                unique_ptr_655d::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_DoWhileStatement_Test>>(
+                        TestFactoryImpl::<RunJSBranchesTest_DoWhileStatement_Test>::internal_new_02f3d(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl RunJSBranchesTest_DoWhileStatement_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_WhileStatement_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -922,7 +988,9 @@ pub static RunJSBranchesTest_WhileStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_WhileStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_WhileStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -931,33 +999,35 @@ impl RunJSBranchesTest_WhileStatement_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { while(a < b) { a+=23; } return a; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 24.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 23.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 24.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 23.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 47.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 25.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 47.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 25.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"str".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"str".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"str".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"str".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"str".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"str".as_ptr())),
         );
     }
 }
@@ -970,7 +1040,7 @@ pub unsafe fn start_RunJSBranchesTest_WhileStatement_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_135f);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WhileStatement".as_ptr(),
@@ -983,7 +1053,7 @@ pub unsafe fn start_RunJSBranchesTest_WhileStatement_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -992,16 +1062,20 @@ pub unsafe fn start_RunJSBranchesTest_WhileStatement_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 87,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 87,
             ),
             unique_ptr_135f::release({
-                *t_4.p() = __Cr_make_unique_dee8_712_0dee8();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_WhileStatement_Test>>(TestFactoryImpl::<
+                        RunJSBranchesTest_WhileStatement_Test,
+                    >::internal_new_4837d(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1010,13 +1084,17 @@ pub unsafe fn start_RunJSBranchesTest_WhileStatement_Test_test_info_() {
 
 impl RunJSBranchesTest_WhileStatement_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_ForStatement_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1051,7 +1129,9 @@ pub static RunJSBranchesTest_ForStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_ForStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_ForStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1060,33 +1140,35 @@ impl RunJSBranchesTest_ForStatement_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { for (; a < b; a+=23) {} return a; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 24.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 23.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 24.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 23.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 47.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 25.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 47.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 25.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"str".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"str".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"str".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"str".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"str".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"str".as_ptr())),
         );
     }
 }
@@ -1099,7 +1181,7 @@ pub unsafe fn start_RunJSBranchesTest_ForStatement_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a78);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForStatement".as_ptr(),
@@ -1112,7 +1194,7 @@ pub unsafe fn start_RunJSBranchesTest_ForStatement_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1121,16 +1203,20 @@ pub unsafe fn start_RunJSBranchesTest_ForStatement_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 97,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 97,
             ),
             unique_ptr_9a78::release({
-                *t_4.p() = __Cr_make_unique_9ff1_712_79ff1();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_ForStatement_Test>>(TestFactoryImpl::<
+                        RunJSBranchesTest_ForStatement_Test,
+                    >::internal_new_c03ac(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1139,13 +1225,17 @@ pub unsafe fn start_RunJSBranchesTest_ForStatement_Test_test_info_() {
 
 impl RunJSBranchesTest_ForStatement_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_ForOfContinueStatement_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1180,7 +1270,9 @@ pub static RunJSBranchesTest_ForOfContinueStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_ForOfContinueStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_ForOfContinueStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1188,25 +1280,47 @@ impl RunJSBranchesTest_ForOfContinueStatement_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  var r = '-';  for (var x of a) {    r += x + '-';    if (b) continue;    r += 'X-';  }  return r;})".as_ptr();
         rt::local!(T, FunctionTester);
-        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"function wrap(v) {  var iterable = {};  function next() { return { done:!v.length, value:v.shift() }; };  iterable[Symbol.iterator] = function() { return { next:next }; };  return iterable;}".as_ptr());
+        FunctionTester::ctor(
+            T,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            src,
+            0,
+        );
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function wrap(v) {  var iterable = {};  function next() { return { done:!v.length, value:v.shift() }; };  iterable[Symbol.iterator] = function() { return { next:next }; };  return iterable;}".as_ptr());
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-".as_ptr())),
-            DirectHandle_Object::new_JSObject(FunctionTester::NewObject(T, c"wrap([])".as_ptr())),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"-".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSObject>(FunctionTester::NewObject(
+                T,
+                c"wrap([])".as_ptr(),
+            )),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-1-2-".as_ptr())),
-            DirectHandle_Object::new_JSObject(FunctionTester::NewObject(T, c"wrap([1,2])".as_ptr())),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(
+                T,
+                c"-1-2-".as_ptr(),
+            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSObject>(FunctionTester::NewObject(
+                T,
+                c"wrap([1,2])".as_ptr(),
+            )),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-1-X-2-X-".as_ptr())),
-            DirectHandle_Object::new_JSObject(FunctionTester::NewObject(T, c"wrap([1,2])".as_ptr())),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(
+                T,
+                c"-1-X-2-X-".as_ptr(),
+            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSObject>(FunctionTester::NewObject(
+                T,
+                c"wrap([1,2])".as_ptr(),
+            )),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
         );
     }
 }
@@ -1219,7 +1333,7 @@ pub unsafe fn start_RunJSBranchesTest_ForOfContinueStatement_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f688);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForOfContinueStatement".as_ptr(),
@@ -1232,7 +1346,7 @@ pub unsafe fn start_RunJSBranchesTest_ForOfContinueStatement_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1241,16 +1355,18 @@ pub unsafe fn start_RunJSBranchesTest_ForOfContinueStatement_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 107,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 107,
             ),
             unique_ptr_f688::release({
-                *t_4.p() = make_unique_9525();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_ForOfContinueStatement_Test>>(
+                    TestFactoryImpl::<RunJSBranchesTest_ForOfContinueStatement_Test>::internal_new_d3f7d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1259,13 +1375,17 @@ pub unsafe fn start_RunJSBranchesTest_ForOfContinueStatement_Test_test_info_() {
 
 impl RunJSBranchesTest_ForOfContinueStatement_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_SwitchStatement_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1300,7 +1420,9 @@ pub static RunJSBranchesTest_SwitchStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_SwitchStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_SwitchStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1308,52 +1430,77 @@ impl RunJSBranchesTest_SwitchStatement_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  var r = '-';  switch (a) {    case 'x'    : r += 'X-';    case b + 'b': r += 'B-';    default     : r += 'D-';    case 'y'    : r += 'Y-';  }  return r;})".as_ptr();
         rt::local!(T, FunctionTester);
-        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
-        FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
+        FunctionTester::ctor(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-X-B-D-Y-".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"x".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"B".as_ptr())),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            src,
+            0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-B-D-Y-".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"Bb".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"B".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(
+                T,
+                c"-X-B-D-Y-".as_ptr(),
+            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"x".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"B".as_ptr())),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-D-Y-".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"z".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"B".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(
+                T,
+                c"-B-D-Y-".as_ptr(),
+            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"Bb".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"B".as_ptr())),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-Y-".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"y".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"B".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(
+                T,
+                c"-D-Y-".as_ptr(),
+            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"z".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"B".as_ptr())),
         );
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
+            T,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"-Y-".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"y".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"B".as_ptr())),
+        );
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"var c = 0; var o = { toString:function(){return c++} };".as_ptr(),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-D-Y-".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"1b".as_ptr())),
-            DirectHandle_Object::new_JSObject(FunctionTester::NewObject(T, c"o".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(
+                T,
+                c"-D-Y-".as_ptr(),
+            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"1b".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSObject>(FunctionTester::NewObject(T, c"o".as_ptr())),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-B-D-Y-".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"1b".as_ptr())),
-            DirectHandle_Object::new_JSObject(FunctionTester::NewObject(T, c"o".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(
+                T,
+                c"-B-D-Y-".as_ptr(),
+            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"1b".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSObject>(FunctionTester::NewObject(T, c"o".as_ptr())),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"-D-Y-".as_ptr())),
-            DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"1b".as_ptr())),
-            DirectHandle_Object::new_JSObject(FunctionTester::NewObject(T, c"o".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(
+                T,
+                c"-D-Y-".as_ptr(),
+            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"1b".as_ptr())),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSObject>(FunctionTester::NewObject(T, c"o".as_ptr())),
         );
     }
 }
@@ -1361,58 +1508,65 @@ impl RunJSBranchesTest_SwitchStatement_Test {
 pub static RunJSBranchesTest_SwitchStatement_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RunJSBranchesTest_SwitchStatement_Test_test_info_() {
-    *RunJSBranchesTest_SwitchStatement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1cc0);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SwitchStatement".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *RunJSBranchesTest_SwitchStatement_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_1cc0);
+            string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SwitchStatement".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        134,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithContext(),
+                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     134,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                134,
-            ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                134,
-            ),
-            unique_ptr_1cc0::release({
-                *t_4.p() = __Cr_make_unique_3549_712_03549();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
+                    134,
+                ),
+                unique_ptr_1cc0::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_SwitchStatement_Test>>(
+                        TestFactoryImpl::<RunJSBranchesTest_SwitchStatement_Test>::internal_new_968d6(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl RunJSBranchesTest_SwitchStatement_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_BlockBreakStatement_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1447,7 +1601,9 @@ pub static RunJSBranchesTest_BlockBreakStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_BlockBreakStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_BlockBreakStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1456,21 +1612,23 @@ impl RunJSBranchesTest_BlockBreakStatement_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { L:{ if (a) break L; b=1; } return b; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 7.0)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 7.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 7.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 7.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 7.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 7.0)),
         );
     }
 }
@@ -1483,7 +1641,7 @@ pub unsafe fn start_RunJSBranchesTest_BlockBreakStatement_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c8a);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BlockBreakStatement".as_ptr(),
@@ -1496,7 +1654,7 @@ pub unsafe fn start_RunJSBranchesTest_BlockBreakStatement_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1505,16 +1663,18 @@ pub unsafe fn start_RunJSBranchesTest_BlockBreakStatement_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 159,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 159,
             ),
             unique_ptr_1c8a::release({
-                *t_4.p() = make_unique_33d9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_BlockBreakStatement_Test>>(
+                    TestFactoryImpl::<RunJSBranchesTest_BlockBreakStatement_Test>::internal_new_deb30(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1523,13 +1683,17 @@ pub unsafe fn start_RunJSBranchesTest_BlockBreakStatement_Test_test_info_() {
 
 impl RunJSBranchesTest_BlockBreakStatement_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_BlockReturnStatement_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1564,7 +1728,9 @@ pub static RunJSBranchesTest_BlockReturnStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_BlockReturnStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_BlockReturnStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1573,21 +1739,23 @@ impl RunJSBranchesTest_BlockReturnStatement_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { L:{ if (a) b=1; return b; } })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 7.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 7.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 7.0)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 7.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 7.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 7.0)),
         );
     }
 }
@@ -1600,7 +1768,7 @@ pub unsafe fn start_RunJSBranchesTest_BlockReturnStatement_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ea6d_9ea6d);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BlockReturnStatement".as_ptr(),
@@ -1613,7 +1781,7 @@ pub unsafe fn start_RunJSBranchesTest_BlockReturnStatement_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1622,16 +1790,18 @@ pub unsafe fn start_RunJSBranchesTest_BlockReturnStatement_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 167,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 167,
             ),
             __Cr_unique_ptr_ea6d_9ea6d::release({
-                *t_4.p() = make_unique_0881();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_BlockReturnStatement_Test>>(
+                    TestFactoryImpl::<RunJSBranchesTest_BlockReturnStatement_Test>::internal_new_9c0b4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1640,13 +1810,17 @@ pub unsafe fn start_RunJSBranchesTest_BlockReturnStatement_Test_test_info_() {
 
 impl RunJSBranchesTest_BlockReturnStatement_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_NestedIfConditional_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1681,7 +1855,9 @@ pub static RunJSBranchesTest_NestedIfConditional_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_NestedIfConditional_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_NestedIfConditional_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1690,27 +1866,29 @@ impl RunJSBranchesTest_NestedIfConditional_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { if (a) { b = (b?b:7) + 1; } return b; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 4.0)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 4.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 4.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 4.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 6.0)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 5.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 6.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 5.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 8.0)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 8.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
     }
 }
@@ -1723,7 +1901,7 @@ pub unsafe fn start_RunJSBranchesTest_NestedIfConditional_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_71d9);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedIfConditional".as_ptr(),
@@ -1736,7 +1914,7 @@ pub unsafe fn start_RunJSBranchesTest_NestedIfConditional_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1745,16 +1923,18 @@ pub unsafe fn start_RunJSBranchesTest_NestedIfConditional_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 175,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 175,
             ),
             unique_ptr_71d9::release({
-                *t_4.p() = make_unique_dde4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_NestedIfConditional_Test>>(
+                    TestFactoryImpl::<RunJSBranchesTest_NestedIfConditional_Test>::internal_new_5448d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1763,13 +1943,17 @@ pub unsafe fn start_RunJSBranchesTest_NestedIfConditional_Test_test_info_() {
 
 impl RunJSBranchesTest_NestedIfConditional_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_NestedIfLogical_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1804,7 +1988,9 @@ pub static RunJSBranchesTest_NestedIfLogical_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_NestedIfLogical_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_NestedIfLogical_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1812,54 +1998,61 @@ impl RunJSBranchesTest_NestedIfLogical_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  if (a || b) { return 1; } else { return 2; }})".as_ptr();
         rt::local!(T, FunctionTester);
-        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
-        FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
+        FunctionTester::ctor(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            src,
+            0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 0.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 0.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 0.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 0.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 0.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 0.0)),
+        );
+        FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
+            T,
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 0.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 0.0)),
         );
     }
 }
@@ -1867,58 +2060,65 @@ impl RunJSBranchesTest_NestedIfLogical_Test {
 pub static RunJSBranchesTest_NestedIfLogical_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RunJSBranchesTest_NestedIfLogical_Test_test_info_() {
-    *RunJSBranchesTest_NestedIfLogical_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_37bb);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"NestedIfLogical".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *RunJSBranchesTest_NestedIfLogical_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_37bb);
+            string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"NestedIfLogical".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        184,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithContext(),
+                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     184,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                184,
-            ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                184,
-            ),
-            unique_ptr_37bb::release({
-                *t_4.p() = make_unique_a183();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
+                    184,
+                ),
+                unique_ptr_37bb::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_NestedIfLogical_Test>>(
+                        TestFactoryImpl::<RunJSBranchesTest_NestedIfLogical_Test>::internal_new_5729e(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl RunJSBranchesTest_NestedIfLogical_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_NestedIfElseFor_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1953,7 +2153,9 @@ pub static RunJSBranchesTest_NestedIfElseFor_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_NestedIfElseFor_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_NestedIfElseFor_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1962,24 +2164,31 @@ impl RunJSBranchesTest_NestedIfElseFor_Test {
         let src: *const i8 =
             c"(function(a,b) {  if (!a) { return b - 3; } else { for (; a < b; a++); }  return a;})".as_ptr();
         rt::local!(T, FunctionTester);
-        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
-        FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
+        FunctionTester::ctor(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 4.0)),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            src,
+            0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 4.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 3.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 3.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 2.0)),
+        );
+        FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
+            T,
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 3.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 3.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
         );
     }
 }
@@ -1987,58 +2196,65 @@ impl RunJSBranchesTest_NestedIfElseFor_Test {
 pub static RunJSBranchesTest_NestedIfElseFor_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RunJSBranchesTest_NestedIfElseFor_Test_test_info_() {
-    *RunJSBranchesTest_NestedIfElseFor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a314);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"NestedIfElseFor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *RunJSBranchesTest_NestedIfElseFor_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_a314);
+            string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"NestedIfElseFor".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        201,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithContext(),
+                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     201,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                201,
-            ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                201,
-            ),
-            unique_ptr_a314::release({
-                *t_4.p() = make_unique_d17d();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
+                    201,
+                ),
+                unique_ptr_a314::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_NestedIfElseFor_Test>>(
+                        TestFactoryImpl::<RunJSBranchesTest_NestedIfElseFor_Test>::internal_new_b7dcc(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl RunJSBranchesTest_NestedIfElseFor_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_NestedWhileWhile_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2073,7 +2289,9 @@ pub static RunJSBranchesTest_NestedWhileWhile_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_NestedWhileWhile_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_NestedWhileWhile_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2081,18 +2299,25 @@ impl RunJSBranchesTest_NestedWhileWhile_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 = c"(function(a) {  var i = a; while (false) while(false) return i;  return i;})".as_ptr();
         rt::local!(T, FunctionTester);
-        FunctionTester::ctor(T, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), src, 0);
-        FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
+        FunctionTester::ctor(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -1.0)),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            src,
+            0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 65.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 65.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -1.0)),
+        );
+        FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
+            T,
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 65.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 65.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -1.0)),
         );
     }
 }
@@ -2100,58 +2325,65 @@ impl RunJSBranchesTest_NestedWhileWhile_Test {
 pub static RunJSBranchesTest_NestedWhileWhile_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RunJSBranchesTest_NestedWhileWhile_Test_test_info_() {
-    *RunJSBranchesTest_NestedWhileWhile_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_7772_77772);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"NestedWhileWhile".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *RunJSBranchesTest_NestedWhileWhile_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_7772_77772);
+            string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"NestedWhileWhile".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        214,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithContext(),
+                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     214,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                214,
-            ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                214,
-            ),
-            __Cr_unique_ptr_7772_77772::release({
-                *t_4.p() = __Cr_make_unique_b126_712_9b126();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
+                    214,
+                ),
+                __Cr_unique_ptr_7772_77772::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_NestedWhileWhile_Test>>(
+                        TestFactoryImpl::<RunJSBranchesTest_NestedWhileWhile_Test>::internal_new_8f923(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl RunJSBranchesTest_NestedWhileWhile_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_NestedForIf_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2186,7 +2418,9 @@ pub static RunJSBranchesTest_NestedForIf_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_NestedForIf_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_NestedForIf_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2195,27 +2429,29 @@ impl RunJSBranchesTest_NestedForIf_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { for (; a > 1; a--) if (b) return 1; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 3.0)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 3.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::null(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::null(T)),
         );
     }
 }
@@ -2228,7 +2464,7 @@ pub unsafe fn start_RunJSBranchesTest_NestedForIf_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_04e7);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedForIf".as_ptr(),
@@ -2241,7 +2477,7 @@ pub unsafe fn start_RunJSBranchesTest_NestedForIf_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2250,16 +2486,19 @@ pub unsafe fn start_RunJSBranchesTest_NestedForIf_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 226,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 226,
             ),
             unique_ptr_04e7::release({
-                *t_4.p() = make_unique_bded();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_NestedForIf_Test>>(TestFactoryImpl::<
+                    RunJSBranchesTest_NestedForIf_Test,
+                >::internal_new_eba6a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2268,13 +2507,17 @@ pub unsafe fn start_RunJSBranchesTest_NestedForIf_Test_test_info_() {
 
 impl RunJSBranchesTest_NestedForIf_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_NestedForConditional_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2309,7 +2552,9 @@ pub static RunJSBranchesTest_NestedForConditional_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_NestedForConditional_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_NestedForConditional_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2318,27 +2563,29 @@ impl RunJSBranchesTest_NestedForConditional_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { for (; a > 1; a--) return b ? 1 : 2; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 3.0)),
-            DirectHandle_Object::new_Object(FunctionTester::true_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 3.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 2.0)),
-            DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 2.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::false_value(T)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
-            DirectHandle_Object::new_Object(FunctionTester::null(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::null(T)),
         );
     }
 }
@@ -2351,7 +2598,7 @@ pub unsafe fn start_RunJSBranchesTest_NestedForConditional_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b422);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedForConditional".as_ptr(),
@@ -2364,7 +2611,7 @@ pub unsafe fn start_RunJSBranchesTest_NestedForConditional_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2373,16 +2620,18 @@ pub unsafe fn start_RunJSBranchesTest_NestedForConditional_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 235,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 235,
             ),
             unique_ptr_b422::release({
-                *t_4.p() = make_unique_ccc2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_NestedForConditional_Test>>(
+                    TestFactoryImpl::<RunJSBranchesTest_NestedForConditional_Test>::internal_new_306c8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2391,13 +2640,17 @@ pub unsafe fn start_RunJSBranchesTest_NestedForConditional_Test_test_info_() {
 
 impl RunJSBranchesTest_NestedForConditional_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_IfTrue_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2431,7 +2684,9 @@ pub static RunJSBranchesTest_IfTrue_Test_VTABLE: rt::Const<(rt::VTable<RunJSBran
 impl RunJSBranchesTest_IfTrue_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_IfTrue_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2440,21 +2695,23 @@ impl RunJSBranchesTest_IfTrue_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { if (true) return a; return b; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 55.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 55.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 11.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 55.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 55.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 11.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 666.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 666.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -444.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 666.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 666.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -444.0)),
         );
     }
 }
@@ -2467,7 +2724,7 @@ pub unsafe fn start_RunJSBranchesTest_IfTrue_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_33e7_633e7);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfTrue".as_ptr(),
@@ -2480,7 +2737,7 @@ pub unsafe fn start_RunJSBranchesTest_IfTrue_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2489,16 +2746,19 @@ pub unsafe fn start_RunJSBranchesTest_IfTrue_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 244,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 244,
             ),
             __Cr_unique_ptr_33e7_633e7::release({
-                *t_4.p() = __Cr_make_unique_00ac_712_f00ac();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_IfTrue_Test>>(TestFactoryImpl::<
+                    RunJSBranchesTest_IfTrue_Test,
+                >::internal_new_43b9a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2507,13 +2767,17 @@ pub unsafe fn start_RunJSBranchesTest_IfTrue_Test_test_info_() {
 
 impl RunJSBranchesTest_IfTrue_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_TernaryTrue_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2548,7 +2812,9 @@ pub static RunJSBranchesTest_TernaryTrue_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_TernaryTrue_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_TernaryTrue_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2557,21 +2823,23 @@ impl RunJSBranchesTest_TernaryTrue_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { return true ? a : b; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 77.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 77.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 11.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 77.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 77.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 11.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 111.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 111.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -444.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 111.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 111.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -444.0)),
         );
     }
 }
@@ -2584,7 +2852,7 @@ pub unsafe fn start_RunJSBranchesTest_TernaryTrue_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dedc_3dedc);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TernaryTrue".as_ptr(),
@@ -2597,7 +2865,7 @@ pub unsafe fn start_RunJSBranchesTest_TernaryTrue_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2606,16 +2874,19 @@ pub unsafe fn start_RunJSBranchesTest_TernaryTrue_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 252,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 252,
             ),
             __Cr_unique_ptr_dedc_3dedc::release({
-                *t_4.p() = make_unique_0515();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_TernaryTrue_Test>>(TestFactoryImpl::<
+                    RunJSBranchesTest_TernaryTrue_Test,
+                >::internal_new_c8e68(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2624,13 +2895,17 @@ pub unsafe fn start_RunJSBranchesTest_TernaryTrue_Test_test_info_() {
 
 impl RunJSBranchesTest_TernaryTrue_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_IfFalse_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2664,7 +2939,9 @@ pub static RunJSBranchesTest_IfFalse_Test_VTABLE: rt::Const<(rt::VTable<RunJSBra
 impl RunJSBranchesTest_IfFalse_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_IfFalse_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2673,21 +2950,23 @@ impl RunJSBranchesTest_IfFalse_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { if (false) return a; return b; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 11.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 22.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 11.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 11.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 22.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 11.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -555.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 333.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -555.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -555.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 333.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -555.0)),
         );
     }
 }
@@ -2700,7 +2979,7 @@ pub unsafe fn start_RunJSBranchesTest_IfFalse_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7207);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfFalse".as_ptr(),
@@ -2713,7 +2992,7 @@ pub unsafe fn start_RunJSBranchesTest_IfFalse_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2722,16 +3001,19 @@ pub unsafe fn start_RunJSBranchesTest_IfFalse_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 259,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 259,
             ),
             unique_ptr_7207::release({
-                *t_4.p() = make_unique_06b4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_IfFalse_Test>>(TestFactoryImpl::<
+                    RunJSBranchesTest_IfFalse_Test,
+                >::internal_new_acf21(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2740,13 +3022,17 @@ pub unsafe fn start_RunJSBranchesTest_IfFalse_Test_test_info_() {
 
 impl RunJSBranchesTest_IfFalse_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_TernaryFalse_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2781,7 +3067,9 @@ pub static RunJSBranchesTest_TernaryFalse_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_TernaryFalse_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_TernaryFalse_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2790,21 +3078,23 @@ impl RunJSBranchesTest_TernaryFalse_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { return false ? a : b; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 99.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 33.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 99.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 99.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 33.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 99.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -99.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -33.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -99.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -99.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -33.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -99.0)),
         );
     }
 }
@@ -2817,7 +3107,7 @@ pub unsafe fn start_RunJSBranchesTest_TernaryFalse_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8039);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TernaryFalse".as_ptr(),
@@ -2830,7 +3120,7 @@ pub unsafe fn start_RunJSBranchesTest_TernaryFalse_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2839,16 +3129,20 @@ pub unsafe fn start_RunJSBranchesTest_TernaryFalse_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 267,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 267,
             ),
             unique_ptr_8039::release({
-                *t_4.p() = __Cr_make_unique_7e41_712_37e41();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_TernaryFalse_Test>>(TestFactoryImpl::<
+                        RunJSBranchesTest_TernaryFalse_Test,
+                    >::internal_new_d4577(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2857,13 +3151,17 @@ pub unsafe fn start_RunJSBranchesTest_TernaryFalse_Test_test_info_() {
 
 impl RunJSBranchesTest_TernaryFalse_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_WhileTrue_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2897,7 +3195,9 @@ pub static RunJSBranchesTest_WhileTrue_Test_VTABLE: rt::Const<(rt::VTable<RunJSB
 impl RunJSBranchesTest_WhileTrue_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_WhileTrue_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2906,21 +3206,23 @@ impl RunJSBranchesTest_WhileTrue_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { while (true) return a; return b; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 551.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 551.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 111.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 551.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 551.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 111.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 661.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 661.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -444.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 661.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 661.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -444.0)),
         );
     }
 }
@@ -2933,7 +3235,7 @@ pub unsafe fn start_RunJSBranchesTest_WhileTrue_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ede);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WhileTrue".as_ptr(),
@@ -2946,7 +3248,7 @@ pub unsafe fn start_RunJSBranchesTest_WhileTrue_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2955,16 +3257,19 @@ pub unsafe fn start_RunJSBranchesTest_WhileTrue_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 274,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 274,
             ),
             unique_ptr_2ede::release({
-                *t_4.p() = make_unique_ce2d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_WhileTrue_Test>>(TestFactoryImpl::<
+                    RunJSBranchesTest_WhileTrue_Test,
+                >::internal_new_bc759(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2973,13 +3278,17 @@ pub unsafe fn start_RunJSBranchesTest_WhileTrue_Test_test_info_() {
 
 impl RunJSBranchesTest_WhileTrue_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_WhileFalse_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3014,7 +3323,9 @@ pub static RunJSBranchesTest_WhileFalse_Test_VTABLE: rt::Const<
 impl RunJSBranchesTest_WhileFalse_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_WhileFalse_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3023,21 +3334,23 @@ impl RunJSBranchesTest_WhileFalse_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { while (false) return a; return b; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 115.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 551.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 115.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 115.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 551.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 115.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -445.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 661.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -445.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -445.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 661.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -445.0)),
         );
     }
 }
@@ -3050,7 +3363,7 @@ pub unsafe fn start_RunJSBranchesTest_WhileFalse_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7007);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WhileFalse".as_ptr(),
@@ -3063,7 +3376,7 @@ pub unsafe fn start_RunJSBranchesTest_WhileFalse_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3072,16 +3385,19 @@ pub unsafe fn start_RunJSBranchesTest_WhileFalse_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 282,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 282,
             ),
             unique_ptr_7007::release({
-                *t_4.p() = make_unique_736b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_WhileFalse_Test>>(TestFactoryImpl::<
+                    RunJSBranchesTest_WhileFalse_Test,
+                >::internal_new_f4b80(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3090,13 +3406,17 @@ pub unsafe fn start_RunJSBranchesTest_WhileFalse_Test_test_info_() {
 
 impl RunJSBranchesTest_WhileFalse_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_DoWhileTrue_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3131,7 +3451,9 @@ pub static RunJSBranchesTest_DoWhileTrue_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_DoWhileTrue_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_DoWhileTrue_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3140,21 +3462,23 @@ impl RunJSBranchesTest_DoWhileTrue_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { do { return a; } while (true); return b; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 7551.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 7551.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 7111.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 7551.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 7551.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 7111.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 7661.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 7661.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -7444.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 7661.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 7661.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -7444.0)),
         );
     }
 }
@@ -3167,7 +3491,7 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileTrue_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d8ff);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoWhileTrue".as_ptr(),
@@ -3180,7 +3504,7 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileTrue_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3189,16 +3513,19 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileTrue_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 290,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 290,
             ),
             unique_ptr_d8ff::release({
-                *t_4.p() = make_unique_067c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_DoWhileTrue_Test>>(TestFactoryImpl::<
+                    RunJSBranchesTest_DoWhileTrue_Test,
+                >::internal_new_71e54(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3207,13 +3534,17 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileTrue_Test_test_info_() {
 
 impl RunJSBranchesTest_DoWhileTrue_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_DoWhileFalse_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3248,7 +3579,9 @@ pub static RunJSBranchesTest_DoWhileFalse_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_DoWhileFalse_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_DoWhileFalse_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3257,21 +3590,23 @@ impl RunJSBranchesTest_DoWhileFalse_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { do { ; } while (false); return b; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 8115.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 8551.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 8115.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 8115.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 8551.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 8115.0)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -8445.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 8661.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, -8445.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -8445.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 8661.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, -8445.0)),
         );
     }
 }
@@ -3284,7 +3619,7 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileFalse_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_275e);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoWhileFalse".as_ptr(),
@@ -3297,7 +3632,7 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileFalse_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3306,16 +3641,20 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileFalse_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 299,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 299,
             ),
             unique_ptr_275e::release({
-                *t_4.p() = make_unique_a748();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_DoWhileFalse_Test>>(TestFactoryImpl::<
+                        RunJSBranchesTest_DoWhileFalse_Test,
+                    >::internal_new_e03c1(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3324,13 +3663,17 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileFalse_Test_test_info_() {
 
 impl RunJSBranchesTest_DoWhileFalse_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_EmptyFor_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3364,7 +3707,9 @@ pub static RunJSBranchesTest_EmptyFor_Test_VTABLE: rt::Const<(rt::VTable<RunJSBr
 impl RunJSBranchesTest_EmptyFor_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_EmptyFor_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3373,21 +3718,23 @@ impl RunJSBranchesTest_EmptyFor_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { if (a) for(;;) ; return b; })".as_ptr(),
             0,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 8126.1)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 0.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 8126.1)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 8126.1)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 0.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 8126.1)),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1123.1)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 0.0)),
-            DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1123.1)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1123.1)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 0.0)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1123.1)),
         );
     }
 }
@@ -3400,7 +3747,7 @@ pub unsafe fn start_RunJSBranchesTest_EmptyFor_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d5c2);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyFor".as_ptr(),
@@ -3413,7 +3760,7 @@ pub unsafe fn start_RunJSBranchesTest_EmptyFor_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3422,16 +3769,19 @@ pub unsafe fn start_RunJSBranchesTest_EmptyFor_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 308,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 308,
             ),
             unique_ptr_d5c2::release({
-                *t_4.p() = make_unique_b27f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunJSBranchesTest_EmptyFor_Test>>(TestFactoryImpl::<
+                    RunJSBranchesTest_EmptyFor_Test,
+                >::internal_new_ad1c2(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3440,5 +3790,9 @@ pub unsafe fn start_RunJSBranchesTest_EmptyFor_Test_test_info_() {
 
 impl RunJSBranchesTest_EmptyFor_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

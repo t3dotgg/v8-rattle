@@ -4,9 +4,11 @@
 //
 // From src/torque/source-positions.cc, src/torque/source-positions.h
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
-use crate::lib::__vector::vector::vector_string;
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__vector::vector::{vector_SourceId, vector_string};
 use crate::lib::fstream::ifstream;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::string::{
@@ -16,27 +18,24 @@ use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
     string,
 };
+use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::torque::copies::lib::__vector::vector::vector_SourceId;
 use crate::src::torque::copies::src::base::contextual::{
-    ContextualVariable_CurrentSourceFile_SourceId, ContextualVariable_CurrentSourceFile_SourceId_Scope,
-    ContextualVariable_CurrentSourceFile_SourceId_top_, ContextualVariable_SourceFileMap_SourceFileMap,
-    ContextualVariable_SourceFileMap_SourceFileMap_Scope, ContextualVariable_SourceFileMap_SourceFileMap_top_,
+    ContextualVariable_CurrentSourceFile_SourceId_top_, ContextualVariable_SourceFileMap_SourceFileMap_top_,
 };
 use crate::src::torque::utils::{
-    MessageBuilder, StringEndsWith, StringStartsWith,
-    torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_be32c,
+    MessageBuilder, StringEndsWith, StringStartsWith, torque_Error_i8_array_ref_string_ref_80_ba955,
 };
 use crate::third_party::libc__::src::src::string::to_string_i32;
 
-impl ContextualVariable_CurrentSourceFile_SourceId {
-    pub unsafe fn ExportedTop() -> *mut *mut ContextualVariable_CurrentSourceFile_SourceId_Scope {
+impl ContextualVariable<CurrentSourceFile, SourceId> {
+    pub unsafe fn base_ExportedTop_a1528() -> *mut *mut ContextualVariable_Scope<CurrentSourceFile, SourceId> {
         ContextualVariable_CurrentSourceFile_SourceId_top_.p()
     }
 }
 
-impl ContextualVariable_SourceFileMap_SourceFileMap {
-    pub unsafe fn ExportedTop() -> *mut *mut ContextualVariable_SourceFileMap_SourceFileMap_Scope {
+impl ContextualVariable<SourceFileMap, SourceFileMap> {
+    pub unsafe fn base_ExportedTop_33ffa() -> *mut *mut ContextualVariable_Scope<SourceFileMap, SourceFileMap> {
         ContextualVariable_SourceFileMap_SourceFileMap_top_.p()
     }
 }
@@ -45,8 +44,8 @@ impl SourceFileMap {
     // static
     pub unsafe fn PathFromV8Root(file: SourceId) -> *const string {
         rt::check!(file.IsValid(), V8_Fatal, c"file.IsValid()");
-        vector_string::__Cr_op_index_usize_17402(
-            &raw mut (*ContextualVariable_SourceFileMap_SourceFileMap::Get()).sources_,
+        vector_string::op_index(
+            &raw mut (*ContextualVariable::<Self, Self>::base_Get_644c8()).sources_,
             file.id_ as usize,
         )
     }
@@ -57,7 +56,7 @@ impl SourceFileMap {
         if {
             rt::temp!(t_1, string);
             StringStartsWith(root_path, {
-                string::ctor_0(t_1.p(), c"file://".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"file://".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             })
         } {
@@ -71,7 +70,7 @@ impl SourceFileMap {
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                         t_2.p(),
-                        &raw const (*ContextualVariable_SourceFileMap_SourceFileMap::Get()).v8_root_,
+                        &raw const (*ContextualVariable::<Self, Self>::base_Get_644c8()).v8_root_,
                         c"/".as_ptr(),
                     );
                     t_2.live()
@@ -88,7 +87,7 @@ impl SourceFileMap {
         if {
             rt::temp!(t_1, string);
             !StringEndsWith(ret, {
-                string::ctor_0(t_1.p(), c".tq".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c".tq".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             })
         } {
@@ -96,7 +95,7 @@ impl SourceFileMap {
                 rt::temp!(t_2, MessageBuilder);
                 {
                     MessageBuilder::Throw({
-                        torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_be32c(
+                        torque_Error_i8_array_ref_string_ref_80_ba955::<17>(
                             t_2.p(),
                             c"Not a .tq file: ".as_ptr() as *const [i8; 17],
                             ret,
@@ -107,34 +106,27 @@ impl SourceFileMap {
                 }
             }
         }
-        string::resize(ret, string::size(ret).wrapping_sub(3));
-        _path_from_root.forget();
+        string::__Cr_resize_usize_e5ae4(ret, string::__Cr_size_const_a6eef(ret).wrapping_sub(3));
+        core::mem::forget(_path_from_root);
     }
 
     // static
     pub unsafe fn AddSource(path: *mut string) -> SourceId {
         vector_string::__Cr_push_back_string_ref_dcb97(
-            &raw mut (*ContextualVariable_SourceFileMap_SourceFileMap::Get()).sources_,
+            &raw mut (*ContextualVariable::<Self, Self>::base_Get_644c8()).sources_,
             path,
         );
         SourceId::new(
-            (vector_string::__Cr_size_const_63bba(
-                &raw const (*ContextualVariable_SourceFileMap_SourceFileMap::Get()).sources_,
-            ) as i32)
+            (vector_string::size(&raw const (*ContextualVariable::<Self, Self>::base_Get_644c8()).sources_) as i32)
                 .wrapping_sub(1),
         )
     }
 
     // static
     pub unsafe fn GetSourceId(path: *const string) -> SourceId {
-        for i in 0..vector_string::__Cr_size_const_63bba(
-            &raw const (*ContextualVariable_SourceFileMap_SourceFileMap::Get()).sources_,
-        ) {
+        for i in 0..vector_string::size(&raw const (*ContextualVariable::<Self, Self>::base_Get_644c8()).sources_) {
             if op_eq_i8_char_traits_i8_allocator_i8_string_ref(
-                vector_string::__Cr_op_index_usize_17402(
-                    &raw mut (*ContextualVariable_SourceFileMap_SourceFileMap::Get()).sources_,
-                    i,
-                ),
+                vector_string::op_index(&raw mut (*ContextualVariable::<Self, Self>::base_Get_644c8()).sources_, i),
                 path,
             ) {
                 return SourceId::new(i as i32);
@@ -149,27 +141,27 @@ impl SourceFileMap {
         // V8_TQ_* annotation arguments, such as type overrides, array extents, and
         // tail sections. They provide diagnostic positions, not Torque compilation
         // units, and must not produce per-source generated files.
-        let self_: *mut Self = ContextualVariable_SourceFileMap_SourceFileMap::Get();
+        let self_: *mut Self = ContextualVariable::<Self, Self>::base_Get_644c8();
         *ret = vector_SourceId::new();
         let _result = rt::guard(ret);
-        vector_SourceId::reserve(
+        vector_SourceId::__Cr_reserve_usize_8c2bb(
             ret,
-            vector_string::__Cr_size_const_63bba(&raw const (*self_).sources_) as i32 as usize,
+            vector_string::size(&raw const (*self_).sources_) as i32 as usize,
         );
         let mut i: i32 = 0;
-        while i < vector_string::__Cr_size_const_63bba(&raw const (*self_).sources_) as i32 {
+        while i < vector_string::size(&raw const (*self_).sources_) as i32 {
             if {
                 rt::temp!(t_1, string);
-                StringEndsWith(vector_string::__Cr_op_index_usize_17402(&raw mut (*self_).sources_, i as usize), {
-                    string::ctor_0(t_1.p(), c".tq".as_ptr(), rt::zeroed!(allocator_i8));
+                StringEndsWith(vector_string::op_index(&raw mut (*self_).sources_, i as usize), {
+                    string::ctor_0(t_1.p(), c".tq".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 })
             } {
-                vector_SourceId::__Cr_push_back_SourceId_ref_ebef0(ret, &mut SourceId::new(i));
+                vector_SourceId::__Cr_push_back_T_208ff(ret, SourceId::new(i));
             }
             i = i.wrapping_add(1);
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     // static
@@ -182,7 +174,7 @@ impl SourceFileMap {
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                         t_1.p(),
-                        &raw const (*ContextualVariable_SourceFileMap_SourceFileMap::Get()).v8_root_,
+                        &raw const (*ContextualVariable::<Self, Self>::base_Get_644c8()).v8_root_,
                         c"/".as_ptr(),
                     );
                     t_1.live()
@@ -301,6 +293,18 @@ impl SourcePosition {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct CurrentSourceFile {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CurrentSourcePosition {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct SourceFileMap {
     pub sources_: vector_string,
     pub v8_root_: string,
@@ -315,12 +319,13 @@ impl SourceFileMap {
     #[inline]
     pub unsafe fn torque_ctor_SourceFileMap_ref_aadbc(this: *mut Self, p1: *const Self) {
         vector_string::__Cr_ctor_vector_string_ref_d842b(&raw mut (*this).sources_, &raw const (*p1).sources_);
+
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).v8_root_, &raw const (*p1).v8_root_);
     }
 
     #[inline]
     pub unsafe fn torque_ctor_SourceFileMap_ref_92e56(this: *mut Self, p1: *mut Self) {
-        (*this).sources_ = vector_string::__Cr_new_vector_string_ref_06d32(&raw mut (*p1).sources_);
+        (*this).sources_ = vector_string::__Cr_new_T_8c437(&raw mut (*p1).sources_);
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).v8_root_, &raw mut (*p1).v8_root_);
     }
 
@@ -333,13 +338,14 @@ impl SourceFileMap {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).v8_root_);
+        string::__Cr_dtor_8796b(&raw mut (*this).v8_root_);
         vector_string::__Cr_dtor_81355(&raw mut (*this).sources_);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, v8_root: *mut string) {
-        (*this).sources_ = vector_string::__Cr_new_47bef();
+        (*this).sources_ = vector_string::new();
+
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).v8_root_, v8_root);
     }
 }

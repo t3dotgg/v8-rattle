@@ -17,6 +17,8 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/netinet/in.h
 
+use crate::lib::x86_64_linux_gnu::bits::socket::sockaddr;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct in_addr {
@@ -31,5 +33,5 @@ pub struct sockaddr_in {
     pub sin_port: u16,
     pub sin_addr: in_addr,
     // Pad to size of `struct sockaddr'.
-    pub sin_zero: [u8; 8],
+    pub sin_zero: [u8; size_of::<sockaddr>() - size_of::<u16>() - size_of::<u16>() - size_of::<in_addr>()],
 }

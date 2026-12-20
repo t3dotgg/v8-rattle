@@ -4,14 +4,16 @@
 //
 // From src/compiler/typed-optimization.cc, src/compiler/typed-optimization.h
 
-use crate::include::v8_maybe::Maybe_f64;
+use crate::include::v8_maybe::Maybe;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::src::base::flags::{Flags, base_op_and_T_T_da37f};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::globals::kTaggedBase;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducer_Editor, Reducer, Reduction};
 use crate::src::compiler::heap_refs::{
-    HeapObjectRef, JSTypedArrayRef, MapRef, ObjectRef, OptionalMapRef, OptionalMapRef_ArrowOperatorHelper, StringRef,
+    HeapObjectRef, JSTypedArrayRef, MapRef, ObjectRef, OptionalRef, OptionalRef_ArrowOperatorHelper, StringRef,
 };
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
@@ -23,20 +25,23 @@ use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::simplified_operator::{
     CheckBoundsParameters, CheckBoundsParametersOf, CheckMapsParameters, CheckMapsParametersOf, CheckParameters,
-    ElementsTransitionWithMultipleSources, ElementsTransitionWithMultipleSourcesOf, FieldAccess, FieldAccessOf,
+    ElementsTransitionWithMultipleSources, ElementsTransitionWithMultipleSourcesOf, FieldAccessOf,
     NumberOperationHintOf, SimplifiedOperatorBuilder, check_bounds_flag, number_operation_hint,
 };
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::{HeapConstantType, Type};
 use crate::src::compiler::type_cache::TypeCache;
-use crate::src::copies::base::flags::{CheckBoundsFlags, op_and_CheckBoundsFlags_ref_CheckBoundsFlag};
-use crate::src::copies::lib::__optional::optional::{optional_bool, optional_f64, optional_u16};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::heap::factory::Factory;
 use crate::src::objects::elements_kind::{ElementsKindToShiftSize, IsRabGsabTypedArrayElementsKind};
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::zone::zone_compact_set::{ZoneCompactSet_MapRef, ZoneCompactSet_MapRef_const_iterator};
+use crate::src::objects::oddball::Null;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String_;
+use crate::src::objects::union::internal_Union_e13b5;
+use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSet_MapRef_const_iterator};
 use rt::offset_of;
 
 impl TypedOptimization {
@@ -121,15 +126,15 @@ impl TypedOptimization {
     }
 }
 
-pub unsafe fn GetStableMapFromObjectType(broker: *mut JSHeapBroker, object_type: Type) -> OptionalMapRef {
+pub unsafe fn GetStableMapFromObjectType(broker: *mut JSHeapBroker, object_type: Type) -> OptionalRef<MapRef> {
     if object_type.IsHeapConstant() {
         let object = HeapConstantType::Ref(Type::AsHeapConstant(&raw const object_type));
         let object_map = HeapObjectRef::map(&raw const object, broker);
         if MapRef::is_stable(&raw const object_map) {
-            return OptionalMapRef::new_MapRef(object_map);
+            return OptionalRef::<MapRef>::new_MapRef(object_map);
         }
     }
-    OptionalMapRef::new()
+    OptionalRef::<MapRef>::new()
 }
 
 pub unsafe fn ResolveSameValueRenames(mut node: *mut Node) -> *mut Node {
@@ -219,7 +224,7 @@ impl TypedOptimization {
                     SimplifiedOperatorBuilder::CheckBounds(
                         Self::simplified(this),
                         &FeedbackSource::new(),
-                        CheckBoundsFlags::new_CheckBoundsFlag(check_bounds_flag::kAbortOnOutOfBounds),
+                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
                     ),
                     index,
                     length,
@@ -243,14 +248,11 @@ impl TypedOptimization {
     }
 
     pub unsafe fn ReduceCheckBounds(this: *mut Self, node: *mut Node) -> Reduction {
-        let p: *const CheckBoundsParameters = CheckBoundsParametersOf(Node::op(node));
+        let p = CheckBoundsParametersOf(Node::op(node));
         let input = NodeProperties::GetValueInput(node, 0);
         let input_type = NodeProperties::GetType(input);
-        if op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
-            CheckBoundsParameters::flags(p),
-            check_bounds_flag::kConvertStringAndMinusZero,
-        )
-        .to_u8()
+        if base_op_and_T_T_da37f(CheckBoundsParameters::flags(p), check_bounds_flag::kConvertStringAndMinusZero)
+            .base_to_u8_const_a53a3()
             != 0
             && !Type::Maybe(&raw const input_type, Type::String_())
             && !Type::Maybe(&raw const input_type, Type::MinusZero())
@@ -260,9 +262,9 @@ impl TypedOptimization {
                 SimplifiedOperatorBuilder::CheckBounds(
                     Self::simplified(this),
                     CheckParameters::feedback(CheckBoundsParameters::check_parameters(p)),
-                    CheckBoundsFlags::without(
+                    Flags::<u8, u8>::without(
                         &CheckBoundsParameters::flags(p),
-                        CheckBoundsFlags::new_CheckBoundsFlag(check_bounds_flag::kConvertStringAndMinusZero),
+                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
                     ),
                 ),
             );
@@ -294,18 +296,23 @@ impl TypedOptimization {
 //  (2) we can add a code dependency on the stability of map
 //      (to guard the Constant type information).
 pub unsafe fn CheckMapsHelper(
-    object_map: OptionalMapRef,
-    maps: ZoneCompactSet_MapRef,
+    object_map: OptionalRef<MapRef>,
+    maps: ZoneCompactSet<MapRef>,
     dependencies: *mut CompilationDependencies,
 ) -> bool {
     if object_map.has_value() {
-        let mut begin_1 = ZoneCompactSet_MapRef::begin(&raw const maps);
-        let end_1 = ZoneCompactSet_MapRef::end(&raw const maps);
+        let mut begin_1 = ZoneCompactSet::<MapRef>::begin(&raw const maps);
+        let end_1 = ZoneCompactSet::<MapRef>::end(&raw const maps);
         while begin_1.op_ne(end_1) {
-            let map: MapRef = begin_1.op_deref();
-            if ObjectRef::equals(&raw const map.base.base, object_map.op_deref().base.base) {
-                if MapRef::CanTransition(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut object_map.op_arrow())) {
-                    CompilationDependencies::DependOnStableMap(dependencies, object_map.op_deref());
+            let map = begin_1.op_deref();
+            if ObjectRef::equals(&raw const map.base.base, object_map.compiler_op_deref_const_071cb().base.base) {
+                if MapRef::CanTransition(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(
+                    &mut object_map.compiler_op_arrow_const_e229c(),
+                )) {
+                    CompilationDependencies::DependOnStableMap(
+                        dependencies,
+                        object_map.compiler_op_deref_const_071cb(),
+                    );
                 }
                 return true;
             }
@@ -336,7 +343,7 @@ impl TypedOptimization {
         let p = *ElementsTransitionWithMultipleSourcesOf(Node::op(node));
         if CheckMapsHelper(
             object_map,
-            ZoneCompactSet_MapRef::new_MapRef(ElementsTransitionWithMultipleSources::target(&raw const p)),
+            ZoneCompactSet::<MapRef>::new_MapRef(ElementsTransitionWithMultipleSources::target(&raw const p)),
             Self::dependencies(this),
         ) {
             return AdvancedReducer::Replace(effect);
@@ -437,7 +444,7 @@ impl TypedOptimization {
     pub unsafe fn ReduceLoadField(this: *mut Self, node: *mut Node) -> Reduction {
         let object = NodeProperties::GetValueInput(node, 0);
         let object_type = NodeProperties::GetType(object);
-        let access: *const FieldAccess = FieldAccessOf(Node::op(node));
+        let access = FieldAccessOf(Node::op(node));
         if (*access).base_is_tagged == kTaggedBase && (*access).offset as usize == offset_of!(HeapObject, map_) {
             // We can replace LoadField[Map](o) with map if is stable, and
             // o has type Constant(object) and map == object->map, and either
@@ -446,10 +453,13 @@ impl TypedOptimization {
             //      stability of map (to guard the Constant type information).
             let object_map = GetStableMapFromObjectType(Self::broker(this), object_type);
             if object_map.has_value() {
-                CompilationDependencies::DependOnStableMap(Self::dependencies(this), object_map.op_deref());
+                CompilationDependencies::DependOnStableMap(
+                    Self::dependencies(this),
+                    object_map.compiler_op_deref_const_071cb(),
+                );
                 let value = JSGraph::ConstantNoHole_ObjectRef(
                     Self::jsgraph(this),
-                    object_map.op_deref().base.base,
+                    object_map.compiler_op_deref_const_071cb().base.base,
                     Self::broker(this),
                 );
                 AdvancedReducer::ReplaceWithValue(
@@ -563,7 +573,7 @@ impl TypedOptimization {
         let lhs_type = NodeProperties::GetType(lhs);
         let rhs_type = NodeProperties::GetType(rhs);
         if !Type::Maybe(&raw const lhs_type, rhs_type) {
-            let replacement: *mut Node = JSGraph::FalseConstant(Self::jsgraph(this)).to_Node_ptr();
+            let replacement = JSGraph::FalseConstant(Self::jsgraph(this)).to_Node_ptr();
             // Make sure we do not widen the type.
             if Type::Is(&NodeProperties::GetType(replacement), NodeProperties::GetType(node)) {
                 return AdvancedReducer::Replace(JSGraph::FalseConstant(Self::jsgraph(this)).to_Node_ptr());
@@ -577,8 +587,8 @@ impl TypedOptimization {
                 &HeapConstantType::Ref(Type::AsHeapConstant(&raw const rhs_type)).base,
                 Self::broker(this),
             );
-            if maybe_result.base.base.base.base.base.has_value() {
-                if *optional_bool::__Cr_value_e195a(&raw mut maybe_result) {
+            if maybe_result.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                if *__Cr_optional_15d95::<bool>::__Cr_value_f7c19(&raw mut maybe_result) {
                     return AdvancedReducer::Replace(Node::InputAt(node, 0));
                 } else {
                     Node::TrimInputCount(node, 1);
@@ -664,7 +674,7 @@ impl TypedOptimization {
         let from_char_code_repl_type = NodeProperties::GetType(from_char_code_repl);
         if !Type::Is(&raw const from_char_code_repl_type, (*(*this).type_cache_).kUint16) {
             // Convert to signed int32 to satisfy type of {NumberBitwiseAnd}.
-            from_char_code_repl = TFGraph::NewNode_Node_ptr(
+            from_char_code_repl = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 Self::graph(this),
                 SimplifiedOperatorBuilder::NumberToInt32(Self::simplified(this)),
                 from_char_code_repl,
@@ -676,12 +686,22 @@ impl TypedOptimization {
                 JSGraph::ConstantNoHole(Self::jsgraph(this), u16::MAX as f64),
             );
         }
-        if !StringRef::GetFirstChar(&raw const string, Self::broker(this)).base.base.base.base.base.has_value() {
+        if !StringRef::GetFirstChar(&raw const string, Self::broker(this))
+            .base
+            .base
+            .base
+            .base
+            .base
+            .__Cr_has_value_const_bef97()
+        {
             return Reducer::NoChange();
         }
         let constant_repl = JSGraph::ConstantNoHole(
             Self::jsgraph(this),
-            *optional_u16::value(&mut StringRef::GetFirstChar(&raw const string, Self::broker(this))) as f64,
+            *__Cr_optional_15d95::<u16>::__Cr_value_35947(&mut StringRef::GetFirstChar(
+                &raw const string,
+                Self::broker(this),
+            )) as f64,
         );
         let number_comparison: *mut Node = if inverted {
             // "x..." <= String.fromCharCode(z) is true if x < z.
@@ -720,7 +740,7 @@ impl TypedOptimization {
                 let right_type = NodeProperties::GetType(right);
                 if !Type::Is(&raw const left_type, (*(*this).type_cache_).kUint16) {
                     // Convert to signed int32 to satisfy type of {NumberBitwiseAnd}.
-                    left = TFGraph::NewNode_Node_ptr(
+                    left = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                         Self::graph(this),
                         SimplifiedOperatorBuilder::NumberToInt32(Self::simplified(this)),
                         left,
@@ -734,7 +754,7 @@ impl TypedOptimization {
                 }
                 if !Type::Is(&raw const right_type, (*(*this).type_cache_).kUint16) {
                     // Convert to signed int32 to satisfy type of {NumberBitwiseAnd}.
-                    right = TFGraph::NewNode_Node_ptr(
+                    right = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                         Self::graph(this),
                         SimplifiedOperatorBuilder::NumberToInt32(Self::simplified(this)),
                         right,
@@ -961,7 +981,7 @@ impl TypedOptimization {
         let input = NodeProperties::GetValueInput(node, 0);
         // Constant-fold the length of the {input} if possible.
         let m = HeapObjectMatcher::new(input);
-        if ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const m.base)
+        if ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(&raw const m.base)
             && ObjectRef::IsJSTypedArray(&HeapObjectMatcher::Ref(&raw const m, Self::broker(this)).base)
         {
             let typed_array = ObjectRef::AsJSTypedArray(&HeapObjectMatcher::Ref(&raw const m, Self::broker(this)).base);
@@ -996,7 +1016,7 @@ impl TypedOptimization {
             Node::ReplaceInput(
                 node,
                 0,
-                TFGraph::NewNode_Node_ptr_TNode_Number(
+                TFGraph::NewNode_Operator_ptr_Node_ptr_T_70::<internal_Union_e13b5<Smi, HeapNumber>>(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::NumberEqual(Self::simplified(this)),
                     input,
@@ -1017,7 +1037,7 @@ impl TypedOptimization {
             Node::ReplaceInput(
                 node,
                 0,
-                TFGraph::NewNode_Node_ptr_TNode_Null(
+                TFGraph::NewNode_Operator_ptr_Node_ptr_T_70::<Null>(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
                     input,
@@ -1033,7 +1053,7 @@ impl TypedOptimization {
             Node::ReplaceInput(
                 node,
                 0,
-                TFGraph::NewNode_Node_ptr(
+                TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::ObjectIsUndetectable(Self::simplified(this)),
                     input,
@@ -1047,7 +1067,7 @@ impl TypedOptimization {
             Node::ReplaceInput(
                 node,
                 0,
-                TFGraph::NewNode_Node_ptr_TNode_String_(
+                TFGraph::NewNode_Operator_ptr_Node_ptr_T_70::<String_>(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
                     input,
@@ -1131,25 +1151,25 @@ impl TypedOptimization {
         let input_type = NodeProperties::GetType(input);
         if Type::Is(&raw const input_type, Type::String_()) {
             let m = HeapObjectMatcher::new(input);
-            if ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const m.base)
+            if ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(&raw const m.base)
                 && ObjectRef::IsString(&HeapObjectMatcher::Ref(&raw const m, Self::broker(this)).base)
             {
                 let mut input_value =
                     ObjectRef::AsString(&HeapObjectMatcher::Ref(&raw const m, Self::broker(this)).base);
                 let mut number = StringRef::ToNumber(&raw mut input_value, Self::broker(this));
-                if !number.base.base.base.base.base.has_value() {
+                if !number.base.base.base.base.base.__Cr_has_value_const_bef97() {
                     return Reducer::NoChange();
                 }
                 return AdvancedReducer::Replace(JSGraph::ConstantNoHole(
                     Self::jsgraph(this),
-                    *optional_f64::__Cr_value_e1b60(&raw mut number),
+                    *__Cr_optional_15d95::<f64>::__Cr_value_f7c19(&raw mut number),
                 ));
             }
         }
         if input_type.IsHeapConstant() {
             let mut input_value = HeapConstantType::Ref(Type::AsHeapConstant(&raw const input_type));
             let mut value = 0.0f64;
-            if Maybe_f64::To(
+            if Maybe::<f64>::v8_To_T_const_78c1d(
                 &ObjectRef::OddballToNumber(&raw const input_value.base, Self::broker(this)),
                 &raw mut value,
             ) {
@@ -1180,7 +1200,7 @@ impl TypedOptimization {
         if Type::Is(&NodeProperties::GetType(node), Type::Number()) {
             return node;
         }
-        TFGraph::NewNode_Node_ptr(
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             SimplifiedOperatorBuilder::PlainPrimitiveToNumber(Self::simplified(this)),
             node,

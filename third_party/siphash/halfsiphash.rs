@@ -21,7 +21,7 @@ pub unsafe fn halfsiphash(value: u32, seed: usize) -> u32 {
     let mut v3: u32 = 0x74656462;
     let mut k = rt::room!([u32; 2]);
     (&raw mut k as *mut usize).write_unaligned(seed);
-    let mut b = (4i32 << 24) as u32;
+    let mut b: u32 = 4 << 24;
     v3 ^= k[1];
     v2 ^= k[0];
     v1 ^= k[1];

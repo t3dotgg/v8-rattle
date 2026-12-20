@@ -4,7 +4,7 @@
 //
 // From include/v8-statistics.h
 
-use crate::src::copies::lib::span::{span_const_Local_Context, span_const_usize};
+use crate::lib::span::{__Cr_span_af3c9, span_const_Local_Context};
 
 // *
 // Controls how the default MeasureMemoryDelegate reports the result of
@@ -86,7 +86,7 @@ pub struct MeasureMemoryDelegate_Result_ {
     // the memory measurement was in progress; the second includes the size
     // of the respective context.
     pub contexts: *const span_const_Local_Context,
-    pub sizes_in_bytes: *const span_const_usize,
+    pub sizes_in_bytes: *const __Cr_span_af3c9<usize, *const usize>,
     // *
     // Total size of objects that were not attributed to any context (i.e. are
     // likely shared objects).

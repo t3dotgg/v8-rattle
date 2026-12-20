@@ -16,7 +16,7 @@
 
 use crate::lib::third_party::abseil_cpp::absl::functional::internal::function_ref::VoidPtr;
 use crate::src::torque::copies::lib::__functional::invoke::{invoke_67a2, invoke_9d79};
-use crate::src::torque::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     HashKey_b7f8, HashKey_hash_Item_Item_0_8,
 };
 

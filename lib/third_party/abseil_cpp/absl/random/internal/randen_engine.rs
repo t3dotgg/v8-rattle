@@ -15,8 +15,8 @@
 // From third_party/abseil-cpp/absl/random/internal/randen_engine.h
 
 use crate::imports::random_internal_ctor;
-use crate::lib::__algorithm::fill::{fill_usize_ptr_i32, fill_usize_ptr_usize};
-use crate::lib::__utility::swap::swap_u32;
+use crate::lib::__algorithm::fill::{__Cr_fill_T_T_T_57_ecb6f, fill_usize_ptr_i32};
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::third_party::abseil_cpp::absl::random::internal::nonsecure_base::RandenPoolSeedSeq;
 use crate::lib::third_party::abseil_cpp::absl::random::internal::randen::Randen;
 use crate::test_::unittests::copies::lib::__algorithm::fill::fill_u32_ptr_i32;
@@ -35,7 +35,7 @@ use crate::test_::unittests::copies::lib::__algorithm::fill::fill_u32_ptr_i32;
 pub struct randen_engine_usize {
     // raw state array, manually aligned in state(). This overallocates
     // by 8 bytes since C++ does not guarantee extended heap alignment.
-    pub raw_state_: [i8; 264],
+    pub raw_state_: [i8; Randen::kStateBytes + 8],
     pub next_: usize,
     pub impl_: Randen,
 }
@@ -75,7 +75,7 @@ impl randen_engine_usize {
         // mimic the behaviour of reseed
         let begin = Self::state(this);
         fill_usize_ptr_i32(begin, begin.add(2), &0);
-        fill_usize_ptr_usize(begin.add(2), begin.add(32), &raw const seed_value);
+        __Cr_fill_T_T_T_57_ecb6f::<usize>(begin.add(2), begin.add(32), &raw const seed_value);
     }
 
     // Inserts entropy into (part of) the state. Calling this periodically with
@@ -83,7 +83,7 @@ impl randen_engine_usize {
     // future outputs even if state is compromised).
     #[inline]
     pub unsafe fn reseed_RandenPoolSeedSeq(this: *mut Self, seq: *mut RandenPoolSeedSeq) {
-        let kBufferSize: usize = Randen::kSeedBytes / size_of::<u32>();
+        let kBufferSize = Randen::kSeedBytes / size_of::<u32>();
         rt::local!(buffer, rt::Align16<[u32; 60]>);
         // Randen::Absorb XORs the seed into state, which is then mixed by a call
         // to Randen::Generate. Seeding with only the provided entropy is preferred
@@ -114,20 +114,32 @@ impl randen_engine_usize {
             while dst > 7 {
                 // leave the odd bucket as-is.
                 dst = dst.wrapping_sub(4);
-                let mut src: usize = dst >> 1;
+                let mut src = dst >> 1;
                 // swap 128-bits into the even bucket
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_u32((&raw mut (*buffer).0 as *mut u32).add(dst), (&raw mut (*buffer).0 as *mut u32).add(src));
+                __Cr_swap_T_T_41_4e003::<u32>(
+                    (&raw mut (*buffer).0 as *mut u32).add(dst),
+                    (&raw mut (*buffer).0 as *mut u32).add(src),
+                );
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_u32((&raw mut (*buffer).0 as *mut u32).add(dst), (&raw mut (*buffer).0 as *mut u32).add(src));
+                __Cr_swap_T_T_41_4e003::<u32>(
+                    (&raw mut (*buffer).0 as *mut u32).add(dst),
+                    (&raw mut (*buffer).0 as *mut u32).add(src),
+                );
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_u32((&raw mut (*buffer).0 as *mut u32).add(dst), (&raw mut (*buffer).0 as *mut u32).add(src));
+                __Cr_swap_T_T_41_4e003::<u32>(
+                    (&raw mut (*buffer).0 as *mut u32).add(dst),
+                    (&raw mut (*buffer).0 as *mut u32).add(src),
+                );
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_u32((&raw mut (*buffer).0 as *mut u32).add(dst), (&raw mut (*buffer).0 as *mut u32).add(src));
+                __Cr_swap_T_T_41_4e003::<u32>(
+                    (&raw mut (*buffer).0 as *mut u32).add(dst),
+                    (&raw mut (*buffer).0 as *mut u32).add(src),
+                );
             }
         } else {
             RandenPoolSeedSeq::generate_u32_ptr(

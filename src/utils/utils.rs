@@ -7,23 +7,23 @@
 // From src/utils/utils-inl.h, src/utils/utils.cc, src/utils/utils.h
 
 use crate::builtin::__va_list_tag;
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::{feof, ferror, fflush, fseek, ftell, fwrite, rewind, stdin, stdout};
 use crate::include::v8_platform::Platform_vtable;
 use crate::lib::__algorithm::mismatch::mismatch_5ce0;
-use crate::lib::__iterator::wrap_iter::{__wrap_iter_const_i8_ptr, op_eq___wrap_iter_const_i8_ptr_ref};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__math::traits::{isnan, isnan_f64};
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::{fgets, fread};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::src::ast::ast_value_factory::OneByteStringStream;
-use crate::src::base::hashing::{hash32, hash64};
+use crate::src::base::hashing::{hash, hash32, hash64};
 use crate::src::base::macros::RoundUp_usize;
-use crate::src::base::memory::{
-    ReadUnalignedValue_u16_u8_ptr, ReadUnalignedValue_u32_u8_ptr, ReadUnalignedValue_usize_u8_ptr,
-};
+use crate::src::base::memory::base_ReadUnalignedValue_u8_ptr_48_e18b9;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::TimeConstants;
 use crate::src::base::platform::wrappers::Fclose;
@@ -31,13 +31,11 @@ use crate::src::common::globals::{IeeeDoubleLittleEndianArchType, kCharSize, kMa
 use crate::src::compiler::node::Node;
 use crate::src::compiler::operator::Operator;
 use crate::src::copies::base::bits::CountLeadingZeros_usize_64;
-use crate::src::copies::base::hashing::hash_i32;
 use crate::src::copies::lib::__math::traits::{signbit_void, signbit_void_f64};
-use crate::src::copies::lib::__vector::vector::vector_i8;
 use crate::src::init::v8::V8;
 use crate::src::objects::string::StringCharacterStream;
 use crate::src::strings::char_predicates::IsDecimalDigit;
-use crate::src::utils::allocation::{DeleteArray_i8, NewArray_i8};
+use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_f1433};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -67,7 +65,7 @@ impl TimedScope {
 }
 
 pub unsafe fn TryAddArrayIndexChar_u8(index: *mut u32, c: u8) -> bool {
-    let d: i32 = (c as i32).wrapping_sub(b'0' as i32);
+    let d = (c as i32).wrapping_sub(b'0' as i32);
     // The maximum index is 4294967294; for the computation below to not
     // exceed that, the previous index value must be <= 429496729 if d <= 4,
     // or <= 429496728 if d >= 5. The (d+3)>>3 computation is a branch-free
@@ -93,7 +91,7 @@ pub unsafe fn TryAddArrayIndexChar_u32(index: *mut u32, c: u32) -> bool {
 }
 
 pub unsafe fn TryAddArrayIndexChar_u16(index: *mut u32, c: u16) -> bool {
-    let d: i32 = (c as i32).wrapping_sub(b'0' as i32);
+    let d = (c as i32).wrapping_sub(b'0' as i32);
     // The maximum index is 4294967294; for the computation below to not
     // exceed that, the previous index value must be <= 429496729 if d <= 4,
     // or <= 429496728 if d >= 5. The (d+3)>>3 computation is a branch-free
@@ -123,7 +121,7 @@ pub unsafe fn StringToIndex_OneByteStringStream_u32_0(stream: *mut OneByteString
     if !IsDecimalDigit(ch as u32) {
         return false;
     }
-    let d: i32 = (ch as i32).wrapping_sub(b'0' as i32);
+    let d = (ch as i32).wrapping_sub(b'0' as i32);
     let mut result = d as u32;
     while OneByteStringStream::HasMore(stream) {
         // Clang on Mac doesn't think that size_t and uint*_t should be
@@ -159,7 +157,7 @@ pub unsafe fn StringToIndex_StringCharacterStream_u32_0(stream: *mut StringChara
     if !IsDecimalDigit(ch as u32) {
         return false;
     }
-    let d: i32 = (ch as i32).wrapping_sub(b'0' as i32);
+    let d = (ch as i32).wrapping_sub(b'0' as i32);
     let mut result = d as u32;
     while StringCharacterStream::HasMore(stream) {
         // Clang on Mac doesn't think that size_t and uint*_t should be
@@ -198,7 +196,7 @@ pub unsafe fn StringToIndex_StringCharacterStream_usize_1(
     if !IsDecimalDigit(ch as u32) {
         return false;
     }
-    let d: i32 = (ch as i32).wrapping_sub(b'0' as i32);
+    let d = (ch as i32).wrapping_sub(b'0' as i32);
     let mut result = d as usize;
     while StringCharacterStream::HasMore(stream) {
         // Clang on Mac doesn't think that size_t and uint*_t should be
@@ -260,14 +258,14 @@ pub unsafe fn ReadLine(prompt: *const i8) -> *mut i8 {
     let mut result: *mut i8 = std::ptr::null_mut::<i8>();
     rt::local!(line_buf, [i8; 256]);
     let mut offset: usize = 0;
-    let mut keep_going: bool = true;
+    let mut keep_going = true;
     rt::fprintf(*stdout.p(), c"%s".as_ptr(), rt::va!(prompt));
     fflush(*stdout.p());
     while keep_going {
         if fgets(line_buf as *mut i8, size_of::<[i8; 256]>() as i32, *stdin.p()).is_null() {
             // fgets got an error. Just give up.
             if !result.is_null() {
-                DeleteArray_i8(result);
+                internal_DeleteArray_T_63_f1433::<i8>(result);
             }
             return std::ptr::null_mut::<i8>();
         }
@@ -288,11 +286,11 @@ pub unsafe fn ReadLine(prompt: *const i8) -> *mut i8 {
         }
         if result.is_null() {
             // Allocate the initial result and make room for the terminating '\0'
-            result = NewArray_i8(len.wrapping_add(1));
+            result = NewArray::<i8>(len.wrapping_add(1));
         } else {
             // Allocate a new result with enough room for the new addition.
-            let new_len: usize = offset.wrapping_add(len).wrapping_add(1);
-            let new_result = NewArray_i8(new_len);
+            let new_len = offset.wrapping_add(len).wrapping_add(1);
+            let new_result = NewArray::<i8>(new_len);
             // Copy the existing input into the new array and set the new
             // array as the result.
             rt::memcpy(
@@ -300,7 +298,7 @@ pub unsafe fn ReadLine(prompt: *const i8) -> *mut i8 {
                 result as *const rt::c_void,
                 offset.wrapping_mul(kCharSize as usize),
             );
-            DeleteArray_i8(result);
+            internal_DeleteArray_T_63_f1433::<i8>(result);
             result = new_result;
         }
         // Copy the newly read line into the result.
@@ -334,7 +332,7 @@ pub unsafe fn ReadCharsFromFile__IO_FILE_ptr(
     let size = ftell(file);
     rewind(file);
     rt::local!(result, vector_i8);
-    vector_i8::ctor(result, size as usize);
+    vector_i8::__Cr_ctor_usize_791fc(result, size as usize);
     let _result = rt::guard(result);
     let mut i: isize = 0;
     while i < size && feof(file) == 0 {
@@ -349,7 +347,7 @@ pub unsafe fn ReadCharsFromFile__IO_FILE_ptr(
         i = i.wrapping_add(read);
     }
     *exists = true;
-    *ret = vector_i8::new_vector_i8_ref(result);
+    *ret = vector_i8::__Cr_new_T_8c437(result);
 }
 
 pub unsafe fn ReadCharsFromFile(ret: *mut vector_i8, filename: *const i8, exists: *mut bool, verbose: bool) {
@@ -359,7 +357,7 @@ pub unsafe fn ReadCharsFromFile(ret: *mut vector_i8, filename: *const i8, exists
     if !file.is_null() {
         Fclose(file);
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 pub unsafe fn VectorToString(ret: *mut string, chars: *const vector_i8) {
@@ -371,7 +369,7 @@ pub unsafe fn VectorToString(ret: *mut string, chars: *const vector_i8) {
         ret,
         vector_i8::begin_const(chars),
         vector_i8::end_const(chars),
-        rt::zeroed!(allocator_i8),
+        rt::zeroed!(allocator<i8>),
     );
 }
 
@@ -438,8 +436,13 @@ pub unsafe fn DoubleToBoolean(d: f64) -> bool {
     true
 }
 
-#[inline(never)]
-pub unsafe fn GetCurrentStackPosition() -> usize { rt::frame_address() as usize }
+/// V8 forbids to inline it, so that the address is below the whole frame of the caller. Here it is somewhere in that frame. The limits that V8 compares it with leave tens of
+/// kilobytes to the end of the stack, more than any of our frames has, and the parsers ask before each expression: a call would also cost the registers and all that was loaded.
+#[inline(always)]
+pub unsafe fn GetCurrentStackPosition() -> usize {
+    let here = std::mem::MaybeUninit::<usize>::uninit();
+    (&raw const here).addr()
+}
 
 // The filter is a pattern that matches function names in this way:
 //   "*"      all; the default
@@ -449,45 +452,42 @@ pub unsafe fn GetCurrentStackPosition() -> usize { rt::frame_address() as usize 
 //   "name"   only the function "name"
 //   "name*"  only functions starting with "name"
 //   "~"      none; the tilde is not an identifier
-pub unsafe fn PassesFilter(name: string_view, filter: string_view) -> bool {
-    if filter.__Cr_empty_const_13357() {
-        return name.__Cr_empty_const_13357();
+pub unsafe fn PassesFilter(
+    name: basic_string_view<i8, char_traits_i8>,
+    filter: basic_string_view<i8, char_traits_i8>,
+) -> bool {
+    if filter.empty() {
+        return name.empty();
     }
-    let mut filter_it: __wrap_iter_const_i8_ptr = filter.__Cr_begin_const_61e5c();
-    let mut positive_filter: bool = true;
-    if *filter_it.__Cr_op_deref_const_ec9da() as u8 == b'-' {
-        __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut filter_it);
+    let mut filter_it = filter.begin();
+    let mut positive_filter = true;
+    if *filter_it.op_deref() as u8 == b'-' {
+        __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut filter_it);
         positive_filter = false;
     }
-    if op_eq___wrap_iter_const_i8_ptr_ref(filter_it, filter.__Cr_end_const_25be7()) {
-        return !name.__Cr_empty_const_13357();
+    if __Cr_op_eq_T_T_1f82b::<i8>(filter_it, filter.end()) {
+        return !name.empty();
     }
-    if *filter_it.__Cr_op_deref_const_ec9da() as u8 == b'*' {
+    if *filter_it.op_deref() as u8 == b'*' {
         return positive_filter;
     }
-    if *filter_it.__Cr_op_deref_const_ec9da() as u8 == b'~' {
+    if *filter_it.op_deref() as u8 == b'~' {
         return !positive_filter;
     }
-    let prefix_match: bool =
-        *filter.__Cr_op_index_usize_const_fff00(filter.__Cr_size_const_ed89c().wrapping_sub(1)) as u8 == b'*';
-    let mut min_match_length: usize = filter.__Cr_size_const_ed89c();
+    let prefix_match = *filter.op_index(filter.size().wrapping_sub(1)) as u8 == b'*';
+    let mut min_match_length = filter.size();
     if !positive_filter {
         min_match_length = min_match_length.wrapping_sub(1);
     }
     if prefix_match {
         min_match_length = min_match_length.wrapping_sub(1);
     }
-    if name.__Cr_size_const_ed89c() < min_match_length {
+    if name.size() < min_match_length {
         return !positive_filter;
     }
-    let res = mismatch_5ce0(
-        filter_it,
-        filter.__Cr_end_const_25be7(),
-        name.__Cr_begin_const_61e5c(),
-        name.__Cr_end_const_25be7(),
-    );
-    if op_eq___wrap_iter_const_i8_ptr_ref(res.first, filter.__Cr_end_const_25be7()) {
-        if op_eq___wrap_iter_const_i8_ptr_ref(res.second, name.__Cr_end_const_25be7()) {
+    let res = mismatch_5ce0(filter_it, filter.end(), name.begin(), name.end());
+    if __Cr_op_eq_T_T_1f82b::<i8>(res.first, filter.end()) {
+        if __Cr_op_eq_T_T_1f82b::<i8>(res.second, name.end()) {
             // The strings match, so {name} passes if we have a {positive_filter}.
             return positive_filter;
         }
@@ -495,7 +495,7 @@ pub unsafe fn PassesFilter(name: string_view, filter: string_view) -> bool {
         // {positive_filter}.
         return !positive_filter;
     }
-    if *res.first.__Cr_op_deref_const_ec9da() as u8 == b'*' {
+    if *res.first.op_deref() as u8 == b'*' {
         // We matched up to the wildcard, so {name} passes if we have a
         // {positive_filter}.
         return positive_filter;
@@ -508,7 +508,7 @@ pub unsafe fn ArithmeticShiftRight_i32(x: i32, shift: i32) -> i32 {
     if x < 0 {
         // Right shift of signed values is implementation defined. Simulate a
         // true arithmetic right shift by adding leading sign bits.
-        let mask: u32 = !(!0i32 as u32).wrapping_shr(shift as u32);
+        let mask: u32 = !(!0u32).wrapping_shr(shift as u32);
         ((x as u32).wrapping_shr(shift as u32) | mask) as i32
     } else {
         x.wrapping_shr(shift as u32)
@@ -624,54 +624,37 @@ pub unsafe fn ComputeAddressHash(address: usize) -> u32 { SmiHash32((address & 0
 // A pointer that can only be set once and doesn't allow NULL values.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SetOncePointer_const_Operator {
-    pub pointer_: *const Operator,
+pub struct SetOncePointer<T, U> {
+    pub pointer_: U,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SetOncePointer_Node {
-    pub pointer_: *mut Node,
-}
-
-impl SetOncePointer_const_Operator {
+impl SetOncePointer<Operator, *const Operator> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { pointer_: std::ptr::null::<Operator>() } }
+    pub unsafe fn internal_new_1aefd() -> Self {
+        Self { pointer_: std::ptr::null::<Operator>(), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn internal_is_set_const_6db27(self) -> bool { !self.pointer_.is_null() }
 }
 
-impl SetOncePointer_Node {
+impl SetOncePointer<Node, *mut Node> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { pointer_: std::ptr::null_mut::<Node>() } }
+    pub unsafe fn internal_new_4c5be() -> Self {
+        Self { pointer_: std::ptr::null_mut::<Node>(), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn internal_is_set_const_c61d0(self) -> bool { !self.pointer_.is_null() }
 }
 
-impl SetOncePointer_const_Operator {
+impl<T: Copy, U: Copy> SetOncePointer<T, U> {
     #[inline]
-    pub unsafe fn is_set(self) -> bool { !self.pointer_.is_null() }
-}
+    pub unsafe fn get(self) -> U { self.pointer_ }
 
-impl SetOncePointer_Node {
     #[inline]
-    pub unsafe fn is_set(self) -> bool { !self.pointer_.is_null() }
-}
-
-impl SetOncePointer_const_Operator {
-    #[inline]
-    pub unsafe fn get(self) -> *const Operator { self.pointer_ }
-}
-
-impl SetOncePointer_Node {
-    #[inline]
-    pub unsafe fn get(self) -> *mut Node { self.pointer_ }
-}
-
-impl SetOncePointer_const_Operator {
-    #[inline]
-    pub unsafe fn set(this: *mut Self, value: *const Operator) { (*this).pointer_ = value; }
-}
-
-impl SetOncePointer_Node {
-    #[inline]
-    pub unsafe fn set(this: *mut Self, value: *mut Node) { (*this).pointer_ = value; }
+    pub unsafe fn set(this: *mut Self, value: U) { (*this).pointer_ = value; }
 }
 
 #[inline(always)]
@@ -699,7 +682,7 @@ pub unsafe fn SimdMemEqual_u8_usize(lhs: *const u8, rhs: *const u8, count: usize
     if res_unrolled_mask != SimdMemEqual_u8_kSIMDMatched16Mask {
         return false;
     }
-    let mut i: usize = count % size_of::<rt::x86::__m128i>();
+    let mut i = count % size_of::<rt::x86::__m128i>();
     while i < count {
         {
             let lhs128: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(lhs.add(i) as *const rt::x86::__m128i);
@@ -761,13 +744,13 @@ pub unsafe fn SimdMemEqual_u8(lhs: *const u8, rhs: *const u8, count: usize) -> b
 
 #[inline(always)]
 pub unsafe fn WidenTwoBytesToU32(p: *const u8) -> u32 {
-    let x = ReadUnalignedValue_u16_u8_ptr(p) as u32;
+    let x = base_ReadUnalignedValue_u8_ptr_48_e18b9::<u16>(p) as u32;
     (x | (x << 8)) & 0x00FF00FF
 }
 
 #[inline(always)]
 pub unsafe fn WidenFourBytesToU64(p: *const u8) -> usize {
-    let mut x = ReadUnalignedValue_u32_u8_ptr(p) as usize;
+    let mut x = base_ReadUnalignedValue_u8_ptr_48_e18b9::<u32>(p) as usize;
     x = (x | (x << 16)) & 0x0000FFFF0000FFFF;
     (x | (x << 8)) & 0x00FF00FF00FF00FF
 }
@@ -775,18 +758,19 @@ pub unsafe fn WidenFourBytesToU64(p: *const u8) -> usize {
 #[inline(always)]
 pub unsafe fn CompareOneAndTwoByteCharsFallback(one_byte: *const u8, two_byte: *const u16, length: usize) -> bool {
     if length >= CompareOneAndTwoByteCharsFallback_kSwarChunkSize {
-        return WidenFourBytesToU64(one_byte) == ReadUnalignedValue_usize_u8_ptr(two_byte as *const u8)
+        return WidenFourBytesToU64(one_byte)
+            == base_ReadUnalignedValue_u8_ptr_48_e18b9::<usize>(two_byte as *const u8)
             && WidenFourBytesToU64(
                 one_byte.add(length).offset((CompareOneAndTwoByteCharsFallback_kSwarChunkSize as isize).wrapping_neg()),
-            ) == ReadUnalignedValue_usize_u8_ptr(
+            ) == base_ReadUnalignedValue_u8_ptr_48_e18b9::<usize>(
                 two_byte.add(length).offset((CompareOneAndTwoByteCharsFallback_kSwarChunkSize as isize).wrapping_neg())
                     as *const u8,
             );
     }
     if length >= 2 {
-        return WidenTwoBytesToU32(one_byte) == ReadUnalignedValue_u32_u8_ptr(two_byte as *const u8)
+        return WidenTwoBytesToU32(one_byte) == base_ReadUnalignedValue_u8_ptr_48_e18b9::<u32>(two_byte as *const u8)
             && WidenTwoBytesToU32(one_byte.add(length).sub(2))
-                == ReadUnalignedValue_u32_u8_ptr(two_byte.add(length).sub(2) as *const u8);
+                == base_ReadUnalignedValue_u8_ptr_48_e18b9::<u32>(two_byte.add(length).sub(2) as *const u8);
     }
     length == 0 || *one_byte as i32 == *two_byte as i32
 }
@@ -896,9 +880,9 @@ pub unsafe fn CompareCharsUnsigned_u8_u8(mut lhs: *const u8, mut rhs: *const u8,
         // strings on little-endian systems.
         return rt::memcmp(lhs as *const rt::c_void, rhs as *const rt::c_void, chars);
     }
-    let limit: *const u8 = lhs.add(chars);
+    let limit = lhs.add(chars);
     while lhs < limit {
-        let r: i32 = (*lhs as i32).wrapping_sub(*rhs as i32);
+        let r = (*lhs as i32).wrapping_sub(*rhs as i32);
         if r != 0 {
             return r;
         }
@@ -915,9 +899,9 @@ pub unsafe fn CompareCharsUnsigned_u8_u16(mut lhs: *const u8, mut rhs: *const u1
         // strings on little-endian systems.
         return rt::memcmp(lhs as *const rt::c_void, rhs as *const rt::c_void, chars);
     }
-    let limit: *const u8 = lhs.add(chars);
+    let limit = lhs.add(chars);
     while lhs < limit {
-        let r: i32 = (*lhs as i32).wrapping_sub(*rhs as i32);
+        let r = (*lhs as i32).wrapping_sub(*rhs as i32);
         if r != 0 {
             return r;
         }
@@ -934,9 +918,9 @@ pub unsafe fn CompareCharsUnsigned_u16_u8(mut lhs: *const u16, mut rhs: *const u
         // strings on little-endian systems.
         return rt::memcmp(lhs as *const rt::c_void, rhs as *const rt::c_void, chars);
     }
-    let limit: *const u16 = lhs.add(chars);
+    let limit = lhs.add(chars);
     while lhs < limit {
-        let r: i32 = (*lhs as i32).wrapping_sub(*rhs as i32);
+        let r = (*lhs as i32).wrapping_sub(*rhs as i32);
         if r != 0 {
             return r;
         }
@@ -953,9 +937,9 @@ pub unsafe fn CompareCharsUnsigned_u16_u16(mut lhs: *const u16, mut rhs: *const 
         // strings on little-endian systems.
         return rt::memcmp(lhs as *const rt::c_void, rhs as *const rt::c_void, chars);
     }
-    let limit: *const u16 = lhs.add(chars);
+    let limit = lhs.add(chars);
     while lhs < limit {
-        let r: i32 = (*lhs as i32).wrapping_sub(*rhs as i32);
+        let r = (*lhs as i32).wrapping_sub(*rhs as i32);
         if r != 0 {
             return r;
         }
@@ -1086,8 +1070,8 @@ impl BytecodeOffset {
 
 #[inline(always)]
 pub unsafe fn hash_value_BytecodeOffset(id: BytecodeOffset) -> usize {
-    let h = rt::room!(hash_i32);
-    h.call(id.id_)
+    let h = rt::room!(hash<i32>);
+    h.call_i32_ref(id.id_)
 }
 
 impl BytecodeOffset {

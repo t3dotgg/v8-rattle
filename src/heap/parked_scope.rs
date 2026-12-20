@@ -5,10 +5,13 @@
 //
 // From src/heap/parked-scope-inl.h, src/heap/parked-scope.h
 
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3};
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_UnparkedScope_0};
+use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::src::base::platform::mutex::Mutex;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
-use crate::src::copies::lib::__optional::optional::optional_UnparkedScope;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::sandbox::sandboxable_thread::SandboxableThread;
@@ -136,6 +139,26 @@ impl ParkingThread_ParkedJoin_Lambda {
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParkingThread_ParkedJoinAll_Lambda<ThreadCollection> {
+    pub threads: *const ThreadCollection,
+}
+
+impl<T: Copy>
+    ParkingThread_ParkedJoinAll_Lambda<
+        __Cr_vector_a38e9<
+            __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
+            allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        >,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_call_ParkedScope_ref_const_99d9b(this: *const Self, parked: *const ParkedScope) {
+        ParkingThread::ParkedJoinAll::<T>(parked, (*this).threads);
+    }
+}
+
 // Scope that explicitly parks a thread, prohibiting access to the heap and the
 // creation of handles. Do not use this directly! Use the family of
 // ExecuteWhileParked methods, instead.
@@ -201,7 +224,7 @@ impl UnparkedScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnparkedScopeIfOnBackground {
-    pub scope_: optional_UnparkedScope,
+    pub scope_: __Cr_optional_695cf<UnparkedScope, __optional_move_base_UnparkedScope_0>,
 }
 
 impl rt::Destroy for UnparkedScopeIfOnBackground {
@@ -211,7 +234,11 @@ impl rt::Destroy for UnparkedScopeIfOnBackground {
 
 impl UnparkedScopeIfOnBackground {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { optional_UnparkedScope::dtor(&raw mut (*this).scope_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_optional_695cf::<UnparkedScope, __optional_move_base_UnparkedScope_0>::__Cr_dtor_cf899(
+            &raw mut (*this).scope_,
+        );
+    }
 
     #[inline]
     pub unsafe fn ctor_LocalIsolate_ptr(this: *mut Self, local_isolate: *mut LocalIsolate) {
@@ -220,9 +247,12 @@ impl UnparkedScopeIfOnBackground {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, mut local_heap: *mut LocalHeap) {
-        (*this).scope_ = optional_UnparkedScope::new();
+        (*this).scope_ = __Cr_optional_695cf::<UnparkedScope, __optional_move_base_UnparkedScope_0>::__Cr_new_5e35f();
         if !LocalHeap::is_main_thread(local_heap) {
-            optional_UnparkedScope::emplace_LocalHeap_ptr_ref_0(&raw mut (*this).scope_, &raw mut local_heap);
+            __Cr_optional_695cf::<UnparkedScope, __optional_move_base_UnparkedScope_0>::emplace_LocalHeap_ptr_ref_467(
+                &raw mut (*this).scope_,
+                &raw mut local_heap,
+            );
         }
     }
 }
@@ -336,5 +366,29 @@ impl ParkingThread {
     #[inline]
     pub unsafe fn ParkedJoin_ParkedScope_ref(this: *mut Self, scope: *const ParkedScope) {
         Thread::Join(&raw mut (*this).base.base);
+    }
+
+    #[inline]
+    pub unsafe fn ParkedJoinAll<T: Copy>(
+        scope: *const ParkedScope,
+        threads: *const __Cr_vector_a38e9<
+            __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
+            allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        >,
+    ) {
+        for thread in rt::each(
+            __Cr_vector_a38e9::<
+                __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
+                allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            >::begin_const(threads)
+            .__i_,
+            __Cr_vector_a38e9::<
+                __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
+                allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            >::end_const(threads)
+            .__i_,
+        ) {
+            Thread::Join((*thread).op_arrow() as *mut Thread);
+        }
     }
 }

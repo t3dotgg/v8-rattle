@@ -4,10 +4,9 @@
 //
 // From test/common/wasm/test-signatures.h
 
-use crate::src::codegen::signature::FixedSizeSignature_ValueType;
-use crate::src::wasm::value_type::IndependentHeapType;
+use crate::src::codegen::signature::{FixedSizeSignature_ValueType_0_1, internal_FixedSizeSignature_bf14f};
+use crate::src::wasm::value_type::{IndependentHeapType, ValueType};
 use crate::test_::common::wasm::test_signatures::TestSignatures;
-use crate::test_::shared::copies::src::codegen::signature::FixedSizeSignature_ValueType_0_1;
 
 impl TestSignatures {
     #[inline]
@@ -15,6 +14,6 @@ impl TestSignatures {
         ret: *mut FixedSizeSignature_ValueType_0_1,
         param_types: IndependentHeapType,
     ) {
-        FixedSizeSignature_ValueType::Params_IndependentHeapType(ret, param_types);
+        internal_FixedSizeSignature_bf14f::<ValueType>::Params_IndependentHeapType(ret, param_types);
     }
 }

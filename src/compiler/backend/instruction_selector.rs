@@ -4,28 +4,44 @@
 //
 // From src/compiler/backend/instruction-selector.cc, src/compiler/backend/instruction-selector.h
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::include::v8_internal::{Is64, kHeapObjectTag};
-use crate::lib::__algorithm::fill::fill_de63;
+use crate::lib::__algorithm::fill::__Cr_fill_T_T_T_57_ecb6f;
+use crate::lib::__algorithm::reverse::__Cr_reverse_T_T_54_e3b37;
+use crate::lib::__algorithm::rotate::rotate;
+use crate::lib::__functional::operations::__Cr_equal_to_7c429;
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__ostream::basic_ostream::ostream;
-use crate::lib::__utility::pair::pair_i32_i32;
-use crate::lib::__utility::swap::__Cr_swap_i32_i32_ref_i32_ref_41_ae0a1;
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_BitVector_0, __optional_move_base_UseMap_0,
+};
+use crate::lib::__utility::integer_sequence::__Cr_integer_sequence_9525d;
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_a8df9, pair};
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::vector_CaseInfo;
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::map::map_u32_i32;
 use crate::lib::string::string;
+use crate::lib::tuple::{__Cr___tuple_impl_babb9, tuple_V_Any_V_Any};
+use crate::opaque::LazyDeoptOnThrowTag;
 use crate::src::base::bit_field::{
     AccessModeField, ArchOpcodeField, BitField_i32_0_5, BitField_i32_23_2, BitField_i32_23_9, BitField_i32_25_7,
-    BitField_i32_5_5, FlagsConditionField, FlagsModeField,
+    BitField_i32_5_5, FlagsConditionField, FlagsModeField, base_kShift_185f4, base_kShift_28f21, base_kShift_65137,
+    base_kShift_aba77, base_kShift_ac8b2, base_kShift_c1c55, base_kShift_c9e3a,
 };
 use crate::src::base::build_config::kReturnAddressStackSlotCount;
 use crate::src::base::container_utils::contains_Vector_const_OpIndex_OpIndex;
-use crate::src::base::enum_set::CpuFeatureSet;
-use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
-use crate::src::base::small_vector::{SmallVector_Block_ptr_8, SmallVector_i32_2};
-use crate::src::base::strong_alias::LazyDeoptOnThrow;
-use crate::src::base::vector::{Vector_EffectHandler, Vector_const_OpIndex};
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::flags::{Flags, base_op_and_T_T_26ac5};
+use crate::src::base::iterator::{base_Reversed_T_104_4e1c9, base_Reversed_T_112_9e7f9, iterator_range};
+use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, base_CmpEQImpl_T_T_424_b1995, kUnimplementedCodeMessage};
+use crate::src::base::small_vector::{SmallVector_Block_ptr_8, SmallVector_i32_2, base_kInlineSize_be768};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::codegen::bailout_reason::bailout_reason;
 use crate::src::codegen::cpu_features::CpuFeature;
 use crate::src::codegen::external_reference::ExternalReference;
-use crate::src::codegen::interface_descriptors::StaticCallInterfaceDescriptor_WasmFXSuspendDescriptor;
+use crate::src::codegen::interface_descriptors::{StaticCallInterfaceDescriptor, WasmFXSuspendDescriptor};
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::{
     CanBeTaggedOrCompressedPointer, MachineRepresentation, MachineType, machine_representation,
@@ -43,22 +59,21 @@ use crate::src::compiler::backend::instruction::{
     InstructionSequence, PhiInstruction, RpoNumber, StateValueList, StateValueList_Slice, UnallocatedOperand,
 };
 use crate::src::compiler::backend::instruction_codes::{
-    FlagsCondition, FlagsMode, MemoryAccessMode, NegateFlagsCondition, kArchBinarySearchSwitch,
-    kArchCallBuiltinPointer, kArchCallCFunction, kArchCallCodeObject, kArchCallJSFunction, kArchCallWasmFunction,
-    kArchCallWasmFunctionIndirect, kArchComment, kArchDebugBreak, kArchDeoptimize, kArchFramePointer, kArchJmp,
-    kArchLoadTrustedPointer, kArchNop, kArchParentFramePointer, kArchPause, kArchPrepareTailCall,
-    kArchRestoreCallerRegisters, kArchRet, kArchRootPointer, kArchSaveCallerRegisters, kArchStackCheckOffset,
-    kArchStackPointer, kArchTableSwitch, kArchTailCallAddress, kArchTailCallCodeObject, kArchTailCallWasm,
-    kArchTailCallWasmIndirect, kArchTrap, kEqual, kFlags_branch, kFlags_conditional_branch, kFlags_conditional_trap,
-    kFlags_deoptimize, kFlags_none, kFlags_select, kFlags_set, kFlags_trap, kFloatLessThan, kFloatLessThanOrEqual,
-    kIeee754Float64Acos, kIeee754Float64Acosh, kIeee754Float64Asin, kIeee754Float64Asinh, kIeee754Float64Atan,
-    kIeee754Float64Atan2, kIeee754Float64Atanh, kIeee754Float64Cbrt, kIeee754Float64Cos, kIeee754Float64Cosh,
-    kIeee754Float64Exp, kIeee754Float64Expm1, kIeee754Float64Log, kIeee754Float64Log10, kIeee754Float64Log1p,
-    kIeee754Float64Log2, kIeee754Float64Pow, kIeee754Float64Sin, kIeee754Float64Sinh, kIeee754Float64Tan,
-    kIeee754Float64Tanh, kLazyDeoptOnThrowSentinel, kMemoryAccessDirect, kMemoryAccessTrapping, kNotEqual,
-    kSignedGreaterThan, kSignedGreaterThanOrEqual, kSignedLessThan, kSignedLessThanOrEqual,
-    kStackPointerGreaterThanCondition, kUnsignedGreaterThan, kUnsignedGreaterThanOrEqual, kUnsignedLessThan,
-    kUnsignedLessThanOrEqual,
+    FlagsCondition, FlagsMode, NegateFlagsCondition, kArchBinarySearchSwitch, kArchCallBuiltinPointer,
+    kArchCallCFunction, kArchCallCodeObject, kArchCallJSFunction, kArchCallWasmFunction, kArchCallWasmFunctionIndirect,
+    kArchComment, kArchDebugBreak, kArchDeoptimize, kArchFramePointer, kArchJmp, kArchLoadTrustedPointer, kArchNop,
+    kArchParentFramePointer, kArchPause, kArchPrepareTailCall, kArchRestoreCallerRegisters, kArchRet, kArchRootPointer,
+    kArchSaveCallerRegisters, kArchStackCheckOffset, kArchStackPointer, kArchTableSwitch, kArchTailCallAddress,
+    kArchTailCallCodeObject, kArchTailCallWasm, kArchTailCallWasmIndirect, kArchTrap, kEqual, kFlags_branch,
+    kFlags_conditional_branch, kFlags_conditional_trap, kFlags_deoptimize, kFlags_none, kFlags_select, kFlags_set,
+    kFlags_trap, kFloatLessThan, kFloatLessThanOrEqual, kIeee754Float64Acos, kIeee754Float64Acosh, kIeee754Float64Asin,
+    kIeee754Float64Asinh, kIeee754Float64Atan, kIeee754Float64Atan2, kIeee754Float64Atanh, kIeee754Float64Cbrt,
+    kIeee754Float64Cos, kIeee754Float64Cosh, kIeee754Float64Exp, kIeee754Float64Expm1, kIeee754Float64Log,
+    kIeee754Float64Log10, kIeee754Float64Log1p, kIeee754Float64Log2, kIeee754Float64Pow, kIeee754Float64Sin,
+    kIeee754Float64Sinh, kIeee754Float64Tan, kIeee754Float64Tanh, kLazyDeoptOnThrowSentinel, kMemoryAccessDirect,
+    kMemoryAccessTrapping, kNotEqual, kSignedGreaterThan, kSignedGreaterThanOrEqual, kSignedLessThan,
+    kSignedLessThanOrEqual, kStackPointerGreaterThanCondition, kUnsignedGreaterThan, kUnsignedGreaterThanOrEqual,
+    kUnsignedLessThan, kUnsignedLessThanOrEqual,
 };
 use crate::src::compiler::backend::instruction_scheduler::InstructionScheduler;
 use crate::src::compiler::backend::instruction_selector_impl::{
@@ -77,73 +92,45 @@ use crate::src::compiler::linkage::{CallDescriptor, Linkage, op_not};
 use crate::src::compiler::machine_operator::StoreRepresentation;
 use crate::src::compiler::turboshaft::deopt_data::{FrameStateData, FrameStateData_Iterator_, frame_state_data_instr};
 use crate::src::compiler::turboshaft::graph::{Block, Graph, Graph_OpIndexIterator};
-use crate::src::compiler::turboshaft::index::{
-    OpIndex, OptionalOpIndex, OptionalV_EagerFrameState, V_AnyOrNone, V_EagerFrameState,
-};
+use crate::src::compiler::turboshaft::index::{Any, EagerFrameState, OpIndex, OptionalOpIndex, OptionalV, V, V_AnyOrNone};
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
 use crate::src::compiler::turboshaft::operations::{
     AtomicRMWOp, AtomicWord32PairOp, BranchOp, CallOp, ChangeOp, CheckExceptionOp, CommentOp, ComparisonOp, ConstantOp,
-    DeoptimizeIfOp, DeoptimizeOp, DidntThrowOp, EffectDimensions, EffectHandler,
-    FixedArityOperationT_2_Simd128ShuffleOp, FloatBinopOp, FloatUnaryOp, FrameConstantOp, FrameStateOp, LoadOp,
-    LoadOp_Kind, LoadTrustedPointerOp, OpEffects, Operation, OperationT_PhiOp, OperationT_Simd128ShuffleOp,
-    OperationT_WordBinopOp, OsrValueOp, OverflowCheckedBinopOp, OverflowCheckedUnaryOp, ParameterOp, PhiOp,
-    ProjectionOp, RetainOp, ReturnOp, SelectOp, ShiftOp, ShouldSkipOperation, Simd128BinopOp, Simd128ConstantOp,
-    Simd128ExtractLaneOp, Simd128LaneMemoryOp, Simd128LoadTransformOp, Simd128MoveLaneOp, Simd128ReduceOp,
-    Simd128ReplaceLaneOp, Simd128ShiftOp, Simd128ShuffleOp, Simd128SplatOp, Simd128TernaryOp, Simd128TestOp,
-    Simd128UnaryOp, Simd256BinopOp, Simd256ConstantOp, Simd256LoadTransformOp, Simd256ShiftOp, Simd256SplatOp,
-    Simd256TernaryOp, Simd256UnaryOp, StaticAssertOp, StoreOp, SwitchOp, SwitchOp_Case, TaggedBitcastOp, TailCallOp,
-    TrapIfOp, TryChangeOp, WasmTrapOp, Word32PairBinopOp, Word64AddSub128BinopOp, Word64MulWideOp, WordBinopOp,
-    WordUnaryOp, atomic_rmw_op_bin_op, atomic_word32_pair_op_kind, change_op_assumption, change_op_kind,
-    comparison_op_kind, constant_op_kind, float_binop_op_kind, float_unary_op_kind, frame_constant_op_kind,
-    op_shl_Operation_ref, opcode, overflow_checked_binop_op_kind, overflow_checked_unary_op_kind, shift_op_kind,
-    simd128_binop_op_kind, simd128_extract_lane_op_kind, simd128_lane_memory_op_mode, simd128_reduce_op_kind,
-    simd128_replace_lane_op_kind, simd128_shift_op_kind, simd128_shuffle_op_kind, simd128_splat_op_kind,
-    simd128_ternary_op_kind, simd128_test_op_kind, simd128_unary_op_kind, simd256_binop_op_kind, simd256_shift_op_kind,
-    simd256_splat_op_kind, simd256_ternary_op_kind, simd256_unary_op_kind, tagged_bitcast_op_kind, try_change_op_kind,
-    word32_pair_binop_op_kind, word64_add_sub128_binop_op_kind, word64_mul_wide_op_kind, word_binop_op_kind,
-    word_unary_op_kind,
+    DeoptimizeIfOp, DeoptimizeOp, DidntThrowOp, EffectDimensions, EffectHandler, FloatBinopOp, FloatUnaryOp,
+    FrameConstantOp, FrameStateOp, GotoOp, LoadOp, LoadOp_Kind, LoadTrustedPointerOp, OpEffects,
+    OpMaskT_Simd128UnaryOp_9ce7, OpMaskT_TaggedBitcastOp_1095216660735_79, OpMaskT_WordBinopOp_8f79,
+    OpMaskT_WordBinopOp_ea70, Operation, OperationT, OsrValueOp, OverflowCheckedBinopOp, OverflowCheckedUnaryOp,
+    ParameterOp, PhiOp, ProjectionOp, RetainOp, ReturnOp, SelectOp, ShiftOp, ShouldSkipOperation, Simd128BinopOp,
+    Simd128ConstantOp, Simd128ExtractLaneOp, Simd128LaneMemoryOp, Simd128LoadPairDeinterleaveOp,
+    Simd128LoadTransformOp, Simd128MoveLaneOp, Simd128ReduceOp, Simd128ReplaceLaneOp, Simd128ShiftOp, Simd128ShuffleOp,
+    Simd128SplatOp, Simd128TernaryOp, Simd128TestOp, Simd128UnaryOp, Simd256BinopOp, Simd256ConstantOp,
+    Simd256LoadTransformOp, Simd256ShiftOp, Simd256SplatOp, Simd256TernaryOp, Simd256UnaryOp, StaticAssertOp, StoreOp,
+    SwitchOp, SwitchOp_Case, TaggedBitcastOp, TailCallOp, TrapIfOp, TryChangeOp, WasmTrapOp, Word32PairBinopOp,
+    Word64Add3Op, Word64AddSub128BinopOp, Word64MulWideOp, WordBinopOp, WordUnaryOp, atomic_rmw_op_bin_op,
+    atomic_word32_pair_op_kind, change_op_assumption, change_op_kind, comparison_op_kind, constant_op_kind,
+    float_binop_op_kind, float_unary_op_kind, frame_constant_op_kind, op_shl_Operation_ref, opcode, opcode_,
+    overflow_checked_binop_op_kind, overflow_checked_unary_op_kind, shift_op_kind, simd128_binop_op_kind,
+    simd128_extract_lane_op_kind, simd128_lane_memory_op_mode, simd128_reduce_op_kind, simd128_replace_lane_op_kind,
+    simd128_shift_op_kind, simd128_shuffle_op_kind, simd128_splat_op_kind, simd128_ternary_op_kind,
+    simd128_test_op_kind, simd128_unary_op_kind, simd256_binop_op_kind, simd256_shift_op_kind, simd256_splat_op_kind,
+    simd256_ternary_op_kind, simd256_unary_op_kind, tagged_bitcast_op_kind, try_change_op_kind,
+    turboshaft_input_count_39490, turboshaft_mask_4d841, turboshaft_mask_dc9b0, turboshaft_value_85f4c,
+    turboshaft_value_bf85a, turboshaft_value_fdfc2, word32_pair_binop_op_kind, word64_add_sub128_binop_op_kind,
+    word64_mul_wide_op_kind, word_binop_op_kind, word_unary_op_kind,
 };
 use crate::src::compiler::turboshaft::representations::{
     MemoryRepresentation, RegisterRepresentation, WordRepresentation, op_eq_MaybeRegisterRepresentation,
 };
-use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable_SourcePosition;
+use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable;
 use crate::src::compiler::turboshaft::use_map::UseMap;
 use crate::src::compiler::turboshaft::utils::{
-    ShouldSkipOptimizationStep, multi_69c5, multi_7462, multi_Kind_RegisterRepresentation, multi_a9f8,
-    turboshaft_any_of_Kind_Kind_b47f9, turboshaft_op_eq_Kind_Kind_Kind_Kind_ref_any_of_Kind_Kind_40_1b674,
+    ShouldSkipOptimizationStep, multi_69c5, multi_7462, multi_Kind_RegisterRepresentation, multi_a9f8, op_eq,
+    turboshaft_any_of_2aecf,
 };
-use crate::src::copies::base::flags::{
-    Flags_CallBufferFlag_u32, base_Flags_Flag_u32_e813d, base_op_and_Flags_Flag_u32_ref_Flag_5cbf9,
-    op_and_Flags_CallBufferFlag_u32_ref_CallBufferFlag,
-};
-use crate::src::copies::base::iterator::{
-    Reversed_OpIndexIterator, Reversed_ZoneVector_Block_ptr, iterator_range_OpIndexIterator,
-    iterator_range_reverse_iterator_OpIndexIterator,
-};
-use crate::src::copies::base::logging::{CmpEQImpl_7eb8, CmpEQImpl_BinOp_BinOp, CmpEQImpl_i32_f64, CmpGEImpl_i32_i32};
+use crate::src::copies::base::logging::{CmpEQImpl_7eb8, CmpEQImpl_i32_f64, CmpGEImpl_i32_i32};
 use crate::src::copies::lib::__algorithm::find::find_96d7;
-use crate::src::copies::lib::__algorithm::reverse::reverse_Instruction_ptr_ptr;
-use crate::src::copies::lib::__algorithm::rotate::rotate_Instruction_ptr_ptr;
-use crate::src::copies::lib::__iterator::reverse_iterator::{
-    op_ne_Block_ptr_ptr_Block_ptr_ptr, op_ne_OpIndexIterator_OpIndexIterator, reverse_iterator_Block_ptr_ptr,
-    reverse_iterator_OpIndexIterator,
-};
-use crate::src::copies::lib::__optional::optional::{
-    optional_AtomicMemoryOrder, optional_BailoutReason, optional_BitVector, optional_CompareChainNode_ptr,
-    optional_FlagsCondition, optional_UseMap,
-};
-use crate::src::copies::lib::__utility::integer_sequence::integer_sequence_usize_0_1;
-use crate::src::copies::lib::__utility::pair::{
-    get_0_OpIndex_InstructionOperand, get_0_OpIndex_i32, get_1_OpIndex_InstructionOperand, get_1_OpIndex_i32,
-    make_pair_u32_ref_i32_ref, pair_OpIndex_InstructionOperand, pair_OpIndex_i32, pair_u32_u32,
-};
-use crate::src::copies::lib::__vector::vector::vector_CaseInfo;
-use crate::src::copies::lib::array::{array_ConditionalCompare_4, array_u8_16};
-use crate::src::copies::lib::map::map_u32_i32;
-use crate::src::copies::lib::tuple::{make_tuple_V_Any_V_Any, tuple_V_Any_V_Any};
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_eq_iterator_ref_iterator_ref_52955, raw_hash_set_c8d2, raw_hash_set_c8d2_iterator,
-};
+use crate::src::copies::lib::__iterator::reverse_iterator::op_ne_OpIndexIterator_OpIndexIterator;
+use crate::src::copies::lib::tuple::make_tuple_V_Any_V_Any;
 use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, deoptimize_reason};
 use crate::src::execution::isolate::Isolate;
 use crate::src::numbers::conversions::IsSmiDouble;
@@ -156,12 +143,15 @@ use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::PrintF;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    InstructionOperandVector, IntVector, ZoneAbslFlatHashMap_u32_u32_Hash_u32_equal_to_u32,
-    ZoneUnorderedMap_FrameStateInput_f2c2, ZoneVector_Block_ptr, ZoneVector_CaseInfo, ZoneVector_CompareChainNode_ptr,
-    ZoneVector_Instruction_ptr, ZoneVector_OpIndex, ZoneVector_PhiInstruction_ptr, ZoneVector_PushParameter,
-    ZoneVector_Upper32BitsState, ZoneVector_pair_OpIndex_InstructionOperand, ZoneVector_pair_OpIndex_i32,
-    ZoneVector_pair_i32_i32,
+    ZoneAbslFlatHashMap_u32_u32_Hash_u32_equal_to_u32, ZoneUnorderedMap_FrameStateInput_f2c2, ZoneVector,
+    ZoneVector_pair_OpIndex_InstructionOperand, ZoneVector_pair_OpIndex_i32, ZoneVector_pair_i32_i32,
 };
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    container_internal_op_eq_iterator_ref_iterator_ref_929b3, raw_hash_set_c8d2, raw_hash_set_c8d2_iterator,
+};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 
 impl InstructionSelector {
     pub unsafe fn ctor(
@@ -171,7 +161,7 @@ impl InstructionSelector {
         linkage: *mut Linkage,
         sequence: *mut InstructionSequence,
         schedule: *mut Graph,
-        source_positions: *mut GrowingOpIndexSidetable_SourcePosition,
+        source_positions: *mut GrowingOpIndexSidetable<SourcePosition>,
         frame: *mut Frame,
         enable_switch_jump_table: InstructionSelector_EnableSwitchJumpTable,
         tick_counter: *mut TickCounter,
@@ -179,7 +169,7 @@ impl InstructionSelector {
         max_unoptimized_frame_height: *mut usize,
         max_pushed_argument_count: *mut usize,
         source_position_mode: InstructionSelector_SourcePositionMode,
-        features: CpuFeatureSet,
+        features: EnumSet<u32, u32>,
         enable_scheduling: InstructionSelector_EnableScheduling,
         enable_roots_relative_addressing: InstructionSelector_EnableRootsRelativeAddressing,
         trace_turbo: InstructionSelector_EnableTraceTurboJson,
@@ -194,21 +184,21 @@ impl InstructionSelector {
         (*this).features_ = features;
         (*this).schedule_ = schedule;
         (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).instructions_ = ZoneVector_Instruction_ptr::new(zone);
-        (*this).continuation_inputs_ = InstructionOperandVector::new(InstructionSequence::zone(sequence));
-        (*this).continuation_outputs_ = InstructionOperandVector::new(InstructionSequence::zone(sequence));
-        (*this).continuation_temps_ = InstructionOperandVector::new(InstructionSequence::zone(sequence));
+        (*this).instructions_ = ZoneVector::<*mut Instruction>::new(zone);
+        (*this).continuation_inputs_ = ZoneVector::<InstructionOperand>::new(InstructionSequence::zone(sequence));
+        (*this).continuation_outputs_ = ZoneVector::<InstructionOperand>::new(InstructionSequence::zone(sequence));
+        (*this).continuation_temps_ = ZoneVector::<InstructionOperand>::new(InstructionSequence::zone(sequence));
         BitVector::ctor_i32(&raw mut (*this).defined_, node_count as i32, zone);
         BitVector::ctor_i32(&raw mut (*this).used_, node_count as i32, zone);
-        (*this).effect_level_ = IntVector::new_usize_i32_Zone_ptr(node_count, 0, zone);
+        (*this).effect_level_ = ZoneVector::<i32>::new_usize_T_Zone_ptr(node_count, 0, zone);
         (*this).virtual_registers_ =
-            IntVector::new_usize_i32_Zone_ptr(node_count, InstructionOperand::kInvalidVirtualRegister, zone);
-        (*this).virtual_register_rename_ = IntVector::new(zone);
+            ZoneVector::<i32>::new_usize_T_Zone_ptr(node_count, InstructionOperand::kInvalidVirtualRegister, zone);
+        (*this).virtual_register_rename_ = ZoneVector::<i32>::new(zone);
         (*this).scheduler_ = std::ptr::null_mut::<InstructionScheduler>();
         (*this).enable_scheduling_ = enable_scheduling;
         (*this).enable_roots_relative_addressing_ = enable_roots_relative_addressing;
         (*this).enable_switch_jump_table_ = enable_switch_jump_table;
-        ZoneUnorderedMap_FrameStateInput_f2c2::ctor(&raw mut (*this).state_values_cache_, zone, 0);
+        ZoneUnorderedMap_FrameStateInput_f2c2::ctor_Zone_ptr(&raw mut (*this).state_values_cache_, zone, 0);
         (*this).frame_ = frame;
         (*this).instruction_selection_failed_ = false;
         (*this).instr_origins_ = ZoneVector_pair_i32_i32::new(InstructionSequence::zone(sequence));
@@ -218,64 +208,63 @@ impl InstructionSelector {
         (*this).broker_ = broker;
         (*this).max_unoptimized_frame_height_ = max_unoptimized_frame_height;
         (*this).max_pushed_argument_count_ = max_pushed_argument_count;
-        (*this).turboshaft_use_map_ = optional_UseMap::new();
-        (*this).trapping_loads_to_remove_ = optional_BitVector::new();
-        (*this).additional_trapping_instructions_ = optional_BitVector::new();
+        (*this).turboshaft_use_map_ = __Cr_optional_695cf::<UseMap, __optional_move_base_UseMap_0>::__Cr_new_5e35f();
+        (*this).trapping_loads_to_remove_ =
+            __Cr_optional_695cf::<BitVector, __optional_move_base_BitVector_0>::__Cr_new_c98c5();
+        (*this).additional_trapping_instructions_ =
+            __Cr_optional_695cf::<BitVector, __optional_move_base_BitVector_0>::__Cr_new_c98c5();
         (*this).node_count_ = node_count;
-        (*this).phi_states_ = ZoneVector_Upper32BitsState::new(zone);
+        (*this).phi_states_ = ZoneVector::<u8>::new(zone);
         (*this).params_to_decompress_ = ZoneVector_pair_OpIndex_i32::new(zone);
         (*this).param_instructions_start_ = -1;
-        optional_UseMap::emplace_Graph_ref_Zone_ptr_ref_0(
+        __Cr_optional_695cf::<UseMap, __optional_move_base_UseMap_0>::emplace_Graph_ref_Zone_ptr_ref_0(
             &raw mut (*this).turboshaft_use_map_,
             (*this).schedule_,
             &raw mut zone,
         );
-        optional_BitVector::emplace_i32_Zone_ptr_ref_0(
+        __Cr_optional_695cf::<BitVector, __optional_move_base_BitVector_0>::emplace_i32_Zone_ptr_ref_0(
             &raw mut (*this).trapping_loads_to_remove_,
             &mut (node_count as i32),
             &raw mut zone,
         );
-        optional_BitVector::emplace_i32_Zone_ptr_ref_0(
+        __Cr_optional_695cf::<BitVector, __optional_move_base_BitVector_0>::emplace_i32_Zone_ptr_ref_0(
             &raw mut (*this).additional_trapping_instructions_,
             &mut (node_count as i32),
             &raw mut zone,
         );
-        ZoneVector_Instruction_ptr::reserve(&raw mut (*this).instructions_, node_count);
-        InstructionOperandVector::reserve(&raw mut (*this).continuation_inputs_, 5);
-        InstructionOperandVector::reserve(&raw mut (*this).continuation_outputs_, 2);
+        ZoneVector::<*mut Instruction>::internal_reserve_usize_5e1d3(&raw mut (*this).instructions_, node_count);
+        ZoneVector::<InstructionOperand>::internal_reserve_usize_5e1d3(&raw mut (*this).continuation_inputs_, 5);
+        ZoneVector::<InstructionOperand>::internal_reserve_usize_5e1d3(&raw mut (*this).continuation_outputs_, 2);
         if (*this).trace_turbo_ {
-            ZoneVector_pair_i32_i32::assign(
+            ZoneVector_pair_i32_i32::assign_pair_i32_i32_ref(
                 &raw mut (*this).instr_origins_,
                 node_count,
-                &pair_i32_i32::new_i32_i32_0(-1, 0),
+                &pair::<i32, i32>::__Cr_new_T_T_155_a811d(-1, 0),
             );
         }
     }
 
-    pub unsafe fn SelectInstructions(this: *mut Self) -> optional_BailoutReason {
+    pub unsafe fn SelectInstructions(this: *mut Self) -> __Cr_optional_15d95<u8> {
         // Mark the inputs of all phis in loop headers as used.
-        rt::local!(blocks, ZoneVector_Block_ptr);
-        ZoneVector_Block_ptr::internal_ctor_ZoneVector_Block_ptr_ref_0e1b9(
-            blocks,
-            Self::rpo_order(this, Self::schedule(this)),
-        );
-        for at_1 in rt::each(ZoneVector_Block_ptr::begin(blocks), ZoneVector_Block_ptr::end(blocks)) {
+        rt::local!(blocks, ZoneVector<*mut Block>);
+        ZoneVector::<*mut Block>::internal_ctor_T_c54d3(blocks, Self::rpo_order(this, Self::schedule(this)));
+        for at_1 in rt::each(ZoneVector::<*mut Block>::begin(blocks), ZoneVector::<*mut Block>::end(blocks)) {
             let block = *at_1 as *const Block;
             if !Self::IsLoopHeader(this, block) {
                 continue;
             }
             let range_2 = Self::nodes(this, block);
-            let mut begin_2 = iterator_range_OpIndexIterator::begin(&raw const range_2);
-            let end_2 = iterator_range_OpIndexIterator::end(&raw const range_2);
+            let mut begin_2 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_2);
+            let end_2 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_2);
             while begin_2.op_ne(end_2) {
                 'next: {
-                    let node: OpIndex = begin_2.op_deref();
-                    let phi: *const PhiOp = (*this).base.TryCast_PhiOp(V_AnyOrNone::new_OpIndex(node));
+                    let node = begin_2.op_deref();
+                    let phi = (*this).base.turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<PhiOp, { OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(V_AnyOrNone::new_OpIndex(node));
                     if phi.is_null() {
                         break 'next;
                     }
                     // Mark all inputs as used.
-                    let range_3 = OperationT_PhiOp::inputs_const(phi as *const OperationT_PhiOp);
+                    let range_3 = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(phi as *const OperationT<PhiOp>);
                     for input in rt::values(range_3.begin(), range_3.end()) {
                         Self::MarkAsUsed(this, input);
                     }
@@ -284,27 +273,28 @@ impl InstructionSelector {
             }
         }
         // Visit each basic block in post order.
-        let range_4 = Reversed_ZoneVector_Block_ptr(blocks);
-        let mut begin_4: reverse_iterator_Block_ptr_ptr = range_4.begin();
-        let end_4: reverse_iterator_Block_ptr_ptr = range_4.end();
-        while op_ne_Block_ptr_ptr_Block_ptr_ptr(begin_4, end_4) {
-            let block = *begin_4.op_deref() as *const Block;
+        let range_4 = base_Reversed_T_104_4e1c9::<*mut Block>(blocks);
+        let mut begin_4 = range_4.base_begin_const_9c209();
+        let end_4 = range_4.base_end_const_3780d();
+        while __Cr_op_ne_T_T_222_178e3::<*mut Block>(begin_4, end_4) {
+            let block = *begin_4.__Cr_op_deref_const_71233() as *const Block;
             Self::VisitBlock(this, block);
             if Self::instruction_selection_failed(this) {
-                return optional_BailoutReason::new_BailoutReason_0(bailout_reason::kTurbofanCodeGenerationFailed);
+                return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bailout_reason::kTurbofanCodeGenerationFailed);
             }
-            reverse_iterator_Block_ptr_ptr::op_inc(&raw mut begin_4);
+            reverse_iterator::<*mut *mut Block>::__Cr_op_inc_a5871(&raw mut begin_4);
         }
         // Schedule the selected instructions.
         if Self::UseInstructionScheduling(this) {
-            (*this).scheduler_ = Zone::New_c6c0(Self::zone(this), &mut Self::zone(this), &mut Self::sequence(this));
+            (*this).scheduler_ =
+                Zone::New_InstructionScheduler(Self::zone(this), Self::zone(this), Self::sequence(this));
         }
-        for at_5 in rt::each(ZoneVector_Block_ptr::begin(blocks), ZoneVector_Block_ptr::end(blocks)) {
+        for at_5 in rt::each(ZoneVector::<*mut Block>::begin(blocks), ZoneVector::<*mut Block>::end(blocks)) {
             let block = *at_5 as *const Block;
             let instruction_block =
                 InstructionSequence::InstructionBlockAt(Self::sequence(this), Self::rpo_number(this, block));
             let mut i: usize = 0;
-            while i < ZoneVector_PhiInstruction_ptr::size(InstructionBlock::phis(instruction_block)) {
+            while i < ZoneVector::<*mut PhiInstruction>::size(InstructionBlock::phis(instruction_block)) {
                 Self::UpdateRenamesInPhi(this, InstructionBlock::PhiAt(instruction_block, i));
                 i = i.wrapping_add(1);
             }
@@ -320,19 +310,22 @@ impl InstructionSelector {
                 {
                     Self::UpdateRenames(
                         this,
-                        *ZoneVector_Instruction_ptr::op_index(&raw mut (*this).instructions_, start),
+                        *ZoneVector::<*mut Instruction>::op_index(&raw mut (*this).instructions_, start),
                     );
                     Self::AddInstruction(
                         this,
-                        *ZoneVector_Instruction_ptr::op_index(&raw mut (*this).instructions_, start),
+                        *ZoneVector::<*mut Instruction>::op_index(&raw mut (*this).instructions_, start),
                     );
                 }
-                Self::UpdateRenames(this, *ZoneVector_Instruction_ptr::op_index(&raw mut (*this).instructions_, end));
+                Self::UpdateRenames(
+                    this,
+                    *ZoneVector::<*mut Instruction>::op_index(&raw mut (*this).instructions_, end),
+                );
             }
-            let terminator = *ZoneVector_Instruction_ptr::op_index(&raw mut (*this).instructions_, end);
+            let terminator = *ZoneVector::<*mut Instruction>::op_index(&raw mut (*this).instructions_, end);
             Self::EndBlock(this, Self::rpo_number(this, block), terminator);
         }
-        optional_BailoutReason::new_nullopt_t(nullopt)
+        __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt)
     }
 
     pub unsafe fn StartBlock(this: *mut Self, rpo: RpoNumber) {
@@ -591,7 +584,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn Emit(this: *mut Self, instr: *mut Instruction) -> *mut Instruction {
-        ZoneVector_Instruction_ptr::push_back(&raw mut (*this).instructions_, &raw const instr);
+        ZoneVector::<*mut Instruction>::internal_push_back_T_8c5cf(&raw mut (*this).instructions_, &raw const instr);
         instr
     }
 
@@ -609,7 +602,7 @@ impl InstructionSelector {
         // address reassociation peeking through an intermediate operation). Check
         // this even for pure nodes, since covering a pure node can in turn cover an
         // effectful input such as a load.
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if !(*op).saturated_use_count.Is(1) || Self::IsReallyUsed(this, node) {
             return false;
         }
@@ -622,7 +615,7 @@ impl InstructionSelector {
         // 4. {user} must hold that single use edge, either directly or through an
         // implicitly folded intermediate operation (e.g. TruncateWord64ToWord32,
         // bitwise and) that {user} can also cover.
-        let user_op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(user));
+        let user_op = (*this).base.Get(V_AnyOrNone::new_OpIndex(user));
         if contains_Vector_const_OpIndex_OpIndex(Operation::inputs(user_op), &raw const node) {
             return true;
         }
@@ -645,7 +638,7 @@ impl InstructionSelector {
             if next.op_eq(user) {
                 break;
             }
-            let op: *const Operation = Graph::Get_const(graph, next);
+            let op = Graph::Get_const(graph, next);
             let effects = Operation::Effects(op);
             if effects.produces.control_flow() || effects.required_when_unused() {
                 return false;
@@ -661,7 +654,7 @@ impl InstructionSelector {
         if bb_user != bb_node {
             return false;
         }
-        let node_op: *const Operation = Graph::Get(Self::turboshaft_graph(this), node);
+        let node_op = Graph::Get(Self::turboshaft_graph(this), node) as *const Operation;
         if (*node_op).saturated_use_count.Is(1) {
             return true;
         }
@@ -683,7 +676,10 @@ impl InstructionSelector {
         let mut next = Graph::NextIndex(graph, node);
         'outer: while next.valid() {
             'next: {
-                let projection = Operation::TryCast_ProjectionOp(Graph::Get_const(graph, next));
+                let projection = Operation::turboshaft_TryCast_const_1024_c504d::<
+                    ProjectionOp,
+                    { OperationT::<ProjectionOp>::turboshaft_opcode_f33da },
+                >(Graph::Get_const(graph, next));
                 if projection.is_null() {
                     break 'outer;
                 }
@@ -709,8 +705,8 @@ impl InstructionSelector {
 
     pub unsafe fn UpdateRenamesInPhi(this: *mut Self, phi: *mut PhiInstruction) {
         let mut i: usize = 0;
-        while i < IntVector::size(PhiInstruction::operands(phi)) {
-            let vreg = *IntVector::op_index_const(PhiInstruction::operands(phi), i);
+        while i < ZoneVector::<i32>::size(PhiInstruction::operands(phi)) {
+            let vreg = *ZoneVector::<i32>::op_index_const(PhiInstruction::operands(phi), i);
             let renamed = Self::GetRename(this, vreg);
             if vreg != renamed {
                 PhiInstruction::RenameInput(phi, i, renamed);
@@ -722,10 +718,10 @@ impl InstructionSelector {
     pub unsafe fn GetRename(this: *mut Self, virtual_register: i32) -> i32 {
         let mut rename = virtual_register;
         loop {
-            if rename as usize >= IntVector::size(&raw const (*this).virtual_register_rename_) {
+            if rename as usize >= ZoneVector::<i32>::size(&raw const (*this).virtual_register_rename_) {
                 break;
             }
-            let next = *IntVector::op_index(&raw mut (*this).virtual_register_rename_, rename as usize);
+            let next = *ZoneVector::<i32>::op_index(&raw mut (*this).virtual_register_rename_, rename as usize);
             if next == InstructionOperand::kInvalidVirtualRegister {
                 break;
             }
@@ -739,7 +735,7 @@ impl InstructionSelector {
             return;
         }
         let unalloc = UnallocatedOperand::compiler_cast_InstructionOperand_ptr_cb71e(op);
-        let vreg: i32 = (*unalloc).virtual_register();
+        let vreg = (*unalloc).virtual_register();
         let rename = Self::GetRename(this, vreg);
         if rename != vreg {
             *unalloc = UnallocatedOperand::new_UnallocatedOperand_ref(*unalloc, rename);
@@ -748,24 +744,24 @@ impl InstructionSelector {
 
     pub unsafe fn SetRename(this: *mut Self, node: OpIndex, rename: OpIndex) {
         let vreg = Self::GetVirtualRegister(this, node);
-        if vreg as usize >= IntVector::size(&raw const (*this).virtual_register_rename_) {
-            let invalid: i32 = InstructionOperand::kInvalidVirtualRegister;
-            IntVector::resize_i32_ref(
+        if vreg as usize >= ZoneVector::<i32>::size(&raw const (*this).virtual_register_rename_) {
+            let invalid = InstructionOperand::kInvalidVirtualRegister;
+            ZoneVector::<i32>::resize_T(
                 &raw mut (*this).virtual_register_rename_,
                 vreg.wrapping_add(1) as usize,
                 &raw const invalid,
             );
         }
-        *IntVector::op_index(&raw mut (*this).virtual_register_rename_, vreg as usize) =
+        *ZoneVector::<i32>::op_index(&raw mut (*this).virtual_register_rename_, vreg as usize) =
             Self::GetVirtualRegister(this, rename);
     }
 
     pub unsafe fn GetVirtualRegister(this: *mut Self, node: OpIndex) -> i32 {
         let id = node.id() as usize;
-        let mut virtual_register = *IntVector::op_index(&raw mut (*this).virtual_registers_, id);
+        let mut virtual_register = *ZoneVector::<i32>::op_index(&raw mut (*this).virtual_registers_, id);
         if virtual_register == InstructionOperand::kInvalidVirtualRegister {
             virtual_register = InstructionSequence::NextVirtualRegister(Self::sequence(this));
-            *IntVector::op_index(&raw mut (*this).virtual_registers_, id) = virtual_register;
+            *ZoneVector::<i32>::op_index(&raw mut (*this).virtual_registers_, id) = virtual_register;
         }
         virtual_register
     }
@@ -774,22 +770,22 @@ impl InstructionSelector {
         map_u32_i32::ctor(ret);
         let _virtual_registers = rt::guard(ret);
         let mut n: usize = 0;
-        while n < IntVector::size(&raw const (*this).virtual_registers_) {
-            if *IntVector::op_index_const(&raw const (*this).virtual_registers_, n)
+        while n < ZoneVector::<i32>::size(&raw const (*this).virtual_registers_) {
+            if *ZoneVector::<i32>::op_index_const(&raw const (*this).virtual_registers_, n)
                 != InstructionOperand::kInvalidVirtualRegister
             {
                 let id = n as u32;
-                map_u32_i32::insert_pair_u32_i32_0(
+                map_u32_i32::__Cr_insert_T_1195_73e39(
                     ret,
-                    &mut make_pair_u32_ref_i32_ref(
+                    &mut __Cr_make_pair_T_T_525_a8df9::<u32, i32>(
                         id,
-                        *IntVector::op_index_const(&raw const (*this).virtual_registers_, n),
+                        *ZoneVector::<i32>::op_index_const(&raw const (*this).virtual_registers_, n),
                     ),
                 );
             }
             n = n.wrapping_add(1);
         }
-        _virtual_registers.forget();
+        core::mem::forget(_virtual_registers);
     }
 
     pub unsafe fn IsDefined(this: *const Self, node: OpIndex) -> bool {
@@ -823,7 +819,7 @@ impl InstructionSelector {
 
     pub unsafe fn GetEffectLevel(this: *const Self, node: OpIndex) -> i32 {
         let id = node.id() as usize;
-        *IntVector::op_index_const(&raw const (*this).effect_level_, id)
+        *ZoneVector::<i32>::op_index_const(&raw const (*this).effect_level_, id)
     }
 
     pub unsafe fn GetEffectLevel_FlagsContinuation_ptr(
@@ -843,7 +839,7 @@ impl InstructionSelector {
 
     pub unsafe fn SetEffectLevel(this: *mut Self, node: OpIndex, effect_level: i32) {
         let id = node.id() as usize;
-        *IntVector::op_index(&raw mut (*this).effect_level_, id) = effect_level;
+        *ZoneVector::<i32>::op_index(&raw mut (*this).effect_level_, id) = effect_level;
     }
 
     pub unsafe fn CanAddressRelativeToRootsRegister(this: *const Self, reference: *const ExternalReference) -> bool {
@@ -886,8 +882,8 @@ pub unsafe fn OperandForDeopt(
     if rep == machine_representation::kNone {
         return OperandGenerator::TempImmediate(g, FrameStateDescriptor::kImpossibleValue);
     }
-    let op: *const Operation = Graph::Get((*g).turboshaft_graph(), input);
-    let constant = Operation::TryCast_ConstantOp_const(op);
+    let op = Graph::Get((*g).turboshaft_graph(), input) as *const Operation;
+    let constant = Operation::turboshaft_TryCast_const_1024_c504d::<ConstantOp, { opcode_ }>(op);
     if !constant.is_null() {
         match (*constant).kind {
             constant_op_kind::kWord32
@@ -929,23 +925,34 @@ pub unsafe fn OperandForDeopt(
             }
         }
     } else {
-        let bitcast = Operation::TryCast_47cb(op);
+        let bitcast = Operation::turboshaft_TryCast_const_1024_ea395::<
+            TaggedBitcastOp,
+            { turboshaft_mask_dc9b0 },
+            { OpMaskT_TaggedBitcastOp_1095216660735_79::turboshaft_value_f8001 },
+        >(op);
         if !bitcast.is_null() {
-            let bitcast_input: *const Operation =
-                (*g).base.Get(V_AnyOrNone::new_OpIndex(TaggedBitcastOp::input(bitcast)));
-            let cst = Operation::TryCast_78af(bitcast_input);
+            let bitcast_input = (*g).base.Get(V_AnyOrNone::new_OpIndex(TaggedBitcastOp::input(bitcast)));
+            let cst = Operation::turboshaft_TryCast_const_1024_ea395::<
+                ConstantOp,
+                { turboshaft_mask_dc9b0 },
+                { turboshaft_value_fdfc2 },
+            >(bitcast_input);
             if !cst.is_null() {
                 return OperandGenerator::UseImmediate(g, ConstantOp::word32(cst) as i32);
-            } else if Is64() && Operation::Is_b9f8(bitcast_input) {
+            } else if Is64()
+                && Operation::turboshaft_Is_const_1005_782df::<{ turboshaft_mask_dc9b0 }, { turboshaft_value_bf85a }>(
+                    bitcast_input,
+                )
+            {
                 if rep == machine_representation::kWord32 {
                     return OperandGenerator::UseImmediate(
                         g,
-                        ConstantOp::word32(Operation::Cast_ConstantOp_const(bitcast_input)) as i32,
+                        ConstantOp::word32(Operation::Cast_const::<ConstantOp>(bitcast_input)) as i32,
                     );
                 } else {
                     return OperandGenerator::UseImmediate64(
                         g,
-                        ConstantOp::word64(Operation::Cast_ConstantOp_const(bitcast_input)) as isize,
+                        ConstantOp::word64(Operation::Cast_const::<ConstantOp>(bitcast_input)) as isize,
                     );
                 }
             }
@@ -985,26 +992,42 @@ impl rt::Destroy for TurboshaftStateObjectDeduplicator {
 impl TurboshaftStateObjectDeduplicator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        ZoneAbslFlatHashMap_u32_u32_Hash_u32_equal_to_u32::dtor(&raw mut (*this).string_ids_mapping_);
-        ZoneAbslFlatHashMap_u32_u32_Hash_u32_equal_to_u32::dtor(&raw mut (*this).objects_ids_mapping_);
+        ZoneAbslFlatHashMap_u32_u32_Hash_u32_equal_to_u32::internal_dtor_c4253(&raw mut (*this).string_ids_mapping_);
+        ZoneAbslFlatHashMap_u32_u32_Hash_u32_equal_to_u32::internal_dtor_c4253(&raw mut (*this).objects_ids_mapping_);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
         (*this).next_id_ = 0;
-        ZoneAbslFlatHashMap_u32_u32_Hash_u32_equal_to_u32::ctor(&raw mut (*this).objects_ids_mapping_, zone, 0);
-        ZoneAbslFlatHashMap_u32_u32_Hash_u32_equal_to_u32::ctor(&raw mut (*this).string_ids_mapping_, zone, 0);
+        ZoneAbslFlatHashMap_u32_u32_Hash_u32_equal_to_u32::internal_ctor_Zone_ptr_usize_6c854(
+            &raw mut (*this).objects_ids_mapping_,
+            zone,
+            0,
+        );
+        ZoneAbslFlatHashMap_u32_u32_Hash_u32_equal_to_u32::internal_ctor_Zone_ptr_usize_6c854(
+            &raw mut (*this).string_ids_mapping_,
+            zone,
+            0,
+        );
     }
 
     pub const kNotDuplicated: usize = usize::MAX;
 
     #[inline]
     pub unsafe fn GetObjectId(this: *mut Self, old_id: u32, type_: ObjectType) -> usize {
-        let ids_map: *mut ZoneAbslFlatHashMap_u32_u32_Hash_u32_equal_to_u32 = Self::GetMapForType(this, type_);
-        let it = raw_hash_set_c8d2::find_u32(&raw mut (*ids_map).base.base.base, &raw const old_id);
-        if container_internal_op_eq_iterator_ref_iterator_ref_52955(
-            &raw const it,
-            &raw_hash_set_c8d2::end(&raw mut (*ids_map).base.base.base),
+        let ids_map = Self::GetMapForType(this, type_);
+        let it = raw_hash_set_c8d2::container_internal_find_u32_u32_ref_3509_dd700(
+            &raw mut (*ids_map).base.base.base,
+            &raw const old_id,
+        );
+        if container_internal_op_eq_iterator_ref_iterator_ref_929b3::<
+            FlatHashMapPolicy<u32, u32>,
+            Hash<u32>,
+            __Cr_equal_to_7c429<u32>,
+            pair<u32, u32>,
+            map_slot_type<u32, u32>,
+        >(
+            &raw const it, &raw_hash_set_c8d2::end::<map_slot_type<u32, u32>>(&raw mut (*ids_map).base.base.base)
         ) {
             return Self::kNotDuplicated;
         }
@@ -1013,12 +1036,12 @@ impl TurboshaftStateObjectDeduplicator {
 
     #[inline]
     pub unsafe fn InsertObject(this: *mut Self, old_id: u32, type_: ObjectType) -> usize {
-        let ids_map: *mut ZoneAbslFlatHashMap_u32_u32_Hash_u32_equal_to_u32 = Self::GetMapForType(this, type_);
-        let new_id: u32 = (*this).next_id_;
+        let ids_map = Self::GetMapForType(this, type_);
+        let new_id = (*this).next_id_;
         (*this).next_id_ = new_id.wrapping_add(1);
-        raw_hash_set_c8d2::insert(
+        raw_hash_set_c8d2::insert_pair_u32_u32_ref(
             &raw mut (*ids_map).base.base.base,
-            &mut pair_u32_u32::new_u32_ref_u32_ref_0(old_id, new_id),
+            &mut pair::<u32, u32>::__Cr_new_T_T_155_a811d(old_id, new_id),
         );
         new_id as usize
     }
@@ -1045,14 +1068,14 @@ impl TurboshaftStateObjectDeduplicator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionSelector_CachedStateValues {
-    pub inputs_: InstructionOperandVector,
+    pub inputs_: ZoneVector<InstructionOperand>,
     pub values_: StateValueList_Slice,
 }
 
 pub unsafe fn AddOperandToStateValueDescriptor(
     selector: *mut InstructionSelector,
     values: *mut StateValueList,
-    inputs: *mut InstructionOperandVector,
+    inputs: *mut ZoneVector<InstructionOperand>,
     g: *mut OperandGenerator,
     deduplicator: *mut TurboshaftStateObjectDeduplicator,
     it: *mut FrameStateData_Iterator_,
@@ -1069,7 +1092,7 @@ pub unsafe fn AddOperandToStateValueDescriptor(
             let mut type_ = MachineType::new();
             let mut input = OpIndex::new();
             FrameStateData_Iterator_::ConsumeInput(it, &raw mut type_, &raw mut input);
-            let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(input));
+            let op = (*selector).base.Get(V_AnyOrNone::new_OpIndex(input));
             if op_eq_MaybeRegisterRepresentation(
                 (*Operation::outputs_rep(op).op_index(0)).base,
                 RegisterRepresentation::Word64().base,
@@ -1084,7 +1107,7 @@ pub unsafe fn AddOperandToStateValueDescriptor(
                 StateValueList::PushOptimizedOut(values, 1);
                 return 0;
             } else {
-                InstructionOperandVector::internal_push_back_InstructionOperand_ref_54839(inputs, &raw const instr_op);
+                ZoneVector::<InstructionOperand>::internal_push_back_T_8c5cf(inputs, &raw const instr_op);
                 StateValueList::PushPlain(values, type_);
                 return 1;
             }
@@ -1198,12 +1221,7 @@ pub unsafe fn AddOperandToStateValueDescriptor(
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-pub const AddOperandToStateValueDescriptor_kLeft: i32 = 1;
-
-pub const AddOperandToStateValueDescriptor_kRight: i32 = 1;
-
-pub const AddOperandToStateValueDescriptor_kInputCount: i32 =
-    AddOperandToStateValueDescriptor_kLeft + AddOperandToStateValueDescriptor_kRight;
+pub const AddOperandToStateValueDescriptor_kInputCount: i32 = 1 + 1;
 
 impl InstructionSelector {
     // Returns the number of instruction operands added to inputs.
@@ -1213,11 +1231,11 @@ impl InstructionSelector {
         state_node: OpIndex,
         g: *mut OperandGenerator,
         deduplicator: *mut TurboshaftStateObjectDeduplicator,
-        inputs: *mut InstructionOperandVector,
+        inputs: *mut ZoneVector<InstructionOperand>,
         kind: FrameStateInputKind,
         zone: *mut Zone,
     ) -> usize {
-        let state: *mut FrameStateOp = Operation::Cast_FrameStateOp(Graph::Get(Self::schedule(this), state_node));
+        let state = Operation::Cast::<FrameStateOp>(Graph::Get(Self::schedule(this), state_node));
         let mut it = FrameStateData::iterator((*state).data, FrameStateOp::state_values(state));
         let mut entries: usize = 0;
         if !FrameStateDescriptor::outer_state(descriptor).is_null() {
@@ -1421,39 +1439,46 @@ impl InstructionSelector {
     ) -> *mut Instruction {
         let mut g = OperandGenerator::new(this);
         opcode = FlagsContinuation::Encode(cont, opcode);
-        InstructionOperandVector::resize(&raw mut (*this).continuation_inputs_, 0);
+        ZoneVector::<InstructionOperand>::internal_resize_usize_2138a(&raw mut (*this).continuation_inputs_, 0);
         for i in 0..input_count {
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_54839(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_8c5cf(
                 &raw mut (*this).continuation_inputs_,
                 inputs.add(i),
             );
         }
-        InstructionOperandVector::resize(&raw mut (*this).continuation_outputs_, 0);
+        ZoneVector::<InstructionOperand>::internal_resize_usize_2138a(&raw mut (*this).continuation_outputs_, 0);
         for i in 0..output_count {
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_54839(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_8c5cf(
                 &raw mut (*this).continuation_outputs_,
                 outputs.add(i),
             );
         }
-        InstructionOperandVector::resize(&raw mut (*this).continuation_temps_, 0);
+        ZoneVector::<InstructionOperand>::internal_resize_usize_2138a(&raw mut (*this).continuation_temps_, 0);
         for i in 0..temp_count {
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_54839(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_8c5cf(
                 &raw mut (*this).continuation_temps_,
                 temps.add(i),
             );
         }
         if FlagsContinuation::IsBranch(cont) || FlagsContinuation::IsConditionalBranch(cont) {
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*this).continuation_inputs_,
                 &mut OperandGenerator::Label(&raw mut g, FlagsContinuation::true_block(cont)),
             );
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*this).continuation_inputs_,
                 &mut OperandGenerator::Label(&raw mut g, FlagsContinuation::false_block(cont)),
             );
         } else if FlagsContinuation::IsDeoptimize(cont) {
             let immediate_args_count: i32 = 0;
-            opcode |= BitField_i32_23_2::encode(immediate_args_count) | BitField_i32_25_7::encode(input_count as i32);
+            opcode |= BitField_i32_23_2::base_encode_i32_4bdc3::<
+                { BitField_i32_23_2::base_kMax_31ec6 },
+                { base_kShift_ac8b2 },
+            >(immediate_args_count)
+                | BitField_i32_25_7::base_encode_i32_4bdc3::<
+                    { BitField_i32_25_7::base_kMax_ba96d },
+                    { base_kShift_65137 },
+                >(input_count as i32);
             Self::AppendDeoptimizeArguments(
                 this,
                 &raw mut (*this).continuation_inputs_,
@@ -1464,7 +1489,7 @@ impl InstructionSelector {
                 deoptimize_kind::kEager,
             );
         } else if FlagsContinuation::IsSet(cont) {
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*this).continuation_outputs_,
                 &mut OperandGenerator::DefineAsRegister(&raw mut g, FlagsContinuation::result(cont)),
             );
@@ -1482,26 +1507,26 @@ impl InstructionSelector {
             );
         } else if FlagsContinuation::IsTrap(cont) || FlagsContinuation::IsConditionalTrap(cont) {
             let trap_id = FlagsContinuation::trap_id(cont);
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*this).continuation_inputs_,
                 &mut OperandGenerator::UseImmediate(&raw mut g, trap_id),
             );
         }
-        let emit_inputs_size = InstructionOperandVector::size(&raw const (*this).continuation_inputs_);
+        let emit_inputs_size = ZoneVector::<InstructionOperand>::size(&raw const (*this).continuation_inputs_);
         let emit_inputs: *mut InstructionOperand = if emit_inputs_size != 0 {
-            InstructionOperandVector::front(&raw mut (*this).continuation_inputs_)
+            ZoneVector::<InstructionOperand>::front(&raw mut (*this).continuation_inputs_)
         } else {
             std::ptr::null_mut::<InstructionOperand>()
         };
-        let emit_outputs_size = InstructionOperandVector::size(&raw const (*this).continuation_outputs_);
+        let emit_outputs_size = ZoneVector::<InstructionOperand>::size(&raw const (*this).continuation_outputs_);
         let emit_outputs: *mut InstructionOperand = if emit_outputs_size != 0 {
-            InstructionOperandVector::front(&raw mut (*this).continuation_outputs_)
+            ZoneVector::<InstructionOperand>::front(&raw mut (*this).continuation_outputs_)
         } else {
             std::ptr::null_mut::<InstructionOperand>()
         };
-        let emit_temps_size = InstructionOperandVector::size(&raw const (*this).continuation_temps_);
+        let emit_temps_size = ZoneVector::<InstructionOperand>::size(&raw const (*this).continuation_temps_);
         let emit_temps: *mut InstructionOperand = if emit_temps_size != 0 {
-            InstructionOperandVector::front(&raw mut (*this).continuation_temps_)
+            ZoneVector::<InstructionOperand>::front(&raw mut (*this).continuation_temps_)
         } else {
             std::ptr::null_mut::<InstructionOperand>()
         };
@@ -1537,7 +1562,7 @@ impl InstructionSelector {
 
     pub unsafe fn AppendDeoptimizeArguments(
         this: *mut Self,
-        args: *mut InstructionOperandVector,
+        args: *mut ZoneVector<InstructionOperand>,
         reason: DeoptimizeReason,
         node_id: u32,
         feedback: *const FeedbackSource,
@@ -1554,7 +1579,7 @@ impl InstructionSelector {
             node_id,
             feedback,
         );
-        InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+        ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
             args,
             &mut OperandGenerator::TempImmediate(&raw mut g, state_id),
         );
@@ -1582,10 +1607,10 @@ impl InstructionSelector {
 pub struct CallBuffer {
     pub descriptor: *const CallDescriptor,
     pub frame_state_descriptor: *mut FrameStateDescriptor,
-    pub output_nodes: ZoneVector_PushParameter,
-    pub outputs: InstructionOperandVector,
-    pub instruction_args: InstructionOperandVector,
-    pub pushed_nodes: ZoneVector_PushParameter,
+    pub output_nodes: ZoneVector<PushParameter>,
+    pub outputs: ZoneVector<InstructionOperand>,
+    pub instruction_args: ZoneVector<InstructionOperand>,
+    pub pushed_nodes: ZoneVector<PushParameter>,
 }
 
 impl CallBuffer {
@@ -1598,14 +1623,23 @@ impl CallBuffer {
     ) {
         (*this).descriptor = call_descriptor;
         (*this).frame_state_descriptor = frame_state;
-        (*this).output_nodes = ZoneVector_PushParameter::new(zone);
-        (*this).outputs = InstructionOperandVector::new(zone);
-        (*this).instruction_args = InstructionOperandVector::new(zone);
-        (*this).pushed_nodes = ZoneVector_PushParameter::new(zone);
-        ZoneVector_PushParameter::reserve(&raw mut (*this).output_nodes, CallDescriptor::ReturnCount(call_descriptor));
-        InstructionOperandVector::reserve(&raw mut (*this).outputs, CallDescriptor::ReturnCount(call_descriptor));
-        ZoneVector_PushParameter::reserve(&raw mut (*this).pushed_nodes, Self::input_count(this));
-        InstructionOperandVector::reserve(
+        (*this).output_nodes = ZoneVector::<PushParameter>::new(zone);
+        (*this).outputs = ZoneVector::<InstructionOperand>::new(zone);
+        (*this).instruction_args = ZoneVector::<InstructionOperand>::new(zone);
+        (*this).pushed_nodes = ZoneVector::<PushParameter>::new(zone);
+        ZoneVector::<PushParameter>::internal_reserve_usize_5e1d3(
+            &raw mut (*this).output_nodes,
+            CallDescriptor::ReturnCount(call_descriptor),
+        );
+        ZoneVector::<InstructionOperand>::internal_reserve_usize_5e1d3(
+            &raw mut (*this).outputs,
+            CallDescriptor::ReturnCount(call_descriptor),
+        );
+        ZoneVector::<PushParameter>::internal_reserve_usize_5e1d3(
+            &raw mut (*this).pushed_nodes,
+            Self::input_count(this),
+        );
+        ZoneVector::<InstructionOperand>::internal_reserve_usize_5e1d3(
             &raw mut (*this).instruction_args,
             Self::input_count(this).wrapping_add(Self::frame_state_value_count(this)),
         );
@@ -1631,41 +1665,46 @@ impl InstructionSelector {
         this: *mut Self,
         node: OpIndex,
         buffer: *mut CallBuffer,
-        flags: Flags_CallBufferFlag_u32,
+        flags: Flags<u32, u32>,
         callee: OpIndex,
         frame_state_opt: OptionalOpIndex,
-        arguments: Vector_const_OpIndex,
+        arguments: base_Vector_d161b<OpIndex>,
         return_count: i32,
         stack_param_delta: i32,
     ) {
         let mut g = OperandGenerator::new(this);
         let ret_count = CallDescriptor::ReturnCount((*buffer).descriptor);
-        let is_tail_call: bool =
-            op_and_Flags_CallBufferFlag_u32_ref_CallBufferFlag(flags, Self::kCallTail).to_u32() != 0;
+        let is_tail_call = base_op_and_T_T_26ac5(flags, Self::kCallTail).to_u32() != 0;
         if ret_count > 0 {
             // Collect the projections that represent multiple outputs from this call.
             if ret_count == 1 {
                 let result = PushParameter::new(node, CallDescriptor::GetReturnLocation((*buffer).descriptor, 0));
-                ZoneVector_PushParameter::push_back(&raw mut (*buffer).output_nodes, &raw const result);
+                ZoneVector::<PushParameter>::internal_push_back_T_8c5cf(
+                    &raw mut (*buffer).output_nodes,
+                    &raw const result,
+                );
             } else {
-                ZoneVector_PushParameter::resize(&raw mut (*buffer).output_nodes, ret_count);
+                ZoneVector::<PushParameter>::internal_resize_usize_3ee3e(&raw mut (*buffer).output_nodes, ret_count);
                 for i in 0..ret_count {
                     let mut location = CallDescriptor::GetReturnLocation((*buffer).descriptor, i);
                     PushParameter::compiler_op_assign_PushParameter_ref_d5559(
-                        ZoneVector_PushParameter::op_index(&raw mut (*buffer).output_nodes, i),
+                        ZoneVector::<PushParameter>::op_index(&raw mut (*buffer).output_nodes, i),
                         &mut PushParameter::new(OpIndex::new(), location),
                     );
                 }
                 let range_1 = Self::turboshaft_uses(this, node);
                 for call_use in rt::values(range_1.begin(), range_1.end()) {
-                    let use_op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(call_use));
-                    if Operation::Is_DidntThrowOp(use_op) {
+                    let use_op = (*this).base.Get(V_AnyOrNone::new_OpIndex(call_use));
+                    if Operation::turboshaft_Is_const_1005_d8ecd::<
+                        { OperationT::<DidntThrowOp>::turboshaft_opcode_2ed47 },
+                    >(use_op)
+                    {
                         let range_2 = Self::turboshaft_uses(this, call_use);
                         for use_ in rt::values(range_2.begin(), range_2.end()) {
-                            let projection: *const ProjectionOp =
-                                (*this).base.Cast_ProjectionOp(V_AnyOrNone::new_OpIndex(use_));
+                            let projection = (*this).base.Cast::<ProjectionOp>(V_AnyOrNone::new_OpIndex(use_));
                             let mut index = (*projection).index as usize;
-                            (*ZoneVector_PushParameter::op_index(&raw mut (*buffer).output_nodes, index)).node = use_;
+                            (*ZoneVector::<PushParameter>::op_index(&raw mut (*buffer).output_nodes, index)).node =
+                                use_;
                         }
                     }
                 }
@@ -1678,28 +1717,31 @@ impl InstructionSelector {
                 FrameStateDescriptor::state_combine((*buffer).frame_state_descriptor).ConsumedOutputCount()
             };
             let mut i: usize = 0;
-            while i < ZoneVector_PushParameter::size(&raw const (*buffer).output_nodes) {
+            while i < ZoneVector::<PushParameter>::size(&raw const (*buffer).output_nodes) {
                 'next: {
-                    let output_is_live: bool =
-                        (*ZoneVector_PushParameter::op_index(&raw mut (*buffer).output_nodes, i)).node.valid()
+                    let output_is_live =
+                        (*ZoneVector::<PushParameter>::op_index(&raw mut (*buffer).output_nodes, i)).node.valid()
                             || i < outputs_needed_by_framestate;
                     if output_is_live {
                         let mut location =
-                            (*ZoneVector_PushParameter::op_index(&raw mut (*buffer).output_nodes, i)).location;
-                        let mut rep: MachineRepresentation = location.GetType().representation();
-                        let output = (*ZoneVector_PushParameter::op_index(&raw mut (*buffer).output_nodes, i)).node;
-                        let mut is_wasm_tagged_return: bool = false;
+                            (*ZoneVector::<PushParameter>::op_index(&raw mut (*buffer).output_nodes, i)).location;
+                        let mut rep = location.GetType().representation();
+                        let output = (*ZoneVector::<PushParameter>::op_index(&raw mut (*buffer).output_nodes, i)).node;
+                        let mut is_wasm_tagged_return = false;
                         if !is_tail_call
                             && CallDescriptor::IsAnyWasmFunctionCall((*buffer).descriptor)
                             && location.GetType().op_eq(MachineType::AnyTagged())
                             && output.valid()
                         {
                             let mut out_rep = RegisterRepresentation::new();
-                            if ZoneVector_PushParameter::size(&raw const (*buffer).output_nodes) == 1 {
+                            if ZoneVector::<PushParameter>::size(&raw const (*buffer).output_nodes) == 1 {
                                 let range_3 = Self::turboshaft_uses(this, output);
                                 for call_use in rt::values(range_3.begin(), range_3.end()) {
-                                    let didnt_throw = Operation::TryCast_DidntThrowOp_const(
-                                        (*this).base.Get(V_AnyOrNone::new_OpIndex(call_use)),
+                                    let didnt_throw = Operation::turboshaft_TryCast_const_1024_c504d::<
+                                        DidntThrowOp,
+                                        { OperationT::<DidntThrowOp>::turboshaft_opcode_2ed47 },
+                                    >(
+                                        (*this).base.Get(V_AnyOrNone::new_OpIndex(call_use))
                                     );
                                     if !didnt_throw.is_null() {
                                         if Self::IsReallyUsed(this, call_use) {
@@ -1711,7 +1753,7 @@ impl InstructionSelector {
                                 }
                             } else if Self::IsReallyUsed(this, output) {
                                 is_wasm_tagged_return = true;
-                                out_rep = (*(*this).base.Cast_ProjectionOp(V_AnyOrNone::new_OpIndex(output))).rep;
+                                out_rep = (*(*this).base.Cast::<ProjectionOp>(V_AnyOrNone::new_OpIndex(output))).rep;
                             }
                             if is_wasm_tagged_return {
                                 if op_eq_MaybeRegisterRepresentation(
@@ -1720,7 +1762,7 @@ impl InstructionSelector {
                                 ) {
                                     rep = machine_representation::kCompressed;
                                 } else {
-                                    (*ZoneVector_PushParameter::op_index(&raw mut (*buffer).output_nodes, i))
+                                    (*ZoneVector::<PushParameter>::op_index(&raw mut (*buffer).output_nodes, i))
                                         .needs_decompression = true;
                                 }
                             }
@@ -1740,11 +1782,11 @@ impl InstructionSelector {
                                     location.GetType().representation(),
                                     &raw const temp_op,
                                 );
-                                InstructionOperandVector::internal_push_back_InstructionOperand_ref_54839(
+                                ZoneVector::<InstructionOperand>::internal_push_back_T_8c5cf(
                                     &raw mut (*buffer).outputs,
                                     &raw const temp_op,
                                 );
-                                (*ZoneVector_PushParameter::op_index(&raw mut (*buffer).output_nodes, i)).op =
+                                (*ZoneVector::<PushParameter>::op_index(&raw mut (*buffer).output_nodes, i)).op =
                                     if location.IsRegister() {
                                         OperandGenerator::UseRegisterForVreg(
                                             &raw mut g,
@@ -1756,11 +1798,11 @@ impl InstructionSelector {
                                     };
                                 break 'next;
                             }
-                            InstructionOperandVector::internal_push_back_InstructionOperand_ref_54839(
+                            ZoneVector::<InstructionOperand>::internal_push_back_T_8c5cf(
                                 &raw mut (*buffer).outputs,
                                 &raw const op,
                             );
-                            (*ZoneVector_PushParameter::op_index(&raw mut (*buffer).output_nodes, i)).node =
+                            (*ZoneVector::<PushParameter>::op_index(&raw mut (*buffer).output_nodes, i)).node =
                                 OpIndex::new();
                         }
                     }
@@ -1769,16 +1811,13 @@ impl InstructionSelector {
             }
         }
         // The first argument is always the callee code.
-        let call_code_immediate: bool =
-            op_and_Flags_CallBufferFlag_u32_ref_CallBufferFlag(flags, Self::kCallCodeImmediate).to_u32() != 0;
-        let call_address_immediate: bool =
-            op_and_Flags_CallBufferFlag_u32_ref_CallBufferFlag(flags, Self::kCallAddressImmediate).to_u32() != 0;
-        let call_use_fixed_target_reg: bool =
-            op_and_Flags_CallBufferFlag_u32_ref_CallBufferFlag(flags, Self::kCallFixedTargetRegister).to_u32() != 0;
-        let mut deopt_kind: DeoptimizeKind = deoptimize_kind::kLazy;
+        let call_code_immediate = base_op_and_T_T_26ac5(flags, Self::kCallCodeImmediate).to_u32() != 0;
+        let call_address_immediate = base_op_and_T_T_26ac5(flags, Self::kCallAddressImmediate).to_u32() != 0;
+        let call_use_fixed_target_reg = base_op_and_T_T_26ac5(flags, Self::kCallFixedTargetRegister).to_u32() != 0;
+        let mut deopt_kind = deoptimize_kind::kLazy;
         match CallDescriptor::kind((*buffer).descriptor) {
             CallDescriptor::kCallCodeObject => {
-                InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+                ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                     &raw mut (*buffer).instruction_args,
                     &mut if call_code_immediate && Self::IsHeapConstant(this, callee) {
                         OperandGenerator::UseImmediate_OpIndex(&raw mut g, callee)
@@ -1794,7 +1833,7 @@ impl InstructionSelector {
                 // the isolate to reflect that they are used for every direct call to C++
                 // and not just for fast API calls.
                 deopt_kind = deoptimize_kind::kLazyAfterFastCall;
-                InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+                ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                     &raw mut (*buffer).instruction_args,
                     &mut if call_address_immediate && Self::IsExternalConstant(this, callee) {
                         OperandGenerator::UseImmediate_OpIndex(&raw mut g, callee)
@@ -1809,7 +1848,7 @@ impl InstructionSelector {
             | CallDescriptor::kCallWasmFunction
             | CallDescriptor::kCallWasmFunctionIndirect
             | CallDescriptor::kCallWasmImportWrapper => {
-                InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+                ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                     &raw mut (*buffer).instruction_args,
                     &mut if call_address_immediate && Self::IsRelocatableWasmConstant(this, callee) {
                         OperandGenerator::UseImmediate_OpIndex(&raw mut g, callee)
@@ -1821,7 +1860,7 @@ impl InstructionSelector {
                 );
             }
             CallDescriptor::kResumeWasmContinuation => {
-                InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+                ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                     &raw mut (*buffer).instruction_args,
                     &mut OperandGenerator::UseRegister(&raw mut g, callee),
                 );
@@ -1831,7 +1870,7 @@ impl InstructionSelector {
                 // register. If we have a constant, we use a register anyway to simplify
                 // related code.
                 let mut location = CallDescriptor::GetInputLocation((*buffer).descriptor, 0);
-                let location_is_fixed_register: bool = location.IsRegister() && !location.IsAnyRegister();
+                let location_is_fixed_register = location.IsRegister() && !location.IsAnyRegister();
                 // If earlier phases specified a particular register, don't override
                 // their choice.
                 let mut op: InstructionOperand = if location_is_fixed_register {
@@ -1841,20 +1880,20 @@ impl InstructionSelector {
                 } else {
                     OperandGenerator::UseRegister(&raw mut g, callee)
                 };
-                InstructionOperandVector::internal_push_back_InstructionOperand_ref_54839(
+                ZoneVector::<InstructionOperand>::internal_push_back_T_8c5cf(
                     &raw mut (*buffer).instruction_args,
                     &raw const op,
                 );
             }
             CallDescriptor::kCallJSFunction => 'switch: {
                 if Self::IsHeapConstant(this, callee) {
-                    InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+                    ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                         &raw mut (*buffer).instruction_args,
                         &mut OperandGenerator::UseImmediate_OpIndex(&raw mut g, callee),
                     );
                     break 'switch;
                 }
-                InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+                ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                     &raw mut (*buffer).instruction_args,
                     &mut OperandGenerator::UseLocation(
                         &raw mut g,
@@ -1871,13 +1910,13 @@ impl InstructionSelector {
         // arg 2 - arg (n + 2) : value inputs to the frame state.
         let mut frame_state_entries: usize = 0;
         if !(*buffer).frame_state_descriptor.is_null() {
-            let mut frame_state: OpIndex = frame_state_opt.value();
+            let mut frame_state = frame_state_opt.value();
             // If it was a syntactic tail call we need to drop the current frame and
             // all the frames on top of it that are either inlined extra arguments
             // or a tail caller frame.
             if is_tail_call {
                 frame_state = FrameStateOp::parent_frame_state(
-                    (*this).base.Cast_FrameStateOp(V_AnyOrNone::new_OpIndex(frame_state)),
+                    (*this).base.Cast::<FrameStateOp>(V_AnyOrNone::new_OpIndex(frame_state)),
                 )
                 .base;
                 (*buffer).frame_state_descriptor = FrameStateDescriptor::outer_state((*buffer).frame_state_descriptor);
@@ -1886,7 +1925,7 @@ impl InstructionSelector {
                         == frame_state_type::kInlinedExtraArguments
                 {
                     frame_state = FrameStateOp::parent_frame_state(
-                        (*this).base.Cast_FrameStateOp(V_AnyOrNone::new_OpIndex(frame_state)),
+                        (*this).base.Cast::<FrameStateOp>(V_AnyOrNone::new_OpIndex(frame_state)),
                     )
                     .base;
                     (*buffer).frame_state_descriptor =
@@ -1901,7 +1940,7 @@ impl InstructionSelector {
                 node.id(),
                 &FeedbackSource::new(),
             );
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::TempImmediate(&raw mut g, state_id),
             );
@@ -1924,7 +1963,7 @@ impl InstructionSelector {
         // arguments require an explicit push instruction before the call and do
         // not appear as arguments to the call. Everything else ends up
         // as an InstructionOperand argument to the call.
-        let mut iter: *const OpIndex = arguments.begin();
+        let mut iter = arguments.begin();
         let mut pushed_count: usize = 0;
         let mut index: usize = 1;
         while index < input_count {
@@ -1935,19 +1974,19 @@ impl InstructionSelector {
             let mut op = OperandGenerator::UseLocation(&raw mut g, *iter, location);
             let unallocated = UnallocatedOperand::cast_InstructionOperand_ref(&raw const op);
             if unallocated.HasFixedSlotPolicy() && !is_tail_call {
-                let stack_index: i32 = unallocated.fixed_slot_index().wrapping_neg().wrapping_sub(1);
+                let stack_index = unallocated.fixed_slot_index().wrapping_neg().wrapping_sub(1);
                 // This can insert empty slots before stack_index and will insert enough
                 // slots after stack_index to store the parameter.
-                if stack_index as usize >= ZoneVector_PushParameter::size(&raw const (*buffer).pushed_nodes) {
-                    let num_slots: i32 = location.GetSizeInPointers();
-                    ZoneVector_PushParameter::resize(
+                if stack_index as usize >= ZoneVector::<PushParameter>::size(&raw const (*buffer).pushed_nodes) {
+                    let num_slots = location.GetSizeInPointers();
+                    ZoneVector::<PushParameter>::internal_resize_usize_3ee3e(
                         &raw mut (*buffer).pushed_nodes,
                         stack_index.wrapping_add(num_slots) as usize,
                     );
                 }
                 let param = PushParameter::new(*iter, location);
                 PushParameter::compiler_op_assign_PushParameter_ref_4c88d(
-                    ZoneVector_PushParameter::op_index(&raw mut (*buffer).pushed_nodes, stack_index as usize),
+                    ZoneVector::<PushParameter>::op_index(&raw mut (*buffer).pushed_nodes, stack_index as usize),
                     &raw const param,
                 );
                 pushed_count = pushed_count.wrapping_add(1);
@@ -1955,7 +1994,7 @@ impl InstructionSelector {
                 if location.IsNullRegister() {
                     Self::EmitMoveFPRToParam(this, &raw mut op, location);
                 }
-                InstructionOperandVector::internal_push_back_InstructionOperand_ref_54839(
+                ZoneVector::<InstructionOperand>::internal_push_back_T_8c5cf(
                     &raw mut (*buffer).instruction_args,
                     &raw const op,
                 );
@@ -1973,7 +2012,7 @@ impl InstructionSelector {
                 LinkageLocation::ConvertToTailCallerLocation(saved_return_location, stack_param_delta),
                 saved_return_location,
             );
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_54839(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_8c5cf(
                 &raw mut (*buffer).instruction_args,
                 &raw const return_address,
             );
@@ -1984,7 +2023,10 @@ impl InstructionSelector {
         InstructionSequence::SetSourcePosition(
             Self::sequence(this),
             instruction,
-            *GrowingOpIndexSidetable_SourcePosition::op_index((*this).source_positions_, node),
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
+                (*this).source_positions_,
+                node,
+            ),
         );
     }
 
@@ -1992,51 +2034,80 @@ impl InstructionSelector {
         if (*this).source_position_mode_ == Self::kAllSourcePositions {
             return true;
         }
-        let operation: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         // DidntThrow is where the actual call is generated.
-        if Operation::Is_DidntThrowOp(operation) {
+        if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<DidntThrowOp>::turboshaft_opcode_2ed47 }>(
+            operation,
+        ) {
             return true;
         }
-        let load = Operation::TryCast_LoadOp_const(operation);
+        let load = Operation::turboshaft_TryCast_const_1024_c504d::<
+            LoadOp,
+            { OperationT::<LoadOp>::turboshaft_opcode_52898 },
+        >(operation);
         if !load.is_null() {
             return (*load).kind.with_trap_handler();
         }
-        let load = Operation::TryCast_LoadTrustedPointerOp(operation);
+        let load = Operation::turboshaft_TryCast_const_1024_c504d::<
+            LoadTrustedPointerOp,
+            { OperationT::<LoadTrustedPointerOp>::turboshaft_opcode_b729a },
+        >(operation);
         if !load.is_null() {
             return (*load).kind.with_trap_handler();
         }
-        let store = Operation::TryCast_StoreOp_const(operation);
+        let store = Operation::turboshaft_TryCast_const_1024_c504d::<
+            StoreOp,
+            { OperationT::<StoreOp>::turboshaft_opcode_41cbd },
+        >(operation);
         if !store.is_null() {
             return (*store).kind.with_trap_handler();
         }
-        if Operation::Is_TrapIfOp(operation) {
+        if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<TrapIfOp>::turboshaft_opcode_4498f }>(operation) {
             return true;
         }
-        if Operation::Is_WasmTrapOp(operation) {
+        if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<WasmTrapOp>::turboshaft_opcode_56ff0 }>(operation)
+        {
             return true;
         }
-        let rmw = Operation::TryCast_AtomicRMWOp(operation);
+        let rmw = Operation::turboshaft_TryCast_const_1024_c504d::<
+            AtomicRMWOp,
+            { OperationT::<AtomicRMWOp>::turboshaft_opcode_41155 },
+        >(operation);
         if !rmw.is_null() {
             return (*rmw).memory_access_kind == memory_access_kind::kTrapping;
         }
-        let lt = Operation::TryCast_Simd128LoadTransformOp_const(operation);
+        let lt = Operation::turboshaft_TryCast_const_1024_c504d::<
+            Simd128LoadTransformOp,
+            { OperationT::<Simd128LoadTransformOp>::turboshaft_opcode_61530 },
+        >(operation);
         if !lt.is_null() {
             return (*lt).load_kind.with_trap_handler();
         }
-        let lt = Operation::TryCast_Simd256LoadTransformOp(operation);
+        let lt = Operation::turboshaft_TryCast_const_1024_c504d::<
+            Simd256LoadTransformOp,
+            { OperationT::<Simd256LoadTransformOp>::turboshaft_opcode_62435 },
+        >(operation);
         if !lt.is_null() {
             return (*lt).load_kind.with_trap_handler();
         }
-        let lm = Operation::TryCast_Simd128LaneMemoryOp(operation);
+        let lm = Operation::turboshaft_TryCast_const_1024_c504d::<
+            Simd128LaneMemoryOp,
+            { OperationT::<Simd128LaneMemoryOp>::turboshaft_opcode_b90c7 },
+        >(operation);
         if !lm.is_null() {
             return (*lm).kind.with_trap_handler();
         }
-        let dl = Operation::TryCast_Simd128LoadPairDeinterleaveOp(operation);
+        let dl = Operation::turboshaft_TryCast_const_1024_c504d::<
+            Simd128LoadPairDeinterleaveOp,
+            { OperationT::<Simd128LoadPairDeinterleaveOp>::turboshaft_opcode_7db2d },
+        >(operation);
         if !dl.is_null() {
             return (*dl).load_kind.with_trap_handler();
         }
         if BitVector::Contains(
-            optional_BitVector::op_arrow(&raw mut (*this).additional_trapping_instructions_),
+            __Cr_optional_695cf::<BitVector, __optional_move_base_BitVector_0>::__Cr_op_arrow_92809(
+                &raw mut (*this).additional_trapping_instructions_,
+            ),
             node.id() as i32,
         ) {
             return true;
@@ -2045,20 +2116,32 @@ impl InstructionSelector {
     }
 
     pub unsafe fn IsCommutative(this: *const Self, node: OpIndex) -> bool {
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
-        let word_binop = Operation::TryCast_WordBinopOp_const(op);
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let word_binop = Operation::turboshaft_TryCast_const_1024_c504d::<
+            WordBinopOp,
+            { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e },
+        >(op);
         if !word_binop.is_null() {
             return WordBinopOp::IsCommutative((*word_binop).kind);
         } else {
-            let overflow_binop = Operation::TryCast_OverflowCheckedBinopOp(op);
+            let overflow_binop = Operation::turboshaft_TryCast_const_1024_c504d::<
+                OverflowCheckedBinopOp,
+                { OperationT::<OverflowCheckedBinopOp>::turboshaft_opcode_9a481 },
+            >(op);
             if !overflow_binop.is_null() {
                 return OverflowCheckedBinopOp::IsCommutative((*overflow_binop).kind);
             } else {
-                let float_binop = Operation::TryCast_FloatBinopOp(op);
+                let float_binop = Operation::turboshaft_TryCast_const_1024_c504d::<
+                    FloatBinopOp,
+                    { OperationT::<FloatBinopOp>::turboshaft_opcode_573f2 },
+                >(op);
                 if !float_binop.is_null() {
                     return !(*this).ensure_deterministic_nan_ && FloatBinopOp::IsCommutative((*float_binop).kind);
                 } else {
-                    let comparison = Operation::TryCast_ComparisonOp(op);
+                    let comparison = Operation::turboshaft_TryCast_const_1024_c504d::<
+                        ComparisonOp,
+                        { OperationT::<ComparisonOp>::turboshaft_opcode_3c93f },
+                    >(op);
                     if !comparison.is_null() {
                         return ComparisonOp::IsCommutative((*comparison).kind);
                     }
@@ -2072,8 +2155,8 @@ impl InstructionSelector {
 pub unsafe fn increment_effect_level_for_node(selector: *mut InstructionSelector, node: OpIndex) -> bool {
     // We need to increment the effect level if the operation consumes any of the
     // dimensions of the {kTurboshaftEffectLevelMask}.
-    let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
-    if Operation::Is_RetainOp(op) {
+    let op = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
+    if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<RetainOp>::turboshaft_opcode_06ce1 }>(op) {
         // Retain has CanWrite effect so that it's not reordered before the last
         // read it protects, but it shouldn't increment the effect level, since
         // doing a Load(x) after a Retain(x) is safe as long as there is not call
@@ -2098,10 +2181,10 @@ impl InstructionSelector {
         let current_block_end = InstructionSelector_VisitBlock_Lambda_1461::call(&raw const current_num_instructions);
         let mut effect_level: i32 = 0;
         let range_1 = Self::nodes(this, block);
-        let mut begin_1 = iterator_range_OpIndexIterator::begin(&raw const range_1);
-        let end_1 = iterator_range_OpIndexIterator::end(&raw const range_1);
+        let mut begin_1 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_1);
+        let end_1 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_1);
         while begin_1.op_ne(end_1) {
-            let node: OpIndex = begin_1.op_deref();
+            let node = begin_1.op_deref();
             Self::SetEffectLevel(this, node, effect_level);
             if increment_effect_level_for_node(this, node) {
                 effect_level = effect_level.wrapping_add(1);
@@ -2131,15 +2214,18 @@ impl InstructionSelector {
         }
         // Visit code in reverse control flow order, because architecture-specific
         // matching may cover more than one node at a time.
-        let range_2 = Reversed_OpIndexIterator(&Self::nodes(this, block));
-        let mut begin_2 = iterator_range_reverse_iterator_OpIndexIterator::begin(&raw const range_2);
-        let end_2 = iterator_range_reverse_iterator_OpIndexIterator::end(&raw const range_2);
+        let range_2 = base_Reversed_T_112_9e7f9::<Graph_OpIndexIterator>(&Self::nodes(this, block));
+        let mut begin_2 =
+            iterator_range::<reverse_iterator<Graph_OpIndexIterator>>::base_begin_const_1eae7(&raw const range_2);
+        let end_2 = iterator_range::<reverse_iterator<Graph_OpIndexIterator>>::base_end_const_5cd47(&raw const range_2);
         while op_ne_OpIndexIterator_OpIndexIterator(begin_2, end_2) {
-            let node: OpIndex = begin_2.op_deref();
+            let node = begin_2.__Cr_op_deref_const_cc376();
             let current_node_end =
                 InstructionSelector_VisitBlock_Lambda_1461::call(&raw const current_num_instructions);
             if BitVector::Contains(
-                optional_BitVector::op_arrow(&raw mut (*this).trapping_loads_to_remove_),
+                __Cr_optional_695cf::<BitVector, __optional_move_base_BitVector_0>::__Cr_op_arrow_92809(
+                    &raw mut (*this).trapping_loads_to_remove_,
+                ),
                 node.id() as i32,
             ) && !Self::IsReallyUsed(this, node)
             {
@@ -2173,20 +2259,20 @@ impl InstructionSelector {
                 }
             }
             if (*this).trace_turbo_ {
-                pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(
+                pair::<i32, i32>::__Cr_op_assign_T_a1b69(
                     ZoneVector_pair_i32_i32::op_index(&raw mut (*this).instr_origins_, node.id() as usize),
-                    &mut pair_i32_i32::new_i32_i32_ref_0(
+                    &mut pair::<i32, i32>::__Cr_new_T_T_155_a811d(
                         InstructionSelector_VisitBlock_Lambda_1461::call(&raw const current_num_instructions),
                         current_node_end,
                     ),
                 );
             }
-            reverse_iterator_OpIndexIterator::op_inc(&raw mut begin_2);
+            reverse_iterator::<Graph_OpIndexIterator>::__Cr_op_inc_f389a(&raw mut begin_2);
         }
         if !ZoneVector_pair_OpIndex_i32::empty(&raw const (*this).params_to_decompress_) {
             let mut g = OperandGenerator::new(this);
             let mut decompress_ops = ZoneVector_pair_OpIndex_InstructionOperand::new(Self::zone(this));
-            ZoneVector_pair_OpIndex_InstructionOperand::reserve(
+            ZoneVector_pair_OpIndex_InstructionOperand::internal_reserve_usize_6018d(
                 &raw mut decompress_ops,
                 ZoneVector_pair_OpIndex_i32::size(&raw const (*this).params_to_decompress_),
             );
@@ -2195,8 +2281,8 @@ impl InstructionSelector {
                 ZoneVector_pair_OpIndex_i32::end(&raw mut (*this).params_to_decompress_),
             ) {
                 let mut parts = *at_3;
-                let node: *mut OpIndex = get_0_OpIndex_i32(&raw mut parts);
-                let index: *mut i32 = get_1_OpIndex_i32(&raw mut parts);
+                let node = __Cr_get_T_610_8d36b::<OpIndex, i32>(&raw mut parts);
+                let index = __Cr_get_T_610_04e97::<OpIndex, i32>(&raw mut parts);
                 let location = Linkage::GetParameterLocation(Self::linkage(this), *index);
                 let temp_op = OperandGenerator::TempLocation(&raw mut g, location);
                 Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
@@ -2214,9 +2300,9 @@ impl InstructionSelector {
                 } else {
                     temp_op
                 };
-                ZoneVector_pair_OpIndex_InstructionOperand::push_back(
+                ZoneVector_pair_OpIndex_InstructionOperand::internal_push_back_T_687cb(
                     &raw mut decompress_ops,
-                    &mut pair_OpIndex_InstructionOperand::new_OpIndex_ref_feeb(*node, use_op),
+                    &mut pair::<OpIndex, InstructionOperand>::__Cr_new_T_T_155_a811d(*node, use_op),
                 );
             }
             let nop_instructions_end =
@@ -2226,8 +2312,8 @@ impl InstructionSelector {
                 ZoneVector_pair_OpIndex_InstructionOperand::end(&raw mut decompress_ops),
             ) {
                 let mut parts_2 = *at_4;
-                let node: *mut OpIndex = get_0_OpIndex_InstructionOperand(&raw mut parts_2);
-                let use_op: *mut InstructionOperand = get_1_OpIndex_InstructionOperand(&raw mut parts_2);
+                let node = __Cr_get_T_610_8d36b::<OpIndex, InstructionOperand>(&raw mut parts_2);
+                let use_op = __Cr_get_T_610_04e97::<OpIndex, InstructionOperand>(&raw mut parts_2);
                 Self::EmitDecompressTaggedParam(this, *node, *use_op);
             }
             // `instructions_` is stored in reverse execution order (higher indices are
@@ -2235,13 +2321,14 @@ impl InstructionSelector {
             // definitions are at the highest indices (executed first on function
             // entry), followed by all `EmitDecompressTaggedParam` instructions, before
             // any physical parameter register can be reused as an output.
-            rotate_Instruction_ptr_ptr(
-                ZoneVector_Instruction_ptr::begin(&raw mut (*this).instructions_)
+            rotate::<*mut Instruction>(
+                ZoneVector::<*mut Instruction>::begin(&raw mut (*this).instructions_)
                     .offset((*this).param_instructions_start_ as isize),
-                ZoneVector_Instruction_ptr::begin(&raw mut (*this).instructions_).offset(nop_instructions_end as isize),
-                ZoneVector_Instruction_ptr::end(&raw mut (*this).instructions_),
+                ZoneVector::<*mut Instruction>::begin(&raw mut (*this).instructions_)
+                    .offset(nop_instructions_end as isize),
+                ZoneVector::<*mut Instruction>::end(&raw mut (*this).instructions_),
             );
-            ZoneVector_pair_OpIndex_i32::clear(&raw mut (*this).params_to_decompress_);
+            ZoneVector_pair_OpIndex_i32::internal_clear_b4641(&raw mut (*this).params_to_decompress_);
         }
         (*this).param_instructions_start_ = -1;
         // We're done with the block.
@@ -2269,7 +2356,7 @@ pub struct InstructionSelector_VisitBlock_Lambda_1461 {
 impl InstructionSelector_VisitBlock_Lambda_1461 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> i32 {
-        ZoneVector_Instruction_ptr::size(&raw const (*(*this).this_).instructions_) as i32
+        ZoneVector::<*mut Instruction>::size(&raw const (*(*this).this_).instructions_) as i32
     }
 }
 
@@ -2289,10 +2376,10 @@ impl InstructionSelector_VisitBlock_Lambda_1482 {
         if InstructionSelector_VisitBlock_Lambda_1461::call((*this).current_num_instructions) == instruction_start {
             return true;
         }
-        reverse_Instruction_ptr_ptr(
-            ZoneVector_Instruction_ptr::begin(&raw mut (*(*this).this_).instructions_)
+        __Cr_reverse_T_T_54_e3b37::<*mut Instruction>(
+            ZoneVector::<*mut Instruction>::begin(&raw mut (*(*this).this_).instructions_)
                 .offset(instruction_start as isize),
-            ZoneVector_Instruction_ptr::end(&raw mut (*(*this).this_).instructions_),
+            ZoneVector::<*mut Instruction>::end(&raw mut (*(*this).this_).instructions_),
         );
         if !node.valid() {
             return true;
@@ -2301,7 +2388,7 @@ impl InstructionSelector_VisitBlock_Lambda_1482 {
             return true;
         }
         let mut source_position = SourcePosition::new(kNoSourcePosition, SourcePosition::kNotInlined);
-        let op: *const Simd128UnaryOp = (*(*this).this_).base.TryCast_3d3e(V_AnyOrNone::new_OpIndex(node));
+        let op = (*(*this).this_).base.turboshaft_TryCast_V_AnyOrNone_const_100_d4c35::<Simd128UnaryOp, { turboshaft_mask_dc9b0 }, { OpMaskT_Simd128UnaryOp_9ce7::turboshaft_value_0673d }>(V_AnyOrNone::new_OpIndex(node));
         if !op.is_null() {
             // On x64 there exists an optimization that folds
             // `kF64x2PromoteLowF32x4` and `kS128Load64Zero` together into a single
@@ -2313,11 +2400,14 @@ impl InstructionSelector_VisitBlock_Lambda_1482 {
                 node = Simd128UnaryOp::input(op).base;
             }
         }
-        source_position = *GrowingOpIndexSidetable_SourcePosition::op_index((*(*this).this_).source_positions_, node);
+        source_position = *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
+            (*(*this).this_).source_positions_,
+            node,
+        );
         if source_position.IsKnown() && InstructionSelector::IsSourcePositionUsed((*this).this_, node) {
             InstructionSequence::SetSourcePosition(
                 InstructionSelector::sequence((*this).this_),
-                *ZoneVector_Instruction_ptr::back(&raw mut (*(*this).this_).instructions_),
+                *ZoneVector::<*mut Instruction>::back(&raw mut (*(*this).this_).instructions_),
                 source_position,
             );
         }
@@ -2368,16 +2458,16 @@ impl InstructionSelector {
     ) {
         // Try to combine with comparisons against 0 by simply inverting the branch.
         loop {
-            let equal: *const ComparisonOp = (*this).base.TryCast_41a5(V_AnyOrNone::new_OpIndex(*value));
+            let equal = (*this).base.turboshaft_TryCast_V_AnyOrNone_const_100_d4c35::<ComparisonOp, { turboshaft_mask_dc9b0 }, { turboshaft_value_85f4c }>(V_AnyOrNone::new_OpIndex(*value));
             if equal.is_null() {
                 break;
             }
             if op_eq_MaybeRegisterRepresentation((*equal).rep.base, RegisterRepresentation::Word32().base) {
-                if !(*this).base.MatchIntegralZero(ComparisonOp::right_Any(equal)) {
+                if !(*this).base.MatchIntegralZero(ComparisonOp::right::<Any>(equal)) {
                     return;
                 }
             } else if op_eq_MaybeRegisterRepresentation((*equal).rep.base, RegisterRepresentation::Tagged().base) {
-                if !(*this).base.MatchSmiZero(ComparisonOp::right_Any(equal)) {
+                if !(*this).base.MatchSmiZero(ComparisonOp::right::<Any>(equal)) {
                     return;
                 }
             } else {
@@ -2387,7 +2477,7 @@ impl InstructionSelector {
                 return;
             }
             *user = *value;
-            *value = ComparisonOp::left_Any(equal).base;
+            *value = ComparisonOp::left::<Any>(equal).base;
             FlagsContinuation::Negate(cont);
         }
     }
@@ -2435,7 +2525,9 @@ impl InstructionSelector {
     pub unsafe fn VisitWasmFXArgBuffer(this: *mut Self, node: OpIndex) {
         let mut g = OperandGenerator::new(this);
         let arg_buffer = LinkageLocation::ForRegister(
-            StaticCallInterfaceDescriptor_WasmFXSuspendDescriptor::GetRegisterParameter(2).base.code() as i32,
+            StaticCallInterfaceDescriptor::<WasmFXSuspendDescriptor>::internal_GetRegisterParameter_i32_6e040(2)
+                .base
+                .code() as i32,
             MachineType::None_(),
         );
         Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
@@ -2554,14 +2646,14 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitLoadTrustedPointer(this: *mut Self, node: OpIndex) {
-        let op: *const LoadTrustedPointerOp =
-            Operation::Cast_LoadTrustedPointerOp_const((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        let op = Operation::Cast_const::<LoadTrustedPointerOp>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
         let mut g = OperandGenerator::new(this);
-        let mut access_mode: MemoryAccessMode = kMemoryAccessDirect;
+        let mut access_mode = kMemoryAccessDirect;
         if (*op).kind.with_trap_handler() {
             access_mode = kMemoryAccessTrapping;
         }
-        let code: u32 = ArchOpcodeField::encode(kArchLoadTrustedPointer) | AccessModeField::encode(access_mode);
+        let code = ArchOpcodeField::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(kArchLoadTrustedPointer)
+            | AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(access_mode);
         let mut inputs: [InstructionOperand; 5] = [
             OperandGenerator::UseUniqueRegister(&raw mut g, LoadTrustedPointerOp::base(op).base),
             OperandGenerator::UseImmediate(&raw mut g, (*op).offset.wrapping_sub(kHeapObjectTag)),
@@ -2593,12 +2685,16 @@ impl InstructionSelector {
     pub unsafe fn EmitTableSwitch(this: *mut Self, sw: *const SwitchInfo, index_operand: *const InstructionOperand) {
         let mut g = OperandGenerator::new(this);
         let input_count: usize = 2usize.wrapping_add(SwitchInfo::value_range(sw));
-        let inputs = Zone::AllocateArray_594d(Self::zone(this), input_count);
+        let inputs = Zone::AllocateArray::<InstructionOperand>(Self::zone(this), input_count);
         *inputs.add(0) = *index_operand;
         let default_operand = OperandGenerator::Label(&raw mut g, SwitchInfo::default_branch(sw));
-        fill_de63(inputs.add(1), inputs.add(input_count), &raw const default_operand);
-        let range_1: *const ZoneVector_CaseInfo = SwitchInfo::CasesUnsorted(sw);
-        for c in rt::each(ZoneVector_CaseInfo::begin(range_1), ZoneVector_CaseInfo::end(range_1)) {
+        __Cr_fill_T_T_T_57_ecb6f::<InstructionOperand>(
+            inputs.add(1),
+            inputs.add(input_count),
+            &raw const default_operand,
+        );
+        let range_1 = SwitchInfo::CasesUnsorted(sw);
+        for c in rt::each(ZoneVector::<CaseInfo>::begin_const(range_1), ZoneVector::<CaseInfo>::end_const(range_1)) {
             let value = (*c).value.wrapping_sub(SwitchInfo::min_value(sw)) as usize;
             *inputs.add(value.wrapping_add(2)) = OperandGenerator::Label(&raw mut g, (*c).branch);
             Self::MarkAsTableSwitchTarget(this, (*c).branch);
@@ -2627,7 +2723,7 @@ impl InstructionSelector {
     ) {
         let mut g = OperandGenerator::new(this);
         let input_count: usize = 2usize.wrapping_add(SwitchInfo::case_count(sw).wrapping_mul(2));
-        let inputs = Zone::AllocateArray_594d(Self::zone(this), input_count);
+        let inputs = Zone::AllocateArray::<InstructionOperand>(Self::zone(this), input_count);
         *inputs.add(0) = *value_operand;
         *inputs.add(1) = OperandGenerator::Label(&raw mut g, SwitchInfo::default_branch(sw));
         let mut cases = rt::room!(vector_CaseInfo);
@@ -2635,7 +2731,7 @@ impl InstructionSelector {
         let _cases = rt::guard(&raw mut cases);
         let mut index: usize = 0;
         while index < vector_CaseInfo::size(&raw const cases) {
-            let c: *const CaseInfo = vector_CaseInfo::op_index(&raw mut cases, index);
+            let c = vector_CaseInfo::op_index(&raw mut cases, index) as *const CaseInfo;
             *inputs.add(index.wrapping_mul(2).wrapping_add(2)) =
                 OperandGenerator::TempImmediate(&raw mut g, (*c).value);
             *inputs.add(index.wrapping_mul(2).wrapping_add(2).wrapping_add(1)) =
@@ -2664,7 +2760,7 @@ impl InstructionSelector {
             OperandGenerator::DefineSameAsFirst(&raw mut g, node),
             OperandGenerator::Use(
                 &raw mut g,
-                TaggedBitcastOp::input(Operation::Cast_TaggedBitcastOp_const(
+                TaggedBitcastOp::input(Operation::Cast_const::<TaggedBitcastOp>(
                     (*this).base.Get(V_AnyOrNone::new_OpIndex(node)),
                 )),
             ),
@@ -2832,12 +2928,12 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitParameter(this: *mut Self, node: OpIndex) {
-        let parameter: *const ParameterOp = (*this).base.Cast_ParameterOp(V_AnyOrNone::new_OpIndex(node));
+        let parameter = (*this).base.Cast::<ParameterOp>(V_AnyOrNone::new_OpIndex(node));
         let index = (*parameter).parameter_index;
         let mut g = OperandGenerator::new(this);
         if (*this).param_instructions_start_ == -1 {
             (*this).param_instructions_start_ =
-                ZoneVector_Instruction_ptr::size(&raw const (*this).instructions_) as i32;
+                ZoneVector::<*mut Instruction>::size(&raw const (*this).instructions_) as i32;
         }
         if Linkage::GetParameterLocation(Self::linkage(this), index).IsNullRegister() {
             Self::EmitMoveParamToFPR(this, node, index);
@@ -2855,9 +2951,9 @@ impl InstructionSelector {
                         RegisterRepresentation::Compressed().base,
                     ))
             {
-                ZoneVector_pair_OpIndex_i32::push_back(
+                ZoneVector_pair_OpIndex_i32::internal_push_back_T_687cb(
                     &raw mut (*this).params_to_decompress_,
-                    &mut pair_OpIndex_i32::__Cr_new_OpIndex_ref_i32_ref_0_OpIndex_ref_i32_ref_155_e7f87(node, index),
+                    &mut pair::<OpIndex, i32>::__Cr_new_T_T_155_a811d(node, index),
                 );
                 return;
             }
@@ -2891,8 +2987,11 @@ pub unsafe fn ExceptionLocation() -> LinkageLocation {
 }
 
 #[inline]
-pub unsafe fn EncodeCallDescriptorFlags(opcode: u32, flags: base_Flags_Flag_u32_e813d) -> u32 {
-    opcode | BitField_i32_23_9::encode(flags.to_u32() as i32)
+pub unsafe fn EncodeCallDescriptorFlags(opcode: u32, flags: Flags<u32, u32>) -> u32 {
+    opcode
+        | BitField_i32_23_9::base_encode_i32_4bdc3::<{ BitField_i32_23_9::base_kMax_140e4 }, { base_kShift_ac8b2 }>(
+            flags.to_u32() as i32,
+        )
 }
 
 impl InstructionSelector {
@@ -2908,7 +3007,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitOsrValue(this: *mut Self, node: OpIndex) {
-        let osr_value: *const OsrValueOp = (*this).base.Cast_OsrValueOp(V_AnyOrNone::new_OpIndex(node));
+        let osr_value = (*this).base.Cast::<OsrValueOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = OperandGenerator::new(this);
         Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
             this,
@@ -2924,16 +3023,16 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitPhi(this: *mut Self, node: OpIndex) {
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if (*op).input_count == 1 {
             Self::EmitIdentity(this, node);
             return;
         }
-        let phi = Zone::New_PhiInstruction_c329(
+        let phi = Zone::New_PhiInstruction(
             Self::instruction_zone(this),
-            &mut Self::instruction_zone(this),
-            &mut Self::GetVirtualRegister(this, node),
-            &mut ((*op).input_count as usize),
+            Self::instruction_zone(this),
+            Self::GetVirtualRegister(this, node),
+            (*op).input_count as usize,
         );
         InstructionBlock::AddPhi(
             InstructionSequence::InstructionBlockAt(
@@ -2950,29 +3049,50 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitProjection(this: *mut Self, node: OpIndex) {
-        let projection: *const ProjectionOp =
-            Operation::Cast_ProjectionOp_const((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
-        let value_op: *const Operation = (*this).base.Get(V_AnyOrNone::new_Any(ProjectionOp::input(projection)));
-        if Operation::Is_OverflowCheckedBinopOp(value_op)
-            || Operation::Is_OverflowCheckedUnaryOp(value_op)
-            || Operation::Is_TryChangeOp(value_op)
-            || Operation::Is_Word32PairBinopOp(value_op)
+        let projection = Operation::Cast_const::<ProjectionOp>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        let value_op = (*this).base.Get(V_AnyOrNone::new_T::<Any>(ProjectionOp::input(projection)));
+        if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<OverflowCheckedBinopOp>::turboshaft_opcode_9a481 }>(
+            value_op,
+        ) || Operation::turboshaft_Is_const_1005_d8ecd::<
+            { OperationT::<OverflowCheckedUnaryOp>::turboshaft_opcode_762a8 },
+        >(value_op)
+            || Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<TryChangeOp>::turboshaft_opcode_5cd88 }>(
+                value_op,
+            )
+            || Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<Word32PairBinopOp>::turboshaft_opcode_2cd35 }>(
+                value_op,
+            )
         {
             if (*projection).index == 0 {
                 Self::EmitIdentity(this, node);
             } else {
                 Self::MarkAsUsed(this, ProjectionOp::input(projection).base);
             }
-        } else if Operation::Is_Word64AddSub128BinopOp(value_op)
-            || Operation::Is_Word64MulWideOp(value_op)
-            || Operation::Is_Word64Add3Op(value_op)
+        } else if Operation::turboshaft_Is_const_1005_d8ecd::<
+            { OperationT::<Word64AddSub128BinopOp>::turboshaft_opcode_8c3fb },
+        >(value_op)
+            || Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<Word64MulWideOp>::turboshaft_opcode_7d24a }>(
+                value_op,
+            )
+            || Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<Word64Add3Op>::turboshaft_opcode_01726 }>(
+                value_op,
+            )
         {
             Self::MarkAsUsed(this, ProjectionOp::input(projection).base);
-        } else if !Operation::Is_DidntThrowOp(value_op) {
-            if Operation::Is_CallOp(value_op) {
+        } else if !Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<DidntThrowOp>::turboshaft_opcode_2ed47 }>(
+            value_op,
+        ) {
+            if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<CallOp>::turboshaft_opcode_d52f4 }>(value_op)
+            {
                 rt::fatal!(V8_Fatal, c"unreachable code");
-            } else if !Operation::Is_AtomicWord32PairOp(value_op) {
-                if Operation::Is_Simd128LoadPairDeinterleaveOp(value_op) {
+            } else if !Operation::turboshaft_Is_const_1005_d8ecd::<
+                { OperationT::<AtomicWord32PairOp>::turboshaft_opcode_3b5c3 },
+            >(value_op)
+            {
+                if Operation::turboshaft_Is_const_1005_d8ecd::<
+                    { OperationT::<Simd128LoadPairDeinterleaveOp>::turboshaft_opcode_7db2d },
+                >(value_op)
+                {
                     Self::MarkAsUsed(this, ProjectionOp::input(projection).base);
                 } else {
                     FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
@@ -2986,8 +3106,7 @@ impl InstructionSelector {
         // Getting the 1st projection. Projections are always emitted right after the
         // operation, in ascending order.
         let projection0_index = Graph::NextIndex(graph, binop);
-        let projection0: *const ProjectionOp =
-            Operation::Cast_ProjectionOp_const(Graph::Get_const(graph, projection0_index));
+        let projection0 = Operation::Cast_const::<ProjectionOp>(Graph::Get_const(graph, projection0_index));
         if Self::IsDefined(this, projection0_index) {
             // In Turboshaft, this can only happen if {projection0_index} has already
             // been eagerly scheduled somewhere else, like in
@@ -3014,7 +3133,9 @@ impl InstructionSelector {
             if !Self::InCurrentBlock(this, use_) {
                 continue;
             }
-            if Operation::Is_PhiOp((*this).base.Get(V_AnyOrNone::new_OpIndex(use_))) {
+            if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(
+                (*this).base.Get(V_AnyOrNone::new_OpIndex(use_)),
+            ) {
                 continue;
             }
             // {use} is not defined yet (and is not a special case), which means that
@@ -3047,10 +3168,10 @@ impl InstructionSelector {
         this: *mut Self,
         node: OpIndex,
         exception_handler: *mut Block,
-        effect_handlers: Vector_EffectHandler,
+        effect_handlers: base_Vector_02473<EffectHandler>,
     ) {
         let mut g = OperandGenerator::new(this);
-        let call_op: *const CallOp = (*this).base.Cast_CallOp(V_AnyOrNone::new_OpIndex(node));
+        let call_op = (*this).base.Cast::<CallOp>(V_AnyOrNone::new_OpIndex(node));
         let call_descriptor = (*(*call_op).descriptor).descriptor;
         let mode: SaveFPRegsMode = if CallDescriptor::NeedsCallerSavedFPRegisters(call_descriptor) {
             save_fp_regs_mode::kSave
@@ -3060,7 +3181,11 @@ impl InstructionSelector {
         if CallDescriptor::NeedsCallerSavedRegisters(call_descriptor) {
             Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                 this,
-                kArchSaveCallerRegisters | BitField_i32_23_9::encode(mode),
+                kArchSaveCallerRegisters
+                    | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                        { BitField_i32_23_9::base_kMax_140e4 },
+                        { base_kShift_ac8b2 },
+                    >(mode),
                 OperandGenerator::NoOutput(&raw mut g),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -3078,11 +3203,10 @@ impl InstructionSelector {
         // the code object in a register if there are multiple uses of it.
         // Improve constant pool and the heuristics in the register allocator
         // for where to emit constants.
-        let mut call_buffer_flags = Flags_CallBufferFlag_u32::new(
-            (Self::kCallCodeImmediate as i32 | Self::kCallAddressImmediate as i32) as u32,
-        );
-        if base_op_and_Flags_Flag_u32_ref_Flag_5cbf9(flags, CallDescriptor::kFixedTargetRegister).to_u32() != 0 {
-            Flags_CallBufferFlag_u32::op_or_assign(&raw mut call_buffer_flags, Self::kCallFixedTargetRegister);
+        let mut call_buffer_flags =
+            Flags::<u32, u32>::base_new_T_8f479(Self::kCallCodeImmediate | Self::kCallAddressImmediate);
+        if base_op_and_T_T_26ac5(flags, CallDescriptor::kFixedTargetRegister).to_u32() != 0 {
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut call_buffer_flags, Self::kCallFixedTargetRegister);
         }
         Self::InitializeCallBuffer(
             this,
@@ -3096,9 +3220,9 @@ impl InstructionSelector {
             0,
         );
         Self::EmitPrepareArguments(this, &raw mut (*buffer).pushed_nodes, call_descriptor, node);
-        Self::UpdateMaxPushedArgumentCount(this, ZoneVector_PushParameter::size(&raw const (*buffer).pushed_nodes));
+        Self::UpdateMaxPushedArgumentCount(this, ZoneVector::<PushParameter>::size(&raw const (*buffer).pushed_nodes));
         if CallDescriptor::IsIndirectWasmFunctionCall(call_descriptor) {
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::UseImmediate64(
                     &raw mut g,
@@ -3107,7 +3231,7 @@ impl InstructionSelector {
             );
         }
         if CallDescriptor::RequiresEntrypointTagForCall(call_descriptor) {
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::TempImmediate(&raw mut g, CallDescriptor::shifted_tag(call_descriptor) as i32),
             );
@@ -3115,61 +3239,63 @@ impl InstructionSelector {
             // For JSFunctions we need to know the function's formal parameter count
             // used during code generation.
             let expected_parameter_count = CallDescriptor::expected_parameter_count(call_descriptor) as u32;
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::TempImmediate(&raw mut g, expected_parameter_count as i32),
             );
         }
         // Pass label of exception handler block.
-        let lazy_deopt_on_throw = *LazyDeoptOnThrow::value(&raw const (*(*call_op).descriptor).lazy_deopt_on_throw);
+        let lazy_deopt_on_throw = *StrongAlias::<LazyDeoptOnThrowTag, bool>::value_const(
+            &raw const (*(*call_op).descriptor).lazy_deopt_on_throw,
+        );
         if !exception_handler.is_null() {
-            base_Flags_Flag_u32_e813d::op_or_assign(&raw mut flags, CallDescriptor::kHasExceptionHandler);
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kHasExceptionHandler);
+            ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::Label(&raw mut g, exception_handler),
             );
         } else if lazy_deopt_on_throw {
-            base_Flags_Flag_u32_e813d::op_or_assign(&raw mut flags, CallDescriptor::kHasExceptionHandler);
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kHasExceptionHandler);
+            ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::UseImmediate(&raw mut g, kLazyDeoptOnThrowSentinel),
             );
         }
         if !effect_handlers.empty() {
-            base_Flags_Flag_u32_e813d::op_or_assign(&raw mut flags, CallDescriptor::kHasEffectHandler);
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kHasEffectHandler);
             for handler in rt::each(effect_handlers.begin(), effect_handlers.end()) {
                 if !EffectHandler::is_switch(handler) {
-                    InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+                    ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                         &raw mut (*buffer).instruction_args,
                         &mut OperandGenerator::Label(&raw mut g, (*handler).block),
                     );
-                    InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+                    ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                         &raw mut (*buffer).instruction_args,
                         &mut OperandGenerator::UseImmediate(&raw mut g, (*handler).sig.base.index as i32),
                     );
                 } else {
-                    InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+                    ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                         &raw mut (*buffer).instruction_args,
                         &mut OperandGenerator::UseImmediate(&raw mut g, 0),
                     );
-                    InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+                    ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                         &raw mut (*buffer).instruction_args,
                         &mut OperandGenerator::UseImmediate(&raw mut g, 0),
                     );
                 }
-                InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+                ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                     &raw mut (*buffer).instruction_args,
                     &mut OperandGenerator::UseImmediate(&raw mut g, (*handler).tag_and_kind.raw_value() as i32),
                 );
             }
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::UseImmediate(&raw mut g, effect_handlers.size() as i32),
             );
         } else {
             // This bit had a different meaning before isel, so ensure that it is
             // cleared:
-            base_Flags_Flag_u32_e813d::op_and_assign(&raw mut flags, op_not(CallDescriptor::kHasEffectHandler));
+            Flags::<u32, u32>::base_op_and_assign_T_6de1b(&raw mut flags, op_not(CallDescriptor::kHasEffectHandler));
         }
         // Select the appropriate opcode based on the call type.
         let mut opcode: u32 = 0;
@@ -3179,11 +3305,18 @@ impl InstructionSelector {
                 let fp_param_count = CallDescriptor::FPParameterCount(call_descriptor) as i32;
                 // We store the param counts as a separate input because they need too
                 // many bits to be encoded in the opcode.
-                InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+                ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                     &raw mut (*buffer).instruction_args,
                     &mut OperandGenerator::UseImmediate(
                         &raw mut g,
-                        (BitField_i32_0_5::encode(gp_param_count) | BitField_i32_5_5::encode(fp_param_count)) as i32,
+                        (BitField_i32_0_5::base_encode_i32_4bdc3::<
+                            { BitField_i32_0_5::base_kMax_7ab95 },
+                            { base_kShift_185f4 },
+                        >(gp_param_count)
+                            | BitField_i32_5_5::base_encode_i32_4bdc3::<
+                                { BitField_i32_5_5::base_kMax_29f41 },
+                                { base_kShift_aba77 },
+                            >(fp_param_count)) as i32,
                     ),
                 );
                 opcode = EncodeCallDescriptorFlags(kArchCallCFunction, flags);
@@ -3211,9 +3344,9 @@ impl InstructionSelector {
             _ => {}
         }
         // Emit the call instruction.
-        let output_count = InstructionOperandVector::size(&raw const (*buffer).outputs);
+        let output_count = ZoneVector::<InstructionOperand>::size(&raw const (*buffer).outputs);
         let outputs: *mut InstructionOperand = if output_count != 0 {
-            InstructionOperandVector::front(&raw mut (*buffer).outputs)
+            ZoneVector::<InstructionOperand>::front(&raw mut (*buffer).outputs)
         } else {
             std::ptr::null_mut::<InstructionOperand>()
         };
@@ -3222,8 +3355,8 @@ impl InstructionSelector {
             opcode,
             output_count,
             outputs,
-            InstructionOperandVector::size(&raw const (*buffer).instruction_args),
-            InstructionOperandVector::front(&raw mut (*buffer).instruction_args),
+            ZoneVector::<InstructionOperand>::size(&raw const (*buffer).instruction_args),
+            ZoneVector::<InstructionOperand>::front(&raw mut (*buffer).instruction_args),
             0,
             std::ptr::null_mut::<InstructionOperand>(),
         );
@@ -3235,7 +3368,11 @@ impl InstructionSelector {
         if CallDescriptor::NeedsCallerSavedRegisters(call_descriptor) {
             Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                 this,
-                kArchRestoreCallerRegisters | BitField_i32_23_9::encode(mode),
+                kArchRestoreCallerRegisters
+                    | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                        { BitField_i32_23_9::base_kMax_140e4 },
+                        { base_kShift_ac8b2 },
+                    >(mode),
                 OperandGenerator::NoOutput(&raw mut g),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -3245,26 +3382,19 @@ impl InstructionSelector {
 
     pub unsafe fn VisitTailCall(this: *mut Self, node: OpIndex) {
         let mut g = OperandGenerator::new(this);
-        let call_op: *const TailCallOp = (*this).base.Cast_TailCallOp(V_AnyOrNone::new_OpIndex(node));
+        let call_op = (*this).base.Cast::<TailCallOp>(V_AnyOrNone::new_OpIndex(node));
         let caller = Linkage::GetIncomingDescriptor(Self::linkage(this));
         let callee = (*(*call_op).descriptor).descriptor;
         let stack_param_delta = CallDescriptor::GetStackParameterDelta(callee, caller);
         rt::local!(buffer, CallBuffer);
         CallBuffer::ctor(buffer, Self::zone(this), callee, std::ptr::null_mut::<FrameStateDescriptor>());
         // Compute InstructionOperands for inputs and outputs.
-        let mut flags =
-            Flags_CallBufferFlag_u32::new((Self::kCallCodeImmediate as i32 | Self::kCallTail as i32) as u32);
+        let mut flags = Flags::<u32, u32>::base_new_T_8f479(Self::kCallCodeImmediate | Self::kCallTail);
         if Self::IsTailCallAddressImmediate(this) {
-            Flags_CallBufferFlag_u32::op_or_assign(&raw mut flags, Self::kCallAddressImmediate);
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, Self::kCallAddressImmediate);
         }
-        if base_op_and_Flags_Flag_u32_ref_Flag_5cbf9(
-            CallDescriptor::flags(callee),
-            CallDescriptor::kFixedTargetRegister,
-        )
-        .to_u32()
-            != 0
-        {
-            Flags_CallBufferFlag_u32::op_or_assign(&raw mut flags, Self::kCallFixedTargetRegister);
+        if base_op_and_T_T_26ac5(CallDescriptor::flags(callee), CallDescriptor::kFixedTargetRegister).to_u32() != 0 {
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, Self::kCallFixedTargetRegister);
         }
         Self::InitializeCallBuffer(
             this,
@@ -3281,7 +3411,7 @@ impl InstructionSelector {
             Self::UpdateMaxPushedArgumentCount(this, stack_param_delta as usize);
         }
         // Select the appropriate opcode based on the call type.
-        let mut temps = InstructionOperandVector::new(Self::zone(this));
+        let mut temps = ZoneVector::<InstructionOperand>::new(Self::zone(this));
         let mut opcode: u32 = match CallDescriptor::kind(callee) {
             CallDescriptor::kCallCodeObject => kArchTailCallCodeObject,
             CallDescriptor::kCallAddress => kArchTailCallAddress,
@@ -3298,13 +3428,13 @@ impl InstructionSelector {
             std::ptr::null_mut::<InstructionOperand>(),
         );
         if CallDescriptor::IsIndirectWasmFunctionCall(callee) {
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::UseImmediate64(&raw mut g, CallDescriptor::signature_hash(callee) as isize),
             );
         }
         if CallDescriptor::RequiresEntrypointTagForCall(callee) {
-            InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+            ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::TempImmediate(&raw mut g, CallDescriptor::shifted_tag(callee) as i32),
             );
@@ -3313,13 +3443,13 @@ impl InstructionSelector {
         // slot count. Backends that pad odd stack argument areas use this both to
         // check whether a padding slot is present and to zero that slot above the
         // parameters (and above any return address on the stack).
-        let unpadded_stack_param_slots: i32 = CallDescriptor::GetOffsetToFirstUnusedStackSlot(callee).wrapping_sub(1);
-        InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+        let unpadded_stack_param_slots = CallDescriptor::GetOffsetToFirstUnusedStackSlot(callee).wrapping_sub(1);
+        ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
             &raw mut (*buffer).instruction_args,
             &mut OperandGenerator::TempImmediate(&raw mut g, unpadded_stack_param_slots),
         );
-        let first_unused_slot_offset: i32 = kReturnAddressStackSlotCount.wrapping_add(stack_param_delta);
-        InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+        let first_unused_slot_offset = kReturnAddressStackSlotCount.wrapping_add(stack_param_delta);
+        ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
             &raw mut (*buffer).instruction_args,
             &mut OperandGenerator::TempImmediate(&raw mut g, first_unused_slot_offset),
         );
@@ -3329,13 +3459,13 @@ impl InstructionSelector {
             opcode,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
-            InstructionOperandVector::size(&raw const (*buffer).instruction_args),
-            InstructionOperandVector::front(&raw mut (*buffer).instruction_args),
-            InstructionOperandVector::size(&raw const temps),
-            if InstructionOperandVector::empty(&raw const temps) {
+            ZoneVector::<InstructionOperand>::size(&raw const (*buffer).instruction_args),
+            ZoneVector::<InstructionOperand>::front(&raw mut (*buffer).instruction_args),
+            ZoneVector::<InstructionOperand>::size(&raw const temps),
+            if ZoneVector::<InstructionOperand>::empty(&raw const temps) {
                 std::ptr::null_mut::<InstructionOperand>()
             } else {
-                InstructionOperandVector::front(&raw mut temps)
+                ZoneVector::<InstructionOperand>::front(&raw mut temps)
             },
         );
     }
@@ -3354,14 +3484,18 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitReturn(this: *mut Self, node: OpIndex) {
-        let ret_: *const ReturnOp = Operation::Cast_ReturnOp(Graph::Get(Self::schedule(this), node));
+        let ret_ = Operation::Cast::<ReturnOp>(Graph::Get(Self::schedule(this), node)) as *const ReturnOp;
         let mut g = OperandGenerator::new(this);
         let return_count = CallDescriptor::ReturnCount(Linkage::GetIncomingDescriptor(Self::linkage(this)));
         let input_count: i32 =
             if return_count == 0 { 1 } else { 1i32.wrapping_add(ReturnOp::return_values(ret_).size() as i32) };
-        let value_locations = Zone::AllocateArray_594d(Self::zone(this), input_count as usize);
-        let pop_count: *const Operation = Graph::Get(Self::schedule(this), ReturnOp::pop_count(ret_).base);
-        if Operation::Is_3d40(pop_count) || Operation::Is_b9f8(pop_count) {
+        let value_locations = Zone::AllocateArray::<InstructionOperand>(Self::zone(this), input_count as usize);
+        let pop_count = Graph::Get(Self::schedule(this), ReturnOp::pop_count(ret_).base) as *const Operation;
+        if Operation::turboshaft_Is_const_1005_782df::<{ turboshaft_mask_dc9b0 }, { turboshaft_value_fdfc2 }>(pop_count)
+            || Operation::turboshaft_Is_const_1005_782df::<{ turboshaft_mask_dc9b0 }, { turboshaft_value_bf85a }>(
+                pop_count,
+            )
+        {
             *value_locations.add(0) =
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g, ReturnOp::pop_count(ret_).base);
         } else {
@@ -3385,7 +3519,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitBranch(this: *mut Self, branch_node: OpIndex, tbranch: *mut Block, fbranch: *mut Block) {
-        let branch: *const BranchOp = (*this).base.Cast_BranchOp(V_AnyOrNone::new_OpIndex(branch_node));
+        let branch = (*this).base.Cast::<BranchOp>(V_AnyOrNone::new_OpIndex(branch_node));
         Self::TryPrepareScheduleFirstProjection(this, BranchOp::condition(branch).base);
         let mut cont = FlagsContinuation::ForHintedBranch(kNotEqual, tbranch, fbranch, (*branch).hint);
         Self::VisitWordCompareZero(this, branch_node, BranchOp::condition(branch).base, &raw mut cont);
@@ -3415,8 +3549,7 @@ impl InstructionSelector {
     // projection could be scheduled now, and, if so, defines it.
     pub unsafe fn TryPrepareScheduleFirstProjection(this: *mut Self, maybe_projection: OpIndex) {
         // The DeoptimizeIf/Branch condition is not a projection.
-        let projection: *const ProjectionOp =
-            (*this).base.TryCast_ProjectionOp(V_AnyOrNone::new_OpIndex(maybe_projection));
+        let projection = (*this).base.turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ProjectionOp, { OperationT::<ProjectionOp>::turboshaft_opcode_f33da }>(V_AnyOrNone::new_OpIndex(maybe_projection));
         if projection.is_null() {
             return;
         }
@@ -3431,10 +3564,8 @@ impl InstructionSelector {
             // emitted now, so we don't need to eagerly schedule its Projection[0].
             return;
         }
-        let binop: *const OverflowCheckedBinopOp =
-            (*this).base.TryCast_OverflowCheckedBinopOp(V_AnyOrNone::new_OpIndex(node));
-        let unop: *const OverflowCheckedUnaryOp =
-            (*this).base.TryCast_OverflowCheckedUnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let binop = (*this).base.turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<OverflowCheckedBinopOp, { OperationT::<OverflowCheckedBinopOp>::turboshaft_opcode_9a481 }>(V_AnyOrNone::new_OpIndex(node));
+        let unop = (*this).base.turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<OverflowCheckedUnaryOp, { OperationT::<OverflowCheckedUnaryOp>::turboshaft_opcode_762a8 }>(V_AnyOrNone::new_OpIndex(node));
         if binop.is_null() && unop.is_null() {
             return;
         }
@@ -3460,7 +3591,11 @@ impl InstructionSelector {
         for use_ in rt::values(range_1.begin(), range_1.end()) {
             if !Self::IsDefined(this, use_)
                 && Self::InCurrentBlock(this, use_)
-                && !(*this).base.Is_PhiOp(V_AnyOrNone::new_OpIndex(use_))
+                && !(*this)
+                    .base
+                    .turboshaft_Is_V_AnyOrNone_const_95_d77a3::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(
+                        V_AnyOrNone::new_OpIndex(use_),
+                    )
             {
                 return;
             }
@@ -3477,7 +3612,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitDeoptimizeIf(this: *mut Self, node: OpIndex) {
-        let deopt: *const DeoptimizeIfOp = (*this).base.Cast_DeoptimizeIfOp(V_AnyOrNone::new_OpIndex(node));
+        let deopt = (*this).base.Cast::<DeoptimizeIfOp>(V_AnyOrNone::new_OpIndex(node));
         Self::TryPrepareScheduleFirstProjection(this, DeoptimizeIfOp::condition(deopt).base);
         let mut cont = FlagsContinuation::ForDeoptimize(
             if (*deopt).negated { kEqual } else { kNotEqual },
@@ -3490,14 +3625,14 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitSelect(this: *mut Self, node: OpIndex) {
-        let select: *const SelectOp = (*this).base.Cast_SelectOp(V_AnyOrNone::new_OpIndex(node));
+        let select = (*this).base.Cast::<SelectOp>(V_AnyOrNone::new_OpIndex(node));
         let mut cont =
             FlagsContinuation::ForSelect(kNotEqual, node, SelectOp::vtrue(select).base, SelectOp::vfalse(select).base);
         Self::VisitWordCompareZero(this, node, SelectOp::cond(select).base, &raw mut cont);
     }
 
     pub unsafe fn VisitWasmTrap(this: *mut Self, node: OpIndex) {
-        let trap: *const WasmTrapOp = (*this).base.Cast_WasmTrapOp(V_AnyOrNone::new_OpIndex(node));
+        let trap = (*this).base.Cast::<WasmTrapOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = OperandGenerator::new(this);
         let mut input = OperandGenerator::TempImmediate(&raw mut g, (*trap).trap_id);
         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
@@ -3513,7 +3648,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitTrapIf(this: *mut Self, node: OpIndex) {
-        let trap_if: *const TrapIfOp = (*this).base.Cast_TrapIfOp(V_AnyOrNone::new_OpIndex(node));
+        let trap_if = (*this).base.Cast::<TrapIfOp>(V_AnyOrNone::new_OpIndex(node));
         let mut cont =
             FlagsContinuation::ForTrap(if (*trap_if).negated { kEqual } else { kNotEqual }, (*trap_if).trap_id);
         Self::VisitWordCompareZero(this, node, TrapIfOp::condition(trap_if).base, &raw mut cont);
@@ -3536,7 +3671,7 @@ impl InstructionSelector {
         feedback: *const FeedbackSource,
         frame_state: OpIndex,
     ) {
-        let mut args = InstructionOperandVector::new(Self::instruction_zone(this));
+        let mut args = ZoneVector::<InstructionOperand>::new(Self::instruction_zone(this));
         Self::AppendDeoptimizeArguments(
             this,
             &raw mut args,
@@ -3551,8 +3686,8 @@ impl InstructionSelector {
             kArchDeoptimize,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
-            InstructionOperandVector::size(&raw const args),
-            InstructionOperandVector::front(&raw mut args),
+            ZoneVector::<InstructionOperand>::size(&raw const args),
+            ZoneVector::<InstructionOperand>::front(&raw mut args),
             0,
             std::ptr::null_mut::<InstructionOperand>(),
         );
@@ -3581,7 +3716,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitStaticAssert(this: *mut Self, node: OpIndex) {
-        let op: *const StaticAssertOp = (*this).base.Cast_StaticAssertOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<StaticAssertOp>(V_AnyOrNone::new_OpIndex(node));
         let asserted = StaticAssertOp::condition(op).base;
         rt::local!(scope, UnparkedScopeIfNeeded);
         UnparkedScopeIfNeeded::ctor(scope, (*this).broker_, true);
@@ -3597,7 +3732,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitComment(this: *mut Self, node: OpIndex) {
-        let comment: *const CommentOp = Operation::Cast_CommentOp(Graph::Get(Self::turboshaft_graph(this), node));
+        let comment = Operation::Cast::<CommentOp>(Graph::Get(Self::turboshaft_graph(this), node)) as *const CommentOp;
         let mut operand = InstructionSequence::AddImmediate(
             Self::sequence(this),
             &Constant::new_isize((*comment).message as usize as isize),
@@ -3629,7 +3764,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitRetain(this: *mut Self, node: OpIndex) {
-        let retain: *const RetainOp = (*this).base.Cast_RetainOp(V_AnyOrNone::new_OpIndex(node));
+        let retain = (*this).base.Cast::<RetainOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = OperandGenerator::new(this);
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
@@ -3642,12 +3777,12 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitControl(this: *mut Self, block: *const Block) {
-        let op: *const Operation = Block::turboshaft_LastOperation_Graph_ref_const_70277(block, Self::schedule(this));
+        let op = Block::turboshaft_LastOperation_Graph_ref_const_70277(block, Self::schedule(this)) as *const Operation;
         let node = Graph::Index(Self::schedule(this), op);
-        let instruction_end = ZoneVector_Instruction_ptr::size(&raw const (*this).instructions_) as i32;
+        let instruction_end = ZoneVector::<*mut Instruction>::size(&raw const (*this).instructions_) as i32;
         match (*op).opcode {
             opcode::kGoto => {
-                Self::VisitGoto(this, (*Operation::Cast_GotoOp_const(op)).destination);
+                Self::VisitGoto(this, (*Operation::Cast_const::<GotoOp>(op)).destination);
             }
             opcode::kReturn => {
                 Self::VisitReturn(this, node);
@@ -3656,7 +3791,7 @@ impl InstructionSelector {
                 Self::VisitTailCall(this, node);
             }
             opcode::kDeoptimize => {
-                let deoptimize: *const DeoptimizeOp = Operation::Cast_DeoptimizeOp(op);
+                let deoptimize = Operation::Cast_const::<DeoptimizeOp>(op);
                 Self::VisitDeoptimize(
                     this,
                     DeoptimizeParameters::reason((*deoptimize).parameters),
@@ -3666,7 +3801,7 @@ impl InstructionSelector {
                 );
             }
             opcode::kBranch => {
-                let branch: *const BranchOp = Operation::Cast_BranchOp_const(op);
+                let branch = Operation::Cast_const::<BranchOp>(op);
                 let tbranch = (*branch).if_true;
                 let fbranch = (*branch).if_false;
                 if tbranch == fbranch {
@@ -3676,14 +3811,15 @@ impl InstructionSelector {
                 }
             }
             opcode::kSwitch => {
-                let swtch: *const SwitchOp = Operation::Cast_SwitchOp_const(op);
+                let swtch = Operation::Cast_const::<SwitchOp>(op);
                 let mut min_value: i32 = i32::MAX;
                 let mut max_value: i32 = i32::MIN;
-                let mut cases = ZoneVector_CaseInfo::new((*swtch).cases.size(), Self::zone(this));
+                let mut cases =
+                    ZoneVector::<CaseInfo>::internal_new_usize_Zone_ptr_0b163((*swtch).cases.size(), Self::zone(this));
                 let mut i: usize = 0;
                 while i < (*swtch).cases.size() {
-                    let c: *const SwitchOp_Case = (*swtch).cases.op_index(i);
-                    *ZoneVector_CaseInfo::op_index(&raw mut cases, i) =
+                    let c = (*swtch).cases.op_index(i) as *const SwitchOp_Case;
+                    *ZoneVector::<CaseInfo>::op_index(&raw mut cases, i) =
                         CaseInfo { value: (*c).value, order: 0, branch: (*c).destination };
                     if min_value > (*c).value {
                         min_value = (*c).value;
@@ -3698,7 +3834,7 @@ impl InstructionSelector {
                 return;
             }
             opcode::kCheckException => {
-                let check: *const CheckExceptionOp = Operation::Cast_CheckExceptionOp_const(op);
+                let check = Operation::Cast_const::<CheckExceptionOp>(op);
                 Self::VisitCall(
                     this,
                     CheckExceptionOp::throwing_operation(check).base,
@@ -3724,25 +3860,28 @@ impl InstructionSelector {
                 rt::local!(op_string, string);
                 Operation::ToString(op_string, op);
                 let _op_string = rt::guard(op_string);
-                PrintF(c"\x1b[31mNo ISEL support for: %s\x1b[m\n".as_ptr(), rt::va!(string::c_str(op_string)));
-                V8_Fatal(c"Unexpected operation #%d:%s".as_ptr(), rt::va!(node.id(), string::c_str(op_string)));
+                PrintF(
+                    c"\x1b[31mNo ISEL support for: %s\x1b[m\n".as_ptr(),
+                    rt::va!(string::__Cr_c_str_const_e0295(op_string)),
+                );
+                V8_Fatal(
+                    c"Unexpected operation #%d:%s".as_ptr(),
+                    rt::va!(node.id(), string::__Cr_c_str_const_e0295(op_string)),
+                );
             }
         }
         if (*this).trace_turbo_ {
-            let instruction_start = ZoneVector_Instruction_ptr::size(&raw const (*this).instructions_) as i32;
-            pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(
+            let instruction_start = ZoneVector::<*mut Instruction>::size(&raw const (*this).instructions_) as i32;
+            pair::<i32, i32>::__Cr_op_assign_T_a1b69(
                 ZoneVector_pair_i32_i32::op_index(&raw mut (*this).instr_origins_, node.id() as usize),
-                &mut pair_i32_i32::__Cr_new_i32_ref_i32_ref_0_i32_ref_i32_ref_155_9faf6(
-                    instruction_start,
-                    instruction_end,
-                ),
+                &mut pair::<i32, i32>::__Cr_new_T_T_155_a811d(instruction_start, instruction_end),
             );
         }
     }
 
     pub unsafe fn VisitNode(this: *mut Self, node: OpIndex) {
         TickCounter::TickAndMaybeEnterSafepoint((*this).tick_counter_);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         match (*op).opcode {
             opcode::kBranch
             | opcode::kGoto
@@ -3756,11 +3895,11 @@ impl InstructionSelector {
             opcode::kParameter => {
                 let type_ = Linkage::GetParameterType(
                     Self::linkage(this),
-                    (*Operation::Cast_ParameterOp_const(op)).parameter_index,
+                    (*Operation::Cast_const::<ParameterOp>(op)).parameter_index,
                 );
-                let mut rep: MachineRepresentation = type_.representation();
+                let mut rep = type_.representation();
                 if op_eq_MaybeRegisterRepresentation(
-                    (*Operation::Cast_ParameterOp_const(op)).rep.base,
+                    (*Operation::Cast_const::<ParameterOp>(op)).rep.base,
                     RegisterRepresentation::Compressed().base,
                 ) {
                     rep = machine_representation::kCompressed;
@@ -3769,7 +3908,7 @@ impl InstructionSelector {
                 Self::VisitParameter(this, node);
             }
             opcode::kChange => {
-                let change: *const ChangeOp = Operation::Cast_ChangeOp_const(op);
+                let change = Operation::Cast_const::<ChangeOp>(op);
                 Self::MarkAsRepresentation(this, (*change).to.base.machine_representation(), node);
                 match (*change).kind {
                     change_op_kind::kFloatConversion => {
@@ -3786,7 +3925,7 @@ impl InstructionSelector {
                     }
                     change_op_kind::kSignedFloatTruncateOverflowToMin
                     | change_op_kind::kUnsignedFloatTruncateOverflowToMin => {
-                        let is_signed: bool = (*change).kind == change_op_kind::kSignedFloatTruncateOverflowToMin;
+                        let is_signed = (*change).kind == change_op_kind::kSignedFloatTruncateOverflowToMin;
                         match multi_7462((*change).from, (*change).to, is_signed, (*change).assumption) {
                             194 | 66 => {
                                 Self::VisitTruncateFloat32ToInt32(this, node);
@@ -3940,9 +4079,9 @@ impl InstructionSelector {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             opcode::kTryChange => {
-                let try_change: *const TryChangeOp = Operation::Cast_TryChangeOp_const(op);
+                let try_change = Operation::Cast_const::<TryChangeOp>(op);
                 Self::MarkAsRepresentation(this, (*try_change).to.base.base.machine_representation(), node);
-                let is_signed: bool = (*try_change).kind == try_change_op_kind::kSignedFloatTruncateOverflowUndefined;
+                let is_signed = (*try_change).kind == try_change_op_kind::kSignedFloatTruncateOverflowUndefined;
                 match multi_69c5((*try_change).from, (*try_change).to, is_signed) {
                     75 => {
                         Self::VisitTryTruncateFloat64ToInt64(this, node);
@@ -3968,7 +4107,7 @@ impl InstructionSelector {
                 }
             }
             opcode::kConstant => {
-                let constant: *const ConstantOp = Operation::Cast_ConstantOp_const(op);
+                let constant = Operation::Cast_const::<ConstantOp>(op);
                 match (*constant).kind {
                     constant_op_kind::kWord32
                     | constant_op_kind::kWord64
@@ -4002,7 +4141,7 @@ impl InstructionSelector {
                 Self::VisitConstant(this, node);
             }
             opcode::kWordUnary => {
-                let unop: *const WordUnaryOp = Operation::Cast_WordUnaryOp_const(op);
+                let unop = Operation::Cast_const::<WordUnaryOp>(op);
                 if op_eq_MaybeRegisterRepresentation((*unop).rep.base.base, WordRepresentation::Word32().base.base) {
                     Self::MarkAsWord32(this, node);
                     match (*unop).kind {
@@ -4065,7 +4204,7 @@ impl InstructionSelector {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             opcode::kWordBinop => {
-                let binop: *const WordBinopOp = Operation::Cast_WordBinopOp_const(op);
+                let binop = Operation::Cast_const::<WordBinopOp>(op);
                 if op_eq_MaybeRegisterRepresentation((*binop).rep.base.base, WordRepresentation::Word32().base.base) {
                     Self::MarkAsWord32(this, node);
                     match (*binop).kind {
@@ -4176,7 +4315,7 @@ impl InstructionSelector {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             opcode::kFloatUnary => {
-                let unop: *const FloatUnaryOp = Operation::Cast_FloatUnaryOp_const(op);
+                let unop = Operation::Cast_const::<FloatUnaryOp>(op);
                 if op_eq_MaybeRegisterRepresentation((*unop).rep.base.base, RegisterRepresentation::Float32().base) {
                     Self::MarkAsFloat32(this, node);
                     match (*unop).kind {
@@ -4349,7 +4488,7 @@ impl InstructionSelector {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             opcode::kFloatBinop => {
-                let binop: *const FloatBinopOp = Operation::Cast_FloatBinopOp_const(op);
+                let binop = Operation::Cast_const::<FloatBinopOp>(op);
                 if op_eq_MaybeRegisterRepresentation((*binop).rep.base.base, RegisterRepresentation::Float32().base) {
                     Self::MarkAsFloat32(this, node);
                     match (*binop).kind {
@@ -4427,7 +4566,7 @@ impl InstructionSelector {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             opcode::kWord64AddSub128Binop => {
-                let wideop: *const Word64AddSub128BinopOp = Operation::Cast_Word64AddSub128BinopOp_const(op);
+                let wideop = Operation::Cast_const::<Word64AddSub128BinopOp>(op);
                 Self::MarkPairProjectionsAsWord64(this, node);
                 match (*wideop).kind {
                     word64_add_sub128_binop_op_kind::kAdd => {
@@ -4447,7 +4586,7 @@ impl InstructionSelector {
                 Self::VisitUint64Add3WithCarry(this, node);
             }
             opcode::kWord64MulWide => {
-                let wideop: *const Word64MulWideOp = Operation::Cast_Word64MulWideOp_const(op);
+                let wideop = Operation::Cast_const::<Word64MulWideOp>(op);
                 Self::MarkPairProjectionsAsWord64(this, node);
                 match (*wideop).kind {
                     word64_mul_wide_op_kind::kSigned => {
@@ -4463,7 +4602,7 @@ impl InstructionSelector {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             opcode::kOverflowCheckedBinop => {
-                let binop: *const OverflowCheckedBinopOp = Operation::Cast_OverflowCheckedBinopOp_const(op);
+                let binop = Operation::Cast_const::<OverflowCheckedBinopOp>(op);
                 if op_eq_MaybeRegisterRepresentation((*binop).rep.base.base, WordRepresentation::Word32().base.base) {
                     Self::MarkAsWord32(this, node);
                     match (*binop).kind {
@@ -4502,7 +4641,7 @@ impl InstructionSelector {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             opcode::kOverflowCheckedUnary => {
-                let unop: *const OverflowCheckedUnaryOp = Operation::Cast_OverflowCheckedUnaryOp_const(op);
+                let unop = Operation::Cast_const::<OverflowCheckedUnaryOp>(op);
                 if op_eq_MaybeRegisterRepresentation((*unop).rep.base.base, WordRepresentation::Word32().base.base) {
                     Self::MarkAsWord32(this, node);
                     match (*unop).kind {
@@ -4525,7 +4664,7 @@ impl InstructionSelector {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             opcode::kShift => {
-                let shift: *const ShiftOp = Operation::Cast_ShiftOp_const(op);
+                let shift = Operation::Cast_const::<ShiftOp>(op);
                 if op_eq_MaybeRegisterRepresentation((*shift).rep.base.base, RegisterRepresentation::Word32().base) {
                     Self::MarkAsWord32(this, node);
                     match (*shift).kind {
@@ -4587,15 +4726,15 @@ impl InstructionSelector {
                 if !Block::begin((*this).current_block_).op_eq(node) {
                     Self::VisitCall(
                         this,
-                        DidntThrowOp::throwing_operation(Operation::Cast_DidntThrowOp_const(op)),
+                        DidntThrowOp::throwing_operation(Operation::Cast_const::<DidntThrowOp>(op)),
                         std::ptr::null_mut::<Block>(),
-                        Vector_EffectHandler::new(),
+                        base_Vector_02473::<EffectHandler>::new(),
                     );
                 }
                 Self::EmitIdentity(this, node);
             }
             opcode::kFrameConstant => {
-                let constant: *const FrameConstantOp = Operation::Cast_FrameConstantOp_const(op);
+                let constant = Operation::Cast_const::<FrameConstantOp>(op);
                 let mut g = OperandGenerator::new(this);
                 match (*constant).kind {
                     frame_constant_op_kind::kStackCheckOffset => {
@@ -4632,7 +4771,7 @@ impl InstructionSelector {
                 Self::VisitStackPointerGreaterThan(this, node);
             }
             opcode::kComparison => {
-                let comparison: *const ComparisonOp = Operation::Cast_ComparisonOp_const(op);
+                let comparison = Operation::Cast_const::<ComparisonOp>(op);
                 match multi_Kind_RegisterRepresentation((*comparison).kind, (*comparison).rep) {
                     0 => {
                         Self::VisitWord32Equal(this, node);
@@ -4691,7 +4830,7 @@ impl InstructionSelector {
                 }
             }
             opcode::kLoad => {
-                let load: *const LoadOp = Operation::Cast_LoadOp_const(op);
+                let load = Operation::Cast_const::<LoadOp>(op);
                 let loaded_type = LoadOp::machine_type(load);
                 Self::MarkAsRepresentation(this, loaded_type.representation(), node);
                 if (*load).kind.maybe_unaligned() {
@@ -4743,8 +4882,8 @@ impl InstructionSelector {
                 Self::VisitLoadTrustedPointer(this, node);
             }
             opcode::kStore => {
-                let store: *const StoreOp = Operation::Cast_StoreOp_const(op);
-                let mut rep: MachineRepresentation = (*store).stored_rep.ToMachineType().representation();
+                let store = Operation::Cast_const::<StoreOp>(op);
+                let mut rep = (*store).stored_rep.ToMachineType().representation();
                 if (*store).kind.maybe_unaligned() {
                     if rep == machine_representation::kWord8
                         || Self::AlignmentRequirements().IsUnalignedStoreSupported(rep)
@@ -4770,7 +4909,7 @@ impl InstructionSelector {
                 }
             }
             opcode::kTaggedBitcast => {
-                let cast: *const TaggedBitcastOp = Operation::Cast_TaggedBitcastOp_const(op);
+                let cast = Operation::Cast_const::<TaggedBitcastOp>(op);
                 match multi_a9f8((*cast).from, (*cast).to) {
                     4 => {
                         Self::MarkAsWord32(this, node);
@@ -4803,7 +4942,11 @@ impl InstructionSelector {
                 }
             }
             opcode::kPhi => {
-                Self::MarkAsRepresentation_RegisterRepresentation(this, (*Operation::Cast_PhiOp_const(op)).rep, node);
+                Self::MarkAsRepresentation_RegisterRepresentation(
+                    this,
+                    (*Operation::Cast_const::<PhiOp>(op)).rep,
+                    node,
+                );
                 Self::VisitPhi(this, node);
             }
             opcode::kProjection => {
@@ -4849,12 +4992,12 @@ impl InstructionSelector {
                 Self::VisitAbortCSADcheck(this, node);
             }
             opcode::kSelect => {
-                let select: *const SelectOp = Operation::Cast_SelectOp_const(op);
+                let select = Operation::Cast_const::<SelectOp>(op);
                 Self::MarkAsRepresentation_RegisterRepresentation(this, (*select).rep, node);
                 Self::VisitSelect(this, node);
             }
             opcode::kWord32PairBinop => {
-                let binop: *const Word32PairBinopOp = Operation::Cast_Word32PairBinopOp_const(op);
+                let binop = Operation::Cast_const::<Word32PairBinopOp>(op);
                 Self::MarkPairProjectionsAsWord32(this, node);
                 match (*binop).kind {
                     word32_pair_binop_op_kind::kAdd => {
@@ -4887,7 +5030,7 @@ impl InstructionSelector {
             }
             opcode::kAtomicWord32Pair | opcode::kBitcastWord32PairToFloat64 => {
                 if (*op).opcode == opcode::kAtomicWord32Pair {
-                    let atomic_op: *const AtomicWord32PairOp = Operation::Cast_AtomicWord32PairOp_const(op);
+                    let atomic_op = Operation::Cast_const::<AtomicWord32PairOp>(op);
                     if (*atomic_op).kind != atomic_word32_pair_op_kind::kStore {
                         Self::MarkPairProjectionsAsWord32(this, node);
                     }
@@ -4935,7 +5078,7 @@ impl InstructionSelector {
                 Self::VisitBitcastWord32PairToFloat64(this, node);
             }
             opcode::kAtomicRMW => {
-                let atomic_op: *const AtomicRMWOp = Operation::Cast_AtomicRMWOp_const(op);
+                let atomic_op = Operation::Cast_const::<AtomicRMWOp>(op);
                 Self::MarkAsRepresentation_RegisterRepresentation(
                     this,
                     (*atomic_op).memory_rep.ToRegisterRepresentation(),
@@ -5018,7 +5161,8 @@ impl InstructionSelector {
                         Self::VisitTaggedAtomicExchange(this, node);
                         return;
                     }
-                    let _cmp = CmpEQImpl_BinOp_BinOp((*atomic_op).bin_op, atomic_rmw_op_bin_op::kCompareExchange);
+                    let _cmp =
+                        base_CmpEQImpl_T_T_424_b1995((*atomic_op).bin_op, atomic_rmw_op_bin_op::kCompareExchange);
                     rt::check!(_cmp, V8_Fatal, c"atomic_op.bin_op == AtomicRMWOp::BinOp::kCompareExchange");
                     Self::VisitTaggedAtomicCompareExchange(this, node);
                     return;
@@ -5035,7 +5179,7 @@ impl InstructionSelector {
                 Self::VisitComment(this, node);
             }
             opcode::kSimd128Constant => {
-                let constant: *const Simd128ConstantOp = Operation::Cast_Simd128ConstantOp_const(op);
+                let constant = Operation::Cast_const::<Simd128ConstantOp>(op);
                 Self::MarkAsSimd128(this, node);
                 if Simd128ConstantOp::IsZero(constant) {
                     Self::VisitS128Zero(this, node);
@@ -5077,8 +5221,7 @@ impl InstructionSelector {
                                                             opcode::kSimd128ExtractLane => break 'case2,
                                                             _ => break 'case,
                                                         }
-                                                        let unary: *const Simd128UnaryOp =
-                                                            Operation::Cast_Simd128UnaryOp_const(op);
+                                                        let unary = Operation::Cast_const::<Simd128UnaryOp>(op);
                                                         Self::MarkAsSimd128(this, node);
                                                         match (*unary).kind {
                                                             simd128_unary_op_kind::kS128Not => {
@@ -5360,8 +5503,7 @@ impl InstructionSelector {
                                                             _ => {}
                                                         }
                                                     }
-                                                    let reduce: *const Simd128ReduceOp =
-                                                        Operation::Cast_Simd128ReduceOp_const(op);
+                                                    let reduce = Operation::Cast_const::<Simd128ReduceOp>(op);
                                                     Self::MarkAsSimd128(this, node);
                                                     match (*reduce).kind {
                                                         simd128_reduce_op_kind::kI8x16AddReduce => {
@@ -5391,8 +5533,7 @@ impl InstructionSelector {
                                                         _ => {}
                                                     }
                                                 }
-                                                let binop: *const Simd128BinopOp =
-                                                    Operation::Cast_Simd128BinopOp_const(op);
+                                                let binop = Operation::Cast_const::<Simd128BinopOp>(op);
                                                 Self::MarkAsSimd128(this, node);
                                                 match (*binop).kind {
                                                     simd128_binop_op_kind::kI8x16Eq => {
@@ -5890,7 +6031,7 @@ impl InstructionSelector {
                                                     _ => {}
                                                 }
                                             }
-                                            let shift: *const Simd128ShiftOp = Operation::Cast_Simd128ShiftOp_const(op);
+                                            let shift = Operation::Cast_const::<Simd128ShiftOp>(op);
                                             Self::MarkAsSimd128(this, node);
                                             match (*shift).kind {
                                                 simd128_shift_op_kind::kI8x16Shl => {
@@ -5944,7 +6085,7 @@ impl InstructionSelector {
                                                 _ => {}
                                             }
                                         }
-                                        let test: *const Simd128TestOp = Operation::Cast_Simd128TestOp_const(op);
+                                        let test = Operation::Cast_const::<Simd128TestOp>(op);
                                         Self::MarkAsWord32(this, node);
                                         match (*test).kind {
                                             simd128_test_op_kind::kV128AnyTrue => {
@@ -5986,7 +6127,7 @@ impl InstructionSelector {
                                             _ => {}
                                         }
                                     }
-                                    let splat: *const Simd128SplatOp = Operation::Cast_Simd128SplatOp_const(op);
+                                    let splat = Operation::Cast_const::<Simd128SplatOp>(op);
                                     Self::MarkAsSimd128(this, node);
                                     match (*splat).kind {
                                         simd128_splat_op_kind::kI8x16 => {
@@ -6021,7 +6162,7 @@ impl InstructionSelector {
                                     }
                                 }
                                 Self::MarkAsSimd128(this, node);
-                                let shuffle: *const Simd128ShuffleOp = Operation::Cast_Simd128ShuffleOp_const(op);
+                                let shuffle = Operation::Cast_const::<Simd128ShuffleOp>(op);
                                 match (*shuffle).kind {
                                     simd128_shuffle_op_kind::kI8x1 => {
                                         Self::VisitI8x1Shuffle(this, node);
@@ -6046,7 +6187,7 @@ impl InstructionSelector {
                                     _ => {}
                                 }
                             }
-                            let replace: *const Simd128ReplaceLaneOp = Operation::Cast_Simd128ReplaceLaneOp_const(op);
+                            let replace = Operation::Cast_const::<Simd128ReplaceLaneOp>(op);
                             Self::MarkAsSimd128(this, node);
                             match (*replace).kind {
                                 simd128_replace_lane_op_kind::kI8x16 => {
@@ -6080,7 +6221,7 @@ impl InstructionSelector {
                                 _ => {}
                             }
                         }
-                        let move_: *const Simd128MoveLaneOp = Operation::Cast_Simd128MoveLaneOp_const(op);
+                        let move_ = Operation::Cast_const::<Simd128MoveLaneOp>(op);
                         Self::MarkAsSimd128(this, node);
                         match (*move_).kind {
                             simd128_replace_lane_op_kind::kI8x16 => {
@@ -6113,7 +6254,7 @@ impl InstructionSelector {
                             _ => {}
                         }
                     }
-                    let extract: *const Simd128ExtractLaneOp = Operation::Cast_Simd128ExtractLaneOp_const(op);
+                    let extract = Operation::Cast_const::<Simd128ExtractLaneOp>(op);
                     match (*extract).kind {
                         simd128_extract_lane_op_kind::kI8x16S => {
                             Self::MarkAsWord32(this, node);
@@ -6167,7 +6308,7 @@ impl InstructionSelector {
                 Self::VisitLoadTransform(this, node);
             }
             opcode::kSimd128LaneMemory => {
-                let memory: *const Simd128LaneMemoryOp = Operation::Cast_Simd128LaneMemoryOp_const(op);
+                let memory = Operation::Cast_const::<Simd128LaneMemoryOp>(op);
                 Self::MarkAsSimd128(this, node);
                 if (*memory).mode == simd128_lane_memory_op_mode::kLoad {
                     Self::VisitLoadLane(this, node);
@@ -6177,7 +6318,7 @@ impl InstructionSelector {
             }
             opcode::kSimd128Ternary | opcode::kSimd128LoadPairDeinterleave => {
                 if (*op).opcode == opcode::kSimd128Ternary {
-                    let ternary: *const Simd128TernaryOp = Operation::Cast_Simd128TernaryOp_const(op);
+                    let ternary = Operation::Cast_const::<Simd128TernaryOp>(op);
                     Self::MarkAsSimd128(this, node);
                     match (*ternary).kind {
                         simd128_ternary_op_kind::kS128Select => {
@@ -6238,7 +6379,7 @@ impl InstructionSelector {
                 Self::VisitSimd128LoadPairDeinterleave(this, node);
             }
             opcode::kSimd256Constant => {
-                let constant: *const Simd256ConstantOp = Operation::Cast_Simd256ConstantOp_const(op);
+                let constant = Operation::Cast_const::<Simd256ConstantOp>(op);
                 Self::MarkAsSimd256(this, node);
                 if Simd256ConstantOp::IsZero(constant) {
                     Self::VisitS256Zero(this, node);
@@ -6273,7 +6414,7 @@ impl InstructionSelector {
                                         opcode::kSimd256Splat => break 'case2,
                                         _ => break 'case,
                                     }
-                                    let unary: *const Simd256UnaryOp = Operation::Cast_Simd256UnaryOp_const(op);
+                                    let unary = Operation::Cast_const::<Simd256UnaryOp>(op);
                                     Self::MarkAsSimd256(this, node);
                                     match (*unary).kind {
                                         simd256_unary_op_kind::kS256Not => {
@@ -6411,7 +6552,7 @@ impl InstructionSelector {
                                         _ => {}
                                     }
                                 }
-                                let binop: *const Simd256BinopOp = Operation::Cast_Simd256BinopOp_const(op);
+                                let binop = Operation::Cast_const::<Simd256BinopOp>(op);
                                 Self::MarkAsSimd256(this, node);
                                 match (*binop).kind {
                                     simd256_binop_op_kind::kI8x32Eq => {
@@ -6813,7 +6954,7 @@ impl InstructionSelector {
                                     _ => {}
                                 }
                             }
-                            let shift: *const Simd256ShiftOp = Operation::Cast_Simd256ShiftOp_const(op);
+                            let shift = Operation::Cast_const::<Simd256ShiftOp>(op);
                             Self::MarkAsSimd256(this, node);
                             match (*shift).kind {
                                 simd256_shift_op_kind::kI16x16Shl => {
@@ -6851,7 +6992,7 @@ impl InstructionSelector {
                                 _ => {}
                             }
                         }
-                        let ternary: *const Simd256TernaryOp = Operation::Cast_Simd256TernaryOp_const(op);
+                        let ternary = Operation::Cast_const::<Simd256TernaryOp>(op);
                         Self::MarkAsSimd256(this, node);
                         match (*ternary).kind {
                             simd256_ternary_op_kind::kS256Select => {
@@ -6897,7 +7038,7 @@ impl InstructionSelector {
                             _ => {}
                         }
                     }
-                    let splat: *const Simd256SplatOp = Operation::Cast_Simd256SplatOp_const(op);
+                    let splat = Operation::Cast_const::<Simd256SplatOp>(op);
                     Self::MarkAsSimd256(this, node);
                     match (*splat).kind {
                         simd256_splat_op_kind::kI8x32 => {
@@ -7072,15 +7213,19 @@ impl InstructionSelector {
         // Limit recursion depth to avoid the possibility of stack overflow on very
         // large functions.
         let kMaxRecursionDepth: i32 = 100;
-        let phi: *const PhiOp = (*this).base.TryCast_PhiOp(V_AnyOrNone::new_OpIndex(node));
+        let phi = (*this)
+            .base
+            .turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<PhiOp, { OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(
+                V_AnyOrNone::new_OpIndex(node),
+            );
         if !phi.is_null() {
             if recursion_depth == 0 {
-                if ZoneVector_Upper32BitsState::empty(&raw const (*this).phi_states_) {
+                if ZoneVector::<u8>::empty(&raw const (*this).phi_states_) {
                     // This vector is lazily allocated because the majority of compilations
                     // never use it.
-                    ZoneVector_Upper32BitsState::op_assign(
+                    ZoneVector::<u8>::internal_op_assign_T_d2e55(
                         &raw mut (*this).phi_states_,
-                        &mut ZoneVector_Upper32BitsState::new_usize(
+                        &mut ZoneVector::<u8>::new_usize_T_Zone_ptr(
                             (*this).node_count_,
                             instruction_selector_upper32_bits_state::kNotYetChecked,
                             Self::zone(this),
@@ -7088,7 +7233,7 @@ impl InstructionSelector {
                     );
                 }
             }
-            let current = *ZoneVector_Upper32BitsState::op_index(&raw mut (*this).phi_states_, node.id() as usize);
+            let current = *ZoneVector::<u8>::op_index(&raw mut (*this).phi_states_, node.id() as usize);
             if current != instruction_selector_upper32_bits_state::kNotYetChecked {
                 return current == instruction_selector_upper32_bits_state::kZero;
             }
@@ -7100,10 +7245,14 @@ impl InstructionSelector {
             // Optimistically mark the current node as zero-extended so that we skip it
             // if we recursively visit it again due to a cycle. If this optimistic guess
             // is wrong, it will be corrected in MarkNodeAsNotZeroExtended.
-            *ZoneVector_Upper32BitsState::op_index(&raw mut (*this).phi_states_, node.id() as usize) =
+            *ZoneVector::<u8>::op_index(&raw mut (*this).phi_states_, node.id() as usize) =
                 instruction_selector_upper32_bits_state::kZero;
             for i in 0..(*phi).base.base.input_count as i32 {
-                let input = OperationT_PhiOp::input(phi as *const OperationT_PhiOp, i as usize).base;
+                let input = OperationT::<PhiOp>::turboshaft_input_usize_const_f0a95(
+                    phi as *const OperationT<PhiOp>,
+                    i as usize,
+                )
+                .base;
                 if !Self::ZeroExtendsWord32ToWord64(this, input, recursion_depth.wrapping_add(1)) {
                     Self::MarkNodeAsNotZeroExtended(this, node);
                     return false;
@@ -7115,28 +7264,28 @@ impl InstructionSelector {
     }
 
     pub unsafe fn MarkNodeAsNotZeroExtended(this: *mut Self, mut node: OpIndex) {
-        if *ZoneVector_Upper32BitsState::op_index(&raw mut (*this).phi_states_, node.id() as usize)
+        if *ZoneVector::<u8>::op_index(&raw mut (*this).phi_states_, node.id() as usize)
             == instruction_selector_upper32_bits_state::kMayBeNonZero
         {
             return;
         }
-        *ZoneVector_Upper32BitsState::op_index(&raw mut (*this).phi_states_, node.id() as usize) =
+        *ZoneVector::<u8>::op_index(&raw mut (*this).phi_states_, node.id() as usize) =
             instruction_selector_upper32_bits_state::kMayBeNonZero;
-        let mut worklist = ZoneVector_OpIndex::new((*this).zone_);
-        ZoneVector_OpIndex::internal_push_back_OpIndex_ref_57b10(&raw mut worklist, &raw const node);
-        while !ZoneVector_OpIndex::empty(&raw const worklist) {
-            node = *ZoneVector_OpIndex::back(&raw mut worklist);
-            ZoneVector_OpIndex::pop_back(&raw mut worklist);
+        let mut worklist = ZoneVector::<OpIndex>::new((*this).zone_);
+        ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(&raw mut worklist, &raw const node);
+        while !ZoneVector::<OpIndex>::empty(&raw const worklist) {
+            node = *ZoneVector::<OpIndex>::back(&raw mut worklist);
+            ZoneVector::<OpIndex>::internal_pop_back_25ff7(&raw mut worklist);
             // We may have previously marked some uses of this node as zero-extended,
             // but that optimistic guess was proven incorrect.
             let range_1 = Self::turboshaft_uses(this, node);
             for use_ in rt::values(range_1.begin(), range_1.end()) {
-                if *ZoneVector_Upper32BitsState::op_index(&raw mut (*this).phi_states_, use_.id() as usize)
+                if *ZoneVector::<u8>::op_index(&raw mut (*this).phi_states_, use_.id() as usize)
                     == instruction_selector_upper32_bits_state::kZero
                 {
-                    *ZoneVector_Upper32BitsState::op_index(&raw mut (*this).phi_states_, use_.id() as usize) =
+                    *ZoneVector::<u8>::op_index(&raw mut (*this).phi_states_, use_.id() as usize) =
                         instruction_selector_upper32_bits_state::kMayBeNonZero;
-                    ZoneVector_OpIndex::internal_push_back_OpIndex_ref_57b10(&raw mut worklist, &raw const use_);
+                    ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(&raw mut worklist, &raw const use_);
                 }
             }
         }
@@ -7144,60 +7293,61 @@ impl InstructionSelector {
 }
 
 pub unsafe fn GetFrameStateDescriptorInternal(
-    mut zone: *mut Zone,
+    zone: *mut Zone,
     graph: *mut Graph,
     state: *const FrameStateOp,
 ) -> *mut FrameStateDescriptor {
-    let state_info: *const FrameStateInfo = (*(*state).data).frame_state_info;
-    let mut parameters = FrameStateInfo::parameter_count(state_info);
-    let mut max_arguments = FrameStateInfo::max_arguments(state_info);
-    let mut locals = FrameStateInfo::local_count(state_info);
-    let mut stack = FrameStateInfo::stack_count(state_info);
+    let state_info = (*(*state).data).frame_state_info;
+    let parameters = FrameStateInfo::parameter_count(state_info);
+    let max_arguments = FrameStateInfo::max_arguments(state_info);
+    let locals = FrameStateInfo::local_count(state_info);
+    let stack = FrameStateInfo::stack_count(state_info);
     let mut outer_state: *mut FrameStateDescriptor = std::ptr::null_mut::<FrameStateDescriptor>();
     if (*state).inlined {
         outer_state = GetFrameStateDescriptorInternal(
             zone,
             graph,
-            Operation::Cast_FrameStateOp(Graph::Get(graph, FrameStateOp::parent_frame_state(state).base)),
+            Operation::Cast::<FrameStateOp>(Graph::Get(graph, FrameStateOp::parent_frame_state(state).base)),
         );
     }
     if FrameStateInfo::type_(state_info) == frame_state_type::kJSToWasmBuiltinContinuation {
         let function_info = FrameStateInfo::function_info(state_info) as *const JSToWasmFrameStateFunctionInfo;
-        return Zone::New_677c(
+        return Zone::New_JSToWasmFrameStateDescriptor(
             zone,
-            &raw mut zone,
-            &mut FrameStateInfo::type_(state_info),
-            &mut FrameStateInfo::bailout_id(state_info),
-            &mut FrameStateInfo::state_combine(state_info),
-            &raw mut parameters,
-            &raw mut locals,
-            &raw mut stack,
-            &mut FrameStateInfo::shared_info(state_info),
-            &raw mut outer_state,
-            &mut JSToWasmFrameStateFunctionInfo::signature(function_info),
+            zone,
+            FrameStateInfo::type_(state_info),
+            FrameStateInfo::bailout_id(state_info),
+            FrameStateInfo::state_combine(state_info),
+            parameters,
+            locals as usize,
+            stack as usize,
+            FrameStateInfo::shared_info(state_info),
+            outer_state,
+            JSToWasmFrameStateFunctionInfo::signature(function_info),
         ) as *mut FrameStateDescriptor;
     }
-    Zone::New_6ba3(
+    Zone::New_FrameStateDescriptor(
         zone,
-        &raw mut zone,
-        &mut FrameStateInfo::type_(state_info),
-        &mut FrameStateInfo::bailout_id(state_info),
-        &mut FrameStateInfo::state_combine(state_info),
-        &raw mut parameters,
-        &raw mut max_arguments,
-        &raw mut locals,
-        &raw mut stack,
-        &mut FrameStateInfo::shared_info(state_info),
-        &mut FrameStateInfo::bytecode_array(state_info),
-        &raw mut outer_state,
-        &mut FrameStateFunctionInfo::wasm_liftoff_frame_size(FrameStateInfo::function_info(state_info)),
-        &mut FrameStateFunctionInfo::wasm_function_index(FrameStateInfo::function_info(state_info)),
+        zone,
+        FrameStateInfo::type_(state_info),
+        FrameStateInfo::bailout_id(state_info),
+        FrameStateInfo::state_combine(state_info),
+        parameters,
+        max_arguments,
+        locals as usize,
+        stack as usize,
+        FrameStateInfo::shared_info(state_info),
+        FrameStateInfo::bytecode_array(state_info),
+        outer_state,
+        FrameStateFunctionInfo::wasm_liftoff_frame_size(FrameStateInfo::function_info(state_info)),
+        FrameStateFunctionInfo::wasm_function_index(FrameStateInfo::function_info(state_info)),
     )
 }
 
 impl InstructionSelector {
     pub unsafe fn GetFrameStateDescriptor(this: *mut Self, node: OpIndex) -> *mut FrameStateDescriptor {
-        let state: *const FrameStateOp = Operation::Cast_FrameStateOp(Graph::Get(Self::turboshaft_graph(this), node));
+        let state =
+            Operation::Cast::<FrameStateOp>(Graph::Get(Self::turboshaft_graph(this), node)) as *const FrameStateOp;
         let desc = GetFrameStateDescriptorInternal(Self::instruction_zone(this), Self::turboshaft_graph(this), state);
         // Include the maximum stack size needed by each parent frame in the deopt
         // chain, as a parent frame may have another call site with more outgoing
@@ -7233,7 +7383,7 @@ impl InstructionSelector {
         max_unoptimized_frame_height: *mut usize,
         max_pushed_argument_count: *mut usize,
         source_position_mode: InstructionSelector_SourcePositionMode,
-        features: CpuFeatureSet,
+        features: EnumSet<u32, u32>,
         enable_scheduling: InstructionSelector_EnableScheduling,
         enable_roots_relative_addressing: InstructionSelector_EnableRootsRelativeAddressing,
         trace_turbo: InstructionSelector_EnableTraceTurboJson,
@@ -7267,26 +7417,29 @@ pub unsafe fn GetFlagsCondition(
     node: OpIndex,
     selector: *mut InstructionSelector,
     supports_float_cmp: bool,
-) -> optional_FlagsCondition {
-    let comparison = Operation::TryCast_ComparisonOp((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
+) -> __Cr_optional_15d95<u8> {
+    let comparison = Operation::turboshaft_TryCast_const_1024_c504d::<
+        ComparisonOp,
+        { OperationT::<ComparisonOp>::turboshaft_opcode_3c93f },
+    >((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
     if !comparison.is_null() {
         if op_eq_MaybeRegisterRepresentation((*comparison).rep.base, RegisterRepresentation::Word32().base)
             || op_eq_MaybeRegisterRepresentation((*comparison).rep.base, RegisterRepresentation::Word64().base)
             || op_eq_MaybeRegisterRepresentation((*comparison).rep.base, RegisterRepresentation::Tagged().base)
         {
             match (*comparison).kind {
-                comparison_op_kind::kEqual => return optional_FlagsCondition::new_FlagsCondition_0(kEqual),
+                comparison_op_kind::kEqual => return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(kEqual),
                 comparison_op_kind::kSignedLessThan => {
-                    return optional_FlagsCondition::new_FlagsCondition_0(kSignedLessThan);
+                    return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(kSignedLessThan);
                 }
                 comparison_op_kind::kSignedLessThanOrEqual => {
-                    return optional_FlagsCondition::new_FlagsCondition_0(kSignedLessThanOrEqual);
+                    return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(kSignedLessThanOrEqual);
                 }
                 comparison_op_kind::kUnsignedLessThan => {
-                    return optional_FlagsCondition::new_FlagsCondition_0(kUnsignedLessThan);
+                    return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(kUnsignedLessThan);
                 }
                 comparison_op_kind::kUnsignedLessThanOrEqual => {
-                    return optional_FlagsCondition::new_FlagsCondition_0(kUnsignedLessThanOrEqual);
+                    return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(kUnsignedLessThanOrEqual);
                 }
                 _ => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
@@ -7297,12 +7450,12 @@ pub unsafe fn GetFlagsCondition(
                 || op_eq_MaybeRegisterRepresentation((*comparison).rep.base, RegisterRepresentation::Float64().base))
         {
             match (*comparison).kind {
-                comparison_op_kind::kEqual => return optional_FlagsCondition::new_FlagsCondition_0(kEqual),
+                comparison_op_kind::kEqual => return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(kEqual),
                 comparison_op_kind::kSignedLessThan => {
-                    return optional_FlagsCondition::new_FlagsCondition_0(kFloatLessThan);
+                    return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(kFloatLessThan);
                 }
                 comparison_op_kind::kSignedLessThanOrEqual => {
-                    return optional_FlagsCondition::new_FlagsCondition_0(kFloatLessThanOrEqual);
+                    return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(kFloatLessThanOrEqual);
                 }
                 _ => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
@@ -7310,7 +7463,7 @@ pub unsafe fn GetFlagsCondition(
             }
         }
     }
-    optional_FlagsCondition::new(nullopt)
+    __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt)
 }
 
 // Search through AND, OR and comparisons.
@@ -7331,16 +7484,24 @@ pub unsafe fn GetFlagsCondition(
 //   logic x, y
 pub unsafe fn FindCompareChain(
     user: OpIndex,
-    mut node: OpIndex,
+    node: OpIndex,
     selector: *mut InstructionSelector,
     zone: *mut Zone,
-    nodes: *mut ZoneVector_CompareChainNode_ptr,
+    nodes: *mut ZoneVector<*mut CompareChainNode>,
     supports_float_cmp: bool,
     supports_test_pattern: bool,
-) -> optional_CompareChainNode_ptr {
-    let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
-    if Operation::Is_8a47(op) || Operation::Is_33ef(op) {
-        let binop: *const WordBinopOp = Operation::Cast_WordBinopOp_const(op);
+) -> __Cr_optional_15d95<*mut CompareChainNode> {
+    let op = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
+    if Operation::turboshaft_Is_const_1005_782df::<
+        { turboshaft_mask_4d841 },
+        { OpMaskT_WordBinopOp_ea70::turboshaft_value_4e65f },
+    >(op)
+        || Operation::turboshaft_Is_const_1005_782df::<
+            { turboshaft_mask_4d841 },
+            { OpMaskT_WordBinopOp_8f79::turboshaft_value_de6e6 },
+        >(op)
+    {
+        let binop = Operation::Cast_const::<WordBinopOp>(op);
         let mut maybe_lhs = FindCompareChain(
             node,
             WordBinopOp::left_Word(binop).base,
@@ -7359,72 +7520,76 @@ pub unsafe fn FindCompareChain(
             supports_float_cmp,
             supports_test_pattern,
         );
-        if maybe_lhs.base.base.base.base.base.has_value() && maybe_rhs.base.base.base.base.base.has_value() {
-            let mut lhs = *optional_CompareChainNode_ptr::value(&raw mut maybe_lhs);
-            let mut rhs = *optional_CompareChainNode_ptr::value(&raw mut maybe_rhs);
+        if maybe_lhs.base.base.base.base.base.__Cr_has_value_const_bef97()
+            && maybe_rhs.base.base.base.base.base.__Cr_has_value_const_bef97()
+        {
+            let lhs = *__Cr_optional_15d95::<*mut CompareChainNode>::__Cr_value_f7c19(&raw mut maybe_lhs);
+            let rhs = *__Cr_optional_15d95::<*mut CompareChainNode>::__Cr_value_f7c19(&raw mut maybe_rhs);
             // Ensure we don't try to combine a logic operation with two logic inputs.
             if CompareChainNode::IsFlagSetting(lhs) || CompareChainNode::IsFlagSetting(rhs) {
-                ZoneVector_CompareChainNode_ptr::push_back(
+                ZoneVector::<*mut CompareChainNode>::internal_push_back_T_ed28d(
                     nodes,
-                    &mut Zone::New_CompareChainNode_bb03(zone, &raw mut node, &raw mut lhs, &raw mut rhs),
+                    &mut Zone::New_CompareChainNode(zone, node, lhs, rhs),
                 );
-                return optional_CompareChainNode_ptr::new_CompareChainNode_ptr_ref_0(
-                    *ZoneVector_CompareChainNode_ptr::back(nodes),
-                );
+                return __Cr_optional_15d95::<*mut CompareChainNode>::__Cr_new_T_389_124fd(*ZoneVector::<
+                    *mut CompareChainNode,
+                >::back(
+                    nodes
+                ));
             }
         }
         // Ensure we remove any valid sub-trees that now cannot be used.
-        ZoneVector_CompareChainNode_ptr::clear(nodes);
-        return optional_CompareChainNode_ptr::new(nullopt);
+        ZoneVector::<*mut CompareChainNode>::internal_clear_b4641(nodes);
+        return __Cr_optional_15d95::<*mut CompareChainNode>::__Cr_new_nullopt_t_f4201(nullopt);
     } else if user.valid() && InstructionSelector::CanCover(selector, user, node) {
         let mut user_condition = GetFlagsCondition(node, selector, supports_float_cmp);
-        if !user_condition.base.base.base.base.base.has_value() {
-            return optional_CompareChainNode_ptr::new(nullopt);
+        if !user_condition.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            return __Cr_optional_15d95::<*mut CompareChainNode>::__Cr_new_nullopt_t_f4201(nullopt);
         }
-        let comparison: *const ComparisonOp = (*selector).base.Cast_ComparisonOp(V_AnyOrNone::new_OpIndex(node));
+        let comparison = (*selector).base.Cast::<ComparisonOp>(V_AnyOrNone::new_OpIndex(node));
         if (*comparison).kind == comparison_op_kind::kEqual
-            && (*selector).base.MatchIntegralZero(ComparisonOp::right_Any(comparison))
+            && (*selector).base.MatchIntegralZero(ComparisonOp::right::<Any>(comparison))
         {
             // Check if this is a TEST pattern: Equal(BitwiseAnd(x, mask), 0).
             // If so, create a TEST leaf node instead of recursing into the
             // BitwiseAnd (which would be treated as a logical combiner).
             // Only architectures with a TEST-style conditional compare (x64's ctest)
             // may do this; others fall through to the negation path below.
-            let left_op: *const Operation =
-                (*selector).base.Get(V_AnyOrNone::new_Any(ComparisonOp::left_Any(comparison)));
+            let left_op = (*selector).base.Get(V_AnyOrNone::new_T::<Any>(ComparisonOp::left::<Any>(comparison)));
             if supports_test_pattern
-                && Operation::Is_8a47(left_op)
-                && InstructionSelector::CanCover(selector, node, ComparisonOp::left_Any(comparison).base)
+                && Operation::turboshaft_Is_const_1005_782df::<
+                    { turboshaft_mask_4d841 },
+                    { OpMaskT_WordBinopOp_ea70::turboshaft_value_4e65f },
+                >(left_op)
+                && InstructionSelector::CanCover(selector, node, ComparisonOp::left::<Any>(comparison).base)
             {
-                return optional_CompareChainNode_ptr::new_CompareChainNode_ptr_0(Zone::New_CompareChainNode_b773(
-                    zone,
-                    &raw mut node,
-                    &mut kEqual,
-                    &mut true,
-                ));
+                return __Cr_optional_15d95::<*mut CompareChainNode>::__Cr_new_T_389_124fd(
+                    Zone::internal_New_T_102_41a51::<CompareChainNode>(zone, CompareChainNode::new(node, kEqual, true)),
+                );
             }
             let mut maybe_negated = FindCompareChain(
                 node,
-                ComparisonOp::left_Any(comparison).base,
+                ComparisonOp::left::<Any>(comparison).base,
                 selector,
                 zone,
                 nodes,
                 supports_float_cmp,
                 supports_test_pattern,
             );
-            if maybe_negated.base.base.base.base.base.has_value() {
-                let negated = *optional_CompareChainNode_ptr::value(&raw mut maybe_negated);
+            if maybe_negated.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                let negated = *__Cr_optional_15d95::<*mut CompareChainNode>::__Cr_value_f7c19(&raw mut maybe_negated);
                 CompareChainNode::MarkRequiresNegation(negated);
-                return optional_CompareChainNode_ptr::new_CompareChainNode_ptr_0(negated);
+                return __Cr_optional_15d95::<*mut CompareChainNode>::__Cr_new_T_389_124fd(negated);
             }
         }
-        return optional_CompareChainNode_ptr::new_CompareChainNode_ptr_0(Zone::New_CompareChainNode_f48c(
+        return __Cr_optional_15d95::<*mut CompareChainNode>::__Cr_new_T_389_124fd(Zone::internal_New_T_102_41a51::<
+            CompareChainNode,
+        >(
             zone,
-            &raw mut node,
-            optional_FlagsCondition::value(&raw mut user_condition),
+            CompareChainNode::new(node, *__Cr_optional_15d95::<u8>::__Cr_value_f7c19(&raw mut user_condition), false),
         ));
     }
-    optional_CompareChainNode_ptr::new(nullopt)
+    __Cr_optional_15d95::<*mut CompareChainNode>::__Cr_new_nullopt_t_f4201(nullopt)
 }
 
 pub unsafe fn GetFlagSettingOperands(
@@ -7435,19 +7600,19 @@ pub unsafe fn GetFlagSettingOperands(
     out_rep: *mut RegisterRepresentation,
 ) {
     let cmp = CompareChainNode::node(node);
-    let cmp_op: *const ComparisonOp = (*selector).base.Cast_ComparisonOp(V_AnyOrNone::new_OpIndex(cmp));
+    let cmp_op = (*selector).base.Cast::<ComparisonOp>(V_AnyOrNone::new_OpIndex(cmp));
     if CompareChainNode::IsTest(node) {
         // TEST pattern: Equal(BitwiseAnd(x, mask), 0)
         // Operands are the BitwiseAnd's inputs.
-        let and_op: *const WordBinopOp = Operation::Cast_WordBinopOp_const(
-            (*selector).base.Get(V_AnyOrNone::new_Any(ComparisonOp::left_Any(cmp_op))),
+        let and_op = Operation::Cast_const::<WordBinopOp>(
+            (*selector).base.Get(V_AnyOrNone::new_T::<Any>(ComparisonOp::left::<Any>(cmp_op))),
         );
         *out_lhs = WordBinopOp::left_Word(and_op).base;
         *out_rhs = WordBinopOp::right_Word(and_op).base;
         *out_rep = (*cmp_op).rep;
     } else {
-        *out_lhs = ComparisonOp::left_Any(cmp_op).base;
-        *out_rhs = ComparisonOp::right_Any(cmp_op).base;
+        *out_lhs = ComparisonOp::left::<Any>(cmp_op).base;
+        *out_rhs = ComparisonOp::right::<Any>(cmp_op).base;
         *out_rep = (*cmp_op).rep;
     }
 }
@@ -7566,8 +7731,10 @@ pub unsafe fn CombineFlagSettingOps(
         let opcode: u32 = rt::known(get_opcode)(rt::same_bytes(lhs_rep), CompareChainNode::IsTest(lhs));
         CompareSequence::InitialCompare(sequence, CompareChainNode::node(lhs), lhs_l, lhs_r, opcode);
     }
-    let is_logical_or =
-        Operation::Is_33ef((*selector).base.Get(V_AnyOrNone::new_OpIndex(CompareChainNode::node(logic_node))));
+    let is_logical_or = Operation::turboshaft_Is_const_1005_782df::<
+        { turboshaft_mask_4d841 },
+        { OpMaskT_WordBinopOp_8f79::turboshaft_value_de6e6 },
+    >((*selector).base.Get(V_AnyOrNone::new_OpIndex(CompareChainNode::node(logic_node))));
     let ccmp_condition: FlagsCondition = if is_logical_or {
         NegateFlagsCondition(CompareChainNode::user_condition(lhs))
     } else {
@@ -7624,7 +7791,7 @@ pub unsafe fn TryBuildConditionalCompareChain(
         return false;
     }
     // Look for a potential chain.
-    let mut logic_nodes = ZoneVector_CompareChainNode_ptr::new(zone);
+    let mut logic_nodes = ZoneVector::<*mut CompareChainNode>::new(zone);
     let root = FindCompareChain(
         OpIndex::Invalid(),
         node,
@@ -7634,22 +7801,22 @@ pub unsafe fn TryBuildConditionalCompareChain(
         supports_float_cmp,
         supports_test_pattern,
     );
-    if !root.base.base.base.base.base.has_value() {
+    if !root.base.base.base.base.base.__Cr_has_value_const_bef97() {
         return false;
     }
-    if ZoneVector_CompareChainNode_ptr::size(&raw const logic_nodes) > FlagsContinuation::kMaxCompareChainSize {
+    if ZoneVector::<*mut CompareChainNode>::size(&raw const logic_nodes) > FlagsContinuation::kMaxCompareChainSize {
         return false;
     }
-    if !CompareChainNode::IsLegalFirstCombine(*ZoneVector_CompareChainNode_ptr::front(&raw mut logic_nodes)) {
+    if !CompareChainNode::IsLegalFirstCombine(*ZoneVector::<*mut CompareChainNode>::front(&raw mut logic_nodes)) {
         return false;
     }
     for logic_node in rt::values(
-        ZoneVector_CompareChainNode_ptr::begin(&raw mut logic_nodes),
-        ZoneVector_CompareChainNode_ptr::end(&raw mut logic_nodes),
+        ZoneVector::<*mut CompareChainNode>::begin(&raw mut logic_nodes),
+        ZoneVector::<*mut CompareChainNode>::end(&raw mut logic_nodes),
     ) {
         CombineFlagSettingOps(logic_node, selector, sequence, get_opcode, adjust_initial_order, adjust_ccmp_operands);
     }
-    let final_cond = CompareChainNode::user_condition(*ZoneVector_CompareChainNode_ptr::back(&raw mut logic_nodes));
+    let final_cond = CompareChainNode::user_condition(*ZoneVector::<*mut CompareChainNode>::back(&raw mut logic_nodes));
     *condition =
         if FlagsContinuation::condition(cont) == kNotEqual { final_cond } else { NegateFlagsCondition(final_cond) };
     true
@@ -7668,7 +7835,7 @@ pub struct FlagsContinuation {
     pub final_condition_: FlagsCondition,
     pub num_conditional_compares_: u32,
     // kFlags_conditional_*.
-    pub compares_: array_ConditionalCompare_4,
+    pub compares_: __Cr_array_b7f31<FlagsContinuation_ConditionalCompare, 4>,
     pub reason_: DeoptimizeReason,
     pub node_id_: u32,
     pub feedback_: FeedbackSource,
@@ -7708,7 +7875,7 @@ impl FlagsContinuation {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).mode_ = kFlags_none;
-        (*this).compares_ = array_ConditionalCompare_4::new();
+        (*this).compares_ = __Cr_array_b7f31::<FlagsContinuation_ConditionalCompare, 4>::__Cr_new_67e7c();
         (*this).feedback_ = FeedbackSource::new();
         (*this).frame_state_or_result_ = OpIndex::new();
         (*this).true_value_ = OpIndex::new();
@@ -7742,7 +7909,7 @@ impl FlagsContinuation {
         reason: DeoptimizeReason,
         node_id: u32,
         feedback: FeedbackSource,
-        frame_state: V_EagerFrameState,
+        frame_state: V<EagerFrameState>,
     ) -> Self {
         rt::local!(v_1, Self);
         Self::ctor_FlagsMode_FlagsCondition_DeoptimizeReason_u32_F(
@@ -7764,7 +7931,7 @@ impl FlagsContinuation {
         reason: DeoptimizeReason,
         node_id: u32,
         feedback: FeedbackSource,
-        frame_state: OptionalV_EagerFrameState,
+        frame_state: OptionalV<EagerFrameState>,
     ) -> Self {
         // Tests (e.g. test-instruction-scheduler.cc) may not pass a valid
         // frame_state as that doesn't matter for the test.
@@ -7873,7 +8040,7 @@ impl FlagsContinuation {
 
     #[inline]
     pub unsafe fn OverwriteAndNegateIfEqual(this: *mut Self, condition: FlagsCondition) {
-        let negate: bool = (*this).condition_ == kEqual;
+        let negate = (*this).condition_ == kEqual;
         (*this).condition_ = condition;
         if negate {
             Self::Negate(this);
@@ -7902,9 +8069,9 @@ impl FlagsContinuation {
     // Encodes this flags continuation into the given opcode.
     #[inline]
     pub unsafe fn Encode(this: *mut Self, mut opcode: u32) -> u32 {
-        opcode |= FlagsModeField::encode((*this).mode_);
+        opcode |= FlagsModeField::base_encode_T_ab1f7::<{ base_kShift_c9e3a }>((*this).mode_);
         if (*this).mode_ != kFlags_none {
-            opcode |= FlagsConditionField::encode((*this).condition_);
+            opcode |= FlagsConditionField::base_encode_T_32665::<{ base_kShift_28f21 }>((*this).condition_);
         }
         opcode
     }
@@ -7920,7 +8087,7 @@ impl FlagsContinuation {
     ) {
         (*this).mode_ = mode;
         (*this).condition_ = condition;
-        (*this).compares_ = array_ConditionalCompare_4::new();
+        (*this).compares_ = __Cr_array_b7f31::<FlagsContinuation_ConditionalCompare, 4>::__Cr_new_67e7c();
         (*this).feedback_ = FeedbackSource::new();
         (*this).frame_state_or_result_ = OpIndex::new();
         (*this).true_block_ = true_block;
@@ -7942,7 +8109,7 @@ impl FlagsContinuation {
     ) {
         (*this).mode_ = mode;
         (*this).condition_ = condition;
-        (*this).compares_ = array_ConditionalCompare_4::new();
+        (*this).compares_ = __Cr_array_b7f31::<FlagsContinuation_ConditionalCompare, 4>::__Cr_new_67e7c();
         (*this).reason_ = reason;
         (*this).node_id_ = node_id;
         (*this).feedback_ = feedback;
@@ -7956,7 +8123,7 @@ impl FlagsContinuation {
     pub unsafe fn ctor_FlagsCondition_OpIndex(this: *mut Self, condition: FlagsCondition, result: OpIndex) {
         (*this).mode_ = kFlags_set;
         (*this).condition_ = condition;
-        (*this).compares_ = array_ConditionalCompare_4::new();
+        (*this).compares_ = __Cr_array_b7f31::<FlagsContinuation_ConditionalCompare, 4>::__Cr_new_67e7c();
         (*this).feedback_ = FeedbackSource::new();
         (*this).frame_state_or_result_ = result;
         (*this).true_value_ = OpIndex::new();
@@ -7968,7 +8135,7 @@ impl FlagsContinuation {
     pub unsafe fn ctor_FlagsCondition_TrapId(this: *mut Self, condition: FlagsCondition, trap_id: TrapId) {
         (*this).mode_ = kFlags_trap;
         (*this).condition_ = condition;
-        (*this).compares_ = array_ConditionalCompare_4::new();
+        (*this).compares_ = __Cr_array_b7f31::<FlagsContinuation_ConditionalCompare, 4>::__Cr_new_67e7c();
         (*this).feedback_ = FeedbackSource::new();
         (*this).frame_state_or_result_ = OpIndex::new();
         (*this).trap_id_ = trap_id;
@@ -7987,7 +8154,7 @@ impl FlagsContinuation {
     ) {
         (*this).mode_ = kFlags_select;
         (*this).condition_ = condition;
-        (*this).compares_ = array_ConditionalCompare_4::new();
+        (*this).compares_ = __Cr_array_b7f31::<FlagsContinuation_ConditionalCompare, 4>::__Cr_new_67e7c();
         (*this).feedback_ = FeedbackSource::new();
         (*this).frame_state_or_result_ = result;
         (*this).true_value_ = true_value;
@@ -8049,21 +8216,21 @@ pub struct InstructionSelector {
     pub zone_: *mut Zone,
     pub linkage_: *mut Linkage,
     pub sequence_: *mut InstructionSequence,
-    pub source_positions_: *mut GrowingOpIndexSidetable_SourcePosition,
+    pub source_positions_: *mut GrowingOpIndexSidetable<SourcePosition>,
     pub source_position_mode_: InstructionSelector_SourcePositionMode,
-    pub features_: CpuFeatureSet,
+    pub features_: EnumSet<u32, u32>,
     pub schedule_: *mut Graph,
     pub current_block_: *const Block,
-    pub instructions_: ZoneVector_Instruction_ptr,
-    pub continuation_inputs_: InstructionOperandVector,
-    pub continuation_outputs_: InstructionOperandVector,
-    pub continuation_temps_: InstructionOperandVector,
+    pub instructions_: ZoneVector<*mut Instruction>,
+    pub continuation_inputs_: ZoneVector<InstructionOperand>,
+    pub continuation_outputs_: ZoneVector<InstructionOperand>,
+    pub continuation_temps_: ZoneVector<InstructionOperand>,
     pub defined_: BitVector,
     pub used_: BitVector,
-    pub effect_level_: IntVector,
+    pub effect_level_: ZoneVector<i32>,
     pub current_effect_level_: i32,
-    pub virtual_registers_: IntVector,
-    pub virtual_register_rename_: IntVector,
+    pub virtual_registers_: ZoneVector<i32>,
+    pub virtual_register_rename_: ZoneVector<i32>,
     pub scheduler_: *mut InstructionScheduler,
     pub enable_scheduling_: InstructionSelector_EnableScheduling,
     pub enable_roots_relative_addressing_: InstructionSelector_EnableRootsRelativeAddressing,
@@ -8083,14 +8250,14 @@ pub struct InstructionSelector {
     pub max_unoptimized_frame_height_: *mut usize,
     pub max_pushed_argument_count_: *mut usize,
     // Turboshaft-adapter only.
-    pub turboshaft_use_map_: optional_UseMap,
-    pub trapping_loads_to_remove_: optional_BitVector,
-    pub additional_trapping_instructions_: optional_BitVector,
+    pub turboshaft_use_map_: __Cr_optional_695cf<UseMap, __optional_move_base_UseMap_0>,
+    pub trapping_loads_to_remove_: __Cr_optional_695cf<BitVector, __optional_move_base_BitVector_0>,
+    pub additional_trapping_instructions_: __Cr_optional_695cf<BitVector, __optional_move_base_BitVector_0>,
     pub node_count_: usize,
     // Holds lazily-computed results for whether phi nodes guarantee their upper
     // 32 bits to be zero. Indexed by node ID; nobody reads or writes the values
     // for non-phi nodes.
-    pub phi_states_: ZoneVector_Upper32BitsState,
+    pub phi_states_: ZoneVector<u8>,
     pub params_to_decompress_: ZoneVector_pair_OpIndex_i32,
     pub param_instructions_start_: i32,
 }
@@ -8103,8 +8270,10 @@ impl rt::Destroy for InstructionSelector {
 impl InstructionSelector {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        optional_UseMap::dtor(&raw mut (*this).turboshaft_use_map_);
-        ZoneUnorderedMap_FrameStateInput_f2c2::dtor(&raw mut (*this).state_values_cache_);
+        __Cr_optional_695cf::<UseMap, __optional_move_base_UseMap_0>::__Cr_dtor_c5995(
+            &raw mut (*this).turboshaft_use_map_,
+        );
+        ZoneUnorderedMap_FrameStateInput_f2c2::internal_dtor_01029(&raw mut (*this).state_values_cache_);
     }
 }
 
@@ -8144,7 +8313,7 @@ impl InstructionSelector {
     pub const kEnsureDeterministicNan: InstructionSelector_EnsureDeterministicNan = true;
 
     #[inline]
-    pub unsafe fn IsSupported(this: *const Self, f: CpuFeature) -> bool { (*this).features_.contains(f) }
+    pub unsafe fn IsSupported(this: *const Self, f: CpuFeature) -> bool { (*this).features_.contains_CpuFeature(f) }
 
     // Checks if {node} is currently live.
     #[inline]
@@ -8164,19 +8333,19 @@ impl InstructionSelector {
 
     #[inline]
     pub unsafe fn Inputs_WordBinopOp(this: *mut Self, node: OpIndex) -> tuple_V_Any_V_Any {
-        let op: *const WordBinopOp = (*this).base.Cast_WordBinopOp(V_AnyOrNone::new_OpIndex(node));
-        Self::InputsImpl_WordBinopOp_0_1(this, op, rt::zeroed!(integer_sequence_usize_0_1))
+        let op = (*this).base.Cast::<WordBinopOp>(V_AnyOrNone::new_OpIndex(node));
+        Self::InputsImpl_WordBinopOp_0_1(this, op, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
     }
 
     #[inline]
     pub unsafe fn InputsImpl_WordBinopOp_0_1(
         this: *mut Self,
         op: *const WordBinopOp,
-        p2: integer_sequence_usize_0_1,
+        p2: __Cr_integer_sequence_9525d<usize>,
     ) -> tuple_V_Any_V_Any {
         make_tuple_V_Any_V_Any(
-            OperationT_WordBinopOp::input(&raw const (*op).base.base, 0),
-            OperationT_WordBinopOp::input(&raw const (*op).base.base, 1),
+            OperationT::<WordBinopOp>::turboshaft_input_usize_const_07595(op as *const OperationT<WordBinopOp>, 0),
+            OperationT::<WordBinopOp>::turboshaft_input_usize_const_07595(op as *const OperationT<WordBinopOp>, 1),
         )
     }
 
@@ -8184,7 +8353,12 @@ impl InstructionSelector {
     // though it has a required_when_unused effect.
     #[inline]
     pub unsafe fn SetTrappingLoadToRemove(this: *mut Self, node: OpIndex) {
-        BitVector::Add(optional_BitVector::op_arrow(&raw mut (*this).trapping_loads_to_remove_), node.id() as i32);
+        BitVector::Add(
+            __Cr_optional_695cf::<BitVector, __optional_move_base_BitVector_0>::__Cr_op_arrow_92809(
+                &raw mut (*this).trapping_loads_to_remove_,
+            ),
+            node.id() as i32,
+        );
     }
 
     // Records that this node embeds a TrappingLoad as operand, and so it is
@@ -8193,7 +8367,9 @@ impl InstructionSelector {
     #[inline]
     pub unsafe fn MarkAsTrappingInstruction(this: *mut Self, node: OpIndex) {
         BitVector::Add(
-            optional_BitVector::op_arrow(&raw mut (*this).additional_trapping_instructions_),
+            __Cr_optional_695cf::<BitVector, __optional_move_base_BitVector_0>::__Cr_op_arrow_92809(
+                &raw mut (*this).additional_trapping_instructions_,
+            ),
             node.id() as i32,
         );
     }
@@ -8220,7 +8396,7 @@ impl InstructionSelector {
     }
 
     #[inline]
-    pub unsafe fn rpo_order(this: *mut Self, schedule: *mut Graph) -> *const ZoneVector_Block_ptr {
+    pub unsafe fn rpo_order(this: *mut Self, schedule: *mut Graph) -> *const ZoneVector<*mut Block> {
         Graph::blocks_vector(schedule)
     }
 
@@ -8235,13 +8411,15 @@ impl InstructionSelector {
     }
 
     #[inline]
-    pub unsafe fn nodes(this: *mut Self, block: *const Block) -> iterator_range_OpIndexIterator {
+    pub unsafe fn nodes(this: *mut Self, block: *const Block) -> iterator_range<Graph_OpIndexIterator> {
         Graph::OperationIndices((*this).schedule_, block)
     }
 
     #[inline]
     pub unsafe fn IsHeapConstant(this: *const Self, node: OpIndex) -> bool {
-        let constant: *const ConstantOp = (*this).base.TryCast_ConstantOp(V_AnyOrNone::new_OpIndex(node));
+        let constant = (*this)
+            .base
+            .turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ConstantOp, { opcode_ }>(V_AnyOrNone::new_OpIndex(node));
         if constant.is_null() {
             return false;
         }
@@ -8250,7 +8428,9 @@ impl InstructionSelector {
 
     #[inline]
     pub unsafe fn IsExternalConstant(this: *const Self, node: OpIndex) -> bool {
-        let constant: *const ConstantOp = (*this).base.TryCast_ConstantOp(V_AnyOrNone::new_OpIndex(node));
+        let constant = (*this)
+            .base
+            .turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ConstantOp, { opcode_ }>(V_AnyOrNone::new_OpIndex(node));
         if constant.is_null() {
             return false;
         }
@@ -8259,13 +8439,15 @@ impl InstructionSelector {
 
     #[inline]
     pub unsafe fn IsRelocatableWasmConstant(this: *const Self, node: OpIndex) -> bool {
-        let constant: *const ConstantOp = (*this).base.TryCast_ConstantOp(V_AnyOrNone::new_OpIndex(node));
+        let constant = (*this)
+            .base
+            .turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ConstantOp, { opcode_ }>(V_AnyOrNone::new_OpIndex(node));
         if constant.is_null() {
             return false;
         }
-        turboshaft_op_eq_Kind_Kind_Kind_Kind_ref_any_of_Kind_Kind_40_1b674(
+        op_eq(
             (*constant).kind,
-            turboshaft_any_of_Kind_Kind_b47f9::new(
+            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
                 &constant_op_kind::kRelocatableWasmCall,
                 &constant_op_kind::kRelocatableWasmStubCall,
             ),
@@ -8279,8 +8461,14 @@ impl InstructionSelector {
 
     #[inline]
     pub unsafe fn is_load(this: *const Self, node: OpIndex) -> bool {
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
-        Operation::Is_LoadOp(op) || Operation::Is_Simd128LoadTransformOp(op) || Operation::Is_Simd256LoadTransformOp(op)
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<LoadOp>::turboshaft_opcode_52898 }>(op)
+            || Operation::turboshaft_Is_const_1005_d8ecd::<
+                { OperationT::<Simd128LoadTransformOp>::turboshaft_opcode_61530 },
+            >(op)
+            || Operation::turboshaft_Is_const_1005_d8ecd::<
+                { OperationT::<Simd256LoadTransformOp>::turboshaft_opcode_62435 },
+            >(op)
     }
 }
 
@@ -8302,13 +8490,14 @@ impl InstructionSelector_LoadView {
         (*this).load_transform256_ = std::ptr::null::<Simd256LoadTransformOp>();
         match (*Graph::Get(graph, (*this).node_)).opcode {
             opcode::kLoad => {
-                (*this).load_ = Operation::Cast_LoadOp(Graph::Get(graph, (*this).node_));
+                (*this).load_ = Operation::Cast::<LoadOp>(Graph::Get(graph, (*this).node_));
             }
             opcode::kSimd128LoadTransform => {
-                (*this).load_transform_ = Operation::Cast_Simd128LoadTransformOp(Graph::Get(graph, (*this).node_));
+                (*this).load_transform_ = Operation::Cast::<Simd128LoadTransformOp>(Graph::Get(graph, (*this).node_));
             }
             opcode::kSimd256LoadTransform => {
-                (*this).load_transform256_ = Operation::Cast_Simd256LoadTransformOp(Graph::Get(graph, (*this).node_));
+                (*this).load_transform256_ =
+                    Operation::Cast::<Simd256LoadTransformOp>(Graph::Get(graph, (*this).node_));
             }
             _ => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
@@ -8327,13 +8516,13 @@ impl InstructionSelector_LoadView {
 
     #[inline]
     pub unsafe fn is_trapping(this: *const Self) -> bool {
-        let t_2: LoadOp_Kind = Self::kind(this);
+        let t_2 = Self::kind(this);
         t_2.with_trap_handler()
     }
 
     #[inline]
     pub unsafe fn has_shared_base(this: *const Self) -> bool {
-        let t_2: LoadOp_Kind = Self::kind(this);
+        let t_2 = Self::kind(this);
         t_2.shared_base()
     }
 
@@ -8372,7 +8561,7 @@ impl InstructionSelector_StoreView {
     #[inline]
     pub unsafe fn new(graph: *mut Graph, node: OpIndex) -> Self {
         let mut this = Self { node_: node, op_: std::ptr::null::<StoreOp>() };
-        this.op_ = Operation::Cast_StoreOp(Graph::Get(graph, this.node_));
+        this.op_ = Operation::Cast::<StoreOp>(Graph::Get(graph, this.node_));
         this
     }
 
@@ -8385,7 +8574,7 @@ impl InstructionSelector_StoreView {
     pub unsafe fn ts_stored_rep(self) -> MemoryRepresentation { (*self.op_).stored_rep }
 
     #[inline]
-    pub unsafe fn memory_order(self) -> optional_AtomicMemoryOrder { StoreOp::memory_order(self.op_) }
+    pub unsafe fn memory_order(self) -> __Cr_optional_15d95<u8> { StoreOp::memory_order(self.op_) }
 
     #[inline]
     pub unsafe fn access_kind(self) -> MemoryAccessKind {
@@ -8450,27 +8639,29 @@ impl rt::Destroy for InstructionSelector_SimdShuffleView {
 
 impl InstructionSelector_SimdShuffleView {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_i32_2::dtor(&raw mut (*this).input_mapping_); }
+    pub unsafe fn dtor(this: *mut Self) { SmallVector_i32_2::base_dtor_3888b(&raw mut (*this).input_mapping_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, graph: *const Graph, node: OpIndex) {
         (*this).node_ = node;
-        SmallVector_i32_2::ctor(&raw mut (*this).input_mapping_);
-        (*this).op128_ = Operation::Cast_Simd128ShuffleOp_const(Graph::Get_const(graph, node));
+        SmallVector_i32_2::ctor::<{ base_kInlineSize_be768 }>(&raw mut (*this).input_mapping_);
+        (*this).op128_ = Operation::Cast_const::<Simd128ShuffleOp>(Graph::Get_const(graph, node));
         // Initialize input mapping.
         let mut i: i32 = 0;
-        while i < FixedArityOperationT_2_Simd128ShuffleOp::input_count as i32 {
+        while i < turboshaft_input_count_39490 as i32 {
             SmallVector_i32_2::push_back(&raw mut (*this).input_mapping_, i);
             i = i.wrapping_add(1);
         }
     }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const u8 { array_u8_16::data_const(&raw const (*(*this).op128_).shuffle) }
+    pub unsafe fn data(this: *const Self) -> *const u8 {
+        __Cr_array_b7f31::<u8, 16>::data_const(&raw const (*(*this).op128_).shuffle)
+    }
 
     #[inline]
     pub unsafe fn input(this: *const Self, index: i32) -> OpIndex {
-        OperationT_Simd128ShuffleOp::input(
+        OperationT::<Simd128ShuffleOp>::turboshaft_input_usize_const_07595(
             &raw const (*(*this).op128_).base.base,
             *SmallVector_i32_2::op_index_const(&raw const (*this).input_mapping_, index as usize) as usize,
         )
@@ -8479,7 +8670,7 @@ impl InstructionSelector_SimdShuffleView {
 
     #[inline]
     pub unsafe fn SwapInputs(this: *mut Self) {
-        __Cr_swap_i32_i32_ref_i32_ref_41_ae0a1(
+        __Cr_swap_T_T_41_4e003::<i32>(
             SmallVector_i32_2::op_index(&raw mut (*this).input_mapping_, 0),
             SmallVector_i32_2::op_index(&raw mut (*this).input_mapping_, 1),
         );
@@ -8579,9 +8770,9 @@ impl InstructionSelector {
             16usize,
         );
         let mut needs_swap = false;
-        let inputs_equal: bool = Self::GetVirtualRegister(this, InstructionSelector_SimdShuffleView::input(view, 0))
+        let inputs_equal = Self::GetVirtualRegister(this, InstructionSelector_SimdShuffleView::input(view, 0))
             == Self::GetVirtualRegister(this, InstructionSelector_SimdShuffleView::input(view, 1));
-        SimdShuffle::CanonicalizeShuffle_16_16(inputs_equal, shuffle, &raw mut needs_swap, is_swizzle);
+        SimdShuffle::CanonicalizeShuffle::<16>(inputs_equal, shuffle, &raw mut needs_swap, is_swizzle);
         if needs_swap {
             Self::SwapShuffleInputs(this, view);
         }
@@ -8602,8 +8793,13 @@ impl InstructionSelector {
     pub unsafe fn sequence(this: *const Self) -> *mut InstructionSequence { (*this).sequence_ }
 
     #[inline]
-    pub unsafe fn turboshaft_uses(this: *const Self, node: OpIndex) -> Vector_const_OpIndex {
-        UseMap::uses(optional_UseMap::op_arrow(&raw const (*this).turboshaft_use_map_), node)
+    pub unsafe fn turboshaft_uses(this: *const Self, node: OpIndex) -> base_Vector_d161b<OpIndex> {
+        UseMap::uses(
+            __Cr_optional_695cf::<UseMap, __optional_move_base_UseMap_0>::__Cr_op_arrow_const_70623(
+                &raw const (*this).turboshaft_use_map_,
+            ),
+            node,
+        )
     }
 
     #[inline]

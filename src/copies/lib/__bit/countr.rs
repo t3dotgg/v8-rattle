@@ -12,13 +12,4 @@
 pub unsafe fn __countr_zero_u8(__t: u8) -> i32 { __t.trailing_zeros() as i32 }
 
 #[inline]
-pub unsafe fn __countr_zero_u32(__t: u32) -> i32 { __t.trailing_zeros() as i32 }
-
-#[inline]
-pub unsafe fn __countr_zero_usize(__t: usize) -> i32 { __t.trailing_zeros() as i32 }
-
-#[inline]
 pub unsafe fn __countr_zero_u16(__t: u16) -> i32 { __t.trailing_zeros() as i32 }
-
-#[inline]
-pub unsafe fn countr_zero_u32(__t: u32) -> i32 { __countr_zero_u32(__t) }

@@ -29,31 +29,28 @@
 //
 // From third_party/googletest/src/googletest/src/gtest-internal-inl.h
 
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::imports::{__errno_location, close, strtoull, write};
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
-use crate::lib::__utility::swap::__Cr_swap_i32_i32_ref_i32_ref_41_ae0a1;
+use crate::lib::__algorithm::for_each::for_each;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    unique_ptr_AbstractSocketWriter, unique_ptr_DeathTestFactory, unique_ptr_InternalRunDeathTestFlag,
+};
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::{
+    __Cr_vector_a38e9, vector_Environment_ptr, vector_TestPartResult, vector_TestSuite_ptr, vector_TraceInfo,
+    vector_i32,
+};
 use crate::lib::set::set_string;
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8, string,
 };
-use crate::src::copies::lib::__vector::vector::vector_i32;
-use crate::test_::common::copies::lib::__algorithm::for_each::{for_each_2022, for_each_23b2, for_each_4b6a, for_each_9fad};
-use crate::test_::common::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_TestInfo_ptr_ptr, __wrap_iter_const_TestPartResult_ptr, __wrap_iter_const_TestSuite_ptr_ptr,
-    op_eq___wrap_iter_const_TestInfo_ptr_ptr_ref, op_eq___wrap_iter_const_TestPartResult_ptr_ref,
-    op_eq___wrap_iter_const_TestSuite_ptr_ptr_ref,
-};
-use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    unique_ptr_AbstractSocketWriter, unique_ptr_DeathTestFactory, unique_ptr_InternalRunDeathTestFlag,
-};
-use crate::test_::common::copies::lib::__vector::vector::{
-    vector_Environment_ptr, vector_TestEventListener_ptr, vector_TestInfo_ptr, vector_TestPartResult,
-    vector_TestSuite_ptr, vector_TraceInfo,
-};
-use crate::test_::common::copies::lib::unordered_map::unordered_map_string_TestSuite_ptr;
+use crate::lib::unordered_map::unordered_map_string_TestSuite_ptr;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     EmptyTestEventListener, Environment, Environment_vtable, TestEventListener, TestEventListener_vtable,
     TestEventListeners, TestInfo, TestProperty, TestResult, TestSuite, TestSuite_vtable, UnitTest,
@@ -73,7 +70,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     ParameterizedTestSuiteRegistry, TypeParameterizedTestSuiteRegistry,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{
-    GTEST_FATAL, GTEST_WARNING, GTestLog, IsDigit, Mutex, ThreadLocal_a690, ThreadLocal_vector_TraceInfo,
+    GTEST_FATAL, GTEST_WARNING, GTestLog, IsDigit, Mutex, ThreadLocal,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     FLAGS_gtest_also_run_disabled_tests, FLAGS_gtest_break_on_failure, FLAGS_gtest_brief, FLAGS_gtest_catch_exceptions,
@@ -97,7 +94,7 @@ pub unsafe fn GetRandomSeedFromFlag(random_seed_flag: i32) -> i32 {
     let raw_seed: u32 = if random_seed_flag == 0 { GetTimeInMillis() as u32 } else { random_seed_flag as u32 };
     // Normalizes the actual seed to range [1, kMaxRandomSeed] such that
     // it's easy to type.
-    let normalized_seed: i32 = ((raw_seed.wrapping_sub(1) % kMaxRandomSeed as u32) as i32).wrapping_add(1);
+    let normalized_seed = ((raw_seed.wrapping_sub(1) % kMaxRandomSeed as u32) as i32).wrapping_add(1);
     normalized_seed
 }
 
@@ -136,7 +133,7 @@ pub unsafe fn GetNextRandomSeed(seed: i32) -> i32 {
             );
         }
     }
-    let next_seed: i32 = seed.wrapping_add(1);
+    let next_seed = seed.wrapping_add(1);
     if next_seed > kMaxRandomSeed { 1 } else { next_seed }
 }
 
@@ -232,31 +229,31 @@ impl GTestFlagSaver {
         *FLAGS_gtest_stack_trace_depth.p() = (*this).stack_trace_depth_;
         string::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_stream_result_to.p(), &raw const (*this).stream_result_to_);
         *FLAGS_gtest_throw_on_failure.p() = (*this).throw_on_failure_;
-        string::dtor(&raw mut (*this).stream_result_to_);
-        string::dtor(&raw mut (*this).output_);
-        string::dtor(&raw mut (*this).internal_run_death_test_);
-        string::dtor(&raw mut (*this).filter_);
-        string::dtor(&raw mut (*this).death_test_style_);
-        string::dtor(&raw mut (*this).color_);
+        string::__Cr_dtor_8796b(&raw mut (*this).stream_result_to_);
+        string::__Cr_dtor_8796b(&raw mut (*this).output_);
+        string::__Cr_dtor_8796b(&raw mut (*this).internal_run_death_test_);
+        string::__Cr_dtor_8796b(&raw mut (*this).filter_);
+        string::__Cr_dtor_8796b(&raw mut (*this).death_test_style_);
+        string::__Cr_dtor_8796b(&raw mut (*this).color_);
     }
 }
 
 // Returns the number of elements in the given container that satisfy
 // the given predicate.
 #[inline]
-pub unsafe fn CountIf_vector_TestInfo_ptr_fn(
-    c: *const vector_TestInfo_ptr,
-    predicate: Option<unsafe fn(*const TestInfo) -> bool>,
+pub unsafe fn CountIf<T: Copy>(
+    c: *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
+    predicate: Option<unsafe fn(*const T) -> bool>,
 ) -> i32 {
     // Implemented as an explicit loop since std::count_if() in libCstd on
     // Solaris has a non-standard signature.
     let mut count: i32 = 0;
-    let mut it = vector_TestInfo_ptr::begin_const(c);
-    while !op_eq___wrap_iter_const_TestInfo_ptr_ptr_ref(it, vector_TestInfo_ptr::end_const(c)) {
+    let mut it = __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::begin_const(c);
+    while !__Cr_op_eq_T_T_1f82b::<*mut T>(it, __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::end_const(c)) {
         if rt::known(predicate)(*it.op_deref()) {
             count = count.wrapping_add(1);
         }
-        __wrap_iter_const_TestInfo_ptr_ptr::op_inc(&raw mut it);
+        __wrap_iter::<*const *mut T>::__Cr_op_inc_9f5ff(&raw mut it);
     }
     count
 }
@@ -269,58 +266,26 @@ pub unsafe fn CountIf_vector_TestPartResult_fn(
     // Implemented as an explicit loop since std::count_if() in libCstd on
     // Solaris has a non-standard signature.
     let mut count: i32 = 0;
-    let mut it = vector_TestPartResult::begin(c);
-    while !op_eq___wrap_iter_const_TestPartResult_ptr_ref(it, vector_TestPartResult::end_const(c)) {
+    let mut it = vector_TestPartResult::begin_const(c);
+    while !__Cr_op_eq_T_T_1f82b::<TestPartResult>(it, vector_TestPartResult::end_const(c)) {
         if rt::known(predicate)(it.op_deref()) {
             count = count.wrapping_add(1);
         }
-        __wrap_iter_const_TestPartResult_ptr::op_inc(&raw mut it);
-    }
-    count
-}
-
-#[inline]
-pub unsafe fn CountIf_vector_TestSuite_ptr_fn(
-    c: *const vector_TestSuite_ptr,
-    predicate: Option<unsafe fn(*const TestSuite) -> bool>,
-) -> i32 {
-    // Implemented as an explicit loop since std::count_if() in libCstd on
-    // Solaris has a non-standard signature.
-    let mut count: i32 = 0;
-    let mut it = vector_TestSuite_ptr::begin_const(c);
-    while !op_eq___wrap_iter_const_TestSuite_ptr_ptr_ref(it, vector_TestSuite_ptr::end_const(c)) {
-        if rt::known(predicate)(*it.op_deref()) {
-            count = count.wrapping_add(1);
-        }
-        __wrap_iter_const_TestSuite_ptr_ptr::op_inc(&raw mut it);
+        __wrap_iter::<*const TestPartResult>::__Cr_op_inc_9f5ff(&raw mut it);
     }
     count
 }
 
 // Applies a function/functor to each element in the container.
-pub unsafe fn ForEach_vector_Environment_ptr_fn(
-    c: *const vector_Environment_ptr,
-    functor: Option<unsafe fn(*mut Environment)>,
+pub unsafe fn ForEach<T: Copy>(
+    c: *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
+    functor: Option<unsafe fn(*mut T)>,
 ) {
-    for_each_2022(vector_Environment_ptr::begin_const(c), vector_Environment_ptr::end_const(c), functor);
-}
-
-pub unsafe fn ForEach_vector_TestEventListener_ptr_fn(
-    c: *const vector_TestEventListener_ptr,
-    functor: Option<unsafe fn(*mut TestEventListener)>,
-) {
-    for_each_4b6a(vector_TestEventListener_ptr::begin_const(c), vector_TestEventListener_ptr::end_const(c), functor);
-}
-
-pub unsafe fn ForEach_vector_TestInfo_ptr_fn(c: *const vector_TestInfo_ptr, functor: Option<unsafe fn(*mut TestInfo)>) {
-    for_each_23b2(vector_TestInfo_ptr::begin_const(c), vector_TestInfo_ptr::end_const(c), functor);
-}
-
-pub unsafe fn ForEach_vector_TestSuite_ptr_fn(
-    c: *const vector_TestSuite_ptr,
-    functor: Option<unsafe fn(*mut TestSuite)>,
-) {
-    for_each_9fad(vector_TestSuite_ptr::begin_const(c), vector_TestSuite_ptr::end_const(c), functor);
+    for_each::<T>(
+        __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::begin_const(c),
+        __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::end_const(c),
+        functor,
+    );
 }
 
 // Returns the i-th element of the vector, or default_value if i is not
@@ -404,11 +369,11 @@ pub unsafe fn ShuffleRange_i32(random: *mut Random, begin: i32, end: i32, v: *mu
     }
     // Fisher-Yates shuffle, from
     // https://en.wikipedia.org/wiki/Fisher-Yates_shuffle
-    let mut range_width: i32 = end.wrapping_sub(begin);
+    let mut range_width = end.wrapping_sub(begin);
     while range_width >= 2 {
-        let last_in_range: i32 = begin.wrapping_add(range_width).wrapping_sub(1);
-        let selected: i32 = begin.wrapping_add(Random::Generate(random, range_width as u32) as i32);
-        __Cr_swap_i32_i32_ref_i32_ref_41_ae0a1(
+        let last_in_range = begin.wrapping_add(range_width).wrapping_sub(1);
+        let selected = begin.wrapping_add(Random::Generate(random, range_width as u32) as i32);
+        __Cr_swap_T_T_41_4e003::<i32>(
             vector_i32::op_index(v, selected as usize),
             vector_i32::op_index(v, last_in_range as usize),
         );
@@ -465,7 +430,7 @@ impl rt::Destroy for TestPropertyKeyIs {
 
 impl TestPropertyKeyIs {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).key_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).key_); }
 
     // Constructor.
     //
@@ -615,7 +580,7 @@ impl TraceInfo {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).message); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message); }
 }
 
 // This is the default global test part result reporter used in UnitTestImpl.
@@ -724,7 +689,7 @@ pub struct UnitTestImpl {
     // Protects read and write access to global_test_part_result_reporter_.
     pub global_test_part_result_reporter_mutex_: Mutex,
     // Points to (but doesn't own) the per-thread test part result reporter.
-    pub per_thread_test_part_result_reporter_: ThreadLocal_a690,
+    pub per_thread_test_part_result_reporter_: ThreadLocal<*mut TestPartResultReporterInterface>,
     // The vector of environments that need to be set-up/torn-down
     // before/after the tests are run.
     pub environments_: vector_Environment_ptr,
@@ -792,7 +757,7 @@ pub struct UnitTestImpl {
     pub internal_run_death_test_flag_: unique_ptr_InternalRunDeathTestFlag,
     pub death_test_factory_: unique_ptr_DeathTestFactory,
     // A per-thread stack of traces created by the SCOPED_TRACE() macro.
-    pub gtest_trace_stack_: ThreadLocal_vector_TraceInfo,
+    pub gtest_trace_stack_: ThreadLocal<vector_TraceInfo>,
     // The value of GTEST_FLAG(catch_exceptions) at the moment RunAllTests()
     // starts.
     pub catch_exceptions_: bool,
@@ -947,7 +912,7 @@ impl UnitTestImpl {
     // Clears the results of all tests, except the ad hoc tests.
     #[inline]
     pub unsafe fn ClearNonAdHocTestResult(this: *mut Self) {
-        ForEach_vector_TestSuite_ptr_fn(&raw const (*this).test_suites_, Some(TestSuite::ClearTestSuiteResult));
+        ForEach::<TestSuite>(&raw const (*this).test_suites_, Some(TestSuite::ClearTestSuiteResult));
     }
 }
 
@@ -973,12 +938,12 @@ impl UnitTestImpl {
     // Getters for the per-thread Google Test trace stack.
     #[inline]
     pub unsafe fn gtest_trace_stack(this: *mut Self) -> *mut vector_TraceInfo {
-        ThreadLocal_vector_TraceInfo::pointer(&raw mut (*this).gtest_trace_stack_)
+        ThreadLocal::<vector_TraceInfo>::internal_pointer_0fa91(&raw mut (*this).gtest_trace_stack_)
     }
 
     #[inline]
     pub unsafe fn InitDeathTestSubprocessControlInfo(this: *mut Self) {
-        unique_ptr_InternalRunDeathTestFlag::reset(
+        unique_ptr_InternalRunDeathTestFlag::reset_InternalRunDeathTestFlag_ptr(
             &raw mut (*this).internal_run_death_test_flag_,
             ParseInternalRunDeathTestFlag(),
         );
@@ -1043,15 +1008,15 @@ pub unsafe fn ParseNaturalNumber_i32(str_: *const string, number: *mut i32) -> b
     // Fail fast if the given string does not begin with a digit;
     // this bypasses strtoXXX's "optional leading whitespace and plus
     // or minus sign" semantics, which are undesirable here.
-    if string::empty(str_) || !IsDigit(*string::op_index_const(str_, 0)) {
+    if string::__Cr_empty_const_672c8(str_) || !IsDigit(*string::__Cr_op_index_usize_const_95e27(str_, 0)) {
         return false;
     }
     *__errno_location() = 0;
     let mut end = std::ptr::null_mut::<i8>();
     // BiggestConvertible is the largest integer type that system-provided
     // string-to-number conversion routines can return.
-    let parsed = strtoull(string::c_str(str_), &raw mut end, 10);
-    let parse_success: bool = *end == 0 && *__errno_location() == 0;
+    let parsed = strtoull(string::__Cr_c_str_const_e0295(str_), &raw mut end, 10);
+    let parse_success = *end == 0 && *__errno_location() == 0;
     if !IsTrue(size_of::<i32>() <= size_of::<u64>()) {
         {
             rt::temp!(t_1, GTestLog);
@@ -1153,7 +1118,7 @@ impl StreamingListener {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const StreamingListener_VTABLE.0.0.slots as *const rt::Table;
-        unique_ptr_AbstractSocketWriter::dtor(&raw mut (*this).socket_writer_);
+        unique_ptr_AbstractSocketWriter::__Cr_dtor_6f366(&raw mut (*this).socket_writer_);
         EmptyTestEventListener::dtor(this as *mut EmptyTestEventListener);
     }
 }
@@ -1267,8 +1232,8 @@ impl StreamingListener_SocketWriter {
         if (*this).sockfd_ != -1 {
             Self::CloseConnection(this);
         }
-        string::dtor(&raw mut (*this).port_num_);
-        string::dtor(&raw mut (*this).host_name_);
+        string::__Cr_dtor_8796b(&raw mut (*this).port_num_);
+        string::__Cr_dtor_8796b(&raw mut (*this).host_name_);
         StreamingListener_AbstractSocketWriter::dtor(this as *mut StreamingListener_AbstractSocketWriter);
     }
 
@@ -1293,8 +1258,8 @@ impl StreamingListener_SocketWriter {
                 );
             }
         }
-        let len = string::length(message);
-        if write((*this).sockfd_, string::c_str(message) as *const rt::c_void, len) != len as isize {
+        let len = string::__Cr_length_const_f9999(message);
+        if write((*this).sockfd_, string::__Cr_c_str_const_e0295(message) as *const rt::c_void, len) != len as isize {
             {
                 rt::temp!(t_2, GTestLog);
                 GTestLog::ctor(
@@ -1351,7 +1316,7 @@ impl StreamingListener {
     pub unsafe fn new(host: *const string, port: *const string) -> Self {
         let mut this = Self {
             base: EmptyTestEventListener::new(),
-            socket_writer_: unique_ptr_AbstractSocketWriter::new_9669({
+            socket_writer_: unique_ptr_AbstractSocketWriter::new_165({
                 let p_1 = rt::operator_new(size_of::<StreamingListener_SocketWriter>())
                     as *mut StreamingListener_SocketWriter;
                 StreamingListener_SocketWriter::ctor(p_1, host, port);
@@ -1368,7 +1333,7 @@ impl StreamingListener {
     pub unsafe fn OnTestProgramStart(this: *mut Self, p1: *const UnitTest) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"event=TestProgramStart".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"event=TestProgramStart".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::SendLn(this, t_1.live());
         }
     }
@@ -1463,7 +1428,7 @@ impl StreamingListener {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
-                    string::ctor_0(t_2.p(), c"event=TestCaseStart&name=".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"event=TestCaseStart&name=".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 TestSuite::name(test_suite),
@@ -1531,7 +1496,7 @@ impl StreamingListener {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
-                    string::ctor_0(t_2.p(), c"event=TestStart&name=".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"event=TestStart&name=".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 TestInfo::name(test_info),
@@ -1670,7 +1635,7 @@ impl StreamingListener {
     pub unsafe fn Start(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"gtest_streaming_protocol_version=1.0".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"gtest_streaming_protocol_version=1.0".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::SendLn(this, t_1.live());
         }
     }
@@ -1680,7 +1645,7 @@ impl StreamingListener {
         string::ctor_0(
             ret,
             if value { c"1".as_ptr() as *const [i8; 2] } else { c"0".as_ptr() as *const [i8; 2] } as *const i8,
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
     }
 }

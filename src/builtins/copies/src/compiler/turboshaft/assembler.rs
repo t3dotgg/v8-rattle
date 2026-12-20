@@ -4,53 +4,46 @@
 //
 // From src/compiler/turboshaft/assembler.h
 
-use crate::include::v8_internal::{ExternalPointerTag, kBoundedSizeShift, kSmiShiftSize, kSmiTag, kSmiTagMask, kSmiTagSize};
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
+use crate::include::v8_internal::{ExternalPointerTag, kSmiShiftSize, kSmiTag, kSmiTagMask, kSmiTagSize};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__algorithm::find_if::__Cr_find_if_EffectHandler_ptr_EffectHandler_ptr_Lambda_37_12fd3;
+use crate::lib::__functional::function::__Cr_function_fn_f9fd1;
 use crate::lib::__math::traits::{isnan, isnan_f64};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__utility::integer_sequence::integer_sequence_usize_0;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
-use crate::lib::tuple::tuple;
+use crate::lib::tuple::{
+    __Cr_get_T_1086_a7505, __Cr_get_T_1102_891b9, __Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_V_Float64, tuple_V_Word32,
+    tuple_bool_LoopLabel_Label, tuple_bool_V_BigInt, tuple_bool_V_Boolean, tuple_bool_V_Float64, tuple_bool_V_Number,
+    tuple_bool_V_Object, tuple_bool_V_String_, tuple_bool_V_Word32, tuple_bool_bb91, tuple_cat_tuple_bool_ref,
+};
+use crate::opaque::{CanThrowTag, LazyDeoptOnThrowTag, SharedFlagTag};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::{Use, bit_cast_usize_f64};
+use crate::src::base::macros::{Use, base_bit_cast_T_144_2b5b3};
 use crate::src::base::small_vector::{
     SmallVector_Block_ptr_8, SmallVector_OpIndex_16, SmallVector_OpIndex_8, SmallVector_V_Any_8,
     SmallVector_V_BigInt_2, SmallVector_V_Boolean_2, SmallVector_V_Float64_2, SmallVector_V_Number_2,
     SmallVector_V_Object_2, SmallVector_V_String__2, SmallVector_V_Union_HeapNumber_Undefined_2,
-    SmallVector_V_Word32_2,
+    SmallVector_V_Word32_2, base_kInlineSize_d7631, base_kInlineSize_ff5f3,
 };
-use crate::src::base::strong_alias::{CanThrow, LazyDeoptOnThrow, SharedFlag};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{
-    VectorOf_OpIndex_OpIndex_ptr, VectorOf_SmallVector_OpIndex_8_ref, VectorOf_SmallVector_V_Any_8_ref,
-    VectorOf_SmallVector_V_BigInt_2_ref, VectorOf_SmallVector_V_Boolean_2_ref, VectorOf_SmallVector_V_Float64_2_ref,
-    VectorOf_SmallVector_V_Number_2_ref, VectorOf_SmallVector_V_Object_2_ref, VectorOf_SmallVector_V_String__2_ref,
-    VectorOf_SmallVector_V_Word32_2_ref, VectorOf_d4d3, Vector_EffectHandler, Vector_V_BigInt, Vector_V_Boolean,
-    Vector_V_Float64, Vector_V_Number, Vector_V_Object, Vector_V_String_, Vector_V_Union_HeapNumber_Undefined,
-    Vector_V_Word32, Vector_const_OpIndex, Vector_const_RegisterRepresentation, Vector_const_V_Any,
+    Vector_V_Float64, Vector_V_Word32, base_VectorOf_T_256_5c07f, base_VectorOf_T_usize_249_a1b3f, base_Vector_02473,
+    base_Vector_d161b,
 };
 use crate::src::builtins::builtins::{Builtin, Builtins};
-use crate::src::builtins::copies::lib::__algorithm::find_if::find_if_EffectHandler_ptr_Lambda;
-use crate::src::builtins::copies::lib::tuple::{
-    apply_Lambda_1291, apply_Lambda_42c1, apply_Lambda_e992, apply_Lambda_tuple_V_BigInt_ref,
-    apply_Lambda_tuple_V_Boolean_ref, apply_Lambda_tuple_V_Number_ref, apply_Lambda_tuple_V_Object_ref,
-    apply_Lambda_tuple_V_String__ref, apply_Lambda_tuple_ref,
-};
-use crate::src::builtins::copies::src::compiler::turboshaft::access_builder::FieldAccessTS_Union_HeapNumber_Oddball_Float64;
-use crate::src::builtins::copies::src::compiler::turboshaft::builtin_call_descriptors::builtin_Descriptor_NonNumberToNumeric;
-use crate::src::builtins::copies::src::compiler::turboshaft::index::{V_BytecodeArray, V_Oddball, V_Smi_rep_};
-use crate::src::builtins::copies::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer_43c5;
-use crate::src::builtins::copies::src::compiler::turboshaft::required_optimization_reducer::RequiredOptimizationReducer_6e09;
-use crate::src::builtins::copies::src::compiler::turboshaft::runtime_call_descriptors::{
-    runtime_Descriptor_BigIntUnaryOp, runtime_Descriptor_ReThrow,
-};
+use crate::src::builtins::copies::lib::tuple::{apply_Lambda_42c1, apply_Lambda_e992};
+use crate::src::builtins::copies::src::compiler::turboshaft::index::V_Smi_rep_;
 use crate::src::builtins::copies::src::compiler::turboshaft::uniform_reducer_adapter::{
-    UniformReducerAdapter_7556, UniformReducerAdapter_7556_ReduceAllocateContinuation,
-    UniformReducerAdapter_7556_ReduceBranchContinuation, UniformReducerAdapter_7556_ReduceCallContinuation,
-    UniformReducerAdapter_7556_ReduceChangeContinuation, UniformReducerAdapter_7556_ReduceCommentContinuation,
-    UniformReducerAdapter_7556_ReduceComparisonContinuation, UniformReducerAdapter_7556_ReduceConstantContinuation,
-    UniformReducerAdapter_7556_ReduceFloatBinopContinuation, UniformReducerAdapter_7556_ReduceFloatUnaryContinuation,
+    UniformReducerAdapter_7556_ReduceAllocateContinuation, UniformReducerAdapter_7556_ReduceBranchContinuation,
+    UniformReducerAdapter_7556_ReduceCallContinuation, UniformReducerAdapter_7556_ReduceChangeContinuation,
+    UniformReducerAdapter_7556_ReduceCommentContinuation, UniformReducerAdapter_7556_ReduceComparisonContinuation,
+    UniformReducerAdapter_7556_ReduceConstantContinuation, UniformReducerAdapter_7556_ReduceFloatUnaryContinuation,
     UniformReducerAdapter_7556_ReduceFrameConstantContinuation,
     UniformReducerAdapter_7556_ReduceFrameStateContinuation, UniformReducerAdapter_7556_ReduceGotoContinuation,
     UniformReducerAdapter_7556_ReduceLoadContinuation,
@@ -61,15 +54,12 @@ use crate::src::builtins::copies::src::compiler::turboshaft::uniform_reducer_ada
     UniformReducerAdapter_7556_ReduceParameterContinuation,
     UniformReducerAdapter_7556_ReducePendingLoopPhiContinuation, UniformReducerAdapter_7556_ReducePhiContinuation,
     UniformReducerAdapter_7556_ReduceProjectionContinuation, UniformReducerAdapter_7556_ReduceRttCanonContinuation,
-    UniformReducerAdapter_7556_ReduceShiftContinuation, UniformReducerAdapter_7556_ReduceStoreContinuation,
-    UniformReducerAdapter_7556_ReduceTaggedBitcastContinuation, UniformReducerAdapter_7556_ReduceTailCallContinuation,
-    UniformReducerAdapter_7556_ReduceUnreachableContinuation, UniformReducerAdapter_7556_ReduceWordBinopContinuation,
+    UniformReducerAdapter_7556_ReduceStoreContinuation, UniformReducerAdapter_7556_ReduceTaggedBitcastContinuation,
+    UniformReducerAdapter_7556_ReduceTailCallContinuation, UniformReducerAdapter_7556_ReduceUnreachableContinuation,
 };
-use crate::src::builtins::copies::src::compiler::turboshaft::variable_reducer::VariableReducer_9797;
 use crate::src::builtins::number_builtins_reducer::NumberBuiltinsReducer_5626;
 use crate::src::codegen::code_factory::CodeFactory;
 use crate::src::codegen::external_reference::ExternalReference;
-use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::codegen::turboshaft_builtins_assembler::{BuiltinsReducer_3ab1, FeedbackCollectorReducer_35d3};
 use crate::src::common::globals::{
@@ -80,112 +70,90 @@ use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::code_assembler::CodeAssembler_MessageWithSourceLocation;
 use crate::src::compiler::globals::{CheckForMinusZeroMode, check_for_minus_zero_mode, kTaggedBase};
 use crate::src::compiler::simplified_operator::{ElementAccess, FieldAccess};
-use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::turboshaft::access_builder::{
-    AccessBuilderTS, ElementAccessTS_SeqTwoByteString_Word32, FieldAccessTS_HeapNumber_Float64,
-    FieldAccessTS_Name_Word32, FieldAccessTS_Object_Map, FieldAccessTS_String__Word32,
+    AccessBuilderTS, ElementAccessTS_SeqTwoByteString_Word32, FieldAccessTS,
 };
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, CanonicalizeEmbeddedBuiltinsConstantIfNeededImpl, ConditionWithHint, ConditionalGotoStatus, Label,
-    LabelBase_0, LabelBase_0_BigInt, LabelBase_0_BigInt_BlockData, LabelBase_0_BigInt_Likelyness,
-    LabelBase_0_BlockData, LabelBase_0_Boolean, LabelBase_0_Boolean_BlockData, LabelBase_0_Boolean_Likelyness,
-    LabelBase_0_Float64, LabelBase_0_Float64_BlockData, LabelBase_0_Float64_Likelyness, LabelBase_0_Likelyness,
-    LabelBase_0_Number, LabelBase_0_Number_BlockData, LabelBase_0_Number_Likelyness, LabelBase_0_Object,
-    LabelBase_0_Object_BlockData, LabelBase_0_Object_Likelyness, LabelBase_0_String_, LabelBase_0_String__BlockData,
-    LabelBase_0_String__Likelyness, LabelBase_0_Union_HeapNumber_Undefined,
-    LabelBase_0_Union_HeapNumber_Undefined_BlockData, LabelBase_0_Union_HeapNumber_Undefined_Likelyness,
-    LabelBase_0_Word32, LabelBase_0_Word32_BlockData, LabelBase_0_Word32_Likelyness, LabelBase_1,
-    LabelBase_1_BlockData, Label_BigInt, Label_Boolean, Label_Float64, Label_Number, Label_Object, Label_String_,
-    Label_Union_HeapNumber_Undefined, Label_Word32, LoopLabel, MakeShadowy, MakeShadowy_Any,
-    MakeShadowy_Any_Vector_const_V_Any, MakeShadowy_CallTarget, MakeShadowy_FixedArray, MakeShadowy_Float,
-    MakeShadowy_Float32, MakeShadowy_Float64, MakeShadowy_Vector_const_OpIndex, MakeShadowy_Word, MakeShadowy_Word32,
-    MakeShadowy_Word64, Uninitialized_FreshlyAllocatedBigInt, Uninitialized_HeapNumber, Uninitialized_SeqTwoByteString,
-    kBranch, kGotoDestination,
+    AssemblerData, AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState,
+    CanonicalizeEmbeddedBuiltinsConstantIfNeededImpl, CatchScopeImpl, ConditionWithHint, ConditionalGotoStatus,
+    EmitProjectionReducer_5904, GraphEmitter_b11c, LabelBase_0_Float64, LabelBase_0_Float64_BlockData,
+    LabelBase_0_Number, LabelBase_0_Number_BlockData, LabelBase_0_Union_HeapNumber_Undefined,
+    LabelBase_0_Union_HeapNumber_Undefined_BlockData, LabelBase_0_Word32, LabelBase_0_Word32_BlockData,
+    LabelBase_Likelyness, Label_Number, Label_Union_HeapNumber_Undefined, MakeShadowy, MakeShadowy_Any, MakeShadowy_T,
+    MakeShadowy_Vector_const_OpIndex, ReducerBase, ResolveAll, ResolveAll_be5b_Lambda, ResolveAll_cd98_Lambda,
+    ScopedVar, Uninitialized, Var, Var_Word64_4820, kBranch, kGotoDestination, kLikely, kUnknown, kUnlikely,
+    turboshaft_Assembler_SplitEdge_Lambda_6311_2f01b, turboshaft_LabelBase_BlockData_d9c59,
+    turboshaft_LabelBase_BlockData_e18bb, turboshaft_LabelBase_d9fa1, turboshaft_LabelBase_e0b1d,
+    turboshaft_Label_12b82, turboshaft_Label_6dde7, turboshaft_LoopLabel_cdac9,
 };
 use crate::src::compiler::turboshaft::builtin_call_descriptors::{
-    builtin_NonNumberToNumeric, builtin_NonNumberToNumeric_Arguments,
+    builtin_Descriptor, builtin_NonNumberToNumeric, builtin_NonNumberToNumeric_Arguments,
 };
 use crate::src::compiler::turboshaft::call_descriptors_util::CallDescriptorBuilder;
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, block_kind};
 use crate::src::compiler::turboshaft::index::{
-    ConstOrV_Float32_f32, ConstOrV_Float64_f64, ConstOrV_Smi_Tagged_Smi, ConstOrV_Word32_u32, ConstOrV_Word64_usize,
-    OpIndex, OptionalOpIndex, OptionalV_LazyFrameState, ShadowyOpIndex, ShadowyOpIndexVectorWrapper, V_Any,
-    V_AnyFrameState, V_AnyOrNone, V_BigInt, V_Boolean, V_CallTarget, V_Code, V_Context, V_False, V_FixedArray, V_Float,
-    V_Float32, V_Float64, V_FreshlyAllocatedBigInt, V_HeapNumber, V_HeapObject, V_HeapObject_rep_, V_JSPrimitive,
-    V_Map, V_MaybeObject, V_None_, V_Number, V_Numeric, V_Object, V_Object_rep_, V_SeqTwoByteString, V_Smi, V_String_,
-    V_True, V_Undefined, V_Union_HeapNumber_Undefined, V_Untagged, V_Word, V_Word32, V_Word32Pair, V_Word64,
-    V_Word64_rep_,
+    Any, CallTarget, ConstOrV, ConstOrV_Float32_f32, ConstOrV_Float64_f64, ConstOrV_Word32_u32, ConstOrV_Word64_usize,
+    Float, FloatWithBits, LazyFrameState, None_, OpIndex, OptionalOpIndex, OptionalV, ShadowyOpIndex,
+    ShadowyOpIndexVectorWrapper, UntaggedUnion, V, V_AnyFrameState, V_AnyOrNone, V_HeapObject_rep_, V_Number,
+    V_Object_rep_, V_Union_HeapNumber_Undefined, V_Untagged, V_Word64_rep_, Word, Word32Pair, WordWithBits,
 };
+use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer;
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
 use crate::src::compiler::turboshaft::operations::{
-    AllocateOp, BranchOp, ChangeOp, ChangeOp_Assumption, ChangeOp_Kind, CheckExceptionOp, CommentOp, ComparisonOp,
-    ComparisonOp_Kind, ConstantOp, ConstantOp_Kind, ConstantOp_Storage,
+    AllocateOp, BranchOp, CallOp, CatchBlockBeginOp, ChangeOp, ChangeOp_Assumption, ChangeOp_Kind, CheckExceptionOp,
+    CommentOp, ComparisonOp, ComparisonOp_Kind, ConstantOp, ConstantOp_Kind, ConstantOp_Storage,
     ConvertUntaggedToJSPrimitiveOp_InputInterpretation, ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind, DidntThrowOp,
     EffectHandler, FloatBinopOp, FloatBinopOp_Kind, FloatUnaryOp, FloatUnaryOp_Kind, FrameConstantOp,
     FrameConstantOp_Kind, FrameStateOp, GotoOp, LoadExternalPointerOp, LoadOp, LoadOp_Kind, LoadRootRegisterOp,
-    MakeTupleOp, NumericKind, OpEffects, Operation, OperationT_AllocateOp, OperationT_BranchOp, OperationT_CallOp,
-    OperationT_CatchBlockBeginOp, OperationT_ChangeOp, OperationT_CheckExceptionOp, OperationT_CommentOp,
-    OperationT_ComparisonOp, OperationT_ConstantOp, OperationT_DidntThrowOp, OperationT_FloatBinopOp,
-    OperationT_FloatUnaryOp, OperationT_FrameConstantOp, OperationT_FrameStateOp, OperationT_GotoOp,
-    OperationT_LoadExternalPointerOp, OperationT_LoadOp, OperationT_LoadRootRegisterOp, OperationT_MakeTupleOp,
-    OperationT_OverflowCheckedBinopOp, OperationT_ParameterOp, OperationT_PendingLoopPhiOp, OperationT_PhiOp,
-    OperationT_ProjectionOp, OperationT_RttCanonOp, OperationT_ShiftOp, OperationT_StoreOp, OperationT_TaggedBitcastOp,
-    OperationT_TailCallOp, OperationT_UnreachableOp, OperationT_WordBinopOp, OverflowCheckedBinopOp,
-    OverflowCheckedBinopOp_Kind, ParameterOp, PendingLoopPhiOp, PhiOp, ProjectionOp, RttCanonOp, ShiftOp, ShiftOp_Kind,
-    StoreOp, SupportedOperations, SwitchOp, TSCallDescriptor, TaggedBitcastOp, TaggedBitcastOp_Kind, TailCallOp,
-    UnreachableOp, WordBinopOp, WordBinopOp_Kind, change_op_assumption, change_op_kind, comparison_op_kind,
-    constant_op_kind, convert_untagged_to_js_primitive_op_input_interpretation,
-    convert_untagged_to_js_primitive_op_js_primitive_kind, float_binop_op_kind, float_unary_op_kind,
-    frame_constant_op_kind, numeric_kind, opcode, overflow_checked_binop_op_kind, shift_op_kind,
-    tagged_bitcast_op_kind, word_binop_op_kind,
+    MakeTupleOp, NumericKind, OpEffects, Operation, OperationT, OverflowCheckedBinopOp, OverflowCheckedBinopOp_Kind,
+    ParameterOp, PendingLoopPhiOp, PhiOp, ProjectionOp, RttCanonOp, ShiftOp, ShiftOp_Kind, StoreOp,
+    SupportedOperations, SwitchOp, TSCallDescriptor, TaggedBitcastOp, TaggedBitcastOp_Kind, TailCallOp, UnreachableOp,
+    WordBinopOp, WordBinopOp_Kind, change_op_assumption, change_op_kind, comparison_op_kind, constant_op_kind,
+    convert_untagged_to_js_primitive_op_input_interpretation, convert_untagged_to_js_primitive_op_js_primitive_kind,
+    float_binop_op_kind, float_unary_op_kind, frame_constant_op_kind, numeric_kind, opcode, opcode_,
+    overflow_checked_binop_op_kind, shift_op_kind, tagged_bitcast_op_kind, word_binop_op_kind,
 };
 use crate::src::compiler::turboshaft::phase::{PipelineData, turboshaft_pipeline_kind};
 use crate::src::compiler::turboshaft::representations::{
     FloatRepresentation, MemoryRepresentation, RegisterRepresentation, WordRepresentation,
 };
+use crate::src::compiler::turboshaft::required_optimization_reducer::RequiredOptimizationReducer;
 use crate::src::compiler::turboshaft::runtime_call_descriptors::{
-    runtime_BigIntUnaryOp, runtime_BigIntUnaryOp_Arguments, runtime_ReThrow, runtime_ReThrow_Arguments,
+    kEffects, runtime_BigIntUnaryOp, runtime_BigIntUnaryOp_Arguments, runtime_Descriptor, runtime_ReThrow,
+    runtime_ReThrow_Arguments,
 };
-use crate::src::compiler::turboshaft::sidetable::{
-    GrowingOpIndexSidetable_OpIndex, GrowingOpIndexSidetable_SourcePosition, GrowingSidetable_SourcePosition_OpIndex,
-};
-use crate::src::compiler::turboshaft::snapshot_table::Variable;
-use crate::src::compiler::turboshaft::zone_with_name::ZoneWithName_compilation_zone;
+use crate::src::compiler::turboshaft::sidetable::{GrowingOpIndexSidetable, GrowingSidetable};
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter_7556;
+use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
+use crate::src::compiler::turboshaft::zone_with_name::ZoneWithName;
 use crate::src::compiler::write_barrier_kind::{WriteBarrierKind, kMapWriteBarrier};
-use crate::src::copies::base::macros::bit_cast_u32_f32;
-use crate::src::copies::lib::__functional::function::__Cr_function_fn_f9fd1;
-use crate::src::copies::lib::__optional::optional::{optional_AtomicMemoryOrder, optional_tuple};
-use crate::src::copies::lib::__utility::integer_sequence::integer_sequence_usize;
 use crate::src::copies::lib::tuple::{
-    get_0_SmallVector_V_BigInt_2, get_0_SmallVector_V_Boolean_2, get_0_SmallVector_V_Float64_2,
-    get_0_SmallVector_V_Number_2, get_0_SmallVector_V_Object_2, get_0_SmallVector_V_String__2,
-    get_0_SmallVector_V_Word32_2, get_0_bool, get_0_bool_1102, get_0_e780, make_tuple_bool_ref_LoopLabel_Label,
-    tuple_ConstOrV_Float64_f64, tuple_ConstOrV_Word32_u32, tuple_V_BigInt, tuple_V_Boolean, tuple_V_Float64,
-    tuple_V_Number, tuple_V_Object, tuple_V_String_, tuple_V_Union_HeapNumber_Undefined, tuple_V_Word32, tuple_bool,
-    tuple_bool_LoopLabel_Label, tuple_bool_V_BigInt, tuple_bool_V_Boolean, tuple_bool_V_Float64, tuple_bool_V_Number,
-    tuple_bool_V_Object, tuple_bool_V_String_, tuple_bool_V_Word32, tuple_bool_bb91, tuple_cat_tuple_bool_6cdd,
-    tuple_cat_tuple_bool_tuple, tuple_cat_tuple_bool_tuple_V_BigInt, tuple_cat_tuple_bool_tuple_V_Boolean,
-    tuple_cat_tuple_bool_tuple_V_Float64, tuple_cat_tuple_bool_tuple_V_Number, tuple_cat_tuple_bool_tuple_V_Object,
-    tuple_cat_tuple_bool_tuple_V_String_, tuple_cat_tuple_bool_tuple_V_Word32, tuple_cat_tuple_bool_tuple_ref,
+    make_tuple_bool_ref_LoopLabel_Label, tuple_cat_tuple_bool_6cdd, tuple_cat_tuple_bool_tuple_V_BigInt,
+    tuple_cat_tuple_bool_tuple_V_Boolean, tuple_cat_tuple_bool_tuple_V_Float64, tuple_cat_tuple_bool_tuple_V_Number,
+    tuple_cat_tuple_bool_tuple_V_Object, tuple_cat_tuple_bool_tuple_V_String_, tuple_cat_tuple_bool_tuple_V_Word32,
 };
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::isolate_data::IsolateData;
 use crate::src::flags::flags::FlagValues;
-use crate::src::handles::handles::{
-    Handle_Code, Handle_False, Handle_HeapObject, Handle_Map, Handle_True, Handle_Undefined,
-};
-use crate::src::handles::maybe_handles::MaybeHandle_Code;
+use crate::src::handles::handles::Handle;
+use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::interpreter::interpreter_generator_tsa::BytecodeHandlerReducer_57de;
-use crate::src::objects::casting::{Cast_Map_Object_Handle, Cast_Undefined_Object_Handle};
+use crate::src::objects::bigint::BigInt;
+use crate::src::objects::bytecode_array::BytecodeArray;
+use crate::src::objects::code::Code;
 use crate::src::objects::contexts::Context;
+use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::heap_number::HeapNumber;
-use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::{Boolean, Undefined};
 use crate::src::objects::smi::Smi;
+use crate::src::objects::string::{SeqTwoByteString, String_};
 use crate::src::objects::tagged::Tagged_Smi;
-use crate::src::roots::roots::RootsTable;
+use crate::src::objects::union::{JSPrimitive, MaybeObject, Numeric};
 use crate::src::runtime::runtime::Runtime;
 use crate::src::sandbox::trusted_pointer_tag::{TrustedPointerTag, kTrustedPointerNullTag};
 use crate::src::utils::boxed_float::{Float32, Float64};
@@ -193,199 +161,28 @@ use crate::src::utils::memcopy::MemCopy;
 use crate::src::wasm::value_type::ModuleTypeIndex;
 use crate::src::zone::zone::Zone;
 
-pub unsafe fn ResolveAll_431d(assembler: *mut Assembler_e670, const_or_values: tuple) -> tuple {
-    apply_Lambda_tuple_ref(&mut ResolveAll_431d_Lambda { assembler }, const_or_values)
-}
-
 pub unsafe fn ResolveAll_be5b(
     assembler: *mut Assembler_e670,
-    const_or_values: *const tuple_ConstOrV_Float64_f64,
+    const_or_values: *const __Cr_tuple_39ed7<ConstOrV_Float64_f64>,
 ) -> tuple_V_Float64 {
-    apply_Lambda_42c1(&mut ResolveAll_be5b_Lambda { assembler }, const_or_values)
+    apply_Lambda_42c1(&mut ResolveAll_be5b_Lambda { assembler, _of: std::marker::PhantomData }, const_or_values)
 }
 
 pub unsafe fn ResolveAll_cd98(
     assembler: *mut Assembler_e670,
-    const_or_values: *const tuple_ConstOrV_Word32_u32,
+    const_or_values: *const __Cr_tuple_39ed7<ConstOrV_Word32_u32>,
 ) -> tuple_V_Word32 {
-    apply_Lambda_e992(&mut ResolveAll_cd98_Lambda { assembler }, const_or_values)
-}
-
-pub unsafe fn ResolveAll_31b9(
-    assembler: *mut Assembler_e670,
-    const_or_values: *const tuple_V_BigInt,
-) -> tuple_V_BigInt {
-    apply_Lambda_tuple_V_BigInt_ref(&mut ResolveAll_31b9_Lambda { assembler }, const_or_values)
-}
-
-pub unsafe fn ResolveAll_506a(
-    assembler: *mut Assembler_e670,
-    const_or_values: *const tuple_V_Boolean,
-) -> tuple_V_Boolean {
-    apply_Lambda_tuple_V_Boolean_ref(&mut ResolveAll_506a_Lambda { assembler }, const_or_values)
-}
-
-pub unsafe fn ResolveAll_b3c6(
-    assembler: *mut Assembler_e670,
-    const_or_values: *const tuple_V_Object,
-) -> tuple_V_Object {
-    apply_Lambda_tuple_V_Object_ref(&mut ResolveAll_b3c6_Lambda { assembler }, const_or_values)
-}
-
-pub unsafe fn ResolveAll_c8e1(
-    assembler: *mut Assembler_e670,
-    const_or_values: *const tuple_V_String_,
-) -> tuple_V_String_ {
-    apply_Lambda_tuple_V_String__ref(&mut ResolveAll_c8e1_Lambda { assembler }, const_or_values)
-}
-
-pub unsafe fn ResolveAll_e7d1(
-    assembler: *mut Assembler_e670,
-    const_or_values: *const tuple_V_Union_HeapNumber_Undefined,
-) -> tuple_V_Union_HeapNumber_Undefined {
-    apply_Lambda_1291(&mut ResolveAll_e7d1_Lambda { assembler }, const_or_values)
-}
-
-pub unsafe fn ResolveAll_2120(
-    assembler: *mut Assembler_e670,
-    const_or_values: *const tuple_V_Number,
-) -> tuple_V_Number {
-    apply_Lambda_tuple_V_Number_ref(&mut ResolveAll_2120_Lambda { assembler }, const_or_values)
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ResolveAll_c8e1_Lambda {
-    pub assembler: *mut Assembler_e670,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ResolveAll_431d_Lambda {
-    pub assembler: *mut Assembler_e670,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ResolveAll_cd98_Lambda {
-    pub assembler: *mut Assembler_e670,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ResolveAll_506a_Lambda {
-    pub assembler: *mut Assembler_e670,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ResolveAll_2120_Lambda {
-    pub assembler: *mut Assembler_e670,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ResolveAll_b3c6_Lambda {
-    pub assembler: *mut Assembler_e670,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ResolveAll_e7d1_Lambda {
-    pub assembler: *mut Assembler_e670,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ResolveAll_31b9_Lambda {
-    pub assembler: *mut Assembler_e670,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ResolveAll_be5b_Lambda {
-    pub assembler: *mut Assembler_e670,
-}
-
-impl ResolveAll_431d_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> tuple { rt::zeroed!(tuple) }
+    apply_Lambda_e992(&mut ResolveAll_cd98_Lambda { assembler, _of: std::marker::PhantomData }, const_or_values)
 }
 
 impl ResolveAll_be5b_Lambda {
     #[inline]
-    pub unsafe fn call_const_ConstOrV_Float64_f64(
+    pub unsafe fn detail_call_const_ConstOrV_Float64_f64_ConstOrV_Float64_f64_ref_const_368_a17ae(
         this: *const Self,
         args: *const ConstOrV_Float64_f64,
     ) -> tuple_V_Float64 {
-        tuple_V_Float64::new_V_Float64_0(AssemblerOpInterface_4a7d::resolve_ConstOrV_Float64_f64_ref(
-            &raw mut (*(*this).assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            args,
-        ))
-    }
-}
-
-impl ResolveAll_cd98_Lambda {
-    #[inline]
-    pub unsafe fn call_const_ConstOrV_Word32_u32(
-        this: *const Self,
-        args: *const ConstOrV_Word32_u32,
-    ) -> tuple_V_Word32 {
-        tuple_V_Word32::new_V_Word32_0(AssemblerOpInterface_4a7d::resolve(
-            &raw mut (*(*this).assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            args,
-        ))
-    }
-}
-
-impl ResolveAll_31b9_Lambda {
-    #[inline]
-    pub unsafe fn call_const_V_BigInt(this: *const Self, args: V_BigInt) -> tuple_V_BigInt {
-        tuple_V_BigInt::new_V_BigInt_0(AssemblerOpInterface_4a7d::resolve_BigInt(
-            &raw mut (*(*this).assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            args,
-        ))
-    }
-}
-
-impl ResolveAll_506a_Lambda {
-    #[inline]
-    pub unsafe fn call_const_V_Boolean(this: *const Self, args: V_Boolean) -> tuple_V_Boolean {
-        tuple_V_Boolean::new_V_Boolean_0(AssemblerOpInterface_4a7d::resolve_Boolean(
-            &raw mut (*(*this).assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            args,
-        ))
-    }
-}
-
-impl ResolveAll_b3c6_Lambda {
-    #[inline]
-    pub unsafe fn call_const_V_Object(this: *const Self, args: V_Object) -> tuple_V_Object {
-        tuple_V_Object::new_V_Object_0(AssemblerOpInterface_4a7d::resolve_Object(
-            &raw mut (*(*this).assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            args,
-        ))
-    }
-}
-
-impl ResolveAll_c8e1_Lambda {
-    #[inline]
-    pub unsafe fn call_const_V_String_(this: *const Self, args: V_String_) -> tuple_V_String_ {
-        tuple_V_String_::new_V_String__0(AssemblerOpInterface_4a7d::resolve_String_(
-            &raw mut (*(*this).assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            args,
-        ))
-    }
-}
-
-impl ResolveAll_e7d1_Lambda {
-    #[inline]
-    pub unsafe fn call_a7df(
-        this: *const Self,
-        args: V_Union_HeapNumber_Undefined,
-    ) -> tuple_V_Union_HeapNumber_Undefined {
-        tuple_V_Union_HeapNumber_Undefined::new_V_Union_HeapNumber_Undefined_0(
-            AssemblerOpInterface_4a7d::resolve_Union_HeapNumber_Undefined(
+        tuple_V_Float64::__Cr_new_T_617_7c417(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(
                 &raw mut (*(*this).assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
                 args,
             ),
@@ -393,398 +190,29 @@ impl ResolveAll_e7d1_Lambda {
     }
 }
 
-impl ResolveAll_2120_Lambda {
+impl ResolveAll_cd98_Lambda {
     #[inline]
-    pub unsafe fn call_const_V_Number(this: *const Self, args: V_Number) -> tuple_V_Number {
-        tuple_V_Number::new_V_Number_0(AssemblerOpInterface_4a7d::resolve_Number(
-            &raw mut (*(*this).assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            args,
-        ))
+    pub unsafe fn detail_call_const_ConstOrV_Word32_u32_ConstOrV_Word32_u32_ref_const_368_4ab45(
+        this: *const Self,
+        args: *const ConstOrV_Word32_u32,
+    ) -> tuple_V_Word32 {
+        tuple_V_Word32::__Cr_new_T_617_7c417(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(
+                &raw mut (*(*this).assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
+                args,
+            ),
+        )
     }
 }
 
-impl LabelBase_0_BigInt {
-    #[inline]
-    pub unsafe fn Goto_7ce5(this: *mut Self, assembler: *mut Assembler_e670, values: *const tuple_V_BigInt) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        AssemblerOpInterface_4a7d::Goto(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            (*this).data_.block,
-        );
-        Self::RecordValues(current_block, &raw mut (*this).data_, values);
-    }
-}
-
-impl LabelBase_0_Boolean {
-    #[inline]
-    pub unsafe fn Goto_478d(this: *mut Self, assembler: *mut Assembler_e670, values: *const tuple_V_Boolean) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        AssemblerOpInterface_4a7d::Goto(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            (*this).data_.block,
-        );
-        Self::RecordValues(current_block, &raw mut (*this).data_, values);
-    }
-}
-
-impl LabelBase_0_Object {
-    #[inline]
-    pub unsafe fn Goto_a955(this: *mut Self, assembler: *mut Assembler_e670, values: *const tuple_V_Object) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        AssemblerOpInterface_4a7d::Goto(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            (*this).data_.block,
-        );
-        Self::RecordValues(current_block, &raw mut (*this).data_, values);
-    }
-}
-
-impl LabelBase_0_String_ {
-    #[inline]
-    pub unsafe fn Goto_9fdd(this: *mut Self, assembler: *mut Assembler_e670, values: *const tuple_V_String_) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        AssemblerOpInterface_4a7d::Goto(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            (*this).data_.block,
-        );
-        Self::RecordValues(current_block, &raw mut (*this).data_, values);
-    }
-}
-
-impl LabelBase_0_Union_HeapNumber_Undefined {
-    #[inline]
-    pub unsafe fn Goto_9629(
-        this: *mut Self,
-        assembler: *mut Assembler_e670,
-        values: *const tuple_V_Union_HeapNumber_Undefined,
-    ) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        AssemblerOpInterface_4a7d::Goto(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            (*this).data_.block,
-        );
-        Self::RecordValues(current_block, &raw mut (*this).data_, values);
-    }
-}
-
-impl LabelBase_0_Number {
-    #[inline]
-    pub unsafe fn Goto_9686(this: *mut Self, assembler: *mut Assembler_e670, values: *const tuple_V_Number) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        AssemblerOpInterface_4a7d::Goto(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            (*this).data_.block,
-        );
-        Self::RecordValues(current_block, &raw mut (*this).data_, values);
-    }
-}
-
-impl LabelBase_0_Float64 {
-    #[inline]
-    pub unsafe fn Goto_3358(this: *mut Self, assembler: *mut Assembler_e670, values: *const tuple_V_Float64) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        AssemblerOpInterface_4a7d::Goto(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            (*this).data_.block,
-        );
-        Self::RecordValues(current_block, &raw mut (*this).data_, values);
-    }
-}
-
-impl LabelBase_0_Word32 {
-    #[inline]
-    pub unsafe fn Goto_49d4(this: *mut Self, assembler: *mut Assembler_e670, values: *const tuple_V_Word32) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        AssemblerOpInterface_4a7d::Goto(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            (*this).data_.block,
-        );
-        Self::RecordValues(current_block, &raw mut (*this).data_, values);
-    }
-}
-
-impl LabelBase_0 {
-    #[inline]
-    pub unsafe fn Goto_63a3(this: *mut Self, assembler: *mut Assembler_e670, values: *const tuple) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        AssemblerOpInterface_4a7d::Goto(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            (*this).data_.block,
-        );
-        Self::RecordValues(current_block, &raw mut (*this).data_, *values);
-    }
-}
-
-impl LabelBase_1 {
-    #[inline]
-    pub unsafe fn Goto_e844(this: *mut Self, assembler: *mut Assembler_e670, values: *const tuple) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        AssemblerOpInterface_4a7d::Goto(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            (*this).data_.block,
-        );
-        Self::RecordValues(current_block, &raw mut (*this).data_, *values);
-    }
-}
-
-impl LabelBase_0_BigInt {
-    #[inline]
-    pub unsafe fn GotoIf_c64b(
-        this: *mut Self,
-        assembler: *mut Assembler_e670,
-        condition: OpIndex,
-        mut hint: BranchHint,
-        values: *const tuple_V_BigInt,
-    ) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        // We give the block likelyness a preference here.
-        if (*this).data_.likelyness == Self::kLikely {
-            hint = branch_hint::kTrue;
-        }
-        if (*this).data_.likelyness == Self::kUnlikely {
-            hint = branch_hint::kFalse;
-        }
-        if (AssemblerOpInterface_4a7d::GotoIf(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            V_Word32::new_OpIndex(condition),
-            (*this).data_.block,
-            hint,
-        ) as i32
-            & kGotoDestination as i32)
-            != 0
-        {
-            Self::RecordValues(current_block, &raw mut (*this).data_, values);
-        }
-    }
-}
-
-impl LabelBase_0_String_ {
-    #[inline]
-    pub unsafe fn GotoIf_260b(
-        this: *mut Self,
-        assembler: *mut Assembler_e670,
-        condition: OpIndex,
-        mut hint: BranchHint,
-        values: *const tuple_V_String_,
-    ) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        // We give the block likelyness a preference here.
-        if (*this).data_.likelyness == Self::kLikely {
-            hint = branch_hint::kTrue;
-        }
-        if (*this).data_.likelyness == Self::kUnlikely {
-            hint = branch_hint::kFalse;
-        }
-        if (AssemblerOpInterface_4a7d::GotoIf(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            V_Word32::new_OpIndex(condition),
-            (*this).data_.block,
-            hint,
-        ) as i32
-            & kGotoDestination as i32)
-            != 0
-        {
-            Self::RecordValues(current_block, &raw mut (*this).data_, values);
-        }
-    }
-}
-
-impl LabelBase_0_Union_HeapNumber_Undefined {
-    #[inline]
-    pub unsafe fn GotoIf_7e3c(
-        this: *mut Self,
-        assembler: *mut Assembler_e670,
-        condition: OpIndex,
-        mut hint: BranchHint,
-        values: *const tuple_V_Union_HeapNumber_Undefined,
-    ) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        // We give the block likelyness a preference here.
-        if (*this).data_.likelyness == Self::kLikely {
-            hint = branch_hint::kTrue;
-        }
-        if (*this).data_.likelyness == Self::kUnlikely {
-            hint = branch_hint::kFalse;
-        }
-        if (AssemblerOpInterface_4a7d::GotoIf(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            V_Word32::new_OpIndex(condition),
-            (*this).data_.block,
-            hint,
-        ) as i32
-            & kGotoDestination as i32)
-            != 0
-        {
-            Self::RecordValues(current_block, &raw mut (*this).data_, values);
-        }
-    }
-}
-
-impl LabelBase_0_Number {
-    #[inline]
-    pub unsafe fn GotoIf_5ea8(
-        this: *mut Self,
-        assembler: *mut Assembler_e670,
-        condition: OpIndex,
-        mut hint: BranchHint,
-        values: *const tuple_V_Number,
-    ) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        // We give the block likelyness a preference here.
-        if (*this).data_.likelyness == Self::kLikely {
-            hint = branch_hint::kTrue;
-        }
-        if (*this).data_.likelyness == Self::kUnlikely {
-            hint = branch_hint::kFalse;
-        }
-        if (AssemblerOpInterface_4a7d::GotoIf(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            V_Word32::new_OpIndex(condition),
-            (*this).data_.block,
-            hint,
-        ) as i32
-            & kGotoDestination as i32)
-            != 0
-        {
-            Self::RecordValues(current_block, &raw mut (*this).data_, values);
-        }
-    }
-}
-
-impl LabelBase_0_Float64 {
-    #[inline]
-    pub unsafe fn GotoIf_4196(
-        this: *mut Self,
-        assembler: *mut Assembler_e670,
-        condition: OpIndex,
-        mut hint: BranchHint,
-        values: *const tuple_V_Float64,
-    ) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        // We give the block likelyness a preference here.
-        if (*this).data_.likelyness == Self::kLikely {
-            hint = branch_hint::kTrue;
-        }
-        if (*this).data_.likelyness == Self::kUnlikely {
-            hint = branch_hint::kFalse;
-        }
-        if (AssemblerOpInterface_4a7d::GotoIf(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            V_Word32::new_OpIndex(condition),
-            (*this).data_.block,
-            hint,
-        ) as i32
-            & kGotoDestination as i32)
-            != 0
-        {
-            Self::RecordValues(current_block, &raw mut (*this).data_, values);
-        }
-    }
-}
-
-impl LabelBase_0_Word32 {
-    #[inline]
-    pub unsafe fn GotoIf_6809(
-        this: *mut Self,
-        assembler: *mut Assembler_e670,
-        condition: OpIndex,
-        mut hint: BranchHint,
-        values: *const tuple_V_Word32,
-    ) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        // We give the block likelyness a preference here.
-        if (*this).data_.likelyness == Self::kLikely {
-            hint = branch_hint::kTrue;
-        }
-        if (*this).data_.likelyness == Self::kUnlikely {
-            hint = branch_hint::kFalse;
-        }
-        if (AssemblerOpInterface_4a7d::GotoIf(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            V_Word32::new_OpIndex(condition),
-            (*this).data_.block,
-            hint,
-        ) as i32
-            & kGotoDestination as i32)
-            != 0
-        {
-            Self::RecordValues(current_block, &raw mut (*this).data_, values);
-        }
-    }
-}
-
-impl LabelBase_0 {
+impl turboshaft_LabelBase_d9fa1<false> {
     #[inline]
     pub unsafe fn GotoIf_7a01(
         this: *mut Self,
         assembler: *mut Assembler_e670,
         condition: OpIndex,
         mut hint: BranchHint,
-        values: *const tuple,
+        values: *const __Cr_tuple_ae173,
     ) {
         if Assembler_e670::generating_unreachable_operations(assembler) {
             return;
@@ -792,104 +220,24 @@ impl LabelBase_0 {
         (*this).has_incoming_jump_ = true;
         let current_block = Assembler_e670::current_block(assembler);
         // We give the block likelyness a preference here.
-        if (*this).data_.likelyness == Self::kLikely {
+        if (*this).data_.likelyness == kLikely {
             hint = branch_hint::kTrue;
         }
-        if (*this).data_.likelyness == Self::kUnlikely {
+        if (*this).data_.likelyness == kUnlikely {
             hint = branch_hint::kFalse;
         }
-        if (AssemblerOpInterface_4a7d::GotoIf(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            V_Word32::new_OpIndex(condition),
-            (*this).data_.block,
-            hint,
-        ) as i32
-            & kGotoDestination as i32)
-            != 0
-        {
+        if (AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_GotoIf_V_Word32_Block_ptr_BranchHint_f08a0(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, V::<WordWithBits<32>>::new_OpIndex(condition), (*this).data_.block, hint) & kGotoDestination) as i32 != 0 {
             Self::RecordValues(current_block, &raw mut (*this).data_, *values);
         }
     }
-}
 
-impl LabelBase_0_Float64 {
-    #[inline]
-    pub unsafe fn GotoIfNot_0a9d(
-        this: *mut Self,
-        assembler: *mut Assembler_e670,
-        condition: OpIndex,
-        mut hint: BranchHint,
-        values: *const tuple_V_Float64,
-    ) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        // We give the block likelyness a preference here.
-        if (*this).data_.likelyness == Self::kLikely {
-            hint = branch_hint::kFalse;
-        }
-        if (*this).data_.likelyness == Self::kUnlikely {
-            hint = branch_hint::kTrue;
-        }
-        if (AssemblerOpInterface_4a7d::GotoIfNot(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            V_Word32::new_OpIndex(condition),
-            (*this).data_.block,
-            hint,
-        ) as i32
-            & kGotoDestination as i32)
-            != 0
-        {
-            Self::RecordValues(current_block, &raw mut (*this).data_, values);
-        }
-    }
-}
-
-impl LabelBase_0_Word32 {
-    #[inline]
-    pub unsafe fn GotoIfNot_7ab0(
-        this: *mut Self,
-        assembler: *mut Assembler_e670,
-        condition: OpIndex,
-        mut hint: BranchHint,
-        values: *const tuple_V_Word32,
-    ) {
-        if Assembler_e670::generating_unreachable_operations(assembler) {
-            return;
-        }
-        (*this).has_incoming_jump_ = true;
-        let current_block = Assembler_e670::current_block(assembler);
-        // We give the block likelyness a preference here.
-        if (*this).data_.likelyness == Self::kLikely {
-            hint = branch_hint::kFalse;
-        }
-        if (*this).data_.likelyness == Self::kUnlikely {
-            hint = branch_hint::kTrue;
-        }
-        if (AssemblerOpInterface_4a7d::GotoIfNot(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            V_Word32::new_OpIndex(condition),
-            (*this).data_.block,
-            hint,
-        ) as i32
-            & kGotoDestination as i32)
-            != 0
-        {
-            Self::RecordValues(current_block, &raw mut (*this).data_, values);
-        }
-    }
-}
-
-impl LabelBase_0 {
     #[inline]
     pub unsafe fn GotoIfNot_53f3(
         this: *mut Self,
         assembler: *mut Assembler_e670,
         condition: OpIndex,
         mut hint: BranchHint,
-        values: *const tuple,
+        values: *const __Cr_tuple_ae173,
     ) {
         if Assembler_e670::generating_unreachable_operations(assembler) {
             return;
@@ -897,27 +245,19 @@ impl LabelBase_0 {
         (*this).has_incoming_jump_ = true;
         let current_block = Assembler_e670::current_block(assembler);
         // We give the block likelyness a preference here.
-        if (*this).data_.likelyness == Self::kLikely {
+        if (*this).data_.likelyness == kLikely {
             hint = branch_hint::kFalse;
         }
-        if (*this).data_.likelyness == Self::kUnlikely {
+        if (*this).data_.likelyness == kUnlikely {
             hint = branch_hint::kTrue;
         }
-        if (AssemblerOpInterface_4a7d::GotoIfNot(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            V_Word32::new_OpIndex(condition),
-            (*this).data_.block,
-            hint,
-        ) as i32
-            & kGotoDestination as i32)
-            != 0
-        {
+        if (AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_GotoIfNot_V_Word32_Block_ptr_BranchHint_7eb9d(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, V::<WordWithBits<32>>::new_OpIndex(condition), (*this).data_.block, hint) & kGotoDestination) as i32 != 0 {
             Self::RecordValues(current_block, &raw mut (*this).data_, *values);
         }
     }
 }
 
-impl LabelBase_0_BigInt {
+impl turboshaft_LabelBase_e0b1d<false, BigInt> {
     #[inline]
     pub unsafe fn Bind_5757(
         this: *mut Self,
@@ -926,18 +266,42 @@ impl LabelBase_0_BigInt {
     ) -> tuple_bool_V_BigInt {
         if !Assembler_e670::Bind(assembler, (*this).data_.block, bind_location) {
             return tuple_cat_tuple_bool_tuple_V_BigInt(
-                &mut tuple_bool::new_bool_0(false),
-                &mut tuple_V_BigInt::new_6b81(),
+                &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(false),
+                &mut __Cr_tuple_39ed7::<V<BigInt>>::__Cr_new_583_fc051(),
             );
         }
         tuple_cat_tuple_bool_tuple_V_BigInt(
-            &mut tuple_bool::new_bool_0(true),
+            &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(true),
             &mut Self::MaterializePhis_4e58(this, assembler),
         )
     }
+
+    #[inline]
+    pub unsafe fn MaterializePhis_4e58(this: *mut Self, assembler: *mut Assembler_e670) -> __Cr_tuple_39ed7<V<BigInt>> {
+        Self::MaterializePhisImpl_20ef(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
+    }
+
+    #[inline]
+    pub unsafe fn MaterializePhisImpl_20ef(
+        assembler: *mut Assembler_e670,
+        data: *mut turboshaft_LabelBase_BlockData_d9c59<false, BigInt>,
+        p3: integer_sequence_usize_0,
+    ) -> __Cr_tuple_39ed7<V<BigInt>> {
+        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
+        // If this label has no values, we don't need any Phis.
+        // With 1 predecessor, we don't need any Phis.
+        if predecessor_count == 1 {
+            return __Cr_tuple_39ed7::<V<BigInt>>::__Cr_new_T_617_7c417(*SmallVector_V_BigInt_2::op_index(
+                __Cr_get_T_1086_a7505::<SmallVector_V_BigInt_2>(&raw mut (*data).recorded_values),
+                0,
+            ));
+        }
+        // Construct Phis.
+        __Cr_tuple_39ed7::<V<BigInt>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_BigInt_Vector_V_BigInt_ref_4310_2d10e(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<BigInt>, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_BigInt_2>(&raw mut (*data).recorded_values))))
+    }
 }
 
-impl LabelBase_0_Boolean {
+impl turboshaft_LabelBase_e0b1d<false, Boolean> {
     #[inline]
     pub unsafe fn Bind_f993(
         this: *mut Self,
@@ -946,18 +310,45 @@ impl LabelBase_0_Boolean {
     ) -> tuple_bool_V_Boolean {
         if !Assembler_e670::Bind(assembler, (*this).data_.block, bind_location) {
             return tuple_cat_tuple_bool_tuple_V_Boolean(
-                &mut tuple_bool::new_bool_0(false),
-                &mut tuple_V_Boolean::new_9693(),
+                &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(false),
+                &mut __Cr_tuple_39ed7::<V<Boolean>>::__Cr_new_583_fc051(),
             );
         }
         tuple_cat_tuple_bool_tuple_V_Boolean(
-            &mut tuple_bool::new_bool_0(true),
+            &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(true),
             &mut Self::MaterializePhis_f6f4(this, assembler),
         )
     }
+
+    #[inline]
+    pub unsafe fn MaterializePhis_f6f4(
+        this: *mut Self,
+        assembler: *mut Assembler_e670,
+    ) -> __Cr_tuple_39ed7<V<Boolean>> {
+        Self::MaterializePhisImpl_9860(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
+    }
+
+    #[inline]
+    pub unsafe fn MaterializePhisImpl_9860(
+        assembler: *mut Assembler_e670,
+        data: *mut turboshaft_LabelBase_BlockData_d9c59<false, Boolean>,
+        p3: integer_sequence_usize_0,
+    ) -> __Cr_tuple_39ed7<V<Boolean>> {
+        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
+        // If this label has no values, we don't need any Phis.
+        // With 1 predecessor, we don't need any Phis.
+        if predecessor_count == 1 {
+            return __Cr_tuple_39ed7::<V<Boolean>>::__Cr_new_T_617_7c417(*SmallVector_V_Boolean_2::op_index(
+                __Cr_get_T_1086_a7505::<SmallVector_V_Boolean_2>(&raw mut (*data).recorded_values),
+                0,
+            ));
+        }
+        // Construct Phis.
+        __Cr_tuple_39ed7::<V<Boolean>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Boolean_Vector_V_Boolean_ref_4310_6ba75(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<Boolean>, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_Boolean_2>(&raw mut (*data).recorded_values))))
+    }
 }
 
-impl LabelBase_0_Object {
+impl turboshaft_LabelBase_e0b1d<false, Object> {
     #[inline]
     pub unsafe fn Bind_330b(
         this: *mut Self,
@@ -966,18 +357,42 @@ impl LabelBase_0_Object {
     ) -> tuple_bool_V_Object {
         if !Assembler_e670::Bind(assembler, (*this).data_.block, bind_location) {
             return tuple_cat_tuple_bool_tuple_V_Object(
-                &mut tuple_bool::new_bool_0(false),
-                &mut tuple_V_Object::new_b614(),
+                &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(false),
+                &mut __Cr_tuple_39ed7::<V<Object>>::__Cr_new_583_fc051(),
             );
         }
         tuple_cat_tuple_bool_tuple_V_Object(
-            &mut tuple_bool::new_bool_0(true),
+            &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(true),
             &mut Self::MaterializePhis_1791(this, assembler),
         )
     }
+
+    #[inline]
+    pub unsafe fn MaterializePhis_1791(this: *mut Self, assembler: *mut Assembler_e670) -> __Cr_tuple_39ed7<V<Object>> {
+        Self::MaterializePhisImpl_f673(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
+    }
+
+    #[inline]
+    pub unsafe fn MaterializePhisImpl_f673(
+        assembler: *mut Assembler_e670,
+        data: *mut turboshaft_LabelBase_BlockData_d9c59<false, Object>,
+        p3: integer_sequence_usize_0,
+    ) -> __Cr_tuple_39ed7<V<Object>> {
+        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
+        // If this label has no values, we don't need any Phis.
+        // With 1 predecessor, we don't need any Phis.
+        if predecessor_count == 1 {
+            return __Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(*SmallVector_V_Object_2::op_index(
+                __Cr_get_T_1086_a7505::<SmallVector_V_Object_2>(&raw mut (*data).recorded_values),
+                0,
+            ));
+        }
+        // Construct Phis.
+        __Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Object_Vector_V_Object_ref_4310_c7fad(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<Object>, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_Object_2>(&raw mut (*data).recorded_values))))
+    }
 }
 
-impl LabelBase_0_String_ {
+impl turboshaft_LabelBase_e0b1d<false, String_> {
     #[inline]
     pub unsafe fn Bind_c60a(
         this: *mut Self,
@@ -986,14 +401,41 @@ impl LabelBase_0_String_ {
     ) -> tuple_bool_V_String_ {
         if !Assembler_e670::Bind(assembler, (*this).data_.block, bind_location) {
             return tuple_cat_tuple_bool_tuple_V_String_(
-                &mut tuple_bool::new_bool_0(false),
-                &mut tuple_V_String_::new_f3e1(),
+                &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(false),
+                &mut __Cr_tuple_39ed7::<V<String_>>::__Cr_new_583_fc051(),
             );
         }
         tuple_cat_tuple_bool_tuple_V_String_(
-            &mut tuple_bool::new_bool_0(true),
+            &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(true),
             &mut Self::MaterializePhis_ac4d(this, assembler),
         )
+    }
+
+    #[inline]
+    pub unsafe fn MaterializePhis_ac4d(
+        this: *mut Self,
+        assembler: *mut Assembler_e670,
+    ) -> __Cr_tuple_39ed7<V<String_>> {
+        Self::MaterializePhisImpl_1535(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
+    }
+
+    #[inline]
+    pub unsafe fn MaterializePhisImpl_1535(
+        assembler: *mut Assembler_e670,
+        data: *mut turboshaft_LabelBase_BlockData_d9c59<false, String_>,
+        p3: integer_sequence_usize_0,
+    ) -> __Cr_tuple_39ed7<V<String_>> {
+        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
+        // If this label has no values, we don't need any Phis.
+        // With 1 predecessor, we don't need any Phis.
+        if predecessor_count == 1 {
+            return __Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(*SmallVector_V_String__2::op_index(
+                __Cr_get_T_1086_a7505::<SmallVector_V_String__2>(&raw mut (*data).recorded_values),
+                0,
+            ));
+        }
+        // Construct Phis.
+        __Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_String__Vector_V_String__ref_4310_41391(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<String_>, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_String__2>(&raw mut (*data).recorded_values))))
     }
 }
 
@@ -1006,11 +448,45 @@ impl LabelBase_0_Union_HeapNumber_Undefined {
     ) -> tuple_bool_bb91 {
         if !Assembler_e670::Bind(assembler, (*this).data_.block, bind_location) {
             return tuple_cat_tuple_bool_6cdd(
-                &mut tuple_bool::new_bool_0(false),
-                &mut tuple_V_Union_HeapNumber_Undefined::new_3882(),
+                &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(false),
+                &mut __Cr_tuple_39ed7::<V_Union_HeapNumber_Undefined>::__Cr_new_583_fc051(),
             );
         }
-        tuple_cat_tuple_bool_6cdd(&mut tuple_bool::new_bool_0(true), &mut Self::MaterializePhis_df7a(this, assembler))
+        tuple_cat_tuple_bool_6cdd(
+            &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(true),
+            &mut Self::MaterializePhis_df7a(this, assembler),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn MaterializePhis_df7a(
+        this: *mut Self,
+        assembler: *mut Assembler_e670,
+    ) -> __Cr_tuple_39ed7<V_Union_HeapNumber_Undefined> {
+        Self::MaterializePhisImpl_91c3(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
+    }
+
+    #[inline]
+    pub unsafe fn MaterializePhisImpl_91c3(
+        assembler: *mut Assembler_e670,
+        data: *mut LabelBase_0_Union_HeapNumber_Undefined_BlockData,
+        p3: integer_sequence_usize_0,
+    ) -> __Cr_tuple_39ed7<V_Union_HeapNumber_Undefined> {
+        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
+        // If this label has no values, we don't need any Phis.
+        // With 1 predecessor, we don't need any Phis.
+        if predecessor_count == 1 {
+            return __Cr_tuple_39ed7::<V_Union_HeapNumber_Undefined>::__Cr_new_T_617_7c417(
+                *SmallVector_V_Union_HeapNumber_Undefined_2::op_index(
+                    __Cr_get_T_1086_a7505::<SmallVector_V_Union_HeapNumber_Undefined_2>(
+                        &raw mut (*data).recorded_values,
+                    ),
+                    0,
+                ),
+            );
+        }
+        // Construct Phis.
+        __Cr_tuple_39ed7::<V_Union_HeapNumber_Undefined>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Union_HeapNumber_Undefined_Vector_V_Union_HeapNumber_Undefined_ref_4310_ec1a5(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V_Union_HeapNumber_Undefined, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_Union_HeapNumber_Undefined_2>(&raw mut (*data).recorded_values))))
     }
 }
 
@@ -1023,14 +499,38 @@ impl LabelBase_0_Number {
     ) -> tuple_bool_V_Number {
         if !Assembler_e670::Bind(assembler, (*this).data_.block, bind_location) {
             return tuple_cat_tuple_bool_tuple_V_Number(
-                &mut tuple_bool::new_bool_0(false),
-                &mut tuple_V_Number::new_2a13(),
+                &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(false),
+                &mut __Cr_tuple_39ed7::<V_Number>::__Cr_new_583_fc051(),
             );
         }
         tuple_cat_tuple_bool_tuple_V_Number(
-            &mut tuple_bool::new_bool_0(true),
+            &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(true),
             &mut Self::MaterializePhis_7131(this, assembler),
         )
+    }
+
+    #[inline]
+    pub unsafe fn MaterializePhis_7131(this: *mut Self, assembler: *mut Assembler_e670) -> __Cr_tuple_39ed7<V_Number> {
+        Self::MaterializePhisImpl_f277(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
+    }
+
+    #[inline]
+    pub unsafe fn MaterializePhisImpl_f277(
+        assembler: *mut Assembler_e670,
+        data: *mut LabelBase_0_Number_BlockData,
+        p3: integer_sequence_usize_0,
+    ) -> __Cr_tuple_39ed7<V_Number> {
+        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
+        // If this label has no values, we don't need any Phis.
+        // With 1 predecessor, we don't need any Phis.
+        if predecessor_count == 1 {
+            return __Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_7c417(*SmallVector_V_Number_2::op_index(
+                __Cr_get_T_1086_a7505::<SmallVector_V_Number_2>(&raw mut (*data).recorded_values),
+                0,
+            ));
+        }
+        // Construct Phis.
+        __Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Number_Vector_V_Number_ref_4310_f6177(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V_Number, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_Number_2>(&raw mut (*data).recorded_values))))
     }
 }
 
@@ -1043,14 +543,38 @@ impl LabelBase_0_Float64 {
     ) -> tuple_bool_V_Float64 {
         if !Assembler_e670::Bind(assembler, (*this).data_.block, bind_location) {
             return tuple_cat_tuple_bool_tuple_V_Float64(
-                &mut tuple_bool::new_bool_0(false),
-                &mut tuple_V_Float64::new_af36(),
+                &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(false),
+                &mut tuple_V_Float64::__Cr_new_583_fc051(),
             );
         }
         tuple_cat_tuple_bool_tuple_V_Float64(
-            &mut tuple_bool::new_bool_0(true),
+            &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(true),
             &mut Self::MaterializePhis_a9a4(this, assembler),
         )
+    }
+
+    #[inline]
+    pub unsafe fn MaterializePhis_a9a4(this: *mut Self, assembler: *mut Assembler_e670) -> tuple_V_Float64 {
+        Self::MaterializePhisImpl_cc67(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
+    }
+
+    #[inline]
+    pub unsafe fn MaterializePhisImpl_cc67(
+        assembler: *mut Assembler_e670,
+        data: *mut LabelBase_0_Float64_BlockData,
+        p3: integer_sequence_usize_0,
+    ) -> tuple_V_Float64 {
+        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
+        // If this label has no values, we don't need any Phis.
+        // With 1 predecessor, we don't need any Phis.
+        if predecessor_count == 1 {
+            return tuple_V_Float64::__Cr_new_T_617_7c417(*SmallVector_V_Float64_2::op_index(
+                __Cr_get_T_1086_a7505::<SmallVector_V_Float64_2>(&raw mut (*data).recorded_values),
+                0,
+            ));
+        }
+        // Construct Phis.
+        tuple_V_Float64::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Float64_Vector_V_Float64_ref_4310_6ad07(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<FloatWithBits<64>>, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_Float64_2>(&raw mut (*data).recorded_values))))
     }
 }
 
@@ -1063,288 +587,21 @@ impl LabelBase_0_Word32 {
     ) -> tuple_bool_V_Word32 {
         if !Assembler_e670::Bind(assembler, (*this).data_.block, bind_location) {
             return tuple_cat_tuple_bool_tuple_V_Word32(
-                &mut tuple_bool::new_bool_0(false),
-                &mut tuple_V_Word32::new_e6b8(),
+                &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(false),
+                &mut tuple_V_Word32::__Cr_new_583_fc051(),
             );
         }
         tuple_cat_tuple_bool_tuple_V_Word32(
-            &mut tuple_bool::new_bool_0(true),
+            &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(true),
             &mut Self::MaterializePhis_3f15(this, assembler),
         )
     }
-}
 
-impl LabelBase_0 {
-    #[inline]
-    pub unsafe fn Bind_c5f3(
-        this: *mut Self,
-        assembler: *mut Assembler_e670,
-        bind_location: SourceLocation,
-    ) -> tuple_bool {
-        if !Assembler_e670::Bind(assembler, (*this).data_.block, bind_location) {
-            return tuple_cat_tuple_bool_tuple(&mut tuple_bool::new_bool_0(false), rt::zeroed!(tuple));
-        }
-        tuple_cat_tuple_bool_tuple(&mut tuple_bool::new_bool_0(true), Self::MaterializePhis_a26b(this, assembler))
-    }
-}
-
-impl LabelBase_1 {
-    #[inline]
-    pub unsafe fn Bind_72a0(
-        this: *mut Self,
-        assembler: *mut Assembler_e670,
-        bind_location: SourceLocation,
-    ) -> tuple_bool {
-        if !Assembler_e670::Bind(assembler, (*this).data_.block, bind_location) {
-            return tuple_cat_tuple_bool_tuple(&mut tuple_bool::new_bool_0(false), rt::zeroed!(tuple));
-        }
-        tuple_cat_tuple_bool_tuple(&mut tuple_bool::new_bool_0(true), Self::MaterializePhis_9429(this, assembler))
-    }
-}
-
-impl LabelBase_0_BigInt {
-    #[inline]
-    pub unsafe fn MaterializePhis_4e58(this: *mut Self, assembler: *mut Assembler_e670) -> tuple_V_BigInt {
-        Self::MaterializePhisImpl_20ef(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
-    }
-}
-
-impl LabelBase_0_Boolean {
-    #[inline]
-    pub unsafe fn MaterializePhis_f6f4(this: *mut Self, assembler: *mut Assembler_e670) -> tuple_V_Boolean {
-        Self::MaterializePhisImpl_9860(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
-    }
-}
-
-impl LabelBase_0_Object {
-    #[inline]
-    pub unsafe fn MaterializePhis_1791(this: *mut Self, assembler: *mut Assembler_e670) -> tuple_V_Object {
-        Self::MaterializePhisImpl_f673(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
-    }
-}
-
-impl LabelBase_0_String_ {
-    #[inline]
-    pub unsafe fn MaterializePhis_ac4d(this: *mut Self, assembler: *mut Assembler_e670) -> tuple_V_String_ {
-        Self::MaterializePhisImpl_1535(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
-    }
-}
-
-impl LabelBase_0_Union_HeapNumber_Undefined {
-    #[inline]
-    pub unsafe fn MaterializePhis_df7a(
-        this: *mut Self,
-        assembler: *mut Assembler_e670,
-    ) -> tuple_V_Union_HeapNumber_Undefined {
-        Self::MaterializePhisImpl_91c3(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
-    }
-}
-
-impl LabelBase_0_Number {
-    #[inline]
-    pub unsafe fn MaterializePhis_7131(this: *mut Self, assembler: *mut Assembler_e670) -> tuple_V_Number {
-        Self::MaterializePhisImpl_f277(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
-    }
-}
-
-impl LabelBase_0_Float64 {
-    #[inline]
-    pub unsafe fn MaterializePhis_a9a4(this: *mut Self, assembler: *mut Assembler_e670) -> tuple_V_Float64 {
-        Self::MaterializePhisImpl_cc67(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
-    }
-}
-
-impl LabelBase_0_Word32 {
     #[inline]
     pub unsafe fn MaterializePhis_3f15(this: *mut Self, assembler: *mut Assembler_e670) -> tuple_V_Word32 {
         Self::MaterializePhisImpl_fa04(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize_0))
     }
-}
 
-impl LabelBase_0 {
-    #[inline]
-    pub unsafe fn MaterializePhis_a26b(this: *mut Self, assembler: *mut Assembler_e670) -> tuple {
-        Self::MaterializePhisImpl_ee8b(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize))
-    }
-}
-
-impl LabelBase_1 {
-    #[inline]
-    pub unsafe fn MaterializePhis_9429(this: *mut Self, assembler: *mut Assembler_e670) -> tuple {
-        Self::MaterializePhisImpl_8358(assembler, &raw mut (*this).data_, rt::zeroed!(integer_sequence_usize))
-    }
-}
-
-impl LabelBase_0_BigInt {
-    #[inline]
-    pub unsafe fn MaterializePhisImpl_20ef(
-        assembler: *mut Assembler_e670,
-        data: *mut LabelBase_0_BigInt_BlockData,
-        p3: integer_sequence_usize_0,
-    ) -> tuple_V_BigInt {
-        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
-        // If this label has no values, we don't need any Phis.
-        // With 1 predecessor, we don't need any Phis.
-        if predecessor_count == 1 {
-            return tuple_V_BigInt::new_V_BigInt_ref_0(*SmallVector_V_BigInt_2::op_index(
-                get_0_SmallVector_V_BigInt_2(&raw mut (*data).recorded_values),
-                0,
-            ));
-        }
-        // Construct Phis.
-        tuple_V_BigInt::new_V_BigInt_0(AssemblerOpInterface_4a7d::Phi_BigInt(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            &VectorOf_SmallVector_V_BigInt_2_ref(get_0_SmallVector_V_BigInt_2(&raw mut (*data).recorded_values)),
-        ))
-    }
-}
-
-impl LabelBase_0_Boolean {
-    #[inline]
-    pub unsafe fn MaterializePhisImpl_9860(
-        assembler: *mut Assembler_e670,
-        data: *mut LabelBase_0_Boolean_BlockData,
-        p3: integer_sequence_usize_0,
-    ) -> tuple_V_Boolean {
-        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
-        // If this label has no values, we don't need any Phis.
-        // With 1 predecessor, we don't need any Phis.
-        if predecessor_count == 1 {
-            return tuple_V_Boolean::new_V_Boolean_ref_0(*SmallVector_V_Boolean_2::op_index(
-                get_0_SmallVector_V_Boolean_2(&raw mut (*data).recorded_values),
-                0,
-            ));
-        }
-        // Construct Phis.
-        tuple_V_Boolean::new_V_Boolean_0(AssemblerOpInterface_4a7d::Phi_Boolean(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            &VectorOf_SmallVector_V_Boolean_2_ref(get_0_SmallVector_V_Boolean_2(&raw mut (*data).recorded_values)),
-        ))
-    }
-}
-
-impl LabelBase_0_Object {
-    #[inline]
-    pub unsafe fn MaterializePhisImpl_f673(
-        assembler: *mut Assembler_e670,
-        data: *mut LabelBase_0_Object_BlockData,
-        p3: integer_sequence_usize_0,
-    ) -> tuple_V_Object {
-        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
-        // If this label has no values, we don't need any Phis.
-        // With 1 predecessor, we don't need any Phis.
-        if predecessor_count == 1 {
-            return tuple_V_Object::new_V_Object_ref_0(*SmallVector_V_Object_2::op_index(
-                get_0_SmallVector_V_Object_2(&raw mut (*data).recorded_values),
-                0,
-            ));
-        }
-        // Construct Phis.
-        tuple_V_Object::new_V_Object_0(AssemblerOpInterface_4a7d::Phi_Object(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            &VectorOf_SmallVector_V_Object_2_ref(get_0_SmallVector_V_Object_2(&raw mut (*data).recorded_values)),
-        ))
-    }
-}
-
-impl LabelBase_0_String_ {
-    #[inline]
-    pub unsafe fn MaterializePhisImpl_1535(
-        assembler: *mut Assembler_e670,
-        data: *mut LabelBase_0_String__BlockData,
-        p3: integer_sequence_usize_0,
-    ) -> tuple_V_String_ {
-        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
-        // If this label has no values, we don't need any Phis.
-        // With 1 predecessor, we don't need any Phis.
-        if predecessor_count == 1 {
-            return tuple_V_String_::new_V_String__ref_0(*SmallVector_V_String__2::op_index(
-                get_0_SmallVector_V_String__2(&raw mut (*data).recorded_values),
-                0,
-            ));
-        }
-        // Construct Phis.
-        tuple_V_String_::new_V_String__0(AssemblerOpInterface_4a7d::Phi_String_(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            &VectorOf_SmallVector_V_String__2_ref(get_0_SmallVector_V_String__2(&raw mut (*data).recorded_values)),
-        ))
-    }
-}
-
-impl LabelBase_0_Union_HeapNumber_Undefined {
-    #[inline]
-    pub unsafe fn MaterializePhisImpl_91c3(
-        assembler: *mut Assembler_e670,
-        data: *mut LabelBase_0_Union_HeapNumber_Undefined_BlockData,
-        p3: integer_sequence_usize_0,
-    ) -> tuple_V_Union_HeapNumber_Undefined {
-        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
-        // If this label has no values, we don't need any Phis.
-        // With 1 predecessor, we don't need any Phis.
-        if predecessor_count == 1 {
-            return tuple_V_Union_HeapNumber_Undefined::new_e236(
-                *SmallVector_V_Union_HeapNumber_Undefined_2::op_index(get_0_e780(&raw mut (*data).recorded_values), 0),
-            );
-        }
-        // Construct Phis.
-        tuple_V_Union_HeapNumber_Undefined::new_V_Union_HeapNumber_Undefined_0(
-            AssemblerOpInterface_4a7d::Phi_Union_HeapNumber_Undefined(
-                &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                &VectorOf_d4d3(get_0_e780(&raw mut (*data).recorded_values)),
-            ),
-        )
-    }
-}
-
-impl LabelBase_0_Number {
-    #[inline]
-    pub unsafe fn MaterializePhisImpl_f277(
-        assembler: *mut Assembler_e670,
-        data: *mut LabelBase_0_Number_BlockData,
-        p3: integer_sequence_usize_0,
-    ) -> tuple_V_Number {
-        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
-        // If this label has no values, we don't need any Phis.
-        // With 1 predecessor, we don't need any Phis.
-        if predecessor_count == 1 {
-            return tuple_V_Number::new_V_Number_ref_0(*SmallVector_V_Number_2::op_index(
-                get_0_SmallVector_V_Number_2(&raw mut (*data).recorded_values),
-                0,
-            ));
-        }
-        // Construct Phis.
-        tuple_V_Number::new_V_Number_0(AssemblerOpInterface_4a7d::Phi_Number(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            &VectorOf_SmallVector_V_Number_2_ref(get_0_SmallVector_V_Number_2(&raw mut (*data).recorded_values)),
-        ))
-    }
-}
-
-impl LabelBase_0_Float64 {
-    #[inline]
-    pub unsafe fn MaterializePhisImpl_cc67(
-        assembler: *mut Assembler_e670,
-        data: *mut LabelBase_0_Float64_BlockData,
-        p3: integer_sequence_usize_0,
-    ) -> tuple_V_Float64 {
-        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
-        // If this label has no values, we don't need any Phis.
-        // With 1 predecessor, we don't need any Phis.
-        if predecessor_count == 1 {
-            return tuple_V_Float64::new_V_Float64_ref_0(*SmallVector_V_Float64_2::op_index(
-                get_0_SmallVector_V_Float64_2(&raw mut (*data).recorded_values),
-                0,
-            ));
-        }
-        // Construct Phis.
-        tuple_V_Float64::new_V_Float64_0(AssemblerOpInterface_4a7d::Phi_Float64(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            &VectorOf_SmallVector_V_Float64_2_ref(get_0_SmallVector_V_Float64_2(&raw mut (*data).recorded_values)),
-        ))
-    }
-}
-
-impl LabelBase_0_Word32 {
     #[inline]
     pub unsafe fn MaterializePhisImpl_fa04(
         assembler: *mut Assembler_e670,
@@ -1355,53 +612,26 @@ impl LabelBase_0_Word32 {
         // If this label has no values, we don't need any Phis.
         // With 1 predecessor, we don't need any Phis.
         if predecessor_count == 1 {
-            return tuple_V_Word32::new_V_Word32_ref_0(*SmallVector_V_Word32_2::op_index(
-                get_0_SmallVector_V_Word32_2(&raw mut (*data).recorded_values),
+            return tuple_V_Word32::__Cr_new_T_617_7c417(*SmallVector_V_Word32_2::op_index(
+                __Cr_get_T_1086_a7505::<SmallVector_V_Word32_2>(&raw mut (*data).recorded_values),
                 0,
             ));
         }
         // Construct Phis.
-        tuple_V_Word32::new_V_Word32_0(AssemblerOpInterface_4a7d::Phi_Word32(
-            &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            &VectorOf_SmallVector_V_Word32_2_ref(get_0_SmallVector_V_Word32_2(&raw mut (*data).recorded_values)),
-        ))
+        tuple_V_Word32::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Word32_Vector_V_Word32_ref_4310_f5d42(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<WordWithBits<32>>, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_Word32_2>(&raw mut (*data).recorded_values))))
     }
 }
 
-impl LabelBase_0 {
-    #[inline]
-    pub unsafe fn MaterializePhisImpl_ee8b(
-        assembler: *mut Assembler_e670,
-        data: *mut LabelBase_0_BlockData,
-        p3: integer_sequence_usize,
-    ) -> tuple {
-        // If this label has no values, we don't need any Phis.
-        rt::zeroed!(tuple)
-    }
-}
-
-impl LabelBase_1 {
-    #[inline]
-    pub unsafe fn MaterializePhisImpl_8358(
-        assembler: *mut Assembler_e670,
-        data: *mut LabelBase_1_BlockData,
-        p3: integer_sequence_usize,
-    ) -> tuple {
-        // If this label has no values, we don't need any Phis.
-        rt::zeroed!(tuple)
-    }
-}
-
-impl Label {
+impl turboshaft_Label_12b82 {
     #[inline]
     pub unsafe fn ctor_622b(
         this: *mut Self,
         reducer: *mut FeedbackCollectorReducer_35d3,
-        likelyness: LabelBase_0_Likelyness,
+        likelyness: LabelBase_Likelyness,
         l: SourceLocation,
     ) {
-        LabelBase_0::ctor_Block_ptr(
-            this as *mut LabelBase_0,
+        turboshaft_LabelBase_d9fa1::<false>::ctor_Block_ptr(
+            this as *mut turboshaft_LabelBase_d9fa1<false>,
             Assembler_e670::NewBlock(FeedbackCollectorReducer_35d3::Asm(reducer)),
             likelyness,
             l,
@@ -1411,13 +641,13 @@ impl Label {
     #[inline]
     pub unsafe fn ctor_f7af(
         this: *mut Self,
-        reducer: *mut AssemblerOpInterface_4a7d,
-        likelyness: LabelBase_0_Likelyness,
+        reducer: *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        likelyness: LabelBase_Likelyness,
         l: SourceLocation,
     ) {
-        LabelBase_0::ctor_Block_ptr(
-            this as *mut LabelBase_0,
-            Assembler_e670::NewBlock(AssemblerOpInterface_4a7d::Asm(reducer)),
+        turboshaft_LabelBase_d9fa1::<false>::ctor_Block_ptr(
+            this as *mut turboshaft_LabelBase_d9fa1<false>,
+            Assembler_e670::NewBlock(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::Asm(reducer)),
             likelyness,
             l,
         );
@@ -1426,219 +656,67 @@ impl Label {
     #[inline]
     pub unsafe fn ctor_af04(
         this: *mut Self,
-        reducer: *mut MachineLoweringReducer_43c5,
-        likelyness: LabelBase_0_Likelyness,
+        reducer: *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>>,
+        likelyness: LabelBase_Likelyness,
         l: SourceLocation,
     ) {
-        LabelBase_0::ctor_Block_ptr(
-            this as *mut LabelBase_0,
-            Assembler_e670::NewBlock(MachineLoweringReducer_43c5::Asm(reducer)),
+        turboshaft_LabelBase_d9fa1::<false>::ctor_Block_ptr(
+            this as *mut turboshaft_LabelBase_d9fa1<false>,
+            Assembler_e670::NewBlock(MachineLoweringReducer::<VariableReducer<EmitProjectionReducer_5904>>::Asm::<
+                Assembler_e670,
+            >(reducer)),
             likelyness,
             l,
         );
     }
 }
 
-impl Label_BigInt {
+impl turboshaft_LoopLabel_cdac9 {
     #[inline]
-    pub unsafe fn ctor_d9e9(
+    pub unsafe fn ctor_f3b8(
         this: *mut Self,
-        reducer: *mut NumberBuiltinsReducer_5626,
-        likelyness: LabelBase_0_BigInt_Likelyness,
-        l: SourceLocation,
+        reducer: *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        def_location: SourceLocation,
     ) {
-        LabelBase_0_BigInt::ctor(
-            this as *mut LabelBase_0_BigInt,
-            Assembler_e670::NewBlock(NumberBuiltinsReducer_5626::Asm(reducer)),
-            likelyness,
-            l,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_84a4(
-        this: *mut Self,
-        reducer: *mut MachineLoweringReducer_43c5,
-        likelyness: LabelBase_0_BigInt_Likelyness,
-        l: SourceLocation,
-    ) {
-        LabelBase_0_BigInt::ctor(
-            this as *mut LabelBase_0_BigInt,
-            Assembler_e670::NewBlock(MachineLoweringReducer_43c5::Asm(reducer)),
-            likelyness,
-            l,
-        );
-    }
-}
-
-impl Label_Boolean {
-    #[inline]
-    pub unsafe fn ctor_80e0(
-        this: *mut Self,
-        reducer: *mut MachineLoweringReducer_43c5,
-        likelyness: LabelBase_0_Boolean_Likelyness,
-        l: SourceLocation,
-    ) {
-        LabelBase_0_Boolean::ctor(
-            this as *mut LabelBase_0_Boolean,
-            Assembler_e670::NewBlock(MachineLoweringReducer_43c5::Asm(reducer)),
-            likelyness,
-            l,
-        );
-    }
-}
-
-impl Label_Object {
-    #[inline]
-    pub unsafe fn ctor_3d6d(
-        this: *mut Self,
-        reducer: *mut NumberBuiltinsReducer_5626,
-        likelyness: LabelBase_0_Object_Likelyness,
-        l: SourceLocation,
-    ) {
-        LabelBase_0_Object::ctor(
-            this as *mut LabelBase_0_Object,
-            Assembler_e670::NewBlock(NumberBuiltinsReducer_5626::Asm(reducer)),
-            likelyness,
-            l,
-        );
-    }
-}
-
-impl Label_String_ {
-    #[inline]
-    pub unsafe fn ctor_f7e2(
-        this: *mut Self,
-        reducer: *mut MachineLoweringReducer_43c5,
-        likelyness: LabelBase_0_String__Likelyness,
-        l: SourceLocation,
-    ) {
-        LabelBase_0_String_::ctor(
-            this as *mut LabelBase_0_String_,
-            Assembler_e670::NewBlock(MachineLoweringReducer_43c5::Asm(reducer)),
-            likelyness,
-            l,
-        );
-    }
-}
-
-impl Label_Union_HeapNumber_Undefined {
-    #[inline]
-    pub unsafe fn ctor_919b(
-        this: *mut Self,
-        reducer: *mut MachineLoweringReducer_43c5,
-        likelyness: LabelBase_0_Union_HeapNumber_Undefined_Likelyness,
-        l: SourceLocation,
-    ) {
-        LabelBase_0_Union_HeapNumber_Undefined::ctor(
-            this as *mut LabelBase_0_Union_HeapNumber_Undefined,
-            Assembler_e670::NewBlock(MachineLoweringReducer_43c5::Asm(reducer)),
-            likelyness,
-            l,
-        );
-    }
-}
-
-impl Label_Number {
-    #[inline]
-    pub unsafe fn ctor_3b26(
-        this: *mut Self,
-        reducer: *mut MachineLoweringReducer_43c5,
-        likelyness: LabelBase_0_Number_Likelyness,
-        l: SourceLocation,
-    ) {
-        LabelBase_0_Number::ctor(
-            this as *mut LabelBase_0_Number,
-            Assembler_e670::NewBlock(MachineLoweringReducer_43c5::Asm(reducer)),
-            likelyness,
-            l,
-        );
-    }
-}
-
-impl Label_Float64 {
-    #[inline]
-    pub unsafe fn ctor_12f1(
-        this: *mut Self,
-        reducer: *mut MachineLoweringReducer_43c5,
-        likelyness: LabelBase_0_Float64_Likelyness,
-        l: SourceLocation,
-    ) {
-        LabelBase_0_Float64::ctor(
-            this as *mut LabelBase_0_Float64,
-            Assembler_e670::NewBlock(MachineLoweringReducer_43c5::Asm(reducer)),
-            likelyness,
-            l,
-        );
-    }
-}
-
-impl Label_Word32 {
-    #[inline]
-    pub unsafe fn ctor_db54(
-        this: *mut Self,
-        reducer: *mut NumberBuiltinsReducer_5626,
-        likelyness: LabelBase_0_Word32_Likelyness,
-        l: SourceLocation,
-    ) {
-        LabelBase_0_Word32::ctor(
-            this as *mut LabelBase_0_Word32,
-            Assembler_e670::NewBlock(NumberBuiltinsReducer_5626::Asm(reducer)),
-            likelyness,
-            l,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_c7e7(
-        this: *mut Self,
-        reducer: *mut MachineLoweringReducer_43c5,
-        likelyness: LabelBase_0_Word32_Likelyness,
-        l: SourceLocation,
-    ) {
-        LabelBase_0_Word32::ctor(
-            this as *mut LabelBase_0_Word32,
-            Assembler_e670::NewBlock(MachineLoweringReducer_43c5::Asm(reducer)),
-            likelyness,
-            l,
-        );
-    }
-}
-
-impl LoopLabel {
-    #[inline]
-    pub unsafe fn ctor_f3b8(this: *mut Self, reducer: *mut AssemblerOpInterface_4a7d, def_location: SourceLocation) {
-        LabelBase_1::ctor_Block_ptr(
-            this as *mut LabelBase_1,
-            Assembler_e670::NewBlock(AssemblerOpInterface_4a7d::Asm(reducer)),
-            LabelBase_1::kUnknown,
+        turboshaft_LabelBase_d9fa1::<true>::ctor_Block_ptr(
+            this as *mut turboshaft_LabelBase_d9fa1<true>,
+            Assembler_e670::NewBlock(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::Asm(reducer)),
+            kUnknown,
             def_location,
         );
-        LabelBase_1_BlockData::ctor_Block_ptr(
+        turboshaft_LabelBase_BlockData_e18bb::<true>::ctor_Block_ptr(
             &raw mut (*this).loop_header_data_,
-            Assembler_e670::NewLoopHeader(AssemblerOpInterface_4a7d::Asm(reducer)),
-            LabelBase_1::kUnknown,
+            Assembler_e670::NewLoopHeader(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::Asm(reducer)),
+            kUnknown,
             def_location,
         );
-        (*this).pending_loop_phis_ = optional_tuple::new();
+        (*this).pending_loop_phis_ = __Cr_optional_15d95::<__Cr_tuple_ae173>::__Cr_new_0c043();
     }
 
     #[inline]
-    pub unsafe fn Goto_5ed7(this: *mut Self, assembler: *mut Assembler_e670, values: *const tuple) {
+    pub unsafe fn Goto_5ed7(this: *mut Self, assembler: *mut Assembler_e670, values: *const __Cr_tuple_ae173) {
         if Assembler_e670::generating_unreachable_operations(assembler) {
             return;
         }
         if !Block::IsBound((*this).loop_header_data_.block) {
             let current_block = Assembler_e670::current_block(assembler);
-            AssemblerOpInterface_4a7d::Goto(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Goto_Block_ptr_e4b3f(
                 &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
                 (*this).loop_header_data_.block,
             );
-            LabelBase_1::RecordValues(current_block, &raw mut (*this).loop_header_data_, *values);
+            turboshaft_LabelBase_d9fa1::<true>::RecordValues(
+                current_block,
+                &raw mut (*this).loop_header_data_,
+                *values,
+            );
         } else {
             // We have a jump back to the loop header and wire it to the single
             // backedge block.
-            LabelBase_1::Goto_e844(this as *mut LabelBase_1, assembler, values);
+            turboshaft_LabelBase_d9fa1::<true>::Goto_Assembler_e670_ref(
+                this as *mut turboshaft_LabelBase_d9fa1<true>,
+                assembler,
+                values,
+            );
         }
     }
 
@@ -1647,27 +725,37 @@ impl LoopLabel {
         this: *mut Self,
         assembler: *mut Assembler_e670,
         bind_location: SourceLocation,
-    ) -> tuple_bool {
+    ) -> __Cr_tuple_39ed7<bool> {
         if !Assembler_e670::Bind(assembler, (*this).loop_header_data_.block, bind_location) {
-            return tuple_cat_tuple_bool_tuple(&mut tuple_bool::new_bool_0(false), rt::zeroed!(tuple));
+            return tuple_cat_tuple_bool_ref(
+                &mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(false),
+                rt::zeroed!(__Cr_tuple_ae173),
+            );
         }
-        let mut pending_loop_phis = Self::MaterializeLoopPhis_83c0(assembler, &raw mut (*this).loop_header_data_);
-        optional_tuple::op_assign_tuple_ref_0(&raw mut (*this).pending_loop_phis_, &raw mut pending_loop_phis);
-        tuple_cat_tuple_bool_tuple_ref(&mut tuple_bool::new_bool_0(true), pending_loop_phis)
+        let mut pending_loop_phis =
+            Self::MaterializeLoopPhis::<Assembler_e670>(assembler, &raw mut (*this).loop_header_data_);
+        __Cr_optional_15d95::<__Cr_tuple_ae173>::op_assign_tuple_ref_0(
+            &raw mut (*this).pending_loop_phis_,
+            &raw mut pending_loop_phis,
+        );
+        tuple_cat_tuple_bool_ref(&mut __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(true), pending_loop_phis)
     }
 
     #[inline]
     pub unsafe fn EndLoop_0aa3(this: *mut Self, assembler: *mut Assembler_e670) {
         // First, we need to bind the backedge block.
-        let mut bind_result =
-            LabelBase_1::Bind_72a0(this as *mut LabelBase_1, assembler, SourceLocation::CurrentIfDebug());
+        let mut bind_result = turboshaft_LabelBase_d9fa1::<true>::Bind_Assembler_e670_ref(
+            this as *mut turboshaft_LabelBase_d9fa1<true>,
+            assembler,
+            SourceLocation::CurrentIfDebug(),
+        );
         // `Bind` returns a tuple with a `bool` as first entry that indicates
         // whether the block was bound. The rest of the tuple contains the phi
         // values. Check if this block was bound (aka is reachable).
-        if *get_0_bool(&raw mut bind_result) {
+        if *__Cr_get_T_1086_a7505::<bool>(&raw mut bind_result) {
             // Now we build a jump from this block to the loop header.
             // Remove the "bound"-flag from the beginning of the tuple.
-            AssemblerOpInterface_4a7d::Goto(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Goto_Block_ptr_e4b3f(
                 &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
                 (*this).loop_header_data_.block,
             );
@@ -1675,85 +763,21 @@ impl LoopLabel {
         }
         Assembler_e670::FinalizeLoop(assembler, (*this).loop_header_data_.block);
     }
+}
 
+impl Var<HeapObject, Assembler_e670> {
     #[inline]
-    pub unsafe fn MaterializeLoopPhis_83c0(assembler: *mut Assembler_e670, data: *mut LabelBase_1_BlockData) -> tuple {
-        Self::MaterializeLoopPhisImpl_42ce(assembler, data, rt::zeroed!(integer_sequence_usize))
+    pub unsafe fn new_72b9(reducer: *mut BuiltinsReducer_3ab1) -> Self {
+        Self::turboshaft_new_Assembler_e670_ref_d866c(BuiltinsReducer_3ab1::Asm(reducer))
     }
 
     #[inline]
-    pub unsafe fn MaterializeLoopPhisImpl_42ce(
-        assembler: *mut Assembler_e670,
-        data: *mut LabelBase_1_BlockData,
-        p3: integer_sequence_usize,
-    ) -> tuple {
-        // If this label has no values, we don't need any Phis.
-        rt::zeroed!(tuple)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Var_HeapObject_29b9 {
-    pub base: Variable,
-    pub assembler_: *mut Assembler_e670,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Var_Object_48d6 {
-    pub base: Variable,
-    pub assembler_: *mut Assembler_e670,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Var_Smi_be9d {
-    pub base: Variable,
-    pub assembler_: *mut Assembler_e670,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Var_Word64_4820 {
-    pub base: Variable,
-    pub assembler_: *mut Assembler_e670,
-}
-
-impl Var_HeapObject_29b9 {
-    #[inline]
-    pub unsafe fn new_72b9(reducer: *mut BuiltinsReducer_3ab1) -> Self { Self::new(BuiltinsReducer_3ab1::Asm(reducer)) }
-}
-
-impl Var_Object_48d6 {
-    #[inline]
-    pub unsafe fn new_c550(reducer: *mut BytecodeHandlerReducer_57de) -> Self {
-        Self::new(BytecodeHandlerReducer_57de::Asm(reducer))
-    }
-}
-
-impl Var_Smi_be9d {
-    #[inline]
-    pub unsafe fn new_843e(reducer: *mut FeedbackCollectorReducer_35d3) -> Self {
-        Self::new(FeedbackCollectorReducer_35d3::Asm(reducer))
-    }
-}
-
-impl Var_Word64_4820 {
-    #[inline]
-    pub unsafe fn new_d7c2(reducer: *mut BytecodeHandlerReducer_57de) -> Self {
-        Self::new(BytecodeHandlerReducer_57de::Asm(reducer))
-    }
-}
-
-impl Var_HeapObject_29b9 {
-    #[inline]
-    pub unsafe fn ctor_5951(this: *mut Self, reducer: *mut BuiltinsReducer_3ab1, initial_value: V_HeapObject) {
+    pub unsafe fn ctor_5951(this: *mut Self, reducer: *mut BuiltinsReducer_3ab1, initial_value: V<HeapObject>) {
         *this = Self::new_72b9(reducer);
-        VariableReducer_9797::SetVariable(
+        VariableReducer::<EmitProjectionReducer_5904>::turboshaft_SetVariable_Variable_OpIndex_ac55c(
             &raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base,
             (*this).base,
-            AssemblerOpInterface_4a7d::resolve_HeapObject(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::resolve_T::<HeapObject>(
                 &raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
                 initial_value,
             )
@@ -1762,235 +786,144 @@ impl Var_HeapObject_29b9 {
     }
 
     #[inline]
-    pub unsafe fn new(assembler: *mut Assembler_e670) -> Self {
+    pub unsafe fn turboshaft_new_Assembler_e670_ref_d866c(assembler: *mut Assembler_e670) -> Self {
         Self {
-            base: VariableReducer_9797::NewVariable(
+            base: VariableReducer::<EmitProjectionReducer_5904>::NewVariable(
                 &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base,
                 (*V_HeapObject_rep_.p()).base,
             ),
             assembler_: assembler,
+            _of: std::marker::PhantomData,
         }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_to_V_Object_Object_const_1055_dfc3c(this: *const Self) -> V<Object> {
+        V::<Object>::new_T::<HeapObject>(Self::turboshaft_Get_const_5ddd3(this))
     }
 }
 
-impl Var_Object_48d6 {
+impl Var<Object, Assembler_e670> {
     #[inline]
-    pub unsafe fn new(assembler: *mut Assembler_e670) -> Self {
+    pub unsafe fn new_c550(reducer: *mut BytecodeHandlerReducer_57de) -> Self {
+        Self::turboshaft_new_Assembler_e670_ref_ea662(BytecodeHandlerReducer_57de::Asm(reducer))
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_new_Assembler_e670_ref_ea662(assembler: *mut Assembler_e670) -> Self {
         Self {
-            base: VariableReducer_9797::NewVariable(
+            base: VariableReducer::<EmitProjectionReducer_5904>::NewVariable(
                 &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base,
                 (*V_Object_rep_.p()).base,
             ),
             assembler_: assembler,
+            _of: std::marker::PhantomData,
         }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_to_V_Object_Object_const_1055_56a4e(this: *const Self) -> V<Object> {
+        Self::turboshaft_Get_const_5ddd3(this)
     }
 }
 
-impl Var_Smi_be9d {
+impl Var<Smi, Assembler_e670> {
     #[inline]
-    pub unsafe fn new(assembler: *mut Assembler_e670) -> Self {
+    pub unsafe fn new_843e(reducer: *mut FeedbackCollectorReducer_35d3) -> Self {
+        Self::turboshaft_new_Assembler_e670_ref_882a5(FeedbackCollectorReducer_35d3::Asm(reducer))
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_new_Assembler_e670_ref_882a5(assembler: *mut Assembler_e670) -> Self {
         Self {
-            base: VariableReducer_9797::NewVariable(
+            base: VariableReducer::<EmitProjectionReducer_5904>::NewVariable(
                 &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base,
                 (*V_Smi_rep_.p()).base,
             ),
             assembler_: assembler,
+            _of: std::marker::PhantomData,
         }
     }
+
+    #[inline]
+    pub unsafe fn Set_ConstOrV_Smi_Tagged_Smi(this: *mut Self, new_value: ConstOrV<Smi, Tagged_Smi>) {
+        VariableReducer::<EmitProjectionReducer_5904>::turboshaft_SetVariable_Variable_OpIndex_ac55c(&raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base, (*this).base, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_resolve_ConstOrV_Smi_Tagged_Smi_ref_8017e(&raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw const new_value).base);
+    }
+
+    #[inline]
+    pub unsafe fn op_assign_ConstOrV_Smi_Tagged_Smi(this: *mut Self, new_value: ConstOrV<Smi, Tagged_Smi>) {
+        Self::Set_ConstOrV_Smi_Tagged_Smi(this, new_value);
+    }
+
+    #[inline]
+    pub unsafe fn to_V_Smi_Smi(this: *const Self) -> V<Smi> { Self::turboshaft_Get_const_5ddd3(this) }
 }
 
 impl Var_Word64_4820 {
     #[inline]
-    pub unsafe fn new(assembler: *mut Assembler_e670) -> Self {
+    pub unsafe fn new_d7c2(reducer: *mut BytecodeHandlerReducer_57de) -> Self {
+        Self::turboshaft_new_Assembler_e670_ref_17a8e(BytecodeHandlerReducer_57de::Asm(reducer))
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_new_Assembler_e670_ref_17a8e(assembler: *mut Assembler_e670) -> Self {
         Self {
-            base: VariableReducer_9797::NewVariable(
+            base: VariableReducer::<EmitProjectionReducer_5904>::NewVariable(
                 &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base,
                 (*V_Word64_rep_.p()).base.base,
             ),
             assembler_: assembler,
+            _of: std::marker::PhantomData,
         }
     }
-}
 
-impl Var_HeapObject_29b9 {
     #[inline]
-    pub unsafe fn Set(this: *mut Self, new_value: V_HeapObject) {
-        VariableReducer_9797::SetVariable(
+    pub unsafe fn turboshaft_Set_ConstOrV_Word64_usize_181be(this: *mut Self, new_value: ConstOrV_Word64_usize) {
+        VariableReducer::<EmitProjectionReducer_5904>::turboshaft_SetVariable_Variable_OpIndex_ac55c(
             &raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base,
             (*this).base,
-            AssemblerOpInterface_4a7d::resolve_HeapObject(
-                &raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                new_value,
-            )
-            .base,
-        );
-    }
-}
-
-impl Var_Object_48d6 {
-    #[inline]
-    pub unsafe fn Set(this: *mut Self, new_value: V_Object) {
-        VariableReducer_9797::SetVariable(
-            &raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base,
-            (*this).base,
-            AssemblerOpInterface_4a7d::resolve_Object(
-                &raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                new_value,
-            )
-            .base,
-        );
-    }
-}
-
-impl Var_Smi_be9d {
-    #[inline]
-    pub unsafe fn Set(this: *mut Self, new_value: ConstOrV_Smi_Tagged_Smi) {
-        VariableReducer_9797::SetVariable(
-            &raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base,
-            (*this).base,
-            AssemblerOpInterface_4a7d::resolve_ConstOrV_Smi_Tagged_Smi_ref(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(
                 &raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
                 &raw const new_value,
             )
             .base,
         );
     }
-}
 
-impl Var_Word64_4820 {
     #[inline]
-    pub unsafe fn Set(this: *mut Self, new_value: ConstOrV_Word64_usize) {
-        VariableReducer_9797::SetVariable(
-            &raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base,
-            (*this).base,
-            AssemblerOpInterface_4a7d::resolve_ConstOrV_Word64_usize_ref(
-                &raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                &raw const new_value,
-            )
-            .base,
-        );
+    pub unsafe fn turboshaft_op_assign_ConstOrV_Word64_usize_1664f(this: *mut Self, new_value: ConstOrV_Word64_usize) {
+        Self::turboshaft_Set_ConstOrV_Word64_usize_181be(this, new_value);
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_to_V_Word64_Word64_const_1055_98130(this: *const Self) -> V<WordWithBits<64>> {
+        Self::turboshaft_Get_const_5ddd3(this)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_to_OptionalOpIndex_const_0e566(this: *const Self) -> OptionalOpIndex {
+        OptionalOpIndex::new_OpIndex(Self::turboshaft_Get_const_5ddd3(this).base)
     }
 }
 
-impl Var_HeapObject_29b9 {
-    #[inline]
-    pub unsafe fn Get(this: *const Self) -> V_HeapObject {
-        V_HeapObject::new_OpIndex(VariableReducer_9797::GetVariable(
-            &raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base,
-            (*this).base,
-        ))
-    }
-}
-
-impl Var_Object_48d6 {
-    #[inline]
-    pub unsafe fn Get(this: *const Self) -> V_Object {
-        V_Object::new_OpIndex(VariableReducer_9797::GetVariable(
-            &raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base,
-            (*this).base,
-        ))
-    }
-}
-
-impl Var_Smi_be9d {
-    #[inline]
-    pub unsafe fn Get(this: *const Self) -> V_Smi {
-        V_Smi::new_OpIndex(VariableReducer_9797::GetVariable(
-            &raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base,
-            (*this).base,
-        ))
-    }
-}
-
-impl Var_Word64_4820 {
-    #[inline]
-    pub unsafe fn Get(this: *const Self) -> V_Word64 {
-        V_Word64::new_OpIndex(VariableReducer_9797::GetVariable(
-            &raw mut (*(*this).assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base,
-            (*this).base,
-        ))
-    }
-}
-
-impl Var_HeapObject_29b9 {
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, new_value: V_HeapObject) { Self::Set(this, new_value); }
-}
-
-impl Var_Object_48d6 {
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, new_value: V_Object) { Self::Set(this, new_value); }
-}
-
-impl Var_Smi_be9d {
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, new_value: ConstOrV_Smi_Tagged_Smi) { Self::Set(this, new_value); }
-}
-
-impl Var_Word64_4820 {
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, new_value: ConstOrV_Word64_usize) { Self::Set(this, new_value); }
-}
-
-impl Var_HeapObject_29b9 {
-    #[inline]
-    pub unsafe fn to_V_Object_Object(this: *const Self) -> V_Object { V_Object::new_HeapObject(Self::Get(this)) }
-}
-
-impl Var_Object_48d6 {
-    #[inline]
-    pub unsafe fn to_V_Object_Object(this: *const Self) -> V_Object { Self::Get(this) }
-}
-
-impl Var_Smi_be9d {
-    #[inline]
-    pub unsafe fn to_V_Smi_Smi(this: *const Self) -> V_Smi { Self::Get(this) }
-}
-
-impl Var_Word64_4820 {
-    #[inline]
-    pub unsafe fn to_V_Word64_Word64(this: *const Self) -> V_Word64 { Self::Get(this) }
-}
-
-impl Var_HeapObject_29b9 {
-    #[inline]
-    pub unsafe fn to_OpIndex(this: *const Self) -> OpIndex { Self::Get(this).base }
-}
-
-impl Var_Object_48d6 {
-    #[inline]
-    pub unsafe fn to_OpIndex(this: *const Self) -> OpIndex { Self::Get(this).base }
-}
-
-impl Var_Word64_4820 {
-    #[inline]
-    pub unsafe fn to_OptionalOpIndex(this: *const Self) -> OptionalOpIndex {
-        OptionalOpIndex::new_OpIndex(Self::Get(this).base)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ScopedVar_HeapObject_8cb4 {
-    pub base: Var_HeapObject_29b9,
-}
-
-impl rt::Destroy for ScopedVar_HeapObject_8cb4 {
+impl rt::Destroy for ScopedVar<HeapObject, Assembler_e670> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ScopedVar_HeapObject_8cb4) { ScopedVar_HeapObject_8cb4::dtor(this) }
+    unsafe fn destroy(this: *mut ScopedVar<HeapObject, Assembler_e670>) {
+        ScopedVar::<HeapObject, Assembler_e670>::turboshaft_dtor_63622(this)
+    }
 }
 
-impl ScopedVar_HeapObject_8cb4 {
+impl ScopedVar<HeapObject, Assembler_e670> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut BuiltinsReducer_3ab1, p2: V_HeapObject) {
-        Var_HeapObject_29b9::ctor_5951(this as *mut Var_HeapObject_29b9, p1, p2);
+    pub unsafe fn ctor_BuiltinsReducer_3ab1_ptr(this: *mut Self, p1: *mut BuiltinsReducer_3ab1, p2: V<HeapObject>) {
+        Var::<HeapObject, Assembler_e670>::ctor_5951(this as *mut Var<HeapObject, Assembler_e670>, p1, p2);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn turboshaft_dtor_63622(this: *mut Self) {
         // Explicitly mark the variable as invalid to avoid the creation of
         // unnecessary loop phis.
-        VariableReducer_9797::SetVariable(
+        VariableReducer::<EmitProjectionReducer_5904>::turboshaft_SetVariable_Variable_OpIndex_ac55c(
             &raw mut (*(*this).base.assembler_).base_NumberBuiltinsReducer_5626.base.base.base.base,
             (*this).base.base,
             OpIndex::Invalid(),
@@ -1998,90 +931,90 @@ impl ScopedVar_HeapObject_8cb4 {
     }
 }
 
-// EmitProjectionReducer ensures that projections are always emitted right after
-// their input operation. To do so, when an operation with multiple outputs is
-// emitted, it always emit its projections, and returns a Tuple of the
-// projections.
-// It should "towards" the bottom of the stack (so that calling Next::ReduceXXX
-// just emits XXX without emitting any operation afterwards, and so that
-// Next::ReduceXXX does indeed emit XXX rather than lower/optimize it to some
-// other subgraph), but it should be before GlobalValueNumbering, so that
-// operations with multiple outputs can still be GVNed.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EmitProjectionReducer_5904 {
-    pub base: UniformReducerAdapter_7556,
-}
-
 impl EmitProjectionReducer_5904 {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { UniformReducerAdapter_7556::ctor(this as *mut UniformReducerAdapter_7556); }
+    pub unsafe fn turboshaft_ctor_77079(this: *mut Self) {
+        UniformReducerAdapter_7556::turboshaft_ctor_c0387(this as *mut UniformReducerAdapter_7556);
+    }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UniformReducerAdapter_7556::dtor(this as *mut UniformReducerAdapter_7556); }
-
-    #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 { (this as *mut u8).sub(32) as *mut Assembler_e670 }
-
-    #[inline]
-    pub unsafe fn ReduceCatchBlockBegin(this: *mut Self) -> V_Object {
+    pub unsafe fn turboshaft_ReduceCatchBlockBegin_9d245(this: *mut Self) -> V<Object> {
         // CatchBlockBegin have a single output, so they never have projections,
         // but additionally split-edge can transform CatchBlockBeginOp into PhiOp,
         // which means that there is no guarantee here that Next::CatchBlockBegin is
         // indeed a CatchBlockBegin (which means that the .Cast<> of the generic
         // ReduceOperation could fail on CatchBlockBegin).
-        ReducerBase_d13f::ReduceCatchBlockBegin(this as *mut ReducerBase_d13f)
+        ReducerBase::<GraphEmitter_b11c>::turboshaft_ReduceCatchBlockBegin_3f61a(
+            this as *mut ReducerBase<GraphEmitter_b11c>,
+        )
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_184_d4ef(
         this: *mut Self,
-        args: V_Word64,
+        args: V<WordWithBits<64>>,
         args_2: AllocationType,
         args_3: AllocationAlignment,
     ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceAllocateContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Word64_5805(args, args_2, args_3);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_AllocateOp(this, Operation::Cast_AllocateOp_const(op), V_Any::new_OpIndex(new_idx))
-            .base
+        let new_idx = UniformReducerAdapter_7556_ReduceAllocateContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_V_Word64_5805(args, args_2, args_3);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_AllocateOp_AllocateOp_ref_V_Any_1148_6d588(
+            this,
+            Operation::Cast_const::<AllocateOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_5_f119(
         this: *mut Self,
-        args: V_Word32,
+        args: V<WordWithBits<32>>,
         args_2: *mut Block,
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex {
-        let new_idx = UniformReducerAdapter_7556_ReduceBranchContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-            .Reduce_V_Word32_e88b(args, args_2, args_3, args_4)
-            .base;
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_BranchOp(this, Operation::Cast_BranchOp_const(op), V_Any::new_OpIndex(new_idx)).base
+        let new_idx = UniformReducerAdapter_7556_ReduceBranchContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_V_Word32_e88b(args, args_2, args_3, args_4)
+        .base;
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_BranchOp_BranchOp_ref_V_Any_1148_4f98b(
+            this,
+            Operation::Cast_const::<BranchOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_102_cda1(
         this: *mut Self,
-        args: V_CallTarget,
-        args_2: OptionalV_LazyFrameState,
-        args_3: Vector_const_OpIndex,
+        args: V<CallTarget>,
+        args_2: OptionalV<LazyFrameState>,
+        args_3: base_Vector_d161b<OpIndex>,
         args_4: *const TSCallDescriptor,
         args_5: OpEffects,
     ) -> OpIndex {
-        let new_idx = UniformReducerAdapter_7556_ReduceCallContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-            .Reduce_V_CallTarget_2a11(args, args_2, args_3, args_4, args_5)
-            .base;
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
+        let new_idx = UniformReducerAdapter_7556_ReduceCallContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_V_CallTarget_2a11(args, args_2, args_3, args_4, args_5)
+        .base;
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
         // Operations that can throw are lowered to an Op+DidntThrow, and what we
         // get from Next::Reduce is the DidntThrow.
-        Self::WrapInTupleIfNeeded_DidntThrowOp(
+        Self::turboshaft_WrapInTupleIfNeeded_DidntThrowOp_DidntThrowOp_ref_V_Any_1148_d82f2(
             this,
-            Operation::Cast_DidntThrowOp_const(op),
-            V_Any::new_OpIndex(new_idx),
+            Operation::Cast_const::<DidntThrowOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
         )
         .base
     }
@@ -2089,90 +1022,40 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn ReduceOperation_76_4413(
         this: *mut Self,
-        args: V_Float64,
+        args: V<FloatWithBits<64>>,
         args_2: ChangeOp_Kind,
         args_3: ChangeOp_Assumption,
         args_4: FloatRepresentation,
         args_5: WordRepresentation,
     ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceChangeContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Float64_Kind_7281(args, args_2, args_3, args_4, args_5);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ChangeOp(this, Operation::Cast_ChangeOp_const(op), V_Any::new_OpIndex(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_76_f5dd(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: WordRepresentation,
-        args_5: FloatRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceChangeContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Word32_Kind_36b0(args, args_2, args_3, args_4, args_5);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ChangeOp(this, Operation::Cast_ChangeOp_const(op), V_Any::new_OpIndex(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_76_ffab(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: WordRepresentation,
-        args_5: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceChangeContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Word32_Kind_d376(args, args_2, args_3, args_4, args_5);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ChangeOp(this, Operation::Cast_ChangeOp_const(op), V_Any::new_OpIndex(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_76_1520(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: WordRepresentation,
-        args_5: FloatRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceChangeContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Word64_Kind_b193(args, args_2, args_3, args_4, args_5);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ChangeOp(this, Operation::Cast_ChangeOp_const(op), V_Any::new_OpIndex(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_76_33c6(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: WordRepresentation,
-        args_5: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceChangeContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Word64_Kind_7465(args, args_2, args_3, args_4, args_5);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ChangeOp(this, Operation::Cast_ChangeOp_const(op), V_Any::new_OpIndex(new_idx)).base
+        let new_idx = UniformReducerAdapter_7556_ReduceChangeContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_V_Float64_Kind_7281(args, args_2, args_3, args_4, args_5);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_ChangeOp_ChangeOp_ref_V_Any_1148_04f26(
+            this,
+            Operation::Cast_const::<ChangeOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_112_ac63(this: *mut Self, args: *const i8) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceCommentContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_const_i8_ptr(args);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_CommentOp(this, Operation::Cast_CommentOp_const(op), V_Any::new_OpIndex(new_idx)).base
+        let new_idx = UniformReducerAdapter_7556_ReduceCommentContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_const_i8_ptr(args);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_CommentOp_CommentOp_ref_V_Any_1148_d5a23(
+            this,
+            Operation::Cast_const::<CommentOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
@@ -2183,106 +1066,34 @@ impl EmitProjectionReducer_5904 {
         args_3: ComparisonOp_Kind,
         args_4: RegisterRepresentation,
     ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceComparisonContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_OpIndex_OpIndex_19f2(args, args_2, args_3, args_4);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ComparisonOp(
-            this,
-            Operation::Cast_ComparisonOp_const(op),
-            V_Any::new_OpIndex(new_idx),
+        let new_idx = UniformReducerAdapter_7556_ReduceComparisonContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
         )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_75_fec9(
-        this: *mut Self,
-        args: V_Float32,
-        args_2: V_Float32,
-        args_3: ComparisonOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceComparisonContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Float32_cb69(args, args_2, args_3, args_4);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ComparisonOp(
+        .Reduce_OpIndex_OpIndex_19f2(args, args_2, args_3, args_4);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_ComparisonOp_ComparisonOp_ref_V_Any_1148_b369f(
             this,
-            Operation::Cast_ComparisonOp_const(op),
-            V_Any::new_OpIndex(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_75_fc49(
-        this: *mut Self,
-        args: V_Float64,
-        args_2: V_Float64,
-        args_3: ComparisonOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceComparisonContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Float64_b2d1(args, args_2, args_3, args_4);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ComparisonOp(
-            this,
-            Operation::Cast_ComparisonOp_const(op),
-            V_Any::new_OpIndex(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_75_6b45(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
-        args_3: ComparisonOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceComparisonContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Word32_1893(args, args_2, args_3, args_4);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ComparisonOp(
-            this,
-            Operation::Cast_ComparisonOp_const(op),
-            V_Any::new_OpIndex(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_75_53ab(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: V_Word64,
-        args_3: ComparisonOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceComparisonContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Word64_4e8a(args, args_2, args_3, args_4);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ComparisonOp(
-            this,
-            Operation::Cast_ComparisonOp_const(op),
-            V_Any::new_OpIndex(new_idx),
+            Operation::Cast_const::<ComparisonOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
         )
         .base
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_82_c21e(this: *mut Self, args: ConstantOp_Kind, args_2: usize) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceConstantContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_Kind_usize(args, args_2);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ConstantOp(this, Operation::Cast_ConstantOp_const(op), V_Any::new_OpIndex(new_idx))
-            .base
+        let new_idx = UniformReducerAdapter_7556_ReduceConstantContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_Kind_usize(args, args_2);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_ConstantOp_ConstantOp_ref_V_Any_1148_13423(
+            this,
+            Operation::Cast_const::<ConstantOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
@@ -2291,42 +1102,66 @@ impl EmitProjectionReducer_5904 {
         args: ConstantOp_Kind,
         args_2: ExternalReference,
     ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceConstantContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_Kind_ExternalReference(args, args_2);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ConstantOp(this, Operation::Cast_ConstantOp_const(op), V_Any::new_OpIndex(new_idx))
-            .base
+        let new_idx = UniformReducerAdapter_7556_ReduceConstantContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_Kind_ExternalReference(args, args_2);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_ConstantOp_ConstantOp_ref_V_Any_1148_13423(
+            this,
+            Operation::Cast_const::<ConstantOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_82_7a2d(this: *mut Self, args: ConstantOp_Kind, args_2: Float32) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceConstantContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_Kind_Float32(args, args_2);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ConstantOp(this, Operation::Cast_ConstantOp_const(op), V_Any::new_OpIndex(new_idx))
-            .base
+        let new_idx = UniformReducerAdapter_7556_ReduceConstantContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_Kind_Float32(args, args_2);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_ConstantOp_ConstantOp_ref_V_Any_1148_13423(
+            this,
+            Operation::Cast_const::<ConstantOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_82_8715(this: *mut Self, args: ConstantOp_Kind, args_2: Float64) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceConstantContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_Kind_Float64(args, args_2);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ConstantOp(this, Operation::Cast_ConstantOp_const(op), V_Any::new_OpIndex(new_idx))
-            .base
+        let new_idx = UniformReducerAdapter_7556_ReduceConstantContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_Kind_Float64(args, args_2);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_ConstantOp_ConstantOp_ref_V_Any_1148_13423(
+            this,
+            Operation::Cast_const::<ConstantOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_82_6d67(this: *mut Self, args: ConstantOp_Kind, args_2: Tagged_Smi) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceConstantContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_Kind_Tagged_Smi(args, args_2);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ConstantOp(this, Operation::Cast_ConstantOp_const(op), V_Any::new_OpIndex(new_idx))
-            .base
+        let new_idx = UniformReducerAdapter_7556_ReduceConstantContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_Kind_Tagged_Smi(args, args_2);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_ConstantOp_ConstantOp_ref_V_Any_1148_13423(
+            this,
+            Operation::Cast_const::<ConstantOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
@@ -2335,50 +1170,16 @@ impl EmitProjectionReducer_5904 {
         args: ConstantOp_Kind,
         args_2: ConstantOp_Storage,
     ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceConstantContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_Kind_Storage(args, args_2);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ConstantOp(this, Operation::Cast_ConstantOp_const(op), V_Any::new_OpIndex(new_idx))
-            .base
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_65_720b(
-        this: *mut Self,
-        args: V_Float32,
-        args_2: V_Float32,
-        args_3: FloatBinopOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceFloatBinopContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Float32_f037(args, args_2, args_3, args_4);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_FloatBinopOp(
-            this,
-            Operation::Cast_FloatBinopOp_const(op),
-            V_Any::new_OpIndex(new_idx),
+        let new_idx = UniformReducerAdapter_7556_ReduceConstantContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
         )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_65_5ca3(
-        this: *mut Self,
-        args: V_Float64,
-        args_2: V_Float64,
-        args_3: FloatBinopOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceFloatBinopContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Float64_077e(args, args_2, args_3, args_4);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_FloatBinopOp(
+        .Reduce_Kind_Storage(args, args_2);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_ConstantOp_ConstantOp_ref_V_Any_1148_13423(
             this,
-            Operation::Cast_FloatBinopOp_const(op),
-            V_Any::new_OpIndex(new_idx),
+            Operation::Cast_const::<ConstantOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
         )
         .base
     }
@@ -2386,32 +1187,36 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn ReduceOperation_73_ba3c(
         this: *mut Self,
-        args: V_Float,
+        args: V<Float>,
         args_2: FloatUnaryOp_Kind,
         args_3: FloatRepresentation,
     ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceFloatUnaryContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Float_Kind_FloatRepresentation(args, args_2, args_3);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_FloatUnaryOp(
+        let new_idx = UniformReducerAdapter_7556_ReduceFloatUnaryContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_V_Float_Kind_FloatRepresentation(args, args_2, args_3);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_FloatUnaryOp_FloatUnaryOp_ref_V_Any_1148_813e7(
             this,
-            Operation::Cast_FloatUnaryOp_const(op),
-            V_Any::new_OpIndex(new_idx),
+            Operation::Cast_const::<FloatUnaryOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
         )
         .base
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_92_0bde(this: *mut Self, args: FrameConstantOp_Kind) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceFrameConstantContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_Kind(args);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_FrameConstantOp(
+        let new_idx = UniformReducerAdapter_7556_ReduceFrameConstantContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_Kind(args);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_FrameConstantOp_FrameConstantOp_ref_V_Any_1148_d0c6b(
             this,
-            Operation::Cast_FrameConstantOp_const(op),
-            V_Any::new_OpIndex(new_idx),
+            Operation::Cast_const::<FrameConstantOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
         )
         .base
     }
@@ -2419,29 +1224,39 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn ReduceOperation_101_3f56(
         this: *mut Self,
-        args: Vector_const_OpIndex,
+        args: base_Vector_d161b<OpIndex>,
         args_2: bool,
         args_3: *const FrameStateData,
     ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceFrameStateContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_7506(args, args_2, args_3);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_FrameStateOp(
+        let new_idx = UniformReducerAdapter_7556_ReduceFrameStateContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_7506(args, args_2, args_3);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_FrameStateOp_FrameStateOp_ref_V_Any_1148_0b061(
             this,
-            Operation::Cast_FrameStateOp_const(op),
-            V_Any::new_OpIndex(new_idx),
+            Operation::Cast_const::<FrameStateOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
         )
         .base
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_1_c90d(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
-        let new_idx = UniformReducerAdapter_7556_ReduceGotoContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-            .Reduce_Block_ptr_bool(args, args_2)
-            .base;
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_GotoOp(this, Operation::Cast_GotoOp_const(op), V_Any::new_OpIndex(new_idx)).base
+        let new_idx = UniformReducerAdapter_7556_ReduceGotoContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_Block_ptr_bool(args, args_2)
+        .base;
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_GotoOp_GotoOp_ref_V_Any_1148_478fd(
+            this,
+            Operation::Cast_const::<GotoOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
@@ -2455,69 +1270,90 @@ impl EmitProjectionReducer_5904 {
         args_6: i32,
         args_7: u8,
     ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceLoadContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_OpIndex_2039(args, args_2, args_3, args_4, args_5, args_6, args_7);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_LoadOp(this, Operation::Cast_LoadOp_const(op), V_Any::new_OpIndex(new_idx)).base
+        let new_idx = UniformReducerAdapter_7556_ReduceLoadContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_OpIndex_2039(args, args_2, args_3, args_4, args_5, args_6, args_7);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_LoadOp_LoadOp_ref_V_Any_1148_38f85(
+            this,
+            Operation::Cast_const::<LoadOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_187_437a(this: *mut Self, args: V_Word32, args_2: ExternalPointerTag) -> OpIndex {
-        let new_idx: OpIndex = UniformReducerAdapter_7556_ReduceLoadExternalPointerContinuation::new(
-            this as *mut AssemblerOpInterface_4a7d,
+    pub unsafe fn ReduceOperation_187_437a(
+        this: *mut Self,
+        args: V<WordWithBits<32>>,
+        args_2: ExternalPointerTag,
+    ) -> OpIndex {
+        let new_idx = UniformReducerAdapter_7556_ReduceLoadExternalPointerContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
         )
         .Reduce_V_Word32_ExternalPointerTag(args, args_2);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_LoadExternalPointerOp(
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_LoadExternalPointerOp_LoadExternalPointerOp_ref_V_Any_1148_d1050(
             this,
-            Operation::Cast_LoadExternalPointerOp_const(op),
-            V_Any::new_OpIndex(new_idx),
+            Operation::Cast_const::<LoadExternalPointerOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
         )
         .base
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_83_ed7c(this: *mut Self) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceLoadRootRegisterContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce();
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_LoadRootRegisterOp(
+        let new_idx = UniformReducerAdapter_7556_ReduceLoadRootRegisterContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce();
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_LoadRootRegisterOp_LoadRootRegisterOp_ref_V_Any_1148_daa31(
             this,
-            Operation::Cast_LoadRootRegisterOp_const(op),
-            V_Any::new_OpIndex(new_idx),
+            Operation::Cast_const::<LoadRootRegisterOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
         )
         .base
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_105_c879(this: *mut Self, args: Vector_const_V_Any) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceMakeTupleContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_Vector_const_V_Any(args);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_MakeTupleOp(this, Operation::Cast_MakeTupleOp_const(op), V_Any::new_OpIndex(new_idx))
-            .base
+    pub unsafe fn ReduceOperation_105_c879(this: *mut Self, args: base_Vector_d161b<V<Any>>) -> OpIndex {
+        let new_idx = UniformReducerAdapter_7556_ReduceMakeTupleContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_Vector_const_V_Any(args);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_MakeTupleOp_MakeTupleOp_ref_V_Any_1148_29694(
+            this,
+            Operation::Cast_const::<MakeTupleOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_70_47e8(
         this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
+        args: V<WordWithBits<32>>,
+        args_2: V<WordWithBits<32>>,
         args_3: OverflowCheckedBinopOp_Kind,
         args_4: WordRepresentation,
     ) -> OpIndex {
-        let new_idx: OpIndex = UniformReducerAdapter_7556_ReduceOverflowCheckedBinopContinuation::new(
-            this as *mut AssemblerOpInterface_4a7d,
+        let new_idx = UniformReducerAdapter_7556_ReduceOverflowCheckedBinopContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
         )
         .Reduce_V_Word32_57d9(args, args_2, args_3, args_4);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_OverflowCheckedBinopOp(
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_OverflowCheckedBinopOp_OverflowCheckedBinopOp_ref_V_Any_1148_657c1(
             this,
-            Operation::Cast_OverflowCheckedBinopOp_const(op),
-            V_Any::new_OpIndex(new_idx),
+            Operation::Cast_const::<OverflowCheckedBinopOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
         )
         .base
     }
@@ -2529,24 +1365,32 @@ impl EmitProjectionReducer_5904 {
         args_2: RegisterRepresentation,
         args_3: *const i8,
     ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceParameterContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_i32_6357(args, args_2, args_3);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ParameterOp(this, Operation::Cast_ParameterOp_const(op), V_Any::new_OpIndex(new_idx))
-            .base
+        let new_idx = UniformReducerAdapter_7556_ReduceParameterContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_i32_6357(args, args_2, args_3);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_ParameterOp_ParameterOp_ref_V_Any_1148_01ca9(
+            this,
+            Operation::Cast_const::<ParameterOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_81_788a(this: *mut Self, args: OpIndex, args_2: RegisterRepresentation) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReducePendingLoopPhiContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_OpIndex_RegisterRepresentation(args, args_2);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_PendingLoopPhiOp(
+        let new_idx = UniformReducerAdapter_7556_ReducePendingLoopPhiContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_OpIndex_RegisterRepresentation(args, args_2);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_PendingLoopPhiOp_PendingLoopPhiOp_ref_V_Any_1148_6259c(
             this,
-            Operation::Cast_PendingLoopPhiOp_const(op),
-            V_Any::new_OpIndex(new_idx),
+            Operation::Cast_const::<PendingLoopPhiOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
         )
         .base
     }
@@ -2554,88 +1398,58 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn ReduceOperation_100_76ff(
         this: *mut Self,
-        args: Vector_const_OpIndex,
+        args: base_Vector_d161b<OpIndex>,
         args_2: RegisterRepresentation,
     ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReducePhiContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_dcb1(args, args_2);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_PhiOp(this, Operation::Cast_PhiOp_const(op), V_Any::new_OpIndex(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_106_0eff(
-        this: *mut Self,
-        args: V_Any,
-        args_2: u16,
-        args_3: RegisterRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceProjectionContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Any_u16_RegisterRepresentation(args, args_2, args_3);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ProjectionOp(
+        let new_idx = UniformReducerAdapter_7556_ReducePhiContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_dcb1(args, args_2);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_PhiOp_PhiOp_ref_V_Any_1148_5d928(
             this,
-            Operation::Cast_ProjectionOp_const(op),
-            V_Any::new_OpIndex(new_idx),
+            Operation::Cast_const::<PhiOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
         )
         .base
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_18_7bf7(this: *mut Self, args: V_FixedArray, args_2: ModuleTypeIndex) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceRttCanonContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_FixedArray_ModuleTypeIndex(args, args_2);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_RttCanonOp(this, Operation::Cast_RttCanonOp_const(op), V_Any::new_OpIndex(new_idx))
-            .base
+    pub unsafe fn ReduceOperation_106_0eff(
+        this: *mut Self,
+        args: V<Any>,
+        args_2: u16,
+        args_3: RegisterRepresentation,
+    ) -> OpIndex {
+        let new_idx = UniformReducerAdapter_7556_ReduceProjectionContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_V_Any_u16_RegisterRepresentation(args, args_2, args_3);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_ProjectionOp_ProjectionOp_ref_V_Any_1148_f2698(
+            this,
+            Operation::Cast_const::<ProjectionOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_74_8334(
-        this: *mut Self,
-        args: V_Word,
-        args_2: V_Word32,
-        args_3: ShiftOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceShiftContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Word_V_Word32_34c9(args, args_2, args_3, args_4);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ShiftOp(this, Operation::Cast_ShiftOp_const(op), V_Any::new_OpIndex(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_74_f4ba(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
-        args_3: ShiftOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceShiftContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Word32_76e1(args, args_2, args_3, args_4);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ShiftOp(this, Operation::Cast_ShiftOp_const(op), V_Any::new_OpIndex(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_74_1ef4(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: V_Word32,
-        args_3: ShiftOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceShiftContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Word64_f1f2(args, args_2, args_3, args_4);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_ShiftOp(this, Operation::Cast_ShiftOp_const(op), V_Any::new_OpIndex(new_idx)).base
+    pub unsafe fn ReduceOperation_18_7bf7(this: *mut Self, args: V<FixedArray>, args_2: ModuleTypeIndex) -> OpIndex {
+        let new_idx = UniformReducerAdapter_7556_ReduceRttCanonContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_V_FixedArray_ModuleTypeIndex(args, args_2);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_RttCanonOp_RttCanonOp_ref_V_Any_1148_992fc(
+            this,
+            Operation::Cast_const::<RttCanonOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
@@ -2647,19 +1461,24 @@ impl EmitProjectionReducer_5904 {
         args_4: LoadOp_Kind,
         args_5: MemoryRepresentation,
         args_6: WriteBarrierKind,
-        args_7: optional_AtomicMemoryOrder,
+        args_7: __Cr_optional_15d95<u8>,
         args_8: i32,
         args_9: u8,
         args_10: bool,
         args_11: TrustedPointerTag,
     ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceStoreContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_OpIndex_cd51(
-                    args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11,
-                );
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_StoreOp(this, Operation::Cast_StoreOp_const(op), V_Any::new_OpIndex(new_idx)).base
+        let new_idx = UniformReducerAdapter_7556_ReduceStoreContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_OpIndex_cd51(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_StoreOp_StoreOp_ref_V_Any_1148_23881(
+            this,
+            Operation::Cast_const::<StoreOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
@@ -2670,14 +1489,16 @@ impl EmitProjectionReducer_5904 {
         args_3: RegisterRepresentation,
         args_4: TaggedBitcastOp_Kind,
     ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceTaggedBitcastContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_OpIndex_19cd(args, args_2, args_3, args_4);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_TaggedBitcastOp(
+        let new_idx = UniformReducerAdapter_7556_ReduceTaggedBitcastContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_OpIndex_19cd(args, args_2, args_3, args_4);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_TaggedBitcastOp_TaggedBitcastOp_ref_V_Any_1148_0f55e(
             this,
-            Operation::Cast_TaggedBitcastOp_const(op),
-            V_Any::new_OpIndex(new_idx),
+            Operation::Cast_const::<TaggedBitcastOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
         )
         .base
     }
@@ -2685,1092 +1506,585 @@ impl EmitProjectionReducer_5904 {
     #[inline]
     pub unsafe fn ReduceOperation_2_583a(
         this: *mut Self,
-        args: V_CallTarget,
-        args_2: Vector_const_OpIndex,
+        args: V<CallTarget>,
+        args_2: base_Vector_d161b<OpIndex>,
         args_3: *const TSCallDescriptor,
     ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceTailCallContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_CallTarget_8dbf(args, args_2, args_3);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_TailCallOp(this, Operation::Cast_TailCallOp(op), V_Any::new_OpIndex(new_idx)).base
+        let new_idx = UniformReducerAdapter_7556_ReduceTailCallContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce_V_CallTarget_8dbf(args, args_2, args_3);
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_TailCallOp_TailCallOp_ref_V_Any_1148_0f4dc(
+            this,
+            Operation::Cast_const::<TailCallOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_3_ReduceUnreachableContinuation(this: *mut Self) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceUnreachableContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce();
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_UnreachableOp(this, Operation::Cast_UnreachableOp(op), V_Any::new_OpIndex(new_idx))
-            .base
+    pub unsafe fn turboshaft_ReduceOperation_3_ReduceUnreachableContinuation_1135_4acb8(this: *mut Self) -> OpIndex {
+        let new_idx = UniformReducerAdapter_7556_ReduceUnreachableContinuation::new(
+            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>>,
+        )
+        .Reduce();
+        let op =
+            Graph::Get(Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)), new_idx) as *const Operation;
+        Self::turboshaft_WrapInTupleIfNeeded_UnreachableOp_UnreachableOp_ref_V_Any_1148_6f445(
+            this,
+            Operation::Cast_const::<UnreachableOp>(op),
+            V::<Any>::new_OpIndex(new_idx),
+        )
+        .base
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_64_77bf(
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_AllocateOp_AllocateOp_ref_V_Any_1148_6d588(
         this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
-        args_3: WordBinopOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceWordBinopContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Word32_d345(args, args_2, args_3, args_4);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_WordBinopOp(this, Operation::Cast_WordBinopOp_const(op), V_Any::new_OpIndex(new_idx))
-            .base
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_64_f406(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: V_Word64,
-        args_3: WordBinopOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx: OpIndex =
-            UniformReducerAdapter_7556_ReduceWordBinopContinuation::new(this as *mut AssemblerOpInterface_4a7d)
-                .Reduce_V_Word64_bde2(args, args_2, args_3, args_4);
-        let op: *const Operation = Graph::Get(Assembler_e670::output_graph(Self::Asm(this)), new_idx);
-        Self::WrapInTupleIfNeeded_WordBinopOp(this, Operation::Cast_WordBinopOp_const(op), V_Any::new_OpIndex(new_idx))
-            .base
-    }
-
-    #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_AllocateOp(this: *mut Self, op: *const AllocateOp, idx: V_Any) -> V_Any {
+        op: *const AllocateOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if AllocateOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = AllocateOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_BranchOp(this: *mut Self, op: *const BranchOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_BranchOp_BranchOp_ref_V_Any_1148_4f98b(
+        this: *mut Self,
+        op: *const BranchOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if BranchOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = BranchOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_ChangeOp(this: *mut Self, op: *const ChangeOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_ChangeOp_ChangeOp_ref_V_Any_1148_04f26(
+        this: *mut Self,
+        op: *const ChangeOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if ChangeOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = ChangeOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_CommentOp(this: *mut Self, op: *const CommentOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_CommentOp_CommentOp_ref_V_Any_1148_d5a23(
+        this: *mut Self,
+        op: *const CommentOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if CommentOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = CommentOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_ComparisonOp(this: *mut Self, op: *const ComparisonOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_ComparisonOp_ComparisonOp_ref_V_Any_1148_b369f(
+        this: *mut Self,
+        op: *const ComparisonOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if ComparisonOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = ComparisonOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_ConstantOp(this: *mut Self, op: *const ConstantOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_ConstantOp_ConstantOp_ref_V_Any_1148_13423(
+        this: *mut Self,
+        op: *const ConstantOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if ConstantOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = ConstantOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_DidntThrowOp(this: *mut Self, op: *const DidntThrowOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_DidntThrowOp_DidntThrowOp_ref_V_Any_1148_d82f2(
+        this: *mut Self,
+        op: *const DidntThrowOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if DidntThrowOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = DidntThrowOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_FloatBinopOp(this: *mut Self, op: *const FloatBinopOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_FloatBinopOp_FloatBinopOp_ref_V_Any_1148_eac9e(
+        this: *mut Self,
+        op: *const FloatBinopOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if FloatBinopOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = FloatBinopOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_FloatUnaryOp(this: *mut Self, op: *const FloatUnaryOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_FloatUnaryOp_FloatUnaryOp_ref_V_Any_1148_813e7(
+        this: *mut Self,
+        op: *const FloatUnaryOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if FloatUnaryOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = FloatUnaryOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_FrameConstantOp(
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_FrameConstantOp_FrameConstantOp_ref_V_Any_1148_d0c6b(
         this: *mut Self,
         op: *const FrameConstantOp,
-        idx: V_Any,
-    ) -> V_Any {
+        idx: V<Any>,
+    ) -> V<Any> {
         if FrameConstantOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = FrameConstantOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_FrameStateOp(this: *mut Self, op: *const FrameStateOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_FrameStateOp_FrameStateOp_ref_V_Any_1148_0b061(
+        this: *mut Self,
+        op: *const FrameStateOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if FrameStateOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = FrameStateOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_GotoOp(this: *mut Self, op: *const GotoOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_GotoOp_GotoOp_ref_V_Any_1148_478fd(
+        this: *mut Self,
+        op: *const GotoOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if GotoOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = GotoOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_LoadExternalPointerOp(
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_LoadExternalPointerOp_LoadExternalPointerOp_ref_V_Any_1148_d1050(
         this: *mut Self,
         op: *const LoadExternalPointerOp,
-        idx: V_Any,
-    ) -> V_Any {
+        idx: V<Any>,
+    ) -> V<Any> {
         if LoadExternalPointerOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = LoadExternalPointerOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_LoadOp(this: *mut Self, op: *const LoadOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_LoadOp_LoadOp_ref_V_Any_1148_38f85(
+        this: *mut Self,
+        op: *const LoadOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if LoadOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = LoadOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_LoadRootRegisterOp(
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_LoadRootRegisterOp_LoadRootRegisterOp_ref_V_Any_1148_daa31(
         this: *mut Self,
         op: *const LoadRootRegisterOp,
-        idx: V_Any,
-    ) -> V_Any {
+        idx: V<Any>,
+    ) -> V<Any> {
         if LoadRootRegisterOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = LoadRootRegisterOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_MakeTupleOp(this: *mut Self, op: *const MakeTupleOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_MakeTupleOp_MakeTupleOp_ref_V_Any_1148_29694(
+        this: *mut Self,
+        op: *const MakeTupleOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if MakeTupleOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = MakeTupleOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_OverflowCheckedBinopOp(
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_OverflowCheckedBinopOp_OverflowCheckedBinopOp_ref_V_Any_1148_657c1(
         this: *mut Self,
         op: *const OverflowCheckedBinopOp,
-        idx: V_Any,
-    ) -> V_Any {
+        idx: V<Any>,
+    ) -> V<Any> {
         if OverflowCheckedBinopOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = OverflowCheckedBinopOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_ParameterOp(this: *mut Self, op: *const ParameterOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_ParameterOp_ParameterOp_ref_V_Any_1148_01ca9(
+        this: *mut Self,
+        op: *const ParameterOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if ParameterOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = ParameterOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_PendingLoopPhiOp(
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_PendingLoopPhiOp_PendingLoopPhiOp_ref_V_Any_1148_6259c(
         this: *mut Self,
         op: *const PendingLoopPhiOp,
-        idx: V_Any,
-    ) -> V_Any {
+        idx: V<Any>,
+    ) -> V<Any> {
         if PendingLoopPhiOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = PendingLoopPhiOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_PhiOp(this: *mut Self, op: *const PhiOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_PhiOp_PhiOp_ref_V_Any_1148_5d928(
+        this: *mut Self,
+        op: *const PhiOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if PhiOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = PhiOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_ProjectionOp(this: *mut Self, op: *const ProjectionOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_ProjectionOp_ProjectionOp_ref_V_Any_1148_f2698(
+        this: *mut Self,
+        op: *const ProjectionOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if ProjectionOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = ProjectionOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_RttCanonOp(this: *mut Self, op: *const RttCanonOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_RttCanonOp_RttCanonOp_ref_V_Any_1148_992fc(
+        this: *mut Self,
+        op: *const RttCanonOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if RttCanonOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = RttCanonOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_ShiftOp(this: *mut Self, op: *const ShiftOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_ShiftOp_ShiftOp_ref_V_Any_1148_e420f(
+        this: *mut Self,
+        op: *const ShiftOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if ShiftOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = ShiftOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_StoreOp(this: *mut Self, op: *const StoreOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_StoreOp_StoreOp_ref_V_Any_1148_23881(
+        this: *mut Self,
+        op: *const StoreOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if StoreOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = StoreOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_TaggedBitcastOp(
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_TaggedBitcastOp_TaggedBitcastOp_ref_V_Any_1148_0f55e(
         this: *mut Self,
         op: *const TaggedBitcastOp,
-        idx: V_Any,
-    ) -> V_Any {
+        idx: V<Any>,
+    ) -> V<Any> {
         if TaggedBitcastOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = TaggedBitcastOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_TailCallOp(this: *mut Self, op: *const TailCallOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_TailCallOp_TailCallOp_ref_V_Any_1148_0f4dc(
+        this: *mut Self,
+        op: *const TailCallOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if TailCallOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = TailCallOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_UnreachableOp(this: *mut Self, op: *const UnreachableOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_UnreachableOp_UnreachableOp_ref_V_Any_1148_6f445(
+        this: *mut Self,
+        op: *const UnreachableOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if UnreachableOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = UnreachableOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 
     #[inline]
-    pub unsafe fn WrapInTupleIfNeeded_WordBinopOp(this: *mut Self, op: *const WordBinopOp, idx: V_Any) -> V_Any {
+    pub unsafe fn turboshaft_WrapInTupleIfNeeded_WordBinopOp_WordBinopOp_ref_V_Any_1148_81a71(
+        this: *mut Self,
+        op: *const WordBinopOp,
+        idx: V<Any>,
+    ) -> V<Any> {
         if WordBinopOp::outputs_rep(op).size() > 1 {
             rt::local!(projections, SmallVector_V_Any_8);
-            SmallVector_V_Any_8::ctor(projections);
+            SmallVector_V_Any_8::ctor::<{ base_kInlineSize_ff5f3 }>(projections);
             let _projections = rt::guard(projections);
             let reps = WordBinopOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(
-                    projections,
-                    AssemblerOpInterface_4a7d::Projection(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        idx,
-                        i as u16,
-                        *reps.op_index(i as usize),
-                    ),
-                );
+                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface_4a7d::MakeTuple(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                VectorOf_SmallVector_V_Any_8_ref(projections).to_Vector_const_V_Any_V_Any(),
-            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
 }
 
-// This reducer takes care of emitting Turboshaft operations. Ideally, the rest
-// of the Assembler stack would be generic, and only TSReducerBase (and
-// AssemblerOpInterface) would be Turboshaft-specific.
-// TODO(dmercadier): this is currently not quite at the very bottom of the stack
-// but actually before ReducerBase and ReducerBaseForwarder. This doesn't
-// matter, because Emit should be unique on the reducer stack, but still, it
-// would be nice to have the TSReducerBase at the very bottom of the stack.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphEmitter_b11c {
-    pub _empty: u8,
-}
-
 impl GraphEmitter_b11c {
-    #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 { (this as *mut u8).sub(32) as *mut Assembler_e670 }
-
     // By default, source positions are copied from the origin operation, but
     // reducers can override this method to provide custom source position
     // mapping.
     #[inline]
-    pub unsafe fn GetSourcePositionFor(this: *mut Self, index: OpIndex) -> SourcePosition {
-        let origin = *GrowingOpIndexSidetable_OpIndex::op_index(
+    pub unsafe fn turboshaft_GetSourcePositionFor_OpIndex_4eeb8(this: *mut Self, index: OpIndex) -> SourcePosition {
+        let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             index,
         );
         if origin.valid() {
-            *GrowingOpIndexSidetable_SourcePosition::op_index_const(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_const_67144(
                 Graph::source_positions_const(Assembler_e670::input_graph(Self::Asm(this))),
                 origin,
             )
@@ -3788,23 +2102,27 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_AllocateOp_6230(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_AllocateOp::IsBlockTerminator() {
+        if OperationT::<AllocateOp>::IsBlockTerminator::<{ OperationT::<AllocateOp>::turboshaft_opcode_34417 }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -3820,23 +2138,27 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_BranchOp_2bdb(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_BranchOp::IsBlockTerminator() {
+        if OperationT::<BranchOp>::IsBlockTerminator::<{ OperationT::<BranchOp>::turboshaft_opcode_5cf51 }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -3846,56 +2168,66 @@ impl GraphEmitter_b11c {
     pub unsafe fn Emit_CallOp_2001(
         this: *mut Self,
         args: ShadowyOpIndex,
-        args_2: OptionalV_LazyFrameState,
+        args_2: OptionalV<LazyFrameState>,
         args_3: ShadowyOpIndexVectorWrapper,
         args_4: *const TSCallDescriptor,
         args_5: OpEffects,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_CallOp_4e46(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4, args_5);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_CallOp::IsBlockTerminator() {
+        if OperationT::<CallOp>::IsBlockTerminator::<{ OperationT::<CallOp>::turboshaft_opcode_d52f4 }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
     }
 
     #[inline]
-    pub unsafe fn Emit_CatchBlockBeginOp(this: *mut Self) -> OpIndex {
+    pub unsafe fn turboshaft_Emit_CatchBlockBeginOp_1208_04acd(this: *mut Self) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_CatchBlockBeginOp(Assembler_e670::output_graph(Self::Asm(this)));
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_CatchBlockBeginOp::IsBlockTerminator() {
+        if OperationT::<CatchBlockBeginOp>::IsBlockTerminator::<
+            { OperationT::<CatchBlockBeginOp>::turboshaft_opcode_32807 },
+        >() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -3912,23 +2244,27 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ChangeOp_5301(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4, args_5);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ChangeOp::IsBlockTerminator() {
+        if OperationT::<ChangeOp>::IsBlockTerminator::<{ OperationT::<ChangeOp>::turboshaft_opcode_5ad2a }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -3945,23 +2281,27 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ChangeOp_b974(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4, args_5);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ChangeOp::IsBlockTerminator() {
+        if OperationT::<ChangeOp>::IsBlockTerminator::<{ OperationT::<ChangeOp>::turboshaft_opcode_5ad2a }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -3978,23 +2318,27 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ChangeOp_01d1(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4, args_5);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ChangeOp::IsBlockTerminator() {
+        if OperationT::<ChangeOp>::IsBlockTerminator::<{ OperationT::<ChangeOp>::turboshaft_opcode_5ad2a }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4006,53 +2350,66 @@ impl GraphEmitter_b11c {
         args: ShadowyOpIndex,
         args_2: *mut Block,
         args_3: *mut Block,
-        args_4: Vector_EffectHandler,
+        args_4: base_Vector_02473<EffectHandler>,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_CheckExceptionOp_07ee(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_CheckExceptionOp::IsBlockTerminator() {
+        if OperationT::<CheckExceptionOp>::IsBlockTerminator::<
+            { OperationT::<CheckExceptionOp>::turboshaft_opcode_aaa9c },
+        >() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
     }
 
     #[inline]
-    pub unsafe fn Emit_CommentOp_const_i8_ptr(this: *mut Self, args: *const i8) -> OpIndex {
+    pub unsafe fn turboshaft_Emit_CommentOp_const_i8_ptr_i8_ptr_1208_a0cf3(
+        this: *mut Self,
+        args: *const i8,
+    ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_CommentOp_const_i8_ptr(Assembler_e670::output_graph(Self::Asm(this)), args);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_CommentOp::IsBlockTerminator() {
+        if OperationT::<CommentOp>::IsBlockTerminator::<{ OperationT::<CommentOp>::turboshaft_opcode_f43e5 }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4068,23 +2425,27 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ComparisonOp_afec(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ComparisonOp::IsBlockTerminator() {
+        if OperationT::<ComparisonOp>::IsBlockTerminator::<{ OperationT::<ComparisonOp>::turboshaft_opcode_3c93f }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4100,23 +2461,27 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ComparisonOp_6c8a(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ComparisonOp::IsBlockTerminator() {
+        if OperationT::<ComparisonOp>::IsBlockTerminator::<{ OperationT::<ComparisonOp>::turboshaft_opcode_3c93f }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4132,49 +2497,61 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ComparisonOp_ff6e(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ComparisonOp::IsBlockTerminator() {
+        if OperationT::<ComparisonOp>::IsBlockTerminator::<{ OperationT::<ComparisonOp>::turboshaft_opcode_3c93f }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
     }
 
     #[inline]
-    pub unsafe fn Emit_ConstantOp_Kind_usize(this: *mut Self, args: ConstantOp_Kind, args_2: usize) -> OpIndex {
+    pub unsafe fn turboshaft_Emit_ConstantOp_Kind_usize_Kind_usize_1208_6e161(
+        this: *mut Self,
+        args: ConstantOp_Kind,
+        args_2: usize,
+    ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ConstantOp_Kind_usize(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ConstantOp::IsBlockTerminator() {
+        if OperationT::<ConstantOp>::IsBlockTerminator::<{ opcode_ }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4188,135 +2565,163 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ConstantOp_Kind_b73d(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ConstantOp::IsBlockTerminator() {
+        if OperationT::<ConstantOp>::IsBlockTerminator::<{ opcode_ }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
     }
 
     #[inline]
-    pub unsafe fn Emit_ConstantOp_Kind_Float32(this: *mut Self, args: ConstantOp_Kind, args_2: Float32) -> OpIndex {
+    pub unsafe fn turboshaft_Emit_ConstantOp_Kind_Float32_Kind_Float32_1208_9879a(
+        this: *mut Self,
+        args: ConstantOp_Kind,
+        args_2: Float32,
+    ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ConstantOp_Kind_Float32(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ConstantOp::IsBlockTerminator() {
+        if OperationT::<ConstantOp>::IsBlockTerminator::<{ opcode_ }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
     }
 
     #[inline]
-    pub unsafe fn Emit_ConstantOp_Kind_Float64(this: *mut Self, args: ConstantOp_Kind, args_2: Float64) -> OpIndex {
+    pub unsafe fn turboshaft_Emit_ConstantOp_Kind_Float64_Kind_Float64_1208_d0e8f(
+        this: *mut Self,
+        args: ConstantOp_Kind,
+        args_2: Float64,
+    ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ConstantOp_Kind_Float64(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ConstantOp::IsBlockTerminator() {
+        if OperationT::<ConstantOp>::IsBlockTerminator::<{ opcode_ }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
     }
 
     #[inline]
-    pub unsafe fn Emit_ConstantOp_Kind_Tagged_Smi(
+    pub unsafe fn turboshaft_Emit_ConstantOp_Kind_Tagged_Smi_Kind_Tagged_Smi_1208_0d6c2(
         this: *mut Self,
         args: ConstantOp_Kind,
         args_2: Tagged_Smi,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ConstantOp_Kind_Tagged_Smi(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ConstantOp::IsBlockTerminator() {
+        if OperationT::<ConstantOp>::IsBlockTerminator::<{ opcode_ }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
     }
 
     #[inline]
-    pub unsafe fn Emit_ConstantOp_Kind_Storage(
+    pub unsafe fn turboshaft_Emit_ConstantOp_Kind_Storage_Kind_Storage_1208_6e5b1(
         this: *mut Self,
         args: ConstantOp_Kind,
         args_2: ConstantOp_Storage,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ConstantOp_Kind_Storage(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ConstantOp::IsBlockTerminator() {
+        if OperationT::<ConstantOp>::IsBlockTerminator::<{ opcode_ }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4327,28 +2732,32 @@ impl GraphEmitter_b11c {
         this: *mut Self,
         args: ShadowyOpIndex,
         args_2: bool,
-        args_3: *const Vector_const_RegisterRepresentation,
+        args_3: *const base_Vector_d161b<RegisterRepresentation>,
         args_4: OpEffects,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_DidntThrowOp_b9b1(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_DidntThrowOp::IsBlockTerminator() {
+        if OperationT::<DidntThrowOp>::IsBlockTerminator::<{ OperationT::<DidntThrowOp>::turboshaft_opcode_2ed47 }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4364,23 +2773,27 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_FloatBinopOp_e595(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_FloatBinopOp::IsBlockTerminator() {
+        if OperationT::<FloatBinopOp>::IsBlockTerminator::<{ OperationT::<FloatBinopOp>::turboshaft_opcode_573f2 }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4395,49 +2808,61 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_FloatUnaryOp_2f8a(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_FloatUnaryOp::IsBlockTerminator() {
+        if OperationT::<FloatUnaryOp>::IsBlockTerminator::<{ OperationT::<FloatUnaryOp>::turboshaft_opcode_fd8f8 }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
     }
 
     #[inline]
-    pub unsafe fn Emit_FrameConstantOp_Kind(this: *mut Self, args: FrameConstantOp_Kind) -> OpIndex {
+    pub unsafe fn turboshaft_Emit_FrameConstantOp_Kind_Kind_1208_590c0(
+        this: *mut Self,
+        args: FrameConstantOp_Kind,
+    ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_FrameConstantOp_Kind(Assembler_e670::output_graph(Self::Asm(this)), args);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_FrameConstantOp::IsBlockTerminator() {
+        if OperationT::<FrameConstantOp>::IsBlockTerminator::<{ OperationT::<FrameConstantOp>::turboshaft_opcode_e96f9 }>(
+        ) {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4452,49 +2877,61 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_FrameStateOp_40c9(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_FrameStateOp::IsBlockTerminator() {
+        if OperationT::<FrameStateOp>::IsBlockTerminator::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
     }
 
     #[inline]
-    pub unsafe fn Emit_GotoOp_Block_ptr_bool(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
+    pub unsafe fn turboshaft_Emit_GotoOp_Block_ptr_bool_Block_ptr_bool_1208_5dc07(
+        this: *mut Self,
+        args: *mut Block,
+        args_2: bool,
+    ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_GotoOp_Block_ptr_bool(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_GotoOp::IsBlockTerminator() {
+        if OperationT::<GotoOp>::IsBlockTerminator::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4504,23 +2941,29 @@ impl GraphEmitter_b11c {
     pub unsafe fn Emit_ae0b(this: *mut Self, args: ShadowyOpIndex, args_2: ExternalPointerTag) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_05a2(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_LoadExternalPointerOp::IsBlockTerminator() {
+        if OperationT::<LoadExternalPointerOp>::IsBlockTerminator::<
+            { OperationT::<LoadExternalPointerOp>::turboshaft_opcode_8ad49 },
+        >() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4548,49 +2991,59 @@ impl GraphEmitter_b11c {
             args_6,
             args_7,
         );
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_LoadOp::IsBlockTerminator() {
+        if OperationT::<LoadOp>::IsBlockTerminator::<{ OperationT::<LoadOp>::turboshaft_opcode_52898 }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
     }
 
     #[inline]
-    pub unsafe fn Emit_LoadRootRegisterOp(this: *mut Self) -> OpIndex {
+    pub unsafe fn turboshaft_Emit_LoadRootRegisterOp_1208_ed8ca(this: *mut Self) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_LoadRootRegisterOp(Assembler_e670::output_graph(Self::Asm(this)));
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_LoadRootRegisterOp::IsBlockTerminator() {
+        if OperationT::<LoadRootRegisterOp>::IsBlockTerminator::<
+            { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
+        >() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4600,23 +3053,27 @@ impl GraphEmitter_b11c {
     pub unsafe fn Emit_MakeTupleOp_9d3e(this: *mut Self, args: ShadowyOpIndexVectorWrapper) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_MakeTupleOp_0bb2(Assembler_e670::output_graph(Self::Asm(this)), args);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_MakeTupleOp::IsBlockTerminator() {
+        if OperationT::<MakeTupleOp>::IsBlockTerminator::<{ OperationT::<MakeTupleOp>::turboshaft_opcode_59994 }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4632,23 +3089,29 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_3be6(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_OverflowCheckedBinopOp::IsBlockTerminator() {
+        if OperationT::<OverflowCheckedBinopOp>::IsBlockTerminator::<
+            { OperationT::<OverflowCheckedBinopOp>::turboshaft_opcode_9a481 },
+        >() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4663,23 +3126,27 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ParameterOp_i32_4e11(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ParameterOp::IsBlockTerminator() {
+        if OperationT::<ParameterOp>::IsBlockTerminator::<{ OperationT::<ParameterOp>::turboshaft_opcode_89d2a }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4693,23 +3160,29 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_PendingLoopPhiOp_6376(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_PendingLoopPhiOp::IsBlockTerminator() {
+        if OperationT::<PendingLoopPhiOp>::IsBlockTerminator::<
+            { OperationT::<PendingLoopPhiOp>::turboshaft_opcode_c4b0e },
+        >() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4723,23 +3196,27 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_PhiOp_bf7b(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_PhiOp::IsBlockTerminator() {
+        if OperationT::<PhiOp>::IsBlockTerminator::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4754,23 +3231,27 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ProjectionOp_dff8(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ProjectionOp::IsBlockTerminator() {
+        if OperationT::<ProjectionOp>::IsBlockTerminator::<{ OperationT::<ProjectionOp>::turboshaft_opcode_f33da }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4780,23 +3261,27 @@ impl GraphEmitter_b11c {
     pub unsafe fn Emit_RttCanonOp_a3f1(this: *mut Self, args: ShadowyOpIndex, args_2: ModuleTypeIndex) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_RttCanonOp_27af(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_RttCanonOp::IsBlockTerminator() {
+        if OperationT::<RttCanonOp>::IsBlockTerminator::<{ OperationT::<RttCanonOp>::turboshaft_opcode_6232a }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4812,23 +3297,27 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_ShiftOp_383d(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_ShiftOp::IsBlockTerminator() {
+        if OperationT::<ShiftOp>::IsBlockTerminator::<{ OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4843,7 +3332,7 @@ impl GraphEmitter_b11c {
         args_4: LoadOp_Kind,
         args_5: MemoryRepresentation,
         args_6: WriteBarrierKind,
-        args_7: optional_AtomicMemoryOrder,
+        args_7: __Cr_optional_15d95<u8>,
         args_8: i32,
         args_9: u8,
         args_10: bool,
@@ -4864,23 +3353,27 @@ impl GraphEmitter_b11c {
             args_10,
             args_11,
         );
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_StoreOp::IsBlockTerminator() {
+        if OperationT::<StoreOp>::IsBlockTerminator::<{ OperationT::<StoreOp>::turboshaft_opcode_41cbd }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4896,23 +3389,28 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_TaggedBitcastOp_7361(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_TaggedBitcastOp::IsBlockTerminator() {
+        if OperationT::<TaggedBitcastOp>::IsBlockTerminator::<{ OperationT::<TaggedBitcastOp>::turboshaft_opcode_08d20 }>(
+        ) {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4927,49 +3425,58 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_TailCallOp_3127(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_TailCallOp::IsBlockTerminator() {
+        if OperationT::<TailCallOp>::IsBlockTerminator::<{ OperationT::<TailCallOp>::turboshaft_opcode_1407a }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
     }
 
     #[inline]
-    pub unsafe fn Emit_UnreachableOp(this: *mut Self) -> OpIndex {
+    pub unsafe fn turboshaft_Emit_UnreachableOp_1208_38559(this: *mut Self) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_UnreachableOp(Assembler_e670::output_graph(Self::Asm(this)));
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_UnreachableOp::IsBlockTerminator() {
+        if OperationT::<UnreachableOp>::IsBlockTerminator::<{ OperationT::<UnreachableOp>::turboshaft_opcode_63d0a }>()
+        {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -4985,23 +3492,27 @@ impl GraphEmitter_b11c {
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
         Graph::Add_WordBinopOp_8ab2(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
-        *GrowingOpIndexSidetable_OpIndex::op_index(
+        *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
         ) = Assembler_e670::current_operation_origin(Self::Asm(this)).base;
         // During graph building, the input graph's source positions are empty
         // and the origin might not be a valid OpIndex. So we only track source
         // positions if the input graph already has them.
-        if !GrowingSidetable_SourcePosition_OpIndex::empty(Graph::source_positions_const(Assembler_e670::input_graph(
-            Self::Asm(this),
-        )) as *const GrowingSidetable_SourcePosition_OpIndex)
+        if !GrowingSidetable::<SourcePosition, OpIndex>::empty(Graph::source_positions_const(
+            Assembler_e670::input_graph(Self::Asm(this)),
+        )
+            as *const GrowingSidetable<SourcePosition, OpIndex>)
         {
-            *GrowingOpIndexSidetable_SourcePosition::op_index(
+            *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_1f0bc(
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
-            ) = Self::GetSourcePositionFor((Self::Asm(this) as *mut u8).add(32) as *mut Self, result);
+            ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
+                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                result,
+            );
         }
-        if OperationT_WordBinopOp::IsBlockTerminator() {
+        if OperationT::<WordBinopOp>::IsBlockTerminator::<{ OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>() {
             Assembler_e670::FinalizeBlock(Self::Asm(this));
         }
         result
@@ -5010,36 +3521,36 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn ReduceAllocate_V_Word64_020c(
         this: *mut Self,
-        args: V_Word64,
+        args: V<WordWithBits<64>>,
         args_2: AllocationType,
         args_3: AllocationAlignment,
     ) -> OpIndex {
-        Self::Emit_AllocateOp_ffe1(this, MakeShadowy_Word64(args), args_2, args_3)
+        Self::Emit_AllocateOp_ffe1(this, MakeShadowy_T::<WordWithBits<64>>(args), args_2, args_3)
     }
 
     #[inline]
     pub unsafe fn ReduceBranch_V_Word32_f40e(
         this: *mut Self,
-        args: V_Word32,
+        args: V<WordWithBits<32>>,
         args_2: *mut Block,
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex {
-        Self::Emit_BranchOp_de02(this, MakeShadowy_Word32(args), args_2, args_3, args_4)
+        Self::Emit_BranchOp_de02(this, MakeShadowy_T::<WordWithBits<32>>(args), args_2, args_3, args_4)
     }
 
     #[inline]
     pub unsafe fn ReduceCall_V_CallTarget_2938(
         this: *mut Self,
-        args: V_CallTarget,
-        args_2: OptionalV_LazyFrameState,
-        args_3: Vector_const_OpIndex,
+        args: V<CallTarget>,
+        args_2: OptionalV<LazyFrameState>,
+        args_3: base_Vector_d161b<OpIndex>,
         args_4: *const TSCallDescriptor,
         args_5: OpEffects,
     ) -> OpIndex {
         Self::Emit_CallOp_2001(
             this,
-            MakeShadowy_CallTarget(args),
+            MakeShadowy_T::<CallTarget>(args),
             args_2,
             MakeShadowy_Vector_const_OpIndex(args_3),
             args_4,
@@ -5048,82 +3559,36 @@ impl GraphEmitter_b11c {
     }
 
     #[inline]
-    pub unsafe fn ReduceCatchBlockBegin(this: *mut Self) -> OpIndex { Self::Emit_CatchBlockBeginOp(this) }
+    pub unsafe fn turboshaft_ReduceCatchBlockBegin_1243_12366(this: *mut Self) -> OpIndex {
+        Self::turboshaft_Emit_CatchBlockBeginOp_1208_04acd(this)
+    }
 
     #[inline]
     pub unsafe fn ReduceChange_V_Float64_Kind_a250(
         this: *mut Self,
-        args: V_Float64,
+        args: V<FloatWithBits<64>>,
         args_2: ChangeOp_Kind,
         args_3: ChangeOp_Assumption,
         args_4: FloatRepresentation,
         args_5: WordRepresentation,
     ) -> OpIndex {
-        Self::Emit_ChangeOp_dd43(this, MakeShadowy_Float64(args), args_2, args_3, args_4, args_5)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceChange_V_Word32_Kind_8941(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: WordRepresentation,
-        args_5: FloatRepresentation,
-    ) -> OpIndex {
-        Self::Emit_ChangeOp_798a(this, MakeShadowy_Word32(args), args_2, args_3, args_4, args_5)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceChange_V_Word32_Kind_84ee(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: WordRepresentation,
-        args_5: WordRepresentation,
-    ) -> OpIndex {
-        Self::Emit_ChangeOp_7221(this, MakeShadowy_Word32(args), args_2, args_3, args_4, args_5)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceChange_V_Word64_Kind_9814(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: WordRepresentation,
-        args_5: FloatRepresentation,
-    ) -> OpIndex {
-        Self::Emit_ChangeOp_798a(this, MakeShadowy_Word64(args), args_2, args_3, args_4, args_5)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceChange_V_Word64_Kind_6219(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: WordRepresentation,
-        args_5: WordRepresentation,
-    ) -> OpIndex {
-        Self::Emit_ChangeOp_7221(this, MakeShadowy_Word64(args), args_2, args_3, args_4, args_5)
+        Self::Emit_ChangeOp_dd43(this, MakeShadowy_T::<FloatWithBits<64>>(args), args_2, args_3, args_4, args_5)
     }
 
     #[inline]
     pub unsafe fn ReduceCheckException_V_Any_Block_ptr_20d4(
         this: *mut Self,
-        args: V_Any,
+        args: V<Any>,
         args_2: *mut Block,
         args_3: *mut Block,
-        args_4: Vector_EffectHandler,
+        args_4: base_Vector_02473<EffectHandler>,
     ) -> OpIndex {
-        Self::Emit_CheckExceptionOp_ef81(this, MakeShadowy_Any(args), args_2, args_3, args_4)
+        Self::Emit_CheckExceptionOp_ef81(this, MakeShadowy_T::<Any>(args), args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceComment_const_i8_ptr(this: *mut Self, args: *const i8) -> OpIndex {
-        Self::Emit_CommentOp_const_i8_ptr(this, args)
+    pub unsafe fn turboshaft_ReduceComment_const_i8_ptr_i8_ptr_1243_1f7a2(this: *mut Self, args: *const i8) -> OpIndex {
+        Self::turboshaft_Emit_CommentOp_const_i8_ptr_i8_ptr_1208_a0cf3(this, args)
     }
 
     #[inline]
@@ -5138,56 +3603,16 @@ impl GraphEmitter_b11c {
     }
 
     #[inline]
-    pub unsafe fn ReduceComparison_V_Float32_72cd(
+    pub unsafe fn turboshaft_ReduceConstant_Kind_usize_Kind_usize_1243_1518d(
         this: *mut Self,
-        args: V_Float32,
-        args_2: V_Float32,
-        args_3: ComparisonOp_Kind,
-        args_4: FloatRepresentation,
+        args: ConstantOp_Kind,
+        args_2: usize,
     ) -> OpIndex {
-        Self::Emit_ComparisonOp_017c(this, MakeShadowy_Float32(args), MakeShadowy_Float32(args_2), args_3, args_4)
+        Self::turboshaft_Emit_ConstantOp_Kind_usize_Kind_usize_1208_6e161(this, args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceComparison_V_Float64_58dc(
-        this: *mut Self,
-        args: V_Float64,
-        args_2: V_Float64,
-        args_3: ComparisonOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        Self::Emit_ComparisonOp_017c(this, MakeShadowy_Float64(args), MakeShadowy_Float64(args_2), args_3, args_4)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceComparison_V_Word32_ca69(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
-        args_3: ComparisonOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        Self::Emit_ComparisonOp_f8fc(this, MakeShadowy_Word32(args), MakeShadowy_Word32(args_2), args_3, args_4)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceComparison_V_Word64_e6ce(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: V_Word64,
-        args_3: ComparisonOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        Self::Emit_ComparisonOp_f8fc(this, MakeShadowy_Word64(args), MakeShadowy_Word64(args_2), args_3, args_4)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceConstant_Kind_usize(this: *mut Self, args: ConstantOp_Kind, args_2: usize) -> OpIndex {
-        Self::Emit_ConstantOp_Kind_usize(this, args, args_2)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceConstant_Kind_ExternalReference(
+    pub unsafe fn turboshaft_ReduceConstant_Kind_ExternalReference_Kind_ExternalReference_1243_409a9(
         this: *mut Self,
         args: ConstantOp_Kind,
         args_2: ExternalReference,
@@ -5196,85 +3621,74 @@ impl GraphEmitter_b11c {
     }
 
     #[inline]
-    pub unsafe fn ReduceConstant_Kind_Float32(this: *mut Self, args: ConstantOp_Kind, args_2: Float32) -> OpIndex {
-        Self::Emit_ConstantOp_Kind_Float32(this, args, args_2)
+    pub unsafe fn turboshaft_ReduceConstant_Kind_Float32_Kind_Float32_1243_e2a79(
+        this: *mut Self,
+        args: ConstantOp_Kind,
+        args_2: Float32,
+    ) -> OpIndex {
+        Self::turboshaft_Emit_ConstantOp_Kind_Float32_Kind_Float32_1208_9879a(this, args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceConstant_Kind_Float64(this: *mut Self, args: ConstantOp_Kind, args_2: Float64) -> OpIndex {
-        Self::Emit_ConstantOp_Kind_Float64(this, args, args_2)
+    pub unsafe fn turboshaft_ReduceConstant_Kind_Float64_Kind_Float64_1243_402a0(
+        this: *mut Self,
+        args: ConstantOp_Kind,
+        args_2: Float64,
+    ) -> OpIndex {
+        Self::turboshaft_Emit_ConstantOp_Kind_Float64_Kind_Float64_1208_d0e8f(this, args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceConstant_Kind_Tagged_Smi(
+    pub unsafe fn turboshaft_ReduceConstant_Kind_Tagged_Smi_Kind_Tagged_Smi_1243_bb9af(
         this: *mut Self,
         args: ConstantOp_Kind,
         args_2: Tagged_Smi,
     ) -> OpIndex {
-        Self::Emit_ConstantOp_Kind_Tagged_Smi(this, args, args_2)
+        Self::turboshaft_Emit_ConstantOp_Kind_Tagged_Smi_Kind_Tagged_Smi_1208_0d6c2(this, args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceConstant_Kind_Storage(
+    pub unsafe fn turboshaft_ReduceConstant_Kind_Storage_Kind_Storage_1243_57061(
         this: *mut Self,
         args: ConstantOp_Kind,
         args_2: ConstantOp_Storage,
     ) -> OpIndex {
-        Self::Emit_ConstantOp_Kind_Storage(this, args, args_2)
+        Self::turboshaft_Emit_ConstantOp_Kind_Storage_Kind_Storage_1208_6e5b1(this, args, args_2)
     }
 
     #[inline]
     pub unsafe fn ReduceDidntThrow_V_Any_bool_5262(
         this: *mut Self,
-        args: V_Any,
+        args: V<Any>,
         args_2: bool,
-        args_3: *const Vector_const_RegisterRepresentation,
+        args_3: *const base_Vector_d161b<RegisterRepresentation>,
         args_4: OpEffects,
     ) -> OpIndex {
-        Self::Emit_DidntThrowOp_5459(this, MakeShadowy_Any(args), args_2, args_3, args_4)
+        Self::Emit_DidntThrowOp_5459(this, MakeShadowy_T::<Any>(args), args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceFloatBinop_V_Float32_bbc2(
+    pub unsafe fn turboshaft_ReduceFloatUnary_V_Float_Kind_FloatRepresentation_V_Float_Kind_FloatRepresentation_1243_32b5d(
         this: *mut Self,
-        args: V_Float32,
-        args_2: V_Float32,
-        args_3: FloatBinopOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        Self::Emit_FloatBinopOp_d583(this, MakeShadowy_Float32(args), MakeShadowy_Float32(args_2), args_3, args_4)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceFloatBinop_V_Float64_d58e(
-        this: *mut Self,
-        args: V_Float64,
-        args_2: V_Float64,
-        args_3: FloatBinopOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        Self::Emit_FloatBinopOp_d583(this, MakeShadowy_Float64(args), MakeShadowy_Float64(args_2), args_3, args_4)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceFloatUnary_V_Float_Kind_FloatRepresentation(
-        this: *mut Self,
-        args: V_Float,
+        args: V<Float>,
         args_2: FloatUnaryOp_Kind,
         args_3: FloatRepresentation,
     ) -> OpIndex {
-        Self::Emit_FloatUnaryOp_b339(this, MakeShadowy_Float(args), args_2, args_3)
+        Self::Emit_FloatUnaryOp_b339(this, MakeShadowy_T::<Float>(args), args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceFrameConstant_Kind(this: *mut Self, args: FrameConstantOp_Kind) -> OpIndex {
-        Self::Emit_FrameConstantOp_Kind(this, args)
+    pub unsafe fn turboshaft_ReduceFrameConstant_Kind_Kind_1243_ed482(
+        this: *mut Self,
+        args: FrameConstantOp_Kind,
+    ) -> OpIndex {
+        Self::turboshaft_Emit_FrameConstantOp_Kind_Kind_1208_590c0(this, args)
     }
 
     #[inline]
     pub unsafe fn ReduceFrameState_d4d0(
         this: *mut Self,
-        args: Vector_const_OpIndex,
+        args: base_Vector_d161b<OpIndex>,
         args_2: bool,
         args_3: *const FrameStateData,
     ) -> OpIndex {
@@ -5282,8 +3696,12 @@ impl GraphEmitter_b11c {
     }
 
     #[inline]
-    pub unsafe fn ReduceGoto_Block_ptr_bool(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
-        Self::Emit_GotoOp_Block_ptr_bool(this, args, args_2)
+    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_1243_69cf1(
+        this: *mut Self,
+        args: *mut Block,
+        args_2: bool,
+    ) -> OpIndex {
+        Self::turboshaft_Emit_GotoOp_Block_ptr_bool_Block_ptr_bool_1208_5dc07(this, args, args_2)
     }
 
     #[inline]
@@ -5301,31 +3719,42 @@ impl GraphEmitter_b11c {
     }
 
     #[inline]
-    pub unsafe fn ReduceLoadExternalPointer_V_Word32_ExternalPointerTag(
+    pub unsafe fn turboshaft_ReduceLoadExternalPointer_V_Word32_ExternalPointerTag_V_Word32_ExternalPointerTag_1243_15410(
         this: *mut Self,
-        args: V_Word32,
+        args: V<WordWithBits<32>>,
         args_2: ExternalPointerTag,
     ) -> OpIndex {
-        Self::Emit_ae0b(this, MakeShadowy_Word32(args), args_2)
+        Self::Emit_ae0b(this, MakeShadowy_T::<WordWithBits<32>>(args), args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceLoadRootRegister(this: *mut Self) -> OpIndex { Self::Emit_LoadRootRegisterOp(this) }
+    pub unsafe fn turboshaft_ReduceLoadRootRegister_1243_4318f(this: *mut Self) -> OpIndex {
+        Self::turboshaft_Emit_LoadRootRegisterOp_1208_ed8ca(this)
+    }
 
     #[inline]
-    pub unsafe fn ReduceMakeTuple_Vector_const_V_Any(this: *mut Self, args: Vector_const_V_Any) -> OpIndex {
-        Self::Emit_MakeTupleOp_9d3e(this, MakeShadowy_Any_Vector_const_V_Any(args))
+    pub unsafe fn turboshaft_ReduceMakeTuple_Vector_const_V_Any_Vector_const_V_Any_1243_97251(
+        this: *mut Self,
+        args: base_Vector_d161b<V<Any>>,
+    ) -> OpIndex {
+        Self::Emit_MakeTupleOp_9d3e(this, MakeShadowy_Any(args))
     }
 
     #[inline]
     pub unsafe fn ReduceOverflowCheckedBinop_V_Word32_dcc7(
         this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
+        args: V<WordWithBits<32>>,
+        args_2: V<WordWithBits<32>>,
         args_3: OverflowCheckedBinopOp_Kind,
         args_4: WordRepresentation,
     ) -> OpIndex {
-        Self::Emit_42b4(this, MakeShadowy_Word32(args), MakeShadowy_Word32(args_2), args_3, args_4)
+        Self::Emit_42b4(
+            this,
+            MakeShadowy_T::<WordWithBits<32>>(args),
+            MakeShadowy_T::<WordWithBits<32>>(args_2),
+            args_3,
+            args_4,
+        )
     }
 
     #[inline]
@@ -5339,7 +3768,7 @@ impl GraphEmitter_b11c {
     }
 
     #[inline]
-    pub unsafe fn ReducePendingLoopPhi_OpIndex_RegisterRepresentation(
+    pub unsafe fn turboshaft_ReducePendingLoopPhi_OpIndex_RegisterRepresentation_OpIndex_RegisterRepresentation_1243_65801(
         this: *mut Self,
         args: OpIndex,
         args_2: RegisterRepresentation,
@@ -5350,62 +3779,29 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn ReducePhi_e705(
         this: *mut Self,
-        args: Vector_const_OpIndex,
+        args: base_Vector_d161b<OpIndex>,
         args_2: RegisterRepresentation,
     ) -> OpIndex {
         Self::Emit_PhiOp_7e00(this, MakeShadowy_Vector_const_OpIndex(args), args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceProjection_V_Any_u16_RegisterRepresentation(
+    pub unsafe fn turboshaft_ReduceProjection_V_Any_u16_RegisterRepresentation_V_Any_u16_RegisterRepresentation_1243_8d755(
         this: *mut Self,
-        args: V_Any,
+        args: V<Any>,
         args_2: u16,
         args_3: RegisterRepresentation,
     ) -> OpIndex {
-        Self::Emit_ProjectionOp_3671(this, MakeShadowy_Any(args), args_2, args_3)
+        Self::Emit_ProjectionOp_3671(this, MakeShadowy_T::<Any>(args), args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceRttCanon_V_FixedArray_ModuleTypeIndex(
+    pub unsafe fn turboshaft_ReduceRttCanon_V_FixedArray_ModuleTypeIndex_V_FixedArray_ModuleTypeIndex_1243_9f32a(
         this: *mut Self,
-        args: V_FixedArray,
+        args: V<FixedArray>,
         args_2: ModuleTypeIndex,
     ) -> OpIndex {
-        Self::Emit_RttCanonOp_a3f1(this, MakeShadowy_FixedArray(args), args_2)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceShift_V_Word_V_Word32_d015(
-        this: *mut Self,
-        args: V_Word,
-        args_2: V_Word32,
-        args_3: ShiftOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        Self::Emit_ShiftOp_4fbf(this, MakeShadowy_Word(args), MakeShadowy_Word32(args_2), args_3, args_4)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceShift_V_Word32_2644(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
-        args_3: ShiftOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        Self::Emit_ShiftOp_4fbf(this, MakeShadowy_Word32(args), MakeShadowy_Word32(args_2), args_3, args_4)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceShift_V_Word64_edf4(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: V_Word32,
-        args_3: ShiftOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        Self::Emit_ShiftOp_4fbf(this, MakeShadowy_Word64(args), MakeShadowy_Word32(args_2), args_3, args_4)
+        Self::Emit_RttCanonOp_a3f1(this, MakeShadowy_T::<FixedArray>(args), args_2)
     }
 
     #[inline]
@@ -5417,7 +3813,7 @@ impl GraphEmitter_b11c {
         args_4: LoadOp_Kind,
         args_5: MemoryRepresentation,
         args_6: WriteBarrierKind,
-        args_7: optional_AtomicMemoryOrder,
+        args_7: __Cr_optional_15d95<u8>,
         args_8: i32,
         args_9: u8,
         args_10: bool,
@@ -5453,69 +3849,49 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn ReduceTailCall_V_CallTarget_7bfe(
         this: *mut Self,
-        args: V_CallTarget,
-        args_2: Vector_const_OpIndex,
+        args: V<CallTarget>,
+        args_2: base_Vector_d161b<OpIndex>,
         args_3: *const TSCallDescriptor,
     ) -> OpIndex {
-        Self::Emit_TailCallOp_afa2(this, MakeShadowy_CallTarget(args), MakeShadowy_Vector_const_OpIndex(args_2), args_3)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceUnreachable(this: *mut Self) -> OpIndex { Self::Emit_UnreachableOp(this) }
-
-    #[inline]
-    pub unsafe fn ReduceWordBinop_V_Word32_5293(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
-        args_3: WordBinopOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        Self::Emit_WordBinopOp_0eaf(this, MakeShadowy_Word32(args), MakeShadowy_Word32(args_2), args_3, args_4)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceWordBinop_V_Word64_c34f(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: V_Word64,
-        args_3: WordBinopOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        Self::Emit_WordBinopOp_0eaf(this, MakeShadowy_Word64(args), MakeShadowy_Word64(args_2), args_3, args_4)
-    }
-}
-
-// ReducerBase provides default implementations of Branch-related
-// Operations (Goto, Branch, Switch, CheckException), and takes care of updating
-// Block predecessors (and calls the Assembler to maintain split-edge form).
-// ReducerBase is always added by Assembler at the bottom of the reducer stack.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReducerBase_d13f {
-    pub _empty: u8,
-}
-
-impl ReducerBase_d13f {
-    #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 { (this as *mut u8).sub(32) as *mut Assembler_e670 }
-
-    #[inline]
-    pub unsafe fn ReducePhi(this: *mut Self, inputs: Vector_const_OpIndex, rep: RegisterRepresentation) -> OpIndex {
-        GraphEmitter_b11c::ReducePhi_e705(this as *mut GraphEmitter_b11c, inputs, rep)
-    }
-
-    #[inline]
-    pub unsafe fn ReducePendingLoopPhi(this: *mut Self, first: OpIndex, rep: RegisterRepresentation) -> OpIndex {
-        GraphEmitter_b11c::ReducePendingLoopPhi_OpIndex_RegisterRepresentation(
-            this as *mut GraphEmitter_b11c,
-            first,
-            rep,
+        Self::Emit_TailCallOp_afa2(
+            this,
+            MakeShadowy_T::<CallTarget>(args),
+            MakeShadowy_Vector_const_OpIndex(args_2),
+            args_3,
         )
     }
 
     #[inline]
-    pub unsafe fn ReduceGoto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V_None_ {
+    pub unsafe fn turboshaft_ReduceUnreachable_1243_b9082(this: *mut Self) -> OpIndex {
+        Self::turboshaft_Emit_UnreachableOp_1208_38559(this)
+    }
+}
+
+impl ReducerBase<GraphEmitter_b11c> {
+    #[inline]
+    pub unsafe fn turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_be6ab(
+        this: *mut Self,
+        inputs: base_Vector_d161b<OpIndex>,
+        rep: RegisterRepresentation,
+    ) -> OpIndex {
+        GraphEmitter_b11c::ReducePhi_e705(this as *mut GraphEmitter_b11c, inputs, rep)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReducePendingLoopPhi_OpIndex_RegisterRepresentation_552c1(
+        this: *mut Self,
+        first: OpIndex,
+        rep: RegisterRepresentation,
+    ) -> OpIndex {
+        GraphEmitter_b11c::turboshaft_ReducePendingLoopPhi_OpIndex_RegisterRepresentation_OpIndex_RegisterRepresentation_1243_65801(this as *mut GraphEmitter_b11c, first, rep)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_4e008(
+        this: *mut Self,
+        destination: *mut Block,
+        is_backedge: bool,
+    ) -> V<None_> {
         // Calling Next::Goto will call Emit<Goto>, which will call FinalizeBlock,
         // which will reset {current_block_}. We thus save {current_block_} before
         // calling Next::Goto, as we'll need it for AddPredecessor. Note also that
@@ -5523,25 +3899,26 @@ impl ReducerBase_d13f {
         // split an edge, which means that it has to run after Next::Goto
         // (otherwise, the current Goto could be inserted in the wrong block).
         let saved_current_block = Assembler_e670::current_block(Self::Asm(this));
-        let new_opindex = V_None_::new_OpIndex(GraphEmitter_b11c::ReduceGoto_Block_ptr_bool(
-            this as *mut GraphEmitter_b11c,
-            destination,
-            is_backedge,
-        ));
+        let new_opindex =
+            V::<None_>::new_OpIndex(GraphEmitter_b11c::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_1243_69cf1(
+                this as *mut GraphEmitter_b11c,
+                destination,
+                is_backedge,
+            ));
         Assembler_e670::AddPredecessor(Self::Asm(this), saved_current_block, destination, false);
         new_opindex
     }
 
     #[inline]
-    pub unsafe fn ReduceBranch(
+    pub unsafe fn turboshaft_ReduceBranch_V_Word32_Block_ptr_Block_ptr_BranchHint_31bb4(
         this: *mut Self,
-        condition: V_Word32,
+        condition: V<WordWithBits<32>>,
         if_true: *mut Block,
         if_false: *mut Block,
         hint: BranchHint,
-    ) -> V_None_ {
+    ) -> V<None_> {
         let saved_current_block = Assembler_e670::current_block(Self::Asm(this));
-        let new_opindex = V_None_::new_OpIndex(GraphEmitter_b11c::ReduceBranch_V_Word32_f40e(
+        let new_opindex = V::<None_>::new_OpIndex(GraphEmitter_b11c::ReduceBranch_V_Word32_f40e(
             this as *mut GraphEmitter_b11c,
             condition,
             if_true,
@@ -5554,13 +3931,15 @@ impl ReducerBase_d13f {
     }
 
     #[inline]
-    pub unsafe fn ReduceCatchBlockBegin(this: *mut Self) -> V_Object {
+    pub unsafe fn turboshaft_ReduceCatchBlockBegin_3f61a(this: *mut Self) -> V<Object> {
         let current_block = Assembler_e670::current_block(Self::Asm(this));
         if Block::IsBranchTarget(current_block) {
-            return V_Object::new_OpIndex(GraphEmitter_b11c::ReduceCatchBlockBegin(this as *mut GraphEmitter_b11c));
+            return V::<Object>::new_OpIndex(GraphEmitter_b11c::turboshaft_ReduceCatchBlockBegin_1243_12366(
+                this as *mut GraphEmitter_b11c,
+            ));
         }
         rt::local!(phi_inputs, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor(phi_inputs);
+        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(phi_inputs);
         let _phi_inputs = rt::guard(phi_inputs);
         {
             rt::local!(range_1, SmallVector_Block_ptr_8);
@@ -5569,27 +3948,23 @@ impl ReducerBase_d13f {
             for predecessor in
                 rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1))
             {
-                let catch_begin = V_Object::new_OpIndex(Block::begin(predecessor));
+                let catch_begin = V::<Object>::new_OpIndex(Block::begin(predecessor));
                 SmallVector_OpIndex_8::push_back(phi_inputs, catch_begin.base);
             }
         }
-        V_Object::new_OpIndex(AssemblerOpInterface_4a7d::Phi(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            VectorOf_SmallVector_OpIndex_8_ref(phi_inputs).to_Vector_const_OpIndex_OpIndex(),
-            RegisterRepresentation::Tagged(),
-        ))
+        V::<Object>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_38692(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(phi_inputs).to_Vector_const_OpIndex_OpIndex(), RegisterRepresentation::Tagged()))
     }
 
     #[inline]
-    pub unsafe fn ReduceCall(
+    pub unsafe fn turboshaft_ReduceCall_V_CallTarget_OptionalV_LazyFrameState_Vector_co_5c2d6(
         this: *mut Self,
-        callee: V_CallTarget,
-        frame_state: OptionalV_LazyFrameState,
-        arguments: Vector_const_OpIndex,
+        callee: V<CallTarget>,
+        frame_state: OptionalV<LazyFrameState>,
+        arguments: base_Vector_d161b<OpIndex>,
         descriptor: *const TSCallDescriptor,
         mut effects: OpEffects,
-    ) -> V_Any {
-        let raw_call = V_Any::new_OpIndex(GraphEmitter_b11c::ReduceCall_V_CallTarget_2938(
+    ) -> V<Any> {
+        let raw_call = V::<Any>::new_OpIndex(GraphEmitter_b11c::ReduceCall_V_CallTarget_2938(
             this as *mut GraphEmitter_b11c,
             callee,
             frame_state,
@@ -5597,8 +3972,8 @@ impl ReducerBase_d13f {
             descriptor,
             effects,
         ));
-        let mut has_catch_block: bool = false;
-        if *CanThrow::to_bool_ref(&raw const (*descriptor).can_throw)
+        let mut has_catch_block = false;
+        if *StrongAlias::<CanThrowTag, bool>::to_bool_ref(&raw const (*descriptor).can_throw)
             || !Assembler_e670::effect_handlers_for_next_call(Self::Asm(this)).empty()
         {
             // TODO(nicohartmann@): Unfortunately, we have many descriptors where
@@ -5606,9 +3981,9 @@ impl ReducerBase_d13f {
             // and reenable this DCHECK.
             // DCHECK(effects.is_required_when_unused());
             effects = effects.RequiredWhenUnused();
-            has_catch_block = Self::CatchIfInCatchScope(this, raw_call.base);
+            has_catch_block = Self::turboshaft_CatchIfInCatchScope_OpIndex_84845(this, raw_call.base);
         }
-        V_Any::new_OpIndex(GraphEmitter_b11c::ReduceDidntThrow_V_Any_bool_5262(
+        V::<Any>::new_OpIndex(GraphEmitter_b11c::ReduceDidntThrow_V_Any_bool_5262(
             this as *mut GraphEmitter_b11c,
             raw_call,
             has_catch_block,
@@ -5618,15 +3993,15 @@ impl ReducerBase_d13f {
     }
 
     #[inline]
-    pub unsafe fn ReduceCheckException(
+    pub unsafe fn turboshaft_ReduceCheckException_V_Any_Block_ptr_Block_ptr_Vector_EffectHandler_ebeac(
         this: *mut Self,
-        throwing_operation: V_Any,
+        throwing_operation: V<Any>,
         successor: *mut Block,
         catch_block: *mut Block,
-        effect_handlers: Vector_EffectHandler,
-    ) -> V_None_ {
+        effect_handlers: base_Vector_02473<EffectHandler>,
+    ) -> V<None_> {
         let saved_current_block = Assembler_e670::current_block(Self::Asm(this));
-        let new_opindex = V_None_::new_OpIndex(GraphEmitter_b11c::ReduceCheckException_V_Any_Block_ptr_20d4(
+        let new_opindex = V::<None_>::new_OpIndex(GraphEmitter_b11c::ReduceCheckException_V_Any_Block_ptr_20d4(
             this as *mut GraphEmitter_b11c,
             throwing_operation,
             successor,
@@ -5646,14 +4021,14 @@ impl ReducerBase_d13f {
     }
 
     #[inline]
-    pub unsafe fn CatchIfInCatchScope(this: *mut Self, throwing_operation: OpIndex) -> bool {
+    pub unsafe fn turboshaft_CatchIfInCatchScope_OpIndex_84845(this: *mut Self, throwing_operation: OpIndex) -> bool {
         if !Assembler_e670::current_catch_block(Self::Asm(this)).is_null()
             || !Assembler_e670::effect_handlers_for_next_call(Self::Asm(this)).empty()
         {
             let successor = Assembler_e670::NewBlock(Self::Asm(this));
-            Self::ReduceCheckException(
+            Self::turboshaft_ReduceCheckException_V_Any_Block_ptr_Block_ptr_Vector_EffectHandler_ebeac(
                 this,
-                V_Any::new_OpIndex(throwing_operation),
+                V::<Any>::new_OpIndex(throwing_operation),
                 successor,
                 Assembler_e670::current_catch_block(Self::Asm(this)),
                 Assembler_e670::effect_handlers_for_next_call(Self::Asm(this)),
@@ -5665,502 +4040,656 @@ impl ReducerBase_d13f {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AssemblerOpInterface_4a7d {
-    pub cached_parameters_: SmallVector_OpIndex_16,
-    // [0] contains the stub with exit frame.
-    pub cached_centry_stub_constants_: [MaybeHandle_Code; 4],
-    pub in_object_initialization_: bool,
-    pub matcher_: OperationMatcher,
-}
-
-impl AssemblerOpInterface_4a7d {
+impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_OpIndex_16::dtor(&raw mut (*this).cached_parameters_); }
-
-    #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 { (this as *mut u8).sub(32) as *mut Assembler_e670 }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SmallVector_OpIndex_16::ctor(&raw mut (*this).cached_parameters_);
-        rt::construct_array(&raw mut (*this).cached_centry_stub_constants_ as *mut MaybeHandle_Code, 4usize, |e_1| {
-            *e_1 = MaybeHandle_Code::new()
+    pub unsafe fn turboshaft_ctor_1570_6a22c(this: *mut Self) {
+        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).cached_parameters_);
+        rt::construct_array(&raw mut (*this).cached_centry_stub_constants_ as *mut MaybeHandle<Code>, 4usize, |e_1| {
+            *e_1 = MaybeHandle::<Code>::new()
         });
         (*this).in_object_initialization_ = false;
         (*this).matcher_ = OperationMatcher::new(Assembler_e670::output_graph(Self::Asm(this)));
     }
 
     #[inline]
-    pub unsafe fn matcher(this: *const Self) -> *const OperationMatcher { &raw const (*this).matcher_ }
-
-    #[inline]
-    pub unsafe fn Word32Add(this: *mut Self, left: ConstOrV_Word32_u32, right: ConstOrV_Word32_u32) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableWordBinop_V_Word32_ca03(
-            this,
-            Self::resolve(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            word_binop_op_kind::kAdd,
-            V_Word32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn WordPtrAdd(this: *mut Self, left: ConstOrV_Word64_usize, right: ConstOrV_Word64_usize) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::ReduceIfReachableWordBinop_V_Word64_4197(
-            this,
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const left),
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const right),
-            word_binop_op_kind::kAdd,
-            V_Word64::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Word32BitwiseAnd(this: *mut Self, left: ConstOrV_Word32_u32, right: ConstOrV_Word32_u32) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableWordBinop_V_Word32_ca03(
-            this,
-            Self::resolve(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            word_binop_op_kind::kBitwiseAnd,
-            V_Word32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Word32BitwiseOr(this: *mut Self, left: ConstOrV_Word32_u32, right: ConstOrV_Word32_u32) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableWordBinop_V_Word32_ca03(
-            this,
-            Self::resolve(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            word_binop_op_kind::kBitwiseOr,
-            V_Word32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn WordPtrBitwiseOr(
-        this: *mut Self,
-        left: ConstOrV_Word64_usize,
-        right: ConstOrV_Word64_usize,
-    ) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::ReduceIfReachableWordBinop_V_Word64_4197(
-            this,
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const left),
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const right),
-            word_binop_op_kind::kBitwiseOr,
-            V_Word64::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Word32BitwiseXor(this: *mut Self, left: ConstOrV_Word32_u32, right: ConstOrV_Word32_u32) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableWordBinop_V_Word32_ca03(
-            this,
-            Self::resolve(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            word_binop_op_kind::kBitwiseXor,
-            V_Word32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Word64BitwiseXor(
-        this: *mut Self,
-        left: ConstOrV_Word64_usize,
-        right: ConstOrV_Word64_usize,
-    ) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::ReduceIfReachableWordBinop_V_Word64_4197(
-            this,
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const left),
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const right),
-            word_binop_op_kind::kBitwiseXor,
-            V_Word64::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Word64Sub(this: *mut Self, left: ConstOrV_Word64_usize, right: ConstOrV_Word64_usize) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::ReduceIfReachableWordBinop_V_Word64_4197(
-            this,
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const left),
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const right),
-            word_binop_op_kind::kSub,
-            V_Word64::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Word32BitwiseNot(this: *mut Self, input: ConstOrV_Word32_u32) -> V_Word32 {
-        Self::Word32BitwiseXor(this, input, ConstOrV_Word32_u32::new(u32::MAX))
-    }
-
-    #[inline]
-    pub unsafe fn Int32AddCheckOverflow(
+    pub unsafe fn turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_95e8e(
         this: *mut Self,
         left: ConstOrV_Word32_u32,
         right: ConstOrV_Word32_u32,
-    ) -> V_Word32Pair {
-        V_Word32Pair::new_OpIndex(Self::ReduceIfReachableOverflowCheckedBinop_V_Word32_7a41(
-            this,
-            Self::resolve(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            overflow_checked_binop_op_kind::kSignedAdd,
-            V_Word32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Float64Add(this: *mut Self, left: ConstOrV_Float64_f64, right: ConstOrV_Float64_f64) -> V_Float64 {
-        V_Float64::new_OpIndex(Self::ReduceIfReachableFloatBinop_V_Float64_d198(
-            this,
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const left),
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const right),
-            float_binop_op_kind::kAdd,
-            V_Float64::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Float32Sub(this: *mut Self, left: ConstOrV_Float32_f32, right: ConstOrV_Float32_f32) -> V_Float32 {
-        V_Float32::new_OpIndex(Self::ReduceIfReachableFloatBinop_V_Float32_f444(
-            this,
-            Self::resolve_ConstOrV_Float32_f32_ref(this, &raw const left),
-            Self::resolve_ConstOrV_Float32_f32_ref(this, &raw const right),
-            float_binop_op_kind::kSub,
-            V_Float32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Float64Sub(this: *mut Self, left: ConstOrV_Float64_f64, right: ConstOrV_Float64_f64) -> V_Float64 {
-        V_Float64::new_OpIndex(Self::ReduceIfReachableFloatBinop_V_Float64_d198(
-            this,
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const left),
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const right),
-            float_binop_op_kind::kSub,
-            V_Float64::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Float64Mod(this: *mut Self, left: ConstOrV_Float64_f64, right: ConstOrV_Float64_f64) -> V_Float64 {
-        V_Float64::new_OpIndex(Self::ReduceIfReachableFloatBinop_V_Float64_d198(
-            this,
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const left),
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const right),
-            float_binop_op_kind::kMod,
-            V_Float64::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Word32ShiftRightArithmeticShiftOutZeros(
-        this: *mut Self,
-        left: ConstOrV_Word32_u32,
-        right: ConstOrV_Word32_u32,
-    ) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableShift_V_Word32_ad39(
-            this,
-            Self::resolve(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            shift_op_kind::kShiftRightArithmeticShiftOutZeros,
-            V_Word32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Word64ShiftRightArithmetic(
-        this: *mut Self,
-        left: ConstOrV_Word64_usize,
-        right: ConstOrV_Word32_u32,
-    ) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::ReduceIfReachableShift_V_Word64_4580(
-            this,
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            shift_op_kind::kShiftRightArithmetic,
-            V_Word64::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn ShiftRightLogical(
-        this: *mut Self,
-        left: V_Word,
-        right: ConstOrV_Word32_u32,
-        rep: WordRepresentation,
-    ) -> V_Word {
-        V_Word::new_OpIndex(Self::ReduceIfReachableShift_V_Word_V_Word32_f4c4(
-            this,
-            left,
-            Self::resolve(this, &raw const right),
-            shift_op_kind::kShiftRightLogical,
-            rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Word32ShiftRightLogical(
-        this: *mut Self,
-        left: ConstOrV_Word32_u32,
-        right: ConstOrV_Word32_u32,
-    ) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableShift_V_Word32_ad39(
-            this,
-            Self::resolve(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            shift_op_kind::kShiftRightLogical,
-            V_Word32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Word64ShiftRightLogical(
-        this: *mut Self,
-        left: ConstOrV_Word64_usize,
-        right: ConstOrV_Word32_u32,
-    ) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::ReduceIfReachableShift_V_Word64_4580(
-            this,
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            shift_op_kind::kShiftRightLogical,
-            V_Word64::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn ShiftLeft(
-        this: *mut Self,
-        left: V_Word,
-        right: ConstOrV_Word32_u32,
-        rep: WordRepresentation,
-    ) -> V_Word {
-        V_Word::new_OpIndex(Self::ReduceIfReachableShift_V_Word_V_Word32_f4c4(
-            this,
-            left,
-            Self::resolve(this, &raw const right),
-            shift_op_kind::kShiftLeft,
-            rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Word32ShiftLeft(this: *mut Self, left: ConstOrV_Word32_u32, right: ConstOrV_Word32_u32) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableShift_V_Word32_ad39(
-            this,
-            Self::resolve(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            shift_op_kind::kShiftLeft,
-            V_Word32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn WordPtrShiftLeft(
-        this: *mut Self,
-        left: ConstOrV_Word64_usize,
-        right: ConstOrV_Word32_u32,
-    ) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::ReduceIfReachableShift_V_Word64_4580(
-            this,
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            shift_op_kind::kShiftLeft,
-            V_Word64::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Equal(this: *mut Self, left: V_Any, right: V_Any, rep: RegisterRepresentation) -> V_Word32 {
-        Self::Comparison(this, left.base, right.base, comparison_op_kind::kEqual, rep)
-    }
-
-    #[inline]
-    pub unsafe fn TaggedEqual(this: *mut Self, left: V_MaybeObject, right: V_MaybeObject) -> V_Word32 {
-        Self::Equal(this, V_Any::new_MaybeObject(left), V_Any::new_MaybeObject(right), RegisterRepresentation::Tagged())
-    }
-
-    #[inline]
-    pub unsafe fn SmiEqual(this: *mut Self, left: ConstOrV_Smi_Tagged_Smi, right: ConstOrV_Smi_Tagged_Smi) -> V_Word32 {
-        Self::TaggedEqual(
-            this,
-            V_MaybeObject::new_Smi(Self::resolve_ConstOrV_Smi_Tagged_Smi_ref(this, &raw const left)),
-            V_MaybeObject::new_Smi(Self::resolve_ConstOrV_Smi_Tagged_Smi_ref(this, &raw const right)),
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableWordBinop_T_T_Kind_WordRepresentation_5897_4cacf::<32>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+                word_binop_op_kind::kAdd,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+            ),
         )
     }
 
     #[inline]
-    pub unsafe fn Word32Equal(this: *mut Self, left: ConstOrV_Word32_u32, right: ConstOrV_Word32_u32) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableComparison_V_Word32_c64f(
-            this,
-            Self::resolve(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            comparison_op_kind::kEqual,
-            V_Word32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Word64Equal(this: *mut Self, left: ConstOrV_Word64_usize, right: ConstOrV_Word64_usize) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableComparison_V_Word64_a51e(
-            this,
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const left),
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const right),
-            comparison_op_kind::kEqual,
-            V_Word64::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Float32Equal(this: *mut Self, left: ConstOrV_Float32_f32, right: ConstOrV_Float32_f32) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableComparison_V_Float32_40c8(
-            this,
-            Self::resolve_ConstOrV_Float32_f32_ref(this, &raw const left),
-            Self::resolve_ConstOrV_Float32_f32_ref(this, &raw const right),
-            comparison_op_kind::kEqual,
-            V_Float32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Float64Equal(this: *mut Self, left: ConstOrV_Float64_f64, right: ConstOrV_Float64_f64) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableComparison_V_Float64_1648(
-            this,
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const left),
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const right),
-            comparison_op_kind::kEqual,
-            V_Float64::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Int32LessThan(this: *mut Self, left: ConstOrV_Word32_u32, right: ConstOrV_Word32_u32) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableComparison_V_Word32_c64f(
-            this,
-            Self::resolve(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            comparison_op_kind::kSignedLessThan,
-            V_Word32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Uint32LessThan(this: *mut Self, left: ConstOrV_Word32_u32, right: ConstOrV_Word32_u32) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableComparison_V_Word32_c64f(
-            this,
-            Self::resolve(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            comparison_op_kind::kUnsignedLessThan,
-            V_Word32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Float64LessThan(
-        this: *mut Self,
-        left: ConstOrV_Float64_f64,
-        right: ConstOrV_Float64_f64,
-    ) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableComparison_V_Float64_1648(
-            this,
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const left),
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const right),
-            comparison_op_kind::kSignedLessThan,
-            V_Float64::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Uint32LessThanOrEqual(
-        this: *mut Self,
-        left: ConstOrV_Word32_u32,
-        right: ConstOrV_Word32_u32,
-    ) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableComparison_V_Word32_c64f(
-            this,
-            Self::resolve(this, &raw const left),
-            Self::resolve(this, &raw const right),
-            comparison_op_kind::kUnsignedLessThanOrEqual,
-            V_Word32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Uint64LessThanOrEqual(
+    pub unsafe fn turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_0c751(
         this: *mut Self,
         left: ConstOrV_Word64_usize,
         right: ConstOrV_Word64_usize,
-    ) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableComparison_V_Word64_a51e(
+    ) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableWordBinop_T_T_Kind_WordRepresentation_5897_4cacf::<64>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const right),
+                word_binop_op_kind::kAdd,
+                V::<WordWithBits<64>>::turboshaft_rep_5a7ad,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_a4282(
+        this: *mut Self,
+        left: ConstOrV_Word32_u32,
+        right: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableWordBinop_T_T_Kind_WordRepresentation_5897_4cacf::<32>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+                word_binop_op_kind::kBitwiseAnd,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Word32BitwiseOr_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b5f07(
+        this: *mut Self,
+        left: ConstOrV_Word32_u32,
+        right: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableWordBinop_T_T_Kind_WordRepresentation_5897_4cacf::<32>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+                word_binop_op_kind::kBitwiseOr,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_WordPtrBitwiseOr_ConstOrV_Word64_usize_ConstOrV_Word64_usize_bf798(
+        this: *mut Self,
+        left: ConstOrV_Word64_usize,
+        right: ConstOrV_Word64_usize,
+    ) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableWordBinop_T_T_Kind_WordRepresentation_5897_4cacf::<64>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const right),
+                word_binop_op_kind::kBitwiseOr,
+                V::<WordWithBits<64>>::turboshaft_rep_5a7ad,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Word32BitwiseXor_ConstOrV_Word32_u32_ConstOrV_Word32_u32_7776c(
+        this: *mut Self,
+        left: ConstOrV_Word32_u32,
+        right: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableWordBinop_T_T_Kind_WordRepresentation_5897_4cacf::<32>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+                word_binop_op_kind::kBitwiseXor,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Word64BitwiseXor_ConstOrV_Word64_usize_ConstOrV_Word64_usize_fd6fe(
+        this: *mut Self,
+        left: ConstOrV_Word64_usize,
+        right: ConstOrV_Word64_usize,
+    ) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableWordBinop_T_T_Kind_WordRepresentation_5897_4cacf::<64>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const right),
+                word_binop_op_kind::kBitwiseXor,
+                V::<WordWithBits<64>>::turboshaft_rep_5a7ad,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Word64Sub_ConstOrV_Word64_usize_ConstOrV_Word64_usize_ddcdc(
+        this: *mut Self,
+        left: ConstOrV_Word64_usize,
+        right: ConstOrV_Word64_usize,
+    ) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableWordBinop_T_T_Kind_WordRepresentation_5897_4cacf::<64>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const right),
+                word_binop_op_kind::kSub,
+                V::<WordWithBits<64>>::turboshaft_rep_5a7ad,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn Word32BitwiseNot(this: *mut Self, input: ConstOrV_Word32_u32) -> V<WordWithBits<32>> {
+        Self::turboshaft_Word32BitwiseXor_ConstOrV_Word32_u32_ConstOrV_Word32_u32_7776c(
             this,
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const left),
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const right),
-            comparison_op_kind::kUnsignedLessThanOrEqual,
-            V_Word64::rep,
+            input,
+            ConstOrV_Word32_u32::new(u32::MAX),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Int32AddCheckOverflow_ConstOrV_Word32_u32_ConstOrV_Word32_u32_7b9d1(
+        this: *mut Self,
+        left: ConstOrV_Word32_u32,
+        right: ConstOrV_Word32_u32,
+    ) -> V<Word32Pair> {
+        V::<Word32Pair>::new_OpIndex(Self::ReduceIfReachableOverflowCheckedBinop_V_Word32_7a41(
+            this,
+            Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const left),
+            Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+            overflow_checked_binop_op_kind::kSignedAdd,
+            V::<WordWithBits<32>>::turboshaft_rep_cb902,
         ))
     }
 
     #[inline]
-    pub unsafe fn Float64LessThanOrEqual(
+    pub unsafe fn turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_df86a(
         this: *mut Self,
         left: ConstOrV_Float64_f64,
         right: ConstOrV_Float64_f64,
-    ) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableComparison_V_Float64_1648(
+    ) -> V<FloatWithBits<64>> {
+        V::<FloatWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableFloatBinop_T_T_Kind_FloatRepresentation_5897_68c25::<64>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const right),
+                float_binop_op_kind::kAdd,
+                V::<FloatWithBits<64>>::turboshaft_rep_81058,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Float32Sub_ConstOrV_Float32_f32_ConstOrV_Float32_f32_fdecf(
+        this: *mut Self,
+        left: ConstOrV_Float32_f32,
+        right: ConstOrV_Float32_f32,
+    ) -> V<FloatWithBits<32>> {
+        V::<FloatWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableFloatBinop_T_T_Kind_FloatRepresentation_5897_68c25::<32>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Float32_f32_ref_eda6c(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Float32_f32_ref_eda6c(this, &raw const right),
+                float_binop_op_kind::kSub,
+                V::<FloatWithBits<32>>::turboshaft_rep_b48b5,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(
+        this: *mut Self,
+        left: ConstOrV_Float64_f64,
+        right: ConstOrV_Float64_f64,
+    ) -> V<FloatWithBits<64>> {
+        V::<FloatWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableFloatBinop_T_T_Kind_FloatRepresentation_5897_68c25::<64>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const right),
+                float_binop_op_kind::kSub,
+                V::<FloatWithBits<64>>::turboshaft_rep_81058,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Float64Mod_ConstOrV_Float64_f64_ConstOrV_Float64_f64_3f12e(
+        this: *mut Self,
+        left: ConstOrV_Float64_f64,
+        right: ConstOrV_Float64_f64,
+    ) -> V<FloatWithBits<64>> {
+        V::<FloatWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableFloatBinop_T_T_Kind_FloatRepresentation_5897_68c25::<64>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const right),
+                float_binop_op_kind::kMod,
+                V::<FloatWithBits<64>>::turboshaft_rep_81058,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Word32ShiftRightArithmeticShiftOutZeros_ConstOrV_Word32_u32_ConstOrV_Word32_u32_6b115(
+        this: *mut Self,
+        left: ConstOrV_Word32_u32,
+        right: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableShift_T_V_Word32_Kind_WordRepresentation_5897_acf75::<WordWithBits<32>>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+                shift_op_kind::kShiftRightArithmeticShiftOutZeros,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Word64ShiftRightArithmetic_ConstOrV_Word64_usize_ConstOrV_Word32_u32_6bf11(
+        this: *mut Self,
+        left: ConstOrV_Word64_usize,
+        right: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableShift_T_V_Word32_Kind_WordRepresentation_5897_acf75::<WordWithBits<64>>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+                shift_op_kind::kShiftRightArithmetic,
+                V::<WordWithBits<64>>::turboshaft_rep_5a7ad,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ShiftRightLogical_V_Word_ConstOrV_Word32_u32_WordRepresentation_16786(
+        this: *mut Self,
+        left: V<Word>,
+        right: ConstOrV_Word32_u32,
+        rep: WordRepresentation,
+    ) -> V<Word> {
+        V::<Word>::new_OpIndex(Self::turboshaft_ReduceIfReachableShift_T_V_Word32_Kind_WordRepresentation_5897_acf75::<
+            Word,
+        >(
             this,
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const left),
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const right),
-            comparison_op_kind::kSignedLessThanOrEqual,
-            V_Float64::rep,
+            left,
+            Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+            shift_op_kind::kShiftRightLogical,
+            rep,
         ))
     }
 
     #[inline]
-    pub unsafe fn Comparison(
+    pub unsafe fn turboshaft_Word32ShiftRightLogical_ConstOrV_Word32_u32_ConstOrV_Word32_u32_d324e(
+        this: *mut Self,
+        left: ConstOrV_Word32_u32,
+        right: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableShift_T_V_Word32_Kind_WordRepresentation_5897_acf75::<WordWithBits<32>>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+                shift_op_kind::kShiftRightLogical,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Word64ShiftRightLogical_ConstOrV_Word64_usize_ConstOrV_Word32_u32_8df89(
+        this: *mut Self,
+        left: ConstOrV_Word64_usize,
+        right: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableShift_T_V_Word32_Kind_WordRepresentation_5897_acf75::<WordWithBits<64>>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+                shift_op_kind::kShiftRightLogical,
+                V::<WordWithBits<64>>::turboshaft_rep_5a7ad,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ShiftLeft_V_Word_ConstOrV_Word32_u32_WordRepresentation_22e3b(
+        this: *mut Self,
+        left: V<Word>,
+        right: ConstOrV_Word32_u32,
+        rep: WordRepresentation,
+    ) -> V<Word> {
+        V::<Word>::new_OpIndex(Self::turboshaft_ReduceIfReachableShift_T_V_Word32_Kind_WordRepresentation_5897_acf75::<
+            Word,
+        >(
+            this,
+            left,
+            Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+            shift_op_kind::kShiftLeft,
+            rep,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Word32ShiftLeft_ConstOrV_Word32_u32_ConstOrV_Word32_u32_073fe(
+        this: *mut Self,
+        left: ConstOrV_Word32_u32,
+        right: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableShift_T_V_Word32_Kind_WordRepresentation_5897_acf75::<WordWithBits<32>>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+                shift_op_kind::kShiftLeft,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_WordPtrShiftLeft_ConstOrV_Word64_usize_ConstOrV_Word32_u32_b5e56(
+        this: *mut Self,
+        left: ConstOrV_Word64_usize,
+        right: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableShift_T_V_Word32_Kind_WordRepresentation_5897_acf75::<WordWithBits<64>>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+                shift_op_kind::kShiftLeft,
+                V::<WordWithBits<64>>::turboshaft_rep_5a7ad,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Equal_V_Any_V_Any_RegisterRepresentation_3697c(
+        this: *mut Self,
+        left: V<Any>,
+        right: V<Any>,
+        rep: RegisterRepresentation,
+    ) -> V<WordWithBits<32>> {
+        Self::turboshaft_Comparison_OpIndex_OpIndex_Kind_RegisterRepresentation_7bcae(
+            this,
+            left.base,
+            right.base,
+            comparison_op_kind::kEqual,
+            rep,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_d319f(
+        this: *mut Self,
+        left: V<MaybeObject>,
+        right: V<MaybeObject>,
+    ) -> V<WordWithBits<32>> {
+        Self::turboshaft_Equal_V_Any_V_Any_RegisterRepresentation_3697c(
+            this,
+            V::<Any>::new_T::<MaybeObject>(left),
+            V::<Any>::new_T::<MaybeObject>(right),
+            RegisterRepresentation::Tagged(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_SmiEqual_ConstOrV_Smi_Tagged_Smi_ConstOrV_Smi_Tagged_Smi_639f2(
+        this: *mut Self,
+        left: ConstOrV<Smi, Tagged_Smi>,
+        right: ConstOrV<Smi, Tagged_Smi>,
+    ) -> V<WordWithBits<32>> {
+        Self::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_d319f(
+            this,
+            V::<MaybeObject>::new_T::<Smi>(Self::turboshaft_resolve_ConstOrV_Smi_Tagged_Smi_ref_8017e(
+                this,
+                &raw const left,
+            )),
+            V::<MaybeObject>::new_T::<Smi>(Self::turboshaft_resolve_ConstOrV_Smi_Tagged_Smi_ref_8017e(
+                this,
+                &raw const right,
+            )),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(
+        this: *mut Self,
+        left: ConstOrV_Word32_u32,
+        right: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableComparison_T_T_Kind_WordRepresentation_5897_6195f::<32>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+                comparison_op_kind::kEqual,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Word64Equal_ConstOrV_Word64_usize_ConstOrV_Word64_usize_f6412(
+        this: *mut Self,
+        left: ConstOrV_Word64_usize,
+        right: ConstOrV_Word64_usize,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableComparison_T_T_Kind_WordRepresentation_5897_6195f::<64>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const right),
+                comparison_op_kind::kEqual,
+                V::<WordWithBits<64>>::turboshaft_rep_5a7ad,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Float32Equal_ConstOrV_Float32_f32_ConstOrV_Float32_f32_9b823(
+        this: *mut Self,
+        left: ConstOrV_Float32_f32,
+        right: ConstOrV_Float32_f32,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableComparison_T_T_Kind_FloatRepresentation_5897_89935::<32>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Float32_f32_ref_eda6c(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Float32_f32_ref_eda6c(this, &raw const right),
+                comparison_op_kind::kEqual,
+                V::<FloatWithBits<32>>::turboshaft_rep_b48b5,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(
+        this: *mut Self,
+        left: ConstOrV_Float64_f64,
+        right: ConstOrV_Float64_f64,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableComparison_T_T_Kind_FloatRepresentation_5897_89935::<64>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const right),
+                comparison_op_kind::kEqual,
+                V::<FloatWithBits<64>>::turboshaft_rep_81058,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0ff3d(
+        this: *mut Self,
+        left: ConstOrV_Word32_u32,
+        right: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableComparison_T_T_Kind_WordRepresentation_5897_6195f::<32>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+                comparison_op_kind::kSignedLessThan,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_77ec7(
+        this: *mut Self,
+        left: ConstOrV_Word32_u32,
+        right: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableComparison_T_T_Kind_WordRepresentation_5897_6195f::<32>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+                comparison_op_kind::kUnsignedLessThan,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a2977(
+        this: *mut Self,
+        left: ConstOrV_Float64_f64,
+        right: ConstOrV_Float64_f64,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableComparison_T_T_Kind_FloatRepresentation_5897_89935::<64>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const right),
+                comparison_op_kind::kSignedLessThan,
+                V::<FloatWithBits<64>>::turboshaft_rep_81058,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Uint32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_e8f00(
+        this: *mut Self,
+        left: ConstOrV_Word32_u32,
+        right: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableComparison_T_T_Kind_WordRepresentation_5897_6195f::<32>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const right),
+                comparison_op_kind::kUnsignedLessThanOrEqual,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Uint64LessThanOrEqual_ConstOrV_Word64_usize_ConstOrV_Word64_usize_e7e5b(
+        this: *mut Self,
+        left: ConstOrV_Word64_usize,
+        right: ConstOrV_Word64_usize,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableComparison_T_T_Kind_WordRepresentation_5897_6195f::<64>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const right),
+                comparison_op_kind::kUnsignedLessThanOrEqual,
+                V::<WordWithBits<64>>::turboshaft_rep_5a7ad,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Float64LessThanOrEqual_ConstOrV_Float64_f64_ConstOrV_Float64_f64_bc55a(
+        this: *mut Self,
+        left: ConstOrV_Float64_f64,
+        right: ConstOrV_Float64_f64,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableComparison_T_T_Kind_FloatRepresentation_5897_89935::<64>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const left),
+                Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const right),
+                comparison_op_kind::kSignedLessThanOrEqual,
+                V::<FloatWithBits<64>>::turboshaft_rep_81058,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Comparison_OpIndex_OpIndex_Kind_RegisterRepresentation_7bcae(
         this: *mut Self,
         left: OpIndex,
         right: OpIndex,
         kind: ComparisonOp_Kind,
         rep: RegisterRepresentation,
-    ) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableComparison_OpIndex_OpIndex_e690(this, left, right, kind, rep))
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(Self::ReduceIfReachableComparison_OpIndex_OpIndex_e690(
+            this, left, right, kind, rep,
+        ))
     }
 
     #[inline]
-    pub unsafe fn Float64Abs(this: *mut Self, input: ConstOrV_Float64_f64) -> V_Float64 {
-        V_Float64::new_OpIndex(Self::ReduceIfReachableFloatUnary_V_Float64_Kind_d709(
+    pub unsafe fn turboshaft_Float64Abs_ConstOrV_Float64_f64_dbd08(
+        this: *mut Self,
+        input: ConstOrV_Float64_f64,
+    ) -> V<FloatWithBits<64>> {
+        V::<FloatWithBits<64>>::new_OpIndex(Self::ReduceIfReachableFloatUnary_V_Float64_Kind_d709(
             this,
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const input),
+            Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const input),
             float_unary_op_kind::kAbs,
-            V_Float64::rep,
+            V::<FloatWithBits<64>>::turboshaft_rep_81058,
         ))
     }
 
     #[inline]
-    pub unsafe fn Float64RoundDown(this: *mut Self, input: ConstOrV_Float64_f64) -> V_Float64 {
-        V_Float64::new_OpIndex(Self::ReduceIfReachableFloatUnary_V_Float64_Kind_d709(
+    pub unsafe fn turboshaft_Float64RoundDown_ConstOrV_Float64_f64_630e0(
+        this: *mut Self,
+        input: ConstOrV_Float64_f64,
+    ) -> V<FloatWithBits<64>> {
+        V::<FloatWithBits<64>>::new_OpIndex(Self::ReduceIfReachableFloatUnary_V_Float64_Kind_d709(
             this,
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const input),
+            Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const input),
             float_unary_op_kind::kRoundDown,
-            V_Float64::rep,
+            V::<FloatWithBits<64>>::turboshaft_rep_81058,
         ))
     }
 
     #[inline]
-    pub unsafe fn Float64RoundToZero(this: *mut Self, input: ConstOrV_Float64_f64) -> V_Float64 {
-        V_Float64::new_OpIndex(Self::ReduceIfReachableFloatUnary_V_Float64_Kind_d709(
+    pub unsafe fn turboshaft_Float64RoundToZero_ConstOrV_Float64_f64_ba4bd(
+        this: *mut Self,
+        input: ConstOrV_Float64_f64,
+    ) -> V<FloatWithBits<64>> {
+        V::<FloatWithBits<64>>::new_OpIndex(Self::ReduceIfReachableFloatUnary_V_Float64_Kind_d709(
             this,
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const input),
+            Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const input),
             float_unary_op_kind::kRoundToZero,
-            V_Float64::rep,
+            V::<FloatWithBits<64>>::turboshaft_rep_81058,
         ))
     }
 
     #[inline]
-    pub unsafe fn TaggedBitcast(
+    pub unsafe fn turboshaft_TaggedBitcast_OpIndex_RegisterRepresentation_RegisterRepresen_8d93b(
         this: *mut Self,
         input: OpIndex,
         from: RegisterRepresentation,
@@ -6171,68 +4700,92 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn BitcastSmiToWord32(this: *mut Self, input: V_Smi) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::TaggedBitcast(
+    pub unsafe fn turboshaft_BitcastSmiToWord32_V_Smi_e423a(this: *mut Self, input: V<Smi>) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_TaggedBitcast_OpIndex_RegisterRepresentation_RegisterRepresen_8d93b(
+                this,
+                input.base,
+                V::<Smi>::turboshaft_rep_a176c,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902.base,
+                tagged_bitcast_op_kind::kSmi,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn BitcastSmiToWordPtr(this: *mut Self, input: V<Smi>) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(
+            Self::turboshaft_TaggedBitcast_OpIndex_RegisterRepresentation_RegisterRepresen_8d93b(
+                this,
+                input.base,
+                V::<Smi>::turboshaft_rep_a176c,
+                V::<WordWithBits<64>>::turboshaft_rep_5a7ad.base,
+                tagged_bitcast_op_kind::kSmi,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_BitcastWordPtrToSmi_V_Word64_cabed(this: *mut Self, input: V<WordWithBits<64>>) -> V<Smi> {
+        V::<Smi>::new_OpIndex(Self::turboshaft_TaggedBitcast_OpIndex_RegisterRepresentation_RegisterRepresen_8d93b(
             this,
             input.base,
-            V_Smi::rep,
-            V_Word32::rep.base,
+            V::<WordWithBits<64>>::turboshaft_rep_5a7ad.base,
+            V::<Smi>::turboshaft_rep_a176c,
             tagged_bitcast_op_kind::kSmi,
         ))
     }
 
     #[inline]
-    pub unsafe fn BitcastSmiToWordPtr(this: *mut Self, input: V_Smi) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::TaggedBitcast(
+    pub unsafe fn turboshaft_BitcastWord32ToSmi_V_Word32_65567(this: *mut Self, input: V<WordWithBits<32>>) -> V<Smi> {
+        Self::turboshaft_BitcastWordPtrToSmi_V_Word64_cabed(
             this,
-            input.base,
-            V_Smi::rep,
-            V_Word64::rep.base,
-            tagged_bitcast_op_kind::kSmi,
-        ))
+            Self::turboshaft_ChangeUint32ToUintPtr_V_Word32_82d7e(this, input),
+        )
     }
 
     #[inline]
-    pub unsafe fn BitcastWordPtrToSmi(this: *mut Self, input: V_Word64) -> V_Smi {
-        V_Smi::new_OpIndex(Self::TaggedBitcast(
+    pub unsafe fn turboshaft_FloatIs_V_Float_NumericKind_FloatRepresentation_74cc9(
+        this: *mut Self,
+        input: V<Float>,
+        kind: NumericKind,
+        rep: FloatRepresentation,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(Self::ReduceIfReachableFloatIs_V_Float_2b0a(this, input, kind, rep))
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Float64Is_V_Float64_NumericKind_ecf94(
+        this: *mut Self,
+        input: V<FloatWithBits<64>>,
+        kind: NumericKind,
+    ) -> V<WordWithBits<32>> {
+        Self::turboshaft_FloatIs_V_Float_NumericKind_FloatRepresentation_74cc9(
             this,
-            input.base,
-            V_Word64::rep.base,
-            V_Smi::rep,
-            tagged_bitcast_op_kind::kSmi,
-        ))
+            V::<Float>::new_T::<FloatWithBits<64>>(input),
+            kind,
+            FloatRepresentation::Float64(),
+        )
     }
 
     #[inline]
-    pub unsafe fn BitcastWord32ToSmi(this: *mut Self, input: V_Word32) -> V_Smi {
-        Self::BitcastWordPtrToSmi(this, Self::ChangeUint32ToUintPtr(this, input))
+    pub unsafe fn turboshaft_Float64IsNaN_V_Float64_02f1e(
+        this: *mut Self,
+        input: V<FloatWithBits<64>>,
+    ) -> V<WordWithBits<32>> {
+        Self::turboshaft_Float64Is_V_Float64_NumericKind_ecf94(this, input, numeric_kind::kNaN)
     }
 
     #[inline]
-    pub unsafe fn FloatIs(this: *mut Self, input: V_Float, kind: NumericKind, rep: FloatRepresentation) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableFloatIs_V_Float_2b0a(this, input, kind, rep))
-    }
-
-    #[inline]
-    pub unsafe fn Float64Is(this: *mut Self, input: V_Float64, kind: NumericKind) -> V_Word32 {
-        Self::FloatIs(this, V_Float::new_Float64(input), kind, FloatRepresentation::Float64())
-    }
-
-    #[inline]
-    pub unsafe fn Float64IsNaN(this: *mut Self, input: V_Float64) -> V_Word32 {
-        Self::Float64Is(this, input, numeric_kind::kNaN)
-    }
-
-    #[inline]
-    pub unsafe fn ConvertUntaggedToJSPrimitive(
+    pub unsafe fn turboshaft_ConvertUntaggedToJSPrimitive_V_Untagged_JSPrimitiveKind_RegisterRepresentati_9ea12(
         this: *mut Self,
         input: V_Untagged,
         kind: ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
         input_rep: RegisterRepresentation,
         input_interpretation: ConvertUntaggedToJSPrimitiveOp_InputInterpretation,
         minus_zero_mode: CheckForMinusZeroMode,
-    ) -> V_JSPrimitive {
-        V_JSPrimitive::new_OpIndex(Self::ReduceIfReachableConvertUntaggedToJSPrimitive_V_Untagged_4024(
+    ) -> V<JSPrimitive> {
+        V::<JSPrimitive>::new_OpIndex(Self::ReduceIfReachableConvertUntaggedToJSPrimitive_V_Untagged_4024(
             this,
             input,
             kind,
@@ -6243,20 +4796,25 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn ConvertInt32ToNumber(this: *mut Self, input: V_Word32) -> V_Number {
-        V_Number::Cast_JSPrimitive(Self::ConvertUntaggedToJSPrimitive(
-            this,
-            V_Untagged::new_Word32(input),
-            convert_untagged_to_js_primitive_op_js_primitive_kind::kNumber,
-            RegisterRepresentation::Word32(),
-            convert_untagged_to_js_primitive_op_input_interpretation::kSigned,
-            check_for_minus_zero_mode::kDontCheckForMinusZero,
-        ))
+    pub unsafe fn turboshaft_ConvertInt32ToNumber_V_Word32_c0f71(
+        this: *mut Self,
+        input: V<WordWithBits<32>>,
+    ) -> V_Number {
+        V_Number::Cast_T::<JSPrimitive>(
+            Self::turboshaft_ConvertUntaggedToJSPrimitive_V_Untagged_JSPrimitiveKind_RegisterRepresentati_9ea12(
+                this,
+                V_Untagged::new_T::<WordWithBits<32>>(input),
+                convert_untagged_to_js_primitive_op_js_primitive_kind::kNumber,
+                RegisterRepresentation::Word32(),
+                convert_untagged_to_js_primitive_op_input_interpretation::kSigned,
+                check_for_minus_zero_mode::kDontCheckForMinusZero,
+            ),
+        )
     }
 
     #[inline]
-    pub unsafe fn Word32Constant_u32(this: *mut Self, value: u32) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableConstant_Kind_usize(
+    pub unsafe fn turboshaft_Word32Constant_u32_f49df(this: *mut Self, value: u32) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(Self::turboshaft_ReduceIfReachableConstant_Kind_usize_Kind_usize_5897_a8661(
             this,
             constant_op_kind::kWord32,
             value as usize,
@@ -6264,176 +4822,159 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn Word32Constant(this: *mut Self, value: i32) -> V_Word32 {
-        Self::Word32Constant_u32(this, value as u32)
+    pub unsafe fn turboshaft_Word32Constant_i32_19092(this: *mut Self, value: i32) -> V<WordWithBits<32>> {
+        Self::turboshaft_Word32Constant_u32_f49df(this, value as u32)
     }
 
     #[inline]
-    pub unsafe fn Word64Constant(this: *mut Self, value: usize) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::ReduceIfReachableConstant_Kind_usize(this, constant_op_kind::kWord64, value))
+    pub unsafe fn turboshaft_Word64Constant_usize_218a6(this: *mut Self, value: usize) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(Self::turboshaft_ReduceIfReachableConstant_Kind_usize_Kind_usize_5897_a8661(
+            this,
+            constant_op_kind::kWord64,
+            value,
+        ))
     }
 
     #[inline]
-    pub unsafe fn WordPtrConstant(this: *mut Self, value: usize) -> V_Word64 {
-        V_Word64::Cast_Word(Self::WordConstant(this, value, WordRepresentation::WordPtr()))
+    pub unsafe fn turboshaft_WordPtrConstant_usize_dd216(this: *mut Self, value: usize) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::Cast_T::<Word>(Self::turboshaft_WordConstant_usize_WordRepresentation_4fd8d(
+            this,
+            value,
+            WordRepresentation::WordPtr(),
+        ))
     }
 
     #[inline]
-    pub unsafe fn WordConstant(this: *mut Self, value: usize, rep: WordRepresentation) -> V_Word {
+    pub unsafe fn turboshaft_WordConstant_usize_WordRepresentation_4fd8d(
+        this: *mut Self,
+        value: usize,
+        rep: WordRepresentation,
+    ) -> V<Word> {
         match rep.value() {
-            0 => return V_Word::new_Word32(Self::Word32Constant_u32(this, value as u32)),
-            1 => return V_Word::new_Word64(Self::Word64Constant(this, value)),
+            0 => {
+                return V::<Word>::new_T::<WordWithBits<32>>(Self::turboshaft_Word32Constant_u32_f49df(
+                    this,
+                    value as u32,
+                ));
+            }
+            1 => return V::<Word>::new_T::<WordWithBits<64>>(Self::turboshaft_Word64Constant_usize_218a6(this, value)),
             _ => {}
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     #[inline]
-    pub unsafe fn IntPtrConstant(this: *mut Self, value: isize) -> V_Word64 {
-        Self::UintPtrConstant(this, value as usize)
+    pub unsafe fn turboshaft_IntPtrConstant_isize_0eabc(this: *mut Self, value: isize) -> V<WordWithBits<64>> {
+        Self::turboshaft_UintPtrConstant_usize_7035f(this, value as usize)
     }
 
     #[inline]
-    pub unsafe fn UintPtrConstant(this: *mut Self, value: usize) -> V_Word64 { Self::WordPtrConstant(this, value) }
-
-    #[inline]
-    pub unsafe fn SmiConstant(this: *mut Self, value: Tagged_Smi) -> V_Smi {
-        V_Smi::Cast(Self::ReduceIfReachableConstant_Kind_Tagged_Smi(this, constant_op_kind::kSmi, value))
+    pub unsafe fn turboshaft_UintPtrConstant_usize_7035f(this: *mut Self, value: usize) -> V<WordWithBits<64>> {
+        Self::turboshaft_WordPtrConstant_usize_dd216(this, value)
     }
 
     #[inline]
-    pub unsafe fn Float32Constant_Float32(this: *mut Self, value: Float32) -> V_Float32 {
-        V_Float32::new_OpIndex(Self::ReduceIfReachableConstant_Kind_Float32(this, constant_op_kind::kFloat32, value))
+    pub unsafe fn turboshaft_SmiConstant_Tagged_Smi_f3045(this: *mut Self, value: Tagged_Smi) -> V<Smi> {
+        V::<Smi>::Cast(Self::turboshaft_ReduceIfReachableConstant_Kind_Tagged_Smi_Kind_Tagged_Smi_5897_34f8b(
+            this,
+            constant_op_kind::kSmi,
+            value,
+        ))
     }
 
     #[inline]
-    pub unsafe fn Float32Constant(this: *mut Self, value: f32) -> V_Float32 {
+    pub unsafe fn turboshaft_Float32Constant_Float32_847ea(this: *mut Self, value: Float32) -> V<FloatWithBits<32>> {
+        V::<FloatWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableConstant_Kind_Float32_Kind_Float32_5897_1d38f(
+                this,
+                constant_op_kind::kFloat32,
+                value,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Float32Constant_f32_6bce6(this: *mut Self, value: f32) -> V<FloatWithBits<32>> {
         // Passing the NaN Hole as input is allowed, but there is no guarantee that
         // it will remain a hole (it will remain NaN though).
         if isnan(value) {
-            Self::Float32Constant_Float32(this, Float32::FromBits(bit_cast_u32_f32(&raw const value)))
+            Self::turboshaft_Float32Constant_Float32_847ea(
+                this,
+                Float32::FromBits(base_bit_cast_T_144_2b5b3::<f32, u32>(&raw const value)),
+            )
         } else {
-            Self::Float32Constant_Float32(this, Float32::new_f32(value))
+            Self::turboshaft_Float32Constant_Float32_847ea(this, Float32::new_f32(value))
         }
     }
 
     #[inline]
-    pub unsafe fn Float64Constant_Float64(this: *mut Self, value: Float64) -> V_Float64 {
-        V_Float64::new_OpIndex(Self::ReduceIfReachableConstant_Kind_Float64(this, constant_op_kind::kFloat64, value))
+    pub unsafe fn turboshaft_Float64Constant_Float64_cdd8c(this: *mut Self, value: Float64) -> V<FloatWithBits<64>> {
+        V::<FloatWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableConstant_Kind_Float64_Kind_Float64_5897_17c34(
+                this,
+                constant_op_kind::kFloat64,
+                value,
+            ),
+        )
     }
 
     #[inline]
-    pub unsafe fn Float64Constant(this: *mut Self, value: f64) -> V_Float64 {
+    pub unsafe fn turboshaft_Float64Constant_f64_c3de2(this: *mut Self, value: f64) -> V<FloatWithBits<64>> {
         // Passing the NaN Hole as input is allowed, but there is no guarantee that
         // it will remain a hole (it will remain NaN though).
         if isnan_f64(value) {
-            Self::Float64Constant_Float64(this, Float64::FromBits(bit_cast_usize_f64(&raw const value)))
+            Self::turboshaft_Float64Constant_Float64_cdd8c(
+                this,
+                Float64::FromBits(base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const value)),
+            )
         } else {
-            Self::Float64Constant_Float64(this, Float64::new_f64(value))
+            Self::turboshaft_Float64Constant_Float64_cdd8c(this, Float64::new_f64(value))
         }
     }
 
-    // TODO(nicohartmann): Maybe we should replace all uses of `HeapConstant` with
-    // `HeapConstant[No|Maybe]?Hole` version.
     #[inline]
-    pub unsafe fn HeapConstant_Code(this: *mut Self, value: Handle_Code) -> V_Code {
-        Self::CanonicalizeEmbeddedBuiltinsConstantIfNeeded(this, Handle_HeapObject::new_Code(value));
-        V_Code::new_OpIndex(Self::ReduceIfReachableConstant_Kind_Storage(
+    pub unsafe fn turboshaft_ExternalConstant_ExternalReference_767bf(
+        this: *mut Self,
+        value: ExternalReference,
+    ) -> OpIndex {
+        Self::turboshaft_ReduceIfReachableConstant_Kind_ExternalReference_Kind_ExternalReference_5897_d046e(
             this,
-            constant_op_kind::kHeapObject,
-            ConstantOp_Storage::new_Handle_HeapObject(Handle_HeapObject::new_Code(value)),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn HeapConstant_False(this: *mut Self, value: Handle_False) -> V_False {
-        Self::CanonicalizeEmbeddedBuiltinsConstantIfNeeded(this, Handle_HeapObject::new_False(value));
-        V_False::new_OpIndex(Self::ReduceIfReachableConstant_Kind_Storage(
-            this,
-            constant_op_kind::kHeapObject,
-            ConstantOp_Storage::new_Handle_HeapObject(Handle_HeapObject::new_False(value)),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn HeapConstant_Map(this: *mut Self, value: Handle_Map) -> V_Map {
-        Self::CanonicalizeEmbeddedBuiltinsConstantIfNeeded(this, Handle_HeapObject::new_Map(value));
-        V_Map::new_OpIndex(Self::ReduceIfReachableConstant_Kind_Storage(
-            this,
-            constant_op_kind::kHeapObject,
-            ConstantOp_Storage::new_Handle_HeapObject(Handle_HeapObject::new_Map(value)),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn HeapConstant_True(this: *mut Self, value: Handle_True) -> V_True {
-        Self::CanonicalizeEmbeddedBuiltinsConstantIfNeeded(this, Handle_HeapObject::new_True(value));
-        V_True::new_OpIndex(Self::ReduceIfReachableConstant_Kind_Storage(
-            this,
-            constant_op_kind::kHeapObject,
-            ConstantOp_Storage::new_Handle_HeapObject(Handle_HeapObject::new_True(value)),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn HeapConstant_Undefined(this: *mut Self, value: Handle_Undefined) -> V_Undefined {
-        Self::CanonicalizeEmbeddedBuiltinsConstantIfNeeded(this, Handle_HeapObject::new_Undefined(value));
-        V_Undefined::new_OpIndex(Self::ReduceIfReachableConstant_Kind_Storage(
-            this,
-            constant_op_kind::kHeapObject,
-            ConstantOp_Storage::new_Handle_HeapObject(Handle_HeapObject::new_Undefined(value)),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn HeapConstantMaybeHole_Map(this: *mut Self, value: Handle_Map) -> V_Map {
-        Self::HeapConstant_Map(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
+            constant_op_kind::kExternal,
             value,
         )
     }
 
     #[inline]
-    pub unsafe fn HeapConstantMaybeHole_Undefined(this: *mut Self, value: Handle_Undefined) -> V_Undefined {
-        Self::HeapConstant_Undefined(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            value,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn ExternalConstant(this: *mut Self, value: ExternalReference) -> OpIndex {
-        Self::ReduceIfReachableConstant_Kind_ExternalReference(this, constant_op_kind::kExternal, value)
-    }
-
-    #[inline]
-    pub unsafe fn NoContextConstant(this: *mut Self) -> V_Context {
-        V_Context::Cast_Smi(Self::SmiConstant(this, Smi::FromInt(Context::kNoContext)))
+    pub unsafe fn turboshaft_NoContextConstant_6eeb9(this: *mut Self) -> V<Context> {
+        V::<Context>::Cast_T::<Smi>(Self::turboshaft_SmiConstant_Tagged_Smi_f3045(
+            this,
+            Smi::FromInt(Context::kNoContext),
+        ))
     }
 
     // TODO(nicohartmann@): Might want to get rid of the isolate when supporting
     // Wasm.
     #[inline]
-    pub unsafe fn CEntryStubConstant(
+    pub unsafe fn turboshaft_CEntryStubConstant_Isolate_ptr_i32_ArgvMode_bool_471d8(
         this: *mut Self,
         isolate: *mut Isolate,
         result_size: i32,
         argv_mode: ArgvMode,
         builtin_exit_frame: bool,
-    ) -> V_Code {
+    ) -> V<Code> {
         if argv_mode != argv_mode::kStack {
-            return Self::HeapConstant_Code(
+            return Self::turboshaft_HeapConstant_T_2471_8f0c7::<Code>(
                 this,
                 CodeFactory::CEntry(isolate, result_size, argv_mode, builtin_exit_frame, false),
             );
         }
         let index: i32 = if builtin_exit_frame { 0 } else { result_size };
-        if (*(&raw mut (*this).cached_centry_stub_constants_ as *mut MaybeHandle_Code).offset(index as isize))
+        if (*(&raw mut (*this).cached_centry_stub_constants_ as *mut MaybeHandle<Code>).offset(index as isize))
             .base
             .is_null()
         {
-            *(&raw mut (*this).cached_centry_stub_constants_ as *mut MaybeHandle_Code).offset(index as isize) =
-                MaybeHandle_Code::new_Code(CodeFactory::CEntry(
+            *(&raw mut (*this).cached_centry_stub_constants_ as *mut MaybeHandle<Code>).offset(index as isize) =
+                MaybeHandle::<Code>::new_T_39::<Code>(CodeFactory::CEntry(
                     isolate,
                     result_size,
                     argv_mode,
@@ -6441,186 +4982,242 @@ impl AssemblerOpInterface_4a7d {
                     false,
                 ));
         }
-        Self::HeapConstant_Code(
+        Self::turboshaft_HeapConstant_T_2471_8f0c7::<Code>(
             this,
-            (*(&raw mut (*this).cached_centry_stub_constants_ as *mut MaybeHandle_Code).offset(index as isize))
+            (*(&raw mut (*this).cached_centry_stub_constants_ as *mut MaybeHandle<Code>).offset(index as isize))
                 .ToHandleChecked(),
         )
     }
 
     #[inline]
-    pub unsafe fn BitcastFloat64ToWord64(this: *mut Self, input: ConstOrV_Float64_f64) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::ReduceIfReachableChange_V_Float64_Kind_73f6(
+    pub unsafe fn turboshaft_BitcastFloat64ToWord64_ConstOrV_Float64_f64_8fd63(
+        this: *mut Self,
+        input: ConstOrV_Float64_f64,
+    ) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(Self::ReduceIfReachableChange_V_Float64_Kind_73f6(
             this,
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const input),
+            Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const input),
             change_op_kind::kBitcast,
             change_op_assumption::kNoAssumption,
-            V_Float64::rep,
-            V_Word64::rep,
+            V::<FloatWithBits<64>>::turboshaft_rep_81058,
+            V::<WordWithBits<64>>::turboshaft_rep_5a7ad,
         ))
     }
 
     #[inline]
-    pub unsafe fn ChangeUint32ToUint64(this: *mut Self, input: ConstOrV_Word32_u32) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::ReduceIfReachableChange_V_Word32_Kind_1742(
-            this,
-            Self::resolve(this, &raw const input),
-            change_op_kind::kZeroExtend,
-            change_op_assumption::kNoAssumption,
-            V_Word32::rep,
-            V_Word64::rep,
-        ))
+    pub unsafe fn turboshaft_ChangeUint32ToUint64_ConstOrV_Word32_u32_315b0(
+        this: *mut Self,
+        input: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableChange_T_Kind_Assumption_WordRepresentation_WordRepres_d74e9::<32>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const input),
+                change_op_kind::kZeroExtend,
+                change_op_assumption::kNoAssumption,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+                V::<WordWithBits<64>>::turboshaft_rep_5a7ad,
+            ),
+        )
     }
 
     #[inline]
-    pub unsafe fn ChangeInt32ToInt64(this: *mut Self, input: ConstOrV_Word32_u32) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::ReduceIfReachableChange_V_Word32_Kind_1742(
-            this,
-            Self::resolve(this, &raw const input),
-            change_op_kind::kSignExtend,
-            change_op_assumption::kNoAssumption,
-            V_Word32::rep,
-            V_Word64::rep,
-        ))
+    pub unsafe fn turboshaft_ChangeInt32ToInt64_ConstOrV_Word32_u32_68827(
+        this: *mut Self,
+        input: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableChange_T_Kind_Assumption_WordRepresentation_WordRepres_d74e9::<32>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const input),
+                change_op_kind::kSignExtend,
+                change_op_assumption::kNoAssumption,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+                V::<WordWithBits<64>>::turboshaft_rep_5a7ad,
+            ),
+        )
     }
 
     #[inline]
-    pub unsafe fn ChangeInt32ToFloat64(this: *mut Self, input: ConstOrV_Word32_u32) -> V_Float64 {
-        V_Float64::new_OpIndex(Self::ReduceIfReachableChange_V_Word32_Kind_e779(
-            this,
-            Self::resolve(this, &raw const input),
-            change_op_kind::kSignedToFloat,
-            change_op_assumption::kNoAssumption,
-            V_Word32::rep,
-            V_Float64::rep,
-        ))
+    pub unsafe fn turboshaft_ChangeInt32ToFloat64_ConstOrV_Word32_u32_214d9(
+        this: *mut Self,
+        input: ConstOrV_Word32_u32,
+    ) -> V<FloatWithBits<64>> {
+        V::<FloatWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableChange_T_Kind_Assumption_WordRepresentation_FloatRepre_0538f::<32>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const input),
+                change_op_kind::kSignedToFloat,
+                change_op_assumption::kNoAssumption,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+                V::<FloatWithBits<64>>::turboshaft_rep_81058,
+            ),
+        )
     }
 
     #[inline]
-    pub unsafe fn ChangeInt64ToFloat64(this: *mut Self, input: ConstOrV_Word64_usize) -> V_Float64 {
-        V_Float64::new_OpIndex(Self::ReduceIfReachableChange_V_Word64_Kind_2c75(
-            this,
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const input),
-            change_op_kind::kSignedToFloat,
-            change_op_assumption::kNoAssumption,
-            V_Word64::rep,
-            V_Float64::rep,
-        ))
+    pub unsafe fn turboshaft_ChangeInt64ToFloat64_ConstOrV_Word64_usize_e2e17(
+        this: *mut Self,
+        input: ConstOrV_Word64_usize,
+    ) -> V<FloatWithBits<64>> {
+        V::<FloatWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableChange_T_Kind_Assumption_WordRepresentation_FloatRepre_0538f::<64>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const input),
+                change_op_kind::kSignedToFloat,
+                change_op_assumption::kNoAssumption,
+                V::<WordWithBits<64>>::turboshaft_rep_5a7ad,
+                V::<FloatWithBits<64>>::turboshaft_rep_81058,
+            ),
+        )
     }
 
     #[inline]
-    pub unsafe fn ChangeUint32ToFloat64(this: *mut Self, input: ConstOrV_Word32_u32) -> V_Float64 {
-        V_Float64::new_OpIndex(Self::ReduceIfReachableChange_V_Word32_Kind_e779(
-            this,
-            Self::resolve(this, &raw const input),
-            change_op_kind::kUnsignedToFloat,
-            change_op_assumption::kNoAssumption,
-            V_Word32::rep,
-            V_Float64::rep,
-        ))
+    pub unsafe fn turboshaft_ChangeUint32ToFloat64_ConstOrV_Word32_u32_21890(
+        this: *mut Self,
+        input: ConstOrV_Word32_u32,
+    ) -> V<FloatWithBits<64>> {
+        V::<FloatWithBits<64>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableChange_T_Kind_Assumption_WordRepresentation_FloatRepre_0538f::<32>(
+                this,
+                Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(this, &raw const input),
+                change_op_kind::kUnsignedToFloat,
+                change_op_assumption::kNoAssumption,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+                V::<FloatWithBits<64>>::turboshaft_rep_81058,
+            ),
+        )
     }
 
     #[inline]
-    pub unsafe fn JSTruncateFloat64ToWord32(this: *mut Self, input: ConstOrV_Float64_f64) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableChange_V_Float64_Kind_73f6(
+    pub unsafe fn turboshaft_JSTruncateFloat64ToWord32_ConstOrV_Float64_f64_eb51a(
+        this: *mut Self,
+        input: ConstOrV_Float64_f64,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(Self::ReduceIfReachableChange_V_Float64_Kind_73f6(
             this,
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const input),
+            Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const input),
             change_op_kind::kJSFloatTruncate,
             change_op_assumption::kNoAssumption,
-            V_Float64::rep,
-            V_Word32::rep,
+            V::<FloatWithBits<64>>::turboshaft_rep_81058,
+            V::<WordWithBits<32>>::turboshaft_rep_cb902,
         ))
     }
 
     #[inline]
-    pub unsafe fn TruncateWord64ToWord32(this: *mut Self, input: ConstOrV_Word64_usize) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableChange_V_Word64_Kind_30db(
-            this,
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const input),
-            change_op_kind::kTruncate,
-            change_op_assumption::kNoAssumption,
-            V_Word64::rep,
-            V_Word32::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn ChangeInt32ToIntPtr(this: *mut Self, input: ConstOrV_Word32_u32) -> V_Word64 {
-        Self::ChangeInt32ToInt64(this, input)
-    }
-
-    #[inline]
-    pub unsafe fn ChangeUint32ToUintPtr(this: *mut Self, input: V_Word32) -> V_Word64 {
-        Self::ChangeUint32ToUint64(this, ConstOrV_Word32_u32::new_Word32(input))
-    }
-
-    #[inline]
-    pub unsafe fn IsSmi(this: *mut Self, object: V_Object) -> V_Word32 {
-        Self::Word32Equal(
-            this,
-            ConstOrV_Word32_u32::new_Word32(Self::Word32BitwiseAnd(
+    pub unsafe fn turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_24daf(
+        this: *mut Self,
+        input: ConstOrV_Word64_usize,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableChange_T_Kind_Assumption_WordRepresentation_WordRepres_d74e9::<64>(
                 this,
-                ConstOrV_Word32_u32::new_Word32(V_Word32::Cast_Object(object)),
-                ConstOrV_Word32_u32::new(kSmiTagMask as u32),
-            )),
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const input),
+                change_op_kind::kTruncate,
+                change_op_assumption::kNoAssumption,
+                V::<WordWithBits<64>>::turboshaft_rep_5a7ad,
+                V::<WordWithBits<32>>::turboshaft_rep_cb902,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_31c9c(
+        this: *mut Self,
+        input: ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<64>> {
+        Self::turboshaft_ChangeInt32ToInt64_ConstOrV_Word32_u32_68827(this, input)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ChangeUint32ToUintPtr_V_Word32_82d7e(
+        this: *mut Self,
+        input: V<WordWithBits<32>>,
+    ) -> V<WordWithBits<64>> {
+        Self::turboshaft_ChangeUint32ToUint64_ConstOrV_Word32_u32_315b0(this, ConstOrV_Word32_u32::new_Word32(input))
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_IsSmi_V_Object_824ce(this: *mut Self, object: V<Object>) -> V<WordWithBits<32>> {
+        Self::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(
+            this,
+            ConstOrV_Word32_u32::new_Word32(
+                Self::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_a4282(
+                    this,
+                    ConstOrV_Word32_u32::new_Word32(V::<WordWithBits<32>>::Cast_T::<Object>(object)),
+                    ConstOrV_Word32_u32::new(kSmiTagMask as u32),
+                ),
+            ),
             ConstOrV_Word32_u32::new(kSmiTag as u32),
         )
     }
 
     #[inline]
-    pub unsafe fn TruncateFloat64ToInt32OverflowUndefined(this: *mut Self, input: ConstOrV_Float64_f64) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableChange_V_Float64_Kind_73f6(
+    pub unsafe fn turboshaft_TruncateFloat64ToInt32OverflowUndefined_ConstOrV_Float64_f64_fbf53(
+        this: *mut Self,
+        input: ConstOrV_Float64_f64,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(Self::ReduceIfReachableChange_V_Float64_Kind_73f6(
             this,
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const input),
+            Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const input),
             change_op_kind::kSignedFloatTruncateOverflowToMin,
             change_op_assumption::kNoOverflow,
-            V_Float64::rep,
-            V_Word32::rep,
+            V::<FloatWithBits<64>>::turboshaft_rep_81058,
+            V::<WordWithBits<32>>::turboshaft_rep_cb902,
         ))
     }
 
     #[inline]
-    pub unsafe fn Float64ExtractLowWord32(this: *mut Self, input: ConstOrV_Float64_f64) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableChange_V_Float64_Kind_73f6(
+    pub unsafe fn turboshaft_Float64ExtractLowWord32_ConstOrV_Float64_f64_c381a(
+        this: *mut Self,
+        input: ConstOrV_Float64_f64,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(Self::ReduceIfReachableChange_V_Float64_Kind_73f6(
             this,
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const input),
+            Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const input),
             change_op_kind::kExtractLowHalf,
             change_op_assumption::kNoAssumption,
-            V_Float64::rep,
-            V_Word32::rep,
+            V::<FloatWithBits<64>>::turboshaft_rep_81058,
+            V::<WordWithBits<32>>::turboshaft_rep_cb902,
         ))
     }
 
     #[inline]
-    pub unsafe fn Float64ExtractHighWord32(this: *mut Self, input: ConstOrV_Float64_f64) -> V_Word32 {
-        V_Word32::new_OpIndex(Self::ReduceIfReachableChange_V_Float64_Kind_73f6(
+    pub unsafe fn turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_982cb(
+        this: *mut Self,
+        input: ConstOrV_Float64_f64,
+    ) -> V<WordWithBits<32>> {
+        V::<WordWithBits<32>>::new_OpIndex(Self::ReduceIfReachableChange_V_Float64_Kind_73f6(
             this,
-            Self::resolve_ConstOrV_Float64_f64_ref(this, &raw const input),
+            Self::turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(this, &raw const input),
             change_op_kind::kExtractHighHalf,
             change_op_assumption::kNoAssumption,
-            V_Float64::rep,
-            V_Word32::rep,
+            V::<FloatWithBits<64>>::turboshaft_rep_81058,
+            V::<WordWithBits<32>>::turboshaft_rep_cb902,
         ))
     }
 
     #[inline]
-    pub unsafe fn TagSmi(this: *mut Self, input: ConstOrV_Word32_u32) -> V_Smi {
-        let kSmiShiftBits: i32 = kSmiShiftSize + kSmiTagSize;
+    pub unsafe fn turboshaft_TagSmi_ConstOrV_Word32_u32_e3eac(this: *mut Self, input: ConstOrV_Word32_u32) -> V<Smi> {
+        let kSmiShiftBits = kSmiShiftSize + kSmiTagSize;
         // Do shift on 32bit values if Smis are stored in the lower word.
-        let shifted = Self::Word32ShiftLeft(
+        let shifted = Self::turboshaft_Word32ShiftLeft_ConstOrV_Word32_u32_ConstOrV_Word32_u32_073fe(
             this,
-            ConstOrV_Word32_u32::new_Word32(Self::resolve(this, &raw const input)),
+            ConstOrV_Word32_u32::new_Word32(Self::turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(
+                this,
+                &raw const input,
+            )),
             ConstOrV_Word32_u32::new(kSmiShiftBits as u32),
         );
-        Self::BitcastWord32ToSmi(this, shifted)
+        Self::turboshaft_BitcastWord32ToSmi_V_Word32_65567(this, shifted)
     }
 
     #[inline]
-    pub unsafe fn UntagSmi(this: *mut Self, input: V_Smi) -> V_Word32 {
-        let kSmiShiftBits: i32 = kSmiShiftSize + kSmiTagSize;
-        Self::Word32ShiftRightArithmeticShiftOutZeros(
+    pub unsafe fn turboshaft_UntagSmi_V_Smi_7481d(this: *mut Self, input: V<Smi>) -> V<WordWithBits<32>> {
+        let kSmiShiftBits = kSmiShiftSize + kSmiTagSize;
+        Self::turboshaft_Word32ShiftRightArithmeticShiftOutZeros_ConstOrV_Word32_u32_ConstOrV_Word32_u32_6b115(
             this,
-            ConstOrV_Word32_u32::new_Word32(Self::BitcastSmiToWord32(this, input)),
+            ConstOrV_Word32_u32::new_Word32(Self::turboshaft_BitcastSmiToWord32_V_Smi_e423a(this, input)),
             ConstOrV_Word32_u32::new(kSmiShiftBits as u32),
         )
     }
@@ -6671,7 +5268,7 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn Load(
+    pub unsafe fn turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_b546c(
         this: *mut Self,
         base: OpIndex,
         kind: LoadOp_Kind,
@@ -6690,12 +5287,23 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn LoadOffHeap(this: *mut Self, address: OpIndex, offset: i32, rep: MemoryRepresentation) -> OpIndex {
-        Self::Load(this, address, LoadOp_Kind::RawAligned(), rep, offset)
+    pub unsafe fn turboshaft_LoadOffHeap_OpIndex_i32_MemoryRepresentation_18ea0(
+        this: *mut Self,
+        address: OpIndex,
+        offset: i32,
+        rep: MemoryRepresentation,
+    ) -> OpIndex {
+        Self::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_b546c(
+            this,
+            address,
+            LoadOp_Kind::RawAligned(),
+            rep,
+            offset,
+        )
     }
 
     #[inline]
-    pub unsafe fn LoadOffHeap_OptionalOpIndex(
+    pub unsafe fn turboshaft_LoadOffHeap_OpIndex_OptionalOpIndex_i32_MemoryRepresentatio_579e6(
         this: *mut Self,
         address: OpIndex,
         index: OptionalOpIndex,
@@ -6722,7 +5330,7 @@ impl AssemblerOpInterface_4a7d {
         kind: LoadOp_Kind,
         stored_rep: MemoryRepresentation,
         write_barrier: WriteBarrierKind,
-        memory_order: optional_AtomicMemoryOrder,
+        memory_order: __Cr_optional_15d95<u8>,
         offset: i32,
         element_size_log2: u8,
         maybe_initializing_or_transitioning: bool,
@@ -6766,7 +5374,7 @@ impl AssemblerOpInterface_4a7d {
             kind,
             stored_rep,
             write_barrier,
-            optional_AtomicMemoryOrder::new_nullopt_t(nullopt),
+            __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt),
             offset,
             element_size_log2,
             maybe_initializing_or_transitioning,
@@ -6775,7 +5383,7 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn Store(
+    pub unsafe fn turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_0e8cb(
         this: *mut Self,
         base: OpIndex,
         value: OpIndex,
@@ -6802,17 +5410,17 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn Initialize_SeqTwoByteString(
+    pub unsafe fn turboshaft_Initialize_SeqTwoByteString_Uninitialized_SeqTwoByteString_ref_OpIndex_Memo_ed198(
         this: *mut Self,
-        object: *mut Uninitialized_SeqTwoByteString,
+        object: *mut Uninitialized<SeqTwoByteString>,
         value: OpIndex,
         stored_rep: MemoryRepresentation,
         write_barrier: WriteBarrierKind,
         offset: i32,
     ) {
-        Self::Store(
+        Self::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_0e8cb(
             this,
-            Uninitialized_SeqTwoByteString::object(object).base,
+            Uninitialized::<SeqTwoByteString>::object(object).base,
             value,
             LoadOp_Kind::Aligned(kTaggedBase),
             stored_rep,
@@ -6823,166 +5431,36 @@ impl AssemblerOpInterface_4a7d {
         );
     }
 
-    #[inline]
-    pub unsafe fn LoadField_Map(this: *mut Self, object: V_Object, access: *const FieldAccess) -> V_Map {
-        Self::LoadFieldImpl_Map(this, object.base, access)
-    }
-
-    #[inline]
-    pub unsafe fn LoadField_Word32(this: *mut Self, object: V_Object, access: *const FieldAccess) -> V_Word32 {
-        Self::LoadFieldImpl_Word32(this, object.base, access)
-    }
-
-    #[inline]
-    pub unsafe fn LoadField_HeapNumber_HeapNumber_Float64(
-        this: *mut Self,
-        object: V_HeapNumber,
-        field: *const FieldAccessTS_HeapNumber_Float64,
-    ) -> V_Float64 {
-        Self::LoadFieldImpl_Float64(this, object.base, field as *const FieldAccess)
-    }
-
-    #[inline]
-    pub unsafe fn LoadField_Oddball_b630(
-        this: *mut Self,
-        object: V_Oddball,
-        field: *const FieldAccessTS_Union_HeapNumber_Oddball_Float64,
-    ) -> V_Float64 {
-        Self::LoadFieldImpl_Float64(this, object.base, field as *const FieldAccess)
-    }
-
-    #[inline]
-    pub unsafe fn LoadFieldImpl_Map(this: *mut Self, object: OpIndex, access: *const FieldAccess) -> V_Map {
-        let mut machine_type = (*access).machine_type;
-        if machine_type.IsMapWord() {
-            machine_type = MachineType::TaggedPointer();
-        }
-        let mut rep = MemoryRepresentation::FromMachineType(machine_type);
-        let is_external_pointer_handle = Type::Is(&raw const (*access).type_, Type::ExternalPointer());
-        if is_external_pointer_handle {
-            // Fields in the external pointer table contain a 32-bit handle, not a
-            // 64-bit raw pointer.
-            rep = MemoryRepresentation::Uint32();
-        }
-        let mut kind = LoadOp_Kind::Aligned((*access).base_is_tagged);
-        if (*access).is_immutable {
-            kind = kind.Immutable();
-        }
-        if *SharedFlag::to_bool_ref(&raw const (*access).shared_base) {
-            kind = kind.SharedBase();
-        }
-        let mut value = V_Map::new_OpIndex(Self::Load(this, object, kind, rep, (*access).offset));
-        if is_external_pointer_handle {
-            value = V_Map::CastIfNeeded_Word64(Self::LoadExternalPointer(
-                this,
-                V_Word32::CastIfNeeded_Map(value),
-                (*access).external_pointer_tag,
-            ));
-        }
-        if (*access).is_bounded_size_access {
-            value = V_Map::CastIfNeeded_Word(Self::ShiftRightLogical(
-                this,
-                V_Word::new_Word64(V_Word64::CastIfNeeded_Map(value)),
-                ConstOrV_Word32_u32::new(kBoundedSizeShift as u32),
-                WordRepresentation::WordPtr(),
-            ));
-        }
-        value
-    }
-
-    #[inline]
-    pub unsafe fn LoadFieldImpl_Float64(this: *mut Self, object: OpIndex, access: *const FieldAccess) -> V_Float64 {
-        let mut machine_type = (*access).machine_type;
-        if machine_type.IsMapWord() {
-            machine_type = MachineType::TaggedPointer();
-        }
-        let mut rep = MemoryRepresentation::FromMachineType(machine_type);
-        let is_external_pointer_handle = Type::Is(&raw const (*access).type_, Type::ExternalPointer());
-        if is_external_pointer_handle {
-            // Fields in the external pointer table contain a 32-bit handle, not a
-            // 64-bit raw pointer.
-            rep = MemoryRepresentation::Uint32();
-        }
-        let mut kind = LoadOp_Kind::Aligned((*access).base_is_tagged);
-        if (*access).is_immutable {
-            kind = kind.Immutable();
-        }
-        if *SharedFlag::to_bool_ref(&raw const (*access).shared_base) {
-            kind = kind.SharedBase();
-        }
-        let mut value = V_Float64::new_OpIndex(Self::Load(this, object, kind, rep, (*access).offset));
-        if is_external_pointer_handle {
-            value = V_Float64::CastIfNeeded_Word64(Self::LoadExternalPointer(
-                this,
-                V_Word32::CastIfNeeded_Float64(value),
-                (*access).external_pointer_tag,
-            ));
-        }
-        if (*access).is_bounded_size_access {
-            value = V_Float64::CastIfNeeded_Word(Self::ShiftRightLogical(
-                this,
-                V_Word::new_Word64(V_Word64::CastIfNeeded_Float64(value)),
-                ConstOrV_Word32_u32::new(kBoundedSizeShift as u32),
-                WordRepresentation::WordPtr(),
-            ));
-        }
-        value
-    }
-
-    #[inline]
-    pub unsafe fn LoadFieldImpl_Word32(this: *mut Self, object: OpIndex, access: *const FieldAccess) -> V_Word32 {
-        let mut machine_type = (*access).machine_type;
-        if machine_type.IsMapWord() {
-            machine_type = MachineType::TaggedPointer();
-        }
-        let mut rep = MemoryRepresentation::FromMachineType(machine_type);
-        let is_external_pointer_handle = Type::Is(&raw const (*access).type_, Type::ExternalPointer());
-        if is_external_pointer_handle {
-            // Fields in the external pointer table contain a 32-bit handle, not a
-            // 64-bit raw pointer.
-            rep = MemoryRepresentation::Uint32();
-        }
-        let mut kind = LoadOp_Kind::Aligned((*access).base_is_tagged);
-        if (*access).is_immutable {
-            kind = kind.Immutable();
-        }
-        if *SharedFlag::to_bool_ref(&raw const (*access).shared_base) {
-            kind = kind.SharedBase();
-        }
-        let mut value = V_Word32::new_OpIndex(Self::Load(this, object, kind, rep, (*access).offset));
-        if is_external_pointer_handle {
-            value = V_Word32::CastIfNeeded_Word64(Self::LoadExternalPointer(
-                this,
-                V_Word32::CastIfNeeded_Word32(value),
-                (*access).external_pointer_tag,
-            ));
-        }
-        if (*access).is_bounded_size_access {
-            value = V_Word32::CastIfNeeded_Word(Self::ShiftRightLogical(
-                this,
-                V_Word::new_Word64(V_Word64::CastIfNeeded_Word32(value)),
-                ConstOrV_Word32_u32::new(kBoundedSizeShift as u32),
-                WordRepresentation::WordPtr(),
-            ));
-        }
-        value
-    }
-
     // Helpers to read the most common fields.
     // TODO(nicohartmann@): Strengthen this to `V<HeapObject>`.
     #[inline]
-    pub unsafe fn LoadMapField(this: *mut Self, object: V_Object, shared_base: SharedFlag) -> V_Map {
-        Self::LoadField_Map(this, object, &AccessBuilder::ForMap(kMapWriteBarrier, shared_base))
+    pub unsafe fn turboshaft_LoadMapField_V_Object_SharedFlag_264e4(
+        this: *mut Self,
+        object: V<Object>,
+        shared_base: StrongAlias<SharedFlagTag, bool>,
+    ) -> V<Map> {
+        Self::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_d8d7f::<Map>(
+            this,
+            object,
+            &AccessBuilder::ForMap(kMapWriteBarrier, shared_base),
+        )
     }
 
     #[inline]
-    pub unsafe fn LoadInstanceTypeField(this: *mut Self, map: V_Map) -> V_Word32 {
-        Self::LoadField_Word32(this, V_Object::new_Map(map), &AccessBuilder::ForMapInstanceType())
+    pub unsafe fn turboshaft_LoadInstanceTypeField_V_Map_c47ce(this: *mut Self, map: V<Map>) -> V<WordWithBits<32>> {
+        Self::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_d8d7f::<WordWithBits<32>>(
+            this,
+            V::<Object>::new_T::<Map>(map),
+            &AccessBuilder::ForMapInstanceType(),
+        )
     }
 
     #[inline]
-    pub unsafe fn LoadHeapNumberValue(this: *mut Self, heap_number: V_HeapNumber) -> V_Float64 {
-        Self::LoadField_HeapNumber_HeapNumber_Float64(
+    pub unsafe fn turboshaft_LoadHeapNumberValue_V_HeapNumber_0a424(
+        this: *mut Self,
+        heap_number: V<HeapNumber>,
+    ) -> V<FloatWithBits<64>> {
+        Self::LoadField::<HeapNumber, HeapNumber>(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
             heap_number,
             &AccessBuilderTS::ForHeapNumberValue(),
@@ -6990,359 +5468,121 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn InitializeField_SeqTwoByteString_Name_Word32(
-        this: *mut Self,
-        object: *mut Uninitialized_SeqTwoByteString,
-        access: *const FieldAccessTS_Name_Word32,
-        value: ConstOrV_Word32_u32,
-    ) {
-        Self::StoreFieldImpl_SeqTwoByteString(
-            this,
-            Uninitialized_SeqTwoByteString::object(object),
-            access as *const FieldAccess,
-            V_Any::new_Word32(Self::resolve(this, &raw const value)),
-            true,
-        );
-    }
-
-    #[inline]
     pub unsafe fn InitializeField_SeqTwoByteString_Object_Map(
         this: *mut Self,
-        object: *mut Uninitialized_SeqTwoByteString,
-        access: *const FieldAccessTS_Object_Map,
-        value: V_Map,
+        object: *mut Uninitialized<SeqTwoByteString>,
+        access: *const FieldAccessTS<Object, Map>,
+        value: V<Map>,
     ) {
-        Self::StoreFieldImpl_SeqTwoByteString(
+        Self::turboshaft_StoreFieldImpl_T_FieldAccess_ref_V_Any_bool_3304_742f1::<SeqTwoByteString>(
             this,
-            Uninitialized_SeqTwoByteString::object(object),
+            Uninitialized::<SeqTwoByteString>::object(object),
             access as *const FieldAccess,
-            V_Any::new_Map(Self::resolve_Map(this, value)),
+            V::<Any>::new_T::<Map>(Self::resolve_T::<Map>(this, value)),
             true,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn InitializeField_SeqTwoByteString_String__Word32(
-        this: *mut Self,
-        object: *mut Uninitialized_SeqTwoByteString,
-        access: *const FieldAccessTS_String__Word32,
-        value: ConstOrV_Word32_u32,
-    ) {
-        Self::StoreFieldImpl_SeqTwoByteString(
-            this,
-            Uninitialized_SeqTwoByteString::object(object),
-            access as *const FieldAccess,
-            V_Any::new_Word32(Self::resolve(this, &raw const value)),
-            true,
-        );
-    }
-
-    // TODO(nicohartmann): Remove `InitializeField` once fully transitioned to
-    // `FieldAccess`.
-    #[inline]
-    pub unsafe fn InitializeField_FreshlyAllocatedBigInt(
-        this: *mut Self,
-        object: *mut Uninitialized_FreshlyAllocatedBigInt,
-        access: *const FieldAccess,
-        value: V_Any,
-    ) {
-        Self::StoreFieldImpl_FreshlyAllocatedBigInt(
-            this,
-            Uninitialized_FreshlyAllocatedBigInt::object(object),
-            access,
-            value,
-            true,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn InitializeField_HeapNumber(
-        this: *mut Self,
-        object: *mut Uninitialized_HeapNumber,
-        access: *const FieldAccess,
-        value: V_Any,
-    ) {
-        Self::StoreFieldImpl_HeapNumber(this, Uninitialized_HeapNumber::object(object), access, value, true);
-    }
-
-    #[inline]
-    pub unsafe fn StoreFieldImpl_FreshlyAllocatedBigInt(
-        this: *mut Self,
-        object: V_FreshlyAllocatedBigInt,
-        access: *const FieldAccess,
-        mut value: V_Any,
-        maybe_initializing_or_transitioning: bool,
-    ) {
-        if (*access).is_bounded_size_access {
-            value = V_Any::new_Word(Self::ShiftLeft(
-                this,
-                V_Word::new_Word64(V_Word64::Cast_Any(value)),
-                ConstOrV_Word32_u32::new(kBoundedSizeShift as u32),
-                WordRepresentation::WordPtr(),
-            ));
-        }
-        let kind = LoadOp_Kind::Aligned((*access).base_is_tagged);
-        let mut machine_type = (*access).machine_type;
-        if machine_type.IsMapWord() {
-            machine_type = MachineType::TaggedPointer();
-        }
-        let rep = MemoryRepresentation::FromMachineType(machine_type);
-        Self::Store(
-            this,
-            object.base,
-            value.base,
-            kind,
-            rep,
-            (*access).write_barrier_kind,
-            (*access).offset,
-            maybe_initializing_or_transitioning,
-            kTrustedPointerNullTag,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn StoreFieldImpl_HeapNumber(
-        this: *mut Self,
-        object: V_HeapNumber,
-        access: *const FieldAccess,
-        mut value: V_Any,
-        maybe_initializing_or_transitioning: bool,
-    ) {
-        if (*access).is_bounded_size_access {
-            value = V_Any::new_Word(Self::ShiftLeft(
-                this,
-                V_Word::new_Word64(V_Word64::Cast_Any(value)),
-                ConstOrV_Word32_u32::new(kBoundedSizeShift as u32),
-                WordRepresentation::WordPtr(),
-            ));
-        }
-        let kind = LoadOp_Kind::Aligned((*access).base_is_tagged);
-        let mut machine_type = (*access).machine_type;
-        if machine_type.IsMapWord() {
-            machine_type = MachineType::TaggedPointer();
-        }
-        let rep = MemoryRepresentation::FromMachineType(machine_type);
-        Self::Store(
-            this,
-            object.base,
-            value.base,
-            kind,
-            rep,
-            (*access).write_barrier_kind,
-            (*access).offset,
-            maybe_initializing_or_transitioning,
-            kTrustedPointerNullTag,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn StoreFieldImpl_SeqTwoByteString(
-        this: *mut Self,
-        object: V_SeqTwoByteString,
-        access: *const FieldAccess,
-        mut value: V_Any,
-        maybe_initializing_or_transitioning: bool,
-    ) {
-        if (*access).is_bounded_size_access {
-            value = V_Any::new_Word(Self::ShiftLeft(
-                this,
-                V_Word::new_Word64(V_Word64::Cast_Any(value)),
-                ConstOrV_Word32_u32::new(kBoundedSizeShift as u32),
-                WordRepresentation::WordPtr(),
-            ));
-        }
-        let kind = LoadOp_Kind::Aligned((*access).base_is_tagged);
-        let mut machine_type = (*access).machine_type;
-        if machine_type.IsMapWord() {
-            machine_type = MachineType::TaggedPointer();
-        }
-        let rep = MemoryRepresentation::FromMachineType(machine_type);
-        Self::Store(
-            this,
-            object.base,
-            value.base,
-            kind,
-            rep,
-            (*access).write_barrier_kind,
-            (*access).offset,
-            maybe_initializing_or_transitioning,
-            kTrustedPointerNullTag,
         );
     }
 
     #[inline]
     pub unsafe fn InitializeElement_SeqTwoByteString_Word32(
         this: *mut Self,
-        object: *mut Uninitialized_SeqTwoByteString,
+        object: *mut Uninitialized<SeqTwoByteString>,
         access: *const ElementAccessTS_SeqTwoByteString_Word32,
         index: ConstOrV_Word64_usize,
-        value: V_Word32,
+        value: V<WordWithBits<32>>,
     ) {
         Self::StoreElement_SeqTwoByteString(
             this,
-            Uninitialized_SeqTwoByteString::object(object),
+            Uninitialized::<SeqTwoByteString>::object(object),
             access as *const ElementAccess,
             index,
-            V_Any::new_Word32(value),
+            V::<Any>::new_T::<WordWithBits<32>>(value),
             (*access).is_array_buffer_load,
             true,
         );
     }
 
     #[inline]
-    pub unsafe fn Allocate_FreshlyAllocatedBigInt(
+    pub unsafe fn turboshaft_AllocateHeapNumberWithValue_V_Float64_Factory_ptr_698de(
         this: *mut Self,
-        size: ConstOrV_Word64_usize,
-        type_: AllocationType,
-        alignment: AllocationAlignment,
-    ) -> Uninitialized_FreshlyAllocatedBigInt {
-        (*this).in_object_initialization_ = true;
-        Uninitialized_FreshlyAllocatedBigInt::new(V_FreshlyAllocatedBigInt::new_OpIndex(
-            Self::ReduceIfReachableAllocate_V_Word64_79c6(
-                this,
-                Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const size),
-                type_,
-                alignment,
-            ),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Allocate_HeapNumber(
-        this: *mut Self,
-        size: ConstOrV_Word64_usize,
-        type_: AllocationType,
-        alignment: AllocationAlignment,
-    ) -> Uninitialized_HeapNumber {
-        (*this).in_object_initialization_ = true;
-        Uninitialized_HeapNumber::new(V_HeapNumber::new_OpIndex(Self::ReduceIfReachableAllocate_V_Word64_79c6(
-            this,
-            Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const size),
-            type_,
-            alignment,
-        )))
-    }
-
-    #[inline]
-    pub unsafe fn Allocate_SeqTwoByteString(
-        this: *mut Self,
-        size: ConstOrV_Word64_usize,
-        type_: AllocationType,
-        alignment: AllocationAlignment,
-    ) -> Uninitialized_SeqTwoByteString {
-        (*this).in_object_initialization_ = true;
-        Uninitialized_SeqTwoByteString::new(V_SeqTwoByteString::new_OpIndex(
-            Self::ReduceIfReachableAllocate_V_Word64_79c6(
-                this,
-                Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const size),
-                type_,
-                alignment,
-            ),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn FinishInitialization_FreshlyAllocatedBigInt(
-        this: *mut Self,
-        uninitialized: *mut Uninitialized_FreshlyAllocatedBigInt,
-    ) -> V_FreshlyAllocatedBigInt {
-        (*this).in_object_initialization_ = false;
-        Uninitialized_FreshlyAllocatedBigInt::ReleaseObject(uninitialized)
-    }
-
-    #[inline]
-    pub unsafe fn FinishInitialization_HeapNumber(
-        this: *mut Self,
-        uninitialized: *mut Uninitialized_HeapNumber,
-    ) -> V_HeapNumber {
-        (*this).in_object_initialization_ = false;
-        Uninitialized_HeapNumber::ReleaseObject(uninitialized)
-    }
-
-    #[inline]
-    pub unsafe fn FinishInitialization_SeqTwoByteString(
-        this: *mut Self,
-        uninitialized: *mut Uninitialized_SeqTwoByteString,
-    ) -> V_SeqTwoByteString {
-        (*this).in_object_initialization_ = false;
-        Uninitialized_SeqTwoByteString::ReleaseObject(uninitialized)
-    }
-
-    #[inline]
-    pub unsafe fn AllocateHeapNumberWithValue(
-        this: *mut Self,
-        value: V_Float64,
+        value: V<FloatWithBits<64>>,
         factory: *mut Factory,
-    ) -> V_HeapNumber {
-        let mut result = Self::Allocate_HeapNumber(
+    ) -> V<HeapNumber> {
+        let mut result = Self::turboshaft_Allocate_ConstOrV_Word64_usize_AllocationType_Allocation_dd311::<HeapNumber>(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            ConstOrV_Word64_usize::new_Word64(Self::IntPtrConstant(
+            ConstOrV_Word64_usize::new_Word64(Self::turboshaft_IntPtrConstant_isize_0eabc(
                 &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
                 size_of::<HeapNumber>() as isize,
             )),
             allocation_type::kYoung,
             kTaggedAligned,
         );
-        Self::InitializeField_HeapNumber(
+        Self::turboshaft_InitializeField_T_FieldAccess_ref_V_Any_3298_9a91b::<HeapNumber>(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
             &raw mut result,
-            &AccessBuilder::ForMap(kMapWriteBarrier, SharedFlag::base_new_bool_ref_758fd(false)),
-            V_Any::new_Map(Self::HeapConstant_Map(
+            &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+            V::<Any>::new_T::<Map>(Self::turboshaft_HeapConstant_T_2471_8f0c7::<Map>(
                 &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                FactoryBase_Factory::heap_number_map(factory as *mut FactoryBase_Factory),
+                FactoryBase::<Factory>::internal_heap_number_map_285fb(factory as *mut FactoryBase<Factory>),
             )),
         );
-        Self::InitializeField_HeapNumber(
+        Self::turboshaft_InitializeField_T_FieldAccess_ref_V_Any_3298_9a91b::<HeapNumber>(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
             &raw mut result,
             &AccessBuilder::ForHeapNumberValue(),
-            V_Any::new_Float64(value),
+            V::<Any>::new_T::<FloatWithBits<64>>(value),
         );
-        Self::FinishInitialization_HeapNumber(
+        Self::FinishInitialization::<HeapNumber>(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
             &raw mut result,
         )
     }
 
     #[inline]
-    pub unsafe fn LoadExternalPointer(this: *mut Self, handle: V_Word32, tag: ExternalPointerTag) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::ReduceIfReachableLoadExternalPointer_V_Word32_ExternalPointerTag(this, handle, tag))
+    pub unsafe fn turboshaft_LoadExternalPointer_V_Word32_ExternalPointerTag_9c890(
+        this: *mut Self,
+        handle: V<WordWithBits<32>>,
+        tag: ExternalPointerTag,
+    ) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(Self::turboshaft_ReduceIfReachableLoadExternalPointer_V_Word32_ExternalPointerTag_V_Word32_ExternalPointerTag_5897_d5b0f(this, handle, tag))
     }
 
     #[inline]
-    pub unsafe fn ParentFramePointer(this: *mut Self) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::ReduceIfReachableFrameConstant_Kind(
+    pub unsafe fn turboshaft_ParentFramePointer_82e0d(this: *mut Self) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(Self::turboshaft_ReduceIfReachableFrameConstant_Kind_Kind_5897_f6fe2(
             this,
             frame_constant_op_kind::kParentFramePointer,
         ))
     }
 
     #[inline]
-    pub unsafe fn LoadRootRegister(this: *mut Self) -> OpIndex { Self::ReduceIfReachableLoadRootRegister(this) }
-
-    #[inline]
-    pub unsafe fn Unreachable(this: *mut Self) -> V_None_ {
-        Self::ReduceIfReachableUnreachable(this);
-        V_None_::Invalid()
+    pub unsafe fn turboshaft_LoadRootRegister_297a1(this: *mut Self) -> OpIndex {
+        Self::turboshaft_ReduceIfReachableLoadRootRegister_5897_894ec(this)
     }
 
     #[inline]
-    pub unsafe fn Parameter(
+    pub unsafe fn turboshaft_Unreachable_8ec43(this: *mut Self) -> V<None_> {
+        Self::turboshaft_ReduceIfReachableUnreachable_5897_022b2(this);
+        V::<None_>::Invalid()
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_c3e11(
         this: *mut Self,
         index: i32,
         rep: RegisterRepresentation,
         debug_name: *const i8,
     ) -> OpIndex {
         // Parameter indices might be negative.
-        let cache_location: i32 = index.wrapping_sub(kMinParameterIndex);
+        let cache_location = index.wrapping_sub(kMinParameterIndex);
         if cache_location as usize >= SmallVector_OpIndex_16::size(&raw const (*this).cached_parameters_) {
-            SmallVector_OpIndex_16::resize_OpIndex_ref(
+            SmallVector_OpIndex_16::resize_T(
                 &raw mut (*this).cached_parameters_,
                 cache_location.wrapping_add(1) as usize,
                 &OpIndex::new(),
             );
         }
-        let cached_param: *mut OpIndex =
+        let cached_param =
             SmallVector_OpIndex_16::op_index(&raw mut (*this).cached_parameters_, cache_location as usize);
         if !(*cached_param).valid() {
             // Note: When in unreachable code, this will return OpIndex::Invalid, so
@@ -7353,26 +5593,41 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn Parameter_BytecodeArray(this: *mut Self, index: i32, debug_name: *const i8) -> V_BytecodeArray {
-        V_BytecodeArray::new_OpIndex(Self::Parameter(this, index, V_BytecodeArray::rep, debug_name))
+    pub unsafe fn Parameter_BytecodeArray(this: *mut Self, index: i32, debug_name: *const i8) -> V<BytecodeArray> {
+        V::<BytecodeArray>::new_OpIndex(Self::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_c3e11(
+            this,
+            index,
+            V::<BytecodeArray>::turboshaft_rep_e6107,
+            debug_name,
+        ))
     }
 
     #[inline]
-    pub unsafe fn Parameter_Object(this: *mut Self, index: i32, debug_name: *const i8) -> V_Object {
-        V_Object::new_OpIndex(Self::Parameter(this, index, V_Object::rep, debug_name))
+    pub unsafe fn Parameter_Object(this: *mut Self, index: i32, debug_name: *const i8) -> V<Object> {
+        V::<Object>::new_OpIndex(Self::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_c3e11(
+            this,
+            index,
+            V::<Object>::turboshaft_rep_93145,
+            debug_name,
+        ))
     }
 
     #[inline]
-    pub unsafe fn Parameter_Word64(this: *mut Self, index: i32, debug_name: *const i8) -> V_Word64 {
-        V_Word64::new_OpIndex(Self::Parameter(this, index, V_Word64::rep.base, debug_name))
+    pub unsafe fn Parameter_Word64(this: *mut Self, index: i32, debug_name: *const i8) -> V<WordWithBits<64>> {
+        V::<WordWithBits<64>>::new_OpIndex(Self::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_c3e11(
+            this,
+            index,
+            V::<WordWithBits<64>>::turboshaft_rep_5a7ad.base,
+            debug_name,
+        ))
     }
 
     #[inline]
-    pub unsafe fn Call_AnyOrNone(
+    pub unsafe fn turboshaft_Call_AnyOrNone_V_CallTarget_OptionalV_LazyFrameState_Vector_co_0e6dc(
         this: *mut Self,
-        callee: V_CallTarget,
-        frame_state: OptionalV_LazyFrameState,
-        arguments: Vector_const_OpIndex,
+        callee: V<CallTarget>,
+        frame_state: OptionalV<LazyFrameState>,
+        arguments: base_Vector_d161b<OpIndex>,
         descriptor: *const TSCallDescriptor,
         effects: OpEffects,
     ) -> V_AnyOrNone {
@@ -7389,50 +5644,37 @@ impl AssemblerOpInterface_4a7d {
     #[inline]
     pub unsafe fn CallBuiltin_NonNumberToNumeric(
         this: *mut Self,
-        frame_state: OptionalV_LazyFrameState,
-        context: V_Context,
+        frame_state: OptionalV<LazyFrameState>,
+        context: V<Context>,
         args: *const builtin_NonNumberToNumeric_Arguments,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-    ) -> V_Numeric {
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+    ) -> V<Numeric> {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return V_Numeric::Invalid();
+            return V::<Numeric>::Invalid();
         }
-        let compiling_builtins: bool =
+        let compiling_builtins =
             PipelineData::pipeline_kind(Assembler_e670::data(Self::Asm(this))) == turboshaft_pipeline_kind::kTSABuiltin;
         rt::local!(arguments, SmallVector_OpIndex_8);
         CallDescriptorBuilder::turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_af725(arguments, args);
         let _arguments = rt::guard(arguments);
         SmallVector_OpIndex_8::push_back(arguments, context.base);
         let isolate = PipelineData::isolate(Assembler_e670::data(Self::Asm(this)));
-        V_Numeric::CastIfNeeded_Any(Self::CallBuiltinImpl(
-            this,
-            isolate,
-            builtin_NonNumberToNumeric::kFunction,
-            frame_state,
-            VectorOf_SmallVector_OpIndex_8_ref(arguments).to_Vector_const_OpIndex_OpIndex(),
-            builtin_Descriptor_NonNumberToNumeric::Create(
-                stub_call_mode::kCallCodeObject,
-                Graph::graph_zone(Assembler_e670::output_graph(Self::Asm(this))),
-                lazy_deopt_on_throw,
-                !compiling_builtins,
-            ),
-            builtin_NonNumberToNumeric::kEffects,
-        ))
+        V::<Numeric>::CastIfNeeded::<Any>(Self::turboshaft_CallBuiltinImpl_Isolate_ptr_Builtin_OptionalV_LazyFrameState_Ve_cf6c2(this, isolate, builtin_NonNumberToNumeric::kFunction, frame_state, base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(arguments).to_Vector_const_OpIndex_OpIndex(), builtin_Descriptor::<builtin_NonNumberToNumeric>::turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_ea9b1(stub_call_mode::kCallCodeObject, Graph::graph_zone(Assembler_e670::output_graph(Self::Asm(this))), lazy_deopt_on_throw, !compiling_builtins), builtin_NonNumberToNumeric::kEffects))
     }
 
     #[inline]
     pub unsafe fn CallRuntimeImpl_BigIntUnaryOp(
         this: *mut Self,
-        frame_state: OptionalV_LazyFrameState,
-        context: V_Context,
+        frame_state: OptionalV<LazyFrameState>,
+        context: V<Context>,
         args: *const runtime_BigIntUnaryOp_Arguments,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-    ) -> V_BigInt {
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+    ) -> V<BigInt> {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return V_BigInt::Invalid();
+            return V::<BigInt>::Invalid();
         }
         let result_size = (*Runtime::FunctionForId(runtime_BigIntUnaryOp::kFunction)).result_size as i32;
-        let compiling_builtins: bool =
+        let compiling_builtins =
             PipelineData::pipeline_kind(Assembler_e670::data(Self::Asm(this))) == turboshaft_pipeline_kind::kTSABuiltin;
         rt::local!(arguments, SmallVector_OpIndex_8);
         CallDescriptorBuilder::turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_a8d28(arguments, args);
@@ -7440,40 +5682,57 @@ impl AssemblerOpInterface_4a7d {
         let actual_argument_count = SmallVector_OpIndex_8::size(arguments);
         SmallVector_OpIndex_8::push_back(
             arguments,
-            Self::ExternalConstant(this, ExternalReference::Create(runtime_BigIntUnaryOp::kFunction)),
+            Self::turboshaft_ExternalConstant_ExternalReference_767bf(
+                this,
+                ExternalReference::Create(runtime_BigIntUnaryOp::kFunction),
+            ),
         );
-        SmallVector_OpIndex_8::push_back(arguments, Self::Word32Constant(this, actual_argument_count as i32).base);
+        SmallVector_OpIndex_8::push_back(
+            arguments,
+            Self::turboshaft_Word32Constant_i32_19092(this, actual_argument_count as i32).base,
+        );
         SmallVector_OpIndex_8::push_back(arguments, context.base);
         let isolate = PipelineData::isolate(Assembler_e670::data(Self::Asm(this)));
-        let desc = runtime_Descriptor_BigIntUnaryOp::Create(
-            actual_argument_count,
-            Graph::graph_zone(Assembler_e670::output_graph(Self::Asm(this))),
-            lazy_deopt_on_throw,
-            !compiling_builtins,
-        );
-        V_BigInt::CastIfNeeded_AnyOrNone(Self::Call_AnyOrNone(
-            this,
-            V_CallTarget::new_Code(Self::CEntryStubConstant(this, isolate, result_size, argv_mode::kStack, false)),
-            frame_state,
-            VectorOf_SmallVector_OpIndex_8_ref(arguments).to_Vector_const_OpIndex_OpIndex(),
-            desc,
-            runtime_Descriptor_BigIntUnaryOp::kEffects,
-        ))
+        let desc =
+            runtime_Descriptor::<runtime_BigIntUnaryOp>::turboshaft_Create_usize_Zone_ptr_LazyDeoptOnThrow_bool_37677(
+                actual_argument_count,
+                Graph::graph_zone(Assembler_e670::output_graph(Self::Asm(this))),
+                lazy_deopt_on_throw,
+                !compiling_builtins,
+            );
+        V::<BigInt>::CastIfNeeded::<UntaggedUnion<Any, None_>>(
+            Self::turboshaft_Call_AnyOrNone_V_CallTarget_OptionalV_LazyFrameState_Vector_co_0e6dc(
+                this,
+                V::<CallTarget>::new_T::<Code>(
+                    Self::turboshaft_CEntryStubConstant_Isolate_ptr_i32_ArgvMode_bool_471d8(
+                        this,
+                        isolate,
+                        result_size,
+                        argv_mode::kStack,
+                        false,
+                    ),
+                ),
+                frame_state,
+                base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(arguments).to_Vector_const_OpIndex_OpIndex(),
+                desc,
+                kEffects,
+            ),
+        )
     }
 
     #[inline]
     pub unsafe fn CallRuntimeImpl_ReThrow(
         this: *mut Self,
-        frame_state: OptionalV_LazyFrameState,
-        context: V_Context,
+        frame_state: OptionalV<LazyFrameState>,
+        context: V<Context>,
         args: *const runtime_ReThrow_Arguments,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-    ) -> V_Any {
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+    ) -> V<Any> {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return V_Any::Invalid();
+            return V::<Any>::Invalid();
         }
         let result_size = (*Runtime::FunctionForId(runtime_ReThrow::kFunction)).result_size as i32;
-        let compiling_builtins: bool =
+        let compiling_builtins =
             PipelineData::pipeline_kind(Assembler_e670::data(Self::Asm(this))) == turboshaft_pipeline_kind::kTSABuiltin;
         rt::local!(arguments, SmallVector_OpIndex_8);
         CallDescriptorBuilder::turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_ac1a4(arguments, args);
@@ -7481,92 +5740,113 @@ impl AssemblerOpInterface_4a7d {
         let actual_argument_count = SmallVector_OpIndex_8::size(arguments);
         SmallVector_OpIndex_8::push_back(
             arguments,
-            Self::ExternalConstant(this, ExternalReference::Create(runtime_ReThrow::kFunction)),
+            Self::turboshaft_ExternalConstant_ExternalReference_767bf(
+                this,
+                ExternalReference::Create(runtime_ReThrow::kFunction),
+            ),
         );
-        SmallVector_OpIndex_8::push_back(arguments, Self::Word32Constant(this, actual_argument_count as i32).base);
+        SmallVector_OpIndex_8::push_back(
+            arguments,
+            Self::turboshaft_Word32Constant_i32_19092(this, actual_argument_count as i32).base,
+        );
         SmallVector_OpIndex_8::push_back(arguments, context.base);
         let isolate = PipelineData::isolate(Assembler_e670::data(Self::Asm(this)));
-        let desc = runtime_Descriptor_ReThrow::Create(
+        let desc = runtime_Descriptor::<runtime_ReThrow>::turboshaft_Create_usize_Zone_ptr_LazyDeoptOnThrow_bool_27b8d(
             actual_argument_count,
             Graph::graph_zone(Assembler_e670::output_graph(Self::Asm(this))),
             lazy_deopt_on_throw,
             !compiling_builtins,
         );
-        V_Any::CastIfNeeded_AnyOrNone(Self::Call_AnyOrNone(
-            this,
-            V_CallTarget::new_Code(Self::CEntryStubConstant(this, isolate, result_size, argv_mode::kStack, false)),
-            frame_state,
-            VectorOf_SmallVector_OpIndex_8_ref(arguments).to_Vector_const_OpIndex_OpIndex(),
-            desc,
-            runtime_Descriptor_ReThrow::kEffects,
-        ))
+        V::<Any>::CastIfNeeded::<UntaggedUnion<Any, None_>>(
+            Self::turboshaft_Call_AnyOrNone_V_CallTarget_OptionalV_LazyFrameState_Vector_co_0e6dc(
+                this,
+                V::<CallTarget>::new_T::<Code>(
+                    Self::turboshaft_CEntryStubConstant_Isolate_ptr_i32_ArgvMode_bool_471d8(
+                        this,
+                        isolate,
+                        result_size,
+                        argv_mode::kStack,
+                        false,
+                    ),
+                ),
+                frame_state,
+                base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(arguments).to_Vector_const_OpIndex_OpIndex(),
+                desc,
+                kEffects,
+            ),
+        )
     }
 
     #[inline]
     pub unsafe fn CallRuntime_BigIntUnaryOp(
         this: *mut Self,
-        context: V_Context,
+        context: V<Context>,
         args: *const runtime_BigIntUnaryOp_Arguments,
-    ) -> V_BigInt {
+    ) -> V<BigInt> {
         Self::CallRuntimeImpl_BigIntUnaryOp(
             this,
-            OptionalV_LazyFrameState::Nullopt(),
+            OptionalV::<LazyFrameState>::Nullopt(),
             context,
             args,
-            LazyDeoptOnThrow::new(false),
+            StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         )
     }
 
     #[inline]
     pub unsafe fn CallRuntime_ReThrow(
         this: *mut Self,
-        context: V_Context,
+        context: V<Context>,
         args: *const runtime_ReThrow_Arguments,
-    ) -> V_Any {
+    ) -> V<Any> {
         Self::CallRuntimeImpl_ReThrow(
             this,
-            OptionalV_LazyFrameState::Nullopt(),
+            OptionalV::<LazyFrameState>::Nullopt(),
             context,
             args,
-            LazyDeoptOnThrow::new(false),
+            StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         )
     }
 
     #[inline]
-    pub unsafe fn CallBuiltinImpl(
+    pub unsafe fn turboshaft_CallBuiltinImpl_Isolate_ptr_Builtin_OptionalV_LazyFrameState_Ve_cf6c2(
         this: *mut Self,
         isolate: *mut Isolate,
         builtin: Builtin,
-        frame_state: OptionalV_LazyFrameState,
-        arguments: Vector_const_OpIndex,
+        frame_state: OptionalV<LazyFrameState>,
+        arguments: base_Vector_d161b<OpIndex>,
         desc: *const TSCallDescriptor,
         effects: OpEffects,
-    ) -> V_Any {
+    ) -> V<Any> {
         let callable = Builtins::CallableFor(isolate, builtin);
-        V_Any::new_AnyOrNone(Self::Call_AnyOrNone(
-            this,
-            V_CallTarget::new_Code(Self::HeapConstant_Code(this, callable.code())),
-            frame_state,
-            arguments,
-            desc,
-            effects,
-        ))
+        V::<Any>::new_T::<UntaggedUnion<Any, None_>>(
+            Self::turboshaft_Call_AnyOrNone_V_CallTarget_OptionalV_LazyFrameState_Vector_co_0e6dc(
+                this,
+                V::<CallTarget>::new_T::<Code>(Self::turboshaft_HeapConstant_T_2471_8f0c7::<Code>(
+                    this,
+                    callable.code(),
+                )),
+                frame_state,
+                arguments,
+                desc,
+                effects,
+            ),
+        )
     }
 
     #[inline]
-    pub unsafe fn TailCall(
+    pub unsafe fn turboshaft_TailCall_V_CallTarget_Vector_const_OpIndex_TSCallDescrip_c1352(
         this: *mut Self,
-        callee: V_CallTarget,
-        arguments: Vector_const_OpIndex,
+        callee: V<CallTarget>,
+        arguments: base_Vector_d161b<OpIndex>,
         descriptor: *const TSCallDescriptor,
     ) {
         Self::ReduceIfReachableTailCall_V_CallTarget_b9a3(this, callee, arguments, descriptor);
     }
 
     #[inline]
-    pub unsafe fn FrameState_AnyFrameState(
+    pub unsafe fn turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_e9331(
         this: *mut Self,
-        inputs: Vector_const_OpIndex,
+        inputs: base_Vector_d161b<OpIndex>,
         inlined: bool,
         data: *const FrameStateData,
     ) -> V_AnyFrameState {
@@ -7574,148 +5854,187 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn Phi(this: *mut Self, inputs: Vector_const_OpIndex, rep: RegisterRepresentation) -> OpIndex {
+    pub unsafe fn turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_38692(
+        this: *mut Self,
+        inputs: base_Vector_d161b<OpIndex>,
+        rep: RegisterRepresentation,
+    ) -> OpIndex {
         Self::ReduceIfReachablePhi_24b6(this, inputs, rep)
     }
 
     #[inline]
-    pub unsafe fn Phi_BigInt(this: *mut Self, inputs: *const Vector_V_BigInt) -> V_BigInt {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return V_BigInt::new_OpIndex(OpIndex::Invalid());
-        }
-        // Downcast from typed `V<T>` wrapper to `OpIndex`.
-        let inputs_begin = (*inputs).data() as *mut OpIndex;
-        V_BigInt::new_OpIndex(Self::Phi(
-            this,
-            VectorOf_OpIndex_OpIndex_ptr(inputs_begin, (*inputs).length() as usize).to_Vector_const_OpIndex_OpIndex(),
-            V_BigInt::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Phi_Boolean(this: *mut Self, inputs: *const Vector_V_Boolean) -> V_Boolean {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return V_Boolean::new_OpIndex(OpIndex::Invalid());
-        }
-        // Downcast from typed `V<T>` wrapper to `OpIndex`.
-        let inputs_begin = (*inputs).data() as *mut OpIndex;
-        V_Boolean::new_OpIndex(Self::Phi(
-            this,
-            VectorOf_OpIndex_OpIndex_ptr(inputs_begin, (*inputs).length() as usize).to_Vector_const_OpIndex_OpIndex(),
-            V_Boolean::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Phi_Object(this: *mut Self, inputs: *const Vector_V_Object) -> V_Object {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return V_Object::new_OpIndex(OpIndex::Invalid());
-        }
-        // Downcast from typed `V<T>` wrapper to `OpIndex`.
-        let inputs_begin = (*inputs).data() as *mut OpIndex;
-        V_Object::new_OpIndex(Self::Phi(
-            this,
-            VectorOf_OpIndex_OpIndex_ptr(inputs_begin, (*inputs).length() as usize).to_Vector_const_OpIndex_OpIndex(),
-            V_Object::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Phi_String_(this: *mut Self, inputs: *const Vector_V_String_) -> V_String_ {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return V_String_::new_OpIndex(OpIndex::Invalid());
-        }
-        // Downcast from typed `V<T>` wrapper to `OpIndex`.
-        let inputs_begin = (*inputs).data() as *mut OpIndex;
-        V_String_::new_OpIndex(Self::Phi(
-            this,
-            VectorOf_OpIndex_OpIndex_ptr(inputs_begin, (*inputs).length() as usize).to_Vector_const_OpIndex_OpIndex(),
-            V_String_::rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn Phi_Union_HeapNumber_Undefined(
+    pub unsafe fn turboshaft_Phi_BigInt_Vector_V_BigInt_ref_4310_2d10e(
         this: *mut Self,
-        inputs: *const Vector_V_Union_HeapNumber_Undefined,
+        inputs: *const base_Vector_02473<V<BigInt>>,
+    ) -> V<BigInt> {
+        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
+            return V::<BigInt>::new_OpIndex(OpIndex::Invalid());
+        }
+        // Downcast from typed `V<T>` wrapper to `OpIndex`.
+        let inputs_begin = (*inputs).data() as *mut OpIndex;
+        V::<BigInt>::new_OpIndex(Self::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_38692(
+            this,
+            base_VectorOf_T_usize_249_a1b3f::<OpIndex>(inputs_begin, (*inputs).length() as usize)
+                .to_Vector_const_OpIndex_OpIndex(),
+            V::<BigInt>::turboshaft_rep_00ad7,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Phi_Boolean_Vector_V_Boolean_ref_4310_6ba75(
+        this: *mut Self,
+        inputs: *const base_Vector_02473<V<Boolean>>,
+    ) -> V<Boolean> {
+        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
+            return V::<Boolean>::new_OpIndex(OpIndex::Invalid());
+        }
+        // Downcast from typed `V<T>` wrapper to `OpIndex`.
+        let inputs_begin = (*inputs).data() as *mut OpIndex;
+        V::<Boolean>::new_OpIndex(Self::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_38692(
+            this,
+            base_VectorOf_T_usize_249_a1b3f::<OpIndex>(inputs_begin, (*inputs).length() as usize)
+                .to_Vector_const_OpIndex_OpIndex(),
+            V::<Boolean>::turboshaft_rep_da3e7,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Phi_Object_Vector_V_Object_ref_4310_c7fad(
+        this: *mut Self,
+        inputs: *const base_Vector_02473<V<Object>>,
+    ) -> V<Object> {
+        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
+            return V::<Object>::new_OpIndex(OpIndex::Invalid());
+        }
+        // Downcast from typed `V<T>` wrapper to `OpIndex`.
+        let inputs_begin = (*inputs).data() as *mut OpIndex;
+        V::<Object>::new_OpIndex(Self::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_38692(
+            this,
+            base_VectorOf_T_usize_249_a1b3f::<OpIndex>(inputs_begin, (*inputs).length() as usize)
+                .to_Vector_const_OpIndex_OpIndex(),
+            V::<Object>::turboshaft_rep_93145,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Phi_String__Vector_V_String__ref_4310_41391(
+        this: *mut Self,
+        inputs: *const base_Vector_02473<V<String_>>,
+    ) -> V<String_> {
+        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
+            return V::<String_>::new_OpIndex(OpIndex::Invalid());
+        }
+        // Downcast from typed `V<T>` wrapper to `OpIndex`.
+        let inputs_begin = (*inputs).data() as *mut OpIndex;
+        V::<String_>::new_OpIndex(Self::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_38692(
+            this,
+            base_VectorOf_T_usize_249_a1b3f::<OpIndex>(inputs_begin, (*inputs).length() as usize)
+                .to_Vector_const_OpIndex_OpIndex(),
+            V::<String_>::turboshaft_rep_97910,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Phi_Union_HeapNumber_Undefined_Vector_V_Union_HeapNumber_Undefined_ref_4310_ec1a5(
+        this: *mut Self,
+        inputs: *const base_Vector_02473<V_Union_HeapNumber_Undefined>,
     ) -> V_Union_HeapNumber_Undefined {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return V_Union_HeapNumber_Undefined::new_OpIndex(OpIndex::Invalid());
         }
         // Downcast from typed `V<T>` wrapper to `OpIndex`.
         let inputs_begin = (*inputs).data() as *mut OpIndex;
-        V_Union_HeapNumber_Undefined::new_OpIndex(Self::Phi(
-            this,
-            VectorOf_OpIndex_OpIndex_ptr(inputs_begin, (*inputs).length() as usize).to_Vector_const_OpIndex_OpIndex(),
-            V_Union_HeapNumber_Undefined::rep,
-        ))
+        V_Union_HeapNumber_Undefined::new_OpIndex(
+            Self::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_38692(
+                this,
+                base_VectorOf_T_usize_249_a1b3f::<OpIndex>(inputs_begin, (*inputs).length() as usize)
+                    .to_Vector_const_OpIndex_OpIndex(),
+                V_Union_HeapNumber_Undefined::turboshaft_rep_baec8,
+            ),
+        )
     }
 
     #[inline]
-    pub unsafe fn Phi_Number(this: *mut Self, inputs: *const Vector_V_Number) -> V_Number {
+    pub unsafe fn turboshaft_Phi_Number_Vector_V_Number_ref_4310_f6177(
+        this: *mut Self,
+        inputs: *const base_Vector_02473<V_Number>,
+    ) -> V_Number {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return V_Number::new_OpIndex(OpIndex::Invalid());
         }
         // Downcast from typed `V<T>` wrapper to `OpIndex`.
         let inputs_begin = (*inputs).data() as *mut OpIndex;
-        V_Number::new_OpIndex(Self::Phi(
+        V_Number::new_OpIndex(Self::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_38692(
             this,
-            VectorOf_OpIndex_OpIndex_ptr(inputs_begin, (*inputs).length() as usize).to_Vector_const_OpIndex_OpIndex(),
-            V_Number::rep,
+            base_VectorOf_T_usize_249_a1b3f::<OpIndex>(inputs_begin, (*inputs).length() as usize)
+                .to_Vector_const_OpIndex_OpIndex(),
+            V_Number::turboshaft_rep_1098e,
         ))
     }
 
     #[inline]
-    pub unsafe fn Phi_Float64(this: *mut Self, inputs: *const Vector_V_Float64) -> V_Float64 {
+    pub unsafe fn turboshaft_Phi_Float64_Vector_V_Float64_ref_4310_6ad07(
+        this: *mut Self,
+        inputs: *const Vector_V_Float64,
+    ) -> V<FloatWithBits<64>> {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return V_Float64::new_OpIndex(OpIndex::Invalid());
+            return V::<FloatWithBits<64>>::new_OpIndex(OpIndex::Invalid());
         }
         // Downcast from typed `V<T>` wrapper to `OpIndex`.
         let inputs_begin = (*inputs).data() as *mut OpIndex;
-        V_Float64::new_OpIndex(Self::Phi(
+        V::<FloatWithBits<64>>::new_OpIndex(Self::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_38692(
             this,
-            VectorOf_OpIndex_OpIndex_ptr(inputs_begin, (*inputs).length() as usize).to_Vector_const_OpIndex_OpIndex(),
-            V_Float64::rep.base,
+            base_VectorOf_T_usize_249_a1b3f::<OpIndex>(inputs_begin, (*inputs).length() as usize)
+                .to_Vector_const_OpIndex_OpIndex(),
+            V::<FloatWithBits<64>>::turboshaft_rep_81058.base,
         ))
     }
 
     #[inline]
-    pub unsafe fn Phi_Word32(this: *mut Self, inputs: *const Vector_V_Word32) -> V_Word32 {
+    pub unsafe fn turboshaft_Phi_Word32_Vector_V_Word32_ref_4310_f5d42(
+        this: *mut Self,
+        inputs: *const Vector_V_Word32,
+    ) -> V<WordWithBits<32>> {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return V_Word32::new_OpIndex(OpIndex::Invalid());
+            return V::<WordWithBits<32>>::new_OpIndex(OpIndex::Invalid());
         }
         // Downcast from typed `V<T>` wrapper to `OpIndex`.
         let inputs_begin = (*inputs).data() as *mut OpIndex;
-        V_Word32::new_OpIndex(Self::Phi(
+        V::<WordWithBits<32>>::new_OpIndex(Self::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_38692(
             this,
-            VectorOf_OpIndex_OpIndex_ptr(inputs_begin, (*inputs).length() as usize).to_Vector_const_OpIndex_OpIndex(),
-            V_Word32::rep.base,
+            base_VectorOf_T_usize_249_a1b3f::<OpIndex>(inputs_begin, (*inputs).length() as usize)
+                .to_Vector_const_OpIndex_OpIndex(),
+            V::<WordWithBits<32>>::turboshaft_rep_cb902.base,
         ))
     }
 
     #[inline]
-    pub unsafe fn PendingLoopPhi(this: *mut Self, first: OpIndex, rep: RegisterRepresentation) -> OpIndex {
-        Self::ReduceIfReachablePendingLoopPhi_OpIndex_RegisterRepresentation(this, first, rep)
+    pub unsafe fn turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_ee344(
+        this: *mut Self,
+        first: OpIndex,
+        rep: RegisterRepresentation,
+    ) -> OpIndex {
+        Self::turboshaft_ReduceIfReachablePendingLoopPhi_OpIndex_RegisterRepresentation_OpIndex_RegisterRepresentation_5897_ee2de(this, first, rep)
     }
 
     #[inline]
-    pub unsafe fn MakeTuple(this: *mut Self, indices: Vector_const_V_Any) -> V_Any {
-        V_Any::new_OpIndex(Self::ReduceIfReachableMakeTuple_Vector_const_V_Any(this, indices))
+    pub unsafe fn turboshaft_MakeTuple_Vector_const_V_Any_a7fac(
+        this: *mut Self,
+        indices: base_Vector_d161b<V<Any>>,
+    ) -> V<Any> {
+        V::<Any>::new_OpIndex(
+            Self::turboshaft_ReduceIfReachableMakeTuple_Vector_const_V_Any_Vector_const_V_Any_5897_d7c1d(this, indices),
+        )
     }
 
     #[inline]
-    pub unsafe fn Projection(this: *mut Self, tuple: V_Any, index: u16, rep: RegisterRepresentation) -> V_Any {
-        V_Any::new_OpIndex(Self::ReduceIfReachableProjection_V_Any_u16_RegisterRepresentation(this, tuple, index, rep))
-    }
-
-    #[inline]
-    pub unsafe fn Projection_0_Word32_Word32(this: *mut Self, tuple: V_Word32Pair) -> V_Word32 {
-        V_Word32::CastIfNeeded_Any(Self::Projection(this, V_Any::new_Word32Pair(tuple), 0, V_Word32::rep.base))
-    }
-
-    #[inline]
-    pub unsafe fn Projection_1_Word32_Word32(this: *mut Self, tuple: V_Word32Pair) -> V_Word32 {
-        V_Word32::CastIfNeeded_Any(Self::Projection(this, V_Any::new_Word32Pair(tuple), 1, V_Word32::rep.base))
+    pub unsafe fn turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(
+        this: *mut Self,
+        tuple: V<Any>,
+        index: u16,
+        rep: RegisterRepresentation,
+    ) -> V<Any> {
+        V::<Any>::new_OpIndex(Self::turboshaft_ReduceIfReachableProjection_V_Any_u16_RegisterRepresentation_V_Any_u16_RegisterRepresentation_5897_c904d(this, tuple, index, rep))
     }
 
     // CatchBlockBegin should always be the 1st operation of a catch handler, and
@@ -7801,25 +6120,25 @@ impl AssemblerOpInterface_4a7d {
     // `REDUCE(CatchBlockBegin)`, `REDUCE(Call)`, `REDUCE(CheckException)` and
     // `CatchIfInCatchScope`).
     #[inline]
-    pub unsafe fn CatchBlockBegin(this: *mut Self) -> V_Object {
-        V_Object::new_OpIndex(Self::ReduceIfReachableCatchBlockBegin(this))
+    pub unsafe fn turboshaft_CatchBlockBegin_5db25(this: *mut Self) -> V<Object> {
+        V::<Object>::new_OpIndex(Self::turboshaft_ReduceIfReachableCatchBlockBegin_5897_cb7fc(this))
     }
 
     #[inline]
-    pub unsafe fn Goto(this: *mut Self, destination: *mut Block) {
+    pub unsafe fn turboshaft_Goto_Block_ptr_e4b3f(this: *mut Self, destination: *mut Block) {
         let is_backedge = Block::IsBound(destination);
-        Self::Goto_bool(this, destination, is_backedge);
+        Self::turboshaft_Goto_Block_ptr_bool_ecfb9(this, destination, is_backedge);
     }
 
     #[inline]
-    pub unsafe fn Goto_bool(this: *mut Self, destination: *mut Block, is_backedge: bool) {
-        Self::ReduceIfReachableGoto_Block_ptr_bool(this, destination, is_backedge);
+    pub unsafe fn turboshaft_Goto_Block_ptr_bool_ecfb9(this: *mut Self, destination: *mut Block, is_backedge: bool) {
+        Self::turboshaft_ReduceIfReachableGoto_Block_ptr_bool_Block_ptr_bool_5897_1d0df(this, destination, is_backedge);
     }
 
     #[inline]
-    pub unsafe fn Branch_V_Word32(
+    pub unsafe fn turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_d61ac(
         this: *mut Self,
-        condition: V_Word32,
+        condition: V<WordWithBits<32>>,
         if_true: *mut Block,
         if_false: *mut Block,
         hint: BranchHint,
@@ -7828,15 +6147,26 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn Branch(this: *mut Self, condition: ConditionWithHint, if_true: *mut Block, if_false: *mut Block) {
-        Self::Branch_V_Word32(this, condition.condition(), if_true, if_false, condition.hint());
+    pub unsafe fn turboshaft_Branch_ConditionWithHint_Block_ptr_Block_ptr_45eac(
+        this: *mut Self,
+        condition: ConditionWithHint,
+        if_true: *mut Block,
+        if_false: *mut Block,
+    ) {
+        Self::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_d61ac(
+            this,
+            condition.condition(),
+            if_true,
+            if_false,
+            condition.hint(),
+        );
     }
 
     // Return `true` if the control flow after the conditional jump is reachable.
     #[inline]
-    pub unsafe fn GotoIf(
+    pub unsafe fn turboshaft_GotoIf_V_Word32_Block_ptr_BranchHint_f08a0(
         this: *mut Self,
-        condition: V_Word32,
+        condition: V<WordWithBits<32>>,
         if_true: *mut Block,
         hint: BranchHint,
     ) -> ConditionalGotoStatus {
@@ -7845,14 +6175,16 @@ impl AssemblerOpInterface_4a7d {
             return kBranch;
         }
         let if_false = Assembler_e670::NewBlock(Self::Asm(this));
-        Self::BranchAndBind(this, condition, if_true, if_false, hint, if_false)
+        Self::turboshaft_BranchAndBind_V_Word32_Block_ptr_Block_ptr_BranchHint_Block_p_72f90(
+            this, condition, if_true, if_false, hint, if_false,
+        )
     }
 
     // Return `true` if the control flow after the conditional jump is reachable.
     #[inline]
-    pub unsafe fn GotoIfNot(
+    pub unsafe fn turboshaft_GotoIfNot_V_Word32_Block_ptr_BranchHint_7eb9d(
         this: *mut Self,
-        condition: V_Word32,
+        condition: V<WordWithBits<32>>,
         if_false: *mut Block,
         hint: BranchHint,
     ) -> ConditionalGotoStatus {
@@ -7861,29 +6193,32 @@ impl AssemblerOpInterface_4a7d {
             return kBranch;
         }
         let if_true = Assembler_e670::NewBlock(Self::Asm(this));
-        Self::BranchAndBind(this, condition, if_true, if_false, hint, if_true)
+        Self::turboshaft_BranchAndBind_V_Word32_Block_ptr_Block_ptr_BranchHint_Block_p_72f90(
+            this, condition, if_true, if_false, hint, if_true,
+        )
     }
 
     #[inline]
-    pub unsafe fn Comment(this: *mut Self, message: *const i8) {
-        Self::ReduceIfReachableComment_const_i8_ptr(this, message);
+    pub unsafe fn turboshaft_Comment_i8_ptr_5b84b(this: *mut Self, message: *const i8) {
+        Self::turboshaft_ReduceIfReachableComment_const_i8_ptr_i8_ptr_5897_2096a(this, message);
     }
 
     #[inline]
-    pub unsafe fn Comment_string_ref(this: *mut Self, message: *const string) {
-        let length: usize = string::length(message).wrapping_add(1);
-        let zone_buffer = Zone::AllocateArray_i8_i8_array(
-            ZoneWithName_compilation_zone::op_arrow(PipelineData::compilation_zone(Assembler_e670::data(Self::Asm(
-                this,
-            )))),
+    pub unsafe fn turboshaft_Comment_string_ref_130b7(this: *mut Self, message: *const string) {
+        let length = string::__Cr_length_const_f9999(message).wrapping_add(1);
+        let zone_buffer = Zone::AllocateArray::<i8>(
+            ZoneWithName::op_arrow(PipelineData::compilation_zone(Assembler_e670::data(Self::Asm(this)))),
             length,
         );
-        MemCopy(zone_buffer as *mut rt::c_void, string::c_str(message) as *const rt::c_void, length);
-        Self::Comment(this, zone_buffer);
+        MemCopy(zone_buffer as *mut rt::c_void, string::__Cr_c_str_const_e0295(message) as *const rt::c_void, length);
+        Self::turboshaft_Comment_i8_ptr_5b84b(this, zone_buffer);
     }
 
     #[inline]
-    pub unsafe fn CodeComment(this: *mut Self, message: CodeAssembler_MessageWithSourceLocation) {
+    pub unsafe fn turboshaft_CodeComment_MessageWithSourceLocation_4759_8b060(
+        this: *mut Self,
+        message: CodeAssembler_MessageWithSourceLocation,
+    ) {
         if !FlagValues::code_comments.to_bool() {
             return;
         }
@@ -7892,7 +6227,7 @@ impl AssemblerOpInterface_4a7d {
         let _s = rt::guard(s);
         {
             let unused_tmp_array_for_use_macro: [Use; 1] =
-                [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(s as *mut ostream, message.message))];
+                [Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(s as *mut ostream, message.message))];
         }
         if message.loc.to_bool() {
             {
@@ -7909,212 +6244,108 @@ impl AssemblerOpInterface_4a7d {
         {
             rt::temp!(t_2, string);
             ostringstream::str_(t_2.p(), s);
-            Self::Comment_string_ref(this, t_2.live());
+            Self::turboshaft_Comment_string_ref_130b7(this, t_2.live());
         }
     }
 
     #[inline]
-    pub unsafe fn LoadRoot_20(this: *mut Self) -> V_Map {
-        let isolate = PipelineData::isolate(Assembler_e670::data(Self::Asm(this)));
-        if RootsTable::IsImmortalImmovable(20) {
-            if !isolate.is_null() {
-                let root = Isolate::root_handle(isolate, 20);
-                let is_smi = IsSmi_Tagged_Object(root.op_deref());
-                // For Root types that could be a smi, emit a smi constant if the actual
-                // value can be stored in a smi.
-                rt::check!(!is_smi, V8_Fatal, c"!is_smi");
-                return Self::HeapConstantMaybeHole_Map(
-                    this,
-                    Cast_Map_Object_Handle(root, SourceLocation::CurrentIfDebug()),
-                );
-            }
-            V_Map::new_OpIndex(Self::Load(
-                this,
-                Self::LoadRootRegister(this),
-                LoadOp_Kind::RawAligned().Immutable(),
-                MemoryRepresentation::AnyUncompressedTagged(),
-                IsolateData::root_slot_offset(20),
-            ))
-        } else {
-            V_Map::new_OpIndex(Self::Load(
-                this,
-                Self::LoadRootRegister(this),
-                LoadOp_Kind::RawAligned(),
-                MemoryRepresentation::AnyUncompressedTagged(),
-                IsolateData::root_slot_offset(20),
-            ))
-        }
+    pub unsafe fn turboshaft_HeapNumberMapConstant_bd657(this: *mut Self) -> V<Map> {
+        Self::turboshaft_LoadRoot_5128_48533::<Map, 20>(this)
     }
 
     #[inline]
-    pub unsafe fn LoadRoot_127(this: *mut Self) -> V_Map {
-        let isolate = PipelineData::isolate(Assembler_e670::data(Self::Asm(this)));
-        if RootsTable::IsImmortalImmovable(127) {
-            if !isolate.is_null() {
-                let root = Isolate::root_handle(isolate, 127);
-                let is_smi = IsSmi_Tagged_Object(root.op_deref());
-                // For Root types that could be a smi, emit a smi constant if the actual
-                // value can be stored in a smi.
-                rt::check!(!is_smi, V8_Fatal, c"!is_smi");
-                return Self::HeapConstantMaybeHole_Map(
-                    this,
-                    Cast_Map_Object_Handle(root, SourceLocation::CurrentIfDebug()),
-                );
-            }
-            V_Map::new_OpIndex(Self::Load(
-                this,
-                Self::LoadRootRegister(this),
-                LoadOp_Kind::RawAligned().Immutable(),
-                MemoryRepresentation::AnyUncompressedTagged(),
-                IsolateData::root_slot_offset(127),
-            ))
-        } else {
-            V_Map::new_OpIndex(Self::Load(
-                this,
-                Self::LoadRootRegister(this),
-                LoadOp_Kind::RawAligned(),
-                MemoryRepresentation::AnyUncompressedTagged(),
-                IsolateData::root_slot_offset(127),
-            ))
-        }
+    pub unsafe fn turboshaft_SeqTwoByteStringMapConstant_da394(this: *mut Self) -> V<Map> {
+        Self::turboshaft_LoadRoot_5128_48533::<Map, 127>(this)
     }
 
     #[inline]
-    pub unsafe fn LoadRoot_0(this: *mut Self) -> V_Undefined {
-        let isolate = PipelineData::isolate(Assembler_e670::data(Self::Asm(this)));
-        if RootsTable::IsImmortalImmovable(0) {
-            if !isolate.is_null() {
-                let root = Isolate::root_handle(isolate, 0);
-                let is_smi = IsSmi_Tagged_Object(root.op_deref());
-                // For Root types that could be a smi, emit a smi constant if the actual
-                // value can be stored in a smi.
-                rt::check!(!is_smi, V8_Fatal, c"!is_smi");
-                return Self::HeapConstantMaybeHole_Undefined(
-                    this,
-                    Cast_Undefined_Object_Handle(root, SourceLocation::CurrentIfDebug()),
-                );
-            }
-            V_Undefined::new_OpIndex(Self::Load(
-                this,
-                Self::LoadRootRegister(this),
-                LoadOp_Kind::RawAligned().Immutable(),
-                MemoryRepresentation::AnyUncompressedTagged(),
-                IsolateData::root_slot_offset(0),
-            ))
-        } else {
-            V_Undefined::new_OpIndex(Self::Load(
-                this,
-                Self::LoadRootRegister(this),
-                LoadOp_Kind::RawAligned(),
-                MemoryRepresentation::AnyUncompressedTagged(),
-                IsolateData::root_slot_offset(0),
-            ))
-        }
+    pub unsafe fn turboshaft_UndefinedConstant_b532d(this: *mut Self) -> V<Undefined> {
+        Self::turboshaft_LoadRoot_5128_48533::<Undefined, 0>(this)
     }
 
     #[inline]
-    pub unsafe fn HeapNumberMapConstant(this: *mut Self) -> V_Map { Self::LoadRoot_20(this) }
-
-    #[inline]
-    pub unsafe fn SeqTwoByteStringMapConstant(this: *mut Self) -> V_Map { Self::LoadRoot_127(this) }
-
-    #[inline]
-    pub unsafe fn UndefinedConstant(this: *mut Self) -> V_Undefined { Self::LoadRoot_0(this) }
-
-    #[inline]
-    pub unsafe fn IsHeapNumberMap(this: *mut Self, value: V_Object) -> V_Word32 {
-        Self::TaggedEqual(
+    pub unsafe fn turboshaft_IsHeapNumberMap_V_Object_5f5ae(this: *mut Self, value: V<Object>) -> V<WordWithBits<32>> {
+        Self::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_d319f(
             this,
-            V_MaybeObject::new_Object(value),
-            V_MaybeObject::new_Map(Self::HeapNumberMapConstant(this)),
+            V::<MaybeObject>::new_T::<Object>(value),
+            V::<MaybeObject>::new_T::<Map>(Self::turboshaft_HeapNumberMapConstant_bd657(this)),
         )
     }
 
     #[inline]
-    pub unsafe fn IsUndefined(this: *mut Self, value: V_Object) -> V_Word32 {
-        Self::TaggedEqual(
+    pub unsafe fn IsUndefined(this: *mut Self, value: V<Object>) -> V<WordWithBits<32>> {
+        Self::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_d319f(
             this,
-            V_MaybeObject::new_Object(value),
-            V_MaybeObject::new_Undefined(Self::UndefinedConstant(this)),
+            V::<MaybeObject>::new_T::<Object>(value),
+            V::<MaybeObject>::new_T::<Undefined>(Self::turboshaft_UndefinedConstant_b532d(this)),
         )
     }
 
     #[inline]
-    pub unsafe fn resolve_BigInt(this: *mut Self, v: V_BigInt) -> V_BigInt { v }
-
-    #[inline]
-    pub unsafe fn resolve_Boolean(this: *mut Self, v: V_Boolean) -> V_Boolean { v }
-
-    #[inline]
-    pub unsafe fn resolve_HeapObject(this: *mut Self, v: V_HeapObject) -> V_HeapObject { v }
-
-    #[inline]
-    pub unsafe fn resolve_Map(this: *mut Self, v: V_Map) -> V_Map { v }
-
-    #[inline]
-    pub unsafe fn resolve_Object(this: *mut Self, v: V_Object) -> V_Object { v }
-
-    #[inline]
-    pub unsafe fn resolve_String_(this: *mut Self, v: V_String_) -> V_String_ { v }
-
-    #[inline]
-    pub unsafe fn resolve_Union_HeapNumber_Undefined(
+    pub unsafe fn turboshaft_resolve_ConstOrV_Word32_u32_ref_7f7e0(
         this: *mut Self,
-        v: V_Union_HeapNumber_Undefined,
-    ) -> V_Union_HeapNumber_Undefined {
-        v
-    }
-
-    #[inline]
-    pub unsafe fn resolve_Number(this: *mut Self, v: V_Number) -> V_Number { v }
-
-    #[inline]
-    pub unsafe fn resolve(this: *mut Self, v: *const ConstOrV_Word32_u32) -> V_Word32 {
-        if (*v).is_constant() {
-            Self::Word32Constant_u32(this, ConstOrV_Word32_u32::constant_value(v))
+        v: *const ConstOrV_Word32_u32,
+    ) -> V<WordWithBits<32>> {
+        if (*v).turboshaft_is_constant_const_fd403() {
+            Self::turboshaft_Word32Constant_u32_f49df(this, ConstOrV_Word32_u32::constant_value(v))
         } else {
-            (*v).value()
+            (*v).turboshaft_value_const_2a0a9()
         }
     }
 
     #[inline]
-    pub unsafe fn resolve_ConstOrV_Word64_usize_ref(this: *mut Self, v: *const ConstOrV_Word64_usize) -> V_Word64 {
-        if ConstOrV_Word64_usize::is_constant(v) {
-            Self::Word64Constant(this, ConstOrV_Word64_usize::constant_value(v))
+    pub unsafe fn turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(
+        this: *mut Self,
+        v: *const ConstOrV_Word64_usize,
+    ) -> V<WordWithBits<64>> {
+        if ConstOrV_Word64_usize::turboshaft_is_constant_const_b83e7(v) {
+            Self::turboshaft_Word64Constant_usize_218a6(this, ConstOrV_Word64_usize::constant_value(v))
         } else {
-            ConstOrV_Word64_usize::value(v)
+            ConstOrV_Word64_usize::turboshaft_value_const_1cb81(v)
         }
     }
 
     #[inline]
-    pub unsafe fn resolve_ConstOrV_Float32_f32_ref(this: *mut Self, v: *const ConstOrV_Float32_f32) -> V_Float32 {
-        if (*v).is_constant() {
-            Self::Float32Constant(this, ConstOrV_Float32_f32::constant_value(v))
+    pub unsafe fn turboshaft_resolve_ConstOrV_Float32_f32_ref_eda6c(
+        this: *mut Self,
+        v: *const ConstOrV_Float32_f32,
+    ) -> V<FloatWithBits<32>> {
+        if (*v).turboshaft_is_constant_const_fd403() {
+            Self::turboshaft_Float32Constant_f32_6bce6(this, ConstOrV_Float32_f32::constant_value(v))
         } else {
-            (*v).value()
+            (*v).turboshaft_value_const_2a0a9()
         }
     }
 
     #[inline]
-    pub unsafe fn resolve_ConstOrV_Float64_f64_ref(this: *mut Self, v: *const ConstOrV_Float64_f64) -> V_Float64 {
-        if ConstOrV_Float64_f64::is_constant(v) {
-            Self::Float64Constant(this, ConstOrV_Float64_f64::constant_value(v))
+    pub unsafe fn turboshaft_resolve_ConstOrV_Float64_f64_ref_fadad(
+        this: *mut Self,
+        v: *const ConstOrV_Float64_f64,
+    ) -> V<FloatWithBits<64>> {
+        if ConstOrV_Float64_f64::turboshaft_is_constant_const_b83e7(v) {
+            Self::turboshaft_Float64Constant_f64_c3de2(this, ConstOrV_Float64_f64::constant_value(v))
         } else {
-            ConstOrV_Float64_f64::value(v)
+            ConstOrV_Float64_f64::turboshaft_value_const_1cb81(v)
         }
     }
 
     #[inline]
-    pub unsafe fn resolve_ConstOrV_Smi_Tagged_Smi_ref(this: *mut Self, v: *const ConstOrV_Smi_Tagged_Smi) -> V_Smi {
-        if ConstOrV_Smi_Tagged_Smi::is_constant(v) {
-            Self::SmiConstant(this, ConstOrV_Smi_Tagged_Smi::constant_value(v))
+    pub unsafe fn turboshaft_resolve_ConstOrV_Smi_Tagged_Smi_ref_8017e(
+        this: *mut Self,
+        v: *const ConstOrV<Smi, Tagged_Smi>,
+    ) -> V<Smi> {
+        if ConstOrV::<Smi, Tagged_Smi>::turboshaft_is_constant_const_b83e7(v) {
+            Self::turboshaft_SmiConstant_Tagged_Smi_f3045(this, ConstOrV::<Smi, Tagged_Smi>::constant_value(v))
         } else {
-            ConstOrV_Smi_Tagged_Smi::value(v)
+            ConstOrV::<Smi, Tagged_Smi>::turboshaft_value_const_1cb81(v)
         }
     }
 
     #[inline]
-    pub unsafe fn CanonicalizeEmbeddedBuiltinsConstantIfNeeded(this: *mut Self, object: Handle_HeapObject) {
+    pub unsafe fn turboshaft_CanonicalizeEmbeddedBuiltinsConstantIfNeeded_Handle_HeapObject_b11aa(
+        this: *mut Self,
+        object: Handle<HeapObject>,
+    ) {
         let isolate = PipelineData::isolate(Assembler_e670::data(Self::Asm(this)));
         if isolate.is_null() {
             return;
@@ -8128,57 +6359,77 @@ impl AssemblerOpInterface_4a7d {
     // These methods are used by the assembler macros (BIND, BIND_LOOP, GOTO,
     // GOTO_IF).
     #[inline]
-    pub unsafe fn ControlFlowHelper_Bind_Label(
+    pub unsafe fn turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_54730(
         this: *mut Self,
-        label: *mut Label,
+        label: *mut turboshaft_Label_12b82,
         bind_location: SourceLocation,
-    ) -> tuple_bool {
+    ) -> __Cr_tuple_39ed7<bool> {
         // LoopLabels need to be bound with `BIND_LOOP` instead of `BIND`.
-        LabelBase_0::Bind_c5f3(label as *mut LabelBase_0, Self::Asm(this), bind_location)
+        turboshaft_LabelBase_d9fa1::<false>::Bind_Assembler_e670_ref(
+            label as *mut turboshaft_LabelBase_d9fa1<false>,
+            Self::Asm(this),
+            bind_location,
+        )
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_Bind_Label_BigInt(
+    pub unsafe fn turboshaft_ControlFlowHelper_Bind_Label_BigInt_Label_BigInt_ref_SourceLocation_5684_c2f75(
         this: *mut Self,
-        label: *mut Label_BigInt,
+        label: *mut turboshaft_Label_6dde7<BigInt>,
         bind_location: SourceLocation,
     ) -> tuple_bool_V_BigInt {
         // LoopLabels need to be bound with `BIND_LOOP` instead of `BIND`.
-        LabelBase_0_BigInt::Bind_5757(label as *mut LabelBase_0_BigInt, Self::Asm(this), bind_location)
+        turboshaft_LabelBase_e0b1d::<false, BigInt>::Bind_5757(
+            label as *mut turboshaft_LabelBase_e0b1d<false, BigInt>,
+            Self::Asm(this),
+            bind_location,
+        )
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_Bind_Label_Boolean(
+    pub unsafe fn turboshaft_ControlFlowHelper_Bind_Label_Boolean_Label_Boolean_ref_SourceLocation_5684_14bde(
         this: *mut Self,
-        label: *mut Label_Boolean,
+        label: *mut turboshaft_Label_6dde7<Boolean>,
         bind_location: SourceLocation,
     ) -> tuple_bool_V_Boolean {
         // LoopLabels need to be bound with `BIND_LOOP` instead of `BIND`.
-        LabelBase_0_Boolean::Bind_f993(label as *mut LabelBase_0_Boolean, Self::Asm(this), bind_location)
+        turboshaft_LabelBase_e0b1d::<false, Boolean>::Bind_f993(
+            label as *mut turboshaft_LabelBase_e0b1d<false, Boolean>,
+            Self::Asm(this),
+            bind_location,
+        )
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_Bind_Label_Object(
+    pub unsafe fn turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_574e9(
         this: *mut Self,
-        label: *mut Label_Object,
+        label: *mut turboshaft_Label_6dde7<Object>,
         bind_location: SourceLocation,
     ) -> tuple_bool_V_Object {
         // LoopLabels need to be bound with `BIND_LOOP` instead of `BIND`.
-        LabelBase_0_Object::Bind_330b(label as *mut LabelBase_0_Object, Self::Asm(this), bind_location)
+        turboshaft_LabelBase_e0b1d::<false, Object>::Bind_330b(
+            label as *mut turboshaft_LabelBase_e0b1d<false, Object>,
+            Self::Asm(this),
+            bind_location,
+        )
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_Bind_Label_String_(
+    pub unsafe fn turboshaft_ControlFlowHelper_Bind_Label_String__Label_String__ref_SourceLocation_5684_ede3a(
         this: *mut Self,
-        label: *mut Label_String_,
+        label: *mut turboshaft_Label_6dde7<String_>,
         bind_location: SourceLocation,
     ) -> tuple_bool_V_String_ {
         // LoopLabels need to be bound with `BIND_LOOP` instead of `BIND`.
-        LabelBase_0_String_::Bind_c60a(label as *mut LabelBase_0_String_, Self::Asm(this), bind_location)
+        turboshaft_LabelBase_e0b1d::<false, String_>::Bind_c60a(
+            label as *mut turboshaft_LabelBase_e0b1d<false, String_>,
+            Self::Asm(this),
+            bind_location,
+        )
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_Bind_Label_Union_HeapNumber_Undefined(
+    pub unsafe fn turboshaft_ControlFlowHelper_Bind_Label_Union_HeapNumber_Undefined_Label_Union_HeapNumber_Undefined_ref_SourceLoca_5b75d(
         this: *mut Self,
         label: *mut Label_Union_HeapNumber_Undefined,
         bind_location: SourceLocation,
@@ -8192,7 +6443,7 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_Bind_Label_Number(
+    pub unsafe fn turboshaft_ControlFlowHelper_Bind_Label_Number_Label_Number_ref_SourceLocation_5684_4f3e5(
         this: *mut Self,
         label: *mut Label_Number,
         bind_location: SourceLocation,
@@ -8202,9 +6453,9 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_Bind_Label_Float64(
+    pub unsafe fn turboshaft_ControlFlowHelper_Bind_Label_Float64_Label_Float64_ref_SourceLocation_5684_2b799(
         this: *mut Self,
-        label: *mut Label_Float64,
+        label: *mut turboshaft_Label_6dde7<FloatWithBits<64>>,
         bind_location: SourceLocation,
     ) -> tuple_bool_V_Float64 {
         // LoopLabels need to be bound with `BIND_LOOP` instead of `BIND`.
@@ -8212,9 +6463,9 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_Bind_Label_Word32(
+    pub unsafe fn turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_954fd(
         this: *mut Self,
-        label: *mut Label_Word32,
+        label: *mut turboshaft_Label_6dde7<WordWithBits<32>>,
         bind_location: SourceLocation,
     ) -> tuple_bool_V_Word32 {
         // LoopLabels need to be bound with `BIND_LOOP` instead of `BIND`.
@@ -8222,152 +6473,124 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_EndLoop_LoopLabel(this: *mut Self, label: *mut LoopLabel) {
-        LoopLabel::EndLoop_0aa3(label, Self::Asm(this));
+    pub unsafe fn turboshaft_ControlFlowHelper_EndLoop_LoopLabel_LoopLabel_ref_5702_0000b(
+        this: *mut Self,
+        label: *mut turboshaft_LoopLabel_cdac9,
+    ) {
+        turboshaft_LoopLabel_cdac9::EndLoop_0aa3(label, Self::Asm(this));
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_While(
+    pub unsafe fn turboshaft_ControlFlowHelper_While_function_fn_63995(
         ret: *mut tuple_bool_LoopLabel_Label,
         this: *mut Self,
         cond_builder: *mut __Cr_function_fn_f9fd1,
     ) {
-        rt::local!(loop_header, LoopLabel);
-        LoopLabel::ctor_f3b8(loop_header, this, SourceLocation::CurrentIfDebug());
+        rt::local!(loop_header, turboshaft_LoopLabel_cdac9);
+        turboshaft_LoopLabel_cdac9::ctor_f3b8(loop_header, this, SourceLocation::CurrentIfDebug());
         let _loop_header = rt::guard(loop_header);
-        rt::local!(loop_exit, Label);
-        Label::ctor_f7af(loop_exit, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
+        rt::local!(loop_exit, turboshaft_Label_12b82);
+        turboshaft_Label_12b82::ctor_f7af(loop_exit, this, kUnknown, SourceLocation::CurrentIfDebug());
         let _loop_exit = rt::guard(loop_exit);
-        Self::ControlFlowHelper_Goto_LoopLabel(this, loop_header, rt::zeroed!(tuple));
-        let mut parts = LoopLabel::BindLoop_622d(loop_header, Self::Asm(this), SourceLocation::CurrentIfDebug());
-        let bound: *mut bool = get_0_bool_1102(&raw mut parts);
+        Self::turboshaft_ControlFlowHelper_Goto_LoopLabel_LoopLabel_ref_tuple_ref_5784_f0969(
+            this,
+            loop_header,
+            rt::zeroed!(__Cr_tuple_ae173),
+        );
+        let mut parts =
+            turboshaft_LoopLabel_cdac9::BindLoop_622d(loop_header, Self::Asm(this), SourceLocation::CurrentIfDebug());
+        let bound = __Cr_get_T_1102_891b9::<bool>(&raw mut parts);
         let cond = __Cr_function_fn_f9fd1::call(cond_builder);
-        Self::ControlFlowHelper_GotoIfNot_Label(
+        Self::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_4f031(
             this,
             ConditionWithHint::new(cond, branch_hint::kNone),
             loop_exit,
-            rt::zeroed!(tuple),
+            rt::zeroed!(__Cr_tuple_ae173),
         );
         make_tuple_bool_ref_LoopLabel_Label(ret, *bound, loop_header, loop_exit);
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_EndWhileLoop_LoopLabel_Label(
+    pub unsafe fn turboshaft_ControlFlowHelper_EndWhileLoop_LoopLabel_Label_LoopLabel_ref_Label_ref_5775_387d3(
         this: *mut Self,
-        header_label: *mut LoopLabel,
-        exit_label: *mut Label,
+        header_label: *mut turboshaft_LoopLabel_cdac9,
+        exit_label: *mut turboshaft_Label_12b82,
     ) {
-        Self::ControlFlowHelper_Goto_LoopLabel(this, header_label, rt::zeroed!(tuple));
-        Self::ControlFlowHelper_EndLoop_LoopLabel(this, header_label);
-        Self::ControlFlowHelper_Bind_Label(this, exit_label, SourceLocation::CurrentIfDebug());
+        Self::turboshaft_ControlFlowHelper_Goto_LoopLabel_LoopLabel_ref_tuple_ref_5784_f0969(
+            this,
+            header_label,
+            rt::zeroed!(__Cr_tuple_ae173),
+        );
+        Self::turboshaft_ControlFlowHelper_EndLoop_LoopLabel_LoopLabel_ref_5702_0000b(this, header_label);
+        Self::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_54730(
+            this,
+            exit_label,
+            SourceLocation::CurrentIfDebug(),
+        );
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_Goto_Label(this: *mut Self, label: *mut Label, values: tuple) {
-        let resolved_values = ResolveAll_431d(Self::Asm(this), values);
-        LabelBase_0::Goto_63a3(label as *mut LabelBase_0, Self::Asm(this), &raw const resolved_values);
-    }
-
-    #[inline]
-    pub unsafe fn ControlFlowHelper_Goto_Label_BigInt(
+    pub unsafe fn turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_34e0f(
         this: *mut Self,
-        label: *mut Label_BigInt,
-        values: *const tuple_V_BigInt,
+        label: *mut turboshaft_Label_12b82,
+        values: __Cr_tuple_ae173,
     ) {
-        let resolved_values = ResolveAll_31b9(Self::Asm(this), values);
-        LabelBase_0_BigInt::Goto_7ce5(label as *mut LabelBase_0_BigInt, Self::Asm(this), &raw const resolved_values);
-    }
-
-    #[inline]
-    pub unsafe fn ControlFlowHelper_Goto_Label_Boolean(
-        this: *mut Self,
-        label: *mut Label_Boolean,
-        values: *const tuple_V_Boolean,
-    ) {
-        let resolved_values = ResolveAll_506a(Self::Asm(this), values);
-        LabelBase_0_Boolean::Goto_478d(label as *mut LabelBase_0_Boolean, Self::Asm(this), &raw const resolved_values);
-    }
-
-    #[inline]
-    pub unsafe fn ControlFlowHelper_Goto_Label_Object(
-        this: *mut Self,
-        label: *mut Label_Object,
-        values: *const tuple_V_Object,
-    ) {
-        let resolved_values = ResolveAll_b3c6(Self::Asm(this), values);
-        LabelBase_0_Object::Goto_a955(label as *mut LabelBase_0_Object, Self::Asm(this), &raw const resolved_values);
-    }
-
-    #[inline]
-    pub unsafe fn ControlFlowHelper_Goto_Label_String_(
-        this: *mut Self,
-        label: *mut Label_String_,
-        values: *const tuple_V_String_,
-    ) {
-        let resolved_values = ResolveAll_c8e1(Self::Asm(this), values);
-        LabelBase_0_String_::Goto_9fdd(label as *mut LabelBase_0_String_, Self::Asm(this), &raw const resolved_values);
-    }
-
-    #[inline]
-    pub unsafe fn ControlFlowHelper_Goto_Label_Union_HeapNumber_Undefined(
-        this: *mut Self,
-        label: *mut Label_Union_HeapNumber_Undefined,
-        values: *const tuple_V_Union_HeapNumber_Undefined,
-    ) {
-        let resolved_values = ResolveAll_e7d1(Self::Asm(this), values);
-        LabelBase_0_Union_HeapNumber_Undefined::Goto_9629(
-            label as *mut LabelBase_0_Union_HeapNumber_Undefined,
+        let resolved_values = ResolveAll::<Assembler_e670>(Self::Asm(this), values);
+        turboshaft_LabelBase_d9fa1::<false>::Goto_Assembler_e670_ref(
+            label as *mut turboshaft_LabelBase_d9fa1<false>,
             Self::Asm(this),
             &raw const resolved_values,
         );
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_Goto_Label_Number(
+    pub unsafe fn turboshaft_ControlFlowHelper_Goto_Label_Float64_Label_Float64_ref_tuple_ConstOrV_Float64_f64_re_aed8d(
         this: *mut Self,
-        label: *mut Label_Number,
-        values: *const tuple_V_Number,
-    ) {
-        let resolved_values = ResolveAll_2120(Self::Asm(this), values);
-        LabelBase_0_Number::Goto_9686(label as *mut LabelBase_0_Number, Self::Asm(this), &raw const resolved_values);
-    }
-
-    #[inline]
-    pub unsafe fn ControlFlowHelper_Goto_Label_Float64(
-        this: *mut Self,
-        label: *mut Label_Float64,
-        values: *const tuple_ConstOrV_Float64_f64,
+        label: *mut turboshaft_Label_6dde7<FloatWithBits<64>>,
+        values: *const __Cr_tuple_39ed7<ConstOrV_Float64_f64>,
     ) {
         let resolved_values = ResolveAll_be5b(Self::Asm(this), values);
-        LabelBase_0_Float64::Goto_3358(label as *mut LabelBase_0_Float64, Self::Asm(this), &raw const resolved_values);
+        LabelBase_0_Float64::Goto_Assembler_e670_ref(
+            label as *mut LabelBase_0_Float64,
+            Self::Asm(this),
+            &raw const resolved_values,
+        );
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_Goto_Label_Word32(
+    pub unsafe fn turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__8ceb4(
         this: *mut Self,
-        label: *mut Label_Word32,
-        values: *const tuple_ConstOrV_Word32_u32,
+        label: *mut turboshaft_Label_6dde7<WordWithBits<32>>,
+        values: *const __Cr_tuple_39ed7<ConstOrV_Word32_u32>,
     ) {
         let resolved_values = ResolveAll_cd98(Self::Asm(this), values);
-        LabelBase_0_Word32::Goto_49d4(label as *mut LabelBase_0_Word32, Self::Asm(this), &raw const resolved_values);
+        LabelBase_0_Word32::Goto_Assembler_e670_ref(
+            label as *mut LabelBase_0_Word32,
+            Self::Asm(this),
+            &raw const resolved_values,
+        );
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_Goto_LoopLabel(this: *mut Self, label: *mut LoopLabel, values: tuple) {
-        let resolved_values = ResolveAll_431d(Self::Asm(this), values);
-        LoopLabel::Goto_5ed7(label, Self::Asm(this), &raw const resolved_values);
+    pub unsafe fn turboshaft_ControlFlowHelper_Goto_LoopLabel_LoopLabel_ref_tuple_ref_5784_f0969(
+        this: *mut Self,
+        label: *mut turboshaft_LoopLabel_cdac9,
+        values: __Cr_tuple_ae173,
+    ) {
+        let resolved_values = ResolveAll::<Assembler_e670>(Self::Asm(this), values);
+        turboshaft_LoopLabel_cdac9::Goto_5ed7(label, Self::Asm(this), &raw const resolved_values);
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_GotoIf_Label(
+    pub unsafe fn turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_e4eac(
         this: *mut Self,
         condition: ConditionWithHint,
-        label: *mut Label,
-        values: tuple,
+        label: *mut turboshaft_Label_12b82,
+        values: __Cr_tuple_ae173,
     ) {
-        let resolved_values = ResolveAll_431d(Self::Asm(this), values);
-        LabelBase_0::GotoIf_7a01(
-            label as *mut LabelBase_0,
+        let resolved_values = ResolveAll::<Assembler_e670>(Self::Asm(this), values);
+        turboshaft_LabelBase_d9fa1::<false>::GotoIf_7a01(
+            label as *mut turboshaft_LabelBase_d9fa1<false>,
             Self::Asm(this),
             condition.condition().base,
             condition.hint(),
@@ -8376,82 +6599,14 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_GotoIf_Label_BigInt(
+    pub unsafe fn turboshaft_ControlFlowHelper_GotoIf_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_72f96(
         this: *mut Self,
         condition: ConditionWithHint,
-        label: *mut Label_BigInt,
-        values: *const tuple_V_BigInt,
-    ) {
-        let resolved_values = ResolveAll_31b9(Self::Asm(this), values);
-        LabelBase_0_BigInt::GotoIf_c64b(
-            label as *mut LabelBase_0_BigInt,
-            Self::Asm(this),
-            condition.condition().base,
-            condition.hint(),
-            &raw const resolved_values,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ControlFlowHelper_GotoIf_Label_String_(
-        this: *mut Self,
-        condition: ConditionWithHint,
-        label: *mut Label_String_,
-        values: *const tuple_V_String_,
-    ) {
-        let resolved_values = ResolveAll_c8e1(Self::Asm(this), values);
-        LabelBase_0_String_::GotoIf_260b(
-            label as *mut LabelBase_0_String_,
-            Self::Asm(this),
-            condition.condition().base,
-            condition.hint(),
-            &raw const resolved_values,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ControlFlowHelper_GotoIf_Label_Union_HeapNumber_Undefined(
-        this: *mut Self,
-        condition: ConditionWithHint,
-        label: *mut Label_Union_HeapNumber_Undefined,
-        values: *const tuple_V_Union_HeapNumber_Undefined,
-    ) {
-        let resolved_values = ResolveAll_e7d1(Self::Asm(this), values);
-        LabelBase_0_Union_HeapNumber_Undefined::GotoIf_7e3c(
-            label as *mut LabelBase_0_Union_HeapNumber_Undefined,
-            Self::Asm(this),
-            condition.condition().base,
-            condition.hint(),
-            &raw const resolved_values,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ControlFlowHelper_GotoIf_Label_Number(
-        this: *mut Self,
-        condition: ConditionWithHint,
-        label: *mut Label_Number,
-        values: *const tuple_V_Number,
-    ) {
-        let resolved_values = ResolveAll_2120(Self::Asm(this), values);
-        LabelBase_0_Number::GotoIf_5ea8(
-            label as *mut LabelBase_0_Number,
-            Self::Asm(this),
-            condition.condition().base,
-            condition.hint(),
-            &raw const resolved_values,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ControlFlowHelper_GotoIf_Label_Float64(
-        this: *mut Self,
-        condition: ConditionWithHint,
-        label: *mut Label_Float64,
-        values: *const tuple_ConstOrV_Float64_f64,
+        label: *mut turboshaft_Label_6dde7<FloatWithBits<64>>,
+        values: *const __Cr_tuple_39ed7<ConstOrV_Float64_f64>,
     ) {
         let resolved_values = ResolveAll_be5b(Self::Asm(this), values);
-        LabelBase_0_Float64::GotoIf_4196(
+        LabelBase_0_Float64::GotoIf_Assembler_e670_ref(
             label as *mut LabelBase_0_Float64,
             Self::Asm(this),
             condition.condition().base,
@@ -8461,14 +6616,14 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_GotoIf_Label_Word32(
+    pub unsafe fn turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_9f8c8(
         this: *mut Self,
         condition: ConditionWithHint,
-        label: *mut Label_Word32,
-        values: *const tuple_ConstOrV_Word32_u32,
+        label: *mut turboshaft_Label_6dde7<WordWithBits<32>>,
+        values: *const __Cr_tuple_39ed7<ConstOrV_Word32_u32>,
     ) {
         let resolved_values = ResolveAll_cd98(Self::Asm(this), values);
-        LabelBase_0_Word32::GotoIf_6809(
+        LabelBase_0_Word32::GotoIf_Assembler_e670_ref(
             label as *mut LabelBase_0_Word32,
             Self::Asm(this),
             condition.condition().base,
@@ -8478,15 +6633,15 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_GotoIfNot_Label(
+    pub unsafe fn turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_4f031(
         this: *mut Self,
         condition: ConditionWithHint,
-        label: *mut Label,
-        values: tuple,
+        label: *mut turboshaft_Label_12b82,
+        values: __Cr_tuple_ae173,
     ) {
-        let resolved_values = ResolveAll_431d(Self::Asm(this), values);
-        LabelBase_0::GotoIfNot_53f3(
-            label as *mut LabelBase_0,
+        let resolved_values = ResolveAll::<Assembler_e670>(Self::Asm(this), values);
+        turboshaft_LabelBase_d9fa1::<false>::GotoIfNot_53f3(
+            label as *mut turboshaft_LabelBase_d9fa1<false>,
             Self::Asm(this),
             condition.condition().base,
             condition.hint(),
@@ -8495,14 +6650,14 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_GotoIfNot_Label_Float64(
+    pub unsafe fn turboshaft_ControlFlowHelper_GotoIfNot_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_a1f42(
         this: *mut Self,
         condition: ConditionWithHint,
-        label: *mut Label_Float64,
-        values: *const tuple_ConstOrV_Float64_f64,
+        label: *mut turboshaft_Label_6dde7<FloatWithBits<64>>,
+        values: *const __Cr_tuple_39ed7<ConstOrV_Float64_f64>,
     ) {
         let resolved_values = ResolveAll_be5b(Self::Asm(this), values);
-        LabelBase_0_Float64::GotoIfNot_0a9d(
+        LabelBase_0_Float64::GotoIfNot_Assembler_e670_ref(
             label as *mut LabelBase_0_Float64,
             Self::Asm(this),
             condition.condition().base,
@@ -8512,14 +6667,14 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_GotoIfNot_Label_Word32(
+    pub unsafe fn turboshaft_ControlFlowHelper_GotoIfNot_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_ccf7f(
         this: *mut Self,
         condition: ConditionWithHint,
-        label: *mut Label_Word32,
-        values: *const tuple_ConstOrV_Word32_u32,
+        label: *mut turboshaft_Label_6dde7<WordWithBits<32>>,
+        values: *const __Cr_tuple_39ed7<ConstOrV_Word32_u32>,
     ) {
         let resolved_values = ResolveAll_cd98(Self::Asm(this), values);
-        LabelBase_0_Word32::GotoIfNot_7ab0(
+        LabelBase_0_Word32::GotoIfNot_Assembler_e670_ref(
             label as *mut LabelBase_0_Word32,
             Self::Asm(this),
             condition.condition().base,
@@ -8527,26 +6682,17 @@ impl AssemblerOpInterface_4a7d {
             &raw const resolved_values,
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AssemblerOpInterface_4a7d_ControlFlowHelper_IfState {
-    pub else_block: *mut Block,
-    pub end_block: *mut Block,
-}
-
-impl AssemblerOpInterface_4a7d {
     #[inline]
-    pub unsafe fn ControlFlowHelper_BindIf(
+    pub unsafe fn turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(
         this: *mut Self,
         condition: ConditionWithHint,
-        state: *mut AssemblerOpInterface_4a7d_ControlFlowHelper_IfState,
+        state: *mut AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>,
     ) -> bool {
         let then_block = Assembler_e670::NewBlock(Self::Asm(this));
         (*state).else_block = Assembler_e670::NewBlock(Self::Asm(this));
         (*state).end_block = Assembler_e670::NewBlock(Self::Asm(this));
-        Self::Branch(
+        Self::turboshaft_Branch_ConditionWithHint_Block_ptr_Block_ptr_45eac(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
             condition,
             then_block,
@@ -8556,15 +6702,15 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_BindIfNot(
+    pub unsafe fn turboshaft_ControlFlowHelper_BindIfNot_ConditionWithHint_ControlFlowHelper_IfState_ptr_fe813(
         this: *mut Self,
         condition: ConditionWithHint,
-        state: *mut AssemblerOpInterface_4a7d_ControlFlowHelper_IfState,
+        state: *mut AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>,
     ) -> bool {
         let then_block = Assembler_e670::NewBlock(Self::Asm(this));
         (*state).else_block = Assembler_e670::NewBlock(Self::Asm(this));
         (*state).end_block = Assembler_e670::NewBlock(Self::Asm(this));
-        Self::Branch(
+        Self::turboshaft_Branch_ConditionWithHint_Block_ptr_Block_ptr_45eac(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
             condition,
             (*state).else_block,
@@ -8574,9 +6720,9 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_BindElse(
+    pub unsafe fn turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_796cc(
         this: *mut Self,
-        state: *mut AssemblerOpInterface_4a7d_ControlFlowHelper_IfState,
+        state: *mut AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>,
     ) -> bool {
         let else_block = (*state).else_block;
         (*state).else_block = std::ptr::null_mut::<Block>();
@@ -8584,27 +6730,27 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_FinishIfBlock(
+    pub unsafe fn turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(
         this: *mut Self,
-        state: *mut AssemblerOpInterface_4a7d_ControlFlowHelper_IfState,
+        state: *mut AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>,
     ) {
         if Assembler_e670::current_block(Self::Asm(this)).is_null() {
             return;
         }
-        Self::Goto(
+        Self::turboshaft_Goto_Block_ptr_e4b3f(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
             (*state).end_block,
         );
     }
 
     #[inline]
-    pub unsafe fn ControlFlowHelper_EndIf(
+    pub unsafe fn turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(
         this: *mut Self,
-        state: *mut AssemblerOpInterface_4a7d_ControlFlowHelper_IfState,
+        state: *mut AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>,
     ) {
         if !(*state).else_block.is_null() {
             if Assembler_e670::Bind(Self::Asm(this), (*state).else_block, SourceLocation::CurrentIfDebug()) {
-                Self::Goto(
+                Self::turboshaft_Goto_Block_ptr_e4b3f(
                     &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
                     (*state).end_block,
                 );
@@ -8616,7 +6762,7 @@ impl AssemblerOpInterface_4a7d {
     #[inline(always)]
     pub unsafe fn ReduceIfReachableAllocate_V_Word64_79c6(
         this: *mut Self,
-        args: V_Word64,
+        args: V<WordWithBits<64>>,
         args_2: AllocationType,
         args_3: AllocationAlignment,
     ) -> OpIndex {
@@ -8634,7 +6780,7 @@ impl AssemblerOpInterface_4a7d {
     #[inline(always)]
     pub unsafe fn ReduceIfReachableBranch_V_Word32_297b(
         this: *mut Self,
-        args: V_Word32,
+        args: V<WordWithBits<32>>,
         args_2: *mut Block,
         args_3: *mut Block,
         args_4: BranchHint,
@@ -8654,9 +6800,9 @@ impl AssemblerOpInterface_4a7d {
     #[inline(always)]
     pub unsafe fn ReduceIfReachableCall_V_CallTarget_d7c8(
         this: *mut Self,
-        args: V_CallTarget,
-        args_2: OptionalV_LazyFrameState,
-        args_3: Vector_const_OpIndex,
+        args: V<CallTarget>,
+        args_2: OptionalV<LazyFrameState>,
+        args_3: base_Vector_d161b<OpIndex>,
         args_4: *const TSCallDescriptor,
         args_5: OpEffects,
     ) -> OpIndex {
@@ -8674,11 +6820,11 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableCatchBlockBegin(this: *mut Self) -> OpIndex {
+    pub unsafe fn turboshaft_ReduceIfReachableCatchBlockBegin_5897_cb7fc(this: *mut Self) -> OpIndex {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        EmitProjectionReducer_5904::ReduceCatchBlockBegin(
+        EmitProjectionReducer_5904::turboshaft_ReduceCatchBlockBegin_9d245(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base,
         )
         .base
@@ -8687,7 +6833,7 @@ impl AssemblerOpInterface_4a7d {
     #[inline(always)]
     pub unsafe fn ReduceIfReachableChange_V_Float64_Kind_73f6(
         this: *mut Self,
-        args: V_Float64,
+        args: V<FloatWithBits<64>>,
         args_2: ChangeOp_Kind,
         args_3: ChangeOp_Assumption,
         args_4: FloatRepresentation,
@@ -8707,99 +6853,14 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableChange_V_Word32_Kind_e779(
+    pub unsafe fn turboshaft_ReduceIfReachableComment_const_i8_ptr_i8_ptr_5897_2096a(
         this: *mut Self,
-        args: V_Word32,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: WordRepresentation,
-        args_5: FloatRepresentation,
+        args: *const i8,
     ) -> OpIndex {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        UniformReducerAdapter_7556::ReduceChange_V_Word32_Kind_a6cc(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableChange_V_Word32_Kind_1742(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: WordRepresentation,
-        args_5: WordRepresentation,
-    ) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceChange_V_Word32_Kind_a5f3(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableChange_V_Word64_Kind_2c75(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: WordRepresentation,
-        args_5: FloatRepresentation,
-    ) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceChange_V_Word64_Kind_6413(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableChange_V_Word64_Kind_30db(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: WordRepresentation,
-        args_5: WordRepresentation,
-    ) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceChange_V_Word64_Kind_45ba(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableComment_const_i8_ptr(this: *mut Self, args: *const i8) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceComment_const_i8_ptr(
+        UniformReducerAdapter_7556::turboshaft_ReduceComment_const_i8_ptr_i8_ptr_147_b1387(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
             args,
         )
@@ -8826,87 +6887,7 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableComparison_V_Float32_40c8(
-        this: *mut Self,
-        args: V_Float32,
-        args_2: V_Float32,
-        args_3: ComparisonOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceComparison_V_Float32_038a(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableComparison_V_Float64_1648(
-        this: *mut Self,
-        args: V_Float64,
-        args_2: V_Float64,
-        args_3: ComparisonOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceComparison_V_Float64_054e(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableComparison_V_Word32_c64f(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
-        args_3: ComparisonOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceComparison_V_Word32_1e4c(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableComparison_V_Word64_a51e(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: V_Word64,
-        args_3: ComparisonOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceComparison_V_Word64_b134(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableConstant_Kind_usize(
+    pub unsafe fn turboshaft_ReduceIfReachableConstant_Kind_usize_Kind_usize_5897_a8661(
         this: *mut Self,
         args: ConstantOp_Kind,
         args_2: usize,
@@ -8914,7 +6895,7 @@ impl AssemblerOpInterface_4a7d {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        UniformReducerAdapter_7556::ReduceConstant_Kind_usize(
+        UniformReducerAdapter_7556::turboshaft_ReduceConstant_Kind_usize_Kind_usize_147_aa12d(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
             args,
             args_2,
@@ -8922,7 +6903,7 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableConstant_Kind_ExternalReference(
+    pub unsafe fn turboshaft_ReduceIfReachableConstant_Kind_ExternalReference_Kind_ExternalReference_5897_d046e(
         this: *mut Self,
         args: ConstantOp_Kind,
         args_2: ExternalReference,
@@ -8930,7 +6911,7 @@ impl AssemblerOpInterface_4a7d {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        UniformReducerAdapter_7556::ReduceConstant_Kind_ExternalReference(
+        UniformReducerAdapter_7556::turboshaft_ReduceConstant_Kind_ExternalReference_Kind_ExternalReference_147_49464(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
             args,
             args_2,
@@ -8938,7 +6919,7 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableConstant_Kind_Float32(
+    pub unsafe fn turboshaft_ReduceIfReachableConstant_Kind_Float32_Kind_Float32_5897_1d38f(
         this: *mut Self,
         args: ConstantOp_Kind,
         args_2: Float32,
@@ -8946,7 +6927,7 @@ impl AssemblerOpInterface_4a7d {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        UniformReducerAdapter_7556::ReduceConstant_Kind_Float32(
+        UniformReducerAdapter_7556::turboshaft_ReduceConstant_Kind_Float32_Kind_Float32_147_f6844(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
             args,
             args_2,
@@ -8954,7 +6935,7 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableConstant_Kind_Float64(
+    pub unsafe fn turboshaft_ReduceIfReachableConstant_Kind_Float64_Kind_Float64_5897_17c34(
         this: *mut Self,
         args: ConstantOp_Kind,
         args_2: Float64,
@@ -8962,7 +6943,7 @@ impl AssemblerOpInterface_4a7d {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        UniformReducerAdapter_7556::ReduceConstant_Kind_Float64(
+        UniformReducerAdapter_7556::turboshaft_ReduceConstant_Kind_Float64_Kind_Float64_147_0464f(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
             args,
             args_2,
@@ -8970,7 +6951,7 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableConstant_Kind_Tagged_Smi(
+    pub unsafe fn turboshaft_ReduceIfReachableConstant_Kind_Tagged_Smi_Kind_Tagged_Smi_5897_34f8b(
         this: *mut Self,
         args: ConstantOp_Kind,
         args_2: Tagged_Smi,
@@ -8978,7 +6959,7 @@ impl AssemblerOpInterface_4a7d {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        UniformReducerAdapter_7556::ReduceConstant_Kind_Tagged_Smi(
+        UniformReducerAdapter_7556::turboshaft_ReduceConstant_Kind_Tagged_Smi_Kind_Tagged_Smi_147_22127(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
             args,
             args_2,
@@ -8986,7 +6967,7 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableConstant_Kind_Storage(
+    pub unsafe fn turboshaft_ReduceIfReachableConstant_Kind_Storage_Kind_Storage_5897_d0f62(
         this: *mut Self,
         args: ConstantOp_Kind,
         args_2: ConstantOp_Storage,
@@ -8994,7 +6975,7 @@ impl AssemblerOpInterface_4a7d {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        UniformReducerAdapter_7556::ReduceConstant_Kind_Storage(
+        UniformReducerAdapter_7556::turboshaft_ReduceConstant_Kind_Storage_Kind_Storage_147_3fde1(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
             args,
             args_2,
@@ -9013,101 +6994,44 @@ impl AssemblerOpInterface_4a7d {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        MachineLoweringReducer_43c5::ReduceConvertUntaggedToJSPrimitive(
-            (Self::Asm(this) as *mut u8).add(32) as *mut MachineLoweringReducer_43c5,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        )
-        .base
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableFloatBinop_V_Float32_f444(
-        this: *mut Self,
-        args: V_Float32,
-        args_2: V_Float32,
-        args_3: FloatBinopOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceFloatBinop_V_Float32_a56b(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableFloatBinop_V_Float64_d198(
-        this: *mut Self,
-        args: V_Float64,
-        args_2: V_Float64,
-        args_3: FloatBinopOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceFloatBinop_V_Float64_de51(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
+        MachineLoweringReducer::<VariableReducer<EmitProjectionReducer_5904>>::turboshaft_ReduceConvertUntaggedToJSPrimitive_V_Untagged_JSPrimitiveKind_RegisterRepresentati_85301((Self::Asm(this) as *mut u8).add(32) as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>>, args, args_2, args_3, args_4, args_5).base
     }
 
     #[inline(always)]
     pub unsafe fn ReduceIfReachableFloatIs_V_Float_2b0a(
         this: *mut Self,
-        args: V_Float,
+        args: V<Float>,
         args_2: NumericKind,
         args_3: FloatRepresentation,
     ) -> OpIndex {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        MachineLoweringReducer_43c5::ReduceFloatIs(
-            (Self::Asm(this) as *mut u8).add(32) as *mut MachineLoweringReducer_43c5,
-            args,
-            args_2,
-            args_3,
-        )
-        .base
+        MachineLoweringReducer::<VariableReducer<EmitProjectionReducer_5904>>::turboshaft_ReduceFloatIs_V_Float_NumericKind_FloatRepresentation_e422b((Self::Asm(this) as *mut u8).add(32) as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>>, args, args_2, args_3).base
     }
 
     #[inline(always)]
     pub unsafe fn ReduceIfReachableFloatUnary_V_Float64_Kind_d709(
         this: *mut Self,
-        args: V_Float64,
+        args: V<FloatWithBits<64>>,
         args_2: FloatUnaryOp_Kind,
         args_3: FloatRepresentation,
     ) -> OpIndex {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        MachineLoweringReducer_43c5::ReduceFloatUnary(
-            (Self::Asm(this) as *mut u8).add(32) as *mut MachineLoweringReducer_43c5,
-            V_Float::new_Float64(args),
-            args_2,
-            args_3,
-        )
-        .base
+        MachineLoweringReducer::<VariableReducer<EmitProjectionReducer_5904>>::turboshaft_ReduceFloatUnary_V_Float_Kind_FloatRepresentation_0d392((Self::Asm(this) as *mut u8).add(32) as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>>, V::<Float>::new_T::<FloatWithBits<64>>(args), args_2, args_3).base
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableFrameConstant_Kind(this: *mut Self, args: FrameConstantOp_Kind) -> OpIndex {
+    pub unsafe fn turboshaft_ReduceIfReachableFrameConstant_Kind_Kind_5897_f6fe2(
+        this: *mut Self,
+        args: FrameConstantOp_Kind,
+    ) -> OpIndex {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        UniformReducerAdapter_7556::ReduceFrameConstant_Kind(
+        UniformReducerAdapter_7556::turboshaft_ReduceFrameConstant_Kind_Kind_147_a713c(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
             args,
         )
@@ -9116,7 +7040,7 @@ impl AssemblerOpInterface_4a7d {
     #[inline(always)]
     pub unsafe fn ReduceIfReachableFrameState_d130(
         this: *mut Self,
-        args: Vector_const_OpIndex,
+        args: base_Vector_d161b<OpIndex>,
         args_2: bool,
         args_3: *const FrameStateData,
     ) -> OpIndex {
@@ -9132,11 +7056,15 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableGoto_Block_ptr_bool(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
+    pub unsafe fn turboshaft_ReduceIfReachableGoto_Block_ptr_bool_Block_ptr_bool_5897_1d0df(
+        this: *mut Self,
+        args: *mut Block,
+        args_2: bool,
+    ) -> OpIndex {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        VariableReducer_9797::ReduceGoto(
+        VariableReducer::<EmitProjectionReducer_5904>::turboshaft_ReduceGoto_Block_ptr_bool_3e1c5(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base,
             args,
             args_2,
@@ -9171,37 +7099,36 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableLoadExternalPointer_V_Word32_ExternalPointerTag(
+    pub unsafe fn turboshaft_ReduceIfReachableLoadExternalPointer_V_Word32_ExternalPointerTag_V_Word32_ExternalPointerTag_5897_d5b0f(
         this: *mut Self,
-        args: V_Word32,
+        args: V<WordWithBits<32>>,
         args_2: ExternalPointerTag,
     ) -> OpIndex {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        UniformReducerAdapter_7556::ReduceLoadExternalPointer_V_Word32_ExternalPointerTag(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-        )
+        UniformReducerAdapter_7556::turboshaft_ReduceLoadExternalPointer_V_Word32_ExternalPointerTag_V_Word32_ExternalPointerTag_147_c55f0(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base, args, args_2)
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableLoadRootRegister(this: *mut Self) -> OpIndex {
+    pub unsafe fn turboshaft_ReduceIfReachableLoadRootRegister_5897_894ec(this: *mut Self) -> OpIndex {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        UniformReducerAdapter_7556::ReduceLoadRootRegister(
+        UniformReducerAdapter_7556::turboshaft_ReduceLoadRootRegister_147_bef44(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableMakeTuple_Vector_const_V_Any(this: *mut Self, args: Vector_const_V_Any) -> OpIndex {
+    pub unsafe fn turboshaft_ReduceIfReachableMakeTuple_Vector_const_V_Any_Vector_const_V_Any_5897_d7c1d(
+        this: *mut Self,
+        args: base_Vector_d161b<V<Any>>,
+    ) -> OpIndex {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        UniformReducerAdapter_7556::ReduceMakeTuple_Vector_const_V_Any(
+        UniformReducerAdapter_7556::turboshaft_ReduceMakeTuple_Vector_const_V_Any_Vector_const_V_Any_147_82af0(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
             args,
         )
@@ -9210,8 +7137,8 @@ impl AssemblerOpInterface_4a7d {
     #[inline(always)]
     pub unsafe fn ReduceIfReachableOverflowCheckedBinop_V_Word32_7a41(
         this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
+        args: V<WordWithBits<32>>,
+        args_2: V<WordWithBits<32>>,
         args_3: OverflowCheckedBinopOp_Kind,
         args_4: WordRepresentation,
     ) -> OpIndex {
@@ -9246,7 +7173,7 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachablePendingLoopPhi_OpIndex_RegisterRepresentation(
+    pub unsafe fn turboshaft_ReduceIfReachablePendingLoopPhi_OpIndex_RegisterRepresentation_OpIndex_RegisterRepresentation_5897_ee2de(
         this: *mut Self,
         args: OpIndex,
         args_2: RegisterRepresentation,
@@ -9254,33 +7181,25 @@ impl AssemblerOpInterface_4a7d {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        UniformReducerAdapter_7556::ReducePendingLoopPhi_OpIndex_RegisterRepresentation(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-        )
+        UniformReducerAdapter_7556::turboshaft_ReducePendingLoopPhi_OpIndex_RegisterRepresentation_OpIndex_RegisterRepresentation_147_0febf(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base, args, args_2)
     }
 
     #[inline(always)]
     pub unsafe fn ReduceIfReachablePhi_24b6(
         this: *mut Self,
-        args: Vector_const_OpIndex,
+        args: base_Vector_d161b<OpIndex>,
         args_2: RegisterRepresentation,
     ) -> OpIndex {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        RequiredOptimizationReducer_6e09::ReducePhi(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base,
-            args,
-            args_2,
-        )
+        RequiredOptimizationReducer::<EmitProjectionReducer_5904>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_431d8(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base, args, args_2)
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableProjection_V_Any_u16_RegisterRepresentation(
+    pub unsafe fn turboshaft_ReduceIfReachableProjection_V_Any_u16_RegisterRepresentation_V_Any_u16_RegisterRepresentation_5897_c904d(
         this: *mut Self,
-        args: V_Any,
+        args: V<Any>,
         args_2: u16,
         args_3: RegisterRepresentation,
     ) -> OpIndex {
@@ -9288,66 +7207,6 @@ impl AssemblerOpInterface_4a7d {
             return OpIndex::Invalid();
         }
         Assembler_e670::ReduceProjection(Self::Asm(this), args, args_2, args_3).base
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableShift_V_Word_V_Word32_f4c4(
-        this: *mut Self,
-        args: V_Word,
-        args_2: V_Word32,
-        args_3: ShiftOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceShift_V_Word_V_Word32_de17(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableShift_V_Word32_ad39(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
-        args_3: ShiftOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceShift_V_Word32_f5a7(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableShift_V_Word64_4580(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: V_Word32,
-        args_3: ShiftOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceShift_V_Word64_0400(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
     }
 
     #[inline(always)]
@@ -9359,7 +7218,7 @@ impl AssemblerOpInterface_4a7d {
         args_4: LoadOp_Kind,
         args_5: MemoryRepresentation,
         args_6: WriteBarrierKind,
-        args_7: optional_AtomicMemoryOrder,
+        args_7: __Cr_optional_15d95<u8>,
         args_8: i32,
         args_9: u8,
         args_10: bool,
@@ -9407,8 +7266,8 @@ impl AssemblerOpInterface_4a7d {
     #[inline(always)]
     pub unsafe fn ReduceIfReachableTailCall_V_CallTarget_b9a3(
         this: *mut Self,
-        args: V_CallTarget,
-        args_2: Vector_const_OpIndex,
+        args: V<CallTarget>,
+        args_2: base_Vector_d161b<OpIndex>,
         args_3: *const TSCallDescriptor,
     ) -> OpIndex {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
@@ -9423,52 +7282,12 @@ impl AssemblerOpInterface_4a7d {
     }
 
     #[inline(always)]
-    pub unsafe fn ReduceIfReachableUnreachable(this: *mut Self) -> OpIndex {
+    pub unsafe fn turboshaft_ReduceIfReachableUnreachable_5897_022b2(this: *mut Self) -> OpIndex {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        UniformReducerAdapter_7556::ReduceUnreachable(
+        UniformReducerAdapter_7556::turboshaft_ReduceUnreachable_147_7e2b2(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableWordBinop_V_Word32_ca03(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
-        args_3: WordBinopOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceWordBinop_V_Word32_c84a(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn ReduceIfReachableWordBinop_V_Word64_4197(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: V_Word64,
-        args_3: WordBinopOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return OpIndex::Invalid();
-        }
-        UniformReducerAdapter_7556::ReduceWordBinop_V_Word64_b15e(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-            args,
-            args_2,
-            args_3,
-            args_4,
         )
     }
 
@@ -9477,10 +7296,10 @@ impl AssemblerOpInterface_4a7d {
     #[inline]
     pub unsafe fn StoreElement_SeqTwoByteString(
         this: *mut Self,
-        object: V_SeqTwoByteString,
+        object: V<SeqTwoByteString>,
         access: *const ElementAccess,
         index: ConstOrV_Word64_usize,
-        value: V_Any,
+        value: V<Any>,
         is_array_buffer: bool,
         maybe_initializing_or_transitioning: bool,
     ) {
@@ -9492,7 +7311,9 @@ impl AssemblerOpInterface_4a7d {
         Self::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_16b22(
             this,
             object.base,
-            OptionalOpIndex::new_OpIndex(Self::resolve_ConstOrV_Word64_usize_ref(this, &raw const index).base),
+            OptionalOpIndex::new_OpIndex(
+                Self::turboshaft_resolve_ConstOrV_Word64_usize_ref_94cc0(this, &raw const index).base,
+            ),
             value.base,
             kind,
             rep,
@@ -9509,9 +7330,9 @@ impl AssemblerOpInterface_4a7d {
     // following the GotoIf/GotoIfNot) and return a ConditionalGotoStatus
     // representing whether the destinations of the Branch are reachable or not.
     #[inline]
-    pub unsafe fn BranchAndBind(
+    pub unsafe fn turboshaft_BranchAndBind_V_Word32_Block_ptr_Block_ptr_BranchHint_Block_p_72f90(
         this: *mut Self,
-        condition: V_Word32,
+        condition: V<WordWithBits<32>>,
         if_true: *mut Block,
         if_false: *mut Block,
         hint: BranchHint,
@@ -9520,16 +7341,16 @@ impl AssemblerOpInterface_4a7d {
         let other: *mut Block = if to_bind == if_true { if_false } else { if_true };
         let to_bind_last_pred = Block::LastPredecessor(to_bind);
         let other_last_pred = Block::LastPredecessor(other);
-        Self::Branch_V_Word32(
+        Self::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_d61ac(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
             condition,
             if_true,
             if_false,
             hint,
         );
-        let to_bind_reachable: bool = to_bind_last_pred != Block::LastPredecessor(to_bind);
-        let other_reachable: bool = other_last_pred != Block::LastPredecessor(other);
-        let status = (other_reachable as i32 | ((to_bind_reachable as i32) << 1)) as ConditionalGotoStatus;
+        let to_bind_reachable = to_bind_last_pred != Block::LastPredecessor(to_bind);
+        let other_reachable = other_last_pred != Block::LastPredecessor(other);
+        let status = other_reachable as ConditionalGotoStatus | ((to_bind_reachable as ConditionalGotoStatus) << 1);
         Assembler_e670::Bind(Self::Asm(this), to_bind, SourceLocation::CurrentIfDebug());
         status
     }
@@ -9597,7 +7418,7 @@ pub struct Assembler_e670 {
     // TODO(dmercadier,tebbi): remove {current_operation_origin_} and pass instead
     // additional parameters to ReduceXXX methods.
     pub current_operation_origin_: V_AnyOrNone,
-    pub effect_handlers_for_next_call_: Vector_EffectHandler,
+    pub effect_handlers_for_next_call_: base_Vector_02473<EffectHandler>,
 }
 
 impl Assembler_e670 {
@@ -9621,7 +7442,7 @@ impl Assembler_e670 {
         (*this).current_catch_block_ = std::ptr::null_mut::<Block>();
         (*this).conceptually_in_a_block_ = false;
         (*this).current_operation_origin_ = V_AnyOrNone::Invalid();
-        (*this).effect_handlers_for_next_call_ = Vector_EffectHandler::new();
+        (*this).effect_handlers_for_next_call_ = base_Vector_02473::<EffectHandler>::new();
         SupportedOperations::Initialize();
     }
 
@@ -9657,7 +7478,7 @@ impl Assembler_e670 {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and SplitEdge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter_b11c::Emit_GotoOp_Block_ptr_bool(
+            GraphEmitter_b11c::turboshaft_Emit_GotoOp_Block_ptr_bool_Block_ptr_bool_1208_5dc07(
                 (this as *mut u8).add(32) as *mut GraphEmitter_b11c,
                 block,
                 false,
@@ -9667,8 +7488,8 @@ impl Assembler_e670 {
             return false;
         }
         (*this).current_block_ = block;
-        VariableReducer_9797::Bind(
-            &raw mut (*this).base_NumberBuiltinsReducer_5626 as *mut VariableReducer_9797,
+        VariableReducer::<EmitProjectionReducer_5904>::turboshaft_Bind_Block_ptr_096ad(
+            &raw mut (*this).base_NumberBuiltinsReducer_5626 as *mut VariableReducer<EmitProjectionReducer_5904>,
             block,
         );
         true
@@ -9706,7 +7527,7 @@ impl Assembler_e670 {
     pub unsafe fn current_catch_block(this: *const Self) -> *mut Block { (*this).current_catch_block_ }
 
     #[inline]
-    pub unsafe fn effect_handlers_for_next_call(this: *const Self) -> Vector_EffectHandler {
+    pub unsafe fn effect_handlers_for_next_call(this: *const Self) -> base_Vector_02473<EffectHandler> {
         (*this).effect_handlers_for_next_call_
     }
 
@@ -9718,29 +7539,15 @@ impl Assembler_e670 {
     // we put this projection-to-tuple-simplification in the BaseReducer, then
     // this assumption of the ValueNumberingReducer will break.
     #[inline]
-    pub unsafe fn ReduceProjection(this: *mut Self, tuple: V_Any, index: u16, rep: RegisterRepresentation) -> V_Any {
-        let tuple_op: *const MakeTupleOp = (*AssemblerOpInterface_4a7d::matcher(
-            &raw const (*NumberBuiltinsReducer_5626::Asm(&raw mut (*this).base_NumberBuiltinsReducer_5626))
-                .base_NumberBuiltinsReducer_5626
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base,
-        ))
-        .TryCast_MakeTupleOp(V_AnyOrNone::new_Any(tuple));
+    pub unsafe fn ReduceProjection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
+        let tuple_op = (*AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::matcher(&raw const (*NumberBuiltinsReducer_5626::Asm(&raw mut (*this).base_NumberBuiltinsReducer_5626)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base)).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<MakeTupleOp, { OperationT::<MakeTupleOp>::turboshaft_opcode_59994 }>(V_AnyOrNone::new_T::<Any>(tuple));
         if !tuple_op.is_null() {
-            return OperationT_MakeTupleOp::input(tuple_op as *const OperationT_MakeTupleOp, index as usize);
+            return OperationT::<MakeTupleOp>::turboshaft_input_usize_const_9de28(
+                tuple_op as *const OperationT<MakeTupleOp>,
+                index as usize,
+            );
         }
-        V_Any::new_OpIndex(UniformReducerAdapter_7556::ReduceProjection_V_Any_u16_RegisterRepresentation(
-            &raw mut (*this).base_NumberBuiltinsReducer_5626 as *mut UniformReducerAdapter_7556,
-            tuple,
-            index,
-            rep,
-        ))
+        V::<Any>::new_OpIndex(UniformReducerAdapter_7556::turboshaft_ReduceProjection_V_Any_u16_RegisterRepresentation_V_Any_u16_RegisterRepresentation_147_cf88e(&raw mut (*this).base_NumberBuiltinsReducer_5626 as *mut UniformReducerAdapter_7556, tuple, index, rep))
     }
 
     // Adds {source} to the predecessors of {destination}.
@@ -9811,9 +7618,10 @@ impl Assembler_e670 {
         let old_predecessor = Block::LastPredecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
-        let old_predecessor_goto: *mut GotoOp = Operation::Cast_GotoOp(
-            Block::turboshaft_LastOperation_Graph_ref_const_70277(old_predecessor, Self::output_graph(this)),
-        );
+        let old_predecessor_goto = Operation::Cast::<GotoOp>(Block::turboshaft_LastOperation_Graph_ref_const_70277(
+            old_predecessor,
+            Self::output_graph(this),
+        ));
         let single_loop_predecessor = Self::NewBlock(this);
         Block::SetKind(single_loop_predecessor, block_kind::kMerge);
         Block::SetOrigin(single_loop_predecessor, Block::OriginForLoopHeader(loop_header));
@@ -9832,9 +7640,10 @@ impl Assembler_e670 {
 
     #[inline]
     pub unsafe fn AddLoopPredecessor(this: *mut Self, single_predecessor: *mut Block, new_predecessor: *mut Block) {
-        let new_predecessor_goto: *mut GotoOp = Operation::Cast_GotoOp(
-            Block::turboshaft_LastOperation_Graph_ref_const_70277(new_predecessor, Self::output_graph(this)),
-        );
+        let new_predecessor_goto = Operation::Cast::<GotoOp>(Block::turboshaft_LastOperation_Graph_ref_const_70277(
+            new_predecessor,
+            Self::output_graph(this),
+        ));
         (*new_predecessor_goto).destination = single_predecessor;
         Block::AddPredecessor(single_predecessor, new_predecessor);
     }
@@ -9855,11 +7664,11 @@ impl Assembler_e670 {
         // Reducer::Bind methods will see an invalid block being bound (because its
         // predecessor would be a branch, but none of its targets would be the block
         // being bound).
-        let op: *mut Operation =
+        let op =
             Graph::Get(Self::output_graph(this), Graph::PreviousIndex(Self::output_graph(this), Block::end(source)));
         match (*op).opcode {
             opcode::kBranch => {
-                let branch: *mut BranchOp = Operation::Cast_BranchOp(op);
+                let branch = Operation::Cast::<BranchOp>(op);
                 if (*branch).if_true == destination {
                     (*branch).if_true = intermediate_block;
                 } else {
@@ -9867,7 +7676,7 @@ impl Assembler_e670 {
                 }
             }
             opcode::kCheckException => {
-                let catch_exception_op: *mut CheckExceptionOp = Operation::Cast_CheckExceptionOp(op);
+                let catch_exception_op = Operation::Cast::<CheckExceptionOp>(op);
                 if (*catch_exception_op).didnt_throw_block == destination {
                     (*catch_exception_op).didnt_throw_block = intermediate_block;
                 } else if (*catch_exception_op).catch_block == destination {
@@ -9875,29 +7684,29 @@ impl Assembler_e670 {
                     // A catch block always has to start with a `CatchBlockBeginOp`.
                     Self::BindReachable(this, intermediate_block);
                     Block::SetOrigin(intermediate_block, Block::OriginForBlockEnd(source));
-                    AssemblerOpInterface_4a7d::CatchBlockBegin(
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_CatchBlockBegin_5db25(
                         &raw mut (*this).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
                     );
-                    AssemblerOpInterface_4a7d::Goto(
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Goto_Block_ptr_e4b3f(
                         &raw mut (*this).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
                         destination,
                     );
                     return;
                 } else {
-                    let handler = find_if_EffectHandler_ptr_Lambda(
+                    let handler = __Cr_find_if_EffectHandler_ptr_EffectHandler_ptr_Lambda_37_12fd3(
                         (*catch_exception_op).effect_handlers.begin(),
                         (*catch_exception_op).effect_handlers.end(),
-                        Assembler_e670_SplitEdge_Lambda { destination },
+                        turboshaft_Assembler_SplitEdge_Lambda_6311_2f01b { destination },
                     );
                     (*handler).block = intermediate_block;
                     Self::BindReachable(this, intermediate_block);
                     Block::SetOrigin(intermediate_block, Block::OriginForBlockEnd(source));
                     // An effect handler block always has to start with a
                     // `CatchBlockBeginOp`.
-                    AssemblerOpInterface_4a7d::CatchBlockBegin(
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_CatchBlockBegin_5db25(
                         &raw mut (*this).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
                     );
-                    AssemblerOpInterface_4a7d::Goto(
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Goto_Block_ptr_e4b3f(
                         &raw mut (*this).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
                         destination,
                     );
@@ -9905,8 +7714,8 @@ impl Assembler_e670 {
                 }
             }
             opcode::kSwitch => {
-                let switch_op: *mut SwitchOp = Operation::Cast_SwitchOp(op);
-                let mut found: bool = false;
+                let switch_op = Operation::Cast::<SwitchOp>(op);
+                let mut found = false;
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
@@ -9929,46 +7738,30 @@ impl Assembler_e670 {
         // this will call AddPredecessor, but we've already removed the possible
         // edge of {destination} that need splitting, so no risks of infinite
         // recursion here.
-        AssemblerOpInterface_4a7d::Goto(
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Goto_Block_ptr_e4b3f(
             &raw mut (*this).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
             destination,
         );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Assembler_e670_SplitEdge_Lambda {
-    pub destination: *mut Block,
-}
-
-impl Assembler_e670_SplitEdge_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, handler: *const EffectHandler) -> bool {
-        (*handler).block == (*this).destination
+impl rt::Destroy for CatchScopeImpl<Assembler_e670> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut CatchScopeImpl<Assembler_e670>) {
+        CatchScopeImpl::<Assembler_e670>::turboshaft_dtor_f9e6b(this)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CatchScopeImpl_3e2b {
-    pub assembler_: *mut Assembler_e670,
-    pub previous_catch_block_: *mut Block,
-}
-
-impl rt::Destroy for CatchScopeImpl_3e2b {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut CatchScopeImpl_3e2b) { CatchScopeImpl_3e2b::dtor(this) }
-}
-
-impl CatchScopeImpl_3e2b {
+impl CatchScopeImpl<Assembler_e670> {
     #[inline]
-    pub unsafe fn new(assembler: *mut Assembler_e670, catch_block: *mut Block) -> Self {
+    pub unsafe fn new_Assembler_e670_ref(assembler: *mut Assembler_e670, catch_block: *mut Block) -> Self {
         let this = Self { assembler_: assembler, previous_catch_block_: (*assembler).current_catch_block_ };
         (*this.assembler_).current_catch_block_ = catch_block;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { (*(*this).assembler_).current_catch_block_ = (*this).previous_catch_block_; }
+    pub unsafe fn turboshaft_dtor_f9e6b(this: *mut Self) {
+        (*(*this).assembler_).current_catch_block_ = (*this).previous_catch_block_;
+    }
 }

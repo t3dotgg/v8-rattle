@@ -4,22 +4,23 @@
 //
 // From test/unittests/compiler/js-native-context-specialization-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_fe15_afe15, make_unique_T_712};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::common::globals::kMaxDoubleStringLength;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::js_native_context_specialization::JSNativeContextSpecialization;
 use crate::src::compiler::js_operator::JSOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::handles::handles::Handle_HeapObject;
+use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::string::String_;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_fe15_afe15, make_unique_50f8};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_0e6d, SuiteApiResolver_e939,
-};
-use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_0e6d;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -27,7 +28,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -75,7 +76,7 @@ impl JSNativeContextSpecializationTest {
             &raw const JSNativeContextSpecializationTest_VTABLE.0.0.slots as *const rt::Table;
         JSOperatorBuilder::ctor(
             &raw mut (*this).javascript_,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
     }
 
@@ -136,11 +137,17 @@ impl JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test {
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::HeapConstant(
                 GraphTest::common(this as *mut GraphTest),
-                &Handle_HeapObject::new_String_(GraphTest::CanonicalHandle_String_(
+                &Handle::<HeapObject>::new_T_172::<String_>(GraphTest::CanonicalHandle_83::<String_>(
                     this as *mut GraphTest,
                     Factory::InternalizeUtf8String(
-                        TestWithNativeContext::factory(this as *const TestWithNativeContext),
-                        string_view { __data_: c"str".as_ptr(), __size_: 3 },
+                        TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(
+                            this as *const TestWithNativeContext,
+                        ),
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"str".as_ptr(),
+                            __size_: 3,
+                            _of: std::marker::PhantomData,
+                        },
                     ),
                 )),
             ),
@@ -215,7 +222,7 @@ pub unsafe fn start_JSNativeContextSpecializationTest_GetMaxStringLengthOfString
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fe15_afe15);
-        string::ctor_0(t_1.p(), c"JSNativeContextSpecializationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"JSNativeContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetMaxStringLengthOfString".as_ptr(),
@@ -228,7 +235,7 @@ pub unsafe fn start_JSNativeContextSpecializationTest_GetMaxStringLengthOfString
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -237,16 +244,20 @@ pub unsafe fn start_JSNativeContextSpecializationTest_GetMaxStringLengthOfString
                 t_2.live()
             },
             GetTypeId_0e6d(),
-            SuiteApiResolver_e939::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<JSNativeContextSpecializationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(),
                 28,
             ),
-            SuiteApiResolver_e939::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<JSNativeContextSpecializationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(),
                 28,
             ),
             __Cr_unique_ptr_fe15_afe15::release({
-                *t_4.p() = make_unique_50f8();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test>,
+                >(TestFactoryImpl::<
+                    JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test,
+                >::internal_new_1eee1());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

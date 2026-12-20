@@ -8,38 +8,38 @@ use crate::imports::join;
 use crate::include::cppgc::common::StackStartScope;
 use crate::include::v8_internal::KB;
 use crate::include::v8_isolate::Isolate;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__chrono::duration::microseconds;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3dab3, make_unique_T_712, unique_ptr_65be, unique_ptr_6e88};
 use crate::lib::__mutex::lock_guard::lock_guard_mutex;
 use crate::lib::__mutex::mutex::mutex;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__thread::this_thread::sleep_for;
 use crate::lib::__thread::thread::thread;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::platform::platform::Stack;
-use crate::src::codegen::signature::FunctionSig;
+use crate::src::codegen::signature::Signature;
 use crate::src::wasm::c_api::StoreImpl;
 use crate::src::wasm::value_type::{ValueType, kWasmI32};
 use crate::src::wasm::wasm_module_builder::{WasmModuleBuilder, wasm_module_builder_import_encoding};
 use crate::src::wasm::wasm_opcodes::{kExprCallFunction, kExprGlobalGet};
-use crate::test_::common::copies::lib::__chrono::duration::microseconds;
-use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    make_unique_7c30, make_unique_c864, unique_ptr_65be, unique_ptr_6e88, unique_ptr_FuncType_destroyer,
-    unique_ptr_Global_destroyer, unique_ptr_Store_destroyer, unique_ptr_Trap_destroyer, unique_ptr_ValType_destroyer,
-};
-use crate::test_::common::copies::lib::__thread::this_thread::sleep_for_i64_micro;
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCapiTest;
 use crate::test_::wasm_api_tests::wasm_api_test::WasmCapiTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, CmpHelperNE_mutrtcvoid_Module_ptr, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_080c5,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_WasmCapiTest, SuiteApiResolver_WasmCapiTest, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 use crate::third_party::wasm_api::wasm::{
-    Engine, Extern, Func, FuncType, Global, GlobalType, Instance, Module, Shared_Module, Store, Val, ValType,
-    mutability, val_kind, vec_Extern_ptr, vec_Val, vec_unique_ptr_Extern_destroyer, vec_unique_ptr_ValType_destroyer,
+    Engine, Extern, Func, FuncType, Global, GlobalType, Instance, Module, Shared_Module, Store, Trap, Val, ValType,
+    destroyer, mutability, val_kind, vec, vec_unique_ptr_Extern_destroyer, vec_unique_ptr_ValType_destroyer,
 };
 
 pub const kNumThreads: i32 = 10;
@@ -48,13 +48,17 @@ pub const kIterationsPerThread: i32 = 3;
 
 pub static g_traces: rt::Global<i32> = rt::Global::zeroed();
 
-pub unsafe fn Callback(env: *mut rt::c_void, args: *const vec_Val, results: *mut vec_Val) -> unique_ptr_Trap_destroyer {
+pub unsafe fn Callback(
+    env: *mut rt::c_void,
+    args: *const vec<Val>,
+    results: *mut vec<Val>,
+) -> __Cr_unique_ptr_3dab3<Trap, destroyer> {
     rt::local!(lock, lock_guard_mutex);
     lock_guard_mutex::ctor(lock, env as *mut mutex);
     let _lock = rt::guard(lock);
-    let v_1 = Val::i32__const(vec_Val::op_index_const(args, 0));
+    let v_1 = Val::i32__const(vec::<Val>::wasm_op_index_usize_const_964e9(args, 0));
     *g_traces.p() = (*g_traces.p()).wrapping_add(v_1);
-    unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    __Cr_unique_ptr_3dab3::<Trap, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
 pub unsafe fn Main(engine: *mut Engine, shared: *mut Shared_Module, mutex: *mut mutex, id: i32) {
@@ -67,14 +71,14 @@ pub unsafe fn Main(engine: *mut Engine, shared: *mut Shared_Module, mutex: *mut 
     // We set V8's stack limit to the maximum possible size that fits:
     // 512KB minus the safety margin.
     let isolate = StoreImpl::isolate(store.get() as *const StoreImpl);
-    let stack_start: usize = Stack::GetStackStart().to_usize();
-    let limit: usize = stack_start.wrapping_sub((512 * KB) as usize).wrapping_add((40 * KB) as usize);
+    let stack_start = Stack::GetStackStart().to_usize();
+    let limit = stack_start.wrapping_sub((512 * KB) as usize).wrapping_add((40 * KB) as usize);
     Isolate::SetStackLimit(isolate, limit);
     let mut module = Module::obtain(store.get(), shared);
     let _module = rt::guard(&raw mut module);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        CmpHelperNE_mutrtcvoid_Module_ptr(
+        internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_080c5::<Module>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"module.get()".as_ptr(),
@@ -100,10 +104,10 @@ pub unsafe fn Main(engine: *mut Engine, shared: *mut Shared_Module, mutex: *mut 
         }
     }
     for _ in 0..kIterationsPerThread {
-        sleep_for_i64_micro(microseconds::new_i32_0(100));
+        sleep_for::<1000000, 1000000, 1000, 1000>(microseconds::new_i32_ref(100));
         // Create imports.
-        let mut func_type: unique_ptr_FuncType_destroyer = {
-            rt::temp!(t_6, unique_ptr_ValType_destroyer);
+        let mut func_type: __Cr_unique_ptr_3dab3<FuncType, destroyer> = {
+            rt::temp!(t_6, __Cr_unique_ptr_3dab3<ValType, destroyer>);
             rt::temp!(t_4, vec_unique_ptr_ValType_destroyer);
             rt::temp!(t_5, vec_unique_ptr_ValType_destroyer);
             vec_unique_ptr_ValType_destroyer::make_unique_ptr_ValType_destroyer(t_4.p(), {
@@ -111,7 +115,7 @@ pub unsafe fn Main(engine: *mut Engine, shared: *mut Shared_Module, mutex: *mut 
                 t_6.live()
             });
             FuncType::make(t_4.live(), {
-                vec_unique_ptr_ValType_destroyer::make(t_5.p());
+                vec_unique_ptr_ValType_destroyer::wasm_make_096d5(t_5.p());
                 t_5.live()
             })
         };
@@ -121,7 +125,7 @@ pub unsafe fn Main(engine: *mut Engine, shared: *mut Shared_Module, mutex: *mut 
         let _func = rt::guard(&raw mut func);
         let mut global_type = GlobalType::make(&mut rt::scoped(ValType::make(val_kind::I32)).0, mutability::CONST);
         let _global_type = rt::guard(&raw mut global_type);
-        let mut global: unique_ptr_Global_destroyer = {
+        let mut global: __Cr_unique_ptr_3dab3<Global, destroyer> = {
             rt::temp!(t_7, Val);
             Global::make(store.get(), global_type.get(), {
                 Val::i32_(t_7.p(), id);
@@ -133,27 +137,29 @@ pub unsafe fn Main(engine: *mut Engine, shared: *mut Shared_Module, mutex: *mut 
         // With the current implementation of the WasmModuleBuilder, global
         // imports always come before function imports, regardless of the
         // order of builder()->Add*Import() calls below.
-        let mut imports = rt::room!(vec_Extern_ptr);
-        vec_Extern_ptr::make_Global_ptr_Func_ptr(&raw mut imports, global.get(), func.get());
+        let mut imports = rt::room!(vec<*mut Extern>);
+        vec::<*mut Extern>::make_T::<Global>(&raw mut imports, global.get(), func.get());
         let _imports = rt::guard(&raw mut imports);
         let mut instance = Instance::make(
             store.get(),
             module.get(),
             &raw const imports,
-            std::ptr::null_mut::<unique_ptr_Trap_destroyer>(),
+            std::ptr::null_mut::<__Cr_unique_ptr_3dab3<Trap, destroyer>>(),
         );
         let _instance = rt::guard(&raw mut instance);
         rt::local!(exports, vec_unique_ptr_Extern_destroyer);
         Instance::exports(exports, instance.op_arrow());
         let _exports = rt::guard(exports);
-        let run_func = Extern::func((*vec_unique_ptr_Extern_destroyer::op_index(exports, 0)).op_arrow());
-        let mut rets = rt::room!(vec_Val);
-        vec_Val::make_uninitialized(&raw mut rets, 0);
+        let run_func =
+            Extern::func((*vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_9cb95(exports, 0)).op_arrow());
+        let mut rets = rt::room!(vec<Val>);
+        vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut rets, 0);
         let _rets = rt::guard(&raw mut rets);
-        let mut args = rt::room!(vec_Val);
-        vec_Val::make_uninitialized(&raw mut args, 0);
+        let mut args = rt::room!(vec<Val>);
+        vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut args, 0);
         let _args = rt::guard(&raw mut args);
-        &mut rt::scoped(Func::call(run_func, &raw const args, &raw mut rets)).0 as *mut unique_ptr_Trap_destroyer;
+        &mut rt::scoped(Func::call(run_func, &raw const args, &raw mut rets)).0
+            as *mut __Cr_unique_ptr_3dab3<Trap, destroyer>;
     }
 }
 
@@ -195,29 +201,41 @@ impl WasmCapiTest_Threads_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Create module.
         let mut i32_type: [ValueType; 1] = [kWasmI32.to_ValueType()];
-        let param_i32 = FunctionSig::new(0, 1, &raw mut i32_type as *const ValueType);
+        let param_i32 = Signature::<ValueType>::new(0, 1, &raw mut i32_type as *const ValueType);
         let callback_index = WasmModuleBuilder::AddImport_FunctionSig_ptr(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            string_view { __data_: c"callback".as_ptr(), __size_: 8 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"callback".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
             &raw const param_i32,
-            string_view::__Cr_new_41bb1(),
+            basic_string_view::<i8, char_traits_i8>::new(),
             false,
             wasm_module_builder_import_encoding::kRegular,
         );
         let global_index = WasmModuleBuilder::AddGlobalImport(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            string_view { __data_: c"id".as_ptr(), __size_: 2 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"id".as_ptr(),
+                __size_: 2,
+                _of: std::marker::PhantomData,
+            },
             kWasmI32.to_ValueType(),
             false,
-            string_view::__Cr_new_41bb1(),
+            basic_string_view::<i8, char_traits_i8>::new(),
             wasm_module_builder_import_encoding::kRegular,
         );
         let mut code: [u8; 4] =
             [kExprGlobalGet as u8, global_index as u8, kExprCallFunction as u8, callback_index as u8];
-        let mut empty_sig = FunctionSig::new(0, 0, std::ptr::null::<ValueType>());
+        let mut empty_sig = Signature::<ValueType>::new(0, 0, std::ptr::null::<ValueType>());
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view { __data_: c"run".as_ptr(), __size_: 3 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"run".as_ptr(),
+                __size_: 3,
+                _of: std::marker::PhantomData,
+            },
             &raw mut code as *mut u8,
             size_of::<[u8; 4]>(),
             &raw mut empty_sig,
@@ -228,7 +246,7 @@ impl WasmCapiTest_Threads_Test {
         // Spawn threads.
         *g_traces.p() = 0;
         let mut mutex = mutex::new();
-        rt::local!(threads, [thread; 10]);
+        rt::local!(threads, [thread; kNumThreads as usize]);
         rt::construct_array(threads as *mut thread, 10usize, |e_1| *e_1 = thread::new());
         let _threads = rt::guard(threads);
         let mut i: i32 = 0;
@@ -266,7 +284,7 @@ impl WasmCapiTest_Threads_Test {
         // Each thread in each iteration adds its ID to {traces}, so in the end
         // we expect kIterationsPerThread * sum([0, ..., kNumThreads-1]).
         // Per Gauss:
-        let kExpected: i32 = kIterationsPerThread * (kNumThreads - 1) * kNumThreads / 2;
+        let kExpected = kIterationsPerThread * (kNumThreads - 1) * kNumThreads / 2;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -311,7 +329,7 @@ pub unsafe fn start_WasmCapiTest_Threads_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_65be);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Threads".as_ptr(),
@@ -324,7 +342,7 @@ pub unsafe fn start_WasmCapiTest_Threads_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/threads.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -333,10 +351,19 @@ pub unsafe fn start_WasmCapiTest_Threads_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmCapiTest(),
-            SuiteApiResolver_WasmCapiTest::GetSetUpCaseOrSuite(c"../../test/wasm-api-tests/threads.cc".as_ptr(), 74),
-            SuiteApiResolver_WasmCapiTest::GetTearDownCaseOrSuite(c"../../test/wasm-api-tests/threads.cc".as_ptr(), 74),
+            SuiteApiResolver::<WasmCapiTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/wasm-api-tests/threads.cc".as_ptr(),
+                74,
+            ),
+            SuiteApiResolver::<WasmCapiTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/wasm-api-tests/threads.cc".as_ptr(),
+                74,
+            ),
             unique_ptr_65be::release({
-                *t_4.p() = make_unique_c864();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCapiTest_Threads_Test>>(TestFactoryImpl::<
+                    WasmCapiTest_Threads_Test,
+                >::internal_new_1eb7e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -392,9 +419,9 @@ impl WasmCapiTest_MultiStoresOneThread_Test {
         let _store2 = rt::guard(&raw mut store2);
         let mut store3 = Store::make(WasmCapiTest::engine(this as *mut WasmCapiTest));
         let _store3 = rt::guard(&raw mut store3);
-        unique_ptr_Store_destroyer::reset(&raw mut store1, std::ptr::null_mut::<Store>());
-        unique_ptr_Store_destroyer::reset(&raw mut store2, std::ptr::null_mut::<Store>());
-        unique_ptr_Store_destroyer::reset(&raw mut store3, std::ptr::null_mut::<Store>());
+        __Cr_unique_ptr_3dab3::<Store, destroyer>::reset_Store_ptr(&raw mut store1, std::ptr::null_mut::<Store>());
+        __Cr_unique_ptr_3dab3::<Store, destroyer>::reset_Store_ptr(&raw mut store2, std::ptr::null_mut::<Store>());
+        __Cr_unique_ptr_3dab3::<Store, destroyer>::reset_Store_ptr(&raw mut store3, std::ptr::null_mut::<Store>());
     }
 
     #[inline]
@@ -407,44 +434,50 @@ impl WasmCapiTest_MultiStoresOneThread_Test {
 pub static WasmCapiTest_MultiStoresOneThread_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_WasmCapiTest_MultiStoresOneThread_Test_test_info_() {
-    *WasmCapiTest_MultiStoresOneThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6e88);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MultiStoresOneThread".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/wasm-api-tests/threads.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *WasmCapiTest_MultiStoresOneThread_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_6e88);
+            string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"MultiStoresOneThread".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/wasm-api-tests/threads.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        106,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_WasmCapiTest(),
+                SuiteApiResolver::<WasmCapiTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/wasm-api-tests/threads.cc".as_ptr(),
                     106,
-                );
-                t_2.live()
-            },
-            GetTypeId_WasmCapiTest(),
-            SuiteApiResolver_WasmCapiTest::GetSetUpCaseOrSuite(c"../../test/wasm-api-tests/threads.cc".as_ptr(), 106),
-            SuiteApiResolver_WasmCapiTest::GetTearDownCaseOrSuite(
-                c"../../test/wasm-api-tests/threads.cc".as_ptr(),
-                106,
-            ),
-            unique_ptr_6e88::release({
-                *t_4.p() = make_unique_7c30();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<WasmCapiTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/wasm-api-tests/threads.cc".as_ptr(),
+                    106,
+                ),
+                unique_ptr_6e88::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCapiTest_MultiStoresOneThread_Test>>(
+                        TestFactoryImpl::<WasmCapiTest_MultiStoresOneThread_Test>::internal_new_d83a7(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl WasmCapiTest_MultiStoresOneThread_Test {

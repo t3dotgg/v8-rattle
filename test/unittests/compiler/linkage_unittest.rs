@@ -5,19 +5,25 @@
 // From test/unittests/compiler/linkage-unittest.cc
 
 use crate::builtin_definitions::builtin;
+use crate::include::v8_function::Function;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{
-    Local_Function, Local_Value, MaybeLocal_String_, MaybeLocal_Value, v8_Local_Script_c65f6,
-    v8_MaybeLocal_Script_d6e5f,
-};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_primitive::{String_, new_string_type};
 use crate::include::v8_script::{Script, ScriptCompiler, ScriptCompiler_CompilationDetails};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_0030, unique_ptr_5b8b, unique_ptr_7dc2, unique_ptr_b6e2, unique_ptr_bbc5,
+    unique_ptr_ed8e,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
+use crate::src::base::flags::Flags;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::compiler::Compiler;
 use crate::src::codegen::machine_type::MachineType;
@@ -28,29 +34,22 @@ use crate::src::common::globals::{NOT_NATIVES_CODE, allocation_type, stub_call_m
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::operator::Operator;
-use crate::src::copies::base::flags::{Flags_Property_u8, base_Flags_Flag_u32_e813d};
-use crate::src::handles::handles::{
-    DirectHandle_Context, DirectHandle_SharedFunctionInfo, Handle_JSFunction, Handle_SharedFunctionInfo, Handle_String_,
-};
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::{Factory, Factory_JSFunctionBuilder};
-use crate::src::objects::casting::Cast_JSFunction_JSReceiver_Handle;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
 use crate::src::objects::code_kind::code_kind;
+use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_1ca9, make_unique_322f, make_unique_5004, make_unique_784c, make_unique_833a, make_unique_b950,
-    unique_ptr_0030, unique_ptr_5b8b, unique_ptr_7dc2, unique_ptr_b6e2, unique_ptr_bbc5, unique_ptr_ed8e,
-};
-use crate::test_::unittests::copies::lib::array::{array_const_i8_ptr_4, array_i32_11};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_CallDescriptor_ptr_mutrtcvoid;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithNativeContextAndZone, SuiteApiResolver_TestWithNativeContextAndZone,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithNativeContextAndZone;
 use crate::test_::unittests::test_utils::{
-    TestWithNativeContext, TestWithNativeContextAndZone, WithIsolateMixin_TestWithPlatform,
+    TestWithNativeContext, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_ba823,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -58,18 +57,18 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
-pub unsafe fn CompileRun(isolate: *mut Isolate, source: *const i8) -> Local_Value {
+pub unsafe fn CompileRun(isolate: *mut Isolate, source: *const i8) -> Local<Value> {
     let context = Isolate::GetCurrentContext(isolate);
-    let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+    let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
         context,
-        MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(isolate, source, new_string_type::kNormal, -1)),
+        MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, source, new_string_type::kNormal, -1)),
         std::ptr::null_mut::<ScriptOrigin>(),
     ));
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script), context))
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(Local::<Script>::op_arrow(&raw const script), context))
 }
 
 pub static dummy_operator: rt::Global<Operator> = rt::Global::zeroed();
@@ -78,7 +77,7 @@ pub unsafe fn start_dummy_operator() {
     Operator::ctor(
         dummy_operator.p(),
         IrOpcode::kParameter as u16,
-        Flags_Property_u8::new_Property(Operator::kNoWrite),
+        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoWrite),
         c"dummy".as_ptr(),
         0,
         0,
@@ -90,15 +89,18 @@ pub unsafe fn start_dummy_operator() {
 }
 
 // So we can get a real JS function.
-pub unsafe fn Compile(isolate: *mut crate::src::execution::isolate::Isolate, source: string_view) -> Handle_JSFunction {
-    let source_code: Handle_String_ = Factory::NewStringFromUtf8(
+pub unsafe fn Compile(
+    isolate: *mut crate::src::execution::isolate::Isolate,
+    source: basic_string_view<i8, char_traits_i8>,
+) -> Handle<JSFunction> {
+    let source_code = Factory::NewStringFromUtf8(
         crate::src::execution::isolate::Isolate::factory(isolate),
         source,
         allocation_type::kYoung,
     )
     .ToHandleChecked();
     let mut compilation_details = ScriptCompiler_CompilationDetails::new();
-    let shared: DirectHandle_SharedFunctionInfo = Compiler::GetSharedFunctionInfoForScript(
+    let shared = Compiler::GetSharedFunctionInfoForScript(
         isolate,
         source_code,
         &ScriptDetails::new(),
@@ -114,7 +116,9 @@ pub unsafe fn Compile(isolate: *mut crate::src::execution::isolate::Isolate, sou
             t_1,
             isolate,
             shared,
-            DirectHandle_Context::new_NativeContext(crate::src::execution::isolate::Isolate::native_context(isolate)),
+            DirectHandle::<Context>::internal_new_T_674_84c5b::<NativeContext>(
+                crate::src::execution::isolate::Isolate::native_context(isolate),
+            ),
         );
         Factory_JSFunctionBuilder::Build(t_1)
     }
@@ -123,7 +127,7 @@ pub unsafe fn Compile(isolate: *mut crate::src::execution::isolate::Isolate, sou
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LinkageTest_TestLinkageCreate_Test {
-    pub base: TestWithNativeContextAndZone,
+    pub base: WithZoneMixin<TestWithNativeContext>,
 }
 
 #[repr(C)]
@@ -158,25 +162,29 @@ pub static LinkageTest_TestLinkageCreate_Test_VTABLE: rt::Const<(
 impl LinkageTest_TestLinkageCreate_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::ctor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
         *(this as *mut *const rt::Table) =
             &raw const LinkageTest_TestLinkageCreate_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let function = Compile(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            string_view { __data_: c"a + b".as_ptr(), __size_: 5 },
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"a + b".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
         );
-        let shared = Handle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
-            JSFunction::shared(function.op_arrow().op_arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let shared = Handle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         rt::local!(info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
             info,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             shared,
             function,
             code_kind::TURBOFAN_JS,
@@ -185,7 +193,7 @@ impl LinkageTest_TestLinkageCreate_Test {
         let call_descriptor = Linkage::ComputeIncoming(OptimizedCompilationInfo::zone(info), info);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_CallDescriptor_ptr_mutrtcvoid(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_ba823::<CallDescriptor>(
                 &raw mut gtest_ar,
                 c"call_descriptor".as_ptr(),
                 c"nullptr".as_ptr(),
@@ -222,7 +230,7 @@ pub unsafe fn start_LinkageTest_TestLinkageCreate_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7dc2);
-        string::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestLinkageCreate".as_ptr(),
@@ -235,7 +243,7 @@ pub unsafe fn start_LinkageTest_TestLinkageCreate_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -244,16 +252,19 @@ pub unsafe fn start_LinkageTest_TestLinkageCreate_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver_TestWithNativeContextAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 67,
             ),
-            SuiteApiResolver_TestWithNativeContextAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 67,
             ),
             unique_ptr_7dc2::release({
-                *t_4.p() = make_unique_1ca9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LinkageTest_TestLinkageCreate_Test>>(TestFactoryImpl::<
+                    LinkageTest_TestLinkageCreate_Test,
+                >::internal_new_6c990(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -263,14 +274,14 @@ pub unsafe fn start_LinkageTest_TestLinkageCreate_Test_test_info_() {
 impl LinkageTest_TestLinkageCreate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::dtor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LinkageTest_TestLinkageJSFunctionIncoming_Test {
-    pub base: TestWithNativeContextAndZone,
+    pub base: WithZoneMixin<TestWithNativeContext>,
 }
 
 #[repr(C)]
@@ -306,20 +317,20 @@ pub static LinkageTest_TestLinkageJSFunctionIncoming_Test_VTABLE: rt::Const<(
 impl LinkageTest_TestLinkageJSFunctionIncoming_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::ctor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
         *(this as *mut *const rt::Table) =
             &raw const LinkageTest_TestLinkageJSFunctionIncoming_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         for index in 0..4usize {
-            let source = *array_const_i8_ptr_4::op_index(
+            let source = *__Cr_array_b7f31::<*const i8, 4>::op_index_const(
                 LinkageTest_TestLinkageJSFunctionIncoming_Test_TestBody_sources.p(),
                 index,
             );
-            let function = Cast_JSFunction_JSReceiver_Handle(
+            let function = internal_Cast_T_SourceLocation_520_d4b93::<JSReceiver, JSFunction>(
                 Utils::OpenHandle_Function_ptr(
-                    Local_Function::op_deref(&Local_Function::Cast_Value(CompileRun(
+                    Local::<Function>::op_deref(&Local::<Function>::v8_Cast_T_416_d5435::<Value>(CompileRun(
                         WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                         source,
                     ))),
@@ -327,15 +338,19 @@ impl LinkageTest_TestLinkageJSFunctionIncoming_Test {
                 ),
                 SourceLocation::CurrentIfDebug(),
             );
-            let shared = Handle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
-                JSFunction::shared(function.op_arrow().op_arrow()),
-                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            let shared = Handle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_8d6f3(
+                JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()),
+                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const TestWithNativeContext,
+                ),
             );
             rt::local!(info, OptimizedCompilationInfo);
             OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
                 info,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const TestWithNativeContext,
+                ),
                 shared,
                 function,
                 code_kind::TURBOFAN_JS,
@@ -344,7 +359,7 @@ impl LinkageTest_TestLinkageJSFunctionIncoming_Test {
             let call_descriptor = Linkage::ComputeIncoming(OptimizedCompilationInfo::zone(info), info);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperNE_CallDescriptor_ptr_mutrtcvoid(
+                internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_ba823::<CallDescriptor>(
                     &raw mut gtest_ar,
                     c"call_descriptor".as_ptr(),
                     c"nullptr".as_ptr(),
@@ -467,9 +482,10 @@ impl LinkageTest_TestLinkageJSFunctionIncoming_Test {
                         AssertHelper::ctor_string_view(
                             t_15.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                                 __size_: 49,
+                                _of: std::marker::PhantomData,
                             },
                             93,
                             string::to_string_view({
@@ -499,7 +515,7 @@ pub unsafe fn start_LinkageTest_TestLinkageJSFunctionIncoming_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bbc5);
-        string::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestLinkageJSFunctionIncoming".as_ptr(),
@@ -512,7 +528,7 @@ pub unsafe fn start_LinkageTest_TestLinkageJSFunctionIncoming_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -521,16 +537,18 @@ pub unsafe fn start_LinkageTest_TestLinkageJSFunctionIncoming_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver_TestWithNativeContextAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 76,
             ),
-            SuiteApiResolver_TestWithNativeContextAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 76,
             ),
             unique_ptr_bbc5::release({
-                *t_4.p() = make_unique_5004();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LinkageTest_TestLinkageJSFunctionIncoming_Test>>(
+                    TestFactoryImpl::<LinkageTest_TestLinkageJSFunctionIncoming_Test>::internal_new_cfa51(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -540,12 +558,12 @@ pub unsafe fn start_LinkageTest_TestLinkageJSFunctionIncoming_Test_test_info_() 
 impl LinkageTest_TestLinkageJSFunctionIncoming_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::dtor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
     }
 }
 
-pub static LinkageTest_TestLinkageJSFunctionIncoming_Test_TestBody_sources: rt::Const<array_const_i8_ptr_4> =
-    rt::Const::new(array_const_i8_ptr_4 {
+pub static LinkageTest_TestLinkageJSFunctionIncoming_Test_TestBody_sources: rt::Const<__Cr_array_b7f31<*const i8, 4>> =
+    rt::Const::new(__Cr_array_b7f31::<*const i8, 4> {
         __elems_: [
             c"(function() { })".as_ptr(),
             c"(function(a) { })".as_ptr(),
@@ -557,7 +575,7 @@ pub static LinkageTest_TestLinkageJSFunctionIncoming_Test_TestBody_sources: rt::
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LinkageTest_TestLinkageJSCall_Test {
-    pub base: TestWithNativeContextAndZone,
+    pub base: WithZoneMixin<TestWithNativeContext>,
 }
 
 #[repr(C)]
@@ -592,25 +610,29 @@ pub static LinkageTest_TestLinkageJSCall_Test_VTABLE: rt::Const<(
 impl LinkageTest_TestLinkageJSCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::ctor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
         *(this as *mut *const rt::Table) =
             &raw const LinkageTest_TestLinkageJSCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let function = Compile(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            string_view { __data_: c"a + c".as_ptr(), __size_: 5 },
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"a + c".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
         );
-        let shared = Handle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
-            JSFunction::shared(function.op_arrow().op_arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let shared = Handle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         rt::local!(info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
             info,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             shared,
             function,
             code_kind::TURBOFAN_JS,
@@ -618,19 +640,19 @@ impl LinkageTest_TestLinkageJSCall_Test {
         let _info = rt::guard(info);
         // Test parameter counts from 0 to 10
         for param_count in rt::values(
-            array_i32_11::begin(LinkageTest_TestLinkageJSCall_Test_TestBody_param_counts.p()).__i_,
-            array_i32_11::end(LinkageTest_TestLinkageJSCall_Test_TestBody_param_counts.p()).__i_,
+            __Cr_array_b7f31::<i32, 11>::begin_const(LinkageTest_TestLinkageJSCall_Test_TestBody_param_counts.p()).__i_,
+            __Cr_array_b7f31::<i32, 11>::end_const(LinkageTest_TestLinkageJSCall_Test_TestBody_param_counts.p()).__i_,
         ) {
             let call_descriptor = Linkage::GetJSCallDescriptor(
                 OptimizedCompilationInfo::zone(info),
                 false,
                 param_count,
-                base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-                Flags_Property_u8::new_Property(Operator::kNoProperties),
+                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperNE_CallDescriptor_ptr_mutrtcvoid(
+                internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_ba823::<CallDescriptor>(
                     &raw mut gtest_ar,
                     c"call_descriptor".as_ptr(),
                     c"nullptr".as_ptr(),
@@ -753,9 +775,10 @@ impl LinkageTest_TestLinkageJSCall_Test {
                         AssertHelper::ctor_string_view(
                             t_15.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                                 __size_: 49,
+                                _of: std::marker::PhantomData,
                             },
                             114,
                             string::to_string_view({
@@ -785,7 +808,7 @@ pub unsafe fn start_LinkageTest_TestLinkageJSCall_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b6e2);
-        string::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestLinkageJSCall".as_ptr(),
@@ -798,7 +821,7 @@ pub unsafe fn start_LinkageTest_TestLinkageJSCall_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -807,16 +830,19 @@ pub unsafe fn start_LinkageTest_TestLinkageJSCall_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver_TestWithNativeContextAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 97,
             ),
-            SuiteApiResolver_TestWithNativeContextAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 97,
             ),
             unique_ptr_b6e2::release({
-                *t_4.p() = make_unique_b950();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LinkageTest_TestLinkageJSCall_Test>>(TestFactoryImpl::<
+                    LinkageTest_TestLinkageJSCall_Test,
+                >::internal_new_7fa7a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -826,18 +852,18 @@ pub unsafe fn start_LinkageTest_TestLinkageJSCall_Test_test_info_() {
 impl LinkageTest_TestLinkageJSCall_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::dtor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
     }
 }
 
 // Test parameter counts from 0 to 10
-pub static LinkageTest_TestLinkageJSCall_Test_TestBody_param_counts: rt::Const<array_i32_11> =
-    rt::Const::new(array_i32_11 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
+pub static LinkageTest_TestLinkageJSCall_Test_TestBody_param_counts: rt::Const<__Cr_array_b7f31<i32, 11>> =
+    rt::Const::new(__Cr_array_b7f31::<i32, 11> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LinkageTest_TestLinkageRuntimeCall_Test {
-    pub base: TestWithNativeContextAndZone,
+    pub base: WithZoneMixin<TestWithNativeContext>,
 }
 
 #[repr(C)]
@@ -872,7 +898,7 @@ pub static LinkageTest_TestLinkageRuntimeCall_Test_VTABLE: rt::Const<(
 impl LinkageTest_TestLinkageRuntimeCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::ctor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
         *(this as *mut *const rt::Table) =
             &raw const LinkageTest_TestLinkageRuntimeCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -888,7 +914,7 @@ pub unsafe fn start_LinkageTest_TestLinkageRuntimeCall_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0030);
-        string::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestLinkageRuntimeCall".as_ptr(),
@@ -901,7 +927,7 @@ pub unsafe fn start_LinkageTest_TestLinkageRuntimeCall_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -910,16 +936,20 @@ pub unsafe fn start_LinkageTest_TestLinkageRuntimeCall_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver_TestWithNativeContextAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 118,
             ),
-            SuiteApiResolver_TestWithNativeContextAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 118,
             ),
             unique_ptr_0030::release({
-                *t_4.p() = make_unique_322f();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<LinkageTest_TestLinkageRuntimeCall_Test>>(TestFactoryImpl::<
+                        LinkageTest_TestLinkageRuntimeCall_Test,
+                    >::internal_new_5bedc(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -929,14 +959,14 @@ pub unsafe fn start_LinkageTest_TestLinkageRuntimeCall_Test_test_info_() {
 impl LinkageTest_TestLinkageRuntimeCall_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::dtor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LinkageTest_TestLinkageStubCall_Test {
-    pub base: TestWithNativeContextAndZone,
+    pub base: WithZoneMixin<TestWithNativeContext>,
 }
 
 #[repr(C)]
@@ -971,14 +1001,15 @@ pub static LinkageTest_TestLinkageStubCall_Test_VTABLE: rt::Const<(
 impl LinkageTest_TestLinkageStubCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::ctor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
         *(this as *mut *const rt::Table) =
             &raw const LinkageTest_TestLinkageStubCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         // TODO(bbudge) Add tests for FP registers.
-        let isolate_ptr = TestWithNativeContext::isolate(this as *const TestWithNativeContext);
+        let isolate_ptr =
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext);
         rt::local!(zone, Zone);
         Zone::ctor(zone, crate::src::execution::isolate::Isolate::allocator(isolate_ptr), c"TestBody".as_ptr());
         let _zone = rt::guard(zone);
@@ -986,7 +1017,11 @@ impl LinkageTest_TestLinkageStubCall_Test {
         rt::local!(info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::ctor(
             info,
-            string_view { __data_: c"test".as_ptr(), __size_: 4 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"test".as_ptr(),
+                __size_: 4,
+                _of: std::marker::PhantomData,
+            },
             zone,
             code_kind::FOR_TESTING,
             builtin::NoBuiltinId,
@@ -996,13 +1031,13 @@ impl LinkageTest_TestLinkageStubCall_Test {
             zone,
             &callable.descriptor(),
             0,
-            base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-            Flags_Property_u8::new_Property(Operator::kNoProperties),
+            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_CallDescriptor_ptr_mutrtcvoid(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_ba823::<CallDescriptor>(
                 &raw mut gtest_ar,
                 c"call_descriptor".as_ptr(),
                 c"nullptr".as_ptr(),
@@ -1125,9 +1160,10 @@ impl LinkageTest_TestLinkageStubCall_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         135,
                         string::to_string_view({
@@ -1210,7 +1246,7 @@ pub unsafe fn start_LinkageTest_TestLinkageStubCall_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b8b);
-        string::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestLinkageStubCall".as_ptr(),
@@ -1223,7 +1259,7 @@ pub unsafe fn start_LinkageTest_TestLinkageStubCall_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1232,16 +1268,20 @@ pub unsafe fn start_LinkageTest_TestLinkageStubCall_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver_TestWithNativeContextAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 122,
             ),
-            SuiteApiResolver_TestWithNativeContextAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 122,
             ),
             unique_ptr_5b8b::release({
-                *t_4.p() = make_unique_784c();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<LinkageTest_TestLinkageStubCall_Test>>(TestFactoryImpl::<
+                        LinkageTest_TestLinkageStubCall_Test,
+                    >::internal_new_1c049(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1251,14 +1291,14 @@ pub unsafe fn start_LinkageTest_TestLinkageStubCall_Test_test_info_() {
 impl LinkageTest_TestLinkageStubCall_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::dtor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LinkageTest_TestFPLinkageStubCall_Test {
-    pub base: TestWithNativeContextAndZone,
+    pub base: WithZoneMixin<TestWithNativeContext>,
 }
 
 #[repr(C)]
@@ -1293,13 +1333,14 @@ pub static LinkageTest_TestFPLinkageStubCall_Test_VTABLE: rt::Const<(
 impl LinkageTest_TestFPLinkageStubCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::ctor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
         *(this as *mut *const rt::Table) =
             &raw const LinkageTest_TestFPLinkageStubCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate_ptr = TestWithNativeContext::isolate(this as *const TestWithNativeContext);
+        let isolate_ptr =
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext);
         rt::local!(zone, Zone);
         Zone::ctor(zone, crate::src::execution::isolate::Isolate::allocator(isolate_ptr), c"TestBody".as_ptr());
         let _zone = rt::guard(zone);
@@ -1307,7 +1348,11 @@ impl LinkageTest_TestFPLinkageStubCall_Test {
         rt::local!(info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::ctor(
             info,
-            string_view { __data_: c"test".as_ptr(), __size_: 4 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"test".as_ptr(),
+                __size_: 4,
+                _of: std::marker::PhantomData,
+            },
             zone,
             code_kind::FOR_TESTING,
             builtin::NoBuiltinId,
@@ -1317,13 +1362,13 @@ impl LinkageTest_TestFPLinkageStubCall_Test {
             zone,
             &callable.descriptor(),
             0,
-            base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-            Flags_Property_u8::new_Property(Operator::kNoProperties),
+            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_CallDescriptor_ptr_mutrtcvoid(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_ba823::<CallDescriptor>(
                 &raw mut gtest_ar,
                 c"call_descriptor".as_ptr(),
                 c"nullptr".as_ptr(),
@@ -1473,9 +1518,10 @@ impl LinkageTest_TestFPLinkageStubCall_Test {
                     AssertHelper::ctor_string_view(
                         t_18.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         157,
                         string::to_string_view({
@@ -1538,9 +1584,10 @@ impl LinkageTest_TestFPLinkageStubCall_Test {
                     AssertHelper::ctor_string_view(
                         t_25.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         160,
                         string::to_string_view({
@@ -1603,9 +1650,10 @@ impl LinkageTest_TestFPLinkageStubCall_Test {
                     AssertHelper::ctor_string_view(
                         t_32.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         162,
                         string::to_string_view({
@@ -1661,7 +1709,7 @@ pub unsafe fn start_LinkageTest_TestFPLinkageStubCall_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed8e);
-        string::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestFPLinkageStubCall".as_ptr(),
@@ -1674,7 +1722,7 @@ pub unsafe fn start_LinkageTest_TestFPLinkageStubCall_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1683,16 +1731,20 @@ pub unsafe fn start_LinkageTest_TestFPLinkageStubCall_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver_TestWithNativeContextAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 143,
             ),
-            SuiteApiResolver_TestWithNativeContextAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 143,
             ),
             unique_ptr_ed8e::release({
-                *t_4.p() = make_unique_833a();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<LinkageTest_TestFPLinkageStubCall_Test>>(TestFactoryImpl::<
+                        LinkageTest_TestFPLinkageStubCall_Test,
+                    >::internal_new_3e235(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1702,6 +1754,6 @@ pub unsafe fn start_LinkageTest_TestFPLinkageStubCall_Test_test_info_() {
 impl LinkageTest_TestFPLinkageStubCall_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::dtor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
     }
 }

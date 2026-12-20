@@ -9,14 +9,16 @@ use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_internal::kHeapObjectTag;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__utility::pair::__Cr_make_pair_T_T_525_9be21;
 use crate::lib::source_location::source_location;
+use crate::src::base::bit_field::{BitField_DisposableStackState_0_1, base_kShift_185f4};
 use crate::src::builtins::builtins::Generate;
 use crate::src::builtins::builtins_descriptors::{
     Builtin_WasmConstructorWrapper_InterfaceDescriptor,
     Builtin_WasmConstructorWrapper_InterfaceDescriptor_ParameterIndices, Builtin_WasmMethodWrapper_InterfaceDescriptor,
     Builtin_WasmMethodWrapper_InterfaceDescriptor_ParameterIndices,
 };
-use crate::src::builtins::copies::lib::__utility::pair::make_pair_MachineType_TNode_String__ref;
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_50cf2, __Cr_source_location___impl_value_7da08,
     __Cr_source_location___impl_value_87794, __Cr_source_location___impl_value_9d1cd,
@@ -24,12 +26,7 @@ use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_d309b, __Cr_source_location___impl_value_f705e,
 };
 use crate::src::builtins::copies::src::codegen::tnode::{
-    TNode_Name, TNode_NativeContext, TNode_Symbol, TNode_WasmImportData, TNode_WasmInstanceObject,
-    TNode_WasmTrustedInstanceData,
-};
-use crate::src::builtins::copies::src::compiler::code_assembler::{
-    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_Object_1, TypedCodeAssemblerVariable_HeapObject,
-    TypedCodeAssemblerVariable_IntPtrT, TypedCodeAssemblerVariable_NativeContext, TypedCodeAssemblerVariable_Uint32T,
+    PhiMachineRepresentationOf_HeapObject, PhiMachineRepresentationOf_IntPtrT, PhiMachineRepresentationOf_NativeContext,
 };
 use crate::src::codegen::code_stub_assembler::{CodeStubArguments, CodeStubAssembler};
 use crate::src::codegen::external_reference::ExternalReference;
@@ -42,20 +39,31 @@ use crate::src::codegen::interface_descriptors::{
 };
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::tnode::{
-    TNode_BoolT, TNode_Context, TNode_FixedArray, TNode_Float32T, TNode_Float64T, TNode_HeapObject, TNode_Int32T,
-    TNode_IntPtrT, TNode_IntegralT, TNode_JSFunction, TNode_MaybeObject, TNode_Object, TNode_String_, TNode_Word32T,
-    TNode_WordT,
+    BoolT, Float32T, Float64T, Int32T, IntPtrT, IntegralT, PhiMachineRepresentationOf,
+    PhiMachineRepresentationOf_Object, TNode, Uint16T, Uint32T, Word32T, WordT,
 };
 use crate::src::common::globals::goto_hint;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_Object_0,
-    TypedCodeAssemblerVariable_Object,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_HeapObject_1,
+    CodeAssembler_CheckedNode_Object_0, CodeAssembler_CheckedNode_Object_1, TypedCodeAssemblerVariable,
 };
-use crate::src::copies::lib::__optional::optional::optional_MachineType;
 use crate::src::execution::frame_constants::{CommonFrameConstants, WasmFrameConstants};
 use crate::src::execution::frames::StackFrame;
 use crate::src::heap::memory_chunk::MemoryChunk;
+use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::JSObject;
+use crate::src::objects::name::{Name, Symbol};
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::property_details::property_kind;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String_;
+use crate::src::objects::tagged::ReadOnly;
+use crate::src::objects::union::{JSAny, MaybeObject, internal_Union_e13b5};
 use crate::src::runtime::runtime::Runtime;
 use crate::src::wasm::wasm_objects::{
     WasmImportData, WasmInstanceObject, WasmTrustedInstanceData, kConstructorFunctionContextSlot,
@@ -64,8 +72,8 @@ use crate::src::wasm::wasm_objects::{
 use rt::offset_of;
 
 impl WasmBuiltinsAssembler {
-    pub unsafe fn LoadInstanceDataFromFrame(this: *mut Self) -> TNode_WasmTrustedInstanceData {
-        CodeAssembler::TrustedCast_WasmTrustedInstanceData_Object(
+    pub unsafe fn LoadInstanceDataFromFrame(this: *mut Self) -> TNode<WasmTrustedInstanceData> {
+        CodeAssembler::compiler_TrustedCast_T_i8_ptr_i8_ptr_600_51e69::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             CodeStubAssembler::LoadFromParentFrame(
                 this as *mut CodeStubAssembler,
@@ -78,18 +86,21 @@ impl WasmBuiltinsAssembler {
 
     pub unsafe fn LoadTrustedDataFromInstance(
         this: *mut Self,
-        instance_object: TNode_WasmInstanceObject,
-    ) -> TNode_WasmTrustedInstanceData {
+        instance_object: TNode<WasmInstanceObject>,
+    ) -> TNode<WasmTrustedInstanceData> {
         CodeStubAssembler::LoadTrustedPointerFromObject_4_4(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_WasmInstanceObject(instance_object),
+            TNode::<HeapObject>::new_T::<WasmInstanceObject>(instance_object),
             offset_of!(WasmInstanceObject, trusted_data_) as i32,
         )
     }
 
-    pub unsafe fn LoadContextFromWasmOrJsFrame(this: *mut Self) -> TNode_NativeContext {
-        rt::local!(context_result, TypedCodeAssemblerVariable_NativeContext);
-        TypedCodeAssemblerVariable_NativeContext::ctor(context_result, &raw mut (*this).base.base_CodeAssembler);
+    pub unsafe fn LoadContextFromWasmOrJsFrame(this: *mut Self) -> TNode<NativeContext> {
+        rt::local!(context_result, TypedCodeAssemblerVariable<NativeContext>);
+        TypedCodeAssemblerVariable::<NativeContext>::ctor::<{ PhiMachineRepresentationOf_NativeContext }>(
+            context_result,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _context_result = rt::guard(context_result);
         let marker_or_context = CodeStubAssembler::LoadFromParentFrame(
             this as *mut CodeStubAssembler,
@@ -109,9 +120,9 @@ impl WasmBuiltinsAssembler {
         // has a Smi tag, so the check does the right thing).
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsNotSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsNotSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(marker_or_context),
+                TNode::<MaybeObject>::new_T::<Object>(marker_or_context),
             )),
             is_js_function,
             goto_hint::kNone,
@@ -123,15 +134,15 @@ impl WasmBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             CodeAssembler::WordEqual(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_WordT::new_IntPtrT(marker),
-                TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(
+                TNode::<WordT>::new_T::<IntPtrT>(marker),
+                TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
                     &raw mut (*this).base.base_CodeAssembler,
                     StackFrame::TypeToMarker(StackFrame::WASM) as isize,
                 )),
             ),
         );
         let instance_data =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeStubAssembler::LoadFromParentFrame(
                     this as *mut CodeStubAssembler,
@@ -139,11 +150,11 @@ impl WasmBuiltinsAssembler {
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-        TypedCodeAssemblerVariable_NativeContext::op_assign(
+        TypedCodeAssemblerVariable::<NativeContext>::op_assign(
             context_result,
             Self::LoadContextFromInstanceData(
                 this,
-                CodeAssembler::TrustedCast_feaa(
+                CodeAssembler::compiler_TrustedCast_T_i8_ptr_i8_ptr_600_51e69::<HeapObject>(
                     &raw mut (*this).base.base_CodeAssembler,
                     instance_data,
                     c"from trusted stack slot".as_ptr(),
@@ -153,27 +164,27 @@ impl WasmBuiltinsAssembler {
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, is_js_function);
-        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context_Context(&mut CodeAssembler::Cast_Object(
+        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             marker_or_context,
             rt::EMPTY.as_ptr(),
         ));
-        TypedCodeAssemblerVariable_NativeContext::op_assign(
+        TypedCodeAssemblerVariable::<NativeContext>::op_assign(
             context_result,
             CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, context),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
-        TypedCodeAssemblerVariable_NativeContext::value(context_result)
+        TypedCodeAssemblerVariable::<NativeContext>::value(context_result)
     }
 
     pub unsafe fn LoadContextFromInstanceData(
         this: *mut Self,
-        trusted_data: TNode_WasmTrustedInstanceData,
-    ) -> TNode_NativeContext {
-        CodeAssembler_CheckedNode_Object_0::to_TNode_NativeContext_NativeContext(&mut CodeAssembler::Cast(
+        trusted_data: TNode<WasmTrustedInstanceData>,
+    ) -> TNode<NativeContext> {
+        CodeAssembler_CheckedNode_Object_0::to_TNode_NativeContext(&mut CodeAssembler::Cast(
             &raw mut (*this).base.base_CodeAssembler,
-            CodeAssembler::Load_Node_ptr(
+            CodeAssembler::Load_MachineType_Node_ptr_Node_ptr(
                 &raw mut (*this).base.base_CodeAssembler,
                 MachineType::AnyTagged(),
                 trusted_data.to_Node_ptr(),
@@ -189,47 +200,47 @@ impl WasmBuiltinsAssembler {
 
     pub unsafe fn LoadTablesFromInstanceData(
         this: *mut Self,
-        trusted_data: TNode_WasmTrustedInstanceData,
-    ) -> TNode_FixedArray {
+        trusted_data: TNode<WasmTrustedInstanceData>,
+    ) -> TNode<FixedArray> {
         CodeStubAssembler::LoadObjectField_FixedArray(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_WasmTrustedInstanceData(trusted_data),
+            TNode::<HeapObject>::new_T::<WasmTrustedInstanceData>(trusted_data),
             WasmTrustedInstanceData::kTablesOffset as i32,
         )
     }
 
     pub unsafe fn LoadFuncRefsFromInstanceData(
         this: *mut Self,
-        trusted_data: TNode_WasmTrustedInstanceData,
-    ) -> TNode_FixedArray {
+        trusted_data: TNode<WasmTrustedInstanceData>,
+    ) -> TNode<FixedArray> {
         CodeStubAssembler::LoadObjectField_FixedArray(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_WasmTrustedInstanceData(trusted_data),
+            TNode::<HeapObject>::new_T::<WasmTrustedInstanceData>(trusted_data),
             WasmTrustedInstanceData::kFuncRefsOffset as i32,
         )
     }
 
     pub unsafe fn LoadManagedObjectMapsFromInstanceData(
         this: *mut Self,
-        trusted_data: TNode_WasmTrustedInstanceData,
-    ) -> TNode_FixedArray {
+        trusted_data: TNode<WasmTrustedInstanceData>,
+    ) -> TNode<FixedArray> {
         CodeStubAssembler::LoadObjectField_FixedArray(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_WasmTrustedInstanceData(trusted_data),
+            TNode::<HeapObject>::new_T::<WasmTrustedInstanceData>(trusted_data),
             WasmTrustedInstanceData::kManagedObjectMapsOffset as i32,
         )
     }
 
-    pub unsafe fn StringToFloat64(this: *mut Self, input: TNode_String_) -> TNode_Float64T {
+    pub unsafe fn StringToFloat64(this: *mut Self, input: TNode<String_>) -> TNode<Float64T> {
         let string_to_float64 = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::wasm_string_to_f64(),
         );
-        TNode_Float64T::UncheckedCast(CodeAssembler::CallCFunction_pair_MachineType_TNode_String_(
+        TNode::<Float64T>::UncheckedCast(CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_1647::<String_>(
             &raw mut (*this).base.base_CodeAssembler,
             string_to_float64.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::Float64()),
-            make_pair_MachineType_TNode_String__ref(MachineType::AnyTagged(), input),
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::Float64()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<String_>>(MachineType::AnyTagged(), input),
         ))
     }
 }
@@ -266,7 +277,10 @@ impl WasmFloat32ToNumberAssembler {
         let val = Self::UncheckedParameter_Float32T(this, WasmFloat32ToNumberDescriptor::kValue);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeFloat32ToTagged(&raw mut (*this).base.base, val)),
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeFloat32ToTagged(
+                &raw mut (*this).base.base,
+                val,
+            )),
         );
     }
 
@@ -274,8 +288,8 @@ impl WasmFloat32ToNumberAssembler {
     pub unsafe fn UncheckedParameter_Float32T(
         this: *mut Self,
         index: WasmFloat32ToNumberDescriptor_ParameterIndices,
-    ) -> TNode_Float32T {
-        CodeAssembler::UncheckedParameter_Float32T(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<Float32T> {
+        CodeAssembler::UncheckedParameter::<Float32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -319,7 +333,10 @@ impl WasmFloat64ToNumberAssembler {
         let val = Self::UncheckedParameter_Float64T(this, WasmFloat64ToTaggedDescriptor::kValue);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeFloat64ToTagged(&raw mut (*this).base.base, val)),
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeFloat64ToTagged(
+                &raw mut (*this).base.base,
+                val,
+            )),
         );
     }
 
@@ -327,8 +344,8 @@ impl WasmFloat64ToNumberAssembler {
     pub unsafe fn UncheckedParameter_Float64T(
         this: *mut Self,
         index: WasmFloat64ToTaggedDescriptor_ParameterIndices,
-    ) -> TNode_Float64T {
-        CodeAssembler::UncheckedParameter_Float64T(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<Float64T> {
+        CodeAssembler::UncheckedParameter::<Float64T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -372,7 +389,7 @@ impl WasmFloat64ToStringAssembler {
         let val = Self::UncheckedParameter_Float64T(this, WasmFloat64ToTaggedDescriptor::kValue);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_String_(CodeStubAssembler::Float64ToString(&raw mut (*this).base.base, val)),
+            TNode::<Object>::new_T::<String_>(CodeStubAssembler::Float64ToString(&raw mut (*this).base.base, val)),
         );
     }
 
@@ -380,8 +397,8 @@ impl WasmFloat64ToStringAssembler {
     pub unsafe fn UncheckedParameter_Float64T(
         this: *mut Self,
         index: WasmFloat64ToTaggedDescriptor_ParameterIndices,
-    ) -> TNode_Float64T {
-        CodeAssembler::UncheckedParameter_Float64T(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<Float64T> {
+        CodeAssembler::UncheckedParameter::<Float64T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -443,7 +460,7 @@ impl JSToWasmLazyDeoptContinuationAssembler {
         this: *mut Self,
         index: SingleParameterOnStackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -498,8 +515,8 @@ impl WasmToJsWrapperCSAAssembler {
     pub unsafe fn UncheckedParameter_WasmImportData(
         this: *mut Self,
         index: WasmToJSWrapperDescriptor_ParameterIndices,
-    ) -> TNode_WasmImportData {
-        CodeAssembler::UncheckedParameter_WasmImportData(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<WasmImportData> {
+        CodeAssembler::UncheckedParameter::<WasmImportData>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -543,13 +560,13 @@ impl WasmToJsWrapperInvalidSigAssembler {
         let data = Self::UncheckedParameter_WasmImportData(this, WasmToJSWrapperDescriptor::kWasmImportData);
         let context = CodeStubAssembler::LoadObjectField_Context(
             &raw mut (*this).base.base,
-            TNode_HeapObject::new_WasmImportData(data),
+            TNode::<HeapObject>::new_T::<WasmImportData>(data),
             offset_of!(WasmImportData, native_context_) as i32,
         );
-        CodeAssembler::CallRuntime_Object(
+        CodeAssembler::CallRuntime::<Object>(
             &raw mut (*this).base.base.base_CodeAssembler,
             Runtime::kWasmThrowJSTypeError,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base.base_CodeAssembler);
     }
@@ -558,8 +575,8 @@ impl WasmToJsWrapperInvalidSigAssembler {
     pub unsafe fn UncheckedParameter_WasmImportData(
         this: *mut Self,
         index: WasmToJSWrapperDescriptor_ParameterIndices,
-    ) -> TNode_WasmImportData {
-        CodeAssembler::UncheckedParameter_WasmImportData(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<WasmImportData> {
+        CodeAssembler::UncheckedParameter::<WasmImportData>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -609,16 +626,15 @@ impl WasmConstructorWrapperAssembler {
             Builtin_WasmConstructorWrapper_InterfaceDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_87794.p() }),
         );
-        let target =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction_JSFunction(&mut CodeAssembler::Cast_Object(
-                &raw mut (*this).base.base.base_CodeAssembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-                    &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                    context,
-                    WasmConstructorWrapperAssembler_GenerateWasmConstructorWrapperImpl_kSlot,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let target = CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
+            &raw mut (*this).base.base.base_CodeAssembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
+                &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
+                context,
+                WasmConstructorWrapperAssembler_GenerateWasmConstructorWrapperImpl_kSlot,
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         let new_target = Self::Parameter_Object(
             this,
             Builtin_WasmConstructorWrapper_InterfaceDescriptor::kJSNewTarget,
@@ -640,7 +656,7 @@ impl WasmConstructorWrapperAssembler {
         let _create_object = rt::guard(create_object);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndefined(
                 &raw mut (*this).base.base,
                 new_target,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_50cf2.p() }),
@@ -652,10 +668,16 @@ impl WasmConstructorWrapperAssembler {
         // JSReceiver.
         rt::local!(args, CodeStubArguments);
         CodeStubArguments::ctor(args, &raw mut (*this).base.base, argc);
-        let mut result = CodeAssembler::CallBuiltin_Object_e470(
+        let mut result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_1449::<
+            JSFunction,
+            Int32T,
+            Int32T,
+            ReadOnly<Undefined>,
+            Object,
+        >(
             &raw mut (*this).base.base.base_CodeAssembler,
             builtin::CallFunctionForwardVarargs,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             target,
             CodeAssembler::Int32Constant(&raw mut (*this).base.base.base_CodeAssembler, 1),
             CodeAssembler::Int32Constant(&raw mut (*this).base.base.base_CodeAssembler, 0),
@@ -663,18 +685,18 @@ impl WasmConstructorWrapperAssembler {
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 &raw mut (*this).base.base,
-                TNode_MaybeObject::new_Object(result),
+                TNode::<MaybeObject>::new_T::<Object>(result),
             )),
             create_object,
             goto_hint::kFallthrough,
         );
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSReceiver(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSReceiver(
                 &raw mut (*this).base.base,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     result,
                     rt::EMPTY.as_ptr(),
@@ -685,7 +707,7 @@ impl WasmConstructorWrapperAssembler {
         );
         CodeStubArguments::PopAndReturn(
             args,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 result,
                 rt::EMPTY.as_ptr(),
@@ -697,26 +719,26 @@ impl WasmConstructorWrapperAssembler {
             Builtin_WasmConstructorWrapper_InterfaceDescriptor::kJSTarget,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9d1cd.p() }),
         );
-        result = CodeAssembler::CallBuiltin_Object_c77c(
+        result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<JSFunction, Object, Object>(
             &raw mut (*this).base.base.base_CodeAssembler,
             builtin::FastNewObject,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             this_constructor,
             new_target,
         );
         CodeStubArguments::PopAndReturn(
             args,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 result,
                 rt::EMPTY.as_ptr(),
             )),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, non_construct_call);
-        CodeAssembler::TailCallBuiltin_TNode_JSFunction_TNode_Int32T(
+        CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_1481::<JSFunction, Int32T>(
             &raw mut (*this).base.base.base_CodeAssembler,
             builtin::CallFunction_ReceiverIsNullOrUndefined,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             target,
             argc,
         );
@@ -727,7 +749,7 @@ impl WasmConstructorWrapperAssembler {
         this: *mut Self,
         index: Builtin_WasmConstructorWrapper_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -736,7 +758,7 @@ impl WasmConstructorWrapperAssembler {
         this: *mut Self,
         index: Builtin_WasmConstructorWrapper_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSFunction {
+    ) -> TNode<JSFunction> {
         CodeAssembler::Parameter_JSFunction(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -745,7 +767,7 @@ impl WasmConstructorWrapperAssembler {
         this: *mut Self,
         index: Builtin_WasmConstructorWrapper_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -753,8 +775,8 @@ impl WasmConstructorWrapperAssembler {
     pub unsafe fn UncheckedParameter_Int32T(
         this: *mut Self,
         index: Builtin_WasmConstructorWrapper_InterfaceDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<Int32T> {
+        CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -809,25 +831,31 @@ impl WasmMethodWrapperAssembler {
             Builtin_WasmMethodWrapper_InterfaceDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b68a7.p() }),
         );
-        let target =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction_JSFunction(&mut CodeAssembler::Cast_Object(
-                &raw mut (*this).base.base.base_CodeAssembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-                    &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                    context,
-                    WasmMethodWrapperAssembler_GenerateWasmMethodWrapperImpl_kSlot,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let target = CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
+            &raw mut (*this).base.base.base_CodeAssembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
+                &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
+                context,
+                WasmMethodWrapperAssembler_GenerateWasmMethodWrapperImpl_kSlot,
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         let start_index = CodeAssembler::Int32Constant(&raw mut (*this).base.base.base_CodeAssembler, 0);
-        let receiver = TNode_Object::new_JSAny(CodeStubArguments::GetReceiver(args));
+        let receiver = TNode::<Object>::new_T::<JSAny>(CodeStubArguments::GetReceiver(args));
         // We push the receiver twice: once into the usual receiver slot, where
         // the Wasm function callee ignores it; once more as the first parameter.
         let already_on_stack = CodeAssembler::Int32Constant(&raw mut (*this).base.base.base_CodeAssembler, 2);
-        let result = CodeAssembler::CallBuiltin_Object_c85f(
+        let result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_T_1449::<
+            JSFunction,
+            Int32T,
+            Int32T,
+            Object,
+            Object,
+            Object,
+        >(
             &raw mut (*this).base.base.base_CodeAssembler,
             builtin::CallFunctionForwardVarargs,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             target,
             already_on_stack,
             start_index,
@@ -836,7 +864,7 @@ impl WasmMethodWrapperAssembler {
         );
         CodeStubArguments::PopAndReturn(
             args,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 result,
                 rt::EMPTY.as_ptr(),
@@ -849,7 +877,7 @@ impl WasmMethodWrapperAssembler {
         this: *mut Self,
         index: Builtin_WasmMethodWrapper_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -857,8 +885,8 @@ impl WasmMethodWrapperAssembler {
     pub unsafe fn UncheckedParameter_Int32T(
         this: *mut Self,
         index: Builtin_WasmMethodWrapper_InterfaceDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<Int32T> {
+        CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -873,10 +901,10 @@ impl WasmMethodWrapperAssembler {
 pub const WasmMethodWrapperAssembler_GenerateWasmMethodWrapperImpl_kSlot: i32 = kMethodWrapperContextSlot;
 
 impl WasmBuiltinsAssembler {
-    pub unsafe fn InSharedSpace(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
+    pub unsafe fn InSharedSpace(this: *mut Self, object: TNode<HeapObject>) -> TNode<BoolT> {
         let address = CodeAssembler::BitcastTaggedToWord(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_HeapObject(object),
+            TNode::<Object>::new_T::<HeapObject>(object),
         );
         CodeStubAssembler::IsPageFlagSet(
             this as *mut CodeStubAssembler,
@@ -885,13 +913,13 @@ impl WasmBuiltinsAssembler {
         )
     }
 
-    pub unsafe fn LoadWasmRefFromSlot(this: *mut Self, object: TNode_Object, offset: TNode_IntPtrT) -> TNode_Object {
+    pub unsafe fn LoadWasmRefFromSlot(this: *mut Self, object: TNode<Object>, offset: TNode<IntPtrT>) -> TNode<Object> {
         let untagged_offset = CodeAssembler::IntPtrSub_TNode_IntPtrT(
             &raw mut (*this).base.base_CodeAssembler,
             offset,
             CodeAssembler::IntPtrConstant(&raw mut (*this).base.base_CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Object_Object(&mut CodeAssembler::Cast(
+        CodeAssembler_CheckedNode_Object_0::to_TNode_Object(&mut CodeAssembler::Cast(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::LoadFromObject(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -952,22 +980,25 @@ impl WasmGetOwnPropertyAssembler {
         let _return_undefined = rt::guard(return_undefined);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 &raw mut (*this).base.base,
-                TNode_MaybeObject::new_Object(object),
+                TNode::<MaybeObject>::new_T::<Object>(object),
             )),
             return_undefined,
             goto_hint::kNone,
         );
-        let heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-            &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base.base_CodeAssembler, object, rt::EMPTY.as_ptr()),
-        );
+        let heap_object =
+            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base.base_CodeAssembler,
+                object,
+                rt::EMPTY.as_ptr(),
+            ));
         let map = CodeStubAssembler::LoadMap(&raw mut (*this).base.base, heap_object);
         let instance_type =
-            TNode_Int32T::new_Uint16T(CodeStubAssembler::LoadMapInstanceType(&raw mut (*this).base.base, map));
+            TNode::<Int32T>::new_T::<Uint16T>(CodeStubAssembler::LoadMapInstanceType(&raw mut (*this).base.base, map));
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSReceiverInstanceType(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSReceiverInstanceType(
                 &raw mut (*this).base.base,
                 instance_type,
             )),
@@ -976,7 +1007,7 @@ impl WasmGetOwnPropertyAssembler {
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSpecialReceiverInstanceType(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsSpecialReceiverInstanceType(
                 &raw mut (*this).base.base,
                 instance_type,
             )),
@@ -984,26 +1015,35 @@ impl WasmGetOwnPropertyAssembler {
             goto_hint::kNone,
         );
         let js_object =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSObject_JSObject(&mut CodeAssembler::Cast_HeapObject(
+            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 heap_object,
                 rt::EMPTY.as_ptr(),
             ));
         {
-            rt::local!(var_meta_storage, TypedCodeAssemblerVariable_HeapObject);
-            TypedCodeAssemblerVariable_HeapObject::ctor(
+            rt::local!(var_meta_storage, TypedCodeAssemblerVariable<HeapObject>);
+            TypedCodeAssemblerVariable::<HeapObject>::ctor::<{ PhiMachineRepresentationOf_HeapObject }>(
                 var_meta_storage,
                 &raw mut (*this).base.base.base_CodeAssembler,
             );
             let _var_meta_storage = rt::guard(var_meta_storage);
-            rt::local!(var_entry, TypedCodeAssemblerVariable_IntPtrT);
-            TypedCodeAssemblerVariable_IntPtrT::ctor(var_entry, &raw mut (*this).base.base.base_CodeAssembler);
+            rt::local!(var_entry, TypedCodeAssemblerVariable<IntPtrT>);
+            TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
+                var_entry,
+                &raw mut (*this).base.base.base_CodeAssembler,
+            );
             let _var_entry = rt::guard(var_entry);
-            rt::local!(var_value, TypedCodeAssemblerVariable_Object);
-            TypedCodeAssemblerVariable_Object::ctor(var_value, &raw mut (*this).base.base.base_CodeAssembler);
+            rt::local!(var_value, TypedCodeAssemblerVariable<Object>);
+            TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+                var_value,
+                &raw mut (*this).base.base.base_CodeAssembler,
+            );
             let _var_value = rt::guard(var_value);
-            rt::local!(var_details, TypedCodeAssemblerVariable_Uint32T);
-            TypedCodeAssemblerVariable_Uint32T::ctor(var_details, &raw mut (*this).base.base.base_CodeAssembler);
+            rt::local!(var_details, TypedCodeAssemblerVariable<Uint32T>);
+            TypedCodeAssemblerVariable::<Uint32T>::ctor::<{ PhiMachineRepresentationOf }>(
+                var_details,
+                &raw mut (*this).base.base.base_CodeAssembler,
+            );
             let _var_details = rt::guard(var_details);
             rt::local!(if_found_fast, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
@@ -1030,7 +1070,7 @@ impl WasmGetOwnPropertyAssembler {
                 &raw mut (*this).base.base,
                 js_object,
                 map,
-                TNode_Name::new_Symbol(symbol),
+                TNode::<Name>::new_T::<Symbol>(symbol),
                 if_found_fast,
                 if_found_dict,
                 var_meta_storage,
@@ -1039,51 +1079,55 @@ impl WasmGetOwnPropertyAssembler {
                 return_undefined,
             );
             CodeStubAssembler::Bind(&raw mut (*this).base.base, if_found_fast);
-            let descriptors = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_DescriptorArray_DescriptorArray(
-                &mut CodeAssembler::Cast_HeapObject(
+            let descriptors =
+                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_DescriptorArray(&mut CodeAssembler::Cast_T::<
+                    HeapObject,
+                >(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TypedCodeAssemblerVariable_HeapObject::value(var_meta_storage),
+                    TypedCodeAssemblerVariable::<HeapObject>::value(var_meta_storage),
                     rt::EMPTY.as_ptr(),
-                ),
-            );
+                ));
             CodeStubAssembler::LoadPropertyFromFastObject_TypedCodeAssemblerVariable_Uint32T_ptr(
                 &raw mut (*this).base.base,
-                TNode_HeapObject::new_JSObject(js_object),
+                TNode::<HeapObject>::new_T::<JSObject>(js_object),
                 map,
                 descriptors,
-                TypedCodeAssemblerVariable_IntPtrT::value(var_entry),
+                TypedCodeAssemblerVariable::<IntPtrT>::value(var_entry),
                 var_details,
                 var_value,
             );
             CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, got_value);
             CodeStubAssembler::Bind(&raw mut (*this).base.base, if_found_dict);
-            let dictionary = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_NameDictionary_NameDictionary(
-                &mut CodeAssembler::Cast_HeapObject(
+            let dictionary = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_NameDictionary(
+                &mut CodeAssembler::Cast_T::<HeapObject>(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TypedCodeAssemblerVariable_HeapObject::value(var_meta_storage),
+                    TypedCodeAssemblerVariable::<HeapObject>::value(var_meta_storage),
                     rt::EMPTY.as_ptr(),
                 ),
             );
             CodeStubAssembler::LoadPropertyFromDictionary_NameDictionary(
                 &raw mut (*this).base.base,
                 dictionary,
-                TypedCodeAssemblerVariable_IntPtrT::value(var_entry),
+                TypedCodeAssemblerVariable::<IntPtrT>::value(var_entry),
                 var_details,
                 var_value,
             );
             CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, got_value);
             CodeStubAssembler::Bind(&raw mut (*this).base.base, got_value);
-            let kind = CodeStubAssembler::DecodeWord32_BitField_PropertyKind_0_1(
+            let kind = CodeStubAssembler::DecodeWord32::<
+                { base_kShift_185f4 },
+                { BitField_DisposableStackState_0_1::base_kMask_b80cf },
+            >(
                 &raw mut (*this).base.base,
-                TNode_Word32T::new_Uint32T(TypedCodeAssemblerVariable_Uint32T::value(var_details)),
+                TNode::<Word32T>::new_T::<Uint32T>(TypedCodeAssemblerVariable::<Uint32T>::value(var_details)),
             );
-            let kData: i32 = property_kind::kData;
+            let kData = property_kind::kData;
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    TNode_Word32T::new_Uint32T(kind),
-                    TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                    TNode::<Word32T>::new_T::<Uint32T>(kind),
+                    TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                         &raw mut (*this).base.base.base_CodeAssembler,
                         kData,
                     )),
@@ -1094,9 +1138,9 @@ impl WasmGetOwnPropertyAssembler {
             CodeStubAssembler::GotoIfLazyClosure(
                 &raw mut (*this).base.base,
                 CodeAssembler_CheckedNode_Object_1::to_TNode_JSAnyOrSharedFunctionInfo_JSAnyOrSharedFunctionInfo(
-                    &mut CodeAssembler::Cast_Object(
+                    &mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        TypedCodeAssemblerVariable_Object::value(var_value),
+                        TypedCodeAssemblerVariable::<Object>::value(var_value),
                         rt::EMPTY.as_ptr(),
                     ),
                 ),
@@ -1104,13 +1148,15 @@ impl WasmGetOwnPropertyAssembler {
             );
             CodeAssembler::Return_TNode_Object(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TypedCodeAssemblerVariable_Object::value(var_value),
+                TypedCodeAssemblerVariable::<Object>::value(var_value),
             );
         }
         CodeStubAssembler::Bind(&raw mut (*this).base.base, return_undefined);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                &raw mut (*this).base.base,
+            )),
         );
     }
 
@@ -1119,7 +1165,7 @@ impl WasmGetOwnPropertyAssembler {
         this: *mut Self,
         index: WasmGetOwnPropertyDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1128,7 +1174,7 @@ impl WasmGetOwnPropertyAssembler {
         this: *mut Self,
         index: WasmGetOwnPropertyDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Symbol {
+    ) -> TNode<Symbol> {
         CodeAssembler::Parameter_Symbol(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 

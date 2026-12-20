@@ -4,24 +4,19 @@
 //
 // From test/unittests/wasm/wasm-macro-gen-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_5c63_55c63, __Cr_unique_ptr_74e1_774e1, make_unique_T_712, unique_ptr_1a01, unique_ptr_2861,
+    unique_ptr_3dc2, unique_ptr_406e, unique_ptr_488a, unique_ptr_737d, unique_ptr_73a2, unique_ptr_7de6,
+    unique_ptr_a24d, unique_ptr_bacf, unique_ptr_e6b3, unique_ptr_edc1,
+};
 use crate::lib::string::string;
-use crate::src::base::macros::bit_cast_usize_f64;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::codegen::machine_type::{MachineType, machine_representation, machine_semantic};
-use crate::src::copies::base::macros::{bit_cast_i32_f32, bit_cast_u32_f32};
 use crate::src::wasm::wasm_opcodes::{kExprCallIndirect, kExprF32Const, kExprF64Const, kExprI32Const, kExprLocalGet};
 use crate::test_::common::wasm::wasm_macro_gen::{LoadStoreOpcodeOf, ToByte};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_5c63_55c63, __Cr_unique_ptr_74e1_774e1, make_unique_3a8f, make_unique_3d1a, make_unique_3e65,
-    make_unique_49b9, make_unique_50ec, make_unique_7211, make_unique_83f2, make_unique_958e, make_unique_99eb,
-    make_unique_9d73, make_unique_d02a, make_unique_df9b, make_unique_ee35, make_unique_fb77, unique_ptr_1a01,
-    unique_ptr_2861, unique_ptr_3dc2, unique_ptr_406e, unique_ptr_488a, unique_ptr_737d, unique_ptr_73a2,
-    unique_ptr_7de6, unique_ptr_a24d, unique_ptr_bacf, unique_ptr_e6b3, unique_ptr_edc1,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmMacroGenTest, SuiteApiResolver_WasmMacroGenTest,
-};
-use crate::test_::unittests::test_utils::TestWithZone;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmMacroGenTest;
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -29,14 +24,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmMacroGenTest {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -69,12 +64,18 @@ pub static WasmMacroGenTest_VTABLE: rt::Const<(rt::VTable<WasmMacroGenTest_vtabl
 impl WasmMacroGenTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WasmMacroGenTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -521,10 +522,10 @@ impl WasmMacroGenTest_Constants_Test {
         {
             let code: [u8; 5] = [
                 kExprF32Const as u8,
-                bit_cast_i32_f32(&1.0) as u8,
-                (bit_cast_u32_f32(&1.0) >> 8) as u8,
-                (bit_cast_u32_f32(&1.0) >> 16) as u8,
-                (bit_cast_u32_f32(&1.0) >> 24) as u8,
+                base_bit_cast_T_144_2b5b3::<f32, i32>(&1.0) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&1.0) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&1.0) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&1.0) >> 24) as u8,
             ];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -557,10 +558,10 @@ impl WasmMacroGenTest_Constants_Test {
         {
             let code: [u8; 5] = [
                 kExprF32Const as u8,
-                bit_cast_i32_f32(&10000.0) as u8,
-                (bit_cast_u32_f32(&10000.0) >> 8) as u8,
-                (bit_cast_u32_f32(&10000.0) >> 16) as u8,
-                (bit_cast_u32_f32(&10000.0) >> 24) as u8,
+                base_bit_cast_T_144_2b5b3::<f32, i32>(&10000.0) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&10000.0) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&10000.0) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&10000.0) >> 24) as u8,
             ];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -593,10 +594,10 @@ impl WasmMacroGenTest_Constants_Test {
         {
             let code: [u8; 5] = [
                 kExprF32Const as u8,
-                bit_cast_i32_f32(&-9828934.0) as u8,
-                (bit_cast_u32_f32(&-9828934.0) >> 8) as u8,
-                (bit_cast_u32_f32(&-9828934.0) >> 16) as u8,
-                (bit_cast_u32_f32(&-9828934.0) >> 24) as u8,
+                base_bit_cast_T_144_2b5b3::<f32, i32>(&-9828934.0) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&-9828934.0) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&-9828934.0) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f32, u32>(&-9828934.0) >> 24) as u8,
             ];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -629,14 +630,14 @@ impl WasmMacroGenTest_Constants_Test {
         {
             let code: [u8; 9] = [
                 kExprF64Const as u8,
-                bit_cast_usize_f64(&1.5) as u8,
-                (bit_cast_usize_f64(&1.5) >> 8) as u8,
-                (bit_cast_usize_f64(&1.5) >> 16) as u8,
-                (bit_cast_usize_f64(&1.5) >> 24) as u8,
-                (bit_cast_usize_f64(&1.5) >> 32) as u8,
-                (bit_cast_usize_f64(&1.5) >> 40) as u8,
-                (bit_cast_usize_f64(&1.5) >> 48) as u8,
-                (bit_cast_usize_f64(&1.5) >> 56) as u8,
+                base_bit_cast_T_144_2b5b3::<f64, usize>(&1.5) as u8,
+                (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.5) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.5) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.5) >> 24) as u8,
+                (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.5) >> 32) as u8,
+                (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.5) >> 40) as u8,
+                (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.5) >> 48) as u8,
+                (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.5) >> 56) as u8,
             ];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -669,14 +670,14 @@ impl WasmMacroGenTest_Constants_Test {
         {
             let code: [u8; 9] = [
                 kExprF64Const as u8,
-                bit_cast_usize_f64(&10200.0) as u8,
-                (bit_cast_usize_f64(&10200.0) >> 8) as u8,
-                (bit_cast_usize_f64(&10200.0) >> 16) as u8,
-                (bit_cast_usize_f64(&10200.0) >> 24) as u8,
-                (bit_cast_usize_f64(&10200.0) >> 32) as u8,
-                (bit_cast_usize_f64(&10200.0) >> 40) as u8,
-                (bit_cast_usize_f64(&10200.0) >> 48) as u8,
-                (bit_cast_usize_f64(&10200.0) >> 56) as u8,
+                base_bit_cast_T_144_2b5b3::<f64, usize>(&10200.0) as u8,
+                (base_bit_cast_T_144_2b5b3::<f64, usize>(&10200.0) >> 8) as u8,
+                (base_bit_cast_T_144_2b5b3::<f64, usize>(&10200.0) >> 16) as u8,
+                (base_bit_cast_T_144_2b5b3::<f64, usize>(&10200.0) >> 24) as u8,
+                (base_bit_cast_T_144_2b5b3::<f64, usize>(&10200.0) >> 32) as u8,
+                (base_bit_cast_T_144_2b5b3::<f64, usize>(&10200.0) >> 40) as u8,
+                (base_bit_cast_T_144_2b5b3::<f64, usize>(&10200.0) >> 48) as u8,
+                (base_bit_cast_T_144_2b5b3::<f64, usize>(&10200.0) >> 56) as u8,
             ];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -708,14 +709,14 @@ impl WasmMacroGenTest_Constants_Test {
         }
         let code: [u8; 9] = [
             kExprF64Const as u8,
-            bit_cast_usize_f64(&-9818934.0) as u8,
-            (bit_cast_usize_f64(&-9818934.0) >> 8) as u8,
-            (bit_cast_usize_f64(&-9818934.0) >> 16) as u8,
-            (bit_cast_usize_f64(&-9818934.0) >> 24) as u8,
-            (bit_cast_usize_f64(&-9818934.0) >> 32) as u8,
-            (bit_cast_usize_f64(&-9818934.0) >> 40) as u8,
-            (bit_cast_usize_f64(&-9818934.0) >> 48) as u8,
-            (bit_cast_usize_f64(&-9818934.0) >> 56) as u8,
+            base_bit_cast_T_144_2b5b3::<f64, usize>(&-9818934.0) as u8,
+            (base_bit_cast_T_144_2b5b3::<f64, usize>(&-9818934.0) >> 8) as u8,
+            (base_bit_cast_T_144_2b5b3::<f64, usize>(&-9818934.0) >> 16) as u8,
+            (base_bit_cast_T_144_2b5b3::<f64, usize>(&-9818934.0) >> 24) as u8,
+            (base_bit_cast_T_144_2b5b3::<f64, usize>(&-9818934.0) >> 32) as u8,
+            (base_bit_cast_T_144_2b5b3::<f64, usize>(&-9818934.0) >> 40) as u8,
+            (base_bit_cast_T_144_2b5b3::<f64, usize>(&-9818934.0) >> 48) as u8,
+            (base_bit_cast_T_144_2b5b3::<f64, usize>(&-9818934.0) >> 56) as u8,
         ];
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -762,7 +763,7 @@ pub unsafe fn start_WasmMacroGenTest_Constants_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_edc1);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Constants".as_ptr(),
@@ -775,7 +776,7 @@ pub unsafe fn start_WasmMacroGenTest_Constants_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -784,16 +785,19 @@ pub unsafe fn start_WasmMacroGenTest_Constants_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmMacroGenTest(),
-            SuiteApiResolver_WasmMacroGenTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 22,
             ),
-            SuiteApiResolver_WasmMacroGenTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 22,
             ),
             unique_ptr_edc1::release({
-                *t_4.p() = make_unique_50ec();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMacroGenTest_Constants_Test>>(TestFactoryImpl::<
+                    WasmMacroGenTest_Constants_Test,
+                >::internal_new_a7687(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1464,7 +1468,7 @@ pub unsafe fn start_WasmMacroGenTest_Statements_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_406e);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Statements".as_ptr(),
@@ -1477,7 +1481,7 @@ pub unsafe fn start_WasmMacroGenTest_Statements_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1486,16 +1490,19 @@ pub unsafe fn start_WasmMacroGenTest_Statements_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmMacroGenTest(),
-            SuiteApiResolver_WasmMacroGenTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 51,
             ),
-            SuiteApiResolver_WasmMacroGenTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 51,
             ),
             unique_ptr_406e::release({
-                *t_4.p() = make_unique_d02a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMacroGenTest_Statements_Test>>(TestFactoryImpl::<
+                    WasmMacroGenTest_Statements_Test,
+                >::internal_new_b2c82(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1670,7 +1677,7 @@ pub unsafe fn start_WasmMacroGenTest_MacroStatements_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_488a);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MacroStatements".as_ptr(),
@@ -1683,7 +1690,7 @@ pub unsafe fn start_WasmMacroGenTest_MacroStatements_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1692,16 +1699,18 @@ pub unsafe fn start_WasmMacroGenTest_MacroStatements_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmMacroGenTest(),
-            SuiteApiResolver_WasmMacroGenTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 88,
             ),
-            SuiteApiResolver_WasmMacroGenTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 88,
             ),
             unique_ptr_488a::release({
-                *t_4.p() = make_unique_df9b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMacroGenTest_MacroStatements_Test>>(
+                    TestFactoryImpl::<WasmMacroGenTest_MacroStatements_Test>::internal_new_9dfd2c5190092b4c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1821,7 +1830,7 @@ pub unsafe fn start_WasmMacroGenTest_BrTable_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e6b3);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable".as_ptr(),
@@ -1834,7 +1843,7 @@ pub unsafe fn start_WasmMacroGenTest_BrTable_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1843,16 +1852,19 @@ pub unsafe fn start_WasmMacroGenTest_BrTable_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmMacroGenTest(),
-            SuiteApiResolver_WasmMacroGenTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 96,
             ),
-            SuiteApiResolver_WasmMacroGenTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 96,
             ),
             unique_ptr_e6b3::release({
-                *t_4.p() = make_unique_fb77();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMacroGenTest_BrTable_Test>>(TestFactoryImpl::<
+                    WasmMacroGenTest_BrTable_Test,
+                >::internal_new_82400(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2432,7 +2444,7 @@ pub unsafe fn start_WasmMacroGenTest_Expressions_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_74e1_774e1);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Expressions".as_ptr(),
@@ -2445,7 +2457,7 @@ pub unsafe fn start_WasmMacroGenTest_Expressions_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2454,16 +2466,19 @@ pub unsafe fn start_WasmMacroGenTest_Expressions_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmMacroGenTest(),
-            SuiteApiResolver_WasmMacroGenTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 101,
             ),
-            SuiteApiResolver_WasmMacroGenTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 101,
             ),
             __Cr_unique_ptr_74e1_774e1::release({
-                *t_4.p() = make_unique_7211();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMacroGenTest_Expressions_Test>>(TestFactoryImpl::<
+                    WasmMacroGenTest_Expressions_Test,
+                >::internal_new_924de(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2665,7 +2680,7 @@ pub unsafe fn start_WasmMacroGenTest_CallFunction_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_73a2);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallFunction".as_ptr(),
@@ -2678,7 +2693,7 @@ pub unsafe fn start_WasmMacroGenTest_CallFunction_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2687,16 +2702,19 @@ pub unsafe fn start_WasmMacroGenTest_CallFunction_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmMacroGenTest(),
-            SuiteApiResolver_WasmMacroGenTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 126,
             ),
-            SuiteApiResolver_WasmMacroGenTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 126,
             ),
             unique_ptr_73a2::release({
-                *t_4.p() = make_unique_83f2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMacroGenTest_CallFunction_Test>>(TestFactoryImpl::<
+                    WasmMacroGenTest_CallFunction_Test,
+                >::internal_new_37cf8(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2932,7 +2950,7 @@ pub unsafe fn start_WasmMacroGenTest_CallIndirect_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a01);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallIndirect".as_ptr(),
@@ -2945,7 +2963,7 @@ pub unsafe fn start_WasmMacroGenTest_CallIndirect_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2954,16 +2972,19 @@ pub unsafe fn start_WasmMacroGenTest_CallIndirect_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmMacroGenTest(),
-            SuiteApiResolver_WasmMacroGenTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 135,
             ),
-            SuiteApiResolver_WasmMacroGenTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 135,
             ),
             unique_ptr_1a01::release({
-                *t_4.p() = make_unique_49b9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMacroGenTest_CallIndirect_Test>>(TestFactoryImpl::<
+                    WasmMacroGenTest_CallIndirect_Test,
+                >::internal_new_bfe0b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3785,7 +3806,7 @@ pub unsafe fn start_WasmMacroGenTest_Int32Ops_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2861);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Ops".as_ptr(),
@@ -3798,7 +3819,7 @@ pub unsafe fn start_WasmMacroGenTest_Int32Ops_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3807,16 +3828,19 @@ pub unsafe fn start_WasmMacroGenTest_Int32Ops_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmMacroGenTest(),
-            SuiteApiResolver_WasmMacroGenTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 144,
             ),
-            SuiteApiResolver_WasmMacroGenTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 144,
             ),
             unique_ptr_2861::release({
-                *t_4.p() = make_unique_99eb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMacroGenTest_Int32Ops_Test>>(TestFactoryImpl::<
+                    WasmMacroGenTest_Int32Ops_Test,
+                >::internal_new_1ed03(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4638,7 +4662,7 @@ pub unsafe fn start_WasmMacroGenTest_Int64Ops_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5c63_55c63);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int64Ops".as_ptr(),
@@ -4651,7 +4675,7 @@ pub unsafe fn start_WasmMacroGenTest_Int64Ops_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4660,16 +4684,19 @@ pub unsafe fn start_WasmMacroGenTest_Int64Ops_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmMacroGenTest(),
-            SuiteApiResolver_WasmMacroGenTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 179,
             ),
-            SuiteApiResolver_WasmMacroGenTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 179,
             ),
             __Cr_unique_ptr_5c63_55c63::release({
-                *t_4.p() = make_unique_9d73();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMacroGenTest_Int64Ops_Test>>(TestFactoryImpl::<
+                    WasmMacroGenTest_Int64Ops_Test,
+                >::internal_new_d1a25(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5248,7 +5275,7 @@ pub unsafe fn start_WasmMacroGenTest_Float32Ops_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_737d);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float32Ops".as_ptr(),
@@ -5261,7 +5288,7 @@ pub unsafe fn start_WasmMacroGenTest_Float32Ops_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5270,16 +5297,19 @@ pub unsafe fn start_WasmMacroGenTest_Float32Ops_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmMacroGenTest(),
-            SuiteApiResolver_WasmMacroGenTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 214,
             ),
-            SuiteApiResolver_WasmMacroGenTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 214,
             ),
             unique_ptr_737d::release({
-                *t_4.p() = make_unique_ee35();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMacroGenTest_Float32Ops_Test>>(TestFactoryImpl::<
+                    WasmMacroGenTest_Float32Ops_Test,
+                >::internal_new_2da9a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5858,7 +5888,7 @@ pub unsafe fn start_WasmMacroGenTest_Float64Ops_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bacf);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64Ops".as_ptr(),
@@ -5871,7 +5901,7 @@ pub unsafe fn start_WasmMacroGenTest_Float64Ops_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5880,16 +5910,19 @@ pub unsafe fn start_WasmMacroGenTest_Float64Ops_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmMacroGenTest(),
-            SuiteApiResolver_WasmMacroGenTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 238,
             ),
-            SuiteApiResolver_WasmMacroGenTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 238,
             ),
             unique_ptr_bacf::release({
-                *t_4.p() = make_unique_3a8f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMacroGenTest_Float64Ops_Test>>(TestFactoryImpl::<
+                    WasmMacroGenTest_Float64Ops_Test,
+                >::internal_new_4dc9b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6577,7 +6610,7 @@ pub unsafe fn start_WasmMacroGenTest_Conversions_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7de6);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Conversions".as_ptr(),
@@ -6590,7 +6623,7 @@ pub unsafe fn start_WasmMacroGenTest_Conversions_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6599,16 +6632,19 @@ pub unsafe fn start_WasmMacroGenTest_Conversions_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmMacroGenTest(),
-            SuiteApiResolver_WasmMacroGenTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 262,
             ),
-            SuiteApiResolver_WasmMacroGenTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 262,
             ),
             unique_ptr_7de6::release({
-                *t_4.p() = make_unique_3e65();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMacroGenTest_Conversions_Test>>(TestFactoryImpl::<
+                    WasmMacroGenTest_Conversions_Test,
+                >::internal_new_72da5(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6770,7 +6806,7 @@ pub unsafe fn start_WasmMacroGenTest_LoadsAndStores_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3dc2);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadsAndStores".as_ptr(),
@@ -6783,7 +6819,7 @@ pub unsafe fn start_WasmMacroGenTest_LoadsAndStores_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6792,16 +6828,20 @@ pub unsafe fn start_WasmMacroGenTest_LoadsAndStores_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmMacroGenTest(),
-            SuiteApiResolver_WasmMacroGenTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 294,
             ),
-            SuiteApiResolver_WasmMacroGenTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 294,
             ),
             unique_ptr_3dc2::release({
-                *t_4.p() = make_unique_3d1a();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<WasmMacroGenTest_LoadsAndStores_Test>>(TestFactoryImpl::<
+                        WasmMacroGenTest_LoadsAndStores_Test,
+                    >::internal_new_994c8(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6951,7 +6991,7 @@ pub unsafe fn start_WasmMacroGenTest_LoadsAndStoresWithOffset_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a24d);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadsAndStoresWithOffset".as_ptr(),
@@ -6964,7 +7004,7 @@ pub unsafe fn start_WasmMacroGenTest_LoadsAndStoresWithOffset_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6973,16 +7013,18 @@ pub unsafe fn start_WasmMacroGenTest_LoadsAndStoresWithOffset_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_WasmMacroGenTest(),
-            SuiteApiResolver_WasmMacroGenTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 303,
             ),
-            SuiteApiResolver_WasmMacroGenTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmMacroGenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                 303,
             ),
             unique_ptr_a24d::release({
-                *t_4.p() = make_unique_958e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmMacroGenTest_LoadsAndStoresWithOffset_Test>>(
+                    TestFactoryImpl::<WasmMacroGenTest_LoadsAndStoresWithOffset_Test>::internal_new_4985f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

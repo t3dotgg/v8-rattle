@@ -6,17 +6,18 @@
 
 use crate::lib::__bit::bit_ceil::bit_ceil_u32;
 use crate::src::common::globals::PtrComprCageBase;
+use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::objects::compressed_slots::OffHeapObjectSlot;
+use crate::src::objects::compressed_slots::OffHeapCompressedObjectSlot;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
-use crate::src::objects::slots::MemsetTagged_OffHeapObjectSlot;
+use crate::src::objects::slots::MemsetTagged_T;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{OneByteStringKey, SeqOneByteSubStringKey, SeqTwoByteSubStringKey, TwoByteStringKey};
-use crate::src::objects::string_table::{InternalizedStringKey, StringTable_Data, StringTable_OffHeapStringHashSet};
-use crate::src::objects::tagged::{
-    Tagged_InternalizedString, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, Tagged_String_,
+use crate::src::objects::string::{
+    InternalizedString, SeqOneByteString, SeqSubStringKey, SeqTwoByteString, SequentialStringKey, String_,
 };
+use crate::src::objects::string_table::{InternalizedStringKey, StringTable_Data, StringTable_OffHeapStringHashSet};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::objects::visitors::{Root, RootVisitor, RootVisitor_vtable};
 use crate::src::snapshot::deserializer::StringTableInsertionKey;
 use crate::src::utils::allocation::{AlignedAllocWithRetry, AlignedFree};
@@ -26,9 +27,9 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         (*this).number_of_elements_ = 0;
         (*this).number_of_deleted_elements_ = 0;
         (*this).capacity_ = capacity;
-        MemsetTagged_OffHeapObjectSlot(
+        MemsetTagged_T::<OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>>(
             Self::slot(this, InternalIndex::new(0), 0).base.base,
-            Tagged_MaybeObject::new_Smi(Self::empty_element()),
+            Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(Self::empty_element()),
             capacity.wrapping_mul(StringTable_OffHeapStringHashSet::kEntrySize) as usize,
         );
     }
@@ -89,12 +90,12 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         number_of_deleted_elements: i32,
         number_of_additional_elements: i32,
     ) -> bool {
-        let nof: i32 = number_of_elements.wrapping_add(number_of_additional_elements);
+        let nof = number_of_elements.wrapping_add(number_of_additional_elements);
         // Return true if:
         //   50% is still free after adding number_of_additional_elements elements and
         //   at most 50% of the free elements are deleted elements.
         if nof < capacity && number_of_deleted_elements <= capacity.wrapping_sub(nof) / 2 {
-            let needed_free: i32 = nof / 2;
+            let needed_free = nof / 2;
             if nof.wrapping_add(needed_free) <= capacity {
                 return true;
             }
@@ -107,7 +108,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     pub unsafe fn ComputeCapacity(at_least_space_for: i32) -> i32 {
         // Add 50% slack to make slot collisions sufficiently unlikely.
         // See matching computation in HasSufficientCapacityToAdd().
-        let raw_capacity: i32 = at_least_space_for.wrapping_add(at_least_space_for >> 1);
+        let raw_capacity = at_least_space_for.wrapping_add(at_least_space_for >> 1);
         let capacity = bit_ceil_u32(raw_capacity as u32) as i32;
         capacity.max(StringTable_OffHeapStringHashSet::kMinCapacity)
     }
@@ -172,10 +173,10 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_Isolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     return InternalIndex::NotFound();
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     break 'next;
                 }
                 if StringTable_OffHeapStringHashSet::KeyIsMatch_Isolate_InternalizedStringKey(isolate, key, element) {
@@ -191,7 +192,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     pub unsafe fn FindEntry_Isolate_38ec(
         this: *const Self,
         isolate: *mut Isolate,
-        key: *mut SeqOneByteSubStringKey,
+        key: *mut SeqSubStringKey<SeqOneByteString>,
         hash: u32,
     ) -> InternalIndex {
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
@@ -206,10 +207,10 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_Isolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     return InternalIndex::NotFound();
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     break 'next;
                 }
                 if StringTable_OffHeapStringHashSet::KeyIsMatch_Isolate_SeqOneByteSubStringKey(isolate, key, element) {
@@ -225,7 +226,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     pub unsafe fn FindEntry_Isolate_9e53(
         this: *const Self,
         isolate: *mut Isolate,
-        key: *mut SeqTwoByteSubStringKey,
+        key: *mut SeqSubStringKey<SeqTwoByteString>,
         hash: u32,
     ) -> InternalIndex {
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
@@ -240,10 +241,10 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_Isolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     return InternalIndex::NotFound();
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     break 'next;
                 }
                 if StringTable_OffHeapStringHashSet::KeyIsMatch_Isolate_SeqTwoByteSubStringKey(isolate, key, element) {
@@ -259,7 +260,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     pub unsafe fn FindEntry_Isolate_OneByteStringKey_ptr(
         this: *const Self,
         isolate: *mut Isolate,
-        key: *mut OneByteStringKey,
+        key: *mut SequentialStringKey<u8>,
         hash: u32,
     ) -> InternalIndex {
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
@@ -274,10 +275,10 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_Isolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     return InternalIndex::NotFound();
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     break 'next;
                 }
                 if StringTable_OffHeapStringHashSet::KeyIsMatch_Isolate_OneByteStringKey(isolate, key, element) {
@@ -293,7 +294,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     pub unsafe fn FindEntry_Isolate_TwoByteStringKey_ptr(
         this: *const Self,
         isolate: *mut Isolate,
-        key: *mut TwoByteStringKey,
+        key: *mut SequentialStringKey<u16>,
         hash: u32,
     ) -> InternalIndex {
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
@@ -308,10 +309,10 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_Isolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     return InternalIndex::NotFound();
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     break 'next;
                 }
                 if StringTable_OffHeapStringHashSet::KeyIsMatch_Isolate_TwoByteStringKey(isolate, key, element) {
@@ -342,10 +343,10 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_Isolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     return InternalIndex::NotFound();
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     break 'next;
                 }
                 if StringTable_OffHeapStringHashSet::KeyIsMatch_Isolate_StringTableInsertionKey(isolate, key, element) {
@@ -361,7 +362,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     pub unsafe fn FindEntry_LocalIsolate_eeef(
         this: *const Self,
         isolate: *mut LocalIsolate,
-        key: *mut OneByteStringKey,
+        key: *mut SequentialStringKey<u8>,
         hash: u32,
     ) -> InternalIndex {
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
@@ -376,10 +377,10 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_LocalIsolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     return InternalIndex::NotFound();
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     break 'next;
                 }
                 if StringTable_OffHeapStringHashSet::KeyIsMatch_LocalIsolate_OneByteStringKey(isolate, key, element) {
@@ -395,7 +396,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     pub unsafe fn FindEntry_LocalIsolate_692c(
         this: *const Self,
         isolate: *mut LocalIsolate,
-        key: *mut TwoByteStringKey,
+        key: *mut SequentialStringKey<u16>,
         hash: u32,
     ) -> InternalIndex {
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
@@ -410,10 +411,10 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_LocalIsolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     return InternalIndex::NotFound();
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     break 'next;
                 }
                 if StringTable_OffHeapStringHashSet::KeyIsMatch_LocalIsolate_TwoByteStringKey(isolate, key, element) {
@@ -444,10 +445,10 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_LocalIsolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     return InternalIndex::NotFound();
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     break 'next;
                 }
                 if StringTable_OffHeapStringHashSet::KeyIsMatch_LocalIsolate_3220(isolate, key, element) {
@@ -496,14 +497,14 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_Isolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     // Empty entry, it's our insertion entry if there was no previous Hole.
                     if insertion_entry.is_not_found() {
                         return entry;
                     }
                     return insertion_entry;
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     // Holes are potential insertion candidates, but we continue the search
                     // in case we find the actual matching entry.
                     if insertion_entry.is_not_found() {
@@ -524,7 +525,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     pub unsafe fn FindEntryOrInsertionEntry_Isolate_cfeb(
         this: *const Self,
         isolate: *mut Isolate,
-        key: *mut SeqOneByteSubStringKey,
+        key: *mut SeqSubStringKey<SeqOneByteString>,
         hash: u32,
     ) -> InternalIndex {
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
@@ -540,14 +541,14 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_Isolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     // Empty entry, it's our insertion entry if there was no previous Hole.
                     if insertion_entry.is_not_found() {
                         return entry;
                     }
                     return insertion_entry;
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     // Holes are potential insertion candidates, but we continue the search
                     // in case we find the actual matching entry.
                     if insertion_entry.is_not_found() {
@@ -568,7 +569,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     pub unsafe fn FindEntryOrInsertionEntry_Isolate_b36f(
         this: *const Self,
         isolate: *mut Isolate,
-        key: *mut SeqTwoByteSubStringKey,
+        key: *mut SeqSubStringKey<SeqTwoByteString>,
         hash: u32,
     ) -> InternalIndex {
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
@@ -584,14 +585,14 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_Isolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     // Empty entry, it's our insertion entry if there was no previous Hole.
                     if insertion_entry.is_not_found() {
                         return entry;
                     }
                     return insertion_entry;
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     // Holes are potential insertion candidates, but we continue the search
                     // in case we find the actual matching entry.
                     if insertion_entry.is_not_found() {
@@ -612,7 +613,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     pub unsafe fn FindEntryOrInsertionEntry_Isolate_OneByteStringKey_ptr(
         this: *const Self,
         isolate: *mut Isolate,
-        key: *mut OneByteStringKey,
+        key: *mut SequentialStringKey<u8>,
         hash: u32,
     ) -> InternalIndex {
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
@@ -628,14 +629,14 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_Isolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     // Empty entry, it's our insertion entry if there was no previous Hole.
                     if insertion_entry.is_not_found() {
                         return entry;
                     }
                     return insertion_entry;
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     // Holes are potential insertion candidates, but we continue the search
                     // in case we find the actual matching entry.
                     if insertion_entry.is_not_found() {
@@ -656,7 +657,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     pub unsafe fn FindEntryOrInsertionEntry_Isolate_TwoByteStringKey_ptr(
         this: *const Self,
         isolate: *mut Isolate,
-        key: *mut TwoByteStringKey,
+        key: *mut SequentialStringKey<u16>,
         hash: u32,
     ) -> InternalIndex {
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
@@ -672,14 +673,14 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_Isolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     // Empty entry, it's our insertion entry if there was no previous Hole.
                     if insertion_entry.is_not_found() {
                         return entry;
                     }
                     return insertion_entry;
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     // Holes are potential insertion candidates, but we continue the search
                     // in case we find the actual matching entry.
                     if insertion_entry.is_not_found() {
@@ -716,14 +717,14 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_Isolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     // Empty entry, it's our insertion entry if there was no previous Hole.
                     if insertion_entry.is_not_found() {
                         return entry;
                     }
                     return insertion_entry;
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     // Holes are potential insertion candidates, but we continue the search
                     // in case we find the actual matching entry.
                     if insertion_entry.is_not_found() {
@@ -744,7 +745,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     pub unsafe fn FindEntryOrInsertionEntry_LocalIsolate_d0bd(
         this: *const Self,
         isolate: *mut LocalIsolate,
-        key: *mut OneByteStringKey,
+        key: *mut SequentialStringKey<u8>,
         hash: u32,
     ) -> InternalIndex {
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
@@ -760,14 +761,14 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_LocalIsolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     // Empty entry, it's our insertion entry if there was no previous Hole.
                     if insertion_entry.is_not_found() {
                         return entry;
                     }
                     return insertion_entry;
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     // Holes are potential insertion candidates, but we continue the search
                     // in case we find the actual matching entry.
                     if insertion_entry.is_not_found() {
@@ -788,7 +789,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     pub unsafe fn FindEntryOrInsertionEntry_LocalIsolate_662b(
         this: *const Self,
         isolate: *mut LocalIsolate,
-        key: *mut TwoByteStringKey,
+        key: *mut SequentialStringKey<u16>,
         hash: u32,
     ) -> InternalIndex {
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
@@ -804,14 +805,14 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_LocalIsolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     // Empty entry, it's our insertion entry if there was no previous Hole.
                     if insertion_entry.is_not_found() {
                         return entry;
                     }
                     return insertion_entry;
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     // Holes are potential insertion candidates, but we continue the search
                     // in case we find the actual matching entry.
                     if insertion_entry.is_not_found() {
@@ -848,14 +849,14 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
                     PtrComprCageBase::new_LocalIsolate_ptr(isolate),
                     entry,
                 );
-                if element.base.op_eq_1_usize(Self::empty_element().base) {
+                if element.base.op_eq::<1>(Self::empty_element().base) {
                     // Empty entry, it's our insertion entry if there was no previous Hole.
                     if insertion_entry.is_not_found() {
                         return entry;
                     }
                     return insertion_entry;
                 }
-                if element.base.op_eq_1_usize(Self::deleted_element().base) {
+                if element.base.op_eq::<1>(Self::deleted_element().base) {
                     // Holes are potential insertion candidates, but we continue the search
                     // in case we find the actual matching entry.
                     if insertion_entry.is_not_found() {
@@ -887,6 +888,127 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     // static
     #[inline]
     pub unsafe fn Free(table: *mut rt::c_void) { AlignedFree(table); }
+
+    #[inline]
+    pub unsafe fn empty_element() -> Tagged_Smi { Smi::FromInt(0) }
+
+    #[inline]
+    pub unsafe fn deleted_element() -> Tagged_Smi { Smi::FromInt(1) }
+
+    #[inline]
+    pub unsafe fn IsKey(k: Tagged_Object) -> bool {
+        k.base.op_ne::<1>(Self::empty_element().base) && k.base.op_ne::<1>(Self::deleted_element().base)
+    }
+
+    #[inline]
+    pub unsafe fn capacity(self) -> i32 { self.capacity_ }
+
+    #[inline]
+    pub unsafe fn number_of_elements(self) -> i32 { self.number_of_elements_ }
+
+    #[inline]
+    pub unsafe fn number_of_deleted_elements(self) -> i32 { self.number_of_deleted_elements_ }
+
+    #[inline]
+    pub unsafe fn slot(
+        this: *const Self,
+        index: InternalIndex,
+        offset: i32,
+    ) -> OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>> {
+        OffHeapCompressedObjectSlot::<V8HeapCompressionSchemeImpl<MainCage>>::new_u32_ptr(
+            (&raw const (*this).elements_ as *const u32).offset(
+                index
+                    .as_uint32()
+                    .wrapping_mul(StringTable_OffHeapStringHashSet::kEntrySize as u32)
+                    .wrapping_add(offset as u32) as isize,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn AddAt_Tagged_InternalizedString(
+        this: *mut Self,
+        cage_base: PtrComprCageBase,
+        entry: InternalIndex,
+        args: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+    ) {
+        let derived_this = this as *mut StringTable_OffHeapStringHashSet;
+        StringTable_OffHeapStringHashSet::Set(
+            derived_this,
+            entry,
+            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(args),
+        );
+        (*this).number_of_elements_ = (*this).number_of_elements_.wrapping_add(1);
+    }
+
+    #[inline]
+    pub unsafe fn AddAt_Tagged_String_(
+        this: *mut Self,
+        cage_base: PtrComprCageBase,
+        entry: InternalIndex,
+        args: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    ) {
+        let derived_this = this as *mut StringTable_OffHeapStringHashSet;
+        StringTable_OffHeapStringHashSet::Set(derived_this, entry, args);
+        (*this).number_of_elements_ = (*this).number_of_elements_.wrapping_add(1);
+    }
+
+    #[inline]
+    pub unsafe fn OverwriteDeletedAt_Tagged_InternalizedString(
+        this: *mut Self,
+        cage_base: PtrComprCageBase,
+        entry: InternalIndex,
+        args: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+    ) {
+        let derived_this = this as *mut StringTable_OffHeapStringHashSet;
+        StringTable_OffHeapStringHashSet::Set(
+            derived_this,
+            entry,
+            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(args),
+        );
+        (*this).number_of_elements_ = (*this).number_of_elements_.wrapping_add(1);
+        (*this).number_of_deleted_elements_ = (*this).number_of_deleted_elements_.wrapping_sub(1);
+    }
+
+    #[inline]
+    pub unsafe fn ElementsRemoved(this: *mut Self, count: i32) {
+        (*this).number_of_elements_ = (*this).number_of_elements_.wrapping_sub(count);
+        (*this).number_of_deleted_elements_ = (*this).number_of_deleted_elements_.wrapping_add(count);
+    }
+
+    #[inline]
+    pub unsafe fn GetSizeExcludingHeader_const(self) -> usize { Self::GetSizeExcludingHeader(self.capacity_) }
+
+    // Returns probe entry.
+    #[inline]
+    pub unsafe fn FirstProbe(hash: u32, size: u32) -> InternalIndex {
+        InternalIndex::new((hash & size.wrapping_sub(1)) as usize)
+    }
+
+    #[inline]
+    pub unsafe fn NextProbe(last: InternalIndex, number: u32, size: u32) -> InternalIndex {
+        InternalIndex::new((last.as_uint32().wrapping_add(number) & size.wrapping_sub(1)) as usize)
+    }
+
+    #[inline]
+    pub unsafe fn HasSufficientCapacityToAdd(self, number_of_additional_elements: i32) -> bool {
+        Self::HasSufficientCapacityToAdd_i32(
+            self.capacity(),
+            self.number_of_elements(),
+            self.number_of_deleted_elements(),
+            number_of_additional_elements,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn GetSizeExcludingHeader(capacity: i32) -> usize {
+        // Subtract sizeof(Tagged_t) from the result, as the member elements_
+        // already supplies the storage for the first element.
+        (capacity as usize)
+            .wrapping_mul(size_of::<u32>())
+            .wrapping_mul(StringTable_OffHeapStringHashSet::kEntrySize as usize)
+            .wrapping_sub(size_of::<u32>())
+    }
 }
 
 // A base class for building off-heap hash tables (e.g. the string table) that
@@ -941,115 +1063,4 @@ pub struct OffHeapHashTableBase_OffHeapStringHashSet {
     pub number_of_deleted_elements_: i32,
     pub capacity_: i32,
     pub elements_: [u32; 1],
-}
-
-impl OffHeapHashTableBase_OffHeapStringHashSet {
-    #[inline]
-    pub unsafe fn empty_element() -> Tagged_Smi { Smi::FromInt(0) }
-
-    #[inline]
-    pub unsafe fn deleted_element() -> Tagged_Smi { Smi::FromInt(1) }
-
-    #[inline]
-    pub unsafe fn IsKey(k: Tagged_Object) -> bool {
-        k.base.op_ne_1_usize(Self::empty_element().base) && k.base.op_ne_1_usize(Self::deleted_element().base)
-    }
-
-    #[inline]
-    pub unsafe fn capacity(self) -> i32 { self.capacity_ }
-
-    #[inline]
-    pub unsafe fn number_of_elements(self) -> i32 { self.number_of_elements_ }
-
-    #[inline]
-    pub unsafe fn number_of_deleted_elements(self) -> i32 { self.number_of_deleted_elements_ }
-
-    #[inline]
-    pub unsafe fn slot(this: *const Self, index: InternalIndex, offset: i32) -> OffHeapObjectSlot {
-        OffHeapObjectSlot::new(
-            (&raw const (*this).elements_ as *const u32).offset(
-                index
-                    .as_uint32()
-                    .wrapping_mul(StringTable_OffHeapStringHashSet::kEntrySize as u32)
-                    .wrapping_add(offset as u32) as isize,
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn AddAt_Tagged_InternalizedString(
-        this: *mut Self,
-        cage_base: PtrComprCageBase,
-        entry: InternalIndex,
-        args: Tagged_InternalizedString,
-    ) {
-        let derived_this = this as *mut StringTable_OffHeapStringHashSet;
-        StringTable_OffHeapStringHashSet::Set(derived_this, entry, Tagged_String_::new_InternalizedString(args));
-        (*this).number_of_elements_ = (*this).number_of_elements_.wrapping_add(1);
-    }
-
-    #[inline]
-    pub unsafe fn AddAt_Tagged_String_(
-        this: *mut Self,
-        cage_base: PtrComprCageBase,
-        entry: InternalIndex,
-        args: Tagged_String_,
-    ) {
-        let derived_this = this as *mut StringTable_OffHeapStringHashSet;
-        StringTable_OffHeapStringHashSet::Set(derived_this, entry, args);
-        (*this).number_of_elements_ = (*this).number_of_elements_.wrapping_add(1);
-    }
-
-    #[inline]
-    pub unsafe fn OverwriteDeletedAt_Tagged_InternalizedString(
-        this: *mut Self,
-        cage_base: PtrComprCageBase,
-        entry: InternalIndex,
-        args: Tagged_InternalizedString,
-    ) {
-        let derived_this = this as *mut StringTable_OffHeapStringHashSet;
-        StringTable_OffHeapStringHashSet::Set(derived_this, entry, Tagged_String_::new_InternalizedString(args));
-        (*this).number_of_elements_ = (*this).number_of_elements_.wrapping_add(1);
-        (*this).number_of_deleted_elements_ = (*this).number_of_deleted_elements_.wrapping_sub(1);
-    }
-
-    #[inline]
-    pub unsafe fn ElementsRemoved(this: *mut Self, count: i32) {
-        (*this).number_of_elements_ = (*this).number_of_elements_.wrapping_sub(count);
-        (*this).number_of_deleted_elements_ = (*this).number_of_deleted_elements_.wrapping_add(count);
-    }
-
-    #[inline]
-    pub unsafe fn GetSizeExcludingHeader_const(self) -> usize { Self::GetSizeExcludingHeader(self.capacity_) }
-
-    // Returns probe entry.
-    #[inline]
-    pub unsafe fn FirstProbe(hash: u32, size: u32) -> InternalIndex {
-        InternalIndex::new((hash & size.wrapping_sub(1)) as usize)
-    }
-
-    #[inline]
-    pub unsafe fn NextProbe(last: InternalIndex, number: u32, size: u32) -> InternalIndex {
-        InternalIndex::new((last.as_uint32().wrapping_add(number) & size.wrapping_sub(1)) as usize)
-    }
-
-    #[inline]
-    pub unsafe fn HasSufficientCapacityToAdd(self, number_of_additional_elements: i32) -> bool {
-        Self::HasSufficientCapacityToAdd_i32(
-            self.capacity(),
-            self.number_of_elements(),
-            self.number_of_deleted_elements(),
-            number_of_additional_elements,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetSizeExcludingHeader(capacity: i32) -> usize {
-        // Subtract sizeof(Tagged_t) from the result, as the member elements_
-        // already supplies the storage for the first element.
-        (capacity as usize)
-            .wrapping_mul(size_of::<u32>())
-            .wrapping_mul(StringTable_OffHeapStringHashSet::kEntrySize as usize)
-            .wrapping_sub(size_of::<u32>())
-    }
 }

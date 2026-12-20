@@ -4,10 +4,13 @@
 //
 // From src/compiler/backend/simd-shuffle.cc, src/compiler/backend/simd-shuffle.h
 
-use crate::src::base::memory::{
-    ReadUnalignedValue_u16_u8_ptr, ReadUnalignedValue_u32_u8_ptr, ReadUnalignedValue_usize_u8_ptr,
-};
-use crate::src::common::globals::kSimd128Size;
+use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_258_bc23d;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
+use crate::lib::__optional::optional::optional_array_u8_16;
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_b633};
+use crate::lib::array::{__Cr_array_b7f31, array_array_u8_8_4};
+use crate::src::base::memory::base_ReadUnalignedValue_u8_ptr_48_e18b9;
+use crate::src::common::globals::{kSimd128Size, kSimd256Size};
 use crate::src::compiler::backend::instruction_codes::{
     ArchOpcode, kX64S16x8UnpackHigh, kX64S16x8UnpackLow, kX64S16x8UnzipHigh, kX64S16x8UnzipLow, kX64S32x4UnpackHigh,
     kX64S32x4UnpackLow, kX64S32x8UnpackHigh, kX64S32x8UnpackLow, kX64S64x2UnpackHigh, kX64S64x2UnpackLow,
@@ -15,234 +18,282 @@ use crate::src::compiler::backend::instruction_codes::{
     kX64S8x16UnzipLow, kX64S8x2Reverse, kX64S8x4Reverse, kX64S8x8Reverse,
 };
 use crate::src::copies::lib::__algorithm::all_of::all_of___wrap_iter_u8_ptr_Lambda;
-use crate::src::copies::lib::__algorithm::equal::equal_cd9a;
-use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_7d33, op_eq___wrap_iter_7d33_ref};
-use crate::src::copies::lib::__optional::optional::optional_array_u8_16;
-use crate::src::copies::lib::__utility::pair::{get_0_fb6f, get_1_bdb5, pair_b633};
-use crate::src::copies::lib::array::{array_96eb, array_array_u8_8_4, array_u8_16, array_u8_4, array_u8_8};
 
-pub static canonical_shuffle_list: rt::Const<array_96eb> = rt::Const::new(array_96eb {
+pub static canonical_shuffle_list: rt::Const<__Cr_array_b7f31<pair_b633, 53>> = rt::Const::new(__Cr_array_b7f31::<
+    pair_b633,
+    53,
+> {
     __elems_: [
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
             second: simd_shuffle_canonical_shuffle::kIdentity,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kIdentity,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23] },
             second: simd_shuffle_canonical_shuffle::kS64x2Even,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [8, 9, 10, 11, 12, 13, 14, 15, 24, 25, 26, 27, 28, 29, 30, 31] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [8, 9, 10, 11, 12, 13, 14, 15, 24, 25, 26, 27, 28, 29, 30, 31],
+            },
             second: simd_shuffle_canonical_shuffle::kS64x2Odd,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7] },
             second: simd_shuffle_canonical_shuffle::kS64x2Reverse,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 1, 2, 3, 8, 9, 10, 11, 16, 17, 18, 19, 24, 25, 26, 27] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 2, 3, 8, 9, 10, 11, 16, 17, 18, 19, 24, 25, 26, 27] },
             second: simd_shuffle_canonical_shuffle::kS32x4Even,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [4, 5, 6, 7, 12, 13, 14, 15, 20, 21, 22, 23, 28, 29, 30, 31] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [4, 5, 6, 7, 12, 13, 14, 15, 20, 21, 22, 23, 28, 29, 30, 31],
+            },
             second: simd_shuffle_canonical_shuffle::kS32x4Odd,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 1, 2, 3, 16, 17, 18, 19, 4, 5, 6, 7, 20, 21, 22, 23] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 2, 3, 16, 17, 18, 19, 4, 5, 6, 7, 20, 21, 22, 23] },
             second: simd_shuffle_canonical_shuffle::kS32x4InterleaveLowHalves,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [8, 9, 10, 11, 24, 25, 26, 27, 12, 13, 14, 15, 28, 29, 30, 31] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [8, 9, 10, 11, 24, 25, 26, 27, 12, 13, 14, 15, 28, 29, 30, 31],
+            },
             second: simd_shuffle_canonical_shuffle::kS32x4InterleaveHighHalves,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3] },
             second: simd_shuffle_canonical_shuffle::kS32x4Reverse,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 1, 2, 3, 16, 17, 18, 19, 8, 9, 10, 11, 24, 25, 26, 27] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 2, 3, 16, 17, 18, 19, 8, 9, 10, 11, 24, 25, 26, 27] },
             second: simd_shuffle_canonical_shuffle::kS32x4TransposeEven,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [4, 5, 6, 7, 20, 21, 22, 23, 12, 13, 14, 15, 28, 29, 30, 31] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [4, 5, 6, 7, 20, 21, 22, 23, 12, 13, 14, 15, 28, 29, 30, 31],
+            },
             second: simd_shuffle_canonical_shuffle::kS32x4TransposeOdd,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [4, 5, 6, 7, 0, 1, 2, 3, 12, 13, 14, 15, 8, 9, 10, 11] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [4, 5, 6, 7, 0, 1, 2, 3, 12, 13, 14, 15, 8, 9, 10, 11] },
             second: simd_shuffle_canonical_shuffle::kS32x2Reverse,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 1, 4, 5, 16, 17, 20, 21, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [0, 1, 4, 5, 16, 17, 20, 21, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS16x4Even,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [2, 3, 6, 7, 18, 19, 22, 23, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [2, 3, 6, 7, 18, 19, 22, 23, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS16x4Odd,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21, 24, 25, 28, 29] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21, 24, 25, 28, 29] },
             second: simd_shuffle_canonical_shuffle::kS16x8Even,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [2, 3, 6, 7, 10, 11, 14, 15, 18, 19, 22, 23, 26, 27, 30, 31] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [2, 3, 6, 7, 10, 11, 14, 15, 18, 19, 22, 23, 26, 27, 30, 31],
+            },
             second: simd_shuffle_canonical_shuffle::kS16x8Odd,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 1, 16, 17, 2, 3, 18, 19, 4, 5, 20, 21, 6, 7, 22, 23] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 16, 17, 2, 3, 18, 19, 4, 5, 20, 21, 6, 7, 22, 23] },
             second: simd_shuffle_canonical_shuffle::kS16x8InterleaveLowHalves,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [4, 5, 20, 21, 6, 7, 22, 23, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [4, 5, 20, 21, 6, 7, 22, 23, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS16x4InterleaveHighHalves,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [8, 9, 24, 25, 10, 11, 26, 27, 12, 13, 28, 29, 14, 15, 30, 31] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [8, 9, 24, 25, 10, 11, 26, 27, 12, 13, 28, 29, 14, 15, 30, 31],
+            },
             second: simd_shuffle_canonical_shuffle::kS16x8InterleaveHighHalves,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 1, 16, 17, 4, 5, 20, 21, 8, 9, 24, 25, 12, 13, 28, 29] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 16, 17, 4, 5, 20, 21, 8, 9, 24, 25, 12, 13, 28, 29] },
             second: simd_shuffle_canonical_shuffle::kS16x8TransposeEven,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [2, 3, 18, 19, 6, 7, 22, 23, 10, 11, 26, 27, 14, 15, 30, 31] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [2, 3, 18, 19, 6, 7, 22, 23, 10, 11, 26, 27, 14, 15, 30, 31],
+            },
             second: simd_shuffle_canonical_shuffle::kS16x8TransposeOdd,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 1, 8, 9, 2, 3, 10, 11, 4, 5, 12, 13, 6, 7, 14, 15] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 1, 8, 9, 2, 3, 10, 11, 4, 5, 12, 13, 6, 7, 14, 15] },
             second: simd_shuffle_canonical_shuffle::kS16x8TopBottomInterleave,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13] },
             second: simd_shuffle_canonical_shuffle::kS16x2Reverse,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [6, 7, 4, 5, 2, 3, 0, 1, 14, 15, 12, 13, 10, 11, 8, 9] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [6, 7, 4, 5, 2, 3, 0, 1, 14, 15, 12, 13, 10, 11, 8, 9] },
             second: simd_shuffle_canonical_shuffle::kS16x4Reverse,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [7, 6, 5, 4, 3, 2, 1, 0, 15, 14, 13, 12, 11, 10, 9, 8] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [7, 6, 5, 4, 3, 2, 1, 0, 15, 14, 13, 12, 11, 10, 9, 8] },
             second: simd_shuffle_canonical_shuffle::kS64x2ReverseBytes,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12] },
             second: simd_shuffle_canonical_shuffle::kS32x4ReverseBytes,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14] },
             second: simd_shuffle_canonical_shuffle::kS16x8ReverseBytes,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23] },
             second: simd_shuffle_canonical_shuffle::kS8x16InterleaveLowHalves,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [4, 20, 5, 21, 6, 22, 7, 23, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [4, 20, 5, 21, 6, 22, 7, 23, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS8x8InterleaveHighHalves,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [8, 24, 9, 25, 10, 26, 11, 27, 12, 28, 13, 29, 14, 30, 15, 31] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [8, 24, 9, 25, 10, 26, 11, 27, 12, 28, 13, 29, 14, 30, 15, 31],
+            },
             second: simd_shuffle_canonical_shuffle::kS8x16InterleaveHighHalves,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 2, 4, 6, 16, 18, 20, 22, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [0, 2, 4, 6, 16, 18, 20, 22, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS8x8Even,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [1, 3, 5, 7, 17, 19, 21, 23, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [1, 3, 5, 7, 17, 19, 21, 23, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS8x8Odd,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30] },
             second: simd_shuffle_canonical_shuffle::kS8x16Even,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31] },
             second: simd_shuffle_canonical_shuffle::kS8x16Odd,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 16, 2, 18, 4, 20, 6, 22, 8, 24, 10, 26, 12, 28, 14, 30] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 16, 2, 18, 4, 20, 6, 22, 8, 24, 10, 26, 12, 28, 14, 30] },
             second: simd_shuffle_canonical_shuffle::kS8x16TransposeEven,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [1, 17, 3, 19, 5, 21, 7, 23, 9, 25, 11, 27, 13, 29, 15, 31] },
+            first: __Cr_array_b7f31::<u8, 16> { __elems_: [1, 17, 3, 19, 5, 21, 7, 23, 9, 25, 11, 27, 13, 29, 15, 31] },
             second: simd_shuffle_canonical_shuffle::kS8x16TransposeOdd,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 4, 8, 12, 16, 20, 24, 28, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [0, 4, 8, 12, 16, 20, 24, 28, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS8x8DeinterleaveEvenEven,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [1, 5, 9, 13, 17, 21, 25, 29, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [1, 5, 9, 13, 17, 21, 25, 29, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS8x8DeinterleaveOddEven,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [2, 6, 10, 14, 18, 22, 26, 30, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [2, 6, 10, 14, 18, 22, 26, 30, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS8x8DeinterleaveEvenOdd,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [3, 7, 11, 15, 19, 23, 27, 31, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [3, 7, 11, 15, 19, 23, 27, 31, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS8x8DeinterleaveOddOdd,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 1, 8, 9, 16, 17, 24, 25, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [0, 1, 8, 9, 16, 17, 24, 25, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS16x4DeinterleaveEvenEven,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [2, 3, 10, 11, 18, 19, 26, 27, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [2, 3, 10, 11, 18, 19, 26, 27, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS16x4DeinterleaveOddEven,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [4, 5, 12, 13, 20, 21, 28, 29, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [4, 5, 12, 13, 20, 21, 28, 29, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS16x4DeinterleaveEvenOdd,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [6, 7, 14, 15, 22, 23, 30, 31, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [6, 7, 14, 15, 22, 23, 30, 31, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS16x4DeinterleaveOddOdd,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [0, 8, 16, 24, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [0, 8, 16, 24, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS8x4DeinterleaveEvenEvenEven,
         },
         pair_b633 {
-            first: array_u8_16 { __elems_: [1, 9, 17, 25, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255] },
+            first: __Cr_array_b7f31::<u8, 16> {
+                __elems_: [1, 9, 17, 25, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
+            },
             second: simd_shuffle_canonical_shuffle::kS8x4DeinterleaveOddEvenEven,
         },
         pair_b633 {
-            first: array_u8_16 {
+            first: __Cr_array_b7f31::<u8, 16> {
                 __elems_: [2, 10, 18, 26, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
             },
             second: simd_shuffle_canonical_shuffle::kS8x4DeinterleaveEvenOddEven,
         },
         pair_b633 {
-            first: array_u8_16 {
+            first: __Cr_array_b7f31::<u8, 16> {
                 __elems_: [3, 11, 19, 27, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
             },
             second: simd_shuffle_canonical_shuffle::kS8x4DeinterleaveOddOddEven,
         },
         pair_b633 {
-            first: array_u8_16 {
+            first: __Cr_array_b7f31::<u8, 16> {
                 __elems_: [4, 12, 20, 28, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
             },
             second: simd_shuffle_canonical_shuffle::kS8x4DeinterleaveEvenEvenOdd,
         },
         pair_b633 {
-            first: array_u8_16 {
+            first: __Cr_array_b7f31::<u8, 16> {
                 __elems_: [5, 13, 21, 29, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
             },
             second: simd_shuffle_canonical_shuffle::kS8x4DeinterleaveOddEvenOdd,
         },
         pair_b633 {
-            first: array_u8_16 {
+            first: __Cr_array_b7f31::<u8, 16> {
                 __elems_: [6, 14, 22, 30, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
             },
             second: simd_shuffle_canonical_shuffle::kS8x4DeinterleaveEvenOddOdd,
         },
         pair_b633 {
-            first: array_u8_16 {
+            first: __Cr_array_b7f31::<u8, 16> {
                 __elems_: [7, 15, 23, 31, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
             },
             second: simd_shuffle_canonical_shuffle::kS8x4DeinterleaveOddOddOdd,
@@ -253,89 +304,57 @@ pub static canonical_shuffle_list: rt::Const<array_96eb> = rt::Const::new(array_
 // A single matcher for both full- and half-size shuffles, where the half-size
 // only shuffles are padded with the sentinel value. Half-size shuffles
 // only match the first half of each shuffle pattern.
-pub unsafe fn TryMatchCanonicalImpl_16(shuffle: *const array_u8_16) -> SimdShuffle_CanonicalShuffle {
-    let mut begin_1 = array_96eb::begin(canonical_shuffle_list.p());
-    let end_1 = array_96eb::end(canonical_shuffle_list.p());
-    while !op_eq___wrap_iter_7d33_ref(begin_1, end_1) {
-        let parts: *const pair_b633 = begin_1.op_deref();
-        let lanes: *const array_u8_16 = get_0_fb6f(parts);
-        let canonical: *const SimdShuffle_CanonicalShuffle = get_1_bdb5(parts);
-        if equal_cd9a(
-            array_u8_16::begin_const(lanes),
-            array_u8_16::begin_const(lanes).op_add(16),
-            array_u8_16::begin_const(shuffle),
+pub unsafe fn TryMatchCanonicalImpl<const N: usize, const M: isize>(
+    shuffle: *const __Cr_array_b7f31<u8, N>,
+) -> SimdShuffle_CanonicalShuffle {
+    let mut begin_1 = __Cr_array_b7f31::<pair_b633, 53>::begin_const(canonical_shuffle_list.p());
+    let end_1 = __Cr_array_b7f31::<pair_b633, 53>::end_const(canonical_shuffle_list.p());
+    while !__Cr_op_eq_T_T_1f82b::<pair_b633>(begin_1, end_1) {
+        let parts = begin_1.op_deref();
+        let lanes = __Cr_get_T_604_b0417::<__Cr_array_b7f31<u8, 16>, SimdShuffle_CanonicalShuffle>(parts);
+        let canonical = __Cr_get_T_604_94f2d::<__Cr_array_b7f31<u8, 16>, SimdShuffle_CanonicalShuffle>(parts);
+        if __Cr_equal_T_T_T_258_bc23d::<u8>(
+            __Cr_array_b7f31::<u8, 16>::begin_const(lanes),
+            __Cr_array_b7f31::<u8, 16>::begin_const(lanes).__Cr_op_add_isize_const_3e81d(M),
+            __Cr_array_b7f31::<u8, N>::begin_const(shuffle),
         ) {
             return *canonical;
         }
-        __wrap_iter_7d33::op_inc(&raw mut begin_1);
-    }
-    simd_shuffle_canonical_shuffle::kUnknown
-}
-
-pub unsafe fn TryMatchCanonicalImpl_4(shuffle: *const array_u8_4) -> SimdShuffle_CanonicalShuffle {
-    let mut begin_1 = array_96eb::begin(canonical_shuffle_list.p());
-    let end_1 = array_96eb::end(canonical_shuffle_list.p());
-    while !op_eq___wrap_iter_7d33_ref(begin_1, end_1) {
-        let parts: *const pair_b633 = begin_1.op_deref();
-        let lanes: *const array_u8_16 = get_0_fb6f(parts);
-        let canonical: *const SimdShuffle_CanonicalShuffle = get_1_bdb5(parts);
-        if equal_cd9a(
-            array_u8_16::begin_const(lanes),
-            array_u8_16::begin_const(lanes).op_add(4),
-            array_u8_4::begin_const(shuffle),
-        ) {
-            return *canonical;
-        }
-        __wrap_iter_7d33::op_inc(&raw mut begin_1);
-    }
-    simd_shuffle_canonical_shuffle::kUnknown
-}
-
-pub unsafe fn TryMatchCanonicalImpl_8(shuffle: *const array_u8_8) -> SimdShuffle_CanonicalShuffle {
-    let mut begin_1 = array_96eb::begin(canonical_shuffle_list.p());
-    let end_1 = array_96eb::end(canonical_shuffle_list.p());
-    while !op_eq___wrap_iter_7d33_ref(begin_1, end_1) {
-        let parts: *const pair_b633 = begin_1.op_deref();
-        let lanes: *const array_u8_16 = get_0_fb6f(parts);
-        let canonical: *const SimdShuffle_CanonicalShuffle = get_1_bdb5(parts);
-        if equal_cd9a(
-            array_u8_16::begin_const(lanes),
-            array_u8_16::begin_const(lanes).op_add(8),
-            array_u8_8::begin(shuffle),
-        ) {
-            return *canonical;
-        }
-        __wrap_iter_7d33::op_inc(&raw mut begin_1);
+        __wrap_iter::<*const pair_b633>::__Cr_op_inc_9f5ff(&raw mut begin_1);
     }
     simd_shuffle_canonical_shuffle::kUnknown
 }
 
 impl SimdShuffle {
     pub unsafe fn TryGetCanonicalMask(canonical: SimdShuffle_CanonicalShuffle) -> optional_array_u8_16 {
-        let mut begin_1 = array_96eb::begin(canonical_shuffle_list.p());
-        let end_1 = array_96eb::end(canonical_shuffle_list.p());
-        while !op_eq___wrap_iter_7d33_ref(begin_1, end_1) {
-            let parts: *const pair_b633 = begin_1.op_deref();
-            let mask: *const array_u8_16 = get_0_fb6f(parts);
-            let kind: *const SimdShuffle_CanonicalShuffle = get_1_bdb5(parts);
+        let mut begin_1 = __Cr_array_b7f31::<pair_b633, 53>::begin_const(canonical_shuffle_list.p());
+        let end_1 = __Cr_array_b7f31::<pair_b633, 53>::end_const(canonical_shuffle_list.p());
+        while !__Cr_op_eq_T_T_1f82b::<pair_b633>(begin_1, end_1) {
+            let parts = begin_1.op_deref();
+            let mask = __Cr_get_T_604_b0417::<__Cr_array_b7f31<u8, 16>, SimdShuffle_CanonicalShuffle>(parts);
+            let kind = __Cr_get_T_604_94f2d::<__Cr_array_b7f31<u8, 16>, SimdShuffle_CanonicalShuffle>(parts);
             if *kind == canonical {
-                return optional_array_u8_16::__Cr_new_array_u8_16_ref_0_array_u8_16_ref_389_9f5ed(*mask);
+                return optional_array_u8_16::__Cr_new_T_389_124fd(*mask);
             }
-            __wrap_iter_7d33::op_inc(&raw mut begin_1);
+            __wrap_iter::<*const pair_b633>::__Cr_op_inc_9f5ff(&raw mut begin_1);
         }
-        optional_array_u8_16::new()
+        optional_array_u8_16::__Cr_new_0c043()
     }
 
-    pub unsafe fn TryMatchCanonical_array_u8_16_ref(shuffle: *const array_u8_16) -> SimdShuffle_CanonicalShuffle {
-        TryMatchCanonicalImpl_16(shuffle)
+    pub unsafe fn TryMatchCanonical_array_u8_16_ref(
+        shuffle: *const __Cr_array_b7f31<u8, 16>,
+    ) -> SimdShuffle_CanonicalShuffle {
+        TryMatchCanonicalImpl::<16, 16>(shuffle)
     }
 
-    pub unsafe fn TryMatchCanonical_array_u8_8_ref(shuffle: *const array_u8_8) -> SimdShuffle_CanonicalShuffle {
-        TryMatchCanonicalImpl_8(shuffle)
+    pub unsafe fn TryMatchCanonical_array_u8_8_ref(
+        shuffle: *const __Cr_array_b7f31<u8, 8>,
+    ) -> SimdShuffle_CanonicalShuffle {
+        TryMatchCanonicalImpl::<8, 8>(shuffle)
     }
 
-    pub unsafe fn TryMatchCanonical(shuffle: *const array_u8_4) -> SimdShuffle_CanonicalShuffle {
-        TryMatchCanonicalImpl_4(shuffle)
+    pub unsafe fn TryMatchCanonical(shuffle: *const __Cr_array_b7f31<u8, 4>) -> SimdShuffle_CanonicalShuffle {
+        TryMatchCanonicalImpl::<4, 4>(shuffle)
     }
 
     pub unsafe fn TryMatchIdentity(shuffle: *const u8) -> bool {
@@ -369,7 +388,7 @@ impl SimdShuffle {
 
     pub unsafe fn TryMatch32x4OneLaneSwizzle(shuffle32x4: *const u8, from_lane: *mut u8, to_lane: *mut u8) -> bool {
         let mut pattern_idx: u32 = 0;
-        let shuffle = ReadUnalignedValue_u32_u8_ptr(shuffle32x4);
+        let shuffle = base_ReadUnalignedValue_u8_ptr_48_e18b9::<u32>(shuffle32x4);
         for from in 0..4u32 {
             for to in 0..4u32 {
                 if from == to {
@@ -397,12 +416,14 @@ pub static SimdShuffle_TryMatch32x4OneLaneSwizzle_patterns: rt::Const<[u32; 12]>
 impl SimdShuffle {
     pub unsafe fn TryMatch64x2Shuffle(shuffle: *const u8, shuffle64x2: *mut u8) -> bool {
         for i in 0..2u32 {
-            let element = ReadUnalignedValue_usize_u8_ptr(shuffle.offset(i.wrapping_mul(8) as isize));
+            let element = base_ReadUnalignedValue_u8_ptr_48_e18b9::<usize>(shuffle.offset(i.wrapping_mul(8) as isize));
             for j in 0..4u32 {
-                let pattern = ReadUnalignedValue_usize_u8_ptr(array_u8_8::data_const(array_array_u8_8_4::op_index(
-                    SimdShuffle_TryMatch64x2Shuffle_element_patterns.p(),
-                    j as usize,
-                )));
+                let pattern = base_ReadUnalignedValue_u8_ptr_48_e18b9::<usize>(__Cr_array_b7f31::<u8, 8>::data_const(
+                    array_array_u8_8_4::op_index_const(
+                        SimdShuffle_TryMatch64x2Shuffle_element_patterns.p(),
+                        j as usize,
+                    ),
+                ));
                 if pattern == element {
                     *shuffle64x2.offset(i as isize) = j as u8;
                     break;
@@ -419,210 +440,66 @@ impl SimdShuffle {
 pub static SimdShuffle_TryMatch64x2Shuffle_element_patterns: rt::Const<array_array_u8_8_4> =
     rt::Const::new(array_array_u8_8_4 {
         __elems_: [
-            array_u8_8 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
-            array_u8_8 { __elems_: [8, 9, 10, 11, 12, 13, 14, 15] },
-            array_u8_8 { __elems_: [16, 17, 18, 19, 20, 21, 22, 23] },
-            array_u8_8 { __elems_: [24, 25, 26, 27, 28, 29, 30, 31] },
+            __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
+            __Cr_array_b7f31::<u8, 8> { __elems_: [8, 9, 10, 11, 12, 13, 14, 15] },
+            __Cr_array_b7f31::<u8, 8> { __elems_: [16, 17, 18, 19, 20, 21, 22, 23] },
+            __Cr_array_b7f31::<u8, 8> { __elems_: [24, 25, 26, 27, 28, 29, 30, 31] },
         ],
     });
 
-pub unsafe fn MatchHelper_1_2(input: *const u8, output: *mut u8) -> bool {
-    for i in 0..1i32 {
-        if *input.offset(i.wrapping_mul(2) as isize) as i32 % 2 != 0 {
+pub unsafe fn MatchHelper<const kLanes: i32, const kLaneBytes: i32>(input: *const u8, output: *mut u8) -> bool {
+    for i in 0..kLanes {
+        if *input.offset(i.wrapping_mul(kLaneBytes) as isize) as i32 % kLaneBytes != 0 {
             return false;
         }
-        for j in 1..2i32 {
-            if (*input.offset(i.wrapping_mul(2).wrapping_add(j) as isize) as i32)
-                .wrapping_sub(*input.offset(i.wrapping_mul(2).wrapping_add(j).wrapping_sub(1) as isize) as i32)
+        for j in 1..kLaneBytes {
+            if (*input.offset(i.wrapping_mul(kLaneBytes).wrapping_add(j) as isize) as i32)
+                .wrapping_sub(*input.offset(i.wrapping_mul(kLaneBytes).wrapping_add(j).wrapping_sub(1) as isize) as i32)
                 != 1
             {
                 return false;
             }
         }
-        *output.offset(i as isize) = (*input.offset(i.wrapping_mul(2) as isize) as i32 / 2) as u8;
-    }
-    true
-}
-
-pub unsafe fn MatchHelper_1_4(input: *const u8, output: *mut u8) -> bool {
-    for i in 0..1i32 {
-        if *input.offset(i.wrapping_mul(4) as isize) as i32 % 4 != 0 {
-            return false;
-        }
-        for j in 1..4i32 {
-            if (*input.offset(i.wrapping_mul(4).wrapping_add(j) as isize) as i32)
-                .wrapping_sub(*input.offset(i.wrapping_mul(4).wrapping_add(j).wrapping_sub(1) as isize) as i32)
-                != 1
-            {
-                return false;
-            }
-        }
-        *output.offset(i as isize) = (*input.offset(i.wrapping_mul(4) as isize) as i32 / 4) as u8;
-    }
-    true
-}
-
-pub unsafe fn MatchHelper_1_8(input: *const u8, output: *mut u8) -> bool {
-    for i in 0..1i32 {
-        if *input.offset(i.wrapping_mul(8) as isize) as i32 % 8 != 0 {
-            return false;
-        }
-        for j in 1..8i32 {
-            if (*input.offset(i.wrapping_mul(8).wrapping_add(j) as isize) as i32)
-                .wrapping_sub(*input.offset(i.wrapping_mul(8).wrapping_add(j).wrapping_sub(1) as isize) as i32)
-                != 1
-            {
-                return false;
-            }
-        }
-        *output.offset(i as isize) = (*input.offset(i.wrapping_mul(8) as isize) as i32 / 8) as u8;
-    }
-    true
-}
-
-pub unsafe fn MatchHelper_2_2(input: *const u8, output: *mut u8) -> bool {
-    for i in 0..2i32 {
-        if *input.offset(i.wrapping_mul(2) as isize) as i32 % 2 != 0 {
-            return false;
-        }
-        for j in 1..2i32 {
-            if (*input.offset(i.wrapping_mul(2).wrapping_add(j) as isize) as i32)
-                .wrapping_sub(*input.offset(i.wrapping_mul(2).wrapping_add(j).wrapping_sub(1) as isize) as i32)
-                != 1
-            {
-                return false;
-            }
-        }
-        *output.offset(i as isize) = (*input.offset(i.wrapping_mul(2) as isize) as i32 / 2) as u8;
-    }
-    true
-}
-
-pub unsafe fn MatchHelper_2_4(input: *const u8, output: *mut u8) -> bool {
-    for i in 0..2i32 {
-        if *input.offset(i.wrapping_mul(4) as isize) as i32 % 4 != 0 {
-            return false;
-        }
-        for j in 1..4i32 {
-            if (*input.offset(i.wrapping_mul(4).wrapping_add(j) as isize) as i32)
-                .wrapping_sub(*input.offset(i.wrapping_mul(4).wrapping_add(j).wrapping_sub(1) as isize) as i32)
-                != 1
-            {
-                return false;
-            }
-        }
-        *output.offset(i as isize) = (*input.offset(i.wrapping_mul(4) as isize) as i32 / 4) as u8;
-    }
-    true
-}
-
-pub unsafe fn MatchHelper_4_2(input: *const u8, output: *mut u8) -> bool {
-    for i in 0..4i32 {
-        if *input.offset(i.wrapping_mul(2) as isize) as i32 % 2 != 0 {
-            return false;
-        }
-        for j in 1..2i32 {
-            if (*input.offset(i.wrapping_mul(2).wrapping_add(j) as isize) as i32)
-                .wrapping_sub(*input.offset(i.wrapping_mul(2).wrapping_add(j).wrapping_sub(1) as isize) as i32)
-                != 1
-            {
-                return false;
-            }
-        }
-        *output.offset(i as isize) = (*input.offset(i.wrapping_mul(2) as isize) as i32 / 2) as u8;
-    }
-    true
-}
-
-pub unsafe fn MatchHelper_4_4(input: *const u8, output: *mut u8) -> bool {
-    for i in 0..4i32 {
-        if *input.offset(i.wrapping_mul(4) as isize) as i32 % 4 != 0 {
-            return false;
-        }
-        for j in 1..4i32 {
-            if (*input.offset(i.wrapping_mul(4).wrapping_add(j) as isize) as i32)
-                .wrapping_sub(*input.offset(i.wrapping_mul(4).wrapping_add(j).wrapping_sub(1) as isize) as i32)
-                != 1
-            {
-                return false;
-            }
-        }
-        *output.offset(i as isize) = (*input.offset(i.wrapping_mul(4) as isize) as i32 / 4) as u8;
-    }
-    true
-}
-
-pub unsafe fn MatchHelper_8_2(input: *const u8, output: *mut u8) -> bool {
-    for i in 0..8i32 {
-        if *input.offset(i.wrapping_mul(2) as isize) as i32 % 2 != 0 {
-            return false;
-        }
-        for j in 1..2i32 {
-            if (*input.offset(i.wrapping_mul(2).wrapping_add(j) as isize) as i32)
-                .wrapping_sub(*input.offset(i.wrapping_mul(2).wrapping_add(j).wrapping_sub(1) as isize) as i32)
-                != 1
-            {
-                return false;
-            }
-        }
-        *output.offset(i as isize) = (*input.offset(i.wrapping_mul(2) as isize) as i32 / 2) as u8;
-    }
-    true
-}
-
-pub unsafe fn MatchHelper_8_4(input: *const u8, output: *mut u8) -> bool {
-    for i in 0..8i32 {
-        if *input.offset(i.wrapping_mul(4) as isize) as i32 % 4 != 0 {
-            return false;
-        }
-        for j in 1..4i32 {
-            if (*input.offset(i.wrapping_mul(4).wrapping_add(j) as isize) as i32)
-                .wrapping_sub(*input.offset(i.wrapping_mul(4).wrapping_add(j).wrapping_sub(1) as isize) as i32)
-                != 1
-            {
-                return false;
-            }
-        }
-        *output.offset(i as isize) = (*input.offset(i.wrapping_mul(4) as isize) as i32 / 4) as u8;
+        *output.offset(i as isize) = (*input.offset(i.wrapping_mul(kLaneBytes) as isize) as i32 / kLaneBytes) as u8;
     }
     true
 }
 
 impl SimdShuffle {
     pub unsafe fn TryMatch64x1Shuffle(shuffle: *const u8, shuffle64x1: *mut u8) -> bool {
-        MatchHelper_1_8(shuffle, shuffle64x1)
+        MatchHelper::<1, 8>(shuffle, shuffle64x1)
     }
 
     pub unsafe fn TryMatch32x1Shuffle(shuffle: *const u8, shuffle32x1: *mut u8) -> bool {
-        MatchHelper_1_4(shuffle, shuffle32x1)
+        MatchHelper::<1, 4>(shuffle, shuffle32x1)
     }
 
     pub unsafe fn TryMatch32x2Shuffle(shuffle: *const u8, shuffle32x2: *mut u8) -> bool {
-        MatchHelper_2_4(shuffle, shuffle32x2)
+        MatchHelper::<2, 4>(shuffle, shuffle32x2)
     }
 
     pub unsafe fn TryMatch32x4Shuffle(shuffle: *const u8, shuffle32x4: *mut u8) -> bool {
-        MatchHelper_4_4(shuffle, shuffle32x4)
+        MatchHelper::<4, 4>(shuffle, shuffle32x4)
     }
 
     pub unsafe fn TryMatch32x8Shuffle(shuffle: *const u8, shuffle32x8: *mut u8) -> bool {
-        MatchHelper_8_4(shuffle, shuffle32x8)
+        MatchHelper::<8, 4>(shuffle, shuffle32x8)
     }
 
     pub unsafe fn TryMatch16x1Shuffle(shuffle: *const u8, shuffle16x1: *mut u8) -> bool {
-        MatchHelper_1_2(shuffle, shuffle16x1)
+        MatchHelper::<1, 2>(shuffle, shuffle16x1)
     }
 
     pub unsafe fn TryMatch16x2Shuffle(shuffle: *const u8, shuffle16x2: *mut u8) -> bool {
-        MatchHelper_2_2(shuffle, shuffle16x2)
+        MatchHelper::<2, 2>(shuffle, shuffle16x2)
     }
 
     pub unsafe fn TryMatch16x4Shuffle(shuffle: *const u8, shuffle16x4: *mut u8) -> bool {
-        MatchHelper_4_2(shuffle, shuffle16x4)
+        MatchHelper::<4, 2>(shuffle, shuffle16x4)
     }
 
     pub unsafe fn TryMatch16x8Shuffle(shuffle: *const u8, shuffle16x8: *mut u8) -> bool {
-        MatchHelper_8_2(shuffle, shuffle16x8)
+        MatchHelper::<8, 2>(shuffle, shuffle16x8)
     }
 
     pub unsafe fn TryMatchConcat(shuffle: *const u8, offset: *mut u8) -> bool {
@@ -678,12 +555,14 @@ impl SimdShuffle {
 pub unsafe fn TryMatch32x4Pairwise(shuffle: *const u8) -> bool {
     // Pattern to select 32-bit element 1.
     // And we'll check that element 1 is shuffled into element 0.
-    let low_shuffle = ReadUnalignedValue_u32_u8_ptr(shuffle);
+    let low_shuffle = base_ReadUnalignedValue_u8_ptr_48_e18b9::<u32>(shuffle);
     // Pattern to select 32-bit element 3.
     // And we'll check that element 3 is shuffled into element 2.
-    let high_shuffle = ReadUnalignedValue_u32_u8_ptr(shuffle.add(8));
-    let low_pattern = ReadUnalignedValue_u32_u8_ptr(TryMatch32x4Pairwise_low_pattern_arr.p() as *const u8);
-    let high_pattern = ReadUnalignedValue_u32_u8_ptr(TryMatch32x4Pairwise_high_pattern_arr.p() as *const u8);
+    let high_shuffle = base_ReadUnalignedValue_u8_ptr_48_e18b9::<u32>(shuffle.add(8));
+    let low_pattern =
+        base_ReadUnalignedValue_u8_ptr_48_e18b9::<u32>(TryMatch32x4Pairwise_low_pattern_arr.p() as *const u8);
+    let high_pattern =
+        base_ReadUnalignedValue_u8_ptr_48_e18b9::<u32>(TryMatch32x4Pairwise_high_pattern_arr.p() as *const u8);
     low_shuffle == low_pattern && high_shuffle == high_pattern
 }
 
@@ -697,8 +576,8 @@ pub static TryMatch32x4Pairwise_high_pattern_arr: rt::Const<[u8; 4]> = rt::Const
 pub unsafe fn TryMatch32x2Pairwise(shuffle: *const u8) -> bool {
     // Pattern to select 32-bit element 2.
     // And we'll check that element 2 is shuffled to element 0.
-    let low_shuffle = ReadUnalignedValue_u32_u8_ptr(shuffle);
-    let pattern = ReadUnalignedValue_u32_u8_ptr(TryMatch32x2Pairwise_pattern_arr.p() as *const u8);
+    let low_shuffle = base_ReadUnalignedValue_u8_ptr_48_e18b9::<u32>(shuffle);
+    let pattern = base_ReadUnalignedValue_u8_ptr_48_e18b9::<u32>(TryMatch32x2Pairwise_pattern_arr.p() as *const u8);
     low_shuffle == pattern
 }
 
@@ -710,8 +589,9 @@ pub unsafe fn TryMatchUpperToLowerFirst(shuffle: *const u8) -> bool {
     // There's 16 'active' bytes, so the pattern to select the upper half starts
     // at byte 8.
     // And we'll check that the top half is shuffled into the lower.
-    let low_shuffle = ReadUnalignedValue_usize_u8_ptr(shuffle);
-    let low_pattern = ReadUnalignedValue_usize_u8_ptr(TryMatchUpperToLowerFirst_low_pattern_arr.p() as *const u8);
+    let low_shuffle = base_ReadUnalignedValue_u8_ptr_48_e18b9::<usize>(shuffle);
+    let low_pattern =
+        base_ReadUnalignedValue_u8_ptr_48_e18b9::<usize>(TryMatchUpperToLowerFirst_low_pattern_arr.p() as *const u8);
     low_shuffle == low_pattern
 }
 
@@ -725,8 +605,9 @@ pub unsafe fn TryMatchUpperToLowerSecond(shuffle: *const u8) -> bool {
     // There's 8 'active' bytes, so the pattern to select the upper half starts
     // at byte 4.
     // And we'll check that the top half is shuffled into the lower.
-    let low_shuffle = ReadUnalignedValue_u32_u8_ptr(shuffle);
-    let low_pattern = ReadUnalignedValue_u32_u8_ptr(TryMatchUpperToLowerSecond_low_pattern_arr.p() as *const u8);
+    let low_shuffle = base_ReadUnalignedValue_u8_ptr_48_e18b9::<u32>(shuffle);
+    let low_pattern =
+        base_ReadUnalignedValue_u8_ptr_48_e18b9::<u32>(TryMatchUpperToLowerSecond_low_pattern_arr.p() as *const u8);
     low_shuffle == low_pattern
 }
 
@@ -738,8 +619,9 @@ pub static TryMatchUpperToLowerSecond_low_pattern_arr: rt::Const<[u8; 4]> = rt::
 pub unsafe fn TryMatchUpperToLowerThird(shuffle: *const u8) -> bool {
     // The vector now has 4 'active' bytes, select the top two.
     // And check they're shuffled to the lower half.
-    let low_shuffle = ReadUnalignedValue_u16_u8_ptr(shuffle);
-    let low_pattern = ReadUnalignedValue_u16_u8_ptr(TryMatchUpperToLowerThird_low_pattern_arr.p() as *const u8);
+    let low_shuffle = base_ReadUnalignedValue_u8_ptr_48_e18b9::<u16>(shuffle);
+    let low_pattern =
+        base_ReadUnalignedValue_u8_ptr_48_e18b9::<u16>(TryMatchUpperToLowerThird_low_pattern_arr.p() as *const u8);
     low_shuffle == low_pattern
 }
 
@@ -869,10 +751,10 @@ impl SimdShuffle {
 }
 
 impl SimdSwizzle {
-    pub unsafe fn AllInRangeOrTopBitSet(mut shuffle: array_u8_16) -> bool {
+    pub unsafe fn AllInRangeOrTopBitSet(mut shuffle: __Cr_array_b7f31<u8, 16>) -> bool {
         all_of___wrap_iter_u8_ptr_Lambda(
-            array_u8_16::begin(&raw mut shuffle),
-            array_u8_16::end(&raw mut shuffle),
+            __Cr_array_b7f31::<u8, 16>::begin(&raw mut shuffle),
+            __Cr_array_b7f31::<u8, 16>::end(&raw mut shuffle),
             SimdSwizzle_AllInRangeOrTopBitSet_Lambda { _empty: 0 },
         )
     }
@@ -892,7 +774,7 @@ impl SimdSwizzle_AllInRangeOrTopBitSet_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShuffleEntry_16_void {
-    pub shuffle: [u8; 16],
+    pub shuffle: [u8; kSimd128Size as usize],
     pub opcode: ArchOpcode,
     pub src0_needs_reg: bool,
     pub src1_needs_reg: bool,
@@ -905,7 +787,7 @@ pub struct ShuffleEntry_16_void {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShuffleEntry_32_void {
-    pub shuffle: [u8; 32],
+    pub shuffle: [u8; kSimd256Size as usize],
     pub opcode: ArchOpcode,
 }
 
@@ -921,7 +803,7 @@ impl SimdShuffle {
     // |shuffle|, |needs_swap|, and |is_swizzle|. If |needs_swap| is true, inputs
     // must be swapped. If |is_swizzle| is true, the second input can be ignored.
     #[inline]
-    pub unsafe fn CanonicalizeShuffle_16_16(
+    pub unsafe fn CanonicalizeShuffle<const shuffle_size: i32>(
         inputs_equal: bool,
         shuffle: *mut u8,
         needs_swap: *mut bool,
@@ -933,9 +815,9 @@ impl SimdShuffle {
             *is_swizzle = true;
         } else {
             // Inputs are distinct; check that both are required.
-            let mut src0_is_used: bool = false;
-            let mut src1_is_used: bool = false;
-            for i in 0..16i32 {
+            let mut src0_is_used = false;
+            let mut src1_is_used = false;
+            for i in 0..shuffle_size {
                 if *shuffle.offset(i as isize) < 16 {
                     src0_is_used = true;
                 } else {
@@ -957,14 +839,14 @@ impl SimdShuffle {
                     // The second operand is used first. Swap inputs and adjust the
                     // shuffle.
                     *needs_swap = true;
-                    for i in 0..16i32 {
+                    for i in 0..shuffle_size {
                         *shuffle.offset(i as isize) ^= 16;
                     }
                 }
             }
         }
         if *is_swizzle {
-            for i in 0..16i32 {
+            for i in 0..shuffle_size {
                 *shuffle.offset(i as isize) &= (16i32 - 1) as u8;
             }
         }
@@ -973,6 +855,37 @@ impl SimdShuffle {
     // Tries to match a byte shuffle to a scalar splat operation. Returns the
     // index of the lane if successful. `LANES` is the number of lanes in the
     // input SIMD vector.
+    #[inline]
+    pub unsafe fn TryMatchSplat<const LANES: i32, const N: usize>(shuffle: *const u8, index: *mut i32) -> bool {
+        let kBytesPerLane: i32 = 16 / LANES;
+        let kShuffleLanes: i32 = LANES * 16 / 16;
+        // Get the first lane's worth of bytes and check that indices start at a
+        // lane boundary and are consecutive.
+        let mut lane0 = rt::room::<[u8; N]>();
+        lane0[0] = *shuffle.add(0);
+        if lane0[0] as i32 % kBytesPerLane != 0 {
+            return false;
+        }
+        for i in 1..kBytesPerLane {
+            *(&raw mut lane0 as *mut u8).offset(i as isize) = *shuffle.offset(i as isize);
+            if *(&raw mut lane0 as *mut u8).offset(i as isize) as i32 != (lane0[0] as i32).wrapping_add(i) {
+                return false;
+            }
+        }
+        // Now check that the other lanes are identical to lane0.
+        for i in 1..kShuffleLanes {
+            for j in 0..kBytesPerLane {
+                if *(&raw mut lane0 as *mut u8).offset(j as isize)
+                    != *shuffle.offset(i.wrapping_mul(kBytesPerLane).wrapping_add(j) as isize)
+                {
+                    return false;
+                }
+            }
+        }
+        *index = lane0[0] as i32 / kBytesPerLane;
+        true
+    }
+
     #[inline]
     pub unsafe fn TryMatchSplat_16_16_16(shuffle: *const u8, index: *mut i32) -> bool {
         let kBytesPerLane: i32 = 16 / 16;
@@ -1032,68 +945,6 @@ impl SimdShuffle {
             }
         }
         *index = (*lane0)[0] as i32 / kBytesPerLane;
-        true
-    }
-
-    #[inline]
-    pub unsafe fn TryMatchSplat_4_16_16(shuffle: *const u8, index: *mut i32) -> bool {
-        let kBytesPerLane: i32 = 16 / 4;
-        let kShuffleLanes: i32 = 4 * 16 / 16;
-        // Get the first lane's worth of bytes and check that indices start at a
-        // lane boundary and are consecutive.
-        let mut lane0 = rt::room!([u8; 4]);
-        lane0[0] = *shuffle.add(0);
-        if lane0[0] as i32 % kBytesPerLane != 0 {
-            return false;
-        }
-        for i in 1..kBytesPerLane {
-            *(&raw mut lane0 as *mut u8).offset(i as isize) = *shuffle.offset(i as isize);
-            if *(&raw mut lane0 as *mut u8).offset(i as isize) as i32 != (lane0[0] as i32).wrapping_add(i) {
-                return false;
-            }
-        }
-        // Now check that the other lanes are identical to lane0.
-        for i in 1..kShuffleLanes {
-            for j in 0..kBytesPerLane {
-                if *(&raw mut lane0 as *mut u8).offset(j as isize)
-                    != *shuffle.offset(i.wrapping_mul(kBytesPerLane).wrapping_add(j) as isize)
-                {
-                    return false;
-                }
-            }
-        }
-        *index = lane0[0] as i32 / kBytesPerLane;
-        true
-    }
-
-    #[inline]
-    pub unsafe fn TryMatchSplat_8_16_16(shuffle: *const u8, index: *mut i32) -> bool {
-        let kBytesPerLane: i32 = 16 / 8;
-        let kShuffleLanes: i32 = 8 * 16 / 16;
-        // Get the first lane's worth of bytes and check that indices start at a
-        // lane boundary and are consecutive.
-        let mut lane0 = rt::room!([u8; 2]);
-        lane0[0] = *shuffle.add(0);
-        if lane0[0] as i32 % kBytesPerLane != 0 {
-            return false;
-        }
-        for i in 1..kBytesPerLane {
-            *(&raw mut lane0 as *mut u8).offset(i as isize) = *shuffle.offset(i as isize);
-            if *(&raw mut lane0 as *mut u8).offset(i as isize) as i32 != (lane0[0] as i32).wrapping_add(i) {
-                return false;
-            }
-        }
-        // Now check that the other lanes are identical to lane0.
-        for i in 1..kShuffleLanes {
-            for j in 0..kBytesPerLane {
-                if *(&raw mut lane0 as *mut u8).offset(j as isize)
-                    != *shuffle.offset(i.wrapping_mul(kBytesPerLane).wrapping_add(j) as isize)
-                {
-                    return false;
-                }
-            }
-        }
-        *index = lane0[0] as i32 / kBytesPerLane;
         true
     }
 }
@@ -1310,10 +1161,10 @@ impl SimdShuffle {
         arch_shuffle: *mut *const ShuffleEntry_16_void,
     ) -> bool {
         let mask = if is_swizzle { 16i32 - 1 } else { 2i32 * 16 - 1 } as u8;
-        let table: *const ShuffleEntry_16_void = SimdShuffle_arch_shuffles128.p() as *const ShuffleEntry_16_void;
+        let table = SimdShuffle_arch_shuffles128.p() as *const ShuffleEntry_16_void;
         let num_entries: usize = size_of::<[i8; 17]>();
         for i in 0..num_entries {
-            let entry: *const ShuffleEntry_16_void = table.add(i);
+            let entry = table.add(i);
             let mut j: i32 = 0;
             while j < 16 {
                 if (*(&raw const (*entry).shuffle as *const u8).offset(j as isize) & mask)
@@ -1338,10 +1189,10 @@ impl SimdShuffle {
         arch_shuffle: *mut *const ShuffleEntry_32_void,
     ) -> bool {
         let mask = if is_swizzle { 32i32 - 1 } else { 2i32 * 32 - 1 } as u8;
-        let table: *const ShuffleEntry_32_void = SimdShuffle_arch_shuffles256.p() as *const ShuffleEntry_32_void;
+        let table = SimdShuffle_arch_shuffles256.p() as *const ShuffleEntry_32_void;
         let num_entries: usize = size_of::<[i8; 2]>();
         for i in 0..num_entries {
-            let entry: *const ShuffleEntry_32_void = table.add(i);
+            let entry = table.add(i);
             let mut j: i32 = 0;
             while j < 32 {
                 if (*(&raw const (*entry).shuffle as *const u8).offset(j as isize) & mask)

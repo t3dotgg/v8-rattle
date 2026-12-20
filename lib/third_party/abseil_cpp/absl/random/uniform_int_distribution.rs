@@ -27,15 +27,11 @@
 //
 // From third_party/abseil-cpp/absl/random/uniform_int_distribution.h
 
+use crate::lib::__random::mersenne_twister_engine::mt19937;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
-use crate::lib::third_party::abseil_cpp::absl::random::internal::fast_uniform_bits::{
-    FastUniformBits, FastUniformBits_u16, FastUniformBits_u32, FastUniformBits_u8,
-};
-use crate::lib::third_party::abseil_cpp::absl::random::internal::wide_multiply::{
-    wide_multiply_u16, wide_multiply_u32, wide_multiply_u8, wide_multiply_usize,
-};
+use crate::lib::third_party::abseil_cpp::absl::random::internal::fast_uniform_bits::FastUniformBits;
+use crate::lib::third_party::abseil_cpp::absl::random::internal::wide_multiply::wide_multiply;
 use crate::lib::third_party::abseil_cpp::absl::random::random::BitGen;
-use crate::test_::common::copies::lib::__random::mersenne_twister_engine::mt19937;
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 
 // absl::uniform_int_distribution<T>
@@ -52,1321 +48,777 @@ use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::
 //
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct absl_uniform_int_distribution_i8_e3019 {
-    pub param_: absl_uniform_int_distribution_i8_param_type_9a98a,
+pub struct uniform_int_distribution<IntType, T> {
+    pub param_: uniform_int_distribution_param_type<IntType, T>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct uniform_int_distribution {
-    pub param_: uniform_int_distribution_param_type,
+pub struct uniform_int_distribution_param_type<IntType, T> {
+    pub lo_: IntType,
+    pub range_: T,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_i64 {
-    pub param_: uniform_int_distribution_i64_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_isize {
-    pub param_: uniform_int_distribution_isize_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_i16 {
-    pub param_: uniform_int_distribution_i16_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_uniform_int_distribution_i8_03651 {
-    pub param_: absl_uniform_int_distribution_i8_param_type_eb9c0,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_u8 {
-    pub param_: uniform_int_distribution_u8_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_u32 {
-    pub param_: uniform_int_distribution_u32_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_u64 {
-    pub param_: uniform_int_distribution_u64_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_usize {
-    pub param_: uniform_int_distribution_usize_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_u16 {
-    pub param_: uniform_int_distribution_u16_param_type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_uniform_int_distribution_i8_param_type_9a98a {
-    pub lo_: i8,
-    pub range_: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_param_type {
-    pub lo_: i32,
-    pub range_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_i64_param_type {
-    pub lo_: i64,
-    pub range_: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_isize_param_type {
-    pub lo_: isize,
-    pub range_: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_i16_param_type {
-    pub lo_: i16,
-    pub range_: u16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_uniform_int_distribution_i8_param_type_eb9c0 {
-    pub lo_: i8,
-    pub range_: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_u8_param_type {
-    pub lo_: u8,
-    pub range_: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_u32_param_type {
-    pub lo_: u32,
-    pub range_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_u64_param_type {
-    pub lo_: u64,
-    pub range_: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_usize_param_type {
-    pub lo_: usize,
-    pub range_: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct uniform_int_distribution_u16_param_type {
-    pub lo_: u16,
-    pub range_: u16,
-}
-
-impl absl_uniform_int_distribution_i8_param_type_9a98a {
+impl uniform_int_distribution_param_type<i8, u8> {
     #[inline]
     pub unsafe fn new(lo: i8, hi: i8) -> Self { Self { lo_: lo, range_: (hi as u8).wrapping_sub(lo as u8) } }
 }
 
-impl uniform_int_distribution_param_type {
+impl uniform_int_distribution_param_type<i32, u32> {
     #[inline]
-    pub unsafe fn new(lo: i32, hi: i32) -> Self { Self { lo_: lo, range_: (hi as u32).wrapping_sub(lo as u32) } }
+    pub unsafe fn new_i32(lo: i32, hi: i32) -> Self { Self { lo_: lo, range_: (hi as u32).wrapping_sub(lo as u32) } }
 }
 
-impl uniform_int_distribution_i64_param_type {
+impl uniform_int_distribution_param_type<i64, usize> {
     #[inline]
-    pub unsafe fn new(lo: i64, hi: i64) -> Self { Self { lo_: lo, range_: (hi as usize).wrapping_sub(lo as usize) } }
-}
-
-impl uniform_int_distribution_isize_param_type {
-    #[inline]
-    pub unsafe fn new(lo: isize, hi: isize) -> Self {
+    pub unsafe fn new_i64(lo: i64, hi: i64) -> Self {
         Self { lo_: lo, range_: (hi as usize).wrapping_sub(lo as usize) }
     }
 }
 
-impl uniform_int_distribution_i16_param_type {
+impl uniform_int_distribution_param_type<isize, usize> {
     #[inline]
-    pub unsafe fn new(lo: i16, hi: i16) -> Self { Self { lo_: lo, range_: (hi as u16).wrapping_sub(lo as u16) } }
+    pub unsafe fn new_isize(lo: isize, hi: isize) -> Self {
+        Self { lo_: lo, range_: (hi as usize).wrapping_sub(lo as usize) }
+    }
 }
 
-impl absl_uniform_int_distribution_i8_param_type_eb9c0 {
+impl uniform_int_distribution_param_type<i16, u16> {
     #[inline]
-    pub unsafe fn new(lo: i8, hi: i8) -> Self { Self { lo_: lo, range_: (hi as u8).wrapping_sub(lo as u8) } }
+    pub unsafe fn new_i16(lo: i16, hi: i16) -> Self { Self { lo_: lo, range_: (hi as u16).wrapping_sub(lo as u16) } }
 }
 
-impl uniform_int_distribution_u8_param_type {
+impl uniform_int_distribution_param_type<u8, u8> {
     #[inline]
-    pub unsafe fn new(lo: u8, hi: u8) -> Self { Self { lo_: lo, range_: hi.wrapping_sub(lo) } }
+    pub unsafe fn new_u8(lo: u8, hi: u8) -> Self { Self { lo_: lo, range_: hi.wrapping_sub(lo) } }
 }
 
-impl uniform_int_distribution_u32_param_type {
+impl uniform_int_distribution_param_type<u32, u32> {
     #[inline]
-    pub unsafe fn new(lo: u32, hi: u32) -> Self { Self { lo_: lo, range_: hi.wrapping_sub(lo) } }
+    pub unsafe fn new_u32(lo: u32, hi: u32) -> Self { Self { lo_: lo, range_: hi.wrapping_sub(lo) } }
 }
 
-impl uniform_int_distribution_u64_param_type {
+impl uniform_int_distribution_param_type<u64, usize> {
     #[inline]
-    pub unsafe fn new(lo: u64, hi: u64) -> Self { Self { lo_: lo, range_: (hi as usize).wrapping_sub(lo as usize) } }
+    pub unsafe fn new_u64(lo: u64, hi: u64) -> Self {
+        Self { lo_: lo, range_: (hi as usize).wrapping_sub(lo as usize) }
+    }
 }
 
-impl uniform_int_distribution_usize_param_type {
+impl uniform_int_distribution_param_type<usize, usize> {
     #[inline]
-    pub unsafe fn new(lo: usize, hi: usize) -> Self { Self { lo_: lo, range_: hi.wrapping_sub(lo) } }
+    pub unsafe fn new_usize(lo: usize, hi: usize) -> Self { Self { lo_: lo, range_: hi.wrapping_sub(lo) } }
 }
 
-impl uniform_int_distribution_u16_param_type {
+impl uniform_int_distribution_param_type<u16, u16> {
     #[inline]
-    pub unsafe fn new(lo: u16, hi: u16) -> Self { Self { lo_: lo, range_: hi.wrapping_sub(lo) } }
+    pub unsafe fn new_u16(lo: u16, hi: u16) -> Self { Self { lo_: lo, range_: hi.wrapping_sub(lo) } }
 }
 
-impl absl_uniform_int_distribution_i8_param_type_9a98a {
+impl<IntType: Copy, T: Copy> uniform_int_distribution_param_type<IntType, T> {
     #[inline]
-    pub unsafe fn a(self) -> i8 { self.lo_ }
+    pub unsafe fn a(self) -> IntType { self.lo_ }
+
+    #[inline]
+    pub unsafe fn range(self) -> T { self.range_ }
 }
 
-impl uniform_int_distribution_param_type {
-    #[inline]
-    pub unsafe fn a(self) -> i32 { self.lo_ }
-}
-
-impl uniform_int_distribution_i64_param_type {
-    #[inline]
-    pub unsafe fn a(self) -> i64 { self.lo_ }
-}
-
-impl uniform_int_distribution_isize_param_type {
-    #[inline]
-    pub unsafe fn a(self) -> isize { self.lo_ }
-}
-
-impl uniform_int_distribution_i16_param_type {
-    #[inline]
-    pub unsafe fn a(self) -> i16 { self.lo_ }
-}
-
-impl absl_uniform_int_distribution_i8_param_type_eb9c0 {
-    #[inline]
-    pub unsafe fn a(self) -> i8 { self.lo_ }
-}
-
-impl uniform_int_distribution_u8_param_type {
-    #[inline]
-    pub unsafe fn a(self) -> u8 { self.lo_ }
-}
-
-impl uniform_int_distribution_u32_param_type {
-    #[inline]
-    pub unsafe fn a(self) -> u32 { self.lo_ }
-}
-
-impl uniform_int_distribution_u64_param_type {
-    #[inline]
-    pub unsafe fn a(self) -> u64 { self.lo_ }
-}
-
-impl uniform_int_distribution_usize_param_type {
-    #[inline]
-    pub unsafe fn a(self) -> usize { self.lo_ }
-}
-
-impl uniform_int_distribution_u16_param_type {
-    #[inline]
-    pub unsafe fn a(self) -> u16 { self.lo_ }
-}
-
-impl absl_uniform_int_distribution_i8_param_type_9a98a {
-    #[inline]
-    pub unsafe fn range(self) -> u8 { self.range_ }
-}
-
-impl uniform_int_distribution_param_type {
-    #[inline]
-    pub unsafe fn range(self) -> u32 { self.range_ }
-}
-
-impl uniform_int_distribution_i64_param_type {
-    #[inline]
-    pub unsafe fn range(self) -> usize { self.range_ }
-}
-
-impl uniform_int_distribution_isize_param_type {
-    #[inline]
-    pub unsafe fn range(self) -> usize { self.range_ }
-}
-
-impl uniform_int_distribution_i16_param_type {
-    #[inline]
-    pub unsafe fn range(self) -> u16 { self.range_ }
-}
-
-impl absl_uniform_int_distribution_i8_param_type_eb9c0 {
-    #[inline]
-    pub unsafe fn range(self) -> u8 { self.range_ }
-}
-
-impl uniform_int_distribution_u8_param_type {
-    #[inline]
-    pub unsafe fn range(self) -> u8 { self.range_ }
-}
-
-impl uniform_int_distribution_u32_param_type {
-    #[inline]
-    pub unsafe fn range(self) -> u32 { self.range_ }
-}
-
-impl uniform_int_distribution_u64_param_type {
-    #[inline]
-    pub unsafe fn range(self) -> usize { self.range_ }
-}
-
-impl uniform_int_distribution_usize_param_type {
-    #[inline]
-    pub unsafe fn range(self) -> usize { self.range_ }
-}
-
-impl uniform_int_distribution_u16_param_type {
-    #[inline]
-    pub unsafe fn range(self) -> u16 { self.range_ }
-}
-
-impl absl_uniform_int_distribution_i8_e3019 {
+impl uniform_int_distribution<i8, u8> {
     #[inline]
     pub unsafe fn new(lo: i8, hi: i8) -> Self {
-        Self { param_: absl_uniform_int_distribution_i8_param_type_9a98a::new(lo, hi) }
-    }
-}
-
-impl uniform_int_distribution {
-    #[inline]
-    pub unsafe fn new(lo: i32, hi: i32) -> Self { Self { param_: uniform_int_distribution_param_type::new(lo, hi) } }
-}
-
-impl uniform_int_distribution_i64 {
-    #[inline]
-    pub unsafe fn new(lo: i64, hi: i64) -> Self {
-        Self { param_: uniform_int_distribution_i64_param_type::new(lo, hi) }
-    }
-}
-
-impl uniform_int_distribution_isize {
-    #[inline]
-    pub unsafe fn new(lo: isize, hi: isize) -> Self {
-        Self { param_: uniform_int_distribution_isize_param_type::new(lo, hi) }
-    }
-}
-
-impl uniform_int_distribution_i16 {
-    #[inline]
-    pub unsafe fn new(lo: i16, hi: i16) -> Self {
-        Self { param_: uniform_int_distribution_i16_param_type::new(lo, hi) }
-    }
-}
-
-impl absl_uniform_int_distribution_i8_03651 {
-    #[inline]
-    pub unsafe fn new(lo: i8, hi: i8) -> Self {
-        Self { param_: absl_uniform_int_distribution_i8_param_type_eb9c0::new(lo, hi) }
-    }
-}
-
-impl uniform_int_distribution_u8 {
-    #[inline]
-    pub unsafe fn new(lo: u8, hi: u8) -> Self { Self { param_: uniform_int_distribution_u8_param_type::new(lo, hi) } }
-}
-
-impl uniform_int_distribution_u32 {
-    #[inline]
-    pub unsafe fn new(lo: u32, hi: u32) -> Self {
-        Self { param_: uniform_int_distribution_u32_param_type::new(lo, hi) }
-    }
-}
-
-impl uniform_int_distribution_u64 {
-    #[inline]
-    pub unsafe fn new(lo: u64, hi: u64) -> Self {
-        Self { param_: uniform_int_distribution_u64_param_type::new(lo, hi) }
-    }
-}
-
-impl uniform_int_distribution_usize {
-    #[inline]
-    pub unsafe fn new(lo: usize, hi: usize) -> Self {
-        Self { param_: uniform_int_distribution_usize_param_type::new(lo, hi) }
-    }
-}
-
-impl uniform_int_distribution_u16 {
-    #[inline]
-    pub unsafe fn new(lo: u16, hi: u16) -> Self {
-        Self { param_: uniform_int_distribution_u16_param_type::new(lo, hi) }
-    }
-}
-
-impl absl_uniform_int_distribution_i8_e3019 {
-    #[inline]
-    pub unsafe fn call_BitGenRef(this: *mut Self, gen_: *mut BitGenRef) -> i8 {
-        Self::call_BitGenRef_param_type_ref(this, gen_, (*this).param())
+        Self { param_: uniform_int_distribution_param_type::<i8, u8>::new(lo, hi) }
     }
 
     #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, gen_: *mut FuzzingMockStream) -> i8 {
-        Self::call_FuzzingMockStream_param_type_ref(this, gen_, (*this).param())
+    pub unsafe fn call(this: *mut Self, gen_: *mut FuzzingMockStream) -> i8 {
+        Self::call_param_type_ref(this, gen_, (*this).param())
+    }
+
+    #[inline]
+    pub unsafe fn call_param_type_ref(
+        this: *mut Self,
+        gen_: *mut FuzzingMockStream,
+        param: uniform_int_distribution_param_type<i8, u8>,
+    ) -> i8 {
+        param.a().wrapping_add(Self::Generate_FuzzingMockStream_ref_u8_197(this, gen_, param.range()) as i8)
     }
 }
 
-impl uniform_int_distribution {
+impl uniform_int_distribution<i32, u32> {
     #[inline]
-    pub unsafe fn call_BitGenRef(this: *mut Self, gen_: *mut BitGenRef) -> i32 {
-        Self::call_BitGenRef_param_type_ref(this, gen_, (*this).param())
+    pub unsafe fn new_i32(lo: i32, hi: i32) -> Self {
+        Self { param_: uniform_int_distribution_param_type::<i32, u32>::new_i32(lo, hi) }
     }
 
     #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, gen_: *mut FuzzingMockStream) -> i32 {
-        Self::call_FuzzingMockStream_param_type_ref(this, gen_, (*this).param())
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_122_4a898(this: *mut Self, gen_: *mut BitGenRef) -> i32 {
+        Self::absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_165fa(this, gen_, (*this).param())
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_b3164(
+        this: *mut Self,
+        gen_: *mut FuzzingMockStream,
+    ) -> i32 {
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_0d780(this, gen_, (*this).param())
     }
 
     #[inline]
     pub unsafe fn call_mt19937(this: *mut Self, gen_: *mut mt19937) -> i32 {
         Self::call_mt19937_param_type_ref(this, gen_, (*this).param())
     }
-}
-
-impl uniform_int_distribution_i64 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, gen_: *mut FuzzingMockStream) -> i64 {
-        Self::call_FuzzingMockStream_param_type_ref(this, gen_, (*this).param())
-    }
-}
-
-impl uniform_int_distribution_isize {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, gen_: *mut FuzzingMockStream) -> isize {
-        Self::call_FuzzingMockStream_param_type_ref(this, gen_, (*this).param())
-    }
-}
-
-impl uniform_int_distribution_i16 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, gen_: *mut FuzzingMockStream) -> i16 {
-        Self::call_FuzzingMockStream_param_type_ref(this, gen_, (*this).param())
-    }
-}
-
-impl absl_uniform_int_distribution_i8_03651 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, gen_: *mut FuzzingMockStream) -> i8 {
-        Self::call_FuzzingMockStream_param_type_ref(this, gen_, (*this).param())
-    }
-}
-
-impl uniform_int_distribution_u8 {
-    #[inline]
-    pub unsafe fn call_BitGenRef(this: *mut Self, gen_: *mut BitGenRef) -> u8 {
-        Self::call_BitGenRef_param_type_ref(this, gen_, (*this).param())
-    }
 
     #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, gen_: *mut FuzzingMockStream) -> u8 {
-        Self::call_FuzzingMockStream_param_type_ref(this, gen_, (*this).param())
-    }
-}
-
-impl uniform_int_distribution_u32 {
-    #[inline]
-    pub unsafe fn call_BitGen(this: *mut Self, gen_: *mut BitGen) -> u32 {
-        Self::call_BitGen_param_type_ref(this, gen_, (*this).param())
-    }
-
-    #[inline]
-    pub unsafe fn call_BitGenRef(this: *mut Self, gen_: *mut BitGenRef) -> u32 {
-        Self::call_BitGenRef_param_type_ref(this, gen_, (*this).param())
-    }
-
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, gen_: *mut FuzzingMockStream) -> u32 {
-        Self::call_FuzzingMockStream_param_type_ref(this, gen_, (*this).param())
-    }
-}
-
-impl uniform_int_distribution_u64 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, gen_: *mut FuzzingMockStream) -> u64 {
-        Self::call_FuzzingMockStream_param_type_ref(this, gen_, (*this).param())
-    }
-}
-
-impl uniform_int_distribution_usize {
-    #[inline]
-    pub unsafe fn call_BitGenRef(this: *mut Self, gen_: *mut BitGenRef) -> usize {
-        Self::call_BitGenRef_param_type_ref(this, gen_, (*this).param())
-    }
-
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, gen_: *mut FuzzingMockStream) -> usize {
-        Self::call_FuzzingMockStream_param_type_ref(this, gen_, (*this).param())
-    }
-}
-
-impl uniform_int_distribution_u16 {
-    #[inline]
-    pub unsafe fn call_BitGenRef(this: *mut Self, gen_: *mut BitGenRef) -> u16 {
-        Self::call_BitGenRef_param_type_ref(this, gen_, (*this).param())
-    }
-
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, gen_: *mut FuzzingMockStream) -> u16 {
-        Self::call_FuzzingMockStream_param_type_ref(this, gen_, (*this).param())
-    }
-}
-
-impl absl_uniform_int_distribution_i8_e3019 {
-    #[inline]
-    pub unsafe fn call_BitGenRef_param_type_ref(
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_165fa(
         this: *mut Self,
         gen_: *mut BitGenRef,
-        param: absl_uniform_int_distribution_i8_param_type_9a98a,
-    ) -> i8 {
-        param.a().wrapping_add(Self::Generate_BitGenRef(this, gen_, param.range()) as i8)
+        param: uniform_int_distribution_param_type<i32, u32>,
+    ) -> i32 {
+        param.a().wrapping_add(Self::Generate_u32(this, gen_, param.range()) as i32)
     }
 
     #[inline]
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_0d780(
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
-        param: absl_uniform_int_distribution_i8_param_type_9a98a,
-    ) -> i8 {
-        param.a().wrapping_add(Self::Generate_FuzzingMockStream(this, gen_, param.range()) as i8)
-    }
-}
-
-impl uniform_int_distribution {
-    #[inline]
-    pub unsafe fn call_BitGenRef_param_type_ref(
-        this: *mut Self,
-        gen_: *mut BitGenRef,
-        param: uniform_int_distribution_param_type,
+        param: uniform_int_distribution_param_type<i32, u32>,
     ) -> i32 {
-        (param.a() as u32).wrapping_add(Self::Generate_BitGenRef(this, gen_, param.range())) as i32
-    }
-
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
-        this: *mut Self,
-        gen_: *mut FuzzingMockStream,
-        param: uniform_int_distribution_param_type,
-    ) -> i32 {
-        (param.a() as u32).wrapping_add(Self::Generate_FuzzingMockStream(this, gen_, param.range())) as i32
+        param.a().wrapping_add(Self::Generate_FuzzingMockStream_ref_u32_197(this, gen_, param.range()) as i32)
     }
 
     #[inline]
     pub unsafe fn call_mt19937_param_type_ref(
         this: *mut Self,
         gen_: *mut mt19937,
-        param: uniform_int_distribution_param_type,
+        param: uniform_int_distribution_param_type<i32, u32>,
     ) -> i32 {
-        (param.a() as u32).wrapping_add(Self::Generate_mt19937(this, gen_, param.range())) as i32
+        param.a().wrapping_add(Self::Generate_mt19937(this, gen_, param.range()) as i32)
+    }
+
+    pub unsafe fn Generate_mt19937(this: *mut Self, g: *mut mt19937, R: u32) -> u32 {
+        let mut fast_bits = rt::room!(FastUniformBits<u32>);
+        let mut bits =
+            FastUniformBits::<u32>::random_internal_call_mt19937_mt19937_ref_122_75360(&raw mut fast_bits, g);
+        let Lim = R.wrapping_add(1);
+        if (R & Lim) == 0 {
+            // If the interval's length is a power of two range, just take the low bits.
+            return bits & R;
+        }
+        let mut product = wide_multiply::<u32>::multiply_u32(bits, Lim);
+        // Two optimizations here:
+        // * Rejection occurs with some probability less than 1/2, and for reasonable
+        //   ranges considerably less (in particular, less than 1/(F+1)), so
+        //   ABSL_PREDICT_FALSE is apt.
+        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
+        if wide_multiply::<u32>::lo_usize(product) < Lim {
+            // This quantity is exactly equal to `2^N % Lim`, but does not require high
+            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
+            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
+            // for types smaller than int, this calculation is incorrect due to integer
+            // promotion rules.
+            let threshold: u32 = rt::rem(u32::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
+            while wide_multiply::<u32>::lo_usize(product) < threshold {
+                bits =
+                    FastUniformBits::<u32>::random_internal_call_mt19937_mt19937_ref_122_75360(&raw mut fast_bits, g);
+                product = wide_multiply::<u32>::multiply_u32(bits, Lim);
+            }
+        }
+        wide_multiply::<u32>::hi_usize(product)
     }
 }
 
-impl uniform_int_distribution_i64 {
+impl uniform_int_distribution<i64, usize> {
     #[inline]
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+    pub unsafe fn new_i64(lo: i64, hi: i64) -> Self {
+        Self { param_: uniform_int_distribution_param_type::<i64, usize>::new_i64(lo, hi) }
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_05a04(
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
-        param: uniform_int_distribution_i64_param_type,
     ) -> i64 {
-        (param.a() as u64).wrapping_add(Self::Generate_FuzzingMockStream(this, gen_, param.range()) as u64) as i64
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_7736e(this, gen_, (*this).param())
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_7736e(
+        this: *mut Self,
+        gen_: *mut FuzzingMockStream,
+        param: uniform_int_distribution_param_type<i64, usize>,
+    ) -> i64 {
+        param.a().wrapping_add(Self::Generate_FuzzingMockStream_ref_usize_197(this, gen_, param.range()) as i64)
     }
 }
 
-impl uniform_int_distribution_isize {
+impl uniform_int_distribution<isize, usize> {
     #[inline]
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+    pub unsafe fn new_isize(lo: isize, hi: isize) -> Self {
+        Self { param_: uniform_int_distribution_param_type::<isize, usize>::new_isize(lo, hi) }
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_f2b16(
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
-        param: uniform_int_distribution_isize_param_type,
     ) -> isize {
-        (param.a() as usize).wrapping_add(Self::Generate_FuzzingMockStream(this, gen_, param.range())) as isize
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_1a4b3(this, gen_, (*this).param())
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_1a4b3(
+        this: *mut Self,
+        gen_: *mut FuzzingMockStream,
+        param: uniform_int_distribution_param_type<isize, usize>,
+    ) -> isize {
+        param.a().wrapping_add(Self::Generate_FuzzingMockStream_ref_usize_197(this, gen_, param.range()) as isize)
     }
 }
 
-impl uniform_int_distribution_i16 {
+impl uniform_int_distribution<i16, u16> {
     #[inline]
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+    pub unsafe fn new_i16(lo: i16, hi: i16) -> Self {
+        Self { param_: uniform_int_distribution_param_type::<i16, u16>::new_i16(lo, hi) }
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_3b3d3(
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
-        param: uniform_int_distribution_i16_param_type,
     ) -> i16 {
-        param.a().wrapping_add(Self::Generate_FuzzingMockStream(this, gen_, param.range()) as i16)
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_ac818(this, gen_, (*this).param())
     }
-}
 
-impl absl_uniform_int_distribution_i8_03651 {
     #[inline]
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_ac818(
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
-        param: absl_uniform_int_distribution_i8_param_type_eb9c0,
-    ) -> i8 {
-        param.a().wrapping_add(Self::Generate_FuzzingMockStream(this, gen_, param.range()) as i8)
+        param: uniform_int_distribution_param_type<i16, u16>,
+    ) -> i16 {
+        param.a().wrapping_add(Self::Generate_FuzzingMockStream_ref_u16_197(this, gen_, param.range()) as i16)
     }
 }
 
-impl uniform_int_distribution_u8 {
+impl uniform_int_distribution<u8, u8> {
     #[inline]
-    pub unsafe fn call_BitGenRef_param_type_ref(
+    pub unsafe fn new_u8(lo: u8, hi: u8) -> Self {
+        Self { param_: uniform_int_distribution_param_type::<u8, u8>::new_u8(lo, hi) }
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_122_34340(this: *mut Self, gen_: *mut BitGenRef) -> u8 {
+        Self::absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_ab142(this, gen_, (*this).param())
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_72d35(
+        this: *mut Self,
+        gen_: *mut FuzzingMockStream,
+    ) -> u8 {
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_30a87(this, gen_, (*this).param())
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_ab142(
         this: *mut Self,
         gen_: *mut BitGenRef,
-        param: uniform_int_distribution_u8_param_type,
+        param: uniform_int_distribution_param_type<u8, u8>,
     ) -> u8 {
-        param.a().wrapping_add(Self::Generate_BitGenRef(this, gen_, param.range()))
+        param.a().wrapping_add(Self::Generate(this, gen_, param.range()))
     }
 
     #[inline]
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_30a87(
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
-        param: uniform_int_distribution_u8_param_type,
+        param: uniform_int_distribution_param_type<u8, u8>,
     ) -> u8 {
-        param.a().wrapping_add(Self::Generate_FuzzingMockStream(this, gen_, param.range()))
+        param.a().wrapping_add(Self::Generate_FuzzingMockStream_ref_u8_197(this, gen_, param.range()))
     }
 }
 
-impl uniform_int_distribution_u32 {
+impl uniform_int_distribution<u32, u32> {
+    #[inline]
+    pub unsafe fn new_u32(lo: u32, hi: u32) -> Self {
+        Self { param_: uniform_int_distribution_param_type::<u32, u32>::new_u32(lo, hi) }
+    }
+
+    #[inline]
+    pub unsafe fn call_BitGen(this: *mut Self, gen_: *mut BitGen) -> u32 {
+        Self::call_BitGen_param_type_ref(this, gen_, (*this).param())
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_122_0dd54(this: *mut Self, gen_: *mut BitGenRef) -> u32 {
+        Self::absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_b83cf(this, gen_, (*this).param())
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_e84ea(
+        this: *mut Self,
+        gen_: *mut FuzzingMockStream,
+    ) -> u32 {
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_836e1(this, gen_, (*this).param())
+    }
+
     #[inline]
     pub unsafe fn call_BitGen_param_type_ref(
         this: *mut Self,
         gen_: *mut BitGen,
-        param: uniform_int_distribution_u32_param_type,
+        param: uniform_int_distribution_param_type<u32, u32>,
     ) -> u32 {
         param.a().wrapping_add(Self::Generate_BitGen(this, gen_, param.range()))
     }
 
     #[inline]
-    pub unsafe fn call_BitGenRef_param_type_ref(
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_b83cf(
         this: *mut Self,
         gen_: *mut BitGenRef,
-        param: uniform_int_distribution_u32_param_type,
+        param: uniform_int_distribution_param_type<u32, u32>,
     ) -> u32 {
-        param.a().wrapping_add(Self::Generate_BitGenRef(this, gen_, param.range()))
+        param.a().wrapping_add(Self::Generate_u32(this, gen_, param.range()))
     }
 
     #[inline]
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_836e1(
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
-        param: uniform_int_distribution_u32_param_type,
+        param: uniform_int_distribution_param_type<u32, u32>,
     ) -> u32 {
-        param.a().wrapping_add(Self::Generate_FuzzingMockStream(this, gen_, param.range()))
-    }
-}
-
-impl uniform_int_distribution_u64 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
-        this: *mut Self,
-        gen_: *mut FuzzingMockStream,
-        param: uniform_int_distribution_u64_param_type,
-    ) -> u64 {
-        param.a().wrapping_add(Self::Generate_FuzzingMockStream(this, gen_, param.range()) as u64)
-    }
-}
-
-impl uniform_int_distribution_usize {
-    #[inline]
-    pub unsafe fn call_BitGenRef_param_type_ref(
-        this: *mut Self,
-        gen_: *mut BitGenRef,
-        param: uniform_int_distribution_usize_param_type,
-    ) -> usize {
-        param.a().wrapping_add(Self::Generate_BitGenRef(this, gen_, param.range()))
+        param.a().wrapping_add(Self::Generate_FuzzingMockStream_ref_u32_197(this, gen_, param.range()))
     }
 
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
-        this: *mut Self,
-        gen_: *mut FuzzingMockStream,
-        param: uniform_int_distribution_usize_param_type,
-    ) -> usize {
-        param.a().wrapping_add(Self::Generate_FuzzingMockStream(this, gen_, param.range()))
-    }
-}
-
-impl uniform_int_distribution_u16 {
-    #[inline]
-    pub unsafe fn call_BitGenRef_param_type_ref(
-        this: *mut Self,
-        gen_: *mut BitGenRef,
-        param: uniform_int_distribution_u16_param_type,
-    ) -> u16 {
-        param.a().wrapping_add(Self::Generate_BitGenRef(this, gen_, param.range()))
-    }
-
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
-        this: *mut Self,
-        gen_: *mut FuzzingMockStream,
-        param: uniform_int_distribution_u16_param_type,
-    ) -> u16 {
-        param.a().wrapping_add(Self::Generate_FuzzingMockStream(this, gen_, param.range()))
-    }
-}
-
-impl absl_uniform_int_distribution_i8_e3019 {
-    #[inline]
-    pub unsafe fn param(self) -> absl_uniform_int_distribution_i8_param_type_9a98a { self.param_ }
-}
-
-impl uniform_int_distribution {
-    #[inline]
-    pub unsafe fn param(self) -> uniform_int_distribution_param_type { self.param_ }
-}
-
-impl uniform_int_distribution_i64 {
-    #[inline]
-    pub unsafe fn param(self) -> uniform_int_distribution_i64_param_type { self.param_ }
-}
-
-impl uniform_int_distribution_isize {
-    #[inline]
-    pub unsafe fn param(self) -> uniform_int_distribution_isize_param_type { self.param_ }
-}
-
-impl uniform_int_distribution_i16 {
-    #[inline]
-    pub unsafe fn param(self) -> uniform_int_distribution_i16_param_type { self.param_ }
-}
-
-impl absl_uniform_int_distribution_i8_03651 {
-    #[inline]
-    pub unsafe fn param(self) -> absl_uniform_int_distribution_i8_param_type_eb9c0 { self.param_ }
-}
-
-impl uniform_int_distribution_u8 {
-    #[inline]
-    pub unsafe fn param(self) -> uniform_int_distribution_u8_param_type { self.param_ }
-}
-
-impl uniform_int_distribution_u32 {
-    #[inline]
-    pub unsafe fn param(self) -> uniform_int_distribution_u32_param_type { self.param_ }
-}
-
-impl uniform_int_distribution_u64 {
-    #[inline]
-    pub unsafe fn param(self) -> uniform_int_distribution_u64_param_type { self.param_ }
-}
-
-impl uniform_int_distribution_usize {
-    #[inline]
-    pub unsafe fn param(self) -> uniform_int_distribution_usize_param_type { self.param_ }
-}
-
-impl uniform_int_distribution_u16 {
-    #[inline]
-    pub unsafe fn param(self) -> uniform_int_distribution_u16_param_type { self.param_ }
-}
-
-impl absl_uniform_int_distribution_i8_e3019 {
-    pub unsafe fn Generate_BitGenRef(this: *mut Self, g: *mut BitGenRef, R: u8) -> u8 {
-        let mut fast_bits = rt::room!(FastUniformBits_u8);
-        let mut bits = FastUniformBits_u8::call_BitGenRef(&raw mut fast_bits, g);
-        let Lim: u8 = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_u8::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_u8::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold = rt::rem((u8::MAX as i32).wrapping_sub(Lim as i32).wrapping_add(1), Lim as i32) as u8;
-            while wide_multiply_u8::lo(product) < threshold {
-                bits = FastUniformBits_u8::call_BitGenRef(&raw mut fast_bits, g);
-                product = wide_multiply_u8::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_u8::hi(product)
-    }
-
-    pub unsafe fn Generate_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream, R: u8) -> u8 {
-        let mut fast_bits = rt::room!(FastUniformBits_u8);
-        let mut bits = FastUniformBits_u8::call_FuzzingMockStream(&raw mut fast_bits, g);
-        let Lim: u8 = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_u8::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_u8::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold = rt::rem((u8::MAX as i32).wrapping_sub(Lim as i32).wrapping_add(1), Lim as i32) as u8;
-            while wide_multiply_u8::lo(product) < threshold {
-                bits = FastUniformBits_u8::call_FuzzingMockStream(&raw mut fast_bits, g);
-                product = wide_multiply_u8::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_u8::hi(product)
-    }
-}
-
-impl uniform_int_distribution {
-    pub unsafe fn Generate_BitGenRef(this: *mut Self, g: *mut BitGenRef, R: u32) -> u32 {
-        let mut fast_bits = rt::room!(FastUniformBits_u32);
-        let mut bits = FastUniformBits_u32::call_BitGenRef(&raw mut fast_bits, g);
-        let Lim: u32 = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_u32::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_u32::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold: u32 = rt::rem(u32::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
-            while wide_multiply_u32::lo(product) < threshold {
-                bits = FastUniformBits_u32::call_BitGenRef(&raw mut fast_bits, g);
-                product = wide_multiply_u32::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_u32::hi(product)
-    }
-
-    pub unsafe fn Generate_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream, R: u32) -> u32 {
-        let mut fast_bits = rt::room!(FastUniformBits_u32);
-        let mut bits = FastUniformBits_u32::call_FuzzingMockStream(&raw mut fast_bits, g);
-        let Lim: u32 = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_u32::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_u32::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold: u32 = rt::rem(u32::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
-            while wide_multiply_u32::lo(product) < threshold {
-                bits = FastUniformBits_u32::call_FuzzingMockStream(&raw mut fast_bits, g);
-                product = wide_multiply_u32::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_u32::hi(product)
-    }
-
-    pub unsafe fn Generate_mt19937(this: *mut Self, g: *mut mt19937, R: u32) -> u32 {
-        let mut fast_bits = rt::room!(FastUniformBits_u32);
-        let mut bits = FastUniformBits_u32::call_mt19937(&raw mut fast_bits, g);
-        let Lim: u32 = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_u32::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_u32::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold: u32 = rt::rem(u32::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
-            while wide_multiply_u32::lo(product) < threshold {
-                bits = FastUniformBits_u32::call_mt19937(&raw mut fast_bits, g);
-                product = wide_multiply_u32::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_u32::hi(product)
-    }
-}
-
-impl uniform_int_distribution_i64 {
-    pub unsafe fn Generate_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream, R: usize) -> usize {
-        let mut fast_bits = rt::room!(FastUniformBits);
-        let mut bits = FastUniformBits::call_FuzzingMockStream(&raw mut fast_bits, g);
-        let Lim: usize = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_usize::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_usize::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold: usize = rt::rem(usize::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
-            while wide_multiply_usize::lo(product) < threshold {
-                bits = FastUniformBits::call_FuzzingMockStream(&raw mut fast_bits, g);
-                product = wide_multiply_usize::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_usize::hi(product)
-    }
-}
-
-impl uniform_int_distribution_isize {
-    pub unsafe fn Generate_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream, R: usize) -> usize {
-        let mut fast_bits = rt::room!(FastUniformBits);
-        let mut bits = FastUniformBits::call_FuzzingMockStream(&raw mut fast_bits, g);
-        let Lim: usize = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_usize::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_usize::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold: usize = rt::rem(usize::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
-            while wide_multiply_usize::lo(product) < threshold {
-                bits = FastUniformBits::call_FuzzingMockStream(&raw mut fast_bits, g);
-                product = wide_multiply_usize::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_usize::hi(product)
-    }
-}
-
-impl uniform_int_distribution_i16 {
-    pub unsafe fn Generate_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream, R: u16) -> u16 {
-        let mut fast_bits = rt::room!(FastUniformBits_u16);
-        let mut bits = FastUniformBits_u16::call_FuzzingMockStream(&raw mut fast_bits, g);
-        let Lim: u16 = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_u16::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_u16::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold = rt::rem((u16::MAX as i32).wrapping_sub(Lim as i32).wrapping_add(1), Lim as i32) as u16;
-            while wide_multiply_u16::lo(product) < threshold {
-                bits = FastUniformBits_u16::call_FuzzingMockStream(&raw mut fast_bits, g);
-                product = wide_multiply_u16::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_u16::hi(product)
-    }
-}
-
-impl absl_uniform_int_distribution_i8_03651 {
-    pub unsafe fn Generate_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream, R: u8) -> u8 {
-        let mut fast_bits = rt::room!(FastUniformBits_u8);
-        let mut bits = FastUniformBits_u8::call_FuzzingMockStream(&raw mut fast_bits, g);
-        let Lim: u8 = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_u8::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_u8::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold = rt::rem((u8::MAX as i32).wrapping_sub(Lim as i32).wrapping_add(1), Lim as i32) as u8;
-            while wide_multiply_u8::lo(product) < threshold {
-                bits = FastUniformBits_u8::call_FuzzingMockStream(&raw mut fast_bits, g);
-                product = wide_multiply_u8::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_u8::hi(product)
-    }
-}
-
-impl uniform_int_distribution_u8 {
-    pub unsafe fn Generate_BitGenRef(this: *mut Self, g: *mut BitGenRef, R: u8) -> u8 {
-        let mut fast_bits = rt::room!(FastUniformBits_u8);
-        let mut bits = FastUniformBits_u8::call_BitGenRef(&raw mut fast_bits, g);
-        let Lim: u8 = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_u8::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_u8::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold = rt::rem((u8::MAX as i32).wrapping_sub(Lim as i32).wrapping_add(1), Lim as i32) as u8;
-            while wide_multiply_u8::lo(product) < threshold {
-                bits = FastUniformBits_u8::call_BitGenRef(&raw mut fast_bits, g);
-                product = wide_multiply_u8::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_u8::hi(product)
-    }
-
-    pub unsafe fn Generate_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream, R: u8) -> u8 {
-        let mut fast_bits = rt::room!(FastUniformBits_u8);
-        let mut bits = FastUniformBits_u8::call_FuzzingMockStream(&raw mut fast_bits, g);
-        let Lim: u8 = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_u8::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_u8::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold = rt::rem((u8::MAX as i32).wrapping_sub(Lim as i32).wrapping_add(1), Lim as i32) as u8;
-            while wide_multiply_u8::lo(product) < threshold {
-                bits = FastUniformBits_u8::call_FuzzingMockStream(&raw mut fast_bits, g);
-                product = wide_multiply_u8::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_u8::hi(product)
-    }
-}
-
-impl uniform_int_distribution_u32 {
     pub unsafe fn Generate_BitGen(this: *mut Self, g: *mut BitGen, R: u32) -> u32 {
-        let mut fast_bits = rt::room!(FastUniformBits_u32);
-        let mut bits = FastUniformBits_u32::call_BitGen(&raw mut fast_bits, g);
-        let Lim: u32 = R.wrapping_add(1);
+        let mut fast_bits = rt::room!(FastUniformBits<u32>);
+        let mut bits = FastUniformBits::<u32>::call_BitGen(&raw mut fast_bits, g);
+        let Lim = R.wrapping_add(1);
         if (R & Lim) == 0 {
             // If the interval's length is a power of two range, just take the low bits.
             return bits & R;
         }
-        let mut product = wide_multiply_u32::multiply(bits, Lim);
+        let mut product = wide_multiply::<u32>::multiply_u32(bits, Lim);
         // Two optimizations here:
         // * Rejection occurs with some probability less than 1/2, and for reasonable
         //   ranges considerably less (in particular, less than 1/(F+1)), so
         //   ABSL_PREDICT_FALSE is apt.
         // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_u32::lo(product) < Lim {
+        if wide_multiply::<u32>::lo_usize(product) < Lim {
             // This quantity is exactly equal to `2^N % Lim`, but does not require high
             // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
             // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
             // for types smaller than int, this calculation is incorrect due to integer
             // promotion rules.
             let threshold: u32 = rt::rem(u32::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
-            while wide_multiply_u32::lo(product) < threshold {
-                bits = FastUniformBits_u32::call_BitGen(&raw mut fast_bits, g);
-                product = wide_multiply_u32::multiply(bits, Lim);
+            while wide_multiply::<u32>::lo_usize(product) < threshold {
+                bits = FastUniformBits::<u32>::call_BitGen(&raw mut fast_bits, g);
+                product = wide_multiply::<u32>::multiply_u32(bits, Lim);
             }
         }
-        wide_multiply_u32::hi(product)
-    }
-
-    pub unsafe fn Generate_BitGenRef(this: *mut Self, g: *mut BitGenRef, R: u32) -> u32 {
-        let mut fast_bits = rt::room!(FastUniformBits_u32);
-        let mut bits = FastUniformBits_u32::call_BitGenRef(&raw mut fast_bits, g);
-        let Lim: u32 = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_u32::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_u32::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold: u32 = rt::rem(u32::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
-            while wide_multiply_u32::lo(product) < threshold {
-                bits = FastUniformBits_u32::call_BitGenRef(&raw mut fast_bits, g);
-                product = wide_multiply_u32::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_u32::hi(product)
-    }
-
-    pub unsafe fn Generate_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream, R: u32) -> u32 {
-        let mut fast_bits = rt::room!(FastUniformBits_u32);
-        let mut bits = FastUniformBits_u32::call_FuzzingMockStream(&raw mut fast_bits, g);
-        let Lim: u32 = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_u32::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_u32::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold: u32 = rt::rem(u32::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
-            while wide_multiply_u32::lo(product) < threshold {
-                bits = FastUniformBits_u32::call_FuzzingMockStream(&raw mut fast_bits, g);
-                product = wide_multiply_u32::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_u32::hi(product)
+        wide_multiply::<u32>::hi_usize(product)
     }
 }
 
-impl uniform_int_distribution_u64 {
-    pub unsafe fn Generate_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream, R: usize) -> usize {
-        let mut fast_bits = rt::room!(FastUniformBits);
-        let mut bits = FastUniformBits::call_FuzzingMockStream(&raw mut fast_bits, g);
-        let Lim: usize = R.wrapping_add(1);
+impl uniform_int_distribution<u64, usize> {
+    #[inline]
+    pub unsafe fn new_u64(lo: u64, hi: u64) -> Self {
+        Self { param_: uniform_int_distribution_param_type::<u64, usize>::new_u64(lo, hi) }
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_f64e1(
+        this: *mut Self,
+        gen_: *mut FuzzingMockStream,
+    ) -> u64 {
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_dacfc(this, gen_, (*this).param())
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_dacfc(
+        this: *mut Self,
+        gen_: *mut FuzzingMockStream,
+        param: uniform_int_distribution_param_type<u64, usize>,
+    ) -> u64 {
+        param.a().wrapping_add(Self::Generate_FuzzingMockStream_ref_usize_197(this, gen_, param.range()) as u64)
+    }
+}
+
+impl uniform_int_distribution<usize, usize> {
+    #[inline]
+    pub unsafe fn new_usize(lo: usize, hi: usize) -> Self {
+        Self { param_: uniform_int_distribution_param_type::<usize, usize>::new_usize(lo, hi) }
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_122_3e739(this: *mut Self, gen_: *mut BitGenRef) -> usize {
+        Self::absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_b8cbc(this, gen_, (*this).param())
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_5e44d(
+        this: *mut Self,
+        gen_: *mut FuzzingMockStream,
+    ) -> usize {
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_75a4d(this, gen_, (*this).param())
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_b8cbc(
+        this: *mut Self,
+        gen_: *mut BitGenRef,
+        param: uniform_int_distribution_param_type<usize, usize>,
+    ) -> usize {
+        param.a().wrapping_add(Self::Generate_BitGenRef_usize(this, gen_, param.range()))
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_75a4d(
+        this: *mut Self,
+        gen_: *mut FuzzingMockStream,
+        param: uniform_int_distribution_param_type<usize, usize>,
+    ) -> usize {
+        param.a().wrapping_add(Self::Generate_FuzzingMockStream_ref_usize_197(this, gen_, param.range()))
+    }
+
+    pub unsafe fn Generate_BitGenRef_usize(this: *mut Self, g: *mut BitGenRef, R: usize) -> usize {
+        let mut fast_bits = rt::room!(FastUniformBits<usize>);
+        let mut bits =
+            FastUniformBits::<usize>::random_internal_call_BitGenRef_BitGenRef_ref_122_a8f79(&raw mut fast_bits, g);
+        let Lim = R.wrapping_add(1);
         if (R & Lim) == 0 {
             // If the interval's length is a power of two range, just take the low bits.
             return bits & R;
         }
-        let mut product = wide_multiply_usize::multiply(bits, Lim);
+        let mut product = wide_multiply::<usize>::multiply_usize(bits, Lim);
         // Two optimizations here:
         // * Rejection occurs with some probability less than 1/2, and for reasonable
         //   ranges considerably less (in particular, less than 1/(F+1)), so
         //   ABSL_PREDICT_FALSE is apt.
         // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_usize::lo(product) < Lim {
+        if wide_multiply::<usize>::lo_uint128(product) < Lim {
             // This quantity is exactly equal to `2^N % Lim`, but does not require high
             // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
             // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
             // for types smaller than int, this calculation is incorrect due to integer
             // promotion rules.
             let threshold: usize = rt::rem(usize::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
-            while wide_multiply_usize::lo(product) < threshold {
-                bits = FastUniformBits::call_FuzzingMockStream(&raw mut fast_bits, g);
-                product = wide_multiply_usize::multiply(bits, Lim);
+            while wide_multiply::<usize>::lo_uint128(product) < threshold {
+                bits = FastUniformBits::<usize>::random_internal_call_BitGenRef_BitGenRef_ref_122_a8f79(
+                    &raw mut fast_bits,
+                    g,
+                );
+                product = wide_multiply::<usize>::multiply_usize(bits, Lim);
             }
         }
-        wide_multiply_usize::hi(product)
+        wide_multiply::<usize>::hi_uint128(product)
     }
 }
 
-impl uniform_int_distribution_usize {
-    pub unsafe fn Generate_BitGenRef(this: *mut Self, g: *mut BitGenRef, R: usize) -> usize {
-        let mut fast_bits = rt::room!(FastUniformBits);
-        let mut bits = FastUniformBits::call_BitGenRef(&raw mut fast_bits, g);
-        let Lim: usize = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_usize::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_usize::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold: usize = rt::rem(usize::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
-            while wide_multiply_usize::lo(product) < threshold {
-                bits = FastUniformBits::call_BitGenRef(&raw mut fast_bits, g);
-                product = wide_multiply_usize::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_usize::hi(product)
+impl uniform_int_distribution<u16, u16> {
+    #[inline]
+    pub unsafe fn new_u16(lo: u16, hi: u16) -> Self {
+        Self { param_: uniform_int_distribution_param_type::<u16, u16>::new_u16(lo, hi) }
     }
 
-    pub unsafe fn Generate_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream, R: usize) -> usize {
-        let mut fast_bits = rt::room!(FastUniformBits);
-        let mut bits = FastUniformBits::call_FuzzingMockStream(&raw mut fast_bits, g);
-        let Lim: usize = R.wrapping_add(1);
-        if (R & Lim) == 0 {
-            // If the interval's length is a power of two range, just take the low bits.
-            return bits & R;
-        }
-        let mut product = wide_multiply_usize::multiply(bits, Lim);
-        // Two optimizations here:
-        // * Rejection occurs with some probability less than 1/2, and for reasonable
-        //   ranges considerably less (in particular, less than 1/(F+1)), so
-        //   ABSL_PREDICT_FALSE is apt.
-        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_usize::lo(product) < Lim {
-            // This quantity is exactly equal to `2^N % Lim`, but does not require high
-            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
-            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
-            // for types smaller than int, this calculation is incorrect due to integer
-            // promotion rules.
-            let threshold: usize = rt::rem(usize::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
-            while wide_multiply_usize::lo(product) < threshold {
-                bits = FastUniformBits::call_FuzzingMockStream(&raw mut fast_bits, g);
-                product = wide_multiply_usize::multiply(bits, Lim);
-            }
-        }
-        wide_multiply_usize::hi(product)
+    #[inline]
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_122_342d4(this: *mut Self, gen_: *mut BitGenRef) -> u16 {
+        Self::absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_0e638(this, gen_, (*this).param())
     }
-}
 
-impl uniform_int_distribution_u16 {
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_acbf9(
+        this: *mut Self,
+        gen_: *mut FuzzingMockStream,
+    ) -> u16 {
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_9b66f(this, gen_, (*this).param())
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_0e638(
+        this: *mut Self,
+        gen_: *mut BitGenRef,
+        param: uniform_int_distribution_param_type<u16, u16>,
+    ) -> u16 {
+        param.a().wrapping_add(Self::Generate_BitGenRef(this, gen_, param.range()))
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_9b66f(
+        this: *mut Self,
+        gen_: *mut FuzzingMockStream,
+        param: uniform_int_distribution_param_type<u16, u16>,
+    ) -> u16 {
+        param.a().wrapping_add(Self::Generate_FuzzingMockStream_ref_u16_197(this, gen_, param.range()))
+    }
+
     pub unsafe fn Generate_BitGenRef(this: *mut Self, g: *mut BitGenRef, R: u16) -> u16 {
-        let mut fast_bits = rt::room!(FastUniformBits_u16);
-        let mut bits = FastUniformBits_u16::call_BitGenRef(&raw mut fast_bits, g);
-        let Lim: u16 = R.wrapping_add(1);
+        let mut fast_bits = rt::room!(FastUniformBits<u16>);
+        let mut bits =
+            FastUniformBits::<u16>::random_internal_call_BitGenRef_BitGenRef_ref_122_d41ad(&raw mut fast_bits, g);
+        let Lim = R.wrapping_add(1);
         if (R & Lim) == 0 {
             // If the interval's length is a power of two range, just take the low bits.
             return bits & R;
         }
-        let mut product = wide_multiply_u16::multiply(bits, Lim);
+        let mut product = wide_multiply::<u16>::multiply_u16(bits, Lim);
         // Two optimizations here:
         // * Rejection occurs with some probability less than 1/2, and for reasonable
         //   ranges considerably less (in particular, less than 1/(F+1)), so
         //   ABSL_PREDICT_FALSE is apt.
         // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_u16::lo(product) < Lim {
+        if wide_multiply::<u16>::lo_u32(product) < Lim {
             // This quantity is exactly equal to `2^N % Lim`, but does not require high
             // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
             // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
             // for types smaller than int, this calculation is incorrect due to integer
             // promotion rules.
             let threshold = rt::rem((u16::MAX as i32).wrapping_sub(Lim as i32).wrapping_add(1), Lim as i32) as u16;
-            while wide_multiply_u16::lo(product) < threshold {
-                bits = FastUniformBits_u16::call_BitGenRef(&raw mut fast_bits, g);
-                product = wide_multiply_u16::multiply(bits, Lim);
+            while wide_multiply::<u16>::lo_u32(product) < threshold {
+                bits = FastUniformBits::<u16>::random_internal_call_BitGenRef_BitGenRef_ref_122_d41ad(
+                    &raw mut fast_bits,
+                    g,
+                );
+                product = wide_multiply::<u16>::multiply_u16(bits, Lim);
             }
         }
-        wide_multiply_u16::hi(product)
+        wide_multiply::<u16>::hi_u32(product)
+    }
+}
+
+impl uniform_int_distribution<i8, u8> {
+    #[inline]
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_122_02c79(this: *mut Self, gen_: *mut BitGenRef) -> i8 {
+        Self::absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_13330(this, gen_, (*this).param())
     }
 
-    pub unsafe fn Generate_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream, R: u16) -> u16 {
-        let mut fast_bits = rt::room!(FastUniformBits_u16);
-        let mut bits = FastUniformBits_u16::call_FuzzingMockStream(&raw mut fast_bits, g);
-        let Lim: u16 = R.wrapping_add(1);
+    #[inline]
+    pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_13330(
+        this: *mut Self,
+        gen_: *mut BitGenRef,
+        param: uniform_int_distribution_param_type<i8, u8>,
+    ) -> i8 {
+        param.a().wrapping_add(Self::Generate(this, gen_, param.range()) as i8)
+    }
+}
+
+impl<IntType: Copy, T: Copy> uniform_int_distribution<IntType, T> {
+    #[inline]
+    pub unsafe fn param(self) -> uniform_int_distribution_param_type<IntType, T> { self.param_ }
+}
+
+impl<IntType: Copy> uniform_int_distribution<IntType, u8> {
+    pub unsafe fn Generate(this: *mut Self, g: *mut BitGenRef, R: u8) -> u8 {
+        let mut fast_bits = rt::room!(FastUniformBits<u8>);
+        let mut bits =
+            FastUniformBits::<u8>::random_internal_call_BitGenRef_BitGenRef_ref_122_06f12(&raw mut fast_bits, g);
+        let Lim = R.wrapping_add(1);
         if (R & Lim) == 0 {
             // If the interval's length is a power of two range, just take the low bits.
             return bits & R;
         }
-        let mut product = wide_multiply_u16::multiply(bits, Lim);
+        let mut product = wide_multiply::<u8>::multiply(bits, Lim);
         // Two optimizations here:
         // * Rejection occurs with some probability less than 1/2, and for reasonable
         //   ranges considerably less (in particular, less than 1/(F+1)), so
         //   ABSL_PREDICT_FALSE is apt.
         // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
-        if wide_multiply_u16::lo(product) < Lim {
+        if wide_multiply::<u8>::lo(product) < Lim {
+            // This quantity is exactly equal to `2^N % Lim`, but does not require high
+            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
+            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
+            // for types smaller than int, this calculation is incorrect due to integer
+            // promotion rules.
+            let threshold = rt::rem((u8::MAX as i32).wrapping_sub(Lim as i32).wrapping_add(1), Lim as i32) as u8;
+            while wide_multiply::<u8>::lo(product) < threshold {
+                bits = FastUniformBits::<u8>::random_internal_call_BitGenRef_BitGenRef_ref_122_06f12(
+                    &raw mut fast_bits,
+                    g,
+                );
+                product = wide_multiply::<u8>::multiply(bits, Lim);
+            }
+        }
+        wide_multiply::<u8>::hi(product)
+    }
+
+    pub unsafe fn Generate_FuzzingMockStream_ref_u8_197(this: *mut Self, g: *mut FuzzingMockStream, R: u8) -> u8 {
+        let mut fast_bits = rt::room!(FastUniformBits<u8>);
+        let mut bits = FastUniformBits::<u8>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_3ed35(
+            &raw mut fast_bits,
+            g,
+        );
+        let Lim = R.wrapping_add(1);
+        if (R & Lim) == 0 {
+            // If the interval's length is a power of two range, just take the low bits.
+            return bits & R;
+        }
+        let mut product = wide_multiply::<u8>::multiply(bits, Lim);
+        // Two optimizations here:
+        // * Rejection occurs with some probability less than 1/2, and for reasonable
+        //   ranges considerably less (in particular, less than 1/(F+1)), so
+        //   ABSL_PREDICT_FALSE is apt.
+        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
+        if wide_multiply::<u8>::lo(product) < Lim {
+            // This quantity is exactly equal to `2^N % Lim`, but does not require high
+            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
+            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
+            // for types smaller than int, this calculation is incorrect due to integer
+            // promotion rules.
+            let threshold = rt::rem((u8::MAX as i32).wrapping_sub(Lim as i32).wrapping_add(1), Lim as i32) as u8;
+            while wide_multiply::<u8>::lo(product) < threshold {
+                bits = FastUniformBits::<u8>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_3ed35(
+                    &raw mut fast_bits,
+                    g,
+                );
+                product = wide_multiply::<u8>::multiply(bits, Lim);
+            }
+        }
+        wide_multiply::<u8>::hi(product)
+    }
+}
+
+impl<IntType: Copy> uniform_int_distribution<IntType, u32> {
+    pub unsafe fn Generate_u32(this: *mut Self, g: *mut BitGenRef, R: u32) -> u32 {
+        let mut fast_bits = rt::room!(FastUniformBits<u32>);
+        let mut bits =
+            FastUniformBits::<u32>::random_internal_call_BitGenRef_BitGenRef_ref_122_5752d(&raw mut fast_bits, g);
+        let Lim = R.wrapping_add(1);
+        if (R & Lim) == 0 {
+            // If the interval's length is a power of two range, just take the low bits.
+            return bits & R;
+        }
+        let mut product = wide_multiply::<u32>::multiply_u32(bits, Lim);
+        // Two optimizations here:
+        // * Rejection occurs with some probability less than 1/2, and for reasonable
+        //   ranges considerably less (in particular, less than 1/(F+1)), so
+        //   ABSL_PREDICT_FALSE is apt.
+        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
+        if wide_multiply::<u32>::lo_usize(product) < Lim {
+            // This quantity is exactly equal to `2^N % Lim`, but does not require high
+            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
+            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
+            // for types smaller than int, this calculation is incorrect due to integer
+            // promotion rules.
+            let threshold: u32 = rt::rem(u32::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
+            while wide_multiply::<u32>::lo_usize(product) < threshold {
+                bits = FastUniformBits::<u32>::random_internal_call_BitGenRef_BitGenRef_ref_122_5752d(
+                    &raw mut fast_bits,
+                    g,
+                );
+                product = wide_multiply::<u32>::multiply_u32(bits, Lim);
+            }
+        }
+        wide_multiply::<u32>::hi_usize(product)
+    }
+
+    pub unsafe fn Generate_FuzzingMockStream_ref_u32_197(this: *mut Self, g: *mut FuzzingMockStream, R: u32) -> u32 {
+        let mut fast_bits = rt::room!(FastUniformBits<u32>);
+        let mut bits = FastUniformBits::<u32>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_570b2(
+            &raw mut fast_bits,
+            g,
+        );
+        let Lim = R.wrapping_add(1);
+        if (R & Lim) == 0 {
+            // If the interval's length is a power of two range, just take the low bits.
+            return bits & R;
+        }
+        let mut product = wide_multiply::<u32>::multiply_u32(bits, Lim);
+        // Two optimizations here:
+        // * Rejection occurs with some probability less than 1/2, and for reasonable
+        //   ranges considerably less (in particular, less than 1/(F+1)), so
+        //   ABSL_PREDICT_FALSE is apt.
+        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
+        if wide_multiply::<u32>::lo_usize(product) < Lim {
+            // This quantity is exactly equal to `2^N % Lim`, but does not require high
+            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
+            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
+            // for types smaller than int, this calculation is incorrect due to integer
+            // promotion rules.
+            let threshold: u32 = rt::rem(u32::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
+            while wide_multiply::<u32>::lo_usize(product) < threshold {
+                bits = FastUniformBits::<u32>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_570b2(
+                    &raw mut fast_bits,
+                    g,
+                );
+                product = wide_multiply::<u32>::multiply_u32(bits, Lim);
+            }
+        }
+        wide_multiply::<u32>::hi_usize(product)
+    }
+}
+
+impl<IntType: Copy> uniform_int_distribution<IntType, usize> {
+    pub unsafe fn Generate_FuzzingMockStream_ref_usize_197(
+        this: *mut Self,
+        g: *mut FuzzingMockStream,
+        R: usize,
+    ) -> usize {
+        let mut fast_bits = rt::room!(FastUniformBits<usize>);
+        let mut bits = FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
+            &raw mut fast_bits,
+            g,
+        );
+        let Lim = R.wrapping_add(1);
+        if (R & Lim) == 0 {
+            // If the interval's length is a power of two range, just take the low bits.
+            return bits & R;
+        }
+        let mut product = wide_multiply::<usize>::multiply_usize(bits, Lim);
+        // Two optimizations here:
+        // * Rejection occurs with some probability less than 1/2, and for reasonable
+        //   ranges considerably less (in particular, less than 1/(F+1)), so
+        //   ABSL_PREDICT_FALSE is apt.
+        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
+        if wide_multiply::<usize>::lo_uint128(product) < Lim {
+            // This quantity is exactly equal to `2^N % Lim`, but does not require high
+            // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
+            // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
+            // for types smaller than int, this calculation is incorrect due to integer
+            // promotion rules.
+            let threshold: usize = rt::rem(usize::MAX.wrapping_sub(Lim).wrapping_add(1), Lim);
+            while wide_multiply::<usize>::lo_uint128(product) < threshold {
+                bits = FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
+                    &raw mut fast_bits,
+                    g,
+                );
+                product = wide_multiply::<usize>::multiply_usize(bits, Lim);
+            }
+        }
+        wide_multiply::<usize>::hi_uint128(product)
+    }
+}
+
+impl<IntType: Copy> uniform_int_distribution<IntType, u16> {
+    pub unsafe fn Generate_FuzzingMockStream_ref_u16_197(this: *mut Self, g: *mut FuzzingMockStream, R: u16) -> u16 {
+        let mut fast_bits = rt::room!(FastUniformBits<u16>);
+        let mut bits = FastUniformBits::<u16>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_1192e(
+            &raw mut fast_bits,
+            g,
+        );
+        let Lim = R.wrapping_add(1);
+        if (R & Lim) == 0 {
+            // If the interval's length is a power of two range, just take the low bits.
+            return bits & R;
+        }
+        let mut product = wide_multiply::<u16>::multiply_u16(bits, Lim);
+        // Two optimizations here:
+        // * Rejection occurs with some probability less than 1/2, and for reasonable
+        //   ranges considerably less (in particular, less than 1/(F+1)), so
+        //   ABSL_PREDICT_FALSE is apt.
+        // * `Lim` is an overestimate of `threshold`, and doesn't require a divide.
+        if wide_multiply::<u16>::lo_u32(product) < Lim {
             // This quantity is exactly equal to `2^N % Lim`, but does not require high
             // precision calculations: `2^N % Lim` is congruent to `(2^N - Lim) % Lim`.
             // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
             // for types smaller than int, this calculation is incorrect due to integer
             // promotion rules.
             let threshold = rt::rem((u16::MAX as i32).wrapping_sub(Lim as i32).wrapping_add(1), Lim as i32) as u16;
-            while wide_multiply_u16::lo(product) < threshold {
-                bits = FastUniformBits_u16::call_FuzzingMockStream(&raw mut fast_bits, g);
-                product = wide_multiply_u16::multiply(bits, Lim);
+            while wide_multiply::<u16>::lo_u32(product) < threshold {
+                bits = FastUniformBits::<u16>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_1192e(
+                    &raw mut fast_bits,
+                    g,
+                );
+                product = wide_multiply::<u16>::multiply_u16(bits, Lim);
             }
         }
-        wide_multiply_u16::hi(product)
+        wide_multiply::<u16>::hi_u32(product)
     }
 }

@@ -4,37 +4,39 @@
 //
 // From src/compiler/common-operator.cc, src/compiler/common-operator.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::strcmp;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::include::v8_internal::TagRange;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__utility::pair::{pair, pair_u32_36f2};
+use crate::src::base::flags::{Flags, base_op_or_T_T_62dcf};
 use crate::src::base::hashing::hash_value_u32;
+use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::bit_cast_usize_f64;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::codegen::external_reference::ExternalReference;
-use crate::src::codegen::machine_type::{MachineRepresentation, machine_representation, op_shl_MachineRepresentation};
+use crate::src::codegen::machine_type::{
+    MachineRepresentation, MachineType, machine_representation, op_shl_MachineRepresentation,
+};
 use crate::src::codegen::reloc_info::RelocInfo_Mode;
 use crate::src::common::globals::{BranchHint, CreateArgumentsType, branch_hint, kBitsPerByte};
 use crate::src::compiler::feedback_source::{FeedbackSource, FeedbackSource_Hash};
-use crate::src::compiler::frame_states::{FrameStateFunctionInfo, FrameStateInfo, FrameStateType, OutputFrameStateCombine};
+use crate::src::compiler::frame_states::{
+    FrameStateFunctionInfo, FrameStateInfo, FrameStateType, JSToWasmFrameStateFunctionInfo, OutputFrameStateCombine,
+};
 use crate::src::compiler::linkage::{CallDescriptor, Linkage, op_shl_CallDescriptor_ref};
 use crate::src::compiler::node::{Node, NodeWrapper};
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::{
-    OpParameter_AssertParameters, OpParameter_BranchHint, OpParameter_BranchParameters,
-    OpParameter_CreateArgumentsType, OpParameter_DeoptimizeParameters, OpParameter_ExitMachineGraphParameters,
-    OpParameter_FrameStateInfo, OpParameter_Handle_HeapObject, OpParameter_IfValueParameters,
-    OpParameter_MachineRepresentation, OpParameter_ObjectStateInfo, OpParameter_ParameterInfo,
-    OpParameter_RegionObservability, OpParameter_SLVerifierHintParameters, OpParameter_SelectParameters,
-    OpParameter_SparseInputMask, OpParameter_TrapId, OpParameter_Type, OpParameter_TypedObjectStateInfo,
-    OpParameter_TypedStateValueInfo, OpParameter_const_CallDescriptor_ptr, OpParameter_const_i8_ptr, OpParameter_i32,
-    OpParameter_u32, OpParameter_usize, Operator, Operator1_BranchParameters, Operator1_DeoptimizeParameters,
-    Operator1_FeedbackSource, Operator1_LoadTrustedPointerParameters, Operator1_MachineRepresentation,
-    Operator1_ParameterInfo, Operator1_RegionObservability, Operator1_SparseInputMask, Operator1_TrapId,
-    Operator1_const_CallDescriptor_ptr, Operator1_usize, Operator_PrintVerbosity, op_or, operator_print_verbosity,
+    OpParameter, Operator, Operator1_AtomicMemoryOrder, Operator1_BranchParameters, Operator1_DeoptimizeParameters,
+    Operator1_FeedbackSource, Operator1_LoadTrustedPointerParameters, Operator1_ParameterInfo,
+    Operator1_SparseInputMask, Operator1_const_CallDescriptor_ptr, Operator1_i32, Operator1_usize,
+    Operator_PrintVerbosity, compiler_OpEqualTo_47585, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5,
+    compiler_OpHash_e91c9, op_or, operator_print_verbosity,
 };
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::use_info::UseInfo;
 use crate::src::copies::base::bits::{CountPopulation_u32, CountTrailingZeros_u32_32};
-use crate::src::copies::base::flags::{Flags_Property_u8, op_or_Flags_Property_u8_ref_Property};
 use crate::src::copies::base::hashing::{
     hash_combine_13bb, hash_combine_BranchSemantics_BranchHint, hash_combine_BranchSemantics_usize_usize_i32,
     hash_combine_DeoptimizeReason_usize, hash_combine_MachineRepresentation_Type,
@@ -42,18 +44,18 @@ use crate::src::copies::base::hashing::{
     hash_combine_i32_i32_BranchHint, hash_combine_isize_i8_Type, hash_combine_u32_a80f, hash_combine_u32_i32,
     hash_range_const_i8_ptr,
 };
-use crate::src::copies::base::lazy_instance::LeakyObject_CommonOperatorGlobalCache;
-use crate::src::copies::include::v8_internal::TrustedPointerTagRange;
 use crate::src::copies::lib::__optional::comparison::op_eq_Type_Type_0;
-use crate::src::copies::lib::__optional::optional::__Cr_optional_Type_d4014;
-use crate::src::copies::lib::__utility::pair::{pair_u32_36f2, pair_u32_i32};
 use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, deoptimize_reason};
-use crate::src::handles::handles::{Handle_BytecodeArray, Handle_HeapObject, Handle_SharedFunctionInfo};
+use crate::src::handles::handles::Handle;
+use crate::src::handles::maybe_handles::MaybeHandle;
+use crate::src::objects::bytecode_array::BytecodeArray;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::wasm::value_type::CanonicalSig;
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::ZoneVector_MachineType;
+use crate::src::zone::zone_containers::ZoneVector;
 
 pub unsafe fn op_shl_BranchHint(os: *mut ostream, hint: BranchHint) -> *mut ostream {
     match hint {
@@ -113,7 +115,9 @@ pub unsafe fn op_shl(os: *mut ostream, trap_id: TrapId) -> *mut ostream {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-pub unsafe fn TrapIdOf(op: *const Operator) -> TrapId { *OpParameter_TrapId(op) }
+pub unsafe fn TrapIdOf(op: *const Operator) -> TrapId {
+    *OpParameter::<TrapId, compiler_OpEqualTo_686cf<i32>, compiler_OpHash_b52b5<i32>>(op)
+}
 
 pub unsafe fn op_eq_BranchParameters_ref(lhs: *const BranchParameters, rhs: *const BranchParameters) -> bool {
     (*lhs).semantics() == (*rhs).semantics() && (*lhs).hint() == (*rhs).hint()
@@ -130,12 +134,16 @@ pub unsafe fn op_shl_BranchParameters_ref(os: *mut ostream, p: *const BranchPara
     )
 }
 
-pub unsafe fn BranchParametersOf(op: *const Operator) -> *const BranchParameters { OpParameter_BranchParameters(op) }
+pub unsafe fn BranchParametersOf(op: *const Operator) -> *const BranchParameters {
+    OpParameter::<BranchParameters, compiler_OpEqualTo_686cf<BranchParameters>, compiler_OpHash_b52b5<BranchParameters>>(
+        op,
+    )
+}
 
 pub unsafe fn BranchHintOf(op: *const Operator) -> BranchHint {
     match Operator::opcode(op) as IrOpcode_Value {
         IrOpcode::kIfValue => (*IfValueParametersOf(op)).hint(),
-        IrOpcode::kIfDefault => *OpParameter_BranchHint(op),
+        IrOpcode::kIfDefault => *OpParameter::<BranchHint, compiler_OpEqualTo_686cf<u8>, compiler_OpHash_b52b5<u8>>(op),
         IrOpcode::kBranch => (*BranchParametersOf(op)).hint(),
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     }
@@ -185,7 +193,11 @@ pub unsafe fn op_shl_AssertParameters_ref(os: *mut ostream, p: *const AssertPara
     )
 }
 
-pub unsafe fn AssertParametersOf(op: *const Operator) -> *const AssertParameters { OpParameter_AssertParameters(op) }
+pub unsafe fn AssertParametersOf(op: *const Operator) -> *const AssertParameters {
+    OpParameter::<AssertParameters, compiler_OpEqualTo_686cf<AssertParameters>, compiler_OpHash_b52b5<AssertParameters>>(
+        op,
+    )
+}
 
 pub unsafe fn ValueInputCountOfReturn(op: *const Operator) -> i32 {
     // Return nodes have a hidden input at index 0 which we ignore in the value
@@ -224,7 +236,11 @@ pub unsafe fn op_shl_DeoptimizeParameters(os: *mut ostream, p: DeoptimizeParamet
 }
 
 pub unsafe fn DeoptimizeParametersOf(op: *const Operator) -> *const DeoptimizeParameters {
-    OpParameter_DeoptimizeParameters(op)
+    OpParameter::<
+        DeoptimizeParameters,
+        compiler_OpEqualTo_686cf<DeoptimizeParameters>,
+        compiler_OpHash_b52b5<DeoptimizeParameters>,
+    >(op)
 }
 
 pub unsafe fn op_eq_SelectParameters_ref(lhs: *const SelectParameters, rhs: *const SelectParameters) -> bool {
@@ -254,25 +270,40 @@ pub unsafe fn op_shl_SelectParameters_ref(os: *mut ostream, p: *const SelectPara
     )
 }
 
-pub unsafe fn SelectParametersOf(op: *const Operator) -> *const SelectParameters { OpParameter_SelectParameters(op) }
-
-pub unsafe fn CallDescriptorOf(op: *const Operator) -> *const CallDescriptor {
-    *OpParameter_const_CallDescriptor_ptr(op)
+pub unsafe fn SelectParametersOf(op: *const Operator) -> *const SelectParameters {
+    OpParameter::<SelectParameters, compiler_OpEqualTo_686cf<SelectParameters>, compiler_OpHash_b52b5<SelectParameters>>(
+        op,
+    )
 }
 
-pub unsafe fn ProjectionIndexOf(op: *const Operator) -> usize { *OpParameter_usize(op) }
+pub unsafe fn CallDescriptorOf(op: *const Operator) -> *const CallDescriptor {
+    *OpParameter::<
+        *const CallDescriptor,
+        compiler_OpEqualTo_686cf<*const CallDescriptor>,
+        compiler_OpHash_b52b5<*const CallDescriptor>,
+    >(op)
+}
+
+pub unsafe fn ProjectionIndexOf(op: *const Operator) -> usize {
+    *OpParameter::<usize, compiler_OpEqualTo_686cf<usize>, compiler_OpHash_b52b5<usize>>(op)
+}
 
 pub unsafe fn PhiRepresentationOf(op: *const Operator) -> MachineRepresentation {
-    *OpParameter_MachineRepresentation(op)
+    *OpParameter::<MachineRepresentation, compiler_OpEqualTo_686cf<u8>, compiler_OpHash_b52b5<u8>>(op)
 }
 
 pub unsafe fn LoopExitValueRepresentationOf(op: *const Operator) -> MachineRepresentation {
-    *OpParameter_MachineRepresentation(op)
+    *OpParameter::<MachineRepresentation, compiler_OpEqualTo_686cf<u8>, compiler_OpHash_b52b5<u8>>(op)
 }
 
-pub unsafe fn ParameterIndexOf(op: *const Operator) -> i32 { (*OpParameter_ParameterInfo(op)).index() }
+pub unsafe fn ParameterIndexOf(op: *const Operator) -> i32 {
+    (*OpParameter::<ParameterInfo, compiler_OpEqualTo_686cf<ParameterInfo>, compiler_OpHash_b52b5<ParameterInfo>>(op))
+        .index()
+}
 
-pub unsafe fn ParameterInfoOf(op: *const Operator) -> *const ParameterInfo { OpParameter_ParameterInfo(op) }
+pub unsafe fn ParameterInfoOf(op: *const Operator) -> *const ParameterInfo {
+    OpParameter::<ParameterInfo, compiler_OpEqualTo_686cf<ParameterInfo>, compiler_OpHash_b52b5<ParameterInfo>>(op)
+}
 
 pub unsafe fn op_eq(lhs: *const ParameterInfo, rhs: *const ParameterInfo) -> bool { (*lhs).index() == (*rhs).index() }
 
@@ -409,7 +440,7 @@ pub unsafe fn op_shl_SparseInputMask_ref(os: *mut ostream, p: *const SparseInput
     if (*p).IsDense() {
         op_shl_char_traits_i8_i8_ptr(os, c"dense".as_ptr())
     } else {
-        let mut mask: u32 = (*p).mask();
+        let mut mask = (*p).mask();
         op_shl_char_traits_i8_i8_ptr(os, c"sparse:".as_ptr());
         while mask != SparseInputMask::kEndMarker {
             if (mask & SparseInputMask::kEntryMask) != 0 {
@@ -454,18 +485,21 @@ pub unsafe fn op_shl_RegionObservability(os: *mut ostream, observability: Region
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-pub unsafe fn RegionObservabilityOf(op: *const Operator) -> RegionObservability { *OpParameter_RegionObservability(op) }
+pub unsafe fn RegionObservabilityOf(op: *const Operator) -> RegionObservability {
+    *OpParameter::<RegionObservability, compiler_OpEqualTo_686cf<u8>, compiler_OpHash_b52b5<u8>>(op)
+}
 
-pub unsafe fn TypeGuardTypeOf(op: *const Operator) -> Type { *OpParameter_Type(op) }
+pub unsafe fn TypeGuardTypeOf(op: *const Operator) -> Type {
+    *OpParameter::<Type, compiler_OpEqualTo_686cf<Type>, compiler_OpHash_b52b5<Type>>(op)
+}
 
 pub unsafe fn op_shl_ZoneVector_MachineType_ptr(
     os: *mut ostream,
-    types: *const ZoneVector_MachineType,
+    types: *const ZoneVector<MachineType>,
 ) -> *mut ostream {
     // Print all the MachineTypes, separated by commas.
-    let mut first: bool = true;
-    let range_1: *const ZoneVector_MachineType = types;
-    for elem in rt::values(ZoneVector_MachineType::begin(range_1), ZoneVector_MachineType::end(range_1)) {
+    let mut first = true;
+    for elem in rt::values(ZoneVector::<MachineType>::begin_const(types), ZoneVector::<MachineType>::end_const(types)) {
         if !first {
             op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
         }
@@ -475,20 +509,39 @@ pub unsafe fn op_shl_ZoneVector_MachineType_ptr(
     os
 }
 
-pub unsafe fn OsrValueIndexOf(op: *const Operator) -> i32 { *OpParameter_i32(op) }
+pub unsafe fn OsrValueIndexOf(op: *const Operator) -> i32 {
+    *OpParameter::<i32, compiler_OpEqualTo_686cf<i32>, compiler_OpHash_b52b5<i32>>(op)
+}
 
 pub unsafe fn SparseInputMaskOf(op: *const Operator) -> SparseInputMask {
     if Operator::opcode(op) as i32 == IrOpcode::kTypedStateValues as i32 {
-        return (*OpParameter_TypedStateValueInfo(op)).sparse_input_mask();
+        return (*OpParameter::<
+            TypedStateValueInfo,
+            compiler_OpEqualTo_686cf<TypedStateValueInfo>,
+            compiler_OpHash_b52b5<TypedStateValueInfo>,
+        >(op))
+        .sparse_input_mask();
     }
-    *OpParameter_SparseInputMask(op)
+    *OpParameter::<SparseInputMask, compiler_OpEqualTo_686cf<SparseInputMask>, compiler_OpHash_b52b5<SparseInputMask>>(
+        op,
+    )
 }
 
-pub unsafe fn MachineTypesOf(op: *const Operator) -> *const ZoneVector_MachineType {
+pub unsafe fn MachineTypesOf(op: *const Operator) -> *const ZoneVector<MachineType> {
     if Operator::opcode(op) as i32 == IrOpcode::kTypedStateValues as i32 {
-        return (*OpParameter_TypedStateValueInfo(op)).machine_types();
+        return (*OpParameter::<
+            TypedStateValueInfo,
+            compiler_OpEqualTo_686cf<TypedStateValueInfo>,
+            compiler_OpHash_b52b5<TypedStateValueInfo>,
+        >(op))
+        .machine_types();
     }
-    (*OpParameter_TypedObjectStateInfo(op)).machine_types()
+    (*OpParameter::<
+        TypedObjectStateInfo,
+        compiler_OpEqualTo_686cf<TypedObjectStateInfo>,
+        compiler_OpHash_b52b5<TypedObjectStateInfo>,
+    >(op))
+    .machine_types()
 }
 
 pub unsafe fn op_eq_IfValueParameters_ref(l: *const IfValueParameters, r: *const IfValueParameters) -> bool {
@@ -516,7 +569,13 @@ pub unsafe fn op_shl_IfValueParameters_ref(out: *mut ostream, p: *const IfValueP
     out
 }
 
-pub unsafe fn IfValueParametersOf(op: *const Operator) -> *const IfValueParameters { OpParameter_IfValueParameters(op) }
+pub unsafe fn IfValueParametersOf(op: *const Operator) -> *const IfValueParameters {
+    OpParameter::<
+        IfValueParameters,
+        compiler_OpEqualTo_686cf<IfValueParameters>,
+        compiler_OpHash_b52b5<IfValueParameters>,
+    >(op)
+}
 
 pub unsafe fn op_eq_SLVerifierHintParameters_ref(
     p1: *const SLVerifierHintParameters,
@@ -532,8 +591,8 @@ pub unsafe fn op_eq_SLVerifierHintParameters_ref(
 pub unsafe fn hash_value_SLVerifierHintParameters_ref(p: *const SLVerifierHintParameters) -> usize {
     hash_combine_const_Operator_ptr_usize(
         SLVerifierHintParameters::semantics(p),
-        &if (*SLVerifierHintParameters::override_output_type(p)).to_bool() {
-            crate::src::compiler::turbofan_types::hash_value(*__Cr_optional_Type_d4014::op_deref_const(
+        &if (*SLVerifierHintParameters::override_output_type(p)).__Cr_to_bool_const_b2e93() {
+            crate::src::compiler::turbofan_types::hash_value(*__Cr_optional_15d95::<Type>::__Cr_op_deref_const_d5249(
                 SLVerifierHintParameters::override_output_type(p),
             ))
         } else {
@@ -551,10 +610,10 @@ pub unsafe fn op_shl_SLVerifierHintParameters_ref(
     } else {
         op_shl_char_traits_i8_i8_ptr(out, c"nullptr".as_ptr());
     }
-    let t: *const __Cr_optional_Type_d4014 = SLVerifierHintParameters::override_output_type(p);
-    if (*t).to_bool() {
+    let t = SLVerifierHintParameters::override_output_type(p);
+    if (*t).__Cr_to_bool_const_b2e93() {
         op_shl_char_traits_i8_i8_ptr(out, c", ".as_ptr());
-        Type::PrintTo(__Cr_optional_Type_d4014::op_arrow_const(t), out);
+        Type::PrintTo(__Cr_optional_15d95::<Type>::__Cr_op_arrow_const_0b061(t), out);
     } else {
         op_shl_char_traits_i8_i8_ptr(out, c", nullopt".as_ptr());
     }
@@ -562,7 +621,11 @@ pub unsafe fn op_shl_SLVerifierHintParameters_ref(
 }
 
 pub unsafe fn SLVerifierHintParametersOf(op: *const Operator) -> *const SLVerifierHintParameters {
-    OpParameter_SLVerifierHintParameters(op)
+    OpParameter::<
+        SLVerifierHintParameters,
+        compiler_OpEqualTo_686cf<SLVerifierHintParameters>,
+        compiler_OpHash_b52b5<SLVerifierHintParameters>,
+    >(op)
 }
 
 pub unsafe fn op_eq_ExitMachineGraphParameters_ref(
@@ -588,7 +651,11 @@ pub unsafe fn op_shl_ExitMachineGraphParameters_ref(
 }
 
 pub unsafe fn ExitMachineGraphParametersOf(op: *const Operator) -> *const ExitMachineGraphParameters {
-    OpParameter_ExitMachineGraphParameters(op)
+    OpParameter::<
+        ExitMachineGraphParameters,
+        compiler_OpEqualTo_686cf<ExitMachineGraphParameters>,
+        compiler_OpHash_b52b5<ExitMachineGraphParameters>,
+    >(op)
 }
 
 pub unsafe fn hash_value_LoadTrustedPointerParameters_ref(params: *const LoadTrustedPointerParameters) -> usize {
@@ -642,20 +709,25 @@ pub static LoadTrustedPointerOperator_VTABLE: rt::Const<(rt::VTable<LoadTrustedP
                 ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<LoadTrustedPointerOperator>());
             },
             Equals: |p0, p1| unsafe {
-                Operator1_LoadTrustedPointerParameters::Equals(p0 as *const Operator1_LoadTrustedPointerParameters, p1)
+                Operator1_LoadTrustedPointerParameters::compiler_Equals_Operator_ptr_const_39a66(
+                    p0 as *const Operator1_LoadTrustedPointerParameters,
+                    p1,
+                )
             },
             HashCode: |p0| unsafe {
-                Operator1_LoadTrustedPointerParameters::HashCode(p0 as *const Operator1_LoadTrustedPointerParameters)
+                Operator1_LoadTrustedPointerParameters::compiler_HashCode_const_06820(
+                    p0 as *const Operator1_LoadTrustedPointerParameters,
+                )
             },
             PrintToImpl: |p0, p1, p2| unsafe {
-                Operator1_LoadTrustedPointerParameters::PrintToImpl(
+                Operator1_LoadTrustedPointerParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1a517(
                     p0 as *const Operator1_LoadTrustedPointerParameters,
                     p1,
                     p2,
                 )
             },
             PrintParameter: |p0, p1, p2| unsafe {
-                Operator1_LoadTrustedPointerParameters::PrintParameter(
+                Operator1_LoadTrustedPointerParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cbc10(
                     p0 as *const Operator1_LoadTrustedPointerParameters,
                     p1,
                     p2,
@@ -667,15 +739,17 @@ pub static LoadTrustedPointerOperator_VTABLE: rt::Const<(rt::VTable<LoadTrustedP
 impl LoadTrustedPointerOperator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_LoadTrustedPointerParameters::dtor(this as *mut Operator1_LoadTrustedPointerParameters);
+        Operator1_LoadTrustedPointerParameters::compiler_dtor_228b3(
+            this as *mut Operator1_LoadTrustedPointerParameters,
+        );
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, offset: i32, tag: TrustedPointerTagRange) {
-        Operator1_LoadTrustedPointerParameters::ctor(
+    pub unsafe fn ctor(this: *mut Self, offset: i32, tag: TagRange) {
+        Operator1_LoadTrustedPointerParameters::ctor_LoadTrustedPointerParameters(
             this as *mut Operator1_LoadTrustedPointerParameters,
             IrOpcode::kLoadTrustedPointer as u16,
-            Flags_Property_u8::new_Property(Operator::kEliminatable),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
             c"LoadTrustedPointer".as_ptr(),
             1,
             1,
@@ -690,12 +764,8 @@ impl LoadTrustedPointerOperator {
 }
 
 impl CommonOperatorBuilder {
-    pub unsafe fn LoadTrustedPointer(
-        this: *mut Self,
-        mut offset: i32,
-        mut tag: TrustedPointerTagRange,
-    ) -> *const Operator {
-        &raw const (*Zone::New_8929((*this).zone_, &raw mut offset, &raw mut tag)).base.base
+    pub unsafe fn LoadTrustedPointer(this: *mut Self, offset: i32, tag: TagRange) -> *const Operator {
+        Zone::New_LoadTrustedPointerOperator((*this).zone_, offset, tag) as *const Operator
     }
 }
 
@@ -716,124 +786,130 @@ pub struct CommonOperatorGlobalCache {
     pub kCheckpointOperator: CommonOperatorGlobalCache_CheckpointOperator,
     pub kFinishRegionOperator: CommonOperatorGlobalCache_FinishRegionOperator,
     pub kRetainOperator: CommonOperatorGlobalCache_RetainOperator,
-    pub kEnd1Operator: CommonOperatorGlobalCache_EndOperator_1,
-    pub kEnd2Operator: CommonOperatorGlobalCache_EndOperator_2,
-    pub kEnd3Operator: CommonOperatorGlobalCache_EndOperator_3,
-    pub kEnd4Operator: CommonOperatorGlobalCache_EndOperator_4,
-    pub kEnd5Operator: CommonOperatorGlobalCache_EndOperator_5,
-    pub kEnd6Operator: CommonOperatorGlobalCache_EndOperator_6,
-    pub kEnd7Operator: CommonOperatorGlobalCache_EndOperator_7,
-    pub kEnd8Operator: CommonOperatorGlobalCache_EndOperator_8,
-    pub kReturn1Operator: CommonOperatorGlobalCache_ReturnOperator_1,
-    pub kReturn2Operator: CommonOperatorGlobalCache_ReturnOperator_2,
-    pub kReturn3Operator: CommonOperatorGlobalCache_ReturnOperator_3,
-    pub kReturn4Operator: CommonOperatorGlobalCache_ReturnOperator_4,
-    pub kBranchJSNoneOperator: CommonOperatorGlobalCache_BranchOperator_0_0,
-    pub kBranchJSTrueOperator: CommonOperatorGlobalCache_BranchOperator_0_1,
-    pub kBranchJSFalseOperator: CommonOperatorGlobalCache_BranchOperator_0_2,
-    pub kBranchMachineNoneOperator: CommonOperatorGlobalCache_BranchOperator_1_0,
-    pub kBranchMachineTrueOperator: CommonOperatorGlobalCache_BranchOperator_1_1,
-    pub kBranchMachineFalseOperator: CommonOperatorGlobalCache_BranchOperator_1_2,
-    pub kBranchUnspecifiedNoneOperator: CommonOperatorGlobalCache_BranchOperator_2_0,
-    pub kBranchUnspecifiedTrueOperator: CommonOperatorGlobalCache_BranchOperator_2_1,
-    pub kBranchUnspecifiedFalseOperator: CommonOperatorGlobalCache_BranchOperator_2_2,
-    pub kEffectPhi1Operator: CommonOperatorGlobalCache_EffectPhiOperator_1,
-    pub kEffectPhi2Operator: CommonOperatorGlobalCache_EffectPhiOperator_2,
-    pub kEffectPhi3Operator: CommonOperatorGlobalCache_EffectPhiOperator_3,
-    pub kEffectPhi4Operator: CommonOperatorGlobalCache_EffectPhiOperator_4,
-    pub kEffectPhi5Operator: CommonOperatorGlobalCache_EffectPhiOperator_5,
-    pub kEffectPhi6Operator: CommonOperatorGlobalCache_EffectPhiOperator_6,
-    pub kBeginRegionObservableOperator: CommonOperatorGlobalCache_BeginRegionOperator_0,
-    pub kBeginRegionNotObservableOperator: CommonOperatorGlobalCache_BeginRegionOperator_1,
-    pub kLoop1Operator: CommonOperatorGlobalCache_LoopOperator_1,
-    pub kLoop2Operator: CommonOperatorGlobalCache_LoopOperator_2,
-    pub kMerge1Operator: CommonOperatorGlobalCache_MergeOperator_1,
-    pub kMerge2Operator: CommonOperatorGlobalCache_MergeOperator_2,
-    pub kMerge3Operator: CommonOperatorGlobalCache_MergeOperator_3,
-    pub kMerge4Operator: CommonOperatorGlobalCache_MergeOperator_4,
-    pub kMerge5Operator: CommonOperatorGlobalCache_MergeOperator_5,
-    pub kMerge6Operator: CommonOperatorGlobalCache_MergeOperator_6,
-    pub kMerge7Operator: CommonOperatorGlobalCache_MergeOperator_7,
-    pub kMerge8Operator: CommonOperatorGlobalCache_MergeOperator_8,
+    pub kEnd1Operator: CommonOperatorGlobalCache_EndOperator<1>,
+    pub kEnd2Operator: CommonOperatorGlobalCache_EndOperator<2>,
+    pub kEnd3Operator: CommonOperatorGlobalCache_EndOperator<3>,
+    pub kEnd4Operator: CommonOperatorGlobalCache_EndOperator<4>,
+    pub kEnd5Operator: CommonOperatorGlobalCache_EndOperator<5>,
+    pub kEnd6Operator: CommonOperatorGlobalCache_EndOperator<6>,
+    pub kEnd7Operator: CommonOperatorGlobalCache_EndOperator<7>,
+    pub kEnd8Operator: CommonOperatorGlobalCache_EndOperator<8>,
+    pub kReturn1Operator: CommonOperatorGlobalCache_ReturnOperator<1>,
+    pub kReturn2Operator: CommonOperatorGlobalCache_ReturnOperator<2>,
+    pub kReturn3Operator: CommonOperatorGlobalCache_ReturnOperator<3>,
+    pub kReturn4Operator: CommonOperatorGlobalCache_ReturnOperator<4>,
+    pub kBranchJSNoneOperator: CommonOperatorGlobalCache_BranchOperator<0, 0>,
+    pub kBranchJSTrueOperator: CommonOperatorGlobalCache_BranchOperator<0, 1>,
+    pub kBranchJSFalseOperator: CommonOperatorGlobalCache_BranchOperator<0, 2>,
+    pub kBranchMachineNoneOperator: CommonOperatorGlobalCache_BranchOperator<1, 0>,
+    pub kBranchMachineTrueOperator: CommonOperatorGlobalCache_BranchOperator<1, 1>,
+    pub kBranchMachineFalseOperator: CommonOperatorGlobalCache_BranchOperator<1, 2>,
+    pub kBranchUnspecifiedNoneOperator: CommonOperatorGlobalCache_BranchOperator<2, 0>,
+    pub kBranchUnspecifiedTrueOperator: CommonOperatorGlobalCache_BranchOperator<2, 1>,
+    pub kBranchUnspecifiedFalseOperator: CommonOperatorGlobalCache_BranchOperator<2, 2>,
+    pub kEffectPhi1Operator: CommonOperatorGlobalCache_EffectPhiOperator<1>,
+    pub kEffectPhi2Operator: CommonOperatorGlobalCache_EffectPhiOperator<2>,
+    pub kEffectPhi3Operator: CommonOperatorGlobalCache_EffectPhiOperator<3>,
+    pub kEffectPhi4Operator: CommonOperatorGlobalCache_EffectPhiOperator<4>,
+    pub kEffectPhi5Operator: CommonOperatorGlobalCache_EffectPhiOperator<5>,
+    pub kEffectPhi6Operator: CommonOperatorGlobalCache_EffectPhiOperator<6>,
+    pub kBeginRegionObservableOperator: CommonOperatorGlobalCache_BeginRegionOperator<0>,
+    pub kBeginRegionNotObservableOperator: CommonOperatorGlobalCache_BeginRegionOperator<1>,
+    pub kLoop1Operator: CommonOperatorGlobalCache_LoopOperator<1>,
+    pub kLoop2Operator: CommonOperatorGlobalCache_LoopOperator<2>,
+    pub kMerge1Operator: CommonOperatorGlobalCache_MergeOperator<1>,
+    pub kMerge2Operator: CommonOperatorGlobalCache_MergeOperator<2>,
+    pub kMerge3Operator: CommonOperatorGlobalCache_MergeOperator<3>,
+    pub kMerge4Operator: CommonOperatorGlobalCache_MergeOperator<4>,
+    pub kMerge5Operator: CommonOperatorGlobalCache_MergeOperator<5>,
+    pub kMerge6Operator: CommonOperatorGlobalCache_MergeOperator<6>,
+    pub kMerge7Operator: CommonOperatorGlobalCache_MergeOperator<7>,
+    pub kMerge8Operator: CommonOperatorGlobalCache_MergeOperator<8>,
     pub kLoopExitValuekTaggedOperator: CommonOperatorGlobalCache_LoopExitValueOperator_9,
-    pub kDeoptimizeMinusZeroOperator: CommonOperatorGlobalCache_DeoptimizeOperator_29,
-    pub kDeoptimizeWrongMapOperator: CommonOperatorGlobalCache_DeoptimizeOperator_64,
+    pub kDeoptimizeMinusZeroOperator: CommonOperatorGlobalCache_DeoptimizeOperator<29>,
+    pub kDeoptimizeWrongMapOperator: CommonOperatorGlobalCache_DeoptimizeOperator<64>,
     pub kDeoptimizeInsufficientTypeFeedbackForGenericKeyedAccessOperator:
-        CommonOperatorGlobalCache_DeoptimizeOperator_19,
+        CommonOperatorGlobalCache_DeoptimizeOperator<19>,
     pub kDeoptimizeInsufficientTypeFeedbackForGenericNamedAccessOperator:
-        CommonOperatorGlobalCache_DeoptimizeOperator_20,
-    pub kDeoptimizeIfDivisionByZeroOperator: CommonOperatorGlobalCache_DeoptimizeIfOperator_7,
-    pub kDeoptimizeIfHoleOperator: CommonOperatorGlobalCache_DeoptimizeIfOperator_9,
-    pub kDeoptimizeIfMinusZeroOperator: CommonOperatorGlobalCache_DeoptimizeIfOperator_29,
-    pub kDeoptimizeIfOverflowOperator: CommonOperatorGlobalCache_DeoptimizeIfOperator_51,
-    pub kDeoptimizeIfSmiOperator: CommonOperatorGlobalCache_DeoptimizeIfOperator_53,
-    pub kDeoptimizeUnlessLostPrecisionOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27,
-    pub kDeoptimizeUnlessLostPrecisionOrNaNOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28,
-    pub kDeoptimizeUnlessNotAHeapNumberOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33,
-    pub kDeoptimizeUnlessNotANumberOrOddballOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39,
-    pub kDeoptimizeUnlessNotASmiOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40,
-    pub kDeoptimizeUnlessOutOfBoundsOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0,
-    pub kDeoptimizeUnlessWrongInstanceTypeOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63,
-    pub kDeoptimizeUnlessWrongMapOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64,
-    pub kTrapIfTrapDivUnrepresentableOperatorWithFrameState: CommonOperatorGlobalCache_TrapIfOperator_1525_1,
-    pub kTrapIfTrapFloatUnrepresentableOperatorWithFrameState: CommonOperatorGlobalCache_TrapIfOperator_1527_1,
-    pub kTrapIfTrapDivUnrepresentableOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapIfOperator_1525_0,
-    pub kTrapIfTrapFloatUnrepresentableOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapIfOperator_1527_0,
-    pub kTrapUnlessTrapUnreachableOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1520_1,
-    pub kTrapUnlessTrapMemOutOfBoundsOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1522_1,
-    pub kTrapUnlessTrapDivByZeroOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1524_1,
-    pub kTrapUnlessTrapDivUnrepresentableOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1525_1,
-    pub kTrapUnlessTrapRemByZeroOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1526_1,
-    pub kTrapUnlessTrapFloatUnrepresentableOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1527_1,
-    pub kTrapUnlessTrapTableOutOfBoundsOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1532_1,
-    pub kTrapUnlessTrapNullFuncOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1529_1,
-    pub kTrapUnlessTrapFuncSigMismatchOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1528_1,
-    pub kTrapUnlessTrapUnreachableOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1520_0,
-    pub kTrapUnlessTrapMemOutOfBoundsOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1522_0,
-    pub kTrapUnlessTrapDivByZeroOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1524_0,
-    pub kTrapUnlessTrapDivUnrepresentableOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1525_0,
-    pub kTrapUnlessTrapRemByZeroOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1526_0,
+        CommonOperatorGlobalCache_DeoptimizeOperator<20>,
+    pub kDeoptimizeIfDivisionByZeroOperator: CommonOperatorGlobalCache_DeoptimizeIfOperator<7>,
+    pub kDeoptimizeIfHoleOperator: CommonOperatorGlobalCache_DeoptimizeIfOperator<9>,
+    pub kDeoptimizeIfMinusZeroOperator: CommonOperatorGlobalCache_DeoptimizeIfOperator<29>,
+    pub kDeoptimizeIfOverflowOperator: CommonOperatorGlobalCache_DeoptimizeIfOperator<51>,
+    pub kDeoptimizeIfSmiOperator: CommonOperatorGlobalCache_DeoptimizeIfOperator<53>,
+    pub kDeoptimizeUnlessLostPrecisionOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator<27>,
+    pub kDeoptimizeUnlessLostPrecisionOrNaNOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator<28>,
+    pub kDeoptimizeUnlessNotAHeapNumberOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator<33>,
+    pub kDeoptimizeUnlessNotANumberOrOddballOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator<39>,
+    pub kDeoptimizeUnlessNotASmiOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator<40>,
+    pub kDeoptimizeUnlessOutOfBoundsOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator<0>,
+    pub kDeoptimizeUnlessWrongInstanceTypeOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator<63>,
+    pub kDeoptimizeUnlessWrongMapOperator: CommonOperatorGlobalCache_DeoptimizeUnlessOperator<64>,
+    pub kTrapIfTrapDivUnrepresentableOperatorWithFrameState: CommonOperatorGlobalCache_TrapIfOperator<1525, true>,
+    pub kTrapIfTrapFloatUnrepresentableOperatorWithFrameState: CommonOperatorGlobalCache_TrapIfOperator<1527, true>,
+    pub kTrapIfTrapDivUnrepresentableOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapIfOperator<1525, false>,
+    pub kTrapIfTrapFloatUnrepresentableOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapIfOperator<1527, false>,
+    pub kTrapUnlessTrapUnreachableOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator<1520, true>,
+    pub kTrapUnlessTrapMemOutOfBoundsOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator<1522, true>,
+    pub kTrapUnlessTrapDivByZeroOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator<1524, true>,
+    pub kTrapUnlessTrapDivUnrepresentableOperatorWithFrameState:
+        CommonOperatorGlobalCache_TrapUnlessOperator<1525, true>,
+    pub kTrapUnlessTrapRemByZeroOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator<1526, true>,
+    pub kTrapUnlessTrapFloatUnrepresentableOperatorWithFrameState:
+        CommonOperatorGlobalCache_TrapUnlessOperator<1527, true>,
+    pub kTrapUnlessTrapTableOutOfBoundsOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator<1532, true>,
+    pub kTrapUnlessTrapNullFuncOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator<1529, true>,
+    pub kTrapUnlessTrapFuncSigMismatchOperatorWithFrameState: CommonOperatorGlobalCache_TrapUnlessOperator<1528, true>,
+    pub kTrapUnlessTrapUnreachableOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapUnlessOperator<1520, false>,
+    pub kTrapUnlessTrapMemOutOfBoundsOperatorWithoutFrameState:
+        CommonOperatorGlobalCache_TrapUnlessOperator<1522, false>,
+    pub kTrapUnlessTrapDivByZeroOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapUnlessOperator<1524, false>,
+    pub kTrapUnlessTrapDivUnrepresentableOperatorWithoutFrameState:
+        CommonOperatorGlobalCache_TrapUnlessOperator<1525, false>,
+    pub kTrapUnlessTrapRemByZeroOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapUnlessOperator<1526, false>,
     pub kTrapUnlessTrapFloatUnrepresentableOperatorWithoutFrameState:
-        CommonOperatorGlobalCache_TrapUnlessOperator_1527_0,
-    pub kTrapUnlessTrapTableOutOfBoundsOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1532_0,
-    pub kTrapUnlessTrapNullFuncOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1529_0,
-    pub kTrapUnlessTrapFuncSigMismatchOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapUnlessOperator_1528_0,
-    pub kPhikTagged1Operator: CommonOperatorGlobalCache_PhiOperator_9_1,
-    pub kPhikTagged2Operator: CommonOperatorGlobalCache_PhiOperator_9_2,
-    pub kPhikTagged3Operator: CommonOperatorGlobalCache_PhiOperator_9_3,
-    pub kPhikTagged4Operator: CommonOperatorGlobalCache_PhiOperator_9_4,
-    pub kPhikTagged5Operator: CommonOperatorGlobalCache_PhiOperator_9_5,
-    pub kPhikTagged6Operator: CommonOperatorGlobalCache_PhiOperator_9_6,
-    pub kPhikBit2Operator: CommonOperatorGlobalCache_PhiOperator_1_2,
-    pub kPhikFloat642Operator: CommonOperatorGlobalCache_PhiOperator_18_2,
-    pub kPhikWord322Operator: CommonOperatorGlobalCache_PhiOperator_4_2,
-    pub kInductionVariablePhi4Operator: CommonOperatorGlobalCache_InductionVariablePhiOperator_4,
-    pub kInductionVariablePhi5Operator: CommonOperatorGlobalCache_InductionVariablePhiOperator_5,
-    pub kInductionVariablePhi6Operator: CommonOperatorGlobalCache_InductionVariablePhiOperator_6,
-    pub kInductionVariablePhi7Operator: CommonOperatorGlobalCache_InductionVariablePhiOperator_7,
-    pub kParameter0Operator: CommonOperatorGlobalCache_ParameterOperator_0,
-    pub kParameter1Operator: CommonOperatorGlobalCache_ParameterOperator_1,
-    pub kParameter2Operator: CommonOperatorGlobalCache_ParameterOperator_2,
-    pub kParameter3Operator: CommonOperatorGlobalCache_ParameterOperator_3,
-    pub kParameter4Operator: CommonOperatorGlobalCache_ParameterOperator_4,
-    pub kParameter5Operator: CommonOperatorGlobalCache_ParameterOperator_5,
-    pub kParameter6Operator: CommonOperatorGlobalCache_ParameterOperator_6,
-    pub kProjection0Operator: CommonOperatorGlobalCache_ProjectionOperator_0,
-    pub kProjection1Operator: CommonOperatorGlobalCache_ProjectionOperator_1,
-    pub kStateValues0Operator: CommonOperatorGlobalCache_StateValuesOperator_0,
-    pub kStateValues1Operator: CommonOperatorGlobalCache_StateValuesOperator_1,
-    pub kStateValues2Operator: CommonOperatorGlobalCache_StateValuesOperator_2,
-    pub kStateValues3Operator: CommonOperatorGlobalCache_StateValuesOperator_3,
-    pub kStateValues4Operator: CommonOperatorGlobalCache_StateValuesOperator_4,
-    pub kStateValues5Operator: CommonOperatorGlobalCache_StateValuesOperator_5,
-    pub kStateValues6Operator: CommonOperatorGlobalCache_StateValuesOperator_6,
-    pub kStateValues7Operator: CommonOperatorGlobalCache_StateValuesOperator_7,
-    pub kStateValues8Operator: CommonOperatorGlobalCache_StateValuesOperator_8,
-    pub kStateValues10Operator: CommonOperatorGlobalCache_StateValuesOperator_10,
-    pub kStateValues11Operator: CommonOperatorGlobalCache_StateValuesOperator_11,
-    pub kStateValues12Operator: CommonOperatorGlobalCache_StateValuesOperator_12,
-    pub kStateValues13Operator: CommonOperatorGlobalCache_StateValuesOperator_13,
-    pub kStateValues14Operator: CommonOperatorGlobalCache_StateValuesOperator_14,
+        CommonOperatorGlobalCache_TrapUnlessOperator<1527, false>,
+    pub kTrapUnlessTrapTableOutOfBoundsOperatorWithoutFrameState:
+        CommonOperatorGlobalCache_TrapUnlessOperator<1532, false>,
+    pub kTrapUnlessTrapNullFuncOperatorWithoutFrameState: CommonOperatorGlobalCache_TrapUnlessOperator<1529, false>,
+    pub kTrapUnlessTrapFuncSigMismatchOperatorWithoutFrameState:
+        CommonOperatorGlobalCache_TrapUnlessOperator<1528, false>,
+    pub kPhikTagged1Operator: CommonOperatorGlobalCache_PhiOperator<9, 1>,
+    pub kPhikTagged2Operator: CommonOperatorGlobalCache_PhiOperator<9, 2>,
+    pub kPhikTagged3Operator: CommonOperatorGlobalCache_PhiOperator<9, 3>,
+    pub kPhikTagged4Operator: CommonOperatorGlobalCache_PhiOperator<9, 4>,
+    pub kPhikTagged5Operator: CommonOperatorGlobalCache_PhiOperator<9, 5>,
+    pub kPhikTagged6Operator: CommonOperatorGlobalCache_PhiOperator<9, 6>,
+    pub kPhikBit2Operator: CommonOperatorGlobalCache_PhiOperator<1, 2>,
+    pub kPhikFloat642Operator: CommonOperatorGlobalCache_PhiOperator<18, 2>,
+    pub kPhikWord322Operator: CommonOperatorGlobalCache_PhiOperator<4, 2>,
+    pub kInductionVariablePhi4Operator: CommonOperatorGlobalCache_InductionVariablePhiOperator<4>,
+    pub kInductionVariablePhi5Operator: CommonOperatorGlobalCache_InductionVariablePhiOperator<5>,
+    pub kInductionVariablePhi6Operator: CommonOperatorGlobalCache_InductionVariablePhiOperator<6>,
+    pub kInductionVariablePhi7Operator: CommonOperatorGlobalCache_InductionVariablePhiOperator<7>,
+    pub kParameter0Operator: CommonOperatorGlobalCache_ParameterOperator<0>,
+    pub kParameter1Operator: CommonOperatorGlobalCache_ParameterOperator<1>,
+    pub kParameter2Operator: CommonOperatorGlobalCache_ParameterOperator<2>,
+    pub kParameter3Operator: CommonOperatorGlobalCache_ParameterOperator<3>,
+    pub kParameter4Operator: CommonOperatorGlobalCache_ParameterOperator<4>,
+    pub kParameter5Operator: CommonOperatorGlobalCache_ParameterOperator<5>,
+    pub kParameter6Operator: CommonOperatorGlobalCache_ParameterOperator<6>,
+    pub kProjection0Operator: CommonOperatorGlobalCache_ProjectionOperator<0>,
+    pub kProjection1Operator: CommonOperatorGlobalCache_ProjectionOperator<1>,
+    pub kStateValues0Operator: CommonOperatorGlobalCache_StateValuesOperator<0>,
+    pub kStateValues1Operator: CommonOperatorGlobalCache_StateValuesOperator<1>,
+    pub kStateValues2Operator: CommonOperatorGlobalCache_StateValuesOperator<2>,
+    pub kStateValues3Operator: CommonOperatorGlobalCache_StateValuesOperator<3>,
+    pub kStateValues4Operator: CommonOperatorGlobalCache_StateValuesOperator<4>,
+    pub kStateValues5Operator: CommonOperatorGlobalCache_StateValuesOperator<5>,
+    pub kStateValues6Operator: CommonOperatorGlobalCache_StateValuesOperator<6>,
+    pub kStateValues7Operator: CommonOperatorGlobalCache_StateValuesOperator<7>,
+    pub kStateValues8Operator: CommonOperatorGlobalCache_StateValuesOperator<8>,
+    pub kStateValues10Operator: CommonOperatorGlobalCache_StateValuesOperator<10>,
+    pub kStateValues11Operator: CommonOperatorGlobalCache_StateValuesOperator<11>,
+    pub kStateValues12Operator: CommonOperatorGlobalCache_StateValuesOperator<12>,
+    pub kStateValues13Operator: CommonOperatorGlobalCache_StateValuesOperator<13>,
+    pub kStateValues14Operator: CommonOperatorGlobalCache_StateValuesOperator<14>,
 }
 
 impl CommonOperatorGlobalCache {
@@ -853,181 +929,233 @@ impl CommonOperatorGlobalCache {
         CommonOperatorGlobalCache_CheckpointOperator::ctor(&raw mut (*this).kCheckpointOperator);
         CommonOperatorGlobalCache_FinishRegionOperator::ctor(&raw mut (*this).kFinishRegionOperator);
         CommonOperatorGlobalCache_RetainOperator::ctor(&raw mut (*this).kRetainOperator);
-        CommonOperatorGlobalCache_EndOperator_1::ctor(&raw mut (*this).kEnd1Operator);
-        CommonOperatorGlobalCache_EndOperator_2::ctor(&raw mut (*this).kEnd2Operator);
-        CommonOperatorGlobalCache_EndOperator_3::ctor(&raw mut (*this).kEnd3Operator);
-        CommonOperatorGlobalCache_EndOperator_4::ctor(&raw mut (*this).kEnd4Operator);
-        CommonOperatorGlobalCache_EndOperator_5::ctor(&raw mut (*this).kEnd5Operator);
-        CommonOperatorGlobalCache_EndOperator_6::ctor(&raw mut (*this).kEnd6Operator);
-        CommonOperatorGlobalCache_EndOperator_7::ctor(&raw mut (*this).kEnd7Operator);
-        CommonOperatorGlobalCache_EndOperator_8::ctor(&raw mut (*this).kEnd8Operator);
-        CommonOperatorGlobalCache_ReturnOperator_1::ctor(&raw mut (*this).kReturn1Operator);
-        CommonOperatorGlobalCache_ReturnOperator_2::ctor(&raw mut (*this).kReturn2Operator);
-        CommonOperatorGlobalCache_ReturnOperator_3::ctor(&raw mut (*this).kReturn3Operator);
-        CommonOperatorGlobalCache_ReturnOperator_4::ctor(&raw mut (*this).kReturn4Operator);
-        CommonOperatorGlobalCache_BranchOperator_0_0::ctor(&raw mut (*this).kBranchJSNoneOperator);
-        CommonOperatorGlobalCache_BranchOperator_0_1::ctor(&raw mut (*this).kBranchJSTrueOperator);
-        CommonOperatorGlobalCache_BranchOperator_0_2::ctor(&raw mut (*this).kBranchJSFalseOperator);
-        CommonOperatorGlobalCache_BranchOperator_1_0::ctor(&raw mut (*this).kBranchMachineNoneOperator);
-        CommonOperatorGlobalCache_BranchOperator_1_1::ctor(&raw mut (*this).kBranchMachineTrueOperator);
-        CommonOperatorGlobalCache_BranchOperator_1_2::ctor(&raw mut (*this).kBranchMachineFalseOperator);
-        CommonOperatorGlobalCache_BranchOperator_2_0::ctor(&raw mut (*this).kBranchUnspecifiedNoneOperator);
-        CommonOperatorGlobalCache_BranchOperator_2_1::ctor(&raw mut (*this).kBranchUnspecifiedTrueOperator);
-        CommonOperatorGlobalCache_BranchOperator_2_2::ctor(&raw mut (*this).kBranchUnspecifiedFalseOperator);
-        CommonOperatorGlobalCache_EffectPhiOperator_1::ctor(&raw mut (*this).kEffectPhi1Operator);
-        CommonOperatorGlobalCache_EffectPhiOperator_2::ctor(&raw mut (*this).kEffectPhi2Operator);
-        CommonOperatorGlobalCache_EffectPhiOperator_3::ctor(&raw mut (*this).kEffectPhi3Operator);
-        CommonOperatorGlobalCache_EffectPhiOperator_4::ctor(&raw mut (*this).kEffectPhi4Operator);
-        CommonOperatorGlobalCache_EffectPhiOperator_5::ctor(&raw mut (*this).kEffectPhi5Operator);
-        CommonOperatorGlobalCache_EffectPhiOperator_6::ctor(&raw mut (*this).kEffectPhi6Operator);
-        CommonOperatorGlobalCache_BeginRegionOperator_0::ctor(&raw mut (*this).kBeginRegionObservableOperator);
-        CommonOperatorGlobalCache_BeginRegionOperator_1::ctor(&raw mut (*this).kBeginRegionNotObservableOperator);
-        CommonOperatorGlobalCache_LoopOperator_1::ctor(&raw mut (*this).kLoop1Operator);
-        CommonOperatorGlobalCache_LoopOperator_2::ctor(&raw mut (*this).kLoop2Operator);
-        CommonOperatorGlobalCache_MergeOperator_1::ctor(&raw mut (*this).kMerge1Operator);
-        CommonOperatorGlobalCache_MergeOperator_2::ctor(&raw mut (*this).kMerge2Operator);
-        CommonOperatorGlobalCache_MergeOperator_3::ctor(&raw mut (*this).kMerge3Operator);
-        CommonOperatorGlobalCache_MergeOperator_4::ctor(&raw mut (*this).kMerge4Operator);
-        CommonOperatorGlobalCache_MergeOperator_5::ctor(&raw mut (*this).kMerge5Operator);
-        CommonOperatorGlobalCache_MergeOperator_6::ctor(&raw mut (*this).kMerge6Operator);
-        CommonOperatorGlobalCache_MergeOperator_7::ctor(&raw mut (*this).kMerge7Operator);
-        CommonOperatorGlobalCache_MergeOperator_8::ctor(&raw mut (*this).kMerge8Operator);
+        CommonOperatorGlobalCache_EndOperator::<1>::compiler_ctor_d3d3a(&raw mut (*this).kEnd1Operator);
+        CommonOperatorGlobalCache_EndOperator::<2>::compiler_ctor_79254(&raw mut (*this).kEnd2Operator);
+        CommonOperatorGlobalCache_EndOperator::<3>::compiler_ctor_09c38(&raw mut (*this).kEnd3Operator);
+        CommonOperatorGlobalCache_EndOperator::<4>::compiler_ctor_a37f2(&raw mut (*this).kEnd4Operator);
+        CommonOperatorGlobalCache_EndOperator::<5>::compiler_ctor_16be0(&raw mut (*this).kEnd5Operator);
+        CommonOperatorGlobalCache_EndOperator::<6>::compiler_ctor_b07a5(&raw mut (*this).kEnd6Operator);
+        CommonOperatorGlobalCache_EndOperator::<7>::compiler_ctor_55010(&raw mut (*this).kEnd7Operator);
+        CommonOperatorGlobalCache_EndOperator::<8>::compiler_ctor_1dac4(&raw mut (*this).kEnd8Operator);
+        CommonOperatorGlobalCache_ReturnOperator::<1>::compiler_ctor_0c5fe(&raw mut (*this).kReturn1Operator);
+        CommonOperatorGlobalCache_ReturnOperator::<2>::compiler_ctor_95360(&raw mut (*this).kReturn2Operator);
+        CommonOperatorGlobalCache_ReturnOperator::<3>::compiler_ctor_e6a31(&raw mut (*this).kReturn3Operator);
+        CommonOperatorGlobalCache_ReturnOperator::<4>::compiler_ctor_7e2c6(&raw mut (*this).kReturn4Operator);
+        CommonOperatorGlobalCache_BranchOperator::<0, 0>::compiler_ctor_51bbf(&raw mut (*this).kBranchJSNoneOperator);
+        CommonOperatorGlobalCache_BranchOperator::<0, 1>::compiler_ctor_f2c1c(&raw mut (*this).kBranchJSTrueOperator);
+        CommonOperatorGlobalCache_BranchOperator::<0, 2>::compiler_ctor_3a99a(&raw mut (*this).kBranchJSFalseOperator);
+        CommonOperatorGlobalCache_BranchOperator::<1, 0>::compiler_ctor_653f8(
+            &raw mut (*this).kBranchMachineNoneOperator,
+        );
+        CommonOperatorGlobalCache_BranchOperator::<1, 1>::compiler_ctor_33c1d(
+            &raw mut (*this).kBranchMachineTrueOperator,
+        );
+        CommonOperatorGlobalCache_BranchOperator::<1, 2>::compiler_ctor_23a9b(
+            &raw mut (*this).kBranchMachineFalseOperator,
+        );
+        CommonOperatorGlobalCache_BranchOperator::<2, 0>::compiler_ctor_164ad(
+            &raw mut (*this).kBranchUnspecifiedNoneOperator,
+        );
+        CommonOperatorGlobalCache_BranchOperator::<2, 1>::compiler_ctor_18b6a(
+            &raw mut (*this).kBranchUnspecifiedTrueOperator,
+        );
+        CommonOperatorGlobalCache_BranchOperator::<2, 2>::compiler_ctor_80a94(
+            &raw mut (*this).kBranchUnspecifiedFalseOperator,
+        );
+        CommonOperatorGlobalCache_EffectPhiOperator::<1>::compiler_ctor_da2aa(&raw mut (*this).kEffectPhi1Operator);
+        CommonOperatorGlobalCache_EffectPhiOperator::<2>::compiler_ctor_fc9c0(&raw mut (*this).kEffectPhi2Operator);
+        CommonOperatorGlobalCache_EffectPhiOperator::<3>::compiler_ctor_e161a(&raw mut (*this).kEffectPhi3Operator);
+        CommonOperatorGlobalCache_EffectPhiOperator::<4>::compiler_ctor_384fb(&raw mut (*this).kEffectPhi4Operator);
+        CommonOperatorGlobalCache_EffectPhiOperator::<5>::compiler_ctor_09ce3(&raw mut (*this).kEffectPhi5Operator);
+        CommonOperatorGlobalCache_EffectPhiOperator::<6>::compiler_ctor_0b898(&raw mut (*this).kEffectPhi6Operator);
+        CommonOperatorGlobalCache_BeginRegionOperator::<0>::compiler_ctor_4d126(
+            &raw mut (*this).kBeginRegionObservableOperator,
+        );
+        CommonOperatorGlobalCache_BeginRegionOperator::<1>::compiler_ctor_64741(
+            &raw mut (*this).kBeginRegionNotObservableOperator,
+        );
+        CommonOperatorGlobalCache_LoopOperator::<1>::compiler_ctor_6d14d(&raw mut (*this).kLoop1Operator);
+        CommonOperatorGlobalCache_LoopOperator::<2>::compiler_ctor_d674e(&raw mut (*this).kLoop2Operator);
+        CommonOperatorGlobalCache_MergeOperator::<1>::compiler_ctor_49cbb(&raw mut (*this).kMerge1Operator);
+        CommonOperatorGlobalCache_MergeOperator::<2>::compiler_ctor_a35f7(&raw mut (*this).kMerge2Operator);
+        CommonOperatorGlobalCache_MergeOperator::<3>::compiler_ctor_24a03(&raw mut (*this).kMerge3Operator);
+        CommonOperatorGlobalCache_MergeOperator::<4>::compiler_ctor_207d7(&raw mut (*this).kMerge4Operator);
+        CommonOperatorGlobalCache_MergeOperator::<5>::compiler_ctor_e1efd(&raw mut (*this).kMerge5Operator);
+        CommonOperatorGlobalCache_MergeOperator::<6>::compiler_ctor_97a0f(&raw mut (*this).kMerge6Operator);
+        CommonOperatorGlobalCache_MergeOperator::<7>::compiler_ctor_db080(&raw mut (*this).kMerge7Operator);
+        CommonOperatorGlobalCache_MergeOperator::<8>::compiler_ctor_41311(&raw mut (*this).kMerge8Operator);
         CommonOperatorGlobalCache_LoopExitValueOperator_9::ctor(&raw mut (*this).kLoopExitValuekTaggedOperator);
-        CommonOperatorGlobalCache_DeoptimizeOperator_29::ctor(&raw mut (*this).kDeoptimizeMinusZeroOperator);
-        CommonOperatorGlobalCache_DeoptimizeOperator_64::ctor(&raw mut (*this).kDeoptimizeWrongMapOperator);
-        CommonOperatorGlobalCache_DeoptimizeOperator_19::ctor(
+        CommonOperatorGlobalCache_DeoptimizeOperator::<29>::compiler_ctor_cee9f(
+            &raw mut (*this).kDeoptimizeMinusZeroOperator,
+        );
+        CommonOperatorGlobalCache_DeoptimizeOperator::<64>::compiler_ctor_84a56(
+            &raw mut (*this).kDeoptimizeWrongMapOperator,
+        );
+        CommonOperatorGlobalCache_DeoptimizeOperator::<19>::compiler_ctor_65fcc(
             &raw mut (*this).kDeoptimizeInsufficientTypeFeedbackForGenericKeyedAccessOperator,
         );
-        CommonOperatorGlobalCache_DeoptimizeOperator_20::ctor(
+        CommonOperatorGlobalCache_DeoptimizeOperator::<20>::compiler_ctor_78355(
             &raw mut (*this).kDeoptimizeInsufficientTypeFeedbackForGenericNamedAccessOperator,
         );
-        CommonOperatorGlobalCache_DeoptimizeIfOperator_7::ctor(&raw mut (*this).kDeoptimizeIfDivisionByZeroOperator);
-        CommonOperatorGlobalCache_DeoptimizeIfOperator_9::ctor(&raw mut (*this).kDeoptimizeIfHoleOperator);
-        CommonOperatorGlobalCache_DeoptimizeIfOperator_29::ctor(&raw mut (*this).kDeoptimizeIfMinusZeroOperator);
-        CommonOperatorGlobalCache_DeoptimizeIfOperator_51::ctor(&raw mut (*this).kDeoptimizeIfOverflowOperator);
-        CommonOperatorGlobalCache_DeoptimizeIfOperator_53::ctor(&raw mut (*this).kDeoptimizeIfSmiOperator);
-        CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27::ctor(
+        CommonOperatorGlobalCache_DeoptimizeIfOperator::<7>::compiler_ctor_3bf04(
+            &raw mut (*this).kDeoptimizeIfDivisionByZeroOperator,
+        );
+        CommonOperatorGlobalCache_DeoptimizeIfOperator::<9>::compiler_ctor_60209(
+            &raw mut (*this).kDeoptimizeIfHoleOperator,
+        );
+        CommonOperatorGlobalCache_DeoptimizeIfOperator::<29>::compiler_ctor_0866a(
+            &raw mut (*this).kDeoptimizeIfMinusZeroOperator,
+        );
+        CommonOperatorGlobalCache_DeoptimizeIfOperator::<51>::compiler_ctor_2b926(
+            &raw mut (*this).kDeoptimizeIfOverflowOperator,
+        );
+        CommonOperatorGlobalCache_DeoptimizeIfOperator::<53>::compiler_ctor_cb792(
+            &raw mut (*this).kDeoptimizeIfSmiOperator,
+        );
+        CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<27>::compiler_ctor_91b02(
             &raw mut (*this).kDeoptimizeUnlessLostPrecisionOperator,
         );
-        CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28::ctor(
+        CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<28>::compiler_ctor_42e20(
             &raw mut (*this).kDeoptimizeUnlessLostPrecisionOrNaNOperator,
         );
-        CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33::ctor(
+        CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<33>::compiler_ctor_25826(
             &raw mut (*this).kDeoptimizeUnlessNotAHeapNumberOperator,
         );
-        CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39::ctor(
+        CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<39>::compiler_ctor_d0a04(
             &raw mut (*this).kDeoptimizeUnlessNotANumberOrOddballOperator,
         );
-        CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40::ctor(&raw mut (*this).kDeoptimizeUnlessNotASmiOperator);
-        CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0::ctor(
+        CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<40>::compiler_ctor_36765(
+            &raw mut (*this).kDeoptimizeUnlessNotASmiOperator,
+        );
+        CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<0>::compiler_ctor_4d5f0(
             &raw mut (*this).kDeoptimizeUnlessOutOfBoundsOperator,
         );
-        CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63::ctor(
+        CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<63>::compiler_ctor_5950f(
             &raw mut (*this).kDeoptimizeUnlessWrongInstanceTypeOperator,
         );
-        CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64::ctor(&raw mut (*this).kDeoptimizeUnlessWrongMapOperator);
-        CommonOperatorGlobalCache_TrapIfOperator_1525_1::ctor(
+        CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<64>::compiler_ctor_29d97(
+            &raw mut (*this).kDeoptimizeUnlessWrongMapOperator,
+        );
+        CommonOperatorGlobalCache_TrapIfOperator::<1525, true>::compiler_ctor_1b334(
             &raw mut (*this).kTrapIfTrapDivUnrepresentableOperatorWithFrameState,
         );
-        CommonOperatorGlobalCache_TrapIfOperator_1527_1::ctor(
+        CommonOperatorGlobalCache_TrapIfOperator::<1527, true>::compiler_ctor_85150(
             &raw mut (*this).kTrapIfTrapFloatUnrepresentableOperatorWithFrameState,
         );
-        CommonOperatorGlobalCache_TrapIfOperator_1525_0::ctor(
+        CommonOperatorGlobalCache_TrapIfOperator::<1525, false>::compiler_ctor_f3542(
             &raw mut (*this).kTrapIfTrapDivUnrepresentableOperatorWithoutFrameState,
         );
-        CommonOperatorGlobalCache_TrapIfOperator_1527_0::ctor(
+        CommonOperatorGlobalCache_TrapIfOperator::<1527, false>::compiler_ctor_f1539(
             &raw mut (*this).kTrapIfTrapFloatUnrepresentableOperatorWithoutFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1520_1::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1520, true>::compiler_ctor_cb5b5(
             &raw mut (*this).kTrapUnlessTrapUnreachableOperatorWithFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1522_1::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1522, true>::compiler_ctor_2a56f(
             &raw mut (*this).kTrapUnlessTrapMemOutOfBoundsOperatorWithFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1524_1::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1524, true>::compiler_ctor_d601b(
             &raw mut (*this).kTrapUnlessTrapDivByZeroOperatorWithFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1525_1::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1525, true>::compiler_ctor_3ec3b(
             &raw mut (*this).kTrapUnlessTrapDivUnrepresentableOperatorWithFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1526_1::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1526, true>::compiler_ctor_17e52(
             &raw mut (*this).kTrapUnlessTrapRemByZeroOperatorWithFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1527_1::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1527, true>::compiler_ctor_1c0f4(
             &raw mut (*this).kTrapUnlessTrapFloatUnrepresentableOperatorWithFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1532_1::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1532, true>::compiler_ctor_a2e7b(
             &raw mut (*this).kTrapUnlessTrapTableOutOfBoundsOperatorWithFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1529_1::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1529, true>::compiler_ctor_52263(
             &raw mut (*this).kTrapUnlessTrapNullFuncOperatorWithFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1528_1::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1528, true>::compiler_ctor_48936(
             &raw mut (*this).kTrapUnlessTrapFuncSigMismatchOperatorWithFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1520_0::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1520, false>::compiler_ctor_ce0da(
             &raw mut (*this).kTrapUnlessTrapUnreachableOperatorWithoutFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1522_0::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1522, false>::compiler_ctor_66a1f(
             &raw mut (*this).kTrapUnlessTrapMemOutOfBoundsOperatorWithoutFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1524_0::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1524, false>::compiler_ctor_3efe0(
             &raw mut (*this).kTrapUnlessTrapDivByZeroOperatorWithoutFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1525_0::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1525, false>::compiler_ctor_aacc7(
             &raw mut (*this).kTrapUnlessTrapDivUnrepresentableOperatorWithoutFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1526_0::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1526, false>::compiler_ctor_bcee3(
             &raw mut (*this).kTrapUnlessTrapRemByZeroOperatorWithoutFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1527_0::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1527, false>::compiler_ctor_c4f4b(
             &raw mut (*this).kTrapUnlessTrapFloatUnrepresentableOperatorWithoutFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1532_0::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1532, false>::compiler_ctor_fb8ac(
             &raw mut (*this).kTrapUnlessTrapTableOutOfBoundsOperatorWithoutFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1529_0::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1529, false>::compiler_ctor_a0bd8(
             &raw mut (*this).kTrapUnlessTrapNullFuncOperatorWithoutFrameState,
         );
-        CommonOperatorGlobalCache_TrapUnlessOperator_1528_0::ctor(
+        CommonOperatorGlobalCache_TrapUnlessOperator::<1528, false>::compiler_ctor_1dd3f(
             &raw mut (*this).kTrapUnlessTrapFuncSigMismatchOperatorWithoutFrameState,
         );
-        CommonOperatorGlobalCache_PhiOperator_9_1::ctor(&raw mut (*this).kPhikTagged1Operator);
-        CommonOperatorGlobalCache_PhiOperator_9_2::ctor(&raw mut (*this).kPhikTagged2Operator);
-        CommonOperatorGlobalCache_PhiOperator_9_3::ctor(&raw mut (*this).kPhikTagged3Operator);
-        CommonOperatorGlobalCache_PhiOperator_9_4::ctor(&raw mut (*this).kPhikTagged4Operator);
-        CommonOperatorGlobalCache_PhiOperator_9_5::ctor(&raw mut (*this).kPhikTagged5Operator);
-        CommonOperatorGlobalCache_PhiOperator_9_6::ctor(&raw mut (*this).kPhikTagged6Operator);
-        CommonOperatorGlobalCache_PhiOperator_1_2::ctor(&raw mut (*this).kPhikBit2Operator);
-        CommonOperatorGlobalCache_PhiOperator_18_2::ctor(&raw mut (*this).kPhikFloat642Operator);
-        CommonOperatorGlobalCache_PhiOperator_4_2::ctor(&raw mut (*this).kPhikWord322Operator);
-        CommonOperatorGlobalCache_InductionVariablePhiOperator_4::ctor(&raw mut (*this).kInductionVariablePhi4Operator);
-        CommonOperatorGlobalCache_InductionVariablePhiOperator_5::ctor(&raw mut (*this).kInductionVariablePhi5Operator);
-        CommonOperatorGlobalCache_InductionVariablePhiOperator_6::ctor(&raw mut (*this).kInductionVariablePhi6Operator);
-        CommonOperatorGlobalCache_InductionVariablePhiOperator_7::ctor(&raw mut (*this).kInductionVariablePhi7Operator);
-        CommonOperatorGlobalCache_ParameterOperator_0::ctor(&raw mut (*this).kParameter0Operator);
-        CommonOperatorGlobalCache_ParameterOperator_1::ctor(&raw mut (*this).kParameter1Operator);
-        CommonOperatorGlobalCache_ParameterOperator_2::ctor(&raw mut (*this).kParameter2Operator);
-        CommonOperatorGlobalCache_ParameterOperator_3::ctor(&raw mut (*this).kParameter3Operator);
-        CommonOperatorGlobalCache_ParameterOperator_4::ctor(&raw mut (*this).kParameter4Operator);
-        CommonOperatorGlobalCache_ParameterOperator_5::ctor(&raw mut (*this).kParameter5Operator);
-        CommonOperatorGlobalCache_ParameterOperator_6::ctor(&raw mut (*this).kParameter6Operator);
-        CommonOperatorGlobalCache_ProjectionOperator_0::ctor(&raw mut (*this).kProjection0Operator);
-        CommonOperatorGlobalCache_ProjectionOperator_1::ctor(&raw mut (*this).kProjection1Operator);
-        CommonOperatorGlobalCache_StateValuesOperator_0::ctor(&raw mut (*this).kStateValues0Operator);
-        CommonOperatorGlobalCache_StateValuesOperator_1::ctor(&raw mut (*this).kStateValues1Operator);
-        CommonOperatorGlobalCache_StateValuesOperator_2::ctor(&raw mut (*this).kStateValues2Operator);
-        CommonOperatorGlobalCache_StateValuesOperator_3::ctor(&raw mut (*this).kStateValues3Operator);
-        CommonOperatorGlobalCache_StateValuesOperator_4::ctor(&raw mut (*this).kStateValues4Operator);
-        CommonOperatorGlobalCache_StateValuesOperator_5::ctor(&raw mut (*this).kStateValues5Operator);
-        CommonOperatorGlobalCache_StateValuesOperator_6::ctor(&raw mut (*this).kStateValues6Operator);
-        CommonOperatorGlobalCache_StateValuesOperator_7::ctor(&raw mut (*this).kStateValues7Operator);
-        CommonOperatorGlobalCache_StateValuesOperator_8::ctor(&raw mut (*this).kStateValues8Operator);
-        CommonOperatorGlobalCache_StateValuesOperator_10::ctor(&raw mut (*this).kStateValues10Operator);
-        CommonOperatorGlobalCache_StateValuesOperator_11::ctor(&raw mut (*this).kStateValues11Operator);
-        CommonOperatorGlobalCache_StateValuesOperator_12::ctor(&raw mut (*this).kStateValues12Operator);
-        CommonOperatorGlobalCache_StateValuesOperator_13::ctor(&raw mut (*this).kStateValues13Operator);
-        CommonOperatorGlobalCache_StateValuesOperator_14::ctor(&raw mut (*this).kStateValues14Operator);
+        CommonOperatorGlobalCache_PhiOperator::<9, 1>::compiler_ctor_859a4(&raw mut (*this).kPhikTagged1Operator);
+        CommonOperatorGlobalCache_PhiOperator::<9, 2>::compiler_ctor_1ac92(&raw mut (*this).kPhikTagged2Operator);
+        CommonOperatorGlobalCache_PhiOperator::<9, 3>::compiler_ctor_180ca(&raw mut (*this).kPhikTagged3Operator);
+        CommonOperatorGlobalCache_PhiOperator::<9, 4>::compiler_ctor_511cc(&raw mut (*this).kPhikTagged4Operator);
+        CommonOperatorGlobalCache_PhiOperator::<9, 5>::compiler_ctor_48f31(&raw mut (*this).kPhikTagged5Operator);
+        CommonOperatorGlobalCache_PhiOperator::<9, 6>::compiler_ctor_9b517(&raw mut (*this).kPhikTagged6Operator);
+        CommonOperatorGlobalCache_PhiOperator::<1, 2>::compiler_ctor_5bf8c(&raw mut (*this).kPhikBit2Operator);
+        CommonOperatorGlobalCache_PhiOperator::<18, 2>::compiler_ctor_a294f(&raw mut (*this).kPhikFloat642Operator);
+        CommonOperatorGlobalCache_PhiOperator::<4, 2>::compiler_ctor_e2a98(&raw mut (*this).kPhikWord322Operator);
+        CommonOperatorGlobalCache_InductionVariablePhiOperator::<4>::compiler_ctor_887a3(
+            &raw mut (*this).kInductionVariablePhi4Operator,
+        );
+        CommonOperatorGlobalCache_InductionVariablePhiOperator::<5>::compiler_ctor_48bd1(
+            &raw mut (*this).kInductionVariablePhi5Operator,
+        );
+        CommonOperatorGlobalCache_InductionVariablePhiOperator::<6>::compiler_ctor_ff2df(
+            &raw mut (*this).kInductionVariablePhi6Operator,
+        );
+        CommonOperatorGlobalCache_InductionVariablePhiOperator::<7>::compiler_ctor_03589(
+            &raw mut (*this).kInductionVariablePhi7Operator,
+        );
+        CommonOperatorGlobalCache_ParameterOperator::<0>::compiler_ctor_5a3cf(&raw mut (*this).kParameter0Operator);
+        CommonOperatorGlobalCache_ParameterOperator::<1>::compiler_ctor_5f3f5(&raw mut (*this).kParameter1Operator);
+        CommonOperatorGlobalCache_ParameterOperator::<2>::compiler_ctor_c3a8c(&raw mut (*this).kParameter2Operator);
+        CommonOperatorGlobalCache_ParameterOperator::<3>::compiler_ctor_37557(&raw mut (*this).kParameter3Operator);
+        CommonOperatorGlobalCache_ParameterOperator::<4>::compiler_ctor_6d272(&raw mut (*this).kParameter4Operator);
+        CommonOperatorGlobalCache_ParameterOperator::<5>::compiler_ctor_ad689(&raw mut (*this).kParameter5Operator);
+        CommonOperatorGlobalCache_ParameterOperator::<6>::compiler_ctor_79479(&raw mut (*this).kParameter6Operator);
+        CommonOperatorGlobalCache_ProjectionOperator::<0>::compiler_ctor_46172(&raw mut (*this).kProjection0Operator);
+        CommonOperatorGlobalCache_ProjectionOperator::<1>::compiler_ctor_b67c8(&raw mut (*this).kProjection1Operator);
+        CommonOperatorGlobalCache_StateValuesOperator::<0>::compiler_ctor_6a1db(&raw mut (*this).kStateValues0Operator);
+        CommonOperatorGlobalCache_StateValuesOperator::<1>::compiler_ctor_4b57d(&raw mut (*this).kStateValues1Operator);
+        CommonOperatorGlobalCache_StateValuesOperator::<2>::compiler_ctor_dbb82(&raw mut (*this).kStateValues2Operator);
+        CommonOperatorGlobalCache_StateValuesOperator::<3>::compiler_ctor_c404a(&raw mut (*this).kStateValues3Operator);
+        CommonOperatorGlobalCache_StateValuesOperator::<4>::compiler_ctor_bbae1(&raw mut (*this).kStateValues4Operator);
+        CommonOperatorGlobalCache_StateValuesOperator::<5>::compiler_ctor_6d0cd(&raw mut (*this).kStateValues5Operator);
+        CommonOperatorGlobalCache_StateValuesOperator::<6>::compiler_ctor_07b0c(&raw mut (*this).kStateValues6Operator);
+        CommonOperatorGlobalCache_StateValuesOperator::<7>::compiler_ctor_a5431(&raw mut (*this).kStateValues7Operator);
+        CommonOperatorGlobalCache_StateValuesOperator::<8>::compiler_ctor_36095(&raw mut (*this).kStateValues8Operator);
+        CommonOperatorGlobalCache_StateValuesOperator::<10>::compiler_ctor_c53ad(
+            &raw mut (*this).kStateValues10Operator,
+        );
+        CommonOperatorGlobalCache_StateValuesOperator::<11>::compiler_ctor_f61c0(
+            &raw mut (*this).kStateValues11Operator,
+        );
+        CommonOperatorGlobalCache_StateValuesOperator::<12>::compiler_ctor_75b93(
+            &raw mut (*this).kStateValues12Operator,
+        );
+        CommonOperatorGlobalCache_StateValuesOperator::<13>::compiler_ctor_f11c8(
+            &raw mut (*this).kStateValues13Operator,
+        );
+        CommonOperatorGlobalCache_StateValuesOperator::<14>::compiler_ctor_55b38(
+            &raw mut (*this).kStateValues14Operator,
+        );
     }
 }
 
@@ -1071,7 +1199,7 @@ impl CommonOperatorGlobalCache_CheckpointOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kCheckpoint as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Checkpoint".as_ptr(),
             0,
             1,
@@ -1127,7 +1255,7 @@ impl CommonOperatorGlobalCache_DeadOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kDead as u16,
-            Flags_Property_u8::new_Property(Operator::kFoldable),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
             c"Dead".as_ptr(),
             0,
             0,
@@ -1183,7 +1311,7 @@ impl CommonOperatorGlobalCache_FinishRegionOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kFinishRegion as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"FinishRegion".as_ptr(),
             1,
             1,
@@ -1240,7 +1368,7 @@ impl CommonOperatorGlobalCache_IfExceptionOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kIfException as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"IfException".as_ptr(),
             0,
             1,
@@ -1296,7 +1424,7 @@ impl CommonOperatorGlobalCache_IfFalseOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kIfFalse as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"IfFalse".as_ptr(),
             0,
             0,
@@ -1352,7 +1480,7 @@ impl CommonOperatorGlobalCache_IfSuccessOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kIfSuccess as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"IfSuccess".as_ptr(),
             0,
             0,
@@ -1407,7 +1535,7 @@ impl CommonOperatorGlobalCache_IfTrueOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kIfTrue as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"IfTrue".as_ptr(),
             0,
             0,
@@ -1463,7 +1591,7 @@ impl CommonOperatorGlobalCache_LoopExitEffectOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kLoopExitEffect as u16,
-            Flags_Property_u8::new_Property(Operator::kNoThrow),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
             c"LoopExitEffect".as_ptr(),
             0,
             1,
@@ -1520,7 +1648,7 @@ impl CommonOperatorGlobalCache_LoopExitOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kLoopExit as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"LoopExit".as_ptr(),
             0,
             0,
@@ -1575,7 +1703,7 @@ impl CommonOperatorGlobalCache_PlugOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kPlug as u16,
-            Flags_Property_u8::new_Property(Operator::kNoProperties),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             c"Plug".as_ptr(),
             0,
             0,
@@ -1630,7 +1758,7 @@ impl CommonOperatorGlobalCache_RetainOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kRetain as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Retain".as_ptr(),
             1,
             1,
@@ -1686,7 +1814,7 @@ impl CommonOperatorGlobalCache_TerminateOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kTerminate as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Terminate".as_ptr(),
             0,
             1,
@@ -1741,7 +1869,7 @@ impl CommonOperatorGlobalCache_ThrowOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kThrow as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Throw".as_ptr(),
             0,
             1,
@@ -1797,7 +1925,7 @@ impl CommonOperatorGlobalCache_UnreachableOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kUnreachable as u16,
-            Flags_Property_u8::new_Property(Operator::kFoldable),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
             c"Unreachable".as_ptr(),
             0,
             1,
@@ -1816,30 +1944,31 @@ impl CommonOperatorGlobalCache_UnreachableOperator {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_1 {
+pub struct CommonOperatorGlobalCache_EndOperator<const kInputCount: usize> {
     pub base: Operator,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_1) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_1, *mut ostream, Operator_PrintVerbosity),
+pub struct CommonOperatorGlobalCache_EndOperator_vtable<const kInputCount: usize> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator<kInputCount>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator<kInputCount>),
+    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EndOperator<kInputCount>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EndOperator<kInputCount>) -> usize,
+    pub PrintToImpl:
+        unsafe fn(*const CommonOperatorGlobalCache_EndOperator<kInputCount>, *mut ostream, Operator_PrintVerbosity),
 }
 
 pub static CommonOperatorGlobalCache_EndOperator_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_EndOperator_1_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_EndOperator_vtable<1>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_EndOperator_1_vtable {
-        destroy: CommonOperatorGlobalCache_EndOperator_1::dtor,
+    slots: CommonOperatorGlobalCache_EndOperator_vtable::<1> {
+        destroy: CommonOperatorGlobalCache_EndOperator::<1>::compiler_dtor_41ff1,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_EndOperator_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator_1>());
+            CommonOperatorGlobalCache_EndOperator::<1>::compiler_dtor_41ff1(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator<1>>());
         },
         Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
         HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
@@ -1847,284 +1976,16 @@ pub static CommonOperatorGlobalCache_EndOperator_1_VTABLE: rt::Const<(
     },
 },));
 
-impl CommonOperatorGlobalCache_EndOperator_1 {
+impl CommonOperatorGlobalCache_EndOperator<1> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
+    pub unsafe fn compiler_dtor_41ff1(this: *mut Self) { Operator::dtor(this as *mut Operator); }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_2 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_2_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_2),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_2),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_2, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_2) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_2, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_EndOperator_2_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_EndOperator_2_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_EndOperator_2_vtable {
-        destroy: CommonOperatorGlobalCache_EndOperator_2::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_EndOperator_2::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator_2>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_EndOperator_2 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_3 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_3_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_3),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_3),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_3, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_3) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_3, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_EndOperator_3_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_EndOperator_3_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_EndOperator_3_vtable {
-        destroy: CommonOperatorGlobalCache_EndOperator_3::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_EndOperator_3::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator_3>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_EndOperator_3 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_4 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_4_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_4),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_4),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_4, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_4) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_4, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_EndOperator_4_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_EndOperator_4_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_EndOperator_4_vtable {
-        destroy: CommonOperatorGlobalCache_EndOperator_4::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_EndOperator_4::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator_4>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_EndOperator_4 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_5 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_5_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_5),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_5),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_5, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_5) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_5, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_EndOperator_5_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_EndOperator_5_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_EndOperator_5_vtable {
-        destroy: CommonOperatorGlobalCache_EndOperator_5::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_EndOperator_5::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator_5>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_EndOperator_5 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_6 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_6_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_6),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_6),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_6, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_6) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_6, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_EndOperator_6_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_EndOperator_6_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_EndOperator_6_vtable {
-        destroy: CommonOperatorGlobalCache_EndOperator_6::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_EndOperator_6::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator_6>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_EndOperator_6 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_7 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_7_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_7),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_7),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_7, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_7) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_7, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_EndOperator_7_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_EndOperator_7_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_EndOperator_7_vtable {
-        destroy: CommonOperatorGlobalCache_EndOperator_7::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_EndOperator_7::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator_7>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_EndOperator_7 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_8 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EndOperator_8_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_8),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EndOperator_8),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_8, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_8) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_EndOperator_8, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_EndOperator_8_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_EndOperator_8_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_EndOperator_8_vtable {
-        destroy: CommonOperatorGlobalCache_EndOperator_8::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_EndOperator_8::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator_8>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_EndOperator_8 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-impl CommonOperatorGlobalCache_EndOperator_1 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_ctor_d3d3a(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"End".as_ptr(),
             0,
             0,
@@ -2137,13 +1998,33 @@ impl CommonOperatorGlobalCache_EndOperator_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_EndOperator_2 {
+pub static CommonOperatorGlobalCache_EndOperator_2_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_EndOperator_vtable<2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_EndOperator_vtable::<2> {
+        destroy: CommonOperatorGlobalCache_EndOperator::<2>::compiler_dtor_4be91,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_EndOperator::<2>::compiler_dtor_4be91(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator<2>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_EndOperator<2> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_4be91(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_79254(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"End".as_ptr(),
             0,
             0,
@@ -2156,13 +2037,33 @@ impl CommonOperatorGlobalCache_EndOperator_2 {
     }
 }
 
-impl CommonOperatorGlobalCache_EndOperator_3 {
+pub static CommonOperatorGlobalCache_EndOperator_3_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_EndOperator_vtable<3>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_EndOperator_vtable::<3> {
+        destroy: CommonOperatorGlobalCache_EndOperator::<3>::compiler_dtor_f1b32,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_EndOperator::<3>::compiler_dtor_f1b32(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator<3>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_EndOperator<3> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_f1b32(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_09c38(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"End".as_ptr(),
             0,
             0,
@@ -2175,13 +2076,33 @@ impl CommonOperatorGlobalCache_EndOperator_3 {
     }
 }
 
-impl CommonOperatorGlobalCache_EndOperator_4 {
+pub static CommonOperatorGlobalCache_EndOperator_4_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_EndOperator_vtable<4>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_EndOperator_vtable::<4> {
+        destroy: CommonOperatorGlobalCache_EndOperator::<4>::compiler_dtor_5ef53,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_EndOperator::<4>::compiler_dtor_5ef53(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator<4>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_EndOperator<4> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_5ef53(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_a37f2(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"End".as_ptr(),
             0,
             0,
@@ -2194,13 +2115,33 @@ impl CommonOperatorGlobalCache_EndOperator_4 {
     }
 }
 
-impl CommonOperatorGlobalCache_EndOperator_5 {
+pub static CommonOperatorGlobalCache_EndOperator_5_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_EndOperator_vtable<5>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_EndOperator_vtable::<5> {
+        destroy: CommonOperatorGlobalCache_EndOperator::<5>::compiler_dtor_6044c,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_EndOperator::<5>::compiler_dtor_6044c(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator<5>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_EndOperator<5> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_6044c(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_16be0(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"End".as_ptr(),
             0,
             0,
@@ -2213,13 +2154,33 @@ impl CommonOperatorGlobalCache_EndOperator_5 {
     }
 }
 
-impl CommonOperatorGlobalCache_EndOperator_6 {
+pub static CommonOperatorGlobalCache_EndOperator_6_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_EndOperator_vtable<6>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_EndOperator_vtable::<6> {
+        destroy: CommonOperatorGlobalCache_EndOperator::<6>::compiler_dtor_8a4c7,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_EndOperator::<6>::compiler_dtor_8a4c7(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator<6>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_EndOperator<6> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_8a4c7(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_b07a5(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"End".as_ptr(),
             0,
             0,
@@ -2232,13 +2193,33 @@ impl CommonOperatorGlobalCache_EndOperator_6 {
     }
 }
 
-impl CommonOperatorGlobalCache_EndOperator_7 {
+pub static CommonOperatorGlobalCache_EndOperator_7_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_EndOperator_vtable<7>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_EndOperator_vtable::<7> {
+        destroy: CommonOperatorGlobalCache_EndOperator::<7>::compiler_dtor_9fa76,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_EndOperator::<7>::compiler_dtor_9fa76(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator<7>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_EndOperator<7> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_9fa76(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_55010(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"End".as_ptr(),
             0,
             0,
@@ -2251,13 +2232,33 @@ impl CommonOperatorGlobalCache_EndOperator_7 {
     }
 }
 
-impl CommonOperatorGlobalCache_EndOperator_8 {
+pub static CommonOperatorGlobalCache_EndOperator_8_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_EndOperator_vtable<8>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_EndOperator_vtable::<8> {
+        destroy: CommonOperatorGlobalCache_EndOperator::<8>::compiler_dtor_b9d13,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_EndOperator::<8>::compiler_dtor_b9d13(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EndOperator<8>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_EndOperator<8> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_b9d13(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_1dac4(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"End".as_ptr(),
             0,
             0,
@@ -2272,31 +2273,34 @@ impl CommonOperatorGlobalCache_EndOperator_8 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ReturnOperator_1 {
+pub struct CommonOperatorGlobalCache_ReturnOperator<const kValueInputCount: usize> {
     pub base: Operator,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ReturnOperator_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ReturnOperator_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ReturnOperator_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ReturnOperator_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ReturnOperator_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_ReturnOperator_1, *mut ostream, Operator_PrintVerbosity),
+pub struct CommonOperatorGlobalCache_ReturnOperator_vtable<const kValueInputCount: usize> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ReturnOperator<kValueInputCount>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ReturnOperator<kValueInputCount>),
+    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ReturnOperator<kValueInputCount>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ReturnOperator<kValueInputCount>) -> usize,
+    pub PrintToImpl: unsafe fn(
+        *const CommonOperatorGlobalCache_ReturnOperator<kValueInputCount>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
 }
 
 pub static CommonOperatorGlobalCache_ReturnOperator_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_ReturnOperator_1_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_ReturnOperator_vtable<1>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_ReturnOperator_1_vtable {
-        destroy: CommonOperatorGlobalCache_ReturnOperator_1::dtor,
+    slots: CommonOperatorGlobalCache_ReturnOperator_vtable::<1> {
+        destroy: CommonOperatorGlobalCache_ReturnOperator::<1>::compiler_dtor_a1667,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_ReturnOperator_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ReturnOperator_1>());
+            CommonOperatorGlobalCache_ReturnOperator::<1>::compiler_dtor_a1667(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ReturnOperator<1>>());
         },
         Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
         HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
@@ -2304,135 +2308,16 @@ pub static CommonOperatorGlobalCache_ReturnOperator_1_VTABLE: rt::Const<(
     },
 },));
 
-impl CommonOperatorGlobalCache_ReturnOperator_1 {
+impl CommonOperatorGlobalCache_ReturnOperator<1> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
+    pub unsafe fn compiler_dtor_a1667(this: *mut Self) { Operator::dtor(this as *mut Operator); }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ReturnOperator_2 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ReturnOperator_2_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ReturnOperator_2),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ReturnOperator_2),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ReturnOperator_2, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ReturnOperator_2) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_ReturnOperator_2, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_ReturnOperator_2_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_ReturnOperator_2_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_ReturnOperator_2_vtable {
-        destroy: CommonOperatorGlobalCache_ReturnOperator_2::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_ReturnOperator_2::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ReturnOperator_2>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_ReturnOperator_2 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ReturnOperator_3 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ReturnOperator_3_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ReturnOperator_3),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ReturnOperator_3),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ReturnOperator_3, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ReturnOperator_3) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_ReturnOperator_3, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_ReturnOperator_3_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_ReturnOperator_3_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_ReturnOperator_3_vtable {
-        destroy: CommonOperatorGlobalCache_ReturnOperator_3::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_ReturnOperator_3::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ReturnOperator_3>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_ReturnOperator_3 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ReturnOperator_4 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ReturnOperator_4_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ReturnOperator_4),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ReturnOperator_4),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ReturnOperator_4, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ReturnOperator_4) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_ReturnOperator_4, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_ReturnOperator_4_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_ReturnOperator_4_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_ReturnOperator_4_vtable {
-        destroy: CommonOperatorGlobalCache_ReturnOperator_4::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_ReturnOperator_4::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ReturnOperator_4>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_ReturnOperator_4 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-impl CommonOperatorGlobalCache_ReturnOperator_1 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_ctor_0c5fe(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kReturn as u16,
-            Flags_Property_u8::new_Property(Operator::kNoThrow),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
             c"Return".as_ptr(),
             1 + 1,
             1,
@@ -2445,13 +2330,33 @@ impl CommonOperatorGlobalCache_ReturnOperator_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_ReturnOperator_2 {
+pub static CommonOperatorGlobalCache_ReturnOperator_2_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_ReturnOperator_vtable<2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_ReturnOperator_vtable::<2> {
+        destroy: CommonOperatorGlobalCache_ReturnOperator::<2>::compiler_dtor_3aafa,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_ReturnOperator::<2>::compiler_dtor_3aafa(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ReturnOperator<2>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_ReturnOperator<2> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_3aafa(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_95360(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kReturn as u16,
-            Flags_Property_u8::new_Property(Operator::kNoThrow),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
             c"Return".as_ptr(),
             2 + 1,
             1,
@@ -2464,13 +2369,33 @@ impl CommonOperatorGlobalCache_ReturnOperator_2 {
     }
 }
 
-impl CommonOperatorGlobalCache_ReturnOperator_3 {
+pub static CommonOperatorGlobalCache_ReturnOperator_3_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_ReturnOperator_vtable<3>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_ReturnOperator_vtable::<3> {
+        destroy: CommonOperatorGlobalCache_ReturnOperator::<3>::compiler_dtor_43f0c,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_ReturnOperator::<3>::compiler_dtor_43f0c(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ReturnOperator<3>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_ReturnOperator<3> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_43f0c(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_e6a31(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kReturn as u16,
-            Flags_Property_u8::new_Property(Operator::kNoThrow),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
             c"Return".as_ptr(),
             3 + 1,
             1,
@@ -2483,13 +2408,33 @@ impl CommonOperatorGlobalCache_ReturnOperator_3 {
     }
 }
 
-impl CommonOperatorGlobalCache_ReturnOperator_4 {
+pub static CommonOperatorGlobalCache_ReturnOperator_4_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_ReturnOperator_vtable<4>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_ReturnOperator_vtable::<4> {
+        destroy: CommonOperatorGlobalCache_ReturnOperator::<4>::compiler_dtor_5ccf3,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_ReturnOperator::<4>::compiler_dtor_5ccf3(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ReturnOperator<4>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_ReturnOperator<4> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_5ccf3(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_7e2c6(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kReturn as u16,
-            Flags_Property_u8::new_Property(Operator::kNoThrow),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
             c"Return".as_ptr(),
             4 + 1,
             1,
@@ -2504,425 +2449,78 @@ impl CommonOperatorGlobalCache_ReturnOperator_4 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_0_2 {
+pub struct CommonOperatorGlobalCache_BranchOperator<const semantics: i32, const hint: u8> {
     pub base: Operator1_BranchParameters,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_0_2_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_0_2),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_0_2),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_0_2, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_0_2) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_0_2, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_0_2, *mut ostream, Operator_PrintVerbosity),
+pub struct CommonOperatorGlobalCache_BranchOperator_vtable<const semantics: i32, const hint: u8> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator<semantics, hint>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator<semantics, hint>),
+    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator<semantics, hint>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator<semantics, hint>) -> usize,
+    pub PrintToImpl: unsafe fn(
+        *const CommonOperatorGlobalCache_BranchOperator<semantics, hint>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
+    pub PrintParameter: unsafe fn(
+        *const CommonOperatorGlobalCache_BranchOperator<semantics, hint>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
 }
 
 pub static CommonOperatorGlobalCache_BranchOperator_0_2_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_BranchOperator_0_2_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_BranchOperator_vtable<0, 2>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_BranchOperator_0_2_vtable {
-        destroy: CommonOperatorGlobalCache_BranchOperator_0_2::dtor,
+    slots: CommonOperatorGlobalCache_BranchOperator_vtable::<0, 2> {
+        destroy: CommonOperatorGlobalCache_BranchOperator::<0, 2>::compiler_dtor_77125,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_BranchOperator_0_2::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator_0_2>());
+            CommonOperatorGlobalCache_BranchOperator::<0, 2>::compiler_dtor_77125(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<0, 2>>());
         },
-        Equals: |p0, p1| unsafe { Operator1_BranchParameters::Equals(p0 as *const Operator1_BranchParameters, p1) },
-        HashCode: |p0| unsafe { Operator1_BranchParameters::HashCode(p0 as *const Operator1_BranchParameters) },
+        Equals: |p0, p1| unsafe {
+            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+        },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintToImpl(p0 as *const Operator1_BranchParameters, p1, p2)
+            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintParameter(p0 as *const Operator1_BranchParameters, p1, p2)
+            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
         },
     },
 },));
 
-impl CommonOperatorGlobalCache_BranchOperator_0_2 {
+impl CommonOperatorGlobalCache_BranchOperator<0, 2> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_BranchParameters::dtor(this as *mut Operator1_BranchParameters); }
-}
+    pub unsafe fn compiler_dtor_77125(this: *mut Self) {
+        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+    }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_0_0 {
-    pub base: Operator1_BranchParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_0_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_0_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_0_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_0_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_0_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_0_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_0_0, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_BranchOperator_0_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_BranchOperator_0_0_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_BranchOperator_0_0_vtable {
-        destroy: CommonOperatorGlobalCache_BranchOperator_0_0::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_BranchOperator_0_0::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator_0_0>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_BranchParameters::Equals(p0 as *const Operator1_BranchParameters, p1) },
-        HashCode: |p0| unsafe { Operator1_BranchParameters::HashCode(p0 as *const Operator1_BranchParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintToImpl(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintParameter(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_BranchOperator_0_0 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_BranchParameters::dtor(this as *mut Operator1_BranchParameters); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_0_1 {
-    pub base: Operator1_BranchParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_0_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_0_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_0_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_0_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_0_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_0_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_0_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_BranchOperator_0_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_BranchOperator_0_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_BranchOperator_0_1_vtable {
-        destroy: CommonOperatorGlobalCache_BranchOperator_0_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_BranchOperator_0_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator_0_1>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_BranchParameters::Equals(p0 as *const Operator1_BranchParameters, p1) },
-        HashCode: |p0| unsafe { Operator1_BranchParameters::HashCode(p0 as *const Operator1_BranchParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintToImpl(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintParameter(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_BranchOperator_0_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_BranchParameters::dtor(this as *mut Operator1_BranchParameters); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_1_2 {
-    pub base: Operator1_BranchParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_1_2_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_1_2),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_1_2),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_1_2, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_1_2) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_1_2, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_1_2, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_BranchOperator_1_2_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_BranchOperator_1_2_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_BranchOperator_1_2_vtable {
-        destroy: CommonOperatorGlobalCache_BranchOperator_1_2::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_BranchOperator_1_2::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator_1_2>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_BranchParameters::Equals(p0 as *const Operator1_BranchParameters, p1) },
-        HashCode: |p0| unsafe { Operator1_BranchParameters::HashCode(p0 as *const Operator1_BranchParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintToImpl(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintParameter(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_BranchOperator_1_2 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_BranchParameters::dtor(this as *mut Operator1_BranchParameters); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_1_0 {
-    pub base: Operator1_BranchParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_1_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_1_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_1_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_1_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_1_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_1_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_1_0, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_BranchOperator_1_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_BranchOperator_1_0_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_BranchOperator_1_0_vtable {
-        destroy: CommonOperatorGlobalCache_BranchOperator_1_0::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_BranchOperator_1_0::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator_1_0>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_BranchParameters::Equals(p0 as *const Operator1_BranchParameters, p1) },
-        HashCode: |p0| unsafe { Operator1_BranchParameters::HashCode(p0 as *const Operator1_BranchParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintToImpl(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintParameter(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_BranchOperator_1_0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_BranchParameters::dtor(this as *mut Operator1_BranchParameters); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_1_1 {
-    pub base: Operator1_BranchParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_1_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_1_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_1_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_1_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_1_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_1_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_1_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_BranchOperator_1_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_BranchOperator_1_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_BranchOperator_1_1_vtable {
-        destroy: CommonOperatorGlobalCache_BranchOperator_1_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_BranchOperator_1_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator_1_1>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_BranchParameters::Equals(p0 as *const Operator1_BranchParameters, p1) },
-        HashCode: |p0| unsafe { Operator1_BranchParameters::HashCode(p0 as *const Operator1_BranchParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintToImpl(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintParameter(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_BranchOperator_1_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_BranchParameters::dtor(this as *mut Operator1_BranchParameters); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_2_2 {
-    pub base: Operator1_BranchParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_2_2_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_2_2),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_2_2),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_2_2, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_2_2) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_2_2, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_2_2, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_BranchOperator_2_2_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_BranchOperator_2_2_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_BranchOperator_2_2_vtable {
-        destroy: CommonOperatorGlobalCache_BranchOperator_2_2::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_BranchOperator_2_2::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator_2_2>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_BranchParameters::Equals(p0 as *const Operator1_BranchParameters, p1) },
-        HashCode: |p0| unsafe { Operator1_BranchParameters::HashCode(p0 as *const Operator1_BranchParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintToImpl(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintParameter(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_BranchOperator_2_2 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_BranchParameters::dtor(this as *mut Operator1_BranchParameters); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_2_0 {
-    pub base: Operator1_BranchParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_2_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_2_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_2_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_2_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_2_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_2_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_2_0, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_BranchOperator_2_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_BranchOperator_2_0_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_BranchOperator_2_0_vtable {
-        destroy: CommonOperatorGlobalCache_BranchOperator_2_0::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_BranchOperator_2_0::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator_2_0>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_BranchParameters::Equals(p0 as *const Operator1_BranchParameters, p1) },
-        HashCode: |p0| unsafe { Operator1_BranchParameters::HashCode(p0 as *const Operator1_BranchParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintToImpl(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintParameter(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_BranchOperator_2_0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_BranchParameters::dtor(this as *mut Operator1_BranchParameters); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_2_1 {
-    pub base: Operator1_BranchParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_2_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_2_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator_2_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_2_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_2_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_2_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_BranchOperator_2_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_BranchOperator_2_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_BranchOperator_2_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_BranchOperator_2_1_vtable {
-        destroy: CommonOperatorGlobalCache_BranchOperator_2_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_BranchOperator_2_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator_2_1>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_BranchParameters::Equals(p0 as *const Operator1_BranchParameters, p1) },
-        HashCode: |p0| unsafe { Operator1_BranchParameters::HashCode(p0 as *const Operator1_BranchParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintToImpl(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::PrintParameter(p0 as *const Operator1_BranchParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_BranchOperator_2_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_BranchParameters::dtor(this as *mut Operator1_BranchParameters); }
-}
-
-impl CommonOperatorGlobalCache_BranchOperator_0_2 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_BranchParameters::ctor(
+    pub unsafe fn compiler_ctor_3a99a(this: *mut Self) {
+        Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Branch".as_ptr(),
             1,
             0,
@@ -2937,13 +2535,55 @@ impl CommonOperatorGlobalCache_BranchOperator_0_2 {
     }
 }
 
-impl CommonOperatorGlobalCache_BranchOperator_0_0 {
+pub static CommonOperatorGlobalCache_BranchOperator_0_0_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_BranchOperator_vtable<0, 0>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_BranchOperator_vtable::<0, 0> {
+        destroy: CommonOperatorGlobalCache_BranchOperator::<0, 0>::compiler_dtor_a22cb,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_BranchOperator::<0, 0>::compiler_dtor_a22cb(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<0, 0>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_BranchOperator<0, 0> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_BranchParameters::ctor(
+    pub unsafe fn compiler_dtor_a22cb(this: *mut Self) {
+        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_51bbf(this: *mut Self) {
+        Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Branch".as_ptr(),
             1,
             0,
@@ -2958,13 +2598,55 @@ impl CommonOperatorGlobalCache_BranchOperator_0_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_BranchOperator_0_1 {
+pub static CommonOperatorGlobalCache_BranchOperator_0_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_BranchOperator_vtable<0, 1>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_BranchOperator_vtable::<0, 1> {
+        destroy: CommonOperatorGlobalCache_BranchOperator::<0, 1>::compiler_dtor_b2aef,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_BranchOperator::<0, 1>::compiler_dtor_b2aef(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<0, 1>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_BranchOperator<0, 1> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_BranchParameters::ctor(
+    pub unsafe fn compiler_dtor_b2aef(this: *mut Self) {
+        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_f2c1c(this: *mut Self) {
+        Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Branch".as_ptr(),
             1,
             0,
@@ -2979,13 +2661,55 @@ impl CommonOperatorGlobalCache_BranchOperator_0_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_BranchOperator_1_2 {
+pub static CommonOperatorGlobalCache_BranchOperator_1_2_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_BranchOperator_vtable<1, 2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_BranchOperator_vtable::<1, 2> {
+        destroy: CommonOperatorGlobalCache_BranchOperator::<1, 2>::compiler_dtor_dde4b,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_BranchOperator::<1, 2>::compiler_dtor_dde4b(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<1, 2>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_BranchOperator<1, 2> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_BranchParameters::ctor(
+    pub unsafe fn compiler_dtor_dde4b(this: *mut Self) {
+        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_23a9b(this: *mut Self) {
+        Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Branch".as_ptr(),
             1,
             0,
@@ -3000,13 +2724,55 @@ impl CommonOperatorGlobalCache_BranchOperator_1_2 {
     }
 }
 
-impl CommonOperatorGlobalCache_BranchOperator_1_0 {
+pub static CommonOperatorGlobalCache_BranchOperator_1_0_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_BranchOperator_vtable<1, 0>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_BranchOperator_vtable::<1, 0> {
+        destroy: CommonOperatorGlobalCache_BranchOperator::<1, 0>::compiler_dtor_ed16c,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_BranchOperator::<1, 0>::compiler_dtor_ed16c(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<1, 0>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_BranchOperator<1, 0> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_BranchParameters::ctor(
+    pub unsafe fn compiler_dtor_ed16c(this: *mut Self) {
+        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_653f8(this: *mut Self) {
+        Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Branch".as_ptr(),
             1,
             0,
@@ -3021,13 +2787,55 @@ impl CommonOperatorGlobalCache_BranchOperator_1_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_BranchOperator_1_1 {
+pub static CommonOperatorGlobalCache_BranchOperator_1_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_BranchOperator_vtable<1, 1>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_BranchOperator_vtable::<1, 1> {
+        destroy: CommonOperatorGlobalCache_BranchOperator::<1, 1>::compiler_dtor_9aaa9,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_BranchOperator::<1, 1>::compiler_dtor_9aaa9(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<1, 1>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_BranchOperator<1, 1> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_BranchParameters::ctor(
+    pub unsafe fn compiler_dtor_9aaa9(this: *mut Self) {
+        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_33c1d(this: *mut Self) {
+        Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Branch".as_ptr(),
             1,
             0,
@@ -3042,13 +2850,55 @@ impl CommonOperatorGlobalCache_BranchOperator_1_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_BranchOperator_2_2 {
+pub static CommonOperatorGlobalCache_BranchOperator_2_2_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_BranchOperator_vtable<2, 2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_BranchOperator_vtable::<2, 2> {
+        destroy: CommonOperatorGlobalCache_BranchOperator::<2, 2>::compiler_dtor_7e27f,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_BranchOperator::<2, 2>::compiler_dtor_7e27f(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<2, 2>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_BranchOperator<2, 2> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_BranchParameters::ctor(
+    pub unsafe fn compiler_dtor_7e27f(this: *mut Self) {
+        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_80a94(this: *mut Self) {
+        Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Branch".as_ptr(),
             1,
             0,
@@ -3063,13 +2913,55 @@ impl CommonOperatorGlobalCache_BranchOperator_2_2 {
     }
 }
 
-impl CommonOperatorGlobalCache_BranchOperator_2_0 {
+pub static CommonOperatorGlobalCache_BranchOperator_2_0_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_BranchOperator_vtable<2, 0>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_BranchOperator_vtable::<2, 0> {
+        destroy: CommonOperatorGlobalCache_BranchOperator::<2, 0>::compiler_dtor_8298b,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_BranchOperator::<2, 0>::compiler_dtor_8298b(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<2, 0>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_BranchOperator<2, 0> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_BranchParameters::ctor(
+    pub unsafe fn compiler_dtor_8298b(this: *mut Self) {
+        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_164ad(this: *mut Self) {
+        Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Branch".as_ptr(),
             1,
             0,
@@ -3084,13 +2976,55 @@ impl CommonOperatorGlobalCache_BranchOperator_2_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_BranchOperator_2_1 {
+pub static CommonOperatorGlobalCache_BranchOperator_2_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_BranchOperator_vtable<2, 1>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_BranchOperator_vtable::<2, 1> {
+        destroy: CommonOperatorGlobalCache_BranchOperator::<2, 1>::compiler_dtor_8f359,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_BranchOperator::<2, 1>::compiler_dtor_8f359(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<2, 1>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1_BranchParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_BranchOperator<2, 1> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_BranchParameters::ctor(
+    pub unsafe fn compiler_dtor_8f359(this: *mut Self) {
+        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_18b6a(this: *mut Self) {
+        Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Branch".as_ptr(),
             1,
             0,
@@ -3107,31 +3041,35 @@ impl CommonOperatorGlobalCache_BranchOperator_2_1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EffectPhiOperator_1 {
+pub struct CommonOperatorGlobalCache_EffectPhiOperator<const kEffectInputCount: i32> {
     pub base: Operator,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EffectPhiOperator_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EffectPhiOperator_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EffectPhiOperator_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_1, *mut ostream, Operator_PrintVerbosity),
+pub struct CommonOperatorGlobalCache_EffectPhiOperator_vtable<const kEffectInputCount: i32> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EffectPhiOperator<kEffectInputCount>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EffectPhiOperator<kEffectInputCount>),
+    pub Equals:
+        unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator<kEffectInputCount>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator<kEffectInputCount>) -> usize,
+    pub PrintToImpl: unsafe fn(
+        *const CommonOperatorGlobalCache_EffectPhiOperator<kEffectInputCount>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
 }
 
 pub static CommonOperatorGlobalCache_EffectPhiOperator_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_EffectPhiOperator_1_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_EffectPhiOperator_vtable<1>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_EffectPhiOperator_1_vtable {
-        destroy: CommonOperatorGlobalCache_EffectPhiOperator_1::dtor,
+    slots: CommonOperatorGlobalCache_EffectPhiOperator_vtable::<1> {
+        destroy: CommonOperatorGlobalCache_EffectPhiOperator::<1>::compiler_dtor_7c91c,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_EffectPhiOperator_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EffectPhiOperator_1>());
+            CommonOperatorGlobalCache_EffectPhiOperator::<1>::compiler_dtor_7c91c(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EffectPhiOperator<1>>());
         },
         Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
         HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
@@ -3139,213 +3077,16 @@ pub static CommonOperatorGlobalCache_EffectPhiOperator_1_VTABLE: rt::Const<(
     },
 },));
 
-impl CommonOperatorGlobalCache_EffectPhiOperator_1 {
+impl CommonOperatorGlobalCache_EffectPhiOperator<1> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
+    pub unsafe fn compiler_dtor_7c91c(this: *mut Self) { Operator::dtor(this as *mut Operator); }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EffectPhiOperator_2 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EffectPhiOperator_2_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EffectPhiOperator_2),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EffectPhiOperator_2),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_2, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_2) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_2, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_EffectPhiOperator_2_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_EffectPhiOperator_2_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_EffectPhiOperator_2_vtable {
-        destroy: CommonOperatorGlobalCache_EffectPhiOperator_2::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_EffectPhiOperator_2::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EffectPhiOperator_2>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_EffectPhiOperator_2 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EffectPhiOperator_3 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EffectPhiOperator_3_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EffectPhiOperator_3),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EffectPhiOperator_3),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_3, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_3) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_3, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_EffectPhiOperator_3_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_EffectPhiOperator_3_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_EffectPhiOperator_3_vtable {
-        destroy: CommonOperatorGlobalCache_EffectPhiOperator_3::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_EffectPhiOperator_3::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EffectPhiOperator_3>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_EffectPhiOperator_3 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EffectPhiOperator_4 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EffectPhiOperator_4_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EffectPhiOperator_4),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EffectPhiOperator_4),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_4, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_4) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_4, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_EffectPhiOperator_4_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_EffectPhiOperator_4_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_EffectPhiOperator_4_vtable {
-        destroy: CommonOperatorGlobalCache_EffectPhiOperator_4::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_EffectPhiOperator_4::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EffectPhiOperator_4>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_EffectPhiOperator_4 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EffectPhiOperator_5 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EffectPhiOperator_5_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EffectPhiOperator_5),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EffectPhiOperator_5),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_5, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_5) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_5, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_EffectPhiOperator_5_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_EffectPhiOperator_5_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_EffectPhiOperator_5_vtable {
-        destroy: CommonOperatorGlobalCache_EffectPhiOperator_5::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_EffectPhiOperator_5::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EffectPhiOperator_5>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_EffectPhiOperator_5 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EffectPhiOperator_6 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_EffectPhiOperator_6_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_EffectPhiOperator_6),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_EffectPhiOperator_6),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_6, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_6) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_EffectPhiOperator_6, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_EffectPhiOperator_6_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_EffectPhiOperator_6_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_EffectPhiOperator_6_vtable {
-        destroy: CommonOperatorGlobalCache_EffectPhiOperator_6::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_EffectPhiOperator_6::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EffectPhiOperator_6>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_EffectPhiOperator_6 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-impl CommonOperatorGlobalCache_EffectPhiOperator_1 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_ctor_da2aa(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"EffectPhi".as_ptr(),
             0,
             1,
@@ -3359,13 +3100,33 @@ impl CommonOperatorGlobalCache_EffectPhiOperator_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_EffectPhiOperator_2 {
+pub static CommonOperatorGlobalCache_EffectPhiOperator_2_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_EffectPhiOperator_vtable<2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_EffectPhiOperator_vtable::<2> {
+        destroy: CommonOperatorGlobalCache_EffectPhiOperator::<2>::compiler_dtor_630c4,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_EffectPhiOperator::<2>::compiler_dtor_630c4(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EffectPhiOperator<2>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_EffectPhiOperator<2> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_630c4(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_fc9c0(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"EffectPhi".as_ptr(),
             0,
             2,
@@ -3379,13 +3140,33 @@ impl CommonOperatorGlobalCache_EffectPhiOperator_2 {
     }
 }
 
-impl CommonOperatorGlobalCache_EffectPhiOperator_3 {
+pub static CommonOperatorGlobalCache_EffectPhiOperator_3_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_EffectPhiOperator_vtable<3>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_EffectPhiOperator_vtable::<3> {
+        destroy: CommonOperatorGlobalCache_EffectPhiOperator::<3>::compiler_dtor_3c14e,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_EffectPhiOperator::<3>::compiler_dtor_3c14e(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EffectPhiOperator<3>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_EffectPhiOperator<3> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_3c14e(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_e161a(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"EffectPhi".as_ptr(),
             0,
             3,
@@ -3399,13 +3180,33 @@ impl CommonOperatorGlobalCache_EffectPhiOperator_3 {
     }
 }
 
-impl CommonOperatorGlobalCache_EffectPhiOperator_4 {
+pub static CommonOperatorGlobalCache_EffectPhiOperator_4_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_EffectPhiOperator_vtable<4>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_EffectPhiOperator_vtable::<4> {
+        destroy: CommonOperatorGlobalCache_EffectPhiOperator::<4>::compiler_dtor_b5a9f,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_EffectPhiOperator::<4>::compiler_dtor_b5a9f(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EffectPhiOperator<4>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_EffectPhiOperator<4> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_b5a9f(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_384fb(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"EffectPhi".as_ptr(),
             0,
             4,
@@ -3419,13 +3220,33 @@ impl CommonOperatorGlobalCache_EffectPhiOperator_4 {
     }
 }
 
-impl CommonOperatorGlobalCache_EffectPhiOperator_5 {
+pub static CommonOperatorGlobalCache_EffectPhiOperator_5_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_EffectPhiOperator_vtable<5>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_EffectPhiOperator_vtable::<5> {
+        destroy: CommonOperatorGlobalCache_EffectPhiOperator::<5>::compiler_dtor_db652,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_EffectPhiOperator::<5>::compiler_dtor_db652(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EffectPhiOperator<5>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_EffectPhiOperator<5> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_db652(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_09ce3(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"EffectPhi".as_ptr(),
             0,
             5,
@@ -3439,13 +3260,33 @@ impl CommonOperatorGlobalCache_EffectPhiOperator_5 {
     }
 }
 
-impl CommonOperatorGlobalCache_EffectPhiOperator_6 {
+pub static CommonOperatorGlobalCache_EffectPhiOperator_6_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_EffectPhiOperator_vtable<6>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_EffectPhiOperator_vtable::<6> {
+        destroy: CommonOperatorGlobalCache_EffectPhiOperator::<6>::compiler_dtor_28c28,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_EffectPhiOperator::<6>::compiler_dtor_28c28(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_EffectPhiOperator<6>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_EffectPhiOperator<6> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_28c28(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_0b898(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"EffectPhi".as_ptr(),
             0,
             6,
@@ -3461,111 +3302,79 @@ impl CommonOperatorGlobalCache_EffectPhiOperator_6 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BeginRegionOperator_1 {
-    pub base: Operator1_RegionObservability,
+pub struct CommonOperatorGlobalCache_BeginRegionOperator<const kRegionObservability: u8> {
+    pub base: Operator1_AtomicMemoryOrder,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BeginRegionOperator_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BeginRegionOperator_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BeginRegionOperator_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_BeginRegionOperator_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BeginRegionOperator_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_BeginRegionOperator_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_BeginRegionOperator_1, *mut ostream, Operator_PrintVerbosity),
+pub struct CommonOperatorGlobalCache_BeginRegionOperator_vtable<const kRegionObservability: u8> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BeginRegionOperator<kRegionObservability>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BeginRegionOperator<kRegionObservability>),
+    pub Equals:
+        unsafe fn(*const CommonOperatorGlobalCache_BeginRegionOperator<kRegionObservability>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BeginRegionOperator<kRegionObservability>) -> usize,
+    pub PrintToImpl: unsafe fn(
+        *const CommonOperatorGlobalCache_BeginRegionOperator<kRegionObservability>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
+    pub PrintParameter: unsafe fn(
+        *const CommonOperatorGlobalCache_BeginRegionOperator<kRegionObservability>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
 }
 
 pub static CommonOperatorGlobalCache_BeginRegionOperator_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_BeginRegionOperator_1_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_BeginRegionOperator_vtable<1>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_BeginRegionOperator_1_vtable {
-        destroy: CommonOperatorGlobalCache_BeginRegionOperator_1::dtor,
+    slots: CommonOperatorGlobalCache_BeginRegionOperator_vtable::<1> {
+        destroy: CommonOperatorGlobalCache_BeginRegionOperator::<1>::compiler_dtor_53da7,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_BeginRegionOperator_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BeginRegionOperator_1>());
+            CommonOperatorGlobalCache_BeginRegionOperator::<1>::compiler_dtor_53da7(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BeginRegionOperator<1>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_RegionObservability::Equals(p0 as *const Operator1_RegionObservability, p1)
+            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_846f2(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+            )
         },
-        HashCode: |p0| unsafe { Operator1_RegionObservability::HashCode(p0 as *const Operator1_RegionObservability) },
+        HashCode: |p0| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_HashCode_const_cc3f2(p0 as *const Operator1_AtomicMemoryOrder)
+        },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_RegionObservability::PrintToImpl(p0 as *const Operator1_RegionObservability, p1, p2)
+            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_99749(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_RegionObservability::PrintParameter(p0 as *const Operator1_RegionObservability, p1, p2)
+            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4f34a(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
         },
     },
 },));
 
-impl CommonOperatorGlobalCache_BeginRegionOperator_1 {
+impl CommonOperatorGlobalCache_BeginRegionOperator<1> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_RegionObservability::dtor(this as *mut Operator1_RegionObservability);
+    pub unsafe fn compiler_dtor_53da7(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::compiler_dtor_4d66d(this as *mut Operator1_AtomicMemoryOrder);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BeginRegionOperator_0 {
-    pub base: Operator1_RegionObservability,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BeginRegionOperator_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BeginRegionOperator_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BeginRegionOperator_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_BeginRegionOperator_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BeginRegionOperator_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_BeginRegionOperator_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_BeginRegionOperator_0, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_BeginRegionOperator_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_BeginRegionOperator_0_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_BeginRegionOperator_0_vtable {
-        destroy: CommonOperatorGlobalCache_BeginRegionOperator_0::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_BeginRegionOperator_0::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BeginRegionOperator_0>());
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_RegionObservability::Equals(p0 as *const Operator1_RegionObservability, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_RegionObservability::HashCode(p0 as *const Operator1_RegionObservability) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_RegionObservability::PrintToImpl(p0 as *const Operator1_RegionObservability, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_RegionObservability::PrintParameter(p0 as *const Operator1_RegionObservability, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_BeginRegionOperator_0 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_RegionObservability::dtor(this as *mut Operator1_RegionObservability);
-    }
-}
-
-impl CommonOperatorGlobalCache_BeginRegionOperator_1 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_RegionObservability::ctor(
-            this as *mut Operator1_RegionObservability,
+    pub unsafe fn compiler_ctor_64741(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::ctor_RegionObservability(
+            this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kBeginRegion as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"BeginRegion".as_ptr(),
             0,
             1,
@@ -3580,13 +3389,55 @@ impl CommonOperatorGlobalCache_BeginRegionOperator_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_BeginRegionOperator_0 {
+pub static CommonOperatorGlobalCache_BeginRegionOperator_0_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_BeginRegionOperator_vtable<0>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_BeginRegionOperator_vtable::<0> {
+        destroy: CommonOperatorGlobalCache_BeginRegionOperator::<0>::compiler_dtor_96894,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_BeginRegionOperator::<0>::compiler_dtor_96894(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BeginRegionOperator<0>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_846f2(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_HashCode_const_cc3f2(p0 as *const Operator1_AtomicMemoryOrder)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_99749(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4f34a(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_BeginRegionOperator<0> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_RegionObservability::ctor(
-            this as *mut Operator1_RegionObservability,
+    pub unsafe fn compiler_dtor_96894(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::compiler_dtor_4d66d(this as *mut Operator1_AtomicMemoryOrder);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_4d126(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::ctor_RegionObservability(
+            this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kBeginRegion as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"BeginRegion".as_ptr(),
             0,
             1,
@@ -3603,101 +3454,72 @@ impl CommonOperatorGlobalCache_BeginRegionOperator_0 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_LoopOperator_1 {
+pub struct CommonOperatorGlobalCache_LoopOperator<const kInputCount: usize> {
     pub base: Operator1_FeedbackSource,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_LoopOperator_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_LoopOperator_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_LoopOperator_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_LoopOperator_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_LoopOperator_1) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_LoopOperator_1, *mut ostream, Operator_PrintVerbosity),
+pub struct CommonOperatorGlobalCache_LoopOperator_vtable<const kInputCount: usize> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_LoopOperator<kInputCount>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_LoopOperator<kInputCount>),
+    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_LoopOperator<kInputCount>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_LoopOperator<kInputCount>) -> usize,
+    pub PrintToImpl:
+        unsafe fn(*const CommonOperatorGlobalCache_LoopOperator<kInputCount>, *mut ostream, Operator_PrintVerbosity),
     pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_LoopOperator_1, *mut ostream, Operator_PrintVerbosity),
+        unsafe fn(*const CommonOperatorGlobalCache_LoopOperator<kInputCount>, *mut ostream, Operator_PrintVerbosity),
 }
 
 pub static CommonOperatorGlobalCache_LoopOperator_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_LoopOperator_1_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_LoopOperator_vtable<1>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_LoopOperator_1_vtable {
-        destroy: CommonOperatorGlobalCache_LoopOperator_1::dtor,
+    slots: CommonOperatorGlobalCache_LoopOperator_vtable::<1> {
+        destroy: CommonOperatorGlobalCache_LoopOperator::<1>::compiler_dtor_295c5,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_LoopOperator_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_LoopOperator_1>());
+            CommonOperatorGlobalCache_LoopOperator::<1>::compiler_dtor_295c5(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_LoopOperator<1>>());
         },
-        Equals: |p0, p1| unsafe { Operator1_FeedbackSource::Equals(p0 as *const Operator1_FeedbackSource, p1) },
-        HashCode: |p0| unsafe { Operator1_FeedbackSource::HashCode(p0 as *const Operator1_FeedbackSource) },
+        Equals: |p0, p1| unsafe {
+            Operator1_FeedbackSource::compiler_Equals_Operator_ptr_const_36fd0(
+                p0 as *const Operator1_FeedbackSource,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_FeedbackSource::compiler_HashCode_const_db0bd(p0 as *const Operator1_FeedbackSource)
+        },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_FeedbackSource::PrintToImpl(p0 as *const Operator1_FeedbackSource, p1, p2)
+            Operator1_FeedbackSource::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_a8ccd(
+                p0 as *const Operator1_FeedbackSource,
+                p1,
+                p2,
+            )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_FeedbackSource::PrintParameter(p0 as *const Operator1_FeedbackSource, p1, p2)
+            Operator1_FeedbackSource::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_47f3f(
+                p0 as *const Operator1_FeedbackSource,
+                p1,
+                p2,
+            )
         },
     },
 },));
 
-impl CommonOperatorGlobalCache_LoopOperator_1 {
+impl CommonOperatorGlobalCache_LoopOperator<1> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_FeedbackSource::dtor(this as *mut Operator1_FeedbackSource); }
-}
+    pub unsafe fn compiler_dtor_295c5(this: *mut Self) {
+        Operator1_FeedbackSource::compiler_dtor_a1eb1(this as *mut Operator1_FeedbackSource);
+    }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_LoopOperator_2 {
-    pub base: Operator1_FeedbackSource,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_LoopOperator_2_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_LoopOperator_2),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_LoopOperator_2),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_LoopOperator_2, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_LoopOperator_2) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_LoopOperator_2, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_LoopOperator_2, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_LoopOperator_2_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_LoopOperator_2_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_LoopOperator_2_vtable {
-        destroy: CommonOperatorGlobalCache_LoopOperator_2::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_LoopOperator_2::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_LoopOperator_2>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_FeedbackSource::Equals(p0 as *const Operator1_FeedbackSource, p1) },
-        HashCode: |p0| unsafe { Operator1_FeedbackSource::HashCode(p0 as *const Operator1_FeedbackSource) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_FeedbackSource::PrintToImpl(p0 as *const Operator1_FeedbackSource, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_FeedbackSource::PrintParameter(p0 as *const Operator1_FeedbackSource, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_LoopOperator_2 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_FeedbackSource::dtor(this as *mut Operator1_FeedbackSource); }
-}
-
-impl CommonOperatorGlobalCache_LoopOperator_1 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_FeedbackSource::ctor(
+    pub unsafe fn compiler_ctor_6d14d(this: *mut Self) {
+        Operator1_FeedbackSource::ctor_FeedbackSource(
             this as *mut Operator1_FeedbackSource,
             IrOpcode::kLoop as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Loop".as_ptr(),
             0,
             0,
@@ -3712,13 +3534,55 @@ impl CommonOperatorGlobalCache_LoopOperator_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_LoopOperator_2 {
+pub static CommonOperatorGlobalCache_LoopOperator_2_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_LoopOperator_vtable<2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_LoopOperator_vtable::<2> {
+        destroy: CommonOperatorGlobalCache_LoopOperator::<2>::compiler_dtor_b6e1a,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_LoopOperator::<2>::compiler_dtor_b6e1a(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_LoopOperator<2>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_FeedbackSource::compiler_Equals_Operator_ptr_const_36fd0(
+                p0 as *const Operator1_FeedbackSource,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_FeedbackSource::compiler_HashCode_const_db0bd(p0 as *const Operator1_FeedbackSource)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_FeedbackSource::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_a8ccd(
+                p0 as *const Operator1_FeedbackSource,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_FeedbackSource::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_47f3f(
+                p0 as *const Operator1_FeedbackSource,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_LoopOperator<2> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_FeedbackSource::ctor(
+    pub unsafe fn compiler_dtor_b6e1a(this: *mut Self) {
+        Operator1_FeedbackSource::compiler_dtor_a1eb1(this as *mut Operator1_FeedbackSource);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_d674e(this: *mut Self) {
+        Operator1_FeedbackSource::ctor_FeedbackSource(
             this as *mut Operator1_FeedbackSource,
             IrOpcode::kLoop as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Loop".as_ptr(),
             0,
             0,
@@ -3735,30 +3599,31 @@ impl CommonOperatorGlobalCache_LoopOperator_2 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_1 {
+pub struct CommonOperatorGlobalCache_MergeOperator<const kInputCount: usize> {
     pub base: Operator,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_1) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_1, *mut ostream, Operator_PrintVerbosity),
+pub struct CommonOperatorGlobalCache_MergeOperator_vtable<const kInputCount: usize> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator<kInputCount>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator<kInputCount>),
+    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator<kInputCount>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator<kInputCount>) -> usize,
+    pub PrintToImpl:
+        unsafe fn(*const CommonOperatorGlobalCache_MergeOperator<kInputCount>, *mut ostream, Operator_PrintVerbosity),
 }
 
 pub static CommonOperatorGlobalCache_MergeOperator_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_MergeOperator_1_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_MergeOperator_vtable<1>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_MergeOperator_1_vtable {
-        destroy: CommonOperatorGlobalCache_MergeOperator_1::dtor,
+    slots: CommonOperatorGlobalCache_MergeOperator_vtable::<1> {
+        destroy: CommonOperatorGlobalCache_MergeOperator::<1>::compiler_dtor_fe66b,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_MergeOperator_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator_1>());
+            CommonOperatorGlobalCache_MergeOperator::<1>::compiler_dtor_fe66b(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator<1>>());
         },
         Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
         HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
@@ -3766,284 +3631,16 @@ pub static CommonOperatorGlobalCache_MergeOperator_1_VTABLE: rt::Const<(
     },
 },));
 
-impl CommonOperatorGlobalCache_MergeOperator_1 {
+impl CommonOperatorGlobalCache_MergeOperator<1> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
+    pub unsafe fn compiler_dtor_fe66b(this: *mut Self) { Operator::dtor(this as *mut Operator); }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_2 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_2_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_2),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_2),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_2, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_2) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_2, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_MergeOperator_2_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_MergeOperator_2_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_MergeOperator_2_vtable {
-        destroy: CommonOperatorGlobalCache_MergeOperator_2::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_MergeOperator_2::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator_2>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_MergeOperator_2 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_3 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_3_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_3),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_3),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_3, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_3) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_3, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_MergeOperator_3_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_MergeOperator_3_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_MergeOperator_3_vtable {
-        destroy: CommonOperatorGlobalCache_MergeOperator_3::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_MergeOperator_3::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator_3>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_MergeOperator_3 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_4 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_4_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_4),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_4),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_4, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_4) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_4, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_MergeOperator_4_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_MergeOperator_4_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_MergeOperator_4_vtable {
-        destroy: CommonOperatorGlobalCache_MergeOperator_4::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_MergeOperator_4::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator_4>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_MergeOperator_4 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_5 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_5_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_5),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_5),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_5, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_5) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_5, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_MergeOperator_5_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_MergeOperator_5_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_MergeOperator_5_vtable {
-        destroy: CommonOperatorGlobalCache_MergeOperator_5::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_MergeOperator_5::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator_5>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_MergeOperator_5 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_6 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_6_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_6),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_6),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_6, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_6) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_6, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_MergeOperator_6_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_MergeOperator_6_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_MergeOperator_6_vtable {
-        destroy: CommonOperatorGlobalCache_MergeOperator_6::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_MergeOperator_6::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator_6>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_MergeOperator_6 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_7 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_7_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_7),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_7),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_7, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_7) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_7, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_MergeOperator_7_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_MergeOperator_7_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_MergeOperator_7_vtable {
-        destroy: CommonOperatorGlobalCache_MergeOperator_7::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_MergeOperator_7::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator_7>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_MergeOperator_7 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_8 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_MergeOperator_8_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_8),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_MergeOperator_8),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_8, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_8) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_MergeOperator_8, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_MergeOperator_8_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_MergeOperator_8_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_MergeOperator_8_vtable {
-        destroy: CommonOperatorGlobalCache_MergeOperator_8::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_MergeOperator_8::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator_8>());
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_MergeOperator_8 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-impl CommonOperatorGlobalCache_MergeOperator_1 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_ctor_49cbb(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Merge".as_ptr(),
             0,
             0,
@@ -4056,13 +3653,33 @@ impl CommonOperatorGlobalCache_MergeOperator_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_MergeOperator_2 {
+pub static CommonOperatorGlobalCache_MergeOperator_2_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_MergeOperator_vtable<2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_MergeOperator_vtable::<2> {
+        destroy: CommonOperatorGlobalCache_MergeOperator::<2>::compiler_dtor_aafda,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_MergeOperator::<2>::compiler_dtor_aafda(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator<2>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_MergeOperator<2> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_aafda(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_a35f7(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Merge".as_ptr(),
             0,
             0,
@@ -4075,13 +3692,33 @@ impl CommonOperatorGlobalCache_MergeOperator_2 {
     }
 }
 
-impl CommonOperatorGlobalCache_MergeOperator_3 {
+pub static CommonOperatorGlobalCache_MergeOperator_3_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_MergeOperator_vtable<3>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_MergeOperator_vtable::<3> {
+        destroy: CommonOperatorGlobalCache_MergeOperator::<3>::compiler_dtor_c9d39,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_MergeOperator::<3>::compiler_dtor_c9d39(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator<3>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_MergeOperator<3> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_c9d39(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_24a03(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Merge".as_ptr(),
             0,
             0,
@@ -4094,13 +3731,33 @@ impl CommonOperatorGlobalCache_MergeOperator_3 {
     }
 }
 
-impl CommonOperatorGlobalCache_MergeOperator_4 {
+pub static CommonOperatorGlobalCache_MergeOperator_4_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_MergeOperator_vtable<4>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_MergeOperator_vtable::<4> {
+        destroy: CommonOperatorGlobalCache_MergeOperator::<4>::compiler_dtor_0948d,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_MergeOperator::<4>::compiler_dtor_0948d(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator<4>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_MergeOperator<4> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_0948d(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_207d7(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Merge".as_ptr(),
             0,
             0,
@@ -4113,13 +3770,33 @@ impl CommonOperatorGlobalCache_MergeOperator_4 {
     }
 }
 
-impl CommonOperatorGlobalCache_MergeOperator_5 {
+pub static CommonOperatorGlobalCache_MergeOperator_5_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_MergeOperator_vtable<5>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_MergeOperator_vtable::<5> {
+        destroy: CommonOperatorGlobalCache_MergeOperator::<5>::compiler_dtor_3eef7,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_MergeOperator::<5>::compiler_dtor_3eef7(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator<5>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_MergeOperator<5> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_3eef7(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_e1efd(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Merge".as_ptr(),
             0,
             0,
@@ -4132,13 +3809,33 @@ impl CommonOperatorGlobalCache_MergeOperator_5 {
     }
 }
 
-impl CommonOperatorGlobalCache_MergeOperator_6 {
+pub static CommonOperatorGlobalCache_MergeOperator_6_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_MergeOperator_vtable<6>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_MergeOperator_vtable::<6> {
+        destroy: CommonOperatorGlobalCache_MergeOperator::<6>::compiler_dtor_21336,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_MergeOperator::<6>::compiler_dtor_21336(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator<6>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_MergeOperator<6> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_21336(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_97a0f(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Merge".as_ptr(),
             0,
             0,
@@ -4151,13 +3848,33 @@ impl CommonOperatorGlobalCache_MergeOperator_6 {
     }
 }
 
-impl CommonOperatorGlobalCache_MergeOperator_7 {
+pub static CommonOperatorGlobalCache_MergeOperator_7_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_MergeOperator_vtable<7>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_MergeOperator_vtable::<7> {
+        destroy: CommonOperatorGlobalCache_MergeOperator::<7>::compiler_dtor_096ab,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_MergeOperator::<7>::compiler_dtor_096ab(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator<7>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_MergeOperator<7> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_096ab(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_db080(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Merge".as_ptr(),
             0,
             0,
@@ -4170,13 +3887,33 @@ impl CommonOperatorGlobalCache_MergeOperator_7 {
     }
 }
 
-impl CommonOperatorGlobalCache_MergeOperator_8 {
+pub static CommonOperatorGlobalCache_MergeOperator_8_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_MergeOperator_vtable<8>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_MergeOperator_vtable::<8> {
+        destroy: CommonOperatorGlobalCache_MergeOperator::<8>::compiler_dtor_4cb0c,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_MergeOperator::<8>::compiler_dtor_4cb0c(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_MergeOperator<8>>());
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_MergeOperator<8> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_4cb0c(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_41311(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags_Property_u8::new_Property(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
             c"Merge".as_ptr(),
             0,
             0,
@@ -4192,7 +3929,7 @@ impl CommonOperatorGlobalCache_MergeOperator_8 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorGlobalCache_LoopExitValueOperator_9 {
-    pub base: Operator1_MachineRepresentation,
+    pub base: Operator1_AtomicMemoryOrder,
 }
 
 #[repr(C)]
@@ -4223,16 +3960,27 @@ pub static CommonOperatorGlobalCache_LoopExitValueOperator_9_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_MachineRepresentation::Equals(p0 as *const Operator1_MachineRepresentation, p1)
+            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+            )
         },
         HashCode: |p0| unsafe {
-            Operator1_MachineRepresentation::HashCode(p0 as *const Operator1_MachineRepresentation)
+            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintToImpl(p0 as *const Operator1_MachineRepresentation, p1, p2)
+            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintParameter(p0 as *const Operator1_MachineRepresentation, p1, p2)
+            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
         },
     },
 },));
@@ -4240,15 +3988,15 @@ pub static CommonOperatorGlobalCache_LoopExitValueOperator_9_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_LoopExitValueOperator_9 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_MachineRepresentation::dtor(this as *mut Operator1_MachineRepresentation);
+        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_MachineRepresentation::ctor(
-            this as *mut Operator1_MachineRepresentation,
+        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
+            this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kLoopExitValue as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"LoopExitValue".as_ptr(),
             1,
             0,
@@ -4265,208 +4013,69 @@ impl CommonOperatorGlobalCache_LoopExitValueOperator_9 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeOperator_19 {
+pub struct CommonOperatorGlobalCache_DeoptimizeOperator<const kReason: u8> {
     pub base: Operator1_DeoptimizeParameters,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeOperator_19_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeOperator_19),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeOperator_19),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_19, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_19) -> usize,
+pub struct CommonOperatorGlobalCache_DeoptimizeOperator_vtable<const kReason: u8> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeOperator<kReason>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeOperator<kReason>),
+    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator<kReason>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator<kReason>) -> usize,
     pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_19, *mut ostream, Operator_PrintVerbosity),
+        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator<kReason>, *mut ostream, Operator_PrintVerbosity),
     pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_19, *mut ostream, Operator_PrintVerbosity),
+        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator<kReason>, *mut ostream, Operator_PrintVerbosity),
 }
 
 pub static CommonOperatorGlobalCache_DeoptimizeOperator_19_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeOperator_19_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeOperator_vtable<19>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeOperator_19_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeOperator_19::dtor,
+    slots: CommonOperatorGlobalCache_DeoptimizeOperator_vtable::<19> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeOperator::<19>::compiler_dtor_1a31a,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeOperator_19::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_DeoptimizeOperator_19>());
+            CommonOperatorGlobalCache_DeoptimizeOperator::<19>::compiler_dtor_1a31a(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_DeoptimizeOperator<19>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
         },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
         },
     },
 },));
 
-impl CommonOperatorGlobalCache_DeoptimizeOperator_19 {
+impl CommonOperatorGlobalCache_DeoptimizeOperator<19> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
+    pub unsafe fn compiler_dtor_1a31a(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeOperator_20 {
-    pub base: Operator1_DeoptimizeParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeOperator_20_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeOperator_20),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeOperator_20),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_20, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_20) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_20, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_20, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_DeoptimizeOperator_20_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeOperator_20_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeOperator_20_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeOperator_20::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeOperator_20::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_DeoptimizeOperator_20>());
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_DeoptimizeOperator_20 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeOperator_29 {
-    pub base: Operator1_DeoptimizeParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeOperator_29_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeOperator_29),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeOperator_29),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_29, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_29) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_29, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_29, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_DeoptimizeOperator_29_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeOperator_29_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeOperator_29_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeOperator_29::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeOperator_29::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_DeoptimizeOperator_29>());
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_DeoptimizeOperator_29 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeOperator_64 {
-    pub base: Operator1_DeoptimizeParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeOperator_64_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeOperator_64),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeOperator_64),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_64, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_64) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_64, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeOperator_64, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_DeoptimizeOperator_64_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeOperator_64_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeOperator_64_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeOperator_64::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeOperator_64::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_DeoptimizeOperator_64>());
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_DeoptimizeOperator_64 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
-    }
-}
-
-impl CommonOperatorGlobalCache_DeoptimizeOperator_19 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_ctor_65fcc(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimize as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -4484,10 +4093,52 @@ impl CommonOperatorGlobalCache_DeoptimizeOperator_19 {
     }
 }
 
-impl CommonOperatorGlobalCache_DeoptimizeOperator_20 {
+pub static CommonOperatorGlobalCache_DeoptimizeOperator_20_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeOperator_vtable<20>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_DeoptimizeOperator_vtable::<20> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeOperator::<20>::compiler_dtor_2e7a3,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_DeoptimizeOperator::<20>::compiler_dtor_2e7a3(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_DeoptimizeOperator<20>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_DeoptimizeOperator<20> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_dtor_2e7a3(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_78355(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimize as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -4505,10 +4156,52 @@ impl CommonOperatorGlobalCache_DeoptimizeOperator_20 {
     }
 }
 
-impl CommonOperatorGlobalCache_DeoptimizeOperator_29 {
+pub static CommonOperatorGlobalCache_DeoptimizeOperator_29_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeOperator_vtable<29>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_DeoptimizeOperator_vtable::<29> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeOperator::<29>::compiler_dtor_80a6c,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_DeoptimizeOperator::<29>::compiler_dtor_80a6c(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_DeoptimizeOperator<29>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_DeoptimizeOperator<29> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_dtor_80a6c(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_cee9f(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimize as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -4526,10 +4219,52 @@ impl CommonOperatorGlobalCache_DeoptimizeOperator_29 {
     }
 }
 
-impl CommonOperatorGlobalCache_DeoptimizeOperator_64 {
+pub static CommonOperatorGlobalCache_DeoptimizeOperator_64_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeOperator_vtable<64>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_DeoptimizeOperator_vtable::<64> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeOperator::<64>::compiler_dtor_a62b1,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_DeoptimizeOperator::<64>::compiler_dtor_a62b1(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_DeoptimizeOperator<64>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_DeoptimizeOperator<64> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_dtor_a62b1(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_84a56(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimize as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -4549,267 +4284,78 @@ impl CommonOperatorGlobalCache_DeoptimizeOperator_64 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeIfOperator_7 {
+pub struct CommonOperatorGlobalCache_DeoptimizeIfOperator<const kReason: u8> {
     pub base: Operator1_DeoptimizeParameters,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeIfOperator_7_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeIfOperator_7),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeIfOperator_7),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_7, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_7) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_7, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_7, *mut ostream, Operator_PrintVerbosity),
+pub struct CommonOperatorGlobalCache_DeoptimizeIfOperator_vtable<const kReason: u8> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeIfOperator<kReason>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeIfOperator<kReason>),
+    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator<kReason>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator<kReason>) -> usize,
+    pub PrintToImpl: unsafe fn(
+        *const CommonOperatorGlobalCache_DeoptimizeIfOperator<kReason>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
+    pub PrintParameter: unsafe fn(
+        *const CommonOperatorGlobalCache_DeoptimizeIfOperator<kReason>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
 }
 
 pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_7_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeIfOperator_7_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeIfOperator_vtable<7>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeIfOperator_7_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeIfOperator_7::dtor,
+    slots: CommonOperatorGlobalCache_DeoptimizeIfOperator_vtable::<7> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeIfOperator::<7>::compiler_dtor_9ae45,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeIfOperator_7::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_DeoptimizeIfOperator_7>());
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_DeoptimizeIfOperator_7 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeIfOperator_9 {
-    pub base: Operator1_DeoptimizeParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeIfOperator_9_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeIfOperator_9),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeIfOperator_9),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_9, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_9) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_9, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_9, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_9_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeIfOperator_9_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeIfOperator_9_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeIfOperator_9::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeIfOperator_9::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_DeoptimizeIfOperator_9>());
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_DeoptimizeIfOperator_9 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeIfOperator_29 {
-    pub base: Operator1_DeoptimizeParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeIfOperator_29_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeIfOperator_29),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeIfOperator_29),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_29, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_29) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_29, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_29, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_29_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeIfOperator_29_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeIfOperator_29_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeIfOperator_29::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeIfOperator_29::dtor(p0);
+            CommonOperatorGlobalCache_DeoptimizeIfOperator::<7>::compiler_dtor_9ae45(p0);
             ZoneObject::op_delete(
                 p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_DeoptimizeIfOperator_29>(),
+                size_of::<CommonOperatorGlobalCache_DeoptimizeIfOperator<7>>(),
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
         },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
         },
     },
 },));
 
-impl CommonOperatorGlobalCache_DeoptimizeIfOperator_29 {
+impl CommonOperatorGlobalCache_DeoptimizeIfOperator<7> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
+    pub unsafe fn compiler_dtor_9ae45(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeIfOperator_51 {
-    pub base: Operator1_DeoptimizeParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeIfOperator_51_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeIfOperator_51),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeIfOperator_51),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_51, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_51) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_51, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_51, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_51_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeIfOperator_51_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeIfOperator_51_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeIfOperator_51::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeIfOperator_51::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_DeoptimizeIfOperator_51>(),
-            );
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_DeoptimizeIfOperator_51 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeIfOperator_53 {
-    pub base: Operator1_DeoptimizeParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeIfOperator_53_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeIfOperator_53),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeIfOperator_53),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_53, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_53) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_53, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeIfOperator_53, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_53_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeIfOperator_53_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeIfOperator_53_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeIfOperator_53::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeIfOperator_53::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_DeoptimizeIfOperator_53>(),
-            );
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_DeoptimizeIfOperator_53 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
-    }
-}
-
-impl CommonOperatorGlobalCache_DeoptimizeIfOperator_7 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_ctor_3bf04(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimizeIf as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -4827,10 +4373,55 @@ impl CommonOperatorGlobalCache_DeoptimizeIfOperator_7 {
     }
 }
 
-impl CommonOperatorGlobalCache_DeoptimizeIfOperator_9 {
+pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_9_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeIfOperator_vtable<9>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_DeoptimizeIfOperator_vtable::<9> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeIfOperator::<9>::compiler_dtor_d2fb5,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_DeoptimizeIfOperator::<9>::compiler_dtor_d2fb5(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_DeoptimizeIfOperator<9>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_DeoptimizeIfOperator<9> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_dtor_d2fb5(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_60209(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimizeIf as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -4848,10 +4439,55 @@ impl CommonOperatorGlobalCache_DeoptimizeIfOperator_9 {
     }
 }
 
-impl CommonOperatorGlobalCache_DeoptimizeIfOperator_29 {
+pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_29_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeIfOperator_vtable<29>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_DeoptimizeIfOperator_vtable::<29> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeIfOperator::<29>::compiler_dtor_85e9e,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_DeoptimizeIfOperator::<29>::compiler_dtor_85e9e(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_DeoptimizeIfOperator<29>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_DeoptimizeIfOperator<29> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_dtor_85e9e(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_0866a(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimizeIf as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -4869,10 +4505,55 @@ impl CommonOperatorGlobalCache_DeoptimizeIfOperator_29 {
     }
 }
 
-impl CommonOperatorGlobalCache_DeoptimizeIfOperator_51 {
+pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_51_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeIfOperator_vtable<51>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_DeoptimizeIfOperator_vtable::<51> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeIfOperator::<51>::compiler_dtor_7ac40,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_DeoptimizeIfOperator::<51>::compiler_dtor_7ac40(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_DeoptimizeIfOperator<51>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_DeoptimizeIfOperator<51> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_dtor_7ac40(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_2b926(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimizeIf as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -4890,10 +4571,55 @@ impl CommonOperatorGlobalCache_DeoptimizeIfOperator_51 {
     }
 }
 
-impl CommonOperatorGlobalCache_DeoptimizeIfOperator_53 {
+pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_53_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeIfOperator_vtable<53>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_DeoptimizeIfOperator_vtable::<53> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeIfOperator::<53>::compiler_dtor_5f073,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_DeoptimizeIfOperator::<53>::compiler_dtor_5f073(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_DeoptimizeIfOperator<53>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_DeoptimizeIfOperator<53> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_dtor_5f073(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_cb792(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimizeIf as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -4913,432 +4639,78 @@ impl CommonOperatorGlobalCache_DeoptimizeIfOperator_53 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27 {
+pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator<const kReason: u8> {
     pub base: Operator1_DeoptimizeParameters,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27, *mut ostream, Operator_PrintVerbosity),
+pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable<const kReason: u8> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator<kReason>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator<kReason>),
+    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator<kReason>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator<kReason>) -> usize,
+    pub PrintToImpl: unsafe fn(
+        *const CommonOperatorGlobalCache_DeoptimizeUnlessOperator<kReason>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
+    pub PrintParameter: unsafe fn(
+        *const CommonOperatorGlobalCache_DeoptimizeUnlessOperator<kReason>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
 }
 
 pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable<27>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27::dtor,
+    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable::<27> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<27>::compiler_dtor_f05ac,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27::dtor(p0);
+            CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<27>::compiler_dtor_f05ac(p0);
             ZoneObject::op_delete(
                 p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27>(),
+                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator<27>>(),
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
         },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
         },
     },
 },));
 
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27 {
+impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<27> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
+    pub unsafe fn compiler_dtor_f05ac(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28 {
-    pub base: Operator1_DeoptimizeParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28>(),
-            );
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33 {
-    pub base: Operator1_DeoptimizeParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33>(),
-            );
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39 {
-    pub base: Operator1_DeoptimizeParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39>(),
-            );
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40 {
-    pub base: Operator1_DeoptimizeParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40>(),
-            );
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0 {
-    pub base: Operator1_DeoptimizeParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0>(),
-            );
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63 {
-    pub base: Operator1_DeoptimizeParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63>(),
-            );
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64 {
-    pub base: Operator1_DeoptimizeParameters,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64_vtable {
-        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64>(),
-            );
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::Equals(p0 as *const Operator1_DeoptimizeParameters, p1)
-        },
-        HashCode: |p0| unsafe { Operator1_DeoptimizeParameters::HashCode(p0 as *const Operator1_DeoptimizeParameters) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintToImpl(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::PrintParameter(p0 as *const Operator1_DeoptimizeParameters, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::dtor(this as *mut Operator1_DeoptimizeParameters);
-    }
-}
-
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_ctor_91b02(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -5356,10 +4728,55 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27 {
     }
 }
 
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28 {
+pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable<28>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable::<28> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<28>::compiler_dtor_fcc9d,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<28>::compiler_dtor_fcc9d(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator<28>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<28> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_dtor_fcc9d(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_42e20(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -5377,10 +4794,55 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28 {
     }
 }
 
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33 {
+pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable<33>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable::<33> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<33>::compiler_dtor_79fb8,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<33>::compiler_dtor_79fb8(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator<33>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<33> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_dtor_79fb8(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_25826(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -5398,10 +4860,55 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33 {
     }
 }
 
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39 {
+pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable<39>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable::<39> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<39>::compiler_dtor_52c00,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<39>::compiler_dtor_52c00(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator<39>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<39> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_dtor_52c00(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_d0a04(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -5419,10 +4926,55 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39 {
     }
 }
 
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40 {
+pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable<40>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable::<40> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<40>::compiler_dtor_0b2a2,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<40>::compiler_dtor_0b2a2(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator<40>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<40> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_dtor_0b2a2(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_36765(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -5440,10 +4992,55 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40 {
     }
 }
 
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0 {
+pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable<0>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable::<0> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<0>::compiler_dtor_5d19b,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<0>::compiler_dtor_5d19b(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator<0>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<0> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_dtor_5d19b(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_4d5f0(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -5461,10 +5058,55 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63 {
+pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable<63>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable::<63> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<63>::compiler_dtor_44eba,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<63>::compiler_dtor_44eba(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator<63>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<63> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_dtor_44eba(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_5950f(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -5482,10 +5124,55 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63 {
     }
 }
 
-impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64 {
+pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable<64>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_DeoptimizeUnlessOperator_vtable::<64> {
+        destroy: CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<64>::compiler_dtor_9760e,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_DeoptimizeUnlessOperator::<64>::compiler_dtor_9760e(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_DeoptimizeUnlessOperator<64>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1_DeoptimizeParameters,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<64> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor(
+    pub unsafe fn compiler_dtor_9760e(this: *mut Self) {
+        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_29d97(this: *mut Self) {
+        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
             IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
@@ -5505,177 +5192,75 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapIfOperator_1525_0 {
-    pub base: Operator1_TrapId,
+pub struct CommonOperatorGlobalCache_TrapIfOperator<const trap_id: i32, const has_frame_state: bool> {
+    pub base: Operator1_i32,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapIfOperator_1525_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapIfOperator_1525_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapIfOperator_1525_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1525_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1525_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1525_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1525_0, *mut ostream, Operator_PrintVerbosity),
+pub struct CommonOperatorGlobalCache_TrapIfOperator_vtable<const trap_id: i32, const has_frame_state: bool> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapIfOperator<trap_id, has_frame_state>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapIfOperator<trap_id, has_frame_state>),
+    pub Equals:
+        unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator<trap_id, has_frame_state>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator<trap_id, has_frame_state>) -> usize,
+    pub PrintToImpl: unsafe fn(
+        *const CommonOperatorGlobalCache_TrapIfOperator<trap_id, has_frame_state>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
+    pub PrintParameter: unsafe fn(
+        *const CommonOperatorGlobalCache_TrapIfOperator<trap_id, has_frame_state>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
 }
 
 pub static CommonOperatorGlobalCache_TrapIfOperator_1525_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapIfOperator_1525_0_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_TrapIfOperator_vtable<1525, false>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapIfOperator_1525_0_vtable {
-        destroy: CommonOperatorGlobalCache_TrapIfOperator_1525_0::dtor,
+    slots: CommonOperatorGlobalCache_TrapIfOperator_vtable::<1525, false> {
+        destroy: CommonOperatorGlobalCache_TrapIfOperator::<1525, false>::compiler_dtor_c81e6,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapIfOperator_1525_0::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_TrapIfOperator_1525_0>());
+            CommonOperatorGlobalCache_TrapIfOperator::<1525, false>::compiler_dtor_c81e6(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapIfOperator<1525, false>>(),
+            );
         },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
     },
 },));
 
-impl CommonOperatorGlobalCache_TrapIfOperator_1525_0 {
+impl CommonOperatorGlobalCache_TrapIfOperator<1525, false> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
+    pub unsafe fn compiler_dtor_c81e6(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapIfOperator_1525_1 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapIfOperator_1525_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapIfOperator_1525_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapIfOperator_1525_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1525_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1525_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1525_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1525_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapIfOperator_1525_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapIfOperator_1525_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapIfOperator_1525_1_vtable {
-        destroy: CommonOperatorGlobalCache_TrapIfOperator_1525_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapIfOperator_1525_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_TrapIfOperator_1525_1>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapIfOperator_1525_1 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapIfOperator_1527_0 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapIfOperator_1527_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapIfOperator_1527_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapIfOperator_1527_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1527_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1527_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1527_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1527_0, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapIfOperator_1527_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapIfOperator_1527_0_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapIfOperator_1527_0_vtable {
-        destroy: CommonOperatorGlobalCache_TrapIfOperator_1527_0::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapIfOperator_1527_0::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_TrapIfOperator_1527_0>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapIfOperator_1527_0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapIfOperator_1527_1 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapIfOperator_1527_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapIfOperator_1527_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapIfOperator_1527_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1527_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1527_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1527_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator_1527_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapIfOperator_1527_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapIfOperator_1527_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapIfOperator_1527_1_vtable {
-        destroy: CommonOperatorGlobalCache_TrapIfOperator_1527_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapIfOperator_1527_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_TrapIfOperator_1527_1>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapIfOperator_1527_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-impl CommonOperatorGlobalCache_TrapIfOperator_1525_0 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_ctor_f3542(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapIf as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapIf".as_ptr(),
@@ -5692,11 +5277,51 @@ impl CommonOperatorGlobalCache_TrapIfOperator_1525_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapIfOperator_1525_1 {
+pub static CommonOperatorGlobalCache_TrapIfOperator_1525_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapIfOperator_vtable<1525, true>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapIfOperator_vtable::<1525, true> {
+        destroy: CommonOperatorGlobalCache_TrapIfOperator::<1525, true>::compiler_dtor_41a90,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapIfOperator::<1525, true>::compiler_dtor_41a90(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapIfOperator<1525, true>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapIfOperator<1525, true> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_41a90(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_1b334(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapIf as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapIf".as_ptr(),
@@ -5713,11 +5338,51 @@ impl CommonOperatorGlobalCache_TrapIfOperator_1525_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapIfOperator_1527_0 {
+pub static CommonOperatorGlobalCache_TrapIfOperator_1527_0_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapIfOperator_vtable<1527, false>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapIfOperator_vtable::<1527, false> {
+        destroy: CommonOperatorGlobalCache_TrapIfOperator::<1527, false>::compiler_dtor_4044e,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapIfOperator::<1527, false>::compiler_dtor_4044e(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapIfOperator<1527, false>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapIfOperator<1527, false> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_4044e(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_f1539(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapIf as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapIf".as_ptr(),
@@ -5734,11 +5399,51 @@ impl CommonOperatorGlobalCache_TrapIfOperator_1527_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapIfOperator_1527_1 {
+pub static CommonOperatorGlobalCache_TrapIfOperator_1527_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapIfOperator_vtable<1527, true>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapIfOperator_vtable::<1527, true> {
+        destroy: CommonOperatorGlobalCache_TrapIfOperator::<1527, true>::compiler_dtor_d235a,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapIfOperator::<1527, true>::compiler_dtor_d235a(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapIfOperator<1527, true>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapIfOperator<1527, true> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_d235a(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_85150(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapIf as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapIf".as_ptr(),
@@ -5757,819 +5462,77 @@ impl CommonOperatorGlobalCache_TrapIfOperator_1527_1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1524_0 {
-    pub base: Operator1_TrapId,
+pub struct CommonOperatorGlobalCache_TrapUnlessOperator<const trap_id: i32, const has_frame_state: bool> {
+    pub base: Operator1_i32,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1524_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1524_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1524_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1524_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1524_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1524_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1524_0, *mut ostream, Operator_PrintVerbosity),
+pub struct CommonOperatorGlobalCache_TrapUnlessOperator_vtable<const trap_id: i32, const has_frame_state: bool> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator<trap_id, has_frame_state>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator<trap_id, has_frame_state>),
+    pub Equals: unsafe fn(
+        *const CommonOperatorGlobalCache_TrapUnlessOperator<trap_id, has_frame_state>,
+        *const Operator,
+    ) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator<trap_id, has_frame_state>) -> usize,
+    pub PrintToImpl: unsafe fn(
+        *const CommonOperatorGlobalCache_TrapUnlessOperator<trap_id, has_frame_state>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
+    pub PrintParameter: unsafe fn(
+        *const CommonOperatorGlobalCache_TrapUnlessOperator<trap_id, has_frame_state>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
 }
 
 pub static CommonOperatorGlobalCache_TrapUnlessOperator_1524_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1524_0_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1524, false>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1524_0_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1524_0::dtor,
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1524, false> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1524, false>::compiler_dtor_e1d12,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1524_0::dtor(p0);
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1524, false>::compiler_dtor_e1d12(p0);
             ZoneObject::op_delete(
                 p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1524_0>(),
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1524, false>>(),
             );
         },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
     },
 },));
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1524_0 {
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1524, false> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
+    pub unsafe fn compiler_dtor_e1d12(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1524_1 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1524_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1524_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1524_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1524_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1524_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1524_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1524_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1524_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1524_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1524_1_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1524_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1524_1::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1524_1>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1524_1 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1525_0 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1525_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1525_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1525_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1525_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1525_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1525_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1525_0, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1525_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1525_0_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1525_0_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1525_0::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1525_0::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1525_0>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1525_0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1525_1 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1525_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1525_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1525_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1525_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1525_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1525_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1525_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1525_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1525_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1525_1_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1525_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1525_1::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1525_1>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1525_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1527_0 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1527_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1527_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1527_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1527_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1527_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1527_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1527_0, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1527_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1527_0_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1527_0_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1527_0::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1527_0::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1527_0>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1527_0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1527_1 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1527_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1527_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1527_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1527_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1527_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1527_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1527_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1527_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1527_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1527_1_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1527_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1527_1::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1527_1>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1527_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1528_0 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1528_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1528_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1528_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1528_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1528_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1528_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1528_0, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1528_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1528_0_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1528_0_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1528_0::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1528_0::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1528_0>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1528_0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1528_1 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1528_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1528_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1528_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1528_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1528_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1528_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1528_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1528_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1528_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1528_1_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1528_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1528_1::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1528_1>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1528_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1522_0 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1522_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1522_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1522_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1522_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1522_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1522_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1522_0, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1522_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1522_0_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1522_0_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1522_0::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1522_0::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1522_0>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1522_0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1522_1 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1522_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1522_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1522_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1522_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1522_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1522_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1522_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1522_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1522_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1522_1_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1522_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1522_1::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1522_1>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1522_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1529_0 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1529_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1529_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1529_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1529_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1529_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1529_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1529_0, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1529_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1529_0_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1529_0_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1529_0::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1529_0::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1529_0>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1529_0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1529_1 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1529_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1529_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1529_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1529_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1529_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1529_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1529_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1529_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1529_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1529_1_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1529_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1529_1::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1529_1>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1529_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1526_0 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1526_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1526_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1526_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1526_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1526_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1526_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1526_0, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1526_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1526_0_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1526_0_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1526_0::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1526_0::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1526_0>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1526_0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1526_1 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1526_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1526_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1526_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1526_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1526_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1526_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1526_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1526_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1526_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1526_1_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1526_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1526_1::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1526_1>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1526_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1532_0 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1532_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1532_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1532_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1532_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1532_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1532_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1532_0, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1532_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1532_0_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1532_0_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1532_0::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1532_0::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1532_0>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1532_0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1532_1 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1532_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1532_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1532_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1532_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1532_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1532_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1532_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1532_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1532_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1532_1_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1532_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1532_1::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1532_1>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1532_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1520_0 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1520_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1520_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1520_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1520_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1520_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1520_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1520_0, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1520_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1520_0_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1520_0_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1520_0::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1520_0::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1520_0>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1520_0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1520_1 {
-    pub base: Operator1_TrapId,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_1520_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1520_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator_1520_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1520_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1520_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1520_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator_1520_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_TrapUnlessOperator_1520_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_1520_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_TrapUnlessOperator_1520_1_vtable {
-        destroy: CommonOperatorGlobalCache_TrapUnlessOperator_1520_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_TrapUnlessOperator_1520_1::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator_1520_1>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator1_TrapId::Equals(p0 as *const Operator1_TrapId, p1) },
-        HashCode: |p0| unsafe { Operator1_TrapId::HashCode(p0 as *const Operator1_TrapId) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_TrapId::PrintToImpl(p0 as *const Operator1_TrapId, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_TrapId::PrintParameter(p0 as *const Operator1_TrapId, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1520_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_TrapId::dtor(this as *mut Operator1_TrapId); }
-}
-
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1524_0 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_ctor_3efe0(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6586,11 +5549,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1524_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1524_1 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1524_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1524, true>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1524, true> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1524, true>::compiler_dtor_89b60,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1524, true>::compiler_dtor_89b60(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1524, true>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1524, true> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_89b60(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_d601b(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6607,11 +5610,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1524_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1525_0 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1525_0_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1525, false>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1525, false> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1525, false>::compiler_dtor_ea310,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1525, false>::compiler_dtor_ea310(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1525, false>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1525, false> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_ea310(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_aacc7(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6628,11 +5671,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1525_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1525_1 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1525_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1525, true>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1525, true> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1525, true>::compiler_dtor_2d3c4,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1525, true>::compiler_dtor_2d3c4(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1525, true>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1525, true> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_2d3c4(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_3ec3b(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6649,11 +5732,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1525_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1527_0 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1527_0_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1527, false>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1527, false> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1527, false>::compiler_dtor_a2fa4,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1527, false>::compiler_dtor_a2fa4(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1527, false>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1527, false> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_a2fa4(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_c4f4b(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6670,11 +5793,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1527_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1527_1 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1527_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1527, true>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1527, true> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1527, true>::compiler_dtor_f49bf,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1527, true>::compiler_dtor_f49bf(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1527, true>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1527, true> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_f49bf(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_1c0f4(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6691,11 +5854,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1527_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1528_0 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1528_0_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1528, false>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1528, false> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1528, false>::compiler_dtor_09e8d,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1528, false>::compiler_dtor_09e8d(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1528, false>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1528, false> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_09e8d(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_1dd3f(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6712,11 +5915,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1528_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1528_1 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1528_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1528, true>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1528, true> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1528, true>::compiler_dtor_42f02,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1528, true>::compiler_dtor_42f02(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1528, true>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1528, true> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_42f02(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_48936(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6733,11 +5976,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1528_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1522_0 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1522_0_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1522, false>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1522, false> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1522, false>::compiler_dtor_48e58,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1522, false>::compiler_dtor_48e58(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1522, false>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1522, false> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_48e58(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_66a1f(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6754,11 +6037,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1522_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1522_1 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1522_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1522, true>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1522, true> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1522, true>::compiler_dtor_e1fc4,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1522, true>::compiler_dtor_e1fc4(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1522, true>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1522, true> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_e1fc4(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_2a56f(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6775,11 +6098,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1522_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1529_0 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1529_0_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1529, false>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1529, false> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1529, false>::compiler_dtor_2f642,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1529, false>::compiler_dtor_2f642(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1529, false>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1529, false> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_2f642(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_a0bd8(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6796,11 +6159,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1529_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1529_1 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1529_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1529, true>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1529, true> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1529, true>::compiler_dtor_f0e14,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1529, true>::compiler_dtor_f0e14(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1529, true>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1529, true> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_f0e14(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_52263(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6817,11 +6220,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1529_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1526_0 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1526_0_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1526, false>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1526, false> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1526, false>::compiler_dtor_5f750,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1526, false>::compiler_dtor_5f750(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1526, false>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1526, false> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_5f750(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_bcee3(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6838,11 +6281,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1526_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1526_1 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1526_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1526, true>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1526, true> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1526, true>::compiler_dtor_5956a,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1526, true>::compiler_dtor_5956a(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1526, true>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1526, true> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_5956a(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_17e52(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6859,11 +6342,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1526_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1532_0 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1532_0_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1532, false>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1532, false> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1532, false>::compiler_dtor_da82f,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1532, false>::compiler_dtor_da82f(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1532, false>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1532, false> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_da82f(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_fb8ac(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6880,11 +6403,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1532_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1532_1 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1532_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1532, true>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1532, true> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1532, true>::compiler_dtor_bebf8,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1532, true>::compiler_dtor_bebf8(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1532, true>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1532, true> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_bebf8(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_a2e7b(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6901,11 +6464,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1532_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1520_0 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1520_0_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1520, false>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1520, false> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1520, false>::compiler_dtor_f0341,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1520, false>::compiler_dtor_f0341(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1520, false>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1520, false> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_f0341(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_ce0da(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6922,11 +6525,51 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1520_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_TrapUnlessOperator_1520_1 {
+pub static CommonOperatorGlobalCache_TrapUnlessOperator_1520_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_TrapUnlessOperator_vtable<1520, true>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_TrapUnlessOperator_vtable::<1520, true> {
+        destroy: CommonOperatorGlobalCache_TrapUnlessOperator::<1520, true>::compiler_dtor_f0226,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_TrapUnlessOperator::<1520, true>::compiler_dtor_f0226(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_TrapUnlessOperator<1520, true>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1_i32,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_TrapUnlessOperator<1520, true> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_TrapId::ctor(
-            this as *mut Operator1_TrapId,
+    pub unsafe fn compiler_dtor_f0226(this: *mut Self) {
+        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_cb5b5(this: *mut Self) {
+        Operator1_i32::ctor_TrapId(
+            this as *mut Operator1_i32,
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
@@ -6945,471 +6588,78 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator_1520_1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_1_2 {
-    pub base: Operator1_MachineRepresentation,
+pub struct CommonOperatorGlobalCache_PhiOperator<const kRep: u8, const kInputCount: i32> {
+    pub base: Operator1_AtomicMemoryOrder,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_1_2_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_1_2),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_1_2),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_1_2, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_1_2) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_1_2, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_1_2, *mut ostream, Operator_PrintVerbosity),
+pub struct CommonOperatorGlobalCache_PhiOperator_vtable<const kRep: u8, const kInputCount: i32> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator<kRep, kInputCount>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator<kRep, kInputCount>),
+    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator<kRep, kInputCount>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator<kRep, kInputCount>) -> usize,
+    pub PrintToImpl: unsafe fn(
+        *const CommonOperatorGlobalCache_PhiOperator<kRep, kInputCount>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
+    pub PrintParameter: unsafe fn(
+        *const CommonOperatorGlobalCache_PhiOperator<kRep, kInputCount>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
 }
 
 pub static CommonOperatorGlobalCache_PhiOperator_1_2_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_PhiOperator_1_2_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_PhiOperator_vtable<1, 2>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_PhiOperator_1_2_vtable {
-        destroy: CommonOperatorGlobalCache_PhiOperator_1_2::dtor,
+    slots: CommonOperatorGlobalCache_PhiOperator_vtable::<1, 2> {
+        destroy: CommonOperatorGlobalCache_PhiOperator::<1, 2>::compiler_dtor_20316,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_PhiOperator_1_2::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator_1_2>());
+            CommonOperatorGlobalCache_PhiOperator::<1, 2>::compiler_dtor_20316(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<1, 2>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_MachineRepresentation::Equals(p0 as *const Operator1_MachineRepresentation, p1)
+            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+            )
         },
         HashCode: |p0| unsafe {
-            Operator1_MachineRepresentation::HashCode(p0 as *const Operator1_MachineRepresentation)
+            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintToImpl(p0 as *const Operator1_MachineRepresentation, p1, p2)
+            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintParameter(p0 as *const Operator1_MachineRepresentation, p1, p2)
+            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
         },
     },
 },));
 
-impl CommonOperatorGlobalCache_PhiOperator_1_2 {
+impl CommonOperatorGlobalCache_PhiOperator<1, 2> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_MachineRepresentation::dtor(this as *mut Operator1_MachineRepresentation);
+    pub unsafe fn compiler_dtor_20316(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_18_2 {
-    pub base: Operator1_MachineRepresentation,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_18_2_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_18_2),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_18_2),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_18_2, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_18_2) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_18_2, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_18_2, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_PhiOperator_18_2_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_PhiOperator_18_2_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_PhiOperator_18_2_vtable {
-        destroy: CommonOperatorGlobalCache_PhiOperator_18_2::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_PhiOperator_18_2::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator_18_2>());
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_MachineRepresentation::Equals(p0 as *const Operator1_MachineRepresentation, p1)
-        },
-        HashCode: |p0| unsafe {
-            Operator1_MachineRepresentation::HashCode(p0 as *const Operator1_MachineRepresentation)
-        },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintToImpl(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintParameter(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_PhiOperator_18_2 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_MachineRepresentation::dtor(this as *mut Operator1_MachineRepresentation);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_9_1 {
-    pub base: Operator1_MachineRepresentation,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_9_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_9_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_9_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_1) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_PhiOperator_9_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_PhiOperator_9_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_PhiOperator_9_1_vtable {
-        destroy: CommonOperatorGlobalCache_PhiOperator_9_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_PhiOperator_9_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator_9_1>());
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_MachineRepresentation::Equals(p0 as *const Operator1_MachineRepresentation, p1)
-        },
-        HashCode: |p0| unsafe {
-            Operator1_MachineRepresentation::HashCode(p0 as *const Operator1_MachineRepresentation)
-        },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintToImpl(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintParameter(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_PhiOperator_9_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_MachineRepresentation::dtor(this as *mut Operator1_MachineRepresentation);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_9_2 {
-    pub base: Operator1_MachineRepresentation,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_9_2_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_9_2),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_9_2),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_2, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_2) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_2, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_2, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_PhiOperator_9_2_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_PhiOperator_9_2_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_PhiOperator_9_2_vtable {
-        destroy: CommonOperatorGlobalCache_PhiOperator_9_2::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_PhiOperator_9_2::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator_9_2>());
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_MachineRepresentation::Equals(p0 as *const Operator1_MachineRepresentation, p1)
-        },
-        HashCode: |p0| unsafe {
-            Operator1_MachineRepresentation::HashCode(p0 as *const Operator1_MachineRepresentation)
-        },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintToImpl(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintParameter(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_PhiOperator_9_2 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_MachineRepresentation::dtor(this as *mut Operator1_MachineRepresentation);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_9_3 {
-    pub base: Operator1_MachineRepresentation,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_9_3_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_9_3),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_9_3),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_3, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_3) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_3, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_3, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_PhiOperator_9_3_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_PhiOperator_9_3_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_PhiOperator_9_3_vtable {
-        destroy: CommonOperatorGlobalCache_PhiOperator_9_3::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_PhiOperator_9_3::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator_9_3>());
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_MachineRepresentation::Equals(p0 as *const Operator1_MachineRepresentation, p1)
-        },
-        HashCode: |p0| unsafe {
-            Operator1_MachineRepresentation::HashCode(p0 as *const Operator1_MachineRepresentation)
-        },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintToImpl(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintParameter(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_PhiOperator_9_3 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_MachineRepresentation::dtor(this as *mut Operator1_MachineRepresentation);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_9_4 {
-    pub base: Operator1_MachineRepresentation,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_9_4_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_9_4),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_9_4),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_4, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_4) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_4, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_4, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_PhiOperator_9_4_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_PhiOperator_9_4_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_PhiOperator_9_4_vtable {
-        destroy: CommonOperatorGlobalCache_PhiOperator_9_4::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_PhiOperator_9_4::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator_9_4>());
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_MachineRepresentation::Equals(p0 as *const Operator1_MachineRepresentation, p1)
-        },
-        HashCode: |p0| unsafe {
-            Operator1_MachineRepresentation::HashCode(p0 as *const Operator1_MachineRepresentation)
-        },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintToImpl(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintParameter(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_PhiOperator_9_4 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_MachineRepresentation::dtor(this as *mut Operator1_MachineRepresentation);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_9_5 {
-    pub base: Operator1_MachineRepresentation,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_9_5_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_9_5),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_9_5),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_5, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_5) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_5, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_5, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_PhiOperator_9_5_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_PhiOperator_9_5_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_PhiOperator_9_5_vtable {
-        destroy: CommonOperatorGlobalCache_PhiOperator_9_5::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_PhiOperator_9_5::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator_9_5>());
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_MachineRepresentation::Equals(p0 as *const Operator1_MachineRepresentation, p1)
-        },
-        HashCode: |p0| unsafe {
-            Operator1_MachineRepresentation::HashCode(p0 as *const Operator1_MachineRepresentation)
-        },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintToImpl(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintParameter(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_PhiOperator_9_5 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_MachineRepresentation::dtor(this as *mut Operator1_MachineRepresentation);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_9_6 {
-    pub base: Operator1_MachineRepresentation,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_9_6_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_9_6),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_9_6),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_6, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_6) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_6, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_9_6, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_PhiOperator_9_6_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_PhiOperator_9_6_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_PhiOperator_9_6_vtable {
-        destroy: CommonOperatorGlobalCache_PhiOperator_9_6::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_PhiOperator_9_6::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator_9_6>());
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_MachineRepresentation::Equals(p0 as *const Operator1_MachineRepresentation, p1)
-        },
-        HashCode: |p0| unsafe {
-            Operator1_MachineRepresentation::HashCode(p0 as *const Operator1_MachineRepresentation)
-        },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintToImpl(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintParameter(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_PhiOperator_9_6 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_MachineRepresentation::dtor(this as *mut Operator1_MachineRepresentation);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_4_2 {
-    pub base: Operator1_MachineRepresentation,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_PhiOperator_4_2_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_4_2),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_PhiOperator_4_2),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_4_2, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_4_2) -> usize,
-    pub PrintToImpl: unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_4_2, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_PhiOperator_4_2, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_PhiOperator_4_2_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_PhiOperator_4_2_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_PhiOperator_4_2_vtable {
-        destroy: CommonOperatorGlobalCache_PhiOperator_4_2::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_PhiOperator_4_2::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator_4_2>());
-        },
-        Equals: |p0, p1| unsafe {
-            Operator1_MachineRepresentation::Equals(p0 as *const Operator1_MachineRepresentation, p1)
-        },
-        HashCode: |p0| unsafe {
-            Operator1_MachineRepresentation::HashCode(p0 as *const Operator1_MachineRepresentation)
-        },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintToImpl(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_MachineRepresentation::PrintParameter(p0 as *const Operator1_MachineRepresentation, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_PhiOperator_4_2 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_MachineRepresentation::dtor(this as *mut Operator1_MachineRepresentation);
-    }
-}
-
-impl CommonOperatorGlobalCache_PhiOperator_1_2 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_MachineRepresentation::ctor(
-            this as *mut Operator1_MachineRepresentation,
+    pub unsafe fn compiler_ctor_5bf8c(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
+            this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Phi".as_ptr(),
             2,
             0,
@@ -7424,13 +6674,55 @@ impl CommonOperatorGlobalCache_PhiOperator_1_2 {
     }
 }
 
-impl CommonOperatorGlobalCache_PhiOperator_18_2 {
+pub static CommonOperatorGlobalCache_PhiOperator_18_2_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_PhiOperator_vtable<18, 2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_PhiOperator_vtable::<18, 2> {
+        destroy: CommonOperatorGlobalCache_PhiOperator::<18, 2>::compiler_dtor_44474,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_PhiOperator::<18, 2>::compiler_dtor_44474(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<18, 2>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_PhiOperator<18, 2> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_MachineRepresentation::ctor(
-            this as *mut Operator1_MachineRepresentation,
+    pub unsafe fn compiler_dtor_44474(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_a294f(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
+            this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Phi".as_ptr(),
             2,
             0,
@@ -7445,13 +6737,55 @@ impl CommonOperatorGlobalCache_PhiOperator_18_2 {
     }
 }
 
-impl CommonOperatorGlobalCache_PhiOperator_9_1 {
+pub static CommonOperatorGlobalCache_PhiOperator_9_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_PhiOperator_vtable<9, 1>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_PhiOperator_vtable::<9, 1> {
+        destroy: CommonOperatorGlobalCache_PhiOperator::<9, 1>::compiler_dtor_c8e83,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_PhiOperator::<9, 1>::compiler_dtor_c8e83(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<9, 1>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_PhiOperator<9, 1> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_MachineRepresentation::ctor(
-            this as *mut Operator1_MachineRepresentation,
+    pub unsafe fn compiler_dtor_c8e83(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_859a4(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
+            this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Phi".as_ptr(),
             1,
             0,
@@ -7466,13 +6800,55 @@ impl CommonOperatorGlobalCache_PhiOperator_9_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_PhiOperator_9_2 {
+pub static CommonOperatorGlobalCache_PhiOperator_9_2_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_PhiOperator_vtable<9, 2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_PhiOperator_vtable::<9, 2> {
+        destroy: CommonOperatorGlobalCache_PhiOperator::<9, 2>::compiler_dtor_c39fc,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_PhiOperator::<9, 2>::compiler_dtor_c39fc(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<9, 2>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_PhiOperator<9, 2> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_MachineRepresentation::ctor(
-            this as *mut Operator1_MachineRepresentation,
+    pub unsafe fn compiler_dtor_c39fc(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_1ac92(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
+            this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Phi".as_ptr(),
             2,
             0,
@@ -7487,13 +6863,55 @@ impl CommonOperatorGlobalCache_PhiOperator_9_2 {
     }
 }
 
-impl CommonOperatorGlobalCache_PhiOperator_9_3 {
+pub static CommonOperatorGlobalCache_PhiOperator_9_3_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_PhiOperator_vtable<9, 3>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_PhiOperator_vtable::<9, 3> {
+        destroy: CommonOperatorGlobalCache_PhiOperator::<9, 3>::compiler_dtor_41d0e,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_PhiOperator::<9, 3>::compiler_dtor_41d0e(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<9, 3>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_PhiOperator<9, 3> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_MachineRepresentation::ctor(
-            this as *mut Operator1_MachineRepresentation,
+    pub unsafe fn compiler_dtor_41d0e(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_180ca(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
+            this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Phi".as_ptr(),
             3,
             0,
@@ -7508,13 +6926,55 @@ impl CommonOperatorGlobalCache_PhiOperator_9_3 {
     }
 }
 
-impl CommonOperatorGlobalCache_PhiOperator_9_4 {
+pub static CommonOperatorGlobalCache_PhiOperator_9_4_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_PhiOperator_vtable<9, 4>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_PhiOperator_vtable::<9, 4> {
+        destroy: CommonOperatorGlobalCache_PhiOperator::<9, 4>::compiler_dtor_75301,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_PhiOperator::<9, 4>::compiler_dtor_75301(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<9, 4>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_PhiOperator<9, 4> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_MachineRepresentation::ctor(
-            this as *mut Operator1_MachineRepresentation,
+    pub unsafe fn compiler_dtor_75301(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_511cc(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
+            this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Phi".as_ptr(),
             4,
             0,
@@ -7529,13 +6989,55 @@ impl CommonOperatorGlobalCache_PhiOperator_9_4 {
     }
 }
 
-impl CommonOperatorGlobalCache_PhiOperator_9_5 {
+pub static CommonOperatorGlobalCache_PhiOperator_9_5_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_PhiOperator_vtable<9, 5>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_PhiOperator_vtable::<9, 5> {
+        destroy: CommonOperatorGlobalCache_PhiOperator::<9, 5>::compiler_dtor_fb040,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_PhiOperator::<9, 5>::compiler_dtor_fb040(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<9, 5>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_PhiOperator<9, 5> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_MachineRepresentation::ctor(
-            this as *mut Operator1_MachineRepresentation,
+    pub unsafe fn compiler_dtor_fb040(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_48f31(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
+            this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Phi".as_ptr(),
             5,
             0,
@@ -7550,13 +7052,55 @@ impl CommonOperatorGlobalCache_PhiOperator_9_5 {
     }
 }
 
-impl CommonOperatorGlobalCache_PhiOperator_9_6 {
+pub static CommonOperatorGlobalCache_PhiOperator_9_6_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_PhiOperator_vtable<9, 6>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_PhiOperator_vtable::<9, 6> {
+        destroy: CommonOperatorGlobalCache_PhiOperator::<9, 6>::compiler_dtor_6865f,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_PhiOperator::<9, 6>::compiler_dtor_6865f(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<9, 6>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_PhiOperator<9, 6> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_MachineRepresentation::ctor(
-            this as *mut Operator1_MachineRepresentation,
+    pub unsafe fn compiler_dtor_6865f(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_9b517(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
+            this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Phi".as_ptr(),
             6,
             0,
@@ -7571,13 +7115,55 @@ impl CommonOperatorGlobalCache_PhiOperator_9_6 {
     }
 }
 
-impl CommonOperatorGlobalCache_PhiOperator_4_2 {
+pub static CommonOperatorGlobalCache_PhiOperator_4_2_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_PhiOperator_vtable<4, 2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_PhiOperator_vtable::<4, 2> {
+        destroy: CommonOperatorGlobalCache_PhiOperator::<4, 2>::compiler_dtor_32adf,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_PhiOperator::<4, 2>::compiler_dtor_32adf(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<4, 2>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1_AtomicMemoryOrder,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_PhiOperator<4, 2> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_MachineRepresentation::ctor(
-            this as *mut Operator1_MachineRepresentation,
+    pub unsafe fn compiler_dtor_32adf(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_e2a98(this: *mut Self) {
+        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
+            this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Phi".as_ptr(),
             2,
             0,
@@ -7594,36 +7180,37 @@ impl CommonOperatorGlobalCache_PhiOperator_4_2 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_InductionVariablePhiOperator_4 {
+pub struct CommonOperatorGlobalCache_InductionVariablePhiOperator<const kInputCount: i32> {
     pub base: Operator,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_InductionVariablePhiOperator_4_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_InductionVariablePhiOperator_4),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_InductionVariablePhiOperator_4),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_InductionVariablePhiOperator_4, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_InductionVariablePhiOperator_4) -> usize,
+pub struct CommonOperatorGlobalCache_InductionVariablePhiOperator_vtable<const kInputCount: i32> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_InductionVariablePhiOperator<kInputCount>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_InductionVariablePhiOperator<kInputCount>),
+    pub Equals:
+        unsafe fn(*const CommonOperatorGlobalCache_InductionVariablePhiOperator<kInputCount>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_InductionVariablePhiOperator<kInputCount>) -> usize,
     pub PrintToImpl: unsafe fn(
-        *const CommonOperatorGlobalCache_InductionVariablePhiOperator_4,
+        *const CommonOperatorGlobalCache_InductionVariablePhiOperator<kInputCount>,
         *mut ostream,
         Operator_PrintVerbosity,
     ),
 }
 
 pub static CommonOperatorGlobalCache_InductionVariablePhiOperator_4_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_InductionVariablePhiOperator_4_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_InductionVariablePhiOperator_vtable<4>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_InductionVariablePhiOperator_4_vtable {
-        destroy: CommonOperatorGlobalCache_InductionVariablePhiOperator_4::dtor,
+    slots: CommonOperatorGlobalCache_InductionVariablePhiOperator_vtable::<4> {
+        destroy: CommonOperatorGlobalCache_InductionVariablePhiOperator::<4>::compiler_dtor_b1a9e,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_InductionVariablePhiOperator_4::dtor(p0);
+            CommonOperatorGlobalCache_InductionVariablePhiOperator::<4>::compiler_dtor_b1a9e(p0);
             ZoneObject::op_delete(
                 p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_InductionVariablePhiOperator_4>(),
+                size_of::<CommonOperatorGlobalCache_InductionVariablePhiOperator<4>>(),
             );
         },
         Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
@@ -7632,153 +7219,16 @@ pub static CommonOperatorGlobalCache_InductionVariablePhiOperator_4_VTABLE: rt::
     },
 },));
 
-impl CommonOperatorGlobalCache_InductionVariablePhiOperator_4 {
+impl CommonOperatorGlobalCache_InductionVariablePhiOperator<4> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
+    pub unsafe fn compiler_dtor_b1a9e(this: *mut Self) { Operator::dtor(this as *mut Operator); }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_InductionVariablePhiOperator_5 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_InductionVariablePhiOperator_5_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_InductionVariablePhiOperator_5),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_InductionVariablePhiOperator_5),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_InductionVariablePhiOperator_5, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_InductionVariablePhiOperator_5) -> usize,
-    pub PrintToImpl: unsafe fn(
-        *const CommonOperatorGlobalCache_InductionVariablePhiOperator_5,
-        *mut ostream,
-        Operator_PrintVerbosity,
-    ),
-}
-
-pub static CommonOperatorGlobalCache_InductionVariablePhiOperator_5_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_InductionVariablePhiOperator_5_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_InductionVariablePhiOperator_5_vtable {
-        destroy: CommonOperatorGlobalCache_InductionVariablePhiOperator_5::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_InductionVariablePhiOperator_5::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_InductionVariablePhiOperator_5>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_InductionVariablePhiOperator_5 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_InductionVariablePhiOperator_6 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_InductionVariablePhiOperator_6_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_InductionVariablePhiOperator_6),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_InductionVariablePhiOperator_6),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_InductionVariablePhiOperator_6, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_InductionVariablePhiOperator_6) -> usize,
-    pub PrintToImpl: unsafe fn(
-        *const CommonOperatorGlobalCache_InductionVariablePhiOperator_6,
-        *mut ostream,
-        Operator_PrintVerbosity,
-    ),
-}
-
-pub static CommonOperatorGlobalCache_InductionVariablePhiOperator_6_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_InductionVariablePhiOperator_6_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_InductionVariablePhiOperator_6_vtable {
-        destroy: CommonOperatorGlobalCache_InductionVariablePhiOperator_6::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_InductionVariablePhiOperator_6::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_InductionVariablePhiOperator_6>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_InductionVariablePhiOperator_6 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_InductionVariablePhiOperator_7 {
-    pub base: Operator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_InductionVariablePhiOperator_7_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_InductionVariablePhiOperator_7),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_InductionVariablePhiOperator_7),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_InductionVariablePhiOperator_7, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_InductionVariablePhiOperator_7) -> usize,
-    pub PrintToImpl: unsafe fn(
-        *const CommonOperatorGlobalCache_InductionVariablePhiOperator_7,
-        *mut ostream,
-        Operator_PrintVerbosity,
-    ),
-}
-
-pub static CommonOperatorGlobalCache_InductionVariablePhiOperator_7_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_InductionVariablePhiOperator_7_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_InductionVariablePhiOperator_7_vtable {
-        destroy: CommonOperatorGlobalCache_InductionVariablePhiOperator_7::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_InductionVariablePhiOperator_7::dtor(p0);
-            ZoneObject::op_delete(
-                p0 as *mut rt::c_void,
-                size_of::<CommonOperatorGlobalCache_InductionVariablePhiOperator_7>(),
-            );
-        },
-        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
-        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_InductionVariablePhiOperator_7 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
-}
-
-impl CommonOperatorGlobalCache_InductionVariablePhiOperator_4 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_ctor_887a3(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kInductionVariablePhi as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"InductionVariablePhi".as_ptr(),
             4,
             0,
@@ -7792,13 +7242,36 @@ impl CommonOperatorGlobalCache_InductionVariablePhiOperator_4 {
     }
 }
 
-impl CommonOperatorGlobalCache_InductionVariablePhiOperator_5 {
+pub static CommonOperatorGlobalCache_InductionVariablePhiOperator_5_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_InductionVariablePhiOperator_vtable<5>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_InductionVariablePhiOperator_vtable::<5> {
+        destroy: CommonOperatorGlobalCache_InductionVariablePhiOperator::<5>::compiler_dtor_e9928,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_InductionVariablePhiOperator::<5>::compiler_dtor_e9928(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_InductionVariablePhiOperator<5>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_InductionVariablePhiOperator<5> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_e9928(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_48bd1(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kInductionVariablePhi as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"InductionVariablePhi".as_ptr(),
             5,
             0,
@@ -7812,13 +7285,36 @@ impl CommonOperatorGlobalCache_InductionVariablePhiOperator_5 {
     }
 }
 
-impl CommonOperatorGlobalCache_InductionVariablePhiOperator_6 {
+pub static CommonOperatorGlobalCache_InductionVariablePhiOperator_6_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_InductionVariablePhiOperator_vtable<6>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_InductionVariablePhiOperator_vtable::<6> {
+        destroy: CommonOperatorGlobalCache_InductionVariablePhiOperator::<6>::compiler_dtor_859ed,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_InductionVariablePhiOperator::<6>::compiler_dtor_859ed(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_InductionVariablePhiOperator<6>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_InductionVariablePhiOperator<6> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_859ed(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_ff2df(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kInductionVariablePhi as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"InductionVariablePhi".as_ptr(),
             6,
             0,
@@ -7832,13 +7328,36 @@ impl CommonOperatorGlobalCache_InductionVariablePhiOperator_6 {
     }
 }
 
-impl CommonOperatorGlobalCache_InductionVariablePhiOperator_7 {
+pub static CommonOperatorGlobalCache_InductionVariablePhiOperator_7_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_InductionVariablePhiOperator_vtable<7>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_InductionVariablePhiOperator_vtable::<7> {
+        destroy: CommonOperatorGlobalCache_InductionVariablePhiOperator::<7>::compiler_dtor_a133c,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_InductionVariablePhiOperator::<7>::compiler_dtor_a133c(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_InductionVariablePhiOperator<7>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe { Operator::Equals(p0 as *const Operator, p1) },
+        HashCode: |p0| unsafe { Operator::HashCode(p0 as *const Operator) },
+        PrintToImpl: |p0, p1, p2| unsafe { Operator::PrintToImpl(p0 as *const Operator, p1, p2) },
+    },
+},));
+
+impl CommonOperatorGlobalCache_InductionVariablePhiOperator<7> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn compiler_dtor_a133c(this: *mut Self) { Operator::dtor(this as *mut Operator); }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_03589(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kInductionVariablePhi as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"InductionVariablePhi".as_ptr(),
             7,
             0,
@@ -7854,333 +7373,69 @@ impl CommonOperatorGlobalCache_InductionVariablePhiOperator_7 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ParameterOperator_0 {
+pub struct CommonOperatorGlobalCache_ParameterOperator<const kIndex: i32> {
     pub base: Operator1_ParameterInfo,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ParameterOperator_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_0) -> usize,
+pub struct CommonOperatorGlobalCache_ParameterOperator_vtable<const kIndex: i32> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator<kIndex>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator<kIndex>),
+    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator<kIndex>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator<kIndex>) -> usize,
     pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_0, *mut ostream, Operator_PrintVerbosity),
+        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator<kIndex>, *mut ostream, Operator_PrintVerbosity),
     pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_0, *mut ostream, Operator_PrintVerbosity),
+        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator<kIndex>, *mut ostream, Operator_PrintVerbosity),
 }
 
 pub static CommonOperatorGlobalCache_ParameterOperator_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_ParameterOperator_0_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_ParameterOperator_vtable<0>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_ParameterOperator_0_vtable {
-        destroy: CommonOperatorGlobalCache_ParameterOperator_0::dtor,
+    slots: CommonOperatorGlobalCache_ParameterOperator_vtable::<0> {
+        destroy: CommonOperatorGlobalCache_ParameterOperator::<0>::compiler_dtor_7bd27,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_ParameterOperator_0::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator_0>());
+            CommonOperatorGlobalCache_ParameterOperator::<0>::compiler_dtor_7bd27(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator<0>>());
         },
-        Equals: |p0, p1| unsafe { Operator1_ParameterInfo::Equals(p0 as *const Operator1_ParameterInfo, p1) },
-        HashCode: |p0| unsafe { Operator1_ParameterInfo::HashCode(p0 as *const Operator1_ParameterInfo) },
+        Equals: |p0, p1| unsafe {
+            Operator1_ParameterInfo::compiler_Equals_Operator_ptr_const_78065(p0 as *const Operator1_ParameterInfo, p1)
+        },
+        HashCode: |p0| unsafe {
+            Operator1_ParameterInfo::compiler_HashCode_const_647d6(p0 as *const Operator1_ParameterInfo)
+        },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::PrintToImpl(p0 as *const Operator1_ParameterInfo, p1, p2)
+            Operator1_ParameterInfo::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
+                p0 as *const Operator1_ParameterInfo,
+                p1,
+                p2,
+            )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::PrintParameter(p0 as *const Operator1_ParameterInfo, p1, p2)
+            Operator1_ParameterInfo::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
+                p0 as *const Operator1_ParameterInfo,
+                p1,
+                p2,
+            )
         },
     },
 },));
 
-impl CommonOperatorGlobalCache_ParameterOperator_0 {
+impl CommonOperatorGlobalCache_ParameterOperator<0> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_ParameterInfo::dtor(this as *mut Operator1_ParameterInfo); }
-}
+    pub unsafe fn compiler_dtor_7bd27(this: *mut Self) {
+        Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
+    }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ParameterOperator_1 {
-    pub base: Operator1_ParameterInfo,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ParameterOperator_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_ParameterOperator_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_ParameterOperator_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_ParameterOperator_1_vtable {
-        destroy: CommonOperatorGlobalCache_ParameterOperator_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_ParameterOperator_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator_1>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_ParameterInfo::Equals(p0 as *const Operator1_ParameterInfo, p1) },
-        HashCode: |p0| unsafe { Operator1_ParameterInfo::HashCode(p0 as *const Operator1_ParameterInfo) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::PrintToImpl(p0 as *const Operator1_ParameterInfo, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::PrintParameter(p0 as *const Operator1_ParameterInfo, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_ParameterOperator_1 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_ParameterInfo::dtor(this as *mut Operator1_ParameterInfo); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ParameterOperator_2 {
-    pub base: Operator1_ParameterInfo,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ParameterOperator_2_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator_2),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator_2),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_2, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_2) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_2, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_2, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_ParameterOperator_2_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_ParameterOperator_2_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_ParameterOperator_2_vtable {
-        destroy: CommonOperatorGlobalCache_ParameterOperator_2::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_ParameterOperator_2::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator_2>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_ParameterInfo::Equals(p0 as *const Operator1_ParameterInfo, p1) },
-        HashCode: |p0| unsafe { Operator1_ParameterInfo::HashCode(p0 as *const Operator1_ParameterInfo) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::PrintToImpl(p0 as *const Operator1_ParameterInfo, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::PrintParameter(p0 as *const Operator1_ParameterInfo, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_ParameterOperator_2 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_ParameterInfo::dtor(this as *mut Operator1_ParameterInfo); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ParameterOperator_3 {
-    pub base: Operator1_ParameterInfo,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ParameterOperator_3_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator_3),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator_3),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_3, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_3) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_3, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_3, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_ParameterOperator_3_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_ParameterOperator_3_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_ParameterOperator_3_vtable {
-        destroy: CommonOperatorGlobalCache_ParameterOperator_3::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_ParameterOperator_3::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator_3>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_ParameterInfo::Equals(p0 as *const Operator1_ParameterInfo, p1) },
-        HashCode: |p0| unsafe { Operator1_ParameterInfo::HashCode(p0 as *const Operator1_ParameterInfo) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::PrintToImpl(p0 as *const Operator1_ParameterInfo, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::PrintParameter(p0 as *const Operator1_ParameterInfo, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_ParameterOperator_3 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_ParameterInfo::dtor(this as *mut Operator1_ParameterInfo); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ParameterOperator_4 {
-    pub base: Operator1_ParameterInfo,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ParameterOperator_4_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator_4),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator_4),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_4, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_4) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_4, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_4, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_ParameterOperator_4_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_ParameterOperator_4_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_ParameterOperator_4_vtable {
-        destroy: CommonOperatorGlobalCache_ParameterOperator_4::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_ParameterOperator_4::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator_4>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_ParameterInfo::Equals(p0 as *const Operator1_ParameterInfo, p1) },
-        HashCode: |p0| unsafe { Operator1_ParameterInfo::HashCode(p0 as *const Operator1_ParameterInfo) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::PrintToImpl(p0 as *const Operator1_ParameterInfo, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::PrintParameter(p0 as *const Operator1_ParameterInfo, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_ParameterOperator_4 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_ParameterInfo::dtor(this as *mut Operator1_ParameterInfo); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ParameterOperator_5 {
-    pub base: Operator1_ParameterInfo,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ParameterOperator_5_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator_5),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator_5),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_5, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_5) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_5, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_5, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_ParameterOperator_5_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_ParameterOperator_5_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_ParameterOperator_5_vtable {
-        destroy: CommonOperatorGlobalCache_ParameterOperator_5::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_ParameterOperator_5::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator_5>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_ParameterInfo::Equals(p0 as *const Operator1_ParameterInfo, p1) },
-        HashCode: |p0| unsafe { Operator1_ParameterInfo::HashCode(p0 as *const Operator1_ParameterInfo) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::PrintToImpl(p0 as *const Operator1_ParameterInfo, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::PrintParameter(p0 as *const Operator1_ParameterInfo, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_ParameterOperator_5 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_ParameterInfo::dtor(this as *mut Operator1_ParameterInfo); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ParameterOperator_6 {
-    pub base: Operator1_ParameterInfo,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ParameterOperator_6_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator_6),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ParameterOperator_6),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_6, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_6) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_6, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_ParameterOperator_6, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_ParameterOperator_6_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_ParameterOperator_6_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_ParameterOperator_6_vtable {
-        destroy: CommonOperatorGlobalCache_ParameterOperator_6::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_ParameterOperator_6::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator_6>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_ParameterInfo::Equals(p0 as *const Operator1_ParameterInfo, p1) },
-        HashCode: |p0| unsafe { Operator1_ParameterInfo::HashCode(p0 as *const Operator1_ParameterInfo) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::PrintToImpl(p0 as *const Operator1_ParameterInfo, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::PrintParameter(p0 as *const Operator1_ParameterInfo, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_ParameterOperator_6 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_ParameterInfo::dtor(this as *mut Operator1_ParameterInfo); }
-}
-
-impl CommonOperatorGlobalCache_ParameterOperator_0 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_ParameterInfo::ctor(
+    pub unsafe fn compiler_ctor_5a3cf(this: *mut Self) {
+        Operator1_ParameterInfo::ctor_ParameterInfo(
             this as *mut Operator1_ParameterInfo,
             IrOpcode::kParameter as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Parameter".as_ptr(),
             1,
             0,
@@ -8195,13 +7450,52 @@ impl CommonOperatorGlobalCache_ParameterOperator_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_ParameterOperator_1 {
+pub static CommonOperatorGlobalCache_ParameterOperator_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_ParameterOperator_vtable<1>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_ParameterOperator_vtable::<1> {
+        destroy: CommonOperatorGlobalCache_ParameterOperator::<1>::compiler_dtor_7c79e,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_ParameterOperator::<1>::compiler_dtor_7c79e(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator<1>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_ParameterInfo::compiler_Equals_Operator_ptr_const_78065(p0 as *const Operator1_ParameterInfo, p1)
+        },
+        HashCode: |p0| unsafe {
+            Operator1_ParameterInfo::compiler_HashCode_const_647d6(p0 as *const Operator1_ParameterInfo)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_ParameterInfo::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
+                p0 as *const Operator1_ParameterInfo,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_ParameterInfo::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
+                p0 as *const Operator1_ParameterInfo,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_ParameterOperator<1> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_ParameterInfo::ctor(
+    pub unsafe fn compiler_dtor_7c79e(this: *mut Self) {
+        Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_5f3f5(this: *mut Self) {
+        Operator1_ParameterInfo::ctor_ParameterInfo(
             this as *mut Operator1_ParameterInfo,
             IrOpcode::kParameter as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Parameter".as_ptr(),
             1,
             0,
@@ -8216,13 +7510,52 @@ impl CommonOperatorGlobalCache_ParameterOperator_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_ParameterOperator_2 {
+pub static CommonOperatorGlobalCache_ParameterOperator_2_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_ParameterOperator_vtable<2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_ParameterOperator_vtable::<2> {
+        destroy: CommonOperatorGlobalCache_ParameterOperator::<2>::compiler_dtor_56b03,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_ParameterOperator::<2>::compiler_dtor_56b03(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator<2>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_ParameterInfo::compiler_Equals_Operator_ptr_const_78065(p0 as *const Operator1_ParameterInfo, p1)
+        },
+        HashCode: |p0| unsafe {
+            Operator1_ParameterInfo::compiler_HashCode_const_647d6(p0 as *const Operator1_ParameterInfo)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_ParameterInfo::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
+                p0 as *const Operator1_ParameterInfo,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_ParameterInfo::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
+                p0 as *const Operator1_ParameterInfo,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_ParameterOperator<2> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_ParameterInfo::ctor(
+    pub unsafe fn compiler_dtor_56b03(this: *mut Self) {
+        Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_c3a8c(this: *mut Self) {
+        Operator1_ParameterInfo::ctor_ParameterInfo(
             this as *mut Operator1_ParameterInfo,
             IrOpcode::kParameter as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Parameter".as_ptr(),
             1,
             0,
@@ -8237,13 +7570,52 @@ impl CommonOperatorGlobalCache_ParameterOperator_2 {
     }
 }
 
-impl CommonOperatorGlobalCache_ParameterOperator_3 {
+pub static CommonOperatorGlobalCache_ParameterOperator_3_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_ParameterOperator_vtable<3>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_ParameterOperator_vtable::<3> {
+        destroy: CommonOperatorGlobalCache_ParameterOperator::<3>::compiler_dtor_15d4c,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_ParameterOperator::<3>::compiler_dtor_15d4c(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator<3>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_ParameterInfo::compiler_Equals_Operator_ptr_const_78065(p0 as *const Operator1_ParameterInfo, p1)
+        },
+        HashCode: |p0| unsafe {
+            Operator1_ParameterInfo::compiler_HashCode_const_647d6(p0 as *const Operator1_ParameterInfo)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_ParameterInfo::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
+                p0 as *const Operator1_ParameterInfo,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_ParameterInfo::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
+                p0 as *const Operator1_ParameterInfo,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_ParameterOperator<3> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_ParameterInfo::ctor(
+    pub unsafe fn compiler_dtor_15d4c(this: *mut Self) {
+        Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_37557(this: *mut Self) {
+        Operator1_ParameterInfo::ctor_ParameterInfo(
             this as *mut Operator1_ParameterInfo,
             IrOpcode::kParameter as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Parameter".as_ptr(),
             1,
             0,
@@ -8258,13 +7630,52 @@ impl CommonOperatorGlobalCache_ParameterOperator_3 {
     }
 }
 
-impl CommonOperatorGlobalCache_ParameterOperator_4 {
+pub static CommonOperatorGlobalCache_ParameterOperator_4_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_ParameterOperator_vtable<4>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_ParameterOperator_vtable::<4> {
+        destroy: CommonOperatorGlobalCache_ParameterOperator::<4>::compiler_dtor_9f297,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_ParameterOperator::<4>::compiler_dtor_9f297(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator<4>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_ParameterInfo::compiler_Equals_Operator_ptr_const_78065(p0 as *const Operator1_ParameterInfo, p1)
+        },
+        HashCode: |p0| unsafe {
+            Operator1_ParameterInfo::compiler_HashCode_const_647d6(p0 as *const Operator1_ParameterInfo)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_ParameterInfo::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
+                p0 as *const Operator1_ParameterInfo,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_ParameterInfo::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
+                p0 as *const Operator1_ParameterInfo,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_ParameterOperator<4> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_ParameterInfo::ctor(
+    pub unsafe fn compiler_dtor_9f297(this: *mut Self) {
+        Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_6d272(this: *mut Self) {
+        Operator1_ParameterInfo::ctor_ParameterInfo(
             this as *mut Operator1_ParameterInfo,
             IrOpcode::kParameter as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Parameter".as_ptr(),
             1,
             0,
@@ -8279,13 +7690,52 @@ impl CommonOperatorGlobalCache_ParameterOperator_4 {
     }
 }
 
-impl CommonOperatorGlobalCache_ParameterOperator_5 {
+pub static CommonOperatorGlobalCache_ParameterOperator_5_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_ParameterOperator_vtable<5>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_ParameterOperator_vtable::<5> {
+        destroy: CommonOperatorGlobalCache_ParameterOperator::<5>::compiler_dtor_04980,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_ParameterOperator::<5>::compiler_dtor_04980(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator<5>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_ParameterInfo::compiler_Equals_Operator_ptr_const_78065(p0 as *const Operator1_ParameterInfo, p1)
+        },
+        HashCode: |p0| unsafe {
+            Operator1_ParameterInfo::compiler_HashCode_const_647d6(p0 as *const Operator1_ParameterInfo)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_ParameterInfo::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
+                p0 as *const Operator1_ParameterInfo,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_ParameterInfo::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
+                p0 as *const Operator1_ParameterInfo,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_ParameterOperator<5> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_ParameterInfo::ctor(
+    pub unsafe fn compiler_dtor_04980(this: *mut Self) {
+        Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_ad689(this: *mut Self) {
+        Operator1_ParameterInfo::ctor_ParameterInfo(
             this as *mut Operator1_ParameterInfo,
             IrOpcode::kParameter as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Parameter".as_ptr(),
             1,
             0,
@@ -8300,13 +7750,52 @@ impl CommonOperatorGlobalCache_ParameterOperator_5 {
     }
 }
 
-impl CommonOperatorGlobalCache_ParameterOperator_6 {
+pub static CommonOperatorGlobalCache_ParameterOperator_6_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_ParameterOperator_vtable<6>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_ParameterOperator_vtable::<6> {
+        destroy: CommonOperatorGlobalCache_ParameterOperator::<6>::compiler_dtor_5f039,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_ParameterOperator::<6>::compiler_dtor_5f039(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator<6>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_ParameterInfo::compiler_Equals_Operator_ptr_const_78065(p0 as *const Operator1_ParameterInfo, p1)
+        },
+        HashCode: |p0| unsafe {
+            Operator1_ParameterInfo::compiler_HashCode_const_647d6(p0 as *const Operator1_ParameterInfo)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_ParameterInfo::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
+                p0 as *const Operator1_ParameterInfo,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_ParameterInfo::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
+                p0 as *const Operator1_ParameterInfo,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_ParameterOperator<6> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_ParameterInfo::ctor(
+    pub unsafe fn compiler_dtor_5f039(this: *mut Self) {
+        Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_79479(this: *mut Self) {
+        Operator1_ParameterInfo::ctor_ParameterInfo(
             this as *mut Operator1_ParameterInfo,
             IrOpcode::kParameter as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Parameter".as_ptr(),
             1,
             0,
@@ -8323,95 +7812,67 @@ impl CommonOperatorGlobalCache_ParameterOperator_6 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ProjectionOperator_0 {
+pub struct CommonOperatorGlobalCache_ProjectionOperator<const kIndex: usize> {
     pub base: Operator1_usize,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ProjectionOperator_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ProjectionOperator_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ProjectionOperator_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ProjectionOperator_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ProjectionOperator_0) -> usize,
+pub struct CommonOperatorGlobalCache_ProjectionOperator_vtable<const kIndex: usize> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ProjectionOperator<kIndex>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ProjectionOperator<kIndex>),
+    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ProjectionOperator<kIndex>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ProjectionOperator<kIndex>) -> usize,
     pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_ProjectionOperator_0, *mut ostream, Operator_PrintVerbosity),
+        unsafe fn(*const CommonOperatorGlobalCache_ProjectionOperator<kIndex>, *mut ostream, Operator_PrintVerbosity),
     pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_ProjectionOperator_0, *mut ostream, Operator_PrintVerbosity),
+        unsafe fn(*const CommonOperatorGlobalCache_ProjectionOperator<kIndex>, *mut ostream, Operator_PrintVerbosity),
 }
 
 pub static CommonOperatorGlobalCache_ProjectionOperator_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_ProjectionOperator_0_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_ProjectionOperator_vtable<0>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_ProjectionOperator_0_vtable {
-        destroy: CommonOperatorGlobalCache_ProjectionOperator_0::dtor,
+    slots: CommonOperatorGlobalCache_ProjectionOperator_vtable::<0> {
+        destroy: CommonOperatorGlobalCache_ProjectionOperator::<0>::compiler_dtor_3d370,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_ProjectionOperator_0::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ProjectionOperator_0>());
+            CommonOperatorGlobalCache_ProjectionOperator::<0>::compiler_dtor_3d370(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ProjectionOperator<0>>());
         },
-        Equals: |p0, p1| unsafe { Operator1_usize::Equals(p0 as *const Operator1_usize, p1) },
-        HashCode: |p0| unsafe { Operator1_usize::HashCode(p0 as *const Operator1_usize) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_usize::PrintToImpl(p0 as *const Operator1_usize, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_usize::PrintParameter(p0 as *const Operator1_usize, p1, p2) },
+        Equals: |p0, p1| unsafe {
+            Operator1_usize::compiler_Equals_Operator_ptr_const_e1ecd(p0 as *const Operator1_usize, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_usize::compiler_HashCode_const_3b9dd(p0 as *const Operator1_usize) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_usize::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_2e270(
+                p0 as *const Operator1_usize,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_usize::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_e5168(
+                p0 as *const Operator1_usize,
+                p1,
+                p2,
+            )
+        },
     },
 },));
 
-impl CommonOperatorGlobalCache_ProjectionOperator_0 {
+impl CommonOperatorGlobalCache_ProjectionOperator<0> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_usize::dtor(this as *mut Operator1_usize); }
-}
+    pub unsafe fn compiler_dtor_3d370(this: *mut Self) {
+        Operator1_usize::compiler_dtor_4cc6d(this as *mut Operator1_usize);
+    }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ProjectionOperator_1 {
-    pub base: Operator1_usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_ProjectionOperator_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_ProjectionOperator_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_ProjectionOperator_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_ProjectionOperator_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_ProjectionOperator_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_ProjectionOperator_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_ProjectionOperator_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_ProjectionOperator_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_ProjectionOperator_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_ProjectionOperator_1_vtable {
-        destroy: CommonOperatorGlobalCache_ProjectionOperator_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_ProjectionOperator_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ProjectionOperator_1>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_usize::Equals(p0 as *const Operator1_usize, p1) },
-        HashCode: |p0| unsafe { Operator1_usize::HashCode(p0 as *const Operator1_usize) },
-        PrintToImpl: |p0, p1, p2| unsafe { Operator1_usize::PrintToImpl(p0 as *const Operator1_usize, p1, p2) },
-        PrintParameter: |p0, p1, p2| unsafe { Operator1_usize::PrintParameter(p0 as *const Operator1_usize, p1, p2) },
-    },
-},));
-
-impl CommonOperatorGlobalCache_ProjectionOperator_1 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_usize::dtor(this as *mut Operator1_usize); }
-}
-
-impl CommonOperatorGlobalCache_ProjectionOperator_0 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_usize::ctor(
+    pub unsafe fn compiler_ctor_46172(this: *mut Self) {
+        Operator1_usize::ctor_usize(
             this as *mut Operator1_usize,
             IrOpcode::kProjection as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Projection".as_ptr(),
             1,
             0,
@@ -8426,13 +7887,50 @@ impl CommonOperatorGlobalCache_ProjectionOperator_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_ProjectionOperator_1 {
+pub static CommonOperatorGlobalCache_ProjectionOperator_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_ProjectionOperator_vtable<1>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_ProjectionOperator_vtable::<1> {
+        destroy: CommonOperatorGlobalCache_ProjectionOperator::<1>::compiler_dtor_fb1c7,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_ProjectionOperator::<1>::compiler_dtor_fb1c7(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ProjectionOperator<1>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_usize::compiler_Equals_Operator_ptr_const_e1ecd(p0 as *const Operator1_usize, p1)
+        },
+        HashCode: |p0| unsafe { Operator1_usize::compiler_HashCode_const_3b9dd(p0 as *const Operator1_usize) },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_usize::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_2e270(
+                p0 as *const Operator1_usize,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_usize::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_e5168(
+                p0 as *const Operator1_usize,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_ProjectionOperator<1> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_usize::ctor(
+    pub unsafe fn compiler_dtor_fb1c7(this: *mut Self) {
+        Operator1_usize::compiler_dtor_4cc6d(this as *mut Operator1_usize);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_b67c8(this: *mut Self) {
+        Operator1_usize::ctor_usize(
             this as *mut Operator1_usize,
             IrOpcode::kProjection as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"Projection".as_ptr(),
             1,
             0,
@@ -8449,655 +7947,78 @@ impl CommonOperatorGlobalCache_ProjectionOperator_1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_0 {
+pub struct CommonOperatorGlobalCache_StateValuesOperator<const kInputCount: i32> {
     pub base: Operator1_SparseInputMask,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_0_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_0),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_0),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_0, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_0) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_0, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_0, *mut ostream, Operator_PrintVerbosity),
+pub struct CommonOperatorGlobalCache_StateValuesOperator_vtable<const kInputCount: i32> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator<kInputCount>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator<kInputCount>),
+    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator<kInputCount>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator<kInputCount>) -> usize,
+    pub PrintToImpl: unsafe fn(
+        *const CommonOperatorGlobalCache_StateValuesOperator<kInputCount>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
+    pub PrintParameter: unsafe fn(
+        *const CommonOperatorGlobalCache_StateValuesOperator<kInputCount>,
+        *mut ostream,
+        Operator_PrintVerbosity,
+    ),
 }
 
 pub static CommonOperatorGlobalCache_StateValuesOperator_0_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_0_vtable>,
+    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_vtable<0>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_StateValuesOperator_0_vtable {
-        destroy: CommonOperatorGlobalCache_StateValuesOperator_0::dtor,
+    slots: CommonOperatorGlobalCache_StateValuesOperator_vtable::<0> {
+        destroy: CommonOperatorGlobalCache_StateValuesOperator::<0>::compiler_dtor_036a3,
         delete: |p0| unsafe {
-            CommonOperatorGlobalCache_StateValuesOperator_0::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator_0>());
+            CommonOperatorGlobalCache_StateValuesOperator::<0>::compiler_dtor_036a3(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<0>>());
         },
-        Equals: |p0, p1| unsafe { Operator1_SparseInputMask::Equals(p0 as *const Operator1_SparseInputMask, p1) },
-        HashCode: |p0| unsafe { Operator1_SparseInputMask::HashCode(p0 as *const Operator1_SparseInputMask) },
+        Equals: |p0, p1| unsafe {
+            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+        },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintToImpl(p0 as *const Operator1_SparseInputMask, p1, p2)
+            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintParameter(p0 as *const Operator1_SparseInputMask, p1, p2)
+            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
         },
     },
 },));
 
-impl CommonOperatorGlobalCache_StateValuesOperator_0 {
+impl CommonOperatorGlobalCache_StateValuesOperator<0> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_SparseInputMask::dtor(this as *mut Operator1_SparseInputMask); }
-}
+    pub unsafe fn compiler_dtor_036a3(this: *mut Self) {
+        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+    }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_10 {
-    pub base: Operator1_SparseInputMask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_10_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_10),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_10),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_10, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_10) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_10, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_10, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_StateValuesOperator_10_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_10_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_StateValuesOperator_10_vtable {
-        destroy: CommonOperatorGlobalCache_StateValuesOperator_10::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_StateValuesOperator_10::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator_10>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_SparseInputMask::Equals(p0 as *const Operator1_SparseInputMask, p1) },
-        HashCode: |p0| unsafe { Operator1_SparseInputMask::HashCode(p0 as *const Operator1_SparseInputMask) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintToImpl(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintParameter(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_StateValuesOperator_10 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_SparseInputMask::dtor(this as *mut Operator1_SparseInputMask); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_11 {
-    pub base: Operator1_SparseInputMask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_11_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_11),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_11),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_11, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_11) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_11, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_11, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_StateValuesOperator_11_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_11_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_StateValuesOperator_11_vtable {
-        destroy: CommonOperatorGlobalCache_StateValuesOperator_11::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_StateValuesOperator_11::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator_11>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_SparseInputMask::Equals(p0 as *const Operator1_SparseInputMask, p1) },
-        HashCode: |p0| unsafe { Operator1_SparseInputMask::HashCode(p0 as *const Operator1_SparseInputMask) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintToImpl(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintParameter(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_StateValuesOperator_11 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_SparseInputMask::dtor(this as *mut Operator1_SparseInputMask); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_12 {
-    pub base: Operator1_SparseInputMask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_12_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_12),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_12),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_12, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_12) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_12, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_12, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_StateValuesOperator_12_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_12_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_StateValuesOperator_12_vtable {
-        destroy: CommonOperatorGlobalCache_StateValuesOperator_12::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_StateValuesOperator_12::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator_12>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_SparseInputMask::Equals(p0 as *const Operator1_SparseInputMask, p1) },
-        HashCode: |p0| unsafe { Operator1_SparseInputMask::HashCode(p0 as *const Operator1_SparseInputMask) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintToImpl(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintParameter(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_StateValuesOperator_12 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_SparseInputMask::dtor(this as *mut Operator1_SparseInputMask); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_13 {
-    pub base: Operator1_SparseInputMask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_13_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_13),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_13),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_13, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_13) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_13, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_13, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_StateValuesOperator_13_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_13_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_StateValuesOperator_13_vtable {
-        destroy: CommonOperatorGlobalCache_StateValuesOperator_13::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_StateValuesOperator_13::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator_13>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_SparseInputMask::Equals(p0 as *const Operator1_SparseInputMask, p1) },
-        HashCode: |p0| unsafe { Operator1_SparseInputMask::HashCode(p0 as *const Operator1_SparseInputMask) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintToImpl(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintParameter(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_StateValuesOperator_13 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_SparseInputMask::dtor(this as *mut Operator1_SparseInputMask); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_14 {
-    pub base: Operator1_SparseInputMask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_14_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_14),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_14),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_14, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_14) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_14, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_14, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_StateValuesOperator_14_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_14_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_StateValuesOperator_14_vtable {
-        destroy: CommonOperatorGlobalCache_StateValuesOperator_14::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_StateValuesOperator_14::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator_14>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_SparseInputMask::Equals(p0 as *const Operator1_SparseInputMask, p1) },
-        HashCode: |p0| unsafe { Operator1_SparseInputMask::HashCode(p0 as *const Operator1_SparseInputMask) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintToImpl(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintParameter(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_StateValuesOperator_14 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_SparseInputMask::dtor(this as *mut Operator1_SparseInputMask); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_1 {
-    pub base: Operator1_SparseInputMask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_1_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_1),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_1),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_1, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_1) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_1, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_1, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_StateValuesOperator_1_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_1_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_StateValuesOperator_1_vtable {
-        destroy: CommonOperatorGlobalCache_StateValuesOperator_1::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_StateValuesOperator_1::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator_1>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_SparseInputMask::Equals(p0 as *const Operator1_SparseInputMask, p1) },
-        HashCode: |p0| unsafe { Operator1_SparseInputMask::HashCode(p0 as *const Operator1_SparseInputMask) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintToImpl(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintParameter(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_StateValuesOperator_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_SparseInputMask::dtor(this as *mut Operator1_SparseInputMask); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_2 {
-    pub base: Operator1_SparseInputMask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_2_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_2),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_2),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_2, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_2) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_2, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_2, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_StateValuesOperator_2_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_2_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_StateValuesOperator_2_vtable {
-        destroy: CommonOperatorGlobalCache_StateValuesOperator_2::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_StateValuesOperator_2::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator_2>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_SparseInputMask::Equals(p0 as *const Operator1_SparseInputMask, p1) },
-        HashCode: |p0| unsafe { Operator1_SparseInputMask::HashCode(p0 as *const Operator1_SparseInputMask) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintToImpl(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintParameter(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_StateValuesOperator_2 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_SparseInputMask::dtor(this as *mut Operator1_SparseInputMask); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_3 {
-    pub base: Operator1_SparseInputMask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_3_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_3),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_3),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_3, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_3) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_3, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_3, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_StateValuesOperator_3_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_3_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_StateValuesOperator_3_vtable {
-        destroy: CommonOperatorGlobalCache_StateValuesOperator_3::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_StateValuesOperator_3::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator_3>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_SparseInputMask::Equals(p0 as *const Operator1_SparseInputMask, p1) },
-        HashCode: |p0| unsafe { Operator1_SparseInputMask::HashCode(p0 as *const Operator1_SparseInputMask) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintToImpl(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintParameter(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_StateValuesOperator_3 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_SparseInputMask::dtor(this as *mut Operator1_SparseInputMask); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_4 {
-    pub base: Operator1_SparseInputMask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_4_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_4),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_4),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_4, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_4) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_4, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_4, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_StateValuesOperator_4_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_4_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_StateValuesOperator_4_vtable {
-        destroy: CommonOperatorGlobalCache_StateValuesOperator_4::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_StateValuesOperator_4::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator_4>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_SparseInputMask::Equals(p0 as *const Operator1_SparseInputMask, p1) },
-        HashCode: |p0| unsafe { Operator1_SparseInputMask::HashCode(p0 as *const Operator1_SparseInputMask) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintToImpl(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintParameter(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_StateValuesOperator_4 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_SparseInputMask::dtor(this as *mut Operator1_SparseInputMask); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_5 {
-    pub base: Operator1_SparseInputMask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_5_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_5),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_5),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_5, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_5) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_5, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_5, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_StateValuesOperator_5_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_5_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_StateValuesOperator_5_vtable {
-        destroy: CommonOperatorGlobalCache_StateValuesOperator_5::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_StateValuesOperator_5::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator_5>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_SparseInputMask::Equals(p0 as *const Operator1_SparseInputMask, p1) },
-        HashCode: |p0| unsafe { Operator1_SparseInputMask::HashCode(p0 as *const Operator1_SparseInputMask) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintToImpl(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintParameter(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_StateValuesOperator_5 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_SparseInputMask::dtor(this as *mut Operator1_SparseInputMask); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_6 {
-    pub base: Operator1_SparseInputMask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_6_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_6),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_6),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_6, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_6) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_6, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_6, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_StateValuesOperator_6_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_6_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_StateValuesOperator_6_vtable {
-        destroy: CommonOperatorGlobalCache_StateValuesOperator_6::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_StateValuesOperator_6::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator_6>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_SparseInputMask::Equals(p0 as *const Operator1_SparseInputMask, p1) },
-        HashCode: |p0| unsafe { Operator1_SparseInputMask::HashCode(p0 as *const Operator1_SparseInputMask) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintToImpl(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintParameter(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_StateValuesOperator_6 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_SparseInputMask::dtor(this as *mut Operator1_SparseInputMask); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_7 {
-    pub base: Operator1_SparseInputMask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_7_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_7),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_7),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_7, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_7) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_7, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_7, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_StateValuesOperator_7_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_7_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_StateValuesOperator_7_vtable {
-        destroy: CommonOperatorGlobalCache_StateValuesOperator_7::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_StateValuesOperator_7::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator_7>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_SparseInputMask::Equals(p0 as *const Operator1_SparseInputMask, p1) },
-        HashCode: |p0| unsafe { Operator1_SparseInputMask::HashCode(p0 as *const Operator1_SparseInputMask) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintToImpl(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintParameter(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_StateValuesOperator_7 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_SparseInputMask::dtor(this as *mut Operator1_SparseInputMask); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_8 {
-    pub base: Operator1_SparseInputMask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_StateValuesOperator_8_vtable {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_8),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_StateValuesOperator_8),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_8, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_8) -> usize,
-    pub PrintToImpl:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_8, *mut ostream, Operator_PrintVerbosity),
-    pub PrintParameter:
-        unsafe fn(*const CommonOperatorGlobalCache_StateValuesOperator_8, *mut ostream, Operator_PrintVerbosity),
-}
-
-pub static CommonOperatorGlobalCache_StateValuesOperator_8_VTABLE: rt::Const<(
-    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_8_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CommonOperatorGlobalCache_StateValuesOperator_8_vtable {
-        destroy: CommonOperatorGlobalCache_StateValuesOperator_8::dtor,
-        delete: |p0| unsafe {
-            CommonOperatorGlobalCache_StateValuesOperator_8::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator_8>());
-        },
-        Equals: |p0, p1| unsafe { Operator1_SparseInputMask::Equals(p0 as *const Operator1_SparseInputMask, p1) },
-        HashCode: |p0| unsafe { Operator1_SparseInputMask::HashCode(p0 as *const Operator1_SparseInputMask) },
-        PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintToImpl(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-        PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::PrintParameter(p0 as *const Operator1_SparseInputMask, p1, p2)
-        },
-    },
-},));
-
-impl CommonOperatorGlobalCache_StateValuesOperator_8 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_SparseInputMask::dtor(this as *mut Operator1_SparseInputMask); }
-}
-
-impl CommonOperatorGlobalCache_StateValuesOperator_0 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_SparseInputMask::ctor(
+    pub unsafe fn compiler_ctor_6a1db(this: *mut Self) {
+        Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
             IrOpcode::kStateValues as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"StateValues".as_ptr(),
             0,
             0,
@@ -9112,13 +8033,58 @@ impl CommonOperatorGlobalCache_StateValuesOperator_0 {
     }
 }
 
-impl CommonOperatorGlobalCache_StateValuesOperator_10 {
+pub static CommonOperatorGlobalCache_StateValuesOperator_10_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_vtable<10>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_StateValuesOperator_vtable::<10> {
+        destroy: CommonOperatorGlobalCache_StateValuesOperator::<10>::compiler_dtor_bdb42,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_StateValuesOperator::<10>::compiler_dtor_bdb42(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_StateValuesOperator<10>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_StateValuesOperator<10> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_SparseInputMask::ctor(
+    pub unsafe fn compiler_dtor_bdb42(this: *mut Self) {
+        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_c53ad(this: *mut Self) {
+        Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
             IrOpcode::kStateValues as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"StateValues".as_ptr(),
             10,
             0,
@@ -9133,13 +8099,58 @@ impl CommonOperatorGlobalCache_StateValuesOperator_10 {
     }
 }
 
-impl CommonOperatorGlobalCache_StateValuesOperator_11 {
+pub static CommonOperatorGlobalCache_StateValuesOperator_11_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_vtable<11>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_StateValuesOperator_vtable::<11> {
+        destroy: CommonOperatorGlobalCache_StateValuesOperator::<11>::compiler_dtor_7ce44,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_StateValuesOperator::<11>::compiler_dtor_7ce44(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_StateValuesOperator<11>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_StateValuesOperator<11> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_SparseInputMask::ctor(
+    pub unsafe fn compiler_dtor_7ce44(this: *mut Self) {
+        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_f61c0(this: *mut Self) {
+        Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
             IrOpcode::kStateValues as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"StateValues".as_ptr(),
             11,
             0,
@@ -9154,13 +8165,58 @@ impl CommonOperatorGlobalCache_StateValuesOperator_11 {
     }
 }
 
-impl CommonOperatorGlobalCache_StateValuesOperator_12 {
+pub static CommonOperatorGlobalCache_StateValuesOperator_12_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_vtable<12>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_StateValuesOperator_vtable::<12> {
+        destroy: CommonOperatorGlobalCache_StateValuesOperator::<12>::compiler_dtor_bd96f,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_StateValuesOperator::<12>::compiler_dtor_bd96f(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_StateValuesOperator<12>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_StateValuesOperator<12> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_SparseInputMask::ctor(
+    pub unsafe fn compiler_dtor_bd96f(this: *mut Self) {
+        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_75b93(this: *mut Self) {
+        Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
             IrOpcode::kStateValues as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"StateValues".as_ptr(),
             12,
             0,
@@ -9175,13 +8231,58 @@ impl CommonOperatorGlobalCache_StateValuesOperator_12 {
     }
 }
 
-impl CommonOperatorGlobalCache_StateValuesOperator_13 {
+pub static CommonOperatorGlobalCache_StateValuesOperator_13_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_vtable<13>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_StateValuesOperator_vtable::<13> {
+        destroy: CommonOperatorGlobalCache_StateValuesOperator::<13>::compiler_dtor_d2e78,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_StateValuesOperator::<13>::compiler_dtor_d2e78(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_StateValuesOperator<13>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_StateValuesOperator<13> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_SparseInputMask::ctor(
+    pub unsafe fn compiler_dtor_d2e78(this: *mut Self) {
+        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_f11c8(this: *mut Self) {
+        Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
             IrOpcode::kStateValues as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"StateValues".as_ptr(),
             13,
             0,
@@ -9196,13 +8297,58 @@ impl CommonOperatorGlobalCache_StateValuesOperator_13 {
     }
 }
 
-impl CommonOperatorGlobalCache_StateValuesOperator_14 {
+pub static CommonOperatorGlobalCache_StateValuesOperator_14_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_vtable<14>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_StateValuesOperator_vtable::<14> {
+        destroy: CommonOperatorGlobalCache_StateValuesOperator::<14>::compiler_dtor_06686,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_StateValuesOperator::<14>::compiler_dtor_06686(p0);
+            ZoneObject::op_delete(
+                p0 as *mut rt::c_void,
+                size_of::<CommonOperatorGlobalCache_StateValuesOperator<14>>(),
+            );
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_StateValuesOperator<14> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_SparseInputMask::ctor(
+    pub unsafe fn compiler_dtor_06686(this: *mut Self) {
+        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_55b38(this: *mut Self) {
+        Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
             IrOpcode::kStateValues as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"StateValues".as_ptr(),
             14,
             0,
@@ -9217,13 +8363,55 @@ impl CommonOperatorGlobalCache_StateValuesOperator_14 {
     }
 }
 
-impl CommonOperatorGlobalCache_StateValuesOperator_1 {
+pub static CommonOperatorGlobalCache_StateValuesOperator_1_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_vtable<1>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_StateValuesOperator_vtable::<1> {
+        destroy: CommonOperatorGlobalCache_StateValuesOperator::<1>::compiler_dtor_fb629,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_StateValuesOperator::<1>::compiler_dtor_fb629(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<1>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_StateValuesOperator<1> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_SparseInputMask::ctor(
+    pub unsafe fn compiler_dtor_fb629(this: *mut Self) {
+        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_4b57d(this: *mut Self) {
+        Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
             IrOpcode::kStateValues as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"StateValues".as_ptr(),
             1,
             0,
@@ -9238,13 +8426,55 @@ impl CommonOperatorGlobalCache_StateValuesOperator_1 {
     }
 }
 
-impl CommonOperatorGlobalCache_StateValuesOperator_2 {
+pub static CommonOperatorGlobalCache_StateValuesOperator_2_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_vtable<2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_StateValuesOperator_vtable::<2> {
+        destroy: CommonOperatorGlobalCache_StateValuesOperator::<2>::compiler_dtor_8dd84,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_StateValuesOperator::<2>::compiler_dtor_8dd84(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<2>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_StateValuesOperator<2> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_SparseInputMask::ctor(
+    pub unsafe fn compiler_dtor_8dd84(this: *mut Self) {
+        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_dbb82(this: *mut Self) {
+        Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
             IrOpcode::kStateValues as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"StateValues".as_ptr(),
             2,
             0,
@@ -9259,13 +8489,55 @@ impl CommonOperatorGlobalCache_StateValuesOperator_2 {
     }
 }
 
-impl CommonOperatorGlobalCache_StateValuesOperator_3 {
+pub static CommonOperatorGlobalCache_StateValuesOperator_3_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_vtable<3>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_StateValuesOperator_vtable::<3> {
+        destroy: CommonOperatorGlobalCache_StateValuesOperator::<3>::compiler_dtor_06e0c,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_StateValuesOperator::<3>::compiler_dtor_06e0c(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<3>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_StateValuesOperator<3> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_SparseInputMask::ctor(
+    pub unsafe fn compiler_dtor_06e0c(this: *mut Self) {
+        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_c404a(this: *mut Self) {
+        Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
             IrOpcode::kStateValues as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"StateValues".as_ptr(),
             3,
             0,
@@ -9280,13 +8552,55 @@ impl CommonOperatorGlobalCache_StateValuesOperator_3 {
     }
 }
 
-impl CommonOperatorGlobalCache_StateValuesOperator_4 {
+pub static CommonOperatorGlobalCache_StateValuesOperator_4_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_vtable<4>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_StateValuesOperator_vtable::<4> {
+        destroy: CommonOperatorGlobalCache_StateValuesOperator::<4>::compiler_dtor_c187a,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_StateValuesOperator::<4>::compiler_dtor_c187a(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<4>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_StateValuesOperator<4> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_SparseInputMask::ctor(
+    pub unsafe fn compiler_dtor_c187a(this: *mut Self) {
+        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_bbae1(this: *mut Self) {
+        Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
             IrOpcode::kStateValues as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"StateValues".as_ptr(),
             4,
             0,
@@ -9301,13 +8615,55 @@ impl CommonOperatorGlobalCache_StateValuesOperator_4 {
     }
 }
 
-impl CommonOperatorGlobalCache_StateValuesOperator_5 {
+pub static CommonOperatorGlobalCache_StateValuesOperator_5_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_vtable<5>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_StateValuesOperator_vtable::<5> {
+        destroy: CommonOperatorGlobalCache_StateValuesOperator::<5>::compiler_dtor_9b2ae,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_StateValuesOperator::<5>::compiler_dtor_9b2ae(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<5>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_StateValuesOperator<5> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_SparseInputMask::ctor(
+    pub unsafe fn compiler_dtor_9b2ae(this: *mut Self) {
+        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_6d0cd(this: *mut Self) {
+        Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
             IrOpcode::kStateValues as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"StateValues".as_ptr(),
             5,
             0,
@@ -9322,13 +8678,55 @@ impl CommonOperatorGlobalCache_StateValuesOperator_5 {
     }
 }
 
-impl CommonOperatorGlobalCache_StateValuesOperator_6 {
+pub static CommonOperatorGlobalCache_StateValuesOperator_6_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_vtable<6>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_StateValuesOperator_vtable::<6> {
+        destroy: CommonOperatorGlobalCache_StateValuesOperator::<6>::compiler_dtor_6f3a0,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_StateValuesOperator::<6>::compiler_dtor_6f3a0(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<6>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_StateValuesOperator<6> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_SparseInputMask::ctor(
+    pub unsafe fn compiler_dtor_6f3a0(this: *mut Self) {
+        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_07b0c(this: *mut Self) {
+        Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
             IrOpcode::kStateValues as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"StateValues".as_ptr(),
             6,
             0,
@@ -9343,13 +8741,55 @@ impl CommonOperatorGlobalCache_StateValuesOperator_6 {
     }
 }
 
-impl CommonOperatorGlobalCache_StateValuesOperator_7 {
+pub static CommonOperatorGlobalCache_StateValuesOperator_7_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_vtable<7>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_StateValuesOperator_vtable::<7> {
+        destroy: CommonOperatorGlobalCache_StateValuesOperator::<7>::compiler_dtor_264ca,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_StateValuesOperator::<7>::compiler_dtor_264ca(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<7>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_StateValuesOperator<7> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_SparseInputMask::ctor(
+    pub unsafe fn compiler_dtor_264ca(this: *mut Self) {
+        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_a5431(this: *mut Self) {
+        Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
             IrOpcode::kStateValues as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"StateValues".as_ptr(),
             7,
             0,
@@ -9364,13 +8804,55 @@ impl CommonOperatorGlobalCache_StateValuesOperator_7 {
     }
 }
 
-impl CommonOperatorGlobalCache_StateValuesOperator_8 {
+pub static CommonOperatorGlobalCache_StateValuesOperator_8_VTABLE: rt::Const<(
+    rt::VTable<CommonOperatorGlobalCache_StateValuesOperator_vtable<8>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CommonOperatorGlobalCache_StateValuesOperator_vtable::<8> {
+        destroy: CommonOperatorGlobalCache_StateValuesOperator::<8>::compiler_dtor_98d0d,
+        delete: |p0| unsafe {
+            CommonOperatorGlobalCache_StateValuesOperator::<8>::compiler_dtor_98d0d(p0);
+            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<8>>());
+        },
+        Equals: |p0, p1| unsafe {
+            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+            )
+        },
+        HashCode: |p0| unsafe {
+            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+        },
+        PrintToImpl: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+        PrintParameter: |p0, p1, p2| unsafe {
+            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1_SparseInputMask,
+                p1,
+                p2,
+            )
+        },
+    },
+},));
+
+impl CommonOperatorGlobalCache_StateValuesOperator<8> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Operator1_SparseInputMask::ctor(
+    pub unsafe fn compiler_dtor_98d0d(this: *mut Self) {
+        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+    }
+
+    #[inline]
+    pub unsafe fn compiler_ctor_36095(this: *mut Self) {
+        Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
             IrOpcode::kStateValues as u16,
-            Flags_Property_u8::new_Property(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"StateValues".as_ptr(),
             8,
             0,
@@ -9385,17 +8867,17 @@ impl CommonOperatorGlobalCache_StateValuesOperator_8 {
     }
 }
 
-pub static GetCommonOperatorGlobalCache_object: rt::Global<LeakyObject_CommonOperatorGlobalCache> =
+pub static GetCommonOperatorGlobalCache_object: rt::Global<LeakyObject<CommonOperatorGlobalCache, 6184>> =
     rt::Global::zeroed();
 
 pub static GetCommonOperatorGlobalCache_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetCommonOperatorGlobalCache() -> *mut CommonOperatorGlobalCache {
     if GetCommonOperatorGlobalCache_object_guard.begin() {
-        LeakyObject_CommonOperatorGlobalCache::ctor(GetCommonOperatorGlobalCache_object.p());
+        LeakyObject::<CommonOperatorGlobalCache, 6184>::base_ctor_233_21e75(GetCommonOperatorGlobalCache_object.p());
         GetCommonOperatorGlobalCache_object_guard.end();
     }
-    LeakyObject_CommonOperatorGlobalCache::get(GetCommonOperatorGlobalCache_object.p())
+    LeakyObject::<CommonOperatorGlobalCache, 6184>::base_get_79fc9(GetCommonOperatorGlobalCache_object.p())
 }
 
 impl CommonOperatorBuilder {
@@ -9460,7 +8942,7 @@ impl CommonOperatorBuilder {
         &raw const (*(*this).cache_).kUnreachableOperator as *const Operator
     }
 
-    pub unsafe fn End(this: *mut Self, mut control_input_count: usize) -> *const Operator {
+    pub unsafe fn End(this: *mut Self, control_input_count: usize) -> *const Operator {
         match control_input_count {
             1 => return &raw const (*(*this).cache_).kEnd1Operator as *const Operator,
             2 => return &raw const (*(*this).cache_).kEnd2Operator as *const Operator,
@@ -9473,17 +8955,17 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached.
-        Zone::New_Operator_Value_f48d(
+        Zone::New_Operator(
             Self::zone(this),
-            &mut IrOpcode::kEnd,
-            &mut Operator::kKontrol,
-            c"End".as_ptr() as *const [i8; 4],
-            &mut 0,
-            &mut 0,
-            &raw mut control_input_count,
-            &mut 0,
-            &mut 0,
-            &mut 0,
+            IrOpcode::kEnd as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            c"End".as_ptr(),
+            0,
+            0,
+            control_input_count,
+            0,
+            0,
+            0,
         )
     }
 
@@ -9496,17 +8978,17 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached.
-        Zone::New_Operator_Value_b22e(
+        Zone::New_Operator(
             Self::zone(this),
-            &mut IrOpcode::kReturn,
-            &mut Operator::kNoThrow,
-            c"Return".as_ptr() as *const [i8; 7],
-            &mut value_input_count.wrapping_add(1),
-            &mut 1,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut 1,
+            IrOpcode::kReturn as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            c"Return".as_ptr(),
+            value_input_count.wrapping_add(1) as usize,
+            1,
+            1,
+            0,
+            0,
+            1,
         )
     }
 
@@ -9514,53 +8996,55 @@ impl CommonOperatorBuilder {
         // We put MajorGCForCompilerTesting on both the effect and the control chain
         // so that it doesn't get hoisted out of (or pushed in) branches or move
         // before/after various loads/stores.
-        Zone::New_Operator_Value_8761(
+        Zone::New_Operator(
             Self::zone(this),
-            &mut IrOpcode::kMajorGCForCompilerTesting,
-            &mut Operator::kFoldable,
-            c"MajorGCForCompilerTesting".as_ptr() as *const [i8; 26],
-            &mut 0,
-            &mut 1,
-            &mut 1,
-            &mut 0,
-            &mut 1,
-            &mut 1,
+            IrOpcode::kMajorGCForCompilerTesting as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            c"MajorGCForCompilerTesting".as_ptr(),
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
         )
     }
 
-    pub unsafe fn StaticAssert(this: *mut Self, mut source: *const i8) -> *const Operator {
-        Zone::New_6724(
+    pub unsafe fn StaticAssert(this: *mut Self, source: *const i8) -> *const Operator {
+        Zone::New_Operator1_const_i8_ptr(
             Self::zone(this),
-            &mut IrOpcode::kStaticAssert,
-            &mut Operator::kFoldable,
-            c"StaticAssert".as_ptr() as *const [i8; 13],
-            &mut 1,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &raw mut source,
+            IrOpcode::kStaticAssert as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            c"StaticAssert".as_ptr(),
+            1,
+            1,
+            0,
+            0,
+            1,
+            0,
+            source,
         ) as *const Operator
     }
 
     pub unsafe fn SLVerifierHint(
         this: *mut Self,
         semantics: *const Operator,
-        override_output_type: *const __Cr_optional_Type_d4014,
+        override_output_type: *const __Cr_optional_15d95<Type>,
     ) -> *const Operator {
-        Zone::New_e5dd(
-            Self::zone(this),
-            &mut IrOpcode::kSLVerifierHint,
-            &mut Operator::kNoProperties,
-            c"SLVerifierHint".as_ptr() as *const [i8; 15],
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut SLVerifierHintParameters::new(semantics, *override_output_type),
+        let this_1 = Self::zone(this);
+        let a_2 = SLVerifierHintParameters::new(semantics, *override_output_type);
+        Zone::New_cbcf(
+            this_1,
+            IrOpcode::kSLVerifierHint as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            c"SLVerifierHint".as_ptr(),
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            a_2,
         ) as *const Operator
     }
 
@@ -9619,19 +9103,19 @@ impl CommonOperatorBuilder {
                 .base;
         }
         // Uncached
-        let mut parameter = DeoptimizeParameters::new(reason, *feedback);
-        Zone::New_7d46(
+        let parameter = DeoptimizeParameters::new(reason, *feedback);
+        Zone::New_Operator1_DeoptimizeParameters(
             Self::zone(this),
-            &mut IrOpcode::kDeoptimize,
-            &mut op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"Deoptimize".as_ptr() as *const [i8; 11],
-            &mut 1,
-            &mut 1,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &raw mut parameter,
+            IrOpcode::kDeoptimize as u16,
+            op_or(Operator::kFoldable, Operator::kNoThrow),
+            c"Deoptimize".as_ptr(),
+            1,
+            1,
+            1,
+            0,
+            0,
+            1,
+            parameter,
         ) as *const Operator
     }
 
@@ -9656,19 +9140,19 @@ impl CommonOperatorBuilder {
             return &raw const (*(*this).cache_).kDeoptimizeIfSmiOperator.base.base;
         }
         // Uncached
-        let mut parameter = DeoptimizeParameters::new(reason, *feedback);
-        Zone::New_db6a(
+        let parameter = DeoptimizeParameters::new(reason, *feedback);
+        Zone::New_Operator1_DeoptimizeParameters(
             Self::zone(this),
-            &mut IrOpcode::kDeoptimizeIf,
-            &mut op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeIf".as_ptr() as *const [i8; 13],
-            &mut 2,
-            &mut 1,
-            &mut 1,
-            &mut 0,
-            &mut 1,
-            &mut 1,
-            &raw mut parameter,
+            IrOpcode::kDeoptimizeIf as u16,
+            op_or(Operator::kFoldable, Operator::kNoThrow),
+            c"DeoptimizeIf".as_ptr(),
+            2,
+            1,
+            1,
+            0,
+            1,
+            1,
+            parameter,
         ) as *const Operator
     }
 
@@ -9702,19 +9186,19 @@ impl CommonOperatorBuilder {
             return &raw const (*(*this).cache_).kDeoptimizeUnlessWrongMapOperator.base.base;
         }
         // Uncached
-        let mut parameter = DeoptimizeParameters::new(reason, *feedback);
-        Zone::New_2e7c(
+        let parameter = DeoptimizeParameters::new(reason, *feedback);
+        Zone::New_Operator1_DeoptimizeParameters(
             Self::zone(this),
-            &mut IrOpcode::kDeoptimizeUnless,
-            &mut op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeUnless".as_ptr() as *const [i8; 17],
-            &mut 2,
-            &mut 1,
-            &mut 1,
-            &mut 0,
-            &mut 1,
-            &mut 1,
-            &raw mut parameter,
+            IrOpcode::kDeoptimizeUnless as u16,
+            op_or(Operator::kFoldable, Operator::kNoThrow),
+            c"DeoptimizeUnless".as_ptr(),
+            2,
+            1,
+            1,
+            0,
+            1,
+            1,
+            parameter,
         ) as *const Operator
     }
 
@@ -9725,23 +9209,23 @@ impl CommonOperatorBuilder {
         file: *const i8,
         line: i32,
     ) -> *const Operator {
-        let mut parameter = AssertParameters::new(semantics, condition_string, file, line);
-        Zone::New_1462(
+        let parameter = AssertParameters::new(semantics, condition_string, file, line);
+        Zone::New_Operator1_AssertParameters(
             Self::zone(this),
-            &mut IrOpcode::kAssert,
-            &mut op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"Assert".as_ptr() as *const [i8; 7],
-            &mut 1,
-            &mut 1,
-            &mut 1,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &raw mut parameter,
+            IrOpcode::kAssert as u16,
+            op_or(Operator::kFoldable, Operator::kNoThrow),
+            c"Assert".as_ptr(),
+            1,
+            1,
+            1,
+            0,
+            1,
+            0,
+            parameter,
         ) as *const Operator
     }
 
-    pub unsafe fn TrapIf(this: *mut Self, mut trap_id: TrapId, has_frame_state: bool) -> *const Operator {
+    pub unsafe fn TrapIf(this: *mut Self, trap_id: TrapId, has_frame_state: bool) -> *const Operator {
         match trap_id {
             trap_id::kTrapDivUnrepresentable => {
                 return if has_frame_state {
@@ -9760,22 +9244,22 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached
-        Zone::New_Operator1_TrapId_b63e(
+        Zone::New_Operator1_TrapId(
             Self::zone(this),
-            &mut IrOpcode::kTrapIf,
-            &mut op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapIf".as_ptr() as *const [i8; 7],
-            &mut 1i32.wrapping_add(has_frame_state as i32),
-            &mut 1,
-            &mut 1,
-            &mut 0,
-            &mut 1,
-            &mut 1,
-            &raw mut trap_id,
+            IrOpcode::kTrapIf as u16,
+            op_or(Operator::kFoldable, Operator::kNoThrow),
+            c"TrapIf".as_ptr(),
+            1i32.wrapping_add(has_frame_state as i32) as usize,
+            1,
+            1,
+            0,
+            1,
+            1,
+            trap_id,
         ) as *const Operator
     }
 
-    pub unsafe fn TrapUnless(this: *mut Self, mut trap_id: TrapId, has_frame_state: bool) -> *const Operator {
+    pub unsafe fn TrapUnless(this: *mut Self, trap_id: TrapId, has_frame_state: bool) -> *const Operator {
         match trap_id {
             trap_id::kTrapUnreachable => {
                 return if has_frame_state {
@@ -9843,88 +9327,86 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached
-        Zone::New_Operator1_TrapId_adcb(
+        Zone::New_Operator1_TrapId(
             Self::zone(this),
-            &mut IrOpcode::kTrapUnless,
-            &mut op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr() as *const [i8; 11],
-            &mut 1i32.wrapping_add(has_frame_state as i32),
-            &mut 1,
-            &mut 1,
-            &mut 0,
-            &mut 1,
-            &mut 1,
-            &raw mut trap_id,
+            IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, Operator::kNoThrow),
+            c"TrapUnless".as_ptr(),
+            1i32.wrapping_add(has_frame_state as i32) as usize,
+            1,
+            1,
+            0,
+            1,
+            1,
+            trap_id,
         ) as *const Operator
     }
 
-    pub unsafe fn Switch(this: *mut Self, mut control_output_count: usize) -> *const Operator {
-        Zone::New_Operator_Value_dfd4(
+    pub unsafe fn Switch(this: *mut Self, control_output_count: usize) -> *const Operator {
+        Zone::New_Operator(
             Self::zone(this),
-            &mut IrOpcode::kSwitch,
-            &mut Operator::kKontrol,
-            c"Switch".as_ptr() as *const [i8; 7],
-            &mut 1,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut control_output_count,
+            IrOpcode::kSwitch as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            c"Switch".as_ptr(),
+            1,
+            0,
+            1,
+            0,
+            0,
+            control_output_count,
         )
     }
 
     pub unsafe fn IfValue(this: *mut Self, index: i32, comparison_order: i32, hint: BranchHint) -> *const Operator {
-        Zone::New_53d4(
-            Self::zone(this),
-            &mut IrOpcode::kIfValue,
-            &mut Operator::kKontrol,
-            c"IfValue".as_ptr() as *const [i8; 8],
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut IfValueParameters::new(index, comparison_order, hint),
+        let this_1 = Self::zone(this);
+        let a_2 = IfValueParameters::new(index, comparison_order, hint);
+        Zone::New_Operator1_IfValueParameters(
+            this_1,
+            IrOpcode::kIfValue as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            c"IfValue".as_ptr(),
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            a_2,
         ) as *const Operator
     }
 
-    pub unsafe fn IfDefault(this: *mut Self, mut hint: BranchHint) -> *const Operator {
-        Zone::New_ba58(
+    pub unsafe fn IfDefault(this: *mut Self, hint: BranchHint) -> *const Operator {
+        Zone::New_Operator1_BranchHint(
             Self::zone(this),
-            &mut IrOpcode::kIfDefault,
-            &mut Operator::kKontrol,
-            c"IfDefault".as_ptr() as *const [i8; 10],
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &raw mut hint,
+            IrOpcode::kIfDefault as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            c"IfDefault".as_ptr(),
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            hint,
         ) as *const Operator
     }
 
-    pub unsafe fn Start(this: *mut Self, mut value_output_count: i32) -> *const Operator {
-        Zone::New_Operator_Value_71dc(
+    pub unsafe fn Start(this: *mut Self, value_output_count: i32) -> *const Operator {
+        Zone::New_Operator(
             Self::zone(this),
-            &mut IrOpcode::kStart,
-            &mut op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"Start".as_ptr() as *const [i8; 6],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &raw mut value_output_count,
-            &mut 1,
-            &mut 1,
+            IrOpcode::kStart as u16,
+            op_or(Operator::kFoldable, Operator::kNoThrow),
+            c"Start".as_ptr(),
+            0,
+            0,
+            0,
+            value_output_count as usize,
+            1,
+            1,
         )
     }
 
-    pub unsafe fn Loop(
-        this: *mut Self,
-        mut control_input_count: i32,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
+    pub unsafe fn Loop(this: *mut Self, control_input_count: i32, feedback: *const FeedbackSource) -> *const Operator {
         if !(*feedback).IsValid() {
             match control_input_count {
                 1 => return &raw const (*(*this).cache_).kLoop1Operator.base.base,
@@ -9933,22 +9415,22 @@ impl CommonOperatorBuilder {
             }
         }
         // Uncached.
-        Zone::New_4d3f(
+        Zone::New_Operator1_FeedbackSource(
             Self::zone(this),
-            &mut IrOpcode::kLoop,
-            &mut Operator::kKontrol,
-            c"Loop".as_ptr() as *const [i8; 5],
-            &mut 0,
-            &mut 0,
-            &raw mut control_input_count,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            feedback,
+            IrOpcode::kLoop as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            c"Loop".as_ptr(),
+            0,
+            0,
+            control_input_count as usize,
+            0,
+            0,
+            1,
+            *feedback,
         ) as *const Operator
     }
 
-    pub unsafe fn Merge(this: *mut Self, mut control_input_count: i32) -> *const Operator {
+    pub unsafe fn Merge(this: *mut Self, control_input_count: i32) -> *const Operator {
         match control_input_count {
             1 => return &raw const (*(*this).cache_).kMerge1Operator as *const Operator,
             2 => return &raw const (*(*this).cache_).kMerge2Operator as *const Operator,
@@ -9961,37 +9443,37 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached.
-        Zone::New_Operator_Value_54e6(
+        Zone::New_Operator(
             Self::zone(this),
-            &mut IrOpcode::kMerge,
-            &mut Operator::kKontrol,
-            c"Merge".as_ptr() as *const [i8; 6],
-            &mut 0,
-            &mut 0,
-            &raw mut control_input_count,
-            &mut 0,
-            &mut 0,
-            &mut 1,
+            IrOpcode::kMerge as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            c"Merge".as_ptr(),
+            0,
+            0,
+            control_input_count as usize,
+            0,
+            0,
+            1,
         )
     }
 
-    pub unsafe fn LoopExitValue(this: *mut Self, mut rep: MachineRepresentation) -> *const Operator {
+    pub unsafe fn LoopExitValue(this: *mut Self, rep: MachineRepresentation) -> *const Operator {
         match rep {
             machine_representation::kTagged => &raw const (*(*this).cache_).kLoopExitValuekTaggedOperator.base.base,
             _ => {
                 // Uncached.
-                Zone::New_c4c6(
+                Zone::New_Operator1_MachineRepresentation(
                     Self::zone(this),
-                    &mut IrOpcode::kLoopExitValue,
-                    &mut Operator::kPure,
-                    c"LoopExitValue".as_ptr() as *const [i8; 14],
-                    &mut 1,
-                    &mut 0,
-                    &mut 1,
-                    &mut 1,
-                    &mut 0,
-                    &mut 0,
-                    &raw mut rep,
+                    IrOpcode::kLoopExitValue as u16,
+                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+                    c"LoopExitValue".as_ptr(),
+                    1,
+                    0,
+                    1,
+                    1,
+                    0,
+                    0,
+                    rep,
                 ) as *const Operator
             }
         }
@@ -10011,268 +9493,285 @@ impl CommonOperatorBuilder {
             }
         }
         // Uncached.
-        Zone::New_1b18(
-            Self::zone(this),
-            &mut IrOpcode::kParameter,
-            &mut Operator::kPure,
-            c"Parameter".as_ptr() as *const [i8; 10],
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut ParameterInfo::new(index, debug_name),
+        let this_1 = Self::zone(this);
+        let a_2 = ParameterInfo::new(index, debug_name);
+        Zone::New_Operator1_ParameterInfo(
+            this_1,
+            IrOpcode::kParameter as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"Parameter".as_ptr(),
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            a_2,
         ) as *const Operator
     }
 
-    pub unsafe fn OsrValue(this: *mut Self, mut index: i32) -> *const Operator {
-        Zone::New_Operator1_i32_4df5(
+    pub unsafe fn OsrValue(this: *mut Self, index: i32) -> *const Operator {
+        Zone::New_Operator1_i32(
             Self::zone(this),
-            &mut IrOpcode::kOsrValue,
-            &mut Operator::kNoProperties,
-            c"OsrValue".as_ptr() as *const [i8; 9],
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut index,
+            IrOpcode::kOsrValue as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            c"OsrValue".as_ptr(),
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            index,
         ) as *const Operator
     }
 
-    pub unsafe fn Int32Constant(this: *mut Self, mut value: i32) -> *const Operator {
-        Zone::New_Operator1_i32_b843(
+    pub unsafe fn Int32Constant(this: *mut Self, value: i32) -> *const Operator {
+        Zone::New_Operator1_i32(
             Self::zone(this),
-            &mut IrOpcode::kInt32Constant,
-            &mut Operator::kPure,
-            c"Int32Constant".as_ptr() as *const [i8; 14],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut value,
+            IrOpcode::kInt32Constant as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"Int32Constant".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            value,
         ) as *const Operator
     }
 
-    pub unsafe fn Int64Constant(this: *mut Self, mut value: isize) -> *const Operator {
-        Zone::New_Operator1_isize_4ce5(
+    pub unsafe fn Int64Constant(this: *mut Self, value: isize) -> *const Operator {
+        Zone::New_Operator1_isize(
             Self::zone(this),
-            &mut IrOpcode::kInt64Constant,
-            &mut Operator::kPure,
-            c"Int64Constant".as_ptr() as *const [i8; 14],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut value,
+            IrOpcode::kInt64Constant as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"Int64Constant".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            value,
         ) as *const Operator
     }
 
-    pub unsafe fn TaggedIndexConstant(this: *mut Self, mut value: i32) -> *const Operator {
-        Zone::New_Operator1_i32_c9c2(
+    pub unsafe fn TaggedIndexConstant(this: *mut Self, value: i32) -> *const Operator {
+        Zone::New_Operator1_i32(
             Self::zone(this),
-            &mut IrOpcode::kTaggedIndexConstant,
-            &mut Operator::kPure,
-            c"TaggedIndexConstant".as_ptr() as *const [i8; 20],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut value,
+            IrOpcode::kTaggedIndexConstant as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"TaggedIndexConstant".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            value,
         ) as *const Operator
     }
 
-    pub unsafe fn Float32Constant(this: *mut Self, mut value: f32) -> *const Operator {
-        Zone::New_Operator1_f32_54be(
+    pub unsafe fn Float32Constant(this: *mut Self, value: f32) -> *const Operator {
+        Zone::New_Operator1_f32(
             Self::zone(this),
-            &mut IrOpcode::kFloat32Constant,
-            &mut Operator::kPure,
-            c"Float32Constant".as_ptr() as *const [i8; 16],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut value,
+            IrOpcode::kFloat32Constant as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"Float32Constant".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            value,
         ) as *const Operator
     }
 
     pub unsafe fn Float64Constant(this: *mut Self, value: f64) -> *const Operator {
-        Self::Float64Constant_Float64(this, Float64::FromBits(bit_cast_usize_f64(&raw const value)))
+        Self::Float64Constant_Float64(
+            this,
+            Float64::FromBits(base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const value)),
+        )
     }
 
-    pub unsafe fn Float64Constant_Float64(this: *mut Self, mut value: Float64) -> *const Operator {
-        Zone::New_8a63(
+    pub unsafe fn Float64Constant_Float64(this: *mut Self, value: Float64) -> *const Operator {
+        Zone::New_Operator1_Float64(
             Self::zone(this),
-            &mut IrOpcode::kFloat64Constant,
-            &mut Operator::kPure,
-            c"Float64Constant".as_ptr() as *const [i8; 16],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut value,
+            IrOpcode::kFloat64Constant as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"Float64Constant".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            value,
         ) as *const Operator
     }
 
     pub unsafe fn ExternalConstant(this: *mut Self, value: *const ExternalReference) -> *const Operator {
-        Zone::New_c498(
+        Zone::New_Operator1_ExternalReference(
             Self::zone(this),
-            &mut IrOpcode::kExternalConstant,
-            &mut Operator::kPure,
-            c"ExternalConstant".as_ptr() as *const [i8; 17],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
+            IrOpcode::kExternalConstant as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"ExternalConstant".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            *value,
+        ) as *const Operator
+    }
+
+    pub unsafe fn NumberConstant(this: *mut Self, value: f64) -> *const Operator {
+        Zone::New_Operator1_f64(
+            Self::zone(this),
+            IrOpcode::kNumberConstant as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"NumberConstant".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
             value,
         ) as *const Operator
     }
 
-    pub unsafe fn NumberConstant(this: *mut Self, mut value: f64) -> *const Operator {
-        Zone::New_Operator1_f64_b155(
+    pub unsafe fn PointerConstant(this: *mut Self, value: isize) -> *const Operator {
+        Zone::New_Operator1_isize(
             Self::zone(this),
-            &mut IrOpcode::kNumberConstant,
-            &mut Operator::kPure,
-            c"NumberConstant".as_ptr() as *const [i8; 15],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut value,
-        ) as *const Operator
-    }
-
-    pub unsafe fn PointerConstant(this: *mut Self, mut value: isize) -> *const Operator {
-        Zone::New_Operator1_isize_5b35(
-            Self::zone(this),
-            &mut IrOpcode::kPointerConstant,
-            &mut Operator::kPure,
-            c"PointerConstant".as_ptr() as *const [i8; 16],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut value,
-        ) as *const Operator
-    }
-
-    pub unsafe fn HeapConstant(this: *mut Self, value: *const Handle_HeapObject) -> *const Operator {
-        Zone::New_19d3(
-            Self::zone(this),
-            &mut IrOpcode::kHeapConstant,
-            &mut Operator::kPure,
-            c"HeapConstant".as_ptr() as *const [i8; 13],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
+            IrOpcode::kPointerConstant as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"PointerConstant".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
             value,
         ) as *const Operator
     }
 
-    pub unsafe fn CompressedHeapConstant(this: *mut Self, value: *const Handle_HeapObject) -> *const Operator {
-        Zone::New_3588(
+    pub unsafe fn HeapConstant(this: *mut Self, value: *const Handle<HeapObject>) -> *const Operator {
+        Zone::New_Operator1_Handle_HeapObject(
             Self::zone(this),
-            &mut IrOpcode::kCompressedHeapConstant,
-            &mut Operator::kPure,
-            c"CompressedHeapConstant".as_ptr() as *const [i8; 23],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            value,
+            IrOpcode::kHeapConstant as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"HeapConstant".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            *value,
         ) as *const Operator
     }
 
-    pub unsafe fn TrustedHeapConstant(this: *mut Self, value: *const Handle_HeapObject) -> *const Operator {
-        Zone::New_7303(
+    pub unsafe fn CompressedHeapConstant(this: *mut Self, value: *const Handle<HeapObject>) -> *const Operator {
+        Zone::New_Operator1_Handle_HeapObject(
             Self::zone(this),
-            &mut IrOpcode::kTrustedHeapConstant,
-            &mut Operator::kPure,
-            c"TrustedHeapConstant".as_ptr() as *const [i8; 20],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            value,
+            IrOpcode::kCompressedHeapConstant as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"CompressedHeapConstant".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            *value,
+        ) as *const Operator
+    }
+
+    pub unsafe fn TrustedHeapConstant(this: *mut Self, value: *const Handle<HeapObject>) -> *const Operator {
+        Zone::New_Operator1_Handle_HeapObject(
+            Self::zone(this),
+            IrOpcode::kTrustedHeapConstant as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"TrustedHeapConstant".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            *value,
         ) as *const Operator
     }
 }
 
-pub unsafe fn HeapConstantOf(op: *const Operator) -> Handle_HeapObject { *OpParameter_Handle_HeapObject(op) }
+pub unsafe fn HeapConstantOf(op: *const Operator) -> Handle<HeapObject> {
+    *OpParameter::<
+        Handle<HeapObject>,
+        compiler_OpEqualTo_47585<Handle<HeapObject>>,
+        compiler_OpHash_e91c9<Handle<HeapObject>>,
+    >(op)
+}
 
-pub unsafe fn StaticAssertSourceOf(op: *const Operator) -> *const i8 { *OpParameter_const_i8_ptr(op) }
+pub unsafe fn StaticAssertSourceOf(op: *const Operator) -> *const i8 {
+    *OpParameter::<*const i8, compiler_OpEqualTo_686cf<*const i8>, compiler_OpHash_b52b5<*const i8>>(op)
+}
 
 impl CommonOperatorBuilder {
     pub unsafe fn RelocatableInt32Constant(this: *mut Self, value: i32, rmode: RelocInfo_Mode) -> *const Operator {
-        Zone::New_3ef1(
-            Self::zone(this),
-            &mut IrOpcode::kRelocatableInt32Constant,
-            &mut Operator::kPure,
-            c"RelocatableInt32Constant".as_ptr() as *const [i8; 25],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut RelocatablePtrConstantInfo::new(value, rmode),
+        let this_1 = Self::zone(this);
+        let a_2 = RelocatablePtrConstantInfo::new(value, rmode);
+        Zone::New_da73(
+            this_1,
+            IrOpcode::kRelocatableInt32Constant as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"RelocatableInt32Constant".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            a_2,
         ) as *const Operator
     }
 
     pub unsafe fn RelocatableInt64Constant(this: *mut Self, value: isize, rmode: RelocInfo_Mode) -> *const Operator {
-        Zone::New_3ef1(
-            Self::zone(this),
-            &mut IrOpcode::kRelocatableInt64Constant,
-            &mut Operator::kPure,
-            c"RelocatableInt64Constant".as_ptr() as *const [i8; 25],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut RelocatablePtrConstantInfo::new_isize(value, rmode),
+        let this_1 = Self::zone(this);
+        let a_2 = RelocatablePtrConstantInfo::new_isize(value, rmode);
+        Zone::New_da73(
+            this_1,
+            IrOpcode::kRelocatableInt64Constant as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"RelocatableInt64Constant".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            a_2,
         ) as *const Operator
     }
 
-    pub unsafe fn ObjectId(this: *mut Self, mut object_id: u32) -> *const Operator {
-        Zone::New_Operator1_u32_038a(
+    pub unsafe fn ObjectId(this: *mut Self, object_id: u32) -> *const Operator {
+        Zone::New_Operator1_u32(
             Self::zone(this),
-            &mut IrOpcode::kObjectId,
-            &mut Operator::kPure,
-            c"ObjectId".as_ptr() as *const [i8; 9],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut object_id,
+            IrOpcode::kObjectId as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"ObjectId".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            object_id,
         ) as *const Operator
     }
 
@@ -10282,22 +9781,24 @@ impl CommonOperatorBuilder {
         hint: BranchHint,
         semantics: BranchSemantics,
     ) -> *const Operator {
-        Zone::New_2599(
-            Self::zone(this),
-            &mut IrOpcode::kSelect,
-            &mut Operator::kPure,
-            c"Select".as_ptr() as *const [i8; 7],
-            &mut 3,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut SelectParameters::new(rep, hint, semantics),
+        let this_1 = Self::zone(this);
+        let a_2 = SelectParameters::new(rep, hint, semantics);
+        Zone::New_Operator1_SelectParameters(
+            this_1,
+            IrOpcode::kSelect as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"Select".as_ptr(),
+            3,
+            0,
+            0,
+            1,
+            0,
+            0,
+            a_2,
         ) as *const Operator
     }
 
-    pub unsafe fn Phi(this: *mut Self, mut rep: MachineRepresentation, mut value_input_count: i32) -> *const Operator {
+    pub unsafe fn Phi(this: *mut Self, rep: MachineRepresentation, value_input_count: i32) -> *const Operator {
         if machine_representation::kTagged == rep && 1 == value_input_count {
             return &raw const (*(*this).cache_).kPhikTagged1Operator.base.base;
         }
@@ -10326,50 +9827,50 @@ impl CommonOperatorBuilder {
             return &raw const (*(*this).cache_).kPhikWord322Operator.base.base;
         }
         // Uncached.
-        Zone::New_1f29(
+        Zone::New_Operator1_MachineRepresentation(
             Self::zone(this),
-            &mut IrOpcode::kPhi,
-            &mut Operator::kPure,
-            c"Phi".as_ptr() as *const [i8; 4],
-            &raw mut value_input_count,
-            &mut 0,
-            &mut 1,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut rep,
+            IrOpcode::kPhi as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"Phi".as_ptr(),
+            value_input_count as usize,
+            0,
+            1,
+            1,
+            0,
+            0,
+            rep,
         ) as *const Operator
     }
 
-    pub unsafe fn TypeGuard(this: *mut Self, mut type_: Type) -> *const Operator {
-        Zone::New_Operator1_Type_ad5e(
+    pub unsafe fn TypeGuard(this: *mut Self, type_: Type) -> *const Operator {
+        Zone::New_Operator1_Type(
             Self::zone(this),
-            &mut IrOpcode::kTypeGuard,
-            &mut Operator::kPure,
-            c"TypeGuard".as_ptr() as *const [i8; 10],
-            &mut 1,
-            &mut 1,
-            &mut 1,
-            &mut 1,
-            &mut 1,
-            &mut 0,
-            &raw mut type_,
+            IrOpcode::kTypeGuard as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"TypeGuard".as_ptr(),
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            type_,
         ) as *const Operator
     }
 
-    pub unsafe fn EnterMachineGraph(this: *mut Self, mut use_info: UseInfo) -> *const Operator {
-        Zone::New_d80d(
+    pub unsafe fn EnterMachineGraph(this: *mut Self, use_info: UseInfo) -> *const Operator {
+        Zone::New_Operator1_UseInfo(
             Self::zone(this),
-            &mut IrOpcode::kEnterMachineGraph,
-            &mut Operator::kPure,
-            c"EnterMachineGraph".as_ptr() as *const [i8; 18],
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut use_info,
+            IrOpcode::kEnterMachineGraph as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"EnterMachineGraph".as_ptr(),
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            use_info,
         ) as *const Operator
     }
 
@@ -10378,22 +9879,24 @@ impl CommonOperatorBuilder {
         output_representation: MachineRepresentation,
         output_type: Type,
     ) -> *const Operator {
-        Zone::New_21f3(
-            Self::zone(this),
-            &mut IrOpcode::kExitMachineGraph,
-            &mut Operator::kPure,
-            c"ExitMachineGraph".as_ptr() as *const [i8; 17],
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut ExitMachineGraphParameters::new(output_representation, output_type),
+        let this_1 = Self::zone(this);
+        let a_2 = ExitMachineGraphParameters::new(output_representation, output_type);
+        Zone::New_6d34(
+            this_1,
+            IrOpcode::kExitMachineGraph as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"ExitMachineGraph".as_ptr(),
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            a_2,
         ) as *const Operator
     }
 
-    pub unsafe fn EffectPhi(this: *mut Self, mut effect_input_count: i32) -> *const Operator {
+    pub unsafe fn EffectPhi(this: *mut Self, effect_input_count: i32) -> *const Operator {
         match effect_input_count {
             1 => return &raw const (*(*this).cache_).kEffectPhi1Operator as *const Operator,
             2 => return &raw const (*(*this).cache_).kEffectPhi2Operator as *const Operator,
@@ -10404,21 +9907,21 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached.
-        Zone::New_Operator_Value_af7c(
+        Zone::New_Operator(
             Self::zone(this),
-            &mut IrOpcode::kEffectPhi,
-            &mut Operator::kKontrol,
-            c"EffectPhi".as_ptr() as *const [i8; 10],
-            &mut 0,
-            &raw mut effect_input_count,
-            &mut 1,
-            &mut 0,
-            &mut 1,
-            &mut 0,
+            IrOpcode::kEffectPhi as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            c"EffectPhi".as_ptr(),
+            0,
+            effect_input_count as usize,
+            1,
+            0,
+            1,
+            0,
         )
     }
 
-    pub unsafe fn InductionVariablePhi(this: *mut Self, mut input_count: i32) -> *const Operator {
+    pub unsafe fn InductionVariablePhi(this: *mut Self, input_count: i32) -> *const Operator {
         // increment and at least one bound.
         match input_count {
             4 => return &raw const (*(*this).cache_).kInductionVariablePhi4Operator as *const Operator,
@@ -10428,17 +9931,17 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached.
-        Zone::New_Operator_Value_9aaa(
+        Zone::New_Operator(
             Self::zone(this),
-            &mut IrOpcode::kInductionVariablePhi,
-            &mut Operator::kPure,
-            c"InductionVariablePhi".as_ptr() as *const [i8; 21],
-            &raw mut input_count,
-            &mut 0,
-            &mut 1,
-            &mut 1,
-            &mut 0,
-            &mut 0,
+            IrOpcode::kInductionVariablePhi as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"InductionVariablePhi".as_ptr(),
+            input_count as usize,
+            0,
+            1,
+            1,
+            0,
+            0,
         )
     }
 
@@ -10455,7 +9958,7 @@ impl CommonOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn StateValues(this: *mut Self, mut arguments: i32, mut bitmask: SparseInputMask) -> *const Operator {
+    pub unsafe fn StateValues(this: *mut Self, arguments: i32, bitmask: SparseInputMask) -> *const Operator {
         if bitmask.IsDense() {
             match arguments {
                 0 => return &raw const (*(*this).cache_).kStateValues0Operator.base.base,
@@ -10476,124 +9979,144 @@ impl CommonOperatorBuilder {
             }
         }
         // Uncached.
-        Zone::New_dad1(
+        Zone::New_Operator1_SparseInputMask(
             Self::zone(this),
-            &mut IrOpcode::kStateValues,
-            &mut Operator::kPure,
-            c"StateValues".as_ptr() as *const [i8; 12],
-            &raw mut arguments,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut bitmask,
+            IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"StateValues".as_ptr(),
+            arguments as usize,
+            0,
+            0,
+            1,
+            0,
+            0,
+            bitmask,
         ) as *const Operator
     }
 
     pub unsafe fn TypedStateValues(
         this: *mut Self,
-        types: *const ZoneVector_MachineType,
+        types: *const ZoneVector<MachineType>,
         bitmask: SparseInputMask,
     ) -> *const Operator {
-        Zone::New_3061(
-            Self::zone(this),
-            &mut IrOpcode::kTypedStateValues,
-            &mut Operator::kPure,
-            c"TypedStateValues".as_ptr() as *const [i8; 17],
-            &mut (ZoneVector_MachineType::size(types) as i32),
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut TypedStateValueInfo::new(types, bitmask),
+        let this_1 = Self::zone(this);
+        let a_2 = ZoneVector::<MachineType>::size(types) as i32;
+        let a_3 = TypedStateValueInfo::new(types, bitmask);
+        Zone::New_Operator1_TypedStateValueInfo(
+            this_1,
+            IrOpcode::kTypedStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"TypedStateValues".as_ptr(),
+            a_2 as usize,
+            0,
+            0,
+            1,
+            0,
+            0,
+            a_3,
         ) as *const Operator
     }
 
-    pub unsafe fn ArgumentsElementsState(this: *mut Self, mut type_: CreateArgumentsType) -> *const Operator {
-        Zone::New_07e8(
+    pub unsafe fn ArgumentsElementsState(this: *mut Self, type_: CreateArgumentsType) -> *const Operator {
+        Zone::New_Operator1_CreateArgumentsType(
             Self::zone(this),
-            &mut IrOpcode::kArgumentsElementsState,
-            &mut Operator::kPure,
-            c"ArgumentsElementsState".as_ptr() as *const [i8; 23],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut type_,
+            IrOpcode::kArgumentsElementsState as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"ArgumentsElementsState".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            type_,
         ) as *const Operator
     }
 
     pub unsafe fn ArgumentsLengthState(this: *mut Self) -> *const Operator {
-        Zone::New_Operator_Value_dd59(
+        Zone::New_Operator(
             Self::zone(this),
-            &mut IrOpcode::kArgumentsLengthState,
-            &mut Operator::kPure,
-            c"ArgumentsLengthState".as_ptr() as *const [i8; 21],
-            &mut 0,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
+            IrOpcode::kArgumentsLengthState as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"ArgumentsLengthState".as_ptr(),
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
         )
     }
 }
 
-pub unsafe fn ArgumentsStateTypeOf(op: *const Operator) -> CreateArgumentsType { *OpParameter_CreateArgumentsType(op) }
+pub unsafe fn ArgumentsStateTypeOf(op: *const Operator) -> CreateArgumentsType {
+    *OpParameter::<CreateArgumentsType, compiler_OpEqualTo_686cf<u8>, compiler_OpHash_b52b5<u8>>(op)
+}
 
 impl CommonOperatorBuilder {
-    pub unsafe fn ObjectState(this: *mut Self, object_id: u32, mut pointer_slots: i32) -> *const Operator {
-        Zone::New_f8c6(
-            Self::zone(this),
-            &mut IrOpcode::kObjectState,
-            &mut Operator::kPure,
-            c"ObjectState".as_ptr() as *const [i8; 12],
-            &raw mut pointer_slots,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut ObjectStateInfo::new(object_id, pointer_slots),
+    pub unsafe fn ObjectState(this: *mut Self, object_id: u32, pointer_slots: i32) -> *const Operator {
+        let this_1 = Self::zone(this);
+        let a_2 = ObjectStateInfo::new(object_id, pointer_slots);
+        Zone::New_Operator1_ObjectStateInfo(
+            this_1,
+            IrOpcode::kObjectState as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"ObjectState".as_ptr(),
+            pointer_slots as usize,
+            0,
+            0,
+            1,
+            0,
+            0,
+            a_2,
         ) as *const Operator
     }
 
     pub unsafe fn TypedObjectState(
         this: *mut Self,
         object_id: u32,
-        types: *const ZoneVector_MachineType,
+        types: *const ZoneVector<MachineType>,
     ) -> *const Operator {
-        Zone::New_dbed(
-            Self::zone(this),
-            &mut IrOpcode::kTypedObjectState,
-            &mut Operator::kPure,
-            c"TypedObjectState".as_ptr() as *const [i8; 17],
-            &mut (ZoneVector_MachineType::size(types) as i32),
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &mut TypedObjectStateInfo::new(object_id, types),
+        let this_1 = Self::zone(this);
+        let a_2 = ZoneVector::<MachineType>::size(types) as i32;
+        let a_3 = TypedObjectStateInfo::new(object_id, types);
+        Zone::New_Operator1_TypedObjectStateInfo(
+            this_1,
+            IrOpcode::kTypedObjectState as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"TypedObjectState".as_ptr(),
+            a_2 as usize,
+            0,
+            0,
+            1,
+            0,
+            0,
+            a_3,
         ) as *const Operator
     }
 }
 
 pub unsafe fn ObjectIdOf(op: *const Operator) -> u32 {
     match Operator::opcode(op) as IrOpcode_Value {
-        IrOpcode::kObjectState => (*OpParameter_ObjectStateInfo(op)).object_id(),
-        IrOpcode::kTypedObjectState => (*OpParameter_TypedObjectStateInfo(op)).object_id(),
-        IrOpcode::kObjectId => *OpParameter_u32(op),
+        IrOpcode::kObjectState => (*OpParameter::<
+            ObjectStateInfo,
+            compiler_OpEqualTo_686cf<ObjectStateInfo>,
+            compiler_OpHash_b52b5<ObjectStateInfo>,
+        >(op))
+        .object_id(),
+        IrOpcode::kTypedObjectState => (*OpParameter::<
+            TypedObjectStateInfo,
+            compiler_OpEqualTo_686cf<TypedObjectStateInfo>,
+            compiler_OpHash_b52b5<TypedObjectStateInfo>,
+        >(op))
+        .object_id(),
+        IrOpcode::kObjectId => *OpParameter::<u32, compiler_OpEqualTo_686cf<u32>, compiler_OpHash_b52b5<u32>>(op),
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     }
 }
 
 pub unsafe fn DeadValueRepresentationOf(op: *const Operator) -> MachineRepresentation {
-    *OpParameter_MachineRepresentation(op)
+    *OpParameter::<MachineRepresentation, compiler_OpEqualTo_686cf<u8>, compiler_OpHash_b52b5<u8>>(op)
 }
 
 impl CommonOperatorBuilder {
@@ -10603,24 +10126,24 @@ impl CommonOperatorBuilder {
         state_combine: OutputFrameStateCombine,
         function_info: *const FrameStateFunctionInfo,
     ) -> *const Operator {
-        let mut state_info = FrameStateInfo::new(bailout_id, state_combine, function_info);
-        Zone::New_522d(
+        let state_info = FrameStateInfo::new(bailout_id, state_combine, function_info);
+        Zone::New_Operator1_FrameStateInfo(
             Self::zone(this),
-            &mut IrOpcode::kFrameState,
-            &mut Operator::kPure,
-            c"FrameState".as_ptr() as *const [i8; 11],
-            &mut 5,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut state_info,
+            IrOpcode::kFrameState as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"FrameState".as_ptr(),
+            5,
+            0,
+            0,
+            1,
+            0,
+            0,
+            state_info,
         ) as *const Operator
     }
 
-    pub unsafe fn Call(this: *mut Self, mut call_descriptor: *const CallDescriptor) -> *const Operator {
-        &raw const (*Zone::New_CallOperator_085d(Self::zone(this), &raw mut call_descriptor)).base.base
+    pub unsafe fn Call(this: *mut Self, call_descriptor: *const CallDescriptor) -> *const Operator {
+        Zone::New_CallOperator(Self::zone(this), call_descriptor) as *const Operator
     }
 }
 
@@ -10654,13 +10177,22 @@ pub static CommonOperatorBuilder_Call_CallOperator_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorBuilder_Call_CallOperator>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_const_CallDescriptor_ptr::Equals(p0 as *const Operator1_const_CallDescriptor_ptr, p1)
+            Operator1_const_CallDescriptor_ptr::compiler_Equals_Operator_ptr_const_6e902(
+                p0 as *const Operator1_const_CallDescriptor_ptr,
+                p1,
+            )
         },
         HashCode: |p0| unsafe {
-            Operator1_const_CallDescriptor_ptr::HashCode(p0 as *const Operator1_const_CallDescriptor_ptr)
+            Operator1_const_CallDescriptor_ptr::compiler_HashCode_const_ba32d(
+                p0 as *const Operator1_const_CallDescriptor_ptr,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_const_CallDescriptor_ptr::PrintToImpl(p0 as *const Operator1_const_CallDescriptor_ptr, p1, p2)
+            Operator1_const_CallDescriptor_ptr::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_c576f(
+                p0 as *const Operator1_const_CallDescriptor_ptr,
+                p1,
+                p2,
+            )
         },
         PrintParameter: CommonOperatorBuilder_Call_CallOperator::PrintParameter,
     },
@@ -10669,12 +10201,12 @@ pub static CommonOperatorBuilder_Call_CallOperator_VTABLE: rt::Const<(
 impl CommonOperatorBuilder_Call_CallOperator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_const_CallDescriptor_ptr::dtor(this as *mut Operator1_const_CallDescriptor_ptr);
+        Operator1_const_CallDescriptor_ptr::compiler_dtor_f22ec(this as *mut Operator1_const_CallDescriptor_ptr);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, call_descriptor: *const CallDescriptor) {
-        Operator1_const_CallDescriptor_ptr::ctor(
+        Operator1_const_CallDescriptor_ptr::ctor_CallDescriptor_ptr(
             this as *mut Operator1_const_CallDescriptor_ptr,
             IrOpcode::kCall as u16,
             CallDescriptor::properties(call_descriptor),
@@ -10704,8 +10236,8 @@ impl CommonOperatorBuilder_Call_CallOperator {
 }
 
 impl CommonOperatorBuilder {
-    pub unsafe fn TailCall(this: *mut Self, mut call_descriptor: *const CallDescriptor) -> *const Operator {
-        &raw const (*Zone::New_TailCallOperator_c77e(Self::zone(this), &raw mut call_descriptor)).base.base
+    pub unsafe fn TailCall(this: *mut Self, call_descriptor: *const CallDescriptor) -> *const Operator {
+        Zone::New_TailCallOperator(Self::zone(this), call_descriptor) as *const Operator
     }
 }
 
@@ -10740,13 +10272,22 @@ pub static CommonOperatorBuilder_TailCall_TailCallOperator_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorBuilder_TailCall_TailCallOperator>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_const_CallDescriptor_ptr::Equals(p0 as *const Operator1_const_CallDescriptor_ptr, p1)
+            Operator1_const_CallDescriptor_ptr::compiler_Equals_Operator_ptr_const_6e902(
+                p0 as *const Operator1_const_CallDescriptor_ptr,
+                p1,
+            )
         },
         HashCode: |p0| unsafe {
-            Operator1_const_CallDescriptor_ptr::HashCode(p0 as *const Operator1_const_CallDescriptor_ptr)
+            Operator1_const_CallDescriptor_ptr::compiler_HashCode_const_ba32d(
+                p0 as *const Operator1_const_CallDescriptor_ptr,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_const_CallDescriptor_ptr::PrintToImpl(p0 as *const Operator1_const_CallDescriptor_ptr, p1, p2)
+            Operator1_const_CallDescriptor_ptr::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_c576f(
+                p0 as *const Operator1_const_CallDescriptor_ptr,
+                p1,
+                p2,
+            )
         },
         PrintParameter: CommonOperatorBuilder_TailCall_TailCallOperator::PrintParameter,
     },
@@ -10755,15 +10296,15 @@ pub static CommonOperatorBuilder_TailCall_TailCallOperator_VTABLE: rt::Const<(
 impl CommonOperatorBuilder_TailCall_TailCallOperator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_const_CallDescriptor_ptr::dtor(this as *mut Operator1_const_CallDescriptor_ptr);
+        Operator1_const_CallDescriptor_ptr::compiler_dtor_f22ec(this as *mut Operator1_const_CallDescriptor_ptr);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, call_descriptor: *const CallDescriptor) {
-        Operator1_const_CallDescriptor_ptr::ctor(
+        Operator1_const_CallDescriptor_ptr::ctor_CallDescriptor_ptr(
             this as *mut Operator1_const_CallDescriptor_ptr,
             IrOpcode::kTailCall as u16,
-            op_or_Flags_Property_u8_ref_Property(CallDescriptor::properties(call_descriptor), Operator::kNoThrow),
+            base_op_or_T_T_62dcf(CallDescriptor::properties(call_descriptor), Operator::kNoThrow),
             c"TailCall".as_ptr(),
             CallDescriptor::InputCount(call_descriptor).wrapping_add(CallDescriptor::FrameStateCount(call_descriptor)),
             1,
@@ -10790,25 +10331,25 @@ impl CommonOperatorBuilder_TailCall_TailCallOperator {
 }
 
 impl CommonOperatorBuilder {
-    pub unsafe fn Projection(this: *mut Self, mut index: usize) -> *const Operator {
+    pub unsafe fn Projection(this: *mut Self, index: usize) -> *const Operator {
         match index {
             0 => return &raw const (*(*this).cache_).kProjection0Operator.base.base,
             1 => return &raw const (*(*this).cache_).kProjection1Operator.base.base,
             _ => {}
         }
         // Uncached.
-        Zone::New_Operator1_usize_ad86(
+        Zone::New_Operator1_usize(
             Self::zone(this),
-            &mut IrOpcode::kProjection,
-            &mut Operator::kPure,
-            c"Projection".as_ptr() as *const [i8; 11],
-            &mut 1,
-            &mut 0,
-            &mut 1,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut index,
+            IrOpcode::kProjection as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"Projection".as_ptr(),
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            index,
         ) as *const Operator
     }
 
@@ -10828,64 +10369,62 @@ impl CommonOperatorBuilder {
 
     pub unsafe fn CreateFrameStateFunctionInfo(
         this: *mut Self,
-        mut type_: FrameStateType,
-        mut parameter_count: u16,
-        mut max_arguments: u16,
-        mut local_count: i32,
-        mut shared_info: Handle_SharedFunctionInfo,
-        mut bytecode_array: Handle_BytecodeArray,
+        type_: FrameStateType,
+        parameter_count: u16,
+        max_arguments: u16,
+        local_count: i32,
+        shared_info: Handle<SharedFunctionInfo>,
+        bytecode_array: Handle<BytecodeArray>,
     ) -> *const FrameStateFunctionInfo {
-        Zone::New_ea3e(
+        Zone::internal_New_T_102_41a51::<FrameStateFunctionInfo>(
             Self::zone(this),
-            &raw mut type_,
-            &raw mut parameter_count,
-            &raw mut max_arguments,
-            &raw mut local_count,
-            &raw mut shared_info,
-            &raw mut bytecode_array,
+            FrameStateFunctionInfo::new(
+                type_,
+                parameter_count,
+                max_arguments,
+                local_count,
+                shared_info,
+                MaybeHandle::<BytecodeArray>::new_T_39::<BytecodeArray>(bytecode_array),
+                0,
+                u32::MAX,
+            ),
         )
     }
 
     pub unsafe fn CreateJSToWasmFrameStateFunctionInfo(
         this: *mut Self,
-        mut type_: FrameStateType,
-        mut parameter_count: u16,
-        mut local_count: i32,
-        mut shared_info: Handle_SharedFunctionInfo,
-        mut signature: *const CanonicalSig,
+        type_: FrameStateType,
+        parameter_count: u16,
+        local_count: i32,
+        shared_info: Handle<SharedFunctionInfo>,
+        signature: *const CanonicalSig,
     ) -> *const FrameStateFunctionInfo {
-        Zone::New_f13c(
+        Zone::internal_New_T_102_41a51::<JSToWasmFrameStateFunctionInfo>(
             Self::zone(this),
-            &raw mut type_,
-            &raw mut parameter_count,
-            &raw mut local_count,
-            &raw mut shared_info,
-            &raw mut signature,
+            JSToWasmFrameStateFunctionInfo::new(type_, parameter_count, local_count, shared_info, signature),
         ) as *const FrameStateFunctionInfo
     }
 
-    pub unsafe fn DeadValue(
-        this: *mut Self,
-        mut rep: MachineRepresentation,
-        mut value_input_count: i32,
-    ) -> *const Operator {
-        Zone::New_8734(
+    pub unsafe fn DeadValue(this: *mut Self, rep: MachineRepresentation, value_input_count: i32) -> *const Operator {
+        Zone::New_Operator1_MachineRepresentation(
             Self::zone(this),
-            &mut IrOpcode::kDeadValue,
-            &mut Operator::kPure,
-            c"DeadValue".as_ptr() as *const [i8; 10],
-            &raw mut value_input_count,
-            &mut 0,
-            &mut 0,
-            &mut 1,
-            &mut 0,
-            &mut 0,
-            &raw mut rep,
+            IrOpcode::kDeadValue as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            c"DeadValue".as_ptr(),
+            value_input_count as usize,
+            0,
+            0,
+            1,
+            0,
+            0,
+            rep,
         ) as *const Operator
     }
 }
 
-pub unsafe fn FrameStateInfoOf(op: *const Operator) -> *const FrameStateInfo { OpParameter_FrameStateInfo(op) }
+pub unsafe fn FrameStateInfoOf(op: *const Operator) -> *const FrameStateInfo {
+    OpParameter::<FrameStateInfo, compiler_OpEqualTo_686cf<FrameStateInfo>, compiler_OpHash_b52b5<FrameStateInfo>>(op)
+}
 
 // The semantics of IrOpcode::kBranch changes throughout the pipeline, and in
 // particular is not the same before SimplifiedLowering (JS semantics) and after
@@ -11058,13 +10597,13 @@ impl ParameterInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectStateInfo {
-    pub base: pair_u32_i32,
+    pub base: pair<u32, i32>,
 }
 
 impl ObjectStateInfo {
     #[inline]
     pub unsafe fn new(object_id: u32, size: i32) -> Self {
-        Self { base: pair_u32_i32::new_u32_ref_i32_ref_0(object_id, size) }
+        Self { base: pair::<u32, i32>::__Cr_new_T_T_155_a811d(object_id, size) }
     }
 
     #[inline]
@@ -11082,15 +10621,15 @@ pub struct TypedObjectStateInfo {
 
 impl TypedObjectStateInfo {
     #[inline]
-    pub unsafe fn new(object_id: u32, machine_types: *const ZoneVector_MachineType) -> Self {
-        Self { base: pair_u32_36f2::new_u32_ref_6326(object_id, machine_types) }
+    pub unsafe fn new(object_id: u32, machine_types: *const ZoneVector<MachineType>) -> Self {
+        Self { base: pair_u32_36f2::__Cr_new_T_T_155_a811d(object_id, machine_types) }
     }
 
     #[inline]
     pub unsafe fn object_id(self) -> u32 { self.base.first }
 
     #[inline]
-    pub unsafe fn machine_types(self) -> *const ZoneVector_MachineType { self.base.second }
+    pub unsafe fn machine_types(self) -> *const ZoneVector<MachineType> { self.base.second }
 }
 
 #[repr(C)]
@@ -11211,18 +10750,18 @@ impl SparseInputMask {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedStateValueInfo {
-    pub machine_types_: *const ZoneVector_MachineType,
+    pub machine_types_: *const ZoneVector<MachineType>,
     pub sparse_input_mask_: SparseInputMask,
 }
 
 impl TypedStateValueInfo {
     #[inline]
-    pub unsafe fn new(machine_types: *const ZoneVector_MachineType, sparse_input_mask: SparseInputMask) -> Self {
+    pub unsafe fn new(machine_types: *const ZoneVector<MachineType>, sparse_input_mask: SparseInputMask) -> Self {
         Self { machine_types_: machine_types, sparse_input_mask_: sparse_input_mask }
     }
 
     #[inline]
-    pub unsafe fn machine_types(self) -> *const ZoneVector_MachineType { self.machine_types_ }
+    pub unsafe fn machine_types(self) -> *const ZoneVector<MachineType> { self.machine_types_ }
 
     #[inline]
     pub unsafe fn sparse_input_mask(self) -> SparseInputMask { self.sparse_input_mask_ }
@@ -11265,12 +10804,12 @@ impl IfValueParameters {
 #[derive(Clone, Copy)]
 pub struct SLVerifierHintParameters {
     pub semantics_: *const Operator,
-    pub override_output_type_: __Cr_optional_Type_d4014,
+    pub override_output_type_: __Cr_optional_15d95<Type>,
 }
 
 impl SLVerifierHintParameters {
     #[inline]
-    pub unsafe fn new(semantics: *const Operator, override_output_type: __Cr_optional_Type_d4014) -> Self {
+    pub unsafe fn new(semantics: *const Operator, override_output_type: __Cr_optional_15d95<Type>) -> Self {
         Self { semantics_: semantics, override_output_type_: override_output_type }
     }
 
@@ -11278,7 +10817,7 @@ impl SLVerifierHintParameters {
     pub unsafe fn semantics(this: *const Self) -> *const Operator { (*this).semantics_ }
 
     #[inline]
-    pub unsafe fn override_output_type(this: *const Self) -> *const __Cr_optional_Type_d4014 {
+    pub unsafe fn override_output_type(this: *const Self) -> *const __Cr_optional_15d95<Type> {
         &raw const (*this).override_output_type_
     }
 }
@@ -11307,7 +10846,7 @@ impl ExitMachineGraphParameters {
 #[derive(Clone, Copy)]
 pub struct LoadTrustedPointerParameters {
     pub offset: i32,
-    pub tag: TrustedPointerTagRange,
+    pub tag: TagRange,
 }
 
 impl LoadTrustedPointerParameters {

@@ -4,15 +4,16 @@
 //
 // From src/compiler/node.cc, src/compiler/node.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::src::base::bit_field::{
-    BitField_bool_0_1, BitField_u32_0_24, BitField_u32_1_31, BitField_u32_24_4, BitField_u32_28_4,
+    BitField_bool_0_1, BitField_u32_0_24, BitField_u32_1_31, BitField_u32_24_4, BitField_u32_28_4, base_kMask_e2ccc,
+    base_kShift_185f4, base_kShift_41d33, base_kShift_c1c55, base_kShift_caed2,
 };
 use crate::src::base::logging::V8_Fatal;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
 
@@ -20,7 +21,7 @@ impl Node_OutOfLineInputs {
     pub unsafe fn New(zone: *mut Zone, capacity: i32) -> *mut Self {
         let size: usize = size_of::<Self>()
             .wrapping_add((capacity as usize).wrapping_mul(size_of::<*mut Node>() + size_of::<Node_Use>()));
-        let raw_buffer = Zone::Allocate_OutOfLineInputs(zone, size) as usize as isize;
+        let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let outline =
             (raw_buffer as usize).wrapping_add((capacity as usize).wrapping_mul(size_of::<Node_Use>())) as *mut Self;
         (*outline).capacity_ = capacity;
@@ -36,15 +37,22 @@ impl Node_OutOfLineInputs {
     ) {
         // Extract the inputs from the old use and input pointers and copy them
         // to this out-of-line-storage.
-        let mut new_use_ptr: *mut Node_Use = (this as *mut Node_Use).sub(1);
+        let mut new_use_ptr = (this as *mut Node_Use).sub(1);
         let mut new_input_ptr = Self::inputs(this);
         rt::check!(
-            count <= 0 || BitField_u32_1_31::is_valid(count.wrapping_sub(1) as u32),
+            count <= 0
+                || BitField_u32_1_31::base_is_valid_u32_68029::<{ BitField_u32_1_31::base_kMax_e798b }>(
+                    count.wrapping_sub(1) as u32
+                ),
             V8_Fatal,
             c"count > 0 implies Use::InputIndexField::is_valid(count - 1)"
         );
         for current in 0..count {
-            (*new_use_ptr).bit_field_ = BitField_u32_1_31::encode(current as u32) | BitField_bool_0_1::encode(false);
+            (*new_use_ptr).bit_field_ = BitField_u32_1_31::base_encode_u32_83011::<
+                { BitField_u32_1_31::base_kMax_e798b },
+                { base_kShift_41d33 },
+            >(current as u32)
+                | BitField_bool_0_1::base_encode_bool_2f93b::<{ base_kShift_185f4 }>(false);
             let old_to = *old_input_ptr;
             if !old_to.is_null() {
                 *old_input_ptr = std::ptr::null_mut::<Node>();
@@ -92,11 +100,8 @@ impl Node {
                 if has_extensible_inputs { input_count.wrapping_add(Self::kMaxInlineCapacity) } else { input_count };
             let outline = Node_OutOfLineInputs::New(zone, capacity);
             // Allocate node, with space for OutOfLineInputs pointer.
-            let node_buffer = Zone::Allocate_NodeWithOutOfLineInputs(
-                zone,
-                size_of::<Self>() + size_of::<*mut Node_OutOfLineInputs>(),
-            );
-            let p_1 = Self::op_new(size_of::<Self>(), node_buffer) as *mut Self;
+            let node_buffer = Zone::Allocate(zone, size_of::<Self>() + size_of::<*mut Node_OutOfLineInputs>());
+            let p_1 = node_buffer as *mut Self;
             Self::ctor(p_1, id, op, Self::kOutlineMarker, 0);
             node = p_1;
             Self::set_outline_inputs(node, outline);
@@ -108,18 +113,18 @@ impl Node {
         } else {
             // Allocate node with inline inputs. Capacity must be at least 1 so that
             // an OutOfLineInputs pointer can be stored when inputs are added later.
-            let mut capacity: i32 = input_count.max(1);
+            let mut capacity = input_count.max(1);
             if has_extensible_inputs {
-                let max: i32 = Self::kMaxInlineCapacity;
+                let max = Self::kMaxInlineCapacity;
                 capacity = input_count.wrapping_add(3).min(max);
             }
             let size: usize = size_of::<Self>()
                 .wrapping_add((capacity as usize).wrapping_mul(size_of::<*mut Self>() + size_of::<Node_Use>()));
-            let raw_buffer = Zone::Allocate_NodeWithInLineInputs(zone, size) as usize as isize;
+            let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
             let node_buffer = (raw_buffer as usize)
                 .wrapping_add((capacity as usize).wrapping_mul(size_of::<Node_Use>()))
                 as *mut rt::c_void;
-            let p_2 = Self::op_new(size_of::<Self>(), node_buffer) as *mut Self;
+            let p_2 = node_buffer as *mut Self;
             Self::ctor(p_2, id, op, input_count, capacity);
             node = p_2;
             input_ptr = Self::inline_inputs(node);
@@ -127,7 +132,10 @@ impl Node {
             is_inline = true;
         }
         rt::check!(
-            input_count <= 0 || BitField_u32_1_31::is_valid(input_count.wrapping_sub(1) as u32),
+            input_count <= 0
+                || BitField_u32_1_31::base_is_valid_u32_68029::<{ BitField_u32_1_31::base_kMax_e798b }>(
+                    input_count.wrapping_sub(1) as u32
+                ),
             V8_Fatal,
             c"input_count > 0 implies Use::InputIndexField::is_valid(input_count - 1)"
         );
@@ -135,8 +143,12 @@ impl Node {
             let to = *inputs;
             inputs = inputs.add(1);
             *input_ptr.offset(current as isize) = to;
-            let use_: *mut Node_Use = use_ptr.sub(1).offset((current as isize).wrapping_neg());
-            (*use_).bit_field_ = BitField_u32_1_31::encode(current as u32) | BitField_bool_0_1::encode(is_inline);
+            let use_ = use_ptr.sub(1).offset((current as isize).wrapping_neg());
+            (*use_).bit_field_ = BitField_u32_1_31::base_encode_u32_83011::<
+                { BitField_u32_1_31::base_kMax_e798b },
+                { base_kShift_41d33 },
+            >(current as u32)
+                | BitField_bool_0_1::base_encode_bool_2f93b::<{ base_kShift_185f4 }>(is_inline);
             Self::AppendUse(to, use_);
         }
         node
@@ -168,14 +180,28 @@ impl Node {
     pub unsafe fn Kill(this: *mut Self) { Self::NullAllInputs(this); }
 
     pub unsafe fn AppendInput(this: *mut Self, zone: *mut Zone, new_to: *mut Self) {
-        let inline_count = BitField_u32_24_4::decode((*this).bit_field_) as i32;
-        let inline_capacity = BitField_u32_28_4::decode((*this).bit_field_) as i32;
+        let inline_count = BitField_u32_24_4::base_decode_u32_f0a0f::<
+            { BitField_u32_24_4::base_kMask_6f0fe },
+            { base_kShift_caed2 },
+        >((*this).bit_field_) as i32;
+        let inline_capacity = BitField_u32_28_4::base_decode_u32_f0a0f::<
+            { BitField_u32_28_4::base_kMask_904db },
+            { base_kShift_c1c55 },
+        >((*this).bit_field_) as i32;
         if inline_count < inline_capacity {
             // Append inline input.
-            (*this).bit_field_ = BitField_u32_24_4::update((*this).bit_field_, inline_count.wrapping_add(1) as u32);
+            (*this).bit_field_ = BitField_u32_24_4::update_u32_u32::<
+                { BitField_u32_24_4::base_kMask_6f0fe },
+                { BitField_u32_24_4::base_kMax_68d52 },
+                { base_kShift_caed2 },
+            >((*this).bit_field_, inline_count.wrapping_add(1) as u32);
             *Self::GetInputPtr(this, inline_count) = new_to;
             let use_ = Self::GetUsePtr(this, inline_count);
-            (*use_).bit_field_ = BitField_u32_1_31::encode(inline_count as u32) | BitField_bool_0_1::encode(true);
+            (*use_).bit_field_ = BitField_u32_1_31::base_encode_u32_83011::<
+                { BitField_u32_1_31::base_kMax_e798b },
+                { base_kShift_41d33 },
+            >(inline_count as u32)
+                | BitField_bool_0_1::base_encode_bool_2f93b::<{ base_kShift_185f4 }>(true);
             Self::AppendUse(new_to, use_);
         } else {
             // Append out-of-line input.
@@ -191,7 +217,11 @@ impl Node {
                     Self::GetInputPtr(this, 0),
                     input_count,
                 );
-                (*this).bit_field_ = BitField_u32_24_4::update((*this).bit_field_, Self::kOutlineMarker as u32);
+                (*this).bit_field_ = BitField_u32_24_4::update_u32_u32::<
+                    { BitField_u32_24_4::base_kMask_6f0fe },
+                    { BitField_u32_24_4::base_kMax_68d52 },
+                    { base_kShift_caed2 },
+                >((*this).bit_field_, Self::kOutlineMarker as u32);
                 Self::set_outline_inputs(this, outline);
             } else {
                 // use current out of line inputs.
@@ -213,18 +243,24 @@ impl Node {
             *Self::GetInputPtr(this, input_count) = new_to;
             let use_ = Self::GetUsePtr(this, input_count);
             rt::check!(
-                BitField_u32_1_31::is_valid(input_count as u32),
+                BitField_u32_1_31::base_is_valid_u32_68029::<{ BitField_u32_1_31::base_kMax_e798b }>(
+                    input_count as u32
+                ),
                 V8_Fatal,
                 c"Use::InputIndexField::is_valid(input_count)"
             );
-            (*use_).bit_field_ = BitField_u32_1_31::encode(input_count as u32) | BitField_bool_0_1::encode(false);
+            (*use_).bit_field_ = BitField_u32_1_31::base_encode_u32_83011::<
+                { BitField_u32_1_31::base_kMax_e798b },
+                { base_kShift_41d33 },
+            >(input_count as u32)
+                | BitField_bool_0_1::base_encode_bool_2f93b::<{ base_kShift_185f4 }>(false);
             Self::AppendUse(new_to, use_);
         }
     }
 
     pub unsafe fn InsertInput(this: *mut Self, zone: *mut Zone, index: i32, new_to: *mut Self) {
         Self::AppendInput(this, zone, Self::InputAt(this, Self::InputCount(this).wrapping_sub(1)));
-        let mut i: i32 = Self::InputCount(this).wrapping_sub(1);
+        let mut i = Self::InputCount(this).wrapping_sub(1);
         while i > index {
             Self::ReplaceInput(this, i, Self::InputAt(this, i.wrapping_sub(1)));
             i = i.wrapping_sub(1);
@@ -236,7 +272,7 @@ impl Node {
         for _ in 0..count {
             Self::AppendInput(this, zone, Self::InputAt(this, Self::InputCount(this).wrapping_sub(count).max(0)));
         }
-        let mut i: i32 = Self::InputCount(this).wrapping_sub(count).wrapping_sub(1);
+        let mut i = Self::InputCount(this).wrapping_sub(count).wrapping_sub(1);
         while i >= index.max(count) {
             Self::ReplaceInput(this, i, Self::InputAt(this, i.wrapping_sub(count)));
             i = i.wrapping_sub(1);
@@ -284,7 +320,11 @@ impl Node {
         }
         Self::ClearInputs(this, new_input_count, current_count.wrapping_sub(new_input_count));
         if Self::has_inline_inputs(this) {
-            (*this).bit_field_ = BitField_u32_24_4::update((*this).bit_field_, new_input_count as u32);
+            (*this).bit_field_ = BitField_u32_24_4::update_u32_u32::<
+                { BitField_u32_24_4::base_kMask_6f0fe },
+                { BitField_u32_24_4::base_kMax_68d52 },
+                { base_kShift_caed2 },
+            >((*this).bit_field_, new_input_count as u32);
         } else {
             (*Self::outline_inputs(this)).count_ = new_input_count;
         }
@@ -401,10 +441,10 @@ pub unsafe fn PrintNode(node: *const Node, os: *mut ostream, depth: i32, indenta
         return;
     }
     let range_1 = Node::inputs(node);
-    let mut begin_1: Node_Inputs_const_iterator = range_1.begin();
-    let end_1: Node_Inputs_const_iterator = range_1.end();
+    let mut begin_1 = range_1.begin();
+    let end_1 = range_1.end();
     while begin_1.op_ne(end_1) {
-        let input: *mut Node = begin_1.op_deref();
+        let input = begin_1.op_deref();
         PrintNode(input, os, depth.wrapping_sub(1), indentation.wrapping_add(1));
         Node_Inputs_const_iterator::op_inc(&raw mut begin_1);
     }
@@ -443,12 +483,23 @@ impl Node {
         (*this).op_ = op;
         (*this).type_ = Type::new();
         (*this).mark_ = 0;
-        (*this).bit_field_ = BitField_u32_0_24::encode(id)
-            | BitField_u32_24_4::encode(inline_count as u32)
-            | BitField_u32_28_4::encode(inline_capacity as u32);
+        (*this).bit_field_ = BitField_u32_0_24::base_encode_u32_83011::<
+            { BitField_u32_0_24::base_kMax_5faab },
+            { base_kShift_185f4 },
+        >(id)
+            | BitField_u32_24_4::base_encode_u32_83011::<{ BitField_u32_24_4::base_kMax_68d52 }, { base_kShift_caed2 }>(
+                inline_count as u32,
+            )
+            | BitField_u32_28_4::base_encode_u32_83011::<{ BitField_u32_28_4::base_kMax_1fbde }, { base_kShift_c1c55 }>(
+                inline_capacity as u32,
+            );
         (*this).first_use_ = std::ptr::null_mut::<Node_Use>();
         // Check that the id didn't overflow.
-        rt::check!(BitField_u32_0_24::is_valid(id), V8_Fatal, c"IdField::is_valid(id)");
+        rt::check!(
+            BitField_u32_0_24::base_is_valid_u32_68029::<{ BitField_u32_0_24::base_kMax_5faab }>(id),
+            V8_Fatal,
+            c"IdField::is_valid(id)"
+        );
     }
 
     pub unsafe fn AppendUse(this: *mut Self, use_: *mut Node_Use) {
@@ -541,12 +592,18 @@ impl Node {
     pub unsafe fn opcode(this: *const Self) -> IrOpcode_Value { Operator::opcode((*this).op_) as IrOpcode_Value }
 
     #[inline]
-    pub unsafe fn id(this: *const Self) -> u32 { BitField_u32_0_24::decode((*this).bit_field_) }
+    pub unsafe fn id(this: *const Self) -> u32 {
+        BitField_u32_0_24::base_decode_u32_f0a0f::<{ BitField_u32_0_24::base_kMask_5144a }, { base_kShift_185f4 }>(
+            (*this).bit_field_,
+        )
+    }
 
     #[inline]
     pub unsafe fn InputCount(this: *const Self) -> i32 {
         (if Self::has_inline_inputs(this) {
-            BitField_u32_24_4::decode((*this).bit_field_)
+            BitField_u32_24_4::base_decode_u32_f0a0f::<{ BitField_u32_24_4::base_kMask_6f0fe }, { base_kShift_caed2 }>(
+                (*this).bit_field_,
+            )
         } else {
             (*Self::outline_inputs(this)).count_ as u32
         }) as i32
@@ -629,15 +686,20 @@ pub struct Node_Use {
 
 impl Node_Use {
     #[inline]
-    pub unsafe fn input_index(this: *const Self) -> i32 { BitField_u32_1_31::decode((*this).bit_field_) as i32 }
+    pub unsafe fn input_index(this: *const Self) -> i32 {
+        BitField_u32_1_31::base_decode_u32_f0a0f::<{ base_kMask_e2ccc }, { base_kShift_41d33 }>((*this).bit_field_)
+            as i32
+    }
 
     #[inline]
-    pub unsafe fn is_inline_use(this: *const Self) -> bool { BitField_bool_0_1::decode((*this).bit_field_) }
+    pub unsafe fn is_inline_use(this: *const Self) -> bool {
+        BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>((*this).bit_field_)
+    }
 
     #[inline]
     pub unsafe fn input_ptr(this: *mut Self) -> *mut *mut Node {
         let index = Self::input_index(this);
-        let start: *mut Self = this.add(1).offset(index as isize);
+        let start = this.add(1).offset(index as isize);
         let inputs: *mut *mut Node = if Self::is_inline_use(this) {
             Node::inline_inputs(start as *const Node)
         } else {
@@ -648,7 +710,7 @@ impl Node_Use {
 
     #[inline]
     pub unsafe fn from(this: *mut Self) -> *mut Node {
-        let start: *mut Self = this.add(1).offset(Self::input_index(this) as isize);
+        let start = this.add(1).offset(Self::input_index(this) as isize);
         if Self::is_inline_use(this) { start as *mut Node } else { (*(start as *mut Node_OutOfLineInputs)).node_ }
     }
 }
@@ -695,9 +757,6 @@ impl Node {
         ptr.offset((-1i32).wrapping_sub(input_index) as isize)
     }
 
-    #[inline]
-    pub unsafe fn op_new(p1: usize, location: *mut rt::c_void) -> *mut rt::c_void { location }
-
     // Only NodeProperties should manipulate the op.
     #[inline]
     pub unsafe fn set_op(this: *mut Self, op: *const Operator) { (*this).op_ = op; }
@@ -718,12 +777,14 @@ impl Node {
 
     #[inline]
     pub unsafe fn has_inline_inputs(this: *const Self) -> bool {
-        BitField_u32_24_4::decode((*this).bit_field_) != Self::kOutlineMarker as u32
+        BitField_u32_24_4::base_decode_u32_f0a0f::<{ BitField_u32_24_4::base_kMask_6f0fe }, { base_kShift_caed2 }>(
+            (*this).bit_field_,
+        ) != Self::kOutlineMarker as u32
     }
 
-    pub const kOutlineMarker: i32 = BitField_u32_24_4::kMax as i32;
+    pub const kOutlineMarker: i32 = BitField_u32_24_4::base_kMax_68d52 as i32;
 
-    pub const kMaxInlineCapacity: i32 = (BitField_u32_28_4::kMax - 1) as i32;
+    pub const kMaxInlineCapacity: i32 = (BitField_u32_28_4::base_kMax_1fbde - 1) as i32;
 
     #[inline]
     pub unsafe fn inputs_location(this: *const Self) -> usize { (this as usize).wrapping_add(size_of::<Self>()) }
@@ -881,7 +942,10 @@ impl Node {
 
     #[inline]
     pub unsafe fn input_edges(this: *mut Self) -> Node_InputEdges {
-        let inline_count = BitField_u32_24_4::decode((*this).bit_field_) as i32;
+        let inline_count = BitField_u32_24_4::base_decode_u32_f0a0f::<
+            { BitField_u32_24_4::base_kMask_6f0fe },
+            { base_kShift_caed2 },
+        >((*this).bit_field_) as i32;
         if inline_count != Self::kOutlineMarker {
             Node_InputEdges::new(Self::inline_inputs(this), (this as *mut Node_Use).sub(1), inline_count)
         } else {
@@ -895,7 +959,10 @@ impl Node {
 
     #[inline]
     pub unsafe fn inputs(this: *const Self) -> Node_Inputs {
-        let inline_count = BitField_u32_24_4::decode((*this).bit_field_) as i32;
+        let inline_count = BitField_u32_24_4::base_decode_u32_f0a0f::<
+            { BitField_u32_24_4::base_kMask_6f0fe },
+            { base_kShift_caed2 },
+        >((*this).bit_field_) as i32;
         if inline_count != Self::kOutlineMarker {
             Node_Inputs::new(Self::inline_inputs(this), inline_count)
         } else {

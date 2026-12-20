@@ -10,14 +10,15 @@
 // From third_party/libc++/src/include/__format/format_parse_context.h
 
 use crate::lib::__format::format_error::__throw_format_error;
-use crate::lib::__iterator::wrap_iter::__wrap_iter_const_i8_ptr;
-use crate::lib::string_view::string_view;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct format_parse_context {
-    pub __begin_: __wrap_iter_const_i8_ptr,
-    pub __end_: __wrap_iter_const_i8_ptr,
+    pub __begin_: __wrap_iter<*const i8>,
+    pub __end_: __wrap_iter<*const i8>,
     pub __indexing_: format_parse_context__Indexing,
     pub __next_arg_id_: usize,
     pub __num_args_: usize,
@@ -25,10 +26,10 @@ pub struct format_parse_context {
 
 impl format_parse_context {
     #[inline]
-    pub unsafe fn new(__fmt: string_view, __num_args: usize) -> Self {
+    pub unsafe fn new(__fmt: basic_string_view<i8, char_traits_i8>, __num_args: usize) -> Self {
         Self {
-            __begin_: __fmt.__Cr_begin_const_61e5c(),
-            __end_: __fmt.__Cr_end_const_25be7(),
+            __begin_: __fmt.begin(),
+            __end_: __fmt.end(),
             __indexing_: Self::__unknown,
             __next_arg_id_: 0,
             __num_args_: __num_args,
@@ -36,13 +37,13 @@ impl format_parse_context {
     }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> __wrap_iter_const_i8_ptr { (*this).__begin_ }
+    pub unsafe fn begin(this: *const Self) -> __wrap_iter<*const i8> { (*this).__begin_ }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> __wrap_iter_const_i8_ptr { (*this).__end_ }
+    pub unsafe fn end(this: *const Self) -> __wrap_iter<*const i8> { (*this).__end_ }
 
     #[inline]
-    pub unsafe fn advance_to(this: *mut Self, __it: __wrap_iter_const_i8_ptr) { (*this).__begin_ = __it; }
+    pub unsafe fn advance_to(this: *mut Self, __it: __wrap_iter<*const i8>) { (*this).__begin_ = __it; }
 
     #[inline]
     pub unsafe fn next_arg_id(this: *mut Self) -> usize {

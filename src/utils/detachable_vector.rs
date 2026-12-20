@@ -5,8 +5,9 @@
 //
 // From src/utils/detachable-vector.cc, src/utils/detachable-vector.h
 
-use crate::src::copies::lib::__algorithm::copy::{copy_1b9c, copy_8342, copy_usize_ptr_ptr_usize_ptr_ptr};
-use crate::src::objects::tagged::{Tagged_Context, Tagged_NativeContext};
+use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_8e2cf;
+use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use rt::offset_of;
 
 pub static DetachableVectorBase_kMinimumCapacity: rt::Const<usize> = rt::Const::new(8);
@@ -58,38 +59,25 @@ impl DetachableVectorBase {
 // should just use a std::vector.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DetachableVector_usize_ptr {
+pub struct DetachableVector<T> {
     pub base: DetachableVectorBase,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DetachableVector_Tagged_Context {
-    pub base: DetachableVectorBase,
+impl<T: Copy> rt::Destroy for DetachableVector<T> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut DetachableVector<T>) { DetachableVector::<T>::dtor(this) }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DetachableVector_Tagged_NativeContext {
-    pub base: DetachableVectorBase,
-}
+pub type DetachableVector_Tagged_Context = DetachableVector<internal_Tagged_c3d49<Context, Tagged_HeapObject>>;
 
-impl DetachableVector_usize_ptr {
+pub type DetachableVector_Tagged_NativeContext =
+    DetachableVector<internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>>;
+
+impl<T: Copy> DetachableVector<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: DetachableVectorBase::new() } }
-}
+    pub unsafe fn new() -> Self { Self { base: DetachableVectorBase::new(), _of: std::marker::PhantomData } }
 
-impl DetachableVector_Tagged_Context {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: DetachableVectorBase::new() } }
-}
-
-impl DetachableVector_Tagged_NativeContext {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: DetachableVectorBase::new() } }
-}
-
-impl DetachableVector_usize_ptr {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         let p_1 = Self::data(this);
@@ -97,68 +85,18 @@ impl DetachableVector_usize_ptr {
             rt::operator_delete(p_1 as *mut rt::c_void);
         }
     }
-}
 
-impl DetachableVector_Tagged_Context {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        let p_1 = Self::data(this);
-        if !p_1.is_null() {
-            rt::operator_delete(p_1 as *mut rt::c_void);
-        }
-    }
-}
-
-impl DetachableVector_Tagged_NativeContext {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        let p_1 = Self::data(this);
-        if !p_1.is_null() {
-            rt::operator_delete(p_1 as *mut rt::c_void);
-        }
-    }
-}
-
-impl DetachableVector_usize_ptr {
-    #[inline]
-    pub unsafe fn push_back(this: *mut Self, value: *const *mut usize) {
+    pub unsafe fn internal_push_back_T_90881(this: *mut Self, value: *const T) {
         if (*this).base.size_ == (*this).base.capacity_ {
-            let new_capacity: usize =
+            let new_capacity =
                 (*DetachableVectorBase_kMinimumCapacity.p()).max(2usize.wrapping_mul((*this).base.capacity_));
-            Self::Resize(this, new_capacity);
+            Self::internal_Resize_usize_1e881(this, new_capacity);
         }
         *Self::data(this).add((*this).base.size_) = *value;
         (*this).base.size_ = (*this).base.size_.wrapping_add(1);
     }
-}
 
-impl DetachableVector_Tagged_Context {
-    #[inline]
-    pub unsafe fn push_back(this: *mut Self, value: *const Tagged_Context) {
-        if (*this).base.size_ == (*this).base.capacity_ {
-            let new_capacity: usize =
-                (*DetachableVectorBase_kMinimumCapacity.p()).max(2usize.wrapping_mul((*this).base.capacity_));
-            Self::Resize(this, new_capacity);
-        }
-        *Self::data(this).add((*this).base.size_) = *value;
-        (*this).base.size_ = (*this).base.size_.wrapping_add(1);
-    }
-}
-
-impl DetachableVector_Tagged_NativeContext {
-    #[inline]
-    pub unsafe fn push_back(this: *mut Self, value: *const Tagged_NativeContext) {
-        if (*this).base.size_ == (*this).base.capacity_ {
-            let new_capacity: usize =
-                (*DetachableVectorBase_kMinimumCapacity.p()).max(2usize.wrapping_mul((*this).base.capacity_));
-            Self::Resize(this, new_capacity);
-        }
-        *Self::data(this).add((*this).base.size_) = *value;
-        (*this).base.size_ = (*this).base.size_.wrapping_add(1);
-    }
-}
-
-impl DetachableVector_usize_ptr {
     // Free the backing store and clear our reference to it.
     #[inline]
     pub unsafe fn free(this: *mut Self) {
@@ -170,118 +108,23 @@ impl DetachableVector_usize_ptr {
         (*this).base.capacity_ = 0;
         (*this).base.size_ = 0;
     }
-}
 
-impl DetachableVector_Tagged_Context {
     #[inline]
-    pub unsafe fn free(this: *mut Self) {
-        let p_1 = Self::data(this);
-        if !p_1.is_null() {
-            rt::operator_delete(p_1 as *mut rt::c_void);
-        }
-        (*this).base.data_ = std::ptr::null_mut::<rt::c_void>();
-        (*this).base.capacity_ = 0;
-        (*this).base.size_ = 0;
-    }
-}
+    pub unsafe fn at(this: *const Self, i: usize) -> *mut T { Self::data(this).add(i) }
 
-impl DetachableVector_Tagged_NativeContext {
     #[inline]
-    pub unsafe fn free(this: *mut Self) {
-        let p_1 = Self::data(this);
-        if !p_1.is_null() {
-            rt::operator_delete(p_1 as *mut rt::c_void);
-        }
-        (*this).base.data_ = std::ptr::null_mut::<rt::c_void>();
-        (*this).base.capacity_ = 0;
-        (*this).base.size_ = 0;
-    }
-}
+    pub unsafe fn back(this: *const Self) -> *mut T { Self::at(this, (*this).base.size_.wrapping_sub(1)) }
 
-impl DetachableVector_usize_ptr {
     #[inline]
-    pub unsafe fn at(this: *const Self, i: usize) -> *mut *mut usize { Self::data(this).add(i) }
-}
+    pub unsafe fn front(this: *const Self) -> *mut T { Self::at(this, 0) }
 
-impl DetachableVector_Tagged_Context {
     #[inline]
-    pub unsafe fn at(this: *const Self, i: usize) -> *mut Tagged_Context { Self::data(this).add(i) }
-}
+    pub unsafe fn data(this: *const Self) -> *mut T { (*this).base.data_ as *mut T }
 
-impl DetachableVector_Tagged_NativeContext {
     #[inline]
-    pub unsafe fn at(this: *const Self, i: usize) -> *mut Tagged_NativeContext { Self::data(this).add(i) }
-}
-
-impl DetachableVector_usize_ptr {
-    #[inline]
-    pub unsafe fn back(this: *const Self) -> *mut *mut usize { Self::at(this, (*this).base.size_.wrapping_sub(1)) }
-}
-
-impl DetachableVector_Tagged_Context {
-    #[inline]
-    pub unsafe fn back(this: *const Self) -> *mut Tagged_Context { Self::at(this, (*this).base.size_.wrapping_sub(1)) }
-}
-
-impl DetachableVector_Tagged_NativeContext {
-    #[inline]
-    pub unsafe fn back(this: *const Self) -> *mut Tagged_NativeContext {
-        Self::at(this, (*this).base.size_.wrapping_sub(1))
-    }
-}
-
-impl DetachableVector_Tagged_Context {
-    #[inline]
-    pub unsafe fn front(this: *const Self) -> *mut Tagged_Context { Self::at(this, 0) }
-}
-
-impl DetachableVector_Tagged_NativeContext {
-    #[inline]
-    pub unsafe fn front(this: *const Self) -> *mut Tagged_NativeContext { Self::at(this, 0) }
-}
-
-impl DetachableVector_Tagged_Context {
-    #[inline]
-    pub unsafe fn shrink_to_fit(this: *mut Self) {
-        let new_capacity: usize = (*this).base.size_.max(*DetachableVectorBase_kMinimumCapacity.p());
-        if new_capacity < (*this).base.capacity_ / 2 {
-            Self::Resize(this, new_capacity);
-        }
-    }
-}
-
-impl DetachableVector_Tagged_NativeContext {
-    #[inline]
-    pub unsafe fn shrink_to_fit(this: *mut Self) {
-        let new_capacity: usize = (*this).base.size_.max(*DetachableVectorBase_kMinimumCapacity.p());
-        if new_capacity < (*this).base.capacity_ / 2 {
-            Self::Resize(this, new_capacity);
-        }
-    }
-}
-
-impl DetachableVector_usize_ptr {
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *mut *mut usize { (*this).base.data_ as *mut *mut usize }
-}
-
-impl DetachableVector_Tagged_Context {
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *mut Tagged_Context { (*this).base.data_ as *mut Tagged_Context }
-}
-
-impl DetachableVector_Tagged_NativeContext {
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *mut Tagged_NativeContext {
-        (*this).base.data_ as *mut Tagged_NativeContext
-    }
-}
-
-impl DetachableVector_usize_ptr {
-    #[inline]
-    pub unsafe fn Resize(this: *mut Self, new_capacity: usize) {
-        let new_data_ = rt::operator_new(rt::array_size::<*mut usize>(new_capacity, 0)) as *mut *mut usize;
-        copy_usize_ptr_ptr_usize_ptr_ptr(Self::data(this), Self::data(this).add((*this).base.size_), new_data_);
+    pub unsafe fn internal_Resize_usize_1e881(this: *mut Self, new_capacity: usize) {
+        let new_data_ = rt::operator_new(rt::array_size::<T>(new_capacity, 0)) as *mut T;
+        __Cr_copy_T_T_T_128_8e2cf::<T>(Self::data(this), Self::data(this).add((*this).base.size_), new_data_);
         let p_2 = Self::data(this);
         if !p_2.is_null() {
             rt::operator_delete(p_2 as *mut rt::c_void);
@@ -291,29 +134,39 @@ impl DetachableVector_usize_ptr {
     }
 }
 
-impl DetachableVector_Tagged_Context {
+impl<T: Copy> DetachableVector<internal_Tagged_c3d49<T, Tagged_HeapObject>> {
     #[inline]
-    pub unsafe fn Resize(this: *mut Self, new_capacity: usize) {
-        let new_data_: *mut Tagged_Context =
-            rt::operator_new(rt::array_size::<Tagged_Context>(new_capacity, 0)) as *mut Tagged_Context;
-        rt::construct_array(new_data_, new_capacity, |e_2| *e_2 = Tagged_Context::new());
-        copy_8342(Self::data(this), Self::data(this).add((*this).base.size_), new_data_);
-        let p_3 = Self::data(this);
-        if !p_3.is_null() {
-            rt::operator_delete(p_3 as *mut rt::c_void);
+    pub unsafe fn internal_push_back_T_a034f(
+        this: *mut Self,
+        value: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    ) {
+        if (*this).base.size_ == (*this).base.capacity_ {
+            let new_capacity =
+                (*DetachableVectorBase_kMinimumCapacity.p()).max(2usize.wrapping_mul((*this).base.capacity_));
+            Self::internal_Resize_usize_b4435(this, new_capacity);
         }
-        (*this).base.data_ = new_data_ as *mut rt::c_void;
-        (*this).base.capacity_ = new_capacity;
+        *Self::data(this).add((*this).base.size_) = *value;
+        (*this).base.size_ = (*this).base.size_.wrapping_add(1);
     }
-}
 
-impl DetachableVector_Tagged_NativeContext {
     #[inline]
-    pub unsafe fn Resize(this: *mut Self, new_capacity: usize) {
-        let new_data_: *mut Tagged_NativeContext =
-            rt::operator_new(rt::array_size::<Tagged_NativeContext>(new_capacity, 0)) as *mut Tagged_NativeContext;
-        rt::construct_array(new_data_, new_capacity, |e_2| *e_2 = Tagged_NativeContext::new());
-        copy_1b9c(Self::data(this), Self::data(this).add((*this).base.size_), new_data_);
+    pub unsafe fn internal_shrink_to_fit_d46e5(this: *mut Self) {
+        let new_capacity = (*this).base.size_.max(*DetachableVectorBase_kMinimumCapacity.p());
+        if new_capacity < (*this).base.capacity_ / 2 {
+            Self::internal_Resize_usize_b4435(this, new_capacity);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn internal_Resize_usize_b4435(this: *mut Self, new_capacity: usize) {
+        let new_data_ = rt::operator_new(rt::array_size::<internal_Tagged_c3d49<T, Tagged_HeapObject>>(new_capacity, 0))
+            as *mut internal_Tagged_c3d49<T, Tagged_HeapObject>;
+        rt::construct_array(new_data_, new_capacity, |e_2| *e_2 = internal_Tagged_c3d49::<T, Tagged_HeapObject>::new());
+        __Cr_copy_T_T_T_128_8e2cf::<internal_Tagged_c3d49<T, Tagged_HeapObject>>(
+            Self::data(this),
+            Self::data(this).add((*this).base.size_),
+            new_data_,
+        );
         let p_3 = Self::data(this);
         if !p_3.is_null() {
             rt::operator_delete(p_3 as *mut rt::c_void);

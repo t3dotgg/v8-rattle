@@ -11,10 +11,7 @@
 
 use crate::gen_::src::inspector::protocol::Protocol::{DictionaryValue, Value};
 use crate::gen_::src::inspector::protocol::Runtime::{
-    CallFrame, CallFrame_CallFrameBuilder_0, CallFrame_CallFrameBuilder_14, CallFrame_CallFrameBuilder_2,
-    CallFrame_CallFrameBuilder_30, CallFrame_CallFrameBuilder_6, CallFrame_CallFrameBuilder_62, StackTraceId,
-    StackTraceId_StackTraceIdBuilder_0, StackTraceId_StackTraceIdBuilder_2, StackTrace_StackTraceBuilder_0,
-    StackTrace_StackTraceBuilder_2,
+    CallFrame, CallFrame_CallFrameBuilder, StackTraceId, StackTraceId_StackTraceIdBuilder, StackTrace_StackTraceBuilder,
 };
 use crate::include::v8_debug::{StackTrace, StackTrace_StackTraceOptions};
 use crate::include::v8_inspector::{
@@ -22,22 +19,19 @@ use crate::include::v8_inspector::{
     V8StackTrace, V8StackTraceId,
 };
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{HandleScope, Local_StackTrace};
-use crate::lib::__memory::shared_ptr::{shared_ptr_AsyncStackTrace, shared_ptr_StackFrame, weak_ptr_AsyncStackTrace};
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_shared_ptr_StackFrame_ptr, op_eq___wrap_iter_const_shared_ptr_StackFrame_ptr_ref,
+use crate::include::v8_local_handle::{HandleScope, Local};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter_const_shared_ptr_StackFrame_ptr};
+use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_CallFrame_2b440, __Cr_unique_ptr_StackTrace_d8333, __Cr_unique_ptr_StackTrace_df7a0,
+    __Cr_unique_ptr_vector_unique_ptr_CallFrame_eda78, make_unique_T_712, unique_ptr_StringBuffer,
+    unique_ptr_V8StackTrace, unique_ptr_V8StackTraceImpl,
 };
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_vector_unique_ptr_CallFrame_0_712_275ff, __Cr_unique_ptr_CallFrame_2b440,
-    __Cr_unique_ptr_StackTrace_d8333, __Cr_unique_ptr_StackTrace_df7a0,
-    __Cr_unique_ptr_vector_unique_ptr_CallFrame_eda78, unique_ptr_StringBuffer, unique_ptr_V8StackTrace,
-    unique_ptr_V8StackTraceImpl,
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{
+    __Cr_vector_unique_ptr_CallFrame_bff3d, vector_JsType, vector_V8StackFrame, vector_shared_ptr_StackFrame,
 };
-use crate::src::copies::lib::__utility::pair::pair_isize_isize;
-use crate::src::copies::lib::__vector::vector::{
-    __Cr_vector_unique_ptr_CallFrame_bff3d, vector_V8StackFrame, vector_shared_ptr_StackFrame, vector_u8,
-};
-use crate::src::copies::lib::span::{span_const_u16, span_const_u8};
+use crate::lib::span::__Cr_span_af3c9;
 use crate::src::inspector::string_16::{String16, String16Builder, op_add};
 use crate::src::inspector::string_util::{
     StringBufferFrom, StringBufferFrom_vector_u8, stackTraceIdToString, toString16, toStringView,
@@ -49,7 +43,7 @@ use crate::third_party::inspector_protocol::crdtp::json::{
     ConvertCBORToJSON_vector_u8_ptr, ConvertJSONToCBOR, ConvertJSONToCBOR_span_const_u16,
 };
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
-use crate::third_party::inspector_protocol::crdtp::span::SpanFrom_vector_u8_void;
+use crate::third_party::inspector_protocol::crdtp::span::SpanFrom_T;
 
 pub static kId: rt::Const<[i8; 3]> = rt::Const::new(rt::chars(b"id"));
 
@@ -63,60 +57,65 @@ pub const stackTraceOptions: StackTrace_StackTraceOptions =
 pub unsafe fn toFramesVector(
     ret: *mut vector_shared_ptr_StackFrame,
     debugger: *mut V8Debugger,
-    v8StackTrace: Local_StackTrace,
+    v8StackTrace: Local<StackTrace>,
     maxStackSize: i32,
 ) {
-    let frameCount: i32 =
-        StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const v8StackTrace)).min(maxStackSize);
-    vector_shared_ptr_StackFrame::ctor(ret, frameCount as usize);
+    let frameCount =
+        StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const v8StackTrace)).min(maxStackSize);
+    vector_shared_ptr_StackFrame::__Cr_ctor_usize_a6fc1(ret, frameCount as usize);
     let _frames = rt::guard(ret);
     for i in 0..frameCount {
         {
-            rt::temp!(t_2, shared_ptr_StackFrame);
+            rt::temp!(t_2, shared_ptr<StackFrame, *mut StackFrame>);
             *t_2.p() = V8Debugger::symbolize(
                 debugger,
                 StackTrace::GetFrame(
-                    Local_StackTrace::op_arrow(&raw const v8StackTrace),
+                    Local::<StackTrace>::op_arrow(&raw const v8StackTrace),
                     V8Debugger::isolate(debugger),
                     i as u32,
                 ),
             );
             let a_1 = t_2.live();
-            shared_ptr_StackFrame::op_assign(vector_shared_ptr_StackFrame::op_index(ret, i as usize), a_1);
+            shared_ptr::<StackFrame, *mut StackFrame>::__Cr_op_assign_T_9eac1(
+                vector_shared_ptr_StackFrame::op_index(ret, i as usize),
+                a_1,
+            );
         }
     }
-    _frames.forget();
+    core::mem::forget(_frames);
 }
 
 pub unsafe fn buildInspectorObjectCommon(
     debugger: *mut V8Debugger,
     frames: *const vector_shared_ptr_StackFrame,
     description: *const String16,
-    asyncParent: *const shared_ptr_AsyncStackTrace,
+    asyncParent: *const shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>,
     externalParent: *const V8StackTraceId,
     maxAsyncDepth: i32,
 ) -> __Cr_unique_ptr_StackTrace_d8333 {
-    if (*asyncParent).to_bool()
+    if (*asyncParent).__Cr_to_bool_const_8afed()
         && vector_shared_ptr_StackFrame::empty(frames)
         && String16::op_eq(description, AsyncStackTrace::description((*asyncParent).op_arrow()))
     {
         return AsyncStackTrace::buildInspectorObject((*asyncParent).op_arrow(), debugger, maxAsyncDepth);
     }
-    let mut inspectorFrames = __Cr_make_unique_vector_unique_ptr_CallFrame_0_712_275ff();
+    let mut inspectorFrames =
+        make_unique_T_712::<__Cr_vector_unique_ptr_CallFrame_bff3d>(__Cr_vector_unique_ptr_CallFrame_bff3d::new());
     let _inspectorFrames = rt::guard(&raw mut inspectorFrames);
-    for frame in
-        rt::each(vector_shared_ptr_StackFrame::begin_const(frames).__i_, vector_shared_ptr_StackFrame::end(frames).__i_)
-    {
+    for frame in rt::each(
+        vector_shared_ptr_StackFrame::begin_const(frames).__i_,
+        vector_shared_ptr_StackFrame::end_const(frames).__i_,
+    ) {
         let mut client: *mut V8InspectorClient = std::ptr::null_mut::<V8InspectorClient>();
         if !debugger.is_null() && !V8Debugger::inspector(debugger).is_null() {
             client = V8InspectorImpl::client(V8Debugger::inspector(debugger));
         }
-        __Cr_vector_unique_ptr_CallFrame_bff3d::emplace_back_unique_ptr_CallFrame(
+        __Cr_vector_unique_ptr_CallFrame_bff3d::__Cr_emplace_back_T_1088_e9251(
             inspectorFrames.op_arrow(),
             &mut rt::scoped(StackFrame::buildInspectorObject((*frame).op_arrow(), client)).0,
         );
     }
-    let mut stackTrace = StackTrace_StackTraceBuilder_2::build(StackTrace_StackTraceBuilder_0::setCallFrames(
+    let mut stackTrace = StackTrace_StackTraceBuilder::<2>::build(StackTrace_StackTraceBuilder::<0>::setCallFrames(
         &mut rt::scoped(crate::gen_::src::inspector::protocol::Runtime::StackTrace::create()).0,
         __Cr_unique_ptr_vector_unique_ptr_CallFrame_eda78::new(&raw mut inspectorFrames),
     ));
@@ -124,7 +123,7 @@ pub unsafe fn buildInspectorObjectCommon(
     if !String16::isEmpty(description) {
         crate::gen_::src::inspector::protocol::Runtime::StackTrace::setDescription(stackTrace.op_arrow(), description);
     }
-    if (*asyncParent).to_bool() {
+    if (*asyncParent).__Cr_to_bool_const_8afed() {
         if maxAsyncDepth > 0 {
             crate::gen_::src::inspector::protocol::Runtime::StackTrace::setParent(
                 stackTrace.op_arrow(),
@@ -136,11 +135,11 @@ pub unsafe fn buildInspectorObjectCommon(
             );
         } else if !debugger.is_null() {
             {
-                rt::temp!(t_2, StackTraceId_StackTraceIdBuilder_0);
+                rt::temp!(t_2, StackTraceId_StackTraceIdBuilder<0>);
                 rt::temp!(t_1, String16);
                 crate::gen_::src::inspector::protocol::Runtime::StackTrace::setParentId(
                     stackTrace.op_arrow(),
-                    StackTraceId_StackTraceIdBuilder_2::build(StackTraceId_StackTraceIdBuilder_0::setId(
+                    StackTraceId_StackTraceIdBuilder::<2>::build(StackTraceId_StackTraceIdBuilder::<0>::setId(
                         {
                             *t_2.p() = StackTraceId::create();
                             t_2.live()
@@ -150,9 +149,7 @@ pub unsafe fn buildInspectorObjectCommon(
                                 t_1.p(),
                                 AsyncStackTrace::store(
                                     debugger,
-                                    shared_ptr_AsyncStackTrace::__Cr_new_shared_ptr_AsyncStackTrace_ref_93f5e(
-                                        *asyncParent,
-                                    ),
+                                    shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_new_T_d58d3(*asyncParent),
                                 ),
                             );
                             t_1.live()
@@ -165,13 +162,13 @@ pub unsafe fn buildInspectorObjectCommon(
     if !V8StackTraceId::IsInvalid(externalParent) {
         {
             let mut t_5 = rt::room!(V8DebuggerId);
-            rt::temp!(t_6, StackTraceId_StackTraceIdBuilder_0);
+            rt::temp!(t_6, StackTraceId_StackTraceIdBuilder<0>);
             rt::temp!(t_3, String16);
             rt::temp!(t_4, String16);
             crate::gen_::src::inspector::protocol::Runtime::StackTrace::setParentId(
                 stackTrace.op_arrow(),
-                StackTraceId_StackTraceIdBuilder_2::build(StackTraceId_StackTraceIdBuilder_2::setDebuggerId(
-                    StackTraceId_StackTraceIdBuilder_0::setId(
+                StackTraceId_StackTraceIdBuilder::<2>::build(StackTraceId_StackTraceIdBuilder::<2>::setDebuggerId(
+                    StackTraceId_StackTraceIdBuilder::<0>::setId(
                         {
                             *t_6.p() = StackTraceId::create();
                             t_6.live()
@@ -192,7 +189,7 @@ pub unsafe fn buildInspectorObjectCommon(
             );
         }
     }
-    _stackTrace.forget();
+    core::mem::forget(_stackTrace);
     stackTrace
 }
 
@@ -203,7 +200,7 @@ impl V8StackTraceId {
         (*this).should_pause = false;
     }
 
-    pub unsafe fn ctor_usize_pair_isize_isize(this: *mut Self, id: usize, debugger_id: pair_isize_isize) {
+    pub unsafe fn ctor_usize_pair_isize_isize(this: *mut Self, id: usize, debugger_id: pair<isize, isize>) {
         (*this).id = id;
         (*this).debugger_id = debugger_id;
         (*this).should_pause = false;
@@ -212,7 +209,7 @@ impl V8StackTraceId {
     pub unsafe fn ctor_usize_pair_isize_isize_bool(
         this: *mut Self,
         id: usize,
-        debugger_id: pair_isize_isize,
+        debugger_id: pair<isize, isize>,
         should_pause: bool,
     ) {
         (*this).id = id;
@@ -227,11 +224,11 @@ impl V8StackTraceId {
         if StringView::length(&raw const json) == 0 {
             return;
         }
-        let mut cbor = vector_u8::new();
+        let mut cbor = vector_JsType::new();
         let _cbor = rt::guard(&raw mut cbor);
         if StringView::is8Bit(&raw const json) {
             ConvertJSONToCBOR(
-                span_const_u8::new_const_u8_ptr(
+                __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
                     StringView::characters8(&raw const json),
                     StringView::length(&raw const json),
                 ),
@@ -239,7 +236,7 @@ impl V8StackTraceId {
             );
         } else {
             ConvertJSONToCBOR_span_const_u16(
-                span_const_u16::new_const_u16_ptr(
+                __Cr_span_af3c9::<u16, *const u16>::__Cr_new_T_usize_439_c8865(
                     StringView::characters16(&raw const json),
                     StringView::length(&raw const json),
                 ),
@@ -247,8 +244,8 @@ impl V8StackTraceId {
             );
         }
         let mut dict = DictionaryValue::cast_unique_ptr_Value(Value::parseBinary(
-            vector_u8::data(&raw mut cbor),
-            vector_u8::size(&raw const cbor),
+            vector_JsType::data(&raw mut cbor),
+            vector_JsType::size(&raw const cbor),
         ));
         let _dict = rt::guard(&raw mut dict);
         if !dict.to_bool() {
@@ -270,7 +267,7 @@ impl V8StackTraceId {
         } {
             return;
         }
-        let mut isOk: bool = false;
+        let mut isOk = false;
         let parsedId = String16::toInteger64(s, &raw mut isOk);
         if !isOk || parsedId == 0 {
             return;
@@ -307,19 +304,14 @@ impl V8StackTraceId {
             return;
         }
         (*this).id = parsedId as usize;
-        pair_isize_isize::__Cr_op_assign_pair_isize_isize_ref_90f9e(
-            &raw mut (*this).debugger_id,
-            &mut V8DebuggerId::pair(debuggerId),
-        );
+        pair::<isize, isize>::__Cr_op_assign_T_a1b69(&raw mut (*this).debugger_id, &mut V8DebuggerId::pair(debuggerId));
     }
 
     pub unsafe fn IsInvalid(this: *const Self) -> bool { (*this).id == 0 }
 
     pub unsafe fn ToString(this: *mut Self) -> unique_ptr_StringBuffer {
         if Self::IsInvalid(this) {
-            return unique_ptr_StringBuffer::new_default_delete_StringBuffer_0_mutrtcvoid(std::ptr::null_mut::<
-                rt::c_void,
-            >());
+            return unique_ptr_StringBuffer::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let mut dict = DictionaryValue::create();
         let _dict = rt::guard(&raw mut dict);
@@ -368,14 +360,14 @@ impl V8StackTraceId {
                 (*this).should_pause,
             );
         }
-        let mut json = vector_u8::new();
+        let mut json = vector_JsType::new();
         let _json = rt::guard(&raw mut json);
         {
-            rt::temp!(t_7, vector_u8);
+            rt::temp!(t_7, vector_JsType);
             Serializable::Serialize(t_7.p(), dict.op_arrow() as *const Serializable);
-            ConvertCBORToJSON_vector_u8_ptr(SpanFrom_vector_u8_void(t_7.live()), &raw mut json);
+            ConvertCBORToJSON_vector_u8_ptr(SpanFrom_T::<u8>(t_7.live()), &raw mut json);
         }
-        StringBufferFrom_vector_u8(&mut rt::scoped(vector_u8::new_vector_u8_ref(&raw mut json)).0)
+        StringBufferFrom_vector_u8(&mut rt::scoped(vector_JsType::__Cr_new_T_8c437(&raw mut json)).0)
     }
 }
 
@@ -450,14 +442,14 @@ impl StackFrame {
             }
         }
         {
-            rt::temp!(t_7, CallFrame_CallFrameBuilder_0);
+            rt::temp!(t_7, CallFrame_CallFrameBuilder<0>);
             rt::temp!(t_6, String16);
             *t_7.p() = CallFrame::create();
-            CallFrame_CallFrameBuilder_62::build(CallFrame_CallFrameBuilder_30::setColumnNumber(
-                CallFrame_CallFrameBuilder_14::setLineNumber(
-                    CallFrame_CallFrameBuilder_6::setUrl(
-                        CallFrame_CallFrameBuilder_2::setScriptId(
-                            CallFrame_CallFrameBuilder_0::setFunctionName(
+            CallFrame_CallFrameBuilder::<62>::build(CallFrame_CallFrameBuilder::<30>::setColumnNumber(
+                CallFrame_CallFrameBuilder::<14>::setLineNumber(
+                    CallFrame_CallFrameBuilder::<6>::setUrl(
+                        CallFrame_CallFrameBuilder::<2>::setScriptId(
+                            CallFrame_CallFrameBuilder::<0>::setFunctionName(
                                 t_7.live(),
                                 &raw const (*this).m_functionName,
                             ),
@@ -486,7 +478,7 @@ impl V8StackTraceImpl {
     // static
     pub unsafe fn create(
         debugger: *mut V8Debugger,
-        v8StackTrace: Local_StackTrace,
+        v8StackTrace: Local<StackTrace>,
         maxStackSize: i32,
     ) -> unique_ptr_V8StackTraceImpl {
         let isolate = V8Debugger::isolate(debugger);
@@ -494,45 +486,45 @@ impl V8StackTraceImpl {
         let mut frames = vector_shared_ptr_StackFrame::new();
         let _frames = rt::guard(&raw mut frames);
         if !v8StackTrace.base.base.IsEmpty()
-            && StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const v8StackTrace)) != 0
+            && StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const v8StackTrace)) != 0
         {
             {
                 rt::temp!(t_1, vector_shared_ptr_StackFrame);
                 toFramesVector(t_1.p(), debugger, v8StackTrace, maxStackSize);
-                vector_shared_ptr_StackFrame::op_assign(&raw mut frames, t_1.live());
+                vector_shared_ptr_StackFrame::__Cr_op_assign_T_e0f4b(&raw mut frames, t_1.live());
             }
         }
         let maxAsyncDepth = V8Debugger::maxAsyncCallChainDepth(debugger);
-        let mut asyncParent = shared_ptr_AsyncStackTrace::new();
+        let mut asyncParent = shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_new_2f63b();
         let _asyncParent = rt::guard(&raw mut asyncParent);
         rt::local!(externalParent, V8StackTraceId);
         V8StackTraceId::ctor(externalParent);
         if !v8StackTrace.base.base.IsEmpty() {
             V8Debugger::asyncParentFor(
                 debugger,
-                StackTrace::GetID(Local_StackTrace::op_arrow(&raw const v8StackTrace)),
+                StackTrace::GetID(Local::<StackTrace>::op_arrow(&raw const v8StackTrace)),
                 &raw mut asyncParent,
                 externalParent,
             );
         }
         if vector_shared_ptr_StackFrame::empty(&raw const frames)
-            && !asyncParent.to_bool()
+            && !asyncParent.__Cr_to_bool_const_8afed()
             && V8StackTraceId::IsInvalid(externalParent)
         {
-            return unique_ptr_V8StackTraceImpl::new_8f04();
+            return unique_ptr_V8StackTraceImpl::new_157();
         }
         {
             rt::temp!(t_3, vector_shared_ptr_StackFrame);
             let p_2 = rt::operator_new(size_of::<Self>()) as *mut Self;
-            *t_3.p() = vector_shared_ptr_StackFrame::new_vector_shared_ptr_StackFrame_ref(&raw mut frames);
+            *t_3.p() = vector_shared_ptr_StackFrame::__Cr_new_T_8c437(&raw mut frames);
             Self::ctor(
                 p_2,
                 t_3.live(),
                 maxAsyncDepth,
-                shared_ptr_AsyncStackTrace::__Cr_new_shared_ptr_AsyncStackTrace_ref_93f5e(asyncParent),
+                shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_new_T_d58d3(asyncParent),
                 externalParent,
             );
-            unique_ptr_V8StackTraceImpl::new_8653(p_2)
+            unique_ptr_V8StackTraceImpl::new_165(p_2)
         }
     }
 
@@ -540,7 +532,7 @@ impl V8StackTraceImpl {
     pub unsafe fn capture(debugger: *mut V8Debugger, maxStackSize: i32) -> unique_ptr_V8StackTraceImpl {
         let isolate = V8Debugger::isolate(debugger);
         let _handleScope = rt::scoped(HandleScope::new(isolate));
-        let mut v8StackTrace = Local_StackTrace::new();
+        let mut v8StackTrace = Local::<StackTrace>::new();
         if Isolate::InContext(isolate) {
             v8StackTrace = StackTrace::CurrentStackTrace(isolate, maxStackSize, stackTraceOptions);
         }
@@ -551,22 +543,22 @@ impl V8StackTraceImpl {
         this: *mut Self,
         frames: *mut vector_shared_ptr_StackFrame,
         maxAsyncDepth: i32,
-        mut asyncParent: shared_ptr_AsyncStackTrace,
+        mut asyncParent: shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>,
         externalParent: *const V8StackTraceId,
     ) {
         let _asyncParent = rt::guard(&raw mut asyncParent);
         *(this as *mut V8StackTrace) = V8StackTrace::new();
         (*this).base.vptr = &raw const V8StackTraceImpl_VTABLE.0.0.slots as *const rt::Table;
-        (*this).m_frames = vector_shared_ptr_StackFrame::new_vector_shared_ptr_StackFrame_ref(frames);
+        (*this).m_frames = vector_shared_ptr_StackFrame::__Cr_new_T_8c437(frames);
         (*this).m_maxAsyncDepth = maxAsyncDepth;
-        (*this).m_asyncParent = weak_ptr_AsyncStackTrace::new_AsyncStackTrace_0(asyncParent);
+        (*this).m_asyncParent = weak_ptr::<AsyncStackTrace>::new_T_1172(asyncParent);
         (*this).m_externalParent = *externalParent;
     }
 
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const V8StackTraceImpl_VTABLE.0.0.slots as *const rt::Table;
-        weak_ptr_AsyncStackTrace::dtor(&raw mut (*this).m_asyncParent);
-        vector_shared_ptr_StackFrame::dtor(&raw mut (*this).m_frames);
+        weak_ptr::<AsyncStackTrace>::dtor(&raw mut (*this).m_asyncParent);
+        vector_shared_ptr_StackFrame::__Cr_dtor_9a447(&raw mut (*this).m_frames);
         V8StackTrace::dtor(this as *mut V8StackTrace);
     }
 
@@ -574,12 +566,12 @@ impl V8StackTraceImpl {
         rt::local!(t_3, V8StackTraceId);
         rt::temp!(t_2, vector_shared_ptr_StackFrame);
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
-        vector_shared_ptr_StackFrame::ctor_vector_shared_ptr_StackFrame_ref(t_2.p(), &raw const (*this).m_frames);
-        Self::ctor(p_1, t_2.live(), 0, shared_ptr_AsyncStackTrace::new(), {
+        vector_shared_ptr_StackFrame::__Cr_ctor_T_0fc73(t_2.p(), &raw const (*this).m_frames);
+        Self::ctor(p_1, t_2.live(), 0, shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_new_2f63b(), {
             V8StackTraceId::ctor(t_3);
             t_3
         });
-        unique_ptr_V8StackTrace::new_default_delete_V8StackTrace_0_V8StackTrace_ptr(p_1 as *mut V8StackTrace)
+        unique_ptr_V8StackTrace::new_165(p_1 as *mut V8StackTrace)
     }
 
     pub unsafe fn firstNonEmptySourceURL(this: *const Self) -> StringView {
@@ -637,13 +629,16 @@ impl V8StackTraceImpl {
     pub unsafe fn frames(ret: *mut vector_V8StackFrame, this: *const Self) {
         *ret = vector_V8StackFrame::new();
         let _ret = rt::guard(ret);
-        vector_V8StackFrame::reserve(ret, vector_shared_ptr_StackFrame::size(&raw const (*this).m_frames));
+        vector_V8StackFrame::__Cr_reserve_usize_4df19(
+            ret,
+            vector_shared_ptr_StackFrame::size(&raw const (*this).m_frames),
+        );
         for frame in rt::each(
             vector_shared_ptr_StackFrame::begin_const(&raw const (*this).m_frames).__i_,
-            vector_shared_ptr_StackFrame::end(&raw const (*this).m_frames).__i_,
+            vector_shared_ptr_StackFrame::end_const(&raw const (*this).m_frames).__i_,
         ) {
-            if (*frame).to_bool() {
-                vector_V8StackFrame::emplace_back_V8StackFrame(
+            if (*frame).__Cr_to_bool_const_8afed() {
+                vector_V8StackFrame::__Cr_emplace_back_T_1088_6fb65(
                     ret,
                     &mut V8StackFrame {
                         sourceURL: toStringView(StackFrame::sourceURL((*frame).op_arrow())),
@@ -655,7 +650,7 @@ impl V8StackTraceImpl {
                 );
             }
         }
-        _ret.forget();
+        core::mem::forget(_ret);
     }
 
     pub unsafe fn buildInspectorObjectImpl(
@@ -671,14 +666,14 @@ impl V8StackTraceImpl {
         maxAsyncDepth: i32,
     ) -> __Cr_unique_ptr_StackTrace_d8333 {
         rt::temp!(t_1, String16);
-        rt::temp!(t_2, shared_ptr_AsyncStackTrace);
+        rt::temp!(t_2, shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>);
         String16::ctor(t_1.p());
         buildInspectorObjectCommon(
             debugger,
             &raw const (*this).m_frames,
             t_1.live(),
             {
-                *t_2.p() = weak_ptr_AsyncStackTrace::lock(&raw const (*this).m_asyncParent);
+                *t_2.p() = weak_ptr::<AsyncStackTrace>::lock(&raw const (*this).m_asyncParent);
                 t_2.live()
             },
             &raw const (*this).m_externalParent,
@@ -703,8 +698,8 @@ impl V8StackTraceImpl {
         let _stackTrace = rt::guard(stackTrace);
         let mut i: usize = 0;
         while i < vector_shared_ptr_StackFrame::size(&raw const (*this).m_frames) {
-            let frame: *const StackFrame =
-                (*vector_shared_ptr_StackFrame::op_index_const(&raw const (*this).m_frames, i)).op_deref();
+            let frame = (*vector_shared_ptr_StackFrame::op_index_const(&raw const (*this).m_frames, i)).op_deref()
+                as *const StackFrame;
             {
                 rt::temp!(t_2, String16);
                 rt::temp!(t_1, String16);
@@ -771,31 +766,31 @@ impl V8StackTraceImpl {
 impl V8StackTraceImpl_StackFrameIterator {
     pub unsafe fn ctor(this: *mut Self, stackTrace: *const V8StackTraceImpl) {
         (*this).m_currentIt = vector_shared_ptr_StackFrame::begin_const(&raw const (*stackTrace).m_frames);
-        (*this).m_currentEnd = vector_shared_ptr_StackFrame::end(&raw const (*stackTrace).m_frames);
+        (*this).m_currentEnd = vector_shared_ptr_StackFrame::end_const(&raw const (*stackTrace).m_frames);
         (*this).m_parent =
-            { rt::scoped(weak_ptr_AsyncStackTrace::lock(&raw const (*stackTrace).m_asyncParent)).0.get() };
+            { rt::scoped(weak_ptr::<AsyncStackTrace>::lock(&raw const (*stackTrace).m_asyncParent)).0.get() };
     }
 
     pub unsafe fn next(this: *mut Self) {
-        if op_eq___wrap_iter_const_shared_ptr_StackFrame_ptr_ref((*this).m_currentIt, (*this).m_currentEnd) {
+        if __Cr_op_eq_T_T_1f82b::<shared_ptr<StackFrame, *mut StackFrame>>((*this).m_currentIt, (*this).m_currentEnd) {
             return;
         }
-        __wrap_iter_const_shared_ptr_StackFrame_ptr::op_inc(&raw mut (*this).m_currentIt);
-        while op_eq___wrap_iter_const_shared_ptr_StackFrame_ptr_ref((*this).m_currentIt, (*this).m_currentEnd)
+        __wrap_iter_const_shared_ptr_StackFrame_ptr::__Cr_op_inc_9f5ff(&raw mut (*this).m_currentIt);
+        while __Cr_op_eq_T_T_1f82b::<shared_ptr<StackFrame, *mut StackFrame>>((*this).m_currentIt, (*this).m_currentEnd)
             && !(*this).m_parent.is_null()
         {
-            let frames: *const vector_shared_ptr_StackFrame = AsyncStackTrace::frames((*this).m_parent);
+            let frames = AsyncStackTrace::frames((*this).m_parent);
             (*this).m_currentIt = vector_shared_ptr_StackFrame::begin_const(frames);
-            (*this).m_currentEnd = vector_shared_ptr_StackFrame::end(frames);
+            (*this).m_currentEnd = vector_shared_ptr_StackFrame::end_const(frames);
             (*this).m_parent =
-                rt::scoped(weak_ptr_AsyncStackTrace::lock(&rt::scoped(AsyncStackTrace::parent((*this).m_parent)).0))
+                rt::scoped(weak_ptr::<AsyncStackTrace>::lock(&rt::scoped(AsyncStackTrace::parent((*this).m_parent)).0))
                     .0
                     .get();
         }
     }
 
     pub unsafe fn done(this: *mut Self) -> bool {
-        op_eq___wrap_iter_const_shared_ptr_StackFrame_ptr_ref((*this).m_currentIt, (*this).m_currentEnd)
+        __Cr_op_eq_T_T_1f82b::<shared_ptr<StackFrame, *mut StackFrame>>((*this).m_currentIt, (*this).m_currentEnd)
     }
 
     pub unsafe fn frame(this: *mut Self) -> *mut StackFrame { (*(*this).m_currentIt.op_arrow()).get() }
@@ -807,13 +802,13 @@ impl AsyncStackTrace {
         debugger: *mut V8Debugger,
         description: *const String16,
         skipFrameCount: i32,
-    ) -> shared_ptr_AsyncStackTrace {
+    ) -> shared_ptr<Self, *mut Self> {
         let maxStackSize = V8Debugger::maxCallStackSizeToCapture(debugger);
         let isolate = V8Debugger::isolate(debugger);
         let _handleScope = rt::scoped(HandleScope::new(isolate));
         let mut frames = vector_shared_ptr_StackFrame::new();
         let _frames = rt::guard(&raw mut frames);
-        let mut asyncParent = shared_ptr_AsyncStackTrace::new();
+        let mut asyncParent = shared_ptr::<Self, *mut Self>::__Cr_new_2f63b();
         let _asyncParent = rt::guard(&raw mut asyncParent);
         rt::local!(externalParent, V8StackTraceId);
         V8StackTraceId::ctor(externalParent);
@@ -822,52 +817,53 @@ impl AsyncStackTrace {
             {
                 rt::temp!(t_1, vector_shared_ptr_StackFrame);
                 toFramesVector(t_1.p(), debugger, v8StackTrace, maxStackSize);
-                vector_shared_ptr_StackFrame::op_assign(&raw mut frames, t_1.live());
+                vector_shared_ptr_StackFrame::__Cr_op_assign_T_e0f4b(&raw mut frames, t_1.live());
             }
             if skipFrameCount > 0 && !vector_shared_ptr_StackFrame::empty(&raw const frames) {
-                let to_skip: i32 = skipFrameCount.min(vector_shared_ptr_StackFrame::size(&raw const frames) as i32);
-                vector_shared_ptr_StackFrame::erase(
+                let to_skip = skipFrameCount.min(vector_shared_ptr_StackFrame::size(&raw const frames) as i32);
+                vector_shared_ptr_StackFrame::erase___wrap_iter_const_shared_ptr_StackFrame_ptr(
                     &raw mut frames,
-                    __wrap_iter_const_shared_ptr_StackFrame_ptr::new_shared_ptr_StackFrame_ptr_0(
-                        vector_shared_ptr_StackFrame::begin(&raw mut frames),
-                    ),
-                    __wrap_iter_const_shared_ptr_StackFrame_ptr::new_shared_ptr_StackFrame_ptr_0(
-                        vector_shared_ptr_StackFrame::begin(&raw mut frames).op_add(to_skip as isize),
+                    __wrap_iter_const_shared_ptr_StackFrame_ptr::new_T_56(vector_shared_ptr_StackFrame::begin(
+                        &raw mut frames,
+                    )),
+                    __wrap_iter_const_shared_ptr_StackFrame_ptr::new_T_56(
+                        vector_shared_ptr_StackFrame::begin(&raw mut frames)
+                            .__Cr_op_add_isize_const_972f5(to_skip as isize),
                     ),
                 );
             }
             V8Debugger::asyncParentFor(
                 debugger,
-                StackTrace::GetID(Local_StackTrace::op_arrow(&raw const v8StackTrace)),
+                StackTrace::GetID(Local::<StackTrace>::op_arrow(&raw const v8StackTrace)),
                 &raw mut asyncParent,
                 externalParent,
             );
         }
         if vector_shared_ptr_StackFrame::empty(&raw const frames)
-            && !asyncParent.to_bool()
+            && !asyncParent.__Cr_to_bool_const_8afed()
             && V8StackTraceId::IsInvalid(externalParent)
         {
-            return shared_ptr_AsyncStackTrace::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return shared_ptr::<Self, *mut Self>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
         }
-        if asyncParent.to_bool()
+        if asyncParent.__Cr_to_bool_const_8afed()
             && vector_shared_ptr_StackFrame::empty(&raw const frames)
             && (String16::op_eq(&raw const (*asyncParent.op_arrow()).m_description, description)
                 || String16::isEmpty(description))
         {
-            return shared_ptr_AsyncStackTrace::__Cr_new_shared_ptr_AsyncStackTrace_ref_f7b48(&raw mut asyncParent);
+            return shared_ptr::<Self, *mut Self>::__Cr_new_T_8c1f9(&raw mut asyncParent);
         }
         {
             rt::temp!(t_3, vector_shared_ptr_StackFrame);
             let p_2 = rt::operator_new(size_of::<Self>()) as *mut Self;
-            *t_3.p() = vector_shared_ptr_StackFrame::new_vector_shared_ptr_StackFrame_ref(&raw mut frames);
+            *t_3.p() = vector_shared_ptr_StackFrame::__Cr_new_T_8c437(&raw mut frames);
             Self::ctor(
                 p_2,
                 description,
                 t_3.live(),
-                shared_ptr_AsyncStackTrace::__Cr_new_shared_ptr_AsyncStackTrace_ref_93f5e(asyncParent),
+                shared_ptr::<Self, *mut Self>::__Cr_new_T_d58d3(asyncParent),
                 externalParent,
             );
-            shared_ptr_AsyncStackTrace::new_AsyncStackTrace_0(p_2)
+            shared_ptr::<Self, *mut Self>::new_AsyncStackTrace_0(p_2)
         }
     }
 
@@ -875,14 +871,14 @@ impl AsyncStackTrace {
         this: *mut Self,
         description: *const String16,
         frames: *mut vector_shared_ptr_StackFrame,
-        mut asyncParent: shared_ptr_AsyncStackTrace,
+        mut asyncParent: shared_ptr<Self, *mut Self>,
         externalParent: *const V8StackTraceId,
     ) {
         let _asyncParent = rt::guard(&raw mut asyncParent);
         (*this).m_id = 0;
         String16::v8_inspector_ctor_String16_ref_58ce5(&raw mut (*this).m_description, description);
-        (*this).m_frames = vector_shared_ptr_StackFrame::new_vector_shared_ptr_StackFrame_ref(frames);
-        (*this).m_asyncParent = weak_ptr_AsyncStackTrace::new_AsyncStackTrace_0(asyncParent);
+        (*this).m_frames = vector_shared_ptr_StackFrame::__Cr_new_T_8c437(frames);
+        (*this).m_asyncParent = weak_ptr::<Self>::new_T_1172(asyncParent);
         (*this).m_externalParent = *externalParent;
     }
 
@@ -895,28 +891,26 @@ impl AsyncStackTrace {
             debugger,
             &raw const (*this).m_frames,
             &raw const (*this).m_description,
-            &rt::scoped(weak_ptr_AsyncStackTrace::lock(&raw const (*this).m_asyncParent)).0,
+            &rt::scoped(weak_ptr::<Self>::lock(&raw const (*this).m_asyncParent)).0,
             &raw const (*this).m_externalParent,
             maxAsyncDepth,
         )
     }
 
-    pub unsafe fn store(debugger: *mut V8Debugger, mut stack: shared_ptr_AsyncStackTrace) -> usize {
+    pub unsafe fn store(debugger: *mut V8Debugger, mut stack: shared_ptr<Self, *mut Self>) -> usize {
         let _stack = rt::guard(&raw mut stack);
         if (*stack.op_arrow()).m_id != 0 {
             return (*stack.op_arrow()).m_id;
         }
-        (*stack.op_arrow()).m_id = V8Debugger::storeStackTrace(
-            debugger,
-            shared_ptr_AsyncStackTrace::__Cr_new_shared_ptr_AsyncStackTrace_ref_93f5e(stack),
-        );
+        (*stack.op_arrow()).m_id =
+            V8Debugger::storeStackTrace(debugger, shared_ptr::<Self, *mut Self>::__Cr_new_T_d58d3(stack));
         (*stack.op_arrow()).m_id
     }
 
     pub unsafe fn description(this: *const Self) -> *const String16 { &raw const (*this).m_description }
 
-    pub unsafe fn parent(this: *const Self) -> weak_ptr_AsyncStackTrace {
-        weak_ptr_AsyncStackTrace::new_weak_ptr_AsyncStackTrace_ref((*this).m_asyncParent)
+    pub unsafe fn parent(this: *const Self) -> weak_ptr<Self> {
+        weak_ptr::<Self>::__Cr_new_T_fe45d((*this).m_asyncParent)
     }
 
     pub unsafe fn isEmpty(this: *const Self) -> bool {
@@ -950,7 +944,7 @@ pub struct V8StackTraceImpl {
     pub base: V8StackTrace,
     pub m_frames: vector_shared_ptr_StackFrame,
     pub m_maxAsyncDepth: i32,
-    pub m_asyncParent: weak_ptr_AsyncStackTrace,
+    pub m_asyncParent: weak_ptr<AsyncStackTrace>,
     pub m_externalParent: V8StackTraceId,
 }
 
@@ -1015,15 +1009,15 @@ pub struct AsyncStackTrace {
     pub m_id: usize,
     pub m_description: String16,
     pub m_frames: vector_shared_ptr_StackFrame,
-    pub m_asyncParent: weak_ptr_AsyncStackTrace,
+    pub m_asyncParent: weak_ptr<AsyncStackTrace>,
     pub m_externalParent: V8StackTraceId,
 }
 
 impl AsyncStackTrace {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        weak_ptr_AsyncStackTrace::dtor(&raw mut (*this).m_asyncParent);
-        vector_shared_ptr_StackFrame::dtor(&raw mut (*this).m_frames);
+        weak_ptr::<Self>::dtor(&raw mut (*this).m_asyncParent);
+        vector_shared_ptr_StackFrame::__Cr_dtor_9a447(&raw mut (*this).m_frames);
         String16::dtor(&raw mut (*this).m_description);
     }
 

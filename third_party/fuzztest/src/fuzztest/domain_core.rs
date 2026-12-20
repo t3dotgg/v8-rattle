@@ -14,76 +14,51 @@
 //
 // From third_party/fuzztest/src/fuzztest/domain_core.h
 
+use crate::experimental::fuzztests::modules_fuzztest::DefaultExportKind;
 use crate::imports::{Json_ctor_Value_ref_6eaf1, ctor_i8_ptr_i32_i8_ptr, op_shl_string_view};
+use crate::lib::__functional::function::{__Cr_function_8eaa9, __Cr_function_fn_34486};
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_default_delete_b7b17, __Cr_unique_ptr_3b85_73b85, make_unique_T_712, op_eq, unique_ptr_MoveOnlyAny,
+};
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_CopyableAny_0};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::in_place::in_place;
+use crate::lib::__vector::vector::{
+    __Cr_vector_Value_e452e, vector_BigO, vector_FuzzBinopOp, vector_FuzzExtMulPairwiseTree, vector_JsType,
+    vector_Nullability, vector_SharedFlag, vector_ValueType, vector_i32, vector_i8, vector_u16, vector_vector_u16,
+    vector_vector_u8,
+};
 use crate::lib::__vector::vector_bool::vector_bool;
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::initializer_list::{initializer_list, initializer_list_SharedFlag};
 use crate::lib::json::value::Value;
+use crate::lib::map::map_string_Value;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
-use crate::src::base::strong_alias::SharedFlag;
-use crate::src::copies::lib::__type_traits::integral_constant::{
-    integral_constant_usize_0, integral_constant_usize_1, integral_constant_usize_2, integral_constant_usize_3,
-    integral_constant_usize_4,
-};
-use crate::src::copies::lib::__vector::vector::{
-    __Cr_vector_u16_afb8d, vector_ValueType, vector_i32, vector_i8, vector_u32, vector_u8, vector_vector_u16,
-    vector_vector_u8,
-};
-use crate::src::copies::lib::initializer_list::{
-    initializer_list_ValueType, initializer_list_bool, initializer_list_i32, initializer_list_i8, initializer_list_u32,
-    initializer_list_vector_u8,
-};
-use crate::src::wasm::value_type::Nullability;
-use crate::test_::shared::copies::lib::initializer_list::initializer_list_vector_u16;
-use crate::test_::unittests::copies::lib::__functional::function::{__Cr_function_fn_1504a, __Cr_function_fn_34486};
-use crate::test_::unittests::copies::lib::__memory::shared_ptr::shared_ptr_e5d8;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_3b85_73b85, make_unique_0d73, make_unique_MoveOnlyAny_0, op_eq_6323, op_eq_MoveOnlyAny_a377,
-    unique_ptr_MoveOnlyAny,
-};
-use crate::test_::unittests::copies::lib::__optional::optional::optional_CopyableAny;
-use crate::test_::unittests::copies::lib::__type_traits::integral_constant::{
-    integral_constant_usize_10, integral_constant_usize_11, integral_constant_usize_12, integral_constant_usize_13,
-    integral_constant_usize_14, integral_constant_usize_15, integral_constant_usize_5, integral_constant_usize_6,
-    integral_constant_usize_7, integral_constant_usize_8, integral_constant_usize_9,
-};
+use crate::lib::variant::{variant_FunctionType_a37b, variant_GenericKind_u32};
+use crate::opaque::SharedFlagTag;
+use crate::src::base::flags::Flags;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::common::simd128::Simd128;
+use crate::src::utils::boxed_float::Float32;
+use crate::src::wasm::value_type::{Nullability, ValueType};
+use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::test_::unittests::copies::lib::__utility::in_place::in_place_type_Domain_Value;
-use crate::test_::unittests::copies::lib::__utility::pair::pair_const_string_f1fd;
-use crate::test_::unittests::copies::lib::__vector::vector::{
-    __Cr_vector_Value_e452e, vector_DefaultExportKind, vector_DriverActionKind, vector_EdgeKind,
-    vector_FuzzExtMulPairwiseTree, vector_GenericKind, vector_Nullability, vector_OpKind, vector_SharedFlag,
-    vector_SyntheticModuleKind, vector_ThenSettleKind, vector_WasmOpcode, vector_WrapperKind,
-};
-use crate::test_::unittests::copies::lib::array::{
-    array_GenericKind_12, array_WasmOpcode_1, array_WasmOpcode_10, array_WasmOpcode_11, array_WasmOpcode_117,
-    array_WasmOpcode_12, array_WasmOpcode_2, array_WasmOpcode_3, array_WasmOpcode_4, array_WasmOpcode_50,
-    array_WasmOpcode_7, array_WasmOpcode_8,
-};
-use crate::test_::unittests::copies::lib::initializer_list::{
-    initializer_list_DefaultExportKind, initializer_list_DriverActionKind, initializer_list_EdgeKind,
-    initializer_list_Flag, initializer_list_FuzzExtMulPairwiseTree, initializer_list_Nullability,
-    initializer_list_OpKind, initializer_list_SharedFlag, initializer_list_SyntheticModuleKind,
-    initializer_list_ThenSettleKind, initializer_list_WrapperKind, std__initializer_list_Value_a2e39,
-};
-use crate::test_::unittests::copies::lib::map::map_string_Value;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::types::span::MakeSpan_const_Flag;
-use crate::test_::unittests::copies::lib::variant::{
-    variant_FunctionType_a37b, variant_GenericKind_u32, variant_NumType_RefType,
+use crate::test_::unittests::copies::lib::variant::variant_NumType_RefType;
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
+    ElementOfImpl_DriverActionKind, ElementOfImpl_EdgeKind, ElementOfImpl_GenericKind, ElementOfImpl_OpKind,
+    ElementOfImpl_SyntheticModuleKind, ElementOfImpl_ThenSettleKind, ElementOfImpl_WasmOpcode,
+    ElementOfImpl_WrapperKind,
 };
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_string_f9bb;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_bef9;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_iterator_ref_iterator_ref_6d12a, raw_hash_set_79d1, raw_hash_set_79d1_iterator,
-};
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::statusor::StatusOr_CopyableAny;
-use crate::test_::unittests::json::json_unittest::{
-    ArbitraryJsonPrimitive_bool_Lambda, ArbitraryJsonPrimitive_f64_Lambda, ArbitraryJsonPrimitive_string_Lambda,
-};
+use crate::test_::unittests::json::json_unittest::ArbitraryJsonPrimitive_Lambda;
 use crate::test_::unittests::regexp::regexp_fuzzer::{
-    ArbitraryBytes_u16_Lambda, ArbitraryBytes_u8_Lambda, ArbitraryFlags_Lambda_54, ArbitraryFlags_Lambda_58,
+    ArbitraryBytes_Lambda, ArbitraryFlags_Lambda_54, ArbitraryFlags_Lambda_58,
 };
 use crate::test_::unittests::wasm::float32_cross_compiler_determinism_fuzztest::{
     ArbitraryFloat32_Lambda_277, ArbitraryFloat32_Lambda_279,
@@ -92,8 +67,15 @@ use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{
     ArbitraryBinopStructure_Lambda, ArbitrarySimd_Lambda_651, ArbitrarySimd_Lambda_653, ExtMulPairwiseTree_Lambda,
     FuzzBinopOp, FuzzExtMulPairwiseTree, Lambda,
 };
-use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{NumType, RefType, SubType, ValType};
+use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{Module, NumType, RefType, SubType, ValType};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, flat_hash_map_string_f9bb};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_bef9;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, raw_hash_set_79d1, raw_hash_set_79d1_iterator,
+};
 use crate::third_party::abseil_cpp::absl::status::status::Status;
+use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr_CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::any::{AnyBase, CopyableAny, MoveOnlyAny};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImpl_0512, AggregateOfImpl_0700, AggregateOfImpl_0be6, AggregateOfImpl_0eec, AggregateOfImpl_22b7,
@@ -109,8 +91,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of
     AggregateOfImpl_tuple_string_0_4be0, AggregateOfImpl_tuple_string_0_cf4a,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
-    ArbitraryImpl_bool, ArbitraryImpl_f64, ArbitraryImpl_i32, ArbitraryImpl_string, ArbitraryImpl_u16,
-    ArbitraryImpl_u32, ArbitraryImpl_u8,
+    ArbitraryImpl, ArbitraryImpl_bool, ArbitraryImpl_f64, ArbitraryImpl_string,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl_Flag;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
@@ -126,28 +107,20 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of
     SequenceContainerOfImpl_vector_u8_7bbb, SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{
-    Domain_Flags, Domain_Float32, Domain_FuzzBinopOp, Domain_FuzzExtMulPairwiseTree, Domain_Module, Domain_Simd128,
-    Domain_Value, Domain_vector_FuzzBinopOp, Domain_vector_u16, Domain_vector_u8, GenericPrinter,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_Flags, GenericPrinter};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
     DomainBase_57a8, DomainBase_5c71, DomainBase_8c57, DomainBase_ArbitraryImpl_bool_bool,
     DomainBase_ArbitraryImpl_f64_f64, domain_implementor_DomainBase_0147_00147,
 };
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
+    TypedDomainConcept, TypedDomainConcept_Flags,
+};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
-    ElementOfImpl_DefaultExportKind, ElementOfImpl_DriverActionKind, ElementOfImpl_EdgeKind,
-    ElementOfImpl_FuzzExtMulPairwiseTree, ElementOfImpl_GenericKind, ElementOfImpl_Nullability, ElementOfImpl_OpKind,
-    ElementOfImpl_SharedFlag, ElementOfImpl_SyntheticModuleKind, ElementOfImpl_ThenSettleKind, ElementOfImpl_Value,
-    ElementOfImpl_ValueType, ElementOfImpl_WasmOpcode, ElementOfImpl_WrapperKind, ElementOfImpl_bool,
-    ElementOfImpl_i32, ElementOfImpl_i8, ElementOfImpl_u32, ElementOfImpl_vector_u16, ElementOfImpl_vector_u8,
+    ElementOfImpl, ElementOfImpl_SharedFlag,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::{
-    FilterImpl_Flags, FilterImpl_vector_FuzzBinopOp,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::{FilterImpl, FilterImpl_Flags};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::InGrammarImpl_PatternNode;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::{
-    InRangeImpl_i32, InRangeImpl_i8, InRangeImpl_u32, InRangeImpl_u8,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
     MapImpl_Lambda_06ff, MapImpl_Lambda_1679, MapImpl_Lambda_3383, MapImpl_Lambda_3ac6, MapImpl_Lambda_4042,
     MapImpl_Lambda_5faa, MapImpl_Lambda_8872, MapImpl_Lambda_ArbitraryImpl_bool, MapImpl_Lambda_ArbitraryImpl_f64,
@@ -163,10 +136,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl:
     OneOfImpl_Domain_Value_48b3, OneOfImpl_Domain_Value_566e, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
     OneOfImpl_a0e3, OneOfImpl_bebd,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::{
-    InitTraversalContext_Domain_Value, InitTraversalContext_IndirectDomain_Value,
-    InitTraversalContext_OwningDomain_Value,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::InitTraversalContext;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_impl::{
     VariantOfImpl_53a7, VariantOfImpl_8c94, VariantOfImpl_fd79,
 };
@@ -194,49 +164,67 @@ impl rt::Destroy for DomainBuilder {
 
 impl DomainBuilder {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_unique_ptr_3b85_73b85::dtor(&raw mut (*this).domain_lookup_table_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_unique_ptr_3b85_73b85::__Cr_dtor_37e9e(&raw mut (*this).domain_lookup_table_);
+    }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { domain_lookup_table_: make_unique_0d73() } }
+    pub unsafe fn new() -> Self {
+        Self {
+            domain_lookup_table_: make_unique_T_712::<flat_hash_map_string_f9bb>(
+                flat_hash_map_string_f9bb::absl_new_62f29(),
+            ),
+        }
+    }
 
     // Return a domain referred by `name`. Such a domain doesn't know what type of
     // values it can handle until we call Set on the name.
     #[inline]
-    pub unsafe fn Get_Value(ret: *mut Domain_Value, this: *mut Self, name: string_view) {
+    pub unsafe fn Get_Value(ret: *mut Domain<Value>, this: *mut Self, name: basic_string_view<i8, char_traits_i8>) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if op_eq_6323((*this).domain_lookup_table_, std::ptr::null_mut::<rt::c_void>()) {
+            if op_eq::<flat_hash_map_string_f9bb, __Cr_default_delete_b7b17<flat_hash_map_string_f9bb>>(
+                (*this).domain_lookup_table_,
+                std::ptr::null_mut::<rt::c_void>(),
+            ) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/domain_core.h".as_ptr(),
                     89,
                     c"domain_lookup_table_ != nullptr".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_28(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                     c"Finalize() has been called!".as_ptr() as *const [i8; 28],
                 ));
             }
         }
         *ret = {
-            Domain_Value::new_IndirectDomain_Value_CopyableAny(
+            Domain::<Value>::new_IndirectDomain_Value_CopyableAny(
                 &mut rt::scoped(DomainBuilder_IndirectDomain_Value::new(Self::GetIndirect_Value(this, name))).0.base,
             )
         };
     }
 
     #[inline]
-    pub unsafe fn Set_Value(this: *mut Self, name: string_view, domain: *const Domain_Value) {
+    pub unsafe fn Set_Value(
+        this: *mut Self,
+        name: basic_string_view<i8, char_traits_i8>,
+        domain: *const Domain<Value>,
+    ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if op_eq_6323((*this).domain_lookup_table_, std::ptr::null_mut::<rt::c_void>()) {
+            if op_eq::<flat_hash_map_string_f9bb, __Cr_default_delete_b7b17<flat_hash_map_string_f9bb>>(
+                (*this).domain_lookup_table_,
+                std::ptr::null_mut::<rt::c_void>(),
+            ) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/domain_core.h".as_ptr(),
                     96,
                     c"domain_lookup_table_ != nullptr".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_28(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                     c"Finalize() has been called!".as_ptr() as *const [i8; 28],
                 ));
@@ -252,7 +240,7 @@ impl DomainBuilder {
                     99,
                     c"!indirect->has_value()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_34(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<34>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
                     c"Cannot set the same domain twice!".as_ptr() as *const [i8; 34],
                 ));
@@ -270,17 +258,24 @@ impl DomainBuilder {
     // after calling it, the domain builder is invalidated and cannot be used
     // anymore.
     #[inline]
-    pub unsafe fn Finalize_Value(ret: *mut Domain_Value, this: *mut Self, name: string_view) {
+    pub unsafe fn Finalize_Value(
+        ret: *mut Domain<Value>,
+        this: *mut Self,
+        name: basic_string_view<i8, char_traits_i8>,
+    ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if op_eq_6323((*this).domain_lookup_table_, std::ptr::null_mut::<rt::c_void>()) {
+            if op_eq::<flat_hash_map_string_f9bb, __Cr_default_delete_b7b17<flat_hash_map_string_f9bb>>(
+                (*this).domain_lookup_table_,
+                std::ptr::null_mut::<rt::c_void>(),
+            ) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/domain_core.h".as_ptr(),
                     111,
                     c"domain_lookup_table_ != nullptr".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_28(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                     c"Finalize() has been called!".as_ptr() as *const [i8; 28],
                 ));
@@ -296,7 +291,7 @@ impl DomainBuilder {
                     c"GetIndirect<T>(name)->has_value()".as_ptr(),
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl_string_view(
-                    LogMessage::op_shl_50(
+                    LogMessage::op_shl_i8_array_ref::<50>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
                         c"Finalize() has been called with an unknown name: ".as_ptr() as *const [i8; 50],
                     ),
@@ -304,15 +299,24 @@ impl DomainBuilder {
                 ));
             }
         }
-        let range_1: *mut flat_hash_map_string_f9bb = (*this).domain_lookup_table_.op_deref_a820();
-        let mut begin_1 = raw_hash_set_79d1::begin(&raw mut (*range_1).base.base);
-        let end_1 = raw_hash_set_79d1::end(&raw mut (*range_1).base.base);
-        while container_internal_op_ne_iterator_ref_iterator_ref_6d12a(&raw const begin_1, &raw const end_1) {
-            let iter: *mut pair_const_string_f1fd = raw_hash_set_79d1_iterator::op_deref(&raw const begin_1);
+        let range_1 = (*this).domain_lookup_table_.op_deref();
+        let mut begin_1 = raw_hash_set_79d1::begin::<map_slot_type<string, unique_ptr_MoveOnlyAny>>(
+            range_1 as *mut raw_hash_set_79d1,
+        );
+        let end_1 =
+            raw_hash_set_79d1::end::<map_slot_type<string, unique_ptr_MoveOnlyAny>>(range_1 as *mut raw_hash_set_79d1);
+        while container_internal_op_ne_iterator_ref_iterator_ref_2bc3d::<
+            FlatHashMapPolicy<string, unique_ptr_MoveOnlyAny>,
+            map_slot_type<string, unique_ptr_MoveOnlyAny>,
+        >(&raw const begin_1, &raw const end_1)
+        {
+            let iter = raw_hash_set_79d1_iterator::container_internal_op_deref_const_d7557(&raw const begin_1);
             {
                 rt::temp!(t_3, LogMessageFatal);
-                if !(!op_eq_MoveOnlyAny_a377((*iter).second, std::ptr::null_mut::<rt::c_void>())
-                    && AnyBase::has_value((*iter).second.op_arrow() as *const AnyBase))
+                if !(!op_eq::<MoveOnlyAny, __Cr_default_delete_b7b17<MoveOnlyAny>>(
+                    (*iter).second,
+                    std::ptr::null_mut::<rt::c_void>(),
+                ) && AnyBase::has_value((*iter).second.op_arrow() as *const AnyBase))
                 {
                     ctor_i8_ptr_i32_i8_ptr(
                         t_3.p(),
@@ -320,7 +324,7 @@ impl DomainBuilder {
                         116,
                         c"iter.second != nullptr && iter.second->has_value()".as_ptr(),
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_28(
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
                         LogMessage::InternalStream(t_3.live() as *mut LogMessage),
                         c"Some domain is not set yet!".as_ptr() as *const [i8; 28],
                     ));
@@ -328,8 +332,11 @@ impl DomainBuilder {
             }
             raw_hash_set_79d1_iterator::op_inc(&raw mut begin_1);
         }
-        rt::local!(domain, Domain_Value);
-        Domain_Value::ctor(domain, AnyBase::GetAs_Domain_Value(Self::GetIndirect_Value(this, name) as *mut AnyBase));
+        rt::local!(domain, Domain<Value>);
+        Domain::<Value>::ctor::<
+            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+        >(domain, AnyBase::GetAs_Domain_Value(Self::GetIndirect_Value(this, name) as *mut AnyBase));
         let _domain = rt::guard(domain);
         *ret = {
             rt::temp!(t_4, DomainBuilder_OwningDomain_Value);
@@ -338,21 +345,24 @@ impl DomainBuilder {
                 domain,
                 __Cr_unique_ptr_3b85_73b85::new(&raw mut (*this).domain_lookup_table_),
             );
-            Domain_Value::new_OwningDomain_Value_CopyableAny(t_4.live() as *mut DomainBase_57a8)
+            Domain::<Value>::new_OwningDomain_Value_CopyableAny(t_4.live() as *mut DomainBase_57a8)
         };
     }
 
     // Return the raw pointer of the indirections.
     #[inline]
-    pub unsafe fn GetIndirect_Value(this: *mut Self, name: string_view) -> *mut MoveOnlyAny {
+    pub unsafe fn GetIndirect_Value(this: *mut Self, name: basic_string_view<i8, char_traits_i8>) -> *mut MoveOnlyAny {
         // Cast `name` to absl::string_view for platforms where this type is not
         // the same as std::string_view.
-        let indirection: *mut unique_ptr_MoveOnlyAny = raw_hash_map_bef9::op_index_string_view_f086(
-            (*this).domain_lookup_table_.op_deref_a820() as *mut raw_hash_map_bef9,
-            &mut string_view::new_i8_ptr_usize(name.__Cr_data_const_6cc5d(), name.__Cr_size_const_ed89c()),
+        let indirection = raw_hash_map_bef9::op_index_string_view_f086(
+            (*this).domain_lookup_table_.op_deref() as *mut raw_hash_map_bef9,
+            &mut basic_string_view::<i8, char_traits_i8>::new_T(name.data(), name.size()),
         );
         if !(*indirection).to_bool() {
-            unique_ptr_MoveOnlyAny::op_assign(indirection, &mut rt::scoped(make_unique_MoveOnlyAny_0()).0);
+            unique_ptr_MoveOnlyAny::op_assign_unique_ptr_MoveOnlyAny_ref(
+                indirection,
+                &mut rt::scoped(make_unique_T_712::<MoveOnlyAny>(MoveOnlyAny::new())).0,
+            );
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -365,7 +375,7 @@ impl DomainBuilder {
                     141,
                     c"!indirection->has_value() || indirection->Has<Domain<T>>()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_66(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<66>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                     c"The indirection must either be empty or hold a value of Domain<T>".as_ptr() as *const [i8; 66],
                 ));
@@ -393,28 +403,30 @@ impl DomainBuilder_IndirectDomain_Value {
     #[inline]
     pub unsafe fn new_IndirectDomain_Value_ref(p1: *mut Self) -> Self {
         Self {
-            base: DomainBase_5c71::new_DomainBase_5c71_ref(p1 as *mut DomainBase_5c71),
+            base: DomainBase_5c71::domain_implementor_new_T_b91c1(p1 as *mut DomainBase_5c71),
             indirect_inner_: (*p1).indirect_inner_,
         }
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        DomainBase_5c71::ctor(this as *mut DomainBase_5c71, p1 as *const DomainBase_5c71);
+        DomainBase_5c71::domain_implementor_ctor_T_39e73(this as *mut DomainBase_5c71, p1 as *const DomainBase_5c71);
         (*this).indirect_inner_ = (*p1).indirect_inner_;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { DomainBase_5c71::dtor(this as *mut DomainBase_5c71); }
+    pub unsafe fn dtor(this: *mut Self) {
+        DomainBase_5c71::domain_implementor_dtor_c59a7(this as *mut DomainBase_5c71);
+    }
 
     #[inline]
     pub unsafe fn new(indirect: *mut MoveOnlyAny) -> Self {
-        Self { base: DomainBase_5c71::new(), indirect_inner_: indirect }
+        Self { base: DomainBase_5c71::domain_implementor_new_effb6(), indirect_inner_: indirect }
     }
 
     #[inline]
     pub unsafe fn Init(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
-        Domain_Value::Init(ret, Self::GetInnerDomain(this), prng);
+        Domain::<Value>::fuzztest_Init_BitGenRef_aaa2f(ret, Self::GetInnerDomain(this), prng);
     }
 
     #[inline]
@@ -422,12 +434,12 @@ impl DomainBuilder_IndirectDomain_Value {
         ret: *mut StatusOr_CopyableAny,
         this: *mut Self,
         prng: BitGenRef,
-        ctx: *mut InitTraversalContext_IndirectDomain_Value,
+        ctx: *mut InitTraversalContext<Self>,
     ) {
         {
-            rt::temp!(t_1, InitTraversalContext_Domain_Value);
-            Domain_Value::InitWithTraversalCtx(ret, Self::GetInnerDomain(this), prng, {
-                InitTraversalContext_Domain_Value::Passthrough_IndirectDomain_Value(t_1.p(), ctx);
+            rt::temp!(t_1, InitTraversalContext<Domain<Value>>);
+            Domain::<Value>::InitWithTraversalCtx(ret, Self::GetInnerDomain(this), prng, {
+                InitTraversalContext::<Domain<Value>>::Passthrough::<Self>(t_1.p(), ctx);
                 t_1.live()
             });
         }
@@ -441,7 +453,13 @@ impl DomainBuilder_IndirectDomain_Value {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        Domain_Value::Mutate(Self::GetInnerDomain(this), val, prng, metadata, only_shrink);
+        Domain::<Value>::fuzztest_Mutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__87397(
+            Self::GetInnerDomain(this),
+            val,
+            prng,
+            metadata,
+            only_shrink,
+        );
     }
 
     #[inline]
@@ -450,41 +468,60 @@ impl DomainBuilder_IndirectDomain_Value {
         val: *const CopyableAny,
         cmp_tables: *const TablesOfRecentCompares,
     ) {
-        Domain_Value::UpdateMemoryDictionary(Self::GetInnerDomain(this), val, cmp_tables);
+        Domain::<Value>::fuzztest_UpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_eb261(
+            Self::GetInnerDomain(this),
+            val,
+            cmp_tables,
+        );
     }
 
     #[inline]
     pub unsafe fn GetPrinter(this: *const Self) -> GenericPrinter {
-        Domain_Value::GetPrinter(Self::GetInnerDomain(this))
+        Domain::<Value>::GetPrinter(Self::GetInnerDomain(this))
     }
 
     #[inline]
     pub unsafe fn GetValue(ret: *mut Value, this: *const Self, v: *const CopyableAny) {
-        Domain_Value::GetValue(ret, Self::GetInnerDomain(this), v);
+        Domain::<Value>::fuzztest_GetValue_CopyableAny_ref_const_9e2d5(ret, Self::GetInnerDomain(this), v);
     }
 
     #[inline]
-    pub unsafe fn FromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const Value) {
-        Domain_Value::FromValue(ret, Self::GetInnerDomain(this), v);
+    pub unsafe fn FromValue(
+        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
+        this: *const Self,
+        v: *const Value,
+    ) {
+        Domain::<Value>::FromValue::<
+            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+        >(ret, Self::GetInnerDomain(this), v);
     }
 
     #[inline]
-    pub unsafe fn ParseCorpus(ret: *mut optional_CopyableAny, this: *const Self, obj: *const IRObject) {
-        Domain_Value::ParseCorpus(ret, Self::GetInnerDomain(this), obj);
+    pub unsafe fn ParseCorpus(
+        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
+        this: *const Self,
+        obj: *const IRObject,
+    ) {
+        Domain::<Value>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(ret, Self::GetInnerDomain(this), obj);
     }
 
     #[inline]
     pub unsafe fn SerializeCorpus(ret: *mut IRObject, this: *const Self, v: *const CopyableAny) {
-        Domain_Value::SerializeCorpus(ret, Self::GetInnerDomain(this), v);
+        Domain::<Value>::fuzztest_SerializeCorpus_CopyableAny_ref_const_ae011(ret, Self::GetInnerDomain(this), v);
     }
 
     #[inline]
     pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
-        Domain_Value::ValidateCorpusValue(ret, Self::GetInnerDomain(this), corpus_value);
+        Domain::<Value>::fuzztest_ValidateCorpusValue_CopyableAny_ref_const_e42c3(
+            ret,
+            Self::GetInnerDomain(this),
+            corpus_value,
+        );
     }
 
     #[inline]
-    pub unsafe fn GetInnerDomain(this: *const Self) -> *mut Domain_Value {
+    pub unsafe fn GetInnerDomain(this: *const Self) -> *mut Domain<Value> {
         AnyBase::GetAs_Domain_Value((*this).indirect_inner_ as *mut AnyBase)
     }
 }
@@ -495,9 +532,9 @@ impl DomainBuilder_IndirectDomain_Value {
 #[derive(Clone, Copy)]
 pub struct DomainBuilder_OwningDomain_Value {
     pub base: DomainBase_57a8,
-    pub inner_: Domain_Value,
+    pub inner_: Domain<Value>,
     // Domains are copy constructible, so we need shared access to this table.
-    pub domain_lookup_table_: shared_ptr_e5d8,
+    pub domain_lookup_table_: shared_ptr<flat_hash_map_string_f9bb, *const flat_hash_map_string_f9bb>,
 }
 
 impl rt::Destroy for DomainBuilder_OwningDomain_Value {
@@ -508,41 +545,63 @@ impl rt::Destroy for DomainBuilder_OwningDomain_Value {
 impl DomainBuilder_OwningDomain_Value {
     #[inline]
     pub unsafe fn fuzztest_ctor_OwningDomain_Value_ref_7d9e0(this: *mut Self, p1: *const Self) {
-        DomainBase_57a8::ctor(this as *mut DomainBase_57a8, p1 as *const DomainBase_57a8);
-        Domain_Value::ctor(&raw mut (*this).inner_, &raw const (*p1).inner_);
-        (*this).domain_lookup_table_ = shared_ptr_e5d8::__Cr_new_shared_ptr_e5d8_ref_ef71f((*p1).domain_lookup_table_);
+        DomainBase_57a8::domain_implementor_ctor_T_39e73(this as *mut DomainBase_57a8, p1 as *const DomainBase_57a8);
+        Domain::<Value>::ctor::<
+            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+        >(&raw mut (*this).inner_, &raw const (*p1).inner_);
+        (*this).domain_lookup_table_ =
+            shared_ptr::<flat_hash_map_string_f9bb, *const flat_hash_map_string_f9bb>::__Cr_new_T_d58d3(
+                (*p1).domain_lookup_table_,
+            );
     }
 
     #[inline]
     pub unsafe fn fuzztest_ctor_OwningDomain_Value_ref_74998(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_57a8) = DomainBase_57a8::new_DomainBase_57a8_ref(p1 as *mut DomainBase_57a8);
-        Domain_Value::ctor(&raw mut (*this).inner_, &raw const (*p1).inner_);
+        *(this as *mut DomainBase_57a8) = DomainBase_57a8::domain_implementor_new_T_b91c1(p1 as *mut DomainBase_57a8);
+        Domain::<Value>::ctor::<
+            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+        >(&raw mut (*this).inner_, &raw const (*p1).inner_);
         (*this).domain_lookup_table_ =
-            shared_ptr_e5d8::__Cr_new_shared_ptr_e5d8_ref_3a477(&raw mut (*p1).domain_lookup_table_);
+            shared_ptr::<flat_hash_map_string_f9bb, *const flat_hash_map_string_f9bb>::__Cr_new_T_9d0fb(
+                &raw mut (*p1).domain_lookup_table_,
+            );
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr_e5d8::dtor(&raw mut (*this).domain_lookup_table_);
-        Domain_Value::dtor(&raw mut (*this).inner_);
-        DomainBase_57a8::dtor(this as *mut DomainBase_57a8);
+        shared_ptr::<flat_hash_map_string_f9bb, *const flat_hash_map_string_f9bb>::dtor(
+            &raw mut (*this).domain_lookup_table_,
+        );
+        Domain::<Value>::dtor::<
+            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+        >(&raw mut (*this).inner_);
+        DomainBase_57a8::domain_implementor_dtor_c59a7(this as *mut DomainBase_57a8);
     }
 
     #[inline]
     pub unsafe fn ctor_Domain_Value_ref(
         this: *mut Self,
-        inner: *const Domain_Value,
+        inner: *const Domain<Value>,
         mut domain_lookup_table: __Cr_unique_ptr_3b85_73b85,
     ) {
         let _domain_lookup_table = rt::guard(&raw mut domain_lookup_table);
-        *(this as *mut DomainBase_57a8) = DomainBase_57a8::new();
-        Domain_Value::ctor(&raw mut (*this).inner_, inner);
-        (*this).domain_lookup_table_ = shared_ptr_e5d8::new_83d8(&raw mut domain_lookup_table);
+        *(this as *mut DomainBase_57a8) = DomainBase_57a8::domain_implementor_new_594ec();
+        Domain::<Value>::ctor::<
+            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+        >(&raw mut (*this).inner_, inner);
+        (*this).domain_lookup_table_ =
+            shared_ptr::<flat_hash_map_string_f9bb, *const flat_hash_map_string_f9bb>::new_83d8(
+                &raw mut domain_lookup_table,
+            );
     }
 
     #[inline]
     pub unsafe fn Init(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
-        Domain_Value::Init(ret, &raw mut (*this).inner_, prng);
+        Domain::<Value>::fuzztest_Init_BitGenRef_aaa2f(ret, &raw mut (*this).inner_, prng);
     }
 
     #[inline]
@@ -550,12 +609,12 @@ impl DomainBuilder_OwningDomain_Value {
         ret: *mut StatusOr_CopyableAny,
         this: *mut Self,
         prng: BitGenRef,
-        ctx: *mut InitTraversalContext_OwningDomain_Value,
+        ctx: *mut InitTraversalContext<Self>,
     ) {
         {
-            rt::temp!(t_1, InitTraversalContext_Domain_Value);
-            InitTraversalContext_Domain_Value::Passthrough_OwningDomain_Value(t_1.p(), ctx);
-            Domain_Value::InitWithTraversalCtx(ret, &raw mut (*this).inner_, prng, t_1.live());
+            rt::temp!(t_1, InitTraversalContext<Domain<Value>>);
+            InitTraversalContext::<Domain<Value>>::Passthrough::<Self>(t_1.p(), ctx);
+            Domain::<Value>::InitWithTraversalCtx(ret, &raw mut (*this).inner_, prng, t_1.live());
         }
     }
 
@@ -567,7 +626,13 @@ impl DomainBuilder_OwningDomain_Value {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        Domain_Value::Mutate(&raw mut (*this).inner_, val, prng, metadata, only_shrink);
+        Domain::<Value>::fuzztest_Mutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__87397(
+            &raw mut (*this).inner_,
+            val,
+            prng,
+            metadata,
+            only_shrink,
+        );
     }
 
     #[inline]
@@ -576,37 +641,56 @@ impl DomainBuilder_OwningDomain_Value {
         val: *const CopyableAny,
         cmp_tables: *const TablesOfRecentCompares,
     ) {
-        Domain_Value::UpdateMemoryDictionary(&raw mut (*this).inner_, val, cmp_tables);
+        Domain::<Value>::fuzztest_UpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_eb261(
+            &raw mut (*this).inner_,
+            val,
+            cmp_tables,
+        );
     }
 
     #[inline]
     pub unsafe fn GetPrinter(this: *const Self) -> GenericPrinter {
-        Domain_Value::GetPrinter(&raw const (*this).inner_)
+        Domain::<Value>::GetPrinter(&raw const (*this).inner_)
     }
 
     #[inline]
     pub unsafe fn GetValue(ret: *mut Value, this: *const Self, v: *const CopyableAny) {
-        Domain_Value::GetValue(ret, &raw const (*this).inner_, v);
+        Domain::<Value>::fuzztest_GetValue_CopyableAny_ref_const_9e2d5(ret, &raw const (*this).inner_, v);
     }
 
     #[inline]
-    pub unsafe fn FromValue(ret: *mut optional_CopyableAny, this: *const Self, v: *const Value) {
-        Domain_Value::FromValue(ret, &raw const (*this).inner_, v);
+    pub unsafe fn FromValue(
+        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
+        this: *const Self,
+        v: *const Value,
+    ) {
+        Domain::<Value>::FromValue::<
+            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+        >(ret, &raw const (*this).inner_, v);
     }
 
     #[inline]
-    pub unsafe fn ParseCorpus(ret: *mut optional_CopyableAny, this: *const Self, obj: *const IRObject) {
-        Domain_Value::ParseCorpus(ret, &raw const (*this).inner_, obj);
+    pub unsafe fn ParseCorpus(
+        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
+        this: *const Self,
+        obj: *const IRObject,
+    ) {
+        Domain::<Value>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(ret, &raw const (*this).inner_, obj);
     }
 
     #[inline]
     pub unsafe fn SerializeCorpus(ret: *mut IRObject, this: *const Self, v: *const CopyableAny) {
-        Domain_Value::SerializeCorpus(ret, &raw const (*this).inner_, v);
+        Domain::<Value>::fuzztest_SerializeCorpus_CopyableAny_ref_const_ae011(ret, &raw const (*this).inner_, v);
     }
 
     #[inline]
     pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
-        Domain_Value::ValidateCorpusValue(ret, &raw const (*this).inner_, corpus_value);
+        Domain::<Value>::fuzztest_ValidateCorpusValue_CopyableAny_ref_const_e42c3(
+            ret,
+            &raw const (*this).inner_,
+            corpus_value,
+        );
     }
 }
 
@@ -622,14 +706,14 @@ impl DomainBuilder_OwningDomain_Value {
 //   Arbitrary<absl::flat_hash_map<uint32_t, MyProtoMessage>>()
 //
 pub unsafe fn Arbitrary_bool(ret: *mut ArbitraryImpl_bool) {
-    *ret = ArbitraryImpl_bool { base: DomainBase_ArbitraryImpl_bool_bool::new() };
+    *ret = ArbitraryImpl_bool { base: DomainBase_ArbitraryImpl_bool_bool::domain_implementor_new_42b12() };
 }
 
 pub unsafe fn Arbitrary_f64(ret: *mut ArbitraryImpl_f64) {
-    *ret = ArbitraryImpl_f64 { base: DomainBase_ArbitraryImpl_f64_f64::new() };
+    *ret = ArbitraryImpl_f64 { base: DomainBase_ArbitraryImpl_f64_f64::domain_implementor_new_9823f() };
 }
 
-pub unsafe fn Arbitrary_i32(ret: *mut ArbitraryImpl_i32) { *ret = ArbitraryImpl_i32::new(); }
+pub unsafe fn Arbitrary_i32(ret: *mut ArbitraryImpl<i32>) { *ret = ArbitraryImpl::<i32>::internal_new_52340(); }
 
 pub unsafe fn Arbitrary_string(ret: *mut ArbitraryImpl_string) {
     *(ret as *mut SequenceContainerOfImpl_string_ArbitraryImpl_i8) =
@@ -637,11 +721,11 @@ pub unsafe fn Arbitrary_string(ret: *mut ArbitraryImpl_string) {
     SequenceContainerOfImpl_string_ArbitraryImpl_i8::ctor(ret as *mut SequenceContainerOfImpl_string_ArbitraryImpl_i8);
 }
 
-pub unsafe fn Arbitrary_u8(ret: *mut ArbitraryImpl_u8) { *ret = ArbitraryImpl_u8::new(); }
+pub unsafe fn Arbitrary_u8(ret: *mut ArbitraryImpl<u8>) { *ret = ArbitraryImpl::<u8>::internal_new_159c8(); }
 
-pub unsafe fn Arbitrary_u32(ret: *mut ArbitraryImpl_u32) { *ret = ArbitraryImpl_u32::new(); }
+pub unsafe fn Arbitrary_u32(ret: *mut ArbitraryImpl<u32>) { *ret = ArbitraryImpl::<u32>::internal_new_b6dff(); }
 
-pub unsafe fn Arbitrary_u16(ret: *mut ArbitraryImpl_u16) { *ret = ArbitraryImpl_u16::new(); }
+pub unsafe fn Arbitrary_u16(ret: *mut ArbitraryImpl<u16>) { *ret = ArbitraryImpl::<u16>::internal_new_0f3b7(); }
 
 // ElementOf(values) represents the input domain composed of the explicitly
 // listed `values`.
@@ -650,249 +734,129 @@ pub unsafe fn Arbitrary_u16(ret: *mut ArbitraryImpl_u16) { *ret = ArbitraryImpl_
 //
 //   ElementOf({0xDEADBEEF, 0xBADDCAFE, 0xFEEDFACE})
 //
-pub unsafe fn ElementOf_i32(ret: *mut ElementOfImpl_i32, values: initializer_list_i32) {
+pub unsafe fn ElementOf_i32(ret: *mut ElementOfImpl<i32, vector_i32>, values: initializer_list<i32>) {
     {
         rt::temp!(t_1, vector_i32);
-        vector_i32::ctor_initializer_list_i32(t_1.p(), values);
-        ElementOfImpl_i32::ctor(ret, t_1.live());
+        vector_i32::__Cr_ctor_T_494ed(t_1.p(), values);
+        ElementOfImpl::<i32, vector_i32>::ctor_vector_i32(ret, t_1.live());
     }
 }
 
 pub unsafe fn ElementOf_DefaultExportKind(
-    ret: *mut ElementOfImpl_DefaultExportKind,
-    values: initializer_list_DefaultExportKind,
+    ret: *mut ElementOfImpl<DefaultExportKind, vector_JsType>,
+    values: initializer_list<u8>,
 ) {
     {
-        rt::temp!(t_1, vector_DefaultExportKind);
-        vector_DefaultExportKind::ctor_initializer_list_DefaultExportKind(t_1.p(), values);
-        ElementOfImpl_DefaultExportKind::ctor(ret, t_1.live());
+        rt::temp!(t_1, vector_JsType);
+        vector_JsType::__Cr_ctor_T_494ed(t_1.p(), values);
+        ElementOfImpl::<DefaultExportKind, vector_JsType>::ctor_vector_DefaultExportKind(ret, t_1.live());
     }
 }
 
-pub unsafe fn ElementOf_DriverActionKind(
-    ret: *mut ElementOfImpl_DriverActionKind,
-    values: initializer_list_DriverActionKind,
-) {
+pub unsafe fn ElementOf_DriverActionKind(ret: *mut ElementOfImpl_DriverActionKind, values: initializer_list<u8>) {
     {
-        rt::temp!(t_1, vector_DriverActionKind);
-        vector_DriverActionKind::ctor_initializer_list_DriverActionKind(t_1.p(), values);
+        rt::temp!(t_1, vector_JsType);
+        vector_JsType::__Cr_ctor_T_494ed(t_1.p(), values);
         ElementOfImpl_DriverActionKind::ctor(ret, t_1.live());
     }
 }
 
-pub unsafe fn ElementOf_EdgeKind(ret: *mut ElementOfImpl_EdgeKind, values: initializer_list_EdgeKind) {
+pub unsafe fn ElementOf_EdgeKind(ret: *mut ElementOfImpl_EdgeKind, values: initializer_list<u8>) {
     {
-        rt::temp!(t_1, vector_EdgeKind);
-        vector_EdgeKind::ctor_initializer_list_EdgeKind(t_1.p(), values);
+        rt::temp!(t_1, vector_JsType);
+        vector_JsType::__Cr_ctor_T_494ed(t_1.p(), values);
         ElementOfImpl_EdgeKind::ctor(ret, t_1.live());
     }
 }
 
-pub unsafe fn ElementOf_OpKind(ret: *mut ElementOfImpl_OpKind, values: initializer_list_OpKind) {
+pub unsafe fn ElementOf_OpKind(ret: *mut ElementOfImpl_OpKind, values: initializer_list<u8>) {
     {
-        rt::temp!(t_1, vector_OpKind);
-        vector_OpKind::ctor_initializer_list_OpKind(t_1.p(), values);
+        rt::temp!(t_1, vector_JsType);
+        vector_JsType::__Cr_ctor_T_494ed(t_1.p(), values);
         ElementOfImpl_OpKind::ctor(ret, t_1.live());
     }
 }
 
-pub unsafe fn ElementOf_SyntheticModuleKind(
-    ret: *mut ElementOfImpl_SyntheticModuleKind,
-    values: initializer_list_SyntheticModuleKind,
-) {
+pub unsafe fn ElementOf_SyntheticModuleKind(ret: *mut ElementOfImpl_SyntheticModuleKind, values: initializer_list<u8>) {
     {
-        rt::temp!(t_1, vector_SyntheticModuleKind);
-        vector_SyntheticModuleKind::ctor_initializer_list_SyntheticModuleKind(t_1.p(), values);
+        rt::temp!(t_1, vector_JsType);
+        vector_JsType::__Cr_ctor_T_494ed(t_1.p(), values);
         ElementOfImpl_SyntheticModuleKind::ctor(ret, t_1.live());
     }
 }
 
-pub unsafe fn ElementOf_ThenSettleKind(
-    ret: *mut ElementOfImpl_ThenSettleKind,
-    values: initializer_list_ThenSettleKind,
-) {
+pub unsafe fn ElementOf_ThenSettleKind(ret: *mut ElementOfImpl_ThenSettleKind, values: initializer_list<u8>) {
     {
-        rt::temp!(t_1, vector_ThenSettleKind);
-        vector_ThenSettleKind::ctor_initializer_list_ThenSettleKind(t_1.p(), values);
+        rt::temp!(t_1, vector_JsType);
+        vector_JsType::__Cr_ctor_T_494ed(t_1.p(), values);
         ElementOfImpl_ThenSettleKind::ctor(ret, t_1.live());
     }
 }
 
-pub unsafe fn ElementOf_WrapperKind(ret: *mut ElementOfImpl_WrapperKind, values: initializer_list_WrapperKind) {
+pub unsafe fn ElementOf_WrapperKind(ret: *mut ElementOfImpl_WrapperKind, values: initializer_list<u8>) {
     {
-        rt::temp!(t_1, vector_WrapperKind);
-        vector_WrapperKind::ctor_initializer_list_WrapperKind(t_1.p(), values);
+        rt::temp!(t_1, vector_JsType);
+        vector_JsType::__Cr_ctor_T_494ed(t_1.p(), values);
         ElementOfImpl_WrapperKind::ctor(ret, t_1.live());
     }
 }
 
-pub unsafe fn ElementOf_Nullability(ret: *mut ElementOfImpl_Nullability, values: initializer_list_Nullability) {
+pub unsafe fn ElementOf_Nullability(
+    ret: *mut ElementOfImpl<Nullability, vector_Nullability>,
+    values: initializer_list<bool>,
+) {
     {
         rt::temp!(t_1, vector_Nullability);
-        vector_Nullability::ctor_initializer_list_Nullability(t_1.p(), values);
-        ElementOfImpl_Nullability::ctor(ret, t_1.live());
+        vector_Nullability::__Cr_ctor_T_494ed(t_1.p(), values);
+        ElementOfImpl::<Nullability, vector_Nullability>::ctor_vector_Nullability(ret, t_1.live());
     }
 }
 
-pub unsafe fn ElementOf_ValueType(ret: *mut ElementOfImpl_ValueType, values: initializer_list_ValueType) {
+pub unsafe fn ElementOf_ValueType(
+    ret: *mut ElementOfImpl<ValueType, vector_ValueType>,
+    values: initializer_list<ValueType>,
+) {
     {
         rt::temp!(t_1, vector_ValueType);
-        vector_ValueType::ctor_initializer_list_ValueType(t_1.p(), values);
-        ElementOfImpl_ValueType::ctor(ret, t_1.live());
+        vector_ValueType::__Cr_ctor_T_494ed(t_1.p(), values);
+        ElementOfImpl::<ValueType, vector_ValueType>::ctor_vector_ValueType(ret, t_1.live());
     }
 }
 
-pub unsafe fn ElementOf_GenericKind_12(ret: *mut ElementOfImpl_GenericKind, mut values: array_GenericKind_12) {
+pub unsafe fn ElementOf_GenericKind_12(ret: *mut ElementOfImpl_GenericKind, mut values: __Cr_array_b7f31<u32, 12>) {
     {
-        rt::temp!(t_1, vector_GenericKind);
-        vector_GenericKind::ctor___wrap_iter_GenericKind_ptr_0(
+        rt::temp!(t_1, vector_BigO);
+        vector_BigO::__Cr_ctor_T_T_211_53e97(
             t_1.p(),
-            array_GenericKind_12::begin(&raw mut values),
-            array_GenericKind_12::end(&raw mut values),
+            __Cr_array_b7f31::<u32, 12>::begin(&raw mut values),
+            __Cr_array_b7f31::<u32, 12>::end(&raw mut values),
         );
         ElementOfImpl_GenericKind::ctor(ret, t_1.live());
     }
 }
 
-pub unsafe fn ElementOf_WasmOpcode_10(ret: *mut ElementOfImpl_WasmOpcode, mut values: array_WasmOpcode_10) {
+pub unsafe fn ElementOf<const N: usize>(
+    ret: *mut ElementOfImpl_WasmOpcode,
+    mut values: __Cr_array_b7f31<WasmOpcode, N>,
+) {
     {
-        rt::temp!(t_1, vector_WasmOpcode);
-        vector_WasmOpcode::ctor___wrap_iter_WasmOpcode_ptr_0(
+        rt::temp!(t_1, vector_BigO);
+        vector_BigO::__Cr_ctor_T_T_211_53e97(
             t_1.p(),
-            array_WasmOpcode_10::begin(&raw mut values),
-            array_WasmOpcode_10::end(&raw mut values),
+            __Cr_array_b7f31::<WasmOpcode, N>::begin(&raw mut values),
+            __Cr_array_b7f31::<WasmOpcode, N>::end(&raw mut values),
         );
         ElementOfImpl_WasmOpcode::ctor(ret, t_1.live());
     }
 }
 
-pub unsafe fn ElementOf_WasmOpcode_117(ret: *mut ElementOfImpl_WasmOpcode, mut values: array_WasmOpcode_117) {
-    {
-        rt::temp!(t_1, vector_WasmOpcode);
-        vector_WasmOpcode::ctor___wrap_iter_WasmOpcode_ptr_0(
-            t_1.p(),
-            array_WasmOpcode_117::begin(&raw mut values),
-            array_WasmOpcode_117::end(&raw mut values),
-        );
-        ElementOfImpl_WasmOpcode::ctor(ret, t_1.live());
-    }
-}
-
-pub unsafe fn ElementOf_WasmOpcode_11(ret: *mut ElementOfImpl_WasmOpcode, mut values: array_WasmOpcode_11) {
-    {
-        rt::temp!(t_1, vector_WasmOpcode);
-        vector_WasmOpcode::ctor___wrap_iter_WasmOpcode_ptr_0(
-            t_1.p(),
-            array_WasmOpcode_11::begin(&raw mut values),
-            array_WasmOpcode_11::end(&raw mut values),
-        );
-        ElementOfImpl_WasmOpcode::ctor(ret, t_1.live());
-    }
-}
-
-pub unsafe fn ElementOf_WasmOpcode_12(ret: *mut ElementOfImpl_WasmOpcode, mut values: array_WasmOpcode_12) {
-    {
-        rt::temp!(t_1, vector_WasmOpcode);
-        vector_WasmOpcode::ctor___wrap_iter_WasmOpcode_ptr_0(
-            t_1.p(),
-            array_WasmOpcode_12::begin(&raw mut values),
-            array_WasmOpcode_12::end(&raw mut values),
-        );
-        ElementOfImpl_WasmOpcode::ctor(ret, t_1.live());
-    }
-}
-
-pub unsafe fn ElementOf_WasmOpcode_1(ret: *mut ElementOfImpl_WasmOpcode, mut values: array_WasmOpcode_1) {
-    {
-        rt::temp!(t_1, vector_WasmOpcode);
-        vector_WasmOpcode::ctor___wrap_iter_WasmOpcode_ptr_0(
-            t_1.p(),
-            array_WasmOpcode_1::begin(&raw mut values),
-            array_WasmOpcode_1::end(&raw mut values),
-        );
-        ElementOfImpl_WasmOpcode::ctor(ret, t_1.live());
-    }
-}
-
-pub unsafe fn ElementOf_WasmOpcode_2(ret: *mut ElementOfImpl_WasmOpcode, mut values: array_WasmOpcode_2) {
-    {
-        rt::temp!(t_1, vector_WasmOpcode);
-        vector_WasmOpcode::ctor___wrap_iter_WasmOpcode_ptr_0(
-            t_1.p(),
-            array_WasmOpcode_2::begin(&raw mut values),
-            array_WasmOpcode_2::end(&raw mut values),
-        );
-        ElementOfImpl_WasmOpcode::ctor(ret, t_1.live());
-    }
-}
-
-pub unsafe fn ElementOf_WasmOpcode_3(ret: *mut ElementOfImpl_WasmOpcode, mut values: array_WasmOpcode_3) {
-    {
-        rt::temp!(t_1, vector_WasmOpcode);
-        vector_WasmOpcode::ctor___wrap_iter_WasmOpcode_ptr_0(
-            t_1.p(),
-            array_WasmOpcode_3::begin(&raw mut values),
-            array_WasmOpcode_3::end(&raw mut values),
-        );
-        ElementOfImpl_WasmOpcode::ctor(ret, t_1.live());
-    }
-}
-
-pub unsafe fn ElementOf_WasmOpcode_4(ret: *mut ElementOfImpl_WasmOpcode, mut values: array_WasmOpcode_4) {
-    {
-        rt::temp!(t_1, vector_WasmOpcode);
-        vector_WasmOpcode::ctor___wrap_iter_WasmOpcode_ptr_0(
-            t_1.p(),
-            array_WasmOpcode_4::begin(&raw mut values),
-            array_WasmOpcode_4::end(&raw mut values),
-        );
-        ElementOfImpl_WasmOpcode::ctor(ret, t_1.live());
-    }
-}
-
-pub unsafe fn ElementOf_WasmOpcode_50(ret: *mut ElementOfImpl_WasmOpcode, mut values: array_WasmOpcode_50) {
-    {
-        rt::temp!(t_1, vector_WasmOpcode);
-        vector_WasmOpcode::ctor___wrap_iter_WasmOpcode_ptr_0(
-            t_1.p(),
-            array_WasmOpcode_50::begin(&raw mut values),
-            array_WasmOpcode_50::end(&raw mut values),
-        );
-        ElementOfImpl_WasmOpcode::ctor(ret, t_1.live());
-    }
-}
-
-pub unsafe fn ElementOf_WasmOpcode_7(ret: *mut ElementOfImpl_WasmOpcode, mut values: array_WasmOpcode_7) {
-    {
-        rt::temp!(t_1, vector_WasmOpcode);
-        vector_WasmOpcode::ctor___wrap_iter_WasmOpcode_ptr_0(
-            t_1.p(),
-            array_WasmOpcode_7::begin(&raw mut values),
-            array_WasmOpcode_7::end(&raw mut values),
-        );
-        ElementOfImpl_WasmOpcode::ctor(ret, t_1.live());
-    }
-}
-
-pub unsafe fn ElementOf_WasmOpcode_8(ret: *mut ElementOfImpl_WasmOpcode, mut values: array_WasmOpcode_8) {
-    {
-        rt::temp!(t_1, vector_WasmOpcode);
-        vector_WasmOpcode::ctor___wrap_iter_WasmOpcode_ptr_0(
-            t_1.p(),
-            array_WasmOpcode_8::begin(&raw mut values),
-            array_WasmOpcode_8::end(&raw mut values),
-        );
-        ElementOfImpl_WasmOpcode::ctor(ret, t_1.live());
-    }
-}
-
-pub unsafe fn Just_Value(ret: *mut ElementOfImpl_Value, val: *mut Value) {
+pub unsafe fn Just_Value(ret: *mut ElementOfImpl<Value, __Cr_vector_Value_e452e>, val: *mut Value) {
     {
         rt::temp!(t_2, [Value; 1]);
         rt::temp!(t_1, __Cr_vector_Value_e452e);
         __Cr_vector_Value_e452e::ctor_initializer_list_Value(
             t_1.p(),
-            std__initializer_list_Value_a2e39 {
+            initializer_list::<Value> {
                 __begin_: {
                     let a_3 = t_2.p() as *mut Value;
                     Json_ctor_Value_ref_6eaf1(a_3, val);
@@ -901,17 +865,17 @@ pub unsafe fn Just_Value(ret: *mut ElementOfImpl_Value, val: *mut Value) {
                 __size_: 1,
             },
         );
-        ElementOfImpl_Value::ctor(ret, t_1.live());
+        ElementOfImpl::<Value, __Cr_vector_Value_e452e>::ctor_vector_Value(ret, t_1.live());
     }
 }
 
-pub unsafe fn Just_bool(ret: *mut ElementOfImpl_bool, val: bool) {
+pub unsafe fn Just_bool(ret: *mut ElementOfImpl<bool, vector_bool>, val: bool) {
     {
         let mut t_2 = rt::room!([bool; 1]);
         rt::temp!(t_1, vector_bool);
         vector_bool::ctor_initializer_list_bool(
             t_1.p(),
-            initializer_list_bool {
+            initializer_list::<bool> {
                 __begin_: {
                     t_2 = [val];
                     &raw const t_2
@@ -919,17 +883,17 @@ pub unsafe fn Just_bool(ret: *mut ElementOfImpl_bool, val: bool) {
                 __size_: 1,
             },
         );
-        ElementOfImpl_bool::ctor(ret, t_1.live());
+        ElementOfImpl::<bool, vector_bool>::ctor_vector_bool(ret, t_1.live());
     }
 }
 
-pub unsafe fn Just_i8(ret: *mut ElementOfImpl_i8, val: i8) {
+pub unsafe fn Just_i8(ret: *mut ElementOfImpl<i8, vector_i8>, val: i8) {
     {
         let mut t_2 = rt::room!([i8; 1]);
         rt::temp!(t_1, vector_i8);
-        vector_i8::ctor_initializer_list_i8(
+        vector_i8::__Cr_ctor_T_494ed(
             t_1.p(),
-            initializer_list_i8 {
+            initializer_list::<i8> {
                 __begin_: {
                     t_2 = [val];
                     &raw const t_2
@@ -937,53 +901,53 @@ pub unsafe fn Just_i8(ret: *mut ElementOfImpl_i8, val: i8) {
                 __size_: 1,
             },
         );
-        ElementOfImpl_i8::ctor(ret, t_1.live());
+        ElementOfImpl::<i8, vector_i8>::ctor(ret, t_1.live());
     }
 }
 
-pub unsafe fn Just_vector_u8(ret: *mut ElementOfImpl_vector_u8, val: *mut vector_u8) {
+pub unsafe fn Just_vector_u8(ret: *mut ElementOfImpl<vector_JsType, vector_vector_u8>, val: *mut vector_JsType) {
     {
-        rt::temp!(t_2, [vector_u8; 1]);
+        rt::temp!(t_2, [vector_JsType; 1]);
         rt::temp!(t_1, vector_vector_u8);
-        vector_vector_u8::ctor_initializer_list_vector_u8(
+        vector_vector_u8::__Cr_ctor_T_721cd(
             t_1.p(),
-            initializer_list_vector_u8 {
+            initializer_list::<vector_JsType> {
                 __begin_: {
-                    *t_2.p() = [vector_u8::new_vector_u8_ref(val)];
+                    *t_2.p() = [vector_JsType::__Cr_new_T_8c437(val)];
                     t_2.live()
-                } as *const [vector_u8; 1] as *const vector_u8,
+                } as *const [vector_JsType; 1] as *const vector_JsType,
                 __size_: 1,
             },
         );
-        ElementOfImpl_vector_u8::ctor(ret, t_1.live());
+        ElementOfImpl::<vector_JsType, vector_vector_u8>::ctor_vector_vector_u8(ret, t_1.live());
     }
 }
 
-pub unsafe fn Just_vector_u16(ret: *mut ElementOfImpl_vector_u16, val: *mut __Cr_vector_u16_afb8d) {
+pub unsafe fn Just_vector_u16(ret: *mut ElementOfImpl<vector_u16, vector_vector_u16>, val: *mut vector_u16) {
     {
-        rt::temp!(t_2, [__Cr_vector_u16_afb8d; 1]);
+        rt::temp!(t_2, [vector_u16; 1]);
         rt::temp!(t_1, vector_vector_u16);
-        vector_vector_u16::ctor_initializer_list_vector_u16(
+        vector_vector_u16::__Cr_ctor_T_721cd(
             t_1.p(),
-            initializer_list_vector_u16 {
+            initializer_list::<vector_u16> {
                 __begin_: {
-                    *t_2.p() = [__Cr_vector_u16_afb8d::new_vector_u16_ref(val)];
+                    *t_2.p() = [vector_u16::__Cr_new_T_8c437(val)];
                     t_2.live()
-                } as *const [__Cr_vector_u16_afb8d; 1] as *const __Cr_vector_u16_afb8d,
+                } as *const [vector_u16; 1] as *const vector_u16,
                 __size_: 1,
             },
         );
-        ElementOfImpl_vector_u16::ctor(ret, t_1.live());
+        ElementOfImpl::<vector_u16, vector_vector_u16>::ctor_vector_vector_u16(ret, t_1.live());
     }
 }
 
-pub unsafe fn Just_u32(ret: *mut ElementOfImpl_u32, val: u32) {
+pub unsafe fn Just_u32(ret: *mut ElementOfImpl<u32, vector_BigO>, val: u32) {
     {
         let mut t_2 = rt::room!([u32; 1]);
-        rt::temp!(t_1, vector_u32);
-        vector_u32::ctor_initializer_list_u32(
+        rt::temp!(t_1, vector_BigO);
+        vector_BigO::__Cr_ctor_T_494ed(
             t_1.p(),
-            initializer_list_u32 {
+            initializer_list::<u32> {
                 __begin_: {
                     t_2 = [val];
                     &raw const t_2
@@ -991,35 +955,38 @@ pub unsafe fn Just_u32(ret: *mut ElementOfImpl_u32, val: u32) {
                 __size_: 1,
             },
         );
-        ElementOfImpl_u32::ctor(ret, t_1.live());
+        ElementOfImpl::<u32, vector_BigO>::ctor_vector_u32(ret, t_1.live());
     }
 }
 
-pub unsafe fn Just_SharedFlag(ret: *mut ElementOfImpl_SharedFlag, val: SharedFlag) {
+pub unsafe fn Just_SharedFlag(ret: *mut ElementOfImpl_SharedFlag, val: StrongAlias<SharedFlagTag, bool>) {
     {
-        let mut t_2 = rt::room!([SharedFlag; 1]);
+        let mut t_2 = rt::room!([StrongAlias<SharedFlagTag, bool>; 1]);
         rt::temp!(t_1, vector_SharedFlag);
-        vector_SharedFlag::ctor_initializer_list_SharedFlag(
+        vector_SharedFlag::__Cr_ctor_T_494ed(
             t_1.p(),
             initializer_list_SharedFlag {
                 __begin_: {
                     t_2 = [val];
                     &raw const t_2
-                } as *const SharedFlag,
+                } as *const StrongAlias<SharedFlagTag, bool>,
                 __size_: 1,
             },
         );
-        ElementOfImpl_SharedFlag::ctor(ret, t_1.live());
+        ElementOfImpl_SharedFlag::ctor_vector_SharedFlag(ret, t_1.live());
     }
 }
 
-pub unsafe fn Just_FuzzExtMulPairwiseTree(ret: *mut ElementOfImpl_FuzzExtMulPairwiseTree, val: FuzzExtMulPairwiseTree) {
+pub unsafe fn Just_FuzzExtMulPairwiseTree(
+    ret: *mut ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    val: FuzzExtMulPairwiseTree,
+) {
     {
         let mut t_2 = rt::room!([FuzzExtMulPairwiseTree; 1]);
         rt::temp!(t_1, vector_FuzzExtMulPairwiseTree);
-        vector_FuzzExtMulPairwiseTree::ctor_initializer_list_FuzzExtMulPairwiseTree(
+        vector_FuzzExtMulPairwiseTree::__Cr_ctor_T_494ed(
             t_1.p(),
-            initializer_list_FuzzExtMulPairwiseTree {
+            initializer_list::<FuzzExtMulPairwiseTree> {
                 __begin_: {
                     t_2 = [val];
                     &raw const t_2
@@ -1027,36 +994,51 @@ pub unsafe fn Just_FuzzExtMulPairwiseTree(ret: *mut ElementOfImpl_FuzzExtMulPair
                 __size_: 1,
             },
         );
-        ElementOfImpl_FuzzExtMulPairwiseTree::ctor(ret, t_1.live());
+        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::ctor_vector_FuzzExtMulPairwiseTree(
+            ret,
+            t_1.live(),
+        );
     }
 }
 
 pub unsafe fn OneOf_Domain_Value_8c65(
     ret: *mut OneOfImpl_Domain_Value_566e,
-    domains: *mut Domain_Value,
-    domains_2: *mut Domain_Value,
-    domains_3: *mut Domain_Value,
-    domains_4: *mut Domain_Value,
+    domains: *mut Domain<Value>,
+    domains_2: *mut Domain<Value>,
+    domains_3: *mut Domain<Value>,
+    domains_4: *mut Domain<Value>,
 ) {
     {
-        rt::temp!(t_1, Domain_Value);
-        rt::temp!(t_2, Domain_Value);
-        rt::temp!(t_3, Domain_Value);
-        rt::temp!(t_4, Domain_Value);
-        Domain_Value::ctor(t_1.p(), domains);
+        rt::temp!(t_1, Domain<Value>);
+        rt::temp!(t_2, Domain<Value>);
+        rt::temp!(t_3, Domain<Value>);
+        rt::temp!(t_4, Domain<Value>);
+        Domain::<Value>::ctor::<
+            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+        >(t_1.p(), domains);
         OneOfImpl_Domain_Value_566e::ctor_Domain_Value(
             ret,
             t_1.live(),
             {
-                Domain_Value::ctor(t_2.p(), domains_2);
+                Domain::<Value>::ctor::<
+                    unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+                    unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+                >(t_2.p(), domains_2);
                 t_2.live()
             },
             {
-                Domain_Value::ctor(t_3.p(), domains_3);
+                Domain::<Value>::ctor::<
+                    unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+                    unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+                >(t_3.p(), domains_3);
                 t_3.live()
             },
             {
-                Domain_Value::ctor(t_4.p(), domains_4);
+                Domain::<Value>::ctor::<
+                    unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+                    unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+                >(t_4.p(), domains_4);
                 t_4.live()
             },
         );
@@ -1065,15 +1047,18 @@ pub unsafe fn OneOf_Domain_Value_8c65(
 
 pub unsafe fn OneOf_Domain_Value_4686(
     ret: *mut OneOfImpl_Domain_Value_48b3,
-    domains: *mut Domain_Value,
+    domains: *mut Domain<Value>,
     domains_2: *mut MapImpl_fn_fb3d,
     domains_3: *mut MapImpl_fn_9d1d,
 ) {
     {
-        rt::temp!(t_1, Domain_Value);
+        rt::temp!(t_1, Domain<Value>);
         rt::temp!(t_2, MapImpl_fn_fb3d);
         rt::temp!(t_3, MapImpl_fn_9d1d);
-        Domain_Value::ctor(t_1.p(), domains);
+        Domain::<Value>::ctor::<
+            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+        >(t_1.p(), domains);
         OneOfImpl_Domain_Value_48b3::ctor_Domain_Value(
             ret,
             t_1.live(),
@@ -1123,27 +1108,31 @@ pub unsafe fn OneOf_4c51(
     );
 }
 
-pub unsafe fn OneOf_c717(ret: *mut OneOfImpl_2538, domains: *mut ElementOfImpl_i32, domains_2: *mut ArbitraryImpl_i32) {
+pub unsafe fn OneOf_c717(
+    ret: *mut OneOfImpl_2538,
+    domains: *mut ElementOfImpl<i32, vector_i32>,
+    domains_2: *mut ArbitraryImpl<i32>,
+) {
     OneOfImpl_2538::ctor_ElementOfImpl_i32(
         ret,
-        &mut rt::scoped(ElementOfImpl_i32::new(domains)).0,
-        &mut rt::scoped(ArbitraryImpl_i32::new_ArbitraryImpl_i32_ref(domains_2)).0,
+        &mut rt::scoped(ElementOfImpl::<i32, vector_i32>::new_ElementOfImpl_i32_ref(domains)).0,
+        &mut rt::scoped(ArbitraryImpl::<i32>::new_ArbitraryImpl_i32_ref(domains_2)).0,
     );
 }
 
 pub unsafe fn OneOf_8c3d(
     ret: *mut OneOfImpl_9a48,
-    domains: *mut ElementOfImpl_vector_u8,
+    domains: *mut ElementOfImpl<vector_JsType, vector_vector_u8>,
     domains_2: *mut SequenceContainerOfImpl_vector_u8_8317,
     domains_3: *mut SequenceContainerOfImpl_vector_u8_7bbb,
     domains_4: *mut SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
 ) {
     {
-        rt::temp!(t_4, ElementOfImpl_vector_u8);
+        rt::temp!(t_4, ElementOfImpl<vector_JsType, vector_vector_u8>);
         rt::temp!(t_1, SequenceContainerOfImpl_vector_u8_8317);
         rt::temp!(t_2, SequenceContainerOfImpl_vector_u8_7bbb);
         rt::temp!(t_3, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
-        *t_4.p() = ElementOfImpl_vector_u8::new(domains);
+        *t_4.p() = ElementOfImpl::<vector_JsType, vector_vector_u8>::new_ElementOfImpl_vector_u8_ref(domains);
         OneOfImpl_9a48::ctor_ElementOfImpl_vector_u8(
             ret,
             t_4.live(),
@@ -1171,17 +1160,17 @@ pub unsafe fn OneOf_8c3d(
 
 pub unsafe fn OneOf_097b(
     ret: *mut OneOfImpl_2674,
-    domains: *mut ElementOfImpl_vector_u16,
+    domains: *mut ElementOfImpl<vector_u16, vector_vector_u16>,
     domains_2: *mut SequenceContainerOfImpl_vector_u16_fa3a,
     domains_3: *mut SequenceContainerOfImpl_vector_u16_fd77,
     domains_4: *mut SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
 ) {
     {
-        rt::temp!(t_4, ElementOfImpl_vector_u16);
+        rt::temp!(t_4, ElementOfImpl<vector_u16, vector_vector_u16>);
         rt::temp!(t_1, SequenceContainerOfImpl_vector_u16_fa3a);
         rt::temp!(t_2, SequenceContainerOfImpl_vector_u16_fd77);
         rt::temp!(t_3, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16);
-        *t_4.p() = ElementOfImpl_vector_u16::new(domains);
+        *t_4.p() = ElementOfImpl::<vector_u16, vector_vector_u16>::new_ElementOfImpl_vector_u16_ref(domains);
         OneOfImpl_2674::ctor_ElementOfImpl_vector_u16(
             ret,
             t_4.live(),
@@ -1201,13 +1190,17 @@ pub unsafe fn OneOf_097b(
     }
 }
 
-pub unsafe fn OneOf_e146(ret: *mut OneOfImpl_bebd, domains: *mut ElementOfImpl_u32, domains_2: *mut InRangeImpl_u32) {
+pub unsafe fn OneOf_e146(
+    ret: *mut OneOfImpl_bebd,
+    domains: *mut ElementOfImpl<u32, vector_BigO>,
+    domains_2: *mut InRangeImpl<u32>,
+) {
     {
-        rt::temp!(t_2, ElementOfImpl_u32);
-        rt::temp!(t_1, InRangeImpl_u32);
-        *t_2.p() = ElementOfImpl_u32::new(domains);
+        rt::temp!(t_2, ElementOfImpl<u32, vector_BigO>);
+        rt::temp!(t_1, InRangeImpl<u32>);
+        *t_2.p() = ElementOfImpl::<u32, vector_BigO>::new_ElementOfImpl_u32_ref(domains);
         OneOfImpl_bebd::ctor_ElementOfImpl_u32(ret, t_2.live(), {
-            InRangeImpl_u32::internal_ctor_InRangeImpl_u32_ref_f1f7b(t_1.p(), domains_2);
+            InRangeImpl::<u32>::internal_ctor_InRangeImpl_u32_ref_f1f7b(t_1.p(), domains_2);
             t_1.live()
         });
     }
@@ -1215,20 +1208,20 @@ pub unsafe fn OneOf_e146(ret: *mut OneOfImpl_bebd, domains: *mut ElementOfImpl_u
 
 pub unsafe fn OneOf_a98b(
     ret: *mut OneOfImpl_9f26,
-    domains: *mut ElementOfImpl_FuzzExtMulPairwiseTree,
-    domains_2: *mut ElementOfImpl_FuzzExtMulPairwiseTree,
+    domains: *mut ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    domains_2: *mut ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
     domains_3: *mut MapImpl_Lambda_e246,
 ) {
     {
-        rt::temp!(t_2, ElementOfImpl_FuzzExtMulPairwiseTree);
-        rt::temp!(t_3, ElementOfImpl_FuzzExtMulPairwiseTree);
+        rt::temp!(t_2, ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>);
+        rt::temp!(t_3, ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>);
         rt::temp!(t_1, MapImpl_Lambda_e246);
-        *t_2.p() = ElementOfImpl_FuzzExtMulPairwiseTree::new(domains);
+        *t_2.p() = ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::new_ElementOfImpl_FuzzExtMulPairwiseTree_ref(domains);
         OneOfImpl_9f26::ctor_ElementOfImpl_FuzzExtMulPairwiseTree(
             ret,
             t_2.live(),
             {
-                *t_3.p() = ElementOfImpl_FuzzExtMulPairwiseTree::new(domains_2);
+                *t_3.p() = ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::new_ElementOfImpl_FuzzExtMulPairwiseTree_ref(domains_2);
                 t_3.live()
             },
             {
@@ -1241,15 +1234,15 @@ pub unsafe fn OneOf_a98b(
 
 pub unsafe fn OneOf_InRangeImpl_i8_ElementOfImpl_i8(
     ret: *mut OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-    domains: *mut InRangeImpl_i8,
-    domains_2: *mut ElementOfImpl_i8,
+    domains: *mut InRangeImpl<i8>,
+    domains_2: *mut ElementOfImpl<i8, vector_i8>,
 ) {
     {
-        rt::temp!(t_1, InRangeImpl_i8);
-        rt::temp!(t_2, ElementOfImpl_i8);
-        InRangeImpl_i8::internal_ctor_InRangeImpl_i8_ref_d4002(t_1.p(), domains);
+        rt::temp!(t_1, InRangeImpl<i8>);
+        rt::temp!(t_2, ElementOfImpl<i8, vector_i8>);
+        InRangeImpl::<i8>::internal_ctor_InRangeImpl_i8_ref_d4002(t_1.p(), domains);
         OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8::ctor_InRangeImpl_i8(ret, t_1.live(), {
-            *t_2.p() = ElementOfImpl_i8::new(domains_2);
+            *t_2.p() = ElementOfImpl::<i8, vector_i8>::new(domains_2);
             t_2.live()
         });
     }
@@ -1289,8 +1282,8 @@ pub unsafe fn Filter_30de(
     {
         rt::temp!(t_1, __Cr_function_fn_34486);
         rt::temp!(t_2, Domain_Flags);
-        __Cr_function_fn_34486::ctor_Lambda_void(t_1.p(), predicate);
-        FilterImpl_Flags::ctor_function_fn(ret, t_1.live(), {
+        __Cr_function_fn_34486::__Cr_ctor_Lambda_void_Lambda_647_09e78(t_1.p(), predicate);
+        FilterImpl_Flags::ctor_function_fn_Domain_Flags(ret, t_1.live(), {
             *t_2.p() = Domain_Flags::new_5caa(inner as *mut DomainBase_8c57);
             t_2.live()
         });
@@ -1298,16 +1291,19 @@ pub unsafe fn Filter_30de(
 }
 
 pub unsafe fn Filter_94d8(
-    ret: *mut FilterImpl_vector_FuzzBinopOp,
+    ret: *mut FilterImpl<vector_FuzzBinopOp>,
     predicate: Lambda,
     inner: *mut SequenceContainerOfImpl_a678,
 ) {
     {
-        rt::temp!(t_1, __Cr_function_fn_1504a);
-        rt::temp!(t_2, Domain_vector_FuzzBinopOp);
-        __Cr_function_fn_1504a::ctor_Lambda_void(t_1.p(), predicate);
-        FilterImpl_vector_FuzzBinopOp::ctor_function_fn(ret, t_1.live(), {
-            *t_2.p() = Domain_vector_FuzzBinopOp::new_6f0a(inner as *mut domain_implementor_DomainBase_0147_00147);
+        rt::temp!(t_1, __Cr_function_8eaa9<*const vector_FuzzBinopOp, bool>);
+        rt::temp!(t_2, Domain<vector_FuzzBinopOp>);
+        __Cr_function_8eaa9::<*const vector_FuzzBinopOp, bool>::__Cr_ctor_Lambda_void_Lambda_647_033d3(
+            t_1.p(),
+            predicate,
+        );
+        FilterImpl::<vector_FuzzBinopOp>::ctor_function_fn_Domain_vector_FuzzBinopOp(ret, t_1.live(), {
+            *t_2.p() = Domain::<vector_FuzzBinopOp>::new_6f0a(inner as *mut domain_implementor_DomainBase_0147_00147);
             t_2.live()
         });
     }
@@ -1320,13 +1316,17 @@ pub unsafe fn Filter_94d8(
 //
 //   InRange(0.0, 1.0)  // Any probability value.
 //
-pub unsafe fn InRange_i8(ret: *mut InRangeImpl_i8, min: i8, max: i8) { InRangeImpl_i8::ctor_i8(ret, min, max); }
+pub unsafe fn InRange_i8(ret: *mut InRangeImpl<i8>, min: i8, max: i8) { InRangeImpl::<i8>::ctor_i8(ret, min, max); }
 
-pub unsafe fn InRange_i32(ret: *mut InRangeImpl_i32, min: i32, max: i32) { InRangeImpl_i32::ctor_i32(ret, min, max); }
+pub unsafe fn InRange_i32(ret: *mut InRangeImpl<i32>, min: i32, max: i32) {
+    InRangeImpl::<i32>::ctor_i32(ret, min, max);
+}
 
-pub unsafe fn InRange_u8(ret: *mut InRangeImpl_u8, min: u8, max: u8) { InRangeImpl_u8::ctor_u8(ret, min, max); }
+pub unsafe fn InRange_u8(ret: *mut InRangeImpl<u8>, min: u8, max: u8) { InRangeImpl::<u8>::ctor_u8(ret, min, max); }
 
-pub unsafe fn InRange_u32(ret: *mut InRangeImpl_u32, min: u32, max: u32) { InRangeImpl_u32::ctor_u32(ret, min, max); }
+pub unsafe fn InRange_u32(ret: *mut InRangeImpl<u32>, min: u32, max: u32) {
+    InRangeImpl::<u32>::ctor_u32(ret, min, max);
+}
 
 // BitFlagCombinationOf(flags) represents any combination of binary `flags` via
 // bitwise operations.
@@ -1342,7 +1342,7 @@ pub unsafe fn InRange_u32(ret: *mut InRangeImpl_u32, min: u32, max: u32) { InRan
 //   BitFlagCombinationOf({kFirst, kThird})
 //
 // will includes {0, kFirst, kThird,  kFirst | kThird}.
-pub unsafe fn BitFlagCombinationOf_Flag(ret: *mut BitFlagCombinationOfImpl_Flag, flags: initializer_list_Flag) {
+pub unsafe fn BitFlagCombinationOf_Flag(ret: *mut BitFlagCombinationOfImpl_Flag, flags: initializer_list<i32>) {
     BitFlagCombinationOfImpl_Flag::ctor(ret, MakeSpan_const_Flag(flags.begin(), flags.end()));
 }
 
@@ -1365,61 +1365,64 @@ pub unsafe fn ContainerOf_map_string_Value_30a9(
     {
         rt::temp!(t_1, AggregateOfImpl_22b7);
         AggregateOfImpl_22b7::internal_ctor_AggregateOfImpl_22b7_ref_2f0f4(t_1.p(), inner);
-        AssociativeContainerOfImpl_map_string_Value_0029::ctor(ret, t_1.live());
+        AssociativeContainerOfImpl_map_string_Value_0029::ctor_AggregateOfImpl_22b7(ret, t_1.live());
     }
 }
 
 pub unsafe fn ContainerOf_set_i32_InRangeImpl_i32(
     ret: *mut AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
-    inner: *mut InRangeImpl_i32,
+    inner: *mut InRangeImpl<i32>,
 ) {
     {
-        rt::temp!(t_1, InRangeImpl_i32);
-        InRangeImpl_i32::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
+        rt::temp!(t_1, InRangeImpl<i32>);
+        InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
         AssociativeContainerOfImpl_set_i32_InRangeImpl_i32::ctor(ret, t_1.live());
     }
 }
 
 pub unsafe fn ContainerOf_string_InRangeImpl_i8(
     ret: *mut SequenceContainerOfImpl_string_InRangeImpl_i8,
-    inner: *mut InRangeImpl_i8,
+    inner: *mut InRangeImpl<i8>,
 ) {
     {
-        rt::temp!(t_1, InRangeImpl_i8);
-        InRangeImpl_i8::internal_ctor_InRangeImpl_i8_ref_d4002(t_1.p(), inner);
-        SequenceContainerOfImpl_string_InRangeImpl_i8::ctor(ret, t_1.live());
+        rt::temp!(t_1, InRangeImpl<i8>);
+        InRangeImpl::<i8>::internal_ctor_InRangeImpl_i8_ref_d4002(t_1.p(), inner);
+        SequenceContainerOfImpl_string_InRangeImpl_i8::ctor_InRangeImpl_i8(ret, t_1.live());
     }
 }
 
 pub unsafe fn ContainerOf_vector_Value_Domain_Value(
     ret: *mut SequenceContainerOfImpl_vector_Value_Domain_Value,
-    inner: *mut Domain_Value,
+    inner: *mut Domain<Value>,
 ) {
     {
-        rt::temp!(t_1, Domain_Value);
-        Domain_Value::ctor(t_1.p(), inner);
-        SequenceContainerOfImpl_vector_Value_Domain_Value::ctor(ret, t_1.live());
+        rt::temp!(t_1, Domain<Value>);
+        Domain::<Value>::ctor::<
+            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+        >(t_1.p(), inner);
+        SequenceContainerOfImpl_vector_Value_Domain_Value::ctor_Domain_Value(ret, t_1.live());
     }
 }
 
 pub unsafe fn ContainerOf_vector_i32_InRangeImpl_i32(
     ret: *mut SequenceContainerOfImpl_vector_i32_InRangeImpl_i32,
-    inner: *mut InRangeImpl_i32,
+    inner: *mut InRangeImpl<i32>,
 ) {
     {
-        rt::temp!(t_1, InRangeImpl_i32);
-        InRangeImpl_i32::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
-        SequenceContainerOfImpl_vector_i32_InRangeImpl_i32::ctor(ret, t_1.live());
+        rt::temp!(t_1, InRangeImpl<i32>);
+        InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
+        SequenceContainerOfImpl_vector_i32_InRangeImpl_i32::ctor_InRangeImpl_i32(ret, t_1.live());
     }
 }
 
 pub unsafe fn ContainerOf_vector_u8_ArbitraryImpl_u8(
     ret: *mut SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
-    inner: *mut ArbitraryImpl_u8,
+    inner: *mut ArbitraryImpl<u8>,
 ) {
-    SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8::ctor(
+    SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8::ctor_ArbitraryImpl_u8(
         ret,
-        &mut rt::scoped(ArbitraryImpl_u8::new_ArbitraryImpl_u8_ref(inner)).0,
+        &mut rt::scoped(ArbitraryImpl::<u8>::new_ArbitraryImpl_u8_ref(inner)).0,
     );
 }
 
@@ -1433,7 +1436,7 @@ pub unsafe fn ContainerOf_vector_u8_9783(
             t_1.p(),
             inner,
         );
-        SequenceContainerOfImpl_vector_u8_7bbb::ctor(ret, t_1.live());
+        SequenceContainerOfImpl_vector_u8_7bbb::internal_ctor_MapImpl_Lambda_InRangeImpl_i8_130b3(ret, t_1.live());
     }
 }
 
@@ -1444,17 +1447,17 @@ pub unsafe fn ContainerOf_vector_u8_f342(
     {
         rt::temp!(t_1, MapImpl_Lambda_06ff);
         MapImpl_Lambda_06ff::internal_ctor_MapImpl_Lambda_06ff_ref_a0542(t_1.p(), inner);
-        SequenceContainerOfImpl_vector_u8_8317::ctor(ret, t_1.live());
+        SequenceContainerOfImpl_vector_u8_8317::ctor_MapImpl_Lambda_06ff(ret, t_1.live());
     }
 }
 
 pub unsafe fn ContainerOf_vector_u16_ArbitraryImpl_u16(
     ret: *mut SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
-    inner: *mut ArbitraryImpl_u16,
+    inner: *mut ArbitraryImpl<u16>,
 ) {
-    SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16::ctor(
+    SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16::ctor_ArbitraryImpl_u16(
         ret,
-        &mut rt::scoped(ArbitraryImpl_u16::new_ArbitraryImpl_u16_ref(inner)).0,
+        &mut rt::scoped(ArbitraryImpl::<u16>::new_ArbitraryImpl_u16_ref(inner)).0,
     );
 }
 
@@ -1468,7 +1471,7 @@ pub unsafe fn ContainerOf_vector_u16_0b78(
             t_1.p(),
             inner,
         );
-        SequenceContainerOfImpl_vector_u16_fd77::ctor(ret, t_1.live());
+        SequenceContainerOfImpl_vector_u16_fd77::internal_ctor_MapImpl_Lambda_InRangeImpl_i8_172d2(ret, t_1.live());
     }
 }
 
@@ -1479,7 +1482,7 @@ pub unsafe fn ContainerOf_vector_u16_5646(
     {
         rt::temp!(t_1, MapImpl_Lambda_3ac6);
         MapImpl_Lambda_3ac6::internal_ctor_MapImpl_Lambda_3ac6_ref_2a47f(t_1.p(), inner);
-        SequenceContainerOfImpl_vector_u16_fa3a::ctor(ret, t_1.live());
+        SequenceContainerOfImpl_vector_u16_fa3a::ctor_MapImpl_Lambda_3ac6(ret, t_1.live());
     }
 }
 
@@ -1504,7 +1507,7 @@ pub unsafe fn ContainerOf_vector_EdgeSpec_5e28(
     {
         rt::temp!(t_1, AggregateOfImpl_EdgeSpec_1_4dbe);
         AggregateOfImpl_EdgeSpec_1_4dbe::internal_ctor_AggregateOfImpl_EdgeSpec_1_4dbe_ref_415f0(t_1.p(), inner);
-        SequenceContainerOfImpl_vector_EdgeSpec_0b25::ctor(ret, t_1.live());
+        SequenceContainerOfImpl_vector_EdgeSpec_0b25::ctor_AggregateOfImpl_EdgeSpec_1_4dbe(ret, t_1.live());
     }
 }
 
@@ -1529,7 +1532,7 @@ pub unsafe fn ContainerOf_vector_StmtSpec_b00f(
     {
         rt::temp!(t_1, AggregateOfImpl_StmtSpec_1_041e);
         AggregateOfImpl_StmtSpec_1_041e::internal_ctor_AggregateOfImpl_StmtSpec_1_041e_ref_de6ab(t_1.p(), inner);
-        SequenceContainerOfImpl_vector_StmtSpec_3667::ctor(ret, t_1.live());
+        SequenceContainerOfImpl_vector_StmtSpec_3667::ctor_AggregateOfImpl_StmtSpec_1_041e(ret, t_1.live());
     }
 }
 
@@ -1540,11 +1543,11 @@ pub unsafe fn ContainerOf_3c27(ret: *mut SequenceContainerOfImpl_0fef, inner: *m
     );
 }
 
-pub unsafe fn ContainerOf_1216(ret: *mut SequenceContainerOfImpl_a678, inner: *mut Domain_FuzzBinopOp) {
+pub unsafe fn ContainerOf_1216(ret: *mut SequenceContainerOfImpl_a678, inner: *mut Domain<FuzzBinopOp>) {
     {
-        rt::temp!(t_1, Domain_FuzzBinopOp);
-        Domain_FuzzBinopOp::ctor(t_1.p(), inner);
-        SequenceContainerOfImpl_a678::ctor(ret, t_1.live());
+        rt::temp!(t_1, Domain<FuzzBinopOp>);
+        Domain::<FuzzBinopOp>::ctor_Domain_FuzzBinopOp_ref(t_1.p(), inner);
+        SequenceContainerOfImpl_a678::ctor_Domain_FuzzBinopOp(ret, t_1.live());
     }
 }
 
@@ -1555,18 +1558,18 @@ pub unsafe fn ContainerOf_vector_FieldType_0e6a(
     {
         rt::temp!(t_1, AggregateOfImpl_FieldType_1_661c);
         AggregateOfImpl_FieldType_1_661c::internal_ctor_AggregateOfImpl_FieldType_1_661c_ref_99dff(t_1.p(), inner);
-        SequenceContainerOfImpl_vector_FieldType_ad7d::ctor(ret, t_1.live());
+        SequenceContainerOfImpl_vector_FieldType_ad7d::ctor_AggregateOfImpl_FieldType_1_661c(ret, t_1.live());
     }
 }
 
 pub unsafe fn ContainerOf_vector_Module_Domain_Module(
     ret: *mut SequenceContainerOfImpl_vector_Module_Domain_Module,
-    inner: *mut Domain_Module,
+    inner: *mut Domain<Module>,
 ) {
     {
-        rt::temp!(t_1, Domain_Module);
-        Domain_Module::ctor(t_1.p(), inner);
-        SequenceContainerOfImpl_vector_Module_Domain_Module::ctor(ret, t_1.live());
+        rt::temp!(t_1, Domain<Module>);
+        Domain::<Module>::ctor_Domain_Module_ref(t_1.p(), inner);
+        SequenceContainerOfImpl_vector_Module_Domain_Module::ctor_Domain_Module(ret, t_1.live());
     }
 }
 
@@ -1574,7 +1577,7 @@ pub unsafe fn ContainerOf_2efa(ret: *mut SequenceContainerOfImpl_6df2, inner: *m
     {
         rt::temp!(t_1, OneOfImpl_8399);
         OneOfImpl_8399::internal_ctor_OneOfImpl_8399_ref_11e0f(t_1.p(), inner);
-        SequenceContainerOfImpl_6df2::ctor(ret, t_1.live());
+        SequenceContainerOfImpl_6df2::ctor_OneOfImpl_8399(ret, t_1.live());
     }
 }
 
@@ -1585,7 +1588,7 @@ pub unsafe fn ContainerOf_vector_SubType_0c69(
     {
         rt::temp!(t_1, MapImpl_Lambda_4042);
         MapImpl_Lambda_4042::internal_ctor_MapImpl_Lambda_4042_ref_9cd71(t_1.p(), inner);
-        SequenceContainerOfImpl_vector_SubType_db79::ctor(ret, t_1.live());
+        SequenceContainerOfImpl_vector_SubType_db79::ctor_MapImpl_Lambda_4042(ret, t_1.live());
     }
 }
 
@@ -1596,15 +1599,15 @@ pub unsafe fn ContainerOf_vector_ValType_d12a(
     {
         rt::temp!(t_1, MapImpl_Lambda_5faa);
         MapImpl_Lambda_5faa::internal_ctor_MapImpl_Lambda_5faa_ref_79ced(t_1.p(), inner);
-        SequenceContainerOfImpl_vector_ValType_dc8a::ctor(ret, t_1.live());
+        SequenceContainerOfImpl_vector_ValType_dc8a::ctor_MapImpl_Lambda_5faa(ret, t_1.live());
     }
 }
 
 #[inline]
-pub unsafe fn AsciiChar(ret: *mut InRangeImpl_i8) { InRange_i8(ret, 0, 127); }
+pub unsafe fn AsciiChar(ret: *mut InRangeImpl<i8>) { InRange_i8(ret, 0, 127); }
 
 #[inline]
-pub unsafe fn PrintableAsciiChar(ret: *mut InRangeImpl_i8) { InRange_i8(ret, 32, 126); }
+pub unsafe fn PrintableAsciiChar(ret: *mut InRangeImpl<i8>) { InRange_i8(ret, 32, 126); }
 
 // StringOf(inner) combinator creates a `std::string` domain with characters of
 // the `inner` domain.
@@ -1616,11 +1619,11 @@ pub unsafe fn PrintableAsciiChar(ret: *mut InRangeImpl_i8) { InRange_i8(ret, 32,
 #[inline]
 pub unsafe fn StringOf_InRangeImpl_i8(
     ret: *mut SequenceContainerOfImpl_string_InRangeImpl_i8,
-    inner: *mut InRangeImpl_i8,
+    inner: *mut InRangeImpl<i8>,
 ) {
     {
-        rt::temp!(t_1, InRangeImpl_i8);
-        InRangeImpl_i8::internal_ctor_InRangeImpl_i8_ref_d4002(t_1.p(), inner);
+        rt::temp!(t_1, InRangeImpl<i8>);
+        InRangeImpl::<i8>::internal_ctor_InRangeImpl_i8_ref_d4002(t_1.p(), inner);
         ContainerOf_string_InRangeImpl_i8(ret, t_1.live());
     }
 }
@@ -1629,7 +1632,7 @@ pub unsafe fn StringOf_InRangeImpl_i8(
 #[inline]
 pub unsafe fn AsciiString(ret: *mut SequenceContainerOfImpl_string_InRangeImpl_i8) {
     {
-        rt::temp!(t_1, InRangeImpl_i8);
+        rt::temp!(t_1, InRangeImpl<i8>);
         AsciiChar(t_1.p());
         StringOf_InRangeImpl_i8(ret, t_1.live());
     }
@@ -1650,25 +1653,25 @@ pub unsafe fn AsciiString(ret: *mut SequenceContainerOfImpl_string_InRangeImpl_i
 pub unsafe fn StructOf_DriverActionSpec_0600(
     ret: *mut AggregateOfImpl_DriverActionSpec_3f17,
     inner: *mut ElementOfImpl_DriverActionKind,
-    inner_2: *mut ArbitraryImpl_u8,
+    inner_2: *mut ArbitraryImpl<u8>,
 ) {
-    AggregateOfImpl_DriverActionSpec_3f17::ctor_in_place_t(
+    AggregateOfImpl_DriverActionSpec_3f17::ctor_in_place_t_ElementOfImpl_DriverActionKind_Arbit(
         ret,
         in_place,
         &mut rt::scoped(ElementOfImpl_DriverActionKind::new(inner)).0,
-        &mut rt::scoped(ArbitraryImpl_u8::new_ArbitraryImpl_u8_ref(inner_2)).0,
+        &mut rt::scoped(ArbitraryImpl::<u8>::new_ArbitraryImpl_u8_ref(inner_2)).0,
     );
 }
 
 pub unsafe fn StructOf_EdgeSpec_4b49(
     ret: *mut AggregateOfImpl_EdgeSpec_1_4dbe,
-    inner: *mut ArbitraryImpl_u8,
+    inner: *mut ArbitraryImpl<u8>,
     inner_2: *mut ElementOfImpl_EdgeKind,
 ) {
-    AggregateOfImpl_EdgeSpec_1_4dbe::ctor_in_place_t(
+    AggregateOfImpl_EdgeSpec_1_4dbe::ctor_in_place_t_ArbitraryImpl_u8_ElementOfImpl_EdgeK(
         ret,
         in_place,
-        &mut rt::scoped(ArbitraryImpl_u8::new_ArbitraryImpl_u8_ref(inner)).0,
+        &mut rt::scoped(ArbitraryImpl::<u8>::new_ArbitraryImpl_u8_ref(inner)).0,
         &mut rt::scoped(ElementOfImpl_EdgeKind::new(inner_2)).0,
     );
 }
@@ -1684,7 +1687,7 @@ pub unsafe fn StructOf_ModuleGraphSpec_5663(
         rt::temp!(t_2, SequenceContainerOfImpl_0fef);
         rt::temp!(t_3, SequenceContainerOfImpl_cccd);
         SequenceContainerOfImpl_4edc::internal_ctor_SequenceContainerOfImpl_4edc_ref_c61fb(t_1.p(), inner);
-        AggregateOfImpl_ModuleGraphSpec_b23a::ctor_in_place_t(
+        AggregateOfImpl_ModuleGraphSpec_b23a::ctor_in_place_t_SequenceContainerOfImpl_4edc_Sequenc(
             ret,
             in_place,
             t_1.live(),
@@ -1703,15 +1706,15 @@ pub unsafe fn StructOf_ModuleGraphSpec_5663(
 pub unsafe fn StructOf_SourceModuleSpec_cd3f(
     ret: *mut AggregateOfImpl_SourceModuleSpec_d111,
     inner: *mut SequenceContainerOfImpl_vector_EdgeSpec_0b25,
-    inner_2: *mut ElementOfImpl_DefaultExportKind,
-    inner_3: *mut InRangeImpl_u8,
+    inner_2: *mut ElementOfImpl<DefaultExportKind, vector_JsType>,
+    inner_3: *mut InRangeImpl<u8>,
     inner_4: *mut AggregateOfImpl_ThenExportSpec_1_e32b,
     inner_5: *mut SequenceContainerOfImpl_vector_StmtSpec_3667,
 ) {
     {
         rt::temp!(t_1, SequenceContainerOfImpl_vector_EdgeSpec_0b25);
-        rt::temp!(t_5, ElementOfImpl_DefaultExportKind);
-        rt::temp!(t_2, InRangeImpl_u8);
+        rt::temp!(t_5, ElementOfImpl<DefaultExportKind, vector_JsType>);
+        rt::temp!(t_2, InRangeImpl<u8>);
         rt::temp!(t_3, AggregateOfImpl_ThenExportSpec_1_e32b);
         rt::temp!(t_4, SequenceContainerOfImpl_vector_StmtSpec_3667);
         SequenceContainerOfImpl_vector_EdgeSpec_0b25::internal_ctor_SequenceContainerOfImpl_vector_EdgeSpec_0b25_re_971c6(t_1.p(), inner);
@@ -1720,11 +1723,12 @@ pub unsafe fn StructOf_SourceModuleSpec_cd3f(
             in_place,
             t_1.live(),
             {
-                *t_5.p() = ElementOfImpl_DefaultExportKind::new(inner_2);
+                *t_5.p() =
+                    ElementOfImpl::<DefaultExportKind, vector_JsType>::new_ElementOfImpl_DefaultExportKind_ref(inner_2);
                 t_5.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_2.p(), inner_3);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_2.p(), inner_3);
                 t_2.live()
             },
             {
@@ -1747,15 +1751,15 @@ pub unsafe fn StructOf_StmtSpec_cab9(
     inner: *mut ElementOfImpl_WrapperKind,
     inner_2: *mut ElementOfImpl_OpKind,
     inner_3: *mut ElementOfImpl_OpKind,
-    inner_4: *mut ArbitraryImpl_u8,
+    inner_4: *mut ArbitraryImpl<u8>,
 ) {
-    AggregateOfImpl_StmtSpec_1_041e::ctor_in_place_t(
+    AggregateOfImpl_StmtSpec_1_041e::ctor_in_place_t_ElementOfImpl_WrapperKind_ElementOfI(
         ret,
         in_place,
         &mut rt::scoped(ElementOfImpl_WrapperKind::new(inner)).0,
         &mut rt::scoped(ElementOfImpl_OpKind::new(inner_2)).0,
         &mut rt::scoped(ElementOfImpl_OpKind::new(inner_3)).0,
-        &mut rt::scoped(ArbitraryImpl_u8::new_ArbitraryImpl_u8_ref(inner_4)).0,
+        &mut rt::scoped(ArbitraryImpl::<u8>::new_ArbitraryImpl_u8_ref(inner_4)).0,
     );
 }
 
@@ -1763,14 +1767,14 @@ pub unsafe fn StructOf_ThenExportSpec_bb3d(
     ret: *mut AggregateOfImpl_ThenExportSpec_1_e32b,
     inner: *mut ElementOfImpl_ThenSettleKind,
     inner_2: *mut ElementOfImpl_OpKind,
-    inner_3: *mut ArbitraryImpl_u8,
+    inner_3: *mut ArbitraryImpl<u8>,
 ) {
-    AggregateOfImpl_ThenExportSpec_1_e32b::ctor_in_place_t(
+    AggregateOfImpl_ThenExportSpec_1_e32b::ctor_in_place_t_ElementOfImpl_ThenSettleKind_Element(
         ret,
         in_place,
         &mut rt::scoped(ElementOfImpl_ThenSettleKind::new(inner)).0,
         &mut rt::scoped(ElementOfImpl_OpKind::new(inner_2)).0,
-        &mut rt::scoped(ArbitraryImpl_u8::new_ArbitraryImpl_u8_ref(inner_3)).0,
+        &mut rt::scoped(ArbitraryImpl::<u8>::new_ArbitraryImpl_u8_ref(inner_3)).0,
     );
 }
 
@@ -1781,7 +1785,7 @@ pub unsafe fn StructOf_ArrayType_33e4(
     {
         rt::temp!(t_1, AggregateOfImpl_FieldType_1_661c);
         AggregateOfImpl_FieldType_1_661c::internal_ctor_AggregateOfImpl_FieldType_1_661c_ref_99dff(t_1.p(), inner);
-        AggregateOfImpl_ArrayType_1_e6c3::ctor_in_place_t(ret, in_place, t_1.live());
+        AggregateOfImpl_ArrayType_1_e6c3::ctor_in_place_t_AggregateOfImpl_FieldType_1_661c(ret, in_place, t_1.live());
     }
 }
 
@@ -1794,10 +1798,15 @@ pub unsafe fn StructOf_FieldType_6cef(
         rt::temp!(t_1, OneOfImpl_a0e3);
         rt::temp!(t_2, ArbitraryImpl_bool);
         OneOfImpl_a0e3::internal_ctor_OneOfImpl_a0e3_ref_2726b(t_1.p(), inner);
-        AggregateOfImpl_FieldType_1_661c::ctor_in_place_t(ret, in_place, t_1.live(), {
-            *t_2.p() = ArbitraryImpl_bool::new(inner_2);
-            t_2.live()
-        });
+        AggregateOfImpl_FieldType_1_661c::ctor_in_place_t_OneOfImpl_a0e3_ArbitraryImpl_bool(
+            ret,
+            in_place,
+            t_1.live(),
+            {
+                *t_2.p() = ArbitraryImpl_bool::new(inner_2);
+                t_2.live()
+            },
+        );
     }
 }
 
@@ -1810,10 +1819,15 @@ pub unsafe fn StructOf_FunctionType_cc7a(
         rt::temp!(t_1, SequenceContainerOfImpl_vector_ValType_dc8a);
         rt::temp!(t_2, SequenceContainerOfImpl_vector_ValType_dc8a);
         SequenceContainerOfImpl_vector_ValType_dc8a::internal_ctor_SequenceContainerOfImpl_vector_ValType_dc8a_ref_37cd0(t_1.p(), inner);
-        AggregateOfImpl_FunctionType_1_8b68::ctor_in_place_t(ret, in_place, t_1.live(), {
-            SequenceContainerOfImpl_vector_ValType_dc8a::internal_ctor_SequenceContainerOfImpl_vector_ValType_dc8a_ref_37cd0(t_2.p(), inner_2);
-            t_2.live()
-        });
+        AggregateOfImpl_FunctionType_1_8b68::ctor_in_place_t_SequenceContainerOfImpl_vector_ValTy(
+            ret,
+            in_place,
+            t_1.live(),
+            {
+                SequenceContainerOfImpl_vector_ValType_dc8a::internal_ctor_SequenceContainerOfImpl_vector_ValType_dc8a_ref_37cd0(t_2.p(), inner_2);
+                t_2.live()
+            },
+        );
     }
 }
 
@@ -1821,34 +1835,39 @@ pub unsafe fn StructOf_Module_456c(ret: *mut AggregateOfImpl_Module_1_7774, inne
     {
         rt::temp!(t_1, SequenceContainerOfImpl_6df2);
         SequenceContainerOfImpl_6df2::internal_ctor_SequenceContainerOfImpl_6df2_ref_e9c87(t_1.p(), inner);
-        AggregateOfImpl_Module_1_7774::ctor_in_place_t(ret, in_place, t_1.live());
+        AggregateOfImpl_Module_1_7774::ctor_in_place_t_SequenceContainerOfImpl_6df2(ret, in_place, t_1.live());
     }
 }
 
 pub unsafe fn StructOf_NumType_ElementOfImpl_ValueType(
     ret: *mut AggregateOfImpl_NumType_1_7ad2,
-    inner: *mut ElementOfImpl_ValueType,
+    inner: *mut ElementOfImpl<ValueType, vector_ValueType>,
 ) {
-    AggregateOfImpl_NumType_1_7ad2::ctor_in_place_t(
+    AggregateOfImpl_NumType_1_7ad2::ctor_in_place_t_ElementOfImpl_ValueType(
         ret,
         in_place,
-        &mut rt::scoped(ElementOfImpl_ValueType::new(inner)).0,
+        &mut rt::scoped(ElementOfImpl::<ValueType, vector_ValueType>::new_ElementOfImpl_ValueType_ref(inner)).0,
     );
 }
 
 pub unsafe fn StructOf_RecursionGroup_5901(
     ret: *mut AggregateOfImpl_RecursionGroup_1_5817,
     inner: *mut SequenceContainerOfImpl_vector_SubType_db79,
-    inner_2: *mut ElementOfImpl_bool,
+    inner_2: *mut ElementOfImpl<bool, vector_bool>,
 ) {
     {
         rt::temp!(t_1, SequenceContainerOfImpl_vector_SubType_db79);
-        rt::temp!(t_2, ElementOfImpl_bool);
+        rt::temp!(t_2, ElementOfImpl<bool, vector_bool>);
         SequenceContainerOfImpl_vector_SubType_db79::internal_ctor_SequenceContainerOfImpl_vector_SubType_db79_ref_2f364(t_1.p(), inner);
-        AggregateOfImpl_RecursionGroup_1_5817::ctor_in_place_t(ret, in_place, t_1.live(), {
-            *t_2.p() = ElementOfImpl_bool::new(inner_2);
-            t_2.live()
-        });
+        AggregateOfImpl_RecursionGroup_1_5817::ctor_in_place_t_SequenceContainerOfImpl_vector_SubTy(
+            ret,
+            in_place,
+            t_1.live(),
+            {
+                *t_2.p() = ElementOfImpl::<bool, vector_bool>::new_ElementOfImpl_bool_ref(inner_2);
+                t_2.live()
+            },
+        );
     }
 }
 
@@ -1859,7 +1878,11 @@ pub unsafe fn StructOf_StructType_adc6(
     {
         rt::temp!(t_1, SequenceContainerOfImpl_vector_FieldType_ad7d);
         SequenceContainerOfImpl_vector_FieldType_ad7d::internal_ctor_SequenceContainerOfImpl_vector_FieldType_ad7d_r_af885(t_1.p(), inner);
-        AggregateOfImpl_StructType_1_323a::ctor_in_place_t(ret, in_place, t_1.live());
+        AggregateOfImpl_StructType_1_323a::ctor_in_place_t_SequenceContainerOfImpl_vector_Field(
+            ret,
+            in_place,
+            t_1.live(),
+        );
     }
 }
 
@@ -1874,14 +1897,17 @@ pub unsafe fn StructOf_StructType_adc6(
 pub unsafe fn PairOf_fa21(
     ret: *mut AggregateOfImpl_22b7,
     inner1: *mut ArbitraryImpl_string,
-    inner2: *mut Domain_Value,
+    inner2: *mut Domain<Value>,
 ) {
     {
         rt::temp!(t_1, ArbitraryImpl_string);
-        rt::temp!(t_2, Domain_Value);
+        rt::temp!(t_2, Domain<Value>);
         ArbitraryImpl_string::internal_ctor_ArbitraryImpl_string_ref_0463f(t_1.p(), inner1);
-        AggregateOfImpl_22b7::ctor_in_place_t(ret, in_place, t_1.live(), {
-            Domain_Value::ctor(t_2.p(), inner2);
+        AggregateOfImpl_22b7::ctor_in_place_t_ArbitraryImpl_string_Domain_Value(ret, in_place, t_1.live(), {
+            Domain::<Value>::ctor::<
+                unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+                unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+            >(t_2.p(), inner2);
             t_2.live()
         });
     }
@@ -1897,29 +1923,35 @@ pub unsafe fn PairOf_fa21(
 pub unsafe fn TupleOf_6a69(
     ret: *mut AggregateOfImpl_0eec,
     inner: *mut AggregateOfImpl_array_Simd128_4_f915,
-    inner_2: *mut Domain_FuzzExtMulPairwiseTree,
-    inner_3: *mut InRangeImpl_i32,
+    inner_2: *mut Domain<FuzzExtMulPairwiseTree>,
+    inner_3: *mut InRangeImpl<i32>,
     inner_4: *mut ArbitraryImpl_bool,
 ) {
     {
         rt::temp!(t_1, AggregateOfImpl_array_Simd128_4_f915);
-        rt::temp!(t_2, Domain_FuzzExtMulPairwiseTree);
-        rt::temp!(t_3, InRangeImpl_i32);
+        rt::temp!(t_2, Domain<FuzzExtMulPairwiseTree>);
+        rt::temp!(t_3, InRangeImpl<i32>);
         rt::temp!(t_4, ArbitraryImpl_bool);
         AggregateOfImpl_array_Simd128_4_f915::internal_ctor_AggregateOfImpl_array_Simd128_4_f915_ref_dc144(
             t_1.p(),
             inner,
         );
-        AggregateOfImpl_0eec::ctor_in_place_t(
+        AggregateOfImpl_0eec::ctor_in_place_t_AggregateOfImpl_array_Simd128_4_f915(
             ret,
             in_place,
             t_1.live(),
             {
-                Domain_FuzzExtMulPairwiseTree::ctor(t_2.p(), inner_2);
+                Domain::<FuzzExtMulPairwiseTree>::ctor::<
+                    unsafe fn(*mut TypedDomainConcept<FuzzExtMulPairwiseTree>, BitGenRef) -> FuzzExtMulPairwiseTree,
+                    unsafe fn(
+                        *const TypedDomainConcept<FuzzExtMulPairwiseTree>,
+                        *const CopyableAny,
+                    ) -> FuzzExtMulPairwiseTree,
+                >(t_2.p(), inner_2);
                 t_2.live()
             },
             {
-                InRangeImpl_i32::internal_ctor_InRangeImpl_i32_ref_7193b(t_3.p(), inner_3);
+                InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_3.p(), inner_3);
                 t_3.live()
             },
             {
@@ -1937,29 +1969,29 @@ pub unsafe fn TupleOf_5da3(ret: *mut AggregateOfImpl_c116, inner: *mut Aggregate
             t_1.p(),
             inner,
         );
-        AggregateOfImpl_c116::ctor_in_place_t(ret, in_place, t_1.live());
+        AggregateOfImpl_c116::ctor_in_place_t_AggregateOfImpl_ModuleGraphSpec_b23a(ret, in_place, t_1.live());
     }
 }
 
 pub unsafe fn TupleOf_64ad(
     ret: *mut AggregateOfImpl_a415,
-    inner: *mut ArbitraryImpl_i32,
-    inner_2: *mut ArbitraryImpl_i32,
+    inner: *mut ArbitraryImpl<i32>,
+    inner_2: *mut ArbitraryImpl<i32>,
     inner_3: *mut SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
     inner_4: *mut ArbitraryImpl_bool,
 ) {
     {
-        rt::temp!(t_2, ArbitraryImpl_i32);
-        rt::temp!(t_3, ArbitraryImpl_i32);
+        rt::temp!(t_2, ArbitraryImpl<i32>);
+        rt::temp!(t_3, ArbitraryImpl<i32>);
         rt::temp!(t_1, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
         rt::temp!(t_4, ArbitraryImpl_bool);
-        *t_2.p() = ArbitraryImpl_i32::new_ArbitraryImpl_i32_ref(inner);
-        AggregateOfImpl_a415::ctor_in_place_t(
+        *t_2.p() = ArbitraryImpl::<i32>::new_ArbitraryImpl_i32_ref(inner);
+        AggregateOfImpl_a415::internal_ctor_in_place_t_ArbitraryImpl_i32_ArbitraryImpl_i32__669ad(
             ret,
             in_place,
             t_2.live(),
             {
-                *t_3.p() = ArbitraryImpl_i32::new_ArbitraryImpl_i32_ref(inner_2);
+                *t_3.p() = ArbitraryImpl::<i32>::new_ArbitraryImpl_i32_ref(inner_2);
                 t_3.live()
             },
             {
@@ -1976,21 +2008,21 @@ pub unsafe fn TupleOf_64ad(
 
 pub unsafe fn TupleOf_fba5(
     ret: *mut AggregateOfImpl_daa3,
-    inner: *mut ArbitraryImpl_i32,
-    inner_2: *mut ArbitraryImpl_i32,
+    inner: *mut ArbitraryImpl<i32>,
+    inner_2: *mut ArbitraryImpl<i32>,
     inner_3: *mut SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
 ) {
     {
-        rt::temp!(t_2, ArbitraryImpl_i32);
-        rt::temp!(t_3, ArbitraryImpl_i32);
+        rt::temp!(t_2, ArbitraryImpl<i32>);
+        rt::temp!(t_3, ArbitraryImpl<i32>);
         rt::temp!(t_1, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
-        *t_2.p() = ArbitraryImpl_i32::new_ArbitraryImpl_i32_ref(inner);
-        AggregateOfImpl_daa3::ctor_in_place_t(
+        *t_2.p() = ArbitraryImpl::<i32>::new_ArbitraryImpl_i32_ref(inner);
+        AggregateOfImpl_daa3::ctor_in_place_t_ArbitraryImpl_i32_ArbitraryImpl_i32_(
             ret,
             in_place,
             t_2.live(),
             {
-                *t_3.p() = ArbitraryImpl_i32::new_ArbitraryImpl_i32_ref(inner_2);
+                *t_3.p() = ArbitraryImpl::<i32>::new_ArbitraryImpl_i32_ref(inner_2);
                 t_3.live()
             },
             {
@@ -2008,7 +2040,7 @@ pub unsafe fn TupleOf_ArbitraryImpl_string(
     {
         rt::temp!(t_1, ArbitraryImpl_string);
         ArbitraryImpl_string::internal_ctor_ArbitraryImpl_string_ref_0463f(t_1.p(), inner);
-        AggregateOfImpl_tuple_string_0_cf4a::ctor_in_place_t(ret, in_place, t_1.live());
+        AggregateOfImpl_tuple_string_0_cf4a::ctor_in_place_t_ArbitraryImpl_string(ret, in_place, t_1.live());
     }
 }
 
@@ -2021,7 +2053,7 @@ pub unsafe fn TupleOf_eacd(
         rt::temp!(t_1, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32);
         rt::temp!(t_2, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32);
         AssociativeContainerOfImpl_set_i32_InRangeImpl_i32::internal_ctor_AssociativeContainerOfImpl_set_i32_InRangeImpl__110f8(t_1.p(), inner);
-        AggregateOfImpl_0700::ctor_in_place_t(ret, in_place, t_1.live(), {
+        AggregateOfImpl_0700::ctor_in_place_t_AssociativeContainerOfImpl_set_i32_I(ret, in_place, t_1.live(), {
             AssociativeContainerOfImpl_set_i32_InRangeImpl_i32::internal_ctor_AssociativeContainerOfImpl_set_i32_InRangeImpl__110f8(t_2.p(), inner_2);
             t_2.live()
         });
@@ -2031,24 +2063,24 @@ pub unsafe fn TupleOf_eacd(
 pub unsafe fn TupleOf_adfa(
     ret: *mut AggregateOfImpl_fdc7,
     inner: *mut ElementOfImpl_WasmOpcode,
-    inner_2: *mut Domain_Float32,
-    inner_3: *mut Domain_Float32,
+    inner_2: *mut Domain<Float32>,
+    inner_3: *mut Domain<Float32>,
 ) {
     {
         rt::temp!(t_3, ElementOfImpl_WasmOpcode);
-        rt::temp!(t_1, Domain_Float32);
-        rt::temp!(t_2, Domain_Float32);
+        rt::temp!(t_1, Domain<Float32>);
+        rt::temp!(t_2, Domain<Float32>);
         *t_3.p() = ElementOfImpl_WasmOpcode::new(inner);
-        AggregateOfImpl_fdc7::ctor_in_place_t(
+        AggregateOfImpl_fdc7::ctor_in_place_t_ElementOfImpl_WasmOpcode_Domain_Floa(
             ret,
             in_place,
             t_3.live(),
             {
-                Domain_Float32::ctor(t_1.p(), inner_2);
+                Domain::<Float32>::ctor_Domain_Float32_ref(t_1.p(), inner_2);
                 t_1.live()
             },
             {
-                Domain_Float32::ctor(t_2.p(), inner_3);
+                Domain::<Float32>::ctor_Domain_Float32_ref(t_2.p(), inner_3);
                 t_2.live()
             },
         );
@@ -2058,14 +2090,14 @@ pub unsafe fn TupleOf_adfa(
 pub unsafe fn TupleOf_c1b0(
     ret: *mut AggregateOfImpl_501d,
     inner: *mut ElementOfImpl_WasmOpcode,
-    inner_2: *mut Domain_Float32,
+    inner_2: *mut Domain<Float32>,
 ) {
     {
         rt::temp!(t_2, ElementOfImpl_WasmOpcode);
-        rt::temp!(t_1, Domain_Float32);
+        rt::temp!(t_1, Domain<Float32>);
         *t_2.p() = ElementOfImpl_WasmOpcode::new(inner);
-        AggregateOfImpl_501d::ctor_in_place_t(ret, in_place, t_2.live(), {
-            Domain_Float32::ctor(t_1.p(), inner_2);
+        AggregateOfImpl_501d::ctor_in_place_t_ElementOfImpl_WasmOpcode_Domain_Floa(ret, in_place, t_2.live(), {
+            Domain::<Float32>::ctor_Domain_Float32_ref(t_1.p(), inner_2);
             t_1.live()
         });
     }
@@ -2075,16 +2107,16 @@ pub unsafe fn TupleOf_793c(
     ret: *mut AggregateOfImpl_a0e1,
     inner: *mut ElementOfImpl_WasmOpcode,
     inner_2: *mut AggregateOfImpl_array_Simd128_3_fe02,
-    inner_3: *mut InRangeImpl_i32,
+    inner_3: *mut InRangeImpl<i32>,
     inner_4: *mut ArbitraryImpl_bool,
 ) {
     {
         rt::temp!(t_3, ElementOfImpl_WasmOpcode);
         rt::temp!(t_1, AggregateOfImpl_array_Simd128_3_fe02);
-        rt::temp!(t_2, InRangeImpl_i32);
+        rt::temp!(t_2, InRangeImpl<i32>);
         rt::temp!(t_4, ArbitraryImpl_bool);
         *t_3.p() = ElementOfImpl_WasmOpcode::new(inner);
-        AggregateOfImpl_a0e1::ctor_in_place_t(
+        AggregateOfImpl_a0e1::ctor_in_place_t_ElementOfImpl_WasmOpcode_AggregateOf(
             ret,
             in_place,
             t_3.live(),
@@ -2096,7 +2128,7 @@ pub unsafe fn TupleOf_793c(
                 t_1.live()
             },
             {
-                InRangeImpl_i32::internal_ctor_InRangeImpl_i32_ref_7193b(t_2.p(), inner_3);
+                InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_2.p(), inner_3);
                 t_2.live()
             },
             {
@@ -2111,16 +2143,16 @@ pub unsafe fn TupleOf_6ddc(
     ret: *mut AggregateOfImpl_860a,
     inner: *mut ElementOfImpl_WasmOpcode,
     inner_2: *mut ElementOfImpl_WasmOpcode,
-    inner_3: *mut Domain_Simd128,
-    inner_4: *mut FilterImpl_vector_FuzzBinopOp,
+    inner_3: *mut Domain<Simd128>,
+    inner_4: *mut FilterImpl<vector_FuzzBinopOp>,
 ) {
     {
         rt::temp!(t_3, ElementOfImpl_WasmOpcode);
         rt::temp!(t_4, ElementOfImpl_WasmOpcode);
-        rt::temp!(t_1, Domain_Simd128);
-        rt::temp!(t_2, FilterImpl_vector_FuzzBinopOp);
+        rt::temp!(t_1, Domain<Simd128>);
+        rt::temp!(t_2, FilterImpl<vector_FuzzBinopOp>);
         *t_3.p() = ElementOfImpl_WasmOpcode::new(inner);
-        AggregateOfImpl_860a::ctor_in_place_t(
+        AggregateOfImpl_860a::ctor_in_place_t_ElementOfImpl_WasmOpcode_ElementOfIm(
             ret,
             in_place,
             t_3.live(),
@@ -2129,11 +2161,14 @@ pub unsafe fn TupleOf_6ddc(
                 t_4.live()
             },
             {
-                Domain_Simd128::ctor(t_1.p(), inner_3);
+                Domain::<Simd128>::ctor_Domain_Simd128_ref(t_1.p(), inner_3);
                 t_1.live()
             },
             {
-                FilterImpl_vector_FuzzBinopOp::internal_ctor_FilterImpl_vector_FuzzBinopOp_ref_e573e(t_2.p(), inner_4);
+                FilterImpl::<vector_FuzzBinopOp>::internal_ctor_FilterImpl_vector_FuzzBinopOp_ref_e573e(
+                    t_2.p(),
+                    inner_4,
+                );
                 t_2.live()
             },
         );
@@ -2152,7 +2187,7 @@ pub unsafe fn TupleOf_5171(
     inner_8: *mut AggregateOfImpl_array_u8_16_0_89f1,
     inner_9: *mut AggregateOfImpl_array_u8_16_0_89f1,
     inner_10: *mut AggregateOfImpl_array_u8_16_0_89f1,
-    inner_11: *mut InRangeImpl_i32,
+    inner_11: *mut InRangeImpl<i32>,
     inner_12: *mut ArbitraryImpl_bool,
 ) {
     {
@@ -2166,7 +2201,7 @@ pub unsafe fn TupleOf_5171(
         rt::temp!(t_5, AggregateOfImpl_array_u8_16_0_89f1);
         rt::temp!(t_6, AggregateOfImpl_array_u8_16_0_89f1);
         rt::temp!(t_7, AggregateOfImpl_array_u8_16_0_89f1);
-        rt::temp!(t_8, InRangeImpl_i32);
+        rt::temp!(t_8, InRangeImpl<i32>);
         rt::temp!(t_12, ArbitraryImpl_bool);
         *t_9.p() = ElementOfImpl_WasmOpcode::new(inner);
         AggregateOfImpl_aa58::ctor_in_place_t(
@@ -2231,7 +2266,7 @@ pub unsafe fn TupleOf_5171(
                 t_7.live()
             },
             {
-                InRangeImpl_i32::internal_ctor_InRangeImpl_i32_ref_7193b(t_8.p(), inner_11);
+                InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_8.p(), inner_11);
                 t_8.live()
             },
             {
@@ -2250,8 +2285,8 @@ pub unsafe fn TupleOf_dc8a(
     inner_4: *mut ElementOfImpl_WasmOpcode,
     inner_5: *mut AggregateOfImpl_array_Simd128_2_fa4c,
     inner_6: *mut OneOfImpl_2538,
-    inner_7: *mut InRangeImpl_u8,
-    inner_8: *mut InRangeImpl_i32,
+    inner_7: *mut InRangeImpl<u8>,
+    inner_8: *mut InRangeImpl<i32>,
     inner_9: *mut ArbitraryImpl_bool,
 ) {
     {
@@ -2261,8 +2296,8 @@ pub unsafe fn TupleOf_dc8a(
         rt::temp!(t_8, ElementOfImpl_WasmOpcode);
         rt::temp!(t_1, AggregateOfImpl_array_Simd128_2_fa4c);
         rt::temp!(t_2, OneOfImpl_2538);
-        rt::temp!(t_3, InRangeImpl_u8);
-        rt::temp!(t_4, InRangeImpl_i32);
+        rt::temp!(t_3, InRangeImpl<u8>);
+        rt::temp!(t_4, InRangeImpl<i32>);
         rt::temp!(t_9, ArbitraryImpl_bool);
         *t_5.p() = ElementOfImpl_WasmOpcode::new(inner);
         AggregateOfImpl_0be6::ctor_in_place_t(
@@ -2293,11 +2328,11 @@ pub unsafe fn TupleOf_dc8a(
                 t_2.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_3.p(), inner_7);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_3.p(), inner_7);
                 t_3.live()
             },
             {
-                InRangeImpl_i32::internal_ctor_InRangeImpl_i32_ref_7193b(t_4.p(), inner_8);
+                InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_4.p(), inner_8);
                 t_4.live()
             },
             {
@@ -2310,12 +2345,12 @@ pub unsafe fn TupleOf_dc8a(
 
 pub unsafe fn TupleOf_InRangeImpl_i32(
     ret: *mut AggregateOfImpl_tuple_i32_0_InRangeImpl_i32,
-    inner: *mut InRangeImpl_i32,
+    inner: *mut InRangeImpl<i32>,
 ) {
     {
-        rt::temp!(t_1, InRangeImpl_i32);
-        InRangeImpl_i32::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
-        AggregateOfImpl_tuple_i32_0_InRangeImpl_i32::ctor_in_place_t(ret, in_place, t_1.live());
+        rt::temp!(t_1, InRangeImpl<i32>);
+        InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
+        AggregateOfImpl_tuple_i32_0_InRangeImpl_i32::ctor_in_place_t_InRangeImpl_i32(ret, in_place, t_1.live());
     }
 }
 
@@ -2326,7 +2361,7 @@ pub unsafe fn TupleOf_MapImpl_fn_Domain_Value(
     {
         rt::temp!(t_1, MapImpl_fn_Domain_Value);
         MapImpl_fn_Domain_Value::internal_ctor_MapImpl_fn_Domain_Value_ref_9bf10(t_1.p(), inner);
-        AggregateOfImpl_tuple_string_0_4be0::ctor_in_place_t(ret, in_place, t_1.live());
+        AggregateOfImpl_tuple_string_0_4be0::ctor_in_place_t_MapImpl_fn_Domain_Value(ret, in_place, t_1.live());
     }
 }
 
@@ -2339,7 +2374,7 @@ pub unsafe fn TupleOf_16d9(
         rt::temp!(t_1, SequenceContainerOfImpl_string_InRangeImpl_i8);
         rt::temp!(t_2, SequenceContainerOfImpl_string_InRangeImpl_i8);
         SequenceContainerOfImpl_string_InRangeImpl_i8::internal_ctor_SequenceContainerOfImpl_string_InRangeImpl_i8_r_ef42e(t_1.p(), inner);
-        AggregateOfImpl_ef16::ctor_in_place_t(ret, in_place, t_1.live(), {
+        AggregateOfImpl_ef16::ctor_in_place_t_SequenceContainerOfImpl_string_InRan(ret, in_place, t_1.live(), {
             SequenceContainerOfImpl_string_InRangeImpl_i8::internal_ctor_SequenceContainerOfImpl_string_InRangeImpl_i8_r_ef42e(t_2.p(), inner_2);
             t_2.live()
         });
@@ -2349,14 +2384,14 @@ pub unsafe fn TupleOf_16d9(
 pub unsafe fn TupleOf_20a3(
     ret: *mut AggregateOfImpl_85b5,
     inner: *mut SequenceContainerOfImpl_vector_i32_InRangeImpl_i32,
-    inner_2: *mut InRangeImpl_i32,
+    inner_2: *mut InRangeImpl<i32>,
 ) {
     {
         rt::temp!(t_1, SequenceContainerOfImpl_vector_i32_InRangeImpl_i32);
-        rt::temp!(t_2, InRangeImpl_i32);
+        rt::temp!(t_2, InRangeImpl<i32>);
         SequenceContainerOfImpl_vector_i32_InRangeImpl_i32::internal_ctor_SequenceContainerOfImpl_vector_i32_InRangeImpl__777b6(t_1.p(), inner);
-        AggregateOfImpl_85b5::ctor_in_place_t(ret, in_place, t_1.live(), {
-            InRangeImpl_i32::internal_ctor_InRangeImpl_i32_ref_7193b(t_2.p(), inner_2);
+        AggregateOfImpl_85b5::ctor_in_place_t_SequenceContainerOfImpl_vector_i32_I(ret, in_place, t_1.live(), {
+            InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_2.p(), inner_2);
             t_2.live()
         });
     }
@@ -2369,7 +2404,7 @@ pub unsafe fn TupleOf_691a(
     {
         rt::temp!(t_1, SequenceContainerOfImpl_vector_Module_Domain_Module);
         SequenceContainerOfImpl_vector_Module_Domain_Module::internal_ctor_SequenceContainerOfImpl_vector_Module_Domain_Mo_7a06f(t_1.p(), inner);
-        AggregateOfImpl_0512::ctor_in_place_t(ret, in_place, t_1.live());
+        AggregateOfImpl_0512::ctor_in_place_t_SequenceContainerOfImpl_vector_Modul(ret, in_place, t_1.live());
     }
 }
 
@@ -2377,23 +2412,29 @@ pub unsafe fn TupleOf_edb5(
     ret: *mut AggregateOfImpl_fd18,
     inner: *mut InGrammarImpl_PatternNode,
     inner_2: *mut Domain_Flags,
-    inner_3: *mut Domain_vector_u8,
+    inner_3: *mut Domain<vector_JsType>,
 ) {
     {
         rt::temp!(t_3, InGrammarImpl_PatternNode);
         rt::temp!(t_1, Domain_Flags);
-        rt::temp!(t_2, Domain_vector_u8);
+        rt::temp!(t_2, Domain<vector_JsType>);
         *t_3.p() = InGrammarImpl_PatternNode::new_InGrammarImpl_PatternNode_ref(inner);
-        AggregateOfImpl_fd18::ctor_in_place_t(
+        AggregateOfImpl_fd18::internal_ctor_in_place_t_InGrammarImpl_PatternNode_Domain_Fla_0cb15(
             ret,
             in_place,
             t_3.live(),
             {
-                Domain_Flags::ctor(t_1.p(), inner_2);
+                Domain_Flags::ctor::<
+                    unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
+                    unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+                >(t_1.p(), inner_2);
                 t_1.live()
             },
             {
-                Domain_vector_u8::ctor(t_2.p(), inner_3);
+                Domain::<vector_JsType>::ctor::<
+                    unsafe fn(*mut vector_JsType, *mut TypedDomainConcept<vector_JsType>, BitGenRef),
+                    unsafe fn(*mut vector_JsType, *const TypedDomainConcept<vector_JsType>, *const CopyableAny),
+                >(t_2.p(), inner_3);
                 t_2.live()
             },
         );
@@ -2404,23 +2445,29 @@ pub unsafe fn TupleOf_7fab(
     ret: *mut AggregateOfImpl_6a30,
     inner: *mut InGrammarImpl_PatternNode,
     inner_2: *mut Domain_Flags,
-    inner_3: *mut Domain_vector_u16,
+    inner_3: *mut Domain<vector_u16>,
 ) {
     {
         rt::temp!(t_3, InGrammarImpl_PatternNode);
         rt::temp!(t_1, Domain_Flags);
-        rt::temp!(t_2, Domain_vector_u16);
+        rt::temp!(t_2, Domain<vector_u16>);
         *t_3.p() = InGrammarImpl_PatternNode::new_InGrammarImpl_PatternNode_ref(inner);
-        AggregateOfImpl_6a30::ctor_in_place_t(
+        AggregateOfImpl_6a30::internal_ctor_in_place_t_InGrammarImpl_PatternNode_Domain_Fla_cdd9e(
             ret,
             in_place,
             t_3.live(),
             {
-                Domain_Flags::ctor(t_1.p(), inner_2);
+                Domain_Flags::ctor::<
+                    unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
+                    unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+                >(t_1.p(), inner_2);
                 t_1.live()
             },
             {
-                Domain_vector_u16::ctor(t_2.p(), inner_3);
+                Domain::<vector_u16>::ctor::<
+                    unsafe fn(*mut vector_u16, *mut TypedDomainConcept<vector_u16>, BitGenRef),
+                    unsafe fn(*mut vector_u16, *const TypedDomainConcept<vector_u16>, *const CopyableAny),
+                >(t_2.p(), inner_3);
                 t_2.live()
             },
         );
@@ -2446,14 +2493,14 @@ pub unsafe fn TupleOf_7fab(
 pub unsafe fn VariantOf_4f04(
     ret: *mut VariantOfImpl_53a7,
     inner: *mut ElementOfImpl_GenericKind,
-    inner_2: *mut InRangeImpl_u32,
+    inner_2: *mut InRangeImpl<u32>,
 ) {
     {
         rt::temp!(t_2, ElementOfImpl_GenericKind);
-        rt::temp!(t_1, InRangeImpl_u32);
+        rt::temp!(t_1, InRangeImpl<u32>);
         *t_2.p() = ElementOfImpl_GenericKind::new(inner);
-        VariantOfImpl_53a7::ctor_in_place_t(ret, in_place, t_2.live(), {
-            InRangeImpl_u32::internal_ctor_InRangeImpl_u32_ref_f1f7b(t_1.p(), inner_2);
+        VariantOfImpl_53a7::ctor_in_place_t_ElementOfImpl_GenericKind_InRangeImp(ret, in_place, t_2.live(), {
+            InRangeImpl::<u32>::internal_ctor_InRangeImpl_u32_ref_f1f7b(t_1.p(), inner_2);
             t_1.live()
         });
     }
@@ -2504,7 +2551,7 @@ pub unsafe fn VariantOf_a795(
         rt::temp!(t_1, AggregateOfImpl_NumType_1_7ad2);
         rt::temp!(t_2, MapImpl_Lambda_3383);
         AggregateOfImpl_NumType_1_7ad2::internal_ctor_AggregateOfImpl_NumType_1_7ad2_ref_f6408(t_1.p(), inner);
-        VariantOfImpl_8c94::ctor_in_place_t(ret, in_place, t_1.live(), {
+        VariantOfImpl_8c94::ctor_in_place_t_AggregateOfImpl_NumType_1_7ad2_MapIm(ret, in_place, t_1.live(), {
             MapImpl_Lambda_3383::internal_ctor_MapImpl_Lambda_3383_ref_4bbec(t_2.p(), inner_2);
             t_2.live()
         });
@@ -2530,14 +2577,14 @@ pub unsafe fn VariantOf_35d3(
 pub unsafe fn VariantOf_91ad(
     ret: *mut VariantOfImpl_53a7,
     inner: *mut ElementOfImpl_GenericKind,
-    inner_2: *mut InRangeImpl_u32,
+    inner_2: *mut InRangeImpl<u32>,
 ) {
     {
         rt::temp!(t_2, ElementOfImpl_GenericKind);
-        rt::temp!(t_1, InRangeImpl_u32);
+        rt::temp!(t_1, InRangeImpl<u32>);
         *t_2.p() = ElementOfImpl_GenericKind::new(inner);
         VariantOf_4f04(ret, t_2.live(), {
-            InRangeImpl_u32::internal_ctor_InRangeImpl_u32_ref_f1f7b(t_1.p(), inner_2);
+            InRangeImpl::<u32>::internal_ctor_InRangeImpl_u32_ref_f1f7b(t_1.p(), inner_2);
             t_1.live()
         });
     }
@@ -2552,28 +2599,36 @@ pub unsafe fn VariantOf_91ad(
 // Note: `Map` doesn't support seeds. See `ReversibleMap` if you needs seeds.
 pub unsafe fn Map_Lambda_ArbitraryImpl_bool(
     ret: *mut MapImpl_Lambda_ArbitraryImpl_bool,
-    mapper: ArbitraryJsonPrimitive_bool_Lambda,
+    mapper: ArbitraryJsonPrimitive_Lambda<bool>,
     inner: *mut ArbitraryImpl_bool,
 ) {
-    MapImpl_Lambda_ArbitraryImpl_bool::ctor_Lambda(ret, mapper, &mut rt::scoped(ArbitraryImpl_bool::new(inner)).0);
+    MapImpl_Lambda_ArbitraryImpl_bool::ctor_Lambda_ArbitraryImpl_bool(
+        ret,
+        mapper,
+        &mut rt::scoped(ArbitraryImpl_bool::new(inner)).0,
+    );
 }
 
 pub unsafe fn Map_Lambda_ArbitraryImpl_f64(
     ret: *mut MapImpl_Lambda_ArbitraryImpl_f64,
-    mapper: ArbitraryJsonPrimitive_f64_Lambda,
+    mapper: ArbitraryJsonPrimitive_Lambda<f64>,
     inner: *mut ArbitraryImpl_f64,
 ) {
-    MapImpl_Lambda_ArbitraryImpl_f64::ctor_Lambda(ret, mapper, &mut rt::scoped(ArbitraryImpl_f64::new(inner)).0);
+    MapImpl_Lambda_ArbitraryImpl_f64::ctor_Lambda_ArbitraryImpl_f64(
+        ret,
+        mapper,
+        &mut rt::scoped(ArbitraryImpl_f64::new(inner)).0,
+    );
 }
 
 pub unsafe fn Map_Lambda_ArbitraryImpl_string(
     ret: *mut MapImpl_Lambda_ArbitraryImpl_string,
-    mapper: ArbitraryJsonPrimitive_string_Lambda,
+    mapper: ArbitraryJsonPrimitive_Lambda<string>,
     inner: *mut ArbitraryImpl_string,
 ) {
     {
         rt::temp!(t_1, ArbitraryImpl_string);
-        MapImpl_Lambda_ArbitraryImpl_string::ctor_Lambda(ret, mapper, {
+        MapImpl_Lambda_ArbitraryImpl_string::ctor_Lambda_ArbitraryImpl_string(ret, mapper, {
             ArbitraryImpl_string::internal_ctor_ArbitraryImpl_string_ref_0463f(t_1.p(), inner);
             t_1.live()
         });
@@ -2587,7 +2642,7 @@ pub unsafe fn Map_Lambda_4254(
 ) {
     {
         rt::temp!(t_1, OneOfImpl_9ab7);
-        MapImpl_Lambda_1679::ctor_Lambda(ret, mapper, {
+        MapImpl_Lambda_1679::ctor_Lambda_OneOfImpl_9ab7(ret, mapper, {
             OneOfImpl_9ab7::internal_ctor_OneOfImpl_9ab7_ref_9813f(t_1.p(), inner);
             t_1.live()
         });
@@ -2596,13 +2651,13 @@ pub unsafe fn Map_Lambda_4254(
 
 pub unsafe fn internal_no_adl_Map_Lambda_InRangeImpl_i8_Lambda_InRangeImpl_i8_743_e2522(
     ret: *mut internal_MapImpl_Lambda_InRangeImpl_i8_69b67,
-    mapper: ArbitraryBytes_u8_Lambda,
-    inner: *mut InRangeImpl_i8,
+    mapper: ArbitraryBytes_Lambda<u8>,
+    inner: *mut InRangeImpl<i8>,
 ) {
     {
-        rt::temp!(t_1, InRangeImpl_i8);
-        internal_MapImpl_Lambda_InRangeImpl_i8_69b67::ctor_Lambda(ret, mapper, {
-            InRangeImpl_i8::internal_ctor_InRangeImpl_i8_ref_d4002(t_1.p(), inner);
+        rt::temp!(t_1, InRangeImpl<i8>);
+        internal_MapImpl_Lambda_InRangeImpl_i8_69b67::internal_ctor_Lambda_InRangeImpl_i8_f2b25(ret, mapper, {
+            InRangeImpl::<i8>::internal_ctor_InRangeImpl_i8_ref_d4002(t_1.p(), inner);
             t_1.live()
         });
     }
@@ -2610,13 +2665,13 @@ pub unsafe fn internal_no_adl_Map_Lambda_InRangeImpl_i8_Lambda_InRangeImpl_i8_74
 
 pub unsafe fn internal_no_adl_Map_Lambda_InRangeImpl_i8_Lambda_InRangeImpl_i8_743_3d580(
     ret: *mut internal_MapImpl_Lambda_InRangeImpl_i8_ff510,
-    mapper: ArbitraryBytes_u16_Lambda,
-    inner: *mut InRangeImpl_i8,
+    mapper: ArbitraryBytes_Lambda<u16>,
+    inner: *mut InRangeImpl<i8>,
 ) {
     {
-        rt::temp!(t_1, InRangeImpl_i8);
-        internal_MapImpl_Lambda_InRangeImpl_i8_ff510::ctor_Lambda(ret, mapper, {
-            InRangeImpl_i8::internal_ctor_InRangeImpl_i8_ref_d4002(t_1.p(), inner);
+        rt::temp!(t_1, InRangeImpl<i8>);
+        internal_MapImpl_Lambda_InRangeImpl_i8_ff510::internal_ctor_Lambda_InRangeImpl_i8_3da47(ret, mapper, {
+            InRangeImpl::<i8>::internal_ctor_InRangeImpl_i8_ref_d4002(t_1.p(), inner);
             t_1.live()
         });
     }
@@ -2624,12 +2679,12 @@ pub unsafe fn internal_no_adl_Map_Lambda_InRangeImpl_i8_Lambda_InRangeImpl_i8_74
 
 pub unsafe fn Map_Lambda_af77(
     ret: *mut MapImpl_Lambda_06ff,
-    mapper: ArbitraryBytes_u8_Lambda,
+    mapper: ArbitraryBytes_Lambda<u8>,
     inner: *mut OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
 ) {
     {
         rt::temp!(t_1, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8);
-        MapImpl_Lambda_06ff::ctor_Lambda(ret, mapper, {
+        MapImpl_Lambda_06ff::internal_ctor_Lambda_OneOfImpl_InRangeImpl_i8_ElementOfImpl_i_75312(ret, mapper, {
             OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8::internal_ctor_OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_ref_76211(t_1.p(), inner);
             t_1.live()
         });
@@ -2638,12 +2693,12 @@ pub unsafe fn Map_Lambda_af77(
 
 pub unsafe fn Map_Lambda_a096(
     ret: *mut MapImpl_Lambda_3ac6,
-    mapper: ArbitraryBytes_u16_Lambda,
+    mapper: ArbitraryBytes_Lambda<u16>,
     inner: *mut OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
 ) {
     {
         rt::temp!(t_1, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8);
-        MapImpl_Lambda_3ac6::ctor_Lambda(ret, mapper, {
+        MapImpl_Lambda_3ac6::internal_ctor_Lambda_OneOfImpl_InRangeImpl_i8_ElementOfImpl_i_4e5cb(ret, mapper, {
             OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8::internal_ctor_OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_ref_76211(t_1.p(), inner);
             t_1.live()
         });
@@ -2653,12 +2708,12 @@ pub unsafe fn Map_Lambda_a096(
 pub unsafe fn Map_Lambda_InRangeImpl_i32(
     ret: *mut MapImpl_Lambda_InRangeImpl_i32,
     mapper: ArbitraryBinopStructure_Lambda,
-    inner: *mut InRangeImpl_i32,
+    inner: *mut InRangeImpl<i32>,
 ) {
     {
-        rt::temp!(t_1, InRangeImpl_i32);
-        MapImpl_Lambda_InRangeImpl_i32::ctor_Lambda(ret, mapper, {
-            InRangeImpl_i32::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
+        rt::temp!(t_1, InRangeImpl<i32>);
+        MapImpl_Lambda_InRangeImpl_i32::ctor_Lambda_InRangeImpl_i32(ret, mapper, {
+            InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
             t_1.live()
         });
     }
@@ -2669,14 +2724,14 @@ pub unsafe fn Map_Lambda_67b1(
     mapper: ExtMulPairwiseTree_Lambda,
     inner: *mut ElementOfImpl_WasmOpcode,
     inner_3: *mut ElementOfImpl_WasmOpcode,
-    inner_4: *mut InRangeImpl_u8,
-    inner_5: *mut InRangeImpl_u8,
+    inner_4: *mut InRangeImpl<u8>,
+    inner_5: *mut InRangeImpl<u8>,
     inner_6: *mut ElementOfImpl_WasmOpcode,
     inner_7: *mut ElementOfImpl_WasmOpcode,
-    inner_8: *mut InRangeImpl_u8,
-    inner_9: *mut InRangeImpl_u8,
+    inner_8: *mut InRangeImpl<u8>,
+    inner_9: *mut InRangeImpl<u8>,
     inner_10: *mut ElementOfImpl_WasmOpcode,
-    inner_11: *mut InRangeImpl_u8,
+    inner_11: *mut InRangeImpl<u8>,
     inner_12: *mut ArbitraryImpl_bool,
     inner_13: *mut ElementOfImpl_WasmOpcode,
     inner_14: *mut ArbitraryImpl_bool,
@@ -2684,14 +2739,14 @@ pub unsafe fn Map_Lambda_67b1(
     {
         rt::temp!(t_6, ElementOfImpl_WasmOpcode);
         rt::temp!(t_7, ElementOfImpl_WasmOpcode);
-        rt::temp!(t_1, InRangeImpl_u8);
-        rt::temp!(t_2, InRangeImpl_u8);
+        rt::temp!(t_1, InRangeImpl<u8>);
+        rt::temp!(t_2, InRangeImpl<u8>);
         rt::temp!(t_8, ElementOfImpl_WasmOpcode);
         rt::temp!(t_9, ElementOfImpl_WasmOpcode);
-        rt::temp!(t_3, InRangeImpl_u8);
-        rt::temp!(t_4, InRangeImpl_u8);
+        rt::temp!(t_3, InRangeImpl<u8>);
+        rt::temp!(t_4, InRangeImpl<u8>);
         rt::temp!(t_10, ElementOfImpl_WasmOpcode);
-        rt::temp!(t_5, InRangeImpl_u8);
+        rt::temp!(t_5, InRangeImpl<u8>);
         rt::temp!(t_11, ArbitraryImpl_bool);
         rt::temp!(t_12, ElementOfImpl_WasmOpcode);
         rt::temp!(t_13, ArbitraryImpl_bool);
@@ -2707,11 +2762,11 @@ pub unsafe fn Map_Lambda_67b1(
                 t_7.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_1.p(), inner_4);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_1.p(), inner_4);
                 t_1.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_2.p(), inner_5);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_2.p(), inner_5);
                 t_2.live()
             },
             {
@@ -2723,11 +2778,11 @@ pub unsafe fn Map_Lambda_67b1(
                 t_9.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_3.p(), inner_8);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_3.p(), inner_8);
                 t_3.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_4.p(), inner_9);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_4.p(), inner_9);
                 t_4.live()
             },
             {
@@ -2735,7 +2790,7 @@ pub unsafe fn Map_Lambda_67b1(
                 t_10.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_5.p(), inner_11);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_5.p(), inner_11);
                 t_5.live()
             },
             {
@@ -2761,7 +2816,7 @@ pub unsafe fn Map_fn_0f0b(
 ) {
     {
         rt::temp!(t_1, AssociativeContainerOfImpl_map_string_Value_0029);
-        MapImpl_fn_9d1d::ctor_fn(ret, mapper, {
+        MapImpl_fn_9d1d::ctor_fn_AssociativeContainerOfImpl_map_string_Value_(ret, mapper, {
             AssociativeContainerOfImpl_map_string_Value_0029::internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_1b603(t_1.p(), inner);
             t_1.live()
         });
@@ -2775,7 +2830,7 @@ pub unsafe fn Map_fn_87f1(
 ) {
     {
         rt::temp!(t_1, SequenceContainerOfImpl_vector_Value_Domain_Value);
-        MapImpl_fn_fb3d::ctor_fn(ret, mapper, {
+        MapImpl_fn_fb3d::ctor_fn_SequenceContainerOfImpl_vector_Value_Domain_(ret, mapper, {
             SequenceContainerOfImpl_vector_Value_Domain_Value::internal_ctor_SequenceContainerOfImpl_vector_Value_Domain_Val_d6f69(t_1.p(), inner);
             t_1.live()
         });
@@ -2785,12 +2840,15 @@ pub unsafe fn Map_fn_87f1(
 pub unsafe fn Map_fn_Domain_Value(
     ret: *mut MapImpl_fn_Domain_Value,
     mapper: Option<unsafe fn(*mut string, *const Value)>,
-    inner: *mut Domain_Value,
+    inner: *mut Domain<Value>,
 ) {
     {
-        rt::temp!(t_1, Domain_Value);
-        MapImpl_fn_Domain_Value::ctor_fn(ret, mapper, {
-            Domain_Value::ctor(t_1.p(), inner);
+        rt::temp!(t_1, Domain<Value>);
+        MapImpl_fn_Domain_Value::ctor_fn_Domain_Value(ret, mapper, {
+            Domain::<Value>::ctor::<
+                unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+                unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+            >(t_1.p(), inner);
             t_1.live()
         });
     }
@@ -2858,13 +2916,13 @@ pub unsafe fn ReversibleMap_Lambda_Lambda_ArbitraryImpl_u32(
     ret: *mut ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32,
     mapper: ArbitraryFloat32_Lambda_277,
     inv_mapper: ArbitraryFloat32_Lambda_279,
-    inner: *mut ArbitraryImpl_u32,
+    inner: *mut ArbitraryImpl<u32>,
 ) {
-    ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32::ctor_Lambda(
+    ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32::ctor_Lambda_Lambda_ArbitraryImpl_u32(
         ret,
         mapper,
         inv_mapper,
-        &mut rt::scoped(ArbitraryImpl_u32::new_ArbitraryImpl_u32_ref(inner)).0,
+        &mut rt::scoped(ArbitraryImpl::<u32>::new_ArbitraryImpl_u32_ref(inner)).0,
     );
 }
 
@@ -2876,13 +2934,18 @@ pub unsafe fn ReversibleMap_Lambda_Lambda_c53e(
 ) {
     {
         rt::temp!(t_1, AggregateOfImpl_array_i32_4_0_8b08);
-        ReversibleMapImpl_Lambda_Lambda_6b8c::ctor_Lambda(ret, mapper, inv_mapper, {
-            AggregateOfImpl_array_i32_4_0_8b08::internal_ctor_AggregateOfImpl_array_i32_4_0_8b08_ref_af02d(
-                t_1.p(),
-                inner,
-            );
-            t_1.live()
-        });
+        ReversibleMapImpl_Lambda_Lambda_6b8c::ctor_Lambda_Lambda_AggregateOfImpl_array_i32_4_0_8b0(
+            ret,
+            mapper,
+            inv_mapper,
+            {
+                AggregateOfImpl_array_i32_4_0_8b08::internal_ctor_AggregateOfImpl_array_i32_4_0_8b08_ref_af02d(
+                    t_1.p(),
+                    inner,
+                );
+                t_1.live()
+            },
+        );
     }
 }
 
@@ -2893,21 +2956,21 @@ pub unsafe fn ReversibleMap_Lambda_Lambda_c53e(
 //
 //   VectorOf(InRange(1, 2021))  // std::vector of years.
 //
-pub unsafe fn VectorOf_Domain_FuzzBinopOp(ret: *mut SequenceContainerOfImpl_a678, inner: *mut Domain_FuzzBinopOp) {
+pub unsafe fn VectorOf_Domain_FuzzBinopOp(ret: *mut SequenceContainerOfImpl_a678, inner: *mut Domain<FuzzBinopOp>) {
     {
-        rt::temp!(t_1, Domain_FuzzBinopOp);
-        Domain_FuzzBinopOp::ctor(t_1.p(), inner);
+        rt::temp!(t_1, Domain<FuzzBinopOp>);
+        Domain::<FuzzBinopOp>::ctor_Domain_FuzzBinopOp_ref(t_1.p(), inner);
         ContainerOf_1216(ret, t_1.live());
     }
 }
 
 pub unsafe fn VectorOf_Domain_Module(
     ret: *mut SequenceContainerOfImpl_vector_Module_Domain_Module,
-    inner: *mut Domain_Module,
+    inner: *mut Domain<Module>,
 ) {
     {
-        rt::temp!(t_1, Domain_Module);
-        Domain_Module::ctor(t_1.p(), inner);
+        rt::temp!(t_1, Domain<Module>);
+        Domain::<Module>::ctor_Domain_Module_ref(t_1.p(), inner);
         ContainerOf_vector_Module_Domain_Module(ret, t_1.live());
     }
 }
@@ -2969,9 +3032,12 @@ pub unsafe fn VectorOf_6f17(
 
 pub unsafe fn VectorOf_ArbitraryImpl_u8(
     ret: *mut SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
-    inner: *mut ArbitraryImpl_u8,
+    inner: *mut ArbitraryImpl<u8>,
 ) {
-    ContainerOf_vector_u8_ArbitraryImpl_u8(ret, &mut rt::scoped(ArbitraryImpl_u8::new_ArbitraryImpl_u8_ref(inner)).0);
+    ContainerOf_vector_u8_ArbitraryImpl_u8(
+        ret,
+        &mut rt::scoped(ArbitraryImpl::<u8>::new_ArbitraryImpl_u8_ref(inner)).0,
+    );
 }
 
 pub unsafe fn VectorOf_910e(ret: *mut SequenceContainerOfImpl_0fef, inner: *mut ElementOfImpl_SyntheticModuleKind) {
@@ -2980,11 +3046,11 @@ pub unsafe fn VectorOf_910e(ret: *mut SequenceContainerOfImpl_0fef, inner: *mut 
 
 pub unsafe fn VectorOf_InRangeImpl_i32(
     ret: *mut SequenceContainerOfImpl_vector_i32_InRangeImpl_i32,
-    inner: *mut InRangeImpl_i32,
+    inner: *mut InRangeImpl<i32>,
 ) {
     {
-        rt::temp!(t_1, InRangeImpl_i32);
-        InRangeImpl_i32::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
+        rt::temp!(t_1, InRangeImpl<i32>);
+        InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
         ContainerOf_vector_i32_InRangeImpl_i32(ret, t_1.live());
     }
 }
@@ -3022,11 +3088,11 @@ pub unsafe fn VectorOf_ab0d(ret: *mut SequenceContainerOfImpl_6df2, inner: *mut 
 //
 pub unsafe fn SetOf_InRangeImpl_i32(
     ret: *mut AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
-    inner: *mut InRangeImpl_i32,
+    inner: *mut InRangeImpl<i32>,
 ) {
     {
-        rt::temp!(t_1, InRangeImpl_i32);
-        InRangeImpl_i32::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
+        rt::temp!(t_1, InRangeImpl<i32>);
+        InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
         ContainerOf_set_i32_InRangeImpl_i32(ret, t_1.live());
     }
 }
@@ -3041,11 +3107,11 @@ pub unsafe fn SetOf_InRangeImpl_i32(
 pub unsafe fn MapOf_b569(
     ret: *mut AssociativeContainerOfImpl_map_string_Value_0029,
     key_domain: *mut ArbitraryImpl_string,
-    value_domain: *mut Domain_Value,
+    value_domain: *mut Domain<Value>,
 ) {
     {
         rt::temp!(t_2, ArbitraryImpl_string);
-        rt::temp!(t_3, Domain_Value);
+        rt::temp!(t_3, Domain<Value>);
         rt::temp!(t_1, AggregateOfImpl_22b7);
         PairOf_fa21(
             t_1.p(),
@@ -3054,7 +3120,10 @@ pub unsafe fn MapOf_b569(
                 t_2.live()
             },
             {
-                Domain_Value::ctor(t_3.p(), value_domain);
+                Domain::<Value>::ctor::<
+                    unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
+                    unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
+                >(t_3.p(), value_domain);
                 t_3.live()
             },
         );
@@ -3081,33 +3150,33 @@ pub unsafe fn MapOf_b569(
 //
 pub unsafe fn ArrayOf_Domain_Simd128_5a68(
     ret: *mut AggregateOfImpl_array_Simd128_4_f915,
-    inner: *mut Domain_Simd128,
-    inner_2: *mut Domain_Simd128,
-    inner_3: *mut Domain_Simd128,
-    inner_4: *mut Domain_Simd128,
+    inner: *mut Domain<Simd128>,
+    inner_2: *mut Domain<Simd128>,
+    inner_3: *mut Domain<Simd128>,
+    inner_4: *mut Domain<Simd128>,
 ) {
     // All value_types of inner domains must be the same, though they can have
     // different corpus_types.
     {
-        rt::temp!(t_1, Domain_Simd128);
-        rt::temp!(t_2, Domain_Simd128);
-        rt::temp!(t_3, Domain_Simd128);
-        rt::temp!(t_4, Domain_Simd128);
-        Domain_Simd128::ctor(t_1.p(), inner);
-        AggregateOfImpl_array_Simd128_4_f915::ctor_in_place_t(
+        rt::temp!(t_1, Domain<Simd128>);
+        rt::temp!(t_2, Domain<Simd128>);
+        rt::temp!(t_3, Domain<Simd128>);
+        rt::temp!(t_4, Domain<Simd128>);
+        Domain::<Simd128>::ctor_Domain_Simd128_ref(t_1.p(), inner);
+        AggregateOfImpl_array_Simd128_4_f915::ctor_in_place_t_Domain_Simd128_Domain_Simd128_Domain(
             ret,
             in_place,
             t_1.live(),
             {
-                Domain_Simd128::ctor(t_2.p(), inner_2);
+                Domain::<Simd128>::ctor_Domain_Simd128_ref(t_2.p(), inner_2);
                 t_2.live()
             },
             {
-                Domain_Simd128::ctor(t_3.p(), inner_3);
+                Domain::<Simd128>::ctor_Domain_Simd128_ref(t_3.p(), inner_3);
                 t_3.live()
             },
             {
-                Domain_Simd128::ctor(t_4.p(), inner_4);
+                Domain::<Simd128>::ctor_Domain_Simd128_ref(t_4.p(), inner_4);
                 t_4.live()
             },
         );
@@ -3116,27 +3185,27 @@ pub unsafe fn ArrayOf_Domain_Simd128_5a68(
 
 pub unsafe fn ArrayOf_Domain_Simd128_da66(
     ret: *mut AggregateOfImpl_array_Simd128_3_fe02,
-    inner: *mut Domain_Simd128,
-    inner_2: *mut Domain_Simd128,
-    inner_3: *mut Domain_Simd128,
+    inner: *mut Domain<Simd128>,
+    inner_2: *mut Domain<Simd128>,
+    inner_3: *mut Domain<Simd128>,
 ) {
     // All value_types of inner domains must be the same, though they can have
     // different corpus_types.
     {
-        rt::temp!(t_1, Domain_Simd128);
-        rt::temp!(t_2, Domain_Simd128);
-        rt::temp!(t_3, Domain_Simd128);
-        Domain_Simd128::ctor(t_1.p(), inner);
-        AggregateOfImpl_array_Simd128_3_fe02::ctor_in_place_t(
+        rt::temp!(t_1, Domain<Simd128>);
+        rt::temp!(t_2, Domain<Simd128>);
+        rt::temp!(t_3, Domain<Simd128>);
+        Domain::<Simd128>::ctor_Domain_Simd128_ref(t_1.p(), inner);
+        AggregateOfImpl_array_Simd128_3_fe02::ctor_in_place_t_Domain_Simd128_Domain_Simd128_Domain(
             ret,
             in_place,
             t_1.live(),
             {
-                Domain_Simd128::ctor(t_2.p(), inner_2);
+                Domain::<Simd128>::ctor_Domain_Simd128_ref(t_2.p(), inner_2);
                 t_2.live()
             },
             {
-                Domain_Simd128::ctor(t_3.p(), inner_3);
+                Domain::<Simd128>::ctor_Domain_Simd128_ref(t_3.p(), inner_3);
                 t_3.live()
             },
         );
@@ -3145,171 +3214,176 @@ pub unsafe fn ArrayOf_Domain_Simd128_da66(
 
 pub unsafe fn ArrayOf_Domain_Simd128_Domain_Simd128(
     ret: *mut AggregateOfImpl_array_Simd128_2_fa4c,
-    inner: *mut Domain_Simd128,
-    inner_2: *mut Domain_Simd128,
+    inner: *mut Domain<Simd128>,
+    inner_2: *mut Domain<Simd128>,
 ) {
     // All value_types of inner domains must be the same, though they can have
     // different corpus_types.
     {
-        rt::temp!(t_1, Domain_Simd128);
-        rt::temp!(t_2, Domain_Simd128);
-        Domain_Simd128::ctor(t_1.p(), inner);
-        AggregateOfImpl_array_Simd128_2_fa4c::ctor_in_place_t(ret, in_place, t_1.live(), {
-            Domain_Simd128::ctor(t_2.p(), inner_2);
-            t_2.live()
-        });
+        rt::temp!(t_1, Domain<Simd128>);
+        rt::temp!(t_2, Domain<Simd128>);
+        Domain::<Simd128>::ctor_Domain_Simd128_ref(t_1.p(), inner);
+        AggregateOfImpl_array_Simd128_2_fa4c::ctor_in_place_t_Domain_Simd128_Domain_Simd128(
+            ret,
+            in_place,
+            t_1.live(),
+            {
+                Domain::<Simd128>::ctor_Domain_Simd128_ref(t_2.p(), inner_2);
+                t_2.live()
+            },
+        );
     }
 }
 
 pub unsafe fn ArrayOf_5be8(
     ret: *mut AggregateOfImpl_array_i32_4_0_8b08,
-    inner: *mut ArbitraryImpl_i32,
-    inner_2: *mut ArbitraryImpl_i32,
-    inner_3: *mut ArbitraryImpl_i32,
-    inner_4: *mut ArbitraryImpl_i32,
+    inner: *mut ArbitraryImpl<i32>,
+    inner_2: *mut ArbitraryImpl<i32>,
+    inner_3: *mut ArbitraryImpl<i32>,
+    inner_4: *mut ArbitraryImpl<i32>,
 ) {
     // All value_types of inner domains must be the same, though they can have
     // different corpus_types.
-    AggregateOfImpl_array_i32_4_0_8b08::ctor_in_place_t(
+    AggregateOfImpl_array_i32_4_0_8b08::internal_ctor_in_place_t_ArbitraryImpl_i32_ArbitraryImpl_i32__25066(
         ret,
         in_place,
-        &mut rt::scoped(ArbitraryImpl_i32::new_ArbitraryImpl_i32_ref(inner)).0,
-        &mut rt::scoped(ArbitraryImpl_i32::new_ArbitraryImpl_i32_ref(inner_2)).0,
-        &mut rt::scoped(ArbitraryImpl_i32::new_ArbitraryImpl_i32_ref(inner_3)).0,
-        &mut rt::scoped(ArbitraryImpl_i32::new_ArbitraryImpl_i32_ref(inner_4)).0,
+        &mut rt::scoped(ArbitraryImpl::<i32>::new_ArbitraryImpl_i32_ref(inner)).0,
+        &mut rt::scoped(ArbitraryImpl::<i32>::new_ArbitraryImpl_i32_ref(inner_2)).0,
+        &mut rt::scoped(ArbitraryImpl::<i32>::new_ArbitraryImpl_i32_ref(inner_3)).0,
+        &mut rt::scoped(ArbitraryImpl::<i32>::new_ArbitraryImpl_i32_ref(inner_4)).0,
     );
 }
 
 pub unsafe fn ArrayOf_InRangeImpl_u8_e709(
     ret: *mut AggregateOfImpl_array_u8_16_0_89f1,
-    inner: *mut InRangeImpl_u8,
-    inner_2: *mut InRangeImpl_u8,
-    inner_3: *mut InRangeImpl_u8,
-    inner_4: *mut InRangeImpl_u8,
-    inner_5: *mut InRangeImpl_u8,
-    inner_6: *mut InRangeImpl_u8,
-    inner_7: *mut InRangeImpl_u8,
-    inner_8: *mut InRangeImpl_u8,
-    inner_9: *mut InRangeImpl_u8,
-    inner_10: *mut InRangeImpl_u8,
-    inner_11: *mut InRangeImpl_u8,
-    inner_12: *mut InRangeImpl_u8,
-    inner_13: *mut InRangeImpl_u8,
-    inner_14: *mut InRangeImpl_u8,
-    inner_15: *mut InRangeImpl_u8,
-    inner_16: *mut InRangeImpl_u8,
+    inner: *mut InRangeImpl<u8>,
+    inner_2: *mut InRangeImpl<u8>,
+    inner_3: *mut InRangeImpl<u8>,
+    inner_4: *mut InRangeImpl<u8>,
+    inner_5: *mut InRangeImpl<u8>,
+    inner_6: *mut InRangeImpl<u8>,
+    inner_7: *mut InRangeImpl<u8>,
+    inner_8: *mut InRangeImpl<u8>,
+    inner_9: *mut InRangeImpl<u8>,
+    inner_10: *mut InRangeImpl<u8>,
+    inner_11: *mut InRangeImpl<u8>,
+    inner_12: *mut InRangeImpl<u8>,
+    inner_13: *mut InRangeImpl<u8>,
+    inner_14: *mut InRangeImpl<u8>,
+    inner_15: *mut InRangeImpl<u8>,
+    inner_16: *mut InRangeImpl<u8>,
 ) {
     // All value_types of inner domains must be the same, though they can have
     // different corpus_types.
     {
-        rt::temp!(t_1, InRangeImpl_u8);
-        rt::temp!(t_2, InRangeImpl_u8);
-        rt::temp!(t_3, InRangeImpl_u8);
-        rt::temp!(t_4, InRangeImpl_u8);
-        rt::temp!(t_5, InRangeImpl_u8);
-        rt::temp!(t_6, InRangeImpl_u8);
-        rt::temp!(t_7, InRangeImpl_u8);
-        rt::temp!(t_8, InRangeImpl_u8);
-        rt::temp!(t_9, InRangeImpl_u8);
-        rt::temp!(t_10, InRangeImpl_u8);
-        rt::temp!(t_11, InRangeImpl_u8);
-        rt::temp!(t_12, InRangeImpl_u8);
-        rt::temp!(t_13, InRangeImpl_u8);
-        rt::temp!(t_14, InRangeImpl_u8);
-        rt::temp!(t_15, InRangeImpl_u8);
-        rt::temp!(t_16, InRangeImpl_u8);
-        InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_1.p(), inner);
+        rt::temp!(t_1, InRangeImpl<u8>);
+        rt::temp!(t_2, InRangeImpl<u8>);
+        rt::temp!(t_3, InRangeImpl<u8>);
+        rt::temp!(t_4, InRangeImpl<u8>);
+        rt::temp!(t_5, InRangeImpl<u8>);
+        rt::temp!(t_6, InRangeImpl<u8>);
+        rt::temp!(t_7, InRangeImpl<u8>);
+        rt::temp!(t_8, InRangeImpl<u8>);
+        rt::temp!(t_9, InRangeImpl<u8>);
+        rt::temp!(t_10, InRangeImpl<u8>);
+        rt::temp!(t_11, InRangeImpl<u8>);
+        rt::temp!(t_12, InRangeImpl<u8>);
+        rt::temp!(t_13, InRangeImpl<u8>);
+        rt::temp!(t_14, InRangeImpl<u8>);
+        rt::temp!(t_15, InRangeImpl<u8>);
+        rt::temp!(t_16, InRangeImpl<u8>);
+        InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_1.p(), inner);
         AggregateOfImpl_array_u8_16_0_89f1::ctor_in_place_t(
             ret,
             in_place,
             t_1.live(),
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_2.p(), inner_2);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_2.p(), inner_2);
                 t_2.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_3.p(), inner_3);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_3.p(), inner_3);
                 t_3.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_4.p(), inner_4);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_4.p(), inner_4);
                 t_4.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_5.p(), inner_5);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_5.p(), inner_5);
                 t_5.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_6.p(), inner_6);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_6.p(), inner_6);
                 t_6.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_7.p(), inner_7);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_7.p(), inner_7);
                 t_7.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_8.p(), inner_8);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_8.p(), inner_8);
                 t_8.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_9.p(), inner_9);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_9.p(), inner_9);
                 t_9.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_10.p(), inner_10);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_10.p(), inner_10);
                 t_10.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_11.p(), inner_11);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_11.p(), inner_11);
                 t_11.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_12.p(), inner_12);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_12.p(), inner_12);
                 t_12.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_13.p(), inner_13);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_13.p(), inner_13);
                 t_13.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_14.p(), inner_14);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_14.p(), inner_14);
                 t_14.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_15.p(), inner_15);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_15.p(), inner_15);
                 t_15.live()
             },
             {
-                InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_1af5f(t_16.p(), inner_16);
+                InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_1af5f(t_16.p(), inner_16);
                 t_16.live()
             },
         );
     }
 }
 
-pub unsafe fn ArrayOf_16_InRangeImpl_u8(ret: *mut AggregateOfImpl_array_u8_16_0_89f1, inner: *const InRangeImpl_u8) {
+pub unsafe fn ArrayOf_16_InRangeImpl_u8(ret: *mut AggregateOfImpl_array_u8_16_0_89f1, inner: *const InRangeImpl<u8>) {
     // Use the above specialization, passing (copying) `inner` N times.
     internal_ApplyIndex_16_Lambda_Lambda_54_3bc64(ret, ArrayOf_16_InRangeImpl_u8_Lambda { inner });
 }
 
-pub unsafe fn ArrayOf_2_Domain_Simd128(ret: *mut AggregateOfImpl_array_Simd128_2_fa4c, inner: *const Domain_Simd128) {
+pub unsafe fn ArrayOf_2_Domain_Simd128(ret: *mut AggregateOfImpl_array_Simd128_2_fa4c, inner: *const Domain<Simd128>) {
     // Use the above specialization, passing (copying) `inner` N times.
     internal_ApplyIndex_2_Lambda_Lambda_54_1b2e5(ret, ArrayOf_2_Domain_Simd128_Lambda { inner });
 }
 
-pub unsafe fn ArrayOf_3_Domain_Simd128(ret: *mut AggregateOfImpl_array_Simd128_3_fe02, inner: *const Domain_Simd128) {
+pub unsafe fn ArrayOf_3_Domain_Simd128(ret: *mut AggregateOfImpl_array_Simd128_3_fe02, inner: *const Domain<Simd128>) {
     // Use the above specialization, passing (copying) `inner` N times.
     internal_ApplyIndex_3_Lambda_Lambda_54_64f27(ret, ArrayOf_3_Domain_Simd128_Lambda { inner });
 }
 
-pub unsafe fn ArrayOf_4_Domain_Simd128(ret: *mut AggregateOfImpl_array_Simd128_4_f915, inner: *const Domain_Simd128) {
+pub unsafe fn ArrayOf_4_Domain_Simd128(ret: *mut AggregateOfImpl_array_Simd128_4_f915, inner: *const Domain<Simd128>) {
     // Use the above specialization, passing (copying) `inner` N times.
     internal_ApplyIndex_4_Lambda_Lambda_54_fecc0(ret, ArrayOf_4_Domain_Simd128_Lambda { inner });
 }
 
 pub unsafe fn ArrayOf_4_ArbitraryImpl_i32(
     ret: *mut AggregateOfImpl_array_i32_4_0_8b08,
-    inner: *const ArbitraryImpl_i32,
+    inner: *const ArbitraryImpl<i32>,
 ) {
     // Use the above specialization, passing (copying) `inner` N times.
     internal_ApplyIndex_4_Lambda_Lambda_54_3f9a2(ret, ArrayOf_4_ArbitraryImpl_i32_Lambda { inner });
@@ -3317,63 +3391,49 @@ pub unsafe fn ArrayOf_4_ArbitraryImpl_i32(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayOf_16_InRangeImpl_u8_Lambda {
-    pub inner: *const InRangeImpl_u8,
+pub struct ArrayOf_Lambda<const N: i32, Inner> {
+    pub inner: *const Inner,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArrayOf_4_ArbitraryImpl_i32_Lambda {
-    pub inner: *const ArbitraryImpl_i32,
-}
+pub type ArrayOf_16_InRangeImpl_u8_Lambda = ArrayOf_Lambda<16, InRangeImpl<u8>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArrayOf_3_Domain_Simd128_Lambda {
-    pub inner: *const Domain_Simd128,
-}
+pub type ArrayOf_4_ArbitraryImpl_i32_Lambda = ArrayOf_Lambda<4, ArbitraryImpl<i32>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArrayOf_4_Domain_Simd128_Lambda {
-    pub inner: *const Domain_Simd128,
-}
+pub type ArrayOf_3_Domain_Simd128_Lambda = ArrayOf_Lambda<3, Domain<Simd128>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArrayOf_2_Domain_Simd128_Lambda {
-    pub inner: *const Domain_Simd128,
-}
+pub type ArrayOf_4_Domain_Simd128_Lambda = ArrayOf_Lambda<4, Domain<Simd128>>;
+
+pub type ArrayOf_2_Domain_Simd128_Lambda = ArrayOf_Lambda<2, Domain<Simd128>>;
 
 impl ArrayOf_4_Domain_Simd128_Lambda {
     #[inline]
     pub unsafe fn call_b9a2(
         ret: *mut AggregateOfImpl_array_Simd128_4_f915,
         this: *const Self,
-        I: integral_constant_usize_0,
-        I_2: integral_constant_usize_1,
-        I_3: integral_constant_usize_2,
-        I_4: integral_constant_usize_3,
+        I: integral_constant<usize>,
+        I_2: integral_constant<usize>,
+        I_3: integral_constant<usize>,
+        I_4: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, Domain_Simd128);
-            rt::temp!(t_2, Domain_Simd128);
-            rt::temp!(t_3, Domain_Simd128);
-            rt::temp!(t_4, Domain_Simd128);
-            Domain_Simd128::ctor(t_1.p(), (*this).inner);
+            rt::temp!(t_1, Domain<Simd128>);
+            rt::temp!(t_2, Domain<Simd128>);
+            rt::temp!(t_3, Domain<Simd128>);
+            rt::temp!(t_4, Domain<Simd128>);
+            Domain::<Simd128>::ctor_Domain_Simd128_ref(t_1.p(), (*this).inner);
             ArrayOf_Domain_Simd128_5a68(
                 ret,
                 t_1.live(),
                 {
-                    Domain_Simd128::ctor(t_2.p(), (*this).inner);
+                    Domain::<Simd128>::ctor_Domain_Simd128_ref(t_2.p(), (*this).inner);
                     t_2.live()
                 },
                 {
-                    Domain_Simd128::ctor(t_3.p(), (*this).inner);
+                    Domain::<Simd128>::ctor_Domain_Simd128_ref(t_3.p(), (*this).inner);
                     t_3.live()
                 },
                 {
-                    Domain_Simd128::ctor(t_4.p(), (*this).inner);
+                    Domain::<Simd128>::ctor_Domain_Simd128_ref(t_4.p(), (*this).inner);
                     t_4.live()
                 },
             );
@@ -3386,24 +3446,24 @@ impl ArrayOf_3_Domain_Simd128_Lambda {
     pub unsafe fn call_b118(
         ret: *mut AggregateOfImpl_array_Simd128_3_fe02,
         this: *const Self,
-        I: integral_constant_usize_0,
-        I_2: integral_constant_usize_1,
-        I_3: integral_constant_usize_2,
+        I: integral_constant<usize>,
+        I_2: integral_constant<usize>,
+        I_3: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, Domain_Simd128);
-            rt::temp!(t_2, Domain_Simd128);
-            rt::temp!(t_3, Domain_Simd128);
-            Domain_Simd128::ctor(t_1.p(), (*this).inner);
+            rt::temp!(t_1, Domain<Simd128>);
+            rt::temp!(t_2, Domain<Simd128>);
+            rt::temp!(t_3, Domain<Simd128>);
+            Domain::<Simd128>::ctor_Domain_Simd128_ref(t_1.p(), (*this).inner);
             ArrayOf_Domain_Simd128_da66(
                 ret,
                 t_1.live(),
                 {
-                    Domain_Simd128::ctor(t_2.p(), (*this).inner);
+                    Domain::<Simd128>::ctor_Domain_Simd128_ref(t_2.p(), (*this).inner);
                     t_2.live()
                 },
                 {
-                    Domain_Simd128::ctor(t_3.p(), (*this).inner);
+                    Domain::<Simd128>::ctor_Domain_Simd128_ref(t_3.p(), (*this).inner);
                     t_3.live()
                 },
             );
@@ -3416,15 +3476,15 @@ impl ArrayOf_2_Domain_Simd128_Lambda {
     pub unsafe fn call_1ea5(
         ret: *mut AggregateOfImpl_array_Simd128_2_fa4c,
         this: *const Self,
-        I: integral_constant_usize_0,
-        I_2: integral_constant_usize_1,
+        I: integral_constant<usize>,
+        I_2: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, Domain_Simd128);
-            rt::temp!(t_2, Domain_Simd128);
-            Domain_Simd128::ctor(t_1.p(), (*this).inner);
+            rt::temp!(t_1, Domain<Simd128>);
+            rt::temp!(t_2, Domain<Simd128>);
+            Domain::<Simd128>::ctor_Domain_Simd128_ref(t_1.p(), (*this).inner);
             ArrayOf_Domain_Simd128_Domain_Simd128(ret, t_1.live(), {
-                Domain_Simd128::ctor(t_2.p(), (*this).inner);
+                Domain::<Simd128>::ctor_Domain_Simd128_ref(t_2.p(), (*this).inner);
                 t_2.live()
             });
         }
@@ -3436,30 +3496,30 @@ impl ArrayOf_4_ArbitraryImpl_i32_Lambda {
     pub unsafe fn call_4b2e(
         ret: *mut AggregateOfImpl_array_i32_4_0_8b08,
         this: *const Self,
-        I: integral_constant_usize_0,
-        I_2: integral_constant_usize_1,
-        I_3: integral_constant_usize_2,
-        I_4: integral_constant_usize_3,
+        I: integral_constant<usize>,
+        I_2: integral_constant<usize>,
+        I_3: integral_constant<usize>,
+        I_4: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, ArbitraryImpl_i32);
-            rt::temp!(t_2, ArbitraryImpl_i32);
-            rt::temp!(t_3, ArbitraryImpl_i32);
-            rt::temp!(t_4, ArbitraryImpl_i32);
-            ArbitraryImpl_i32::ctor(t_1.p(), (*this).inner);
+            rt::temp!(t_1, ArbitraryImpl<i32>);
+            rt::temp!(t_2, ArbitraryImpl<i32>);
+            rt::temp!(t_3, ArbitraryImpl<i32>);
+            rt::temp!(t_4, ArbitraryImpl<i32>);
+            ArbitraryImpl::<i32>::ctor_ArbitraryImpl_i32_ref(t_1.p(), (*this).inner);
             ArrayOf_5be8(
                 ret,
                 t_1.live(),
                 {
-                    ArbitraryImpl_i32::ctor(t_2.p(), (*this).inner);
+                    ArbitraryImpl::<i32>::ctor_ArbitraryImpl_i32_ref(t_2.p(), (*this).inner);
                     t_2.live()
                 },
                 {
-                    ArbitraryImpl_i32::ctor(t_3.p(), (*this).inner);
+                    ArbitraryImpl::<i32>::ctor_ArbitraryImpl_i32_ref(t_3.p(), (*this).inner);
                     t_3.live()
                 },
                 {
-                    ArbitraryImpl_i32::ctor(t_4.p(), (*this).inner);
+                    ArbitraryImpl::<i32>::ctor_ArbitraryImpl_i32_ref(t_4.p(), (*this).inner);
                     t_4.live()
                 },
             );
@@ -3472,102 +3532,102 @@ impl ArrayOf_16_InRangeImpl_u8_Lambda {
     pub unsafe fn call_e59d(
         ret: *mut AggregateOfImpl_array_u8_16_0_89f1,
         this: *const Self,
-        I: integral_constant_usize_0,
-        I_2: integral_constant_usize_1,
-        I_3: integral_constant_usize_2,
-        I_4: integral_constant_usize_3,
-        I_5: integral_constant_usize_4,
-        I_6: integral_constant_usize_5,
-        I_7: integral_constant_usize_6,
-        I_8: integral_constant_usize_7,
-        I_9: integral_constant_usize_8,
-        I_10: integral_constant_usize_9,
-        I_11: integral_constant_usize_10,
-        I_12: integral_constant_usize_11,
-        I_13: integral_constant_usize_12,
-        I_14: integral_constant_usize_13,
-        I_15: integral_constant_usize_14,
-        I_16: integral_constant_usize_15,
+        I: integral_constant<usize>,
+        I_2: integral_constant<usize>,
+        I_3: integral_constant<usize>,
+        I_4: integral_constant<usize>,
+        I_5: integral_constant<usize>,
+        I_6: integral_constant<usize>,
+        I_7: integral_constant<usize>,
+        I_8: integral_constant<usize>,
+        I_9: integral_constant<usize>,
+        I_10: integral_constant<usize>,
+        I_11: integral_constant<usize>,
+        I_12: integral_constant<usize>,
+        I_13: integral_constant<usize>,
+        I_14: integral_constant<usize>,
+        I_15: integral_constant<usize>,
+        I_16: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, InRangeImpl_u8);
-            rt::temp!(t_2, InRangeImpl_u8);
-            rt::temp!(t_3, InRangeImpl_u8);
-            rt::temp!(t_4, InRangeImpl_u8);
-            rt::temp!(t_5, InRangeImpl_u8);
-            rt::temp!(t_6, InRangeImpl_u8);
-            rt::temp!(t_7, InRangeImpl_u8);
-            rt::temp!(t_8, InRangeImpl_u8);
-            rt::temp!(t_9, InRangeImpl_u8);
-            rt::temp!(t_10, InRangeImpl_u8);
-            rt::temp!(t_11, InRangeImpl_u8);
-            rt::temp!(t_12, InRangeImpl_u8);
-            rt::temp!(t_13, InRangeImpl_u8);
-            rt::temp!(t_14, InRangeImpl_u8);
-            rt::temp!(t_15, InRangeImpl_u8);
-            rt::temp!(t_16, InRangeImpl_u8);
-            InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_1.p(), (*this).inner);
+            rt::temp!(t_1, InRangeImpl<u8>);
+            rt::temp!(t_2, InRangeImpl<u8>);
+            rt::temp!(t_3, InRangeImpl<u8>);
+            rt::temp!(t_4, InRangeImpl<u8>);
+            rt::temp!(t_5, InRangeImpl<u8>);
+            rt::temp!(t_6, InRangeImpl<u8>);
+            rt::temp!(t_7, InRangeImpl<u8>);
+            rt::temp!(t_8, InRangeImpl<u8>);
+            rt::temp!(t_9, InRangeImpl<u8>);
+            rt::temp!(t_10, InRangeImpl<u8>);
+            rt::temp!(t_11, InRangeImpl<u8>);
+            rt::temp!(t_12, InRangeImpl<u8>);
+            rt::temp!(t_13, InRangeImpl<u8>);
+            rt::temp!(t_14, InRangeImpl<u8>);
+            rt::temp!(t_15, InRangeImpl<u8>);
+            rt::temp!(t_16, InRangeImpl<u8>);
+            InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_1.p(), (*this).inner);
             ArrayOf_InRangeImpl_u8_e709(
                 ret,
                 t_1.live(),
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_2.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_2.p(), (*this).inner);
                     t_2.live()
                 },
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_3.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_3.p(), (*this).inner);
                     t_3.live()
                 },
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_4.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_4.p(), (*this).inner);
                     t_4.live()
                 },
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_5.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_5.p(), (*this).inner);
                     t_5.live()
                 },
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_6.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_6.p(), (*this).inner);
                     t_6.live()
                 },
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_7.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_7.p(), (*this).inner);
                     t_7.live()
                 },
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_8.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_8.p(), (*this).inner);
                     t_8.live()
                 },
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_9.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_9.p(), (*this).inner);
                     t_9.live()
                 },
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_10.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_10.p(), (*this).inner);
                     t_10.live()
                 },
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_11.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_11.p(), (*this).inner);
                     t_11.live()
                 },
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_12.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_12.p(), (*this).inner);
                     t_12.live()
                 },
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_13.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_13.p(), (*this).inner);
                     t_13.live()
                 },
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_14.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_14.p(), (*this).inner);
                     t_14.live()
                 },
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_15.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_15.p(), (*this).inner);
                     t_15.live()
                 },
                 {
-                    InRangeImpl_u8::internal_ctor_InRangeImpl_u8_ref_b7501(t_16.p(), (*this).inner);
+                    InRangeImpl::<u8>::internal_ctor_InRangeImpl_u8_ref_b7501(t_16.p(), (*this).inner);
                     t_16.live()
                 },
             );
@@ -3589,26 +3649,26 @@ impl ArrayOf_16_InRangeImpl_u8_Lambda {
 //
 pub unsafe fn ConstructorOf_FuzzBinopOp_6c6f(
     ret: *mut MapImpl_Lambda_8872,
-    inner: *mut InRangeImpl_i32,
-    inner_2: *mut InRangeImpl_i32,
+    inner: *mut InRangeImpl<i32>,
+    inner_2: *mut InRangeImpl<i32>,
     inner_3: *mut MapImpl_Lambda_InRangeImpl_i32,
 ) {
     // TODO(sbenzaquen): Consider using a custom impl instead of Map for better
     // diagnostics.
     {
-        rt::temp!(t_1, InRangeImpl_i32);
-        rt::temp!(t_2, InRangeImpl_i32);
+        rt::temp!(t_1, InRangeImpl<i32>);
+        rt::temp!(t_2, InRangeImpl<i32>);
         rt::temp!(t_3, MapImpl_Lambda_InRangeImpl_i32);
         NamedMap_Lambda_9382(
             ret,
             GetTypeName_FuzzBinopOp(),
-            ConstructorOf_FuzzBinopOp_6c6f_Lambda { _empty: 0 },
+            ConstructorOf_FuzzBinopOp_6c6f_Lambda { _empty: 0, _of: std::marker::PhantomData },
             {
-                InRangeImpl_i32::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
+                InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
                 t_1.live()
             },
             {
-                InRangeImpl_i32::internal_ctor_InRangeImpl_i32_ref_7193b(t_2.p(), inner_2);
+                InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_2.p(), inner_2);
                 t_2.live()
             },
             {
@@ -3626,28 +3686,28 @@ pub unsafe fn ConstructorOf_RefType_d3ff(
     ret: *mut MapImpl_Lambda_3383,
     inner: *mut VariantOfImpl_53a7,
     inner_2: *mut ElementOfImpl_SharedFlag,
-    inner_3: *mut ElementOfImpl_Nullability,
+    inner_3: *mut ElementOfImpl<Nullability, vector_Nullability>,
 ) {
     // TODO(sbenzaquen): Consider using a custom impl instead of Map for better
     // diagnostics.
     {
         rt::temp!(t_1, VariantOfImpl_53a7);
         rt::temp!(t_2, ElementOfImpl_SharedFlag);
-        rt::temp!(t_3, ElementOfImpl_Nullability);
+        rt::temp!(t_3, ElementOfImpl<Nullability, vector_Nullability>);
         NamedMap_Lambda_6c1e(
             ret,
             GetTypeName_RefType(),
-            ConstructorOf_RefType_d3ff_Lambda { _empty: 0 },
+            ConstructorOf_RefType_d3ff_Lambda { _empty: 0, _of: std::marker::PhantomData },
             {
                 VariantOfImpl_53a7::internal_ctor_VariantOfImpl_53a7_ref_32012(t_1.p(), inner);
                 t_1.live()
             },
             {
-                *t_2.p() = ElementOfImpl_SharedFlag::new(inner_2);
+                *t_2.p() = ElementOfImpl_SharedFlag::new_ElementOfImpl_SharedFlag_ref(inner_2);
                 t_2.live()
             },
             {
-                *t_3.p() = ElementOfImpl_Nullability::new(inner_3);
+                *t_3.p() = ElementOfImpl::<Nullability, vector_Nullability>::new_ElementOfImpl_Nullability_ref(inner_3);
                 t_3.live()
             },
         );
@@ -3669,7 +3729,7 @@ pub unsafe fn ConstructorOf_SubType_ccc0(
         NamedMap_Lambda_f65c(
             ret,
             GetTypeName_SubType(),
-            ConstructorOf_SubType_ccc0_Lambda { _empty: 0 },
+            ConstructorOf_SubType_ccc0_Lambda { _empty: 0, _of: std::marker::PhantomData },
             {
                 VariantOfImpl_fd79::internal_ctor_VariantOfImpl_fd79_ref_42042(t_1.p(), inner);
                 t_1.live()
@@ -3691,10 +3751,18 @@ pub unsafe fn ConstructorOf_ValType_789e(ret: *mut MapImpl_Lambda_e38c, inner: *
     // diagnostics.
     {
         rt::temp!(t_1, AggregateOfImpl_NumType_1_7ad2);
-        NamedMap_Lambda_1ce7(ret, GetTypeName_ValType(), ConstructorOf_ValType_789e_Lambda { _empty: 0 }, {
-            AggregateOfImpl_NumType_1_7ad2::internal_ctor_AggregateOfImpl_NumType_1_7ad2_ref_f6408(t_1.p(), inner);
-            t_1.live()
-        });
+        NamedMap_Lambda_1ce7(
+            ret,
+            GetTypeName_ValType(),
+            internal_no_adl_ConstructorOf_Lambda_1075_c851b::<AggregateOfImpl_NumType_1_7ad2> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
+            {
+                AggregateOfImpl_NumType_1_7ad2::internal_ctor_AggregateOfImpl_NumType_1_7ad2_ref_f6408(t_1.p(), inner);
+                t_1.live()
+            },
+        );
     }
 }
 
@@ -3703,44 +3771,53 @@ pub unsafe fn ConstructorOf_ValType_d1cd(ret: *mut MapImpl_Lambda_5faa, inner: *
     // diagnostics.
     {
         rt::temp!(t_1, VariantOfImpl_8c94);
-        NamedMap_Lambda_4846(ret, GetTypeName_ValType(), ConstructorOf_ValType_d1cd_Lambda { _empty: 0 }, {
-            VariantOfImpl_8c94::internal_ctor_VariantOfImpl_8c94_ref_2c6f5(t_1.p(), inner);
-            t_1.live()
-        });
+        NamedMap_Lambda_4846(
+            ret,
+            GetTypeName_ValType(),
+            internal_no_adl_ConstructorOf_Lambda_1075_c851b::<VariantOfImpl_8c94> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
+            {
+                VariantOfImpl_8c94::internal_ctor_VariantOfImpl_8c94_ref_2c6f5(t_1.p(), inner);
+                t_1.live()
+            },
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConstructorOf_FuzzBinopOp_6c6f_Lambda {
+pub struct internal_no_adl_ConstructorOf_Lambda_1075_bcd37<T, Inner0, Inner1, Inner2> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<(T, Inner0, Inner1, Inner2)>,
 }
+
+pub type ConstructorOf_FuzzBinopOp_6c6f_Lambda = internal_no_adl_ConstructorOf_Lambda_1075_bcd37<
+    FuzzBinopOp,
+    InRangeImpl<i32>,
+    InRangeImpl<i32>,
+    MapImpl_Lambda_InRangeImpl_i32,
+>;
+
+pub type ConstructorOf_RefType_d3ff_Lambda = internal_no_adl_ConstructorOf_Lambda_1075_bcd37<
+    RefType,
+    VariantOfImpl_53a7,
+    ElementOfImpl_SharedFlag,
+    ElementOfImpl<Nullability, vector_Nullability>,
+>;
+
+pub type ConstructorOf_SubType_ccc0_Lambda =
+    internal_no_adl_ConstructorOf_Lambda_1075_bcd37<SubType, VariantOfImpl_fd79, ArbitraryImpl_bool, OneOfImpl_bebd>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConstructorOf_RefType_d3ff_Lambda {
+pub struct internal_no_adl_ConstructorOf_Lambda_1075_c851b<Inner0> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Inner0>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConstructorOf_SubType_ccc0_Lambda {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConstructorOf_ValType_789e_Lambda {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConstructorOf_ValType_d1cd_Lambda {
-    pub _empty: u8,
-}
-
-impl ConstructorOf_ValType_789e_Lambda {
+impl internal_no_adl_ConstructorOf_Lambda_1075_c851b<AggregateOfImpl_NumType_1_7ad2> {
     #[inline]
     pub unsafe fn call_NumType(this: *const Self, args: NumType) -> ValType {
         ValType::new(variant_NumType_RefType::new_NumType_0_0_0_NumType_0_0(args))
@@ -3763,7 +3840,7 @@ impl ConstructorOf_RefType_d3ff_Lambda {
     pub unsafe fn call_7cf8(
         this: *const Self,
         args: variant_GenericKind_u32,
-        args_2: SharedFlag,
+        args_2: StrongAlias<SharedFlagTag, bool>,
         args_3: Nullability,
     ) -> RefType {
         RefType::new(args, args_2, args_3)
@@ -3787,7 +3864,7 @@ impl ConstructorOf_SubType_ccc0_Lambda {
     }
 }
 
-impl ConstructorOf_ValType_d1cd_Lambda {
+impl internal_no_adl_ConstructorOf_Lambda_1075_c851b<VariantOfImpl_8c94> {
     #[inline]
     pub unsafe fn call_variant_NumType_RefType(this: *const Self, args: *mut variant_NumType_RefType) -> ValType {
         ValType::new(*args)

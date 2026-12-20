@@ -29,24 +29,25 @@
 //
 // From third_party/googletest/src/googletest/src/gtest-matchers.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    EqMatcher_string, Eq_string, MatcherBase_string, MatcherBase_string_ref, MatcherBase_string_view,
-    MatcherBase_string_view_ref, Matcher_string, Matcher_string_VTABLE, Matcher_string_ref, Matcher_string_ref_VTABLE,
-    Matcher_string_view, Matcher_string_view_VTABLE, Matcher_string_view_ref, Matcher_string_view_ref_VTABLE,
+    EqMatcher, Eq_string, MatcherBase, MatcherBase_string_view, MatcherBase_string_view_ref, Matcher_string,
+    Matcher_string_VTABLE, Matcher_string_ref, Matcher_string_ref_VTABLE, Matcher_string_view,
+    Matcher_string_view_VTABLE, Matcher_string_view_ref, Matcher_string_view_ref_VTABLE,
 };
 
 impl Matcher_string_ref {
     // Constructs a matcher that matches a const std::string& whose value is
     // equal to s.
     pub unsafe fn ctor_string_ref(this: *mut Self, s: *const string) {
-        *(this as *mut MatcherBase_string_ref) = MatcherBase_string_ref::new();
+        *(this as *mut MatcherBase<*const string, string>) = MatcherBase::<*const string, string>::internal_new_ed8ac();
         (*this).base.base.vptr = &raw const Matcher_string_ref_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_3, string);
-            rt::temp!(t_2, EqMatcher_string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_1, Self);
             Self::ctor_EqMatcher_string_void(t_1.p(), {
                 Eq_string(t_2.p(), {
@@ -62,15 +63,15 @@ impl Matcher_string_ref {
     // Constructs a matcher that matches a const std::string& whose value is
     // equal to s.
     pub unsafe fn ctor(this: *mut Self, s: *const i8) {
-        *(this as *mut MatcherBase_string_ref) = MatcherBase_string_ref::new();
+        *(this as *mut MatcherBase<*const string, string>) = MatcherBase::<*const string, string>::internal_new_ed8ac();
         (*this).base.base.vptr = &raw const Matcher_string_ref_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_3, string);
-            rt::temp!(t_2, EqMatcher_string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_1, Self);
             Self::ctor_EqMatcher_string_void(t_1.p(), {
                 Eq_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), s, rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), s, rt::zeroed!(allocator<i8>));
                     t_3.live()
                 });
                 t_2.live()
@@ -84,11 +85,11 @@ impl Matcher_string {
     // Constructs a matcher that matches a std::string whose value is equal to
     // s.
     pub unsafe fn ctor_string_ref(this: *mut Self, s: *const string) {
-        *(this as *mut MatcherBase_string) = MatcherBase_string::new();
+        *(this as *mut MatcherBase<string, string>) = MatcherBase::<string, string>::internal_new_1e32f();
         (*this).base.base.vptr = &raw const Matcher_string_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_3, string);
-            rt::temp!(t_2, EqMatcher_string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_1, Self);
             Self::ctor_EqMatcher_string_void(t_1.p(), {
                 Eq_string(t_2.p(), {
@@ -104,15 +105,15 @@ impl Matcher_string {
     // Constructs a matcher that matches a std::string whose value is equal to
     // s.
     pub unsafe fn ctor(this: *mut Self, s: *const i8) {
-        *(this as *mut MatcherBase_string) = MatcherBase_string::new();
+        *(this as *mut MatcherBase<string, string>) = MatcherBase::<string, string>::internal_new_1e32f();
         (*this).base.base.vptr = &raw const Matcher_string_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_3, string);
-            rt::temp!(t_2, EqMatcher_string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_1, Self);
             Self::ctor_EqMatcher_string_void(t_1.p(), {
                 Eq_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), s, rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), s, rt::zeroed!(allocator<i8>));
                     t_3.live()
                 });
                 t_2.live()
@@ -126,11 +127,11 @@ impl Matcher_string_view_ref {
     // Constructs a matcher that matches a const StringView& whose value is
     // equal to s.
     pub unsafe fn ctor_string_ref(this: *mut Self, s: *const string) {
-        *(this as *mut MatcherBase_string_view_ref) = MatcherBase_string_view_ref::new();
+        *(this as *mut MatcherBase_string_view_ref) = MatcherBase_string_view_ref::internal_new_24069();
         (*this).base.base.vptr = &raw const Matcher_string_view_ref_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_3, string);
-            rt::temp!(t_2, EqMatcher_string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_1, Self);
             Self::ctor_EqMatcher_string_void(t_1.p(), {
                 Eq_string(t_2.p(), {
@@ -146,15 +147,15 @@ impl Matcher_string_view_ref {
     // Constructs a matcher that matches a const StringView& whose value is
     // equal to s.
     pub unsafe fn ctor(this: *mut Self, s: *const i8) {
-        *(this as *mut MatcherBase_string_view_ref) = MatcherBase_string_view_ref::new();
+        *(this as *mut MatcherBase_string_view_ref) = MatcherBase_string_view_ref::internal_new_24069();
         (*this).base.base.vptr = &raw const Matcher_string_view_ref_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_3, string);
-            rt::temp!(t_2, EqMatcher_string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_1, Self);
             Self::ctor_EqMatcher_string_void(t_1.p(), {
                 Eq_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), s, rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), s, rt::zeroed!(allocator<i8>));
                     t_3.live()
                 });
                 t_2.live()
@@ -165,16 +166,16 @@ impl Matcher_string_view_ref {
 
     // Constructs a matcher that matches a const StringView& whose value is
     // equal to s.
-    pub unsafe fn ctor_string_view(this: *mut Self, s: string_view) {
-        *(this as *mut MatcherBase_string_view_ref) = MatcherBase_string_view_ref::new();
+    pub unsafe fn ctor_string_view(this: *mut Self, s: basic_string_view<i8, char_traits_i8>) {
+        *(this as *mut MatcherBase_string_view_ref) = MatcherBase_string_view_ref::internal_new_24069();
         (*this).base.base.vptr = &raw const Matcher_string_view_ref_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_3, string);
-            rt::temp!(t_2, EqMatcher_string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_1, Self);
             Self::ctor_EqMatcher_string_void(t_1.p(), {
                 Eq_string(t_2.p(), {
-                    string::ctor_string_view_0(t_3.p(), s, rt::zeroed!(allocator_i8));
+                    string::ctor_string_view_0(t_3.p(), s, rt::zeroed!(allocator<i8>));
                     t_3.live()
                 });
                 t_2.live()
@@ -188,11 +189,11 @@ impl Matcher_string_view {
     // Constructs a matcher that matches a StringView whose value is equal to
     // s.
     pub unsafe fn ctor_string_ref(this: *mut Self, s: *const string) {
-        *(this as *mut MatcherBase_string_view) = MatcherBase_string_view::new();
+        *(this as *mut MatcherBase_string_view) = MatcherBase_string_view::internal_new_7198f();
         (*this).base.base.vptr = &raw const Matcher_string_view_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_3, string);
-            rt::temp!(t_2, EqMatcher_string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_1, Self);
             Self::ctor_EqMatcher_string_void(t_1.p(), {
                 Eq_string(t_2.p(), {
@@ -208,15 +209,15 @@ impl Matcher_string_view {
     // Constructs a matcher that matches a StringView whose value is equal to
     // s.
     pub unsafe fn ctor(this: *mut Self, s: *const i8) {
-        *(this as *mut MatcherBase_string_view) = MatcherBase_string_view::new();
+        *(this as *mut MatcherBase_string_view) = MatcherBase_string_view::internal_new_7198f();
         (*this).base.base.vptr = &raw const Matcher_string_view_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_3, string);
-            rt::temp!(t_2, EqMatcher_string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_1, Self);
             Self::ctor_EqMatcher_string_void(t_1.p(), {
                 Eq_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), s, rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), s, rt::zeroed!(allocator<i8>));
                     t_3.live()
                 });
                 t_2.live()
@@ -227,16 +228,16 @@ impl Matcher_string_view {
 
     // Constructs a matcher that matches a StringView whose value is equal to
     // s.
-    pub unsafe fn ctor_string_view(this: *mut Self, s: string_view) {
-        *(this as *mut MatcherBase_string_view) = MatcherBase_string_view::new();
+    pub unsafe fn ctor_string_view(this: *mut Self, s: basic_string_view<i8, char_traits_i8>) {
+        *(this as *mut MatcherBase_string_view) = MatcherBase_string_view::internal_new_7198f();
         (*this).base.base.vptr = &raw const Matcher_string_view_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_3, string);
-            rt::temp!(t_2, EqMatcher_string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_1, Self);
             Self::ctor_EqMatcher_string_void(t_1.p(), {
                 Eq_string(t_2.p(), {
-                    string::ctor_string_view_0(t_3.p(), s, rt::zeroed!(allocator_i8));
+                    string::ctor_string_view_0(t_3.p(), s, rt::zeroed!(allocator<i8>));
                     t_3.live()
                 });
                 t_2.live()

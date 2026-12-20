@@ -463,12 +463,26 @@ pub fn function_of_stub(stub: usize) -> usize {
     if cfg!(feature = "rattle") { function } else { unsafe { *(function as *const usize).sub(1) } }
 }
 
+/// The machine code of a function, whose name the symbol table has. `function` is a plain `fn`, a stub or already code. A signal handler may ask.
+pub fn code_of(function: usize) -> usize {
+    let function = function_of_stub(function);
+    if let Some(code) = code_of_foreign(function) {
+        return code;
+    }
+    if !cfg!(feature = "rattle") || INTERPRETED || !is_plain(function) {
+        return function;
+    }
+    unsafe { *(function as *const usize).sub(1) }
+}
+
 /// For a thread where a signal handler may run before any machine code did. Rattle's runtime has to have set r14 on the way here: for `main`, and for an
 /// `extern "C" fn` in C's calls. The first thread of a program also finds the functions of `direct`.
 pub fn prepare_thread() {
     if !INTERPRETED {
         rt_prepare_thread(is_free());
     }
+    #[cfg(feature = "heap")]
+    crate::heap::prepare();
     crate::direct::prepare();
 }
 

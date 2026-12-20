@@ -10,9 +10,8 @@
 // From third_party/libc++/src/include/__format/unicode.h
 
 use crate::lib::__format::extended_grapheme_cluster_table::{__get_property, __property, __property_};
-use crate::lib::__iterator::wrap_iter::{__wrap_iter_const_i8_ptr, op_eq___wrap_iter_const_i8_ptr_ref};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_sub_T_T_218_d2053, __wrap_iter};
 use crate::lib::__utility::unreachable::__libcpp_unreachable;
-use crate::src::copies::lib::__iterator::wrap_iter::op_sub_const_i8_ptr;
 use crate::test_::shared::copies::lib::__bit::countl::countl_one_u8;
 
 // Helper struct for the result of a consume operation.
@@ -70,16 +69,13 @@ pub unsafe fn __is_surrogate(__value: u32) -> bool { __value >= 0xd800 && __valu
 pub unsafe fn __is_code_point(__value: u32) -> bool { __value <= 0x10ffff }
 
 #[inline]
-pub unsafe fn __is_continuation___wrap_iter_const_i8_ptr(
-    mut __char: __wrap_iter_const_i8_ptr,
-    mut __count: i32,
-) -> bool {
+pub unsafe fn __is_continuation___wrap_iter_const_i8_ptr(mut __char: __wrap_iter<*const i8>, mut __count: i32) -> bool {
     loop {
-        if (*__char.__Cr_op_deref_const_ec9da() as i32 & 0b1100_0000) != 0b1000_0000 {
+        if (*__char.op_deref() as i32 & 0b1100_0000) != 0b1000_0000 {
             return false;
         }
         __count = __count.wrapping_sub(1);
-        __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut __char);
+        __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut __char);
         if __count == 0 {
             break;
         }
@@ -91,23 +87,21 @@ pub unsafe fn __is_continuation___wrap_iter_const_i8_ptr(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __code_point_view_i8 {
-    pub __first_: __wrap_iter_const_i8_ptr,
-    pub __last_: __wrap_iter_const_i8_ptr,
+    pub __first_: __wrap_iter<*const i8>,
+    pub __last_: __wrap_iter<*const i8>,
 }
 
 impl __code_point_view_i8 {
     #[inline]
-    pub unsafe fn new(__first: __wrap_iter_const_i8_ptr, __last: __wrap_iter_const_i8_ptr) -> Self {
+    pub unsafe fn new(__first: __wrap_iter<*const i8>, __last: __wrap_iter<*const i8>) -> Self {
         Self { __first_: __first, __last_: __last }
     }
 
     #[inline]
-    pub unsafe fn __at_end(this: *const Self) -> bool {
-        op_eq___wrap_iter_const_i8_ptr_ref((*this).__first_, (*this).__last_)
-    }
+    pub unsafe fn __at_end(this: *const Self) -> bool { __Cr_op_eq_T_T_1f82b::<i8>((*this).__first_, (*this).__last_) }
 
     #[inline]
-    pub unsafe fn __position(self) -> __wrap_iter_const_i8_ptr { self.__first_ }
+    pub unsafe fn __position(self) -> __wrap_iter<*const i8> { self.__first_ }
 
     // https://www.unicode.org/versions/latest/ch03.pdf#G7404
     // Based on Table 3-7, Well-Formed UTF-8 Byte Sequences
@@ -136,13 +130,13 @@ impl __code_point_view_i8 {
         // Based on the number of leading 1 bits the number of code units in the
         // code point can be determined. See
         // https://en.wikipedia.org/wiki/UTF-8#Encoding
-        match countl_one_u8(*(*this).__first_.__Cr_op_deref_const_ec9da() as u8) {
+        match countl_one_u8(*(*this).__first_.op_deref() as u8) {
             0 => {
                 return {
                     let mut v_1 = rt::room!(__consume_result);
                     v_1.bits = 0;
                     v_1.set___code_point(
-                        *__wrap_iter_const_i8_ptr::op_post_inc(&raw mut (*this).__first_, 0).__Cr_op_deref_const_ec9da()
+                        *__wrap_iter::<*const i8>::__Cr_op_post_inc_i32_051b7(&raw mut (*this).__first_, 0).op_deref()
                             as u8 as u32,
                     );
                     v_1.set___status(__consume_result::__ok);
@@ -150,17 +144,17 @@ impl __code_point_view_i8 {
                 };
             }
             2 => 'switch: {
-                if op_sub_const_i8_ptr((*this).__last_, (*this).__first_) < 2
-                    || !__is_continuation___wrap_iter_const_i8_ptr((*this).__first_.op_add(1), 1)
+                if __Cr_op_sub_T_T_218_d2053::<i8>((*this).__last_, (*this).__first_) < 2
+                    || !__is_continuation___wrap_iter_const_i8_ptr((*this).__first_.__Cr_op_add_isize_const_3e81d(1), 1)
                 {
                     break 'switch;
                 }
-                let mut value = (*__wrap_iter_const_i8_ptr::op_post_inc(&raw mut (*this).__first_, 0)
-                    .__Cr_op_deref_const_ec9da() as u8
+                let mut value = (*__wrap_iter::<*const i8>::__Cr_op_post_inc_i32_051b7(&raw mut (*this).__first_, 0)
+                    .op_deref() as u8
                     & 0x1f) as u32;
                 value <<= 6;
-                value |= (*__wrap_iter_const_i8_ptr::op_post_inc(&raw mut (*this).__first_, 0)
-                    .__Cr_op_deref_const_ec9da() as u8
+                value |= (*__wrap_iter::<*const i8>::__Cr_op_post_inc_i32_051b7(&raw mut (*this).__first_, 0).op_deref()
+                    as u8
                     & 0x3f) as u32;
                 // These values should be encoded in 1 UTF-8 code unit.
                 if value < 0x0080 {
@@ -174,21 +168,21 @@ impl __code_point_view_i8 {
                 };
             }
             3 => 'switch: {
-                if op_sub_const_i8_ptr((*this).__last_, (*this).__first_) < 3
-                    || !__is_continuation___wrap_iter_const_i8_ptr((*this).__first_.op_add(1), 2)
+                if __Cr_op_sub_T_T_218_d2053::<i8>((*this).__last_, (*this).__first_) < 3
+                    || !__is_continuation___wrap_iter_const_i8_ptr((*this).__first_.__Cr_op_add_isize_const_3e81d(1), 2)
                 {
                     break 'switch;
                 }
-                let mut value_2 = (*__wrap_iter_const_i8_ptr::op_post_inc(&raw mut (*this).__first_, 0)
-                    .__Cr_op_deref_const_ec9da() as u8
+                let mut value_2 = (*__wrap_iter::<*const i8>::__Cr_op_post_inc_i32_051b7(&raw mut (*this).__first_, 0)
+                    .op_deref() as u8
                     & 0x0f) as u32;
                 value_2 <<= 6;
-                value_2 |= (*__wrap_iter_const_i8_ptr::op_post_inc(&raw mut (*this).__first_, 0)
-                    .__Cr_op_deref_const_ec9da() as u8
+                value_2 |= (*__wrap_iter::<*const i8>::__Cr_op_post_inc_i32_051b7(&raw mut (*this).__first_, 0)
+                    .op_deref() as u8
                     & 0x3f) as u32;
                 value_2 <<= 6;
-                value_2 |= (*__wrap_iter_const_i8_ptr::op_post_inc(&raw mut (*this).__first_, 0)
-                    .__Cr_op_deref_const_ec9da() as u8
+                value_2 |= (*__wrap_iter::<*const i8>::__Cr_op_post_inc_i32_051b7(&raw mut (*this).__first_, 0)
+                    .op_deref() as u8
                     & 0x3f) as u32;
                 // These values should be encoded in 1 or 2 UTF-8 code units.
                 if value_2 < 0x0800 {
@@ -206,25 +200,25 @@ impl __code_point_view_i8 {
                 };
             }
             4 => 'switch: {
-                if op_sub_const_i8_ptr((*this).__last_, (*this).__first_) < 4
-                    || !__is_continuation___wrap_iter_const_i8_ptr((*this).__first_.op_add(1), 3)
+                if __Cr_op_sub_T_T_218_d2053::<i8>((*this).__last_, (*this).__first_) < 4
+                    || !__is_continuation___wrap_iter_const_i8_ptr((*this).__first_.__Cr_op_add_isize_const_3e81d(1), 3)
                 {
                     break 'switch;
                 }
-                let mut value_3 = (*__wrap_iter_const_i8_ptr::op_post_inc(&raw mut (*this).__first_, 0)
-                    .__Cr_op_deref_const_ec9da() as u8
+                let mut value_3 = (*__wrap_iter::<*const i8>::__Cr_op_post_inc_i32_051b7(&raw mut (*this).__first_, 0)
+                    .op_deref() as u8
                     & 7) as u32;
                 value_3 <<= 6;
-                value_3 |= (*__wrap_iter_const_i8_ptr::op_post_inc(&raw mut (*this).__first_, 0)
-                    .__Cr_op_deref_const_ec9da() as u8
+                value_3 |= (*__wrap_iter::<*const i8>::__Cr_op_post_inc_i32_051b7(&raw mut (*this).__first_, 0)
+                    .op_deref() as u8
                     & 0x3f) as u32;
                 value_3 <<= 6;
-                value_3 |= (*__wrap_iter_const_i8_ptr::op_post_inc(&raw mut (*this).__first_, 0)
-                    .__Cr_op_deref_const_ec9da() as u8
+                value_3 |= (*__wrap_iter::<*const i8>::__Cr_op_post_inc_i32_051b7(&raw mut (*this).__first_, 0)
+                    .op_deref() as u8
                     & 0x3f) as u32;
                 value_3 <<= 6;
-                value_3 |= (*__wrap_iter_const_i8_ptr::op_post_inc(&raw mut (*this).__first_, 0)
-                    .__Cr_op_deref_const_ec9da() as u8
+                value_3 |= (*__wrap_iter::<*const i8>::__Cr_op_post_inc_i32_051b7(&raw mut (*this).__first_, 0)
+                    .op_deref() as u8
                     & 0x3f) as u32;
                 // These values should be encoded in 1, 2, or 3 UTF-8 code units.
                 if value_3 < 0x10000 {
@@ -246,7 +240,7 @@ impl __code_point_view_i8 {
         // An invalid number of leading ones can be garbage or a code unit in the
         // middle of a code point. By consuming one code unit the parser may get
         // "in sync" after a few code units.
-        __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut (*this).__first_);
+        __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut (*this).__first_);
         __consume_result_error
     }
 }
@@ -526,10 +520,24 @@ pub struct __extended_grapheme_cluster_view_i8 {
 
 impl __extended_grapheme_cluster_view_i8 {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, __first: __wrap_iter_const_i8_ptr, __last: __wrap_iter_const_i8_ptr) {
+    pub unsafe fn ctor(this: *mut Self, __first: __wrap_iter<*const i8>, __last: __wrap_iter<*const i8>) {
         (*this).__code_point_view_ = __code_point_view_i8::new(__first, __last);
-        let t_2: __consume_result = __code_point_view_i8::__consume(&raw mut (*this).__code_point_view_);
+        let t_2 = __code_point_view_i8::__consume(&raw mut (*this).__code_point_view_);
         (*this).__at_break_ = __extended_grapheme_cluster_break::new(t_2.__code_point());
+    }
+
+    #[inline]
+    pub unsafe fn __consume(this: *mut Self) -> __extended_grapheme_cluster_view_i8___cluster {
+        let code_point = __extended_grapheme_cluster_break::__current_code_point(&raw const (*this).__at_break_);
+        let mut position = (*this).__code_point_view_.__position();
+        while !__code_point_view_i8::__at_end(&raw const (*this).__code_point_view_) {
+            let t_2 = __code_point_view_i8::__consume(&raw mut (*this).__code_point_view_);
+            if __extended_grapheme_cluster_break::call(&raw mut (*this).__at_break_, t_2.__code_point()) {
+                break;
+            }
+            position = (*this).__code_point_view_.__position();
+        }
+        __extended_grapheme_cluster_view_i8___cluster { __code_point_: code_point, __last_: position }
     }
 }
 
@@ -545,21 +553,5 @@ pub struct __extended_grapheme_cluster_view_i8___cluster {
     //
     // It's expected the caller has the start position and thus can determine
     // the code unit range of the extended grapheme cluster.
-    pub __last_: __wrap_iter_const_i8_ptr,
-}
-
-impl __extended_grapheme_cluster_view_i8 {
-    #[inline]
-    pub unsafe fn __consume(this: *mut Self) -> __extended_grapheme_cluster_view_i8___cluster {
-        let code_point = __extended_grapheme_cluster_break::__current_code_point(&raw const (*this).__at_break_);
-        let mut position: __wrap_iter_const_i8_ptr = (*this).__code_point_view_.__position();
-        while !__code_point_view_i8::__at_end(&raw const (*this).__code_point_view_) {
-            let t_2: __consume_result = __code_point_view_i8::__consume(&raw mut (*this).__code_point_view_);
-            if __extended_grapheme_cluster_break::call(&raw mut (*this).__at_break_, t_2.__code_point()) {
-                break;
-            }
-            position = (*this).__code_point_view_.__position();
-        }
-        __extended_grapheme_cluster_view_i8___cluster { __code_point_: code_point, __last_: position }
-    }
+    pub __last_: __wrap_iter<*const i8>,
 }

@@ -9,9 +9,7 @@
 //
 // From third_party/libc++/src/include/__memory/allocation_guard.h
 
-use crate::src::snapshot::copies::lib::__memory::allocator::allocator___list_node_RootIndex_void_ptr;
-use crate::src::snapshot::copies::lib::__memory::allocator_traits::allocator_traits_ac24;
-use crate::src::snapshot::copies::lib::list::__list_node_RootIndex_void_ptr;
+use crate::lib::__memory::allocation_guard::__allocation_guard_31cd;
 
 // Helper class to allocate memory using an Allocator in an exception safe
 // manner.
@@ -32,43 +30,7 @@ use crate::src::snapshot::copies::lib::list::__list_node_RootIndex_void_ptr;
 //
 // This is similar to a unique_ptr, except it's easier to use with a
 // custom allocator.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __allocation_guard_31cd {
-    pub __alloc_: allocator___list_node_RootIndex_void_ptr,
-    pub __n_: usize,
-    pub __ptr_: *mut __list_node_RootIndex_void_ptr,
-}
-
 impl rt::Destroy for __allocation_guard_31cd {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __allocation_guard_31cd) { __allocation_guard_31cd::dtor(this) }
-}
-
-impl __allocation_guard_31cd {
-    #[inline]
-    pub unsafe fn ctor_4475(this: *mut Self, __alloc: allocator___list_node_RootIndex_void_ptr, __n: usize) {
-        (*this).__n_ = __n;
-        (*this).__ptr_ = allocator_traits_ac24::allocate(&raw mut (*this).__alloc_, (*this).__n_);
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::__destroy(this); }
-
-    #[inline]
-    pub unsafe fn __release_ptr(this: *mut Self) -> *mut __list_node_RootIndex_void_ptr {
-        let tmp = (*this).__ptr_;
-        (*this).__ptr_ = std::ptr::null_mut::<__list_node_RootIndex_void_ptr>();
-        tmp
-    }
-
-    #[inline]
-    pub unsafe fn __get(this: *const Self) -> *mut __list_node_RootIndex_void_ptr { (*this).__ptr_ }
-
-    #[inline]
-    pub unsafe fn __destroy(this: *mut Self) {
-        if !(*this).__ptr_.is_null() {
-            allocator_traits_ac24::deallocate(&raw mut (*this).__alloc_, (*this).__ptr_, (*this).__n_);
-        }
-    }
+    unsafe fn destroy(this: *mut __allocation_guard_31cd) { __allocation_guard_31cd::__Cr_dtor_5aaf1(this) }
 }

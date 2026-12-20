@@ -5,14 +5,13 @@
 // From src/heap/cppgc-internal/heap-object-header.cc, src/heap/cppgc-internal/heap-object-header.h
 
 use crate::include::cppgc::allocation::MakeGarbageCollectedTraitInternal;
-use crate::include::cppgc::internal::gc_info::GCInfo;
 use crate::include::cppgc::internal::member_storage::CompressedPointer;
 use crate::include::cppgc::internal::name_trait::{HeapObjectName, HeapObjectNameForUnnamedObject};
 use crate::include::cppgc::visitor::Visitor;
-use crate::lib::__atomic::atomic_ref::{atomic_ref_u16, atomic_ref_usize};
+use crate::lib::__atomic::atomic_ref::atomic_ref;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::src::base::bit_field::{
-    BitField_bool_0_1_u16, BitField_bool_15_1_u16, BitField_u16_0_14_u16, BitField_usize_1_15_u16,
+    BitField_bool_0_1_u16, BitField_bool_15_1_u16, BitField_u16_0_14_u16, BitField_usize_1_15_u16, base_kShift_185f4,
 };
 use crate::src::heap::cppgc_internal::gc_info_table::GlobalGCInfoTable;
 use crate::src::heap::cppgc_internal::globals::{kAllocationGranularity, kFreeListGCInfoIndex};
@@ -23,7 +22,7 @@ impl HeapObjectHeader {
     pub unsafe fn CheckApiConstants(this: *mut Self) {}
 
     pub unsafe fn Finalize(this: *mut Self) {
-        let gc_info: *const GCInfo = GlobalGCInfoTable::GCInfoFromIndex(Self::GetGCInfoIndex_0(this));
+        let gc_info = GlobalGCInfoTable::GCInfoFromIndex(Self::GetGCInfoIndex_0(this));
         if (*gc_info).finalize.is_some() {
             rt::known((*gc_info).finalize)(Self::ObjectStart(this) as *mut rt::c_void);
         }
@@ -42,7 +41,7 @@ impl HeapObjectHeader {
         this: *const Self,
         heap_object_name: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        let gc_info: *const GCInfo = GlobalGCInfoTable::GCInfoFromIndex(Self::GetGCInfoIndex_0(this));
+        let gc_info = GlobalGCInfoTable::GCInfoFromIndex(Self::GetGCInfoIndex_0(this));
         rt::known((*gc_info).name)(Self::ObjectStart(this) as *const rt::c_void, heap_object_name)
     }
 
@@ -99,13 +98,13 @@ impl HeapObjectHeader {
     #[inline]
     pub unsafe fn DecodeSize(encoded: u16) -> usize {
         // Essentially, gets optimized to << 1.
-        BitField_usize_1_15_u16::decode(encoded).wrapping_mul(kAllocationGranularity)
+        BitField_usize_1_15_u16::base_decode_u16_ccdd1(encoded).wrapping_mul(kAllocationGranularity)
     }
 
     #[inline]
     pub unsafe fn EncodeSize(size: usize) -> u16 {
         // Essentially, gets optimized to >> 1.
-        BitField_usize_1_15_u16::encode(size / kAllocationGranularity)
+        BitField_usize_1_15_u16::base_encode_usize_114db(size / kAllocationGranularity)
     }
 
     // static
@@ -123,9 +122,9 @@ impl HeapObjectHeader {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, size: usize, gc_info_index: u16) {
         (*this).next_unfinalized_ = 0;
-        let header_word: usize =
-            ((BitField_u16_0_14_u16::encode(gc_info_index) as usize) << 32) | ((Self::EncodeSize(size) as usize) << 48);
-        atomic_ref_usize::new(this as *mut usize).base.store(header_word, memory_order_relaxed);
+        let header_word = ((BitField_u16_0_14_u16::base_encode_u16_0391f(gc_info_index) as usize) << 32)
+            | ((Self::EncodeSize(size) as usize) << 48);
+        atomic_ref::<usize>::new_usize_ref(this as *mut usize).base.store_usize(header_word, memory_order_relaxed);
     }
 
     #[inline]
@@ -136,21 +135,21 @@ impl HeapObjectHeader {
 
     #[inline]
     pub unsafe fn GetGCInfoIndex_1(this: *const Self) -> u16 {
-        let encoded = Self::LoadEncoded_1_1_2(this);
-        BitField_u16_0_14_u16::decode(encoded)
+        let encoded = Self::internal_LoadEncoded_const_365_3e925::<1, 2>(this);
+        BitField_u16_0_14_u16::base_decode_u16_4acc4(encoded)
     }
 
     #[inline]
     pub unsafe fn GetGCInfoIndex_0(this: *const Self) -> u16 {
-        let encoded = Self::LoadEncoded_0_1_2(this);
-        BitField_u16_0_14_u16::decode(encoded)
+        let encoded = Self::internal_LoadEncoded_const_365_6af37::<1>(this);
+        BitField_u16_0_14_u16::base_decode_u16_4acc4(encoded)
     }
 
     #[inline]
     pub unsafe fn AllocatedSize_1(this: *const Self) -> usize {
         // Size is immutable after construction while either marking or sweeping
         // is running so relaxed load (if mode == kAtomic) is enough.
-        let encoded_low_value = Self::LoadEncoded_1_0_0(this);
+        let encoded_low_value = Self::internal_LoadEncoded_const_365_3e925::<0, 0>(this);
         let size = Self::DecodeSize(encoded_low_value);
         size
     }
@@ -159,7 +158,7 @@ impl HeapObjectHeader {
     pub unsafe fn AllocatedSize_0(this: *const Self) -> usize {
         // Size is immutable after construction while either marking or sweeping
         // is running so relaxed load (if mode == kAtomic) is enough.
-        let encoded_low_value = Self::LoadEncoded_0_0_0(this);
+        let encoded_low_value = Self::internal_LoadEncoded_const_365_6af37::<0>(this);
         let size = Self::DecodeSize(encoded_low_value);
         size
     }
@@ -168,7 +167,8 @@ impl HeapObjectHeader {
     pub unsafe fn SetAllocatedSize(this: *mut Self, size: usize) {
         // The object may be marked (i.e. old, in case young generation is enabled).
         // Make sure to not overwrite the mark bit.
-        (*this).encoded_low_ &= !BitField_usize_1_15_u16::encode(BitField_usize_1_15_u16::kMax as usize);
+        (*this).encoded_low_ &=
+            !BitField_usize_1_15_u16::base_encode_usize_114db(BitField_usize_1_15_u16::base_kMax_3ca1b as usize);
         (*this).encoded_low_ |= Self::EncodeSize(size);
     }
 
@@ -193,38 +193,46 @@ impl HeapObjectHeader {
     }
 
     pub unsafe fn IsInConstruction_1(this: *const Self) -> bool {
-        let encoded = Self::LoadEncoded_1_1_2(this);
-        !BitField_bool_15_1_u16::decode(encoded)
+        let encoded = Self::internal_LoadEncoded_const_365_3e925::<1, 2>(this);
+        !BitField_bool_15_1_u16::base_decode_u16_f6653::<{ BitField_bool_15_1_u16::base_kMask_783fb }>(encoded)
     }
 
     pub unsafe fn IsInConstruction_0(this: *const Self) -> bool {
-        let encoded = Self::LoadEncoded_0_1_2(this);
-        !BitField_bool_15_1_u16::decode(encoded)
+        let encoded = Self::internal_LoadEncoded_const_365_6af37::<1>(this);
+        !BitField_bool_15_1_u16::base_decode_u16_f6653::<{ BitField_bool_15_1_u16::base_kMask_783fb }>(encoded)
     }
 
     pub unsafe fn IsMarked_1(this: *const Self) -> bool {
-        let encoded = Self::LoadEncoded_1_0_0(this);
-        BitField_bool_0_1_u16::decode(encoded)
+        let encoded = Self::internal_LoadEncoded_const_365_3e925::<0, 0>(this);
+        BitField_bool_0_1_u16::base_decode_u16_f6653::<{ BitField_bool_0_1_u16::base_kMask_75c89 }>(encoded)
     }
 
     pub unsafe fn IsMarked_0(this: *const Self) -> bool {
-        let encoded = Self::LoadEncoded_0_0_0(this);
-        BitField_bool_0_1_u16::decode(encoded)
+        let encoded = Self::internal_LoadEncoded_const_365_6af37::<0>(this);
+        BitField_bool_0_1_u16::base_decode_u16_f6653::<{ BitField_bool_0_1_u16::base_kMask_75c89 }>(encoded)
     }
 
     pub unsafe fn Unmark_1(this: *mut Self) {
-        Self::StoreEncoded_1_0_0(this, BitField_bool_0_1_u16::encode(false), BitField_bool_0_1_u16::kMask);
+        Self::StoreEncoded_1_0_0(
+            this,
+            BitField_bool_0_1_u16::base_encode_bool_8529b::<{ base_kShift_185f4 }>(false),
+            BitField_bool_0_1_u16::base_kMask_75c89,
+        );
     }
 
     pub unsafe fn Unmark_0(this: *mut Self) {
-        Self::StoreEncoded_0_0_0(this, BitField_bool_0_1_u16::encode(false), BitField_bool_0_1_u16::kMask);
+        Self::StoreEncoded_0_0_0(
+            this,
+            BitField_bool_0_1_u16::base_encode_bool_8529b::<{ base_kShift_185f4 }>(false),
+            BitField_bool_0_1_u16::base_kMask_75c89,
+        );
     }
 
     #[inline]
     pub unsafe fn TryMarkAtomic(this: *mut Self) -> bool {
-        let atomic_encoded = atomic_ref_u16::new(&raw mut (*this).encoded_low_);
-        let mut old_value: u16 = atomic_encoded.base.load(memory_order_relaxed);
-        let new_value: u16 = old_value | BitField_bool_0_1_u16::encode(true);
+        let atomic_encoded = atomic_ref::<u16>::new_u16_ref(&raw mut (*this).encoded_low_);
+        let mut old_value = atomic_encoded.base.__Cr_load_memory_order_const_f28b1(memory_order_relaxed);
+        let new_value = old_value | BitField_bool_0_1_u16::base_encode_bool_8529b::<{ base_kShift_185f4 }>(true);
         if new_value == old_value {
             return false;
         }
@@ -232,7 +240,9 @@ impl HeapObjectHeader {
     }
 
     #[inline]
-    pub unsafe fn MarkNonAtomic(this: *mut Self) { (*this).encoded_low_ |= BitField_bool_0_1_u16::encode(true); }
+    pub unsafe fn MarkNonAtomic(this: *mut Self) {
+        (*this).encoded_low_ |= BitField_bool_0_1_u16::base_encode_bool_8529b::<{ base_kShift_185f4 }>(true);
+    }
 
     pub unsafe fn IsYoung_0(this: *const Self) -> bool { !Self::IsMarked_0(this) }
 
@@ -242,7 +252,7 @@ impl HeapObjectHeader {
 
     #[inline]
     pub unsafe fn IsFinalizable(this: *const Self) -> bool {
-        let gc_info: *const GCInfo = GlobalGCInfoTable::GCInfoFromIndex(Self::GetGCInfoIndex_0(this));
+        let gc_info = GlobalGCInfoTable::GCInfoFromIndex(Self::GetGCInfoIndex_0(this));
         (*gc_info).finalize.is_some()
     }
 
@@ -257,48 +267,30 @@ impl HeapObjectHeader {
     }
 
     pub unsafe fn TraceImpl_1(this: *const Self, visitor: *mut Visitor) {
-        let gc_info: *const GCInfo = GlobalGCInfoTable::GCInfoFromIndex(Self::GetGCInfoIndex_1(this));
+        let gc_info = GlobalGCInfoTable::GCInfoFromIndex(Self::GetGCInfoIndex_1(this));
         rt::known((*gc_info).trace)(visitor, Self::ObjectStart(this) as *const rt::c_void);
     }
 
     pub unsafe fn TraceImpl_0(this: *const Self, visitor: *mut Visitor) {
-        let gc_info: *const GCInfo = GlobalGCInfoTable::GCInfoFromIndex(Self::GetGCInfoIndex_0(this));
+        let gc_info = GlobalGCInfoTable::GCInfoFromIndex(Self::GetGCInfoIndex_0(this));
         rt::known((*gc_info).trace)(visitor, Self::ObjectStart(this) as *const rt::c_void);
     }
 
     #[inline]
-    pub unsafe fn LoadEncoded_1_1_2(this: *const Self) -> u16 {
-        let half: *const u16 = if 1 == heap_object_header_encoded_half::kLow {
+    pub unsafe fn internal_LoadEncoded_const_365_3e925<const part: u8, const memory_order: u32>(
+        this: *const Self,
+    ) -> u16 {
+        let half: *const u16 = if part == heap_object_header_encoded_half::kLow {
             &raw const (*this).encoded_low_
         } else {
             &raw const (*this).encoded_high_
         };
-        atomic_ref_u16::new(half as *mut u16).base.load(2)
+        atomic_ref::<u16>::new_u16_ref(half as *mut u16).base.__Cr_load_memory_order_const_f28b1(memory_order)
     }
 
     #[inline]
-    pub unsafe fn LoadEncoded_1_0_0(this: *const Self) -> u16 {
-        let half: *const u16 = if 0 == heap_object_header_encoded_half::kLow {
-            &raw const (*this).encoded_low_
-        } else {
-            &raw const (*this).encoded_high_
-        };
-        atomic_ref_u16::new(half as *mut u16).base.load(0)
-    }
-
-    #[inline]
-    pub unsafe fn LoadEncoded_0_1_2(this: *const Self) -> u16 {
-        let half: *const u16 = if 1 == heap_object_header_encoded_half::kLow {
-            &raw const (*this).encoded_low_
-        } else {
-            &raw const (*this).encoded_high_
-        };
-        *half
-    }
-
-    #[inline]
-    pub unsafe fn LoadEncoded_0_0_0(this: *const Self) -> u16 {
-        let half: *const u16 = if 0 == heap_object_header_encoded_half::kLow {
+    pub unsafe fn internal_LoadEncoded_const_365_6af37<const part: u8>(this: *const Self) -> u16 {
+        let half: *const u16 = if part == heap_object_header_encoded_half::kLow {
             &raw const (*this).encoded_low_
         } else {
             &raw const (*this).encoded_high_
@@ -315,10 +307,10 @@ impl HeapObjectHeader {
         };
         // We don't perform CAS loop here assuming that only none of the info that
         // shares the same encoded halfs change at the same time.
-        let atomic_encoded = atomic_ref_u16::new(half);
-        let mut value: u16 = atomic_encoded.base.load(memory_order_relaxed);
+        let atomic_encoded = atomic_ref::<u16>::new_u16_ref(half);
+        let mut value = atomic_encoded.base.__Cr_load_memory_order_const_f28b1(memory_order_relaxed);
         value = (value & !mask) | bits;
-        atomic_encoded.base.store(value, 0);
+        atomic_encoded.base.store_u16(value, 0);
     }
 
     #[inline]

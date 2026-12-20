@@ -9,8 +9,10 @@ use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExp
 use crate::include::v8_promise::Promise;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::source_location::source_location;
 use crate::src::base::bit_field::BitField_bool_3_1;
+use crate::src::base::flags::Flags;
 use crate::src::builtins::builtins::Generate;
 use crate::src::builtins::builtins_async_gen::AsyncBuiltinsAssembler;
 use crate::src::builtins::builtins_descriptors::{
@@ -19,7 +21,6 @@ use crate::src::builtins::builtins_descriptors::{
     Builtin_AsyncFunctionAwaitResolveClosure_InterfaceDescriptor,
     Builtin_AsyncFunctionAwaitResolveClosure_InterfaceDescriptor_ParameterIndices,
 };
-use crate::src::builtins::copies::lib::__optional::optional::optional_TNode_Map;
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_07df3, __Cr_source_location___impl_value_16ff6,
     __Cr_source_location___impl_value_39135, __Cr_source_location___impl_value_3af85,
@@ -31,14 +32,6 @@ use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_b8054, __Cr_source_location___impl_value_b9e26,
     __Cr_source_location___impl_value_dd5b0, __Cr_source_location___impl_value_e44a0,
 };
-use crate::src::builtins::copies::src::base::flags::Flags_AllocationFlag_u8;
-use crate::src::builtins::copies::src::codegen::tnode::{
-    TNode_JSAsyncFunctionObject, TNode_JSGeneratorObject, TNode_Union_TheHole_JSMessageObject,
-};
-use crate::src::builtins::copies::src::compiler::code_assembler::{
-    CodeAssembler_CheckedNode_34a6, CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_JSAny_1,
-    CodeAssembler_CheckedNode_Object_1,
-};
 use crate::src::codegen::code_stub_assembler::{CodeStubAssembler, code_stub_assembler_allocation_flag};
 use crate::src::codegen::interface_descriptors::{
     AsyncFunctionAwaitDescriptor, AsyncFunctionEnterDescriptor, AsyncFunctionEnterDescriptor_ParameterIndices,
@@ -47,20 +40,31 @@ use crate::src::codegen::interface_descriptors::{
     AsyncFunctionStackParameterDescriptor_ParameterIndices,
 };
 use crate::src::codegen::tnode::{
-    TNode_0ae0, TNode_Context, TNode_HeapObject, TNode_IntegralT, TNode_JSFunction, TNode_JSPromise, TNode_MaybeObject,
-    TNode_Object, TNode_Word32T, TNode_WordT,
+    BoolT, IntPtrT, IntegralT, PhiMachineRepresentationOf_Object, TNode, TNode_Union_TheHole_JSMessageObject, Uint16T,
+    Uint32T, Word32T, WordT, internal_MachineRepresentationOf_01265, internal_value_39b55, internal_value_ba666,
 };
 use crate::src::common::globals::{goto_hint, kTaggedSizeLog2};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, ScopedExceptionHandler, TypedCodeAssemblerVariable_Object,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_34a6,
+    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_JSAny_1, CodeAssembler_CheckedNode_Object_1,
+    ScopedExceptionHandler, TypedCodeAssemblerVariable,
 };
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::contexts::Context;
+use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::elements_kind::HOLEY_ELEMENTS;
+use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_generator::{JSAsyncFunctionObject, JSGeneratorObject, JSGeneratorObject_ResumeMode};
 use crate::src::objects::js_promise::JSPromise;
+use crate::src::objects::map::Map;
 use crate::src::objects::microtask::AsyncResumeTask;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::{False, Undefined};
+use crate::src::objects::smi::Smi;
+use crate::src::objects::tagged::ReadOnly;
+use crate::src::objects::union::{JSAny, MaybeObject, Union_JSReceiver_Map_Tuple2_TheHole, Union_Smi_Object_aab6};
 use crate::src::roots::roots::root_index;
 use rt::offset_of;
 
@@ -81,31 +85,38 @@ impl AsyncFunctionBuiltinsAssembler {
 
     pub unsafe fn AsyncFunctionAwaitResumeClosure(
         this: *mut Self,
-        context: TNode_Context,
-        sent_value: TNode_Object,
+        context: TNode<Context>,
+        sent_value: TNode<Object>,
         resume_mode: JSGeneratorObject_ResumeMode,
     ) {
         let async_function_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAsyncFunctionObject_JSAsyncFunctionObject(
-                &mut CodeAssembler::Cast_Object(
-                    &raw mut (*this).base.base.base.base_CodeAssembler,
-                    TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-                        &raw mut (*this).base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                        context,
-                        Context::EXTENSION_INDEX as i32,
-                    ),
-                    rt::EMPTY.as_ptr(),
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAsyncFunctionObject(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base.base.base_CodeAssembler,
+                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
+                    &raw mut (*this).base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
+                    context,
+                    Context::EXTENSION_INDEX as i32,
                 ),
-            );
+                rt::EMPTY.as_ptr(),
+            ));
         // Remember the {resume_mode} for the {async_function_object}.
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Smi(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<
+            Smi,
+            { internal_MachineRepresentationOf_01265::<Smi>::value },
+        >(
             &raw mut (*this).base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSGeneratorObject, resume_mode_) as i32,
-            CodeAssembler::SmiConstant_ResumeMode(&raw mut (*this).base.base.base.base_CodeAssembler, resume_mode),
+            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
+                &raw mut (*this).base.base.base.base_CodeAssembler,
+                resume_mode,
+            ),
         );
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base.base.base_CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            &raw mut (*this).base.base.base.base_CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
@@ -130,10 +141,10 @@ impl AsyncFunctionBuiltinsAssembler {
                 var_exception,
             );
             let _handler = rt::guard(handler);
-            CodeAssembler::CallBuiltin_Object_2be2(
+            CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, JSAsyncFunctionObject, Object>(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 builtin::ResumeGeneratorTrampoline,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 sent_value,
                 async_function_object,
             );
@@ -144,25 +155,28 @@ impl AsyncFunctionBuiltinsAssembler {
         // promise rejection rather than propagating as an uncaught exception.
         CodeStubAssembler::SetPendingMessage(
             &raw mut (*this).base.base.base,
-            TNode_Union_TheHole_JSMessageObject::new_ReadOnly_TheHole(CodeStubAssembler::TheHoleConstant(
+            TNode_Union_TheHole_JSMessageObject::new_T::<ReadOnly<TheHole>>(CodeStubAssembler::TheHoleConstant(
                 &raw mut (*this).base.base.base,
             )),
         );
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Smi(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<
+            Smi,
+            { internal_MachineRepresentationOf_01265::<Smi>::value },
+        >(
             &raw mut (*this).base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSGeneratorObject, continuation_) as i32,
             CodeAssembler::SmiConstant(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 JSGeneratorObject::kGeneratorClosed,
             ),
         );
-        CodeAssembler::CallBuiltin_Object_e656(
+        CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<JSAsyncFunctionObject, Object, Object>(
             &raw mut (*this).base.base.base.base_CodeAssembler,
             builtin::AsyncFunctionReject,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             async_function_object,
-            TypedCodeAssemblerVariable_Object::value(var_exception),
+            TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, done);
         CodeStubAssembler::Bind(&raw mut (*this).base.base.base, done);
@@ -205,12 +219,12 @@ impl AsyncFunctionEnterAssembler {
         // Compute the number of registers and parameters.
         let shared = CodeStubAssembler::LoadObjectField_SharedFunctionInfo(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSFunction(closure),
+            TNode::<HeapObject>::new_T::<JSFunction>(closure),
             offset_of!(JSFunction, shared_function_info_) as i32,
         );
         let formal_parameter_count = CodeAssembler::ChangeInt32ToIntPtr(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
-            TNode_Word32T::new_Uint16T(
+            TNode::<Word32T>::new_T::<Uint16T>(
                 TorqueGeneratedExportedMacrosAssembler::LoadSharedFunctionInfoFormalParameterCountWithoutReceiver(
                     &raw mut (*this).base.base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
                     shared,
@@ -221,20 +235,20 @@ impl AsyncFunctionEnterAssembler {
             CodeStubAssembler::LoadSharedFunctionInfoBytecodeArray(&raw mut (*this).base.base.base.base, shared);
         let frame_size = CodeAssembler::ChangeInt32ToIntPtr(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
-            TNode_Word32T::new_Uint32T(CodeStubAssembler::LoadObjectField_Uint32T(
+            TNode::<Word32T>::new_T::<Uint32T>(CodeStubAssembler::LoadObjectField_Uint32T(
                 &raw mut (*this).base.base.base.base,
-                TNode_HeapObject::new_BytecodeArray(bytecode_array),
+                TNode::<HeapObject>::new_T::<BytecodeArray>(bytecode_array),
                 offset_of!(BytecodeArray, frame_size_) as i32,
             )),
         );
         let parameters_and_register_length = CodeAssembler::Signed(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
-            TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrAdd_TNode_IntPtrT(
+            TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrAdd_TNode_IntPtrT(
                 &raw mut (*this).base.base.base.base.base_CodeAssembler,
                 CodeAssembler::WordSar_TNode_IntPtrT_TNode_IntegralT(
                     &raw mut (*this).base.base.base.base.base_CodeAssembler,
                     frame_size,
-                    TNode_IntegralT::new_IntPtrT(CodeAssembler::IntPtrConstant(
+                    TNode::<IntegralT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
                         &raw mut (*this).base.base.base.base.base_CodeAssembler,
                         kTaggedSizeLog2 as isize,
                     )),
@@ -247,8 +261,8 @@ impl AsyncFunctionEnterAssembler {
             &raw mut (*this).base.base.base.base,
             HOLEY_ELEMENTS,
             parameters_and_register_length,
-            Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
-            optional_TNode_Map::new(nullopt),
+            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
         CodeStubAssembler::FillFixedArrayWithValue_IntPtrT_TNode_FixedArrayBase(
             &raw mut (*this).base.base.base.base,
@@ -266,91 +280,100 @@ impl AsyncFunctionEnterAssembler {
         // Allocate and initialize the async function object.
         let native_context = CodeStubAssembler::LoadNativeContext(&raw mut (*this).base.base.base.base, context);
         let async_function_object_map =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Map_Map(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                    TNode_Context::new_NativeContext(native_context),
+                    TNode::<Context>::new_T::<NativeContext>(native_context),
                     Context::ASYNC_FUNCTION_OBJECT_MAP_INDEX as i32,
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-        let async_function_object = CodeAssembler::UncheckedCast_JSAsyncFunctionObject_HeapObject(
+        let async_function_object = CodeAssembler::UncheckedCast::<HeapObject, JSAsyncFunctionObject>(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
             CodeStubAssembler::AllocateInNewSpace(
                 &raw mut (*this).base.base.base.base,
                 size_of::<JSAsyncFunctionObject>() as i32,
-                Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
+                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             ),
         );
         CodeStubAssembler::StoreMapNoWriteBarrier_TNode_Map(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             async_function_object_map,
         );
         CodeStubAssembler::StoreObjectFieldRoot(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, base.base.base.properties_or_hash_) as i32,
             root_index::kEmptyFixedArray,
         );
         CodeStubAssembler::StoreObjectFieldRoot(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, base.base.elements_) as i32,
             root_index::kEmptyFixedArray,
         );
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_JSFunction(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<JSFunction, { internal_value_39b55 }>(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, base.function_) as i32,
             closure,
         );
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Context(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<Context, { internal_value_39b55 }>(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, base.context_) as i32,
             context,
         );
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Object(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<Object, { internal_value_ba666 }>(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, base.receiver_) as i32,
             receiver,
         );
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Smi(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<
+            Smi,
+            { internal_MachineRepresentationOf_01265::<Smi>::value },
+        >(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, base.input_or_debug_pos_) as i32,
             CodeAssembler::SmiConstant(&raw mut (*this).base.base.base.base.base_CodeAssembler, 0),
         );
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Smi(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<
+            Smi,
+            { internal_MachineRepresentationOf_01265::<Smi>::value },
+        >(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, base.resume_mode_) as i32,
-            CodeAssembler::SmiConstant_ResumeMode(
+            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                 &raw mut (*this).base.base.base.base.base_CodeAssembler,
                 JSGeneratorObject::kNext,
             ),
         );
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Smi(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<
+            Smi,
+            { internal_MachineRepresentationOf_01265::<Smi>::value },
+        >(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, base.continuation_) as i32,
             CodeAssembler::SmiConstant(
                 &raw mut (*this).base.base.base.base.base_CodeAssembler,
                 JSGeneratorObject::kGeneratorExecuting,
             ),
         );
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_FixedArrayBase(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<FixedArrayBase, { internal_value_39b55 }>(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, base.parameters_and_registers_) as i32,
             parameters_and_registers,
         );
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_JSPromise(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<JSPromise, { internal_value_39b55 }>(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, promise_) as i32,
             promise,
         );
@@ -359,19 +382,19 @@ impl AsyncFunctionEnterAssembler {
         // (e.g., conditional awaits, early returns).
         CodeStubAssembler::StoreObjectFieldRoot(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, await_resolve_closure_) as i32,
             root_index::kUndefinedValue,
         );
         CodeStubAssembler::StoreObjectFieldRoot(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, await_reject_closure_) as i32,
             root_index::kUndefinedValue,
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
-            TNode_Object::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<Object>::new_T::<JSAsyncFunctionObject>(async_function_object),
         );
     }
 
@@ -380,7 +403,7 @@ impl AsyncFunctionEnterAssembler {
         this: *mut Self,
         index: AsyncFunctionEnterDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -389,7 +412,7 @@ impl AsyncFunctionEnterAssembler {
         this: *mut Self,
         index: AsyncFunctionEnterDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSFunction {
+    ) -> TNode<JSFunction> {
         CodeAssembler::Parameter_JSFunction(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -398,7 +421,7 @@ impl AsyncFunctionEnterAssembler {
         this: *mut Self,
         index: AsyncFunctionEnterDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -459,23 +482,23 @@ impl AsyncFunctionRejectAssembler {
         );
         let promise = CodeStubAssembler::LoadObjectField_JSPromise(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, promise_) as i32,
         );
         // Reject the {promise} for the given {reason}, disabling the
         // additional debug event for the rejection since a debug event
         // already happend for the exception that got us here.
-        CodeAssembler::CallBuiltin_Object_4945(
+        CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<JSPromise, Object, ReadOnly<False>, Object>(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
             builtin::RejectPromise,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             promise,
             reason,
             CodeStubAssembler::FalseConstant(&raw mut (*this).base.base.base.base),
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
-            TNode_Object::new_JSPromise(promise),
+            TNode::<Object>::new_T::<JSPromise>(promise),
         );
     }
 
@@ -484,7 +507,7 @@ impl AsyncFunctionRejectAssembler {
         this: *mut Self,
         index: AsyncFunctionRejectDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -493,7 +516,7 @@ impl AsyncFunctionRejectAssembler {
         this: *mut Self,
         index: AsyncFunctionRejectDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAsyncFunctionObject {
+    ) -> TNode<JSAsyncFunctionObject> {
         CodeAssembler::Parameter_JSAsyncFunctionObject(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
             index,
@@ -506,7 +529,7 @@ impl AsyncFunctionRejectAssembler {
         this: *mut Self,
         index: AsyncFunctionRejectDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -567,19 +590,19 @@ impl AsyncFunctionResolveAssembler {
         );
         let promise = CodeStubAssembler::LoadObjectField_JSPromise(
             &raw mut (*this).base.base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, promise_) as i32,
         );
-        CodeAssembler::CallBuiltin_Object_866d(
+        CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<JSPromise, Object, Object>(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
             builtin::ResolvePromise,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             promise,
             value,
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
-            TNode_Object::new_JSPromise(promise),
+            TNode::<Object>::new_T::<JSPromise>(promise),
         );
     }
 
@@ -588,7 +611,7 @@ impl AsyncFunctionResolveAssembler {
         this: *mut Self,
         index: AsyncFunctionResolveDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -597,7 +620,7 @@ impl AsyncFunctionResolveAssembler {
         this: *mut Self,
         index: AsyncFunctionResolveDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAsyncFunctionObject {
+    ) -> TNode<JSAsyncFunctionObject> {
         CodeAssembler::Parameter_JSAsyncFunctionObject(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
             index,
@@ -610,7 +633,7 @@ impl AsyncFunctionResolveAssembler {
         this: *mut Self,
         index: AsyncFunctionResolveDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -663,7 +686,7 @@ impl AsyncFunctionLazyDeoptContinuationAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
-            TNode_Object::new_JSPromise(promise),
+            TNode::<Object>::new_T::<JSPromise>(promise),
         );
     }
 
@@ -672,7 +695,7 @@ impl AsyncFunctionLazyDeoptContinuationAssembler {
         this: *mut Self,
         index: AsyncFunctionStackParameterDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSPromise {
+    ) -> TNode<JSPromise> {
         CodeAssembler::Parameter_JSPromise(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -739,7 +762,7 @@ impl AsyncFunctionAwaitRejectClosureAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
                 &raw mut (*this).base.base.base.base,
             )),
         );
@@ -750,7 +773,7 @@ impl AsyncFunctionAwaitRejectClosureAssembler {
         this: *mut Self,
         index: Builtin_AsyncFunctionAwaitRejectClosure_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -759,7 +782,7 @@ impl AsyncFunctionAwaitRejectClosureAssembler {
         this: *mut Self,
         index: Builtin_AsyncFunctionAwaitRejectClosure_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -826,7 +849,7 @@ impl AsyncFunctionAwaitResolveClosureAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
                 &raw mut (*this).base.base.base.base,
             )),
         );
@@ -837,7 +860,7 @@ impl AsyncFunctionAwaitResolveClosureAssembler {
         this: *mut Self,
         index: Builtin_AsyncFunctionAwaitResolveClosure_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -846,7 +869,7 @@ impl AsyncFunctionAwaitResolveClosureAssembler {
         this: *mut Self,
         index: Builtin_AsyncFunctionAwaitResolveClosure_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -902,7 +925,7 @@ impl AsyncFunctionBuiltinsAssembler {
         );
         let outer_promise = CodeStubAssembler::LoadObjectField_JSPromise(
             &raw mut (*this).base.base.base,
-            TNode_HeapObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<HeapObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             offset_of!(JSAsyncFunctionObject, promise_) as i32,
         );
         // Fast path: if value is an already-fulfilled JSPromise with intact species
@@ -920,26 +943,25 @@ impl AsyncFunctionBuiltinsAssembler {
         // Must be a heap object.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 &raw mut (*this).base.base.base,
-                TNode_MaybeObject::new_JSAny(value),
+                TNode::<MaybeObject>::new_T::<JSAny>(value),
             )),
             slow_path,
             goto_hint::kNone,
         );
-        let value_obj =
-            CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_JSAny(
-                &raw mut (*this).base.base.base.base_CodeAssembler,
-                value,
-                rt::EMPTY.as_ptr(),
-            ));
+        let value_obj = CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+            &raw mut (*this).base.base.base.base_CodeAssembler,
+            value,
+            rt::EMPTY.as_ptr(),
+        ));
         // No hooks or debug support active.
         // TODO(jgruber): fold the species-protector bit into PromiseHookFlags()
         // so both checks can be combined into a single load.
         let promiseHookFlags = CodeStubAssembler::PromiseHookFlags(&raw mut (*this).base.base.base);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(
+            TNode::<IntegralT>::new_T::<BoolT>(
                 CodeStubAssembler::IsIsolatePromiseHookEnabledOrDebugIsActiveOrHasAsyncEventDelegate_TNode_Uint32T(
                     &raw mut (*this).base.base.base,
                     promiseHookFlags,
@@ -957,33 +979,35 @@ impl AsyncFunctionBuiltinsAssembler {
         let native_context = CodeStubAssembler::LoadNativeContext(&raw mut (*this).base.base.base, context);
         let value_map = CodeStubAssembler::LoadMap(&raw mut (*this).base.base.base, value_obj);
         let promise_fun =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction_JSFunction(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                    TNode_Context::new_NativeContext(native_context),
+                    TNode::<Context>::new_T::<NativeContext>(native_context),
                     Context::PROMISE_FUNCTION_INDEX as i32,
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-        let initial_promise_map = CodeAssembler_CheckedNode_34a6::to_TNode_Map_Map(&mut CodeAssembler::Cast_a388(
+        let initial_promise_map = CodeAssembler_CheckedNode_34a6::to_TNode_Map(&mut CodeAssembler::Cast_T::<
+            Union_JSReceiver_Map_Tuple2_TheHole,
+        >(
             &raw mut (*this).base.base.base.base_CodeAssembler,
             CodeStubAssembler::LoadJSFunctionPrototypeOrInitialMap(&raw mut (*this).base.base.base, promise_fun),
             rt::EMPTY.as_ptr(),
         ));
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 &raw mut (*this).base.base.base,
-                TNode_0ae0::new_Map(value_map),
-                TNode_0ae0::new_Map(initial_promise_map),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Map>(value_map),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Map>(initial_promise_map),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_52996.p() }),
             )),
             slow_path,
             goto_hint::kNone,
         );
         let js_promise =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSPromise_JSPromise(&mut CodeAssembler::Cast_HeapObject(
+            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSPromise(&mut CodeAssembler::Cast_T::<HeapObject>(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 value_obj,
                 rt::EMPTY.as_ptr(),
@@ -991,12 +1015,12 @@ impl AsyncFunctionBuiltinsAssembler {
         // Promise must be fulfilled.
         let promise_flags = CodeStubAssembler::LoadObjectField_Smi(
             &raw mut (*this).base.base.base,
-            TNode_HeapObject::new_JSPromise(js_promise),
+            TNode::<HeapObject>::new_T::<JSPromise>(js_promise),
             offset_of!(JSPromise, flags_) as i32,
         );
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsSetSmi(
                 &raw mut (*this).base.base.base,
                 promise_flags,
                 Promise::kFulfilled as i32,
@@ -1009,42 +1033,45 @@ impl AsyncFunctionBuiltinsAssembler {
         // PromiseResolve(Promise, value) returns value unchanged.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsPromiseSpeciesProtectorCellInvalid(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsPromiseSpeciesProtectorCellInvalid(
                 &raw mut (*this).base.base.base,
             )),
             slow_path,
             goto_hint::kNone,
         );
         // Mark the promise as handled.
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Smi(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<
+            Smi,
+            { internal_MachineRepresentationOf_01265::<Smi>::value },
+        >(
             &raw mut (*this).base.base.base,
-            TNode_HeapObject::new_JSPromise(js_promise),
+            TNode::<HeapObject>::new_T::<JSPromise>(js_promise),
             offset_of!(JSPromise, flags_) as i32,
             CodeStubAssembler::SmiOr(
                 &raw mut (*this).base.base.base,
                 promise_flags,
                 CodeAssembler::SmiConstant(
                     &raw mut (*this).base.base.base.base_CodeAssembler,
-                    BitField_bool_3_1::kMask as i32,
+                    BitField_bool_3_1::base_kMask_5ca20 as i32,
                 ),
             ),
         );
         // Extract the fulfilled value.
         let fulfilled_value = CodeStubAssembler::LoadObjectField(
             &raw mut (*this).base.base.base,
-            TNode_HeapObject::new_JSPromise(js_promise),
+            TNode::<HeapObject>::new_T::<JSPromise>(js_promise),
             offset_of!(JSPromise, reactions_or_result_) as i32,
         );
         AsyncBuiltinsAssembler::EnqueueAsyncResumeTask(
             this as *mut AsyncBuiltinsAssembler,
             native_context,
-            TNode_JSGeneratorObject::new_JSAsyncFunctionObject(async_function_object),
+            TNode::<JSGeneratorObject>::new_T::<JSAsyncFunctionObject>(async_function_object),
             fulfilled_value,
             AsyncResumeTask::kAsyncFunctionAwait as i32,
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base.base_CodeAssembler,
-            TNode_Object::new_JSPromise(outer_promise),
+            TNode::<Object>::new_T::<JSPromise>(outer_promise),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base.base, slow_path);
         AsyncBuiltinsAssembler::AwaitWithReusableClosures(
@@ -1058,7 +1085,7 @@ impl AsyncFunctionBuiltinsAssembler {
         // suspending in BytecodeGenerator.
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base.base_CodeAssembler,
-            TNode_Object::new_JSPromise(outer_promise),
+            TNode::<Object>::new_T::<JSPromise>(outer_promise),
         );
     }
 }

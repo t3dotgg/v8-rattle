@@ -6,32 +6,29 @@
 
 use crate::imports::{ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr, getDefault, icu_78_ctor_Locale_ref_4c688, setDefault};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_String_, Local_Value};
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_primitive::String_;
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_4681_e3f9619b23074681, make_unique_T_712, unique_ptr_1c16};
 use crate::lib::string::string;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
-use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_SUCCESS, U_ZERO_ERROR};
+use crate::lib::third_party::icu::source::common::unicode::utypes::{U_SUCCESS, U_ZERO_ERROR};
 use crate::src::base::logging::V8_Fatal;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_67b9_712_167b9, make_unique_66e5, unique_ptr_1c16, unique_ptr_4681,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_ApiIcuTest, SuiteApiResolver_ApiIcuTest,
-};
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ApiIcuTest;
+use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiIcuTest {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -64,21 +61,29 @@ pub static ApiIcuTest_VTABLE: rt::Const<(rt::VTable<ApiIcuTest_vtable>,)> = rt::
 impl ApiIcuTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const ApiIcuTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 
     #[inline]
     pub unsafe fn CheckLocaleSpecificValues(this: *mut Self, locale: *const i8, date: *const i8, number: *const i8) {
         rt::check!(
             Value::StrictEquals(
-                Local_String_::op_arrow(&v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, locale))
-                    as *const Value,
-                v8_TestWithIsolate::RunJS(
-                    this as *mut v8_TestWithIsolate,
+                Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    locale
+                )) as *const Value,
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                     c"Intl.NumberFormat().resolvedOptions().locale".as_ptr()
                 )
             ),
@@ -87,10 +92,12 @@ impl ApiIcuTest {
         );
         rt::check!(
             Value::StrictEquals(
-                Local_String_::op_arrow(&v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, date))
-                    as *const Value,
-                v8_TestWithIsolate::RunJS(
-                    this as *mut v8_TestWithIsolate,
+                Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    date
+                )) as *const Value,
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                     c"new Date('02/14/2020 13:45').toLocaleString()".as_ptr()
                 )
             ),
@@ -99,10 +106,12 @@ impl ApiIcuTest {
         );
         rt::check!(
             Value::StrictEquals(
-                Local_String_::op_arrow(&v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, number))
-                    as *const Value,
-                v8_TestWithIsolate::RunJS(
-                    this as *mut v8_TestWithIsolate,
+                Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    number
+                )) as *const Value,
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                     c"Number(10000.3).toLocaleString()".as_ptr()
                 )
             ),
@@ -113,7 +122,7 @@ impl ApiIcuTest {
 
     #[inline]
     pub unsafe fn SetIcuLocale(this: *mut Self, locale_name: *const i8) {
-        let mut error_code: UErrorCode = U_ZERO_ERROR;
+        let mut error_code = U_ZERO_ERROR;
         rt::local!(locale, Locale);
         ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr(
             locale,
@@ -130,12 +139,18 @@ impl ApiIcuTest {
     #[inline]
     pub unsafe fn CheckLocaleCaseMapping(this: *mut Self, locale_name: *const i8, expression: *const i8) {
         Self::SetIcuLocale(this, locale_name);
-        Isolate::LocaleConfigurationChangeNotification(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        Isolate::LocaleConfigurationChangeNotification(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        );
         rt::check!(
-            Value::IsTrue(Local_Value::op_arrow(&v8_TestWithIsolate::RunJS(
-                this as *mut v8_TestWithIsolate,
-                expression
-            ))),
+            Value::IsTrue(Local::<Value>::op_arrow(
+                &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    expression
+                )
+            )),
             V8_Fatal,
             c"RunJS(expression)->IsTrue()"
         );
@@ -192,7 +207,11 @@ impl ApiIcuTest_LocaleConfigurationChangeNotification_Test {
         icu_78_ctor_Locale_ref_4c688(default_locale, getDefault());
         let _default_locale = rt::guard(default_locale);
         ApiIcuTest::SetIcuLocale(this as *mut ApiIcuTest, c"en_US".as_ptr());
-        Isolate::LocaleConfigurationChangeNotification(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        Isolate::LocaleConfigurationChangeNotification(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        );
         ApiIcuTest::CheckLocaleSpecificValues(
             this as *mut ApiIcuTest,
             c"en-US".as_ptr(),
@@ -200,7 +219,11 @@ impl ApiIcuTest_LocaleConfigurationChangeNotification_Test {
             c"10,000.3".as_ptr(),
         );
         ApiIcuTest::SetIcuLocale(this as *mut ApiIcuTest, c"ru_RU".as_ptr());
-        Isolate::LocaleConfigurationChangeNotification(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        Isolate::LocaleConfigurationChangeNotification(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        );
         ApiIcuTest::CheckLocaleSpecificValues(
             this as *mut ApiIcuTest,
             c"ru-RU".as_ptr(),
@@ -208,14 +231,18 @@ impl ApiIcuTest_LocaleConfigurationChangeNotification_Test {
             c"10 000,3".as_ptr(),
         );
         ApiIcuTest::SetIcuLocale(this as *mut ApiIcuTest, c"zh_CN".as_ptr());
-        Isolate::LocaleConfigurationChangeNotification(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        Isolate::LocaleConfigurationChangeNotification(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        );
         ApiIcuTest::CheckLocaleSpecificValues(
             this as *mut ApiIcuTest,
             c"zh-CN".as_ptr(),
             c"2020/2/14 13:45:00".as_ptr(),
             c"10,000.3".as_ptr(),
         );
-        let mut error_code: UErrorCode = U_ZERO_ERROR;
+        let mut error_code = U_ZERO_ERROR;
         setDefault(default_locale, &raw mut error_code);
         rt::check!(U_SUCCESS(error_code) != 0, V8_Fatal, c"U_SUCCESS(error_code)");
     }
@@ -229,8 +256,8 @@ pub unsafe fn start_ApiIcuTest_LocaleConfigurationChangeNotification_Test_test_i
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4681);
-        string::ctor_0(t_1.p(), c"ApiIcuTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_4681_e3f9619b23074681);
+        string::ctor_0(t_1.p(), c"ApiIcuTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LocaleConfigurationChangeNotification".as_ptr(),
@@ -243,7 +270,7 @@ pub unsafe fn start_ApiIcuTest_LocaleConfigurationChangeNotification_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/api-icu-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -252,16 +279,18 @@ pub unsafe fn start_ApiIcuTest_LocaleConfigurationChangeNotification_Test_test_i
                 t_2.live()
             },
             GetTypeId_ApiIcuTest(),
-            SuiteApiResolver_ApiIcuTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ApiIcuTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/api-icu-unittest.cc".as_ptr(),
                 42,
             ),
-            SuiteApiResolver_ApiIcuTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ApiIcuTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/api-icu-unittest.cc".as_ptr(),
                 42,
             ),
-            unique_ptr_4681::release({
-                *t_4.p() = __Cr_make_unique_67b9_712_167b9();
+            __Cr_unique_ptr_4681_e3f9619b23074681::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ApiIcuTest_LocaleConfigurationChangeNotification_Test>>(
+                    TestFactoryImpl::<ApiIcuTest_LocaleConfigurationChangeNotification_Test>::internal_new_a0846(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -353,7 +382,7 @@ impl ApiIcuTest_LocaleConfigurationChangeNotificationCaseMapping_Test {
             c"en_US".as_ptr(),
             c"'i'.toLocaleUpperCase() === 'I'".as_ptr(),
         );
-        let mut error_code: UErrorCode = U_ZERO_ERROR;
+        let mut error_code = U_ZERO_ERROR;
         setDefault(default_locale, &raw mut error_code);
         rt::check!(U_SUCCESS(error_code) != 0, V8_Fatal, c"U_SUCCESS(error_code)");
     }
@@ -368,7 +397,7 @@ pub unsafe fn start_ApiIcuTest_LocaleConfigurationChangeNotificationCaseMapping_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c16);
-        string::ctor_0(t_1.p(), c"ApiIcuTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ApiIcuTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LocaleConfigurationChangeNotificationCaseMapping".as_ptr(),
@@ -381,7 +410,7 @@ pub unsafe fn start_ApiIcuTest_LocaleConfigurationChangeNotificationCaseMapping_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/api-icu-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -390,16 +419,20 @@ pub unsafe fn start_ApiIcuTest_LocaleConfigurationChangeNotificationCaseMapping_
                 t_2.live()
             },
             GetTypeId_ApiIcuTest(),
-            SuiteApiResolver_ApiIcuTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ApiIcuTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/api-icu-unittest.cc".as_ptr(),
                 62,
             ),
-            SuiteApiResolver_ApiIcuTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ApiIcuTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/api-icu-unittest.cc".as_ptr(),
                 62,
             ),
             unique_ptr_1c16::release({
-                *t_4.p() = make_unique_66e5();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<ApiIcuTest_LocaleConfigurationChangeNotificationCaseMapping_Test>,
+                >(TestFactoryImpl::<
+                    ApiIcuTest_LocaleConfigurationChangeNotificationCaseMapping_Test,
+                >::internal_new_daa18());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

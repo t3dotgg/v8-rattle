@@ -4,46 +4,48 @@
 //
 // From src/wasm/module-decoder-impl.h
 
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::imports::{fwrite, stderr};
-use crate::lib::__atomic::atomic::__atomic_base_u32_1;
-use crate::lib::__memory::shared_ptr::{make_shared_WasmModule_0, shared_ptr_WasmModule};
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
-use crate::lib::span::span_i8;
+use crate::lib::__algorithm::stable_sort::stable_sort_5a10;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_b8bb1;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::{
+    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair, pair_bool_SharedFlag, pair_string_view_SectionCode,
+};
+use crate::lib::__vector::vector::{
+    __Cr_vector_a38e9, vector_CanonicalTypeIndex, vector_TypeDefinition, vector_WasmDataSegment,
+    vector_WasmElemSegment, vector_WasmExport, vector_WasmFunction, vector_WasmGlobal, vector_WasmImport,
+    vector_WasmMemory, vector_WasmStringRefLiteral, vector_WasmTable, vector_WasmTag, vector_pair_u32_CallTargetVector,
+    vector_pair_u32_u32, vector_pair_u32_u8, vector_tuple_u32_u32_u32,
+};
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::map::{CompilationPriorities, map_u32_8547, map_u32_vector_pair_u32_u8};
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::string;
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
+use crate::lib::tuple::tuple_u32_u32_u32;
+use crate::lib::unordered_map::BranchHintInfo;
+use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::wrappers::Fclose;
-use crate::src::base::small_vector::{CallTargetVector, SmallVector_ValueType_8};
+use crate::src::base::small_vector::{CallTargetVector, SmallVector_ValueType_8, base_kInlineSize_b0ac7};
 use crate::src::base::strings::SNPrintF;
-use crate::src::base::strong_alias::{SharedFlag, op_eq_SharedFlag_ref};
-use crate::src::base::vector::Vector_const_u8;
+use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_b5b25};
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::codegen::signature::{
-    FixedSizeSignature_ValueType, FixedSizeSignature_ValueType_1, FunctionSig, SignatureBuilder_FunctionSig_ValueType,
+    FixedSizeSignature_ValueType_1, Signature, SignatureBuilder_FunctionSig_ValueType,
+    internal_FixedSizeSignature_bf14f,
 };
 use crate::src::common::globals::{BranchHint, branch_hint, kMaxUInt64};
-use crate::src::copies::lib::__algorithm::stable_sort::stable_sort_5a10;
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_WasmExport_ptr, __wrap_iter_tuple_u32_u32_u32_ptr, op_eq___wrap_iter_WasmExport_ptr_ref,
-    op_eq___wrap_iter_tuple_u32_u32_u32_ptr_ref,
-};
-use crate::src::copies::lib::__memory::allocator::allocator_ValueType;
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::src::copies::lib::__utility::pair::{
-    get_0_HeapType_u32, get_0_ValueType_u32, get_0_bool_SharedFlag, get_0_i32_u32, get_0_u32_u32, get_1_HeapType_u32,
-    get_1_ValueType_u32, get_1_bool_SharedFlag, get_1_i32_u32, get_1_u32_u32, pair_bool_SharedFlag,
-    pair_string_view_SectionCode, pair_u32_u32,
-};
-use crate::src::copies::lib::__vector::vector::{
-    vector_CanonicalTypeIndex, vector_TypeDefinition, vector_WasmDataSegment, vector_WasmElemSegment,
-    vector_WasmExport, vector_WasmFunction, vector_WasmGlobal, vector_WasmImport, vector_WasmMemory,
-    vector_WasmStringRefLiteral, vector_WasmTable, vector_WasmTag, vector_pair_u32_CallTargetVector,
-    vector_pair_u32_u32, vector_pair_u32_u8, vector_tuple_u32_u32_u32,
-};
-use crate::src::copies::lib::array::{array_WasmDebugSymbols_3, array_i8_32};
-use crate::src::copies::lib::map::{CompilationPriorities, map_u32_8547, map_u32_vector_pair_u32_u8};
-use crate::src::copies::lib::tuple::{get_0_u32_u32_u32, get_1_u32_u32_u32, get_2_u32_u32_u32, tuple_u32_u32_u32};
-use crate::src::copies::lib::unordered_map::BranchHintInfo;
+use crate::src::copies::lib::__memory::shared_ptr::make_shared_WasmModule_0;
+use crate::src::copies::lib::tuple::{get_0_u32_u32_u32, get_1_u32_u32_u32, get_2_u32_u32_u32};
 use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::strings::unicode::{Utf8, Utf8Variant, Wtf8, utf8_variant};
 use crate::src::utils::ostreams::OFStream;
@@ -52,11 +54,11 @@ use crate::src::wasm::branch_hint_map::BranchHintMap;
 use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer};
 use crate::src::wasm::constant_expression::ConstantExpression;
 use crate::src::wasm::constant_expression_interface::ConstantExpressionInterface;
-use crate::src::wasm::decoder::{Decoder, ITracer, ITracer_NoTrace, ITracer_vtable};
+use crate::src::wasm::decoder::{Decoder, Decoder_FullValidationTag, ITracer, ITracer_NoTrace, ITracer_vtable};
 use crate::src::wasm::function_body_decoder::FunctionBody;
 use crate::src::wasm::function_body_decoder_impl::{
-    Populate, Populate_ValueType_ptr, ValidateHeapType_FullValidationTag, ValidateValueType_FullValidationTag,
-    WasmFullDecoder_a2bc, read_heap_type_FullValidationTag, read_value_type_FullValidationTag,
+    Populate, Populate_ValueType_ptr, ValidateHeapType, ValidateValueType, WasmFullDecoder_a2bc,
+    read_heap_type_FullValidationTag, read_value_type_FullValidationTag,
 };
 use crate::src::wasm::module_decoder::{IsValidSectionCode, SectionName, ValidateFunctions};
 use crate::src::wasm::struct_types::{ArrayType, StructType, StructTypeBase};
@@ -95,7 +97,7 @@ use crate::src::wasm::wasm_module::{
     address_type,
 };
 use crate::src::wasm::wasm_opcodes::{WasmOpcode, kExprEnd, kExprI32Const, kExprRefFunc, kExprRefNull};
-use crate::src::wasm::wasm_result::{Result__shared_ptr_WasmModule, VoidResult, WasmError};
+use crate::src::wasm::wasm_result::{Result_, Result__shared_ptr_WasmModule, WasmError};
 use crate::src::wasm::wasm_subtyping::{IsSubtypeOf_ValueType_ValueType_WasmModule_ptr, ValidSubtypeDefinition};
 use crate::src::wasm::well_known_imports::WellKnownImportsList;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
@@ -217,7 +219,7 @@ pub unsafe fn IdentifyUnknownSectionInternal(decoder: *mut Decoder, tracer: *mut
     if Decoder::failed(decoder) {
         return kUnknownSectionCode;
     }
-    let section_name_start: *const u8 =
+    let section_name_start =
         Decoder::start(decoder).offset(Decoder::GetBufferRelativeOffset(decoder, string.offset()) as isize);
     if FlagValues::trace_wasm_decoder.to_bool() {
         PrintF(
@@ -229,7 +231,8 @@ pub unsafe fn IdentifyUnknownSectionInternal(decoder: *mut Decoder, tracer: *mut
             ),
         );
     }
-    let name_vec = string_view::new_i8_ptr_usize(section_name_start as *const i8, string.length() as usize);
+    let name_vec =
+        basic_string_view::<i8, char_traits_i8>::new_T(section_name_start as *const i8, string.length() as usize);
     for special_section in rt::each_in(IdentifyUnknownSectionInternal_kSpecialSections.p()) {
         if op_eq_i8_char_traits_i8_1(name_vec, (*special_section).first) {
             return (*special_section).second;
@@ -241,43 +244,83 @@ pub unsafe fn IdentifyUnknownSectionInternal(decoder: *mut Decoder, tracer: *mut
 pub static IdentifyUnknownSectionInternal_kSpecialSections: rt::Const<[pair_string_view_SectionCode; 10]> =
     rt::Const::new([
         pair_string_view_SectionCode {
-            first: string_view { __data_: kNameString.p() as *const i8, __size_: 4 },
+            first: basic_string_view::<i8, char_traits_i8> {
+                __data_: kNameString.p() as *const i8,
+                __size_: 4,
+                _of: std::marker::PhantomData,
+            },
             second: kNameSectionCode,
         },
         pair_string_view_SectionCode {
-            first: string_view { __data_: kSourceMappingURLString.p() as *const i8, __size_: 16 },
+            first: basic_string_view::<i8, char_traits_i8> {
+                __data_: kSourceMappingURLString.p() as *const i8,
+                __size_: 16,
+                _of: std::marker::PhantomData,
+            },
             second: kSourceMappingURLSectionCode,
         },
         pair_string_view_SectionCode {
-            first: string_view { __data_: kInstTraceString.p() as *const i8, __size_: 24 },
+            first: basic_string_view::<i8, char_traits_i8> {
+                __data_: kInstTraceString.p() as *const i8,
+                __size_: 24,
+                _of: std::marker::PhantomData,
+            },
             second: kInstTraceSectionCode,
         },
         pair_string_view_SectionCode {
-            first: string_view { __data_: kBranchHintsString.p() as *const i8, __size_: 25 },
+            first: basic_string_view::<i8, char_traits_i8> {
+                __data_: kBranchHintsString.p() as *const i8,
+                __size_: 25,
+                _of: std::marker::PhantomData,
+            },
             second: kBranchHintsSectionCode,
         },
         pair_string_view_SectionCode {
-            first: string_view { __data_: kCompilationPriorityString.p() as *const i8, __size_: 34 },
+            first: basic_string_view::<i8, char_traits_i8> {
+                __data_: kCompilationPriorityString.p() as *const i8,
+                __size_: 34,
+                _of: std::marker::PhantomData,
+            },
             second: kCompilationPrioritySectionCode,
         },
         pair_string_view_SectionCode {
-            first: string_view { __data_: kInstructionFrequenciesString.p() as *const i8, __size_: 24 },
+            first: basic_string_view::<i8, char_traits_i8> {
+                __data_: kInstructionFrequenciesString.p() as *const i8,
+                __size_: 24,
+                _of: std::marker::PhantomData,
+            },
             second: kInstFrequenciesSectionCode,
         },
         pair_string_view_SectionCode {
-            first: string_view { __data_: kCallTargetsString.p() as *const i8, __size_: 26 },
+            first: basic_string_view::<i8, char_traits_i8> {
+                __data_: kCallTargetsString.p() as *const i8,
+                __size_: 26,
+                _of: std::marker::PhantomData,
+            },
             second: kCallTargetsSectionCode,
         },
         pair_string_view_SectionCode {
-            first: string_view { __data_: kDebugInfoString.p() as *const i8, __size_: 11 },
+            first: basic_string_view::<i8, char_traits_i8> {
+                __data_: kDebugInfoString.p() as *const i8,
+                __size_: 11,
+                _of: std::marker::PhantomData,
+            },
             second: kDebugInfoSectionCode,
         },
         pair_string_view_SectionCode {
-            first: string_view { __data_: kExternalDebugInfoString.p() as *const i8, __size_: 19 },
+            first: basic_string_view::<i8, char_traits_i8> {
+                __data_: kExternalDebugInfoString.p() as *const i8,
+                __size_: 19,
+                _of: std::marker::PhantomData,
+            },
             second: kExternalDebugInfoSectionCode,
         },
         pair_string_view_SectionCode {
-            first: string_view { __data_: kBuildIdString.p() as *const i8, __size_: 8 },
+            first: basic_string_view::<i8, char_traits_i8> {
+                __data_: kBuildIdString.p() as *const i8,
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
             second: kBuildIdSectionCode,
         },
     ]);
@@ -325,8 +368,8 @@ impl WasmSectionIterator {
     }
 
     #[inline]
-    pub unsafe fn payload(this: *const Self) -> Vector_const_u8 {
-        Vector_const_u8::new_u8_ptr((*this).payload_start_, Self::payload_length(this) as usize)
+    pub unsafe fn payload(this: *const Self) -> base_Vector_d161b<u8> {
+        base_Vector_d161b::<u8>::new_T_usize((*this).payload_start_, Self::payload_length(this) as usize)
     }
 
     #[inline]
@@ -422,7 +465,7 @@ impl WasmSectionIterator {
             // the identifier string.
             (*this).payload_start_ = Decoder::pc((*this).decoder_);
         } else if !IsValidSectionCode(section_code) {
-            Decoder::errorf_u8_u8_ptr(
+            Decoder::errorf_u8_ptr_i8_ptr_T_330(
                 (*this).decoder_,
                 Decoder::pc((*this).decoder_),
                 c"unknown section code #0x%02x".as_ptr(),
@@ -445,14 +488,17 @@ impl WasmSectionIterator {
 }
 
 #[inline]
-pub unsafe fn DumpModule(module_bytes: Vector_const_u8, ok: bool) {
+pub unsafe fn DumpModule(module_bytes: base_Vector_d161b<u8>, ok: bool) {
     rt::local!(path, string);
     string::ctor(path);
     let _path = rt::guard(path);
     if !(*v8_flags.p()).dump_wasm_module_path.to_i8_ptr().is_null() {
         string::op_assign_i8_ptr(path, (*v8_flags.p()).dump_wasm_module_path.to_i8_ptr());
-        if string::size(path) != 0
-            && !OS::isDirectorySeparator(*string::op_index(path, string::size(path).wrapping_sub(1)))
+        if string::__Cr_size_const_a6eef(path) != 0
+            && !OS::isDirectorySeparator(*string::__Cr_op_index_usize_7901d(
+                path,
+                string::__Cr_size_const_a6eef(path).wrapping_sub(1),
+            ))
         {
             string::op_add_assign(path, OS::DirectorySeparator());
         }
@@ -460,15 +506,15 @@ pub unsafe fn DumpModule(module_bytes: Vector_const_u8, ok: bool) {
     // File are named `<hash>.{ok,failed}.wasm`.
     // Limit the hash to 8 characters (32 bits).
     let hash = GetWireBytesHash(module_bytes) as u32;
-    rt::local!(buf, array_i8_32);
+    rt::local!(buf, __Cr_array_b7f31<i8, 32>);
     SNPrintF(
-        span_i8::new_i8_32(buf),
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<32>(buf),
         c"%08x.%s.wasm".as_ptr(),
         rt::va!(hash, if ok { c"ok".as_ptr() } else { c"failed".as_ptr() }),
     );
-    string::op_add_assign_i8_ptr(path, array_i8_32::data(buf));
+    string::op_add_assign_i8_ptr(path, __Cr_array_b7f31::<i8, 32>::data(buf));
     let mut rv: usize = 0;
-    let file = OS::FOpen(string::c_str(path), c"wb".as_ptr());
+    let file = OS::FOpen(string::__Cr_c_str_const_e0295(path), c"wb".as_ptr());
     if !file.is_null() {
         rv = fwrite(module_bytes.begin() as *const rt::c_void, module_bytes.size(), 1, file);
         Fclose(file);
@@ -494,7 +540,7 @@ pub struct ModuleDecoderImpl {
     pub base: Decoder,
     pub enabled_features_: WasmEnabledFeatures,
     pub detected_features_: *mut WasmDetectedFeatures,
-    pub module_: shared_ptr_WasmModule,
+    pub module_: shared_ptr<WasmModule, *mut WasmModule>,
     pub module_start_: *const u8,
     pub module_end_: *const u8,
     pub tracer_: *mut ITracer,
@@ -545,10 +591,10 @@ impl ModuleDecoderImpl {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const ModuleDecoderImpl_VTABLE.0.0.slots as *const rt::Table;
-        vector_tuple_u32_u32_u32::dtor(&raw mut (*this).inst_traces_);
+        vector_tuple_u32_u32_u32::__Cr_dtor_6810b(&raw mut (*this).inst_traces_);
         Zone::dtor(&raw mut (*this).init_expr_zone_);
         AccountingAllocator::dtor(&raw mut (*this).allocator_);
-        shared_ptr_WasmModule::dtor(&raw mut (*this).module_);
+        shared_ptr::<WasmModule, *mut WasmModule>::dtor(&raw mut (*this).module_);
         Decoder::dtor(this as *mut Decoder);
     }
 
@@ -556,7 +602,7 @@ impl ModuleDecoderImpl {
     pub unsafe fn ctor(
         this: *mut Self,
         enabled_features: WasmEnabledFeatures,
-        wire_bytes: Vector_const_u8,
+        wire_bytes: base_Vector_d161b<u8>,
         detected_features: *mut WasmDetectedFeatures,
         tracer: *mut ITracer,
     ) {
@@ -579,7 +625,7 @@ impl ModuleDecoderImpl {
     pub unsafe fn onFirstError(this: *mut Self) { (*this).base.pc_ = (*this).base.end_; }
 
     #[inline]
-    pub unsafe fn DecodeModuleHeader(this: *mut Self, bytes: Vector_const_u8) {
+    pub unsafe fn DecodeModuleHeader(this: *mut Self, bytes: base_Vector_d161b<u8>) {
         if Decoder::failed(this as *const Decoder) {
             return;
         }
@@ -720,7 +766,7 @@ impl ModuleDecoderImpl_CheckSectionOrder_Lambda {
 
 impl ModuleDecoderImpl {
     #[inline]
-    pub unsafe fn DecodeSection(this: *mut Self, section_code: SectionCode, bytes: Vector_const_u8, offset: u32) {
+    pub unsafe fn DecodeSection(this: *mut Self, section_code: SectionCode, bytes: base_Vector_d161b<u8>, offset: u32) {
         if Decoder::failed(this as *const Decoder) {
             return;
         }
@@ -776,7 +822,7 @@ impl ModuleDecoderImpl {
                 Self::DecodeSourceMappingURLSection(this);
             }
             kDebugInfoSectionCode => {
-                *array_WasmDebugSymbols_3::op_index(
+                *__Cr_array_b7f31::<WasmDebugSymbols, 3>::op_index(
                     &raw mut (*(*this).module_.op_arrow()).debug_symbols,
                     WasmDebugSymbols::EmbeddedDWARF as usize,
                 ) = WasmDebugSymbols { type_: WasmDebugSymbols::EmbeddedDWARF, external_url: WireBytesRef::new() };
@@ -907,9 +953,9 @@ impl ModuleDecoderImpl {
     pub unsafe fn consume_base_type_definition(
         this: *mut Self,
         is_descriptor: bool,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
     ) -> TypeDefinition {
-        let is_final: bool = true;
+        let is_final = true;
         let kind = Decoder::consume_u8_ITracer_ptr(this as *mut Decoder, c" kind".as_ptr(), (*this).tracer_);
         if !(*this).tracer_.is_null() {
             ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)((*this).tracer_, c": ".as_ptr());
@@ -967,7 +1013,7 @@ impl ModuleDecoderImpl {
                     );
                     return TypeDefinition::new();
                 }
-                let type_ = WasmModuleSignatureStorage::New_ContType_ModuleTypeIndex(
+                let type_ = WasmModuleSignatureStorage::New(
                     &raw mut (*(*this).module_.op_arrow()).signature_storage,
                     &mut hp.ref_index(),
                 );
@@ -977,7 +1023,7 @@ impl ModuleDecoderImpl {
                 if !(*this).tracer_.is_null() {
                     ((**((*this).tracer_ as *const *const ITracer_vtable)).NextLine)((*this).tracer_);
                 }
-                Decoder::errorf_u8_u8_ptr(
+                Decoder::errorf_u8_ptr_i8_ptr_T_330(
                     this as *mut Decoder,
                     Decoder::pc(this as *const Decoder).sub(1),
                     c"unknown type form: %d".as_ptr(),
@@ -992,7 +1038,7 @@ impl ModuleDecoderImpl {
     pub unsafe fn consume_described_type(
         this: *mut Self,
         is_descriptor: bool,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
     ) -> TypeDefinition {
         let kind = Decoder::read_u8_FullValidationTag(
             this as *mut Decoder,
@@ -1048,7 +1094,7 @@ impl ModuleDecoderImpl {
     pub unsafe fn consume_describing_type(
         this: *mut Self,
         current_type_index: usize,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
     ) -> TypeDefinition {
         let kind = Decoder::read_u8_FullValidationTag(
             this as *mut Decoder,
@@ -1108,7 +1154,7 @@ impl ModuleDecoderImpl {
         );
         if kind == kSharedFlagCode {
             if !(*this).enabled_features_.has_shared() {
-                Decoder::errorf_u8_u8_ptr(
+                Decoder::errorf_u8_ptr_i8_ptr_T_330(
                     this as *mut Decoder,
                     Decoder::pc(this as *const Decoder).sub(1),
                     c"unknown type form: %d, enable with --wasm-shared".as_ptr(),
@@ -1118,8 +1164,11 @@ impl ModuleDecoderImpl {
             }
             (*(*this).module_.op_arrow()).has_shared_part = true;
             Decoder::consume_bytes_ITracer_ptr(this as *mut Decoder, 1, c" shared".as_ptr(), (*this).tracer_);
-            let type_ =
-                Self::consume_describing_type(this, current_type_index, SharedFlag::base_new_bool_ref_758fd(true));
+            let type_ = Self::consume_describing_type(
+                this,
+                current_type_index,
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true),
+            );
             if type_.kind == TypeDefinition::kFunction || type_.kind == TypeDefinition::kCont {
                 // TODO(42204563): Support shared functions/continuations.
                 Decoder::error_u8_ptr(
@@ -1131,7 +1180,11 @@ impl ModuleDecoderImpl {
             }
             type_
         } else {
-            Self::consume_describing_type(this, current_type_index, SharedFlag::base_new_bool_ref_758fd(false))
+            Self::consume_describing_type(
+                this,
+                current_type_index,
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+            )
         }
     }
 
@@ -1146,7 +1199,7 @@ impl ModuleDecoderImpl {
         );
         if kind == kWasmSubtypeCode || kind == kWasmSubtypeFinalCode {
             (*(*this).module_.op_arrow()).is_wasm_gc = true;
-            let is_final: bool = kind == kWasmSubtypeFinalCode;
+            let is_final = kind == kWasmSubtypeFinalCode;
             Decoder::consume_bytes_ITracer_ptr(
                 this as *mut Decoder,
                 1,
@@ -1233,7 +1286,7 @@ impl ModuleDecoderImpl {
             }
             // We need to resize types before decoding the type definitions in this
             // group, so that the correct type size is visible to type definitions.
-            vector_TypeDefinition::resize(
+            vector_TypeDefinition::__Cr_resize_usize_7daa4(
                 &raw mut (*(*this).module_.op_arrow()).types,
                 initial_size.wrapping_add(group_size as usize),
             );
@@ -1272,27 +1325,26 @@ impl ModuleDecoderImpl {
         // - check supertype validity
         // - propagate subtyping depths
         // - validate is_shared bits and set up RefTypeKind fields
-        let module: *mut WasmModule = (*this).module_.get();
+        let module = (*this).module_.get();
         let end_index = vector_TypeDefinition::size(&raw const (*module).types) as u32;
-        let start_index: u32 = end_index.wrapping_sub(group_size);
+        let start_index = end_index.wrapping_sub(group_size);
         let mut i = start_index;
         while Decoder::ok(this as *const Decoder) && i < end_index {
-            let type_def: *mut TypeDefinition =
-                vector_TypeDefinition::op_index(&raw mut (*(*this).module_.op_arrow()).types, i as usize);
+            let type_def = vector_TypeDefinition::op_index(&raw mut (*(*this).module_.op_arrow()).types, i as usize);
             let is_shared = (*type_def).is_shared;
             match (*type_def).kind {
                 TypeDefinition::kFunction => {
-                    let all = FunctionSig::all((*type_def).function_sig);
-                    let count: usize = all.size();
+                    let all = Signature::<ValueType>::all((*type_def).function_sig);
+                    let count = all.size();
                     let storage = all.begin() as *mut ValueType;
                     let mut j: u32 = 0;
                     while (j as usize) < count {
                         Populate_ValueType_ptr(storage.offset(j as isize), module);
                         let type_ = *storage.offset(j as isize);
-                        if *SharedFlag::to_bool_ref(&raw const is_shared)
-                            && !*SharedFlag::to_bool_ref(&type_.base.is_shared())
+                        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared)
+                            && !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&type_.base.is_shared())
                         {
-                            let retcount = FunctionSig::return_count((*type_def).function_sig) as u32;
+                            let retcount = Signature::<ValueType>::return_count((*type_def).function_sig) as u32;
                             let param_or_return: *const i8 =
                                 if j < retcount { c"return".as_ptr() } else { c"parameter".as_ptr() };
                             let index: u32 = if j < retcount { j } else { j.wrapping_sub(retcount) };
@@ -1309,7 +1361,7 @@ impl ModuleDecoderImpl {
                                     param_or_return,
                                     param_or_return,
                                     index,
-                                    string::c_str({
+                                    string::__Cr_c_str_const_e0295({
                                         ValueTypeBase::name(t_1.p(), &raw const type_.base);
                                         t_1.live()
                                     }),
@@ -1323,17 +1375,18 @@ impl ModuleDecoderImpl {
                 TypeDefinition::kStruct => {
                     let count =
                         StructTypeBase::field_count(*(*type_def).struct_type() as *const StructTypeBase) as usize;
-                    let storage = StructType::fields(*(*type_def).struct_type()).begin() as *mut ValueType;
+                    let storage =
+                        StructType::fields(*(*type_def).struct_type()).base_begin_const_9c209() as *mut ValueType;
                     let mut j: u32 = 0;
                     while (j as usize) < count {
                         Populate_ValueType_ptr(storage.offset(j as isize), module);
                         let type_ = *storage.offset(j as isize);
-                        if *SharedFlag::to_bool_ref(&raw const is_shared)
-                            && !*SharedFlag::to_bool_ref(&type_.base.is_shared())
+                        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared)
+                            && !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&type_.base.is_shared())
                         {
                             {
                                 rt::temp!(t_2, string);
-                                Decoder::errorf_u32_u32_const_i8_ptr_u8_ptr(this as *mut Decoder, (*this).base.pc_, c"Type %u: shared struct must have shared field types, actual type for field %d is %s".as_ptr(), i, j, string::c_str({
+                                Decoder::errorf_u32_u32_const_i8_ptr_u8_ptr(this as *mut Decoder, (*this).base.pc_, c"Type %u: shared struct must have shared field types, actual type for field %d is %s".as_ptr(), i, j, string::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_2.p(), &raw const type_.base);
                                     t_2.live()
                                 }));
@@ -1343,7 +1396,7 @@ impl ModuleDecoderImpl {
                         j = j.wrapping_add(1);
                     }
                     if (*type_def).descriptor.base.valid() {
-                        let descriptor: *const TypeDefinition = WasmModule::type_(module, (*type_def).descriptor);
+                        let descriptor = WasmModule::type_(module, (*type_def).descriptor);
                         if (*descriptor).describes.base.index != i {
                             let d = (*type_def).descriptor.base.index;
                             Decoder::errorf_u32_u32_u32_u32_u8_ptr(
@@ -1357,7 +1410,7 @@ impl ModuleDecoderImpl {
                             );
                             return;
                         }
-                        if !op_eq_SharedFlag_ref((*descriptor).is_shared, (*type_def).is_shared) {
+                        if !base_op_eq_T_T_b5b25::<SharedFlagTag>((*descriptor).is_shared, (*type_def).is_shared) {
                             Decoder::errorf_u32_u32_u8_ptr(
                                 this as *mut Decoder,
                                 (*this).base.pc_,
@@ -1399,9 +1452,9 @@ impl ModuleDecoderImpl {
                         ArrayType::element_type_writable_ptr(*(*type_def).array_type() as *mut ArrayType),
                         module,
                     );
-                    let type_: ValueType = (**(*type_def).array_type()).element_type();
-                    if *SharedFlag::to_bool_ref(&raw const is_shared)
-                        && !*SharedFlag::to_bool_ref(&type_.base.is_shared())
+                    let type_ = (**(*type_def).array_type()).element_type();
+                    if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared)
+                        && !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&type_.base.is_shared())
                     {
                         {
                             rt::temp!(t_3, string);
@@ -1411,7 +1464,7 @@ impl ModuleDecoderImpl {
                                 c"Type %u: shared array must have shared element type, actual element type is %s"
                                     .as_ptr(),
                                 i,
-                                string::c_str({
+                                string::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_3.p(), &raw const type_.base);
                                     t_3.live()
                                 }),
@@ -1421,7 +1474,7 @@ impl ModuleDecoderImpl {
                     }
                 }
                 TypeDefinition::kCont => {
-                    let contfun_typeid: ModuleTypeIndex = (**(*type_def).cont_type()).contfun_typeindex();
+                    let contfun_typeid = (**(*type_def).cont_type()).contfun_typeindex();
                     let contfun_type = *vector_TypeDefinition::op_index(
                         &raw mut (*(*this).module_.op_arrow()).types,
                         contfun_typeid.base.index as usize,
@@ -1435,7 +1488,7 @@ impl ModuleDecoderImpl {
                                 (*this).base.pc_,
                                 c"Type %u: cont type must refer to a signature index, actual type is %s".as_ptr(),
                                 i,
-                                string::c_str({
+                                string::__Cr_c_str_const_e0295({
                                     HeapType::name(t_4.p(), {
                                         t_5 = WasmModule::heap_type((*this).module_.op_arrow(), contfun_typeid);
                                         &raw const t_5
@@ -1446,8 +1499,8 @@ impl ModuleDecoderImpl {
                         }
                         return;
                     }
-                    if *SharedFlag::to_bool_ref(&raw const is_shared)
-                        && !*SharedFlag::to_bool_ref(&raw const contfun_type.is_shared)
+                    if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared)
+                        && !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const contfun_type.is_shared)
                     {
                         {
                             let mut t_7 = rt::room!(HeapType);
@@ -1457,7 +1510,7 @@ impl ModuleDecoderImpl {
                                 (*this).base.pc_,
                                 c"Type %u: shared cont type must refer to a shared signature, actual type is %s"
                                     .as_ptr(),
-                                string::c_str({
+                                string::__Cr_c_str_const_e0295({
                                     HeapType::name(t_6.p(), {
                                         t_7 = WasmModule::heap_type((*this).module_.op_arrow(), contfun_typeid);
                                         &raw const t_7
@@ -1473,19 +1526,21 @@ impl ModuleDecoderImpl {
             }
             i = i.wrapping_add(1);
         }
-        vector_CanonicalTypeIndex::resize(&raw mut (*module).isorecursive_canonical_type_ids, end_index as usize);
+        vector_CanonicalTypeIndex::__Cr_resize_usize_c909f(
+            &raw mut (*module).isorecursive_canonical_type_ids,
+            end_index as usize,
+        );
         TypeCanonicalizer::AddRecursiveGroup_WasmModule_ptr(type_canon, module, group_size);
         let mut i = start_index;
         while Decoder::ok(this as *const Decoder) && i < end_index {
             'next: {
-                let type_def: *mut TypeDefinition =
+                let type_def =
                     vector_TypeDefinition::op_index(&raw mut (*(*this).module_.op_arrow()).types, i as usize);
                 let explicit_super = (*type_def).supertype;
                 if !explicit_super.base.valid() {
                     break 'next;
                 }
-                let depth =
-                    ((*WasmModule::type_(module, explicit_super)).subtyping_depth as i32).wrapping_add(1) as u32;
+                let depth = ((*WasmModule::type_(module, explicit_super)).subtyping_depth as u32).wrapping_add(1);
                 (*type_def).subtyping_depth = depth as u8;
                 if depth > kV8MaxRttSubtypingDepth {
                     Decoder::errorf_u32(
@@ -1542,9 +1597,12 @@ impl ModuleDecoderImpl {
         // a std::vector's exponential growth behavior should do a good job;
         // in case of very large import groups we can help it with an explicit
         // reservation.
-        let table: *mut vector_WasmImport = &raw mut (*(*this).module_.op_arrow()).import_table;
+        let table = &raw mut (*(*this).module_.op_arrow()).import_table;
         if count as usize > vector_WasmImport::capacity(table) {
-            vector_WasmImport::reserve(table, vector_WasmImport::capacity(table).wrapping_add(count as usize));
+            vector_WasmImport::__Cr_reserve_usize_4df19(
+                table,
+                vector_WasmImport::capacity(table).wrapping_add(count as usize),
+            );
         }
         count
     }
@@ -1568,7 +1626,7 @@ impl ModuleDecoderImpl {
         } else {
             field_name
         };
-        vector_WasmImport::push_back(
+        vector_WasmImport::__Cr_push_back_T_6da8b(
             &raw mut (*(*this).module_.op_arrow()).import_table,
             &mut WasmImport { module_name, field_name: name, kind, index: 0 },
         );
@@ -1594,7 +1652,7 @@ impl ModuleDecoderImpl {
             kExternalFunction | kExternalExactFunction => 'switch: {
                 // ===== Imported function ===========================================
                 if kind == kExternalExactFunction && !(*this).enabled_features_.has_custom_descriptors() {
-                    Decoder::errorf_ImportExportKindCode_u8_ptr(
+                    Decoder::errorf_u8_ptr_i8_ptr_T_330(
                         this as *mut Decoder,
                         (*this).base.pc_.sub(1),
                         c"Invalid import kind %d, enable with --wasm-custom-descriptors".as_ptr(),
@@ -1602,8 +1660,8 @@ impl ModuleDecoderImpl {
                     );
                     break 'switch;
                 }
-                let mut sig = std::ptr::null::<FunctionSig>();
-                let mut sig_index = Self::consume_sig_index(this, (*this).module_.get(), &raw mut sig);
+                let mut sig = std::ptr::null::<Signature<ValueType>>();
+                let sig_index = Self::consume_sig_index(this, (*this).module_.get(), &raw mut sig);
                 let count = Self::GetImportGroupCount(this, is_compact_encoding_by_type);
                 let mut i: u32 = 0;
                 while Decoder::ok(this as *const Decoder) && i < count {
@@ -1612,7 +1670,7 @@ impl ModuleDecoderImpl {
                         vector_WasmFunction::size(&raw const (*(*this).module_.op_arrow()).functions) as u32;
                     let p_1 = &raw mut (*(*this).module_.op_arrow()).num_imported_functions;
                     *p_1 = (*p_1).wrapping_add(1);
-                    vector_WasmFunction::push_back(
+                    vector_WasmFunction::__Cr_push_back_T_6da8b(
                         &raw mut (*(*this).module_.op_arrow()).functions,
                         &mut WasmFunction {
                             sig,
@@ -1643,7 +1701,7 @@ impl ModuleDecoderImpl {
                             this as *mut Decoder,
                             type_position,
                             c"Invalid table type %s".as_ptr(),
-                            string::c_str({
+                            string::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_2.p(), &raw const type_.base);
                                 t_2.live()
                             }),
@@ -1657,7 +1715,7 @@ impl ModuleDecoderImpl {
                     maximum_size: 0,
                     has_maximum_size: false,
                     address_type: address_type::kI32,
-                    shared: SharedFlag::base_new_bool_ref_758fd(false),
+                    shared: StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     imported: true,
                     exported: false,
                     initial_value: ConstantExpression::new(),
@@ -1665,10 +1723,11 @@ impl ModuleDecoderImpl {
                 let start_table_import_index =
                     vector_WasmTable::size(&raw const (*(*this).module_.op_arrow()).tables) as u32;
                 Self::consume_table_flags(this, &raw mut table_template);
-                if *SharedFlag::to_bool_ref(&raw const table_template.shared) && (*this).enabled_features_.has_shared()
+                if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const table_template.shared)
+                    && (*this).enabled_features_.has_shared()
                 {
                     (*(*this).module_.op_arrow()).has_shared_part = true;
-                    if !*SharedFlag::to_bool_ref(&type_.base.is_shared()) {
+                    if !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&type_.base.is_shared()) {
                         {
                             rt::temp!(t_3, string);
                             Decoder::errorf_u32_const_i8_ptr_u8_ptr(
@@ -1676,7 +1735,7 @@ impl ModuleDecoderImpl {
                                 type_position,
                                 c"Shared table %i must have shared element type, actual type %s".as_ptr(),
                                 start_table_import_index,
-                                string::c_str({
+                                string::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_3.p(), &raw const type_.base);
                                     t_3.live()
                                 }),
@@ -1685,7 +1744,7 @@ impl ModuleDecoderImpl {
                         return;
                     }
                 }
-                let kNoMaximum: usize = kMaxUInt64;
+                let kNoMaximum = kMaxUInt64;
                 Self::consume_resizable_limits(
                     this,
                     c"table".as_ptr(),
@@ -1708,7 +1767,7 @@ impl ModuleDecoderImpl {
                     (*import).index = vector_WasmTable::size(&raw const (*(*this).module_.op_arrow()).tables) as u32;
                     let p_4 = &raw mut (*(*this).module_.op_arrow()).num_imported_tables;
                     *p_4 = (*p_4).wrapping_add(1);
-                    vector_WasmTable::__Cr_push_back_WasmTable_ref_8976d(
+                    vector_WasmTable::__Cr_push_back_T_e0fab(
                         &raw mut (*(*this).module_.op_arrow()).tables,
                         &raw const table_template,
                     );
@@ -1757,7 +1816,7 @@ impl ModuleDecoderImpl {
                     let import = Self::AddImport(this, module_name, field_name, kind, is_compact_encoding_by_type);
                     let mem_index = vector_WasmMemory::size(&raw const (*(*this).module_.op_arrow()).memories) as u32;
                     (*import).index = mem_index;
-                    vector_WasmMemory::__Cr_push_back_WasmMemory_ref_6d989(
+                    vector_WasmMemory::__Cr_push_back_T_e0fab(
                         &raw mut (*(*this).module_.op_arrow()).memories,
                         &raw const memory_template,
                     );
@@ -1771,12 +1830,14 @@ impl ModuleDecoderImpl {
                 // ===== Imported global =============================================
                 let type_ = Self::consume_value_type(this, (*this).module_.get());
                 let mut parts = Self::consume_global_flags(this);
-                let mutability: *mut bool = get_0_bool_SharedFlag(&raw mut parts);
-                let shared: *mut SharedFlag = get_1_bool_SharedFlag(&raw mut parts);
+                let mutability = __Cr_get_T_610_8d36b::<bool, StrongAlias<SharedFlagTag, bool>>(&raw mut parts);
+                let shared = __Cr_get_T_610_04e97::<bool, StrongAlias<SharedFlagTag, bool>>(&raw mut parts);
                 if Decoder::failed(this as *const Decoder) {
                     break 'switch;
                 }
-                if *SharedFlag::to_bool_ref(shared) && !*SharedFlag::to_bool_ref(&type_.base.is_shared()) {
+                if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(shared)
+                    && !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&type_.base.is_shared())
+                {
                     Decoder::error_i8_ptr(
                         this as *mut Decoder,
                         c"shared imported global must have shared type".as_ptr(),
@@ -1788,7 +1849,7 @@ impl ModuleDecoderImpl {
                 while Decoder::ok(this as *const Decoder) && i < count {
                     let import = Self::AddImport(this, module_name, field_name, kind, is_compact_encoding_by_type);
                     (*import).index = vector_WasmGlobal::size(&raw const (*(*this).module_.op_arrow()).globals) as u32;
-                    vector_WasmGlobal::push_back(&raw mut (*(*this).module_.op_arrow()).globals, &mut {
+                    vector_WasmGlobal::__Cr_push_back_T_6da8b(&raw mut (*(*this).module_.op_arrow()).globals, &mut {
                         let mut v_5 = rt::room!(WasmGlobal);
                         v_5.type_ = type_;
                         v_5.mutability = *mutability;
@@ -1802,7 +1863,7 @@ impl ModuleDecoderImpl {
                     });
                     let p_6 = &raw mut (*(*this).module_.op_arrow()).num_imported_globals;
                     *p_6 = (*p_6).wrapping_add(1);
-                    if *SharedFlag::to_bool_ref(shared) {
+                    if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(shared) {
                         (*(*this).module_.op_arrow()).has_shared_part = true;
                     }
                     if *mutability {
@@ -1817,9 +1878,9 @@ impl ModuleDecoderImpl {
             }
             kExternalTag => {
                 // ===== Imported tag ================================================
-                let mut tag_sig: *const FunctionSig = std::ptr::null::<FunctionSig>();
+                let mut tag_sig: *const Signature<ValueType> = std::ptr::null::<Signature<ValueType>>();
                 Self::consume_exception_attribute(this);
-                let mut sig_index = Self::consume_tag_sig_index(this, (*this).module_.get(), &raw mut tag_sig);
+                let sig_index = Self::consume_tag_sig_index(this, (*this).module_.get(), &raw mut tag_sig);
                 let count = Self::GetImportGroupCount(this, is_compact_encoding_by_type);
                 let mut i: u32 = 0;
                 while Decoder::ok(this as *const Decoder) && i < count {
@@ -1827,16 +1888,16 @@ impl ModuleDecoderImpl {
                     (*import).index = vector_WasmTag::size(&raw const (*(*this).module_.op_arrow()).tags) as u32;
                     let p_8 = &raw mut (*(*this).module_.op_arrow()).num_imported_tags;
                     *p_8 = (*p_8).wrapping_add(1);
-                    vector_WasmTag::emplace_back_1179(
+                    vector_WasmTag::emplace_back_FunctionSig_ptr_ref(
                         &raw mut (*(*this).module_.op_arrow()).tags,
-                        &raw mut tag_sig,
-                        &raw mut sig_index,
+                        tag_sig,
+                        sig_index,
                     );
                     i = i.wrapping_add(1);
                 }
             }
             _ => {
-                Decoder::errorf_ImportExportKindCode_u8_ptr(
+                Decoder::errorf_u8_ptr_i8_ptr_T_330(
                     this as *mut Decoder,
                     (*this).base.pc_,
                     c"unknown import kind 0x%02x".as_ptr(),
@@ -1867,7 +1928,7 @@ impl ModuleDecoderImpl {
             );
             if kind == kCompactImportByModule && field_name.length() == 0 {
                 if !(*this).enabled_features_.has_compact_imports() {
-                    Decoder::errorf_u8_u8_ptr(
+                    Decoder::errorf_u8_ptr_i8_ptr_T_330(
                         this as *mut Decoder,
                         (*this).base.pc_.sub(1),
                         c"Invalid import kind %d, enable with --wasm-compact-imports".as_ptr(),
@@ -1894,7 +1955,7 @@ impl ModuleDecoderImpl {
                 }
             } else if kind == kCompactImportByModuleAndType && field_name.length() == 0 {
                 if !(*this).enabled_features_.has_compact_imports() {
-                    Decoder::errorf_u8_u8_ptr(
+                    Decoder::errorf_u8_ptr_i8_ptr_T_330(
                         this as *mut Decoder,
                         (*this).base.pc_.sub(1),
                         c"Invalid import kind %d, enable with --wasm-compact-imports".as_ptr(),
@@ -1940,9 +2001,11 @@ impl ModuleDecoderImpl {
             c"functions count".as_ptr(),
             (*v8_flags.p()).max_wasm_functions.to_i32() as usize,
         );
-        let total_function_count: u32 =
-            (*(*this).module_.op_arrow()).num_imported_functions.wrapping_add(functions_count);
-        vector_WasmFunction::resize(&raw mut (*(*this).module_.op_arrow()).functions, total_function_count as usize);
+        let total_function_count = (*(*this).module_.op_arrow()).num_imported_functions.wrapping_add(functions_count);
+        vector_WasmFunction::__Cr_resize_usize_b2c45(
+            &raw mut (*(*this).module_.op_arrow()).functions,
+            total_function_count as usize,
+        );
         (*(*this).module_.op_arrow()).num_declared_functions = functions_count;
         let mut func_index = (*(*this).module_.op_arrow()).num_imported_functions;
         while func_index < total_function_count {
@@ -1971,10 +2034,10 @@ impl ModuleDecoderImpl {
                     Decoder::pc_offset(this as *const Decoder),
                 );
             }
-            vector_WasmTable::emplace_back(&raw mut (*(*this).module_.op_arrow()).tables);
+            vector_WasmTable::__Cr_emplace_back_1088_f2b5d(&raw mut (*(*this).module_.op_arrow()).tables);
             let table = vector_WasmTable::back(&raw mut (*(*this).module_.op_arrow()).tables);
             let mut type_position = Decoder::pc(this as *const Decoder);
-            let mut has_initializer: bool = false;
+            let mut has_initializer = false;
             if Decoder::read_u8_FullValidationTag(
                 this as *mut Decoder,
                 Decoder::pc(this as *const Decoder),
@@ -2013,7 +2076,7 @@ impl ModuleDecoderImpl {
                         this as *mut Decoder,
                         type_position,
                         c"Table of non-defaultable table %s needs initial value".as_ptr(),
-                        string::c_str({
+                        string::__Cr_c_str_const_e0295({
                             ValueTypeBase::name(t_1.p(), &raw const table_type.base);
                             t_1.live()
                         }),
@@ -2023,9 +2086,11 @@ impl ModuleDecoderImpl {
             }
             (*table).type_ = table_type;
             Self::consume_table_flags(this, table);
-            if *SharedFlag::to_bool_ref(&raw const (*table).shared) && (*this).enabled_features_.has_shared() {
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*table).shared)
+                && (*this).enabled_features_.has_shared()
+            {
                 (*(*this).module_.op_arrow()).has_shared_part = true;
-                if !*SharedFlag::to_bool_ref(&table_type.base.is_shared()) {
+                if !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&table_type.base.is_shared()) {
                     {
                         rt::temp!(t_2, string);
                         Decoder::errorf_u32_const_i8_ptr_u8_ptr(
@@ -2033,7 +2098,7 @@ impl ModuleDecoderImpl {
                             type_position,
                             c"Shared table %i must have shared element type, actual type %s".as_ptr(),
                             i.wrapping_add((*(*this).module_.op_arrow()).num_imported_tables),
-                            string::c_str({
+                            string::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_2.p(), &raw const table_type.base);
                                 t_2.live()
                             }),
@@ -2044,7 +2109,7 @@ impl ModuleDecoderImpl {
             }
             // Note that we should not throw an error if the declared maximum size is
             // oob. We will instead fail when growing at runtime.
-            let kNoMaximum: usize = kMaxUInt64;
+            let kNoMaximum = kMaxUInt64;
             Self::consume_resizable_limits(
                 this,
                 c"table".as_ptr(),
@@ -2082,13 +2147,13 @@ impl ModuleDecoderImpl {
                 imported_memories,
             );
         }
-        vector_WasmMemory::resize(
+        vector_WasmMemory::__Cr_resize_usize_9262b(
             &raw mut (*(*this).module_.op_arrow()).memories,
             imported_memories.wrapping_add(memory_count as usize),
         );
         let mut i: u32 = 0;
         while Decoder::ok(this as *const Decoder) && i < memory_count {
-            let memory: *mut WasmMemory = vector_WasmMemory::data(&raw mut (*(*this).module_.op_arrow()).memories)
+            let memory = vector_WasmMemory::data(&raw mut (*(*this).module_.op_arrow()).memories)
                 .add(imported_memories)
                 .offset(i as isize);
             (*memory).index = (imported_memories as u32).wrapping_add(i);
@@ -2122,7 +2187,7 @@ impl ModuleDecoderImpl {
 
     #[inline]
     pub unsafe fn UpdateComputedMemoryInformation(this: *mut Self) {
-        let range_1: *mut vector_WasmMemory = &raw mut (*(*this).module_.op_arrow()).memories;
+        let range_1 = &raw mut (*(*this).module_.op_arrow()).memories;
         for memory in rt::each(vector_WasmMemory::begin(range_1).__i_, vector_WasmMemory::end(range_1).__i_) {
             UpdateComputedInformation(memory);
         }
@@ -2134,7 +2199,7 @@ impl ModuleDecoderImpl {
         let imported_globals = vector_WasmGlobal::size(&raw const (*(*this).module_.op_arrow()).globals) as u32;
         // It is important to not resize the globals vector from the beginning,
         // because we use its current size when decoding the initializer.
-        vector_WasmGlobal::reserve(
+        vector_WasmGlobal::__Cr_reserve_usize_4df19(
             &raw mut (*(*this).module_.op_arrow()).globals,
             imported_globals.wrapping_add(globals_count) as usize,
         );
@@ -2155,12 +2220,14 @@ impl ModuleDecoderImpl {
             let pos = (*this).base.pc_;
             let type_ = Self::consume_value_type(this, (*this).module_.get());
             let mut parts = Self::consume_global_flags(this);
-            let mutability: *mut bool = get_0_bool_SharedFlag(&raw mut parts);
-            let shared: *mut SharedFlag = get_1_bool_SharedFlag(&raw mut parts);
+            let mutability = __Cr_get_T_610_8d36b::<bool, StrongAlias<SharedFlagTag, bool>>(&raw mut parts);
+            let shared = __Cr_get_T_610_04e97::<bool, StrongAlias<SharedFlagTag, bool>>(&raw mut parts);
             if Decoder::failed(this as *const Decoder) {
                 return;
             }
-            if *SharedFlag::to_bool_ref(shared) && !*SharedFlag::to_bool_ref(&type_.base.is_shared()) {
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(shared)
+                && !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&type_.base.is_shared())
+            {
                 rt::check!((*this).enabled_features_.has_shared(), V8_Fatal, c"enabled_features_.has_shared()");
                 {
                     rt::temp!(t_1, string);
@@ -2169,7 +2236,7 @@ impl ModuleDecoderImpl {
                         pos,
                         c"Shared global %i must have shared type, actual type %s".as_ptr(),
                         i.wrapping_add(imported_globals),
-                        string::c_str({
+                        string::__Cr_c_str_const_e0295({
                             ValueTypeBase::name(t_1.p(), &raw const type_.base);
                             t_1.live()
                         }),
@@ -2179,9 +2246,9 @@ impl ModuleDecoderImpl {
             }
             // Validation that {type} and {shared} are compatible will happen in
             // {consume_init_expr}.
-            let mut ends_with_struct_new: bool = false;
+            let mut ends_with_struct_new = false;
             let init = Self::consume_init_expr(this, (*this).module_.get(), type_, &raw mut ends_with_struct_new);
-            vector_WasmGlobal::push_back(&raw mut (*(*this).module_.op_arrow()).globals, &mut {
+            vector_WasmGlobal::__Cr_push_back_T_6da8b(&raw mut (*(*this).module_.op_arrow()).globals, &mut {
                 let mut v_2 = rt::room!(WasmGlobal);
                 v_2.type_ = type_;
                 v_2.mutability = *mutability;
@@ -2193,7 +2260,7 @@ impl ModuleDecoderImpl {
                 v_2.initializer_ends_with_struct_new = ends_with_struct_new;
                 v_2
             });
-            if *SharedFlag::to_bool_ref(shared) {
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(shared) {
                 (*(*this).module_.op_arrow()).has_shared_part = true;
             }
             i = i.wrapping_add(1);
@@ -2203,7 +2270,10 @@ impl ModuleDecoderImpl {
     #[inline]
     pub unsafe fn DecodeExportSection(this: *mut Self) {
         let export_table_count = Self::consume_count(this, c"exports count".as_ptr(), kV8MaxWasmExports);
-        vector_WasmExport::reserve(&raw mut (*(*this).module_.op_arrow()).export_table, export_table_count as usize);
+        vector_WasmExport::__Cr_reserve_usize_4df19(
+            &raw mut (*(*this).module_.op_arrow()).export_table,
+            export_table_count as usize,
+        );
         let mut i: u32 = 0;
         while Decoder::ok(this as *const Decoder) && i < export_table_count {
             if FlagValues::trace_wasm_decoder.to_bool() {
@@ -2223,9 +2293,9 @@ impl ModuleDecoderImpl {
             let name = consume_utf8_string(this as *mut Decoder, c"field name".as_ptr(), (*this).tracer_);
             let kind_pos = Decoder::pc(this as *const Decoder);
             let kind = Decoder::consume_u8_ITracer_ptr(this as *mut Decoder, c"kind".as_ptr(), (*this).tracer_);
-            vector_WasmExport::push_back(
+            vector_WasmExport::__Cr_push_back_T_780bf(
                 &raw mut (*(*this).module_.op_arrow()).export_table,
-                &mut WasmExport { name, kind, index: 0 },
+                WasmExport { name, kind, index: 0 },
             );
             let exp = vector_WasmExport::back(&raw mut (*(*this).module_.op_arrow()).export_table);
             if !(*this).tracer_.is_null() {
@@ -2295,7 +2365,7 @@ impl ModuleDecoderImpl {
                     (*exp).index = Self::consume_tag_index(this, (*this).module_.get(), &raw mut tag);
                 }
                 _ => {
-                    Decoder::errorf_ImportExportKindCode_u8_ptr(
+                    Decoder::errorf_u8_ptr_i8_ptr_T_330(
                         this as *mut Decoder,
                         kind_pos,
                         c"invalid export kind 0x%02x".as_ptr(),
@@ -2313,7 +2383,7 @@ impl ModuleDecoderImpl {
             && vector_WasmExport::size(&raw const (*(*this).module_.op_arrow()).export_table) > 1
         {
             rt::local!(sorted_exports, vector_WasmExport);
-            vector_WasmExport::ctor(sorted_exports, &raw const (*(*this).module_.op_arrow()).export_table);
+            vector_WasmExport::__Cr_ctor_T_b7b0f(sorted_exports, &raw const (*(*this).module_.op_arrow()).export_table);
             let _sorted_exports = rt::guard(sorted_exports);
             let cmp_less = ModuleDecoderImpl_DecodeExportSection_Lambda { this_: this };
             stable_sort_5a10(
@@ -2322,14 +2392,14 @@ impl ModuleDecoderImpl {
                 cmp_less,
             );
             let mut it = vector_WasmExport::begin(sorted_exports);
-            let mut last: *mut WasmExport = __wrap_iter_WasmExport_ptr::op_post_inc(&raw mut it, 0).op_deref();
+            let mut last = __wrap_iter::<*mut WasmExport>::__Cr_op_post_inc_i32_623ed(&raw mut it, 0).op_deref();
             let end = vector_WasmExport::end(sorted_exports);
-            while !op_eq___wrap_iter_WasmExport_ptr_ref(it, end) {
+            while !__Cr_op_eq_T_T_bc68b::<WasmExport>(it, end) {
                 if !ModuleDecoderImpl_DecodeExportSection_Lambda::call(&raw const cmp_less, *last, *it.op_deref()) {
-                    let pc: *const u8 = Decoder::start(this as *const Decoder).offset(
-                        Decoder::GetBufferRelativeOffset(this as *const Decoder, (*it.op_arrow()).name.offset())
-                            as isize,
-                    );
+                    let pc = Decoder::start(this as *const Decoder).offset(Decoder::GetBufferRelativeOffset(
+                        this as *const Decoder,
+                        (*it.op_arrow()).name.offset(),
+                    ) as isize);
                     rt::local!(name, TruncatedUserString);
                     TruncatedUserString::ctor_u8_ptr(name, pc, (*it.op_arrow()).name.length() as usize);
                     Decoder::errorf_i32_const_i8_ptr_14ac(
@@ -2345,7 +2415,7 @@ impl ModuleDecoderImpl {
                     );
                     break;
                 }
-                last = __wrap_iter_WasmExport_ptr::op_post_inc(&raw mut it, 0).op_deref();
+                last = __wrap_iter::<*mut WasmExport>::__Cr_op_post_inc_i32_623ed(&raw mut it, 0).op_deref();
             }
         }
     }
@@ -2364,9 +2434,9 @@ impl ModuleDecoderImpl_DecodeExportSection_Lambda {
         if a.name.length() != b.name.length() {
             return a.name.length() < b.name.length();
         }
-        let left: *const u8 = Decoder::start((*this).this_ as *const Decoder)
+        let left = Decoder::start((*this).this_ as *const Decoder)
             .offset(Decoder::GetBufferRelativeOffset((*this).this_ as *const Decoder, a.name.offset()) as isize);
-        let right: *const u8 = Decoder::start((*this).this_ as *const Decoder)
+        let right = Decoder::start((*this).this_ as *const Decoder)
             .offset(Decoder::GetBufferRelativeOffset((*this).this_ as *const Decoder, b.name.offset()) as isize);
         rt::memcmp(left as *const rt::c_void, right as *const rt::c_void, a.name.length() as usize) < 0
     }
@@ -2389,7 +2459,8 @@ impl ModuleDecoderImpl {
             ((**((*this).tracer_ as *const *const ITracer_vtable)).NextLine)((*this).tracer_);
         }
         if !func.is_null()
-            && (FunctionSig::parameter_count((*func).sig) > 0 || FunctionSig::return_count((*func).sig) > 0)
+            && (Signature::<ValueType>::parameter_count((*func).sig) > 0
+                || Signature::<ValueType>::return_count((*func).sig) > 0)
         {
             Decoder::error_u8_ptr(
                 this as *mut Decoder,
@@ -2426,7 +2497,10 @@ impl ModuleDecoderImpl {
                 }
                 j = j.wrapping_add(1);
             }
-            vector_WasmElemSegment::push_back(&raw mut (*(*this).module_.op_arrow()).elem_segments, &raw mut segment);
+            vector_WasmElemSegment::__Cr_push_back_T_6da8b(
+                &raw mut (*(*this).module_.op_arrow()).elem_segments,
+                &raw mut segment,
+            );
         }
     }
 
@@ -2483,16 +2557,16 @@ impl ModuleDecoderImpl {
             }
             Self::DecodeFunctionBody(this, function_index as u32, size, offset);
             // Now that the function has been decoded, we can compute module offsets.
-            while !op_eq___wrap_iter_tuple_u32_u32_u32_ptr_ref(
+            while !__Cr_op_eq_T_T_bc68b::<tuple_u32_u32_u32>(
                 inst_traces_it,
                 vector_tuple_u32_u32_u32::end(&raw mut (*this).inst_traces_),
             ) && *get_0_u32_u32_u32(inst_traces_it.op_deref()) == i
             {
-                let trace_offset: u32 = offset.wrapping_add(*get_1_u32_u32_u32(inst_traces_it.op_deref()));
+                let trace_offset = offset.wrapping_add(*get_1_u32_u32_u32(inst_traces_it.op_deref()));
                 let mark_id = *get_2_u32_u32_u32(inst_traces_it.op_deref());
-                let trace_mark = pair_u32_u32::new_u32_ref_u32_ref_0(trace_offset, mark_id);
-                vector_pair_u32_u32::__Cr_push_back_pair_u32_u32_ref_89bfb(&raw mut inst_traces, &raw const trace_mark);
-                __wrap_iter_tuple_u32_u32_u32_ptr::op_inc(&raw mut inst_traces_it);
+                let trace_mark = pair::<u32, u32>::__Cr_new_T_T_155_a811d(trace_offset, mark_id);
+                vector_pair_u32_u32::__Cr_push_back_T_7444b(&raw mut inst_traces, trace_mark);
+                __wrap_iter::<*mut tuple_u32_u32_u32>::__Cr_op_inc_0be8d(&raw mut inst_traces_it);
             }
             i = i.wrapping_add(1);
         }
@@ -2500,18 +2574,18 @@ impl ModuleDecoderImpl {
         // error, then we can move them to the module. If any errors are found, it
         // is safe to throw away all traces.
         if !vector_pair_u32_u32::empty(&raw const inst_traces)
-            && op_eq___wrap_iter_tuple_u32_u32_u32_ptr_ref(
+            && __Cr_op_eq_T_T_bc68b::<tuple_u32_u32_u32>(
                 inst_traces_it,
                 vector_tuple_u32_u32_u32::end(&raw mut (*this).inst_traces_),
             )
         {
             // This adds an invalid entry at the end of the traces. An invalid entry
             // is defined as having an module offset of 0 and a markid of 0.
-            vector_pair_u32_u32::__Cr_push_back_pair_u32_u32_ref_fd830(
+            vector_pair_u32_u32::__Cr_push_back_T_780bf(
                 &raw mut inst_traces,
-                &mut pair_u32_u32::new_i32_i32_0(0, 0),
+                pair::<u32, u32>::__Cr_new_i32_i32_0_i32_ref_i32_ref_155_2ce67(0, 0),
             );
-            vector_pair_u32_u32::__Cr_op_assign_vector_pair_u32_u32_ref_e794a(
+            vector_pair_u32_u32::__Cr_op_assign_T_3184f(
                 &raw mut (*(*this).module_.op_arrow()).inst_traces,
                 &raw mut inst_traces,
             );
@@ -2553,7 +2627,9 @@ impl ModuleDecoderImpl {
         (*function).code = WireBytesRef::new_u32(offset, length);
         let kSmallFunctionThreshold: u32 = 50;
         if length < kSmallFunctionThreshold {
-            __atomic_base_u32_1::op_inc(&raw mut (*(*this).module_.op_arrow()).num_small_functions.base);
+            __Cr___atomic_base_b8bb1::<u32>::__Cr_op_inc_dcc9a(
+                &raw mut (*(*this).module_.op_arrow()).num_small_functions.base,
+            );
         }
         if !(*this).tracer_.is_null() {
             ((**((*this).tracer_ as *const *const ITracer_vtable)).FunctionBody)(
@@ -2589,7 +2665,7 @@ impl ModuleDecoderImpl {
 #[derive(Clone, Copy)]
 pub struct ModuleDecoderImpl_DataSegmentHeader {
     pub is_active: bool,
-    pub is_shared: SharedFlag,
+    pub is_shared: StrongAlias<SharedFlagTag, bool>,
     pub memory_index: u32,
     pub dest_addr: ConstantExpression,
 }
@@ -2601,7 +2677,7 @@ impl ModuleDecoderImpl {
         if !Self::CheckDataSegmentsCount(this, data_segments_count) {
             return;
         }
-        vector_WasmDataSegment::reserve(
+        vector_WasmDataSegment::__Cr_reserve_usize_4df19(
             &raw mut (*(*this).module_.op_arrow()).data_segments,
             data_segments_count as usize,
         );
@@ -2618,7 +2694,7 @@ impl ModuleDecoderImpl {
                     Decoder::pc_offset(this as *const Decoder),
                 );
             }
-            let mut header = Self::consume_data_segment_header(this);
+            let header = Self::consume_data_segment_header(this);
             let source_length =
                 Decoder::consume_u32v_ITracer_ptr(this as *mut Decoder, c"source size".as_ptr(), (*this).tracer_);
             if !(*this).tracer_.is_null() {
@@ -2644,11 +2720,11 @@ impl ModuleDecoderImpl {
             }
             vector_WasmDataSegment::emplace_back_bool_ref_8d57(
                 &raw mut (*(*this).module_.op_arrow()).data_segments,
-                &raw mut header.is_active,
-                &raw mut header.is_shared,
-                &raw mut header.memory_index,
-                &raw mut header.dest_addr,
-                &mut WireBytesRef::new_u32(source_offset, source_length),
+                header.is_active,
+                header.is_shared,
+                header.memory_index,
+                header.dest_addr,
+                WireBytesRef::new_u32(source_offset, source_length),
             );
         }
     }
@@ -2730,14 +2806,14 @@ impl ModuleDecoderImpl {
         let _inner = rt::guard(inner);
         let url = consume_utf8_string(inner, c"module name".as_ptr(), (*this).tracer_);
         if Decoder::ok(inner)
-            && (*array_WasmDebugSymbols_3::op_index(
+            && (*__Cr_array_b7f31::<WasmDebugSymbols, 3>::op_index(
                 &raw mut (*(*this).module_.op_arrow()).debug_symbols,
                 WasmDebugSymbols::SourceMap as usize,
             ))
             .type_
                 == WasmDebugSymbols::None_
         {
-            *array_WasmDebugSymbols_3::op_index(
+            *__Cr_array_b7f31::<WasmDebugSymbols, 3>::op_index(
                 &raw mut (*(*this).module_.op_arrow()).debug_symbols,
                 WasmDebugSymbols::SourceMap as usize,
             ) = WasmDebugSymbols { type_: WasmDebugSymbols::SourceMap, external_url: url };
@@ -2763,7 +2839,7 @@ impl ModuleDecoderImpl {
         let _inner = rt::guard(inner);
         let url = consume_utf8_string(inner, c"external symbol file".as_ptr(), (*this).tracer_);
         if Decoder::ok(inner) {
-            *array_WasmDebugSymbols_3::op_index(
+            *__Cr_array_b7f31::<WasmDebugSymbols, 3>::op_index(
                 &raw mut (*(*this).module_.op_arrow()).debug_symbols,
                 WasmDebugSymbols::ExternalDWARF as usize,
             ) = WasmDebugSymbols { type_: WasmDebugSymbols::ExternalDWARF, external_url: url };
@@ -2864,8 +2940,8 @@ impl ModuleDecoderImpl {
                     // temporary 3-tuple. This will later be translated to a module
                     // offset and  mark id.
                     let mark_tuple =
-                        tuple_u32_u32_u32::new_u32_ref_u32_ref_u32_ref_0(func_idx, func_off, trace_mark_id);
-                    vector_tuple_u32_u32_u32::push_back(&raw mut inst_traces, &raw const mark_tuple);
+                        tuple_u32_u32_u32::new_u32_ref_u32_ref_u32_ref_617(func_idx, func_off, trace_mark_id);
+                    vector_tuple_u32_u32_u32::__Cr_push_back_T_7444b(&raw mut inst_traces, mark_tuple);
                 }
             }
             // Extra unexpected bytes are an error.
@@ -2878,7 +2954,7 @@ impl ModuleDecoderImpl {
             }
             // If everything went well, accept the traces for the module.
             if Decoder::ok(inner) {
-                vector_tuple_u32_u32_u32::op_assign(&raw mut (*this).inst_traces_, &raw mut inst_traces);
+                vector_tuple_u32_u32_u32::__Cr_op_assign_T_3184f(&raw mut (*this).inst_traces_, &raw mut inst_traces);
             }
         }
         // Skip the whole instruction trace section in the outer decoder.
@@ -3004,7 +3080,7 @@ impl ModuleDecoderImpl {
             } else if FlagValues::trace_wasm_decoder.to_bool() {
                 PrintF(
                     c"DecodeBranchHints error: %s".as_ptr(),
-                    rt::va!(string::c_str(WasmError::message(Decoder::error(inner)))),
+                    rt::va!(string::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(inner)))),
                 );
             }
         }
@@ -3065,7 +3141,7 @@ impl ModuleDecoderImpl {
                     Decoder::error_i8_ptr(inner, c"Compilation priority longer than declared hint length".as_ptr());
                     break;
                 }
-                let mut optimization_priority: i32 = kOptimizationPriorityNotSpecifiedSentinel;
+                let mut optimization_priority = kOptimizationPriorityNotSpecifiedSentinel;
                 // If we exhausted the declared hint length, do not parse optimization
                 // priority.
                 if hint_length as isize > rt::ptr_diff(Decoder::pc(inner), pc_after_hint_length) {
@@ -3089,7 +3165,7 @@ impl ModuleDecoderImpl {
                 if !Decoder::ok(inner) {
                     break;
                 }
-                CompilationPriorities::emplace_u32_ref_CompilationPriority(
+                CompilationPriorities::emplace(
                     compilation_priorities,
                     &raw mut func_index,
                     &mut CompilationPriority { compilation_priority, optimization_priority },
@@ -3106,7 +3182,7 @@ impl ModuleDecoderImpl {
             // If everything went well, accept the compilation priority hints for the
             // module.
             if Decoder::ok(inner) {
-                CompilationPriorities::op_assign(
+                CompilationPriorities::__Cr_op_assign_T_7276d(
                     &raw mut (*(*this).module_.op_arrow()).compilation_priorities,
                     compilation_priorities,
                 );
@@ -3116,7 +3192,7 @@ impl ModuleDecoderImpl {
                     c"DecodeCompilationPriority error, offset %d: %s\n".as_ptr(),
                     rt::va!(
                         WasmError::offset(Decoder::error(inner)),
-                        string::c_str(WasmError::message(Decoder::error(inner)))
+                        string::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(inner)))
                     ),
                 );
             }
@@ -3169,7 +3245,7 @@ impl ModuleDecoderImpl {
                 let mut last_byte_offset: isize = -1;
                 let hints_count = Decoder::consume_u32v(inner, c"hints count".as_ptr());
                 for _ in 0..hints_count {
-                    let mut byte_offset = Decoder::consume_u32v(inner, c"byte offset".as_ptr());
+                    let byte_offset = Decoder::consume_u32v(inner, c"byte offset".as_ptr());
                     if byte_offset as isize <= last_byte_offset {
                         Decoder::error_i8_ptr(inner, c"out of order hints".as_ptr());
                         break;
@@ -3180,7 +3256,7 @@ impl ModuleDecoderImpl {
                         Decoder::error_i8_ptr(inner, c"hint length must be larger than 0".as_ptr());
                         break;
                     }
-                    let mut frequency = Decoder::consume_u8(inner, c"frequency".as_ptr());
+                    let frequency = Decoder::consume_u8(inner, c"frequency".as_ptr());
                     if !(frequency <= 64 || frequency == 127) {
                         Decoder::error_i8_ptr(inner, c"invalid frequency".as_ptr());
                         break;
@@ -3189,10 +3265,10 @@ impl ModuleDecoderImpl {
                     if hint_length > 1 {
                         Decoder::consume_bytes(inner, hint_length.wrapping_sub(1), c"skip".as_ptr());
                     }
-                    vector_pair_u32_u8::emplace_back_u32_ref_u8_ref(
-                        map_u32_vector_pair_u32_u8::op_index(frequencies, &raw const func_index),
-                        &raw mut byte_offset,
-                        &raw mut frequency,
+                    vector_pair_u32_u8::__Cr_emplace_back_T_T_1088_e37cb(
+                        map_u32_vector_pair_u32_u8::__Cr_op_index_u32_ref_5a7e3(frequencies, &raw const func_index),
+                        byte_offset,
+                        frequency,
                     );
                 }
             }
@@ -3207,7 +3283,7 @@ impl ModuleDecoderImpl {
             // If everything went well, accept the instruction-frequency hints for the
             // module.
             if Decoder::ok(inner) {
-                map_u32_vector_pair_u32_u8::op_assign(
+                map_u32_vector_pair_u32_u8::op_assign_map_u32_vector_pair_u32_u8_ref(
                     &raw mut (*(*this).module_.op_arrow()).instruction_frequencies,
                     frequencies,
                 );
@@ -3217,7 +3293,7 @@ impl ModuleDecoderImpl {
                     c"DecodeInstructionFrequencies error, offset %d: %s\n".as_ptr(),
                     rt::va!(
                         WasmError::offset(Decoder::error(inner)),
-                        string::c_str(WasmError::message(Decoder::error(inner)))
+                        string::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(inner)))
                     ),
                 );
             }
@@ -3270,7 +3346,7 @@ impl ModuleDecoderImpl {
                 let mut last_byte_offset: isize = -1;
                 let hints_count = Decoder::consume_u32v(inner, c"hints count".as_ptr());
                 for _ in 0..hints_count {
-                    let mut byte_offset = Decoder::consume_u32v(inner, c"byte offset".as_ptr());
+                    let byte_offset = Decoder::consume_u32v(inner, c"byte offset".as_ptr());
                     if byte_offset as isize <= last_byte_offset {
                         Decoder::error_i8_ptr(inner, c"out of order hints".as_ptr());
                         break;
@@ -3282,13 +3358,13 @@ impl ModuleDecoderImpl {
                         break;
                     }
                     rt::local!(call_targets_for_offset, CallTargetVector);
-                    CallTargetVector::ctor(call_targets_for_offset);
+                    CallTargetVector::ctor::<{ base_kInlineSize_b0ac7 }>(call_targets_for_offset);
                     let _call_targets_for_offset = rt::guard(call_targets_for_offset);
                     while hint_length > 0 {
                         let mut parts =
                             Decoder::read_u32v_FullValidationTag(inner, Decoder::pc(inner), c"function index".as_ptr());
-                        let function_index: *mut u32 = get_0_u32_u32(&raw mut parts);
-                        let function_index_length: *mut u32 = get_1_u32_u32(&raw mut parts);
+                        let function_index = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+                        let function_index_length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
                         if Decoder::failed(inner) {
                             break;
                         }
@@ -3300,8 +3376,8 @@ impl ModuleDecoderImpl {
                         Decoder::consume_bytes(inner, *function_index_length, c"skip".as_ptr());
                         let mut parts_2 =
                             Decoder::read_u32v_FullValidationTag(inner, Decoder::pc(inner), c"call frequency".as_ptr());
-                        let call_frequency: *mut u32 = get_0_u32_u32(&raw mut parts_2);
-                        let call_frequency_length: *mut u32 = get_1_u32_u32(&raw mut parts_2);
+                        let call_frequency = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
+                        let call_frequency_length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
                         if Decoder::failed(inner) {
                             break;
                         }
@@ -3315,11 +3391,7 @@ impl ModuleDecoderImpl {
                         }
                         hint_length = hint_length.wrapping_sub(*call_frequency_length);
                         Decoder::consume_bytes(inner, *call_frequency_length, c"skip".as_ptr());
-                        CallTargetVector::emplace_back_u32_ref_u32_ref(
-                            call_targets_for_offset,
-                            function_index,
-                            call_frequency,
-                        );
+                        CallTargetVector::emplace_back_u32_ref(call_targets_for_offset, function_index, call_frequency);
                     }
                     if Decoder::failed(inner) {
                         break;
@@ -3336,8 +3408,8 @@ impl ModuleDecoderImpl {
                         break;
                     }
                     vector_pair_u32_CallTargetVector::emplace_back_u32_ref_CallTargetVector_ref(
-                        map_u32_8547::op_index(call_targets, &raw const func_index),
-                        &raw mut byte_offset,
+                        map_u32_8547::__Cr_op_index_u32_ref_5a7e3(call_targets, &raw const func_index),
+                        byte_offset,
                         call_targets_for_offset,
                     );
                 }
@@ -3355,14 +3427,17 @@ impl ModuleDecoderImpl {
             }
             // If everything went well, accept the call-target hints for the module.
             if Decoder::ok(inner) {
-                map_u32_8547::op_assign(&raw mut (*(*this).module_.op_arrow()).call_targets, call_targets);
+                map_u32_8547::op_assign_map_u32_8547_ref(
+                    &raw mut (*(*this).module_.op_arrow()).call_targets,
+                    call_targets,
+                );
             } else if FlagValues::trace_wasm_decoder.to_bool() || (*v8_flags.p()).trace_wasm_compilation_hints.to_bool()
             {
                 PrintF(
                     c"DecodeCallTargets error, offset %d: %s\n".as_ptr(),
                     rt::va!(
                         WasmError::offset(Decoder::error(inner)),
-                        string::c_str(WasmError::message(Decoder::error(inner)))
+                        string::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(inner)))
                     ),
                 );
             }
@@ -3401,13 +3476,13 @@ impl ModuleDecoderImpl {
                     Decoder::pc_offset(this as *const Decoder),
                 );
             }
-            let mut tag_sig: *const FunctionSig = std::ptr::null::<FunctionSig>();
+            let mut tag_sig: *const Signature<ValueType> = std::ptr::null::<Signature<ValueType>>();
             Self::consume_exception_attribute(this);
-            let mut sig_index = Self::consume_tag_sig_index(this, (*this).module_.get(), &raw mut tag_sig);
-            vector_WasmTag::emplace_back_1179(
+            let sig_index = Self::consume_tag_sig_index(this, (*this).module_.get(), &raw mut tag_sig);
+            vector_WasmTag::emplace_back_FunctionSig_ptr_ref(
                 &raw mut (*(*this).module_.op_arrow()).tags,
-                &raw mut tag_sig,
-                &raw mut sig_index,
+                tag_sig,
+                sig_index,
             );
             i = i.wrapping_add(1);
         }
@@ -3444,7 +3519,7 @@ impl ModuleDecoderImpl {
                 );
             }
             // TODO(12868): Throw if the string's utf-16 length > String::kMaxLength.
-            let mut pos = consume_string_ITracer_ptr(
+            let pos = consume_string_ITracer_ptr(
                 this as *mut Decoder,
                 utf8_variant::kWtf8,
                 c"string literal".as_ptr(),
@@ -3452,7 +3527,7 @@ impl ModuleDecoderImpl {
             );
             vector_WasmStringRefLiteral::emplace_back_WireBytesRef_ref(
                 &raw mut (*(*this).module_.op_arrow()).stringref_literals,
-                &raw mut pos,
+                pos,
             );
             i = i.wrapping_add(1);
         }
@@ -3513,7 +3588,7 @@ impl ModuleDecoderImpl {
     pub unsafe fn DecodeModule(ret: *mut Result__shared_ptr_WasmModule, this: *mut Self, validate_functions: bool) {
         // Keep a reference to the wire bytes, in case this decoder gets reset on
         // error.
-        let wire_bytes = Vector_const_u8::new_u8_ptr(
+        let wire_bytes = base_Vector_d161b::<u8>::new_T_usize(
             (*this).base.start_,
             rt::ptr_diff((*this).base.end_, (*this).base.start_) as usize,
         );
@@ -3527,7 +3602,7 @@ impl ModuleDecoderImpl {
                     c"size > maximum module size (%zu): %zu".as_ptr(),
                     rt::va!(max_size, wire_bytes.size()),
                 );
-                Result__shared_ptr_WasmModule::ctor(ret, t_1.live());
+                Result__shared_ptr_WasmModule::wasm_ctor_WasmError_9a80f(ret, t_1.live());
             }
             return;
         }
@@ -3535,9 +3610,9 @@ impl ModuleDecoderImpl {
         if Decoder::failed(this as *const Decoder) {
             {
                 let mut t_3: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
-                rt::temp!(t_2, VoidResult);
+                rt::temp!(t_2, Result_<*mut rt::c_void>);
                 Decoder::toResult_mutrtcvoid_mutrtcvoid(t_2.p(), this as *mut Decoder, &raw mut t_3);
-                VoidResult::to_Result__shared_ptr_WasmModule_shared_ptr_WasmModule(ret, t_2.live());
+                Result_::<*mut rt::c_void>::to_Result__shared_ptr_WasmModule_shared_ptr_WasmModule(ret, t_2.live());
             }
             return;
         }
@@ -3576,9 +3651,9 @@ impl ModuleDecoderImpl {
         if Decoder::failed(section_iterator_decoder) {
             {
                 let mut t_5: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
-                rt::temp!(t_4, VoidResult);
+                rt::temp!(t_4, Result_<*mut rt::c_void>);
                 Decoder::toResult_mutrtcvoid_mutrtcvoid(t_4.p(), section_iterator_decoder, &raw mut t_5);
-                VoidResult::to_Result__shared_ptr_WasmModule_shared_ptr_WasmModule(ret, t_4.live());
+                Result_::<*mut rt::c_void>::to_Result__shared_ptr_WasmModule_shared_ptr_WasmModule(ret, t_4.live());
             }
             return;
         }
@@ -3599,7 +3674,7 @@ impl ModuleDecoderImpl {
                     {
                         rt::temp!(t_7, WasmError);
                         rt::temp!(t_6, Result__shared_ptr_WasmModule);
-                        Result__shared_ptr_WasmModule::ctor(t_6.p(), {
+                        Result__shared_ptr_WasmModule::wasm_ctor_WasmError_9a80f(t_6.p(), {
                             WasmError::wasm_ctor_WasmError_ref_ad0c7(t_7.p(), validation_error);
                             t_7.live()
                         });
@@ -3611,7 +3686,7 @@ impl ModuleDecoderImpl {
         if FlagValues::dump_wasm_module.to_bool() {
             DumpModule(wire_bytes, Result__shared_ptr_WasmModule::ok(ret));
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 }
 
@@ -3620,13 +3695,13 @@ pub const ModuleDecoderImpl_DecodeModule_kWasmHeaderSize: u32 = 8;
 impl ModuleDecoderImpl {
     // Decodes a single function signature at {start}.
     #[inline]
-    pub unsafe fn DecodeFunctionSignatureForTesting(this: *mut Self, start: *const u8) -> *const FunctionSig {
+    pub unsafe fn DecodeFunctionSignatureForTesting(this: *mut Self, start: *const u8) -> *const Signature<ValueType> {
         (*this).base.pc_ = start;
         if !Self::expect_u8(this, c"type form".as_ptr(), kWasmFunctionTypeCode) {
-            return std::ptr::null::<FunctionSig>();
+            return std::ptr::null::<Signature<ValueType>>();
         }
         let result = Self::consume_sig(this);
-        if Decoder::ok(this as *const Decoder) { result } else { std::ptr::null::<FunctionSig>() }
+        if Decoder::ok(this as *const Decoder) { result } else { std::ptr::null::<Signature<ValueType>>() }
     }
 
     // Takes a module as parameter so that wasm-disassembler.cc can pass its own
@@ -3645,7 +3720,9 @@ impl ModuleDecoderImpl {
     }
 
     #[inline]
-    pub unsafe fn shared_module(this: *const Self) -> *const shared_ptr_WasmModule { &raw const (*this).module_ }
+    pub unsafe fn shared_module(this: *const Self) -> *const shared_ptr<WasmModule, *mut WasmModule> {
+        &raw const (*this).module_
+    }
 
     #[inline]
     pub unsafe fn has_seen_unordered_section(this: *mut Self, section_code: SectionCode) -> bool {
@@ -3676,8 +3753,10 @@ impl ModuleDecoderImpl {
         let mut untagged_index: u32 = 0;
         let mut tagged_index: u32 = 0;
         let mut num_imported_mutable_globals: u32 = 0;
-        let range_1: *mut vector_WasmGlobal = &raw mut (*module).globals;
-        for global in rt::each(vector_WasmGlobal::begin(range_1).__i_, vector_WasmGlobal::end(range_1).__i_) {
+        for global in rt::each(
+            vector_WasmGlobal::begin(&raw mut (*module).globals).__i_,
+            vector_WasmGlobal::end(&raw mut (*module).globals).__i_,
+        ) {
             if (*global).mutability && (*global).imported {
                 (*global).mutable_imported_global_index = num_imported_mutable_globals;
                 num_imported_mutable_globals = num_imported_mutable_globals.wrapping_add(1);
@@ -3688,7 +3767,7 @@ impl ModuleDecoderImpl {
             } else {
                 let size = (*global).type_.base.value_kind_size() as i32;
                 untagged_index =
-                    untagged_index.wrapping_add(size as u32).wrapping_sub(1) & !size.wrapping_sub(1) as u32;
+                    ((untagged_index as i32).wrapping_add(size).wrapping_sub(1) & !size.wrapping_sub(1)) as u32;
                 *(*global).index_in_buffer() = untagged_index;
                 untagged_index = untagged_index.wrapping_add(size as u32);
             }
@@ -3701,7 +3780,7 @@ impl ModuleDecoderImpl {
     pub unsafe fn consume_sig_index(
         this: *mut Self,
         module: *mut WasmModule,
-        sig: *mut *const FunctionSig,
+        sig: *mut *const Signature<ValueType>,
     ) -> ModuleTypeIndex {
         let pos = (*this).base.pc_;
         let sig_index = ModuleTypeIndex {
@@ -3722,7 +3801,7 @@ impl ModuleDecoderImpl {
                 sig_index.base.index,
                 vector_TypeDefinition::size(&raw const (*module).types) as i32,
             );
-            *sig = std::ptr::null::<FunctionSig>();
+            *sig = std::ptr::null::<Signature<ValueType>>();
             return ModuleTypeIndex { base: TypeIndex { index: 0 } };
         }
         *sig = WasmModule::signature(module, sig_index);
@@ -3737,18 +3816,21 @@ impl ModuleDecoderImpl {
     pub unsafe fn consume_tag_sig_index(
         this: *mut Self,
         module: *mut WasmModule,
-        sig: *mut *const FunctionSig,
+        sig: *mut *const Signature<ValueType>,
     ) -> ModuleTypeIndex {
         let pos = (*this).base.pc_;
         let sig_index = Self::consume_sig_index(this, module, sig);
-        if !(*this).enabled_features_.has_wasmfx() && !(*sig).is_null() && FunctionSig::return_count(*sig) != 0 {
+        if !(*this).enabled_features_.has_wasmfx()
+            && !(*sig).is_null()
+            && Signature::<ValueType>::return_count(*sig) != 0
+        {
             Decoder::errorf_ModuleTypeIndex_u8_ptr(
                 this as *mut Decoder,
                 pos,
                 c"tag signature %u has non-void return".as_ptr(),
                 sig_index,
             );
-            *sig = std::ptr::null::<FunctionSig>();
+            *sig = std::ptr::null::<Signature<ValueType>>();
             return ModuleTypeIndex { base: TypeIndex { index: 0 } };
         }
         sig_index
@@ -3782,30 +3864,30 @@ impl ModuleDecoderImpl {
 
     #[inline]
     pub unsafe fn consume_func_index(this: *mut Self, module: *mut WasmModule, func: *mut *mut WasmFunction) -> u32 {
-        Self::consume_index_WasmFunction(this, c"function".as_ptr(), &raw mut (*module).functions, func)
+        Self::consume_index::<WasmFunction>(this, c"function".as_ptr(), &raw mut (*module).functions, func)
     }
 
     #[inline]
     pub unsafe fn consume_global_index(this: *mut Self, module: *mut WasmModule, global: *mut *mut WasmGlobal) -> u32 {
-        Self::consume_index_WasmGlobal(this, c"global".as_ptr(), &raw mut (*module).globals, global)
+        Self::consume_index::<WasmGlobal>(this, c"global".as_ptr(), &raw mut (*module).globals, global)
     }
 
     #[inline]
     pub unsafe fn consume_table_index(this: *mut Self, module: *mut WasmModule, table: *mut *mut WasmTable) -> u32 {
-        Self::consume_index_WasmTable(this, c"table".as_ptr(), &raw mut (*module).tables, table)
+        Self::consume_index::<WasmTable>(this, c"table".as_ptr(), &raw mut (*module).tables, table)
     }
 
     #[inline]
     pub unsafe fn consume_tag_index(this: *mut Self, module: *mut WasmModule, tag: *mut *mut WasmTag) -> u32 {
-        Self::consume_index_WasmTag(this, c"tag".as_ptr(), &raw mut (*module).tags, tag)
+        Self::consume_index::<WasmTag>(this, c"tag".as_ptr(), &raw mut (*module).tags, tag)
     }
 
     #[inline]
-    pub unsafe fn consume_index_WasmFunction(
+    pub unsafe fn consume_index<T: Copy>(
         this: *mut Self,
         name: *const i8,
-        vector: *mut vector_WasmFunction,
-        ptr: *mut *mut WasmFunction,
+        vector: *mut __Cr_vector_a38e9<T, allocator<T>>,
+        ptr: *mut *mut T,
     ) -> u32 {
         let pos = (*this).base.pc_;
         let index = Decoder::consume_u32v_ITracer_ptr(this as *mut Decoder, c"index".as_ptr(), (*this).tracer_);
@@ -3813,110 +3895,20 @@ impl ModuleDecoderImpl {
             ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)((*this).tracer_, c": ".as_ptr());
             ((**((*this).tracer_ as *const *const ITracer_vtable)).Description_3)((*this).tracer_, index);
         }
-        if index as usize >= vector_WasmFunction::size(vector) {
+        if index as usize >= __Cr_vector_a38e9::<T, allocator<T>>::size(vector) {
             Decoder::errorf_const_i8_ptr_u32_1b98(
                 this as *mut Decoder,
                 pos,
                 c"%s index %u out of bounds (%d entr%s)".as_ptr(),
                 name,
                 index,
-                vector_WasmFunction::size(vector) as i32,
-                if vector_WasmFunction::size(vector) == 1 { c"y".as_ptr() } else { c"ies".as_ptr() },
+                __Cr_vector_a38e9::<T, allocator<T>>::size(vector) as i32,
+                if __Cr_vector_a38e9::<T, allocator<T>>::size(vector) == 1 { c"y".as_ptr() } else { c"ies".as_ptr() },
             );
-            *ptr = std::ptr::null_mut::<WasmFunction>();
+            *ptr = std::ptr::null_mut::<T>();
             return 0;
         }
-        *ptr = vector_WasmFunction::op_index(vector, index as usize);
-        index
-    }
-
-    #[inline]
-    pub unsafe fn consume_index_WasmGlobal(
-        this: *mut Self,
-        name: *const i8,
-        vector: *mut vector_WasmGlobal,
-        ptr: *mut *mut WasmGlobal,
-    ) -> u32 {
-        let pos = (*this).base.pc_;
-        let index = Decoder::consume_u32v_ITracer_ptr(this as *mut Decoder, c"index".as_ptr(), (*this).tracer_);
-        if !(*this).tracer_.is_null() {
-            ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)((*this).tracer_, c": ".as_ptr());
-            ((**((*this).tracer_ as *const *const ITracer_vtable)).Description_3)((*this).tracer_, index);
-        }
-        if index as usize >= vector_WasmGlobal::size(vector) {
-            Decoder::errorf_const_i8_ptr_u32_1b98(
-                this as *mut Decoder,
-                pos,
-                c"%s index %u out of bounds (%d entr%s)".as_ptr(),
-                name,
-                index,
-                vector_WasmGlobal::size(vector) as i32,
-                if vector_WasmGlobal::size(vector) == 1 { c"y".as_ptr() } else { c"ies".as_ptr() },
-            );
-            *ptr = std::ptr::null_mut::<WasmGlobal>();
-            return 0;
-        }
-        *ptr = vector_WasmGlobal::op_index(vector, index as usize);
-        index
-    }
-
-    #[inline]
-    pub unsafe fn consume_index_WasmTable(
-        this: *mut Self,
-        name: *const i8,
-        vector: *mut vector_WasmTable,
-        ptr: *mut *mut WasmTable,
-    ) -> u32 {
-        let pos = (*this).base.pc_;
-        let index = Decoder::consume_u32v_ITracer_ptr(this as *mut Decoder, c"index".as_ptr(), (*this).tracer_);
-        if !(*this).tracer_.is_null() {
-            ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)((*this).tracer_, c": ".as_ptr());
-            ((**((*this).tracer_ as *const *const ITracer_vtable)).Description_3)((*this).tracer_, index);
-        }
-        if index as usize >= vector_WasmTable::size(vector) {
-            Decoder::errorf_const_i8_ptr_u32_1b98(
-                this as *mut Decoder,
-                pos,
-                c"%s index %u out of bounds (%d entr%s)".as_ptr(),
-                name,
-                index,
-                vector_WasmTable::size(vector) as i32,
-                if vector_WasmTable::size(vector) == 1 { c"y".as_ptr() } else { c"ies".as_ptr() },
-            );
-            *ptr = std::ptr::null_mut::<WasmTable>();
-            return 0;
-        }
-        *ptr = vector_WasmTable::op_index(vector, index as usize);
-        index
-    }
-
-    #[inline]
-    pub unsafe fn consume_index_WasmTag(
-        this: *mut Self,
-        name: *const i8,
-        vector: *mut vector_WasmTag,
-        ptr: *mut *mut WasmTag,
-    ) -> u32 {
-        let pos = (*this).base.pc_;
-        let index = Decoder::consume_u32v_ITracer_ptr(this as *mut Decoder, c"index".as_ptr(), (*this).tracer_);
-        if !(*this).tracer_.is_null() {
-            ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)((*this).tracer_, c": ".as_ptr());
-            ((**((*this).tracer_ as *const *const ITracer_vtable)).Description_3)((*this).tracer_, index);
-        }
-        if index as usize >= vector_WasmTag::size(vector) {
-            Decoder::errorf_const_i8_ptr_u32_1b98(
-                this as *mut Decoder,
-                pos,
-                c"%s index %u out of bounds (%d entr%s)".as_ptr(),
-                name,
-                index,
-                vector_WasmTag::size(vector) as i32,
-                if vector_WasmTag::size(vector) == 1 { c"y".as_ptr() } else { c"ies".as_ptr() },
-            );
-            *ptr = std::ptr::null_mut::<WasmTag>();
-            return 0;
-        }
-        *ptr = vector_WasmTag::op_index(vector, index as usize);
+        *ptr = __Cr_vector_a38e9::<T, allocator<T>>::op_index(vector, index as usize);
         index
     }
 }
@@ -3937,11 +3929,11 @@ impl ModuleDecoderImpl_LimitsByte {
     pub unsafe fn has_maximum(self) -> bool { (self.flags & 1) != 0 }
 
     #[inline]
-    pub unsafe fn is_shared(self) -> SharedFlag {
+    pub unsafe fn is_shared(self) -> StrongAlias<SharedFlagTag, bool> {
         if (self.flags & 2) != 0 {
-            SharedFlag::base_new_bool_ref_758fd(true)
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)
         } else {
-            SharedFlag::base_new_bool_ref_758fd(false)
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)
         }
     }
 
@@ -3979,7 +3971,7 @@ impl ModuleDecoderImpl {
                 limits.flags,
             );
         }
-        if *SharedFlag::to_bool_ref(&limits.is_shared()) {
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&limits.is_shared()) {
             // V8 does not support shared memory without a maximum.
             if !limits.has_maximum() {
                 Decoder::error_u8_ptr(
@@ -3990,7 +3982,7 @@ impl ModuleDecoderImpl {
             }
         }
         if !(*this).tracer_.is_null() {
-            if *SharedFlag::to_bool_ref(&limits.is_shared()) {
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&limits.is_shared()) {
                 ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)(
                     (*this).tracer_,
                     c" shared".as_ptr(),
@@ -4031,7 +4023,7 @@ impl ModuleDecoderImpl {
                 limits.flags,
             );
         }
-        if *SharedFlag::to_bool_ref(&limits.is_shared()) {
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&limits.is_shared()) {
             if !(*this).enabled_features_.has_shared() {
                 Decoder::error_u8_ptr(
                     this as *mut Decoder,
@@ -4048,7 +4040,7 @@ impl ModuleDecoderImpl {
             }
         }
         if !(*this).tracer_.is_null() {
-            if *SharedFlag::to_bool_ref(&limits.is_shared()) {
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&limits.is_shared()) {
                 ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)(
                     (*this).tracer_,
                     c" shared".as_ptr(),
@@ -4086,7 +4078,7 @@ impl ModuleDecoderImpl {
         (*memory).has_maximum_pages = limits.has_maximum();
         (*memory).is_shared = limits.is_shared();
         (*memory).address_type = limits.address_type();
-        if *SharedFlag::to_bool_ref(&raw const (*memory).is_shared) {
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*memory).is_shared) {
             WasmDetectedFeatures::add_shared_memory((*this).detected_features_);
         }
         if WasmMemory::is_memory64(memory) {
@@ -4098,16 +4090,19 @@ impl ModuleDecoderImpl {
     pub unsafe fn consume_global_flags(this: *mut Self) -> pair_bool_SharedFlag {
         let flags = Decoder::consume_u8(this as *mut Decoder, c"global flags".as_ptr());
         if (flags as i32 & !3) != 0 {
-            Decoder::errorf_u8_u8_ptr(
+            Decoder::errorf_u8_ptr_i8_ptr_T_330(
                 this as *mut Decoder,
                 Decoder::pc(this as *const Decoder).sub(1),
                 c"invalid global flags 0x%x".as_ptr(),
                 flags,
             );
-            return pair_bool_SharedFlag::new_bool_SharedFlag_0(false, SharedFlag::base_new_bool_ref_758fd(false));
+            return pair_bool_SharedFlag::__Cr_new_T_T_155_a811d(
+                false,
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+            );
         }
-        let mutability: bool = (flags & 1) != 0;
-        let shared: bool = (flags & 2) != 0;
+        let mutability = (flags & 1) != 0;
+        let shared = (flags & 2) != 0;
         if !(*this).tracer_.is_null() {
             ((**((*this).tracer_ as *const *const ITracer_vtable)).Bytes)((*this).tracer_, (*this).base.pc_.sub(1), 1);
             if shared {
@@ -4122,13 +4117,16 @@ impl ModuleDecoderImpl {
             );
         }
         if shared && !(*this).enabled_features_.has_shared() {
-            Decoder::errorf_u8_u8_ptr(
+            Decoder::errorf_u8_ptr_i8_ptr_T_330(
                 this as *mut Decoder,
                 Decoder::pc(this as *const Decoder).sub(1),
                 c"invalid global flags 0x%x".as_ptr(),
                 flags,
             );
-            return pair_bool_SharedFlag::new_bool_SharedFlag_0(false, SharedFlag::base_new_bool_ref_758fd(false));
+            return pair_bool_SharedFlag::__Cr_new_T_T_155_a811d(
+                false,
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+            );
         }
         if shared {
             // TODO(42204563): Support shared globals.
@@ -4137,9 +4135,15 @@ impl ModuleDecoderImpl {
                 Decoder::pc(this as *const Decoder).sub(1),
                 c"shared globals are not supported yet".as_ptr(),
             );
-            return pair_bool_SharedFlag::new_bool_SharedFlag_0(false, SharedFlag::base_new_bool_ref_758fd(false));
+            return pair_bool_SharedFlag::__Cr_new_T_T_155_a811d(
+                false,
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+            );
         }
-        pair_bool_SharedFlag::new_bool_ref_SharedFlag_0(mutability, SharedFlag::base_new_bool_ref_a8397(shared))
+        pair_bool_SharedFlag::__Cr_new_T_T_155_a811d(
+            mutability,
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_feac3(shared),
+        )
     }
 }
 
@@ -4273,8 +4277,8 @@ impl ModuleDecoderImpl {
                     Decoder::pc(this as *const Decoder).add(1),
                     c"i32.const".as_ptr(),
                 );
-                let value: *mut i32 = get_0_i32_u32(&raw mut parts);
-                let length: *mut u32 = get_1_i32_u32(&raw mut parts);
+                let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts);
+                let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts);
                 if Decoder::failed(this as *const Decoder) {
                     return ConstantExpression::new();
                 }
@@ -4287,11 +4291,11 @@ impl ModuleDecoderImpl {
                                 this as *mut Decoder,
                                 Decoder::pc(this as *const Decoder).add(1),
                                 c"type error in constant expression[0] (expected %s, got %s)".as_ptr(),
-                                string::c_str({
+                                string::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_1.p(), &raw const expected.base);
                                     t_1.live()
                                 }),
-                                string::c_str({
+                                string::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_2.p(), kWasmI32_.p() as *const ValueTypeBase);
                                     t_2.live()
                                 }),
@@ -4317,8 +4321,8 @@ impl ModuleDecoderImpl {
                     Decoder::pc(this as *const Decoder).add(1),
                     c"ref.func".as_ptr(),
                 );
-                let index: *mut u32 = get_0_u32_u32(&raw mut parts_2);
-                let length: *mut u32 = get_1_u32_u32(&raw mut parts_2);
+                let index = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
+                let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
                 if Decoder::failed(this as *const Decoder) {
                     return ConstantExpression::new();
                 }
@@ -4351,11 +4355,11 @@ impl ModuleDecoderImpl {
                                 this as *mut Decoder,
                                 Decoder::pc(this as *const Decoder).add(1),
                                 c"type error in constant expression[0] (expected %s, got %s)".as_ptr(),
-                                string::c_str({
+                                string::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_3.p(), &raw const expected.base);
                                     t_3.live()
                                 }),
-                                string::c_str({
+                                string::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_4.p(), &raw const type_.base);
                                     t_4.live()
                                 }),
@@ -4383,9 +4387,14 @@ impl ModuleDecoderImpl {
                     (*this).enabled_features_,
                     (*this).detected_features_,
                 );
-                let mut type_: *mut HeapType = get_0_HeapType_u32(&raw mut parts_3);
-                let length: *mut u32 = get_1_HeapType_u32(&raw mut parts_3);
-                ValidateHeapType_FullValidationTag(this as *mut Decoder, (*this).base.pc_, module, *type_);
+                let mut type_ = __Cr_get_T_610_8d36b::<HeapType, u32>(&raw mut parts_3);
+                let length = __Cr_get_T_610_04e97::<HeapType, u32>(&raw mut parts_3);
+                ValidateHeapType::<{ Decoder_FullValidationTag::validate }>(
+                    this as *mut Decoder,
+                    (*this).base.pc_,
+                    module,
+                    *type_,
+                );
                 if Decoder::failed(this as *const Decoder) {
                     return ConstantExpression::new();
                 }
@@ -4400,11 +4409,11 @@ impl ModuleDecoderImpl {
                                 this as *mut Decoder,
                                 Decoder::pc(this as *const Decoder).add(1),
                                 c"type error in constant expression[0] (expected %s, got %s)".as_ptr(),
-                                string::c_str({
+                                string::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_5.p(), &raw const expected.base);
                                     t_5.live()
                                 }),
-                                string::c_str({
+                                string::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_6.p(), {
                                         t_7 = ValueType::RefNull(*type_);
                                         &raw const t_7.base
@@ -4430,9 +4439,9 @@ impl ModuleDecoderImpl {
             _ => {}
         }
         let mut sig = rt::room!(FixedSizeSignature_ValueType_1);
-        FixedSizeSignature_ValueType::Returns_ValueType(&raw mut sig, expected);
+        internal_FixedSizeSignature_bf14f::<ValueType>::Returns_ValueType(&raw mut sig, expected);
         let body = FunctionBody::new(
-            &raw mut sig as *const FunctionSig,
+            &raw mut sig as *const Signature<ValueType>,
             Decoder::pc_offset(this as *const Decoder),
             (*this).base.pc_,
             (*this).base.end_,
@@ -4443,7 +4452,7 @@ impl ModuleDecoderImpl {
             // We need a scope for the decoder because its destructor resets some Zone
             // elements, which has to be done before we reset the Zone afterwards.
             rt::local!(decoder, WasmFullDecoder_a2bc);
-            WasmFullDecoder_a2bc::ctor_WasmModule_ptr_ref(
+            WasmFullDecoder_a2bc::ctor_WasmModule_ptr_ref_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was(
                 decoder,
                 &raw mut (*this).init_expr_zone_,
                 module,
@@ -4454,7 +4463,7 @@ impl ModuleDecoderImpl {
             );
             let _decoder = rt::guard(decoder);
             let offset = Decoder::pc_offset(this as *const Decoder);
-            WasmFullDecoder_a2bc::DecodeFunctionBody(decoder);
+            WasmFullDecoder_a2bc::wasm_DecodeFunctionBody_71aee(decoder);
             if !(*this).tracer_.is_null() {
                 // In case of error, decoder.end() is set to the position right before
                 // the byte(s) that caused the error. For debugging purposes, we should
@@ -4482,7 +4491,7 @@ impl ModuleDecoderImpl {
                 Decoder::error_u32(
                     this as *mut Decoder,
                     WasmError::offset(Decoder::error(decoder as *const Decoder)),
-                    string::c_str(WasmError::message(Decoder::error(decoder as *const Decoder))),
+                    string::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(decoder as *const Decoder))),
                 );
                 return ConstantExpression::new();
             }
@@ -4551,9 +4560,14 @@ impl ModuleDecoderImpl {
             (*this).enabled_features_,
             (*this).detected_features_,
         );
-        let result: *mut ValueType = get_0_ValueType_u32(&raw mut parts);
-        let length: *mut u32 = get_1_ValueType_u32(&raw mut parts);
-        ValidateValueType_FullValidationTag(this as *mut Decoder, (*this).base.pc_, (*this).module_.get(), *result);
+        let result = __Cr_get_T_610_8d36b::<ValueType, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<ValueType, u32>(&raw mut parts);
+        ValidateValueType::<{ Decoder_FullValidationTag::validate }>(
+            this as *mut Decoder,
+            (*this).base.pc_,
+            (*this).module_.get(),
+            *result,
+        );
         if Decoder::ok(this as *const Decoder) && !module.is_null() {
             Populate_ValueType_ptr(result, module);
         }
@@ -4576,9 +4590,14 @@ impl ModuleDecoderImpl {
             (*this).enabled_features_,
             (*this).detected_features_,
         );
-        let heap_type: *mut HeapType = get_0_HeapType_u32(&raw mut parts);
-        let length: *mut u32 = get_1_HeapType_u32(&raw mut parts);
-        ValidateHeapType_FullValidationTag(this as *mut Decoder, (*this).base.pc_, (*this).module_.get(), *heap_type);
+        let heap_type = __Cr_get_T_610_8d36b::<HeapType, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<HeapType, u32>(&raw mut parts);
+        ValidateHeapType::<{ Decoder_FullValidationTag::validate }>(
+            this as *mut Decoder,
+            (*this).base.pc_,
+            (*this).module_.get(),
+            *heap_type,
+        );
         if !(*this).tracer_.is_null() {
             ((**((*this).tracer_ as *const *const ITracer_vtable)).Bytes)((*this).tracer_, (*this).base.pc_, *length);
             ((**((*this).tracer_ as *const *const ITracer_vtable)).Description_6)(
@@ -4614,7 +4633,7 @@ impl ModuleDecoderImpl {
     }
 
     #[inline]
-    pub unsafe fn consume_sig(this: *mut Self) -> *const FunctionSig {
+    pub unsafe fn consume_sig(this: *mut Self) -> *const Signature<ValueType> {
         if !(*this).tracer_.is_null() {
             ((**((*this).tracer_ as *const *const ITracer_vtable)).NextLine)((*this).tracer_);
         }
@@ -4624,7 +4643,11 @@ impl ModuleDecoderImpl {
         // temporary SmallVector. This needs to be copied over into the permanent
         // storage later.
         rt::local!(params, SmallVector_ValueType_8);
-        SmallVector_ValueType_8::ctor(params, param_count as usize, rt::zeroed!(allocator_ValueType));
+        SmallVector_ValueType_8::ctor_usize_allocator_ValueType_ref(
+            params,
+            param_count as usize,
+            rt::zeroed!(allocator<ValueType>),
+        );
         let _params = rt::guard(params);
         for i in 0..param_count {
             *SmallVector_ValueType_8::op_index(params, i as usize) =
@@ -4643,7 +4666,7 @@ impl ModuleDecoderImpl {
         }
         // Now that we know the param count and the return count, we can allocate
         // the permanent storage.
-        let mut sig_builder = SignatureBuilder_FunctionSig_ValueType::new_WasmModuleSignatureStorage(
+        let mut sig_builder = SignatureBuilder_FunctionSig_ValueType::new_WasmModuleSignatureStorage_ptr(
             &raw mut (*(*this).module_.op_arrow()).signature_storage,
             return_count as usize,
             param_count as usize,
@@ -4670,17 +4693,17 @@ impl ModuleDecoderImpl {
     pub unsafe fn consume_struct(
         this: *mut Self,
         mut is_descriptor: bool,
-        mut is_shared: SharedFlag,
+        mut is_shared: StrongAlias<SharedFlagTag, bool>,
     ) -> *const StructType {
         let mut field_count = Self::consume_count(this, c", field count".as_ptr(), kV8MaxWasmStructFields);
         if Decoder::failed(this as *const Decoder) {
             return std::ptr::null::<StructType>();
         }
-        let mut fields = WasmModuleSignatureStorage::AllocateArray_ValueType(
+        let mut fields = WasmModuleSignatureStorage::AllocateArray::<ValueType>(
             &raw mut (*(*this).module_.op_arrow()).signature_storage,
             field_count as usize,
         );
-        let mut mutabilities = WasmModuleSignatureStorage::AllocateArray_bool(
+        let mut mutabilities = WasmModuleSignatureStorage::AllocateArray::<bool>(
             &raw mut (*(*this).module_.op_arrow()).signature_storage,
             field_count as usize,
         );
@@ -4696,7 +4719,7 @@ impl ModuleDecoderImpl {
         if Decoder::failed(this as *const Decoder) {
             return std::ptr::null::<StructType>();
         }
-        let mut offsets = WasmModuleSignatureStorage::AllocateArray_u32(
+        let mut offsets = WasmModuleSignatureStorage::AllocateArray::<u32>(
             &raw mut (*(*this).module_.op_arrow()).signature_storage,
             field_count as usize,
         );
@@ -4714,7 +4737,7 @@ impl ModuleDecoderImpl {
     }
 
     #[inline]
-    pub unsafe fn consume_array(this: *mut Self, mut is_shared: SharedFlag) -> *const ArrayType {
+    pub unsafe fn consume_array(this: *mut Self, mut is_shared: StrongAlias<SharedFlagTag, bool>) -> *const ArrayType {
         let mut element_type = Self::consume_storage_type(this);
         let mut mutability = Self::consume_mutability(this);
         if !(*this).tracer_.is_null() {
@@ -4770,18 +4793,20 @@ impl ModuleDecoderImpl {
         let kExpressionsAsElementsMask: u8 = 1 << 2;
         // The mask for the bit which denotes whether this segment is shared.
         let kSharedFlag: u8 = 1 << 3;
-        let kFullMask: u8 = 15;
+        let kFullMask: u8 = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3);
         let flag = Decoder::consume_u32v_ITracer_ptr(this as *mut Decoder, c"flag".as_ptr(), (*this).tracer_);
         if (flag & kFullMask as u32) != flag {
             Decoder::errorf_u32_u8_ptr(this as *mut Decoder, pos, c"illegal flag value %u".as_ptr(), flag);
             return WasmElemSegment::new();
         }
-        let is_shared = SharedFlag::base_new_bool_ref_758fd((flag & kSharedFlag as u32) != 0);
-        if *SharedFlag::to_bool_ref(&raw const is_shared) && !(*this).enabled_features_.has_shared() {
+        let is_shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01((flag & kSharedFlag as u32) != 0);
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared)
+            && !(*this).enabled_features_.has_shared()
+        {
             Decoder::errorf_u32_u8_ptr(this as *mut Decoder, pos, c"illegal flag value %u".as_ptr(), flag);
             return WasmElemSegment::new();
         }
-        if *SharedFlag::to_bool_ref(&raw const is_shared) {
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared) {
             // TODO(42204563): Support shared element segments.
             Decoder::error_u8_ptr(
                 this as *mut Decoder,
@@ -4790,7 +4815,7 @@ impl ModuleDecoderImpl {
             );
             return WasmElemSegment::new();
         }
-        if *SharedFlag::to_bool_ref(&raw const is_shared) {
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared) {
             (*(*this).module_.op_arrow()).has_shared_part = true;
         }
         let status: WasmElemSegment_Status = if (flag & kNonActiveMask as u32) != 0 {
@@ -4802,7 +4827,7 @@ impl ModuleDecoderImpl {
         } else {
             WasmElemSegment::kStatusActive
         };
-        let is_active: bool = status == WasmElemSegment::kStatusActive;
+        let is_active = status == WasmElemSegment::kStatusActive;
         if !(*this).tracer_.is_null() {
             ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)((*this).tracer_, c": ".as_ptr());
             ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)(
@@ -4821,7 +4846,7 @@ impl ModuleDecoderImpl {
         } else {
             WasmElemSegment::kFunctionIndexElements
         };
-        let has_table_index: bool = is_active && (flag & kHasTableIndexOrIsDeclarativeMask as u32) != 0;
+        let has_table_index = is_active && (flag & kHasTableIndexOrIsDeclarativeMask as u32) != 0;
         let mut table_index: u32 = 0;
         if has_table_index {
             table_index =
@@ -4877,7 +4902,7 @@ impl ModuleDecoderImpl {
             }
         }
         // Denotes an active segment without table index, type, or element kind.
-        let backwards_compatible_mode: bool = is_active && (flag & kHasTableIndexOrIsDeclarativeMask as u32) == 0;
+        let backwards_compatible_mode = is_active && (flag & kHasTableIndexOrIsDeclarativeMask as u32) == 0;
         let type_: ValueType;
         if element_type == WasmElemSegment::kExpressionElements {
             if backwards_compatible_mode {
@@ -4907,7 +4932,7 @@ impl ModuleDecoderImpl {
                     (*this).tracer_,
                 );
                 if val != kExternalFunction {
-                    Decoder::errorf_u8_ImportExportKindCode_u8_ptr(
+                    Decoder::errorf_u8_ptr_i8_ptr_u8_T_330(
                         this as *mut Decoder,
                         pos,
                         c"illegal element kind 0x%x. Must be 0x%x".as_ptr(),
@@ -4927,12 +4952,12 @@ impl ModuleDecoderImpl {
                     this as *mut Decoder,
                     pos,
                     c"Element segment of type %s is not a subtype of referenced table %u (of type %s)".as_ptr(),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         ValueTypeBase::name(t_1.p(), &raw const type_.base);
                         t_1.live()
                     }),
                     table_index,
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         ValueTypeBase::name(t_2.p(), &raw const table_type.base);
                         t_2.live()
                     }),
@@ -4942,7 +4967,7 @@ impl ModuleDecoderImpl {
         }
         // TODO(14616): Is this too restrictive?
         if is_active
-            && !op_eq_SharedFlag_ref(
+            && !base_op_eq_T_T_b5b25::<SharedFlagTag>(
                 is_shared,
                 (*vector_WasmTable::op_index(&raw mut (*(*this).module_.op_arrow()).tables, table_index as usize))
                     .shared,
@@ -4982,16 +5007,16 @@ impl ModuleDecoderImpl {
     pub unsafe fn consume_data_segment_header(this: *mut Self) -> ModuleDecoderImpl_DataSegmentHeader {
         let pos = Decoder::pc(this as *const Decoder);
         let flag = Decoder::consume_u32v_ITracer_ptr(this as *mut Decoder, c"flag".as_ptr(), (*this).tracer_);
-        if (flag & !0b1011i32 as u32) != 0 {
+        if (flag & !0b1011) != 0 {
             Decoder::errorf_u32_u8_ptr(this as *mut Decoder, pos, c"illegal flag value %u".as_ptr(), flag);
             return ModuleDecoderImpl_DataSegmentHeader {
                 is_active: false,
-                is_shared: rt::zeroed!(SharedFlag),
+                is_shared: rt::zeroed!(StrongAlias<SharedFlagTag, bool>),
                 memory_index: 0,
                 dest_addr: ConstantExpression::new(),
             };
         }
-        let status_flag: u32 = flag & 3;
+        let status_flag = flag & 3;
         if !(*this).tracer_.is_null() {
             ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)((*this).tracer_, c": ".as_ptr());
             ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)(
@@ -5014,36 +5039,38 @@ impl ModuleDecoderImpl {
             Decoder::errorf_u32_u8_ptr(this as *mut Decoder, pos, c"illegal flag value %u".as_ptr(), flag);
             return ModuleDecoderImpl_DataSegmentHeader {
                 is_active: false,
-                is_shared: rt::zeroed!(SharedFlag),
+                is_shared: rt::zeroed!(StrongAlias<SharedFlagTag, bool>),
                 memory_index: 0,
                 dest_addr: ConstantExpression::new(),
             };
         }
-        let is_shared = SharedFlag::base_new_bool_ref_758fd((flag & 8) != 0);
-        if *SharedFlag::to_bool_ref(&raw const is_shared) && !(*this).enabled_features_.has_shared() {
+        let is_shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01((flag & 8) != 0);
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared)
+            && !(*this).enabled_features_.has_shared()
+        {
             Decoder::errorf_u32_u8_ptr(this as *mut Decoder, pos, c"illegal flag value %u.".as_ptr(), flag);
             return ModuleDecoderImpl_DataSegmentHeader {
                 is_active: false,
-                is_shared: rt::zeroed!(SharedFlag),
+                is_shared: rt::zeroed!(StrongAlias<SharedFlagTag, bool>),
                 memory_index: 0,
                 dest_addr: ConstantExpression::new(),
             };
         }
-        if *SharedFlag::to_bool_ref(&raw const is_shared) {
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared) {
             // TODO(42204563): Support shared data segments.
             Decoder::error_u8_ptr(this as *mut Decoder, pos, c"shared data segments are not supported yet.".as_ptr());
             return ModuleDecoderImpl_DataSegmentHeader {
                 is_active: false,
-                is_shared: rt::zeroed!(SharedFlag),
+                is_shared: rt::zeroed!(StrongAlias<SharedFlagTag, bool>),
                 memory_index: 0,
                 dest_addr: ConstantExpression::new(),
             };
         }
-        if *SharedFlag::to_bool_ref(&raw const is_shared) {
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared) {
             (*(*this).module_.op_arrow()).has_shared_part = true;
         }
         if !(*this).tracer_.is_null() {
-            if *SharedFlag::to_bool_ref(&raw const is_shared) {
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared) {
                 ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)(
                     (*this).tracer_,
                     c" shared".as_ptr(),
@@ -5051,7 +5078,7 @@ impl ModuleDecoderImpl {
             }
             ((**((*this).tracer_ as *const *const ITracer_vtable)).NextLine)((*this).tracer_);
         }
-        let is_active: bool = status_flag == kActiveNoIndex as u32 || status_flag == kActiveWithIndex as u32;
+        let is_active = status_flag == kActiveNoIndex as u32 || status_flag == kActiveWithIndex as u32;
         let mem_index: u32 = if status_flag == kActiveWithIndex as u32 {
             Decoder::consume_u32v_ITracer_ptr(this as *mut Decoder, c"memory index".as_ptr(), (*this).tracer_)
         } else {
@@ -5071,12 +5098,12 @@ impl ModuleDecoderImpl {
                 );
                 return ModuleDecoderImpl_DataSegmentHeader {
                     is_active: false,
-                    is_shared: rt::zeroed!(SharedFlag),
+                    is_shared: rt::zeroed!(StrongAlias<SharedFlagTag, bool>),
                     memory_index: 0,
                     dest_addr: ConstantExpression::new(),
                 };
             }
-            let expected_type: ValueType = (if WasmMemory::is_memory64(vector_WasmMemory::op_index(
+            let expected_type = (if WasmMemory::is_memory64(vector_WasmMemory::op_index(
                 &raw mut (*(*this).module_.op_arrow()).memories,
                 mem_index as usize,
             )) {
@@ -5115,11 +5142,11 @@ impl ModuleDecoderImpl {
                         this as *mut Decoder,
                         initial_pc,
                         c"Invalid type in element entry: expected %s, got %s instead.".as_ptr(),
-                        string::c_str({
+                        string::__Cr_c_str_const_e0295({
                             ValueTypeBase::name(t_1.p(), &raw const expected.base);
                             t_1.live()
                         }),
-                        string::c_str({
+                        string::__Cr_c_str_const_e0295({
                             ValueTypeBase::name(t_2.p(), &raw const entry_type.base);
                             t_2.live()
                         }),

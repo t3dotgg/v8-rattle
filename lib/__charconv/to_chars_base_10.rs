@@ -9,7 +9,7 @@
 //
 // From third_party/libc++/src/include/__charconv/to_chars_base_10.h
 
-use crate::lib::__algorithm::copy_n::copy_n_const_i8_ptr_i32_i8_ptr_0;
+use crate::lib::__algorithm::copy_n::{__Cr_copy_n_T_i32_T_85_f2a71, copy_n_const_i8_ptr_i32_i8_ptr_0};
 use crate::lib::__charconv::tables::{__digits_base_10, __pow10_128, __pow10_128_offset};
 
 #[inline]
@@ -36,7 +36,7 @@ pub unsafe fn __itoa___append2_i8_ptr_u32_05400(__first: *mut i8, __value: u32) 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __itoa___append2_i8_ptr_u32_ff1a4(__first: *mut i8, __value: u32) -> *mut i8 {
-    crate::src::copies::lib::__algorithm::copy_n::copy_n_const_i8_ptr_i32_i8_ptr_0(
+    __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
         (__digits_base_10.p() as *const i8).offset(__value.wrapping_mul(2) as isize),
         2,
         __first,

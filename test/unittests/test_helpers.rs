@@ -10,23 +10,27 @@ use crate::include::v8_primitive::{
     String__ExternalStringResourceBase_SharedMemoryUsageRecorder,
 };
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__memory::unique_ptr::unique_ptr_Utf16CharacterStream;
 use crate::src::common::globals::{JSParameterCount, allocation_type, kDontAdapt, kRelaxedStore, script_event_type};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_Utf16CharacterStream;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_Script, DirectHandle_SharedFunctionInfo, DirectHandle_String_, DirectHandle_Union_String__Undefined,
-    DirectHandle_WeakFixedArray, HandleScope, Handle_SharedFunctionInfo, Handle_String_,
-};
-use crate::src::handles::maybe_handles::MaybeDirectHandle_String_;
+use crate::src::handles::handles::{DirectHandle, DirectHandle_Union_String__Undefined, Handle, HandleScope};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::casting::{Cast_Script_HeapObject_Tagged, Cast_String__c240};
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_31341, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
+};
+use crate::src::objects::fixed_array::WeakFixedArray;
 use crate::src::objects::function_kind::function_kind;
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::script::Script;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::Tagged_UncompiledData;
+use crate::src::objects::shared_function_info::{
+    SharedFunctionInfo, UncompiledData, UncompiledDataWithoutPreparseDataWithJob,
+};
+use crate::src::objects::string::{InternalizedString, String_};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::parsing::scanner_character_streams::ScannerStream;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -47,90 +51,93 @@ pub static CreateSource_test_script: rt::Const<[i8; 13]> = rt::Const::new(rt::ch
 pub unsafe fn CreateSharedFunctionInfo(
     isolate: *mut Isolate,
     maybe_resource: *mut ScriptResource,
-) -> Handle_SharedFunctionInfo {
+) -> Handle<SharedFunctionInfo> {
     let mut scope = HandleScope::new(isolate);
     let _scope = rt::guard(&raw mut scope);
     let resource = CreateSource(maybe_resource);
-    let source = DirectHandle_String_::new_String_(
+    let source = DirectHandle::<String_>::internal_new_T_674_f08ef(
         Factory::NewExternalStringFromOneByte(
             Isolate::factory(isolate),
             resource as *mut String__ExternalOneByteStringResource,
         )
         .ToHandleChecked(),
     );
-    let script = DirectHandle_Script::new_Script(FactoryBase_Factory::NewScript(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        DirectHandle_Union_String__Undefined::new_String__DirectHandle_String_(source),
-        script_event_type::kCreate,
-    ));
-    let infos = DirectHandle_WeakFixedArray::new_WeakFixedArray(FactoryBase_Factory::NewWeakFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        3,
-        allocation_type::kYoung,
-    ));
-    Script::set_infos(script.op_arrow().op_arrow().op_arrow(), infos.op_deref(), UPDATE_WRITE_BARRIER);
+    let script = DirectHandle::<Script>::internal_new_T_674_f08ef(
+        FactoryBase::<Factory>::internal_NewScript_DirectHandle_Union_String__Undefined_ScriptEven_db99e(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            DirectHandle_Union_String__Undefined::new_T_669::<String_>(source),
+            script_event_type::kCreate,
+        ),
+    );
+    let infos = DirectHandle::<WeakFixedArray>::internal_new_T_674_f08ef(
+        FactoryBase::<Factory>::internal_NewWeakFixedArray_u32_AllocationType_84294(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            3,
+            allocation_type::kYoung,
+        ),
+    );
+    Script::set_infos(
+        script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        infos.internal_op_deref_const_6bcd5(),
+        UPDATE_WRITE_BARRIER,
+    );
     let shared = Factory::NewSharedFunctionInfoForBuiltin(
         Isolate::factory(isolate),
-        MaybeDirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            c"f".as_ptr(),
-            allocation_type::kYoung,
-        )),
+        MaybeDirectHandle::<String_>::new_T_263::<String_>(
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                c"f".as_ptr(),
+                allocation_type::kYoung,
+            ),
+        ),
         builtin::CompileLazy,
         0,
         kDontAdapt,
         function_kind::kNormalFunction,
     );
     let function_literal_id: i32 = 1;
-    SharedFunctionInfo::set_function_literal_id(shared.op_arrow().op_arrow(), function_literal_id, kRelaxedStore);
+    SharedFunctionInfo::set_function_literal_id(
+        shared.internal_op_arrow_const_e867b().op_arrow(),
+        function_literal_id,
+        kRelaxedStore,
+    );
     SharedFunctionInfo::set_internal_formal_parameter_count(
-        shared.op_arrow().op_arrow(),
+        shared.internal_op_arrow_const_e867b().op_arrow(),
         ScriptResource::parameter_count(resource) as i32,
     );
     // Ensure that the function can be compiled lazily.
-    SharedFunctionInfo::set_uncompiled_data(
-        shared.op_arrow().op_arrow(),
-        Tagged_UncompiledData::new_1715(
-            FactoryBase_Factory::NewUncompiledDataWithoutPreparseDataWithJob(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                )),
-                0,
-                String_::length(source.op_arrow().op_arrow().op_arrow()) as i32,
-            )
-            .op_deref(),
-        ),
-        UPDATE_WRITE_BARRIER,
-    );
+    SharedFunctionInfo::set_uncompiled_data(shared.internal_op_arrow_const_e867b().op_arrow(), internal_Tagged_c3d49::<UncompiledData, Tagged_HeapObject>::internal_new_T_768_2b277::<UncompiledDataWithoutPreparseDataWithJob>(FactoryBase::<Factory>::internal_NewUncompiledDataWithoutPreparseDataWithJob_DirectHandle_String__i32_i32_72d3f(Isolate::factory(isolate) as *mut FactoryBase<Factory>, DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_empty_string_2ea47(Isolate::factory(isolate) as *mut FactoryBase<Factory>)), 0, String_::length(source.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32).internal_op_deref_const_6bcd5()), UPDATE_WRITE_BARRIER);
     SharedFunctionInfo::SetScript(
-        shared.op_arrow().op_arrow(),
+        shared.internal_op_arrow_const_e867b().op_arrow(),
         IsolateForSandbox::new_Isolate(isolate),
         ReadOnlyRoots::new_Isolate_ptr(isolate),
-        script.op_deref().base,
+        script.internal_op_deref_const_6bcd5().base,
         function_literal_id,
         true,
     );
-    HandleScope::CloseAndEscape_SharedFunctionInfo_Handle(&raw mut scope, shared)
+    HandleScope::internal_CloseAndEscape_T_254_d0f9d::<SharedFunctionInfo>(&raw mut scope, shared)
 }
 
 pub unsafe fn SourceCharacterStreamForShared(
     isolate: *mut Isolate,
-    shared: DirectHandle_SharedFunctionInfo,
+    shared: DirectHandle<SharedFunctionInfo>,
 ) -> unique_ptr_Utf16CharacterStream {
     // Create a character stream to simulate the parser having done so for the
     // top-level ParseProgram.
-    let script = Cast_Script_HeapObject_Tagged(
-        SharedFunctionInfo::script(shared.op_arrow().op_arrow().op_arrow()),
+    let script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+        SharedFunctionInfo::script(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         SourceLocation::CurrentIfDebug(),
     );
-    let source = Handle_String_::new_Tagged_String__Isolate_ptr(
-        Cast_String__c240(Script::source(script.op_arrow()), SourceLocation::CurrentIfDebug()),
+    let source = Handle::<String_>::internal_new_T_Isolate_ptr_8d6f3(
+        internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+            Script::source(script.op_arrow()),
+            SourceLocation::CurrentIfDebug(),
+        ),
         isolate,
     );
-    let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For(isolate, source));
+    let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For(isolate, source));
     let _stream = rt::guard(&raw mut stream);
-    _stream.forget();
+    core::mem::forget(_stream);
     stream
 }
 

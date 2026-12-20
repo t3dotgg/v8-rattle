@@ -9,7 +9,7 @@
 // From third_party/llvm-libc/src/src/__support/math/atan.h
 
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage_2,
+    FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     div_f64, exact_add_1_f64, exact_mult_f64_27,
@@ -25,10 +25,11 @@ pub unsafe fn atan(x: f64) -> f64 {
     let PI_OVER_2 = NumberPair_f64 { lo: 6.123233995736766e-17, hi: 1.5707963267948966 };
     let MPI_OVER_2 = NumberPair_f64 { lo: -6.123233995736766e-17, hi: -1.5707963267948966 };
     let mut xbits = FPBits_f64::new_f64_0(x);
-    let x_sign: bool = xbits.base.is_neg();
+    let x_sign = xbits.base.is_neg();
     xbits = xbits.base.abs();
-    let x_abs: usize = xbits.base.uintval();
-    let x_exp: i32 = (x_abs.wrapping_shr(FPLayout_2::FRACTION_LEN as u32) as i32).wrapping_sub(FPStorage_2::EXP_BIAS);
+    let x_abs = xbits.base.uintval();
+    let x_exp = (x_abs.wrapping_shr(FPLayout_2::FRACTION_LEN as u32) as i32)
+        .wrapping_sub(FPStorage::<2, usize>::internal_EXP_BIAS_a0991);
     // |x| < 1.
     if x_exp < 0 {
         if x_exp < -26 {
@@ -58,8 +59,8 @@ pub unsafe fn atan(x: f64) -> f64 {
         // Approximating atan(x_r) using Taylor polynomial.
         let p = atan_eval(x_r);
         let c0 = exact_add_1_f64((*(ATAN_I.p() as *const NumberPair_f64).offset(idx as isize)).hi, p.hi);
-        let c1: f64 = c0.lo + ((*(ATAN_I.p() as *const NumberPair_f64).offset(idx as isize)).lo + p.lo);
-        let r: f64 = *(atan_IS_NEG.p() as *const f64).offset(x_sign as isize) * (c0.hi + c1);
+        let c1 = c0.lo + ((*(ATAN_I.p() as *const NumberPair_f64).offset(idx as isize)).lo + p.lo);
+        let r = *(atan_IS_NEG.p() as *const f64).offset(x_sign as isize) * (c0.hi + c1);
         return r;
     }
     // |x| >= 2^53 or x is NaN.
@@ -102,9 +103,9 @@ pub unsafe fn atan(x: f64) -> f64 {
     let p = atan_eval(x_r);
     let c0 = exact_add_1_f64(MPI_OVER_2.hi, (*(ATAN_I.p() as *const NumberPair_f64).offset(idx as isize)).hi);
     let c1 = exact_add_1_f64(c0.hi, p.hi);
-    let c2: f64 =
+    let c2 =
         c1.lo + (c0.lo + p.lo) + ((*(ATAN_I.p() as *const NumberPair_f64).offset(idx as isize)).lo + MPI_OVER_2.lo);
-    let r: f64 = *(atan_IS_NEG.p() as *const f64).offset(!x_sign as isize) * (c1.hi + c2);
+    let r = *(atan_IS_NEG.p() as *const f64).offset(!x_sign as isize) * (c1.hi + c2);
     r
 }
 

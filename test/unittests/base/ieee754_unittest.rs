@@ -4,34 +4,28 @@
 //
 // From test/unittests/base/ieee754-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_24df_924df, __Cr_unique_ptr_41bc_141bc, make_unique_T_712, unique_ptr_0588, unique_ptr_0cbb,
+    unique_ptr_3988, unique_ptr_3d65, unique_ptr_49ae, unique_ptr_6b24, unique_ptr_74ee,
+    unique_ptr_TestFactoryImpl_Ieee754_Cos_Test, unique_ptr_TestFactoryImpl_Ieee754_Exp_Test,
+    unique_ptr_TestFactoryImpl_Ieee754_Log_Test, unique_ptr_TestFactoryImpl_Ieee754_Sin_Test,
+    unique_ptr_TestFactoryImpl_Ieee754_Tan_Test, unique_ptr_a4b2, unique_ptr_a7e6, unique_ptr_adb4, unique_ptr_c7f7,
+    unique_ptr_d110, unique_ptr_e924,
+};
 use crate::lib::string::string;
 use crate::src::base::ieee754::{
     acos, acosh, asin, asinh, atan, atan2, atanh, cbrt, cos, cosh, exp, expm1, log, log10, log1p, log2, sin, sinh, tan,
     tanh,
 };
 use crate::src::copies::base::overflowing_math::Divide_f64;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_18c1_712_b18c1, __Cr_make_unique_8977_712_28977, __Cr_unique_ptr_24df_924df,
-    __Cr_unique_ptr_41bc_141bc, make_unique_2fbf, make_unique_3527, make_unique_4bc7, make_unique_560a,
-    make_unique_56b5, make_unique_73dc, make_unique_7e56, make_unique_85ec, make_unique_86be, make_unique_99ff,
-    make_unique_a4c2, make_unique_ad7d, make_unique_b052, make_unique_c3ed, make_unique_c617, make_unique_d175,
-    make_unique_d3ac, make_unique_fd03, unique_ptr_0588, unique_ptr_0cbb, unique_ptr_3988, unique_ptr_3d65,
-    unique_ptr_49ae, unique_ptr_6b24, unique_ptr_74ee, unique_ptr_TestFactoryImpl_Ieee754_Cos_Test,
-    unique_ptr_TestFactoryImpl_Ieee754_Exp_Test, unique_ptr_TestFactoryImpl_Ieee754_Log_Test,
-    unique_ptr_TestFactoryImpl_Ieee754_Sin_Test, unique_ptr_TestFactoryImpl_Ieee754_Tan_Test, unique_ptr_a4b2,
-    unique_ptr_a7e6, unique_ptr_adb4, unique_ptr_c7f7, unique_ptr_d110, unique_ptr_e924,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MakePredicateFormatterFromMatcher_BitEqMatcherP_f64, MakePredicateFormatterFromMatcher_IsNaNMatcher,
-    MakePredicateFormatterFromMatcher_f64, MakePredicateFormatterFromMatcher_i32,
-    PredicateFormatterFromMatcher_BitEqMatcherP_f64, PredicateFormatterFromMatcher_IsNaNMatcher,
-    PredicateFormatterFromMatcher_f64, PredicateFormatterFromMatcher_i32,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperGE_f64_f64, CmpHelperLE_f64_f64,
 };
-use crate::testing::gmock_support::{BitEq_f64, IsNaN};
+use crate::testing::gmock_support::{BitEq, BitEqMatcherP, IsNaN, IsNaNMatcher};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    PredicateFormatterFromMatcher, internal_MakePredicateFormatterFromMatcher_T_1737_827cb,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, CmpHelperFloatingPointEQ_f64, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -39,7 +33,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -103,9 +97,9 @@ impl Ieee754_Acos_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"acos(kInfinity)".as_ptr(),
                 &acos(kInfinity),
             );
@@ -129,9 +123,9 @@ impl Ieee754_Acos_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"acos(-kInfinity)".as_ptr(),
                 &acos(-kInfinity),
             );
@@ -155,9 +149,9 @@ impl Ieee754_Acos_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"acos(kQNaN)".as_ptr(),
                 &acos(kQNaN),
             );
@@ -181,9 +175,9 @@ impl Ieee754_Acos_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"acos(kSNaN)".as_ptr(),
                 &acos(kSNaN),
             );
@@ -237,7 +231,7 @@ pub unsafe fn start_Ieee754_Acos_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_49ae);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Acos".as_ptr(),
@@ -250,7 +244,7 @@ pub unsafe fn start_Ieee754_Acos_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -259,13 +253,18 @@ pub unsafe fn start_Ieee754_Acos_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 30),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                30,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 30,
             ),
             unique_ptr_49ae::release({
-                *t_4.p() = make_unique_c617();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Acos_Test>>(
+                    TestFactoryImpl::<Ieee754_Acos_Test>::internal_new_28275(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -348,9 +347,9 @@ impl Ieee754_Acosh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"acosh(-kInfinity)".as_ptr(),
                 &acosh(-kInfinity),
             );
@@ -374,9 +373,9 @@ impl Ieee754_Acosh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"acosh(kQNaN)".as_ptr(),
                 &acosh(kQNaN),
             );
@@ -400,9 +399,9 @@ impl Ieee754_Acosh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"acosh(kSNaN)".as_ptr(),
                 &acosh(kSNaN),
             );
@@ -426,9 +425,9 @@ impl Ieee754_Acosh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"acosh(0.9)".as_ptr(),
                 &acosh(0.9),
             );
@@ -590,7 +589,7 @@ pub unsafe fn start_Ieee754_Acosh_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0588);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Acosh".as_ptr(),
@@ -603,7 +602,7 @@ pub unsafe fn start_Ieee754_Acosh_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -612,13 +611,19 @@ pub unsafe fn start_Ieee754_Acosh_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 39),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                39,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 39,
             ),
             unique_ptr_0588::release({
-                *t_4.p() = __Cr_make_unique_18c1_712_b18c1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Acosh_Test>>(TestFactoryImpl::<
+                    Ieee754_Acosh_Test,
+                >::internal_new_f1f85(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -674,9 +679,9 @@ impl Ieee754_Asin_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"asin(kInfinity)".as_ptr(),
                 &asin(kInfinity),
             );
@@ -700,9 +705,9 @@ impl Ieee754_Asin_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"asin(-kInfinity)".as_ptr(),
                 &asin(-kInfinity),
             );
@@ -726,9 +731,9 @@ impl Ieee754_Asin_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"asin(kQNaN)".as_ptr(),
                 &asin(kQNaN),
             );
@@ -752,9 +757,9 @@ impl Ieee754_Asin_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"asin(kSNaN)".as_ptr(),
                 &asin(kSNaN),
             );
@@ -778,9 +783,9 @@ impl Ieee754_Asin_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_BitEqMatcherP_f64::call_f64(
+            PredicateFormatterFromMatcher::<BitEqMatcherP<f64>>::internal_call_f64_i8_ptr_f64_ref_const_1693_2f672(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_BitEqMatcherP_f64(BitEq_f64(0.0)),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<BitEqMatcherP<f64>>(BitEq::<f64>(0.0)),
                 c"asin(0.0)".as_ptr(),
                 &asin(0.0),
             );
@@ -804,9 +809,9 @@ impl Ieee754_Asin_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_BitEqMatcherP_f64::call_f64(
+            PredicateFormatterFromMatcher::<BitEqMatcherP<f64>>::internal_call_f64_i8_ptr_f64_ref_const_1693_2f672(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_BitEqMatcherP_f64(BitEq_f64(-0.0)),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<BitEqMatcherP<f64>>(BitEq::<f64>(-0.0)),
                 c"asin(-0.0)".as_ptr(),
                 &asin(-0.0),
             );
@@ -839,7 +844,7 @@ pub unsafe fn start_Ieee754_Asin_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a7e6);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Asin".as_ptr(),
@@ -852,7 +857,7 @@ pub unsafe fn start_Ieee754_Asin_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -861,13 +866,18 @@ pub unsafe fn start_Ieee754_Asin_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 59),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                59,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 59,
             ),
             unique_ptr_a7e6::release({
-                *t_4.p() = __Cr_make_unique_8977_712_28977();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Asin_Test>>(
+                    TestFactoryImpl::<Ieee754_Asin_Test>::internal_new_24a74(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -977,9 +987,9 @@ impl Ieee754_Asinh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"asin(kQNaN)".as_ptr(),
                 &asin(kQNaN),
             );
@@ -1003,9 +1013,9 @@ impl Ieee754_Asinh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"asin(kSNaN)".as_ptr(),
                 &asin(kSNaN),
             );
@@ -1029,9 +1039,9 @@ impl Ieee754_Asinh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_BitEqMatcherP_f64::call_f64(
+            PredicateFormatterFromMatcher::<BitEqMatcherP<f64>>::internal_call_f64_i8_ptr_f64_ref_const_1693_2f672(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_BitEqMatcherP_f64(BitEq_f64(0.0)),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<BitEqMatcherP<f64>>(BitEq::<f64>(0.0)),
                 c"asinh(0.0)".as_ptr(),
                 &asinh(0.0),
             );
@@ -1055,9 +1065,9 @@ impl Ieee754_Asinh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_BitEqMatcherP_f64::call_f64(
+            PredicateFormatterFromMatcher::<BitEqMatcherP<f64>>::internal_call_f64_i8_ptr_f64_ref_const_1693_2f672(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_BitEqMatcherP_f64(BitEq_f64(-0.0)),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<BitEqMatcherP<f64>>(BitEq::<f64>(-0.0)),
                 c"asinh(-0.0)".as_ptr(),
                 &asinh(-0.0),
             );
@@ -1414,7 +1424,7 @@ pub unsafe fn start_Ieee754_Asinh_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d110);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Asinh".as_ptr(),
@@ -1427,7 +1437,7 @@ pub unsafe fn start_Ieee754_Asinh_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1436,13 +1446,19 @@ pub unsafe fn start_Ieee754_Asinh_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 69),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                69,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 69,
             ),
             unique_ptr_d110::release({
-                *t_4.p() = make_unique_3527();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Asinh_Test>>(TestFactoryImpl::<
+                    Ieee754_Asinh_Test,
+                >::internal_new_a232e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1498,9 +1514,9 @@ impl Ieee754_Atan_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"atan(kQNaN)".as_ptr(),
                 &atan(kQNaN),
             );
@@ -1524,9 +1540,9 @@ impl Ieee754_Atan_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"atan(kSNaN)".as_ptr(),
                 &atan(kSNaN),
             );
@@ -1550,9 +1566,9 @@ impl Ieee754_Atan_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_BitEqMatcherP_f64::call_f64(
+            PredicateFormatterFromMatcher::<BitEqMatcherP<f64>>::internal_call_f64_i8_ptr_f64_ref_const_1693_2f672(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_BitEqMatcherP_f64(BitEq_f64(-0.0)),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<BitEqMatcherP<f64>>(BitEq::<f64>(-0.0)),
                 c"atan(-0.0)".as_ptr(),
                 &atan(-0.0),
             );
@@ -1576,9 +1592,9 @@ impl Ieee754_Atan_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_BitEqMatcherP_f64::call_f64(
+            PredicateFormatterFromMatcher::<BitEqMatcherP<f64>>::internal_call_f64_i8_ptr_f64_ref_const_1693_2f672(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_BitEqMatcherP_f64(BitEq_f64(0.0)),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<BitEqMatcherP<f64>>(BitEq::<f64>(0.0)),
                 c"atan(0.0)".as_ptr(),
                 &atan(0.0),
             );
@@ -1665,7 +1681,7 @@ pub unsafe fn start_Ieee754_Atan_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_24df_924df);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Atan".as_ptr(),
@@ -1678,7 +1694,7 @@ pub unsafe fn start_Ieee754_Atan_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1687,13 +1703,18 @@ pub unsafe fn start_Ieee754_Atan_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 105),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                105,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 105,
             ),
             __Cr_unique_ptr_24df_924df::release({
-                *t_4.p() = make_unique_99ff();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Atan_Test>>(
+                    TestFactoryImpl::<Ieee754_Atan_Test>::internal_new_b887f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1749,9 +1770,9 @@ impl Ieee754_Atan2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"atan2(kQNaN, kQNaN)".as_ptr(),
                 &atan2(kQNaN, kQNaN),
             );
@@ -1775,9 +1796,9 @@ impl Ieee754_Atan2_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"atan2(kQNaN, kSNaN)".as_ptr(),
                 &atan2(kQNaN, kSNaN),
             );
@@ -1801,9 +1822,9 @@ impl Ieee754_Atan2_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"atan2(kSNaN, kQNaN)".as_ptr(),
                 &atan2(kSNaN, kQNaN),
             );
@@ -1827,9 +1848,9 @@ impl Ieee754_Atan2_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"atan2(kSNaN, kSNaN)".as_ptr(),
                 &atan2(kSNaN, kSNaN),
             );
@@ -1970,7 +1991,7 @@ pub unsafe fn start_Ieee754_Atan2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3988);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Atan2".as_ptr(),
@@ -1983,7 +2004,7 @@ pub unsafe fn start_Ieee754_Atan2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1992,13 +2013,19 @@ pub unsafe fn start_Ieee754_Atan2_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 114),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                114,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 114,
             ),
             unique_ptr_3988::release({
-                *t_4.p() = make_unique_fd03();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Atan2_Test>>(TestFactoryImpl::<
+                    Ieee754_Atan2_Test,
+                >::internal_new_e1a3e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2054,9 +2081,9 @@ impl Ieee754_Atanh_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"atanh(kQNaN)".as_ptr(),
                 &atanh(kQNaN),
             );
@@ -2080,9 +2107,9 @@ impl Ieee754_Atanh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"atanh(kSNaN)".as_ptr(),
                 &atanh(kSNaN),
             );
@@ -2106,9 +2133,9 @@ impl Ieee754_Atanh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"atanh(kInfinity)".as_ptr(),
                 &atanh(kInfinity),
             );
@@ -2222,7 +2249,7 @@ pub unsafe fn start_Ieee754_Atanh_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_adb4);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Atanh".as_ptr(),
@@ -2235,7 +2262,7 @@ pub unsafe fn start_Ieee754_Atanh_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2244,13 +2271,19 @@ pub unsafe fn start_Ieee754_Atanh_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 125),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                125,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 125,
             ),
             unique_ptr_adb4::release({
-                *t_4.p() = make_unique_d3ac();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Atanh_Test>>(TestFactoryImpl::<
+                    Ieee754_Atanh_Test,
+                >::internal_new_5f705(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2305,9 +2338,9 @@ impl Ieee754_Cos_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"cos(kQNaN)".as_ptr(),
                 &cos(kQNaN),
             );
@@ -2331,9 +2364,9 @@ impl Ieee754_Cos_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"cos(kSNaN)".as_ptr(),
                 &cos(kSNaN),
             );
@@ -2357,9 +2390,9 @@ impl Ieee754_Cos_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"cos(kInfinity)".as_ptr(),
                 &cos(kInfinity),
             );
@@ -2383,9 +2416,9 @@ impl Ieee754_Cos_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"cos(-kInfinity)".as_ptr(),
                 &cos(-kInfinity),
             );
@@ -3012,7 +3045,7 @@ pub unsafe fn start_Ieee754_Cos_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_Ieee754_Cos_Test);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Cos".as_ptr(),
@@ -3025,7 +3058,7 @@ pub unsafe fn start_Ieee754_Cos_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3034,13 +3067,18 @@ pub unsafe fn start_Ieee754_Cos_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 134),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                134,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 134,
             ),
             unique_ptr_TestFactoryImpl_Ieee754_Cos_Test::release({
-                *t_4.p() = make_unique_560a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Cos_Test>>(
+                    TestFactoryImpl::<Ieee754_Cos_Test>::internal_new_15ce2(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3095,9 +3133,9 @@ impl Ieee754_Sin_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"sin(kQNaN)".as_ptr(),
                 &sin(kQNaN),
             );
@@ -3121,9 +3159,9 @@ impl Ieee754_Sin_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"sin(kSNaN)".as_ptr(),
                 &sin(kSNaN),
             );
@@ -3147,9 +3185,9 @@ impl Ieee754_Sin_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"sin(kInfinity)".as_ptr(),
                 &sin(kInfinity),
             );
@@ -3173,9 +3211,9 @@ impl Ieee754_Sin_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"sin(-kInfinity)".as_ptr(),
                 &sin(-kInfinity),
             );
@@ -3721,7 +3759,7 @@ pub unsafe fn start_Ieee754_Sin_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_Ieee754_Sin_Test);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Sin".as_ptr(),
@@ -3734,7 +3772,7 @@ pub unsafe fn start_Ieee754_Sin_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3743,13 +3781,18 @@ pub unsafe fn start_Ieee754_Sin_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 180),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                180,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 180,
             ),
             unique_ptr_TestFactoryImpl_Ieee754_Sin_Test::release({
-                *t_4.p() = make_unique_c3ed();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Sin_Test>>(
+                    TestFactoryImpl::<Ieee754_Sin_Test>::internal_new_66d74(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3805,9 +3848,9 @@ impl Ieee754_Cosh_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"cosh(kQNaN)".as_ptr(),
                 &cosh(kQNaN),
             );
@@ -3831,9 +3874,9 @@ impl Ieee754_Cosh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"cosh(kSNaN)".as_ptr(),
                 &cosh(kSNaN),
             );
@@ -3857,9 +3900,9 @@ impl Ieee754_Cosh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_f64::call_f64(
+            PredicateFormatterFromMatcher::<f64>::internal_call_f64_i8_ptr_f64_ref_const_1693_e24ba(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_f64(kInfinity),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<f64>(kInfinity),
                 c"cosh(kInfinity)".as_ptr(),
                 &cosh(kInfinity),
             );
@@ -3883,9 +3926,9 @@ impl Ieee754_Cosh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_f64::call_f64(
+            PredicateFormatterFromMatcher::<f64>::internal_call_f64_i8_ptr_f64_ref_const_1693_e24ba(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_f64(kInfinity),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<f64>(kInfinity),
                 c"cosh(-kInfinity)".as_ptr(),
                 &cosh(-kInfinity),
             );
@@ -3960,7 +4003,7 @@ pub unsafe fn start_Ieee754_Cosh_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e924);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Cosh".as_ptr(),
@@ -3973,7 +4016,7 @@ pub unsafe fn start_Ieee754_Cosh_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3982,13 +4025,18 @@ pub unsafe fn start_Ieee754_Cosh_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 217),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                217,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 217,
             ),
             unique_ptr_e924::release({
-                *t_4.p() = make_unique_4bc7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Cosh_Test>>(
+                    TestFactoryImpl::<Ieee754_Cosh_Test>::internal_new_3a051(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4043,9 +4091,9 @@ impl Ieee754_Exp_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"exp(kQNaN)".as_ptr(),
                 &exp(kQNaN),
             );
@@ -4069,9 +4117,9 @@ impl Ieee754_Exp_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"exp(kSNaN)".as_ptr(),
                 &exp(kSNaN),
             );
@@ -4674,7 +4722,7 @@ pub unsafe fn start_Ieee754_Exp_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_Ieee754_Exp_Test);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Exp".as_ptr(),
@@ -4687,7 +4735,7 @@ pub unsafe fn start_Ieee754_Exp_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4696,13 +4744,18 @@ pub unsafe fn start_Ieee754_Exp_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 227),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                227,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 227,
             ),
             unique_ptr_TestFactoryImpl_Ieee754_Exp_Test::release({
-                *t_4.p() = make_unique_d175();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Exp_Test>>(
+                    TestFactoryImpl::<Ieee754_Exp_Test>::internal_new_1127a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4758,9 +4811,9 @@ impl Ieee754_Expm1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"expm1(kQNaN)".as_ptr(),
                 &expm1(kQNaN),
             );
@@ -4784,9 +4837,9 @@ impl Ieee754_Expm1_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"expm1(kSNaN)".as_ptr(),
                 &expm1(kSNaN),
             );
@@ -5023,7 +5076,7 @@ pub unsafe fn start_Ieee754_Expm1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c7f7);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Expm1".as_ptr(),
@@ -5036,7 +5089,7 @@ pub unsafe fn start_Ieee754_Expm1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5045,13 +5098,19 @@ pub unsafe fn start_Ieee754_Expm1_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 259),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                259,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 259,
             ),
             unique_ptr_c7f7::release({
-                *t_4.p() = make_unique_7e56();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Expm1_Test>>(TestFactoryImpl::<
+                    Ieee754_Expm1_Test,
+                >::internal_new_75662(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5106,9 +5165,9 @@ impl Ieee754_Log_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log(kQNaN)".as_ptr(),
                 &log(kQNaN),
             );
@@ -5132,9 +5191,9 @@ impl Ieee754_Log_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log(kSNaN)".as_ptr(),
                 &log(kSNaN),
             );
@@ -5158,9 +5217,9 @@ impl Ieee754_Log_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log(-kInfinity)".as_ptr(),
                 &log(-kInfinity),
             );
@@ -5184,9 +5243,9 @@ impl Ieee754_Log_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log(-1.0)".as_ptr(),
                 &log(-1.0),
             );
@@ -5342,7 +5401,7 @@ pub unsafe fn start_Ieee754_Log_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_Ieee754_Log_Test);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Log".as_ptr(),
@@ -5355,7 +5414,7 @@ pub unsafe fn start_Ieee754_Log_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5364,13 +5423,18 @@ pub unsafe fn start_Ieee754_Log_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 272),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                272,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 272,
             ),
             unique_ptr_TestFactoryImpl_Ieee754_Log_Test::release({
-                *t_4.p() = make_unique_73dc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Log_Test>>(
+                    TestFactoryImpl::<Ieee754_Log_Test>::internal_new_81c80dc6aff865aa(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5426,9 +5490,9 @@ impl Ieee754_Log1p_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log1p(kQNaN)".as_ptr(),
                 &log1p(kQNaN),
             );
@@ -5452,9 +5516,9 @@ impl Ieee754_Log1p_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log1p(kSNaN)".as_ptr(),
                 &log1p(kSNaN),
             );
@@ -5478,9 +5542,9 @@ impl Ieee754_Log1p_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log1p(-kInfinity)".as_ptr(),
                 &log1p(-kInfinity),
             );
@@ -5993,7 +6057,7 @@ pub unsafe fn start_Ieee754_Log1p_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0cbb);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Log1p".as_ptr(),
@@ -6006,7 +6070,7 @@ pub unsafe fn start_Ieee754_Log1p_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6015,13 +6079,19 @@ pub unsafe fn start_Ieee754_Log1p_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 286),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                286,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 286,
             ),
             unique_ptr_0cbb::release({
-                *t_4.p() = make_unique_a4c2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Log1p_Test>>(TestFactoryImpl::<
+                    Ieee754_Log1p_Test,
+                >::internal_new_145df(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6077,9 +6147,9 @@ impl Ieee754_Log2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log2(kQNaN)".as_ptr(),
                 &log2(kQNaN),
             );
@@ -6103,9 +6173,9 @@ impl Ieee754_Log2_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log2(kSNaN)".as_ptr(),
                 &log2(kSNaN),
             );
@@ -6129,9 +6199,9 @@ impl Ieee754_Log2_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log2(-kInfinity)".as_ptr(),
                 &log2(-kInfinity),
             );
@@ -6155,9 +6225,9 @@ impl Ieee754_Log2_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log2(-1.0)".as_ptr(),
                 &log2(-1.0),
             );
@@ -6271,7 +6341,7 @@ pub unsafe fn start_Ieee754_Log2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_41bc_141bc);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Log2".as_ptr(),
@@ -6284,7 +6354,7 @@ pub unsafe fn start_Ieee754_Log2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6293,13 +6363,18 @@ pub unsafe fn start_Ieee754_Log2_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 310),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                310,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 310,
             ),
             __Cr_unique_ptr_41bc_141bc::release({
-                *t_4.p() = make_unique_56b5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Log2_Test>>(
+                    TestFactoryImpl::<Ieee754_Log2_Test>::internal_new_660c3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6355,9 +6430,9 @@ impl Ieee754_Log10_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log10(kQNaN)".as_ptr(),
                 &log10(kQNaN),
             );
@@ -6381,9 +6456,9 @@ impl Ieee754_Log10_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log10(kSNaN)".as_ptr(),
                 &log10(kSNaN),
             );
@@ -6407,9 +6482,9 @@ impl Ieee754_Log10_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log10(-kInfinity)".as_ptr(),
                 &log10(-kInfinity),
             );
@@ -6433,9 +6508,9 @@ impl Ieee754_Log10_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"log10(-1.0)".as_ptr(),
                 &log10(-1.0),
             );
@@ -6711,7 +6786,7 @@ pub unsafe fn start_Ieee754_Log10_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_74ee);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Log10".as_ptr(),
@@ -6724,7 +6799,7 @@ pub unsafe fn start_Ieee754_Log10_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6733,13 +6808,19 @@ pub unsafe fn start_Ieee754_Log10_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 320),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                320,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 320,
             ),
             unique_ptr_74ee::release({
-                *t_4.p() = make_unique_86be();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Log10_Test>>(TestFactoryImpl::<
+                    Ieee754_Log10_Test,
+                >::internal_new_9b5a1(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6795,9 +6876,9 @@ impl Ieee754_Cbrt_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"cbrt(kQNaN)".as_ptr(),
                 &cbrt(kQNaN),
             );
@@ -6821,9 +6902,9 @@ impl Ieee754_Cbrt_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"cbrt(kSNaN)".as_ptr(),
                 &cbrt(kSNaN),
             );
@@ -6991,7 +7072,7 @@ pub unsafe fn start_Ieee754_Cbrt_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a4b2);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Cbrt".as_ptr(),
@@ -7004,7 +7085,7 @@ pub unsafe fn start_Ieee754_Cbrt_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7013,13 +7094,18 @@ pub unsafe fn start_Ieee754_Cbrt_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 336),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                336,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 336,
             ),
             unique_ptr_a4b2::release({
-                *t_4.p() = make_unique_b052();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Cbrt_Test>>(
+                    TestFactoryImpl::<Ieee754_Cbrt_Test>::internal_new_bb58d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7075,9 +7161,9 @@ impl Ieee754_Sinh_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"sinh(kQNaN)".as_ptr(),
                 &sinh(kQNaN),
             );
@@ -7101,9 +7187,9 @@ impl Ieee754_Sinh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"sinh(kSNaN)".as_ptr(),
                 &sinh(kSNaN),
             );
@@ -7127,9 +7213,9 @@ impl Ieee754_Sinh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_f64::call_f64(
+            PredicateFormatterFromMatcher::<f64>::internal_call_f64_i8_ptr_f64_ref_const_1693_e24ba(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_f64(kInfinity),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<f64>(kInfinity),
                 c"sinh(kInfinity)".as_ptr(),
                 &sinh(kInfinity),
             );
@@ -7153,9 +7239,9 @@ impl Ieee754_Sinh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_f64::call_f64(
+            PredicateFormatterFromMatcher::<f64>::internal_call_f64_i8_ptr_f64_ref_const_1693_e24ba(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_f64(-kInfinity),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<f64>(-kInfinity),
                 c"sinh(-kInfinity)".as_ptr(),
                 &sinh(-kInfinity),
             );
@@ -7230,7 +7316,7 @@ pub unsafe fn start_Ieee754_Sinh_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d65);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Sinh".as_ptr(),
@@ -7243,7 +7329,7 @@ pub unsafe fn start_Ieee754_Sinh_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7252,13 +7338,18 @@ pub unsafe fn start_Ieee754_Sinh_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 346),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                346,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 346,
             ),
             unique_ptr_3d65::release({
-                *t_4.p() = make_unique_2fbf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Sinh_Test>>(
+                    TestFactoryImpl::<Ieee754_Sinh_Test>::internal_new_65b82(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7313,9 +7404,9 @@ impl Ieee754_Tan_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"tan(kQNaN)".as_ptr(),
                 &tan(kQNaN),
             );
@@ -7339,9 +7430,9 @@ impl Ieee754_Tan_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"tan(kSNaN)".as_ptr(),
                 &tan(kSNaN),
             );
@@ -7365,9 +7456,9 @@ impl Ieee754_Tan_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"tan(kInfinity)".as_ptr(),
                 &tan(kInfinity),
             );
@@ -7391,9 +7482,9 @@ impl Ieee754_Tan_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"tan(-kInfinity)".as_ptr(),
                 &tan(-kInfinity),
             );
@@ -7912,7 +8003,7 @@ pub unsafe fn start_Ieee754_Tan_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_Ieee754_Tan_Test);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Tan".as_ptr(),
@@ -7925,7 +8016,7 @@ pub unsafe fn start_Ieee754_Tan_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7934,13 +8025,18 @@ pub unsafe fn start_Ieee754_Tan_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 356),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                356,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 356,
             ),
             unique_ptr_TestFactoryImpl_Ieee754_Tan_Test::release({
-                *t_4.p() = make_unique_ad7d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Tan_Test>>(
+                    TestFactoryImpl::<Ieee754_Tan_Test>::internal_new_4eda2(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7996,9 +8092,9 @@ impl Ieee754_Tanh_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"tanh(kQNaN)".as_ptr(),
                 &tanh(kQNaN),
             );
@@ -8022,9 +8118,9 @@ impl Ieee754_Tanh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_IsNaNMatcher::call_f64(
+            PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_IsNaNMatcher(IsNaN()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsNaNMatcher>(IsNaN()),
                 c"tanh(kSNaN)".as_ptr(),
                 &tanh(kSNaN),
             );
@@ -8048,9 +8144,9 @@ impl Ieee754_Tanh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_i32::call_f64(
+            PredicateFormatterFromMatcher::<i32>::internal_call_f64_i8_ptr_f64_ref_const_1693_3a136(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_i32(1),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<i32>(1),
                 c"tanh(kInfinity)".as_ptr(),
                 &tanh(kInfinity),
             );
@@ -8074,9 +8170,9 @@ impl Ieee754_Tanh_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_i32::call_f64(
+            PredicateFormatterFromMatcher::<i32>::internal_call_f64_i8_ptr_f64_ref_const_1693_3a136(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_i32(-1),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<i32>(-1),
                 c"tanh(-kInfinity)".as_ptr(),
                 &tanh(-kInfinity),
             );
@@ -8151,7 +8247,7 @@ pub unsafe fn start_Ieee754_Tanh_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b24);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Tanh".as_ptr(),
@@ -8164,7 +8260,7 @@ pub unsafe fn start_Ieee754_Tanh_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8173,13 +8269,18 @@ pub unsafe fn start_Ieee754_Tanh_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(), 393),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                393,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 393,
             ),
             unique_ptr_6b24::release({
-                *t_4.p() = make_unique_85ec();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ieee754_Tanh_Test>>(
+                    TestFactoryImpl::<Ieee754_Tanh_Test>::internal_new_f1a4b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

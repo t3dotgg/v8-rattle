@@ -5,41 +5,41 @@
 // From test/unittests/codegen/factory-unittest.cc
 
 use crate::include::v8_internal::MB;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_0895, unique_ptr_9176, unique_ptr_a3b1, unique_ptr_u8_array,
+};
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::common::globals::{CODE_LO_SPACE, allocation_type};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_u8_array;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValue_usize, v8_flags};
-use crate::src::handles::handles::DirectHandle_Code;
-use crate::src::handles::maybe_handles::MaybeDirectHandle_Code;
+use crate::src::flags::flags::{FlagValue, v8_flags};
+use crate::src::handles::handles::DirectHandle;
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory_CodeBuilder;
 use crate::src::heap::heap::Heap;
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_1f72, make_unique_8f76, make_unique_ee88, unique_ptr_0895, unique_ptr_9176, unique_ptr_a3b1,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_FactoryCodeBuilderOOMTest, SuiteApiResolver_FactoryCodeBuilderOOMTest,
-    internal_GetTypeId_TestWithIsolate_417_06a64, internal_SuiteApiResolver_TestWithIsolate_ac8b2,
+    GetTypeId_FactoryCodeBuilderOOMTest, internal_GetTypeId_TestWithIsolate_417_06a64,
 };
-use crate::test_::unittests::test_utils::{internal_TestWithIsolate, v8_TestWithIsolate};
+use crate::test_::unittests::test_utils::{
+    WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, SuiteApiResolver_TestWithIsolate, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FactoryCodeBuilderTest_Factory_CodeBuilder_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -75,19 +75,23 @@ pub static FactoryCodeBuilderTest_Factory_CodeBuilder_Test_VTABLE: rt::Const<(
 impl FactoryCodeBuilderTest_Factory_CodeBuilder_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const FactoryCodeBuilderTest_Factory_CodeBuilder_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Create a big function that ends up in CODE_LO_SPACE.
-        let instruction_size: i32 = Heap::MaxRegularHeapObjectSize(
-            Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+        let instruction_size = Heap::MaxRegularHeapObjectSize(
+            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             allocation_type::kCode,
         )
         .wrapping_add(1);
-        let mut instructions = unique_ptr_u8_array::new_u8_ptr_1296(rt::operator_new(rt::array_size::<u8>(
+        let mut instructions = unique_ptr_u8_array::new_445(rt::operator_new(rt::array_size::<u8>(
             instruction_size as usize,
             0,
         )) as *mut u8);
@@ -101,20 +105,24 @@ impl FactoryCodeBuilderTest_Factory_CodeBuilder_Test {
         desc.unwinding_info = std::ptr::null_mut::<u8>();
         desc.unwinding_info_size = 0;
         desc.origin = std::ptr::null_mut::<Assembler>();
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_2, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(
                 t_2,
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 &raw const desc,
                 code_kind::FOR_TESTING,
             );
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_2))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_2))
         };
         rt::check!(
             Heap::InSpace(
-                Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
-                Code::instruction_stream(code.op_arrow().op_arrow().op_arrow()).base,
+                Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
+                )),
+                Code::instruction_stream(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
                 CODE_LO_SPACE
             ),
             V8_Fatal,
@@ -131,7 +139,7 @@ pub unsafe fn start_FactoryCodeBuilderTest_Factory_CodeBuilder_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9176);
-        string::ctor_0(t_1.p(), c"FactoryCodeBuilderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FactoryCodeBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Factory_CodeBuilder".as_ptr(),
@@ -144,7 +152,7 @@ pub unsafe fn start_FactoryCodeBuilderTest_Factory_CodeBuilder_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -153,16 +161,18 @@ pub unsafe fn start_FactoryCodeBuilderTest_Factory_CodeBuilder_Test_test_info_()
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(),
                 20,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(),
                 20,
             ),
             unique_ptr_9176::release({
-                *t_4.p() = make_unique_ee88();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FactoryCodeBuilderTest_Factory_CodeBuilder_Test>>(
+                    TestFactoryImpl::<FactoryCodeBuilderTest_Factory_CodeBuilder_Test>::internal_new_93267(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -171,7 +181,11 @@ pub unsafe fn start_FactoryCodeBuilderTest_Factory_CodeBuilder_Test_test_info_()
 
 impl FactoryCodeBuilderTest_Factory_CodeBuilder_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 // This needs to be large enough to create a new nosnap Isolate, but smaller
@@ -191,7 +205,7 @@ pub unsafe fn NearHeapLimitCallback(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FactoryCodeBuilderOOMTest {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
     pub oom_triggered_: bool,
 }
 
@@ -226,26 +240,42 @@ pub static FactoryCodeBuilderOOMTest_VTABLE: rt::Const<(rt::VTable<FactoryCodeBu
 impl FactoryCodeBuilderOOMTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const FactoryCodeBuilderOOMTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).oom_triggered_ = false;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 
     #[inline]
     pub unsafe fn SetUpTestSuite() {
-        FlagValue_usize::Set(&raw mut (*v8_flags.p()).max_old_space_size, (kInstructionSize / MB / 2) as usize);
+        FlagValue::<usize>::Set_usize(
+            &raw mut (*v8_flags.p()).max_old_space_size,
+            (kInstructionSize / MB / 2) as usize,
+        );
         // Keep semi-space size small so that the heuristics don't think we have
         // enough combined space for the allocation.
-        FlagValue_usize::Set(&raw mut (*v8_flags.p()).max_semi_space_size, 8);
+        FlagValue::<usize>::Set_usize(&raw mut (*v8_flags.p()).max_semi_space_size, 8);
     }
 
     #[inline]
     pub unsafe fn SetUp(this: *mut Self) {
         Heap::AddNearHeapLimitCallback(
-            Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::heap(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             Some(NearHeapLimitCallback),
             &raw mut (*this).oom_triggered_ as *mut rt::c_void,
         );
@@ -301,21 +331,22 @@ impl FactoryCodeBuilderOOMTest_Factory_CodeBuilder_BuildOOM_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut instructions =
-            unique_ptr_u8_array::new_u8_ptr_1296(rt::operator_new(size_of::<[u8; 104857600]>()) as *mut u8);
+        let mut instructions = unique_ptr_u8_array::new_445(rt::operator_new(size_of::<[u8; 104857600]>()) as *mut u8);
         let _instructions = rt::guard(&raw mut instructions);
         let mut desc = CodeDesc::new();
         desc.instr_size = kInstructionSize;
         desc.buffer = instructions.get();
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_2, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(
                 t_2,
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 &raw const desc,
                 code_kind::FOR_TESTING,
             );
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_2))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_2))
         };
         rt::check!(!code.is_null(), V8_Fatal, c"!code.is_null()");
         rt::check!(
@@ -335,7 +366,7 @@ pub unsafe fn start_FactoryCodeBuilderOOMTest_Factory_CodeBuilder_BuildOOM_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0895);
-        string::ctor_0(t_1.p(), c"FactoryCodeBuilderOOMTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FactoryCodeBuilderOOMTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Factory_CodeBuilder_BuildOOM".as_ptr(),
@@ -348,7 +379,7 @@ pub unsafe fn start_FactoryCodeBuilderOOMTest_Factory_CodeBuilder_BuildOOM_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -357,16 +388,20 @@ pub unsafe fn start_FactoryCodeBuilderOOMTest_Factory_CodeBuilder_BuildOOM_Test_
                 t_2.live()
             },
             GetTypeId_FactoryCodeBuilderOOMTest(),
-            SuiteApiResolver_FactoryCodeBuilderOOMTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FactoryCodeBuilderOOMTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_fe21e(
                 c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(),
                 78,
             ),
-            SuiteApiResolver_FactoryCodeBuilderOOMTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FactoryCodeBuilderOOMTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(),
                 78,
             ),
             unique_ptr_0895::release({
-                *t_4.p() = make_unique_1f72();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<FactoryCodeBuilderOOMTest_Factory_CodeBuilder_BuildOOM_Test>,
+                >(TestFactoryImpl::<
+                    FactoryCodeBuilderOOMTest_Factory_CodeBuilder_BuildOOM_Test,
+                >::internal_new_f70db());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -425,21 +460,22 @@ impl FactoryCodeBuilderOOMTest_Factory_CodeBuilder_TryBuildOOM_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut instructions =
-            unique_ptr_u8_array::new_u8_ptr_1296(rt::operator_new(size_of::<[u8; 104857600]>()) as *mut u8);
+        let mut instructions = unique_ptr_u8_array::new_445(rt::operator_new(size_of::<[u8; 104857600]>()) as *mut u8);
         let _instructions = rt::guard(&raw mut instructions);
         let mut desc = CodeDesc::new();
         desc.instr_size = kInstructionSize;
         desc.buffer = instructions.get();
-        let code: MaybeDirectHandle_Code = {
+        let code: MaybeDirectHandle<Code> = {
             rt::local!(t_2, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(
                 t_2,
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 &raw const desc,
                 code_kind::FOR_TESTING,
             );
-            MaybeDirectHandle_Code::new_Code(Factory_CodeBuilder::TryBuild(t_2))
+            MaybeDirectHandle::<Code>::internal_new_T_271_1b3f5(Factory_CodeBuilder::TryBuild(t_2))
         };
         rt::check!(code.is_null(), V8_Fatal, c"code.is_null()");
         rt::check!(
@@ -459,7 +495,7 @@ pub unsafe fn start_FactoryCodeBuilderOOMTest_Factory_CodeBuilder_TryBuildOOM_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a3b1);
-        string::ctor_0(t_1.p(), c"FactoryCodeBuilderOOMTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FactoryCodeBuilderOOMTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Factory_CodeBuilder_TryBuildOOM".as_ptr(),
@@ -472,7 +508,7 @@ pub unsafe fn start_FactoryCodeBuilderOOMTest_Factory_CodeBuilder_TryBuildOOM_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -481,16 +517,20 @@ pub unsafe fn start_FactoryCodeBuilderOOMTest_Factory_CodeBuilder_TryBuildOOM_Te
                 t_2.live()
             },
             GetTypeId_FactoryCodeBuilderOOMTest(),
-            SuiteApiResolver_FactoryCodeBuilderOOMTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FactoryCodeBuilderOOMTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_fe21e(
                 c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(),
                 91,
             ),
-            SuiteApiResolver_FactoryCodeBuilderOOMTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FactoryCodeBuilderOOMTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(),
                 91,
             ),
             unique_ptr_a3b1::release({
-                *t_4.p() = make_unique_8f76();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<FactoryCodeBuilderOOMTest_Factory_CodeBuilder_TryBuildOOM_Test>,
+                >(TestFactoryImpl::<
+                    FactoryCodeBuilderOOMTest_Factory_CodeBuilder_TryBuildOOM_Test,
+                >::internal_new_76836());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

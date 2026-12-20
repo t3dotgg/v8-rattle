@@ -4,7 +4,8 @@
 //
 // From include/v8-promise.h
 
-use crate::include::v8_local_handle::{Local_Promise, Local_Value};
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_value::Value;
 
 // *
 // An instance of the built-in Promise constructor.
@@ -67,23 +68,23 @@ pub const kDeprecatedPromiseResolveAfterResolved: PromiseRejectEvent = 3;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PromiseRejectMessage {
-    pub promise_: Local_Promise,
+    pub promise_: Local<Promise>,
     pub event_: PromiseRejectEvent,
-    pub value_: Local_Value,
+    pub value_: Local<Value>,
 }
 
 impl PromiseRejectMessage {
     #[inline]
-    pub unsafe fn new(promise: Local_Promise, event: PromiseRejectEvent, value: Local_Value) -> Self {
+    pub unsafe fn new(promise: Local<Promise>, event: PromiseRejectEvent, value: Local<Value>) -> Self {
         Self { promise_: promise, event_: event, value_: value }
     }
 
     #[inline(always)]
-    pub unsafe fn GetPromise(this: *const Self) -> Local_Promise { (*this).promise_ }
+    pub unsafe fn GetPromise(this: *const Self) -> Local<Promise> { (*this).promise_ }
 
     #[inline(always)]
     pub unsafe fn GetEvent(this: *const Self) -> PromiseRejectEvent { (*this).event_ }
 
     #[inline(always)]
-    pub unsafe fn GetValue(this: *const Self) -> Local_Value { (*this).value_ }
+    pub unsafe fn GetValue(this: *const Self) -> Local<Value> { (*this).value_ }
 }

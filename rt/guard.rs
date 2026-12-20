@@ -5,7 +5,7 @@
 //! static VALUE_GUARD: StaticGuard = StaticGuard::new();
 //! if VALUE_GUARD.begin() {
 //!     Table::ctor(VALUE.p(), 5);
-//!     at_exit(VALUE.p());
+//!     at_exit!(VALUE.p());
 //!     VALUE_GUARD.end();
 //! }
 //! ```
@@ -74,15 +74,20 @@ struct AtExit {
 pub use crate::swap::at_exit;
 
 /// Destroys the object when the program ends, in the same row as what libc's `atexit` and C++'s global variables have there: the last one first.
+// The closure is one of the function that starts the object, so its address is a constant. For a generic function's, Rattle makes tables as the program runs.
+#[macro_export]
+macro_rules! at_exit {
+    ($object:expr) => {
+        $crate::at_exit($object, |it| unsafe { $crate::Destroy::destroy(it) })
+    };
+}
+
 #[cfg(not(feature = "swap"))]
-pub unsafe fn at_exit<T: Destroy>(object: *mut T) {
-    unsafe fn destroy<T: Destroy>(object: *mut c_void) {
-        T::destroy(object.cast::<T>());
-    }
+pub unsafe fn at_exit<T>(object: *mut T, destroy: unsafe fn(*mut T)) {
     // Which library this is. Without one the sanitizers' `__cxa_atexit` forgets the object.
     static HERE: u8 = 0;
-    let row = libc::calloc(1, size_of::<AtExit>()).cast::<AtExit>();
-    row.write(AtExit { destroy: destroy::<T>, object: object.cast() });
+    let row = crate::alloc::calloc(1, size_of::<AtExit>()).cast::<AtExit>();
+    row.write(AtExit { destroy: crate::same_bytes(destroy), object: object.cast() });
     libc::__cxa_atexit(run_at_exit, row.cast(), (&raw const HERE).cast_mut().cast());
 }
 
@@ -91,15 +96,17 @@ pub unsafe fn at_end(f: unsafe fn()) {
     struct Call(unsafe fn());
     impl Destroy for Call {
         unsafe fn destroy(this: *mut Self) {
-            ((*this).0)()
+            let call = Box::from_raw(this);
+            (call.0)()
         }
     }
-    at_exit(Box::into_raw(Box::new(Call(f))));
+    crate::at_exit!(Box::into_raw(Box::new(Call(f))));
 }
 
 unsafe extern "C" fn run_at_exit(row: *mut c_void) {
-    let row = row.cast::<AtExit>();
-    ((*row).destroy)((*row).object);
+    let AtExit { destroy, object } = row.cast::<AtExit>().read();
+    libc::free(row); // nobody has a pointer to it any more, which LeakSanitizer reports
+    destroy(object);
 }
 
 /// `exit`: runs what waits for the program's end, and writes what stdio still has.

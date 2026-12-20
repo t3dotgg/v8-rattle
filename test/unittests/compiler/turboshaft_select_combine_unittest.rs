@@ -5,45 +5,38 @@
 // From test/unittests/compiler/turboshaft-select-combine-unittest.cc
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_18f0_218f0, __Cr_unique_ptr_940a_d940a, __Cr_unique_ptr_b7fd_8b7fd, make_unique_T_712,
+    unique_ptr_3d16, unique_ptr_3fa8, unique_ptr_426f, unique_ptr_c9de, unique_ptr_ef2d,
+};
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
+use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::branch_hint;
+use crate::src::compiler::turboshaft::assembler::{AssemblerOpInterface, GraphEmitter_379c, ReducerBase};
 use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::{
-    ConstOrV_Float32_f32, ConstOrV_Float64_f64, ConstOrV_Word32_u32, ConstOrV_Word64_usize, OpIndex, V_Word32,
+    ConstOrV_Float32_f32, ConstOrV_Float64_f64, ConstOrV_Word32_u32, ConstOrV_Word64_usize, OpIndex, V, WordWithBits,
 };
 use crate::src::compiler::turboshaft::operations::{Operation, SelectOp, SupportedOperations, select_op_implementation};
 use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
-use crate::src::copies::base::logging::CmpEQImpl_u32_u32;
-use crate::test_::common::value_helper::ValueHelper;
+use crate::test_::common::value_helper::{FloatCompareWrapper, ValueHelper};
 use crate::test_::unittests::compiler::turboshaft_codegen_tester::{
-    BufferedRawMachineAssemblerTester_f32, BufferedRawMachineAssemblerTester_f64,
-    BufferedRawMachineAssemblerTester_u32, BufferedRawMachineAssemblerTester_usize, CompareWrapper,
-    IntBinopWrapper_u32, IntBinopWrapper_usize, TurboshaftBinop, TurboshaftComparison, turboshaft_binop,
-    turboshaft_comparison,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_6445_712_e6445, __Cr_make_unique_a288_712_6a288, __Cr_unique_ptr_18f0_218f0,
-    __Cr_unique_ptr_940a_d940a, __Cr_unique_ptr_b7fd_8b7fd, make_unique_3ac9, make_unique_3f10, make_unique_4c67,
-    make_unique_63eb, make_unique_d974, make_unique_f17d, unique_ptr_3d16, unique_ptr_3fa8, unique_ptr_426f,
-    unique_ptr_c9de, unique_ptr_ef2d,
+    BufferedRawMachineAssemblerTester, CompareWrapper, IntBinopWrapper, TurboshaftBinop, TurboshaftComparison,
+    turboshaft_binop, turboshaft_comparison,
 };
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_90ae, CmpEQImpl_e87b};
-use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface_2b4a, Assembler_LoadStoreSimplificationReducer,
+use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::Assembler_LoadStoreSimplificationReducer;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithIsolateAndZone;
+use crate::test_::unittests::test_utils::{
+    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::copies::test_::common::value_helper::{FloatCompareWrapper_f32, FloatCompareWrapper_f64};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithIsolateAndZone, SuiteApiResolver_TestWithIsolateAndZone,
-};
-use crate::test_::unittests::test_utils::{TestWithIsolateAndZone, v8_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -80,264 +73,121 @@ pub unsafe fn SelectIsSupported(op: SelectOperator) -> bool {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_u32_f64_vtable {
-    pub AddBinopUse: unsafe fn(*mut ConditionalSelectGen_u32_f64) -> OpIndex,
-    pub Is32: unsafe fn(*const ConditionalSelectGen_u32_f64) -> bool,
+pub struct ConditionalSelectGen_vtable<CondType, ResultType> {
+    pub AddBinopUse: unsafe fn(*mut ConditionalSelectGen<CondType, ResultType>) -> OpIndex,
+    pub Is32: unsafe fn(*const ConditionalSelectGen<CondType, ResultType>) -> bool,
+    pub _of: std::marker::PhantomData<(CondType, ResultType)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_u32_f64 {
+pub struct ConditionalSelectGen<CondType, ResultType> {
     pub vptr: *const rt::Table,
-    pub m_: *mut BufferedRawMachineAssemblerTester_f64,
+    pub m_: *mut BufferedRawMachineAssemblerTester<ResultType>,
     pub config_: GraphConfig,
     pub cmpw_: CompareWrapper,
-    pub binw_: IntBinopWrapper_u32,
+    pub binw_: IntBinopWrapper<CondType>,
     pub bin_node_: OpIndex,
     pub select_: OpIndex,
     pub select_op_: SelectOperator,
     pub blocka_: *mut Block,
     pub blockb_: *mut Block,
+    pub _of: std::marker::PhantomData<(CondType, ResultType)>,
 }
 
-pub static ConditionalSelectGen_u32_f64_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_u32_f64_vtable>,)> =
+pub static ConditionalSelectGen_u32_f64_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_vtable<u32, f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ConditionalSelectGen_u32_f64_vtable {
+        slots: ConditionalSelectGen_vtable::<u32, f64> {
             AddBinopUse: |p0| rt::pure_virtual(),
             Is32: |p0| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_u32_f32_vtable {
-    pub AddBinopUse: unsafe fn(*mut ConditionalSelectGen_u32_f32) -> OpIndex,
-    pub Is32: unsafe fn(*const ConditionalSelectGen_u32_f32) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_u32_f32 {
-    pub vptr: *const rt::Table,
-    pub m_: *mut BufferedRawMachineAssemblerTester_f32,
-    pub config_: GraphConfig,
-    pub cmpw_: CompareWrapper,
-    pub binw_: IntBinopWrapper_u32,
-    pub bin_node_: OpIndex,
-    pub select_: OpIndex,
-    pub select_op_: SelectOperator,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-}
-
-pub static ConditionalSelectGen_u32_f32_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_u32_f32_vtable>,)> =
+pub static ConditionalSelectGen_u32_f32_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_vtable<u32, f32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ConditionalSelectGen_u32_f32_vtable {
+        slots: ConditionalSelectGen_vtable::<u32, f32> {
             AddBinopUse: |p0| rt::pure_virtual(),
             Is32: |p0| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_u32_u32_vtable {
-    pub AddBinopUse: unsafe fn(*mut ConditionalSelectGen_u32_u32) -> OpIndex,
-    pub Is32: unsafe fn(*const ConditionalSelectGen_u32_u32) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_u32_u32 {
-    pub vptr: *const rt::Table,
-    pub m_: *mut BufferedRawMachineAssemblerTester_u32,
-    pub config_: GraphConfig,
-    pub cmpw_: CompareWrapper,
-    pub binw_: IntBinopWrapper_u32,
-    pub bin_node_: OpIndex,
-    pub select_: OpIndex,
-    pub select_op_: SelectOperator,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-}
-
-pub static ConditionalSelectGen_u32_u32_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_u32_u32_vtable>,)> =
+pub static ConditionalSelectGen_u32_u32_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_vtable<u32, u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ConditionalSelectGen_u32_u32_vtable {
+        slots: ConditionalSelectGen_vtable::<u32, u32> {
             AddBinopUse: |p0| rt::pure_virtual(),
             Is32: |p0| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_u32_usize_vtable {
-    pub AddBinopUse: unsafe fn(*mut ConditionalSelectGen_u32_usize) -> OpIndex,
-    pub Is32: unsafe fn(*const ConditionalSelectGen_u32_usize) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_u32_usize {
-    pub vptr: *const rt::Table,
-    pub m_: *mut BufferedRawMachineAssemblerTester_usize,
-    pub config_: GraphConfig,
-    pub cmpw_: CompareWrapper,
-    pub binw_: IntBinopWrapper_u32,
-    pub bin_node_: OpIndex,
-    pub select_: OpIndex,
-    pub select_op_: SelectOperator,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-}
-
-pub static ConditionalSelectGen_u32_usize_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_u32_usize_vtable>,)> =
+pub static ConditionalSelectGen_u32_usize_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_vtable<u32, usize>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ConditionalSelectGen_u32_usize_vtable {
+        slots: ConditionalSelectGen_vtable::<u32, usize> {
             AddBinopUse: |p0| rt::pure_virtual(),
             Is32: |p0| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_usize_f64_vtable {
-    pub AddBinopUse: unsafe fn(*mut ConditionalSelectGen_usize_f64) -> OpIndex,
-    pub Is32: unsafe fn(*const ConditionalSelectGen_usize_f64) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_usize_f64 {
-    pub vptr: *const rt::Table,
-    pub m_: *mut BufferedRawMachineAssemblerTester_f64,
-    pub config_: GraphConfig,
-    pub cmpw_: CompareWrapper,
-    pub binw_: IntBinopWrapper_usize,
-    pub bin_node_: OpIndex,
-    pub select_: OpIndex,
-    pub select_op_: SelectOperator,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-}
-
-pub static ConditionalSelectGen_usize_f64_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_usize_f64_vtable>,)> =
+pub static ConditionalSelectGen_usize_f64_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_vtable<usize, f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ConditionalSelectGen_usize_f64_vtable {
+        slots: ConditionalSelectGen_vtable::<usize, f64> {
             AddBinopUse: |p0| rt::pure_virtual(),
             Is32: |p0| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_usize_f32_vtable {
-    pub AddBinopUse: unsafe fn(*mut ConditionalSelectGen_usize_f32) -> OpIndex,
-    pub Is32: unsafe fn(*const ConditionalSelectGen_usize_f32) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_usize_f32 {
-    pub vptr: *const rt::Table,
-    pub m_: *mut BufferedRawMachineAssemblerTester_f32,
-    pub config_: GraphConfig,
-    pub cmpw_: CompareWrapper,
-    pub binw_: IntBinopWrapper_usize,
-    pub bin_node_: OpIndex,
-    pub select_: OpIndex,
-    pub select_op_: SelectOperator,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-}
-
-pub static ConditionalSelectGen_usize_f32_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_usize_f32_vtable>,)> =
+pub static ConditionalSelectGen_usize_f32_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_vtable<usize, f32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ConditionalSelectGen_usize_f32_vtable {
+        slots: ConditionalSelectGen_vtable::<usize, f32> {
             AddBinopUse: |p0| rt::pure_virtual(),
             Is32: |p0| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_usize_u32_vtable {
-    pub AddBinopUse: unsafe fn(*mut ConditionalSelectGen_usize_u32) -> OpIndex,
-    pub Is32: unsafe fn(*const ConditionalSelectGen_usize_u32) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_usize_u32 {
-    pub vptr: *const rt::Table,
-    pub m_: *mut BufferedRawMachineAssemblerTester_u32,
-    pub config_: GraphConfig,
-    pub cmpw_: CompareWrapper,
-    pub binw_: IntBinopWrapper_usize,
-    pub bin_node_: OpIndex,
-    pub select_: OpIndex,
-    pub select_op_: SelectOperator,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-}
-
-pub static ConditionalSelectGen_usize_u32_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_usize_u32_vtable>,)> =
+pub static ConditionalSelectGen_usize_u32_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_vtable<usize, u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ConditionalSelectGen_usize_u32_vtable {
+        slots: ConditionalSelectGen_vtable::<usize, u32> {
             AddBinopUse: |p0| rt::pure_virtual(),
             Is32: |p0| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_usize_usize_vtable {
-    pub AddBinopUse: unsafe fn(*mut ConditionalSelectGen_usize_usize) -> OpIndex,
-    pub Is32: unsafe fn(*const ConditionalSelectGen_usize_usize) -> bool,
-}
+pub static ConditionalSelectGen_usize_usize_VTABLE: rt::Const<
+    (rt::VTable<ConditionalSelectGen_vtable<usize, usize>>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ConditionalSelectGen_vtable::<usize, usize> {
+        AddBinopUse: |p0| rt::pure_virtual(),
+        Is32: |p0| rt::pure_virtual(),
+        _of: std::marker::PhantomData,
+    },
+},));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConditionalSelectGen_usize_usize {
-    pub vptr: *const rt::Table,
-    pub m_: *mut BufferedRawMachineAssemblerTester_usize,
-    pub config_: GraphConfig,
-    pub cmpw_: CompareWrapper,
-    pub binw_: IntBinopWrapper_usize,
-    pub bin_node_: OpIndex,
-    pub select_: OpIndex,
-    pub select_op_: SelectOperator,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-}
-
-pub static ConditionalSelectGen_usize_usize_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGen_usize_usize_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ConditionalSelectGen_usize_usize_vtable {
-            AddBinopUse: |p0| rt::pure_virtual(),
-            Is32: |p0| rt::pure_virtual(),
-        },
-    },));
-
-impl ConditionalSelectGen_u32_f64 {
+impl ConditionalSelectGen<u32, f64> {
     #[inline]
-    pub unsafe fn new(
-        m: *mut BufferedRawMachineAssemblerTester_f64,
+    pub unsafe fn turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_f64_ref_Graph_a987f(
+        m: *mut BufferedRawMachineAssemblerTester<f64>,
         c: GraphConfig,
         icmp_op: TurboshaftComparison,
         bin_op: TurboshaftBinop,
@@ -347,7 +197,7 @@ impl ConditionalSelectGen_u32_f64 {
             m_: m,
             config_: c,
             cmpw_: CompareWrapper::new(icmp_op),
-            binw_: IntBinopWrapper_u32::new(bin_op),
+            binw_: IntBinopWrapper::<u32>::new(bin_op),
             bin_node_: OpIndex::new(),
             select_: OpIndex::new(),
             select_op_: 0,
@@ -357,202 +207,12 @@ impl ConditionalSelectGen_u32_f64 {
             blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
                 &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
             ),
+            _of: std::marker::PhantomData,
         }
     }
-}
 
-impl ConditionalSelectGen_u32_f32 {
     #[inline]
-    pub unsafe fn new(
-        m: *mut BufferedRawMachineAssemblerTester_f32,
-        c: GraphConfig,
-        icmp_op: TurboshaftComparison,
-        bin_op: TurboshaftBinop,
-    ) -> Self {
-        Self {
-            vptr: &raw const ConditionalSelectGen_u32_f32_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            config_: c,
-            cmpw_: CompareWrapper::new(icmp_op),
-            binw_: IntBinopWrapper_u32::new(bin_op),
-            bin_node_: OpIndex::new(),
-            select_: OpIndex::new(),
-            select_op_: 0,
-            blocka_: Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
-            ),
-            blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
-            ),
-        }
-    }
-}
-
-impl ConditionalSelectGen_u32_u32 {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut BufferedRawMachineAssemblerTester_u32,
-        c: GraphConfig,
-        icmp_op: TurboshaftComparison,
-        bin_op: TurboshaftBinop,
-    ) -> Self {
-        Self {
-            vptr: &raw const ConditionalSelectGen_u32_u32_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            config_: c,
-            cmpw_: CompareWrapper::new(icmp_op),
-            binw_: IntBinopWrapper_u32::new(bin_op),
-            bin_node_: OpIndex::new(),
-            select_: OpIndex::new(),
-            select_op_: 0,
-            blocka_: Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
-            ),
-            blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
-            ),
-        }
-    }
-}
-
-impl ConditionalSelectGen_u32_usize {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut BufferedRawMachineAssemblerTester_usize,
-        c: GraphConfig,
-        icmp_op: TurboshaftComparison,
-        bin_op: TurboshaftBinop,
-    ) -> Self {
-        Self {
-            vptr: &raw const ConditionalSelectGen_u32_usize_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            config_: c,
-            cmpw_: CompareWrapper::new(icmp_op),
-            binw_: IntBinopWrapper_u32::new(bin_op),
-            bin_node_: OpIndex::new(),
-            select_: OpIndex::new(),
-            select_op_: 0,
-            blocka_: Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
-            ),
-            blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
-            ),
-        }
-    }
-}
-
-impl ConditionalSelectGen_usize_f64 {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut BufferedRawMachineAssemblerTester_f64,
-        c: GraphConfig,
-        icmp_op: TurboshaftComparison,
-        bin_op: TurboshaftBinop,
-    ) -> Self {
-        Self {
-            vptr: &raw const ConditionalSelectGen_usize_f64_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            config_: c,
-            cmpw_: CompareWrapper::new(icmp_op),
-            binw_: IntBinopWrapper_usize::new(bin_op),
-            bin_node_: OpIndex::new(),
-            select_: OpIndex::new(),
-            select_op_: 0,
-            blocka_: Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
-            ),
-            blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
-            ),
-        }
-    }
-}
-
-impl ConditionalSelectGen_usize_f32 {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut BufferedRawMachineAssemblerTester_f32,
-        c: GraphConfig,
-        icmp_op: TurboshaftComparison,
-        bin_op: TurboshaftBinop,
-    ) -> Self {
-        Self {
-            vptr: &raw const ConditionalSelectGen_usize_f32_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            config_: c,
-            cmpw_: CompareWrapper::new(icmp_op),
-            binw_: IntBinopWrapper_usize::new(bin_op),
-            bin_node_: OpIndex::new(),
-            select_: OpIndex::new(),
-            select_op_: 0,
-            blocka_: Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
-            ),
-            blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
-            ),
-        }
-    }
-}
-
-impl ConditionalSelectGen_usize_u32 {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut BufferedRawMachineAssemblerTester_u32,
-        c: GraphConfig,
-        icmp_op: TurboshaftComparison,
-        bin_op: TurboshaftBinop,
-    ) -> Self {
-        Self {
-            vptr: &raw const ConditionalSelectGen_usize_u32_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            config_: c,
-            cmpw_: CompareWrapper::new(icmp_op),
-            binw_: IntBinopWrapper_usize::new(bin_op),
-            bin_node_: OpIndex::new(),
-            select_: OpIndex::new(),
-            select_op_: 0,
-            blocka_: Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
-            ),
-            blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
-            ),
-        }
-    }
-}
-
-impl ConditionalSelectGen_usize_usize {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut BufferedRawMachineAssemblerTester_usize,
-        c: GraphConfig,
-        icmp_op: TurboshaftComparison,
-        bin_op: TurboshaftBinop,
-    ) -> Self {
-        Self {
-            vptr: &raw const ConditionalSelectGen_usize_usize_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            config_: c,
-            cmpw_: CompareWrapper::new(icmp_op),
-            binw_: IntBinopWrapper_usize::new(bin_op),
-            bin_node_: OpIndex::new(),
-            select_: OpIndex::new(),
-            select_op_: 0,
-            blocka_: Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
-            ),
-            blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
-            ),
-        }
-    }
-}
-
-impl ConditionalSelectGen_u32_f64 {
-    #[inline]
-    pub unsafe fn BuildGraph(
+    pub unsafe fn turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_e4637(
         this: *mut Self,
         select_op: SelectOperator,
         lhs: OpIndex,
@@ -560,247 +220,38 @@ impl ConditionalSelectGen_u32_f64 {
         tval: OpIndex,
         fval: OpIndex,
     ) {
-        Self::CompareAndSelect(this, select_op, lhs, rhs, tval, fval);
+        Self::turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_ba013(
+            this, select_op, lhs, rhs, tval, fval,
+        );
         match Self::config(this) {
             kOneUse => {
-                BufferedRawMachineAssemblerTester_f64::Return(Self::m(this), Self::select(this));
+                BufferedRawMachineAssemblerTester::<f64>::turboshaft_Return_OpIndex_18d41(
+                    Self::m(this),
+                    Self::select(this),
+                );
             }
             kTwoUsesOneBlock => {
-                BufferedRawMachineAssemblerTester_f64::Return(
+                BufferedRawMachineAssemblerTester::<f64>::turboshaft_Return_OpIndex_18d41(
                     Self::m(this),
-                    UInt32ConditionalSelectGen_f64::AddBinopUse(this as *mut UInt32ConditionalSelectGen_f64),
+                    UInt32ConditionalSelectGen::<f64>::turboshaft_select_combine_unittest_AddBinopUse_0e02d(
+                        this as *mut UInt32ConditionalSelectGen<f64>,
+                    ),
                 );
             }
             kTwoUsesTwoBlocks => {
-                BufferedRawMachineAssemblerTester_f64::Return(Self::m(this), Self::AddBranchAndUse(this));
+                BufferedRawMachineAssemblerTester::<f64>::turboshaft_Return_OpIndex_18d41(
+                    Self::m(this),
+                    Self::turboshaft_select_combine_unittest_AddBranchAndUse_2618d(this),
+                );
             }
             _ => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
         }
     }
-}
 
-impl ConditionalSelectGen_u32_f32 {
     #[inline]
-    pub unsafe fn BuildGraph(
-        this: *mut Self,
-        select_op: SelectOperator,
-        lhs: OpIndex,
-        rhs: OpIndex,
-        tval: OpIndex,
-        fval: OpIndex,
-    ) {
-        Self::CompareAndSelect(this, select_op, lhs, rhs, tval, fval);
-        match Self::config(this) {
-            kOneUse => {
-                BufferedRawMachineAssemblerTester_f32::Return(Self::m(this), Self::select(this));
-            }
-            kTwoUsesOneBlock => {
-                BufferedRawMachineAssemblerTester_f32::Return(
-                    Self::m(this),
-                    UInt32ConditionalSelectGen_f32::AddBinopUse(this as *mut UInt32ConditionalSelectGen_f32),
-                );
-            }
-            kTwoUsesTwoBlocks => {
-                BufferedRawMachineAssemblerTester_f32::Return(Self::m(this), Self::AddBranchAndUse(this));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-    }
-}
-
-impl ConditionalSelectGen_u32_u32 {
-    #[inline]
-    pub unsafe fn BuildGraph(
-        this: *mut Self,
-        select_op: SelectOperator,
-        lhs: OpIndex,
-        rhs: OpIndex,
-        tval: OpIndex,
-        fval: OpIndex,
-    ) {
-        Self::CompareAndSelect(this, select_op, lhs, rhs, tval, fval);
-        match Self::config(this) {
-            kOneUse => {
-                BufferedRawMachineAssemblerTester_u32::Return(Self::m(this), Self::select(this));
-            }
-            kTwoUsesOneBlock => {
-                BufferedRawMachineAssemblerTester_u32::Return(
-                    Self::m(this),
-                    UInt32ConditionalSelectGen_u32::AddBinopUse(this as *mut UInt32ConditionalSelectGen_u32),
-                );
-            }
-            kTwoUsesTwoBlocks => {
-                BufferedRawMachineAssemblerTester_u32::Return(Self::m(this), Self::AddBranchAndUse(this));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-    }
-}
-
-impl ConditionalSelectGen_u32_usize {
-    #[inline]
-    pub unsafe fn BuildGraph(
-        this: *mut Self,
-        select_op: SelectOperator,
-        lhs: OpIndex,
-        rhs: OpIndex,
-        tval: OpIndex,
-        fval: OpIndex,
-    ) {
-        Self::CompareAndSelect(this, select_op, lhs, rhs, tval, fval);
-        match Self::config(this) {
-            kOneUse => {
-                BufferedRawMachineAssemblerTester_usize::Return(Self::m(this), Self::select(this));
-            }
-            kTwoUsesOneBlock => {
-                BufferedRawMachineAssemblerTester_usize::Return(
-                    Self::m(this),
-                    UInt32ConditionalSelectGen_usize::AddBinopUse(this as *mut UInt32ConditionalSelectGen_usize),
-                );
-            }
-            kTwoUsesTwoBlocks => {
-                BufferedRawMachineAssemblerTester_usize::Return(Self::m(this), Self::AddBranchAndUse(this));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-    }
-}
-
-impl ConditionalSelectGen_usize_f64 {
-    #[inline]
-    pub unsafe fn BuildGraph(
-        this: *mut Self,
-        select_op: SelectOperator,
-        lhs: OpIndex,
-        rhs: OpIndex,
-        tval: OpIndex,
-        fval: OpIndex,
-    ) {
-        Self::CompareAndSelect(this, select_op, lhs, rhs, tval, fval);
-        match Self::config(this) {
-            kOneUse => {
-                BufferedRawMachineAssemblerTester_f64::Return(Self::m(this), Self::select(this));
-            }
-            kTwoUsesOneBlock => {
-                BufferedRawMachineAssemblerTester_f64::Return(
-                    Self::m(this),
-                    UInt64ConditionalSelectGen_f64::AddBinopUse(this as *mut UInt64ConditionalSelectGen_f64),
-                );
-            }
-            kTwoUsesTwoBlocks => {
-                BufferedRawMachineAssemblerTester_f64::Return(Self::m(this), Self::AddBranchAndUse(this));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-    }
-}
-
-impl ConditionalSelectGen_usize_f32 {
-    #[inline]
-    pub unsafe fn BuildGraph(
-        this: *mut Self,
-        select_op: SelectOperator,
-        lhs: OpIndex,
-        rhs: OpIndex,
-        tval: OpIndex,
-        fval: OpIndex,
-    ) {
-        Self::CompareAndSelect(this, select_op, lhs, rhs, tval, fval);
-        match Self::config(this) {
-            kOneUse => {
-                BufferedRawMachineAssemblerTester_f32::Return(Self::m(this), Self::select(this));
-            }
-            kTwoUsesOneBlock => {
-                BufferedRawMachineAssemblerTester_f32::Return(
-                    Self::m(this),
-                    UInt64ConditionalSelectGen_f32::AddBinopUse(this as *mut UInt64ConditionalSelectGen_f32),
-                );
-            }
-            kTwoUsesTwoBlocks => {
-                BufferedRawMachineAssemblerTester_f32::Return(Self::m(this), Self::AddBranchAndUse(this));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-    }
-}
-
-impl ConditionalSelectGen_usize_u32 {
-    #[inline]
-    pub unsafe fn BuildGraph(
-        this: *mut Self,
-        select_op: SelectOperator,
-        lhs: OpIndex,
-        rhs: OpIndex,
-        tval: OpIndex,
-        fval: OpIndex,
-    ) {
-        Self::CompareAndSelect(this, select_op, lhs, rhs, tval, fval);
-        match Self::config(this) {
-            kOneUse => {
-                BufferedRawMachineAssemblerTester_u32::Return(Self::m(this), Self::select(this));
-            }
-            kTwoUsesOneBlock => {
-                BufferedRawMachineAssemblerTester_u32::Return(
-                    Self::m(this),
-                    UInt64ConditionalSelectGen_u32::AddBinopUse(this as *mut UInt64ConditionalSelectGen_u32),
-                );
-            }
-            kTwoUsesTwoBlocks => {
-                BufferedRawMachineAssemblerTester_u32::Return(Self::m(this), Self::AddBranchAndUse(this));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-    }
-}
-
-impl ConditionalSelectGen_usize_usize {
-    #[inline]
-    pub unsafe fn BuildGraph(
-        this: *mut Self,
-        select_op: SelectOperator,
-        lhs: OpIndex,
-        rhs: OpIndex,
-        tval: OpIndex,
-        fval: OpIndex,
-    ) {
-        Self::CompareAndSelect(this, select_op, lhs, rhs, tval, fval);
-        match Self::config(this) {
-            kOneUse => {
-                BufferedRawMachineAssemblerTester_usize::Return(Self::m(this), Self::select(this));
-            }
-            kTwoUsesOneBlock => {
-                BufferedRawMachineAssemblerTester_usize::Return(
-                    Self::m(this),
-                    UInt64ConditionalSelectGen_usize::AddBinopUse(this as *mut UInt64ConditionalSelectGen_usize),
-                );
-            }
-            kTwoUsesTwoBlocks => {
-                BufferedRawMachineAssemblerTester_usize::Return(Self::m(this), Self::AddBranchAndUse(this));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-    }
-}
-
-impl ConditionalSelectGen_u32_f64 {
-    #[inline]
-    pub unsafe fn CompareAndSelect(
+    pub unsafe fn turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_ba013(
         this: *mut Self,
         selectop: SelectOperator,
         lhs: OpIndex,
@@ -808,8 +259,10 @@ impl ConditionalSelectGen_u32_f64 {
         tval: OpIndex,
         fval: OpIndex,
     ) {
-        let zero: OpIndex = if UInt32ConditionalSelectGen_f64::Is32(this as *const UInt32ConditionalSelectGen_f64) {
-            AssemblerOpInterface_2b4a::Word32Constant(
+        let zero: OpIndex = if UInt32ConditionalSelectGen::<f64>::turboshaft_select_combine_unittest_Is32_const_504a2(
+            this as *const UInt32ConditionalSelectGen<f64>,
+        ) {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
                 &raw mut (*Self::m(this))
                     .base
                     .base_Assembler_LoadStoreSimplificationReducer
@@ -821,7 +274,7 @@ impl ConditionalSelectGen_u32_f64 {
             )
             .base
         } else {
-            AssemblerOpInterface_2b4a::Word64Constant(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
                 &raw mut (*Self::m(this))
                     .base
                     .base_Assembler_LoadStoreSimplificationReducer
@@ -848,457 +301,41 @@ impl ConditionalSelectGen_u32_f64 {
         (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
         (*this).select_op_ = selectop;
     }
-}
 
-impl ConditionalSelectGen_u32_f32 {
     #[inline]
-    pub unsafe fn CompareAndSelect(
-        this: *mut Self,
-        selectop: SelectOperator,
-        lhs: OpIndex,
-        rhs: OpIndex,
-        tval: OpIndex,
-        fval: OpIndex,
-    ) {
-        let zero: OpIndex = if UInt32ConditionalSelectGen_f32::Is32(this as *const UInt32ConditionalSelectGen_f32) {
-            AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-            .base
-        } else {
-            AssemblerOpInterface_2b4a::Word64Constant(
-                &raw mut (*Self::m(this))
-                    .base
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-            .base
-        };
-        (*this).bin_node_ = (*Self::binw(this)).MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            lhs,
-            rhs,
-        );
-        let cond = (*Self::cmpw(this))
-            .MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
-                &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-                Self::bin_node(this),
-                zero,
-            )
-            .base;
-        (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
-        (*this).select_op_ = selectop;
-    }
-}
-
-impl ConditionalSelectGen_u32_u32 {
-    #[inline]
-    pub unsafe fn CompareAndSelect(
-        this: *mut Self,
-        selectop: SelectOperator,
-        lhs: OpIndex,
-        rhs: OpIndex,
-        tval: OpIndex,
-        fval: OpIndex,
-    ) {
-        let zero: OpIndex = if UInt32ConditionalSelectGen_u32::Is32(this as *const UInt32ConditionalSelectGen_u32) {
-            AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-            .base
-        } else {
-            AssemblerOpInterface_2b4a::Word64Constant(
-                &raw mut (*Self::m(this))
-                    .base
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-            .base
-        };
-        (*this).bin_node_ = (*Self::binw(this)).MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            lhs,
-            rhs,
-        );
-        let cond = (*Self::cmpw(this))
-            .MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
-                &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-                Self::bin_node(this),
-                zero,
-            )
-            .base;
-        (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
-        (*this).select_op_ = selectop;
-    }
-}
-
-impl ConditionalSelectGen_u32_usize {
-    #[inline]
-    pub unsafe fn CompareAndSelect(
-        this: *mut Self,
-        selectop: SelectOperator,
-        lhs: OpIndex,
-        rhs: OpIndex,
-        tval: OpIndex,
-        fval: OpIndex,
-    ) {
-        let zero: OpIndex = if UInt32ConditionalSelectGen_usize::Is32(this as *const UInt32ConditionalSelectGen_usize) {
-            AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-            .base
-        } else {
-            AssemblerOpInterface_2b4a::Word64Constant(
-                &raw mut (*Self::m(this))
-                    .base
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-            .base
-        };
-        (*this).bin_node_ = (*Self::binw(this)).MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            lhs,
-            rhs,
-        );
-        let cond = (*Self::cmpw(this))
-            .MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
-                &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-                Self::bin_node(this),
-                zero,
-            )
-            .base;
-        (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
-        (*this).select_op_ = selectop;
-    }
-}
-
-impl ConditionalSelectGen_usize_f64 {
-    #[inline]
-    pub unsafe fn CompareAndSelect(
-        this: *mut Self,
-        selectop: SelectOperator,
-        lhs: OpIndex,
-        rhs: OpIndex,
-        tval: OpIndex,
-        fval: OpIndex,
-    ) {
-        let zero: OpIndex = if UInt64ConditionalSelectGen_f64::Is32(this as *const UInt64ConditionalSelectGen_f64) {
-            AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-            .base
-        } else {
-            AssemblerOpInterface_2b4a::Word64Constant(
-                &raw mut (*Self::m(this))
-                    .base
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-            .base
-        };
-        (*this).bin_node_ = (*Self::binw(this)).MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            lhs,
-            rhs,
-        );
-        let cond = (*Self::cmpw(this))
-            .MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
-                &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-                Self::bin_node(this),
-                zero,
-            )
-            .base;
-        (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
-        (*this).select_op_ = selectop;
-    }
-}
-
-impl ConditionalSelectGen_usize_f32 {
-    #[inline]
-    pub unsafe fn CompareAndSelect(
-        this: *mut Self,
-        selectop: SelectOperator,
-        lhs: OpIndex,
-        rhs: OpIndex,
-        tval: OpIndex,
-        fval: OpIndex,
-    ) {
-        let zero: OpIndex = if UInt64ConditionalSelectGen_f32::Is32(this as *const UInt64ConditionalSelectGen_f32) {
-            AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-            .base
-        } else {
-            AssemblerOpInterface_2b4a::Word64Constant(
-                &raw mut (*Self::m(this))
-                    .base
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-            .base
-        };
-        (*this).bin_node_ = (*Self::binw(this)).MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            lhs,
-            rhs,
-        );
-        let cond = (*Self::cmpw(this))
-            .MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
-                &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-                Self::bin_node(this),
-                zero,
-            )
-            .base;
-        (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
-        (*this).select_op_ = selectop;
-    }
-}
-
-impl ConditionalSelectGen_usize_u32 {
-    #[inline]
-    pub unsafe fn CompareAndSelect(
-        this: *mut Self,
-        selectop: SelectOperator,
-        lhs: OpIndex,
-        rhs: OpIndex,
-        tval: OpIndex,
-        fval: OpIndex,
-    ) {
-        let zero: OpIndex = if UInt64ConditionalSelectGen_u32::Is32(this as *const UInt64ConditionalSelectGen_u32) {
-            AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-            .base
-        } else {
-            AssemblerOpInterface_2b4a::Word64Constant(
-                &raw mut (*Self::m(this))
-                    .base
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-            .base
-        };
-        (*this).bin_node_ = (*Self::binw(this)).MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            lhs,
-            rhs,
-        );
-        let cond = (*Self::cmpw(this))
-            .MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
-                &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-                Self::bin_node(this),
-                zero,
-            )
-            .base;
-        (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
-        (*this).select_op_ = selectop;
-    }
-}
-
-impl ConditionalSelectGen_usize_usize {
-    #[inline]
-    pub unsafe fn CompareAndSelect(
-        this: *mut Self,
-        selectop: SelectOperator,
-        lhs: OpIndex,
-        rhs: OpIndex,
-        tval: OpIndex,
-        fval: OpIndex,
-    ) {
-        let zero: OpIndex = if UInt64ConditionalSelectGen_usize::Is32(this as *const UInt64ConditionalSelectGen_usize) {
-            AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-            .base
-        } else {
-            AssemblerOpInterface_2b4a::Word64Constant(
-                &raw mut (*Self::m(this))
-                    .base
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-            .base
-        };
-        (*this).bin_node_ = (*Self::binw(this)).MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            lhs,
-            rhs,
-        );
-        let cond = (*Self::cmpw(this))
-            .MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
-                &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-                Self::bin_node(this),
-                zero,
-            )
-            .base;
-        (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
-        (*this).select_op_ = selectop;
-    }
-}
-
-impl ConditionalSelectGen_u32_f64 {
-    #[inline]
-    pub unsafe fn AddBranchAndUse(this: *mut Self) -> OpIndex {
+    pub unsafe fn turboshaft_select_combine_unittest_AddBranchAndUse_2618d(this: *mut Self) -> OpIndex {
         let cond_second_input =
-            SelectOp::vtrue(Operation::Cast_SelectOp_const(Assembler_LoadStoreSimplificationReducer::Get(
+            SelectOp::vtrue(Operation::Cast_const::<SelectOp>(Assembler_LoadStoreSimplificationReducer::Get(
                 &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
                 Self::select(this),
             )))
             .base;
-        let mut cond = V_Word32::new();
+        let mut cond = V::<WordWithBits<32>>::new();
         match Self::select_op(this) {
             select_operator::kFloat32 => {
-                cond = AssemblerOpInterface_2b4a::Float32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float32_f32::new_OpIndex(cond_second_input),
-                );
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32LessThan_ConstOrV_Float32_f32_ConstOrV_Float32_f32_3c990(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(Self::select(this)), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(cond_second_input));
             }
             select_operator::kFloat64 => {
-                cond = AssemblerOpInterface_2b4a::Float64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float64_f64::new_OpIndex(cond_second_input),
-                );
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_57cc7(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(Self::select(this)), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(cond_second_input));
             }
             select_operator::kWord32 => {
-                cond = AssemblerOpInterface_2b4a::Int32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word32_u32::new_OpIndex(cond_second_input),
-                );
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0e597(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(Self::select(this)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(cond_second_input));
             }
             select_operator::kWord64 => {
-                cond = AssemblerOpInterface_2b4a::Int64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word64_usize::new_OpIndex(cond_second_input),
-                );
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int64LessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_693a8(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(Self::select(this)), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(cond_second_input));
             }
             _ => {}
         }
-        AssemblerOpInterface_2b4a::Branch(
-            &raw mut (*Self::m(this))
-                .base
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            cond,
-            Self::blocka(this),
-            Self::blockb(this),
-            branch_hint::kNone,
-        );
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_f4604(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, cond, Self::blocka(this), Self::blockb(this), branch_hint::kNone);
         Assembler_LoadStoreSimplificationReducer::Bind(
             &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
             Self::blocka(this),
             SourceLocation::CurrentIfDebug(),
         );
-        let res: OpIndex = UInt32ConditionalSelectGen_f64::AddBinopUse(this as *mut UInt32ConditionalSelectGen_f64);
-        BufferedRawMachineAssemblerTester_f64::Return(Self::m(this), res);
+        let res: OpIndex = UInt32ConditionalSelectGen::<f64>::turboshaft_select_combine_unittest_AddBinopUse_0e02d(
+            this as *mut UInt32ConditionalSelectGen<f64>,
+        );
+        BufferedRawMachineAssemblerTester::<f64>::turboshaft_Return_OpIndex_18d41(Self::m(this), res);
         Assembler_LoadStoreSimplificationReducer::Bind(
             &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
             Self::blockb(this),
@@ -1306,671 +343,13 @@ impl ConditionalSelectGen_u32_f64 {
         );
         Self::select(this)
     }
-}
 
-impl ConditionalSelectGen_u32_f32 {
     #[inline]
-    pub unsafe fn AddBranchAndUse(this: *mut Self) -> OpIndex {
-        let cond_second_input =
-            SelectOp::vtrue(Operation::Cast_SelectOp_const(Assembler_LoadStoreSimplificationReducer::Get(
-                &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-                Self::select(this),
-            )))
-            .base;
-        let mut cond = V_Word32::new();
-        match Self::select_op(this) {
-            select_operator::kFloat32 => {
-                cond = AssemblerOpInterface_2b4a::Float32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float32_f32::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kFloat64 => {
-                cond = AssemblerOpInterface_2b4a::Float64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float64_f64::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kWord32 => {
-                cond = AssemblerOpInterface_2b4a::Int32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word32_u32::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kWord64 => {
-                cond = AssemblerOpInterface_2b4a::Int64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word64_usize::new_OpIndex(cond_second_input),
-                );
-            }
-            _ => {}
-        }
-        AssemblerOpInterface_2b4a::Branch(
-            &raw mut (*Self::m(this))
-                .base
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            cond,
-            Self::blocka(this),
-            Self::blockb(this),
-            branch_hint::kNone,
-        );
-        Assembler_LoadStoreSimplificationReducer::Bind(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            Self::blocka(this),
-            SourceLocation::CurrentIfDebug(),
-        );
-        let res: OpIndex = UInt32ConditionalSelectGen_f32::AddBinopUse(this as *mut UInt32ConditionalSelectGen_f32);
-        BufferedRawMachineAssemblerTester_f32::Return(Self::m(this), res);
-        Assembler_LoadStoreSimplificationReducer::Bind(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            Self::blockb(this),
-            SourceLocation::CurrentIfDebug(),
-        );
-        Self::select(this)
-    }
-}
-
-impl ConditionalSelectGen_u32_u32 {
-    #[inline]
-    pub unsafe fn AddBranchAndUse(this: *mut Self) -> OpIndex {
-        let cond_second_input =
-            SelectOp::vtrue(Operation::Cast_SelectOp_const(Assembler_LoadStoreSimplificationReducer::Get(
-                &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-                Self::select(this),
-            )))
-            .base;
-        let mut cond = V_Word32::new();
-        match Self::select_op(this) {
-            select_operator::kFloat32 => {
-                cond = AssemblerOpInterface_2b4a::Float32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float32_f32::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kFloat64 => {
-                cond = AssemblerOpInterface_2b4a::Float64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float64_f64::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kWord32 => {
-                cond = AssemblerOpInterface_2b4a::Int32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word32_u32::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kWord64 => {
-                cond = AssemblerOpInterface_2b4a::Int64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word64_usize::new_OpIndex(cond_second_input),
-                );
-            }
-            _ => {}
-        }
-        AssemblerOpInterface_2b4a::Branch(
-            &raw mut (*Self::m(this))
-                .base
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            cond,
-            Self::blocka(this),
-            Self::blockb(this),
-            branch_hint::kNone,
-        );
-        Assembler_LoadStoreSimplificationReducer::Bind(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            Self::blocka(this),
-            SourceLocation::CurrentIfDebug(),
-        );
-        let res: OpIndex = UInt32ConditionalSelectGen_u32::AddBinopUse(this as *mut UInt32ConditionalSelectGen_u32);
-        BufferedRawMachineAssemblerTester_u32::Return(Self::m(this), res);
-        Assembler_LoadStoreSimplificationReducer::Bind(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            Self::blockb(this),
-            SourceLocation::CurrentIfDebug(),
-        );
-        Self::select(this)
-    }
-}
-
-impl ConditionalSelectGen_u32_usize {
-    #[inline]
-    pub unsafe fn AddBranchAndUse(this: *mut Self) -> OpIndex {
-        let cond_second_input =
-            SelectOp::vtrue(Operation::Cast_SelectOp_const(Assembler_LoadStoreSimplificationReducer::Get(
-                &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-                Self::select(this),
-            )))
-            .base;
-        let mut cond = V_Word32::new();
-        match Self::select_op(this) {
-            select_operator::kFloat32 => {
-                cond = AssemblerOpInterface_2b4a::Float32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float32_f32::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kFloat64 => {
-                cond = AssemblerOpInterface_2b4a::Float64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float64_f64::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kWord32 => {
-                cond = AssemblerOpInterface_2b4a::Int32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word32_u32::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kWord64 => {
-                cond = AssemblerOpInterface_2b4a::Int64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word64_usize::new_OpIndex(cond_second_input),
-                );
-            }
-            _ => {}
-        }
-        AssemblerOpInterface_2b4a::Branch(
-            &raw mut (*Self::m(this))
-                .base
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            cond,
-            Self::blocka(this),
-            Self::blockb(this),
-            branch_hint::kNone,
-        );
-        Assembler_LoadStoreSimplificationReducer::Bind(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            Self::blocka(this),
-            SourceLocation::CurrentIfDebug(),
-        );
-        let res: OpIndex = UInt32ConditionalSelectGen_usize::AddBinopUse(this as *mut UInt32ConditionalSelectGen_usize);
-        BufferedRawMachineAssemblerTester_usize::Return(Self::m(this), res);
-        Assembler_LoadStoreSimplificationReducer::Bind(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            Self::blockb(this),
-            SourceLocation::CurrentIfDebug(),
-        );
-        Self::select(this)
-    }
-}
-
-impl ConditionalSelectGen_usize_f64 {
-    #[inline]
-    pub unsafe fn AddBranchAndUse(this: *mut Self) -> OpIndex {
-        let cond_second_input =
-            SelectOp::vtrue(Operation::Cast_SelectOp_const(Assembler_LoadStoreSimplificationReducer::Get(
-                &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-                Self::select(this),
-            )))
-            .base;
-        let mut cond = V_Word32::new();
-        match Self::select_op(this) {
-            select_operator::kFloat32 => {
-                cond = AssemblerOpInterface_2b4a::Float32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float32_f32::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kFloat64 => {
-                cond = AssemblerOpInterface_2b4a::Float64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float64_f64::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kWord32 => {
-                cond = AssemblerOpInterface_2b4a::Int32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word32_u32::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kWord64 => {
-                cond = AssemblerOpInterface_2b4a::Int64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word64_usize::new_OpIndex(cond_second_input),
-                );
-            }
-            _ => {}
-        }
-        AssemblerOpInterface_2b4a::Branch(
-            &raw mut (*Self::m(this))
-                .base
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            cond,
-            Self::blocka(this),
-            Self::blockb(this),
-            branch_hint::kNone,
-        );
-        Assembler_LoadStoreSimplificationReducer::Bind(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            Self::blocka(this),
-            SourceLocation::CurrentIfDebug(),
-        );
-        let res: OpIndex = UInt64ConditionalSelectGen_f64::AddBinopUse(this as *mut UInt64ConditionalSelectGen_f64);
-        BufferedRawMachineAssemblerTester_f64::Return(Self::m(this), res);
-        Assembler_LoadStoreSimplificationReducer::Bind(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            Self::blockb(this),
-            SourceLocation::CurrentIfDebug(),
-        );
-        Self::select(this)
-    }
-}
-
-impl ConditionalSelectGen_usize_f32 {
-    #[inline]
-    pub unsafe fn AddBranchAndUse(this: *mut Self) -> OpIndex {
-        let cond_second_input =
-            SelectOp::vtrue(Operation::Cast_SelectOp_const(Assembler_LoadStoreSimplificationReducer::Get(
-                &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-                Self::select(this),
-            )))
-            .base;
-        let mut cond = V_Word32::new();
-        match Self::select_op(this) {
-            select_operator::kFloat32 => {
-                cond = AssemblerOpInterface_2b4a::Float32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float32_f32::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kFloat64 => {
-                cond = AssemblerOpInterface_2b4a::Float64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float64_f64::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kWord32 => {
-                cond = AssemblerOpInterface_2b4a::Int32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word32_u32::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kWord64 => {
-                cond = AssemblerOpInterface_2b4a::Int64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word64_usize::new_OpIndex(cond_second_input),
-                );
-            }
-            _ => {}
-        }
-        AssemblerOpInterface_2b4a::Branch(
-            &raw mut (*Self::m(this))
-                .base
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            cond,
-            Self::blocka(this),
-            Self::blockb(this),
-            branch_hint::kNone,
-        );
-        Assembler_LoadStoreSimplificationReducer::Bind(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            Self::blocka(this),
-            SourceLocation::CurrentIfDebug(),
-        );
-        let res: OpIndex = UInt64ConditionalSelectGen_f32::AddBinopUse(this as *mut UInt64ConditionalSelectGen_f32);
-        BufferedRawMachineAssemblerTester_f32::Return(Self::m(this), res);
-        Assembler_LoadStoreSimplificationReducer::Bind(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            Self::blockb(this),
-            SourceLocation::CurrentIfDebug(),
-        );
-        Self::select(this)
-    }
-}
-
-impl ConditionalSelectGen_usize_u32 {
-    #[inline]
-    pub unsafe fn AddBranchAndUse(this: *mut Self) -> OpIndex {
-        let cond_second_input =
-            SelectOp::vtrue(Operation::Cast_SelectOp_const(Assembler_LoadStoreSimplificationReducer::Get(
-                &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-                Self::select(this),
-            )))
-            .base;
-        let mut cond = V_Word32::new();
-        match Self::select_op(this) {
-            select_operator::kFloat32 => {
-                cond = AssemblerOpInterface_2b4a::Float32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float32_f32::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kFloat64 => {
-                cond = AssemblerOpInterface_2b4a::Float64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float64_f64::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kWord32 => {
-                cond = AssemblerOpInterface_2b4a::Int32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word32_u32::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kWord64 => {
-                cond = AssemblerOpInterface_2b4a::Int64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word64_usize::new_OpIndex(cond_second_input),
-                );
-            }
-            _ => {}
-        }
-        AssemblerOpInterface_2b4a::Branch(
-            &raw mut (*Self::m(this))
-                .base
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            cond,
-            Self::blocka(this),
-            Self::blockb(this),
-            branch_hint::kNone,
-        );
-        Assembler_LoadStoreSimplificationReducer::Bind(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            Self::blocka(this),
-            SourceLocation::CurrentIfDebug(),
-        );
-        let res: OpIndex = UInt64ConditionalSelectGen_u32::AddBinopUse(this as *mut UInt64ConditionalSelectGen_u32);
-        BufferedRawMachineAssemblerTester_u32::Return(Self::m(this), res);
-        Assembler_LoadStoreSimplificationReducer::Bind(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            Self::blockb(this),
-            SourceLocation::CurrentIfDebug(),
-        );
-        Self::select(this)
-    }
-}
-
-impl ConditionalSelectGen_usize_usize {
-    #[inline]
-    pub unsafe fn AddBranchAndUse(this: *mut Self) -> OpIndex {
-        let cond_second_input =
-            SelectOp::vtrue(Operation::Cast_SelectOp_const(Assembler_LoadStoreSimplificationReducer::Get(
-                &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-                Self::select(this),
-            )))
-            .base;
-        let mut cond = V_Word32::new();
-        match Self::select_op(this) {
-            select_operator::kFloat32 => {
-                cond = AssemblerOpInterface_2b4a::Float32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float32_f32::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kFloat64 => {
-                cond = AssemblerOpInterface_2b4a::Float64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(Self::select(this)),
-                    ConstOrV_Float64_f64::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kWord32 => {
-                cond = AssemblerOpInterface_2b4a::Int32LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word32_u32::new_OpIndex(cond_second_input),
-                );
-            }
-            select_operator::kWord64 => {
-                cond = AssemblerOpInterface_2b4a::Int64LessThan(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(Self::select(this)),
-                    ConstOrV_Word64_usize::new_OpIndex(cond_second_input),
-                );
-            }
-            _ => {}
-        }
-        AssemblerOpInterface_2b4a::Branch(
-            &raw mut (*Self::m(this))
-                .base
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            cond,
-            Self::blocka(this),
-            Self::blockb(this),
-            branch_hint::kNone,
-        );
-        Assembler_LoadStoreSimplificationReducer::Bind(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            Self::blocka(this),
-            SourceLocation::CurrentIfDebug(),
-        );
-        let res: OpIndex = UInt64ConditionalSelectGen_usize::AddBinopUse(this as *mut UInt64ConditionalSelectGen_usize);
-        BufferedRawMachineAssemblerTester_usize::Return(Self::m(this), res);
-        Assembler_LoadStoreSimplificationReducer::Bind(
-            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
-            Self::blockb(this),
-            SourceLocation::CurrentIfDebug(),
-        );
-        Self::select(this)
-    }
-}
-
-impl ConditionalSelectGen_u32_f64 {
-    #[inline]
-    pub unsafe fn expected(this: *mut Self, lhs: u32, rhs: u32, tval: f64, fval: f64) -> f64 {
-        let bin_node_res: u32 = (*Self::binw(this)).eval(lhs, rhs);
-        let mut res: f64 = if UInt32ConditionalSelectGen_f64::Is32(this as *const UInt32ConditionalSelectGen_f64) {
+    pub unsafe fn expected_f64(this: *mut Self, lhs: u32, rhs: u32, tval: f64, fval: f64) -> f64 {
+        let bin_node_res = (*Self::binw(this)).eval(lhs, rhs);
+        let mut res: f64 = if UInt32ConditionalSelectGen::<f64>::turboshaft_select_combine_unittest_Is32_const_504a2(
+            this as *const UInt32ConditionalSelectGen<f64>,
+        ) {
             if (*Self::cmpw(this)).Int32Compare(bin_node_res as i32, 0) { tval } else { fval }
         } else if (*Self::cmpw(this)).Int64Compare(bin_node_res as isize, 0) {
             tval
@@ -1987,11 +366,172 @@ impl ConditionalSelectGen_u32_f64 {
     }
 }
 
-impl ConditionalSelectGen_u32_f32 {
+impl ConditionalSelectGen<u32, f32> {
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_f32_ref_Graph_f8c03(
+        m: *mut BufferedRawMachineAssemblerTester<f32>,
+        c: GraphConfig,
+        icmp_op: TurboshaftComparison,
+        bin_op: TurboshaftBinop,
+    ) -> Self {
+        Self {
+            vptr: &raw const ConditionalSelectGen_u32_f32_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            config_: c,
+            cmpw_: CompareWrapper::new(icmp_op),
+            binw_: IntBinopWrapper::<u32>::new(bin_op),
+            bin_node_: OpIndex::new(),
+            select_: OpIndex::new(),
+            select_op_: 0,
+            blocka_: Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
+            ),
+            blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
+            ),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_49f44(
+        this: *mut Self,
+        select_op: SelectOperator,
+        lhs: OpIndex,
+        rhs: OpIndex,
+        tval: OpIndex,
+        fval: OpIndex,
+    ) {
+        Self::turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_50394(
+            this, select_op, lhs, rhs, tval, fval,
+        );
+        match Self::config(this) {
+            kOneUse => {
+                BufferedRawMachineAssemblerTester::<f32>::turboshaft_Return_OpIndex_cb654(
+                    Self::m(this),
+                    Self::select(this),
+                );
+            }
+            kTwoUsesOneBlock => {
+                BufferedRawMachineAssemblerTester::<f32>::turboshaft_Return_OpIndex_cb654(
+                    Self::m(this),
+                    UInt32ConditionalSelectGen::<f32>::turboshaft_select_combine_unittest_AddBinopUse_f1a74(
+                        this as *mut UInt32ConditionalSelectGen<f32>,
+                    ),
+                );
+            }
+            kTwoUsesTwoBlocks => {
+                BufferedRawMachineAssemblerTester::<f32>::turboshaft_Return_OpIndex_cb654(
+                    Self::m(this),
+                    Self::turboshaft_select_combine_unittest_AddBranchAndUse_289df(this),
+                );
+            }
+            _ => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_50394(
+        this: *mut Self,
+        selectop: SelectOperator,
+        lhs: OpIndex,
+        rhs: OpIndex,
+        tval: OpIndex,
+        fval: OpIndex,
+    ) {
+        let zero: OpIndex = if UInt32ConditionalSelectGen::<f32>::turboshaft_select_combine_unittest_Is32_const_df847(
+            this as *const UInt32ConditionalSelectGen<f32>,
+        ) {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+                &raw mut (*Self::m(this))
+                    .base
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                0,
+            )
+            .base
+        } else {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
+                &raw mut (*Self::m(this))
+                    .base
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                0,
+            )
+            .base
+        };
+        (*this).bin_node_ = (*Self::binw(this)).MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            lhs,
+            rhs,
+        );
+        let cond = (*Self::cmpw(this))
+            .MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
+                &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+                Self::bin_node(this),
+                zero,
+            )
+            .base;
+        (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
+        (*this).select_op_ = selectop;
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_AddBranchAndUse_289df(this: *mut Self) -> OpIndex {
+        let cond_second_input =
+            SelectOp::vtrue(Operation::Cast_const::<SelectOp>(Assembler_LoadStoreSimplificationReducer::Get(
+                &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+                Self::select(this),
+            )))
+            .base;
+        let mut cond = V::<WordWithBits<32>>::new();
+        match Self::select_op(this) {
+            select_operator::kFloat32 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32LessThan_ConstOrV_Float32_f32_ConstOrV_Float32_f32_3c990(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(Self::select(this)), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(cond_second_input));
+            }
+            select_operator::kFloat64 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_57cc7(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(Self::select(this)), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(cond_second_input));
+            }
+            select_operator::kWord32 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0e597(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(Self::select(this)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(cond_second_input));
+            }
+            select_operator::kWord64 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int64LessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_693a8(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(Self::select(this)), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(cond_second_input));
+            }
+            _ => {}
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_f4604(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, cond, Self::blocka(this), Self::blockb(this), branch_hint::kNone);
+        Assembler_LoadStoreSimplificationReducer::Bind(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            Self::blocka(this),
+            SourceLocation::CurrentIfDebug(),
+        );
+        let res: OpIndex = UInt32ConditionalSelectGen::<f32>::turboshaft_select_combine_unittest_AddBinopUse_f1a74(
+            this as *mut UInt32ConditionalSelectGen<f32>,
+        );
+        BufferedRawMachineAssemblerTester::<f32>::turboshaft_Return_OpIndex_cb654(Self::m(this), res);
+        Assembler_LoadStoreSimplificationReducer::Bind(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            Self::blockb(this),
+            SourceLocation::CurrentIfDebug(),
+        );
+        Self::select(this)
+    }
+
     #[inline]
     pub unsafe fn expected(this: *mut Self, lhs: u32, rhs: u32, tval: f32, fval: f32) -> f32 {
-        let bin_node_res: u32 = (*Self::binw(this)).eval(lhs, rhs);
-        let mut res: f32 = if UInt32ConditionalSelectGen_f32::Is32(this as *const UInt32ConditionalSelectGen_f32) {
+        let bin_node_res = (*Self::binw(this)).eval(lhs, rhs);
+        let mut res: f32 = if UInt32ConditionalSelectGen::<f32>::turboshaft_select_combine_unittest_Is32_const_df847(
+            this as *const UInt32ConditionalSelectGen<f32>,
+        ) {
             if (*Self::cmpw(this)).Int32Compare(bin_node_res as i32, 0) { tval } else { fval }
         } else if (*Self::cmpw(this)).Int64Compare(bin_node_res as isize, 0) {
             tval
@@ -2008,11 +548,172 @@ impl ConditionalSelectGen_u32_f32 {
     }
 }
 
-impl ConditionalSelectGen_u32_u32 {
+impl ConditionalSelectGen<u32, u32> {
     #[inline]
-    pub unsafe fn expected(this: *mut Self, lhs: u32, rhs: u32, tval: u32, fval: u32) -> u32 {
-        let bin_node_res: u32 = (*Self::binw(this)).eval(lhs, rhs);
-        let mut res: u32 = if UInt32ConditionalSelectGen_u32::Is32(this as *const UInt32ConditionalSelectGen_u32) {
+    pub unsafe fn turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_u32_ref_Graph_987c9(
+        m: *mut BufferedRawMachineAssemblerTester<u32>,
+        c: GraphConfig,
+        icmp_op: TurboshaftComparison,
+        bin_op: TurboshaftBinop,
+    ) -> Self {
+        Self {
+            vptr: &raw const ConditionalSelectGen_u32_u32_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            config_: c,
+            cmpw_: CompareWrapper::new(icmp_op),
+            binw_: IntBinopWrapper::<u32>::new(bin_op),
+            bin_node_: OpIndex::new(),
+            select_: OpIndex::new(),
+            select_op_: 0,
+            blocka_: Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
+            ),
+            blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
+            ),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_a1c8d(
+        this: *mut Self,
+        select_op: SelectOperator,
+        lhs: OpIndex,
+        rhs: OpIndex,
+        tval: OpIndex,
+        fval: OpIndex,
+    ) {
+        Self::turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_2b1b0(
+            this, select_op, lhs, rhs, tval, fval,
+        );
+        match Self::config(this) {
+            kOneUse => {
+                BufferedRawMachineAssemblerTester::<u32>::turboshaft_Return_OpIndex_41345(
+                    Self::m(this),
+                    Self::select(this),
+                );
+            }
+            kTwoUsesOneBlock => {
+                BufferedRawMachineAssemblerTester::<u32>::turboshaft_Return_OpIndex_41345(
+                    Self::m(this),
+                    UInt32ConditionalSelectGen::<u32>::turboshaft_select_combine_unittest_AddBinopUse_17510(
+                        this as *mut UInt32ConditionalSelectGen<u32>,
+                    ),
+                );
+            }
+            kTwoUsesTwoBlocks => {
+                BufferedRawMachineAssemblerTester::<u32>::turboshaft_Return_OpIndex_41345(
+                    Self::m(this),
+                    Self::turboshaft_select_combine_unittest_AddBranchAndUse_0ee68(this),
+                );
+            }
+            _ => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_2b1b0(
+        this: *mut Self,
+        selectop: SelectOperator,
+        lhs: OpIndex,
+        rhs: OpIndex,
+        tval: OpIndex,
+        fval: OpIndex,
+    ) {
+        let zero: OpIndex = if UInt32ConditionalSelectGen::<u32>::turboshaft_select_combine_unittest_Is32_const_22130(
+            this as *const UInt32ConditionalSelectGen<u32>,
+        ) {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+                &raw mut (*Self::m(this))
+                    .base
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                0,
+            )
+            .base
+        } else {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
+                &raw mut (*Self::m(this))
+                    .base
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                0,
+            )
+            .base
+        };
+        (*this).bin_node_ = (*Self::binw(this)).MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            lhs,
+            rhs,
+        );
+        let cond = (*Self::cmpw(this))
+            .MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
+                &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+                Self::bin_node(this),
+                zero,
+            )
+            .base;
+        (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
+        (*this).select_op_ = selectop;
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_AddBranchAndUse_0ee68(this: *mut Self) -> OpIndex {
+        let cond_second_input =
+            SelectOp::vtrue(Operation::Cast_const::<SelectOp>(Assembler_LoadStoreSimplificationReducer::Get(
+                &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+                Self::select(this),
+            )))
+            .base;
+        let mut cond = V::<WordWithBits<32>>::new();
+        match Self::select_op(this) {
+            select_operator::kFloat32 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32LessThan_ConstOrV_Float32_f32_ConstOrV_Float32_f32_3c990(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(Self::select(this)), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(cond_second_input));
+            }
+            select_operator::kFloat64 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_57cc7(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(Self::select(this)), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(cond_second_input));
+            }
+            select_operator::kWord32 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0e597(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(Self::select(this)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(cond_second_input));
+            }
+            select_operator::kWord64 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int64LessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_693a8(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(Self::select(this)), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(cond_second_input));
+            }
+            _ => {}
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_f4604(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, cond, Self::blocka(this), Self::blockb(this), branch_hint::kNone);
+        Assembler_LoadStoreSimplificationReducer::Bind(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            Self::blocka(this),
+            SourceLocation::CurrentIfDebug(),
+        );
+        let res: OpIndex = UInt32ConditionalSelectGen::<u32>::turboshaft_select_combine_unittest_AddBinopUse_17510(
+            this as *mut UInt32ConditionalSelectGen<u32>,
+        );
+        BufferedRawMachineAssemblerTester::<u32>::turboshaft_Return_OpIndex_41345(Self::m(this), res);
+        Assembler_LoadStoreSimplificationReducer::Bind(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            Self::blockb(this),
+            SourceLocation::CurrentIfDebug(),
+        );
+        Self::select(this)
+    }
+
+    #[inline]
+    pub unsafe fn expected_u32(this: *mut Self, lhs: u32, rhs: u32, tval: u32, fval: u32) -> u32 {
+        let bin_node_res = (*Self::binw(this)).eval(lhs, rhs);
+        let mut res: u32 = if UInt32ConditionalSelectGen::<u32>::turboshaft_select_combine_unittest_Is32_const_22130(
+            this as *const UInt32ConditionalSelectGen<u32>,
+        ) {
             if (*Self::cmpw(this)).Int32Compare(bin_node_res as i32, 0) { tval } else { fval }
         } else if (*Self::cmpw(this)).Int64Compare(bin_node_res as isize, 0) {
             tval
@@ -2029,12 +730,172 @@ impl ConditionalSelectGen_u32_u32 {
     }
 }
 
-impl ConditionalSelectGen_u32_usize {
+impl ConditionalSelectGen<u32, usize> {
     #[inline]
-    pub unsafe fn expected(this: *mut Self, lhs: u32, rhs: u32, tval: usize, fval: usize) -> usize {
-        let bin_node_res: u32 = (*Self::binw(this)).eval(lhs, rhs);
-        let mut res: usize = if UInt32ConditionalSelectGen_usize::Is32(this as *const UInt32ConditionalSelectGen_usize)
-        {
+    pub unsafe fn turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_usize_ref_Gra_4ff01(
+        m: *mut BufferedRawMachineAssemblerTester<usize>,
+        c: GraphConfig,
+        icmp_op: TurboshaftComparison,
+        bin_op: TurboshaftBinop,
+    ) -> Self {
+        Self {
+            vptr: &raw const ConditionalSelectGen_u32_usize_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            config_: c,
+            cmpw_: CompareWrapper::new(icmp_op),
+            binw_: IntBinopWrapper::<u32>::new(bin_op),
+            bin_node_: OpIndex::new(),
+            select_: OpIndex::new(),
+            select_op_: 0,
+            blocka_: Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
+            ),
+            blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
+            ),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_b3abf(
+        this: *mut Self,
+        select_op: SelectOperator,
+        lhs: OpIndex,
+        rhs: OpIndex,
+        tval: OpIndex,
+        fval: OpIndex,
+    ) {
+        Self::turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_6051e(
+            this, select_op, lhs, rhs, tval, fval,
+        );
+        match Self::config(this) {
+            kOneUse => {
+                BufferedRawMachineAssemblerTester::<usize>::turboshaft_Return_OpIndex_37aef(
+                    Self::m(this),
+                    Self::select(this),
+                );
+            }
+            kTwoUsesOneBlock => {
+                BufferedRawMachineAssemblerTester::<usize>::turboshaft_Return_OpIndex_37aef(
+                    Self::m(this),
+                    UInt32ConditionalSelectGen::<usize>::turboshaft_select_combine_unittest_AddBinopUse_71901(
+                        this as *mut UInt32ConditionalSelectGen<usize>,
+                    ),
+                );
+            }
+            kTwoUsesTwoBlocks => {
+                BufferedRawMachineAssemblerTester::<usize>::turboshaft_Return_OpIndex_37aef(
+                    Self::m(this),
+                    Self::turboshaft_select_combine_unittest_AddBranchAndUse_91850(this),
+                );
+            }
+            _ => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_6051e(
+        this: *mut Self,
+        selectop: SelectOperator,
+        lhs: OpIndex,
+        rhs: OpIndex,
+        tval: OpIndex,
+        fval: OpIndex,
+    ) {
+        let zero: OpIndex = if UInt32ConditionalSelectGen::<usize>::turboshaft_select_combine_unittest_Is32_const_a53dc(
+            this as *const UInt32ConditionalSelectGen<usize>,
+        ) {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+                &raw mut (*Self::m(this))
+                    .base
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                0,
+            )
+            .base
+        } else {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
+                &raw mut (*Self::m(this))
+                    .base
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                0,
+            )
+            .base
+        };
+        (*this).bin_node_ = (*Self::binw(this)).MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            lhs,
+            rhs,
+        );
+        let cond = (*Self::cmpw(this))
+            .MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
+                &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+                Self::bin_node(this),
+                zero,
+            )
+            .base;
+        (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
+        (*this).select_op_ = selectop;
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_AddBranchAndUse_91850(this: *mut Self) -> OpIndex {
+        let cond_second_input =
+            SelectOp::vtrue(Operation::Cast_const::<SelectOp>(Assembler_LoadStoreSimplificationReducer::Get(
+                &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+                Self::select(this),
+            )))
+            .base;
+        let mut cond = V::<WordWithBits<32>>::new();
+        match Self::select_op(this) {
+            select_operator::kFloat32 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32LessThan_ConstOrV_Float32_f32_ConstOrV_Float32_f32_3c990(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(Self::select(this)), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(cond_second_input));
+            }
+            select_operator::kFloat64 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_57cc7(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(Self::select(this)), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(cond_second_input));
+            }
+            select_operator::kWord32 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0e597(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(Self::select(this)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(cond_second_input));
+            }
+            select_operator::kWord64 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int64LessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_693a8(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(Self::select(this)), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(cond_second_input));
+            }
+            _ => {}
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_f4604(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, cond, Self::blocka(this), Self::blockb(this), branch_hint::kNone);
+        Assembler_LoadStoreSimplificationReducer::Bind(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            Self::blocka(this),
+            SourceLocation::CurrentIfDebug(),
+        );
+        let res: OpIndex = UInt32ConditionalSelectGen::<usize>::turboshaft_select_combine_unittest_AddBinopUse_71901(
+            this as *mut UInt32ConditionalSelectGen<usize>,
+        );
+        BufferedRawMachineAssemblerTester::<usize>::turboshaft_Return_OpIndex_37aef(Self::m(this), res);
+        Assembler_LoadStoreSimplificationReducer::Bind(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            Self::blockb(this),
+            SourceLocation::CurrentIfDebug(),
+        );
+        Self::select(this)
+    }
+
+    #[inline]
+    pub unsafe fn expected_u32_u32_usize_usize(this: *mut Self, lhs: u32, rhs: u32, tval: usize, fval: usize) -> usize {
+        let bin_node_res = (*Self::binw(this)).eval(lhs, rhs);
+        let mut res: usize = if UInt32ConditionalSelectGen::<usize>::turboshaft_select_combine_unittest_Is32_const_a53dc(
+            this as *const UInt32ConditionalSelectGen<usize>,
+        ) {
             if (*Self::cmpw(this)).Int32Compare(bin_node_res as i32, 0) { tval } else { fval }
         } else if (*Self::cmpw(this)).Int64Compare(bin_node_res as isize, 0) {
             tval
@@ -2051,11 +912,172 @@ impl ConditionalSelectGen_u32_usize {
     }
 }
 
-impl ConditionalSelectGen_usize_f64 {
+impl ConditionalSelectGen<usize, f64> {
     #[inline]
-    pub unsafe fn expected(this: *mut Self, lhs: usize, rhs: usize, tval: f64, fval: f64) -> f64 {
-        let bin_node_res: usize = (*Self::binw(this)).eval(lhs, rhs);
-        let mut res: f64 = if UInt64ConditionalSelectGen_f64::Is32(this as *const UInt64ConditionalSelectGen_f64) {
+    pub unsafe fn turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_f64_ref_Graph_13afc(
+        m: *mut BufferedRawMachineAssemblerTester<f64>,
+        c: GraphConfig,
+        icmp_op: TurboshaftComparison,
+        bin_op: TurboshaftBinop,
+    ) -> Self {
+        Self {
+            vptr: &raw const ConditionalSelectGen_usize_f64_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            config_: c,
+            cmpw_: CompareWrapper::new(icmp_op),
+            binw_: IntBinopWrapper::<usize>::new(bin_op),
+            bin_node_: OpIndex::new(),
+            select_: OpIndex::new(),
+            select_op_: 0,
+            blocka_: Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
+            ),
+            blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
+            ),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_59ded(
+        this: *mut Self,
+        select_op: SelectOperator,
+        lhs: OpIndex,
+        rhs: OpIndex,
+        tval: OpIndex,
+        fval: OpIndex,
+    ) {
+        Self::turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_7e4cd(
+            this, select_op, lhs, rhs, tval, fval,
+        );
+        match Self::config(this) {
+            kOneUse => {
+                BufferedRawMachineAssemblerTester::<f64>::turboshaft_Return_OpIndex_18d41(
+                    Self::m(this),
+                    Self::select(this),
+                );
+            }
+            kTwoUsesOneBlock => {
+                BufferedRawMachineAssemblerTester::<f64>::turboshaft_Return_OpIndex_18d41(
+                    Self::m(this),
+                    UInt64ConditionalSelectGen::<f64>::turboshaft_select_combine_unittest_AddBinopUse_46a98(
+                        this as *mut UInt64ConditionalSelectGen<f64>,
+                    ),
+                );
+            }
+            kTwoUsesTwoBlocks => {
+                BufferedRawMachineAssemblerTester::<f64>::turboshaft_Return_OpIndex_18d41(
+                    Self::m(this),
+                    Self::turboshaft_select_combine_unittest_AddBranchAndUse_b4557(this),
+                );
+            }
+            _ => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_7e4cd(
+        this: *mut Self,
+        selectop: SelectOperator,
+        lhs: OpIndex,
+        rhs: OpIndex,
+        tval: OpIndex,
+        fval: OpIndex,
+    ) {
+        let zero: OpIndex = if UInt64ConditionalSelectGen::<f64>::turboshaft_select_combine_unittest_Is32_const_474b8(
+            this as *const UInt64ConditionalSelectGen<f64>,
+        ) {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+                &raw mut (*Self::m(this))
+                    .base
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                0,
+            )
+            .base
+        } else {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
+                &raw mut (*Self::m(this))
+                    .base
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                0,
+            )
+            .base
+        };
+        (*this).bin_node_ = (*Self::binw(this)).MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            lhs,
+            rhs,
+        );
+        let cond = (*Self::cmpw(this))
+            .MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
+                &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+                Self::bin_node(this),
+                zero,
+            )
+            .base;
+        (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
+        (*this).select_op_ = selectop;
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_AddBranchAndUse_b4557(this: *mut Self) -> OpIndex {
+        let cond_second_input =
+            SelectOp::vtrue(Operation::Cast_const::<SelectOp>(Assembler_LoadStoreSimplificationReducer::Get(
+                &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+                Self::select(this),
+            )))
+            .base;
+        let mut cond = V::<WordWithBits<32>>::new();
+        match Self::select_op(this) {
+            select_operator::kFloat32 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32LessThan_ConstOrV_Float32_f32_ConstOrV_Float32_f32_3c990(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(Self::select(this)), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(cond_second_input));
+            }
+            select_operator::kFloat64 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_57cc7(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(Self::select(this)), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(cond_second_input));
+            }
+            select_operator::kWord32 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0e597(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(Self::select(this)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(cond_second_input));
+            }
+            select_operator::kWord64 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int64LessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_693a8(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(Self::select(this)), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(cond_second_input));
+            }
+            _ => {}
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_f4604(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, cond, Self::blocka(this), Self::blockb(this), branch_hint::kNone);
+        Assembler_LoadStoreSimplificationReducer::Bind(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            Self::blocka(this),
+            SourceLocation::CurrentIfDebug(),
+        );
+        let res: OpIndex = UInt64ConditionalSelectGen::<f64>::turboshaft_select_combine_unittest_AddBinopUse_46a98(
+            this as *mut UInt64ConditionalSelectGen<f64>,
+        );
+        BufferedRawMachineAssemblerTester::<f64>::turboshaft_Return_OpIndex_18d41(Self::m(this), res);
+        Assembler_LoadStoreSimplificationReducer::Bind(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            Self::blockb(this),
+            SourceLocation::CurrentIfDebug(),
+        );
+        Self::select(this)
+    }
+
+    #[inline]
+    pub unsafe fn expected_usize_usize_f64_f64(this: *mut Self, lhs: usize, rhs: usize, tval: f64, fval: f64) -> f64 {
+        let bin_node_res = (*Self::binw(this)).eval_usize(lhs, rhs);
+        let mut res: f64 = if UInt64ConditionalSelectGen::<f64>::turboshaft_select_combine_unittest_Is32_const_474b8(
+            this as *const UInt64ConditionalSelectGen<f64>,
+        ) {
             if (*Self::cmpw(this)).Int32Compare(bin_node_res as i32, 0) { tval } else { fval }
         } else if (*Self::cmpw(this)).Int64Compare(bin_node_res as isize, 0) {
             tval
@@ -2072,11 +1094,172 @@ impl ConditionalSelectGen_usize_f64 {
     }
 }
 
-impl ConditionalSelectGen_usize_f32 {
+impl ConditionalSelectGen<usize, f32> {
     #[inline]
-    pub unsafe fn expected(this: *mut Self, lhs: usize, rhs: usize, tval: f32, fval: f32) -> f32 {
-        let bin_node_res: usize = (*Self::binw(this)).eval(lhs, rhs);
-        let mut res: f32 = if UInt64ConditionalSelectGen_f32::Is32(this as *const UInt64ConditionalSelectGen_f32) {
+    pub unsafe fn turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_f32_ref_Graph_47164(
+        m: *mut BufferedRawMachineAssemblerTester<f32>,
+        c: GraphConfig,
+        icmp_op: TurboshaftComparison,
+        bin_op: TurboshaftBinop,
+    ) -> Self {
+        Self {
+            vptr: &raw const ConditionalSelectGen_usize_f32_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            config_: c,
+            cmpw_: CompareWrapper::new(icmp_op),
+            binw_: IntBinopWrapper::<usize>::new(bin_op),
+            bin_node_: OpIndex::new(),
+            select_: OpIndex::new(),
+            select_op_: 0,
+            blocka_: Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
+            ),
+            blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
+            ),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_6764a(
+        this: *mut Self,
+        select_op: SelectOperator,
+        lhs: OpIndex,
+        rhs: OpIndex,
+        tval: OpIndex,
+        fval: OpIndex,
+    ) {
+        Self::turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_f391c(
+            this, select_op, lhs, rhs, tval, fval,
+        );
+        match Self::config(this) {
+            kOneUse => {
+                BufferedRawMachineAssemblerTester::<f32>::turboshaft_Return_OpIndex_cb654(
+                    Self::m(this),
+                    Self::select(this),
+                );
+            }
+            kTwoUsesOneBlock => {
+                BufferedRawMachineAssemblerTester::<f32>::turboshaft_Return_OpIndex_cb654(
+                    Self::m(this),
+                    UInt64ConditionalSelectGen::<f32>::turboshaft_select_combine_unittest_AddBinopUse_94ba7(
+                        this as *mut UInt64ConditionalSelectGen<f32>,
+                    ),
+                );
+            }
+            kTwoUsesTwoBlocks => {
+                BufferedRawMachineAssemblerTester::<f32>::turboshaft_Return_OpIndex_cb654(
+                    Self::m(this),
+                    Self::turboshaft_select_combine_unittest_AddBranchAndUse_5a923(this),
+                );
+            }
+            _ => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_f391c(
+        this: *mut Self,
+        selectop: SelectOperator,
+        lhs: OpIndex,
+        rhs: OpIndex,
+        tval: OpIndex,
+        fval: OpIndex,
+    ) {
+        let zero: OpIndex = if UInt64ConditionalSelectGen::<f32>::turboshaft_select_combine_unittest_Is32_const_f9943(
+            this as *const UInt64ConditionalSelectGen<f32>,
+        ) {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+                &raw mut (*Self::m(this))
+                    .base
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                0,
+            )
+            .base
+        } else {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
+                &raw mut (*Self::m(this))
+                    .base
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                0,
+            )
+            .base
+        };
+        (*this).bin_node_ = (*Self::binw(this)).MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            lhs,
+            rhs,
+        );
+        let cond = (*Self::cmpw(this))
+            .MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
+                &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+                Self::bin_node(this),
+                zero,
+            )
+            .base;
+        (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
+        (*this).select_op_ = selectop;
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_AddBranchAndUse_5a923(this: *mut Self) -> OpIndex {
+        let cond_second_input =
+            SelectOp::vtrue(Operation::Cast_const::<SelectOp>(Assembler_LoadStoreSimplificationReducer::Get(
+                &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+                Self::select(this),
+            )))
+            .base;
+        let mut cond = V::<WordWithBits<32>>::new();
+        match Self::select_op(this) {
+            select_operator::kFloat32 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32LessThan_ConstOrV_Float32_f32_ConstOrV_Float32_f32_3c990(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(Self::select(this)), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(cond_second_input));
+            }
+            select_operator::kFloat64 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_57cc7(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(Self::select(this)), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(cond_second_input));
+            }
+            select_operator::kWord32 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0e597(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(Self::select(this)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(cond_second_input));
+            }
+            select_operator::kWord64 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int64LessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_693a8(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(Self::select(this)), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(cond_second_input));
+            }
+            _ => {}
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_f4604(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, cond, Self::blocka(this), Self::blockb(this), branch_hint::kNone);
+        Assembler_LoadStoreSimplificationReducer::Bind(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            Self::blocka(this),
+            SourceLocation::CurrentIfDebug(),
+        );
+        let res: OpIndex = UInt64ConditionalSelectGen::<f32>::turboshaft_select_combine_unittest_AddBinopUse_94ba7(
+            this as *mut UInt64ConditionalSelectGen<f32>,
+        );
+        BufferedRawMachineAssemblerTester::<f32>::turboshaft_Return_OpIndex_cb654(Self::m(this), res);
+        Assembler_LoadStoreSimplificationReducer::Bind(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            Self::blockb(this),
+            SourceLocation::CurrentIfDebug(),
+        );
+        Self::select(this)
+    }
+
+    #[inline]
+    pub unsafe fn expected_usize_usize_f32_f32(this: *mut Self, lhs: usize, rhs: usize, tval: f32, fval: f32) -> f32 {
+        let bin_node_res = (*Self::binw(this)).eval_usize(lhs, rhs);
+        let mut res: f32 = if UInt64ConditionalSelectGen::<f32>::turboshaft_select_combine_unittest_Is32_const_f9943(
+            this as *const UInt64ConditionalSelectGen<f32>,
+        ) {
             if (*Self::cmpw(this)).Int32Compare(bin_node_res as i32, 0) { tval } else { fval }
         } else if (*Self::cmpw(this)).Int64Compare(bin_node_res as isize, 0) {
             tval
@@ -2093,11 +1276,172 @@ impl ConditionalSelectGen_usize_f32 {
     }
 }
 
-impl ConditionalSelectGen_usize_u32 {
+impl ConditionalSelectGen<usize, u32> {
     #[inline]
-    pub unsafe fn expected(this: *mut Self, lhs: usize, rhs: usize, tval: u32, fval: u32) -> u32 {
-        let bin_node_res: usize = (*Self::binw(this)).eval(lhs, rhs);
-        let mut res: u32 = if UInt64ConditionalSelectGen_u32::Is32(this as *const UInt64ConditionalSelectGen_u32) {
+    pub unsafe fn turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_u32_ref_Graph_2d021(
+        m: *mut BufferedRawMachineAssemblerTester<u32>,
+        c: GraphConfig,
+        icmp_op: TurboshaftComparison,
+        bin_op: TurboshaftBinop,
+    ) -> Self {
+        Self {
+            vptr: &raw const ConditionalSelectGen_usize_u32_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            config_: c,
+            cmpw_: CompareWrapper::new(icmp_op),
+            binw_: IntBinopWrapper::<usize>::new(bin_op),
+            bin_node_: OpIndex::new(),
+            select_: OpIndex::new(),
+            select_op_: 0,
+            blocka_: Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
+            ),
+            blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
+            ),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_f6035(
+        this: *mut Self,
+        select_op: SelectOperator,
+        lhs: OpIndex,
+        rhs: OpIndex,
+        tval: OpIndex,
+        fval: OpIndex,
+    ) {
+        Self::turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_d3f2a(
+            this, select_op, lhs, rhs, tval, fval,
+        );
+        match Self::config(this) {
+            kOneUse => {
+                BufferedRawMachineAssemblerTester::<u32>::turboshaft_Return_OpIndex_41345(
+                    Self::m(this),
+                    Self::select(this),
+                );
+            }
+            kTwoUsesOneBlock => {
+                BufferedRawMachineAssemblerTester::<u32>::turboshaft_Return_OpIndex_41345(
+                    Self::m(this),
+                    UInt64ConditionalSelectGen::<u32>::turboshaft_select_combine_unittest_AddBinopUse_f016f(
+                        this as *mut UInt64ConditionalSelectGen<u32>,
+                    ),
+                );
+            }
+            kTwoUsesTwoBlocks => {
+                BufferedRawMachineAssemblerTester::<u32>::turboshaft_Return_OpIndex_41345(
+                    Self::m(this),
+                    Self::turboshaft_select_combine_unittest_AddBranchAndUse_4149e(this),
+                );
+            }
+            _ => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_d3f2a(
+        this: *mut Self,
+        selectop: SelectOperator,
+        lhs: OpIndex,
+        rhs: OpIndex,
+        tval: OpIndex,
+        fval: OpIndex,
+    ) {
+        let zero: OpIndex = if UInt64ConditionalSelectGen::<u32>::turboshaft_select_combine_unittest_Is32_const_2df7e(
+            this as *const UInt64ConditionalSelectGen<u32>,
+        ) {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+                &raw mut (*Self::m(this))
+                    .base
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                0,
+            )
+            .base
+        } else {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
+                &raw mut (*Self::m(this))
+                    .base
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                0,
+            )
+            .base
+        };
+        (*this).bin_node_ = (*Self::binw(this)).MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            lhs,
+            rhs,
+        );
+        let cond = (*Self::cmpw(this))
+            .MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
+                &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+                Self::bin_node(this),
+                zero,
+            )
+            .base;
+        (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
+        (*this).select_op_ = selectop;
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_AddBranchAndUse_4149e(this: *mut Self) -> OpIndex {
+        let cond_second_input =
+            SelectOp::vtrue(Operation::Cast_const::<SelectOp>(Assembler_LoadStoreSimplificationReducer::Get(
+                &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+                Self::select(this),
+            )))
+            .base;
+        let mut cond = V::<WordWithBits<32>>::new();
+        match Self::select_op(this) {
+            select_operator::kFloat32 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32LessThan_ConstOrV_Float32_f32_ConstOrV_Float32_f32_3c990(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(Self::select(this)), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(cond_second_input));
+            }
+            select_operator::kFloat64 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_57cc7(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(Self::select(this)), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(cond_second_input));
+            }
+            select_operator::kWord32 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0e597(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(Self::select(this)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(cond_second_input));
+            }
+            select_operator::kWord64 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int64LessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_693a8(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(Self::select(this)), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(cond_second_input));
+            }
+            _ => {}
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_f4604(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, cond, Self::blocka(this), Self::blockb(this), branch_hint::kNone);
+        Assembler_LoadStoreSimplificationReducer::Bind(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            Self::blocka(this),
+            SourceLocation::CurrentIfDebug(),
+        );
+        let res: OpIndex = UInt64ConditionalSelectGen::<u32>::turboshaft_select_combine_unittest_AddBinopUse_f016f(
+            this as *mut UInt64ConditionalSelectGen<u32>,
+        );
+        BufferedRawMachineAssemblerTester::<u32>::turboshaft_Return_OpIndex_41345(Self::m(this), res);
+        Assembler_LoadStoreSimplificationReducer::Bind(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            Self::blockb(this),
+            SourceLocation::CurrentIfDebug(),
+        );
+        Self::select(this)
+    }
+
+    #[inline]
+    pub unsafe fn expected_usize_usize_u32_u32(this: *mut Self, lhs: usize, rhs: usize, tval: u32, fval: u32) -> u32 {
+        let bin_node_res = (*Self::binw(this)).eval_usize(lhs, rhs);
+        let mut res: u32 = if UInt64ConditionalSelectGen::<u32>::turboshaft_select_combine_unittest_Is32_const_2df7e(
+            this as *const UInt64ConditionalSelectGen<u32>,
+        ) {
             if (*Self::cmpw(this)).Int32Compare(bin_node_res as i32, 0) { tval } else { fval }
         } else if (*Self::cmpw(this)).Int64Compare(bin_node_res as isize, 0) {
             tval
@@ -2114,12 +1458,178 @@ impl ConditionalSelectGen_usize_u32 {
     }
 }
 
-impl ConditionalSelectGen_usize_usize {
+impl ConditionalSelectGen<usize, usize> {
     #[inline]
-    pub unsafe fn expected(this: *mut Self, lhs: usize, rhs: usize, tval: usize, fval: usize) -> usize {
-        let bin_node_res: usize = (*Self::binw(this)).eval(lhs, rhs);
-        let mut res: usize = if UInt64ConditionalSelectGen_usize::Is32(this as *const UInt64ConditionalSelectGen_usize)
-        {
+    pub unsafe fn turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_usize_ref_Gra_8f3a2(
+        m: *mut BufferedRawMachineAssemblerTester<usize>,
+        c: GraphConfig,
+        icmp_op: TurboshaftComparison,
+        bin_op: TurboshaftBinop,
+    ) -> Self {
+        Self {
+            vptr: &raw const ConditionalSelectGen_usize_usize_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            config_: c,
+            cmpw_: CompareWrapper::new(icmp_op),
+            binw_: IntBinopWrapper::<usize>::new(bin_op),
+            bin_node_: OpIndex::new(),
+            select_: OpIndex::new(),
+            select_op_: 0,
+            blocka_: Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
+            ),
+            blockb_: Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer,
+            ),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_68730(
+        this: *mut Self,
+        select_op: SelectOperator,
+        lhs: OpIndex,
+        rhs: OpIndex,
+        tval: OpIndex,
+        fval: OpIndex,
+    ) {
+        Self::turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_70095(
+            this, select_op, lhs, rhs, tval, fval,
+        );
+        match Self::config(this) {
+            kOneUse => {
+                BufferedRawMachineAssemblerTester::<usize>::turboshaft_Return_OpIndex_37aef(
+                    Self::m(this),
+                    Self::select(this),
+                );
+            }
+            kTwoUsesOneBlock => {
+                BufferedRawMachineAssemblerTester::<usize>::turboshaft_Return_OpIndex_37aef(
+                    Self::m(this),
+                    UInt64ConditionalSelectGen::<usize>::turboshaft_select_combine_unittest_AddBinopUse_2803e(
+                        this as *mut UInt64ConditionalSelectGen<usize>,
+                    ),
+                );
+            }
+            kTwoUsesTwoBlocks => {
+                BufferedRawMachineAssemblerTester::<usize>::turboshaft_Return_OpIndex_37aef(
+                    Self::m(this),
+                    Self::turboshaft_select_combine_unittest_AddBranchAndUse_447f8(this),
+                );
+            }
+            _ => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_CompareAndSelect_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_70095(
+        this: *mut Self,
+        selectop: SelectOperator,
+        lhs: OpIndex,
+        rhs: OpIndex,
+        tval: OpIndex,
+        fval: OpIndex,
+    ) {
+        let zero: OpIndex = if UInt64ConditionalSelectGen::<usize>::turboshaft_select_combine_unittest_Is32_const_3dc88(
+            this as *const UInt64ConditionalSelectGen<usize>,
+        ) {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+                &raw mut (*Self::m(this))
+                    .base
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                0,
+            )
+            .base
+        } else {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
+                &raw mut (*Self::m(this))
+                    .base
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                0,
+            )
+            .base
+        };
+        (*this).bin_node_ = (*Self::binw(this)).MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            lhs,
+            rhs,
+        );
+        let cond = (*Self::cmpw(this))
+            .MakeNode_Assembler_LoadStoreSimplificationReducer_ref(
+                &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+                Self::bin_node(this),
+                zero,
+            )
+            .base;
+        (*this).select_ = Self::MakeSelect(this, selectop, cond, tval, fval);
+        (*this).select_op_ = selectop;
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_AddBranchAndUse_447f8(this: *mut Self) -> OpIndex {
+        let cond_second_input =
+            SelectOp::vtrue(Operation::Cast_const::<SelectOp>(Assembler_LoadStoreSimplificationReducer::Get(
+                &raw const (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+                Self::select(this),
+            )))
+            .base;
+        let mut cond = V::<WordWithBits<32>>::new();
+        match Self::select_op(this) {
+            select_operator::kFloat32 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32LessThan_ConstOrV_Float32_f32_ConstOrV_Float32_f32_3c990(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(Self::select(this)), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(cond_second_input));
+            }
+            select_operator::kFloat64 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_57cc7(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(Self::select(this)), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(cond_second_input));
+            }
+            select_operator::kWord32 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0e597(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(Self::select(this)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(cond_second_input));
+            }
+            select_operator::kWord64 => {
+                cond = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int64LessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_693a8(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(Self::select(this)), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(cond_second_input));
+            }
+            _ => {}
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_f4604(&raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, cond, Self::blocka(this), Self::blockb(this), branch_hint::kNone);
+        Assembler_LoadStoreSimplificationReducer::Bind(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            Self::blocka(this),
+            SourceLocation::CurrentIfDebug(),
+        );
+        let res: OpIndex = UInt64ConditionalSelectGen::<usize>::turboshaft_select_combine_unittest_AddBinopUse_2803e(
+            this as *mut UInt64ConditionalSelectGen<usize>,
+        );
+        BufferedRawMachineAssemblerTester::<usize>::turboshaft_Return_OpIndex_37aef(Self::m(this), res);
+        Assembler_LoadStoreSimplificationReducer::Bind(
+            &raw mut (*Self::m(this)).base.base_Assembler_LoadStoreSimplificationReducer,
+            Self::blockb(this),
+            SourceLocation::CurrentIfDebug(),
+        );
+        Self::select(this)
+    }
+
+    #[inline]
+    pub unsafe fn expected_usize_usize_usize_usize(
+        this: *mut Self,
+        lhs: usize,
+        rhs: usize,
+        tval: usize,
+        fval: usize,
+    ) -> usize {
+        let bin_node_res = (*Self::binw(this)).eval_usize(lhs, rhs);
+        let mut res: usize = if UInt64ConditionalSelectGen::<usize>::turboshaft_select_combine_unittest_Is32_const_3dc88(
+            this as *const UInt64ConditionalSelectGen<usize>,
+        ) {
             if (*Self::cmpw(this)).Int32Compare(bin_node_res as i32, 0) { tval } else { fval }
         } else if (*Self::cmpw(this)).Int64Compare(bin_node_res as isize, 0) {
             tval
@@ -2136,367 +1646,34 @@ impl ConditionalSelectGen_usize_usize {
     }
 }
 
-impl ConditionalSelectGen_u32_f64 {
+impl<CondType: Copy, ResultType: Copy> ConditionalSelectGen<CondType, ResultType> {
     #[inline]
-    pub unsafe fn m(this: *mut Self) -> *mut BufferedRawMachineAssemblerTester_f64 { (*this).m_ }
-}
+    pub unsafe fn m(this: *mut Self) -> *mut BufferedRawMachineAssemblerTester<ResultType> { (*this).m_ }
 
-impl ConditionalSelectGen_u32_f32 {
-    #[inline]
-    pub unsafe fn m(this: *mut Self) -> *mut BufferedRawMachineAssemblerTester_f32 { (*this).m_ }
-}
-
-impl ConditionalSelectGen_u32_u32 {
-    #[inline]
-    pub unsafe fn m(this: *mut Self) -> *mut BufferedRawMachineAssemblerTester_u32 { (*this).m_ }
-}
-
-impl ConditionalSelectGen_u32_usize {
-    #[inline]
-    pub unsafe fn m(this: *mut Self) -> *mut BufferedRawMachineAssemblerTester_usize { (*this).m_ }
-}
-
-impl ConditionalSelectGen_usize_f64 {
-    #[inline]
-    pub unsafe fn m(this: *mut Self) -> *mut BufferedRawMachineAssemblerTester_f64 { (*this).m_ }
-}
-
-impl ConditionalSelectGen_usize_f32 {
-    #[inline]
-    pub unsafe fn m(this: *mut Self) -> *mut BufferedRawMachineAssemblerTester_f32 { (*this).m_ }
-}
-
-impl ConditionalSelectGen_usize_u32 {
-    #[inline]
-    pub unsafe fn m(this: *mut Self) -> *mut BufferedRawMachineAssemblerTester_u32 { (*this).m_ }
-}
-
-impl ConditionalSelectGen_usize_usize {
-    #[inline]
-    pub unsafe fn m(this: *mut Self) -> *mut BufferedRawMachineAssemblerTester_usize { (*this).m_ }
-}
-
-impl ConditionalSelectGen_u32_f64 {
     #[inline]
     pub unsafe fn config(this: *const Self) -> GraphConfig { (*this).config_ }
-}
 
-impl ConditionalSelectGen_u32_f32 {
     #[inline]
-    pub unsafe fn config(this: *const Self) -> GraphConfig { (*this).config_ }
-}
+    pub unsafe fn binw(this: *mut Self) -> *mut IntBinopWrapper<CondType> { &raw mut (*this).binw_ }
 
-impl ConditionalSelectGen_u32_u32 {
-    #[inline]
-    pub unsafe fn config(this: *const Self) -> GraphConfig { (*this).config_ }
-}
-
-impl ConditionalSelectGen_u32_usize {
-    #[inline]
-    pub unsafe fn config(this: *const Self) -> GraphConfig { (*this).config_ }
-}
-
-impl ConditionalSelectGen_usize_f64 {
-    #[inline]
-    pub unsafe fn config(this: *const Self) -> GraphConfig { (*this).config_ }
-}
-
-impl ConditionalSelectGen_usize_f32 {
-    #[inline]
-    pub unsafe fn config(this: *const Self) -> GraphConfig { (*this).config_ }
-}
-
-impl ConditionalSelectGen_usize_u32 {
-    #[inline]
-    pub unsafe fn config(this: *const Self) -> GraphConfig { (*this).config_ }
-}
-
-impl ConditionalSelectGen_usize_usize {
-    #[inline]
-    pub unsafe fn config(this: *const Self) -> GraphConfig { (*this).config_ }
-}
-
-impl ConditionalSelectGen_u32_f64 {
-    #[inline]
-    pub unsafe fn binw(this: *mut Self) -> *mut IntBinopWrapper_u32 { &raw mut (*this).binw_ }
-}
-
-impl ConditionalSelectGen_u32_f32 {
-    #[inline]
-    pub unsafe fn binw(this: *mut Self) -> *mut IntBinopWrapper_u32 { &raw mut (*this).binw_ }
-}
-
-impl ConditionalSelectGen_u32_u32 {
-    #[inline]
-    pub unsafe fn binw(this: *mut Self) -> *mut IntBinopWrapper_u32 { &raw mut (*this).binw_ }
-}
-
-impl ConditionalSelectGen_u32_usize {
-    #[inline]
-    pub unsafe fn binw(this: *mut Self) -> *mut IntBinopWrapper_u32 { &raw mut (*this).binw_ }
-}
-
-impl ConditionalSelectGen_usize_f64 {
-    #[inline]
-    pub unsafe fn binw(this: *mut Self) -> *mut IntBinopWrapper_usize { &raw mut (*this).binw_ }
-}
-
-impl ConditionalSelectGen_usize_f32 {
-    #[inline]
-    pub unsafe fn binw(this: *mut Self) -> *mut IntBinopWrapper_usize { &raw mut (*this).binw_ }
-}
-
-impl ConditionalSelectGen_usize_u32 {
-    #[inline]
-    pub unsafe fn binw(this: *mut Self) -> *mut IntBinopWrapper_usize { &raw mut (*this).binw_ }
-}
-
-impl ConditionalSelectGen_usize_usize {
-    #[inline]
-    pub unsafe fn binw(this: *mut Self) -> *mut IntBinopWrapper_usize { &raw mut (*this).binw_ }
-}
-
-impl ConditionalSelectGen_u32_f64 {
     #[inline]
     pub unsafe fn cmpw(this: *mut Self) -> *mut CompareWrapper { &raw mut (*this).cmpw_ }
-}
 
-impl ConditionalSelectGen_u32_f32 {
-    #[inline]
-    pub unsafe fn cmpw(this: *mut Self) -> *mut CompareWrapper { &raw mut (*this).cmpw_ }
-}
-
-impl ConditionalSelectGen_u32_u32 {
-    #[inline]
-    pub unsafe fn cmpw(this: *mut Self) -> *mut CompareWrapper { &raw mut (*this).cmpw_ }
-}
-
-impl ConditionalSelectGen_u32_usize {
-    #[inline]
-    pub unsafe fn cmpw(this: *mut Self) -> *mut CompareWrapper { &raw mut (*this).cmpw_ }
-}
-
-impl ConditionalSelectGen_usize_f64 {
-    #[inline]
-    pub unsafe fn cmpw(this: *mut Self) -> *mut CompareWrapper { &raw mut (*this).cmpw_ }
-}
-
-impl ConditionalSelectGen_usize_f32 {
-    #[inline]
-    pub unsafe fn cmpw(this: *mut Self) -> *mut CompareWrapper { &raw mut (*this).cmpw_ }
-}
-
-impl ConditionalSelectGen_usize_u32 {
-    #[inline]
-    pub unsafe fn cmpw(this: *mut Self) -> *mut CompareWrapper { &raw mut (*this).cmpw_ }
-}
-
-impl ConditionalSelectGen_usize_usize {
-    #[inline]
-    pub unsafe fn cmpw(this: *mut Self) -> *mut CompareWrapper { &raw mut (*this).cmpw_ }
-}
-
-impl ConditionalSelectGen_u32_f64 {
     #[inline]
     pub unsafe fn select(this: *const Self) -> OpIndex { (*this).select_ }
-}
 
-impl ConditionalSelectGen_u32_f32 {
-    #[inline]
-    pub unsafe fn select(this: *const Self) -> OpIndex { (*this).select_ }
-}
-
-impl ConditionalSelectGen_u32_u32 {
-    #[inline]
-    pub unsafe fn select(this: *const Self) -> OpIndex { (*this).select_ }
-}
-
-impl ConditionalSelectGen_u32_usize {
-    #[inline]
-    pub unsafe fn select(this: *const Self) -> OpIndex { (*this).select_ }
-}
-
-impl ConditionalSelectGen_usize_f64 {
-    #[inline]
-    pub unsafe fn select(this: *const Self) -> OpIndex { (*this).select_ }
-}
-
-impl ConditionalSelectGen_usize_f32 {
-    #[inline]
-    pub unsafe fn select(this: *const Self) -> OpIndex { (*this).select_ }
-}
-
-impl ConditionalSelectGen_usize_u32 {
-    #[inline]
-    pub unsafe fn select(this: *const Self) -> OpIndex { (*this).select_ }
-}
-
-impl ConditionalSelectGen_usize_usize {
-    #[inline]
-    pub unsafe fn select(this: *const Self) -> OpIndex { (*this).select_ }
-}
-
-impl ConditionalSelectGen_u32_f64 {
     #[inline]
     pub unsafe fn select_op(this: *const Self) -> SelectOperator { (*this).select_op_ }
-}
 
-impl ConditionalSelectGen_u32_f32 {
-    #[inline]
-    pub unsafe fn select_op(this: *const Self) -> SelectOperator { (*this).select_op_ }
-}
-
-impl ConditionalSelectGen_u32_u32 {
-    #[inline]
-    pub unsafe fn select_op(this: *const Self) -> SelectOperator { (*this).select_op_ }
-}
-
-impl ConditionalSelectGen_u32_usize {
-    #[inline]
-    pub unsafe fn select_op(this: *const Self) -> SelectOperator { (*this).select_op_ }
-}
-
-impl ConditionalSelectGen_usize_f64 {
-    #[inline]
-    pub unsafe fn select_op(this: *const Self) -> SelectOperator { (*this).select_op_ }
-}
-
-impl ConditionalSelectGen_usize_f32 {
-    #[inline]
-    pub unsafe fn select_op(this: *const Self) -> SelectOperator { (*this).select_op_ }
-}
-
-impl ConditionalSelectGen_usize_u32 {
-    #[inline]
-    pub unsafe fn select_op(this: *const Self) -> SelectOperator { (*this).select_op_ }
-}
-
-impl ConditionalSelectGen_usize_usize {
-    #[inline]
-    pub unsafe fn select_op(this: *const Self) -> SelectOperator { (*this).select_op_ }
-}
-
-impl ConditionalSelectGen_u32_f64 {
     #[inline]
     pub unsafe fn bin_node(this: *const Self) -> OpIndex { (*this).bin_node_ }
-}
 
-impl ConditionalSelectGen_u32_f32 {
-    #[inline]
-    pub unsafe fn bin_node(this: *const Self) -> OpIndex { (*this).bin_node_ }
-}
-
-impl ConditionalSelectGen_u32_u32 {
-    #[inline]
-    pub unsafe fn bin_node(this: *const Self) -> OpIndex { (*this).bin_node_ }
-}
-
-impl ConditionalSelectGen_u32_usize {
-    #[inline]
-    pub unsafe fn bin_node(this: *const Self) -> OpIndex { (*this).bin_node_ }
-}
-
-impl ConditionalSelectGen_usize_f64 {
-    #[inline]
-    pub unsafe fn bin_node(this: *const Self) -> OpIndex { (*this).bin_node_ }
-}
-
-impl ConditionalSelectGen_usize_f32 {
-    #[inline]
-    pub unsafe fn bin_node(this: *const Self) -> OpIndex { (*this).bin_node_ }
-}
-
-impl ConditionalSelectGen_usize_u32 {
-    #[inline]
-    pub unsafe fn bin_node(this: *const Self) -> OpIndex { (*this).bin_node_ }
-}
-
-impl ConditionalSelectGen_usize_usize {
-    #[inline]
-    pub unsafe fn bin_node(this: *const Self) -> OpIndex { (*this).bin_node_ }
-}
-
-impl ConditionalSelectGen_u32_f64 {
     #[inline]
     pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
 
-impl ConditionalSelectGen_u32_f32 {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl ConditionalSelectGen_u32_u32 {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl ConditionalSelectGen_u32_usize {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl ConditionalSelectGen_usize_f64 {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl ConditionalSelectGen_usize_f32 {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl ConditionalSelectGen_usize_u32 {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl ConditionalSelectGen_usize_usize {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl ConditionalSelectGen_u32_f64 {
     #[inline]
     pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
 
-impl ConditionalSelectGen_u32_f32 {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl ConditionalSelectGen_u32_u32 {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl ConditionalSelectGen_u32_usize {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl ConditionalSelectGen_usize_f64 {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl ConditionalSelectGen_usize_f32 {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl ConditionalSelectGen_usize_u32 {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl ConditionalSelectGen_usize_usize {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl ConditionalSelectGen_u32_f64 {
     #[inline]
     pub unsafe fn MakeSelect(
         this: *mut Self,
@@ -2507,7 +1684,7 @@ impl ConditionalSelectGen_u32_f64 {
     ) -> OpIndex {
         match op {
             select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Select(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::Select(
                     &raw mut (*Self::m(this))
                         .base
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -2515,7 +1692,7 @@ impl ConditionalSelectGen_u32_f64 {
                         .base
                         .base
                         .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
+                    ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(cond),
                     vtrue,
                     vfalse,
                     RegisterRepresentation::Word32(),
@@ -2524,7 +1701,7 @@ impl ConditionalSelectGen_u32_f64 {
                 );
             }
             select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Select(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::Select(
                     &raw mut (*Self::m(this))
                         .base
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -2532,7 +1709,7 @@ impl ConditionalSelectGen_u32_f64 {
                         .base
                         .base
                         .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
+                    ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(cond),
                     vtrue,
                     vfalse,
                     RegisterRepresentation::Word64(),
@@ -2541,7 +1718,7 @@ impl ConditionalSelectGen_u32_f64 {
                 );
             }
             select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Select(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::Select(
                     &raw mut (*Self::m(this))
                         .base
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -2549,7 +1726,7 @@ impl ConditionalSelectGen_u32_f64 {
                         .base
                         .base
                         .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
+                    ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(cond),
                     vtrue,
                     vfalse,
                     RegisterRepresentation::Float32(),
@@ -2558,7 +1735,7 @@ impl ConditionalSelectGen_u32_f64 {
                 );
             }
             select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Select(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::Select(
                     &raw mut (*Self::m(this))
                         .base
                         .base_Assembler_LoadStoreSimplificationReducer
@@ -2566,595 +1743,7 @@ impl ConditionalSelectGen_u32_f64 {
                         .base
                         .base
                         .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Float64(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl ConditionalSelectGen_u32_f32 {
-    #[inline]
-    pub unsafe fn MakeSelect(
-        this: *mut Self,
-        op: SelectOperator,
-        cond: OpIndex,
-        vtrue: OpIndex,
-        vfalse: OpIndex,
-    ) -> OpIndex {
-        match op {
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Word32(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Word64(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Float32(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Float64(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl ConditionalSelectGen_u32_u32 {
-    #[inline]
-    pub unsafe fn MakeSelect(
-        this: *mut Self,
-        op: SelectOperator,
-        cond: OpIndex,
-        vtrue: OpIndex,
-        vfalse: OpIndex,
-    ) -> OpIndex {
-        match op {
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Word32(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Word64(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Float32(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Float64(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl ConditionalSelectGen_u32_usize {
-    #[inline]
-    pub unsafe fn MakeSelect(
-        this: *mut Self,
-        op: SelectOperator,
-        cond: OpIndex,
-        vtrue: OpIndex,
-        vfalse: OpIndex,
-    ) -> OpIndex {
-        match op {
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Word32(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Word64(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Float32(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Float64(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl ConditionalSelectGen_usize_f64 {
-    #[inline]
-    pub unsafe fn MakeSelect(
-        this: *mut Self,
-        op: SelectOperator,
-        cond: OpIndex,
-        vtrue: OpIndex,
-        vfalse: OpIndex,
-    ) -> OpIndex {
-        match op {
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Word32(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Word64(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Float32(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Float64(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl ConditionalSelectGen_usize_f32 {
-    #[inline]
-    pub unsafe fn MakeSelect(
-        this: *mut Self,
-        op: SelectOperator,
-        cond: OpIndex,
-        vtrue: OpIndex,
-        vfalse: OpIndex,
-    ) -> OpIndex {
-        match op {
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Word32(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Word64(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Float32(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Float64(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl ConditionalSelectGen_usize_u32 {
-    #[inline]
-    pub unsafe fn MakeSelect(
-        this: *mut Self,
-        op: SelectOperator,
-        cond: OpIndex,
-        vtrue: OpIndex,
-        vfalse: OpIndex,
-    ) -> OpIndex {
-        match op {
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Word32(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Word64(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Float32(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Float64(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl ConditionalSelectGen_usize_usize {
-    #[inline]
-    pub unsafe fn MakeSelect(
-        this: *mut Self,
-        op: SelectOperator,
-        cond: OpIndex,
-        vtrue: OpIndex,
-        vfalse: OpIndex,
-    ) -> OpIndex {
-        match op {
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Word32(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Word64(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
-                    vtrue,
-                    vfalse,
-                    RegisterRepresentation::Float32(),
-                    branch_hint::kNone,
-                    select_op_implementation::kForceCMove,
-                );
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Select(
-                    &raw mut (*Self::m(this))
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(cond),
+                    ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(cond),
                     vtrue,
                     vfalse,
                     RegisterRepresentation::Float64(),
@@ -3170,1226 +1759,360 @@ impl ConditionalSelectGen_usize_usize {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UInt32ConditionalSelectGen_f64_vtable {
-    pub AddBinopUse: unsafe fn(*mut UInt32ConditionalSelectGen_f64) -> OpIndex,
-    pub Is32: unsafe fn(*const UInt32ConditionalSelectGen_f64) -> bool,
+pub struct UInt32ConditionalSelectGen_vtable<ResultType> {
+    pub AddBinopUse: unsafe fn(*mut UInt32ConditionalSelectGen<ResultType>) -> OpIndex,
+    pub Is32: unsafe fn(*const UInt32ConditionalSelectGen<ResultType>) -> bool,
+    pub _of: std::marker::PhantomData<ResultType>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UInt32ConditionalSelectGen_f64 {
-    pub base: ConditionalSelectGen_u32_f64,
+pub struct UInt32ConditionalSelectGen<ResultType> {
+    pub base: ConditionalSelectGen<u32, ResultType>,
+    pub _of: std::marker::PhantomData<ResultType>,
 }
 
-pub static UInt32ConditionalSelectGen_f64_VTABLE: rt::Const<(rt::VTable<UInt32ConditionalSelectGen_f64_vtable>,)> =
+pub static UInt32ConditionalSelectGen_f64_VTABLE: rt::Const<(rt::VTable<UInt32ConditionalSelectGen_vtable<f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UInt32ConditionalSelectGen_f64_vtable {
-            AddBinopUse: UInt32ConditionalSelectGen_f64::AddBinopUse,
-            Is32: UInt32ConditionalSelectGen_f64::Is32,
+        slots: UInt32ConditionalSelectGen_vtable::<f64> {
+            AddBinopUse: UInt32ConditionalSelectGen::<f64>::turboshaft_select_combine_unittest_AddBinopUse_0e02d,
+            Is32: UInt32ConditionalSelectGen::<f64>::turboshaft_select_combine_unittest_Is32_const_504a2,
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UInt32ConditionalSelectGen_f64 {
+impl UInt32ConditionalSelectGen<f64> {
     #[inline]
-    pub unsafe fn new(
-        p1: *mut BufferedRawMachineAssemblerTester_f64,
+    pub unsafe fn new_BufferedRawMachineAssemblerTester_f64_ref(
+        p1: *mut BufferedRawMachineAssemblerTester<f64>,
         p2: GraphConfig,
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this = Self { base: ConditionalSelectGen_u32_f64::new(p1, p2, p3, p4) };
+        let mut this = Self { base: ConditionalSelectGen::<u32, f64>::turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_f64_ref_Graph_a987f(p1, p2, p3, p4), _of: std::marker::PhantomData };
         this.base.vptr = &raw const UInt32ConditionalSelectGen_f64_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_AddBinopUse_0e02d(this: *mut Self) -> OpIndex {
+        let m = ConditionalSelectGen::<u32, f64>::m(this as *mut ConditionalSelectGen<u32, f64>);
+        match ConditionalSelectGen::<u32, f64>::select_op(this as *const ConditionalSelectGen<u32, f64>) {
+            select_operator::kFloat32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Add_ConstOrV_Float32_f32_ConstOrV_Float32_f32_c9aa1(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(ConditionalSelectGen::<u32, f64>::select(this as *const ConditionalSelectGen<u32, f64>)), ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint32ToFloat32_ConstOrV_Word32_u32_39154(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, f64>::bin_node(this as *const ConditionalSelectGen<u32, f64>))))).base,
+            select_operator::kFloat64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_70e1d(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(ConditionalSelectGen::<u32, f64>::select(this as *const ConditionalSelectGen<u32, f64>)), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint32ToFloat64_ConstOrV_Word32_u32_cf8ae(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, f64>::bin_node(this as *const ConditionalSelectGen<u32, f64>))))).base,
+            select_operator::kWord32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8376(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, f64>::select(this as *const ConditionalSelectGen<u32, f64>)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, f64>::bin_node(this as *const ConditionalSelectGen<u32, f64>))).base,
+            select_operator::kWord64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Add_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a4498(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<u32, f64>::select(this as *const ConditionalSelectGen<u32, f64>)), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint32ToUint64_ConstOrV_Word32_u32_365c5(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, f64>::bin_node(this as *const ConditionalSelectGen<u32, f64>))))).base,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_Is32_const_504a2(this: *const Self) -> bool { true }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UInt32ConditionalSelectGen_f32_vtable {
-    pub AddBinopUse: unsafe fn(*mut UInt32ConditionalSelectGen_f32) -> OpIndex,
-    pub Is32: unsafe fn(*const UInt32ConditionalSelectGen_f32) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UInt32ConditionalSelectGen_f32 {
-    pub base: ConditionalSelectGen_u32_f32,
-}
-
-pub static UInt32ConditionalSelectGen_f32_VTABLE: rt::Const<(rt::VTable<UInt32ConditionalSelectGen_f32_vtable>,)> =
+pub static UInt32ConditionalSelectGen_f32_VTABLE: rt::Const<(rt::VTable<UInt32ConditionalSelectGen_vtable<f32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UInt32ConditionalSelectGen_f32_vtable {
-            AddBinopUse: UInt32ConditionalSelectGen_f32::AddBinopUse,
-            Is32: UInt32ConditionalSelectGen_f32::Is32,
+        slots: UInt32ConditionalSelectGen_vtable::<f32> {
+            AddBinopUse: UInt32ConditionalSelectGen::<f32>::turboshaft_select_combine_unittest_AddBinopUse_f1a74,
+            Is32: UInt32ConditionalSelectGen::<f32>::turboshaft_select_combine_unittest_Is32_const_df847,
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UInt32ConditionalSelectGen_f32 {
+impl UInt32ConditionalSelectGen<f32> {
     #[inline]
     pub unsafe fn new(
-        p1: *mut BufferedRawMachineAssemblerTester_f32,
+        p1: *mut BufferedRawMachineAssemblerTester<f32>,
         p2: GraphConfig,
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this = Self { base: ConditionalSelectGen_u32_f32::new(p1, p2, p3, p4) };
+        let mut this = Self { base: ConditionalSelectGen::<u32, f32>::turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_f32_ref_Graph_f8c03(p1, p2, p3, p4), _of: std::marker::PhantomData };
         this.base.vptr = &raw const UInt32ConditionalSelectGen_f32_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_AddBinopUse_f1a74(this: *mut Self) -> OpIndex {
+        let m = ConditionalSelectGen::<u32, f32>::m(this as *mut ConditionalSelectGen<u32, f32>);
+        match ConditionalSelectGen::<u32, f32>::select_op(this as *const ConditionalSelectGen<u32, f32>) {
+            select_operator::kFloat32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Add_ConstOrV_Float32_f32_ConstOrV_Float32_f32_c9aa1(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(ConditionalSelectGen::<u32, f32>::select(this as *const ConditionalSelectGen<u32, f32>)), ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint32ToFloat32_ConstOrV_Word32_u32_39154(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, f32>::bin_node(this as *const ConditionalSelectGen<u32, f32>))))).base,
+            select_operator::kFloat64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_70e1d(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(ConditionalSelectGen::<u32, f32>::select(this as *const ConditionalSelectGen<u32, f32>)), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint32ToFloat64_ConstOrV_Word32_u32_cf8ae(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, f32>::bin_node(this as *const ConditionalSelectGen<u32, f32>))))).base,
+            select_operator::kWord32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8376(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, f32>::select(this as *const ConditionalSelectGen<u32, f32>)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, f32>::bin_node(this as *const ConditionalSelectGen<u32, f32>))).base,
+            select_operator::kWord64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Add_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a4498(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<u32, f32>::select(this as *const ConditionalSelectGen<u32, f32>)), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint32ToUint64_ConstOrV_Word32_u32_365c5(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, f32>::bin_node(this as *const ConditionalSelectGen<u32, f32>))))).base,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_Is32_const_df847(this: *const Self) -> bool { true }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UInt32ConditionalSelectGen_u32_vtable {
-    pub AddBinopUse: unsafe fn(*mut UInt32ConditionalSelectGen_u32) -> OpIndex,
-    pub Is32: unsafe fn(*const UInt32ConditionalSelectGen_u32) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UInt32ConditionalSelectGen_u32 {
-    pub base: ConditionalSelectGen_u32_u32,
-}
-
-pub static UInt32ConditionalSelectGen_u32_VTABLE: rt::Const<(rt::VTable<UInt32ConditionalSelectGen_u32_vtable>,)> =
+pub static UInt32ConditionalSelectGen_u32_VTABLE: rt::Const<(rt::VTable<UInt32ConditionalSelectGen_vtable<u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UInt32ConditionalSelectGen_u32_vtable {
-            AddBinopUse: UInt32ConditionalSelectGen_u32::AddBinopUse,
-            Is32: UInt32ConditionalSelectGen_u32::Is32,
+        slots: UInt32ConditionalSelectGen_vtable::<u32> {
+            AddBinopUse: UInt32ConditionalSelectGen::<u32>::turboshaft_select_combine_unittest_AddBinopUse_17510,
+            Is32: UInt32ConditionalSelectGen::<u32>::turboshaft_select_combine_unittest_Is32_const_22130,
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UInt32ConditionalSelectGen_u32 {
+impl UInt32ConditionalSelectGen<u32> {
     #[inline]
-    pub unsafe fn new(
-        p1: *mut BufferedRawMachineAssemblerTester_u32,
+    pub unsafe fn new_BufferedRawMachineAssemblerTester_u32_ref(
+        p1: *mut BufferedRawMachineAssemblerTester<u32>,
         p2: GraphConfig,
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this = Self { base: ConditionalSelectGen_u32_u32::new(p1, p2, p3, p4) };
+        let mut this = Self { base: ConditionalSelectGen::<u32, u32>::turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_u32_ref_Graph_987c9(p1, p2, p3, p4), _of: std::marker::PhantomData };
         this.base.vptr = &raw const UInt32ConditionalSelectGen_u32_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_AddBinopUse_17510(this: *mut Self) -> OpIndex {
+        let m = ConditionalSelectGen::<u32, u32>::m(this as *mut ConditionalSelectGen<u32, u32>);
+        match ConditionalSelectGen::<u32, u32>::select_op(this as *const ConditionalSelectGen<u32, u32>) {
+            select_operator::kFloat32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Add_ConstOrV_Float32_f32_ConstOrV_Float32_f32_c9aa1(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(ConditionalSelectGen::<u32, u32>::select(this as *const ConditionalSelectGen<u32, u32>)), ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint32ToFloat32_ConstOrV_Word32_u32_39154(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, u32>::bin_node(this as *const ConditionalSelectGen<u32, u32>))))).base,
+            select_operator::kFloat64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_70e1d(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(ConditionalSelectGen::<u32, u32>::select(this as *const ConditionalSelectGen<u32, u32>)), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint32ToFloat64_ConstOrV_Word32_u32_cf8ae(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, u32>::bin_node(this as *const ConditionalSelectGen<u32, u32>))))).base,
+            select_operator::kWord32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8376(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, u32>::select(this as *const ConditionalSelectGen<u32, u32>)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, u32>::bin_node(this as *const ConditionalSelectGen<u32, u32>))).base,
+            select_operator::kWord64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Add_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a4498(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<u32, u32>::select(this as *const ConditionalSelectGen<u32, u32>)), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint32ToUint64_ConstOrV_Word32_u32_365c5(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, u32>::bin_node(this as *const ConditionalSelectGen<u32, u32>))))).base,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_Is32_const_22130(this: *const Self) -> bool { true }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UInt32ConditionalSelectGen_usize_vtable {
-    pub AddBinopUse: unsafe fn(*mut UInt32ConditionalSelectGen_usize) -> OpIndex,
-    pub Is32: unsafe fn(*const UInt32ConditionalSelectGen_usize) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UInt32ConditionalSelectGen_usize {
-    pub base: ConditionalSelectGen_u32_usize,
-}
-
-pub static UInt32ConditionalSelectGen_usize_VTABLE: rt::Const<(rt::VTable<UInt32ConditionalSelectGen_usize_vtable>,)> =
+pub static UInt32ConditionalSelectGen_usize_VTABLE: rt::Const<(rt::VTable<UInt32ConditionalSelectGen_vtable<usize>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UInt32ConditionalSelectGen_usize_vtable {
-            AddBinopUse: UInt32ConditionalSelectGen_usize::AddBinopUse,
-            Is32: UInt32ConditionalSelectGen_usize::Is32,
+        slots: UInt32ConditionalSelectGen_vtable::<usize> {
+            AddBinopUse: UInt32ConditionalSelectGen::<usize>::turboshaft_select_combine_unittest_AddBinopUse_71901,
+            Is32: UInt32ConditionalSelectGen::<usize>::turboshaft_select_combine_unittest_Is32_const_a53dc,
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UInt32ConditionalSelectGen_usize {
+impl UInt32ConditionalSelectGen<usize> {
     #[inline]
-    pub unsafe fn new(
-        p1: *mut BufferedRawMachineAssemblerTester_usize,
+    pub unsafe fn new_BufferedRawMachineAssemblerTester_usize_ref(
+        p1: *mut BufferedRawMachineAssemblerTester<usize>,
         p2: GraphConfig,
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this = Self { base: ConditionalSelectGen_u32_usize::new(p1, p2, p3, p4) };
+        let mut this = Self { base: ConditionalSelectGen::<u32, usize>::turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_usize_ref_Gra_4ff01(p1, p2, p3, p4), _of: std::marker::PhantomData };
         this.base.vptr = &raw const UInt32ConditionalSelectGen_usize_VTABLE.0.0.slots as *const rt::Table;
         this
     }
-}
 
-impl UInt32ConditionalSelectGen_f64 {
     #[inline]
-    pub unsafe fn AddBinopUse(this: *mut Self) -> OpIndex {
-        let m: *mut BufferedRawMachineAssemblerTester_f64 =
-            ConditionalSelectGen_u32_f64::m(this as *mut ConditionalSelectGen_u32_f64);
-        match ConditionalSelectGen_u32_f64::select_op(this as *const ConditionalSelectGen_u32_f64) {
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Float32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(ConditionalSelectGen_u32_f64::select(
-                        this as *const ConditionalSelectGen_u32_f64,
-                    )),
-                    ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface_2b4a::ChangeUint32ToFloat32(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_f64::bin_node(
-                            this as *const ConditionalSelectGen_u32_f64,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Float64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(ConditionalSelectGen_u32_f64::select(
-                        this as *const ConditionalSelectGen_u32_f64,
-                    )),
-                    ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_2b4a::ChangeUint32ToFloat64(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_f64::bin_node(
-                            this as *const ConditionalSelectGen_u32_f64,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Word32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_f64::select(
-                        this as *const ConditionalSelectGen_u32_f64,
-                    )),
-                    ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_f64::bin_node(
-                        this as *const ConditionalSelectGen_u32_f64,
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Word64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_u32_f64::select(
-                        this as *const ConditionalSelectGen_u32_f64,
-                    )),
-                    ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_2b4a::ChangeUint32ToUint64(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_f64::bin_node(
-                            this as *const ConditionalSelectGen_u32_f64,
-                        )),
-                    )),
-                )
-                .base;
-            }
+    pub unsafe fn turboshaft_select_combine_unittest_AddBinopUse_71901(this: *mut Self) -> OpIndex {
+        let m = ConditionalSelectGen::<u32, usize>::m(this as *mut ConditionalSelectGen<u32, usize>);
+        match ConditionalSelectGen::<u32, usize>::select_op(this as *const ConditionalSelectGen<u32, usize>) {
+            select_operator::kFloat32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Add_ConstOrV_Float32_f32_ConstOrV_Float32_f32_c9aa1(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(ConditionalSelectGen::<u32, usize>::select(this as *const ConditionalSelectGen<u32, usize>)), ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint32ToFloat32_ConstOrV_Word32_u32_39154(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, usize>::bin_node(this as *const ConditionalSelectGen<u32, usize>))))).base,
+            select_operator::kFloat64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_70e1d(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(ConditionalSelectGen::<u32, usize>::select(this as *const ConditionalSelectGen<u32, usize>)), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint32ToFloat64_ConstOrV_Word32_u32_cf8ae(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, usize>::bin_node(this as *const ConditionalSelectGen<u32, usize>))))).base,
+            select_operator::kWord32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8376(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, usize>::select(this as *const ConditionalSelectGen<u32, usize>)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, usize>::bin_node(this as *const ConditionalSelectGen<u32, usize>))).base,
+            select_operator::kWord64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Add_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a4498(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<u32, usize>::select(this as *const ConditionalSelectGen<u32, usize>)), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint32ToUint64_ConstOrV_Word32_u32_365c5(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<u32, usize>::bin_node(this as *const ConditionalSelectGen<u32, usize>))))).base,
             _ => {}
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
-}
 
-impl UInt32ConditionalSelectGen_f32 {
     #[inline]
-    pub unsafe fn AddBinopUse(this: *mut Self) -> OpIndex {
-        let m: *mut BufferedRawMachineAssemblerTester_f32 =
-            ConditionalSelectGen_u32_f32::m(this as *mut ConditionalSelectGen_u32_f32);
-        match ConditionalSelectGen_u32_f32::select_op(this as *const ConditionalSelectGen_u32_f32) {
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Float32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(ConditionalSelectGen_u32_f32::select(
-                        this as *const ConditionalSelectGen_u32_f32,
-                    )),
-                    ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface_2b4a::ChangeUint32ToFloat32(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_f32::bin_node(
-                            this as *const ConditionalSelectGen_u32_f32,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Float64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(ConditionalSelectGen_u32_f32::select(
-                        this as *const ConditionalSelectGen_u32_f32,
-                    )),
-                    ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_2b4a::ChangeUint32ToFloat64(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_f32::bin_node(
-                            this as *const ConditionalSelectGen_u32_f32,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Word32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_f32::select(
-                        this as *const ConditionalSelectGen_u32_f32,
-                    )),
-                    ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_f32::bin_node(
-                        this as *const ConditionalSelectGen_u32_f32,
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Word64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_u32_f32::select(
-                        this as *const ConditionalSelectGen_u32_f32,
-                    )),
-                    ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_2b4a::ChangeUint32ToUint64(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_f32::bin_node(
-                            this as *const ConditionalSelectGen_u32_f32,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl UInt32ConditionalSelectGen_u32 {
-    #[inline]
-    pub unsafe fn AddBinopUse(this: *mut Self) -> OpIndex {
-        let m: *mut BufferedRawMachineAssemblerTester_u32 =
-            ConditionalSelectGen_u32_u32::m(this as *mut ConditionalSelectGen_u32_u32);
-        match ConditionalSelectGen_u32_u32::select_op(this as *const ConditionalSelectGen_u32_u32) {
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Float32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(ConditionalSelectGen_u32_u32::select(
-                        this as *const ConditionalSelectGen_u32_u32,
-                    )),
-                    ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface_2b4a::ChangeUint32ToFloat32(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_u32::bin_node(
-                            this as *const ConditionalSelectGen_u32_u32,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Float64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(ConditionalSelectGen_u32_u32::select(
-                        this as *const ConditionalSelectGen_u32_u32,
-                    )),
-                    ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_2b4a::ChangeUint32ToFloat64(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_u32::bin_node(
-                            this as *const ConditionalSelectGen_u32_u32,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Word32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_u32::select(
-                        this as *const ConditionalSelectGen_u32_u32,
-                    )),
-                    ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_u32::bin_node(
-                        this as *const ConditionalSelectGen_u32_u32,
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Word64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_u32_u32::select(
-                        this as *const ConditionalSelectGen_u32_u32,
-                    )),
-                    ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_2b4a::ChangeUint32ToUint64(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_u32::bin_node(
-                            this as *const ConditionalSelectGen_u32_u32,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl UInt32ConditionalSelectGen_usize {
-    #[inline]
-    pub unsafe fn AddBinopUse(this: *mut Self) -> OpIndex {
-        let m: *mut BufferedRawMachineAssemblerTester_usize =
-            ConditionalSelectGen_u32_usize::m(this as *mut ConditionalSelectGen_u32_usize);
-        match ConditionalSelectGen_u32_usize::select_op(this as *const ConditionalSelectGen_u32_usize) {
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Float32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(ConditionalSelectGen_u32_usize::select(
-                        this as *const ConditionalSelectGen_u32_usize,
-                    )),
-                    ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface_2b4a::ChangeUint32ToFloat32(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_usize::bin_node(
-                            this as *const ConditionalSelectGen_u32_usize,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Float64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(ConditionalSelectGen_u32_usize::select(
-                        this as *const ConditionalSelectGen_u32_usize,
-                    )),
-                    ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_2b4a::ChangeUint32ToFloat64(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_usize::bin_node(
-                            this as *const ConditionalSelectGen_u32_usize,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Word32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_usize::select(
-                        this as *const ConditionalSelectGen_u32_usize,
-                    )),
-                    ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_usize::bin_node(
-                        this as *const ConditionalSelectGen_u32_usize,
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Word64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_u32_usize::select(
-                        this as *const ConditionalSelectGen_u32_usize,
-                    )),
-                    ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_2b4a::ChangeUint32ToUint64(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_u32_usize::bin_node(
-                            this as *const ConditionalSelectGen_u32_usize,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl UInt32ConditionalSelectGen_f64 {
-    #[inline]
-    pub unsafe fn Is32(this: *const Self) -> bool { true }
-}
-
-impl UInt32ConditionalSelectGen_f32 {
-    #[inline]
-    pub unsafe fn Is32(this: *const Self) -> bool { true }
-}
-
-impl UInt32ConditionalSelectGen_u32 {
-    #[inline]
-    pub unsafe fn Is32(this: *const Self) -> bool { true }
-}
-
-impl UInt32ConditionalSelectGen_usize {
-    #[inline]
-    pub unsafe fn Is32(this: *const Self) -> bool { true }
+    pub unsafe fn turboshaft_select_combine_unittest_Is32_const_a53dc(this: *const Self) -> bool { true }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UInt64ConditionalSelectGen_f64_vtable {
-    pub AddBinopUse: unsafe fn(*mut UInt64ConditionalSelectGen_f64) -> OpIndex,
-    pub Is32: unsafe fn(*const UInt64ConditionalSelectGen_f64) -> bool,
+pub struct UInt64ConditionalSelectGen_vtable<ResultType> {
+    pub AddBinopUse: unsafe fn(*mut UInt64ConditionalSelectGen<ResultType>) -> OpIndex,
+    pub Is32: unsafe fn(*const UInt64ConditionalSelectGen<ResultType>) -> bool,
+    pub _of: std::marker::PhantomData<ResultType>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UInt64ConditionalSelectGen_f64 {
-    pub base: ConditionalSelectGen_usize_f64,
+pub struct UInt64ConditionalSelectGen<ResultType> {
+    pub base: ConditionalSelectGen<usize, ResultType>,
+    pub _of: std::marker::PhantomData<ResultType>,
 }
 
-pub static UInt64ConditionalSelectGen_f64_VTABLE: rt::Const<(rt::VTable<UInt64ConditionalSelectGen_f64_vtable>,)> =
+pub static UInt64ConditionalSelectGen_f64_VTABLE: rt::Const<(rt::VTable<UInt64ConditionalSelectGen_vtable<f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UInt64ConditionalSelectGen_f64_vtable {
-            AddBinopUse: UInt64ConditionalSelectGen_f64::AddBinopUse,
-            Is32: UInt64ConditionalSelectGen_f64::Is32,
+        slots: UInt64ConditionalSelectGen_vtable::<f64> {
+            AddBinopUse: UInt64ConditionalSelectGen::<f64>::turboshaft_select_combine_unittest_AddBinopUse_46a98,
+            Is32: UInt64ConditionalSelectGen::<f64>::turboshaft_select_combine_unittest_Is32_const_474b8,
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UInt64ConditionalSelectGen_f64 {
+impl UInt64ConditionalSelectGen<f64> {
     #[inline]
-    pub unsafe fn new(
-        p1: *mut BufferedRawMachineAssemblerTester_f64,
+    pub unsafe fn new_BufferedRawMachineAssemblerTester_f64_ref(
+        p1: *mut BufferedRawMachineAssemblerTester<f64>,
         p2: GraphConfig,
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this = Self { base: ConditionalSelectGen_usize_f64::new(p1, p2, p3, p4) };
+        let mut this = Self { base: ConditionalSelectGen::<usize, f64>::turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_f64_ref_Graph_13afc(p1, p2, p3, p4), _of: std::marker::PhantomData };
         this.base.vptr = &raw const UInt64ConditionalSelectGen_f64_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_AddBinopUse_46a98(this: *mut Self) -> OpIndex {
+        let m = ConditionalSelectGen::<usize, f64>::m(this as *mut ConditionalSelectGen<usize, f64>);
+        match ConditionalSelectGen::<usize, f64>::select_op(this as *const ConditionalSelectGen<usize, f64>) {
+            select_operator::kFloat32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Add_ConstOrV_Float32_f32_ConstOrV_Float32_f32_c9aa1(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(ConditionalSelectGen::<usize, f64>::select(this as *const ConditionalSelectGen<usize, f64>)), ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint64ToFloat32_ConstOrV_Word64_usize_a311d(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, f64>::bin_node(this as *const ConditionalSelectGen<usize, f64>))))).base,
+            select_operator::kFloat64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_70e1d(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(ConditionalSelectGen::<usize, f64>::select(this as *const ConditionalSelectGen<usize, f64>)), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint64ToFloat64_ConstOrV_Word64_usize_9f7dd(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, f64>::bin_node(this as *const ConditionalSelectGen<usize, f64>))))).base,
+            select_operator::kWord32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8376(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<usize, f64>::select(this as *const ConditionalSelectGen<usize, f64>)), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_6e747(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, f64>::bin_node(this as *const ConditionalSelectGen<usize, f64>))))).base,
+            select_operator::kWord64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Add_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a4498(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, f64>::select(this as *const ConditionalSelectGen<usize, f64>)), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, f64>::bin_node(this as *const ConditionalSelectGen<usize, f64>))).base,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_Is32_const_474b8(this: *const Self) -> bool { false }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UInt64ConditionalSelectGen_f32_vtable {
-    pub AddBinopUse: unsafe fn(*mut UInt64ConditionalSelectGen_f32) -> OpIndex,
-    pub Is32: unsafe fn(*const UInt64ConditionalSelectGen_f32) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UInt64ConditionalSelectGen_f32 {
-    pub base: ConditionalSelectGen_usize_f32,
-}
-
-pub static UInt64ConditionalSelectGen_f32_VTABLE: rt::Const<(rt::VTable<UInt64ConditionalSelectGen_f32_vtable>,)> =
+pub static UInt64ConditionalSelectGen_f32_VTABLE: rt::Const<(rt::VTable<UInt64ConditionalSelectGen_vtable<f32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UInt64ConditionalSelectGen_f32_vtable {
-            AddBinopUse: UInt64ConditionalSelectGen_f32::AddBinopUse,
-            Is32: UInt64ConditionalSelectGen_f32::Is32,
+        slots: UInt64ConditionalSelectGen_vtable::<f32> {
+            AddBinopUse: UInt64ConditionalSelectGen::<f32>::turboshaft_select_combine_unittest_AddBinopUse_94ba7,
+            Is32: UInt64ConditionalSelectGen::<f32>::turboshaft_select_combine_unittest_Is32_const_f9943,
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UInt64ConditionalSelectGen_f32 {
+impl UInt64ConditionalSelectGen<f32> {
     #[inline]
     pub unsafe fn new(
-        p1: *mut BufferedRawMachineAssemblerTester_f32,
+        p1: *mut BufferedRawMachineAssemblerTester<f32>,
         p2: GraphConfig,
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this = Self { base: ConditionalSelectGen_usize_f32::new(p1, p2, p3, p4) };
+        let mut this = Self { base: ConditionalSelectGen::<usize, f32>::turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_f32_ref_Graph_47164(p1, p2, p3, p4), _of: std::marker::PhantomData };
         this.base.vptr = &raw const UInt64ConditionalSelectGen_f32_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_AddBinopUse_94ba7(this: *mut Self) -> OpIndex {
+        let m = ConditionalSelectGen::<usize, f32>::m(this as *mut ConditionalSelectGen<usize, f32>);
+        match ConditionalSelectGen::<usize, f32>::select_op(this as *const ConditionalSelectGen<usize, f32>) {
+            select_operator::kFloat32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Add_ConstOrV_Float32_f32_ConstOrV_Float32_f32_c9aa1(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(ConditionalSelectGen::<usize, f32>::select(this as *const ConditionalSelectGen<usize, f32>)), ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint64ToFloat32_ConstOrV_Word64_usize_a311d(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, f32>::bin_node(this as *const ConditionalSelectGen<usize, f32>))))).base,
+            select_operator::kFloat64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_70e1d(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(ConditionalSelectGen::<usize, f32>::select(this as *const ConditionalSelectGen<usize, f32>)), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint64ToFloat64_ConstOrV_Word64_usize_9f7dd(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, f32>::bin_node(this as *const ConditionalSelectGen<usize, f32>))))).base,
+            select_operator::kWord32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8376(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<usize, f32>::select(this as *const ConditionalSelectGen<usize, f32>)), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_6e747(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, f32>::bin_node(this as *const ConditionalSelectGen<usize, f32>))))).base,
+            select_operator::kWord64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Add_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a4498(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, f32>::select(this as *const ConditionalSelectGen<usize, f32>)), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, f32>::bin_node(this as *const ConditionalSelectGen<usize, f32>))).base,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_Is32_const_f9943(this: *const Self) -> bool { false }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UInt64ConditionalSelectGen_u32_vtable {
-    pub AddBinopUse: unsafe fn(*mut UInt64ConditionalSelectGen_u32) -> OpIndex,
-    pub Is32: unsafe fn(*const UInt64ConditionalSelectGen_u32) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UInt64ConditionalSelectGen_u32 {
-    pub base: ConditionalSelectGen_usize_u32,
-}
-
-pub static UInt64ConditionalSelectGen_u32_VTABLE: rt::Const<(rt::VTable<UInt64ConditionalSelectGen_u32_vtable>,)> =
+pub static UInt64ConditionalSelectGen_u32_VTABLE: rt::Const<(rt::VTable<UInt64ConditionalSelectGen_vtable<u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UInt64ConditionalSelectGen_u32_vtable {
-            AddBinopUse: UInt64ConditionalSelectGen_u32::AddBinopUse,
-            Is32: UInt64ConditionalSelectGen_u32::Is32,
+        slots: UInt64ConditionalSelectGen_vtable::<u32> {
+            AddBinopUse: UInt64ConditionalSelectGen::<u32>::turboshaft_select_combine_unittest_AddBinopUse_f016f,
+            Is32: UInt64ConditionalSelectGen::<u32>::turboshaft_select_combine_unittest_Is32_const_2df7e,
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UInt64ConditionalSelectGen_u32 {
+impl UInt64ConditionalSelectGen<u32> {
     #[inline]
-    pub unsafe fn new(
-        p1: *mut BufferedRawMachineAssemblerTester_u32,
+    pub unsafe fn new_BufferedRawMachineAssemblerTester_u32_ref(
+        p1: *mut BufferedRawMachineAssemblerTester<u32>,
         p2: GraphConfig,
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this = Self { base: ConditionalSelectGen_usize_u32::new(p1, p2, p3, p4) };
+        let mut this = Self { base: ConditionalSelectGen::<usize, u32>::turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_u32_ref_Graph_2d021(p1, p2, p3, p4), _of: std::marker::PhantomData };
         this.base.vptr = &raw const UInt64ConditionalSelectGen_u32_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_AddBinopUse_f016f(this: *mut Self) -> OpIndex {
+        let m = ConditionalSelectGen::<usize, u32>::m(this as *mut ConditionalSelectGen<usize, u32>);
+        match ConditionalSelectGen::<usize, u32>::select_op(this as *const ConditionalSelectGen<usize, u32>) {
+            select_operator::kFloat32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Add_ConstOrV_Float32_f32_ConstOrV_Float32_f32_c9aa1(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(ConditionalSelectGen::<usize, u32>::select(this as *const ConditionalSelectGen<usize, u32>)), ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint64ToFloat32_ConstOrV_Word64_usize_a311d(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, u32>::bin_node(this as *const ConditionalSelectGen<usize, u32>))))).base,
+            select_operator::kFloat64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_70e1d(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(ConditionalSelectGen::<usize, u32>::select(this as *const ConditionalSelectGen<usize, u32>)), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint64ToFloat64_ConstOrV_Word64_usize_9f7dd(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, u32>::bin_node(this as *const ConditionalSelectGen<usize, u32>))))).base,
+            select_operator::kWord32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8376(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<usize, u32>::select(this as *const ConditionalSelectGen<usize, u32>)), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_6e747(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, u32>::bin_node(this as *const ConditionalSelectGen<usize, u32>))))).base,
+            select_operator::kWord64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Add_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a4498(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, u32>::select(this as *const ConditionalSelectGen<usize, u32>)), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, u32>::bin_node(this as *const ConditionalSelectGen<usize, u32>))).base,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_select_combine_unittest_Is32_const_2df7e(this: *const Self) -> bool { false }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UInt64ConditionalSelectGen_usize_vtable {
-    pub AddBinopUse: unsafe fn(*mut UInt64ConditionalSelectGen_usize) -> OpIndex,
-    pub Is32: unsafe fn(*const UInt64ConditionalSelectGen_usize) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UInt64ConditionalSelectGen_usize {
-    pub base: ConditionalSelectGen_usize_usize,
-}
-
-pub static UInt64ConditionalSelectGen_usize_VTABLE: rt::Const<(rt::VTable<UInt64ConditionalSelectGen_usize_vtable>,)> =
+pub static UInt64ConditionalSelectGen_usize_VTABLE: rt::Const<(rt::VTable<UInt64ConditionalSelectGen_vtable<usize>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UInt64ConditionalSelectGen_usize_vtable {
-            AddBinopUse: UInt64ConditionalSelectGen_usize::AddBinopUse,
-            Is32: UInt64ConditionalSelectGen_usize::Is32,
+        slots: UInt64ConditionalSelectGen_vtable::<usize> {
+            AddBinopUse: UInt64ConditionalSelectGen::<usize>::turboshaft_select_combine_unittest_AddBinopUse_2803e,
+            Is32: UInt64ConditionalSelectGen::<usize>::turboshaft_select_combine_unittest_Is32_const_3dc88,
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UInt64ConditionalSelectGen_usize {
+impl UInt64ConditionalSelectGen<usize> {
     #[inline]
-    pub unsafe fn new(
-        p1: *mut BufferedRawMachineAssemblerTester_usize,
+    pub unsafe fn new_BufferedRawMachineAssemblerTester_usize_ref(
+        p1: *mut BufferedRawMachineAssemblerTester<usize>,
         p2: GraphConfig,
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this = Self { base: ConditionalSelectGen_usize_usize::new(p1, p2, p3, p4) };
+        let mut this = Self { base: ConditionalSelectGen::<usize, usize>::turboshaft_select_combine_unittest_new_BufferedRawMachineAssemblerTester_usize_ref_Gra_8f3a2(p1, p2, p3, p4), _of: std::marker::PhantomData };
         this.base.vptr = &raw const UInt64ConditionalSelectGen_usize_VTABLE.0.0.slots as *const rt::Table;
         this
     }
-}
 
-impl UInt64ConditionalSelectGen_f64 {
     #[inline]
-    pub unsafe fn AddBinopUse(this: *mut Self) -> OpIndex {
-        let m: *mut BufferedRawMachineAssemblerTester_f64 =
-            ConditionalSelectGen_usize_f64::m(this as *mut ConditionalSelectGen_usize_f64);
-        match ConditionalSelectGen_usize_f64::select_op(this as *const ConditionalSelectGen_usize_f64) {
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Float32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(ConditionalSelectGen_usize_f64::select(
-                        this as *const ConditionalSelectGen_usize_f64,
-                    )),
-                    ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface_2b4a::ChangeUint64ToFloat32(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_f64::bin_node(
-                            this as *const ConditionalSelectGen_usize_f64,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Float64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(ConditionalSelectGen_usize_f64::select(
-                        this as *const ConditionalSelectGen_usize_f64,
-                    )),
-                    ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_2b4a::ChangeUint64ToFloat64(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_f64::bin_node(
-                            this as *const ConditionalSelectGen_usize_f64,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Word32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_usize_f64::select(
-                        this as *const ConditionalSelectGen_usize_f64,
-                    )),
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::TruncateWord64ToWord32(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_f64::bin_node(
-                            this as *const ConditionalSelectGen_usize_f64,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Word64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_f64::select(
-                        this as *const ConditionalSelectGen_usize_f64,
-                    )),
-                    ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_f64::bin_node(
-                        this as *const ConditionalSelectGen_usize_f64,
-                    )),
-                )
-                .base;
-            }
+    pub unsafe fn turboshaft_select_combine_unittest_AddBinopUse_2803e(this: *mut Self) -> OpIndex {
+        let m = ConditionalSelectGen::<usize, usize>::m(this as *mut ConditionalSelectGen<usize, usize>);
+        match ConditionalSelectGen::<usize, usize>::select_op(this as *const ConditionalSelectGen<usize, usize>) {
+            select_operator::kFloat32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Add_ConstOrV_Float32_f32_ConstOrV_Float32_f32_c9aa1(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(ConditionalSelectGen::<usize, usize>::select(this as *const ConditionalSelectGen<usize, usize>)), ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint64ToFloat32_ConstOrV_Word64_usize_a311d(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, usize>::bin_node(this as *const ConditionalSelectGen<usize, usize>))))).base,
+            select_operator::kFloat64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_70e1d(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(ConditionalSelectGen::<usize, usize>::select(this as *const ConditionalSelectGen<usize, usize>)), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_ChangeUint64ToFloat64_ConstOrV_Word64_usize_9f7dd(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, usize>::bin_node(this as *const ConditionalSelectGen<usize, usize>))))).base,
+            select_operator::kWord32 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8376(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(ConditionalSelectGen::<usize, usize>::select(this as *const ConditionalSelectGen<usize, usize>)), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_6e747(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, usize>::bin_node(this as *const ConditionalSelectGen<usize, usize>))))).base,
+            select_operator::kWord64 => return AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Add_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a4498(&raw mut (*m).base.base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, usize>::select(this as *const ConditionalSelectGen<usize, usize>)), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(ConditionalSelectGen::<usize, usize>::bin_node(this as *const ConditionalSelectGen<usize, usize>))).base,
             _ => {}
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
-}
 
-impl UInt64ConditionalSelectGen_f32 {
     #[inline]
-    pub unsafe fn AddBinopUse(this: *mut Self) -> OpIndex {
-        let m: *mut BufferedRawMachineAssemblerTester_f32 =
-            ConditionalSelectGen_usize_f32::m(this as *mut ConditionalSelectGen_usize_f32);
-        match ConditionalSelectGen_usize_f32::select_op(this as *const ConditionalSelectGen_usize_f32) {
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Float32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(ConditionalSelectGen_usize_f32::select(
-                        this as *const ConditionalSelectGen_usize_f32,
-                    )),
-                    ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface_2b4a::ChangeUint64ToFloat32(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_f32::bin_node(
-                            this as *const ConditionalSelectGen_usize_f32,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Float64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(ConditionalSelectGen_usize_f32::select(
-                        this as *const ConditionalSelectGen_usize_f32,
-                    )),
-                    ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_2b4a::ChangeUint64ToFloat64(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_f32::bin_node(
-                            this as *const ConditionalSelectGen_usize_f32,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Word32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_usize_f32::select(
-                        this as *const ConditionalSelectGen_usize_f32,
-                    )),
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::TruncateWord64ToWord32(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_f32::bin_node(
-                            this as *const ConditionalSelectGen_usize_f32,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Word64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_f32::select(
-                        this as *const ConditionalSelectGen_usize_f32,
-                    )),
-                    ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_f32::bin_node(
-                        this as *const ConditionalSelectGen_usize_f32,
-                    )),
-                )
-                .base;
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl UInt64ConditionalSelectGen_u32 {
-    #[inline]
-    pub unsafe fn AddBinopUse(this: *mut Self) -> OpIndex {
-        let m: *mut BufferedRawMachineAssemblerTester_u32 =
-            ConditionalSelectGen_usize_u32::m(this as *mut ConditionalSelectGen_usize_u32);
-        match ConditionalSelectGen_usize_u32::select_op(this as *const ConditionalSelectGen_usize_u32) {
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Float32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(ConditionalSelectGen_usize_u32::select(
-                        this as *const ConditionalSelectGen_usize_u32,
-                    )),
-                    ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface_2b4a::ChangeUint64ToFloat32(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_u32::bin_node(
-                            this as *const ConditionalSelectGen_usize_u32,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Float64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(ConditionalSelectGen_usize_u32::select(
-                        this as *const ConditionalSelectGen_usize_u32,
-                    )),
-                    ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_2b4a::ChangeUint64ToFloat64(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_u32::bin_node(
-                            this as *const ConditionalSelectGen_usize_u32,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Word32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_usize_u32::select(
-                        this as *const ConditionalSelectGen_usize_u32,
-                    )),
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::TruncateWord64ToWord32(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_u32::bin_node(
-                            this as *const ConditionalSelectGen_usize_u32,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Word64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_u32::select(
-                        this as *const ConditionalSelectGen_usize_u32,
-                    )),
-                    ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_u32::bin_node(
-                        this as *const ConditionalSelectGen_usize_u32,
-                    )),
-                )
-                .base;
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl UInt64ConditionalSelectGen_usize {
-    #[inline]
-    pub unsafe fn AddBinopUse(this: *mut Self) -> OpIndex {
-        let m: *mut BufferedRawMachineAssemblerTester_usize =
-            ConditionalSelectGen_usize_usize::m(this as *mut ConditionalSelectGen_usize_usize);
-        match ConditionalSelectGen_usize_usize::select_op(this as *const ConditionalSelectGen_usize_usize) {
-            select_operator::kFloat32 => {
-                return AssemblerOpInterface_2b4a::Float32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float32_f32::new_OpIndex(ConditionalSelectGen_usize_usize::select(
-                        this as *const ConditionalSelectGen_usize_usize,
-                    )),
-                    ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface_2b4a::ChangeUint64ToFloat32(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_usize::bin_node(
-                            this as *const ConditionalSelectGen_usize_usize,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kFloat64 => {
-                return AssemblerOpInterface_2b4a::Float64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Float64_f64::new_OpIndex(ConditionalSelectGen_usize_usize::select(
-                        this as *const ConditionalSelectGen_usize_usize,
-                    )),
-                    ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_2b4a::ChangeUint64ToFloat64(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_usize::bin_node(
-                            this as *const ConditionalSelectGen_usize_usize,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord32 => {
-                return AssemblerOpInterface_2b4a::Word32Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word32_u32::new_OpIndex(ConditionalSelectGen_usize_usize::select(
-                        this as *const ConditionalSelectGen_usize_usize,
-                    )),
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::TruncateWord64ToWord32(
-                        &raw mut (*m)
-                            .base
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_usize::bin_node(
-                            this as *const ConditionalSelectGen_usize_usize,
-                        )),
-                    )),
-                )
-                .base;
-            }
-            select_operator::kWord64 => {
-                return AssemblerOpInterface_2b4a::Word64Add(
-                    &raw mut (*m)
-                        .base
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_usize::select(
-                        this as *const ConditionalSelectGen_usize_usize,
-                    )),
-                    ConstOrV_Word64_usize::new_OpIndex(ConditionalSelectGen_usize_usize::bin_node(
-                        this as *const ConditionalSelectGen_usize_usize,
-                    )),
-                )
-                .base;
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl UInt64ConditionalSelectGen_f64 {
-    #[inline]
-    pub unsafe fn Is32(this: *const Self) -> bool { false }
-}
-
-impl UInt64ConditionalSelectGen_f32 {
-    #[inline]
-    pub unsafe fn Is32(this: *const Self) -> bool { false }
-}
-
-impl UInt64ConditionalSelectGen_u32 {
-    #[inline]
-    pub unsafe fn Is32(this: *const Self) -> bool { false }
-}
-
-impl UInt64ConditionalSelectGen_usize {
-    #[inline]
-    pub unsafe fn Is32(this: *const Self) -> bool { false }
+    pub unsafe fn turboshaft_select_combine_unittest_Is32_const_3dc88(this: *const Self) -> bool { false }
 }
 
 pub static int32_cmp_opcodes: rt::Const<[TurboshaftComparison; 5]> = rt::Const::new([
@@ -4454,10 +2177,12 @@ impl TurboshaftSelectCombineTest_Word32SelectCombineInt32CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int32_cmp_opcodes.p()) {
                 for bin in rt::values_in(int32_bin_opcodes.p()) {
-                    rt::local!(m, BufferedRawMachineAssemblerTester_u32);
-                    BufferedRawMachineAssemblerTester_u32::ctor_MachineType_e398(
+                    rt::local!(m, BufferedRawMachineAssemblerTester<u32>);
+                    BufferedRawMachineAssemblerTester::<u32>::ctor_MachineType_e398(
                         m,
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Uint32(),
@@ -4465,26 +2190,22 @@ impl TurboshaftSelectCombineTest_Word32SelectCombineInt32CompareZero_Test {
                         MachineType::Int32(),
                     );
                     let _m = rt::guard(m);
-                    let mut gen_ = UInt32ConditionalSelectGen_u32::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester_u32::Parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester_u32::Parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester_u32::Parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester_u32::Parameter(m, 3);
-                    ConditionalSelectGen_u32_u32::BuildGraph(
-                        &raw mut gen_.base,
-                        select_operator::kWord32,
-                        lhs,
-                        rhs,
-                        tval,
-                        fval,
+                    let mut gen_ = UInt32ConditionalSelectGen::<u32>::new_BufferedRawMachineAssemblerTester_u32_ref(
+                        m, config, cmp, bin,
                     );
+                    let lhs = BufferedRawMachineAssemblerTester::<u32>::Parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::<u32>::Parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::<u32>::Parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::<u32>::Parameter(m, 3);
+                    ConditionalSelectGen::<u32, u32>::turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_a1c8d(&raw mut gen_.base, select_operator::kWord32, lhs, rhs, tval, fval);
                     let range_4 = ValueHelper::uint32_vector();
                     for a in rt::values(range_4.begin(), range_4.end()) {
                         let range_5 = ValueHelper::uint32_vector();
                         for b in rt::values(range_5.begin(), range_5.end()) {
-                            let expected = ConditionalSelectGen_u32_u32::expected(&raw mut gen_.base, a, b, 2, 1);
-                            let actual = BufferedRawMachineAssemblerTester_u32::Call_u32_u32_i32_i32(m, a, b, 2, 1);
-                            let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                            let expected =
+                                ConditionalSelectGen::<u32, u32>::expected_u32(&raw mut gen_.base, a, b, 2, 1);
+                            let actual = BufferedRawMachineAssemblerTester::<u32>::Call_u32_u32_i32_i32(m, a, b, 2, 1);
+                            let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                             rt::check!(_cmp, V8_Fatal, c"expected == actual");
                         }
                     }
@@ -4495,7 +2216,7 @@ impl TurboshaftSelectCombineTest_Word32SelectCombineInt32CompareZero_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSelectCombineTest_Word32SelectCombineInt32CompareZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4511,7 +2232,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word32SelectCombineInt32CompareZ
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c9de);
-        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word32SelectCombineInt32CompareZero".as_ptr(),
@@ -4524,7 +2245,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word32SelectCombineInt32CompareZ
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4533,16 +2254,20 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word32SelectCombineInt32CompareZ
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 270,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 270,
             ),
             unique_ptr_c9de::release({
-                *t_4.p() = make_unique_4c67();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftSelectCombineTest_Word32SelectCombineInt32CompareZero_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftSelectCombineTest_Word32SelectCombineInt32CompareZero_Test,
+                >::internal_new_e1291());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4551,7 +2276,9 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word32SelectCombineInt32CompareZ
 
 impl TurboshaftSelectCombineTest_Word32SelectCombineInt32CompareZero_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -4599,10 +2326,12 @@ impl TurboshaftSelectCombineTest_Word64SelectCombineInt32CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int32_cmp_opcodes.p()) {
                 for bin in rt::values_in(int32_bin_opcodes.p()) {
-                    rt::local!(m, BufferedRawMachineAssemblerTester_usize);
-                    BufferedRawMachineAssemblerTester_usize::ctor_MachineType_0efe(
+                    rt::local!(m, BufferedRawMachineAssemblerTester<usize>);
+                    BufferedRawMachineAssemblerTester::<usize>::ctor_MachineType_0efe(
                         m,
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Uint32(),
@@ -4610,28 +2339,29 @@ impl TurboshaftSelectCombineTest_Word64SelectCombineInt32CompareZero_Test {
                         MachineType::Uint64(),
                     );
                     let _m = rt::guard(m);
-                    let mut gen_ = UInt32ConditionalSelectGen_usize::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester_usize::Parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester_usize::Parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester_usize::Parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester_usize::Parameter(m, 3);
-                    ConditionalSelectGen_u32_usize::BuildGraph(
-                        &raw mut gen_.base,
-                        select_operator::kWord64,
-                        lhs,
-                        rhs,
-                        tval,
-                        fval,
+                    let mut gen_ = UInt32ConditionalSelectGen::<usize>::new_BufferedRawMachineAssemblerTester_usize_ref(
+                        m, config, cmp, bin,
                     );
+                    let lhs = BufferedRawMachineAssemblerTester::<usize>::Parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::<usize>::Parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::<usize>::Parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::<usize>::Parameter(m, 3);
+                    ConditionalSelectGen::<u32, usize>::turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_b3abf(&raw mut gen_.base, select_operator::kWord64, lhs, rhs, tval, fval);
                     let range_4 = ValueHelper::uint32_vector();
                     for a in rt::values(range_4.begin(), range_4.end()) {
                         let range_5 = ValueHelper::uint32_vector();
                         for b in rt::values(range_5.begin(), range_5.end()) {
                             let c: usize = 2;
                             let d: usize = 1;
-                            let expected = ConditionalSelectGen_u32_usize::expected(&raw mut gen_.base, a, b, c, d);
+                            let expected = ConditionalSelectGen::<u32, usize>::expected_u32_u32_usize_usize(
+                                &raw mut gen_.base,
+                                a,
+                                b,
+                                c,
+                                d,
+                            );
                             let actual =
-                                BufferedRawMachineAssemblerTester_usize::Call_u32_u32_usize_usize(m, a, b, c, d);
+                                BufferedRawMachineAssemblerTester::<usize>::Call_u32_u32_usize_usize(m, a, b, c, d);
                             let _cmp = CmpEQImpl_usize_usize(expected, actual);
                             rt::check!(_cmp, V8_Fatal, c"expected == actual");
                         }
@@ -4643,7 +2373,7 @@ impl TurboshaftSelectCombineTest_Word64SelectCombineInt32CompareZero_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSelectCombineTest_Word64SelectCombineInt32CompareZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4659,7 +2389,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word64SelectCombineInt32CompareZ
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_426f);
-        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64SelectCombineInt32CompareZero".as_ptr(),
@@ -4672,7 +2402,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word64SelectCombineInt32CompareZ
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4681,16 +2411,20 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word64SelectCombineInt32CompareZ
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 300,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 300,
             ),
             unique_ptr_426f::release({
-                *t_4.p() = make_unique_63eb();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftSelectCombineTest_Word64SelectCombineInt32CompareZero_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftSelectCombineTest_Word64SelectCombineInt32CompareZero_Test,
+                >::internal_new_e429d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4699,7 +2433,9 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word64SelectCombineInt32CompareZ
 
 impl TurboshaftSelectCombineTest_Word64SelectCombineInt32CompareZero_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -4747,10 +2483,12 @@ impl TurboshaftSelectCombineTest_Float32SelectCombineInt32CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int32_cmp_opcodes.p()) {
                 for bin in rt::values_in(int32_bin_opcodes.p()) {
-                    rt::local!(m, BufferedRawMachineAssemblerTester_f32);
-                    BufferedRawMachineAssemblerTester_f32::ctor_MachineType_5998(
+                    rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
+                    BufferedRawMachineAssemblerTester::<f32>::ctor_MachineType_5998(
                         m,
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Uint32(),
@@ -4758,28 +2496,23 @@ impl TurboshaftSelectCombineTest_Float32SelectCombineInt32CompareZero_Test {
                         MachineType::Float32(),
                     );
                     let _m = rt::guard(m);
-                    let mut gen_ = UInt32ConditionalSelectGen_f32::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester_f32::Parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester_f32::Parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester_f32::Parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester_f32::Parameter(m, 3);
-                    ConditionalSelectGen_u32_f32::BuildGraph(
-                        &raw mut gen_.base,
-                        select_operator::kFloat32,
-                        lhs,
-                        rhs,
-                        tval,
-                        fval,
-                    );
+                    let mut gen_ = UInt32ConditionalSelectGen::<f32>::new(m, config, cmp, bin);
+                    let lhs = BufferedRawMachineAssemblerTester::<f32>::Parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::<f32>::Parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::<f32>::Parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::<f32>::Parameter(m, 3);
+                    ConditionalSelectGen::<u32, f32>::turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_49f44(&raw mut gen_.base, select_operator::kFloat32, lhs, rhs, tval, fval);
                     let range_4 = ValueHelper::uint32_vector();
                     for a in rt::values(range_4.begin(), range_4.end()) {
                         let range_5 = ValueHelper::uint32_vector();
                         for b in rt::values(range_5.begin(), range_5.end()) {
-                            let expected = ConditionalSelectGen_u32_f32::expected(&raw mut gen_.base, a, b, 2.0, 1.0);
-                            let actual = BufferedRawMachineAssemblerTester_f32::Call_u32_u32_f32_f32(m, a, b, 2.0, 1.0);
+                            let expected =
+                                ConditionalSelectGen::<u32, f32>::expected(&raw mut gen_.base, a, b, 2.0, 1.0);
+                            let actual =
+                                BufferedRawMachineAssemblerTester::<f32>::Call_u32_u32_f32_f32(m, a, b, 2.0, 1.0);
                             let _cmp = CmpEQImpl_90ae(
-                                FloatCompareWrapper_f32::new(expected),
-                                FloatCompareWrapper_f32::new(actual),
+                                FloatCompareWrapper::<f32>::new(expected),
+                                FloatCompareWrapper::<f32>::new(actual),
                             );
                             rt::check!(_cmp, V8_Fatal, c"FloatWrapper(expected) == FloatWrapper(actual)");
                         }
@@ -4791,7 +2524,7 @@ impl TurboshaftSelectCombineTest_Float32SelectCombineInt32CompareZero_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSelectCombineTest_Float32SelectCombineInt32CompareZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4807,7 +2540,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float32SelectCombineInt32Compare
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ef2d);
-        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float32SelectCombineInt32CompareZero".as_ptr(),
@@ -4820,7 +2553,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float32SelectCombineInt32Compare
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4829,16 +2562,20 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float32SelectCombineInt32Compare
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 332,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 332,
             ),
             unique_ptr_ef2d::release({
-                *t_4.p() = make_unique_3f10();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftSelectCombineTest_Float32SelectCombineInt32CompareZero_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftSelectCombineTest_Float32SelectCombineInt32CompareZero_Test,
+                >::internal_new_1efe3());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4847,7 +2584,9 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float32SelectCombineInt32Compare
 
 impl TurboshaftSelectCombineTest_Float32SelectCombineInt32CompareZero_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -4895,10 +2634,12 @@ impl TurboshaftSelectCombineTest_Float64SelectCombineInt32CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int32_cmp_opcodes.p()) {
                 for bin in rt::values_in(int32_bin_opcodes.p()) {
-                    rt::local!(m, BufferedRawMachineAssemblerTester_f64);
-                    BufferedRawMachineAssemblerTester_f64::ctor_MachineType_424d(
+                    rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
+                    BufferedRawMachineAssemblerTester::<f64>::ctor_MachineType_424d(
                         m,
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Uint32(),
@@ -4906,28 +2647,25 @@ impl TurboshaftSelectCombineTest_Float64SelectCombineInt32CompareZero_Test {
                         MachineType::Float64(),
                     );
                     let _m = rt::guard(m);
-                    let mut gen_ = UInt32ConditionalSelectGen_f64::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester_f64::Parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester_f64::Parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester_f64::Parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester_f64::Parameter(m, 3);
-                    ConditionalSelectGen_u32_f64::BuildGraph(
-                        &raw mut gen_.base,
-                        select_operator::kFloat64,
-                        lhs,
-                        rhs,
-                        tval,
-                        fval,
+                    let mut gen_ = UInt32ConditionalSelectGen::<f64>::new_BufferedRawMachineAssemblerTester_f64_ref(
+                        m, config, cmp, bin,
                     );
+                    let lhs = BufferedRawMachineAssemblerTester::<f64>::Parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::<f64>::Parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::<f64>::Parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::<f64>::Parameter(m, 3);
+                    ConditionalSelectGen::<u32, f64>::turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_e4637(&raw mut gen_.base, select_operator::kFloat64, lhs, rhs, tval, fval);
                     let range_4 = ValueHelper::uint32_vector();
                     for a in rt::values(range_4.begin(), range_4.end()) {
                         let range_5 = ValueHelper::uint32_vector();
                         for b in rt::values(range_5.begin(), range_5.end()) {
-                            let expected = ConditionalSelectGen_u32_f64::expected(&raw mut gen_.base, a, b, 2.0, 1.0);
-                            let actual = BufferedRawMachineAssemblerTester_f64::Call_u32_u32_f64_f64(m, a, b, 2.0, 1.0);
+                            let expected =
+                                ConditionalSelectGen::<u32, f64>::expected_f64(&raw mut gen_.base, a, b, 2.0, 1.0);
+                            let actual =
+                                BufferedRawMachineAssemblerTester::<f64>::Call_u32_u32_f64_f64(m, a, b, 2.0, 1.0);
                             let _cmp = CmpEQImpl_e87b(
-                                FloatCompareWrapper_f64::new(expected),
-                                FloatCompareWrapper_f64::new(actual),
+                                FloatCompareWrapper::<f64>::new(expected),
+                                FloatCompareWrapper::<f64>::new(actual),
                             );
                             rt::check!(_cmp, V8_Fatal, c"DoubleWrapper(expected) == DoubleWrapper(actual)");
                         }
@@ -4939,7 +2677,7 @@ impl TurboshaftSelectCombineTest_Float64SelectCombineInt32CompareZero_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSelectCombineTest_Float64SelectCombineInt32CompareZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4955,7 +2693,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float64SelectCombineInt32Compare
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_18f0_218f0);
-        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64SelectCombineInt32CompareZero".as_ptr(),
@@ -4968,7 +2706,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float64SelectCombineInt32Compare
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4977,16 +2715,20 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float64SelectCombineInt32Compare
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 362,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 362,
             ),
             __Cr_unique_ptr_18f0_218f0::release({
-                *t_4.p() = make_unique_d974();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftSelectCombineTest_Float64SelectCombineInt32CompareZero_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftSelectCombineTest_Float64SelectCombineInt32CompareZero_Test,
+                >::internal_new_b90cc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4995,7 +2737,9 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float64SelectCombineInt32Compare
 
 impl TurboshaftSelectCombineTest_Float64SelectCombineInt32CompareZero_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 pub static int64_bin_opcodes: rt::Const<[TurboshaftBinop; 6]> = rt::Const::new([
@@ -5060,10 +2804,12 @@ impl TurboshaftSelectCombineTest_Word32SelectCombineInt64CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int64_cmp_opcodes.p()) {
                 for bin in rt::values_in(int64_bin_opcodes.p()) {
-                    rt::local!(m, BufferedRawMachineAssemblerTester_u32);
-                    BufferedRawMachineAssemblerTester_u32::ctor_MachineType_e398(
+                    rt::local!(m, BufferedRawMachineAssemblerTester<u32>);
+                    BufferedRawMachineAssemblerTester::<u32>::ctor_MachineType_e398(
                         m,
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint64(),
                         MachineType::Uint64(),
@@ -5071,26 +2817,28 @@ impl TurboshaftSelectCombineTest_Word32SelectCombineInt64CompareZero_Test {
                         MachineType::Int32(),
                     );
                     let _m = rt::guard(m);
-                    let mut gen_ = UInt64ConditionalSelectGen_u32::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester_u32::Parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester_u32::Parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester_u32::Parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester_u32::Parameter(m, 3);
-                    ConditionalSelectGen_usize_u32::BuildGraph(
-                        &raw mut gen_.base,
-                        select_operator::kWord32,
-                        lhs,
-                        rhs,
-                        tval,
-                        fval,
+                    let mut gen_ = UInt64ConditionalSelectGen::<u32>::new_BufferedRawMachineAssemblerTester_u32_ref(
+                        m, config, cmp, bin,
                     );
+                    let lhs = BufferedRawMachineAssemblerTester::<u32>::Parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::<u32>::Parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::<u32>::Parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::<u32>::Parameter(m, 3);
+                    ConditionalSelectGen::<usize, u32>::turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_f6035(&raw mut gen_.base, select_operator::kWord32, lhs, rhs, tval, fval);
                     let range_4 = ValueHelper::uint64_vector();
                     for a in rt::values(range_4.begin(), range_4.end()) {
                         let range_5 = ValueHelper::uint64_vector();
                         for b in rt::values(range_5.begin(), range_5.end()) {
-                            let expected = ConditionalSelectGen_usize_u32::expected(&raw mut gen_.base, a, b, 2, 1);
-                            let actual = BufferedRawMachineAssemblerTester_u32::Call_usize_usize_i32_i32(m, a, b, 2, 1);
-                            let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                            let expected = ConditionalSelectGen::<usize, u32>::expected_usize_usize_u32_u32(
+                                &raw mut gen_.base,
+                                a,
+                                b,
+                                2,
+                                1,
+                            );
+                            let actual =
+                                BufferedRawMachineAssemblerTester::<u32>::Call_usize_usize_i32_i32(m, a, b, 2, 1);
+                            let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                             rt::check!(_cmp, V8_Fatal, c"expected == actual");
                         }
                     }
@@ -5101,7 +2849,7 @@ impl TurboshaftSelectCombineTest_Word32SelectCombineInt64CompareZero_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSelectCombineTest_Word32SelectCombineInt64CompareZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -5117,7 +2865,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word32SelectCombineInt64CompareZ
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d16);
-        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word32SelectCombineInt64CompareZero".as_ptr(),
@@ -5130,7 +2878,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word32SelectCombineInt64CompareZ
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5139,16 +2887,20 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word32SelectCombineInt64CompareZ
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 403,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 403,
             ),
             unique_ptr_3d16::release({
-                *t_4.p() = __Cr_make_unique_6445_712_e6445();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftSelectCombineTest_Word32SelectCombineInt64CompareZero_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftSelectCombineTest_Word32SelectCombineInt64CompareZero_Test,
+                >::internal_new_72e58());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5157,7 +2909,9 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word32SelectCombineInt64CompareZ
 
 impl TurboshaftSelectCombineTest_Word32SelectCombineInt64CompareZero_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -5205,10 +2959,12 @@ impl TurboshaftSelectCombineTest_Word64SelectCombineInt64CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int64_cmp_opcodes.p()) {
                 for bin in rt::values_in(int64_bin_opcodes.p()) {
-                    rt::local!(m, BufferedRawMachineAssemblerTester_usize);
-                    BufferedRawMachineAssemblerTester_usize::ctor_MachineType_0efe(
+                    rt::local!(m, BufferedRawMachineAssemblerTester<usize>);
+                    BufferedRawMachineAssemblerTester::<usize>::ctor_MachineType_0efe(
                         m,
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint64(),
                         MachineType::Uint64(),
@@ -5216,28 +2972,29 @@ impl TurboshaftSelectCombineTest_Word64SelectCombineInt64CompareZero_Test {
                         MachineType::Uint64(),
                     );
                     let _m = rt::guard(m);
-                    let mut gen_ = UInt64ConditionalSelectGen_usize::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester_usize::Parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester_usize::Parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester_usize::Parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester_usize::Parameter(m, 3);
-                    ConditionalSelectGen_usize_usize::BuildGraph(
-                        &raw mut gen_.base,
-                        select_operator::kWord64,
-                        lhs,
-                        rhs,
-                        tval,
-                        fval,
+                    let mut gen_ = UInt64ConditionalSelectGen::<usize>::new_BufferedRawMachineAssemblerTester_usize_ref(
+                        m, config, cmp, bin,
                     );
+                    let lhs = BufferedRawMachineAssemblerTester::<usize>::Parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::<usize>::Parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::<usize>::Parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::<usize>::Parameter(m, 3);
+                    ConditionalSelectGen::<usize, usize>::turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_68730(&raw mut gen_.base, select_operator::kWord64, lhs, rhs, tval, fval);
                     let range_4 = ValueHelper::uint64_vector();
                     for a in rt::values(range_4.begin(), range_4.end()) {
                         let range_5 = ValueHelper::uint64_vector();
                         for b in rt::values(range_5.begin(), range_5.end()) {
                             let c: usize = 2;
                             let d: usize = 1;
-                            let expected = ConditionalSelectGen_usize_usize::expected(&raw mut gen_.base, a, b, c, d);
+                            let expected = ConditionalSelectGen::<usize, usize>::expected_usize_usize_usize_usize(
+                                &raw mut gen_.base,
+                                a,
+                                b,
+                                c,
+                                d,
+                            );
                             let actual =
-                                BufferedRawMachineAssemblerTester_usize::Call_usize_usize_usize_usize(m, a, b, c, d);
+                                BufferedRawMachineAssemblerTester::<usize>::Call_usize_usize_usize_usize(m, a, b, c, d);
                             let _cmp = CmpEQImpl_usize_usize(expected, actual);
                             rt::check!(_cmp, V8_Fatal, c"expected == actual");
                         }
@@ -5249,7 +3006,7 @@ impl TurboshaftSelectCombineTest_Word64SelectCombineInt64CompareZero_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSelectCombineTest_Word64SelectCombineInt64CompareZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -5265,7 +3022,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word64SelectCombineInt64CompareZ
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3fa8);
-        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64SelectCombineInt64CompareZero".as_ptr(),
@@ -5278,7 +3035,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word64SelectCombineInt64CompareZ
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5287,16 +3044,20 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word64SelectCombineInt64CompareZ
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 433,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 433,
             ),
             unique_ptr_3fa8::release({
-                *t_4.p() = make_unique_f17d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftSelectCombineTest_Word64SelectCombineInt64CompareZero_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftSelectCombineTest_Word64SelectCombineInt64CompareZero_Test,
+                >::internal_new_6053d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5305,7 +3066,9 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Word64SelectCombineInt64CompareZ
 
 impl TurboshaftSelectCombineTest_Word64SelectCombineInt64CompareZero_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -5353,10 +3116,12 @@ impl TurboshaftSelectCombineTest_Float32SelectCombineInt64CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int64_cmp_opcodes.p()) {
                 for bin in rt::values_in(int64_bin_opcodes.p()) {
-                    rt::local!(m, BufferedRawMachineAssemblerTester_f32);
-                    BufferedRawMachineAssemblerTester_f32::ctor_MachineType_5998(
+                    rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
+                    BufferedRawMachineAssemblerTester::<f32>::ctor_MachineType_5998(
                         m,
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint64(),
                         MachineType::Uint64(),
@@ -5364,29 +3129,28 @@ impl TurboshaftSelectCombineTest_Float32SelectCombineInt64CompareZero_Test {
                         MachineType::Float32(),
                     );
                     let _m = rt::guard(m);
-                    let mut gen_ = UInt64ConditionalSelectGen_f32::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester_f32::Parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester_f32::Parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester_f32::Parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester_f32::Parameter(m, 3);
-                    ConditionalSelectGen_usize_f32::BuildGraph(
-                        &raw mut gen_.base,
-                        select_operator::kFloat32,
-                        lhs,
-                        rhs,
-                        tval,
-                        fval,
-                    );
+                    let mut gen_ = UInt64ConditionalSelectGen::<f32>::new(m, config, cmp, bin);
+                    let lhs = BufferedRawMachineAssemblerTester::<f32>::Parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::<f32>::Parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::<f32>::Parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::<f32>::Parameter(m, 3);
+                    ConditionalSelectGen::<usize, f32>::turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_6764a(&raw mut gen_.base, select_operator::kFloat32, lhs, rhs, tval, fval);
                     let range_4 = ValueHelper::uint64_vector();
                     for a in rt::values(range_4.begin(), range_4.end()) {
                         let range_5 = ValueHelper::uint64_vector();
                         for b in rt::values(range_5.begin(), range_5.end()) {
-                            let expected = ConditionalSelectGen_usize_f32::expected(&raw mut gen_.base, a, b, 2.0, 1.0);
+                            let expected = ConditionalSelectGen::<usize, f32>::expected_usize_usize_f32_f32(
+                                &raw mut gen_.base,
+                                a,
+                                b,
+                                2.0,
+                                1.0,
+                            );
                             let actual =
-                                BufferedRawMachineAssemblerTester_f32::Call_usize_usize_f32_f32(m, a, b, 2.0, 1.0);
+                                BufferedRawMachineAssemblerTester::<f32>::Call_usize_usize_f32_f32(m, a, b, 2.0, 1.0);
                             let _cmp = CmpEQImpl_90ae(
-                                FloatCompareWrapper_f32::new(expected),
-                                FloatCompareWrapper_f32::new(actual),
+                                FloatCompareWrapper::<f32>::new(expected),
+                                FloatCompareWrapper::<f32>::new(actual),
                             );
                             rt::check!(_cmp, V8_Fatal, c"FloatWrapper(expected) == FloatWrapper(actual)");
                         }
@@ -5398,7 +3162,7 @@ impl TurboshaftSelectCombineTest_Float32SelectCombineInt64CompareZero_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSelectCombineTest_Float32SelectCombineInt64CompareZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -5414,7 +3178,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float32SelectCombineInt64Compare
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b7fd_8b7fd);
-        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float32SelectCombineInt64CompareZero".as_ptr(),
@@ -5427,7 +3191,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float32SelectCombineInt64Compare
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5436,16 +3200,20 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float32SelectCombineInt64Compare
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 465,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 465,
             ),
             __Cr_unique_ptr_b7fd_8b7fd::release({
-                *t_4.p() = make_unique_3ac9();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftSelectCombineTest_Float32SelectCombineInt64CompareZero_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftSelectCombineTest_Float32SelectCombineInt64CompareZero_Test,
+                >::internal_new_17271());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5454,7 +3222,9 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float32SelectCombineInt64Compare
 
 impl TurboshaftSelectCombineTest_Float32SelectCombineInt64CompareZero_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -5502,10 +3272,12 @@ impl TurboshaftSelectCombineTest_Float64SelectCombineInt64CompareZero_Test {
         for config in rt::values_in(graph_configs.p()) {
             for cmp in rt::values_in(int64_cmp_opcodes.p()) {
                 for bin in rt::values_in(int64_bin_opcodes.p()) {
-                    rt::local!(m, BufferedRawMachineAssemblerTester_f64);
-                    BufferedRawMachineAssemblerTester_f64::ctor_MachineType_424d(
+                    rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
+                    BufferedRawMachineAssemblerTester::<f64>::ctor_MachineType_424d(
                         m,
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint64(),
                         MachineType::Uint64(),
@@ -5513,29 +3285,30 @@ impl TurboshaftSelectCombineTest_Float64SelectCombineInt64CompareZero_Test {
                         MachineType::Float64(),
                     );
                     let _m = rt::guard(m);
-                    let mut gen_ = UInt64ConditionalSelectGen_f64::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester_f64::Parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester_f64::Parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester_f64::Parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester_f64::Parameter(m, 3);
-                    ConditionalSelectGen_usize_f64::BuildGraph(
-                        &raw mut gen_.base,
-                        select_operator::kFloat64,
-                        lhs,
-                        rhs,
-                        tval,
-                        fval,
+                    let mut gen_ = UInt64ConditionalSelectGen::<f64>::new_BufferedRawMachineAssemblerTester_f64_ref(
+                        m, config, cmp, bin,
                     );
+                    let lhs = BufferedRawMachineAssemblerTester::<f64>::Parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::<f64>::Parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::<f64>::Parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::<f64>::Parameter(m, 3);
+                    ConditionalSelectGen::<usize, f64>::turboshaft_select_combine_unittest_BuildGraph_SelectOperator_OpIndex_OpIndex_OpIndex_OpIndex_59ded(&raw mut gen_.base, select_operator::kFloat64, lhs, rhs, tval, fval);
                     let range_4 = ValueHelper::uint64_vector();
                     for a in rt::values(range_4.begin(), range_4.end()) {
                         let range_5 = ValueHelper::uint64_vector();
                         for b in rt::values(range_5.begin(), range_5.end()) {
-                            let expected = ConditionalSelectGen_usize_f64::expected(&raw mut gen_.base, a, b, 2.0, 1.0);
+                            let expected = ConditionalSelectGen::<usize, f64>::expected_usize_usize_f64_f64(
+                                &raw mut gen_.base,
+                                a,
+                                b,
+                                2.0,
+                                1.0,
+                            );
                             let actual =
-                                BufferedRawMachineAssemblerTester_f64::Call_usize_usize_f64_f64(m, a, b, 2.0, 1.0);
+                                BufferedRawMachineAssemblerTester::<f64>::Call_usize_usize_f64_f64(m, a, b, 2.0, 1.0);
                             let _cmp = CmpEQImpl_e87b(
-                                FloatCompareWrapper_f64::new(expected),
-                                FloatCompareWrapper_f64::new(actual),
+                                FloatCompareWrapper::<f64>::new(expected),
+                                FloatCompareWrapper::<f64>::new(actual),
                             );
                             rt::check!(_cmp, V8_Fatal, c"DoubleWrapper(expected) == DoubleWrapper(actual)");
                         }
@@ -5547,7 +3320,7 @@ impl TurboshaftSelectCombineTest_Float64SelectCombineInt64CompareZero_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSelectCombineTest_Float64SelectCombineInt64CompareZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -5563,7 +3336,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float64SelectCombineInt64Compare
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_940a_d940a);
-        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64SelectCombineInt64CompareZero".as_ptr(),
@@ -5576,7 +3349,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float64SelectCombineInt64Compare
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5585,16 +3358,20 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float64SelectCombineInt64Compare
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 495,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(),
                 495,
             ),
             __Cr_unique_ptr_940a_d940a::release({
-                *t_4.p() = __Cr_make_unique_a288_712_6a288();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftSelectCombineTest_Float64SelectCombineInt64CompareZero_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftSelectCombineTest_Float64SelectCombineInt64CompareZero_Test,
+                >::internal_new_b7a09());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5603,5 +3380,7 @@ pub unsafe fn start_TurboshaftSelectCombineTest_Float64SelectCombineInt64Compare
 
 impl TurboshaftSelectCombineTest_Float64SelectCombineInt64CompareZero_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }

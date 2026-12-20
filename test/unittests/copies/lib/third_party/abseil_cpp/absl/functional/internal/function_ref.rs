@@ -14,41 +14,72 @@
 //
 // From third_party/abseil-cpp/absl/functional/internal/function_ref.h
 
-use crate::lib::__optional::optional::optional_i32;
+use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphSpec;
+use crate::lib::__functional::bind_front::__bind_front_t;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{
+    vector_FuzzBinopOp, vector_JsType, vector_Module, vector_ValueType, vector_i32, vector_u16,
+};
+use crate::lib::__vector::vector_bool::vector_bool;
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::json::value::Value;
+use crate::lib::list::{list_98dd, list_CopyableAny, list_c7b7, list_c801, list_i32};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::FastTypeIdType;
-use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::absl_AnyInvocable_fn_1c00c;
-use crate::lib::third_party::abseil_cpp::absl::functional::internal::function_ref::VoidPtr;
+use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::AnyInvocable;
+use crate::lib::third_party::abseil_cpp::absl::functional::internal::any_invocable::{CoreImpl_0_void_ce91, Impl};
+use crate::lib::third_party::abseil_cpp::absl::functional::internal::function_ref::{
+    VoidPtr, functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_2d677,
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_3fb7b,
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_4efc1,
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_ce603,
+    functional_internal_InvokeObject_VoidPtr_usize_73_44845, functional_internal_InvokeObject_VoidPtr_usize_73_7a53b,
+};
 use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatRawSink;
+use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
+use crate::lib::tuple::{
+    __Cr_tuple_39ed7, tuple_292b, tuple_8356, tuple_CopyableAny_7dda, tuple_WasmOpcode_7741, tuple_WasmOpcode_Float32,
+    tuple_WasmOpcode_Float32_Float32, tuple_WasmOpcode_ca5a, tuple_array_Simd128_4_a123, tuple_c20e, tuple_f893,
+    tuple_fff1, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_set_i32_set_i32,
+    tuple_string_Flags_vector_u16, tuple_string_Flags_vector_u8, tuple_string_string, tuple_vector_i32_i32,
+};
+use crate::src::common::simd128::Simd128;
 use crate::src::utils::boxed_float::Float32;
-use crate::test_::unittests::copies::lib::__functional::bind_front::__bind_front_t_member_FuzzTestFuzzerImpl_ptr;
+use crate::src::wasm::value_type::ValueType;
 use crate::test_::unittests::copies::lib::__functional::invoke::{
     __Cr_invoke_Lambda_ref_FuzzTest_ref_Lambda_ref_FuzzTest_ref_28_12dee,
     __Cr_invoke_Lambda_ref_FuzzTest_ref_Lambda_ref_FuzzTest_ref_28_1509f,
     __Cr_invoke_Lambda_ref_FuzzTest_ref_Lambda_ref_FuzzTest_ref_28_90887,
     __Cr_invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_28_14825,
-    __Cr_invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_28_e5d59, invoke_20d4, invoke_24e3, invoke_2c3b,
-    invoke_4c29, invoke_5cd5, invoke_687c, invoke_7249, invoke_HashKey_Hash_u8_i8_1_0_ref_usize,
-    invoke_HashKey_Hash_u8_u8_1_0_ref_usize, invoke_Lambda_ref, invoke_Lambda_ref_00e9, invoke_Lambda_ref_089e,
-    invoke_Lambda_ref_0ea5, invoke_Lambda_ref_205b, invoke_Lambda_ref_23bc, invoke_Lambda_ref_25e2,
-    invoke_Lambda_ref_2dc0, invoke_Lambda_ref_2e81, invoke_Lambda_ref_3367, invoke_Lambda_ref_3a5f,
-    invoke_Lambda_ref_3b12, invoke_Lambda_ref_3ba1, invoke_Lambda_ref_4873, invoke_Lambda_ref_50c6,
-    invoke_Lambda_ref_53f6, invoke_Lambda_ref_61d0, invoke_Lambda_ref_8bbc, invoke_Lambda_ref_90bb,
-    invoke_Lambda_ref_97f7, invoke_Lambda_ref_982c, invoke_Lambda_ref_9b20, invoke_Lambda_ref_FastTypeIdType_fn,
-    invoke_Lambda_ref_a0a2, invoke_Lambda_ref_a398, invoke_Lambda_ref_a4b8, invoke_Lambda_ref_a7c6,
-    invoke_Lambda_ref_a920, invoke_Lambda_ref_b8e6, invoke_Lambda_ref_cd12, invoke_Lambda_ref_cf14,
-    invoke_Lambda_ref_cfea, invoke_Lambda_ref_dcf5, invoke_Lambda_ref_dfa9, invoke_Lambda_ref_e88f,
-    invoke_Lambda_ref_eae0, invoke_Lambda_ref_ed20, invoke_Lambda_ref_ed2f, invoke_Lambda_ref_ed99,
-    invoke_Lambda_ref_ef7e, invoke_Lambda_ref_f82b, invoke_Lambda_ref_string_view_Cord_ref,
-    invoke_Lambda_ref_void_ptr_usize, invoke_aeb5, invoke_bd9d, invoke_c49f, invoke_eebd, invoke_f18f, invoke_f83b,
-    invoke_fca1, invoke_fn_ref_Float32_Float32,
+    __Cr_invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_28_e5d59, invoke_2c3b, invoke_4c29, invoke_5cd5,
+    invoke_687c, invoke_7249, invoke_HashKey_Hash_u8_i8_1_0_ref_usize, invoke_HashKey_Hash_u8_u8_1_0_ref_usize,
+    invoke_Lambda_ref, invoke_Lambda_ref_205b, invoke_Lambda_ref_2dc0, invoke_Lambda_ref_3a5f, invoke_Lambda_ref_982c,
+    invoke_Lambda_ref_9b20, invoke_Lambda_ref_FastTypeIdType_fn, invoke_Lambda_ref_b8e6, invoke_Lambda_ref_e88f,
+    invoke_Lambda_ref_eae0, invoke_Lambda_ref_ed20, invoke_Lambda_ref_f82b, invoke_Lambda_ref_string_view_Cord_ref,
+    invoke_Lambda_ref_void_ptr_usize, invoke_aeb5, invoke_bd9d, invoke_c49f, invoke_f18f, invoke_f83b,
+    invoke_fn_ref_Float32_Float32,
 };
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::types::span::Span_const_string;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    HashKey_20ff, HashKey_7208, HashKey_864a, HashKey_Hash_Regexp_ptr_1_0, HashKey_Hash_State_ptr_1_0,
-    HashKey_Hash_u16_u16_1_0, HashKey_Hash_u32_i32_1_0, HashKey_Hash_u8_i8_1_0, HashKey_Hash_u8_u8_1_0,
+use crate::test_::unittests::copies::lib::list::list_24c3;
+use crate::test_::unittests::copies::lib::tuple::{
+    __Cr___tuple_impl_c7c5_0c7c5, __tuple_impl_0162, __tuple_impl_0955, __tuple_impl_0d2a, __tuple_impl_10e1,
+    __tuple_impl_188b, __tuple_impl_2773, __tuple_impl_3030, __tuple_impl_30aa, __tuple_impl_37aa, __tuple_impl_4a9f,
+    __tuple_impl_4bba, __tuple_impl_55a5, __tuple_impl_6ce4, __tuple_impl_6f6c, __tuple_impl_72e5, __tuple_impl_7588,
+    __tuple_impl_7823, __tuple_impl_b895, __tuple_impl_bdd7, __tuple_impl_c86d, __tuple_impl_c957, __tuple_impl_ca44,
+    __tuple_impl_ca9e, __tuple_impl_cb8e, __tuple_impl_d4b5, __tuple_impl_d752, __tuple_impl_db2c, __tuple_impl_df00,
+    __tuple_impl_e44b, __tuple_impl_e457, __tuple_impl_eabc, __tuple_impl_f250, __tuple_impl_f7e0,
+};
+use crate::test_::unittests::copies::lib::variant::variant_1f78;
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl_WasmOpcode;
+use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::FuzzExtMulPairwiseTree;
+use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
+    ArrayType, FieldType, FunctionType, Module, NumType, RecursionGroup, StructType,
+};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    HashKey_864a, HashKey_Hash_u16_u16_1_0, HashKey_Hash_u32_i32_1_0, HashKey_Hash_u8_i8_1_0, HashKey_Hash_u8_u8_1_0,
     HashKey_PrefilterHash_Prefilter_ptr_0_8, HashKey_StateHash_State_ptr_0_8, HashKey_d8e6, HashKey_e643, HashKey_ef0b,
 };
 use crate::third_party::abseil_cpp::absl::status::status::Status;
@@ -56,10 +87,34 @@ use crate::third_party::fuzztest::src::fuzztest::fuzzing_bit_gen::{
     FuzzingBitGen_InvokeMock_Lambda_154, FuzzingBitGen_InvokeMock_Lambda_call_Lambda,
 };
 use crate::third_party::fuzztest::src::fuzztest::init_fuzztest::{ListRegisteredTests_Lambda, RunSpecifiedFuzzTest_Lambda};
+use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
+    AggregateOfImpl_FieldType_1_661c, AggregateOfImpl_ModuleGraphSpec_b23a, AggregateOfImpl_array_Simd128_3_fe02,
+    AggregateOfImpl_array_Simd128_4_f915,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
+    ArbitraryImpl, ArbitraryImpl_bool, ArbitraryImpl_string,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
+    AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, SequenceContainerOfImpl_6df2,
+    SequenceContainerOfImpl_string_InRangeImpl_i8, SequenceContainerOfImpl_vector_FieldType_ad7d,
+    SequenceContainerOfImpl_vector_Module_Domain_Module, SequenceContainerOfImpl_vector_SubType_db79,
+    SequenceContainerOfImpl_vector_ValType_dc8a, SequenceContainerOfImpl_vector_i32_InRangeImpl_i32,
+    SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_Flags};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
+    ElementOfImpl, ElementOfImplCorpusType,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::{ASTNode, InGrammarImpl_PatternNode};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::MapImpl_fn_Domain_Value;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::OneOfImpl_a0e3;
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 use crate::third_party::fuzztest::src::fuzztest::internal::googletest_adaptor::RegisterFuzzTestsAsGoogleTests_Lambda;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{
-    FuzzTest, FuzzTestFuzzerImpl_ForEachInput_Lambda, FuzzTestFuzzerImpl_Input,
+    FuzzTest, FuzzTestFuzzerImpl, FuzzTestFuzzerImpl_ForEachInput_Lambda, FuzzTestFuzzerImpl_Input,
     FuzzTestFuzzerImpl_MinimizeCorpusIfInMinimizationMode_Lambda, FuzzTestFuzzerImpl_PopulateFromSeeds_Lambda,
     FuzzTestFuzzerImpl_ReadReproducerToMinimize_Lambda, FuzzTestFuzzerImpl_TryReadCorpusFromFiles_Lambda,
     Runtime_PrintReport_Lambda_327, Runtime_PrintReport_Lambda_345,
@@ -69,23 +124,11 @@ use crate::third_party::fuzztest::src::fuzztest::internal::subprocess::{
     RunCommand_Lambda_351, RunCommand_Lambda_352, RunCommand_Lambda_353,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
-    AggregatePrinter_0c9f_PrintCorpusValue_Lambda, AggregatePrinter_0f92_PrintCorpusValue_Lambda,
-    AggregatePrinter_14a4_PrintCorpusValue_Lambda, AggregatePrinter_166f_PrintCorpusValue_Lambda,
-    AggregatePrinter_22ca_PrintCorpusValue_Lambda, AggregatePrinter_2943_PrintCorpusValue_Lambda,
-    AggregatePrinter_2f23_PrintCorpusValue_Lambda, AggregatePrinter_2f53_PrintCorpusValue_Lambda,
-    AggregatePrinter_3236_PrintCorpusValue_Lambda, AggregatePrinter_3a62_PrintCorpusValue_Lambda,
-    AggregatePrinter_4064_PrintCorpusValue_Lambda, AggregatePrinter_4080_PrintCorpusValue_Lambda,
-    AggregatePrinter_41fb_PrintCorpusValue_Lambda, AggregatePrinter_4957_PrintCorpusValue_Lambda,
-    AggregatePrinter_4fe4_PrintCorpusValue_Lambda, AggregatePrinter_59c2_PrintCorpusValue_Lambda,
-    AggregatePrinter_5e45_PrintCorpusValue_Lambda, AggregatePrinter_6002_PrintCorpusValue_Lambda,
-    AggregatePrinter_69c2_PrintCorpusValue_Lambda, AggregatePrinter_70d8_PrintCorpusValue_Lambda,
-    AggregatePrinter_8164_PrintCorpusValue_Lambda, AggregatePrinter_9136_PrintCorpusValue_Lambda,
-    AggregatePrinter_9d32_PrintCorpusValue_Lambda, AggregatePrinter_9e05_PrintCorpusValue_Lambda,
-    AggregatePrinter_a05a_PrintCorpusValue_Lambda, AggregatePrinter_bb20_PrintCorpusValue_Lambda,
-    AggregatePrinter_bcc3_PrintCorpusValue_Lambda, AggregatePrinter_d1b5_PrintCorpusValue_Lambda,
-    AggregatePrinter_d3af_PrintCorpusValue_Lambda, AggregatePrinter_da80_PrintCorpusValue_Lambda,
-    AggregatePrinter_f465_PrintCorpusValue_Lambda, AggregatePrinter_fd57_PrintCorpusValue_Lambda,
+    AggregatePrinter_4064_PrintCorpusValue_Lambda, AggregatePrinter_9d32_PrintCorpusValue_Lambda,
+    AggregatePrinter_fd57_PrintCorpusValue_Lambda,
 };
+use crate::third_party::re2::src::re2::dfa::DFA_State;
+use crate::third_party::re2::src::re2::regexp::Regexp;
 
 pub unsafe fn InvokeObject_Lambda_ref_void_8712_plain(
     p0: usize,
@@ -169,7 +212,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_void_FuzzTest_ref_Void
 
 pub unsafe fn InvokeObject_Lambda_ref_void_de0b_plain(
     p0: usize,
-    p1: string_view,
+    p1: basic_string_view<i8, char_traits_i8>,
     p2: usize,
     p3: *mut FuzzTestFuzzerImpl_Input,
 ) {
@@ -178,8 +221,8 @@ pub unsafe fn InvokeObject_Lambda_ref_void_de0b_plain(
 
 pub unsafe fn InvokeObject_Lambda_ref_void_de0b(
     ptr: VoidPtr,
-    args: string_view,
-    args_3: optional_i32,
+    args: basic_string_view<i8, char_traits_i8>,
+    args_3: __Cr_optional_15d95<i32>,
     args_4: *mut FuzzTestFuzzerImpl_Input,
 ) {
     invoke_Lambda_ref_2dc0(ptr.obj as *mut FuzzTestFuzzerImpl_TryReadCorpusFromFiles_Lambda, args, args_3, args_4);
@@ -187,7 +230,7 @@ pub unsafe fn InvokeObject_Lambda_ref_void_de0b(
 
 pub unsafe fn InvokeObject_Lambda_ref_void_1256_plain(
     p0: usize,
-    p1: string_view,
+    p1: basic_string_view<i8, char_traits_i8>,
     p2: usize,
     p3: *mut FuzzTestFuzzerImpl_Input,
 ) {
@@ -196,32 +239,52 @@ pub unsafe fn InvokeObject_Lambda_ref_void_1256_plain(
 
 pub unsafe fn InvokeObject_Lambda_ref_void_1256(
     ptr: VoidPtr,
-    args: string_view,
-    args_3: optional_i32,
+    args: basic_string_view<i8, char_traits_i8>,
+    args_3: __Cr_optional_15d95<i32>,
     args_4: *mut FuzzTestFuzzerImpl_Input,
 ) {
     invoke_Lambda_ref_e88f(ptr.obj as *mut FuzzTestFuzzerImpl_PopulateFromSeeds_Lambda, args, args_3, args_4);
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_62f3_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
+pub unsafe fn InvokeObject_Lambda_ref_void_62f3_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
     InvokeObject_Lambda_ref_void_62f3(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_62f3(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
+pub unsafe fn InvokeObject_Lambda_ref_void_62f3(
+    ptr: VoidPtr,
+    args: FormatRawSink,
+    args_3: usize,
+    args_4: basic_string_view<i8, char_traits_i8>,
+) {
     invoke_Lambda_ref_ed20(ptr.obj as *mut Runtime_PrintReport_Lambda_327, args, args_3, args_4);
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_9f0f_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
+pub unsafe fn InvokeObject_Lambda_ref_void_9f0f_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
     InvokeObject_Lambda_ref_void_9f0f(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_9f0f(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
+pub unsafe fn InvokeObject_Lambda_ref_void_9f0f(
+    ptr: VoidPtr,
+    args: FormatRawSink,
+    args_3: usize,
+    args_4: basic_string_view<i8, char_traits_i8>,
+) {
     invoke_Lambda_ref_3a5f(ptr.obj as *mut Runtime_PrintReport_Lambda_345, args, args_3, args_4);
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_void_a610_plain(
     p0: usize,
-    p1: string_view,
+    p1: basic_string_view<i8, char_traits_i8>,
     p2: usize,
     p3: *mut FuzzTestFuzzerImpl_Input,
 ) {
@@ -230,8 +293,8 @@ pub unsafe fn InvokeObject_Lambda_ref_void_a610_plain(
 
 pub unsafe fn InvokeObject_Lambda_ref_void_a610(
     ptr: VoidPtr,
-    args: string_view,
-    args_3: optional_i32,
+    args: basic_string_view<i8, char_traits_i8>,
+    args_3: __Cr_optional_15d95<i32>,
     args_4: *mut FuzzTestFuzzerImpl_Input,
 ) {
     invoke_Lambda_ref_f82b(ptr.obj as *mut FuzzTestFuzzerImpl_ReadReproducerToMinimize_Lambda, args, args_3, args_4);
@@ -240,7 +303,7 @@ pub unsafe fn InvokeObject_Lambda_ref_void_a610(
 pub unsafe fn InvokeObject_Lambda_ref_8908_plain(
     p0: *mut Status,
     p1: usize,
-    p2: string_view,
+    p2: basic_string_view<i8, char_traits_i8>,
     p3: usize,
     p4: *mut string,
 ) {
@@ -250,8 +313,8 @@ pub unsafe fn InvokeObject_Lambda_ref_8908_plain(
 pub unsafe fn InvokeObject_Lambda_ref_8908(
     ret: *mut Status,
     ptr: VoidPtr,
-    args: string_view,
-    args_3: optional_i32,
+    args: basic_string_view<i8, char_traits_i8>,
+    args_3: __Cr_optional_15d95<i32>,
     args_4: *mut string,
 ) {
     invoke_Lambda_ref_9b20(ret, ptr.obj as *mut FuzzTestFuzzerImpl_ForEachInput_Lambda, args, args_3, args_4);
@@ -259,7 +322,7 @@ pub unsafe fn InvokeObject_Lambda_ref_8908(
 
 pub unsafe fn InvokeObject_Lambda_ref_void_1d96_plain(
     p0: usize,
-    p1: string_view,
+    p1: basic_string_view<i8, char_traits_i8>,
     p2: usize,
     p3: *mut FuzzTestFuzzerImpl_Input,
 ) {
@@ -268,8 +331,8 @@ pub unsafe fn InvokeObject_Lambda_ref_void_1d96_plain(
 
 pub unsafe fn InvokeObject_Lambda_ref_void_1d96(
     ptr: VoidPtr,
-    args: string_view,
-    args_3: optional_i32,
+    args: basic_string_view<i8, char_traits_i8>,
+    args_3: __Cr_optional_15d95<i32>,
     args_4: *mut FuzzTestFuzzerImpl_Input,
 ) {
     invoke_Lambda_ref_b8e6(
@@ -280,38 +343,46 @@ pub unsafe fn InvokeObject_Lambda_ref_void_1d96(
     );
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_9f6c_plain(p0: usize, p1: string_view, p2: *const Cord) {
+pub unsafe fn InvokeObject_Lambda_ref_void_9f6c_plain(
+    p0: usize,
+    p1: basic_string_view<i8, char_traits_i8>,
+    p2: *const Cord,
+) {
     InvokeObject_Lambda_ref_void_9f6c(rt::same_bytes(p0), p1, p2)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_9f6c(ptr: VoidPtr, args: string_view, args_3: *const Cord) {
+pub unsafe fn InvokeObject_Lambda_ref_void_9f6c(
+    ptr: VoidPtr,
+    args: basic_string_view<i8, char_traits_i8>,
+    args_3: *const Cord,
+) {
     invoke_Lambda_ref_string_view_Cord_ref(ptr.obj as *mut SetMessage_Lambda, args, args_3);
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_void_string_view_plain_VoidPtr_string_view_73_e25f5(
     p0: usize,
-    p1: string_view,
+    p1: basic_string_view<i8, char_traits_i8>,
 ) {
     functional_internal_InvokeObject_Lambda_ref_void_string_view_VoidPtr_string_view_73_e047c(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_void_string_view_VoidPtr_string_view_73_e047c(
     ptr: VoidPtr,
-    args: string_view,
+    args: basic_string_view<i8, char_traits_i8>,
 ) {
     __Cr_invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_28_14825(ptr.obj as *mut RunCommand_Lambda_351, args);
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_void_string_view_plain_VoidPtr_string_view_73_3d231(
     p0: usize,
-    p1: string_view,
+    p1: basic_string_view<i8, char_traits_i8>,
 ) {
     functional_internal_InvokeObject_Lambda_ref_void_string_view_VoidPtr_string_view_73_0cd58(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_void_string_view_VoidPtr_string_view_73_0cd58(
     ptr: VoidPtr,
-    args: string_view,
+    args: basic_string_view<i8, char_traits_i8>,
 ) {
     __Cr_invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_28_e5d59(ptr.obj as *mut RunCommand_Lambda_352, args);
 }
@@ -322,272 +393,551 @@ pub unsafe fn InvokeObject_Lambda_ref_bool(ptr: VoidPtr) -> bool {
     invoke_Lambda_ref(ptr.obj as *mut RunCommand_Lambda_353)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_f63a_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_f63a(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_f63a_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_3fb7b::<
+        tuple_set_i32_set_i32,
+        0,
+        AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
+        AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
+        list_i32,
+        list_i32,
+        __tuple_impl_e44b,
+        __tuple_impl_c86d,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_1d12_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
+pub unsafe fn InvokeObject_Lambda_ref_void_1d12_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
     InvokeObject_Lambda_ref_void_1d12(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_610f_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
+pub unsafe fn InvokeObject_Lambda_ref_void_610f_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
     InvokeObject_Lambda_ref_void_610f(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_ae62_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_ae62(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_ae62_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_4efc1::<
+        __Cr_array_b7f31<i32, 4>,
+        ArbitraryImpl<i32>,
+        ArbitraryImpl<i32>,
+        ArbitraryImpl<i32>,
+        ArbitraryImpl<i32>,
+        __Cr_array_b7f31<i32, 4>,
+        __tuple_impl_0d2a,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_1583_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_1583(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_1583_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_3fb7b::<
+        __Cr_array_b7f31<Simd128, 2>,
+        0,
+        Domain<Simd128>,
+        Domain<Simd128>,
+        CopyableAny,
+        CopyableAny,
+        __tuple_impl_d752,
+        __tuple_impl_eabc,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_02d8_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_02d8(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_02d8_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_ce603::<
+        NumType,
+        1,
+        ElementOfImpl<ValueType, vector_ValueType>,
+        ElementOfImplCorpusType,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_747d_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_747d(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_747d_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_3fb7b::<
+        tuple_vector_i32_i32,
+        0,
+        SequenceContainerOfImpl_vector_i32_InRangeImpl_i32,
+        InRangeImpl<i32>,
+        vector_i32,
+        i32,
+        __tuple_impl_55a5,
+        __tuple_impl_ca44,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_fe10_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_fe10(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_fe10_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_4efc1::<
+        tuple_i32_i32_vector_u8_bool,
+        ArbitraryImpl<i32>,
+        ArbitraryImpl<i32>,
+        SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
+        ArbitraryImpl_bool,
+        tuple_i32_i32_vector_u8_bool,
+        __tuple_impl_f7e0,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_585d_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_585d(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_585d_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_ce603::<
+        Module,
+        1,
+        SequenceContainerOfImpl_6df2,
+        list_24c3,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_ae6c_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_ae6c(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_ae6c_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_ce603::<
+        __Cr_tuple_39ed7<vector_Module>,
+        0,
+        SequenceContainerOfImpl_vector_Module_Domain_Module,
+        list_CopyableAny,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_2648_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_2648(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_2648_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_ce603::<
+        StructType,
+        1,
+        SequenceContainerOfImpl_vector_FieldType_ad7d,
+        list_c801,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_dfaa_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_dfaa(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_dfaa_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_3fb7b::<
+        pair<string, Value>,
+        0,
+        ArbitraryImpl_string,
+        Domain<Value>,
+        string,
+        CopyableAny,
+        __tuple_impl_2773,
+        __tuple_impl_0955,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_84d5_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_84d5(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_84d5_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_ce603::<
+        __Cr_tuple_39ed7<ModuleGraphSpec>,
+        0,
+        AggregateOfImpl_ModuleGraphSpec_b23a,
+        tuple_fff1,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_b9c0_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_b9c0(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_b9c0_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_ce603::<
+        __Cr_tuple_39ed7<string>,
+        0,
+        ArbitraryImpl_string,
+        string,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_3699_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_3699(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_3699_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_3fb7b::<
+        tuple_WasmOpcode_Float32,
+        0,
+        ElementOfImpl_WasmOpcode,
+        Domain<Float32>,
+        ElementOfImplCorpusType,
+        CopyableAny,
+        __tuple_impl_3030,
+        __tuple_impl_4a9f,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_117f_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_117f(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_117f_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_2d677::<
+        tuple_WasmOpcode_Float32_Float32,
+        ElementOfImpl_WasmOpcode,
+        Domain<Float32>,
+        Domain<Float32>,
+        ElementOfImplCorpusType,
+        CopyableAny,
+        CopyableAny,
+        __tuple_impl_10e1,
+        __tuple_impl_ca9e,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_7060_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_7060(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_7060_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_2d677::<
+        __Cr_array_b7f31<Simd128, 3>,
+        Domain<Simd128>,
+        Domain<Simd128>,
+        Domain<Simd128>,
+        CopyableAny,
+        CopyableAny,
+        CopyableAny,
+        __tuple_impl_7823,
+        __tuple_impl_bdd7,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_c602_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_c602(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_c602_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_2d677::<
+        tuple_string_Flags_vector_u16,
+        InGrammarImpl_PatternNode,
+        Domain_Flags,
+        Domain<vector_u16>,
+        ASTNode,
+        CopyableAny,
+        CopyableAny,
+        __tuple_impl_e457,
+        __tuple_impl_cb8e,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_f793_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_f793(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_f793_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_3fb7b::<
+        FieldType,
+        1,
+        OneOfImpl_a0e3,
+        ArbitraryImpl_bool,
+        variant_1f78,
+        bool,
+        __tuple_impl_c957,
+        __tuple_impl_db2c,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_a083_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
+pub unsafe fn InvokeObject_Lambda_ref_void_a083_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
     InvokeObject_Lambda_ref_void_a083(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_c9c7_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_c9c7(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_c9c7_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_3fb7b::<
+        FunctionType,
+        1,
+        SequenceContainerOfImpl_vector_ValType_dc8a,
+        SequenceContainerOfImpl_vector_ValType_dc8a,
+        list_98dd,
+        list_98dd,
+        __tuple_impl_6f6c,
+        __tuple_impl_30aa,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_620e_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_620e(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_620e_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_2d677::<
+        tuple_i32_i32_vector_u8,
+        ArbitraryImpl<i32>,
+        ArbitraryImpl<i32>,
+        SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
+        i32,
+        i32,
+        vector_JsType,
+        __tuple_impl_d4b5,
+        __tuple_impl_b895,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_a96d_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_a96d(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_a96d_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_3fb7b::<
+        RecursionGroup,
+        1,
+        SequenceContainerOfImpl_vector_SubType_db79,
+        ElementOfImpl<bool, vector_bool>,
+        list_c7b7,
+        ElementOfImplCorpusType,
+        __tuple_impl_37aa,
+        __tuple_impl_df00,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_0500_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_0500(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_0500_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_ce603::<
+        __Cr_tuple_39ed7<string>,
+        0,
+        MapImpl_fn_Domain_Value,
+        __Cr_tuple_39ed7<CopyableAny>,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_6cb4_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_6cb4(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_6cb4_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_4efc1::<
+        __Cr_array_b7f31<Simd128, 4>,
+        Domain<Simd128>,
+        Domain<Simd128>,
+        Domain<Simd128>,
+        Domain<Simd128>,
+        tuple_CopyableAny_7dda,
+        __tuple_impl_72e5,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_2d56_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_2d56(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_2d56_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_ce603::<
+        ArrayType,
+        1,
+        AggregateOfImpl_FieldType_1_661c,
+        tuple_f893,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_11f6_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_11f6(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_11f6_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_4efc1::<
+        tuple_WasmOpcode_7741,
+        ElementOfImpl_WasmOpcode,
+        AggregateOfImpl_array_Simd128_3_fe02,
+        InRangeImpl<i32>,
+        ArbitraryImpl_bool,
+        tuple_292b,
+        __tuple_impl_0162,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_df94_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_df94(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_df94_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_ce603::<
+        __Cr_tuple_39ed7<i32>,
+        0,
+        InRangeImpl<i32>,
+        i32,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_e0a8_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_e0a8(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_e0a8_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_2d677::<
+        tuple_string_Flags_vector_u8,
+        InGrammarImpl_PatternNode,
+        Domain_Flags,
+        Domain<vector_JsType>,
+        ASTNode,
+        CopyableAny,
+        CopyableAny,
+        __tuple_impl_e457,
+        __tuple_impl_7588,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_003a_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_003a(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_003a_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_4efc1::<
+        tuple_WasmOpcode_ca5a,
+        ElementOfImpl_WasmOpcode,
+        ElementOfImpl_WasmOpcode,
+        Domain<Simd128>,
+        FilterImpl<vector_FuzzBinopOp>,
+        tuple_c20e,
+        __Cr___tuple_impl_c7c5_0c7c5,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_b83d_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_b83d(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_b83d_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_3fb7b::<
+        tuple_string_string,
+        0,
+        SequenceContainerOfImpl_string_InRangeImpl_i8,
+        SequenceContainerOfImpl_string_InRangeImpl_i8,
+        string,
+        string,
+        __tuple_impl_188b,
+        __tuple_impl_6ce4,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_fa6a_plain(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    InvokeObject_Lambda_ref_void_fa6a(rt::same_bytes(p0), p1, p2, p3)
+pub unsafe fn InvokeObject_Lambda_ref_void_fa6a_plain(
+    p0: usize,
+    p1: FormatRawSink,
+    p2: usize,
+    p3: basic_string_view<i8, char_traits_i8>,
+) {
+    functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_4efc1::<
+        tuple_array_Simd128_4_a123,
+        AggregateOfImpl_array_Simd128_4_f915,
+        Domain<FuzzExtMulPairwiseTree>,
+        InRangeImpl<i32>,
+        ArbitraryImpl_bool,
+        tuple_8356,
+        __tuple_impl_f250,
+    >(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_747d(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_089e(ptr.obj as *mut AggregatePrinter_70d8_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_c602(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_3b12(ptr.obj as *mut AggregatePrinter_3236_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_e0a8(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_a4b8(ptr.obj as *mut AggregatePrinter_2f23_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_b9c0(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_50c6(ptr.obj as *mut AggregatePrinter_41fb_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_585d(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_8bbc(ptr.obj as *mut AggregatePrinter_9e05_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_11f6(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_cfea(ptr.obj as *mut AggregatePrinter_d1b5_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_a96d(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_4873(ptr.obj as *mut AggregatePrinter_2f53_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_fa6a(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_ed99(ptr.obj as *mut AggregatePrinter_4fe4_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_ae6c(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_23bc(ptr.obj as *mut AggregatePrinter_3a62_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_a083(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
+pub unsafe fn InvokeObject_Lambda_ref_void_a083(
+    ptr: VoidPtr,
+    args: FormatRawSink,
+    args_3: usize,
+    args_4: basic_string_view<i8, char_traits_i8>,
+) {
     invoke_Lambda_ref_205b(ptr.obj as *mut AggregatePrinter_4064_PrintCorpusValue_Lambda, args, args_3, args_4);
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_1583(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_3ba1(ptr.obj as *mut AggregatePrinter_22ca_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_f793(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_90bb(ptr.obj as *mut AggregatePrinter_2943_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_117f(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_25e2(ptr.obj as *mut AggregatePrinter_59c2_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_003a(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_97f7(ptr.obj as *mut AggregatePrinter_9136_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_3699(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_a398(ptr.obj as *mut AggregatePrinter_0c9f_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_02d8(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_cd12(ptr.obj as *mut AggregatePrinter_8164_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_7060(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_cf14(ptr.obj as *mut AggregatePrinter_a05a_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_dfaa(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_0ea5(ptr.obj as *mut AggregatePrinter_5e45_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_f63a(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_a7c6(ptr.obj as *mut AggregatePrinter_4957_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_df94(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_53f6(ptr.obj as *mut AggregatePrinter_d3af_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_84d5(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_dfa9(ptr.obj as *mut AggregatePrinter_bcc3_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_0500(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_a0a2(ptr.obj as *mut AggregatePrinter_bb20_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_c9c7(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_2e81(ptr.obj as *mut AggregatePrinter_6002_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_6cb4(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_3367(ptr.obj as *mut AggregatePrinter_da80_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_2d56(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_00e9(ptr.obj as *mut AggregatePrinter_4080_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_610f(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
+pub unsafe fn InvokeObject_Lambda_ref_void_610f(
+    ptr: VoidPtr,
+    args: FormatRawSink,
+    args_3: usize,
+    args_4: basic_string_view<i8, char_traits_i8>,
+) {
     invoke_Lambda_ref_982c(ptr.obj as *mut AggregatePrinter_9d32_PrintCorpusValue_Lambda, args, args_3, args_4);
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_fe10(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_a920(ptr.obj as *mut AggregatePrinter_14a4_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_2648(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_ed2f(ptr.obj as *mut AggregatePrinter_f465_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_1d12(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
+pub unsafe fn InvokeObject_Lambda_ref_void_1d12(
+    ptr: VoidPtr,
+    args: FormatRawSink,
+    args_3: usize,
+    args_4: basic_string_view<i8, char_traits_i8>,
+) {
     invoke_Lambda_ref_eae0(ptr.obj as *mut AggregatePrinter_fd57_PrintCorpusValue_Lambda, args, args_3, args_4);
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_ae62(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_dcf5(ptr.obj as *mut AggregatePrinter_166f_PrintCorpusValue_Lambda, args, args_3, args_4);
+pub unsafe fn InvokeObject_295a_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b::<*mut DFA_State, DFA_State>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn InvokeObject_Lambda_ref_void_620e(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_ef7e(ptr.obj as *mut AggregatePrinter_0f92_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_Lambda_ref_void_b83d(ptr: VoidPtr, args: FormatRawSink, args_3: usize, args_4: string_view) {
-    invoke_Lambda_ref_61d0(ptr.obj as *mut AggregatePrinter_69c2_PrintCorpusValue_Lambda, args, args_3, args_4);
-}
-
-pub unsafe fn InvokeObject_295a_plain(p0: usize, p1: usize) -> usize { InvokeObject_295a(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_295a(ptr: VoidPtr, args: usize) -> usize {
-    invoke_eebd(ptr.obj as *mut HashKey_Hash_State_ptr_1_0, args)
-}
-
-pub unsafe fn InvokeObject_2ddf_plain(p0: usize, p1: usize) -> usize { InvokeObject_2ddf(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_2ddf(ptr: VoidPtr, args: usize) -> usize {
-    invoke_fca1(ptr.obj as *mut HashKey_Hash_Regexp_ptr_1_0, args)
+pub unsafe fn InvokeObject_2ddf_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_7a53b::<*mut Regexp, Regexp>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_6ca5_plain(p0: usize, p1: usize) -> usize { InvokeObject_6ca5(rt::same_bytes(p0), p1) }
@@ -598,17 +948,17 @@ pub unsafe fn InvokeObject_ada5_plain(p0: usize, p1: usize) -> usize { InvokeObj
 
 pub unsafe fn InvokeObject_ada5(ptr: VoidPtr, args: usize) -> usize { invoke_7249(ptr.obj as *mut HashKey_864a, args) }
 
-pub unsafe fn InvokeObject_9fb6_plain(p0: usize, p1: usize) -> usize { InvokeObject_9fb6(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_9fb6(ptr: VoidPtr, args: usize) -> usize { invoke_20d4(ptr.obj as *mut HashKey_20ff, args) }
+pub unsafe fn InvokeObject_9fb6_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_44845::<i32>(rt::same_bytes(p0), p1)
+}
 
 pub unsafe fn InvokeObject_988f_plain(p0: usize, p1: usize) -> usize { InvokeObject_988f(rt::same_bytes(p0), p1) }
 
 pub unsafe fn InvokeObject_988f(ptr: VoidPtr, args: usize) -> usize { invoke_f18f(ptr.obj as *mut HashKey_d8e6, args) }
 
-pub unsafe fn InvokeObject_45d4_plain(p0: usize, p1: usize) -> usize { InvokeObject_45d4(rt::same_bytes(p0), p1) }
-
-pub unsafe fn InvokeObject_45d4(ptr: VoidPtr, args: usize) -> usize { invoke_24e3(ptr.obj as *mut HashKey_7208, args) }
+pub unsafe fn InvokeObject_45d4_plain(p0: usize, p1: usize) -> usize {
+    functional_internal_InvokeObject_VoidPtr_usize_73_44845::<u16>(rt::same_bytes(p0), p1)
+}
 
 pub unsafe fn InvokeObject_a908_plain(p0: usize, p1: usize) -> usize { InvokeObject_a908(rt::same_bytes(p0), p1) }
 
@@ -650,25 +1000,38 @@ pub unsafe fn InvokeObject_e66b(ptr: VoidPtr, args: usize) -> usize {
     invoke_687c(ptr.obj as *mut HashKey_PrefilterHash_Prefilter_ptr_0_8, args)
 }
 
-pub unsafe fn InvokeObject_b572_plain(p0: usize, p1: string_view, p2: Span_const_string) {
+pub unsafe fn InvokeObject_b572_plain(
+    p0: usize,
+    p1: basic_string_view<i8, char_traits_i8>,
+    p2: Span<string, *const string>,
+) {
     InvokeObject_b572(rt::same_bytes(p0), p1, p2)
 }
 
-pub unsafe fn InvokeObject_b572(ptr: VoidPtr, args: string_view, args_3: Span_const_string) {
-    invoke_5cd5(ptr.obj as *const absl_AnyInvocable_fn_1c00c, args, args_3);
+pub unsafe fn InvokeObject_b572(
+    ptr: VoidPtr,
+    args: basic_string_view<i8, char_traits_i8>,
+    args_3: Span<string, *const string>,
+) {
+    invoke_5cd5(ptr.obj as *const AnyInvocable<Impl<CoreImpl_0_void_ce91>>, args, args_3);
 }
 
-pub unsafe fn InvokeObject_5ec2_plain(p0: usize, p1: string_view, p2: usize, p3: *mut FuzzTestFuzzerImpl_Input) {
+pub unsafe fn InvokeObject_5ec2_plain(
+    p0: usize,
+    p1: basic_string_view<i8, char_traits_i8>,
+    p2: usize,
+    p3: *mut FuzzTestFuzzerImpl_Input,
+) {
     InvokeObject_5ec2(rt::same_bytes(p0), p1, rt::same_bytes(p2), p3)
 }
 
 pub unsafe fn InvokeObject_5ec2(
     ptr: VoidPtr,
-    args: string_view,
-    args_3: optional_i32,
+    args: basic_string_view<i8, char_traits_i8>,
+    args_3: __Cr_optional_15d95<i32>,
     args_4: *mut FuzzTestFuzzerImpl_Input,
 ) {
-    invoke_aeb5(ptr.obj as *mut __bind_front_t_member_FuzzTestFuzzerImpl_ptr, args, args_3, args_4);
+    invoke_aeb5(ptr.obj as *mut __bind_front_t<*mut FuzzTestFuzzerImpl, __tuple_impl_4bba>, args, args_3, args_4);
 }
 
 pub unsafe fn InvokeFunction_fn_Float32_Float32_Float32(mut ptr: VoidPtr, args: Float32, args_3: Float32) -> Float32 {

@@ -4,13 +4,15 @@
 //
 // From src/codegen/background-merge-task.h
 
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
-use crate::src::copies::lib::__vector::vector::{
+use crate::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
+use crate::lib::__vector::vector::{
     vector_Handle_ScopeInfo, vector_Handle_SharedFunctionInfo, vector_NewCompiledDataForCachedSfi,
 };
-use crate::src::copies::lib::unordered_set::unordered_set_i32;
-use crate::src::handles::handles::Handle_SharedFunctionInfo;
-use crate::src::handles::maybe_handles::{MaybeHandle_Script, MaybeHandle_SharedFunctionInfo};
+use crate::lib::unordered_set::unordered_set_i32;
+use crate::src::handles::handles::Handle;
+use crate::src::handles::maybe_handles::MaybeHandle;
+use crate::src::objects::script::Script;
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
 
 // Contains data transferred between threads for background merging between a
 // newly compiled or deserialized script and an existing script from the Isolate
@@ -19,10 +21,10 @@ use crate::src::handles::maybe_handles::{MaybeHandle_Script, MaybeHandle_SharedF
 #[derive(Clone, Copy)]
 pub struct BackgroundMergeTask {
     pub persistent_handles_: unique_ptr_PersistentHandles,
-    pub cached_script_: MaybeHandle_Script,
+    pub cached_script_: MaybeHandle<Script>,
     // The top-level SharedFunctionInfo from the cached script, if one existed,
     // just to keep it alive.
-    pub toplevel_sfi_from_cached_script_: MaybeHandle_SharedFunctionInfo,
+    pub toplevel_sfi_from_cached_script_: MaybeHandle<SharedFunctionInfo>,
     // New SharedFunctionInfos which are used because there was no corresponding
     // SharedFunctionInfo in the cached script. The main thread must:
     // 1. Check whether the cached script gained corresponding SharedFunctionInfos
@@ -43,9 +45,9 @@ impl rt::Destroy for BackgroundMergeTask {
 impl BackgroundMergeTask {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).persistent_handles_ = unique_ptr_PersistentHandles::new_98e8();
-        (*this).cached_script_ = MaybeHandle_Script::new();
-        (*this).toplevel_sfi_from_cached_script_ = MaybeHandle_SharedFunctionInfo::new();
+        (*this).persistent_handles_ = unique_ptr_PersistentHandles::new_157();
+        (*this).cached_script_ = MaybeHandle::<Script>::new();
+        (*this).toplevel_sfi_from_cached_script_ = MaybeHandle::<SharedFunctionInfo>::new();
         (*this).used_new_sfis_ = vector_Handle_SharedFunctionInfo::new();
         (*this).used_new_scope_infos_ = vector_Handle_ScopeInfo::new();
         (*this).new_compiled_data_for_cached_sfis_ = vector_NewCompiledDataForCachedSfi::new();
@@ -55,11 +57,11 @@ impl BackgroundMergeTask {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_set_i32::dtor(&raw mut (*this).sfis_without_scope_info_);
-        vector_NewCompiledDataForCachedSfi::dtor(&raw mut (*this).new_compiled_data_for_cached_sfis_);
-        vector_Handle_ScopeInfo::dtor(&raw mut (*this).used_new_scope_infos_);
-        vector_Handle_SharedFunctionInfo::dtor(&raw mut (*this).used_new_sfis_);
-        unique_ptr_PersistentHandles::dtor(&raw mut (*this).persistent_handles_);
+        unordered_set_i32::__Cr_dtor_eee2f(&raw mut (*this).sfis_without_scope_info_);
+        vector_NewCompiledDataForCachedSfi::__Cr_dtor_6810b(&raw mut (*this).new_compiled_data_for_cached_sfis_);
+        vector_Handle_ScopeInfo::__Cr_dtor_6810b(&raw mut (*this).used_new_scope_infos_);
+        vector_Handle_SharedFunctionInfo::__Cr_dtor_6810b(&raw mut (*this).used_new_sfis_);
+        unique_ptr_PersistentHandles::__Cr_dtor_6d1e6(&raw mut (*this).persistent_handles_);
     }
 
     #[inline]
@@ -77,8 +79,8 @@ impl BackgroundMergeTask {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackgroundMergeTask_NewCompiledDataForCachedSfi {
-    pub cached_sfi: Handle_SharedFunctionInfo,
-    pub new_sfi: Handle_SharedFunctionInfo,
+    pub cached_sfi: Handle<SharedFunctionInfo>,
+    pub new_sfi: Handle<SharedFunctionInfo>,
 }
 
 pub type BackgroundMergeTask_State = u32;

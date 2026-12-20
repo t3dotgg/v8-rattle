@@ -10,19 +10,9 @@
 // From third_party/libc++/src/include/__bit/bit_cast.h
 
 #[inline]
-pub unsafe fn bit_cast_f64_usize(__from: *const usize) -> f64 { rt::bit_cast(*__from) }
+pub unsafe fn __Cr_bit_cast_T_34_6f73d<_FromType: Copy, _ToType: Copy>(__from: *const _FromType) -> _ToType {
+    rt::bit_cast(*__from)
+}
 
 #[inline]
-pub unsafe fn bit_cast_i32_u32(__from: *const u32) -> i32 { rt::bit_cast(*__from) }
-
-#[inline]
-pub unsafe fn bit_cast_isize_usize(__from: *const usize) -> isize { rt::bit_cast(*__from) }
-
-#[inline]
-pub unsafe fn bit_cast_u32_i32(__from: *const i32) -> u32 { rt::bit_cast(*__from) }
-
-#[inline]
-pub unsafe fn bit_cast_usize_f64(__from: *const f64) -> usize { rt::bit_cast(*__from) }
-
-#[inline]
-pub unsafe fn bit_cast_usize_isize(__from: *const isize) -> usize { rt::bit_cast(*__from) }
+pub unsafe fn __Cr_bit_cast_T_34_bdc0d<_ToType: Copy>(__from: *const _ToType) -> _ToType { *__from }

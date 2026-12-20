@@ -4,28 +4,22 @@
 //
 // From test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_39f7_739f7, __Cr_unique_ptr_87f3_887f3, make_unique_T_712, unique_ptr_6054, unique_ptr_7786,
+    unique_ptr_9532, unique_ptr_a505, unique_ptr_b65c, unique_ptr_dcb6, unique_ptr_fb8a,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_f32, vector_f64};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{CmpGTImpl_i32_i32, V8_Fatal};
 use crate::src::compiler::turboshaft::types::{
-    Float32Type, Float32Type_Special, Float64Type, Float64Type_Special, Type, Word32Type, Word64Type,
-    type_resolution_mode,
+    FloatType, Type, WordType, turboshaft_kMaxSetSize_e2510, type_resolution_mode,
 };
-use crate::src::copies::lib::__vector::vector::{vector_f32, vector_f64};
-use crate::src::copies::lib::initializer_list::{
-    initializer_list_bool, initializer_list_f32, initializer_list_f64, initializer_list_u32, initializer_list_usize,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_f70a_712_4f70a, __Cr_make_unique_ffee_712_2ffee, __Cr_unique_ptr_39f7_739f7,
-    __Cr_unique_ptr_87f3_887f3, make_unique_0eab, make_unique_24de, make_unique_3186, make_unique_8549,
-    make_unique_905e, make_unique_ba73, make_unique_e3b3, unique_ptr_6054, unique_ptr_7786, unique_ptr_9532,
-    unique_ptr_a505, unique_ptr_b65c, unique_ptr_dcb6, unique_ptr_fb8a,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TurboshaftTypesTest, SuiteApiResolver_TurboshaftTypesTest,
-};
-use crate::test_::unittests::test_utils::TestWithNativeContextAndZone;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TurboshaftTypesTest;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -35,14 +29,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftTypesTest {
-    pub base: TestWithNativeContextAndZone,
+    pub base: WithZoneMixin<TestWithNativeContext>,
 }
 
 #[repr(C)]
@@ -76,12 +70,12 @@ pub static TurboshaftTypesTest_VTABLE: rt::Const<(rt::VTable<TurboshaftTypesTest
 impl TurboshaftTypesTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::dtor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::ctor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
         *(this as *mut *const rt::Table) = &raw const TurboshaftTypesTest_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -124,11 +118,11 @@ impl TurboshaftTypesTest_Word32_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let max_value: u32 = u32::MAX;
         // Complete range
-        let t = Word32Type::Any();
+        let t = WordType::<32>::turboshaft_Any_a89b2();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(0),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(0),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -144,9 +138,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         25,
                         string::to_string_view({
@@ -166,8 +161,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(800),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(800),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -183,9 +178,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         26,
                         string::to_string_view({
@@ -205,8 +201,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(max_value),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(max_value),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -222,9 +218,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         27,
                         string::to_string_view({
@@ -244,10 +241,10 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 { __begin_: &[0u32, 1] as *const [u32; 2] as *const u32, __size_: 2 },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> { __begin_: &[0u32, 1] as *const [u32; 2] as *const u32, __size_: 2 },
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -264,9 +261,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         28,
                         string::to_string_view({
@@ -286,13 +284,13 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 {
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
                             __begin_: &[0u32, max_value] as *const [u32; 2] as *const u32,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -309,9 +307,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         29,
                         string::to_string_view({
@@ -331,13 +330,13 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 {
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
                             __begin_: &[3u32, 9, max_value.wrapping_sub(1)] as *const [u32; 3] as *const u32,
                             __size_: 3,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -354,9 +353,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         30,
                         string::to_string_view({
@@ -376,11 +376,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         0,
                         10,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -397,9 +397,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         31,
                         string::to_string_view({
@@ -419,11 +420,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         800,
                         1200,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -440,9 +441,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -462,11 +464,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         1,
                         max_value.wrapping_sub(1),
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -483,9 +485,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         33,
                         string::to_string_view({
@@ -505,11 +508,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         0,
                         max_value,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -526,9 +529,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         34,
                         string::to_string_view({
@@ -548,11 +552,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         max_value.wrapping_sub(20),
                         20,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -569,9 +573,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         35,
                         string::to_string_view({
@@ -591,11 +596,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         1000,
                         999,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -612,9 +617,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         36,
                         string::to_string_view({
@@ -634,8 +640,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Any(),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::turboshaft_Any_a89b2(),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -651,9 +657,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         37,
                         string::to_string_view({
@@ -673,7 +680,7 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(&raw const t, &raw const t)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(&raw const t, &raw const t)),
                 expected_result: true,
             };
             let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
@@ -687,9 +694,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         38,
                         string::to_string_view({
@@ -708,12 +716,15 @@ impl TurboshaftTypesTest_Word32_Test {
             }
         }
         // Range (non-wrapping)
-        let t =
-            Word32Type::Range(100, 300, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let t = WordType::<32>::Range(
+            100,
+            300,
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(0),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(0),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -729,9 +740,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         44,
                         string::to_string_view({
@@ -751,8 +763,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(99),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(99),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -768,9 +780,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_63.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         45,
                         string::to_string_view({
@@ -790,8 +803,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(100),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(100),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -807,9 +820,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_67.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         46,
                         string::to_string_view({
@@ -829,8 +843,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(250),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(250),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -846,9 +860,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_71.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         47,
                         string::to_string_view({
@@ -868,8 +883,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(300),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(300),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -885,9 +900,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_75.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         48,
                         string::to_string_view({
@@ -907,8 +923,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(301),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(301),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -924,9 +940,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_79.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         49,
                         string::to_string_view({
@@ -946,10 +963,10 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 { __begin_: &[0u32, 150] as *const [u32; 2] as *const u32, __size_: 2 },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> { __begin_: &[0u32, 150] as *const [u32; 2] as *const u32, __size_: 2 },
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -966,9 +983,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_83.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         50,
                         string::to_string_view({
@@ -988,10 +1006,13 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 { __begin_: &[99u32, 100] as *const [u32; 2] as *const u32, __size_: 2 },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
+                            __begin_: &[99u32, 100] as *const [u32; 2] as *const u32,
+                            __size_: 2,
+                        },
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1008,9 +1029,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_87.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         51,
                         string::to_string_view({
@@ -1030,10 +1052,13 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 { __begin_: &[100u32, 105] as *const [u32; 2] as *const u32, __size_: 2 },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
+                            __begin_: &[100u32, 105] as *const [u32; 2] as *const u32,
+                            __size_: 2,
+                        },
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1050,9 +1075,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_91.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         52,
                         string::to_string_view({
@@ -1072,13 +1098,13 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 {
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
                             __begin_: &[150u32, 200, 250] as *const [u32; 3] as *const u32,
                             __size_: 3,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1095,9 +1121,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_95.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         53,
                         string::to_string_view({
@@ -1117,10 +1144,13 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 { __begin_: &[150u32, 300] as *const [u32; 2] as *const u32, __size_: 2 },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
+                            __begin_: &[150u32, 300] as *const [u32; 2] as *const u32,
+                            __size_: 2,
+                        },
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1137,9 +1167,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_99.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         54,
                         string::to_string_view({
@@ -1159,10 +1190,13 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 { __begin_: &[300u32, 301] as *const [u32; 2] as *const u32, __size_: 2 },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
+                            __begin_: &[300u32, 301] as *const [u32; 2] as *const u32,
+                            __size_: 2,
+                        },
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1179,9 +1213,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_103.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         55,
                         string::to_string_view({
@@ -1201,11 +1236,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         50,
                         150,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1222,9 +1257,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         56,
                         string::to_string_view({
@@ -1244,11 +1280,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         99,
                         150,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1265,9 +1301,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_111.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         57,
                         string::to_string_view({
@@ -1287,11 +1324,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         100,
                         150,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1308,9 +1345,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_115.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         58,
                         string::to_string_view({
@@ -1330,11 +1368,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         150,
                         250,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1351,9 +1389,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_119.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         59,
                         string::to_string_view({
@@ -1373,11 +1412,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         250,
                         300,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1394,9 +1433,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_123.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         60,
                         string::to_string_view({
@@ -1416,11 +1456,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         250,
                         301,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1437,9 +1477,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_127.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         61,
                         string::to_string_view({
@@ -1459,11 +1500,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         99,
                         301,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1480,9 +1521,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_131.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         62,
                         string::to_string_view({
@@ -1502,11 +1544,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         800,
                         9000,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1523,9 +1565,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_135.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         63,
                         string::to_string_view({
@@ -1545,11 +1588,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         max_value.wrapping_sub(100),
                         100,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1566,9 +1609,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_139.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         65,
                         string::to_string_view({
@@ -1588,11 +1632,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         250,
                         200,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -1609,9 +1653,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_143.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         66,
                         string::to_string_view({
@@ -1631,8 +1676,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Any(),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::turboshaft_Any_a89b2(),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -1648,9 +1693,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_147.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         67,
                         string::to_string_view({
@@ -1670,7 +1716,7 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(&raw const t, &raw const t)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(&raw const t, &raw const t)),
                 expected_result: true,
             };
             let _gtest_are__38 = rt::guard(&raw mut gtest_are_);
@@ -1684,9 +1730,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_151.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         68,
                         string::to_string_view({
@@ -1705,16 +1752,16 @@ impl TurboshaftTypesTest_Word32_Test {
             }
         }
         // Range (wrapping)
-        let large_value: u32 = max_value.wrapping_sub(1000);
-        let t = Word32Type::Range(
+        let large_value = max_value.wrapping_sub(1000);
+        let t = WordType::<32>::Range(
             large_value,
             800,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(0),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(0),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -1730,9 +1777,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_155.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         75,
                         string::to_string_view({
@@ -1752,8 +1800,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(800),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(800),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -1769,9 +1817,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_159.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         76,
                         string::to_string_view({
@@ -1791,8 +1840,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(801),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(801),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -1808,9 +1857,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_163.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         77,
                         string::to_string_view({
@@ -1830,8 +1880,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(5000),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(5000),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -1847,9 +1897,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_167.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         78,
                         string::to_string_view({
@@ -1869,8 +1920,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(large_value.wrapping_sub(1)),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(large_value.wrapping_sub(1)),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -1886,9 +1937,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_171.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         79,
                         string::to_string_view({
@@ -1908,8 +1960,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(large_value),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(large_value),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -1925,9 +1977,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_175.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         80,
                         string::to_string_view({
@@ -1947,8 +2000,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(large_value.wrapping_add(5)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(large_value.wrapping_add(5)),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -1964,9 +2017,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_179.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         81,
                         string::to_string_view({
@@ -1986,8 +2040,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(max_value),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(max_value),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -2003,9 +2057,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_183.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         82,
                         string::to_string_view({
@@ -2025,10 +2080,10 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 { __begin_: &[0u32, 800] as *const [u32; 2] as *const u32, __size_: 2 },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> { __begin_: &[0u32, 800] as *const [u32; 2] as *const u32, __size_: 2 },
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2045,9 +2100,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_187.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         83,
                         string::to_string_view({
@@ -2067,10 +2123,10 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 { __begin_: &[0u32, 801] as *const [u32; 2] as *const u32, __size_: 2 },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> { __begin_: &[0u32, 801] as *const [u32; 2] as *const u32, __size_: 2 },
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2087,9 +2143,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_191.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         84,
                         string::to_string_view({
@@ -2109,13 +2166,13 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
                             __begin_: &[0u32, 600, 900] as *const [u32; 3] as *const u32,
                             __size_: 3,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2132,9 +2189,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_195.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         85,
                         string::to_string_view({
@@ -2154,13 +2212,13 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 {
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
                             __begin_: &[0u32, max_value] as *const [u32; 2] as *const u32,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2177,9 +2235,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_199.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         86,
                         string::to_string_view({
@@ -2199,13 +2258,13 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 {
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
                             __begin_: &[100u32, max_value.wrapping_sub(100)] as *const [u32; 2] as *const u32,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2222,9 +2281,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_203.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         87,
                         string::to_string_view({
@@ -2244,14 +2304,14 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
                             __begin_: &[large_value.wrapping_sub(1), large_value.wrapping_add(5)] as *const [u32; 2]
                                 as *const u32,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2268,9 +2328,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_207.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         89,
                         string::to_string_view({
@@ -2291,14 +2352,14 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 {
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
                             __begin_: &[large_value, large_value.wrapping_add(5), max_value.wrapping_sub(5)]
                                 as *const [u32; 3] as *const u32,
                             __size_: 3,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2315,9 +2376,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_211.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         92,
                         string::to_string_view({
@@ -2331,11 +2393,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         0,
                         800,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2352,9 +2414,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_215.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         93,
                         string::to_string_view({
@@ -2374,11 +2437,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         100,
                         300,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2395,9 +2458,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_219.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         94,
                         string::to_string_view({
@@ -2417,11 +2481,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         0,
                         801,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2438,9 +2502,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_223.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         95,
                         string::to_string_view({
@@ -2460,11 +2525,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         200,
                         max_value.wrapping_sub(200),
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2481,9 +2546,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_227.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         97,
                         string::to_string_view({
@@ -2503,11 +2569,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         large_value.wrapping_sub(1),
                         max_value,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2524,9 +2590,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_231.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         99,
                         string::to_string_view({
@@ -2546,11 +2613,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         large_value,
                         max_value,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2567,9 +2634,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_235.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         101,
                         string::to_string_view({
@@ -2589,11 +2657,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         large_value.wrapping_add(100),
                         max_value.wrapping_sub(100),
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2610,9 +2678,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_239.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         103,
                         string::to_string_view({
@@ -2633,11 +2702,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         large_value,
                         800,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2654,9 +2723,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_243.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         104,
                         string::to_string_view({
@@ -2676,11 +2746,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         large_value.wrapping_add(100),
                         700,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2697,9 +2767,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_247.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         106,
                         string::to_string_view({
@@ -2719,11 +2790,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         large_value.wrapping_sub(1),
                         799,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2740,9 +2811,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_251.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         108,
                         string::to_string_view({
@@ -2762,11 +2834,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         large_value.wrapping_add(1),
                         801,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2783,9 +2855,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_255.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         110,
                         string::to_string_view({
@@ -2805,11 +2878,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         5000,
                         100,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -2826,9 +2899,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_259.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         111,
                         string::to_string_view({
@@ -2848,8 +2922,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Any(),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::turboshaft_Any_a89b2(),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -2865,9 +2939,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_263.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         112,
                         string::to_string_view({
@@ -2887,7 +2962,7 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(&raw const t, &raw const t)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(&raw const t, &raw const t)),
                 expected_result: true,
             };
             let _gtest_are__67 = rt::guard(&raw mut gtest_are_);
@@ -2901,9 +2976,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_267.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         113,
                         string::to_string_view({
@@ -2922,16 +2998,16 @@ impl TurboshaftTypesTest_Word32_Test {
             }
         }
         // Set
-        let _cmp = CmpGTImpl_i32_i32(Word32Type::kMaxSetSize, 2);
+        let _cmp = CmpGTImpl_i32_i32(turboshaft_kMaxSetSize_e2510, 2);
         rt::check!(_cmp, V8_Fatal, c"Word32Type::kMaxSetSize > 2");
-        let t = Word32Type::Set_initializer_list_u32_ref(
-            initializer_list_u32 { __begin_: &[4u32, 890] as *const [u32; 2] as *const u32, __size_: 2 },
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+        let t = WordType::<32>::Set_initializer_list_u32_ref(
+            initializer_list::<u32> { __begin_: &[4u32, 890] as *const [u32; 2] as *const u32, __size_: 2 },
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(0),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(0),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -2947,9 +3023,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_271.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         120,
                         string::to_string_view({
@@ -2969,8 +3046,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(3),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(3),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -2986,9 +3063,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_275.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         121,
                         string::to_string_view({
@@ -3008,8 +3086,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(4),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(4),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -3025,9 +3103,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_279.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         122,
                         string::to_string_view({
@@ -3047,8 +3126,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(5),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(5),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -3064,9 +3143,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_283.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         123,
                         string::to_string_view({
@@ -3086,8 +3166,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(889),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(889),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -3103,9 +3183,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_287.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         124,
                         string::to_string_view({
@@ -3125,8 +3206,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Constant(890),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Constant(890),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -3142,9 +3223,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_291.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         125,
                         string::to_string_view({
@@ -3164,10 +3246,10 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 { __begin_: &[0u32, 4] as *const [u32; 2] as *const u32, __size_: 2 },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> { __begin_: &[0u32, 4] as *const [u32; 2] as *const u32, __size_: 2 },
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -3184,9 +3266,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_295.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         126,
                         string::to_string_view({
@@ -3206,10 +3289,10 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 { __begin_: &[4u32, 90] as *const [u32; 2] as *const u32, __size_: 2 },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> { __begin_: &[4u32, 90] as *const [u32; 2] as *const u32, __size_: 2 },
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -3226,9 +3309,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_299.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         127,
                         string::to_string_view({
@@ -3248,10 +3332,10 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 { __begin_: &[4u32, 890] as *const [u32; 2] as *const u32, __size_: 2 },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> { __begin_: &[4u32, 890] as *const [u32; 2] as *const u32, __size_: 2 },
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -3268,9 +3352,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_303.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         128,
                         string::to_string_view({
@@ -3290,10 +3375,13 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 { __begin_: &[0u32, 4, 890] as *const [u32; 3] as *const u32, __size_: 3 },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
+                            __begin_: &[0u32, 4, 890] as *const [u32; 3] as *const u32,
+                            __size_: 3,
+                        },
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -3310,9 +3398,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_307.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         129,
                         string::to_string_view({
@@ -3332,13 +3421,13 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
                             __begin_: &[4u32, 890, 1000] as *const [u32; 3] as *const u32,
                             __size_: 3,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -3355,9 +3444,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_311.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         130,
                         string::to_string_view({
@@ -3377,13 +3467,13 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Set_initializer_list_u32_ref(
-                        initializer_list_u32 {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Set_initializer_list_u32_ref(
+                        initializer_list::<u32> {
                             __begin_: &[890u32, max_value] as *const [u32; 2] as *const u32,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -3400,9 +3490,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_315.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         131,
                         string::to_string_view({
@@ -3422,11 +3513,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         0,
                         100,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -3443,9 +3534,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_319.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         132,
                         string::to_string_view({
@@ -3465,11 +3557,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         4,
                         890,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -3486,9 +3578,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_323.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         133,
                         string::to_string_view({
@@ -3508,11 +3601,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         800,
                         900,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -3529,9 +3622,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_327.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         134,
                         string::to_string_view({
@@ -3551,11 +3645,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         800,
                         100,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -3572,9 +3666,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_331.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         135,
                         string::to_string_view({
@@ -3594,11 +3689,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         890,
                         4,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -3615,9 +3710,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_335.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         136,
                         string::to_string_view({
@@ -3637,11 +3733,11 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::Range(
                         max_value.wrapping_sub(5),
                         4,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -3658,9 +3754,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_339.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         137,
                         string::to_string_view({
@@ -3680,8 +3777,8 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word32Type::IsSubtypeOf(
-                    &Word32Type::Any(),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
+                    &WordType::<32>::turboshaft_Any_a89b2(),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -3697,9 +3794,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_343.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         138,
                         string::to_string_view({
@@ -3719,7 +3817,7 @@ impl TurboshaftTypesTest_Word32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(&raw const t, &raw const t)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(&raw const t, &raw const t)),
                 expected_result: true,
             };
             let _gtest_are__87 = rt::guard(&raw mut gtest_are_);
@@ -3733,9 +3831,10 @@ impl TurboshaftTypesTest_Word32_Test {
                     AssertHelper::ctor_string_view(
                         t_347.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         139,
                         string::to_string_view({
@@ -3771,7 +3870,7 @@ pub unsafe fn start_TurboshaftTypesTest_Word32_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b65c);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word32".as_ptr(),
@@ -3784,7 +3883,7 @@ pub unsafe fn start_TurboshaftTypesTest_Word32_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3793,16 +3892,19 @@ pub unsafe fn start_TurboshaftTypesTest_Word32_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TurboshaftTypesTest(),
-            SuiteApiResolver_TurboshaftTypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 19,
             ),
-            SuiteApiResolver_TurboshaftTypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 19,
             ),
             unique_ptr_b65c::release({
-                *t_4.p() = make_unique_8549();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TurboshaftTypesTest_Word32_Test>>(TestFactoryImpl::<
+                    TurboshaftTypesTest_Word32_Test,
+                >::internal_new_13b4c(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3852,11 +3954,11 @@ impl TurboshaftTypesTest_Word64_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let max_value: usize = usize::MAX;
         // Complete range
-        let t = Word64Type::Any();
+        let t = WordType::<64>::turboshaft_Any_2fdb6();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(0),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(0),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -3872,9 +3974,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         149,
                         string::to_string_view({
@@ -3894,8 +3997,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(800),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(800),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -3911,9 +4014,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         150,
                         string::to_string_view({
@@ -3933,8 +4037,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(max_value),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(max_value),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -3950,9 +4054,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         151,
                         string::to_string_view({
@@ -3972,13 +4077,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[0usize, 1] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -3995,9 +4100,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         152,
                         string::to_string_view({
@@ -4017,13 +4123,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[0usize, max_value] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4040,9 +4146,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         153,
                         string::to_string_view({
@@ -4062,13 +4169,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[3usize, 9, max_value.wrapping_sub(1)] as *const [usize; 3] as *const usize,
                             __size_: 3,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4085,9 +4192,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         154,
                         string::to_string_view({
@@ -4107,11 +4215,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         0,
                         10,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4128,9 +4236,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         155,
                         string::to_string_view({
@@ -4150,11 +4259,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         800,
                         1200,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4171,9 +4280,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         156,
                         string::to_string_view({
@@ -4193,11 +4303,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         1,
                         max_value.wrapping_sub(1),
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4214,9 +4324,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         157,
                         string::to_string_view({
@@ -4236,11 +4347,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         0,
                         max_value,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4257,9 +4368,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         158,
                         string::to_string_view({
@@ -4279,11 +4391,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         max_value.wrapping_sub(20),
                         20,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4300,9 +4412,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         159,
                         string::to_string_view({
@@ -4322,11 +4435,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         1000,
                         999,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4343,9 +4456,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         160,
                         string::to_string_view({
@@ -4365,8 +4479,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Any(),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::turboshaft_Any_2fdb6(),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -4382,9 +4496,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         161,
                         string::to_string_view({
@@ -4404,7 +4519,10 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(&raw const t, &raw const t)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &raw const t,
+                    &raw const t,
+                )),
                 expected_result: true,
             };
             let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
@@ -4418,9 +4536,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         162,
                         string::to_string_view({
@@ -4439,12 +4558,15 @@ impl TurboshaftTypesTest_Word64_Test {
             }
         }
         // Range (non-wrapping)
-        let t =
-            Word64Type::Range(100, 300, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let t = WordType::<64>::Range_usize(
+            100,
+            300,
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(0),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(0),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -4460,9 +4582,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         168,
                         string::to_string_view({
@@ -4482,8 +4605,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(99),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(99),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -4499,9 +4622,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_63.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         169,
                         string::to_string_view({
@@ -4521,8 +4645,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(100),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(100),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -4538,9 +4662,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_67.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         170,
                         string::to_string_view({
@@ -4560,8 +4685,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(250),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(250),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -4577,9 +4702,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_71.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         171,
                         string::to_string_view({
@@ -4599,8 +4725,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(300),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(300),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -4616,9 +4742,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_75.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         172,
                         string::to_string_view({
@@ -4638,8 +4765,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(301),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(301),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -4655,9 +4782,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_79.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         173,
                         string::to_string_view({
@@ -4677,13 +4805,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[0usize, 150] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4700,9 +4828,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_83.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         174,
                         string::to_string_view({
@@ -4722,13 +4851,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[99usize, 100] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4745,9 +4874,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_87.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         175,
                         string::to_string_view({
@@ -4767,13 +4897,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[100usize, 105] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4790,9 +4920,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_91.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         176,
                         string::to_string_view({
@@ -4812,13 +4943,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[150usize, 200, 250] as *const [usize; 3] as *const usize,
                             __size_: 3,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4835,9 +4966,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_95.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         177,
                         string::to_string_view({
@@ -4857,13 +4989,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[150usize, 300] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4880,9 +5012,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_99.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         178,
                         string::to_string_view({
@@ -4902,13 +5035,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[300usize, 301] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4925,9 +5058,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_103.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         179,
                         string::to_string_view({
@@ -4947,11 +5081,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         50,
                         150,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -4968,9 +5102,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         180,
                         string::to_string_view({
@@ -4990,11 +5125,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         99,
                         150,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -5011,9 +5146,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_111.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         181,
                         string::to_string_view({
@@ -5033,11 +5169,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         100,
                         150,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -5054,9 +5190,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_115.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         182,
                         string::to_string_view({
@@ -5076,11 +5213,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         150,
                         250,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -5097,9 +5234,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_119.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         183,
                         string::to_string_view({
@@ -5119,11 +5257,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         250,
                         300,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -5140,9 +5278,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_123.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         184,
                         string::to_string_view({
@@ -5162,11 +5301,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         250,
                         301,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -5183,9 +5322,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_127.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         185,
                         string::to_string_view({
@@ -5205,11 +5345,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         99,
                         301,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -5226,9 +5366,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_131.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         186,
                         string::to_string_view({
@@ -5248,11 +5389,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         800,
                         9000,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -5269,9 +5410,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_135.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         187,
                         string::to_string_view({
@@ -5291,11 +5433,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         max_value.wrapping_sub(100),
                         100,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -5312,9 +5454,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_139.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         189,
                         string::to_string_view({
@@ -5334,11 +5477,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         250,
                         200,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -5355,9 +5498,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_143.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         190,
                         string::to_string_view({
@@ -5377,8 +5521,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Any(),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::turboshaft_Any_2fdb6(),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -5394,9 +5538,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_147.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         191,
                         string::to_string_view({
@@ -5416,7 +5561,10 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(&raw const t, &raw const t)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &raw const t,
+                    &raw const t,
+                )),
                 expected_result: true,
             };
             let _gtest_are__38 = rt::guard(&raw mut gtest_are_);
@@ -5430,9 +5578,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_151.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         192,
                         string::to_string_view({
@@ -5451,16 +5600,16 @@ impl TurboshaftTypesTest_Word64_Test {
             }
         }
         // Range (wrapping)
-        let large_value: usize = max_value.wrapping_sub(1000);
-        let t = Word64Type::Range(
+        let large_value = max_value.wrapping_sub(1000);
+        let t = WordType::<64>::Range_usize(
             large_value,
             800,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(0),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(0),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -5476,9 +5625,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_155.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         199,
                         string::to_string_view({
@@ -5498,8 +5648,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(800),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(800),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -5515,9 +5665,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_159.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         200,
                         string::to_string_view({
@@ -5537,8 +5688,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(801),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(801),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -5554,9 +5705,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_163.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         201,
                         string::to_string_view({
@@ -5576,8 +5728,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(5000),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(5000),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -5593,9 +5745,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_167.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         202,
                         string::to_string_view({
@@ -5615,8 +5768,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(large_value.wrapping_sub(1)),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(large_value.wrapping_sub(1)),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -5632,9 +5785,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_171.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         203,
                         string::to_string_view({
@@ -5654,8 +5808,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(large_value),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(large_value),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -5671,9 +5825,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_175.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         204,
                         string::to_string_view({
@@ -5693,8 +5848,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(large_value.wrapping_add(5)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(large_value.wrapping_add(5)),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -5710,9 +5865,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_179.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         205,
                         string::to_string_view({
@@ -5732,8 +5888,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(max_value),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(max_value),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -5749,9 +5905,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_183.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         206,
                         string::to_string_view({
@@ -5771,13 +5928,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[0usize, 800] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -5794,9 +5951,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_187.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         207,
                         string::to_string_view({
@@ -5816,13 +5974,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[0usize, 801] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -5839,9 +5997,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_191.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         208,
                         string::to_string_view({
@@ -5861,13 +6020,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[0usize, 600, 900] as *const [usize; 3] as *const usize,
                             __size_: 3,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -5884,9 +6043,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_195.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         209,
                         string::to_string_view({
@@ -5906,13 +6066,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[0usize, max_value] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -5929,9 +6089,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_199.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         210,
                         string::to_string_view({
@@ -5951,13 +6112,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[100usize, max_value.wrapping_sub(100)] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -5974,9 +6135,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_203.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         211,
                         string::to_string_view({
@@ -5996,14 +6158,14 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[large_value.wrapping_sub(1), large_value.wrapping_add(5)] as *const [usize; 2]
                                 as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6020,9 +6182,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_207.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         213,
                         string::to_string_view({
@@ -6043,14 +6206,14 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[large_value, large_value.wrapping_add(5), max_value.wrapping_sub(5)]
                                 as *const [usize; 3] as *const usize,
                             __size_: 3,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6067,9 +6230,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_211.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         216,
                         string::to_string_view({
@@ -6083,11 +6247,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         0,
                         800,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6104,9 +6268,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_215.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         217,
                         string::to_string_view({
@@ -6126,11 +6291,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         100,
                         300,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6147,9 +6312,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_219.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         218,
                         string::to_string_view({
@@ -6169,11 +6335,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         0,
                         801,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6190,9 +6356,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_223.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         219,
                         string::to_string_view({
@@ -6212,11 +6379,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         200,
                         max_value.wrapping_sub(200),
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6233,9 +6400,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_227.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         221,
                         string::to_string_view({
@@ -6255,11 +6423,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         large_value.wrapping_sub(1),
                         max_value,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6276,9 +6444,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_231.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         223,
                         string::to_string_view({
@@ -6298,11 +6467,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         large_value,
                         max_value,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6319,9 +6488,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_235.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         225,
                         string::to_string_view({
@@ -6341,11 +6511,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         large_value.wrapping_add(100),
                         max_value.wrapping_sub(100),
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6362,9 +6532,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_239.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         227,
                         string::to_string_view({
@@ -6385,11 +6556,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         large_value,
                         800,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6406,9 +6577,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_243.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         228,
                         string::to_string_view({
@@ -6428,11 +6600,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         large_value.wrapping_add(100),
                         700,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6449,9 +6621,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_247.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         230,
                         string::to_string_view({
@@ -6471,11 +6644,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         large_value.wrapping_sub(1),
                         799,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6492,9 +6665,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_251.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         232,
                         string::to_string_view({
@@ -6514,11 +6688,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         large_value.wrapping_add(1),
                         801,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6535,9 +6709,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_255.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         234,
                         string::to_string_view({
@@ -6557,11 +6732,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         5000,
                         100,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6578,9 +6753,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_259.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         235,
                         string::to_string_view({
@@ -6600,8 +6776,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Any(),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::turboshaft_Any_2fdb6(),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -6617,9 +6793,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_263.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         236,
                         string::to_string_view({
@@ -6639,7 +6816,10 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(&raw const t, &raw const t)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &raw const t,
+                    &raw const t,
+                )),
                 expected_result: true,
             };
             let _gtest_are__67 = rt::guard(&raw mut gtest_are_);
@@ -6653,9 +6833,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_267.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         237,
                         string::to_string_view({
@@ -6674,16 +6855,16 @@ impl TurboshaftTypesTest_Word64_Test {
             }
         }
         // Set
-        let _cmp = CmpGTImpl_i32_i32(Word64Type::kMaxSetSize, 2);
+        let _cmp = CmpGTImpl_i32_i32(turboshaft_kMaxSetSize_e2510, 2);
         rt::check!(_cmp, V8_Fatal, c"Word64Type::kMaxSetSize > 2");
-        let t = Word64Type::Set_initializer_list_usize_ref(
-            initializer_list_usize { __begin_: &[4usize, 890] as *const [usize; 2] as *const usize, __size_: 2 },
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+        let t = WordType::<64>::Set_initializer_list_usize_ref(
+            initializer_list::<usize> { __begin_: &[4usize, 890] as *const [usize; 2] as *const usize, __size_: 2 },
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(0),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(0),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -6699,9 +6880,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_271.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         244,
                         string::to_string_view({
@@ -6721,8 +6903,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(3),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(3),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -6738,9 +6920,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_275.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         245,
                         string::to_string_view({
@@ -6760,8 +6943,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(4),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(4),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -6777,9 +6960,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_279.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         246,
                         string::to_string_view({
@@ -6799,8 +6983,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(5),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(5),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -6816,9 +7000,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_283.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         247,
                         string::to_string_view({
@@ -6838,8 +7023,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(889),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(889),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -6855,9 +7040,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_287.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         248,
                         string::to_string_view({
@@ -6877,8 +7063,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Constant(890),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Constant_usize(890),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -6894,9 +7080,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_291.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         249,
                         string::to_string_view({
@@ -6916,13 +7103,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[0usize, 4] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6939,9 +7126,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_295.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         250,
                         string::to_string_view({
@@ -6961,13 +7149,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[4usize, 90] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -6984,9 +7172,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_299.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         251,
                         string::to_string_view({
@@ -7006,13 +7195,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[4usize, 890] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -7029,9 +7218,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_303.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         252,
                         string::to_string_view({
@@ -7051,13 +7241,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[0usize, 4, 890] as *const [usize; 3] as *const usize,
                             __size_: 3,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -7074,9 +7264,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_307.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         253,
                         string::to_string_view({
@@ -7096,13 +7287,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[4usize, 890, 1000] as *const [usize; 3] as *const usize,
                             __size_: 3,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -7119,9 +7310,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_311.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         254,
                         string::to_string_view({
@@ -7141,13 +7333,13 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Set_initializer_list_usize_ref(
-                        initializer_list_usize {
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Set_initializer_list_usize_ref(
+                        initializer_list::<usize> {
                             __begin_: &[890usize, max_value] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -7164,9 +7356,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_315.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         255,
                         string::to_string_view({
@@ -7186,11 +7379,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         0,
                         100,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -7207,9 +7400,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_319.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         256,
                         string::to_string_view({
@@ -7229,11 +7423,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         4,
                         890,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -7250,9 +7444,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_323.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         257,
                         string::to_string_view({
@@ -7272,11 +7467,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         800,
                         900,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -7293,9 +7488,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_327.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         258,
                         string::to_string_view({
@@ -7315,11 +7511,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         800,
                         100,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -7336,9 +7532,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_331.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         259,
                         string::to_string_view({
@@ -7358,11 +7555,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         890,
                         4,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -7379,9 +7576,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_335.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         260,
                         string::to_string_view({
@@ -7401,11 +7599,11 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Range(
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::Range_usize(
                         max_value.wrapping_sub(5),
                         4,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                     &raw const t,
                 )),
@@ -7422,9 +7620,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_339.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         261,
                         string::to_string_view({
@@ -7444,8 +7643,8 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Word64Type::IsSubtypeOf(
-                    &Word64Type::Any(),
+                assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &WordType::<64>::turboshaft_Any_2fdb6(),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -7461,9 +7660,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_343.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         262,
                         string::to_string_view({
@@ -7483,7 +7683,10 @@ impl TurboshaftTypesTest_Word64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(&raw const t, &raw const t)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
+                    &raw const t,
+                    &raw const t,
+                )),
                 expected_result: true,
             };
             let _gtest_are__87 = rt::guard(&raw mut gtest_are_);
@@ -7497,9 +7700,10 @@ impl TurboshaftTypesTest_Word64_Test {
                     AssertHelper::ctor_string_view(
                         t_347.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         263,
                         string::to_string_view({
@@ -7535,7 +7739,7 @@ pub unsafe fn start_TurboshaftTypesTest_Word64_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dcb6);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64".as_ptr(),
@@ -7548,7 +7752,7 @@ pub unsafe fn start_TurboshaftTypesTest_Word64_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7557,16 +7761,19 @@ pub unsafe fn start_TurboshaftTypesTest_Word64_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TurboshaftTypesTest(),
-            SuiteApiResolver_TurboshaftTypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 143,
             ),
-            SuiteApiResolver_TurboshaftTypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 143,
             ),
             unique_ptr_dcb6::release({
-                *t_4.p() = make_unique_24de();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TurboshaftTypesTest_Word64_Test>>(TestFactoryImpl::<
+                    TurboshaftTypesTest_Word64_Test,
+                >::internal_new_2780f(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7616,22 +7823,22 @@ impl TurboshaftTypesTest_Float32_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let large_value: f32 = f32::MAX * 0.99;
         let inf: f32 = f32::INFINITY;
-        let kNaN: Float32Type_Special = Float32Type::kNaN;
-        let kMinusZero: Float32Type_Special = Float32Type::kMinusZero;
-        let kNoSpecialValues: Float32Type_Special = Float32Type::kNoSpecialValues;
+        let kNaN = crate::src::compiler::turboshaft::types::kNaN;
+        let kMinusZero = crate::src::compiler::turboshaft::types::kMinusZero;
+        let kNoSpecialValues = crate::src::compiler::turboshaft::types::kNoSpecialValues;
         // Complete range (with NaN)
         {
             let mut t_1 = rt::room!([bool; 2]);
             *(&raw mut t_1 as *mut bool) = false;
             *(&raw mut t_1 as *mut bool).add(1) = true;
-            let range_1 = initializer_list_bool { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
+            let range_1 = initializer_list::<bool> { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
             for with_nan in rt::values(range_1.begin(), range_1.end()) {
-                let sv: u32 = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
-                let t = Float32Type::Any(kNaN | kMinusZero);
+                let sv = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
+                let t = FloatType::<32>::turboshaft_Any_u32_8dcbf(kNaN | kMinusZero);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::NaN(),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::NaN::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -7647,10 +7854,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_4.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 279,
                                 string::to_string_view({
@@ -7670,8 +7878,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(0.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(0.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -7687,10 +7895,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_8.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 280,
                                 string::to_string_view({
@@ -7710,8 +7919,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::MinusZero(),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::MinusZero::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -7727,10 +7936,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_12.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 281,
                                 string::to_string_view({
@@ -7750,8 +7960,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(391.113),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(391.113),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -7767,10 +7977,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_16.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 282,
                                 string::to_string_view({
@@ -7790,14 +8001,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[0.13f32, 91.0] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -7814,10 +8027,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_20.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 283,
                                 string::to_string_view({
@@ -7837,14 +8051,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-100.4f32, large_value] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -7861,10 +8077,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_24.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 285,
                                 string::to_string_view({
@@ -7884,14 +8101,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-inf, inf] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -7908,10 +8127,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_28.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 286,
                                 string::to_string_view({
@@ -7931,12 +8151,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 0.0,
                                 inf,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -7953,10 +8175,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_32.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 287,
                                 string::to_string_view({
@@ -7976,12 +8199,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -inf,
                                 12.3,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -7998,10 +8223,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_36.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 288,
                                 string::to_string_view({
@@ -8021,12 +8247,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -inf,
                                 inf,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -8043,10 +8271,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_40.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 289,
                                 string::to_string_view({
@@ -8066,8 +8295,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Any(sv),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::turboshaft_Any_u32_8dcbf(sv),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -8083,10 +8312,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_44.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 290,
                                 string::to_string_view({
@@ -8106,7 +8336,7 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
                             &raw const t,
                             &raw const t,
                         )),
@@ -8123,10 +8353,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_48.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 291,
                                 string::to_string_view({
@@ -8151,14 +8382,14 @@ impl TurboshaftTypesTest_Float32_Test {
             let mut t_50 = rt::room!([bool; 2]);
             *(&raw mut t_50 as *mut bool) = false;
             *(&raw mut t_50 as *mut bool).add(1) = true;
-            let range_2 = initializer_list_bool { __begin_: &raw mut t_50 as *const bool, __size_: 2 };
+            let range_2 = initializer_list::<bool> { __begin_: &raw mut t_50 as *const bool, __size_: 2 };
             for with_nan in rt::values(range_2.begin(), range_2.end()) {
-                let sv: u32 = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
-                let t = Float32Type::Any(kMinusZero);
+                let sv = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
+                let t = FloatType::<32>::turboshaft_Any_u32_8dcbf(kMinusZero);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::NaN(),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::NaN::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -8174,10 +8405,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_53.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 298,
                                 string::to_string_view({
@@ -8197,8 +8429,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(0.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(0.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -8214,10 +8446,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_57.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 299,
                                 string::to_string_view({
@@ -8237,8 +8470,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::MinusZero(),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::MinusZero::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -8254,10 +8487,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_61.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 300,
                                 string::to_string_view({
@@ -8277,8 +8511,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(391.113),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(391.113),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -8294,10 +8528,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_65.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 301,
                                 string::to_string_view({
@@ -8322,14 +8557,16 @@ impl TurboshaftTypesTest_Float32_Test {
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Set({0.13f, 91.0f}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        &FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[0.13f32, 91.0] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -8359,14 +8596,16 @@ impl TurboshaftTypesTest_Float32_Test {
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Set({-100.4f, large_value}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        &FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-100.4f32, large_value] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -8396,14 +8635,16 @@ impl TurboshaftTypesTest_Float32_Test {
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Set({-inf, inf}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        &FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-inf, inf] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -8433,12 +8674,14 @@ impl TurboshaftTypesTest_Float32_Test {
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Range(0.0f, inf, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        &FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 0.0,
                                 inf,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -8468,12 +8711,14 @@ impl TurboshaftTypesTest_Float32_Test {
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Range(-inf, 12.3f, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        &FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -inf,
                                 12.3,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -8503,12 +8748,14 @@ impl TurboshaftTypesTest_Float32_Test {
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Range(-inf, inf, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        &FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -inf,
                                 inf,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -8538,7 +8785,7 @@ impl TurboshaftTypesTest_Float32_Test {
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Any(sv).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float32Type::IsSubtypeOf(&Float32Type::Any(sv), &raw const t),
+                        &FloatType::<32>::IsSubtypeOf(&FloatType::<32>::turboshaft_Any_u32_8dcbf(sv), &raw const t),
                     );
                     let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8560,7 +8807,7 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
                             &raw const t,
                             &raw const t,
                         )),
@@ -8577,10 +8824,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_90.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 316,
                                 string::to_string_view({
@@ -8605,19 +8853,19 @@ impl TurboshaftTypesTest_Float32_Test {
             let mut t_92 = rt::room!([bool; 2]);
             *(&raw mut t_92 as *mut bool) = false;
             *(&raw mut t_92 as *mut bool).add(1) = true;
-            let range_3 = initializer_list_bool { __begin_: &raw mut t_92 as *const bool, __size_: 2 };
+            let range_3 = initializer_list::<bool> { __begin_: &raw mut t_92 as *const bool, __size_: 2 };
             for with_nan in rt::values(range_3.begin(), range_3.end()) {
-                let sv: u32 = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
-                let t = Float32Type::Range_u32(
+                let sv = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
+                let t = FloatType::<32>::Range_u32(
                     -1.0,
                     3.14159,
                     kNaN | kMinusZero,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::NaN(),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::NaN::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -8633,10 +8881,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_95.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 324,
                                 string::to_string_view({
@@ -8656,8 +8905,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(-100.0),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(-100.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -8673,10 +8922,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_99.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 325,
                                 string::to_string_view({
@@ -8696,8 +8946,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(-1.01),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(-1.01),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -8713,10 +8963,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_103.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 326,
                                 string::to_string_view({
@@ -8736,8 +8987,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(-1.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(-1.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -8753,10 +9004,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_107.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 327,
                                 string::to_string_view({
@@ -8776,8 +9028,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(-0.99),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(-0.99),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -8793,10 +9045,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_111.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 328,
                                 string::to_string_view({
@@ -8816,8 +9069,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::MinusZero(),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::MinusZero::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -8833,10 +9086,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_115.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 329,
                                 string::to_string_view({
@@ -8856,8 +9110,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(0.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(0.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -8873,10 +9127,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_119.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 330,
                                 string::to_string_view({
@@ -8896,8 +9151,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(3.14159),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(3.14159),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -8913,10 +9168,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_123.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 331,
                                 string::to_string_view({
@@ -8936,8 +9192,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(3.15),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(3.15),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -8953,10 +9209,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_127.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 332,
                                 string::to_string_view({
@@ -8976,14 +9233,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-0.5f32] as *const [f32; 1] as *const f32,
                                     __size_: 1,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -9000,10 +9259,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_131.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 333,
                                 string::to_string_view({
@@ -9023,14 +9283,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-1.1f32, 1.5] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -9047,10 +9309,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_135.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 334,
                                 string::to_string_view({
@@ -9070,14 +9333,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-0.9f32, 1.88] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -9094,10 +9359,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_139.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 335,
                                 string::to_string_view({
@@ -9117,14 +9383,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[0.0f32, 3.142] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -9141,10 +9409,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_143.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 336,
                                 string::to_string_view({
@@ -9164,14 +9433,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-inf, 0.3] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -9188,10 +9459,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_147.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 337,
                                 string::to_string_view({
@@ -9211,12 +9483,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -inf,
                                 0.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -9233,10 +9507,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_151.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 338,
                                 string::to_string_view({
@@ -9256,12 +9531,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -1.01,
                                 0.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -9278,10 +9555,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_155.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 339,
                                 string::to_string_view({
@@ -9301,12 +9579,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -1.0,
                                 1.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -9323,10 +9603,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_159.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 340,
                                 string::to_string_view({
@@ -9346,12 +9627,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 0.0,
                                 3.14159,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -9368,10 +9651,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_163.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 341,
                                 string::to_string_view({
@@ -9391,12 +9675,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 0.0,
                                 3.142,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -9413,10 +9699,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_167.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 342,
                                 string::to_string_view({
@@ -9436,12 +9723,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 3.0,
                                 inf,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -9458,10 +9747,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_171.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 343,
                                 string::to_string_view({
@@ -9481,8 +9771,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Any(sv),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::turboshaft_Any_u32_8dcbf(sv),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -9498,10 +9788,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_175.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 344,
                                 string::to_string_view({
@@ -9521,7 +9812,7 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
                             &raw const t,
                             &raw const t,
                         )),
@@ -9538,10 +9829,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_179.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 345,
                                 string::to_string_view({
@@ -9566,19 +9858,19 @@ impl TurboshaftTypesTest_Float32_Test {
             let mut t_181 = rt::room!([bool; 2]);
             *(&raw mut t_181 as *mut bool) = false;
             *(&raw mut t_181 as *mut bool).add(1) = true;
-            let range_4 = initializer_list_bool { __begin_: &raw mut t_181 as *const bool, __size_: 2 };
+            let range_4 = initializer_list::<bool> { __begin_: &raw mut t_181 as *const bool, __size_: 2 };
             for with_nan in rt::values(range_4.begin(), range_4.end()) {
-                let sv: u32 = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
-                let t = Float32Type::Range_u32(
+                let sv = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
+                let t = FloatType::<32>::Range_u32(
                     -1.0,
                     3.14159,
                     kMinusZero,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::NaN(),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::NaN::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -9594,10 +9886,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_184.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 352,
                                 string::to_string_view({
@@ -9617,8 +9910,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(-100.0),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(-100.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -9634,10 +9927,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_188.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 353,
                                 string::to_string_view({
@@ -9657,8 +9951,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(-1.01),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(-1.01),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -9674,10 +9968,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_192.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 354,
                                 string::to_string_view({
@@ -9697,8 +9992,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(-1.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(-1.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -9714,10 +10009,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_196.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 355,
                                 string::to_string_view({
@@ -9737,8 +10033,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(-0.99),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(-0.99),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -9754,10 +10050,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_200.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 356,
                                 string::to_string_view({
@@ -9777,8 +10074,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::MinusZero(),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::MinusZero::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -9794,10 +10091,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_204.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 357,
                                 string::to_string_view({
@@ -9817,8 +10115,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(0.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(0.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -9834,10 +10132,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_208.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 358,
                                 string::to_string_view({
@@ -9857,8 +10156,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(3.14159),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(3.14159),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -9874,10 +10173,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_212.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 359,
                                 string::to_string_view({
@@ -9897,8 +10197,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(3.15),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(3.15),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -9914,10 +10214,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_216.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 360,
                                 string::to_string_view({
@@ -9942,14 +10243,16 @@ impl TurboshaftTypesTest_Float32_Test {
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Set({-0.5f}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        &FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-0.5f32] as *const [f32; 1] as *const f32,
                                     __size_: 1,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -9974,14 +10277,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-1.1f32, 1.5] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -9998,10 +10303,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_223.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 362,
                                 string::to_string_view({
@@ -10026,14 +10332,16 @@ impl TurboshaftTypesTest_Float32_Test {
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Set({-0.9f, 1.88f}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        &FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-0.9f32, 1.88] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -10058,14 +10366,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[0.0f32, 3.142] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -10082,10 +10392,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_230.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 365,
                                 string::to_string_view({
@@ -10105,14 +10416,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-inf, 0.3] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -10129,10 +10442,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_234.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 366,
                                 string::to_string_view({
@@ -10152,12 +10466,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -inf,
                                 0.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -10174,10 +10490,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_238.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 367,
                                 string::to_string_view({
@@ -10197,12 +10514,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -1.01,
                                 0.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -10219,10 +10538,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_242.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 368,
                                 string::to_string_view({
@@ -10247,12 +10567,14 @@ impl TurboshaftTypesTest_Float32_Test {
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Range(-1.0f, 1.0f, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        &FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -1.0,
                                 1.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -10282,12 +10604,14 @@ impl TurboshaftTypesTest_Float32_Test {
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Range(0.0f, 3.14159f, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        &FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 0.0,
                                 3.14159,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -10312,12 +10636,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 0.0,
                                 3.142,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -10334,10 +10660,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_252.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 373,
                                 string::to_string_view({
@@ -10357,12 +10684,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 3.0,
                                 inf,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -10379,10 +10708,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_256.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 374,
                                 string::to_string_view({
@@ -10402,8 +10732,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Any(sv),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::turboshaft_Any_u32_8dcbf(sv),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -10419,10 +10749,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_260.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 375,
                                 string::to_string_view({
@@ -10442,7 +10773,7 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
                             &raw const t,
                             &raw const t,
                         )),
@@ -10459,10 +10790,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_264.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 376,
                                 string::to_string_view({
@@ -10487,18 +10819,21 @@ impl TurboshaftTypesTest_Float32_Test {
             let mut t_266 = rt::room!([bool; 2]);
             *(&raw mut t_266 as *mut bool) = false;
             *(&raw mut t_266 as *mut bool).add(1) = true;
-            let range_5 = initializer_list_bool { __begin_: &raw mut t_266 as *const bool, __size_: 2 };
+            let range_5 = initializer_list::<bool> { __begin_: &raw mut t_266 as *const bool, __size_: 2 };
             for with_nan in rt::values(range_5.begin(), range_5.end()) {
                 let sv: u32 = if with_nan { kNaN } else { kNoSpecialValues };
-                let t = Float32Type::Set_initializer_list_f32_ref(
-                    initializer_list_f32 { __begin_: &[-1.0f32, 3.14159] as *const [f32; 2] as *const f32, __size_: 2 },
+                let t = FloatType::<32>::Set_initializer_list_f32_ref(
+                    initializer_list::<f32> {
+                        __begin_: &[-1.0f32, 3.14159] as *const [f32; 2] as *const f32,
+                        __size_: 2,
+                    },
                     kNaN,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::NaN(),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::NaN::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -10514,10 +10849,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_269.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 383,
                                 string::to_string_view({
@@ -10537,8 +10873,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(-100.0),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(-100.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -10554,10 +10890,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_273.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 384,
                                 string::to_string_view({
@@ -10577,8 +10914,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(-1.01),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(-1.01),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -10594,10 +10931,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_277.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 385,
                                 string::to_string_view({
@@ -10617,8 +10955,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(-1.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(-1.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -10634,10 +10972,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_281.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 386,
                                 string::to_string_view({
@@ -10657,8 +10996,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(1.0),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(1.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -10674,10 +11013,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_285.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 387,
                                 string::to_string_view({
@@ -10697,8 +11037,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(3.14159),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(3.14159),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -10714,10 +11054,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_289.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 388,
                                 string::to_string_view({
@@ -10737,8 +11078,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(3.1415),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(3.1415),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -10754,10 +11095,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_293.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 389,
                                 string::to_string_view({
@@ -10777,8 +11119,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(inf),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(inf),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -10794,10 +11136,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_297.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 390,
                                 string::to_string_view({
@@ -10817,14 +11160,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-inf, 0.0] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -10841,10 +11186,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_301.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 391,
                                 string::to_string_view({
@@ -10864,14 +11210,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-1.0f32, 0.0] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -10888,10 +11236,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_305.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 392,
                                 string::to_string_view({
@@ -10911,14 +11260,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-1.0f32, 3.14159] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -10935,10 +11286,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_309.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 393,
                                 string::to_string_view({
@@ -10958,14 +11310,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[3.14159f32, 3.1416] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -10982,10 +11336,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_313.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 395,
                                 string::to_string_view({
@@ -11005,12 +11360,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -inf,
                                 -1.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -11027,10 +11384,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_317.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 396,
                                 string::to_string_view({
@@ -11050,12 +11408,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -1.01,
                                 -1.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -11072,10 +11432,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_321.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 397,
                                 string::to_string_view({
@@ -11095,12 +11456,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -1.0,
                                 3.14159,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -11117,10 +11480,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_325.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 399,
                                 string::to_string_view({
@@ -11140,12 +11504,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 3.14159,
                                 4.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -11162,10 +11528,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_329.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 400,
                                 string::to_string_view({
@@ -11185,8 +11552,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Any(sv),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::turboshaft_Any_u32_8dcbf(sv),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -11202,10 +11569,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_333.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 401,
                                 string::to_string_view({
@@ -11225,7 +11593,7 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
                             &raw const t,
                             &raw const t,
                         )),
@@ -11242,10 +11610,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_337.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 402,
                                 string::to_string_view({
@@ -11270,18 +11639,21 @@ impl TurboshaftTypesTest_Float32_Test {
             let mut t_339 = rt::room!([bool; 2]);
             *(&raw mut t_339 as *mut bool) = false;
             *(&raw mut t_339 as *mut bool).add(1) = true;
-            let range_6 = initializer_list_bool { __begin_: &raw mut t_339 as *const bool, __size_: 2 };
+            let range_6 = initializer_list::<bool> { __begin_: &raw mut t_339 as *const bool, __size_: 2 };
             for with_nan in rt::values(range_6.begin(), range_6.end()) {
                 let sv: u32 = if with_nan { kNaN } else { kNoSpecialValues };
-                let t = Float32Type::Set_initializer_list_f32_ref(
-                    initializer_list_f32 { __begin_: &[-1.0f32, 3.14159] as *const [f32; 2] as *const f32, __size_: 2 },
+                let t = FloatType::<32>::Set_initializer_list_f32_ref(
+                    initializer_list::<f32> {
+                        __begin_: &[-1.0f32, 3.14159] as *const [f32; 2] as *const f32,
+                        __size_: 2,
+                    },
                     kNoSpecialValues,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::NaN(),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::NaN::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -11297,10 +11669,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_342.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 410,
                                 string::to_string_view({
@@ -11320,8 +11693,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(-100.0),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(-100.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -11337,10 +11710,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_346.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 411,
                                 string::to_string_view({
@@ -11360,8 +11734,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(-1.01),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(-1.01),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -11377,10 +11751,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_350.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 412,
                                 string::to_string_view({
@@ -11400,8 +11775,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(-1.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(-1.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -11417,10 +11792,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_354.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 413,
                                 string::to_string_view({
@@ -11440,8 +11816,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(1.0),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(1.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -11457,10 +11833,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_358.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 414,
                                 string::to_string_view({
@@ -11480,8 +11857,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(3.14159),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(3.14159),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -11497,10 +11874,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_362.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 415,
                                 string::to_string_view({
@@ -11520,8 +11898,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(3.1415),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(3.1415),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -11537,10 +11915,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_366.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 416,
                                 string::to_string_view({
@@ -11560,8 +11939,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Constant(inf),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Constant(inf),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -11577,10 +11956,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_370.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 417,
                                 string::to_string_view({
@@ -11600,14 +11980,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-inf, 0.0] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -11624,10 +12006,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_374.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 418,
                                 string::to_string_view({
@@ -11647,14 +12030,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-1.0f32, 0.0] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -11671,10 +12056,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_378.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 419,
                                 string::to_string_view({
@@ -11699,14 +12085,16 @@ impl TurboshaftTypesTest_Float32_Test {
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Set({-1.0f, 3.14159f}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        &FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[-1.0f32, 3.14159] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -11731,14 +12119,16 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Set_initializer_list_f32_ref(
-                                initializer_list_f32 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Set_initializer_list_f32_ref(
+                                initializer_list::<f32> {
                                     __begin_: &[3.14159f32, 3.1416] as *const [f32; 2] as *const f32,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -11755,10 +12145,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_385.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 423,
                                 string::to_string_view({
@@ -11778,12 +12169,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -inf,
                                 -1.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -11800,10 +12193,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_389.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 424,
                                 string::to_string_view({
@@ -11823,12 +12217,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -1.01,
                                 -1.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -11845,10 +12241,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_393.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 425,
                                 string::to_string_view({
@@ -11868,12 +12265,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 -1.0,
                                 3.14159,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -11890,10 +12289,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_397.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 427,
                                 string::to_string_view({
@@ -11913,12 +12313,14 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::Range_u32(
                                 3.14159,
                                 4.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -11935,10 +12337,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_401.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 428,
                                 string::to_string_view({
@@ -11958,8 +12361,8 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                            &Float32Type::Any(sv),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                            &FloatType::<32>::turboshaft_Any_u32_8dcbf(sv),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -11975,10 +12378,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_405.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 429,
                                 string::to_string_view({
@@ -11998,7 +12402,7 @@ impl TurboshaftTypesTest_Float32_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
                             &raw const t,
                             &raw const t,
                         )),
@@ -12015,10 +12419,11 @@ impl TurboshaftTypesTest_Float32_Test {
                             AssertHelper::ctor_string_view(
                                 t_409.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 430,
                                 string::to_string_view({
@@ -12044,13 +12449,13 @@ impl TurboshaftTypesTest_Float32_Test {
                 let mut t_412 = rt::room!([f32; 2]);
                 rt::temp!(t_411, vector_f32);
                 AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                        &Float32Type::MinusZero(),
-                        &Float32Type::Set(
+                    assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                        &FloatType::<32>::MinusZero::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
+                        &FloatType::<32>::Set(
                             {
-                                vector_f32::ctor_initializer_list_f32(
+                                vector_f32::__Cr_ctor_T_494ed(
                                     t_411.p(),
-                                    initializer_list_f32 {
+                                    initializer_list::<f32> {
                                         __begin_: {
                                             t_412 = [0.0, 1.0];
                                             &raw const t_412
@@ -12060,7 +12465,9 @@ impl TurboshaftTypesTest_Float32_Test {
                                 );
                                 t_411.live()
                             },
-                            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                            WithZoneMixin::<TestWithNativeContext>::zone(
+                                this as *mut WithZoneMixin<TestWithNativeContext>,
+                            ),
                         ),
                     )),
                     expected_result: true,
@@ -12077,9 +12484,10 @@ impl TurboshaftTypesTest_Float32_Test {
                     AssertHelper::ctor_string_view(
                         t_415.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         436,
                         string::to_string_view({
@@ -12100,9 +12508,9 @@ impl TurboshaftTypesTest_Float32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                    &Float32Type::Constant(0.0),
-                    &Float32Type::MinusZero(),
+                assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                    &FloatType::<32>::Constant(0.0),
+                    &FloatType::<32>::MinusZero::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
                 )),
                 expected_result: true,
             };
@@ -12117,9 +12525,10 @@ impl TurboshaftTypesTest_Float32_Test {
                     AssertHelper::ctor_string_view(
                         t_419.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         438,
                         string::to_string_view({
@@ -12139,17 +12548,17 @@ impl TurboshaftTypesTest_Float32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
-                    &Float32Type::Set_initializer_list_f32_ref(
-                        initializer_list_f32 { __begin_: &[3.2f32] as *const [f32; 1] as *const f32, __size_: 1 },
+                assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
+                    &FloatType::<32>::Set_initializer_list_f32_ref(
+                        initializer_list::<f32> { __begin_: &[3.2f32] as *const [f32; 1] as *const f32, __size_: 1 },
                         kMinusZero,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
-                    &Float32Type::Range_u32(
+                    &FloatType::<32>::Range_u32(
                         0.0,
                         4.0,
                         kMinusZero,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                 )),
                 expected_result: true,
@@ -12165,9 +12574,10 @@ impl TurboshaftTypesTest_Float32_Test {
                     AssertHelper::ctor_string_view(
                         t_423.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         441,
                         string::to_string_view({
@@ -12181,16 +12591,19 @@ impl TurboshaftTypesTest_Float32_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Float32Type::IsSubtypeOf(
-                    &Float32Type::Set_initializer_list_f32_ref(
-                        initializer_list_f32 { __begin_: &[-1.0f32, 0.0] as *const [f32; 2] as *const f32, __size_: 2 },
+                assertion_result: AssertionResult::new_bool_0(!FloatType::<32>::IsSubtypeOf(
+                    &FloatType::<32>::Set_initializer_list_f32_ref(
+                        initializer_list::<f32> {
+                            __begin_: &[-1.0f32, 0.0] as *const [f32; 2] as *const f32,
+                            __size_: 2,
+                        },
                         kMinusZero,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
-                    &Float32Type::Range(
+                    &FloatType::<32>::Range(
                         -inf,
                         0.0,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                 )),
                 expected_result: true,
@@ -12206,9 +12619,10 @@ impl TurboshaftTypesTest_Float32_Test {
                     AssertHelper::ctor_string_view(
                         t_427.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         443,
                         string::to_string_view({
@@ -12238,7 +12652,7 @@ pub unsafe fn start_TurboshaftTypesTest_Float32_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_87f3_887f3);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float32".as_ptr(),
@@ -12251,7 +12665,7 @@ pub unsafe fn start_TurboshaftTypesTest_Float32_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12260,16 +12674,19 @@ pub unsafe fn start_TurboshaftTypesTest_Float32_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TurboshaftTypesTest(),
-            SuiteApiResolver_TurboshaftTypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 267,
             ),
-            SuiteApiResolver_TurboshaftTypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 267,
             ),
             __Cr_unique_ptr_87f3_887f3::release({
-                *t_4.p() = __Cr_make_unique_f70a_712_4f70a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TurboshaftTypesTest_Float32_Test>>(TestFactoryImpl::<
+                    TurboshaftTypesTest_Float32_Test,
+                >::internal_new_5d435(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12319,22 +12736,22 @@ impl TurboshaftTypesTest_Float64_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let large_value: f64 = f64::MAX * 0.99;
         let inf: f64 = f64::INFINITY;
-        let kNaN: Float64Type_Special = Float64Type::kNaN;
-        let kMinusZero: Float64Type_Special = Float64Type::kMinusZero;
-        let kNoSpecialValues: Float64Type_Special = Float64Type::kNoSpecialValues;
+        let kNaN = crate::src::compiler::turboshaft::types::kNaN;
+        let kMinusZero = crate::src::compiler::turboshaft::types::kMinusZero;
+        let kNoSpecialValues = crate::src::compiler::turboshaft::types::kNoSpecialValues;
         // Complete range (with NaN)
         {
             let mut t_1 = rt::room!([bool; 2]);
             *(&raw mut t_1 as *mut bool) = false;
             *(&raw mut t_1 as *mut bool).add(1) = true;
-            let range_1 = initializer_list_bool { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
+            let range_1 = initializer_list::<bool> { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
             for with_nan in rt::values(range_1.begin(), range_1.end()) {
-                let sv: u32 = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
-                let t = Float64Type::Any(kNaN | kMinusZero);
+                let sv = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
+                let t = FloatType::<64>::turboshaft_Any_u32_09bcf(kNaN | kMinusZero);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::NaN(),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -12350,10 +12767,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_4.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 459,
                                 string::to_string_view({
@@ -12373,8 +12791,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(0.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(0.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -12390,10 +12808,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_8.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 460,
                                 string::to_string_view({
@@ -12413,8 +12832,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::MinusZero(),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -12430,10 +12849,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_12.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 461,
                                 string::to_string_view({
@@ -12453,8 +12873,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(391.113),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(391.113),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -12470,10 +12890,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_16.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 462,
                                 string::to_string_view({
@@ -12493,14 +12914,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[0.13f64, 91.0] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -12517,10 +12940,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_20.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 463,
                                 string::to_string_view({
@@ -12540,14 +12964,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-100.4f64, large_value] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -12564,10 +12990,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_24.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 465,
                                 string::to_string_view({
@@ -12587,14 +13014,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-inf, inf] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -12611,10 +13040,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_28.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 466,
                                 string::to_string_view({
@@ -12634,12 +13064,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 0.0,
                                 inf,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -12656,10 +13088,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_32.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 467,
                                 string::to_string_view({
@@ -12679,12 +13112,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -inf,
                                 12.3,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -12701,10 +13136,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_36.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 468,
                                 string::to_string_view({
@@ -12724,12 +13160,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -inf,
                                 inf,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -12746,10 +13184,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_40.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 469,
                                 string::to_string_view({
@@ -12769,8 +13208,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Any(sv),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::turboshaft_Any_u32_09bcf(sv),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -12786,10 +13225,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_44.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 470,
                                 string::to_string_view({
@@ -12809,7 +13249,7 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
                             &raw const t,
                             &raw const t,
                         )),
@@ -12826,10 +13266,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_48.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 471,
                                 string::to_string_view({
@@ -12854,14 +13295,14 @@ impl TurboshaftTypesTest_Float64_Test {
             let mut t_50 = rt::room!([bool; 2]);
             *(&raw mut t_50 as *mut bool) = false;
             *(&raw mut t_50 as *mut bool).add(1) = true;
-            let range_2 = initializer_list_bool { __begin_: &raw mut t_50 as *const bool, __size_: 2 };
+            let range_2 = initializer_list::<bool> { __begin_: &raw mut t_50 as *const bool, __size_: 2 };
             for with_nan in rt::values(range_2.begin(), range_2.end()) {
-                let sv: u32 = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
-                let t = Float64Type::Any(kMinusZero);
+                let sv = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
+                let t = FloatType::<64>::turboshaft_Any_u32_09bcf(kMinusZero);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::NaN(),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -12877,10 +13318,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_53.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 478,
                                 string::to_string_view({
@@ -12900,8 +13342,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(0.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(0.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -12917,10 +13359,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_57.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 479,
                                 string::to_string_view({
@@ -12940,8 +13383,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::MinusZero(),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -12957,10 +13400,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_61.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 480,
                                 string::to_string_view({
@@ -12980,8 +13424,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(391.113),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(391.113),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -12997,10 +13441,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_65.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 481,
                                 string::to_string_view({
@@ -13025,14 +13470,16 @@ impl TurboshaftTypesTest_Float64_Test {
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Set({0.13, 91.0}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        &FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[0.13f64, 91.0] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -13062,14 +13509,16 @@ impl TurboshaftTypesTest_Float64_Test {
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Set({-100.4, large_value}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        &FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-100.4f64, large_value] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -13099,14 +13548,16 @@ impl TurboshaftTypesTest_Float64_Test {
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Set({-inf, inf}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        &FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-inf, inf] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -13136,12 +13587,14 @@ impl TurboshaftTypesTest_Float64_Test {
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Range(0.0, inf, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        &FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 0.0,
                                 inf,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -13171,12 +13624,14 @@ impl TurboshaftTypesTest_Float64_Test {
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Range(-inf, 12.3, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        &FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -inf,
                                 12.3,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -13206,12 +13661,14 @@ impl TurboshaftTypesTest_Float64_Test {
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Range(-inf, inf, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        &FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -inf,
                                 inf,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -13241,7 +13698,10 @@ impl TurboshaftTypesTest_Float64_Test {
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Any(sv).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float64Type::IsSubtypeOf(&Float64Type::Any(sv), &raw const t),
+                        &FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::turboshaft_Any_u32_09bcf(sv),
+                            &raw const t,
+                        ),
                     );
                     let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13263,7 +13723,7 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
                             &raw const t,
                             &raw const t,
                         )),
@@ -13280,10 +13740,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_90.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 496,
                                 string::to_string_view({
@@ -13308,19 +13769,19 @@ impl TurboshaftTypesTest_Float64_Test {
             let mut t_92 = rt::room!([bool; 2]);
             *(&raw mut t_92 as *mut bool) = false;
             *(&raw mut t_92 as *mut bool).add(1) = true;
-            let range_3 = initializer_list_bool { __begin_: &raw mut t_92 as *const bool, __size_: 2 };
+            let range_3 = initializer_list::<bool> { __begin_: &raw mut t_92 as *const bool, __size_: 2 };
             for with_nan in rt::values(range_3.begin(), range_3.end()) {
-                let sv: u32 = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
-                let t = Float64Type::Range_u32(
+                let sv = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
+                let t = FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                     -1.0,
                     3.14159,
                     kNaN | kMinusZero,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::NaN(),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -13336,10 +13797,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_95.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 504,
                                 string::to_string_view({
@@ -13359,8 +13821,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(-100.0),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(-100.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -13376,10 +13838,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_99.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 505,
                                 string::to_string_view({
@@ -13399,8 +13862,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(-1.01),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(-1.01),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -13416,10 +13879,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_103.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 506,
                                 string::to_string_view({
@@ -13439,8 +13903,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(-1.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(-1.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -13456,10 +13920,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_107.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 507,
                                 string::to_string_view({
@@ -13479,8 +13944,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(-0.99),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(-0.99),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -13496,10 +13961,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_111.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 508,
                                 string::to_string_view({
@@ -13519,8 +13985,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::MinusZero(),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -13536,10 +14002,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_115.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 509,
                                 string::to_string_view({
@@ -13559,8 +14026,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(0.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(0.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -13576,10 +14043,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_119.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 510,
                                 string::to_string_view({
@@ -13599,8 +14067,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(3.14159),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(3.14159),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -13616,10 +14084,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_123.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 511,
                                 string::to_string_view({
@@ -13639,8 +14108,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(3.15),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(3.15),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -13656,10 +14125,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_127.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 512,
                                 string::to_string_view({
@@ -13679,14 +14149,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-0.5f64] as *const [f64; 1] as *const f64,
                                     __size_: 1,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -13703,10 +14175,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_131.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 513,
                                 string::to_string_view({
@@ -13726,14 +14199,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-1.1f64, 1.5] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -13750,10 +14225,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_135.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 514,
                                 string::to_string_view({
@@ -13773,14 +14249,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-0.9f64, 1.88] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -13797,10 +14275,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_139.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 515,
                                 string::to_string_view({
@@ -13820,14 +14299,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[0.0f64, 3.142] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -13844,10 +14325,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_143.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 516,
                                 string::to_string_view({
@@ -13867,14 +14349,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-inf, 0.3] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -13891,10 +14375,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_147.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 517,
                                 string::to_string_view({
@@ -13914,12 +14399,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -inf,
                                 0.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -13936,10 +14423,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_151.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 518,
                                 string::to_string_view({
@@ -13959,12 +14447,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -1.01,
                                 0.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -13981,10 +14471,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_155.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 519,
                                 string::to_string_view({
@@ -14004,12 +14495,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -1.0,
                                 1.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -14026,10 +14519,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_159.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 520,
                                 string::to_string_view({
@@ -14049,12 +14543,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 0.0,
                                 3.14159,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -14071,10 +14567,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_163.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 521,
                                 string::to_string_view({
@@ -14094,12 +14591,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 0.0,
                                 3.142,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -14116,10 +14615,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_167.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 522,
                                 string::to_string_view({
@@ -14139,12 +14639,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 3.0,
                                 inf,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -14161,10 +14663,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_171.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 523,
                                 string::to_string_view({
@@ -14184,8 +14687,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Any(sv),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::turboshaft_Any_u32_09bcf(sv),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -14201,10 +14704,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_175.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 524,
                                 string::to_string_view({
@@ -14224,7 +14728,7 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
                             &raw const t,
                             &raw const t,
                         )),
@@ -14241,10 +14745,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_179.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 525,
                                 string::to_string_view({
@@ -14269,19 +14774,19 @@ impl TurboshaftTypesTest_Float64_Test {
             let mut t_181 = rt::room!([bool; 2]);
             *(&raw mut t_181 as *mut bool) = false;
             *(&raw mut t_181 as *mut bool).add(1) = true;
-            let range_4 = initializer_list_bool { __begin_: &raw mut t_181 as *const bool, __size_: 2 };
+            let range_4 = initializer_list::<bool> { __begin_: &raw mut t_181 as *const bool, __size_: 2 };
             for with_nan in rt::values(range_4.begin(), range_4.end()) {
-                let sv: u32 = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
-                let t = Float64Type::Range_u32(
+                let sv = kMinusZero | if with_nan { kNaN } else { kNoSpecialValues };
+                let t = FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                     -1.0,
                     3.14159,
                     kMinusZero,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::NaN(),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -14297,10 +14802,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_184.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 532,
                                 string::to_string_view({
@@ -14320,8 +14826,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(-100.0),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(-100.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -14337,10 +14843,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_188.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 533,
                                 string::to_string_view({
@@ -14360,8 +14867,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(-1.01),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(-1.01),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -14377,10 +14884,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_192.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 534,
                                 string::to_string_view({
@@ -14400,8 +14908,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(-1.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(-1.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -14417,10 +14925,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_196.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 535,
                                 string::to_string_view({
@@ -14440,8 +14949,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(-0.99),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(-0.99),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -14457,10 +14966,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_200.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 536,
                                 string::to_string_view({
@@ -14480,8 +14990,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::MinusZero(),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -14497,10 +15007,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_204.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 537,
                                 string::to_string_view({
@@ -14520,8 +15031,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(0.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(0.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -14537,10 +15048,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_208.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 538,
                                 string::to_string_view({
@@ -14560,8 +15072,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(3.14159),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(3.14159),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -14577,10 +15089,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_212.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 539,
                                 string::to_string_view({
@@ -14600,8 +15113,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(3.15),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(3.15),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -14617,10 +15130,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_216.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 540,
                                 string::to_string_view({
@@ -14645,14 +15159,16 @@ impl TurboshaftTypesTest_Float64_Test {
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Set({-0.5}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        &FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-0.5f64] as *const [f64; 1] as *const f64,
                                     __size_: 1,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -14677,14 +15193,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-1.1f64, 1.5] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -14701,10 +15219,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_223.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 542,
                                 string::to_string_view({
@@ -14729,14 +15248,16 @@ impl TurboshaftTypesTest_Float64_Test {
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Set({-0.9, 1.88}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        &FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-0.9f64, 1.88] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -14761,14 +15282,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[0.0f64, 3.142] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -14785,10 +15308,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_230.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 545,
                                 string::to_string_view({
@@ -14808,14 +15332,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-inf, 0.3] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -14832,10 +15358,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_234.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 546,
                                 string::to_string_view({
@@ -14855,12 +15382,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -inf,
                                 0.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -14877,10 +15406,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_238.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 547,
                                 string::to_string_view({
@@ -14900,12 +15430,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -1.01,
                                 0.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -14922,10 +15454,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_242.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 548,
                                 string::to_string_view({
@@ -14950,12 +15483,14 @@ impl TurboshaftTypesTest_Float64_Test {
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Range(-1.0, 1.0, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        &FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -1.0,
                                 1.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -14985,12 +15520,14 @@ impl TurboshaftTypesTest_Float64_Test {
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Range(0.0, 3.14159, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        &FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 0.0,
                                 3.14159,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -15015,12 +15552,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 0.0,
                                 3.142,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -15037,10 +15576,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_252.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 553,
                                 string::to_string_view({
@@ -15060,12 +15600,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 3.0,
                                 inf,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -15082,10 +15624,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_256.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 554,
                                 string::to_string_view({
@@ -15105,8 +15648,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Any(sv),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::turboshaft_Any_u32_09bcf(sv),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -15122,10 +15665,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_260.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 555,
                                 string::to_string_view({
@@ -15145,7 +15689,7 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
                             &raw const t,
                             &raw const t,
                         )),
@@ -15162,10 +15706,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_264.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 556,
                                 string::to_string_view({
@@ -15190,18 +15735,21 @@ impl TurboshaftTypesTest_Float64_Test {
             let mut t_266 = rt::room!([bool; 2]);
             *(&raw mut t_266 as *mut bool) = false;
             *(&raw mut t_266 as *mut bool).add(1) = true;
-            let range_5 = initializer_list_bool { __begin_: &raw mut t_266 as *const bool, __size_: 2 };
+            let range_5 = initializer_list::<bool> { __begin_: &raw mut t_266 as *const bool, __size_: 2 };
             for with_nan in rt::values(range_5.begin(), range_5.end()) {
                 let sv: u32 = if with_nan { kNaN } else { kNoSpecialValues };
-                let t = Float64Type::Set_initializer_list_f64_ref(
-                    initializer_list_f64 { __begin_: &[-1.0f64, 3.14159] as *const [f64; 2] as *const f64, __size_: 2 },
+                let t = FloatType::<64>::Set_initializer_list_f64_ref(
+                    initializer_list::<f64> {
+                        __begin_: &[-1.0f64, 3.14159] as *const [f64; 2] as *const f64,
+                        __size_: 2,
+                    },
                     kNaN,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::NaN(),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -15217,10 +15765,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_269.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 563,
                                 string::to_string_view({
@@ -15240,8 +15789,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(-100.0),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(-100.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -15257,10 +15806,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_273.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 564,
                                 string::to_string_view({
@@ -15280,8 +15830,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(-1.01),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(-1.01),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -15297,10 +15847,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_277.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 565,
                                 string::to_string_view({
@@ -15320,8 +15871,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(-1.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(-1.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -15337,10 +15888,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_281.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 566,
                                 string::to_string_view({
@@ -15360,8 +15912,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(1.0),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(1.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -15377,10 +15929,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_285.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 567,
                                 string::to_string_view({
@@ -15400,8 +15953,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(3.14159),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(3.14159),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -15417,10 +15970,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_289.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 568,
                                 string::to_string_view({
@@ -15440,8 +15994,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(3.1415),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(3.1415),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -15457,10 +16011,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_293.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 569,
                                 string::to_string_view({
@@ -15480,8 +16035,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(inf),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(inf),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -15497,10 +16052,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_297.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 570,
                                 string::to_string_view({
@@ -15520,14 +16076,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-inf, 0.0] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -15544,10 +16102,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_301.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 571,
                                 string::to_string_view({
@@ -15567,14 +16126,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-1.0f64, 0.0] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -15591,10 +16152,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_305.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 572,
                                 string::to_string_view({
@@ -15614,14 +16176,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-1.0f64, 3.14159] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -15638,10 +16202,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_309.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 573,
                                 string::to_string_view({
@@ -15661,14 +16226,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[3.14159f64, 3.1416] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -15685,10 +16252,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_313.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 575,
                                 string::to_string_view({
@@ -15708,12 +16276,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -inf,
                                 -1.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -15730,10 +16300,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_317.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 576,
                                 string::to_string_view({
@@ -15753,12 +16324,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -1.01,
                                 -1.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -15775,10 +16348,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_321.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 577,
                                 string::to_string_view({
@@ -15798,12 +16372,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -1.0,
                                 3.14159,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -15820,10 +16396,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_325.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 578,
                                 string::to_string_view({
@@ -15843,12 +16420,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 3.14159,
                                 4.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -15865,10 +16444,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_329.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 579,
                                 string::to_string_view({
@@ -15888,8 +16468,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Any(sv),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::turboshaft_Any_u32_09bcf(sv),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -15905,10 +16485,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_333.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 580,
                                 string::to_string_view({
@@ -15928,7 +16509,7 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
                             &raw const t,
                             &raw const t,
                         )),
@@ -15945,10 +16526,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_337.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 581,
                                 string::to_string_view({
@@ -15973,18 +16555,21 @@ impl TurboshaftTypesTest_Float64_Test {
             let mut t_339 = rt::room!([bool; 2]);
             *(&raw mut t_339 as *mut bool) = false;
             *(&raw mut t_339 as *mut bool).add(1) = true;
-            let range_6 = initializer_list_bool { __begin_: &raw mut t_339 as *const bool, __size_: 2 };
+            let range_6 = initializer_list::<bool> { __begin_: &raw mut t_339 as *const bool, __size_: 2 };
             for with_nan in rt::values(range_6.begin(), range_6.end()) {
                 let sv: u32 = if with_nan { kNaN } else { kNoSpecialValues };
-                let t = Float64Type::Set_initializer_list_f64_ref(
-                    initializer_list_f64 { __begin_: &[-1.0f64, 3.14159] as *const [f64; 2] as *const f64, __size_: 2 },
+                let t = FloatType::<64>::Set_initializer_list_f64_ref(
+                    initializer_list::<f64> {
+                        __begin_: &[-1.0f64, 3.14159] as *const [f64; 2] as *const f64,
+                        __size_: 2,
+                    },
                     kNoSpecialValues,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::NaN(),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -16000,10 +16585,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_342.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 588,
                                 string::to_string_view({
@@ -16023,8 +16609,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(-100.0),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(-100.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -16040,10 +16626,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_346.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 589,
                                 string::to_string_view({
@@ -16063,8 +16650,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(-1.01),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(-1.01),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -16080,10 +16667,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_350.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 590,
                                 string::to_string_view({
@@ -16103,8 +16691,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(-1.0),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(-1.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -16120,10 +16708,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_354.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 591,
                                 string::to_string_view({
@@ -16143,8 +16732,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(1.0),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(1.0),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -16160,10 +16749,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_358.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 592,
                                 string::to_string_view({
@@ -16183,8 +16773,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(3.14159),
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(3.14159),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -16200,10 +16790,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_362.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 593,
                                 string::to_string_view({
@@ -16223,8 +16814,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(3.1415),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(3.1415),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -16240,10 +16831,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_366.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 594,
                                 string::to_string_view({
@@ -16263,8 +16855,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Constant(inf),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Constant_f64(inf),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -16280,10 +16872,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_370.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 595,
                                 string::to_string_view({
@@ -16303,14 +16896,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-inf, 0.0] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -16327,10 +16922,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_374.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 596,
                                 string::to_string_view({
@@ -16350,14 +16946,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-1.0f64, 0.0] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -16374,10 +16972,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_378.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 597,
                                 string::to_string_view({
@@ -16402,14 +17001,16 @@ impl TurboshaftTypesTest_Float64_Test {
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Set({-1.0, 3.14159}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
                         &!with_nan,
-                        &Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        &FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[-1.0f64, 3.14159] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         ),
@@ -16434,14 +17035,16 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Set_initializer_list_f64_ref(
-                                initializer_list_f64 {
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Set_initializer_list_f64_ref(
+                                initializer_list::<f64> {
                                     __begin_: &[3.14159f64, 3.1416] as *const [f64; 2] as *const f64,
                                     __size_: 2,
                                 },
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -16458,10 +17061,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_385.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 601,
                                 string::to_string_view({
@@ -16481,12 +17085,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -inf,
                                 -1.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -16503,10 +17109,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_389.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 602,
                                 string::to_string_view({
@@ -16526,12 +17133,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -1.01,
                                 -1.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -16548,10 +17157,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_393.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 603,
                                 string::to_string_view({
@@ -16571,12 +17181,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 -1.0,
                                 3.14159,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -16593,10 +17205,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_397.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 604,
                                 string::to_string_view({
@@ -16616,12 +17229,14 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Range_u32(
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                                 3.14159,
                                 4.0,
                                 sv,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             &raw const t,
                         )),
@@ -16638,10 +17253,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_401.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 605,
                                 string::to_string_view({
@@ -16661,8 +17277,8 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                            &Float64Type::Any(sv),
+                        assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                            &FloatType::<64>::turboshaft_Any_u32_09bcf(sv),
                             &raw const t,
                         )),
                         expected_result: true,
@@ -16678,10 +17294,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_405.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 606,
                                 string::to_string_view({
@@ -16701,7 +17318,7 @@ impl TurboshaftTypesTest_Float64_Test {
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
+                        assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
                             &raw const t,
                             &raw const t,
                         )),
@@ -16718,10 +17335,11 @@ impl TurboshaftTypesTest_Float64_Test {
                             AssertHelper::ctor_string_view(
                                 t_409.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"
                                         .as_ptr(),
                                     __size_: 69,
+                                    _of: std::marker::PhantomData,
                                 },
                                 607,
                                 string::to_string_view({
@@ -16747,13 +17365,13 @@ impl TurboshaftTypesTest_Float64_Test {
                 let mut t_412 = rt::room!([f64; 2]);
                 rt::temp!(t_411, vector_f64);
                 AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                        &Float64Type::MinusZero(),
-                        &Float64Type::Set(
+                    assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                        &FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
+                        &FloatType::<64>::Set_vector_f64_ref_Zone_ptr(
                             {
-                                vector_f64::ctor_initializer_list_f64(
+                                vector_f64::__Cr_ctor_T_494ed(
                                     t_411.p(),
-                                    initializer_list_f64 {
+                                    initializer_list::<f64> {
                                         __begin_: {
                                             t_412 = [0.0, 1.0];
                                             &raw const t_412
@@ -16763,7 +17381,9 @@ impl TurboshaftTypesTest_Float64_Test {
                                 );
                                 t_411.live()
                             },
-                            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                            WithZoneMixin::<TestWithNativeContext>::zone(
+                                this as *mut WithZoneMixin<TestWithNativeContext>,
+                            ),
                         ),
                     )),
                     expected_result: true,
@@ -16780,9 +17400,10 @@ impl TurboshaftTypesTest_Float64_Test {
                     AssertHelper::ctor_string_view(
                         t_415.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         613,
                         string::to_string_view({
@@ -16803,9 +17424,9 @@ impl TurboshaftTypesTest_Float64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!Float64Type::IsSubtypeOf(
-                    &Float64Type::Constant(0.0),
-                    &Float64Type::MinusZero(),
+                assertion_result: AssertionResult::new_bool_0(!FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                    &FloatType::<64>::Constant_f64(0.0),
+                    &FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
                 )),
                 expected_result: true,
             };
@@ -16820,9 +17441,10 @@ impl TurboshaftTypesTest_Float64_Test {
                     AssertHelper::ctor_string_view(
                         t_419.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         615,
                         string::to_string_view({
@@ -16842,17 +17464,17 @@ impl TurboshaftTypesTest_Float64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                    &Float64Type::Set_initializer_list_f64_ref(
-                        initializer_list_f64 { __begin_: &[3.2f64] as *const [f64; 1] as *const f64, __size_: 1 },
+                assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                    &FloatType::<64>::Set_initializer_list_f64_ref(
+                        initializer_list::<f64> { __begin_: &[3.2f64] as *const [f64; 1] as *const f64, __size_: 1 },
                         kMinusZero,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
-                    &Float64Type::Range_u32(
+                    &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                         0.0,
                         4.0,
                         kMinusZero,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                 )),
                 expected_result: true,
@@ -16868,9 +17490,10 @@ impl TurboshaftTypesTest_Float64_Test {
                     AssertHelper::ctor_string_view(
                         t_423.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         618,
                         string::to_string_view({
@@ -16884,17 +17507,17 @@ impl TurboshaftTypesTest_Float64_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
-                    &Float64Type::Set_initializer_list_f64_ref(
-                        initializer_list_f64 { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 },
+                assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
+                    &FloatType::<64>::Set_initializer_list_f64_ref(
+                        initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 },
                         kMinusZero,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
-                    &Float64Type::Range_u32(
+                    &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                         -inf,
                         0.0,
                         kMinusZero,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                 )),
                 expected_result: true,
@@ -16910,9 +17533,10 @@ impl TurboshaftTypesTest_Float64_Test {
                     AssertHelper::ctor_string_view(
                         t_427.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         621,
                         string::to_string_view({
@@ -16942,7 +17566,7 @@ pub unsafe fn start_TurboshaftTypesTest_Float64_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a505);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64".as_ptr(),
@@ -16955,7 +17579,7 @@ pub unsafe fn start_TurboshaftTypesTest_Float64_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -16964,16 +17588,19 @@ pub unsafe fn start_TurboshaftTypesTest_Float64_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TurboshaftTypesTest(),
-            SuiteApiResolver_TurboshaftTypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 447,
             ),
-            SuiteApiResolver_TurboshaftTypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 447,
             ),
             unique_ptr_a505::release({
-                *t_4.p() = make_unique_0eab();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TurboshaftTypesTest_Float64_Test>>(TestFactoryImpl::<
+                    TurboshaftTypesTest_Float64_Test,
+                >::internal_new_a24a5(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -17024,8 +17651,11 @@ pub static TurboshaftTypesTest_Word32LeastUpperBound_Test_VTABLE: rt::Const<(
 impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let CheckLubIs = TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda { this_: this };
-        let lhs =
-            Word32Type::Range(100, 400, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let lhs = WordType::<32>::Range(
+            100,
+            400,
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+        );
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
@@ -17035,101 +17665,161 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Word32Type::Range(50, 350, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word32Type::Range(50, 400, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-        );
-        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word32Type::Range(150, 600, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word32Type::Range(100, 600, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-        );
-        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word32Type::Range(150, 350, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &raw const lhs,
-        );
-        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word32Type::Range(350, 0, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word32Type::Range(100, 0, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-        );
-        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word32Type::Range(400, 100, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word32Type::Any(),
-        );
-        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word32Type::Range(600, 0, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word32Type::Range(600, 400, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-        );
-        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word32Type::Range(300, 150, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word32Type::Any(),
-        );
-        let lhs = Word32Type::Constant(18);
-        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &raw const lhs,
-            &raw const lhs,
-        );
-        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word32Type::Constant(1119),
-            &Word32Type::Set_initializer_list_u32_ref(
-                initializer_list_u32 { __begin_: &[18u32, 1119] as *const [u32; 2] as *const u32, __size_: 2 },
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            &WordType::<32>::Range(
+                50,
+                350,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<32>::Range(
+                50,
+                400,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Word32Type::Constant(0),
-            &Word32Type::Set_initializer_list_u32_ref(
-                initializer_list_u32 { __begin_: &[0u32, 18] as *const [u32; 2] as *const u32, __size_: 2 },
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            &WordType::<32>::Range(
+                150,
+                600,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<32>::Range(
+                100,
+                600,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Word32Type::Range(40, 100, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word32Type::Range(18, 100, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-        );
-        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word32Type::Range(4, 90, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word32Type::Range(4, 90, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-        );
-        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word32Type::Set_initializer_list_u32_ref(
-                initializer_list_u32 { __begin_: &[0u32, 1, 2, 3] as *const [u32; 4] as *const u32, __size_: 4 },
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            &WordType::<32>::Range(
+                150,
+                350,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
-            &Word32Type::Set_initializer_list_u32_ref(
-                initializer_list_u32 { __begin_: &[0u32, 1, 2, 3, 18] as *const [u32; 5] as *const u32, __size_: 5 },
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            &raw const lhs,
+        );
+        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<32>::Range(
+                350,
+                0,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<32>::Range(
+                100,
+                0,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Word32Type::Constant(u32::MAX),
-            &Word32Type::Set_initializer_list_u32_ref(
-                initializer_list_u32 { __begin_: &[18u32, u32::MAX] as *const [u32; 2] as *const u32, __size_: 2 },
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            &WordType::<32>::Range(
+                400,
+                100,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<32>::turboshaft_Any_a89b2(),
+        );
+        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<32>::Range(
+                600,
+                0,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<32>::Range(
+                600,
+                400,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+        );
+        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<32>::Range(
+                300,
+                150,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<32>::turboshaft_Any_a89b2(),
+        );
+        let lhs = WordType::<32>::Constant(18);
+        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &raw const lhs,
+            &raw const lhs,
+        );
+        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<32>::Constant(1119),
+            &WordType::<32>::Set_initializer_list_u32_ref(
+                initializer_list::<u32> { __begin_: &[18u32, 1119] as *const [u32; 2] as *const u32, __size_: 2 },
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+        );
+        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<32>::Constant(0),
+            &WordType::<32>::Set_initializer_list_u32_ref(
+                initializer_list::<u32> { __begin_: &[0u32, 18] as *const [u32; 2] as *const u32, __size_: 2 },
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+        );
+        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<32>::Range(
+                40,
+                100,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<32>::Range(
+                18,
+                100,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+        );
+        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<32>::Range(
+                4,
+                90,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<32>::Range(
+                4,
+                90,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+        );
+        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<32>::Set_initializer_list_u32_ref(
+                initializer_list::<u32> { __begin_: &[0u32, 1, 2, 3] as *const [u32; 4] as *const u32, __size_: 4 },
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<32>::Set_initializer_list_u32_ref(
+                initializer_list::<u32> { __begin_: &[0u32, 1, 2, 3, 18] as *const [u32; 5] as *const u32, __size_: 5 },
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+        );
+        TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<32>::Constant(u32::MAX),
+            &WordType::<32>::Set_initializer_list_u32_ref(
+                initializer_list::<u32> { __begin_: &[18u32, u32::MAX] as *const [u32; 2] as *const u32, __size_: 2 },
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
     }
@@ -17150,7 +17840,7 @@ pub unsafe fn start_TurboshaftTypesTest_Word32LeastUpperBound_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_39f7_739f7);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word32LeastUpperBound".as_ptr(),
@@ -17163,7 +17853,7 @@ pub unsafe fn start_TurboshaftTypesTest_Word32LeastUpperBound_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -17172,16 +17862,18 @@ pub unsafe fn start_TurboshaftTypesTest_Word32LeastUpperBound_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_TurboshaftTypesTest(),
-            SuiteApiResolver_TurboshaftTypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 625,
             ),
-            SuiteApiResolver_TurboshaftTypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 625,
             ),
             __Cr_unique_ptr_39f7_739f7::release({
-                *t_4.p() = make_unique_905e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TurboshaftTypesTest_Word32LeastUpperBound_Test>>(
+                    TestFactoryImpl::<TurboshaftTypesTest_Word32LeastUpperBound_Test>::internal_new_1bab0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -17201,15 +17893,22 @@ pub struct TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda {
 
 impl TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, lhs: *const Word32Type, rhs: *const Word32Type, expected: *const Word32Type) {
+    pub unsafe fn call(
+        this: *const Self,
+        lhs: *const WordType<32>,
+        rhs: *const WordType<32>,
+        expected: *const WordType<32>,
+    ) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::IsSubtypeOf(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
                     expected,
-                    &Word32Type::LeastUpperBound(
+                    &WordType::<32>::LeastUpperBound(
                         lhs,
                         rhs,
-                        TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(
+                            (*this).this_ as *mut WithZoneMixin<TestWithNativeContext>,
+                        ),
                     ),
                 )),
                 expected_result: true,
@@ -17225,9 +17924,10 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         629,
                         string::to_string_view({
@@ -17287,8 +17987,11 @@ pub static TurboshaftTypesTest_Word64LeastUpperBound_Test_VTABLE: rt::Const<(
 impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let CheckLubIs = TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda { this_: this };
-        let lhs =
-            Word64Type::Range(100, 400, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let lhs = WordType::<64>::Range_usize(
+            100,
+            400,
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+        );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
@@ -17298,104 +18001,171 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Word64Type::Range(50, 350, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word64Type::Range(50, 400, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-        );
-        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word64Type::Range(150, 600, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word64Type::Range(100, 600, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-        );
-        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word64Type::Range(150, 350, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &raw const lhs,
-        );
-        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word64Type::Range(350, 0, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word64Type::Range(100, 0, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-        );
-        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word64Type::Range(400, 100, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word64Type::Any(),
-        );
-        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word64Type::Range(600, 0, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word64Type::Range(600, 400, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-        );
-        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word64Type::Range(300, 150, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word64Type::Any(),
-        );
-        let lhs = Word64Type::Constant(18);
-        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &raw const lhs,
-            &raw const lhs,
-        );
-        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Word64Type::Constant(1119),
-            &Word64Type::Set_initializer_list_usize_ref(
-                initializer_list_usize { __begin_: &[18usize, 1119] as *const [usize; 2] as *const usize, __size_: 2 },
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            &WordType::<64>::Range_usize(
+                50,
+                350,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<64>::Range_usize(
+                50,
+                400,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Word64Type::Constant(0),
-            &Word64Type::Set_initializer_list_usize_ref(
-                initializer_list_usize { __begin_: &[0usize, 18] as *const [usize; 2] as *const usize, __size_: 2 },
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            &WordType::<64>::Range_usize(
+                150,
+                600,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<64>::Range_usize(
+                100,
+                600,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Word64Type::Range(40, 100, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word64Type::Range(18, 100, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
+            &WordType::<64>::Range_usize(
+                150,
+                350,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &raw const lhs,
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Word64Type::Range(4, 90, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word64Type::Range(4, 90, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
+            &WordType::<64>::Range_usize(
+                350,
+                0,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<64>::Range_usize(
+                100,
+                0,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Word64Type::Range(0, 3, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-            &Word64Type::Set_initializer_list_usize_ref(
-                initializer_list_usize {
+            &WordType::<64>::Range_usize(
+                400,
+                100,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<64>::turboshaft_Any_2fdb6(),
+        );
+        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<64>::Range_usize(
+                600,
+                0,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<64>::Range_usize(
+                600,
+                400,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+        );
+        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<64>::Range_usize(
+                300,
+                150,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<64>::turboshaft_Any_2fdb6(),
+        );
+        let lhs = WordType::<64>::Constant_usize(18);
+        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &raw const lhs,
+            &raw const lhs,
+        );
+        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<64>::Constant_usize(1119),
+            &WordType::<64>::Set_initializer_list_usize_ref(
+                initializer_list::<usize> {
+                    __begin_: &[18usize, 1119] as *const [usize; 2] as *const usize,
+                    __size_: 2,
+                },
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+        );
+        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<64>::Constant_usize(0),
+            &WordType::<64>::Set_initializer_list_usize_ref(
+                initializer_list::<usize> { __begin_: &[0usize, 18] as *const [usize; 2] as *const usize, __size_: 2 },
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+        );
+        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<64>::Range_usize(
+                40,
+                100,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<64>::Range_usize(
+                18,
+                100,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+        );
+        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<64>::Range_usize(
+                4,
+                90,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<64>::Range_usize(
+                4,
+                90,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+        );
+        TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &WordType::<64>::Range_usize(
+                0,
+                3,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+            &WordType::<64>::Set_initializer_list_usize_ref(
+                initializer_list::<usize> {
                     __begin_: &[0usize, 1, 2, 3, 18] as *const [usize; 5] as *const usize,
                     __size_: 5,
                 },
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Word64Type::Constant(usize::MAX),
-            &Word64Type::Set_initializer_list_usize_ref(
-                initializer_list_usize {
+            &WordType::<64>::Constant_usize(usize::MAX),
+            &WordType::<64>::Set_initializer_list_usize_ref(
+                initializer_list::<usize> {
                     __begin_: &[18usize, usize::MAX] as *const [usize; 2] as *const usize,
                     __size_: 2,
                 },
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
     }
@@ -17416,7 +18186,7 @@ pub unsafe fn start_TurboshaftTypesTest_Word64LeastUpperBound_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6054);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64LeastUpperBound".as_ptr(),
@@ -17429,7 +18199,7 @@ pub unsafe fn start_TurboshaftTypesTest_Word64LeastUpperBound_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -17438,16 +18208,18 @@ pub unsafe fn start_TurboshaftTypesTest_Word64LeastUpperBound_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_TurboshaftTypesTest(),
-            SuiteApiResolver_TurboshaftTypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 666,
             ),
-            SuiteApiResolver_TurboshaftTypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 666,
             ),
             unique_ptr_6054::release({
-                *t_4.p() = __Cr_make_unique_ffee_712_2ffee();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TurboshaftTypesTest_Word64LeastUpperBound_Test>>(
+                    TestFactoryImpl::<TurboshaftTypesTest_Word64LeastUpperBound_Test>::internal_new_ceedb(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -17467,15 +18239,22 @@ pub struct TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda {
 
 impl TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, lhs: *const Word64Type, rhs: *const Word64Type, expected: *const Word64Type) {
+    pub unsafe fn call(
+        this: *const Self,
+        lhs: *const WordType<64>,
+        rhs: *const WordType<64>,
+        expected: *const WordType<64>,
+    ) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::IsSubtypeOf(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     expected,
-                    &Word64Type::LeastUpperBound(
+                    &WordType::<64>::LeastUpperBound_Word64Type_ref(
                         lhs,
                         rhs,
-                        TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(
+                            (*this).this_ as *mut WithZoneMixin<TestWithNativeContext>,
+                        ),
                     ),
                 )),
                 expected_result: true,
@@ -17491,9 +18270,10 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         670,
                         string::to_string_view({
@@ -17553,11 +18333,11 @@ pub static TurboshaftTypesTest_Float32LeastUpperBound_Test_VTABLE: rt::Const<(
 impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let CheckLubIs = TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda { this_: this };
-        let kNaN: Float32Type_Special = Float32Type::kNaN;
-        let lhs = Float32Type::Range(
+        let kNaN = crate::src::compiler::turboshaft::types::kNaN;
+        let lhs = FloatType::<32>::Range(
             -32.19,
             94.07,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
@@ -17568,91 +18348,91 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float32Type::Range_u32(
+            &FloatType::<32>::Range_u32(
                 -32.19,
                 94.07,
                 kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
-            &Float32Type::Range_u32(
+            &FloatType::<32>::Range_u32(
                 -32.19,
                 94.07,
                 kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            ),
-        );
-        TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Float32Type::NaN(),
-            &Float32Type::Range_u32(
-                -32.19,
-                94.07,
-                kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float32Type::Constant(0.0),
+            &FloatType::<32>::NaN::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
+            &FloatType::<32>::Range_u32(
+                -32.19,
+                94.07,
+                kNaN,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+        );
+        TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &FloatType::<32>::Constant(0.0),
             &raw const lhs,
         );
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float32Type::Range(
+            &FloatType::<32>::Range(
                 -19.9,
                 31.29,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
             &raw const lhs,
         );
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float32Type::Range(
+            &FloatType::<32>::Range(
                 -91.22,
                 -40.0,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
-            &Float32Type::Range(
+            &FloatType::<32>::Range(
                 -91.22,
                 94.07,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float32Type::Range(
+            &FloatType::<32>::Range(
                 0.0,
                 1993.0,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
-            &Float32Type::Range(
+            &FloatType::<32>::Range(
                 -32.19,
                 1993.0,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float32Type::Range_u32(
+            &FloatType::<32>::Range_u32(
                 -100.0,
                 100.0,
                 kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
-            &Float32Type::Range_u32(
+            &FloatType::<32>::Range_u32(
                 -100.0,
                 100.0,
                 kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
-        let lhs = Float32Type::Constant(-0.04);
+        let lhs = FloatType::<32>::Constant(-0.04);
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
@@ -17662,11 +18442,11 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float32Type::NaN(),
-            &Float32Type::Set_initializer_list_f32_ref(
-                initializer_list_f32 { __begin_: &[-0.04f32] as *const [f32; 1] as *const f32, __size_: 1 },
+            &FloatType::<32>::NaN::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
+            &FloatType::<32>::Set_initializer_list_f32_ref(
+                initializer_list::<f32> { __begin_: &[-0.04f32] as *const [f32; 1] as *const f32, __size_: 1 },
                 kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         {
@@ -17675,12 +18455,12 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
             TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
                 &raw const CheckLubIs,
                 &raw const lhs,
-                &Float32Type::Constant(17.14),
-                &Float32Type::Set(
+                &FloatType::<32>::Constant(17.14),
+                &FloatType::<32>::Set(
                     {
-                        vector_f32::ctor_initializer_list_f32(
+                        vector_f32::__Cr_ctor_T_494ed(
                             t_1.p(),
-                            initializer_list_f32 {
+                            initializer_list::<f32> {
                                 __begin_: {
                                     t_2 = [-0.04, 17.14];
                                     &raw const t_2
@@ -17690,36 +18470,36 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
                         );
                         t_1.live()
                     },
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                 ),
             );
         }
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float32Type::Range(
+            &FloatType::<32>::Range(
                 -75.4,
                 -12.7,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
-            &Float32Type::Range(
+            &FloatType::<32>::Range(
                 -75.4,
                 -0.04,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float32Type::Set_initializer_list_f32_ref(
-                initializer_list_f32 { __begin_: &[0.04f32] as *const [f32; 1] as *const f32, __size_: 1 },
+            &FloatType::<32>::Set_initializer_list_f32_ref(
+                initializer_list::<f32> { __begin_: &[0.04f32] as *const [f32; 1] as *const f32, __size_: 1 },
                 kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
-            &Float32Type::Set_initializer_list_f32_ref(
-                initializer_list_f32 { __begin_: &[-0.04f32, 0.04] as *const [f32; 2] as *const f32, __size_: 2 },
+            &FloatType::<32>::Set_initializer_list_f32_ref(
+                initializer_list::<f32> { __begin_: &[-0.04f32, 0.04] as *const [f32; 2] as *const f32, __size_: 2 },
                 kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
     }
@@ -17740,7 +18520,7 @@ pub unsafe fn start_TurboshaftTypesTest_Float32LeastUpperBound_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7786);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float32LeastUpperBound".as_ptr(),
@@ -17753,7 +18533,7 @@ pub unsafe fn start_TurboshaftTypesTest_Float32LeastUpperBound_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -17762,16 +18542,18 @@ pub unsafe fn start_TurboshaftTypesTest_Float32LeastUpperBound_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TurboshaftTypesTest(),
-            SuiteApiResolver_TurboshaftTypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 707,
             ),
-            SuiteApiResolver_TurboshaftTypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 707,
             ),
             unique_ptr_7786::release({
-                *t_4.p() = make_unique_ba73();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TurboshaftTypesTest_Float32LeastUpperBound_Test>>(
+                    TestFactoryImpl::<TurboshaftTypesTest_Float32LeastUpperBound_Test>::internal_new_a9c95(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -17793,18 +18575,20 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        lhs: *const Float32Type,
-        rhs: *const Float32Type,
-        expected: *const Float32Type,
+        lhs: *const FloatType<32>,
+        rhs: *const FloatType<32>,
+        expected: *const FloatType<32>,
     ) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Float32Type::IsSubtypeOf(
+                assertion_result: AssertionResult::new_bool_0(FloatType::<32>::IsSubtypeOf(
                     expected,
-                    &Float32Type::LeastUpperBound(
+                    &FloatType::<32>::LeastUpperBound(
                         lhs,
                         rhs,
-                        TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(
+                            (*this).this_ as *mut WithZoneMixin<TestWithNativeContext>,
+                        ),
                     ),
                 )),
                 expected_result: true,
@@ -17820,9 +18604,10 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         711,
                         string::to_string_view({
@@ -17882,11 +18667,11 @@ pub static TurboshaftTypesTest_Float64LeastUpperBound_Test_VTABLE: rt::Const<(
 impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let CheckLubIs = TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda { this_: this };
-        let kNaN: Float64Type_Special = Float64Type::kNaN;
-        let lhs = Float64Type::Range(
+        let kNaN = crate::src::compiler::turboshaft::types::kNaN;
+        let lhs = FloatType::<64>::Range_f64_f64_Zone_ptr(
             -32.19,
             94.07,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
@@ -17897,91 +18682,91 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float64Type::Range_u32(
+            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                 -32.19,
                 94.07,
                 kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
-            &Float64Type::Range_u32(
+            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                 -32.19,
                 94.07,
                 kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            ),
-        );
-        TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
-            &raw const CheckLubIs,
-            &raw const lhs,
-            &Float64Type::NaN(),
-            &Float64Type::Range_u32(
-                -32.19,
-                94.07,
-                kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float64Type::Constant(0.0),
+            &FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
+            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
+                -32.19,
+                94.07,
+                kNaN,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
+        );
+        TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
+            &raw const CheckLubIs,
+            &raw const lhs,
+            &FloatType::<64>::Constant_f64(0.0),
             &raw const lhs,
         );
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float64Type::Range(
+            &FloatType::<64>::Range_f64_f64_Zone_ptr(
                 -19.9,
                 31.29,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
             &raw const lhs,
         );
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float64Type::Range(
+            &FloatType::<64>::Range_f64_f64_Zone_ptr(
                 -91.22,
                 -40.0,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
-            &Float64Type::Range(
+            &FloatType::<64>::Range_f64_f64_Zone_ptr(
                 -91.22,
                 94.07,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float64Type::Range(
+            &FloatType::<64>::Range_f64_f64_Zone_ptr(
                 0.0,
                 1993.0,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
-            &Float64Type::Range(
+            &FloatType::<64>::Range_f64_f64_Zone_ptr(
                 -32.19,
                 1993.0,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float64Type::Range_u32(
+            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                 -100.0,
                 100.0,
                 kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
-            &Float64Type::Range_u32(
+            &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                 -100.0,
                 100.0,
                 kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
-        let lhs = Float64Type::Constant(-0.04);
+        let lhs = FloatType::<64>::Constant_f64(-0.04);
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
@@ -17991,11 +18776,11 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float64Type::NaN(),
-            &Float64Type::Set_initializer_list_f64_ref(
-                initializer_list_f64 { __begin_: &[-0.04f64] as *const [f64; 1] as *const f64, __size_: 1 },
+            &FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
+            &FloatType::<64>::Set_initializer_list_f64_ref(
+                initializer_list::<f64> { __begin_: &[-0.04f64] as *const [f64; 1] as *const f64, __size_: 1 },
                 kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         {
@@ -18004,12 +18789,12 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
             TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
                 &raw const CheckLubIs,
                 &raw const lhs,
-                &Float64Type::Constant(17.14),
-                &Float64Type::Set(
+                &FloatType::<64>::Constant_f64(17.14),
+                &FloatType::<64>::Set_vector_f64_ref_Zone_ptr(
                     {
-                        vector_f64::ctor_initializer_list_f64(
+                        vector_f64::__Cr_ctor_T_494ed(
                             t_1.p(),
-                            initializer_list_f64 {
+                            initializer_list::<f64> {
                                 __begin_: {
                                     t_2 = [-0.04, 17.14];
                                     &raw const t_2
@@ -18019,36 +18804,36 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
                         );
                         t_1.live()
                     },
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                 ),
             );
         }
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float64Type::Range(
+            &FloatType::<64>::Range_f64_f64_Zone_ptr(
                 -75.4,
                 -12.7,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
-            &Float64Type::Range(
+            &FloatType::<64>::Range_f64_f64_Zone_ptr(
                 -75.4,
                 -0.04,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
             &raw const lhs,
-            &Float64Type::Set_initializer_list_f64_ref(
-                initializer_list_f64 { __begin_: &[0.04f64] as *const [f64; 1] as *const f64, __size_: 1 },
+            &FloatType::<64>::Set_initializer_list_f64_ref(
+                initializer_list::<f64> { __begin_: &[0.04f64] as *const [f64; 1] as *const f64, __size_: 1 },
                 kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
-            &Float64Type::Set_initializer_list_f64_ref(
-                initializer_list_f64 { __begin_: &[-0.04f64, 0.04] as *const [f64; 2] as *const f64, __size_: 2 },
+            &FloatType::<64>::Set_initializer_list_f64_ref(
+                initializer_list::<f64> { __begin_: &[-0.04f64, 0.04] as *const [f64; 2] as *const f64, __size_: 2 },
                 kNaN,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
         );
     }
@@ -18069,7 +18854,7 @@ pub unsafe fn start_TurboshaftTypesTest_Float64LeastUpperBound_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9532);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64LeastUpperBound".as_ptr(),
@@ -18082,7 +18867,7 @@ pub unsafe fn start_TurboshaftTypesTest_Float64LeastUpperBound_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -18091,16 +18876,18 @@ pub unsafe fn start_TurboshaftTypesTest_Float64LeastUpperBound_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TurboshaftTypesTest(),
-            SuiteApiResolver_TurboshaftTypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 746,
             ),
-            SuiteApiResolver_TurboshaftTypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 746,
             ),
             unique_ptr_9532::release({
-                *t_4.p() = make_unique_e3b3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TurboshaftTypesTest_Float64LeastUpperBound_Test>>(
+                    TestFactoryImpl::<TurboshaftTypesTest_Float64LeastUpperBound_Test>::internal_new_3dd7c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -18122,18 +18909,20 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        lhs: *const Float64Type,
-        rhs: *const Float64Type,
-        expected: *const Float64Type,
+        lhs: *const FloatType<64>,
+        rhs: *const FloatType<64>,
+        expected: *const FloatType<64>,
     ) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Float64Type::IsSubtypeOf(
+                assertion_result: AssertionResult::new_bool_0(FloatType::<64>::IsSubtypeOf_Float64Type_ref(
                     expected,
-                    &Float64Type::LeastUpperBound(
+                    &FloatType::<64>::LeastUpperBound_Float64Type_ref(
                         lhs,
                         rhs,
-                        TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(
+                            (*this).this_ as *mut WithZoneMixin<TestWithNativeContext>,
+                        ),
                     ),
                 )),
                 expected_result: true,
@@ -18149,9 +18938,10 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         750,
                         string::to_string_view({
@@ -18220,19 +19010,21 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         //
         // res: |---|                            |---|
         //       res_to (20)             res_from (max - 100)
-        let lhs = Word32Type::Range(
+        let lhs = WordType::<32>::Range(
             max32.wrapping_sub(100),
             50,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
-        let rhs = Word32Type::Range(
+        let rhs = WordType::<32>::Range(
             max32.wrapping_sub(200),
             20,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::is_wrapping(&raw const lhs)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::turboshaft_is_wrapping_const_0242d(
+                    &raw const lhs,
+                )),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -18246,9 +19038,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         800,
                         string::to_string_view({
@@ -18268,7 +19061,9 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::is_wrapping(&raw const rhs)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::turboshaft_is_wrapping_const_0242d(
+                    &raw const rhs,
+                )),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -18282,9 +19077,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         801,
                         string::to_string_view({
@@ -18302,11 +19098,11 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                 }
             }
         }
-        let res = Word32Type::Intersect(
+        let res = WordType::<32>::Intersect(
             &raw const lhs,
             &raw const rhs,
             type_resolution_mode::kPreciseOrInvalid,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -18324,9 +19120,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         805,
                         string::to_string_view({
@@ -18347,7 +19144,9 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::is_wrapping(Type::AsWord32(&raw const res))),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::turboshaft_is_wrapping_const_0242d(
+                    Type::AsWord32(&raw const res),
+                )),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -18361,9 +19160,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         806,
                         string::to_string_view({
@@ -18383,12 +19183,12 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Equals(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Equals(
                     Type::AsWord32(&raw const res),
-                    &Word32Type::Range(
+                    &WordType::<32>::Range(
                         max32.wrapping_sub(100),
                         20,
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
                 )),
                 expected_result: true,
@@ -18404,9 +19204,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         808,
                         string::to_string_view({
@@ -18426,7 +19227,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(Type::AsWord32(&raw const res), 0)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
+                    Type::AsWord32(&raw const res),
+                    0,
+                )),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -18440,9 +19244,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         809,
                         string::to_string_view({
@@ -18462,7 +19267,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(Type::AsWord32(&raw const res), 20)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
+                    Type::AsWord32(&raw const res),
+                    20,
+                )),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -18476,9 +19284,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         810,
                         string::to_string_view({
@@ -18498,7 +19307,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(Type::AsWord32(&raw const res), 21)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
+                    Type::AsWord32(&raw const res),
+                    21,
+                )),
                 expected_result: false,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -18512,9 +19324,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         811,
                         string::to_string_view({
@@ -18534,7 +19347,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
                     Type::AsWord32(&raw const res),
                     max32.wrapping_sub(101),
                 )),
@@ -18551,9 +19364,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         812,
                         string::to_string_view({
@@ -18573,7 +19387,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
                     Type::AsWord32(&raw const res),
                     max32.wrapping_sub(100),
                 )),
@@ -18590,9 +19404,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         813,
                         string::to_string_view({
@@ -18612,7 +19427,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
                     Type::AsWord32(&raw const res),
                     max32,
                 )),
@@ -18629,9 +19444,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         814,
                         string::to_string_view({
@@ -18660,19 +19476,21 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         //       (not representable as a single range)
         //
         // Middle interval [2126514467, 2438280307] is in both lhs and rhs.
-        let lhs = Word32Type::Range(
+        let lhs = WordType::<32>::Range(
             u32::MAX,
             2438280307,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
-        let rhs = Word32Type::Range(
+        let rhs = WordType::<32>::Range(
             2126514467,
             829474146,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::is_wrapping(&raw const lhs)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::turboshaft_is_wrapping_const_0242d(
+                    &raw const lhs,
+                )),
                 expected_result: true,
             };
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
@@ -18686,9 +19504,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         831,
                         string::to_string_view({
@@ -18708,7 +19527,9 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::is_wrapping(&raw const rhs)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::turboshaft_is_wrapping_const_0242d(
+                    &raw const rhs,
+                )),
                 expected_result: true,
             };
             let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
@@ -18722,9 +19543,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         832,
                         string::to_string_view({
@@ -18744,11 +19566,11 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         // In PreciseOrInvalid mode, must return Invalid since 3 intervals cannot be
         // represented.
-        let res_precise = Word32Type::Intersect(
+        let res_precise = WordType::<32>::Intersect(
             &raw const lhs,
             &raw const rhs,
             type_resolution_mode::kPreciseOrInvalid,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -18766,9 +19588,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         838,
                         string::to_string_view({
@@ -18788,11 +19611,11 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         // In OverApproximate mode, the returned type must contain all points in
         // both lhs and rhs, including the middle intersection point 2438280307u.
-        let res_over = Word32Type::Intersect(
+        let res_over = WordType::<32>::Intersect(
             &raw const lhs,
             &raw const rhs,
             type_resolution_mode::kOverApproximate,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -18810,9 +19633,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         844,
                         string::to_string_view({
@@ -18833,9 +19657,9 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::is_wrapping(Type::AsWord32(
-                    &raw const res_over,
-                ))),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::turboshaft_is_wrapping_const_0242d(
+                    Type::AsWord32(&raw const res_over),
+                )),
                 expected_result: true,
             };
             let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
@@ -18849,9 +19673,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_63.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         845,
                         string::to_string_view({
@@ -18871,7 +19696,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(&raw const lhs, 2438280307)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(&raw const lhs, 2438280307)),
                 expected_result: true,
             };
             let _gtest_are__17 = rt::guard(&raw mut gtest_are_);
@@ -18885,9 +19710,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_67.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         846,
                         string::to_string_view({
@@ -18907,7 +19733,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(&raw const rhs, 2438280307)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(&raw const rhs, 2438280307)),
                 expected_result: true,
             };
             let _gtest_are__18 = rt::guard(&raw mut gtest_are_);
@@ -18921,9 +19747,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_71.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         847,
                         string::to_string_view({
@@ -18943,7 +19770,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
                     Type::AsWord32(&raw const res_over),
                     2438280307,
                 )),
@@ -18960,9 +19787,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_75.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         848,
                         string::to_string_view({
@@ -18982,7 +19810,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
                     Type::AsWord32(&raw const res_over),
                     0,
                 )),
@@ -18999,9 +19827,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_79.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         849,
                         string::to_string_view({
@@ -19021,7 +19850,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
                     Type::AsWord32(&raw const res_over),
                     u32::MAX,
                 )),
@@ -19038,9 +19867,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_83.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         850,
                         string::to_string_view({
@@ -19060,11 +19890,11 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         // In GreatestLowerBound mode, returns the wrapping candidate
         // [max, min(lhs_to, rhs_to)] = [4294967295, 829474146].
-        let res_glb = Word32Type::Intersect(
+        let res_glb = WordType::<32>::Intersect(
             &raw const lhs,
             &raw const rhs,
             type_resolution_mode::kGreatestLowerBound,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -19082,9 +19912,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_87.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         856,
                         string::to_string_view({
@@ -19105,9 +19936,9 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::is_wrapping(Type::AsWord32(
-                    &raw const res_glb,
-                ))),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::turboshaft_is_wrapping_const_0242d(
+                    Type::AsWord32(&raw const res_glb),
+                )),
                 expected_result: true,
             };
             let _gtest_are__23 = rt::guard(&raw mut gtest_are_);
@@ -19121,9 +19952,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_91.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         857,
                         string::to_string_view({
@@ -19143,7 +19975,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
                     Type::AsWord32(&raw const res_glb),
                     0,
                 )),
@@ -19160,9 +19992,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_95.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         858,
                         string::to_string_view({
@@ -19182,7 +20015,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
                     Type::AsWord32(&raw const res_glb),
                     u32::MAX,
                 )),
@@ -19199,9 +20032,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_99.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         859,
                         string::to_string_view({
@@ -19221,7 +20055,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
                     Type::AsWord32(&raw const res_glb),
                     2438280307,
                 )),
@@ -19238,9 +20072,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_103.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         860,
                         string::to_string_view({
@@ -19268,19 +20103,21 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         // res: |                                   |
         //   res_to (0)                   res_from (max)
         // -> {0, max} (normalized to Set)
-        let lhs = Word32Type::Range(
+        let lhs = WordType::<32>::Range(
             max32.wrapping_sub(10),
             0,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
-        let rhs = Word32Type::Range(
+        let rhs = WordType::<32>::Range(
             max32,
             100,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::is_wrapping(&raw const lhs)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::turboshaft_is_wrapping_const_0242d(
+                    &raw const lhs,
+                )),
                 expected_result: true,
             };
             let _gtest_are__27 = rt::guard(&raw mut gtest_are_);
@@ -19294,9 +20131,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         876,
                         string::to_string_view({
@@ -19316,7 +20154,9 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::is_wrapping(&raw const rhs)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::turboshaft_is_wrapping_const_0242d(
+                    &raw const rhs,
+                )),
                 expected_result: true,
             };
             let _gtest_are__28 = rt::guard(&raw mut gtest_are_);
@@ -19330,9 +20170,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_111.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         877,
                         string::to_string_view({
@@ -19350,11 +20191,11 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                 }
             }
         }
-        let res = Word32Type::Intersect(
+        let res = WordType::<32>::Intersect(
             &raw const lhs,
             &raw const rhs,
             type_resolution_mode::kPreciseOrInvalid,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -19372,9 +20213,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_115.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         881,
                         string::to_string_view({
@@ -19395,7 +20237,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::is_set(Type::AsWord32(&raw const res))),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::is_set(Type::AsWord32(&raw const res))),
                 expected_result: true,
             };
             let _gtest_are__30 = rt::guard(&raw mut gtest_are_);
@@ -19409,9 +20251,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_119.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         882,
                         string::to_string_view({
@@ -19435,7 +20278,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                 &raw mut gtest_ar,
                 c"res.AsWord32().set_size()".as_ptr(),
                 c"2".as_ptr(),
-                &Word32Type::set_size(Type::AsWord32(&raw const res)),
+                &WordType::<32>::set_size(Type::AsWord32(&raw const res)),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -19458,7 +20301,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(Type::AsWord32(&raw const res), 0)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
+                    Type::AsWord32(&raw const res),
+                    0,
+                )),
                 expected_result: true,
             };
             let _gtest_are__31 = rt::guard(&raw mut gtest_are_);
@@ -19472,9 +20318,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_126.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         884,
                         string::to_string_view({
@@ -19494,7 +20341,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
                     Type::AsWord32(&raw const res),
                     max32,
                 )),
@@ -19511,9 +20358,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_130.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         885,
                         string::to_string_view({
@@ -19533,7 +20381,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(Type::AsWord32(&raw const res), 1)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
+                    Type::AsWord32(&raw const res),
+                    1,
+                )),
                 expected_result: false,
             };
             let _gtest_are__33 = rt::guard(&raw mut gtest_are_);
@@ -19547,9 +20398,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_134.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         886,
                         string::to_string_view({
@@ -19569,7 +20421,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word32Type::Contains(
+                assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
                     Type::AsWord32(&raw const res),
                     max32.wrapping_sub(1),
                 )),
@@ -19586,9 +20438,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_138.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         887,
                         string::to_string_view({
@@ -19608,19 +20461,21 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         // 4. Same test with Word64Type
         let max64: usize = usize::MAX;
-        let lhs = Word64Type::Range(
+        let lhs = WordType::<64>::Range_usize(
             max64.wrapping_sub(10),
             0,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
-        let rhs = Word64Type::Range(
+        let rhs = WordType::<64>::Range_usize(
             max64,
             100,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::is_wrapping(&raw const lhs)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::turboshaft_is_wrapping_const_7711f(
+                    &raw const lhs,
+                )),
                 expected_result: true,
             };
             let _gtest_are__35 = rt::guard(&raw mut gtest_are_);
@@ -19634,9 +20489,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_142.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         895,
                         string::to_string_view({
@@ -19656,7 +20512,9 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::is_wrapping(&raw const rhs)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::turboshaft_is_wrapping_const_7711f(
+                    &raw const rhs,
+                )),
                 expected_result: true,
             };
             let _gtest_are__36 = rt::guard(&raw mut gtest_are_);
@@ -19670,9 +20528,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_146.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         896,
                         string::to_string_view({
@@ -19690,11 +20549,11 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                 }
             }
         }
-        let res = Word64Type::Intersect(
+        let res = WordType::<64>::Intersect_Word64Type_ref(
             &raw const lhs,
             &raw const rhs,
             type_resolution_mode::kPreciseOrInvalid,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -19712,9 +20571,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_150.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         900,
                         string::to_string_view({
@@ -19735,7 +20595,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::is_set(Type::AsWord64(&raw const res))),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::is_set(Type::AsWord64(&raw const res))),
                 expected_result: true,
             };
             let _gtest_are__38 = rt::guard(&raw mut gtest_are_);
@@ -19749,9 +20609,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_154.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         901,
                         string::to_string_view({
@@ -19775,7 +20636,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                 &raw mut gtest_ar,
                 c"res.AsWord64().set_size()".as_ptr(),
                 c"2".as_ptr(),
-                &Word64Type::set_size(Type::AsWord64(&raw const res)),
+                &WordType::<64>::set_size(Type::AsWord64(&raw const res)),
                 &2,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -19798,7 +20659,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::Contains(Type::AsWord64(&raw const res), 0)),
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::Contains_usize(
+                    Type::AsWord64(&raw const res),
+                    0,
+                )),
                 expected_result: true,
             };
             let _gtest_are__39 = rt::guard(&raw mut gtest_are_);
@@ -19812,9 +20676,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_161.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         903,
                         string::to_string_view({
@@ -19834,7 +20699,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Word64Type::Contains(
+                assertion_result: AssertionResult::new_bool_0(WordType::<64>::Contains_usize(
                     Type::AsWord64(&raw const res),
                     max64,
                 )),
@@ -19851,9 +20716,10 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     AssertHelper::ctor_string_view(
                         t_165.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         904,
                         string::to_string_view({
@@ -19890,7 +20756,7 @@ pub unsafe fn start_TurboshaftTypesTest_WordIntersectWrappingRanges_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fb8a);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WordIntersectWrappingRanges".as_ptr(),
@@ -19903,7 +20769,7 @@ pub unsafe fn start_TurboshaftTypesTest_WordIntersectWrappingRanges_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -19912,16 +20778,18 @@ pub unsafe fn start_TurboshaftTypesTest_WordIntersectWrappingRanges_Test_test_in
                 t_2.live()
             },
             GetTypeId_TurboshaftTypesTest(),
-            SuiteApiResolver_TurboshaftTypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 785,
             ),
-            SuiteApiResolver_TurboshaftTypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TurboshaftTypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                 785,
             ),
             unique_ptr_fb8a::release({
-                *t_4.p() = make_unique_3186();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TurboshaftTypesTest_WordIntersectWrappingRanges_Test>>(
+                    TestFactoryImpl::<TurboshaftTypesTest_WordIntersectWrappingRanges_Test>::internal_new_f46d0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
